@@ -1,644 +1,4 @@
 {
- "Workshop": {
-  "tris": 1900,
-  "tris_per_object": {
-   "Workshop": 1376,
-   "WorkshopGlow": 524
-  },
-  "size": [
-   7.9,
-   8.39,
-   4.299
-  ],
-  "objects": [
-   "Workshop",
-   "WorkshopGlow"
-  ],
-  "centres": {
-   "Workshop": [
-    -0.0,
-    3.73,
-    0.0
-   ],
-   "WorkshopGlow": [
-    -0.0,
-    7.1073,
-    0.0
-   ]
-  },
-  "glow_color": [
-   255,
-   196,
-   70
-  ],
-  "bbox_min": [
-   -3.95,
-   -0.04,
-   -2.15
-  ],
-  "bbox_max": [
-   3.95,
-   8.35,
-   2.15
-  ],
-  "stud": {
-   "Workshop": true,
-   "WorkshopGlow": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopHalfway": {
-  "tris": 2076,
-  "tris_per_object": {
-   "WorkshopHalfway": 1888,
-   "WorkshopHalfwayGlow": 188
-  },
-  "size": [
-   10.499,
-   11.979,
-   5.302
-  ],
-  "objects": [
-   "WorkshopHalfway",
-   "WorkshopHalfwayGlow"
-  ],
-  "centres": {
-   "WorkshopHalfway": [
-    -0.0,
-    5.9494,
-    0.0
-   ],
-   "WorkshopHalfwayGlow": [
-    -0.0,
-    8.1,
-    0.0
-   ]
-  },
-  "glow_color": [
-   70,
-   235,
-   255
-  ],
-  "bbox_min": [
-   -5.249,
-   -0.04,
-   -2.651
-  ],
-  "bbox_max": [
-   5.249,
-   11.939,
-   2.651
-  ],
-  "stud": {
-   "WorkshopHalfway": true,
-   "WorkshopHalfwayGlow": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopMaxed": {
-  "tris": 2596,
-  "tris_per_object": {
-   "WorkshopMaxed": 2408,
-   "WorkshopMaxedGlow": 188
-  },
-  "size": [
-   13.275,
-   15.526,
-   6.449
-  ],
-  "objects": [
-   "WorkshopMaxed",
-   "WorkshopMaxedGlow"
-  ],
-  "centres": {
-   "WorkshopMaxed": [
-    -0.0,
-    7.7232,
-    0.0
-   ],
-   "WorkshopMaxedGlow": [
-    -0.0,
-    10.5,
-    0.0
-   ]
-  },
-  "glow_color": [
-   255,
-   96,
-   220
-  ],
-  "bbox_min": [
-   -6.637,
-   -0.04,
-   -3.224
-  ],
-  "bbox_max": [
-   6.637,
-   15.486,
-   3.224
-  ],
-  "stud": {
-   "WorkshopMaxed": true,
-   "WorkshopMaxedGlow": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopPad": {
-  "tris": 580,
-  "tris_per_object": {
-   "WorkshopPad": 580
-  },
-  "size": [
-   2.974,
-   0.45,
-   2.974
-  ],
-  "objects": [
-   "WorkshopPad"
-  ],
-  "centres": {
-   "WorkshopPad": [
-    -0.0,
-    0.225,
-    0.0
-   ]
-  },
-  "glow_color": null,
-  "bbox_min": [
-   -1.487,
-   0.0,
-   -1.487
-  ],
-  "bbox_max": [
-   1.487,
-   0.45,
-   1.487
-  ],
-  "stud": {
-   "WorkshopPad": true
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopFilm": {
-  "tris": 1900,
-  "tris_per_object": {
-   "WorkshopFilm": 760,
-   "WorkshopFilmGlow": 188,
-   "WorkshopFilmLPlinth": 44,
-   "WorkshopFilmLPost": 220,
-   "WorkshopFilmLCap": 44,
-   "WorkshopFilmLBallGlow": 168,
-   "WorkshopFilmRPlinth": 44,
-   "WorkshopFilmRPost": 220,
-   "WorkshopFilmRCap": 44,
-   "WorkshopFilmRBallGlow": 168
-  },
-  "size": [
-   7.9,
-   8.39,
-   4.299
-  ],
-  "objects": [
-   "WorkshopFilm",
-   "WorkshopFilmGlow",
-   "WorkshopFilmLPlinth",
-   "WorkshopFilmLPost",
-   "WorkshopFilmLCap",
-   "WorkshopFilmLBallGlow",
-   "WorkshopFilmRPlinth",
-   "WorkshopFilmRPost",
-   "WorkshopFilmRCap",
-   "WorkshopFilmRBallGlow"
-  ],
-  "centres": {
-   "WorkshopFilm": [
-    -0.0,
-    0.16,
-    0.0
-   ],
-   "WorkshopFilmGlow": [
-    -0.0,
-    6.1,
-    0.0
-   ],
-   "WorkshopFilmLPlinth": [
-    -3.0,
-    0.33,
-    0.0
-   ],
-   "WorkshopFilmLPost": [
-    -3.0,
-    3.75,
-    0.0
-   ],
-   "WorkshopFilmLCap": [
-    -3.0,
-    7.2,
-    0.0
-   ],
-   "WorkshopFilmLBallGlow": [
-    -3.0,
-    7.85,
-    0.0
-   ],
-   "WorkshopFilmRPlinth": [
-    3.0,
-    0.33,
-    0.0
-   ],
-   "WorkshopFilmRPost": [
-    3.0,
-    3.75,
-    0.0
-   ],
-   "WorkshopFilmRCap": [
-    3.0,
-    7.2,
-    0.0
-   ],
-   "WorkshopFilmRBallGlow": [
-    3.0,
-    7.85,
-    0.0
-   ]
-  },
-  "glow_color": [
-   255,
-   196,
-   70
-  ],
-  "bbox_min": [
-   -3.95,
-   -0.04,
-   -2.15
-  ],
-  "bbox_max": [
-   3.95,
-   8.35,
-   2.15
-  ],
-  "stud": {
-   "WorkshopFilm": false,
-   "WorkshopFilmGlow": false,
-   "WorkshopFilmLPlinth": true,
-   "WorkshopFilmLPost": false,
-   "WorkshopFilmLCap": false,
-   "WorkshopFilmLBallGlow": false,
-   "WorkshopFilmRPlinth": true,
-   "WorkshopFilmRPost": false,
-   "WorkshopFilmRCap": false,
-   "WorkshopFilmRBallGlow": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopHalfwayFilm": {
-  "tris": 2076,
-  "tris_per_object": {
-   "WorkshopHalfwayFilm": 760,
-   "WorkshopHalfwayFilmGlow": 188,
-   "WorkshopHalfwayFilmLPlinth": 44,
-   "WorkshopHalfwayFilmLPost": 308,
-   "WorkshopHalfwayFilmLCap": 44,
-   "WorkshopHalfwayFilmLQuill1": 56,
-   "WorkshopHalfwayFilmLQuill2": 56,
-   "WorkshopHalfwayFilmLQuill3": 56,
-   "WorkshopHalfwayFilmRPlinth": 44,
-   "WorkshopHalfwayFilmRPost": 308,
-   "WorkshopHalfwayFilmRCap": 44,
-   "WorkshopHalfwayFilmRQuill1": 56,
-   "WorkshopHalfwayFilmRQuill2": 56,
-   "WorkshopHalfwayFilmRQuill3": 56
-  },
-  "size": [
-   10.499,
-   11.979,
-   5.302
-  ],
-  "objects": [
-   "WorkshopHalfwayFilm",
-   "WorkshopHalfwayFilmGlow",
-   "WorkshopHalfwayFilmLPlinth",
-   "WorkshopHalfwayFilmLPost",
-   "WorkshopHalfwayFilmLCap",
-   "WorkshopHalfwayFilmLQuill1",
-   "WorkshopHalfwayFilmLQuill2",
-   "WorkshopHalfwayFilmLQuill3",
-   "WorkshopHalfwayFilmRPlinth",
-   "WorkshopHalfwayFilmRPost",
-   "WorkshopHalfwayFilmRCap",
-   "WorkshopHalfwayFilmRQuill1",
-   "WorkshopHalfwayFilmRQuill2",
-   "WorkshopHalfwayFilmRQuill3"
-  ],
-  "centres": {
-   "WorkshopHalfwayFilm": [
-    -0.0,
-    0.16,
-    0.0
-   ],
-   "WorkshopHalfwayFilmGlow": [
-    -0.0,
-    8.1,
-    0.0
-   ],
-   "WorkshopHalfwayFilmLPlinth": [
-    -3.7,
-    0.33,
-    0.0
-   ],
-   "WorkshopHalfwayFilmLPost": [
-    -3.7,
-    4.75,
-    0.0
-   ],
-   "WorkshopHalfwayFilmLCap": [
-    -3.7,
-    9.2,
-    0.0
-   ],
-   "WorkshopHalfwayFilmLQuill1": [
-    -4.2281,
-    10.9137,
-    0.0
-   ],
-   "WorkshopHalfwayFilmLQuill2": [
-    -4.4222,
-    10.2484,
-    0.04
-   ],
-   "WorkshopHalfwayFilmLQuill3": [
-    -4.3325,
-    9.7705,
-    0.08
-   ],
-   "WorkshopHalfwayFilmRPlinth": [
-    3.7,
-    0.33,
-    0.0
-   ],
-   "WorkshopHalfwayFilmRPost": [
-    3.7,
-    4.75,
-    0.0
-   ],
-   "WorkshopHalfwayFilmRCap": [
-    3.7,
-    9.2,
-    0.0
-   ],
-   "WorkshopHalfwayFilmRQuill1": [
-    4.2281,
-    10.9137,
-    0.0
-   ],
-   "WorkshopHalfwayFilmRQuill2": [
-    4.4222,
-    10.2484,
-    0.04
-   ],
-   "WorkshopHalfwayFilmRQuill3": [
-    4.3325,
-    9.7705,
-    0.08
-   ]
-  },
-  "glow_color": [
-   70,
-   235,
-   255
-  ],
-  "bbox_min": [
-   -5.249,
-   -0.04,
-   -2.651
-  ],
-  "bbox_max": [
-   5.249,
-   11.939,
-   2.651
-  ],
-  "stud": {
-   "WorkshopHalfwayFilm": false,
-   "WorkshopHalfwayFilmGlow": false,
-   "WorkshopHalfwayFilmLPlinth": true,
-   "WorkshopHalfwayFilmLPost": false,
-   "WorkshopHalfwayFilmLCap": false,
-   "WorkshopHalfwayFilmLQuill1": false,
-   "WorkshopHalfwayFilmLQuill2": false,
-   "WorkshopHalfwayFilmLQuill3": false,
-   "WorkshopHalfwayFilmRPlinth": true,
-   "WorkshopHalfwayFilmRPost": false,
-   "WorkshopHalfwayFilmRCap": false,
-   "WorkshopHalfwayFilmRQuill1": false,
-   "WorkshopHalfwayFilmRQuill2": false,
-   "WorkshopHalfwayFilmRQuill3": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
- "WorkshopMaxedFilm": {
-  "tris": 2596,
-  "tris_per_object": {
-   "WorkshopMaxedFilm": 760,
-   "WorkshopMaxedFilmGlow": 188,
-   "WorkshopMaxedFilmLPlinth": 44,
-   "WorkshopMaxedFilmLPost": 396,
-   "WorkshopMaxedFilmLCap": 44,
-   "WorkshopMaxedFilmLQuill1": 56,
-   "WorkshopMaxedFilmLQuill2": 56,
-   "WorkshopMaxedFilmLQuill3": 56,
-   "WorkshopMaxedFilmLQuill4": 56,
-   "WorkshopMaxedFilmLStar": 116,
-   "WorkshopMaxedFilmRPlinth": 44,
-   "WorkshopMaxedFilmRPost": 396,
-   "WorkshopMaxedFilmRCap": 44,
-   "WorkshopMaxedFilmRQuill1": 56,
-   "WorkshopMaxedFilmRQuill2": 56,
-   "WorkshopMaxedFilmRQuill3": 56,
-   "WorkshopMaxedFilmRQuill4": 56,
-   "WorkshopMaxedFilmRStar": 116
-  },
-  "size": [
-   13.275,
-   15.526,
-   6.449
-  ],
-  "objects": [
-   "WorkshopMaxedFilm",
-   "WorkshopMaxedFilmGlow",
-   "WorkshopMaxedFilmLPlinth",
-   "WorkshopMaxedFilmLPost",
-   "WorkshopMaxedFilmLCap",
-   "WorkshopMaxedFilmLQuill1",
-   "WorkshopMaxedFilmLQuill2",
-   "WorkshopMaxedFilmLQuill3",
-   "WorkshopMaxedFilmLQuill4",
-   "WorkshopMaxedFilmLStar",
-   "WorkshopMaxedFilmRPlinth",
-   "WorkshopMaxedFilmRPost",
-   "WorkshopMaxedFilmRCap",
-   "WorkshopMaxedFilmRQuill1",
-   "WorkshopMaxedFilmRQuill2",
-   "WorkshopMaxedFilmRQuill3",
-   "WorkshopMaxedFilmRQuill4",
-   "WorkshopMaxedFilmRStar"
-  ],
-  "centres": {
-   "WorkshopMaxedFilm": [
-    -0.0,
-    0.16,
-    0.0
-   ],
-   "WorkshopMaxedFilmGlow": [
-    -0.0,
-    10.5,
-    0.0
-   ],
-   "WorkshopMaxedFilmLPlinth": [
-    -4.5,
-    0.33,
-    0.0
-   ],
-   "WorkshopMaxedFilmLPost": [
-    -4.5,
-    5.95,
-    0.0
-   ],
-   "WorkshopMaxedFilmLCap": [
-    -4.5,
-    11.6,
-    0.0
-   ],
-   "WorkshopMaxedFilmLQuill1": [
-    -5.1885,
-    13.9298,
-    0.0
-   ],
-   "WorkshopMaxedFilmLQuill2": [
-    -5.4819,
-    13.1429,
-    0.04
-   ],
-   "WorkshopMaxedFilmLQuill3": [
-    -5.497,
-    12.5179,
-    0.08
-   ],
-   "WorkshopMaxedFilmLQuill4": [
-    -5.2306,
-    11.9684,
-    0.12
-   ],
-   "WorkshopMaxedFilmLStar": [
-    -4.5,
-    10.3531,
-    -0.75
-   ],
-   "WorkshopMaxedFilmRPlinth": [
-    4.5,
-    0.33,
-    0.0
-   ],
-   "WorkshopMaxedFilmRPost": [
-    4.5,
-    5.95,
-    0.0
-   ],
-   "WorkshopMaxedFilmRCap": [
-    4.5,
-    11.6,
-    0.0
-   ],
-   "WorkshopMaxedFilmRQuill1": [
-    5.1885,
-    13.9298,
-    0.0
-   ],
-   "WorkshopMaxedFilmRQuill2": [
-    5.4819,
-    13.1429,
-    0.04
-   ],
-   "WorkshopMaxedFilmRQuill3": [
-    5.497,
-    12.5179,
-    0.08
-   ],
-   "WorkshopMaxedFilmRQuill4": [
-    5.2306,
-    11.9684,
-    0.12
-   ],
-   "WorkshopMaxedFilmRStar": [
-    4.5,
-    10.3531,
-    -0.75
-   ]
-  },
-  "glow_color": [
-   255,
-   96,
-   220
-  ],
-  "bbox_min": [
-   -6.637,
-   -0.04,
-   -3.224
-  ],
-  "bbox_max": [
-   6.637,
-   15.486,
-   3.224
-  ],
-  "stud": {
-   "WorkshopMaxedFilm": false,
-   "WorkshopMaxedFilmGlow": false,
-   "WorkshopMaxedFilmLPlinth": true,
-   "WorkshopMaxedFilmLPost": false,
-   "WorkshopMaxedFilmLCap": false,
-   "WorkshopMaxedFilmLQuill1": false,
-   "WorkshopMaxedFilmLQuill2": false,
-   "WorkshopMaxedFilmLQuill3": false,
-   "WorkshopMaxedFilmLQuill4": false,
-   "WorkshopMaxedFilmLStar": false,
-   "WorkshopMaxedFilmRPlinth": true,
-   "WorkshopMaxedFilmRPost": false,
-   "WorkshopMaxedFilmRCap": false,
-   "WorkshopMaxedFilmRQuill1": false,
-   "WorkshopMaxedFilmRQuill2": false,
-   "WorkshopMaxedFilmRQuill3": false,
-   "WorkshopMaxedFilmRQuill4": false,
-   "WorkshopMaxedFilmRStar": false
-  },
-  "stud_pitch": 1.0,
-  "uv": "StudUV v1",
-  "origin": "station point on the ground",
-  "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
- },
  "WorkshopBits": {
   "tris": 540,
   "tris_per_object": {
@@ -686,5 +46,608 @@
   "origin": "station point on the ground",
   "front": "-Z (Roblox LookVector)",
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "Workshop": {
+  "tris": 4172,
+  "tris_per_object": {
+   "Workshop": 3912,
+   "WorkshopGlow": 260
+  },
+  "size": [
+   11.9932,
+   12.8676,
+   4.4316
+  ],
+  "objects": [
+   "Workshop",
+   "WorkshopGlow"
+  ],
+  "centres": {
+   "Workshop": [
+    0.0,
+    6.2759,
+    0.0
+   ],
+   "WorkshopGlow": [
+    0.0,
+    6.06,
+    0.0
+   ]
+  },
+  "glow_color": [
+   80,
+   126,
+   142
+  ],
+  "bbox_min": [
+   -5.9966,
+   -0.1579,
+   -2.2158
+  ],
+  "bbox_max": [
+   5.9966,
+   12.7097,
+   2.2158
+  ],
+  "stud": {
+   "Workshop": false,
+   "WorkshopGlow": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopHalfway": {
+  "tris": 4850,
+  "tris_per_object": {
+   "WorkshopHalfway": 4710,
+   "WorkshopHalfwayGlow": 140
+  },
+  "size": [
+   13.0961,
+   15.6673,
+   4.924
+  ],
+  "objects": [
+   "WorkshopHalfway",
+   "WorkshopHalfwayGlow"
+  ],
+  "centres": {
+   "WorkshopHalfway": [
+    -0.0,
+    7.6758,
+    0.0
+   ],
+   "WorkshopHalfwayGlow": [
+    0.0,
+    7.9065,
+    0.0
+   ]
+  },
+  "glow_color": [
+   142,
+   126,
+   84
+  ],
+  "bbox_min": [
+   -6.5481,
+   -0.1579,
+   -2.462
+  ],
+  "bbox_max": [
+   6.5481,
+   15.5094,
+   2.462
+  ],
+  "stud": {
+   "WorkshopHalfway": false,
+   "WorkshopHalfwayGlow": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopMaxed": {
+  "tris": 5910,
+  "tris_per_object": {
+   "WorkshopMaxed": 5770,
+   "WorkshopMaxedGlow": 140
+  },
+  "size": [
+   13.2574,
+   18.2848,
+   5.5149
+  ],
+  "objects": [
+   "WorkshopMaxed",
+   "WorkshopMaxedGlow"
+  ],
+  "centres": {
+   "WorkshopMaxed": [
+    0.0,
+    8.9845,
+    0.0
+   ],
+   "WorkshopMaxedGlow": [
+    0.0,
+    10.3068,
+    0.0
+   ]
+  },
+  "glow_color": [
+   142,
+   96,
+   134
+  ],
+  "bbox_min": [
+   -6.6287,
+   -0.1579,
+   -2.7575
+  ],
+  "bbox_max": [
+   6.6287,
+   18.1269,
+   2.7575
+  ],
+  "stud": {
+   "WorkshopMaxed": false,
+   "WorkshopMaxedGlow": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopPad": {
+  "tris": 362,
+  "tris_per_object": {
+   "WorkshopPad": 362
+  },
+  "size": [
+   2.974,
+   0.45,
+   2.974
+  ],
+  "objects": [
+   "WorkshopPad"
+  ],
+  "centres": {
+   "WorkshopPad": [
+    0.0,
+    0.225,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "bbox_min": [
+   -1.487,
+   0.0,
+   -1.487
+  ],
+  "bbox_max": [
+   1.487,
+   0.45,
+   1.487
+  ],
+  "stud": {
+   "WorkshopPad": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopFilm": {
+  "tris": 4172,
+  "tris_per_object": {
+   "WorkshopFilmGlow": 140,
+   "WorkshopFilmRBallGlow": 60,
+   "WorkshopFilmRCap": 908,
+   "WorkshopFilmRPost": 260,
+   "WorkshopFilmRPlinth": 262,
+   "WorkshopFilmLBallGlow": 60,
+   "WorkshopFilmLCap": 910,
+   "WorkshopFilmLPost": 260,
+   "WorkshopFilmLPlinth": 250,
+   "WorkshopFilm": 1062
+  },
+  "size": [
+   11.9932,
+   12.8676,
+   4.4316
+  ],
+  "objects": [
+   "WorkshopFilmGlow",
+   "WorkshopFilmRBallGlow",
+   "WorkshopFilmRCap",
+   "WorkshopFilmRPost",
+   "WorkshopFilmRPlinth",
+   "WorkshopFilmLBallGlow",
+   "WorkshopFilmLCap",
+   "WorkshopFilmLPost",
+   "WorkshopFilmLPlinth",
+   "WorkshopFilm"
+  ],
+  "centres": {
+   "WorkshopFilmGlow": [
+    0.0,
+    5.9063,
+    0.0
+   ],
+   "WorkshopFilmRBallGlow": [
+    2.33,
+    6.1,
+    0.0
+   ],
+   "WorkshopFilmRCap": [
+    4.1692,
+    6.9278,
+    0.0952
+   ],
+   "WorkshopFilmRPost": [
+    2.9571,
+    3.7524,
+    0.0
+   ],
+   "WorkshopFilmRPlinth": [
+    3.391,
+    0.48,
+    0.1032
+   ],
+   "WorkshopFilmLBallGlow": [
+    -2.33,
+    6.1,
+    0.0
+   ],
+   "WorkshopFilmLCap": [
+    -4.1692,
+    6.9278,
+    0.0952
+   ],
+   "WorkshopFilmLPost": [
+    -2.9571,
+    3.7524,
+    0.0
+   ],
+   "WorkshopFilmLPlinth": [
+    -3.3776,
+    0.48,
+    0.0907
+   ],
+   "WorkshopFilm": [
+    -0.0024,
+    0.18,
+    0.0
+   ]
+  },
+  "glow_color": [
+   80,
+   126,
+   142
+  ],
+  "bbox_min": [
+   -5.9966,
+   -0.1579,
+   -2.2158
+  ],
+  "bbox_max": [
+   5.9966,
+   12.7097,
+   2.2158
+  ],
+  "stud": {
+   "WorkshopFilmGlow": false,
+   "WorkshopFilmRBallGlow": false,
+   "WorkshopFilmRCap": false,
+   "WorkshopFilmRPost": false,
+   "WorkshopFilmRPlinth": false,
+   "WorkshopFilmLBallGlow": false,
+   "WorkshopFilmLCap": false,
+   "WorkshopFilmLPost": false,
+   "WorkshopFilmLPlinth": false,
+   "WorkshopFilm": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopHalfwayFilm": {
+  "tris": 4850,
+  "tris_per_object": {
+   "WorkshopHalfwayFilmGlow": 140,
+   "WorkshopHalfwayFilmRQuill1": 46,
+   "WorkshopHalfwayFilmRQuill2": 88,
+   "WorkshopHalfwayFilmRQuill3": 88,
+   "WorkshopHalfwayFilmRCap": 1042,
+   "WorkshopHalfwayFilmRPost": 288,
+   "WorkshopHalfwayFilmRPlinth": 266,
+   "WorkshopHalfwayFilmLQuill1": 46,
+   "WorkshopHalfwayFilmLQuill2": 88,
+   "WorkshopHalfwayFilmLQuill3": 88,
+   "WorkshopHalfwayFilmLCap": 1042,
+   "WorkshopHalfwayFilmLPost": 288,
+   "WorkshopHalfwayFilmLPlinth": 258,
+   "WorkshopHalfwayFilm": 1082
+  },
+  "size": [
+   13.0961,
+   15.6673,
+   4.924
+  ],
+  "objects": [
+   "WorkshopHalfwayFilmGlow",
+   "WorkshopHalfwayFilmRQuill1",
+   "WorkshopHalfwayFilmRQuill2",
+   "WorkshopHalfwayFilmRQuill3",
+   "WorkshopHalfwayFilmRCap",
+   "WorkshopHalfwayFilmRPost",
+   "WorkshopHalfwayFilmRPlinth",
+   "WorkshopHalfwayFilmLQuill1",
+   "WorkshopHalfwayFilmLQuill2",
+   "WorkshopHalfwayFilmLQuill3",
+   "WorkshopHalfwayFilmLCap",
+   "WorkshopHalfwayFilmLPost",
+   "WorkshopHalfwayFilmLPlinth",
+   "WorkshopHalfwayFilm"
+  ],
+  "centres": {
+   "WorkshopHalfwayFilmGlow": [
+    0.0,
+    7.9065,
+    0.0
+   ],
+   "WorkshopHalfwayFilmRQuill1": [
+    4.111,
+    11.6389,
+    0.1198
+   ],
+   "WorkshopHalfwayFilmRQuill2": [
+    4.6889,
+    10.6565,
+    0.1845
+   ],
+   "WorkshopHalfwayFilmRQuill3": [
+    4.5877,
+    9.7056,
+    0.1756
+   ],
+   "WorkshopHalfwayFilmRCap": [
+    4.545,
+    8.5305,
+    0.0948
+   ],
+   "WorkshopHalfwayFilmRPost": [
+    3.1583,
+    4.7528,
+    0.0
+   ],
+   "WorkshopHalfwayFilmRPlinth": [
+    3.591,
+    0.48,
+    0.1032
+   ],
+   "WorkshopHalfwayFilmLQuill1": [
+    -4.111,
+    11.6389,
+    0.1198
+   ],
+   "WorkshopHalfwayFilmLQuill2": [
+    -4.6889,
+    10.6565,
+    0.1845
+   ],
+   "WorkshopHalfwayFilmLQuill3": [
+    -4.5877,
+    9.7056,
+    0.1756
+   ],
+   "WorkshopHalfwayFilmLCap": [
+    -4.545,
+    8.5305,
+    0.0948
+   ],
+   "WorkshopHalfwayFilmLPost": [
+    -3.1583,
+    4.7528,
+    0.0
+   ],
+   "WorkshopHalfwayFilmLPlinth": [
+    -3.5776,
+    0.48,
+    0.0907
+   ],
+   "WorkshopHalfwayFilm": [
+    -0.0022,
+    0.18,
+    0.0
+   ]
+  },
+  "glow_color": [
+   142,
+   126,
+   84
+  ],
+  "bbox_min": [
+   -6.5481,
+   -0.1579,
+   -2.462
+  ],
+  "bbox_max": [
+   6.5481,
+   15.5094,
+   2.462
+  ],
+  "stud": {
+   "WorkshopHalfwayFilmGlow": false,
+   "WorkshopHalfwayFilmRQuill1": false,
+   "WorkshopHalfwayFilmRQuill2": false,
+   "WorkshopHalfwayFilmRQuill3": false,
+   "WorkshopHalfwayFilmRCap": false,
+   "WorkshopHalfwayFilmRPost": false,
+   "WorkshopHalfwayFilmRPlinth": false,
+   "WorkshopHalfwayFilmLQuill1": false,
+   "WorkshopHalfwayFilmLQuill2": false,
+   "WorkshopHalfwayFilmLQuill3": false,
+   "WorkshopHalfwayFilmLCap": false,
+   "WorkshopHalfwayFilmLPost": false,
+   "WorkshopHalfwayFilmLPlinth": false,
+   "WorkshopHalfwayFilm": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
+ },
+ "WorkshopMaxedFilm": {
+  "tris": 5910,
+  "tris_per_object": {
+   "WorkshopMaxedFilmGlow": 140,
+   "WorkshopMaxedFilmRQuill1": 48,
+   "WorkshopMaxedFilmRQuill2": 90,
+   "WorkshopMaxedFilmRQuill3": 90,
+   "WorkshopMaxedFilmRQuill4": 90,
+   "WorkshopMaxedFilmRCap": 1144,
+   "WorkshopMaxedFilmRPost": 378,
+   "WorkshopMaxedFilmRPlinth": 440,
+   "WorkshopMaxedFilmLQuill1": 48,
+   "WorkshopMaxedFilmLQuill2": 90,
+   "WorkshopMaxedFilmLQuill3": 90,
+   "WorkshopMaxedFilmLQuill4": 90,
+   "WorkshopMaxedFilmLCap": 1144,
+   "WorkshopMaxedFilmLPost": 380,
+   "WorkshopMaxedFilmLPlinth": 438,
+   "WorkshopMaxedFilm": 1210
+  },
+  "size": [
+   13.2574,
+   18.2848,
+   5.5149
+  ],
+  "objects": [
+   "WorkshopMaxedFilmGlow",
+   "WorkshopMaxedFilmRQuill1",
+   "WorkshopMaxedFilmRQuill2",
+   "WorkshopMaxedFilmRQuill3",
+   "WorkshopMaxedFilmRQuill4",
+   "WorkshopMaxedFilmRCap",
+   "WorkshopMaxedFilmRPost",
+   "WorkshopMaxedFilmRPlinth",
+   "WorkshopMaxedFilmLQuill1",
+   "WorkshopMaxedFilmLQuill2",
+   "WorkshopMaxedFilmLQuill3",
+   "WorkshopMaxedFilmLQuill4",
+   "WorkshopMaxedFilmLCap",
+   "WorkshopMaxedFilmLPost",
+   "WorkshopMaxedFilmLPlinth",
+   "WorkshopMaxedFilm"
+  ],
+  "centres": {
+   "WorkshopMaxedFilmGlow": [
+    0.0,
+    10.3068,
+    0.0
+   ],
+   "WorkshopMaxedFilmRQuill1": [
+    4.3339,
+    14.3035,
+    0.1103
+   ],
+   "WorkshopMaxedFilmRQuill2": [
+    4.8289,
+    13.4714,
+    0.1679
+   ],
+   "WorkshopMaxedFilmRQuill3": [
+    4.8671,
+    12.5815,
+    0.1718
+   ],
+   "WorkshopMaxedFilmRQuill4": [
+    4.8668,
+    11.8158,
+    0.1742
+   ],
+   "WorkshopMaxedFilmRCap": [
+    4.6439,
+    9.4513,
+    0.0852
+   ],
+   "WorkshopMaxedFilmRPost": [
+    3.459,
+    5.9528,
+    0.0
+   ],
+   "WorkshopMaxedFilmRPlinth": [
+    2.7902,
+    8.6326,
+    0.1032
+   ],
+   "WorkshopMaxedFilmLQuill1": [
+    -4.3339,
+    14.3035,
+    0.1103
+   ],
+   "WorkshopMaxedFilmLQuill2": [
+    -4.8289,
+    13.4714,
+    0.1679
+   ],
+   "WorkshopMaxedFilmLQuill3": [
+    -4.8671,
+    12.5815,
+    0.1718
+   ],
+   "WorkshopMaxedFilmLQuill4": [
+    -4.8668,
+    11.8158,
+    0.1742
+   ],
+   "WorkshopMaxedFilmLCap": [
+    -4.6439,
+    9.4513,
+    0.0852
+   ],
+   "WorkshopMaxedFilmLPost": [
+    -3.459,
+    5.9528,
+    0.0
+   ],
+   "WorkshopMaxedFilmLPlinth": [
+    -2.7894,
+    8.6515,
+    0.0907
+   ],
+   "WorkshopMaxedFilm": [
+    -0.0022,
+    6.905,
+    0.0
+   ]
+  },
+  "glow_color": [
+   142,
+   96,
+   134
+  ],
+  "bbox_min": [
+   -6.6287,
+   -0.1579,
+   -2.7575
+  ],
+  "bbox_max": [
+   6.6287,
+   18.1269,
+   2.7575
+  ],
+  "stud": {
+   "WorkshopMaxedFilmGlow": false,
+   "WorkshopMaxedFilmRQuill1": false,
+   "WorkshopMaxedFilmRQuill2": false,
+   "WorkshopMaxedFilmRQuill3": false,
+   "WorkshopMaxedFilmRQuill4": false,
+   "WorkshopMaxedFilmRCap": false,
+   "WorkshopMaxedFilmRPost": false,
+   "WorkshopMaxedFilmRPlinth": false,
+   "WorkshopMaxedFilmLQuill1": false,
+   "WorkshopMaxedFilmLQuill2": false,
+   "WorkshopMaxedFilmLQuill3": false,
+   "WorkshopMaxedFilmLQuill4": false,
+   "WorkshopMaxedFilmLCap": false,
+   "WorkshopMaxedFilmLPost": false,
+   "WorkshopMaxedFilmLPlinth": false,
+   "WorkshopMaxedFilm": false
+  },
+  "origin": "the middle of the platform on the floor",
+  "front": "-Z (Roblox LookVector)"
  }
 }

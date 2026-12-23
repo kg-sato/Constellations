@@ -92,40 +92,37 @@ for row = 0, 4 do
 		table.insert(WorldConfig.PedestalLayout, { U = u, V = 14.5 - 7.25 * row, Bay = 12, K = 1 })
 	end
 end
--- the walk zone in plot-local studs (5 studs clear of the banner at the back), the gap in the front fence, a nest's width
--- and the longest side a pen pet is drawn at
-WorldConfig.Pen = { HalfX = 11.5, FrontZ = -17.5, BackZ = 12, Gate = 14, Nest = 3.6, Fit = 13 }
+-- the walk zone in plot-local studs (5 studs clear of the banner at the back), the gap in the front fence and a nest's width
+WorldConfig.Pen = { HalfX = 11.5, FrontZ = -17.5, BackZ = 12, Gate = 14, Nest = 3.6 }
 for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	local k = WorldConfig.PLOT_SIZE.X / 44
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
 end
-do -- the walk zone and the gate follow the pen's size too (Nest and Fit are pet sizes and stay)
+do -- the walk zone and the gate follow the pen's size too (Nest is a pet size and stays)
 	local k, pen = WorldConfig.PLOT_SIZE.X / 44, WorldConfig.Pen
 	pen.HalfX, pen.FrontZ, pen.BackZ, pen.Gate = pen.HalfX * k, pen.FrontZ * k, pen.BackZ * k, pen.Gate * k
 end
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
--- = -22 as authored). Owner, 2026-12-21: the station is the Workshop of board qa/canvas/9-training/v4-workshop-simple,
--- two posts and a glowing bar that grow with the owner's upgrades (tools/art/hub_workshop.py; WorldBuilder/Plots stands
--- all of Stages on Rig and TrainingClient shows one). The trainee hangs from the bar as the board draws them, facing the
--- plaza: Spot (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the bar, so the
--- wings beat behind the posts (every tier at its largest Wing Size was measured). Every flap pulls the trainee up,
--- Climb studs at a full gauge. Cam = the camera from the spot (plot axes): out in the plaza, near enough to straight in
--- front that the whole trainee shows between the posts, as on the board, at every look; Look = the plot-local point it
--- looks at, on the floor (the height is the shown look's Aim): to the right of the station, so that stands in the left
--- third of the screen, clear of the training screen's counter in the top middle. Upgrade = where the station's Upgrade
--- prompt hangs: over the round pad the board puts right of the posts (Stages[1].Pad studs right of Rig, PadFront in
+-- = -22 as authored). Owner, 2026-12-23 ("a new model for where you begin training / the current bar"): the station is a
+-- wind gate, two wings with a glowing string between them, that grows with the owner's upgrades (tools/art/hub_workshop.py;
+-- WorldBuilder/Plots stands all of Stages on Rig and TrainingClient shows one). The trainee faces the plaza and is drawn
+-- back against the string like an arrow, then flies into the training: Spot (its rim, radius Ring, starts training when the
+-- pen's owner steps in) is 1.4 studs behind the string, so his wings open behind the gate's (every tier at its largest Wing
+-- Size was measured). Cam = the camera from the spot (plot axes): out in the plaza, near enough to straight in front that the
+-- whole trainee shows in the gate at every look; Look = the plot-local point it looks at, on the floor (the height is the
+-- shown look's Aim). Upgrade = where the station's Upgrade
+-- prompt hangs: over the round pad right of the gate (Stages[1].Pad studs right of Rig, PadFront in
 -- front), and UpgradeReach its reach: all of it lies inside the station radius of the spot (AtTrainStation). Stages: the
 -- station's looks, the one shown is the last whose At the owner's Workshop levels reach (all three stats, each counted to
 -- the cap of the equipped tier, 0-36, as the effects count them); Pad = the look's pad, studs right of Rig (the pad and
--- the prompt move with the look); Bar = the height of its bar; Aim = the height the camera looks at, so the trainee hangs
--- clear of the LEAVE button on phones and no look is cut off at the top.
+-- the prompt move with the look); Bar = the height its string hangs from; Aim = the height the camera looks at, so that no
+-- look is cut off at the top.
 WorldConfig.Train = {
 	Rig = Vector3.new(-11.75, 0, -33.05),
 	Spot = Vector3.new(-11.75, 0, -31.65),
 	Ring = 3.2,
-	Climb = 1.2,
 	Cam = Vector3.new(8, 6, -21),
 	Look = Vector3.new(-20, 0, -37.75),
 	Upgrade = Vector3.new(-17.35, 1.8, -34.85),
@@ -143,7 +140,7 @@ do -- authored against a 44-stud pen's front edge (z -22): keep every piece the 
 	tr.Rig, tr.Spot, tr.Look, tr.Upgrade = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Upgrade + Vector3.new(0, 0, dz)
 end
 
--- where the player of this plot trains: under the Workshop's bar, facing it and the plaza
+-- where the player of this plot trains: behind the gate's string, facing it and the plaza
 function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))

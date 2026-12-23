@@ -1,19 +1,24 @@
-"""wind_tunnel (owner, 2026-12-22: "PLan with me to design a better training system to be more fun and incorporate the updates in there
-too"; of three sketches they picked the Wind Tunnel): its 14 models, soft-edged blocks fused into closed skins like the films' clouds.
-    blender -b --factory-startup -t 4 -P tools/art/wind_tunnel.py -- [Model ...] [views] [tunnel]
+"""wind_tunnel (owner, 2026-12-23: "Its hard to see where the coins are for the training but the idea of the mobile game training mechanism is good.
+Just make it better, The upgrade icons for the training should be the a new model aswell ... Remake that whole thing" and "I really liked that
+look of the clouds, for other parts pf the game"): the models of the training, a valley of cloud. Soft-edged blocks fused into closed skins,
+with the light of the clouds that close over the screen (blockkit.lit) baked into their vertex colours. The rings, wind machines, crystals,
+picture-frame gates and feathers of 2026-12-22 are in git (92c945d).
+    blender -b --factory-startup -t 4 -P tools/art/wind_tunnel.py -- [Model ...] [views] [lens] [icons]
 writes assets/models/WindTunnel/WindTunnel.glb + .json (only when no model is named); `python tools/wind_tunnel_swap.py` installs it.
-"views" renders qa/tunnel-art/tmp/<Model>_<0-5>.jpg, "tunnel" the whole tunnel from the player's camera (tunnel_<0-1>.jpg, near_*.jpg).
+"views" renders qa/train-art/<Model>_<0-5>.jpg, "lens" the valley from the player's lens before the skies of the six gears (lens_<gear>.png,
+see-through where the sky is), "icons" the pictures for the screen (assets/ui/icon_train_*.png).
 
-Written in the game's own axes, in studs: x right, y up, z toward the player, who looks to -Z. Parts: <Model> painted, <Model>_Tint and
-<Model>_Tint2 near white (the game colours them; COLORS holds the colours they start with), <Model>_Glow for Neon.
-    RingA cloud wreath, RingB wind machine, RingC stars and crystals   open to radius 28, at most 42 outside and 14 deep; origin the middle
-    FanHouse, FanBlades   radius 40, faces +Z; the blades turn about Z through the origin
-    GateFrame             opening 14 x 24, 17 wide; origin the middle of the opening. The price goes on the plate PLATE, a crest on FOOT
-    GateDoorL, GateDoorR, GateLock   together they fill the opening; origin the frame's
-    CrestSize, CrestSpeed, CrestGlide   9 wide; origin their foot
-    Feather               3.6 long, tip to +Y; origin the middle
+Written in the game's own axes, in studs: x right, y up, z toward the player, who looks to -Z. Parts: <Model> painted, <Model>_Tint near white
+(the game colours it; COLORS holds the colours it starts with), <Model>_Glow for Neon.
+    BankA, BankB, BankC   the RIGHT side of the valley, 60 long and a little more, so that two in a row close; low at -X, where he flies. Turned
+                          half round it is the left side. Origin the middle of its box
+    FloorA, FloorB        the sea of cloud under it, cut straight 60 long: tile by its box; origin the middle of its box
+    Ring                  a slim hoop, open to radius 34 at size 1; origin the middle
+    Coin                  6 wide, faces +Z, the same from behind; origin the middle
+    GateSize, GateSpeed   two wings / two bolts under a winged sneaker: open 13 x 20; origin the middle of the opening, 17 wide in all
+    GateGlide             a stopwatch, its ring open to radius 7.1 (its sheet of light is round); origin the middle of the ring
+    GateLock              a padlock 9 high, the same from behind; origin its middle
     StormPuff             12 wide, 8 high, its face to +Z; origin the middle"""
-import json
 import math
 import os
 import sys
@@ -28,34 +33,28 @@ import studlib as S  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 K.OUT = os.path.join(ROOT, "assets", "models", "WindTunnel")
-QA = os.path.join(ROOT, "qa", "tunnel-art")
+QA = os.path.join(ROOT, "qa", "train-art")
 B = np.array(((-1, 0, 0), (0, 0, 1), (0, 1, 0)), float)             # the game's axes -> Blender's
 UP, OUT, NEAR = (0, 1, 0), "out", (0, 0, 1)
 
-# what a block is painted with: its foot and its head
-CLOUD = ((176, 184, 240), (255, 255, 255))
-PLAIN = ((218, 200, 214), (255, 255, 255))
-DEEP = ((176, 148, 174), (226, 208, 230))                           # the second tone of a coloured part; a little mauve, so that gold and orange get no olive shade
-PALE = ((182, 192, 240), (255, 255, 255))
-GOLD, GOLD2 = ((224, 130, 20), (255, 194, 50)), ((255, 180, 40), (255, 226, 114))     # the first gear's blue sky pulls gold toward lemon, the last one's violet toward orange: this is between them
-STAT, STAT2 = ((222, 188, 198), (255, 240, 238)), ((172, 140, 160), (222, 198, 214))  # under the colour of a stat, the same way
-LIGHT, LIGHT2 = ((255, 255, 255), (255, 255, 255)), ((240, 240, 240), (240, 240, 240))
-STEEL, NAVY = ((104, 112, 160), (186, 196, 232)), ((22, 20, 58), (38, 34, 88))
-SLATE, SLATE2, SLATE3 = ((58, 56, 104), (104, 104, 164)), ((72, 70, 124), (126, 126, 188)), ((50, 48, 92), (90, 90, 148))
+# what a block is painted with: its foot and its head; the light comes on top of it (shine)
+CLOUD = ((206, 214, 252), (255, 255, 255))
+PLAIN = ((214, 218, 236), (255, 255, 255))                          # near white, under a colour of the game
+DEEP = ((168, 172, 208), (214, 218, 238))                           # the second tone of a coloured part
+GOLD, GOLD2 = ((236, 142, 16), (255, 200, 44)), ((255, 196, 60), (255, 236, 130))
+AMBER = ((204, 100, 6), (246, 158, 24))
+SNOW, CREAM = ((196, 212, 255), (255, 255, 255)), ((255, 226, 168), (255, 250, 232))
+STEEL, NAVY = ((120, 130, 178), (206, 214, 242)), ((22, 20, 58), (44, 40, 98))
+RED, BLUE = ((206, 26, 52), (255, 86, 100)), ((24, 104, 226), (84, 188, 255))
 INK, IVORY = ((14, 6, 40), (30, 14, 74)), ((206, 198, 240), (255, 252, 255))
 WHITE = ((255, 255, 255), (255, 255, 255))
-# the colours the parts start with in the place; the game changes the Tint and Glow ones. The rings and the fan keep to the wind's colour, white
-# and pale light: gold is for what to catch (feathers) and to buy (gates), dark is for what to dodge. The glow colours look dull here because Neon
-# is far brighter in the game (seen in Studio 2026-12-22: 70 shows as 57, 104 as 174, everything from 140 on as white); the lights of the
-# rings, the fan and the gates get theirs from src/client/Flight/WindTunnel.luau
-COLORS = {"RingA_Tint": (255, 255, 255), "RingA_Tint2": (143, 227, 210), "RingB_Tint": (111, 176, 255), "RingB_Tint2": (255, 255, 255), "RingB_Glow": (205, 132, 92),
-          "RingC_Tint": (176, 140, 255), "RingC_Tint2": (226, 238, 255), "RingC_Glow": (205, 138, 106), "FanHouse_Tint": (111, 176, 255), "FanHouse_Glow": (205, 132, 92),
-          "GateFrame_Tint": (255, 197, 46), "GateFrame_Glow": (140, 124, 80), "CrestSize_Tint": (255, 197, 46), "CrestSpeed_Tint": (255, 74, 94), "CrestSpeed_Glow": (215, 124, 52),
-          "CrestGlide_Tint": (63, 178, 255), "Feather_Glow": (215, 124, 62), "StormPuff_Glow": (215, 130, 44)}
-TRIS = {"RingA": 3500, "RingB": 3500, "RingC": 3500, "Fan": 5000, "GateFrame": 2500, "GateDoor": 1500, "CrestSize": 1200, "CrestSpeed": 1200, "CrestGlide": 1200,
-        "Feather": 500, "StormPuff": 2500}
-PLATE = ((0, 15.9, 2.7), (10, 3.4))                                 # the middle of the sunk plate for the price, and its size
-FOOT = (0, 18.2, 0)                                                 # where a crest stands on the frame
+# the colours the parts start with in the place; the game changes the Tint and Glow ones. A Neon part is far brighter in the game than its colour (seen
+# in Studio 2026-12-22: 70 shows as 57, 104 as 174, everything from 140 on as white), so the glow colours look dull here
+COLORS = {"BankA_Tint": (208, 224, 255), "BankB_Tint": (208, 224, 255), "BankC_Tint": (208, 224, 255), "FloorA_Tint": (164, 194, 255), "FloorB_Tint": (164, 194, 255),
+          "Ring_Tint": (111, 176, 255), "GateSize_Tint": (255, 178, 34), "GateSize_Glow": (140, 124, 80), "GateSpeed_Tint": (255, 74, 94), "GateSpeed_Glow": (140, 124, 70),
+          "GateGlide_Tint": (63, 178, 255), "GateGlide_Glow": (92, 122, 140), "StormPuff_Glow": (215, 130, 44)}
+OPEN = {"GateSize": (13, 20), "GateSpeed": (13, 20), "GateGlide": 7.1}               # what stays free: width and height, or a radius
+TRIS = {"Bank": 1600, "Floor": 2000, "Ring": 1050, "Coin": 530, "Gate": 4800, "GateLock": 600, "StormPuff": 2000}
 
 
 def turn(x=0, y=0, z=0):
@@ -66,8 +65,6 @@ def turn(x=0, y=0, z=0):
 
 def mix(a, b, k):
     return tuple(a[i] + (b[i] - a[i]) * k for i in range(3))
-
-
 # ------------------------------------------------------------------------------------------------ bodies that are not boxes
 
 class Body(tuple):
@@ -112,28 +109,39 @@ def plate(pts, deep, soft=False):
     b = Body((*(p.max(0) - p.min(0)), deep))
     b.make, b.soft, b.deep = make, soft, deep
     return b
-
-
-def gem(n, prof, spin=0.0):
-    """n flat sides round the y axis through the rings prof = [(height, radius)]; radius 0 = a point"""
+def hoop(n, loop, spin=0.0):
+    """the closed outline loop = [(radius, z, normal outward, normal along z)] turned round the z axis in n steps"""
     def make(_):
-        v, rings, f = [], [], []
-        for h, r in prof:
-            m = 1 if r == 0 else n
-            rings.append(list(range(len(v), len(v) + m)))
-            v += [(r * math.sin(a), h, r * math.cos(a)) for a in (math.tau * i / n + math.radians(spin) for i in range(m))]
+        a = math.tau * (np.arange(n) + .5) / n + math.radians(spin)
+        v = [(r * math.sin(t), r * math.cos(t), z) for t in a for r, z, _, _ in loop]
+        m = [(q * math.sin(t), q * math.cos(t), w) for t in a for _, _, q, w in loop]
+        k = len(loop)
+        f = [[i * k + j, i * k + (j + 1) % k, (i + 1) % n * k + (j + 1) % k, (i + 1) % n * k + j] for i in range(n) for j in range(k)]
+        return np.array(v) @ B.T, np.array(m, float) @ B.T, f
+    r, z = max(q[0] for q in loop), [q[1] for q in loop]
+    b = Body((2 * r, 2 * r, max(z) - min(z)))
+    b.make = make
+    return b
+
+
+def bowl(n, prof, spin=0.0):
+    """a solid turned round the y axis: prof = [(height, radius, normal outward, normal up)] from its foot to its head; a radius of 0 is a point"""
+    def make(_):
+        v, m, rings, f = [], [], [], []
+        for h, r, q, w in prof:
+            a = [math.tau * i / n + math.radians(spin) for i in range(n if r else 1)]
+            rings.append(list(range(len(v), len(v) + len(a))))
+            v += [(r * math.sin(t), h, r * math.cos(t)) for t in a]
+            m += [(q * math.sin(t), w, q * math.cos(t)) if r else (0, w, 0) for t in a]
         for a, b in zip(rings, rings[1:]):
             for i in range(n):
                 q = [a[i % len(a)], a[(i + 1) % len(a)], b[(i + 1) % len(b)], b[i % len(b)]]
                 f.append([j for t, j in enumerate(q) if j not in q[:t]])
         f += [rings[0][::-1]] * (len(rings[0]) > 1) + [rings[-1]] * (len(rings[-1]) > 1)
-        v = np.array(v, float)
-        mid = v.mean(0)
-        w = v - mid
-        return v @ B.T, (w / np.linalg.norm(w, axis=1)[:, None]) @ B.T, f
-    r = max(r for _, r in prof)
-    b = Body((2 * r, prof[-1][0] - prof[0][0], 2 * r))
-    b.make, b.flat = make, True
+        return np.array(v, float) @ B.T, np.array(m, float) @ B.T, f
+    r = max(q[1] for q in prof)
+    b = Body((2 * r, 2 * r, prof[-1][0] - prof[0][0]))
+    b.make = make
     return b
 
 
@@ -165,15 +173,12 @@ def sew(v, f, c, n):
             f.append([len(v) - 1, q, r])
             break
     return np.array(v), np.array(f), np.array(c), np.array(n)
-
-
 class Blocks(K.Heap):
     def __init__(self, bevel=.12):
         super().__init__(None, bevel)
 
-    def put(self, c, size, rot=(0, 0, 0), col=PLAIN, up=UP, taper=(1, 1), bevel=None, cut=False, side=.86):
-        """a block in the game's axes; col = (foot, head), which run along `up`; taper = (x, z) of its top against its foot; side: how much
-        darker a plate's edge is than its face, a gem's far side than its near one"""
+    def put(self, c, size, rot=(0, 0, 0), col=PLAIN, up=UP, taper=(1, 1), bevel=None, cut=False):
+        """a block in the game's axes; col = (foot, head), which run along `up`; taper = (x, z) of its top against its foot"""
         R, c = rot if isinstance(rot, np.ndarray) else turn(*rot), np.array(c, float)
         if up is OUT:
             up = (c[0], c[1], 0)
@@ -182,59 +187,151 @@ class Blocks(K.Heap):
         R, at = B @ R @ B.T, B @ c
         d = B @ (np.array(up, float) / np.linalg.norm(up))
         s = (K._box(size, b, taper)[0] @ R.T + at) @ d
-        kind = "flat" if getattr(size, "flat", 0) else "plate" if hasattr(size, "deep") and not size.soft else "box"
-        REC.append((d, s.min(), max(s.max() - s.min(), 1e-6), np.array(col[0], float), np.array(col[1], float), kind, R @ B @ np.array((0, 0, 1.0)), at,
-                    getattr(size, "deep", 0) / 2, side))
+        hard = hasattr(size, "deep") and not size.soft
+        REC.append((d, s.min(), max(s.max() - s.min(), 1e-6), np.array(col[0], float), np.array(col[1], float), hard, R @ B @ np.array((0, 0, 1.0)), at, getattr(size, "deep", 0) / 2))
         i = (len(REC) - 1, 0, 0)
         (self.cuts if cut else self.blocks).append((Vector(at), size, Matrix(R), b, (i, i), taper))
         return self
 
     def mesh(self, one=False):
-        """blockkit's fused skin, each block in its own paint: plates keep hard corners, gems a tone a side"""
+        """blockkit's fused skin, each block in its own paint; plates that are not soft keep hard corners"""
         v, f, c, n = sew(*super().mesh(one))
         ids = np.rint(c[:, 0]).astype(int)
         at, V, C, N, T = {}, [], [], [], []
         for t in f:
-            d, lo, span, foot, head, kind, ax, mid, half, side = REC[ids[t[0]]]
+            d, lo, span, foot, head, hard, ax, mid, half = REC[ids[t[0]]]
             p = v[t]
             row = []
-            if kind != "box":
+            if hard:
                 g = np.cross(p[1] - p[0], p[2] - p[0])
                 g /= max(np.linalg.norm(g), 1e-12)
                 k = g @ ax
             for q, j in zip(p, t):
-                m, tone = n[j], 1.0
-                if kind == "flat":
-                    m, tone = g, side - .06 + (1.1 - side) * (.5 + .5 * float(g @ (.36, .48, .8)))
-                elif kind == "plate":
+                m = n[j]
+                if hard:
                     m = g if abs(k) > .999 or abs(k) < .01 else ax * np.sign(k) if abs((q - mid) @ ax) > half - 1e-3 else (g - k * ax) / np.linalg.norm(g - k * ax)
-                    tone = 1 if abs(m @ ax) > .5 else side
-                key = (j, *np.round(m, 3), round(tone, 3))
+                key = (j, *np.round(m, 3))
                 if key not in at:
                     at[key] = len(V)
                     u = min(max((q @ d - lo) / span, 0), 1)
                     V.append(q)
                     N.append(m)
-                    C.append(np.minimum((foot * (1 - u) + head * u) * tone, 255))
+                    C.append(foot * (1 - u) + head * u)
                 row.append(at[key])
             T.append(row)
         return np.array(V), np.array(T), np.array(C), np.array(N)
 
 
-def ring(h, a, r, z, size, rot=(0, 0, 0), **k):
-    """a block on the ring at the angle a, r from the middle: its size counts along the ring, outward and deep"""
-    t = math.radians(a)
-    return h.put((r * math.cos(t), r * math.sin(t), z), size, turn(0, 0, a - 90) @ turn(*rot), **k)
+# ------------------------------------------------------------------------------------------------ the light
+
+COOL = (.72, .8, 1, .56), (.5, .56, 1, .5)                          # the air of the cover's clouds, and what cloud throws back on cloud
+WARM = (1, .84, .66, .56), (1, .6, .42, .5)                         # the same for gold and red: in blue shade gold turns olive
+
+
+def lamps(*suns, air=COOL):
+    """blockkit's lamps from the game's axes: suns = [(which way it shines, power)]"""
+    return ([(tuple(B @ np.array(way, float)), power) for way, power in suns], *air)
+
+
+# the cover's light: from both sides for what is seen from both, and for the banks from over the middle of the valley
+BOTH = (((.3, -1, -.5), .42), ((-.3, -1, .5), .42), ((-.5, .1, -1), .15), ((.5, .1, 1), .15))
+FRONT = (((.3, -1, -.5), .73), ((-.5, .1, -1), .15))
+SIDE = (((.5, -1, 0), .73), ((1, .1, 0), .13))
+
+
+def halve(v, f, more, cut):
+    """the edges {(i, j): the number of its new corner} in two; more = the corners that are new"""
+    v = [np.concatenate([a, b]) for a, b in zip(v, more)]
+    out = []
+    for t in f:
+        w = [cut.get((min(t[i], t[(i + 1) % 3]), max(t[i], t[(i + 1) % 3]))) for i in range(3)]
+        k = sum(q is not None for q in w)
+        if k == 0:
+            out.append(t)
+        elif k == 3:
+            out += [(t[0], w[0], w[2]), (w[0], t[1], w[1]), (w[2], w[1], t[2]), w]
+        else:
+            i = next(i for i in range(3) if w[i] is not None and (k == 1 or w[(i + 1) % 3] is not None))
+            a, b, c, p, q = t[i], t[(i + 1) % 3], t[(i + 2) % 3], w[i], w[(i + 1) % 3]
+            out += [(a, p, c), (p, b, c)] if k == 1 else [(p, b, q), (a, p, q), (a, q, c)]
+    return v, np.array(out)
+
+
+def shine(groups, reach, most, tol=10, least=.8, pull=.2, beside=()):
+    """[(mesh, lamps)] that stand together -> the meshes with a render's light in their colours (blockkit.lit). Light needs corners to lie on: an
+    edge is halved where its middle would come out `tol` of 255 off, the worst first, up to `most` triangles in all; pull = so far from its seam a corner asks, or else the dark of the seam
+    runs over the whole side; beside = meshes of its neighbours, that only throw shade"""
+    solid, none = [m for m, _ in groups], np.zeros((0, 3), int)
+    room = (most - sum(len(m[1]) for m in solid)) / sum(len(m[1]) for m in solid)
+    out = []
+    for (v, f, c, n), lamp in groups:
+        f, left = np.asarray(f, int), int(room * len(f))
+
+        def glow(p, inward, c, n):                                  # asked a little inside its own triangles: on a seam a ray would start in the neighbour
+            d = inward - p
+            d *= np.minimum(.4 if pull > 1 else .12, pull / np.maximum(np.linalg.norm(d, axis=1), 1e-9))[:, None]
+            d -= n * np.minimum((d * n).sum(1), 0)[:, None]         # and never under the skin
+            return K.lit([(p + d, none, c, n)], 1e9, reach, lamps=lamp, others=[*solid, *beside])[0][2]
+
+        def middles():
+            a, k = np.zeros((len(v), 3)), np.zeros((len(v), 1))
+            for i in range(3):
+                np.add.at(a, f[:, i], v[f].mean(1))
+                np.add.at(k, f[:, i], 1)
+            return a / np.maximum(k, 1)
+        L = glow(v, middles(), c, n)
+        for _ in range(4):
+            e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+            tri = np.tile(np.arange(len(f)), 3)
+            e, inv = np.unique(e, axis=0, return_inverse=True)
+            inv = inv.reshape(-1)
+            a, b = e.T
+            far = np.linalg.norm(v[a] - v[b], axis=1)
+            _, place = np.unique(np.round(v / 1e-4).astype(np.int64), axis=0, return_inverse=True)
+            place = np.sort(place.reshape(-1)[e], axis=1)
+            _, twin = np.unique(place, axis=0, return_inverse=True)     # the same edge as another block's side has it
+            twin = twin.reshape(-1)
+            inward, k = np.zeros((len(e), 3)), np.zeros((len(e), 1))
+            np.add.at(inward, inv, v[f].mean(1)[tri])
+            np.add.at(k, inv, 1)
+            p, m = (v[a] + v[b]) / 2, n[a] + n[b]
+            m /= np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
+            tone = (c[a] + c[b]) / 2
+            new = L[a] / 2 + L[b] / 2
+            ask = far > 2 * least
+            if not ask.any() or left < 2:
+                break
+            new[ask] = glow(p[ask], (inward / k)[ask], tone[ask], m[ask])
+            off = np.abs(new - (L[a] + L[b]) / 2).max(1) * ask
+            worst, cost = np.zeros(twin.max() + 1), np.zeros(twin.max() + 1)
+            np.maximum.at(worst, twin, off)
+            np.add.at(cost, twin, k[:, 0])
+            order = np.argsort(-worst)
+            order = order[worst[order] > tol]
+            order = order[np.cumsum(cost[order]) <= left]
+            if not len(order):
+                break
+            left -= int(cost[order].sum())
+            cut = np.flatnonzero(np.isin(twin, order))
+            at = {(int(a[i]), int(b[i])): len(v) + k for k, i in enumerate(cut)}
+            (v, c, n, L), f = halve((v, c, n, L), f, (p[cut], tone[cut], m[cut], new[cut]), at)
+        out.append((v, f, np.clip(L, 0, 255), n))
+    return out
+
+
+def build(*groups, reach=4.0, most=4000, tol=10, least=.8, pull=.2, beside=()):
+    """groups = [(part, heap, lamps or None for Neon)]: cut so that they fit into each other (the first ones win), lit together, joined into the parts"""
+    made = K.shards([h for _, h, _ in groups])
+    lit = iter(shine([(m, g[2] or lamps()) for m, g in zip(made, groups)], reach, most, tol, least, pull, beside))
+    out = {}
+    for (part, _, lamp), m in zip(groups, made):
+        q = next(lit)
+        out.setdefault(part, []).append(q if lamp else m)
+    return {part: K.join(*ms) for part, ms in out.items()}
 
 
 def star(r, k=.5, n=5, up=90):
     return [((r if i % 2 == 0 else r * k) * math.cos(t), (r if i % 2 == 0 else r * k) * math.sin(t)) for i in range(2 * n) for t in [math.radians(up + 180 * i / n)]]
-
-
-def petal(L, w, root=.3):
-    """a broad feather along +x from its root at 0"""
-    up = [(0, root / 2), (.3, .43), (.66, .5), (.88, .36)]
-    return [(x * L, -y * w) for x, y in up] + [(L, 0)] + [(x * L, y * w) for x, y in up[::-1]]
 
 
 def move(pts, at=(0, 0), a=0.0, k=1.0):
@@ -255,280 +352,252 @@ def grow(pts, e):
     n = np.stack([d[:, 1], -d[:, 0]], 1)
     m = np.roll(n, 1, 0)
     return [tuple(q) for q in p + (n + m) / np.maximum(1 + (n * m).sum(1), .5)[:, None] * e]
+def blade(L, w, root=.5, tip=.3):
+    """a broad feather along +x from its root at 0, its end cut blunt"""
+    up = [(0, root / 2), (.3, .46), (.8, .45), (1, tip / 2)]
+    return [(x * L, -y * w) for x, y in up] + [(x * L, y * w) for x, y in up[::-1]]
 
 
-def quill(L, w, bend, at=(0, 0), a=0.0):
-    """a feather bowed to the left, its quill at `at`, its tip L further along +y turned by a: the outlines of its broad half, its
-    notched half, its shaft and the whole of it"""
-    def on(t, side):                                                # a point beside the shaft, side in studs to the right
-        dx = 2 * bend * t / L
-        k = math.hypot(1, dx)
-        return (bend * t * t + side / k, t * L - side * dx / k)
-    broad = [(.2, .27), (.38, .5), (.6, .55), (.76, .48), (.9, .28), (1, 0)]
-    cut = [(.15, .26), (.33, .54), (.35, .24), (.43, .5), (.57, .55), (.585, .25), (.67, .46), (.86, .32), (1, 0)]
-    mid = (.82, .5)
-    left = [on(t, .04 * w) for t in (.18, *mid[::-1])] + [on(t, -k * w) for t, k in broad[::-1]]
-    right = [on(t, k * w) for t, k in cut] + [on(t, -.04 * w) for t in (*mid, .17)]
-    rib = [on(t, k * w) for t, k in ((0, .1), (.35, .1), (.65, .075), (.96, .035))] + [on(t, -k * w) for t, k in ((.96, .035), (.65, .075), (.35, .1), (0, .1))]
-    whole = [on(t, k * w) for t, k in cut] + [on(t, -k * w) for t, k in broad[-2::-1]]
-    return [move(p, at, a) for p in (left, right, rib, whole)]
+def feather(h, at, a, L, w, deep, col, s=1, z=0.0, **k):
+    """on the right side as named, on the left (s = -1) mirrored; col runs from its root to its tip"""
+    a = a if s > 0 else 180 - a
+    d = (math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
+    return h.put((s * at[0], at[1], z), plate(blade(L, w, **k), deep, True), turn(0, 0, a), col=col, up=d, bevel=min(.3 * deep, .16 * w))
 
 
-# ------------------------------------------------------------------------------------------------ the tunnel
-
-def RingA():
-    """eight big heaps of cloud in a wreath, every second one in the second colour, two low blocks where they meet"""
-    r = np.random.default_rng(12)
-    hs = Blocks(.27), Blocks(.27)
-    for i in range(8):
-        h, a = hs[i % 2], 45 * i + 22.5
-        for da, rad, z, s in ((-9, 36.0, -.4, 9.2), (3.5, 36.5, -1.2, 9.4), (-3.5, 32.6, 1.6, 8.2), (9.5, 33.4, .6, 9.4), (.5, 35.4, 3.4, 7.2), (17.5, 35.2, -.6, 7.4), (-17, 33.8, .6, 7.0)):
-            k = s * r.uniform(.97, 1.04)
-            ring(h, a + da, rad, z, (k * 1.12, k, k), tuple(r.uniform(-7, 7, 3)), col=((204, 172, 220), WHITE[0]) if i % 2 else CLOUD, up=OUT)
-    a, b = K.shards(hs)
-    return {"_Tint": a, "_Tint2": b}
+def limb(h, path, wide, deep, col, s=1, z=0.0, over=.35, up=None):
+    """a chain of blocks along a path [(x, y)], each a little into the next"""
+    for i, (p, q) in enumerate(zip(path, path[1:])):
+        w = wide[i] if isinstance(wide, (list, tuple)) else wide
+        a = math.degrees(math.atan2(q[1] - p[1], s * (q[0] - p[0])))
+        h.put((s * (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z), (math.dist(p, q) + 2 * over, w, deep - .12 * (i % 2)), (0, 0, a), col=col, up=up or UP)
 
 
-def RingB():
-    """a wind machine: an eight-sided casing, a lamp on each corner, and sixteen broad blades that all turn the wind the same way"""
-    case, vanes, lamp = Blocks(.11), Blocks(.13), Blocks(.2)
-    for i in range(8):
-        a = 45 * i
-        ring(case, a, 37.2, 0, (26, 5.0, 9.4), col=DEEP, up=NEAR)
-        ring(case, a + 22.5, 38.1, 0, (9.6, 6.8, 12.4), col=PLAIN, up=NEAR)
-        ring(case, a, 37.6, 0, (6.4, 5.6, 11.4), col=PLAIN, up=NEAR)
-        ring(lamp, a + 22.5, 38.1, 6.0, (5.6, 4.2, 2.2), col=WHITE)
-        for d in (-11.25, 11.25):
-            ring(vanes, a + d, 32.3, .4, (8.6, 7.8, 3.2), (0, 38, 0), col=PALE, up=OUT)
-    a, b = K.shards((case, vanes))
-    return {"_Tint": a, "_Tint2": b, "_Glow": lamp.mesh()}
+# ------------------------------------------------------------------------------------------------ what he is after
+
+SHINY = (((.2, -1, -.35), .4), ((-.2, -1, .35), .4), ((-.4, -.3, -1), .3), ((.4, -.3, 1), .3))        # gold for coins: bright from both sides
+GLOW = (1, .95, .84, .78), (1, .72, .46, .66)
 
 
-def crystal(h, at, lean, L, w, col, z=0.0, tip=.36):
-    """a crystal of six sides that grows from the point `at` of the ring: lean in the ring's plane, z toward the player, in degrees"""
-    return h.put(at, gem(6, [(0, w * .42), (L * (1 - tip), w * .5), (L, 0)], 30), turn(0, 0, lean - 90) @ turn(z, 0, 0), col=col, up=(math.cos(math.radians(lean)), math.sin(math.radians(lean)), 0), side=.7)
+PALE = ((255, 224, 132), (255, 248, 214))                          # yellow turns green under the blue of a sky, this stays warm
 
 
-def RingC():
-    """a constellation: six stars with a heart of light, joined by beams with a line of light in them, and white crystals that grow out of every beam"""
-    frame, rock, glow = Blocks(.12), Blocks(0), Blocks(.1)
-    ICE = ((124, 152, 238), (255, 255, 255))
-    for i in range(6):
-        a = 90 + 60 * i
-        t = math.radians(a)
-        at = (34.7 * math.cos(t), 34.7 * math.sin(t), 0)
-        frame.put(at, plate(star(7.2, .55, up=a), 6.4), col=PLAIN, up=NEAR, bevel=.6)
-        glow.put(at, plate(star(4.8, .55, up=a), 7.8), col=WHITE, bevel=.4)
-        m = a + 30
-        ring(frame, m, 30.75, 0, (27, 5, 5.2), col=DEEP, up=NEAR)
-        ring(glow, m, 30.75, 0, (24, 1.5, 5.9), col=WHITE)
-        c = np.array((math.cos(math.radians(m)), math.sin(math.radians(m)), 0))
-        s = np.array((-c[1], c[0], 0))
-        for off, lean, L, w, z in ((0, 0, 11.2, 6.4, 0), (4.8, -20, 9.6, 5.2, 5), (-5.0, 23, 8.6, 5.0, -5), (2.4, -6, 7.6, 4.6, 34), (-2.6, 9, 7.0, 4.4, -36), (8.0, -36, 6.0, 4.2, -8)):
-            crystal(rock, tuple(c * 30.7 + s * off), m + lean, L, w, ICE, z)
-    a, b = K.shards((frame, rock))
-    return {"_Tint": a, "_Tint2": b, "_Glow": glow.mesh()}
-
-
-def FanHouse():
-    """the ring the propeller turns in, its motor on four arms behind it, and a ring of light inside"""
-    case, iron, glow = Blocks(.13), Blocks(.12), Blocks(.16)
-    for i in range(16):
-        ring(case, 22.5 * i, 36.1, 0, (14.6, 6.4, 13 if i % 2 else 15), col=PLAIN if i % 2 else DEEP, up=NEAR)
-        ring(glow, 22.5 * i + 11.25, 32.7, 4.4, (10.4, 2.6, 3.4), col=WHITE)
-    for i in range(4):
-        a = 45 + 90 * i
-        ring(iron, a, 21, -8.4, (6.4, 30, 4.4), col=STEEL, up=NEAR)
-        ring(iron, a, 36.0, -1, (8.4, 7.4, 17.4), col=STEEL, up=NEAR)
-    iron.put((0, 0, -9.4), gem(8, [(-5, 8.4), (-3.4, 10), (4.4, 10), (5.4, 9)], 22.5), (90, 0, 0), col=STEEL, up=NEAR)
-    a, b = K.shards((iron, case))
-    return {"": a, "_Tint": b, "_Glow": glow.mesh()}
-
-
-def FanBlades():
-    """a toy propeller: four fat white paddles with red tips on a round red hub"""
-    h = Blocks(.13)
-    PAD, TIP, RED = ((206, 212, 244), (255, 255, 255)), ((210, 30, 46), (255, 82, 78)), ((190, 26, 42), (255, 82, 78))
-    root = [(5, -4), (10, -8), (17, -10.6), (22.6, -11), (22.6, 7.6), (17, 7.6), (10, 6), (5, 4)]
-    end = [(22.6, -11.4), (26.6, -9.8), (29.6, -6.2), (31, -1.6), (30, 3.2), (27, 6.6), (22.6, 8)]
-    for i in range(4):
-        R = turn(0, 0, 90 * i) @ turn(-24, 0, 0)
-        up = R @ np.array((0, 1.0, 0))
-        h.put((0, 0, 0), plate(root, 3.4, True), R, col=PAD, up=up, bevel=.7)
-        h.put((0, 0, 0), plate(end, 4.2, True), R, col=TIP, up=up, bevel=.8)
-        h.put(tuple(R @ np.array((9.4, 0, 0))), (3.4, 3.4, 5.2), R, col=STEEL, up=NEAR)
-    h.put((0, 0, 0), gem(12, [(-4.2, 7.6), (3.4, 8.4), (5, 7.2)]), (90, 0, 0), col=RED, up=NEAR)
-    h.put((0, 0, 0), gem(12, [(4, 5.6), (7.2, 4.9), (9.4, 3.0), (10, 0)]), (90, 0, 0), col=PAD, up=NEAR)
-    return {"": h.mesh()}
+def Coin():
+    """a fat gold coin: a rim of amber, a face of gold, a wing in relief on both sides; the brightest thing on the screen"""
+    rim, face, wing = Blocks(.1), Blocks(.1), Blocks(.1)
+    rim.put((0, 0, 0), hoop(20, [(3.0, -.46, 1, -.1), (3.0, .46, 1, .1), (2.76, .84, .3, 1), (2.3, .8, -.4, 1), (2.3, -.8, -.4, -1), (2.76, -.84, .3, -1)]), col=AMBER)
+    face.put((0, 0, 0), plate([(2.29 * math.cos(t), 2.29 * math.sin(t)) for t in (math.tau * (i + .5) / 20 for i in range(20))], 1.24), col=GOLD, bevel=0)
+    pts = [(-1.0, -1.42), (-.3, -1.5), (.45, -1.2), (.72, -.86), (.55, -.55), (.12, -.42), (.95, -.3), (1.3, .02), (1.18, .36), (.6, .5), (1.3, .66), (1.72, 1.0), (1.62, 1.38), (.7, 1.5), (-.5, 1.22), (-1.35, .5), (-1.62, -.5)]
+    wing.put((0, 0, 0), plate(pts, 1.76), col=PALE, bevel=.13)
+    return build(("", wing, lamps(*SHINY, air=GLOW)), ("", face, lamps(*SHINY, air=GLOW)), ("", rim, lamps(*SHINY, air=GLOW)), reach=.6, most=TRIS["Coin"], tol=18, least=.3)
 
 
 # ------------------------------------------------------------------------------------------------ the gates
 
-def GateFrame():
-    """an arch of stacked blocks on a bank of cloud, light all round its opening, a board with a sunk plate over it"""
-    paint, tint, glow = Blocks(.16), Blocks(.1), Blocks(.1)
-    for s in (-1, 1):
-        for i in range(4):
-            tint.put((s * 7.97, -9 + 6 * i, 0), (1.06, 6.3, 6.6 if i % 2 else 5.8), col=STAT if i % 2 else STAT2)
-        tint.put((s * 7.8, -12.6, 0), (.9, 1.6, 5.2), col=STAT)
-        for i in range(5):
-            glow.put((s * 7.27, -9.6 + 4.8 * i, 0), (.5, 5.0, 4.8 - .14 * (i % 2)), col=LIGHT2 if i % 2 else LIGHT, bevel=.12)
-        tint.put((s * 7.25, 14.6, 0), (2.5, 2.6, 5), col=STAT2)
-        for y, d in ((11.6, 8.2), (-11.2, 8)):
-            paint.put((s * 7.72, y, 0), (1.2, 2.4, d), col=GOLD2, bevel=.2)
-        paint.put((s * 5.7, 15.9, 0), (.9, 3, 7), col=GOLD2, bevel=.2)
-    for i in range(3):
-        for s in (-1, 1):
-            glow.put((-4.67 + 4.67 * i, s * 12.27, 0), (4.9, .5, 4.7 - .14 * (i % 2)), col=LIGHT2 if i % 2 else LIGHT, bevel=.12)
-    tint.put((0, 13.15, 0), (17, 1.6, 7), col=STAT)
-    tint.put((0, 15.9, 0), (12.8, 4.6, 6), col=STAT)
-    tint.put((0, 15.9, 3.3), slab(10, 3.4, 2), col=STAT, bevel=.04, cut=True)
-    paint.put((0, 15.9, 2.35), slab(10.5, 3.9, .7), col=NAVY, bevel=.05)
-    r = np.random.default_rng(5)
-    for x, y, z, sx, sy, sz in ((-2.8, -15.1, .1, 7.4, 5.4, 8.8), (3.4, -15.4, .3, 7.4, 6.0, 9.4), (-4.3, -15.7, 3.3, 5.2, 4.2, 5.0), (1.6, -15.2, 3.7, 5.4, 4.4, 5.0), (-4.0, -15.4, -3.2, 5.0, 4.0, 4.8), (3.8, -15.6, -3.2, 5.0, 4.0, 4.8)):
-        paint.put((x, y, z), (sx, sy, sz), tuple(r.uniform(-5, 5, 3)), col=CLOUD, bevel=.27 * min(sx, sy, sz))
-    for s in (-1, 1):                                               # half a cloud at each end: the sister beside it has the other half
-        paint.put((s * 8.5, -14.9, 0), (6.6, 4.9, 8.4), col=CLOUD, bevel=1.32)
-        paint.put((s * 8.5, -16.2, 2.9), (4.6, 3.6, 4.8), col=CLOUD, bevel=.97)
-        paint.put((s * 13.5, -16, 0), slab(10, 8, 30), bevel=.04, cut=True)
-    return {"": paint.mesh(), "_Tint": tint.mesh(), "_Glow": glow.mesh()}
+def heap(h, r, spots, col=CLOUD, tilt=6):
+    for x, y, z, sx, sy, sz in spots:
+        h.put((x, y, z), (sx, sy, sz), tuple(r.uniform(-tilt, tilt, 3)), col=col, bevel=.24 * min(sx, sy, sz))
 
 
-def door(s):
-    """one shutter: five rows of blocks, its teeth lock into the other's; its outer edges reach into the frame, so that no light shows"""
-    h = Blocks(.1)
-    ys = np.linspace(-12.3, 12.3, 6)
-    for i in range(5):
-        lo, hi, w = ys[i] - .14 * (i > 0), ys[i + 1] + .14 * (i < 4), 7.3 + (.9 if (i % 2 == 0) == (s < 0) else -.85)
-        for a, b, d, c in ((0, .5, 3.5, SLATE), (.45, 1, 2.8, SLATE3)) if i % 2 == 0 else ((0, 1, 3.15, SLATE2),):
-            h.put((s * (7.3 - w * (a + b) / 2), (lo + hi) / 2, 0), (w * (b - a), hi - lo, d), col=c)
-    return h.mesh()
+def plinth(h, s, seed=5):
+    """a heap of cloud under a pillar; the gate beside it has its own right next to it"""
+    heap(h, np.random.default_rng(seed), [(s * x, *q) for x, *q in ((6.35, -13.2, 0, 3.8, 4.6, 5.6), (4.9, -14.2, .9, 3.3, 3.0, 4.4), (6.8, -14.6, 2.7, 3.0, 2.8, 2.8), (6.35, -14.6, -2.7, 3.6, 2.8, 2.6))], tilt=5)
+
+
+LIT, HOT = lamps(*BOTH), lamps(*BOTH, air=WARM)
+
+
+AMBERED = ((232, 196, 160), (255, 240, 220))                      # under the gate's gold: the second row of feathers, a deeper gold and never brown
+
+
+def wings(gold, row, long, lean=0, short=None):
+    """a pair of great raised wings that stand on y 11; lean = degrees they are spread farther"""
+    def out(x, y):
+        c, k = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+        return 1.2 + (x - 1.2) * c + (y - 11.4) * k, 11.4 - (x - 1.2) * k + (y - 11.4) * c
+    for s in (1, -1):
+        limb(gold, [out(*p) for p in ((1.25, 11.4), (1.15, 14.6), (1.45, 17.8), (2.5, 20.4))], [2.0, 1.9, 1.7], 3.5, PLAIN, s, over=.45)
+        for i, (x, y, a, L) in enumerate(((2.1, 18.6, 77, 7.6), (2.2, 17.8, 59, 8.0), (2.1, 16.8, 42, 7.9), (2.0, 15.6, 25, 7.0), (1.9, 14.4, 9, 6.6), (1.8, 13.1, -6, 6.7))):
+            feather(long, out(x, y), a - lean, L, 2.9, 1.7, QUILLS, s, z=.16 * (i % 2))
+        for i, (x, y, a, L) in enumerate(((2.0, 18.9, 70, 4.6), (2.0, 17.6, 51, 4.9), (1.9, 16.3, 33, 4.7), (1.8, 14.9, 16, 4.4), (1.7, 13.5, 0, 4.3))):
+            feather(row, out(x, y), a - lean, L, 2.5, 2.8, short or AMBERED, s, z=.1 * (i % 2))
+
+
+def GateSize():
+    """a pair of great wings, broad as the picture on the tile has them, stands on two pillars of gold and feathers"""
+    gold, row, long, cloud = Blocks(.24), Blocks(.2), Blocks(.2), Blocks(.24)
+    wings(gold, row, long)
+    for s in (1, -1):
+        limb(gold, [(7.25, -12.6), (7.25, -4.4), (7.25, 3.8), (7.25, 11.0)], 1.36, 3.0, PLAIN, s)
+        for i, y in enumerate((9.4, 4.4, -.6, -5.6)):                                                                    # feathers down the pillars
+            feather(long, (7.15, y), -84, 6.4, 1.9, 3.7, QUILLS, s)
+        plinth(cloud, s)
+    gold.put((0, 11.1, 0), (16.6, 1.7, 3.3))
+    return build(("_Tint", gold, HOT), ("_Tint", row, HOT), ("", long, HOT), ("", cloud, LIT), most=TRIS["Gate"])
+
+
+QUILLS = ((255, 214, 112), (255, 255, 250))
+
+
+def zigzag(s, core=False):
+    """the outline of a lightning bolt that strikes down along the opening; core: the hot streak in its middle"""
+    p = [(8.45, 13.4), (6.6, 13.4), (6.95, 5.2), (6.5, 5.2), (6.95, -3.6), (6.5, -3.6), (6.9, -13.6), (7.3, -13.6), (8.46, -2.0), (7.75, -2.0), (8.46, 6.8), (7.75, 6.8)]
+    if core:
+        p = [(7.95, 12.6), (7.2, 12.6), (7.4, 5.7), (7.0, 5.7), (7.4, -3.1), (7.0, -3.1), (7.02, -12.2), (7.28, -12.2), (7.96, -2.5), (7.45, -2.5), (7.96, 6.3), (7.45, 6.3)]
+    return p if s > 0 else [(-x, y) for x, y in p[::-1]]
+
+
+def sneaker(red, white, dark, wing):
+    """a big sneaker with wings at its heel, its sole on y 10.3"""
+    red.put((0, 0, 0), plate([(-7.3, 11.9), (6.4, 11.9), (7.3, 12.9), (6.9, 14.1), (5.2, 14.9), (3.0, 15.4), (.9, 16.6), (-1.2, 18.4), (-2.2, 18.5), (-3.2, 17.4), (-5.2, 17.1), (-6.4, 18.8), (-7.2, 18.6), (-7.6, 15.6)], 5.6), bevel=.5)
+    white.put((0, 0, 0), plate([(-7.7, 10.3), (-5.6, 10.3), (-5.2, 10.7), (-3.4, 10.7), (-3.0, 10.3), (-1.0, 10.3), (-.6, 10.7), (1.2, 10.7), (1.6, 10.3), (6.0, 10.4), (7.7, 11.0), (8.3, 12.1), (7.9, 12.7), (-7.9, 12.5), (-8.2, 11.6)], 6.4), col=SNOW, bevel=.34)
+    white.put((0, 0, 0), plate([(4.4, 12.2), (7.8, 12.2), (7.9, 13.2), (7.1, 14.4), (5.6, 15.1), (4.5, 15.3), (4.9, 13.8)], 6.0), col=SNOW, bevel=.36)                        # the toe cap
+    white.put((-2.0, 18.4, 0), (1.5, 2.6, 3.6), (0, 0, 24), col=SNOW, bevel=.4)                                                                              # the tongue
+    for x, y in ((-.7, 17.6), (.7, 16.5), (2.2, 15.65)):
+        white.put((x, y - .35, 0), (.95, 1.9, 5.0), (0, 0, 34), col=SNOW, bevel=.3)                                                                          # laces
+    dark.put((-4.3, 17.0, 0), (2.7, 1.2, 3.8), col=NAVY, bevel=.1)                                                                                            # and where a foot goes in
+    for z in (1, -1):
+        for a, L, w in ((112, 8.4, 2.1), (131, 7.2, 2.1), (151, 5.6, 1.9)):
+            feather(wing, (-2.7, 13.0), a, L, w, 1.2, ((255, 206, 214), (255, 255, 255)), z=z * 3.0)
+
+
+def GateSpeed():
+    """two red bolts with a hot core strike down into the clouds as pillars; a big winged sneaker stands on them"""
+    bolt, core, red, white, dark, wing, cloud = Blocks(.12), Blocks(.1), Blocks(.14), Blocks(.2), Blocks(.1), Blocks(.2), Blocks(.24)
+    sneaker(red, white, dark, wing)
+    for s in (1, -1):
+        bolt.put((0, 0, 0), plate(zigzag(s), 3.2), bevel=.2)
+        core.put((0, 0, 0), plate(zigzag(s, True), 3.7), col=WHITE, bevel=0)
+        plinth(cloud, s, 7)
+    return build(("_Glow", core, None), ("_Tint", bolt, HOT), ("", wing, HOT), ("", white, HOT), ("_Tint", red, HOT), ("", dark, HOT), ("", cloud, LIT), most=TRIS["Gate"])
+
+
+def GateGlide(tile=False):
+    """a stopwatch as big as a house: he flies through its ring; marks all round, two bells and the button on top, its feet in the clouds. On the
+    tile it has a face and hands instead of the clouds"""
+    ring, white, cloud, face = Blocks(.2), Blocks(.2), Blocks(.24), Blocks(.1)
+    ring.put((0, 0, 0), hoop(32, [(8.45, -1.2, 1, -.2), (8.45, 1.2, 1, .2), (8.15, 1.9, .3, 1), (7.55, 1.9, -.3, 1), (7.1, 1.5, -1, .4), (7.1, -1.5, -1, -.4), (7.55, -1.9, -.3, -1), (8.15, -1.9, .3, -1)]))
+    for i in range(12):
+        a, big = math.tau * i / 12, i % 3 == 0
+        x, y = math.sin(a), math.cos(a)
+        white.put((7.84 * x, 7.84 * y, 0), (.95 if big else .6, 1.16 if big else .84, 4.3), (0, 0, -math.degrees(a)), col=IVORY, bevel=.16)
+    ring.put((0, 9.2, 0), (2.2, 2.4, 2.4), bevel=.3)
+    ring.put((0, 12.3, 0), (4.8, 2.6, 3.8), bevel=.6)
+    white.put((0, 10.6, 0), (3.2, .9, 3.0), col=IVORY, bevel=.2)
+    for s in (1, -1):
+        a = 38
+        d = np.array((s * math.sin(math.radians(a)), math.cos(math.radians(a)), 0))
+        ring.put(d * 9.0, (1.2, 2.0, 1.4), (0, 0, -s * a), bevel=.2)
+        white.put(d * 9.5, bowl(12, [(0, 2.5, .6, -1), (.45, 2.75, 1, 0), (1.3, 2.4, 1, .5), (2.0, 1.5, .6, 1), (2.3, 0, 0, 1)]), (0, 0, -s * a), col=IVORY)
+        ring.put((s * 5.2, -8.4, 0), (1.9, 4.6, 2.6), (0, 0, s * 30), bevel=.4)                 # its feet
+    if tile:
+        face.put((0, 0, 0), plate([(7.2 * math.cos(t), 7.2 * math.sin(t)) for t in (math.tau * (i + .5) / 32 for i in range(32))], 1.4), col=((206, 226, 255), (255, 255, 255)), bevel=0)
+        for a, L, w in ((52, 5.2, .9), (-34, 3.6, 1.1)):
+            cloud.put((0, 0, 0), plate([(-w / 2, -1), (w / 2, -1), (w / 2, L), (-w / 2, L)], 2.4), (0, 0, -a), col=NAVY, bevel=.2)
+        return build(("", white, HOT), ("_Tint", ring, lamps(*BOTH)), ("", cloud, LIT), ("", face, LIT), most=TRIS["Gate"])
+    heap(cloud, np.random.default_rng(11), [(-5.55, -12.8, .2, 5.0, 4.6, 5.6), (5.5, -13.1, -.2, 5.1, 4.2, 5.8), (0, -12.4, 0, 6.6, 5.0, 5.4), (-2.8, -14.2, 2.4, 4.6, 3.0, 3.4), (2.9, -14.4, 2.2, 4.4, 2.8, 3.6), (.4, -14.4, -2.4, 7.6, 3.0, 3.0)], tilt=5)
+    return build(("", white, HOT), ("_Tint", ring, lamps(*BOTH)), ("", cloud, LIT), most=TRIS["Gate"])
 
 
 def GateLock():
-    """a fat gold padlock, as the game's own lock picture"""
-    h = Blocks(.16)
-    h.put((0, -1.6, 3.0), (7.2, 5.8, 3.0), col=GOLD)
-    h.put((0, -1.6, 3.25), (5.8, 4.4, 3.2), col=GOLD2, bevel=.4)
-    for s in (-1, 1):
-        h.put((s * 2.2, 2.2, 3.0), (1.5, 3.0, 1.74), col=STEEL)
-        h.put((s * 1.7, 4.3, 3.0), (1.5, 2.6, 1.62), (0, 0, s * 38), col=STEEL)
-    h.put((0, 5.1, 3.0), (2.9, 1.5, 1.7), col=STEEL)
-    h.put((0, -.95, 5.0), (1.8, 1.7, 2.2), col=NAVY, cut=True, bevel=.4)
-    h.put((0, -2.5, 5.0), (1.1, 1.9, 2.0), col=NAVY, cut=True, bevel=0)
-    return {"": h.mesh()}
+    """a fat gold padlock with a steel shackle, a keyhole through it"""
+    body, bow, hole = Blocks(.2), Blocks(.2), Blocks(.1)
+    body.put((0, -1.7, 0), plate([(-2.5, -2.8), (2.5, -2.8), (3.2, -2.1), (3.3, 1.9), (2.7, 2.6), (-2.7, 2.6), (-3.3, 1.9), (-3.2, -2.1)], 3.0), col=GOLD, bevel=.5)
+    limb(bow, [(1.95, .2), (1.95, 2.5), (1.25, 3.72), (0, 4.0), (-1.25, 3.72), (-1.95, 2.5), (-1.95, .2)], 1.0, 1.24, STEEL, over=.3)
+    hole.put((0, -.9, 0), plate([(1.02 * math.cos(math.radians(a)), 1.02 * math.sin(math.radians(a))) for a in range(-50, 231, 40)] + [(-1.0, -2.3), (1.0, -2.3)], 3.24), col=NAVY, bevel=.1)
+    return build(("", hole, HOT), ("", body, HOT), ("", bow, lamps(*BOTH)), reach=2.0, most=TRIS["GateLock"])
 
 
-# ------------------------------------------------------------------------------------------------ the crests
+# ------------------------------------------------------------------------------------------------ the valley
 
-def crest(parts, wide=9.0):
-    """made 9 wide and stood on its foot"""
-    v = np.concatenate([game(m[0]) for m in parts.values()])
-    lo, hi = v.min(0), v.max(0)
-    k = wide / (hi[0] - lo[0])
-    at = B @ np.array(((lo[0] + hi[0]) / 2, lo[1], 0))
-    return {n: ((m[0] - at) * k, *m[1:]) for n, m in parts.items()}
+def BankA(seed=3):
+    """the right side of the valley, heaped as the clouds of the cover are: puffs of cubes of every size climb from his way to a rim of big heads, no
+    two of them in line, so that its edge against the sky goes up and down; it is low toward him, so that the sky stays open. Its back and its
+    underside, which nobody sees, are cut flat"""
+    h, r = Blocks(.24), np.random.default_rng(seed)
 
-
-def cup(parts, knots):
-    """bowed back in straight pieces between the heights knots = [(y, how far toward the player)], so that it is a feather from the side too;
-    every part is cut at those heights first, else long triangles would let one part show through another"""
-    ys, zs = np.array(knots, float).T
-    slope = np.diff(zs) / np.diff(ys)
-    out = {}
-    for name, (v, f, c, m) in parts.items():
-        v, m, c, f = list(game(v)), list(game(m)), list(c), [list(t) for t in f]
-        for h in ys[1:-1]:
-            mid, done = {}, []
-            for t in f:
-                k = [v[i][1] - h for i in t]
-                k = [0 if abs(q) < 1e-5 else q for q in k]
-                if min(k) >= 0 or max(k) <= 0:
-                    done.append(t)
-                    continue
-                poly = []
-                for a in range(3):
-                    i, j, p, q = t[a], t[(a + 1) % 3], k[a], k[(a + 1) % 3]
-                    poly.append((i, p))
-                    if p * q < 0:
-                        if (i, j) not in mid:
-                            s = p / (p - q)
-                            mid[(i, j)] = mid[(j, i)] = len(v)
-                            v.append(np.array((*(v[i] + s * (v[j] - v[i])),)) * (1, 0, 1) + (0, h, 0))
-                            c.append(c[i] + s * (c[j] - c[i]))
-                            m.append(m[i] + s * (m[j] - m[i]))
-                        poly.append((mid[(i, j)], 0))
-                for part in ([i for i, q in poly if q >= 0], [i for i, q in poly if q <= 0]):
-                    done += [[part[0], part[a], part[a + 1]] for a in range(1, len(part) - 1)]
-            f = done
-        v, m = np.array(v), np.array(m)
-        left, right = [np.clip(np.searchsorted(ys, v[:, 1] + e) - 1, 0, len(slope) - 1) for e in (-1e-4, 1e-4)]
-        m[:, 1] -= (slope[left] + slope[right]) / 2 * m[:, 2]
-        v[:, 2] += np.interp(v[:, 1], ys, zs)
-        out[name] = (v @ B.T, np.array(f), np.array(c), (m / np.linalg.norm(m, axis=1)[:, None]) @ B.T)
-    return out
+    def cube(x, y, z, k):
+        sx, sy, sz = k * r.uniform(.95, 1.12), k * r.uniform(.88, 1), k * r.uniform(.95, 1.12)
+        z = max(min(z, 32 - sz / 2), sz / 2 - 32)
+        h.put((max(x, sx / 2), y, z), (sx, sy, sz), tuple(r.uniform(-6, 6, 3)), col=CLOUD_T, bevel=.16 * k)
+    for x, top, k, n, small in ((9, -5, 17, 3, 0), (25, 8, 18, 3, 1), (43, 20, 23, 3, 1)):
+        for i in range(n):                                          # a puff: its head, a cube before it, one beside it, one on its shoulder
+            q, z = k * r.uniform(.86, 1.16), -30 + 60 * (i + .5 + r.uniform(-.14, .14)) / n
+            x1, y1, s = x + r.uniform(-3, 3), top + r.uniform(-5, 5) - .47 * q, r.choice((-1, 1))
+            cube(x1, y1, z, q)
+            cube(x1 - q * r.uniform(.4, .6), y1 - q * r.uniform(.1, .35), z + s * q * r.uniform(.1, .4), q * r.uniform(.5, .66))
+            cube(x1 - q * r.uniform(-.1, .2), y1 - q * r.uniform(-.1, .25), z - s * q * r.uniform(.55, .7), q * r.uniform(.55, .74))
+            if small:
+                cube(x1 - q * r.uniform(.1, .35), y1 + q * r.uniform(.36, .5), z + s * q * r.uniform(.05, .3), q * r.uniform(.32, .44))
+    h.put((35, -12, 0), (40, 16, 46), col=CLOUD_T, bevel=0)             # no gap lets the sky through
+    h.put((46, 4, 0), (24, 20, 44), col=CLOUD_T, bevel=0)
+    h.put((82, 0, 0), (60, 160, 160), bevel=0, cut=True)
+    h.put((0, -50, 0), (200, 60, 160), bevel=0, cut=True)
+    return centred(build(("_Tint", h, lamps(*SIDE, air=EVEN)), reach=30.0, most=TRIS["Bank"], tol=9, least=2.0, pull=2.4))
 
 
-def CrestSize():
-    """a pair of wings as the game's own wing picture: a gold upper edge, short white feathers under it, long blue ones under those"""
-    white, gold = Blocks(.16), Blocks(.16)
-    SKY, SNOW = ((176, 220, 255), (58, 148, 242)), ((255, 255, 255), (208, 228, 255))
-    for s in (-1, 1):
-        for x, y, u, v, w, z, col in ((2.4, 5.9, 4.7, 5.5, 1.6, -.3, SKY), (1.7, 5.6, 4.6, 3.9, 1.9, -.3, SKY), (1.2, 5.0, 3.8, 2.25, 1.9, -.3, SKY), (.7, 4.4, 2.35, 1.1, 1.8, -.3, SKY),
-                                      (2.3, 5.9, 4.1, 5.2, 1.5, .2, SNOW), (1.4, 5.2, 3.3, 3.45, 1.7, .2, SNOW), (.45, 4.6, 1.0, .5, 1.6, .2, SNOW)):
-            L, a = math.dist((x, y), (u, v)), math.degrees(math.atan2(v - y, u - x))
-            p = move([(0, -.36 * w), (.66 * L, -.5 * w), (L, -.13 * w), (L, .13 * w), (.66 * L, .5 * w), (0, .36 * w)], (x, y), a)
-            p = p if s > 0 else [(-q, t) for q, t in p[::-1]]
-            white.put((0, 0, z), plate(p, 1.3, True), col=col, up=(s * (u - x), v - y, 0), bevel=.26)
-        for (x, y), (u, v), w, d in (((.1, 4.1), (1.9, 6.0), 1.0, 2.3), ((1.7, 5.8), (4.4, 7.3), .85, 2.1)):
-            gold.put((s * (x + u) / 2, (y + v) / 2, 0), (w, math.dist((x, y), (u, v)) + .3, d), (0, 0, -s * math.degrees(math.atan2(u - x, v - y))), col=STAT)
-    gold.put((0, .55, 0), (3.2, 1.1, 2.7), col=STAT, taper=(.8, .9))
-    a, b = K.shards((gold, white))
-    return crest({"": b, "_Tint": a})
+def centred(parts):
+    """the origin into the middle of its box, where the game wants that of a bank and of a floor"""
+    v = np.concatenate([m[0] for m in parts.values()])
+    c = (v.min(0) + v.max(0)) / 2
+    return {n: (m[0] - c, *m[1:]) for n, m in parts.items()}
 
 
-BOLT = [(-4.9, -.9), (-1.5, -.6), (-1.5, -1.9), (2.2, -1.0), (2.4, -2.5), (5.2, .3), (1.5, 2.6), (1.9, 1.15), (-.7, .35), (-.9, 1.5)]
+CLOUD_T = ((150, 164, 226), (255, 255, 255))                        # every cube white at its head and in shade at its foot, as on the cover
+SEA_T = ((122, 140, 214), (212, 227, 255))                          # what lies under the coins is a shade deeper: they stay the brightest thing
+EVEN = (.8, .86, 1, .58), (.6, .66, 1, .5)                          # the clouds' air with less blue in it: the game brings the colour
 
 
-def CrestSpeed():
-    """a bolt of lightning that ends in an arrow, up and away"""
-    red, hot = Blocks(.12), Blocks(.12)
-    p = move(BOLT, (0, 3.9), 27)
-    red.put((0, 0, 0), plate(grow(p, .5), 1.8), col=STAT, bevel=.25)
-    hot.put((0, 0, 0), plate(p, 2.7), col=WHITE, bevel=.2)
-    red.put((-.6, .7, 0), (3.6, 1.4, 2.4), col=STAT, taper=(.8, .9))
-    red.put((-.4, 1.8, 0), (1.6, 2.4, 1.6), col=STAT)
-    return crest({"_Tint": red.mesh(), "_Glow": hot.mesh()})
+def sea(seed):
+    """the cubes of the sea of cloud: great and small ones heaped as they come, so that none of it looks paved. Cut straight at both ends through a row
+    that is the same in both models: two halves make whole cubes there, and the next one goes on where it stops. The highest cube of all stands in
+    that row, for the game lays the models by their tops: were one higher, every joint would show a step"""
+    h = Blocks(.24)
+
+    def cube(r, x, z, k, top):
+        h.put((x, top - .42 * k, z), (k * r.uniform(.94, 1.12), .84 * k, k * r.uniform(.94, 1.12)), (r.uniform(-6, 6), r.uniform(-16, 16), r.uniform(-6, 6)), col=SEA_T, bevel=.15 * k)
+    for z in (-30, 30):
+        r = np.random.default_rng(6)
+        for x, k, top in ((-39, 19, -3), (-23, 14, -.2), (-9, 16, -7), (6, 13, -3), (21, 16, -7), (38, 19, -3)):
+            cube(r, x, z, k, top)
+    r = np.random.default_rng(seed)
+    for i, z in enumerate((-15, 0, 15)):                                # the great ones, each row its own way
+        for s in (1, -1):
+            cube(r, s * r.uniform(36, 43), z + r.uniform(-2, 2), r.uniform(17, 21), -r.uniform(1, 7))      # beside the banks
+        x = -34 + r.uniform(0, 5)
+        while x < 27:
+            k = r.choice((11, 14, 17))
+            cube(r, x + k / 2, z + r.uniform(-3, 3), k, -r.uniform(1.5, 9))
+            x += .9 * k
+    for i in range(6):                                                  # small ones on their shoulders
+        cube(r, -26 + 10.4 * i + r.uniform(-3, 3), r.uniform(-21, 21), r.uniform(6, 9), -r.uniform(0, 2))
+    h.put((0, -20, 0), (120, 18.2, 90), col=SEA_T, bevel=0)           # one deep block under them all
+    for s in (1, -1):
+        h.put((0, -5, 50 * s), (140, 60, 40), bevel=0, cut=True)
+        h.put((52 * s, -14, 0), (18, 17, 90), col=SEA_T, bevel=0)     # a ledge under the foot of the banks: no gap lets the sky through there
+        h.put((82 * s, -5, 0), (44, 60, 100), bevel=0, cut=True)
+    return h
 
 
-def CrestGlide():
-    """a big soft feather that glides on a curl of wind"""
-    wind, soft = Blocks(.2), Blocks(.16)
-    curl = [(2.2 + r * math.cos(math.radians(a)), 2.1 + r * math.sin(math.radians(a))) for a, r in ((-90, 1.5), (-38, 1.52), (14, 1.5), (66, 1.46), (118, 1.36), (178, 1.15))]
-    path = [(-4.4, .75), (-2.2, .6), (.2, .6)] + curl
-    for i, (a, b) in enumerate(zip(path, path[1:])):
-        wind.put(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), (math.dist(a, b) + .5, 1.1, 2.5 - .12 * (i % 2)), (0, 0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))), col=PLAIN)
-    left, right, shaft = [[(-x, y) for x, y in p[::-1]] for p in quill(9.4, 3.5, 1.5)[:3]]
-    left, right, shaft = [move(p, (-4.4, 3.0), -72) for p in (left, right, shaft)]
-    soft.put((0, 0, 0), plate(left, 1.8, True), col=((122, 186, 255), (214, 234, 255)), up=(.3, .95, 0), bevel=.34)
-    soft.put((0, 0, 0), plate(right, 1.5, True), col=((214, 234, 255), (255, 255, 255)), up=(.3, .95, 0), bevel=.28)
-    soft.put((0, 0, 0), plate(shaft, 2.2, True), col=((40, 108, 208), (92, 164, 244)), up=(.3, .95, 0), bevel=.12)
-    a, b = K.shards((wind, soft))
-    return crest({"_Tint": a, "": b})
+def FloorA(seed=4, other=8):
+    """the sea of cloud under him, lit with the other model at both its ends as in the game: no step of light where they meet"""
+    v, *skin = sea(other).mesh()
+    beside = [(v + B @ np.array((0, 0, z)), *skin) for z in (-60, 60)]
+    return centred(build(("_Tint", sea(seed), lamps(*FLAT, air=EVEN)), reach=16.0, most=TRIS["Floor"], tol=9, least=2.0, pull=2.0, beside=beside))
 
 
-# ------------------------------------------------------------------------------------------------ what flies in the wind
+FLAT = (((.25, -1, -.5), .73), ((-.5, -.3, -1), .13))
 
-def Feather():
-    """a fat golden feather: a pale half, a deep gold half, and a shaft and a rim of light, so that it shines from far away"""
-    h, glow = Blocks(.16), Blocks(.3)
-    left, right, shaft, whole = quill(3.47, 1.55, .5, (-.14, -1.8))
-    h.put((0, 0, 0), plate(left, .8, True), col=((255, 182, 36), (255, 226, 112)), bevel=.15)
-    h.put((0, 0, 0), plate(right, .66, True), col=((226, 120, 14), (255, 176, 36)), bevel=.13)
-    glow.put((0, 0, 0), plate([shaft[1], shaft[3], shaft[4], shaft[6], (shaft[6][0] - .04, shaft[6][1] - .8), (shaft[1][0] - .04, shaft[1][1] - .8)], .94, True), col=WHITE, bevel=0)
-    glow.put((-.13, -1.48, 0), slab(.33, .64, .44), col=WHITE, bevel=0)
-    glow.put((0, 0, 0), plate(grow(whole, .1), .3, True), col=WHITE, bevel=0)
-    return cup({"": h.mesh(), "_Glow": glow.mesh()}, ((-1.8, -.14), (.35, .12), (1.8, -.3)))
+
+def Ring():
+    """a slim hoop wider than his picture, with tufts of cloud on it"""
+    hoops, tufts, r = Blocks(.2), Blocks(.24), np.random.default_rng(9)
+    hoops.put((0, 0, 0), hoop(28, [(36.0, -.6, 1, -.4), (36.0, .6, 1, .4), (35.2, 1.2, 0, 1), (34.3, .5, -1, .3), (34.3, -.5, -1, -.3), (35.2, -1.2, 0, -1)]), col=PLAIN)
+    for i in range(5):
+        a = math.tau * (i + r.uniform(-.2, .2)) / 5
+        for da, k in ((-.07, 3.4), (.02, 4.8)):
+            tufts.put(((35.4 + .12 * k) * math.sin(a + da), (35.4 + .12 * k) * math.cos(a + da), r.uniform(-.3, .3)), (k * 1.25, k * .8, k), (*r.uniform(-6, 6, 2), -math.degrees(a + da)), col=PLAIN)
+    return build(("_Tint", tufts, lamps(*BOTH, air=EVEN)), ("_Tint", hoops, lamps(*BOTH, air=EVEN)), reach=5.0, most=TRIS["Ring"], tol=14, least=1.2)
 
 
 def StormPuff():
@@ -538,7 +607,7 @@ def StormPuff():
 
     def storm(y, k=0.0):
         u = min(max((y + 2.4) / 5.4, 0), 1)
-        return tuple(mix(c, (150, 120, 240), k) for c in (mix((24, 11, 72), (54, 32, 138), u), mix((66, 41, 160), (128, 100, 228), u)))
+        return tuple(mix(c, (150, 120, 240), k) for c in (mix((40, 20, 104), (76, 48, 170), u), mix((92, 62, 196), (154, 126, 246), u)))
     r = np.random.default_rng(3)
     for x, y, z, sx, sy, sz in ((0, .6, .2, 7.4, 4.2, 4.8), (-3.9, .3, -.5, 4.0, 3.9, 4.4), (3.9, .2, -.6, 3.9, 3.7, 4.2), (-2.2, 2.25, -.7, 4.4, 3.2, 4.2), (1.3, 2.5, -1.1, 4.0, 2.8, 4.2), (3.7, 1.9, -.9, 2.9, 2.6, 3.2),
                                 (-1.5, .9, -2.7, 4.6, 3.8, 2.7), (2.2, .7, -2.6, 4.2, 3.4, 2.5), (-2.6, -.9, -.5, 3.8, 1.9, 3.8), (.5, -1.0, -.4, 3.6, 1.8, 4.2), (2.9, -.9, -.6, 3.4, 1.8, 3.6),
@@ -555,45 +624,32 @@ def StormPuff():
     for s in (-1, 1):
         h.put((s * 1.7, -1.1, 2.35), (1.1, .9, .74), (0, 0, -s * 34), col=INK, bevel=.1)
         h.put((s * .75, -.75, 2.65), (.62, .6, .6), col=IVORY, taper=(.5, .8), bevel=.06)
-    return {"": h.mesh(), "_Glow": glow.mesh()}
+    return build(("_Glow", glow, None), ("", h, lamps(*FRONT)), reach=3.0, most=TRIS["StormPuff"], tol=12)
 
 
-MODELS = {"RingA": RingA, "RingB": RingB, "RingC": RingC, "FanHouse": FanHouse, "FanBlades": FanBlades, "GateFrame": GateFrame, "GateDoorL": lambda: {"": door(-1)},
-          "GateDoorR": lambda: {"": door(1)}, "GateLock": GateLock, "CrestSize": CrestSize, "CrestSpeed": CrestSpeed, "CrestGlide": CrestGlide, "Feather": Feather, "StormPuff": StormPuff}
+MODELS = {"Coin": Coin, "GateSize": GateSize, "GateSpeed": GateSpeed, "GateGlide": GateGlide, "GateLock": GateLock, "BankA": BankA, "BankB": lambda: BankA(12), "BankC": lambda: BankA(1),
+          "FloorA": FloorA, "FloorB": lambda: FloorA(8, 4), "Ring": Ring, "StormPuff": StormPuff}
 
 
 # ------------------------------------------------------------------------------------------------ checks
 
 def game(v):
     return np.asarray(v) @ B                                        # Blender's axes -> the game's
-
-
 def check(name, parts):
     """what the game counts on: closed skins, the sizes of the docstring, triangles; prints the numbers"""
     v = np.concatenate([game(m[0]) for m in parts.values()])
     lo, hi = v.min(0), v.max(0)
     bad = [f"{n or 'painted'} has {K.holes(m[0], m[1])} open edges" for n, m in parts.items() if K.holes(m[0], m[1])]
-    r = np.hypot(v[:, 0], v[:, 1])
-    if name.startswith("Ring"):
-        inner = min(np.hypot(*np.stack([game(m[0])[m[1]][:, i, :2] * (1 - t) + game(m[0])[m[1]][:, (i + 1) % 3, :2] * t]).T.reshape(2, -1)).min()
-                    for m in parts.values() for i in range(3) for t in np.linspace(0, 1, 9))
-        bad += [w for w, no in ((f"open only to {inner:.2f}", inner < 28), (f"radius {r.max():.2f}", r.max() > 42), (f"{hi[2] - lo[2]:.2f} deep", hi[2] - lo[2] > 14)) if no]
-    if name == "GateFrame":
-        free = (np.abs(v[:, 0]) < 7) & (np.abs(v[:, 1]) < 12)
+    t = sum(len(m[1]) for m in parts.values())
+    most = next(k for q, k in sorted(TRIS.items(), key=lambda q: -len(q[0])) if name.startswith(q))
+    bad += [f"{t} triangles, {most} allowed"] * (t > most)
+    if name in ("GateSize", "GateSpeed"):
+        free = (np.abs(v[:, 0]) < 6.3) & (np.abs(v[:, 1]) < 9.9)
         bad += [f"{free.sum()} corners stand in the opening"] * bool(free.any())
-    if name.startswith("Fan") and r.max() > 40.01:
-        bad.append(f"radius {r.max():.2f}")
-    print("  %-10s %5d tris  %s .. %s  r %.1f..%.1f  %s" % (name, sum(len(m[1]) for m in parts.values()), np.round(lo, 2), np.round(hi, 2), r.min(), r.max(),
-                                                            " ".join(f"{n or 'painted'}:{len(m[1])}" for n, m in parts.items())), "  <-- " + "; ".join(bad) if bad else "")
+    if name.startswith("Gate") and name != "GateLock":
+        bad += [f"{hi[0] - lo[0]:.2f} wide"] * bool(hi[0] > 8.56 or lo[0] < -8.56)
+    print("  %-10s %5d tris  %s .. %s  %s" % (name, t, np.round(lo, 2), np.round(hi, 2), " ".join(f"{n or 'painted'}:{len(m[1])}" for n, m in parts.items())), "  <-- " + "; ".join(bad) if bad else "")
     return bad
-
-
-def gaps(meshes):
-    """where one could see through the shut gate: rays from the front, a fifth of a stud apart"""
-    from mathutils.bvhtree import BVHTree
-    trees = [BVHTree.FromPolygons([tuple(p) for p in game(m[0])], [list(map(int, t)) for t in m[1]]) for m in meshes]
-    open_ = [(round(x, 1), round(y, 1)) for x in np.arange(-6.9, 6.95, .2) for y in np.arange(-11.9, 11.95, .2) if all(t.ray_cast((x, y, 50), (0, 0, -1))[0] is None for t in trees)]
-    return [f"open at {len(open_)} places: {open_[:9]}"] if open_ else []
 
 
 def flicker(sets, most=.06):
@@ -625,8 +681,6 @@ def flicker(sets, most=.06):
                         key = (n, m)
                         out[key] = max(out.get(key, (0,)), (round(-gap, 2), tuple(np.round(p[j].mean(0), 1)), tuple(np.round(g[j], 2))))
     return [f"{n} and {m} share a plane, {w[0]} wide at {w[1]}, facing {w[2]}" for (n, m), w in out.items()]
-
-
 # ------------------------------------------------------------------------------------------------ pictures
 
 _mats = {}
@@ -686,20 +740,20 @@ def stand(meshes, at=(0, 0, 0), R=None, colors=None, k=1.0):
             me.materials.append(None)
         o.material_slots[0].link = "OBJECT"
         o.material_slots[0].material = look(n, (colors or {}).get(n, COLORS.get(n, (255, 255, 255))), n.endswith("_Glow"))
-
-
-def stage(sky=(.61, .73, .97)):
+def stage(sky=(.61, .73, .97), clear=False, front=1):
+    """front = the side the player looks from: 1 = +Z, -1 = -Z"""
     sc = S.new_scene()
     _mats.clear()
-    sc.render.film_transparent = False
-    sc.render.image_settings.file_format = "JPEG"
-    sc.render.image_settings.quality = 90
+    sc.render.film_transparent = clear
+    if not clear:
+        sc.render.image_settings.file_format = "JPEG"
+        sc.render.image_settings.quality = 90
     sc.world.node_tree.nodes["Background"].inputs[0].default_value = (*sky, 1)
-    sc.world.node_tree.nodes["Background"].inputs[1].default_value = .62
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = .8
     ld = bpy.data.lights.new("sun", "SUN")
-    ld.energy, ld.angle, ld.use_shadow = 2.7, math.radians(3), False             # the tunnel's parts throw no shadows in the game either
+    ld.energy, ld.angle, ld.use_shadow = 1.6, math.radians(3), False             # these parts throw no shadows in the game either
     o = bpy.data.objects.new("sun", ld)
-    o.rotation_euler = Vector(B @ np.array((-.45, -.8, -.55))).to_track_quat("-Z", "Y").to_euler()
+    o.rotation_euler = Vector(B @ np.array((-.45, -.8, -.55 * front))).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(o)
     return sc
 
@@ -717,79 +771,109 @@ def shoot(path, eye, at, fov=70, size=(1280, 720)):
     os.makedirs(QA, exist_ok=True)
     sc.render.filepath = os.path.join(QA, path)
     bpy.ops.render.render(write_still=True)
-
-
 def views(name, parts):
-    """six pictures: from the front, the side, the back, three quarters from above, from below, and from the player's distance"""
+    """six pictures: from the front, the side, the back, three quarters from above, from below, and as far away as the player first reads it"""
     stage()
     stand(objects(name, parts))
     vs = np.concatenate([game(m[0]) for m in parts.values()])
     c, big = (vs.min(0) + vs.max(0)) / 2, np.linalg.norm(vs.max(0) - vs.min(0))
-    d = big * 1.42
-    far = {"F": 45, "S": 60, "C": 60}.get(name[0], 110)
-    for i, (x, y, z) in enumerate(((0, .04, 1), (1, .1, .12), (0, .1, -1), (.62, .5, .75), (-.55, -.5, .8))):
+    d, s = big * 1.42, -1 if name[:4] == "Bank" else 1                # a bank from the side he flies on
+    for i, (x, y, z) in enumerate(((0, .04, 1), (s, .1, .12), (0, .1, -1), (s * .62, .5, .75), (s * -.55, -.5, .8))):
         q = np.array((x, y, z)) / np.linalg.norm((x, y, z))
-        shoot(f"tmp/{name}_{i}.jpg", tuple(c + q * d), tuple(c), 44, (640, 560))
-    shoot(f"tmp/{name}_5.jpg", (0, 5, far), (0, 1.5, far - 51), 70, (640, 560))
+        shoot(f"{name}_{i}.jpg", tuple(c + q * d), tuple(c), 44, (640, 720))
+    shoot(f"{name}_5.jpg", (0, 8, 90), (0, -11.4, -10), 70, (1280, 720))
 
 
-def tunnel(made):
-    """the whole of it from the player's camera, 21 studs behind the middle: six rings, the fan, three gates, a string of feathers, two storm
-    clouds, in the colours src/client/Flight/WindTunnel.luau gives them (gears 1 and 6)"""
-    white, stat = (255, 255, 255), ((255, 197, 46), (255, 84, 108), (63, 178, 255))
+def valley(made, coins=True, gates=True):
+    """what he flies through, put up as Flight/WindTunnel does it"""
+    I, box = np.eye(3), lambda n: np.ptp(np.concatenate([game(np.array([v.co for v in me.vertices])) for _, me in made[n]]), axis=0)
+    for i in range(2 * 11):
+        n, s, k = "Bank" + "ABC"[((i + 1) * 5 // 3) % 3], 1 if i % 2 else -1, i // 2
+        w, h, _ = box(n)
+        stand(made[n], (s * (34 + ((i + 1) * 7 % 5) * 1.6 + w / 2), -15 + h / 2 - 6, 56 - 56 * k), I if s > 0 else turn(0, 180, 0))
+    for k in range(10):
+        n = "Floor" + "AB"[k % 2]
+        stand(made[n], (0, -15 - box(n)[1] / 2, 60 - box(n)[2] * k), I)
+    for k in range(5):
+        stand(made["Ring"], (0, 0, -60 - 102 * k), I)
+    if coins:
+        for i in range(30):
+            z = -14 - 9.0 * i
+            if not gates or i > 10 or i < 8:
+                stand(made["Coin"], (17 * math.sin(i * .3), 2 + 2 * math.sin(i * .21), z), turn(-14, 24 * i, 0))
+    if gates:
+        for x, n in ((-17, "GateSize"), (0, "GateSpeed"), (17, "GateGlide")):
+            stand(made[n], (x, 0, -90 if gates is True else gates), I)
 
-    def lit(c, k):                                                  # the game's own formula for a light in the colour c
-        return tuple(48 + .36 * q for q in mix(white, c, k))
-    for k, (a, b) in enumerate((((143, 227, 200), (111, 196, 255)), ((176, 104, 255), (255, 132, 226)))):
-        stage()
-        obs = {n: objects(n, p) for n, p in made.items()}
-        for i in range(1, 7):
-            n, c = "Ring" + "ABC"[(i - 1) % 3], b if i % 2 else a
-            col = {"RingA_Tint": white, "RingA_Tint2": c} if n == "RingA" else {n + "_Tint": c, n + "_Tint2": COLORS[n + "_Tint2"], n + "_Glow": lit(c, .6)}
-            stand(obs[n], (0, 0, 14 - 34 * i), turn(0, 0, math.degrees(.7 * i)), col)
-        for n in ("FanHouse", "FanBlades"):
-            stand(obs[n], (0, 0, -232), turn(0, 0, 20 if n == "FanBlades" else 0), {"FanHouse_Tint": b, "FanHouse_Glow": lit(b, .6)})
-        for i in range(8):
-            stand(obs["Feather"], (-12 + 1.7 * i, -7 + 4.5 * math.sin(i * .55), -12 - 11 * i), turn(0, math.degrees(.55 * i - .6), 0) @ turn(0, 0, 20), k=1.15)
-        stand(obs["StormPuff"], (-24, 9, -52))
-        stand(obs["StormPuff"], (17, -11, -60), turn(0, -11, 0))
-        for i, n in enumerate(("CrestSize", "CrestSpeed", "CrestGlide") if k == 0 else ()):
-            at, shut = (17 * (i - 1), 0, -112), i == 2
-            stand(obs["GateFrame"], at, colors={"GateFrame_Tint": mix(stat[i], (112, 116, 152), .7) if shut else stat[i], "GateFrame_Glow": (70, 70, 104) if shut else lit(stat[i], .8)})
-            stand(obs[n], (at[0], 18.4, at[2]), colors={n + "_Tint": stat[i]})
-            for n in ("GateDoorL", "GateDoorR", "GateLock") if shut else ():
-                stand(obs[n], at)
-        shoot(f"tunnel_{k}.jpg", (0, 5, 21), (0, 1.5, -30), 70, (1920, 1080))
-        for n, eye, at in (("gates", (5, 7, -62), (0, 5, -112)), ("stars", (-9, 5, -22), (-9, 3, -66))) if k == 0 else (("fan", (3, 4, -164), (0, 0, -232)), ("blades", (6, 4, -10), (-20, 14, -50))):
-            shoot(f"near_{n}.jpg", eye, at, 70, (1280, 720))
+
+def icons():
+    """the pictures for the screen, assets/ui/icon_train_*.png: the heads of the three gates and the coin, with the black edge of every other picture"""
+    def size():                                                     # spread wider than on the gate, its short feathers paler: the tile behind it is gold too
+        g, r, q = Blocks(.24), Blocks(.2), Blocks(.2)
+        wings(g, r, q, 22, ((255, 178, 52), (255, 222, 120)))
+        return build(("_Tint", g, HOT), ("", r, HOT), ("", q, HOT), most=4000)
+
+    def speed():
+        r, w, d, q = Blocks(.14), Blocks(.2), Blocks(.1), Blocks(.2)
+        sneaker(r, w, d, q)
+        return build(("", q, HOT), ("", w, HOT), ("_Tint", r, HOT), ("", d, HOT), most=4000)
+    for name, model, like, R in (("size", size, "GateSize", (0, 0, 0)), ("speed", speed, "GateSpeed", (6, -16, 5)), ("glide", lambda: GateGlide(True), "GateGlide", (8, -20, 0)), ("coin", Coin, "Coin", (8, -26, -8))):
+        sc, parts, R = stage((1, .97, .93), clear=True), model(), turn(*R)
+        stand(objects(like, parts), (0, 0, 0), R)
+        v = np.concatenate([game(m[0]) for m in parts.values()]) @ R.T
+        lo, hi = v.min(0), v.max(0)
+        c = (lo + hi) / 2
+        sc.view_settings.exposure = -.02
+        shoot("icon.png", (c[0], c[1], c[2] + 300), c, 10, (768, 768))
+        cam = sc.camera.data
+        cam.type, cam.ortho_scale = "ORTHO", 1.1 * max(hi[0] - lo[0], hi[1] - lo[1])
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(sc.render.filepath, check_existing=False)
+        p = np.array(im.pixels[:]).reshape(768, 768, 4)
+        ink = np.zeros((768, 768))
+        for i in range(48):                                         # its shape a little bigger, in black, behind it
+            for r in (7, 14):
+                ink = np.maximum(ink, np.roll(p[..., 3], (round(r * math.sin(math.tau * i / 48)), round(r * math.cos(math.tau * i / 48))), (0, 1)))
+        grey = p[..., :3].mean(2, keepdims=True)                    # as bright and full of colour as the painted pictures beside it
+        p[..., :3] = np.clip(.5 + 1.16 * (grey + 1.34 * (p[..., :3] - grey) - .47), 0, 1)
+        k = p[..., 3:]
+        out = np.concatenate([p[..., :3] * k + np.array((.03, .02, .08)) * (1 - k) * ink[..., None], np.maximum(k, ink[..., None])], 2).reshape(256, 3, 256, 3, 4).mean((1, 3))
+        out[..., :3] /= np.maximum(out[..., 3:], 1e-6)
+        im = bpy.data.images.new("icon", 256, 256, alpha=True)
+        im.pixels = np.clip(out, 0, 1).ravel()
+        im.filepath_raw, im.file_format = os.path.join(ROOT, "assets", "ui", f"icon_train_{name}.png"), "PNG"
+        os.makedirs(os.path.dirname(im.filepath_raw), exist_ok=True)
+        im.save()
+        print("PICTURE", im.filepath_raw)
+
+
+LENS = (0, 9.9, 23.6), (0, 9.9 - 100 * math.sin(math.radians(9.8)), 23.6 - 100 * math.cos(math.radians(9.8))), 60         # Flight/WindTunnel's stance on a PC
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "icons" in args:
+        return icons()
     names = [a for a in args if a in MODELS] or list(MODELS)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     made, bad = {}, []
     for n in names:
         made[n] = MODELS[n]()
         bad += [(n, b) for b in check(n, made[n])]
-    for k, most in TRIS.items():
-        t = sum(len(m[1]) for n, p in made.items() if n.startswith(k) or (k == "GateDoor" and n == "GateLock") for m in p.values())
-        if t > most:
-            bad.append((k, f"{t} triangles, {most} allowed"))
-    if {"GateDoorL", "GateDoorR"} <= set(names):
-        bad += [("GateDoor", w) for w in gaps([made["GateDoorL"][""], made["GateDoorR"][""]])]
-    for g in [[n] for n in names] + [["FanHouse", "FanBlades"], ["GateFrame", "GateDoorL", "GateDoorR", "GateLock"]] * (len(names) == len(MODELS)):
-        bad += [("planes", w) for w in flicker([(n + k, game(m[0]), m[1]) for n in g for k, m in made[n].items()])]
+        bad += [("planes", w) for w in flicker([(n + k, game(m[0]), m[1]) for k, m in made[n].items()])]
     if len(names) == len(MODELS):
         parts = [{"name": n + k, "mesh": m, "kind": "glow" if k == "_Glow" else "tint" if k else "part", "glow": COLORS[n + k] if k == "_Glow" else None}
                  for n, p in made.items() for k, m in p.items()]
-        K.export("WindTunnel", parts, colors=COLORS, plate=PLATE, foot=FOOT)
+        K.export("WindTunnel", parts, colors=COLORS, open=OPEN)
     print("FAULTS", bad or "none")
+    if "lens" in args:
+        for f, kw in (("lens_line", {"gates": False}), ("lens_gates", {}), ("lens_near", {"gates": -44})):
+            stage(clear=True)
+            valley({n: objects(n, made[n]) for n in MODELS}, **kw)
+            shoot(f + ".png", *LENS)
     if "views" in args:
         for n in names:
             views(n, made[n])
-    if "tunnel" in args:
-        tunnel(made)
 
 
 if __name__ == "__main__":

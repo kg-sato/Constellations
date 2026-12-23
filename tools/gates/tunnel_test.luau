@@ -5,63 +5,95 @@ local copy = src:Clone() -- a fresh one: Studio keeps the first version it has r
 copy.Parent = workspace
 local ok, err = pcall(function()
 	local Rules = require(copy)
-	local r = Rules.New(true, 7)
-	local calm = 0
-	for _ = 1, 9 do -- the first 20 s of a first visit
-		local p = Rules.Next(r)
-		calm += p.Seconds
-		assert(#p.Storms == 0)
+	for _, alone in { false, true } do -- no storm cloud on the first two visits, none while he flies by himself
+		local r = Rules.New(not alone, 7)
+		assert(r.Idle, "he does not start by himself")
+		r.Idle, r.Gear = alone, 6
+		for _ = 1, 60 do assert(#Rules.Next(r).Storms == 0) end
 	end
-	assert(calm > 20, "the calm start is too short: " .. calm)
-	local s = Rules.New(false, 7)
-	local caught, seconds, storms, far = 0, 0, 0, 0
+	local s = Rules.New(false, 7); s.Idle = false
+	local caught, seconds, storms, far, left, right = 0, 0, 0, 0, 0, 0
 	for _ = 1, 400 do
-		local lx, ly = s.X, s.Y
+		local lx = s.X
 		local p = Rules.Next(s)
-		assert(#p.Feathers >= 8 and #p.Feathers <= 10)
-		assert(#p.Storms <= (if s.Gear <= 2 then 2 else 4))
-		for _, c in p.Storms do for _, f in p.Feathers do -- who follows the feathers is never hit
-			assert(math.abs(c.T - f.T) > 0.5 or math.sqrt((c.X - f.X) ^ 2 + (c.Y - f.Y) ^ 2) >= 8)
+		assert(#p.Coins >= 8 and #p.Coins <= 10)
+		assert(#p.Storms <= (if s.Gear < 5 then 1 else 2))
+		for _, c in p.Storms do for _, f in p.Coins do -- who follows the coins is never hit, nor who flies half their pull beside them
+			assert(math.abs(c.T - f.T) > 0.5 or not Rules.Struck(math.abs(c.X - f.X) - 5.9))
 		end end
-		for _, i in p.Feathers do assert(math.abs(i.X) <= Rules.REACH and math.abs(i.Y) <= Rules.RISE) end
+		for _, i in p.Coins do assert(math.abs(i.X) <= Rules.REACH and math.abs(i.Y) <= Rules.RISE) end
 		for _, i in p.Storms do assert(math.abs(i.X) <= Rules.REACH and math.abs(i.Y) <= Rules.RISE) end
-		for i = 2, #p.Feathers do -- a string can be followed: no faster across than two thirds of what the keys steer
-			local a, b = p.Feathers[i - 1], p.Feathers[i]
-			far = math.max(far, math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / (b.T - a.T))
+		for i = 2, #p.Coins do -- a line can be followed: no faster across than two thirds of what the keys steer
+			local a, b = p.Coins[i - 1], p.Coins[i]
+			far = math.max(far, math.abs(a.X - b.X) / (b.T - a.T))
 		end
-		far = math.max(far, math.sqrt((p.Feathers[1].X - lx) ^ 2 + (p.Feathers[1].Y - ly) ^ 2) / 0.6)
-		caught += #p.Feathers
+		far = math.max(far, math.abs(p.Coins[1].X - lx) / 0.6)
+		local l, r = math.huge, -math.huge
+		for _, i in p.Coins do l, r = math.min(l, i.X), math.max(r, i.X) end
+		left += if l < -15 then 1 else 0
+		right += if r > 15 then 1 else 0
+		caught += #p.Coins
 		seconds += p.Seconds
 		storms += #p.Storms
 		s.Gear = s.Gear % 6 + 1
 	end
-	assert(far < 27, "a string runs away from the player: " .. far)
-	assert(caught / seconds > 2.7 and caught / seconds < 3.4, "feathers a second: " .. caught / seconds)
-	assert(storms > 400, "storms in 400 phrases: " .. storms)
+	assert(far < 37, "a line runs away from the player: " .. far)
+	assert(caught / seconds > 2.7 and caught / seconds < 3.4, "coins a second: " .. caught / seconds)
+	assert(storms > 150 and storms < 400, "storms in 400 lines: " .. storms)
+	assert(left > 120 and right > 120, "the lines do not swing from edge to edge: " .. left .. " and " .. right)
 	local q = Rules.New(false, 1); Rules.Touch(q, 0)
 	for _ = 1, 40 do Rules.Catch(q) end
 	assert(q.Queue == 12)
 	local sent = 0
 	for i = 0, 300 do if Rules.Due(q, i / 100) then sent += 1 end end
 	assert(sent <= 10 and sent >= 9, "sent " .. sent) -- 3 a second over 3 s, and the first
-	q.Gear = 1; Rules.Hit(q); assert(q.Gear == 1 and q.Queue == 0)
+	q.Gear, q.Queue = 3, 5; Rules.Hit(q); assert(q.Gear == 2 and q.Queue == 5) -- a storm cloud never takes coins
+	q.Gear, q.Queue = 1, 0; Rules.Hit(q); assert(q.Gear == 1)
 	Rules.Answer(q, true, { Gauge = 0, Mega = true }); assert(q.Gear == 2)
 	q.Gear = 6; Rules.Answer(q, true, { Gauge = 0, Mega = true }); assert(q.Gear == 6)
 	q.Queue, q.Gauge, q.DueAt = 1, 3, 50
-	assert(not Rules.Due(q, 51.9, true) and Rules.Due(q, 52.1, true)) -- before the gates the last feather waits and holds the row
+	assert(not Rules.Due(q, 51.9, true) and Rules.Due(q, 52.1, true)) -- before the gates the last flap waits and holds the row
 	q.Queue, q.Gauge, q.Sent = 1, 14, 0; assert(Rules.Due(q, 60, true)) -- not the one that fills the bar
 	q.Queue, q.Sent = 0, 1
-	Rules.Due(q, 100); assert(q.Idle) -- no input for 8 s
-	Rules.Touch(q, 100.1); assert(not q.Idle)
-	Rules.Answer(q, false, { reason = "Too fast" }); assert(q.Queue == 1) -- a refused feather is not lost
-	assert(Rules.Caught(4.6, 0, 0) and not Rules.Caught(4.8, 0, 0) and Rules.Caught(6.1, 0, 12))
-	assert(Rules.Struck(4, 0) and not Rules.Struck(4.2, 0))
+	Rules.Touch(q, 100); Rules.Due(q, 101.4); assert(not q.Idle)
+	Rules.Due(q, 101.6); assert(q.Idle and Rules.Wind(q) < Rules.WIND[q.Gear]) -- let go for 1.5 s: he flies by himself, in an easier wind
+	for _ = 1, 9 do Rules.Catch(q) end
+	assert(q.Queue == 3 and q.Part == 0) -- a coin is a third of a flap then
+	Rules.Catch(q); Rules.Touch(q, 102); Rules.Catch(q); assert(q.Queue == 4 and q.Part == 1) -- and a whole one again as soon as he steers; the third is kept
+	assert(math.abs(Rules.Filled(q) - (q.Gauge + q.Sent + 4 + 1 / 3)) < 1e-6)
+	q.Queue, q.Part = 0, 0
+	Rules.Answer(q, false, { reason = "Too fast" }); assert(q.Queue == 1) -- a refused flap is not lost
+	assert(Rules.Caught(-7.4, 0) and not Rules.Caught(7.6, 0) and Rules.Caught(8.9, 12))
+	assert(Rules.Struck(-4.9) and not Rules.Struck(5.1))
 	assert(not select(2, Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 129)))
 	local o, any = Rules.Offer({ WingSize = 1, TopSpeed = 0, Glide = 0 }, 1, 130)
 	assert(any and o[1].State == "tier" and o[2].State == "open" and o[2].Cost == 130)
+	assert(Rules.Pick(o) == 2)
+	o = Rules.Offer({ WingSize = 3, TopSpeed = 2, Glide = 1 }, 6, 1e9); assert(Rules.Pick(o) == 3) -- by himself the cheapest open one
+	o[3].State = "poor"; assert(Rules.Pick(o) == 2)
+	-- a minute by himself against a steered one, at what the server pays (ShopConfig.TrainCeiling): the row at its longest
+	local Shop = require(game:GetService("ReplicatedStorage").Config.ShopConfig)
+	local function rate(alone: boolean): number
+		local m = Rules.New(true, 3)
+		local at, due, flaps = 0, {}, 0
+		while at < 60 do
+			local p = Rules.Next(m)
+			for _, c in p.Coins do table.insert(due, at + c.T) end
+			at += p.Seconds
+		end
+		for i = 0, 60 * 60 do
+			local now = i / 60
+			if not alone then Rules.Touch(m, now) end
+			while due[1] and due[1] <= now do table.remove(due, 1); Rules.Catch(m) end
+			if Rules.Due(m, now) then flaps += 1 end
+		end
+		return 1 + flaps / 60 * (Shop.TrainCeiling() - 1) / Shop.Training.FlapRate
+	end
+	local slow, fast = rate(true), rate(false)
+	assert(slow > 2.3 and slow < 3.2 and fast > 1.9 * slow, string.format("by himself %.2f, steered %.2f times standing still", slow, fast))
 	assert(Rules.Offer({ WingSize = 12, TopSpeed = 11, Glide = 12 }, 12, 28e6)[1].State == "done")
 	assert(Rules.Gate(-9) == 1 and Rules.Gate(0) == 2 and Rules.Gate(9) == 3)
-	copy:SetAttribute("Said", string.format("%.2f feathers a second, %.1f storms a phrase, fastest string %.0f studs a second", caught / seconds, storms / 400, far))
+	copy:SetAttribute("Said", string.format("%.2f coins a second, %.1f storms a line, fastest line %.0f studs a second; by himself %.2f, steered %.2f times standing still", caught / seconds, storms / 400, far, slow, fast))
 end)
 local said = copy:GetAttribute("Said")
 copy:Destroy()

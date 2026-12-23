@@ -38,9 +38,9 @@ local C = UITheme.Colors
 local MAX = WorkshopConfig.MaxLevel
 local STATS = WorkshopConfig.Stats
 local STAT = { -- the card's colour (a UITheme.TSRButton kind), its icon and the line under the value
-	WingSize = { Kind = "Gold", Icon = "icon_wings" },
-	TopSpeed = { Kind = "Red", Icon = "icon_speed", Sub = "longer speed lines" },
-	Glide = { Kind = "Sky", Icon = "icon_timer", Sub = "at 0 stamina" },
+	WingSize = { Kind = "Gold", Icon = "icon_train_size" },
+	TopSpeed = { Kind = "Red", Icon = "icon_train_speed", Sub = "longer speed lines" },
+	Glide = { Kind = "Sky", Icon = "icon_train_glide", Sub = "at 0 stamina" },
 }
 local PIP_ON, PIP_OPEN, PIP_LOCK = Color3.fromRGB(255, 208, 46), Color3.fromRGB(66, 34, 140), Color3.fromRGB(30, 14, 66)
 local NEXT_HEX = "#61FF00" -- the next value in TSR's money lime (Kit.TEXT.Cash)

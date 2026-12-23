@@ -1,25 +1,27 @@
 --!strict
--- TunnelRules: the Wind Tunnel's rules as plain numbers (2026-12-22, docs/superpowers/specs/2026-12-22-wind-tunnel-training-design.md):
--- what the wind brings next, and what a feather, a storm cloud, an answer of the server and a pause do to the run. No services
--- and no instances, so tools/gates/tunnel_test.luau runs it alone. Flight/WindTunnel draws it, TrainingClient sends its feathers.
--- Places are studs across the tunnel from its middle (X right, Y up), times are seconds.
---   A caught feather is one of the server's flaps (HubAction "Flap"): it waits in Queue until its turn, so nothing caught is lost
+-- TunnelRules: the training flight's rules as plain numbers (2026-12-22, docs/superpowers/specs/2026-12-22-wind-tunnel-training-design.md):
+-- what the wind brings next, and what a coin, a storm cloud, an answer of the server and letting go do to the run. No services
+-- and no instances, so tools/gates/tunnel_test.luau runs it alone. Flight/WindTunnel draws it, TrainingClient sends its flaps.
+-- Places are studs across the lane from its middle (X right, Y up), times are seconds.
+--   A caught coin is one of the server's flaps (HubAction "Flap"): it waits in Queue until its turn, so nothing caught is lost
 --   however fast it was caught, and the server's own clock is never asked for more than it pays.
+--   Owner, 2026-12-23: "rework it aswell so its easier to afk / do it mindlessly": who does not steer follows the coins by himself
+--   (Idle), in an easier wind and past no storm cloud, and three coins make a flap. Only left and right are steered.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig") :: ModuleScript) :: any
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig") :: ModuleScript) :: any
 
 export type Item = { T: number, X: number, Y: number } -- T = seconds after its phrase began, when it passes the player
-export type Phrase = { Seconds: number, Feathers: { Item }, Storms: { Item } }
+export type Phrase = { Seconds: number, Coins: { Item }, Storms: { Item } }
 export type Run = {
 	Gear: number, -- 1 .. #WIND
-	Queue: number, -- feathers caught and not sent yet
+	Queue: number, -- flaps caught and not sent yet
+	Part: number, -- thirds of the next one
 	Sent: number, -- sent and not answered yet
-	Gauge: number, -- feathers in the bar as the server last counted them
-	Idle: boolean, -- nobody has steered for a while: the wind calms
-	First: boolean,
-	Count: number, -- phrases so far
+	Gauge: number, -- flaps in the bar as the server last counted them
+	Idle: boolean, -- nobody steers: he flies by himself
+	Calm: boolean, -- one of his first visits: no storm clouds
 	Rng: Random,
 	X: number,
 	Y: number,
@@ -31,44 +33,50 @@ export type Gate = { Stat: string, Level: number, Cost: number, State: string }
 
 local Rules = {}
 
-Rules.WIND = { 95, 118, 141, 164, 187, 210 } -- studs a second, one for each gear
-Rules.REACH = 17 -- how far to each side the player flies
-Rules.RISE = 11 -- how far up and down
+Rules.WIND = { 62, 76, 90, 104, 118, 132 } -- studs a second, one for each gear: slow enough that the next line is read long before it is there
+Rules.EASY = 0.75 -- of it while he flies by himself
+Rules.REACH = 22 -- how far to each side the player flies: with a gate's rim it is the whole picture (Flight/WindTunnel lookOf)
+Rules.RISE = 4.5 -- how far the lines climb and sink; his height follows them
+Rules.LANE = 17 -- from one gate's middle to the next one's
 
 local STEP = 1 / ShopConfig.Training.FlapRate
-local CAP = 12 -- feathers that can wait: four seconds of the server's pace
-local KEEP = ShopConfig.Training.ComboGap - STEP - 0.65 -- how long the last one waits when no feather comes for a while
-local SCATTER = 3 -- of them a storm cloud blows away
-local IDLE = 8
-local CALM = 9 -- phrases without a storm cloud on a first visit: each lasts at least 2.4 s, so more than its first 20 s
-local CLEAR = 8 -- studs between a string and a storm cloud beside it: who follows the feathers is never hit
+local CAP = 12 -- flaps that can wait: four seconds of the server's pace
+local KEEP = ShopConfig.Training.ComboGap - STEP - 0.65 -- how long the last one waits when no coin comes for a while
+local THIRDS = 3 -- coins to a flap while he flies by himself: about one a second, 2.7 x standing still, where steering pays 6 x
+local IDLE = 1.5 -- seconds without a hand on it
+local CLEAR = 11 -- studs between a line and a storm cloud beside it: who follows the coins is never hit
 local TAU = 2 * math.pi
 
-function Rules.New(first: boolean, seed: number): Run
-	return { Gear = 1, Queue = 0, Sent = 0, Gauge = 0, Idle = false, First = first, Count = 0, Rng = Random.new(seed), X = 0, Y = 0, Shape = 0, TouchAt = 0, DueAt = 0 }
+-- calm = one of his first two visits
+function Rules.New(calm: boolean, seed: number): Run
+	return { Gear = 1, Queue = 0, Part = 0, Sent = 0, Gauge = 0, Idle = true, Calm = calm, Rng = Random.new(seed), X = 0, Y = 0, Shape = 0, TouchAt = -math.huge, DueAt = 0 }
 end
 
--- the strings: where feather i of n hangs, from the first one at (x, y) toward the emptier side (`dir`), w = how wide it swings
-type Shape = (i: number, n: number, x: number, y: number, dir: number, w: number) -> (number, number)
+function Rules.Wind(run: Run): number
+	return Rules.WIND[run.Gear] * (if run.Idle then Rules.EASY else 1)
+end
+
+-- the lines: where coin i of n hangs, from the first one at x toward the emptier side (`dir`), a = how far it may swing that way; and
+-- how high, -1 .. 1
+type Shape = (i: number, n: number, x: number, dir: number, a: number) -> (number, number?)
 local SHAPES: { Shape } = {
-	function(i, n, x, y, dir, w) -- a line across, sinking or climbing
-		local u = i / (n - 1)
-		return x + dir * 20 * w * u, y + (if y > 0 then -9 else 9) * w * u
+	function(i, n, x, dir, a) -- straight across
+		return x + dir * a * i / (n - 1), nil
 	end,
-	function(i, n, x, y, dir, w) -- a wave
-		local u = i / (n - 1)
-		return x + dir * 22 * w * u, y + 5.5 * w * math.sin(TAU * u)
+	function(i, n, x, dir, a) -- an S from one edge to the other
+		return x + dir * a * (1 - math.cos(math.pi * i / (n - 1))) / 2, nil
 	end,
-	function(i, n, x, y, dir, w) -- a turn and a bit of a spiral that tightens
-		local u = i / (n - 1)
-		local r, a = 6.6 * w * (1 - 0.3 * u), TAU * 1.1 * u
-		local cy = math.clamp(y, 6.6 * w - Rules.RISE, Rules.RISE - 6.6 * w)
-		return x + dir * (6.6 * w - r * math.cos(a)), cy + r * math.sin(a)
+	function(i, n, x, dir, a) -- a bow over a hill: out and back
+		local u = math.sin(math.pi * i / (n - 1))
+		return x + dir * math.min(a, 17) * u, u
 	end,
-	function(i, n, x, y, dir, w) -- a zigzag: three across, three back
-		local leg = i / 3
-		local k = leg % 2
-		return x + dir * 15 * w * (if k <= 1 then k else 2 - k), y + (if y > 0 then -10 else 10) * w * i / (n - 1)
+	function(i, n, x, dir, a) -- a turn like a corkscrew's
+		local t = TAU * i / (n - 1)
+		return x + dir * 8.5 * (1 - math.cos(t)), math.sin(t)
+	end,
+	function(i, _, x, dir, a) -- a zigzag: three across, three back
+		local k = i / 3 % 2
+		return x + dir * math.min(a, 18) * (if k <= 1 then k else 2 - k), nil
 	end,
 }
 
@@ -77,35 +85,33 @@ local function bound(x: number, most: number): number
 end
 
 local function near(a: Item, b: Item, seconds: number, studs: number): boolean
-	return math.abs(a.T - b.T) <= seconds and math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) < studs
+	return math.abs(a.T - b.T) <= seconds and math.abs(a.X - b.X) < studs
 end
 
--- what comes next: one string of feathers and the storm clouds beside it
+-- what comes next: one line of coins and, for who steers, the storm clouds beside it
 function Rules.Next(run: Run): Phrase
 	local rng = run.Rng
-	run.Count += 1
 	local shape = rng:NextInteger(1, #SHAPES - 1)
 	run.Shape = if shape >= run.Shape and run.Shape > 0 then shape + 1 else shape -- never the same one twice in a row
 	local n, gap = rng:NextInteger(8, 10), rng:NextNumber(0.26, 0.3)
-	local w = 0.8 + 0.05 * run.Gear
-	local x, y = bound(run.X + rng:NextNumber(-7, 7), 15), bound(run.Y + rng:NextNumber(-5, 5), 8)
-	local dir = if math.abs(x) < 3 then (if rng:NextNumber() < 0.5 then -1 else 1) elseif x > 0 then -1 else 1
-	local feathers: { Item } = {}
+	local x, y = bound(run.X + rng:NextNumber(-6, 6), Rules.REACH), run.Y
+	local dir = if math.abs(x) < 4 then (if rng:NextNumber() < 0.5 then -1 else 1) elseif x > 0 then -1 else 1
+	local a, climb = math.min((Rules.REACH + math.abs(x)) * rng:NextNumber(0.82, 1), 38), rng:NextNumber(-1, 1) * Rules.RISE
+	local coins: { Item } = {}
 	for i = 0, n - 1 do
-		local fx, fy = SHAPES[run.Shape](i, n, x, y, dir, w)
-		table.insert(feathers, { T = i * gap, X = bound(fx, Rules.REACH), Y = bound(fy, Rules.RISE) })
+		local fx, fy = SHAPES[run.Shape](i, n, x, dir, a)
+		table.insert(coins, { T = i * gap, X = bound(fx, Rules.REACH), Y = if fy then fy * Rules.RISE else y + (climb - y) * i / (n - 1) })
 	end
-	run.X, run.Y = feathers[n].X, feathers[n].Y
+	run.X, run.Y = coins[n].X, coins[n].Y
 
 	local storms: { Item } = {}
-	local most = if run.First and run.Count <= CALM then 0 elseif run.Gear <= 2 then rng:NextInteger(0, 2) elseif run.Gear <= 4 then rng:NextInteger(1, 3) else rng:NextInteger(2, 4)
+	local most = if run.Calm or run.Idle then 0 elseif run.Gear < 5 then rng:NextInteger(0, 1) else rng:NextInteger(1, 2)
 	for _ = 1, most do
-		for _ = 1, 10 do -- a free place beside the string; if there is none, one storm cloud fewer comes
-			local f = feathers[rng:NextInteger(1, n)]
-			local a, d = rng:NextNumber(0, TAU), rng:NextNumber(CLEAR + 1, 15)
-			local c: Item = { T = math.clamp(f.T + rng:NextNumber(-0.12, 0.12), 0, (n - 1) * gap), X = f.X + d * math.cos(a), Y = f.Y + d * math.sin(a) }
-			local free = math.abs(c.X) <= Rules.REACH and math.abs(c.Y) <= Rules.RISE
-			for _, g in feathers do
+		for _ = 1, 10 do -- a free place beside the line; if there is none, one storm cloud fewer comes
+			local f = coins[rng:NextInteger(1, n)]
+			local c: Item = { T = f.T, X = f.X + rng:NextNumber(CLEAR, 18) * (if rng:NextNumber() < 0.5 then -1 else 1), Y = f.Y }
+			local free = math.abs(c.X) <= Rules.REACH
+			for _, g in coins do
 				free = free and not near(c, g, 0.5, CLEAR)
 			end
 			for _, s in storms do
@@ -117,26 +123,34 @@ function Rules.Next(run: Run): Phrase
 			end
 		end
 	end
-	return { Seconds = n * gap + rng:NextNumber(0.32, 0.5), Feathers = feathers, Storms = storms }
+	return { Seconds = n * gap + rng:NextNumber(0.32, 0.5), Coins = coins, Storms = storms }
 end
 
 function Rules.Catch(run: Run)
-	run.Queue = math.min(CAP, run.Queue + 1)
+	run.Part += if run.Idle then 1 else THIRDS
+	if run.Part >= THIRDS then
+		run.Part -= THIRDS
+		run.Queue = math.min(CAP, run.Queue + 1)
+	end
 end
 
--- a storm cloud: the last feathers fly off and the wind drops a gear. What is sent is paid and stays
+-- how many flaps the bar holds: the server's, what is on its way to it, and the thirds
+function Rules.Filled(run: Run): number
+	return run.Gauge + run.Sent + run.Queue + run.Part / THIRDS
+end
+
+-- a storm cloud: the wind drops a gear. "never the coins he has" (2026-12-23)
 function Rules.Hit(run: Run)
-	run.Queue = math.max(0, run.Queue - SCATTER)
 	run.Gear = math.max(1, run.Gear - 1)
 end
 
--- the player steered
+-- the player steers
 function Rules.Touch(run: Run, now: number)
 	run.TouchAt, run.Idle = now, false
 end
 
--- every frame: whether a feather goes to the server now. The pace holds over uneven frames; after a pause it starts afresh. dry = the
--- gates stand ahead, so none comes for a while: the last one waits, or the server ends the row (Lift) at every upgrade
+-- every frame: whether a flap goes to the server now. The pace holds over uneven frames; after a pause it starts afresh. dry = the
+-- gates stand ahead, so no coin comes for a while: the last one waits, or the server ends the row (Lift) at every upgrade
 function Rules.Due(run: Run, now: number, dry: boolean?): boolean
 	run.Idle = now - run.TouchAt >= IDLE
 	if run.Queue < 1 or now < run.DueAt then
@@ -150,7 +164,7 @@ function Rules.Due(run: Run, now: number, dry: boolean?): boolean
 	return true
 end
 
--- the server's answer to a feather. A refusal ("Too fast": the network bunched two) puts it back in the queue
+-- the server's answer to a flap. A refusal ("Too fast": the network bunched two) puts it back in the queue
 function Rules.Answer(run: Run, ok: boolean, info: any)
 	run.Sent = math.max(0, run.Sent - 1)
 	if not ok then
@@ -163,15 +177,16 @@ function Rules.Answer(run: Run, ok: boolean, info: any)
 	end
 end
 
--- a feather is caught a little wider than it looks (and wider still with bigger wings), a storm cloud hits a little narrower
+-- how far to each side coins are drawn to him, farther with bigger wings: pointing roughly the right way is enough. A storm cloud
+-- hits a little narrower than it looks
 function Rules.Arm(sizeLevel: number): number
-	return 4.7 + 0.12 * sizeLevel
+	return 7.5 + 0.12 * sizeLevel
 end
-function Rules.Caught(dx: number, dy: number, sizeLevel: number): boolean
-	return math.sqrt(dx * dx + dy * dy) <= Rules.Arm(sizeLevel)
+function Rules.Caught(dx: number, sizeLevel: number): boolean
+	return math.abs(dx) <= Rules.Arm(sizeLevel)
 end
-function Rules.Struck(dx: number, dy: number): boolean
-	return math.sqrt(dx * dx + dy * dy) <= 4.1
+function Rules.Struck(dx: number): boolean
+	return math.abs(dx) <= 5
 end
 
 -- the three gates for a player's Workshop levels, equipped wing tier and Wing Power: "open", "poor" (not enough Wing Power), "tier"
@@ -188,9 +203,20 @@ function Rules.Offer(levels: { [string]: number }, tier: number, power: number):
 	return gates, any
 end
 
--- the gate a player at x flies through: a third of the tunnel each, there is no way past them
+-- the gate a player at x flies through: a third of the lane each, there is no way past them
 function Rules.Gate(x: number): number
-	return if x < -Rules.REACH / 2 then 1 elseif x > Rules.REACH / 2 then 3 else 2
+	return if x < -Rules.LANE / 2 then 1 elseif x > Rules.LANE / 2 then 3 else 2
+end
+
+-- the one he takes by himself: the cheapest that is open
+function Rules.Pick(gates: { Gate }): number
+	local best, cost = 2, math.huge
+	for i, g in gates do
+		if g.State == "open" and g.Cost < cost then
+			best, cost = i, g.Cost
+		end
+	end
+	return best
 end
 
 return Rules

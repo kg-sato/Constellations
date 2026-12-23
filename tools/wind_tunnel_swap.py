@@ -1,11 +1,11 @@
-"""Edit mode: upload the Wind Tunnel's models (tools/art/wind_tunnel.py output in assets/models/WindTunnel) and build
+"""Edit mode: upload the training's models (tools/art/wind_tunnel.py output in assets/models/WindTunnel) and build
 ReplicatedStorage.Assets.WindTunnel.<Model>, which src/client/Flight/WindTunnel.luau clones. Run it in the queue:
 
-  python tools/studio_lock.py tunnel-art -- python tools/wind_tunnel_swap.py   [--no-upload = the last logged asset id]
+  python tools/studio_lock.py <name> -- python tools/wind_tunnel_swap.py   [--no-upload = the last logged asset id] [--clean]
 
-Each model's WorldPivot is its own origin, named in wind_tunnel.py. <Model>_Glow is Neon; <Model>_Tint and <Model>_Tint2 are near white, the
-game colours them: all three start in the colours of the JSON. GateFrame carries two attachments: Plate, the middle of the sunk plate
-the price goes on (attribute Size), and Foot, where a crest's origin stands. The old folder stays until the new one is whole."""
+Each model's WorldPivot is its own origin, named in wind_tunnel.py. <Model>_Glow is Neon; <Model>_Tint is near white, the game colours it: both
+start in the colours of the JSON. A gate carries the attribute Open: the width and height of its opening, or its radius if it is round.
+Models that are in the place but no longer in the pack stay until --clean: the live code may still clone them."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -52,24 +52,27 @@ end
 for _, model in folder:GetChildren() do
 	model.WorldPivot = CFrame.new()
 end
-for name, at in { Plate = info.plate[1], Foot = info.foot } do
-	local a = Instance.new("Attachment")
-	a.Name = name
-	a.Parent = folder.GateFrame.GateFrame
-	a.WorldPosition = Vector3.new(at[1], at[2], at[3])
-	if name == "Plate" then a:SetAttribute("Size", Vector2.new(info.plate[2][1], info.plate[2][2])) end
+for name, o in info.open do
+	folder[name]:SetAttribute("Open", if type(o) == "table" then Vector2.new(o[1], o[2]) else o)
 end
 local old = assets:FindFirstChild("WindTunnel")
-if old then old:Destroy() end
+if old then
+	if not __CLEAN__ then
+		for _, m in old:GetChildren() do
+			if not folder:FindFirstChild(m.Name) then m.Parent = folder end
+		end
+	end
+	old:Destroy()
+end
 folder.Parent = assets
 box:Destroy()
-return "OK " .. #rep .. " models: " .. table.concat(rep, " ")
+return "OK " .. #rep .. " of " .. #folder:GetChildren() .. " models: " .. table.concat(rep, " ")
 """
 
 
 def upload():
     res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(GLB.relative_to(ROOT)), "--name", "Constellation_WindTunnel",
-                          "--desc", "Constellation wind tunnel training: rings, fan, gates, feather, storm cloud"], capture_output=True, text=True, cwd=ROOT)
+                          "--desc", "Constellation training: valley of cloud, coin, three gates, padlock, storm cloud"], capture_output=True, text=True, cwd=ROOT)
     line = [s for s in res.stdout.splitlines() if s.startswith("{")]
     if res.returncode or not line:
         raise SystemExit("UPLOAD FAILED " + res.stdout[-300:] + res.stderr[-300:])
@@ -95,9 +98,9 @@ def main():
         time.sleep(12)
     print("insert", aid, "->", str(out)[-160:])
     time.sleep(1)
-    out = studio.run(STAGE.replace("__AID__", str(aid)).replace("__INFO__", studio.lstr(json.dumps(info))))
+    out = studio.run(STAGE.replace("__AID__", str(aid)).replace("__INFO__", studio.lstr(json.dumps(info))).replace("__CLEAN__", str("--clean" in sys.argv).lower()))
     print(out[-600:])
-    if "OK 14 models" not in out:
+    if f"OK {len({p['name'].split('_')[0] for p in info['parts']})} of" not in out:
         raise SystemExit(1)
 
 

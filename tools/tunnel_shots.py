@@ -1,18 +1,23 @@
 """Coordinator only (starts and stops Play): training in the Wind Tunnel (Flight/WindTunnel), flown the way a player flies it.
     python tools/tunnel_shots.py pc|phone [part ...]        (default: every part of that device)
 On the PC the pointer steers, on the phone a dragging finger; both are real input events, and LEAVE is a real click. Parts:
-  visit  a first visit, filmed (30 s): the walk into the ring, the way in, feathers, a gust, gates, LEAVE, the landing
-  gates  the three gates, a shut one, a storm cloud, ten seconds of standing still, a window opened over the flight, the keys
+  visit  a first visit, filmed (30 s): the walk into the ring, the way in, coins, a gust, gates, LEAVE, the landing
+  alone  two minutes without a hand on it, filmed in four pieces, and the pay a second of them beside a steered minute's
+  hands  who steers: taking over and letting go with the real pointer, the keys and a finger
+  gates  the three gates, a shut one, a window opened over the flight, and the upgrade card after it
+  storm  from the third visit on: a storm cloud hits him      asleep   nobody steers and the window draws no
+         frames, as a minimised one: he flies on, is paid and takes the cheapest open gate
   thumb  the finger lifts and lands elsewhere      lost   the answer to a purchase never comes
+  look   what he sees in each of the six gears, with the widest wings and with the first ones, on one sheet
   wings  another pair of wings is put on in the air, and they are gone for a moment
   grown  a level that lets the Workshop grow: its film on the way out      gears  a picture of each of the wind's six gears
   leaks  ten visits      refused  the server says no to a gate      film   a stat's first level: its film, and back into the tunnel
   dying  he dies, or is taken away, in every phase
   pay    a minute at the highest gear against ShopConfig.TrainCeiling      calm   a visit under Reduced Motion
 The parts of one line of PLAYS share a Play and a save. Every check prints PASS or FAIL with its numbers; clip and pictures go to
-qa/tunnel/. Seams of TrainingClient (Studio only): QATrain = "auto" flies by itself, QATunnelGate = the stat whose gate to take (or
-Storm), QATunnel = what it tells about the flight, ten times a second."""
-import json, os, pathlib, re, shutil, sys, threading, time
+qa/tunnel/. Seams of TrainingClient (Studio only): QATrain = "auto" steers like a hand that never misses, QATunnelGate = the stat whose
+gate to take (or Storm), QATunnelGear = at once into that gear, QATunnel = what it tells about the flight, ten times a second."""
+import json, os, pathlib, re, shutil, subprocess, sys, threading, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, studio_win, ui_sweep  # noqa: E402
 
@@ -22,8 +27,10 @@ SAVE = {"WingPower": 2500000, "WingTier": 5, "EquippedWingTier": 5, "Stardust": 
         "FtueStep": 6, "BestZone": 6, "Workshop": {"WingSize": 2, "TopSpeed": 2, "Glide": 4}}
 LOW = {**SAVE, "WingPower": 300, "WingTier": 4, "EquippedWingTier": 4, "Workshop": {"WingSize": 1, "TopSpeed": 0, "Glide": 0}}
 FULL = {**SAVE, "WingPower": 9000000, "WingTier": 6, "EquippedWingTier": 6, "Workshop": {"WingSize": 6, "TopSpeed": 6, "Glide": 5}}
-PLAYS = [("pc phone", SAVE, ["visit", "gates", "thumb", "lost", "wings"]), ("pc", FULL, ["grown", "gears", "pay"]), ("pc", LOW, ["leaks", "refused", "film", "dying"]),
-         ("pc phone", {**SAVE, "Settings": {"ReducedMotion": True, "InvertY": True}}, ["calm"])]
+WIDE = {**SAVE, "WingPower": 9000000, "WingTier": 11, "EquippedWingTier": 11, "Workshop": {"WingSize": 12, "TopSpeed": 12, "Glide": 12}}  # the widest wings, and no gate comes
+PLAYS = [("pc phone", SAVE, ["visit", "gates", "hands", "asleep", "thumb", "storm", "lost", "wings"]), ("pc", FULL, ["grown", "gears", "pay"]), ("pc", LOW, ["leaks", "refused", "film", "dying"]),
+         ("pc phone", WIDE, ["look"]), ("pc phone", {**SAVE, "WingPower": 0}, ["alone"]),
+         ("pc phone", {**SAVE, "Settings": {"ReducedMotion": True}}, ["calm"])]
 DEVICE = "phone" if "phone" in sys.argv[1:] else "pc"
 MOVED = 160 if DEVICE == "phone" else 180  # the budget was set for a phone, which draws 0.7 of the wind; a PC reached 166 at 16.7 ms a frame
 LP = """local Players, RS, Http = game:GetService('Players'), game:GetService('ReplicatedStorage'), game:GetService('HttpService')
@@ -55,7 +62,7 @@ p:GetAttributeChangedSignal('QATunnel'):Connect(function()
   if not f.Phase then p:SetAttribute('QAOut', out and os.clock() - out) end
   if not f.Phase or f.Phase == 'fly' then out = nil end
   if f.Phase and f.WantX then
-    go, left = Vector2.new(f.WantX - f.AimX, f.AimY - f.WantY) * (workspace.CurrentCamera.ViewportSize.Y / 85 / 5), 5
+    go, left = Vector2.new(f.WantX - f.AimX, 0) * (workspace.CurrentCamera.ViewportSize.Y / 110 / 5), 5
   end
   if on and f.Phase then
     local row = { At = os.clock() - t0, Tilt = workspace.CurrentCamera.CFrame.RightVector.Y }
@@ -79,8 +86,8 @@ RunS.Heartbeat:Connect(function()
     return
   end
   local size = workspace.CurrentCamera.ViewportSize
-  if mode == 'mouse' then
-    pcall(vi.SendMousePosition, vi, size * Vector2.new(0.5 + f.WantX / (2.3 * 17), 0.5 - f.WantY / (2.3 * 11))) -- it may not go over Roblox's own buttons
+  if mode == 'mouse' then -- a hand is never quite still
+    pcall(vi.SendMousePosition, vi, size * Vector2.new(0.5 + f.WantX / (2.32 * 22), 0.6) + Vector2.new(2 * math.sin(os.clock() * 9), 0))
   elseif not down then
     finger, down, left = size * 0.5, true, 0
     touch('Begin')
@@ -98,14 +105,14 @@ LOOK = LP + """local cam, ch = workspace.CurrentCamera, p.Character
 local h = ch and ch:FindFirstChildOfClass('Humanoid')
 if not h or not h.RootPart then return 'LOOK {}' end
 local was, a = ch:GetPivot(), cam.CFrame.Position
-ch:PivotTo(was * CFrame.new(0, 0, -3)) task.wait(0.3) -- forward: a post of the bar stands on either side of him
+ch:PivotTo(was * CFrame.new(0, 0, -3)) task.wait(0.3) -- forward: a wing of the gate stands on either side of him
 local free = (cam.CFrame.Position - a).Magnitude > 0.5 or string.format('camera %.1f, he %.1f studs, %s', (cam.CFrame.Position - a).Magnitude, (ch:GetPivot().Position - was.Position).Magnitude, cam.CameraType.Name)
 ch:PivotTo(was * CFrame.new(0, 0, -8)) task.wait(0.2) -- not back into the ring: it would take him up again
 local pg, hud, hidden, stray = p.PlayerGui, {}, 0, {}
-for _, n in { 'HUD', 'TopbarHUD', 'TunnelUI', 'CloudCover' } do local g = pg:FindFirstChild(n) if g and g.Enabled then table.insert(hud, n) end end
+for _, n in { 'HUD', 'TopbarHUD', 'TunnelUI', 'CloudCover' } do local g = pg:FindFirstChild(n) if g and g.Enabled and not (n == 'TunnelUI' and p:GetAttribute('TunnelCard')) then table.insert(hud, n) end end -- its card stands there after a flight
 for _, n in { 'Right', 'Sidebar', 'Currency' } do local g = pg.HUD:FindFirstChild(n) if g and g.Visible then table.insert(hud, n) end end
 for _, d in ch:GetDescendants() do if d:IsA('BasePart') and d.Name ~= 'HumanoidRootPart' and d.LocalTransparencyModifier > 0.5 then hidden += 1 end end
-if workspace:FindFirstChild('WindTunnel') then table.insert(stray, 'WindTunnel') end
+for _, n in { 'WindTunnel', 'TrainGate' } do if workspace:FindFirstChild(n) then table.insert(stray, n) end end
 local room, kept = workspace:FindFirstChild('ClientFlightFilm'), 0
 for _, d in (if room then room:GetChildren() else {}) do if d.Name == 'FlightDouble' then kept += 1 end end -- one is built on the way to the ring
 if kept > 1 then table.insert(stray, kept .. ' copies') end
@@ -319,12 +326,13 @@ def visit():
     if not rows:
         return check("he flies", False, f"{data and data.get('Frames')} frames, no facts")
     secs = rows[-1]["At"] - rows[0]["At"]
-    off = sorted(((x["AimX"] - x["WantX"]) ** 2 + (x["AimY"] - x["WantY"]) ** 2) ** 0.5 for x in rows)
+    off = sorted(abs(x["AimX"] - x["WantX"]) for x in rows if not x["Idle"])
     check(f"real {'drags' if DEVICE == 'phone' else 'pointer moves'} steer him", off[len(off) // 2] < 6, f"half the time within {off[len(off) // 2]:.1f} studs of where the hand wants him")
-    check("feathers are caught and paid", n.get("Flaps", 0) > 1.3 * secs, f"{n} in {secs:.0f} s, gear {f.get('Gear')}, {f.get('Hits')} storm clouds")
-    first = [x for x in rows if x["At"] - rows[0]["At"] < 20]
-    check("no storm cloud in the first 20 s of a first visit", first and first[-1]["Hits"] == 0, f"{first[-1]['Hits']} hits")
+    check("coins are caught and paid", n.get("Flaps", 0) > 1.3 * secs, f"{n} in {secs:.0f} s, gear {f.get('Gear')}")
+    check("no storm cloud on a first visit", max(x["Storms"] for x in rows) == 0 and rows[-1]["Hits"] == 0, f"{max(x['Storms'] for x in rows)} seen, {rows[-1]['Hits']} hits")
     check("a gust turns the wind up and gates come", f.get("Gear", 1) > 1 and beats > 0, f"gear {f.get('Gear')}, {beats} levels bought, levels {levels()}")
+    wide = sorted(x["Wide"] for x in rows if x["Phase"] == "fly" and not x["Beat"])
+    check("the lane is the picture", wide and wide[len(wide) // 2] > (0.74 if DEVICE == "phone" else 0.82), f"his reach covers {wide[len(wide) // 2]:.0%} of the width, {wide[len(wide) // 10]:.0%} to {wide[-len(wide) // 10]:.0%} as the wind comes and goes")
     real = [x for x in rows if x["At"] > rows[0]["At"] + 2]
     check("the real one is held over his Workshop meanwhile", real and max(abs(x["High"] - x["Rise"]) for x in real) < 1.2 and max(x["Off"] for x in real) < 1.5,
           f"{min(x['High'] for x in real):.1f} to {max(x['High'] for x in real):.1f} studs over the floor (wanted {real[-1]['Rise']:.1f}), at most {max(x['Off'] for x in real):.1f} beside his spot, {real[-1]['Off']:.1f} at the end")
@@ -339,21 +347,15 @@ def gates():
     if flown:
         check("a later visit takes about 0.8 s", age is not None and age < 1.7, f"{age and round(age, 2)} s to the tunnel, clouds and all")
     seen = grab(LP + "local h = {} for _, g in p.PlayerGui.HUD:GetChildren() do if g:IsA('GuiObject') and g.Visible then table.insert(h, g.Name) end end return 'H ' .. Http:JSONEncode(h)")
-    # the Tailwind card of the old training screen
     wallet = LP + "local g = p.PlayerGui.TunnelUI local function px(b) return math.floor(math.min(b.AbsoluteSize.X, b.AbsoluteSize.Y)) end " \
-                  "return 'W ' .. Http:JSONEncode({ dust = p:GetAttribute('Stardust'), rate = p:GetAttribute('TrainRate'), card = g.Upgrade.Visible, buy = px(g.Upgrade.Inner.Card.UpgradeButton), leave = px(g.Leave.Inner.LeaveButton) })"
-    a = grab(wallet)
-    shot("card")
-    click("TunnelUI.Upgrade.Inner.Card.UpgradeButton")
-    time.sleep(1.2)
-    b = grab(wallet)
-    check("its card sells the next Tailwind to a real click", a.get("card") and b.get("dust", 0) < a["dust"] and b["rate"] > a["rate"], f"money {a.get('dust')} to {b.get('dust')}, a second in the wind {a.get('rate')} to {b.get('rate')}")
-    if DEVICE == "phone":
-        check("both buttons are big enough for a thumb", min(a.get("buy", 0), a.get("leave", 0)) >= 44, f"smaller side in pixels: BUY {a.get('buy')}, LEAVE {a.get('leave')}")
+                  "return 'W ' .. Http:JSONEncode({ dust = p:GetAttribute('Stardust'), rate = p:GetAttribute('TrainRate'), on = g.Enabled, card = g.Upgrade.Visible, buy = px(g.Upgrade.Inner.Card.UpgradeButton), leave = px(g.Leave.Inner.LeaveButton) })"
+    air = grab(wallet)
     check("the HUD's columns are away while he flies", not {"Right", "Sidebar", "Currency"} & set(seen), f"left: {seen}")
     for stat in ("WingSize", "TopSpeed", "Glide"):
         was = levels()
         bot(True, stat)
+        if stat == "WingSize" and until("f.Left > 0 and f.Left < 75", 40) is not None:
+            shot("gate_near")
         t = until(f"f.Beat == '{stat}'", 40)
         if t is not None:
             time.sleep(0.55)
@@ -368,8 +370,7 @@ def gates():
     bot(True, "Glide")
     rec(True)
     t = until("f.Left > 0 and f.Left < 330", 40)
-    camera()
-    if until("f.Left > 0 and f.Left < 150", 6) is not None:
+    if until("f.Left > 0 and f.Left < 95", 6) is not None:
         shot("gate_shut")
         until("f.Left < 0", 6)
         time.sleep(0.6)
@@ -378,20 +379,6 @@ def gates():
     now = levels()
     check("a shut gate sells nothing and lets him through", t is not None and was[0] == now[0] and near and not any(x["Asked"] for x in near) and abs(near[-1]["X"] - 17) < 6,
           f"levels {was[0]} to {now[0]}, he was at x {near and round(near[-1]['X'], 1)}")
-    # a storm cloud
-    bot(True, "Storm")
-    f0 = facts()
-    rec(True)
-    t = until(f"f.Hits > {f0.get('Hits', 0)}", 18)
-    if t is not None:
-        time.sleep(0.15)
-        shot("storm")
-    time.sleep(1.2)
-    camera("shut_and_storm")
-    rows = [f0] + rec(False)["Rows"]
-    i = next((k for k, x in enumerate(rows) if x["Hits"] > f0.get("Hits", 0)), None)
-    check("a storm cloud costs a gear and three feathers", i and rows[i]["Gear"] == max(rows[i - 1]["Gear"] - 1, 1) and rows[i]["Queue"] <= max(rows[i - 1]["Queue"] - 2, 0),
-          i and f"gear {rows[i - 1]['Gear']} to {rows[i]['Gear']}, waiting feathers {rows[i - 1]['Queue']} to {rows[i]['Queue']}")
     # a window over it
     bot(True)
     time.sleep(1)
@@ -407,33 +394,130 @@ def gates():
     d = facts()
     check("a window stops the wind, and it goes on after it", a.get("Paused") and b["S"] - a["S"] < 4 and b["Hits"] == a["Hits"] and ui == "false" and d["S"] - b["S"] > 60 and not d["Paused"],
           f"{b['S'] - a['S']:.1f} studs in 2 s under the window, tunnel screen {ui}, then {d['S'] - b['S']:.0f} studs in 1.5 s")
-    # the keys
     bot(False)
-    time.sleep(0.3)
-    got = {}
-    for k, axis, way in (("A", "AimX", -1), ("Right", "AimX", 1), ("W", "AimY", 1), ("Down", "AimY", -1)):
-        key({"A": "D", "Right": "Left", "W": "S", "Down": "Up"}[k], 300)  # away from the edge first
-        a = facts()
-        key(k, 250)
-        b = facts()
-        got[k] = round(way * (b[axis] - a[axis]), 1)
-    check("W A S D and the arrows steer", all(v > 3 for v in got.values()), f"studs in a quarter of a second {got}")
-    # standing still
-    until("not f.Idle", 1)
-    rec(True)
-    t = until("f.Idle", 12)
-    until("f.Queue == 0", 5)  # what he had caught before still goes out
-    time.sleep(0.5)
-    a = count()
-    time.sleep(4)
-    b = count()
-    rows = [x for x in rec(False)["Rows"] if x["Idle"]]
-    shot("idle")
-    check("after 8 s without a hand on it the wind calms and nothing is sent", t is not None and 6.5 < t < 9 and a == b and rows[-1]["Fly"] < 60, f"after {t} s; flaps {a.get('Flaps')} and {b.get('Flaps')}, wind {rows and round(rows[-1]['Fly'])}")
-    key("D", 150)
-    check("a key wakes it", until("not f.Idle", 1) is not None, "")
-    check("LEAVE", leave("click") is not None, "")
+    out = leave("click")
+    # the Tailwind card: never while he flies, and there when he is out and no notice stands in its place
+    t = time.time()
+    while not (a := grab(wallet)).get("card") and time.time() - t < 4:
+        time.sleep(0.3)
+    shot("card")
+    click("TunnelUI.Upgrade.Inner.Card.UpgradeButton")
+    time.sleep(1.2)
+    b = grab(wallet)
+    check("the upgrade card waits until he is out, then sells the next Tailwind to a real click", out is not None and not air.get("card") and a.get("card") and b.get("dust", 0) < a["dust"] and not b["on"],
+          f"in the air {air.get('card')}, after it {a.get('card')}, then {b.get('on')}; money {a.get('dust')} to {b.get('dust')}")
+    if DEVICE == "phone":
+        check("both buttons are big enough for a thumb", min(a.get("buy", 0), air.get("leave", 0)) >= 44, f"smaller side in pixels: BUY {a.get('buy')}, LEAVE {air.get('leave')}")
     given_back("after the gates")
+
+
+def hands():
+    """who steers: at once whoever touches it, 1.5 s after the last touch he himself, from where he is"""
+    size = grab(LP + "local s = workspace.CurrentCamera.ViewportSize return 'S ' .. Http:JSONEncode({ s.X, s.Y })")
+    enter(False)
+    until("f.Age > 1.6", 4)
+    rec(True)
+    check("at the start nobody steers and he flies along the coins", until("f.Idle and math.abs(f.X - f.WantX) < 9", 3) is not None, f"{facts().get('X')} for {facts().get('WantX')}")
+    if DEVICE == "phone":
+        how = [("a finger", "vi:SendTouch(9, Enum.UserInputState.Begin, size * Vector2.new(0.8, 0.8)) for i = 1, 12 do task.wait() vi:SendTouch(9, Enum.UserInputState.Change, size * Vector2.new(0.8 - 0.012 * i, 0.8)) end", "task.wait(2.2)",
+                "vi:SendTouch(9, Enum.UserInputState.End, size * Vector2.new(0.656, 0.8))")]
+    else:
+        how = [("the pointer", "for i = 1, 12 do task.wait() vi:SendMousePosition(size * Vector2.new(0.5 - 0.03 * i, 0.6)) end", "task.wait(0.4)", ""),
+               ("the key A", "vi:SendKey(true, Enum.KeyCode.A)", "task.wait(0.4)", "vi:SendKey(false, Enum.KeyCode.A)"),
+               ("the right arrow", "vi:SendKey(true, Enum.KeyCode.Right)", "task.wait(0.4)", "vi:SendKey(false, Enum.KeyCode.Right)")]
+    for name, begin, hold, end in how:
+        until("f.Idle", 4)
+        time.sleep(0.8)
+        r = grab(LP + f"""local vi, size = game:GetService('UserInputService'):CreateVirtualInput(), workspace.CurrentCamera.ViewportSize
+local function wait(idle) local t = os.clock() while facts().Idle ~= idle and os.clock() - t < 5 do task.wait() end return math.floor((os.clock() - t) * 100 + 0.5) / 100 end
+local a = facts() {begin} local on = wait(false) local b = facts() {hold} local c = facts() {end} local off = wait(true) task.wait(1.4) local d = facts()
+return 'R ' .. Http:JSONEncode({{ from = a.X, on = on, at = b.X, held = c.X, still = c.Idle, off = off, back = math.abs(d.X - d.WantX) }})""")
+        r["off"] += 0.4 * (name == "the pointer")  # a pointer that rests has let go: its 1.5 s run from its last move
+        check(f"{name} takes over at once, and 1.5 s after it he flies by himself again", r and r["on"] < 0.35 and abs(r["held"] - r["from"]) > 2 and not r["still"] and 1.2 < r["off"] < 2 and r["back"] < 9, json.dumps(r))
+    rows = rec(False)["Rows"]
+    jump = max(abs(b["X"] - a["X"]) / max(b["At"] - a["At"], 0.05) for a, b in zip(rows, rows[1:]) if b["Phase"] == a["Phase"] == "fly")
+    check("he never jumps when it changes hands", jump < 150, f"at most {jump:.0f} studs a second to the side")
+    leave()
+    given_back("after changing hands")
+
+
+def alone():
+    """the first wings and no price in reach: no gate takes time from either"""
+    ff = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
+    get = LP + "return 'P ' .. Http:JSONEncode({ power = p:GetAttribute('WingPower'), rate = p:GetAttribute('TrainRate'), at = os.clock() })"
+    srv("S:SetAttribute('TestWing', '1:0') return 1")
+    time.sleep(1.5)
+    enter(False)
+    time.sleep(3)
+    rec(True)
+    a, n0, ok, touched = grab(get), count(), [], 0
+    for i in range(4):
+        camera()
+        time.sleep(29)
+        ok.append(camera(f"alone_{i}"))
+    b, n1 = grab(get), count()
+    rows = rec(False)["Rows"]
+    secs = b["at"] - a["at"]
+    by = (b["power"] - a["power"]) / (a["rate"] * secs)
+    flaps = (n1["Flaps"] - n0["Flaps"]) / secs
+    leave()
+    if all(ok):
+        listed = OUT / "alone.txt"
+        listed.write_text("".join(f"file '{DEVICE}_alone_{i}.mp4'\n" for i in range(4)))
+        subprocess.run([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listed), "-c", "copy", str(OUT / f"{DEVICE}_alone.mp4")], check=False)
+    enter()
+    time.sleep(3)
+    a, n0 = grab(get), count()
+    time.sleep(60)
+    b, n1 = grab(get), count()
+    hand = (b["power"] - a["power"]) / (a["rate"] * (b["at"] - a["at"]))
+    leave()
+    check("two minutes without a hand on it: he flies and is paid by himself", all(x["Idle"] for x in rows if x["Phase"] == "fly") and 2.2 < by < 3.2,
+          f"{by:.2f} times standing still, {flaps:.2f} paid flaps a second, highest gear {max(x['Gear'] for x in rows)}, {max(x['Storms'] for x in rows)} storm clouds, over {secs:.0f} s; clip {ok}")
+    check("a steered minute pays about twice that", hand > 1.7 * by, f"{hand:.2f} times standing still, {(n1['Flaps'] - n0['Flaps']) / (b['at'] - a['at']):.2f} paid flaps a second")
+
+
+def storm():
+    for _ in range(2 - min(len(flown), 1)):  # none on the first two visits
+        enter(False)
+        leave()
+    enter(False)
+    bot(True, "Storm")
+    attr("QATunnelGear", "4")
+    until("f.Gear == 4", 3)
+    f0 = facts()
+    rec(True)
+    t = until(f"f.Hits > {f0.get('Hits', 0)}", 30)
+    if t is not None:
+        time.sleep(0.15)
+        shot("storm")
+    time.sleep(1.2)
+    rows = [f0] + rec(False)["Rows"]
+    i = next((k for k, x in enumerate(rows) if x["Hits"] > f0.get("Hits", 0)), None)
+    check("a storm cloud costs a gear and no coin", i and rows[i]["Gear"] == max(rows[i - 1]["Gear"] - 1, 1) and rows[i]["Queue"] >= rows[i - 1]["Queue"] - 1,
+          i and f"after {t} s; gear {rows[i - 1]['Gear']} to {rows[i]['Gear']}, waiting coins {rows[i - 1]['Queue']} to {rows[i]['Queue']}")
+    bot(False)
+    leave()
+
+
+def asleep():
+    attr("QATrainCount", "nil")
+    enter(False)
+    until("p:GetAttribute('QATrainCount')", 8)  # the first paid one: before it the last visit's count stands there
+    last(LP + "game:GetService('RunService'):UnbindFromRenderStep('ConstellationTraining') return 1")
+    time.sleep(0.5)
+    a, n0, was = facts(), count(), levels()
+    want = last(LP + "local R, W = require(p.PlayerScripts:FindFirstChild('TunnelRules', true)), require(RS.Config.WorkshopConfig) "
+                "local o = R.Offer(W.Levels(p:GetAttribute('Workshop')), p:GetAttribute('EquippedWingTier'), p:GetAttribute('WingPower')) return o[R.Pick(o)].Stat")
+    time.sleep(6)
+    b, n1 = facts(), count()
+    t = until("f.Beat ~= ''", 50)
+    took = facts().get("Beat")
+    until("f.Beat == ''", 4)
+    now, out = levels(), leave()
+    check("a window that draws no frames: he flies on, is paid and gets out", b["Dark"] and b["S"] - a["S"] > 200 and n1["Flaps"] - n0["Flaps"] >= 4 and out is not None,
+          f"{b['S'] - a['S']:.0f} studs and {n1['Flaps'] - n0['Flaps']} paid flaps in 6 s without a frame ({b['Dark']}), out after {out} s")
+    check("by himself he takes the cheapest open gate", t is not None and took == want and now[0] != was[0], f"after {t} s {took}, the cheapest is {want}; levels {was[0]} to {now[0]}")
 
 
 def thumb():
@@ -443,13 +527,12 @@ def thumb():
     time.sleep(1)
     r = grab(LP + """local vi, size = game:GetService('UserInputService'):CreateVirtualInput(), workspace.CurrentCamera.ViewportSize
 local out = {}
-local function tell(n) task.wait(0.25) local f = facts() out[n] = { math.floor(f.AimX * 10 + 0.5) / 10, math.floor(f.AimY * 10 + 0.5) / 10 } end
+local function tell(n) task.wait(0.25) out[n] = math.floor(facts().AimX * 10 + 0.5) / 10 end
 local function t(s, x, y) vi:SendTouch(9, Enum.UserInputState[s], size * Vector2.new(x, y)) end
-tell('Start') t('Begin', 0.3, 0.7) tell('Down') t('Change', 0.35, 0.7) tell('Dragged') t('End', 0.35, 0.7) tell('Up')
+t('Begin', 0.3, 0.7) tell('Down') t('Change', 0.35, 0.7) tell('Dragged') t('End', 0.35, 0.7) tell('Up')
 t('Begin', 0.75, 0.3) tell('Elsewhere') t('Change', 0.7, 0.3) tell('Back') t('End', 0.7, 0.3)
 return 'T ' .. Http:JSONEncode(out)""")
-    k = r and r["Dragged"][0] - r["Start"][0]
-    check("a finger moves him only by its drag, wherever it lands", r and r["Down"] == r["Start"] and k > 2 and r["Elsewhere"] == r["Dragged"] and abs(r["Back"][0] - r["Start"][0]) < 0.6, json.dumps(r))
+    check("a finger moves him only by its drag, wherever it lands", r and r["Dragged"] - r["Down"] > 2 and r["Up"] == r["Elsewhere"] == r["Dragged"] and abs(r["Back"] - r["Down"]) < 0.6, json.dumps(r))
     leave("click")
 
 
@@ -466,7 +549,7 @@ def lost():
     asked = [x["At"] for x in rows if x["Asked"]]
     after = [x for x in rows if asked and x["At"] > asked[-1] + 1.4]
     now = levels()
-    check("no answer to a purchase: he waits two seconds at the most, flies on, and nothing was bought", asked and asked[-1] - asked[0] < 2.3 and after and after[0]["Fly"] > 70 and was[0] == now[0] and not any(x["Beat"] for x in rows),
+    check("no answer to a purchase: he waits two seconds at the most, flies on, and nothing was bought", asked and asked[-1] - asked[0] < 2.3 and after and after[0]["Fly"] > 50 and was[0] == now[0] and not any(x["Beat"] for x in rows),
           f"asked for {asked and round(asked[-1] - asked[0], 2)} s, then {after and round(after[0]['Fly'])} studs a second, levels {was[0]} to {now[0]}")
     leave()
 
@@ -541,8 +624,36 @@ while os.clock() - t < 3 do
 	game:GetService('RunService').Heartbeat:Wait()
 end
 return 'PUFFS ' .. n""")
-    check("the Workshop's Flap Burst sounds with the feathers", int(puffs.split()[-1]) >= 3, f"{puffs} in 3 s")
+    check("the Workshop's Flap Burst sounds with the coins", int(puffs.split()[-1]) >= 3, f"{puffs} in 3 s")
     leave()
+
+
+def look():
+    """what he sees in every gear, with the widest wings and with the first ones, by himself: where do I have to go?"""
+    from PIL import Image
+    for tag, wing in (("wide", None), ("small", "1:0")):
+        if wing:
+            srv(f"S:SetAttribute('TestWing', '{wing}') return 1")
+            time.sleep(1.5)
+        enter(False)
+        seen = []
+        for n in range(1, 7):
+            attr("QATunnelGear", n)
+            until(f"f.Look == {n}", 8)
+            time.sleep(1.7)
+            shot(f"look_{tag}_{n}")
+            seen.append(facts())
+        f = sorted(seen, key=lambda x: x.get("Wide", 0))[len(seen) // 2]  # a gust pushes him ahead for a moment
+        check(f"the lane is the picture ({tag} wings)", f.get("Wide", 0) > (0.7 if DEVICE == "phone" else 0.8) and 0.62 < f.get("Low", 0) < 0.8 and 0.3 < f.get("Far", 0) < 0.4,
+              f"his reach is {f.get('Wide', 0):.0%} of the width, he is {f.get('Low', 0):.0%} down, the far end {f.get('Far', 0):.0%}; {f.get('Moved')} parts at most in a frame, {f.get('Items')} things ahead")
+        leave()
+    pics = [Image.open(OUT / f"{DEVICE}_look_{t}_{n}.png").convert("RGB") for t in ("wide", "small") for n in range(1, 7)]
+    w = 900
+    h = round(pics[0].height * w / pics[0].width)
+    sheet = Image.new("RGB", (3 * w, 4 * h))
+    for i, p in enumerate(pics):
+        sheet.paste(p.resize((w, h)), (i % 3 * w, i // 3 * h))
+    sheet.save(OUT / f"{DEVICE}_look.jpg", quality=88)
 
 
 def leaks():
@@ -574,7 +685,7 @@ def refused():
     attr("QARich", "nil")
     asked = [x["At"] for x in rows if x["Asked"]]
     after = [x for x in rows if asked and x["At"] > asked[-1] + 1.6]
-    check("the server's no: the gate shuts, nothing is bought, he flies on", asked and asked[-1] - asked[0] < 1.2 and not any(x["Beat"] for x in rows) and levels()[0] == was and after and after[0]["Fly"] > 70,
+    check("the server's no: the gate shuts, nothing is bought, he flies on", asked and asked[-1] - asked[0] < 1.2 and not any(x["Beat"] for x in rows) and levels()[0] == was and after and after[0]["Fly"] > 50,
           f"asked for {asked and round(asked[-1] - asked[0], 2)} s, then {after and round(after[0]['Fly'])} studs a second, levels {was} to {levels()[0]}")
     leave()
 
@@ -596,7 +707,7 @@ def film():
     time.sleep(1.5)
     f = facts()
     camera("film")
-    check("he flies again after it", f.get("Phase") == "fly" and f.get("Fly", 0) > 60, f"{f.get('Fly') and round(f['Fly'])} studs a second")
+    check("he flies again after it", f.get("Phase") == "fly" and f.get("Fly", 0) > 50, f"{f.get('Fly') and round(f['Fly'])} studs a second")
     leave()
     given_back("after the film")
 
@@ -654,18 +765,11 @@ def calm():
     time.sleep(0.6)
     shot("calm_gate")
     until("f.Beat == ''", 4)
-    turn = last(LP + """local r = workspace:FindFirstChild('RingB_Tint', true) if not r then return 'TURN none' end
-local a = r.CFrame.UpVector task.wait(0.5) return string.format('TURN %.3f', (r.CFrame.UpVector - a).Magnitude)""")
     shot("calm")
     rows = [x for x in rec(False)["Rows"] if x["Phase"] == "fly"]
     tilt = max(abs(x["Tilt"]) for x in rows) if rows else 9
-    check("Reduced Motion: the view never tilts, the rings stand still", age is not None and t is not None and tilt < 0.004 and turn == "TURN 0.000", f"tilt {tilt:.3f}, {turn}")
+    check("Reduced Motion: the view never tilts", age is not None and t is not None and tilt < 0.004, f"tilt {tilt:.3f}")
     attr("QATrain", "nil")
-    key("W", 300)
-    a = facts()
-    key("S", 250)
-    b = facts()
-    check("the setting Invert Up and Down holds here too", b.get("AimY", 0) - a.get("AimY", 0) > 3, f"S moves him from {a.get('AimY')} to {b.get('AimY')}")
     check("LEAVE", leave() is not None, "")
     given_back("after a calm visit")
 
