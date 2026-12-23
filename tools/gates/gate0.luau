@@ -63,6 +63,12 @@ local okAll, err = pcall(function()
 	-- Day 17 (risk 4 of the design doc): per-section tables wrap or clamp silently, so each must have a row per section
 	check("SectionIncome per section", #PetsConfig.SectionIncome == #ZonesConfig.List)
 	check("IndexReward per section", #EventsConfig.IndexReward.Stardust == #ZonesConfig.List)
+	-- 2026-12-23: the bonus for time away stays a present (owner: "slightly upgrade the tree aswell as training"); the rules
+	-- themselves are tested by gates/offline_bonus.luau
+	local rested = EventsConfig.Rested
+	check("Rested: 24 h of a quarter of the pen, as since Day 9", rested.CapSeconds == 24 * 3600 and rested.Rate == 0.25)
+	check("Rested: training and tree stay slight", rested.TrainShare > 0 and rested.TrainShare <= 0.1 and rested.TreeShare > 0 and rested.TreeShare <= 0.5 and rested.TreeLevels <= 2)
+	check("Rested: the window after 10 minutes, standing still counts after 5", rested.WindowSeconds == 600 and rested.AfkSeconds == 300)
 	-- Day 25: every playtime Pet gift names a pet of at least its rarity for every best section (HubServer grants it)
 	local giftOk, giftBad = true, nil
 	for _, def in EventsConfig.Playtime do
@@ -143,7 +149,62 @@ local okAll, err = pcall(function()
 		and PetsConfig.MergeSize("Normal") == "Huge" and PetsConfig.SizeAlias.Giant == "Massive")
 	local plain, buffed = PetsConfig.EquipStatsFor("SkyChick"), PetsConfig.EquipStatsFor("SkyChick", "Massive", "Golden")
 	check("size and modifier raise the flying pet's stats", math.abs(buffed.Luck / plain.Luck - PetsConfig.Sizes.Massive.StatMult * PetsConfig.Mutations.Golden.StatMult) < 1e-9)
-	check("the pet's scale works like its size name", PetsConfig.EquipStatsFor("SkyChick", 1.75, "Golden").Luck == buffed.Luck)
+	check("the pet's scale works like its size name", PetsConfig.EquipStatsFor("SkyChick", PetsConfig.Sizes.Massive.Scale, "Golden").Luck == buffed.Luck)
+	-- owner, 2026-12-23: "think max of 5x - 7x the size", "increase odds for other mutations"
+	local wantScale, scalesOk = { 1, 1.35, 1.75, 2.25, 2.9, 3.6, 4.5, 5.6, 7 }, true
+	for i, k in PetsConfig.SizeOrder do
+		scalesOk = scalesOk and PetsConfig.Sizes[k].Scale == wantScale[i]
+	end
+	check("the nine sizes run from 1x to 7x", scalesOk)
+	local wantChance, chancesOk = { Golden = 0.16, Emerald = 0.11, Ruby = 0.08, Diamond = 0.06, Rainbow = 0.045, Cosmic = 0.015 }, #PetsConfig.Variants == 6
+	for _, v in PetsConfig.Variants do
+		chancesOk = chancesOk and v.Chance == wantChance[v.Id]
+	end
+	check("the six mutations' chances, an event's own at 0.30", chancesOk and EventsConfig.ModifierRollChance == 0.30)
+	-- what a pen draws: alone a pet has the pen's whole room; in a pen of all nine sizes each stands bigger than the one before
+	local penBad, penRoom = {}, PetsConfig.PenRoom
+	for _, def in PetsConfig.List do
+		local foot = PetsConfig.Footprint[def.Id]
+		local alone = PetsConfig.PenScales({ { Species = def.Id, Scale = 7 } })[1]
+		local nine = {}
+		for i, scale in wantScale do
+			nine[i] = { Species = def.Id, Scale = scale }
+		end
+		local drawn = PetsConfig.PenScales(nine)
+		local ok = foot ~= nil and alone <= 7 and alone * foot <= penRoom.Side + 0.01 and (alone == 7 or alone * foot > penRoom.Side - 0.01) and drawn[1] == 1
+		for i = 2, #drawn do
+			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i]
+		end
+		if not ok then
+			table.insert(penBad, def.Id)
+		end
+	end
+	check("a pen draws every size, each bigger than the one before, in the room it has", #penBad == 0, table.concat(penBad, ", "))
+	-- 2026-12-23: the Release Bundle's pet is only sold: no roll, no gift and no index page gives it, and it earns by its owner's best section
+	local sold, leaks = PetsConfig.Get("AngelCapybara"), {}
+	for z = 1, #ZonesConfig.List do
+		for _, list in LuckMath.ZoneSpecies(z) do
+			if table.find(list, "AngelCapybara") then
+				table.insert(leaks, "rolled in " .. z)
+			end
+		end
+		for rarity in PetsConfig.Rarities do
+			if EventsConfig.GiftPet({ Rarity = rarity }, z) == "AngelCapybara" then
+				table.insert(leaks, "gift " .. z)
+			end
+		end
+	end
+	for _, def in PetsConfig.List do
+		if def.Exclusive then
+			table.insert(leaks, "List")
+		end
+	end
+	check("the limited pet is only sold", sold ~= nil and sold.Exclusive == true and not PetsConfig.NeededForIndexClear(sold) and #leaks == 0, table.concat(leaks, ", "))
+	local function earns(id, best)
+		return LuckMath.PedestalIncome({ SpeciesId = id }, 0, 0, 1, best)
+	end
+	check("it earns as if from its owner's best section, every other pet as from its own", earns("AngelCapybara") == 185 and earns("AngelCapybara", 0) == 185
+		and earns("AngelCapybara", 12) == 185 * PetsConfig.SectionIncome[12] and earns("ZeusEagle", 1) == earns("ZeusEagle", 12))
 	check("settings refuse wrong values", SettingsConfig.Clean("MusicVolume", 0 / 0) == nil and SettingsConfig.Clean("MusicVolume", 9) == 1
 		and SettingsConfig.Clean("DropAlerts", "x") == nil and SettingsConfig.Clean("ShowMyPet", 1) == nil and SettingsConfig.Clean("Nope", true) == nil)
 	for k, v in SettingsConfig.Defaults do
@@ -218,13 +279,13 @@ local okAll, err = pcall(function()
 		commons1 += if d.Section == 1 and d.Rarity == "Common" then 1 else 0
 	end
 	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
-	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "7.6", LuckMath.FormatOneIn(1 / none1))
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "9.8", LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
 	local w6 = 0
 	for rarity in LuckMath.ZoneSpecies(6) do
 		w6 += PetsConfig.Rarities[rarity].Chance
 	end
-	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "250M", LuckMath.FormatOneIn(1 / best))
+	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "99.9M", LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
 	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
 	local unc = {}
@@ -437,7 +498,7 @@ local okAll, err = pcall(function()
 			local main, glow = look and look:FindFirstChild(stage.Look), look and look:FindFirstChild(stage.Look .. "Glow")
 			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart")
 				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency
-				and math.abs(glow.Position.Y - glow.Size.Y / 2 + 0.28 - WorldConfig.PLOT_TOP_Y - stage.Bar) < 0.06 -- the bar (radius 0.24 to 0.32) is where the hands go
+				and math.abs(glow.Position.Y - glow.Size.Y / 2 + 0.6 - WorldConfig.PLOT_TOP_Y - stage.Bar) < 0.06 -- the string between the wings (0.6 thick, sagging 0.3) hangs from Bar
 		end
 		local pad = rig and rig:FindFirstChild("TrainPad")
 		local padAt = WorldConfig.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)

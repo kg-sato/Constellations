@@ -124,7 +124,8 @@ end
 
 -- Unlocks the index, then saves the pet unless it is auto-deleted (never a new species) or the bag is full.
 local function addPet(data: any, b: Batch, speciesId: string, rarity: string, sizeTier: string, mutMod: string, canAutoDelete: boolean, zone: number?): RolledPet
-	local isNew = data.UnlockedIndexIds[speciesId] ~= true
+	local sold = (PetsConfig.ById[speciesId] or {}).Exclusive == true -- a bundle's own pet has no place in the index, so it counts for none
+	local isNew = not sold and data.UnlockedIndexIds[speciesId] ~= true
 	if isNew then
 		data.UnlockedIndexIds[speciesId] = true
 		table.insert(b.newIds, speciesId)
@@ -647,9 +648,11 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 	}
 end
 
--- Daily day-7 pet, Starter Bundle: no roll, no auto-delete, unlocks the index; a full bag pays Stardust instead
+-- Daily day-7 pet, the bundles' pets: no roll, no auto-delete, unlocks the index; a full bag pays Stardust instead
 -- (BagFull = true on the result). nil when the profile is not loaded or the species is unknown.
-function PetGachaServer.GrantPet(player: Player, speciesId: string, sizeTier: string?, mutMod: string?): RolledPet?
+-- paid (2026-12-23) = bought with Robux, so it is saved even into a full bag: true, or a limited pet's number (Serial), which
+-- also locks it: there is no second one, and no merge and no delete shall take it by accident.
+function PetGachaServer.GrantPet(player: Player, speciesId: string, sizeTier: string?, mutMod: string?, paid: (boolean | number)?): RolledPet?
 	local def = if type(speciesId) == "string" then PetsConfig.ById[speciesId] else nil
 	if not def then
 		warn("[PetGachaServer] GrantPet: unknown species " .. tostring(speciesId))
@@ -668,7 +671,17 @@ function PetGachaServer.GrantPet(player: Player, speciesId: string, sizeTier: st
 		mut = mutMod
 	end
 	local b = newBatch(data)
+	local count = b.count
+	if paid then
+		b.count = 0
+	end
 	local pet = addPet(data, b, speciesId, def.Rarity, size, mut, false)
+	if paid then
+		b.count = count + 1
+		if type(paid) == "number" then
+			data.OwnedPets[pet.Uid].Serial, data.OwnedPets[pet.Uid].Locked = paid, true
+		end
+	end
 	finish(player, data, b, GRANT_KEYS)
 	return pet
 end

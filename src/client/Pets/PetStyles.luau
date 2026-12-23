@@ -25,6 +25,7 @@ do
 		FXKit = res
 	end
 end
+local PetLife = require(script.Parent:WaitForChild("PetLife") :: ModuleScript) :: any
 local PetStyles = {}
 
 -- tuning -------------------------------------------------------------------------------------------------------------
@@ -100,6 +101,9 @@ type Data = {
 	tailP: number, -- + lifts
 	wingR: number, -- + raises (mirrored by side)
 	wingP: number,
+	fold: number, -- 0..1: the wings laid back along the body (the Angel Capybara)
+	bird: CFrame?, -- the Angel Capybara's bird while it visits (PetLife.BirdAt) and how far its wings are raised
+	birdUp: number,
 	earR: number, -- + flicks out (mirrored)
 	earP: number,
 	legsP: number,
@@ -1330,6 +1334,62 @@ S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the sa
 	},
 }
 
+-- 2026-12-23: the limited pet of the Release Bundle -------------------------------------------------------------------
+
+-- the bird on its head (hidden parts inside the head, PetLife.BirdAt): how much of it shows
+local birdSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function showBird(m: Model, seen: number)
+	if (birdSeen[m] or 0) ~= seen then
+		birdSeen[m] = seen
+		for _, nm in { "Bird", "BirdWingL", "BirdWingR" } do
+			local p = m:FindFirstChild(nm, true)
+			if p and p:IsA("BasePart") then
+				p.Transparency = 1 - seen
+			end
+		end
+	end
+end
+local VISIT = PetLife.BIRD_GONE + 0.8 -- it leans back before the bird is there and gets up after it
+
+S.AngelCapybara = { -- a slow, sleepy hover, its ears wiggle; trick: it leans back on the air, wings laid down, while a small bird rests on its head
+	tier = 8,
+	trick = "a bird on its head",
+	dur = VISIT,
+	burstAt = 1.5 / VISIT, -- the bird is down
+	idle = function(h: Data, t: number, a: number): CFrame
+		if not h.bird then
+			showBird(h.model, 0)
+		end
+		h.headP += 0.05 * math.sin(t * 0.9) * a
+		h.headR += 0.07 * math.sin(t * 0.55) * a
+		h.earR += 0.45 * pulse(t, 4.3, 0.5) * math.sin(t * 38) * a
+		return CFrame.new(0, h.h * 0.015 * math.sin(t * 1.3) * a, 0) * CFrame.Angles(0.03 * math.sin(t * 0.8) * a, 0, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local v = u * VISIT - 0.4
+		local from, seen = if h.phase % 2 < 1 then 1 else -1, 0
+		local rest = smooth(seg(v, -0.4, 0.5)) * (1 - smooth(seg(v, PetLife.BIRD_GONE - 0.6, PetLife.BIRD_GONE + 0.3)))
+		local down = smooth(seg(v, 1, 1.5)) * (1 - smooth(seg(v, 3.8, 4.2))) -- the bird sits: it holds still, else it looks after it
+		if v > 0 then
+			h.bird, h.birdUp, seen = PetLife.BirdAt(v, from, h.h)
+		end
+		showBird(h.model, seen)
+		h.fold = 0.75 * rest
+		h.headP += (0.24 * (1 - down) + 0.05 * math.sin(v * 1.6) * down) * rest
+		h.headY += 0.4 * from * (if v < 2 then -1 else 1) * (1 - down) * rest
+		h.headR += 0.07 * math.sin(v * 1.7) * down
+		return CFrame.new(0, -0.1 * h.h * rest, 0) * about(0.35 * h.h, 0.2 * h.h, 0.28 * rest, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.25, life = NR(1.8, 2.6), size = 0.32, speed = NR(0.2, 0.5), accel = V(0, -0.4, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(255, 226, 150)), light = 0.3 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.6), size = 0.3, speed = NR(0.1, 0.4), at = "head", color = cs(WHITE, rgb(255, 214, 90)) },
+	},
+	burst = {
+		{ tex = "vfx_feather", alt = "vfx_spark", amount = 5, life = NR(1.2, 1.8), size = 0.38, speed = NR(1.5, 3), drag = 2.5, accel = V(0, -1.2, 0), spin = NR(-120, 120), at = "head", color = cs(WHITE, rgb(255, 226, 150)), light = 0.3 },
+		{ tex = "vfx_star4", alt = "vfx_spark", amount = 8, life = NR(0.6, 1), size = 0.32, speed = NR(2, 4), drag = 3, at = "head", color = cs(WHITE, rgb(255, 214, 90)) },
+	},
+}
+
 -- Day 17: the newest species live in PetStylesD17 (Source size limit)
 require(script.Parent:WaitForChild("PetStylesD17") :: ModuleScript)({ S = S, MECH_LOOK = MECH_LOOK, NR = NR, OWL_LOOK = OWL_LOOK, PI = PI, PI2 = PI2, RAINBOW = RAINBOW, V = V, WHITE = WHITE, about = about, arc = arc, bell = bell, cs = cs, pulse = pulse, rgb = rgb, seg = seg, smooth = smooth, steps = steps })
 
@@ -1513,7 +1573,7 @@ end
 
 local function clear(h: Data)
 	h.headP, h.headY, h.headR, h.jaw = 0, 0, 0, 0
-	h.tailY, h.tailP, h.wingR, h.wingP = 0, 0, 0, 0
+	h.tailY, h.tailP, h.wingR, h.wingP, h.fold, h.bird = 0, 0, 0, 0, 0, nil
 	h.earR, h.earP, h.legsP, h.armP, h.armAlt = 0, 0, 0, 0, 0
 	h.spin, h.limb, h.thrust, h.maneP, h.maneR = 0, 0, 0, 0, 0
 end
@@ -1679,6 +1739,9 @@ function PetStyles.Attach(model: Model, speciesId: string, kind: string, scale: 
 		tailP = 0,
 		wingR = 0,
 		wingP = 0,
+		fold = 0,
+		bird = nil,
+		birdUp = 0,
 		earR = 0,
 		earP = 0,
 		legsP = 0,
@@ -1727,7 +1790,7 @@ end
 
 -- joint roles ------------------------------------------------------------------------------------------------------
 
-local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE, R_BIRD, R_BIRDWING = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 local ROLE: { [string]: number } = {
 	Head = R_HEAD,
 	Jaw = R_JAW,
@@ -1752,14 +1815,17 @@ local ROLE: { [string]: number } = {
 	ThrusterR = R_THRUST,
 	Jetpack = R_THRUST,
 	Mane = R_MANE,
+	Bird = R_BIRD,
+	BirdWingL = R_BIRDWING,
+	BirdWingR = R_BIRDWING,
 }
 
 -- the accent role of a rigged part: glows and faces follow their parent, so they take none
 function PetStyles.RoleOf(name: string, motion: string): number
-	if motion == "glow" or motion == "follow" then
+	local r = ROLE[name]
+	if (motion == "glow" or motion == "follow") and not (r and r >= R_BIRD) then
 		return 0
 	end
-	local r = ROLE[name]
 	if r then
 		return r
 	end
@@ -1784,7 +1850,9 @@ function PetStyles.Accent(h: Handle, role: number, side: number, k: number): CFr
 			return CFrame.Angles(-h.tailP, h.tailY, 0)
 		end
 	elseif role == R_WING then
-		if h.wingR ~= 0 or h.wingP ~= 0 then
+		if h.fold > 0 then
+			return CFrame.fromEulerAnglesYXZ(0, -side * 1.26 * h.fold, side * (h.wingR * (1 - h.fold) - 0.7 * h.fold))
+		elseif h.wingR ~= 0 or h.wingP ~= 0 then
 			return CFrame.Angles(h.wingP, 0, side * h.wingR)
 		end
 	elseif role == R_EAR then
@@ -1815,6 +1883,10 @@ function PetStyles.Accent(h: Handle, role: number, side: number, k: number): CFr
 		if h.maneP ~= 0 or h.maneR ~= 0 then
 			return CFrame.Angles(h.maneP, 0, h.maneR)
 		end
+	elseif h.bird and role == R_BIRD then
+		return h.bird
+	elseif h.bird and role == R_BIRDWING then -- its wing hinges this far beside and under its own hinge (tools/art/pets11/bundle.py)
+		return PetLife.BirdWing(h.bird, h.birdUp, Vector3.new(-side, 1, 0) * 0.0688 * h.h, side)
 	end
 	return nil
 end

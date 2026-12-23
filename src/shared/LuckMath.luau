@@ -397,8 +397,9 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: strin
 end
 
 -- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }: rarity x section x size x
--- modifier, then the percent bonuses and incomeMult (the "Income" ladder).
-function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, incomeMult: number?): number
+-- modifier, then the percent bonuses and incomeMult (the "Income" ladder). bestZone = its owner's best section: a pet that is
+-- only sold (PetsConfig.Exclusives) earns as if it came from there, so it is never worth less than what he finds himself.
+function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, incomeMult: number?, bestZone: number?): number
 	local def = PetsConfig.ById[pet.SpeciesId]
 	if not def then
 		return 0
@@ -406,7 +407,8 @@ function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, Mu
 	local size = PetsConfig.Sizes[pet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
 	local mut = PetsConfig.Mutations[pet.MutMod or "None"] or PetsConfig.Mutations.None
 	local pct = (stardustPct or 0) + (indexCount or 0) * PetsConfig.IndexStardustPctPerPet
-	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * PetsConfig.SectionIncome[def.Section]
+	local section = if def.Exclusive then math.clamp(bestZone or 1, def.Section, #PetsConfig.SectionIncome) else def.Section
+	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * PetsConfig.SectionIncome[section]
 		* size.IncomeMult * mut.IncomeMult * (1 + pct / 100) * (incomeMult or 1)
 end
 

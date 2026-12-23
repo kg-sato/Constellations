@@ -17,6 +17,7 @@ export type PetDef = {
 	Refs: { string },
 	Colors: { Primary: Color3, Secondary: Color3, Accent: Color3 },
 	Flying: boolean, -- hovers instead of walking (visual follower hint)
+	Exclusive: boolean?, -- sold in a bundle, never rolled: in PetsConfig.Exclusives, not in List
 }
 
 local PetsConfig = {}
@@ -62,7 +63,7 @@ function PetsConfig.MutLabel(id: string?): string
 	return if m and m.Name then m.Name else tostring(id or "")
 end
 function PetsConfig.NeededForIndexClear(def: any): boolean
-	return def.Rarity ~= "Secret"
+	return def.Rarity ~= "Secret" and not def.Exclusive
 end
 
 -- Day 17 (owner: "the first 4 areas still have commons but 4+ only have uncommons and up, 8+ only have epics, 12+ only
@@ -112,18 +113,20 @@ end
 -- worth more than the three alone.
 -- Day 17 (owner: "sizes such as big, large, huge, massive, gigantic, gargantuan, titan, collosal make it up to 20x"):
 -- nine sizes. Rank = place on the ladder. Shown = how much it multiplies the shown "1 in N" (LuckMath.ShownOneIn).
--- Pair = the size word's colours, top to bottom. Massive keeps the old Giant's numbers (saved Giants load as Massive).
+-- Pair = the size word's colours, top to bottom. Massive keeps the old Giant's income and stats (saved Giants load as
+-- Massive). Owner, 2026-12-23: "Make the pet size modifier higher, think max of 5x - 7x the size": Scale runs to 7
+-- (was 2.5); pay, stats, chances and shown odds are untouched. A pen draws what it has room for (PetsConfig.PenScales).
 PetsConfig.SizeOrder = { "Normal", "Big", "Large", "Huge", "Massive", "Gigantic", "Gargantuan", "Titan", "Colossal" }
 PetsConfig.Sizes = {
 	Normal = { Rank = 1, Chance = 0.70, Scale = 1.0, IncomeMult = 1, StatMult = 1, Shown = 1, Pair = { rgb(255, 255, 255), rgb(220, 224, 232) } },
-	Big = { Rank = 2, Chance = 0.12, Scale = 1.15, IncomeMult = 1.5, StatMult = 1.05, Shown = 2, Pair = { rgb(226, 255, 236), rgb(110, 224, 150) } },
-	Large = { Rank = 3, Chance = 0.07, Scale = 1.3, IncomeMult = 2, StatMult = 1.1, Shown = 3, Pair = { rgb(222, 244, 255), rgb(100, 190, 255) } },
-	Huge = { Rank = 4, Chance = 0.045, Scale = 1.45, IncomeMult = 3, StatMult = 1.15, Shown = 4, Pair = { rgb(236, 220, 255), rgb(170, 110, 255) } },
-	Massive = { Rank = 5, Chance = 0.03, Scale = 1.75, IncomeMult = 4, StatMult = 1.25, Shown = 6, Pair = { rgb(255, 243, 168), rgb(244, 185, 63) } },
-	Gigantic = { Rank = 6, Chance = 0.017, Scale = 1.95, IncomeMult = 6, StatMult = 1.32, Shown = 8, Pair = { rgb(255, 218, 170), rgb(255, 150, 60) } },
-	Gargantuan = { Rank = 7, Chance = 0.01, Scale = 2.15, IncomeMult = 8, StatMult = 1.4, Shown = 11, Pair = { rgb(255, 195, 154), rgb(240, 98, 46) } },
-	Titan = { Rank = 8, Chance = 0.005, Scale = 2.3, IncomeMult = 11, StatMult = 1.5, Shown = 15, Pair = { rgb(255, 184, 206), rgb(232, 48, 106) } },
-	Colossal = { Rank = 9, Chance = 0.003, Scale = 2.5, IncomeMult = 15, StatMult = 1.6, Shown = 20, Pair = { rgb(255, 255, 255), rgb(70, 224, 255) } },
+	Big = { Rank = 2, Chance = 0.12, Scale = 1.35, IncomeMult = 1.5, StatMult = 1.05, Shown = 2, Pair = { rgb(226, 255, 236), rgb(110, 224, 150) } },
+	Large = { Rank = 3, Chance = 0.07, Scale = 1.75, IncomeMult = 2, StatMult = 1.1, Shown = 3, Pair = { rgb(222, 244, 255), rgb(100, 190, 255) } },
+	Huge = { Rank = 4, Chance = 0.045, Scale = 2.25, IncomeMult = 3, StatMult = 1.15, Shown = 4, Pair = { rgb(236, 220, 255), rgb(170, 110, 255) } },
+	Massive = { Rank = 5, Chance = 0.03, Scale = 2.9, IncomeMult = 4, StatMult = 1.25, Shown = 6, Pair = { rgb(255, 243, 168), rgb(244, 185, 63) } },
+	Gigantic = { Rank = 6, Chance = 0.017, Scale = 3.6, IncomeMult = 6, StatMult = 1.32, Shown = 8, Pair = { rgb(255, 218, 170), rgb(255, 150, 60) } },
+	Gargantuan = { Rank = 7, Chance = 0.01, Scale = 4.5, IncomeMult = 8, StatMult = 1.4, Shown = 11, Pair = { rgb(255, 195, 154), rgb(240, 98, 46) } },
+	Titan = { Rank = 8, Chance = 0.005, Scale = 5.6, IncomeMult = 11, StatMult = 1.5, Shown = 15, Pair = { rgb(255, 184, 206), rgb(232, 48, 106) } },
+	Colossal = { Rank = 9, Chance = 0.003, Scale = 7, IncomeMult = 15, StatMult = 1.6, Shown = 20, Pair = { rgb(255, 255, 255), rgb(70, 224, 255) } },
 }
 PetsConfig.SizeAlias = { Giant = "Massive" } -- saved before Day 17's nine sizes
 
@@ -162,14 +165,15 @@ PetsConfig.Mutations = {
 }
 
 -- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.
--- Day 13: about 1 roll in 3.2 gets one (was 1 in 9); tools/playtest_sim.py keeps every section within 12 % of before.
+-- Owner, 2026-12-23: "Also increase odds for other mutations": all six up, the rare ones most; just under half of all
+-- pets get one (was about 1 in 3.2). The shown "1 in N" factors above are the owner's own table and stay.
 PetsConfig.Variants = {
-	{ Id = "Cosmic", Chance = 0.006 },
-	{ Id = "Rainbow", Chance = 0.025 },
-	{ Id = "Diamond", Chance = 0.03 },
-	{ Id = "Ruby", Chance = 0.045 },
-	{ Id = "Emerald", Chance = 0.07 },
-	{ Id = "Golden", Chance = 0.14 },
+	{ Id = "Cosmic", Chance = 0.015 },
+	{ Id = "Rainbow", Chance = 0.045 },
+	{ Id = "Diamond", Chance = 0.06 },
+	{ Id = "Ruby", Chance = 0.08 },
+	{ Id = "Emerald", Chance = 0.11 },
+	{ Id = "Golden", Chance = 0.16 },
 }
 
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.
@@ -232,7 +236,35 @@ PetsConfig.Footprint = {
 	SpiralNautilus = 6.4, VoidKitsune = 7.62, AmbrosiaBee = 4.93, HeraldRooster = 5.3, HalcyonKingfisher = 5.7, HerculesBeetle = 6.3,
 	HopliteBoar = 5.14, ZeusEagle = 11.22, OracleDolphin = 6.6, MarbleCerberus = 8.88, PiscesTwins = 6.39, StarclawCrab = 7.18,
 	ScorpioScorpion = 5.7, TaurusBull = 6.3, PolarisBear = 5.21, CapricornSeagoat = 6.3, AriesRam = 6.6, ZenithGiraffe = 4.33,
+	-- the Release Bundle's pet (Exclusives): its spread wings
+	AngelCapybara = 10.29,
 } :: { [string]: number }
+
+-- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x). Side = the longest a pet gets there in studs, Floor =
+-- the square studs a pen's pets may cover together. A pet that has the room stands there in its true size; past that the
+-- steps between the sizes are squeezed (Least = how far at most), never cut, so a bigger size always stands bigger. Worked
+-- out only from what everybody can see of the pen, so every player sees the same. pets: any key -> { Species, Scale }.
+PetsConfig.PenRoom = { Side = 26, Floor = 1000, Least = 0.21 }
+function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number } }): { [any]: number }
+	local room, top = PetsConfig.PenRoom, math.log(PetsConfig.Sizes.Colossal.Scale)
+	local side, drawn = room.Side, {}
+	repeat
+		local floor = 0
+		for key, p in pets do
+			local foot = PetsConfig.Footprint[p.Species] or 5
+			drawn[key] = math.max(1, p.Scale) ^ math.clamp(math.log(side / foot) / top, room.Least, 1)
+			floor += (foot * drawn[key]) ^ 2
+		end
+		side *= 0.93
+	until floor <= room.Floor or side < 3
+	return drawn
+end
+
+-- How big a pet is beside its player, following him and in the crater after a rescue: 10 studs long at most; the longest
+-- animals still grow by half (2026-12-23, sizes up to 7x: a true Colossal hid him and stood in the lens)
+function PetsConfig.BesideScale(species: string, scale: number): number
+	return math.min(scale, math.max(1 + (scale - 1) / 12, 10 / (PetsConfig.Footprint[species] or 5)))
+end
 
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -349,9 +381,18 @@ PetsConfig.List = {
 	{ Id = "ZenithGiraffe", Name = "Zenith Giraffe", Rarity = "Secret", Section = 12, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 168, 104), Secondary = c(250, 250, 255), Accent = c(120, 230, 255) }, Flying = false },
 } :: { PetDef }
 
+-- Pets that are only sold (owner, 2026-12-23: "make a exclusive bundle on release that only has a limited amount of a certain
+-- pet"). They stay out of List, so no roll, gift, daily reward, Index page or section count can ever reach them; ById and Get
+-- know them, for the saves, the pens, their pay and the cards. Section only sets that pay.
+PetsConfig.Exclusives = {
+	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Divine", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true },
+} :: { PetDef }
+
 PetsConfig.ById = {} :: { [string]: PetDef }
-for _, p in PetsConfig.List do
-	PetsConfig.ById[p.Id] = p
+for _, list in { PetsConfig.List, PetsConfig.Exclusives } do
+	for _, p in list do
+		PetsConfig.ById[p.Id] = p
+	end
 end
 
 function PetsConfig.Get(id: string): PetDef?

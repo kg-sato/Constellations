@@ -176,6 +176,8 @@ local SPECIES: { [string]: { string } } = {
 	SunbaskIguana = { "ground", "walk", "walk", "float" },
 	RadiantLlama = { "ground", "walk", "trot", "gallop" },
 	SunScarab = { "ground", "walk", "walk", "float" },
+	-- 2026-12-23: the limited pet of the Release Bundle
+	AngelCapybara = { "both", "walk", "trot", "fly" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says

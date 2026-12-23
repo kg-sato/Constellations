@@ -77,6 +77,7 @@ local state: { [Player]: PlayerState } = {}
 local plotOwner: { [number]: Player } = {}
 local fallbackHits: { [Player]: any } = {}
 local lastTickWarn = 0
+local offline: any = nil -- OfflineServer
 
 -- helpers ------------------------------------------------------------------------------------------------------------
 
@@ -255,7 +256,7 @@ end
 
 local function slotRate(data: any, k: number, pct: number, indexCount: number, mult: number): number
 	local pet = slotPet(data, k)
-	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount, mult) else 0
+	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount, mult, data.BestZone) else 0
 end
 
 -- Moves the whole Stardust out of a slot (the fraction stays banked) and returns it.
@@ -779,7 +780,7 @@ actions.PlaceBest = function(player: Player, _p: any): (boolean, Info?)
 	local list: { { uid: string, income: number } } = {}
 	for uid, pet in data.OwnedPets do
 		if ownedPet(data, uid) then
-			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0) })
+			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0, 1, data.BestZone) })
 		end
 	end
 	if #list == 0 then
@@ -925,7 +926,8 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 	return true, { Uid = uid, SpeciesId = first.SpeciesId, SizeTier = nextSize, From = first.SizeTier or "Normal" }
 end
 
--- Deletes every listed pet that is owned, unlocked and not equipped/placed; the rest are skipped.
+-- Deletes every listed pet that is owned, unlocked and not equipped/placed; the rest are skipped. A numbered pet (the Release
+-- Bundle's, bought with Robux and never to be had again) is never deleted, not even unlocked.
 actions.DeletePet = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uids = p and p.Uids
@@ -935,13 +937,13 @@ actions.DeletePet = function(player: Player, p: any): (boolean, Info?)
 	local deleted = 0
 	for _, uid in uids do
 		local pet = ownedPet(data, uid)
-		if pet and not pet.Locked and not inUse(data, uid) then
+		if pet and not pet.Locked and not pet.Serial and not inUse(data, uid) then
 			data.OwnedPets[uid] = nil
 			deleted += 1
 		end
 	end
 	if deleted == 0 then
-		return fail("Locked, equipped or placed pets can't be deleted")
+		return fail("Locked, placed and limited pets can't be deleted")
 	end
 	commit(player, data, { "OwnedPets" })
 	return true, { Deleted = deleted, Skipped = #uids - deleted }
@@ -1050,29 +1052,7 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 	return true, { Chest = key, Stardust = amount, OverdrivePct = def.OverdrivePct, NextUnix = now + def.CooldownSeconds }
 end
 
--- Pays current pedestal income/sec x RestedSeconds x Rested.Rate. With no pet placed the bank is kept, not wasted.
-actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
-	local data = pm.GetData(player)
-	local pct, indexCount, mult = incomeContext(player, data) -- pass lookup before the check
-	local seconds = data.RestedSeconds
-	if seconds <= 0 then
-		return fail("No Rested Bonus banked yet")
-	end
-	local perSec = 0
-	for k = 1, maxPed(player) do
-		perSec += slotRate(data, k, pct, indexCount, mult)
-	end
-	if perSec <= 0 then
-		return fail("Put a pet in your pen to claim your Rested Bonus")
-	end
-	local amount = math.floor(perSec * seconds * EventsConfig.Rested.Rate)
-	data.RestedSeconds = 0
-	if amount > 0 then
-		pm.AddStardust(player, amount, "TimedReward", "RestedBonus")
-	end
-	commit(player, data, { "RestedSeconds" })
-	return true, { Stardust = amount, Seconds = seconds }
-end
+-- 2026-12-23: ClaimRestedBonus lives in OfflineServer (money, training and the Sky Tree for the time away)
 
 -- Every pet of a section but its Secret (PetsConfig.NeededForIndexClear) in the index: the first section cleared gives
 -- +1 pedestal, every later one +10% speed.
@@ -1176,24 +1156,11 @@ local function trainRate(player: Player, data: any): number
 	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult * boostMult
 end
 
--- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
-actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
+-- One level more of a ShopConfig.Ladders upgrade that has a next one, and all that follows from a level: for a bought one
+-- (BuyLevel) and one the tree grew while the player was away (OfflineServer, 2026-12-23). Returns the level and its value.
+function HubServer.RaiseLevel(player: Player, key: string): (number, number)
 	local data = pm.GetData(player)
-	local key = p and p.Key
-	local def = if type(key) == "string" then ShopConfig.LadderByKey[key] else nil
-	if not def then
-		return fail("Bad request")
-	end
-	local value, level, cost, nextValue = ShopConfig.LadderValue(key, data.Levels)
-	if not cost or not nextValue then
-		return fail("Already at the highest level")
-	end
-	if key == "Space" and maxPed(player) >= PEDESTALS then
-		return fail("Your pen is already full size")
-	end
-	if pm.SpendStardust(player, cost, "Shop", key .. (level + 1)) ~= true then
-		return fail("Not enough money", { Cost = cost })
-	end
+	local value, level, _, nextValue = ShopConfig.LadderValue(key, data.Levels)
 	data.Levels[key] = level + 1
 	if key == "Bag" then
 		data.BagCapacity = math.max(data.BagCapacity, nextValue)
@@ -1207,7 +1174,29 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 		custom(player, "TrainUpgrade", level + 1)
 		player:SetAttribute("TrainRate", trainRate(player, data))
 	end
-	return true, { Key = key, Level = level + 1, Value = nextValue }
+	return level + 1, nextValue
+end
+
+-- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
+actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local key = p and p.Key
+	local def = if type(key) == "string" then ShopConfig.LadderByKey[key] else nil
+	if not def then
+		return fail("Bad request")
+	end
+	local _, level, cost = ShopConfig.LadderValue(key, data.Levels)
+	if not cost then
+		return fail("Already at the highest level")
+	end
+	if key == "Space" and maxPed(player) >= PEDESTALS then
+		return fail("Your pen is already full size")
+	end
+	if pm.SpendStardust(player, cost, "Shop", key .. (level + 1)) ~= true then
+		return fail("Not enough money", { Cost = cost })
+	end
+	local now, value = HubServer.RaiseLevel(player, key)
+	return true, { Key = key, Level = now, Value = value }
 end
 
 -- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): one level of a wing stat for Wing Power, from
@@ -1634,6 +1623,9 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		notify(player, "ClosestUpgrade", { Kind = "Wing", Tier = nextWing.Tier, Cost = nextWing.Cost, Name = nextWing.Name, Affordable = data.Stardust >= nextWing.Cost })
 	end
 	syncPlot(player, data, st)
+	if offline then
+		offline.Tick(player, st.training or not inHub(player))
+	end
 end
 
 local function tickAll(dt: number)
@@ -1676,6 +1668,21 @@ function HubServer.RunAction(player: Player, action: string, payload: any): (boo
 	end
 	reply(player, action, ok == true, info)
 	return ok == true, info
+end
+
+-- What the player makes a second right now: Stardust in the pen, Wing Power in the training, both without Overdrive and the
+-- timed boosts (OfflineServer pays a share of both for time away; the training looks at a view of the save in which none runs).
+function HubServer.Rates(player: Player): (number, number)
+	local data = pm.GetData(player)
+	local pct, indexCount, mult = incomeContext(player, data)
+	if hasPass(player, "DoubleStardust") and not ctx.Get("MonetizationServer").OwnsPass(player, "DoubleStardust") then
+		mult /= ShopConfig.PassPerks.DoubleStardust.StardustMult -- lent by 15 minutes of 2x Money
+	end
+	local pen = 0
+	for k = 1, maxPed(player) do
+		pen += slotRate(data, k, pct, indexCount, mult)
+	end
+	return pen, trainRate(player, setmetatable({ OverdriveRemaining = 0, TrainBoostExpiresUnix = 0 }, { __index = data }))
 end
 
 function HubServer.GetPlotIndex(player: Player): number?
@@ -1727,6 +1734,17 @@ function HubServer.Init(c: any)
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end
 	Players.PlayerRemoving:Connect(onLeave)
+	-- the bonus for time away (2026-12-23) works on this module's rates, levels and tick, and ServerBootstrap's frozen ORDER
+	-- does not list it: loaded here, and the hub goes on without it when it fails
+	local okOffline, err = pcall(function()
+		local m = require(script.Parent:FindFirstChild("OfflineServer") :: ModuleScript) :: any
+		c.Modules.OfflineServer = m
+		m.Init(c)
+		offline = m
+	end)
+	if not okOffline then
+		warn("[HubServer] OfflineServer failed to load: " .. tostring(err))
+	end
 	-- Studio-only QA hook (IsStudio is false on live servers): ServerStorage attribute TestWing = "<tier>:<wingPower>[:<stardust>]"
 	-- gives the first player those wings and that Wing Power, so the coordinator can test and film Sections 3-6.
 	if game:GetService("RunService"):IsStudio() and pm then

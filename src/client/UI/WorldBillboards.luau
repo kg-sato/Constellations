@@ -3,12 +3,15 @@
 -- station, pen space and plot; this fills them at 2 Hz (only signs within RANGE of the camera, only when a value changes).
 -- Owner, 2026-12-21: floating text only, and only what the player needs. A pet = its name in its rarity colour, "GIANT x2.5
 -- - GOLDEN x2" and "$N/s"; a plot = its owner's face, name and "$N/s"; a free plot, an empty and a locked space show
--- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / FEATHER", DailyChest = timer or "READY!", Index =
+-- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / COIN", DailyChest = timer or "READY!", Index =
 -- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
 -- own unlocked pen spaces gets a client-only "PenPrompt": ADD A PET opens the Pets screen to pick a pet for that space
 -- (args.PlaceSlot), REMOVE PET opens it on the pet standing there, whose card has REMOVE FROM PEN. Off while training.
+-- Owner, 2026-12-23 ("Make the anme display for each of the pens Higher so its visible even with larger pets"): the owner's
+-- face, name and "$N/s" hang over the tallest pet of the pen and glide there when that changes (hangBanners); one's own
+-- sign is off while the camera is right in front of it.
 -- Day 16 (owner: copy Snipe for Baddies' signs): station titles get an outline in a deep shade of their own colour, and a
 -- pen pet's sign hides while it is ghosted for its training owner.
 -- Wave 3: the LAUNCH PAD sign hides while LocalPlayer ActiveState is not "Hub" (or the client is already launching),
@@ -16,12 +19,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sculpt = require(Shared:WaitForChild("UI"):WaitForChild("Sculpt"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
@@ -198,8 +203,8 @@ local function setTags(sign, info, ped)
 			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(1, at[2])
 		end
 	end
-	-- over the pet's head (the sign hangs on the pet itself, ShownTop is its height), or low over an empty nest
-	local lift = if sign.Adornee ~= nil then (tonumber(ped:GetAttribute("ShownTop")) or 4) + 1.2 else 1.9
+	-- over the pet's head (the sign hangs on the pet itself, ShownTop is its height over that part), or low over an empty nest
+	local lift = if sign.Adornee ~= nil then (tonumber(ped:GetAttribute("ShownTop")) or 4) + 0.7 + sign.Size.Y.Scale / 2 else 1.9
 	if math.abs(sign.StudsOffset.Y - lift) > 0.05 then
 		sign.StudsOffset = Vector3.new(0, lift, 0)
 	end
@@ -222,7 +227,7 @@ local function tintTitle(sign, info)
 	end
 end
 
--- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FEATHER" in white, one line.
+-- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ COIN" in white, one line.
 -- Day 19: TFA-19's "+137M XP / rep": the sign is twice as big (Plots), the outline is the POWER counter's deep blue
 -- and the text may grow to 110 px up close (the baked cap was 60)
 local function trainSign(sign, text)
@@ -289,6 +294,41 @@ local function bannerFace(sign, userId)
 	end
 end
 
+-- the owners' signs over the pens' pets, every frame. PenTop (PetVisualController) is how high the pets reach with their
+-- names: a sign glides there, and the higher it hangs, the nearer to the middle of the pen, or a giant in front of it would
+-- hide it from the plaza. From the next pen the edge of the picture would cut a sign that high off: there it hangs as much
+-- farther away as it takes to be in the picture. One's own is off while the camera is right in front of it
+local hung = setmetatable({}, { __mode = "k" }) -- banner sign -> how far over its own part it hangs just now
+local function hangBanners(dt)
+	local cam = workspace.CurrentCamera
+	local eye, mine = if cam then cam.CFrame.Position else Vector3.zero, myPlot()
+	local calm = ctxRef and ctxRef.State and ctxRef.State.Settings and ctxRef.State.Settings.ReducedMotion == true
+	for sign, up in hung do
+		local info, part = signs[sign], partOf(sign)
+		if info and part then
+			local pcf, half = WorldConfig.PlotCFrame(info.Plot), sign.Size.Y.Scale / 2
+			local own = pcf:PointToObjectSpace(part.Position)
+			local want = math.max(0, (tonumber(info.PlotModel:GetAttribute("PenTop")) or 0) + 1 + half - (own.Y - WorldConfig.PLOT_TOP_Y))
+			up = if calm or math.abs(want - up) < 0.02 then want else up + (want - up) * math.min(1, dt * 4)
+			hung[sign] = up
+			local high = math.min(1, up / 14)
+			local at = pcf * Vector3.new(own.X, own.Y + up, own.Z * (1 - high))
+			local flat = (at - eye) * Vector3.new(1, 0, 1)
+			local far = flat.Magnitude
+			local off = math.clamp(math.min((at.Y + half - eye.Y) / 0.4 - far, 1.7 * (far - 40)), 0, 20 * high)
+			local to = at - part.Position + (if off > 0 then flat * (off / far) else Vector3.zero)
+			if (to - sign.StudsOffsetWorldSpace).Magnitude > 0.01 then
+				sign.StudsOffsetWorldSpace = to
+			end
+			local near = info.Plot == mine and (at - eye).Magnitude < (if info.Near then 27 else 24)
+			if near ~= (info.Near == true) then
+				info.Near = near
+				sign.Enabled = not near and (tonumber(info.PlotModel:GetAttribute("OwnerUserId")) or 0) ~= 0
+			end
+		end
+	end
+end
+
 local ghostWatched = setmetatable({}, { __mode = "k" }) -- pedestal signs already listening to their pedestal's Ghost
 
 -- Day 17: the local prompt on one own pen space (made, retitled or removed from the 2 Hz sign pass). Short reach so the
@@ -349,8 +389,10 @@ local function updateSign(sign, info, now)
 				end
 			end)
 		end
-		if sign.MaxDistance ~= 40 then
-			sign.MaxDistance = 40 -- ten moving labels at full range crowd the plot
+		-- ten moving labels at full range crowd the plot; a giant's hangs higher, so it reads from farther off
+		local far = 40 + 1.5 * math.max(0, (tonumber(ped:GetAttribute("ShownTop")) or 0) - 8)
+		if math.abs(sign.MaxDistance - far) > 1 then
+			sign.MaxDistance = far
 		end
 		penPrompt(ped, owned and ped:GetAttribute("Unlocked") == true and lp:GetAttribute("Training") ~= true, species ~= "")
 		if species == "" or ped:GetAttribute("Unlocked") == false then
@@ -369,7 +411,8 @@ local function updateSign(sign, info, now)
 			setSign(sign, false)
 		else
 			bannerFace(sign, ownerId)
-			setSign(sign, true, tostring(pm:GetAttribute("OwnerName") or "Player"), C.White, "$" .. num(plotIncome(pm)) .. "/s", C.Cash)
+			hung[sign] = hung[sign] or 0
+			setSign(sign, info.Near ~= true, tostring(pm:GetAttribute("OwnerName") or "Player"), C.White, "$" .. num(plotIncome(pm)) .. "/s", C.Cash)
 		end
 	elseif kind == "WingShop" then
 		local tier = tonumber(lp:GetAttribute("WingTier")) or 1
@@ -387,7 +430,7 @@ local function updateSign(sign, info, now)
 			sign.Enabled = on
 		end
 		if on then
-			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FEATHER', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
+			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / COIN', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
 		end
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0
@@ -544,6 +587,7 @@ function WorldBillboards.Run()
 		return
 	end
 	started = true
+	RunService.PreRender:Connect(hangBanners)
 	while true do
 		local ok, err = pcall(WorldBillboards.Tick)
 		if not ok then

@@ -11,6 +11,7 @@
 --   PetLife.JointCF(actor, rig, j)         local pose of one joint (pivot space, about its hinge); nil = not a life joint
 --   PetLife.BodyDelta(actor, rig)          the body joint's whole delta (breath, poses, rolls) in pivot space
 --   PetLife.RootCF(actor)                  the pet's own offset over its place (lift, hover, spin, moves)
+--   actor:Visit()                          the Angel Capybara's bird comes to sit on its head (in a pen it comes by itself)
 -- An actor works in the boards' frame and units: the pet faces +Z, +X is its left, it stands 3 studs tall (k converts
 -- to the model). The model faces -Z, so positions and the X and Z turns change sign on the way out (JointCF, RootCF).
 local PetLife = {}
@@ -78,6 +79,9 @@ local SERPENTS = { TeslaEel = 1, SingularitySerpent = 1, CircuitCobra = 1 }
 local ROUND = { CloudSlime = 1, HoverBot = 1, OrbitDrone = 1, CoilSnail = 1, WishingStarfish = 1, PlanetOtter = 1,
 	AlienJelly = 1, SaucerSquid = 1 }
 local HOVERERS = { NectarHummingbird = 1, BlossomSloth = 1 }
+-- how a pet on four legs sits: body pitch, front leg swing, hind leg swing, hind shin bend (degrees). SIT_FLAT: the Angel
+-- Capybara's legs are too short for that and would hang over the grass; its rump rests on it, the hind feet out in front
+local SIT, SIT_FLAT = { -26, -26, 62, -112 }, { -19, -19, 71, 0 }
 local ACC = { Halo = 1, Halo2 = 1, Ring = 1, Crown = 1, Star = 1, Crescent = 1, Core = 1 }
 local ORB = { Planet = 1, PuffL = 1, PuffR = 1 }
 
@@ -115,6 +119,7 @@ function PetLife.Map(rig: any)
 	local map: { [number]: Entry } = {}
 	local lids: { number } = {}
 	local legY, bodyI = 0, 0
+	local birds: { [string]: BasePart } = {}
 	for _, j in rig.joints do
 		local part: BasePart = rig.parts[j.i]
 		local nm, off = part.Name, rig.offsets[j.i]
@@ -149,6 +154,12 @@ function PetLife.Map(rig: any)
 			e.kind = "acc"
 		elseif ORB[nm] then
 			e.kind = "orb"
+		elseif string.sub(nm, 1, 4) == "Bird" then -- Bird, BirdWingL, BirdWingR: hidden in the head until it visits
+			e.kind, e.id, e.centre = "bird", string.sub(nm, 5), j.p
+			birds[nm] = part
+			if nm == "Bird" then
+				rig.birdI = j.i
+			end
 		elseif part:GetAttribute("Kind") == "lid" then
 			e.kind = "lid"
 			table.insert(lids, j.i)
@@ -164,6 +175,7 @@ function PetLife.Map(rig: any)
 	rig.k = k -- model studs per board stud
 	rig.LH = (if legY > 0 then legY else rig.h * 0.35) / k
 	rig.bodyI = bodyI
+	rig.birds = if birds.Bird then birds else nil -- the Angel Capybara: a flat sit, folding wings, the bird
 	if not rig.size0 then
 		local s0 = {}
 		for i, p in rig.parts do
@@ -208,6 +220,7 @@ function PetLife.New(rig: any, species: string, rarity: string, seed: number?): 
 		vy = 0, ly = 0, y = 0, br = 0, sac1 = 0, sac2 = 0, nSac = 1 + R:NextNumber() * 2, shift = 0, nShift = 2 + R:NextNumber() * 3,
 		nBlink = 0.5 + R:NextNumber() * 1.5, blinks = {}, forced = {}, lidL = 0, lidR = 0, cheap = false, stride = 1.2,
 		hover = 0, plants = 0,
+		fold = 0, spread = false, wig = 0, wigT = -9, nextWig = 1.5, visit = nil :: number?, from = 1, restT = 0, nextVisit = 3, calm = false, birdCF = nil :: CFrame?, birdUp = 0, birdSeen = 0, heave = 0,
 	}, Actor)
 	reset(a.d)
 	return a
@@ -247,11 +260,106 @@ function Actor.Board(self: any, v: Vector3): (number, number, number)
 	return -v.X / k, v.Y / k, -v.Z / k
 end
 
+-- 2026-12-23: the Angel Capybara, the limited pet of the Release Bundle (tools/art/pets11/bundle.py): its own act. It sits down
+-- blissfully while a small bird of blocks comes down through its halo, rests on its head and flies off again
+local COME, STAY, GONE = 1.1, 3.9, 4.8 -- seconds into a visit: the bird sits, it takes off, it is out of sight
+PetLife.BIRD_GONE = GONE
+
+-- the bird t seconds into its visit; from = the side it comes from (1 / -1), h = the pet's height. Its offset from the place in
+-- the head where it hides, how far its wings are raised (radians) and how much of it shows
+function PetLife.BirdAt(t: number, from: number, h: number): (CFrame, number, number)
+	local leaving = t > STAY
+	local side = if leaving then -from else from
+	local q = if leaving then span(t, STAY, GONE) ^ 1.5 else (1 - span(t, 0, COME)) ^ 1.6 -- 0 on the head .. 1 far out
+	local out = sm(span(q, 0.3, 1)) -- the last third goes straight up and down, through the halo
+	local p = span(t, COME, STAY) -- on the head: three small hops to look about, two pecks at a leaf
+	local turn = (if leaving then -77 * sm(span(q, 0.1, 0.6)) else 100 * out) * side -- it looks where it flies
+		+ 40 * sm(span(p, 0.18, 0.24)) - 70 * sm(span(p, 0.46, 0.52)) + 30 * sm(span(p, 0.76, 0.82))
+	local hop = bump(span(p, 0.17, 0.25)) + bump(span(p, 0.45, 0.53)) + bump(span(p, 0.75, 0.83))
+	local peck = bump(span(p, 0.32, 0.37)) + bump(span(p, 0.38, 0.43))
+	local fly = sm(q / 0.06)
+	local at = Vector3.new(side * 1.1 * out, 0.329 + 0.34 * math.min(1, q / 0.35) + 0.5 * out + 0.02 * hop, -0.25 * out)
+	local feet = Vector3.new(0, 0.153, 0) * h -- its hinge is the top of its head, it turns on its feet
+	local cf = CFrame.new(at * h - feet) * CFrame.fromEulerAnglesYXZ((12 * fly - 28 * peck) * DEG, turn * DEG, 0) * CFrame.new(feet)
+	return cf, ((70 + 45 * math.sin(t * 8 * TAU)) * fly + 35 * hop) * DEG, clamp(math.min(t, GONE - t) / 0.15)
+end
+-- its wing's pose: arm = from the wing's hinge to the bird's
+function PetLife.BirdWing(cf: CFrame, up: number, arm: Vector3, side: number): CFrame
+	return CFrame.new(cf.Position + arm) * cf.Rotation * CFrame.new(-arm) * CFrame.Angles(0, 0, side * up)
+end
+
+function Actor.Visit(self: any)
+	if self.rig.birds and not self.visit then
+		self.visit, self.from, self.nextVisit = 0, -self.from, self.t + 24
+	end
+end
+
+-- over what the director asked for this step: its wings lie folded while it stands and open when it glides or flies, its ears
+-- wiggle every few seconds, and the visit
+local function angel(a: any, dt: number)
+	local d, rig, t = a.d, a.rig, a.t
+	local air, going, calm = rig.gait.air, rig.gait.w, a.calm or rig.gait.calm -- calm: Reduced Motion
+	local still = air < 0.05 and going < 0.05
+	a.restT = if still then a.restT + dt else 0
+	-- every second or third rest in the pen, at its start: a visit takes 5 s of a rest's 6
+	if a.restT > 0.25 and a.restT < 1 and t > a.nextVisit and not (a.spread or a.cheap or calm) then
+		a:Visit()
+	end
+	local rest, seen, v = 0, 0, a.visit
+	if v then
+		v = if still then v + dt else math.max(v + dt, STAY) -- it has to go: the bird leaves
+		a.visit = if v < GONE then v else nil
+		rest = sm(v / 0.6) * (1 - sm(span(v, STAY + 0.1, GONE)))
+		local bliss = sm(span(v, COME, COME + 0.5)) * (1 - sm(span(v, STAY, STAY + 0.3)))
+		local watch = rest * (1 - bliss) -- its eyes follow the bird in and out
+		table.clear(d.leg)
+		d.sit, d.lie, d.bow, d.rear, d.y = math.max(d.sit, rest), d.lie * (1 - rest), d.bow * (1 - rest), d.rear * (1 - rest), d.y * (1 - rest)
+		d.hy = lerp(d.hy, (if v < COME then -24 else 24) * a.from * watch, rest)
+		d.hp, d.hr = lerp(d.hp, 3 + 13 * watch, rest), d.hr + 4 * math.sin(v * 1.7) * bliss
+		-- not quite shut: a shut lid hides the whole eye, this leaves its smiling lower rim. It starts at a third: a lid that is
+		-- only just open is a thin line in front of the brow
+		d.lid, d.blink = lerp(d.lid, if bliss > 0 then 0.3 + 0.5 * bliss else 0, rest), if bliss > 0 then 0 else d.blink
+		d.micro, d.breathT, d.perk = d.micro * (1 - rest), 4.6, 0.5 * watch - 0.2 * bliss
+		d.aY += 0.17 * rest -- the halo makes room, its front tipped up: from the front one sees the bird under it
+		d.aX -= 16 * rest
+		d.sq -= 0.05 * bump(span(v, COME - 0.04, COME + 0.2))
+		a.birdCF, a.birdUp, seen = PetLife.BirdAt(v, a.from, rig.h)
+	else
+		a.birdCF = nil
+	end
+	if seen ~= a.birdSeen then
+		a.birdSeen = seen
+		for _, part in rig.birds do
+			part.Transparency = 1 - seen
+		end
+	end
+	d.aY = math.max(d.aY, -0.25) -- the halo sinks in its sleep, but not into the wreath
+	if not a.spread then
+		d.lev *= 1 - d.sit -- in a pen it sits on the grass
+	end
+	local open = math.max(sm(air * 2), 0.65 * sm(going), sm((d.lev - 0.12) / 0.15), if a.spread then 1 else 0) * (1 - rest)
+	a.fold += (1 - open - a.fold) * (1 - math.exp(-5 * dt))
+	d.fold = math.max(d.fold, a.fold)
+	if calm then
+		return
+	elseif d.flap == 0 then
+		d.flap, d.flapHz = 9 * (1 - a.fold), 0.9
+	end
+	if t > a.nextWig then
+		a.wigT, a.nextWig = t, t + 2.4 + a.R:NextNumber() * 3.6
+	end
+	local w = t - a.wigT
+	a.wig = if w < 0.5 then 0.5 * math.sin(w * 6 * TAU) * (1 - w / 0.5) else 0
+end
+
 function Actor.Update(self: any, dt: number)
 	dt = math.max(dt, 1 / 240)
 	local d, sp = self.d, self.sp
 	self.t += dt
 	local t = self.t
+	if self.rig.birds then
+		angel(self, dt)
+	end
 	self.bph += dt * TAU / d.breathT
 	local br = math.sin(self.bph) * d.breath
 	self.br = br
@@ -645,11 +753,17 @@ function PetLife.BodyDelta(a: any, rig: any): CFrame
 	local sit, lie, bow, rear = sp.sit.x, sp.lie.x, sp.bow.x, sp.rear.x
 	local mv, g = moving(a), a.gph * TAU
 	local bodyY = a.br * 0.022 * a.H * d.breath
+	if rig.birds then -- sitting flat or asleep, a smaller breath lifts the body and not its feet (JointCF takes heave out of the legs)
+		local down = clamp(sit + lie)
+		bodyY *= 1 - 0.6 * down
+		a.heave = bodyY * down * k
+	end
 	local bodyP, bodyR, yaw = sp.bp.x, sp.br.x, 0
 	local LH = rig.LH
 	if fam == "four" or fam == "flyer" then
-		bodyY += -sit * LH * 0.3 - lie * LH * 0.8 - bow * LH * 0.12 + mv * 0.05 * math.abs(math.sin(g * 2))
-		bodyP += (-26 * sit + 16 * bow - 40 * rear) * DEG + mv * 2 * DEG * math.sin(g * 2)
+		local flat = rig.birds ~= nil -- 0.21 + 0.25 * sit: as low as its front feet, still flat on the grass, allow at that pitch
+		bodyY += -sit * (if flat then 0.21 + 0.25 * sit else LH * 0.3) - lie * LH * 0.8 - bow * LH * 0.12 + mv * 0.05 * math.abs(math.sin(g * 2))
+		bodyP += ((if flat then SIT_FLAT else SIT)[1] * sit + 16 * bow - 40 * rear) * DEG + mv * 2 * DEG * math.sin(g * 2)
 	elseif fam == "bird" then
 		bodyY += -lie * 0.38 - sit * 0.3
 		bodyR += mv * 7 * DEG * math.sin(g)
@@ -687,7 +801,7 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		if e.flop then
 			return CFrame.fromEulerAnglesYXZ(0.25 * v, 0, side * (0.9 * v + math.abs(sp.hr.v) * 0.05) - 0.7 * sp.flick.x)
 		end
-		return CFrame.fromEulerAnglesYXZ(-v, 0, -side * sp.flick.x * 0.5)
+		return CFrame.fromEulerAnglesYXZ(-v, 0, side * (a.wig - sp.flick.x * 0.5))
 	elseif kind == "tail" then
 		if fam == "serpent" then
 			local i = e.n
@@ -704,7 +818,11 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		local flap = d.flap * math.sin(a.fph) * DEG
 		local lift = side * (sp.wing.x + (if side < 0 then sp.wl.x else sp.wr.x) + flap)
 		if f > 0 then
-			return CFrame.fromEulerAnglesYXZ(0, -side * 68 * f * DEG, -side * 36 * f * DEG) * CFrame.Angles(0, 0, lift)
+			local yaw, roll = 68, 36
+			if rig.birds then -- longer wings: farther back, and level when the body leans back to sit, or their tips are in the grass
+				yaw, roll = 72, 40 - 32 * clamp(sp.sit.x + sp.lie.x)
+			end
+			return CFrame.fromEulerAnglesYXZ(0, -side * yaw * f * DEG, -side * roll * f * DEG) * CFrame.Angles(0, 0, lift)
 		end
 		return CFrame.Angles(0, 0, lift)
 	elseif kind == "fin" then
@@ -716,22 +834,29 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 	elseif kind == "leg" or kind == "shin" then
 		local id = e.id
 		local mv, g = moving(a), a.gph * TAU
-		local swing, bend = 0, 0
+		local swing, bend, up, back = 0, 0, 0, 0
 		if fam == "four" or fam == "flyer" then
 			local front = string.sub(id, 1, 1) == "F"
 			local off = (if id == "FL" or id == "HR" then 0 else 0.5) * TAU
 			local sit, lie, bow, rear = sp.sit.x, sp.lie.x, sp.bow.x, sp.rear.x
 			swing = 28 * mv * math.sin(g + off)
 			bend = math.max(0, math.cos(g + off)) * 38 * mv
+			local pose = if rig.birds then SIT_FLAT else SIT
 			if front then
-				swing += -26 * sit + 75 * lie + 42 * bow + 40 * rear
+				swing += pose[2] * sit + 75 * lie + 42 * bow + 40 * rear
 				bend += -20 * bow
+				if rig.birds then
+					up, back = 0.04 * sit * a.k - a.heave, 0.117 * sit * a.k -- under the chest, whose fur leans over it
+				end
 				if rear > 0.05 then
 					swing += math.sin(a.t * 18) * 30 * rear
 				end
 			else
-				swing += 62 * sit + 70 * lie - 16 * bow - 40 * rear
-				bend += -112 * sit - 120 * lie
+				swing += pose[3] * sit + 70 * lie - 16 * bow - 40 * rear
+				bend += pose[4] * sit - 120 * lie
+				if rig.birds then
+					up = sit * (0.745 - 0.65 * sit) * a.k - a.heave -- its fat hind feet swing round over the grass, not through it
+				end
 			end
 			swing += d.leg[id] or 0
 			bend += d.leg["k" .. id] or 0
@@ -740,7 +865,7 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		elseif fam == "biped" then
 			swing = 22 * mv * math.sin(g + (if id == "L" then 0 else math.pi)) + 70 * sp.sit.x + (d.leg[id] or 0)
 		end
-		return if kind == "leg" then CFrame.Angles(swing * DEG, 0, 0) else CFrame.Angles(-bend * DEG, 0, 0)
+		return if kind == "leg" then CFrame.Angles(swing * DEG, 0, 0) + Vector3.new(0, up, back) else CFrame.Angles(-bend * DEG, 0, 0)
 	elseif kind == "sleg" then
 		local id = e.id
 		local mv, g = moving(a), a.gph * TAU
@@ -748,10 +873,14 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		local swing = 20 * mv * math.sin(g * 1.5 + off) + (d.leg[id] or 0)
 		local lift = math.max(0, math.cos(g * 1.5 + off)) * 18 * mv + (d.leg["k" .. id] or 0) - sp.lie.x * 18
 		return CFrame.fromEulerAnglesYXZ(0, swing * DEG, side * lift * DEG)
+	elseif kind == "acc" and rig.birds then -- a halo of blocks turns in its own plane, whichever way it is tipped
+		return CFrame.new(0, sp.aY.x * a.k, 0) * CFrame.fromEulerAnglesYXZ(-(sp.aX.x + d.aFlip * DEG), 0, sp.aZ.x) * CFrame.Angles(0, a.accA, 0)
 	elseif kind == "acc" then
 		return CFrame.new(0, sp.aY.x * a.k, 0) * CFrame.fromEulerAnglesYXZ(-(sp.aX.x + d.aFlip * DEG), a.accA, sp.aZ.x)
 	elseif kind == "orb" then
 		return CFrame.Angles(0, a.orbA, 0)
+	elseif kind == "bird" and a.birdCF then
+		return if e.id == "" then a.birdCF else PetLife.BirdWing(a.birdCF, a.birdUp, rig.life[rig.birdI].centre - e.centre, side)
 	end
 	return nil
 end

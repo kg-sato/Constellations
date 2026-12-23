@@ -8,6 +8,8 @@
 -- of the sky the event brings (2026-12-22, owner: "make sure no backgrounds are stale solids"); over the other faces
 -- clouds race and clovers fly by.
 -- One at a time, in the hub only (never over a reveal or an open window); at most QUEUE wait, the rarest are kept.
+-- 2026-12-23 (owner: "Move the You found really rare pet popup to the top next to the others"): it takes turns with the
+-- offer cards at the top edge. It used to land under one, in the middle of the screen, and stay there.
 -- Read-only: nothing on it takes taps. HUDController gives it its top edge (SetTop) and moves the toasts under it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,8 +72,18 @@ local canShow = nil
 LuckBanner.OnChange = nil -- fn(): the banner appeared or left (HUDController re-places the toasts)
 LuckBanner.Sfx = nil -- fn(key)
 
+local pump
+local heldAt, asked = 0, false -- when something last stood in its way; whether pump looks again by itself
+
 local function calm()
 	return UITheme.Motion and UITheme.Motion.reduced
+end
+
+-- an offer card (the HUD's, or the training's own: TunnelUI) has the top edge
+local function offerUp()
+	local hud = gui.Parent and gui.Parent:FindFirstChild("HUD")
+	local card = hud and hud:FindFirstChild("OfferCard")
+	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true
 end
 
 local function tween(inst, time, style, dir, goal)
@@ -111,9 +123,14 @@ local function place(mt)
 	local h = w * H / W
 	root.Size = UDim2.fromScale(w, h)
 	if showing then
+		local moved = showing.Rest
 		showing.H = h
 		showing.Rest = UDim2.fromScale(0.5, top + h / 2)
-		root.Position = showing.Rest
+		if moved and not calm() then
+			tween(root, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = showing.Rest }) -- also turns a banner that is still dropping in
+		else
+			root.Position = showing.Rest
+		end
 	end
 end
 
@@ -133,8 +150,9 @@ function LuckBanner.Bottom()
 	return if showing then top + showing.H + 0.02 else 0
 end
 
+-- up, or next in line: no new offer card then
 function LuckBanner.IsUp()
-	return showing ~= nil
+	return showing ~= nil or (#queue > 0 and not offerUp())
 end
 
 -- a tint, a ring and falling paper, for the player's own luck only
@@ -232,9 +250,8 @@ local function build(b)
 		return
 	end
 
-	local rest = showing.Rest
 	root.Position = UDim2.fromScale(0.5, -showing.H)
-	tween(root, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Position = rest })
+	tween(root, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Position = showing.Rest })
 	local cloverScale, oddsScale = scaleOf(spot, 0.2), scaleOf(odds, 0.01)
 	task.delay(0.28, function()
 		tween(cloverScale, 0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
@@ -249,9 +266,9 @@ local function build(b)
 			tag.Visible = true
 			tween(tagScale, 0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = 1 })
 			task.wait(0.13)
-			if showing and showing.Token == b and root.Position == rest then -- the slam nudges the whole panel
-				root.Position = rest + UDim2.fromScale(0, 0.008)
-				tween(root, 0.25, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, { Position = rest })
+			if showing and showing.Token == b and root.Position == showing.Rest then -- the slam nudges the whole panel
+				root.Position += UDim2.fromScale(0, 0.008)
+				tween(root, 0.25, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, { Position = showing.Rest })
 			end
 		end)
 	end
@@ -276,8 +293,6 @@ local function build(b)
 	end
 end
 
-local pump
-
 local function leave()
 	local cur = showing
 	if not calm() then
@@ -297,7 +312,20 @@ local function leave()
 end
 
 pump = function()
-	if showing or #queue == 0 or not root or (canShow and not canShow()) then
+	if showing or #queue == 0 or not root then
+		return
+	end
+	if offerUp() or (canShow and not canShow()) then
+		heldAt = os.clock()
+	end
+	if os.clock() - heldAt < GAP_SECONDS then -- it comes when the way has been free for a moment
+		if not asked then
+			asked = true
+			task.delay(0.2, function()
+				asked = false
+				pump()
+			end)
+		end
 		return
 	end
 	local b = table.remove(queue, 1)

@@ -76,6 +76,7 @@ local DUR: { [string]: number } = {
 	hallowed = 1.8, tilt = 1.0, rise = 1.0, acc = 1.4, bless = 1.2, descend = 1.0,
 	watch = 2.0, slowblink = 1.0, step = 1.0, tap = 1.2, vanish = 0.6, reappear = 1.2, back = 1.2,
 	enter = 0.5, select = 0.7, leave = 0.3, hello = 1.1, place = 1.2, lock = 0.6, smug = 0.5,
+	visit = PetLife.BIRD_GONE + 0.2,
 }
 local BASE = { "breathe", "breathe", "smoulder", "hallowed", "watch" }
 local SIGNATURE: { [number]: { string } } = {
@@ -84,6 +85,7 @@ local SIGNATURE: { [number]: { string } } = {
 	[4] = { "tilt", "rise", "acc", "bless", "descend", "settle" },
 	[5] = { "slowblink", "step", "tap", "vanish", "reappear", "back" },
 }
+local VISIT = { "visit", "settle" } -- the Angel Capybara's own (PetLife), in turn with its tier's
 -- the T1 board's loop, one after another with a breath between; every tier up to T4 has it ("everything T1 has, plus")
 local SMALL = { "blink", "glance", "idle", "rest" }
 local FAMILY_IDLE = { four = true, flyer = true, bird = true, round = true } -- scratch, preen, squish
@@ -103,7 +105,7 @@ function PetMenuLife.New(p: any): any
 		vf = vf, model = p.model, rig = p.rig, cam = p.cam, a = p.actor, species = p.species, rarity = p.rarity, sfx = p.sfx,
 		tier = tier, col = RAR_COL[p.rarity] or WHITE, motif = if tier == 4 then p.rarity else nil,
 		H = size.Y, W = math.max(size.X, size.Z), t = 0, R = Random.new(),
-		beat = BASE[tier], bt = 0, queue = {}, nextSmall = 0, small = math.random(0, #SMALL - 1), nextIdle = 4 + math.random() * 3, nextSig = 6 + math.random() * 3,
+		beat = BASE[tier], bt = 0, queue = {}, nextSmall = 0, small = math.random(0, #SMALL - 1), nextIdle = 4 + math.random() * 3, nextSig = 6 + math.random() * 3, visits = false,
 		v = { zoom = 1, tx = 0, ty = 0, yaw = 0, pitch = 0, sx = 0, sy = 0, shk = 0, rayK = 1, vig = 0, rim = 0, shaft = 0, crack = 0,
 			sun = 0, nebula = 0, rainbow = 0, clink = 0, coreDim = 0 },
 		ct = {}, fx = {} :: { Fx }, pool = {} :: { ImageLabel }, lastMouse = Vector2.zero, mouseT = -10, hoverT = 0, patT = 0,
@@ -113,6 +115,7 @@ function PetMenuLife.New(p: any): any
 		g = 1, fov = p.cam.FieldOfView, at = nil :: GuiObject?, to = nil :: GuiObject?, paw = nil :: any, size0 = {} :: { [BasePart]: Vector3 },
 	}, Menu)
 	m.a.home = 0
+	m.a.spread = true -- a card shows a folding pair of wings open
 	for _, d in p.model:GetDescendants() do -- sizes at rest: what the outline copy was grown from
 		if d:IsA("BasePart") then
 			m.size0[d] = d.Size
@@ -120,6 +123,9 @@ function PetMenuLife.New(p: any): any
 	end
 	if m.tile then
 		return m
+	end
+	if m.rig.birds then
+		m.nextSig, m.visits = 2.5, true -- its own act comes first, while the player looks
 	end
 	m.g = GROW
 	vf.Size = UDim2.fromScale(vf.Size.X.Scale * GROW, vf.Size.Y.Scale * GROW)
@@ -325,7 +331,10 @@ function Menu.Schedule(self: any, live: boolean)
 	if SIGNATURE[tier] and t >= self.nextSig then
 		self.nextSig = t + 12 + math.random() * 8
 		self.nextIdle = math.max(self.nextIdle, t + 9)
-		list = SIGNATURE[tier]
+		list = if self.visits then VISIT else SIGNATURE[tier]
+		if self.rig.birds then
+			self.visits = not self.visits
+		end
 	elseif tier >= 2 and tier <= 4 and t >= self.nextIdle then
 		self.nextIdle = t + 6 + math.random() * 6
 		list = { FIDGETS[self.R:NextInteger(1, #FIDGETS)] }
@@ -637,6 +646,14 @@ local function beatT4(self: any, k: string, u: number, bt: number, s: number, cr
 		end
 	elseif k == "settle" then
 		V.look(a, lx, ly, lz, 0.6)
+	elseif k == "visit" then
+		self.ct.ty = 0.1 -- its feet stay over the rarity's name while it sits
+		if cross(0.01) then
+			a:Visit()
+		end
+		if cross(1.1 / s) then -- the bird is down
+			self.sfx("RingChime", { Volume = 0.2 })
+		end
 	else
 		return beatT2(self, k, u, bt, s, cross)
 	end
@@ -967,6 +984,7 @@ function Menu.Step(self: any, dt: number, live: boolean)
 	ct.zoom, ct.tx, ct.ty, ct.yaw, ct.pitch, ct.sx, ct.sy, ct.rate = 1, 0, 0, 0, 0, 0, 0, 5
 	a:Begin()
 	local reduced = self.reduced
+	a.calm = reduced == true
 	if self.tile then -- a grid tile: the tier's base layer; hovered, it follows the pointer (react board: x2, perk 0.8)
 		if not reduced then
 			baseDrives(self, BASE[self.tier])
@@ -1164,11 +1182,18 @@ function Menu.Outline(self: any, parent: Instance)
 		if #src ~= #dst then
 			src, dst = {}, {}
 		end
+		local most = Vector3.zero
 		for i, p in src do
 			pad[i] = dst[i].Size - (self.size0[p] or p.Size)
+			most = most:Max(pad[i])
 		end
-		mi = { model = im, src = src, dst = dst, pad = pad, k = if self.tile then 1 else INK, rim = nil :: any }
+		mi = { model = im, src = src, dst = dst, pad = pad, k = if self.tile then 1 else INK, rim = nil :: any, birds = {} :: { [number]: boolean } }
 		self.mirror = mi
+		for i, p in src do
+			if self.rig.birds and self.rig.birds[p.Name] then -- hidden while the copy was made, so popOut did not grow it
+				mi.birds[i], pad[i] = true, most
+			end
+		end
 		if not self.tile then
 			for _, q in dst do
 				q.Material, q.Color = Enum.Material.Neon, BLACK
@@ -1197,6 +1222,9 @@ function Menu.Outline(self: any, parent: Instance)
 		local q, cf = mi.dst[i], p.CFrame
 		local out = cf.Position - eye
 		q.CFrame = if k == 1 then cf else cf + out * (k - 1)
+		if mi.birds[i] then
+			q.Transparency = p.Transparency
+		end
 		if q.Transparency < 0.99 then
 			q.Size = (p.Size + mi.pad[i]) * k
 			if lit then

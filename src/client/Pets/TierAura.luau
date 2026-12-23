@@ -729,7 +729,7 @@ local TIER = {}
 TIER.Common = {
 	foot = function(a, at)
 		if a.sp > 3.5 * a.k then
-			emit("puff", a.k * 0.5, CF(at) * ANG(0, a.yaw, 0) * ANG(0.9, 0, 0), 1)
+			emit("puff", min(a.k, if a.by then 1.3 else 3) * 0.5, CF(at) * ANG(0, a.yaw, 0) * ANG(0.9, 0, 0), 1) -- beside a player no larger than before the sizes of 2026-12-23
 		end
 	end,
 	land = function(a, at, power)
@@ -2126,7 +2126,9 @@ function frame(dt)
 		end
 		a.up = if a.gy then p.Y - a.gy + lift else 9
 		a.low = a.pen ~= nil or a.gy ~= nil
-		a.by = a.pen == nil and a.low and d < (if a.by then 18 else 15)
+		-- a giant (2026-12-23, sizes up to 7x) stands farther from the camera and is beside its player all the same: its landings
+		-- threw clouds twelve studs wide, and when he turned the camera ran into them and saw nothing but white
+		a.by = a.pen == nil and a.low and d < (if a.by then 18 else 15) * max(1, a.r / 3.35)
 		a.near += ((if a.by then 0.6 else 1) - a.near) * min(1, step * 5)
 		if a.by then
 			local g = math.atan2(off.X, off.Z)

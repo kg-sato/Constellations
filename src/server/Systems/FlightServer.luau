@@ -861,7 +861,8 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local v = root.AssemblyLinearVelocity
 	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
 	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
-	local hitR = SpawnPlan.HitRadius(item, run.MaxSpeed) -- Day 18: a ring's rim counts, and how far it swings in at this speed, as on the client
+	-- Day 18: a ring's rim counts, and how far it swings in at this speed, as on the client; 2026-12-23: and the Sky Magnet pass
+	local hitR = SpawnPlan.HitRadius(item, run.MaxSpeed) + num(player:GetAttribute("CatchReach"), 0)
 	local along, alongMax = ps - item.S, hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
 	local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
 	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the

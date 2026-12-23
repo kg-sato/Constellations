@@ -75,7 +75,7 @@ local function spot(w: Walk, n: number): (number, number, boolean)
 	end
 	local r = w.reach * math.sqrt(rnd(w.seed, n, 1))
 	local th = 2 * math.pi * rnd(w.seed, n, 2)
-	local m = math.max(0, w.half - 3)
+	local m = math.clamp(w.half - 3, 0, PEN.HalfX) -- a giant (2026-12-23) keeps to the middle
 	return math.clamp(w.terrX + r * math.cos(th), -PEN.HalfX + m, PEN.HalfX - m), math.clamp(w.terrZ + r * math.sin(th), PEN.FrontZ + m, PEN.BackZ - m), false
 end
 

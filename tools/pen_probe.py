@@ -1,6 +1,7 @@
 """Coordinator only, Studio in Edit: fill every pen in Play (attributes only, no game data), then for N seconds sample
 where the pen pets are, and photograph the pen next to the player's (qa/d10_pens).
-  python tools/pen_probe.py [seconds=30] [cost]        cost = also print the script cost with all pens full (as hub_cost.py)
+  python tools/pen_probe.py [seconds=30] [cost] [sizes]        cost = also print the script cost with all pens full (as hub_cost.py)
+                                                               sizes = pets of all nine sizes in every pen, not Normal ones
 Pass: nobody through a fence or the banner, no two ground pets inside each other for over a second, no bad numbers,
 10 nests a plot, no glow rings."""
 import os, pathlib, sys, time
@@ -12,13 +13,16 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "d10_pens"
 SECONDS = next((int(a) for a in sys.argv[1:] if a.isdigit()), 30)
 FILL = """
 local P = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
-local i = 0
+local i, sizes = 0, {}
+for id in P.Sizes do table.insert(sizes, id) end
+table.sort(sizes, function(a, b) return P.Sizes[a].Rank < P.Sizes[b].Rank end)
 for pl = 1, 8 do
 	for k = 1, 10 do
 		local d = workspace.Plots['Plot_' .. pl]['Pedestal_' .. k]
 		local def = P.List[i % #P.List + 1]
+		local size = if SIZES then sizes[i * 4 % #sizes + 1] else 'Normal'
 		i += 1
-		d:SetAttribute('Unlocked', true) d:SetAttribute('PetScale', 1) d:SetAttribute('PetMut', 'None')
+		d:SetAttribute('Unlocked', true) d:SetAttribute('PetScale', P.Sizes[size].Scale) d:SetAttribute('PetSize', size) d:SetAttribute('PetMut', 'None')
 		d:SetAttribute('PetRarity', def.Rarity) d:SetAttribute('IncomePerSec', 5) d:SetAttribute('PetSpecies', def.Id)
 	end
 end
@@ -92,7 +96,7 @@ try:
     ready()
     time.sleep(4)
     studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -20)) return 1", "Server")
-    print("filled", studio.run(FILL, "Server").strip().splitlines()[-1], "|", studio.run(COUNT, "Server").strip().splitlines()[-1])
+    print("filled", studio.run(FILL.replace("SIZES", "true" if "sizes" in sys.argv else "false"), "Server").strip().splitlines()[-1], "|", studio.run(COUNT, "Server").strip().splitlines()[-1])
     time.sleep(4)
     for name, cam, look in (("front", "0, 15, -34", "0, 3, 0"), ("inside", "12, 7, -18", "-3, 3.5, 2")):
         studio.run(CAM % (cam, look), "Client")
