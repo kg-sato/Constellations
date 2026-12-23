@@ -70,3 +70,5 @@ qa/**/*.jpg
 qa/**/*.jpeg
 qa/**/*.webp
 qa/**/*.html
+# where old review files went in Google Drive (tools/to_drive.py): the owner's own file ids
+tools/to_drive.csv
