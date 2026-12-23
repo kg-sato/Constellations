@@ -24,7 +24,7 @@ return {
 	BagCapacity = 50, -- 50 -> 100 (Stardust upgrade) -> +100 (pass, future)
 	MaxPedestals = 4, -- 4 -> 10 (milestones S2/S4/S6, first index clear, Stardust upgrade, VIP)
 
-	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked, OneIn (Day 11: the roll's "1 in N"; absent on granted, merged and older pets) }
+	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked, OneIn (Day 11: the roll's "1 in N"; absent on granted, merged and older pets), Serial (its number, only on a limited pet: "No. 27 of 1,000") }
 	OwnedPets = {},
 	PetUidCounter = 0,
 	EquippedPets = {}, -- { uid } (V1: max 1 Active Equip Slot)
@@ -46,6 +46,7 @@ return {
 	Receipts = {},
 	ReceiptOrder = {},
 	SaveAllCredits = 0, -- paid "Save All 3" (ShopConfig SaveAllThree) not used yet: each makes one landing save all 3 pets
+	Bundles = {}, -- [product key] = 1, or the number bought out of a limited stock (ShopConfig.Bundles; one of each per player)
 	Landings = 0, -- 2026-12-19: rescue landings so far; the first three play the whole after-fall scene, later ones may skip it
 
 	-- progression
@@ -70,6 +71,9 @@ return {
 	PlaytimeSeconds = 0,
 	LastLogoutUnix = 0,
 	RestedSeconds = 0, -- banked offline seconds (cap EventsConfig.Rested.CapSeconds)
+	AwaySeconds = 0, -- offline and AFK seconds the training and the Sky Tree have not paid for yet (same cap; OfflineServer)
+	TreeFund = 0, -- growth money saved toward the Sky Tree's next free level
+	OfflineDoubles = 0, -- bought "2x" (ShopConfig DoubleOffline) that wait for the next claim
 	DailyStreak = 0,
 	LastDailyClaimUnix = 0,
 	DailyLuckExpiresUnix = 0, -- starts on CLAIM, never on join

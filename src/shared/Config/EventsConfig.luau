@@ -13,7 +13,7 @@ EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, St
 EventsConfig.MajorIntervalMin = 15 * 60
 EventsConfig.MajorIntervalMax = 30 * 60
 EventsConfig.MajorDurationSeconds = 180
-EventsConfig.ModifierRollChance = 0.20
+EventsConfig.ModifierRollChance = 0.30 -- owner, 2026-12-23: "increase odds for other mutations" (was 0.20)
 EventsConfig.Major = {
 	{ Id = "Solar", Name = "SOLAR FLARE", Mult = 6, LuckAdd = 0.25, Sky = "REF-022", Shader = "REF-164", Color = Color3.fromRGB(255, 170, 40), Weight = 50 },
 	{ Id = "Storm", Name = "ZEUS STORM", Mult = 12, LuckAdd = 0.40, Sky = "REF-023", Shader = "REF-165", Color = Color3.fromRGB(60, 220, 255), Weight = 35 },
@@ -148,7 +148,15 @@ EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 8000
 
 -- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).
-EventsConfig.Rested = { CapSeconds = 24 * 3600, Rate = 0.25 }
+-- 2026-12-23 (owner: "ours should also slightly upgrade the tree aswell as training while theyre offlone too"): the same time,
+-- banked as AwaySeconds, also pays TrainShare of the training, and TreeShare of that money grows the Sky Tree (OfflineServer).
+EventsConfig.Rested = {
+	CapSeconds = 24 * 3600, Rate = 0.25,
+	TrainShare = 0.02, -- a night is about 11 minutes of training; 10 % paid the Wing Workshop two or three wings ahead (simulated)
+	TreeShare = 0.5, TreeLevels = 2, -- the most levels one absence gives; at most the price of the next one stays saved
+	WindowSeconds = 10 * 60, -- away at least this long: the window opens by itself after joining
+	AfkSeconds = 5 * 60, -- a player who only stands in the lobby this long counts as away
+}
 
 -- Plot passive income tick: banked into PlotSlots[i].PendingStardust; offline delta capped.
 EventsConfig.PlotTickSeconds = 1

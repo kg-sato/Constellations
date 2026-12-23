@@ -54,7 +54,8 @@ local SNAPSHOT_KEYS = {
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
-	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime",
+	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
+	"Offline", -- not a save field: what the time away pays (OfflineServer.Offer)
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
 for _, k in SNAPSHOT_KEYS do
@@ -64,7 +65,7 @@ end
 -- Attributes that mirror the save field of the same name (CONTRACTS 5).
 local DATA_ATTRIBUTES = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
-	"OverdriveCharge", "OverdriveRemaining", "PityCounter", "RestedSeconds", "BestZone", "FtueStep",
+	"OverdriveCharge", "OverdriveRemaining", "PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "FtueStep",
 }
 
 -- Safe defaults set on PlayerAdded (only where still nil, so another system's earlier write is kept). Fail-closed
@@ -73,14 +74,14 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
 	OverdriveCharge = 0, OverdriveRemaining = 0, EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
-	PityCounter = 0, RestedSeconds = 0, BestZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
+	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
 	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false,
 }
 
 -- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
 local MAP_FIELDS = {
 	"OwnedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
-	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts", "WorkshopFxOff",
+	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts", "WorkshopFxOff", "Bundles",
 }
 
 -- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
@@ -259,6 +260,8 @@ local function sanitize(data: any): number
 	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
 	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
+	data.AwaySeconds = math.min(data.AwaySeconds, EventsConfig.Rested.CapSeconds)
+	data.OfflineDoubles = math.floor(data.OfflineDoubles)
 	data.PetUidCounter = math.floor(data.PetUidCounter)
 	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
 	data.Landings = math.floor(data.Landings)
@@ -453,11 +456,7 @@ local function loadPlayer(player: Player)
 	if unknown > 0 then
 		warn(`[ProfileManager] {unknown} pet(s) of unknown species kept (hidden) for {player.Name}`)
 	end
-	local now = os.time()
-	if data.LastLogoutUnix > 0 then
-		data.RestedSeconds = math.min(data.RestedSeconds + math.max(0, now - data.LastLogoutUnix), EventsConfig.Rested.CapSeconds)
-	end
-	data.LastLogoutUnix = now
+	ProfileManager.Runtime(player).Away = ProfileManager.BankAway(data, os.time())
 
 	-- SaveNow sentinel: this session's id + a sequence number ride along every save in the key metadata
 	profile.RobloxMetaData.SaveSession = profile.SessionLoadCount
@@ -518,12 +517,14 @@ local function releasePlayer(player: Player)
 	end)
 end
 
--- What the client sees for one snapshot key: hidden unknown pets, MaxPedestals with the VIP pedestal.
+-- What the client sees for one snapshot key: hidden unknown pets, MaxPedestals with the VIP pedestal, the bonus for time away.
 local function snapValue(player: Player, data: any, k: string): any
 	if k == "OwnedPets" then
 		return readablePets(data.OwnedPets)
 	elseif k == "MaxPedestals" then
 		return ProfileManager.MaxPedestals(player)
+	elseif k == "Offline" then
+		return callOptional("OfflineServer", "Offer", player)
 	end
 	return deepCopy(data[k])
 end
@@ -537,6 +538,9 @@ local function flushSnapshots()
 		if data and player.Parent == Players then
 			local full = keys == true
 			local snap = {}
+			if not full and (data.RestedSeconds > 0 or data.AwaySeconds > 0) then
+				keys.Offline = true -- pets, levels, wings and passes all change what the waiting bonus pays
+			end
 			if full then
 				for _, k in SNAPSHOT_KEYS do
 					snap[k] = snapValue(player, data, k)
@@ -571,8 +575,20 @@ function ProfileManager.WaitForData(player: Player, timeout: number?): any
 	end
 end
 
+-- Banks the time since the save's last stamp, as of the server's clock `now`, and returns it (OfflineServer pays it). A clock
+-- behind the stamp gives nothing, and neither bank passes the cap, so no clock jump and no run of quick joins adds time.
+function ProfileManager.BankAway(data: any, now: number): number
+	local away = if data.LastLogoutUnix > 0 then math.max(0, now - data.LastLogoutUnix) else 0
+	for _, bank in { "RestedSeconds", "AwaySeconds" } do
+		data[bank] = math.min(data[bank] + away, EventsConfig.Rested.CapSeconds)
+	end
+	data.LastLogoutUnix = now
+	return away
+end
+
 -- Unsaved per-session state, cleared on leave. Known fields (unix seconds, compared with os.time()):
--- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck (+ PersonalBoostName, set by EventServer).
+-- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck (+ PersonalBoostName, set by EventServer). Away = the seconds
+-- this player was gone before the visit.
 function ProfileManager.Runtime(player: Player): { [string]: any }
 	local rt = runtimes[player]
 	if not rt then
@@ -724,7 +740,8 @@ function ProfileManager.RecomputeLuck(player: Player): number
 		overdriveLuck = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.LuckAdd else 0,
 		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
 		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
-		passLuck = tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")),
+		passLuck = (tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0)
+			+ (tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0),
 		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
 		saluteLuck = if (tonumber(rt.SaluteBuffUntil) or 0) > now then EventsConfig.Salute.LuckAdd else 0,
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
