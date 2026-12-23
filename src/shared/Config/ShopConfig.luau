@@ -7,36 +7,51 @@
 -- RandomItemsRestricted is true; the worded "Odds" button and the Drop Odds page were removed on Day 18 at the owner's
 -- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls) and InstantOverdrive (Overdrive
 -- adds luck) count too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
+-- On = false takes an item out of the shop: no card and no purchase window. A receipt that still comes in is always honoured.
+-- docs/SHOP_CHOICES.md is the owner's list of these items: what each is for and how to create it on the site.
+local WingsConfig = require(script.Parent:WaitForChild("WingsConfig")) :: any
 
-export type PassDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
-export type ProductDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
+export type PassDef = { Key: string, Id: number, On: boolean, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
+export type ProductDef = { Key: string, Id: number, On: boolean, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
 
 local ShopConfig = {}
 
 ShopConfig.Passes = {
 	-- Fly & Save Pets: the pass saves all 3 pets of every landing's rescue offer (PassPerks.MultiPet.MaxPicks). While
 	-- PetsConfig.RescueOffer is false it still adds its old 2 rolls a landing (PassPerks.MultiPet.ExtraPets).
-	{ Key = "MultiPet", Id = 0, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
-	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
-	{ Key = "DoubleStardust", Id = 0, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
-	{ Key = "DoubleWingPower", Id = 0, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
-	{ Key = "AutoLaunch", Id = 0, Name = "Auto-Launch & Fast Return", PriceRobux = 149, Desc = "Auto re-launch and skip the return delay.", RandomLuck = false },
+	{ Key = "MultiPet", Id = 0, On = true, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
+	{ Key = "VIP", Id = 0, On = true, Name = "VIP", PriceRobux = 299, Desc = "+50% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
+	{ Key = "DoubleStardust", Id = 0, On = true, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
+	{ Key = "DoubleWingPower", Id = 0, On = true, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
+	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch & Fast Return", PriceRobux = 149, Desc = "Auto re-launch and skip the return delay.", RandomLuck = false },
+	-- 2026-12-23 (owner: "Upgrade / add more gamepasses, purchases, or bundles that you think will be successful in the game")
+	{ Key = "LuckyWings", Id = 0, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "+100% Luck on every flight, forever.", RandomLuck = true },
+	{ Key = "SkyMagnet", Id = 0, On = true, Name = "Sky Magnet", PriceRobux = 199, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
 } :: { PassDef }
 
 ShopConfig.Products = {
-	{ Key = "InstantOverdrive", Id = 0, Name = "Instant 100% Overdrive", PriceRobux = 29, Desc = "Fill the Overdrive bar to READY now.", RandomLuck = true },
-	{ Key = "LuckPotion15", Id = 0, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
-	{ Key = "StarterBundle", Id = 0, Name = "Starter Bundle", PriceRobux = 79, Desc = "Wing Tier 2 + a Rare pet + 15 min Luck Potion.", RandomLuck = true },
-	{ Key = "ServerSkyEvent", Id = 0, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
+	{ Key = "InstantOverdrive", Id = 0, On = false, Name = "Instant 100% Overdrive", PriceRobux = 29, Desc = "Fill the Overdrive bar to READY now.", RandomLuck = true },
+	{ Key = "LuckPotion15", Id = 0, On = true, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
+	{ Key = "StarterBundle", Id = 0, On = true, Name = "Starter Bundle", PriceRobux = 79, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },
+	{ Key = "ServerSkyEvent", Id = 0, On = true, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
 	-- Fly & Save Pets: bought on the landing's choice bar (or just after, to call back the pets that ran away). A
 	-- receipt that finds no rescue to apply to is kept as a credit (profile SaveAllCredits) for the next landing.
-	{ Key = "SaveAllThree", Id = 0, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
+	{ Key = "SaveAllThree", Id = 0, On = true, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
 	-- Day 22 (owner: "more gamepasses that are one time things such as 20k cash, 2x training, 2x Luck"): one-time boosts,
 	-- bought again any time. 2x Luck is LuckPotion15 above. What each pays: CashPacks, TrainBoost and MoneyBoost below.
-	{ Key = "CashPack", Id = 0, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the further you have flown.", RandomLuck = false },
-	{ Key = "CashPackBig", Id = 0, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
-	{ Key = "TrainBoost15", Id = 0, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from Flap Training for 15 minutes.", RandomLuck = false },
-	{ Key = "MoneyBoost15", Id = 0, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
+	{ Key = "CashPack", Id = 0, On = true, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the further you have flown.", RandomLuck = false },
+	{ Key = "CashPackBig", Id = 0, On = true, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
+	{ Key = "CashPackHuge", Id = 0, On = true, Name = "Giant Cash Pack", PriceRobux = 249, Desc = "Fifteen Cash Packs in one.", RandomLuck = false },
+	{ Key = "TrainBoost15", Id = 0, On = true, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from Flap Training for 15 minutes.", RandomLuck = false },
+	{ Key = "MoneyBoost15", Id = 0, On = true, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
+	-- 2026-12-23: what each bundle holds and who may buy it: ShopConfig.Bundles below. One of each per player
+	{ Key = "ReleaseBundle", Id = 0, On = true, Name = "Release Bundle", PriceRobux = 499, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. The pet earns more with every section you reach. One per player.", RandomLuck = false },
+	{ Key = "ExplorerBundle", Id = 0, On = true, Name = "Explorer Bundle", PriceRobux = 199, Desc = "Your next wings, a Big Cash Pack and 1 hour of 2x Training. One per player.", RandomLuck = false },
+	{ Key = "DoubleBundle", Id = 0, On = true, Name = "2x Bundle", PriceRobux = 349, Desc = "2x Money and 2x Wing Power, forever.", RandomLuck = false },
+	-- both timed boosts for everybody in the server, the buyer too
+	{ Key = "PartyBoost", Id = 0, On = true, Name = "Party Boost", PriceRobux = 149, Desc = "2x Money and 2x Training for everyone in this server for 15 minutes.", RandomLuck = false },
+	-- sold only in the window for time away (OfflineServer.Double), not on the Shop's page
+	{ Key = "DoubleOffline", Id = 0, On = true, Name = "2x Time-Away Bonus", PriceRobux = 49, Desc = "Doubles what you earned while you were away.", RandomLuck = false },
 } :: { ProductDef }
 
 -- Pass perks (read by LuckMath / HubServer / PetGachaServer)
@@ -44,18 +59,23 @@ ShopConfig.PassPerks = {
 	-- MaxPicks: pets saved from a rescue offer. ExtraPets: the old +2 rolls, read only while PetsConfig.RescueOffer is
 	-- false; delete it with that flag.
 	MultiPet = { MaxPicks = 3, ExtraPets = 2 },
-	VIP = { LuckAdd = 0.25, Pedestals = 1 },
+	VIP = { LuckAdd = 0.5, Pedestals = 1 }, -- 2026-12-23: +25% until then, too little beside the other passes for its price
 	DoubleStardust = { StardustMult = 2 },
 	DoubleWingPower = { WingPowerMult = 2 },
-	AutoLaunch = {},
+	AutoLaunch = {}, -- nothing reads this pass yet: do not give it an Id before it does what its card says
+	LuckyWings = { LuckAdd = 1.0 },
+	SkyMagnet = { Reach = 9 }, -- studs added to the radius a ring or a pickup counts from: twice as far for a pickup, half as far again for a ring
 }
 ShopConfig.LuckPotion = { LuckAdd = 1.0, Seconds = 15 * 60 }
 -- Day 22 one-time boosts (MonetizationServer GRANTS; the Shop shows the same numbers).
--- CashPacks: a gift def for EventsConfig.Gift(def, BestZone, 0): BaseStardust x the best section's gift multiplier, so a
--- pack is 20K for a new player and stays worth buying later. The 2x Money pass does not double it (bought, not earned).
+-- CashPacks: a gift def for EventsConfig.Gift(def, BestZone, PenPerSec): BaseStardust x the best section's gift multiplier, so
+-- a pack is 20K for a new player, or PenMinutes of what the pen earns now if that is more. 2026-12-23: the pen minutes are new:
+-- from the ninth section on a pack was worth less than a second of a full pen (tools/playtest_sim.py). Every bigger pack is
+-- the smallest one a whole number of times, and cheaper for it.
 ShopConfig.CashPacks = {
-	CashPack = { BaseStardust = 20000, PenMinutes = 0 },
-	CashPackBig = { BaseStardust = 100000, PenMinutes = 0 },
+	CashPack = { BaseStardust = 20000, PenMinutes = 5 },
+	CashPackBig = { BaseStardust = 100000, PenMinutes = 25 },
+	CashPackHuge = { BaseStardust = 300000, PenMinutes = 75 },
 }
 -- TrainBoost: x Mult on Flap Training's Wing Power (HubServer trainRate: the tick and every flap) until the saved
 -- TrainBoostExpiresUnix; it multiplies with the 2x Wing Power pass.
@@ -63,6 +83,41 @@ ShopConfig.TrainBoost = { Mult = 2, Seconds = 15 * 60 }
 -- MoneyBoost: the Pass, owned until the saved MoneyBoostExpiresUnix (MonetizationServer.HasPass), so every place that
 -- doubles money for the pass doubles it for the boost. It never stacks with the pass; pass owners are not sold it.
 ShopConfig.MoneyBoost = { Pass = "DoubleStardust", Seconds = 15 * 60 }
+
+-- Bundles, one of each per player (the profile's Bundles[key] = 1, or its number out of a limited Stock). What one holds:
+--   Pet = a species   Wings = the next pair above the player's best   Cash = a CashPacks key   TrainSeconds = 2x Training
+--   Passes = these passes, for ever
+-- and who may buy it: BelowWings = only below this wing tier; Returning = from the second visit on; Stock = how many there
+-- are in the whole game (owner, 2026-12-23: "make a exclusive bundle on release that only has a limited amount of a certain pet").
+ShopConfig.Bundles = {
+	StarterBundle = { Pet = "ZephyrDragonfly", Wings = true, Cash = "CashPack", BelowWings = 4 },
+	ExplorerBundle = { Wings = true, Cash = "CashPackBig", TrainSeconds = 60 * 60, Returning = true },
+	ReleaseBundle = { Pet = "AngelCapybara", Cash = "CashPackBig", TrainSeconds = 2 * 60 * 60, Stock = 1000 },
+	DoubleBundle = { Passes = { "DoubleStardust", "DoubleWingPower" } },
+} :: { [string]: any }
+
+-- Why this player cannot buy a bundle now, or nil. The Shop shows its card by this and the server refuses the sale by it,
+-- each with its own facts: Bundles (the profile's), WingTier, Returning, OwnsPass(key), Left (nil = the stock is not known).
+function ShopConfig.BundleBar(key: string, p: any): string?
+	local b = ShopConfig.Bundles[key]
+	if p.Bundles[key] then
+		return "Owned"
+	elseif (b.BelowWings and p.WingTier >= b.BelowWings) or (b.Wings and p.WingTier >= #WingsConfig.List) then
+		return "Outgrown"
+	elseif b.Returning and not p.Returning then
+		return "Later"
+	elseif b.Stock and not p.Left then
+		return "Unread"
+	elseif b.Stock and p.Left <= 0 then
+		return "SoldOut"
+	end
+	for _, pass in b.Passes or {} do
+		if p.OwnsPass(pass) then
+			return "HasPart"
+		end
+	end
+	return nil
+end
 
 -- Stardust upgrades (Day 11): five ladders bought one level at a time from anywhere with HubAction "BuyLevel", payload
 -- { Key }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought), Values[n + 1] = level n, Costs[n] = price of level n.

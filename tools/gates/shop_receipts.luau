@@ -1,8 +1,11 @@
 -- Shop receipts gate (Edit datamodel, no Play, no saves): python tools/studio.py luau tools/gates/shop_receipts.luau
--- Runs MonetizationServer's real Source against a stand-in game, ProfileManager and MarketplaceService, with made-up
--- product ids (every real id is still 0), and HubServer's real trainRate text with stand-in upvalues. Checks the Day 22
--- one-time boosts: what each receipt pays, that a repeated or retried receipt pays once, that the timed 2x Money is
--- the pass for 15 minutes, that pass owners are not sold what they have, and that 2x Training doubles Flap Training.
+-- Runs MonetizationServer's and PetGachaServer's real Source against a stand-in game, ProfileManager, MarketplaceService and
+-- DataStoreService, with made-up product ids (every real id is still 0), and HubServer's real trainRate text with stand-in
+-- upvalues. Checks the Day 22 one-time boosts: what each receipt pays, that a repeated or retried receipt pays once, that the
+-- timed 2x Money is the pass for 15 minutes, that pass owners are not sold what they have, and that 2x Training doubles Flap
+-- Training. 2026-12-23: the bundles, the Release Bundle's stock of 1,000 (numbers, repeats, a store that does not answer, a
+-- player who leaves in the middle, the last one, two servers), the new passes, the Party Boost and the On flags; a receipt that
+-- is there before the save, a store that is down for minutes, a second receipt of one bundle, and a pass Roblox cannot tell about.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
 local tmp = Instance.new("Folder")
@@ -19,6 +22,7 @@ local okAll, err = pcall(function()
 	local ShopConfig = require(tmp.Config.ShopConfig)
 	local EventsConfig = require(tmp.Config.EventsConfig)
 	local WingsConfig = require(tmp.Config.WingsConfig)
+	local PetsConfig = require(tmp.Config.PetsConfig)
 	-- give every product and pass a made-up id, as the Creator Hub will
 	for i, p in ShopConfig.Products do
 		p.Id = 9000 + i
@@ -27,46 +31,108 @@ local okAll, err = pcall(function()
 	for i, p in ShopConfig.Passes do
 		p.Id = 8000 + i
 	end
-	local data = { Receipts = {}, ReceiptOrder = {}, Stardust = 0, BestZone = 0, PotionLuckExpiresUnix = 0, TrainBoostExpiresUnix = 0,
-		MoneyBoostExpiresUnix = 0, SaveAllCredits = 0, WingTier = 1, EquippedWingTier = 1, OverdriveCharge = 0 }
-	local player = { UserId = 1, Name = "Fake", DisplayName = "Fake", attrs = { RandomItemsRestricted = false } }
-	function player:GetAttribute(k) return self.attrs[k] end
-	function player:SetAttribute(k, v) self.attrs[k] = v end
+	local function newData() -- a fresh save: the real template, a new copy each time
+		local t = SSS.Core.ProfileTemplate:Clone()
+		t.Parent = tmp
+		return require(t)
+	end
+	local saves_, joined = {}, nil -- player -> its save; the PlayerAdded handler
+	local fakePlayers = { PlayerAdded = { Connect = function(_, fn) joined = joined or fn end }, PlayerRemoving = { Connect = function() end } }
+	local list = {}
+	local function newPlayer(id)
+		local p = { UserId = id, Name = "Fake" .. id, DisplayName = "Fake" .. id, attrs = { RandomItemsRestricted = false }, Parent = fakePlayers }
+		function p:GetAttribute(k) return self.attrs[k] end
+		function p:SetAttribute(k, v) self.attrs[k] = v end
+		saves_[p] = newData()
+		list[id] = p
+		return p, saves_[p]
+	end
+	local player, data = newPlayer(1)
 	local sig = { Connect = function() end }
-	local fakePlayers = { PlayerAdded = sig, PlayerRemoving = sig }
-	function fakePlayers:GetPlayers() return { player } end
-	function fakePlayers:GetPlayerByUserId(id) return if id == 1 then player else nil end
-	player.Parent = fakePlayers
-	local prompts = {}
+	function fakePlayers:GetPlayers() return list end
+	function fakePlayers:GetPlayerByUserId(id) return list[id] end
+	local prompts, bought, mute = {}, {}, {} -- mute: a user Roblox gives no answer about
 	local market = { PromptGamePassPurchaseFinished = sig }
+	function market:UserOwnsGamePassAsync(userId, passId)
+		if mute[userId] then error("503") end
+		return bought[userId .. ":" .. passId] == true
+	end
 	function market:PromptProductPurchase(_, id) table.insert(prompts, "product " .. id) end
 	function market:PromptGamePassPurchase(_, id) table.insert(prompts, "pass " .. id) end
-	local allPasses = false
+	local allPasses, changed = false, {}
 	local storage = {}
-	function storage:GetAttribute(k) return if k == "TestGrantAllPasses" then allPasses else nil end
-	function storage:GetAttributeChangedSignal() return sig end
+	local played = nil -- ServerStorage's TestStockLeft
+	function storage:GetAttribute(k) return if k == "TestGrantAllPasses" then allPasses elseif k == "TestStockLeft" then played else nil end
+	function storage:SetAttribute(k, v)
+		assert(k == "TestStockLeft", k)
+		played = v
+		changed.TestStockLeft()
+	end
+	function storage:GetAttributeChangedSignal(name) return { Connect = function(_, fn) changed[name] = fn end } end
+	-- the limited stock's DataStore: one shelf that every "server" shares; down = Roblox does not answer
+	local shelf, down, onUpdate = nil, false, nil
+	local function copy(v)
+		return if type(v) == "table" then game:GetService("HttpService"):JSONDecode(game:GetService("HttpService"):JSONEncode(v)) else v
+	end
+	local dss = {}
+	function dss:GetDataStore()
+		return {
+			GetAsync = function() if down then error("502: API Services rejected request") end return copy(shelf) end,
+			UpdateAsync = function(_, _, fn)
+				if down then error("502: API Services rejected request") end
+				shelf = copy(fn(copy(shelf)))
+				if onUpdate then onUpdate() end
+				return copy(shelf)
+			end,
+		}
+	end
+	local studio = true -- what the server under test is told it runs in: only a live one uses the DataStore
+	local runs = { IsStudio = function() return studio end }
 	local stage = {}
 	function stage:GetService(name)
 		if name == "Players" then return fakePlayers elseif name == "MarketplaceService" then return market
-		elseif name == "ServerStorage" then return storage elseif name == "ReplicatedStorage" then return tmp end
+		elseif name == "ServerStorage" then return storage elseif name == "ReplicatedStorage" then return tmp
+		elseif name == "DataStoreService" then return dss elseif name == "RunService" then return runs end
 		return game:GetService(name)
 	end
 	local saveOk, saves = true, 0
-	local pm = {}
-	function pm.GetData() return data end
-	function pm.AddStardust(_, n) data.Stardust += n return data.Stardust end
+	local pm = { Releasing = sig }
+	function pm.GetData(p) return saves_[p] end
+	function pm.AddStardust(p, n) saves_[p].Stardust += n return saves_[p].Stardust end
 	function pm.SyncAttributes() end
 	function pm.PushSnapshot() end
-	function pm.WaitForData() return data end
+	local late = {} -- player -> the save that is still on its way
+	function pm.WaitForData(p)
+		if late[p] then saves_[p], late[p] = late[p], nil end
+		return saves_[p]
+	end
+	function pm.Runtime(p) return { Away = p.away } end
 	function pm.SaveNow() saves += 1 return saveOk end
-	local actions = {}
-	local hub = { RegisterAction = function(name, fn) actions[name] = fn end }
-	local remote = { FireClient = function() end, FireAllClients = function() end }
+	local actions, told, majors, doubles, winged = {}, {}, 0, 0, 0
+	local hub = { RegisterAction = function(name, fn) actions[name] = fn end, AttachWing = function() winged += 1 end }
+	local remote = { FireClient = function() end, FireAllClients = function(_, _, info) table.insert(told, info.Text) end }
+	local modules = { ProfileManager = pm, HubServer = hub, EventServer = { StartMajor = function() majors += 1 end },
+		OfflineServer = { Double = function() doubles += 1 return { "Offline" } end } }
 	local ctx = { Remotes = { Get = function() return remote end } }
-	function ctx.Get(name) return if name == "ProfileManager" then pm elseif name == "HubServer" then hub else nil end
-	local chunk = assert(loadstring(SSS.Systems.MonetizationServer.Source, "=MonetizationServer"))
-	setfenv(chunk, setmetatable({ game = stage }, { __index = getfenv() }))
-	local M = chunk()
+	function ctx.Get(name) return modules[name] end
+	local loop = nil -- the live server's look at the stock, asleep between two of them: task.spawn(loop) = 45 s later
+	local onWait = nil
+	local quick = setmetatable({ wait = function(s) -- no real seconds between two tries
+		if s == 45 then
+			loop = coroutine.running()
+			coroutine.yield()
+		elseif onWait then
+			onWait(s)
+		end
+	end }, { __index = task })
+	local function load(name)
+		local chunk = assert(loadstring(SSS.Systems[name].Source, "=" .. name))
+		setfenv(chunk, setmetatable({ game = stage, task = quick, warn = function() end }, { __index = getfenv() }))
+		return chunk()
+	end
+	modules.PetGachaServer = load("PetGachaServer")
+	modules.PetGachaServer.Init(ctx)
+	local M = load("MonetizationServer")
 	M.Init(ctx)
 	local function id(key)
 		for _, p in ShopConfig.Products do
@@ -77,6 +143,17 @@ local okAll, err = pcall(function()
 		return market.ProcessReceipt({ PlayerId = userId or 1, ProductId = id(key) or 1, PurchaseId = purchaseId, CurrencySpent = 0 }).Name
 	end
 	local G, N = "PurchaseGranted", "NotProcessedYet"
+	local function ask(p, key, kind) -- the purchase window: true, or the server's reason for refusing it
+		local n = #prompts
+		local ok, info = actions.PromptPurchase(p, { Kind = kind or "Product", Key = key })
+		return if ok then #prompts == n + 1 else info.reason
+	end
+	-- the stand-in for the limited pet until its own data is there
+	local realPet = PetsConfig.ById.AngelCapybara ~= nil
+	check("release: Angel Capybara is in PetsConfig", realPet)
+	if not realPet then
+		PetsConfig.ById.AngelCapybara = table.clone(PetsConfig.ById.PhotonMantis)
+	end
 	-- cash packs
 	check("cash: a new player's pack pays 20K", receipt("CashPack", "c1") == G and data.Stardust == 20000, data.Stardust)
 	check("cash: the same receipt again is granted without paying twice", receipt("CashPack", "c1") == G and data.Stardust == 20000, data.Stardust)
@@ -84,6 +161,20 @@ local okAll, err = pcall(function()
 	check("cash: section 3 pays 20K x 8", receipt("CashPack", "c2") == G and data.Stardust == 20000 + 160000, data.Stardust)
 	check("cash: the big pack pays five packs", receipt("CashPackBig", "c3") == G and data.Stardust == 180000 + 800000, data.Stardust)
 	check("cash: the shop's number is the server's", EventsConfig.Gift(ShopConfig.CashPacks.CashPack, 3, 0) == 160000 and EventsConfig.Gift(ShopConfig.CashPacks.CashPackBig, 0, 0) == 100000)
+	player.attrs.PenPerSec = 1e6
+	check("cash: a pack is never less than its minutes of pen income", receipt("CashPack", "c4") == G and data.Stardust == 980000 + 3e8, data.Stardust)
+	data.Stardust, player.attrs.PenPerSec = 980000, nil
+	local packs, better = { "CashPack", "CashPackBig", "CashPackHuge" }, true
+	for i = 2, 3 do
+		local a, b, small = ShopConfig.CashPacks[packs[i - 1]], ShopConfig.CashPacks[packs[i]], ShopConfig.CashPacks.CashPack
+		local pa, pb
+		for _, p in ShopConfig.Products do
+			pa = if p.Key == packs[i - 1] then p.PriceRobux else pa
+			pb = if p.Key == packs[i] then p.PriceRobux else pb
+		end
+		better = better and pb / b.BaseStardust < pa / a.BaseStardust and b.BaseStardust / small.BaseStardust == b.PenMinutes / small.PenMinutes
+	end
+	check("cash: every bigger pack is cheaper money, five and fifteen packs in both its numbers", better)
 	-- 2x Training
 	local now = os.time()
 	check("train: 15 minutes from now", receipt("TrainBoost15", "t1") == G and math.abs(data.TrainBoostExpiresUnix - (now + 900)) <= 2, data.TrainBoostExpiresUnix - now)
@@ -112,16 +203,166 @@ local okAll, err = pcall(function()
 	check("receipt: a failed save is not granted to Roblox", receipt("CashPackBig", "f1") == N and data.Stardust == 980000 + 800000, data.Stardust)
 	saveOk = true
 	check("receipt: its retry is granted and pays nothing more", receipt("CashPackBig", "f1") == G and data.Stardust == 1780000, data.Stardust)
-	local missing = {}
-	for _, p in ShopConfig.Products do
-		local before = #data.ReceiptOrder
-		if p.Key ~= "StarterBundle" and p.Key ~= "ServerSkyEvent" and p.Key ~= "SaveAllThree" then -- those need other systems
-			if receipt(p.Key, "all_" .. p.Key) ~= G or #data.ReceiptOrder ~= before + 1 then
-				table.insert(missing, p.Key)
-			end
+	local early, earlyData = newPlayer(6)
+	saves_[early], late[early] = nil, earlyData
+	check("receipt: one that is there before the save waits for it", receipt("CashPack", "w1", 6) == G and earlyData.Stardust == 20000, earlyData.Stardust)
+	-- 2026-12-23: the new items. `other` stands in the same server
+	local other, otherData = newPlayer(2)
+	check("save: Bundles is a saved key, empty by default", type(otherData.Bundles) == "table" and next(otherData.Bundles) == nil)
+	other.away = 0
+	joined(other)
+	check("bundle: a first visit is not sold the Explorer Bundle", other.attrs.Returning == false and ask(other, "ExplorerBundle") == "This bundle opens on your next visit")
+	-- Starter Bundle: the pet, the next wings, a Cash Pack; once; not from wings 4 on
+	local function petOf(d, species)
+		for _, p in d.OwnedPets do
+			if p.SpeciesId == species then return p end
 		end
 	end
-	check("receipt: every stand-alone product has a grant", #missing == 0, table.concat(missing, ","))
+	local function fillBag(d)
+		d.BagCapacity = 1
+		d.OwnedPets.full = { SpeciesId = "CloudPuppy", Rarity = "Rare", SizeTier = "Normal", SizeMult = 1, MutMod = "None", Level = 1, AcquiredUnix = 0, Locked = false }
+	end
+	check("starter: a new player is sold it", ask(other, "StarterBundle") == true)
+	fillBag(otherData)
+	check("starter: a Mythic pet, saved into a full bag, wings 2 worn and a Cash Pack", receipt("StarterBundle", "s1", 2) == G and petOf(otherData, "ZephyrDragonfly") ~= nil and PetsConfig.ById.ZephyrDragonfly.Rarity == "Mythic"
+		and otherData.WingTier == 2 and otherData.EquippedWingTier == 2 and otherData.Stardust == 20000 and winged == 1, otherData.Stardust)
+	check("starter: one per player, and the same receipt gives nothing more", ask(other, "StarterBundle") == "You already have this bundle"
+		and receipt("StarterBundle", "s1", 2) == G and otherData.WingTier == 2 and otherData.Stardust == 20000)
+	local function count(d)
+		local n = 0
+		for _ in d.OwnedPets do n += 1 end
+		return n
+	end
+	local petsBefore = count(otherData)
+	check("starter: a second one, bought past our window, pays its cash and no second pet or wings", receipt("StarterBundle", "s2", 2) == G and count(otherData) == petsBefore
+		and otherData.WingTier == 2 and otherData.Bundles.StarterBundle == 1 and otherData.Stardust == 40000, otherData.Stardust)
+	otherData.Stardust = 20000
+	otherData.Bundles, otherData.WingTier = {}, 4
+	check("starter: not from wings 4 on", ask(other, "StarterBundle") == "You have outgrown this bundle")
+	-- Explorer Bundle: from the second visit on
+	local third, thirdData = newPlayer(3)
+	third.away, thirdData.WingTier, thirdData.EquippedWingTier, thirdData.BestZone = 50000, 5, 3, 2
+	joined(third)
+	check("explorer: a second visit is sold it", third.attrs.Returning == true and ask(third, "ExplorerBundle") == true)
+	check("explorer: wings 6 worn, a Big Cash Pack and an hour of 2x Training", receipt("ExplorerBundle", "e1", 3) == G and thirdData.WingTier == 6 and thirdData.EquippedWingTier == 6
+		and thirdData.Stardust == 300000 and math.abs(thirdData.TrainBoostExpiresUnix - os.time() - 3600) <= 2 and ask(third, "ExplorerBundle") == "You already have this bundle")
+	thirdData.Bundles, thirdData.WingTier = {}, #WingsConfig.List
+	check("explorer: not to a player with every pair of wings", ask(third, "ExplorerBundle") == "You have outgrown this bundle")
+	-- 2x Bundle: both passes for ever, and nobody buys a part twice
+	check("2x bundle: gives both passes, shown as owned, and nothing else", ask(third, "DoubleBundle") == true and receipt("DoubleBundle", "d1", 3) == G and M.HasPass(third, "DoubleStardust") and M.HasPass(third, "DoubleWingPower")
+		and not M.HasPass(third, "VIP") and third.attrs.PassesOwned == "DoubleStardust,DoubleWingPower", third.attrs.PassesOwned)
+	check("2x bundle: its owner is sold neither pass nor 15 minutes of one", ask(third, "DoubleStardust", "Pass") == "You already own this pass" and ask(third, "DoubleWingPower", "Pass") == "You already own this pass"
+		and ask(third, "MoneyBoost15") == "Your pass already does this" and ask(third, "DoubleBundle") == "You already have this bundle")
+	bought["4:8004"] = true -- 2x Wing Power
+	local fourth, fourthData = newPlayer(4)
+	joined(fourth)
+	check("2x bundle: the owner of one of its passes is not sold it", fourth.attrs.PassesOwned == "DoubleWingPower" and ask(fourth, "DoubleBundle") == "You already own a part of this bundle", fourth.attrs.PassesOwned)
+	local unsure, unsureData = newPlayer(7)
+	mute[7] = true
+	joined(unsure)
+	local wait_ = "Not for sale right now, try again in a minute"
+	check("2x bundle: not sold, nor 15 minutes of a pass, while Roblox cannot say who has one", M.PassUnknown(unsure, "DoubleStardust") and ask(unsure, "DoubleBundle") == wait_ and ask(unsure, "MoneyBoost15") == wait_
+		and ask(unsure, "TrainBoost15") == true and not M.PassUnknown(third, "DoubleStardust") and not M.PassUnknown(fourth, "DoubleStardust"))
+	unsureData.MoneyBoostExpiresUnix = os.time() + 60
+	check("money: the 15 minutes are not the pass itself", M.HasPass(unsure, "DoubleStardust") == true and M.OwnsPass(unsure, "DoubleStardust") == false and M.OwnsPass(third, "DoubleStardust") == true)
+	local price = {}
+	for _, p in ShopConfig.Passes do price[p.Key] = p.PriceRobux end
+	for _, p in ShopConfig.Products do price[p.Key] = p.PriceRobux end
+	check("2x bundle: cheaper than its two passes", price.DoubleBundle < price.DoubleStardust + price.DoubleWingPower)
+	-- the new passes
+	check("passes: Lucky Wings and Sky Magnet do nothing before they are bought", M.PassPerk(fourth, "LuckyWings", "LuckAdd") == nil and fourth.attrs.CatchReach == 0)
+	allPasses = true
+	changed.TestGrantAllPasses()
+	check("passes: Lucky Wings add 100% luck, VIP 50%, the magnet 9 studs", M.PassPerk(fourth, "LuckyWings", "LuckAdd") == 1 and M.PassPerk(fourth, "VIP", "LuckAdd") == 0.5 and fourth.attrs.CatchReach == 9)
+	allPasses = false
+	changed.TestGrantAllPasses()
+	third.attrs.RandomItemsRestricted = true
+	check("policy: luck is not sold where paid random items are not allowed; the bundles are", ask(third, "LuckyWings", "Pass") == "Not available in your region" and ask(third, "VIP", "Pass") == "Not available in your region" and ask(third, "CashPackHuge") == true)
+	third.attrs.RandomItemsRestricted = false
+	-- Party Boost: everybody here, once a receipt
+	local t0 = os.time()
+	for _, d in saves_ do d.MoneyBoostExpiresUnix, d.TrainBoostExpiresUnix = 0, 0 end
+	otherData.MoneyBoostExpiresUnix = t0 + 600
+	local okParty = receipt("PartyBoost", "p1", 3) == G and receipt("PartyBoost", "p1", 3) == G
+	local all = true
+	for p, d in saves_ do
+		all = all and math.abs(d.TrainBoostExpiresUnix - t0 - 900) <= 2 and math.abs(d.MoneyBoostExpiresUnix - t0 - (if p == other then 1500 else 900)) <= 2
+	end
+	check("party: 15 minutes of both boosts for everybody, once, on top of what runs, and the server hears who", okParty and all and told[#told] == "Fake3 started a Party Boost: 2x Money and 2x Training for everyone here!", told[#told])
+	check("time away: the 2x calls OfflineServer once a receipt", receipt("DoubleOffline", "o1") == G and receipt("DoubleOffline", "o1") == G and doubles == 1)
+	-- the Release Bundle's stock: played in Studio, then a live server and its DataStore
+	local LEFT = "Left_ReleaseBundle"
+	local _, fifthData = newPlayer(5)
+	played = 1
+	changed.TestStockLeft()
+	check("release: Studio plays the stock TestStockLeft says, and a test receipt lowers it", tmp:GetAttribute(LEFT) == 1 and receipt("ReleaseBundle", "s1", 5) == G and petOf(fifthData, "AngelCapybara").Serial == 1000
+		and played == 0 and receipt("ReleaseBundle", "s1", 5) == G and played == 0 and shelf == nil)
+	tmp:SetAttribute(LEFT, nil)
+	studio = false
+	local live = load("MonetizationServer")
+	live.Init(ctx)
+	check("release: the stock is looked at before a window opens", tmp:GetAttribute(LEFT) == nil and ask(fourth, "ReleaseBundle") == true and tmp:GetAttribute(LEFT) == 1000)
+	down = true
+	live.Start()
+	check("release: not for sale while the store does not answer", tmp:GetAttribute(LEFT) == nil and ask(fourth, "ReleaseBundle") == "Not for sale right now, try again in a minute")
+	down = false
+	task.spawn(loop)
+	check("release: 1,000 at the start, and the window opens", tmp:GetAttribute(LEFT) == 1000 and ask(fourth, "ReleaseBundle") == true)
+	fillBag(fourthData)
+	check("release: No. 1, saved into a full bag, locked, with its Big Cash Pack and two hours of training", receipt("ReleaseBundle", "r1", 4) == G and petOf(fourthData, "AngelCapybara") ~= nil and petOf(fourthData, "AngelCapybara").Serial == 1
+		and petOf(fourthData, "AngelCapybara").Locked == true and fourthData.Bundles.ReleaseBundle == 1 and fourthData.Stardust == 100000 and math.abs(fourthData.TrainBoostExpiresUnix - t0 - 900 - 7200) <= 3)
+	check("release: 999 left, and one per player", tmp:GetAttribute(LEFT) == 999 and ask(fourth, "ReleaseBundle") == "You already have this bundle")
+	fourthData.OwnedPets = {}
+	check("release: the same receipt again counts nothing and gives nothing", receipt("ReleaseBundle", "r1", 4) == G and shelf.Sold == 1 and next(fourthData.OwnedPets) == nil)
+	down = true
+	check("release: the store down in the middle of a sale: nothing given, asked again later", receipt("ReleaseBundle", "r2", 3) == N and thirdData.Bundles.ReleaseBundle == nil and thirdData.Receipts.r2 == nil)
+	check("release: and nobody else is sold one meanwhile", tmp:GetAttribute(LEFT) == nil)
+	down = false
+	onUpdate = function() saves_[third] = nil end -- the player leaves while the number is on its way
+	check("release: a player who left in the middle keeps the number", receipt("ReleaseBundle", "r2", 3) == N and shelf.Sold == 2 and thirdData.Bundles.ReleaseBundle == nil)
+	onUpdate, saves_[third] = nil, thirdData
+	check("release: and gets that pet when the receipt comes back", receipt("ReleaseBundle", "r2", 3) == G and shelf.Sold == 2 and petOf(thirdData, "AngelCapybara").Serial == 2 and thirdData.Bundles.ReleaseBundle == 2)
+	local waited = 0
+	down, onWait = true, function(s) -- the store is back after five minutes
+		waited += s
+		down = waited < 300
+	end
+	check("release: a store that is down for minutes is waited for", receipt("ReleaseBundle", "r5", 6) == G and petOf(earlyData, "AngelCapybara").Serial == 3 and tmp:GetAttribute(LEFT) == 997 and waited >= 300, waited)
+	onWait = nil
+	local cashBefore = earlyData.Stardust
+	check("release: a second one, bought past our window, takes no number and gives no second pet", receipt("ReleaseBundle", "r6", 6) == G and shelf.Sold == 3 and count(earlyData) == 1 and earlyData.Bundles.ReleaseBundle == 3
+		and earlyData.Stardust == cashBefore + 100000, earlyData.Stardust)
+	shelf.Sold = 1000 -- sold out elsewhere since the last look
+	check("release: a last look at the stock before the window opens", tmp:GetAttribute(LEFT) == 997 and ask(other, "ReleaseBundle") == "Sold out")
+	shelf.Sold = 999 -- other servers sold 996
+	task.spawn(loop)
+	check("release: what other servers sold is seen here", tmp:GetAttribute(LEFT) == 1 and ask(other, "ReleaseBundle") == true)
+	check("release: the last one is No. 1,000", receipt("ReleaseBundle", "r3", 2) == G and petOf(otherData, "AngelCapybara").Serial == 1000 and tmp:GetAttribute(LEFT) == 0)
+	check("release: sold out, no window opens", ask(player, "ReleaseBundle") == "Sold out")
+	check("release: who paid while the last one went still gets one", receipt("ReleaseBundle", "r4", 1) == G and petOf(data, "AngelCapybara").Serial == 1001 and tmp:GetAttribute(LEFT) == 0)
+	-- the flags: an item that is off opens no window, and its receipts are honoured all the same
+	local offPrompt, missing = {}, {}
+	for _, list_ in { ShopConfig.Passes, ShopConfig.Products } do
+		for _, p in list_ do
+			local was = p.On
+			if type(was) ~= "boolean" then table.insert(offPrompt, p.Key) end
+			p.On = false
+			if ask(player, p.Key, if list_ == ShopConfig.Passes then "Pass" else "Product") ~= "Not for sale" then table.insert(offPrompt, p.Key) end
+			p.On = was
+		end
+	end
+	check("flags: On is set on every item, and off means no purchase window", #offPrompt == 0, table.concat(offPrompt, ","))
+	for _, p in ShopConfig.Products do
+		local before = #data.ReceiptOrder
+		if receipt(p.Key, "all_" .. p.Key) ~= G or #data.ReceiptOrder ~= before + 1 then
+			table.insert(missing, p.Key)
+		end
+	end
+	check("receipt: every product has a grant, those that are off too", #missing == 0 and majors == 1, table.concat(missing, ","))
+	-- the save and the client's copy know the new field
+	local PMS = SSS.Core.ProfileManager.Source
+	check("save: ProfileManager repairs Bundles as a map, sends it to its player and adds Lucky Wings to the luck",
+		string.find(PMS, 'local SNAPSHOT_KEYS = {[^}]-"Bundles"') ~= nil and string.find(PMS, 'local MAP_FIELDS = {[^}]-"Bundles"') ~= nil and string.find(PMS, '"LuckyWings", "LuckAdd"', 1, true) ~= nil)
 	-- HubServer.trainRate: the real function text with stand-in upvalues
 	local src = SSS.Systems.HubServer.Source
 	local body = string.match(string.gsub(src, "\r\n", "\n"), "local function trainRate%(player: Player, data: any%): number\n(.-)\nend\n")

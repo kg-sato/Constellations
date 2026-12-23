@@ -16,9 +16,12 @@
 -- Day 22 one-time boosts (ShopConfig.CashPacks / TrainBoost / MoneyBoost): CashPack and CashPackBig pay money at once,
 -- TrainBoost15 and MoneyBoost15 push a saved expiry time 15 minutes on (a second one adds its time, as the luck potion).
 -- HubServer's trainRate reads the first; the second answers here: HasPass("DoubleStardust") is true while it runs.
+-- 2026-12-23: bundles (ShopConfig.Bundles, one of each per player, kept in the profile's Bundles) and the Release Bundle's
+-- limited stock (the section "limited stock" below).
 -- API (CONTRACTS 7): HasPass, PassPerk.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -27,9 +30,10 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 
 type Info = { [string]: any }
-type Grant = (Player, any) -> { string }
+type Grant = (Player, any, number?) -> { string }
 
 local IS_STUDIO = RunService:IsStudio()
 local TEST_ATTRIBUTE = "TestGrantAllPasses"
@@ -37,9 +41,15 @@ local PASS_TRIES = 3 -- per UserOwnsGamePassAsync query, 2 s then 4 s apart
 local PASS_ROUNDS = 5 -- rounds for passes whose query kept failing...
 local PASS_ROUND_GAP = 30 -- ...this many seconds apart
 local DATA_WAIT = 100 -- s; ProfileManager gives up loading after 90 s
-local BUNDLE_PET = "CloudPuppy" -- Starter Bundle "Rare pet"
-local BUNDLE_WING_TIER = 2
 local SERVER_EVENT_SECONDS = 900 -- "Server Sky Event (15m)"
+local STOCK_STORE = "Constellation_Limited_v1" -- Studio never touches it
+local STOCK_EVERY = 45 -- s between two looks at a limited stock (owner's brief: every server at least once a minute)
+local STOCK_TRIES = 40 -- a receipt asks for its number this often, 1, 2, 4 ... 30 s apart (18 minutes): Roblox sends a refused one again only when the player joins or buys something
+local BUNDLE_KEYS = { "Bundles", "WingTier", "EquippedWingTier", "Stardust", "TrainBoostExpiresUnix" }
+local BUNDLE_REASON = {
+	Owned = "You already have this bundle", Outgrown = "You have outgrown this bundle", Later = "This bundle opens on your next visit",
+	Unread = "Not for sale right now, try again in a minute", SoldOut = "Sold out", HasPart = "You already own a part of this bundle",
+}
 
 local MonetizationServer = {}
 
@@ -48,6 +58,7 @@ local pm: any = nil -- ProfileManager
 local notifyRemote: any = nil
 local owned: { [Player]: { [string]: boolean } } = {} -- pass key -> true / false (confirmed); missing key = unknown
 local inFlight: { [string]: boolean } = {} -- PurchaseId -> a ProcessReceipt call is running for it
+local stockLeft: { [string]: number? } = {} -- bundle key -> how many are left; nil = not known
 
 local PASS_BY_KEY: { [string]: any } = {}
 local PASS_BY_ID: { [number]: any } = {}
@@ -60,6 +71,12 @@ for _, p in ShopConfig.Passes do
 end
 for _, p in ShopConfig.Products do
 	PRODUCT_BY_KEY[p.Key] = p
+end
+local PASS_BUNDLE: { [string]: string } = {} -- pass key -> the bundle that holds it too
+for key, b in ShopConfig.Bundles do
+	for _, pass in b.Passes or {} do
+		PASS_BUNDLE[pass] = key
+	end
 end
 
 local function callOptional(moduleName: string, fnName: string, ...: any): any
@@ -80,7 +97,7 @@ end
 
 -- passes -------------------------------------------------------------------------------------------------------------
 
--- the pass itself: bought, or every pass under the Studio test attribute
+-- the pass itself: bought, held by a bought bundle, or every pass under the Studio test attribute
 local function ownsPass(player: Player, key: string): boolean
 	if not PASS_BY_KEY[key] then
 		return false
@@ -89,7 +106,19 @@ local function ownsPass(player: Player, key: string): boolean
 		return true
 	end
 	local cache = owned[player]
-	return cache ~= nil and cache[key] == true
+	if cache ~= nil and cache[key] == true then
+		return true
+	end
+	local data = if PASS_BUNDLE[key] and pm then pm.GetData(player) else nil
+	return data ~= nil and data.Bundles[PASS_BUNDLE[key]] ~= nil
+end
+
+MonetizationServer.OwnsPass = ownsPass -- without the boost: what OfflineServer pays for time away
+
+-- a pass on sale that Roblox has not said yes or no to yet (its check runs at join, and can fail for minutes)
+function MonetizationServer.PassUnknown(player: Player, key: string): boolean
+	local def, cache = PASS_BY_KEY[key], owned[player]
+	return def ~= nil and def.Id ~= 0 and not ownsPass(player, key) and (cache == nil or cache[key] == nil)
 end
 
 -- Owned, or lent by the timed 2x Money boost (ShopConfig.MoneyBoost): every money rule asks here, so none of them
@@ -122,6 +151,14 @@ local function applyPasses(player: Player)
 		return
 	end
 	player:SetAttribute("VIP", MonetizationServer.HasPass(player, "VIP"))
+	local have = {}
+	for _, def in ShopConfig.Passes do
+		if ownsPass(player, def.Key) then
+			table.insert(have, def.Key)
+		end
+	end
+	player:SetAttribute("PassesOwned", table.concat(have, ",")) -- the Shop's OWNED
+	player:SetAttribute("CatchReach", MonetizationServer.PassPerk(player, "SkyMagnet", "Reach") or 0) -- FlightServer and FlightClient add it to a touch
 	if pm and pm.GetData(player) then
 		pm.SyncAttributes(player)
 		pm.PushSnapshot(player, { "MaxPedestals" })
@@ -169,8 +206,11 @@ local function onJoin(player: Player)
 				end
 			end
 		end
-		if round == 1 and not (pm and pm.WaitForData(player, DATA_WAIT)) then
-			return
+		if round == 1 then
+			if not (pm and pm.WaitForData(player, DATA_WAIT)) then
+				return
+			end
+			player:SetAttribute("Returning", (tonumber(pm.Runtime(player).Away) or 0) > 0) -- not the first visit: the Explorer Bundle
 		end
 		applyPasses(player)
 		if not unknown then
@@ -196,6 +236,77 @@ local function onPassPurchaseFinished(player: Player, passId: number, purchased:
 	notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
 end
 
+-- limited stock ------------------------------------------------------------------------------------------------------
+-- Owner, 2026-12-23: "make a exclusive bundle on release that only has a limited amount of a certain pet". One DataStore key a
+-- bundle: { Sold = n, By = { [PurchaseId] = number } }. Only a receipt raises it, so it counts paid sales, and a receipt that comes
+-- again finds the number it already has. Every server looks each STOCK_EVERY seconds, and once more before it opens a purchase
+-- window, and shows what is left as the ReplicatedStorage attribute "Left_<key>". No answer = not known = not for sale.
+-- Somebody who paid while the last one went still gets a pet, with the next number. Studio may not use DataStores, so its stock is played: a full one, or what the
+-- ServerStorage attribute TestStockLeft says; a test receipt lowers that.
+
+local function showLeft(key: string, left: number?)
+	stockLeft[key] = left
+	ReplicatedStorage:SetAttribute("Left_" .. key, left)
+end
+
+local function playedLeft(key: string): number
+	return tonumber(ServerStorage:GetAttribute("TestStockLeft")) or ShopConfig.Bundles[key].Stock
+end
+
+local function leftOf(key: string, record: any): number
+	return math.max(0, ShopConfig.Bundles[key].Stock - (if record == nil then 0 else record.Sold))
+end
+
+local function readStock(key: string)
+	if IS_STUDIO then
+		showLeft(key, playedLeft(key))
+		return
+	end
+	local ok, left = pcall(function(): any
+		return leftOf(key, DataStoreService:GetDataStore(STOCK_STORE):GetAsync(key))
+	end)
+	if not ok then
+		warn(`[MonetizationServer] the stock of {key} cannot be read, so it is not for sale: {left}`)
+	end
+	showLeft(key, if ok then left else nil)
+end
+
+-- this receipt's number (yields), or nil when the store does not answer or the player has left
+local function takeNumber(player: Player, key: string, purchaseId: string): number?
+	if IS_STUDIO then
+		local left = playedLeft(key)
+		ServerStorage:SetAttribute("TestStockLeft", math.max(0, left - 1))
+		return ShopConfig.Bundles[key].Stock - left + 1
+	end
+	for try = 1, STOCK_TRIES do
+		local number: number? = nil
+		local ok, record = pcall(function()
+			return DataStoreService:GetDataStore(STOCK_STORE):UpdateAsync(key, function(old: any)
+				local rec = if type(old) == "table" then old else { Sold = 0, By = {} }
+				if not rec.By[purchaseId] then
+					rec.Sold += 1
+					rec.By[purchaseId] = rec.Sold
+				end
+				number = rec.By[purchaseId]
+				return rec
+			end)
+		end)
+		if ok and number then
+			showLeft(key, leftOf(key, record))
+			return number
+		end
+		warn(`[MonetizationServer] no number for a {key} receipt (try {try}): {record}`)
+		showLeft(key, nil) -- nobody else is sold one meanwhile
+		if try < STOCK_TRIES then
+			task.wait(math.min(2 ^ (try - 1), 30))
+		end
+		if player.Parent ~= Players then
+			break -- the next server he joins gets the receipt
+		end
+	end
+	return nil
+end
+
 -- products -----------------------------------------------------------------------------------------------------------
 
 -- a timed boost runs from now, or from the end of the one still running
@@ -207,13 +318,43 @@ local function addPotion(data: any)
 	addTime(data, "PotionLuckExpiresUnix", ShopConfig.LuckPotion.Seconds)
 end
 
--- Cash Pack / Big Cash Pack: the pack's base x the best section's gift multiplier (the Shop prints the same number)
+-- a cash pack: its base x the best section's gift multiplier, or its minutes of pen income (the Shop prints the same number)
+local function payCash(player: Player, data: any, key: string)
+	local amount = EventsConfig.Gift(ShopConfig.CashPacks[key], data.BestZone, tonumber(player:GetAttribute("PenPerSec")) or 0)
+	assert(amount > 0, "cash pack pays nothing")
+	pm.AddStardust(player, amount, "IAP", key)
+end
+
 local function cashPack(key: string): Grant
 	return function(player: Player, data: any): { string }
-		local amount = EventsConfig.Gift(ShopConfig.CashPacks[key], data.BestZone, 0)
-		assert(amount > 0, "cash pack pays nothing")
-		pm.AddStardust(player, amount, "IAP", key)
+		payCash(player, data, key)
 		return { "Stardust" }
+	end
+end
+
+-- a bundle: everything ShopConfig.Bundles lists for it. number = its place in a limited stock. A second one of the same bundle
+-- (we never open its window, a cheat tool can) pays what can be had twice: its cash and its training time
+local function bundle(key: string): Grant
+	local b = ShopConfig.Bundles[key]
+	return function(player: Player, data: any, number: number?): { string }
+		local again = data.Bundles[key] ~= nil
+		if b.Pet and not again then -- first: the only step that can fail
+			local gacha = ctx.Get("PetGachaServer")
+			assert(gacha and type(gacha.GrantPet) == "function", "PetGachaServer missing")
+			assert(gacha.GrantPet(player, b.Pet, nil, nil, number or true), "no pet " .. b.Pet)
+		end
+		data.Bundles[key] = data.Bundles[key] or number or 1
+		if b.Wings and not again then
+			data.WingTier = math.min(data.WingTier + 1, #WingsConfig.List)
+			data.EquippedWingTier = data.WingTier
+		end
+		if b.Cash or again then
+			payCash(player, data, b.Cash or "CashPackHuge")
+		end
+		if b.TrainSeconds then
+			addTime(data, "TrainBoostExpiresUnix", b.TrainSeconds)
+		end
+		return BUNDLE_KEYS
 	end
 end
 
@@ -228,16 +369,10 @@ local GRANTS: { [string]: Grant } = {
 		addPotion(data)
 		return { "PotionLuckExpiresUnix" }
 	end,
-	StarterBundle = function(player: Player, data: any): { string }
-		local gacha = ctx.Get("PetGachaServer")
-		assert(gacha and type(gacha.GrantPet) == "function", "PetGachaServer missing")
-		gacha.GrantPet(player, BUNDLE_PET) -- first: the only step that could error; a full bag pays Stardust instead
-		local tier = math.min(BUNDLE_WING_TIER, #WingsConfig.List)
-		data.WingTier = math.max(data.WingTier, tier)
-		data.EquippedWingTier = math.max(data.EquippedWingTier, tier)
-		addPotion(data)
-		return { "WingTier", "EquippedWingTier", "PotionLuckExpiresUnix" }
-	end,
+	StarterBundle = bundle("StarterBundle"),
+	ExplorerBundle = bundle("ExplorerBundle"),
+	ReleaseBundle = bundle("ReleaseBundle"),
+	DoubleBundle = bundle("DoubleBundle"),
 	ServerSkyEvent = function(_player: Player, _data: any): { string }
 		local events = ctx.Get("EventServer")
 		assert(events and type(events.StartMajor) == "function", "EventServer missing")
@@ -257,6 +392,7 @@ local GRANTS: { [string]: Grant } = {
 	end,
 	CashPack = cashPack("CashPack"),
 	CashPackBig = cashPack("CashPackBig"),
+	CashPackHuge = cashPack("CashPackHuge"),
 	TrainBoost15 = function(_player: Player, data: any): { string }
 		addTime(data, "TrainBoostExpiresUnix", ShopConfig.TrainBoost.Seconds)
 		return { "TrainBoostExpiresUnix" }
@@ -265,14 +401,36 @@ local GRANTS: { [string]: Grant } = {
 		addTime(data, "MoneyBoostExpiresUnix", ShopConfig.MoneyBoost.Seconds)
 		return { "MoneyBoostExpiresUnix" }
 	end,
+	-- both boosts for everybody whose save is loaded; a boost that runs gets the time on top
+	PartyBoost = function(_player: Player, _data: any): { string }
+		local keys = { "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix" }
+		for _, p in Players:GetPlayers() do
+			local d = pm.GetData(p)
+			if d then
+				addTime(d, "MoneyBoostExpiresUnix", ShopConfig.MoneyBoost.Seconds)
+				addTime(d, "TrainBoostExpiresUnix", ShopConfig.TrainBoost.Seconds)
+				pm.PushSnapshot(p, keys)
+			end
+		end
+		return keys
+	end,
+	DoubleOffline = function(player: Player, _data: any): { string }
+		local offline = ctx.Get("OfflineServer")
+		assert(offline and type(offline.Double) == "function", "OfflineServer missing")
+		return offline.Double(player) -- doubles the bonus just claimed or the next one
+	end,
 }
 
 -- Presentation after a recorded grant; errors here never block the save.
 local function afterGrant(player: Player, def: any, keys: { string }, robux: any)
 	pm.SyncAttributes(player) -- wing tiers, Overdrive charge and RecomputeLuck (potion)
 	pm.PushSnapshot(player, keys)
-	if def.Key == "StarterBundle" then
+	local b = ShopConfig.Bundles[def.Key]
+	if b and b.Wings then
 		callOptional("HubServer", "AttachWing", player)
+	end
+	if b and b.Passes then
+		applyPasses(player)
 	end
 	callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, tonumber(robux))
 	if def.Key == "SaveAllThree" then
@@ -281,6 +439,8 @@ local function afterGrant(player: Player, def: any, keys: { string }, robux: any
 	notify(player, "Reward", { Text = def.Name .. "!", Key = def.Key })
 	if def.Key == "ServerSkyEvent" and notifyRemote then
 		notifyRemote:FireAllClients("Info", { Text = player.DisplayName .. " started a Sky Event for this server!" })
+	elseif def.Key == "PartyBoost" and notifyRemote then
+		notifyRemote:FireAllClients("Info", { Text = player.DisplayName .. " started a Party Boost: 2x Money and 2x Training for everyone here!" })
 	end
 end
 
@@ -294,19 +454,27 @@ local function handleReceipt(receipt: any, forcedDef: any?): Enum.ProductPurchas
 		return NOT_YET
 	end
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	local data = if player and pm then pm.GetData(player) else nil
-	if not player or not data then
-		return NOT_YET
-	end
+	-- Roblox sends an unanswered receipt again as the player joins, before the save is there, and not a third time by itself
+	local data = if player and pm then pm.WaitForData(player, DATA_WAIT) else nil
 	local id = tostring(receipt.PurchaseId)
-	if inFlight[id] then
+	while inFlight[id] do -- the same receipt twice (he rejoined this server, or bought again): the second waits for the first
+		task.wait(1)
+	end
+	if not data or pm.GetData(player) ~= data then
 		return NOT_YET
 	end
 	inFlight[id] = true
 	local ok, saved = pcall(function(): boolean
 		if not data.Receipts[id] then
+			local number: number? = nil
+			if ShopConfig.Bundles[def.Key] and ShopConfig.Bundles[def.Key].Stock and not data.Bundles[def.Key] then
+				number = takeNumber(player, def.Key, id)
+				if not number or pm.GetData(player) ~= data then
+					return false -- no number, or the player left meanwhile: Roblox sends the receipt again and it keeps its number
+				end
+			end
 			-- grant + record in one step with no yield between them
-			local keys = grant(player, data)
+			local keys = grant(player, data, number)
 			data.Receipts[id] = { ProductId = receipt.ProductId, Unix = os.time() }
 			table.insert(data.ReceiptOrder, id)
 			while #data.ReceiptOrder > EventsConfig.ReceiptOrderCap do
@@ -367,7 +535,11 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if not def then
 		return false, { reason = "Bad request" }
 	end
-	if def.Id == 0 then
+	if not def.On then
+		return false, { reason = "Not for sale" }
+	end
+	local b = ShopConfig.Bundles[key]
+	if def.Id == 0 or (b and b.Pet and not PetsConfig.ById[b.Pet]) then
 		return false, { reason = "Coming soon" }
 	end
 	if def.RandomLuck and player:GetAttribute("RandomItemsRestricted") ~= false then
@@ -376,14 +548,33 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if kind == "Pass" and ownsPass(player, key) then
 		return false, { reason = "You already own this pass" }
 	end
-	-- never sell a part the player already has: the boost is the pass for 15 minutes, the token is what the pass does
+	-- never sell a part the player already has, or may have as long as Roblox has not said: the boost is the pass for 15
+	-- minutes, the token is what the pass does
+	local parts = if b then b.Passes or {} elseif key == "MoneyBoost15" then { ShopConfig.MoneyBoost.Pass } elseif key == "SaveAllThree" then { "MultiPet" } else {}
+	for _, pass in parts do
+		if MonetizationServer.PassUnknown(player, pass) then
+			return false, { reason = BUNDLE_REASON.Unread }
+		end
+	end
 	if (key == "MoneyBoost15" and ownsPass(player, ShopConfig.MoneyBoost.Pass)) or (key == "SaveAllThree" and ownsPass(player, "MultiPet")) then
 		return false, { reason = "Your pass already does this" }
 	end
+	if b and b.Stock then
+		readStock(key) -- yields: the last look can be STOCK_EVERY seconds old
+	end
 	local data = pm and pm.GetData(player)
-	if key == "StarterBundle" and data and data.WingTier >= BUNDLE_WING_TIER then
-		-- the bundle's wing would be worth nothing: never sell a part the player already has
-		return false, { reason = "The Starter Bundle is for new flyers" }
+	if b then
+		local bar = if data
+			then ShopConfig.BundleBar(key, {
+				Bundles = data.Bundles, WingTier = data.WingTier, Returning = player:GetAttribute("Returning") == true, Left = stockLeft[key],
+				OwnsPass = function(pass: string): boolean
+					return ownsPass(player, pass)
+				end,
+			})
+			else "Unread"
+		if bar then
+			return false, { reason = BUNDLE_REASON[bar] }
+		end
 	end
 	local okPrompt, err = pcall(function()
 		if kind == "Pass" then
@@ -437,10 +628,27 @@ function MonetizationServer.Init(c: any)
 			end
 		end)
 		ServerStorage:GetAttributeChangedSignal("TestReceipt"):Connect(onTestReceipt)
+		ServerStorage:GetAttributeChangedSignal("TestStockLeft"):Connect(function()
+			for key, b in ShopConfig.Bundles do
+				if b.Stock then
+					task.spawn(readStock, key)
+				end
+			end
+		end)
 	end
 end
 
 function MonetizationServer.Start(_c: any)
+	for key, b in ShopConfig.Bundles do
+		if b.Stock then
+			task.spawn(function()
+				while true do
+					readStock(key)
+					task.wait(STOCK_EVERY)
+				end
+			end)
+		end
+	end
 	for _, player in Players:GetPlayers() do
 		task.spawn(onJoin, player)
 	end

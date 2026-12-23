@@ -162,6 +162,8 @@ SPEC = {
     "SunbaskIguana": ("Cosmic", 6.8, 16, (170, 250, 90), (255, 170, 50), (255, 246, 190)),
     "RadiantLlama": ("Supreme", 7.0, 16, (252, 250, 246), (255, 206, 90), (255, 120, 200)),
     "SunScarab": ("Secret", 7.4, 16, (255, 196, 50), (40, 30, 60), (255, 250, 200)),
+    # 2026-12-23: the limited pet of the Release Bundle, in no section's pool (tools/art/pets11/bundle.py)
+    "AngelCapybara": ("Divine", 6.5, 1, (178, 120, 76), (244, 216, 176), (250, 196, 62)),
 }
 ORDER = list(SPEC)
 BUILDERS = {}

@@ -3,11 +3,14 @@
 -- AND look, in our own art (wings, flight, mythology; nothing copied). Measured on References/H_Lobby_UI_Lock TSR-02 /
 -- TSR-03. A full-screen window (Window.Layout = "Full": the cards sit on the blurred world; Look = "TSR": ScreenManager's
 -- gradient title and turned X), the section tabs in the top bar, one long list:
+--   RELEASE      2026-12-23: the limited Release Bundle as the big card on top (TSR-02's LIMITED card): its pet, alive, what
+--                else it holds and how many of the 1,000 are left (ReplicatedStorage attribute Left_ReleaseBundle)
 --   FEATURED     a hero over the left two thirds (turns every 5 s; arrows, dots, a drag swipes) and two promo cards
 --                stacked in the right third
 --   BOOSTS       the one-time Developer Products as tall cards: cash packs, 2x Training, 2x Luck, 2x Money, a Save
---                All 3 token, a Sky Event
---   GAMEPASSES   the passes as bigger tall cards under a collection bar, each a winged emblem
+--                All 3 token, a Party Boost, a Sky Event
+--   GAMEPASSES   the 2x Bundle as a card two wide (TSR-03's Hatch Bundle), then the passes as bigger tall cards under a
+--                collection bar, each a winged emblem
 -- The card (face): Kit.slab, the shared TSR tile, with its edge in a deep tone of the card's own colour (TSR-02
 -- measured: the fill at 55 %), never black. Behind the content, clipped to the rounded face: a drifting feather
 -- pattern (TSR's faint tile), a turning sunburst and loose feathers. Pictures sit in a halo ring; passes and the hero
@@ -24,6 +27,7 @@
 -- answers such a tap with "Coming soon"). A card's tap -> HubAction PromptPurchase { Kind = "Pass" | "Product", Key }
 -- (the server prompts and grants); owned pass -> "OWNED"; a boost a pass already gives -> "ALWAYS ON"; paid random items
 -- (RandomLuck) -> "UNAVAILABLE" while the RandomItemsRestricted attribute is not false (fail-closed like the server).
+-- 2026-12-23: an item whose On is false in ShopConfig has no card. Who may buy a bundle: ShopConfig.BundleBar, the server's rule.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -36,6 +40,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
 
@@ -44,8 +49,6 @@ ShopScreen.Window = { Layout = "Full", Look = "TSR" } -- ScreenManager's TSR bar
 
 local C = UITheme.Colors
 local hex = Color3.fromHex
-local BUNDLE_WING_TIER = 2 -- mirrors MonetizationServer: the Starter Bundle is refused once the player owns tier 2
-local BUNDLE_PET = "CloudPuppy" -- mirrors MonetizationServer: the bundle's pet (the hero showed a Star Hamster before)
 local ROBUX = utf8.char(0xE002)
 local AUTO_TURN = 5 -- seconds between the hero's pages
 local SHOW_X = 0.72 -- the middle of the hero's showcase, as a share of the page's width
@@ -56,19 +59,26 @@ local BUY = if UITheme.Gradients.LimeTSR then "LimeTSR" else "Lime" -- a price b
 local ART = {
 	-- passes
 	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Figure = "WideHeart", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
-	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+25% LUCK", Title = "VIP", Line = "+25% luck and +1 pen space, forever!" },
+	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+50% LUCK", Title = "VIP", Line = "+50% luck and +1 pen space, forever!" },
 	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Figure = "Eight", Mark = "x2 MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
 	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "x2 POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
 	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Figure = "Paper", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Fly again by yourself, and come back faster!" },
+	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "+100% LUCK", Title = "Lucky Wings", Line = "+100% luck on every flight, forever!" },
+	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
+	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },
 	-- one-time boosts (the cash packs' pill is their amount, see mark)
-	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash", Figure = "Peacock", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
-	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash", Figure = "CoinSun", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
+	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash_stack", Figure = "Peacock", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
+	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Figure = "CoinSun", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
+	CashPackHuge = { Face = { hex("#FF9FE6"), hex("#9A2BEA") }, Icon = "icon_cash_hoard", Figure = "CoinSun", Mark = "", Title = "Giant Cash Pack", Line = "Fifteen Cash Packs in one!" },
 	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Figure = "Phoenix", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
 	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Figure = "Pinwheel", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
 	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Figure = "Eight", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
 	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Figure = "Heart", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Figure = "Crown", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
+	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_overdrive", Figure = "Balloons", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Figure = "Balloons", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
+	ExplorerBundle = { Face = { hex("#6BEBCB"), hex("#1470D8") }, Icon = "icon_gift", Figure = "Paper", Mark = "", Title = "Explorer Bundle", Line = "New wings, a bag of money and an hour of 2x Training!" },
+	ReleaseBundle = { Face = { hex("#79D3FF"), hex("#4637EC") }, Icon = "icon_gift", Mark = "", Title = "Release Bundle", Line = "One of only 1,000 Angel Capybaras!" },
 }
 local SECTIONS = {
 	{ Key = "Featured", Text = "Featured", Icon = "icon_star", NoHead = true },
@@ -76,12 +86,14 @@ local SECTIONS = {
 	{ Key = "Passes", Text = "Gamepasses", Tab = "Passes", Icon = "icon_crown", Line = "Pay once, keep forever" },
 }
 -- Day 21: InstantOverdrive is off sale: the charge is now the in-flight dash, filled by golden rings each flight
-local BOOSTS = { "CashPack", "CashPackBig", "TrainBoost15", "LuckPotion15", "MoneyBoost15", "SaveAllThree", "ServerSkyEvent" }
-local PASSES = { "MultiPet", "VIP", "DoubleStardust", "DoubleWingPower", "AutoLaunch" }
--- the hero's pages, in order (StarterBundle only while it can be bought; a pass once owned drops out)
-local HEROES = { "StarterBundle", "MultiPet", "VIP", "ServerSkyEvent" }
+local BOOSTS = { "CashPack", "CashPackBig", "CashPackHuge", "TrainBoost15", "LuckPotion15", "MoneyBoost15", "SaveAllThree", "PartyBoost", "ServerSkyEvent" }
+local PASSES = { "DoubleBundle", "MultiPet", "LuckyWings", "VIP", "DoubleStardust", "DoubleWingPower", "SkyMagnet", "AutoLaunch" }
+local WIDE = { DoubleBundle = 2 } -- cards that are more than one column wide
+-- the hero's pages, in order (a bundle only while it can be bought; a pass once owned drops out)
+local HEROES = { "StarterBundle", "ExplorerBundle", "MultiPet", "VIP", "ServerSkyEvent" }
+local HERO_FLAG = { StarterBundle = "STARTER DEAL", ExplorerBundle = "ONE PER PLAYER" }
 -- the promo cards beside the hero: the first two of these that are not owned
-local PROMO = { "CashPackBig", "TrainBoost15", "DoubleStardust", "AutoLaunch" }
+local PROMO = { "CashPackHuge", "TrainBoost15", "DoubleStardust", "AutoLaunch" }
 -- a boost whose pill counts down while it runs: the profile key of its end time
 local TIMED = { LuckPotion15 = "PotionLuckExpiresUnix", TrainBoost15 = "TrainBoostExpiresUnix", MoneyBoost15 = "MoneyBoostExpiresUnix" }
 -- a boost a pass already gives (the server refuses the sale too)
@@ -91,8 +103,6 @@ local LIVE_TEXT = { hex("#E6FFB0"), hex("#6CF03C") }
 local FLAG = { Hot = { hex("#FF74B4"), hex("#E8186E") }, Sky = { hex("#6AD8FF"), hex("#1E78F5") }, Gold = { hex("#FFE45C"), hex("#FF9A1F") } }
 
 local priceCache = {} -- "Pass:<id>" / "Product:<id>" -> live Robux price, kept for the session
-local ownedCache = {} -- pass key -> true (display only: the server re-checks every purchase)
-local asked = {}
 
 local function fetchPrice(kind, id, onPrice)
 	local key = kind .. ":" .. id
@@ -118,36 +128,29 @@ local function fetchPrice(kind, id, onPrice)
 	end)
 end
 
-local function checkOwned(def, onOwned)
-	if def.Id == 0 or asked[def.Key] then
-		return
-	end
-	asked[def.Key] = true
-	task.spawn(function()
-		local ok, res = pcall(function()
-			return MarketplaceService:UserOwnsGamePassAsync(Players.LocalPlayer.UserId, def.Id)
-		end)
-		if ok and res == true then
-			ownedCache[def.Key] = true
-			onOwned()
-		elseif not ok then
-			asked[def.Key] = nil -- API hiccup: ask again next time the shop opens
-		end
-	end)
-end
-
+-- the passes the server knows of (MonetizationServer: bought, or inside the 2x Bundle; it asks Roblox on join and hears every purchase)
 local function owned(key)
-	return ownedCache[key] or (key == "VIP" and Kit.Attr("VIP") == true)
+	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", "," .. key .. ",", 1, true) ~= nil
 end
 
+-- why the player cannot buy this bundle now, nil if they can (or if it is no bundle); the server asks again with its own facts
+local function barOf(key)
+	return ShopConfig.Bundles[key]
+		and ShopConfig.BundleBar(key, {
+			Bundles = Kit.Profile().Bundles or {}, WingTier = Kit.Num("WingTier", 1), Returning = Kit.Attr("Returning") == true,
+			OwnsPass = owned, Left = ReplicatedStorage:GetAttribute("Left_" .. key),
+		})
+end
+
+-- an item that is on sale at all (ShopConfig On), and whether it is a pass or a product
 local function defOf(key)
 	for _, def in ShopConfig.Passes do
-		if def.Key == key then
+		if def.Key == key and def.On then
 			return def, "Pass"
 		end
 	end
 	for _, def in ShopConfig.Products do
-		if def.Key == key then
+		if def.Key == key and def.On then
 			return def, "Product"
 		end
 	end
@@ -296,6 +299,41 @@ local function tabLook(b, on)
 	end
 end
 
+-- what a cash pack pays this player now (the server's own rule: ShopConfig.CashPacks through EventsConfig.Gift)
+local function cashText(key)
+	return "+$" .. UITheme.fmtShort(EventsConfig.Gift(ShopConfig.CashPacks[key], Kit.Num("BestZone", 0), Kit.Num("PenPerSec", 0)))
+end
+
+-- What a bundle holds, line by line on a dark see-through panel (TSR-03's Hatch Bundle). items = { { icon, name, amount? } };
+-- w, h = the card in px. Returns the amounts' labels.
+local function contents(f, rect, items, w, h, z)
+	local p = UITheme.frame(f, { Name = "Contents", Color = C.Black, Transparency = 0.72, ZIndex = z })
+	Kit.place(p, rect[1], rect[2], rect[3], rect[4])
+	UITheme.corner(p, 0.14)
+	local k = rect[4] * h / (rect[3] * w) -- the panel's height / width
+	local lh = 0.92 / #items
+	local side = math.min(lh * 0.86, 0.25 / k) -- an icon, as a share of the panel's height
+	local x = 0.04 + side * k
+	local tw = 0.96 - x
+	local high = lh * (if items[1][3] then 0.28 else 0.56) -- a name's line: one size for all, and the longest one fits on it
+	for _, it in items do
+		high = math.min(high, tw * rect[3] * w / UITheme.wide(it[2], rect[4] * h))
+	end
+	local out = {}
+	for i, it in items do
+		local y = 0.04 + (i - 0.5) * lh
+		UITheme.icon(p, it[1], { Name = "Icon" .. i, Size = UDim2.fromScale(side * k, side), Position = UDim2.fromScale(0.02 + side * k / 2, y), ZIndex = z + 1 })
+		local name = Kit.text(p, { Name = "Name" .. i, Text = it[2], Rect = { x + tw / 2, if it[3] then y - 0.19 * lh else y, tw, high }, ZIndex = z + 2, Stroke = 0.12 })
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		if it[3] then
+			out[i] = Kit.text(p, { Name = "Amount" .. i, Text = it[3], Rect = { x + tw / 2, y + 0.21 * lh, tw, lh * 0.36 }, ZIndex = z + 2, Stroke = 0.12 })
+			out[i].TextXAlignment = Enum.TextXAlignment.Left
+			twoTone(out[i], GOLD_TEXT)
+		end
+	end
+	return out
+end
+
 -- the whole card is the tap target: it lifts on hover and squashes on press (a spring on a UIScale)
 local function tapCard(card, onTap)
 	local sc = Instance.new("UIScale")
@@ -350,7 +388,7 @@ function ShopScreen.Build(body, args, api)
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
 	Kit.list(scroll)
 	local heads = {} -- section key -> heading row
-	local entries = {} -- { Kind, Def, Card, Button, Desc, Base, Narrow, Check, Mark, Best }
+	local entries = {} -- { Kind, Def, Card, Button, Desc, Base, Narrow, Check, Mark, MarkKey, Best, Save, Stock }
 	local reveal = {} -- section key -> { cards } that pop in the first time their section comes into view
 	local shown = {} -- section key -> when they began to
 	local rest = {} -- what is built after the opening, one a frame
@@ -413,6 +451,57 @@ function ShopScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------------------ featured
 	heading(SECTIONS[1])
 	local heroPx = if narrow then math.max(0.62 * H, tapPx * 3.4) else 0.46 * H
+
+	-- 2026-12-23 (owner: "make a exclusive bundle on release that only has a limited amount of a certain pet"): the big card on
+	-- top. The pet lives (Kit.petPreview) on a bank of the block clouds, its head through the card's top edge.
+	local RELEASE = "ReleaseBundle"
+	local inside = ShopConfig.Bundles[RELEASE]
+	if defOf(RELEASE) and PetsConfig.Get(inside.Pet) then
+		local art, def = ART[RELEASE], PetsConfig.Get(inside.Pet)
+		local r = row("Release", heroPx)
+		local w, h = 0.97 * W, 0.94 * heroPx
+		local k = h / w
+		local px = if narrow then 0.575 else 0.56 -- the middle of the pet, as a share of the card's width (a phone's longer stock bar needs the room)
+		local f, layer = face(r, { 0.5, 0.5, 0.97, 0.94 }, art.Face, w, h, { px, 0.45, 2.1 }, { { 0.42, 0.2, 0.16, 20 }, { 0.7, 0.78, 0.13, 250 }, { 0.985, 0.16, 0.12, 140 } })
+		f.Name = "Page_" .. RELEASE
+		UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 })
+		local z = f.ZIndex + 2
+		for i, c in { { "ui_cloud_bank", px, 0.93, 2.5, 0.62, 0 }, { "ui_cloud_b", px - 1.45 * k, 1.0, 1.3, 0.55, 0.12 }, { "ui_cloud_a", px + 1.5 * k, 1.02, 1.3, 0.55, 0.12 } } do
+			local im = image(layer, "Cloud" .. i, UITheme.asset(c[1]) or "", layer.ZIndex + (if i == 1 then 2 else 1))
+			im.Position, im.Size, im.ImageTransparency = UDim2.fromScale(c[2], c[3]), UDim2.fromScale(c[4] * k, c[5]), c[6]
+			im.ScaleType = Enum.ScaleType.Fit
+			Kit.loop(im, 2.6 + i * 0.5, { Position = UDim2.fromScale(c[2] + 0.03 * k * (if i == 2 then -1 else 1), c[3] - 0.02) })
+		end
+		local m = square(f, "Pet", px, 0.42, 1, k, z)
+		Kit.halo(m, Kit.HALO[def.Rarity], { Position = UDim2.fromScale(0.5, 0.42), Size = 1.35, ZIndex = 2 })
+		tag(f, { px, 0.9, (if narrow then 1 else 1.15) * k, 0.15 }, z + 6, string.upper(def.Name))
+		task.spawn(function() -- a frame later: the model is the heaviest part of the opening
+			task.wait()
+			if api.IsCurrent() then
+				local vf = Kit.viewport(m, "View", { 0.5, 0.42, 1.9, 1.2 }, 3) -- wide: its wings are spread
+				bag.add(Kit.petPreview(vf, inside.Pet, "Normal", "None"))
+				Kit.popOut(vf, { Grow = 0.022 })
+			end
+		end)
+		flag(f, "LIMITED", FLAG.Hot, z + 6, w, h)
+		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.2, 0.3, 0.35, 0.27 }, ZIndex = z + 2, Stroke = 0.15 })
+		title:SetAttribute("SculptGlow", true)
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.195, 0.51, 0.34, 0.13 }, ZIndex = z + 2, Stroke = 0.12 })
+		desc.TextXAlignment = Enum.TextXAlignment.Left
+		local amounts = contents(f, { 0.86, 0.5, 0.24, 0.78 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z)
+		local bh = math.max(0.22, tapPx / h)
+		local sw = if narrow then 0.24 else 0.19 -- a phone's words need the longer bar
+		local bar = UITheme.progressBar(f, { Name = "Stock", Kind = "Gold", TrackColor = deep(art.Face[2]), Size = UDim2.fromScale(sw, 0.15), Position = UDim2.fromScale(0.205 + sw / 2, 0.93 - bh / 2), ZIndex = z + 2 })
+		bar.Frame:FindFirstChildOfClass("UIStroke").Color = deep(art.Face[2]) -- as every edge on a card, never black
+		local left = Kit.text(bar.Frame, { Name = "Left", Text = "", Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = z + 6, Stroke = 0.13 })
+		local e = { Kind = "Product", Def = defOf(RELEASE), Desc = desc, Base = art.Line, Mark = amounts[1], MarkKey = inside.Cash, Stock = { Bar = bar, Text = left } }
+		priceButton(f, e, { 0.11, 0.93 - bh / 2, 0.17, bh }, z + 2)
+		tapCard(f, function()
+			buy(e)
+		end)
+		row("ReleaseFoot", 0.05 * H) -- room for the hero pet's head under it
+	end
 	local heroRow = row("Featured", heroPx)
 	local HERO_W = if narrow then 0.97 else 0.645
 	local SIDE_W = 1 - HERO_W - 0.045
@@ -459,12 +548,15 @@ function ShopScreen.Build(body, args, api)
 		Kit.loop(m, 1.4 + size, { Position = UDim2.fromScale(cx, cy - 0.025) }, size)
 		return m
 	end
-	-- three medals, the middle one big and in front (TSR-02's overlapping badges)
-	local function trio(f, items, z, tone)
-		local dx = 0.52 * hk
-		medal(f, SHOW_X - dx, 0.37, 0.48, z, items[1], tone, -0.08)
-		medal(f, SHOW_X + dx, 0.37, 0.48, z, items[3], tone, 0.08)
-		medal(f, SHOW_X, if narrow then 0.45 else 0.42, 0.68, z + 1, items[2], tone, nil, true) -- the phone's list cut the ears
+	-- three medals, the middle one big and in front (TSR-02's overlapping badges); wide = the others stand under its spread wings
+	local function trio(f, items, z, tone, wide)
+		local dx, y, side = 0.52 * hk, 0.37, 0.48
+		if wide then
+			dx, y, side = 0.54 * hk, 0.6, 0.42
+		end
+		medal(f, SHOW_X - dx, y, side, z, items[1], tone, -0.08)
+		medal(f, SHOW_X + dx, y, side, z, items[3], tone, 0.08)
+		medal(f, SHOW_X, if narrow then 0.45 else 0.42, if wide then 0.62 else 0.68, z + 1, items[2], tone, nil, true) -- the phone's list cut the ears
 	end
 	-- one big emblem, winged unless a figure stands behind it, over two stat pills
 	local function winged(f, art, pills, z)
@@ -487,18 +579,23 @@ function ShopScreen.Build(body, args, api)
 		f.Visible = i == 1
 		UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 }) -- a light band crosses the hero now and then, as over glass
 		local z = f.ZIndex + 2
+		local b = ShopConfig.Bundles[key]
+		local wing = Kit.Num("WingTier", 1) + 1 -- a bundle's wings: the next pair
+		local wingText = "TIER " .. wing .. (if narrow then "" else " WINGS")
 		if key == "StarterBundle" then
-			trio(f, { { Wing = BUNDLE_WING_TIER, Text = if narrow then "TIER 2" else "TIER 2 WINGS" }, { Pet = BUNDLE_PET, Text = "RARE PET" }, { Icon = "icon_potion", Text = "2x LUCK" } }, z, art.Face[2])
+			trio(f, { { Wing = wing, Text = wingText }, { Pet = b.Pet, Text = string.upper(PetsConfig.Get(b.Pet).Rarity) .. " PET" }, { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) } }, z, art.Face[2], true)
+		elseif key == "ExplorerBundle" then
+			trio(f, { { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) }, { Wing = wing, Text = wingText }, { Icon = "icon_wingpower", Text = "2x, 1 HOUR" } }, z, art.Face[2])
 		elseif key == "MultiPet" then
 			-- three pets one landing in Thunder Spire can offer together
 			trio(f, { { Pet = "ThunderOwl" }, { Pet = "StormDragon" }, { Pet = "LightningGriffin" } }, z, art.Face[2])
 		elseif key == "VIP" then
-			winged(f, art, { "+25% LUCK", "+1 PEN SPACE" }, z)
+			winged(f, art, { art.Mark, "+1 PEN SPACE" }, z)
 		else
 			winged(f, art, { "15 MINUTES", "WHOLE SERVER" }, z)
 		end
-		if kind == "Pass" or key == "StarterBundle" then
-			flag(f, if kind == "Pass" then "FOREVER" else "STARTER DEAL", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
+		if kind == "Pass" or HERO_FLAG[key] then
+			flag(f, HERO_FLAG[key] or "FOREVER", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
 		end
 		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.245, 0.32, 0.43, 0.26 }, ZIndex = z + 2, Stroke = 0.15 })
 		title:SetAttribute("SculptGlow", true)
@@ -538,7 +635,7 @@ function ShopScreen.Build(body, args, api)
 		local out = {}
 		for _, key in HEROES do
 			local def = defOf(key)
-			if def and not owned(key) and not (key == "StarterBundle" and Kit.Num("WingTier", 1) >= BUNDLE_WING_TIER) then
+			if def and not owned(key) and barOf(key) == nil then
 				table.insert(out, key)
 			end
 		end
@@ -623,14 +720,15 @@ function ShopScreen.Build(body, args, api)
 		local x0 = 0.07 + 0.74 * k
 		Figures.Mount(layer, art.Figure, { W = w, H = h, X = 0.035 + 0.37 * k, Size = 0.84, Words = { "Right", x0 + 0.05 }, Tone = art.Face[2] })
 		local tw = 0.965 - x0
+		local ww = if ShopConfig.CashPacks[key] then 0.88 * tw else tw -- the words': its coins reach in under a long name
 		local roomy = h >= 120
 		local bh = math.max(0.3, tapPx / h)
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, if roomy then 0.2 else (0.93 - bh) / 2 + 0.02, tw, if roomy then 0.27 else 0.9 - bh - 0.1 }, ZIndex = z, Stroke = 0.14 })
-		local line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { x0 + tw / 2, 0.45, tw, 0.2 }, ZIndex = z, Stroke = 0.1 })
+		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, if roomy then 0.2 else (0.93 - bh) / 2 + 0.02, ww, if roomy then 0.27 else 0.9 - bh - 0.1 }, ZIndex = z, Stroke = 0.14 })
+		local line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { x0 + tw / 2, 0.45, ww, 0.2 }, ZIndex = z, Stroke = 0.1 })
 		line.Visible = roomy
 		local e = { Kind = kind, Def = def, Desc = line, Base = art.Line, Narrow = tw * w < 130 }
 		priceButton(f, e, { x0 + tw / 2, 0.95 - bh / 2, tw, bh }, z)
-		if key == "CashPackBig" then
+		if ShopConfig.CashPacks[key] then
 			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h, true)
 		end
 		tapCard(f, function()
@@ -647,11 +745,15 @@ function ShopScreen.Build(body, args, api)
 		local px = math.max(0.3 * H, tapPx * 2)
 		local pr = row("Promos", px)
 		for i, key in sides do
-			promo(pr, key, { 0.015 + (i - 0.5) * 0.485, 0.5, 0.47, 0.9 }, 0.47 * W, 0.9 * px)
+			table.insert(rest, function()
+				promo(pr, key, { 0.015 + (i - 0.5) * 0.485, 0.5, 0.47, 0.9 }, 0.47 * W, 0.9 * px)
+			end)
 		end
 	else
 		for i, key in sides do
-			promo(heroRow, key, { 1 - 0.015 - SIDE_W / 2, if i == 1 then 0.03 + 0.455 / 2 else 0.97 - 0.455 / 2, SIDE_W, 0.455 }, SIDE_W * W, 0.455 * heroPx)
+			table.insert(rest, function()
+				promo(heroRow, key, { 1 - 0.015 - SIDE_W / 2, if i == 1 then 0.03 + 0.455 / 2 else 0.97 - 0.455 / 2, SIDE_W, 0.455 }, SIDE_W * W, 0.455 * heroPx)
+			end)
 		end
 	end
 
@@ -667,20 +769,29 @@ function ShopScreen.Build(body, args, api)
 			end)
 		end
 	end
-	-- cards in rows: n columns, a short last row centred. build(row, key, rect, w, h, bh): w, h = the card in px, bh =
-	-- the price button's share of its height.
+	-- cards in rows: n columns (a card may take more than one: WIDE), a short last row centred. build(row, key, rect, w, h, bh):
+	-- w, h = the card in px, bh = the price button's share of its height.
 	local function cards(name, list, cols, aspect, build)
 		local cw = 0.97 / cols
-		local cardW = cw * 0.94 * W
-		local cardPx = math.max(tapPx * 3.4, math.min(cardW / aspect, 0.62 * H)) -- a short phone window: the tap floor wins
+		local cardPx = math.max(tapPx * 3.4, math.min(cw * 0.94 * W / aspect, 0.62 * H)) -- a short phone window: the tap floor wins
 		local bh = math.max(0.16, tapPx / cardPx)
 		reveal[name] = {}
-		for i0 = 1, #list, cols do
-			local r = row(name .. i0, cardPx / 0.92)
-			local n = math.min(cols, #list - i0 + 1)
-			for j = 1, n do
+		local i = 1
+		while i <= #list do
+			local r = row(name .. i, cardPx / 0.92)
+			local first, used = i, 0
+			while list[i] and used + (WIDE[list[i]] or 1) <= cols do
+				used += WIDE[list[i]] or 1
+				i += 1
+			end
+			local x = 0.5 - used * cw / 2
+			for j = first, i - 1 do
+				local key = list[j]
+				local width = (WIDE[key] or 1) * cw
+				local cx = x + width / 2
+				x += width
 				table.insert(rest, function()
-					table.insert(reveal[name], build(r, list[i0 + j - 1], { 0.5 + (j - 0.5 - n / 2) * cw, 0.5, cw * 0.94, 0.92 }, cardW, cardPx, bh))
+					table.insert(reveal[name], build(r, key, { cx, 0.5, width - cw * 0.06, 0.92 }, (width - cw * 0.06) * W, cardPx, bh))
 					if shown[name] then
 						popCard(name, #reveal[name])
 					end
@@ -723,9 +834,39 @@ function ShopScreen.Build(body, args, api)
 		end
 		local e = { Kind = kind, Def = def, Desc = line, Base = art.Line, Check = check, Mark = mark }
 		priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 1)
-		if key == "CashPackBig" then
+		if ShopConfig.CashPacks[key] then
 			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
 		end
+		tapCard(f, function()
+			buy(e)
+		end)
+		return f
+	end
+	-- a bundle of passes (TSR-03's Hatch Bundle): its passes listed at the left, their emblems and the title at the right
+	local function wideCard(r, key, rect, w, h, bh)
+		local art = ART[key]
+		local def, kind = defOf(key)
+		local passes = ShopConfig.Bundles[key].Passes
+		local top = 0.955 - bh
+		local k = h / w
+		local f = face(r, rect, art.Face, w, h, { 0.75, 0.36, 1.15 }, { { 0.55, 0.12, 0.13, 30 }, { 0.95, 0.62, 0.11, 200 } })
+		f.Name = key
+		local z = f.ZIndex + 2
+		local items = {}
+		for i, pass in passes do
+			items[i] = { ART[pass].Icon, ART[pass].Title }
+		end
+		contents(f, { 0.27, (0.06 + top) / 2 - 0.01, 0.48, top - 0.1 }, items, w, h, z)
+		local s = 0.5 * top
+		for i, pass in passes do
+			badge(square(f, "Emblem" .. i, 0.75 + (i - (#passes + 1) / 2) * 0.82 * s * k, 0.07 + s / 2, s, k, z + i), ART[pass], false)
+		end
+		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.75, 0.07 + s + (top - 0.07 - s) / 2, 0.44, 0.24 * top }, ZIndex = z + 5, Stroke = 0.14 })
+		local check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * k, 0.16), Position = UDim2.fromScale(0.94, 0.1), ZIndex = z + 8 })
+		check.Visible = false
+		local e = { Kind = kind, Def = def, Base = art.Line, Check = check }
+		priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.93, bh }, z + 1)
+		e.Save = flag(f, "SAVE 00%", FLAG.Hot, z + 6, w, h, true)
 		tapCard(f, function()
 			buy(e)
 		end)
@@ -745,7 +886,7 @@ function ShopScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------------------ boosts
 	heading(SECTIONS[2])
 	local boostList = have(BOOSTS)
-	cards("Boosts", boostList, if narrow then 4 else math.max(5, #boostList), 0.74, function(r, key, rect, w, h, bh)
+	cards("Boosts", boostList, if narrow then 3 else 5, 0.92, function(r, key, rect, w, h, bh)
 		return tallCard(r, key, rect, w, h, bh, false)
 	end)
 
@@ -763,8 +904,12 @@ function ShopScreen.Build(body, args, api)
 		collection.Count, collection.Fill = cnt, fill
 	end)
 	local passList = have(PASSES, "Pass")
-	cards("Passes", passList, if narrow then 3 else math.max(5, #passList), 0.9, function(r, key, rect, w, h, bh)
-		return tallCard(r, key, rect, w, h, bh, true)
+	local passCards = have(PASSES)
+	if barOf("DoubleBundle") == "HasPart" then -- never sell a pass twice
+		table.remove(passCards, table.find(passCards, "DoubleBundle"))
+	end
+	cards("Passes", passCards, if narrow then 3 else 5, 0.9, function(r, key, rect, w, h, bh)
+		return if WIDE[key] then wideCard(r, key, rect, w, h, bh) else tallCard(r, key, rect, w, h, bh, true)
 	end)
 	row("Foot", 0.05 * H)
 	for i = 2, #keys do
@@ -794,12 +939,12 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ state
-	-- a card's stat pill: a cash pack's amount (what the server pays: ShopConfig.CashPacks through EventsConfig.Gift), a
-	-- running boost's time left, banked Save All 3 tokens, or the card's own words. The second value: it is live.
+	-- a card's stat pill: a cash pack's amount, a running boost's time left, banked Save All 3 tokens, or the card's own
+	-- words. The second value: it is live.
 	local function markText(key)
 		local profile = Kit.Profile()
 		if ShopConfig.CashPacks[key] then
-			return "+$" .. UITheme.fmtShort(EventsConfig.Gift(ShopConfig.CashPacks[key], Kit.Num("BestZone", 0), 0)), false
+			return cashText(key), false
 		end
 		local left = if TIMED[key] then (tonumber(profile[TIMED[key]]) or 0) - workspace:GetServerTimeNow() else 0
 		if left > 0 then
@@ -814,22 +959,40 @@ function ShopScreen.Build(body, args, api)
 	local function marks()
 		for _, e in entries do
 			if e.Mark then
-				local text, live = markText(e.Def.Key)
+				local text, live = markText(e.MarkKey or e.Def.Key)
 				e.Mark.Text = text
 				twoTone(e.Mark, if live then LIVE_TEXT else GOLD_TEXT)
 			end
 		end
 	end
 
+	-- the cash pack that gives the most for its price (prices are set on the Creator Hub, so it is worked out, not written down)
+	local function bestPack()
+		local best, most = nil, 0
+		for key, pack in ShopConfig.CashPacks do
+			local price = priceOf(key)
+			if price and pack.BaseStardust / price > most then
+				best, most = key, pack.BaseStardust / price
+			end
+		end
+		return best
+	end
+
 	function refresh(from)
 		local restricted = Kit.Attr("RandomItemsRestricted") ~= false
+		local best = bestPack()
 		for i = from or 1, #entries do
 			local e = entries[i]
 			local def = e.Def
 			local text, kind, off, note = nil, BUY, false, nil
-			local isOwned = e.Kind == "Pass" and owned(def.Key)
+			local bar = barOf(def.Key)
+			local isOwned = bar == "Owned" or (e.Kind == "Pass" and owned(def.Key))
 			if isOwned then
 				text, kind, off = "OWNED", "Gold", true
+			elseif bar == "SoldOut" then
+				text, kind, off = "SOLD OUT", "Slate", true
+			elseif bar then
+				text, kind, off, note = "UNAVAILABLE", "Slate", true, "Not for sale right now"
 			elseif COVERED[def.Key] and owned(COVERED[def.Key]) then
 				text, kind, off, note = "ALWAYS ON", "Gold", true, "Your pass already does this!"
 			elseif def.RandomLuck and restricted then
@@ -848,9 +1011,27 @@ function ShopScreen.Build(body, args, api)
 			if e.Check then
 				e.Check.Visible = isOwned
 			end
-			if e.Best then -- true only while the big pack is the cheaper money (prices are set on the Creator Hub)
-				local base = ShopConfig.CashPacks
-				e.Best.Visible = priceOf("CashPackBig") / base.CashPackBig.BaseStardust < priceOf("CashPack") / base.CashPack.BaseStardust
+			if e.Best then
+				e.Best.Visible = def.Key == best
+			end
+			if e.Save then -- against its passes' own prices as they are now, so it is always true
+				local sum = 0
+				for _, pass in ShopConfig.Bundles[def.Key].Passes do
+					sum += priceOf(pass) or -math.huge -- not sold by itself: nothing to save on
+				end
+				local save = if sum > 0 then math.floor((1 - priceOf(def.Key) / sum) * 100) else 0
+				e.Save.Visible = save > 0
+				e.Save.Text.Text = "SAVE " .. save .. "%"
+			end
+			if e.Stock then
+				local all, left = ShopConfig.Bundles[def.Key].Stock, ReplicatedStorage:GetAttribute("Left_" .. def.Key)
+				local mine = (Kit.Profile().Bundles or {})[def.Key]
+				local whole = LuckMath.WholeOneIn -- 1000 -> "1,000"
+				e.Stock.Text.Text = if mine then "Yours: No. " .. whole(mine)
+					elseif left == 0 then "All " .. whole(all) .. " sold"
+					elseif left then whole(left) .. " of " .. whole(all) .. " left"
+					else "Only " .. whole(all)
+				e.Stock.Bar.Set(if mine then 1 else (left or all) / all)
 			end
 		end
 		marks()
@@ -875,23 +1056,10 @@ function ShopScreen.Build(body, args, api)
 		for _, def in list do
 			if def.Id ~= 0 then
 				fetchPrice(kind, def.Id, later)
-				if kind == "Pass" then
-					checkOwned(def, later)
-				end
 			end
 		end
 	end
-	bag.add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
-		if player ~= Players.LocalPlayer or not purchased then
-			return
-		end
-		for _, def in ShopConfig.Passes do
-			if def.Id ~= 0 and def.Id == passId then
-				ownedCache[def.Key] = true
-			end
-		end
-		later()
-	end))
+	bag.add(ReplicatedStorage:GetAttributeChangedSignal("Left_" .. RELEASE):Connect(later))
 	task.spawn(function() -- the running boosts count down
 		while api.IsCurrent() do
 			task.wait(1)
@@ -950,13 +1118,13 @@ function ShopScreen.Build(body, args, api)
 	bag.add(scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(spy))
 	light(SECTIONS[1].Key)
 
-	Kit.watch(bag, { "PotionLuckExpiresUnix", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "SaveAllCredits" }, { "VIP", "RandomItemsRestricted", "WingTier", "BestZone" }, later)
+	Kit.watch(bag, { "PotionLuckExpiresUnix", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "SaveAllCredits", "Bundles" }, { "PassesOwned", "RandomItemsRestricted", "WingTier", "BestZone" }, later)
 	refresh()
-	-- the hero and the promos stand at once, then one card a frame; the passes and the hero's other pages wait until the window stands.
+	-- the Release Bundle and the hero stand at once, then one card a frame; the passes and the hero's other pages wait until the window stands.
 	-- All of it at once held the picture for 0.2 s on every opening (2026-12-23)
 	task.spawn(function()
 		for i, make in rest do
-			task.wait(if i == #boostList + 1 and not (type(args) == "table" and args.Section) then 0.4 else 0)
+			task.wait(if i == #sides + #boostList + 1 and not (type(args) == "table" and args.Section) then 0.4 else 0)
 			if not api.IsCurrent() then
 				return
 			end
