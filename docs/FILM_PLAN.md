@@ -7,7 +7,7 @@ This replaces the timings and the scale of every older storyboard. Stories, char
 ## 1. How every film is shot
 
 1. **Structure.** Establishing shot, approach, action, a held breath (0.6 to 1.0 s of near silence and stillness), payoff, hero shot, settle. Never open on the payoff.
-2. **Shot length.** 1.2 to 3.6 s each. An action insert may be 0.5 to 0.8 s, never two in a row. If a beat cannot be read in its time, it gets more time or it goes.
+2. **Shot length.** 1.2 to 3.6 s each. An action insert may be 0.5 to 0.8 s, never two in a row. If a beat cannot be read in its time, it gets more time or it goes. Owner, 2026-12-22, having watched them all: "slow down some of the cutscenes, they go by a bit fast". `Film.new{ Pace, Least }` does that without touching a key: `Pace` stretches the whole film (1.2 = a fifth longer), `Least` is the shortest a shot may be in real seconds. A whole film keeps `Least` at 1.2 or more.
 3. **Every shot moves**, with one named move: crane, dolly, truck, arc, push, whip, follow, point of view, hand-held. The move is already under way at the cut. Something passes close to the lens (under 12 studs) at least once a film, so the speed and the depth can be felt.
 4. **Scale.** The set is at least 600 studs across with three depths: near the lens, the action, the horizon (landmarks 1,000+ studs away). At least one shot has the avatar under 8 % of the frame height, and at least one is a close-up of the avatar's face or hands. Heroic things are huge: statues 150+ studs, monsters 250+, gates 300+.
 5. **Lenses.** 20 to 28 mm for scale, 35 for action, 65 to 85 for faces and hands. A push or a zoom on the payoff.
@@ -32,25 +32,27 @@ This replaces the timings and the scale of every older storyboard. Stories, char
 
 ## 3. The films
 
+Lengths as measured in Play on 2026-12-22, after the owner's "slow down some of the cutscenes".
+
 | # | Film | Whole / short | Set | What nobody forgets |
 |---|---|---|---|---|
-| 1 | Stolen: the fall, up to the pick | 26 s / 9 s | Storm Front, then the section's crash plain | the camera climbing up a 250-stud storm monster in three lightning flashes |
+| 1 | Stolen: the fall, up to the pick | 38 s / 12.7 s | Storm Front, then the section's crash plain | the camera climbing up a 250-stud storm monster in three lightning flashes |
 | 2 | Break the storm: the pet reveal | seconds in the tier table below; short (about 45 %) from the second pet of a species | the crash plain, and from Epic a world of its own | each of the 13 tiers changes the whole sky in its own way |
-| 3 | Forged: new wings | 20 s (every tier is new once) / 8 s | Sky Forge | a colossal stone hand hammering the wings, three blows |
-| 4 | Fusion: a merge | 11 s / 5 s | Fusion sky | three comets of the same pet spiral into one |
-| 5 | Complete: an index page | 12 s | Hall of Wings | the camera racing down a hall of giant pet statues that light up one after another |
-| 6 | Special delivery: a gift pet | 12 s / 5 s | Gift sky | a gift the size of a house falls through the clouds like a meteor |
-| 7 | Upgrade: Workshop beats | first of each kind 8 s / 2.5 s | the hub's Workshop, wide | the Workshop itself working like a huge machine |
-| 8 | Take-off: the launch | 4.5 s (Perfect 6 s) / 3 s | the real launch pad | the sky opening in a ring as the player breaks through |
-| 9 | New horizon: a section seen the first time | 7 s | the real section | the camera flying ahead through the new land and back to the player |
-| 10 | Homecoming: the flight home | 6 s / 3 s | the real hub from the air | the player's own pets running to meet the new one |
-| 11 | Opening: the first join | 20 s | the real map | the whole corridor, sky to space, in one long shot |
+| 3 | Forged: new wings | 26.5 s (every tier is new once) / 9.7 s | Sky Forge | a colossal stone hand hammering the wings, three blows |
+| 4 | Fusion: a merge | 14.4 s / 6.9 s | Fusion sky | three comets of the same pet spiral into one |
+| 5 | Complete: an index page | 17 s | Hall of Wings | the camera racing down a hall of giant pet statues that light up one after another |
+| 6 | Special delivery: a gift pet | 17.8 s / 8.8 s | Gift sky | a gift the size of a house falls like a meteor through the holes of three rings of cloud |
+| 7 | Upgrade: Workshop beats | first of each kind 11 to 12 s / 3 s; the machine's new look 10.8 s | the hub's Workshop, wide | the Workshop itself working like a huge machine |
+| 8 | Take-off: the launch | 8.1 s (Perfect) / 3.6 s | the real launch pad | the sky opening in a ring as the player breaks through |
+| 9 | New horizon: a section seen the first time | 8.7 s | the real section | the camera flying ahead through the new land and back to the player |
+| 10 | Homecoming: the flight home | 7.5 s / 3.4 s | the real hub from the air | the player's own pets running to meet the new one |
+| 11 | Opening: the first join | 20.7 s | the real map | the whole corridor, sky to space, in one long shot |
 | 12 | A sky event arrives (Solar Flare, Zeus Storm, Eclipse) | about 9 s in the hub, the hit after 4.15 to 4.35 s; elsewhere the sky alone, 11 s, no film camera | the real hub from 126 studs up, over the temple gate, and a painted sky per event (`assets/sky_events`) | the light goes off his face, he leaps over the gate; a far lens finds him small under the sun (the storm, the black moon) in the valley between the sections, and it bursts; from ahead of him the wall of light throws him over and sweeps on over the hub; he dives home through it |
-| 13 | The tree takes wing: a level bought on the Sky Tree, and walking up to it | a group's first level: 10.3 s / 4 s; every new look of the wings: 13.3 s, because they first close round him and open on a new sky (both Cine/SetsTree); any other level 2.8 s; the first visit 4 s / 2 s (Cine/TreeFilm) | the big one a world of its own over the cloud sea; the small one and the visit the real hub round the tree | the window's own wings as giants: hundreds of studs wide behind him, or unfolding out of the tree over the whole hub at night |
+| 13 | The tree takes wing: a level bought on the Sky Tree, and walking up to it | a group's first level: 10.3 s / 4 s; every new look of the wings: 13.3 s, because they first close round him and open on a new sky (both Cine/SetsTree); any other level about 3.2 s; the first visit 5 s / about 2.2 s (Cine/TreeFilm) | the big one a world of its own over the cloud sea; the small one and the visit the real hub round the tree | the window's own wings as giants: hundreds of studs wide behind him, or unfolding out of the tree over the whole hub at night |
 
 ### The 13 tiers, each one a world of its own
 
-One identity per tier, used everywhere that tier shows: the reveal film's world, the moving background of its cards and stat card, its effects in the pen and in flight, its name tag. A player must be able to tell the tier from the movement alone, with the colours taken away.
+One identity per tier, used everywhere that tier shows: the reveal film's world, the moving background of its cards and stat card, its effects in the pen and in flight, its name tag. A player must be able to tell the tier from the movement alone, with the colours taken away. The seconds in the table are the world's scene seconds; it plays 15 % slower up to Legendary and 6 % slower above (Pace in Pets/RevealFilm), and the knocks before it come on top: a whole reveal takes PetsConfig `RevealSeconds`, 20.7 s for Common to 46.9 s for Secret.
 
 | Tier | Identity | Reveal world (seconds) | Moving card background | In the world |
 |---|---|---|---|---|
@@ -79,24 +81,7 @@ Repeat rule for the core loop: films 1, 2 and 10 play every run, so their short 
 
 Beds (loops): BedStorm, BedSky, BedForge, BedTemple, BedVoid, RainLoop, EmbersLoop. Risers: RiserShort 1.5 s, RiserLong 4 s, RiserReverse. Hits: HitSub, HitBoom, HitBraam, HitMetal (a colossal anvil), HitGlass (the sky cracking), HitThunder1, HitThunder2, HitCrater, HitMagic. Air: WhooshFast, WhooshBig, WhooshLow, WhooshBy, WhipPan. Creatures: MonsterGrowl, MonsterRoar, MonsterBreath, PetYelp, PetJoy, SpiritCall. Bodies and things: FeatherFlutter, WingUnfurl, WingSlam, ClothRush, RockDebris, ChainRattle, MoltenPour, StoneRise, GateOpen, RibbonUnwrap, GiftFall, CrowdPets. Magic: SparkleRise, ChoirHit, ChoirSwell, HarpGliss, BellToll, CrystalRing, TimeStop, TimeResume, TornadoLoop, FireWings. Music cues: CueCalm, CueDread, CueChase, CueAftermath, CueForge, CueHero, CueWonder, CueEpic, CueLegendary, CueMythic, CueSecret, CueFusion, CueGift, CueHome.
 
-## 5. Who edits what
-
-| Helper (lock name) | Films | Files |
-|---|---|---|
-| `rescue` | 1 | Pets/WakeReveal, WakeSets, StormClouds, CutsceneArt, UI/RescueUI, CutsceneClient, `WakeSeconds` in PetsConfig |
-| `reveal` | 2: the shared part and Common to Mythic | Pets/RevealFilm (new), Pets/RevealWorlds/Common .. Mythic (new), RevealStage, RevealBeats, GroundReveal, SizeBeat, UI/RevealUI, `RevealSeconds` in PetsConfig |
-| `worlds` | 2: Sacred to Secret | Pets/RevealWorlds/Sacred .. Secret (new) |
-| `hubfilms` | 3, 4, 5, 6 | Cine/Scenes, Cinematics, Cine/Sets* (new), UI/CineUI |
-| `flightfilms` | 8, 9, 10, 11 and the flight's moments (ring, golden ring, dash, storm tumble, low stamina) | FlightClient, UI/LaunchUI, Tutorial/*, Flight/HubAmbience, CorridorVFXClient, new Cine/*Film modules |
-| `sound` | all | shared/AudioConfig, AudioController, assets/audio/* |
-| `workshop` | 7 (after its model) | Cine/WorkshopBeat, Workshop files |
-| `tiers` | the tiers outside the films | UI/TierScene (new: the moving backgrounds), Pets/TierAura (new: effects in the world); wires them in after `petanim` |
-| `petanim` | pet motion | Pets/PetLife, PetMenuLife, PetPenLife, PetStyles*, PetVFX, PetVisualController, UI/PetsScreen, UI/IndexScreen |
-| coordinator | 12, text, HUD, pill, rewards, popups, Sky Tree | Cine/EventFilm (new), Flight/EventArrival (new), EventSky, SkyMotion, shared/UI/UITheme, Film, HUDController, DynamicHUDController, the other UI files |
-
-A change needed in someone else's file goes in the report, not in the file.
-
-## 6. Checks before a film counts as made
+## 5. Checks before a film counts as made
 
 - It plays from its real trigger in Play (a real landing, a real purchase), whole and short, PC 16:9 and phone 20:9, with 0 script errors.
 - A contact sheet with every shot at its first, middle and last tenth. Each frame is looked at for: the hero out of frame, something in front of the lens, an empty background, the edge of the set showing, clipping bodies, unreadable action.

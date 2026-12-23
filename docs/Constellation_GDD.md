@@ -132,4 +132,4 @@ Because `VIP (+25% Luck)`, `15-Min +100% Luck Potion`, and `Server Sky Event` mo
 
 ### 6E. Audio Craft Rules (`AudioClient.luau`)
 - **Two-Element Hit Rule:** Pair every Star Ring, pickup, and impact with 1 low body thump + 1 bright celestial chime. Vary repeat SFX with `0.93–1.09` `PlaybackSpeed` jitter and `+0.05–0.06` pentatonic pitch climbs on streaks.
-- **Mix Breathing & Mobile Perf:** Schedule `18–35s` ambient music rest gaps, duck ambient beds `-6 dB` (`0.25s` release) during launches and cutscenes, and force `SoundService.AcousticSimulationEnabled = false` on mobile/low quality.
+- **Mix Breathing & Mobile Perf:** The music never rests and is never ducked (owner, 2026-12-22: "the music dims at certain points"; this replaces the `18–35s` gaps and the `-6 dB` ducking); force `SoundService.AcousticSimulationEnabled = false` on mobile/low quality.
