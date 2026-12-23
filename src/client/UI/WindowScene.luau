@@ -6,7 +6,8 @@
 --                                             (ScreenManager), and behind a popup it suits; Solar, Storm or Eclipse: the
 --                                             strip of sky behind a sky event's banner; Luck: clouds and clovers over a
 --                                             lucky find's own colours; nil for a name it does not know
---   WindowScene.Section(frame, id, corner)    a section of the sky seen from the air: wing cards, the index's places
+--   WindowScene.Section(frame, id, corner, view)   a section of the sky seen from the air: wing cards, the index's places, the
+--                                             arrival card, the launch card (view "Low")
 --   WindowScene.Strip(frame, name, corner, shape)   ToastSky, ToastGreen, ToastGold, ToastRed or a pet's rarity: weather
 --                                             blowing through a strip as wide as its words; shape = width / height
 --   WindowScene.Veil(frame, color, corner, turn, keys)   the shade between a world and the writing on it
@@ -19,12 +20,10 @@ local UITheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 
 local WindowScene = {}
 
+local PLACE = {} -- a cut-out piece: its middle, width and height in the painting
 for name, a in SceneArt do
 	TierArt[name] = a
-end
-for n = 1, 12 do -- the sections' paintings (tools/art/zone_art.py)
-	local name = string.format("zone_sky_%02d", n)
-	TierArt[name] = { name, 0, 0, 1024, 440, 1, 1 }
+	PLACE[name] = { a[8], a[9], a[10], a[10] and a[10] * a[5] / a[4] }
 end
 
 TierArt.clover = { "icon_luck", 0, 0, 256, 256, 1, 1 }
@@ -36,11 +35,18 @@ local sin, cos, pi, floor, min = math.sin, math.cos, math.pi, math.floor, math.m
 local NONE = { 255, 255, 255, 0 } -- no light behind a pet: there is none
 local H = 683 / 1024 -- the paintings' height in their own widths
 
--- Pets: a pasture in the sky. Islands and clouds sail past at three depths, behind the two trees, whose crowns sway
+-- Pets: a pasture in the sky. Islands and clouds sail past at three depths, behind the two trees, which sway. Built of blocks since
+-- 2026-12-23 (owner, of the covers' clouds: "is there a way to implement a similar look?"; zone_scenes.py, ui_scenes.py pasture)
 local function sail(secs, y, bob, from) -- across the sky from the right, rising and sinking a little
 	return function(t, i)
 		return 1.2 - 1.4 * fr(t / secs + from + i / 2), y + bob * wave(t, 7 + from * 5, from + i * 0.4)
 	end
+end
+local function tree(name, side, secs, from) -- it stands at the picture's edge (side 0 left, 1 right) and sways about its foot
+	local q, k = PLACE[name], 0.8
+	return { name, on = true, w = k * q[3], x = side + k * (q[1] - side), y = q[2] + q[4] / 2, pv = { 0, -k * q[4] / 2 }, move = function(t)
+		return nil, nil, 0.6 * wave(t, secs, from)
+	end }
 end
 WORLDS.WindowPets = { rank = 50, still = 12, lit = NONE,
 	cam = function(t)
@@ -51,17 +57,13 @@ WORLDS.WindowPets = { rank = 50, still = 12, lit = NONE,
 		{ "rays", on = true, w = 1.3, x = 0.98, y = -0.02, a = 0.4, c = { 255, 250, 190 }, move = function(t)
 			return nil, nil, t * 2.2
 		end },
-		{ "isle_shroom", on = true, w = 0.075, c = { 206, 240, 240 }, a = 0.9, n = 2, move = sail(170, 0.32, 0.004, 0.16) },
-		{ "isle_cloud", on = true, w = 0.2, a = 0.8, n = 2, move = sail(130, 0.2, 0.003, 0.4) },
-		{ "isle_temple", on = true, w = 0.15, n = 1, move = sail(96, 0.235, 0.008, 0.62) },
-		{ "isle_cloud", on = true, w = 0.34, n = 2, move = sail(64, 0.36, 0.006, 0.1) },
-		{ "isle_tree", on = true, w = 0.19, n = 1, move = sail(74, 0.29, 0.012, 0.28) },
-		{ "tree_l", on = true, w = 0.1491, x = 0.0745, y = 0.4722 * H, move = function(t)
-			return nil, nil, 0.9 * wave(t, 5.3)
-		end },
-		{ "tree_r", on = true, w = 0.1224, x = 0.9388, y = 0.5332 * H, move = function(t)
-			return nil, nil, 0.9 * wave(t, 4.7, 0.4)
-		end },
+		{ "pets_wild", on = true, w = 0.06, c = { 206, 240, 246 }, n = 2, move = sail(170, 0.3, 0.004, 0.16) },
+		{ "pets_puff", on = true, w = 0.13, n = 2, move = sail(130, 0.17, 0.003, 0.4) },
+		{ "pets_home", on = true, w = 0.12, n = 1, move = sail(96, 0.235, 0.008, 0.62) },
+		{ "pets_puff", on = true, w = 0.24, n = 2, move = sail(64, 0.34, 0.006, 0.1) },
+		{ "pets_wild", on = true, w = 0.15, n = 1, move = sail(74, 0.27, 0.012, 0.28) },
+		tree("pets_treel", 0, 5.3, 0),
+		tree("pets_treer", 1, 4.7, 0.4),
 		{ "petal", on = true, w = 0.024, n = 11, move = function(t, i) -- petals on the wind
 			local q = fr(t / (13 + 5 * rnd(i)) + rnd(i + 4))
 			return -0.05 + 1.1 * q, 0.1 + 0.45 * rnd(i + 9) + 0.1 * sin(q * 9 + i), 60 * sin(q * 14 + i) + i * 50, nil, 0.6 + 0.8 * rnd(i + 2), floor(t * 8 + i * 3) % 8
@@ -74,9 +76,10 @@ WORLDS.WindowPets = { rank = 50, still = 12, lit = NONE,
 	},
 }
 
--- Index: the library above the clouds. Books fly from shelf to shelf, loose pages rise, the lamps flicker, stars blink
-local LAMP = { { 0.221, 0.306, 0.17 }, { 0.267, 0.417, 0.12 }, { 0.305, 0.5, 0.08 }, { 0.78, 0.306, 0.17 }, { 0.728, 0.417, 0.12 }, { 0.694, 0.5, 0.08 } }
-local STAR = { { 0.383, 0.081 }, { 0.597, 0.161 }, { 0.661, 0.049 }, { 0.399, 0.265 }, { 0.543, 0.297 }, { 0.47, 0.13 } }
+-- Index: the library above the clouds, of blocks like the pasture. Books fly from shelf to shelf, loose pages rise, the lamps flicker,
+-- stars blink. LAMP: as zone_scenes.py prints it
+local LAMP = { { 0.2192, 0.2629, 0.126 }, { 0.2692, 0.2869, 0.096 }, { 0.3073, 0.3044, 0.082 }, { 0.7808, 0.2629, 0.126 }, { 0.7308, 0.2869, 0.096 }, { 0.6927, 0.3044, 0.082 } }
+local STAR = { { 0.383, 0.1 }, { 0.597, 0.161 }, { 0.62, 0.105 }, { 0.399, 0.225 }, { 0.543, 0.21 }, { 0.47, 0.075 } }
 local function flier(secs, y, from, back, beat) -- a book: it climbs on each beat of its covers
 	return function(t)
 		local q = fr(t / secs + from)
@@ -100,28 +103,29 @@ WORLDS.WindowIndex = { rank = 50, still = 5, lit = NONE,
 			local s = floor(t / 7)
 			return 0.62 - 0.3 * q + 0.1 * rnd(s), 0.08 + 0.13 * q + 0.06 * rnd(s + 3), 156, q < 1 and sin(q * pi) or 0
 		end },
-		{ "cloud_near", on = true, w = 0.5, c = { 128, 112, 236 }, a = 0.55, n = 2, move = function(t, i)
-			return 0.12 + 0.76 * fr(t / 60 + i / 2), 0.5, nil, ends(fr(t / 60 + i / 2), 0.2)
+		{ "index_puff", on = true, w = 0.12, a = 0.9, n = 2, move = function(t, i) -- between the farthest pillars
+			local q = fr(t / 60 + i / 2)
+			return 0.385 + 0.23 * q, 0.235 + 0.05 * i, nil, ends(q, 0.2)
 		end },
-		{ "book", on = true, w = 0.075, c = { 170, 160, 230 }, move = flier(15, 0.3, 0.1, true, 1.5) },
-		{ "page1", on = true, w = 0.035, c = { 226, 214, 240 }, n = 3, move = function(t, i)
+		{ "index_book", on = true, w = 0.07, c = { 190, 180, 236 }, move = flier(15, 0.3, 0.1, true, 1.5) },
+		{ "index_page", on = true, w = 0.032, c = { 226, 214, 240 }, n = 3, move = function(t, i)
 			local q = fr(t / 12 + i / 3)
 			return 0.36 + 0.14 * i + 0.03 * sin(q * 12 + i), 0.56 - 0.5 * q, q * 300 + i * 90, ends(q, 0.18), 1 - 0.3 * q
 		end },
 		{ "glow", on = true, w = 1, c = { 255, 190, 96 }, n = 6, move = function(t, i) -- each lamp breathes and gutters
 			local l = LAMP[i + 1]
-			return l[1], l[2] * H, nil, 0.6 + 0.1 * wave(t, 1.7, i * 0.3) + 0.06 * wave(t, 0.37, i * 0.7), l[3] * 1.15
+			return l[1], l[2], nil, 0.42 + 0.1 * wave(t, 1.7, i * 0.3) + 0.06 * wave(t, 0.37, i * 0.7), l[3] * 1.5
 		end },
-		{ "book", on = true, w = 0.13, move = flier(11, 0.33, 0.55, false, 1.25) },
-		{ "book_side", on = true, w = 0.09, move = function(t)
+		{ "index_book", on = true, w = 0.12, move = flier(11, 0.33, 0.55, false, 1.25) },
+		{ "index_side", on = true, w = 0.07, move = function(t)
 			local q = fr(t / 14 + 0.3)
 			return 0.98 - 0.96 * q, 0.2 + 0.09 * sin(q * 7) + 0.008 * sin(t * 8), 9 * sin(t * 8) - 8, ends(q, 0.08)
 		end },
-		{ "page0", on = true, w = 0.055, n = 3, move = function(t, i)
+		{ "index_page", on = true, w = 0.05, n = 3, move = function(t, i)
 			local q = fr(t / 9 + i / 3 + 0.1)
 			return 0.1 + 0.4 * i + 0.04 * sin(q * 10 + i * 2), 0.66 - 0.66 * q, -q * 260 + i * 120, ends(q, 0.15)
 		end },
-		{ "scroll", on = true, w = 0.075, move = function(t)
+		{ "index_scroll", on = true, w = 0.085, move = function(t)
 			return 0.86 + 0.02 * wave(t, 9), 0.5 + 0.02 * wave(t, 5.5), 8 * wave(t, 7)
 		end },
 		{ "glow", on = true, w = 0.02, c = { 255, 224, 150 }, n = 9, move = function(t, i) -- golden dust
@@ -131,7 +135,7 @@ WORLDS.WindowIndex = { rank = 50, still = 5, lit = NONE,
 	},
 }
 
--- Wings: flying at full speed over the clouds. Everything streams out of the point the sun stands on
+-- Wings: flying at full speed over the clouds, of blocks like the pasture. Everything streams out of the point the sun stands on
 local VX, VY = 0.5, 0.28
 local function past(secs, turn, size, k0) -- out from the sun along its own line, faster and larger the nearer it comes
 	return function(t, i)
@@ -164,8 +168,8 @@ WORLDS.WindowWings = { rank = 50, still = 3, lit = NONE,
 			local r = 0.06 + 0.75 * q * q
 			return VX + r * cos(a), VY + r * sin(a), a * 180 / pi, ends(q, 0.2), 0.3 + 1.1 * q * q
 		end },
-		{ "cloud_near", on = true, w = 0.4, n = 6, move = past(4.2, below, 1, 0.06) },
-		{ "cloud_near", on = true, w = 0.75, a = 0.9, n = 3, move = past(2.9, below, 1, 0.05) },
+		{ "road_puff", on = true, w = 0.24, n = 6, move = past(4.2, below, 1, 0.06) },
+		{ "road_puff", on = true, w = 0.44, n = 3, move = past(2.9, below, 1, 0.05) },
 		{ "feather", on = true, w = 0.12, n = 3, move = function(t, i)
 			local x, y, _, a, k = past(3.4, function(j, s)
 				return 2 * pi * rnd(j * 9 + s)
@@ -175,24 +179,24 @@ WORLDS.WindowWings = { rank = 50, still = 3, lit = NONE,
 	},
 }
 
--- Workshop: the wing maker's forge. Two wheels turn into each other under the arch, embers and feathers of heat rise
+-- Workshop: the wing maker's forge, of blocks like the pasture. Two wheels turn into each other under the arch, embers and feathers of heat rise
 local HOT = { 0.5, 0.607 }
 local GX, GY, GW, GD = 0.375, 0.115, 0.23, 212 -- the large wheel, and where from it the small one stands (degrees)
-local SW = GW * 250 / 290 -- both have teeth of one size, 12 and 10 of them
-local REACH = (145 + 125 - 26) / 290 * GW -- from middle to middle with the teeth in each other
+local SW = GW * PLACE.forge_gear1[3] / PLACE.forge_gear0[3] -- both have teeth of one size, 12 and 10 of them
+local REACH = 11.1 / 13.4 * GW -- from middle to middle with the teeth in each other
 WORLDS.WindowWorkshop = { rank = 50, still = 2, lit = NONE,
 	cam = function(t)
 		return 0.006 * wave(t, 19), 0.005 * wave(t, 14, 0.2), 1.03
 	end,
 	back = {
 		{ cover = "scene_forge", at = 0.8 },
-		{ "gear1", on = true, w = GW * 1.5, x = 0.665, y = 0.1, c = { 92, 48, 58 }, move = function(t) -- a great one far back in the dark
+		{ "forge_gear1", on = true, w = GW * 1.5, x = 0.6, y = 0.1, c = { 92, 48, 58 }, move = function(t) -- a great one far back in the dark
 			return nil, nil, -t * 5
 		end },
-		{ "gear1", on = true, w = SW, c = { 206, 158, 120 }, x = GX - REACH * cos(GD * pi / 180), y = GY - REACH * sin(GD * pi / 180), move = function(t)
+		{ "forge_gear1", on = true, w = SW, c = { 226, 190, 170 }, x = GX - REACH * cos(GD * pi / 180), y = GY - REACH * sin(GD * pi / 180), move = function(t)
 			return nil, nil, -1.2 * t * 16 + 2.2 * (GD - 180)
 		end },
-		{ "gear0", on = true, w = GW, x = GX, y = GY, c = { 214, 160, 130 }, move = function(t)
+		{ "forge_gear0", on = true, w = GW, x = GX, y = GY, c = { 226, 190, 170 }, move = function(t)
 			return nil, nil, t * 16
 		end },
 		{ "puff_storm", on = true, w = 0.5, c = { 255, 130, 90 }, a = 0.4, n = 3, move = function(t, i) -- smoke, lit from below
@@ -236,7 +240,10 @@ WORLDS.WindowAutoDelete = { rank = 50, still = 3, lit = NONE,
 	},
 }
 
--- the twelve sections: the camera glides along the painting, with what blows there
+-- the twelve sections (owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the game, even if its not
+-- clouds"): the sky of blocks one flies through there, taken apart (tools/art/zone_scenes.py). Farthest is the painting with its
+-- light; things float before it, a bank stands on either side, heaps drive by at the foot, single blocks tumble in the air. The
+-- camera glides from side to side, and the nearer a thing is, the faster it passes. AIR: what blows there
 local function rising(art, w, c, n, secs)
 	return { art, w = w, c = c, n = n, move = function(t, i)
 		local q = fr(t / (secs * (0.8 + 0.5 * rnd(i))) + rnd(i + 3))
@@ -263,17 +270,12 @@ local function shooting(c, secs)
 		return 0.7 - 1.5 * q, -0.6 + 0.6 * rnd(s + i) + 0.6 * q, 158, q < 1 and sin(q * pi) or 0
 	end }
 end
-local function sailing(art, w, c, y, secs, a)
-	return { art, w = w, c = c, a = a, n = 2, move = function(t, i)
-		return 1.1 - 2.2 * fr(t / secs + i / 2), y + 0.03 * wave(t, 6, i / 2)
-	end }
-end
 local AIR = {
-	{ sailing("cloud_mid", 0.7, nil, 0.34, 26, 0.95), falling("feather", 0.17, nil, 3, 9) },
-	{ sailing("cloud_mid", 0.75, { 255, 214, 240 }, 0.36, 24, 0.95), twinkling("glint", 0.16, { 255, 240, 170 }, 6) },
+	{ falling("feather", 0.17, nil, 3, 9) },
+	{ twinkling("glint", 0.16, { 255, 240, 170 }, 6) },
 	{ { "bolt0", w = 0.34, x = -0.3, y = -0.2, move = function(t)
 		return nil, nil, nil, flash(t, 9, 0.03)
-	end }, sailing("puff_storm", 0.8, { 190, 190, 255 }, 0.36, 24, 0.9), rising("glint", 0.09, { 140, 240, 255 }, 5, 8) },
+	end }, rising("glint", 0.09, { 140, 240, 255 }, 5, 8) },
 	{ shooting({ 200, 236, 255 }, 9), twinkling("glint", 0.13, nil, 7) },
 	{ twinkling("glint", 0.12, { 207, 230, 255 }, 7), rising("glow", 0.07, { 214, 228, 255 }, 6, 10) },
 	{ twinkling("glint", 0.15, { 255, 214, 120 }, 7), rising("glow", 0.1, { 255, 150, 240 }, 5, 9) },
@@ -285,17 +287,96 @@ local AIR = {
 		local a, r = i * 2.1 + 7 * q, 0.62 * (1 - q)
 		return r * cos(a), -0.05 + r * sin(a) * 0.8, t * 60, ends(q, 0.15), 0.4 + r
 	end } },
-	{ sailing("cloud_mid", 0.75, { 255, 238, 206 }, 0.36, 26, 0.95), falling("feather", 0.17, { 255, 236, 180 }, 4, 9) },
+	{ falling("feather", 0.17, { 255, 236, 180 }, 4, 9) },
 	{ twinkling("glint", 0.16, { 255, 224, 192 }, 8), shooting({ 255, 236, 214 }, 9) },
 }
+-- what floats before the sky { piece, { its places: across, down, size }, how much faster than the sky it passes, turned over }
+local isle, shrine, rock = { "isle", { { 0.245, 0.14, 1.15 }, { 0.36, 0.215, 0.36 } }, 0.02 }, { "shrine", { { 0.33, 0.115, 1.3 }, { 0.14, 0.19, 0.8 } }, 0.02 }, { "rock", { { 0.3, 0.17, 1.1 } }, 0.02 }
+local FLOATS = {
+	{ isle, { "isle", { { 0.755, 0.15, 1 } }, 0.025, true } },
+	{ { "puff", { { 0.64, 0.215, 1.2 }, { 0.32, 0.29, 0.8 } }, 0.02 } },
+	{},
+	{ { "moon", { { 0.4, 0.175, 1.2 } }, 0.02 } },
+	{},
+	{},
+	{ rock, { "rock2", { { 0.72, 0.1, 1.2 }, { 0.62, 0.25, 0.6 } }, 0.025 } },
+	{},
+	{ { "ring", { { 0.29, 0.265, 1 }, { 0.72, 0.285, 0.8 }, { 0.415, 0.06, 0.55 } }, 0.025 } },
+	{ rock, { "rock", { { 0.71, 0.22, 0.9 } }, 0.025, true } },
+	{ shrine, { "shrine", { { 0.68, 0.1, 1 }, { 0.86, 0.2, 1.4 } }, 0.025, true } },
+	{},
+}
+local STAR_Y = 0.1453 -- where what a sky is about stands, a third of the way down the painting
+-- the light on the single blocks there
+local HEAPS = { { 255, 255, 255 }, { 255, 206, 232 }, { 120, 150, 240 }, { 206, 220, 255 }, { 190, 200, 244 }, { 206, 120, 240 }, { 255, 140, 96 }, { 214, 238, 255 }, { 150, 96, 226 }, { 150, 92, 206 }, { 255, 232, 196 }, { 150, 236, 226 } }
 for n = 1, 12 do
-	local back = { { pan = string.format("zone_sky_%02d", n), move = function(t)
-		return 0.5 + 0.42 * wave(t, 38, n * 0.17)
-	end } }
-	for _, l in ipairs(AIR[n]) do
+	local key = string.format("zone_%02d_", n)
+	local function side(t) -- where the camera is on its way from side to side, -1 .. 1
+		return wave(t, 38, n * 0.17)
+	end
+	-- at: a card flatter than the painting keeps its middle; 9 and 10 keep the foot, or their bright horizon lies on the card's edge
+	local back = { { cover = string.format("zone_sky_%02d", n), at = (n == 9 or n == 10) and 1 or 0.4 } }
+	local function add(l)
 		back[#back + 1] = l
 	end
-	WORLDS["Section" .. n] = { rank = 40, still = 2, lit = NONE, back = back }
+	for k, f in ipairs(FLOATS[n]) do
+		local spots, deep = f[2], f[3]
+		add({ key .. f[1], on = true, w = PLACE[key .. f[1]][3], n = #spots, flip = f[4], move = function(t, i)
+			local q, p = spots[i + 1], k * 0.37 + i * 0.23
+			return q[1] - deep * q[3] * side(t), q[2] + 0.006 * wave(t, 6 + 2 * i, p), 2 * wave(t, 9 + i, p), nil, q[3]
+		end })
+	end
+	for _, bank in ipairs({ "l", "r" }) do
+		local q = PLACE[key .. bank]
+		add({ key .. bank, on = true, w = q[3], move = function(t)
+			return q[1] - 0.045 * side(t), q[2] + 0.003 * wave(t, 11, n * 0.3)
+		end })
+	end
+	if n == 6 then -- the wings of the star beat slowly about its heart
+		local q = PLACE[key .. "wing"]
+		for _, s in ipairs({ 1, -1 }) do
+			add({ key .. "wing", on = true, w = q[3], x = 0.5, y = STAR_Y, flip = s < 0, pv = { s * (q[1] - 0.5), q[2] - STAR_Y }, move = function(t)
+				return nil, nil, s * (1 + 3 * wave(t, 6))
+			end })
+		end
+	end
+	local low = PLACE[key .. "drive"]
+	add({ key .. "drive", on = true, w = low[3], n = 2, move = function(t, i) -- drives by at the foot, the nearest of all
+		return 1.4 - 1.8 * fr(t / 72 + n * 0.21 + i / 2) - 0.07 * side(t), low[2] + 0.05 + 0.004 * wave(t, 7, i / 2)
+	end })
+	add({ "block", on = true, w = 0.03, c = HEAPS[n], n = 5, move = function(t, i)
+		local q = fr(t / (26 + 14 * rnd(i)) + rnd(i + 3))
+		return 1.1 - 1.2 * q, 0.06 + 0.32 * rnd(i + 5) + 0.02 * wave(t, 8, i * 0.3), 30 * sin(t * 0.3 + i), nil, 0.6 + 0.8 * rnd(i + 1), floor(t * 6 + i * 5) % 16
+	end })
+	local function sway(t)
+		return -0.018 * side(t), 0.008 * wave(t, 17, n * 0.3), 1.05
+	end
+	WORLDS["Section" .. n] = { rank = 40, still = 2, lit = NONE, cam = sway, back = back }
+	WORLDS["Section" .. n .. "Low"] = { rank = 40, still = 2, lit = NONE, cam = function(t) -- the launch card's head hides the top: what the sky is about stands nearer, under the slider and right of the words
+		local x, y = sway(t)
+		return x + 0.14, y + 0.42, 1.3
+	end, back = back }
+	-- a card higher than wide shows a third of it: there the camera glides along the whole painting, the air stays before the lens
+	local function glide(t)
+		return -0.6 * side(t), 0, 1
+	end
+	local tall = {}
+	for i, l in ipairs(back) do
+		tall[i] = l
+	end
+	for _, l in ipairs(AIR[n]) do
+		add(l)
+		local own = {}
+		for k, v in pairs(l) do
+			own[k] = v
+		end
+		own.move = function(t, i)
+			local x, y, r, a, k, f = l.move(t, i)
+			return (x or l.x) - glide(t), y or l.y, r, a, k, f
+		end
+		tall[#tall + 1] = own
+	end
+	WORLDS["Section" .. n .. "Tall"] = { rank = 40, still = 2, lit = NONE, cam = glide, back = tall }
 end
 
 -- Solar, Storm, Eclipse: the banner of a sky event (LuckBanner), four times as wide as high. The sun, the bolt or the
@@ -441,8 +522,8 @@ WORLDS.ToastRed = { rank = 45, still = 0.2, lit = NONE,
 
 -- the colours of each world's picture (top, middle, foot), measured: what shows until the picture itself is there
 local BASE = {
-	Pets = { "#67E0E7", "#A4E4C4", "#91D76B" }, Index = { "#221E89", "#3C3BAE", "#373D98" }, Wings = { "#60BEF1", "#D3E0E7", "#B3D1F3" },
-	Workshop = { "#4F1810", "#681F19", "#A74013" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
+	Pets = { "#3DBCF0", "#A7E0E1", "#B6EC91" }, Index = { "#544372", "#715B9C", "#514CA5" }, Wings = { "#3C89EC", "#BAD0F1", "#BED3F0" },
+	Workshop = { "#5B3133", "#5B2728", "#AE6843" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
 	Solar = { "#CA5029", "#DC7435", "#EC7B20" }, Storm = { "#352378", "#403472", "#5C3A99" }, Eclipse = { "#782D91", "#7B42AD", "#3B29A2" },
 }
 
@@ -463,9 +544,21 @@ function WindowScene.Mount(frame, name, corner)
 	return nil
 end
 
-function WindowScene.Section(frame, id, corner)
+-- Every section runs on the one clock since the game began (Phase 0), so it is never seen to start again
+function WindowScene.Section(frame, id, corner, view) -- view: "Low" behind the launch card's slider
 	-- a group since 2026-12-22: a cloud at the foot was cut square there and showed outside the card's round corners
-	return TierScene.Mount(frame, "Section" .. id, { Group = true, First = false, Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0 })
+	local m = TierScene.Mount(frame, "Section" .. id .. (view or ""), { Group = true, First = false, Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0, Phase = 0 })
+	local function shape()
+		local s = m.Frame.AbsoluteSize
+		m.Set("Section" .. id .. (view or if s.X < s.Y then "Tall" else ""))
+	end
+	function m.Go(other) -- to another section
+		id = other
+		shape()
+	end
+	m.Frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(shape) -- its own frame, not the one it lies in: that may live on after it
+	shape()
+	return m
 end
 
 function WindowScene.Strip(frame, name, corner, shape)
@@ -496,7 +589,7 @@ task.delay(8, function()
 	local keep = Instance.new("ScreenGui")
 	keep.Name, keep.ResetOnSpawn = "SceneKeep", false
 	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "fig_shop", "ray_soft", "pat_coin", "pat_note", "pat_clover", "pat_star", "pat_paw", "pat_tune", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
+	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "pets_bits", "scene_index", "index_bits", "scene_road", "road_bits", "scene_bits", "fig_shop", "ray_soft", "pat_coin", "pat_note", "pat_clover", "pat_star", "pat_paw", "pat_tune", "load_near", "scene_forge", "forge_bits", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
 		local im = Instance.new("ImageLabel") -- asked with the label itself, as UITheme does: an id alone answers Failure
 		im.Image = UITheme.image(name) or ""
 		pcall(function()

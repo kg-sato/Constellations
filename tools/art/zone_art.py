@@ -614,7 +614,7 @@ if __name__ == "__main__":
         import subprocess
         work = os.path.abspath(sys.argv[1])
         os.makedirs(work, exist_ok=True)
-        kinds = [k for k in ("icon", "scene") if k in sys.argv] or ["icon", "scene"]
+        kinds = [k for k in ("icon", "scene") if k in sys.argv] or ["icon"]  # (the section pictures come from zone_scenes.py since 2026-12-23)
         nums = [v for v in sys.argv[2:] if v.isdigit()] or [str(n) for n in SCENES]
         jobs = [subprocess.Popen([BLENDER, "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", work, k, *part], stdout=open(f"{work}/{k}{i}.log", "w"), stderr=subprocess.STDOUT)
                 for k in kinds for i, part in enumerate((nums[::2], nums[1::2])) if part]

@@ -55,7 +55,7 @@ local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
 -- suits so slim a strip; at least SKY_W of its 1024 px show at once. Later that day ("it looks a little cheaper"): from one
 -- section to the next each painting has its own side (SKY_SIDE of the pill), and a long pill shows more of it; stretched
 -- over the whole pill they were blown up into loose blocks
-local BAND = { 158, 178, 175, 196, 178, 196, 150, 196, 118, 196, 128, 150 }
+local BAND = { 290, 300, 200, 150, 140, 150, 150, 150, 150, 150, 205, 150 }
 local SKY_W, SKY_SIDE = 760, 0.6
 local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }

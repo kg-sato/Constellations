@@ -32,19 +32,21 @@ function DUMP2(name, t)
 		for i = 0, (type(s.n) == "table" and s.n[3] or s.n or 1) - 1 do
 			local a, b, c, d, e, f
 			if s.move then a, b, c, d, e, f = s.move(t, i) end
-			add(s.cover and "cover" or s.pan and "pan" or s.tile and "tile" or "sprite", s.cover or s.pan or s.tile or s[1], a, b, c, d, e, f, s.w or s.p, s.x, s.y, s.r, s.a, s.c and table.concat(s.c, ","), s.on, s.at, s.spin)
+			add(s.cover and "cover" or s.pan and "pan" or s.tile and "tile" or "sprite", s.cover or s.pan or s.tile or s[1], a, b, c, d, e, f, s.w or s.p, s.x, s.y, s.r, s.a, s.c and table.concat(s.c, ","), s.on, s.at, s.spin, s.flip, s.pv and s.pv[1], s.pv and s.pv[2])
 		end
 	end
 	return table.concat(out, "\\n")
 end
 """
-lua = T.Lua(T.block + "\n" + block + "\n_G.WORLDS = WORLDS\n" + DUMP)
-T.art.update({m[0]: (m[1], *map(int, m[2].split(","))) for m in re.findall(r'(\w+) = \{ "(\w+)", ([\d, ]+) \}', (T.ROOT / "src/client/UI/SceneArt.luau").read_text(encoding="utf-8"))})
+rows = re.findall(r'(\w+) = \{ "(\w+)", ([-\d., ]+) \}', (T.ROOT / "src/client/UI/SceneArt.luau").read_text(encoding="utf-8"))
+T.art.update({m[0]: (m[1], *map(int, m[2].split(",")[:6])) for m in rows})
+PLACES = "local PLACE = {" + "".join(f"{m[0]} = {{{','.join(q[6:])},{float(q[8]) * float(q[3]) / float(q[2])}}}," for m in rows if len(q := m[2].split(",")) > 8) + "}\n"
+lua = T.Lua(T.block + "\n" + PLACES + block + "\n_G.WORLDS = WORLDS\n" + DUMP)
 T.art["clover"] = ("icon_luck", 0, 0, 256, 256, 1, 1)
-T.art.update({f"zone_sky_{n:02d}": (f"zone_sky_{n:02d}", 0, 0, 1024, 440, 1, 1) for n in range(1, 13)})
 
 
 def scene(world, t, w, h, corner):
+    world += "Tall" if world.startswith("Section") and w < h else ""
     rows = [r.split("|") for r in lua.run(f'return DUMP2("{world}", {t})').split("\n")]
     cx, cy, ck = [float(v) for v in rows[0][1:]]
     im = Image.new("RGBA", (w, h))
@@ -53,7 +55,7 @@ def scene(world, t, w, h, corner):
 
     def put(pic, x, y, pw, ph, turn, alpha):
         T.stamp(im, pic, w * (.5 + cx) + (x - w / 2) * ck, h * (.5 + cy) + (y - h / 2) * ck, pw * ck, ph * ck, turn, alpha)
-    for kind, name, a, b, c, d, e, f, sw, sx, sy, sr, sa, sc, on, at, spin in rows[1:]:
+    for kind, name, a, b, c, d, e, f, sw, sx, sy, sr, sa, sc, on, at, spin, flip, px, py in rows[1:]:
         tex, x, y, aw, ah, across, high = T.art[name]
         col = tuple(int(float(v)) for v in sc.split(",")) if sc else (255, 255, 255)
         if kind == "pan":
@@ -81,7 +83,9 @@ def scene(world, t, w, h, corner):
                 u, ox, oy = paint
             W = float(sw) * u
         W *= T.num(e, 1)
-        put(T.picture(box, tex, col, W / aw, False), ox + T.num(a, T.num(sx)) * u, oy + T.num(b, T.num(sy)) * u, W, W * ratio, turn, T.num(d, 1) * T.num(sa, 1))
+        q, px, py = math.radians(turn), T.num(px), T.num(py)
+        mx, my = T.num(a, T.num(sx)) + px * math.cos(q) - py * math.sin(q), T.num(b, T.num(sy)) + px * math.sin(q) + py * math.cos(q)
+        put(T.picture(box, tex, col, W / aw, flip == "true"), ox + mx * u, oy + my * u, W, W * ratio, turn, T.num(d, 1) * T.num(sa, 1))
     mask = Image.new("L", (w * 2, h * 2), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w * 2 - 1, h * 2 - 1), corner * min(w, h) * 2, fill=255)
     out = Image.new("RGBA", (w, h))

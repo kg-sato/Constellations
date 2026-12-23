@@ -34,6 +34,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState")) -- its sounds
+local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 
 local LaunchUI = {}
@@ -122,12 +123,82 @@ end
 
 local updateVisibility
 
+local function calm()
+	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
+end
+
+---------------------------------------------------------------------------------------------------- the sky behind the slider
+-- 2026-12-23 (owner: "Have the launch power thing on the bottom left also display the animated background of each selected section
+-- and have it change dynamically depending on which, make sure it doesnt reset the animation each time"): the section he would
+-- land in moves behind the slider (WindowScene.Section). Each is made the first time it is wanted and only hidden afterwards, and
+-- all run on the game's one clock, so none starts again. Two at most are seen at once, however fast he drags: the next one comes up
+-- over the last, then the one he has reached by then; if he turns back on the way, it goes down again.
+local SKY_IN = 0.22 -- s
+local sky = {} -- [section] = its scene; Want, Under, Over = sections; K = how far the one on top has come up; Box, Veil, Dots
+
+local function wantSky(id) -- its picture and the next two are fetched and stay there while the card shows: a dot each that is all but clear
+	sky.Want = id
+	for i = 1, math.min(id + 2, #SectionLook) do
+		if sky.Box and not sky.Dots[i] then
+			local dot = Instance.new("ImageLabel")
+			dot.Name, dot.Image = "Dot" .. i, UITheme.image(string.format("zone_sky_%02d", i)) or ""
+			dot.Size, dot.ImageTransparency, dot.BackgroundTransparency, dot.Parent = UDim2.fromScale(0.004, 0.004), 0.98, 1, sky.Box
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			sky.Dots[i] = dot
+		end
+	end
+end
+
+local DAY = { [1] = true, [2] = true, [11] = true } -- the light skies: a dark shade turned their sun and clouds grey
+local function skyShade(id) -- the shade under the writing, in the section's own colour
+	return if DAY[id] then UITheme.shade(SectionLook[id][1], -0.15) else UITheme.shade(SectionLook[id][2], -0.35)
+end
+
+local function hideSky(m) -- paused as well: a scene that is only hidden would still be moved every frame
+	m.Frame.Visible = false
+	m.Pause()
+end
+
+local function stepSky(dt)
+	local want, under, over = sky.Want, sky[sky.Under], sky[sky.Over]
+	if over and over.Built then
+		local way = if want == sky.Over then 1 elseif want == sky.Under then -1 else 2.5 -- he has gone on already: quicker, so that it keeps up with a fast drag
+		sky.K = math.clamp(sky.K + way * dt / SKY_IN, 0, 1)
+		local k = sky.K * sky.K * (3 - 2 * sky.K)
+		over.Frame.GroupTransparency = 1 - k
+		for _, f in if calm() then {} else over.Steps do -- TierScene sees only a moment later that it is back: until then it is moved here
+			f(os.clock())
+		end
+		sky.Veil.BackgroundColor3 = skyShade(sky.Under or sky.Over):Lerp(skyShade(sky.Over), k)
+		if sky.K == 1 then
+			if under then
+				hideSky(under)
+			end
+			sky.Under, sky.Over = sky.Over, nil
+		elseif sky.K == 0 then
+			hideSky(over)
+			sky.Over = nil
+		end
+	elseif not over and want and want ~= sky.Under and sky.Dots[want].IsLoaded then
+		over = sky[want] or WindowScene.Section(sky.Box, want, 0.14, "Low")
+		sky[want], sky.Over, sky.K = over, want, 0
+		over.Frame.Visible, over.Frame.GroupTransparency, over.Frame.ZIndex = true, 1, 2
+		over.Play()
+		if under then
+			under.Frame.ZIndex = 1
+		end
+	end
+end
+
 ---------------------------------------------------------------------------------------------------- the launch bar
 -- 2026-12-23 (owner: "looks low quality again, the wings dont look the best and the UI doesnt really match"): the thrower's tube
 -- (TFA-24) with the edge of our own buttons. All sizes are shares of the tube's width.
 -- Only the picture bends: the marker stands at t ^ BEND, so it starts slowly, shoots up, and PERFECT is a fifth of the tube
 -- instead of an eighth. The bands' edges, names and timing are untouched.
 local BEND, TALL = 1.7, 4.54 -- the tube's height in widths
+-- how far from the tube's ends the marker's middle stops (owner, 2026-12-23: "has this outline of color for the moving part that
+-- goes beyond the pill border"): the marker, its light and all of its colour stay inside the tube's border
+local LAP = 0.2 / TALL
 local RGB = Color3.fromRGB
 local RUN = { { 0, RGB(40, 222, 110) }, { 0.14, RGB(74, 232, 96) }, { 0.28, RGB(190, 240, 58) }, { 0.44, RGB(255, 212, 48) }, { 0.64, RGB(255, 158, 48) }, { 0.84, RGB(255, 104, 78) }, { 1, RGB(255, 84, 92) } } -- top to foot
 local ZONES = { RGB(255, 92, 88), RGB(255, 158, 48), RGB(255, 210, 48), RGB(176, 238, 60), RGB(60, 232, 104) } -- the marker in each band
@@ -149,21 +220,24 @@ local function put(f, x, y, w, h)
 	f.Position, f.Size = UDim2.fromScale(0.5 + x, y), UDim2.fromScale(w, h / TALL)
 	return f
 end
+local function level(u) -- 0 = as low as the marker goes .. 1 = as high
+	return 1 - LAP - (1 - 2 * LAP) * u
+end
 local function markY(t)
-	return 1 - t ^ BEND
+	return level(t ^ BEND)
 end
 local function plus(c, n)
 	return RGB(math.min(255, c.R * 255 + n), math.min(255, c.G * 255 + n), math.min(255, c.B * 255 + n))
 end
 
-local function paint(i) -- the marker, the box behind it and the number in a band's colour (0 = the white of the blow)
+local function paint(i) -- the marker, its light in the tube and the number in a band's colour (0 = the white of the blow)
 	if B.Paint ~= i then
 		B.Paint = i
 		local c = ZONES[i] or C.White
 		el.Marker.UIGradient.Color = ColorSequence.new(c:Lerp(C.White, 0.55), c:Lerp(BLACK, 0.06))
-		el.Box.BackgroundColor3 = plus(c, 30)
+		el.Beam.BackgroundColor3 = plus(c, 60)
 		if i > 0 then
-			el.Readout.TextColor3, el.HeatLight.Color = plus(c, 40), c
+			el.Readout.TextColor3 = plus(c, 40)
 		end
 	end
 end
@@ -183,7 +257,6 @@ local function buildBar()
 		s.Color, s.Transparency, s.Parent = color, clear, f
 		return s
 	end
-	el.HeatLight = light(piece("Heat", 2, C.White, 0, 0.27), C.White, 1)
 	local tube, run = piece("Tube", 3, C.White, 1, 0.27), {}
 	for _, r in RUN do
 		table.insert(run, ColorSequenceKeypoint.new(r[1], r[2]))
@@ -194,15 +267,16 @@ local function buildBar()
 	WindowScene.Veil(bar, RGB(60, 10, 60), 0.27, 0, { 0, 1, 0.55, 1, 0.78, 0.89, 1, 0.72 }).ZIndex = 4 -- its far side
 	for i = 1, 5 do -- a line on every band's edge and one in the wide orange
 		local at = if i == 5 then 0.34 else LaunchUI.BandEdges[i + 1] ^ BEND
-		put(piece("LineLight", 5, C.White, 0.35), 0, 1 - at + 0.0286 / TALL, 1, 0.025)
-		put(piece("Line", 5, edge, 0.92), 0, 1 - at, 1, 0.032) -- the dark one last: on a small phone both fall on one row of pixels
+		put(piece("LineLight", 5, C.White, 0.35), 0, level(at) + 0.0286 / TALL, 1, 0.025)
+		put(piece("Line", 5, edge, 0.92), 0, level(at), 1, 0.032) -- the dark one last: on a small phone both fall on one row of pixels
 	end
 	put(piece("Streak", 6, C.White, 0.47, 0.5), -0.3, 0.4945, 0.14, TALL - 0.39)
 	el.Rim = UITheme.stroke(put(piece("Rim", 7, C.White, 0, 0.26), 0, 0.5, 0.964, TALL - 0.036), 0.037, C.White, Enum.ApplyStrokeMode.Border)
 	el.Rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	el.Flash = WindowScene.Veil(bar, C.White, 0.27, 90, { 0, 1, 0.3, 0.45, 0.5, 0, 0.52, 1, 1, 1 }) -- a white front with a tail: stepHit runs it down the tube
 	el.Flash.ZIndex, el.Flash.Visible = 8, false
-	el.Box = piece("Box", 9, C.White, 0.47, 0.19)
+	el.Beam = WindowScene.Veil(bar, C.White, 0.27, 90, { 0, 1, 0.38, 1, 0.46, 0.45, 0.54, 0.45, 0.62, 1, 1, 1 }) -- the marker lights the tube about it: a light in the tube's own shape, which stepBar slides along with it
+	el.Beam.ZIndex = 9
 	el.Marker = piece("Marker", 10, C.White, 1, 0.5)
 	UITheme.gradient(el.Marker, ZONES, 90)
 	UITheme.outline(el.Marker, { Dark = edge, LightAlpha = 0 })
@@ -215,10 +289,6 @@ local function buildBar()
 		bits[i] = { F = f, T = 0 }
 	end
 	lastBand, B.Paint = 0, nil
-end
-
-local function calm()
-	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
 end
 
 local function kick(x, y)
@@ -261,18 +331,18 @@ local function stepHit(now, dt)
 	if h.Timing == "Miss" then -- it loses its hold and drops to the foot
 		h.V = (if first then -0.9 else h.V) + 14 * dt
 		h.Y += h.V * dt
-		if h.Y >= 1 then
-			h.Y = 1
+		if h.Y >= level(0) then
+			h.Y = level(0)
 			if h.V > 0.6 then
 				h.Land = now
-				burst(4, 1)
+				burst(4, h.Y)
 				kick(0, 0.35 * h.V)
 				State.PlaySfx("BodyThud", { Volume = math.min(0.4, 0.12 * h.V), Pitch = 1.2 })
 			end
 			h.V = if h.V > 0.6 then -0.34 * h.V else 0
 		end
 		local flat = if h.Land then math.exp(-11 * (now - h.Land)) else 0
-		return h.Y, 1 + 0.2 * flat, 1 - 0.45 * flat, math.min(h.Band, bandIndex(math.clamp(1 - h.Y, 0, 1) ^ (1 / BEND)))
+		return h.Y, 1 + 0.2 * flat, 1 - 0.45 * flat, math.min(h.Band, bandIndex(math.clamp((level(0) - h.Y) / (1 - 2 * LAP), 0, 1) ^ (1 / BEND)))
 	end
 	local best = h.Timing == "Perfect"
 	if first then
@@ -314,6 +384,7 @@ end
 
 local function stepBar(dt)
 	local now, still = os.clock(), calm()
+	stepSky(dt)
 	if show and now - show.T0 > GONE then
 		clearShow()
 		updateVisibility()
@@ -351,11 +422,11 @@ local function stepBar(dt)
 	local leaving = if show then now - show.T0 - (if show.Timing == "Miss" then FELL else LEAVE) else 0
 	jy += 1.2 * off - (if leaving <= 0 then 0 elseif still then 2 else 1.3 * math.min(1, leaving / (GONE - STAY)) ^ 2)
 	el.Timing.Position = barAt + UDim2.fromScale(jx * gui.AbsoluteSize.Y / gui.AbsoluteSize.X, jy)
-	put(el.Marker, 0, y, 1.2 * sx, 0.27 * sy)
-	put(el.Box, 0, y, 1.52 * sx, 0.62 * sy)
+	put(el.Marker, 0, y, math.min(0.84 * sx, 0.9), 0.27 * sy)
+	el.Beam.UIGradient.Offset = Vector2.new(0, y - 0.5)
 	put(el.Readout, 2, if show or touch then math.min(y, 1 - 0.36 / TALL) else y, 2.4, 0.8) -- not into the word, or a phone's buttons
-	-- near the top the tube's light line and the light round it grow; the light round the power card's knob breathes
-	el.Rim.Transparency, el.HeatLight.Transparency = 0.49 - 0.4 * hot, 1 - 0.8 * hot
+	-- near the top the tube's light line and the marker's light grow; the light round the power card's knob breathes
+	el.Rim.Transparency, el.Beam.BackgroundTransparency = 0.49 - 0.4 * hot, 0.3 - 0.3 * hot
 	if el.KnobGlow then
 		el.KnobGlow.ImageTransparency = 0.25 + 0.45 * (if still then 0 else 0.5 - 0.5 * math.cos(now * math.pi / 0.9))
 	end
@@ -448,8 +519,11 @@ local function build()
 	-- saturated purple bar behind the top row (cyan and gold power text and the cyan fill read best on purple)
 	local accent = UITheme.accent("HeaderPurple")
 	UITheme.gradient(body, { C.White, C.White }, 90).Color = UITheme.tintSeq(accent, "Body")
-	WindowScene.Mount(body, "Wings", 0.14) -- the flight over the clouds it leads to
-	WindowScene.Veil(body, UITheme.shade(accent, -0.45), 0.14, 90, { 0, 0.3, 1, 0.5 })
+	sky = { Want = sky.Want, Dots = {}, Box = UITheme.frame(body, { Name = "Sky", Transparency = 1, ZIndex = 0 }) }
+	sky.Veil = WindowScene.Veil(body, UITheme.shade(accent, -0.45), 0.14, 90, { 0, 0.55, 0.45, 0.76, 0.7, 0.6, 1, 0.36 })
+	if sky.Want then
+		wantSky(sky.Want)
+	end
 	UITheme.gloss(body, 0.08)
 	el.CardBody = body
 
@@ -655,7 +729,7 @@ local function layout(mt)
 	wordSide = if mt.Touch then -1 else 1
 	el.Timing.Size = UDim2.fromScale(barH / TALL, barH)
 	local w = barH / TALL * mt.H
-	el.Shadow.Offset, el.Shadow.BlurRadius, el.HeatLight.BlurRadius = UDim2.fromOffset(0, 0.06 * w), UDim.new(0, 0.05 * w), UDim.new(0, 0.5 * w)
+	el.Shadow.Offset, el.Shadow.BlurRadius = UDim2.fromOffset(0, 0.06 * w), UDim.new(0, 0.05 * w)
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
 	el.Tap.Position = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, tapY)
 	el.Result.Size = UDim2.fromScale(0.8 * s, 0.19 * s)
@@ -784,9 +858,11 @@ function LaunchUI.SetDestination(zoneId, distanceS)
 	if not z then
 		return
 	end
-	local c = z.Colors.Accent
+	local h, sat = z.Colors.Accent:ToHSV()
+	local c = Color3.fromHSV(h, math.min(sat, 0.5), 1) -- light enough to read on its own scene, as on the arrival pill
 	local hexc = string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 	el.Dest.Text = string.format('Lands in: <font color="%s">%s</font>', hexc, z.ShortName)
+	wantSky(z.Id)
 end
 
 -- t: 0 = bottom .. 1 = top (called every frame by FlightClient: cheap, text only changes with the band)

@@ -4,8 +4,8 @@
 -- the wings"): the card of a section reached for the first time. RevealUI shows it (ShowMilestone / HideMilestone).
 --   SectionCard.Mount(gui)   SectionCard.Layout(mt)   SectionCard.Show(reward)   SectionCard.Hide()   SectionCard.Shown()
 -- reward = HubServer.AwardBreakthroughs' table ({ ZoneId, Name, ...ZonesConfig Breakthrough fields }).
--- The top half is a painting of the section made of its own landmarks (zone_sky_NN), fading into a body in the section's
--- colours; the section's icon (zone_NN) stands in it. Both come from tools/art/zone_art.py.
+-- The top half is the section's moving scene of blocks (WindowScene.Section; tools/art/zone_scenes.py), fading into a body in the
+-- section's colours; the section's icon (zone_NN, tools/art/zone_art.py) stands in it.
 -- 2026-12-22 (owner: "The new section alert / popup overlaps / is above the layer for the border so it becomes above it"):
 -- all of it is on SectionVeil, under a film's black bars (RevealUI's RevealBars, 49), and stands in the picture between
 -- them; the painting, the icon and all that floats lie in one group cut at the card's edge, and the border (Rim) is over
@@ -20,6 +20,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 local Impact = require(script.Parent:WaitForChild("Impact"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local SectionCard = {}
 
@@ -150,6 +151,7 @@ function SectionCard.Mount(gui)
 	put(scene, 50, SCENE_H / 2, 100, SCENE_H)
 	scene.ImageRectSize = RECT
 	el.Scene = scene
+	el.World = WindowScene.Section(scene, 1, 0) -- 2026-12-23: the painting is the back of the section's moving scene, which lies over it
 	local foot, fg = fade(art, "SceneFoot", 4, 90)
 	put(foot, 50, SCENE_H - 9.8, 100, 20)
 	fg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 0) })
@@ -304,6 +306,7 @@ function SectionCard.Show(reward)
 	end
 	local pic = string.format("%02d", z)
 	el.Scene.Image = UITheme.image("zone_sky_" .. pic) or ""
+	el.World.Go(z)
 	el.Mirror.Image, el.Mirror.ImageColor3 = el.Scene.Image, look[1]:Lerp(C.White, 0.45)
 	el.Icon.Image = UITheme.image("zone_" .. pic) or UITheme.image("icon_wings") or ""
 	el.Shade.Image = el.Icon.Image
