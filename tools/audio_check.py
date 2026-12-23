@@ -2,7 +2,7 @@
     python tools/studio_lock.py sound -- python tools/audio_check.py [moment ...] [--png sheet.png]
 0. AudioController and AudioConfig as they are on the disk go into the place (ship.py, without its own Play).
 1. gates/audio_test.luau: every film option of AudioController (layers, From, Land, fades, cues and the playlist, beds, the held
-   breath, the end of a film and a skip), then every AudioConfig.Films key once.
+   breath, the end of a film and a skip), that the music keeps its level and no sound is cut, then every AudioConfig.Films key once.
 2. The films' loudest moments (MOMENTS) played by the game itself and recorded: each hit must be as loud as film_mix.py worked it
    out, there it must be louder than everything else in the mix together, and nothing may clip.
 Exits 1 when a check fails or the console has an error of the sound code."""
@@ -110,7 +110,7 @@ def main(a):
     for name, y in takes.items():
         m, plan = y.mean(1), film_mix.moment(name)
         loud, planned = sm.loudness(m, sm.SR), sm.loudness(film_mix.limited(plan)[0], sm.SR)
-        shift = film_mix.lag(plan, m)  # the recording starts a little before the first cue
+        shift = film_mix.lag(plan.sum(0), m)  # the recording starts a little before the first cue
         got += [(name, t, film_mix.contrast(loud, t + shift)[1], film_mix.contrast(planned, t)[1], film_mix.lands(name, t)[0]) for t in film_mix.MOMENTS[name][1]]
         clipped = float(np.mean(np.abs(y) > 0.999))
         print(f"{name}: peak {sm.db(np.abs(y).max()):.1f} dBFS, loudest {loud.max():.1f} LUFS")

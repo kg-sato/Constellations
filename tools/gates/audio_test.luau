@@ -17,7 +17,7 @@ for _, x in SoundService:GetChildren() do
 end
 
 local signals = {}
-for _, name in { "Sfx", "Duck", "LaunchResolved", "FlightStateChanged", "RunStarted", "SettingsChanged", "Saluted", "HubActionResult", "Toast" } do
+for _, name in { "Sfx", "LaunchResolved", "FlightStateChanged", "RunStarted", "SettingsChanged", "Saluted", "HubActionResult", "Toast" } do
 	local e = Instance.new("BindableEvent")
 	signals[name] = { Connect = function(_, fn)
 		return e.Event:Connect(fn)
@@ -79,13 +79,14 @@ local function quiet()
 	task.wait(0.25)
 end
 
--- the limiter on everything, with the values asked for (the engine clamps what it does not take)
-local limiter = master and master:FindFirstChildOfClass("CompressorSoundEffect")
-local set = limiter ~= nil
+-- the limiter on the effects and not on the music, with the values asked for (the engine clamps what it does not take)
+local effects = master and master:FindFirstChild("Effects")
+local limiter = effects and effects:FindFirstChildOfClass("CompressorSoundEffect")
+local set = limiter ~= nil and master:FindFirstChild("Music") ~= nil and master:FindFirstChild("Cue") ~= nil and not master:FindFirstChildOfClass("CompressorSoundEffect")
 for prop, v in Config.Limiter do
 	set = set and near(limiter[prop], v, 1e-4)
 end
-check("the limiter is on, as set", set, limiter and limiter.Attack)
+check("the limiter is on the effects alone, as set", set, limiter and limiter.Attack)
 
 -- a key's layers together, scaled together
 local boom = Config.Films.HitBoom
@@ -125,9 +126,9 @@ check("then its full volume", c and near(c.Volume, cue.Volume, 0.01), c and c.Vo
 task.wait(1.3)
 check("For ends it", c and not c.IsPlaying, c and c.Volume)
 
--- a cue takes the playlist's place and gives it back
-local function track()
-	for _, name in { "MusicHub", "MusicHub2" } do
+-- the music keeps one level (owner, 2026-12-22): 1 = as set in AudioConfig, two pieces that cross added up
+local function track(state)
+	for _, name in Config.Playlists[state or "Hub"] do
 		local v = live(name)
 		if v and not v.IsPaused then
 			return v
@@ -135,18 +136,92 @@ local function track()
 	end
 	return nil
 end
+local function lowest(seconds) -- of the music's level over that time
+	local low, till = math.huge, os.clock() + seconds
+	repeat
+		task.wait()
+		local sum = 0
+		for _, v in SoundService:GetChildren() do
+			local def = not before[v] and v:IsA("Sound") and v.IsPlaying and Config.Sounds[string.sub(v.Name, 5)]
+			if def and (def.Group == "Music" or def.Group == "Cue") then
+				sum += (v.Volume / def.Volume * v.SoundGroup.Volume / Config.Groups[def.Group]) ^ 2
+			end
+		end
+		low = math.min(low, math.sqrt(sum))
+	until os.clock() > till
+	return low
+end
 quiet()
 task.wait(2.2)
 check("the playlist plays without a cue", track() ~= nil)
+sfx("HitBoom")
+sfx("Hush", { For = 0.6 })
+sfx("LaunchThump")
+local low = lowest(1)
+check("the music keeps its level under a hit and a held breath", low > 0.97, low)
+signals.FlightStateChanged:Fire("Launching")
+low = lowest(1.8)
+check("a launch crosses into the flight's music", low > 0.9 and track("Flight") and not track(), low)
+signals.FlightStateChanged:Fire("Revealing")
+task.wait(0.3)
+check("which plays on until the fall's film brings its own", track("Flight") and not track())
+signals.FlightStateChanged:Fire("Hub")
+low = lowest(1.8)
+local piece = track()
+check("and the hub's comes back", low > 0.9 and piece and not track("Flight"), low)
+if piece then
+	piece.TimePosition = piece.TimeLength - 2
+	low = lowest(2.5)
+	local after = track()
+	local from = after and Config.Sounds[string.sub(after.Name, 5)].From or 0
+	check("a track near its end crosses into the next one, past its quiet start", low > 0.9 and after and after ~= piece and after.TimePosition >= from, low)
+end
 sfx("CueHero")
-task.wait(0.9)
-check("a cue silences the playlist", track() == nil and live("CueHero") ~= nil)
+low = lowest(0.9)
+check("a cue crosses in over the playlist", low > 0.9 and not track() and live("CueHero"), low)
 sfx("CueDread")
+low = lowest(1)
+check("a second cue replaces the first", low > 0.9 and live("CueHero") == nil and live("CueDread"), low)
+sfx("CueDread", { Stop = true })
+low = lowest(1.7)
+check("and the playlist crosses back in", low > 0.85 and track() and live("CueDread") == nil, low)
+
+-- what sounds is left to ring: by the next one of its kind, by its part going away, by a stop
+local at, again = {}, 0
+for _ = 1, 12 do -- rings as close together as the fastest wings fly through them
+	sfx("RingChime")
+	local till = os.clock() + 0.18
+	repeat
+		for _, v in voices("RingChime") do
+			local now = v.IsPlaying and v.TimePosition or nil
+			again += if now and at[v] and now < at[v] then 1 else 0
+			at[v] = now
+		end
+		task.wait()
+	until os.clock() > till
+end
+check("a repeated sound leaves the one before it alone", again == 0 and #voices("RingChime") > 3, #voices("RingChime"))
+local part = Instance.new("Part")
+part.Anchored, part.CanCollide, part.Transparency = true, false, 1
+part.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(0, 0, -8)
+part.Parent = workspace
+sfx("CrystalRing", { At = part })
+task.wait(0.3)
+part:Destroy()
+task.wait(0.3)
+local spot
+for _, x in workspace.Terrain:GetDescendants() do
+	spot = if x:IsA("Sound") and x.Name == "Sfx_CrystalRing" and x.IsPlaying then x else spot
+end
+check("a 3D sound rings out when its part is gone", spot ~= nil and spot.TimePosition > 0.4, spot and spot.TimePosition)
+sfx("RainLoop")
+task.wait(0.4)
+local rain = live("RainLoop")
+sfx("RainLoop", { Stop = true })
+task.wait(0.5)
+local still = rain and rain.Volume
 task.wait(1)
-check("a second cue replaces the first", live("CueHero") == nil and live("CueDread") ~= nil)
-sfx("CueDread", { Stop = true, FadeOut = 0.3 })
-task.wait(0.8)
-check("and the playlist comes back", track() ~= nil and live("CueDread") == nil)
+check("a stopped loop takes a second to go", rain and still > 0.6 * Config.Films.RainLoop.Volume and not rain.IsPlaying, still)
 
 -- Land
 local riser = Config.Films.RiserLong
@@ -170,7 +245,7 @@ check("Land on a cue: its build-up comes first", e and near(e.TimePosition, epic
 quiet()
 
 -- beds: one at a time, and the world's own ambience stands back
-local ambience = master:FindFirstChild("Ambience")
+local ambience = effects:FindFirstChild("Ambience")
 sfx("BedStorm")
 task.wait(1.4)
 check("a bed silences the ambience", ambience.Volume < 0.01 and live("BedStorm") ~= nil, ambience.Volume)
@@ -179,24 +254,17 @@ task.wait(1.5)
 check("a new bed takes over", live("BedStorm") == nil and live("BedSky") ~= nil)
 
 -- the held breath
-local shots, beds = master:FindFirstChild("SFX"), master:FindFirstChild("Bed")
+local shots, beds = effects:FindFirstChild("SFX"), effects:FindFirstChild("Bed")
 sfx("Hush", { For = 2 })
-task.wait(0.15)
-check("Hush drops everything", shots.Volume < 0.05 and beds.Volume < 0.05, shots.Volume)
+task.wait(0.1)
+check("Hush does not snap", shots.Volume > 0.5 * Config.Groups.SFX, shots.Volume)
+task.wait(0.3)
+check("Hush drops the effects and the bed", shots.Volume < 0.05 and beds.Volume < 0.05, shots.Volume)
 sfx("HitThunder2", { Volume = 0.2 })
 check("a hit played softly leaves it", shots.Volume < 0.05, shots.Volume)
 sfx("HitBoom")
 check("a hit ends it in the same frame", near(shots.Volume, Config.Groups.SFX, 0.02), shots.Volume)
-task.wait(0.05)
-check("and the bed steps back under the hit", beds.Volume < Config.Groups.Bed * 0.7 and beds.Volume > Config.Groups.Bed * 0.4, beds.Volume)
-task.wait(1)
-check("then returns", near(beds.Volume, Config.Groups.Bed, 0.02), beds.Volume)
-sfx("HitSub")
-task.wait(0.1)
-sfx("Hush", { For = 0.6 }) -- the music's way back up after the hit falls into this breath
-task.wait(0.2)
-check("a breath right after a hit is as quick", shots.Volume < 0.05 and beds.Volume < 0.05, shots.Volume)
-task.wait(0.6)
+check("and brings the bed back with it", near(beds.Volume, Config.Groups.Bed, 0.02), beds.Volume)
 sfx("Hush", { For = 0.4 })
 task.wait(0.7)
 check("Hush runs out by itself", near(shots.Volume, Config.Groups.SFX, 0.02), shots.Volume)
@@ -213,8 +281,25 @@ task.wait(0.5)
 me:SetAttribute("FilmShot", nil)
 task.wait(0.15)
 check("a hit rings on after the film", live("HitBoom") ~= nil)
-task.wait(1.6)
-check("bed, loop, riser and cue end with the film", not (live("BedStorm") or live("RainLoop") or live("RiserLong") or live("CueDread")))
+task.wait(0.75)
+check("its cue waits for the next film's", live("CueDread") and near(live("CueDread").Volume, Config.Films.CueDread.Volume, 0.01))
+task.wait(0.6)
+check("bed, loop and riser end with the film", not (live("BedStorm") or live("RainLoop") or live("RiserLong")))
+low = lowest(1.6)
+check("then the playlist takes over from the cue", low > 0.9 and track() and not live("CueDread"), low)
+me:SetAttribute("FilmShot", 1)
+sfx("CueDread")
+local dread = live("CueDread")
+dread.TimePosition = Config.Films.CueDread.Till - 2
+low = lowest(2.4)
+check("a film longer than its cue hears it once more", low > 0.9 and live("CueDread") and not dread.IsPlaying and not track(), low)
+sfx("CueHero")
+task.wait(0.9)
+me:SetAttribute("FilmShot", nil)
+task.wait(0.8)
+me:SetAttribute("FilmShot", 1)
+low = lowest(1.6)
+check("the next film keeps the cue until its own", low > 0.97 and live("CueHero") and not track(), low)
 quiet() -- the last film's hit still rings, as it should
 me:SetAttribute("FilmShot", 3)
 sfx("BedStorm")
@@ -236,8 +321,8 @@ quiet()
 -- the sky's events (Flight/EventArrival) play the films' keys while no film runs: they sound, and end by themselves
 sfx("RainLoop", { For = 5, Volume = 0.6 })
 sfx("RiserReverse", { Land = 1 })
-sfx("Hush", { For = 0.3 })
-task.wait(0.2)
+sfx("Hush", { For = 0.5 })
+task.wait(0.4)
 sfx("RainLoop", { For = 0.6, FadeOut = 0.2, Volume = 0.6 }) -- again while it is still on: the last call counts
 local on = live("RainLoop") ~= nil and live("RiserReverse") ~= nil and shots.Volume < 0.05
 task.wait(2.4)

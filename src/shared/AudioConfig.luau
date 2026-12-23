@@ -14,9 +14,10 @@
 --     boom, a body and a bright edge. Wait = seconds after the start.
 --   Hit = seconds from the key's start to its big moment, as heard (PlaySfx's Land aims it). Lead (cues) = how many seconds of
 --     build-up lie before From, for Land to use
---   Break = a hit: ends a held breath, music and beds step back under it. Over = heard through a held breath.
+--   Break = a hit: ends a held breath. Over = heard through a held breath.
 --   Gain = lifts a quiet recording: every volume of the key is multiplied by it, the ones that calls ask for too.
 --   Film = ends with the film (loops and risers). Groups Bed and Cue always do.
+--   Till (music) = the second of the recording by which the next piece has taken over, where it dies away before its end.
 
 export type SoundDef = {
 	Id: string,
@@ -30,6 +31,7 @@ export type SoundDef = {
 	Climb: boolean?,
 	From: number?,
 	Lead: number?,
+	Till: number?,
 	For: number?,
 	FadeIn: number?,
 	FadeOut: number?,
@@ -53,12 +55,8 @@ export type Layer = {
 
 local AudioConfig = {}
 
-AudioConfig.Groups = { Music = 0.45, SFX = 0.8, UI = 0.65, Ambience = 0.5, Cue = 0.6, Bed = 0.6, Over = 0.8 }
-AudioConfig.DuckDb = -6
-AudioConfig.DuckRelease = 0.25
-AudioConfig.HitDuck = { Db = -5, Hold = 0.15, Release = 0.5 } -- music and beds under a hit
-AudioConfig.Limiter = { Threshold = -7, Ratio = 20, Attack = 0.0015, Release = 0.12, GainMakeup = 0 } -- on everything together
-AudioConfig.MusicRestGap = { 18, 35 } -- seconds of silence between music tracks
+AudioConfig.Groups = { Music = 0.5, SFX = 0.8, UI = 0.65, Ambience = 0.5, Cue = 0.5, Bed = 0.6, Over = 0.8 }
+AudioConfig.Limiter = { Threshold = -9, Ratio = 20, Attack = 0.0015, Release = 0.12, GainMakeup = 0 } -- on all but the music
 -- What loads ahead, one sound after another once the game runs: what a new player's opening film plays, every other short sound, and
 -- the music of the films each run shows. A computer then loads the rest too, the loops and the other cues (26 minutes of sound, some
 -- 60 MB); a phone loads those when a film first plays them, and they join in where they should be by then.
@@ -69,7 +67,10 @@ AudioConfig.LoadFirst = {
 	"RockDebris", "FireWings", "CloudHit", "ChoirSwell", "DiveWhoosh", "HitSub", "ChoirHit",
 }
 AudioConfig.LoadMusic = { "CueHome", "CueCalm", "CueDread", "CueChase", "CueAftermath" }
--- Music playlist per state; AudioController pauses one state's track and resumes the other on launch / return.
+-- Music playlist per state; AudioController pauses one state's track and resumes the other on launch / return. At least two tracks
+-- each: a track near its end crosses into the next one. Every track's Volume is set so that its middle loudness as heard is the same,
+-- -25.5 LUFS (the cues: -26 to -23), and a track must not dim by itself: From skips a quiet start, Till a quiet end.
+-- `python tools/film_mix.py MusicHub` shows both.
 AudioConfig.Playlists = {
 	Hub = { "MusicHub", "MusicHub2" },
 	Flight = { "MusicFlight", "MusicFlight2" },
@@ -98,7 +99,7 @@ AudioConfig.Sounds = {
 	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", From = 0.28, MaxSeconds = 1.5 },
 	TimingGood = { Id = id("9126076030"), Group = "SFX", Volume = 0.6, Pitch = 0.9, MaxSeconds = 1.0 },
 	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, From = 0.23, MaxSeconds = 0.8 },
-	LaunchThump = { Id = id("9113551901"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.3, Layers = { { Id = id("1837829309"), Volume = 0.5, For = 0.6, FadeOut = 0.4 } } },
+	LaunchThump = { Id = id("9113551901"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.6, Layers = { { Id = id("1837829309"), Volume = 0.5, For = 1.6, FadeOut = 1 } } },
 	LaunchWhoosh = { Id = id("9125805579"), Group = "SFX", Volume = 0.8, MaxSeconds = 1.2 },
 	-- flight
 	WindLoop = { Id = id("9119413023"), Group = "Ambience", Volume = 1, Looped = true, MaxSeconds = 18.5 },
@@ -159,10 +160,10 @@ AudioConfig.Sounds = {
 	FxHaloWake = { Id = id("9116418035"), Group = "SFX", Volume = 0.18, Pitch = 1.35, MaxSeconds = 3.4 },
 	FxMythicPlumage = { Id = id("9125646705"), Group = "SFX", Volume = 0.2, Pitch = 1.3, MaxSeconds = 2.0 },
 	-- music / ambience (music keys are played only by AudioController's playlists)
-	MusicHub = { Id = id("104439502290763"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
-	MusicHub2 = { Id = id("99028236719946"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
-	MusicFlight = { Id = id("138889334055886"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
-	MusicFlight2 = { Id = id("1836137248"), Group = "Music", Volume = 0.45, Looped = false, MaxSeconds = 180 },
+	MusicHub = { Id = id("9043322996"), Group = "Music", Volume = 0.9, From = 6, Till = 100.5, Looped = false, MaxSeconds = 180 },
+	MusicHub2 = { Id = id("9043323481"), Group = "Music", Volume = 1.04, From = 5, Till = 108.5, Looped = false, MaxSeconds = 180 },
+	MusicFlight = { Id = id("1837824805"), Group = "Music", Volume = 0.51, Till = 115, Looped = false, MaxSeconds = 180 },
+	MusicFlight2 = { Id = id("1842036004"), Group = "Music", Volume = 0.97, From = 6, Till = 122.5, Looped = false, MaxSeconds = 180 },
 	AmbienceHub = { Id = id("9112805592"), Group = "Ambience", Volume = 0.3, Looped = true, MaxSeconds = 51 },
 } :: { [string]: SoundDef }
 
@@ -171,7 +172,7 @@ AudioConfig.Films = {
 	-- risers: they stop dead where the hit lands
 	RiserShort = { Id = id("1837834284"), Group = "SFX", Volume = 0.45, From = 2.5, FadeIn = 0.35, Film = true, Hit = 1.5, MaxSeconds = 1.6, Layers = {
 		{ Id = id("9043343896"), Volume = 0.8, From = 0.56, FadeIn = 0.2 },
-		{ Id = id("9046338511"), Volume = 0.7, From = 0.081, For = 1.5, FadeIn = 0.2 },
+		{ Id = id("9046338511"), Volume = 0.7, From = 0.081, For = 1.5, FadeIn = 0.2, FadeOut = 0.05 },
 	} },
 	RiserLong = { Id = id("1837834390"), Group = "SFX", Volume = 0.4, Film = true, Hit = 4, MaxSeconds = 4.15, Layers = {
 		{ Id = id("1837834284"), Volume = 0.4 },
@@ -255,14 +256,14 @@ AudioConfig.Films = {
 	MonsterBreath = { Id = id("9113984056"), Group = "SFX", Volume = 4.5, Pitch = 0.8, From = 0.15, MaxSeconds = 6.6, Layers = {
 		{ Id = id("9125357316"), Volume = 1.5, From = 0.3, FadeIn = 0.1 },
 	} },
-	PetYelp = { Id = id("9113952398"), Group = "SFX", Volume = 2.6, Pitch = 1.9, Jitter = J, From = 0.27, For = 0.15, FadeOut = 0.03, MaxSeconds = 0.6, Layers = {
-		{ Id = id("9113952398"), Volume = 1.5, Pitch = 1.75, Wait = 0.19, From = 0.56, For = 0.36, FadeOut = 0.18 },
+	PetYelp = { Id = id("9113952398"), Group = "SFX", Volume = 2.6, Pitch = 1.9, Jitter = J, From = 0.27, For = 0.15, FadeOut = 0.03, MaxSeconds = 0.8, Layers = {
+		{ Id = id("9113952398"), Volume = 1.5, Pitch = 1.75, Wait = 0.19, From = 0.56, For = 0.6, FadeOut = 0.4 },
 	} },
-	PetJoy = { Id = id("9114684818"), Group = "SFX", Volume = 1, Pitch = 0.7, Jitter = J, From = 0.36, For = 0.5, FadeOut = 0.06, MaxSeconds = 1.6, Layers = {
-		{ Id = id("9114684818"), Volume = 0.85, Pitch = 0.8, Wait = 0.46, From = 1.14, For = 0.42, FadeOut = 0.06 },
-		{ Id = id("9113984347"), Volume = 1.2, Pitch = 1.35, Wait = 0.85, From = 0.17, For = 0.7, FadeOut = 0.3 },
+	PetJoy = { Id = id("9114684818"), Group = "SFX", Volume = 1, Pitch = 0.7, Jitter = J, From = 0.36, For = 0.62, FadeOut = 0.06, MaxSeconds = 1.95, Layers = {
+		{ Id = id("9114684818"), Volume = 0.85, Pitch = 0.8, Wait = 0.46, From = 1.14, For = 0.5, FadeOut = 0.06 },
+		{ Id = id("9113984347"), Volume = 1.2, Pitch = 1.35, Wait = 0.85, From = 0.17 },
 	} },
-	SpiritCall = { Id = id("9113907064"), Group = "SFX", Volume = 1.1, Pitch = 0.55, From = 1.1, FadeIn = 0.15, For = 5.6, FadeOut = 0.8, MaxSeconds = 6.1, Layers = {
+	SpiritCall = { Id = id("9113907064"), Group = "SFX", Volume = 1.1, Pitch = 0.55, From = 1.1, FadeIn = 0.15, For = 5.6, FadeOut = 1.5, MaxSeconds = 6.1, Layers = {
 		{ Id = id("9042735551"), Volume = 1.3, Pitch = 0.8, From = 0.15, FadeIn = 0.2 },
 		{ Id = id("9113802327"), Volume = 2, Pitch = 0.7, Wait = 0.2, From = 0.35, FadeIn = 0.2 },
 	} },
@@ -276,11 +277,11 @@ AudioConfig.Films = {
 		{ Id = id("9113716768"), Volume = 1, Wait = 0.2, From = 0.3, For = 0.6, FadeOut = 0.2 },
 	} },
 	WingSlam = { Id = id("9120772394"), Group = "SFX", Volume = 0.38, From = 0.16, For = 1.2, FadeOut = 0.6, MaxSeconds = 1.3, Layers = {
-		{ Id = id("9120773590"), Volume = 0.3, From = 0.09, For = 0.35, FadeOut = 0.12 },
+		{ Id = id("9120773590"), Volume = 0.3, From = 0.09, For = 0.6, FadeOut = 0.4 },
 		{ Id = id("9120776257"), Volume = 1.2, From = 0.18, For = 0.45, FadeOut = 0.15 },
 	} },
 	ClothRush = { Id = id("9114461836"), Group = "SFX", Volume = 0.8, Pitch = 1.25, Jitter = J, From = 0.5, MaxSeconds = 3.3, FadeIn = 0.03, Layers = {
-		{ Id = id("9114461312"), Volume = 6, From = 0.3, FadeIn = 0.03, FadeOut = 0.4, For = 3 },
+		{ Id = id("9114461312"), Volume = 6, From = 0.3, FadeIn = 0.03, FadeOut = 1, For = 3 },
 	} },
 	RockDebris = { Id = id("9114034463"), Group = "SFX", Volume = 0.7, Jitter = J, From = 0.69, MaxSeconds = 4.1, Layers = {
 		{ Id = id("9118657619"), Volume = 0.8, From = 0.25, FadeOut = 1 },
@@ -293,9 +294,9 @@ AudioConfig.Films = {
 		{ Id = id("9118884046"), Volume = 0.4, From = 0.5 },
 		{ Id = id("9112822943"), Volume = 0.5, Pitch = 1.2, From = 6, For = 4.5, FadeIn = 0.4, FadeOut = 1.5 },
 	} },
-	StoneRise = { Id = id("9113807062"), Group = "SFX", Volume = 0.9, Pitch = 0.62, From = 0.3, FadeIn = 0.2, MaxSeconds = 7.2, Layers = {
-		{ Id = id("9113223222"), Volume = 2, FadeIn = 0.1 },
-		{ Id = id("9118667548"), Volume = 1.4, Pitch = 0.8, Wait = 0.3, From = 0.45 },
+	StoneRise = { Id = id("9113807062"), Group = "SFX", Volume = 0.9, Pitch = 0.62, From = 0.3, FadeIn = 0.2, FadeOut = 1, MaxSeconds = 7.2, Layers = {
+		{ Id = id("9113223222"), Volume = 2, FadeIn = 0.1, FadeOut = 1 },
+		{ Id = id("9118667548"), Volume = 1.4, Pitch = 0.8, Wait = 0.3, From = 0.45, FadeOut = 1 },
 	} },
 	-- beds: the air of a place, looping under the whole scene
 	BedStorm = { Id = id("9118748093"), Group = "Bed", Volume = 1.2, FadeIn = 0.25, Looped = true, MaxSeconds = 45.2, Layers = {
@@ -331,19 +332,19 @@ AudioConfig.Films = {
 	} },
 	-- music cues: film music, one at a time, on its big statement from the first moment (or on it at Land, its build-up before)
 	CueCalm = { Id = id("9042189669"), Group = "Cue", Volume = 1.5, From = 93.95, Lead = 15, Hit = 0.35, FadeIn = 0.2, MaxSeconds = 29.7 },
-	CueDread = { Id = id("1845196851"), Group = "Cue", Volume = 0.68, From = 10.5, Hit = 7.1, FadeIn = 0.15, MaxSeconds = 20.2 },
-	CueChase = { Id = id("9040161364"), Group = "Cue", Volume = 0.88, From = 0.1, Hit = 0.05, MaxSeconds = 80.1 },
-	CueAftermath = { Id = id("9045879216"), Group = "Cue", Volume = 1.4, From = 1.2, Hit = 1.3, FadeIn = 0.3, MaxSeconds = 28.7 },
+	CueDread = { Id = id("1845196851"), Group = "Cue", Volume = 0.9, From = 10.5, Till = 28, Hit = 7.1, FadeIn = 0.15, MaxSeconds = 20.2 },
+	CueChase = { Id = id("9040161364"), Group = "Cue", Volume = 0.8, From = 0.1, Hit = 0.05, MaxSeconds = 80.1 },
+	CueAftermath = { Id = id("9045879216"), Group = "Cue", Volume = 1.8, From = 1.2, Hit = 1.3, FadeIn = 0.3, MaxSeconds = 28.7 },
 	CueForge = { Id = id("91966072704700"), Group = "Cue", Volume = 1.7, Pitch = 0.889, From = 29.96, Lead = 25, Hit = 0.08, MaxSeconds = 156.3 },
 	CueHero = { Id = id("128146142461588"), Group = "Cue", Volume = 0.72, From = 0.8, Hit = 0.17, FadeIn = 0.05, MaxSeconds = 29.2 },
 	CueWonder = { Id = id("1835881576"), Group = "Cue", Volume = 0.59, From = 10.65, Lead = 10.6, Hit = 0.15, FadeIn = 0.12, MaxSeconds = 23.4 },
-	CueEpic = { Id = id("1847791599"), Group = "Cue", Volume = 0.84, Pitch = 0.944, From = 105.9, Lead = 40, Hit = 0.26, FadeIn = 0.05, MaxSeconds = 41.5 },
+	CueEpic = { Id = id("1847791599"), Group = "Cue", Volume = 0.66, Pitch = 0.944, From = 105.9, Lead = 40, Hit = 0.26, FadeIn = 0.05, MaxSeconds = 41.5 },
 	CueLegendary = { Id = id("9038841123"), Group = "Cue", Volume = 0.85, From = 20.82, Lead = 20, Hit = 0.08, FadeIn = 0.05, MaxSeconds = 26.4 },
-	CueMythic = { Id = id("1841703872"), Group = "Cue", Volume = 1.1, From = 31.75, Lead = 24, Hit = 0.3, FadeIn = 0.1, MaxSeconds = 29.3 },
+	CueMythic = { Id = id("1841703872"), Group = "Cue", Volume = 1, From = 31.75, Lead = 24, Hit = 0.3, FadeIn = 0.1, MaxSeconds = 29.3 },
 	CueSecret = { Id = id("9038328601"), Group = "Cue", Volume = 0.74, Pitch = 1.0595, From = 31.6, Lead = 29, Hit = 0.09, FadeIn = 0.1, MaxSeconds = 84.7 },
 	CueFusion = { Id = id("1845429840"), Group = "Cue", Volume = 0.82, From = 12.1, Lead = 12, Hit = 0.6, FadeIn = 0.1, MaxSeconds = 18.8 },
 	CueGift = { Id = id("119189558851212"), Group = "Cue", Volume = 0.9, From = 91.05, Lead = 14, Hit = 0.07, FadeIn = 0.03, MaxSeconds = 36.5 },
-	CueHome = { Id = id("111665810991747"), Group = "Cue", Volume = 0.81, From = 7.85, Lead = 7, Hit = 0.1, FadeIn = 0.1, MaxSeconds = 130 },
+	CueHome = { Id = id("111665810991747"), Group = "Cue", Volume = 0.94, From = 7.85, Lead = 7, Hit = 0.1, FadeIn = 0.1, MaxSeconds = 130 },
 	-- bodies and things
 	GateOpen = { Id = id("9120329697"), Group = "SFX", Volume = 1.1, Pitch = 0.8, From = 3.05, FadeOut = 1, MaxSeconds = 6.6, Layers = {
 		{ Id = id("9113560801"), Volume = 0.42, Pitch = 0.62, Wait = 0.25, From = 1.5, For = 5.5, FadeIn = 0.3, FadeOut = 1.5 },
@@ -354,14 +355,14 @@ AudioConfig.Films = {
 		{ Id = id("9120081373"), Volume = 1.9, Pitch = 0.9, Wait = 0.3, From = 0.05, For = 2.4, FadeOut = 0.8 },
 		{ Id = id("9120080336"), Volume = 0.7, Pitch = 0.8, From = 0.045 },
 	} },
-	GiftFall = { Id = id("9125445731"), Group = "SFX", Volume = 0.27, From = 0.25, FadeIn = 1.6, For = 3.05, FadeOut = 0.06, Hit = 3, MaxSeconds = 3.1, Layers = {
-		{ Id = id("9120704341"), Volume = 1.15, From = 0.1, For = 3.05, FadeOut = 0.06 },
-		{ Id = id("9114428748"), Volume = 0.6, Pitch = 1.1, From = 0.38, For = 3.05, FadeIn = 1.5, FadeOut = 0.06 },
+	GiftFall = { Id = id("9125445731"), Group = "SFX", Volume = 0.27, From = 0.25, FadeIn = 1.6, For = 3.35, FadeOut = 0.35, Hit = 3, MaxSeconds = 3.4, Layers = {
+		{ Id = id("9120704341"), Volume = 1.15, From = 0.1, For = 3.35, FadeOut = 0.35 },
+		{ Id = id("9114428748"), Volume = 0.6, Pitch = 1.1, From = 0.38, For = 3.35, FadeIn = 1.5, FadeOut = 0.35 },
 	} },
 	CrowdPets = { Id = id("9114684964"), Group = "SFX", Volume = 2, From = 1.14, MaxSeconds = 3.1, Layers = {
-		{ Id = id("9114684964"), Volume = 2, Pitch = 0.8, From = 0.47, For = 3, FadeOut = 0.4 },
+		{ Id = id("9114684964"), Volume = 2, Pitch = 0.8, From = 0.47, For = 3, FadeOut = 1 },
 		{ Id = id("9117236946"), Volume = 1.35, Pitch = 0.85, From = 0.22 },
-		{ Id = id("9114684660"), Volume = 0.5, Pitch = 0.9, Wait = 0.9, From = 1.36, For = 0.5, FadeOut = 0.06 },
+		{ Id = id("9114684660"), Volume = 0.5, Pitch = 0.9, Wait = 0.9, From = 1.36, For = 0.58, FadeOut = 0.06 },
 	} },
 	-- magic
 	SparkleRise = { Id = id("122308667980873"), Group = "SFX", Volume = 0.62, MaxSeconds = 4.4, Layers = {

@@ -49,10 +49,10 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | SaluteClink | 9113133466 | ProSoundEffects | Anvil Hits Ringing Metal Clinks Blacksmith 4 | 0.6 | 0.7 | Shortest sharp ringing clink ("Wing Clink") |
 | OverdriveStart | 9116411685 | ProSoundEffects | Magic Swoosh Fast Zooming Pass Bys 18 | 2.4 | 2.5 | Reused (LaunchWhoosh candidates): magic zoom with engine-like hum = power-up |
 | EventStart | 9040476898 | APMOfficial | Early Bird - Hit1 | 2.0 | 2.5 | Bouncy, upbeat, no vocals (bright sky-sim tone) |
-| MusicHub | 104439502290763 | DistrokidOfficial | Bright Heart House | ? | 180 | Bright, upbeat hub loop |
-| MusicHub2 | 99028236719946 | DistrokidOfficial | Sunny Vows Dance | ? | 180 | Second hub track (playlist) |
-| MusicFlight | 138889334055886 | DistrokidOfficial | Energy for Speed | ? | 180 | Energetic flight track |
-| MusicFlight2 | 1836137248 | APMOfficial | Energetic FPS | ? | 180 | Second flight track (APM) |
+| MusicHub | 9043322996 | APMOfficial | Imagination (The Box, Playful Pizzicato Vol. 2) | 104 | 180 | Light, happy plucked strings, piano and shakers, 123 bpm |
+| MusicHub2 | 9043323481 | APMOfficial | Exploration (The Box, Playful Pizzicato Vol. 2) | 112 | 180 | Same album: playful strings and piano in D major, 112 bpm |
+| MusicFlight | 1837824805 | APMOfficial | Adventure of the Skies (A) (Aaron Sapp, Epic Action & Adventure Vol. 11) | 120 | 180 | Orchestral flying adventure in G major, 120 bpm |
+| MusicFlight2 | 1842036004 | APMOfficial | Sky Fortress (a) (Joseph Michael O'Brien, Action Hero) | 127 | 180 | Orchestral adventure in E major, 117 bpm |
 | AmbienceHub | 9112805592 | ProSoundEffects | Jungle Birds Ambience 1 | 50.5 | 51 | Bird bed marked "Loop" in its description; low volume 0.3. Listen check: has toucan squawks |
 | Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.994 (0.94 until 2026-12-21) | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
 | Charge | 9116411685 | (same as OverdriveStart) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
@@ -223,10 +223,10 @@ Every part of every key:
 | MonsterBreath | 1 | 9113984056 | ProSoundEffects | Creature Mix Weird Deep Monster Breathing 3 | 5.3 s | volume 4.5, pitch 0.8, from 0.15 s |
 | MonsterBreath | 2 | 9125357316 | ProSoundEffects | Airy Whoosh Bys Deep Windy Hum Light Rumble | 2.7 s | volume 1.5, from 0.3 s |
 | PetYelp | 1 | 9113952398 | ProSoundEffects | Coyote Cu Whimpering Yelping Crying 14 | 3.2 s | volume 2.6, pitch 1.9, from 0.27 s, for 0.15 s |
-| PetYelp | 2 | 9113952398 | ProSoundEffects | Coyote Cu Whimpering Yelping Crying 14 | 3.2 s | volume 1.5, pitch 1.75, after 0.19 s, from 0.56 s, for 0.36 s |
-| PetJoy | 1 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 1, pitch 0.7, from 0.36 s, for 0.5 s |
-| PetJoy | 2 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 0.85, pitch 0.8, after 0.46 s, from 1.14 s, for 0.42 s |
-| PetJoy | 3 | 9113984347 | ProSoundEffects | Creature Purring 2 | 1.6 s | volume 1.2, pitch 1.35, after 0.85 s, from 0.17 s, for 0.7 s |
+| PetYelp | 2 | 9113952398 | ProSoundEffects | Coyote Cu Whimpering Yelping Crying 14 | 3.2 s | volume 1.5, pitch 1.75, after 0.19 s, from 0.56 s, for 0.6 s |
+| PetJoy | 1 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 1, pitch 0.7, from 0.36 s, for 0.62 s |
+| PetJoy | 2 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 0.85, pitch 0.8, after 0.46 s, from 1.14 s, for 0.5 s |
+| PetJoy | 3 | 9113984347 | ProSoundEffects | Creature Purring 2 | 1.6 s | volume 1.2, pitch 1.35, after 0.85 s, from 0.17 s |
 | SpiritCall | 1 | 9113907064 | ProSoundEffects | Contrabass Clarinet Simulated Whale Sounds 3 | 6.6 s | volume 1.1, pitch 0.55, from 1.1 s, for 5.6 s |
 | SpiritCall | 2 | 9042735551 | APMOfficial | Whale Song (sting) | 4.3 s | volume 1.3, pitch 0.8, from 0.15 s |
 | SpiritCall | 3 | 9113802327 | ProSoundEffects | Choral Wind Exhale Breath Eerie 4 | 4.5 s | volume 2, pitch 0.7, after 0.2 s, from 0.35 s |
@@ -237,7 +237,7 @@ Every part of every key:
 | WingUnfurl | 2 | 9119069259 | ProSoundEffects | Sheet Zuzz 1 | 1.5 s | volume 5, from 0.02 s |
 | WingUnfurl | 3 | 9113716768 | ProSoundEffects | Cape Flap Parachute Movement 3 | 2.2 s | volume 1, after 0.2 s, from 0.3 s, for 0.6 s |
 | WingSlam | 1 | 9120772394 | ProSoundEffects | Wing Flaps 6 | 3.4 s | volume 0.38, from 0.16 s, for 1.2 s |
-| WingSlam | 2 | 9120773590 | ProSoundEffects | Wing Flaps 8 | 3.4 s | volume 0.3, from 0.09 s, for 0.35 s |
+| WingSlam | 2 | 9120773590 | ProSoundEffects | Wing Flaps 8 | 3.4 s | volume 0.3, from 0.09 s, for 0.6 s |
 | WingSlam | 3 | 9120776257 | ProSoundEffects | Wing Flaps 26 | 1.7 s | volume 1.2, from 0.18 s, for 0.45 s |
 | ClothRush | 1 | 9114461836 | ProSoundEffects | Flag Flap Pitched Down 1 | 3.6 s | volume 0.8, pitch 1.25, from 0.5 s |
 | ClothRush | 2 | 9114461312 | ProSoundEffects | Flag Flapping 4 | 3.6 s | volume 6, from 0.3 s, for 3 s |
@@ -276,19 +276,19 @@ Every part of every key:
 | TornadoLoop | 2 | 9125742111 | ProSoundEffects | Plasma Trails Constant Airy Whooshing Windy | 18.0 s | volume 0.8 |
 | TornadoLoop | 3 | 118622078248534 | our own (tools/film_synth.py) | FilmTornado | 8.0 s | volume 0.3 |
 | CueCalm | 1 | 9042189669 | APMOfficial | Inspirational Moment (c) | 123.6 s | volume 1.5, from 93.95 s |
-| CueDread | 1 | 1845196851 | APMOfficial | Ominous Dark Tension | 30.6 s | volume 0.68, from 10.5 s |
-| CueChase | 1 | 9040161364 | APMOfficial | Impending Peril | 80.1 s | volume 0.88, from 0.1 s |
-| CueAftermath | 1 | 9045879216 | APMOfficial | Yet the Sun Rose (30c) | 29.8 s | volume 1.4, from 1.2 s |
+| CueDread | 1 | 1845196851 | APMOfficial | Ominous Dark Tension | 30.6 s | volume 0.9, from 10.5 s |
+| CueChase | 1 | 9040161364 | APMOfficial | Impending Peril | 80.1 s | volume 0.8, from 0.1 s |
+| CueAftermath | 1 | 9045879216 | APMOfficial | Yet the Sun Rose (30c) | 29.8 s | volume 1.8, from 1.2 s |
 | CueForge | 1 | 91966072704700 | DistrokidOfficial | Viking War Drums | 168.9 s | volume 1.7, pitch 0.889, from 29.96 s |
 | CueHero | 1 | 128146142461588 | APMOfficial | Brass and Glory (30s Version) | 30.0 s | volume 0.72, from 0.8 s |
 | CueWonder | 1 | 1835881576 | APMOfficial | Nebulae | 34.0 s | volume 0.59, from 10.65 s |
-| CueEpic | 1 | 1847791599 | APMOfficial | Heroic Epic Build A | 145.1 s | volume 0.84, pitch 0.944, from 105.9 s |
+| CueEpic | 1 | 1847791599 | APMOfficial | Heroic Epic Build A | 145.1 s | volume 0.66, pitch 0.944, from 105.9 s |
 | CueLegendary | 1 | 9038841123 | APMOfficial | For Honor And Glory E | 47.2 s | volume 0.85, from 20.82 s |
-| CueMythic | 1 | 1841703872 | APMOfficial | War of the Gods b 60 | 61.0 s | volume 1.1, from 31.75 s |
+| CueMythic | 1 | 1841703872 | APMOfficial | War of the Gods b 60 | 61.0 s | volume 1, from 31.75 s |
 | CueSecret | 1 | 9038328601 | APMOfficial | She Was a Great Leader (A) | 121.3 s | volume 0.74, pitch 1.0595, from 31.6 s |
 | CueFusion | 1 | 1845429840 | APMOfficial | Epic Visions | 30.8 s | volume 0.82, from 12.1 s |
 | CueGift | 1 | 119189558851212 | DistrokidOfficial | The Magic Toy | 127.5 s | volume 0.9, from 91.05 s |
-| CueHome | 1 | 111665810991747 | DistrokidOfficial | Golden Meadows in Bloom | 137.8 s | volume 0.81, from 7.85 s |
+| CueHome | 1 | 111665810991747 | DistrokidOfficial | Golden Meadows in Bloom | 137.8 s | volume 0.94, from 7.85 s |
 | GateOpen | 1 | 9120329697 | ProSoundEffects | Underwater Metal Booming Creaking Whomps 5 | 6.6 s | volume 1.1, pitch 0.8, from 3.05 s |
 | GateOpen | 2 | 9113560801 | ProSoundEffects | Boxcar Door 1 | 7.8 s | volume 0.42, pitch 0.62, after 0.25 s, from 1.5 s, for 5.5 s |
 | GateOpen | 3 | 9118667548 | ProSoundEffects | Rock Scrape Deep Grinding Impacts 25 | 4.0 s | volume 2, pitch 0.7, after 0.2 s, from 0.45 s, for 5.5 s |
@@ -296,13 +296,13 @@ Every part of every key:
 | RibbonUnwrap | 1 | 9119069259 | ProSoundEffects | Sheet Zuzz 1 | 1.5 s | volume 6, pitch 0.85, from 0.02 s |
 | RibbonUnwrap | 2 | 9120081373 | ProSoundEffects | Tissue Paper Movement 4 | 2.8 s | volume 1.9, pitch 0.9, after 0.3 s, from 0.05 s, for 2.4 s |
 | RibbonUnwrap | 3 | 9120080336 | ProSoundEffects | Tissue Paper Impact 9 | 0.7 s | volume 0.7, pitch 0.8, from 0.045 s |
-| GiftFall | 1 | 9125445731 | ProSoundEffects | Comet Pass By Intense Fiery Whoosh By Sizzli | 4.6 s | volume 0.27, from 0.25 s, for 3.05 s |
-| GiftFall | 2 | 9120704341 | ProSoundEffects | Whoosh Deep Booming Blast Reversed At Tail 2 | 3.4 s | volume 1.15, from 0.1 s, for 3.05 s |
-| GiftFall | 3 | 9114428748 | ProSoundEffects | Fireball Burning Whoosh By 2 | 5.4 s | volume 0.6, pitch 1.1, from 0.38 s, for 3.05 s |
+| GiftFall | 1 | 9125445731 | ProSoundEffects | Comet Pass By Intense Fiery Whoosh By Sizzli | 4.6 s | volume 0.27, from 0.25 s, for 3.35 s |
+| GiftFall | 2 | 9120704341 | ProSoundEffects | Whoosh Deep Booming Blast Reversed At Tail 2 | 3.4 s | volume 1.15, from 0.1 s, for 3.35 s |
+| GiftFall | 3 | 9114428748 | ProSoundEffects | Fireball Burning Whoosh By 2 | 5.4 s | volume 0.6, pitch 1.1, from 0.38 s, for 3.35 s |
 | CrowdPets | 1 | 9114684964 | ProSoundEffects | Guinea Pig 1 | 3.4 s | volume 2, from 1.14 s |
 | CrowdPets | 2 | 9114684964 | ProSoundEffects | Guinea Pig 1 | 3.4 s | volume 2, pitch 0.8, from 0.47 s, for 3 s |
 | CrowdPets | 3 | 9117236946 | ProSoundEffects | Parakeet Chirps 6 | 2.7 s | volume 1.35, pitch 0.85, from 0.22 s |
-| CrowdPets | 4 | 9114684660 | ProSoundEffects | Guinea Pig 2 | 4.0 s | volume 0.5, pitch 0.9, after 0.9 s, from 1.36 s, for 0.5 s |
+| CrowdPets | 4 | 9114684660 | ProSoundEffects | Guinea Pig 2 | 4.0 s | volume 0.5, pitch 0.9, after 0.9 s, from 1.36 s, for 0.58 s |
 | SparkleRise | 1 | 122308667980873 | our own (tools/film_synth.py) | FilmSparkle | 2.8 s | volume 0.62 |
 | SparkleRise | 2 | 9125635650 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi | 3.8 s | volume 0.22, after 0.6 s, from 0.15 s |
 | ChoirHit | 1 | 9040287613 | APMOfficial | Sudden Strike | 3.2 s | volume 0.6, from 0.27 s |
@@ -329,84 +329,104 @@ Every part of every key:
 
 ### The loudest moments of the films
 
-Worked out offline by `python tools/film_mix.py moments` (after the limiter; the step back of the music under a hit and the held breath are in it). A hit should be over the rest of its mix, and no peak over 0 dBFS.
+Worked out offline by `python tools/film_mix.py moments` (after the limiter, which is on the effects alone; the held breath is in it). A hit should be over the rest of its mix, and no peak over 0 dBFS.
 
 ```
-monster   peak  -1.4 dBFS at 2.25 s, loudest -14.4 LUFS | limiter 5.6 dB at most, over 3 dB for 1.96 s
-          hit at 0.5 s: -15.0 LUFS, +10.5 dB over the 400 ms before it; +16.2 dB over the rest of the mix, +15.8 on a phone
-          hit at 3.6 s: -14.7 LUFS, +0.7 dB over the 400 ms before it; +2.5 dB over the rest of the mix, +2.0 on a phone
-crash     peak  -2.2 dBFS at 1.84 s, loudest -15.0 LUFS | limiter 6.2 dB at most, over 3 dB for 0.51 s
-          hit at 1.84 s: -15.2 LUFS, +7.5 dB over the 400 ms before it; +2.7 dB over the rest of the mix, +2.1 on a phone
-          hit at 5.7 s: -15.6 LUFS, +3.2 dB over the 400 ms before it; +5.4 dB over the rest of the mix, +6.4 on a phone
-knock     peak  -1.6 dBFS at 5.09 s, loudest -14.3 LUFS | limiter 8.4 dB at most, over 3 dB for 0.91 s
-          hit at 5 s: -14.3 LUFS, +4.4 dB over the 400 ms before it; +14.2 dB over the rest of the mix, +10.3 on a phone
-nova      peak  -2.5 dBFS at 3.46 s, loudest -14.9 LUFS | limiter 5.0 dB at most, over 3 dB for 0.83 s
-          hit at 1.4 s: -14.9 LUFS, +4.8 dB over the 400 ms before it; +5.8 dB over the rest of the mix, +5.3 on a phone
-          hit at 2.6 s: -15.6 LUFS, +2.6 dB over the 400 ms before it; +3.7 dB over the rest of the mix, +0.7 on a phone
-glass     peak  -2.4 dBFS at 7.19 s, loudest -14.9 LUFS | limiter 7.7 dB at most, over 3 dB for 1.35 s
-          hit at 3.5 s: -17.4 LUFS, +5.8 dB over the 400 ms before it; +6.6 dB over the rest of the mix, +8.4 on a phone
-forge     peak  -1.9 dBFS at 4.86 s, loudest -14.6 LUFS | limiter 7.0 dB at most, over 3 dB for 1.32 s
-          hit at 3 s: -14.7 LUFS, +3.3 dB over the 400 ms before it; +7.1 dB over the rest of the mix, +10.3 on a phone
-          hit at 4.8 s: -14.8 LUFS, +1.8 dB over the 400 ms before it; +7.1 dB over the rest of the mix, +9.1 on a phone
-fusion    peak  -2.3 dBFS at 6.02 s, loudest -14.1 LUFS | limiter 7.4 dB at most, over 3 dB for 0.57 s
-          hit at 6 s: -14.1 LUFS, +30.2 dB over the 400 ms before it; +11.2 dB over the rest of the mix, +10.3 on a phone
-gift      peak  -2.3 dBFS at 6.43 s, loudest -14.7 LUFS | limiter 7.6 dB at most, over 3 dB for 0.76 s
-          hit at 4.6 s: -15.2 LUFS, +2.2 dB over the 400 ms before it; +20.3 dB over the rest of the mix, +18.2 on a phone
-          hit at 6.2 s: -14.7 LUFS, +2.7 dB over the 400 ms before it; +8.6 dB over the rest of the mix, +8.3 on a phone
-sun       peak  -2.3 dBFS at 6.31 s, loudest -14.8 LUFS | limiter 6.2 dB at most, over 3 dB for 1.08 s
-          hit at 6.12 s: -14.9 LUFS, +1.4 dB over the 400 ms before it; +7.7 dB over the rest of the mix, +6.5 on a phone
-takeoff   peak  -1.8 dBFS at 2.95 s, loudest -15.2 LUFS | limiter 6.6 dB at most, over 3 dB for 0.38 s
-          hit at 2.1 s: -15.4 LUFS, +30.0 dB over the 400 ms before it; +18.1 dB over the rest of the mix, +13.7 on a phone
-home      peak  -1.7 dBFS at 3.53 s, loudest -14.9 LUFS | limiter 5.8 dB at most, over 3 dB for 0.32 s
-          hit at 3.5 s: -14.9 LUFS, +23.9 dB over the 400 ms before it; +15.0 dB over the rest of the mix, +11.2 on a phone
-solar     peak  -2.5 dBFS at 2.46 s, loudest -14.6 LUFS | limiter 4.6 dB at most, over 3 dB for 0.40 s
-          hit at 2.3 s: -14.6 LUFS, +2.5 dB over the 400 ms before it; +25.5 dB over the rest of the mix, +32.7 on a phone
-storm     peak  -2.5 dBFS at 3.96 s, loudest -14.5 LUFS | limiter 4.9 dB at most, over 3 dB for 0.34 s
-          hit at 3.4 s: -14.5 LUFS, +36.4 dB over the 400 ms before it; +11.7 dB over the rest of the mix, +13.4 on a phone
-eclipse   peak  -1.7 dBFS at 3.73 s, loudest -14.5 LUFS | limiter 5.5 dB at most, over 3 dB for 0.35 s
-          hit at 3.7 s: -14.5 LUFS, +35.2 dB over the 400 ms before it; +22.9 dB over the rest of the mix, +18.5 on a phone
+monster   peak  -2.7 dBFS at 2.25 s, loudest -15.6 LUFS | limiter 7.5 dB at most, over 3 dB for 3.63 s
+          hit at 0.5 s: -15.9 LUFS, +9.1 dB over the 400 ms before it; +12.0 dB over the rest of the mix, +11.9 on a phone
+          hit at 3.6 s: -16.2 LUFS, +0.5 dB over the 400 ms before it; +2.2 dB over the rest of the mix, +1.7 on a phone
+crash     peak  -4.0 dBFS at 1.87 s, loudest -16.3 LUFS | limiter 8.1 dB at most, over 3 dB for 0.98 s
+          hit at 1.84 s: -16.7 LUFS, +5.6 dB over the 400 ms before it; +2.4 dB over the rest of the mix, +1.8 on a phone
+          hit at 5.7 s: -16.9 LUFS, +2.0 dB over the 400 ms before it; +4.9 dB over the rest of the mix, +6.1 on a phone
+knock     peak  -3.7 dBFS at 5.09 s, loudest -15.7 LUFS | limiter 10.3 dB at most, over 3 dB for 1.24 s
+          hit at 5 s: -15.7 LUFS, +3.2 dB over the 400 ms before it; +12.9 dB over the rest of the mix, +9.6 on a phone
+nova      peak  -2.8 dBFS at 2.68 s, loudest -15.9 LUFS | limiter 7.0 dB at most, over 3 dB for 1.69 s
+          hit at 1.4 s: -16.3 LUFS, +3.8 dB over the 400 ms before it; +5.6 dB over the rest of the mix, +5.0 on a phone
+          hit at 2.6 s: -16.1 LUFS, +3.0 dB over the 400 ms before it; +3.1 dB over the rest of the mix, -0.1 on a phone
+glass     peak  -3.8 dBFS at 4.96 s, loudest -16.3 LUFS | limiter 9.5 dB at most, over 3 dB for 3.17 s
+          hit at 3.5 s: -18.6 LUFS, +4.7 dB over the 400 ms before it; +4.8 dB over the rest of the mix, +6.5 on a phone
+forge     peak  -1.7 dBFS at 3.02 s, loudest -15.3 LUFS | limiter 9.3 dB at most, over 3 dB for 2.05 s
+          hit at 3 s: -15.3 LUFS, +3.3 dB over the 400 ms before it; +6.2 dB over the rest of the mix, +9.6 on a phone
+          hit at 4.8 s: -16.2 LUFS, +1.6 dB over the 400 ms before it; +6.6 dB over the rest of the mix, +8.9 on a phone
+fusion    peak  -2.2 dBFS at 6.11 s, loudest -14.8 LUFS | limiter 9.2 dB at most, over 3 dB for 1.00 s
+          hit at 6 s: -14.8 LUFS, +5.9 dB over the 400 ms before it; +9.3 dB over the rest of the mix, +8.5 on a phone
+gift      peak  -2.8 dBFS at 6.21 s, loudest -15.5 LUFS | limiter 9.1 dB at most, over 3 dB for 1.33 s
+          hit at 4.6 s: -16.7 LUFS, +1.6 dB over the 400 ms before it; +17.5 dB over the rest of the mix, +16.0 on a phone
+          hit at 6.2 s: -15.5 LUFS, +2.8 dB over the 400 ms before it; +7.7 dB over the rest of the mix, +7.8 on a phone
+sun       peak  -2.6 dBFS at 6.73 s, loudest -15.6 LUFS | limiter 8.1 dB at most, over 3 dB for 1.34 s
+          hit at 6.12 s: -15.6 LUFS, +1.4 dB over the 400 ms before it; +7.4 dB over the rest of the mix, +6.0 on a phone
+takeoff   peak  -3.5 dBFS at 2.90 s, loudest -16.5 LUFS | limiter 8.4 dB at most, over 3 dB for 1.27 s
+          hit at 2.1 s: -16.9 LUFS, +26.1 dB over the 400 ms before it; +18.1 dB over the rest of the mix, +13.7 on a phone
+home      peak  -2.5 dBFS at 3.51 s, loudest -15.7 LUFS | limiter 7.7 dB at most, over 3 dB for 0.61 s
+          hit at 3.5 s: -15.7 LUFS, +9.2 dB over the 400 ms before it; +11.8 dB over the rest of the mix, +7.6 on a phone
+solar     peak  -4.1 dBFS at 2.46 s, loudest -15.8 LUFS | limiter 6.4 dB at most, over 3 dB for 0.86 s
+          hit at 2.3 s: -16.0 LUFS, +1.8 dB over the 400 ms before it; +25.5 dB over the rest of the mix, +32.7 on a phone
+storm     peak  -3.8 dBFS at 3.96 s, loudest -16.0 LUFS | limiter 6.8 dB at most, over 3 dB for 0.65 s
+          hit at 3.4 s: -16.0 LUFS, +35.0 dB over the 400 ms before it; +11.7 dB over the rest of the mix, +13.4 on a phone
+eclipse   peak  -3.1 dBFS at 3.73 s, loudest -16.1 LUFS | limiter 7.4 dB at most, over 3 dB for 0.61 s
+          hit at 3.7 s: -16.1 LUFS, +13.5 dB over the 400 ms before it; +22.9 dB over the rest of the mix, +18.5 on a phone
 ```
 
 And every pet reveal from start to end (`python tools/film_mix.py worlds`, which reads the cues out of `src/client/Pets/RevealWorlds`), 2026-12-22. "Middle" is the loudness the film has for half of its length. The hits listed one by one are those that do not stand out by 2 dB: thunder in a barrage, a second blow on the tail of the first.
 
 ```
-Celestial  21.1 s, 19 sounds, peak  -1.6 dBFS at 0.36 s, loudest -15.0 LUFS, middle -20.3 | limiter 5.0 dB at most, over 6 dB for 0.00 s | 3 hits, 2 at least 2 dB over the rest
-           12.03 s +0.0 dB, -0.7 on a phone: ChoirHit 0.8
-Common      9.4 s, 12 sounds, peak  -4.3 dBFS at 0.66 s, loudest -17.0 LUFS, middle -22.0 | limiter 1.0 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
-Cosmic     23.3 s, 23 sounds, peak  -1.5 dBFS at 5.23 s, loudest -14.6 LUFS, middle -18.6 | limiter 4.4 dB at most, over 6 dB for 0.00 s | 6 hits, 5 at least 2 dB over the rest
-           16.10 s +1.6 dB, +2.9 on a phone: HitMagic 1
-Divine     20.6 s, 25 sounds, peak  -2.9 dBFS at 6.27 s, loudest -14.8 LUFS, middle -18.2 | limiter 6.8 dB at most, over 6 dB for 0.04 s | 6 hits, 4 at least 2 dB over the rest
+Celestial  21.1 s, 20 sounds, peak  -2.7 dBFS at 0.36 s, loudest -15.8 LUFS, middle -20.8 | limiter 7.0 dB at most, over 6 dB for 0.02 s | 3 hits, 2 at least 2 dB over the rest
+           12.03 s -0.2 dB, -0.9 on a phone: ChoirHit 0.8
+Common      9.4 s, 12 sounds, peak  -4.6 dBFS at 3.96 s, loudest -17.3 LUFS, middle -22.9 | limiter 2.6 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
+Cosmic     23.3 s, 23 sounds, peak  -2.7 dBFS at 5.23 s, loudest -15.2 LUFS, middle -19.0 | limiter 6.2 dB at most, over 6 dB for 0.01 s | 6 hits, 5 at least 2 dB over the rest
+           16.10 s +1.2 dB, +2.3 on a phone: HitMagic 1
+Divine     20.6 s, 27 sounds, peak  -3.1 dBFS at 15.71 s, loudest -15.6 LUFS, middle -19.0 | limiter 8.8 dB at most, over 6 dB for 0.54 s | 6 hits, 4 at least 2 dB over the rest
             6.00 s -1.0 dB, +0.8 on a phone: HitMetal 1
            14.68 s -4.9 dB, -3.1 on a phone: HitCrater 0.6
-Epic       15.7 s, 29 sounds, peak  -1.7 dBFS at 5.83 s, loudest -14.0 LUFS, middle -16.0 | limiter 6.8 dB at most, over 6 dB for 0.14 s | 12 hits, 3 at least 2 dB over the rest
-            0.62 s +1.2 dB, -4.6 on a phone: HitSub 1
-            2.45 s -0.0 dB, +2.1 on a phone: HitThunder2 1
-            3.60 s +1.6 dB, +3.1 on a phone: HitThunder1 0.8
-            4.47 s -1.7 dB, -1.6 on a phone: HitThunder1 0.75
-            4.92 s -4.1 dB, -3.6 on a phone: HitThunder1 0.75
-            5.17 s -4.3 dB, -3.7 on a phone: MonsterBreath 0.6, HitThunder1 0.75
-            5.60 s -4.2 dB, -3.2 on a phone: HitThunder1 0.75
-            7.15 s +1.2 dB, +2.2 on a phone: HitGlass 1
-            7.65 s +1.0 dB, +0.5 on a phone: HitGlass 1
-Eternal    22.2 s, 29 sounds, peak  -1.9 dBFS at 14.16 s, loudest -15.0 LUFS, middle -19.5 | limiter 4.6 dB at most, over 6 dB for 0.00 s | 4 hits, 4 at least 2 dB over the rest
+Epic       15.7 s, 29 sounds, peak  -2.2 dBFS at 9.23 s, loudest -15.2 LUFS, middle -17.0 | limiter 8.9 dB at most, over 6 dB for 0.59 s | 12 hits, 4 at least 2 dB over the rest
+            0.62 s +1.2 dB, -3.7 on a phone: HitSub 1
+            2.45 s +0.9 dB, +2.8 on a phone: HitThunder2 1
+            4.47 s -1.4 dB, -1.2 on a phone: HitThunder1 0.75
+            4.92 s -4.0 dB, -3.5 on a phone: HitThunder1 0.75
+            5.17 s -4.2 dB, -3.6 on a phone: MonsterBreath 0.6, HitThunder1 0.75
+            5.60 s -3.8 dB, -3.0 on a phone: HitThunder1 0.75
+            7.15 s +1.7 dB, +2.2 on a phone: HitGlass 1
+            7.65 s +0.8 dB, -0.0 on a phone: HitGlass 1
+Eternal    22.2 s, 36 sounds, peak  -1.8 dBFS at 14.68 s, loudest -15.4 LUFS, middle -19.5 | limiter 6.9 dB at most, over 6 dB for 0.06 s | 5 hits, 4 at least 2 dB over the rest
+            3.55 s -2.9 dB, -3.5 on a phone: HitCrater 0.5
            left out: dial at HitMetal
-Legendary  18.7 s, 51 sounds, peak  -1.0 dBFS at 13.51 s, loudest -13.7 LUFS, middle -17.2 | limiter 3.7 dB at most, over 6 dB for 0.00 s | 3 hits, 2 at least 2 dB over the rest
-            9.18 s -0.2 dB, -0.4 on a phone: ChoirHit 1
+Legendary  18.7 s, 51 sounds, peak  -1.8 dBFS at 10.32 s, loudest -14.7 LUFS, middle -17.7 | limiter 5.2 dB at most, over 6 dB for 0.00 s | 3 hits, 3 at least 2 dB over the rest
            left out: stair 0.62 + 0.4 * (i - 1) + 0.26 HitCrater
-Mythic     21.2 s, 31 sounds, peak  -1.0 dBFS at 10.48 s, loudest -14.6 LUFS, middle -17.5 | limiter 7.3 dB at most, over 6 dB for 0.07 s | 5 hits, 4 at least 2 dB over the rest
-            4.82 s -2.4 dB, -1.3 on a phone: HitCrater 0.8
-Rare       13.2 s, 19 sounds, peak  -2.0 dBFS at 4.12 s, loudest -15.3 LUFS, middle -18.4 | limiter 4.8 dB at most, over 6 dB for 0.00 s | 5 hits, 3 at least 2 dB over the rest
-            6.00 s -0.1 dB, +1.4 on a phone: HitGlass 0.7, CueWonder 1
-            8.28 s -2.1 dB, -2.6 on a phone: HitCrater 0.55, SparkleRise 1
-Sacred     19.3 s, 26 sounds, peak  -2.6 dBFS at 11.61 s, loudest -14.9 LUFS, middle -18.2 | limiter 4.4 dB at most, over 6 dB for 0.00 s | 3 hits, 3 at least 2 dB over the rest
-Secret     27.1 s, 32 sounds, peak  -1.6 dBFS at 20.05 s, loudest -15.1 LUFS, middle -19.1 | limiter 7.8 dB at most, over 6 dB for 0.11 s | 11 hits, 9 at least 2 dB over the rest
-           10.88 s +1.8 dB, +3.1 on a phone: HitCrater 1
-           11.88 s +1.5 dB, +2.5 on a phone: HitCrater 1
-Supreme    25.3 s, 41 sounds, peak  -1.9 dBFS at 15.13 s, loudest -15.3 LUFS, middle -19.8 | limiter 7.5 dB at most, over 6 dB for 0.08 s | 6 hits, 6 at least 2 dB over the rest
-Uncommon   11.1 s, 16 sounds, peak  -3.4 dBFS at 5.74 s, loudest -15.1 LUFS, middle -18.6 | limiter 1.7 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
+Mythic     21.2 s, 31 sounds, peak  -2.0 dBFS at 10.48 s, loudest -15.1 LUFS, middle -17.9 | limiter 8.8 dB at most, over 6 dB for 0.52 s | 5 hits, 4 at least 2 dB over the rest
+            4.82 s -2.5 dB, -1.4 on a phone: HitCrater 0.8
+Rare       13.2 s, 19 sounds, peak  -2.9 dBFS at 2.40 s, loudest -15.8 LUFS, middle -18.9 | limiter 6.6 dB at most, over 6 dB for 0.05 s | 5 hits, 3 at least 2 dB over the rest
+            6.00 s -0.4 dB, +0.9 on a phone: HitGlass 0.7, CueWonder 1
+            8.28 s -2.5 dB, -3.2 on a phone: HitCrater 0.55, SparkleRise 1
+Sacred     19.3 s, 27 sounds, peak  -2.9 dBFS at 12.70 s, loudest -15.5 LUFS, middle -18.6 | limiter 6.2 dB at most, over 6 dB for 0.01 s | 4 hits, 2 at least 2 dB over the rest
+            9.78 s -5.1 dB, -5.0 on a phone: HitMagic 0.5
+           12.30 s +1.4 dB, +0.6 on a phone: HitMagic 1
+Secret     27.1 s, 32 sounds, peak  -2.8 dBFS at 20.05 s, loudest -16.2 LUFS, middle -19.7 | limiter 9.7 dB at most, over 6 dB for 0.56 s | 11 hits, 9 at least 2 dB over the rest
+           10.88 s +1.6 dB, +2.9 on a phone: HitCrater 1
+           11.88 s +1.4 dB, +2.2 on a phone: HitCrater 1
+Supreme    25.3 s, 42 sounds, peak  -3.0 dBFS at 15.13 s, loudest -15.0 LUFS, middle -20.0 | limiter 9.4 dB at most, over 6 dB for 0.22 s | 6 hits, 6 at least 2 dB over the rest
+Uncommon   11.1 s, 16 sounds, peak  -4.2 dBFS at 2.46 s, loudest -15.5 LUFS, middle -19.0 | limiter 2.8 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
 ```
 
+### One level for the music, and every sound rings out (2026-12-22)
+
+The owner heard the music dim and sounds being cut off. Since then:
+
+- Nothing turns the music down. Gone are its step back of 5 dB under every hit, the 6 dB in films, popups and at a launch, and the 18 to 35 s of silence between two tracks; the held breath leaves it alone, and the limiter is on the effects only. One piece crosses into the next.
+- The four playlist tracks are all -25.5 LUFS in the middle as heard (the old ones were -25.6, -31.4, -27.2 and -28.7), the cues -23 to -26 (they were -19.4 to -26.5). From skips a track's quiet start and Till its quiet end. CueDread has a Till because the reveals became longer than its recording is loud.
+- Every sound rings out or fades for at least half a second, also a 3D one whose part goes away. A key has up to 12 voices; with 3, every fourth ring of the fast wings cut the first one off.
+- `python tools/film_mix.py cuts` finds a sound that is let play only in part and would sound cut: 26 before, none now.
+
+### New music for the hub and the flight (2026-12-22)
+
+The owner asked "Can we get better music?". The old four (Bright Heart House, Sunny Vows Dance, Energy for Speed, Energetic FPS) were dance and shooter tracks that had nothing to do with wings, flying or mythology, and one of them broke off every half minute. The hub now has light, happy strings, the flight an orchestra. Chosen from 2,470 store tracks by title, description and tags, then measured second by second: a track may not fall more than 6 dB for more than 3 s. Nobody has listened to them yet.
+
+Next best, measured and steady too: A Hero's Tale 1837275510 (86 bpm, the steadiest of all), Symphonic Adventure Game 1836058127 (From 15, Till 104.5, Volume 0.84), Business As Usual 9043322884 (C major, 108 bpm), The Magic Carousel 1838596564 (glockenspiel and strings, A minor).
+
+Measured and left out because they build up or fall away by 8 dB and more: Starlight Dance, Elven Forest 1 and 2, Good Witch, A New Hope, Parade of Champions, Race to the Moon, To the Rescue, Waltz of the Planets, Magical Flight, Enchanted Kingdom, Morning Skies 9046390239, Light Adventure Game Music 85671773621306, Soft Adventure Game Music 105271286761265, Taking Shape 9043323553.
+
 ### In the game
+
+The numbers below were recorded before that change.
 
 `python tools/audio_check.py` in Play, 2026-12-22: 33 checks pass, 0 fail; 130 keys (231 sounds) play. It then plays the loudest moments and records what the players hear (Studio's own recording, about 1 dB under what is played):
 

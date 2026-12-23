@@ -90,7 +90,7 @@ for _, id in ids do
 		end
 		while pieces > 0 and os.clock() - t0 < 90 do task.wait() end
 		_G.SoundMeasure[id] = if n > 0 then buffer.tostring(E:Base64Encode(b)) else ""
-		table.insert(out, id .. " " .. string.format("%%.4f", len) .. " " .. #_G.SoundMeasure[id] .. " " .. (bad or "ok"))
+		table.insert(out, id .. " " .. string.format("%%.4f", len) .. " " .. #_G.SoundMeasure[id] .. " " .. (bad or (if pieces > 0 then pieces .. " pieces missing" else "ok")))
 		p:Destroy()
 		left -= 1
 	end)

@@ -1,12 +1,16 @@
 """How the films' sounds come out, worked out offline from src/shared/AudioConfig.luau and the samples tools/sound_measure.py keeps in
 its cache: every layer at its volume, pitch, start and fades, times its SoundGroup. For balancing without ears.
-    python tools/film_mix.py [Key ...] [--png sheet.png]     each key as heard; no key = every key of AudioConfig.Films
+    python tools/film_mix.py [Key ...] [--png sheet.png]     each key as heard; no key = every key of AudioConfig.Films. For a cue
+                                                             or a playlist track also how loud and how steady it is
     python tools/film_mix.py moments [name ...] [--png ...]  the loudest moments (MOMENTS below, also what
                                                              audio_check.py plays and records in the game)
     python tools/film_mix.py worlds [name ...] [--png ...]   every pet reveal from start to end, its cues read from
                                                              src/client/Pets/RevealWorlds, and the hits that do not stand out
+    python tools/film_mix.py cuts                            every sound that is let play only in part (For in AudioConfig and in the
+                                                             calls) and would sound cut; exits 1 if there is one
     python tools/film_mix.py ids                             every asset id the films use (feed them to sound_measure.py fetch)
-Columns as in sound_measure.py; a key is measured before the limiter (AudioConfig.Limiter), a moment after it, with how hard it worked."""
+Columns as in sound_measure.py; a key is measured before the limiter (AudioConfig.Limiter), a moment after it, with how hard it worked.
+The limiter is on the effects alone: the music goes around it, as in the game."""
 import pathlib
 import re
 import sys
@@ -75,7 +79,12 @@ SKY = {"solar", "storm", "eclipse"}  # the moments that play while no film runs
 CONFIG = pathlib.Path(__file__).resolve().parents[1] / "src" / "shared" / "AudioConfig.luau"
 WORLDS = CONFIG.parents[1] / "client" / "Pets" / "RevealWorlds"
 SR = 44100
-FULL_HIT = 0.4  # as in AudioController: a hit played softer than this neither ends a held breath nor ducks the music
+# as in AudioController:
+FULL_HIT = 0.4  # a hit played softer than this does not end a held breath
+HUSH_DOWN = 0.3  # seconds a held breath takes to come
+TRIM_FADE = 0.5  # the end of a sound that is let play only in part
+FADE_OUT = 1.2  # a stopped loop, one bed over into the next
+CUE_IN = 0.8  # one cue over into the next
 
 
 def table(text, at):
@@ -119,7 +128,7 @@ def parts(d):
     return [d, *(d.get("Layers") or {}).values()]
 
 
-def play(aid, volume, pitch=1.0, start=0.0, last=None, fade_in=0.0, fade_out=0.05):
+def play(aid, volume, pitch=1.0, start=0.0, last=None, fade_in=0.0, fade_out=TRIM_FADE):
     """One voice as the game starts it"""
     y, sr, _ = sm.load(aid)
     y = y[int(start * sr):]
@@ -142,11 +151,13 @@ def heard(d, groups, limit=30.0, speed=1.0):
     """A whole key as it comes out of the speakers with the Settings sliders at their default (speed = PlaySfx's Pitch)"""
     g = groups["Over" if d.get("Over") else d["Group"]] * d.get("Gain", 1)
     voices = []
+    if d.get("Till"):
+        limit = min(limit, (d["Till"] - d.get("From", 0)) / d.get("Pitch", 1))
     for p in parts(d):
         last = p.get("For")
-        if d.get("Group") in ("Bed", "Cue") or d.get("Looped"):
+        if d.get("Group") in ("Bed", "Cue", "Music") or d.get("Looped"):
             last = min(last or limit, limit)
-        y = play(p["Id"], p.get("Volume", 1) * g, p.get("Pitch", 1) * speed, p.get("From", 0), last, p.get("FadeIn", 0), p.get("FadeOut", 0.05))
+        y = play(p["Id"], p.get("Volume", 1) * g, p.get("Pitch", 1) * speed, p.get("From", 0), last, p.get("FadeIn", 0), p.get("FadeOut", TRIM_FADE))
         voices.append((int(p.get("Wait", 0) * SR), y))
     out = np.zeros(max(a + len(y) for a, y in voices))
     for a, y in voices:
@@ -155,13 +166,11 @@ def heard(d, groups, limit=30.0, speed=1.0):
 
 
 def moment(name, only=None):
-    """One of MOMENTS worked out offline, with the held breath and the step back under a hit; only = what starts with the hit at that second, alone"""
+    """One of MOMENTS worked out offline, with the held breath: [the effects, the music]; only = what starts with the hit at that second, alone"""
     films, groups = config()
     keys = every()
     seconds, _, given = MOMENTS[name]
     n = int(seconds * SR)
-    text = CONFIG.read_text(encoding="utf-8")
-    duck = table(text, text.index("{", text.index("AudioConfig.HitDuck = ")))[0]
     cues = []  # (second, key, its row, how loud, how fast)
     for at, key, *rest in given:
         d, o = keys.get(key, {}), rest[0] if rest else {}
@@ -173,20 +182,17 @@ def moment(name, only=None):
                 cues.append((at, d["Pair"], keys[d["Pair"]], loud, 1, {}))
         cues.append((at, key, d, loud, speed, o))
     hits = [at for at, _, d, loud, *_ in cues if d.get("Break") and loud >= FULL_HIT]
-    for group, cross in (("Bed", 1.2), ("Cue", 0.8)):  # one at a time: the next one ends it
+    for group, cross in (("Bed", FADE_OUT), ("Cue", CUE_IN)):  # one at a time: the next one ends it
         row = sorted((c for c in cues if c[2].get("Group") == group), key=lambda c: c[0])
         for now, then in zip(row, row[1:]):
             cues[cues.index(now)] = (*now[:5], {**now[5], "For": then[0] - now[0] + cross, "FadeOut": cross})
     t = np.arange(n) / SR
-    under, breath = np.ones(n), np.ones(n)
-    for at in hits:
-        back = np.clip((t - at - duck["Hold"]) / duck["Release"], 0, 1)
-        under = np.minimum(under, np.where(t < at, 1, 10 ** (duck["Db"] / 20) + (1 - 10 ** (duck["Db"] / 20)) * back))
+    breath = np.ones(n)
     for at, key, *_, o in cues:
         if key == "Hush":
-            end = min([at + o.get("For", 1), *(h for h in hits if h > at)])
-            breath[(t >= at) & (t < end)] = o.get("To", 0.03)
-    out = np.zeros(n)
+            on, to = (t >= at) & (t < min([at + o.get("For", 1), *(h for h in hits if h > at)])), o.get("To", 0.03)
+            breath[on] = to + (1 - to) * np.cos(0.5 * np.pi * np.minimum((t[on] - at) / HUSH_DOWN, 1))
+    out = np.zeros((2, n))
     for at, key, d, loud, speed, o in cues:
         if not d.get("Id") or (only is not None and (d["Group"] in ("Cue", "Bed") or abs(at - only) > 0.12)):
             continue
@@ -202,8 +208,8 @@ def moment(name, only=None):
         m = min(len(y), n - i)
         if m <= 0:
             continue
-        y = y[:m] * (1 if d.get("Over") or o.get("Over") else breath[i:i + m])
-        out[i:i + m] += y * (under[i:i + m] if d["Group"] in ("Cue", "Bed", "Music", "Ambience") else 1)
+        music = d["Group"] in ("Cue", "Music")
+        out[int(music), i:i + m] += y[:m] * (1 if music or d["Group"] == "UI" or d.get("Over") or o.get("Over") else breath[i:i + m])
     return out
 
 
@@ -302,7 +308,7 @@ def world(name):
         if o.get("Stop"):
             for j in reversed(range(i)):
                 if cues[j][1] == key:
-                    cues[j] = (*cues[j][:2], {**cues[j][2], "For": at - cues[j][0] + 0.4, "FadeOut": 0.4})
+                    cues[j] = (*cues[j][:2], {**cues[j][2], "For": at - cues[j][0] + FADE_OUT, "FadeOut": FADE_OUT})
                     break
     cues = [c for c in cues if not c[2].get("Stop")]
     films, hits = config()[0], []
@@ -314,11 +320,42 @@ def world(name):
 
 def lands(name, t, whole=None):
     """How far the hit at second t is over everything else that sounds in its first 400 ms: (dB, dB on a phone's speaker)"""
-    hit = moment(name, t)
-    rest, a = (moment(name) if whole is None else whole) - hit, int(t * SR)
+    hit = moment(name, t).sum(0)
+    rest, a = (moment(name) if whole is None else whole).sum(0) - hit, int(t * SR)
     phone = signal.butter(4, 250, "high", fs=SR, output="sos")
     return tuple(float(sm.loudness(f(hit)[a:a + int(0.4 * SR)], SR)[0] - sm.loudness(f(rest)[a:a + int(0.4 * SR)], SR)[0])
                  for f in (lambda y: y, lambda y: signal.sosfilt(phone, y)))
+
+
+def cuts():
+    """Every sound that is let play only in part and is still loud when its end begins (less than 20 dB under its own loudest), but gone
+    (20 dB further down) in under a quarter of a second, where left alone it would have rung on.
+    shortcut: a call whose For is worked out from other variables is left out; audio_test.luau checks the player's own fades"""
+    keys, films, found = every(), config()[0], []
+    rows = [("AudioConfig", k, {}) for k in keys]
+    for f in sorted((CONFIG.parents[1] / "client").rglob("*.luau")):
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            for k, o in re.findall(r'"(\w+)", (?:Opts = )?\{([^{}]*\bFor = [^{}]*)\}', line):
+                o = {a: float(v) for a, v in re.findall(r"(\w+) = ([\d.]+)(?= *(?:,|$))", o)}
+                if k in keys and "For" in o:
+                    rows.append((f"{f.name}:{n}", k, o))
+    for place, k, o in rows:
+        d = keys[k]
+        speed = o.get("Pitch", 1) / (1 if k in films or "Pitch" not in o else d.get("Pitch", 1))
+        for i, p in enumerate(parts(d) if d["Id"] else []):
+            last = o.get("For", p.get("For"))
+            if not last:
+                continue
+            fade = min(o.get("FadeOut", p.get("FadeOut", TRIM_FADE)), last)
+            a = p["Id"], 1, p.get("Pitch", 1) * speed, p.get("From", 0)
+            z, (part, whole) = int((last - fade) * 100), (sm.envelope(play(*a, last=t, fade_out=fade), SR, 20, 10)[1] for t in (last, None))
+            if z >= len(whole):
+                continue  # it had rung out by then
+            at = whole[max(0, z - 8):z + 1].max()
+            gone, alone = (float(np.argmax(np.append(e[z + 1:], 0) <= at * 0.1) + 1) / 100 for e in (part, whole))  # to its first quiet
+            if at > whole[:z + 1].max() * 0.1 and gone < 0.25 and (d.get("Looped") or alone > max(2 * gone, gone + 0.1)):
+                found.append(f"{place}: {k}{'#%d' % (i + 1) if i else ''} is {sm.db(at / whole[:z + 1].max()):.0f} dB under its loudest at {last - fade:.2f} s and gone {gone:.2f} s later; alone it rings for {alone:.2f} s more")
+    return found
 
 
 def limiter():
@@ -327,8 +364,9 @@ def limiter():
 
 
 def limited(y, lim=None):
-    """y through the Master group's compressor, roughly: (the result, by how many dB it was turned down at every sample)"""
-    lim = lim or limiter()
+    """A moment's effects through the compressor, roughly, and its music around it: (the result, by how many dB the effects were turned
+    down at every sample)"""
+    lim, (y, music) = lim or limiter(), y
     up, down = (np.exp(-1 / (lim[k] * SR)) for k in ("Attack", "Release"))
     over = np.maximum(sm.db(np.abs(y) + 1e-9) - lim["Threshold"], 0) * (1 - 1 / lim["Ratio"])
     cut, g = np.empty(len(y)), 0.0
@@ -336,7 +374,7 @@ def limited(y, lim=None):
         k = up if want > g else down
         g = want + (g - want) * k
         cut[i] = g
-    return y * 10 ** (-cut / 20), cut
+    return y * 10 ** (-cut / 20) + music, cut
 
 
 def contrast(loud, t):
@@ -344,6 +382,14 @@ def contrast(loud, t):
     k = int(round(t / 0.05))
     at = float(loud[max(0, k - 1):k + 10].max())
     return at - float(loud[max(0, k - 9)]), at
+
+
+def steady(y):
+    """How loud a piece of music is, and where the recording itself dims: its longest stretch 5 dB or more under its middle loudness"""
+    loud = sm.loudness(y, SR)
+    up = np.flatnonzero(np.concatenate([[True], loud > np.median(loud) - 5, [True]]))
+    k = int(np.argmax(np.diff(up)))
+    return f" middle {np.median(loud):.1f} LUFS, 5 dB under it for {(up[k + 1] - up[k] - 1) * 0.05:.1f} s at {up[k] * 0.05:.0f} s"
 
 
 def lag(want, got):
@@ -358,6 +404,9 @@ def main(a):
     films, groups = config()
     if a[:1] == ["ids"]:
         return print(" ".join(dict.fromkeys(p["Id"] for d in films.values() for p in parts(d) if p.get("Id"))))
+    if a[:1] == ["cuts"]:
+        found = cuts()
+        return print("\n".join(found) or "no sound is cut") or bool(found)
     png = a[a.index("--png") + 1] if "--png" in a else None
     names = [x for x in a if x not in ("--png", png)]
     if names[:1] == ["moments"]:
@@ -388,20 +437,20 @@ def main(a):
         return sm.sheet(pics, png, cols=2) if png else None
     pics = []
     for key in names or films:
-        d = films[key]
+        d = every()[key]
         if not d.get("Id"):
             print(f"{key[:34]:34} no asset")
             continue
         try:
-            y = heard(d, groups)
+            y = heard(d, groups, {"Cue": 25, "Music": 600}.get(d["Group"], 30))
         except FileNotFoundError as e:
             print(f"{key[:34]:34} not in the cache: {pathlib.Path(e.filename).stem}")
             continue
-        print(sm.line(key, sm.measure(y, SR)) + (f" Hit {d['Hit']:.2f}" if d.get("Hit") else ""))
+        print(sm.line(key, sm.measure(y, SR)) + (f" Hit {d['Hit']:.2f}" if d.get("Hit") else "") + (steady(y) if d["Group"] in ("Cue", "Music") else ""))
         pics.append((key, y, SR))
     if png and pics:
         sm.sheet(pics, png, cols=4)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))

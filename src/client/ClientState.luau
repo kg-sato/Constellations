@@ -46,7 +46,6 @@ ClientState.Signals = {
 	RevealStarted = Signal.new(), -- (reveal: { finalS, zoneId, rolledPets, newIndexIds, breakthroughReward })
 	RevealFinished = Signal.new(), -- ()
 	Sfx = Signal.new(), -- (key: string, opts: { [string]: any }?) -> AudioController
-	Duck = Signal.new(), -- (on: boolean) -> AudioController (-6 dB music duck)
 	Toast = Signal.new(), -- (kind: string, data: { [string]: any }) -> HUD toasts (server Notify + local)
 	OpenScreen = Signal.new(), -- (screen: string, args: { [string]: any }?) -> HUDController
 	HubActionResult = Signal.new(), -- (action: string, ok: boolean, info: { [string]: any }?)
