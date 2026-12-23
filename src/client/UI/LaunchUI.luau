@@ -9,10 +9,11 @@
 -- power card launches too (the same LaunchPressed as the LAUNCH button).
 -- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card; Good and missed stops add the
 -- signed direction (TOO EARLY / TOO LATE) under GOOD! or MISS!.
--- 2026-12-22 (owner: "The launch bar, now looks a little weak, rework it"; reference TFA-24, the thrower's power tube): a tall
--- case of glossy keys that light one by one, PERFECT the big one on top, and for a marker a heavy stone the player's own
--- wings beat up the bar. The press has weight: everything stops for a moment, the key bursts into blocks, its light runs down
--- the case (FlightClient lets it into the pad), the word slams in. A miss: the wings fold and the stone drops.
+-- The launch bar (owner, 2026-12-22: "looks a little weak", 2026-12-23: "looks low quality again, the wings dont look the best and
+-- the UI doesnt really match"): the thrower's power tube (TFA-24), red at the foot to green on top, in the finish of our own
+-- buttons; a glossy marker in the colour of its band rides it with the number beside it. The press has weight: everything stops for
+-- a moment, bits fly off the marker, the tube flashes white from the top down (FlightClient lets that light into the pad), the word
+-- slams in. After a miss the marker drops to the foot.
 --
 -- Timing math shared with FlightClient / FlightServer (|offset| = seconds from the Green centre; the marker rises for
 -- HALF_CYCLE s then falls, so marker t = 1 - |offset| / HALF_CYCLE):
@@ -92,11 +93,10 @@ local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 
 -- "+15%" / "+0%" / "-20%" readouts per band, from LuckMath.TIMING_MULT
-local READOUT_TEXT, READOUT_COLOR = {}, {}
+local READOUT_TEXT = {}
 for i = 1, 5 do
 	local p = math.floor(((TIMING_MULT[LaunchUI.BandTiming[i]] or 1) - 1) * 100 + 0.5)
 	READOUT_TEXT[i] = (if p >= 0 then "+" else "") .. tostring(p) .. "%"
-	READOUT_COLOR[i] = C.Timing[i]
 end
 
 local gui = nil
@@ -111,7 +111,7 @@ local perfectStreak = 0 -- consecutive Perfect launches (from ShowResult); 2+ sh
 -- MAX, X, destination) waits for the second launch, when there is something to choose
 local firstRun = false
 local el = {} -- built instances
-local show = nil -- the hit being played: { T0, Timing, Band, Y, Word }
+local show = nil -- the hit being played: { T0, Timing, Band, Y }
 local tapPulse = nil
 
 -- card internals are laid out in card-height units (h = 1, w = ratio r) and stored as scale
@@ -123,176 +123,98 @@ end
 local updateVisibility
 
 ---------------------------------------------------------------------------------------------------- the launch bar
--- Measured in shares of its own height. Only the picture bends: the stone stands at t ^ BEND, so it starts slowly, shoots up, and
--- PERFECT is a fifth of the bar instead of an eighth. The bands' edges, names and timing are untouched.
-local BEND = 1.7
-local BAR = { Wide = 1.8, Case = 0.225, Key = 0.17, Crown = 0.31, Prize = 0.252, Rim = 0.03, Stone = 0.13, StoneW = 0.37, Wings = 0.78, Reach = 0.49 }
-local STUDS, FAR, APART = 25, 48, 3.2 -- the wings' picture: studs to a bar's height, the lens's distance, each wing's root off the middle (behind the case's edge)
-local HEX = Color3.fromHex
-local KEYS = { -- bottom to top: light top, foot, edge
-	{ HEX("#FF7D6B"), HEX("#EE2432"), HEX("#5C0410") },
-	{ HEX("#FFBE52"), HEX("#FF7A10"), HEX("#702600") },
-	{ HEX("#FFF483"), HEX("#FFC400"), HEX("#6E4300") },
-	{ HEX("#DEFF6A"), HEX("#86E000"), HEX("#285400") },
-	{ HEX("#86FFC6"), HEX("#00C968"), HEX("#003D26") },
-}
-local STEEL = { HEX("#6F80C4"), HEX("#26316F"), HEX("#080C26") }
-local PEARL = { HEX("#FFFFFF"), HEX("#C3D0F0"), HEX("#0E163C") }
-local WELL = HEX("#0A0E2A")
+-- 2026-12-23 (owner: "looks low quality again, the wings dont look the best and the UI doesnt really match"): the thrower's tube
+-- (TFA-24) with the edge of our own buttons. All sizes are shares of the tube's width.
+-- Only the picture bends: the marker stands at t ^ BEND, so it starts slowly, shoots up, and PERFECT is a fifth of the tube
+-- instead of an eighth. The bands' edges, names and timing are untouched.
+local BEND, TALL = 1.7, 4.54 -- the tube's height in widths
+local RGB = Color3.fromRGB
+local RUN = { { 0, RGB(40, 222, 110) }, { 0.14, RGB(74, 232, 96) }, { 0.28, RGB(190, 240, 58) }, { 0.44, RGB(255, 212, 48) }, { 0.64, RGB(255, 158, 48) }, { 0.84, RGB(255, 104, 78) }, { 1, RGB(255, 84, 92) } } -- top to foot
+local ZONES = { RGB(255, 92, 88), RGB(255, 158, 48), RGB(255, 210, 48), RGB(176, 238, 60), RGB(60, 232, 104) } -- the marker in each band
+local BLACK = Color3.new()
 -- seconds after the press: everything stands still, the light runs down (FlightClient's PAD_LIGHT is their sum), the word flies
--- in, the bar drops out (after a miss only with the word: the stone falls first), the word goes, all is gone
-local FREEZE, LIGHT, SLAM, DROP, STAY, GONE = 0.07, 0.21, 0.12, 0.44, 0.72, 0.92
-local BITS = 26
+-- in, the bar leaves (after a miss a little later: the marker falls first), the word goes, all is gone
+local FREEZE, LIGHT, SLAM, LEAVE, FELL, STAY, GONE = 0.07, 0.21, 0.12, 0.44, 0.56, 0.72, 0.92
+local BITS = 8
 
-local keys, bits = {}, {}
-local wings = nil -- the player's own pair in a picture of its own (buildWings)
-local barWide, barH, barAt = 1, 0.66, UDim2.fromScale(0.6, 0.42) -- widths and stone are a little larger on a phone (layout)
+local bits = {}
+local barH, barAt, wordAt = 0.46, UDim2.fromScale(0.6, 0.41), UDim2.fromScale(0.6, 0.75) -- layout
 local wordSide = 1 -- the word flies in from the right (1) or the left
+local hop = 0 -- the bar rises this much of the picture for the word under it: on a phone the film's black bar would cover "Too Late"
 local link = nil
-local B = { In = 0, Last = 0, Beat = 0, Fi = 12, Fo = 6, X = 0, Y = 0, VX = 0, VY = 0, Spark = 0 }
+local B = { In = 0, X = 0, Y = 0, VX = 0, VY = 0 }
 
--- the middle of a piece, from the bar's middle line and its top, its size and its corner
-local function put(f, x, y, w, h, r)
-	f.Position, f.Size = UDim2.fromScale(0.5 + x * barWide / BAR.Wide, y), UDim2.fromScale(w * barWide / BAR.Wide, h)
-	if r then
-		local round = UDim.new(math.min(0.5, r * barWide / math.min(w * barWide, h)), 0)
-		for _, c in f:GetDescendants() do
-			if c:IsA("UICorner") then
-				c.CornerRadius = round
-			end
+-- a piece's middle: x from the tube's middle line, y from its top (0) to its foot (1)
+local function put(f, x, y, w, h)
+	f.Position, f.Size = UDim2.fromScale(0.5 + x, y), UDim2.fromScale(w, h / TALL)
+	return f
+end
+local function markY(t)
+	return 1 - t ^ BEND
+end
+local function plus(c, n)
+	return RGB(math.min(255, c.R * 255 + n), math.min(255, c.G * 255 + n), math.min(255, c.B * 255 + n))
+end
+
+local function paint(i) -- the marker, the box behind it and the number in a band's colour (0 = the white of the blow)
+	if B.Paint ~= i then
+		B.Paint = i
+		local c = ZONES[i] or C.White
+		el.Marker.UIGradient.Color = ColorSequence.new(c:Lerp(C.White, 0.55), c:Lerp(BLACK, 0.06))
+		el.Box.BackgroundColor3 = plus(c, 30)
+		if i > 0 then
+			el.Readout.TextColor3, el.HeatLight.Color = plus(c, 40), c
 		end
 	end
-end
-local function markY(t) -- the stone's middle
-	local half = BAR.Rim + BAR.Stone * barWide / 2
-	return 1 - half - t ^ BEND * (1 - 2 * half)
-end
-
-local function plate(parent, name, pal, z, share)
-	local f = UITheme.frame(parent, { Name = name, ZIndex = z })
-	UITheme.gradient(f, pal, 90).Color = UITheme.candySeq(pal)
-	UITheme.corner(f, 0.2)
-	UITheme.outline(f, { Dark = pal[3], LightAlpha = 0.6, Share = share or 0.004 })
-	return f
 end
 
 local function buildBar()
-	local bar = UITheme.cluster(gui, "Timing", nil, nil, 4)
+	local bar, edge = UITheme.cluster(gui, "Timing", nil, nil, 4), UITheme.Look.Edge -- as big as the tube
 	el.Timing = bar
-	el.Heat = UITheme.glow(bar, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), C.White, 0, 1)
-	if el.Heat then
-		el.Heat:FindFirstChildOfClass("UIAspectRatioConstraint"):Destroy() -- as tall as the bar
+	local function piece(name, z, color, alpha, round)
+		local f = UITheme.frame(bar, { Name = name, Color = color, Transparency = 1 - alpha, ZIndex = z })
+		if round then
+			UITheme.corner(f, round)
+		end
+		return f
 	end
-	local vf = Instance.new("ViewportFrame")
-	vf.Name, vf.AnchorPoint, vf.BackgroundTransparency, vf.ZIndex = "Wings", CENTER, 1, 2
-	vf.Ambient, vf.LightColor, vf.LightDirection = Color3.fromRGB(165, 168, 190), Color3.fromRGB(235, 235, 245), Vector3.new(-0.4, -1, -0.8)
-	local cam = Instance.new("Camera")
-	cam.FieldOfView, cam.CFrame = 2 * math.deg(math.atan(BAR.Wings * STUDS / 2 / FAR)), CFrame.new(0, 1, FAR)
-	cam.Parent, vf.CurrentCamera, vf.Parent = vf, cam, bar
-	el.Wings, wings = vf, nil
-	el.Case, el.Crown = plate(bar, "Case", STEEL, 3, 0.0055), plate(bar, "Crown", UITheme.TSRButton.Gold, 5, 0.0055)
-	for _, w in { { "Well", 4 }, { "CrownWell", 6 } } do
-		el[w[1]] = UITheme.frame(bar, { Name = w[1], Color = WELL, ZIndex = w[2] })
-		UITheme.corner(el[w[1]], 0.2)
+	local function light(f, color, clear) -- a soft light or shadow in a piece's own shape; layout sets how far it reaches
+		local s = Instance.new("UIShadow")
+		s.Color, s.Transparency, s.Parent = color, clear, f
+		return s
 	end
-	for i, pal in KEYS do
-		local f = plate(bar, "Key" .. i, pal, 7)
-		UITheme.gloss(f, 0.4)
-		UITheme.corner(UITheme.frame(f, { Name = "Shine", Color = C.White, Transparency = 0.55, Position = UDim2.fromScale(0.17, 0.5), Size = UDim2.fromScale(0.1, 0.7), ZIndex = 8 }), 0.5)
-		local veil = UITheme.frame(f, { Name = "Veil", Color = C.White, ZIndex = 9 }) -- light in it: a little while the stone is above it, all white when the light passes
-		UITheme.corner(veil, 0.2)
-		keys[i] = { F = f, Veil = veil, Lit = 0, Flash = 0, Low = 0, High = 0 }
+	el.HeatLight = light(piece("Heat", 2, C.White, 0, 0.27), C.White, 1)
+	local tube, run = piece("Tube", 3, C.White, 1, 0.27), {}
+	for _, r in RUN do
+		table.insert(run, ColorSequenceKeypoint.new(r[1], r[2]))
 	end
-	el.Light = UITheme.frame(bar, { Name = "Light", Color = C.White, ZIndex = 10, Visible = false })
-	UITheme.corner(el.Light, 0.3)
-	local fade = Instance.new("UIGradient")
-	fade.Rotation, fade.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 0) })
-	fade.Parent = el.Light
-	el.MarkerGlow = UITheme.glow(bar, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), C.White, 0.7, 11)
-	if el.MarkerGlow then
-		el.MarkerGlow:FindFirstChildOfClass("UIAspectRatioConstraint"):Destroy() -- as wide as the stone
+	UITheme.gradient(tube, ZONES, 90).Color = ColorSequence.new(run)
+	UITheme.outline(tube, { Dark = edge, LightAlpha = 0 }) -- the Launch! button's
+	el.Shadow = light(tube, edge, 0.53)
+	WindowScene.Veil(bar, RGB(60, 10, 60), 0.27, 0, { 0, 1, 0.55, 1, 0.78, 0.89, 1, 0.72 }).ZIndex = 4 -- its far side
+	for i = 1, 5 do -- a line on every band's edge and one in the wide orange
+		local at = if i == 5 then 0.34 else LaunchUI.BandEdges[i + 1] ^ BEND
+		put(piece("LineLight", 5, C.White, 0.35), 0, 1 - at + 0.0286 / TALL, 1, 0.025)
+		put(piece("Line", 5, edge, 0.92), 0, 1 - at, 1, 0.032) -- the dark one last: on a small phone both fall on one row of pixels
 	end
-	el.Marker = plate(bar, "Marker", PEARL, 12, 0.0065)
-	UITheme.gloss(el.Marker, 0.5)
-	el.Readout = UITheme.label(bar, { Name = "Readout", Text = "", ZIndex = 14, Stroke = 0.13, Glow = true }) -- its own piece: the stone is squeezed, the words are not
+	put(piece("Streak", 6, C.White, 0.47, 0.5), -0.3, 0.4945, 0.14, TALL - 0.39)
+	el.Rim = UITheme.stroke(put(piece("Rim", 7, C.White, 0, 0.26), 0, 0.5, 0.964, TALL - 0.036), 0.037, C.White, Enum.ApplyStrokeMode.Border)
+	el.Rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	el.Flash = WindowScene.Veil(bar, C.White, 0.27, 90, { 0, 1, 0.3, 0.45, 0.5, 0, 0.52, 1, 1, 1 }) -- a white front with a tail: stepHit runs it down the tube
+	el.Flash.ZIndex, el.Flash.Visible = 8, false
+	el.Box = piece("Box", 9, C.White, 0.47, 0.19)
+	el.Marker = piece("Marker", 10, C.White, 1, 0.5)
+	UITheme.gradient(el.Marker, ZONES, 90)
+	UITheme.outline(el.Marker, { Dark = edge, LightAlpha = 0 })
+	UITheme.corner(UITheme.frame(el.Marker, { Name = "Shine", Color = C.White, Transparency = 0.41, Position = UDim2.fromScale(0.5, 0.315), Size = UDim2.fromScale(0.86, 0.25), ZIndex = 11 }), 0.5)
+	el.Readout = UITheme.label(bar, { Name = "Readout", Text = "", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.13, Glow = true })
 	for i = 1, BITS do
-		local f = UITheme.frame(bar, { Name = "Bit", ZIndex = 16, Visible = false })
-		UITheme.gradient(f, PEARL, 90)
-		UITheme.corner(f, 0.22)
-		UITheme.stroke(f, 0.12, WELL, Enum.ApplyStrokeMode.Border)
+		local f = piece("Bit", 13, C.White, 1, 0.35)
+		UITheme.gradient(f, ZONES, 90)
+		UITheme.stroke(f, 0.14, edge, Enum.ApplyStrokeMode.Border)
 		bits[i] = { F = f, T = 0 }
 	end
-	lastBand = 0
-end
-
-local function layoutBar()
-	local rim, prize = BAR.Rim, markY(LaunchUI.BandEdges[5])
-	el.Timing.Size = UDim2.fromScale(BAR.Wide * barH, barH)
-	put(el.Case, 0, (1 + prize) / 2, BAR.Case, 1 - prize, 0.05)
-	put(el.Well, 0, (1 + prize) / 2, BAR.Key + 0.012, 1 - prize - 2 * rim + 0.02, 0.035)
-	put(el.Crown, 0, (prize + rim) / 2, BAR.Crown, prize + rim, 0.05)
-	put(el.CrownWell, 0, (prize + rim) / 2, BAR.Prize + 0.012, prize - rim + 0.012, 0.035)
-	for i, k in keys do
-		k.Low = if i == 1 then 1 - rim else markY(LaunchUI.BandEdges[i])
-		k.High = if i == #keys then rim else markY(LaunchUI.BandEdges[i + 1])
-		put(k.F, 0, (k.Low + k.High) / 2, if i == #keys then BAR.Prize else BAR.Key, k.Low - k.High - 0.009, 0.03)
-	end
-	put(el.Marker, 0, 0.5, BAR.StoneW, BAR.Stone * barWide, 0.035)
-	put(el.Readout, 0, 0.5, BAR.StoneW * 0.94, BAR.Stone * barWide * 0.84)
-	put(el.Wings, 0, 0.5, 2 * BAR.Reach, BAR.Wings * barWide)
-	put(el.Light, 0, 0.5, BAR.Key, 0.2)
-end
-
--- the pair he wears, in four pieces that turn on their joints: the root and the tip of either side
-local function buildWings(tier)
-	local m = require(script.Parent.Parent:WaitForChild("PetVisualController")).BuildWingModel(tier)
-	-- every pair as wide as the next; at the widest part of the beat they reach 11.5 to 12.2 of the 12.25 studs their picture
-	-- has to each side (measured for all twelve, 2026-12-23: a little larger, they were cut off straight at its edges)
-	m:ScaleTo(m:GetScale() * 12.5 / math.max(1, m:GetExtentsSize().X))
-	local home, w = m:FindFirstChild("Root").CFrame, { Tier = tier, Model = m }
-	local parts = m:GetDescendants()
-	for side = -1, 1, 2 do
-		w[side] = { Inner = Instance.new("Model"), Outer = Instance.new("Model"), Joint = {} }
-		w[side].Inner.Parent, w[side].Outer.Parent = m, m
-	end
-	for _, p in parts do
-		if p:IsA("BasePart") and p.Name ~= "Root" then
-			local at, on = home:ToObjectSpace(p.CFrame), p
-			while on and not on:GetAttribute("Seg") do -- a glow, a turning ring: goes with the segment it sits on
-				on = m:FindFirstChild(on:GetAttribute("JointParent") or "", true)
-			end
-			local half, seg = w[if at.X < 0 then -1 else 1], if on and on:GetAttribute("Seg") == "Outer" then "Outer" else "Inner"
-			if p:GetAttribute("Kind") == "segment" then
-				half.Joint[seg] = half.Joint[seg] or p:GetAttribute("Pivot") * m:GetScale()
-			elseif math.abs(at.X) < 0.5 then
-				p.Transparency = 1 -- the harness between them: the stone is there
-			end
-			p.Anchored, p.CFrame, p.Parent = true, at, half[seg]
-		end
-	end
-	for side = -1, 1, 2 do
-		local half = w[side]
-		half.Root = half.Joint.Inner or Vector3.zero
-		half.Tip = (half.Joint.Outer or half.Root) - half.Root
-		half.Inner.WorldPivot, half.Outer.WorldPivot = CFrame.new(half.Root), CFrame.new(half.Root + half.Tip)
-	end
-	m.Parent = el.Wings
-	return w
-end
-local function fitWings()
-	local tier = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1
-	if wings and wings.Tier == tier then
-		return
-	elseif wings then
-		wings.Model:Destroy()
-		wings = nil
-	end
-	local ok, w = pcall(buildWings, tier)
-	if ok then
-		wings = w
-	else
-		warn("[LaunchUI] the marker has no wings: " .. tostring(w)) -- the stone flies without them
-	end
+	lastBand, B.Paint = 0, nil
 end
 
 local function calm()
@@ -306,98 +228,72 @@ local function kick(x, y)
 	end
 end
 
--- n blocks fly off the bar at height y, in a key's colours (nil = the stone's) with a white one between
-local function throw(n, y, pal, speed)
-	for i, b in bits do
-		if n < 1 or calm() then
-			return
-		elseif b.T <= 0 then
-			n -= 1
-			local a, v = math.random() * 2 * math.pi, speed * (0.45 + 0.55 * math.random())
-			b.X, b.Y, b.U, b.V = 0.09 * math.cos(a), y + 0.05 * math.sin(a), v * math.cos(a), v * math.sin(a) - 0.35 * speed
-			b.S, b.T, b.W = (0.03 + 0.032 * math.random()) * math.max(1, speed / 1.5), 0.75, (math.random() - 0.5) * 1100
-			local p = if pal and i % 4 ~= 0 then pal else PEARL
-			b.F.UIGradient.Color, b.F.UIStroke.Color = UITheme.candySeq(p), p[3]
-			b.F.Rotation = math.random(0, 90)
-		end
+-- n glossy bits of the marker fly off both its ends
+local function burst(n, y)
+	for i = 1, n do
+		local b, side = bits[i], if i % 2 == 0 then 1 else -1
+		b.X, b.Y, b.U, b.V = side * (0.4 + 0.2 * math.random()), y, side * (1.4 + 2.8 * math.random()), -0.35 - 0.75 * math.random()
+		b.S, b.T, b.W = 0.13 + 0.09 * math.random(), 0.36, (math.random() - 0.5) * 900
+		b.F.UIGradient.Color, b.F.Rotation = el.Marker.UIGradient.Color, math.random(0, 90)
 	end
 end
 
 -- a fresh bar for a new aim
 local function clearShow()
 	show = nil
-	el.Result.Visible, el.Light.Visible = false, false
-	for _, k in keys do
-		k.F.Visible, k.Lit, k.Flash = true, 0, 0
-	end
+	el.Result.Visible, el.Flash.Visible = false, false
 	for _, b in bits do
 		b.T = 0
 	end
 end
 
--- one frame of the hit: where the stone is, how it is squeezed, the wings' bend and the highest key that is lit
+-- one frame of the hit: where the marker is, how it is squeezed and the band whose colour it has
 local function stepHit(now, dt)
 	local h = show
-	local age, key = now - h.T0 - FREEZE, keys[h.Band]
-	if age < 0 then -- a few frames in which only the key's light changes
-		key.Flash = 1
-		return h.Y, 1.1, 0.8, B.Fi, B.Fo, h.Band
+	local age = now - h.T0 - FREEZE
+	if age < 0 then -- a few frames in which only the marker turns white
+		return h.Y, 1.12, 0.75, if calm() then h.Band else 0
 	elseif calm() then
-		return h.Y, 1, 1, 14, 6, h.Band
+		return h.Y, 1, 1, h.Band
 	end
 	local first = not h.Struck
 	h.Struck = true
-	if h.Timing == "Miss" then -- the wings fold up over him and he goes down like the stone he is
+	if h.Timing == "Miss" then -- it loses its hold and drops to the foot
 		h.V = (if first then -0.9 else h.V) + 14 * dt
 		h.Y += h.V * dt
-		if h.Y >= markY(0) then
-			h.Y = markY(0)
+		if h.Y >= 1 then
+			h.Y = 1
 			if h.V > 0.6 then
 				h.Land = now
-				throw(7, 0.97, nil, 0.9)
+				burst(4, 1)
 				kick(0, 0.35 * h.V)
 				State.PlaySfx("BodyThud", { Volume = math.min(0.4, 0.12 * h.V), Pitch = 1.2 })
 			end
 			h.V = if h.V > 0.6 then -0.34 * h.V else 0
 		end
-		local lit = 1
-		for i, k in keys do
-			lit = if h.Y < k.Low then i else lit
-		end
 		local flat = if h.Land then math.exp(-11 * (now - h.Land)) else 0
-		return h.Y, 1 + 0.25 * flat, 1 - 0.4 * flat, 74 + 9 * math.sin(now * 70), 40 + 14 * math.sin(now * 61), lit
+		return h.Y, 1 + 0.2 * flat, 1 - 0.45 * flat, math.min(h.Band, bandIndex(math.clamp(1 - h.Y, 0, 1) ^ (1 / BEND)))
 	end
 	local best = h.Timing == "Perfect"
-	if first then -- the key bursts
-		key.F.Visible = false
-		for _, b in bits do
-			b.T = 0
-		end
-		throw(if best then BITS else 14, (key.Low + key.High) / 2, KEYS[h.Band], if best then 2.1 else 1.5)
+	if first then
+		paint(h.Band)
+		burst(if best then BITS else 6, h.Y)
 		kick(0, if best then -1.7 else -1)
 		State.PlaySfx("RevealPop", { Volume = if best then 0.7 else 0.45, Pitch = 0.8 })
 	end
-	-- its light runs down the case and out at the foot, into the pad
-	local u = math.min(age / LIGHT, 1)
-	local y = key.Low + (1 - key.Low) * u ^ 1.6
-	el.Light.Visible = u < 1
-	el.Light.Position = UDim2.fromScale(0.5, y - 0.1)
-	for i = 1, h.Band - 1 do
-		if y >= keys[i].High and not h[i] then
-			h[i] = true
-			keys[i].Flash = 1
-		end
-	end
+	-- the tube flashes white from the top down, and the light goes on into the pad
+	local u = age / LIGHT
+	el.Flash.Visible = u < 1.4
+	el.Flash.UIGradient.Offset = Vector2.new(0, u ^ 1.3 - 0.5)
 	if u >= 1 and not h.Down then
 		h.Down = true
 		kick(0, if best then 1.5 else 0.9)
-		throw(6, 0.99, KEYS[h.Band], 1.1)
 	end
-	local squash = 0.16 * math.exp(-9 * age) * math.cos(34 * age)
-	return h.Y, 1 + squash, 1 - squash, 42, 24, if u < 1 then h.Band else 0
+	local squash = 0.24 * math.exp(-9 * age) * math.cos(34 * age)
+	return h.Y, 1 + squash, 1 - squash, h.Band
 end
 
--- the word flies in from the side, hits the bar and goes on the other way
+-- the word flies in from the side, stops hard under the bar and goes on the other way
 local function stepWord(now)
 	local age, x = now - show.T0 - FREEZE, 0
 	if not calm() then
@@ -413,7 +309,7 @@ local function stepWord(now)
 		end
 	end
 	el.Result.Visible = age >= 0
-	el.Result.Position = show.Word + UDim2.fromScale(wordSide * x * gui.AbsoluteSize.Y / gui.AbsoluteSize.X, 0)
+	el.Result.Position = wordAt + UDim2.fromScale(wordSide * x * gui.AbsoluteSize.Y / gui.AbsoluteSize.X, 0)
 end
 
 local function stepBar(dt)
@@ -427,82 +323,41 @@ local function stepBar(dt)
 	end
 	dt = math.min(dt, 0.05)
 	local t = math.max(markerT, 0)
-	local y, sx, sy, fi, fo, lit = markY(t), 1, 1, 12, 6, bandIndex(t)
+	local y, sx, sy, band = markY(t), 1, 1, bandIndex(t)
 	local hot = math.clamp((t - 0.35) / 0.65, 0, 1) ^ 2
 	if show then
-		y, sx, sy, fi, fo, lit = stepHit(now, dt)
+		y, sx, sy, band = stepHit(now, dt)
 		hot = if show.Timing == "Miss" then 0 else hot * math.clamp(1.6 - 2 * (now - show.T0), 0, 1)
 		stepWord(now)
-	elseif not still then
-		if t >= B.Last then -- up on hard strokes, down with the wings held up like a parachute
-			B.Beat += dt * (26 + 14 * hot)
-			fi, fo = 14 + 34 * math.sin(B.Beat), 4 + 26 * math.sin(B.Beat - 0.9)
-		else
-			fi, fo = 34, 14 + 6 * math.sin(now * 40)
-		end
-		if hot > 0.45 and now > B.Spark then -- it is hot up there
-			B.Spark = now + 0.07
-			throw(1, keys[#keys].High, KEYS[lit], 0.8 + 0.5 * hot)
-		end
 	end
-	B.Last = t
+	paint(band)
 	-- a blow throws the whole bar and it swings back; near the top it shakes
-	local n = math.ceil(dt * 60)
+	local n, rest = math.ceil(dt * 60), if show and now - show.T0 > FREEZE then -hop else 0
+	if still then
+		B.Y = rest
+	end
 	for _ = 1, n do
 		B.VX -= (B.X * 900 + B.VX * 24) * dt / n
-		B.VY -= (B.Y * 900 + B.VY * 24) * dt / n
+		B.VY -= ((B.Y - rest) * 900 + B.VY * 24) * dt / n
 		B.X += B.VX * dt / n
 		B.Y += B.VY * dt / n
 	end
 	local shake = if still or show then 0 else hot
 	local jx, jy = B.X + 0.0035 * shake * math.sin(now * 95), B.Y + 0.0025 * shake * math.sin(now * 113)
-	-- everything comes in from outside the picture, a little too far and back; the bar drops out of it after the hit
+	-- everything comes in from outside the picture, a little too far and back; the bar goes up out of it after the hit
 	local v = if still then 0 else math.min((now - B.In) / 0.4, 1) - 1
 	local off = -(2.2 * v ^ 3 + 1.2 * v ^ 2)
 	el.LaunchInner.Position, el.CardBody.Position = UDim2.fromScale(0.5, 0.5 + 2.5 * off), UDim2.fromScale(0.5 - 1.3 * off, 0.5)
-	jy += 1.2 * off + (if show and not still then 1.3 * math.clamp((now - show.T0 - (if show.Timing == "Miss" then STAY else DROP)) / (GONE - STAY), 0, 1) ^ 2 else 0)
+	local leaving = if show then now - show.T0 - (if show.Timing == "Miss" then FELL else LEAVE) else 0
+	jy += 1.2 * off - (if leaving <= 0 then 0 elseif still then 2 else 1.3 * math.min(1, leaving / (GONE - STAY)) ^ 2)
 	el.Timing.Position = barAt + UDim2.fromScale(jx * gui.AbsoluteSize.Y / gui.AbsoluteSize.X, jy)
-	-- the stone and its wings
-	put(el.Marker, 0, y, BAR.StoneW * sx, BAR.Stone * barWide * sy)
-	el.Readout.Position, el.Wings.Position = UDim2.fromScale(0.5, y), UDim2.fromScale(0.5, y)
-	-- the light round it and round the power card's knob breathes; near the top the stone's grows
-	local breath = if still then 0 else 0.5 - 0.5 * math.cos(now * math.pi / 0.9)
-	if el.MarkerGlow then
-		put(el.MarkerGlow, 0, y, BAR.StoneW * (1.7 + 0.5 * hot), BAR.Stone * barWide * (2.6 + 1.2 * hot))
-		el.MarkerGlow.ImageTransparency = (0.3 + 0.4 * breath) * (1 - 0.7 * hot)
-	end
+	put(el.Marker, 0, y, 1.2 * sx, 0.27 * sy)
+	put(el.Box, 0, y, 1.52 * sx, 0.62 * sy)
+	put(el.Readout, 2, if show or touch then math.min(y, 1 - 0.36 / TALL) else y, 2.4, 0.8) -- not into the word, or a phone's buttons
+	-- near the top the tube's light line and the light round it grow; the light round the power card's knob breathes
+	el.Rim.Transparency, el.HeatLight.Transparency = 0.49 - 0.4 * hot, 1 - 0.8 * hot
 	if el.KnobGlow then
-		el.KnobGlow.ImageTransparency = 0.25 + 0.45 * breath
-	end
-	local a = 1 - math.exp(-40 * dt)
-	B.Fi += (fi - B.Fi) * a
-	B.Fo += (fo - B.Fo) * a
-	for side = -1, 1, 2 do
-		local half = wings and wings[side]
-		if half then
-			local root = CFrame.new(half.Root + Vector3.xAxis * side * APART) * CFrame.Angles(0, side * 0.1, 0) * CFrame.Angles(0, 0, side * math.rad(B.Fi))
-			half.Inner:PivotTo(root)
-			half.Outer:PivotTo(root * CFrame.new(half.Tip) * CFrame.Angles(0, 0, side * math.rad(B.Fo)))
-		end
-	end
-	-- the keys, the glow behind them and the light along the edges
-	for i, k in keys do
-		if i <= lit and k.Lit < 1 then
-			k.Lit = 1
-			k.Flash = math.max(k.Flash, if show then 0 else 0.45)
-		elseif i > lit then
-			k.Lit = math.max(0, k.Lit - 7 * dt)
-		end
-		k.Veil.BackgroundTransparency = 1 - math.max(0.9 * k.Flash, 0.16 * k.Lit)
-		k.Flash = math.max(0, k.Flash - 6 * dt)
-	end
-	local tone = KEYS[if show then show.Band else lit]
-	if el.Heat then
-		el.Heat.ImageColor3, el.Heat.ImageTransparency = tone[2], 0.75 - 0.65 * hot
-		put(el.Heat, 0, 0.5 - 0.12 * hot, 0.8 + 0.35 * hot, 1.2 + 0.15 * hot)
-	end
-	for _, f in { el.Case, el.Crown } do
-		f.OutlineLight.Color, f.OutlineLight.Transparency = C.White:Lerp(tone[1], 0.6 * hot), 0.4 - 0.4 * hot
+		el.KnobGlow.ImageTransparency = 0.25 + 0.45 * (if still then 0 else 0.5 - 0.5 * math.cos(now * math.pi / 0.9))
 	end
 	for _, b in bits do
 		if b.T > 0 then
@@ -511,8 +366,8 @@ local function stepBar(dt)
 			b.X += b.U * dt
 			b.Y += b.V * dt
 			b.F.Rotation += b.W * dt
-			local k = b.S * math.clamp(b.T / 0.25, 0, 1)
-			put(b.F, b.X, b.Y, k, k * barWide)
+			local k = b.S * math.clamp(b.T / 0.2, 0, 1)
+			put(b.F, b.X, b.Y, k, k)
 		end
 		b.F.Visible = b.T > 0
 	end
@@ -532,7 +387,6 @@ function updateVisibility()
 	local on = gui.Enabled and el.Timing.Visible
 	if on and not link then
 		B.In = os.clock()
-		fitWings()
 		link = RunService.RenderStepped:Connect(stepBar)
 		stepBar(0)
 	elseif link and not on then
@@ -593,7 +447,7 @@ local function build()
 	-- Day 13 (owner: the near-black popups looked dull): a purple body in the wing-card recipe with a lighter rim, and a
 	-- saturated purple bar behind the top row (cyan and gold power text and the cyan fill read best on purple)
 	local accent = UITheme.accent("HeaderPurple")
-	UITheme.tint(body, accent, "Body", { Stroke = 0.012, Gloss = false, StarScale = 0.12 })
+	UITheme.gradient(body, { C.White, C.White }, 90).Color = UITheme.tintSeq(accent, "Body")
 	WindowScene.Mount(body, "Wings", 0.14) -- the flight over the clouds it leads to
 	WindowScene.Veil(body, UITheme.shade(accent, -0.45), 0.14, 90, { 0, 0.3, 1, 0.5 })
 	UITheme.gloss(body, 0.08)
@@ -602,7 +456,13 @@ local function build()
 	-- top row, left to right: [wing icon] LAUNCH POWER  85%  [MAX] [X]  (card-height units; row >= 46 px on touch)
 	local pad, row = 0.07, if touch then 0.305 else 0.24 -- 0.29 gave 43 px on a 780x360 phone
 	local topY = pad + row / 2
-	UITheme.header(body, "", "HeaderPurple", pad * 1.5 + row, 0.14) -- the bar ends above the track
+	local head = UITheme.header(body, "", "HeaderPurple", pad * 1.5 + row, 0.14) -- the bar ends above the track
+	-- 2026-12-23 (owner: "the UI doesnt really match"): the edge and the light line of the offer card, over the head or it would hide
+	-- them; the card had a light violet line round it, and black lines twice as thick inside
+	head.Rule.BackgroundColor3 = UITheme.Look.Edge
+	local rim = UITheme.frame(body, { Name = "Edge", Transparency = 1, ZIndex = 7 })
+	UITheme.corner(rim, 0.14)
+	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
 	local iconS = row * 1.25
 	local icon = UITheme.icon(body, "icon_wingpower", { Name = "Icon", ZIndex = 7 })
 	cplace(icon, r, pad + iconS / 2, topY, iconS, iconS)
@@ -631,10 +491,10 @@ local function build()
 
 	local span = xr - xl
 	local titleW = span * 0.72
-	local title = UITheme.label(body, { Name = "Title", Text = "LAUNCH POWER", XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.1 })
+	local title = UITheme.label(body, { Name = "Title", Text = "LAUNCH POWER", XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.1, Glow = true })
 	cplace(title, r, xl + titleW / 2, topY, titleW, row * 0.56)
 	local valueW = span - titleW - 0.02
-	local value = UITheme.label(body, { Name = "Value", Text = "100%", Color = C.Cyan, XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.1 })
+	local value = UITheme.label(body, { Name = "Value", Text = "100%", Color = C.Cyan, XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.1, Glow = true })
 	cplace(value, r, xr - valueW / 2, topY, valueW, row * 0.7)
 	el.Value = value
 
@@ -643,7 +503,7 @@ local function build()
 	local track = UITheme.frame(body, { Name = "Track", Color = UITheme.shade(accent, -0.72), ZIndex = 7 })
 	cplace(track, r, r / 2, trackY, r - 2 * (pad + 0.12), trackH)
 	UITheme.corner(track, 0.5)
-	UITheme.stroke(track, 0.16, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.outline(track, { Dark = UITheme.Look.Edge, LightAlpha = 0 })
 	el.Track = track
 	local fill = UITheme.frame(track, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "fill grows from the track's left end", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 8 })
 	UITheme.gradient(fill, UITheme.Gradients.Cyan, 90)
@@ -656,22 +516,22 @@ local function build()
 	hg.Parent = hl
 	el.Fill = fill
 	for i = 1, 9 do
-		UITheme.frame(track, { Name = "Tick" .. i, Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(0.007, 0.62), Position = UDim2.fromScale(i / 10, 0.5), ZIndex = 9 })
+		UITheme.frame(track, { Name = "Tick" .. i, Color = UITheme.Look.Edge, Transparency = 0.45, Size = UDim2.fromScale(0.007, 0.62), Position = UDim2.fromScale(i / 10, 0.5), ZIndex = 9 })
 	end
 	local knob = UITheme.frame(track, { Name = "Knob", Color = C.White, Size = UDim2.fromScale(0.3, 2.05), Position = UDim2.fromScale(1, 0.5), ZIndex = 11 })
 	UITheme.aspect(knob, 1)
 	UITheme.corner(knob, 0.5)
-	UITheme.stroke(knob, 0.1, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.outline(knob, { Dark = UITheme.Look.Edge, LightAlpha = 0 })
 	el.KnobGlow = UITheme.glow(knob, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(2.3, 2.3), C.Cyan, 0.75, 10)
 	local dot = UITheme.frame(knob, { Name = "Dot", Size = UDim2.fromScale(0.44, 0.44), ZIndex = 12 })
 	UITheme.gradient(dot, UITheme.Gradients.Cyan, 90)
 	UITheme.corner(dot, 0.5)
 	el.Knob = knob
 
-	local minL = UITheme.label(body, { Name = "Min", Text = "MIN", Color = C.White, XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.08 })
-	cplace(minL, r, pad + 0.12 + 0.2, trackY + 0.165, 0.4, 0.09)
-	local maxL = UITheme.label(body, { Name = "MaxText", Text = "MAX", Color = C.White, XAlign = Enum.TextXAlignment.Right, ZIndex = 8, Stroke = 0.08 })
-	cplace(maxL, r, r - pad - 0.12 - 0.2, trackY + 0.165, 0.4, 0.09)
+	local minL = UITheme.label(body, { Name = "Min", Text = "MIN", Color = C.White, XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.08, Glow = true })
+	cplace(minL, r, pad + 0.12 + 0.2, trackY + 0.2, 0.4, 0.09) -- clear of the knob
+	local maxL = UITheme.label(body, { Name = "MaxText", Text = "MAX", Color = C.White, XAlign = Enum.TextXAlignment.Right, ZIndex = 8, Stroke = 0.08, Glow = true })
+	cplace(maxL, r, r - pad - 0.12 - 0.2, trackY + 0.2, 0.4, 0.09) -- clear of the knob
 
 	-- drag area: covers the track row only (starts below the MAX / X row, so the buttons never overlap it)
 	local hitTop = pad + row + 0.02
@@ -696,7 +556,7 @@ local function build()
 		end
 	end)
 
-	local dest = UITheme.label(body, { Name = "Destination", Text = "Lands in: BREEZE VALLEY", XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.09 })
+	local dest = UITheme.label(body, { Name = "Destination", Text = "Lands in: BREEZE VALLEY", XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.09, Glow = true })
 	dest.RichText = true
 	cplace(dest, r, r / 2, 1 - pad - 0.075, r - 2 * pad, 0.14)
 	el.Dest = dest
@@ -754,9 +614,6 @@ local function layout(mt)
 		end
 		LaunchUI.SetPower(power)
 		updateVisibility()
-		if link then
-			fitWings()
-		end
 	end
 	touch = mt.Touch
 	local k = if mt.Touch then mt.M else 1
@@ -785,16 +642,20 @@ local function layout(mt)
 	local launchRight = (if mt.Touch then 0.6 else 0.5) + math.min(lw, 0.5 * mt.W / mt.H) * mt.H / mt.W / 2
 	el.StepOff.Size = UDim2.fromScale(sw, sh)
 	el.StepOff.Position = UDim2.fromScale(launchRight + 0.012, 0.975)
-	-- the launch bar: from the top of the picture down to the buttons, or to the first-run hint over them. On a phone it may stand
-	-- up into the empty strip beside Roblox's own buttons, and keeps clear of the power card (its wings pass behind that)
+	-- the launch bar: 0.46 of the picture as the thrower's, on a phone all the room between the top row and the buttons (or the
+	-- first-run hint over them), right of the power card. The word slams in under it
 	local s = if mt.Touch then mt.Soft else 1
 	local tapY = 0.975 - lh - 0.012 - 0.05 * s
-	local top = if mt.Touch then -0.1 else 0.09
+	local top = if mt.Touch then -0.02 else 0.065
 	local foot = if mt.Touch and not firstRun then 0.975 - lh - 0.035 else tapY - 0.05 * s - 0.008
-	barWide, barH = if mt.Touch then 1.25 else 1, foot - top
-	barAt = UDim2.fromScale(if mt.Touch and not firstRun then math.max(0.6, UITheme.ux(mt, 0.034 + cw + BAR.StoneW * barWide * barH / 2)) else 0.6, (top + foot) / 2)
+	barH = math.min(0.4625 * k, foot - top)
+	barAt = UDim2.fromScale(if mt.Touch and not firstRun then math.max(0.6, UITheme.ux(mt, 0.028 + cw + 0.76 * barH / TALL)) else 0.6, (top + foot) / 2)
+	hop = if mt.Touch then 0.085 else 0.02
+	wordAt = barAt + UDim2.fromScale(0, barH / 2 - hop + 0.022 + 0.095 * s)
 	wordSide = if mt.Touch then -1 else 1
-	layoutBar()
+	el.Timing.Size = UDim2.fromScale(barH / TALL, barH)
+	local w = barH / TALL * mt.H
+	el.Shadow.Offset, el.Shadow.BlurRadius, el.HeatLight.BlurRadius = UDim2.fromOffset(0, 0.06 * w), UDim.new(0, 0.05 * w), UDim.new(0, 0.5 * w)
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
 	el.Tap.Position = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, tapY)
 	el.Result.Size = UDim2.fromScale(0.8 * s, 0.19 * s)
@@ -942,7 +803,6 @@ function LaunchUI.SetMarker(t)
 	if band ~= lastBand then
 		lastBand = band
 		el.Readout.Text = READOUT_TEXT[band]
-		el.Readout.TextColor3 = READOUT_COLOR[band]
 	end
 end
 
@@ -971,11 +831,9 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 	el.ResultText.TextColor3 = color
 	el.Streak.Text = sub
 	el.Streak.TextColor3 = subColor
-	-- the word lands on the bar just under the stone; after a miss over it, for the stone lies at the foot (stepBar plays the
-	-- hit; it is gone before Cine/TakeoffFilm is at his face)
-	local y = markY(math.max(markerT, 0))
-	local wordY = if timing == "Miss" then 0.5 else math.min(y + 0.24, 0.66)
-	show = { T0 = os.clock(), Timing = timing, Band = bandIndex(markerT), Y = y, Word = barAt + UDim2.fromScale(0, (wordY - 0.5) * barH) }
+	-- stepBar plays the hit; it is gone before Cine/TakeoffFilm is at his face
+	show = { T0 = os.clock(), Timing = timing, Band = bandIndex(markerT), Y = markY(math.max(markerT, 0)) }
+	paint(show.Band)
 	updateVisibility()
 end
 

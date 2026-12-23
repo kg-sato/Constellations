@@ -50,6 +50,7 @@ local MAX_SHAKES = 4
 local State: any = nil
 local mode = "Default"
 local freezeUntil = 0
+local held: CFrame? = nil -- the view as the last frame left it
 local blendFrom: CFrame? = nil
 local blendT = 1
 local camOx, camOy = 0, 0
@@ -247,6 +248,10 @@ local function update(dt: number)
 		return
 	end
 	local now = os.clock()
+	if mode ~= "Default" and cam.CameraType ~= Enum.CameraType.Scriptable then -- something outside our code can set it to Custom (seen in Studio at the launch press): the follow camera then took the picture
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.CFrame = held or cam.CFrame
+	end
 
 	-- FOV punch (ease to the target, then the mode's base FOV takes over smoothly); runs through the hit-stop
 	if punching then
@@ -294,6 +299,7 @@ local function update(dt: number)
 	if math.abs(cam.FieldOfView - fov) > 0.001 then
 		cam.FieldOfView = fov
 	end
+	held = cam.CFrame
 end
 
 -- public API ---------------------------------------------------------------------------------------------------------
