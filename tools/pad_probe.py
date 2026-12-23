@@ -1,9 +1,10 @@
 """Coordinator only (starts and stops Play). Day 3 Launchpad auto-scene probe: walk onto the pad, check the glide /
 lock / camera / HUD, change power, Step Off, check the 1.5 s re-entry cooldown. Captures + report.json in qa/day3_pad/.
+On a seasoned save: a new player's intro flight would fly him off the pad.
     python tools/pad_probe.py"""
 import sys, time, os, json, pathlib, re
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import studio
+import ship, studio
 OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "day3_pad"
 OUT.mkdir(parents=True, exist_ok=True)
 LP = "local p = game:GetService('Players').LocalPlayer "
@@ -11,8 +12,8 @@ SCRUB = lambda s: re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", s)
 STATE = LP + """local c = p.Character local h = c and c:FindFirstChildOfClass('Humanoid') local r = c and c:FindFirstChild('HumanoidRootPart')
 local hud = p.PlayerGui:FindFirstChild('HUD') local lu = p.PlayerGui:FindFirstChild('LaunchUI')
 local cam = workspace.CurrentCamera
-return string.format('fs=%s walk=%s jump=%s pos=%s cam=%s fov=%.1f hudOn=%s timing=%s card=%s',
- tostring(require(p.PlayerScripts.ClientState).FlightState), tostring(h and h.WalkSpeed), tostring(h and (h.UseJumpPower and h.JumpPower or h.JumpHeight)),
+return string.format('fs=%s power=%s walk=%s jump=%s pos=%s cam=%s fov=%.1f hudOn=%s timing=%s card=%s',
+ tostring(p:GetAttribute('ActiveState')), lu and lu:FindFirstChild('PowerCard') and lu.PowerCard.Body.Value.Text or '', tostring(h and h.WalkSpeed), tostring(h and (h.UseJumpPower and h.JumpPower or h.JumpHeight)),
  tostring(r and r.Position), tostring(cam.CFrame.Position), cam.FieldOfView, tostring(hud and hud.Enabled),
  tostring(lu and lu:FindFirstChild('Timing', true) and lu:FindFirstChild('Timing', true).Visible), tostring(lu and lu:FindFirstChild('PowerCard', true) and lu:FindFirstChild('PowerCard', true).Visible))"""
 def state(tag):
@@ -29,6 +30,7 @@ def shot(n):
     os.environ["STUDIO_SHOT"] = str(OUT / f"{n}.png")
     studio.call("screen_capture", {"capture_id": n})
 rep = {}
+studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(ship.SEASONED)}) return 1", "Edit")
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
     for _ in range(30):
@@ -64,8 +66,9 @@ try:
     state("walked_away")
     con = studio.call("get_console_output", {})
     lines = [SCRUB(x) for x in con.splitlines()]
-    rep["errors"] = [x for x in lines if re.search(r"error|Error|Stack Begin|attempt to|failed", x) and "TeamCreate" not in x][-20:]
+    rep["errors"] = [x for x in lines if re.search(r"error|Error|Stack Begin|attempt to|failed", x) and "TeamCreate" not in x and "No asset content representation" not in x][-20:]
     print("errors", len(rep["errors"]), rep["errors"][:8])
 finally:
     (OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+    studio.run("game:GetService('ServerStorage'):SetAttribute('TestOldSave', nil) return 1", "Edit")

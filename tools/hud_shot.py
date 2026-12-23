@@ -9,7 +9,7 @@ import time
 sys.path.insert(0, os.path.dirname(__file__))
 import studio  # noqa: E402
 from first_run_shots import STATE, ERRORS  # noqa: E402
-from train_shots import TAP  # noqa: E402
+from tunnel_shots import TAP  # noqa: E402
 
 PILL = """local g = game.Players.LocalPlayer.PlayerGui.HUD:FindFirstChild('Events', true)
 return g and string.format('pill %s %s visible %s', tostring(g.AbsolutePosition), tostring(g.AbsoluteSize), tostring(g.Capsule.Visible)) or 'none'"""

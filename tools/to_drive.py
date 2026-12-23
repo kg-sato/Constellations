@@ -13,7 +13,7 @@ for 7 in qa (the vault's notes show theirs). Never a file that git keeps, never 
 import csv, hashlib, os, shutil, subprocess, sys, time
 
 ROOT = r'C:\Users\kgsat\Documents\Roblox'
-DRIVE = r'H:\My Drive\Roblox archive'  # kg.sato.main, the owner's main account
+DRIVE = r'H:\My Drive\Roblox archive'  # the owner's own Google Drive
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'to_drive.csv')
 VIDEO, PICTURE = {'.mp4', '.mov', '.mkv', '.webm', '.avi', '.gif'}, {'.png', '.jpg', '.jpeg', '.webp', '.bmp'}
 PLACES = {r'Games\Constellation\qa': {**{e: 3 for e in VIDEO}, **{e: 7 for e in PICTURE}}, r'Roblox Dev\Research\Reference Videos': {e: 3 for e in VIDEO}}

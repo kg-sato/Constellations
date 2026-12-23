@@ -21,6 +21,12 @@ UIS.InputBegan:Connect(function(i, processed)
   table.insert(log, string.format('%d,%d processed=%s over=[%s]', i.Position.X, i.Position.Y, tostring(processed), table.concat(names, ' ')))
   p:SetAttribute('QAPickLog', table.concat(log, ' ;; '))
 end)
+game:GetService('ReplicatedStorage'):WaitForChild('Remotes'):WaitForChild('PetDropReveal').OnClientEvent:Connect(function(m)
+  if type(m) ~= 'table' or m.Phase ~= 'Result' then return end
+  local out = {}
+  for i, q in m.Pets do table.insert(out, string.format('%d %s %s%s', i, tostring(q.SpeciesId), tostring(q.Rarity), if q.Saved then ' (saved, revealed)' else '')) end
+  p:SetAttribute('QAPickPets', table.concat(out, ', '))
+end)
 return 'listening'"""
 WAIT = LP + """local t = os.clock()
 while os.clock() - t < 45 do
@@ -43,7 +49,7 @@ local U = game:GetService('UserInputService')
 return 'POS ' .. table.concat(out, ' ') .. ' | behavior ' .. tostring(U.MouseBehavior) .. ' icon ' .. tostring(U.MouseIconEnabled) .. ' vp ' .. tostring(cam.ViewportSize) .. ' bar ' .. game:GetService('GuiService'):GetGuiInset().Y"""
 END = LP + """local t = os.clock()
 while os.clock() - t < 80 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end
-return 'END state=' .. tostring(p:GetAttribute('ActiveState')) .. ' pets=' .. tostring(p:GetAttribute('PetCount')) .. ' log=' .. tostring(p:GetAttribute('QAPickLog')) .. ' marks=' .. tostring(p:GetAttribute('QARevealMarks'))"""
+return 'END state=' .. tostring(p:GetAttribute('ActiveState')) .. ' pets=' .. tostring(p:GetAttribute('PetCount')) .. ' [the three: ' .. tostring(p:GetAttribute('QAPickPets')) .. '] log=' .. tostring(p:GetAttribute('QAPickLog')) .. ' marks=' .. tostring(p:GetAttribute('QARevealMarks'))"""
 
 
 def last(code):

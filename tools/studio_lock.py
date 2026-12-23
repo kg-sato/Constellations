@@ -1,7 +1,7 @@
 """One Studio, several workers: run a command only while holding the Studio lock, so two workers never sync, start Play,
 capture or upload at the same time (assets/uploads.json and the Play session are shared).
     python tools/studio_lock.py <your name> -- <command ...>      e.g.  python tools/studio_lock.py reveal -- python tools/ship.py Pets
-Waits in line until the lock is free (first come, first served; up to 4 h), runs the command, frees the lock and exits
+Waits in line until the lock is free (first come, first served; up to 8 h), runs the command, frees the lock and exits
 with its code.
 A running command keeps its lock fresh; one that nobody has touched for 25 min was left behind by a worker that died and is broken. `python tools/studio_lock.py status`
 prints who holds it and who waits.
@@ -9,7 +9,8 @@ prints who holds it and who waits.
 a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: reading things in
 Edit. Not for tools/sound_measure.py fetch: it freezes Studio for up to 2 s at a time, which spoils a film. tools/ui_upload.py needs no lane.
     python tools/studio_lock.py --next <your name> -- <command ...>
-the front of the line, for the coordinator only: what the owner asked for last."""
+the front of the line for the coordinator (name main): what the owner asked for last. A worker the coordinator has allowed it
+comes third, and two others go between two such jobs, so that nobody waits for ever behind them."""
 import os
 import pathlib
 import subprocess
@@ -55,7 +56,15 @@ if len(sys.argv) < 4 or sys.argv[2] != "--":
 name, cmd = sys.argv[1], sys.argv[3:]
 t0 = time.time()
 LINE.mkdir(exist_ok=True)
-ticket = LINE / f"{0 if FIRST else t0:014.3f}_{name}_{os.getpid()}"
+place, mark = t0, ""
+if FIRST and name == "main":
+    place = 0
+elif FIRST:  # behind the two oldest who came after the last job of this kind; the + marks it for the next one
+    q, mark = line(), "+"
+    last = max((i for i, n in enumerate(q) if n.split("_")[1].endswith("+")), default=-1)
+    rest = q[last + 1:][:2] or q[-1:]
+    place = float(rest[-1].split("_")[0]) + 0.001 if rest else t0
+ticket = LINE / f"{place:014.3f}_{name}{mark}_{os.getpid()}"
 while True:
     ticket.touch()
     if line()[:1] != [ticket.name]:
@@ -72,7 +81,7 @@ while True:
                 f.unlink()
             LOCK.rmdir()
             continue
-        if time.time() - t0 > 4 * 3600:
+        if time.time() - t0 > 8 * 3600:
             ticket.unlink(missing_ok=True)
             sys.exit(f"gave up: Studio is still held by {holder()}")
         time.sleep(2)

@@ -1,22 +1,27 @@
-# Next chat: start here (2026-12-22, evening)
+# Next chat: start here (2026-12-23, morning)
 
 ## State
-The owner audits the game in a new chat and starts new features there. Everything asked for on 2026-12-21 and 22 is built, committed on
-this PC and in the saved place. Nothing after `a3c3f4e` is pushed: ask first, code only, no clips. The last round, with cards on the
-canvas (`qa/canvas/*/STATUS.md`, lines with status review):
+The owner's big list of 2026-12-22 (evening) and the notes that followed in the night are built, committed on this PC and in the saved
+place. Nothing after `a3c3f4e` is pushed: ask first, code only, no clips. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with
+status review):
 
-| The owner's words (2026-12-22) | What it is now | Look at |
+| The owner's words | What it is now | Look at |
 |---|---|---|
-| the villain "looks too round and not blocky"; clouds "poor at certain angles", "filled and not overlapped" | the storm and every cloud of the films are heaps of blocks fused into one closed skin; no picture of a cloud hangs in front of them any more | 1-rescue-loop v9, 18-flight-films v2 |
-| "remake the asteroid falling animation", "the quality of the cutscene backgrounds" | burning rocks chase him through the storm, one goes up in a fireball of blocks; hills, a broken arch and thunderheads behind | 1-rescue-loop v9 |
-| "the clouds in the reveal / captured" | the captured cloud and the little storm in its hollow, the storm plain, Epic's cyclone, the seas and banks of the reveal worlds; every painted sky in the films (the storm, golden hour, morning, Olympus, thunder, Sacred's dawn, Celestial's night, the sky that breaks for a Secret), the three sky events, flight sections 2 and 3, section 1's crash plain and the film sets (gift, merge, index, new wings, Sky Tree) show photographs of the same blocks. Still painted with round clouds: the hub's own day sky, which is flight section 1's too; its block twin is ready (`Morning` in Pets/FallStage), side by side on the canvas card 2-hub "sky-now-or-blocks" | 16-pet-reveal v3, 23-sky-events v2 |
-| "slow down some of the cutscenes" | every film is 10 to 40 % longer and no shot flashes by (`Pace`, `Least` in Cine/Film); lengths in docs/FILM_PLAN.md | the films |
-| the gift: "the bottom hollow", "go through any clouds" | the box stands on a gold floor with a star, the pets jump off it; it falls through three open rings of cloud and the nearest cloud stays more than 120 studs away; its chutes tear loose at the landing | 17-hub-films v2 |
-| the wings: "pieces dont look the most attached" | all twelve pairs rebuilt: no loose piece is left (there were 380) and none that touches only at a corner (140), and each pair sits on a mount of its own on the back | 6-wings |
-| "the music dims", "audios are being cutoff" | nothing turns the music down any more, one track crosses into the next, every sound rings out | 24-music |
-| "can we get better music?" | four new tracks of one level: light, happy strings in the hub, an orchestra in flight; three spares in assets/audio/PICKS.md | 24-music |
-| section popup, daily path, tree frames, button colours | the popup lies inside its border, the path is a stream of wind, clean round frames, no dark foot on the buttons | 12, 11, 13, 14 |
-| "the concept of having a fun background" | every pack, gift, pair of wings, Settings row and offer has a moving figure built of its own small things (banknotes open like a peacock's tail, coins make a sun, flames a phoenix) | 22-backgrounds v3 |
+| "a better training system to be more fun and incorporate the updates in there" (chose the Wind Tunnel out of three playable sketches) | the training spot is the door to a wind tunnel: he flies it, feathers pay, gusts multiply, and the three wing upgrades are gates he flies through | 9-training v9 |
+| "the wings ... its too literal", "remake 8 9 10 11 wings", "the far left design for Lunar crystal ... make that", "Thunderbolt needs less effects" | ten pairs are new: real wings, the theme only as a motif. 8, 9 and 10 have new themes and names (Frost Phoenix, Cyber Mecha, Void Raven); Lunar is REF-046; Magma and Astral stayed | 6-wings v9 |
+| "the new tap to launch bar looks low quality again ... the UI doesnt really match" | one clean glossy tube with a pill for a marker, made like the Launch button under it | 25-launch-and-flight v5 |
+| "the button / QTE of the presents UI ... looks a little clunky" | one round lime button with one smooth ring; the same button everywhere a quick press is asked (gift, merge, storm fight, the tricks in the flight films) | 11-rewards |
+| "a QTE ... when your pulling the box", "add QTEs somewhere else" | the gift's ribbon is pulled with fast clicks; the merge and the storm fight have one timing ring; who does nothing gets the same | 17-hub-films v3 |
+| "the fight / cloud cutscene", "variation ... as the player progresses", "asteroids / explosions" | a new fall film with three fights, five kinds of light, blasts of blocks; the reveal has five ways out of the cloud and eight endings | 1-rescue-loop v10, 16-pet-reveal v4 |
+| "a visual queue of the pet going into your bag" | after a round the new pet flies into the Pets button | 3-pets-screen v7 |
+| "The cloud cover isnt animated enough", "arriving in each section a little shorter", "an option to speed the next ones up", "use the salute less" | UI/CloudCover (blocks rush in, light, a pet's shadow, torn open), shorter arrivals, Cine/FilmSpeed (a round button in the lower bar, twice as fast, saved), new gestures | 18-flight-films v3 |
+| "make buying in the skill tree much easier", icons, the wide cash pill | double click or tap buys; shapes, colours and pictures per branch | 13-upgrade-hut v9 |
+| "still playable for the average child" at high speed | help that grows with the speed (Flight/BodyPose and the corridor code; CONTRACTS.md) | 25-launch-and-flight v3 |
+| "The text / HUD ... looks a little cheaper", "its the background of the Icons" | solid squares in the Shop cards' colours, one edge colour, names inside, letters lit | 20-title-letters v3, 7-modifier-pill v6 |
+| "keep it more simple and traditional for the animated backgrounds" | windows, gifts and offers have soft slow beams or one faint small sign; the ring behind the wings is gone | 22-backgrounds v4 |
+| "the artstyle for everything is the same, the blocky cartoon one" | skies, loading clouds, smoke, dust, flames, clouds in flight, section cards, pet card clouds are blocks | 2-hub |
+| "cuts / bugs in the music and vfx layering" | 282 faults in one 12-minute session, now 3 | 24-music v2 |
+| "I just got 2x training ... it didnt show up on the dynamic island" | all four saved boosts sit on the island, in the hub and in the tunnel | 7-modifier-pill v5 |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md.
 
@@ -28,7 +33,7 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
   (index), SetsGift (gift), SetsTree (Sky Tree), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
   (`real_*` cases press the real button); models with tools/art/film_sets.py, film_sets_tree.py and tools/film_sets_swap.py
 - Workshop film: Cine/WorkshopFilm, WorkshopBeat; tools/workshop_film.py. The Sky Tree's small film: Cine/TreeFilm; tools/tree_film.py
-- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), WakeReveal, WakeSets, CutsceneArt (hands out the
+- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallFights (the three fights), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the
   models); tools/film_sheet.py. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
   Pets/RevealWorlds; tools/reveal_film.py
 - clouds, villain, rocks, fire: tools/art/blockkit.py (blocks fused into one closed skin), film_clouds.py, storm_blocks.py,
@@ -39,11 +44,16 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
   figure_bits.py; see one without Studio with tools/art/scene_preview.py and figure_preview.py
 - title letters: Shared/UI/Sculpt
 - sound: Shared/AudioConfig (every key, the playlists), AudioController, assets/audio/PICKS.md; tools/film_mix.py works out offline
-  how a film or a track is heard (`cuts` finds sounds that would be cut), tools/audio_check.py checks it in Play
-- wings: twelve unconventional shapes; tools/art/wild_wings.py draws them, tools/voxel_wings_swap.py puts them in the place,
-  Flight/WingMotion moves them, tools/wing_shots.py films any tier in the hub, in flight and at the shop
+  how a film or a track is heard (`cuts` finds sounds that would be cut), tools/audio_check.py checks it in Play, tools/sound_trace.py records a session and lists every late, cut, doubled or drowned sound
+- wings: tools/art/motif_wings.py (tiers 1 to 3), motif_wings_b.py (4, 6), motif_lunar.py (5) and motif_wings_c.py (8 to 11) draw them on the tools
+  of wild_wings.py, which holds Magma, Astral and the checks, tools/voxel_wings_swap.py puts them in the place,
+  Flight/WingMotion moves them, tools/wing_shots.py films any tier in the hub, in flight and at the shop.
+  When a wing changes: the films' double keeps both sides apart with the REACH table in Pets/RevealDouble (tools/wing_reach.py prints it), and
+  DynamicHUDController's SPAN holds each width, so that the stamina bar stands just past the tip
 - skies: tools/section_sky.py (sections, events, films), section_sky_upload.py, reveal_worlds_art.py (the rare tiers' own), event_sky.py
   (Mythic's); tools/art/sky_clouds.py photographs the block clouds all round for the skies that show them
+- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers), UI/TunnelUI, TrainingClient; models tools/art/wind_tunnel.py; tools/tunnel_shots.py
+- quick presses: UI/QteUI; the launch bar: UI/LaunchUI; clouds between two places: UI/CloudCover; the films' speed: Cine/FilmSpeed
 - captures of windows, notices, flight: tools/text_shots.py; everything at once before a save: tools/ship.py
 
 ## Rules that came up
@@ -62,8 +72,23 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
   is public). The local history from before, with the clips in it, is kept at refs/backup/main-with-clips-2026-12-22.
 
 ## Waiting on the owner
+Small questions of this round (2026-12-23), each with what was chosen for now:
+- The words "Click anywhere to skip" now hide while a quick-press button shows: they crossed its ring, and a click does not skip then.
+- The soft rays behind the Speed, Flight Time and Power pictures in the new-wings film, and the plate under the Auto Launch pass's wings
+  (they stay).
+- Golden rings refill the dash, so a player who catches every ring flies tier 4 wings to the last section (as designed on Day 21).
+- The opening film's arms-wide end and the raised arm of the Index statue went with the salutes; back if missed.
+- After a gate in the tunnel the old notice "Wing Size level 4!" repeats what the big number just said (it stays).
+- The wings painted behind the Sky Tree could be quieter: `qa/tree/question_quiet.jpg` (left now, right quieter).
+- Shop prices in the sculpted letters too? `qa/canvas/20-title-letters/v2-question-shop-prices.jpg` (not done).
+- Names of wings 8, 9 and 10 are new: Frost Phoenix, Cyber Mecha, Void Raven.
+- What the wings shed was calmed with them: Lunar half as many slivers, Raven violet splinters and Mecha small green blocks instead of
+  stars, Frost Phoenix and Raven feathers in the wind tunnel; the lights on 5, 6, 8, 9 and 10 are darker. Back if missed.
+- By ear: the breath before a hit, and the music about 2 dB louder. Listen first to the gift film, the thunder of the third new section,
+  the wing forge.
+
+Older:
 - The fall film (38 s) cannot be skipped in a new player's first three landings (their own rule from before it got longer).
-- The loading screen keeps the low-poly clouds the owner picked (REF-021); the films' clouds are blocks now.
 - The canvas review; the eight sounds to listen to first: PetYelp, PetJoy, SpiritCall, CrowdPets, MonsterGrowl, CueForge, CueGift, CueHome.
 - Overdrive rewards (playtime gifts, island chests, tutorial, sections 2, 7, 10) give something that no longer exists.
 - Sky Tree: gating between branches, its name, its place in the hub; whether every buy should get its big film.
@@ -73,9 +98,10 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
 - Older items: Dev Product IDs are 0, the Shop pet overlap.
 
 ## Not checked
-- Wings: left and right still pass through each other at the bottom of the strongest beats (the fall film, the launch slam, Flap
-  Training, the upgrade film); Magma Core's inner skin meets the arms in the flare and the hop. Other avatar shapes and a phone were not
-  filmed.
+- Wings: the strokes of tiers 1 to 6 and 8 to 11 stop before left and right meet (measured offline); Magma Core's inner skin still meets
+  the arms in the flare and the hop. Other avatar shapes, Reduced Motion and other players in the wind tunnel were not filmed with them.
+- The dash button on a touch screen while the launch bar charges, and a gamepad anywhere.
+- The films' speed button does not shorten the greeting (3 s) and the way home (1.6 s) after a reveal; both can be skipped with a click.
 - A real phone (all phone checks ran in Studio's emulator), sound by ear, two players in the same film moment.
 - On a phone the coins and stars behind the Index rewards are too small to make out (tiles about 20 px high).
 - Eternal, Cosmic and Supreme have no pet yet: their films and tier effects were only seen on stand-ins.

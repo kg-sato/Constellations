@@ -455,7 +455,8 @@ def blender_side(work, what, nums):
 
         def put(name, u, v, z, size, turn, only=None):
             old = set(bpy.data.objects)
-            bpy.ops.import_scene.gltf(filepath=f"{ROOT}/assets/models/CorridorProps/{name}.glb")
+            vox = f"{ROOT}/assets/models/Vox/corridor/{name}.glb"  # the model the game wears (tools/vox_install.py), where it has one of blocks
+            bpy.ops.import_scene.gltf(filepath=vox if os.path.exists(vox) else f"{ROOT}/assets/models/CorridorProps/{name}.glb")
             new = [o for o in bpy.data.objects if o not in old]
             h = bpy.data.objects.new("h", None)
             S.collection.objects.link(h)
