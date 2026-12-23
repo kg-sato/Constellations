@@ -18,6 +18,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
+local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local WingShopScreen = {}
 WingShopScreen.Window = { Size = { 0.8, 0.62 } }
@@ -44,6 +45,7 @@ function WingShopScreen.Build(body, _args, api)
 	strip.ScrollBarThickness = 0
 	local layout = Kit.list(strip, true)
 	layout.Padding = UDim.new(0, math.floor(d.W * 0.012))
+	layout:SetAttribute("OffsetReason", "a share of the window's width: Scale would take it from the canvas, 12 cards long")
 	-- Day 21 (owner: "you also cant drag it to see more than 3 to the right, make it so you can view them all"): the
 	-- automatic canvas measured the Scale-sized cards against itself and stopped short; the canvas is now the list's
 	-- measured width, so the drag, the wheel and settle() reach the last wing
@@ -99,6 +101,18 @@ function WingShopScreen.Build(body, _args, api)
 			Size = if compact then 0.9 else 1,
 			By = if compact then nil else "X",
 			ZIndex = card.ZIndex + 1,
+		})
+		-- 2026-12-22 (owner: "Not just feathers but the idea / concept of having a fun background"): round each pair of wings
+		-- a figure made of many of what they are made of: planes, rainbows, bolts, blades, moons ... (Figures)
+		local art = Kit.artLayer(card, 0.07)
+		art.ZIndex = card.ZIndex + 1
+		Figures.Mount(art, Figures.WINGS[tier], {
+			W = cardWpx,
+			H = cardHpx,
+			X = viewX,
+			Y = (viewTop + viewBottom) / 2,
+			Size = if compact then 0.42 else 0.32,
+			Words = if compact then { "Right", T[8] - T[9] / 2 - 0.05 } else { "Up", T[7] + 0.04 }, -- a piece reaches further than its middle
 		})
 		local vf = Kit.viewport(card, "View", { viewX, (viewTop + viewBottom) / 2, viewW, viewBottom - viewTop })
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))

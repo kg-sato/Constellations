@@ -9,7 +9,7 @@ Writes to assets/ui (drawn by src/client/UI/SkyTreeScreen.luau, cells and curves
     tree_feather        the three feathers (primary, secondary, covert) in greys to tint, with outline and shadow
     tree_feather_gloss  their white shine; tree_feather_frost the locked feather in ice; tree_feather_glow the light round one
     tree_wing           the right wing's gold arm over its white down (the left wing is its mirror picture)
-    tree_parts          heart, medallions, gems and the tail's down
+    tree_parts          heart, the round badges and the tail's down
     tree_sky, tree_clouds  the painted sky and the cloud bank that drifts in front of it
 Feathers lie along +x: the quill at the left end of the cell, the leading edge up. The left wing draws them mirrored."""
 import pathlib
@@ -191,12 +191,12 @@ def ramp(stops, v):
 
 
 GOLD = [(120, 52, 0), (206, 104, 4), (255, 168, 20), (255, 214, 70), (255, 246, 176)]
-MATS = {  # shade to light
-    "green": [(4, 70, 40), (10, 132, 66), (34, 192, 92), (128, 240, 120), (226, 255, 206)],
-    "blue": [(4, 40, 128), (10, 90, 208), (28, 154, 246), (112, 222, 255), (220, 250, 255)],
-    "violet": [(44, 8, 116), (98, 36, 206), (156, 84, 250), (212, 152, 255), (250, 230, 255)],
-    "gold": GOLD,
-    "ice": [(92, 136, 208), (142, 182, 236), (190, 216, 250), (226, 240, 255), (255, 255, 255)],
+BADGE = {  # a badge's fill from its top to its foot
+    "green": [(164, 252, 120), (84, 224, 84), (28, 186, 76), (18, 158, 68)],
+    "blue": [(124, 226, 255), (48, 176, 255), (18, 128, 246), (12, 104, 220)],
+    "violet": [(222, 164, 255), (176, 104, 255), (138, 62, 244), (114, 44, 216)],
+    "gold": [(255, 240, 120), (255, 212, 52), (255, 172, 18), (240, 144, 10)],
+    "ice": [(255, 255, 255), (232, 243, 255), (200, 221, 252), (178, 204, 245)],
 }
 
 
@@ -308,49 +308,18 @@ def stud_at(i):
     return .05 + .90 * (i / (STUDS - 1)) ** .92
 
 
-def disc(pic, cx, cy, r, mat, bezel, facets=0, rim=.17, studs=0):
-    """a cabochon (or a cut gem) in a rounded metal bezel, on ink and shadow"""
-    rgb, a, x, y = pic
-    px = U * K
-    d = np.hypot(x - cx, y - cy)
-    rgb, a = ground(rgb, a, d < r)
-    ri = r - rim
-    ring = np.sqrt(np.clip((rim / 2) ** 2 - (d - (r - rim / 2)) ** 2, 0, None)) * 1.25
-    if studs:
-        for i in range(studs):
-            an = 2 * np.pi * (i + .5) / studs
-            dd = np.hypot(x - cx - np.cos(an) * (r - rim / 2), y - cy - np.sin(an) * (r - rim / 2))
-            ring = np.maximum(ring, rim * .35 + np.sqrt(np.clip((rim * .36) ** 2 - dd ** 2, 0, None)) * (dd < rim * .36))
-    n, diff, shine = lit(np.where(d > ri, ring, 0), px)
-    metal = ramp(MATS[bezel], np.clip(.05 + .95 * diff + .08 * n[..., 1], 0, 1))
-    metal = metal * (1 - shine[..., None] * .8) + shine[..., None] * .8
-    rgb, a = over(rgb, a, metal, np.clip((r - d) * px + .5, 0, 1))
-    rgb, a = over(rgb, a, np.broadcast_to(ramp(MATS[mat], np.float32(0)) * .55, rgb.shape), np.clip((ri + .02 - d) * px + .5, 0, 1))  # the seat's dark line
-    rs = ri - .02
-    u, v = (x - cx) / rs, (y - cy) / rs
-    if facets:  # a cut stone: a flat table and two rings of facets, each with one tone, light from the top left
-        an = np.arctan2(v, u)
-        step = 2 * np.pi / facets
-        k0 = np.floor(an / step + .5) * step  # the middle of this sector
-        flat = np.hypot(u, v) * np.cos(an - k0) / np.cos(step / 2)
-        k1 = (np.floor(an / step) + .5) * step
-        star = np.hypot(u, v) * np.cos(an - k1) / np.cos(step / 2)
-        table, crown = flat < .52, (star < .80) & (flat >= .52)
-        toward = lambda k: .5 + .5 * np.cos(k - np.radians(-118))
-        val = np.where(table, .60 + .22 * (-.45 * u - .75 * v), np.where(crown, .34 + .62 * toward(k1), .22 + .60 * toward(k0)))
-        edge = np.minimum(np.abs(flat - .52), np.abs(star - .80) + (flat < .52))
-        val = val + .20 * np.exp(-(edge / .022) ** 2)
-        stone = ramp(MATS[mat], np.clip(val, 0, 1))
-        glint = smooth(-(u * .55 + v * .84), .28, .34) * (1 - smooth(-(u * .55 + v * .84), .44, .50)) * table
-        stone = stone + (1 - stone) * (glint * .55)[..., None]
-    else:  # a dome lit from the top, its light gathering again at the bottom
-        rr = np.clip(np.hypot(u, v), 0, 1)
-        val = .50 - .30 * v - .26 * rr ** 3 + .55 * np.exp(-((v - .62) ** 2 / .10 + u ** 2 / .35)) * .55
-        stone = ramp(MATS[mat], np.clip(val, 0, 1))
-        cap = smooth(1 - ((u / .70) ** 2 + ((v + .46) / .34) ** 2), 0, .30) * np.clip(.80 - (v + .75) * .9, 0, 1)
-        stone = stone + (1 - stone) * cap[..., None]
-    rgb, a = over(rgb, a, np.clip(stone, 0, 1), np.clip((rs - d) * px + .5, 0, 1))
-    return rgb, a, x, y
+def badge(w, r, name):
+    """a round badge of radius r in a cell of w units: one disc in one dark outline, a smooth run of colour from its light top to a
+    slightly deeper foot, a soft shine at the top (owner, 2026-12-22, on the gold bezels, studs and facets before it: "doesnt
+    really match our clean TSR look, as they have like this weird bump and outline look, remake it")"""
+    rgb, a, x, y = stage(w, w)
+    d = np.hypot(x, y)
+    rgb, a = ground(rgb, a, d < r, outline=.07)
+    a = a * np.clip((w / 2 - np.maximum(np.abs(x), np.abs(y))) / .1, 0, 1)  # the shadow ends inside the cell
+    u, v = x / r, y / r
+    fill = ramp(BADGE[name], (v + 1) / 2)
+    fill = fill + (1 - fill) * (.75 * np.exp(-((u / .52) ** 2 + ((v + .60) / .20) ** 2)))[..., None]
+    return shrink(*over(rgb, a, np.clip(fill, 0, 1), np.clip((r - d) * U * K + .5, 0, 1)))
 
 
 def heart_field(x, y, w, h):
@@ -409,12 +378,11 @@ def parts():
         x, y, w, h = PARTS[name]
         sheet[y: y + h, x: x + w] = cell_[:h, :w]
     put("heart", heart())
-    for c in ("green", "blue", "violet"):
-        put("medal_" + c, shrink(*disc(stage(2.8, 2.8), 0, 0, 1.15, c, "gold", rim=.27, studs=16)[:2]))
-    for c in ("green", "blue", "violet", "gold", "ice"):
-        metal = "ice" if c == "ice" else "gold"
-        put("gem_" + c, shrink(*disc(stage(2.0, 2.0), 0, 0, .74, c, metal, facets=8, rim=.15)[:2]))
-        put("node_" + c, shrink(*disc(stage(1.44, 1.44), 0, 0, .53, c, metal, rim=.10)[:2]))
+    for c in BADGE:
+        if c not in ("gold", "ice"):
+            put("medal_" + c, badge(2.8, 1.15, c))
+        put("gem_" + c, badge(2.0, .74, c))
+        put("node_" + c, badge(1.44, .53, c))
     _, _, x, y = stage(.64, .64)
     d = np.hypot(x, y)
     put("stud", shrink(np.ones(x.shape + (3,)), np.clip(np.exp(-(d / .14) ** 2) * 1.1, 0, 1) * (d < .31)))

@@ -5,8 +5,12 @@
 --   SectionCard.Mount(gui)   SectionCard.Layout(mt)   SectionCard.Show(reward)   SectionCard.Hide()   SectionCard.Shown()
 -- reward = HubServer.AwardBreakthroughs' table ({ ZoneId, Name, ...ZonesConfig Breakthrough fields }).
 -- The top half is a painting of the section made of its own landmarks (zone_sky_NN), fading into a body in the section's
--- colours; the section's icon (zone_NN) stands in it and breaks out over the card's edge. Both come from tools/art/zone_art.py.
--- Everything is placed in units: the card is 100 wide and H high; the icon reaches POP above it.
+-- colours; the section's icon (zone_NN) stands in it. Both come from tools/art/zone_art.py.
+-- 2026-12-22 (owner: "The new section alert / popup overlaps / is above the layer for the border so it becomes above it"):
+-- all of it is on SectionVeil, under a film's black bars (RevealUI's RevealBars, 49), and stands in the picture between
+-- them; the painting, the icon and all that floats lie in one group cut at the card's edge, and the border (Rim) is over
+-- everything there.
+-- Everything is placed in units: the card is 100 wide and H high.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -23,10 +27,15 @@ local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local H = 91
-local POP = 9
+local ORDER = 48 -- SectionVeil: under the bars, which are at 49 (52 while a reveal film runs)
+local TALL = 0.76 -- the card in screen heights; the bars leave 0.82
+local CORNER = 0.085
+local BAND = 1.5 -- the border's width
 local SCENE_H = 48 -- the painting's height; its last fifth fades into the body
 local MIRROR_H = 52 -- the reflection under it, from the card's foot up
-local ICON = { X = 50, Y = 14.5, W = 47 }
+local ICON = { X = 50, Y = 21.7, W = 36 }
+local TITLE_Y, NAME_Y, TILE_Y = 45.7, 56.5, 75.6
+local BELOW, ABOVE = UDim2.fromScale(0.5, 1.7), UDim2.fromScale(0.5, -0.7) -- the card out of the picture, behind a bar
 local RECT = Vector2.new(886, 436) -- the part of the 1024 x 440 painting that shows; the rest is its slow drift
 
 -- body top and foot, the light behind the icon, its feathers, and what floats in the air: picture, colour, move
@@ -89,13 +98,22 @@ local function fade(parent, name, z, rotation)
 	return f, g
 end
 
+-- Impact's speed lines (51) would run across the black bars
+local function linesUnder(on)
+	local g = el.Veil.Parent and el.Veil.Parent:FindFirstChild("ImpactFX")
+	if g then
+		g.DisplayOrder = if on then ORDER else 51
+	end
+end
+
 function SectionCard.Mount(gui)
-	-- the world behind it steps back, to the edges of the glass: RevealUI's own gui is cut off at a phone's safe insets
-	local back = UITheme.screenGui(gui.Parent, "SectionVeil", gui.DisplayOrder - 1)
+	-- to the edges of the glass, as the bars: RevealUI's own gui is cut off at a phone's safe insets
+	local back = UITheme.screenGui(gui.Parent, "SectionVeil", ORDER)
 	back.IgnoreGuiInset, back.ScreenInsets = true, Enum.ScreenInsets.None
+	el.Veil = back
 	local dim = UITheme.frame(back, { Name = "MilestoneDim", Color = hex("#0B0A26"), Transparency = 1, Size = UDim2.fromScale(1, 1), Visible = false })
 	el.Dim = dim
-	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
+	local ms = UITheme.cluster(back, "Milestone", nil, nil, 20)
 	ms.Visible = false
 	el.Root = ms
 	el.Rays = {}
@@ -109,82 +127,88 @@ function SectionCard.Mount(gui)
 	end
 	local panel = UITheme.frame(ms, { Name = "Panel", Transparency = 1, ZIndex = 2 })
 	el.Panel = panel
-	el.Scale = Instance.new("UIScale")
-	el.Scale.Name = "PopScale" -- the one UITheme.pop works with
-	el.Scale.Parent = panel
 
-	-- the slab: its side a little lower, the body, the painting fading into the body
-	el.Side = UITheme.frame(panel, { Name = "Side", Color = C.White, ZIndex = 1 })
-	put(el.Side, 50, H / 2 + 2.6, 100, H)
-	UITheme.corner(el.Side, 0.085)
-	el.SideEdge = UITheme.outline(el.Side, { LightAlpha = 0, Share = 0.004 })
-	UITheme.shadow(el.Side, { Alpha = 0.5 })
+	-- the body, and over it the painting fading into it
 	local box = UITheme.frame(panel, { Name = "Box", Color = C.White, ZIndex = 2 })
 	el.BodyGrad = UITheme.gradient(box, { C.White, C.White }, 90)
-	UITheme.corner(box, 0.085)
+	UITheme.corner(box, CORNER)
+	UITheme.shadow(box, { Alpha = 0.5 })
+	local art = Kit.artLayer(panel, CORNER)
+	art.ZIndex = 3
+	el.Art = art
 	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): under the words the section lies mirrored, as in
 	-- still water; it starts under the painting's foot, where it has faded out
-	local mirror = picture(box, "Mirror", 1)
+	local mirror = picture(art, "Mirror", 1)
 	put(mirror, 50, H - MIRROR_H / 2, 100, MIRROR_H)
 	mirror.ImageRectSize = Vector2.new(RECT.X, 2 - RECT.Y)
-	UITheme.corner(mirror, 0.085 * H / MIRROR_H)
 	local mg = Instance.new("UIGradient")
 	mg.Rotation = 90
 	mg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.24, 0.92), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 0.25) })
 	mg.Parent = mirror
 	el.Mirror = mirror
-	local scene = picture(panel, "Scene", 3)
+	local scene = picture(art, "Scene", 3)
 	put(scene, 50, SCENE_H / 2, 100, SCENE_H)
 	scene.ImageRectSize = RECT
-	UITheme.corner(scene, 0.085 * H / SCENE_H)
 	el.Scene = scene
-	local foot, fg = fade(panel, "SceneFoot", 4, 90)
+	local foot, fg = fade(art, "SceneFoot", 4, 90)
 	put(foot, 50, SCENE_H - 9.8, 100, 20)
 	fg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 0) })
 	el.Foot = foot
-	local frame = UITheme.frame(panel, { Name = "Rim", Transparency = 1, ZIndex = 9 }) -- the outline over painting and body
-	UITheme.corner(frame, 0.085)
-	el.RimEdge = UITheme.outline(frame, { LightAlpha = 0.9, Share = 0.004 })
+	-- the border over all of it, as the pet card's: a band in the section's colour in one dark edge, a light line inside it
+	local frame = UITheme.frame(panel, { Name = "Rim", Transparency = 1, ZIndex = 20 })
+	UITheme.corner(frame, CORNER)
+	el.RimEdge = UITheme.outline(frame, { LightAlpha = 0, Share = 0.004 })
+	local band = UITheme.stroke(frame, BAND / H, C.White, Enum.ApplyStrokeMode.Border)
+	band.Name, band.BorderStrokePosition = "Band", Enum.BorderStrokePosition.Inner
+	el.Band = Instance.new("UIGradient")
+	el.Band.Rotation, el.Band.Parent = 90, band
+	local line = UITheme.frame(frame, { Name = "Line", Transparency = 1, Size = UDim2.fromScale(1 - 2 * BAND / 100, 1 - 2 * BAND / H), ZIndex = 1 })
+	UITheme.corner(line, (CORNER * H - BAND) / (H - 2 * BAND))
+	local ls = UITheme.stroke(line, 0.5 / (H - 2 * BAND), C.White, Enum.ApplyStrokeMode.Border)
+	ls.BorderStrokePosition, ls.Transparency = Enum.BorderStrokePosition.Center, 0.35
 
 	el.Motes = {}
 	for i = 1, 11 do
-		el.Motes[i] = picture(panel, "Mote", if i % 3 == 0 then 8 else 5)
+		el.Motes[i] = picture(art, "Mote", 5) -- all behind the icon: over it a fading one looked like a stain
 		el.Motes[i].SizeConstraint = Enum.SizeConstraint.RelativeXX
 	end
 
-	-- the icon in its light: Hold sways, Drop falls in
-	local hold = UITheme.frame(panel, { Name = "Icon", Transparency = 1, ZIndex = 7 })
+	-- the icon in its light: Hold sways, Art falls in
+	local hold = UITheme.frame(art, { Name = "Icon", Transparency = 1, ZIndex = 7 })
 	put(hold, ICON.X, ICON.Y, ICON.W, ICON.W)
 	el.Hold = hold
-	el.Glow = UITheme.glow(panel, UDim2.fromScale(ICON.X / 100, (ICON.Y + 3) / H), UDim2.fromScale(0.86, 0.86), C.White, 0.75, 4)
+	el.Glow = UITheme.glow(art, UDim2.fromScale(ICON.X / 100, (ICON.Y + 3) / H), UDim2.fromScale(0.86, 0.86), C.White, 0.75, 4)
 	el.Shade = picture(hold, "Shade", 1)
 	el.Shade.Position, el.Shade.Size = UDim2.fromScale(0.5, 0.545), UDim2.fromScale(1.02, 1.02)
 	el.Shade.ImageColor3, el.Shade.ImageTransparency = hex("#0B0A26"), 0.55
 	el.Icon = picture(hold, "Art", 2)
 	el.Icon.Size = UDim2.fromScale(1, 1)
-	el.Ring = picture(panel, "Ring", 6)
+	el.Ring = picture(art, "Ring", 6)
 	el.Ring.Image = UITheme.image("vfx_ring_hd") or ""
 	el.Ring.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	el.Ring.Position = UDim2.fromScale(ICON.X / 100, (ICON.Y + 2) / H)
 
-	el.Title = UITheme.label(panel, { Name = "Title", Text = "Section Unlocked!", ZIndex = 11, Stroke = 0.15, Glint = true })
-	put(el.Title, 50, 44.5, 90, 13.5)
+	-- the words and the rewards come in from the card's edges and are cut there
+	local deck = UITheme.frame(panel, { Name = "Deck", Transparency = 1, ZIndex = 10 })
+	deck.ClipsDescendants = true
+	el.Title = UITheme.label(deck, { Name = "Title", Text = "Section Unlocked!", ZIndex = 11, Stroke = 0.15, Glint = true })
+	put(el.Title, 50, TITLE_Y, 88, 12.4)
 	UITheme.gradText(el.Title, "Gold")
-	el.Name = UITheme.label(panel, { Name = "ZoneName", Text = "", ZIndex = 11, Stroke = 0.13, Glow = true })
-	put(el.Name, 50, 56.2, 92, 10.5)
+	el.Name = UITheme.label(deck, { Name = "ZoneName", Text = "", ZIndex = 11, Stroke = 0.13, Glow = true })
+	put(el.Name, 50, NAME_Y, 88, 9.8)
 	UITheme.gradText(el.Name, "White")
 
 	el.Tiles = {}
 	for i = 1, 3 do
-		local t = UITheme.frame(panel, { Name = "Reward" .. i, Color = C.White, ZIndex = 10, Visible = false })
+		local t = UITheme.frame(deck, { Name = "Reward" .. i, Color = C.White, ZIndex = 10, Visible = false })
 		local grad = UITheme.gradient(t, { C.White, C.White }, 90)
 		UITheme.corner(t, 0.2)
 		local edge = UITheme.outline(t, { LightAlpha = 0.8, Share = 0.0028 })
 		local pic = picture(t, "Art", 2)
 		pic.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		pic.Size, pic.Position = UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.5, 0.12)
-		local big = UITheme.label(t, { Name = "Value", Text = "", Size = UDim2.fromScale(0.94, 0.38), Position = UDim2.fromScale(0.5, 0.61), ZIndex = 3, Stroke = 0.13 })
-		local small = UITheme.label(t, { Name = "What", Text = "", Size = UDim2.fromScale(0.94, 0.27), Position = UDim2.fromScale(0.5, 0.86), ZIndex = 3, Stroke = 0.1 })
+		pic.Size, pic.Position = UDim2.fromScale(0.47, 0.47), UDim2.fromScale(0.5, 0.265)
+		local big = UITheme.label(t, { Name = "Value", Text = "", Size = UDim2.fromScale(0.92, 0.32), Position = UDim2.fromScale(0.5, 0.625), ZIndex = 3, Stroke = 0.13 })
+		local small = UITheme.label(t, { Name = "What", Text = "", Size = UDim2.fromScale(0.92, 0.22), Position = UDim2.fromScale(0.5, 0.855), ZIndex = 3, Stroke = 0.1 })
 		el.Tiles[i] = { Frame = t, Grad = grad, Edge = edge, Art = pic, Big = big, Small = small }
 	end
 end
@@ -193,10 +217,9 @@ function SectionCard.Layout(mt)
 	if not el.Root then
 		return
 	end
-	local tall = if mt.Touch then 0.9 else 0.8 -- the card with its icon, as a share of the screen's height
-	local u = math.min(tall / (H + POP + 3), 0.92 * mt.W / mt.H / 100)
+	local glass = el.Veil.AbsoluteSize -- mt is RevealUI's gui, inside the safe insets; the bars and the card go by the whole screen
+	local u = math.min(TALL / H, 0.92 * (if glass.Y > 0 then glass.X / glass.Y else mt.W / mt.H) / 100)
 	el.Root.Size = UDim2.fromScale(100 * u, H * u)
-	el.Root.Position = UDim2.fromScale(0.5, 0.5 + (POP - 3) / 2 * u)
 end
 
 function SectionCard.Shown()
@@ -271,8 +294,7 @@ function SectionCard.Show(reward)
 	local look = LOOK[z] or LOOK[1]
 	local deep, dark = look[2], UITheme.shade(look[2], -0.62)
 	el.BodyGrad.Color = ColorSequence.new(look[1], deep)
-	el.Side.BackgroundColor3 = UITheme.shade(deep, -0.34)
-	el.SideEdge.Color, el.RimEdge.Color = dark, dark
+	el.RimEdge.Color, el.Band.Color = dark, ColorSequence.new(UITheme.shade(look[1], 0.3), look[1])
 	-- the painting ends in the body's own colour at that height
 	el.Foot.BackgroundColor3 = look[1]:Lerp(deep, SCENE_H / H)
 	el.Glow.ImageColor3 = look[3]
@@ -297,8 +319,8 @@ function SectionCard.Show(reward)
 		local p = parts[i]
 		if p then
 			local art = PRIZE[p.Key] or PRIZE.LuckAdd
-			put(tile.Frame, 50 + (i - (n + 1) / 2) * (w + 2.6), 76.6, w, 21.6)
-			tile.Grad.Color = Kit.slabSeq({ art[2], art[3] }, 0.92)
+			put(tile.Frame, 50 + (i - (n + 1) / 2) * (w + 2.4), TILE_Y, w, 23)
+			tile.Grad.Color = Kit.slabSeq({ art[2], art[3] })
 			tile.Edge.Color = UITheme.shade(art[3], -0.66)
 			tile.Art.Image = UITheme.asset(art[1]) or ""
 			tile.Big.Text, tile.Small.Text = p.Big, p.Small
@@ -308,7 +330,7 @@ function SectionCard.Show(reward)
 	token += 1
 	local tok = token
 	local calm = reduced()
-	el.Scale.Scale = 1
+	el.Panel.Position, el.Panel.Rotation = UDim2.fromScale(0.5, 0.5), 0
 	el.Root.Visible, el.Dim.Visible = true, true
 	stop()
 	step(look, 1.5)
@@ -344,13 +366,18 @@ function SectionCard.Show(reward)
 		r.ImageTransparency, r.Size = 1, UDim2.fromScale(0.9, 0.9)
 		run(r, 0.9, { ImageTransparency = if i == 1 then 0.35 else 0.6, Size = UDim2.fromScale(2.1 + 0.2 * i, 2.1 + 0.2 * i) }, Enum.EasingStyle.Quint)
 	end
-	-- the slab swings in, the icon drops through its top edge and lands, then title, name and rewards one by one
+	-- the card swings up from behind the lower bar, the icon drops out of its sky and lands, then title, name and rewards
+	-- come in one by one
 	for _, g in { el.Icon, el.Shade, el.Title, el.Name, el.Ring } do
 		g.Visible = false
 	end
-	el.Panel.Rotation = -7
-	run(el.Panel, 0.55, { Rotation = 0 }, Enum.EasingStyle.Back)
-	UITheme.pop(el.Panel, 0.35, 0.5)
+	el.Panel.Position, el.Panel.Rotation = BELOW, -7
+	run(el.Panel, 0.5, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 }, Enum.EasingStyle.Back)
+	local function glide(gui, from, seconds) -- to where it stands now
+		local to = gui.Position
+		gui.Position, gui.Visible = from, true
+		run(gui, seconds, { Position = to }, Enum.EasingStyle.Back)
+	end
 	at(0.42, function()
 		el.Icon.Visible, el.Shade.Visible = true, true
 		el.Icon.Position, el.Icon.Size = UDim2.fromScale(0.5, -0.9), UDim2.fromScale(0.86, 1.2)
@@ -363,22 +390,22 @@ function SectionCard.Show(reward)
 		run(el.Shade, 0.2, { ImageTransparency = 0.55 })
 		el.Ring.Visible, el.Ring.ImageTransparency, el.Ring.Size = true, 0, UDim2.fromScale(0.2, 0.2)
 		run(el.Ring, 0.65, { Size = UDim2.fromScale(1.35, 1.35), ImageTransparency = 1 }, Enum.EasingStyle.Quart)
-		Kit.feathers(el.Panel, UDim2.fromScale(ICON.X / 100, (ICON.Y + 8) / H), look[4], 12, 6)
+		Kit.feathers(el.Art, UDim2.fromScale(ICON.X / 100, (ICON.Y + 8) / H), look[4], 12, 6)
 		Impact.Hit(1, look[3])
+		linesUnder(true)
 	end)
+	put(el.Title, 50, TITLE_Y, 88, 12.4)
+	put(el.Name, 50, NAME_Y, 88, 9.8)
 	at(1.05, function()
-		el.Title.Visible = true
-		UITheme.pop(el.Title, 1.9, 0.32)
+		glide(el.Title, UDim2.fromScale(-0.5, TITLE_Y / H), 0.36)
 	end)
 	at(1.35, function()
-		el.Name.Visible = true
-		UITheme.pop(el.Name, 0.4, 0.36)
+		glide(el.Name, UDim2.fromScale(1.5, NAME_Y / H), 0.36)
 	end)
 	for i = 1, n do
 		at(1.45 + 0.28 * i, function()
 			local tile = el.Tiles[i]
-			tile.Frame.Visible = true
-			UITheme.pop(tile.Frame, 0.3, 0.38)
+			glide(tile.Frame, UDim2.fromScale(tile.Frame.Position.X.Scale, 1.14), 0.4)
 			tile.Art.Rotation = -16
 			run(tile.Art, 0.9, { Rotation = 0 }, Enum.EasingStyle.Elastic)
 			if UITheme.sfx then
@@ -397,6 +424,7 @@ function SectionCard.Hide()
 	local function gone()
 		if token == tok then
 			stop()
+			linesUnder(false)
 			el.Root.Visible, el.Dim.Visible = false, false
 		end
 	end
@@ -404,7 +432,7 @@ function SectionCard.Hide()
 		gone()
 		return
 	end
-	TweenService:Create(el.Scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
+	TweenService:Create(el.Panel, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = ABOVE, Rotation = 5 }):Play()
 	TweenService:Create(el.Dim, TweenInfo.new(0.34), { BackgroundTransparency = 1 }):Play()
 	for _, r in el.Rays do
 		TweenService:Create(r, TweenInfo.new(0.24), { ImageTransparency = 1 }):Play()

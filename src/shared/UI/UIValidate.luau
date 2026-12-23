@@ -57,8 +57,8 @@ return function(root)
 				table.insert(bad, p .. " CornerRadius has an Offset")
 			end
 		elseif d:IsA("UIListLayout") then
-			if udim(d.Padding) then
-				table.insert(bad, p .. " list Padding has an Offset")
+			if udim(d.Padding) and not d:GetAttribute("OffsetReason") then
+				table.insert(bad, p .. " list Padding has an Offset and no OffsetReason")
 			end
 		elseif d:IsA("UIGridLayout") then
 			if udim2(d.CellSize) or udim2(d.CellPadding) then

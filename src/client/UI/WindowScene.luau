@@ -491,7 +491,7 @@ task.delay(8, function()
 	local keep = Instance.new("ScreenGui")
 	keep.Name, keep.ResetOnSpawn = "SceneKeep", false
 	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
+	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "fig_bits", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
 		local im = Instance.new("ImageLabel") -- asked with the label itself, as UITheme does: an id alone answers Failure
 		im.Image = UITheme.image(name) or ""
 		pcall(function()

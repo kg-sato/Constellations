@@ -4,7 +4,8 @@
 --   "Hub"; launch prep, flight, dive and reveal fade it out. HUDController.SetMode moves the touch currency rows
 --   (hidden during launch prep, top-left in flight). ScreenGui "FlightHUD" (DisplayOrder 11) shows in Flying / Diving:
 --     Arrival pill (top centre): "BREEZE VALLEY  ->  RAINBOW CLOUDLANDS" in the zone accents for 2.6 s after
---       Signals.ZoneEntered (pop, gold NEW! sticker on a first visit), then only the current section.
+--       Signals.ZoneEntered (down from the top edge once no film or black bar is up, gold NEW! sticker on a first
+--       visit), then only the current section.
 --     Altitude bar (right edge, REF-177): 0..4050 studs, zone-accent capsule, 6 section ticks (gold once passed), gold
 --       BestDistance line, wing marker at ClientState.Run.S; the part above the marker is dimmed.
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
@@ -226,8 +227,14 @@ local function buildArrival(parent)
 		tl:FindFirstChildOfClass("UIStroke").Color = pink[3]
 	end
 	el.Arrival, el.ArrivalHolder, el.ArrivalBody, el.ArrivalText = g, holder, body, label
-	el.NewHolder, el.NewPill = tagHolder, tag
+	el.NewHolder = tagHolder
 	table.insert(flightGroups, g)
+end
+
+local function filmBars()
+	local lp = Players.LocalPlayer
+	local bars = lp.PlayerGui:FindFirstChild("RevealBars")
+	return lp:GetAttribute("FilmName") ~= nil or (bars ~= nil and bars.Enabled)
 end
 
 local function onZoneEntered(zoneId, firstTime)
@@ -240,15 +247,26 @@ local function onZoneEntered(zoneId, firstTime)
 	arrivalToken += 1
 	local tok = arrivalToken
 	local isNew = firstTime == true and zoneId > 1
-	setArrival(if prev >= 1 and zoneId > prev then prev else nil, zoneId, isNew)
-	el.NewHolder.Visible = isNew
-	if flightShown then
-		UITheme.pop(el.ArrivalBody, 0.72, 0.32)
-		if isNew then
-			UITheme.pop(el.NewPill, 0.4, 0.35)
+	task.defer(function() -- a new section's film starts right behind this signal
+		while arrivalToken == tok and filmBars() do
+			el.Arrival.Visible = false -- neither under a film's black bars nor half behind one that slides out
+			repeat
+				task.wait()
+			until not filmBars()
+			task.wait(0.3) -- the next film may start right behind this one
 		end
-	end
-	task.delay(ARRIVAL_SECONDS, function()
+		if arrivalToken ~= tok then
+			return
+		end
+		el.Arrival.Visible = flightShown
+		setArrival(if prev >= 1 and zoneId > prev then prev else nil, zoneId, isNew)
+		el.NewHolder.Visible = isNew
+		if flightShown and not (UITheme.Motion and UITheme.Motion.reduced) then -- down from behind the screen's top edge
+			local at, inset = el.Arrival.Position, game:GetService("GuiService"):GetGuiInset().Y
+			el.Arrival.Position = at - UDim2.fromScale(0, at.Y.Scale + el.Arrival.Size.Y.Scale + inset / math.max(gui.AbsoluteSize.Y, 1))
+			TweenService:Create(el.Arrival, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = at }):Play()
+		end
+		task.wait(ARRIVAL_SECONDS)
 		if arrivalToken == tok then
 			el.NewHolder.Visible = false
 			setArrival(nil, shownZone)
@@ -734,7 +752,7 @@ local function onFlightState(new)
 		updateOverdrive()
 		followOn(wantFlight)
 		for _, g in flightGroups do
-			UITheme.fadeGroup(g, wantFlight, 0.25)
+			UITheme.fadeGroup(g, wantFlight, if g == el.Arrival and not wantFlight then 0 else 0.25) -- the landing's bars slide in over it
 		end
 	end
 end

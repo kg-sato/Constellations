@@ -3,12 +3,15 @@ the same level of effort" as its sky; the gifts' colours are "too weak" and the 
 Sources: Figma AI raws of our own prompts in assets/ui/figma_raw/rewards5, and the chest, gift and wings icons (1024 raws).
 
     python tools/art/ui_rewards_art.py            every picture into assets/ui, and their manifest rows
-    python tools/art/ui_rewards_art.py chests     only that step, to look at it (terrace, altars, chests, days, dusk, gift,
-                                                  swirl, burst, beam, tiles, bits)
+    python tools/art/ui_rewards_art.py chests     only that step, to look at it (terrace, altars, chests, days, path, dusk,
+                                                  gift, swirl, burst, beam, tiles, bits)
 
     rew_terrace_l / _r   the marble terrace under Daily's sky, in two halves so it stays sharp; its top fades into the sky
     rew_altar_wood / _silver / _gold     the carved altars the chests stand on; name, amount and button go on their panels
     rew_days             the skies behind the day tiles, 2 x 2: morning wind, violet dusk, pink sunset, the golden sun
+    rew_path             the stream of wind that leads from day to day: gold as far as the player has come, under it pale for
+                         the days to come. DailyScreen cuts it into short pieces along a curve; it repeats every 256 px. In
+                         the third row (264 x 128) the feather that rides it, its quill to the left
     rew_chest_<tier>, rew_lid_<tier>     each chest cut along its lid: the body with light inside, and the lid to lift off it
     rew_dusk_l / _r      the sunset over the cloud sea behind the whole Gifts window
     rew_gift, rew_gift_lid, rew_gift_wing     the hero gift in pieces: the open box with light inside, its lid, one wing
@@ -248,6 +251,48 @@ def days():
 
 
 # ------------------------------------------------------------------------------------------------------------- Gifts
+def path():
+    k, size, loop = 4, 128, 256
+    y, x = np.mgrid[0:size * k, 0:loop * k].astype(np.float32)
+    x, y = (x + .5) / k, (y + .5) / k - size / 2
+    a = 2 * np.pi * x / loop
+    top, low = 46 + 3.5 * np.sin(a + .3), 46 + 3.5 * np.sin(a + 3.2)  # its edges breathe a little
+    v = np.where(y < 0, y / top, y / low)  # -1 the upper edge .. 1 the lower
+    m = np.abs(v) < 1
+    band = (v + .16 - .34 * np.sin(a)) / (.26 * (.75 + .45 * np.sin(a - 1.1)))  # one broad light that winds through it
+    light, fold = 1 - ease(np.abs(band), .55, 1.05), np.exp(-((band - 1.25) / .42) ** 2)
+    line = np.clip(8.5 - ndimage.distance_transform_edt(~np.hstack([m, m, m]))[:, loop * k:2 * loop * k] / k, 0, 1)
+    body = ndimage.gaussian_filter(m.astype(np.float32), .4 * k, mode=("constant", "wrap"))[..., None]
+    rows = []
+    for stops, shade, shine, ink in ((((255, 246, 150), (255, 222, 66), (255, 184, 22), (246, 152, 8)), (228, 122, 0), (255, 255, 225), (120, 52, 0)),
+                                     (((255, 255, 255), (238, 248, 255), (206, 229, 255), (178, 212, 252)), (140, 186, 244), (255, 255, 255), (58, 112, 206))):
+        c = np.dstack([np.interp(v, (-1, -.3, .44, 1), [s[i] / 255 for s in stops]) for i in range(3)])
+        c += (np.array(shade) / 255 - c) * (fold * .55)[..., None]
+        c += (np.array(shine) / 255 - c) * (light * .85)[..., None]
+        c = np.array(ink) / 255 * (1 - body) + c * body
+        # down to half size (drawn 15 to 40 px high in the game, and Roblox shrinks a picture with no smoothing), colour
+        # and cover apart, so that clear pixels keep the edge's colour
+        p = np.dstack([c, np.maximum(line, body[..., 0])])
+        p[..., :3] *= p[..., 3:]
+        p = p.reshape(size // 2, 2 * k, loop // 2, 2 * k, 4).mean((1, 3))
+        near = ndimage.distance_transform_edt(p[..., 3] < .02, return_distances=False, return_indices=True)
+        p[..., :3] = (p[..., :3] / np.maximum(p[..., 3:], 1e-4))[tuple(near)]
+        rows.append(np.hstack([p, p]))
+    import wing_tree  # its feather's shape: v is the way off the shaft in units, lead and trail how far the vane reaches there
+    m, along, v, lead, trail = wing_tree.blade({"L": 4.8, "W": 1.5, "bend": .10, "cuts": [(.40, .6), (.60, .6), (.78, .4)]})
+    big = m.shape[0] / size
+    side = np.where(v < 0, v / np.maximum(lead, 1e-3), v / np.maximum(trail, 1e-3))
+    c = np.dstack([np.interp(side, (-1, .1, 1), s) for s in ((1, 1, .70), (1, .98, .86), (1, 1, 1))])
+    c += (np.array((.36, .60, .94)) - c) * (np.exp(-(v / .06) ** 2) * (1 - ease(along, .72, .92)) * .85)[..., None]
+    line = np.clip(8.5 - ndimage.distance_transform_edt(~m) / big, 0, 1)
+    body = ndimage.gaussian_filter(m.astype(np.float32), .1 * big)[..., None]
+    c = np.array((16, 26, 92)) / 255 * (1 - body) + c * body
+    f = rgba(np.dstack([c, np.maximum(line, body[..., 0])])).convert("RGBa").resize((132, size // 2), Image.BOX).convert("RGBA")
+    third = np.zeros((size // 2, loop, 4))
+    third[:, :132] = np.asarray(f, np.float32) / 255
+    out("rew_path", rgba(np.vstack([*rows, third])), "Daily: the stream of wind from day to day, gold and pale, cut along a curve, and the feather that rides it")
+
+
 def dusk():
     a = np.asarray(Image.open(SRC / "dusk_gen1.png").convert("RGB"), np.float32) / 255
     h, w = a.shape[:2]
@@ -397,7 +442,7 @@ def bits():
         out(name, im, "Daily and Gifts: a %s that flies out of a claim" % name[4:])
 
 
-STEPS = [terrace, altars, chests, days, dusk, gift, swirl, burst, beam, tiles, bits]
+STEPS = [terrace, altars, chests, days, path, dusk, gift, swirl, burst, beam, tiles, bits]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

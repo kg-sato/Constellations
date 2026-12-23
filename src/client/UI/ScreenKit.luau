@@ -321,9 +321,9 @@ function Kit.card(parent, o)
 	local g = UITheme.gradient(f, dark or (if tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }), 90)
 	UITheme.corner(f, o.Corner or 0.08)
 	if dark and UITheme.Look.Depth then
-		-- Day 25 (the slab look): a row stands up from the window on a darker foot with the top bevel, a well sinks in
+		-- Day 25 (the slab look): a row stands up from the window with the top bevel, a well sinks in
 		if tone == "Row" then
-			g.Color = Kit.slabSeq(dark, 0.88)
+			g.Color = Kit.slabSeq(dark)
 		else
 			sink(f)
 		end
@@ -923,8 +923,8 @@ function Kit.wingPicture(vf, tier, aspect)
 end
 
 -- Day 21 (owner: "The wing shop ... its not animated and the wings dont move"): the picture's wings flap. Parts are
--- named <Top|Mid|Bottom><Inner|Outer><L|R>[Glow] round a Root; every wing part turns about the shoulder (a forward axis
--- through Root) and the Outer parts bend a little more about their wrist (the outer end of their Inner part), at 30 fps,
+-- named <Top|Mid|Bottom><Inner|Outer><L|R>[Glow] round a Root; every wing part turns about its shoulder (a forward axis
+-- through its Inner's Pivot) and the Outer parts bend a little more about their wrist (their own Pivot), at 30 fps,
 -- only while the viewport is on screen. What sits on a wing part (attribute JointParent: a fan, a ring) moves with it, and
 -- turns when it has a Spin (rad/s about SpinAxis through Pivot, Root space). Reduced Motion: still. Returns the cleanup.
 function Kit.flapWings(vf, model)
@@ -933,13 +933,11 @@ function Kit.flapWings(vf, model)
 	end
 	local root = model:FindFirstChild("Root", true)
 	local rootPos = if root and root:IsA("BasePart") then root.Position else model:GetPivot().Position
-	local inners, parts = {}, {}
-	for _, d in model:GetDescendants() do
-		local seg, side = string.match(d.Name, "^(%a+)Inner([LR])")
-		if d:IsA("BasePart") and seg and not string.find(d.Name, "Glow") then
-			local sx = if d.Position.X >= rootPos.X then 1 else -1
-			inners[seg .. side] = Vector3.new(d.Position.X + sx * d.Size.X / 2, d.Position.Y, d.Position.Z)
-		end
+	local parts = {}
+	local function joint(name) -- where a wing part hangs (attribute Pivot, Root space): an Inner at the shoulder, an Outer at the wrist
+		local p = model:FindFirstChild(name, true)
+		local at = p and p:GetAttribute("Pivot")
+		return if typeof(at) == "Vector3" then ((if root then root.CFrame else model:GetPivot()) * CFrame.new(at * model:GetScale())).Position else nil
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -958,7 +956,7 @@ function Kit.flapWings(vf, model)
 			local seg, side = string.match(if on then on.Name else "", "^(%a+)Outer([LR])")
 			if on or spin then
 				local sx = if d.Position.X >= rootPos.X then 1 else -1
-				table.insert(parts, { Part = d, Base = d.CFrame, Side = if on then sx else 0, Wrist = if seg then inners[seg .. side] else nil, Spin = spin })
+				table.insert(parts, { Part = d, Base = d.CFrame, Side = if on then sx else 0, Shoulder = if on then joint(if seg then seg .. "Inner" .. side else on.Name) else nil, Wrist = if seg then joint(on.Name) else nil, Spin = spin })
 			end
 		end
 	end
@@ -981,7 +979,7 @@ function Kit.flapWings(vf, model)
 		local shoulder = math.rad(13) * math.sin(w) + math.rad(4)
 		local wrist = math.rad(10) * math.sin(w - 0.9)
 		for _, e in parts do
-			local hinge = CFrame.new(rootPos)
+			local hinge = CFrame.new(e.Shoulder or rootPos)
 			local cf = e.Base
 			if e.Spin then
 				cf = e.Spin.At * CFrame.Angles(0, 0, now * e.Spin.Speed) * e.Spin.At:Inverse() * cf
@@ -1076,7 +1074,7 @@ function Kit.overlay(body, o)
 	dim.Name = o.Name or "Overlay"
 	dim.AnchorPoint = CENTER
 	dim.Position = UDim2.fromScale(0.5, 0.5)
-	dim.Size = UDim2.fromScale(1.04, 1.04)
+	dim.Size = UDim2.fromScale(4, 4) -- past the screen's edges: ending inside the window it cut the rim and the tool bar in two
 	dim.Text = ""
 	dim.AutoButtonColor = false
 	dim.BackgroundColor3 = C.Black
@@ -1085,9 +1083,9 @@ function Kit.overlay(body, o)
 	dim.ZIndex = body.ZIndex + 40
 	dim.Selectable = false
 	dim:SetAttribute("ModalBackdrop", true) -- tools/gates/ui_probe.luau: buttons under it are covered, not tap conflicts
+	dim:SetAttribute("Bleed", true)
 	dim.Parent = body
-	UITheme.corner(dim, 0.03)
-	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Tone = "Row", Corner = 0.04, ZIndex = dim.ZIndex + 1 })
+	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, 0.26 * (o.W or 0.6), 0.26 * (o.H or 0.6) }, Tone = "Row", Corner = 0.04, ZIndex = dim.ZIndex + 1 })
 	card.Active = true
 	if o.Scene and WindowScene.Mount(card, o.Scene, 0.04) then -- one of the windows' worlds behind the question
 		WindowScene.Veil(card, C.Black, 0.04, 90, { 0, 0.5, 0.6, 0.55, 1, 0.75 })
@@ -1135,22 +1133,18 @@ end
 ---------------------------------------------------------------------------------------------------------- TSR look
 -- Day 22 (owner's north star, docs/NORTH_STAR.md: the UI is Tap Simulator REBORN's, layout and look). Measured on
 -- References/H_Lobby_UI_Lock TSR-03 / 04 / 05: a box is navy #1C212F on a near-black edge, pills and wells #131827, a
--- bar's track deep blue #09345C. A card (a "slab") is a saturated top-lit fill with a light line inside a dark edge and
--- a darker foot, so it reads as a thick tile; rays sit behind what it shows.
+-- bar's track deep blue #09345C. A card (a "slab") is a saturated top-lit fill with a light line inside a dark edge;
+-- rays sit behind what it shows.
 -- Day 23: these are UITheme.Look's Box / Well / Track (one switch, UITheme.PANEL_LOOK; Day 22's values are its "tsr").
 Kit.TSR = UITheme.Look
 
--- a slab's face, top to bottom, ending in a darker foot (foot = false: none; a number: the face's share, 0.95)
+-- a slab's face, top to bottom: one even run to a slightly deeper foot, with no keypoint between (a card's two colours lie
+-- far apart, and a bend in the run shows as a line across it). foot = false: the pair alone, for the wells and the 3D cards
 function Kit.slabSeq(pair, foot)
-	if foot == false then
-		return ColorSequence.new(pair[1], pair[2])
-	end
-	local at = if type(foot) == "number" then foot elseif UITheme.Look.Depth then 0.91 else 0.95 -- Day 25: the slab look's thicker foot
-	local lip = UITheme.shade(pair[2], -0.32)
-	return ColorSequence.new({ ColorSequenceKeypoint.new(0, pair[1]), ColorSequenceKeypoint.new(at, pair[2]), ColorSequenceKeypoint.new(at + 0.005, lip), ColorSequenceKeypoint.new(1, lip) })
+	return ColorSequence.new(pair[1], if foot == false then pair[2] else UITheme.shade(pair[2], -0.12))
 end
 
--- o: Name, Rect, Pair ({ top, bottom }; default the navy box), Corner (0.1), ZIndex, Foot (false = no foot), Light (the
+-- o: Name, Rect, Pair ({ top, bottom }; default the navy box), Corner (0.1), ZIndex, Foot (see Kit.slabSeq), Light (the
 -- inside line's opacity, 0.55), Rays (opacity of a sunburst at RaysAt { x, y }; RaysSize as a share of the side RaysBy
 -- "X" | "Y" names, kept under 1 so it never crosses the rounded edge; RaysSpin seconds a turn).
 -- Returns (frame, rays): the frame's UIGradient is the face (repaint it with Kit.slabSeq).
@@ -1160,7 +1154,6 @@ function Kit.slab(parent, o)
 	if o.Rect then
 		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	-- Day 25: in the slab look the chrome's own box stands on a foot as a coloured slab does
 	UITheme.gradient(f, { C.White, C.White }, 90).Color = Kit.slabSeq(o.Pair or Kit.TSR.Box, if o.Pair or Kit.TSR.Depth then o.Foot else false)
 	UITheme.corner(f, o.Corner or 0.1)
 	-- Day 23: the chrome's own boxes and wells take the look's edge and see-through; a coloured slab keeps its black edge
@@ -1928,16 +1921,16 @@ function Kit.card3D(parent, o)
 		end
 		return l
 	end
-	-- the contact shadow: the slab's shape blurred, under its back copy and a little lower (a sliced soft shadow placed
-	-- in Scale, so it turns with the card; UITheme.shadow places by AbsolutePosition and cannot sit in a turned frame)
-	local blur = S.Blur / (math.min(S.W * aspect, S.H) + 2 * S.Blur) -- the blur band as a share of the shadow's short side
-	local soft = UITheme.sliced(tilt, "ui_shadow", { Name = "FillShadow", Alpha = 0.7, Edge = blur, ZIndex = 1 })
-	if soft and win then
-		soft.Visible = false
-	elseif soft then
-		soft.Size = UDim2.fromScale(S.W + 2 * S.Blur / aspect, S.H + 2 * S.Blur)
-		soft.Position = UDim2.fromScale(S.X + sx, S.Y + S.Depth + S.Drop)
-		soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
+	-- the contact shadow: the slab's shape in faint copies, each a little bigger, under its back copy and a little lower
+	-- (not the soft shadow picture: turned with the card, a nine-slice shows its seams as hairlines)
+	if not win then
+		for k = 1, 5 do
+			local soft = layer("FillShadow", 1, 1, C.Black)
+			soft.BackgroundTransparency = 0.96
+			soft.Size += UDim2.fromScale(0.4 * k * S.Blur / aspect, 0.4 * k * S.Blur)
+			soft.Position += UDim2.fromScale(0, S.Drop)
+			soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
+		end
 	end
 	local sides = {}
 	-- the rim round a Window's hole: board v2-01's live frame, a twentieth of the face's short side
@@ -1951,6 +1944,7 @@ function Kit.card3D(parent, o)
 			local l = UITheme.frame(tilt, { Name = "Side" .. k, Color = UITheme.Look.Wall, Size = UDim2.fromScale(r[3], r[4]), Position = UDim2.fromScale(r[1], r[2]), ZIndex = 2 })
 			UITheme.corner(l, 0.35)
 			l:SetAttribute("SlabLayer", "Side" .. k)
+			UITheme.gradient(l, { C.White, C.White }, if k == 1 then 90 else 0)
 			sides[k] = l
 		end
 		N = #sides
@@ -1974,17 +1968,19 @@ function Kit.card3D(parent, o)
 		local short = 100 * math.min(fw, fh)
 		Kit.featherTile(Kit.artLayer(c.Fill, 0.05), 100 * fw, 100 * fh, 0.3 * short, o.Art)
 	end
+	local long = fw > 2 * fh -- a slanted run is a narrow band in the middle of a long strip, half light half dark: there it goes down
 	-- the bevel: the light line bright along the whole top and left edges, fading down the right and along the foot
 	local bevel = faceLight:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-	bevel.Rotation = 45
+	bevel.Rotation = if long then 90 else 45
 	bevel.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1) })
 	bevel.Parent = faceLight
 	-- the light across the face: a little lighter at the top left, darker toward the foot on the right
 	local shade = layer("Shade", 0, N + 3, C.White)
 	local wash = Instance.new("UIGradient")
-	wash.Rotation = 45
+	wash.Rotation = bevel.Rotation
 	wash.Color = ColorSequence.new(C.White, C.Black)
-	wash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 0.5) })
+	wash.Transparency = if long then NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 0.82) })
+		else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 0.5) })
 	wash.Parent = shade
 	local sheen = layer("Sheen", 0, N + 4, C.White)
 	local sg = Instance.new("UIGradient")
@@ -2022,7 +2018,11 @@ function Kit.card3D(parent, o)
 			end
 		end
 		for k, l in sides do
-			l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
+			if win then -- each strip runs from the face's edge to the back, as the stack of copies does
+				l:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(lit:Lerp(C.Black, 0.42), lit:Lerp(C.Black, 0.8))
+			else
+				l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
+			end
 		end
 		faceEdge.Color, backEdge.Color = wall:Lerp(C.Black, 0.55), wall:Lerp(C.Black, 0.7)
 		if rimLine then

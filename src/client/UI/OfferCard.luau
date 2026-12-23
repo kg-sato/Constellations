@@ -20,6 +20,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local OfferCard = {}
 
@@ -36,6 +37,9 @@ local LOOK = {
 	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE" },
 	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN" },
 }
+
+-- behind an upgrade's picture, as behind the wings': a figure made of many of what it is about (Figures)
+local LEVEL = { Training = "Tailwind", Income = "CoinSun", Luck = "Horseshoe" }
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
 local el = nil
@@ -147,6 +151,7 @@ function OfferCard.Mount(parent, opts)
 	UITheme.outline(tile, { LightAlpha = 0.6 })
 	el.Tile = tile
 	el.TileFill = UITheme.gradient(tile, LOOK.Wing.Tile, 90)
+	el.Art = Kit.artLayer(tile, 0.16)
 	if UITheme.rays then
 		UITheme.rays(tile, { Color = C.White, Alpha = 0.18, Size = 0.98, Spin = 24, ZIndex = 9 }) -- inside the tile: a ray past its rounded edge shows a square corner
 	end
@@ -274,6 +279,10 @@ local function fill(kind, id)
 		el.World.Destroy()
 	end
 	el.World = if kind == "Wing" then WindowScene.Section(el.Body, id, 0.1) else WindowScene.Mount(el.Body, if kind == "Level" then "Workshop" else "Wings", 0.1)
+	if el.Figure then
+		el.Figure.Destroy()
+	end
+	el.Figure = Figures.Mount(el.Art, if kind == "Wing" then Figures.WINGS[id] elseif kind == "Level" then LEVEL[id] or "Tailwind" else "Phoenix", { W = 1, H = 1, Size = 0.46, ZIndex = 1 })
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
 	el.AccentFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
 	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])

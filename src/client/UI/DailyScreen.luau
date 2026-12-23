@@ -25,6 +25,7 @@
 -- Streak rules mirror HubServer: CooldownHours between claims, back to day 1 after GraceHours, round again after day
 -- 7. Amounts grow with the player (EventsConfig.Gift), so a gift is worth opening on day 1 and on day 60.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -57,7 +58,7 @@ local DONE = { hex("#A8F56E"), hex("#2EB43A") }
 local TAG = { hex("#3550A6"), hex("#1A2B66") }
 local CHIP = { hex("#7BE65A"), hex("#25A532") }
 local SKY = ColorSequence.new({ K(0, hex("#2C74F5")), K(0.55, hex("#63C0FF")), K(1, hex("#A8DEFF")) })
-local LIT = hex("#FFE45B") -- the trail behind a claimed day
+local LIT = hex("#FFE45B") -- the light of what is ready
 local STAMP = hex("#1E9E3A") -- a claimed day's stamp ring
 
 -- next claimable day, whether it is ready, seconds left, days ticked in the current cycle
@@ -134,12 +135,6 @@ local function stamp(parent, x, y, h, k, z)
 	UITheme.stroke(ring, 0.07, STAMP, Enum.ApplyStrokeMode.Border)
 	UITheme.icon(s, "icon_check", { Name = "Tick", Size = UDim2.fromScale(0.86, 0.86), ZIndex = z + 1 })
 	return s
-end
-
--- a point on the Catmull-Rom curve through p1..p2 (p0, p3 its neighbours), t in 0..1
-local function curve(p0, p1, p2, p3, t)
-	local t2, t3 = t * t, t * t * t
-	return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
 end
 
 function DailyScreen.Build(body, _args, api)
@@ -250,12 +245,12 @@ function DailyScreen.Build(body, _args, api)
 		local pair = if grand then GRAND else TIER[math.min(#TIER, math.ceil(i / 2))]
 		local corner = if grand then 0.1 else 0.14
 		local face, rays = Kit.slab(stop, { Name = "Face", Rect = { 0.5, 0.5, 1, 1 }, Pair = pair, Corner = corner, Light = 0, ZIndex = z + 1, Rays = if grand then 0.55 else nil, RaysAt = { 0.5, 0.3 }, RaysSize = 0.95, RaysBy = "X", RaysSpin = 16 })
-		-- its sky, down to the tile's foot: the week is a flight from the morning wind over dusk and sunset to the golden
-		-- sun, one cell each of rew_days (2 x 2 of 512 px), seen through a window that slides slowly along it
-		local sky = picture(face, "Paint", "rew_days", { 0.5, 0.455, 1, 0.91 }, z + 1)
+		-- its sky: the week is a flight from the morning wind over dusk and sunset to the golden sun, one cell each of
+		-- rew_days (2 x 2 of 512 px), seen through a window that slides slowly along it
+		local sky = picture(face, "Paint", "rew_days", { 0.5, 0.5, 1, 1 }, z + 1)
 		if sky then
 			UITheme.corner(sky, corner)
-			local cell, tall = if grand then 3 else math.ceil(i / 2) - 1, 0.91 * k
+			local cell, tall = if grand then 3 else math.ceil(i / 2) - 1, k
 			local sw, sh = math.min(440, 440 / tall), math.min(440, 440 * tall)
 			local x, y = cell % 2 * 512 + 6, cell // 2 * 512 + (512 - sh) / 2
 			sky.ImageRectSize, sky.ImageRectOffset = Vector2.new(sw, sh), Vector2.new(x, y)
@@ -333,7 +328,7 @@ function DailyScreen.Build(body, _args, api)
 		local bubble, soon = nil, nil
 		if not grand then
 			bubble = Kit.box(stop, "Bubble", { 0.5, slotY, 1.12 * th0 * S.Aspect / w, bubS }, z + 13)
-			local tail = UITheme.frame(bubble, { Name = "Tail", Color = UITheme.Gradients.Lime[2], Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.5, 0.8), ZIndex = bubble.ZIndex })
+			local tail = UITheme.frame(bubble, { Name = "Tail", Color = UITheme.shade(UITheme.Gradients.Lime[2], -0.12), Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.5, 0.8), ZIndex = bubble.ZIndex })
 			tail.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			tail.Rotation = 45
 			UITheme.corner(tail, 0.2)
@@ -408,7 +403,7 @@ function DailyScreen.Build(body, _args, api)
 	end
 
 	-- the climb: days 1-6 evenly across the sky to day 7's card, each a little bigger than the one before, on its own
-	-- cloud (behind the rope)
+	-- cloud (behind the path)
 	local size = {}
 	for i = 1, n - 1 do
 		local th = th0 * (1 + S.Grow * (i - (n / 2)))
@@ -428,59 +423,116 @@ function DailyScreen.Build(body, _args, api)
 	end
 	makeDay(n, GX, GY, gwid, gh, true)
 
-	-- the trail: one thick rope along a smooth curve through the stops into day 7's card (placed in px, written as
-	-- Scale; the tiles hide its ends): a navy edge, a white core with twists that turns gold once the day before it is
-	-- claimed. Each leg is short straight pieces that overlap, so the bends show no seams.
-	local rope = math.max(bh * (if phone then 0.07 else 0.048), 7)
-	local pts = {}
-	for i = 1, n - 1 do
-		pts[i] = Vector2.new(days[i].X * W, days[i].Y * H)
-	end
-	pts[n] = Vector2.new((GX - gwid / 2 / W + 0.02) * W, (S.GTop + 0.45 * (S.GBot - S.GTop)) * bh)
-	local function piece(parent, name, a, b, thick, color, z)
-		local mid, len = (a + b) / 2, (b - a).Magnitude + thick * 0.5
-		local f = UITheme.frame(parent, { Name = name, Color = color, Size = UDim2.fromScale(len / W, thick / H), Position = UDim2.fromScale(mid.X / W, mid.Y / H), ZIndex = z })
-		f.Rotation = math.deg(math.atan2(b.Y - a.Y, b.X - a.X))
-		UITheme.corner(f, 0.5)
-		return f
+	-- the path (owner, 2026-12-22, on the zigzag rope before it: "doesnt look the best"): a stream of wind that swings from
+	-- day to day behind the stops into day 7's card, gold and flowing as far as the player has come, pale and still for the
+	-- days to come; feathers ride it all the way. One strip (rew_path: the gold row over the pale one, repeating every LOOP
+	-- of its px) cut into short pieces along the curve, as the Sky Tree's boughs. In px, written as Scale.
+	local LOOP, ROW = 128, 64
+	local thick = math.max(bh * (if phone then 0.13 else 0.092), 9)
+	local px, steps = ROW / thick, if phone then 22 else 30
+	local way, run, flow = {}, 0, 0 -- way: every point of the path as { At, S (px from its start), Turn }
+	local function aim(c)
+		c.L.ImageRectOffset = if c.Lit then Vector2.new((c.X - flow) % LOOP, 0) else Vector2.new(c.X, ROW)
 	end
 	for i = 1, n - 1 do
-		local p0, p1, p2, p3 = pts[math.max(1, i - 1)], pts[i], pts[i + 1], pts[math.min(n, i + 2)]
-		local leg = Kit.box(scene, "Trail" .. i, { 0.5, 0.5, 1, 1 }, sz + 1)
-		local cores, twists = {}, {}
-		local steps = 10
-		local prev = p1
-		for s = 1, steps do
-			local q = curve(p0, p1, p2, p3, s / steps)
-			piece(leg, "Edge", prev, q, rope, TAG[2], 1) -- every edge under every core, so the joins show no dark seams
-			table.insert(cores, piece(leg, "Core", prev, q, rope * 0.6, C.White, 2))
-			-- a twist across the core every other piece
-			if s % 2 == 0 then
-				local dir = (q - prev).Unit
-				local tw = UITheme.frame(leg, { Name = "Twist", Color = hex("#A9D6FF"), Size = UDim2.fromScale(rope * 0.62 / W, rope * 0.16 / H), Position = UDim2.fromScale(q.X / W, q.Y / H), ZIndex = 3 })
-				tw.Rotation = math.deg(math.atan2(dir.Y, dir.X)) + 60
-				table.insert(twists, tw)
-			end
-			prev = q
+		local a, b = Vector2.new(days[i].X * W, days[i].Y * H), Vector2.new(days[i + 1].X * W, days[i + 1].Y * H)
+		if i == n - 1 then
+			b = Vector2.new(b.X, (S.GTop + 0.45 * (S.GBot - S.GTop)) * bh)
 		end
-		trail[i] = { Leg = leg, Cores = cores, Twists = twists, Lit = nil }
+		-- it leaves a stop level and meets the next one level, a little inside their edges
+		local out = a + Vector2.new(0.4 * size[i][1], 0)
+		local into = b - Vector2.new(0.4 * (if i == n - 1 then gwid else size[i + 1][1]), 0)
+		local bend = Vector2.new(0.55 * (into.X - out.X), 0)
+		-- the curve in fine steps, then cut wherever its length and its turning add up to the next share: short pieces where
+		-- it bends, so no corner shows
+		local walk, sum, was = { out }, { 0 }, 0
+		for s = 1, 160 do
+			local u = s / 160
+			local v = 1 - u
+			walk[s + 1] = v * v * v * out + 3 * v * v * u * (out + bend) + 3 * v * u * u * (into - bend) + u * u * u * into
+			local d = walk[s + 1] - walk[s]
+			local turn = math.atan2(d.Y, d.X)
+			sum[s + 1] = sum[s] + 0.35 * d.Magnitude / thick + math.abs(turn - was)
+			was = turn
+		end
+		local pts, j = { a, out }, 1
+		for s = 1, steps do
+			local goal = sum[#sum] * s / steps
+			while j < #walk - 1 and sum[j + 1] < goal do
+				j += 1
+			end
+			table.insert(pts, walk[j]:Lerp(walk[j + 1], (goal - sum[j]) / (sum[j + 1] - sum[j])))
+		end
+		table.insert(pts, b)
+		local function turnAt(s) -- radians from point s to the next; level before the first and after the last
+			local d = if pts[s] and pts[s + 1] then pts[s + 1] - pts[s] else Vector2.xAxis
+			return math.atan2(d.Y, d.X)
+		end
+		local leg = Kit.box(scene, "Path" .. i, { 0.5, 0.5, 1, 1 }, sz + 1)
+		local pieces = {}
+		for s = 1, #pts - 1 do
+			local mid, len, turn = (pts[s] + pts[s + 1]) / 2, (pts[s + 1] - pts[s]).Magnitude, turnAt(s)
+			-- longer by what closes the wedge at its sharper end and a hair: more would show as a notch in the outline
+			local lap = thick * (math.tan(math.max(math.abs(turn - turnAt(s - 1)), math.abs(turn - turnAt(s + 1))) / 2) + 0.012)
+			local im = picture(leg, "Piece", "rew_path", { mid.X / W, mid.Y / H, (len + lap) / W, thick / H }, s)
+			if im then
+				im.Rotation, im.ImageRectSize = math.deg(turn), Vector2.new(math.min((len + lap) * px, LOOP), ROW)
+				table.insert(pieces, { L = im, X = (run - lap / 2) * px % LOOP })
+			end
+			table.insert(way, { At = mid, S = run + len / 2, Turn = math.deg(turn) })
+			run += len
+		end
+		trail[i] = pieces
 	end
 	local function lightTrail(i, lit, now)
-		local tr = trail[i]
-		if tr.Lit == lit then
+		local pieces = trail[i]
+		if pieces.Lit == lit then
 			return
 		end
-		tr.Lit = lit
-		task.delay(if lit and not now then 0.3 else 0, function()
-			if tr.Leg.Parent then
-				for _, f in tr.Cores do
-					f.BackgroundColor3 = if lit then LIT else C.White
-				end
-				for _, f in tr.Twists do
-					f.BackgroundColor3 = if lit then hex("#F2A516") else hex("#A9D6FF")
+		pieces.Lit = lit
+		for s, c in ipairs(pieces) do
+			local function set()
+				c.Lit = lit
+				aim(c)
+			end
+			if lit and not now then -- the gold runs on to the next day
+				task.delay(0.3 + 0.6 * s / #pieces, set)
+			else
+				set()
+			end
+		end
+	end
+	if not reduced() then
+		local riders, clock = {}, 0
+		for k = 1, 2 do
+			local f = picture(scene, "Rider" .. k, "rew_path", { 0, 0, thick * 1.05 * 132 / ROW / W, thick * 1.05 / H }, sz + 1)
+			if f then
+				f.ImageRectOffset, f.ImageRectSize = Vector2.new(0, 2 * ROW), Vector2.new(132, ROW)
+				table.insert(riders, f)
+			end
+		end
+		bag.add(RunService.RenderStepped:Connect(function(dt)
+			clock += dt
+			flow = clock * 45 % LOOP
+			for _, pieces in trail do
+				if pieces.Lit then
+					for _, c in ipairs(pieces) do
+						aim(c)
+					end
 				end
 			end
-		end)
+			for k, f in riders do
+				local s, j = (clock / 15 + (k - 1) / #riders) % 1 * run, 2
+				while j < #way and way[j].S < s do
+					j += 1
+				end
+				local a, b = way[j - 1], way[j]
+				local u = math.clamp((s - a.S) / (b.S - a.S), 0, 1)
+				local at = a.At:Lerp(b.At, u)
+				f.Position = UDim2.fromScale(at.X / W, (at.Y + math.sin(clock * 2.4 + k) * thick * 0.12) / H)
+				f.Rotation = a.Turn + (b.Turn - a.Turn) * u + math.sin(clock * 1.7 + 2 * k) * 7
+			end
+		end))
 	end
 
 	------------------------------------------------------------------------------------------------ island chests

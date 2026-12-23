@@ -735,6 +735,11 @@
   "use": "Daily: the skies behind the day tiles, 2 x 2 cells of 512 px: days 1-2, 3-4, 5-6 and 7"
  },
  {
+  "file": "rew_path.png",
+  "name": "rew_path",
+  "use": "Daily: the stream of wind from day to day, gold and pale, cut along a curve, and the feather that rides it"
+ },
+ {
   "file": "scene_pets.png",
   "name": "scene_pets",
   "use": "Pets window: the painting behind it"
@@ -763,5 +768,10 @@
   "file": "scene_bits.png",
   "name": "scene_bits",
   "use": "Windows: what moves by itself in their paintings, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "fig_bits.png",
+  "name": "fig_bits",
+  "use": "Cards: the small pieces their figures are built of (Figures.luau says how)"
  }
 ]

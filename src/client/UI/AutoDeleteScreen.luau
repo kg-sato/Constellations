@@ -11,6 +11,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TierScene = require(script.Parent:WaitForChild("TierScene"))
 
 local AutoDeleteScreen = {}
 
@@ -57,6 +58,10 @@ function AutoDeleteScreen.Build(body, _args, api)
 		if g then
 			g.Color = ColorSequence.new(UITheme.shade(c, 0.2), UITheme.shade(c, -0.3))
 		end
+		-- 2026-12-22 (owner: "Not just feathers but the idea / concept of having a fun background"): the rarity's own moving
+		-- world, as on its pets' tiles
+		local art = Kit.artLayer(b, 0.26)
+		TierScene.Mount(art, r, { Focus = Vector2.new(0.5, 0.5), Level = 2 })
 		local label = b:FindFirstChild("Label")
 		local aspect = 0.3 * d.A / rh
 		local boxW = 0.7 / aspect
@@ -70,7 +75,7 @@ function AutoDeleteScreen.Build(body, _args, api)
 		UITheme.corner(box, 0.22)
 		UITheme.stroke(box, 0.08, nil, Enum.ApplyStrokeMode.Border)
 		local trash = UITheme.icon(box, "icon_trash", { Name = "Trash", Size = UDim2.fromScale(0.86, 0.86), ZIndex = box.ZIndex + 1 })
-		cells[r] = { Button = b, Box = box, Trash = trash, On = false }
+		cells[r] = { Button = b, Box = box, Trash = trash, Art = art, On = false }
 	end
 	-- the note shares the bottom row with DONE (left of it): under the grid it fell on DONE when phone buttons grew
 	local ny = 1 - bh / 2 - 0.01
@@ -94,6 +99,7 @@ function AutoDeleteScreen.Build(body, _args, api)
 			c.Box.BackgroundColor3 = if on then Color3.fromRGB(235, 45, 45) else C.White
 			c.Trash.Visible = on
 			Kit.setButton(c.Button, nil, nil, not unlocked)
+			c.Art.GroupTransparency = if unlocked then 0 else 0.7
 		end
 		lockNote.Visible = not unlocked
 		local note = body:FindFirstChild("Note")

@@ -57,7 +57,7 @@ UITheme.Colors = {
 
 -- { top, bottom } vertical gradients
 UITheme.Gradients = {
-	-- Day 5: lighter, warmer tops so the faces read glossy over their darker lip
+	-- Day 5: lighter, warmer tops so the faces read glossy
 	Lime = { hex("#4CE02E"), hex("#22B81E") }, -- Buy / Upgrade / Claim / Shop / Equip Best (UI LOCK: the guide's lime)
 	LimeTSR = { hex("#D8FF24"), hex("#6CEB10") }, -- Day 22: Tap Simulator REBORN's price button (TSR-02 measured #DCFF00 over #63FF00)
 	Gold = { hex("#F9BD2E"), hex("#E9A01A") }, -- Price / Coin / Robux / Featured
@@ -591,28 +591,31 @@ function UITheme.glow(parent, pos, size, color, alpha, zIndex)
 	return g
 end
 
--- soft white top sheen over the top 35% of a button (~20% alpha)
+-- soft white light from the top edge down, gone after 38 % of the face (~20% alpha). It has the face's own shape, so call
+-- it after the face's UICorner: a smaller shape inside the face showed its edges as a second piece stuck on
 function UITheme.gloss(gui, alpha)
-	local g = UITheme.frame(gui, { Name = "Gloss", Size = UDim2.fromScale(0.94, 0.35), Position = UDim2.fromScale(0.5, 0.2), Color = UITheme.Colors.White, Transparency = 1 - (alpha or 0.2), ZIndex = gui.ZIndex + 1 })
-	UITheme.corner(g, 0.5)
+	local g = UITheme.frame(gui, { Name = "Gloss", Color = UITheme.Colors.White, Transparency = 1 - (alpha or 0.2), ZIndex = gui.ZIndex + 1 })
+	local round = gui:FindFirstChildOfClass("UICorner")
+	if round then
+		round:Clone().Parent = g
+	end
 	local grad = Instance.new("UIGradient")
 	grad.Rotation = 90
-	grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.38, 1), NumberSequenceKeypoint.new(1, 1) })
 	grad.Parent = g
 	return g
 end
 
--- Day 5 (toy pass): a candy gradient ends in a hard darker band, so every button is a raised key with a lip. The press
--- feedback slides the gradient down (UIMotion pressFx), so the face sinks into the lip.
-UITheme.LIP = 0.86 -- the face covers this much of the height, the lip the rest
-UITheme.LABEL_Y = 0.44 -- a centred label's place on the face
+-- The colour of every button, card and chip: one smooth run from the pair's light top to a slightly deeper bottom of the
+-- same hue. 2026-12-22, owner on the hard dark band they ended in since Day 5: "the contrast in color makes it look cut
+-- off, make sure it blends correctly". The dark edge, the light along the top and the press (UIMotion pressFx slides the
+-- run down) are what makes it a key.
+UITheme.LABEL_Y = 0.48 -- a centred label's place: its letters' own side hangs a little under their middle
 function UITheme.candySeq(pair)
-	local lip = UITheme.shade(pair[2], -0.36)
 	return ColorSequence.new({
 		ColorSequenceKeypoint.new(0, pair[1]),
-		ColorSequenceKeypoint.new(UITheme.LIP, pair[2]),
-		ColorSequenceKeypoint.new(UITheme.LIP + 0.005, lip),
-		ColorSequenceKeypoint.new(1, UITheme.shade(lip, -0.15)),
+		ColorSequenceKeypoint.new(0.72, pair[2]),
+		ColorSequenceKeypoint.new(1, UITheme.shade(pair[2], -0.12)),
 	})
 end
 
@@ -628,13 +631,12 @@ end
 -- Day 24 (owner, 2026-12-18: "Their buttons are especially clean"): Tap Simulator REBORN's button, measured on TSR-05
 -- (Equip Best, Equip, Delete, X), TSR-02 (price, +) and TSR-04 (day pills): a bright face lit from the top (lime
 -- #D3FF00 over #6DFF00), NO gloss band and NO white line inside, a dark edge in the face's own deep hue (#0C5800 on lime,
--- #780000 on the pink-red Delete) 4-5 px round it and 7-10 px under it (the lip), and white text outlined in that edge
--- colour. kind -> { top, bottom, edge, lip (default the edge) }; a kind not listed takes its UITheme.Gradients pair on
--- the look's edge (Navy, Ghost: the glass chrome).
+-- #780000 on the pink-red Delete) round it, and white text outlined in that edge colour. kind -> { top, bottom, edge }; a
+-- kind not listed takes its UITheme.Gradients pair on the look's edge (Navy, Ghost: the glass chrome).
 UITheme.TSRButton = {
 	Lime = { hex("#D3FF00"), hex("#6DFF00"), hex("#0C5800") },
 	Red = { hex("#FF0C4D"), hex("#FE0476"), hex("#780000") },
-	Close = { hex("#FD6A5F"), hex("#F13432"), hex("#70000A"), hex("#BC121A") },
+	Close = { hex("#FD6A5F"), hex("#F13432"), hex("#70000A") },
 	Gold = { hex("#FFD600"), hex("#FFA700"), hex("#7A3D00") },
 	Sky = { hex("#0AB4FF"), hex("#1892FF"), hex("#06307A") },
 	Orange = { hex("#FF9300"), hex("#FF7C00"), hex("#7A2A00") },
@@ -651,22 +653,12 @@ function UITheme.tsrButtonPal(kind)
 	local g = UITheme.Gradients[kind or ""] or UITheme.Gradients.Lime
 	return { g[1], g[2], UITheme.Look.Edge or hex("#0B2A6B") }
 end
--- the face top to bottom, then the lip in the edge's colour (the press slides it as candySeq's)
-function UITheme.tsrSeq(p)
-	local lip = p[4] or p[3]
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, p[1]),
-		ColorSequenceKeypoint.new(UITheme.LIP, p[2]),
-		ColorSequenceKeypoint.new(UITheme.LIP + 0.005, lip),
-		ColorSequenceKeypoint.new(1, lip),
-	})
-end
 -- repaint a TSR button (candyButton o.TSR) to a kind: face, edge and the label's outline
 function UITheme.tsrPaint(b, kind)
 	local p = UITheme.tsrButtonPal(kind)
 	local g = b:FindFirstChildOfClass("UIGradient")
 	if g then
-		g.Color = UITheme.tsrSeq(p)
+		g.Color = UITheme.candySeq(p)
 	end
 	local edge = b:FindFirstChild("OutlineDark")
 	if edge then
@@ -729,11 +721,10 @@ function UITheme.candyButton(parent, o)
 		b:SetAttribute("TSR", true)
 	else
 		-- Day 21 (owner: "black borders ... without the white middle just does not look clean"): a dark band outside and a
-		-- light line inside the face (UITheme.outline), was a 0.05 black stroke; the lip comes from the gradient (Day 5)
+		-- light line inside the face (UITheme.outline), was a 0.05 black stroke
 		UITheme.outline(b, { LightAlpha = 0.55 })
 		UITheme.gloss(b, 0.22)
 	end
-	-- the label sits in the middle of the face (the top 84 %), not of the whole button
 	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
 	if tsr then
 		UITheme.tsrPaint(b, o.Kind or "Lime")
@@ -760,7 +751,7 @@ UITheme.HUD_TILE = { hex("#55607F"), hex("#363E58") }
 function UITheme.hudTile(b)
 	local g = UITheme.gradient(b, UITheme.HUD_TILE, 90)
 	if UITheme.Look.Depth then
-		g.Color = UITheme.candySeq(UITheme.HUD_TILE) -- Day 25: the slab look's square stands on a darker lip, as a key
+		g.Color = UITheme.candySeq(UITheme.HUD_TILE)
 	end
 	UITheme.outline(b, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 }) -- Day 23: the look's edge (was #12151F)
 	return b
@@ -1486,7 +1477,7 @@ function UITheme.toggle(parent, o)
 	local function render(anim)
 		local pos = UDim2.fromScale(if state then 0.74 else 0.26, 0.5)
 		local pair = if state then UITheme.Gradients.Lime else UITheme.Gradients.Slate
-		kg.Color = UITheme.candySeq(pair) -- Day 5: the knob is a raised key like the buttons
+		kg.Color = UITheme.candySeq(pair) -- the knob is a key like the buttons
 		-- and the track itself shows the state: green when on, dark when off
 		b.BackgroundColor3 = if state then hex("#1F8A2E") else UITheme.Colors.CharcoalLight
 		if anim and not (UITheme.Motion and UITheme.Motion.reduced) then
@@ -1515,7 +1506,7 @@ end
 -- chunky red X sized by the caller (v0 closeButton is fixed at 9 % of the panel, too small on phones)
 function UITheme.closeX(parent, o)
 	o = o or {}
-	-- o.TSR (Day 24): TSR-05's X, coral over a red lip on a deep red edge (UITheme.TSRButton.Close)
+	-- o.TSR (Day 24): TSR-05's X, coral over red on a deep red edge (UITheme.TSRButton.Close)
 	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = if o.TSR then "Close" else "Red", TSR = o.TSR, Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.055, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
 	UITheme.aspect(b, 1)
 	return b
@@ -1749,8 +1740,8 @@ UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion cal
 --   "slab"  Day 25 (owner, 2026-12-19: "I dont really like the blue look ... it just doesnt really look like glass ...
 --           make all of our UI have that 3D look similar to the tree aswell as side pet UI"): a solid bright violet
 --           slab like the Sky Tree tiles and the Pets stat card. A face lit from the top with a light bevel along its
---           top edge, a deep outline, a thick darker wall under it (Depth: a share of the screen's height) and a soft
---           shadow; inner boxes, rows and the HUD squares stand up from it on a darker foot, wells sink into it. The
+--           top edge, a deep outline a little thicker at the bottom (by Depth, a share of the screen's height) and a
+--           soft shadow; inner boxes, rows and the HUD squares stand up from it, wells sink into it. The
 --           world behind a window is dimmed to dark navy, as TSR-02 does round its shop ("see how they darken the
 --           background so the shop is more visible"; TSR-02's margins measure RGB 21-40, 41-47, 50-62, never over 63).
 --           Not blue (the glass), not dark (Day 22's panels), not white (the Index's boxes, 2026-12-19).
@@ -1802,7 +1793,7 @@ UITheme.Looks = {
 		Shade = 0.88, ShadeColor = hex("#0A1A4A"), Vignette = 0.6, Blur = 18,
 	},
 	slab = {
-		Panel = hex("#9D5CF4"), Alpha = 0, Lift = 0.3, Sink = 0.24, Edge = hex("#2A0C66"), Light = 0.75, Depth = 0.02,
+		Panel = hex("#9D5CF4"), Alpha = 0, Lift = 0.3, Sink = 0.24, Edge = hex("#2A0C66"), Light = 0.75, Depth = 0.005,
 		Plate = hex("#4F21A8"), PlateAlpha = 0, Wall = hex("#4F21A8"),
 		Box = { hex("#A97EFF"), hex("#8A55F2") }, BoxAlpha = 0,
 		Well = { hex("#5B2BBE"), hex("#4E23A8") }, WellAlpha = 0,
@@ -1844,7 +1835,7 @@ local ok, err = pcall(function()
 	require(script.Parent:WaitForChild("UIMotion"))(UITheme)
 end)
 if ok and UITheme.Motion then
-	UITheme.Motion.press = 0.94 -- Day 5: a smaller squash, the face also sinks into its lip
+	UITheme.Motion.press = 0.94 -- Day 5: a smaller squash, the face's colour also slides down
 elseif not ok then
 	warn("[UITheme] UIMotion failed: " .. tostring(err))
 end

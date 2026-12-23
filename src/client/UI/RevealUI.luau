@@ -252,6 +252,12 @@ end
 
 -- k cards side by side, bottom centre (Day 12: clear of the bottom letterbox bar, as the ladder): up to four in one row,
 -- five and six in two rows of three; the rarest takes the middle of the bottom row. One card keeps its Day 12 size.
+-- where the lower black bar starts, as a share of this gui: the bar is BAR_H of the full screen, this gui starts below
+-- the top bar's inset (on a phone that is enough to stand the cards half on the bar)
+local function barTop(mt)
+	return 1 - BAR_H * (mt.H + game:GetService("GuiService"):GetGuiInset().Y) / mt.H
+end
+
 local function placeCards(k)
 	local mt = lastMt
 	if not mt then
@@ -286,7 +292,7 @@ local function placeCards(k)
 		local c = cards[i]
 		if c then
 			c.Card.Size = UDim2.fromScale(w, h)
-			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), 1 - BAR_H - 0.012 - (s.row - 1) * 1.02 * h)
+			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), barTop(mt) - 0.012 - (s.row - 1) * 1.02 * h)
 		end
 	end
 end
@@ -298,12 +304,12 @@ local function layout(mt)
 	-- above the bottom letterbox bar (BAR_H of the full screen): on the bar the unlit gems were dark on black
 	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
 	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
-	el.Ladder.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.015)
+	el.Ladder.Position = UDim2.fromScale(0.5, barTop(mt) - 0.015)
 	-- Day 16: the rewards text sits at the bottom centre over the bar like Snipe's RANGE counter, so the camera centres
 	-- the shot (SummaryLeft gives nil); on a 20:9 phone it spans about 0.21..0.79 of the width, clear of both thumb corners
 	local sw = math.min(0.9 * k, 0.92 * mt.W / mt.H)
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
-	el.Summary.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.012)
+	el.Summary.Position = UDim2.fromScale(0.5, barTop(mt) - 0.012)
 	SectionCard.Layout(mt)
 	local th = if mt.Touch then 0.07 else 0.055
 	el.Teaser.Size = UDim2.fromScale(0.8, th)
@@ -529,7 +535,7 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	cardsShown = 1
 	placeCards(1)
 	local rar = PetCard.Fill(cards[1], rolledPet, i, n)
-	-- Day 12: Epic and up slam in from big; every pet hits the camera (shake, punch-in, speed lines) by its rarity
+	-- Day 12: every pet hits the camera (shake, punch-in, speed lines) by its rarity
 	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
 end
 

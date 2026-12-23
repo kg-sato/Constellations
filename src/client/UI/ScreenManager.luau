@@ -363,12 +363,12 @@ function ScreenManager.Open(name, args)
 	local L = UITheme.Look
 	local slab = L.Depth ~= nil and not full
 	if slab then
-		-- Day 25 (the slab look): every window is a solid slab, as the Sky Tree tiles and the Pets stat card. The panel
-		-- is the face (its outline's light line is a top bevel); under it the same shape a few px lower in the darker
-		-- Wall colour, outlined too, is the slab's side; a soft shadow lies under that
+		-- Day 25 (the slab look): every window is a solid slab; its outline's light line is a top bevel. 2026-12-22
+		-- (owner: "the contrast in color makes it look cut off"): the same shape a few px lower in the edge's own
+		-- colour makes the edge a little thicker at the bottom, as TSR-05's windows; it was a wall in a second colour
 		UITheme.outline(panel, { Dark = L.Edge, LightAlpha = L.Light })
-		local drop = math.max(6, L.Depth * mt.H) / winH
-		plate = UITheme.frame(window, { Name = "PanelBack", Color = L.Wall, Size = panel.Size, Position = UDim2.fromScale(mainX / 2, panelY + drop), ZIndex = 1 })
+		local drop = math.max(2, L.Depth * mt.H) / winH
+		plate = UITheme.frame(window, { Name = "PanelBack", Color = L.Edge, Size = panel.Size, Position = UDim2.fromScale(mainX / 2, panelY + drop), ZIndex = 1 })
 		UITheme.corner(plate, 0.04)
 		UITheme.outline(plate, { Dark = L.Edge, LightAlpha = 0 })
 		plate:SetAttribute("Bleed", true) -- on a phone the window fills the safe area, so its side may pass the bottom edge (ui_probe skips it)

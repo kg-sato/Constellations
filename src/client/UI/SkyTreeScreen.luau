@@ -107,7 +107,6 @@ SkyTreeScreen.Window = { Look = "TSR", Size = { 0.97, 0.8 }, Side = { Aspect = K
 
 local C = UITheme.Colors
 local rgb = Color3.fromRGB
-local INK = Kit.INK or rgb(0, 53, 70)
 -- the three groups in the hut prop's colours (tools/art/hub_shops.py HubSkyTree). Pair = their light and their full
 -- colour, Deep = their dark edge, Tone = the rarity whose TSR tile tone the card's tile borrows (Kit.tsrTone: Uncommon
 -- green, Rare blue, Epic violet), Art = their medallion, gems and bough, Next = the ice of the gem to buy next
@@ -478,15 +477,11 @@ local function play(o, ended)
 			return
 		end
 		lastFilm[o.Kind] = os.clock()
-		st.Signals.Duck:Fire(false)
 		if why ~= "Died" and why ~= "Replaced" and st.FlightState == "Hub" then
 			task.defer(ended)
 		end
 	end
 	running = F.Run("TreeFilm", o)
-	if running then
-		st.Signals.Duck:Fire(true)
-	end
 	return running ~= nil
 end
 
@@ -567,7 +562,7 @@ function SkyTreeScreen.Build(body, args, api)
 	tree.BorderSizePixel = 0
 	tree.ScrollingEnabled = false
 	tree.ScrollBarThickness = 0
-	tree.CanvasSize = UDim2.fromScale(1, 1)
+	tree.CanvasSize = UDim2.new() -- never over the tree itself (a share is one of the whole body: beside the phone's card the badges came out oval)
 	tree.ElasticBehavior = Enum.ElasticBehavior.Never
 	tree.ClipsDescendants = true
 	tree.Active = true -- a drag on the tree pans it, never the camera behind the window
@@ -921,7 +916,6 @@ function SkyTreeScreen.Build(body, args, api)
 	local selRing = UITheme.frame(canvas, { Name = "SelRing", Color = C.White, ZIndex = Z.SelRing })
 	UITheme.aspect(selRing, 1)
 	UITheme.corner(selRing, 0.5)
-	UITheme.outline(selRing, { LightAlpha = 0, Share = 0.0022, Min = 1.5 })
 	local headGlow = bleed(UITheme.glow(canvas, at(HEART), sz(U.Tile * 1.7), rgb(255, 236, 130), 1, Z.HeadGlow))
 	if headGlow then
 		headGlow.Visible = false
@@ -966,11 +960,9 @@ function SkyTreeScreen.Build(body, args, api)
 	local function makeHead(w)
 		local holder = UITheme.frame(canvas, { Name = "Head" .. w.Def.Key, Transparency = 1, Size = sz(U.Tile), Position = at(LAY.Tiles[w.Def.Key]), ZIndex = Z.Head })
 		part(holder, "Medal", "medal_" .. w.Group.Art, U.Tile, 1)
-		UITheme.icon(holder, w.Ladder.Icon, { Name = "Icon", Size = UDim2.fromScale(0.58, 0.58), Position = UDim2.fromScale(0.5, 0.47), ZIndex = 2 })
-		local chip = UITheme.frame(holder, { Name = "Chip", Color = INK, Size = UDim2.fromScale(0.6, 0.26), Position = UDim2.fromScale(0.5, 0.83), ZIndex = 8 }) -- the level chip on the medallion's foot
-		UITheme.corner(chip, 0.5)
-		UITheme.stroke(chip, 0.08, C.White, Enum.ApplyStrokeMode.Border)
-		local chipText = style(UITheme.label(chip, { Name = "Count", Text = "", Size = UDim2.fromScale(0.84, 0.76), ZIndex = 9, Stroke = false }), "Name")
+		UITheme.icon(holder, w.Ladder.Icon, { Name = "Icon", Size = UDim2.fromScale(0.54, 0.54), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 2 })
+		local chip = UITheme.frame(holder, { Name = "Chip", Transparency = 1, Size = UDim2.fromScale(0.64, 0.22), Position = UDim2.fromScale(0.5, 0.79), ZIndex = 8 }) -- its level, inside the medallion's foot
+		local chipText = style(UITheme.label(chip, { Name = "Count", Text = "", ZIndex = 9, Stroke = false }), "Name")
 		return { Holder = holder, Chip = chip, ChipText = chipText }
 	end
 
@@ -1916,6 +1908,7 @@ function SkyTreeScreen.Build(body, args, api)
 			bag.add(function()
 				holder:Destroy()
 			end)
+			UITheme.corner(UITheme.frame(holder, { Name = "Back", Color = ink, ZIndex = holder.ZIndex, Visible = false }), 0.26) -- under it while it is off and see-through: the window's edge cut it in two
 			for pass = 1, 2 do -- the ink under, the white over: one outline round bars that cross
 				for j, r in s[3] do
 					local e = if pass == 1 then 0.07 else 0
@@ -1933,6 +1926,7 @@ function SkyTreeScreen.Build(body, args, api)
 			if b and atEnd[name] ~= on then
 				atEnd[name] = on
 				Kit.setButton(b, nil, nil, on)
+				b.Parent.Back.Visible = on
 				for _, g in b:GetChildren() do
 					if g:IsA("Frame") and (string.match(g.Name, "^Glyph") or string.match(g.Name, "^Ink")) then
 						g.BackgroundTransparency = if on then 0.5 else 0

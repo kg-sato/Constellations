@@ -112,8 +112,7 @@ return function(K)
 			sc.Name = "PressScale"
 			sc.Parent = btn
 		end
-		-- Day 5: candy buttons carry a lip in their gradient (UITheme.candySeq); a press slides the gradient down so
-		-- the face sinks into the lip
+		-- Day 5: a press slides a candy button's gradient (UITheme.candySeq) down with it
 		local grad = if btn:GetAttribute("Candy") then btn:FindFirstChildOfClass("UIGradient") else nil
 		local function apply()
 			local f = disabled and 1 or (pressed and M.press or ((hovered or focused) and M.hoverScale or 1))

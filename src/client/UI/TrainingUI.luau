@@ -28,6 +28,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local TrainingUI = {}
 
@@ -325,6 +326,7 @@ function TrainingUI.Mount(playerGui, cb)
 	UITheme.aspect(tile, 1)
 	UITheme.gradient(tile, UITheme.Gradients.Cyan, 90)
 	UITheme.corner(tile, 0.2)
+	Figures.Mount(Kit.artLayer(tile, 0.2), "Tailwind", { W = 1, H = 1, Size = 0.46, ZIndex = 1 })
 	UITheme.stroke(tile, 0.04, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.icon(tile, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.82, 0.82), ZIndex = 8 })
 	UITheme.label(card, { Name = "Top", Text = "YOUR NEXT TAILWIND", Color = Color3.fromRGB(205, 208, 222), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.4, 0.13), Position = UDim2.fromScale(0.41, 0.41), ZIndex = 7, Stroke = 0.1 })

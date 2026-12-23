@@ -54,13 +54,11 @@ function PetCard.Make(gui, name)
 	c.Card = card
 	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
 	c.Body = body
-	c.Rays = UITheme.rays(body, { Alpha = 0.5, Size = 2.6, Position = UDim2.fromScale(PET.X / 100, PET.Y / H), Spin = 30, ZIndex = 1 })
-	c.Foot = UITheme.frame(body, { Name = "Foot", ZIndex = 2 }) -- the plate's own shape a little lower: a slab with a side
-	put(c.Foot, 50, TOP + PLATE / 2 + 1.9, 97, PLATE)
-	UITheme.corner(c.Foot, CORNER)
-	UITheme.shadow(c.Foot, { Alpha = 0.45 })
+	-- the rays end with the card's foot: a film's black bar starts right under it (RevealUI placeCards)
+	c.Rays = UITheme.rays(body, { Alpha = 0.5, Size = 2 * (1 - TOP / H), Position = UDim2.fromScale(PET.X / 100, TOP / H), Spin = 30, ZIndex = 1 })
 	local plate = UITheme.frame(body, { Name = "Plate", Color = C.White, ZIndex = 3 })
 	put(plate, 50, TOP + PLATE / 2, 97, PLATE)
+	UITheme.shadow(plate, { Alpha = 0.45 })
 	c.Tile = Kit.tsrTile(plate, "Common", { Corner = CORNER, Bezel = 0.055, Rays = 0, Glow = 0, EdgeShare = 0.0034 })
 	-- the tier's sky fills the plate; its world stands round the pet and melts into that sky where the words are
 	local sky = Instance.new("ImageLabel")
@@ -127,7 +125,6 @@ function PetCard.Fill(c, pet, i, n)
 	local rar = PetsConfig.Rarities[rarity]
 	local tone = Kit.tsrTilePaint(c.Tile, rarity)
 	local hue = bright(rar.Color)
-	c.Foot.BackgroundColor3 = tone.Deep
 	c.Veil.BackgroundColor3 = tone.Edge
 	if c.Rays then
 		c.Rays.ImageColor3 = hue
@@ -151,6 +148,7 @@ function PetCard.Fill(c, pet, i, n)
 	c.Bonus.Visible = #bonus > 0
 	c.Name.Text = if def then def.Name else tostring(pet.SpeciesId or "???")
 	local dy = if #bonus > 0 then 1.9 else 0
+	put(c.Bonus, TEXT_X + TEXT_W / 2, 16.2, TEXT_W, 5.6)
 	put(c.Name, TEXT_X + TEXT_W / 2, 21.6 + dy, TEXT_W, if #bonus > 0 then 9.8 else 11.6)
 	put(c.Tier, TEXT_X + TEXT_W / 2, 32 + dy * 0.6, TEXT_W, 7.2)
 	local oneIn = tonumber(pet.OneIn)
@@ -173,17 +171,27 @@ function PetCard.Fill(c, pet, i, n)
 	end
 
 	c.Card.Visible = true
-	UITheme.pop(c.Body, if rar.Tier >= 4 then 1.45 else 0.6, if rar.Tier >= 4 then 0.36 else 0.42)
 	if reduced() then
 		return rar
 	end
-	for k, l in { c.Bonus, c.Name, c.Tier } do
-		UITheme.pop(l, 0.2, 0.3 + 0.12 * k)
+	-- the card shoots in from the right at its own height (never across a film's bars), its words and NEW! close behind it
+	local high = rar.Tier >= 4
+	local function fly(gui, by, seconds)
+		local to = gui.Position
+		gui.Position = to + UDim2.fromScale(by, 0)
+		TweenService:Create(gui, TweenInfo.new(seconds, Enum.EasingStyle.Back), { Position = to }):Play()
 	end
-	c.Body.Rotation = if rar.Tier >= 4 then 4 else -3
+	local room, wide = c.Card.Parent.AbsoluteSize.X, c.Card.AbsoluteSize.X
+	c.Body.Position = UDim2.fromScale(0.5, 0.5)
+	fly(c.Body, (1 - c.Card.Position.X.Scale) * room / math.max(wide, 1) + 0.6, if high then 0.36 else 0.46)
+	c.Body.Rotation = if high then -5 else -3 -- a steeper one would dip its corner into the bar
 	TweenService:Create(c.Body, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
+	for k, l in { c.Bonus, c.Name, c.Tier } do
+		fly(l, 0.3, 0.36 + 0.12 * k)
+	end
 	if c.New.Visible then
-		UITheme.pop(c.New, 0.2, 0.7)
+		put(c.New, 91, TOP - 1, 17.5, 8)
+		fly(c.New, 0.4, 0.7)
 		if UITheme.wiggle then
 			task.delay(0.7, function()
 				if c.New.Visible then

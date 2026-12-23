@@ -15,9 +15,11 @@
 -- section is too generic too"; art from tools/art/ui_rewards_art.py): a painted sunset fills the window. The hero stands in
 -- its sky: a big winged gift on a cloud that hops with its lid up, light pouring out, while something is ready and floats
 -- shut while nothing is; beside it the visit as a flight, twelve stops on small clouds, with a small winged gift that flies
--- to the next one in the time that is left. Every tile has a painted face of its own (bills, clovers and bubbles, gold
--- coins, wind and feathers) and a pet's shows its tier's moving world (TierScene). Everything lit is cut at the window's
--- edge (RewardFx).
+-- to the next one in the time that is left. Every tile has the colours of a painted face of its own and a pet's shows its
+-- tier's moving world (TierScene). Everything lit is cut at the window's edge (RewardFx).
+-- 2026-12-22 (owner: "I liked the feather made into wings creative look for our gamepasses, can you remake or add some of
+-- the other backgrounds in different parts of the Ui to have that type of creativity?"): behind a gift's picture stands a
+-- figure made of many of what it gives (Figures); one kind's gifts take its figures in turn.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -29,19 +31,21 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Fx = require(script.Parent:WaitForChild("RewardFx"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local PlaytimeScreen = {}
 PlaytimeScreen.Window = { Look = "TSR", Size = { 0.78, 0.7 } }
 
 local C = UITheme.Colors
 local hex = Color3.fromHex
--- each kind: its painted face (rew_tile_), the two colours under it, its deepest colour (the tile's side and the shade
--- behind the words), picture, word, and what flies out of it. A pet's tile takes its rarity's colours and its tier's world
+-- each kind: its painted face (one of the pictures of Figures' "ground"), the two colours under it, its deepest colour (the
+-- shade behind the words), picture, word, what flies out of it, and its figures: name, middle and size in heights of the
+-- tile. A pet's tile takes its rarity's colours and its tier's world
 local LOOK = {
-	Stardust = { Face = "cash", Pair = { hex("#B6FF4A"), hex("#0FA34B") }, Deep = hex("#04391F"), Icon = "icon_cash_fan", Word = "MONEY", Bits = { "rew_bill", "rew_coin", "rew_bill", "vfx_star4" } },
-	Potion = { Face = "luck", Pair = { hex("#FF7AC8"), hex("#B51FD0") }, Deep = hex("#3A0A63"), Icon = "icon_potion", Word = "2x LUCK", Bits = { "icon_luck", "vfx_bubble", "icon_luck", "vfx_star4" } },
-	Money = { Face = "money", Pair = { hex("#FFC83A"), hex("#F2560B") }, Deep = hex("#661703"), Icon = "icon_cash_sack", Word = "2x MONEY", Bits = { "rew_coin", "rew_bill", "rew_coin", "vfx_star4" } },
-	Train = { Face = "train", Pair = { hex("#5FE3FF"), hex("#2450F0") }, Deep = hex("#0A2070"), Icon = "icon_wingpower", Word = "2x TRAINING", Bits = { "vfx_feather", "vfx_star4", "vfx_feather" } },
+	Stardust = { Ground = 0, Figures = { { "Peacock", 0.4, 0.52 }, { "Fountain", 0.4, 0.52 }, { "CoinSun", 0.38, 0.56 }, { "Towers", 0.38, 0.5 } }, Pair = { hex("#B6FF4A"), hex("#0FA34B") }, Deep = hex("#04391F"), Icon = "icon_cash_fan", Word = "MONEY", Bits = { "rew_bill", "rew_coin", "rew_bill", "vfx_star4" } },
+	Potion = { Ground = 1, Figures = { { "Pinwheel", 0.36, 0.52 }, { "Horseshoe", 0.43, 0.37 } }, Pair = { hex("#FF7AC8"), hex("#B51FD0") }, Deep = hex("#3A0A63"), Icon = "icon_potion", Word = "2x LUCK", Bits = { "icon_luck", "vfx_bubble", "icon_luck", "vfx_star4" } },
+	Money = { Ground = 2, Figures = { { "Eight", 0.36, 0.54 } }, Pair = { hex("#FFC83A"), hex("#F2560B") }, Deep = hex("#661703"), Icon = "icon_cash_sack", Word = "2x MONEY", Bits = { "rew_coin", "rew_bill", "rew_coin", "vfx_star4" } },
+	Train = { Ground = 3, Figures = { { "Phoenix", 0.38, 0.54 } }, Pair = { hex("#5FE3FF"), hex("#2450F0") }, Deep = hex("#0A2070"), Icon = "icon_wingpower", Word = "2x TRAINING", Bits = { "vfx_feather", "vfx_star4", "vfx_feather" } },
 }
 local PET_BITS = { "vfx_feather", "vfx_star4", "vfx_feather" }
 -- a pet's tile: the colours that multiply its tier's moving world from top to foot (the worlds of Legendary and Sacred are
@@ -430,8 +434,10 @@ function PlaytimeScreen.Build(body, _args, api)
 	local L = if phone then { Tag = { 0.22, 0.03, 0.44, 0.22 }, Pic = { 0.33, 0.62 }, Amount = { 0.5, 0.645, 0.92, 0.24 }, State = { 0.965, 0.72, 0.31 }, Feet = 0.565, Times = { 0.95, 0.64, 0.72, 0.46 } }
 		else { Tag = { 0.22, 0.03, 0.42, 0.145 }, Pic = { 0.34, 0.6 }, Word = { 0.5, 0.65, 0.9, 0.115 }, Amount = { 0.5, 0.768, 0.88, 0.15 }, State = { 0.98, 0.72, 0.185 }, Feet = 0.625, Times = { 0.9, 0.7, 0.46, 0.27 } }
 	local cards = {}
-	local cashN = 0
+	local seen = {} -- how many gifts of a kind there were so far
 	for i, def in list do
+		local nth = (seen[def.Kind] or 0) + 1
+		seen[def.Kind] = nth
 		local col, at = (i - 1) % cols, (i - 1) // cols
 		local x, y = tw / 2 + col * (tw + gap), hh + rise + at * row + th / 2
 		local isPet, last = def.Kind == "Pet", i == n and def.Kind == "Pet"
@@ -442,28 +448,27 @@ function PlaytimeScreen.Build(body, _args, api)
 		local deep = if tint then tint[4] elseif rarity then UITheme.shade(rarity.Color, -0.72) else look.Deep
 		local slab = Kit.box(body, "Gift" .. i, R(x, y, tw, th))
 		local z = slab.ZIndex
-		-- from the back: the gold rim of a ready gift, the tile's side, its face
-		local rim = UITheme.frame(slab, { Name = "Rim", Color = LIT, Size = UDim2.fromScale(1 + 0.05 * th / tw, 1.09), Position = UDim2.fromScale(0.5, 0.515), ZIndex = z, Visible = false })
+		-- from the back: the gold rim of a ready gift, the tile's face
+		local rim = UITheme.frame(slab, { Name = "Rim", Color = LIT, Size = UDim2.fromScale(1 + 0.06 * th / tw, 1.06), ZIndex = z, Visible = false })
 		UITheme.corner(rim, TC * 1.1)
 		Kit.loop(rim, 0.55, { BackgroundTransparency = 0.55 })
-		local side = UITheme.frame(slab, { Name = "Side", Color = deep, Position = UDim2.fromScale(0.5, 0.535), ZIndex = z + 1 })
-		UITheme.corner(side, TC)
-		UITheme.outline(side, { LightAlpha = 0 })
 		local face = UITheme.frame(slab, { Name = "Face", Color = C.White, ZIndex = z + 2 })
 		UITheme.gradient(face, pair, 90)
 		UITheme.corner(face, TC)
 		local world, swirl = nil, nil
 		local picY = L.Pic[1]
 		if not isPet then
-			local paint = picture(face, "Paint", "rew_tile_" .. look.Face, { 0.5, 0.5, 1, 1 }, z + 2)
+			local paint = picture(face, "Paint", "fig_bits", { 0.5, 0.5, 1, 1 }, z + 2)
 			if paint then
-				paint.ScaleType = Enum.ScaleType.Crop
+				Figures.Cut(paint, "ground", look.Ground)
 				UITheme.corner(paint, TC)
 			end
 			-- rays that turn behind the picture, a disc inside the tile (nothing cuts a turned picture but a group)
 			local r = 1.9 * picY
 			swirl = picture(face, "Swirl", "rew_swirl", { 0.5, picY, r * th / tw, r }, z + 3, nil, 0.3)
 			Fx.spin(swirl, 16 + i)
+			local f = look.Figures[(nth - 1) % #look.Figures + 1]
+			bag.add(Figures.Mount(Fx.group(face, "Figure", TC, z + 3), f[1], { W = tw, H = th, Y = f[2], Size = f[3] * (if phone then 1.2 else 1), Words = { "Down", 0.6 } }).Destroy)
 			picture(face, "Floor", "vfx_glow", { 0.5, picY + 0.27, 0.66, 0.2 }, z + 3, deep, 0.8)
 		end
 		local edge = Fx.edge(slab, TC, z + 4, { LightAlpha = 0.75, Bevel = false })
@@ -500,8 +505,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		if not isPet then
 			local icon = look.Icon
 			if def.Kind == "Stardust" then
-				cashN += 1
-				icon = CASH[math.min(#CASH, cashN)]
+				icon = CASH[math.min(#CASH, nth)]
 			end
 			local s = L.Pic[2]
 			pic = UITheme.icon(slab, if UITheme.image(icon) then icon else look.Icon, { Name = "Icon", Size = UDim2.fromScale(s * th / tw, s), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 6, Fallback = { Glyph = "🎁", Kind = "Gold" } })

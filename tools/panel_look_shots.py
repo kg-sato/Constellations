@@ -148,7 +148,7 @@ for _, d in (s and s:GetDescendants() or {}) do
 			table.insert(out, 'LAYERS ' .. short(d) .. ' turn ' .. r1(d.AbsoluteRotation) .. ' rot ' .. r1(w[1]) .. ' w ' .. r1(w[2]) .. ' h ' .. r1(w[3]) .. ' cx ' .. r1(w[4]) .. ' dy ' .. r1(w[5]) .. ' steps ' .. steps .. ' back ' .. r1(back) .. ' down ' .. table.concat(down, ' '))
 		end
 		local sh = d.Parent:FindFirstChild(d.Name .. 'Shadow')
-		if sh and sh:IsA('ImageLabel') and sh.Visible and not d:IsA('ViewportFrame') then
+		if sh and (sh:IsA('ImageLabel') or sh:GetAttribute('SlabStep')) and sh.Visible and not d:IsA('ViewportFrame') then
 			local dl, st, T = rot(ctr(sh) - ctr(d), -d.AbsoluteRotation), sh:GetAttribute('SlabStep'), sh.Parent.AbsoluteSize
 			soft[1] += 1
 			soft[2] = math.max(soft[2], math.abs(sh.AbsoluteRotation - d.AbsoluteRotation))

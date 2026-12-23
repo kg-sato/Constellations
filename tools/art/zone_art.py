@@ -195,7 +195,7 @@ def blender_side(work, what, nums):
                 box((1.2 * c - .27 * s, -.9, 1.45 + 1.2 * s + .27 * c), (1.35, .08, .5), white, 7, .05, (0, -a, 0))
             ball((0, -.95, 1.45), .24, gold, 8)
             ball((-1.35, -.4, -.3), .42, mat((60, 178, 60)), 9)
-            view = (6, 1.5, .35)
+            view = (6.6, 1.5, .35)  # at 6 the picture cut the upper sail off
         elif n == 2:  # a rainbow between two clouds
             for i, c in enumerate([(255, 74, 92), (255, 150, 44), (255, 222, 60), (84, 220, 96), (70, 176, 255), (170, 104, 255)]):
                 o = torus((0, 0, 0), 2.35 - i * .27, .155, mat(c), 1 + i, (90, 0, 0), 2.2)
@@ -501,9 +501,12 @@ def finish_icon(work, n):
     from PIL import Image, ImageFilter
     from scipy import ndimage
     im = np.asarray(Image.open(f"{work}/icon_{n:02d}.png").convert("RGBA"), np.float32) / 255
-    ids = np.asarray(Image.open(f"{work}/id_{n:02d}.png").convert("RGB"), np.int32)
+    ids = np.asarray(Image.open(f"{work}/id_{n:02d}.png").convert("RGBA"), np.int32)
     solid = im[..., 3] > .5
     key = ids[..., 0] // 64 * 4 + ids[..., 1] // 64
+    # the two renders differ by a pixel along the silhouette: a pixel without a part of its own takes its neighbour's, or
+    # a false line shows there as dark ticks on the emblem's rim
+    key = key[tuple(ndimage.distance_transform_edt(ids[..., 3] < 255, return_distances=False, return_indices=True))]
     edge = np.zeros(solid.shape, bool)
     for ax in (0, 1):
         d = np.diff(key, axis=ax) != 0
@@ -514,6 +517,7 @@ def finish_icon(work, n):
             edge[:, 1:] |= d & s
     side = im.shape[0]
     line = np.clip(1.4 - ndimage.distance_transform_edt(~edge) / (side * .0045), 0, 1)
+    line = np.clip(ndimage.gaussian_filter(line, side * .0018) * 1.9 - .35, 0, 1)  # the pixel steps of the edge, smoothed
     rgb = im[..., :3] * (1 - line[..., None]) + np.array([.055, .04, .15]) * line[..., None]
     out = ndimage.distance_transform_edt(~solid)
     rim = np.clip(side * .021 - out, 0, 1)  # the thick outline round it all
