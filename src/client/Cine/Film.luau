@@ -34,6 +34,7 @@
 --   film:Seconds()           -- how many real seconds the whole film takes
 --   film:Stop()              -- takes the lens blur and the colour off again
 --   film.Hold = 0.04         -- while set, scene seconds a real second: a QTE (UI/QteUI) waits for the player; nil goes on
+--   film.Top = 1.3           -- the most Rate may be now: a film that flies the player goes no faster than his wings
 --   film.Real, film.Held     -- seconds on the film's own clock, and how many of them it was held: a watchdog counts Real - Held
 --   film.Speed, film.Rate    -- the clock's speed now (a slow beat's, the pace), and FilmSpeed's: bodies and effects that are
 --                               stepped by dt take dt * film.Speed * film.Rate
@@ -216,7 +217,7 @@ function Film.Step(self: any, dt: number)
 	if self.stopped then
 		return
 	end
-	self.Rate = if self.Hold then 1 else FilmSpeed.Rate()
+	self.Rate = if self.Hold then 1 else math.min(FilmSpeed.Rate(), self.Top or math.huge)
 	dt *= self.Rate
 	self.Real += dt
 	if self.Hold then

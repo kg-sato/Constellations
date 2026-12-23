@@ -998,9 +998,10 @@ local function enter()
 	local bar, top = rig.size()
 	local dir = (at.Position - WorldConfig.TrainShot(plot, rig.stage())) * FLOOR -- between the posts, so neither of them hides him
 	local calm = reduced()
+	local speed, jumpPower, jumpHeight = FlightFilm.Stride(h)
 	local v = {
 		Phase = "in", T = 0, Cues = {}, D = D, Hum = h, At = at, Calm = calm, Long = not been and not calm, First = not been,
-		Hip = h.HipHeight, Walk = h.WalkSpeed, JumpPower = h.JumpPower, JumpHeight = h.JumpHeight, Turns = h.AutoRotate, Lift = 0,
+		Hip = h.HipHeight, Walk = speed, JumpPower = jumpPower, JumpHeight = jumpHeight, Turns = h.AutoRotate, Lift = 0,
 		Stand = (if h.RigType == Enum.HumanoidRigType.R15 then h.HipHeight else 2) + root.Size.Y / 2,
 		Bar = bar, Top = top, Hands = BarPose.Body(D.Rig, TR.Spot.Z - TR.Rig.Z), Pose = table.clone(BarPose.HANG), Tilt = 0, Blown = -1, From = ZERO,
 		-- the view he comes from, and the one he goes back to: his own distance, from the plaza

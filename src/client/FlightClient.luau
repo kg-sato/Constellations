@@ -568,8 +568,8 @@ local function lockMove(on: boolean)
 	end
 	if on then
 		if savedWalk == nil then
-			savedWalk = h.WalkSpeed
-			savedJump = if h.UseJumpPower then h.JumpPower else h.JumpHeight
+			local speed, jumpPower, jumpHeight = Films.Stride(h)
+			savedWalk, savedJump = speed, if h.UseJumpPower then jumpPower else jumpHeight
 		end
 		h.WalkSpeed = 0
 		h.JumpPower, h.JumpHeight = 0, 0

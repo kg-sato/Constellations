@@ -1,6 +1,7 @@
 -- Self-check of src/client/Cine/Film.luau (python tools/studio_lock.py coord -- python tools/studio.py luau tools/gates/film_test.luau)
 local cine, box = game:GetService("StarterPlayer").StarterPlayerScripts.Cine, Instance.new("Folder")
-cine.FilmSpeed:Clone().Parent = box
+local fast = cine.FilmSpeed:Clone()
+fast.Parent = box
 local src = cine.Film:Clone()
 src.Parent = box
 local Film = require(src)
@@ -43,5 +44,13 @@ assert(table.concat(fired) == "ackeep", "a skip runs only the Keep cues: " .. ta
 f:Stop()
 local L = game:GetService("Lighting")
 assert(not L:FindFirstChild("FilmGrade") and not L:FindFirstChild("FilmFocus") and not L:FindFirstChild("FilmWhip"), "Stop takes the lens off")
+require(fast).Set(true)
+local g = Film.new({ Length = 10, Shots = { { At = 0, Cam = Vector3.zero, Look = Vector3.new(0, 0, -9) } } })
+g:Step(0.1)
+assert(g.Rate == 2 and math.abs(g.T - 0.2) < 1e-6, "Fast Cutscenes doubles the clock: " .. g.T)
+g.Top = 1.2
+g:Step(0.1)
+assert(g.Rate == 1.2 and math.abs(g.T - 0.32) < 1e-6, "but not past the film's own limit: " .. g.T)
+g:Stop()
 src:Destroy()
 return "FILM TEST PASS real=" .. string.format("%.2f", real)

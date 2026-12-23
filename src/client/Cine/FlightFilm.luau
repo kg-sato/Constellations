@@ -487,6 +487,9 @@ local function advance(r, dt)
 		cam.SetMode("Cutscene")
 		cam.SetCutsceneShot(SHOT)
 	end
+	if def.Pace and State.Run then -- a fast film flew him faster than his wings can: the server refused the rings he took
+		film.Top = math.max(1, State.Run.MaxSpeed / math.max(1, def.Pace(film) * film.Speed))
+	end
 	local w = def.Wait
 	local ready = not w or film.T >= w.At or w.Ready()
 	if r.skipped and ready and film.T < def.Skip then
@@ -587,7 +590,8 @@ function FlightFilm.Play(def)
 	end
 	if def.Still then
 		local h = player.Character:FindFirstChildOfClass("Humanoid")
-		run.walk = { hum = h, speed = h.WalkSpeed, power = h.JumpPower, height = h.JumpHeight }
+		local speed, power, height = FlightFilm.Stride(h)
+		run.walk = { hum = h, speed = speed, power = power, height = height }
 		h.WalkSpeed, h.JumpPower, h.JumpHeight = 0, 0, 0
 	end
 	if def.Alone then
@@ -637,6 +641,14 @@ end
 
 function FlightFilm.Stop(why)
 	finish(why or "Abort")
+end
+
+-- His own walking speed and jump, for whoever holds him still and gives them back. 0 = another scene holds him already: then
+-- what characters are born with, for a 0 that is kept and given back leaves him standing for good.
+function FlightFilm.Stride(h)
+	local born = game:GetService("StarterPlayer")
+	return if h.WalkSpeed > 0 then h.WalkSpeed else born.CharacterWalkSpeed, if h.JumpPower > 0 then h.JumpPower else born.CharacterJumpPower,
+		if h.JumpHeight > 0 then h.JumpHeight else born.CharacterJumpHeight
 end
 
 function FlightFilm.Flown()

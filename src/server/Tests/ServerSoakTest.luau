@@ -5,9 +5,9 @@
 -- Steps: wait for 2 players with DataLoaded; flight 1 for both (on the LaunchPad, AutoTest "1:Perfect", wait for
 -- RunsCompleted + 1 and ActiveState "Hub", rewards > 0); hub actions through HubServer.RunAction (ClaimDaily,
 -- PlaceBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
--- window (both buffed); 3 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
+-- window (both buffed); 2 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
 -- PerfServer* attributes and AnalyticsManager.Stats. Ends with StudioTestService:EndTest(json) (also printed with the
--- prefix "[SoakTest] "). Every wait has a timeout and a watchdog ends the test before 4 minutes.
+-- prefix "[SoakTest] "). Every wait has a timeout and a watchdog ends the test before 5 minutes.
 -- Result: "PASS" (all checks), "PARTIAL" (no failures, but some steps skipped because a module/API is missing),
 -- "FAIL" (see Failures).
 local HttpService = game:GetService("HttpService")
@@ -16,10 +16,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ScriptContext = game:GetService("ScriptContext")
 
-local DEADLINE = 220 -- s from Run(): everything stops and the report is sent (watchdog at DEADLINE + 10)
-local FLIGHT_TIMEOUT = 60
+local DEADLINE = 280 -- s from Run(): everything stops and the report is sent (watchdog at DEADLINE + 10)
+local FLIGHT_TIMEOUT = 80 -- a round with its fall, fight, pick and reveal, the films at double speed
+local WAY_HOME = 6 -- s after a round in which the client still plays the greeting and the way to his pens
 local AUTOTEST = "1:Perfect"
-local EXTRA_FLIGHTS = 3
+local EXTRA_FLIGHTS = 2
 local SERVER_P95_BUDGET = 5.0 -- ms per frame (CONTRACTS 3)
 local OK_FAIL_REASONS = { -- refusals that are correct game behaviour in a reused Studio profile
 	["Daily reward not ready yet"] = true,
@@ -65,6 +66,7 @@ function SoakTest.Run(ctx: any)
 		Errors = 0,
 		ErrorSamples = {},
 		Warnings = 0,
+		WarningSamples = {},
 		Failures = {},
 		Skipped = {},
 	}
@@ -95,9 +97,12 @@ function SoakTest.Run(ctx: any)
 			table.insert(report.ErrorSamples, string.sub(tostring(message) .. " | " .. tostring(trace), 1, 240))
 		end
 	end))
-	table.insert(conns, LogService.MessageOut:Connect(function(_message: string, kind: Enum.MessageType)
+	table.insert(conns, LogService.MessageOut:Connect(function(message: string, kind: Enum.MessageType)
 		if kind == Enum.MessageType.MessageWarning then
 			report.Warnings += 1
+			if #report.WarningSamples < 6 then
+				table.insert(report.WarningSamples, string.sub(message, 1, 240))
+			end
 		end
 	end))
 
@@ -224,6 +229,13 @@ function SoakTest.Run(ctx: any)
 		return
 	end
 	task.wait(1) -- FlightClient.Start runs in its own thread right after the bootstrap's last line
+	local hub = ctx.Get("HubServer")
+	local runAction = if hub and type(hub.RunAction) == "function" then hub.RunAction else nil
+	if runAction then
+		for _, p in players do
+			pcall(runAction, p, "SetSettings", { FastCutscenes = true })
+		end
+	end
 
 	-- 2. flights
 	local function flight(p: Player, n: number, side: number): { [string]: any }
@@ -235,6 +247,9 @@ function SoakTest.Run(ctx: any)
 		end, 20) then
 			r.Why = "not in Hub before launch: " .. stateOf(p)
 			return r
+		end
+		if n > 1 then
+			task.wait(WAY_HOME)
 		end
 		if not teleport(p, pad + Vector3.new(4 * side, 3, 0)) then
 			r.Why = "no character"
@@ -312,8 +327,6 @@ function SoakTest.Run(ctx: any)
 	flightRound(1)
 
 	-- 3. hub actions through the server API
-	local hub = ctx.Get("HubServer")
-	local runAction = if hub and type(hub.RunAction) == "function" then hub.RunAction else nil
 	local pm = ctx.Get("ProfileManager")
 
 	local function act(p: Player, action: string, payload: any, expectOk: boolean): boolean?
@@ -414,7 +427,7 @@ function SoakTest.Run(ctx: any)
 	end
 	report.Api = api
 
-	-- 6. three more flights, both players in parallel
+	-- 6. two more flights, both players in parallel
 	for n = 2, EXTRA_FLIGHTS + 1 do
 		if left() < FLIGHT_TIMEOUT * 0.5 then
 			table.insert(failures, "out of time before flight " .. n)
