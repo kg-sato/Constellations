@@ -61,6 +61,7 @@ local SCREENS = {
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed" },
 	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen" },
+	{ "Offline", "OfflineScreen", "WELCOME BACK!", "HeaderGreen" }, -- 2026-12-23: what the time away earned; the Rested card opens it too
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
 	{ "Workshop", "WorkshopScreen", "WORKSHOP", "HeaderBlue" }, -- the station's prompt and the training screen open it
@@ -169,16 +170,26 @@ local function layoutRight(mt)
 	local gap = if t then 0.02 else 0.0155
 	local rim = 0.012 -- room inside the group it fades in (that clips) for the card's edge
 	local restedOn = right.Rested.Visible
+	local grown = if right.Grown and right.Grown.Visible then right.Grown else nil -- the levels the Sky Tree grew meanwhile (OfflineScreen)
+	local gw, gh = 0, 0
+	if grown then
+		gw, gh = M.OfflineScreen.CardSize()
+		gw, gh = gw * k, gh * k
+	end
 	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
-	local rw = (if restedOn then restW else 0) + 2 * rim
+	local rw = math.max(if restedOn then restW else 0, gw) + 2 * rim
 	local y3 = rim -- Rested top
-	local rh = (if restedOn then y3 + restH else 0) + rim
+	local y4 = y3 + (if restedOn then restH + gap else 0) -- the grown levels' top
+	local rh = (if grown then y4 + gh elseif restedOn then y3 + restH else 0) + rim
 	local top = (if t then 0.04 else 0.47 - restH / 2) - rim
 	local x1 = 1 - UITheme.ux(mt, EDGE - rim)
 	local xr = rw - rim
 	g.Size = UDim2.fromScale(rw, rh)
 	g.Position = UDim2.fromScale(x1, top)
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
+	if grown then
+		UITheme.placeU(grown, rw, rh, xr - gw / 2, y4 + gh / 2, gw, gh)
+	end
 	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
 	local x0 = x1 - rw * mt.H / mt.W
 	right.Rect = { x0, top, x1, top + rh }
@@ -240,7 +251,8 @@ local function updateRested()
 	if not right.Rested then
 		return
 	end
-	local secs = tonumber(Players.LocalPlayer:GetAttribute("RestedSeconds")) or 0
+	local lp = Players.LocalPlayer -- AwaySeconds: standing still in the lobby counts too (2026-12-23)
+	local secs = math.max(tonumber(lp:GetAttribute("RestedSeconds")) or 0, tonumber(lp:GetAttribute("AwaySeconds")) or 0)
 	local show = secs > 0
 	right.RestedSub.Text = UITheme.fmtDuration(secs) .. " banked"
 	if right.Rested.Visible ~= show then
@@ -301,15 +313,19 @@ local function buildRight(parent)
 	UITheme.corner(card, 0.2)
 	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.34), Position = UDim2.fromScale(0.325, 0.3), ZIndex = 6, Stroke = 0.1 })
 	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.28), Position = UDim2.fromScale(0.325, 0.7), ZIndex = 6, Glow = true })
-	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.31, 0.7), Position = UDim2.fromScale(0.808, 0.5), ZIndex = 6 })
+	-- 0.82 high = the 46 px a finger needs on a phone (2026-12-23; 0.7 was 40 px)
+	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.31, 0.82), Position = UDim2.fromScale(0.808, 0.5), ZIndex = 6 })
 	UITheme.candyButton(ch, { Name = "Claim", Text = "CLAIM", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 7, OnActivated = function()
-		if right.ClaimLock and os.clock() < right.ClaimLock then
-			return
+		if M.OfflineScreen then
+			openScreen("Offline") -- 2026-12-23: the window shows what waits, and its Claim pays it
+		else
+			hubAction("ClaimRestedBonus", nil)
 		end
-		right.ClaimLock = os.clock() + 2
-		hubAction("ClaimRestedBonus", nil)
 	end })
 	right.Rested = card
+	if M.OfflineScreen then
+		right.Grown = M.OfflineScreen.Card(g)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------- events
@@ -434,7 +450,10 @@ local function layoutEvents(mt)
 	local d, gap, pad = DISC * s, DISC_GAP * s, PILL_SIDE * s
 	local div = if nTimed > 0 and n > nTimed then gap * 1.6 else 0 -- a wider gap parts the timed boosts from the steady ones
 	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, PILL_H * s
-	local top = if coach.Offer then coach.Top + coach.H + 0.012 else pillTop(mt, w) -- the offer card has the top centre while it shows
+	-- the offer card has the top centre while it shows; on a phone the luck banner too (2026-12-23, owner: "Move the You found
+	-- really rare pet popup to the top next to the others"): under the pill it hung in the middle of the screen
+	local banner = if mt.Touch and M.LuckBanner then M.LuckBanner.Bottom() else 0
+	local top = if coach.Offer then coach.Top + coach.H + 0.012 elseif banner > 0 then banner else pillTop(mt, w)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
 	local rim = math.max(0.005, 3 / mt.H) -- the group it fades in clips: room for the pill's edge
 	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
@@ -443,7 +462,13 @@ local function layoutEvents(mt)
 	else
 		g.Size = target
 	end
-	g.Position = UDim2.fromScale(0.5, top - rim)
+	local at = UDim2.fromScale(0.5, top - rim)
+	if banner ~= (events.Under or 0) and events.Inner.Visible and not (UITheme.Motion and UITheme.Motion.reduced) then -- out of the banner's way and back
+		TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = at }):Play()
+	else
+		g.Position = at
+	end
+	events.Under = banner
 	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
 	local x = pad
 	for i, slot in list do
@@ -848,7 +873,12 @@ local function onHubResult(action, ok, info)
 			return
 		end
 		if action == "ClaimRestedBonus" and type(info) == "table" and tonumber(info.Stardust) then
-			toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
+			if M.OfflineScreen and not M.OfflineScreen.Claimed(info) then
+				return -- the same claim's answer once more
+			end
+			if info.Stardust > 0 then
+				toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
+			end
 		elseif action == "ActivateOverdrive" then
 			local od = EventsConfig.Overdrive
 			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
@@ -877,9 +907,6 @@ local function onHubResult(action, ok, info)
 	end
 	local text = if M.UIText then M.UIText.reason(info) else nil
 	toast("Error", { Text = text or "That didn't work. Try again!" })
-	if action == "ClaimRestedBonus" then
-		right.ClaimLock = nil
-	end
 end
 
 ---------------------------------------------------------------------------------------------------------- coach
@@ -990,7 +1017,7 @@ function layout(mt) -- assigns the forward-declared local
 	end
 	if M.Currency then
 		if mt.Touch then
-			local sx = if flight or plate == 0 then ex else UITheme.ux(mt, EDGE + plate + 0.02)
+			local sx = if flight or plate == 0 then ex else UITheme.ux(mt, EDGE + plate * 1.2) -- (its plate stands as far off the squares as they do from each other: Sidebar.Layout)
 			M.Currency.Layout(mt, sx, TOUCH_BAND[1], Vector2.new(0, 0), flight)
 		else
 			M.Currency.Layout(mt, ex, 0.928, Vector2.new(0, 1), flight)
@@ -1012,7 +1039,7 @@ function layout(mt) -- assigns the forward-declared local
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
-		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, capBottom), if mt.Touch then 0.62 else 0.92)
+		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then 0 else capBottom), if mt.Touch then 0.62 else 0.92)
 	end
 	if M.Toasts then
 		local maxW = 0.92
@@ -1322,12 +1349,26 @@ function HUDController.Init(ctx)
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
 			return hudMode ~= "Hub" or luckDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
-				or Players.LocalPlayer:GetAttribute("Training") == true
+				or Players.LocalPlayer:GetAttribute("Training") == true or Players.LocalPlayer:GetAttribute("TunnelCard") == true -- its card stands at the same place
 				or (lastMt ~= nil and lastMt.Touch and (welcome.Past ~= true or welcome.On == true)) -- on a phone both want the top centre: the welcome card first
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)
 			end
+		end })
+	end
+	if M.OfflineScreen then
+		M.OfflineScreen.Mount({ State = ctx.State, Open = openScreen, Rows = function()
+			return if M.Currency then M.Currency.Rows() else {}
+		end, Relayout = function()
+			if lastMt then
+				layout(lastMt)
+			end
+		end, Ready = function() -- not over a film, the tutorial, the training, another window or a card on its way
+			local cine = ctx.Get("Cinematics")
+			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and not luckDue
+				and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true and ctx.State.Profile.TutorialDone == true
+				and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
 		end })
 	end
 	if M.SaluteUI then
@@ -1377,6 +1418,7 @@ function HUDController.Init(ctx)
 	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
 	-- Day 21: no OverdriveCharge / OverdriveRemaining listeners (the hub Overdrive button is gone)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
+	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
 	for _, attr in { "Stardust", "WingTier", "DataLoaded", "PetCount", "BagCapacity" } do
 		lp:GetAttributeChangedSignal(attr):Connect(updateBadges)
@@ -1414,7 +1456,10 @@ function HUDController.Start(ctx)
 		task.wait(1.5)
 		welcome.Past = true -- the offers may come; while the card stands, On holds them back
 		local secs = tonumber(lp:GetAttribute("RestedSeconds")) or 0
-		if lp:GetAttribute("DataLoaded") == true and secs > 0 then
+		local offer = ctx.State.Profile.Offline
+		if M.OfflineScreen and type(offer) == "table" and (tonumber(offer.Away) or 0) >= EventsConfig.Rested.WindowSeconds then
+			M.OfflineScreen.Call() -- 2026-12-23: a longer absence opens the window; the small card stays for the short ones
+		elseif lp:GetAttribute("DataLoaded") == true and secs > 0 then
 			showWelcome(secs)
 		end
 	end)

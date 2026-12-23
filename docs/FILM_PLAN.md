@@ -40,10 +40,10 @@ Lengths as measured in Play on 2026-12-22, after the owner's "slow down some of 
 |---|---|---|---|---|
 | 1 | Stolen: the fall, up to the pick | 38 s / 13 s | the section's evening, its storm, its crash plain (colours: Pets/FallLooks) | an eye opens over a hero who is a dot; one of three fights (Pets/FallFights) with one ring to press |
 | 2 | Break the storm: the pet reveal | seconds in the tier table below; short (about 45 %) from the second pet of a species | the crash plain, and from Epic a world of its own | each of the 13 tiers changes the whole sky in its own way |
-| 3 | Forged: new wings | 26.5 s (every tier is new once) / 9.7 s | Sky Forge | a colossal stone hand hammering the wings, three blows |
+| 3 | Forged: new wings | 21.2 s (every tier is new once) / 7.7 s; 26.5 / 9.7 s before the owner's "a little shorter" of 2026-12-23 | Sky Forge | a colossal stone hand hammering the wings, three blows |
 | 4 | Fusion: a merge | 14.4 s / 6.9 s | Fusion sky | three comets of the same pet spiral into one |
 | 5 | Complete: an index page | 17 s | Hall of Wings | the camera racing down a hall of giant pet statues that light up one after another |
-| 6 | Special delivery: a gift pet | 17.8 s / 8.8 s | Gift sky | a gift the size of a house falls like a meteor through the holes of three rings of cloud |
+| 6 | Special delivery: a gift pet | 18.2 s / 10.8 s; a gift without a pet is no film but the box that pops up over the window (UI/CineUI.Pop), its first reward there 1.4 s after the click | Gift sky | a gift the size of a house falls like a meteor through the holes of three rings of cloud |
 | 7 | Upgrade: Workshop beats | first of each kind 11 to 12 s / 3 s; the machine's new look 10.8 s | the hub's Workshop, wide | the Workshop itself working like a huge machine |
 | 8 | Take-off: the launch | 8.1 s (Perfect) / 3.6 s | the real launch pad | the sky opening in a ring as the player breaks through |
 | 9 | New horizon: a section seen the first time | 6.0 s (8.7 s before the owner's "a little shorter"); every later arrival 1.5 s without a film camera | the real section | he hangs in front of the land's landmark, it answers him, and his hands fly to his head |

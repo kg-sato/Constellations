@@ -33,6 +33,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local STOCK = require(Config:WaitForChild("ShopConfig")).Bundles.ReleaseBundle.Stock -- how many Angel Capybaras there are
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
@@ -65,7 +66,7 @@ local seen = nil -- uids already shown in an earlier open this session (nil unti
 -- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
 -- pass are the player's, not the pet's)
 local function petIncome(pet, idx)
-	return LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx)
+	return LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx, 1, Kit.Num("BestZone", 1))
 end
 local function moneyText(v)
 	return "$" .. UITheme.fmtShort(v) .. "/s"
@@ -617,7 +618,7 @@ function PetsScreen.Build(body, args, api)
 			best = math.max(best, o.Income or 0)
 		end
 		local share = if best > 0 then math.clamp(math.sqrt(income / best), 0.04, 1) else 0
-		local luck = if shownIn then math.clamp(math.log10(math.max(shownIn, 1)) / 6, 0.04, 1) else 0
+		local luck = if shownIn then math.clamp(math.log10(math.max(shownIn, 1)) / 6, 0.04, 1) elseif pet.Serial then 1 else 0
 		local rank = (PetsConfig.Sizes[st] or PetsConfig.Sizes.Normal).Rank
 		local isBest = best > 0 and income >= best
 		if el.Labels[1] then
@@ -658,7 +659,12 @@ function PetsScreen.Build(body, args, api)
 				end
 			end
 		end
-		el.Stats[2].Text = if shownIn then "1 in " .. LuckMath.FormatOneIn(shownIn) else "-"
+		if el.Labels[2] then
+			el.Labels[2].Text = if pet.Serial then "Limited" else "Odds"
+		end
+		el.Stats[2].Text = if pet.Serial then "No. " .. LuckMath.WholeOneIn(pet.Serial) .. (if pet.Serial <= STOCK then " of " .. LuckMath.WholeOneIn(STOCK) else "")
+			elseif shownIn then "1 in " .. LuckMath.FormatOneIn(shownIn)
+			else "-"
 		el.Stats[3].Text = string.upper(st) .. " " .. tostring(size) .. "x"
 		-- buttons
 		Kit.setButton(el.Lock, if pet.Locked then "UNLOCK" else "LOCK", if pet.Locked then "Gold" else "Slate", false)
@@ -673,7 +679,7 @@ function PetsScreen.Build(body, args, api)
 		else
 			Kit.setButton(el.Merge, string.format("MERGE %d/3", math.min(n, 3)), if set then "Purple" else "Slate", set == nil)
 		end
-		local deletable = not pet.Locked and not e.Slot
+		local deletable = not pet.Locked and not pet.Serial and not e.Slot -- a numbered pet is never deleted (HubServer)
 		Kit.setButton(el.Delete, "DELETE", if deletable then "Red" else "Slate", not deletable)
 		el.Kept = not deletable
 	end
@@ -743,7 +749,7 @@ function PetsScreen.Build(body, args, api)
 		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
 		t.Light.Transparency = if selected then 0 else 1
-		local deletable = not pet.Locked and not e.Slot
+		local deletable = not pet.Locked and not pet.Serial and not e.Slot
 		if part(t, "Mark", S.DeleteMode and (S.Marked[e.Uid] == true or not deletable)) then
 			t.MarkText.Visible = S.Marked[e.Uid] == true
 		end
@@ -753,7 +759,7 @@ function PetsScreen.Build(body, args, api)
 	local function onTap(uid)
 		if S.DeleteMode then
 			local e = byUid[uid]
-			if e and not e.Pet.Locked and not e.Slot then
+			if e and not e.Pet.Locked and not e.Pet.Serial and not e.Slot then
 				S.Marked[uid] = if S.Marked[uid] then nil else true
 				Kit.Sfx("UIClick")
 				S.RefreshGrid()

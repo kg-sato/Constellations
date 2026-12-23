@@ -22,7 +22,7 @@
  {
   "file": "icon_wingpower.png",
   "name": "icon_wingpower",
-  "use": "Wing Power currency / wing upgrade: layered gold wing with a green up arrow."
+  "use": "Wing Power: one full wing of white and blue block feathers (tools/art/tree_icons.py)."
  },
  {
   "file": "icon_shop.png",
@@ -42,7 +42,7 @@
  {
   "file": "icon_pets.png",
   "name": "icon_pets",
-  "use": "Pets: front-facing sky fox face, big ears, white cheeks, cyan star on its brow."
+  "use": "Pets: a plump orange paw (tools/art/tree_icons.py)."
  },
  {
   "file": "icon_daily.png",
@@ -53,6 +53,11 @@
   "file": "icon_luck.png",
   "name": "icon_luck",
   "use": "Luck pill: green four-leaf clover with heart-shaped leaves."
+ },
+ {
+  "file": "icon_magnet.png",
+  "name": "icon_magnet",
+  "use": "Sky Magnet pass: a red horseshoe magnet that pulls a gold ring (tools/art/shop_magnet_icon.py)."
  },
  {
   "file": "icon_overdrive.png",
@@ -147,7 +152,7 @@
  {
   "file": "icon_pedestal.png",
   "name": "icon_pedestal",
-  "use": "Pet pedestals on a player's plot: stone pedestal with a glowing gem."
+  "use": "Pen Space, a new pen: a white pillar in blue shade (tools/art/tree_icons.py)."
  },
  {
   "file": "icon_crown.png",
@@ -322,7 +327,22 @@
  {
   "file": "load_sky.png",
   "name": "load_sky",
-  "use": "Loading screen sky: deep blue to pale horizon, sun glow and rays behind the logo (board v7)."
+  "use": "Loading screen sky: deep blue, a golden sun low on the right (tools/art/loading_scene.py)."
+ },
+ {
+  "file": "load_far.png",
+  "name": "load_far",
+  "use": "Loading screen: the sea of block clouds far off, wraps left to right, 1024 x 256."
+ },
+ {
+  "file": "load_sea.png",
+  "name": "load_sea",
+  "use": "Loading screen: the sea of block clouds nearer by, golden tops, wraps left to right, 1024 x 352."
+ },
+ {
+  "file": "load_heaps.png",
+  "name": "load_heaps",
+  "use": "Loading screen: two near heaps of block cloud, 512 x 512 each."
  },
  {
   "file": "load_bankF.png",
@@ -387,7 +407,7 @@
  {
   "file": "zone_sky_01.png",
   "name": "zone_sky_01",
-  "use": "Painted scene of section 1 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 1: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_02.png",
@@ -397,7 +417,7 @@
  {
   "file": "zone_sky_02.png",
   "name": "zone_sky_02",
-  "use": "Painted scene of section 2 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 2: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_03.png",
@@ -407,7 +427,7 @@
  {
   "file": "zone_sky_03.png",
   "name": "zone_sky_03",
-  "use": "Painted scene of section 3 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 3: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_04.png",
@@ -417,7 +437,7 @@
  {
   "file": "zone_sky_04.png",
   "name": "zone_sky_04",
-  "use": "Painted scene of section 4 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 4: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_05.png",
@@ -427,7 +447,7 @@
  {
   "file": "zone_sky_05.png",
   "name": "zone_sky_05",
-  "use": "Painted scene of section 5 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 5: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_06.png",
@@ -437,7 +457,7 @@
  {
   "file": "zone_sky_06.png",
   "name": "zone_sky_06",
-  "use": "Painted scene of section 6 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 6: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_07.png",
@@ -447,7 +467,7 @@
  {
   "file": "zone_sky_07.png",
   "name": "zone_sky_07",
-  "use": "Painted scene of section 7 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 7: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_08.png",
@@ -457,7 +477,7 @@
  {
   "file": "zone_sky_08.png",
   "name": "zone_sky_08",
-  "use": "Painted scene of section 8 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 8: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_09.png",
@@ -467,7 +487,7 @@
  {
   "file": "zone_sky_09.png",
   "name": "zone_sky_09",
-  "use": "Painted scene of section 9 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 9: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_10.png",
@@ -477,7 +497,7 @@
  {
   "file": "zone_sky_10.png",
   "name": "zone_sky_10",
-  "use": "Painted scene of section 10 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 10: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_11.png",
@@ -487,7 +507,7 @@
  {
   "file": "zone_sky_11.png",
   "name": "zone_sky_11",
-  "use": "Painted scene of section 11 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 11: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "zone_12.png",
@@ -497,12 +517,12 @@
  {
   "file": "zone_sky_12.png",
   "name": "zone_sky_12",
-  "use": "Painted scene of section 12 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+  "use": "Section 12: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
   "file": "tree_parts.png",
   "name": "tree_parts",
-  "use": "Sky Tree v5: heart, medallions, level gems, light and the tail's down (tools/art/wing_tree.py, PARTS lists the cells)."
+  "use": "Sky Tree: the heart and a light (tools/art/tree_nodes.py, SkyTreeScreen's PARTS lists the cells)."
  },
  {
   "file": "tree_sky.png",
@@ -638,6 +658,16 @@
   "file": "rew_gift_lid.png",
   "name": "rew_gift_lid",
   "use": "Gifts: the hero gift's lid, same frame as its box"
+ },
+ {
+  "file": "rew_gift_bow.png",
+  "name": "rew_gift_bow",
+  "use": "Reward pop: the bow of rew_gift_lid by itself, same frame"
+ },
+ {
+  "file": "rew_gift_top.png",
+  "name": "rew_gift_top",
+  "use": "Reward pop: rew_gift_lid without its bow, same frame"
  },
  {
   "file": "rew_gift_wing.png",
@@ -838,5 +868,50 @@
   "file": "cover_shade.png",
   "name": "cover_shade",
   "use": "Cloud cover: the soft white shadows of a falcon and a winged flyer, 4 pictures of a wing beat each, 512 x 256."
+ },
+ {
+  "file": "zone_block.png",
+  "name": "zone_block",
+  "use": "Sections' scenes: one block tumbling, 4 x 4 pictures of a quarter turn, tinted by the section"
+ },
+ {
+  "file": "pets_bits.png",
+  "name": "pets_bits",
+  "use": "Pets window: what moves in its meadow, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "index_bits.png",
+  "name": "index_bits",
+  "use": "Index window: what moves in front of its painting, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "road_bits.png",
+  "name": "road_bits",
+  "use": "Road window: what moves in front of its painting, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "icon_train_size.png",
+  "name": "icon_train_size",
+  "use": "Training: Wing Size, the pair of wings on its gate (tools/art/wind_tunnel.py icons)"
+ },
+ {
+  "file": "icon_train_speed.png",
+  "name": "icon_train_speed",
+  "use": "Training: Top Speed, the winged sneaker on its gate"
+ },
+ {
+  "file": "icon_train_glide.png",
+  "name": "icon_train_glide",
+  "use": "Training: Glide, the stopwatch that is its gate"
+ },
+ {
+  "file": "icon_train_coin.png",
+  "name": "icon_train_coin",
+  "use": "Training: the coin he flies after, head of the coin bar"
+ },
+ {
+  "file": "forge_bits.png",
+  "name": "forge_bits",
+  "use": "Forge window: what moves in front of its painting, cut out (SceneArt.luau says where)"
  }
 ]

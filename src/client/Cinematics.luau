@@ -1,7 +1,7 @@
 --!nocheck
 -- Cinematics (Day 12, docs/DAY12_PLAN.md B.2): short scenes for rewards in the hub, so the landing reveal stays the only
 -- job of CutsceneClient. Two weights: a Scene (camera, letterbox, the avatar held, 3 to 5 s: Unbox, Wings, Merge, Index)
--- and a Pop (a 2D overlay over any window, about 2.4 s: Stardust / Overdrive / potion gifts, daily days, chests).
+-- and a Pop (a 2D overlay over any window, about 2.7 s: Stardust / Overdrive / potion gifts, daily days, chests).
 --   Offer(action, info, toast)   HUDController.onHubResult hands every successful HubAction here; true = a scene took it
 --                                and the toast is held for it (a dropped scene shows the toast after all)
 --   Request(kind, data, opts)    queue a scene (opts.Toast shows if it is dropped, opts.Ttl seconds in the queue)

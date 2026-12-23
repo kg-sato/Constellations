@@ -1085,7 +1085,7 @@ local function checkHits(prev: Vector3, pos: Vector3, r: any, now: number)
 		if it.S > s + HIT_WINDOW then
 			break
 		end
-		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), SpawnPlan.HitRadius(it, r.MaxSpeed)) then
+		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), SpawnPlan.HitRadius(it, r.MaxSpeed) + (attr("CatchReach") or 0)) then
 			collect(it, r)
 		end
 		j += 1

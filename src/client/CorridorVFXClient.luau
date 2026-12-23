@@ -1010,7 +1010,8 @@ local function step(dt: number)
 			releaseAll()
 			nextIdx = 1
 		end
-		local view, swing = math.max(AHEAD, VIEW_SECONDS * run.MaxSpeed), SpawnPlan.Swing(run.MaxSpeed)
+		local view = math.max(AHEAD, VIEW_SECONDS * run.MaxSpeed)
+		local swing = SpawnPlan.Swing(run.MaxSpeed) + (Players.LocalPlayer:GetAttribute("CatchReach") or 0) -- the Sky Magnet pass
 		local new = 3 -- a frame: at top speed forty of them come into view with the first
 		while new > 0 and nextIdx <= n and runItems[nextIdx].S <= s + view and not State.FilmAlone do -- TakeoffFilm keeps the way clear until its cut
 			local item = runItems[nextIdx]

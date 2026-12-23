@@ -329,7 +329,9 @@ function HomecomingFilm.Play(o)
 			return
 		end
 		local where = home * CFrame.new(0, if j.new then 60 else -80, 0) -- out of sight until it comes
-		local ok, m = pcall(pvc.SpawnAerialPet, j.data, where, 0, { Walk = true, GroundY = floor, MinSpan = if j.new then 3.6 else nil })
+		local data = table.clone(j.data)
+		data.Scale = (tonumber(data.Scale) or 1) ^ 0.47 -- 2026-12-23: sizes run to 7x; this film's pictures are built for 1 to 2.5
+		local ok, m = pcall(pvc.SpawnAerialPet, data, where, 0, { Walk = true, GroundY = floor, MinSpan = if j.new then 3.6 else nil })
 		if ok and m then
 			j.model, j.born = m, t
 			local size, last = m:GetExtentsSize(), pets[#pets]
