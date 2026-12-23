@@ -1,9 +1,11 @@
 --!strict
 -- Uncommon: the leaf wind. Leaves stir on the bare plain, run round the cloud and close into a spiral that lifts it off, and
 -- the player with it for a moment; the spiral climbs two hundred studs and drills the storm's roof open. Green light falls
--- through, a grove shoots up round them, and the pet comes down the wind on a leaf as big as a boat.
+-- through, a grove shoots up round them, and the pet comes down the wind on a leaf as big as a boat, or out of a bud (Exits).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
+local Exits = require(script.Parent:WaitForChild("Exits")) :: any
+local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
 local V = Vector3.new
@@ -66,6 +68,8 @@ function World.Prepare(env: any)
 		color = FXKit.cs(LIME, GREEN, GOLD), light = 0.1, influence = 0.8, shape = Enum.ParticleEmitterShape.Cylinder })
 	r.motes = set:Stream("Motes", V(60, 20, 50), { tex = T.glow, life = NumberRange.new(3, 5), size = FXKit.seq({ 0, 0.3, 0 }), alpha = FXKit.fade(0.1, 0.2, 0.7), speed = NumberRange.new(0.6, 1.8), color = FXKit.cs(LIME, GOLD), brightness = 2, shape = Enum.ParticleEmitterShape.Box })
 	env.Set.Preload({ "Leaf" })
+	Takes.Far(env)
+	Exits.Prepare(env, set, { Kind = "leaf", Color = LIME, Clod = GREEN, Land = "Land" })
 end
 
 -- the leaf's way down the wind, u 0..1: out from behind the great tree, between the others and over the grass to the player
@@ -74,17 +78,20 @@ local function boatAt(u: number): Vector3
 end
 
 function World.Film(env: any, short: boolean)
-	local A, C, P = env.Marks.Avatar, env.Marks.Cloud, env.Marks.Pet
+	local P = env.Marks.Pet
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 27, 3, 50, 0.45)
 	local h1 = Kit.Hero(env, 13, 4, 50, 0.52)
-	local t0, tl = Kit.Two(env, -15, 4, 40, 1.24)
-	local t1 = Kit.Two(env, -6, 5, 40, 1.16)
+	local t0, tl = Kit.Two(env, 16, 4, 40, 1.24)
+	local t1 = Kit.Two(env, 7, 5, 40, 1.16)
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
+		Exits = Exits,
+		Arrive = { "surf" },
 		Shots = {
-			rise = { Mm = { 28, 24 }, Hand = 0.4, Cam = { V(5.2, 1, 11.8), V(8.8, 2.3, 5.2), V(9, 4.2, -2.4) }, Look = { V(-1.6, 2.6, 0), V(-1.8, 5, 0) } }, -- over the crater's rim
-			spiral = { Mm = 20, Hand = 0.25, Roll = { -5, 4 }, Cam = { V(-20, 3, 26), V(-30, 12, 62), V(-22, 30, 112) }, Look = { V(0, 34, 0), V(0, 66, -10) } },
+			rise = { Mm = { 28, 24 }, Hand = 0.4, Cam = env.Either({ V(5.2, 1, 11.8), V(8.8, 2.3, 5.2), V(9, 4.2, -2.4) }, { V(10, 1, 4), V(8.4, 3, 9.4), V(3, 6.4, 14.4) }), Look = { V(-1.6, 2.6, 0), V(-1.8, 5, 0) } }, -- over the crater's rim
+			spiral = { Mm = 20, Hand = 0.25, Roll = { -5 * x, 4 * x }, Cam = if x > 0 then { V(-20, 3, 26), V(-30, 12, 62), V(-22, 30, 112) } else { V(13, 3, 31), V(26, 12, 62), V(22, 30, 112) }, Look = { V(0, 34, 0), V(0, 66, -10) } }, -- (a rock lies on that side)
 			grove = { Mm = 24, Hand = 0.2, Cam = { V(32, 3.4, 39), V(17, 4.4, 40), V(3, 5.5, 36) }, Look = { V(0, 12, -20), V(-2, 17, -40) } },
 			surf = { Mm = { 120, 40 }, Ease = "In", Hand = 0.4, Soft = 0.06, Cam = { V(-3, 1.8, 22), V(-1.5, 1.5, 15) }, Look = Hero.Follow(env) },
 			hero = { Mm = 50, Hand = 0.12, Ease = "Out", Cam = { h0, h1 }, Look = hl },
@@ -92,14 +99,14 @@ function World.Film(env: any, short: boolean)
 		},
 		Slow = { { "surf", 0.72, Speed = 0.35, For = 0.55, In = 0.12, Out = 0.08 } },
 		Cues = {
-			{ "rise", 0, Act = { "peek", 0.3 }, Gaze = function()
+			{ "rise", 0, Act = { env.Either("leanCurious", "peek"), 0.3 }, Gaze = function()
 				return env.Cloud.Core()
 			end, Sfx = "WhooshLow", Opts = { Volume = 0.8 }, Do = function()
 				env.Plain.Rain(0.2)
 			end },
 			{ "rise", 0.1, Sfx = "BedSky" },
 			{ "rise", 0.2, Sfx = "TornadoLoop", Opts = { Volume = 0.55, FadeIn = 0.8 } },
-			{ "rise", 0.55, Act = { "shade", 0.35 }, Do = function()
+			{ "rise", 0.55, Act = { "shieldFace", 0.35 }, Do = function()
 				env.Wings("open")
 			end, Sfx = "ClothRush" },
 			{ "rise", 0.7, Sfx = "WhooshBig", Opts = { Land = 0.7 }, Shake = { 0.5, 0.9 } },
@@ -108,18 +115,18 @@ function World.Film(env: any, short: boolean)
 				env.Wings("beat")
 				env.Face("awe")
 			end, Sfx = "CueWonder" },
-			{ "spiral", 0.05, Only = "Whole", Sky = "Leaf", Light = { GLADE, 1.6 } },
-			{ "rise", 0.7, Only = "Short", Sky = "Leaf", Light = { GLADE, 0.6 } }, -- the new sky needs a second to light the set: before the cut
+			{ "spiral", 0.05, Only = "Whole", Sky = Takes.Sky(env, "Leaf"), Light = { Takes.Light(env, GLADE), 1.6 } },
+			{ "rise", 0.7, Only = "Short", Sky = Takes.Sky(env, "Leaf"), Light = { Takes.Light(env, GLADE), 0.6 } }, -- the new sky needs a second to light the set: before the cut
 			{ "spiral", 0.75, Do = function()
 				env.Cloud.Hide()
 			end, Sfx = "HitMagic", Shake = { 1.1, 0.5 } },
 			{ "spiral", 0.75, Loose = true, Flash = { LIME, 0.35 }, Do = function()
 				env.Cloud.Pop(3)
 				set:Fire("Off", env.Cloud.Core(), nil, 1.6)
-				env.Stage.GodRays(env.At(V(0, 10, 30)), env.Space:VectorToWorldSpace(V(0, 0, -1)), LIME, 3.4)
+				env.Stage.GodRays(env.At(V(0, 10, 30)), env.Space:VectorToWorldSpace(V(0, 0, -1)), LIME, 3.4 / env.Rate)
 			end },
 			{ "spiral", 1.4, Sfx = "SparkleRise" },
-			{ "grove", 0, Act = { "awe", 0.3 }, Do = function()
+			{ "grove", 0, Act = { env.Either("awe", "handsOnHead"), 0.3 }, Do = function()
 				env.Wings("fold")
 			end, Sfx = "StoneRise", Opts = { Volume = 0.6 }, Gaze = V(0, 40, -90) },
 			{ "grove", 0.05, Loose = true, Shake = { 0.7, 0.8 }, Sfx = "HarpGliss", Do = function()
@@ -142,19 +149,7 @@ function World.Film(env: any, short: boolean)
 			{ "surf", 1.43, Loose = true, Sfx = "LandingChime", Do = function()
 				set:Fire("Land", P, nil, 1)
 			end },
-			{ "hero", 0, Act = { "kneel", 0.35 }, Do = function()
-				env.PetPose("perk", 1.4)
-				env.Face("laugh")
-			end },
 			{ "hero", 0.5, Sfx = "PetJoy" },
-			{ "two", 0, Act = { "laugh", 0.35 }, Do = function()
-				env.AvatarAt(CFrame.lookAt(A + V(0, 0, -2), V(0, 0, -0.5))) -- a step behind the pet: it is the pet's picture
-				env.PetLook(Kit.Head(env))
-			end },
-			{ "two", 1.05, Do = function()
-				env.PetPose("hop", 1.1)
-			end, Act = { "yes", 0.22 } },
-			{ "two", 1.8, Act = { "proud", 0.5 } },
 		},
 	})
 end
@@ -203,7 +198,7 @@ function World.Step(env: any, film: any, dt: number)
 	S.Paint("Ground", GREEN, green)
 	S.Paint("Crater", GREEN, green * 0.6)
 	S.Paint("Columns", RGB(236, 246, 226), green)
-	S.Paint("Far", RGB(236, 250, 226), green)
+	S.Paint("Far", Takes.Tone(env, RGB(236, 250, 226)), green)
 	S.Paint("Water", RGB(112, 196, 176), green)
 	Hero.Grow(set, r.grass, Kit.seg(w, AT.grove - 0.5, AT.grove + 0.8) * 136)
 	Hero.Run(env, set, r.moss, w, Kit.smooth(w, AT.grove - 0.4, AT.grove + 0.3))
@@ -219,7 +214,9 @@ function World.Step(env: any, film: any, dt: number)
 	end
 
 	-- the leaf boat and the pet on it
-	if w >= AT.surf then
+	if Exits.Step(env, set, w - AT.surf) then
+		-- it comes out of its bud
+	elseif w >= AT.surf then
 		local u = Kit.seg(w, AT.surf, DOWN)
 		local at = boatAt(u)
 		local to = boatAt(math.min(1, u + 0.03)) - boatAt(math.max(0, u - 0.03))

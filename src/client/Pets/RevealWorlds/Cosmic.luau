@@ -18,7 +18,7 @@ local PLAN = Kit.Plan({
 	{ "nova", 2.4, 2.1 },
 	{ "face", 1.2 },
 	{ "hero", 2.7, 2.6 },
-	{ "two", 3.0, 2.8 },
+	{ "two", 4.7, 3.35 },
 })
 local AT = PLAN.At
 local SNAP = AT.nova + 1.3
@@ -102,7 +102,6 @@ function World.Film(env: any, short: boolean)
 	local AWAY = CFrame.new(C) * CFrame.Angles(-math.pi / 2, 0, 0) -- a burst fired here opens away from the lens
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
-	local head = Kit.Head(env)
 	local air = V(0, FLOAT, 0)
 	local two, twoLook = Kit.Two(env, 6, -4.2, 32, Kit.Room(env))
 	local turn0, heroLook0 = Kit.Hero(env, 66, 2, 28, 0.38)
@@ -114,6 +113,7 @@ function World.Film(env: any, short: boolean)
 	local face1 = Kit.Face(env, V(5.2, 0.1, 5.8), 75, 0.62)
 	r.behind = { hero = Kit.Behind(env, turn2, turn0), two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -123,7 +123,7 @@ function World.Film(env: any, short: boolean)
 			drift = { Cam = { A + V(9, 0.7, 11), A + V(6.4, 2.6, 10) }, Look = { A + V(0.8, 2.4, 1), A + V(0.4, 8.9, 0) }, Mm = 26, Roll = { 0, 13 }, Soft = 0.2 },
 			tear = { Cam = { V(-14, 14, 84), V(-4, 52, 112) }, Look = { V(-3, 8, -10), V(-3, 22, -40) }, Mm = 21, Roll = { -7, 9 }, Hand = 0.2 },
 			drop = { Cam = { A + air + V(0.5, 21, 2), A + air + V(0, 15, 0.8) }, Look = A + air + V(0, -140, -18), Mm = 25, Roll = { -20, 38 }, Ease = "Linear" },
-			speck = { Cam = { A + V(16, 6, 150), A + V(30, 22, 168) }, Look = { A + V(-8, 14, 0), A + V(-20, 20, 0) }, Mm = 24, Roll = { 12, -8 }, Ease = "Linear" },
+			speck = { Cam = { A + V(16 * x, 6, 150), A + V(30 * x, 22, 168) }, Look = { A + V(-8 * x, 14, 0), A + V(-20 * x, 20, 0) }, Mm = 24, Roll = { 12 * x, -8 * x }, Ease = "Linear" },
 			play = { Cam = { play0, play1 }, Look = playLook, Mm = 70, Soft = 0.45, Roll = { 6, -4 } },
 			implode = { Cam = { C + V(9, 1, 25), C + V(20, 3, 62) }, Look = C, Mm = { 20, 50 }, Roll = { -4, 8 }, Ease = "Out" }, -- the lens closes in as the camera backs away: the sky rushes into the point, then all of it hangs still
 			nova = { Cam = { C + V(5, -1.5, 27), P + V(-2, 5, 38) }, Look = { C, Kit.PetMid(env) + V(-1, 3, 0) }, Mm = { 26, 22 }, Hand = 0.25, Roll = { 8, 0 } },
@@ -213,23 +213,15 @@ function World.Film(env: any, short: boolean)
 			{ "nova", 2.1, Loose = true, Sfx = "HitMagic", Do = function()
 				set:Fire("Land", CFrame.new(P), MAGENTA, 1.2)
 			end },
-			{ "nova", 2.12, Act = { "stand", 0.4 }, Do = function()
+			{ "nova", 2.12, Act = { env.Either("handsOnHead", "openArms"), 0.4 }, Do = function()
 				env.PetAir(false)
 			end },
-			{ "face", 0, Act = { "awe", 0.35 }, Gaze = function()
+			{ "face", 0, Act = { env.Either("awe", "mouthCovered"), 0.35 }, Gaze = function()
 				return Kit.PetMid(env)
 			end, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.6)).Unit))
 			end },
-			{ "hero", 0, Act = { "stand", 0.4 }, Do = function()
-				env.PetPose("perk", 2)
-				env.PetLook(head)
-			end },
 			{ "hero", 0.7, Sfx = "PetJoy" },
-			{ "two", 0, Act = { Kit.Wide, 0.45 } },
-			{ "two", 1.2, Act = { "stand", 0.6 }, Do = function()
-				env.PetPose("hop", 1.2)
-			end },
 		},
 	})
 end

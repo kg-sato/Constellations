@@ -1,9 +1,12 @@
 --!strict
 -- Rare: the sky water. The rain stops in the air. The player lowers the arms, walks a finger into a hanging drop and it rings;
 -- then all of it falls upward and stands up behind the plain as a wall of water a hundred and seventy studs tall. Something as
--- tall as a tower swims by inside. The wall opens down the middle like curtains and the pet leaps through it.
+-- tall as a tower swims by inside. The wall opens down the middle like curtains and the pet leaps through it, or it bursts out of
+-- a drop as big as a hut (Exits).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
+local Exits = require(script.Parent:WaitForChild("Exits")) :: any
+local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
 local V = Vector3.new
@@ -76,14 +79,14 @@ function World.Prepare(env: any)
 			table.insert(r.behind, p)
 		end
 	end
-	r.arch = env.Prop("RainbowArch", CFrame.new(0, -30, -560), 3.1)
+	env.Prop("RainbowArch", CFrame.new(0, -30, -560), 3.1)
 	local spray = { tex = T.smoke, book = "once", life = NumberRange.new(1, 1.8), size = FXKit.seq({ 8, 22, 30 }), alpha = FXKit.fade(0.35, 0.1, 0.5), speed = NumberRange.new(10, 34), drag = 1, accel = V(0, -10, 0), spread = Vector2.new(40, 30),
 		color = FXKit.cs(WHITE, FOAM), light = 0.35, influence = 0.6, shape = Enum.ParticleEmitterShape.Box }
 	r.foot = set:Stream("Foot", V(300, 6, 26), spray)
 	set:Burst("Splash", {
 		{ n = 34, spec = { tex = T.bubble, life = NumberRange.new(0.5, 1.1), size = FXKit.seq({ 0.6, 0.5, 0.2 }), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(16, 40), drag = 0.8, accel = V(0, -52, 0), spread = Vector2.new(48, 48), color = FXKit.cs(WHITE, FOAM), light = 0.4 } },
 		{ n = 8, spec = { tex = T.smoke, book = "once", life = NumberRange.new(0.6, 1), size = FXKit.seq({ 2, 5, 6.5 }), alpha = FXKit.fade(0.5, 0.05, 0.5), speed = NumberRange.new(10, 24), drag = 2.4, spread = Vector2.new(80, 80), color = ColorSequence.new(FOAM), light = 0.3, influence = 0.6 } },
-		{ n = 1, flash = true, spec = { tex = T.shock, book = "once", life = NumberRange.new(0.55), size = FXKit.seq({ 6, 26 }), alpha = FXKit.fade(0.1, 0.05, 0.4), color = ColorSequence.new(FOAM), orient = Enum.ParticleOrientation.VelocityPerpendicular, speed = NumberRange.new(0.05), rot = NumberRange.new(0) } },
+		{ n = 1, flash = true, spec = { tex = T.ringHd or T.ring, life = NumberRange.new(0.55), size = FXKit.seq({ 4, 20, 25, 27 }), alpha = FXKit.fade(0.1, 0.05, 0.4), color = ColorSequence.new(FOAM), orient = Enum.ParticleOrientation.VelocityPerpendicular, speed = NumberRange.new(0.05), rot = NumberRange.new(0) } },
 	})
 	set:Burst("Ring", {
 		{ n = 10, spec = { tex = T.twinkle, book = "loop", life = NumberRange.new(0.4, 0.8), size = FXKit.seq({ 0, 0.5, 0 }), alpha = FXKit.fade(0, 0.1, 0.5), speed = NumberRange.new(1, 3.4), color = FXKit.cs(WHITE, FOAM), brightness = 2 } },
@@ -91,6 +94,8 @@ function World.Prepare(env: any)
 	r.wake = set:Stream("Wake", V(2.4, 2.4, 2.4), { tex = T.bubble, life = NumberRange.new(0.4, 0.8), size = FXKit.seq({ 0.7, 0.4, 0.1 }), alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new(2, 7), accel = V(0, -26, 0), color = FXKit.cs(WHITE, FOAM), light = 0.4 })
 	r.mist = set:Stream("Mist", V(70, 8, 30), { tex = T.glow, life = NumberRange.new(2.4, 4), size = FXKit.seq({ 0, 0.4, 0 }), alpha = FXKit.fade(0.1, 0.2, 0.7), speed = NumberRange.new(0.6, 2.4), accel = V(0, 0.8, 0), color = FXKit.cs(WHITE, FOAM), brightness = 1.6, shape = Enum.ParticleEmitterShape.Box })
 	env.Set.Preload({ "Lagoon" })
+	Takes.Far(env)
+	Exits.Prepare(env, set, { Kind = "drop", Color = RGB(126, 198, 255), Clod = FOAM, Land = "Splash" })
 end
 
 -- the leap through the gap, u 0..1
@@ -100,19 +105,22 @@ local function leapAt(u: number, to: Vector3): Vector3
 end
 
 function World.Film(env: any, short: boolean)
-	local A, C, P = env.Marks.Avatar, env.Marks.Cloud, env.Marks.Pet
+	local A, P = env.Marks.Avatar, env.Marks.Pet
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 24, 2, 35, 0.44)
 	local h1 = Kit.Hero(env, 10, 3, 35, 0.5)
-	local t0, tl = Kit.Two(env, -16, 3, 35, 1.24)
-	local t1 = Kit.Two(env, -7, 4, 35, 1.16)
+	local t0, tl = Kit.Two(env, 16, 3, 35, 1.24)
+	local t1 = Kit.Two(env, 7, 4, 35, 1.16)
 	local face = Kit.Head(env, 0.8)
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
+		Exits = Exits,
+		Arrive = { "leap", "land" },
 		Shots = {
 			still = { Mm = { 38, 42 }, Hand = 0.15, Ease = "InOut", Cam = { V(9.5, 2.1, 9.4), V(5, 2.6, 11.4), V(0.6, 3.1, 11.8) }, Look = { V(-2.6, 3, 0.4), face + V(1.4, -0.5, 0) } },
 			up = { Mm = { 24, 20 }, Hand = 0.2, Ease = "InOut", Cam = { V(-0.6, 0.7, 8), V(-2, 0.9, 11) }, Look = { V(-4.6, 4.4, 0), V(-3, 44, -46) } },
-			wall = { Grade = { Contrast = 0.1, Saturation = 0.08, In = 0.8 }, Mm = { 24, 20 }, Hand = 0.15, Cam = { V(-13, 4, 38), V(-8, 9, 64) }, Look = { V(0, 34, BACK), V(0, 62, BACK) } },
+			wall = { Grade = { Contrast = 0.1, Saturation = 0.08, In = 0.8 }, Mm = { 24, 20 }, Hand = 0.15, Cam = { V(-13 * x, 4, 38), V(-8 * x, 9, 64) }, Look = { V(0, 34, BACK), V(0, 62, BACK) } },
 			leap = { Mm = { 85, 56 }, Hand = 0.4, Soft = 0.09, Cam = { V(9, 1.5, 23), V(5.4, 1.4, 16) }, Look = Hero.Follow(env) },
 			land = { Mm = 30, Hand = 0.8, Ease = "Out", Cam = { V(3.6, 0.8, 12), V(5.4, 1.5, 15.5) }, Look = { V(-0.6, 2.6, 0), V(-0.8, 3, 0) } },
 			hero = { Mm = 35, Hand = 0.1, Ease = "Out", Cam = { h0, h1 }, Look = hl },
@@ -125,7 +133,7 @@ function World.Film(env: any, short: boolean)
 				env.Sfx("RainLoop", { Stop = true })
 				env.AvatarAt(CFrame.lookAt(A, V(0, 0, 0)))
 			end, Sfx = "TimeStop", Light = { STILL, 0.5 }, Flash = { FOAM, 0.12 } },
-			{ "still", 0.35, Act = { "awe", 0.6 }, Gaze = function()
+			{ "still", 0.35, Act = { env.Either("awe", "leanCurious"), 0.6 }, Gaze = function()
 				return Kit.Head(env, 1.1) + V(3, 0.6, 1.4)
 			end, Do = function()
 				env.Face("awe")
@@ -144,39 +152,41 @@ function World.Film(env: any, short: boolean)
 			{ "up", 0.05, Sfx = "WhooshLow" },
 			{ "up", 0.1, Sfx = "RiserReverse", Land = { "wall", 0.95 }, Opts = { Volume = 0.8 } },
 			-- the engine shows a new sky, and its light, a quarter of a second late: under the flash, before the storm opens
-			{ "up", 0.5, Only = "Whole", Sky = "Lagoon" },
-			{ "still", 1.55, Only = "Short", Sky = "Lagoon" },
+			{ "up", 0.5, Only = "Whole", Sky = Takes.Sky(env, "Lagoon") },
+			{ "still", 1.55, Only = "Short", Sky = Takes.Sky(env, "Lagoon") },
 			{ "up", 0.75, Sfx = "HitMagic", Loose = true, Flash = { FOAM, 0.24 }, Do = function()
 				env.Cloud.Pop(2)
 			end },
 			{ "up", 0.8, Do = function()
 				env.Cloud.Hide()
 			end },
-			{ "wall", 0, Light = { LAGOON, 1.6 }, Do = function()
+			{ "wall", 0, Light = { Takes.Light(env, LAGOON), 1.6 }, Do = function()
 				env.Plain.Rain(0)
 				if r.twin then
 					env.PetShow(true, r.twin)
 				end
-			end, Act = { "brace2", 0.25 }, Sfx = "StoneRise", Shake = { 1.4, 1.6 } },
+			end, Act = { env.Either("brace2", "backAway"), 0.25 }, Sfx = "StoneRise", Shake = { 1.4, 1.6 } },
 			{ "wall", 0, Sfx = "BedSky" },
 			{ "wall", 0.05, Sfx = "WhooshBig", Opts = { Land = 0.9 } },
-			{ "wall", 0.95, Sfx = "HitBoom", Shake = { 1.8, 0.7 }, Act = { "awe", 0.5 }, Do = function()
+			{ "wall", 0.95, Sfx = "HitBoom", Shake = { 1.8, 0.7 }, Act = { env.Either("awe", "handsOnHead"), 0.5 }, Do = function()
 				env.Wings("open")
 			end },
 			{ "wall", 1.2, Sfx = "SpiritCall" },
 			{ "wall", 1.0, Sfx = "RiserShort", Opts = { Land = 1.5 } },
-			{ "leap", 0, Do = function()
+			{ "leap", 0, Stay = true, Do = function()
 				if r.twin then
 					env.PetShow(false, r.twin)
 				end
+				env.Wings("fold")
+			end, Sfx = "HitGlass", Opts = { Volume = 0.7 }, Shake = { 1.2, 0.5 } },
+			{ "leap", 0, Do = function()
 				env.PetShow(true)
 				env.PetAir(true)
 				env.PetPose("lean", 2)
-				env.Wings("fold")
-			end, Act = { "shade", 0.25 }, Gaze = function()
+			end, Act = { "pointAtIt", 0.25 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
-			end, Sfx = "HitGlass", Opts = { Volume = 0.7 }, Shake = { 1.2, 0.5 } },
-			{ "leap", 0.05, Sfx = "CueWonder" },
+			end },
+			{ "leap", 0.05, Stay = true, Sfx = "CueWonder" },
 			{ "leap", 0.35, Sfx = "PetJoy" },
 			{ "leap", 1.25, Sfx = "WhooshBy" },
 			{ "leap", 1.5, Do = function()
@@ -188,19 +198,10 @@ function World.Film(env: any, short: boolean)
 				S.Pebbles(1.6)
 				env.Punch(0.08)
 			end },
-			{ "land", 0.5, Act = { "laugh", 0.3 }, Do = function()
-				env.Face("laugh")
+			{ "land", 0.4, Act = { "mouthCovered", 0.3 }, Do = function()
 				env.PetPose("perk", 1.8)
 			end },
 			{ "hero", 0.45, Sfx = "PetJoy" },
-			{ "two", 0, Act = { "coo", 0.4 }, Do = function()
-				env.AvatarAt(CFrame.lookAt(A + V(0, 0, -2), V(0, 0, -0.5))) -- a step behind the pet: it is the pet's picture
-				env.PetLook(Kit.Head(env))
-			end },
-			{ "two", 1.05, Do = function()
-				env.PetTrick()
-			end, Act = { "yes", 0.22 } },
-			{ "two", 1.8, Act = { "laugh", 0.5 } },
 		},
 	})
 end
@@ -248,7 +249,7 @@ function World.Step(env: any, film: any, dt: number)
 
 	-- the wall stands up out of the water behind the plain, then opens
 	S.Open(Kit.smooth(w, AT.up + 0.7, AT.wall + 1.3), RGB(226, 242, 255))
-	S.Paint("Far", RGB(206, 234, 255), Kit.smooth(w, AT.up + 0.7, AT.wall + 1))
+	S.Paint("Far", Takes.Tone(env, RGB(206, 234, 255)), Kit.smooth(w, AT.up + 0.7, AT.wall + 1))
 	S.Paint("Columns", WHITE, Kit.smooth(w, AT.wall, AT.wall + 1.2))
 	S.Paint("Water", RGB(82, 148, 184), Kit.smooth(w, AT.wall, AT.wall + 1.2))
 	local pool = Kit.out(w, AT.up + 0.3, AT.wall + 0.6, 2)
@@ -278,7 +279,11 @@ function World.Step(env: any, film: any, dt: number)
 		end
 	end
 	set:Put(r.foot, CFrame.new(0, 3, BACK + 24))
-	set:Rate(r.foot, if w > RISE then (if w < AT.leap then 26 else 9) else 0)
+	set:Rate(r.foot, if w > RISE then (if w < AT.leap then 26 else 4) else 0)
+	if w >= AT.leap and not r.clear then -- the close pictures show the pet and the rainbow, not the wall's spray before them
+		r.clear = true
+		r.foot.Emitter:Clear()
+	end
 
 	-- the dark thing in the water
 	if r.twin then
@@ -288,7 +293,9 @@ function World.Step(env: any, film: any, dt: number)
 	end
 
 	-- the leap
-	if w >= AT.leap then
+	local own = not Exits.Step(env, set, w - AT.leap)
+	local land = if own then LAND else AT.leap + r.exit.Land
+	if own and w >= AT.leap then
 		local u = Kit.seg(w, AT.leap + 0.05, LAND)
 		local at = leapAt(u, P)
 		local to = leapAt(math.min(1, u + 0.02), P) - leapAt(math.max(0, u - 0.02), P)
@@ -301,9 +308,9 @@ function World.Step(env: any, film: any, dt: number)
 		end
 		set:Put(r.wake, CFrame.new(at + V(0, env.PetSize.Y * 0.4, 0)))
 	end
-	set:Rate(r.wake, if w > AT.leap and w < LAND then 70 else 0)
+	set:Rate(r.wake, if own and w > AT.leap and w < LAND then 70 else 0)
 	-- the crown of water it lands in
-	local c = w - LAND
+	local c = w - land
 	if c > 0 and c < 0.8 then
 		local k = Kit.back(c, 0, 0.2, 1.6)
 		set:Size(r.crown, V(0.45 + 0.75 * k, math.max(0.05, k * (1 - Kit.into(c, 0.3, 0.8, 2))), 0.45 + 0.75 * k))
@@ -313,8 +320,8 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	Hero.Run(env, set, r.net, w, Kit.smooth(w, AT.wall + 0.2, AT.wall + 1.4))
 	for i, p in r.ripples do -- rings go out from its feet over the wet stones
-		local u = ((w - LAND) / 2.8 + i / 2) % 1
-		if p.Part and w > LAND + 0.1 and not env.Calm then
+		local u = ((w - land) / 2.8 + i / 2) % 1
+		if p.Part and w > land + 0.1 and not env.Calm then
 			set:Size(p, V(0.12 + 1.3 * u, 1, 0.12 + 1.3 * u))
 			set:Put(p, CFrame.new(P + V(0, 0.135, 0)))
 			p.Part.Transparency = 0.25 + 0.75 * u

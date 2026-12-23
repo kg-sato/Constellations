@@ -18,7 +18,7 @@ local PLAN = Kit.Plan({
 	{ "slam", 2.4, 2.1 },
 	{ "face", 1.3 },
 	{ "hero", 2.6, 2.6 },
-	{ "two", 2.9, 2.8 },
+	{ "two", 4.8, 3.35 },
 })
 local AT = PLAN.At
 local SNAP = AT.slam + 1.2
@@ -134,7 +134,6 @@ function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
-	local head = Kit.Head(env)
 	local two, twoLook = Kit.Two(env, -4, -4.3, 30, Kit.Room(env))
 	-- the lens goes round the pet like the hand of a clock: six ticks, and between them it stands still
 	local hero, heroLook = Kit.Track(env, function(): number
@@ -179,14 +178,14 @@ function World.Film(env: any, short: boolean)
 		{ "rings", 0.5, Sfx = "BellToll", Opts = { Speed = 0.6 } },
 		{ "rings", 1.45, Sfx = "WhooshBy", Shake = { 1.4, 0.5 } },
 		-- he is on his feet before the cut: his images repeat the last 0.6 s
-		{ "rings", 1.7, Act = { "greetHigh", 0.45 }, Gaze = false, Do = function()
+		{ "rings", 1.7, Act = { "joy", 0.45 }, Gaze = false, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(0.5, 0, 1)))
 		end },
 		{ "echo", 0, Sfx = "WhooshLow", Do = function()
 			r.ghosts = true
 		end },
-		{ "echo", 0.6, Act = { "reachOut", 0.5 } },
-		{ "echo", 1.05, Act = { "greetHigh", 0.5 } },
+		{ "echo", 0.6, Act = { "openArms", 0.4 } }, -- both arms, up and out: his images make a fan of them
+		{ "echo", 1.05, Act = { "joy", 0.5 } },
 		{ "stop", 0, Sfx = "TimeStop", Opts = { Volume = 1.2 }, Do = function()
 			r.ghosts = false
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.2))) -- to the cloud: his own wings trail out of the picture
@@ -200,7 +199,7 @@ function World.Film(env: any, short: boolean)
 		{ "slam", 0.14, Do = function()
 			env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
 			env.PetPose("stand", 2)
-		end, Act = { "gustHit", 0.2 } },
+		end, Act = { env.Either("gustHit", "startleJump"), 0.2 } },
 		{ "slam", 1.18, Loose = true, Flash = { HOT, 0.65 }, Sfx = "HitBraam", Gap = true, Shake = { 2.6, 0.9 }, Do = function()
 			set:Fire("Slam", Kit.PetMid(env))
 			set:Fire("Land", CFrame.new(P), CRIMSON, 1.3)
@@ -210,21 +209,15 @@ function World.Film(env: any, short: boolean)
 			env.PetShow(true)
 			env.PetPose("perk", 1.6)
 		end },
-		{ "face", 0, Act = { "gasp", 0.35 }, Gaze = function()
+		{ "face", 0, Act = { env.Either("gasp", "fistPull"), 0.35 }, Gaze = function()
 			return Kit.PetMid(env)
 		end, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
 		end },
-		{ "hero", 0, Act = { "stand", 0.5 }, Do = function()
-			env.PetLook(head)
-			env.PetPose("stand", 2)
+		{ "hero", 0, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
 		end },
 		{ "hero", 0.6, Sfx = "PetJoy" },
-		{ "two", 0, Act = { Kit.Pump, 0.4 } },
-		{ "two", 0.9, Act = { "stand", 0.6 }, Do = function()
-			env.PetPose("hop", 1.2)
-		end },
 	}
 	for i = 0, 5 do -- the lens goes round the pet in ticks
 		table.insert(cues, { "hero", i * TICK, Sfx = "HitMetal", Opts = { Volume = 0.2, Speed = 2.2 } })
@@ -240,6 +233,7 @@ function World.Film(env: any, short: boolean)
 			set:Fire("Hour", CFrame.new(math.sin(a) * 78, 1, -math.cos(a) * 78))
 		end })
 	end
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -247,7 +241,7 @@ function World.Film(env: any, short: boolean)
 		Music = { "CueMythic", "slam", 1.2 },
 		Shots = {
 			tick = { Cam = { A + V(5.4, 3.4, 10), A + V(4.4, 4.2, 9) }, Look = { A + V(1.4, 2.8, 1.2), A + V(1.2, 3.9, 1) }, Mm = { 34, 44 }, Soft = 0.4, Focus = A + V(1.6, 3, 2), Hand = 0.08 },
-			reverse = { Cam = { V(-26, 6, 84), V(-62, 24, 176) }, Look = { V(0, 14, -20), V(0, 40, -90) }, Mm = { 28, 21 }, Ease = "In", Hand = 0.3 },
+			reverse = { Cam = if x > 0 then { V(-26, 6, 84), V(-62, 24, 176) } else { V(10, 5, 66), V(-36, 24, 180) }, Look = { V(0, 14, -20), V(0, 40, -90) }, Mm = { 28, 21 }, Ease = "In", Hand = 0.3 },
 			dial = { Cam = { V(0, 248, 28), V(0, 195, 22) }, Look = V(0, 0, 0), Mm = 26, Roll = { 26, -30 }, Ease = "InOut" },
 			rings = { Cam = { V(64, 5, 196), V(24, 11, 168) }, Look = { V(-20, 190, -700), V(0, 236, -700) }, Mm = { 22, 20 }, Hand = 0.15 },
 			echo = { Cam = { A + V(-2, 2, 21), A + V(-6.5, 2.4, 17) }, Look = { A + V(-7, 3.8, -4), A + V(-7.5, 4, -4) }, Mm = 32, Soft = 0.2, Hand = 0.1 },

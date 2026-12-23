@@ -20,7 +20,7 @@
 -- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
 -- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
 -- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?, storm?) a full-screen cover, Lids(open) the eyelids
--- (0 shut .. 1 gone), ShowOdds(pet, seconds) / HideOdds(seconds) the rarity and "1 in N" fading in at the top,
+-- (0 shut .. 1 gone), ShowOdds(pet, seconds, count?) / HideOdds(seconds) the rarity and "1 in N" fading in at the top (it counts up),
 -- TapSkips(on) a tap anywhere also skips.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -37,6 +37,7 @@ local UIText = require(script.Parent:WaitForChild("UIText"))
 local Impact = require(script.Parent:WaitForChild("Impact"))
 local PetCard = require(script.Parent:WaitForChild("PetCard"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
+local OddsCount = require(script.Parent:WaitForChild("OddsCount"))
 
 local RevealUI = {}
 RevealUI.SkipPressed = Signal.new()
@@ -114,7 +115,7 @@ local function build()
 	catcher.Name = "ContinueCatcher"
 	catcher.AnchorPoint = CENTER
 	catcher.Position = UDim2.fromScale(0.5, 0.5)
-	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.Size = UDim2.fromScale(1.6, 2) -- past the safe area: the skip words sit in a corner outside it on a phone
 	catcher.BackgroundTransparency = 1
 	catcher.Text = ""
 	catcher.AutoButtonColor = false
@@ -195,7 +196,7 @@ local function build()
 	odds.Visible = false
 	el.OddsLine = odds
 	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Glow = true, Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.16), ZIndex = 13, Stroke = 0.1 })
-	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Glow = true, Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 13, Stroke = 0.09 })
+	el.OddsNumber = OddsCount.New(odds, { Name = "Number", Glow = true, Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 13, Stroke = 0.09 })
 	-- Day 16: Snipe's pink burst behind "1 in 31": a soft glow and still rays in the rarity colour (Rare and up, ShowOdds)
 	table.clear(oddsArt)
 	local oddsGlow = UITheme.glow(odds, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.5, 1.5), C.White, 0.7, 11)
@@ -494,27 +495,6 @@ function RevealUI.Mount(playerGui)
 end
 
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
--- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): how long the "1 in N" climbs.
--- Day 17 (owner: "it should take 5 seconds minimum, modifiers and rarity make it scale up"): 5 s at the least, 0.7 s
--- more for every power of ten of the shown N (LuckMath.ShownOneIn: rarity x size x mutation), 11 s at most: 1 in 5
--- 5 s, 1 in 1K 6.6 s, 1 in 5M 9.2 s, 1 in 1B 10.8 s. A Guaranteed or auto-deleted pet keeps the old short climb.
-function RevealUI.OddsSeconds(n, pet)
-	n = math.max(LuckMath.ShownOneIn(tonumber(n) or 1, pet), 1)
-	if type(pet) == "table" and (pet.Guaranteed or pet.AutoDeleted) then
-		return math.clamp(1 + 0.3 * math.log10(n), 1, 3)
-	end
-	return math.clamp(4.5 + 0.7 * math.log10(n), 5, 11)
-end
--- the climb itself: 1 in N^(u^1.6), so it goes through the powers of ten at a steadily quickening rate, creeping at first
--- and racing at the end. A WakeReveal tick lands on each power of ten (OddsTicks).
-RevealUI.OddsCurve = 1.6
-local function countOneIn(label, n, seconds, pet)
-	n = LuckMath.ShownOneIn(n, pet)
-	UITheme.animate(label, seconds, function(u)
-		local v = n ^ (u ^ RevealUI.OddsCurve)
-		label.Text = "1 in " .. LuckMath.FormatOneIn(if u < 1 then math.floor(v) else v) -- whole numbers on the way up
-	end)
-end
 
 local function hideCards(from)
 	for k = from or 1, #cards do
@@ -621,7 +601,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	el.SumBest.Size = UDim2.fromScale(0.9, 0.2)
 	if best > 0 then
 		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		el.SumBest.Text = (if r then string.upper(tostring(bestRarity)) .. "  " else "") .. "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best, bestPet))
+		el.SumBest.Text = (if r then string.upper(tostring(bestRarity)) .. "  " else "") .. "1 in " .. LuckMath.WholeOneIn(LuckMath.ShownOneIn(best, bestPet))
 		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
 		task.delay(0.38, function()
 			if summaryToken == tok and inSummary then
@@ -903,16 +883,14 @@ local oddsToken, slamToken = 0, 0
 local function oddsFade(seconds, a0, a1)
 	oddsToken += 1
 	local tok = oddsToken
-	local parts = {}
-	for _, l in { el.OddsRarity, el.OddsNumber } do
-		for _, s in l:GetDescendants() do
-			if s:IsA("UIStroke") then
-				table.insert(parts, s)
-			end
+	local parts = { el.OddsRarity }
+	for _, s in el.OddsRarity:GetDescendants() do
+		if s:IsA("UIStroke") then
+			table.insert(parts, s)
 		end
-		table.insert(parts, l)
 	end
 	local function set(a)
+		el.OddsNumber.Alpha(a)
 		for _, p in parts do
 			if p:IsA("UIStroke") then
 				p.Transparency = a
@@ -941,8 +919,9 @@ local function oddsFade(seconds, a0, a1)
 end
 
 -- the rarity's name and the roll's real odds fade in; the number counts up to its value (not with Reduced Motion)
--- (bare: the number alone; the reveal films' card already names the rarity)
-function RevealUI.ShowOdds(pet, seconds, count, bare)
+-- (bare: the number alone; the reveal films' card already names the rarity). onStep: UI/OddsCount's, at every number seen
+-- -> true when it counts
+function RevealUI.ShowOdds(pet, seconds, count, bare, onStep)
 	local rar = PetsConfig.Rarities[if type(pet) == "table" then pet.Rarity else ""]
 	if not rar or not el.OddsLine then
 		return
@@ -951,31 +930,33 @@ function RevealUI.ShowOdds(pet, seconds, count, bare)
 	el.OddsRarity.Text = string.upper(pet.Rarity) .. (if loud then "!" else "")
 	el.OddsRarity.TextColor3 = UITheme.shade(rar.Color, 0.2)
 	el.OddsRarity.Visible = bare ~= true
-	el.OddsNumber.TextColor3 = C.White -- Day 16: white as Snipe's "1 in 31"; the burst behind it carries the colour
+	el.OddsNumber.Color(C.White) -- Day 16: white as Snipe's "1 in 31"; the burst behind it carries the colour
 	for img in oddsArt do
 		img.ImageColor3 = rar.Color
 		img.Visible = rar.Tier >= 3
 	end
 	local n = tonumber(pet.OneIn)
 	local climb = n ~= nil and not pet.Guaranteed and count ~= nil and count > 0 and not reduced()
+	el.OddsNumber.Frame.Visible = n ~= nil
 	if climb then -- Day 21: no GUARANTEED: a placed pet shows its real odds without the climb
-		countOneIn(el.OddsNumber, n, count, pet) -- Day 13: the slow exponential climb (OddsSeconds says how long)
-	elseif n then
-		UITheme.animate(el.OddsNumber, 0, function() end) -- stop a climb still running
-		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(n, pet))
-	else
-		el.OddsNumber.Text = ""
-	end
-	oddsFade(math.max(seconds, 0.01), 1, 0)
-	if climb then -- it lands: the number punches and the camera takes a hit by the rarity
-		local tok = oddsToken
-		task.delay(count, function()
-			if oddsToken == tok and el.OddsLine.Visible then
-				UITheme.pop(el.OddsNumber, 1.4, 0.3)
+		el.OddsNumber.Count(LuckMath.ShownOneIn(n, pet), count, function(i, all, v, wait)
+			if i == all and el.OddsLine.Visible then -- it lands: the camera takes a hit by the rarity, and the light behind it flares
 				Impact.Hit(0.1 + 0.5 * (rar.Tier - 1) / 6, rar.Color)
+				UITheme.animate(oddsArt, 0.5, function(u)
+					for img, alpha in oddsArt do
+						img.ImageTransparency = 1 - math.min(1, alpha * (1 + 1.2 * (1 - u) ^ 2))
+					end
+				end)
+			end
+			if onStep then
+				onStep(i, all, v, wait)
 			end
 		end)
+	elseif n then
+		el.OddsNumber.Show(LuckMath.ShownOneIn(n, pet))
 	end
+	oddsFade(math.max(seconds, 0.01), 1, 0)
+	return climb
 end
 
 -- 2026-12-21, the reveal films (Pets/RevealFilm): the odds and the size word stand beside the pet, not over it
@@ -1041,6 +1022,7 @@ end
 
 function RevealUI.HideOdds(seconds)
 	if el.OddsLine and el.OddsLine.Visible then
+		el.OddsNumber.Stop()
 		oddsFade(math.max(seconds, 0.01), 0, 1)
 	end
 end

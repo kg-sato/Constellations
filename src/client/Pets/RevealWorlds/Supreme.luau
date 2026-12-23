@@ -21,7 +21,7 @@ local PLAN = Kit.Plan({
 	{ "diamond", 2.7, 2.4 },
 	{ "face", 1.1 },
 	{ "hero", 2.7, 2.6 },
-	{ "two", 2.9, 2.8 },
+	{ "two", 4.7, 3.35 },
 })
 local AT = PLAN.At
 local SNAP = AT.diamond + 1.45
@@ -108,7 +108,6 @@ function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
-	local head = Kit.Head(env)
 	local h = env.Avatar.Height
 	local face = env.Dist(2.8, 70, 0.62)
 	local mid = Kit.PetMid(env)
@@ -126,7 +125,7 @@ function World.Film(env: any, short: boolean)
 	r.far = (two - P).Magnitude
 	local gd = env.Dist(gem, 27, 0.6)
 	local cues: { any } = {
-		{ "dive", 0, Sky = "Prism", Sfx = "WhooshBig", Act = { "shade", 0.4 }, Gaze = V(0, 200, -10), Light = { { Brightness = 1.8, Ambient = RGB(140, 154, 206), OutdoorAmbient = RGB(178, 194, 246), AtmosphereDensity = 0.12 }, 0.25 } },
+		{ "dive", 0, Sky = "Prism", Sfx = "WhooshBig", Act = { env.Either("handsOnHead", "shieldFace"), 0.4 }, Gaze = V(0, 200, -10), Light = { { Brightness = 1.8, Ambient = RGB(140, 154, 206), OutdoorAmbient = RGB(178, 194, 246), AtmosphereDensity = 0.12 }, 0.25 } },
 		{ "dive", 1.15, Only = "Whole", Sfx = "WhooshBig", Opts = { Volume = 0.5 } }, -- the storm shuts over the lens again
 		{ "split", 0, Only = "Whole", Ahead = 0.15, Sky = "Storm" },
 		{ "split", 0, Light = { { Brightness = 1.3, Ambient = RGB(92, 98, 132), OutdoorAmbient = RGB(120, 128, 170) }, 0.5 } },
@@ -138,7 +137,7 @@ function World.Film(env: any, short: boolean)
 		{ "dive", 2.0, Do = function()
 			env.Cloud.Show(WHITE, 2.2)
 		end },
-		{ "split", 0, Sfx = "HitMagic", Act = { "shade", 0.2 }, Do = function()
+		{ "split", 0, Sfx = "HitMagic", Act = { env.Either("peekFingers", "leanCurious"), 0.2 }, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.15))) -- side on to the lens: his own wings trail out of the picture
 			env.Plain.Rain(0.25, 0.5)
 			for _, k in r.crystals do
@@ -160,11 +159,11 @@ function World.Film(env: any, short: boolean)
 		{ "fold", 0.7, Sfx = "WhooshBig", Gaze = V(70, 130, -90) },
 		{ "fold", 1.5, Act = { "awe", 0.6 }, Gaze = V(0, 160, -40) },
 		{ "fold", 2.25, Sfx = "HitBoom", Gap = true, Shake = { 1.8, 0.7 } },
-		{ "mirror", 0, Sfx = "CrystalRing", Act = { "greetHigh", 0.4 }, Gaze = false, Do = function()
+		{ "mirror", 0, Sfx = "CrystalRing", Act = { "startleJump" }, Gaze = false, Do = function()
 			env.Wings("open")
 		end },
-		{ "mirror", 0.65, Act = { "reachUp", 0.4 }, Sfx = "SparkleRise", Opts = { Volume = 0.6 } },
-		{ "mirror", 1.3, Act = { "greetHigh", 0.4 } },
+		{ "mirror", 0.65, Act = { "openArms", 0.35 }, Sfx = "SparkleRise", Opts = { Volume = 0.6 } },
+		{ "mirror", 1.3, Act = { "joy", 0.35 } }, -- his images do as he does: both arms, not one beside the head
 		{ "mirror", 1.85, Act = { "stand", 0.4 }, Do = function()
 			env.Wings("fold")
 		end },
@@ -206,22 +205,15 @@ function World.Film(env: any, short: boolean)
 			end
 			set:FireAll("Fall", ring)
 		end },
-		{ "face", 0, Act = { "awe", 0.35 }, Gaze = function()
+		{ "face", 0, Act = { env.Either("awe", "mouthCovered"), 0.35 }, Gaze = function()
 			return mid
 		end, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
 		end },
-		{ "hero", 0, Act = { "stand", 0.4 }, Do = function()
-			env.PetPose("stand", 2)
-			env.PetLook(head)
+		{ "hero", 0, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
 		end },
 		{ "hero", 0.7, Sfx = "PetJoy" },
-		{ "two", 0, Act = { "laugh", 0.4 } },
-		{ "two", 0.8, Act = { Kit.Hurrah, 0.4 }, Do = function()
-			env.PetTrick()
-		end },
-		{ "two", 1.7, Act = { "stand", 0.6 } },
 	}
 	for i = 1, 8 do -- each beam lands with its own note, each eighth of the wheel lights with its own
 		table.insert(cues, { "split", 1.08 + i * 0.05, Sfx = "HitGlass", Opts = { Volume = 0.24, Speed = 0.8 + i * 0.12 }, Shake = { 0.35, 0.2 } })
@@ -229,6 +221,7 @@ function World.Film(env: any, short: boolean)
 	for i = 1, 8 do
 		table.insert(cues, { "wheel", 0.15 + i * 0.2, Sfx = "CrystalRing", Opts = { Volume = 0.5, Speed = 0.75 + i * 0.1 }, Shake = { 0.25, 0.15 } })
 	end
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -242,7 +235,7 @@ function World.Film(env: any, short: boolean)
 			mirror = { Cam = { V(0, 103, 11.5), V(0, 77, 8.6) }, Look = V(0, 0, 0), Mm = 27, Roll = { -10, 56 }, Ease = "InOut" },
 			touch = { Cam = { V(1.6, h * 0.8, 14 + face * 1.7), V(0, h * 0.8, 14 + face * 1.35) }, Look = V(0, h * 0.76, 14), Mm = 65, Soft = 0.5, Hand = 0.08 },
 			drain = { Cam = { C + V(-14, 5, 40), C + V(-11, 4, 35) }, Look = C + V(-2, -1, 0), Mm = 30, Ease = "Linear" },
-			diamond = { Cam = { mid + V(5, 1.5, gd * 0.82), mid + V(-4, 2.5, gd * 1.2) }, Look = { mid, mid + V(0, 3, 0) }, Mm = { 29, 24 }, Hand = 0.2 },
+			diamond = { Cam = { mid + V(5 * x, 1.5, gd * 0.82), mid + V(-4 * x, 2.5, gd * 1.2) }, Look = { mid, mid + V(0, 3, 0) }, Mm = { 29, 24 }, Hand = 0.2 },
 			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 70, Soft = 0.6, Hand = 0.1 },
 			hero = { Cam = { hero0, hero1 }, Look = { heroLook0, heroLook1 }, Mm = { 0.41 * long, long }, Ease = "InOut", Hand = 0.06 },
 			two = { Cam = { two + V(-4, 0.4, 0), two }, Look = twoLook, Mm = 31, Ease = "Out", Hand = 0.05 },

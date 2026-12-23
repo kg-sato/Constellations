@@ -19,7 +19,7 @@ local PLAN = Kit.Plan({
 	{ "descend", 2.5, 2.1 },
 	{ "land", 0.9, 0.7 },
 	{ "hero", 1.8, 1.5 },
-	{ "two", 2.4, 2.1 },
+	{ "two", 3, 2.8 },
 })
 local AT = PLAN.At
 local LAND = AT.descend + 2.35
@@ -88,10 +88,11 @@ function World.Film(env: any, short: boolean)
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 17, -1, 26, 0.42)
 	local h1 = Kit.Hero(env, 5, 0.5, 26, 0.5)
-	local t0, tl = Kit.Two(env, -13, 0, 26, 1.24)
-	local t1 = Kit.Two(env, -4, 1.5, 26, 1.16)
+	local t0, tl = Kit.Two(env, 14, 0, 26, 1.24)
+	local t1 = Kit.Two(env, 5, 1.5, 26, 1.16)
 	local f0, fl = Kit.Face(env, V(3.4, -0.5, -9), 70, 0.78, V(0, -0.1, 0))
 	local f1 = Kit.Face(env, V(2.2, -0.3, -7.8), 80, 1.05)
+	local x = env.Either(1, -1) -- the lens climbs on one side of the stair or on the other
 	local cues: { any } = {
 		{ "crack", 0, Act = { "hush", 0.2 }, Gaze = function()
 			return C
@@ -102,7 +103,7 @@ function World.Film(env: any, short: boolean)
 		end },
 		{ "crack", 0.1, Sfx = "RiserReverse", Land = { "crack", 0.75 } },
 		{ "crack", 0.5, Sky = "Olympus" }, -- the engine shows a new sky, and its light, a quarter of a second late: under the flash, the storm still shut
-		{ "crack", 0.75, Sfx = "ChoirHit", Light = { BLADE, 0.6 }, Act = { "shade", 0.25 }, Gaze = DOOR, Shake = { 0.8, 0.6 }, Do = function()
+		{ "crack", 0.75, Sfx = "ChoirHit", Light = { BLADE, 0.6 }, Act = { env.Either("peekFingers", "shieldFace"), 0.25 }, Gaze = DOOR, Shake = { 0.8, 0.6 }, Do = function()
 			env.Plain.Rain(0)
 		end },
 		{ "crack", 0.75, Sfx = "HitMagic", Loose = true, Flash = { GOLD, 0.45 }, Do = function()
@@ -122,7 +123,7 @@ function World.Film(env: any, short: boolean)
 		end },
 		{ "part", 0, Sfx = "BedSky" },
 		{ "part", 0.05, Sfx = "CueLegendary" },
-		{ "part", 0.5, Act = { "awe", 0.6 }, Sfx = "ChoirSwell" },
+		{ "part", 0.5, Act = { env.Either("awe", "handsOnHead"), 0.6 }, Sfx = "ChoirSwell" },
 		{ "part", 1.2, Sfx = "HarpGliss", Loose = true, Do = function()
 			S.Wave(GOLD, 0.7, 190)
 		end },
@@ -163,20 +164,10 @@ function World.Film(env: any, short: boolean)
 			env.Punch(0.1)
 		end },
 		{ "land", 0, Act = { "flinch", 0.12 } },
-		{ "land", 0.45, Act = { "awe", 0.3 }, Do = function()
+		{ "land", 0.45, Act = { env.Either("awe", "mouthCovered"), 0.3 }, Do = function()
 			env.PetPose("perk", 2)
 		end },
-		{ "hero", 0.4, Sfx = "PetJoy", Act = { "laugh", 0.4 }, Do = function()
-			env.Face("laugh")
-		end },
-		{ "two", 0, Act = { "proud", 0.4 }, Do = function()
-			env.AvatarAt(CFrame.lookAt(A + V(0, 0, -2), V(0, 0, -0.5))) -- a step behind the pet: it is the pet's picture
-			env.PetLook(Kit.Head(env))
-		end },
-		{ "two", 1.05, Do = function()
-			env.PetTrick()
-		end, Act = { "yes", 0.22 } },
-		{ "two", 1.9, Act = { "coo", 0.5 } },
+		{ "hero", 0.4, Sfx = "PetJoy" },
 	}
 	for i = 2, STEPS, 2 do -- the stair is a scale
 		table.insert(cues, { "stair", 0.15 + 0.128 * i + 0.2, Sfx = "CrystalRing", Opts = { Volume = 0.55, Pitch = ({ 1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2 })[i // 2] } })
@@ -199,8 +190,8 @@ function World.Film(env: any, short: boolean)
 		Cards = "hero",
 		Shots = {
 			crack = { Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03, In = 1.6 }, Mm = { 32, 26 }, Hand = 0.25, Cam = { V(-13.5, 1.5, 12.5), V(-15, 1.9, 16.5) }, Look = { V(-1.4, 4, -8), V(-1, 19, -80) } },
-			part = { Mm = { 22, 20 }, Ease = "InOut", Cam = { V(-26, 6, 40), V(-20, 40, 96), V(-9, 76, 158) }, Look = { V(-6, 10, -60), V(0, 44, -300) } },
-			stair = { Mm = { 24, 26 }, Hand = 0.3, Ease = "InOut", Cam = { V(34, 4, -26), V(24, 7, -38), V(9, 15, -52) }, Look = { V(-6, 14, -96), V(0, 74, -300) } },
+			part = { Mm = { 22, 20 }, Ease = "InOut", Cam = { V(-26 * x, 6, 40), V(-20 * x, 40, 96), V(-9 * x, 76, 158) }, Look = { V(-6 * x, 10, -60), V(0, 44, -300) } },
+			stair = { Mm = { 24, 26 }, Hand = 0.3, Ease = "InOut", Cam = { V(34 * x, 4, -26), V(24 * x, 7, -38), V(9 * x, 15, -52) }, Look = { V(-6 * x, 14, -96), V(0, 74, -300) } },
 			temple = { Mm = { 20, 26 }, Hand = 0.25, Ease = "InOut", Roll = { -2, 5 }, Cam = { V(7, 16, -56), V(-9, 52, -160), V(5, 98, -272), V(0, 126, -322) }, Look = { V(0, 80, -300), V(0, 138, -410) } },
 			face = { Mm = { 70, 80 }, Hand = 0.12, Soft = 0.4, Cam = { f0, f1 }, Look = fl },
 			descend = { Mm = { 150, 36 }, Ease = "In", Hand = 0.25, Soft = 0.08, Cam = { V(3.4, 1.6, 19), V(4.6, 1.3, 16) }, Look = function()

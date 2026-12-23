@@ -40,14 +40,21 @@ local SKIES: { [string]: { string } } = {
 	Day = { "102646584301247", "122170344954617", "108952584209656", "125524465803578", "88978261822122", "73646435967048" },
 	Morning = { "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
 	Gold = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
-	Eclipse = { "133351897625496", "107980100849838", "135375991465999", "91716158120051", "94867739342897", "115765755289187" },
-	Night = { "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" },
+	Orbit = { "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" },
 	Nebula = { "98205891871968", "108760813343912", "117995723293357", "103004671077982", "80000656589786", "75030634430255" },
 	Thunder = { "103216517572406", "109361142013630", "85472402054405", "82986939316858", "136464387862610", "74310126293214" },
 	Olympus = { "107765516127435", "127326203146449", "139624147352354", "93064457910715", "110615751573598", "76117144394972" },
-	Crimson = { "108693833169048", "93184977442915", "103342631340917", "73281633186968", "80159569749126", "123563148196814" },
-	Lagoon = { "99920883662906", "103527561064054", "119547552274036", "90013160902814", "101521856283733", "94859589592311" },
-	Leaf = { "96700834045012", "94191419516215", "129656521160937", "78029556953745", "109688231857992", "135647270750358" },
+	Crimson = { "120433504443565", "123931718765364", "71713346046559", "131901570105022", "94857943272720", "114054856699973" },
+	Lagoon = { "91464367040371", "76281789186321", "118027143398198", "122652479733384", "132471700903364", "89980089505938" },
+	Leaf = { "104343561373275", "76552072323099", "131673228957276", "94093200681121", "78273057448353", "73151092842857" },
+	-- the skies of the other sections, for the films that stand where the player has flown (RevealWorlds/Takes)
+	Candy = { "70743768091620", "119715478140870", "96520957497240", "82690339965546", "76142749110551", "99810374139379" },
+	Moon = { "111504294427364", "138812003300977", "136018210753245", "106314906501938", "133966636020269", "100967476698804" },
+	Mars = { "123799823674299", "126155836945346", "135959608204941", "128544996624640", "102594745107208", "84793969280952" },
+	Rings = { "70495371395318", "104904930538481", "127688514423167", "123299945993704", "124506856207032", "131351526650326" },
+	Neon = { "127796745054630", "115192802383283", "100655081726493", "105470712870457", "95718219914161", "96271841051960" },
+	Rim = { "108960450630063", "139483068768923", "71803284986569", "98119197101230", "121587389769009", "97352743021634" },
+	Pantheon = { "136465507085835", "127312588760525", "106175737164544", "127476098297466", "123826639570403", "87628071600555" },
 }
 
 local STONE = RGB(150, 158, 178) -- the wet rock in the storm (multiplies the piece's own colours)
@@ -231,12 +238,16 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	-- the storm parts: 0 = it stands round the plain, 1 = it is gone. The horizon goes first, to both sides like curtains,
 	-- the roof slides away over it; `color` = what the cloud turns to as the light gets in
 	local opened, openTo, restorm = 0, WHITE, false
+	local low: ParticleEmitter? = nil -- the low clouds that drift by: storm too
 	function S.Open(u: number, color: Color3?)
 		u = math.clamp(u, 0, 1)
 		if u == opened then
 			return
 		end
 		opened, openTo, restorm = u, color or WHITE, true
+		if low then
+			low.LocalTransparencyModifier, low.Enabled = u, u < 0.5
+		end
 		if u > 0 and Plain.Far[1] and not Plain.Far[1].Parent then -- also when a skip jumps from closed to gone
 			Plain.Show(true, "Far")
 		end
@@ -271,21 +282,24 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	rainPart.Parent = folder
 	local rain: ParticleEmitter? = nil
 	local mist: ParticleEmitter? = nil
-	if T.rain then
-		rain = FXKit.emitter(rainPart, { tex = T.rain, life = NumberRange.new(0.34, 0.5), size = FXKit.seq({ 1.5, 1.5 }), alpha = FXKit.fade(0.35, 0.12, 0.8),
-			color = ColorSequence.new(RGB(176, 200, 232)), speed = NumberRange.new(78, 96), spread = Vector2.new(2, 2), rot = NumberRange.new(0), light = 0.25, influence = 0.3,
+	local drop = FXKit.tex("vfx_cubestreak") -- (owner, 2026-12-22: one blocky cartoon style; the drops were thin lines) little rows of blocks
+	if drop or T.rain then
+		rain = FXKit.emitter(rainPart, { tex = drop or T.rain, life = NumberRange.new(0.34, 0.5), size = FXKit.seq({ 1.5, 1.5 }), alpha = FXKit.fade(0.35, 0.12, 0.8),
+			color = ColorSequence.new(RGB(176, 200, 232)), speed = NumberRange.new(78, 96), spread = Vector2.new(2, 2), rot = NumberRange.new(if drop then -90 else 0), light = 0.25, influence = 0.3,
 			orient = Enum.ParticleOrientation.VelocityParallel, dir = Enum.NormalId.Bottom, shape = Enum.ParticleEmitterShape.Box, squash = FXKit.seq({ 1.1 }), name = "Drops" })
 	end
 	if T.smoke then
-		local m = Instance.new("Part")
-		still(m)
-		m.Name, m.Transparency, m.Size, m.CFrame = "Mist", 1, V(150, 3, 150), space * CFrame.new(0, 3, -40)
-		m.Parent = folder
-		mist = FXKit.emitter(m, { tex = T.smoke, life = NumberRange.new(5, 8), size = FXKit.seq({ 14, 26 }, 0.3), alpha = FXKit.fade(0.86, 0.3, 0.6), rate = if calm then 2 else 5,
-			color = ColorSequence.new(RGB(120, 134, 166)), speed = NumberRange.new(3, 7), spread = Vector2.new(20, 180), book = "once", light = 0, influence = 1, dir = Enum.NormalId.Right,
-			shape = Enum.ParticleEmitterShape.Box, name = "Mist" })
-		if mist then
-			mist.Enabled = true
+		-- a haze over the whole plain, and low clouds that drift by behind them
+		for _, o in { { Name = "Low", Box = V(190, 2, 44), At = V(-20, 1, -96), Size = { 12, 20 }, Alpha = FXKit.fade(0.1, 0.2, 0.8), Rate = 2 }, { Name = "Mist", Box = V(150, 3, 150), At = V(0, 3, -40), Size = { 14, 26 }, Alpha = FXKit.fade(0.86, 0.3, 0.6), Rate = 5 } } do
+			local m = Instance.new("Part")
+			still(m)
+			m.Name, m.Transparency, m.Size, m.CFrame = o.Name, 1, o.Box, space * CFrame.new(o.At)
+			m.Parent = folder
+			mist = FXKit.emitter(m, { tex = T.smoke, life = NumberRange.new(5, 8), size = FXKit.seq(o.Size, 0.3), alpha = o.Alpha, rate = if calm then math.floor(o.Rate / 2) else o.Rate,
+				color = ColorSequence.new(RGB(120, 134, 166)), speed = NumberRange.new(3, 7), spread = Vector2.new(20, 180), book = "once", light = 0, influence = 1, dir = Enum.NormalId.Right,
+				shape = Enum.ParticleEmitterShape.Box, name = o.Name });
+			(mist :: ParticleEmitter).Enabled = true
+			low = low or mist
 		end
 	end
 	S.Mist = mist

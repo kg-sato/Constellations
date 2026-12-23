@@ -10,6 +10,7 @@
 --   local film = RevealFilm.Play({ Pet = rolledPet, First = isNewSpecies })
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets
 --       First  true = the whole film, false = the short cut (a species the player owns already)
+--       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
 --       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
 --     Play yields until the pet stands revealed and its facts have been shown; the last picture keeps living.
 --   film.Close()                                -- call it under a full screen cover (the wind wipe): the set, the sky and
@@ -17,7 +18,8 @@
 -- The caller leaves the camera, the pose and the lighting alone from Play until Close. The real character is not moved:
 -- a double of it acts at the slot (-9000, 3000, 6000).
 --
--- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone? }.
+-- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone?,
+--   Fast?, N?, Exit?, End?, Zone? } (Fast: the player's faster films; the last four: which version of the film, see RevealWorlds/Takes).
 --   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
 --
 -- A WORLD: src/client/Pets/RevealWorlds/<Rarity>.luau. A tier without one yet plays Mythic's. The shape is stable.
@@ -33,14 +35,17 @@
 --   }
 --   Second 0: the hush has just ended. The plain lies in its storm light, the cloud hovers closed at Marks.Cloud, lit in
 --   env.Color, the player stands at Marks.Avatar with the arms up before the face, the pet is hidden.
---   The world then opens the cloud in its own way, brings the pet to Marks.Pet and calls env.Card("Name"), env.Card("Odds")
---   and env.Card("Size") on its own beats, in that order: at least 1.5 s after the name, 2 s after the odds, 1.5 s after the
---   size (nothing is shown for a Normal size). A fact left out is shown after the film. The last 2 s hold the hero picture.
+--   The world then opens the cloud in its own way, brings the pet to Marks.Pet and calls env.Card("Name") and env.Card("Odds")
+--   on its own beats. The odds count up in whole numbers (UI/OddsCount), 1.5 s for a Common to 6 s for the rarest; the size
+--   (nothing for a Normal one) waits for the number to land, whenever it is called. A fact left out is shown after the film.
+--   env.OnBeat = function(beat)   told "Name", "Count" (the number sets off), "Stop" (it seems to have stopped), "Land"
 --   Cues that a skip must not lose (the cloud gone, the pet shown, the sky and the light changed) carry Keep = true.
 --
 -- env, all positions in SET space (origin = the ground under the cloud, +Z to the camera, -Z to the horizon, +X camera
 -- right, y 0 = the ground); Film's own rule stays: a Vector3 in a shot is set space, a function returns a WORLD point.
 --   Space, Folder, Calm, Short, Phone (a small budget), Marks = { Cloud, Pet, Avatar } (Vector3)
+--   Take = this film's version (RevealWorlds/Takes: no two in a row alike)   Either(a, b) one of two, by turns
+--   After(seconds, fn)            once, that many seconds of the film's clock from now; a skip drops it
 --   At(v) -> world Vector3        AtCF(cf) -> world CFrame
 --   Dist(height, mm, share) -> studs from which something `height` tall fills `share` of the picture's height
 --   the pet: Pet = Model, PetSize = Vector3, SpeciesId, Rarity, Tier, Color, Data
@@ -51,14 +56,16 @@
 --                          tall as a tower, a spirit); every pet function above takes it as its last argument
 --   the player: Avatar = { Model, Rig, Root, Height }
 --     AvatarAt(cf)         its feet and its facing, every frame if it moves or floats
---     Act(pose, seconds?, add?)   a BodyPose name (or pose) blended to in `seconds`; add = angles on top
+--     Act(name, seconds?, add?)   a reaction (the list at the top of Flight/BodyPose: jumpForJoy, handsToCheeks, bowledOver ...) or
+--                          a pose blended to in `seconds`; add = angles on top
+--     Mark(kind, at?)      marks of blocks round the head or at a world point: "shock", "sweat", "hearts", "stars"
 --     Gaze(point | fn | nil)      the head and the chest follow a set point (or a function that returns one)
 --     Wings("fold" | "open" | "beat" | "cover", now?)   on its back, spread wide, beating, wrapped round it; now = there at
 --                          once. Before a cut to the face call it and Act(pose, 0) 0.04 s early: joints move after the picture is
 --                          drawn, so a wing still on its way would fill the new shot's first frames
 --   the cloud: Cloud.Core() its middle   .Show(color?, bright) .Shape(k) .Knock(dent, shake) .Leak(n, reach, alpha) .Bolts()
 --     .Form(0..1) how much of it is there (part of it = its puffs part, and the board in its hollow shows)   .Lift(studs) it rises and swells
---     .At(cf?) holds it at a set CFrame (nil = its place)   .Pop(power 1..3) its puffs fly apart   .Hide() (both in one beat: the pop)
+--     .Side(way) a blow that throws it to one side (1 or -1)   .At(cf?) holds it at a set CFrame (nil = its place)   .Pop(power 1..3) its puffs fly apart   .Hide() (both in one beat: the pop)
 --   the plain (built once and shared; put back at the end): Plain = {
 --       Ground = { BasePart }, Crater = { BasePart }, Rubble = { BasePart }, Columns = { BasePart }, Water = { BasePart },
 --       Storm = { BasePart } the wall of storm round the horizon, Far = { BasePart } the landmarks beyond it,
@@ -66,7 +73,7 @@
 --       Show(on, group?)   the whole plain or one group ("Rubble" ...)   Rest() every part back home
 --       Rain(rate 0..1, time? 0..1, up?)   how hard it rains, how fast the drops move (0 = they hang in the air), upward }
 --   the picture: Light(values, seconds) as LightingFx.TweenTo   Sky(name | { six ids }, orientation?) a skybox: "Storm", "Day", "Morning",
---     "Gold", "Eclipse", "Night", "Nebula"; it shows, with its light, some 0.25 s after the call and in one step: change it under
+--     "Gold", "Orbit", "Nebula"; it shows, with its light, some 0.25 s after the call and in one step: change it under
 --     a flash or while the storm is still shut   Veil(alpha, color?) a full screen cover   Flash(color?, strength?)
 --     Prop(name, cf?, scale?, parent?) -> Model?   a copy of an installed model (ReplicatedStorage.Assets), still, no
 --     collisions, its pivot at a set CFrame, in env.Folder; nil while it is not installed
@@ -87,7 +94,9 @@ local function need(parent: Instance, name: string): any
 	return require(parent:WaitForChild(name) :: ModuleScript) :: any
 end
 local PetsConfig = need(ReplicatedStorage:WaitForChild("Config"), "PetsConfig")
+local LuckMath = need(ReplicatedStorage:WaitForChild("Shared"), "LuckMath")
 local Film = need(Client:WaitForChild("Cine"), "Film")
+local FilmSpeed = need(Client:WaitForChild("Cine"), "FilmSpeed")
 local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
 local LightingFx = need(Client:WaitForChild("Flight"), "LightingFx")
 local RevealDouble = need(Pets, "RevealDouble")
@@ -96,6 +105,7 @@ local RevealSet = need(Pets, "RevealSet")
 local RevealStage = need(Pets, "RevealStage")
 local SizeBeat = need(Pets, "SizeBeat")
 local StormClouds = need(Pets, "StormClouds")
+local Takes = need(Pets:WaitForChild("RevealWorlds"), "Takes")
 
 local RevealFilm = {}
 
@@ -105,7 +115,6 @@ local STEP, LENS = "RevealFilmStep", "RevealFilmLens"
 local AIR = 1.2 -- studs PetVisualController lifts a pet in its air gait (taken back, so that PetAt is always its feet)
 local BELOW = CFrame.new(0, -260, 0) -- a black twin waits in the world, under the plain: straight from nowhere its body came in a few frames after its eyes
 local SPAN = 3.6 -- a Normal pet's least length in the film, studs
-local ODDS = 0.95 -- seconds the odds climb to their number
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
 
@@ -217,7 +226,7 @@ function RevealFilm.Play(p: any): any
 		set, stood = stood, nil
 	end
 
-	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, veil = if short then 1.6 else 2,
+	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = if short then 1.6 else 2,
 		veilFor = if short then 0.32 else 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = if short then 0.17 else 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
 	local handle = { Close = function()
@@ -237,8 +246,13 @@ function RevealFilm.Play(p: any): any
 		end
 		return if ok then r else nil
 	end
-	local function ui(name: string, ...: any)
-		guard("RevealUI." .. name, RevealUI[name], ...)
+	local function ui(name: string, ...: any): any
+		return guard("RevealUI." .. name, RevealUI[name], ...)
+	end
+	-- on the film's own clock, so that faster films hurry it too; a skip drops it
+	local later: { { At: number, Do: () -> () } } = {}
+	local function after(seconds: number, fn: () -> ())
+		table.insert(later, { At = f.clock + seconds, Do = fn })
 	end
 
 	function f.close() -- until the film stands (the full one is below): a pet that cannot be built must not leave the storm up
@@ -258,7 +272,7 @@ function RevealFilm.Play(p: any): any
 	-- the whole film is played slower than it is written (owner, 2026-12-22: "slow down some of the cutscenes"), and no shot under 1.4 s
 	local env: any = { Pace = if short then 1 elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if short then nil else 1.4,
 		Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
-		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage }
+		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage, Rate = FilmSpeed.Rate() }
 	function env.At(v: Vector3): Vector3
 		return SPACE * v
 	end
@@ -322,6 +336,11 @@ function RevealFilm.Play(p: any): any
 		return 4 + 0.5 * math.max(b.X, b.Z)
 	end
 	env.Marks = { Cloud = V(0, 2.1, 0), Pet = V(0, 0, 0), Avatar = V(-room(pet), 0, 1.5) }
+	env.Take = Takes.For(env, p.Take or { Zone = p.Zone })
+	function env.Either(a: any, b: any): any
+		return if env.Take.N % 2 == 0 then a else b
+	end
+	env.After = after
 	local giveWay = room(grown) - room(pet) -- the player steps back this far while it grows
 	local big = boxOf(grown)
 
@@ -391,7 +410,7 @@ function RevealFilm.Play(p: any): any
 	env.Avatar.Hand = function(): Vector3
 		return if D then D.HandAt() else SPACE * (env.Marks.Avatar + V(0.6, 3, 0.4))
 	end
-	for name, own in { Act = "Act", Gaze = "Gaze", Wings = "Wings", Tremble = "Tremble", Face = "Face" } do
+	for name, own in { Act = "Act", Gaze = "Gaze", Wings = "Wings", Tremble = "Tremble", Face = "Face", Mark = "Mark" } do
 		env[name] = if D then D[own] else function() end
 	end
 	function env.AvatarAt(cf: CFrame)
@@ -428,6 +447,9 @@ function RevealFilm.Play(p: any): any
 		end,
 		Shape = function(k: number)
 			C.Shape(1, math.clamp(k, 0, 1))
+		end,
+		Side = function(way: number)
+			C.Dent(1, way)
 		end,
 		-- a blow from inside: it springs back by itself
 		Knock = function(dent: number, shake: number)
@@ -503,8 +525,11 @@ function RevealFilm.Play(p: any): any
 	local function hold(seconds: number)
 		f.busy = math.max(f.busy, f.clock + seconds)
 	end
+	local function tell(what: string)
+		guard("OnBeat", env.OnBeat, what)
+	end
 	function env.Card(fact: string)
-		if f.shown[fact] or f.closed then
+		if f.shown[fact] or f.closed or (fact == "Size" and f.clock < f.landBy) then
 			return
 		end
 		f.shown[fact] = true
@@ -516,33 +541,59 @@ function RevealFilm.Play(p: any): any
 			end
 			env.Sfx("BannerSlam", { Volume = 0.55 + 0.25 * tier })
 			env.Punch(0.05 + 0.05 * tier)
+			tell("Name")
 			hold(1.5)
 		elseif fact == "Odds" then
-			if not tonumber(data.OneIn) then
+			local n = tonumber(data.OneIn)
+			if not n then
+				env.Card("Size")
 				return
 			end
-			ui("ShowOdds", data, 0.12, ODDS, true)
-			for i = 1, 6 do -- quicker and higher as it climbs
-				task.delay(ODDS * (i / 7) ^ 0.7, function()
-					if not f.closed and not f.skipped then
-						env.Sfx("UIClick", { Volume = 0.22, Pitch = 1 + 0.1 * i })
-					end
-				end)
-			end
-			task.delay(ODDS, function()
-				if not f.closed and not f.skipped then
-					env.Sfx("RevealPop", { Volume = 0.5 + 0.2 * tier, Pitch = 1.1 })
-					env.Punch(0.05 + 0.05 * tier)
-					env.Shake(0.4 + 0.8 * tier, 0.25)
-				end
-			end)
-			task.delay(ODDS + 0.75, function()
-				if not f.closed and not f.skipped then
+			local _, secs = LuckMath.CountSteps(LuckMath.ShownOneIn(n, data))
+			secs = if short then math.max(0.7 * secs, 1.5) else secs -- the short film stays short
+			local function landed()
+				f.landBy = 0
+				tell("Land")
+				after(0.75, function()
 					ui("HideOdds", 0.2)
 					ui("CardOdds", true)
+				end)
+				after(1.1, function()
+					env.Card("Size")
+				end)
+				hold(0.95)
+			end
+			tell("Count")
+			-- owner, 2026-12-22: "a slow / count up reveal(integers only)": a tick for every number that is seen, higher and higher;
+			-- where it seems to stop a heart beats; the landing hits by the rarity
+			local counts = ui("ShowOdds", data, 0.12, secs / FilmSpeed.Rate(), true, function(i: number, all: number, _v: number, wait: number)
+				if f.closed or f.skipped then
+					return
+				elseif i < all then
+					local u = i / all
+					env.Sfx("TimingTick", { Volume = 0.22 + 0.16 * u, Pitch = 0.9 + 0.8 * u })
+					if wait * FilmSpeed.Rate() > 0.4 and i > 2 then
+						env.Sfx("Heartbeat", { Volume = 0.35 + 0.35 * tier })
+						f.breathTo = if calm then 0 else 0.07 -- the lens creeps in while it holds back
+						tell("Stop")
+					end
+					return
 				end
+				f.breathTo = 0
+				env.Sfx("RevealPop", { Volume = 0.5 + 0.2 * tier, Pitch = 1.1 })
+				if rar.Tier >= 4 then
+					env.Sfx("HitBoom", { Volume = 0.25 + 0.4 * tier })
+				end
+				env.Punch(0.05 + 0.08 * tier)
+				env.Shake(0.4 + 1.2 * tier, 0.25 + 0.2 * tier)
+				landed()
 			end)
-			hold(ODDS + 1.05)
+			if counts then
+				f.landBy = f.clock + 2 * secs + 1 -- should it never land, the film goes on
+				hold(secs + 1)
+			else
+				landed()
+			end
 		elseif fact == "Size" and size ~= PetsConfig.Sizes.Normal then
 			if beat then
 				grow("beat")
@@ -594,10 +645,11 @@ function RevealFilm.Play(p: any): any
 		end
 		local first = made.Shots[1]
 		first.Grade = first.Grade or { In = 0.8 } -- the storm's own colours go with the storm
-		local ok, film = pcall(filmOf, made, if short then world.Short else world.Length)
+		f.shift = made.Shift or 0 -- this version takes that much longer than the world's own
+		local ok, film = pcall(filmOf, made, made.Length or (if short then world.Short else world.Length))
 		if not ok then
 			warn("[RevealFilm] " .. rarity .. " world Film: " .. tostring(film))
-			world = BARE
+			world, f.shift = BARE, 0
 			film = filmOf(BARE.Film(env, short), BARE.Length)
 		end
 		f.film, f.phase = film, "world"
@@ -617,11 +669,12 @@ function RevealFilm.Play(p: any): any
 		if f.phase == "ramp" then
 			open()
 		end
-		f.film:Jump(if short then world.SettleShort or world.Short else world.Settle or world.Length)
+		f.film:Jump((if short then world.SettleShort or world.Short else world.Settle or world.Length) + f.shift)
 		env.Cloud.Hide()
 		env.PetBlack(false)
 		env.PetShow(true)
 		f.veil, f.veilFor, f.veilColor, f.storm = 0.9, 0.4, rar.Color:Lerp(Color3.new(1, 1, 1), 0.7), nil
+		f.landBy, f.breathTo = 0, 0
 		ui("HideOdds", 0)
 		if f.shown.Name then
 			ui("CardOdds", true)
@@ -629,6 +682,7 @@ function RevealFilm.Play(p: any): any
 			ui("ShowPet", data, 1, 1)
 		end
 		f.shown = { Name = true, Odds = true, Size = true }
+		tell("Land")
 		SizeBeat.Stop()
 		grow("now")
 		hold(1.2)
@@ -640,12 +694,21 @@ function RevealFilm.Play(p: any): any
 			return
 		end
 		dt = math.min(dt, 0.1)
-		f.clock += dt
-		local film = f.film
+		local film, rate = f.film, FilmSpeed.Rate()
+		f.clock += dt * rate
 		guard("film", film.Step, film, dt)
+		dt *= rate -- the film has done that for itself
 		local k = if calm then 1 else film.Speed
 		local sdt = dt * k
-		f.speed = k
+		f.speed = k * rate
+		for i = #later, 1, -1 do
+			if f.clock >= later[i].At then
+				local e = table.remove(later, i) :: any
+				if not f.skipped then
+					e.Do()
+				end
+			end
+		end
 		if f.skipped and not f.settled and (f.ready or f.late > 2) then
 			settle()
 			film = f.film
@@ -662,10 +725,11 @@ function RevealFilm.Play(p: any): any
 			guard("ramp", RevealRamp.Step, env, film, sdt)
 		else
 			guard("world Step", world.Step, env, film, sdt)
+			guard("Takes", Takes.Step, env, sdt)
 		end
 		note(if f.phase == "ramp" then "ramp" else "world", film)
 		-- what the film left out is told after it
-		if f.phase == "world" and not f.done and (f.settled or film.T >= film.Length) and f.clock >= f.busy then
+		if f.phase == "world" and not f.done and (f.settled or film.T >= film.Length) and f.clock >= math.max(f.busy, f.landBy) then
 			local left = nil
 			for _, fact in { "Name", "Odds", "Size" } do
 				if not f.shown[fact] then
@@ -703,6 +767,7 @@ function RevealFilm.Play(p: any): any
 		f.dip += (f.dipTo - f.dip) * (1 - math.exp(-dt * 7))
 		f.open += (f.openTo - f.open) * (1 - math.exp(-dt * 7))
 		f.punch *= math.exp(-dt * 8)
+		f.breath += (f.breathTo - f.breath) * (1 - math.exp(-dt * (if f.breathTo > 0 then 1.5 else 10)))
 		if f.veil > 0 then
 			f.veil = math.max(0, f.veil - dt / f.veilFor)
 			f.storm = f.storm and f.storm + (if calm then 0 else dt)
@@ -743,7 +808,7 @@ function RevealFilm.Play(p: any): any
 				cf *= CFrame.Angles(-f.dip, 0, 0)
 				fov = math.deg(2 * math.atan(h / 2))
 			end
-			f.view, f.fov = cf, fov * (1 - f.punch)
+			f.view, f.fov = cf, fov * (1 - f.punch - f.breath)
 		elseif not f.said.view then
 			f.said.view = true
 			warn("[RevealFilm] " .. rarity .. " camera: " .. tostring(cf))
@@ -820,7 +885,8 @@ end
 
 -- Studio only: see STUDIO SEAM above. Anything that is not a pet's JSON ends a film that runs
 local ONE_IN = { 2, 5, 14, 62, 420, 3100, 18000, 95000, 410000, 1.6e6, 7.2e6, 3.4e7, 1e9 }
-local SPECIES = { Common = "SkyChick", Uncommon = "PrismFox", Rare = "ThunderOwl", Epic = "LightningGriffin", Legendary = "CosmicLion", Mythic = "StormDragon" }
+local SPECIES = { Common = "SkyChick", Uncommon = "PrismFox", Rare = "ThunderOwl", Epic = "LightningGriffin", Legendary = "CosmicLion", Mythic = "StormDragon",
+	Eternal = "StarlightPhoenix", Cosmic = "AstroCat", Supreme = "KaleidoChameleon" } -- (the last three have no pets of their own yet: borrowed ones)
 function RevealFilm.Seam()
 	if not STUDIO then
 		return
@@ -849,6 +915,9 @@ function RevealFilm.Seam()
 		if q.Calm ~= nil then -- the tool's own commands run beside the game's modules and cannot reach its settings
 			State.Settings.ReducedMotion = q.Calm == true
 		end
+		if q.Fast ~= nil then
+			FilmSpeed.Set(q.Fast == true)
+		end
 		FXKit.DeviceScale = if q.Phone then 0.7 else device
 		local size = q.Size or "Normal"
 		local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
@@ -869,7 +938,7 @@ function RevealFilm.Seam()
 			return
 		end
 		lp:SetAttribute("RevealFilmState", "play")
-		RevealFilm.Play({ Pet = data, First = not q.Short })
+		RevealFilm.Play({ Pet = data, First = not q.Short, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone } })
 		if mine ~= run then
 			return
 		end

@@ -7,6 +7,8 @@
 --   Ramp.New(env, short) -> Film.new options (Shots, Cues, Slow, Length)    Ramp.Step(env, film, dt)    Ramp.End(env)
 -- A knock is wind-up (the light dies, the crackle climbs), hit (dent, light, sound, stones, the player thrown back) and what
 -- is left of it. From Sacred on the first four come fast and the last ones climb in the dark, a shudder a colour.
+-- No two ramps in a row are alike: the film's number (env.Take.N) picks what the player does on a knock and after it, which side the
+-- cloud is thrown to, whether a soft rap without a colour goes before it, and which of two cameras sees it.
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,21 +42,30 @@ local function seg(t: number, a: number, b: number): number
 	return math.clamp((t - a) / math.max(b - a, 1e-3), 0, 1)
 end
 
--- what the player does on each knock and after it
+-- what the player does on each knock and after it, one of each (owner, 2026-12-22: "Use the salute animation less, have more
+-- human expression")
 local ACTS: { [number]: any } = {
-	{ Hit = "flinch", After = "leanIn" },
-	{ Hit = "flinch", After = "peek" },
-	{ Hit = "peek", After = "leanIn" },
-	{ Hit = "brace2", After = "shade", Wings = "cover" },
-	{ Hit = "shade", After = "brace2", Wings = "open" },
-	{ Hit = "brace2", After = "peek", Wings = "cover" },
+	{ Hit = { "flinch", "startleJump", "mouthCovered" }, After = { "leanIn", "leanCurious" } },
+	{ Hit = { "startleJump", "mouthCovered", "gasp" }, After = { "leanCurious", "leanIn" } }, -- (seen close: no hand before the face)
+	{ Hit = { "backAway", "mouthCovered", "handsOnHead" }, After = { "leanIn", "peekFingers" } },
+	{ Hit = { "shieldFace" }, After = { "peekFingers", "handsOnHead" }, Wings = "cover" },
+	{ Hit = { "shieldFace", "handsOnHead" }, After = { "handsOnHead", "brace2" }, Wings = "open" },
+	{ Hit = { "shieldFace", "brace2" }, After = { "peekFingers", "handsOnHead" }, Wings = "cover" },
 }
+local FAST = { "flinch", "recoil", "startled" } -- no time for more between two quick ones
+-- the knocks are seen from his side: flung out lower, the near sleeve does not hide his face
+local LOWER = { LArm = V(math.rad(-28), 0, 0), RArm = V(math.rad(-28), 0, 0), LElbow = V(math.rad(-12), 0, 0), RElbow = V(math.rad(-12), 0, 0) }
+local LOW: { [string]: any } = { flinch = LOWER, startleJump = LOWER, startled = LOWER, recoil = LOWER }
 
 function M.New(env: any, short: boolean): any
 	local S, n = env.Set, env.Tier
 	local shots, cues, slow = {}, {}, {}
 	local r: any = { beats = {}, flash = 0, p = 0, color = Color3.fromRGB(206, 216, 236), from = STAND, to = STAND, slide = 1, slideFor = 0.3, at = STAND, sky = 0, air = 0 }
 	env.Ramp = r
+	local N = env.Take.N
+	local function pick(list: { any }, k: number): any
+		return list[(N + k) % #list + 1]
+	end
 
 	-- the points the camera follows, in the world
 	local function head(): Vector3
@@ -83,7 +94,7 @@ function M.New(env: any, short: boolean): any
 	end
 	local function act(at: number, pose: string, seconds: number, wings: string?)
 		cue(at, { Do = function()
-			env.Act(pose, seconds)
+			env.Act(pose, seconds, LOW[pose])
 			if wings then
 				env.Wings(wings)
 			end
@@ -96,6 +107,12 @@ function M.New(env: any, short: boolean): any
 		table.insert(r.beats, { At = at, Wind = wind })
 		if not quick then
 			sfx(at - wind, "Heartbeat", 0.4 + 0.5 * p, 0.78 + 0.03 * k)
+			if (N + k) % 3 == 1 then -- it raps before it knocks
+				sfx(at - 0.2, "LaunchThump", 0.22, 1.5)
+				cue(at - 0.2, { Do = function()
+					env.Cloud.Knock(0.28, 0.5)
+				end })
+			end
 		end
 		sfx(at, "LaunchThump", 0.32 + 0.3 * p, 1.3 - 0.5 * p)
 		sfx(at, "CrystalRing", 0.3 + 0.25 * p, NOTE[k])
@@ -121,11 +138,15 @@ function M.New(env: any, short: boolean): any
 			env.Cloud.Bolts()
 			env.Cloud.Lift(0.14 * k)
 			env.Cloud.Knock(0.4 + 0.6 * p, 0.4 + 2.4 * p)
+			local way = pick({ 0, 1, -1 }, k)
+			if way ~= 0 then
+				env.Cloud.Side(way)
+			end
 			env.Punch(0.04 + 0.1 * p)
 			env.Flash(color, 0.03 + 0.2 * p)
 			S.Pebbles(0.3 + 2.4 * p)
 			local ground = env.At(V(0, 0.25, 0))
-			RevealStage.Dust(ground, color:Lerp(WHITE, 0.45), math.floor(5 + 20 * p), 1.6 + 8 * p)
+			RevealStage.Dust(ground, color:Lerp(WHITE, 0.3), if k > 6 then 5 else math.floor(4 + 9 * p), 1.6 + 5 * p, 0.35) -- (never so much that it hides what stands in the cloud)
 			for i = 1, k - 2 do -- the storm answers from further and further round
 				S.Strike(color, (k * 67 + i * 74) % 360, 0.35 + 0.65 * p)
 			end
@@ -146,9 +167,14 @@ function M.New(env: any, short: boolean): any
 			env.Tremble(0.25 + 0.6 * p)
 		end })
 		local a = ACTS[math.min(k, 6)]
-		act(at + 0.02, a.Hit, 0.1, a.Wings)
+		act(at + 0.02, pick(if quick then FAST else a.Hit, k), 0.1, a.Wings)
 		if not quick then
-			act(at + 0.55, a.After, 0.4, if a.Wings == "cover" then "fold" else nil) -- out from behind them again
+			act(at + 0.55, pick(a.After, k), 0.4, if a.Wings == "cover" then "fold" else nil) -- out from behind them again
+			if k <= 3 then
+				cue(at + 0.04, { Do = function()
+					env.Mark("shock")
+				end })
+			end
 		end
 	end
 
@@ -177,7 +203,8 @@ function M.New(env: any, short: boolean): any
 
 	-------------------------------------------------------------------------------------------------- the whole climb
 	-- out of the dark the storm from the air: the player and one spark of light in the middle of the plain
-	table.insert(shots, { At = 0, Mm = { 20, 23 }, Cam = { V(60, 118, 214), V(38, 78, 158), V(28, 50, 114) }, Look = { V(0, 16, -34), V(0, 4, 0) },
+	local way = env.Either(1, -1)
+	table.insert(shots, { At = 0, Mm = { 20, 23 }, Cam = { V(60 * way, 118, 214), V(38 * way, 78, 158), V(28 * way, 50, 114) }, Look = { V(0, 16, -34), V(0, 4, 0) },
 		Grade = { Tint = Color3.fromRGB(222, 230, 255), Contrast = 0.12, Saturation = -0.12, In = 0.05 } })
 	sfx(0, "BedStorm", 1)
 	sfx(0, "RainLoop", 1)
@@ -201,7 +228,7 @@ function M.New(env: any, short: boolean): any
 	local t = 2.1
 	-- over the shoulder: it leans in
 	table.insert(shots, { At = t, Mm = 30, Hand = 0.35, Soft = 0.2, Cam = { V(-6.8, 2.6, 10.2), V(-4.6, 3, 8.2) }, Look = { V(-2, 3.5, 0), V(-1.7, 3.2, 0) } })
-	act(t - 0.1, "leanIn", 0.9)
+	act(t - 0.1, env.Either("leanIn", "leanCurious"), 0.9)
 	sfx(t + 0.2, "CloudCrackle", 0.35, 1)
 	sfx(t + 0.5, "Heartbeat", 0.45, 0.75)
 	cue(t + 0.7, { Do = function() -- the engine gives ground this close its full light about now, in one step: lightning covers it
@@ -233,18 +260,24 @@ function M.New(env: any, short: boolean): any
 		table.insert(shots, o)
 	end
 	local own: { [number]: any } = {
-		-- grey: both of them, the jolt seen whole
-		{ Len = 1.35, Hit = 0.55, Shot = { Mm = { 42, 47 }, Hand = 0.3, Cam = { V(3.6, 3.2, 15.6), V(2.2, 3, 13.6) }, Look = both } },
-		-- green: past the cloud into the face
-		{ Len = 1.15, Hit = 0.42, Shot = { Mm = { 60, 70 }, Hand = 0.35, Soft = 0.25, Cam = { V(5.6, 3.1, 4.4), V(4.7, 3.2, 3.7) }, Look = head } },
-		-- blue: from the ground, the storm's roof over them
-		{ Len = 1.2, Hit = 0.45, Shot = { Mm = 28, Hand = 0.45, Cam = { V(2.6, 0.55, 6.6), V(1.7, 0.5, 5.3) }, Look = { V(-1.4, 3.7, -0.4), V(-1.6, 4, -0.4) } } },
+		-- grey: both of them, the jolt seen whole, from either side
+		{ Len = 1.35, Hit = 0.55, Shot = { Mm = { 42, 47 }, Hand = 0.3, Cam = { V(3.6, 3.2, 15.6), V(2.2, 3, 13.6) }, Look = both },
+			Other = { Mm = { 40, 46 }, Hand = 0.3, Cam = { V(9.8, 4.6, 11), V(8.2, 3.7, 9.8) }, Look = both } },
+		-- green: past the cloud into the face, or up at him
+		{ Len = 1.15, Hit = 0.42, Shot = { Mm = { 60, 70 }, Hand = 0.35, Soft = 0.25, Cam = { V(5.6, 3.1, 4.4), V(4.7, 3.2, 3.7) }, Look = head },
+			Other = { Mm = { 78, 92 }, Hand = 0.35, Soft = 0.25, Roll = { -6, 3 }, Cam = { V(6.6, 2, 5), V(5.2, 2.4, 4) }, Look = head } },
+		-- blue: from the ground, the storm's roof over them, or from right above
+		{ Len = 1.2, Hit = 0.45, Shot = { Mm = 28, Hand = 0.45, Cam = { V(2.6, 0.55, 6.6), V(1.7, 0.5, 5.3) }, Look = { V(-1.4, 3.7, -0.4), V(-1.6, 4, -0.4) } },
+			Other = { Mm = 32, Hand = 0.45, Cam = { V(2.5, 12, 10.5), V(1.4, 10, 8.4) }, Look = { V(-1.6, 1.6, 0), V(-1.8, 2, 0) } } },
 		-- violet: running round them, thrown off its feet
-		{ Len = 1.35, Hit = 0.5, Shot = { Mm = 35, Hand = 0.8, Roll = { 2, -4 }, Cam = { V(10, 3.2, 9.5), V(4.5, 2.4, 13), V(-2, 2.8, 13.4) }, Look = both } },
+		{ Len = 1.35, Hit = 0.5, Shot = { Mm = 35, Hand = 0.8, Roll = { 2, -4 }, Cam = { V(10, 3.2, 9.5), V(4.5, 2.4, 13), V(-2, 2.8, 13.4) }, Look = both },
+			Other = { Mm = 35, Hand = 0.8, Roll = { -2, 4 }, Cam = { V(-10, 2.6, 10.6), V(-3, 2.4, 13.4), V(5, 3, 12.6) }, Look = both } },
 		-- gold: up and up, the light running out over the plain
-		{ Len = 1.55, Hit = 0.5, Shot = { Mm = 24, Hand = 0.2, Ease = "In", Cam = { V(6, 9, 15), V(9, 30, 34), V(10, 66, 58) }, Look = { V(-1, 2, 0), V(0, 0, -10) } } },
+		{ Len = 1.55, Hit = 0.5, Shot = { Mm = 24, Hand = 0.2, Ease = "In", Cam = { V(6, 9, 15), V(9, 30, 34), V(10, 66, 58) }, Look = { V(-1, 2, 0), V(0, 0, -10) } },
+			Other = { Mm = 24, Hand = 0.2, Ease = "In", Cam = { V(-9, 9, 14), V(-13, 30, 32), V(-15, 64, 56) }, Look = { V(-1, 2, 0), V(0, 0, -10) } } },
 		-- rose: from the far end of the plain, the storm itself lit up
-		{ Len = 1.7, Hit = 0.6, Shot = { Mm = { 20, 22 }, Hand = 0.15, Cam = { V(-26, 9, 186), V(-17, 6.5, 146) }, Look = { V(0, 50, 0), V(0, 40, 0) } } },
+		{ Len = 1.7, Hit = 0.6, Shot = { Mm = { 20, 22 }, Hand = 0.15, Cam = { V(-26, 9, 186), V(-17, 6.5, 146) }, Look = { V(0, 50, 0), V(0, 40, 0) } },
+			Other = { Mm = { 20, 22 }, Hand = 0.15, Cam = { V(24, 10, 190), V(16, 7, 150) }, Look = { V(0, 50, 0), V(0, 40, 0) } } },
 	}
 	local first = 1
 	if n > 6 then -- a pet this rare races through the common colours
@@ -257,7 +290,7 @@ function M.New(env: any, short: boolean): any
 	end
 	for k = first, math.min(n, 6) do
 		local o = own[k]
-		shot(t, o.Shot)
+		shot(t, if (N // 2 + k) % 2 == 0 then o.Shot else o.Other)
 		knock(t + o.Hit, k, math.min(o.Hit - 0.04, 0.5))
 		t += o.Len
 	end
@@ -285,7 +318,7 @@ function M.New(env: any, short: boolean): any
 	local len = 0.95 + 0.13 * math.min(n, 7)
 	r.shakeAt, r.hushAt = t, t + len
 	shot(t, { Mm = { 34, 62 }, Ease = "In", Hand = 0.55, Roll = { 0, -5 }, Cam = { V(-2.6, 1.3, 9.8), V(-0.8, 1.9, 7.6) }, Look = core })
-	act(t, "peek", 0.35, "cover")
+	act(t, "peekFingers", 0.35, "cover")
 	cue(t, { Do = function()
 		env.Tremble(1)
 	end })
@@ -316,6 +349,7 @@ function M.hush(env: any, shots: { any }, cues: { any }, at: number, len: number
 	table.insert(cues, { At = at, Sfx = "Hush", Opts = { For = len, To = 0.03 }, Do = function()
 		env.Tremble(0.3)
 		env.Face("wince")
+		env.Mark("sweat")
 		env.Plain.Rain(0.35)
 	end })
 	table.insert(cues, { At = at + math.min(0.3, len * 0.4), Sfx = "Heartbeat", Opts = { Volume = 0.8, Pitch = 0.7, Over = true } })

@@ -2,9 +2,11 @@
 -- Epic: the cyclone. The cloud tears itself loose, rolls out on the plain and grows, storey on storey, into a violet cyclone
 -- three hundred studs tall that rips the fallen columns out of the ground. From inside, by lightning, something black as a
 -- house is seen riding round in it. Then two tears of light open in its flank, it is torn apart from within, and the pet
--- comes down like a bolt.
+-- comes down like a bolt, or out of the last piece of the storm (Exits).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
+local Exits = require(script.Parent:WaitForChild("Exits")) :: any
+local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
 local V = Vector3.new
@@ -53,7 +55,7 @@ function World.Prepare(env: any)
 			turn = 1.5 + 0.9 * Kit.rnd(i, 4), roll = 2 + 3 * Kit.rnd(i, 5) }
 	end
 	r.spiral = Hero.Floor(set, { "Spiral1", "Spiral2", "Spiral3", "Spiral4" }, RGB(88, 60, 164), RGB(178, 132, 255), -0.45, 0.09)
-	r.clouds = Hero.Clouds(set, { { -64, 30, -118, 1.2 }, { 22, 46, -176, 1.7 }, { 58, 24, -108, 0.9 }, { -18, 22, -216, 1.5 } }, RGB(176, 128, 236)) -- what is left of it drifts away
+	r.clouds = Hero.Clouds(set, { { -64, 30, -118, 1.2 }, { 22, 46, -176, 1.7 }, { 58, 24, -108, 0.9 }, { -18, 22, -216, 1.5 } }, Takes.Tone(env, RGB(176, 128, 236))) -- what is left of it drifts away
 	r.near = set:Piece("Drum", { World = "Shared", Scale = 0.5, Color = RGB(196, 184, 224) }) -- the one that goes by the lens
 	for i = 1, 3 do
 		r.bolts[i] = set:Piece("Bolt", { Scale = 0.95 + 0.25 * i, Color = RGB(196, 150, 255) })
@@ -78,6 +80,8 @@ function World.Prepare(env: any)
 	r.sparks = set:Stream("Sparks", V(50, 14, 40), { tex = T.ember, life = NumberRange.new(1.8, 3.2), size = FXKit.seq({ 0.3, 0.2, 0 }), alpha = FXKit.fade(0, 0.1, 0.5), speed = NumberRange.new(1, 4), accel = V(0, 1.6, 0), color = FXKit.cs(WHITE, LILAC, VIOLET), brightness = 2.4, shape = Enum.ParticleEmitterShape.Box })
 	r.trail = set:Stream("Comet", V(1.6, 1.6, 1.6), { tex = T.ember, life = NumberRange.new(0.3, 0.55), size = FXKit.seq({ 2.6, 1.2, 0 }), alpha = FXKit.fade(0, 0.05, 0.4), speed = NumberRange.new(2, 8), color = FXKit.cs(WHITE, LILAC, VIOLET), brightness = 2.6 })
 	env.Set.Preload({ "Thunder" })
+	Takes.Far(env)
+	Exits.Prepare(env, set, { Kind = "puff", Color = RGB(186, 130, 250), Clod = RGB(150, 128, 206), Land = "Strike", Hue = VIOLET, Bolts = LILAC })
 end
 
 function World.Film(env: any, short: boolean)
@@ -85,12 +89,13 @@ function World.Film(env: any, short: boolean)
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 23, 1, 35, 0.44)
 	local h1 = Kit.Hero(env, 9, 3, 35, 0.5)
-	local t0, tl = Kit.Two(env, -15, 3, 35, 1.24)
-	local t1 = Kit.Two(env, -6, 4, 35, 1.16)
+	local t0, tl = Kit.Two(env, 16, 3, 35, 1.24)
+	local t1 = Kit.Two(env, 7, 4, 35, 1.16)
 	local f0, fl = Kit.Face(env, V(5.6, 0.2, -6.6), 60, 0.75, V(0, -0.15, 0))
 	local f1 = Kit.Face(env, V(4.2, -0.4, -6), 68, 0.98)
+	local x = env.Either(1, -1)
 	local cues: { any } = {
-		{ "grow", 0, Act = { "brace2", 0.2 }, Gaze = function()
+		{ "grow", 0, Act = { env.Either("shieldFace", "brace2"), 0.2 }, Gaze = function()
 			return if (r.now or 0) < 1 then env.Cloud.Core() else V(12, 40, -86)
 		end, Do = function()
 			env.Plain.Rain(1)
@@ -137,7 +142,7 @@ function World.Film(env: any, short: boolean)
 			env.Face("wince")
 		end },
 		{ "cling", 0.1, Sfx = "RiserLong", Land = { "tear", 1.0 } },
-		{ "cling", 0.55, Act = { "awe", 0.35 }, Do = function()
+		{ "cling", 0.55, Act = { env.Either("mouthCovered", "awe"), 0.35 }, Do = function()
 			env.Face("awe")
 		end },
 		{ "tear", 0, Sfx = "HitGlass", Shake = { 1.2, 0.5 }, Do = function()
@@ -152,7 +157,7 @@ function World.Film(env: any, short: boolean)
 			env.Sfx("TornadoLoop", { Stop = true })
 			env.Wings("open")
 			env.Tremble(0)
-		end, Act = { "gustHit", 0.1 }, Sky = "Thunder", Light = { AFTER, 0.9 } },
+		end, Act = { "gustHit", 0.1 }, Sky = Takes.Sky(env, "Thunder"), Light = { Takes.Light(env, AFTER), 0.9 } },
 		{ "tear", 1.2, Sfx = "HitThunder1", Loose = true, Flash = { LILAC, 0.75 }, Do = function()
 			set:Fire("Rip", EYE + V(0, 95, 0), nil, 1)
 			env.Punch(0.14)
@@ -162,7 +167,7 @@ function World.Film(env: any, short: boolean)
 			if r.twin then
 				env.PetShow(false, r.twin)
 			end
-		end, Act = { "shade", 0.3 } },
+		end, Act = { env.Either("handsOnHead", "pointAtIt"), 0.3 } },
 		{ "strike", 0, Do = function()
 			env.PetShow(true)
 			env.PetAir(true)
@@ -170,10 +175,12 @@ function World.Film(env: any, short: boolean)
 		end, Sfx = "WhooshFast", Gaze = function()
 			return (r.petAt or P) + V(0, 1, 0)
 		end },
+		{ "strike", 0.42, Stay = true, Do = function()
+			env.Wings("fold")
+		end },
 		{ "strike", 0.42, Do = function()
 			env.PetAir(false)
-			env.Wings("fold")
-		end, Act = { "flinch", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.7 } },
+		end, Act = { "startleJump", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.7 } },
 		{ "strike", 0.42, Loose = true, Sfx = "HitThunder2", Flash = { LILAC, 0.28 }, Do = function()
 			local at = env.At(P + V(0, 0.3, 0))
 			set:Fire("Strike", CFrame.new(P + V(0, 0.4, 0)), VIOLET, 1.2)
@@ -186,30 +193,18 @@ function World.Film(env: any, short: boolean)
 			S.Wave(VIOLET, 1, 240)
 			env.Punch(0.12)
 		end },
-		{ "strike", 0.8, Act = { "awe", 0.3 }, Do = function()
-			env.PetPose("perk", 1.8)
-			env.Face("awe")
-		end },
-		{ "hero", 0.4, Sfx = "PetJoy", Act = { "laugh", 0.4 }, Do = function()
-			env.Face("laugh")
-		end },
-		{ "two", 0, Act = { "laugh", 0.35 }, Do = function()
-			env.AvatarAt(CFrame.lookAt(A + V(0, 0, -2), V(0, 0, -0.5))) -- a step behind the pet: it is the pet's picture
-			env.PetLook(Kit.Head(env))
-		end },
-		{ "two", 1.05, Do = function()
-			env.PetTrick()
-		end, Act = { "yes", 0.22 } },
-		{ "two", 1.8, Act = { "coo", 0.5 } },
+		{ "hero", 0.4, Sfx = "PetJoy" },
 	}
 	for _, at in FLASHES do
 		table.insert(cues, { "inside", at, Sfx = if at == FLASHES[1] or at == FLASHES[3] then "HitThunder1" else "HitThunder2", Opts = { Volume = 0.75 }, Shake = { 1, 0.3 } })
 	end
 	return PLAN:Film(env, short, {
 		Cards = "hero",
+		Exits = Exits,
+		Arrive = { "strike" },
 		Shots = {
 			grow = { Mm = { 30, 22 }, Hand = 0.7, Roll = { 0, -4 }, Cam = { V(-12.5, 1.4, 12), V(-14.5, 1.8, 15), V(-17, 2.4, 21) }, Look = { V(0, 3, -8), V(11, 34, -86), V(12, 56, -88) } },
-			tower = { Mm = 20, Hand = 0.35, Roll = { 4, -3 }, Cam = { V(-30, 2.6, 52), V(-23, 3.2, 70), V(-12, 4, 90) }, Look = { V(6, 74, -92), V(8, 92, -92) } },
+			tower = { Mm = 20, Hand = 0.35, Roll = { 4 * x, -3 * x }, Cam = if x > 0 then { V(-30, 2.6, 52), V(-23, 3.2, 70), V(-12, 4, 90) } else { V(30, 2.6, 44), V(22, 3, 58), V(10, 3.6, 74) }, Look = { V(6, 74, -92), V(8, 92, -92) } },
 			inside = { Mm = { 24, 20 }, Hand = 0.8, Roll = { -55, 35 }, Cam = { EYE + V(1, 5, 6), EYE + V(-2, 16, 4) }, Look = { EYE + V(4, 110, -20), EYE + V(-3, 140, -26) } },
 			cling = { Mm = { 60, 68 }, Hand = 0.9, Soft = 0.35, Cam = { f0, f1 }, Look = fl },
 			tear = { Grade = { Contrast = 0.12, Saturation = 0.06, In = 0.8 }, Mm = { 26, 22 }, Hand = 0.6, Cam = { V(-15, 2, 24), V(-17, 2.6, 30), V(-18, 3.4, 40) }, Look = { V(12, 84, -88), V(8, 72, -80) } },
@@ -352,12 +347,14 @@ function World.Step(env: any, film: any, dt: number)
 	S.Open(Kit.smooth(w, BURST - 0.05, AT.strike + 0.9), LILAC)
 	S.Still = false -- the only tier whose world begins inside the storm
 	S.Glow(VIOLET, 0.18 * Kit.smooth(w, 0.3, 1.4) * (1 - Kit.smooth(w, BURST, BURST + 0.5)) + 0.4 * lit)
-	S.Paint("Far", LILAC, Kit.smooth(w, BURST, AT.strike + 0.5))
+	S.Paint("Far", Takes.Tone(env, LILAC), Kit.smooth(w, BURST, AT.strike + 0.5))
 	S.Paint("Ground", RGB(150, 128, 206), 0.6 * Kit.smooth(w, BURST, AT.strike + 0.4))
 	S.Paint("Water", RGB(150, 110, 236), Kit.smooth(w, BURST, AT.strike + 0.4))
 
 	-- down like a bolt
-	if w >= AT.strike then
+	local own = not Exits.Step(env, set, w - AT.strike)
+	local land = if own then LAND else AT.strike + r.exit.Land
+	if own and w >= AT.strike then
 		local u = Kit.seg(w, AT.strike + 0.02, LAND)
 		local from = V(24, 74, -58)
 		local at = from:Lerp(P, u) + V(0, 7 * u * (1 - u), 0)
@@ -368,9 +365,9 @@ function World.Step(env: any, film: any, dt: number)
 		end
 		set:Put(r.trail, CFrame.new(at + V(0, env.PetSize.Y * 0.5, 0)))
 	end
-	set:Rate(r.trail, if w > AT.strike and w < LAND then 110 else 0)
+	set:Rate(r.trail, if own and w > AT.strike and w < LAND then 110 else 0)
 	Hero.Drift(env, set, r.clouds, w, Kit.smooth(w, BURST + 0.2, BURST + 1.4))
-	Hero.Run(env, set, r.spiral, w, Kit.smooth(w, LAND - 0.02, LAND + 0.4)) -- its strike lights the spiral the cyclone ground into the rock
+	Hero.Run(env, set, r.spiral, w, Kit.smooth(w, land - 0.02, land + 0.4)) -- its strike lights the spiral the cyclone ground into the rock
 	-- the player leans into it and is shoved back
 	local push = 1.6 * Kit.smooth(w, 0.3, AT.tower) + 1.4 * Kit.out(w, BURST, BURST + 0.6) - 3 * Kit.smooth(w, AT.strike - 0.02, AT.strike)
 	local A = env.Marks.Avatar
@@ -381,7 +378,7 @@ function World.Step(env: any, film: any, dt: number)
 	set:Put(r.dust, CFrame.new(EYE + V(0, 3, 0)))
 	set:Rate(r.dust, if w > 0.4 and torn == 0 and shot ~= "inside" then 16 else 0)
 	set:Put(r.sparks, CFrame.new(-2, 6, -8))
-	set:Rate(r.sparks, if w > LAND then 18 else 0)
+	set:Rate(r.sparks, if w > land then 18 else 0)
 	set:Flush()
 end
 

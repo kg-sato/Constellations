@@ -16,7 +16,8 @@
 --     Only = "Whole" | "Short", Loose = true (a Do that a skip may lose), Ahead = 0.1 (seconds before its moment: a new sky shows
 --     5 to 18 frames after it is asked for, so one that comes with a cut goes ahead of it, or behind something that hides it)
 --     Bed = the sound under it all, Music = { "CueWonder", "open", 1.25 } the film's music, its payoff on that second
---     Cards = the shot on which the name appears; the odds and the size follow 1.6 s and 3.65 s later
+--     Cards = the shot on which the name appears; 0.65 s later the odds set off, and the size waits until they have landed
+--     Exits + Arrive: see Exits.luau. What the two do with each other in `hero` and `two` is not in a world: Takes puts it in
 --     Faces = true: the face goes with every pose (awe, wince, laugh, else calm). Without it the copy of the player keeps the eyes
 --     it was made with, and those are shut when he blinked in that moment
 --   PLAN:Now(film, short, dt) -> w, shot, u    the whole-film second to pose the world for, the running shot, how far it is;
@@ -50,6 +51,7 @@ local Client = script.Parent.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Film = require(Client:WaitForChild("Cine"):WaitForChild("Film")) :: any
 local Art = require(script.Parent:WaitForChild("RareWorldArt")) :: any
+local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 
 local Kit = {}
 Kit.FX = FXKit
@@ -116,10 +118,17 @@ Plan.__index = Plan
 -- the face that goes with a pose
 local MOOD: { [any]: string } = {
 	gasp = "awe", awe = "awe", lookBack = "awe", lookBackGust = "awe", reach = "awe", reachOut = "awe", reachUp = "awe", touch = "awe", peek = "awe", leanIn = "awe", flail = "awe", lifted = "awe",
-	kneel = "awe", shade = "awe",
-	gustHit = "wince", flinch = "wince", shield = "wince", brace = "wince", brace2 = "wince", crouchPad = "wince",
-	greetLow = "laugh", greetHigh = "laugh", coo = "laugh", laugh = "laugh", fistPump = "laugh", proud = "laugh",
+	kneel = "awe", handsToCheeks = "awe", handsOnHead = "awe", mouthCovered = "awe", leanCurious = "awe", peekFingers = "awe", startleJump = "awe", backAway = "awe", kneesGiveWay = "awe", wipeEyes = "awe",
+	gustHit = "wince", flinch = "wince", shield = "wince", brace = "wince", brace2 = "wince", crouchPad = "wince", shieldFace = "wince",
+	greetLow = "laugh", greetHigh = "laugh", coo = "laugh", laugh = "laugh", fistPump = "laugh", proud = "laugh", joy = "laugh", yes = "laugh",
+	jumpForJoy = "laugh", fistPull = "laugh", bellyLaugh = "laugh", reachToPet = "laugh", hugPet = "laugh", hugSmall = "laugh", bowledOver = "laugh", clapping = "laugh", adoreIt = "laugh", pointAtIt = "laugh", openArms = "laugh",
 }
+
+-- an act of the player with the face that goes with it
+function Kit.Act(env: any, pose: any, seconds: number, add: any?)
+	env.Act(pose, seconds, add)
+	env.Face(MOOD[pose] or "calm")
+end
 
 function Kit.Plan(shots: { any }): any
 	local self = setmetatable({ List = shots, At = {}, AtShort = {}, Len = {}, LenShort = {}, Length = 0, Short = 0 }, Plan)
@@ -158,6 +167,7 @@ function Plan.NextKept(self: any, name: string): number
 end
 
 function Plan.Now(self: any, film: any, short: boolean, dt: number): (number, string, number)
+	self = self.Run or self
 	local T = film.T
 	self.over = if T >= (if short then self.Short else self.Length) - 1e-3 then (self.over or 0) + dt else 0
 	local name, u = self.List[1][1], 0
@@ -172,6 +182,24 @@ function Plan.Now(self: any, film: any, short: boolean, dt: number): (number, st
 end
 
 function Plan.Film(self: any, env: any, short: boolean, o: any): any
+	-- this film's version (Takes): its ending, and an exit in place of the world's own arrival, which may take another time
+	Takes.Dress(Kit, env, o)
+	local lengths = if o.Exits then o.Exits.Dress(env, o) else nil
+	local own = if short then self.Short else self.Length
+	self.Run = nil
+	if lengths then
+		local list = {}
+		for _, s in self.List do
+			local len = lengths[s[1]]
+			if len then
+				table.insert(list, { s[1], len[1], len[2] })
+			elseif len == nil then
+				table.insert(list, s)
+			end
+		end
+		self.Run = Kit.Plan(list)
+		self = self.Run
+	end
 	local shots, cues, slow = {}, {}, {}
 	for _, s in self.List do
 		local at = if short then self.AtShort[s[1]] else self.At[s[1]]
@@ -243,7 +271,7 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 				end
 				if c.Act then
 					env.Act(c.Act[1], c.Act[2], c.Act[3])
-					if o.Faces then
+					if o.Faces or c.Mood then
 						env.Face(MOOD[c.Act[1]] or "calm")
 					end
 				end
@@ -266,8 +294,8 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 	end
 	if o.Cards then
 		local at = (if short then self.AtShort[o.Cards] else self.At[o.Cards]) + 0.15
-		for i, beat in { "Name", "Odds", "Size" } do
-			table.insert(cues, { At = at + ({ 0, 1.6, 3.65 })[i], Do = function()
+		for i, beat in { "Name", "Odds" } do
+			table.insert(cues, { At = at + 0.65 * (i - 1), Do = function()
 				env.Card(beat)
 			end })
 		end
@@ -278,7 +306,8 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 	table.sort(cues, function(a: any, b: any)
 		return if a.At == b.At then a.Order < b.Order else a.At < b.At
 	end)
-	return { Shots = shots, Cues = cues, Slow = slow }
+	local length = if short then self.Short else self.Length
+	return { Shots = shots, Cues = cues, Slow = slow, Length = length, Shift = length - own }
 end
 
 -- sky and light -----------------------------------------------------------------------------------------------------------
@@ -552,9 +581,92 @@ function Set.Lamp(self: any, range: number, color: Color3, bright: number): any
 	return { Part = p, Light = l, Pivot = Vector3.zero, Hidden = true, K = 1, Size = Vector3.one }
 end
 
+-- (owner, 2026-12-22: "Make sure that the artstyle for everything is the same, The blocky cartoon one of the clouds"): the films'
+-- light comes in blocks (tools/art/reveal_sparks.py), as big and as bright as the round pictures were. A spark is a cube in the same
+-- halo, a line or a gust is a row of blocks, a ring on the ground, a petal and a feather are laid of blocks, a bubble is a plain cube. Smoke and dust are
+-- pictures of block cloud already
+local FT = FXKit.T
+local BLOCKS: { [string]: any }, PUFFS: { [string]: number } = {}, {}
+local function swap(names: { string }, to: string?, k: number, sheet: boolean?, squash: number?)
+	for _, name in names do
+		if FT[name] and to then
+			BLOCKS[FT[name]] = { Tex = to, K = k, Sheet = sheet, Squash = squash }
+		end
+	end
+end
+swap({ "ember" }, FXKit.tex("vfx_cubeglow_fb"), 1, true)
+swap({ "glow" }, FXKit.tex("vfx_cubeglow_fb"), 1.3, true) -- its halo is the smaller one
+swap({ "bubble" }, FT.cubes, 0.75, true)
+swap({ "line", "streak" }, FXKit.tex("vfx_cubestreak"), 1)
+swap({ "wisp" }, FXKit.tex("vfx_cubestreak"), 1, nil, 0.7) -- a gust is a longer and thinner row
+swap({ "ring", "ringHd" }, FXKit.tex("vfx_cubering"), 1)
+swap({ "petal" }, FXKit.tex("vfx_cubepetal"), 1)
+swap({ "feather" }, FXKit.tex("vfx_cubefeather"), 1)
+for name, share in { smoke = 0.5, dust = 0.65 } do -- a block cloud is solid where the soft one let most of the light through: fewer of them cover as much
+	if FT[name] then
+		PUFFS[FT[name]] = share
+	end
+end
+local function mapped(s: NumberSequence, fn: (number) -> number, spread: number): NumberSequence
+	local kp = {}
+	for i, p in s.Keypoints do
+		kp[i] = NumberSequenceKeypoint.new(p.Time, fn(p.Value), p.Envelope * spread)
+	end
+	return NumberSequence.new(kp)
+end
+local function blocky(spec: any, day: boolean): any
+	local to = BLOCKS[spec.tex or ""]
+	if to then
+		local s = table.clone(spec)
+		s.tex, s.book, s.grid = to.Tex, if to.Sheet then "pick" else nil, if to.Sheet then 2 else nil
+		s.size = mapped(spec.size, function(v: number): number
+			return v * to.K
+		end, to.K)
+		if not to.Sheet then
+			s.rot = if spec.orient == Enum.ParticleOrientation.VelocityParallel then NumberRange.new(-90) else spec.rot -- a row's head is at the top of its picture: turned so, it leads
+			s.squash = if to.Squash then FXKit.seq({ to.Squash }) else spec.squash
+		elseif spec.orient then
+			s.rot, s.squash = NumberRange.new(0), FXKit.seq({ 1.3 })
+		else
+			s.rot, s.spin = nil, spec.spin or NumberRange.new(-220, 220)
+		end
+		return s
+	elseif PUFFS[spec.tex or ""] then
+		local s = table.clone(spec)
+		s.light = math.min(spec.light or 1, if day then 0.1 else 0.2) -- (more, and its blocks run together in one white)
+		local kp, all = {}, (spec.color or ColorSequence.new(Color3.new(1, 1, 1))).Keypoints
+		for i, p in all do -- it begins nearer to the tint it ends in: the shading of its blocks shows
+			kp[i] = ColorSequenceKeypoint.new(p.Time, p.Value:Lerp(all[#all].Value, 0.4):Lerp(Color3.new(), if day then 0.14 else 0.05))
+		end
+		s.color = ColorSequence.new(kp)
+		return s
+	end
+	return spec
+end
+
+-- in a film at double speed its particles live at double speed too: their smoke does not stand before the next picture
+local function quick(spec: any, k: number): any
+	if k == 1 then
+		return spec
+	end
+	local s = table.clone(spec)
+	local function times(r: NumberRange?, by: number): NumberRange?
+		return if r then NumberRange.new(r.Min * by, r.Max * by) else nil
+	end
+	s.life, s.speed, s.spin = times(spec.life, 1 / k), times(spec.speed, k), times(spec.spin, k)
+	s.drag, s.accel = if spec.drag then spec.drag * k else nil, if spec.accel then spec.accel * k * k else nil
+	return s
+end
+
 -- a named burst: a list of layers, or one layer of FXKit.recipe
 function Set.Burst(self: any, name: string, layers: any)
-	self.Bursts[name] = FXKit.burst(self.Folder, name, FXKit.layers(layers))
+	local list = {}
+	local rate = self.Env.Rate or 1
+	for i, l in FXKit.layers(layers) do
+		list[i] = if l.flash and l.spec.tex == FT.glow then l -- (a flash is light, no thing)
+			else { n = math.ceil(l.n * (PUFFS[l.spec.tex or ""] or 1)), tint = l.tint, flash = l.flash, spec = quick(blocky(l.spec, self.Env.Tier <= 3), rate) }
+	end
+	self.Bursts[name] = FXKit.burst(self.Folder, name, list)
 	for _, l in self.Bursts[name].layers do
 		table.insert(self.Emitters, l.e)
 	end
@@ -580,14 +692,15 @@ end
 function Set.Stream(self: any, name: string, size: Vector3, spec: any): any
 	local p = self:Part("Stream" .. name, size, nil, { Transparency = 1 })
 	spec.rate = spec.rate or 0
-	local e = FXKit.emitter(p, spec)
+	local rate = self.Env.Rate or 1
+	local e = FXKit.emitter(p, quick(blocky(spec, self.Env.Tier <= 3), rate))
 	table.insert(self.Emitters, e)
-	return { Part = p, Emitter = e, Pivot = Vector3.zero, Hidden = true, K = 1, Size = size }
+	return { Part = p, Emitter = e, Pivot = Vector3.zero, Hidden = true, K = 1, Size = size, Share = rate * (PUFFS[spec.tex or ""] or 1) }
 end
 
 function Set.Rate(self: any, stream: any, rate: number)
 	local e: ParticleEmitter = stream.Emitter
-	local r = math.floor(rate * FXKit.DeviceScale * (if self.Env.Calm then 0.4 else 1) + 0.5)
+	local r = math.floor(rate * (stream.Share or 1) * FXKit.DeviceScale * (if self.Env.Calm then 0.4 else 1) + 0.5)
 	if e.Rate ~= r then
 		e.Rate = r
 		e.Enabled = r > 0
@@ -931,8 +1044,9 @@ end
 function Kit.Hero(env: any, yaw: number, pitch: number, mm: number, share: number): (Vector3, Vector3)
 	local size: Vector3 = env.PetSize
 	local high = math.max(math.max(size.Y, math.max(size.X, size.Z) * 0.62) / share, (math.abs(env.Marks.Avatar.X - env.Marks.Pet.X) + 2.8) / 0.8) -- never so near that the edge cuts the player
-	local look = env.Marks.Pet + Vector3.new(0, 0.12 * high, 0)
-	local cam = look + from(yaw, pitch) * (mm * high / 24)
+	local tall = if env.Tier <= 6 then (env.Avatar.Height + 0.6) / 0.6 else 0 -- nor so near a small pet that the player loses his head: he acts
+	local look = env.Marks.Pet + Vector3.new(0, if tall > high then 0.15 * tall else 0.12 * high, 0)
+	local cam = look + from(yaw, pitch) * (mm * math.max(high, tall) / 24)
 	return Vector3.new(cam.X, math.max(cam.Y, 0.5), cam.Z), look
 end
 
@@ -995,20 +1109,16 @@ function Kit.Face(env: any, dir: Vector3, mm: number, share: number, look: Vecto
 	end
 end
 
--- the player's joy in the last pictures (RevealDouble's joints and signs, degrees). The lens stands on the player's right there: the
--- far arm goes up and the near one stays low, else the sleeve hides the face
+-- a pose of a world's own (RevealDouble's joints and signs, degrees)
 local function act(p: { [string]: Vector3 }): { [string]: Vector3 }
 	for k, v in p do
 		p[k] = v * math.rad(1)
 	end
 	return p
 end
-Kit.Hurrah = act({ Waist = Vector3.new(8, 8, 0), Neck = Vector3.new(16, 0, 0), LArm = Vector3.new(142, 0, -6), RArm = Vector3.new(-14, 0, 30), LElbow = Vector3.new(4, 0, 0), RElbow = Vector3.new(40, 0, -40), LKnee = Vector3.new(-6, 0, 0), RKnee = Vector3.new(-6, 0, 0) })
-Kit.Wide = act({ Waist = Vector3.new(14, 0, 0), Neck = Vector3.new(24, 0, 0), LArm = Vector3.new(112, 0, -24), RArm = Vector3.new(-26, 0, 22), LElbow = Vector3.new(10, 0, 0), RElbow = Vector3.new(10, 0, 0), LLeg = Vector3.new(-4, 0, -12), RLeg = Vector3.new(-4, 0, 12), LKnee = Vector3.new(-8, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
-Kit.Pump = act({ Waist = Vector3.new(6, 8, 0), Neck = Vector3.new(12, 0, 0), LArm = Vector3.new(84, 0, -6), RArm = Vector3.new(-10, 0, 46), LElbow = Vector3.new(74, 0, 0), RElbow = Vector3.new(14, 0, -86), LKnee = Vector3.new(-8, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
 -- the far hand held out, palm up, for something that comes down to it
 Kit.Catch = act({ Waist = Vector3.new(4, 8, 0), Neck = Vector3.new(8, 0, 0), LArm = Vector3.new(78, 0, 14), RArm = Vector3.new(4, 0, 12), LElbow = Vector3.new(26, 0, 0), RElbow = Vector3.new(22, 0, 0), LLeg = Vector3.new(10, 0, -6), RLeg = Vector3.new(-8, 0, 6), LKnee = Vector3.new(-12, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
-MOOD[Kit.Hurrah], MOOD[Kit.Wide], MOOD[Kit.Pump], MOOD[Kit.Catch] = "laugh", "laugh", "laugh", "awe"
+MOOD[Kit.Catch] = "awe"
 
 -- the player's right hand, or the left one, as it is posed now, set space
 function Kit.Hand(env: any, left: boolean?): Vector3

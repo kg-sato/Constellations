@@ -17,7 +17,7 @@ local PLAN = Kit.Plan({
 	{ "breath", 0.8 },
 	{ "burn", 2.1, 2.0 },
 	{ "hero", 2.7, 2.6 },
-	{ "two", 2.8, 2.8 },
+	{ "two", 3.3, 2.8 },
 })
 local AT = PLAN.At
 local LAND = AT.fall + 2.05 -- the sun reaches the edge of the world
@@ -122,7 +122,6 @@ function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
-	local head = Kit.Head(env)
 	local two, twoLook = Kit.Two(env, -5, -4.4, 28, Kit.Room(env))
 	-- the lens arrives as the chariot did: it races in over the burning cracks, brakes hard and rocks back once
 	local hero, heroLook = Kit.Track(env, function(): number
@@ -136,13 +135,14 @@ function World.Film(env: any, short: boolean)
 	local face1 = Kit.Face(env, V(4.8, -0.2, -8), 65, 0.62)
 	r.behind = { hero = Kit.Behind(env, (Kit.Hero(env, 9, -4.6, 24, 0.46))), two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedForge",
 		Music = { "CueEpic", "burn", 1.15 },
 		Shots = {
-			fall = { Cam = { V(-96, 7, 170), V(-46, 24, 236) }, Look = { V(20, 300, -700), V(0, 160, -800) }, Mm = { 22, 20 }, Hand = 0.2, Roll = { 3, 0 } },
+			fall = { Cam = { V(-96 * x, 7, 170), V(-46 * x, 24, 236) }, Look = { V(20 * x, 300, -700), V(0, 160, -800) }, Mm = { 22, 20 }, Hand = 0.2, Roll = { 3 * x, 0 } },
 			horses = { Cam = { A + V(6, 1.4, 46), A + V(4, 2, 40) }, Look = { V(4, 44, -420), V(2, 30, -260) }, Mm = { 70, 60 }, Hand = 0.35, Soft = 0.25, Focus = V(0, 30, -400) },
 			wheels = { Cam = { A + V(5, 1.5, 13), A + V(8, 2.6, 10) }, Look = { V(0, 46, -90), V(-20, 40, -60) }, Mm = 18, Roll = { 0, 9 }, Hand = 0.8, Blend = 0.16 },
 			shield = { Cam = { face0, face1 }, Look = faceLook, Mm = 65, Soft = 0.7, Hand = 0.5 },
@@ -163,7 +163,7 @@ function World.Film(env: any, short: boolean)
 			{ "fall", 0, Sky = "Solar" }, -- a sky needs a moment to show: the storm still hides it
 			{ "fall", 0.7, Loose = true, Flash = { GOLD, 0.5 } },
 			{ "fall", 0.7, Sfx = "HitMagic", Shake = { 0.6, 1.2 } },
-			{ "fall", 1.6, Act = { "brace", 0.3 } },
+			{ "fall", 1.6, Act = { env.Either("brace", "backAway"), 0.3 } },
 			{ "fall", 2.05, Sfx = "HitBraam", Shake = { 2.6, 1.1 }, Loose = true, Do = function()
 				local edge = {}
 				for i, x in { 0, -1, 1, -2, 2 } do -- it runs out from under the sun to both sides
@@ -227,23 +227,16 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "burn", 1.7, Do = function()
 				env.PetAir(false)
-			end, Act = { "fistPump", 0.4 } },
+			end, Act = { env.Either("fistPull", "openArms"), 0.4 } },
 			{ "burn", 1.7, Loose = true, Sfx = "HitCrater", Opts = { Volume = 0.6 }, Do = function()
 				set:Fire("Land", CFrame.new(P), GOLD, 1.3)
 			end },
-			{ "hero", 0, Act = { "stand", 0.4 }, Gaze = function()
-				return Kit.PetMid(env)
-			end, Do = function()
-				env.PetPose("perk", 2)
+			{ "hero", 0, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
 			end },
 			{ "hero", 0, Sfx = "WhooshBig" },
 			{ "hero", 0.5, Loose = true, Sfx = "HitCrater", Opts = { Volume = 0.35 }, Shake = { 0.6, 0.4 } },
 			{ "hero", 0.9, Sfx = "PetJoy" },
-			{ "two", 0, Act = { Kit.Hurrah, 0.4 }, Do = function()
-				env.PetLook(head)
-			end },
-			{ "two", 1.4, Act = { "stand", 0.5 } },
 		},
 	})
 end

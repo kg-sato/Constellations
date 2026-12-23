@@ -263,6 +263,66 @@ function LuckMath.FormatOneIn(n: number): string
 	return tostring(n)
 end
 
+-- 2026-12-22 (owner: "Have a slow / count up reveal(integers only) for the 1 in x counter for the pets"): the whole number
+-- with commas that a reveal counts in: 5, 2,500, 5,000,000
+function LuckMath.WholeOneIn(n: number): string
+	local s = string.format("%.0f", if n == n then math.clamp(math.floor(n + 0.5), 1, 1e15) else 1)
+	local more
+	repeat
+		s, more = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2")
+	until more == 0
+	return s
+end
+
+-- that count: every number it shows and the second it comes at, and how long it all takes (1 in 5 1.5 s, 1 in 1,000 3.6 s,
+-- millions 6 s). Number by number at first, then in leaps that grow and shrink again, number by number once more up to a place
+-- where it seems to stop; a breath later it races on and lands on n
+function LuckMath.CountSteps(n: number): ({ { At: number, N: number } }, number)
+	n = if n == n then math.clamp(math.floor(n + 0.5), 1, 1e15) else 1
+	if n == 1 then
+		return { { At = 0, N = 1 } }, 0
+	end
+	local seconds = math.clamp(1.5 + 0.9 * math.log10(n / 5), 1.5, 6)
+	local rest = if n <= 10 then n - 1 else math.ceil(0.72 * n) -- where it seems to stop
+	local list, o = { 1 }, 1
+	while o <= (rest - 1) / 2 do -- the way down to the rest is the way up from 1, mirrored
+		table.insert(list, 1 + o)
+		if rest - o ~= 1 + o then
+			table.insert(list, rest - o)
+		end
+		o = if o < 6 then o + 1 else math.ceil(o * 1.5)
+	end
+	if rest > 1 then
+		table.insert(list, rest)
+	end
+	table.sort(list)
+	local steps: { { At: number, N: number } }, at = {}, 0
+	local function gap(i: number): number -- slow, quicker with every step, never too quick to be seen
+		return math.max(0.3 * 0.85 ^ (i - 1), 0.045)
+	end
+	for i, v in list do
+		if i > 1 then
+			at += math.max(gap(i - 1), gap(#list + 1 - i))
+		end
+		table.insert(steps, { At = at, N = v })
+	end
+	at += 0.45 + 0.06 * math.log10(n) -- the breath
+	if n > 10 then
+		for _, u in { 0.12, 0.3, 0.55, 0.8 } do
+			local v = math.floor(rest + (n - rest) * u)
+			if v > steps[#steps].N and v < n then
+				table.insert(steps, { At = at, N = v })
+				at += 0.05
+			end
+		end
+	end
+	table.insert(steps, { At = at, N = n })
+	for _, s in steps do
+		s.At *= seconds / at
+	end
+	return steps, seconds
+end
+
 -- Odds display rounding: >= 4 decimals past the first non-zero digit (GDD 6D.2), as a percent string.
 function LuckMath.FormatChance(p: number): string
 	local pct = p * 100

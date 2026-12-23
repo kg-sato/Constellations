@@ -21,7 +21,7 @@ local PLAN = Kit.Plan({
 	{ "bow", 2.8 },
 	{ "pour", 2.2, 2.2 },
 	{ "hero", 2.7, 2.7 },
-	{ "two", 2.8, 2.8 },
+	{ "two", 4.7, 3.25 },
 })
 local AT = PLAN.At
 local HALT = AT.stop + 1.5 -- the world stops
@@ -126,7 +126,7 @@ function World.Prepare(env: any)
 	set:Burst("Wake", { -- the first breath
 		{ n = 1, flash = true, spec = { tex = T.flare, life = NumberRange.new(0.36), size = FXKit.seq({ 10, 40, 14 }), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.hot(TEAL) } },
 		{ n = 56, spec = { tex = T.star4, life = NumberRange.new(1.2, 2.8), size = FXKit.seq({ 0.3, 1.6, 0.8, 0 }), alpha = FXKit.fade(0, 0.05, 0.5), speed = NumberRange.new(24, 90), drag = 1.8, color = FXKit.cs(PALE, TEAL), brightness = 2.4, spin = NumberRange.new(-90, 90) } },
-		{ n = 7, spec = { tex = T.wisp or T.nebula, life = NumberRange.new(1, 1.7), size = FXKit.seq({ 6, 17, 23 }), alpha = FXKit.fade(0.7, 0.1, 0.5), speed = NumberRange.new(18, 44), drag = 1.6, color = FXKit.cs(TEAL, DEEP) } }, -- thin: a pale pet must stand out against them
+		{ n = 7, spec = { tex = T.wisp or T.nebula, life = NumberRange.new(1, 1.7), size = FXKit.seq({ 6, 17, 23 }), alpha = FXKit.fade(0.7, 0.1, 0.5), speed = NumberRange.new(18, 44), drag = 1.6, orient = Enum.ParticleOrientation.VelocityParallel, color = FXKit.cs(TEAL, DEEP) } }, -- thin: a pale pet must stand out against them
 	})
 	set:Burst("Splashes", { { n = 14, spec = { tex = T.spark, life = NumberRange.new(0.3, 0.6), size = FXKit.seq({ 0.5, 0.3, 0 }), alpha = FXKit.fade(0.1, 0.05, 0.4), speed = NumberRange.new(8, 22), accel = V(0, -60, 0), spread = Vector2.new(40, 40), color = FXKit.cs(PALE), brightness = 1.2 } } })
 	set:Burst("Land", FXKit.recipe.impact(8, 0.8))
@@ -159,6 +159,7 @@ function World.Film(env: any, short: boolean)
 	r.behind = { hero = Kit.Behind(env, hero1, hero0), two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
 	local far = V(P.X * 0.6, 210, -380)
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -168,7 +169,7 @@ function World.Film(env: any, short: boolean)
 			blink = { Cam = { blink0, blink1 }, Look = blinkLook, Mm = 75, Soft = 0.65, Hand = 0.08 },
 			crack = { Cam = { A + V(-3, 1.2, 14), A + V(-5, 1.6, 17) }, Look = { V(20, 90, -200), V(110, 300, -470) }, Mm = { 24, 18 }, Hand = 0.12 },
 			fall = { Cam = { A + V(6, 1.4, 24), A + V(2, 2.4, 34) }, Look = { V(90, 290, -430), V(0, 120, -430) }, Mm = 17, Hand = 0.3, Roll = { 5, -3 } },
-			void = { Cam = { V(20, 20, 172), V(8, 24, 196) }, Look = V(0, 34, -60), Mm = 22, Ease = "Linear" },
+			void = { Cam = { V(20 * x, 20, 172), V(8 * x, 24, 196) }, Look = V(0, 34, -60), Mm = 22, Ease = "Linear" },
 			eye = { Cam = { A + V(5.4, 2.4, 16), A + V(5.4, 2.8, 18) }, Look = { V(66, 128, -480), V(66, 140, -480) }, Mm = 24, Ease = "Linear" },
 			bow = { Cam = { V(-15, 5, 136), V(-9, 3.8, 76) }, Look = { far, V(P.X * 0.5, 96, -250) }, Mm = { 19, 20 }, Hand = 0.1 },
 			pour = { Cam = { P + V(-12, 1.8, 30), P + V(6, 2.8, 25) }, Look = { mid + V(0, 26, -30), mid + V(0, 3, -4), mid + V(0, 1.5, 0) }, Mm = { 20, 28 }, Hand = 0.2 },
@@ -210,7 +211,7 @@ function World.Film(env: any, short: boolean)
 			{ "blink", 1.0, Loose = true, Sfx = "CrystalRing", Opts = { Over = true }, Do = function()
 				set:Fire("Touch", r.dropAt or head)
 			end },
-			{ "crack", 0, Act = { "awe", 0.5 }, Gaze = V(120, 330, -470), Sfx = "HitGlass", Opts = { Volume = 0.6, Speed = 0.6 }, Do = function()
+			{ "crack", 0, Act = { env.Either("awe", "backAway"), 0.5 }, Gaze = V(120, 330, -470), Sfx = "HitGlass", Opts = { Volume = 0.6, Speed = 0.6 }, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.35)))
 				env.Plain.Show(false, "Storm")
 				env.Plain.Show(false, "Far")
@@ -220,7 +221,7 @@ function World.Film(env: any, short: boolean)
 			{ "crack", 0.55, Sfx = "HitGlass", Opts = { Speed = 0.8 }, Shake = { 0.5, 0.3 } },
 			{ "crack", 1.0, Sfx = "HitGlass", Opts = { Speed = 0.65, Volume = 1.2 }, Shake = { 0.9, 0.5 } },
 			{ "crack", 1.45, Sfx = "HitGlass", Opts = { Speed = 0.5, Volume = 1.3 }, Shake = { 1.4, 0.5 } },
-			{ "fall", 0, Sfx = "HitBraam", Gap = true, Shake = { 1.6, 1.2 }, Act = { "gasp", 0.3 } },
+			{ "fall", 0, Sfx = "HitBraam", Gap = true, Shake = { 1.6, 1.2 }, Act = { env.Either("gasp", "handsOnHead"), 0.3 } },
 			{ "fall", 0.5, Sfx = "WhooshBig", Opts = { Speed = 0.6 } },
 			{ "fall", 1.0, Loose = true, Sfx = "HitCrater", Shake = { 2, 0.6 }, Do = function()
 				set:Fire("Ground", V(160, 0, -400), nil, 1)
@@ -284,17 +285,10 @@ function World.Film(env: any, short: boolean)
 				end
 				set:FireAll("Splashes", places)
 			end },
-			{ "hero", 0, Act = { "stand", 0.4 }, Do = function()
-				env.PetPose("stand", 2)
-				env.PetLook(head)
+			{ "hero", 0, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
 			end },
 			{ "hero", 0.6, Sfx = "PetJoy" },
-			{ "two", 0, Act = { "coo", 0.6 } },
-			{ "two", 0.7, Do = function()
-				env.PetPose("nuzzle", 1.8)
-			end },
-			{ "two", 1.8, Act = { "proud", 0.6 } },
 		},
 	})
 end

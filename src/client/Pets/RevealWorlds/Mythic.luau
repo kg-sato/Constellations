@@ -20,7 +20,7 @@ local PLAN = Kit.Plan({
 	{ "tiny", 1.7 },
 	{ "fall", 1.3, 1.1 },
 	{ "hero", 1.9, 1.5 },
-	{ "two", 2.5, 2.2 },
+	{ "two", 3.5, 3 },
 })
 local AT = PLAN.At
 local DARK = AT.eclipse + 1.25 -- the disc is whole
@@ -104,13 +104,14 @@ function World.Film(env: any, short: boolean)
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 15, -1, 26, 0.42)
 	local h1 = Kit.Hero(env, 4, 0.5, 26, 0.5)
-	local t0, tl = Kit.Two(env, -12, 0, 26, 1.24)
-	local t1 = Kit.Two(env, -4, 1.5, 26, 1.16)
+	local t0, tl = Kit.Two(env, 14, 0, 26, 1.24)
+	local t1 = Kit.Two(env, 5, 1.5, 26, 1.16)
 	local f0, fl = Kit.Face(env, V(-3.6, -0.6, -8.6), 66, 0.78, V(0, -0.1, 0))
 	local f1 = Kit.Face(env, V(-2.5, -0.4, -7.4), 78, 1.05)
 	local look = function()
 		return r.shadeAt or V(0, 90, -300)
 	end
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Shots = {
@@ -120,7 +121,7 @@ function World.Film(env: any, short: boolean)
 			face = { Mm = { 66, 78 }, Hand = 0.3, Soft = 0.4, Cam = { f0, f1 }, Look = fl },
 			descend = { Mm = { 28, 38 }, Hand = 0.2, Cam = { V(-15.6, 1.5, 19), V(-14.4, 1.8, 16) }, Look = { V(4, 146, -300), V(2, 60, -236) } },
 			wings = { Mm = { 32, 20 }, Hand = 0.35, Cam = { V(3, 5.5, 22), V(2, 9, 35), V(0, 15, 54) }, Look = { V(0, 52, -236), V(0, 54, -236), V(0, 80, -236) } },
-			tiny = { Mm = 20, Hand = 0.15, Cam = { V(-30, 20, 118), V(-44, 30, 160) }, Look = { V(0, 56, -160), V(0, 62, -200) } },
+			tiny = { Mm = 20, Hand = 0.15, Cam = if x > 0 then { V(-30, 20, 118), V(-44, 30, 160) } else { V(26, 22, 112), V(10, 34, 160) }, Look = { V(0, 56, -160), V(0, 62, -200) } }, -- (a column stands further out on that side)
 			fall = { Mm = { 34, 28 }, Hand = 0.8, Soft = 0.06, Cam = { V(7.6, 1.1, 15), V(8.4, 1.6, 19) }, Look = { V(0, 9, -10), V(-0.8, 3, 0) } },
 			hero = { Mm = 26, Hand = 0.1, Ease = "Out", Cam = { h0, h1 }, Look = hl + V(0, 0.35, 0) },
 			two = { Mm = 26, Hand = 0.08, Ease = "Out", Cam = { t0, t1 }, Look = tl + V(0, 0.3, 0) },
@@ -150,7 +151,7 @@ function World.Film(env: any, short: boolean)
 			{ "eclipse", 0, Sfx = "RiserShort", Opts = { Land = 1.25 }, Do = function()
 				Kit.OpenView(env, 104) -- nothing stands before the sun
 			end },
-			{ "eclipse", 0.2, Gaze = SUN, Act = { "shade", 0.4 }, Sfx = "WhooshLow", Do = function()
+			{ "eclipse", 0.2, Gaze = SUN, Act = { env.Either("mouthCovered", "peekFingers"), 0.4 }, Sfx = "WhooshLow", Do = function()
 				env.Face("awe")
 			end },
 			{ "eclipse", 0.45, Light = { TOTAL, 0.75 } },
@@ -197,7 +198,7 @@ function World.Film(env: any, short: boolean)
 					env.PetShow(true, r.twin)
 				end
 			end },
-			{ "wings", 0.7, Sfx = "FireWings", Light = { EMBER, 0.5 }, Shake = { 2.6, 1.1 }, Act = { "shade", 0.2 }, Do = function()
+			{ "wings", 0.7, Sfx = "FireWings", Light = { EMBER, 0.5 }, Shake = { 2.6, 1.1 }, Act = { env.Either("backAway", "handsOnHead"), 0.2 }, Do = function()
 				env.Wings("open")
 			end },
 			{ "wings", 0.7, Sfx = "WingUnfurl", Loose = true, Flash = { FIRE, 0.4 }, Do = function()
@@ -222,13 +223,13 @@ function World.Film(env: any, short: boolean)
 				env.PetBlack(true, GOLD) -- it dives as the black thing it was: red light would paint a blue pet green
 				env.PetPose("lean", 1)
 				env.Wings("cover")
-			end, Act = { "shade", 0.15 }, Gaze = function()
+			end, Act = { "shieldFace", 0.15 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end, Sfx = "WhooshBy" },
 			{ "fall", 0.72, Do = function()
 				env.PetAir(false)
 				env.PetBlack(false)
-			end, Act = { "flinch", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.8 } },
+			end, Act = { env.Either("startleJump", "flinch"), 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.8 } },
 			{ "fall", 0.72, Loose = true, Sfx = "HitBoom", Flash = { RGB(255, 226, 196), 0.2 }, Do = function()
 				set:Fire("Land", P + V(0, 0.4, 0), nil, 1.2)
 				env.Stage.Shockwave(env.At(P + V(0, 0.3, 0)), FIRE, 36, 0.7)
@@ -240,16 +241,8 @@ function World.Film(env: any, short: boolean)
 				env.Wings("fold")
 				env.PetPose("perk", 2)
 			end },
-			{ "hero", 0.4, Sfx = "PetJoy", Act = { "laugh", 0.4 }, Do = function()
-				env.Face("laugh")
-			end },
-			{ "two", 0, Act = { "proud", 0.4 }, Do = function()
-				env.PetLook(Kit.Head(env))
-			end },
-			{ "two", 1.05, Do = function()
-				env.PetTrick()
-			end, Act = { "yes", 0.22 }, Sfx = "PetJoy" },
-			{ "two", 1.9, Act = { "coo", 0.5 } },
+			{ "hero", 0.4, Sfx = "PetJoy" },
+			{ "two", 1.05, Sfx = "PetJoy" },
 		},
 	})
 end
@@ -367,8 +360,7 @@ function World.Step(env: any, film: any, dt: number)
 	set:Rate(r.trail, if w > AT.fall and w < LAND then 80 else 0)
 	-- the wingbeat shoves the player back; it is at its place again for the pet
 	local push = 2.6 * Kit.out(w, BEAT, BEAT + 0.5) * (1 - Kit.smooth(w, AT.fall - 0.02, AT.fall))
-	-- in the last picture it stands a step behind the pet
-	env.AvatarAt(if shot == "two" then CFrame.lookAt(A + V(0, 0, -2), V(0, 0, -0.5)) else CFrame.lookAt(A, if w < AT.fall then V(0, 0, -30) else V(0, 0, 0)) * CFrame.new(0, 0, push))
+	env.AvatarAt(CFrame.lookAt(A, if w < AT.fall then V(0, 0, -30) else V(0, 0, 0)) * CFrame.new(0, 0, push))
 
 	r.lamp.Light.Brightness = if shot == "face" then 2.4 + 0.5 * math.sin(w * 17) elseif w > AT.corona then 1 else 0
 	set:Put(r.lamp, CFrame.new(Kit.Head(env, 0.9) + (if shot == "face" then V(-3, 1, -5) else V(3, 1, -6))))

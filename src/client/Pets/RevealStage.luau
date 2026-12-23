@@ -6,7 +6,7 @@
 --   Begin(tier, reduced)            pools recycled past the falling player: vertical speedlines, constellations (Day 13,
 --                                   they were cloud chunks; gold for Legendary, violet for Mythic) and, for Secret, prismatic shards.
 --   Step(dt, centre, v)             moves the pools upward around `centre` at the virtual fall speed v (studs/s).
---   Shockwave(pos, color, r, secs)  flat ring expanding outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
+--   Shockwave(pos, color, r, secs)  flat ring of blocks growing outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
 --   GoldRays(c) GoldPillar(c, away) RuneRing(pos, r) Lightning(c) Fissures(c, toCam) Orb(c, r) Nova(c, r)
 --   RainbowBeams(c, away) Lanterns(c, r)  tier set pieces placed around the catch spot.
 --   Bolt(a, b, color, width)        Day 17: one aimed strike from a to b (RevealBeats).
@@ -34,7 +34,8 @@ local STAR_TEX, SPARK_TEX = tex("vfx_star4"), tex("vfx_spark")
 local FX = {
 	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball
 	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff
-	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring
+	ring = tex("vfx_cubering"), -- a flat ring laid of blocks
+	cubeglow = tex("vfx_cubeglow_fb"), -- 2x2 sheet: a cube in the halo of the old ember
 	bolt = tex("vfx_bolt_long"), -- Beam strip, tiles along its length
 	shard = tex("vfx_shard"),
 	flare = tex("vfx_flare"),
@@ -173,7 +174,7 @@ type EmitSpec = {
 	accel: Vector3?,
 	orient: Enum.ParticleOrientation?,
 	book: boolean?, -- a 4x4 flipbook played once over each particle's life
-	loop: string?, -- Day 8: a 4x4 flipbook that loops ("loop") or jumps to a random frame ("random")
+	loop: string?, -- Day 8: a 4x4 flipbook that loops ("loop") or jumps to a random frame ("random"); "pick" = one of a 2x2 sheet each
 	fps: NumberRange?,
 	dir: Enum.NormalId?,
 	zoff: number?,
@@ -181,6 +182,10 @@ type EmitSpec = {
 }
 
 local function emitterOf(parent: Instance, o: EmitSpec): ParticleEmitter
+	if o.tex == FX.ember and FX.cubeglow then -- (owner, 2026-12-22: one blocky cartoon style) a spark is a cube in the same halo
+		o = table.clone(o)
+		o.tex, o.loop = FX.cubeglow, "pick"
+	end
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false
 	e.Rate = 0
@@ -204,6 +209,11 @@ local function emitterOf(parent: Instance, o: EmitSpec): ParticleEmitter
 	if o.book then
 		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	elseif o.loop == "pick" then
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2
+		e.FlipbookMode = Enum.ParticleFlipbookMode.Loop
+		e.FlipbookFramerate = NumberRange.new(0)
+		e.FlipbookStartRandom = true
 	elseif o.loop then
 		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		e.FlipbookMode = if o.loop == "random" then Enum.ParticleFlipbookMode.Random else Enum.ParticleFlipbookMode.Loop
@@ -755,7 +765,7 @@ function M.Ground(cloudsOnly: boolean?)
 end
 
 -- dust kicked up at `pos` on the ground: n puffs thrown outward over about r studs
-function M.Dust(pos: Vector3, color: Color3, n: number, r: number)
+function M.Dust(pos: Vector3, color: Color3, n: number, r: number, clear: number?) -- clear: how much shows through it
 	local tx = FX.smoke
 	if not tx then
 		return
@@ -768,7 +778,7 @@ function M.Dust(pos: Vector3, color: Color3, n: number, r: number)
 				life = NumberRange.new(0.4, 0.75),
 				book = true,
 				size = seqOf({ r * 0.2, r * 0.45, r * 0.5 }),
-				alpha = seqOf({ 0.35, 0.55, 1 }),
+				alpha = seqOf(if clear then { clear, clear + 0.15, 1 } else { 0.05, 0.05, 0.3 }), -- (block cloud since 2026-12-22: solid, it breaks up by itself)
 				color = ColorSequence.new(color:Lerp(WHITE, 0.55)),
 				light = 0,
 				influence = 1,
@@ -820,20 +830,18 @@ end
 -- one-shot effects ------------------------------------------------------------------------------------------------------
 
 -- flat ring expanding outward in the horizontal plane (a cloud / arcane shockwave)
--- Day 7 (vfx_shock_fb): one flat flipbook particle (VelocityPerpendicular with a tiny upward speed lies it in the ring's
--- plane) plays the ring swelling to `radius` and thinning out over `seconds`, plus a faint camera-facing halo
+-- One flat particle (VelocityPerpendicular with a tiny upward speed lies it in the ring's plane) swells to `radius` and thins out over
+-- `seconds`, plus a faint camera-facing halo. Laid of blocks since 2026-12-22 (owner: one blocky cartoon style; tools/art/reveal_sparks.py)
 local function shockFX(pos: Vector3, color: Color3, radius: number, seconds: number, tilt: CFrame?)
-	local tx = FX.shock :: string
-	local life = NumberRange.new(seconds)
+	local tx = FX.ring :: string
 	emitOnce(CFrame.new(pos) * (tilt or CFrame.identity), {
 		{
 			n = 1,
 			spec = {
 				tex = tx,
-				life = life,
-				book = true,
-				size = seqOf({ radius * 2.0, radius * 2.15 }), -- the texture's ring ends at 0.92 of the half width
-				alpha = seqOf({ 0, 0.15, 1 }),
+				life = NumberRange.new(seconds),
+				size = seqOf({ radius * 0.35, radius * 1.4, radius * 1.9, radius * 2.1, radius * 2.2 }), -- the ring ends at 0.9 of the picture's half width
+				alpha = seqOf({ 0, 0.05, 0.2, 0.6, 1 }),
 				color = ColorSequence.new(WHITE:Lerp(color, 0.5), color),
 				speed = NumberRange.new(0.01),
 				spread = Vector2.zero,
@@ -846,9 +854,8 @@ local function shockFX(pos: Vector3, color: Color3, radius: number, seconds: num
 			spec = {
 				tex = tx,
 				life = NumberRange.new(seconds * 0.8),
-				book = true,
-				size = seqOf({ radius * 1.6, radius * 1.9 }),
-				alpha = seqOf({ 0.55, 0.75, 1 }),
+				size = seqOf({ radius * 0.3, radius * 1.15, radius * 1.6, radius * 1.8, radius * 1.9 }),
+				alpha = seqOf({ 0.55, 0.6, 0.75, 0.9, 1 }),
 				color = ColorSequence.new(color),
 				rot = NumberRange.new(0, 360),
 			},
@@ -861,7 +868,7 @@ function M.Shockwave(pos: Vector3, color: Color3, radius: number, seconds: numbe
 	if not a then
 		return
 	end
-	if FX.shock then
+	if FX.ring then
 		shockFX(pos, color, radius, seconds, tilt)
 		return
 	end
@@ -1339,7 +1346,7 @@ function M.Nova(c: Vector3, r: number, color: Color3)
 				},
 			},
 		})
-		if FX.shock then
+		if FX.ring then
 			shockFX(c, color, r * 1.3, 0.6, nil)
 		end
 		return

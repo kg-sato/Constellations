@@ -17,7 +17,7 @@ local PLAN = Kit.Plan({
 	{ "open", 2.3, 2.1 },
 	{ "face", 1.2 },
 	{ "hero", 2.5, 2.6 },
-	{ "two", 2.9, 2.8 },
+	{ "two", 3.2, 2.8 },
 })
 local AT = PLAN.At
 local TOLLS = { AT.toll + 0.15, AT.toll + 0.95, AT.toll + 1.75 }
@@ -138,6 +138,7 @@ function World.Film(env: any, short: boolean)
 	local face1 = Kit.Face(env, V(6.2, -1.2, 5), 75, 0.6)
 	r.behind = { hero = Kit.Behind(env, (Kit.Hero(env, 7, -4, 28, 0.46))), two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -148,7 +149,7 @@ function World.Film(env: any, short: boolean)
 			fold = { Cam = { A + V(4, 2.2, 20), A + V(1.5, 3, 16) }, Look = { V(-60, 66, -150), V(20, 44, -110) }, Mm = 18, Hand = 0.4, Roll = { 0, -4 } },
 			shut = { Cam = { V(0, 370, 41), V(0, 298, 33) }, Look = V(0, 0, 0), Mm = 25, Roll = { -6, 14 } },
 			dark = { Cam = { dark0, dark1 }, Look = darkLook, Mm = 75, Soft = 0.6, Hand = 0.12 },
-			toll = { Cam = { V(-26, 5, 112), V(-10, 8, 74) }, Look = { V(0, 62, -26), V(0, 58, -26) }, Mm = 18, Hand = 0.12 },
+			toll = { Cam = if x > 0 then { V(-26, 5, 112), V(-10, 8, 74) } else { V(-34, 4, 96), V(6, 9, 78) }, Look = { V(0, 62, -26), V(0, 58, -26) }, Mm = 18, Hand = 0.12 },
 			open = { Cam = { A + V(4.5, 2.2, 17), A + V(7, 4.4, 34) }, Look = { V(2, 20, -60), V(0, 92, -260) }, Mm = { 26, 20 }, Hand = 0.1 },
 			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.7, Hand = 0.12 },
 			hero = { Cam = hero, Look = heroLook, Mm = 28, Roll = { -6, 0 }, Hand = 0.08, Ease = "InOut" },
@@ -163,7 +164,7 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "rise", 0.35, Sfx = "WingUnfurl", Opts = { Volume = 1.2, Speed = 0.6 }, Shake = { 0.5, 2 } },
 			{ "rise", 1.6, Sfx = "WhooshLow" },
-			{ "fold", 0, Act = { "gasp", 0.35 }, Sfx = "WhooshBig", Shake = { 0.8, 1.6 }, Gaze = V(40, 120, -150), Do = function()
+			{ "fold", 0, Act = { env.Either("gasp", "handsOnHead"), 0.35 }, Sfx = "WhooshBig", Shake = { 0.8, 1.6 }, Gaze = V(40, 120, -150), Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.3)))
 			end },
 			{ "fold", 0.7, Gaze = V(130, 80, 20), Sfx = "FeatherFlutter" },
@@ -208,7 +209,7 @@ function World.Film(env: any, short: boolean)
 			{ "toll", 0.9, Sfx = "RiserLong", Land = { "open", 1.22 } },
 			{ "open", 0, Sky = "Dawn" }, -- not before: the morning would shine in between the feet of the shut feathers
 			{ "open", 0, Sfx = "BellToll", Only = "Short" },
-			{ "open", 0.1, Act = { "shield", 0.35 }, Sfx = "WingUnfurl", Gaze = false },
+			{ "open", 0.1, Act = { env.Either("shield", "shieldFace"), 0.35 }, Sfx = "WingUnfurl", Gaze = false },
 			{ "open", 0.1, Light = { { Brightness = 1.55, Ambient = Color3.fromRGB(120, 112, 128), OutdoorAmbient = Color3.fromRGB(154, 144, 164), ExposureCompensation = 0, AtmosphereDensity = 0.08 }, 1.1 } },
 			{ "open", 0.5, Do = function()
 				env.PetShow(true)
@@ -241,23 +242,16 @@ function World.Film(env: any, short: boolean)
 				set:Clear() -- one feather only, and none that whitens the lens
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 1.4)).Unit))
 			end },
-			{ "hero", 0, Act = { "stand", 0.5 }, Sfx = "WhooshLow", Gaze = function()
-				return Kit.PetMid(env)
-			end },
+			{ "hero", 0, Sfx = "WhooshLow" },
 			{ "hero", 0, Loose = true, Do = function()
 				set:Clear() -- what still falls from the opening would drift between the lens and the two
 				r.fall.Emitter:Emit(math.floor(18 * FXKit.DeviceScale))
 			end },
 			{ "hero", 0, Do = function()
-				env.PetLook(A + V(0, env.Avatar.Height, 0))
-				env.PetPose("perk", 2)
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
 			end },
 			{ "hero", 0.9, Sfx = "PetJoy" },
-			{ "two", 0, Sfx = "FeatherFlutter", Act = { "greetLow", 0.5 } },
-			{ "two", 0.8, Do = function()
-				env.PetPose("nuzzle", 1.6)
-			end },
+			{ "two", 0, Sfx = "FeatherFlutter" },
 		},
 	})
 end

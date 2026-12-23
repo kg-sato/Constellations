@@ -17,7 +17,7 @@ local PLAN = Kit.Plan({
 	{ "descend", 2.3, 1.9 },
 	{ "touch", 0.9 },
 	{ "hero", 2.5, 2.5 },
-	{ "two", 2.8, 2.8 },
+	{ "two", 4.6, 3.25 },
 })
 local AT = PLAN.At
 local POLE = V(0, math.sin(math.rad(34)), -math.cos(math.rad(34))) -- the point the stars turn round (tools/reveal_worlds_art.py, trails)
@@ -61,8 +61,8 @@ function World.Prepare(env: any)
 	r.edge = set:Ribbon(r.road.a, r.road.b, r.road.c, r.road.d, { Picture = "Aurora", Width = 54, WidthEnd = 9, Tiles = 4, Speed = 0.3, Bright = 1, Glow = 0.3, Segments = 60, Reach = true })
 
 	-- rings on the water, and no wider than this: one that runs past a lens this low lies as a white bar over the whole picture
-	local ripple = FXKit.recipe.ring(2, 21, 1.7, true, 0.25)
-	set:Burst("Ripple", { ripple, { n = 1, spec = { tex = T.ringHd or T.ring, life = NumberRange.new(2.2), size = FXKit.seq({ 1, 16, 30 }), alpha = FXKit.fade(0.5, 0.05, 0.6), speed = NumberRange.new(0.05),
+	local ripple = FXKit.recipe.ring(2, 13, 1.7, true, 0.4)
+	set:Burst("Ripple", { ripple, { n = 1, spec = { tex = T.ringHd or T.ring, life = NumberRange.new(2.2), size = FXKit.seq({ 1, 12, 18 }), alpha = FXKit.fade(0.6, 0.05, 0.6), speed = NumberRange.new(0.05),
 		orient = Enum.ParticleOrientation.VelocityPerpendicular, spread = Vector2.zero, color = FXKit.cs(SILVER) } } })
 	set:Burst("Silver", { -- the storm cloud turns to silver dust
 		{ n = 70, spec = { tex = T.star4 or T.spark, life = NumberRange.new(1.4, 3.4), size = FXKit.seq({ 0, 1.3, 0.7, 0 }), alpha = FXKit.fade(0, 0.1, 0.4), speed = NumberRange.new(6, 30), drag = 1.8, accel = V(0, 9, 0),
@@ -88,7 +88,6 @@ function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
-	local head = Kit.Head(env)
 	local two, twoLook = Kit.Two(env, 3, -4.2, 32, Kit.Room(env))
 	-- the lens lies on the sea: first the pet as the still water shows it, head down over the moon, then up to the pet itself
 	local hero, heroLook = Kit.Track(env, function(): number
@@ -103,6 +102,7 @@ function World.Film(env: any, short: boolean)
 	local function petPoint(): Vector3
 		return env.Space * (r.petAt or Kit.PetMid(env))
 	end
+	local x = env.Either(1, -1)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Faces = true,
@@ -110,7 +110,7 @@ function World.Film(env: any, short: boolean)
 		Music = { "CueCalm", "descend", 0.55 },
 		Shots = {
 			wheel = { Cam = { A + V(5, 1.2, 16), A + V(8, 1.4, 20) }, Look = { V(-10, 34, -90), V(-10, 88, -190) }, Mm = { 24, 18 }, Hand = 0.15, Roll = { -4, 5 } },
-			run = { Cam = { V(9, 4.4, 214), V(3, 3, 58) }, Look = { V(0, 112, -200), V(-3, 62, -200) }, Mm = 20, Ease = "In", Hand = 0.25 },
+			run = { Cam = { V(9 * x, 4.4, 214), V(3 * x, 3, 58) }, Look = { V(0, 112, -200), V(-3 * x, 62, -200) }, Mm = 20, Ease = "In", Hand = 0.25 },
 			moonrise = { Cam = { A + V(16, 6, 236), A + V(4, 5, 224) }, Look = { V(-2, 62, -300), V(0, 74, -300) }, Mm = 48, Ease = "Linear" },
 			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.6, Hand = 0.1 },
 			aurora = { Cam = { A + V(2.5, 1.2, 9), V(8, 9, 70), V(18, 20, 190) }, Look = { V(-40, 420, -330), V(0, 300, -560), V(0, 176, -700) }, Mm = { 17, 20 }, Roll = { -12, 0 }, Ease = "InOut" },
@@ -144,7 +144,7 @@ function World.Film(env: any, short: boolean)
 				r.flood = true
 			end },
 			{ "moonrise", 0.1, Light = { { Brightness = 1.4, Ambient = Color3.fromRGB(104, 118, 184), OutdoorAmbient = Color3.fromRGB(138, 156, 232), AtmosphereDensity = 0.05 }, 0.5 } },
-			{ "face", 0, Act = { "gasp", 0.5 }, Gaze = V(-10, 60, -200), Do = function()
+			{ "face", 0, Act = { env.Either("gasp", "awe"), 0.5 }, Gaze = V(-10, 60, -200), Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(0.35, 0, -1)))
 			end },
 			{ "aurora", 0.1, Sfx = "HarpGliss" },
@@ -164,7 +164,7 @@ function World.Film(env: any, short: boolean)
 				env.PetShow(true)
 				env.PetAir(true)
 				env.PetPose("lean", 3)
-			end, Act = { "stand", 0.4 }, Gaze = function()
+			end, Act = { env.Either("openArms", "adoreIt"), 0.4 }, Gaze = function()
 				return r.petAt
 			end, Sfx = "HarpGliss" },
 			{ "descend", 0.55, Sfx = "ChoirHit", Opts = { Volume = 0.8 } },
@@ -182,17 +182,9 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Ripple", CFrame.new(P + V(1.5, 0.7, 1.5)))
 			end },
 			{ "hero", 0, Do = function()
-				env.PetLook(head)
-				env.PetPose("perk", 2)
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
-			end, Act = { "stand", 0.4 }, Gaze = function()
-				return Kit.PetMid(env)
 			end },
 			{ "hero", 0.7, Sfx = "PetJoy" },
-			{ "two", 0, Act = { "greetLow", 0.5 } },
-			{ "two", 0.7, Do = function()
-				env.PetPose("nuzzle", 1.8)
-			end },
 		},
 	})
 end
