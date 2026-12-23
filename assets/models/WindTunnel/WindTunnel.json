@@ -1,0 +1,766 @@
+{
+ "id": "WindTunnel",
+ "front": "-Z (Roblox LookVector)",
+ "tris": 20555,
+ "parts": [
+  {
+   "name": "RingA_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0943,
+    0.1154,
+    0.5668
+   ],
+   "bbox_size_roblox": [
+    80.4294,
+    80.0436,
+    13.6882
+   ],
+   "tris": 1562,
+   "motion": "none"
+  },
+  {
+   "name": "RingA_Tint2",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0052,
+    0.0125,
+    0.517
+   ],
+   "bbox_size_roblox": [
+    79.6483,
+    80.1299,
+    13.8207
+   ],
+   "tris": 1808,
+   "motion": "none"
+  },
+  {
+   "name": "RingB_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    80.8,
+    80.8,
+    12.4
+   ],
+   "tris": 1408,
+   "motion": "none"
+  },
+  {
+   "name": "RingB_Tint2",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.4
+   ],
+   "bbox_size_roblox": [
+    69.4,
+    69.4,
+    7.3041
+   ],
+   "tris": 928,
+   "motion": "none"
+  },
+  {
+   "name": "RingB_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    6.0
+   ],
+   "bbox_size_roblox": [
+    76.0862,
+    76.0862,
+    2.2
+   ],
+   "tris": 352,
+   "motion": "none",
+   "glow_color": [
+    205,
+    132,
+    92
+   ]
+  },
+  {
+   "name": "RingC_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    72.5729,
+    83.8,
+    6.4
+   ],
+   "tris": 864,
+   "motion": "none"
+  },
+  {
+   "name": "RingC_Tint2",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    -0.0,
+    0.0983
+   ],
+   "bbox_size_roblox": [
+    83.8,
+    72.5729,
+    8.5459
+   ],
+   "tris": 1680,
+   "motion": "none"
+  },
+  {
+   "name": "RingC_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    68.416,
+    79.0,
+    7.8
+   ],
+   "tris": 720,
+   "motion": "none",
+   "glow_color": [
+    205,
+    138,
+    106
+   ]
+  },
+  {
+   "name": "FanHouse",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    -3.35
+   ],
+   "bbox_size_roblox": [
+    60.8282,
+    60.8282,
+    22.1
+   ],
+   "tris": 460,
+   "motion": "none"
+  },
+  {
+   "name": "FanHouse_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    78.6,
+    78.6,
+    15.0
+   ],
+   "tris": 1264,
+   "motion": "none"
+  },
+  {
+   "name": "FanHouse_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0,
+    0.0,
+    4.4
+   ],
+   "bbox_size_roblox": [
+    68.56,
+    68.56,
+    3.4
+   ],
+   "tris": 704,
+   "motion": "none",
+   "glow_color": [
+    205,
+    132,
+    92
+   ]
+  },
+  {
+   "name": "FanBlades",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    2.5846
+   ],
+   "bbox_size_roblox": [
+    62.0,
+    62.0,
+    14.8309
+   ],
+   "tris": 1056,
+   "motion": "none"
+  },
+  {
+   "name": "GateFrame",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    -0.3546,
+    0.2992
+   ],
+   "bbox_size_roblox": [
+    17.0,
+    36.4093,
+    12.0373
+   ],
+   "tris": 853,
+   "motion": "none"
+  },
+  {
+   "name": "GateFrame_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.4,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    17.0,
+    31.6,
+    7.0
+   ],
+   "tris": 700,
+   "motion": "none"
+  },
+  {
+   "name": "GateFrame_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    15.04,
+    25.04,
+    4.8
+   ],
+   "tris": 848,
+   "motion": "none",
+   "glow_color": [
+    140,
+    124,
+    80
+   ]
+  },
+  {
+   "name": "GateDoorL",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -3.2,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    8.2,
+    24.6,
+    3.5
+   ],
+   "tris": 484,
+   "motion": "none"
+  },
+  {
+   "name": "GateDoorR",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    3.2,
+    0.0,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    8.2,
+    24.6,
+    3.5
+   ],
+   "tris": 500,
+   "motion": "none"
+  },
+  {
+   "name": "GateLock",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.675,
+    3.175
+   ],
+   "bbox_size_roblox": [
+    7.2,
+    10.35,
+    3.35
+   ],
+   "tris": 456,
+   "motion": "none"
+  },
+  {
+   "name": "CrestSize",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.5179,
+    -0.0475
+   ],
+   "bbox_size_roblox": [
+    9.0,
+    5.2555,
+    1.7104
+   ],
+   "tris": 774,
+   "motion": "none"
+  },
+  {
+   "name": "CrestSize_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.6481,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    8.8781,
+    7.2963,
+    2.5246
+   ],
+   "tris": 240,
+   "motion": "none"
+  },
+  {
+   "name": "CrestSpeed_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.4408,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    9.0,
+    6.8816,
+    2.2603
+   ],
+   "tris": 184,
+   "motion": "none"
+  },
+  {
+   "name": "CrestSpeed_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.1683,
+    3.7038,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    8.0588,
+    5.7422,
+    2.5737
+   ],
+   "tris": 76,
+   "motion": "none",
+   "glow_color": [
+    215,
+    124,
+    52
+   ]
+  },
+  {
+   "name": "CrestGlide_Tint",
+   "parent": null,
+   "kind": "tint",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.9955,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    9.0,
+    3.9911,
+    2.5359
+   ],
+   "tris": 464,
+   "motion": "none"
+  },
+  {
+   "name": "CrestGlide",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.02,
+    5.1009,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    8.7078,
+    4.8909,
+    2.2316
+   ],
+   "tris": 290,
+   "motion": "none"
+  },
+  {
+   "name": "Feather",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0127,
+    0.1865,
+    -0.0487
+   ],
+   "bbox_size_roblox": [
+    1.7019,
+    2.9669,
+    1.1374
+   ],
+   "tris": 264,
+   "motion": "none"
+  },
+  {
+   "name": "Feather_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0257,
+    -0.0005,
+    -0.0532
+   ],
+   "bbox_size_roblox": [
+    1.9298,
+    3.599,
+    1.2863
+   ],
+   "tris": 206,
+   "motion": "none",
+   "glow_color": [
+    215,
+    124,
+    62
+   ]
+  },
+  {
+   "name": "StormPuff",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0176,
+    0.9573,
+    -0.3227
+   ],
+   "bbox_size_roblox": [
+    12.016,
+    6.0821,
+    7.7299
+   ],
+   "tris": 1218,
+   "motion": "none"
+  },
+  {
+   "name": "StormPuff_Glow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    -1.275,
+    1.125
+   ],
+   "bbox_size_roblox": [
+    8.9,
+    5.45,
+    3.45
+   ],
+   "tris": 192,
+   "motion": "none",
+   "glow_color": [
+    215,
+    130,
+    44
+   ]
+  }
+ ],
+ "colors": {
+  "RingA_Tint": [
+   255,
+   255,
+   255
+  ],
+  "RingA_Tint2": [
+   143,
+   227,
+   210
+  ],
+  "RingB_Tint": [
+   111,
+   176,
+   255
+  ],
+  "RingB_Tint2": [
+   255,
+   255,
+   255
+  ],
+  "RingB_Glow": [
+   205,
+   132,
+   92
+  ],
+  "RingC_Tint": [
+   176,
+   140,
+   255
+  ],
+  "RingC_Tint2": [
+   226,
+   238,
+   255
+  ],
+  "RingC_Glow": [
+   205,
+   138,
+   106
+  ],
+  "FanHouse_Tint": [
+   111,
+   176,
+   255
+  ],
+  "FanHouse_Glow": [
+   205,
+   132,
+   92
+  ],
+  "GateFrame_Tint": [
+   255,
+   197,
+   46
+  ],
+  "GateFrame_Glow": [
+   140,
+   124,
+   80
+  ],
+  "CrestSize_Tint": [
+   255,
+   197,
+   46
+  ],
+  "CrestSpeed_Tint": [
+   255,
+   74,
+   94
+  ],
+  "CrestSpeed_Glow": [
+   215,
+   124,
+   52
+  ],
+  "CrestGlide_Tint": [
+   63,
+   178,
+   255
+  ],
+  "Feather_Glow": [
+   215,
+   124,
+   62
+  ],
+  "StormPuff_Glow": [
+   215,
+   130,
+   44
+  ]
+ },
+ "plate": [
+  [
+   0,
+   15.9,
+   2.7
+  ],
+  [
+   10,
+   3.4
+  ]
+ ],
+ "foot": [
+  0,
+  18.2,
+  0
+ ]
+}
