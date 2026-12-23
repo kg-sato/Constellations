@@ -117,7 +117,7 @@ function World.Film(env: any, short: boolean)
 		end },
 		{ "grow", 1.25, Sfx = "HitThunder1" },
 		{ "tower", 0, Shake = { 0.6, 2.2 }, Sfx = "WhooshLow", Opts = { Volume = 0.8 }, Do = function()
-			Kit.OpenView(env, 60) -- the stones that stood there ride round in it now
+			Kit.OpenView(env, 62) -- the stones that stood there ride round in it now
 		end },
 		{ "tower", 0.55, Sfx = "HitThunder2", Loose = true, Do = function()
 			S.Strike(VIOLET, 330, 1)

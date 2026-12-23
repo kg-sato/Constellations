@@ -38,6 +38,7 @@
 --   The world then opens the cloud in its own way, brings the pet to Marks.Pet and calls env.Card("Name") and env.Card("Odds")
 --   on its own beats. The odds count up in whole numbers (UI/OddsCount), 1.5 s for a Common to 6 s for the rarest; the size
 --   (nothing for a Normal one) waits for the number to land, whenever it is called. A fact left out is shown after the film.
+--   A world frames the pet at its Normal size (PetSize); when it grows the engine moves back and opens the lens for it (drive).
 --   env.OnBeat = function(beat)   told "Name", "Count" (the number sets off), "Stop" (it seems to have stopped), "Land"
 --   Cues that a skip must not lose (the cloud gone, the pet shown, the sky and the light changed) carry Keep = true.
 --
@@ -188,6 +189,7 @@ function RevealFilm.Prepare(_speciesId: string?, rarity: string?)
 		if own and world ~= BARE then
 			table.insert(list, own)
 		end
+		table.move(set.Plain.Far, 1, #set.Plain.Far, #list + 1, list) -- it is not in the folder until the storm opens, and then it must be there at once
 		pcall(function()
 			ContentProvider:PreloadAsync(list)
 		end)
@@ -343,6 +345,23 @@ function RevealFilm.Play(p: any): any
 	env.After = after
 	local giveWay = room(grown) - room(pet) -- the player steps back this far while it grows
 	local big = boxOf(grown)
+	local far = size.Scale ^ 0.62 -- the camera backs off less than the pet grows, so it is seen to grow; up to half as far again for a tall one (drive)
+	set.Room(0.5 * math.max(big.X, big.Z))
+	local tops: { Vector3 } = {} -- the upper corners of the grown pet's parts, in its own space: what may touch the top of the picture
+	if beat then
+		local home = grown:GetPivot()
+		for _, d in grown:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				for i = 0, 7 do
+					local corner = V(if i % 2 == 0 then 0.5 else -0.5, if i % 4 < 2 then 0.5 else -0.5, if i < 4 then 0.5 else -0.5)
+					local at = home:PointToObjectSpace(d.CFrame * (d.Size * corner))
+					if at.Y > 0.4 * big.Y then
+						table.insert(tops, at)
+					end
+				end
+			end
+		end
+	end
 
 	local function of(m: Model?): (Model, any)
 		local q = m or env.Pet
@@ -512,7 +531,7 @@ function RevealFilm.Play(p: any): any
 		env.PetShow(false, small)
 		env.PetShow(true, grown)
 		env.Pet = grown
-		f.pullTo = size.Scale ^ 0.62 -- the camera backs off less than the pet grows, so it is seen to grow
+		f.pullTo = far
 		if at == "beat" then
 			env.Act("awe", 0.25)
 			env.Face("awe")
@@ -743,7 +762,8 @@ function RevealFilm.Play(p: any): any
 				f.done = true
 				if STUDIO then
 					print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if short then "short" else "whole",
-						if f.skipped then " (skipped)" else "", f.rampLength, film.Length, f.rampLength + film.Length, f.clock, table.concat(f.log, " ")))
+						if f.skipped then " (skipped)" else "", f.rampLength, film.Length, f.rampLength + film.Length, f.clock, table.concat(f.log, " "))
+						.. (if #tops > 0 then string.format("; grown %.2f times: camera %.2f times as far, lens open to %.2f, tilt %.1f", size.Scale, f.pull, f.open, -math.deg(f.dip)) else ""))
 				end
 			end
 		end
@@ -779,28 +799,45 @@ function RevealFilm.Play(p: any): any
 		if ok then
 			if f.pull ~= 1 then
 				local feet = SPACE * env.Marks.Pet
-				cf = cf.Rotation + feet + (cf.Position - feet) * f.pull
+				local away = (cf.Position - feet) * f.pull
+				-- from so far off a lens that lies low sees only the bare ground before it: it rises to a tenth of the way
+				local up = 0.1 * away.Magnitude * math.clamp((f.pull - 1) / math.max(far - 1, 0.01), 0, 1)
+				cf = cf.Rotation + feet + V(away.X, math.max(away.Y, up), away.Z)
 			end
 			-- the card must not hide the pet: the lens dips until the feet stand on its edge (a phone's card is the taller one), and
 			-- opens as far as a tall pet needs to keep its head clear of the top bar, or closes in on a low one, but only in the
-			-- first picture with the card: the next one shows the player too
+			-- first picture with the card: the next one shows the player too. A grown pet (up to 7 times, 2026-12-23) stands above the
+			-- card, not behind its edge, or the player, small beside it, is hidden; the lens may tip up for that, and where opening it
+			-- is not enough for the head the camera goes farther back
 			local plate = if f.shown.Name then guard("PlateTop", RevealUI.PlateTop) else nil
 			if plate then
-				local feet, box = SPACE * pets[env.Pet].at.Position, if env.Pet == grown then big else env.PetSize
-				local p, q = cf:PointToObjectSpace(feet), cf:PointToObjectSpace(feet + V(0, box.Y, 0.4 * box.Z)) -- the head is nearer to the lens than the middle
+				local huge = beat ~= nil and env.Pet == grown
+				local at, box = SPACE * pets[env.Pet].at, if huge then big else env.PetSize
+				local p = cf:PointToObjectSpace(at.Position)
 				local h = 2 * math.tan(math.rad(fov / 2))
+				local stand = plate - (if huge then 0.08 else 0.02) -- where the feet belong
+				local fill = plate - (if not huge then 0.11 elseif rar.Tier > 6 then 0.25 else 0.19) -- how much of the picture's height the pet may fill: the rarest tiers' border hangs into it
+				local high, need = 0, 0 -- how much of it it does fill, and from how far it would fit
+				for _, c in if huge then tops else { at:PointToObjectSpace(at.Position + V(0, box.Y, 0.4 * box.Z)) } do -- the head is nearer to the lens than the middle
+					local q = cf:PointToObjectSpace(at * c)
+					high = math.max(high, (p.Y / p.Z - q.Y / math.min(q.Z, -1)) / h)
+					need = math.max(need, q.Z - p.Z + (q.Y - p.Y - p.Y / p.Z * (q.Z - p.Z)) / (1.5 * fill * h))
+				end
 				local seen = p.Z < 0 and math.abs(p.Y / p.Z) < 0.6 * h
 				local n = f.film:Shot()
 				f.cardShot = f.cardShot or n
-				local high, wide = (p.Y / p.Z - q.Y / q.Z) / h, math.max(box.X, 0.8 * box.Z) / math.max(-p.Z, 1) / h
+				if huge and seen then
+					f.pullTo = far * math.clamp(need * f.pull / -p.Z / far, 1, 1.5)
+				end
+				local wide = math.max(box.X, 0.8 * box.Z) / math.max(-p.Z, 1) / h
 				local least = if n == f.cardShot then math.clamp(math.max(high / 0.34, wide / 0.42), 0.72, 1) else 1
-				f.openTo = if seen then math.clamp(high / (plate - 0.11), least, 1.6) else 1
+				f.openTo = if seen then math.clamp(high / fill, least, 1.6) else 1
 				local cut = f.dipShot ~= nil and f.dipShot ~= n -- after a cut the picture is already right
 				if cut then
 					f.open = f.openTo
 				end
 				h *= f.open
-				f.dipTo = if seen then math.clamp(math.atan(p.Y / p.Z) - math.atan((plate - 0.52) * h), 0, 0.2) else 0
+				f.dipTo = if seen then math.clamp(math.atan(p.Y / p.Z) - math.atan((stand - 0.5) * h), if huge then -0.2 else 0, 0.2) else 0
 				if cut then
 					f.dip = f.dipTo
 				end

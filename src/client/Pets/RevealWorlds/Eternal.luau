@@ -62,6 +62,7 @@ function World.Prepare(env: any)
 	r.floorLong, r.floorShort = set:Piece("HandLong", { Scale = 0.92 }), set:Piece("HandShort", { Scale = 0.92 })
 	r.plain = set:Piece("Plain", { World = "Stage", Color = Color3.fromRGB(112, 54, 66) })
 	r.core = set:Piece("Core", { World = "Stage", Color = Color3.fromRGB(120, 58, 70), Shadow = true })
+	r.paving = set:Piece("Paving", { World = "Floors", Color = Color3.fromRGB(158, 84, 92) })
 	-- the fallen temple of the shared plain: backwards every drum goes up again onto the nearest column that is broken off, one that
 	-- has none left rolls back past the lens, and the leaning columns stand straight
 	r.temple = {}
@@ -333,6 +334,7 @@ function World.Step(env: any, film: any, dt: number)
 	if r.own then
 		set:Put(r.plain, CFrame.new())
 		set:Put(r.core, CFrame.new())
+		set:Put(r.paving, CFrame.new())
 		local stage: CFrame? = r.behind[shot]
 		local lit = (Kit.smooth(w, AT.dial + 0.1, AT.dial + 1.9) * 0.75 + 0.25 * math.max(0, math.sin(w * 3))) * (1 - 0.8 * Kit.smooth(w, AT.rings - 0.1, AT.rings + 0.5))
 		if w >= AT.echo then -- seen from the ground the great figures run together: a small one round the pet's feet, which stands still
@@ -344,7 +346,7 @@ function World.Step(env: any, film: any, dt: number)
 				hit = if w < SNAP then 0 else math.exp((SNAP - w) * 3)
 			end
 			set:Size(r.dial, V(k, 0.35, k))
-			set:Put(r.dial, CFrame.new(P.X, -0.6, P.Z) * CFrame.Angles(0, a, 0))
+			set:Put(r.dial, CFrame.new(P.X, -0.5, P.Z) * CFrame.Angles(0, a, 0))
 			r.dial.Part.Color = Color3.fromRGB(88, 66, 50):Lerp(Color3.fromRGB(108, 80, 56), 0.5 + 0.5 * math.sin(w * 2.4)):Lerp(GOLD, 0.7 * hit) -- amber, and never far from it: this is the picture that is read
 		else
 			set:Put(r.dial, CFrame.new(0, -1.3, 0))

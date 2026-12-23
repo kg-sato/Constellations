@@ -75,7 +75,7 @@ function World.Prepare(env: any)
 	end
 	r.behind = {}
 	for _, p in env.Set.Plain.Columns do
-		if p.Position.Z < env.AtCF(CFrame.new(0, 0, BACK + 10)).Z then
+		if p.Position.Z < env.AtCF(CFrame.new(0, 0, BACK + 30)).Z then
 			table.insert(r.behind, p)
 		end
 	end

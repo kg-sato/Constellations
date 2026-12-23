@@ -3,7 +3,7 @@ src/client/Pets/RevealWorlds/<Rarity>.luau). Headless Blender.
 
   "<blender.exe>" -b --factory-startup -P tools/art/reveal_worlds.py -- [World ...] [sheet]      (no names = all)
 
-Worlds: Stage (the plain every film stands on, its breaking plates, rocks, far peaks), Sacred, Divine, Celestial, Eternal,
+Worlds: Stage (the island every film stands on, its breaking plates, rocks, far peaks and isles: reveal_garden.py), Sacred, Divine, Celestial, Eternal,
 Cosmic, Supreme, Secret. Each writes assets/models/RevealWorlds/<World>.glb + .json; "sheet" also renders
 qa/reveal_worlds/<World>.png. tools/reveal_worlds_install.py uploads them and builds ReplicatedStorage.Assets.RevealWorlds.
 Written in Roblox space (tools/art/worldkit.py): X right, Y up, Z toward the camera."""
@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+import reveal_garden as G  # noqa: E402
 import studlib as S  # noqa: E402
 import worldkit as K  # noqa: E402
 from worldkit import Grid, Mesh, crystal, noise2, piece  # noqa: E402
@@ -51,92 +52,12 @@ def tongues(g, n, r0, tips, lean, wide, keys, z=None):
 
 
 STONE = {"a": (176, 180, 200), "b": (156, 160, 184), "c": (196, 200, 214), "d": (120, 124, 150), "e": (98, 100, 128)}
-HOLE = 112          # the middle of the plain (studs): one piece (Core) or the plates that break apart
-
-
-def hole(x, z):
-    """inside the plain's middle, on the plain's own 8-stud cells, so plain and plates meet without a gap"""
-    qx, qz = np.floor(x / 8) * 8 + 4, np.floor(z / 8) * 8 + 4
-    return np.hypot(qx, qz) + 7 * np.sin(np.arctan2(qz, qx) * 5 + 1) < HOLE
-
-
-def rock(g, r, seed, sq=(1, 1, 1), key="a"):
-    """a chipped boulder: an ellipsoid cut by a few flat planes, so it has faces and corners"""
-    rng = np.random.default_rng(seed)
-    m = g.ell((0, 0, 0), (r * sq[0], r * sq[1], r * sq[2]))
-    for _ in range(7):
-        n = rng.normal(size=3)
-        n /= np.linalg.norm(n)
-        m = m & (g.X * n[0] / sq[0] + g.Y * n[1] / sq[1] + g.Z * n[2] / sq[2] < r * rng.uniform(0.55, 0.85))
-    return g.add(m, key)
 
 
 @world
 def Stage():
-    # the plain: 720 studs of stepped stone, flat in the middle, broken shelves and a ragged ridge at the rim, a rocky keel
-    g = Grid(8, (-368, -88, -368), (368, 56, 368), STONE)
-    r, th = np.hypot(g.X, g.Z), np.arctan2(g.Z, g.X)
-    rim = 338 + 14 * np.sin(th * 7 + 0.6) + 10 * np.sin(th * 13 + 2)
-    n1, n2 = noise2((g.n[0], g.n[2]), 9, 3)[:, None, :], noise2((g.n[0], g.n[2]), 4, 4)[:, None, :]
-    top = np.where(r < 150, 0, np.floor(np.clip((r - 150) / 170, 0, 1) * (n1 * 2.6 - 0.6)) * 8)
-    ridge = np.clip((r - 285) / 45, 0, 1) * np.clip(np.sin(th * 5 + 0.4) * 0.7 + np.sin(th * 11) * 0.5 + 0.15, 0, 1) * 52 * (0.6 + 0.8 * n2)
-    top = np.maximum(top, np.floor(ridge / 8) * 8)
-    # the camera side stays low, so no shot starts behind a ridge
-    top = np.where((g.Z > 90) & (np.abs(g.X) < g.Z * 0.9), np.minimum(top, 0), top)
-    keel = -24 - 60 * np.clip(1 - (r / 350) ** 2, 0, 1) * (0.55 + 0.45 * n2)
-    g.add((r < rim) & (g.Y < top) & (g.Y > keel), "a")
-    g.cut(hole(g.X, g.Z))
-    g.paint(g.Y < -8, "d")
-    g.paint(g.Y < -32, "e")
-    g.speckle("a", "b", 0.42, 5, 7)
-    g.speckle("a", "c", 0.3, 6, 5)
-    piece("Stage", "Plain", g, pivot=(0, 0, 0))
-
-    # its middle, whole and in 17 plates (Voronoi cells) that can lift, fall or lock back together
-    pal = dict(STONE)
-    rng = np.random.default_rng(11)
-    seeds = [(0, 0)] + [(44 * math.cos(a), 44 * math.sin(a)) for a in np.arange(6) * math.tau / 6 + 0.3] \
-        + [(90 * math.cos(a), 90 * math.sin(a)) for a in np.arange(10) * math.tau / 10 + 0.1]
-    seeds = [(x + rng.uniform(-9, 9) * (i > 0), z + rng.uniform(-9, 9) * (i > 0)) for i, (x, z) in enumerate(seeds)]
-
-    def core(which=None):
-        g = Grid(4, (-124, -44, -124), (124, 4, 124), pal)
-        d = np.stack([np.hypot(g.X - x, g.Z - z) for x, z in seeds])
-        own = d.argmin(0)
-        m = hole(g.X, g.Z) & (g.Y < 0)
-        n = noise2((g.n[0], g.n[2]), 5, 8)[:, None, :]
-        if which is None:
-            m = m & (g.Y > -20 - 12 * n)
-        else:
-            edge = np.sort(d, 0)
-            m = m & (own == which) & (g.Y > -12 - 28 * np.clip((edge[1] - edge[0]) / 26, 0, 1) * (0.5 + 0.7 * n))
-        g.add(m, "a")
-        g.paint(g.Y < -8, "d")
-        g.paint(g.Y < -24, "e")
-        g.speckle("a", "b", 0.4, 5, 9)
-        g.speckle("a", "c", 0.28, 6, 7)
-        return g
-    piece("Stage", "Core", core(), pivot=(0, 0, 0))
-    for i in range(len(seeds)):
-        piece("Stage", "Plate%02d" % (i + 1), core(i), pivot=(0, 0, 0), at=[round(v, 1) for v in seeds[i]])
-
-    for name, r_, sd, sq, s in (("RockA", 9, 1, (1.15, 0.9, 1), 2), ("RockB", 9, 2, (0.8, 1.2, 0.9), 2), ("RockC", 8, 7, (1.5, 0.5, 1.1), 2)):
-        g = Grid(s, (-16, -14, -16), (16, 14, 16), STONE)
-        rock(g, r_, sd, sq)
-        g.speckle("a", "b", 0.35, sd, 2)
-        piece("Stage", name, g)
-
-    # a far landmark: a cluster of broken spires rising out of the cloud sea, 430 studs tall
-    g = Grid(14, (-230, 0, -130), (230, 448, 130), {"a": (150, 156, 190), "b": (128, 134, 172), "s": (226, 232, 250)})
-    n = noise2(tuple(g.n), 4, 21)
-    for x, z, h, w, lean in ((0, 0, 430, 92, 20), (-128, 16, 250, 78, -26), (118, -16, 320, 74, 30), (52, 66, 170, 92, 10), (-52, 60, 200, 70, -8)):
-        t = np.clip(g.Y / h, 0, 1)
-        dx = g.X - x - t * lean
-        q = np.maximum(np.abs(dx), np.abs(g.Z - z) * 1.2) * 0.6 + np.hypot(dx, (g.Z - z) * 1.15) * 0.4
-        g.add((q < w * (1 - t) ** 0.62 * (0.62 + 0.75 * n)) & (g.Y < h), "a", keep=True)
-        g.paint((g.Y > h * 0.70 + 50 * (n - 0.5)) & (np.abs(dx) < w), "s", "a")
-    g.speckle("a", "b", 0.45, 5, 4)
-    piece("Stage", "Peak", g, pivot=(0, 0, 0))
+    """the island every film stands on, its breaking plates, rocks, far peaks and isles"""
+    G.Stage()
 
 
 # ------------------------------------------------------------------------------------------------ Sacred: bells, white wings

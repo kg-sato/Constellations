@@ -45,7 +45,7 @@ local PLUMES = {
 	{ "PlumeLong", 0.84, 1, 60 }, { "PlumeLong", 0.92, 1, 43 }, { "PlumeLong", 0.92, 0.97, 27 }, { "PlumeLong", 0.88, 0.92, 12 }, { "PlumeLong", 0.8, 0.84, -3 },
 	{ "PlumeMid", 0.98, 0.72, -18 }, { "PlumeMid", 0.88, 0.58, -32 }, { "PlumeMid", 0.76, 0.43, -45 }, { "PlumeShort", 1.06, 0.28, -57 }, { "PlumeShort", 0.9, 0.13, -68 },
 }
-local THORNS = { { -54, -36, 0.42, 0.3 }, { 58, -44, 0.46, 2.4 }, { -74, -16, 0.62, 0.9 }, { 80, -26, 0.76, 2.9 }, { -112, -74, 1, 0.2 }, { 124, -88, 1.15, 3.4 }, { -158, -150, 1.3, 1.2 }, { 166, -172, 1.4, 2 } }
+local THORNS = { { -54, -36, 0.42, 0.3 }, { 56, -36, 0.46, 2.4 }, { -74, -16, 0.62, 0.9 }, { 80, -26, 0.76, 2.9 }, { -112, -74, 1, 0.2 }, { 124, -88, 1.15, 3.4 }, { -132, -124, 1.3, 1.2 }, { 134, -136, 1.4, 2 } }
 
 -- a point of the wing's arm, `side` -1 or 1, turned up by `lift` about the shoulder and drawn out to `e` of its length
 local function armAt(side: number, t: number, lift: number, e: number): Vector3
@@ -149,7 +149,7 @@ function World.Film(env: any, short: boolean)
 				env.Face("laugh")
 			end },
 			{ "eclipse", 0, Sfx = "RiserShort", Opts = { Land = 1.25 }, Do = function()
-				Kit.OpenView(env, 104) -- nothing stands before the sun
+				Kit.OpenView(env, 126) -- nothing stands before the sun
 			end },
 			{ "eclipse", 0.2, Gaze = SUN, Act = { env.Either("mouthCovered", "peekFingers"), 0.4 }, Sfx = "WhooshLow", Do = function()
 				env.Face("awe")

@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "reveal_v2"
 LP = "local p = game:GetService('Players').LocalPlayer "
 PET = {"Legendary": "CosmicLion", "Mythic": "StormDragon", "Secret": "NebulaDragon"}
-SCALE = {"Normal": 1, "Massive": 1.75, "Colossal": 2.5}
+SCALE = {"Normal": 1, "Massive": 2.9, "Colossal": 7}
 # capture times (s after start) per case: anticipation, establishing, push-in, climax / crack, after
 # (the Legendary set shows for under 2 s: its old 2.8 / 3.9 s frames showed the hub after the cut back)
 TIMES = {"Legendary": [0.6, 1.0, 1.4, 1.8], "Mythic": [0.8, 1.8, 3.4, 5.4], "Secret": [0.8, 2.2, 3.6, 4.6, 6.6],

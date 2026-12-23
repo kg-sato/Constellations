@@ -1,18 +1,22 @@
 --!strict
 -- RevealSet (2026-12-21, docs/FILM_PLAN.md film 2): the place every pet reveal happens in, out in the sky at the film's own
--- slot: a plain of broken rock with fallen marble columns, a ring and a roof of storm cloud round it, a cloud sea and peaks
--- beyond, its rain, its sky and its light. While the storm is closed light wanders through its seams and it turns. RevealFilm builds
--- the plain once a film and hands it to the worlds (env.Plain, Light, Sky, Prop, Veil). Pieces: tools/art/reveal_worlds.py
--- (Stage) and tools/art/reveal_sets.py (Shared; Storm; Floors: the paving here, the tiers' own in HeroShots.Floor), installed by
--- tools/reveal_worlds_install.py under ReplicatedStorage.Assets.RevealWorlds; a piece that is not installed is left out.
+-- slot: a ruined temple garden on a high island (GARDEN below says what stands where), a ring and a roof of storm cloud round it; behind
+-- them a cloud sea, peaks, islands with temples and waterfalls and banks of cloud, its rain, its sky and its light. While the storm is
+-- closed light wanders through its seams and it turns. RevealFilm builds the plain once a film and hands it to the worlds (env.Plain,
+-- Light, Sky, Prop, Veil). Pieces: tools/art/reveal_garden.py, which reveal_worlds.py (Stage) and reveal_sets.py (Shared; Storm;
+-- Floors: the paving here, the tiers' own in HeroShots.Floor) put into packs; tools/reveal_worlds_install.py installs them
+-- under ReplicatedStorage.Assets.RevealWorlds; a piece that is not installed is left out.
 --   New(space, calm, phone) -> S     Space, Folder, Plain (see RevealFilm's header); it may stand ready long before its film
 --   S.Take()                   the film begins: the game's sky, light tweens and sky motion are put aside until Destroy
 --   S.Light(values, seconds)   LightingFx.TweenTo's names, and Haze, Glare, Bloom, Rays
 --   S.Sky(name | ids, orientation?)    S.Preload(names)
---   S.Glow(color, k)           the storm wall lit from inside the ring, 0..1;  S.Strike(color, angle?, k?) lightning in the wall
+--   S.Glow(color, k)           the storm wall lit from inside the ring, 0..1;  S.Strike(color, angle?, k?) lightning in the wall; a strong
+--                              one (k from 0.6) lights the wet stones too
 --   S.Pebbles(k)               a knock runs through the ground: the small stones hop k studs
 --   S.Open(u, color?)          the storm parts to the horizon and is gone at 1 (from film time, so a skip lands right)
---   S.Paint(group, color, k)   a group of the plain takes on another colour
+--   S.Paint(group, color, k)   a group of the plain takes on another colour (Columns = all of the temple's stone, its floor with it)
+--   S.Room(radius)             how far the grown pet reaches: the stones the crater threw up sink out of a big one's way
+--   Plain.Free(x, z, r)        nothing of the garden, nor a big pet, stands within r studs of that spot
 --   S.Wave(color, k, speed?)   a ring of light runs out over the plain: rocks and columns light up as it passes them
 --   S.Prop(name, cf, scale, parent) -> Model?
 --   S.Step(dt, cam)            once a frame; cam = the camera's world CFrame, which the rain follows
@@ -58,10 +62,85 @@ local SKIES: { [string]: { string } } = {
 }
 
 local STONE = RGB(150, 158, 178) -- the wet rock in the storm (multiplies the piece's own colours)
-local MARBLE = RGB(176, 180, 196)
+local MARBLE = RGB(224, 230, 246) -- the temple's stones: lighter than the ground they lie on, so the ruin reads in the dark
+local TURF = RGB(122, 132, 154)
+local LEAF = RGB(104, 126, 160) -- the bushes: they are green themselves, and at night they must not glow
+local WET = 0.12 -- how much of the storm's sky lies on the wet floor
 local STORM = RGB(226, 230, 248) -- the storm's clouds: their light and shade are painted on the pieces, the plain's own light is too dim to model them
 local FLICKER = RGB(196, 182, 255) -- the lightning that crawls over them while nothing happens
 M.STONE, M.MARBLE, M.STORM = STONE, MARBLE, STORM
+
+-- the ruined temple garden (owner, 2026-12-23: "The background / setting model for the pet reveal section needs some work, make sure its
+-- fully refined aswell."): group, pack, piece, x, z, turn, scale, y, lean (the last two may be left out). A piece's front is its +Z side,
+-- the one the lens comes from. The laid floor reaches 31 studs out; its paths lead to the gate, to the right, the left and the front.
+-- What stands behind the pet (z < 0) is in Columns: a world that opens the view (RareWorldKit.OpenView) puts it away.
+-- qa/reveal/preview.py reads these rows
+local GARDEN: { { any } } = {
+	{ "Columns", "Shared", "Gate", -8.5, -42, 11.5, 1 }, -- it frames the pet in the last pictures
+	{ "Columns", "Shared", "Statue", 34, -49, -34, 1 }, -- she looks over the pool at the pet
+	{ "Floor", "Shared", "Basin", 25, -36, -30, 1 },
+	{ "Columns", "Shared", "Wall", -47, -30, 35, 1 },
+	{ "Columns", "Shared", "Wall", 108, -72, -52, 1.2 },
+	{ "Columns", "Shared", "Wall", -60, -132, 20, 1.3 },
+	{ "Columns", "Shared", "Column", -66, -92, 6, 1, 0, -1.5 },
+	{ "Columns", "Shared", "Column", 84, -118, -8, 1.1, 0, 2 },
+	{ "Columns", "Shared", "Column", -152, -34, 10, 1.15, -1.2, 6 },
+	{ "Columns", "Shared", "Column", 150, -20, -6, 1, -1, -5 },
+	{ "Columns", "Shared", "Column", -8, -168, 0, 1.25, 0, -1 },
+	{ "Columns", "Shared", "Column", -128, 104, 8, 1, 0, 2 },
+	{ "Columns", "Shared", "ColumnBroken", 60, -74, -10, 1 },
+	{ "Columns", "Shared", "ColumnBroken", -96, -158, 8, 1.2 },
+	{ "Columns", "Shared", "ColumnBroken", 116, 84, 12, 1 },
+	{ "Columns", "Shared", "ColumnBroken", 56, 128, -14, 0.95 },
+	{ "Columns", "Shared", "Drum", 78, -34, 78, 0.9, 9 }, -- its side to the pet: seen from the end a fluted stone looks like a cogwheel
+	{ "Columns", "Shared", "Drum", -99, -48, 22, 1, 10 },
+	{ "Columns", "Shared", "Drum", 62, 34, 75, 1, 10 },
+	{ "Columns", "Shared", "Drum", -66, 52, 12, 0.9, 9 },
+	{ "Columns", "Shared", "Drum", 34, 92, -20, 0.8, 8 },
+	{ "Columns", "Shared", "Urn", 2.6, -35.6, 0, 1 },
+	{ "Columns", "Shared", "Urn", -16.4, -31.8, 10, 1 },
+	{ "Columns", "Shared", "Urn", 36, 1, 20, 1.1 },
+	{ "Columns", "Shared", "Urn", -34, -13, 40, 1, 2.1, 84 }, -- knocked over
+	{ "Columns", "Shared", "BlockA", 13, -51, 24, 1 },
+	{ "Columns", "Shared", "BlockB", -22, -52, 70, 1 },
+	{ "Columns", "Shared", "BlockA", -62, -8, -35, 1.1 },
+	{ "Columns", "Shared", "BlockB", 47, -9, 15, 1.2 },
+	{ "Columns", "Shared", "BlockA", -40, -72, 80, 1.3 },
+	{ "Columns", "Shared", "BlockB", 34, -92, -20, 1.4 },
+	{ "Columns", "Shared", "Bush", -31, -48.5, 0, 0.9 },
+	{ "Columns", "Shared", "Bush", 22, -60, 120, 1.1 },
+	{ "Columns", "Shared", "Bush", 46, -48, 200, 1.1 },
+	{ "Columns", "Shared", "Bush", -53, -39.5, 80, 1 },
+	{ "Columns", "Shared", "Bush", -38, -96, 40, 1.4 },
+	{ "Columns", "Shared", "Bush", 36, -78, 10, 1.2 },
+	{ "Columns", "Shared", "Bush", 112, -95, 250, 1.6 },
+	{ "Columns", "Shared", "Bush", -112, -22, 160, 1.4 },
+	{ "Columns", "Shared", "Bush", 50, 12, 300, 1 },
+	{ "Columns", "Shared", "Bush", -50, 34, 30, 1.1 },
+	{ "Rubble", "Stage", "RockA", -36, -60, 30, 0.5, 2.6 },
+	{ "Rubble", "Stage", "RockC", 6, -64, 80, 0.45, 1 },
+	{ "Rubble", "Stage", "RockB", 57, -50, 200, 0.5, 3.4 },
+	{ "Rubble", "Stage", "RockC", -44, 18, 10, 0.4, 0.9 },
+	{ "Rubble", "Stage", "RockA", -72, 26, 140, 0.6, 3.2 },
+	{ "Rubble", "Stage", "RockC", 44, 40, 60, 0.5, 1.1 },
+	{ "Rubble", "Stage", "RockB", 86, 6, 20, 0.6, 4 },
+	{ "Rubble", "Stage", "RockA", -46, -112, 250, 0.9, 5 },
+	{ "Rubble", "Stage", "RockC", -90, -72, 330, 0.8, 1.9 },
+	{ "Rubble", "Stage", "RockB", 30, -128, 45, 0.9, 6 },
+	{ "Rubble", "Stage", "RockA", 124, -44, 100, 0.8, 4.4 },
+	{ "Rubble", "Stage", "RockC", -106, 40, 210, 0.7, 1.6 },
+	{ "Rubble", "Stage", "RockB", 88, 62, 310, 0.7, 4.6 },
+	{ "Rubble", "Stage", "RockA", -84, 88, 20, 0.8, 4.4 },
+	{ "Rubble", "Stage", "RockC", -20, 118, 150, 0.6, 1.4 },
+}
+-- islands of the old sky city, seen when the storm is gone: x, y, z, turn, scale. The first lies in the gate in the last picture
+local ISLES: { { any } } = {
+	{ "IsleA", -92, 8, -440, 10, 0.42 },
+	{ "IsleB", -285, -14, -330, 40, 0.95 },
+	{ "IsleA", 270, 34, -400, -30, 0.9 },
+	{ "IsleB", 420, -30, -180, -62, 1 },
+	{ "IsleA", -470, 20, -120, 70, 1 },
+}
 
 -- the storm's own light: dark enough that the picked cloud is the only lamp in the plain
 M.STORM_LIGHT = { ClockTime = 13, Brightness = 0.55, Ambient = RGB(38, 44, 62), OutdoorAmbient = RGB(62, 72, 98), ExposureCompensation = 0,
@@ -104,7 +183,7 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	plainFolder.Name = "Plain"
 
 	------------------------------------------------------------------------------------------------ the plain
-	local groups = { "Ground", "Crater", "Rubble", "Columns", "Water", "Storm", "Far" }
+	local groups = { "Ground", "Floor", "Crater", "Rubble", "Columns", "Water", "Storm", "Far" }
 	local Plain: any = { Home = {} }
 	for _, g in groups do
 		Plain[g] = {}
@@ -133,45 +212,41 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		return CFrame.Angles(0, math.rad(deg), 0)
 	end
 
-	put("Ground", "Stage", "Plain", CFrame.identity, 1, STONE)
-	local core = put("Ground", "Stage", "Core", CFrame.identity, 1, STONE)
-	local paving = put("Ground", "Floors", "Paving", CFrame.new(0, 0.05, 0), 1, STONE) -- the floor of the temple that stood here
-	put("Crater", "Shared", "Crater", CFrame.identity, 1, MARBLE)
-	-- the fallen temple: x, z, turn, scale. Three stand near the way the camera comes in (+X, +Z), the rest stand behind
-	for i, c in { { -66, -92, 20, 1 }, { 84, -118, -30, 1.1 }, { -152, -34, 65, 1.15 }, { 150, -20, 100, 1 }, { -8, -168, 0, 1.25 }, { -128, 104, 10, 1 } } do
-		put("Columns", "Shared", "Column", CFrame.new(c[1], -2, c[2]) * turn(c[3]) * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then 2.5 else -2)), c[4], MARBLE)
-	end
-	for _, c in { { 43, -66, 40, 1 }, { -96, -158, 0, 1.2 }, { 116, 84, 200, 1 }, { 56, 128, 130, 0.95 } } do
-		put("Columns", "Shared", "ColumnBroken", CFrame.new(c[1], -2, c[2]) * turn(c[3]), c[4], MARBLE)
-	end
-	for _, c in { { 60, -50, 24, 0.9 }, { -76, -44, -38, 1 }, { 62, 34, 75, 1 }, { -66, 52, 12, 0.9 }, { 34, 92, -20, 0.8 } } do
-		put("Columns", "Shared", "Drum", CFrame.new(c[1], 8.6 * c[4], c[2]) * turn(c[3]) * CFrame.Angles(math.rad(c[3]), 0, 0), c[4], MARBLE)
-	end
-	-- the rubble: big rocks out on the plain, stones round the crater (none in the +Z lane the close shots use)
-	local rocks = { "RockA", "RockB", "RockC" }
-	for i = 1, if phone then 14 else 22 do
-		local a, r = i * 2.399, 24 + 9.5 * i * (0.8 + 0.4 * rnd(i, 1))
-		local x, z = r * math.sin(a), -r * math.cos(a)
-		if math.abs(x) > 16 or z < 0 then
-			put("Rubble", "Stage", rocks[i % 3 + 1], CFrame.new(x, 1.5 - 2 * rnd(i, 2), z) * turn(360 * rnd(i, 3)), 0.35 + 0.9 * rnd(i, 4) * math.min(1, r / 60), STONE)
+	-- still water that mirrors the sky: the pool, and puddles on the wet stones
+	local function water(name: string, cf: CFrame, k: number)
+		local p = put("Water", "Shared", name, cf, k, RGB(52, 64, 92))
+		if p then
+			p.Reflectance, p.Transparency = WET, if name == "Puddle" then 0.5 else 0 -- a puddle is a film of water: the stones show through
 		end
+	end
+
+	put("Ground", "Stage", "Plain", CFrame.identity, 1, TURF)
+	local core = put("Ground", "Stage", "Core", CFrame.identity, 1, TURF)
+	local laid = { put("Floor", "Floors", "Paving", CFrame.identity, 1, MARBLE) } :: { BasePart } -- what lies on the middle ground and goes with it
+	for _, p in laid do
+		p.Reflectance = WET
+	end
+	local crater = put("Crater", "Shared", "Crater", CFrame.identity, 1, MARBLE)
+	for i, c in GARDEN do
+		if phone and c[1] == "Rubble" and i % 2 == 0 then
+			continue
+		end
+		local cf = CFrame.new(c[4], c[8] or 0, c[5]) * turn(c[6]) * CFrame.Angles(0, 0, math.rad(c[9] or 0))
+		local p = put(c[1], c[2], c[3], cf, c[7], if c[1] == "Rubble" then STONE elseif c[3] == "Bush" then LEAF else MARBLE)
+		if p and c[3] == "Basin" then
+			table.insert(laid, p)
+			water("Water", cf, c[7])
+		end
+	end
+	for i, c in { { -9, 13, 0.9 }, { 15, -16, 0.8 }, { -26, -20, 1.2 }, { 30, 18, 1.4 }, { -24, 41, 1.6 }, { 8, 40, 1.2 }, { 44, -20, 1.2 }, { -46, -15, 1.4 } } do
+		water("Puddle", CFrame.new(c[1], 0.16 + 0.02 * i, c[2]) * turn(47 * i), c[3]) -- 0.18 to 0.32: over the paving and the tiers' floors
 	end
 	local pebbles: { { p: BasePart, home: CFrame, v: number } } = {}
 	for i = 1, if phone then 9 else 16 do
 		local a, r = i * 2.399, 4.6 + 0.55 * i
-		local p = put("Rubble", "Stage", rocks[i % 3 + 1], CFrame.new(r * math.cos(a), 0.1, r * math.sin(a)) * turn(360 * rnd(i, 5)), 0.02 + 0.03 * rnd(i, 6), RGB(196, 202, 220))
+		local p = put("Rubble", "Stage", "Pebble", CFrame.new(r * math.cos(a), 0.2, r * math.sin(a)) * turn(360 * rnd(i, 5)), 0.02 + 0.03 * rnd(i, 6), MARBLE)
 		if p then
 			table.insert(pebbles, { p = p, home = p.CFrame, v = 0.6 + 0.8 * rnd(i, 7) })
-		end
-	end
-	-- puddles: dark water that mirrors the sky
-	for i, c in { { -9, 13, 0.1 }, { 14, -14, 0.13 }, { -26, -20, 0.2 }, { 30, 18, 0.22 }, { -34, 36, 0.24 }, { 6, 40, 0.17 }, { 54, -42, 0.3 }, { -62, -30, 0.32 } } do
-		local p = put("Water", "Rare", "Pool", CFrame.new(c[1], 0.12 + 0.01 * i, c[2]) * turn(47 * i), c[3], RGB(52, 64, 92))
-		if p then
-			p.Size = V(p.Size.X, 0.4, p.Size.Z)
-			p.CFrame = space * CFrame.new(c[1], -0.04 + 0.02 * i, c[2]) * turn(47 * i) -- their tops, 0.18 to 0.32, lie over the paving and the tiers' floors
-			Plain.Home[p] = p.CFrame
-			p.Reflectance = 0.28
 		end
 	end
 	-- the storm: a ring of towering cloud and a roof of it, the fronts turned in. A cloud is two pieces that follow one another in
@@ -186,8 +261,8 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	for i = 1, ring do
 		local a = (i - 0.5) / ring * 2 * math.pi
 		local r = 440 + 26 * (i % 2)
-		local at = V(r * math.sin(a), -46, -r * math.cos(a))
-		cloud(if i % 2 == 0 then "A" else "B", CFrame.lookAt(at, at * V(2, 0, 2) + V(0, -46, 0)), 1.12 + 0.2 * rnd(i, 8), STORM)
+		local at = V(r * math.sin(a), -80, -r * math.cos(a)) -- low enough to be seen over the island's rim from the highest lens
+		cloud(if i % 2 == 0 then "A" else "B", CFrame.lookAt(at, at * V(2, 0, 2) + V(0, -80, 0)), 1.22 + 0.12 * rnd(i, 8), STORM)
 	end
 	for i = 1, 7 do
 		local a = i / 7 * 2 * math.pi
@@ -197,6 +272,51 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	for _, c in { { -760, -980, 1.15 }, { 240, -1240, 1.45 }, { 960, -700, 1 } } do
 		local at = V(c[1], -120, c[2])
 		put("Far", "Stage", "Peak", CFrame.lookAt(at, at * V(2, 0, 2) + V(0, -120, 0)), c[3], STONE)
+	end
+	for i, c in ISLES do
+		if not (phone and i > 3) then
+			put("Far", "Stage", c[1], CFrame.new(c[2], c[3], c[4]) * turn(c[5]), c[6], STONE)
+		end
+	end
+	-- the farthest of all are the rendered clouds (owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the
+	-- game"): pictures with see-through edges that drift, x, y, z, width, studs a second
+	local banks: { { p: BasePart, at: CFrame, v: number } } = {}
+	local function far(name: string, size: Vector3, cf: CFrame): BasePart
+		local p = Instance.new("Part")
+		still(p)
+		p.Name, p.Transparency, p.Size, p.CFrame, p.Parent = name, 1, size, space * cf, plainFolder
+		table.insert(Plain.Far, p)
+		Plain.Home[p], base[p] = p.CFrame, STONE
+		return p
+	end
+	for _, c in { { "cover_c", -820, 170, -1380, 1000, 7 }, { "cover_a", 420, 260, -1560, 820, 5 }, { "cover_c", 1240, 130, -1080, 900, -6 }, { "cover_a", -1520, 190, -520, 820, 6 }, { "cover_c", 1560, 160, -200, 1000, -5 } } do
+		local id = FXKit.tex(c[1])
+		if id then
+			local at = V(c[2], c[3], c[4])
+			local cf = CFrame.lookAt(at, V(0, at.Y, 0))
+			local p = far("Bank", V(c[5], c[5] * (if c[1] == "cover_a" then 0.75 else 0.5), 1), cf)
+			local d = Instance.new("Decal")
+			d.Face, d.Texture, d.Parent = Enum.NormalId.Front, id, p
+			table.insert(banks, { p = p, at = p.CFrame, v = if calm then 0 else c[6] })
+		end
+	end
+	-- and by day the light falls through them in soft shafts: foot x, z, width
+	local shafts: { Beam } = {}
+	if T.godray then
+		local holder = far("Shafts", V(1, 1, 1), CFrame.identity)
+		for i, c in { { -74, -70, 26 }, { -34, -96, 18 }, { 26, -104, 30 }, { 78, -78, 22 } } do
+			local b = Instance.new("Beam")
+			for n, at in { V(c[1] - 62, 150, c[2] - 40), V(c[1], -3, c[2]) } do
+				local a = Instance.new("Attachment")
+				a.Position, a.Parent = at, holder;
+				(b :: any)["Attachment" .. (n - 1)] = a
+			end
+			b.Texture, b.TextureMode, b.TextureSpeed = T.godray, Enum.TextureMode.Stretch, if calm then 0 else 0.03 * (if i % 2 == 0 then 1 else -1)
+			b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence, b.Brightness = c[3] * 0.6, c[3], true, 1, 0, 0
+			b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(0.8, 0.78), NumberSequenceKeypoint.new(1, 1) })
+			b.Parent = holder
+			shafts[i] = b
+		end
 	end
 
 	local groupOf: { [string]: boolean } = {}
@@ -216,6 +336,22 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			p.Color = base[p]
 		end
 	end
+	local wide = 0 -- how far the grown pet reaches (S.Room)
+	function Plain.Free(x: number, z: number, r: number): boolean
+		if wide > 10 and x * x + z * z < wide * wide then
+			return false
+		end
+		local at = space * V(x, 0, z)
+		for _, g in { Plain.Columns, Plain.Water } do
+			for _, p in g do
+				local q, half = Plain.Home[p]:PointToObjectSpace(at), p.Size / 2
+				if V(math.max(math.abs(q.X) - half.X, 0), math.max(math.abs(q.Y) - half.Y, 0), math.max(math.abs(q.Z) - half.Z, 0)).Magnitude < r then
+					return false
+				end
+			end
+		end
+		return true
+	end
 	Plain.Show(true)
 	Plain.Show(false, "Far") -- behind the wall until it opens
 	plainFolder.Parent = folder
@@ -224,6 +360,9 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	local tone: { [BasePart]: Color3 } = {}
 	local painted: { [string]: { c: Color3, k: number } } = {}
 	function S.Paint(group: string, color: Color3, k: number)
+		if group == "Columns" then
+			S.Paint("Floor", color, k)
+		end
 		local was = painted[group]
 		if was and was.c == color and math.abs(was.k - k) < 0.004 then
 			return
@@ -233,12 +372,23 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			tone[p] = base[p]:Lerp(color, k)
 			p.Color = tone[p]
 		end
+		if group == "Far" then
+			for _, b in banks do
+				(b.p :: any).Decal.Color3 = tone[b.p]
+			end
+			for _, b in shafts do
+				b.Color = ColorSequence.new(color:Lerp(WHITE, 0.6))
+			end
+		end
 	end
 
 	-- the storm parts: 0 = it stands round the plain, 1 = it is gone. The horizon goes first, to both sides like curtains,
 	-- the roof slides away over it; `color` = what the cloud turns to as the light gets in
 	local opened, openTo, restorm = 0, WHITE, false
 	local low: ParticleEmitter? = nil -- the low clouds that drift by: storm too
+	function S.Room(radius: number)
+		wide = radius
+	end
 	function S.Open(u: number, color: Color3?)
 		u = math.clamp(u, 0, 1)
 		if u == opened then
@@ -247,6 +397,18 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		opened, openTo, restorm = u, color or WHITE, true
 		if low then
 			low.LocalTransparencyModifier, low.Enabled = u, u < 0.5
+		end
+		for _, b in shafts do
+			b.Brightness = math.clamp(2 * u - 1, 0, 1)
+		end
+		for _, p in laid do -- the floor dries
+			p.Reflectance = WET * (1 - u)
+		end
+		for _, p in Plain.Water do -- and the water has a sky to mirror
+			p.Reflectance = WET + 0.4 * u
+		end
+		if crater and wide > 10 then
+			crater.CFrame = Plain.Home[crater] * CFrame.new(0, -3 * math.min(1, 3 * u), 0)
 		end
 		if u > 0 and Plain.Far[1] and not Plain.Far[1].Parent then -- also when a skip jumps from closed to gone
 			Plain.Show(true, "Far")
@@ -325,6 +487,8 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	function S.Glow(color: Color3, k: number)
 		glowColor, glowK = color, k
 	end
+	-- a strong bolt lights the wet stones as well: for as long as it flashes sunlight falls into the storm
+	local boltT, boltK, bright, steady = 1, 0, M.STORM_LIGHT.Brightness, 0
 	-- one stretch of the wall flashes from inside, twice, as lightning does; angle in degrees from the horizon side (-Z)
 	function S.Strike(color: Color3, angle: number?, k: number?)
 		if calm or clouds == 0 then
@@ -332,9 +496,18 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		end
 		local i = if angle then math.floor((angle % 360) / 360 * ring) % ring + 1 else math.random(1, ring)
 		table.insert(strikes, { i = i, t = 0, k = k or 1, c = color })
+		if (k or 1) >= 0.6 and bright < 1 and os.clock() > steady then
+			boltT, boltK = 0, k or 1
+		end
 	end
 	local function flash(t: number): number -- a hard flash, a dip, a second one that dies away
 		return if t < 0.06 then 1 elseif t < 0.11 then 0.25 elseif t < 0.17 then 0.85 else math.max(0, 0.85 - (t - 0.17) / 0.45)
+	end
+	local function stepBolt(dt: number)
+		if boltT < 0.62 then
+			boltT += dt
+			Lighting.Brightness = bright + (if boltT < 0.62 then 2.4 * boltK * flash(boltT) else 0)
+		end
 	end
 	local lit: { [number]: number } = {}
 	local brewed, nextFlicker, turned, stands = 0, 0.4, {} :: { CFrame }, {} :: { CFrame }
@@ -459,7 +632,7 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			local p = l.Parent :: BasePart
 			p.CFrame = space * CFrame.new(r * math.sin(a), 9, -r * math.cos(a))
 			-- (dim over the middle, where all of them together burnt it white; out by the end, or a slow wave leaves them standing lit)
-			l.Brightness = waveK * 3.8 * night * math.max(0, 1 - r / 420) * math.clamp(r / 80, 0.08, 1) * math.clamp((2.4 - waveAt) / 0.5, 0, 1)
+			l.Brightness = waveK * 2.1 * night * math.max(0, 1 - r / 420) * math.clamp(r / 80, 0.08, 1) * math.clamp((2.4 - waveAt) / 0.5, 0, 1)
 		end
 		local done = waveAt > 2.4
 		for _, e in reached do
@@ -559,6 +732,9 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		t:Play()
 	end
 	function S.Light(values: { [string]: any }, seconds: number)
+		if values.Brightness then
+			boltT, bright, steady = 1, values.Brightness, os.clock() + seconds
+		end
 		for _, k in LIGHT do
 			to(Lighting, k, values[k], seconds)
 		end
@@ -608,16 +784,25 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 
 	------------------------------------------------------------------------------------------------ each frame
 	function S.Step(dt: number, cam: CFrame?)
-		if core and paving and paving.Parent and (not core.Parent or (core.Position - Plain.Home[core].Position).Magnitude > 4) then -- a world that breaks the plain takes the floor with it
-			paving.Parent = nil
+		if core and laid[1] and laid[1].Parent and (not core.Parent or (core.Position - Plain.Home[core].Position).Magnitude > 4) then -- a world that breaks the plain takes the floor with it
+			for _, p in laid do
+				p.Parent = nil
+			end
 		end
+		if groupOf.Far then
+			for _, b in banks do
+				b.at *= CFrame.new(b.v * dt, 0, 0)
+				b.p.CFrame = b.at
+			end
+		end
+		stepBolt(dt)
 		stepStorm(dt)
 		stepWave(dt)
 		if hopT < 1 and #pebbles > 0 then
 			hopT += dt
 			for i, e in pebbles do
 				local u = math.clamp(hopT / (0.32 * e.v + 0.1), 0, 1)
-				pCFs[i] = e.home * CFrame.new(0, 4 * u * (1 - u) * hop * e.v, 0) * CFrame.Angles(3 * u * e.v, 5 * u * hop, 0)
+				pCFs[i] = e.home * CFrame.new(0, 4 * u * (1 - u) * hop * e.v, 0) * CFrame.Angles(2 * math.pi * u, 5 * u * hop, 0) -- a whole turn over: their light is painted on, upside down they are dark
 			end
 			workspace:BulkMoveTo(pParts, pCFs, Enum.BulkMoveMode.FireCFrameChanged)
 		end

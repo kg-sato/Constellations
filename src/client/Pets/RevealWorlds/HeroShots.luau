@@ -59,14 +59,23 @@ function M.Shine(set: any, g: any, at: Vector3, studs: number, alpha: number)
 end
 
 -- grass and flowers over the plain, out to `reach` studs; none where the last shots look through
+local JOINTS = { 9.95, 13.5, 19.8, 26.6, 30.2 } -- the rings of earth between the floor's stones (tools/art/reveal_garden.py, paving): grass comes up there, not through a stone
 function M.Meadow(env: any, set: any, reach: number, petals: { Color3 }): { any }
 	local list = {}
 	local n = if env.Phone then 46 else 104
 	for i = 1, n do
 		local a = i * 2.399
 		local d = 4.2 + (reach - 4.2) * (i / n) ^ 1.35
+		if d < 31 then
+			local joint = JOINTS[1]
+			for _, r in JOINTS do
+				joint = if math.abs(r - d) < math.abs(joint - d) then r else joint
+			end
+			d = joint
+		end
 		local x, z = d * math.sin(a), -d * math.cos(a)
-		if not (x > -4 and x < 9 and z > 0.5 and z < 20) and (V(x, 0, z) - env.Marks.Avatar).Magnitude > 1.8 then -- the lane the low lenses run through stays clear
+		if not (x > -4 and x < 9 and z > 0.5 and z < 20) and (V(x, 0, z) - env.Marks.Avatar).Magnitude > 1.8 -- the lane the low lenses run through stays clear
+			and (d > 31 or i % 3 ~= 1) and env.Plain.Free(x, z, 1.5) then -- fewer between the stones of the floor, none in what stands there
 			local bloom = i % 3 == 0
 			local k = (if bloom then 0.26 else 0.42) * (0.75 + 0.6 * Kit.rnd(i, 1)) * (1 + d / 46)
 			table.insert(list, { d = d, k = k, cf = CFrame.new(x, -0.05, z) * CFrame.Angles(0, a * 3, 0), p = set:Piece(if bloom then "Bloom" else "Tuft", { World = "Shared", Scale = k,

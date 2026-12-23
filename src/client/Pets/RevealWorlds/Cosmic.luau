@@ -23,7 +23,7 @@ local PLAN = Kit.Plan({
 local AT = PLAN.At
 local SNAP = AT.nova + 1.3
 local FLOAT = 9 -- how high the player and the cloud drift, studs
-local STONE = Color3.fromRGB(150, 158, 178) -- the storm plain's own stone (Pets/RevealSet)
+local STONE: Color3 = (require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("RevealSet") :: ModuleScript) :: any).MARBLE -- the plates hold a share of the garden's floor and lie in its light
 local MAGENTA, VIOLET, ICE = Color3.fromRGB(255, 110, 240), Color3.fromRGB(150, 100, 255), Color3.fromRGB(150, 226, 255)
 local SPOT = V(-9, 0, 8.6) -- the edge of the shared plain's nearest puddle, in front of the first lens: it rises as beads
 -- how fast the stones drift along the film's bars: strips a second, from which second on

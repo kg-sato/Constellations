@@ -23,8 +23,9 @@ local RGB = Color3.fromRGB
 -- the sections: their skies (hours of the day where there are two), the colour of the air, and what stands on the horizon:
 -- asset, x, y (its middle), z, yaw, times its size. The first two stand behind the pet in the pictures of the two; the third hangs high
 -- in the one gap of the wide pictures, so the place is known there too
+local ISLE = "RevealWorlds/Stage/IsleC" -- the sky section's tiered isle, built in the garden's style (owner, 2026-12-23: "make sure its fully refined aswell.")
 local PLACES: { any } = {
-	{ Skies = { "Morning", "Gold" }, Air = RGB(190, 220, 255), Far = { { "TieredIsle", -270, 44, -560, 24, 4.6 }, { "TieredIsle", 190, 96, -640, -40, 3.4 }, { "TieredIsle", 330, 200, -560, 60, 4.4 } } },
+	{ Skies = { "Morning", "Gold" }, Air = RGB(190, 220, 255), Far = { { ISLE, -270, 44, -560, 24, 1.15 }, { ISLE, 190, 96, -640, -40, 0.85 }, { ISLE, 330, 200, -560, 40, 1.1 } } },
 	{ Skies = { "Candy" }, Air = RGB(255, 206, 236), Far = { { "CrystalPagoda", -270, 40, -540, 20, 3.2 }, { "RainbowArch", 70, 20, -640, 0, 1.5 }, { "CrystalPagoda", 330, 190, -560, -30, 4.6 } } },
 	{ Skies = { "Thunder" }, Air = RGB(120, 160, 236), Far = { { "StormCitadel", -260, 50, -540, 20, 3.6 }, { "StormIsle", 190, 70, -600, -30, 2.8 }, { "StormAnvil", 330, 205, -560, 10, 6 } } },
 	{ Skies = { "Orbit" }, Air = RGB(120, 140, 220), Far = { { "FacetedPlanet", -280, 100, -560, 20, 4.4 }, { "OrbitBeacon", 180, 90, -540, 0, 4.4 }, { "StationModule", 330, 205, -560, -30, 5.6 } } },

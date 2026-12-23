@@ -30,6 +30,7 @@ local SIGN = 500 -- studs across that picture
 
 local GOLD, FIRE, WHITE = Color3.fromRGB(255, 206, 96), Color3.fromRGB(255, 122, 40), Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(120, 34, 12)
+local EARTH = Color3.fromRGB(218, 137, 82) -- the ground under the sun
 local DAY = { Brightness = 1.6, Ambient = Color3.fromRGB(132, 84, 74), OutdoorAmbient = Color3.fromRGB(168, 110, 86), AtmosphereDensity = 0.1 }
 local DUSK = { Brightness = 0.7, Ambient = Color3.fromRGB(88, 44, 46), OutdoorAmbient = Color3.fromRGB(112, 58, 52), AtmosphereDensity = 0.03 } -- seen from above, so that the burning sign outshines the plain
 -- how fast the fire runs along the film's bars: strips a second, from which second on
@@ -58,8 +59,9 @@ function World.Prepare(env: any)
 		end
 		r.horses[i] = h
 	end
-	r.plain = set:Piece("Plain", { World = "Stage", Color = Color3.fromRGB(214, 132, 78) })
-	r.core = set:Piece("Core", { World = "Stage", Color = Color3.fromRGB(222, 142, 86), Shadow = true })
+	r.plain = set:Piece("Plain", { World = "Stage", Color = EARTH })
+	r.core = set:Piece("Core", { World = "Stage", Color = EARTH, Shadow = true })
+	r.paving = set:Piece("Paving", { World = "Floors", Color = Color3.fromRGB(248, 176, 116) })
 	-- the sun the team draws on the plain: one picture in two halves, each uncovered clockwise by a gradient that turns with the wheels
 	local sign, signOn = set:Picture("SunSign", Vector2.new(SIGN, SIGN), 1.5)
 	set:Lay(sign, Vector3.zero, SIGN, math.pi)
@@ -265,6 +267,7 @@ function World.Step(env: any, film: any, dt: number)
 		local open = if env.Short then Kit.smooth(film.T, 0.15, 0.8) else Kit.smooth(w, 0.6, 2.1)
 		env.Set.Glow(FIRE, if env.Short then 1 else Kit.smooth(w, 0, 0.55))
 		env.Set.Open(open, GOLD)
+		env.Set.Paint("Ground", EARTH, open) -- the storm's blue grass read as grey dirt under the sun
 	end
 
 	-- the sun: straight down through the storm, a heavy stop, then it breathes
@@ -390,6 +393,7 @@ function World.Step(env: any, film: any, dt: number)
 	if r.own then
 		set:Put(r.plain, CFrame.new())
 		set:Put(r.core, CFrame.new())
+		set:Put(r.paving, CFrame.new())
 	end
 
 	set:Put(r.embers, CFrame.new(0, 6, 0))

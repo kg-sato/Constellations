@@ -4,7 +4,7 @@ place of the voxel stacks (Shared) and the round billows (Storm). Each returns a
 import numpy as np
 
 import worldkit as K
-from blockkit import Heap
+from blockkit import LAMPS, Heap, lit, split
 from film_clouds import DAY, Pile, air
 
 STORM = ((54, 52, 96), (112, 110, 164), (146, 146, 198), (252, 252, 255))     # its light is painted on: the plain's own is too dim for it
@@ -18,6 +18,19 @@ def rbx(mesh, dark=.66, sun=(-.36, -.42, .84)):
     c = c * (dark + (1 - dark) * k * k * (3 - 2 * k))[:, None]
     to = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)                  # noqa: E731
     return K.Mesh(to(v).tolist(), [tuple(int(i) for i in q) for q in f], [(230, 234, 255)] * len(f), round=(c.tolist(), to(n).tolist()))
+
+
+GLOOM = (((.25, .4, -1), .62), ((-.5, 1, .1), .16)), (.62, .68, 1, .42), (.42, .4, .9, .3)     # the storm: moonlight from above, violet seams
+
+
+def soft(mesh, more=1.0, lamps=LAMPS):
+    """owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the game": their light baked in (blockkit.lit), warm
+    heads and blue seams. more = how many times its triangles it may have, so that the light has corners to lie on"""
+    size = np.ptp(mesh[0], axis=0).max()
+    most = size / 12 if more > 1 else size
+    while more > 1 and len(split(mesh, most)[1]) > more * len(mesh[1]):
+        most *= 1.15
+    return rbx(lit([mesh], most=most, reach=size / 3, lamps=lamps)[0], 1)
 
 
 def billow(p, c, s, out, n, small=0, k=(.4, .66)):
@@ -50,7 +63,7 @@ def bank(seed, heads):
     for i in range(5):
         s = r.uniform(66, 104)
         billow(p, (-142 + 71 * i + r.uniform(-12, 12), -18 + r.uniform(-8, 8), 16 + r.uniform(-8, 10)), s, (0, -1, .6), 1)
-    return rbx(p.mesh(), .74)
+    return soft(p.mesh(), 1.5)
 
 
 def storm(seed, heads, low=False):
@@ -67,7 +80,7 @@ def storm(seed, heads, low=False):
     for x, top, w in heads:                                     # the towers
         billow(p, (x + r.uniform(-8, 8), 14, top - w * 1.05), w * 1.75, (x / 200, -.6, 1), 4 - few, 0 if low else 1)
         p.put(x + r.uniform(-.4, .4) * w, 18, top - w * .24, w * r.uniform(.9, 1.15))
-    return rbx(p.mesh(), .42)
+    return soft(p.mesh(), 1, GLOOM)
 
 
 def puff(seed, flip=1):
@@ -75,7 +88,7 @@ def puff(seed, flip=1):
     p = Pile(air(DAY, 12, -12), seed, tilt=17, bevel=.2)
     for x, y, z, s in ((0, 0, 0, 11.5), (-5.6, -1.2, -1.8, 8.2), (5.8, 1, -1.2, 8.8), (1.2, -4.6, 1.2, 7.4), (-1, 4.6, -1.6, 8), (2.2, .6, 5.2, 7.2), (-3.4, .4, 3.8, 6)):
         p.put(flip * x, y, z, s)
-    return rbx(p.mesh(), .84)
+    return soft(p.mesh())
 
 
 def sea():
@@ -95,7 +108,7 @@ def sea():
             if (i + ring) % 2:
                 q = w * r.uniform(.38, .52)
                 p.h.add((x * .97, y * .97, -84 + t + q * .12), (q * 1.2, q, q * .7), (r.uniform(-5, 5), r.uniform(-5, 5), r.uniform(0, 90)))
-    return rbx(p.mesh())
+    return soft(p.mesh())
 
 
 GALE = (((66, 40, 146), (146, 92, 236)), ((192, 152, 252), (255, 242, 255)), ((112, 68, 206), (216, 168, 255)))    # foot, head of a ribbon's blocks: the plain is dim

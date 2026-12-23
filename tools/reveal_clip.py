@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "day4_reveal"
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
-SCALE = {"Normal": 1, "Massive": 1.75, "Colossal": 2.5}
+SCALE = {"Normal": 1, "Massive": 2.9, "Colossal": 7}
 args = sys.argv[1:]
 TAG = args[0] if args else "run"
 opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)

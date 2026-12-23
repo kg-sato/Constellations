@@ -1133,13 +1133,15 @@ function Kit.NoFar(env: any)
 	table.clear(env.Plain.Far)
 end
 
--- the shared plain's columns and drums that stand between the scene and the horizon step out of the picture
+-- what stands of the shared garden between the scene and the horizon steps out of the picture, its rocks from behind the laid floor on
 function Kit.OpenView(env: any, half: number?)
 	local inv = env.Space:Inverse()
-	for _, part in env.Plain.Columns do
-		local at = inv * env.Plain.Home[part].Position
-		if at.Z < 0 and math.abs(at.X) < (half or 50) then
-			part.Parent = nil
+	for from, group in { [0] = env.Plain.Columns, [-32] = env.Plain.Rubble } do
+		for _, part in group do
+			local at = inv * env.Plain.Home[part].Position
+			if at.Z < from and math.abs(at.X) < (half or 50) then
+				part.Parent = nil
+			end
 		end
 	end
 end

@@ -72,6 +72,7 @@ function World.Prepare(env: any)
 	r.cast, r.castOn = set:Picture("RoseGlass", Vector2.new(60, 60), 0.9) -- its light on the ground
 	r.plain = set:Piece("Plain", { World = "Stage", Color = Color3.fromRGB(206, 178, 172) })
 	r.core = set:Piece("Core", { World = "Stage", Color = Color3.fromRGB(214, 186, 176), Shadow = true })
+	r.paving = set:Piece("Paving", { World = "Floors", Color = Color3.fromRGB(240, 214, 204) })
 	r.near = { set:Piece("FeatherShort", { Scale = 0.05 }), set:Piece("FeatherShort", { Scale = 0.07 }), set:Piece("FeatherLong", { Scale = 0.03 }) }
 	r.hand = set:Piece("FeatherShort", { Scale = 0.0135 })
 	-- the slit of light that crosses the face in the dark
@@ -363,6 +364,7 @@ function World.Step(env: any, film: any, dt: number)
 	if r.white then
 		set:Put(r.plain, CFrame.new())
 		set:Put(r.core, CFrame.new())
+		set:Put(r.paving, CFrame.new())
 		local rise = Kit.lerp(-60, 0, Kit.out(w, AT.open, SNAP + 0.8, 2))
 		local cf = (if stage then stage * CFrame.new(0, 172, -640) else CFrame.new(0, 332 + rise, -620)) * CFrame.Angles(0, 0, w * 0.05)
 		set:Put(r.rose, cf)

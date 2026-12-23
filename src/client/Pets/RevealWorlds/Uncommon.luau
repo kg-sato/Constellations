@@ -27,7 +27,7 @@ local WHITE, GREEN, LIME, GOLD = Color3.new(1, 1, 1), RGB(92, 166, 74), RGB(214,
 local QUAY = V(3.4, 0.9, -5.5) -- where the leaf runs out on the grass
 local GLADE = { ClockTime = 10.4, Brightness = 2.1, Ambient = RGB(86, 106, 86), OutdoorAmbient = RGB(122, 146, 116), AtmosphereDensity = 0.2, AtmosphereColor = RGB(206, 240, 190),
 	AtmosphereDecay = RGB(120, 180, 120), Haze = 0.9 }
-local TREES = { { -44, -48, 1 }, { 52, -62, 1.25 }, { -86, -92, 1.6 }, { 92, -112, 1.8 }, { -4, -136, 2.1 }, { -112, -30, 1.5 }, { 106, -34, 1.5 }, { 21, 31, 0.42 }, { -30, 27, 0.6 } }
+local TREES = { { -43, -49, 1 }, { 47, -33, 1 }, { -110, -92, 1.4 }, { 130, -110, 1.5 }, { 44, -156, 1.6 }, { -95, -23, 1.5 }, { 104, -28, 1.5 }, { 21, 31, 0.42 }, { -30, 27, 0.6 } } -- between the garden's stones (RevealSet, GARDEN) and off the leaf's way
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -196,7 +196,7 @@ function World.Step(env: any, film: any, dt: number)
 	S.Open(Kit.smooth(w, OFF - 0.35, AT.grove + 0.5), RGB(244, 255, 236))
 	local green = Kit.smooth(w, AT.spiral + 1.2, AT.grove + 0.7)
 	S.Paint("Ground", GREEN, green)
-	S.Paint("Crater", GREEN, green * 0.6)
+	S.Paint("Crater", RGB(236, 246, 226), green)
 	S.Paint("Columns", RGB(236, 246, 226), green)
 	S.Paint("Far", Takes.Tone(env, RGB(236, 250, 226)), green)
 	S.Paint("Water", RGB(112, 196, 176), green)

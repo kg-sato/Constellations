@@ -4,7 +4,7 @@ rarest worlds and the plain itself ("Stage") are in reveal_worlds.py. Headless B
 
   "<blender.exe>" -b --factory-startup -P tools/art/reveal_sets.py -- [World ...] [sheet]      (no names = all)
 
-Worlds: Shared (cloud banks, cloud sea, giant columns, cloud lumps, grass, one feather), Uncommon, Rare, Epic, Legendary, Mythic,
+Worlds: Shared (cloud banks, cloud sea, cloud lumps, one feather, and the ruined garden's pieces: reveal_garden.py), Uncommon, Rare, Epic, Legendary, Mythic,
 Floors (the ground of every tier) and Storm (the wall and the roof of cloud round the slow ramp).
 Each writes assets/models/RevealWorlds/<World>.glb + .json; "sheet" also renders qa/reveal_worlds/<World>.png.
 Pieces with near-white colours are tinted in the game through Part.Color. Written in Roblox space (tools/art/worldkit.py)."""
@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 import reveal_clouds as C  # noqa: E402
+import reveal_garden as G  # noqa: E402
 import studlib as S  # noqa: E402
 import worldkit as K  # noqa: E402
 from worldkit import Grid, noise2, piece  # noqa: E402
@@ -34,118 +35,19 @@ def ramp(*c):
     return [S.clampc(x, hi=255) for x in c]
 
 
-TINT = ramp((150, 156, 184), (198, 204, 224), (238, 241, 249), (255, 255, 255))
-TINT2 = ramp((128, 134, 164), (172, 178, 202), (212, 217, 232), (236, 240, 250))
-MARBLE = {"m": ramp((158, 152, 160), (204, 198, 196), (240, 234, 224), (255, 251, 242)),
-          "d": ramp((132, 126, 138), (176, 169, 170), (212, 204, 196), (232, 226, 216)),
-          "g": ramp((160, 96, 24), (208, 142, 36), (250, 194, 66), (255, 228, 128))}
-
-
-STONE = [ramp((112, 116, 150), (142, 146, 174), (176, 180, 200), (206, 210, 224)), ramp((98, 102, 136), (126, 130, 160), (156, 160, 184), (184, 188, 206)), ramp((126, 130, 158), (160, 164, 186), (196, 200, 214), (226, 230, 240))]
-
-
 # ------------------------------------------------------------------------------------------------ Shared
-
-def column(g, h, broken=0.0, seed=0):
-    """a giant Doric column, 28 wide at the foot: plinth, fluted shaft, gold neck, capital; broken = the height its top snapped at"""
-    r, th = np.hypot(g.X, g.Z), np.arctan2(g.Z, g.X)
-    t = np.clip(g.Y / h, 0, 1)
-    top = h - 18
-    if broken:
-        top = broken + 9 * np.sin(th * 2 + seed) + 5 * np.sin(th * 5 + seed * 2) + 0.7 * g.X
-    g.add(g.box((-14, 0, -14), (14, 6, 14)), "d")
-    g.add((r < 13) & (g.Y > 6) & (g.Y < 11), "m")
-    shaft = (r < 11 - 1.6 * t) & (g.Y > 11) & (g.Y < top)
-    g.add(shaft, "m")
-    g.cut(shaft & (r > 8.8 - 1.6 * t) & (np.cos(12 * th) > 0.3) & (g.Y > 16) & (g.Y < (h - 30 if not broken else 999)))
-    if not broken:
-        g.add((r < 11) & (g.Y > h - 30) & (g.Y < h - 24), "g")
-        g.add((r < 9 + (g.Y - h + 24) * 0.42) & (g.Y >= h - 20) & (g.Y < h - 8), "m")
-        g.add(g.box((-15, h - 8, -15), (15, h, 15)), "d")
-        g.add((np.abs(np.abs(g.X) - 13) < 4) & (np.abs(np.abs(g.Z) - 13) < 4) & (g.Y > h - 18) & (g.Y < h - 6), "g")
-    return g
-
 
 @world
 def Shared():
+    G.Shared()                                                  # the ruin: columns, gate, statue, stones, pool, plants
     piece("Shared", "BankA", C.bank(3, ((-92, 214, 62), (4, 300, 76), (98, 236, 58))), pivot=(0, 0, 0))
     piece("Shared", "BankB", C.bank(8, ((-104, 262, 60), (-10, 190, 66), (86, 288, 72))), pivot=(0, 0, 0))
 
     piece("Shared", "Sea", C.sea(), pivot=(0, 0, 0))
 
-    g = column(Grid(2, (-16, 0, -16), (16, 150, 16), MARBLE), 150)
-    piece("Shared", "Column", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-    g = column(Grid(2, (-16, 0, -16), (16, 110, 16), MARBLE), 150, broken=82, seed=1.3)
-    piece("Shared", "ColumnBroken", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-    # a fallen piece of shaft, lying along X, snapped at both ends
-    g = Grid(2, (-34, -11, -11), (34, 11, 11), MARBLE)
-    r, th = np.hypot(g.Y, g.Z), np.arctan2(g.Z, g.Y)
-    end = 27 + 5 * np.sin(th * 2 + 1) + 3 * np.sin(th * 5)
-    g.add((r < 10.4) & (g.X > -end) & (g.X < 30 + 3 * np.sin(th * 3)), "m")
-    g.cut((r > 8.2) & (np.cos(12 * th) > 0.3))
-    g.paint(np.abs(np.abs(g.X) - 22) < 2, "d")
-    piece("Shared", "Drum", g)
-
-    # the crater round the fallen cloud, 32 across: a low broken rim, chips and tilted marble slabs; nothing on the camera's
-    # side (+Z), where the close shots stand on the ground
-    pal = dict(MARBLE, a=STONE[0], b=STONE[1], c=STONE[2])
-    g = Grid(0.7, (-17.5, -1.4, -17.5), (17.5, 4.9, 17.5), pal)
-    r, th = np.hypot(g.X, g.Z), np.arctan2(g.Z, g.X)
-    low = np.clip((0.12 - np.sin(th)) / 0.4, 0, 1)
-    h = 2.3 * np.exp(-((r - 11.5) / 2.2) ** 2) * (0.72 + 0.4 * np.sin(th * 3 + 1) + 0.28 * np.sin(th * 7)) * low
-    g.add((g.Y < h) & (g.Y > -1.4) & (r > 8) & (r < 16.4) & (h > 0.25), "a")
-    g.speckle("a", "b", 0.45, 3, 4)
-    rng = np.random.default_rng(14)
-    for i in range(17):
-        a, d, q = rng.uniform(0, math.tau), rng.uniform(9, 16), rng.uniform(0.7, 1.7)
-        m = g.ell((d * math.cos(a), q * 0.4, d * math.sin(a)), (q * 1.2, q, q))
-        n = rng.normal(size=3)
-        n /= np.linalg.norm(n)
-        if math.sin(a) > 0.05:
-            continue
-        g.add(m & ((g.X - d * math.cos(a)) * n[0] + (g.Y - q * 0.4) * n[1] + (g.Z - d * math.sin(a)) * n[2] < q * 0.5), "c" if i % 3 else "b")
-    for a, d, tilt in ((3.25, 12.6, 26), (3.75, 13.4, -18), (4.5, 12.4, 30), (5.4, 13, -24), (6.1, 13.2, 20)):
-        ca, sa, ct, st = math.cos(a), math.sin(a), math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-        u = (g.X - d * ca) * ca + (g.Z - d * sa) * sa
-        w = -(g.X - d * ca) * sa + (g.Z - d * sa) * ca
-        v = g.Y - 1.0 * abs(st) - 0.3
-        g.add((np.abs(u * ct + v * st) < 2.2) & (np.abs(-u * st + v * ct) < 0.55) & (np.abs(w) < 2.9), "m")
-    piece("Shared", "Crater", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-
     # cloud lumps: storm debris, spray, trails, the parting sea
     piece("Shared", "PuffA", C.puff(1))
     piece("Shared", "PuffB", C.puff(6, -1))
-
-    # a tuft of grass with a flower or two: near white, tinted in the game
-    for name, seed, n in (("Tuft", 2, 9), ("Bloom", 5, 4)):
-        rng = np.random.default_rng(seed)
-        g = Grid(0.4, (-3.2, 0, -3.2), (3.2, 5.2, 3.2), {"a": TINT, "b": TINT2, "f": ramp((206, 206, 214), (232, 232, 240), (252, 252, 255), (255, 255, 255)), "y": ramp((214, 140, 40), (240, 176, 60), (255, 214, 96), (255, 236, 150))})
-        for i in range(n):
-            a, d, h = rng.uniform(0, math.tau), rng.uniform(0.2, 2.0), rng.uniform(1.2, 3.6)
-            x, z = d * math.cos(a), d * math.sin(a)
-            bend = 0.32 + 0.1 * rng.random()
-            for lo, hi, k in ((0, h * 0.6, 0), (h * 0.6, h, 1)):
-                cx, cz = x + k * bend * math.cos(a), z + k * bend * math.sin(a)
-                g.add((np.abs(g.X - cx) < 0.21) & (np.abs(g.Z - cz) < 0.21) & (g.Y >= lo) & (g.Y < hi), "a" if i % 3 else "b")
-        if name == "Bloom":
-            for x, z, h in ((0.6, 0.8, 4.0), (-1.4, 0.2, 3.0), (0.8, -1.4, 3.4)):
-                g.add((np.abs(g.X - x) < 0.21) & (np.abs(g.Z - z) < 0.21) & (g.Y < h), "b")
-                g.add((np.abs(g.X - x) + np.abs(g.Z - z) < 1.1) & (np.abs(g.Y - h) < 0.21), "f")
-                g.add((np.abs(g.X - x) < 0.3) & (np.abs(g.Z - z) < 0.3) & (np.abs(g.Y - h - 0.4) < 0.21), "y")
-        piece("Shared", name, g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-
-    # one white feather, 9 studs, curved, quill along Y
-    g = Grid(0.35, (-1.9, -5, -1.2), (1.9, 5, 1.2), {"a": TINT, "b": TINT2, "q": ramp((190, 176, 150), (220, 206, 180), (244, 234, 212), (255, 248, 232))})
-    t = np.clip((g.Y + 4.6) / 9.2, 0, 1)
-    half = 1.6 * np.sqrt(np.clip(np.sin(np.pi * np.clip(t * 1.02, 0, 1) ** 0.75), 0, 1))
-    zc = 0.9 * (t - 0.45) ** 2 * 2.2 - 0.3 + 0.18 * (g.X / 1.6) ** 2
-    vane = (g.X > -half * 1.05) & (g.X < half * 0.78) & (t > 0.12) & (np.abs(g.Z - zc) < 0.2)
-    for at, side in ((0.36, -1), (0.6, 1), (0.74, -1)):
-        vane = vane & ~((np.abs(t - at - 0.05 * np.abs(g.X)) < 0.02) & (g.X * side > 0.3))
-    g.add(vane, "a")
-    g.paint((np.abs(g.X) > half * 0.62), "b")
-    g.add((np.abs(g.X) < 0.18) & (t > 0) & (t < 0.94) & (np.abs(g.Z - zc - 0.2) < 0.2), "q")
-    piece("Shared", "Feather", g)
 
 
 # ------------------------------------------------------------------------------------------------ Uncommon: the leaf wind
@@ -175,38 +77,9 @@ def Uncommon():
     leaf("Leaf", 6.6, 3.6, 0, GREEN)
     leaf("LeafGold", 5.8, 3.8, 3, GOLD)
 
-    # a young tree that shoots up where the wind passes: 60 studs, a bent trunk, five leaf crowns
-    g = Grid(3, (-27, 0, -27), (27, 66, 27), {"t": ramp((64, 40, 34), (98, 62, 44), (140, 92, 60), (172, 120, 80)), "a": GREEN["a"], "b": GREEN["b"], "h": ramp((70, 160, 60), (116, 206, 76), (172, 240, 104), (214, 255, 140))})
-    g.add(g.cap((0, 0, 0), (3, 24, 1), 4.6, 3.2) | g.cap((3, 24, 1), (-3, 44, -1), 3.2, 2) | g.cap((2, 22, 1), (15, 34, 4), 2.2, 1.6) | g.cap((1, 28, 1), (-14, 38, -5), 2.0, 1.6), "t")
-    g.add(g.ell((0, 1, 0), (8, 3, 8)), "t")
-    for c, r in (((-3, 52, -1), (14, 11, 14)), ((15, 38, 4), (10, 8, 10)), ((-14, 42, -5), (11, 8.5, 11)), ((4, 44, 12), (9, 7, 9)), ((3, 42, -13), (9, 7, 9))):
-        g.add(g.ell(c, r), "a", keep=True)
-    g.speckle("a", "b", 0.4, 4, 3)
-    g.paint((noise2(g.g.shape, 3, 9) > 0.7) & (g.Y > 38), "h", "a")
-    piece("Uncommon", "Tree", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-
-    # the same tree for the places right before the lens: its wood is three times finer, with bark, root toes, moss on one side,
-    # shelf mushrooms and ivy
-    g.cut(np.isin(g.g, [g._k("t")]))
-    wood = Grid(1, (-20, 0, -12), (20, 46, 12), {"t": ramp((58, 40, 36), (92, 64, 48), (134, 94, 64), (166, 122, 84)), "k": ramp((40, 28, 30), (62, 44, 40), (88, 62, 50), (112, 80, 60)),
-                                                "a": GREEN["a"], "h": ramp((56, 128, 52), (92, 170, 62), (136, 208, 84), (178, 232, 116)), "c": ramp((120, 176, 150), (168, 216, 184), (214, 246, 212), (240, 255, 236))}, ao=0)
-    Y = wood.Y
-    ax = np.where(Y < 24, 3 * Y / 24, 3 - 6 * (Y - 24) / 20)
-    az = np.where(Y < 24, Y / 24, 1 - 2 * (Y - 24) / 20)
-    r, th = np.hypot(wood.X - ax, wood.Z - az), np.arctan2(wood.Z - az, wood.X - ax)
-    full = np.where(Y < 24, 4.7 - 1.4 * Y / 24, 3.3 - 1.2 * (Y - 24) / 20) + 4.2 * np.exp(-Y / 2.6) * (0.55 + 0.45 * np.cos(5 * th + 0.6))
-    wood.add((r < full) & (Y < 44), "t")
-    groove = (np.cos(6 * th + 0.9 * np.sin(Y * 0.17) + 1.4 * np.floor(Y / 11)) > 0.62) & (r > full - 1.25) & (Y > 1)
-    wood.paint((r > full - 2.4) & (np.cos(6 * th + 0.9 * np.sin(Y * 0.17) + 1.4 * np.floor(Y / 11)) > 0.62), "k", "t")
-    wood.cut(groove & (Y < 43))
-    wood.add(wood.cap((2, 22, 1), (15, 34, 4), 2.2, 1.6) | wood.cap((1, 28, 1), (-14, 38, -5), 2.0, 1.6), "t", keep=True)
-    wood.paint((noise2(wood.g.shape, 4, 21) > 0.5) & (np.cos(th - 2.2) > 0.1) & (Y < 21), "h", "t")
-    for y, a, w in ((7, 0.5, 3), (10, 0.9, 2), (15, 3.6, 3), (19, 1.7, 2)):      # shelf mushrooms
-        wood.add((np.hypot(wood.X - ax - 4.2 * math.cos(a), wood.Z - az - 4.2 * math.sin(a)) < w) & (np.abs(Y - y - 0.5) < 0.6), "c", keep=True)
-    for y, a in ((13, -0.6), (25, 2.6), (31, 0.2)):                              # ivy
-        wood.add(wood.ell((3.2 * math.cos(a) + 1.5, y, 3.2 * math.sin(a)), (2.4, 2.8, 2.4)), "a", keep=True)
-    tree, trunk = g.mesh(), wood.mesh(skip=(UNDER,))
-    piece("Uncommon", "TreeNear", tree.add(trunk.verts, trunk.faces, trunk.cols), pivot=(0, 0, 0))
+    # the trees that shoot up where the wind passes, in the garden's own blocks; the near one is for the places right before the lens
+    G.show("Uncommon", "Tree", G.tree(False), most=60)
+    G.show("Uncommon", "TreeNear", G.tree(True), most=24)
 
 
 # ------------------------------------------------------------------------------------------------ Rare: the sky-water
@@ -306,61 +179,7 @@ def Epic():
 
 @world
 def Legendary():
-    # a temple column 260 studs tall: marble, gold rings, a capital with two pairs of little wings
-    g = Grid(3, (-30, 0, -30), (30, 264, 30), MARBLE)
-    r, th = np.hypot(g.X, g.Z), np.arctan2(g.Z, g.X)
-    g.add(g.box((-24, 0, -24), (24, 9, 24)), "d")
-    g.add((r < 21) & (g.Y > 9) & (g.Y < 18), "m")
-    g.add((r < 19) & (g.Y > 18) & (g.Y < 24), "g")
-    shaft = (r < 17 - 2.4 * np.clip(g.Y / 264, 0, 1)) & (g.Y > 24) & (g.Y < 222)
-    g.add(shaft, "m")
-    g.cut(shaft & (r > 13.4 - 2.4 * np.clip(g.Y / 264, 0, 1)) & (np.cos(10 * th) > 0.35) & (g.Y > 30) & (g.Y < 210))
-    g.add((r < 18) & (((g.Y > 216) & (g.Y < 225)) | ((g.Y > 114) & (g.Y < 120))), "g")
-    g.add((r < 13 + (g.Y - 222) * 0.32) & (g.Y >= 222) & (g.Y < 246), "m")
-    g.add(g.box((-27, 246, -27), (27, 255, 27)), "d")
-    g.add(g.box((-24, 255, -24), (24, 261, 24)), "g")
-    for i in range(3):                                                   # wing feathers fan out at the capital's front
-        y, w = 228 + 6 * i, 14 + 5 * i
-        for zz in (1, -1):
-            g.add((np.abs(g.X) < w) & (np.abs(g.X) > 5) & (np.abs(g.Y - y) < 3.1) & (np.abs(g.Z - zz * 19) < 2.6), "g")
-    piece("Legendary", "Pillar", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-
-    # one step of the stair: 76 wide, 6 high, 18 deep. A bright runner with a winged sun climbs the middle between two gold
-    # borders; beside it a gold edge over a row of teeth; three gold feathers stand at each end, so the ends make a railing of wings
-    g = Grid(1, (-42, -6, -10), (42, 12, 11), MARBLE, ao=0)
-    x = np.abs(g.X)
-    g.add(g.box((-38, -6, -9), (38, 0, 8)), "m")
-    g.add(g.box((-38, -1, 5), (38, 0, 10)), "g")
-    g.paint(g.box((-38, -4, 7), (38, -1, 8)), "d")
-    g.add((x > 14) & (x < 37) & (np.mod(x, 4) < 2) & (g.Y > -3) & (g.Y < -1) & (g.Z > 8) & (g.Z < 9), "g")
-    g.paint((x > 17) & (x < 31) & (g.Y > -1) & (g.Y < 0) & (g.Z > -7) & (g.Z < 3), "d")
-    g.paint((x < 12) & (g.Y > -4), "m")
-    g.add((x > 12) & (x < 14) & (g.Y < 1) & (g.Z > -9) & (g.Z < 10), "g")
-    sun = (x < 2) & (g.Y > -5) & (g.Y < -1) | (x > 2) & (((x < 9) & (g.Y > -2) & (g.Y < -1)) | ((x < 7) & (g.Y > -3) & (g.Y < -2)) | ((x < 5) & (g.Y > -4) & (g.Y < -3)))
-    g.add(sun & (g.Z > 8) & (g.Z < 9), "g")
-    g.add((x > 32) & (x < 40) & (g.Y > 0) & (g.Y < 2) & (np.abs(g.Z) < 3), "d")
-    for i in range(3):
-        g.add((x > 33 + 2 * i) & (x < 35 + 2 * i) & (g.Y > 2) & (g.Y < 5 + 3 * i) & (g.Z > -1) & (g.Z < 2 - 0.5 * i), "g")
-    piece("Legendary", "Step", g.mesh(skip=(BACK,)), pivot=(0, 0, 0))
-
-    # the temple at the top of the stair, 330 wide, 280 tall: six columns, a pediment with a winged sun, an open middle
-    g = Grid(6, (-174, 0, -48), (174, 288, 42), MARBLE)
-    g.add(g.box((-168, 0, -42), (168, 12, 36)), "d")
-    g.add(g.box((-156, 12, -36), (156, 24, 30)), "m")
-    for x in (-138, -96, -54, 54, 96, 138):
-        rr = np.hypot(g.X - x, g.Z - 6)
-        g.add((rr < 14) & (g.Y > 24) & (g.Y < 174), "m")
-        g.add((rr < 17) & (((g.Y > 24) & (g.Y < 33)) | ((g.Y > 162) & (g.Y < 174))), "g")
-    g.add(g.box((-160, 24, -42), (-54, 174, -30)) | g.box((54, 24, -42), (160, 174, -30)), "d")
-    g.add(g.box((-162, 174, -36), (162, 198, 30)), "m")
-    g.add(g.box((-168, 192, -42), (168, 201, 36)), "g")
-    g.add((np.abs(g.X) < (282 - g.Y) * 2.0) & (g.Y >= 201) & (g.Y < 280) & (g.Z > -36) & (g.Z < 18), "m")
-    g.add((np.abs(np.abs(g.X) - (282 - g.Y) * 2.0) < 11) & (g.Y >= 201) & (g.Y < 284) & (g.Z > -36) & (g.Z < 30), "g")
-    g.add((np.hypot(g.X, g.Y - 232) < 21) & (g.Z > 12) & (g.Z < 30), "g")
-    for i, w in enumerate((42, 60, 78, 66)):                             # its wings: four feathers a side, the third the longest
-        y = 219 + 9 * i
-        g.add((np.abs(g.X) < w - np.abs(g.Y - y)) & (np.abs(g.X) > 24) & (g.Y > y - 3) & (g.Y < y + 3.1) & (g.Z > 12) & (g.Z < 26), "g")
-    piece("Legendary", "Temple", g.mesh(skip=(UNDER, BACK)), pivot=(0, 0, 0))
+    G.Legendary()
 
 
 # ------------------------------------------------------------------------------------------------ Mythic: the eclipse
@@ -426,37 +245,42 @@ def Mythic():
         piece("Mythic", name, g, pivot=(0, 0, 0), kind="glow")
 
     # the ground splits: cracks that run out from the middle, 300 across, hair-thin at the pet's feet and wide far out; Neon.
-    # Two pieces: the near ones (out to 36) in small cubes, the far ones in large
-    rng = np.random.default_rng(21)
-    segs = []
+    # Two pieces: the near ones (out to 36) and the far ones
+    rng, kink = np.random.default_rng(21), np.random.default_rng(5)
+    paths = []
 
     def run(x, z, a, left, depth):
+        at = [(x, z)]
+        paths.append(at)
         while left > 0:
             d = rng.uniform(6, 15)
             a2 = a + rng.uniform(-0.6, 0.6)
             x1, z1 = x + d * math.cos(a2), z + d * math.sin(a2)
             if math.hypot(x1, z1) > 148:
                 return
-            segs.append((x, z, x1, z1))
+            if math.hypot(x, z) < 44:                                    # near the pet each length breaks once more on its way
+                side = kink.uniform(-0.16, 0.16)
+                at.append(((x + x1) / 2 - side * (z1 - z), (z + z1) / 2 + side * (x1 - x)))
+            at.append((x1, z1))
             if depth and rng.random() < 0.4:
                 run(x1, z1, a2 + rng.choice([-1, 1]) * rng.uniform(0.5, 1.0), left * 0.45, depth - 1)
             x, z, left = x1, z1, left - d
     for i in range(9):
         a = math.tau * i / 9 + rng.uniform(-0.2, 0.2)
         run(7 * math.cos(a), 7 * math.sin(a), a, rng.uniform(90, 150), 2)
-    for name, cell, near, far in (("CracksIn", 0.9, 7, 36), ("Cracks", 3, 36, 153)):
-        g = Grid(cell, (-min(far, 153), -cell, -min(far, 153)), (min(far, 153), 0, min(far, 153)), FIRE)
-        X, Z = g.X[:, 0, :], g.Z[:, 0, :]
-        r = np.hypot(X, Z)
-        w = np.clip(0.24 + 0.045 * r, cell * 0.6, 3.4)
-        dist = np.full(X.shape, 1e9)
-        for x, z, x1, z1 in segs:
-            q = np.clip(((X - x) * (x1 - x) + (Z - z) * (z1 - z)) / ((x1 - x) ** 2 + (z1 - z) ** 2), 0, 1)
-            dist = np.minimum(dist, np.hypot(X - x - q * (x1 - x), Z - z - q * (z1 - z)))
-        ring = (r >= near) & (r < far)
-        g.add((ring & (dist < w))[:, None, :], "o")
-        g.paint((ring & (dist < w * 0.45))[:, None, :], "y")
-        piece("Mythic", name, g.mesh(skip=(UNDER, BACK, (2, 1), (0, 1), (0, -1))), pivot=(0, 0, 0), kind="glow")
+    split = []
+    for at in paths:
+        p = np.array(at) * (1, -1)
+        r = np.hypot(*p.T)
+        w = np.clip(0.24 + 0.045 * r, 0.4, 3.4) * kink.uniform(0.72, 1.25, len(p)) * np.clip(np.arange(len(p))[::-1] / 2.5, 0, 1) * np.clip((r - 6.6) / 5, 0.12, 1)
+        if len(p) > 1:
+            split.append((p, w))
+    v, f, c, n = G.cracks(split, FIRE["o"][1], FIRE["y"][2])
+    v[:, 2] = np.maximum(0, G.swell(v[:, :2], G.middle()[1]) - 0.18)               # the film lays them at 0.38; where the grass stands higher they go over it
+    inner = np.hypot(*v[f].mean(1)[:, :2].T) < 36
+    for name, t in (("CracksIn", f[inner]), ("Cracks", f[~inner])):
+        use, t = np.unique(t, return_inverse=True)
+        piece("Mythic", name, C.rbx((v[use], t.reshape(-1, 3), c[use], n[use]), 1), pivot=(0, 0, 0), kind="glow")
 
     # a burnt thorn of rock, 96 tall, bent like a claw, its tip still glowing
     g = Grid(4, (-24, 0, -16), (36, 100, 16), {"k": ramp((18, 10, 16), (30, 18, 24), (46, 28, 34), (68, 42, 46)), "d": ramp((12, 6, 12), (20, 12, 18), (32, 20, 26), (48, 30, 34)), "e": FIRE["o"]})
@@ -469,9 +293,6 @@ def Mythic():
 
 
 # ------------------------------------------------------------------------------------------------ Floors: the ground of every tier
-
-FLAT = (UNDER, BACK, (2, 1), (0, 1), (0, -1))      # something drawn on the ground: only its top is ever seen
-
 
 def spots(n, d0, d1, seed):
     """n points spread evenly from d0 to d1 studs round the middle: x, z, how far out, 0..1 chance"""
@@ -486,135 +307,32 @@ def spots(n, d0, d1, seed):
 def Floors():
     """owner, 2026-12-22: no background is one stale colour. The ruin's paving, and a floor of its own for each of the first five
     tiers (Mythic has its cracks), in pieces the game lights one after the other, so something always moves over it"""
-    near = ramp((214, 214, 222), (232, 232, 238), (246, 246, 250), (255, 255, 255))
-    dim = ramp((176, 178, 190), (198, 200, 210), (216, 218, 226), (228, 230, 236))
-
-    # the round floor of the temple that stood here: rings of worn slabs, more of them gone the further out
-    s = 0.6
-    g = Grid(s, (-46, -s, -46), (46, 0, 46), {"a": ramp((150, 154, 180), (176, 180, 202), (200, 204, 222), (216, 220, 234)), "b": ramp((140, 144, 170), (164, 168, 192), (188, 192, 212), (205, 209, 225)),
-                                             "c": ramp((130, 134, 162), (154, 158, 184), (177, 181, 203), (194, 198, 216)), "j": ramp((92, 96, 124), (108, 112, 140), (126, 130, 158), (140, 144, 172))})
-    X, Z = np.broadcast_arrays(g.X[:, 0, :], g.Z[:, 0, :])
-    r, th = np.hypot(X, Z), np.arctan2(Z, X) % math.tau
-    rough = noise2(X.shape, 3, 31)
-    edges = [3.4, 6.6, 10.2, 14.4, 19.2, 24.6, 30.6, 37.4, 45]
-    rng = np.random.default_rng(12)
-    for i, (r0, r1) in enumerate(zip(edges[:-1], edges[1:])):
-        n = max(6, round(math.tau * (r0 + r1) / 2 / (1.35 * (r1 - r0))))
-        u = (th / math.tau * n + 0.37 * i) % n
-        k = np.floor(u).astype(int) % n
-        gone, tone, split = rng.random(n) < 0.05 + 0.065 * i, rng.integers(0, 3, n), rng.uniform(-1, 1, n)
-        ring = (r >= r0) & (r < r1) & ~gone[k]
-        side = np.minimum(u % 1, 1 - u % 1) * math.tau * r / n                      # studs to the slab's side
-        joint = (np.minimum(side, np.minimum(r - r0, r1 - r)) < 0.36 + 0.3 * (rough > 0.8))
-        crack = (np.abs((u % 1 - 0.5) * math.tau * r / n * split[k] + (r - (r0 + r1) / 2) * (1 - np.abs(split[k])) + 0.8 * rough - 0.4) < 0.3) & (np.abs(split[k]) > 0.55)
-        for j, key in enumerate("abc"):
-            g.add((ring & (tone[k] == j))[:, None, :], key)
-        g.add((ring & (joint | crack))[:, None, :], "j")
-    piece("Floors", "Paving", g.mesh(skip=FLAT), pivot=(0, 0, 0))
-
-    # Common: grass the wind has combed, long low strands that all lie one way; four parts, a strand's part is where it lies
-    # along the wind, so lit in turn the gust runs through them
-    s = 0.3
-    lawn = [Grid(s, (-26, 0, -26), (26, 3 * s, 26), {"a": near, "b": dim}, ao=0) for _ in range(4)]
-    for x, z, d, q in spots(560, 2.8, 25, 7):
-        L = (1.2 + 2.4 * q) * (1 + d / 40)
-        g = lawn[int((x * 0.55 + z * 0.24 + 1.3 * math.sin(z * 0.5)) / 2.1) % 4]
-        bend = 0.3 * np.sign(g.X - x) * (1 if q > 0.5 else -1)
-        strand = (np.abs(g.X - x) < L / 2) & (np.abs(g.Z - z - 0.5 * bend) < s * (0.55 if q < 0.6 else 1.1))
-        g.add(strand & (g.Y < s), "a" if q > 0.35 else "b")
-        if q > 0.6 and d > 9 and not (abs(x) < 9 and z > 0):                       # only out of the lens' way does it stand higher
-            g.add((np.abs(g.X - x - 0.2 * L) < 0.22 * L) & (np.abs(g.Z - z - 0.5 * bend) < s * 0.55) & (g.Y < s * (3 if q > 0.86 else 2)), "a")
-    for i, g in enumerate(lawn):
-        piece("Floors", "Lawn%d" % (i + 1), g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
+    G.Floors()                                                  # the temple's paving, and Common's grass between its stones
 
     # Uncommon: cushions of moss (two parts) and mushrooms that glow (two parts, Neon)
-    s = 0.4
-    moss = [Grid(s, (-26, 0, -26), (26, 4 * s, 26), {"a": near, "b": dim}, ao=0) for _ in range(2)]
-    caps = [Grid(0.3, (-22, 0, -22), (22, 2.4, 22), {"c": near, "s": ramp((96, 104, 92), (124, 132, 116), (150, 158, 140), (170, 178, 160)), "d": dim}, ao=0) for _ in range(2)]
+    moss, caps, some = [[], []], [[], []], np.random.default_rng(6)
     for i, (x, z, d, q) in enumerate(spots(62, 3.4, 25, 5)):
         if -9.5 < x < -2.6 and -2.6 < z < 4:                                        # the player's place
             continue
-        g, w = moss[i % 2], (0.9 + 1.5 * q) * (1 + d / 60)
+        w = (0.9 + 1.5 * q) * (1 + d / 60)
         h = (0.5 + 0.8 * q) * (0.6 if z > 2 and abs(x) < 7 else 1)                   # low where the lens looks through
-        g.add(g.ell((x, 0, z), (w, h, w * 0.86)), "b")
-        g.paint(g.ell((x - 0.25 * w, h * 0.7, z + 0.2 * w), (w * 0.62, h * 0.8, w * 0.55)), "a")
+        moss[i % 2].append(G.cushion(x, -z, w, h, some))
     for i, (x, z, d, q) in enumerate(spots(40, 4.6, 21, 9)):
         if abs(x) < 9.5 and z > -2.6:                                               # the pictures at the end look through here
             continue
-        g = caps[i % 2]
         for k in range(2 + int(q * 2.4)):
             cx, cz, h, w = x + 1.1 * math.cos(k * 2.2 + i), z + 1.1 * math.sin(k * 2.2 + i), (1.25 - 0.36 * k) * (0.7 + 0.6 * q), (0.72 - 0.15 * k) * (0.8 + 0.4 * q)
-            g.add((np.abs(g.X - cx) < 0.2) & (np.abs(g.Z - cz) < 0.2) & (g.Y < h), "s")
-            g.add(g.ell((cx, h, cz), (w, 0.62 * w, w)) & (g.Y > h - 0.16), "c")
-            g.paint(g.ell((cx, h, cz), (w, 0.62 * w, w)) & (g.Y > h - 0.16) & (np.abs(g.Y - h) < 0.16), "d")
-    for i, g in enumerate(moss):
-        piece("Floors", "Moss%d" % (i + 1), g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
-    for i, g in enumerate(caps):
-        piece("Floors", "Caps%d" % (i + 1), g.mesh(skip=(UNDER,)), pivot=(0, 0, 0), kind="glow")
+            caps[i % 2].append(G.toadstool(cx, -cz, h, w, some))
+    for i in range(2):
+        G.show("Floors", "Moss%d" % (i + 1), G.join(*moss[i]), most=9, lamps=G.TOP, reach=5)
+        piece("Floors", "Caps%d" % (i + 1), C.rbx(G.join(*caps[i]), 1), pivot=(0, 0, 0), kind="glow")
 
-    # Rare: the net of light that moving water throws on the stones, in four parts, and one ripple
-    s = 0.4
-    rng = np.random.default_rng(3)
-    base = Grid(s, (-28, -s, -28), (28, 0, 28), {"a": near})
-    X, Z = np.broadcast_arrays(base.X[:, 0, :], base.Z[:, 0, :])
-    r = np.hypot(X, Z)
-    cell = 3.7
-    pts = np.array([((i + rng.uniform(0.1, 0.9)) * cell, (j + rng.uniform(0.1, 0.9)) * cell) for i in range(-9, 9) for j in range(-9, 9)])
-    wx, wz = X + 0.7 * np.sin(Z * 0.9), Z + 0.7 * np.sin(X * 0.8 + 1)
-    D = np.sort(np.hypot(wx[None] - pts[:, 0, None, None], wz[None] - pts[:, 1, None, None]), 0)
-    net = (D[1] - D[0] < 0.42 + 0.35 * noise2(X.shape, 7, 5)) & (r > 2.2) & (r < 27 - 3 * noise2(X.shape, 5, 6))
-    part = np.floor(X * 0.16 + Z * 0.11 + 3.2 * noise2(X.shape, 14, 8)).astype(int) % 4
-    for i in range(4):
-        g = Grid(s, (-28, -s, -28), (28, 0, 28), {"a": near})
-        g.add((net & (part == i))[:, None, :], "a")
-        piece("Floors", "Net%d" % (i + 1), g.mesh(skip=FLAT), pivot=(0, 0, 0))
-    g = Grid(0.4, (-12, -0.4, -12), (12, 0, 12), {"a": near, "b": dim})
-    r = np.hypot(g.X, g.Z)
-    g.add((r > 10.6) & (r < 11.6), "a")
-    g.add((r > 8.6) & (r < 9.1), "b")
-    piece("Floors", "Ripple", g.mesh(skip=FLAT), pivot=(0, 0, 0))
-
-    # Epic: the cyclone has ground its spiral into the rock; four parts along the arms, so light can run down them (Neon)
-    s = 0.5
-    base = Grid(s, (-40, -s, -40), (40, 0, 40), {"a": near})
-    X, Z = np.broadcast_arrays(base.X[:, 0, :], base.Z[:, 0, :])
-    r, th = np.maximum(np.hypot(X, Z), 0.1), np.arctan2(Z, X)
-    turn, arms = 1.55, 6
-    u = (th - turn * np.log(r / 4)) * arms / math.tau
-    off = np.abs(u - np.round(u)) * math.tau * r / arms / math.sqrt(1 + turn * turn)  # studs to the middle of the arm
-    long = np.round(u).astype(int) % 2 == 0
-    arm = (off < np.where(long, 0.2 + 0.034 * r, 0.16 + 0.016 * r)) & (r > np.where(long, 3.2, 6)) & (r < np.where(long, 39, 30))
-    arm = arm & (noise2(X.shape, 4, 9) < 0.93)
-    part = np.floor(np.log(r / 3) * 4.6).astype(int) % 4
-    for i in range(4):
-        g = Grid(s, (-40, -s, -40), (40, 0, 40), {"a": near})
-        g.add((arm & (part == i))[:, None, :], "a")
-        piece("Floors", "Spiral%d" % (i + 1), g.mesh(skip=FLAT), pivot=(0, 0, 0), kind="glow")
-
-    # Legendary: a sun laid in marble, its rays gold in four parts, so a glint can go round them
-    s = 0.4
-    pal = {"m": ramp((196, 190, 190), (222, 216, 212), (246, 242, 234), (255, 253, 247)), "d": ramp((150, 140, 146), (176, 166, 168), (204, 194, 192), (222, 213, 208)), "a": near}
-    field = Grid(s, (-26, -s, -26), (26, 0, 26), pal)
-    X, Z = np.broadcast_arrays(field.X[:, 0, :], field.Z[:, 0, :])
-    r, th = np.hypot(X, Z), np.arctan2(Z, X) % math.tau
-    field.add(((r > 2.5) & (r < 25))[:, None, :], "m")
-    k = np.floor(th / math.tau * 24 + 0.5).astype(int) % 24
-    field.paint(((r > 18.4) & (k % 2 == 0))[:, None, :], "d")                        # the outer ring: one slab dark, one light
-    field.paint(((np.abs(r - 18.4) < 0.3) | (r > 24.2))[:, None, :], "d")
-    rays = 24
-    v = th / math.tau * rays
-    k = np.round(v).astype(int) % rays
-    flame = np.where(k % 2 == 1, 0.5 * np.sin(r * 0.9), 0)                           # every other ray is a flame
-    off = np.abs((v - np.round(v)) * math.tau * r / rays - flame)
-    tip = np.where(k % 2 == 1, 12.4, 17.6)
-    ray = (r > 3.4) & (off < 0.1 + 0.95 * np.clip((tip - r) / (tip - 3.4), 0, 1) ** 0.8 * np.clip(r / 7, 0.42, 1)) & (r < tip)
-    bands = ((r > 2.5) & (r < 3.1)) | ((r > 19.6) & (r < 20.2)) | ((r > 23) & (r < 23.6))
-    for i in range(4):
-        g = Grid(s, (-26, -s, -26), (26, 0, 26), pal)
-        g.add((ray & (k % 4 == i))[:, None, :], "a")
-        g.add((bands & (np.floor(th / math.tau * 16).astype(int) % 4 == i))[:, None, :], "a")
-        piece("Floors", "Sun%d" % (i + 1), g.mesh(skip=FLAT), pivot=(0, 0, 0))
-    piece("Floors", "Marble", field.mesh(skip=FLAT), pivot=(0, 0, 0))
+    # what the tiers draw on it: smooth shapes, in parts that the game lights one after the other
+    for name, parts, kind in (("Net", G.net(), "part"), ("Spiral", G.spiral(), "glow"), ("Sun", G.sun(), "part")):       # Rare, Epic, Legendary
+        for i, m in enumerate(parts):
+            piece("Floors", "%s%d" % (name, i + 1), C.rbx(m, 1), pivot=(0, 0, 0), kind=kind)
+    piece("Floors", "Ripple", C.rbx(G.ripple(), 1), pivot=(0, 0, 0))
+    piece("Floors", "Marble", C.rbx(G.marble(), 1), pivot=(0, 0, 0))
 
 
 def thunder(kind, seed, heads, bolts):

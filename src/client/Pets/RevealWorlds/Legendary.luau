@@ -98,7 +98,7 @@ function World.Film(env: any, short: boolean)
 			return C
 		end, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, V(0, 0, -14)))
-			Kit.OpenView(env, 104) -- nothing stands between the player and the horizon
+			Kit.OpenView(env, 126) -- nothing stands between the player and the horizon
 			env.Plain.Rain(0.3)
 		end },
 		{ "crack", 0.1, Sfx = "RiserReverse", Land = { "crack", 0.75 } },
@@ -224,7 +224,7 @@ function World.Step(env: any, film: any, dt: number)
 	S.Open(Kit.smooth(w, AT.crack + 0.85, AT.part + 2), RGB(255, 204, 128)) -- amber: a paler yellow turns the dark cloud khaki
 	local gold = Kit.smooth(w, AT.crack + 0.9, AT.part + 1.6)
 	S.Paint("Far", RGB(238, 188, 126), gold)
-	S.Paint("Ground", RGB(228, 194, 154), gold * 0.75)
+	S.Paint("Ground", RGB(250, 218, 170), gold * 0.9)
 	S.Paint("Columns", RGB(244, 228, 206), gold)
 	S.Paint("Rubble", RGB(230, 202, 166), gold * 0.7)
 	S.Paint("Water", RGB(214, 240, 255), gold)

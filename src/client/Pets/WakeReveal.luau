@@ -382,7 +382,9 @@ function M.New(env: Env): any
 		if not (env.pvc and type(env.pvc.SpawnAerialPet) == "function") then
 			return nil
 		end
-		local ok, m = pcall(env.pvc.SpawnAerialPet, data, cf, 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
+		data = table.clone(data)
+		data.Scale = PetsConfig.BesideScale(data.SpeciesId, tonumber(data.Scale) or 1) -- its true size was RevealFilm's to show
+		local ok, m = pcall(env.pvc.SpawnAerialPet, data, cf, 0, { Walk = true, GroundY = set.Y, MinSpan = math.min(3.6, 10 / data.Scale) })
 		if not ok or not m then
 			warn("[WakeReveal] pet did not spawn: " .. tostring(m))
 			return nil
@@ -1831,19 +1833,26 @@ function M.New(env: Env): any
 					-- with the player's feet kept in (2026-12-20: a hovering Golden Robin's head sat on the top edge for
 					-- 0.3 s; backing the camera off for it instead left the player a quarter of the frame high)
 					local room = math.atan(0.9 * VIS * math.tan(rad(MM[24]) / 2))
+					-- (2026-12-20: at knee height the grass filled the lens and the held pet hid the clouds)
+					local eye, mid = base + Vector3.new(-1.5, 2.6, 13.5), (base + c) / 2
+					local flat = Vector3.new(mid.X - eye.X, 0, mid.Z - eye.Z)
+					local dir, run = flat.Unit, flat.Magnitude
+					local function over(p: Vector3): number -- the angle a point stands over the lens
+						return math.atan2(p.Y - eye.Y, (p - eye):Dot(dir))
+					end
+					if heads[2] then -- a giant's head and the player's feet in one picture take a wider lens (2026-12-23)
+						room = math.max(room, (over(heads[2]) - over(base)) / 2)
+					end
+					local fov = 2 * math.deg(math.atan(math.tan(room) / (0.9 * VIS)))
 					look(function(): (CFrame, number)
 						local up = 3.5 * smooth((t - 0.5) / 0.9)
-						-- (2026-12-20: at knee height the grass filled the lens and the held pet hid the clouds)
-						local eye, aim = base + Vector3.new(-1.5, 2.6, 13.5), (base + c) / 2 + Vector3.new(0, 2.0 + up * 0.6, 0)
-						local flat = Vector3.new(aim.X - eye.X, 0, aim.Z - eye.Z)
-						local dir, run = flat.Unit, flat.Magnitude
 						local need = -math.pi / 2
 						for _, h in heads do -- each head at most 0.9 of the half frame over the middle
-							need = math.max(need, math.atan2(h.Y - eye.Y, (h - eye):Dot(dir)) - room)
+							need = math.max(need, over(h) - room)
 						end
-						need = math.min(need, math.atan2(base.Y - eye.Y, (base - eye):Dot(dir)) + room)
-						local pitch = math.max(math.atan2(aim.Y - eye.Y, run), need)
-						return framed(eye, Vector3.new(aim.X, eye.Y + run * math.tan(pitch), aim.Z), MM[24], 0.5), MM[24]
+						need = math.min(need, over(base) + room)
+						local pitch = math.max(math.atan2(mid.Y + 2.0 + up * 0.6 - eye.Y, run), need)
+						return framed(eye, Vector3.new(mid.X, eye.Y + run * math.tan(pitch), mid.Z), fov, 0.5), fov
 					end, 0)
 					pose("stand", 0.2)
 					faceDir(c.X - base.X, c.Z - base.Z, 0.25)

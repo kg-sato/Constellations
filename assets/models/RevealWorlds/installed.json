@@ -25,13 +25,13 @@
   "staged": true
  },
  "Legendary": {
-  "assetId": "76211788726404",
-  "md5": "233c6df3dcb035ffdb641bfcc3894353",
+  "assetId": "80765061816605",
+  "md5": "031d2e68e8e4861bfca09c73d180d2e5",
   "staged": true
  },
  "Mythic": {
-  "assetId": "107464027449745",
-  "md5": "c31bc68360dc2be9762bd594cd858ae2",
+  "assetId": "131512309148920",
+  "md5": "77fa9146e6686e6685ba3e7180546c13",
   "staged": true
  },
  "Rare": {
@@ -50,13 +50,13 @@
   "staged": true
  },
  "Shared": {
-  "assetId": "99108987258154",
-  "md5": "fd31abf2950b480e6f5d01e49e57b786",
+  "assetId": "103573099028198",
+  "md5": "357914ad5fe148ac705ead3ff881deb7",
   "staged": true
  },
  "Stage": {
-  "assetId": "110536038891645",
-  "md5": "6506f7b32f1444c7659ff0f064e656d0",
+  "assetId": "81200530214975",
+  "md5": "bc185fdb968735e03d60969ceab12f0b",
   "staged": true
  },
  "Supreme": {
@@ -65,8 +65,8 @@
   "staged": true
  },
  "Uncommon": {
-  "assetId": "140683940502654",
-  "md5": "9bc9f67606678fb6c85d8e0f6f7732d1",
+  "assetId": "135884656208353",
+  "md5": "fc92ea5a3f42a298d1671358a9438e87",
   "staged": true
  },
  "TierBits": {
@@ -75,13 +75,13 @@
   "staged": true
  },
  "Floors": {
-  "assetId": "94626430467679",
-  "md5": "39a56ab4901a93026a86b1045ea89954",
+  "assetId": "107014105573783",
+  "md5": "69405b974b4b0681ec8c57da0c25b7cb",
   "staged": true
  },
  "Storm": {
-  "assetId": "108000279687567",
-  "md5": "0a098208fa27b2ac03254fcdac61dce2",
+  "assetId": "81165153672560",
+  "md5": "d6eeccebe6bf322518306634ca3ec5ec",
   "staged": true
  }
 }
