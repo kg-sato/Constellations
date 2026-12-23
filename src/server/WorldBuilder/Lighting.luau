@@ -46,7 +46,7 @@ function LightingBuilder.Build(ctx: Ctx): (number, number, string)
 	atmo.Color = cfg.AtmosphereColor
 	atmo.Decay = cfg.AtmosphereDecay
 	atmo.Glare = 0.15
-	atmo.Haze = 0.6
+	atmo.Haze = 0 -- any haze lays one flat colour over the sky below the horizon, where sections 2 to 12 have their ground painted
 	atmo.Parent = L
 
 	-- Day 4: the place starts with section 1's painted skybox (Breeze Valley, tools/section_sky.py; ids in

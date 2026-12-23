@@ -1,7 +1,7 @@
 --!strict
 -- EventSky (client, started by CorridorVFXClient): the Major Sky Event look (REF-022 Solar, REF-023 Zeus Storm,
 -- REF-024 Eclipse). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
--- (tools/event_sky.py wraps three paintings of 2026-12-22 round the horizon: a burning golden-hour sky with its sun /
+-- (tools/section_sky.py, clouds of blocks since 2026-12-22: a burning golden-hour sky with its sun /
 -- a vault of thunderheads lit from inside / the black sun with its corona between violet cloud banks), hides the engine sun and moon and holds an afternoon clock and the
 -- event's own haze colours through LightingFx (night zones would black the skybox out, and a zone's tinted haze
 -- washed it out near the horizon), behind a short exposure dip; a client-local ColorCorrectionEffect "EventTint"
@@ -45,11 +45,11 @@ local ATMO: { [string]: { [string]: any } } = {
 	Eclipse = { AtmosphereColor = Color3.fromRGB(222, 112, 214), AtmosphereDecay = Color3.fromRGB(140, 60, 190), AtmosphereDensity = 0.12 },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
--- assets/sky_events (tools/event_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
+-- assets/sky_events (tools/section_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
-	Solar = { "110544030402377", "85962618418632", "92988607376243", "70875866442396", "120943099763877", "71420575317518" },
-	Storm = { "130933049207139", "99285501312634", "129886388896012", "74222608416396", "81791218251376", "115331485311595" },
-	Eclipse = { "82915327088398", "83999073995259", "82999967436616", "81547581275161", "85577029905106", "89215787674739" },
+	Solar = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
+	Storm = { "76519367656828", "122401322526615", "78103545226863", "87901393993714", "133084166286673", "81009579959682" },
+	Eclipse = { "130514260200641", "76922512276317", "94858148571152", "85967115026730", "119721482286014", "130675745626631" },
 }
 -- Day 4 section skies (tools/section_sky.py, uploaded by tools/section_sky_upload.py; ids in assets/uploads.json);
 -- order Bk Dn Ft Lf Rt Up. Clock: every custom skybox needs a daytime clock (the engine darkens it at night), so each
@@ -58,9 +58,9 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 	{ Name = "BreezeValley", Clock = 13.5, Look = { TintColor = Color3.fromRGB(255, 255, 255), Brightness = 0, Contrast = 0.02, Saturation = 0.06 },
 		Sky = { "102646584301247", "122170344954617", "108952584209656", "125524465803578", "88978261822122", "73646435967048" } },
 	{ Name = "RainbowCloudlands", Clock = 14.5, Look = { TintColor = Color3.fromRGB(255, 246, 252), Brightness = 0.02, Contrast = 0.02, Saturation = 0.1 },
-		Sky = { "112178763493649", "101046913821244", "125476326962905", "74965949239096", "121405163630190", "92489430061389" } },
+		Sky = { "70743768091620", "119715478140870", "96520957497240", "82690339965546", "76142749110551", "99810374139379" } }, -- the films' Candy: clouds of blocks
 	{ Name = "ThunderSpire", Clock = 15.5, Look = { TintColor = Color3.fromRGB(226, 232, 255), Brightness = -0.04, Contrast = 0.12, Saturation = -0.04 },
-		Sky = { "127604409478810", "91959128627922", "130238307846024", "79843245344213", "81605906885739", "138328695501801" } },
+		Sky = { "103216517572406", "109361142013630", "85472402054405", "82986939316858", "136464387862610", "74310126293214" } },
 	{ Name = "StarlightOrbit", Clock = 12, Look = { TintColor = Color3.fromRGB(224, 232, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.04 },
 		Sky = { "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" } },
 	{ Name = "LunarCrater", Clock = 10.5, Look = { TintColor = Color3.fromRGB(226, 230, 255), Brightness = -0.03, Contrast = 0.12, Saturation = -0.06 },
@@ -78,7 +78,7 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 	{ Name = "EventHorizon", Clock = 14, Look = { TintColor = Color3.fromRGB(236, 226, 255), Brightness = -0.05, Contrast = 0.16, Saturation = 0.06 },
 		Sky = { "108960450630063", "139483068768923", "71803284986569", "98119197101230", "121587389769009", "97352743021634" } },
 	{ Name = "MountOlympus", Clock = 9.5, Look = { TintColor = Color3.fromRGB(255, 250, 236), Brightness = 0.03, Contrast = 0.04, Saturation = 0.08 },
-		Sky = { "102871691955554", "108196662942936", "82779436907528", "120404341887237", "86900010087773", "98663378418587" } },
+		Sky = { "107765516127435", "127326203146449", "139624147352354", "93064457910715", "110615751573598", "76117144394972" } },
 	{ Name = "AstralPantheon", Clock = 12.5, Look = { TintColor = Color3.fromRGB(226, 244, 248), Brightness = -0.03, Contrast = 0.12, Saturation = 0.06 },
 		Sky = { "136465507085835", "127312588760525", "106175737164544", "127476098297466", "123826639570403", "87628071600555" } },
 }
