@@ -1,9 +1,9 @@
 """film_sets: the models of the four hub films (docs/FILM_PLAN.md rows 3 to 6): the Sky Forge, the Fusion sky, the Hall of
-Wings, the Gift sky and the clouds they share. Headless Blender 4.3 only; the builder is filmkit.py (Roblox axes, studs).
+Wings, the Gift sky and the landmarks they share. Headless Blender 4.3 only; the builder is filmkit.py (Roblox axes, studs).
 
   "<blender.exe>" -b --factory-startup -P tools/art/film_sets.py -- <pack ...> [views] [only=<Model>]
 
-Packs: Forge, Fusion, Hall, Gift, Sky (none = all). Writes assets/models/FilmSets/Set<Pack>.glb + .json; "views" also renders
+Packs: Forge, Fusion, Hall, Gift, Far (what stands in the distance of all four); none = all. The clouds are film_clouds.py's. Writes assets/models/FilmSets/Set<Pack>.glb + .json; "views" also renders
 qa/film_sets/tmp/<Model>_<0..2>.jpg (front three-quarter, side, back) with a 5-stud figure for scale. tools/film_sets_swap.py uploads a
 pack and builds ReplicatedStorage.Assets.FilmSets.<Model>; src/client/Cine/Sets.luau clones them.
 
@@ -41,7 +41,7 @@ BASALT = {"Rock": (88, 74, 98), "RockD": (62, 52, 76), "RockL": (118, 100, 122),
 def ForgeColossus():
     """a winged stone giant, 180 studs to the crest: feet at y 0 on a plinth, both fists before the chest round a chain.
     Origin: the ground under the middle of the plinth. The chain hangs from (0, 106, -52)."""
-    m = K.Model("ForgeColossus", STONE, stud=(4, 4))
+    m = K.Model("ForgeColossus", STONE, ao=False, stud=(4, 4))
     g = m.grid(4, (-128, 0, -68), (128, 208, 60))
     X, Y, Z = g.X, g.Y, g.Z
     # wings first, so the body stands in front of them: flat layers (long feathers behind, coverts before), each feather
@@ -117,7 +117,7 @@ def ForgeColossus():
 def ForgeAltar():
     """the hanging platform, 116 studs across, its top at y 0. Eight channels run from the anvil's foot (0, 0, -14) to the rim.
     Origin: the middle of the top. Chain rings at 58 studs toward (-0.846, 0, -0.533), (0.846, 0, -0.533) and (0, 0, 1)."""
-    m = K.Model("ForgeAltar", {**STONE, "Slab": (112, 106, 134), "SlabD": (90, 84, 114), "SlabL": (140, 134, 160)}, stud=(4, 4))
+    m = K.Model("ForgeAltar", {**STONE, "Slab": (112, 106, 134), "SlabD": (90, 84, 114), "SlabL": (140, 134, 160)}, ao=False, skip=((1, -1),), stud=(4, 4))
     g = m.grid(2, (-68, -52, -68), (68, 10, 68))
     X, Y, Z = g.X, g.Y, g.Z
 
@@ -158,7 +158,7 @@ def ForgeAltar():
 @model("Forge")
 def ForgeAnvil():
     """the great anvil: its face, 72 x 32 studs, at y 24, standing on y 0. Origin: the middle of its foot."""
-    m = K.Model("ForgeAnvil", {"Iron": (84, 88, 112), "IronD": (58, 60, 84), "IronL": (120, 126, 152), "Gold": (246, 190, 58), "GoldD": (204, 140, 40)}, stud=(2, 2))
+    m = K.Model("ForgeAnvil", {"Iron": (84, 88, 112), "IronD": (58, 60, 84), "IronL": (120, 126, 152), "Gold": (246, 190, 58), "GoldD": (204, 140, 40)}, ao=False, stud=(2, 2))
     g = m.grid(2, (-66, 0, -20), (44, 26, 20))
     X, Y, Z = g.X, g.Y, g.Z
     for y0, y1, hx, hz, k in ((0, 4, 34, 18, "IronD"), (4, 6, 30, 16, "Gold"), (6, 8, 24, 12, "Iron"), (8, 14, 17, 8, "IronD"), (14, 16, 23, 11, "Iron")):
@@ -182,7 +182,7 @@ def ForgeAnvil():
 def ForgeHand():
     """the colossal hand and forearm. Origin: the elbow; the forearm runs along -Z to the fist, whose grip is a line along Y
     through (0, 0, -128). Seams glow."""
-    m = K.Model("ForgeHand", {**STONE, **BASALT}, stud=(3, 3))
+    m = K.Model("ForgeHand", {**STONE, **BASALT}, ao=False, stud=(3, 3))
     g = m.grid(3, (-33, -33, -156), (33, 33, 48))
     X, Y, Z = g.X, g.Y, g.Z
     ell = np.hypot(X * 0.94, Y)
@@ -225,7 +225,7 @@ def ForgeHammer():
     """the hammer. Origin: the grip; the handle runs along Y from -24 to 84, the head lies along Z round (0, 84, 0): its
     striking face is at z -31."""
     m = K.Model("ForgeHammer", {"Iron": (96, 100, 126), "IronD": (64, 66, 92), "IronL": (134, 140, 166), "Wood": (128, 76, 52), "WoodD": (98, 56, 42),
-                                "Gold": (246, 190, 58), "GoldD": (204, 140, 40)})
+                                "Gold": (246, 190, 58), "GoldD": (204, 140, 40)}, ao=False)
     g = m.grid(3, (-33, -30, -33), (33, 111, 33))
     X, Y, Z = g.X, g.Y, g.Z
     shaft = (abs(X) < 6) & (abs(Z) < 6) & (Y > -24) & (Y < 90)
@@ -252,7 +252,7 @@ def ForgeHammer():
 @model("Forge")
 def ForgeChain():
     """four links hanging down from the origin to y -72."""
-    m = K.Model("ForgeChain", {"Iron": (104, 106, 134), "IronD": (72, 74, 102), "Gold": (246, 190, 58)})
+    m = K.Model("ForgeChain", {"Iron": (104, 106, 134), "IronD": (72, 74, 102), "Gold": (246, 190, 58)}, ao=False)
     g = m.grid(2, (-10, -78, -10), (10, 2, 10))
     for i in range(4):
         cy = -11 - 18 * i
@@ -269,7 +269,7 @@ def ForgeMountain():
     """the floating mountain the forge stands on: a ring of peaks, 640 studs across, round a crater open from 150 studs out,
     the lake of fire at y -86, its foot at y -330. Ledges at y -12 carry the colossi at (-190, -120), (190, -120), (0, 226).
     Origin: the middle of the crater, y 0 = the altar's top."""
-    m = K.Model("ForgeMountain", {**BASALT, "Gold": (246, 190, 58)}, stud=(7, 7))
+    m = K.Model("ForgeMountain", {**BASALT, "Gold": (246, 190, 58)}, ao=False, stud=(7, 7))
     g = m.grid(14, (-336, -336, -336), (336, 112, 336))
     X, Y, Z = g.X, g.Y, g.Z
     r, a = np.hypot(X, Z), np.arctan2(Z, X)
@@ -329,7 +329,7 @@ def ForgeLake():
 def ForgePeak():
     """the furnace mountain behind the forge, 620 studs wide, 560 tall, with a gate of fire 190 studs tall in its front
     (-Z). Origin: the middle of the gate's sill."""
-    m = K.Model("ForgePeak", {**BASALT, **STONE}, stud=(7, 7))
+    m = K.Model("ForgePeak", {**BASALT, **STONE}, ao=False, stud=(7, 7))
     g = m.grid(14, (-322, -238, -14), (322, 378, 322))
     X, Y, Z = g.X, g.Y, g.Z
     r, a = np.hypot(X, Z - 130), np.arctan2(Z - 130, X)
@@ -373,39 +373,6 @@ def ForgePeak():
 # ---------------------------------------------------------------------------------------------------------------- Fusion
 
 MARBLE = {"Marble": (212, 210, 224), "MarbleD": (176, 174, 198), "MarbleL": (234, 232, 240), "Gold": (246, 190, 58), "GoldD": (204, 140, 40), "Dark": (92, 84, 130)}
-
-
-def eye_ring(name, s, r0, r1, y0, y1, seed):
-    """one turning ring of the storm's wall: cloud combed into spiral arms, higher toward its outside. Origin: the eye, y 0 =
-    the dais."""
-    m = K.Model(name, {"TintCloud": K.neutral()}, cap=9000)
-    R = r1 * 1.12
-    g = m.grid(s, (-R - s, y0 - s, -R - s), (R + s, y1 + s * 3, R + s))
-    X, Y, Z = g.X, g.Y, g.Z
-    r = np.hypot(X, Z) + 1e-3
-    a = np.arctan2(Z, X) + 2.1 * np.log(r / r0)
-    k = np.clip((r - r0) / (r1 - r0), 0, 1)
-    n = K.noise(np.cos(a) * 3.2 + 7, np.sin(a) * 3.2 + 7, k * 2.4 + seed, seed)
-    n2 = K.noise(X / (s * 3.1), Y / (s * 3.1), Z / (s * 3.1), seed + 5)
-    top = y0 + (y1 - y0) * (0.34 + 0.66 * k ** 1.2) * (0.42 + 0.95 * n) + (n2 - 0.5) * s * 2.4
-    wob = (n - 0.5) * (r1 - r0) * 0.34
-    g.put("TintCloud", (r > r0 + abs(wob) * 0.4) & (r < np.minimum(r1 + wob * 0.5 - s, R)) & (Y < top) & (Y > y0 + (n2 - 0.4) * s * 3))
-    return m
-
-
-@model("Fusion")
-def FusionEyeA():
-    return eye_ring("FusionEyeA", 15, 120, 245, -130, -8, 3)
-
-
-@model("Fusion")
-def FusionEyeB():
-    return eye_ring("FusionEyeB", 25, 235, 470, -130, 110, 11)
-
-
-@model("Fusion")
-def FusionEyeC():
-    return eye_ring("FusionEyeC", 40, 460, 860, -140, 300, 23)
 
 
 def dais(name, pal):
@@ -455,6 +422,88 @@ def FusionDaisDusk():
     return m
 
 
+def arena(name, kind):
+    """a bay of the ruined ring theatre that stands in the storm's eye, 84 wide: seats in three steps, behind them A = two storeys of
+    arches, broken at one end; B = one arch left, a blossom tree in the gap; C = a pair of stone wings. GlowLamp = the fires in its
+    bowls. No pictures on it: the game's colour makes it dusk or day. Origin: the front edge (-Z, to the middle) of its lowest step."""
+    m = K.Model(name, dict(LAND, **MARBLE), ao=False, skip=((1, -1),))
+    g = m.grid(4, (-48, -68, 0), (48, 124, 60))
+    X, Y, Z = g.X, g.Y, g.Z
+    ax = abs(X)
+    for y0, y1, x, hw, z0, z1, k in ((-28, -4, 0, 40, 4, 56, "Rock"), (-48, -28, -4, 28, 12, 48, "RockD"), (-68, -48, 4, 12, 20, 40, "Rock")):
+        g.put(k, (abs(X - x) < hw) & (Z > z0) & (Z < z1) & (Y > y0) & (Y < y1))
+    for j in range(3):
+        g.put("MarbleL" if j == 1 else "Marble", (ax < 42) & (Z > 12 * j) & (Z < 56) & (Y > -8) & (Y < 8 * j))
+    g.put("MarbleD", (ax < 42) & (Z < 56) & (Y > -8) & (Y < -4))
+
+    def storey(y, x0, x1):
+        """piers 12 wide every 36, arches between them, a cornice with a gold line: only what lies between x0 and x1 still stands"""
+        here = (X > x0) & (X < x1) & (Y > y)
+        px = abs(np.mod(X + 18, 36) - 18)  # from the middle of the nearest pier
+        ox = abs(np.mod(X, 36) - 18)       # from the middle of the nearest arch
+        arch = lambda r: (ox < r) & ((Y < y + 18) | (np.hypot(ox, Y - y - 18) < r + 0.6))
+        g.put("Marble", here & (Z > 36) & (Z < 48) & (Y < y + 40) & ~arch(12))
+        g.put("MarbleD", here & (Z > 32) & (Z < 36) & (Y > y + 18) & (Y < y + 36) & arch(16) & ~arch(12))
+        g.put("MarbleL", here & (Z > 32) & (Z < 36) & (px < 2.5) & (Y < y + 40))
+        g.put("MarbleD", here & (Z > 32) & (Z < 36) & (px < 6) & ((Y < y + 4) | ((Y > y + 32) & (Y < y + 36))))
+        g.put("Gold", here & (Z > 32) & (Z < 52) & (Y > y + 36) & (Y < y + 40))
+        g.put("MarbleL", here & (Z > 28) & (Z < 56) & (Y > y + 40) & (Y < y + 44))
+
+    def bowl(x, z, y, r=6):
+        q = np.maximum(abs(X - x), abs(Z - z))
+        g.put("MarbleD", (q < 2.5) & (Y > y) & (Y < y + 12))
+        g.put("Gold", (q < r) & (Y > y + 12) & (Y < y + 16))
+        fire = ((q < r - 1) & (Y > y + 16) & (Y < y + 20)) | ((abs(X - x) + abs(Z - z) < 5) & (Y > y + 16) & (Y < y + 28))
+        g.put("GlowLamp", fire)
+        g.heat(fire, 1 - (Y - y - 16) / 24)
+    if kind == "A":
+        storey(16, -48, 48)
+        storey(60, -48, 6)
+        g.cut((Y > 88) & (X > -20) & (Y - 88 > (-X - 4) * 1.2))
+        g.put("Marble", (abs(X - 36) < 6) & (Z > 36) & (Z < 48) & (Y > 60) & (Y < 72))  # what is left of its last pier
+        bowl(-34, 18, 8)
+        bowl(34, 18, 8)
+    elif kind == "B":
+        storey(16, -48, 6)
+        g.cut((Y > 44) & (X > -30) & (Y - 44 > (-X - 2) * 0.7))
+        g.put("MarbleL", (np.maximum(abs(X - 22), abs(Z - 42)) < 5) & (Y > 16) & (Y < 32))  # a stump, and its drum on the seats
+        g.put("MarbleL", g.cyl((30, 5, 6), 5, 8, axis=0, sides=8))
+        crown(g, 34, 42, 16, 20, 17, "Pink")
+        g.put("Grass", (X > 12) & (X < 48) & (Z > 28) & (Z < 60) & (Y > 12) & (Y < 16))
+        g.put("Grass", (X > 24) & (X < 44) & (Z > 16) & (Z < 32) & (Y > 4) & (Y < 8))
+        bowl(-34, 18, 8)
+    else:
+        g.put("Marble", (ax < 30) & (Z > 28) & (Z < 56) & (Y > 16) & (Y < 28))
+        g.put("Gold", (ax < 34) & (Z > 26) & (Z < 58) & (Y > 28) & (Y < 32))
+        for sg in (-1, 1):
+            for row, (n, z, long, wide) in enumerate(((7, 46, 1, 11), (5, 38, 0.52, 10))):  # long feathers behind, short ones before them, from the wrist down to the shoulder
+                for i in range(n):
+                    u = i / (n - 1)
+                    t = math.radians(6 + 100 * u)
+                    a = np.array((sg * (24 - 16 * u), 74 - 34 * u, z + 4 * (i % 2)))
+                    g.put(("MarbleD", "Marble", "MarbleL")[row + (i % 2)], g.feather(a, a + np.array((sg * math.sin(t), math.cos(t), 0)) * (46 - 10 * u) * long, wide, 4.4))
+            g.put("Gold", g.cap((sg * 6, 36, 34), (sg * 24, 72, 34), 4.5, 3.6))
+        gem = (abs(X) + abs(Z - 36) < 9) & (abs(X) + abs(Y - 46) < 11)
+        g.put("GlowLamp", gem)
+        g.heat(gem, 1 - abs(Y - 46) / 20)
+    return m
+
+
+@model("Fusion")
+def FusionArenaA():
+    return arena("FusionArenaA", "A")
+
+
+@model("Fusion")
+def FusionArenaB():
+    return arena("FusionArenaB", "B")
+
+
+@model("Fusion")
+def FusionArenaC():
+    return arena("FusionArenaC", "C")
+
+
 # ---------------------------------------------------------------------------------------------------------------- Hall
 
 BAY = 84
@@ -464,7 +513,7 @@ BAY = 84
 def HallBay():
     """one bay of the colonnade, 84 studs long (z -42 to 42), floor top at y 0, 186-stud columns at x +-126, wide enough for
     the giants to stand inside it. TintRun is the runner down the middle. Origin: the middle of the floor."""
-    m = K.Model("HallBay", MARBLE, stud=(3, 3))
+    m = K.Model("HallBay", MARBLE, ao=False, stud=(3, 3))
     g = m.grid(3, (-147, -30, -42), (147, 282, 42))
     X, Y, Z = g.X, g.Y, g.Z
     g.put("MarbleD", (abs(X) < 144) & (Y < 0) & (Y > -9))
@@ -477,7 +526,7 @@ def HallBay():
     run = top & (abs(X) < 24)
     g.put("TintRun", run)
     # woven as one long feather: a light shaft, slanting barbs, a dark hem. In one shade it was a flat strip under every flight
-    barb = np.floor((Z + 42 + abs(X)) / 3).astype(int) % 4 == 0
+    barb = (np.floor((Z + 42) / 6) + np.floor(abs(X) / 6)).astype(int) % 4 == 0
     g.heat(run, np.where(abs(X) < 3, 1.0, np.where(abs(X) > 21, 0.35, np.where(barb, 0.5, 0.8))))
     for s in (1, -1):
         x = X - s * 126
@@ -496,10 +545,11 @@ def HallBay():
         g.put("Gold", (abs(x) < 18) & (Y > 198) & (Y < 204))
         g.put("MarbleD", (abs(x) < 15) & (Y > 189) & (Y < 195) & (np.floor((Z + 42) / 12).astype(int) % 2 == 0))
     # the rib over the hall: a gilded arch from beam to beam
-    e = np.hypot(X / 126, np.maximum(Y - 201, 0) / 66)
+    big = lambda v: (np.floor(v / 6) + 0.5) * 6  # in blocks of 6: eight bays stand in one picture
+    e = np.hypot(big(X) / 126, np.maximum(big(Y) - 201, 0) / 66)
     rib = (Y > 200) & (abs(Z) < 9)
     g.put("Marble", rib & (e < 1.06) & (e > 0.92))
-    g.put("Gold", (Y > 200) & (abs(Z) < 5) & (e < 0.94) & (e > 0.88))
+    g.put("Gold", (Y > 200) & (abs(Z) < 5) & (e < 0.94) & (e > 0.85))
     g.put("Gold", (abs(X) < 11) & (Y > 252) & (Y < 276) & (abs(Z) < 12))
     return m
 
@@ -508,7 +558,7 @@ def HallBay():
 def HallPlinth():
     """a statue's plinth, 36 studs tall, 62 wide (x), 108 long (z), its front at -Z. GlowTrim lights with the statue.
     Origin: the middle of its top."""
-    m = K.Model("HallPlinth", MARBLE, stud=(3, 3))
+    m = K.Model("HallPlinth", MARBLE, ao=False, stud=(3, 3))
     g = m.grid(3, (-36, -57, -60), (36, 0, 60))
     X, Y, Z = g.X, g.Y, g.Z
     for y0, y1, hx, hz, k in ((-57, -36, 24, 45, "MarbleD"), (-36, -30, 33, 57, "MarbleD"), (-30, -9, 27, 51, "Marble"), (-9, -6, 30, 54, "Gold"), (-6, 0, 33, 57, "MarbleL")):
@@ -537,7 +587,7 @@ def HallPlinth():
 def HallGate():
     """the gate of the hall, 300 studs tall: two pylons with folded gold wings that meet over the opening (108 wide, 196
     tall). Origin: the middle of the sill."""
-    m = K.Model("HallGate", {**MARBLE, "MarbleD": (188, 186, 210)}, stud=(6, 6))
+    m = K.Model("HallGate", {**MARBLE, "MarbleD": (188, 186, 210)}, ao=False, stud=(6, 6))
     g = m.grid(6, (-156, -36, -36), (156, 306, 36))
     X, Y, Z = g.X, g.Y, g.Z
     A_ = abs(X)
@@ -567,7 +617,7 @@ def HallGate():
 @model("Hall")
 def HallColumn():
     """a column of the round temple, 162 studs, fluted as those of the hall. Origin: the middle of its foot."""
-    m = K.Model("HallColumn", MARBLE, stud=(3, 3))
+    m = K.Model("HallColumn", MARBLE, ao=False, stud=(3, 3))
     g = m.grid(3, (-18, 0, -18), (18, 162, 18))
     X, Y, Z = g.X, g.Y, g.Z
     r, flute = np.hypot(X, Z), np.cos(np.arctan2(Z, X) * 8) > 0.35
@@ -585,12 +635,14 @@ def HallColumn():
 def HallRotunda():
     """the round temple at the end of the hall: three steps to a dais (top at y 18), an open ring at y 162 that ten HallColumn
     carry (118 studs out, the first at 18 degrees). GlowRing is inlaid in the dais. Origin: the middle, y 0 = the hall's floor."""
-    m = K.Model("HallRotunda", MARBLE, stud=(3, 3))
+    m = K.Model("HallRotunda", MARBLE, ao=False, stud=(3, 3))
     g = m.grid(6, (-150, -60, -150), (150, 216, 150))
     X, Y, Z = g.X, g.Y, g.Z
     r, a = np.hypot(X, Z), np.arctan2(Z, X)
+    big = lambda v: (np.floor(v / 12) + 0.5) * 12  # what is only seen from afar is laid in blocks twice as big
+    far = np.hypot(big(X), big(Z))
     for y0, y1, R, k in ((-60, -44, 60, "Gold"), (-44, -28, 96, "MarbleD"), (-28, -12, 128, "Marble"), (-12, 0, 146, "MarbleD"), (0, 6, 92, "Marble"), (6, 12, 80, "MarbleD"), (12, 18, 68, "Marble")):
-        g.put(k, (r < R) & (Y > y0) & (Y < y1))
+        g.put(k, ((far if y1 < 0 else r) < R) & (Y > y0) & (Y < y1))
     for y, R in ((-3, 146), (3, 92), (9, 80), (15, 68)):  # inlaid blocks of gold: a whole rim was one flat yellow slab before the lens
         n = round(2 * math.pi * R / 36) * 3
         k = np.floor((a + math.pi) / (2 * math.pi) * n).astype(int) % 3
@@ -607,21 +659,63 @@ def HallRotunda():
         for k in range(3):  # a gilded pair of wings over each column
             u = abs(-X * math.sin(t) + Z * math.cos(t))
             g.put("Gold" if k % 2 == 0 else "GoldD", (abs(r - 119) < 6) & (X * math.cos(t) + Z * math.sin(t) > 90) & (u < 30 - 9 * k) & (abs(Y - 201 + 6 * k + 0.012 * u * u) < 3.1))
-    g.put("Marble", (r < 132) & (r > 106) & (Y > 162) & (Y < 174))
-    g.put("Gold", (r < 134) & (r > 104) & (Y > 174) & (Y < 180))
+    g.put("Marble", (far < 134) & (far > 104) & (Y > 162) & (Y < 174))
+    g.put("Gold", (far < 134) & (far > 104) & (Y > 174) & (Y < 180))
     return m
 
 
 # ---------------------------------------------------------------------------------------------------------------- Gift
 
-GIFT = {"Gold": (250, 200, 70), "GoldD": (212, 150, 44), "TintWrap": K.neutral(), "TintRib": K.neutral(), "TintWrapIn": K.neutral(0.5), "TintWrapMid": K.neutral(0.72)}
+GIFT = {"Gold": (250, 200, 70), "GoldD": (212, 150, 44), "GoldL": (255, 226, 130), "TintWrap": K.neutral(), "TintRib": K.neutral()}
 
 
 def lining(g, face, u, v):
     """the inside of the box, which fills whole pictures once it lies open: quilted in two darker shades with gold buttons"""
-    g.put("TintWrapIn", face)
-    g.put("TintWrapMid", face & ((np.floor((u + v) / 12) + np.floor((u - v) / 12)).astype(int) % 2 == 0))
+    g.put("TintWrap", face)
+    g.heat(face, np.where((np.floor((u + v) / 12) + np.floor((u - v) / 12)).astype(int) % 2 == 0, 0.43, 0))
     g.put("Gold", face & (np.mod(u + v, 12) < 2.1) & (np.mod(u - v, 12) < 2.1))
+
+
+@model("Gift")
+def GiftFloor():
+    """the bottom of the great gift, 52 square: over it the quilted floor its pets stand on (top at y 2, level with the walls once they
+    lie open), under it, for everybody who looks up at the gift, its finest side: the ribbon crossed in pleats, a gold frame with four
+    feet, and a seal with four gold wings round a star (GlowStar). Under y 0 it goes into the meadow. Origin: as the box's, the
+    middle at the height of the hinges."""
+    lit = lambda c: [(r := K.S.ramp(c))[3], *r[1:]]  # what hangs under it is as bright as what lies on it: only its underside is ever looked at
+    n = K.neutral()
+    m = K.Model("GiftFloor", {**{k: lit(c) for k, c in GIFT.items() if k.startswith("Gold")}, "TintWrap": [n[3], *n[1:]], "TintRib": [n[3], *n[1:]]}, ao=False, stud=(2, 2), studs=("", "TintWrap"))
+    g = m.grid(2, (-26, -8, -26), (26, 2, 26))
+    X, Y, Z = g.X, g.Y, g.Z
+    ax, az = abs(X), abs(Z)
+    q = np.maximum(ax, az)
+    lining(g, (q < 22) & (Y > 0), X, Z)
+    under = (q < 26) & (Y > -2) & (Y < 0)
+    g.put("TintWrap", under)
+    g.put("Gold", (q < 26) & (q > 22) & (Y > -4) & (Y < 0))
+    g.put("GoldD", (q > 24) & (Y > -4) & (Y < -2) & (np.floor((X + 26) / 4).astype(int) % 2 == np.floor((Z + 26) / 4).astype(int) % 2))
+    g.put("GoldD", (ax > 16) & (az > 16) & (q < 26) & (Y > -4) & (Y < -2))
+    g.put("Gold", (ax > 18) & (az > 18) & (q < 24) & (Y > -6) & (Y < -4))
+    g.put("GoldL", (ax > 20) & (az > 20) & (q < 22) & (Y > -8) & (Y < -6))
+    f = m.grid(1, (-27, -9, -27), (27, -2, 27))
+    X, Y, Z = f.X, f.Y, f.Z
+    for a, b in ((X, Z), (Z, X)):  # the crossed ribbon in straight pleats, round the frame and a stud beyond it
+        fold = np.array((1, 0, 0.55, 1, 0, 0.55))[np.minimum(np.floor(abs(a)).astype(int), 5)]
+        band = (abs(a) < 6) & (abs(b) < 27) & (Y > -5 - (fold > 0.9))
+        f.put("TintRib", band)
+        f.heat(band, 0.45 + 0.55 * fold)
+    r = np.hypot(X, Z)
+    for sx in (-1, 1):  # a wing of three feathers in each field, spread from the seal to the corner
+        for sz in (-1, 1):
+            for k, (x, z) in enumerate(((9.5, 19.5), (19.5, 9.5), (16.5, 16.5))):
+                f.put("GoldL" if k == 2 else "Gold", (Y > -4) & (Y < -2) & (abs(X) > 6) & (abs(Z) > 6) & (np.minimum(abs(X), abs(Z)) < 16) & f.feather((sx * 5, -3, sz * 5), (sx * x, -3, sz * z), 4.4, 6, (0, 1, 0)))
+    f.put("GoldD", (r < 11.5) & (Y > -7))
+    f.put("TintRib", (r < 9.5) & (Y > -8) & (Y < -6))
+    f.heat((r < 9.5) & (Y > -8) & (Y < -6), 0.6)
+    f.put("Gold", (r < 11.5) & (r > 9.4) & (Y > -8))
+    turn = np.mod(np.arctan2(Z, X) + math.pi / 2, 0.4 * math.pi) / (0.2 * math.pi) - 1  # -1..1 from one valley of the star to the next
+    f.put("GlowStar", (r < 3 + 5.4 * np.clip(1 - 1.5 * abs(turn), 0, 1)) & (Y > -9) & (Y < -7))
+    return m
 
 
 @model("Gift")
@@ -694,19 +788,19 @@ def GiftBow():
 def GiftChute():
     """a ribbon parachute: a canopy 46 studs across in eight gores, four ribbons down to the origin (the knot)."""
     m = K.Model("GiftChute", {"TintWrap": K.neutral(), "TintRib": K.neutral(), "Gold": (250, 200, 70)})
-    g = m.grid(2, (-26, 0, -26), (26, 60, 26))
+    g = m.grid(4, (-28, 28, -28), (28, 64, 28))
     X, Y, Z = g.X, g.Y, g.Z
     r, a = np.hypot(X, Z), np.arctan2(Z, X)
     gore = np.floor((a + math.pi) / (math.pi / 4)).astype(int) % 2 == 0
-    scal = 2.5 * np.abs(np.cos(a * 4))
-    d = (r / 23.5) ** 2 + ((Y - 36) / 19) ** 2
-    dome = (d < 1) & (d > 0.80) & (Y > 35 + scal)
-    g.put("TintWrap", dome & gore)
-    g.put("TintRib", dome & ~gore)
-    g.put("Gold", (r < 4) & (Y > 52) & (Y < 58))
-    for i in range(4):
-        t = math.radians(45 + 90 * i)
-        g.put("TintRib", g.cap((0, 0, 0), (22 * math.cos(t), 37, 22 * math.sin(t)), 1.1))
+    d = (r / 25) ** 2 + ((Y - 36) / 21) ** 2
+    dome = (d < 1) & (d > 0.66) & (Y > 36)
+    skirt = (r < 25) & (r > 19) & (Y < 36) & ((Y > 33) | (np.abs(np.cos(a * 4)) > 0.55))  # the rim hangs in eight tongues
+    for k, on in (("TintWrap", gore), ("TintRib", ~gore)):
+        g.put(k, (dome | skirt) & on)
+    g.put("Gold", (r < 5) & (Y > 54) & (Y < 60))
+    for i in range(8):
+        t = math.radians(22.5 + 45 * i)
+        m.bar("TintRib", (0, 0, 0), (22 * math.cos(t), 34, 22 * math.sin(t)), 1.1)
     return m
 
 
@@ -739,51 +833,80 @@ def tree(g, x, z, y, h, leaf, r, seed):
 
 @model("Gift")
 def GiftIsle():
-    """a floating meadow, 300 studs across, flat (top at y 0) out to 74 studs, with trees and hills round its rim and rock
-    below. Origin: the middle of the meadow."""
-    m = K.Model("GiftIsle", {"Grass": (112, 206, 78), "GrassL": (150, 226, 96), "GrassD": (78, 172, 74), "Dirt": (160, 104, 66), "DirtD": (128, 80, 58),
-                             "Rock": (150, 146, 166), "RockD": (116, 112, 140), "Wood": (150, 100, 68), "WoodD": (122, 80, 60), "Leaf": (84, 186, 84), "LeafL": (140, 220, 96), "LeafD": (54, 150, 88),
-                             "Pink": (248, 158, 200), "PinkL": (255, 206, 228), "PinkD": (222, 118, 180), "Path": (238, 220, 178), "Water": (90, 200, 246)}, stud=(4, 2))
-    g = m.grid(8, (-168, -168, -168), (168, 88, 168))
+    """a floating meadow, 290 studs across, flat (top at y 0) out to 78 studs. Behind it (-Z, where he looks) from left to right: a cliff
+    whose spring falls into a pond, a wide gap for the horizon, a ruined colonnade. Before it (+Z) only a low rim: behind his face stand
+    the sky and what flies there. Rock below. Origin: the middle of the meadow."""
+    m = K.Model("GiftIsle", dict(LAND, Leaf=(84, 186, 84), LeafL=(140, 220, 96), LeafD=(54, 150, 88), Wood=(150, 100, 68), WoodD=(122, 80, 60)), stud=(4, 2), skip=((1, -1),))
+    g = m.grid(8, (-160, -72, -152), (160, 72, 136))
     X, Y, Z = g.X, g.Y, g.Z
-    r, a = np.hypot(X, Z), np.arctan2(Z, X)
-    n = K.noise(np.cos(a) * 2.4 + 5, np.sin(a) * 2.4 + 5, 0.5, 7)
-    n2 = K.noise(X / 30, Y / 30, Z / 30, 12)
-    edge = 122 + 42 * n
-    hill = np.clip((r - 82) / 34, 0, 1) * (10 + 34 * K.noise(np.cos(a) * 3 + 1, np.sin(a) * 3 + 1, 0.5, 31))
-    hill = np.floor(hill / 8) * 8
-    under = np.interp(Y, [-168, -130, -80, -30, 0], [6, 34, 74, 112, 150])
-    g.put("Rock", (r < np.minimum(edge, under * (0.82 + 0.34 * n2))) & (Y < 0))
-    g.put("RockD", (np.floor((Y + 12 * n2) / 22).astype(int) % 2 == 0), ["Rock"])
-    g.put("Dirt", (r < edge) & (Y > -24) & (Y < hill))
-    g.put("DirtD", (Y < -12) & (n2 > 0.5), ["Dirt"])
-    g.put("Grass", (r < edge + 3) & (Y > hill - 8) & (Y < hill))
+    rng = np.random.default_rng(31)
+    rim = ring(-2, -6, 134, rng, 15, 0.09, 0.93)
+    small = lambda k: [(-2 + (x + 2) * k, -6 + (z + 6) * k) for x, z in rim]
+    g.put("RockD", g.poly(small(0.62), -72, -40, axis=1))
+    g.put("Rock", g.poly(small(0.86), -40, -16, axis=1))
+    g.put("RockL", g.poly(small(0.86), -40, -16, axis=1) & (Y > -24) & (K.noise(X / 40, Y / 40, Z / 40, 6) > 0.5))
+    g.put("Dirt", g.poly(small(0.97), -16, 0, axis=1))
+    g.put("Grass", g.poly(rim, -8, 0, axis=1))
+    # low ground behind the meadow: a step of 8 at the back and the right, nothing in the gap and nothing before it
+    hill = lambda pts, y: (g.put("Dirt", g.poly(pts, 0, y - 8, axis=1)), g.put("Grass", g.poly(pts, y - 8, y, axis=1)))
+    hill([(-100, -128), (-52, -138), (-46, -118), (-66, -98), (-100, -96)], 8)
+    hill([(34, -134), (84, -118), (104, -72), (92, -52), (72, -70), (40, -92)], 8)
+    hill([(100, -60), (130, -36), (128, 34), (104, 40), (92, 0)], 8)
+    # the cliff: great blocks on each other, open to the meadow
+    for c, R, y1, n, sd in (((-116, -64), 46, 56, 3, 4), ((-130, -22), 34, 32, 2, 9), ((-100, -100), 30, 40, 2, 7)):
+        crag(g, c, R, 0, y1, n, sd, slim=0.5)
     g.put("GrassL", (np.floor((X + 200) / 24).astype(int) + np.floor((Z + 200) / 24).astype(int)) % 2 == 0, ["Grass"])
-    wood = m.grid(4, (-168, -16, -168), (168, 116, 168))
-    for x, z, y, h, rr, pink in ((-104, -52, 24, 24, 22, 0), (-88, -92, 24, 20, 20, 1), (104, -48, 24, 26, 24, 0), (92, 74, 24, 22, 20, 1), (-100, 60, 24, 26, 24, 0),
-                                 (-44, 112, 24, 22, 20, 1), (36, 116, 24, 26, 24, 0), (40, -116, 16, 20, 18, 1)):
-        x0, z0 = int(x / 8) * 8 + 4, int(z / 8) * 8 + 4
-        i = tuple(int(v) for v in ((x0 / 8 - g.i0[0]), 0, (z0 / 8 - g.i0[2])))
-        col = np.nonzero(g.a[i[0], :, i[2]])[0]
-        yb = (col.max() + 1 + g.i0[1]) * 8 if len(col) else 0
-        tree(wood, x0, z0, yb, h, "Pink" if pink else "Leaf", rr, int(x0) % 97)
+    # its spring: a chute over the ledges, a pond at the foot with a brim of stones
+    pond = g.poly(ring(-70, -56, 16, rng, 7, 0.12), -8, 0, axis=1)
+    g.put("RockL", g.poly(ring(-70, -56, 23, rng, 7, 0.12), -8, 0, axis=1) & ~pond)
+    run = (abs(Z + 60) < 8) & (X < -72) & (X > -124) & (Y > 0) & g.surface()
+    g.put("Water", run)
+    g.put("Foam", run & (g.top() | (np.mod(Y + 8 * (Z > -60), 24) < 8)))
+    g.put("Water", pond)
+    g.put("Foam", pond & (X < -76))
+    w = m.grid(4, (-160, -8, -152), (160, 108, 136))
+    ground = lambda x, z: (np.nonzero(g.a[int(x // 8 - g.i0[0]), :, int(z // 8 - g.i0[2])])[0].max() + 1 + g.i0[1]) * 8
+    for x, z, h, r, pink in ((-76, -116, 22, 21, 1), (108, -12, 22, 22, 0), (-108, 52, 24, 22, 0), (116, 28, 20, 18, 1)):
+        x, z = x // 8 * 8 + 4, z // 8 * 8 + 4
+        tree(w, x, z, ground(x, z), h, "Pink" if pink else "Leaf", r, int(x) % 97)
+    for x, z, h in ((-54, -124, 40), (88, -96, 40), (-124, -80, 28), (104, -52, 32)):
+        cypress(w, x // 4 * 4 + 2, z // 4 * 4 + 2, ground(x, z), h)
+    # the colonnade: five columns on a worn step, one still carries its beam to the next, two are broken
+    X, Y, Z = w.X, w.Y, w.Z
+    at = lambda i: (36 + 13.5 * i // 4 * 4, -96 + 9.5 * i // 4 * 4)
+    for i, h in enumerate((44, 44, 44, 20, 8)):
+        x, z = at(i)
+        dx, dz = abs(X - x), abs(Z - z)
+        w.put("Marble", (np.maximum(dx, dz) < 8) & (Y > 4) & (Y < 12))
+        w.put("MarbleL", (np.minimum(dx, dz) < 2.1) & (np.maximum(dx, dz) < 6) & (Y > 8) & (Y < 8 + h))
+        w.put("MarbleD", (np.maximum(dx, dz) < 4.1) & (Y > 8) & (Y < 8 + h - (4 if h < 40 else 0)))
+        if h > 40:
+            w.put("Marble", (np.maximum(dx, dz) < 8) & (Y > 8 + h) & (Y < 12 + h))
+    for i in (0, 1):
+        (x0, z0), (x1, z1) = at(i), at(i + 1)
+        u = ((X - x0) * (x1 - x0) + (Z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2)
+        v = abs((X - x0) * (z1 - z0) - (Z - z0) * (x1 - x0)) / math.hypot(x1 - x0, z1 - z0)
+        beam = (v < 6) & (u > -0.45) & (u < (1.05 if i == 0 else 0.7)) & (Y > 56) & (Y < 64)
+        w.put("Marble", beam)
+        w.put("Gold", beam & (Y > 60) & (v > 3))
+    w.put("Marble", w.cyl((64, 4, -62), 5, 9, axis=0, sides=8, rot=(0, 30, 0)))  # a drum that rolled into the grass
     return m
 
 
 @model("Gift")
 def GiftFlowers():
     """what grows on the meadow round the place where he waits: tufts of grass and flowers, none where he stands, where a
-    camera goes, or where the front wall of the gift comes down. Origin: the middle of the meadow."""
+    camera goes, or where the walls of the gift come down. Origin: the middle of the meadow."""
     m = K.Model("GiftFlowers", {"Stem": (78, 172, 74), "StemL": (120, 206, 84), "Pink": (255, 140, 196), "White": (255, 250, 240), "Violet": (176, 134, 255),
-                                "Sun": (255, 204, 72)}, ao=False, stud=(0.75, 0.75))
+                                "Sun": (255, 204, 72)}, ao=False, stud=(0.75, 0.75), skip=((1, -1),))
     g = m.grid(0.75, (-60, 0, -48), (57, 6, 81))
     X, Y, Z = g.X, g.Y, g.Z
     rng = np.random.default_rng(12)
     keep = [(-5, 44, 7), (-19, 52, 5), (-12.5, 48.5, 5.5), (2, 46, 8)]
     spots = []
-    while len(spots) < 46:
+    while len(spots) < 38:
         x, z = rng.uniform(-56, 52), rng.uniform(-44, 77)
-        if math.hypot(x, z) > 72 or z < 20 and abs(x) < 40 or z < 41 and abs(x) < 25 or z > 50 and -17 < x < 13:
+        if math.hypot(x, z) > 72 or z < 6 or z < 20 and abs(x) < 40 or z < 41 and abs(x) < 25 or z > 50 and -17 < x < 13:
             continue
         if any(math.hypot(x - a, z - b) < c for a, b, c in keep) or any(math.hypot(x - a, z - b) < 6 for a, b in spots):
             continue
@@ -808,7 +931,7 @@ def GiftTuft():
     """a bed of tall flowers, 13 x 5 x 6: the film stands a few of them close to its last lens, so the meadow has a front.
     Origin: the middle of its foot."""
     m = K.Model("GiftTuft", {"Stem": (66, 160, 70), "StemL": (112, 200, 84), "Pink": (255, 132, 190), "White": (255, 250, 240), "Violet": (168, 124, 255),
-                             "Sun": (255, 200, 64), "Rose": (255, 104, 128)}, ao=False, stud=(0.5, 0.5))
+                             "Sun": (255, 200, 64), "Rose": (255, 104, 128)}, ao=False, stud=(0.5, 0.5), skip=((1, -1),))
     g = m.grid(0.5, (-7, 0, -3.5), (7, 5.5, 3.5))
     X, Y, Z = g.X, g.Y, g.Z
     rng = np.random.default_rng(5)
@@ -845,49 +968,229 @@ def GiftTuft():
     return m
 
 
-# ---------------------------------------------------------------------------------------------------------------- Sky
+# ---------------------------------------------------------------------------------------------------------------- Far
+# what stands on the horizon of the sets: big blocks, because they are 600 to 2,000 studs away; the air does the rest
 
-def cloud(name, s, blobs, seed):
-    m = K.Model(name, {"TintCloud": K.neutral()}, cap=6000)
-    ext = [max(abs(b[i]) + b[i + 3] for b in blobs) for i in range(3)]
-    ext = [math.ceil(e / s + 1) * s for e in ext]
-    g = m.grid(s, (-ext[0], -ext[1], -ext[2]), ext)
-    for x, y, z, rx, ry, rz in blobs:
-        g.put("TintCloud", g.ell((x, y, z), (rx, ry, rz)) & (g.Y > -s * 1.01 - 0.35 * ry))
-    n = K.noise(g.X / (s * 2.4), g.Y / (s * 2.4), g.Z / (s * 2.4), seed)
-    g.cut(g.surface() & (n > 0.66))
+LAND = {"Grass": (112, 206, 78), "GrassL": (150, 226, 96), "GrassD": (78, 172, 74), "Rock": (150, 146, 172), "RockD": (116, 110, 146), "RockL": (184, 180, 202), "Dirt": (166, 112, 76),
+        "Marble": (222, 220, 234), "MarbleD": (180, 178, 204), "MarbleL": (246, 244, 250), "Gold": (250, 196, 62), "GoldD": (222, 160, 46), "Water": (104, 206, 250), "Foam": (232, 248, 255),
+        "Pine": (46, 128, 84), "PineD": (34, 98, 74), "Pink": (250, 164, 206), "PinkL": (255, 208, 230), "PinkD": (226, 124, 184), "Wood": (140, 94, 66)}
+
+
+def temple(g, c, nx, nz, high, roof=2):
+    """a temple on a flat place, all in blocks of the grid: c = the middle of its foot, nx x nz columns with a gap of one block, `high`
+    blocks tall, two steps below, a gold roof whose gable looks to -Z (it comes in `roof` blocks for one up)"""
+    s = g.s
+    X, Y, Z = np.round((g.X - c[0]) / s * 2) / 2, (g.Y - c[1]) / s, np.round((g.Z - c[2]) / s * 2) / 2  # block numbers from the middle
+    ax, az, hx, hz = abs(X), abs(Z), nx - 1, nz - 1  # the outer columns stand at +-hx, +-hz
+    for k in range(2):
+        g.put("MarbleL" if k else "Marble", (ax <= hx + 2 - k) & (az <= hz + 2 - k) & (Y > k) & (Y < k + 1))
+    y1 = 2 + high
+    up = (Y > 2) & (Y < y1)
+    g.put("MarbleL", up & (((abs(az - hz) < 0.1) & (np.mod(X - hx, 2) < 0.1) & (ax <= hx)) | ((abs(ax - hx) < 0.1) & (np.mod(Z - hz, 2) < 0.1) & (az <= hz))))
+    g.put("MarbleD", up & (ax <= hx - 2) & (az <= hz - 2))
+    g.put("GlowDoor", up & (ax <= max(0.5, hx * 0.3)) & (abs(Z + hz - 2) < 0.1) & (Y < y1 - 1))
+    g.put("Marble", (ax <= hx + 1) & (az <= hz + 1) & (Y > y1) & (Y < y1 + 1))
+    w, j = hx + 2, 0
+    while w >= 0:
+        lay = (Y > y1 + 1 + j) & (Y < y1 + 2 + j)
+        g.put("Marble", lay & (ax <= w - roof) & (az <= hz))
+        g.put("Gold", lay & (ax <= w) & (ax > w - roof) & (az <= hz + 1))
+        g.put("GoldD", lay & (ax <= w) & (ax > w - roof) & (az <= hz + 1) & (np.floor((Z + 50) / 2).astype(int) % 2 == 0))
+        w, j = w - roof, j + 1
+
+
+def cypress(g, x, z, y, h):
+    """a slim dark tree that narrows to one block"""
+    s = g.s
+    ax, az = abs(g.X - x), abs(g.Z - z)
+    high = lambda a, b: (g.Y > y + a * h) & (g.Y < y + b * h)
+    g.put("Wood", (np.maximum(ax, az) < 0.6 * s) & high(0, 0.2))
+    g.put("PineD", (np.maximum(ax, az) < 1.2 * s) & high(0.12, 0.3))
+    g.put("Pine", (np.maximum(ax, az) < 1.2 * s) & high(0.3, 0.52))
+    g.put("Pine", (ax + az < 1.2 * s) & high(0.5, 0.8))
+    g.put("Pine", (np.maximum(ax, az) < 0.6 * s) & high(0.75, 1))
+
+
+def crown(g, x, z, y, h, r, leaf):
+    """a round tree in big blocks"""
+    s = g.s
+    ax, az = abs(g.X - x), abs(g.Z - z)
+    g.put("Wood", (np.maximum(ax, az) < s * 0.6) & (g.Y > y) & (g.Y < y + h))
+    for k, w in enumerate((0.8, 1.0, 0.62)):
+        a = y + h + (k - 0.6) * s
+        g.put(leaf + ("D" if k == 0 else "L" if k == 2 else ""), (np.maximum(ax, az) < r * w) & (ax + az < r * w * 1.5) & (g.Y > a) & (g.Y < a + s))
+
+
+def ring(cx, cz, R, rng, n=8, rough=0.16, flat=1.0):
+    """a rough outline round (cx, cz)"""
+    t0 = rng.uniform(0, 6.28)
+    return [(cx + R * q * math.cos(t0 + 2 * math.pi * i / n), cz + R * q * math.sin(t0 + 2 * math.pi * i / n) * flat) for i, q in enumerate(rng.uniform(1 - rough, 1 + rough, n))]
+
+
+def crag(g, c, R, y0, y1, n, seed, rock="Rock", grass="Grass", slim=0.85, flat=1.0, end=0.16):
+    """a rock of n great blocks on top of each other, each a little smaller and off the middle, dark at its foot, with a lip of grass"""
+    rng = np.random.default_rng(seed)
+    y, tops = y0, []
+    for j in range(n):
+        t = j / n
+        r = R * max(end, (1 - t) ** slim)
+        h = (y1 - y0) / n * (1.25 - 0.5 * t)
+        h = max(g.s, round(h / g.s) * g.s)
+        pts = ring(c[0] + rng.uniform(-0.1, 0.1) * R, c[1] + rng.uniform(-0.1, 0.1) * R * flat, r, rng, flat=flat)
+        body = g.poly(pts, y - g.s, y + h, axis=1)
+        g.put(rock + ("", "L", "", "D")[(j + seed) % 4], body)
+        g.put(rock + "D", body & (g.Y < y + g.s) & (h > 2 * g.s))
+        if grass:
+            m = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+            lip = g.poly([(m[0] + (a - m[0]) * (1 + 0.8 * g.s / r), m[1] + (b - m[1]) * (1 + 0.8 * g.s / r)) for a, b in pts], y + h - g.s, y + h, axis=1)
+            g.put(grass, lip)
+            g.put(grass + "L", lip & (K.noise(g.X / (4 * g.s), 0 * g.Y, g.Z / (4 * g.s), seed) > 0.55))
+        y += h
+        tops.append(y)
+    return tops
+
+
+@model("Far")
+def FarPeak():
+    """the mountain of the gods, 640 wide, 660 tall, standing in the cloud sea: great blocks of rock with green ledges, two falls, a
+    temple with a gold roof on the summit. Origin: its middle at the waterline; the foot goes 56 down. Its front is -Z."""
+    m = K.Model("FarPeak", LAND, ao=False, skip=((1, -1),))
+    s = 14
+    g = m.grid(s, (-322, -56, -252), (322, 672, 252))
+    X, Y, Z = g.X, g.Y, g.Z
+    crag(g, (0, 60), 236, -56, 448, 5, 11, slim=0.62)
+    crag(g, (-186, 20), 128, -56, 280, 4, 5, slim=0.6)
+    crag(g, (190, 40), 122, -56, 336, 4, 8, slim=0.6)
+    crag(g, (-84, -120), 118, -56, 154, 3, 21, slim=0.5)
+    crag(g, (104, -112), 112, -56, 210, 3, 14, slim=0.5)
+    top = 448
+    g.cut((Y > top) & (abs(X - 7) < 154) & (abs(Z - 49) < 126))  # the rock's own top is uneven: nothing grows through the marble
+    g.put("MarbleD", (abs(X - 7) < 119) & (abs(Z - 49) < 91) & (Y > top - 28) & (Y < top))
+    g.put("MarbleL", (abs(X - 7) < 133) & (abs(Z - 49) < 105) & (Y > top) & (Y < top + 14))
+    temple(g, (7, top + 14, 49), 4, 3, 4)
+    for fx, w in ((-70, 14), (126, 14)):  # two falls, each off a ledge right down the front
+        for z0, z1, y0, y1 in ((-252, 60, -56, 700),):
+            run = (abs(X - fx) < w) & (Z < 20) & g.surface()
+            col = run & (Y < (238 if fx < 0 else 322))
+            g.put("Water", col)
+            g.put("Foam", col & (g.top() | (np.mod(Y + 7 * (X > fx), 56) < 14)))
+    for tx, tz, pink in ((-190, 20, 1), (-226, -20, 0), (188, 30, 0), (222, 60, 1), (-100, -150, 1), (-56, -96, 0), (96, -130, 0), (150, -90, 1), (-120, 80, 0), (130, 100, 0)):
+        i, k = int((tx - g.i0[0] * s) / s), int((tz - g.i0[2] * s) / s)
+        y = (np.nonzero(g.a[i, :, k])[0].max() + 1 + g.i0[1]) * s
+        X0, Z0 = (i + g.i0[0] + 0.5) * s, (k + g.i0[2] + 0.5) * s
+        if pink:
+            crown(g, X0, Z0, y, 2 * s, 26, "Pink")
+        else:
+            cypress(g, X0, Z0, y, 5 * s)
     return m
 
 
-@model("Sky")
-def SkyCloudA():
-    """a heaped cloud, 170 x 60 x 90. Origin: its middle. Coloured by the game."""
-    return cloud("SkyCloudA", 7, [(0, 6, 0, 46, 34, 34), (-42, -2, 6, 38, 24, 28), (44, -3, -4, 40, 23, 27), (18, 16, 6, 30, 28, 24), (-20, 14, -10, 28, 25, 22), (74, -8, 4, 22, 14, 17), (-72, -8, -2, 21, 13, 16)], 4)
+@model("Far")
+def FarTemple():
+    """an island in the air, 260 across and 290 tall: a temple, a blossom tree, cypresses, a spring that falls off its rim. Origin: the
+    middle of its meadow. Its front is -Z."""
+    m = K.Model("FarTemple", LAND, ao=False)
+    b = m.grid(12, (-144, -168, -120), (144, 12, 120))  # the rock below: turned over, great blocks that get smaller
+    X, Y, Z = b.X, b.Y, b.Z
+    rng = np.random.default_rng(4)
+    for j, (y, R, dx, dz) in enumerate(((0, 122, 0, 0), (-24, 112, 4, 2), (-60, 84, -10, 6), (-96, 52, 8, -4), (-132, 26, 2, 2))):
+        pts = ring(dx, dz, R, rng, 9, 0.13, 0.82)
+        low = (-24, -60, -96, -132, -168)[j]
+        body = b.poly(pts, low, y, axis=1)
+        b.put(("Dirt", "Rock", "RockD", "Rock", "RockD")[j], body)
+        if j:
+            b.put("RockL" if j % 2 else "Rock", body & (Y > y - 12) & (K.noise(X / 40, 0 * Y, Z / 40, j) > 0.5))
+        else:
+            b.put("Grass", b.poly([(p * 1.07, q * 1.07) for p, q in pts], -12, 0, axis=1))
+            b.put("GrassL", K.noise(X / 44, 0 * Y, Z / 44, 2) > 0.55, ["Grass"])
+    b.put("RockD", b.poly(ring(-70, 20, 26, rng), -120, -60, axis=1))
+    b.put("Rock", b.poly(ring(66, -16, 22, rng), -108, -60, axis=1))
+    b.put("Grass", (Y > 0) & b.poly(ring(-20, 66, 60, rng, flat=0.5), 0, 12, axis=1) & (Z < 96))
+    fx = 90
+    run = (abs(X - fx) < 12) & (Z < 0) & (Y > -12) & (Y < 0) & (b.a > 0)
+    b.put("Water", run)
+    zf = Z[run].min() - 12
+    b.put("Water", (abs(X - fx) < 12) & (abs(Z - zf) < 7) & (Y > -156) & (Y < 0))
+    b.put("Foam", (abs(X - fx) < 12) & (abs(Z - zf) < 7) & (Y > -156) & (Y < 0) & (np.mod(Y + 12 * (X > fx), 48) < 12))
+    b.put("Foam", (abs(X - fx) < 24) & (abs(Z - zf) < 18) & (Y > -168) & (Y < -156))
+    g = m.grid(6, (-138, 0, -90), (138, 132, 102))
+    temple(g, (-9, 0, 9), 7, 5, 7)
+    crown(g, -105, -21, 0, 30, 25, "Pink")
+    crown(g, 87, 39, 0, 30, 22, "Pink")
+    for tx, tz, h in ((-93, 45, 54), (63, -57, 42), (-75, -69, 36)):
+        cypress(g, tx, tz, 0, h)
+    return m
 
 
-@model("Sky")
-def SkyCloudB():
-    """a long flat cloud, 230 x 40 x 90."""
-    return cloud("SkyCloudB", 8, [(0, 0, 0, 70, 22, 40), (-62, -3, 8, 52, 17, 32), (64, -2, -6, 54, 18, 32), (24, 9, 6, 38, 20, 26), (-36, 8, -8, 36, 18, 24)], 9)
+@model("Far")
+def FarWings():
+    """a needle of rock in the cloud sea with a pair of stone wings on it, 560 across and 570 tall: a mark one knows from any distance.
+    GlowTips = the light in their feathers. Origin: its middle at the waterline. Its front is -Z."""
+    m = K.Model("FarWings", dict(LAND, Stone=(206, 206, 224), StoneD=(164, 164, 194), StoneL=(232, 232, 242)), ao=False, skip=((1, -1),))
+    s = 10
+    g = m.grid(s, (-290, -60, -110), (290, 580, 110))
+    X, Y, Z = g.X, g.Y, g.Z
+    crag(g, (0, 0), 100, -60, 240, 5, 3, slim=0.6, end=0.3)
+    crag(g, (-74, 10), 58, -60, 110, 3, 9, slim=0.5)
+    crag(g, (78, -14), 62, -60, 70, 2, 12, slim=0.5)
+    for sg in (-1, 1):  # the feathers stand in three rows, the long ones behind
+        root = np.array((sg * 24, 262, 10))
+        for i in range(9):
+            t = i / 8
+            a = math.radians(8 + 92 * t)
+            b = root + np.array((sg * (30 + 96 * (1 - t) ** 0.7), 120 * (1 - t) ** 0.8, 0))
+            L = 236 - 118 * t ** 1.3
+            tip = b + np.array((sg * math.sin(a), math.cos(a) * (1 if t < 0.8 else 0.6), 0)) * L
+            f = g.feather(b, tip, 44, 20)
+            g.put("Stone" if i % 2 else "StoneL", f)
+            u = ((X - b[0]) * (tip - b)[0] + (Y - b[1]) * (tip - b)[1]) / (L * L)
+            g.put("GlowTips", f & (u > 0.84))
+        for i in range(6):
+            t = i / 5
+            a = math.radians(14 + 84 * t)
+            b = root + np.array((sg * (24 + 80 * (1 - t) ** 0.7), 106 * (1 - t) ** 0.8, -20))
+            g.put("StoneD" if i % 2 else "Stone", g.feather(b, b + np.array((sg * math.sin(a), math.cos(a), 0)) * (142 - 66 * t), 40, 20))
+        g.put("Gold", g.cap(root + (0, -10, -20), root + (sg * 84, 96, -20), 17, 12))
+        g.put("Gold", g.cap(root + (sg * 84, 96, -20), root + (sg * 132, 186, -20), 12, 8))
+    g.put("Gold", g.rbox((0, 268, -14), (22, 30, 22), rnd=8))
+    g.put("GlowTips", g.rbox((0, 272, -34), (10, 14, 8)))
+    return m
 
 
-@model("Sky")
-def SkyCloudC():
-    """a round puff, 74 across: the ones that rush past the lens."""
-    return cloud("SkyCloudC", 5, [(0, 3, 0, 27, 24, 25), (-19, -3, 6, 19, 16, 18), (20, -2, -5, 20, 17, 17), (4, 14, -6, 17, 16, 16), (2, -4, 18, 18, 14, 14)], 15)
+@model("Far")
+def FarForge():
+    """a smithy as big as a mountain, 380 across and 560 tall: a furnace mouth under an arch of gold, two chimneys, metal running out of
+    its sides into the clouds. GlowFire = everything that burns. Origin: its middle at the waterline. Its front is -Z."""
+    m = K.Model("FarForge", dict(BASALT, Stone=STONE["Stone"], StoneD=STONE["StoneD"], Gold=(246, 190, 58), GoldD=(204, 140, 40)), ao=False)
+    s = 12
+    g = m.grid(s, (-216, -60, -168), (216, 588, 168))
+    X, Y, Z = g.X, g.Y, g.Z
+    crag(g, (0, 30), 172, -60, 396, 5, 6, grass=None, slim=0.7)
+    crag(g, (-128, 10), 84, -60, 228, 4, 2, grass=None, slim=0.6)
+    crag(g, (132, 20), 80, -60, 276, 4, 7, grass=None, slim=0.6)
+    crag(g, (96, -96), 56, -60, 60, 2, 3, grass=None, slim=0.5)
+    crag(g, (-98, -92), 60, -60, 96, 2, 5, grass=None, slim=0.5)
 
-
-@model("Sky")
-def SkySea():
-    """a piece of the cloud sea, 760 across, heaped to 60 studs at its middle, thin at the rim: laid overlapping. Origin: the
-    waterline."""
-    m = K.Model("SkySea", {"TintCloud": K.neutral()}, cap=9000)
-    g = m.grid(26, (-390, -26, -390), (390, 104, 390))
-    r = np.hypot(g.X, g.Z)
-    n = K.noise(g.X / 88, 0.5, g.Z / 88, 2)
-    n2 = K.noise(g.X / 41, 0.5, g.Z / 41, 14)
-    h = (92 * n ** 1.5 + 40 * (n2 - 0.35)) * np.clip((400 - r) / 170, 0, 1) - 8
-    g.put("TintCloud", (g.Y < h) & (r < 384))
+    def arch(R, y0=36, yc=132):
+        return ((abs(X) < R) & (Y > y0) & (Y < yc)) | ((np.hypot(X, Y - yc) < R) & (Y >= yc))
+    fz = -96
+    g.put("StoneD", arch(96, -60) & (Z > fz) & (Z < 40))
+    g.put("Gold", arch(84, -60) & (Z > fz - s) & (Z < 0))
+    g.put("StoneD", arch(72, -60) & (Z > fz - s) & (Z < 0))
+    g.cut(arch(60) & (Z < fz + 48))
+    g.put("GlowFire", arch(60) & (Z > fz + 36) & (Z < fz + 60))
+    g.heat(arch(60) & (Z > fz + 36) & (Z < fz + 60), 1 - (Y - 36) / 190)
+    g.put("Gold", (abs(X) < 14) & (Y > 204) & (Y < 240) & (Z > fz - 2 * s) & (Z < 0))
+    for cx, cz, y1, R in ((-66, 30, 480, 24), (60, 42, 552, 30)):  # the chimneys
+        q = np.maximum(abs(X - cx), abs(Z - cz))
+        g.put("Stone", (q < R) & (Y > 160) & (Y < y1))
+        g.put("StoneD", (q < R + s) & (Y > 160) & (Y < y1 - 60) & (np.mod(Y, 96) < 24))
+        g.put("Gold", (q < R + s) & (Y > y1 - 36) & (Y < y1 - 12))
+        g.put("GlowFire", (q < R - s) & (Y > y1 - 12) & (Y < y1 + s))
+    for fx, y1, w in ((-138, 170, 7), (138, 216, 13), (0, 36, 19)):  # metal runs down the rock
+        run = (abs(X - fx) < w) & (Z < 10) & (Y < y1) & g.surface()
+        g.put("GlowFire", run)
+        g.heat(run, 0.35 + 0.65 * np.clip(Y / y1, 0, 1))
     return m
 
 

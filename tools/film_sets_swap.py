@@ -1,7 +1,7 @@
 """Edit mode: upload the hub films' sets (tools/art/film_sets.py output in assets/models/FilmSets) and build
 ReplicatedStorage.Assets.FilmSets.<Model>, which src/client/Cine/Sets.luau clones. Run it under tools/studio_lock.py.
 
-  python tools/film_sets_swap.py [Forge Fusion Hall Gift Sky]      (no names = every pack)   --no-upload reuses the last id
+  python tools/film_sets_swap.py [Far Forge Fusion Hall Gift Tree]  (no names = every pack)   --no-upload reuses the last id
 
 Each run also makes FilmSets.Stone: a SurfaceAppearance with the plain picture vfx_stone (tools/vfx_upload.py), because a
 script in the game may not give one its ColorMap. The Hall's statues sleep in it.

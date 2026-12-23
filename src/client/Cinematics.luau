@@ -542,7 +542,6 @@ playOne = function(item)
 			Cam.SetMode("Cutscene")
 			Cam.SetCutsceneShot({ Focus = st.at(0, 0, 0), Yaw = st.yaw0, Distance = 16, Height = 4, LookHeight = 2.4, Rate = 4 })
 		end
-		State.Signals.Duck:Fire(true)
 		if RS and not film then
 			pcall(RS.Open, "Pop", st.calm)
 			pcall(RS.Ground) -- the dimmer on-the-ground look: the circles burnt the grass white
@@ -741,7 +740,6 @@ playOne = function(item)
 		end
 		setHud(true)
 		holdAvatar(false, saved)
-		State.Signals.Duck:Fire(false)
 	end
 	State.CineWings = nil
 	lastEnd[item.kind] = os.clock()

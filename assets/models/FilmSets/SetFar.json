@@ -1,0 +1,137 @@
+{
+ "pack": "SetFar",
+ "models": {
+  "FarPeak": {
+   "parts": {
+    "FarPeak": {
+     "tris": 3440,
+     "centre": [
+      -7.0,
+      273.0,
+      0.0
+     ],
+     "size": [
+      630.0,
+      658.0,
+      504.0
+     ],
+     "glow": false
+    },
+    "FarPeak_GlowDoor": {
+     "tris": 4,
+     "centre": [
+      7.0,
+      511.0,
+      49.0
+     ],
+     "size": [
+      14.0,
+      42.0,
+      14.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 3444
+  },
+  "FarTemple": {
+   "parts": {
+    "FarTemple": {
+     "tris": 1650,
+     "centre": [
+      -0.0,
+      -39.0,
+      0.0
+     ],
+     "size": [
+      264.0,
+      258.0,
+      216.0
+     ],
+     "glow": false
+    },
+    "FarTemple_GlowDoor": {
+     "tris": 2,
+     "centre": [
+      -9.0,
+      30.0,
+      -6.0
+     ],
+     "size": [
+      18.0,
+      36.0,
+      0.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1652
+  },
+  "FarWings": {
+   "parts": {
+    "FarWings": {
+     "tris": 2216,
+     "centre": [
+      -0.0,
+      260.0,
+      -10.0
+     ],
+     "size": [
+      500.0,
+      640.0,
+      200.0
+     ],
+     "glow": false
+    },
+    "FarWings_GlowTips": {
+     "tris": 268,
+     "centre": [
+      -0.0,
+      405.0,
+      -10.0
+     ],
+     "size": [
+      540.0,
+      350.0,
+      60.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2484
+  },
+  "FarForge": {
+   "parts": {
+    "FarForge": {
+     "tris": 1442,
+     "centre": [
+      -0.0,
+      246.0,
+      6.0
+     ],
+     "size": [
+      432.0,
+      612.0,
+      324.0
+     ],
+     "glow": false
+    },
+    "FarForge_GlowFire": {
+     "tris": 222,
+     "centre": [
+      6.0,
+      252.0,
+      -48.0
+     ],
+     "size": [
+      300.0,
+      624.0,
+      216.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1664
+  }
+ }
+}

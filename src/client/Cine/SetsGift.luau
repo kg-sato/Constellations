@@ -1,8 +1,9 @@
 --!nocheck
 -- Cine/SetsGift (2026-12-21, docs/FILM_PLAN.md row 6): special delivery. A gift the size of a house falls out of the sky like a
--- meteor, past the lens and through three decks of cloud, while he looks up from a floating meadow. Ribbon chutes snap open,
--- it lands and shakes the island, a ribbon drops into his hand. He pulls: the ribbons whip away in huge arcs, the lid flies,
--- the four walls fall open, and what stood in the light leaps over the lens to his side.
+-- meteor, past the lens and through the holes of three rings of cloud, while he looks up from a floating meadow. Ribbon chutes snap
+-- open, it lands and shakes the island, a ribbon drops into his hand. He pulls: the ribbons whip away in huge arcs, the lid flies,
+-- the four walls fall open round its floor, and what stood in the light leaps over the lens to his side. No cloud is in its way: it
+-- and its chutes keep over 110 studs from the nearest.
 -- Data: { Skin = "Gift" | "Grand", Pets, Tiles }: the three rarest pets are on the set, the rarest comes last; every pet gets its card.
 -- A gift's pet is given, not rolled: it has no odds, so its rarity is the word. Tiles = what else was in the box.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,21 +20,22 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, CLOUD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(246, 243, 253), Color3.fromRGB(255, 236, 208)
 local SKINS = { Gift = { Color3.fromHex("#C24BFF"), Color3.fromHex("#FFD34A") }, Grand = { Color3.fromHex("#FFC93A"), Color3.fromHex("#EE4A5E") } }
 local SPOT, STAND = V(0, 0, -20), V(-5, 0, 44) -- where it lands (its walls fall 36 studs out), and where he waits
-local DECKS = { 880, 640, 400 }
+local DECKS = { { 900, 206, 1.25 }, { 660, 206, 1.25 }, { 420, 252, 1.5 } } -- the rings of cloud it falls through: height, radius, size
+local SEA = -150 -- the highest heads of the cloud sea; whatever stands on the horizon ends above them
 local CLOTH = FXKit.tex("vfx_ribbon_strip") or TX.beamSoft
 -- a ribbon is SPANS curved beams end to end and the two points of its cut end. The first one ends in his fist at HELD of its way,
 -- the rest hangs loose from it
-local STRANDS, SPANS = 4, 8
+local STRANDS, SPANS = 4, 6
 local HELD = (SPANS - 1) / SPANS
 local TURF = { Color3.fromRGB(96, 200, 84), Color3.fromRGB(62, 150, 70), Color3.fromRGB(150, 104, 70), Color3.fromRGB(255, 180, 220) }
 local DUST, PETAL = Color3.fromRGB(240, 246, 236), Color3.fromRGB(255, 186, 222)
 
 local FRONT = -0.3 -- the front wall falls so long before the burst: it is down when time slows, or it stands before the lens all through it
-local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.3, land = 4.6, grab = 5.1, pull = 5.75, burst = 6.55, snap = 6.85, leap = 7.2, cut = 7.79, arrive = 7.85, hero = 8.0, word = 8.15, won = 8.75, named = 10.3, Length = 12.5 }
-local SHORT = { pass = -9, down = -9, look = -9, chute = -0.6, land = 0.7, grab = 0.95, pull = 1.1, burst = 1.5, snap = 1.75, leap = 2.05, cut = 2.54, arrive = 2.6, hero = 2.7, word = 2.75, won = 3.1, named = 4, Length = 5.6 }
+local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.6, land = 5.1, grab = 5.8, pull = 6.8, burst = 7.8, snap = 8.1, leap = 8.5, cut = 9.4, arrive = 9.46, hero = 9.6, word = 9.8, won = 10.4, named = 12.1, Length = 14.4 }
+local SHORT = { pass = -9, down = -9, look = -9, chute = -0.6, land = 0.8, grab = 1.15, pull = 1.35, burst = 2.2, snap = 2.45, leap = 2.75, cut = 3.55, arrive = 3.61, hero = 3.7, word = 3.75, won = 4.1, named = 5.1, Length = 6.8 }
 
 function Gift.Build(w)
-	local S = { walls = {}, chutes = {}, decks = {}, cloth = {}, strands = {}, wrap = {}, rib = {} }
+	local S = { walls = {}, chutes = {}, cloth = {}, strands = {}, wrap = {}, rib = {} }
 	local function skin(m)
 		for _, p in Sets.Parts(m, "TintWrap") do
 			table.insert(S.wrap, p)
@@ -46,11 +48,13 @@ function Gift.Build(w)
 		return m
 	end
 	w.Prop("GiftIsle", CF())
-	w.Prop("GiftFlowers", CF())
+	S.low = { w.Prop("GiftFlowers", CF()) } -- with the horizon: too small to be seen from over the decks
 	for i = 1, 4 do
 		S.walls[i] = skin(w.Prop("GiftWall", CF()))
 	end
-	S.lid, S.bow = skin(w.Prop("GiftLid", CF())), skin(w.Prop("GiftBow", CF()))
+	-- the lid is a hair wider than the walls it closes over: in one plane their faces flicker
+	S.floor, S.lid, S.bow = skin(w.Prop("GiftFloor", CF())), skin(w.Prop("GiftLid", CF(), 1.006)), skin(w.Prop("GiftBow", CF()))
+	S.star = Sets.Parts(S.floor, "GlowStar") -- in the seal under it
 	for i = 1, 4 do
 		local m = skin(w.Prop("GiftChute", CF()))
 		local c = { m = m, parts = {} }
@@ -59,32 +63,33 @@ function Gift.Build(w)
 		end
 		S.chutes[i] = c
 	end
-	local function cloud(name, cf, scale)
-		local m = w.Prop(name, cf, scale)
-		local parts = Sets.Parts(m, "TintCloud")
-		Sets.Paint(parts, CLOUD)
-		return m, parts
+	-- az = degrees to the right of where he looks (-Z), r = studs from where it lands
+	local function round(az, r, y)
+		return CF(SPOT + V(math.sin(rad(az)) * r, y, -math.cos(rad(az)) * r)) * CFrame.Angles(0, -rad(az), 0)
 	end
-	local function wanders(_, parts)
-		w.Drift(parts, 0.6)
+	local clouds = {}
+	local function cloud(name, cf, scale, color)
+		table.insert(clouds, w.Cloud(name, cf, scale, color or CLOUD))
 	end
-	for d, y in DECKS do -- one cloud in its way, broadside to the camera, and a wide ring the camera falls through
-		S.decks[d] = { y = y, mid = cloud("SkyCloudA", CF(0, y, 0) * CFrame.Angles(0, 0.75, 0), 1.1) }
-		for i = 1, 6 do
-			local a, r = i / 6 * math.pi * 2 + d, 300 + 50 * (i % 2)
-			wanders(cloud(({ "SkyCloudA", "SkyCloudB", "SkyCloudC" })[i % 3 + 1], CF(math.sin(a) * r, y + 14 * (i % 3 - 1), math.cos(a) * r) * CFrame.Angles(0, a * 1.7, 0), 1.5 + 0.3 * (i % 2)))
+	for d, c in DECKS do -- four banks round its way: the lens falls through the hole too
+		for i = 1, 4 do
+			cloud("Bank", round(90 * i + 25 * d, c[2], c[1] + 13 * ((i * 2 + d) % 3 - 1)), V(c[3], c[3] * (0.9 + 0.22 * ((i + d) % 3)), c[3]))
 		end
 	end
-	for x = -1, 1 do
-		for z = -1, 1 do
-			wanders(cloud("SkySea", CF(x * 1560, -230 - (x + 2 * z) % 4 * 1.5, z * 1560) * CFrame.Angles(0, (x + z) % 4 * math.pi / 2, 0), 2.05))
-		end
+	S.sea = w.Sea(SEA, 6.8, CLOUD, 2, V(-450, 0, -580)) -- more of it on the side the lens looks to
+	-- the sky round the meadow: clouds that tower out of the sea, and between them what stands on the horizon
+	for i, c in { { -58, 1000, 1.5 }, { 9, 1150, 1.25 }, { 62, 1050, 1.7 }, { 122, 1000, 1.4 }, { -138, 1080, 1.6 } } do
+		cloud(if i % 2 == 0 then "Tower2" else "Tower1", round(c[1], c[2], SEA + 4 + 170.2 * c[3]), c[3])
+		table.insert(S.low, clouds[#clouds])
 	end
-	for i, c in { { 520, 60, -420, 2 }, { -560, 110, -360, 2.2 }, { 120, 170, -760, 2.4 }, { -620, 30, 340, 1.8 }, { 640, 150, 260, 2 } } do
-		wanders(cloud(if i % 2 == 0 then "SkyCloudA" else "SkyCloudB", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i, 0), c[4]))
-	end
-	for i, b in { { 150, Color3.fromRGB(255, 222, 238) }, { 420, Color3.fromRGB(255, 236, 212) }, { 740, Color3.fromRGB(222, 232, 255) } } do -- ribbons of cloud between the decks
-		w.Band({ At = V(0, b[1], 0), R = 640 + 60 * i, H = 210, Cone = 8 * i, Lean = CFrame.Angles(0.06 * (i - 2), 0, 0.04), Tex = Sets.CLOUDS, Speed = 26 + 9 * i, Glow = 0.2 }).Set(b[2], 0.65)
+	w.Drift(clouds, 0.6)
+	table.insert(S.low, w.Prop("FarPeak", round(-15, 1560, SEA + 58)))
+	w.Band({ At = SPOT + V(0, 400, 0), R = 1750, H = 520, Lean = CFrame.Angles(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.7)
+	w.Prop("FarTemple", round(37, 720, 60))
+	w.Prop("FarTemple", round(162, 1000, 104), 1.1) -- over his head, when the lens looks at him from below
+	w.Prop("FarWings", round(-172, 1500, SEA + 62))
+	for i, c in { { 0.42, 210, 24 }, { 0.55, 330, 40 } } do -- the sun comes in slanting between the clouds
+		w.Flow({ From = V(c[1] * 900, 620, -640), To = V(c[1] * 900 - 420, -140, -c[2]), W0 = c[3], W1 = 5 * c[3], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.72, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
 	end
 	for j = 1, STRANDS do
 		local r = { beams = {}, ends = {}, points = {} }
@@ -110,9 +115,8 @@ function Gift.Build(w)
 	for i, k in { 0.5, 0.46, 0.42, 0.45 } do
 		S.tufts[i] = w.Prop("GiftTuft", CF(), k)
 	end
-	-- a bank of great flowers before the hills behind him: they alone were flat green behind his face
-	for i, b in { { -56, 66, 0.9 }, { -40, 77, 0.5 }, { -17, 86, 0.1 }, { 13, 87, -0.2 }, { 37, 79, -0.5 }, { 56, 66, -0.9 } } do
-		w.Prop("GiftTuft", CF(b[1], 0, b[2]) * CFrame.Angles(0, b[3] + (if i % 2 == 0 then math.pi else 0), 0), 2.3)
+	for i, b in { { -36, 78, 0.5 }, { 26, 84, -0.3 }, { 50, 70, -0.8 } } do -- great flowers on the rim behind him, one at each side of his face
+		w.Prop("GiftTuft", CF(b[1], 0, b[2]) * CFrame.Angles(0, b[3] + (if i % 2 == 0 then math.pi else 0), 0), 2)
 	end
 	S.glow = w.Light(60)
 	S.shafts = {} -- the light that stands in the box when it opens
@@ -144,7 +148,7 @@ local function frameOf(w, T)
 	local spin = if T < K.chute then (K.chute - T) * 1.5 else 0
 	-- it strains against its ribbon before it opens
 	local shake = if T > K.pull and T < K.burst then 0.02 * math.sin(T * 70) else 0
-	return CF(SPOT + V(0, y, 0)) * CFrame.Angles(0, spin, 0) * CFrame.Angles(sway * 0.6 + hop, 0, sway + shake)
+	return CF(SPOT + V(0, y + 0.6, 0)) * CFrame.Angles(0, spin, 0) * CFrame.Angles(sway * 0.6 + hop, 0, sway + shake)
 end
 
 -- point s (0..1) of ribbon j, set space
@@ -247,6 +251,7 @@ function Gift.Film(w)
 	w.rare, w.skin = rare, skin
 	Sets.Paint(S.wrap, skin[1])
 	Sets.Paint(S.rib, skin[2])
+	Sets.Paint(S.star, skin[2]:Lerp(WHITE, 0.2))
 	local cloth = ColorSequence.new(skin[2]:Lerp(WHITE, 0.08))
 	for _, b in S.cloth do
 		b.Color = cloth
@@ -257,11 +262,7 @@ function Gift.Film(w)
 	-- it burns at the four corners of its underside, the box stays free between them
 	w.fire = {}
 	for i = 1, 4 do
-		w.fire[i] = FX.Fire(i, { Size = 12, Color = Color3.fromRGB(255, 116, 30), Wake = 0.3, Smoke = Color3.fromRGB(122, 104, 150) })
-	end
-	for _, k in S.decks do
-		k.gone = false
-		k.mid.Parent = w.Folder
+		w.fire[i] = FX.Fire(i, { Size = 11, Color = Color3.fromRGB(255, 116, 30), Wake = 0.3, Smoke = Color3.fromRGB(122, 104, 150) })
 	end
 	-- the pets wait inside; larger than life like the gift, true to each other
 	w.pets = {}
@@ -277,7 +278,7 @@ function Gift.Film(w)
 		local last = i == #pets
 		local pw = real * k
 		wide = if last then pw else wide
-		w.pets[i] = { rp = rp, src = p, width = pw, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 3, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
+		w.pets[i] = { rp = rp, src = p, width = pw, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 2.6, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
 	end
 	w.wide = math.max(wide, 6)
 	-- the best one stands at his side, the next at his other side, and the third looks over the best one's shoulder
@@ -316,15 +317,13 @@ function Gift.Film(w)
 
 	sound(0, "BedSky")
 	sound(0, "CueGift", { Land = K.burst })
-	for i, deck in S.decks do -- it goes through the clouds
-		local t = K.chute - (deck.y - 150) / 330
-		cue(t, { Sfx = "CloudHit", Shake = { 0.7, 0.3 }, Do = function()
-			deck.gone = true
-			deck.mid.Parent = nil
-			FX.Puffs({ At = w.P(0, deck.y, 0), N = 8, Flat = true, R = 34, Out = 120, Vel = V(0, -60, 0), S0 = 0.4, S1 = 1.1, Life = 1.3, Color = CLOUD:Lerp(skin[2], 0.15) })
+	for _, c in DECKS do -- through the hole of each ring: the mist in it is torn away to all sides
+		cue(K.chute - (c[1] - 150) / 330, { Sfx = "CloudHit", Shake = { 0.7, 0.3 }, Do = function()
+			local at = w.Space * (SPOT + V(0, c[1], 0))
+			FX.Dust({ At = at, N = 26, R = 44, Out = 150, S0 = 16, S1 = 62, Life = 1.2, Color = CLOUD:Lerp(skin[2], 0.12), Alpha = 0.5, Rise = 20 })
 			FX.Burst("GiftDeck", function()
 				return FXKit.layers(R.stars(16, 80), R.embers(16, 60))
-			end, w.P(0, deck.y, 0), skin[2], 1)
+			end, at, skin[2], 1)
 		end })
 	end
 	for i = 1, 4 do -- the chutes, one after the other
@@ -338,7 +337,7 @@ function Gift.Film(w)
 	end
 	sound(K.chute, "HitSub", { Volume = 0.5 })
 	sound(K.land - 0.9, "GiftFall", { Land = 0.9 })
-	sound(K.land - 0.18, "Hush", { For = 0.2, To = 0.25, FadeOut = 0.08 })
+	sound(K.land - 0.18, "Hush", { For = 0.2, To = 0.25 })
 	cue(K.land, { Sfx = "HitCrater", Shake = { 1.9, 0.8 }, Do = function()
 		local p = w.Space * SPOT
 		FX.Burst("GiftLand", function()
@@ -490,8 +489,8 @@ function Gift.Film(w)
 	end
 	local sky = { Tint = Color3.fromRGB(255, 250, 240), Contrast = 0.1, Saturation = 0.12, In = 0.1 }
 	-- from behind him: the front wall comes down before his feet and the light of the box falls on him
-	local open = { Cam = { V(6, 2.4, 68), V(4.5, 5, 62) }, Look = { V(0, 27, -20), V(0, 13, -20) }, Mm = { 20, 26 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = WHITE:Lerp(rare, 0.08), Contrast = 0.1, Saturation = 0.08, In = 0.15 } }
-	local over = { Cam = { V(15, 5.6, 50), V(13, 4.6, 52) }, Look = function()
+	local open = { Pace = if w.Short then 1.3 else 1.1, Cam = { V(6, 2.4, 68), V(4.5, 5, 62) }, Look = { V(0, 27, -20), V(0, 13, -20) }, Mm = { 20, 26 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = WHITE:Lerp(rare, 0.08), Contrast = 0.1, Saturation = 0.08, In = 0.15 } }
+	local over = { Pace = if w.Short then 1.62 else 1.43, Cam = { V(15, 5.6, 50), V(13, 4.6, 52) }, Look = function()
 		local p = w.pets[#w.pets]
 		return if p and p.at0 then w.Space * p.at0 else w.P(0, 16, -20)
 	end, Mm = 21, Hand = 0.4, Ease = "Linear" }
@@ -499,7 +498,7 @@ function Gift.Film(w)
 	local hero = { Cam = { V(mid + 4, 1.2, STAND.Z + 0.93 * near), V(mid + 1.2, 1.6, STAND.Z + near) }, Look = V(right - 0.34 * near, aim, STAND.Z), Mm = 24, Ease = "Out", Hand = 0.2, Grade = { Tint = WHITE:Lerp(rare, 0.05), Contrast = 0.06, Saturation = 0.12, In = 0.4 } }
 	if w.Short then
 		shot(0, { Cam = { V(-15, 2, 60), V(-11, 3, 57) }, Look = { V(0, 62, -20), V(0, 20, -20) }, Mm = 21, Hand = 0.45, Ease = "Out", Grade = sky })
-		shot(K.pull - 0.05, { Cam = { V(-20, 1.8, 55.5), V(-21, 2.2, 57.5) }, Look = { V(10, 15, 5), V(10.5, 15.5, 5) }, Mm = 21, Hand = 0.4 })
+		shot(K.pull - 0.05, { Pace = 1.34, Cam = { V(-20, 1.8, 53.8), V(-22.6, 2.3, 55.2) }, Look = { V(10, 15, 5), V(10.5, 15.5, 5) }, Mm = 21, Hand = 0.4 })
 		shot(K.burst, open)
 		shot(K.leap + 0.05, over)
 		shot(K.cut, hero) -- they come down into the last picture
@@ -510,10 +509,10 @@ function Gift.Film(w)
 		sound(K.pass - 0.4, "WhooshBy", { Land = 0.4 })
 		cue(K.pass, { Shake = { 1.2, 0.5 } })
 		local y = fall(K, K.pass)
-		shot(0, { Cam = { V(52, y - 14, 50), V(36, y - 26, 34) }, Look = gift(20), Mm = { 24, 20 }, Roll = { 0, 14 }, Hand = 0.35, Grade = sky })
-		-- 2: falling beside it, through the next deck, its fire streaming up out of the picture
+		shot(0, { Pace = 1.2, Cam = { V(52, y - 14, 50), V(36, y - 26, 34) }, Look = gift(20), Mm = { 24, 20 }, Roll = { 0, 14 }, Hand = 0.35, Grade = sky })
+		-- 2: falling beside it, through the next ring, its fire streaming up out of the picture
 		sound(K.down, "DiveWhoosh")
-		shot(K.down, { Cam = function()
+		shot(K.down, { Pace = 1.3, Cam = function()
 			local T = w.Film.T
 			local u = span(T, K.down, K.look)
 			local a, r = 0.45 + 0.6 * u, 104 - 22 * u
@@ -521,19 +520,19 @@ function Gift.Film(w)
 		end, Look = gift(26), Mm = 21, Roll = { -10, 12 }, Hand = 0.5, Ease = "Linear" })
 		-- 3: his face, level with the lens, the sky and the trees behind it, and the light of the gift grows on it
 		sound(K.look + 0.1, "BreathIn")
-		shot(K.look, { Cam = { STAND + V(-3.8, 4.4, -9.6), STAND + V(-2.3, 5.2, -6.8) }, Look = function()
+		shot(K.look, { Pace = 1.1, Cam = { STAND + V(-3.8, 4.4, -9.6), STAND + V(-2.3, 5.2, -6.8) }, Look = function()
 			return me.Head.Position + V(0, 0.2, 0)
 		end, Mm = { 36, 50 }, Hand = 0.5, Ease = "In" })
 		-- 4: the chutes
-		shot(K.chute - 0.05, { Cam = { V(74, 128, 66), V(66, 96, 60) }, Look = gift(52), Mm = { 23, 26 }, Hand = 0.4, Roll = { 6, -4 } })
+		shot(K.chute - 0.05, { Pace = 1.4, Cam = { V(74, 128, 66), V(66, 96, 60) }, Look = gift(52), Mm = { 23, 26 }, Hand = 0.4, Roll = { 6, -4 } })
 		-- 5: it lands before him
-		shot(K.chute + 0.68, { Cam = { V(-16, 1.8, 61), V(-11.5, 2.8, 57) }, Look = { V(0, 74, -20), V(0, 21, -20) }, Mm = { 20, 22 }, Hand = 0.45, Ease = "InOut" })
+		shot(K.chute + 0.82, { Cam = { V(-16, 1.8, 61), V(-11.5, 2.8, 57) }, Look = { V(0, 74, -20), V(0, 21, -20) }, Mm = { 20, 22 }, Hand = 0.45, Ease = "InOut" })
 		-- 6: a ribbon comes down into his hand
-		shot(K.grab, { Cam = { V(-3.2, 5.5, 33.2), V(-3.5, 5.7, 35) }, Look = function()
+		shot(K.grab, { Pace = 1.25, Cam = { V(-3.2, 5.5, 33.2), V(-3.5, 5.7, 35) }, Look = function()
 			return me.Hand.Position:Lerp(me.Head.Position, 0.5) + V(0, 0.5, 0)
 		end, Mm = { 40, 47 }, Hand = 0.25, Ease = "InOut" })
 		-- 7: he pulls
-		shot(K.pull - 0.04, { Cam = { V(-18.5, 1.8, 54), V(-21, 2.2, 57.5) }, Look = { V(9, 14, 5), V(10.5, 15.5, 5) }, Mm = { 23, 21 }, Hand = 0.4, Ease = "In" })
+		shot(K.pull - 0.04, { Pace = 1.18, Cam = { V(-18.5, 1.8, 53.6), V(-22.6, 2.4, 55) }, Look = { V(9, 14, 5), V(10.5, 15.5, 5) }, Mm = { 23, 21 }, Hand = 0.4, Ease = "In" })
 		shot(K.burst, open)
 		shot(K.leap + 0.05, over)
 		shot(K.cut, hero) -- they come down into the last picture
@@ -542,8 +541,9 @@ function Gift.Film(w)
 	local track = if w.Short then { { 0, "awe", 0.05 }, { K.land - 0.06, "shield", 0.1 }, { K.land + 0.2, "reachOut", 0.15 }, { K.pull, "fallBrace", 0.12 }, { K.burst, "shield", 0.08 }, { K.leap, "gasp", 0.2 }, { K.arrive, "stand", 0.15 }, { K.hero + 0.1, "heroRise", 0.3 }, { named - 0.2, "heroHips", 0.35 } }
 		else { { 0, "stand", 0.01 }, { K.look + 0.4, "awe", 0.35 }, { K.chute + 0.7, "shield", 0.3 }, { K.land + 0.35, "stand", 0.3 }, { K.grab - 0.25, "catchRibbon", 0.3 }, { K.pull, "fallBrace", 0.14 }, { K.burst + 0.02, "shield", 0.1 },
 			{ K.snap + 0.1, "gasp", 0.25 }, { K.arrive, "stand", 0.15 }, { K.hero + 0.1, "heroRise", 0.3 }, { named - 0.2, "heroHips", 0.35 } }
+	local length = K.Length + named - K.named + (if bestTier >= 5 then 0.6 else 0)
 	return {
-		Length = K.Length + named - K.named + (if bestTier >= 5 then 0.6 else 0), Settle = named + 0.1, Track = track, Shots = shots, Cues = cues,
+		Length = length, Settle = math.max(named + 0.1, length - 1.9), Track = track, Shots = shots, Cues = cues,
 		Slow = { { At = K.burst + 0.1, Speed = 0.2, For = if w.Short then 0.45 else 1.0, In = 0.06, Out = 0.12 } },
 		Look = { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
 			AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 232, 246), AtmosphereDecay = Color3.fromRGB(170, 160, 220) } },
@@ -561,6 +561,9 @@ function Gift.Step(w, film, dt)
 	w.flash = math.max(0, w.flash - dt * 2.6)
 	local box = frameOf(w, T)
 	local world = w.Space * box
+	S.floor:PivotTo(world)
+	w.Show(S.low, w.Short or T >= K.down)
+	w.Show(S.sea, not w.Short and (T < K.look or T >= K.chute - 0.05 and T < K.chute + 0.82)) -- from the meadow its rim hides the sea
 	-- the walls fall open, the front one while he still pulls, the others one a moment after the other
 	for i, m in S.walls do
 		local t0 = K.burst + (if i == 3 then FRONT else 0.05 * i)
@@ -576,6 +579,7 @@ function Gift.Step(w, film, dt)
 		for _, m in S.walls do
 			m.Parent = if lidOn then w.Folder else nil
 		end
+		S.floor.Parent = if lidOn then w.Folder else nil
 		for _, m in S.tufts do
 			m.Parent = if lidOn then nil else w.Folder
 		end
@@ -599,11 +603,11 @@ function Gift.Step(w, film, dt)
 		S.lid:PivotTo(lid)
 		S.bow:PivotTo(lid * CF(0, 5, 0))
 	end
-	-- the chutes: a rag, then a snap, then they sink behind it; the short cut has no time for that, there they tear loose
-	local loose = if w.Short then span(T, K.land, K.land + 0.4) else 0
+	-- the chutes: a rag, then a snap; when it has landed they tear loose and the wind takes them, so no cloth falls through its walls
+	local loose = span(T, K.land, K.land + (if w.Short then 0.4 else 0.7))
 	for i, c in S.chutes do
 		local t0 = K.chute + 0.09 * (i - 1)
-		local on = T >= t0 - 0.05 and T < K.land + (if w.Short then 0.4 else 0.75)
+		local on = T >= t0 - 0.05 and loose < 1
 		if c.on ~= on then
 			c.on = on
 			c.m.Parent = if on then w.Folder else nil
@@ -611,10 +615,9 @@ function Gift.Step(w, film, dt)
 		if on then
 			local u = span(T, t0, t0 + 0.26)
 			local e = 1 + 2.4 * (u - 1) ^ 3 + 1.4 * (u - 1) ^ 2 -- overshoots
-			local sag = if w.Short then 0 else smooth(span(T, K.land, K.land + 0.7))
-			local wide, tall = (0.12 + 0.88 * e) * (1 + 0.25 * sag) * 1.25, (0.6 + 0.4 * e) * (1 - 0.88 * sag) * 1.25
+			local wide, tall = (0.12 + 0.88 * e) * 1.25, (0.6 + 0.4 * e) * 1.25
 			local a = i * math.pi / 2 + 0.78
-			local cf = world * CF(0, 48 - 30 * sag + 110 * loose * loose, 0) * CFrame.Angles(0, a, 0) * CFrame.Angles(rad(-34 - 46 * sag), 0, 0) * CFrame.Angles(0.05 * math.sin(T * 5 + i), 0, 0.05 * math.cos(T * 4 + i))
+			local cf = world * CF(0, 48 + 110 * loose * loose, 0) * CFrame.Angles(0, a, 0) * CFrame.Angles(rad(-34), 0, 0) * CFrame.Angles(0.05 * math.sin(T * 5 + i), 0, 0.05 * math.cos(T * 4 + i))
 			local k = V(wide, tall, wide)
 			for _, e2 in c.parts do
 				e2.p.Size = e2.size * k
@@ -625,7 +628,7 @@ function Gift.Step(w, film, dt)
 	-- the fire of its fall
 	local burn = T < K.chute + 0.12
 	for i, f2 in w.fire do
-		f2.Set(world * V(if i % 2 == 0 then 20 else -20, 3, if i > 2 then 20 else -20), burn, -Vector3.yAxis)
+		f2.Set(world * V(if i % 2 == 0 then 23 else -23, -6, if i > 2 then 23 else -23), burn, -Vector3.yAxis)
 	end
 	for i, b in S.shafts do
 		if b.Enabled then

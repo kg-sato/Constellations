@@ -1,8 +1,9 @@
 --!nocheck
--- Cine/SetsFusion (2026-12-21, docs/FILM_PLAN.md row 4): three pets become one. He stands on a marble dais in the eye of a
--- storm of three turning walls of cloud. The three pets come as comets from three horizons, the first past the lens, and each
--- lights a feather of the dais. They circle him, spiral up into one knot of light, the sky holds its breath, and the bigger pet
--- opens its wings in the burst that blows the storm open to a clear sky. It drops onto the dais beside him.
+-- Cine/SetsFusion (2026-12-21, docs/FILM_PLAN.md row 4): three pets become one. He stands on a marble dais in the middle of a
+-- ruined ring theatre, in the eye of a storm: a ring of thunderclouds turns round it. The three pets come as comets from three
+-- horizons, each through a gap of the ring, the first past the lens, and each lights a feather of the dais. They circle him, spiral up
+-- into one knot of light, the sky holds its breath, and the bigger pet opens its wings in the burst that throws the storm wide open:
+-- a clear sky, and the mountain and the isles that stood behind it. It drops onto the dais beside him.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
@@ -14,22 +15,62 @@ local Fusion = { Slot = "Fusion" }
 local R, TX = FXKit.recipe, FXKit.T
 local V, CF = Vector3.new, CFrame.new
 local smooth, span = Sets.Smooth, Sets.Span
-local WHITE, STORM, DEEP, GOLD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(104, 94, 158), Color3.fromRGB(58, 48, 110), Color3.fromRGB(255, 206, 110), Color3.fromRGB(255, 236, 208)
+local WHITE, STORM, DEEP, PUFF, GOLD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(104, 94, 158), Color3.fromRGB(58, 48, 110), Color3.fromRGB(168, 158, 220), Color3.fromRGB(255, 206, 110), Color3.fromRGB(255, 236, 208)
+local FLAME = Color3.fromRGB(255, 184, 104)
+local STONE = Color3.fromRGB(150, 138, 200) -- the theatre in the storm's light
 local ORBIT, APEX, TURN = 46, 36, 2.5 -- the circle they fly, the height they meet at, radians a second round it
 local STAND = V(0, 0, 9)
 local GEMS = { V(0, 7, -25), V(21, 7, 12), V(-21, 7, 12) }
 
-local EYE = { { 140, 4, 42, 110, 0 }, { 236, 66, 84, 90, 8 }, { 440, 190, 170, 70, 20 } } -- the rings of torn cloud: radius, height, how tall, studs a second, how far they lean in
+local EYE = 620 -- how far out the mist races round: behind the theatre, before the storm, and no lens is ever that far out
+local ARENA, SEA = 205, -112 -- the theatre's inner edge; the highest heads of the cloud sea
+-- the four fronts of the storm: degrees to the right of -Z when the film starts, and how wide. They stand RIM studs out and turn as one;
+-- the comets come in through the gaps between them
+local FRONTS, RIM, SPIN = { { -44.5, 0.95 }, { 52, 0.95 }, { 139.5, 0.8 }, { -135.7, 0.8 } }, 880, 3
 
-local WHOLE = { pass = 0.95, join = { 1.75, 2.75, 3.8 }, spiral = 5.1, core = 6.5, burst = 7.3, snap = 7.6, land = 8.35, hero = 9.0, Length = 10.8 }
-local SHORT = { pass = -9, join = { -9, -9, -9 }, spiral = 0.3, core = 1.55, burst = 2.0, snap = 2.27, land = 2.95, hero = 3.4, Length = 5.0 }
+local WHOLE = { pass = 0.95, join = { 1.75, 2.75, 3.8 }, spiral = 5.1, core = 6.5, burst = 7.3, snap = 7.6, land = 8.35, hero = 9.0, Length = 11.5 }
+local SHORT = { pass = -9, join = { -9, -9, -9 }, spiral = 0.3, core = 1.55, burst = 2.0, snap = 2.27, land = 2.95, hero = 3.4, Length = 5.4 }
+
+-- where front i of the storm stands when the ring has turned that many degrees and reaches that far out
+local function front(i, turned, far)
+	return CFrame.Angles(0, math.rad(turned - FRONTS[i][1]), 0) * CF(0, SEA + 390 - 90 * span(far, 2890, 3000), -far) * CFrame.Angles(0, math.pi, 0)
+end
 
 function Fusion.Build(w)
-	local S = { eye = {}, gems = {}, comet = { {}, {}, {} } }
-	for i, n in { "FusionEyeA", "FusionEyeB", "FusionEyeC" } do
-		local m = w.Prop(n, CF())
-		local p = Sets.Parts(m, "TintCloud")[1]
-		S.eye[i] = { p = p, size = p.Size, cf = p.CFrame, turn = ({ 0.6, -0.3, 0.14 })[i] }
+	local S = { bays = {}, stone = {}, storm = {}, land = {}, gems = {}, comet = { {}, {}, {} } }
+	-- az = degrees to the right of -Z, r = studs from the dais; the front of what stands there looks to the dais
+	local function round(az, r, y)
+		local a = math.rad(az)
+		return CF(math.sin(a) * r, y, -math.cos(a) * r) * CFrame.Angles(0, math.pi - a, 0)
+	end
+	local function paint(list, m)
+		for _, p in Sets.Parts(m) do
+			if string.find(p.Name, "Glow") then
+				p.Color = FLAME
+			else
+				table.insert(list, p)
+			end
+		end
+		return m
+	end
+	-- the theatre, from the bay right of -Z on: A two storeys, B one arch and a tree, C stone wings. It is low where the comets come in,
+	-- and where the mountain and the winged statue will stand behind the last picture
+	for i, kind in { "B", "B", "A", "B", "A", "C", "B", "A", "C", "B", "A", "B", "A", "B", "C", "B" } do
+		local cf = round(22.5 * i - 11.25, ARENA, -14 + 5 * ((i * 3) % 4 - 1.5))
+		S.bays[i] = { m = paint(S.stone, w.Prop("FusionArena" .. kind, cf)), cf = cf }
+	end
+	for i, c in FRONTS do
+		S.storm[i] = w.Cloud("Thunderhead", front(i, 0, RIM), V(c[2], 0.9, 0.95))
+	end
+	S.edge = { S.storm[3] } -- the first picture has only a corner of it
+	S.sea = w.Sea(SEA, 6.3, WHITE, 2)
+	S.pit = {} -- what drifts round in the deep under the dais, between it and the theatre
+	for i, c in { { 20, 118, "Puff1", 3.2 }, { 82, 96, "Wad1", 4.4 }, { 140, 122, "Puff1", 3 }, { 205, 100, "Wad2", 4.6 }, { 262, 116, "Puff1", 3.4 }, { 322, 98, "Wad1", 4 } } do
+		S.pit[i] = w.Cloud(c[3], CFrame.Angles(0, math.rad(-c[1]), 0) * CF(0, -78, -c[2]), c[4])
+	end
+	w.Drift(S.pit, 6)
+	for i, c in { { "FarWings", -50, 1240, SEA + 64, 1380 }, { "FarPeak", 26, 1540, SEA + 60, 1820 } } do -- the last number: how far out it ends
+		S.land[i] = { w.Prop(c[1], round(c[2], c[3], c[4])), r = c[5] }
 	end
 	local dais = w.Prop("FusionDais", CF() * CFrame.Angles(0, math.pi, 0)) -- the open side of its three winged stones to the camera
 	for i = 1, 3 do
@@ -38,20 +79,11 @@ function Fusion.Build(w)
 	S.ring = Sets.Parts(dais, "GlowR")
 	S.pale, S.shaded = dais:FindFirstChild("FusionDais"), Sets.Parts(w.Prop("FusionDaisDusk", CF() * CFrame.Angles(0, math.pi, 0)))[1]
 	S.floorAt = S.pale.CFrame
-	S.floor = Sets.Parts(w.Prop("SkySea", CF(0, -150, 0)), "TintCloud") -- the bottom of the eye
-	S.far = {}
-	for i, c in { { 760, 60, -620, 2.2 }, { -820, 140, -300, 2.4 }, { 300, 230, -900, 2.6 }, { -420, 260, 780, 2.2 }, { 880, 200, 360, 2 } } do
-		for _, p in Sets.Parts(w.Prop(if i % 2 == 0 then "SkyCloudA" else "SkyCloudB", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i * 1.1, 0), c[4]), "TintCloud") do
-			table.insert(S.far, p)
-		end
+	S.mist = w.Band({ At = V(0, 55, 0), R = EYE, H = 410, Tex = TX.beamSoft, Speed = 90, Glow = 0.2 }) -- the feet of the storm stand in it
+	S.sun = {} -- the morning comes in slanting when the storm is gone
+	for i, c in { { -520, 460, 30 }, { -250, 620, 46 } } do
+		S.sun[i] = w.Flow({ From = V(c[1], c[2], -640), To = V(c[1] + 330, -100, -330), W0 = c[3], W1 = 4 * c[3], Tex = TX.godray or TX.beamSoft, Tile = 700, Speed = 0.02 * i, Alpha = 0.7, Fade = 1 })
 	end
-	w.Drift(S.far, 1.2)
-	-- torn cloud races round inside the eye, the nearest the fastest; a calmer deck over the rim outlives the storm
-	S.streams = {}
-	for i, b in EYE do
-		S.streams[i] = w.Band({ At = V(0, b[2], 0), R = b[1], H = b[3], Cone = b[5], Lean = CFrame.Angles(0.07 * (i - 2), 0, 0.06), Tex = Sets.CLOUDS, Speed = b[4], Glow = 0.2 })
-	end
-	S.high = w.Band({ At = V(0, 330, 0), R = 1000, H = 330, Cone = 15, Tex = Sets.CLOUDS, Speed = 45, Glow = 0.2 })
 	S.light, S.lamp = w.Light(60), w.Light(60)
 	return S
 end
@@ -127,8 +159,7 @@ function Fusion.Film(w)
 	local shape = if w.pets[1] then w.pets[1]:GetExtentsSize() * (w.big.Scale / w.small.Scale) else V(wide, 1.6 * wide, wide)
 	local tall = shape.Y
 	w.tall = tall
-	Sets.Paint(S.far, STORM:Lerp(WHITE, 0.2))
-	Sets.Paint(S.floor, DEEP)
+	w.gold = nil
 
 	local cues, shots = {}, {}
 	local function shot(o)
@@ -174,7 +205,7 @@ function Fusion.Film(w)
 	-- the pull
 	sound(K.core - 4, "RiserLong", { Land = 4 })
 	sound(K.core - 1.5, "RiserShort", { Land = 1.5, Volume = 0.6 })
-	cue(K.spiral + 0.25, { Sfx = "TornadoLoop", Opts = { FadeIn = 0.4, For = K.core - K.spiral - 0.3 }, Do = function()
+	cue(K.spiral + 0.25, { Sfx = "TornadoLoop", Opts = { FadeIn = 0.4, For = K.core - K.spiral, FadeOut = 0.8 }, Do = function()
 		FX.Stream({ From = function()
 			return w.P(0, 14, 0)
 		end, To = function()
@@ -231,7 +262,7 @@ function Fusion.Film(w)
 			st.pvc.SetRevealPose(w.pet, "hop")
 		end
 	end })
-	sound(K.land - 0.2, "Hush", { For = 0.22, To = 0.25, FadeOut = 0.08 })
+	sound(K.land - 0.2, "Hush", { For = 0.22, To = 0.25 })
 	sound(K.land, "HitCrater", { Volume = 0.6 })
 	cue(K.land, { Sfx = "LandingBoom", Shake = { 2.2, 0.75 }, Do = function()
 		local p = w.Space * w.landAt
@@ -259,16 +290,16 @@ function Fusion.Film(w)
 		end, w.Space * (w.landAt + V(0, 0.5 * tall, 0)), w.sizeColor, 1)
 	end })
 
-	local face = { Cam = { V(2.3, 4.6, 2.4), V(1.6, 4.4, 3.4) }, Look = eyes, Mm = { 48, 60 }, Hand = 0.4, Soft = 0.2, Ease = "InOut" }
-	local feet = { Cam = { V(5, 1.2, 28), V(2.6, 1, 25) }, Look = { V(0, 13, 2), V(0, 23, 0) }, Mm = { 23, 18 }, Roll = { 0, 8 }, Hand = 0.45, Ease = "InOut" }
+	local face = { Pace = 1.5, Cam = { V(2.3, 4.6, 2.4), V(1.6, 4.4, 3.4) }, Look = eyes, Mm = { 48, 60 }, Hand = 0.4, Soft = 0.2, Ease = "InOut" }
+	local feet = { Pace = 1.23, Cam = { V(5, 1.2, 28), V(2.6, 1, 25) }, Look = { V(0, 13, 2), V(0, 23, 0) }, Mm = { 23, 18 }, Roll = { 0, 8 }, Hand = 0.45, Ease = "InOut" }
 	-- it hangs in the light, whole in the picture; the lens waits at its feet, and it comes down and stands over him
-	local burst = { Cam = { V(5, 31, 2 * tall), V(2, 15, 2.35 * tall + 2) }, Look = { V(0, APEX, 0), V(0, APEX - 0.05 * tall, 0) }, Mm = { 34, 30 }, Ease = "Out", Grade = { Tint = WHITE:Lerp(w.day, 0.3), Contrast = 0.12, Saturation = 0.15, In = 0.1 } }
+	local burst = { Pace = 1.1, Cam = { V(5, 31, 2 * tall), V(2, 15, 2.35 * tall + 2) }, Look = { V(0, APEX, 0), V(0, APEX - 0.05 * tall, 0) }, Mm = { 34, 30 }, Ease = "Out", Grade = { Tint = WHITE:Lerp(w.day, 0.3), Contrast = 0.12, Saturation = 0.15, In = 0.1 } }
 	-- low at its feet, the crown just under the bar; the landing shoves the lens back, and it goes on back until the name has its place over the pet
 	local L = w.landAt
 	local near, aim = Sets.Frame({ Eye = 1.4, Mm = 20, Top = tall, Front = 0.4 * shape.Z, FeetAt = 0.86, TopAt = 0.11, From = 0.5 * wide + 5 + 0.5 * tall })
 	local far, high = Sets.Frame({ Eye = 1.8, Mm = 20, Top = tall, Front = 0.4 * shape.Z, Near = 7, FeetAt = 0.88, TopAt = 0.35, From = math.max(1.2 * wide + 8, near + 2) })
 	local half = 0.45
-	local land = { Cam = function()
+	local land = { Pace = if w.Short then 1.3 else 1.15, Cam = function()
 		local u = smooth(span(w.Film.T, K.land, K.hero)) * half
 		return w.Space * V(L.X + 0.25 * wide + 2 - 2 * u, 1.4 + 0.4 * u, L.Z + near + (far - near) * u)
 	end, Look = function()
@@ -282,7 +313,7 @@ function Fusion.Film(w)
 	end
 	if w.Short then
 		sound(0, "WhooshBig")
-		put({ Cam = function()
+		put({ Pace = 1.28, Cam = function()
 			local b = 0.6 - 0.5 * w.Film.T
 			return w.P(math.sin(b) * 62, 13, math.cos(b) * 62)
 		end, Look = { V(0, 9, 5), V(0, 15, 0) }, Mm = { 26, 24 }, Hand = 0.25, Grade = stormy }, 0)
@@ -297,14 +328,14 @@ function Fusion.Film(w)
 		strike(0.35, 330, 70, -210)
 		sound(K.pass - 0.45, "WhooshBy", { Land = 0.45 })
 		cue(K.pass, { Shake = { 0.8, 0.35 } })
-		put({ Cam = { by + V(-46, 6, 30), by + V(40, -34, -24) }, Look = { V(0, 170, 0), V(0, 16, 6) }, Mm = { 22, 27 }, Hand = 0.2, Ease = "Move", Grade = stormy }, 0)
+		put({ Pace = 1.2, Cam = { by + V(-46, 6, 30), by + V(40, -34, -24) }, Look = { V(0, 170, 0), V(0, 16, 6) }, Mm = { 22, 27 }, Hand = 0.2, Ease = "Move", Grade = stormy }, 0)
 		-- 2: his face from the edge of the dais: the first sweeps round behind him, the second goes past the lens
-		put({ Cam = { V(-37, 4, -13), V(-35, 4.6, -11) }, Look = { V(0, 6, 9), V(-1, 5.4, 9) }, Mm = { 46, 60 }, Hand = 0.5 }, 1.55)
+		put({ Pace = 1.2, Cam = { V(-37, 4, -13), V(-35, 4.6, -11) }, Look = { V(0, 6, 9), V(-1, 5.4, 9) }, Mm = { 46, 60 }, Hand = 0.5 }, 1.55)
 		sound(K.join[2] - 0.4, "WhooshBy", { Land = 0.35, Volume = 0.7 })
 		strike(2.3, 330, 60, 260)
 		-- 3: ahead of the third, the pet's face before its fire. A still lens (Reduced Motion) would lose it at once: 4 comes sooner there
 		sound(2.85, "WhooshFast")
-		local chase = { Cam = function()
+		local chase = { Pace = 1.25, Cam = function()
 			local c = S.comet[3]
 			local d = c.dir or V(-1, 0, 0)
 			return w.Space * (c.at + d * (w.cw * 1.4 + 8) + d:Cross(V(0, 1, 0)).Unit * (w.cw * 0.7 + 5) + V(0, 1.5, 0))
@@ -317,7 +348,7 @@ function Fusion.Film(w)
 		end
 		-- 4: they circle him
 		sound(4.0, "WhooshLow")
-		put({ Cam = function()
+		put({ Pace = 1.1, Cam = function()
 			local t = if w.Calm then 0.7 else w.Film.T - 4
 			local b = 0.45 - 0.42 * t -- between the two stones in front
 			return w.P(math.sin(b) * 63, 15 - 3 * t, math.cos(b) * 63)
@@ -353,27 +384,33 @@ function Fusion.Step(w, film, dt)
 	local T, K, S, me, st = film.T, w.K, w.Set, w.Me, w.St
 	w.flash, w.quake = math.max(0, w.flash - dt * 2.6), math.max(0, w.quake - dt * 1.3)
 	local gold = smooth(span(T, K.burst, K.burst + 0.35))
-	-- the storm turns; the burst blows it wide and into daylight
-	local tint = STORM:Lerp(WHITE, w.flash * 0.35):Lerp(w.day, gold)
-	local blow = 1 + 0.32 * (1 - (1 - span(T, K.burst, K.burst + 1.3)) ^ 3)
-	for i, e in S.eye do
-		e.p.CFrame = w.Space * CFrame.Angles(0, e.turn * T * (1 + 0.6 * span(T, K.spiral, K.core)), 0) * w.Space:Inverse() * e.cf - V(0, 34 * (blow - 1) + 7 * w.quake * math.sin(T * 34 + i * 2), 0)
-		if e.k ~= blow then
-			e.k, e.p.Size = blow, e.size * V(blow, 1, blow)
+	-- the storm turns the way the comets circle, and faster as they are drawn in; the burst throws it out to the horizon and into
+	-- daylight, and gives free what stood behind it
+	local v = span(T, K.spiral, K.core)
+	local far = RIM + (3000 - RIM) * (1 - (1 - span(T, K.burst, K.burst + 1.3)) ^ 3)
+	for i, p in S.storm do
+		p.CFrame = w.Space * front(i, SPIN * (T + 2.5 * v * v), far)
+		p.Color = STORM:Lerp(DEEP, if i % 2 == 0 then 0.25 else 0):Lerp(WHITE, w.flash * 0.35):Lerp(w.day, gold)
+	end
+	w.Show(S.edge, w.Short or T >= 1.55)
+	for _, l in S.land do
+		w.Show(l, far - 215 > l.r)
+	end
+	if w.quake > 0 then
+		for i, b in S.bays do
+			b.m:PivotTo(w.Space * b.cf * CF(0, 1.6 * w.quake * math.sin(T * 34 + i * 2), 0))
 		end
-		e.p.Color = if i == 1 then tint:Lerp(WHITE, 0.14) elseif i == 3 then tint:Lerp(DEEP, 0.4 * (1 - gold)) else tint
 	end
 	local flare = math.floor(w.flash * 6) / 6 -- in steps: a beam is only written when its colour changes
-	local eye = w.Space:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
-	local out = math.sqrt(eye.X * eye.X + eye.Z * eye.Z)
-	for i, b in S.streams do -- one the lens flies through opens before it: so near it would be a haze over the whole picture
-		b.Set(STORM:Lerp(WHITE, 0.3 + 0.5 * flare), (0.86 - 0.12 * i) * (1 - gold) * smooth((math.abs(out - EYE[i][1]) - 14) / 46))
-	end
-	S.high.Set(STORM:Lerp(WHITE, 0.35 + 0.3 * flare):Lerp(WHITE, gold), 0.55)
-	if gold > 0 and w.farGold ~= gold then
-		w.farGold = gold
-		Sets.Paint(S.far, tint)
-		Sets.Paint(S.floor, DEEP:Lerp(w.day, gold))
+	S.mist.Set(STORM:Lerp(WHITE, 0.3 + 0.5 * flare), 0.62 * (1 - gold))
+	if w.gold ~= gold then
+		w.gold = gold
+		Sets.Paint(S.stone, STONE:Lerp(w.day, gold))
+		Sets.Paint(S.sea, STORM:Lerp(w.day, gold))
+		Sets.Paint(S.pit, PUFF:Lerp(w.day, gold))
+		for _, b in S.sun do
+			b.Enabled = gold > 0
+		end
 	end
 	-- the light draws in to the comets: from the cut to their last ride on the marble stands in shade. The pale one burnt out to white
 	-- beside the lens, and again in the morning

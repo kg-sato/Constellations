@@ -6,9 +6,12 @@
 --   local film = Film.new({
 --     Space = CFrame,        -- Vector3 points below are in this space (default: the world); a function returns a WORLD point
 --     Length = 26,           -- scene seconds
+--     Pace = 1.25,           -- real seconds a scene second takes: the whole film slower, its sounds' Land and For with it
+--     Least = 1.4,           -- no shot shorter than this many real seconds: it is slowed until it lasts that long
 --     Calm = boolean,        -- Reduced Motion: one still view a shot, no slow motion, sway, roll, whip, blur or shake
 --     Shots = { {
 --       At = 0,              -- scene second it starts (a cut, or a whip with Blend)
+--       Pace = 1.4,          -- this shot's own, instead of the film's
 --       Cam = p | fn | { p, fn, p },   -- where the camera is: one point, or a curve it travels over the shot
 --       Look = p | fn | { ... },       -- what it looks at, the same way
 --       Mm = 35 | { 20, 28 },          -- lens: 20-28 wide for scale, 35 action, 65-85 faces; a pair zooms over the shot
@@ -22,11 +25,13 @@
 --     }, ... },
 --     Slow = { { At = 17.2, Speed = 0.2, For = 1.8, In = 0.12, Out = 0.2 } },   -- slow motion: For = real seconds held
 --     Cues = { { At = 5, Sfx = "HitBoom", Opts = {} }, { At = 5, Shake = { 1.2, 0.5 } }, { At = 9, Do = fn, Keep = true } },
+--                            -- a cue's Opts.Land and Opts.For are scene seconds; Real = true on the cue: real seconds already
 --     Sfx = fn(key, opts), Shake = fn(magnitude, seconds) })     -- how this scene plays them
 --   film:Step(dt)            -- once a frame before the poses: moves film.T on, fires the cues
 --   film:View()              -- CFrame, vertical field of view: give it to CameraController's Drive
 --   film:Jump(t)             -- a skip: goes to scene second t; of the cues passed over only those with Keep run
 --   film:Shot()              -- the running shot's number and how far through it is (0..1)
+--   film:Seconds()           -- how many real seconds the whole film takes
 --   film:Stop()              -- takes the lens blur and the colour off again
 -- Attribute FilmShot on the LocalPlayer = the running shot's number (the capture tools read it).
 local Lighting = game:GetService("Lighting")
@@ -133,10 +138,32 @@ function Film.new(o: any): any
 		space = o.Space or CFrame.identity, seed = os.clock() % 97, view = nil :: CFrame?, viewT = 0, cutFrom = nil :: CFrame?, cutFov = 0, shot = 0, fovNow = 38, stopped = false }, Film)
 end
 
+-- real seconds a scene second takes at shot n
+local function pace(self: any, n: number): number
+	local s, after = self.shots[n], self.shots[n + 1]
+	local k = s.Pace or self.o.Pace or 1
+	return if self.o.Least and not s.Pace then math.max(k, self.o.Least / math.max((if after then after.At else self.Length) - s.At, 0.1)) else k
+end
+
+-- real seconds the `secs` scene seconds after `from` take, through every cut in them
+local function span(self: any, from: number, secs: number): number
+	local sum = 0
+	for n, s in self.shots do
+		local to = if self.shots[n + 1] then self.shots[n + 1].At else math.huge
+		sum += math.max(0, math.min(from + secs, to) - math.max(from, s.At)) * pace(self, n)
+	end
+	return sum
+end
+
 local function fire(self: any, c: any)
 	local o = self.o
 	if c.Sfx and o.Sfx then
-		o.Sfx(c.Sfx, c.Opts)
+		local opts = c.Opts
+		if opts and not c.Real and (opts.Land or opts.For) then
+			opts = table.clone(opts)
+			opts.Land, opts.For = opts.Land and span(self, c.At, opts.Land), opts.For and span(self, c.At, opts.For)
+		end
+		o.Sfx(c.Sfx, opts)
 	end
 	if c.Shake and o.Shake and not o.Calm then
 		o.Shake(c.Shake[1], c.Shake[2])
@@ -176,7 +203,7 @@ function Film.Step(self: any, dt: number)
 		return
 	end
 	self.Real += dt
-	self.Speed = speed(self, dt)
+	self.Speed = speed(self, dt) / pace(self, (self:Shot()))
 	self.T = math.min(self.T + dt * self.Speed, self.Length)
 	while self.nextCue <= #self.cues and self.cues[self.nextCue].c.At <= self.T do
 		local c = self.cues[self.nextCue].c
@@ -212,6 +239,17 @@ function Film.Shot(self: any): (number, number)
 	end
 	local a, b = shots[n].At, if shots[n + 1] then shots[n + 1].At else self.Length
 	return n, math.clamp((self.T - a) / math.max(b - a, 1e-3), 0, 1)
+end
+
+function Film.Seconds(self: any): number
+	local sum = 0
+	for n, s in self.shots do
+		sum += (math.min(if self.shots[n + 1] then self.shots[n + 1].At else self.Length, self.Length) - s.At) * pace(self, n)
+	end
+	for _, s in if self.o.Calm then {} else self.o.Slow or {} do
+		sum += (1 - s.Speed) * (s.For + 0.5 * ((s.In or 0.12) + (s.Out or 0.2)))
+	end
+	return sum
 end
 
 local function grade(self: any, g: any, dt: number)

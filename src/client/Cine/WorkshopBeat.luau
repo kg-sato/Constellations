@@ -92,7 +92,6 @@ function WorkshopBeat.Play(stat, level, train)
 			if not running then -- it failed as it started: the window is still open and plays the buy
 				return
 			end
-			st.Signals.Duck:Fire(false)
 			WorkshopBeat.Hold(false)
 			if window and why ~= "Died" and why ~= "Replaced" and st.FlightState == "Hub" then
 				task.defer(SM.Open, window, { Train = train == true, Return = { Stat = stat, Level = level } })
@@ -103,7 +102,6 @@ function WorkshopBeat.Play(stat, level, train)
 		return false
 	end
 	WorkshopBeat.Hold(true)
-	st.Signals.Duck:Fire(true)
 	SM.Close(true)
 	return true
 end

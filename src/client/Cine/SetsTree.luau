@@ -347,18 +347,14 @@ function Tree.Build(w)
 			e.m:PivotTo(w.Space * CF(c[1], if x > 0 then c[2] - (c[2] + 230) * (1 - x) ^ 3 else UNDER, c[3]) * CFrame.Angles(0, c[5], 0))
 		end
 	end
-	local function cloud(name, cf, k)
-		for _, p in Sets.Parts(w.Prop(name, cf, k), "TintCloud") do
-			table.insert(S.clouds, p)
-		end
-	end
-	cloud("TreeSea", CF(0, -196, 0))
-	for i, c in { { 470, 20, 130, 1.7 }, { -480, 70, 60, 1.9 }, { 610, 190, -420, 2.3 }, { -560, 230, -460, 2.1 } } do
-		cloud("TreeCloud", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i, 0), c[4])
+	-- the films' block clouds: a sea far below, banks and towers standing in the distance
+	S.clouds = w.Sea(-112, 3)
+	for _, c in { { "Bank", 470, 10, 130, 1.9 }, { "Bank", -480, 60, 60, 2.1 }, { "Tower1", 640, 70, -470, 1.35 }, { "Tower2", -600, 90, -520, 1.3 } } do
+		table.insert(S.clouds, w.Cloud(c[1], CF(c[2], c[3], c[4]) * CFrame.Angles(0, math.atan2(c[2], c[4]), 0), c[5]))
 	end
 	w.Drift(S.clouds, 0.4)
 	for i, c in { { -98, 26, 480, 0.28 }, { 92, -26, 356, 0.32 }, { -84, -20, 236, 0.28 } } do -- these three stand still: the lens goes by them
-		cloud("TreeCloud", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i * 2, 0), c[4])
+		table.insert(S.clouds, w.Cloud("Puff1", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i * 2, 0), 6.4 * c[4]))
 	end
 	S.high = w.Band({ At = V(0, 250, 0), R = 1050, H = 300, Tex = Sets.CLOUDS, Speed = 30, Glow = 0.2 })
 	S.low = w.Band({ At = V(0, -60, 0), R = 820, H = 210, Lean = CFrame.Angles(0.04, 0, 0.03), Tex = Sets.CLOUDS, Speed = 44, Glow = 0.2 })
@@ -615,7 +611,7 @@ function Tree.Film(w)
 		sound(K.close + 0.14, "Hush", { For = K.burst - K.close - 0.14, To = 0.03 })
 		sound(K.close + 0.26, "Heartbeat", { Volume = 0.45, Pitch = 0.55 }) -- soft: louder, it filled the silence it is heard in
 	else
-		sound(K.burst - 0.24, "Hush", { For = 0.22, To = 0.12, FadeOut = 0.06 }) -- the air is drawn in before they throw themselves open
+		sound(K.burst - 0.24, "Hush", { For = 0.22, To = 0.12 }) -- the air is drawn in before they throw themselves open
 	end
 	cue(K.burst, { Sfx = if evolves then "HitBraam" else "HitBoom", Opts = { Volume = if evolves then 0.8 else 0.6 }, Shake = { if evolves then 2.4 else 1.3, 0.9 }, Do = function()
 		w.pulse, colour.Tint = 1.2, W1.Tint
@@ -1150,7 +1146,7 @@ function Tree.Buy(d)
 	if asked or not BOUGHS[d.Key] or (type(auto) == "string" and auto ~= "") or not Sets.Ready() or Tree.Install().IsPlaying() then
 		return false
 	end
-	if not ReplicatedStorage.Assets.FilmSets:FindFirstChild("TreeCloud") then -- its own models come as one pack: one of them stands for all
+	if not ReplicatedStorage.Assets.FilmSets:FindFirstChild("TreeHeart") then -- its own models come as one pack: one of them stands for all
 		return false
 	end
 	local new = Wings.LookAt(d.To)

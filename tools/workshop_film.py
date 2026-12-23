@@ -1,5 +1,5 @@
 """Films the Workshop's upgrade films (src/client/Cine/WorkshopFilm.luau) in Play and cuts them into contact sheets with every shot
-at its first, middle and last tenth (docs/FILM_PLAN.md section 6). One Play on a seeded save; refuses while Studio is in Play,
+at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save; refuses while Studio is in Play,
 starts and stops it itself.
     python tools/workshop_film.py [case ...] [out=<folder>] [nocut]     (default: every case, qa/workshop_film)
     python tools/workshop_film.py cut [case ...] [out=<folder>]         the sheets of the last run: no Studio, so outside the lock

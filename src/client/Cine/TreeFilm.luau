@@ -483,7 +483,7 @@ FILM.Buy = function(f)
 		sfx(0.1, "WhooshLow", { Volume = 0.3 })
 		sfx(T.Touch, "HitMagic", { Volume = 0.35 })
 		sfx(T.Touch + 0.35, "Heartbeat", { Volume = 0.8 })
-		sfx(T.Hold - 1.5, "RiserShort", { Volume = 0.4 })
+		sfx(T.Hold - 1.5, "RiserShort", { Volume = 0.4, Land = 1.5 })
 		sfx(T.Ride, "SparkleRise", { Volume = 0.5 })
 		sfx(T.Leaf, "FeatherFlutter", { Volume = 0.5 })
 		sfx(T.Hold, "Hush", { For = T.Burst - T.Hold, To = 0.05 })
@@ -634,7 +634,7 @@ FILM.Arrive = function(f)
 	sfx(0.02, "WhooshLow", { Volume = 0.3 })
 	if not f.Short then
 		sfx(T.Climb, "SparkleRise", { Volume = 0.45 })
-		sfx(T.Open - 1.5, "RiserShort", { Volume = 0.35 })
+		sfx(T.Open - 1.5, "RiserShort", { Volume = 0.35, Land = 1.5 })
 		burst(T.Climb, "TfTouch", RUNE - V(0, 0, 0.2), 1)
 		burst(T.Fork + 0.25, "TfLeaves", V(5.3, 7.8, 5.2), 0.7)
 		burst(T.Fork + 0.3, "TfLeaves", V(-5.3, 7.8, 5.2), 0.7)
@@ -784,13 +784,13 @@ function TreeFilm.Play(o)
 		l.Parent = dots
 	end
 	dots.Parent = lp:WaitForChild("PlayerGui")
-	task.delay(film.Length + 2, dots.Destroy, dots)
+	task.delay(1.4 * film.Length + 3, dots.Destroy, dots)
 	local shot = 0
 	local running = FlightFilm.Play({
 		Name = "Tree" .. (o.Kind or "Buy") .. (if f.Short then "Short" else ""),
 		Mode = "Default", Hold = true, Still = true, NoSigns = true, Alone = true, Busy = "SkyTree",
 		Skip = film.Length - 0.4,
-		Film = { Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Slow = film.Slow, Cues = film.Cues },
+		Film = { Pace = if f.Short then 1.15 else 1.25, Least = if f.Short then nil else 1.15, Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Slow = film.Slow, Cues = film.Cues },
 		Step = function(fl)
 			local t = fl.T
 			f.T = t

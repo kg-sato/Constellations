@@ -4,7 +4,7 @@
   "ForgeColossus": {
    "parts": {
     "ForgeColossus": {
-     "tris": 9082,
+     "tris": 5312,
      "centre": [
       -0.0,
       102.0,
@@ -19,7 +19,7 @@
      "stud": "painted"
     },
     "ForgeColossus_Glow": {
-     "tris": 30,
+     "tris": 26,
      "centre": [
       -0.0,
       146.0,
@@ -33,12 +33,12 @@
      "glow": true
     }
    },
-   "tris": 9112
+   "tris": 5338
   },
   "ForgeAltar": {
    "parts": {
     "ForgeAltar": {
-     "tris": 5322,
+     "tris": 2622,
      "centre": [
       -0.0,
       -21.0,
@@ -53,7 +53,7 @@
      "stud": "painted"
     },
     "ForgeAltar_Glow1": {
-     "tris": 94,
+     "tris": 98,
      "centre": [
       7.0,
       0.0,
@@ -67,7 +67,7 @@
      "glow": true
     },
     "ForgeAltar_Glow2": {
-     "tris": 98,
+     "tris": 94,
      "centre": [
       -7.0,
       0.0,
@@ -81,12 +81,12 @@
      "glow": true
     }
    },
-   "tris": 5514
+   "tris": 2814
   },
   "ForgeAnvil": {
    "parts": {
     "ForgeAnvil": {
-     "tris": 576,
+     "tris": 246,
      "centre": [
       -13.0,
       12.0,
@@ -115,12 +115,12 @@
      "glow": true
     }
    },
-   "tris": 580
+   "tris": 250
   },
   "ForgeHand": {
    "parts": {
     "ForgeHand": {
-     "tris": 4106,
+     "tris": 2098,
      "centre": [
       -0.0,
       1.5,
@@ -135,7 +135,7 @@
      "stud": "painted"
     },
     "ForgeHand_Glow": {
-     "tris": 434,
+     "tris": 404,
      "centre": [
       -0.0,
       1.5,
@@ -149,12 +149,12 @@
      "glow": true
     }
    },
-   "tris": 4540
+   "tris": 2502
   },
   "ForgeHammer": {
    "parts": {
     "ForgeHammer": {
-     "tris": 882,
+     "tris": 510,
      "centre": [
       -0.0,
       39.0,
@@ -182,12 +182,12 @@
      "glow": true
     }
    },
-   "tris": 906
+   "tris": 534
   },
   "ForgeChain": {
    "parts": {
     "ForgeChain": {
-     "tris": 468,
+     "tris": 276,
      "centre": [
       -0.0,
       -38.0,
@@ -201,12 +201,12 @@
      "glow": false
     }
    },
-   "tris": 468
+   "tris": 276
   },
   "ForgeMountain": {
    "parts": {
     "ForgeMountain": {
-     "tris": 7492,
+     "tris": 4624,
      "centre": [
       -14.0,
       -133.0,
@@ -221,7 +221,7 @@
      "stud": "painted"
     },
     "ForgeMountain_Glow1": {
-     "tris": 442,
+     "tris": 426,
      "centre": [
       -28.0,
       -63.0,
@@ -235,7 +235,7 @@
      "glow": true
     },
     "ForgeMountain_Glow2": {
-     "tris": 326,
+     "tris": 308,
      "centre": [
       -21.0,
       -77.0,
@@ -263,12 +263,12 @@
      "glow": true
     }
    },
-   "tris": 8448
+   "tris": 5546
   },
   "ForgeLake": {
    "parts": {
     "ForgeLake": {
-     "tris": 332,
+     "tris": 324,
      "centre": [
       -0.0,
       6.0,
@@ -282,7 +282,7 @@
      "glow": false
     },
     "ForgeLake_Glow": {
-     "tris": 1044,
+     "tris": 992,
      "centre": [
       -0.0,
       -6.0,
@@ -296,12 +296,12 @@
      "glow": true
     }
    },
-   "tris": 1376
+   "tris": 1316
   },
   "ForgePeak": {
    "parts": {
     "ForgePeak": {
-     "tris": 6896,
+     "tris": 4350,
      "centre": [
       -7.0,
       70.0,
@@ -316,7 +316,7 @@
      "stud": "painted"
     },
     "ForgePeak_Glow": {
-     "tris": 106,
+     "tris": 96,
      "centre": [
       -0.0,
       161.0,
@@ -330,7 +330,7 @@
      "glow": true
     },
     "ForgePeak_Glow1": {
-     "tris": 184,
+     "tris": 182,
      "centre": [
       105.0,
       210.0,
@@ -344,7 +344,7 @@
      "glow": true
     },
     "ForgePeak_Glow2": {
-     "tris": 162,
+     "tris": 160,
      "centre": [
       -70.0,
       210.0,
@@ -372,7 +372,7 @@
      "glow": true
     }
    },
-   "tris": 7400
+   "tris": 4840
   }
  }
 }

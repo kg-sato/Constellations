@@ -58,6 +58,32 @@ def noise(x, y, z, seed=0):
     return out
 
 
+def cover(g, under):
+    """[(u, v, w, h, code)]: rectangles that cover a layer of faces (0 = no face). Each may run on over the cells `under` other blocks,
+    where nobody sees it; the shorter of two greedy tries, along u first and along v first"""
+    best = None
+    for flip in (False, True):
+        a, free = (g.T, under.T) if flip else (g, under)
+        left, out = a != 0, []
+        for u, v in zip(*np.nonzero(a)):
+            if not left[u, v]:
+                continue
+            c = a[u, v]
+            fits = lambda i, j: (left[i, j] & (a[i, j] == c)) | free[i, j]
+            line = fits(slice(u, None), v)
+            w = len(line) if line.all() else int(np.argmin(line))
+            w = int(np.nonzero(a[u:u + w, v])[0].max()) + 1  # it ends on a face, not on a covered cell
+            h = 1
+            while v + h < a.shape[1] and fits(slice(u, u + w), v + h).all():
+                h += 1
+            h = int(np.nonzero(a[u:u + w, v:v + h].any(axis=0))[0].max()) + 1
+            left[u:u + w, v:v + h] = False
+            out.append((v, u, h, w, c) if flip else (u, v, w, h, c))
+        if best is None or len(out) < len(best):
+            best = out
+    return best
+
+
 class Grid:
     def __init__(self, s, lo, hi):
         self.s = float(s)
@@ -209,8 +235,8 @@ class Grid:
         self.put(key, noise(self.X / s, self.Y / s, self.Z / s, seed) > cut, [base])
 
     # ---------------------------------------------------------------- meshing
-    def quads(self, pal, ao):
-        """{mesh key: [(four Roblox points, sRGB)]}"""
+    def quads(self, pal, ao, skip=()):
+        """{mesh key: [(four Roblox points, sRGB)]}; skip = the sides nobody ever sees, as (axis, sign)"""
         a = np.pad(self.a, 1).astype(np.int32)
         solid = a > 0
         glow = np.isin(a, [i for i, k in enumerate(self.keys) if k and (k.startswith("Glow") or i in self.folds)])
@@ -220,6 +246,8 @@ class Grid:
         for ax in range(3):
             u_ax, v_ax = [d for d in range(3) if d != ax]
             for sg in (1, -1):
+                if (ax, sg) in skip:
+                    continue
                 nb = np.roll(solid, -sg, ax)  # is the cell in front of this face filled
                 exp = solid & ~nb
                 occ = np.zeros(a.shape, np.int32)
@@ -229,21 +257,10 @@ class Grid:
                             occ += np.roll(nb, e, d)
                 code = np.where(exp, a * 8 + np.where(glow, heat, np.minimum(occ, 2) * (1 if ao else 0)), 0)
                 code = np.moveaxis(code[1:-1, 1:-1, 1:-1], ax, 0)
+                under = np.moveaxis((solid & nb)[1:-1, 1:-1, 1:-1], ax, 0)
                 for layer in np.nonzero(code.any(axis=(1, 2)))[0]:
-                    g = code[layer]
-                    left = g != 0
                     pos = (layer + self.i0[ax] + (1 if sg > 0 else 0)) * self.s
-                    for u, v in zip(*np.nonzero(g)):
-                        if not left[u, v]:
-                            continue
-                        c = g[u, v]
-                        w = 1
-                        while u + w < g.shape[0] and left[u + w, v] and g[u + w, v] == c:
-                            w += 1
-                        h = 1
-                        while v + h < g.shape[1] and left[u:u + w, v + h].all() and (g[u:u + w, v + h] == c).all():
-                            h += 1
-                        left[u:u + w, v:v + h] = False
+                    for u, v, w, h, c in cover(code[layer], under[layer]):
                         key = self.keys[c // 8]
                         u0, v0 = (u + self.i0[u_ax]) * self.s, (v + self.i0[v_ax]) * self.s
                         co = []
@@ -290,12 +307,14 @@ def stud_uv(co, wall, floor):
 class Model:
     """grids sharing one palette and one origin (the model's pivot in the game)"""
 
-    def __init__(self, name, pal, ao=True, cap=20000, stud=0, studs=("",)):
+    def __init__(self, name, pal, ao=True, cap=20000, stud=0, studs=("",), skip=()):
         """stud: how many studs apart the bumps of the stud picture stand on the walls and on the floors, (4, 2), of the meshes
-        named in studs ("" = the painted one), which tools/film_sets_swap.py gives that picture; 0 = none"""
+        named in studs ("" = the painted one), which tools/film_sets_swap.py gives that picture; 0 = none. skip: see Grid.quads"""
         self.name, self.ao, self.cap, self.stud, self.studs = name, ao, cap, stud, studs if stud else ()
         self.pal = {k: (c if isinstance(c, list) else S.ramp(c)) for k, c in pal.items()}
         self.grids = []
+        self.skip = skip
+        self.bars = {}  # straight bars that lie across the grid
         self.leave = ()  # keys that get no mesh: another model's meshes stand in their place
 
     def grid(self, s, lo, hi):
@@ -303,11 +322,26 @@ class Model:
         self.grids.append(g)
         return g
 
+    def bar(self, key, a, b, w):
+        """a straight square bar w studs thick from a to b: blocks along a slant would be a stair"""
+        a, b = np.array(a, float), np.array(b, float)
+        d = (b - a) / np.linalg.norm(b - a)
+        u = np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0))
+        u *= w / 2 / np.linalg.norm(u)
+        v = np.cross(d, u)
+        ring = [u + v, v - u, -u - v, u - v]
+        dark, lo, base, hi = self.pal.get(key) or neutral()
+        for i in range(4):
+            p, q = ring[i], ring[(i + 1) % 4]
+            n = p + q
+            col = hi if n[1] > w * 0.3 else dark if n[1] < -w * 0.3 else base
+            self.bars.setdefault(key if key.startswith("Tint") else "", []).append(([tuple(c) for c in (a + p, a + q, b + q, b + p)], tuple(col)))
+
     def build(self):
         """one Blender object per mesh, standing at the model's origin; returns (objects, info)"""
-        sets = {}
+        sets = {k: list(v) for k, v in self.bars.items()}
         for g in self.grids:
-            for key, fs in g.quads(self.pal, self.ao).items():
+            for key, fs in g.quads(self.pal, self.ao, self.skip).items():
                 sets.setdefault(key, []).extend(fs)
         obs, info = [], {"parts": {}}
         for key, fs in sorted(sets.items()):

@@ -19,8 +19,9 @@
 --   Enter, Leave            optional, a way in and a way out of its own instead of the cloud: as doorIn and doorOut below
 --   Clean(w)                takes away what Film put in
 -- w (World): Space, Folder, Set, Data, St, Short, Calm, Me (the actor), FX, Sfx(key, opts), Shake(m, s), Flash(color, strength), P(x,
--- y, z) a world point, Prop(name, cf, scale, parent) a model standing in the set (cf in set space), Light(range) a PointLight on a
--- part of its own, moved by its Parent, Flow(o) a stream of fire and Emitter(cf, size, spec) particles that belong to the set.
+-- y, z) a world point, Prop(name, cf, scale, parent) a model standing in the set (cf in set space), Cloud(name, cf, scale, color) and
+-- Sea(top, size, color) the films' block clouds, Light(range) a PointLight on a part of its own, moved by its Parent, Flow(o) a stream of
+-- fire and Emitter(cf, size, spec) particles that belong to the set.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -34,6 +35,7 @@ local FXKit = require(Flight:WaitForChild("FXKit"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WingMotion = require(Flight:WaitForChild("WingMotion"))
 local Film = require(script.Parent:WaitForChild("Film"))
+local CutsceneArt = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("CutsceneArt"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState"))
 
 local Sets = {}
@@ -59,12 +61,13 @@ local UP = Vector3.yAxis
 local WINGS, HELD = "ConstellationWings", "ConstellationWingsHeld"
 local PVC = nil -- PetVisualController, from the stage
 
--- the twelve section skies (tools/section_sky.py, ids in assets/uploads.json, the same faces as Flight/EventSky.SECTIONS)
+-- a sky per section (tools/section_sky.py, ids in assets/uploads.json): the first is Morning, whose clouds are blocks like the
+-- sets' own; the others show the same faces as Flight/EventSky.SECTIONS
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 local SKIES = {
-	{ "102646584301247", "122170344954617", "108952584209656", "125524465803578", "88978261822122", "73646435967048" },
-	{ "112178763493649", "101046913821244", "125476326962905", "74965949239096", "121405163630190", "92489430061389" },
-	{ "127604409478810", "91959128627922", "130238307846024", "79843245344213", "81605906885739", "138328695501801" },
+	{ "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
+	{ "70743768091620", "119715478140870", "96520957497240", "82690339965546", "76142749110551", "99810374139379" },
+	{ "103216517572406", "109361142013630", "85472402054405", "82986939316858", "136464387862610", "74310126293214" },
 	{ "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" },
 	{ "111504294427364", "138812003300977", "136018210753245", "106314906501938", "133966636020269", "100967476698804" },
 	{ "98205891871968", "108760813343912", "117995723293357", "103004671077982", "80000656589786", "75030634430255" },
@@ -72,7 +75,7 @@ local SKIES = {
 	{ "70495371395318", "104904930538481", "127688514423167", "123299945993704", "124506856207032", "131351526650326" },
 	{ "127796745054630", "115192802383283", "100655081726493", "105470712870457", "95718219914161", "96271841051960" },
 	{ "108960450630063", "139483068768923", "71803284986569", "98119197101230", "121587389769009", "97352743021634" },
-	{ "102871691955554", "108196662942936", "82779436907528", "120404341887237", "86900010087773", "98663378418587" },
+	{ "107765516127435", "127326203146449", "139624147352354", "93064457910715", "110615751573598", "76117144394972" },
 	{ "136465507085835", "127312588760525", "106175737164544", "127476098297466", "123826639570403", "87628071600555" },
 }
 
@@ -209,7 +212,7 @@ end
 
 function Sets.Ready()
 	local f = assets()
-	return f ~= nil and f:FindFirstChild("ForgeColossus") ~= nil and f:FindFirstChild("SkyCloudC") ~= nil
+	return f ~= nil and f:FindFirstChild("FarPeak") ~= nil and f:FindFirstChild("GiftFloor") ~= nil and CutsceneArt.FilmCloud("SeaFar") ~= nil
 end
 
 -- the painted strips (cloud, fire, light, cloth) and a sky's six faces
@@ -258,9 +261,9 @@ local rng = Random.new()
 local BLOCKS, PUFFS = if FXKit.DeviceScale < 1 then 64 else 110, 16
 local BALL, HOME = 1, 2
 local block = { part = {}, mode = {}, a = {}, b = {}, rot = {}, spin = {}, age = {}, life = {}, size = {}, fit = {}, near = {}, g = {}, drag = {}, wait = {}, done = {}, cool = {} }
-local puff = { part = {}, pos = {}, vel = {}, rot = {}, age = {}, life = {}, s0 = {}, s1 = {}, alpha = {} }
+local puff = { part = {}, whole = {}, pos = {}, vel = {}, rot = {}, age = {}, life = {}, s0 = {}, s1 = {}, alpha = {} }
 local moveParts, moveCFs = {}, {}
-local fxFolder, nextBlock, nextPuff, puffSize = nil, 0, 0, Vector3.new(75, 45, 55)
+local fxFolder, nextBlock, nextPuff, PUFF = nil, 0, 0, 75 -- studs across a piece of cloud at size 1
 local bursts, emitters, air, airOn, airEye, lastSpeed = {}, {}, nil, false, Vector3.zero, 1
 local FIRE_STRIP, SHOCK_STRIP = FXKit.tex("vfx_fire_strip") or FXKit.T.beamSoft, FXKit.tex("vfx_shock_strip") or FXKit.T.beamSoft
 Sets.CLOUDS, Sets.CURTAIN = FXKit.tex("vfx_cloud_strip") or FXKit.T.beamSoft, FXKit.tex("vfx_curtain_strip") or FXKit.T.beamSoft
@@ -276,6 +279,14 @@ local function ghost(p)
 	return p
 end
 
+-- a copy of one of the films' block clouds
+local function cloudPart(name)
+	local src = CutsceneArt.FilmCloud(name)
+	local p = ghost(if src then src:Clone() else Instance.new("Part"))
+	p:ClearAllChildren()
+	return p
+end
+
 local function buildFx()
 	fxFolder = Instance.new("Folder")
 	fxFolder.Name = "FilmFX"
@@ -286,12 +297,10 @@ local function buildFx()
 		p.Parent = fxFolder
 		block.part[i], block.life[i], block.age[i] = p, 0, 0
 	end
-	local src = assets() and assets():FindFirstChild("SkyCloudC")
-	local mesh = src and src:FindFirstChildWhichIsA("BasePart", true)
 	for i = 1, PUFFS do
-		local p = ghost(if mesh then mesh:Clone() else Instance.new("Part"))
+		local p = cloudPart(if i % 2 == 0 then "Wad1" else "Wad2")
 		p.Name, p.Transparency = "Puff", 1
-		puffSize = if mesh then mesh.Size else puffSize
+		puff.whole[i] = p.Size * (PUFF / p.Size.X)
 		p.Parent = fxFolder
 		puff.part[i], puff.life[i], puff.age[i] = p, 0, 0
 	end
@@ -666,8 +675,8 @@ local function stepFx(dt, speed)
 				Q.vel[k] *= 1 - math.min(0.8 * dt, 0.9)
 				Q.pos[k] += Q.vel[k] * dt
 				local s = Q.s0[k] + (Q.s1[k] - Q.s0[k]) * (1 - (1 - u) ^ 2)
-				p.Size = puffSize * s
-				local gap = (Q.pos[k] - eye).Magnitude / (puffSize.X * s) -- and one that comes over the lens clears before it blinds it
+				p.Size = Q.whole[k] * s
+				local gap = (Q.pos[k] - eye).Magnitude / (PUFF * s) -- and one that comes over the lens clears before it blinds it
 				p.Transparency = 1 - (1 - Q.alpha[k]) * (1 - smooth((u - 0.45) / 0.55)) * smooth((gap - 0.6) / 0.6)
 				table.insert(moveParts, p)
 				table.insert(moveCFs, CFrame.new(Q.pos[k]) * Q.rot[k])
@@ -1339,10 +1348,10 @@ local function doorIn(w, cam0, fov0, veil, cloud)
 				me:Flap(1.4)
 				w.FX.Dust({ At = feet * Vector3.new(0, 0.6, 0), N = 14, R = 1.5, Out = 24, S0 = 2, S1 = 6, Life = 0.9, Alpha = 0.35 })
 				w.FX.Chunks({ At = feet.Position + UP, N = 10, Dir = UP, Spread = 1.2, Speed = 26, Size = { 0.3, 0.8 }, Life = 0.8, Colors = { WHITE, cloud } })
-				-- the cloud he goes into: pieces above him at both sides of his way, coming down as the camera goes up
-				for i = 1, 9 do
-					local a = i * 2.4
-					w.FX.Puffs({ At = feet.Position + Vector3.new(math.sin(a) * 34, if high then 40 + 26 * i else 12 + 2 * i, math.cos(a) * 34), N = 1, S0 = 0.5, S1 = 0.95, Life = 1.6, Color = cloud, Vel = Vector3.new(-math.sin(a) * 26, -30, -math.cos(a) * 26) })
+				-- the cloud he goes into: pieces above him on every side of his way, coming down as the camera goes up; none in it, none in each other
+				for i = 1, if high then 9 else 4 do
+					local a = i * (if high then 2.4 else math.pi / 2)
+					w.FX.Puffs({ At = feet.Position + Vector3.new(math.sin(a) * 62, if high then 40 + 30 * i else 16, math.cos(a) * 62), N = 1, S0 = 0.45, S1 = 0.6, Life = 1.6, Color = cloud, Vel = UP * -30 })
 				end
 			end },
 			{ At = 0.5, Do = function() -- the lens sees the clouds from below: in the hub's shade they looked like boulders
@@ -1391,9 +1400,9 @@ local function doorOut(w, cam0, fov0, veil, cloud)
 			end } } },
 		Cues = {
 			{ At = 0, Sfx = "DiveWhoosh" }, { At = 0, Do = function()
-				for i = 1, 7 do
-					local a = i * 2.1
-					w.FX.Puffs({ At = feet.Position + Vector3.new(math.sin(a) * 30, if high then 60 + 12 * i else 14, math.cos(a) * 30), N = 1, S0 = 0.6, S1 = 0.8, Life = 0.9, Color = cloud, Vel = UP * 60 })
+				for i = 1, if high then 7 else 4 do
+					local a = i * (if high then 2.4 else math.pi / 2)
+					w.FX.Puffs({ At = feet.Position + Vector3.new(math.sin(a) * 62, if high then 44 + 22 * i else 16, math.cos(a) * 62), N = 1, S0 = 0.5, S1 = 0.6, Life = 0.9, Color = cloud, Vel = UP * 60 })
 				end
 			end },
 			{ At = land, Sfx = "BodyThud" }, { At = land, Shake = { 0.45, 0.25 }, Do = function()
@@ -1437,6 +1446,24 @@ local function world(st, F, short)
 		m:PivotTo(space * cf)
 		m.Parent = parent or b.Folder
 		return m
+	end
+	-- a piece of the films' block clouds (CutsceneArt.FilmCloud): cf = the middle of its box, scale a number or a Vector3
+	function w.Cloud(name, cf, scale, color, parent)
+		local p = cloudPart(name)
+		p.Size, p.Color, p.CFrame = p.Size * (scale or 1), color or WHITE, space * cf
+		p.Parent = parent or b.Folder
+		return p
+	end
+	-- a sea of cloud, its heads up to `top`: n x n tiles (3 x 3), or `rows` rows of n, each 300 * k studs, round `mid`. They go on in each
+	-- other, so all lie the same way round. k up to 6.8: no part is longer than 2048 studs
+	function w.Sea(top, k, color, n, mid, rows)
+		local out = {}
+		n, mid = n or 3, mid or Vector3.zero
+		rows = rows or n
+		for i = 0, n * rows - 1 do
+			out[i + 1] = w.Cloud("SeaFar", CFrame.new(mid + Vector3.new((i % n - (n - 1) / 2) * 300 * k, top - 29.8 * k, (i // n - (rows - 1) / 2) * 300 * k)), Vector3.new(k, 0.4 * k, k), color)
+		end
+		return out
 	end
 	function w.Light(range)
 		local p = ghost(Instance.new("Part"))
@@ -1516,6 +1543,15 @@ local function world(st, F, short)
 		table.insert(b.bands, r)
 		return r
 	end
+	-- puts parts or models into the set or takes them out: what no shot can see is not drawn. Nothing is written while that stays the same
+	function w.Show(list, on)
+		if list.on ~= on then
+			list.on = on
+			for _, p in ipairs(list) do
+				p.Parent = if on then b.Folder else nil
+			end
+		end
+	end
 	-- clouds that wander round the middle of the set, rate in degrees a second
 	function w.Drift(parts, rate)
 		for _, p in parts do
@@ -1548,15 +1584,6 @@ local function world(st, F, short)
 	end
 	w.Set = b.Set
 	return w
-end
-
--- the seconds a film's slow motion adds to its scene seconds
-local function slowSeconds(o, calm)
-	local s = 0
-	for _, x in if calm then {} else o.Slow or {} do
-		s += (1 - x.Speed) * (x.For + ((x.In or 0.12) + (x.Out or 0.2)) / 2)
-	end
-	return s
 end
 
 function Sets.Run(st, F, short)
@@ -1629,7 +1656,11 @@ function Sets.Run(st, F, short)
 	local function play(o, onSkip)
 		o.Calm, o.Sfx, o.Shake = w.Calm, w.Sfx, w.Shake
 		if w.Calm then -- a camera that rides along stands still where its shot begins, and only turns after him
-			for _, s in o.Shots do
+			for i, s in o.Shots do
+				if onSkip then -- and with no slow motion to hold a picture of the film itself, its pace does: none is gone in under 1.2 s
+					local till = if o.Shots[i + 1] then o.Shots[i + 1].At else o.Length
+					s.Pace = math.max(s.Pace or o.Pace or 1, 1.2 / math.max(till - s.At, 0.1))
+				end
 				local ride, held = s.Cam, nil
 				if type(ride) == "function" then
 					s.Cam = function()
@@ -1646,7 +1677,7 @@ function Sets.Run(st, F, short)
 		st.cam.SetCutsceneShot({ Focus = Vector3.zero, Yaw = 0, Distance = 10, Height = 4, Drive = function()
 			return f:View()
 		end })
-		local limit = os.clock() + f.Length + slowSeconds(o, w.Calm) + 6
+		local limit = os.clock() + f:Seconds() + 6
 		local shot, t0, hold, tapped = 0, os.clock(), nil, false
 		while f.T < f.Length and not broken do
 			task.wait()
@@ -1662,7 +1693,7 @@ function Sets.Run(st, F, short)
 				if not onSkip or hold then
 					break
 				end
-				hold = os.clock() + 1.9
+				hold = os.clock() + 2.4 -- the longest closing cloud (Hall) takes 2.2 s
 				onSkip(f)
 			elseif hold and os.clock() > hold then
 				break

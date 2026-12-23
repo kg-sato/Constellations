@@ -28,6 +28,7 @@ local GIANTS = { V(190, -14, -120), V(-190, -14, -120), V(0, -14, 226) }
 local RINGS = { V(49, 0, -31), V(-49, 0, -31), V(0, 0, 58) } -- the altar's chain rings, one a giant
 -- where fire falls from the mountain's rim into the lake, just before the stepped channels of the model: { degrees, r and y of the lip, r of the foot }
 local FALLS = { { -62, 177, 72, 132 }, { -118, 138, 16, 138 }, { -90, 166, 58, 137 }, { 28, 151, 2, 131 }, { 152, 167, 44, 137 }, { 62, 163, 30, 137 }, { 118, 170, 58, 137 }, { -20, 156, 16, 132 }, { 200, 146, 16, 145 } }
+local SEA = -352 -- the highest heads of the cloud sea, under the mountain's root
 local GIANT_SPAN = 84 -- studs from tip to tip on the anvil
 local NOD = {} -- his head's own movement while he admires them
 
@@ -48,8 +49,10 @@ local HERO = { Cam = { LANDED + V(1.5, 2.6, 12.5), LANDED + V(4.4, 3.2, 17.5) },
 
 -- key times, scene seconds. blows = the hammer meets the anvil
 local WHOLE = { land = 3.3, burst = 3.75, hand = 4.15, blows = { 6.25, 7.15, 8.05 }, rise = 8.75, slam = 10.15, open = 10.6, snap = 10.96, climb = 11.05, over = 12.12, top = 13.5, touch = 14.4,
-	left = 15.05, right = 16.25, power = 17.45, hero = 18.7, Length = 20.5 }
+	left = 15.05, right = 16.25, power = 17.45, hero = 18.7, Length = 20.9 }
 local SHORT = { land = -9, burst = -9, hand = -9, blows = { -9, -8, 1.15 }, rise = 1.75, slam = 2.75, open = 3.12, snap = 3.5, top = 3.55, touch = 4.05, hero = 4.6, Length = 7.4 }
+
+local PACE, PACE_SHORT = { 1.15, 1.2, 1.2, 1.2, 1.2, 1.73, 1.2, 1.3, 1.6, 1.2, 1.25, 1.1, 1.1, 1.25, 1.25, 1.25, 1 }, { 1.2, 1.65, 1.7, 1.1, 1.2, 1 }
 
 -- the flights (set space): in from the clouds past the south giant, round the east giant under his wing and over his face, down
 local IN = { V(372, 190, 640), V(322, 158, 548), V(240, 140, 400), V(172, 118, 300), V(108, 84, 200), V(48, 44, 110), V(10, 18, 56), V(0, 3, 28) }
@@ -112,7 +115,7 @@ function Forge.Build(w)
 		local from, to = cf * V(0, 106, -52), RINGS[i]
 		local d = to - from
 		local n = math.max(1, math.round(d.Magnitude / 72))
-		local turn = CFrame.lookAlong(V(), d.Unit) * CFrame.Angles(math.pi / 2, 0, 0) -- the links hang along -Y
+		local turn = CFrame.lookAlong(V(), d.Unit) * CFrame.Angles(math.pi / 2, 0.07, 0) -- the links hang along -Y, turned a little so that no side lies in one plane with the altar's rings
 		for k = 0, n - 1 do
 			w.Prop("ForgeChain", CF(from + d * (k / n)) * turn, d.Magnitude / (72 * n))
 		end
@@ -125,21 +128,30 @@ function Forge.Build(w)
 	for _, p in Sets.Parts(S.hammer, "Glow") do
 		table.insert(S.armGlow, p)
 	end
-	S.sea = {}
-	for x = -1, 1 do
-		for z = -1, 1 do
-			for _, p in Sets.Parts(w.Prop("SkySea", CF(x * 1560, -262 - (x + 2 * z) % 4 * 1.5, z * 1560) * CFrame.Angles(0, (x + z) % 4 * math.pi / 2, 0), 2.05), "TintCloud") do
-				table.insert(S.sea, p)
-			end
-		end
+	-- the mountain hangs free over a sea of cloud. Round it, out of that sea, stand clouds like towers and the forges of other giants
+	local function round(az, r, y) -- degrees to the right of the gate, studs from the anvil
+		return CF(math.sin(rad(az)) * r, y, -math.cos(rad(az)) * r) * CFrame.Angles(0, -rad(az), 0)
 	end
-	for i, c in { { -700, -60, -500, 2 }, { 760, 20, -700, 2.4 }, { -900, 80, 300, 2 }, { 500, -90, 700, 1.8 }, { -250, -120, 620, 1.6 }, { 420, 120, 330, 0.9 } } do
-		for _, p in Sets.Parts(w.Prop(if i % 2 == 1 then "SkyCloudA" else "SkyCloudB", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i * 0.7, 0), c[4]), "TintCloud") do
-			table.insert(S.sea, p)
-		end
+	S.sky = {}
+	for i, c in { { -90, 1500, 2 }, { 36, 1950, 2.2 }, { 92, 1650, 2 }, { -152, 1750, 2.2 } } do
+		S.sky[i] = w.Cloud(if i % 2 == 0 then "Tower2" else "Tower1", round(c[1], c[2], SEA + 4 + 170.2 * c[3]), c[3])
 	end
-	w.Drift(S.sea, 0.35)
-	S.streams = w.Band({ At = V(0, -30, 0), R = 720, H = 200, Lean = CFrame.Angles(0.05, 0, 0.03), Tex = Sets.CLOUDS, Speed = 42, Glow = 0.2 })
+	w.Drift(S.sky, 0.2)
+	S.rest = table.clone(S.sky) -- what stands round the forge once he is in it
+	-- and what only a lens above the rim sees: the sea. For the way in, with a tower and another forge at the sides of the picture (the
+	-- engine draws nothing much farther than 1600 studs from the lens); for the dive, on the side he turns to
+	S.first, S.sea = w.Sea(SEA, 6.3, WHITE, 2, V(-500, 0, 50)), w.Sea(SEA, 6.3, WHITE, 2, V(1390, 0, -895), 1)
+	S.first[4]:Destroy() -- nobody looks that way
+	S.first[4] = w.Cloud("Tower1", round(-83.6, 867, SEA + 4 + 170.2 * 1.8), 1.8)
+	for _, list in { S.first, S.sea } do
+		table.move(list, 1, #list, #S.sky + 1, S.sky)
+	end
+	S.far = {}
+	for i, c in { { 27, 1001, 1.1 }, { -60, 1500, 1.4 }, { 60, 1500, 1.4 }, { 172, 1600, 1.6 } } do
+		local m = w.Prop("FarForge", round(c[1], c[2], SEA + 62 * c[3]) * CFrame.Angles(0, math.pi, 0), c[3])
+		table.move(Sets.Parts(m, "Glow"), 1, 9, #S.far + 1, S.far)
+		table.insert(if i == 1 then S.first else S.rest, m)
+	end
 	-- high over the island: from the floor he climbs and dives before them, not before an even blue
 	S.high = { w.Band({ At = V(0, 330, 0), R = 330, H = 190, Cone = 45, Lean = CFrame.Angles(0.06, 0, 0.05), Tex = Sets.CLOUDS, Speed = 24, Glow = 0.2 }), w.Band({ At = V(0, 470, 0), R = 210, H = 150, Cone = 62, Lean = CFrame.Angles(-0.08, 1.3, 0.04), Tex = Sets.CLOUDS, Speed = 16, Glow = 0.2 }) }
 	S.curtain = w.Band({ At = V(0, 280, 0), R = 1000, H = 600, Tex = Sets.CURTAIN, Speed = 20, Glow = 1 }) -- light in the wings' colour hangs behind the giants
@@ -394,7 +406,8 @@ function Forge.Film(w)
 	for _, g in S.groups do
 		g.lit = -1
 	end
-	Sets.Paint(S.sea, WHITE:Lerp(w.Hot, 0.16))
+	Sets.Paint(S.sky, WHITE:Lerp(w.Hot, 0.16))
+	Sets.Paint(S.far, w.Hot)
 	-- deep colour outside, the wings' own in the middle of the way, white-hot inside
 	local h, s = w.Lava:ToHSV()
 	local deep = Color3.fromHSV(h, s, 1)
@@ -447,7 +460,7 @@ function Forge.Film(w)
 	-- the hammer, the wings and the landing are the same in both cuts
 	for i, b in d do
 		sound(b - 0.55, "WhooshLow", { Land = 0.55 })
-		sound(b - 0.22, "Hush", { For = 0.24, To = 0.18, FadeOut = 0.08 }) -- the air goes out of the forge before the hammer lands
+		sound(b - 0.22, "Hush", { For = 0.24, To = 0.18 }) -- the air goes out of the forge before the hammer lands
 		cue(b, { Sfx = "HitMetal", Opts = { Pitch = 1.06 - 0.06 * i, Volume = 0.85 }, Shake = { 1.1 + 0.25 * i, 0.55 }, Do = function()
 			blow(w, i)
 		end })
@@ -455,7 +468,7 @@ function Forge.Film(w)
 		sound(b + 0.04, "RockDebris", { Volume = 0.5 })
 	end
 	sound(d[3], "HitBoom", { Volume = 0.8 })
-	sound(K.slam - 0.2, "Hush", { For = 0.22, To = 0.2, FadeOut = 0.08 })
+	sound(K.slam - 0.2, "Hush", { For = 0.22, To = 0.2 })
 	cue(K.slam, { Sfx = "WingSlam", Opts = { Volume = 0.8 }, Shake = { 1.0, 0.35 }, Do = function()
 		FX.Burst("ForgeSlam", wingBurst, at(), w.Hot, 1)
 		FX.Ring({ At = world(STAND), R0 = 2, R1 = 60, Sec = 0.55, H = 10, Color = w.Hot, Stones = STONES })
@@ -485,7 +498,7 @@ function Forge.Film(w)
 		me:Mode("fly")
 	end })
 	sound(K.touch - 0.75, "WhooshBig", { Land = 0.75 })
-	sound(K.touch - 0.2, "Hush", { For = 0.22, To = 0.25, FadeOut = 0.08 })
+	sound(K.touch - 0.2, "Hush", { For = 0.22, To = 0.25 })
 	cue(K.touch, { Sfx = "HitCrater", Shake = { 1.5, 0.6 }, Do = function()
 		local p = world(LANDED)
 		me:Mode("flare")
@@ -551,7 +564,7 @@ function Forge.Film(w)
 		shot({ At = 2.95, Cam = { V(9.5, 2, 45), V(7, 2.4, 42) }, Look = function()
 			return at():Lerp(world(V(0, 12, 0)), smooth(span(T(), K.burst, K.burst + 0.6)))
 		end, Mm = 24, Hand = 0.35 })
-		sound(K.land - 0.16, "Hush", { For = 0.18, To = 0.3, FadeOut = 0.08 })
+		sound(K.land - 0.16, "Hush", { For = 0.18, To = 0.3 })
 		sound(K.land, "HitSub", { Volume = 0.5 })
 		cue(K.land, { Sfx = "BodyThud", Shake = { 0.6, 0.3 }, Do = function()
 			FX.Dust({ At = world(STAND), N = 16, R = 2, Out = 30, S0 = 2, S1 = 7, Life = 1.1, Color = w.Smoke })
@@ -664,6 +677,10 @@ function Forge.Film(w)
 		shot({ At = K.hero, Cam = HERO.Cam, Look = HERO.Look, Mm = HERO.Mm, Ease = "Out", Hand = 0.12 })
 	end
 
+	for i, s in shots do -- real seconds a scene second takes in each: slowest where something is to be read
+		s.Pace = (if w.Short then PACE_SHORT else PACE)[i]
+	end
+
 	local track = if w.Short then { { 0, "shield", 0.05 }, { K.blows[3] + 0.3, "stand", 0.3 }, { K.rise + 0.3, "reachUp", 0.4 }, { K.slam - 0.14, "brace", 0.1 }, { K.open - 0.1, "forgeOpen", 0.3 }, { K.top + 0.02, "flight", 0.12 },
 		{ K.touch - 0.05, "filmLand", 0.07 }, { K.hero - 0.12, "stand", 0.3 }, { K.hero + 0.12, "heroRise", 0.3 }, { K.hero + 1.25, "heroHips", 0.4 } }
 		else { { 0, "flight", 0.01 }, { K.land - 0.2, "brace", 0.14 }, { K.land - 0.02, "crouch", 0.08 }, { K.land + 0.22, "stand", 0.25 }, { K.burst, "gasp", 0.12 }, { K.hand + 0.25, "shield", 0.18 }, { K.hand + 1.0, "stand", 0.4 },
@@ -688,6 +705,9 @@ end
 
 function Forge.Step(w, film, dt)
 	local T, K, S, me = film.T, w.K, w.Set, w.Me
+	w.Show(S.first, not w.Short and T < 2.95)
+	w.Show(S.sea, not w.Short and T >= K.climb and T < K.top + 0.12)
+	w.Show(S.rest, w.Short or T >= 2.95)
 	-- the forge sleeps, wakes channel by channel as the arm comes, and flares with every hit
 	w.flash = math.max(0, w.flash - dt * 3.2)
 	for _, g in S.groups do
@@ -713,7 +733,6 @@ function Forge.Step(w, film, dt)
 		end
 	end
 	Sets.Paint(S.lake, fire)
-	S.streams.Set(WHITE:Lerp(w.Hot, 0.22), 0.6)
 	for i, b in S.high do
 		b.Set(WHITE:Lerp(w.Hot, 0.2 + 0.1 * i), 0.7 - 0.15 * i)
 	end

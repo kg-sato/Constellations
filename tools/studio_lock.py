@@ -6,8 +6,8 @@ with its code.
 A running command keeps its lock fresh; one that nobody has touched for 25 min was left behind by a worker that died and is broken. `python tools/studio_lock.py status`
 prints who holds it and who waits.
     python tools/studio_lock.py --side <your name> -- <command ...>
-a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: measuring
-sounds, reading things in Edit. tools/ui_upload.py needs no lane at all.
+a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: reading things in
+Edit. Not for tools/sound_measure.py fetch: it freezes Studio for up to 2 s at a time, which spoils a film. tools/ui_upload.py needs no lane.
     python tools/studio_lock.py --next <your name> -- <command ...>
 the front of the line, for the coordinator only: what the owner asked for last."""
 import os

@@ -422,7 +422,7 @@ local function weather(S, n, make, place)
 	local ids, parts, now, tint = {}, {}, {}, {}
 	for i = 1, n do
 		local what, size, glow = make(i)
-		local m = if type(what) == "string" then FlightFilm.Prop(what) else what
+		local m = if type(what) == "string" then FlightFilm.Cloud(what, 1, S, WHITE) or FlightFilm.Prop(what) else what
 		local p = m and (if m:IsA("BasePart") then m else m:FindFirstChildWhichIsA("MeshPart", true))
 		if p then
 			p:ClearAllChildren()
@@ -657,27 +657,29 @@ FILM.WingSize = function(f)
 		local way = V(math.cos(a), 0, math.sin(a))
 		return thrown(t, T.Burst + 0.03 * rnd(i, 13), way * (4.2 + 2.4 * rnd(i, 14)) + V(0, -0.7, -1), way * (9 + 12 * rnd(i, 15)) + V(0, 15 + 13 * rnd(i, 16), 0), V(3 * rnd(i, 17), 2, -3 * rnd(i, 18)), 0.7, 2)
 	end, 5, 1.6)
-	-- the sky: with every blow the banks of cloud close in over the hills; the burst tears them away, and behind the hills the horizon
-	-- opens a pair of wings of its own
+	-- the sky: with every blow two thunderheads and the banks before them close in from behind the hills; the burst throws them wide open,
+	-- and there the horizon opens a pair of wings of its own
 	local LONG = { 110, 145, 180, 210, 235, 255, 265, 240 }
+	local HEAP = { { "Thunderhead", V(330, 232, 122), 84, 38, 280, 84 }, { "Bank", V(176, 74, 62), 66, 34, 214, 46 }, { "Bank", V(150, 62, 58), 104, 40, 206, 42 } } -- size, degrees round when far and how many they close, studs off, height
 	local closed, flash = 0, 0 -- how far the banks have closed; the blow that lights them
-	local sky = weather(f.S, 30, function(i)
-		if i <= 14 then
-			return if i % 4 < 2 then "LayeredDeck" else "FlatCumulus", if i % 4 < 2 then V(150, 26, 50) else V(110, 30, 46)
+	local sky = weather(f.S, 22, function(i)
+		if i <= 6 then
+			local h = HEAP[math.ceil(i / 2)]
+			return h[1], h[2]
 		end
-		local long = LONG[math.ceil((i - 14) / 2)]
+		local long = LONG[math.ceil((i - 6) / 2)]
 		return plume(1, WHITE), V(long, 8, 6 + 0.05 * long), true
 	end, function(i, t)
 		local s = if i % 2 == 0 then 1 else -1
 		local c = if f.Calm then 0 else t
-		if i <= 14 then
-			local k = math.ceil(i / 2)
+		if i <= 6 then
+			local h = HEAP[math.ceil(i / 2)]
 			local gone = if f.Calm then (if t < T.Burst then 0 else 1) else O(t, T.Burst, T.Burst + 0.7)
-			-- five a side over the hills, two a side over the plaza
-			local az = if k <= 5 then (13 + 19 * (k - 1)) * (1 - 0.28 * closed) - 0.8 * c + 55 * gone else 180 - (15 + 27 * (k - 6) - 7 * closed + 50 * gone)
-			return across(dome(s * az, 15 + 6 * (k * 3 % 4) + 5 * closed + 0.7 * math.sin(0.6 * c + i), 235 + 5 * k)), C(226, 232, 246):Lerp(C(112, 108, 172), closed):Lerp(C(255, 206, 130), 0.6 * flash), 1 - gone
+			local az = h[3] - h[4] * closed - 0.5 * c + 70 * gone
+			local at = V(s * math.sin(az * D) * h[5], h[6] + 6 * closed + 0.7 * math.sin(0.6 * c + i), math.cos(az * D) * h[5])
+			return across(at), C(226, 232, 246):Lerp(C(112, 108, 172), closed):Lerp(C(255, 206, 130), 0.6 * flash), 1 - E(gone, 0.6, 1)
 		end
-		local k = math.ceil((i - 14) / 2)
+		local k = math.ceil((i - 6) / 2)
 		local up = if f.Calm then (if t < T.Burst then 0 else 1) else O(t, T.Burst + 0.03 * (8 - k), T.Burst + 0.55 + 0.04 * (8 - k)) + 0.1 * bump(t, T.Burst + 0.3, 0.2, 0.6)
 		local a = (-34 + (36 + 5 * (k - 1)) * up + 1.4 * math.sin(1.5 * c + 0.4 * k)) * D
 		local along = V(s * math.cos(a), math.sin(a), 0)
@@ -1049,7 +1051,7 @@ FILM.TopSpeed = function(f)
 	local red = { { ClockTime = 15.8, Brightness = 2.2, ExposureCompensation = -0.1, OutdoorAmbient = C(178, 132, 122) }, { ClockTime = 16.5, Brightness = 2, ExposureCompensation = -0.2, OutdoorAmbient = C(180, 112, 102) }, { ClockTime = 17.1, Brightness = 1.7, ExposureCompensation = -0.3, OutdoorAmbient = C(180, 92, 84) },
 		{ ClockTime = 17.6, Brightness = 1.4, ExposureCompensation = -0.42, OutdoorAmbient = C(186, 66, 66), Ambient = C(96, 40, 48), AtmosphereDecay = C(255, 110, 80) } }
 	for i, at in T.Click do -- one notch of the winch
-		cue({ At = at, Shake = { 0.3 + 0.12 * i, 0.2 }, Sfx = "HitMetal", Opts = { Volume = 0.4 + 0.08 * i, Pitch = 1.2 + 0.14 * i, For = 0.5 }, Do = function()
+		cue({ At = at, Shake = { 0.3 + 0.12 * i, 0.2 }, Sfx = "HitMetal", Opts = { Volume = 0.4 + 0.08 * i, Pitch = 1.2 + 0.14 * i }, Do = function()
 			if not f.Calm then
 				light(if f.Short then red[3] else red[i], 0.1)
 			end
@@ -1268,7 +1270,7 @@ FILM.Glide = function(f)
 		if ISLE[i] then
 			return "TieredIsle", V(34, 27, 20) * ISLE[i][3]
 		end
-		return if i % 2 == 0 then "FlatCumulus" else "LayeredDeck", if i % 2 == 0 then V(82, 30, 40) else V(140, 28, 52)
+		return if i % 2 == 0 then "Puff1" else "Bank", if i % 2 == 0 then V(82, 36, 39) else V(140, 36, 43)
 	end, function(i, t)
 		local c = if f.Calm then 0 else math.min(t, T.Still) -- it all stops with him
 		local up = if f.Calm then (if t < T.Off or t >= T.Slam then 0 else 1) else E(t, T.Off + 0.5 * rnd(i, 4), T.Off + (if f.Short then 0.7 else 2.3) + 0.8 * rnd(i, 4))
@@ -1323,7 +1325,7 @@ FILM.Glide = function(f)
 		for _, c in {
 			{ At = 0, Sfx = "BedSky", Opts = { Volume = 0.7 } }, { At = 0, Sfx = "CueWonder", Opts = { Land = T.Name, Volume = 0.8 } }, { At = T.Off, Sfx = "TimeStop", Opts = { Volume = 0.8 } }, { At = T.Off + 0.1, Sfx = "ChoirSwell", Opts = { Volume = 0.6 } },
 			{ At = 1.55, Sfx = "StoneRise", Opts = { For = 1.6, Volume = 0.35, Pitch = 0.8 } }, { At = T.Go, Sfx = "CrystalRing", Opts = { Volume = 0.7 } }, { At = 3.06, Sfx = "WhooshLow", Opts = { Volume = 0.6 } }, { At = T.Name, Sfx = "GlideShimmer" },
-			{ At = T.Still, Sfx = "TimeStop", Opts = { Volume = 0.5, Pitch = 1.3, For = 0.2, FadeOut = 0.12 } }, { At = T.Still + 0.05, Sfx = "Hush", Opts = { For = T.Slam + 0.1 - T.Still - 0.05, To = 0.03 } }, { At = T.Slam, Sfx = "WhooshFast", Opts = { Volume = 0.8, Pitch = 0.7 } },
+			{ At = T.Still, Sfx = "TimeStop", Opts = { Volume = 0.5, Pitch = 1.3 } }, { At = T.Still + 0.05, Sfx = "Hush", Opts = { For = T.Slam + 0.1 - T.Still - 0.05, To = 0.03 } }, { At = T.Slam, Sfx = "WhooshFast", Opts = { Volume = 0.8, Pitch = 0.7 } },
 		} do
 			cue(c)
 		end
@@ -1458,7 +1460,7 @@ FILM.Grow = function(f)
 	-- the sky: a wheel of cloud turns over the place, tighter and darker; when the posts break out its eye tears open and light falls through
 	local spin, closed, open = 0, 0, 0
 	local sky = weather(f.S, 21, function(i)
-		return if i % 3 == 0 then "LayeredDeck" elseif i % 3 == 1 then "FlatCumulus" else "WispyRibbon", if i <= 8 then V(92, 30, 44) else V(150 + 40 * rnd(i, 1), 34, 56)
+		return if i > 8 then "Bank" elseif i % 2 == 0 then "Puff1" else "Puff2", if i <= 8 then V(92, if i % 2 == 0 then 41 else 29, if i % 2 == 0 then 43 else 33) else V(1, 0.26, 0.31) * (150 + 40 * rnd(i, 1))
 	end, function(i)
 		local inner = i <= 8
 		local az = if inner then 45 * i + 1.5 * spin else 360 / 13 * i + 7 * rnd(i, 2) + spin
@@ -1808,7 +1810,7 @@ function WorkshopFilm.Play(o)
 		Name = "Workshop" .. (if o.Grow then "Grow" else o.Stat) .. (if f.Short then "Short" else ""),
 		Mode = "Default", Hold = true, Still = true, NoSigns = true, Busy = "Workshop",
 		Skip = film.Length - 0.9,
-		Film = { Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Slow = film.Slow, Cues = film.Cues },
+		Film = { Pace = if f.Short then 1.15 else 1.25, Least = if f.Short then nil else 1.2, Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Slow = film.Slow, Cues = film.Cues },
 		Step = function(fl)
 			f.Film = fl
 			local t, clock = fl.T, fl.T

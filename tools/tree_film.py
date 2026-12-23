@@ -1,5 +1,5 @@
 """Films the Sky Tree's films in the hub (src/client/Cine/TreeFilm.luau: the visit and the buy of an ordinary level) in Play and cuts them
-into contact sheets with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 6). One Play on a seeded save without a
+into contact sheets with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save without a
 level; refuses while Studio is in Play, starts and stops it itself. The big buy (Cine/SetsTree) is tools/cine_clip.py's.
     python tools/tree_film.py [case ...] [nocut]     (default: every case, qa/tree_film)
     python tools/tree_film.py cut [case ...]         the sheets of the last run, with the window after the film: no Studio, so outside the lock

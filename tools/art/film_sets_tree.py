@@ -90,7 +90,7 @@ def in_picture(faces, eyes):
 def only_seen(g, eyes):
     """a voxel grid without the faces that never come into the picture"""
     every = g.quads
-    g.quads = lambda pal, ao: {k: [f for f, on in zip(fs, in_picture([np.array(f[0], float) for f in fs], eyes)) if on] for k, fs in every(pal, ao).items() if fs}
+    g.quads = lambda *a: {k: [f for f, on in zip(fs, in_picture([np.array(f[0], float) for f in fs], eyes)) if on] for k, fs in every(*a).items() if fs}
     return g
 
 
@@ -757,45 +757,6 @@ def TreeIslet():
     for x, y, z, q in ((-3, 24, 1, 12), (5, 20, -3, 8), (-11, 21, 3, 8), (-2, 31, 2, 8)):
         g.put("TintLeaf", g.ell((x, y, z), (q, q * 0.86, q)))
     g.cut(g.has("TintLeaf") & g.surface() & (n > 0.7))
-    return vox
-
-
-@F.model("Tree")
-def TreeSea():
-    """the cloud sea, 4800 studs across: heaps of cloud in steps of 34 round the island, and farther out, where the lens never comes
-    near, plain ones in steps of 104, in nine fields: no part of the game is longer than 2048 studs. TintCloud takes the world's colour.
-    Origin: the level between the heaps."""
-    vox = K.Model("TreeSea", {"TintCloud" + n: K.neutral() for n in ("", *"123456789")}, ao=False)
-    eyes = lens() - (0, -196, 0, 0, 0, 0, 0)
-    rng = np.random.default_rng(12)
-    g = vox.grid(34, (-748, -34, -748), (748, 170, 748))
-    g.put("TintCloud", (np.hypot(g.X, g.Z) < 730) & (g.Y < 0))
-    for i in range(64):
-        t, r = i * 2.399963, 740 * math.sqrt((i + 0.5) / 64)  # a sunflower's seeds: everywhere, and nowhere in rows
-        q = rng.uniform(82, 150)
-        for k in range(3):  # each heap is a few bubbles
-            x, z = r * math.cos(t) + rng.uniform(-0.6, 0.6) * q * (k > 0), r * math.sin(t) + rng.uniform(-0.6, 0.6) * q * (k > 0)
-            e = q * (1 if k == 0 else rng.uniform(0.5, 0.75))
-            g.put("TintCloud", g.ell((x, rng.uniform(-30, 0), z), (e, e * 0.78, e)) & (g.Y > -34))
-    only_seen(g, eyes)
-    g = vox.grid(104, (-2392, -114, -2392), (2392, 302, 2392))
-    r = np.hypot(g.X, g.Z)
-    n = K.noise(g.X / 390, 0.5, g.Z / 390, 3) * 0.7 + K.noise(g.X / 205, 0.5, g.Z / 205, 9) * 0.3 + 0.22 * np.clip((r - 1100) / 1200, 0, 1)
-    far = (r > 660) & (g.Y < -10 + 104 * np.floor(np.clip((n - 0.4) * 6.5, 0, 3)))
-    field = 3 * np.digitize(g.X, (-832, 832)) + np.digitize(g.Z, (-832, 832)) + 1
-    for i in range(1, 10):
-        g.put(f"TintCloud{i}", far & (field == i))
-    only_seen(g, eyes)
-    return vox
-
-
-@F.model("Tree")
-def TreeCloud():
-    """a heap of cloud for the distance, 200 studs long. TintCloud takes the world's colour. Origin: its middle."""
-    vox = K.Model("TreeCloud", {"TintCloud": K.neutral()}, ao=False)
-    g = vox.grid(12, (-120, -48, -60), (120, 60, 60))
-    for x, y, z, q in ((-4, 8, 0, 45), (-50, 3, 6, 31), (46, 4, -6, 37), (86, 0, 4, 22), (-86, 0, -4, 20), (18, 32, -6, 31), (-26, 24, -4, 27), (-22, -12, 10, 26), (34, -12, 10, 22)):
-        g.put("TintCloud", g.ell((x, y, z), (q, q * 0.76, q * 0.84)))  # bubbles below as well: it is seen from under it
     return vox
 
 

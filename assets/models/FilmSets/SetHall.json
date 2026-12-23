@@ -4,7 +4,7 @@
   "HallBay": {
    "parts": {
     "HallBay": {
-     "tris": 3382,
+     "tris": 1106,
      "centre": [
       -0.0,
       123.0,
@@ -19,7 +19,7 @@
      "stud": "painted"
     },
     "HallBay_TintRun": {
-     "tris": 414,
+     "tris": 154,
      "centre": [
       -0.0,
       -1.5,
@@ -33,12 +33,12 @@
      "glow": false
     }
    },
-   "tris": 3796
+   "tris": 1260
   },
   "HallPlinth": {
    "parts": {
     "HallPlinth": {
-     "tris": 948,
+     "tris": 240,
      "centre": [
       -0.0,
       -28.5,
@@ -53,7 +53,7 @@
      "stud": "painted"
     },
     "HallPlinth_GlowTrim": {
-     "tris": 18,
+     "tris": 16,
      "centre": [
       -0.0,
       -10.5,
@@ -67,12 +67,12 @@
      "glow": true
     }
    },
-   "tris": 966
+   "tris": 256
   },
   "HallGate": {
    "parts": {
     "HallGate": {
-     "tris": 1802,
+     "tris": 642,
      "centre": [
       -0.0,
       132.0,
@@ -87,7 +87,7 @@
      "stud": "painted"
     },
     "HallGate_Glow": {
-     "tris": 100,
+     "tris": 44,
      "centre": [
       -0.0,
       270.0,
@@ -101,12 +101,12 @@
      "glow": true
     }
    },
-   "tris": 1902
+   "tris": 686
   },
   "HallColumn": {
    "parts": {
     "HallColumn": {
-     "tris": 588,
+     "tris": 148,
      "centre": [
       -0.0,
       81.0,
@@ -121,12 +121,12 @@
      "stud": "painted"
     }
    },
-   "tris": 588
+   "tris": 148
   },
   "HallRotunda": {
    "parts": {
     "HallRotunda": {
-     "tris": 7400,
+     "tris": 3848,
      "centre": [
       -0.0,
       72.0,
@@ -155,7 +155,7 @@
      "glow": true
     }
    },
-   "tris": 7444
+   "tris": 3892
   }
  }
 }

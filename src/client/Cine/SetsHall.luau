@@ -28,7 +28,10 @@ local ASIDE = 72 -- the giants stand this far from the middle, inside the column
 local TALL = 108 -- studs from the giant's feet to the top of its head
 local NOD = {} -- his head's own movement
 
-local K = { gate = 1.5, land = 6.35, hush = 6.8, rise = 7.65, open = 8.5, snap = 8.82, face = 9.15, hero = 9.85, Length = 12.4 }
+local SEA = -66 -- the hall floats this close over the clouds
+local PACE = { 1.2, 1.2, 1.26, 1.15, 1.2, 1.2, 1.2, 1.15, 1.2, 1.1 } -- real seconds a scene second takes, shot by shot
+
+local K = { gate = 1.5, land = 7, hush = 7.5, rise = 8.55, open = 9.4, snap = 9.72, face = 10.05, hero = 11.1, Length = 13.7 }
 local OUT = { V(96, 96, 640), V(52, 40, 430), V(16, 34, 300), V(0, 66, 90), V(0, 66, 0) }
 local IN = { V(0, 66, 0), V(-15, 52, -120), V(15, 42, -260), V(-15, 38, -400), V(14, 34, -540), V(3, 20, -672), V(0, 5, -726), V(0, 3, -738) }
 
@@ -53,22 +56,26 @@ function Hall.Build(w)
 			table.insert(S.door, m)
 		end
 	end
-	S.clouds = {}
-	for x = -1, 1 do
-		for z = -1, 1 do
-			for _, p in Sets.Parts(w.Prop("SkySea", CF(x * 1560, -210 - (x + 2 * z) % 4 * 1.5, -380 + z * 1560) * CFrame.Angles(0, (x + z) % 4 * math.pi / 2, 0), 2.05), "TintCloud") do
-				table.insert(S.clouds, p)
-			end
-		end
+	-- outside, between the columns: the clouds close under the floor, and the floating temples of this sky. Two tiles of sea fill a
+	-- picture: one pair lies under the first shots, one round the temple
+	S.before, S.beyond = w.Sea(SEA, 6.8, WHITE, 2, V(0, 0, -520), 1), w.Sea(SEA, 6.8, WHITE, 2, V(0, 0, -1620), 1)
+	S.clouds = table.move(S.beyond, 1, 2, 3, table.clone(S.before))
+	w.Prop("FarTemple", CF(-620, 160, -600) * CFrame.Angles(0, 1, 0))
+	w.Prop("FarTemple", CF(620, 230, -400) * CFrame.Angles(0, -1.1, 0))
+	local function round(az, r, y) -- degrees to the right of the last statue, studs from where he stands before it
+		return CF(math.sin(math.rad(az)) * r, y, -716 - math.cos(math.rad(az)) * r) * CFrame.Angles(0, -math.rad(az), 0)
 	end
-	for i, c in { { 430, 30, 160, 1.9 }, { -460, 90, 40, 2.1 }, { 520, 120, -520, 2.4 }, { -540, 40, -640, 2.2 }, { 260, 250, -1240, 2.4 }, { -330, 160, -1180, 2 } } do
-		for _, p in Sets.Parts(w.Prop(if i % 2 == 0 then "SkyCloudA" else "SkyCloudB", CF(c[1], c[2], c[3]) * CFrame.Angles(0, i, 0), c[4]), "TintCloud") do
-			table.insert(S.clouds, p)
-		end
+	S.peak = { w.Prop("FarPeak", round(-26, 1100, SEA + 58)), w.Prop("FarWings", round(27, 1300, SEA + 62)) }
+	for i, c in { { -44, 620, 40, 1.6 }, { 40, 700, 70, 1.5 } } do
+		S.peak[i + 2] = w.Cloud("Bank", round(c[1], c[2], c[3]), c[4])
+		table.insert(S.clouds, S.peak[i + 2])
 	end
-	w.Drift(S.clouds, 0.4)
-	S.high = w.Band({ At = V(0, 240, -380), R = 1000, H = 300, Cone = 12, Tex = Sets.CLOUDS, Speed = 32, Glow = 0.2 })
-	S.low = w.Band({ At = V(0, -50, -380), R = 780, H = 200, Lean = CFrame.Angles(0.04, 0, 0.03), Tex = Sets.CLOUDS, Speed = 46, Glow = 0.2 })
+	w.Drift({ S.peak[3], S.peak[4] }, 0.4)
+	S.rays = {} -- the sun falls in between the columns, and at the end on the last statue
+	for i, c in { { -300, 218, -110, 50, 0, -140, 34 }, { -300, 218, -278, 50, 0, -308, 34 }, { -300, 218, -446, 50, 0, -476, 34 }, { -300, 218, -614, 50, 0, -644, 34 }, { -260, 470, -1040, 6, 20, -836, 40 }, { -90, 520, -1080, 40, 20, -840, 56 } } do
+		S.rays[i] = w.Flow({ From = V(c[1], c[2], c[3]), To = V(c[4], c[5], c[6]), W0 = c[7], W1 = 2.4 * c[7], Tex = TX.godray or TX.beamSoft, Tile = 500, Speed = 0.02 + 0.01 * (i % 3), Alpha = 0.7, Fade = 1 })
+	end
+	S.mist = w.Band({ At = V(0, 0, -380), R = 1000, H = 420, Tex = TX.beamSoft, Speed = 32, Glow = 0.2 }) -- where the sea of clouds ends in the sky
 	S.curtain = w.Band({ At = V(0, 330, -380), R = 1080, H = 640, Tex = Sets.CURTAIN, Speed = 24, Glow = 1 })
 	S.light, S.gilt = w.Light(60), w.Light(60) -- the one that climbs the last statue, and its gold on his face
 	S.plinth = {}
@@ -308,7 +315,7 @@ function Hall.Film(w)
 			FX.Dust({ At = p, N = 10, R = 26, Out = 44, S0 = 6, S1 = 20, Life = 1.1, Color = WHITE:Lerp(accent, 0.15), Alpha = 0.5 })
 		end })
 	end
-	sound(K.land - 0.2, "Hush", { For = 0.22, To = 0.25, FadeOut = 0.08 })
+	sound(K.land - 0.2, "Hush", { For = 0.22, To = 0.25 })
 	cue(K.land, { Sfx = "LandingBoom", Shake = { 0.9, 0.35 }, Do = function()
 		local p = w.Space * LAND
 		FX.Ring({ At = p, R0 = 2, R1 = 44, Sec = 0.6, H = 8, Color = accent })
@@ -386,9 +393,10 @@ function Hall.Film(w)
 	shot({ At = K.gate, Cam = c1, Look = l1, Mm = 21, Hand = 0.35, Ease = "Linear" })
 	-- 3: from the floor between two plinths, he crosses in front of the waking giant
 	sound(third.at + 0.2, "WhooshBy", { Land = 0.25 })
-	shot({ At = third.at - 0.22, Cam = { V(-third.side * 98, 5, third.z + 5), V(-third.side * 84, 9, third.z + 1) }, Look = { V(0, 54, third.z + 24), V(third.side * 44, 74, third.z) }, Mm = { 21, 25 }, Hand = 0.5 })
+	shot({ At = third.at - 0.5, Cam = { V(-third.side * 98, 5, third.z + 5), V(-third.side * 84, 9, third.z + 1) }, Look = { V(0, 54, third.z + 24), V(third.side * 44, 74, third.z) }, Mm = { 21, 25 }, Hand = 0.5 })
 	-- 4: stone turns to skin, close; he shoots past the lens
-	shot({ At = fourth.at - 0.12, Cam = { fourth.eyes + V(-fourth.side * 0.46, 0.16, 0.9) * (1.75 * fourth.head), fourth.eyes + V(-fourth.side * 0.38, 0.1, 0.92) * (1.35 * fourth.head) }, Look = fourth.eyes - V(0, 0.1 * fourth.head, 0), Mm = { 30, 34 }, Hand = 0.4 })
+	w.past = fourth.at - 0.12
+	shot({ At = w.past, Cam = { fourth.eyes + V(-fourth.side * 0.46, 0.16, 0.9) * (1.75 * fourth.head), fourth.eyes + V(-fourth.side * 0.38, 0.1, 0.92) * (1.35 * fourth.head) }, Look = fourth.eyes - V(0, 0.1 * fourth.head, 0), Mm = { 30, 34 }, Hand = 0.4 })
 	-- 5: the last three, faster and leaning
 	local c2, l2 = chase(0.024, 3.4, 0.05)
 	shot({ At = fourth.at + 0.95, Cam = c2, Look = l2, Mm = { 20, 18 }, Roll = { -9, 9 }, Hand = 0.6, Ease = "InOut" })
@@ -413,6 +421,10 @@ function Hall.Film(w)
 	end, Look = function()
 		return w.Space * V(0, 44 + 55 * up(w.Film.T), ROUND.Z)
 	end, Mm = { 19, 17 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.06, Saturation = 0.12, In = 0.4 } })
+
+	for i, s in shots do
+		s.Pace = PACE[i]
+	end
 
 	return {
 		Length = K.Length, Settle = K.hero + 0.6, Shots = shots, Cues = cues,
@@ -483,6 +495,9 @@ function Hall.Step(w, film, dt)
 	end
 	w.dim = dim
 	local away = T >= K.land - 0.6
+	w.Show(S.before, T < w.past)
+	w.Show(S.beyond, T >= w.past)
+	w.Show(S.peak, away) -- between the columns of the hall only the near ones are seen
 	if away ~= S.away then -- from the landing on the pictures are taken from between them, and they would stand in a third of each
 		S.away = away
 		for _, m in S.door do
@@ -500,8 +515,7 @@ function Hall.Step(w, film, dt)
 		w.sky = sky
 		local c = NIGHT:Lerp(WHITE, 0.8):Lerp(w.accent, 0.1):Lerp(DAY, sky)
 		Sets.Paint(S.clouds, c)
-		S.high.Set(c:Lerp(WHITE, 0.3), 0.55)
-		S.low.Set(c, 0.6)
+		S.mist.Set(c:Lerp(WHITE, 0.3), 0.85)
 		S.curtain.Set(w.accent:Lerp(GOLD, 0.45), 0.6 * smooth((sky - 0.65) / 0.35))
 	end
 	-- the giant: the light climbs it, then its wings open

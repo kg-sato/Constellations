@@ -1,67 +1,10 @@
 {
  "pack": "SetFusion",
  "models": {
-  "FusionEyeA": {
-   "parts": {
-    "FusionEyeA_TintCloud": {
-     "tris": 2866,
-     "centre": [
-      -7.5,
-      -60.0,
-      0.0
-     ],
-     "size": [
-      465.0,
-      180.0,
-      450.0
-     ],
-     "glow": false
-    }
-   },
-   "tris": 2866
-  },
-  "FusionEyeB": {
-   "parts": {
-    "FusionEyeB_TintCloud": {
-     "tris": 3652,
-     "centre": [
-      -0.0,
-      0.0,
-      -12.5
-     ],
-     "size": [
-      900.0,
-      300.0,
-      875.0
-     ],
-     "glow": false
-    }
-   },
-   "tris": 3652
-  },
-  "FusionEyeC": {
-   "parts": {
-    "FusionEyeC_TintCloud": {
-     "tris": 4646,
-     "centre": [
-      -20.0,
-      100.0,
-      -20.0
-     ],
-     "size": [
-      1640.0,
-      520.0,
-      1640.0
-     ],
-     "glow": false
-    }
-   },
-   "tris": 4646
-  },
   "FusionDais": {
    "parts": {
     "FusionDais": {
-     "tris": 5938,
+     "tris": 4992,
      "centre": [
       -0.0,
       -0.75,
@@ -76,7 +19,7 @@
      "stud": "painted"
     },
     "FusionDais_Glow1": {
-     "tris": 70,
+     "tris": 64,
      "centre": [
       -0.0,
       6.75,
@@ -90,7 +33,7 @@
      "glow": true
     },
     "FusionDais_Glow2": {
-     "tris": 84,
+     "tris": 82,
      "centre": [
       -21.0,
       6.75,
@@ -104,7 +47,7 @@
      "glow": true
     },
     "FusionDais_Glow3": {
-     "tris": 84,
+     "tris": 82,
      "centre": [
       21.0,
       6.75,
@@ -132,12 +75,12 @@
      "glow": true
     }
    },
-   "tris": 6230
+   "tris": 5274
   },
   "FusionDaisDusk": {
    "parts": {
     "FusionDaisDusk": {
-     "tris": 5938,
+     "tris": 4992,
      "centre": [
       -0.0,
       -0.75,
@@ -152,7 +95,106 @@
      "stud": "painted"
     }
    },
-   "tris": 5938
+   "tris": 4992
+  },
+  "FusionArenaA": {
+   "parts": {
+    "FusionArenaA": {
+     "tris": 432,
+     "centre": [
+      -0.0,
+      18.0,
+      28.0
+     ],
+     "size": [
+      96.0,
+      172.0,
+      56.0
+     ],
+     "glow": false
+    },
+    "FusionArenaA_GlowLamp": {
+     "tris": 96,
+     "centre": [
+      -0.0,
+      30.0,
+      18.0
+     ],
+     "size": [
+      80.0,
+      12.0,
+      12.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 528
+  },
+  "FusionArenaB": {
+   "parts": {
+    "FusionArenaB": {
+     "tris": 344,
+     "centre": [
+      -0.0,
+      -4.0,
+      30.0
+     ],
+     "size": [
+      96.0,
+      128.0,
+      60.0
+     ],
+     "glow": false
+    },
+    "FusionArenaB_GlowLamp": {
+     "tris": 48,
+     "centre": [
+      -34.0,
+      30.0,
+      18.0
+     ],
+     "size": [
+      12.0,
+      12.0,
+      12.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 392
+  },
+  "FusionArenaC": {
+   "parts": {
+    "FusionArenaC": {
+     "tris": 908,
+     "centre": [
+      -0.0,
+      26.0,
+      28.0
+     ],
+     "size": [
+      96.0,
+      188.0,
+      56.0
+     ],
+     "glow": false
+    },
+    "FusionArenaC_GlowLamp": {
+     "tris": 60,
+     "centre": [
+      -0.0,
+      46.0,
+      36.0
+     ],
+     "size": [
+      16.0,
+      20.0,
+      16.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 968
   }
  }
 }

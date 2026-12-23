@@ -28,11 +28,11 @@ COSTS = [130, 1100, 6300, 45000]  # WorkshopConfig.Cost levels 1-4
 rep = {"checks": []}
 
 # every Sfx_ sound that starts (or restarts) while watched: the pooled 2D voices under SoundService and the 3D ones on
-# each player's wing root (AudioController opts.At); a sound already playing when the watch starts does not count
+# their own points under Terrain (AudioController opts.At); a sound already playing when the watch starts does not count
 SFX = """
 local SFX = { out = {} }
 do
-	local SS, Players = game:GetService('SoundService'), game:GetService('Players')
+	local SS = game:GetService('SoundService')
 	local last, t0 = {}, os.clock()
 	local function look(s, at, rec)
 		if not (s:IsA('Sound') and string.sub(s.Name, 1, 4) == 'Sfx_') then return end
@@ -44,12 +44,8 @@ do
 	end
 	function SFX.scan(rec)
 		for _, s in SS:GetChildren() do look(s, '2D', rec) end
-		for _, pl in Players:GetPlayers() do
-			local w = pl.Character and pl.Character:FindFirstChild('ConstellationWings')
-			local r = w and w.PrimaryPart
-			if r then
-				for _, s in r:GetChildren() do look(s, if pl == Players.LocalPlayer then '3D-own' else '3D-other', rec) end
-			end
+		for _, spot in workspace.Terrain:GetChildren() do
+			for _, s in spot:GetChildren() do look(s, '3D', rec) end
 		end
 	end
 	function SFX.playing(key) local s = SS:FindFirstChild('Sfx_' .. key) return s ~= nil and s.IsPlaying end
@@ -359,7 +355,7 @@ r.glideSeconds = os.clock() - tg
 r.claim = (CM.toCorridor(hrp.Position))
 r.windAtStart, r.windDuringGlide = windOn, windSeen
 local n = #SFX.out
-watch(1.2)
+watch(1.6) -- it fades for 1.2 s
 r.windAfterGlide = SFX.playing('GlideWind')
 for i = n + 1, #SFX.out do -- the landing's film may start a wind of its own: it has to be over with the film
 	if string.find(SFX.out[i], ' GlideWind ', 1, true) then r.windAfterGlide = false end
@@ -868,8 +864,8 @@ return 'SEEN ' .. Http:JSONEncode({ other = fxCount(other), own = fxCount(p), ot
         th3.join(60)
         rep["duo_takeoff"] = s_fly
         check("duo: the first's take-off sounds on the second client in 3D (Flap Burst, Feather Trail)",
-              has(s_fly, "FxFlapBurst", "3D-other") and has(s_fly, "FxFeatherTrail", "3D-other"),
-              "; ".join(x for x in s_fly.get("sfx", []) if "3D-other" in x)[:500] or "none")
+              has(s_fly, "FxFlapBurst", "3D") and has(s_fly, "FxFeatherTrail", "3D"),
+              "; ".join(x for x in s_fly.get("sfx", []) if "3D" in x)[:500] or "none")
         rep["duo_errors"] = {}
         for name, sid in (("server", server), ("first", a), ("second", b)):
             lines = [scrub(x) for x in run(ERRORS, "Server" if sid == server else "Client", sid).splitlines() if x.strip()]
