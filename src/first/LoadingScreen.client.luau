@@ -3,15 +3,15 @@
 -- else replicates. It replaces Roblox's default screen and waits until the game is ready: the place loaded, the
 -- character, the save (DataLoaded), the client controllers (ClientBootstrap's ClientModules attribute) and the hub's
 -- assets (ContentProvider: the HubIsland model and the UI icons). Then it sets the LocalPlayer attribute LoadingReady
--- (FlightClient asks for a new player's intro flight on it), holds under white until that flight is in the air
--- (IntroPending / ActiveState) and fades out over the game. Never blocks: SKIP shows after SKIP_AFTER seconds and every
--- wait gives up at HARD_TIMEOUT.
+-- (FlightClient asks for a new player's intro flight on it), holds behind the block clouds of UI/CloudCover until that
+-- flight is in the air (IntroPending / ActiveState), and they tear open onto the game. Never blocks: SKIP shows after
+-- SKIP_AFTER seconds and every wait gives up at HARD_TIMEOUT.
 -- The look is review board v7 (qa/canvas/8-loading-screen/v7-3d-flight, owner 2026-12-21): a lit sky picture, clouds
 -- drifting past in depth, the sculpted name with its wings (logo v6; "Keep the title screen text there": it stays up to
 -- the end), one glossy bar with the percent, and the player's own avatar flying the climb in 3D: a copy of their real
 -- character with its real wings in the flight pose, in a ViewportFrame, coming in from far off, weaving nearer and
--- farther, banking into its turns. At 100% it levels out, turns to the camera and flies into it; the screen goes white
--- and the white thins out over the game. Pictures: tools/loading_art.py (ids below).
+-- farther, banking into its turns. At 100% it levels out, turns to the camera and flies into it: a white flash, and behind
+-- it the wall of clouds he has flown into. Pictures: tools/loading_art.py (ids below).
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Scale-only layout, phone and PC.
 local Players = game:GetService("Players")
@@ -26,13 +26,13 @@ local SKIP_AFTER = 8 -- s before SKIP shows
 local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait under the white for a new player's intro flight to take off
 local WINGS_WAIT = 6 -- s after the character to wait for its wings before the flyer is copied without them
-local FADE = 0.6 -- s the white takes to thin out over the game
+local FADE = 0.3 -- s the white flash takes to thin out
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
 local ASSETS: { [string]: string } = { -- tools/loading_art.py, uploaded with tools/ui_upload.py (also in UIAssetIds)
-	sky = "rbxassetid://75521455679890", bankF = "rbxassetid://96737212654403", smallF = "rbxassetid://134148536702549",
-	midF = "rbxassetid://83772284226791", mid = "rbxassetid://77136935389967", big = "rbxassetid://117350908592242",
-	near = "rbxassetid://98228311968691", text = "rbxassetid://138824839099041", wing = "rbxassetid://129272094595907",
+	sky = "rbxassetid://75521455679890", bankF = "rbxassetid://125754120011690", smallF = "rbxassetid://114920802389446",
+	midF = "rbxassetid://121690547014789", mid = "rbxassetid://111607689496650", big = "rbxassetid://86241435092926",
+	near = "rbxassetid://73243432103304", text = "rbxassetid://138824839099041", wing = "rbxassetid://129272094595907",
 	stripes = "rbxassetid://71818470205125", digits = "rbxassetid://117066528869550",
 }
 -- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
@@ -44,7 +44,7 @@ local DIGITS: { [string]: { number } } = {
 }
 local SHAPE: { [string]: number } = { bankF = 145 / 1024, smallF = 93 / 424, midF = 139 / 524, mid = 233 / 900, big = 328 / 1024, near = 257 / 716 } -- height / width
 -- clouds: { picture, place, foot, width, speed } in screen heights. All slide down and to the left, because the player
--- climbs to the right: far ones slow, near ones quick and out of focus
+-- climbs to the right: far ones slow, near ones quick
 local FAR = { { "bankF", 0, 0.80, 1.5, 0.010 }, { "bankF", 1.25, 0.83, 1.6, 0.010 }, { "smallF", 0.2, 0.56, 0.26, 0.016 }, { "smallF", 1.5, 0.62, 0.30, 0.016 }, { "midF", 0.95, 0.66, 0.34, 0.018 } }
 local MID = { { "mid", 0.1, 0.97, 0.62, 0.045 }, { "big", 0.85, 1.03, 0.74, 0.05 }, { "mid", 1.75, 0.98, 0.6, 0.045 } }
 local FRONT = { { "big", -0.2, 1.20, 1.0, 0.11 }, { "big", 1.15, 1.23, 1.1, 0.11 } }
@@ -237,7 +237,9 @@ local artAt: number? = nil
 task.spawn(function()
 	local ids = {}
 	for _, id in ASSETS do
-		table.insert(ids, id)
+		local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
+		im.Image = id
+		table.insert(ids, im)
 	end
 	local done = false
 	task.delay(3, function()
@@ -711,7 +713,7 @@ target = 0.7
 
 -- the hub's assets: the HubIsland model (what has streamed in) and the pictures of the first screen, by the first word of
 -- their name. The windows, cards and films fetch their own paintings: with them it was 57 MB for every player (2026-12-22)
-local FIRST: { [string]: boolean } = { icon = true, letter = true, ui = true, vfx = true, gloss = true, stud = true, stripes = true }
+local FIRST: { [string]: boolean } = { cover = true, icon = true, letter = true, ui = true, vfx = true, gloss = true, stud = true, stripes = true }
 local list: { any } = {}
 local hub = workspace:FindFirstChild("HubIsland")
 if hub then
@@ -756,6 +758,7 @@ if STUDIO then -- Studio QA seam: the workspace attribute QALoadingHold keeps th
 	end
 	target = 1
 end
+local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingReady: the opening film answers that by clearing it
 player:SetAttribute("LoadingReady", true)
 -- the way out: the bar reaches 100%, he flies into the camera and the screen goes white (RUSH_T); SKIP goes white at once
 if not skipped then
@@ -764,26 +767,40 @@ if not skipped then
 	end, 3)
 end
 doneAt = if skipped then os.clock() - RUSH_T + 0.2 else os.clock()
-local whiteBy = (doneAt :: number) + RUSH_T + 0.05
--- a new player's intro flight: hold until it is in the air (the server clears IntroPending as it starts it), so the
--- first thing they see is the sky, not the pad
-local introStop = os.clock() + INTRO_HOLD
-while player:GetAttribute("IntroPending") == true and player:GetAttribute("ActiveState") == "Hub" and not skipped and os.clock() < introStop do
-	task.wait(0.1)
+task.wait((doneAt :: number) + RUSH_T + 0.05 - os.clock())
+-- the screen is white: the wall of clouds takes the place of everything under it, and lives there for as long as the game needs
+-- (owner, 2026-12-22: "The cloud cover / transition isnt animated enough for my liking for when its loading something new")
+render:Disconnect()
+local clouds: any = nil
+if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the require cannot wait
+	safely("clouds", function()
+		clouds = (require :: any)(player:FindFirstChild("PlayerScripts"):FindFirstChild("UI"):FindFirstChild("CloudCover"))
+		clouds.Set(1)
+	end)
+end
+local function clear() -- the white goes; clicks pass through it from here on
+	safely("fade", function()
+		root:Destroy()
+		cover.BackgroundTransparency = 0
+		TweenService:Create(cover, TweenInfo.new(FADE), { BackgroundTransparency = 1 }):Play()
+	end)
+end
+if clouds then
+	clear()
+end
+-- a new player: hold until the opening film runs (Cine/OpeningFilm, it starts once Root is gone) or, without it, until the intro
+-- flight is in the air (the server clears IntroPending as it starts it), so the first thing they see is the sky, not the pad
+local introStop = os.clock() + (if skipped then 1 else INTRO_HOLD)
+while (player:GetAttribute("IntroPending") == true or clouds and newcomer and player:GetAttribute("FilmName") == nil) and player:GetAttribute("ActiveState") == "Hub" and os.clock() < introStop do
+	task.wait()
 end
 if player:GetAttribute("ActiveState") ~= "Hub" then
 	task.wait(0.25) -- the first flight frames move the character and the camera into the sky under the cover
 end
-if os.clock() < whiteBy then
-	task.wait(whiteBy - os.clock())
+if clouds then
+	clouds.Open()
+else -- without the module the white sheet has held until now
+	clear()
+	task.wait(FADE)
 end
-
--- everything under the sheet goes, then the white thins out over the game; clicks pass through it from here on
-render:Disconnect()
-safely("fade", function()
-	root:Destroy()
-	cover.BackgroundTransparency = 0
-	TweenService:Create(cover, TweenInfo.new(FADE), { BackgroundTransparency = 1 }):Play()
-end)
-task.wait(FADE)
 gui:Destroy()

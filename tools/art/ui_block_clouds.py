@@ -5,6 +5,15 @@ sky behind it are one weather. White, so that ImageColor3 can turn them into a s
     ui_cloud_a.png, ui_cloud_b.png   single clouds, 512 x 256
     ui_cloud_bank.png                a sea of cloud, 1024 x 256, solid at its foot; wraps left to right so it tiles
 then python tools/ui_upload.py ui_cloud_a ui_cloud_b ui_cloud_bank
+    ... -- cover [folder]            the clouds that close over the whole screen (src/client/UI/CloudCover, owner 2026-12-22: "isnt animated
+                                     enough for my liking"), default: assets/ui
+    cover_wall.png                   a wall of heaps without a gap, 1024 x 1024, opaque; wraps both ways
+    cover_tear_l.png, cover_tear_r.png   the wall's last tile with its torn edge, for the half on the left and the half on the right; wrap upward
+    cover_a.png, cover_b.png, cover_c.png   big heaps closed all round: a dome 1024 x 768, a tower 768 x 1024, a long bank 1024 x 512
+    cover_mid.png                    two heaps for the middle distance, 512 x 512 each
+    cover_bits.png                   left: one block tumbling, 4 x 4 pictures of a quarter turn, which looks like all of it; right: 2 x 2 scraps
+    cover_shade.png                  soft white shadows, 4 x 2: a falcon and a winged flyer, four pictures of a wing beat each
+then python tools/ui_upload.py cover_wall cover_tear_l cover_tear_r cover_a cover_b cover_c cover_mid cover_bits cover_shade
     ... -- storm [folder]            default: assets/textures/vfx
     sky_storm_a.png, sky_storm_b.png the thunderheads that close the sky over the Zeus Storm (Flight/EventArrival BANK, TOWER, ROLL, SHELF),
                                      lit from their right by the strike; then python tools/vfx_upload.py"""
@@ -14,15 +23,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Euler, Matrix, Vector  # noqa: E402
 
-from blockkit import ortho  # noqa: E402
+from blockkit import _box, ortho  # noqa: E402
 import film_clouds as C  # noqa: E402
 import studlib as S  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-STORM = "storm" in ARGS
-OUT = next((a for a in ARGS if a != "storm"), os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", *(("textures", "vfx") if STORM else ("ui",))))
+STORM, COVER = "storm" in ARGS, "cover" in ARGS
+OUT = next((a for a in ARGS if a not in ("storm", "cover")), os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", *(("textures", "vfx") if STORM else ("ui",))))
 SOFT = ((178, 190, 246), (222, 231, 255), (232, 238, 255), (255, 255, 255))
 FAR = ((150, 170, 240), (184, 204, 250), (196, 214, 252), (226, 236, 255))      # the row behind
 SEED = [int(q) for q in os.environ.get("SEEDS", "5,9").split(",")]
@@ -102,8 +111,204 @@ def thunderheads():
         shot(name, (w / 20, 0, -h / 20), w / 10, w, h)
 
 
+def loose(heap):
+    """the blocks of a heap as they lie in each other: only a picture is taken of them, so they need not be fused"""
+    V, F, K, N = [], [], [], []
+    for c, size, R, bev, tone, taper in heap.blocks:
+        v, n, f = _box(size, bev, taper)
+        w = np.array([R @ Vector(q) + c for q in v])
+        z0, z1 = w[:, 2].min(), w[:, 2].max()
+        tone = tone or heap.tone
+        lo, hi = [np.array(q, float) for q in (tone(c, z0, z1) if callable(tone) else tone)]
+        F += [[k + len(V) for k in q] for q in f]
+        V += list(w)
+        K += [lo + (hi - lo) * (q[2] - z0) / (z1 - z0) for q in w]
+        N += [R @ Vector(q) for q in n]
+    return np.array(V), F, np.array(K), np.array(N)
+
+
+def pixels(name, fn):
+    """rewrites a finished picture: fn takes and gives rows of straight RGBA, 0 to 1, the first row at the bottom"""
+    im = bpy.data.images.load(os.path.join(OUT, name + ".png"), check_existing=False)
+    im.alpha_mode = "CHANNEL_PACKED"
+    w, h = im.size
+    a = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(a)
+    im.pixels.foreach_set(np.clip(fn(a.reshape(h, w, 4)), 0, 1).astype(np.float32).ravel())
+    im.filepath_raw, im.file_format = os.path.join(OUT, name + ".png"), "PNG"
+    im.save()
+
+
+def blur(a, r):
+    """three box blurs of a plane, which add up to a round one"""
+    for _ in range(3):
+        for ax in (0, 1):
+            c = np.cumsum(np.concatenate([np.zeros_like(a.take([0], ax)), np.pad(a, [(r, r) if k == ax else (0, 0) for k in (0, 1)])], ax), ax, np.float64)
+            n = a.shape[ax]
+            a = (c.take(range(2 * r + 1, n + 2 * r + 1), ax) - c.take(range(n), ax)) / (2 * r + 1)
+    return a
+
+
+def shadowed(a):
+    """a soft shade behind a heap: white clouds before white clouds were one white field without it"""
+    w = a.shape[1]
+    s = blur(np.roll(a[..., 3], -w // 60, 0), w // 45) * .5
+    al = a[..., 3] + s * (1 - a[..., 3])
+    rgb = (a[..., :3] * a[..., 3:] + np.array((.36, .42, .78)) * (s * (1 - a[..., 3]))[..., None]) / np.maximum(al, 1e-4)[..., None]
+    return np.dstack([rgb, al])
+
+
+def billow(p, x, y, z, s, out, front=4, crumbs=3):
+    """a big block with others nearly as big sunk into its sides, so they are one stepped mass as in our cumulus, and crumbs at its edge"""
+    r = p.r
+    p.put(x, y, z, s)
+    turn = r.uniform(0, 7)
+    for i in range(front):
+        a, k = turn + i * 6.283 / front + r.uniform(-.3, .3), r.uniform(.6, .76)
+        dx, dz = np.cos(a), np.sin(a)
+        m = s * .5 * r.uniform(.72, .9) / max(abs(dx), abs(dz))
+        p.put(x + dx * m + out[0] * s * .08, y - s * r.uniform(.02, .3), z + dz * m + out[1] * s * .08, s * k)
+    for i in range(crumbs):
+        a, k = turn + 1 + i * 2.39996, r.uniform(.24, .36)
+        dx, dz = np.cos(a), np.sin(a)
+        m = s * r.uniform(.5, .58) / max(abs(dx), abs(dz))
+        p.put(x + dx * m, y - s * r.uniform(-.1, .34), z + dz * m, s * k)
+
+
+BOLD = (("key", 2.3, (.3, .5, -1), (1, 1, 1)), ("fill", .4, (-.5, 1, .1), (1, 1, 1)))      # large on the screen, they need more light and shade than a small cloud
+
+
+def cover():
+    C.Pile.mesh = lambda self: loose(self.h)
+    # ---- the wall: billows as thick as they come, none on another; what crosses an edge comes in again on the other side
+    r = np.random.default_rng(12)
+    spots = []
+    for size in (31, 31, 30, 25, 25, 24, 24, 19, 19, 18, 18, 18, 15, 15, 15, 15, 15):
+        best, far = None, -1
+        for _ in range(400):                                     # the freest of many places
+            q = r.uniform(0, W, 2)
+            d = min([np.hypot(*((q - o[:2] + W / 2) % W - W / 2)) - .5 * (o[2] + size) for o in spots] or [0])
+            if d > far:
+                best, far = q, d
+        spots.append((*best, size))
+    heaps = []                                                   # { its middle, its size, its mesh }, those behind come last
+    for i, (x, z, size) in enumerate(spots):
+        p = C.Pile(C.air(SOFT, size * 1.7, z - size * .9, 1.3), 200 + i, tilt=7, bevel=.17)
+        billow(p, x, (9 if size > 28 else 2 if size > 20 else -5) + r.uniform(-3, 3), z, size, (r.uniform(-.5, .5), .5), 5, 2)
+        heaps.append((x, size, p.mesh()))
+    for k in range(4):
+        for j in range(4):
+            p = C.Pile(((150, 166, 236), (188, 204, 250)), 300 + k + 4 * j, tilt=9, bevel=.17)
+            p.put((k + .5) * W / 4, 34, (j + .5) * W / 4, 29)
+            heaps.append(((k + .5) * W / 4, 29, p.mesh()))
+    edge = []                                                    # the billows that make the torn edge: { how far out, how high, size }
+    for i, (out, size) in enumerate(((.27, 21), (.2, 26), (.31, 17), (.22, 24), (.3, 19), (.19, 25), (.28, 20))):
+        p = C.Pile(C.air(SOFT, size * 1.7, -size * .9, 1.3), 260 + i, tilt=8, bevel=.17)
+        billow(p, 0, 12 - i % 3 * 6, 0, size, (0, .5), 5, 3)
+        edge.append((out * W, (i + .3) * W / 7, p.mesh()))
+    # whole; and its last tile to the left and to the right: the heaps that reach no further than the tear, and the edge over them
+    for name, side in (("cover_wall", 0), ("cover_tear_l", 1), ("cover_tear_r", -1)):
+        stage(BOLD, (.72, .8, 1, .56))
+        for x, size, mesh in heaps:
+            for k in range(-1, 2):
+                reach = side * (x + k * W - W / 2) + size * .75  # how far it stands out past the middle of the picture
+                for j in range(-1, 2):
+                    if not side or reach < W * (.4 if size == 29 else .3):      # the blocks behind stand further out: no hole up to there
+                        show(mesh, (k * W, 0, j * W))
+        for out, z, mesh in edge if side else ():
+            for j in range(-1, 2):
+                show(mesh, (W / 2 + side * out, 0, z + j * W))
+        shot(name, (W / 2, 0, W / 2), W, 1024, 1024)
+        if not side:
+            pixels(name, lambda a: np.dstack([a[..., :3] * a[..., 3:] + np.array((.62, .69, .95)) * (1 - a[..., 3:]), np.ones(a.shape[:2])]))
+    # ---- the big heaps, closed all round: { x, z, size }, the first ones behind
+    for name, w, h, seed, crowd in (
+        ("cover_a", 1024, 768, 21, ((2, 20, 30), (-20, 11, 27), (23, 9, 28), (0, -2, 34), (-38, -5, 19), (41, -7, 17), (-21, -13, 26), (22, -14, 25))),
+        ("cover_b", 768, 1024, 34, ((3, 34, 24), (-6, 17, 29), (14, 14, 22), (4, -3, 33), (-18, -8, 20), (22, -12, 20), (-8, -26, 30), (15, -30, 27))),
+        ("cover_c", 1024, 512, 47, ((8, 9, 23), (-14, 8, 21), (-3, -2, 28), (25, 0, 24), (-28, -1, 22), (42, -5, 16), (-44, -4, 15), (12, -8, 19)))):
+        stage(BOLD, (.72, .8, 1, .56))
+        lo, hi = min(q[1] - q[2] * .7 for q in crowd), max(q[1] + q[2] * .7 for q in crowd)
+        p = C.Pile(C.air(SOFT, hi - lo, lo, 1.3), seed, tilt=7, bevel=.17)
+        for i, (x, z, s) in enumerate(crowd):
+            billow(p, x, -4 * i, z, s, (x / 26, .35 + z / 40), 4, 4 if s < 25 else 2)
+        show(p.mesh(), (0, 0, 0))
+        fit(name, w, h)
+    # ---- the middle distance
+    stage(BOLD, (.72, .8, 1, .56))
+    for i, crowd in enumerate((((3, 9, 15), (0, -2, 20), (-12, -5, 13), (12, -7, 13)), ((-9, 4, 15), (4, 1, 20), (-6, -8, 14), (15, -5, 12)))):
+        p = C.Pile(C.air(SOFT, 36, -17, 1.3), 60 + i, tilt=7, bevel=.17)
+        for k, (x, z, s) in enumerate(crowd):
+            billow(p, x, -3 * k, z, s, (x / 14, .4 + z / 20), 4, 3)
+        show(p.mesh(), (W / 4 + i * W / 2, 400 * i, 0))
+    shot("cover_mid", (W / 2, 0, 0), W * 1.06, 1024, 512)
+    pixels("cover_mid", shadowed)
+    # ---- one block tumbling, and scraps
+    stage(BOLD, (.72, .8, 1, .56))
+    tilt = Euler((np.radians(24), np.radians(31), 0)).to_matrix()
+    for k in range(16):
+        p = C.Pile(((176, 188, 244), (255, 255, 255)), 1, bevel=.17)
+        p.h.add((0, 0, 0), (7.4, 7.4, 7.4), [np.degrees(q) for q in (tilt @ Euler((0, 0, np.radians(90 * k / 16))).to_matrix()).to_euler()])
+        show(p.mesh(), (12.8 * (k % 4 + .5), 60 * k, 25.6 - 12.8 * (k // 4 + .5)))
+    for k in range(4):
+        p = C.Pile(C.air(SOFT, 20, -9, 1.4), 80 + k, tilt=22, bevel=.17)
+        for i in range(8):
+            a, far = i * 2.4 + k, (2.6 * i ** .62)
+            p.put(far * np.cos(a) * 1.25, far * np.sin(a) * .5, far * np.sin(a) * .8, (8.5, 6.4, 6, 5, 4.2, 3, 2.3, 1.8)[i])
+        show(p.mesh(), (51.2 + 25.6 * (k % 2 + .5), 1200 + 60 * k, 25.6 - 25.6 * (k // 2 + .5)))
+    shot("cover_bits", (W / 2, 0, 0), W, 1024, 512)
+    shades()
+
+
+def fit(name, w, h):
+    """a picture round everything in the scene, with room for the shade behind it"""
+    v = np.concatenate([[o.matrix_world @ q.co for q in o.data.vertices] for o in bpy.context.scene.objects if o.type == "MESH"])
+    lo, hi = v.min(0), v.max(0)
+    a = 1.1 * max((hi[0] - lo[0]) / w, (hi[2] - lo[2]) / h)       # studs a pixel
+    shot(name, ((lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2), a * max(w, h), w, h)
+    pixels(name, shadowed)
+
+
+def shades():
+    """who flies past behind the wall, seen from behind: a falcon and a flyer of blocks with the first wings"""
+    stage()
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for k in range(8):
+        have = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(root, "assets", "models", *(("SculptPets", "DawnFalcon.glb") if k < 4 else ("VoxelWings", "FeatherStarter.glb"))))
+        new = [o for o in bpy.data.objects if o not in have]
+        if k >= 4:
+            p = C.Pile(((0, 0, 0), (0, 0, 0)), 1, tilt=0, bevel=.17)
+            for c, size in (((0, 0, 3.1), (1.35, 1.2, 1.35)), ((0, 0, 1.2), (2, 1, 2.1)), ((-1.45, 0, 2.6), (.85, 1, 2.5)), ((1.45, 0, 2.6), (.85, 1, 2.5)), ((-.52, 0, -.95), (.9, 1, 2.2)), ((.52, 0, -.75), (.9, 1, 1.8))):
+                p.h.add(c, size)
+            new.append(show(p.mesh(), (0, 0, 0)))
+        at = bpy.data.objects.new("at", None)
+        bpy.context.scene.collection.objects.link(at)
+        turn = np.radians(((78, 38, -2, 38) if k < 4 else (30, 4, -26, 4))[k % 4])   # up, coming down, down, going up
+        for o in new:
+            n, side = o.name.split(".")[0], 0
+            if k < 4:
+                side = 0 if o.parent in new and o.parent.name.startswith("Wing") else 1 if n == "WingL" else -1 if n == "WingR" else 0
+            else:
+                side = 1 if n.endswith("L") else -1 if n.endswith("R") else 0
+            if side:
+                o.matrix_world = Matrix.Rotation(-side * turn * (1.35 if "Outer" in n else 1), 4, "Y") @ o.matrix_world if k >= 4 else o.matrix_world @ Matrix.Rotation(-side * turn, 4, "Y")
+        bpy.context.view_layer.update()
+        for o in new:
+            if o.parent not in new:
+                m = o.matrix_world.copy()
+                o.parent = at
+                o.matrix_world = m
+        at.location = (25.6 * (k % 4 + .5), 80 * k, 12.8 - 25.6 * (k // 4) - (7 if k < 4 else 1))
+        at.scale = (2.3, 2.3, 2.3) if k < 4 else (1.9, 1.9, 1.9)
+    shot("cover_shade", (W / 2, 0, 0), W, 512, 256)
+    pixels("cover_shade", lambda a: np.dstack([np.ones(a.shape[:2] + (3,)), blur(a[..., 3], 2)]))
+
+
 if STORM:
     thunderheads()
+    raise SystemExit
+if COVER:
+    cover()
     raise SystemExit
 
 # one tall cloud with a lower one leaning on each side: broad at its foot, nothing hanging loose at its ends

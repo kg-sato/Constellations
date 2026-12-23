@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
@@ -49,8 +50,8 @@ FXKit.T = {
 	glow = tex("vfx_glow"),
 	ring = tex("vfx_ring"),
 	-- Day 7
-	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball (OneShot)
-	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff (OneShot)
+	burst = tex("vfx_burst_fb"), -- 4x4 flipbook ball of light, bright blocks thrown out of it (OneShot)
+	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook puff of block cloud (OneShot)
 	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring (OneShot)
 	-- strips for Beams and Trails: the length runs down the picture, so these are the turned ones
 	bolt = tex("vfx_bolt_long"),
@@ -61,10 +62,10 @@ FXKit.T = {
 	ember = tex("vfx_ember"),
 	-- Day 8
 	twinkle = tex("vfx_twinkle_fb"), -- 4x4 flipbook four-point sparkle (Loop)
-	flame = tex("vfx_flame_fb"), -- 4x4 flipbook flame lick (Loop)
+	flame = tex("vfx_flame_fb"), -- 4x4 flipbook flame lick of blocks (Loop)
 	lightning = tex("vfx_lightning_fb"), -- 4x4 flipbook electric spark (Loop / Random)
 	wisp = tex("vfx_wisp"), -- tall soft wisp with an S-curved core line
-	dust = tex("vfx_dust"), -- soft noisy puff, lit top left
+	dust = tex("vfx_dust"), -- a small block cloud
 	bubble = tex("vfx_bubble"),
 	feather = tex("vfx_feather"),
 	petal = tex("vfx_petal"),
@@ -73,7 +74,7 @@ FXKit.T = {
 	gear = tex("vfx_gear"),
 	rune = tex("vfx_rune_ring"), -- flat summoning circle
 	vortex = tex("vfx_vortex"),
-	nebula = tex("vfx_nebula"), -- cloudy cosmic puff with star specks
+	nebula = tex("vfx_nebula"), -- a soft bank of gas with blocks in its bright heart
 	rain = tex("vfx_raindrop"), -- thin streak, bright head at the bottom
 	trail = tex("vfx_trail_long"), -- Trail / Beam strip, bright at its top, which lies at the moving end (Attachment0 of a Beam)
 	godray = tex("vfx_godray"), -- Beam strip: soft rays
@@ -562,6 +563,21 @@ function FXKit.play(b: Burst, cf: CFrame, color: Color3?, scale: number?, reduce
 		end
 	end
 	return total
+end
+
+-- pictures (ids or instances) are in memory when this returns. A bare id string has no type and is always refused (measured 2026-12-22),
+-- so each goes into an ImageLabel
+function FXKit.load(list: { any })
+	local out: { Instance } = {}
+	for _, v in list do
+		if type(v) == "string" then
+			local im = Instance.new("ImageLabel")
+			im.Image = v
+			v = im
+		end
+		table.insert(out, v)
+	end
+	pcall(ContentProvider.PreloadAsync, ContentProvider, out)
 end
 
 return FXKit

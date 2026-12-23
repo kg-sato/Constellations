@@ -1,7 +1,7 @@
 """sky_props (Day 3): stepped stud-voxel corridor props, Thunder Spire (section 3), Starlight Orbit (section 4) and two
 mega distant silhouettes; later Mars Magma Core (7), Saturnian Ice Rings (8) and Cyber Mothership (9), three props and a
 mega each; Day 17 Event Horizon (10), Mount Olympus (11) and Astral Pantheon (12), four props and a mega each (SignRing
-in four zodiac variants); Day 18 Chrono Sanctum (13) and World Tree (14), four props and a mega each. Headless Blender
+in four zodiac variants; Olympus' LaurelCloud is a heap of blocks from corridor_clouds.py since 2026-12-22); Day 18 Chrono Sanctum (13) and World Tree (14), four props and a mega each. Headless Blender
 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/sky_props.py -- [Name ...] [views]
@@ -1191,7 +1191,7 @@ def BlackHoleMega():
 
 OLYMPUS = {"Marble": (244, 240, 230), "MarbleD": (210, 202, 190), "Stone": (226, 214, 194), "StoneD": (194, 180, 160),
            "StoneL": (238, 232, 218), "Gold": (255, 206, 70), "GoldD": (226, 162, 52), "Cypress": (46, 96, 60),
-           "CypressD": (32, 72, 46), "Bark": (120, 88, 66), "Laurel": (190, 220, 90), "LaurelD": (120, 164, 62),
+           "CypressD": (32, 72, 46), "Bark": (120, 88, 66),
            "Cloud": (255, 232, 190), "CloudD": (246, 206, 150), "Snow": (250, 250, 255)}
 OLYMPUS_ISLE = {"GrassA": "Marble", "GrassB": "StoneL", "DirtA": "Stone", "DirtB": "StoneD", "DirtC": "Stone",
                 "RockA": "StoneD", "RockB": "MarbleD"}
@@ -1274,36 +1274,6 @@ def BoltPillar():
     t.ell("Gold", (0, 0, 25.4), (2.4, 2.4, 2.4), flat=True)
     path(t, "Glow", ((1.6, 0, 26.2), (5, 0, 24), (3.6, 0, 19), (7, 0, 14.5), (5.4, 0, 9), (8.6, 0, 4), (6.6, 0, -1.5),
                      (8.2, 0, -5.5)), 0.65, 0.45)
-    p.prune()
-    return p
-
-
-@prop(11, None)
-def LaurelCloud():
-    """a small golden cumulus puff (flat base, warmer underside) with an upright laurel wreath over its crown: two leafy
-    branches curving up from a gold knot at the bottom to an open top, the knot's ribbon tails trailing into the puff"""
-    p = P(OLYMPUS)
-    c = p.grid(1.0)
-    for cc, rr in (((-6.5, 0, 0.5), (5.2, 4.6, 4.4)), ((0, 0.4, 2), (6, 5.2, 5.6)), ((6.5, -0.4, 0.6), (5, 4.4, 4.6)),
-                   ((-2.5, -2.8, 0.4), (3.8, 3.2, 3.6)), ((3, 2.8, 0.8), (3.8, 3.4, 3.8)),
-                   ((-10.5, 0.5, -0.4), (2.8, 2.8, 2.6)), ((10.4, 0, -0.2), (2.8, 2.6, 2.6))):
-        c.ell("Cloud", cc, rr, flat=True)
-    c.carve(lambda x, y, z: z < -1.5)
-    c.paint("CloudD", lambda x, y, z: z < 0)
-    w = p.grid(0.5)
-    oz, R = 13.0, 5.0  # wreath centre height and radius (in the XZ plane, facing front)
-    for side in (-1, 1):
-        th = [math.radians(-75 + 22.5 * i) for i in range(7)]  # from the knot round to 60 degrees: open at the top
-        path(w, "LaurelD", [(side * R * math.cos(a), 0, oz + R * math.sin(a)) for a in [-math.pi / 2] + th], 0.5, 0.4)
-        for i, a in enumerate(th):
-            b = Vector((side * R * math.cos(a), 0, oz + R * math.sin(a)))
-            rad, tan = Vector((side * math.cos(a), 0, math.sin(a))), Vector((-side * math.sin(a), 0, math.cos(a)))
-            w.cap("Laurel" if i % 2 == 0 else "LaurelD", b, b + 2.4 * (0.6 * rad + 0.8 * tan), 0.8, 0.35, flat=True)
-            w.cap("LaurelD" if i % 2 == 0 else "Laurel", b, b + 2.1 * (-0.55 * rad + 0.85 * tan), 0.7, 0.3, flat=True)
-    w.ell("Gold", (0, 0, oz - R), (1.3, 1.0, 1.1), flat=True)
-    path(w, "Gold", ((0, 0, oz - R), (-1.4, -0.4, oz - R - 1.8), (-1.8, -0.4, oz - R - 3.2)), 0.55, 0.4)
-    path(w, "Gold", ((0, 0, oz - R), (1.3, 0.4, oz - R - 2.0), (2.0, 0.4, oz - R - 3.4)), 0.55, 0.4)
-    clip(w, c)
     p.prune()
     return p
 

@@ -1,6 +1,6 @@
 {
  "FlatCumulus": {
-  "tris": 466,
+  "tris": 530,
   "size": [
    21.6,
    8.4,
@@ -20,7 +20,7 @@
   "section": 1
  },
  "LayeredDeck": {
-  "tris": 360,
+  "tris": 414,
   "size": [
    35.2,
    8.0,
@@ -40,7 +40,7 @@
   "section": 1
  },
  "WispyRibbon": {
-  "tris": 250,
+  "tris": 282,
   "size": [
    33.0,
    4.4,
@@ -60,7 +60,7 @@
   "section": 1
  },
  "StormAnvil": {
-  "tris": 626,
+  "tris": 666,
   "size": [
    25.6,
    17.6,
@@ -1038,5 +1038,13 @@
   },
   "glow_color": null,
   "section": "primitive"
+ },
+ "LaurelCloud": {
+  "tris": 1962,
+  "size": [
+   26.0,
+   21.5,
+   12.0
+  ]
  }
 }

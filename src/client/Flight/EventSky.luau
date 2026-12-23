@@ -8,10 +8,9 @@
 -- grades the world to match. All of it goes back when the event ends. Zeus Storm adds a sky flash with a cyan
 -- lightning bolt ahead every 3-8 s (both off with ReducedMotion). Apart from those two holds it never touches the
 -- Lighting / Atmosphere values LightingFx tweens per zone.
--- Day 4: the same module also owns the six section skies. Every section has its own painted skybox
--- (tools/section_sky.py: Breeze Valley day sky with islands, Rainbow Cloudlands pastel castles and rainbow arcs,
--- Thunder Spire storm eye, Starlight Orbit planet limb and aurora, Lunar Crater giant moon, Zodiac Nebula), its own
--- colour grade and an afternoon clock of its own; the hub wears section 1's. SetSection(zoneId) swaps them behind a
+-- Day 4: the same module also owns the section skies. Every section has its own skybox (tools/section_sky.py; since
+-- 2026-12-22 clouds, ground and planets of blocks, the owner: "Make sure that the artstyle for everything is the same"),
+-- its own colour grade and an afternoon clock of its own; the hub wears section 1's. SetSection(zoneId) swaps them behind a
 -- short bright flash at the gate (a dip on the way back to the hub). A running sky event still wins: the section
 -- look waits under it and returns when the event ends. The next section's faces are preloaded on entry.
 -- Day 8 (Flight/FXKit): once vfx_bolt is uploaded the Zeus Storm strike is drawn as crawling bolt-textured Beams on one
@@ -20,7 +19,6 @@
 -- 2026-12-21 (owner: "remake most if not all of the animations"): an event comes in through Flight/EventArrival, which calls
 -- for the swap at its hit; the dip is for Reduced Motion, Fewer Effects, late joiners and the way back. In the hub it is a
 -- film (Cine/EventFilm). Any other film has a sky of its own, so a change waits for its end.
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -47,40 +45,40 @@ local ATMO: { [string]: { [string]: any } } = {
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 -- assets/sky_events (tools/section_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
-	Solar = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
-	Storm = { "76519367656828", "122401322526615", "78103545226863", "87901393993714", "133084166286673", "81009579959682" },
-	Eclipse = { "130514260200641", "76922512276317", "94858148571152", "85967115026730", "119721482286014", "130675745626631" },
+	Solar = { "135113879015412", "85104697241132", "85929242430449", "90495922269016", "103584616939325", "119579025973269" },
+	Storm = { "79335792107528", "132464734314032", "109473956085059", "107322670670947", "102150363985612", "133554378300535" },
+	Eclipse = { "130262039824717", "110775868425458", "96953798254481", "89876374011907", "113522414045294", "134604602530246" },
 }
 -- Day 4 section skies (tools/section_sky.py, uploaded by tools/section_sky_upload.py; ids in assets/uploads.json);
 -- order Bk Dn Ft Lf Rt Up. Clock: every custom skybox needs a daytime clock (the engine darkens it at night), so each
 -- section holds its own afternoon hour for a different sun angle. Look = the colour grade over the zone's lighting.
 local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [string]: any } } } = {
 	{ Name = "BreezeValley", Clock = 13.5, Look = { TintColor = Color3.fromRGB(255, 255, 255), Brightness = 0, Contrast = 0.02, Saturation = 0.06 },
-		Sky = { "102646584301247", "122170344954617", "108952584209656", "125524465803578", "88978261822122", "73646435967048" } },
+		Sky = { "131690537424356", "140414775412101", "116090341818241", "106067600926606", "77712269256846", "127554743365544" } },
 	{ Name = "RainbowCloudlands", Clock = 14.5, Look = { TintColor = Color3.fromRGB(255, 246, 252), Brightness = 0.02, Contrast = 0.02, Saturation = 0.1 },
-		Sky = { "70743768091620", "119715478140870", "96520957497240", "82690339965546", "76142749110551", "99810374139379" } }, -- the films' Candy: clouds of blocks
+		Sky = { "99252007787111", "79369626158513", "119750385632262", "91753035817803", "95593985809856", "89841749822734" } },
 	{ Name = "ThunderSpire", Clock = 15.5, Look = { TintColor = Color3.fromRGB(226, 232, 255), Brightness = -0.04, Contrast = 0.12, Saturation = -0.04 },
-		Sky = { "103216517572406", "109361142013630", "85472402054405", "82986939316858", "136464387862610", "74310126293214" } },
+		Sky = { "87960461994465", "108934467482555", "78593844977199", "138752133105746", "77962300202025", "110497976601912" } },
 	{ Name = "StarlightOrbit", Clock = 12, Look = { TintColor = Color3.fromRGB(224, 232, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.04 },
-		Sky = { "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" } },
+		Sky = { "139715925414616", "123945138277297", "94022188178205", "93804296172355", "108877999143311", "72642735739392" } },
 	{ Name = "LunarCrater", Clock = 10.5, Look = { TintColor = Color3.fromRGB(226, 230, 255), Brightness = -0.03, Contrast = 0.12, Saturation = -0.06 },
-		Sky = { "111504294427364", "138812003300977", "136018210753245", "106314906501938", "133966636020269", "100967476698804" } },
+		Sky = { "70702829844126", "83465928597667", "94843145047439", "93097677591902", "98175553013145", "88414355294124" } },
 	{ Name = "ZodiacNebula", Clock = 15, Look = { TintColor = Color3.fromRGB(246, 226, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.12 },
-		Sky = { "98205891871968", "108760813343912", "117995723293357", "103004671077982", "80000656589786", "75030634430255" } },
+		Sky = { "108729495086346", "135662973678469", "70817470537503", "98978660238568", "95172885940524", "125877135014798" } },
 	-- Day 16: sections 7-9 (tools/section_sky.py)
 	{ Name = "MarsMagmaCore", Clock = 16.5, Look = { TintColor = Color3.fromRGB(255, 234, 222), Brightness = 0, Contrast = 0.1, Saturation = 0.08 },
-		Sky = { "123799823674299", "126155836945346", "135959608204941", "128544996624640", "102594745107208", "84793969280952" } },
+		Sky = { "119469557035675", "87224906901737", "121562046441659", "88338944833451", "81826652795492", "114342518050261" } },
 	{ Name = "SaturnianIceRings", Clock = 11.5, Look = { TintColor = Color3.fromRGB(228, 240, 255), Brightness = -0.01, Contrast = 0.1, Saturation = 0.04 },
-		Sky = { "70495371395318", "104904930538481", "127688514423167", "123299945993704", "124506856207032", "131351526650326" } },
+		Sky = { "85738857831502", "75091868671987", "92025312488210", "93929845819438", "110904535288788", "73070737047904" } },
 	{ Name = "CyberMothership", Clock = 13, Look = { TintColor = Color3.fromRGB(240, 228, 255), Brightness = -0.02, Contrast = 0.12, Saturation = 0.12 },
-		Sky = { "127796745054630", "115192802383283", "100655081726493", "105470712870457", "95718219914161", "96271841051960" } },
+		Sky = { "77330512796875", "77703455500315", "115991343462216", "111878681723615", "106897089845620", "122128179513850" } },
 	-- Day 17: sections 10-12 (tools/section_sky.py)
 	{ Name = "EventHorizon", Clock = 14, Look = { TintColor = Color3.fromRGB(236, 226, 255), Brightness = -0.05, Contrast = 0.16, Saturation = 0.06 },
-		Sky = { "108960450630063", "139483068768923", "71803284986569", "98119197101230", "121587389769009", "97352743021634" } },
+		Sky = { "105236091738192", "79540351398457", "93210507481931", "137750507610213", "119343909019257", "120712970254461" } },
 	{ Name = "MountOlympus", Clock = 9.5, Look = { TintColor = Color3.fromRGB(255, 250, 236), Brightness = 0.03, Contrast = 0.04, Saturation = 0.08 },
-		Sky = { "107765516127435", "127326203146449", "139624147352354", "93064457910715", "110615751573598", "76117144394972" } },
+		Sky = { "139458337823571", "112400740874631", "138097232916803", "79744772439617", "79574932369136", "84046744393215" } },
 	{ Name = "AstralPantheon", Clock = 12.5, Look = { TintColor = Color3.fromRGB(226, 244, 248), Brightness = -0.03, Contrast = 0.12, Saturation = 0.06 },
-		Sky = { "136465507085835", "127312588760525", "106175737164544", "127476098297466", "123826639570403", "87628071600555" } },
+		Sky = { "106371105781476", "111366352914967", "125863215081117", "79400512279377", "121793854184569", "117256632217115" } },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
@@ -279,9 +277,7 @@ function EventSky.Start(State: any)
 			for _, id in ids do
 				table.insert(list, "rbxassetid://" .. id)
 			end
-			pcall(function()
-				ContentProvider:PreloadAsync(list)
-			end)
+			FXKit.load(list)
 		end)
 	end
 

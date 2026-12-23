@@ -125,14 +125,14 @@
   "time": "2026-12-14 09:52"
  },
  "FlatCumulus": {
-  "assetId": "140604882614541",
+  "assetId": "91370897973247",
   "kind": "CorridorProp",
-  "time": "2026-12-14 09:52"
+  "time": "2026-12-22 22:00"
  },
  "LayeredDeck": {
-  "assetId": "103489877575002",
+  "assetId": "127401856820728",
   "kind": "CorridorProp",
-  "time": "2026-12-14 09:52"
+  "time": "2026-12-22 22:00"
  },
  "LunarAsteroid": {
   "assetId": "135368275035627",
@@ -165,9 +165,9 @@
   "time": "2026-12-14 09:53"
  },
  "StormAnvil": {
-  "assetId": "130469247702967",
+  "assetId": "121574491430271",
   "kind": "CorridorProp",
-  "time": "2026-12-14 09:53"
+  "time": "2026-12-22 22:00"
  },
  "TieredIsle": {
   "assetId": "89440124664193",
@@ -180,9 +180,9 @@
   "time": "2026-12-14 09:54"
  },
  "WispyRibbon": {
-  "assetId": "106283911213366",
+  "assetId": "114934053334261",
   "kind": "CorridorProp",
-  "time": "2026-12-14 09:54"
+  "time": "2026-12-22 22:00"
  },
  "Pickup_FallenStar": {
   "assetId": "74392889790745",
@@ -318,5 +318,10 @@
   "assetId": "111868745856156",
   "kind": "CorridorProp",
   "time": "2026-12-16 19:18"
+ },
+ "LaurelCloud": {
+  "assetId": "124583401709395",
+  "kind": "CorridorProp",
+  "time": "2026-12-23 02:35"
  }
 }

@@ -1,5 +1,6 @@
 """sky_props2 (Day 9 art pass): stepped voxel versions of the corridor props that were still smooth or faceted, under the
-same asset names, sizes and front, so the builders need no change. Headless Blender 4.3 only.
+same asset names, sizes and front, so the builders need no change. The clouds are block heaps of their own
+(corridor_clouds.py). Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/sky_props2.py -- [Name ...] [views]
 
@@ -21,48 +22,6 @@ prop = P.prop
 # near-white ramps (dark, underside, sides, top): the builders multiply them with a section tint
 CLOUD = {"Hi": [(170, 182, 222), (206, 214, 240), (240, 245, 254), (255, 255, 255)],
          "Lo": [(150, 162, 208), (176, 188, 226), (214, 222, 244), (244, 248, 255)]}
-
-
-def cloud(s, puffs, pal=None, low=0.0, top=None):
-    """flat-based cluster of stepped puffs: the bottom layer (below `low`) takes the cooler tone"""
-    p = P.P(pal or CLOUD)
-    g = p.grid(s)
-    for x, y, z, rx, ry, rz in puffs:
-        g.ell("Hi", (x, y, z), (rx, ry, rz), flat=True)
-    g.carve(lambda x, y, z: z < 0 or (top is not None and z > top))
-    g.paint("Lo", lambda x, y, z: z < low)
-    return p
-
-
-@prop(1, None)
-def FlatCumulus():
-    return cloud(1.2, [(-6, 0, 0, 4.6, 4, 4.2), (-2, 1, 3, 4.4, 4, 4.4), (2.4, -0.4, 3, 4.6, 4.4, 5.8), (7, 0.4, 0, 3.6, 3.8, 4.6),
-                       (0, 0, 0, 8.6, 5.2, 2.6), (-3.6, -2.6, 1, 3, 2.8, 3.4), (4.6, -3, 0.6, 3, 2.6, 3.4)], low=1.2)
-
-
-@prop(1, None)
-def LayeredDeck():
-    return cloud(1.6, [(-11, 0, 0, 7.4, 6, 2.6), (3, 1, 0, 15, 8, 2.4), (-4, -3, 0, 8, 6, 2.4), (-8, 0, 2, 4.8, 4.4, 4), (-2, 2, 2, 5, 4.6, 3.4),
-                       (4, 0, 2, 5.6, 5, 6), (11.6, 0.6, 1.6, 4.4, 4.2, 3.6)], low=1.6)
-
-
-@prop(1, None)
-def WispyRibbon():
-    return cloud(1.1, [(-12, 1.6, 0, 5.2, 2, 1.5), (-5, 0.4, 0, 6.2, 3.4, 2.4), (3, -1, 0, 7, 3.8, 2.6), (11, 0.8, 0, 6, 2.6, 1.5),
-                       (-3, 0, 1.2, 3, 2.2, 2.2), (4, -0.8, 1.2, 3.4, 2.4, 2.9)], low=1.1)
-
-
-@prop(3, None)
-def StormAnvil():
-    """dark cumulonimbus: stepped base, a column, a wide flat anvil; a cyan seam of charged cells under the anvil"""
-    p = cloud(1.6, [(-6, 0, 2, 6.4, 5.6, 4.6), (5.4, -1.6, 2, 6.4, 5.6, 5), (0, 3, 2, 5.6, 5, 4.4), (0, 0, 6, 5.6, 4.8, 6), (0, 0, 12.4, 12.8, 8, 2.6),
-                    (-7, 1, 13, 5, 5, 3.2), (0, -1, 13.4, 5.4, 6, 4.2), (7, 0.6, 13, 5, 5.4, 3.4), (-2, 5, 12.6, 4, 3.6, 2.6)], low=4.0,
-              pal={"Hi": [(64, 62, 106), (84, 82, 134), (120, 120, 170), (158, 160, 202)],
-                   "Lo": [(44, 42, 80), (58, 56, 100), (88, 88, 140), (120, 122, 172)],
-                   "Charge": [(60, 200, 250)] + [(110, 230, 255)] * 3})
-    g = p.grids[0]
-    g.paint("Charge", lambda x, y, z: 9.6 < z < 11.2 and hsh(int(x / 1.6 + 60), int(y / 1.6 + 60)) < 0.4)
-    return p
 
 
 @prop(2, None)

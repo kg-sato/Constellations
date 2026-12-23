@@ -2,7 +2,7 @@
 background in the look of the game's logo (tools/art/logo_v6.py: soft glossy sculpted shapes, light from the upper left).
 tools/art/tier_paint.py paints the light, fire, water and sky, and packs both into the textures the game loads.
     blender -b --factory-startup -P tools/art/tier_props.py -- <out folder> [name ...]
-Names: feather leaf tuft wave column rose wing bell wheel clock gear hands crystal shard splash gull branch puff (default: all)."""
+Names: feather leaf tuft wave column rose wing bell wheel clock gear hands crystal shard splash gull branch (default: all)."""
 import math
 import pathlib
 import random
@@ -886,26 +886,7 @@ def branch():
     shot("branch")
 
 
-def puff():
-    """a cloud of dust, sixteen frames: it bursts, rolls over itself, and each lump of it wastes away in its own time"""
-    rnd = random.Random(12)
-    lumps = [(i * 2.4 + rnd.uniform(-.4, .4), rnd.uniform(.30, 1.0), rnd.uniform(-.34, .50), rnd.uniform(.20, .42), rnd.uniform(-.06, .34), i) for i in range(26)] + [(0, 0, .05, .56, 0, 99)]
-    for f in range(16):
-        reset((256, 256), 3.6, 40)
-        t = (f + .6) / 16
-        mt = paint([(0, (128, 130, 146)), (.45, (206, 208, 220)), (1, (255, 255, 255))], "Z", -.9, 1.0, .9, 0, local=False, sss=.1)  # the game tints it: dust, or a cloud
-        for a, d, z, r, late, seed in lumps:
-            grow = min(1, t / .22) ** .5
-            left = 1 - min(1, max(0, (t - .30 - late) / .42)) ** 1.6
-            k = r * grow * left * (1 + .35 * t)
-            if k < .03:
-                continue
-            q = d * (.35 + .95 * min(1, t / .5) ** .6)
-            prim("ico_sphere", mt, (q * math.cos(a + t * .7), q * math.sin(a + t * .7) * .6, z * (.6 + .8 * t) + .38 * t), (k * (1 + .22 * math.sin(seed * 5)), k, k * (1 + .18 * math.cos(seed * 3))), (seed, seed * 2.1, t * 1.4), smooth=False, radius=1, subdivisions=2)
-        shot(f"puff_{f}")
-
-
-ALL = dict(gull=gull, branch=branch, puff=puff, splash=splash, feather=feather, leaf=leaf, tuft=tuft, wave=wave, column=column, rose=rose, wing=wing, bell=bell, wheel=wheel, clock=clock, gear=gear, hands=hands, crystal=crystal, shard=shard)
+ALL = dict(gull=gull, branch=branch, splash=splash, feather=feather, leaf=leaf, tuft=tuft, wave=wave, column=column, rose=rose, wing=wing, bell=bell, wheel=wheel, clock=clock, gear=gear, hands=hands, crystal=crystal, shard=shard)
 for nm in (ARGS[1:] or ALL):
     ALL[nm]()
 print("DONE")

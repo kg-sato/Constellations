@@ -346,9 +346,9 @@ def flame_fb():
 
 
 def books():
-    """flipbooks of 4 x 4 from the rendered poses: a leaf turning over (green, gold), a feather rocking, a crown of water, dust"""
+    """flipbooks of 4 x 4 from the rendered poses: a leaf turning over (green, gold), a feather rocking, a crown of water"""
     for name, files in (("aura_leaf_fb", [f"leaf0_{i % 8}" for i in range(16)]), ("aura_leafgold_fb", [f"leaf1_{i % 8}" for i in range(16)]),
-                        ("aura_feather_fb", [f"feather_{i if i < 8 else 15 - i}" for i in range(16)]), ("aura_splash_fb", [f"splash_{i}" for i in range(16)]), ("aura_puff_fb", [f"puff_{i}" for i in range(16)])):
+                        ("aura_feather_fb", [f"feather_{i if i < 8 else 15 - i}" for i in range(16)]), ("aura_splash_fb", [f"splash_{i}" for i in range(16)])):
         sheet = Image.new("RGBA", (1024, 1024))
         for i, f in enumerate(files):
             im = Image.open(OUT0 / f"{f}.png").convert("RGBA").resize((248, 248), Image.LANCZOS)  # a free edge, so no frame shows its neighbour
@@ -485,7 +485,7 @@ def puddle():
 
 USE = dict(crack="Secret: the sky over a pen breaks", rift="Secret: a crack along its walk, 4x4 once", puddle="Rare: water on the grass, 2x2 to pick from", ring="Cosmic: a planet's ring from above", paw="Legendary: a gold paw print", track="Divine: a wheel's burning rut (Trail)",
            wing_fb="Mythic: a wing of fire, 4x4 frames", sun="Divine: the small sun's flares", galaxy="Cosmic: what opens in the sky over a pen", aurora="Celestial: a curtain of northern light (Beam, Trail)", ray="a shaft of light (Beam)", shaft="Legendary: bars of sunlight (Beam)", ribbon="a ribbon of wind (Trail)", bolt="Epic: lightning with a dark edge (Beam)", bow="Supreme: a rainbow's road (Trail)", leaf_fb="Uncommon: a leaf turning over, 4x4",
-           leafgold_fb="Uncommon: a gold leaf turning over, 4x4", feather_fb="Sacred, Common: a feather rocking, 4x4", splash_fb="Rare: a crown of water, 4x4 once", funnel_fb="Epic: a whirlwind, 4x4", puff_fb="Common: a cloud of dust, 4x4 once", flame_fb="Mythic: a tongue of fire, 4x4")
+           leafgold_fb="Uncommon: a gold leaf turning over, 4x4", feather_fb="Sacred, Common: a feather rocking, 4x4", splash_fb="Rare: a crown of water, 4x4 once", funnel_fb="Epic: a whirlwind, 4x4", flame_fb="Mythic: a tongue of fire, 4x4")
 
 
 

@@ -20,12 +20,12 @@
   "assetId": "74300213916081"
  },
  "FlatCumulus": {
-  "sha": "81f16f42ad3d0c4dfa8d33bdac21cb79547709e7",
-  "assetId": "140604882614541"
+  "sha": "6863f2057079b207f0048052032b7caae5ff4d58",
+  "assetId": "91370897973247"
  },
  "LayeredDeck": {
-  "sha": "eca5d08ec645e5ea716e1563f4d6e91dd89626fa",
-  "assetId": "103489877575002"
+  "sha": "a556cd2a6fd78cf3cea8288f6d722d19d6fad06d",
+  "assetId": "127401856820728"
  },
  "LunarAsteroid": {
   "sha": "6c28a2d19c3ba560944750fab02989307330c42c",
@@ -52,8 +52,8 @@
   "assetId": "125249949867104"
  },
  "StormAnvil": {
-  "sha": "896755a066f9434b1b8bb8763d9bd6d31f86eb14",
-  "assetId": "130469247702967"
+  "sha": "d990e190bf3b79bf77440bfe94c2f881e7862eb3",
+  "assetId": "121574491430271"
  },
  "TieredIsle": {
   "sha": "08deef04f0ebda72e853beca675db70882e1eac6",
@@ -64,8 +64,8 @@
   "assetId": "88318123084871"
  },
  "WispyRibbon": {
-  "sha": "9272673d89ced7cbd6315ba4640990e4d7d7fced",
-  "assetId": "106283911213366"
+  "sha": "9ef742d922b843689d07709b069498a6655cdac8",
+  "assetId": "114934053334261"
  },
  "Pickup_FallenStar": {
   "sha": "6693293e6a60ab99701ea311456ff68d4d63529e",
@@ -174,5 +174,9 @@
  "Pickup_ZodiacSeal": {
   "sha": "df009346a87406b83641383f778fcff0adc820cd",
   "assetId": "111868745856156"
+ },
+ "LaurelCloud": {
+  "sha": "8dff98840b8b826016a10ad6f0742fa6de79ad1d",
+  "assetId": "124583401709395"
  }
 }

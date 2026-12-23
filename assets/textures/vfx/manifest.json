@@ -2,12 +2,12 @@
  {
   "file": "vfx_burst_fb.png",
   "name": "vfx_burst_fb",
-  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): fireball burst that swells, burns out and breaks into wisps. Nova core."
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): a ball of light that swells and burns out, bright blocks thrown out of it. Nova core. tools/art/block_puffs.py"
  },
  {
   "file": "vfx_smoke_fb.png",
   "name": "vfx_smoke_fb",
-  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): soft billowing smoke puff lit from the top left. Nova and catch smoke."
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): a puff of block cloud that rises and wastes away. Nova and catch smoke. tools/art/block_puffs.py"
  },
  {
   "file": "vfx_shock_fb.png",
@@ -62,7 +62,7 @@
  {
   "file": "vfx_flame_fb.png",
   "name": "vfx_flame_fb",
-  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop): teardrop flame lick with a bright inner core and flickering tongues, loops seamlessly. Fire and blue-flame pets."
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop): a lick of flame in blocks, white-hot ones before the cooler ones, loops seamlessly. Fire and blue-flame pets. tools/art/block_puffs.py"
  },
  {
   "file": "vfx_lightning_fb.png",
@@ -77,7 +77,7 @@
  {
   "file": "vfx_dust.png",
   "name": "vfx_dust",
-  "use": "Sprite 256: soft cloudy puff with uneven noisy edges, lit from the top left. Dust, mist, landing puffs."
+  "use": "Sprite 256: a small block cloud. Dust, mist, landing puffs. tools/art/block_puffs.py"
  },
  {
   "file": "vfx_bubble.png",
@@ -122,7 +122,7 @@
  {
   "file": "vfx_nebula.png",
   "name": "vfx_nebula",
-  "use": "Sprite 512: cloudy cosmic puff with fractal inner brightness, irregular outline and a few star specks. Cosmic motes, Secret reveal."
+  "use": "Sprite 512: a soft bank of gas with blocks in its bright heart and crumbs round it. Cosmic motes, Secret reveal. tools/art/block_puffs.py"
  },
  {
   "file": "vfx_raindrop.png",
@@ -411,7 +411,7 @@
  {
   "file": "aura_puff_fb.png",
   "name": "aura_puff_fb",
-  "use": "Pet tiers in the world. Common: a cloud of dust, 4x4 once."
+  "use": "Pet tiers in the world. Common: a cloud of dust in blocks, 4x4 once. tools/art/block_puffs.py"
  },
  {
   "file": "aura_flame_fb.png",
@@ -452,5 +452,30 @@
   "file": "aura_shaft.png",
   "name": "aura_shaft",
   "use": "Pet tiers in the world. Legendary: bars of sunlight (Beam)."
+ },
+ {
+  "file": "vfx_cubeglow_fb.png",
+  "name": "vfx_cubeglow_fb",
+  "use": "Flipbook 2x2 (512 px, one frame a particle): a shaded cube in the halo of vfx_ember. Sparks of the reveal films. tools/art/reveal_sparks.py"
+ },
+ {
+  "file": "vfx_cubestreak.png",
+  "name": "vfx_cubestreak",
+  "use": "Sprite 256: a row of blocks getting smaller, head on top, with a soft glow. Lines and gusts of the reveal films. tools/art/reveal_sparks.py"
+ },
+ {
+  "file": "vfx_cubering.png",
+  "name": "vfx_cubering",
+  "use": "Sprite 512: a flat ring laid of blocks with its light, grown by Size. Shock rings of the reveal films. tools/art/reveal_sparks.py"
+ },
+ {
+  "file": "vfx_cubepetal.png",
+  "name": "vfx_cubepetal",
+  "use": "Sprite 256: a petal laid of small cubes. Petals and leaves of the reveal films. tools/art/reveal_sparks.py"
+ },
+ {
+  "file": "vfx_cubefeather.png",
+  "name": "vfx_cubefeather",
+  "use": "Sprite 256: a feather laid of blocks, quill at the lower left. Feathers of the reveal films. tools/art/reveal_sparks.py"
  }
 ]

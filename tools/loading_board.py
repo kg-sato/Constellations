@@ -6,7 +6,7 @@ camera and flies into it. Before that, on v5: Owner, 2026-12-21, on v5: "what is
 quality. Do research". What the top games' screens share (Bubble Gum Simulator Infinity, Pet Simulator 99, Blox Fruits, the
 Fishing Master sheet in the vault): a sculpted logo is the one big thing, a soft lit picture with depth behind it, and one well
 made bar. So: the logo (tools/art/logo_v6.py), the player's real avatar climbing the sky as the game loads
-(tools/flyer_sprite.py), clouds rushing past in depth (tools/art/cloud_v5.py), the bar with the percent. No loop, no dashes.
+(tools/flyer_sprite.py), clouds rushing past in depth (tools/art/block_puffs.py), the bar with the percent. No loop, no dashes.
     python tools/loading_board.py <folder of cloud_*.png> <folder of flyer_sprite.py's views> <folder of logo text.png, wing.png>"""
 import base64
 import io

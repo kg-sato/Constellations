@@ -4,20 +4,20 @@ adds them to assets/ui/manifest.json; upload with `python tools/ui_upload.py vfx
     python tools/art/vfx_textures.py
 
 Day 7 (`--day7`): higher quality reveal textures in assets/textures/vfx/ (own manifest.json there, so the UI manifest is
-not touched): 1024 px 4x4 flipbooks (fireball burst, smoke puff, shock ring), Beam strips (electric bolt, soft light
+not touched): a 1024 px 4x4 flipbook (shock ring), Beam strips (electric bolt, soft light
 shaft; U runs along the beam and both tile in U, so TextureSpeed scrolls them without a seam) and sprites (crystal
 shard, lens flare, speedline, ember). RGB carries brightness (hot core 1, cooler rim lower) and alpha the coverage; the
 emitter's Color tints it. Preview sheet + one GIF per flipbook in qa/vfx_day7/. Upload with `python tools/vfx_upload.py`.
     python tools/art/vfx_textures.py --day7
 
-Day 8 (`--day8`): 18 more textures in assets/textures/vfx/ (twinkle / flame / lightning flipbooks, sprites, a Trail
+Day 8 (`--day8`): 17 more textures in assets/textures/vfx/ (twinkle / lightning flipbooks, sprites, a Trail
 strip and two U-tiling Beam strips, rainbow is the only coloured one), drawn supersampled and box-filtered. Appends to
 the same manifest by name (re-runs never duplicate), writes qa/vfx_day8/ (sheet + flipbook GIFs) and checks that alpha
 is 0 on every border (strips: top/bottom 0 and a seamless left/right wrap).
     python tools/art/vfx_textures.py --day8
 
 Day 12 (`--day12`): toon hit star, confetti and voxel cube flipbooks, an HD ring and a shaded five-point star, plus
-redraws of vfx_trail_soft (now 512x128) and vfx_flame_fb (firmer core). Confetti, cubes and star5 carry their own
+a redraw of vfx_trail_soft (now 512x128). Confetti, cubes and star5 carry their own
 shading (emit with LightEmission 0). Same manifest merge and border check as Day 8; sheet and GIFs in qa/vfx_day12/.
     python tools/art/vfx_textures.py --day12
 
@@ -158,41 +158,6 @@ uu, vv, rr = grid_uv(CELL)
 ang = np.arctan2(vv, uu)
 
 
-def burst_frame(t, nz):
-    # fireball: a noisy, lumpy disc that swells fast, burns out from the middle and breaks into licking wisps
-    e = 1 - (1 - t) ** 2.4
-    R = 0.2 + 0.68 * e
-    ca, sa = np.cos(ang), np.sin(ang)
-    lobes = nz.fbm(ca * 1.6 + 8, sa * 1.6 + 8, octaves=3)  # angular lumps (sampled round a circle: no seam)
-    tongues = nz.fbm(ca * 5 + 3, sa * 5 + 3 + t * 0.5, octaves=3)  # fine flame tongues on the rim
-    n1 = nz.fbm((uu * (1 - 0.3 * t) + 2) * 3, (vv * (1 - 0.3 * t) + 2 - 0.3 * t) * 3)
-    n2 = nz.fbm((uu + 5) * 6, (vv + 1 + t) * 6, octaves=4)
-    Rr = R * (0.8 + 0.45 * lobes + 0.25 * (tongues - 0.5) * (0.4 + t))
-    d = rr / Rr + 0.45 * (n1 - 0.5)
-    body = smooth(1.05, 0.5, d)
-    burn = smooth(0.0, 0.85, d - 0.9 * max(0.0, t - 0.3)) if t > 0.3 else np.ones_like(d)  # the middle burns away
-    alpha = body * (0.35 + 0.65 * burn) * (0.55 + 0.75 * n2) * (1 - t) ** 1.05
-    core = np.exp(-(rr / (0.06 + 0.3 * e)) ** 2) * (1 - t) ** 2.2
-    lum = 0.42 + 0.5 * smooth(1.0, 0.1, d) * (1 - 0.55 * t) * (0.7 + 0.5 * n2) + core
-    return rgba(lum, edge_n(alpha + core * 0.9, rr))
-
-
-def smoke_frame(t, nz, blobs):
-    e = 1 - (1 - t) ** 2
-    dens = np.zeros_like(rr)
-    for bx, by, br, w in blobs:
-        cx, cy = bx * (0.7 + 0.9 * e), by * (0.7 + 0.9 * e) - 0.1 * e  # puffs drift apart and a little up
-        s = br * (0.6 + 0.8 * e)
-        dens += w * np.exp(-(((uu - cx) ** 2 + (vv - cy) ** 2) / s ** 2))
-    turb = nz.fbm((uu + 3 + 0.2 * t) * 2.2, (vv + 7 - 0.3 * t) * 2.2, octaves=4)
-    d = dens * (0.6 + 0.8 * turb)
-    alpha = smooth(0.02, 1.7, d) ** 0.8 * (1 - t) ** 1.5 * 0.95
-    soft = np.asarray(Image.fromarray((np.clip(d, 0, 2) * 120).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(6)), np.float32) / 120
-    gy, gx = np.gradient(soft)
-    lit = np.clip(0.8 - 9 * (gy * 0.7 + gx * 0.5), 0.5, 1)  # light from the top left, gentle
-    return rgba(lit, edge_n(alpha, rr))
-
-
 def shock_frame(t, nz):
     e = 1 - (1 - t) ** 3
     R = 0.12 + 0.8 * e
@@ -304,8 +269,6 @@ def ember(n=128):
 
 
 DAY7 = [
-    ("vfx_burst_fb", "Flipbook 4x4 (1024 px, 16 frames, OneShot): fireball burst that swells, burns out and breaks into wisps. Nova core."),
-    ("vfx_smoke_fb", "Flipbook 4x4 (1024 px, 16 frames, OneShot): soft billowing smoke puff lit from the top left. Nova and catch smoke."),
     ("vfx_shock_fb", "Flipbook 4x4 (1024 px, 16 frames, OneShot): expanding shock ring with a bright leading edge. Shockwaves, floor rings."),
     ("vfx_bolt", "Beam strip 1024x128, tiles in U: electric bolt with a side fork. Mythic lightning, Secret fissures, orb cracks."),
     ("vfx_beam_soft", "Beam strip 512x256, tiles in U: soft light shaft with flowing bands. Gold pillar, sun rays, rainbow beams."),
@@ -332,13 +295,8 @@ def over_dark(im, color, bg=(14, 20, 36)):
 def day7():
     VFX.mkdir(parents=True, exist_ok=True)
     QA7.mkdir(parents=True, exist_ok=True)
-    nb, ns, nsh = Noise(3), Noise(5), Noise(9)
-    rs = np.random.default_rng(21)
-    blobs = [(rs.uniform(-0.32, 0.32), rs.uniform(-0.28, 0.28), rs.uniform(0.14, 0.26), rs.uniform(0.5, 0.9)) for _ in range(12)]
-    blobs = [(bx - np.mean([q[0] for q in blobs]), by - np.mean([q[1] for q in blobs]), br, w) for bx, by, br, w in blobs]  # centre the puff
+    nsh = Noise(9)
     books = {
-        "vfx_burst_fb": (flipbook("vfx_burst_fb", lambda t: burst_frame(t, nb)), (255, 200, 110)),
-        "vfx_smoke_fb": (flipbook("vfx_smoke_fb", lambda t: smoke_frame(t, ns, blobs)), (190, 170, 230)),
         "vfx_shock_fb": (flipbook("vfx_shock_fb", lambda t: shock_frame(t, nsh)), (120, 240, 255)),
     }
     bolt_strip(); beam_soft(); shard(); flare(); speedline(); ember()
@@ -349,7 +307,7 @@ def day7():
     for name, (cells, col) in books.items():
         frames = [over_dark(Image.fromarray(c, "RGBA"), col) for c in cells]
         frames[0].save(QA7 / f"{name}.gif", save_all=True, append_images=frames[1:], duration=62, loop=0)
-    # contact sheet: flipbooks as their 4x4 grids, strips and sprites below, each tinted as in game
+    # contact sheet: the flipbook as its 4x4 grid, strips and sprites below, each tinted as in game
     tints = {"vfx_bolt": (110, 230, 255), "vfx_beam_soft": (255, 210, 120), "vfx_shard": (170, 235, 255), "vfx_flare": (255, 236, 200),
              "vfx_speedline": (220, 235, 255), "vfx_ember": (255, 170, 80)}
     W = 1024 * 3 + 40
@@ -495,35 +453,6 @@ def twinkle_frame(c, i):
     return lum, alpha
 
 
-NZ_FLAME = Noise(31, period=2, octaves=5)
-
-
-def flame_frame(c, i):
-    p = i / 16  # every field below is periodic in p, so frame 16 runs back into frame 1
-    nz = NZ_FLAME
-    cp, sp = np.cos(2 * np.pi * p), np.sin(2 * np.pi * p)
-    g1 = nz.fbm(0.3 + 0.35 * cp, 1.1 + 0.35 * sp, octaves=2)  # slow height / sway wobble, sampled round a circle
-    g2 = nz.fbm(1.2 + 0.35 * cp, 0.4 + 0.35 * sp, octaves=2)
-    X, Y = c.X, c.Y
-    base, top = 0.66, -0.86 + 0.16 * (g1 - 0.5)
-    h = (base - Y) / (base - top)  # 0 at the bottom of the flame .. 1 at its tip
-    hb = 0.28  # round bowl below hb, tapering body above
-    w = 0.42 * np.where(h < hb, np.sqrt(np.clip(1 - ((hb - h) / hb) ** 2, 0, 1)),
-                        np.clip(1 - (h - hb) / (1 - hb), 0, 1) ** 0.6) + 1e-4
-    hc = np.clip(h, 0, 1)
-    n1 = nz.fbm(X * 1.0 + 0.5, Y * 0.8 + 2 * p, octaves=3)
-    sway = 0.28 * (g2 - 0.5)
-    xn = (X - sway * hc ** 1.6 - 0.4 * (n1 - 0.5) * (0.1 + hc) ** 1.3) / w
-    n = nz.fbm(X * 4.0 + 1.3, Y * 1.6 + 2 * p + 0.7, octaves=5)  # rising turbulence: scrolls one noise period (2) per loop
-    field = (1 - xn ** 2) * (1 - 0.35 * hc) - 3.2 * (n - 0.4) * hc ** 1.2 - 0.2 * hc - 0.7 * hc ** 3  # tongues tear off up top
-    field = np.where((h > 0) & (h < 1), field, -1)
-    alpha = smooth(0.0, 0.22, field) * 0.95
-    core = smooth(0.42, 0.58, field - 0.45 * hc)  # Day 12: firmer than Day 8's 0.25..0.75, which went soft at small sizes
-    alpha += 0.16 * np.exp(-((X - 0.2 * sway) ** 2 / 0.14 + (Y - 0.3) ** 2 / 0.16)) * (0.8 + 0.4 * g1)  # glow round the base
-    lum = 0.42 + 0.2 * smooth(0.0, 0.5, field) + 0.5 * core
-    return lum, alpha
-
-
 def jag(rs, p0, p1, depth, rough):
     pts = [p0, p1]
     for _ in range(depth):
@@ -592,25 +521,6 @@ def wisp(c):
     alpha = (core * 0.95 + glow + strand) * along
     lum = 0.72 + 0.28 * core
     return lum, alpha
-
-
-def dust(c):
-    nz = Noise(43)
-    X, Y, r, a = c.X, c.Y, c.R, c.A
-    lobes = nz.fbm(np.cos(a) * 1.4 + 6, np.sin(a) * 1.4 + 6, octaves=3)
-    rad = 0.56 * (0.78 + 0.45 * lobes)
-    wx = nz.fbm(X * 2 + 1, Y * 2 + 4, octaves=4)
-    d = r / rad + 0.4 * (wx - 0.5)
-    dens = smooth(1.05, 0.3, d)
-    rs = np.random.default_rng(44)
-    for _ in range(5):
-        aa, rr_ = rs.uniform(0, 2 * np.pi), rs.uniform(0.45, 0.58)
-        s = rs.uniform(0.09, 0.15)
-        dens = dens + 0.5 * np.exp(-((X - rr_ * np.cos(aa)) ** 2 + (Y - rr_ * np.sin(aa)) ** 2) / s ** 2) * (0.5 + wx)
-    inner = nz.fbm(X * 4 + 9, Y * 4 + 2, octaves=5)
-    alpha = smooth(0.0, 1.0, dens * (0.55 + 0.7 * inner)) * 0.9
-    lit = 0.82 + 0.14 * np.clip(-(X + Y) / 1.2, -1, 1) + 0.08 * (inner - 0.5)
-    return lit, alpha * smooth(0.98, 0.82, r)
 
 
 def bubble(c):
@@ -822,28 +732,6 @@ def vortex(c):
     return lum, alpha
 
 
-def nebula(c):
-    nz = Noise(71)
-    X, Y, r, a = c.X, c.Y, c.R, c.A
-    qx = nz.fbm(X * 1.4 + 1, Y * 1.4 + 2, octaves=4)
-    qy = nz.fbm(X * 1.4 + 5, Y * 1.4 + 7, octaves=4)
-    n = nz.fbm(X * 2.2 + 2.5 * qx, Y * 2.2 + 2.5 * qy, octaves=6)
-    lobes = nz.fbm(np.cos(a) * 1.2 + 3, np.sin(a) * 1.2 + 3, octaves=3)
-    rad = 0.74 * (0.78 + 0.4 * lobes)
-    fall = smooth(1.05, 0.15, r / rad + 0.35 * (qx - 0.5))
-    dens = fall * (0.25 + 1.3 * n)
-    alpha = smooth(0.12, 0.95, dens) * 0.92
-    br = nz.fbm(X * 3 + 8 + qy, Y * 3 + 1 + qx, octaves=5)
-    lum = 0.42 + 0.58 * smooth(0.3, 0.75, br * 0.6 + n * 0.4 + 0.15 * fall)
-    rs = np.random.default_rng(72)
-    specks = np.zeros_like(r)
-    for _ in range(9):
-        sx, sy = rs.uniform(-0.55, 0.55, 2)
-        specks += rs.uniform(0.5, 1) * np.exp(-((X - sx) ** 2 + (Y - sy) ** 2) / 0.012 ** 2)
-    specks *= smooth(0.05, 0.4, fall)
-    return np.maximum(lum, np.clip(specks * 1.5, 0, 1)), alpha + specks * 0.6
-
-
 def raindrop(c):
     X, Y = c.X, c.Y  # 64x256: Y runs -4..4
     hy = 3.0
@@ -935,10 +823,8 @@ def rainbow(w=512, h=128, ss=3):
 
 DAY8 = [
     ("vfx_twinkle_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop): four-point star sparkle that blooms on, flares with diagonal glints and fades. Pickups, idle sparkles."),
-    ("vfx_flame_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop): teardrop flame lick with a bright inner core and flickering tongues, loops seamlessly. Fire and blue-flame pets."),
     ("vfx_lightning_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop or Random): branching electric spark, a new jagged bolt every frame with a hot core and glow. Storm / thunder pets."),
     ("vfx_wisp", "Sprite 256x512: soft vertical wisp with a bright S-curved core line fading to both ends. Ribbons, ghost trails."),
-    ("vfx_dust", "Sprite 256: soft cloudy puff with uneven noisy edges, lit from the top left. Dust, mist, landing puffs."),
     ("vfx_bubble", "Sprite 256: clear bubble with a faint fill, bright rim, highlight arc and glint dot. Jelly, shark, slime pets."),
     ("vfx_feather", "Sprite 256: single diagonal feather with quill, split vanes and downy base. Birds, wings, pegasus, griffin."),
     ("vfx_petal", "Sprite 256: soft cherry-blossom petal with a notched tip and faint veins. Zone 1 petals, bunny."),
@@ -947,7 +833,6 @@ DAY8 = [
     ("vfx_gear", "Sprite 256: nine-tooth cog with a centre hole, hub groove and bevel shading. MechaDog, OrbitDrone."),
     ("vfx_rune_ring", "Sprite 1024: summoning circle (double rings, band of invented glyphs, octagram with star points), lies flat. Mythic / Secret reveals."),
     ("vfx_vortex", "Sprite 512: four-arm spiral swirl brightening to the centre, spun with Rotation. Implosions, portals."),
-    ("vfx_nebula", "Sprite 512: cloudy cosmic puff with fractal inner brightness, irregular outline and a few star specks. Cosmic motes, Secret reveal."),
     ("vfx_raindrop", "Sprite 64x256: thin vertical rain streak, bright head at the bottom, tail fading upward. Rain, storm pets."),
     ("vfx_trail_soft", "Trail strip 512x128: bright at the left (U 0) fading to nothing at the right, soft in V with a sharp inner bright line and five specks fading along U. Pet and wing trails."),
     ("vfx_godray", "Beam strip 512x256, tiles in U: soft light rays of varied width and brightness, soft top and bottom. Legendary god rays."),
@@ -956,7 +841,6 @@ DAY8 = [
 
 SPRITES8 = {  # name: (fn, w, h, ss, fade x, fade y)
     "vfx_wisp": (wisp, 256, 512, 3, True, True),
-    "vfx_dust": (dust, 256, 256, 3, True, True),
     "vfx_bubble": (bubble, 256, 256, 3, True, True),
     "vfx_feather": (feather, 256, 256, 4, True, True),
     "vfx_petal": (petal, 256, 256, 4, True, True),
@@ -965,7 +849,6 @@ SPRITES8 = {  # name: (fn, w, h, ss, fade x, fade y)
     "vfx_gear": (gear, 256, 256, 4, True, True),
     "vfx_rune_ring": (rune_ring, 1024, 1024, 2, True, True),
     "vfx_vortex": (vortex, 512, 512, 3, True, True),
-    "vfx_nebula": (nebula, 512, 512, 2, True, True),
     "vfx_raindrop": (raindrop, 64, 256, 4, True, True),
     "vfx_trail_soft": (trail_soft, 512, 128, 4, True, True),
     "vfx_godray": (godray, 512, 256, 2, False, True),
@@ -973,13 +856,13 @@ SPRITES8 = {  # name: (fn, w, h, ss, fade x, fade y)
 STRIPS8 = {"vfx_godray", "vfx_rainbow"}
 
 TINTS8 = {  # (tint on the night sky, tint on the day sky)
-    "vfx_twinkle_fb": ((255, 236, 150), (255, 150, 40)), "vfx_flame_fb": ((255, 150, 50), (60, 120, 255)),
+    "vfx_twinkle_fb": ((255, 236, 150), (255, 150, 40)),
     "vfx_lightning_fb": ((130, 220, 255), (150, 90, 255)), "vfx_wisp": ((170, 255, 230), (120, 80, 220)),
-    "vfx_dust": ((235, 220, 200), (150, 130, 110)), "vfx_bubble": ((150, 230, 255), (40, 140, 220)),
+    "vfx_bubble": ((150, 230, 255), (40, 140, 220)),
     "vfx_feather": ((255, 255, 255), (230, 170, 80)), "vfx_petal": ((255, 190, 215), (255, 120, 170)),
     "vfx_snowflake": ((190, 235, 255), (60, 150, 230)), "vfx_heart": ((255, 120, 160), (255, 70, 120)),
     "vfx_gear": ((210, 220, 235), (240, 170, 60)), "vfx_rune_ring": ((180, 140, 255), (255, 200, 80)),
-    "vfx_vortex": ((160, 120, 255), (40, 200, 200)), "vfx_nebula": ((200, 140, 255), (90, 110, 230)),
+    "vfx_vortex": ((160, 120, 255), (40, 200, 200)),
     "vfx_raindrop": ((170, 210, 255), (60, 110, 200)), "vfx_trail_soft": ((120, 230, 255), (255, 120, 60)),
     "vfx_godray": ((255, 225, 140), (255, 190, 60)), "vfx_rainbow": ((255, 255, 255), (255, 255, 255)),
 }
@@ -1028,7 +911,6 @@ def day8():
     QA8.mkdir(parents=True, exist_ok=True)
     books = {
         "vfx_twinkle_fb": flipbook8("vfx_twinkle_fb", twinkle_frame, ss=3),
-        "vfx_flame_fb": flipbook8("vfx_flame_fb", flame_frame, ss=3),
         "vfx_lightning_fb": flipbook8("vfx_lightning_fb", lightning_frame, ss=3),
     }
     for name, (fn, w, h, ss, fx, fy) in SPRITES8.items():
@@ -1233,14 +1115,14 @@ DAY12 = [
     ("vfx_ring_hd", "Sprite 512: sharp bright lead ring at radius 0.86, a lumpy softer body just inside it and a faint inner haze. Rings grown by Size, UI rings."),
     ("vfx_star5", "Sprite 256: chunky five-point star with rounded tips, a dark 2 px edge and a top-left highlight arc. Shaded: LightEmission 0. Gold stars on the bright sky."),
 ]
-REDRAW12 = ["vfx_trail_soft", "vfx_flame_fb"]
+REDRAW12 = ["vfx_trail_soft"]
 TINTS12 = {
     "vfx_impact_fb": ((255, 230, 140), (255, 140, 40)), "vfx_confetti_fb": ((255, 90, 150), (255, 200, 40)),
     "vfx_cubes_fb": ((110, 220, 255), (235, 70, 90)), "vfx_ring_hd": ((140, 230, 255), (255, 210, 90)),
     "vfx_star5": ((255, 215, 70), (255, 200, 40)),
-    "vfx_trail_soft": TINTS8["vfx_trail_soft"], "vfx_flame_fb": TINTS8["vfx_flame_fb"],
+    "vfx_trail_soft": TINTS8["vfx_trail_soft"],
 }
-ADD12 = {"vfx_impact_fb", "vfx_ring_hd", "vfx_trail_soft", "vfx_flame_fb"}  # LightEmission 1; the rest are shaded
+ADD12 = {"vfx_impact_fb", "vfx_ring_hd", "vfx_trail_soft"}  # LightEmission 1; the rest are shaded
 
 
 def day12():
@@ -1249,7 +1131,6 @@ def day12():
     books = {
         "vfx_impact_fb": flipbook8("vfx_impact_fb", impact_frame, ss=3),
         "vfx_confetti_fb": flipbook8("vfx_confetti_fb", confetti_frame, ss=3),
-        "vfx_flame_fb": flipbook8("vfx_flame_fb", flame_frame, ss=3),
     }
     flipbook8("vfx_cubes_fb", cube_frame, ss=4, frames=4, grid=2)
     save8("vfx_ring_hd", render8(ring_hd, 512, 512, 3))

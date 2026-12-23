@@ -112,7 +112,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	-- is built shown, the others hidden (Transparency 1), and TrainingClient shows the owner's. TrainPad (Props.WorkshopPad)
 	-- is the round pad right of the posts with the Upgrade prompt (TrainPrompt) over it, built off: only the owner's client
 	-- turns it on and moves both to the shown look's pad, and the server checks the plot again. None of it collides (owner:
-	-- "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating "+N / FLAP" (TFA-19's
+	-- "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating "+N / FEATHER" (TFA-19's
 	-- "+137M XP / rep") over the station.
 	local TR = WC.Train
 	local rig = Util.Asset(ctx, "Props", "Workshop")
@@ -140,9 +140,9 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		end
 		holder.Parent = m
 	end
-	-- the owner's "+N / FLAP" sign over the station
+	-- the owner's "+N / FLAP" sign over the station; a feather of the Wind Tunnel pays what a flap paid
 	local trainRoot = Util.Anchor("TrainRoot", pcf * Vector3.new(TR.Rig.X, WC.PLOT_TOP_Y + 20, TR.Rig.Z), m)
-	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
+	local padSign = Util.Sign(trainRoot, "+1 / FEATHER", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point
 	local promptAt = Util.Anchor("TrainPrompt", pcf * (TR.Upgrade + Vector3.new(0, WC.PLOT_TOP_Y, 0)), m)
 	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Workshop", { PlotIndex = i })
