@@ -8,9 +8,9 @@
     0.62
   ],
   "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 7564,
-  "tris_top_pair": 4512,
-  "span": 14.312,
+  "tris_total": 7318,
+  "tris_top_pair": 5120,
+  "span": 16.173,
   "scale_k": 1.0,
   "parts": [
     {
@@ -20,49 +20,21 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -0.413,
-        0.0,
-        0.405
+        -0.373,
+        0.03,
+        0.379
       ],
       "bbox_center_torso": [
-        -1.991,
-        0.247,
-        0.643
+        -2.633,
+        0.214,
+        0.773
       ],
       "bbox_size_torso": [
-        3.734,
-        4.17,
-        1.271
+        5.236,
+        4.613,
+        1.561
       ],
-      "tris": 768
-    },
-    {
-      "name": "TopInnerLGlow",
-      "parent": "TopInnerL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Top",
-      "pivot_torso": [
-        -0.413,
-        0.0,
-        0.405
-      ],
-      "bbox_center_torso": [
-        -2.088,
-        0.211,
-        0.636
-      ],
-      "bbox_size_torso": [
-        2.688,
-        3.167,
-        0.588
-      ],
-      "tris": 84,
-      "glow_color": [
-        255,
-        246,
-        206
-      ]
+      "tris": 652
     },
     {
       "name": "TopOuterL",
@@ -71,21 +43,26 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -2.496,
-        2.25,
-        0.981
+        -2.028,
+        1.893,
+        0.82
       ],
       "bbox_center_torso": [
-        -4.596,
-        3.957,
-        1.922
+        -4.693,
+        4.16,
+        1.854
       ],
       "bbox_size_torso": [
-        5.12,
-        5.594,
-        2.622
+        6.787,
+        8.493,
+        2.922
       ],
-      "tris": 1220
+      "tris": 1896,
+      "tip_torso": [
+        -8.086,
+        5.377,
+        3.269
+      ]
     },
     {
       "name": "TopOuterLGlow",
@@ -94,25 +71,25 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -2.496,
-        2.25,
-        0.981
+        -2.028,
+        1.893,
+        0.82
       ],
       "bbox_center_torso": [
-        -4.566,
-        3.863,
-        1.962
+        -1.862,
+        1.893,
+        1.518
       ],
       "bbox_size_torso": [
-        4.741,
-        4.391,
-        1.996
+        0.755,
+        0.86,
+        0.502
       ],
-      "tris": 184,
+      "tris": 12,
       "glow_color": [
-        255,
-        246,
-        206
+        96,
+        220,
+        255
       ]
     },
     {
@@ -122,49 +99,21 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        0.413,
-        0.0,
-        0.405
+        0.373,
+        0.03,
+        0.379
       ],
       "bbox_center_torso": [
-        1.991,
-        0.247,
-        0.643
+        2.633,
+        0.214,
+        0.773
       ],
       "bbox_size_torso": [
-        3.734,
-        4.17,
-        1.271
+        5.236,
+        4.613,
+        1.561
       ],
-      "tris": 768
-    },
-    {
-      "name": "TopInnerRGlow",
-      "parent": "TopInnerR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Top",
-      "pivot_torso": [
-        0.413,
-        0.0,
-        0.405
-      ],
-      "bbox_center_torso": [
-        2.088,
-        0.211,
-        0.636
-      ],
-      "bbox_size_torso": [
-        2.688,
-        3.167,
-        0.588
-      ],
-      "tris": 84,
-      "glow_color": [
-        255,
-        246,
-        206
-      ]
+      "tris": 652
     },
     {
       "name": "TopOuterR",
@@ -173,21 +122,26 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        2.496,
-        2.25,
-        0.981
+        2.028,
+        1.893,
+        0.82
       ],
       "bbox_center_torso": [
-        4.596,
-        3.957,
-        1.922
+        4.693,
+        4.16,
+        1.854
       ],
       "bbox_size_torso": [
-        5.12,
-        5.594,
-        2.622
+        6.787,
+        8.493,
+        2.922
       ],
-      "tris": 1220
+      "tris": 1896,
+      "tip_torso": [
+        8.086,
+        5.377,
+        3.269
+      ]
     },
     {
       "name": "TopOuterRGlow",
@@ -196,25 +150,25 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        2.496,
-        2.25,
-        0.981
+        2.028,
+        1.893,
+        0.82
       ],
       "bbox_center_torso": [
-        4.566,
-        3.863,
-        1.962
+        1.862,
+        1.893,
+        1.518
       ],
       "bbox_size_torso": [
-        4.741,
-        4.391,
-        1.996
+        0.755,
+        0.86,
+        0.502
       ],
-      "tris": 184,
+      "tris": 12,
       "glow_color": [
-        255,
-        246,
-        206
+        96,
+        220,
+        255
       ]
     },
     {
@@ -224,21 +178,21 @@
       "side": "L",
       "layer": "Bottom",
       "pivot_torso": [
-        -0.404,
+        -0.347,
         -0.75,
-        0.445
+        0.505
       ],
       "bbox_center_torso": [
-        -0.943,
-        -1.073,
-        0.6
+        -0.742,
+        -0.951,
+        0.704
       ],
       "bbox_size_torso": [
-        1.518,
-        1.097,
-        0.752
+        1.328,
+        0.946,
+        0.96
       ],
-      "tris": 352
+      "tris": 202
     },
     {
       "name": "BottomOuterL",
@@ -247,49 +201,21 @@
       "side": "L",
       "layer": "Bottom",
       "pivot_torso": [
-        -1.668,
-        -1.456,
-        0.82
+        -1.258,
+        -1.234,
+        0.979
       ],
       "bbox_center_torso": [
-        -3.135,
-        -1.954,
-        1.427
+        -2.711,
+        -1.814,
+        1.875
       ],
       "bbox_size_torso": [
-        3.53,
-        2.843,
-        1.771
+        3.953,
+        3.449,
+        2.441
       ],
-      "tris": 864
-    },
-    {
-      "name": "BottomOuterLGlow",
-      "parent": "BottomOuterL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Bottom",
-      "pivot_torso": [
-        -1.668,
-        -1.456,
-        0.82
-      ],
-      "bbox_center_torso": [
-        -3.213,
-        -2.125,
-        1.509
-      ],
-      "bbox_size_torso": [
-        2.838,
-        2.25,
-        1.136
-      ],
-      "tris": 84,
-      "glow_color": [
-        255,
-        246,
-        206
-      ]
+      "tris": 702
     },
     {
       "name": "BottomInnerR",
@@ -298,21 +224,21 @@
       "side": "R",
       "layer": "Bottom",
       "pivot_torso": [
-        0.404,
+        0.347,
         -0.75,
-        0.445
+        0.505
       ],
       "bbox_center_torso": [
-        0.943,
-        -1.073,
-        0.6
+        0.742,
+        -0.951,
+        0.704
       ],
       "bbox_size_torso": [
-        1.518,
-        1.097,
-        0.752
+        1.328,
+        0.946,
+        0.96
       ],
-      "tris": 352
+      "tris": 202
     },
     {
       "name": "BottomOuterR",
@@ -321,49 +247,21 @@
       "side": "R",
       "layer": "Bottom",
       "pivot_torso": [
-        1.668,
-        -1.456,
-        0.82
+        1.258,
+        -1.234,
+        0.979
       ],
       "bbox_center_torso": [
-        3.135,
-        -1.954,
-        1.427
+        2.711,
+        -1.814,
+        1.875
       ],
       "bbox_size_torso": [
-        3.53,
-        2.843,
-        1.771
+        3.953,
+        3.449,
+        2.441
       ],
-      "tris": 864
-    },
-    {
-      "name": "BottomOuterRGlow",
-      "parent": "BottomOuterR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Bottom",
-      "pivot_torso": [
-        1.668,
-        -1.456,
-        0.82
-      ],
-      "bbox_center_torso": [
-        3.213,
-        -2.125,
-        1.509
-      ],
-      "bbox_size_torso": [
-        2.838,
-        2.25,
-        1.136
-      ],
-      "tris": 84,
-      "glow_color": [
-        255,
-        246,
-        206
-      ]
+      "tris": 702
     },
     {
       "name": "Mount",
@@ -378,15 +276,15 @@
       ],
       "bbox_center_torso": [
         -0.0,
-        -0.384,
-        0.014
+        -0.346,
+        0.053
       ],
       "bbox_size_torso": [
-        1.601,
-        1.543,
-        0.747
+        1.667,
+        1.932,
+        0.827
       ],
-      "tris": 452
+      "tris": 390
     }
   ]
 }

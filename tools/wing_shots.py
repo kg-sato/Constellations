@@ -1,7 +1,10 @@
-"""Play captures of the wing tiers on the player: every tier from behind and from the front, the poses held one by one
-(gliding, flaring, hovering, tucked), its shoulders and a wrist from near, a film that goes round him while he changes
-through all of them in the hub, and one of a flight in which he does the same. Starts and stops Play itself.
-    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,pose,close,hub,shop,fly; fly last, he is still in the air after it] [tiers] [sync filters]
+"""Play captures of the wing tiers on the player: every tier from behind (back = a little from one side,
+square = straight), the front and the side, the poses held one by one
+(gliding, flaring, hovering, tucked), the bottom of the films' hardest blow held from behind and from below and four such
+blows as a film (beat), its shoulders and a wrist from near, a film that goes round him while he changes through all of them
+in the hub, each on its card in the Wings window (card) and on the offer card (offer), the start of a flight in each
+(launch), and one of a flight in which he changes through them. Starts and stops Play itself.
+    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,pose,beat,close,hub,card,offer,shop,launch,fly; fly last, he is still in the air after it; a list for each device: a,b/c,d] [tiers] [sync filters]
 Prints the session's script errors, and for each tier what it draws (parts, frame rate; triangles are in the generator's report)."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -10,7 +13,7 @@ import studio, ui_sweep, text_shots as ts  # noqa: E402  (text_shots reads the s
 a = sys.argv[1:]
 OUT = pathlib.Path(a[0])
 WANT = (a[1] if len(a) > 1 else "pc").split(",")
-VIEWS = (a[2] if len(a) > 2 else "still,pose,close,hub,shop,fly").split(",")
+VIEWS = [v.split(",") for v in (a[2] if len(a) > 2 else "still,pose,close,hub,shop,fly").split("/")]
 TIERS = [int(v) for v in (a[3] if len(a) > 3 and a[3] else "1,2,3,4,5,6,7,8,9,10,11,12").split(",")]
 SAVE = {"WingPower": 900000, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 100, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6, "BestZone": 6}
@@ -31,8 +34,8 @@ task.wait({EACH * len(TIERS)})
 RS:UnbindFromRenderStep('WingShots') return 1"""
 
 
-def sheet(clip, every):
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-map", "0:v:0", "-vf", f"fps={every},scale=480:-1,tile=6x6",
+def sheet(clip, every, last=None):  # last: only the clip's last seconds
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *(["-sseof", f"-{last}"] if last else []), "-i", str(clip), "-map", "0:v:0", "-vf", f"fps={every},scale=480:-1,tile=6x6",
                     "-frames:v", "1", "-q:v", "3", str(clip.with_suffix(".jpg"))])
 
 
@@ -55,21 +58,85 @@ def joint(name):
     return [float(v) for v in studio.run(ts.LP + JOINT % name, "Client").strip().splitlines()[-1].strip('"').split()]
 
 
-def pose(dev):
-    # a tool's own require() gets a second copy of ClientState, so a script of the game holds the mode for WingMotion
-    studio.run(ts.LP + """local s = Instance.new('LocalScript') s.Name = 'WingPose'
-s.Source = "local S = require(script.Parent:WaitForChild('ClientState')) game:GetService('RunService').PreSimulation:Connect(function() S.CineWings = script:GetAttribute('Mode') end)"
+def hold(mode, blow=0):
+    """holds the wings in a mode of WingMotion (None: lets go); in "train" a blow lands every `blow` seconds, 0 = its bottom is held.
+    A tool's own require() gets a second copy of ClientState, so a script of the game does it"""
+    studio.run(ts.LP + f"""local s = p.PlayerScripts:FindFirstChild('WingPose')
+if not s then
+  s = Instance.new('LocalScript') s.Name = 'WingPose'
+  s.Source = [[local S, held = require(script.Parent:WaitForChild('ClientState')), false game:GetService('RunService').PreSimulation:Connect(function()
+    local m, b, now = script:GetAttribute('Mode'), script:GetAttribute('Blow'), os.clock()
+    if m == 'train' then S.TrainAmp, S.TrainFlapAt = 1.8, if b > 0 then now - now % b else now end
+    if m then S.CineWings, held = m, true elseif held then S.CineWings, S.TrainAmp, held = nil, nil, false end
+  end)]]
+end
+s:SetAttribute('Blow', {blow}) s:SetAttribute('Mode', {f"'{mode}'" if mode else 'nil'})
 s.Parent = p.PlayerScripts return 1""", "Client")
+
+
+def pose(dev):
     for t in TIERS:
         wear(t)
         turned = []
         for m in ("fly", "flare", "hover", "ride"):
-            studio.run(ts.LP + f"p.PlayerScripts.WingPose:SetAttribute('Mode', '{m}') return 1", "Client")
+            hold(m)
             time.sleep(0.9)
             cam(f"{dev}_t{t:02d}_{m}", [2.5, 9.5, -13], [0, 7, -26])
             turned.append("%s %.0f" % (m, joint("TopInnerR")[3]))
         print(dev, t, "shoulder turned by", ", ".join(turned), "degrees", flush=True)
-        studio.run(ts.LP + "p.PlayerScripts.WingPose:SetAttribute('Mode', nil) return 1", "Client")
+        hold(None)
+
+
+def beat(dev):
+    for t in TIERS:
+        wear(t)
+        hold("train")
+        time.sleep(0.9)
+        cam(f"{dev}_t{t:02d}_down_back", [0, 9, -11], [0, 5, -26])
+        cam(f"{dev}_t{t:02d}_down_front", [3, 3.5, -40], [0, 5, -26])
+        hold(None)
+    clip = OUT / f"{dev}_beat.mp4"
+    hold("train", 0.6)
+    with ts.filmed(clip):
+        studio.run(CHANGE, "Server")
+        time.sleep(EACH * len(TIERS))
+    hold(None)
+    sheet(clip, 36 / (EACH * len(TIERS)), EACH * len(TIERS))
+
+
+def card(dev):  # the Wings window opens at the pair he wears
+    for t in TIERS:
+        wear(t)
+        studio.run(ts.LP + "p:SetAttribute('QAOpenScreen', 'Wings') return 1", "Client")
+        time.sleep(1.6)
+        ts.shot(f"{dev}_card{t:02d}")
+        studio.run(ts.LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+        time.sleep(0.5)
+
+
+def offer(dev):  # the next pair is offered, so nobody is ever offered the first one
+    for t in TIERS:
+        if t > 1:
+            wear(t - 1)
+            studio.run(ts.LP + "p:SetAttribute('QAOffer', 'Wing') return 1", "Client")
+            time.sleep(2)
+            ts.shot(f"{dev}_offer{t:02d}")
+            studio.run(ts.LP + "p:SetAttribute('QAOffer', nil) return 1", "Client")
+            time.sleep(0.5)
+
+
+def launch(dev):
+    import flight_feel_lib as fl
+    for t in TIERS:
+        fl.POWER.setdefault(t, 90000)
+        fl.wing(t)
+        clip = OUT / f"{dev}_launch{t:02d}.mp4"
+        with ts.filmed(clip):
+            studio.run(fl.M1, "Server")
+            studio.run(ts.LP + "local t = os.clock() while p:GetAttribute('ActiveState') ~= 'Flying' and os.clock() - t < 20 do task.wait() end task.wait(2) return 1", "Client")
+        sheet(clip, 9, 4)
+        studio.run("game:GetService('Players'):GetPlayers()[1]:LoadCharacter() return 1", "Server")  # ends the run without its reveal
+        time.sleep(3)
 
 
 def close(dev):
@@ -94,6 +161,8 @@ return string.format('%s: %d parts, %d turn, %.1f x %.1f x %.1f, %.0f frames a s
         print(dev, t, r, flush=True)
         ts.shot(f"{dev}_t{t:02d}_back")
         cam(f"{dev}_t{t:02d}_front", [6, 7, -44], [0, 6.4, -26])
+        cam(f"{dev}_t{t:02d}_side", [19, 7.5, -21], [0, 6.4, -25])
+        cam(f"{dev}_t{t:02d}_square", [0, 7, -6], [0, 7, -26])  # straight from behind, to lay beside a reference
 
 
 def hub(dev):
@@ -136,13 +205,13 @@ def main():
                 break
             time.sleep(1.5)
         time.sleep(6)
-        for dev in WANT:
+        for i, dev in enumerate(WANT):
             ui_sweep.set_device(ts.DEV[dev], 0, 0, "Client")
             studio.run(HERE, "Server")
             time.sleep(2)
-            for v in VIEWS:
+            for v in VIEWS[i % len(VIEWS)]:
                 try:
-                    {"still": still, "pose": pose, "close": close, "hub": hub, "fly": fly, "shop": shop}[v](dev)
+                    {"still": still, "pose": pose, "beat": beat, "close": close, "hub": hub, "card": card, "offer": offer, "shop": shop, "launch": launch, "fly": fly}[v](dev)
                 except Exception as e:  # one view that breaks does not cost the others their turn
                     print(dev, v, "FAILED", repr(e)[:300], flush=True)
         lines = studio.call("get_console_output", {}).splitlines()

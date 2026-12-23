@@ -95,13 +95,14 @@ local function takePlume(): boolean
 	return #plumes < PLUME_OTHERS
 end
 
--- each Top Outer segment and its tip in the part's space: opposite the wrist joint, as WingMotion's tip trails
+-- each Top Outer segment and its tip in the part's space, as WingMotion's tip trails: its own Tip, else opposite the wrist
 local function tips(wing: Model): { { p: BasePart, tip: Vector3, across: Vector3 } }
 	local out = {}
 	for _, d in wing:GetDescendants() do
 		local p = if d:IsA("Motor6D") and d.Name == "Seg" then d.Part1 else nil
 		if p and p:GetAttribute("Seg") == "Outer" and (p:GetAttribute("Layer") or "Top") == "Top" then
-			local tip = -(d :: Motor6D).C1.Position * 0.9
+			local at = p:GetAttribute("Tip")
+			local tip = if at then at * p.Size else -(d :: Motor6D).C1.Position * 0.9
 			local across = if math.abs(tip.Unit.Y) < 0.9 then tip.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
 			table.insert(out, { p = p, tip = tip, across = across })
 		end

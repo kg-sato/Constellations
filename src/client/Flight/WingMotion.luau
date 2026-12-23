@@ -2,7 +2,7 @@
 -- WingMotion (client; started by FlightClient.M.Start): moves every nearby player's wings with damped springs.
 -- HubServer.AttachWing joins each moving wing part with a Motor6D: Day 3 voxel wings "Seg" (Inner segment on the Root at
 -- the shoulder, Outer segment on its Inner at the wrist; part attributes Seg, Layer, Side), Day 2 / placeholder "Flap"
--- (driven as an Inner) and "Spin" (T5 moon ring, attribute Spin rad/s). Every joint is a 2-axis spring (flap = tip up
+-- (driven as an Inner) and "Spin" (a part that turns, attribute Spin rad/s). Every joint is a 2-axis spring (flap = tip up
 -- about the forward axis, sweep = tip back) chasing a per-mode target; Outer springs are softer, so they lag and whip
 -- behind the Inner, and Bottom / Mid layers chase a time-shifted target with less travel, so the pairs ripple.
 -- Modes (local player from ClientState.FlightState, others from their root speed):
@@ -51,22 +51,28 @@ local function tierSpec(tier: number, c: Color3): any?
 		base.color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 150)) })
 		base.size = FXKit.seq({ 0, 1.1, 0 }, 0.3)
 	elseif tier == 3 and T.lightning then
+		-- a small spark now and then (the owner, 2026-12-23: "Thunderbolt needs less effects like that"; was 5 a second, twice the size)
 		base.tex, base.book, base.fps = T.lightning, "random", NumberRange.new(24, 30)
-		base.life, base.rate = NumberRange.new(0.15, 0.25), 5
+		base.life, base.rate = NumberRange.new(0.15, 0.25), 0.7
 		base.color = FXKit.hot(c)
-		base.size = FXKit.seq({ 1.6, 2 }, 0.3)
+		base.size = FXKit.seq({ 0.8, 1 }, 0.3)
 	elseif tier == 4 and T.flame then
 		base.tex, base.book = T.flame, "once"
 		base.life, base.rate = NumberRange.new(0.35, 0.55), 5
-		base.color = FXKit.cs(Color3.fromRGB(255, 240, 180), Color3.fromRGB(255, 120, 40))
+		base.color = FXKit.cs(Color3.fromRGB(240, 255, 255), c) -- cyan like the light in the wing (2026-12-23; was orange)
 		base.size = FXKit.seq({ 1.4, 0.6 }, 0.3)
 		base.accel = Vector3.new(0, 4, 0)
-	elseif tier == 5 and T.shard then
+	elseif (tier == 5 or tier == 10) and T.shard then
 		base.tex = T.shard
-		base.color = FXKit.cs(Color3.new(1, 1, 1), c)
-		base.size = FXKit.seq({ 0.7, 0.5, 0 }, 0.3)
+		base.rate = 2 -- few and small: nothing may hide the wing's outline (2026-12-23)
+		base.color = FXKit.cs(if tier == 5 then Color3.new(1, 1, 1) else Color3.fromRGB(150, 90, 255), c)
+		base.size = FXKit.seq({ 0.5, 0.4, 0 }, 0.3)
 		base.accel = Vector3.new(0, -6, 0)
 		base.light = 0.6
+	elseif tier == 6 and T.twinkle then -- in the wing's own gold and violet (2026-12-23: no little stars any more)
+		base.tex, base.book = T.twinkle, "loop"
+		base.color = FXKit.cs(Color3.fromRGB(255, 236, 170), Color3.fromRGB(214, 120, 255))
+		base.size = FXKit.seq({ 0, 1.1, 0 }, 0.3)
 	elseif tier == 7 and T.ember then -- the dragon drips fire
 		base.tex = T.ember
 		base.rate = 7
@@ -78,6 +84,11 @@ local function tierSpec(tier: number, c: Color3): any?
 		base.color = FXKit.cs(Color3.new(1, 1, 1), Color3.fromRGB(190, 236, 255))
 		base.size = FXKit.seq({ 0.8, 0.7, 0 }, 0.3)
 		base.light = 0.5
+	elseif tier == 9 and T.cubes then -- bits of its light break off as blocks (2026-12-23: a mecha now, no stars)
+		base.tex, base.book, base.grid = T.cubes, "pick", 2
+		base.color = FXKit.cs(Color3.fromRGB(150, 255, 224), Color3.fromRGB(20, 200, 140))
+		base.size = FXKit.seq({ 0.45, 0.35, 0 }, 0.3)
+		base.light = 0
 	elseif tier == 11 and FXKit.tex("aura_leafgold_fb") then -- the laurel lets go of a leaf
 		base.tex, base.book = FXKit.tex("aura_leafgold_fb"), "loop"
 		base.life = NumberRange.new(1, 1.6)
@@ -113,29 +124,30 @@ local SPRING = { Inner = { w = 16, z = 0.55 }, Outer = { w = 11, z = 0.42 } }
 local LAYERS: { [string]: { lag: number, amp: number } } = {
 	Top = { lag = 0, amp = 1 },
 	Mid = { lag = 0.07, amp = 0.85 },
-	Bottom = { lag = 0.14, amp = 0.75 },
+	Bottom = { lag = 0.08, amp = 0.75 }, -- Day 22: 0.14 let the upper wings swing down into the lower ones
 }
 local BURST = 420 -- deg/s kick on a pickup
 
-type Style = { kind: string, hz: number, half: number, sink: number, bob: number, sfx: string, pitch: number, fold: number?, rise: number? }
+type Style = { kind: string, hz: number, half: number, sink: number, bob: number, sfx: string, pitch: number, stop: { number }, fold: number?, rise: number?, top: number? }
 -- per wing tier: beats a second, half the beat's travel and how far the whole beat sits below the model's raised rest pose
 -- (degrees; without the sink the tips clap together over the head), the body's travel in studs, sound and its pitch;
+-- stop: how far one hard blow may bring the upper and the lower arms down before a wing goes through another (slam);
 -- fold: how far the arms may sweep back (degrees; 50 without it, further back the tips of the two sides cross) where a wheel
--- turns on the spine or the planets' rings are wide; rise: how high a pose may lift them where the two sides would meet over
--- the head
+-- turns on the spine or the wings are wide or thick; rise: how high a pose may lift them where the two sides would meet over
+-- the head; top: how high a ring's kick may throw them in flight, for the same reason
 local STYLE: { Style } = {
-	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25 }, -- Paper Wings
-	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12 }, -- Rainbow Wings
-	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.00 }, -- Thunderbolt Wings
-	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00 }, -- Aero Jets
-	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00, rise = 16 }, -- Lunar Shards
-	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.86 }, -- Galaxy Wings
-	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingCrystal", pitch = 0.80 }, -- Magma Core Wings (Day 16)
-	{ kind = "crystal", hz = 1.05, half = 24, sink = 20, bob = 0.26, sfx = "WingCrystal", pitch = 1.15, fold = 18 }, -- Saturn Ring Wings
-	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingJet", pitch = 0.90, fold = 26 }, -- Cyber Mothership Wings
-	{ kind = "crystal", hz = 0.95, half = 24, sink = 20, bob = 0.30, sfx = "WingCrystal", pitch = 0.70, fold = 26, rise = 12 }, -- Event Horizon Wings (Day 17)
-	{ kind = "feather", hz = 1.20, half = 36, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.80 }, -- Olympian Wings
-	{ kind = "crystal", hz = 1.00, half = 24, sink = 20, bob = 0.28, sfx = "WingCrystal", pitch = 1.20, fold = 26 }, -- Astral Glass Wings
+	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25, stop = { 54, 16 }, fold = 26, top = 18 }, -- Paper Wings
+	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12, stop = { 54, 28 }, fold = 26, top = 17 }, -- Rainbow Wings
+	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.00, stop = { 54, 28 }, fold = 26, top = 15 }, -- Thunderbolt Wings
+	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00, stop = { 48, 28 }, fold = 26 }, -- Aero Jets
+	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00, stop = { 50, 12 }, fold = 26, rise = 16 }, -- Lunar Shards
+	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.86, stop = { 52, 28 }, fold = 26, rise = 20, top = 18 }, -- Galaxy Wings
+	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingCrystal", pitch = 0.80, stop = { 25, 45 } }, -- Magma Core Wings (Day 16)
+	{ kind = "feather", hz = 1.30, half = 34, sink = 25, bob = 0.36, sfx = "WingCrystal", pitch = 1.15, stop = { 34, 21 }, fold = 32, rise = 16, top = 14 }, -- Frost Phoenix Wings
+	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingJet", pitch = 0.90, stop = { 34, 29 }, fold = 32 }, -- Cyber Mecha Wings
+	{ kind = "feather", hz = 1.25, half = 33, sink = 25, bob = 0.38, sfx = "WingFlapBig", pitch = 0.76, stop = { 38, 34 }, fold = 32, rise = 8, top = 14 }, -- Void Raven Wings
+	{ kind = "feather", hz = 1.20, half = 36, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.80, stop = { 43, 34 }, fold = 32, rise = 4, top = 10 }, -- Olympian Wings
+	{ kind = "crystal", hz = 1.00, half = 24, sink = 20, bob = 0.28, sfx = "WingCrystal", pitch = 1.20, stop = { 28, 55 }, fold = 26 }, -- Astral Glass Wings
 }
 local DOWN = 0.38 -- the downstroke's share of one beat
 -- the line of flight in the wing's frame: the body leans 55 degrees forward (FlightClient PITCH)
@@ -147,7 +159,7 @@ local FAR_VOICES = 3
 local FX_VOICES, FX_GAP, FX_NEAR = 3, 0.8, 60
 local APPEAR = { "WingAura", "MythicPlumage" } -- effects that sound as they come on (a switch, an unlock)
 
-type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
+type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number, k: number, vk: number }
 type Spin = { m: Motor6D, speed: number }
 type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean,
 	-- Wing Workshop: the trail colour, the shown effects (key, next re-read, cleanup) and the last flap / training flap /
@@ -184,7 +196,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 	-- the tier's glow colour for the tip trails
 	local tipColor = TIP_DEFAULT
 	for _, d in wings:GetDescendants() do
-		if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" then
+		if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" and not string.find(d.Name, "Glass") then -- a pane is white, its colours are painted on
 			tipColor = d.Color
 			break
 		end
@@ -193,9 +205,10 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 	for _, d in wings:GetDescendants() do
 		if d:IsA("Motor6D") and d.Name == "Seg" and d.Part1 and d.Part1:GetAttribute("Seg") == "Outer" and (d.Part1:GetAttribute("Layer") or "Top") == "Top"
 			and not d.Part1:FindFirstChild("TipTrail") then
-			-- the tip sits opposite the wrist joint across the Outer part's centre (C1 = the wrist in the part's space)
+			-- the model's own Tip, else the point opposite the wrist joint across the Outer part's centre (C1 = the wrist in the part's space)
 			local part = d.Part1 :: BasePart
-			local tip = -d.C1.Position * 0.9
+			local at = part:GetAttribute("Tip") -- a share of its size: Wing Size grows the wings
+			local tip = if at then at * part.Size else -d.C1.Position * 0.9
 			local across = if math.abs(tip.Unit.Y) < 0.9 then tip.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
 			local a0 = Instance.new("Attachment")
 			a0.Name = "TipTrailA"
@@ -313,7 +326,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 			local side = if p and typeof(p:GetAttribute("Side")) == "number" then p:GetAttribute("Side") :: number
 				else (if d.C0.Position.X >= 0 then 1 else -1)
 			local seg = if p and p:GetAttribute("Seg") == "Outer" then "Outer" else "Inner"
-			table.insert(rig.joints, { m = d, side = side, layer = if type(layer) == "string" and LAYERS[layer] then layer else "Top", seg = seg, f = 0, vf = 0, s = 0, vs = 0 })
+			table.insert(rig.joints, { m = d, side = side, layer = if type(layer) == "string" and LAYERS[layer] then layer else "Top", seg = seg, f = 0, vf = 0, s = 0, vs = 0, k = 0, vk = 0 })
 		elseif d:IsA("Motor6D") and d.Name == "Spin" then
 			local p = d.Part1
 			local speedAttr = if p and typeof(p:GetAttribute("Spin")) == "number" then p:GetAttribute("Spin") :: number else 1
@@ -331,12 +344,21 @@ local function wave(t: number, period: number): number
 	return math.sin(t * math.pi * 2 / period)
 end
 
--- targets in degrees: Inner (flap, sweep) and Outer relative to its Inner (flap, sweep); t = this layer's clock,
+-- one hard downstroke. Day 22 (the owner: "there is some overlap"): it goes down and forward, the upper pair in front of the
+-- lower one; the arms halt where a wing would go through another, the outer wings swing on and the springs pull harder, so
+-- the tips come down as fast as they did
+local function slam(amp: number, st: Style, low: boolean): (number, number, number, number, number)
+	local over = math.max(0, 45 * amp - st.stop[if low then 2 else 1])
+	return over - 45 * amp, if low then math.min(20 * amp, 14) else -6, math.max(14 * amp - over, -12), 12, math.min(1 + over / 42, 1.9)
+end
+
+-- targets in degrees: Inner (flap, sweep) and Outer relative to its Inner (flap, sweep), and in a hard downstroke how much
+-- stiffer the springs are; low = the Bottom pair, t = this layer's clock,
 -- since = seconds since the local state changed, bank = -1..1 (fly: right side down = +1; walk / idle / hop: the turn
 -- rate, turning left = +1), side = -1 left / +1 right
-local function target(mode: string, t: number, since: number, side: number, bank: number, style: string, climb: number): (number, number, number, number)
+local function target(mode: string, t: number, since: number, side: number, bank: number, st: Style, low: boolean, climb: number): (number, number, number, number, number?)
 	if mode == "charge" then
-		local pow = if State then math.clamp(tonumber(State.LaunchPower) or 1, 0.1, 1) else 1
+		local pow = if State then math.clamp(tonumber(State.LaunchPower) or 1, 0.1, 1.6) else 1 -- over 1 as the launch bar's marker nears the top (FlightClient)
 		local u = (pow - 0.1) / 0.9
 		local tremble = 3 * u * math.sin(t * math.pi * 2 * 14)
 		return 15 + tremble, -10, 4 + tremble * 0.7, 8
@@ -344,23 +366,23 @@ local function target(mode: string, t: number, since: number, side: number, bank
 		if since < 0.08 then
 			return 18, -12, 6, 10 -- compress: lifted high before the slam
 		elseif since < 0.25 then
-			return -45, 20, 14, 12 -- the downstroke; the Outer is told to trail, its spring whips it through
+			return slam(1, st, low) -- the downstroke; the Outer is told to trail, its spring whips it through
 		end
 		return 10, 25, -8, 10
 	elseif mode == "fly" then -- only the posture: the beat comes on top (beatOf)
 		local s = 22 + math.max(0, -climb) * 15 - math.max(0, climb) * 8
-		if style == "jet" then -- ailerons: the two tips tilt opposite ways in a turn
+		if st.kind == "jet" then -- ailerons: the two tips tilt opposite ways in a turn
 			return 8 - side * bank * 14, 14 + 18 * math.max(0, -climb) - 10 * math.max(0, climb), -10 * side * bank, 4
-		elseif style == "crystal" then
+		elseif st.kind == "crystal" then
 			return 4 - side * bank * 10, 20, 2, 4
 		end
 		return 8 - side * bank * 12 + climb * 6, s, 4, 6
 	elseif mode == "flare" then
 		return 22, -25, 10, -6 -- the wide-open gasp
 	elseif mode == "freefall" and since > 1.6 then -- on the back: the air blows the wings up round the body
-		return 28 + 6 * wave(t, 0.2), -22 + 6 * side, 20 + 18 * wave(t + 0.05, 0.17), -10
+		return 14 + 6 * wave(t, 0.2), -18 + 6 * side, 16 + 14 * wave(t + 0.05, 0.17), -10 -- further up the two sides meet
 	elseif mode == "freefall" and since > 0.6 then -- trying to flap (the beat comes on top)
-		return 6, 20 + 25 * (since - 0.6), 35, 10
+		return -14, 20 + 6 * (since - 0.6), 12, 10
 	elseif mode == "lie" then
 		return 0, 8, -4, 0
 	elseif mode == "freefall" then
@@ -373,13 +395,13 @@ local function target(mode: string, t: number, since: number, side: number, bank
 	elseif mode == "train" then -- Day 14, Flap Training: each flap is a hard downstroke, then open for the next
 		local amp = if State then tonumber(State.TrainAmp) or 1 else 1
 		if since < 0.18 then
-			return -45 * amp, 20 * amp, 14 * amp, 12
+			return slam(amp, st, low)
 		elseif since < 0.4 then
-			return 10, 25 * amp, -8, 10
+			return 10, 25 * math.min(amp, 1), -8, 10 -- further back the tips of the two sides cross
 		end
 		return 20 + 4 * wave(t, 0.35), -8, 10, 4
 	elseif mode == "hop" then -- a hub jump: the wings lift and open as if to catch the air
-		return 20 + 4 * wave(t, 0.35), -8 + 10 * bank * side, 10, 4
+		return 20 + 4 * wave(t, 0.35), math.max(-8 + 10 * bank * side, -11), 10, 4 -- further forward they cut into the arms
 	elseif mode == "walk" then -- the wing on the outside of a turn drags back
 		return 5 * wave(t, 0.46), 6 + 14 * bank * side, 3 * wave(t - 0.06, 0.46), 3 + 6 * bank * side
 	elseif mode == "idle" then
@@ -630,7 +652,7 @@ local function step(rawDt: number)
 			if root and (root.Position - camPos).Magnitude <= RANGE then
 				local tierNum = math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)
 				local rig = rigOf(wings, tierNum, plr == me)
-				local mode = if still then "still" elseif plr == me then localMode(char, now) else otherMode(char)
+				local mode = if still then "still" elseif plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(char)
 				local hrp = char:FindFirstChild("HumanoidRootPart")
 				local st = STYLE[tierNum]
 				local B = beats[plr]
@@ -664,7 +686,8 @@ local function step(rawDt: number)
 				local t0 = now + plr.UserId % 7
 				for _, j in rig.joints do
 					local L = LAYERS[j.layer]
-					local fi, si, fo, so = target(mode, t0 - L.lag, since - L.lag, j.side, bank, st.kind, B.climb)
+					local lag = if mode == "launch" or mode == "train" then 0 else L.lag -- one blow: both pairs come down together
+					local fi, si, fo, so, hard = target(mode, t0 - lag, since - lag, j.side, bank, st, j.layer == "Bottom", B.climb)
 					local gf, gs = if j.seg == "Outer" then fo else fi, if j.seg == "Outer" then so else si
 					if st.rise and j.seg == "Inner" and mode ~= "freefall" then
 						gf = math.min(gf, st.rise)
@@ -674,21 +697,24 @@ local function step(rawDt: number)
 						gs *= L.amp
 					end
 					if still then
-						j.f, j.vf, j.s, j.vs = 0, 0, 0, 0
+						j.f, j.vf, j.s, j.vs, j.k, j.vk = 0, 0, 0, 0, 0, 0
 					else
 						local sp = SPRING[j.seg]
 						if burst and plr == me and j.seg == "Inner" then
-							j.vf += BURST * L.amp
+							j.vk += BURST * L.amp
 						end
-						j.f, j.vf = springStep(j.f, j.vf, gf, sp.w, sp.z, dt)
-						j.s, j.vs = springStep(j.s, j.vs, gs, sp.w, sp.z, dt)
+						local w = sp.w * (hard or 1)
+						j.f, j.vf = springStep(j.f, j.vf, gf, w, sp.z, dt)
+						j.s, j.vs = springStep(j.s, j.vs, gs, w, sp.z, dt)
+						j.k, j.vk = springStep(j.k, j.vk, 0, sp.w, sp.z, dt)
 					end
 					local fB, sB, twist = 0, 0, 0
 					if (B.w > 0 or B.low > 0.01) and not still then
 						fB, sB, twist = beatOf(st, B, L.lag, j.seg == "Outer", now)
 						fB *= L.amp
 					end
-					local f, s = math.rad(j.f + (if j.seg == "Inner" then math.min(B.ruffle, st.rise or 90) else 0)), math.rad(if j.seg == "Inner" then math.min(j.s + sB, st.fold or 50) else j.s + sB)
+					local kick = math.min(j.k, math.max(0, (st.top or 90) * L.amp - j.f - fB)) -- a ring's: up to where the two sides meet
+					local f, s = math.rad(j.f + kick + (if j.seg == "Inner" then math.min(B.ruffle, st.rise or 90) else 0)), math.rad(if j.seg == "Inner" then math.min(j.s + sB, st.fold or 50) else j.s + sB)
 					local cf = CFrame.Angles(0, -j.side * s, 0) * CFrame.Angles(0, 0, j.side * f)
 					if fB ~= 0 or twist ~= 0 then
 						cf = CFrame.fromAxisAngle(STROKE, j.side * math.rad(fB)) * cf * CFrame.Angles(math.rad(twist), 0, 0)
@@ -696,7 +722,7 @@ local function step(rawDt: number)
 					j.m.Transform = cf
 				end
 				for _, spn in rig.spins do
-					spn.m.Transform = if mode == "still" then CFrame.new() else CFrame.Angles(0, 0, now * spn.speed) -- the moon ring
+					spn.m.Transform = if mode == "still" then CFrame.new() else CFrame.Angles(0, 0, now * spn.speed)
 				end
 				local on = mode == "fly" or mode == "launch"
 				local rate = if mode == "launch" or (mode == "fly" and since < 0.4) then 140 elseif st.kind == "jet" and B.phase < 0.15 then 160 else 60
