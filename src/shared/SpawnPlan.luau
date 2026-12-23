@@ -22,9 +22,20 @@ export type Item = {
 
 local SpawnPlan = {}
 
--- the radius a touch is tested against: a ring's rim counts (RING_EDGE), every other item is its own radius
-function SpawnPlan.HitRadius(item: { Kind: string, Radius: number }): number
-	return if item.Kind == "Ring" then item.Radius + SpawnPlan.RING_EDGE else item.Radius
+-- 2026-12-22 (owner: "Make sure that as top speed upgrades increases, its still playable for the average child"): what the
+-- wind of fast wings does. Rings near his way swing in to him, a little above tier 6's speed and up to RING_SWING studs at
+-- tier 12's, and from WIND_SPEED (tier 7) on the storm clouds before him are blown apart and cost nothing. FlightServer asks with
+-- the speed it gave the run itself, so it never takes the client's word. tools/flight_reach.py shows what it is worth.
+SpawnPlan.WIND_SPEED = 280
+local SWING_FROM, SWING_FULL, RING_SWING = 250, 490, 14
+function SpawnPlan.Swing(speed: number): number
+	return RING_SWING * math.clamp((speed - SWING_FROM) / (SWING_FULL - SWING_FROM), 0, 1)
+end
+
+-- the radius a touch is tested against: a ring's rim counts (RING_EDGE) and what it swings in at this run's speed; every
+-- other item is its own radius
+function SpawnPlan.HitRadius(item: { Kind: string, Radius: number }, speed: number?): number
+	return if item.Kind == "Ring" then item.Radius + SpawnPlan.RING_EDGE + SpawnPlan.Swing(speed or 0) else item.Radius
 end
 
 -- Day 5 wider window: rings and pickups spread over 1.54x the width, the steering speed and the ring walk's steps grew

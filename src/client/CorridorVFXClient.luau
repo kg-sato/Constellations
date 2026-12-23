@@ -1,11 +1,15 @@
 --!strict
 -- CorridorVFXClient (S2, Wave 1): everything you see in the corridor that is not the world build.
--- Ring/pickup visuals for the run's SpawnPlan inside a sliding window (s - 50 .. s + 450) from a recycled pool
+-- Ring/pickup visuals for the run's SpawnPlan inside a sliding window (s - 50 .. s + 450, at speed further) from a recycled pool
 -- (Assets.CorridorProps.StarRing / Pickup_<Key> clones, else Neon primitives); collect bursts; speed lines scaled by
 -- speed (off with ReducedMotion); stamina sputter under 20 % (REF-152); 0.7 s gate shatter at every section StartS;
 -- local storm-cloud shatter (REF-172); landing shockwave (REF-154); zone Lighting tweens (1.2 s) during flight,
 -- paused while the reveal cutscene owns Lighting, hub Lighting restored on return. Budget <= 0.6 ms/frame.
--- API: LandingShockwave(position), ShatterCloud(item, harmless), LaunchFlash(hitStopSeconds) (used by FlightClient).
+-- API: LandingShockwave(position), ShatterCloud(item, harmless, wind), LaunchFlash(hitStopSeconds) (used by FlightClient).
+-- 2026-12-22 (owner: "Make sure that as top speed upgrades increases, its still playable for the average child ... have
+-- something like your immune to obstacles or aim assist"): what fast wings do for him, seen as wind. Rings and coins are drawn
+-- VIEW_SECONDS of flight ahead, far rings larger; a ring near his way swings in to him (SpawnPlan.Swing: the touch counts as
+-- far as it swings); from SpawnPlan.WIND_SPEED a cone of wind stands before him and blows the storm clouds in his way apart.
 -- Day 3 P6: speed-reactive wind ribbons (60 -> 250+ s/s) beside the speed lines, and per-zone ambience in a world-aligned
 -- box that rides 50 studs ahead of the camera during a run (Z1 petals + sun-dust, Z2 prism sparkles + mist, Z3 rain +
 -- distant sheet lightning, Z4 stardust + aurora ribbons, Z5 ice dust + shooting stars, Z6 nebula motes + cosmic rays).
@@ -29,6 +33,7 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
@@ -38,7 +43,9 @@ local T = FXKit.T -- Day 8 texture ids (nil until uploaded)
 local M = {}
 
 local AHEAD = 450
+local VIEW_SECONDS = 2.5 -- as long as AHEAD gives tier 4's wings (180 studs/s)
 local BEHIND = 50
+local SWING_SECONDS = 0.4 -- before he is there
 local RING_SEGMENTS = 12
 local GATE_SHATTER_SECONDS = 0.7
 local FLASH_SECONDS = 0.12 -- launch pad Highlight (GDD 6B)
@@ -49,7 +56,8 @@ local GOLD = Color3.fromRGB(255, 205, 60)
 local PALE_GOLD = Color3.fromRGB(255, 240, 170)
 local CYAN = Color3.fromRGB(110, 235, 255)
 
-type Visual = { Model: Model, Key: string, Item: any, Base: CFrame, Spin: boolean, Fx: ParticleEmitter? }
+-- Size = the model's own scale, Far = how much larger it is drawn now, Off = how far a ring has swung (Ox, Oy)
+type Visual = { Model: Model, Key: string, Item: any, Base: CFrame, Spin: boolean, Fx: ParticleEmitter?, Size: number, Far: number, Off: Vector3 }
 
 local State: any = nil
 local folder: Folder? = nil
@@ -326,11 +334,11 @@ local function acquire(item: any)
 	local v: Visual? = if pool then table.remove(pool) else nil
 	if not v then
 		local m = buildVisual(key, item)
-		v = { Model = m, Key = key, Item = item, Base = CFrame.identity, Spin = item.Kind ~= "Ring", Fx = idleFx(m, item) }
+		v = { Model = m, Key = key, Item = item, Base = CFrame.identity, Spin = item.Kind ~= "Ring", Fx = idleFx(m, item), Size = m:GetScale(), Far = 1, Off = Vector3.zero }
 	end
 	local vis = v :: Visual
 	vis.Item = item
-	vis.Base = CorridorMath.frameAt(item.S, item.Ox, item.Oy)
+	vis.Base, vis.Off = CorridorMath.frameAt(item.S, item.Ox, item.Oy), Vector3.zero
 	vis.Model:PivotTo(vis.Base)
 	vis.Model.Parent = folder
 	if vis.Fx then
@@ -480,7 +488,100 @@ local function startSputter()
 	sputter = a
 end
 
-function M.ShatterCloud(item: any, harmless: boolean)
+-- the cone of wind before fast wings: blocks of air stream back over it from a point before him, out round him, like the wave at a
+-- ship's bow. What it blows apart goes the same way: blocks in the storm cloud's own colour, thrown out to all sides, never at the lens
+local AIR, CHUNKS, CHUNK_SECONDS = 12, 36, 0.85
+local CLOUD_COLORS = { StormAnvil = Color3.fromRGB(128, 110, 186), PlasmaMine = Color3.fromRGB(84, 94, 134), CryoShard = Color3.fromRGB(176, 226, 255), VoidRift = Color3.fromRGB(96, 66, 158) }
+local bow: any = nil
+local function buildBow()
+	bow = { Air = {}, Chunks = {}, Power = 0, Shown = 0, Flare = -10 }
+	for i = 1, AIR do
+		bow.Air[i] = holderPart("WindBlock")
+		bow.Air[i].Material = Enum.Material.Neon
+	end
+	for i = 1, CHUNKS do
+		bow.Chunks[i] = { Part = holderPart("CloudBlock"), On = false }
+	end
+end
+local function stepBow(run: any, at: BasePart?, now: number, dt: number)
+	local b = bow
+	local on = at ~= nil and run ~= nil and run.MaxSpeed >= SpawnPlan.WIND_SPEED and State.FlightState == "Flying"
+		and not State.FilmAlone and not Players.LocalPlayer:GetAttribute("FilmName")
+	if not b then
+		if on then
+			buildBow()
+		end
+		return
+	end
+	for _, c in b.Chunks do
+		if c.On then
+			local left = CHUNK_SECONDS - (now - c.T)
+			c.On = run ~= nil and left > 0
+			if c.On then
+				c.P += c.V * dt
+				c.Part.Size = Vector3.one * c.S * math.min(1, left / 0.25)
+				c.Part.CFrame = CFrame.new(c.P) * CFrame.Angles(c.A + 5 * left, c.A + 3 * left, 0)
+			else
+				c.Part.Transparency = 1
+			end
+		end
+	end
+	local calm = reduced()
+	local want = if on then 0.5 + 0.3 * math.clamp((run.MaxSpeed - SpawnPlan.WIND_SPEED) / 210, 0, 1) else 0
+	b.Power += (want - b.Power) * (1 - math.exp(-4 * dt))
+	local show = if want == 0 and b.Power < 0.02 then 0 else b.Power + (1 - b.Power) * (if calm then 0 else math.exp(-5 * math.max(0, now - b.Flare)))
+	if not at or show == 0 then
+		if b.Shown > 0 then
+			b.Shown = 0
+			for _, p in b.Air do
+				p.Transparency = 1
+			end
+		end
+		return
+	end
+	if b.Shown == 0 then
+		local wing = WingsConfig.Get(tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1)
+		for _, p in b.Air do
+			p.Color = (if wing then wing.Colors.Trail else CYAN):Lerp(Color3.new(1, 1, 1), 0.55)
+		end
+	end
+	b.Shown = show
+	local way = CFrame.lookAt(at.Position, at.Position + CorridorMath.DIR, CorridorMath.UP)
+	for i, p in b.Air do
+		local u = (0.618 * i + (if calm then 0 else 2.6 * now)) % 1
+		p.Size = Vector3.new(0.6 + 0.6 * u, 0.35 + 0.35 * u, 3 + 5 * u)
+		p.Transparency = 1 - 0.85 * show * math.sin(math.pi * u) ^ 0.6
+		p.CFrame = way * CFrame.Angles(0, 0, 2.4 * i + (if calm then 0 else 0.7 * now)) * CFrame.new(2 + 11 * u ^ 0.6, 0, 27 * u - 20)
+			* CFrame.Angles(0, math.atan2(6.6 * math.max(u, 0.05) ^ -0.4, 27), 0)
+	end
+end
+local function blowApart(model: Instance?, pos: Vector3, speed: number)
+	if not bow then
+		return
+	end
+	local color = CLOUD_COLORS.StormAnvil
+	for name, c in CLOUD_COLORS do
+		if model and model:FindFirstChild(name, true) then
+			color = c
+		end
+	end
+	local now, turn = os.clock(), math.random() * 6
+	local n = if reduced() then 4 else 12
+	bow.Flare = now
+	for _, c in bow.Chunks do
+		if n > 0 and not c.On then
+			local out = CorridorMath.RIGHT * math.cos(turn + 2.4 * n) + CorridorMath.UP * math.sin(turn + 2.4 * n)
+			c.On, c.T, c.A, c.S = true, now, math.random() * 6, 2.2 + 2.6 * math.random()
+			c.P = pos + out * (5 + 5 * math.random())
+			c.V = out * (90 + 90 * math.random()) + CorridorMath.DIR * speed * (0.45 + 0.25 * math.random())
+			c.Part.Color, c.Part.Transparency = color:Lerp(Color3.new(1, 1, 1), if n % 4 == 0 then 0.85 else 0.25 * math.random()), 0
+			n -= 1
+		end
+	end
+end
+
+-- wind = the flyer's speed when his wind blows it apart before he is there
+function M.ShatterCloud(item: any, harmless: boolean, wind: number?)
 	if type(item) ~= "table" then
 		return
 	end
@@ -489,6 +590,10 @@ function M.ShatterCloud(item: any, harmless: boolean)
 		hideModel(model, hiddenParts)
 	end
 	local pos = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
+	if wind then -- its blocks fly on top of the mist below
+		blowApart(model, pos, wind)
+		State.Signals.CameraShake:Fire(0.25, 0.15)
+	end
 	-- Day 8: billowing flipbook smoke + dust; a hit crackles with lightning and sparks, a clear (harmless) shatter
 	-- sparkles and rings
 	if not playRich(if harmless then "CloudClear" else "CloudHit", CFrame.new(pos)) then
@@ -778,6 +883,7 @@ local function onRunEnded(_finalS: number?, reason: string?)
 	end
 	runOn = false
 	releaseAll()
+	stepBow(nil, nil, 0, 1)
 	setSpeedRate(0)
 	setAmbience(0)
 	stopSputter()
@@ -873,7 +979,28 @@ end
 
 -- per frame ----------------------------------------------------------------------------------------------------------
 
-local function step(_dt: number)
+-- a ring near his way swings in to him over the last SWING_SECONDS, and back when he turns away. Only a ring that will count
+-- moves, and never further than its touch does (SpawnPlan.HitRadius)
+local function swingRing(v: Visual, run: any, ahead: number, swing: number, dt: number)
+	local want = Vector3.zero
+	if ahead < SWING_SECONDS * run.MaxSpeed then
+		local way = Vector3.new(run.Ox - v.Item.Ox, run.Oy - v.Item.Oy, 0)
+		local off, free = way.Magnitude, SpawnPlan.HitRadius(v.Item)
+		if off > free * 0.5 and off < free + swing then
+			want = way.Unit * math.min(swing, off - free * 0.5)
+		end
+	end
+	if want == v.Off then
+		return
+	end
+	v.Off += (want - v.Off) * (1 - math.exp(-12 * dt))
+	if (want - v.Off).Magnitude < 0.05 then
+		v.Off = want
+	end
+	v.Model:PivotTo(CorridorMath.frameAt(v.Item.S, v.Item.Ox + v.Off.X, v.Item.Oy + v.Off.Y))
+end
+
+local function step(dt: number)
 	local run = State.Run
 	local now = os.clock()
 	if runOn and run then
@@ -883,20 +1010,33 @@ local function step(_dt: number)
 			releaseAll()
 			nextIdx = 1
 		end
-		while nextIdx <= n and runItems[nextIdx].S <= s + AHEAD and not State.FilmAlone do -- TakeoffFilm keeps the way clear until its cut
+		local view, swing = math.max(AHEAD, VIEW_SECONDS * run.MaxSpeed), SpawnPlan.Swing(run.MaxSpeed)
+		local new = 3 -- a frame: at top speed forty of them come into view with the first
+		while new > 0 and nextIdx <= n and runItems[nextIdx].S <= s + view and not State.FilmAlone do -- TakeoffFilm keeps the way clear until its cut
 			local item = runItems[nextIdx]
 			nextIdx += 1
 			if not collected[item.Id] and item.S >= s - BEHIND then
 				acquire(item)
+				new -= 1
 			end
 		end
 		local i = 1
 		while i <= #active do
 			local v = active[i]
-			if v.Item.S < s - BEHIND then
+			local ahead = v.Item.S - s
+			if ahead < -BEHIND then
 				release(i)
 			else
-				if v.Spin then
+				local far = if ahead > AHEAD then (ahead / AHEAD) ^ 0.6 else 1 -- drawn larger out there, or they would be specks
+				if far ~= v.Far and (far == 1 or math.abs(far - v.Far) > 0.05) then
+					v.Far = far
+					v.Model:ScaleTo(v.Size * far)
+				end
+				if not v.Spin then
+					if swing > 0 then
+						swingRing(v, run, ahead, swing, dt)
+					end
+				elseif ahead < AHEAD then
 					v.Model:PivotTo(v.Base * CFrame.new(0, math.sin(now * 3 + v.Item.S) * 0.6, 0) * CFrame.Angles(0, now * 2.4, 0))
 				end
 				i += 1
@@ -914,6 +1054,7 @@ local function step(_dt: number)
 				rich.CollectPickup.part.CFrame = rich.CollectRing.part.CFrame
 			end
 		end
+		stepBow(run, if hrp and hrp:IsA("BasePart") then hrp else nil, now, dt)
 		local holder = speedHolder
 		if cam and holder then
 			holder.CFrame = cam.CFrame * CFrame.new(0, 0, -45)

@@ -275,7 +275,8 @@ local function zoneDef(zoneId: number): any
 end
 
 -- Server copy of FlightClient's storm-cloud rule along the replicated path prev -> pos: each cloud once, same graces
--- (outgrown section, 1.5 s after a gate, first-join tutorial window), cost = the client's -15 % stamina in studs.
+-- (outgrown section, 1.5 s after a gate, first-join tutorial window, the wind of fast wings by this run's own MaxSpeed),
+-- cost = the client's -15 % stamina in studs.
 -- Wing Workshop: a cloud costs stamina only, never the glide-out (the client glides on from stamina 0 and takes no hits
 -- while it glides), so the cut stops at the position plus the glide's studs and never raises the reach.
 local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
@@ -287,7 +288,7 @@ local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
 		if c.S >= lo and c.S <= hi and not run.CloudHit[c.Id]
 			and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(c.S, c.Ox, c.Oy), c.Radius - CLOUD_MARGIN) then
 			run.CloudHit[c.Id] = true
-			local grace = c.ZoneId < run.CloudTier
+			local grace = c.ZoneId < run.CloudTier or run.MaxSpeed >= SpawnPlan.WIND_SPEED
 				or c.S - num(zoneDef(c.ZoneId).StartS, 0) <= run.MaxSpeed * GATE_GRACE
 				or os.clock() < run.HazardGraceUntil
 			if not grace then
@@ -860,7 +861,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local v = root.AssemblyLinearVelocity
 	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
 	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
-	local hitR = SpawnPlan.HitRadius(item) -- Day 18: a ring's rim counts, as on the client
+	local hitR = SpawnPlan.HitRadius(item, run.MaxSpeed) -- Day 18: a ring's rim counts, and how far it swings in at this speed, as on the client
 	local along, alongMax = ps - item.S, hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
 	local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
 	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the

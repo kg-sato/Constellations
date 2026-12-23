@@ -190,11 +190,10 @@ function UI.SetPhase(phase: string)
 		card.Visible = phase == "Aim"
 	end
 	if bar then
-		bar.Visible = phase == "Timing"
+		bar.Visible = phase == "Aim"
 	end
 	if launchBtn then
-		launchBtn.Visible = phase == "Aim" or phase == "Timing"
-		launchBtn.Text = if phase == "Timing" then "TAP!" else "LAUNCH!"
+		launchBtn.Visible = phase == "Aim"
 	end
 end
 

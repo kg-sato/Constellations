@@ -60,6 +60,11 @@ local HALF_CYCLE = 0.5
 local RAMP_SECONDS = 0.4
 local LAUNCH_BLEND = 0.5 -- pad pose -> corridor pose
 local HIT_STOP = 0.06
+-- 2026-12-22 (owner: "The launch bar, now looks a little weak, rework it"): the bar plays its hit out before he goes. Seconds
+-- from the press to the take-off film and the server's call (HIT_CALM with Reduced Motion), the lens's stop, and when the bar's
+-- light is down in the pad (LaunchUI's FREEZE + LIGHT)
+local HIT_MOMENT: { [string]: number } = { Perfect = 0.34, Good = 0.3, Miss = 0.46 }
+local HIT_CALM, HIT_FREEZE, PAD_LIGHT = 0.15, 0.08, 0.28
 local FOV_PUNCH = 0.04 -- GDD 6B: 70 -> 66 in 40 ms during the hit-stop, then CameraController eases out to 80+
 local PITCH = math.rad(55) -- forward lean in flight
 local DIVE_PITCH = math.rad(90) -- head first at touchdown (REF-153)
@@ -70,6 +75,7 @@ local TILT = {
 	Pitch = { max = math.rad(7), cap = math.rad(9), w = 8, z = 0.65 },
 }
 local HIT_WINDOW = 60
+local WIND_LEAD, WIND_WIDE = 0.16, 10 -- the wind of fast wings is this many seconds before him, and this much wider than a cloud
 local TELEMETRY_INTERVAL = 0.1 -- 10 Hz
 local LOW_STAMINA = 0.2
 local GATE_GRACE = 1.5 -- seconds of cloud immunity after each section gate
@@ -129,6 +135,7 @@ local nextPadCheck = 0
 local timingStart = 0
 local lastHalf = 0
 local streak = 0
+local heat = 0 -- 0..1, how near the top the bar's marker is: the pad, his body, his wings and the lens answer it
 local pendingTiming = "Good"
 local modalOn = false -- LocalPlayer UIModalOpen (ScreenManager): player input is ignored while a modal is open
 local runToken = 0
@@ -183,13 +190,15 @@ local autoSince = 0
 local autoActive = false
 local autoPickups = 0
 local autoPadFailed = false
+local autoPress: string? = nil -- AutoTest presses by itself when the marker comes to this timing
 
 local charConns: { RBXScriptConnection } = {}
 
 local poseRig: any = nil -- Flight/BodyPose rig while FlightClient poses the body
-local poseAdd: any, poseMix: any = {}, { Film = {} }
+local poseAdd: any, poseMix: any = {}, { Film = {}, Pad = {} }
 local poseStart = 0
 local poseMode = "flight" -- "flight" | "crouch" (Launchpad scene)
+local poseCoil = 0 -- how deep the crouch is, after heat
 local poseFall = 0 -- 0 flying .. 1 the gasp at the end of the stall
 
 -- Day 3 Launchpad scene (DAY3_CUTSCENE_SPEC Cutscene 1): glide onto the pad, crouch, low 3/4 rear camera, live power
@@ -198,7 +207,7 @@ local PAD_GLIDE = 0.25
 local REENTER_COOLDOWN = 1.5
 local SCENE_CAM = Vector3.new(5.5, 2.2, 11.5) -- camera, relative to the pad centre
 local SCENE_LOOK = Vector3.new(0, 4.5, -18)
-local SCENE_TOUCH_X = 0.8 -- touch: the power card sits top-left over the avatar, so slide the camera sideways (same angle) until the avatar stands at this screen x
+local SCENE_TOUCH_X = 0.84 -- touch: the power card sits top-left and the launch bar beside it, so slide the camera sideways (same angle) until the avatar stands at this screen x
 local CROUCH_DROP = 0.2 -- bent knees lift the feet a little: the root sits this much lower
 local glideFrom: CFrame? = nil
 local glideTo: CFrame? = nil
@@ -259,6 +268,7 @@ local padParts: { Instance }? = nil
 -- twinkles riding the same updraft in the power colour (a few a second, scaled with power; off under ReducedMotion).
 -- Kept out of padParts so the 15-80 / s spark rates never apply to it
 local padTwinkle: ParticleEmitter? = nil
+local padLamp: PointLight? = nil -- lights him from below as the bar's marker nears the top (heat)
 local function padGlow(frac: number?)
 	if not padParts then
 		local hub = workspace:FindFirstChild("HubIsland")
@@ -291,6 +301,12 @@ local function padGlow(frac: number?)
 				name = "PadTwinkle",
 			})
 		end
+		if sparkHost then
+			local l = Instance.new("PointLight")
+			l.Name, l.Range, l.Brightness, l.Shadows = "PadLamp", 24, 0, false
+			l.Parent = sparkHost
+			padLamp = l
+		end
 	end
 	local col = PAD_CYAN
 	if frac then
@@ -298,11 +314,15 @@ local function padGlow(frac: number?)
 		col = if u < 0.5 then PAD_CYAN:Lerp(PAD_WHITE, u * 2) else PAD_WHITE:Lerp(PAD_GOLD, u * 2 - 1)
 	end
 	local u = if frac then math.clamp((frac - 0.1) / 0.9, 0, 1) else 0
+	local hot = if frac then heat else 0
+	if padLamp then -- in the pad's own colour: whiter or stronger, his wings and the deck burn out
+		padLamp.Color, padLamp.Brightness = col, 1.4 * hot
+	end
 	for _, d in padParts :: { Instance } do
 		if d:IsA("ParticleEmitter") then
 			d.Enabled = frac ~= nil
 			d.Color = ColorSequence.new(col)
-			d.Rate = 15 + 65 * u -- updraft sparks 15 -> 80 per second, rising faster with power
+			d.Rate = (15 + 65 * u) * (1 + hot) -- updraft sparks 15 -> 80 per second, rising faster with power
 			d.Speed = NumberRange.new(4 + 6 * u, 8 + 10 * u)
 		elseif d.Parent then
 			(d :: BasePart).Color = col
@@ -320,10 +340,9 @@ end
 local function setPhase(p: string)
 	phase = p
 	State.SetFlightState(if p == "Landed" then "Diving" else p)
-	if p == "Launching" and padTwinkle then -- Cine/TakeoffFilm's lens comes down among them
-		padTwinkle:Clear()
+	if p ~= "Launching" then -- the pad stays lit until the bar's light is down in it (resolveTiming)
+		padGlow(if p == "Aiming" or p == "Timing" then power else nil)
 	end
-	padGlow(if p == "Aiming" or p == "Timing" then power else nil)
 end
 
 local function setAuto(state: string)
@@ -374,7 +393,7 @@ local function poseBegin(char: Model, at: number)
 end
 
 -- RunService.PreSimulation: runs after the Animator wrote this frame's Transforms, so the pose wins.
-local function stepPose(_dt: number)
+local function stepPose(dt: number)
 	local rig = poseRig
 	if not rig or State.BodyPosed then -- the wake-up cutscene has the body
 		return
@@ -385,8 +404,11 @@ local function stepPose(_dt: number)
 	end
 	local w = easeOut((now - poseStart) / POSE_BLEND)
 	local lean = State.FilmPose -- a film's own pose, mixed in by its weight (FlightFilm.Lean)
-	if poseMode == "crouch" then
-		BodyPose.Apply(rig, if lean then BodyPose.Mix(BodyPose.POSES.crouchPad, BodyPose.Get(lean.Name, rig), lean.W, poseMix.Film) else BodyPose.POSES.crouchPad, w)
+	if poseMode == "crouch" then -- he coils deeper as the bar's marker nears the top (TakeoffFilm's pose: it takes him from there)
+		local coil = BodyPose.POSES.padCharge
+		poseCoil += (0.7 * heat - poseCoil) * (1 - math.exp(-18 * dt))
+		local base = if coil then BodyPose.Mix(BodyPose.POSES.crouchPad, coil, poseCoil, poseMix.Pad) else BodyPose.POSES.crouchPad
+		BodyPose.Apply(rig, if lean then BodyPose.Mix(base, BodyPose.Get(lean.Name, rig), lean.W, poseMix.Film) else base, w)
 		return
 	end
 	local pose = BodyPose.POSES.flight
@@ -563,14 +585,14 @@ local function lockMove(on: boolean)
 end
 
 local function sceneShot()
-	State.LaunchPower = power -- Flight/WingMotion scales the charge tremble with it
+	State.LaunchPower = power * (1 + 0.6 * heat) -- Flight/WingMotion scales the charge tremble with it
 	local cam = module("CameraController")
 	if not cam or type(cam.SetCutsceneShot) ~= "function" then
 		return
 	end
 	local c = padCentre()
 	local u = math.clamp((power - 0.1) / 0.9, 0, 1)
-	local fov = 66 - 6 * u
+	local fov = 66 - 6 * u - 4 * heat
 	local pos, look = c + SCENE_CAM, c + SCENE_LOOK
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
 	if UserInputService.TouchEnabled and vp and vp.Y > 0 then
@@ -661,7 +683,7 @@ local function enterAim()
 	bindLaunchKeys(true)
 	-- the ping-pong timing bar cycles from the start, beside the power slider (one press launches)
 	timingStart = os.clock()
-	lastHalf = 0
+	lastHalf, heat, autoPress = 0, 0, nil
 	local root = rootPart()
 	if root then
 		local pad = padCentre()
@@ -726,18 +748,12 @@ local function bandTiming(t: number): string
 	return BAND_TIMING[band] or "Miss"
 end
 
-local function resolveTiming(forced: string?)
-	local now = os.clock()
-	local p = (now - timingStart) % (2 * HALF_CYCLE)
-	local offset = p - HALF_CYCLE
-	local timing: string
-	if forced then
-		offset = AUTO_OFFSET[forced] or 0
-		timing = forced
-	else
-		timing = bandTiming(1 - math.abs(offset) / HALF_CYCLE)
-	end
-	uiCall("SetMarker", 1 - math.abs(offset) / HALF_CYCLE)
+local function resolveTiming(now: number)
+	local offset = (now - timingStart) % (2 * HALF_CYCLE) - HALF_CYCLE
+	local t = 1 - math.abs(offset) / HALF_CYCLE
+	local timing = bandTiming(t)
+	autoPress = nil
+	uiCall("SetMarker", t)
 	streak = if timing == "Perfect" then streak + 1 else 0
 	uiCall("ShowResult", timing, offset, streak)
 	State.Signals.LaunchResolved:Fire(timing, offset, streak)
@@ -745,31 +761,51 @@ local function resolveTiming(forced: string?)
 	pendingTiming = timing
 	bindLaunchKeys(false)
 	setPhase("Launching")
-	remotes.LaunchRequest:FireServer(power, timing)
-	-- the take-off film starts at the press; the run starts at its crack (onLaunchConfirmed)
-	Films.Run("TakeoffFilm", { Timing = timing, Top = padTopY(), Flash = function()
-		local vfx = module("CorridorVFXClient")
-		if vfx and type(vfx.LaunchFlash) == "function" then
-			vfx.LaunchFlash(0, timing, true)
-		end
-	end })
-	if Films.Now() then
-		uiCall("SetPhase", "Hidden") -- the result word stays its own 1.2 s
+	uiCall("SetPhase", "Hidden") -- the card and the buttons go; the bar stays for its hit (ShowResult)
+	local token, calm = runToken, reduced()
+	local cam = module("CameraController")
+	if cam and not calm then
+		cam.HitStop(HIT_FREEZE)
 	end
-	local token = runToken
-	-- the server always answers on a reliable remote, so a slow answer is lag: say so first, give up only much later
-	-- (a confirm that still lands after giving up starts the flight anyway; the server already owns that run)
-	task.delay(CONFIRM_TIMEOUT, function()
-		if runToken == token and phase == "Launching" then
-			State.Toast("Info", { Text = "Waiting for the server..." })
+	task.delay(PAD_LIGHT, function()
+		if runToken ~= token or phase ~= "Launching" or calm or timing == "Miss" then
+			return
 		end
+		heat = 1
+		padGlow(1)
+		FXKit.pulse(padCentre() + Vector3.new(0, 5, 0), PAD_GOLD, 50, 0.45)
+		State.Signals.CameraShake:Fire(if timing == "Perfect" then 0.7 else 0.4, 0.22)
 	end)
-	task.delay(CONFIRM_GIVEUP, function()
-		if runToken == token and phase == "Launching" then
-			State.Toast("Error", { Text = "Launch failed, try again" })
-			setAuto("Failed:NoConfirm")
-			backToPad()
+	task.delay(if calm then HIT_CALM else HIT_MOMENT[timing], function()
+		if runToken ~= token or phase ~= "Launching" then
+			return
 		end
+		padGlow(nil)
+		if padTwinkle then -- Cine/TakeoffFilm's lens comes down among them
+			padTwinkle:Clear()
+		end
+		remotes.LaunchRequest:FireServer(power, timing)
+		-- the run starts at the take-off film's crack (onLaunchConfirmed)
+		Films.Run("TakeoffFilm", { Timing = timing, Top = padTopY(), Flash = function()
+			local vfx = module("CorridorVFXClient")
+			if vfx and type(vfx.LaunchFlash) == "function" then
+				vfx.LaunchFlash(0, timing, true)
+			end
+		end })
+		-- the server always answers on a reliable remote, so a slow answer is lag: say so first, give up only much later
+		-- (a confirm that still lands after giving up starts the flight anyway; the server already owns that run)
+		task.delay(CONFIRM_TIMEOUT, function()
+			if runToken == token and phase == "Launching" then
+				State.Toast("Info", { Text = "Waiting for the server..." })
+			end
+		end)
+		task.delay(CONFIRM_GIVEUP, function()
+			if runToken == token and phase == "Launching" then
+				State.Toast("Error", { Text = "Launch failed, try again" })
+				setAuto("Failed:NoConfirm")
+				backToPad()
+			end
+		end)
 	end)
 end
 
@@ -780,7 +816,7 @@ onLaunchPressed = function()
 	end
 	lastPress = now
 	if phase == "Aiming" or phase == "Timing" then
-		resolveTiming(nil)
+		resolveTiming(now)
 	end
 end
 
@@ -812,7 +848,7 @@ local function startAutoLaunch(spec: { Power: number, Timing: string })
 			setAuto("Failed:TimingLost")
 			return
 		end
-		resolveTiming(spec.Timing)
+		autoPress = spec.Timing
 	end)
 end
 
@@ -865,12 +901,22 @@ local function stepPad(now: number)
 end
 
 local function stepTiming(now: number)
-	local p = (now - timingStart) % (2 * HALF_CYCLE)
-	uiCall("SetMarker", 1 - math.abs(p - HALF_CYCLE) / HALF_CYCLE)
+	local offset = (now - timingStart) % (2 * HALF_CYCLE) - HALF_CYCLE
+	local t = 1 - math.abs(offset) / HALF_CYCLE
+	uiCall("SetMarker", t)
 	local half = math.floor((now - timingStart + HALF_CYCLE) / (2 * HALF_CYCLE))
 	if half ~= lastHalf then
 		lastHalf = half
 		State.PlaySfx("TimingTick") -- marker at the top of the bar (the Perfect point)
+	end
+	local h = if reduced() then 0 else math.floor(math.clamp((t - 0.35) / 0.65, 0, 1) ^ 2 * 16 + 0.5) / 16 -- in steps: the pad has many parts
+	if h ~= heat then
+		heat = h
+		padGlow(power)
+		sceneShot()
+	end
+	if autoPress and offset >= AUTO_OFFSET[autoPress] and bandTiming(t) == autoPress then
+		resolveTiming(now)
 	end
 end
 
@@ -1008,13 +1054,16 @@ local function collect(it: any, r: any)
 	State.Signals.PickupCollected:Fire(it, effect)
 end
 
+-- frontier only: storm clouds of sections he has outgrown burst into mist (REF-172)
+local function costly(c: any): boolean
+	return c.ZoneId >= math.max(bestZoneAtLaunch, tonumber(attr("EquippedWingTier")) or 1)
+end
+
 local function hitCloud(c: any, r: any, now: number)
 	cloudHit[c.Id] = true
-	local tier = math.max(bestZoneAtLaunch, tonumber(attr("EquippedWingTier")) or 1)
 	local grace = now < gateGraceUntil or introRun
 		or (now - sessionStart < EventsConfig.FirstJoinHazardGraceSeconds and State.Profile.TutorialDone ~= true)
-	if grace or c.ZoneId < tier then
-		-- frontier only: clouds of sections you have outgrown burst into mist (REF-172)
+	if grace or not costly(c) then
 		local vfx = module("CorridorVFXClient")
 		if vfx and type(vfx.ShatterCloud) == "function" then
 			vfx.ShatterCloud(c, true)
@@ -1038,11 +1087,15 @@ local function checkHits(prev: Vector3, pos: Vector3, r: any, now: number)
 		if it.S > s + HIT_WINDOW then
 			break
 		end
-		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), SpawnPlan.HitRadius(it)) then
+		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), SpawnPlan.HitRadius(it, r.MaxSpeed)) then
 			collect(it, r)
 		end
 		j += 1
 	end
+	-- 2026-12-22 (owner: "have something like your immune to obstacles"): the wind of fast wings blows the storm clouds in his way
+	-- apart before he is there (SpawnPlan.WIND_SPEED; FlightServer goes by the same)
+	local wind = r.MaxSpeed >= SpawnPlan.WIND_SPEED
+	local reach = if wind then math.max(HIT_WINDOW, WIND_LEAD * r.MaxSpeed) else HIT_WINDOW
 	local m = #clouds
 	while cloudIdx <= m and clouds[cloudIdx].S < s - HIT_WINDOW do
 		cloudIdx += 1
@@ -1050,11 +1103,19 @@ local function checkHits(prev: Vector3, pos: Vector3, r: any, now: number)
 	j = cloudIdx
 	while j <= m do
 		local c = clouds[j]
-		if c.S > s + HIT_WINDOW then
+		if c.S > s + reach then
 			break
 		end
-		if not cloudHit[c.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(c.S, c.Ox, c.Oy), c.Radius) then
-			hitCloud(c, r, now)
+		if not wind then
+			if not cloudHit[c.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(c.S, c.Ox, c.Oy), c.Radius) then
+				hitCloud(c, r, now)
+			end
+		elseif not cloudHit[c.Id] and c.S > s and math.sqrt((c.Ox - ox) ^ 2 + (c.Oy - oy) ^ 2) < c.Radius + WIND_WIDE then
+			cloudHit[c.Id] = true
+			local vfx = module("CorridorVFXClient")
+			if vfx and type(vfx.ShatterCloud) == "function" then
+				vfx.ShatterCloud(c, true, r.MaxSpeed)
+			end
 		end
 		j += 1
 	end
@@ -1768,7 +1829,16 @@ function M.Dash(): (boolean, string?)
 	if vfx and type(vfx.DashBurst) == "function" then
 		vfx.DashBurst()
 	end
-	Films.Moments.Dash(od.DashSeconds)
+	local clear = true -- no storm cloud near his way until the dash is over: room for its trick
+	for j = cloudIdx, #clouds do
+		local c = clouds[j]
+		if c.S > s + 2 * r.MaxSpeed then
+			break
+		elseif r.MaxSpeed < SpawnPlan.WIND_SPEED and costly(c) and not cloudHit[c.Id] and math.abs(c.Ox - ox) < 40 then
+			clear = false
+		end
+	end
+	Films.Moments.Dash(od.DashSeconds, clear)
 	return true
 end
 
