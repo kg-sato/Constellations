@@ -44,13 +44,13 @@ Before you build a film or a version, read this list: nothing in your line may b
 | Tree visit short 3 | his face big, an orange feather rocking down to it | close, then one fly back to low and wide | balances the feather on his nose, breathes in, blows it up on a puff of cloud; the draught lifts him, arms flung | hands on his cheeks under the tree's leaves whirling into the sky |
 | Tree, first visit | the tree from its root | climbs it | | his own camera |
 | **Workshop** | | | | |
-| Wing Size | in the grass, his shadow comes | on the ground, looks up | his shadow grows over lawn, fence, pens | straight from above, wings over the lawn, the number between them |
-| Top Speed | he is gone, only dust | runs after him, loses him | he is behind the lens | skids to a stop out of the depth, dust overtakes him |
+| Wing Size | he on the lawn, the lens drops into the tall grass before him, his shadow runs over it (short: from below, the wings burst open) | lies in the grass and looks up; once from the side over the lawn | flaps, and a giant shadow flaps with him over the lawn; bends over the lens, the wings burst open over it | straight from above, giant wings over the lawn, the number in the gap between them |
+| Top Speed | he is gone: a double of dust in his place crumbles, two burning tracks lead away (short: he on his marks, gone in the next moment) | runs after him, loses him, finds only the tracks, swings round | is behind the lens, looks at his nails, knocks on it, shoots off | skids to a stop out of the depth, dust overtakes him, the number is blown in and wobbles, he dusts himself off |
 | Size short 2 | he looks left, right | close before him | sneezes, the wings push the lens away | the wings fill the picture |
 | Speed short 2 | a wing twitches | does not move | once round the hub, back before the dust falls | he beside his own shape of dust |
 | Glide short 2 | a feather sinks | sinks with them | sits in the air beside the feather | both touch down together |
-| Glide | the lawn lets go of him | one slow circle without a cut | rises on warm air | lies in the air on his back, hands behind his head |
-| Growth | dark, under the lawn, roots | breaks out of the ground | the new gate comes up under his feet | from the hub, the gate in full, he small on top |
+| Glide | on tiptoe on the lawn, a golden feather lifts at his shoes | one slow circle without a cut, from the grass up into the air | paddles with arms and legs until he notices that the air holds him | lies in the air on his back, hands behind his head, legs crossed, the number floats beside him |
+| Growth | dark, under the lawn: roots, day in the cracks, the new gate asleep, a worm on it | under the ground, then up out of the hole at his face, then before the break-out, then up beside him | peers into the hole; the new gate breaks out under his feet and carries him up | from the hub, the gate in full, he small on top, the number at its foot |
 | **Take-off, whole** | the pad's wings fan open | low behind him, then the lens is thrown back | crouches, face, crack | flight camera |
 | short 1 | low on the deck behind him | under him | through the clouds before the sun | flight camera |
 | short 2 Straight up | from high above, the hub a toy | looks down, whips round after him | grows out of the hub past the lens | flight camera |
