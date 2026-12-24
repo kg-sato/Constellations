@@ -1,0 +1,223 @@
+{
+ "pack": "Stars",
+ "models": {
+  "StarsStar": {
+   "parts": {
+    "StarsStar": {
+     "tris": 240,
+     "centre": [
+      0.0,
+      0.0955,
+      0.0
+     ],
+     "size": [
+      1.9022,
+      1.809,
+      0.92
+     ],
+     "glow": false
+    }
+   },
+   "tris": 240
+  },
+  "StarsStarDim": {
+   "parts": {
+    "StarsStarDim": {
+     "tris": 240,
+     "centre": [
+      0.0,
+      0.0955,
+      0.0
+     ],
+     "size": [
+      1.9022,
+      1.809,
+      0.92
+     ],
+     "glow": false
+    }
+   },
+   "tris": 240
+  },
+  "StarsGuide": {
+   "parts": {
+    "StarsGuide": {
+     "tris": 1511,
+     "centre": [
+      0.0,
+      0.0825,
+      -0.0191
+     ],
+     "size": [
+      1.9022,
+      1.835,
+      0.9582
+     ],
+     "glow": false
+    },
+    "StarsGuide_Eyes": {
+     "tris": 310,
+     "centre": [
+      0.0,
+      0.11,
+      -0.4493
+     ],
+     "size": [
+      0.6888,
+      0.38,
+      0.15
+     ],
+     "glow": false
+    },
+    "StarsGuide_Shut": {
+     "tris": 206,
+     "centre": [
+      0.0,
+      0.1224,
+      -0.4594
+     ],
+     "size": [
+      0.8122,
+      0.1752,
+      0.096
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2027
+  },
+  "StarsRockA": {
+   "parts": {
+    "StarsRockA": {
+     "tris": 1579,
+     "centre": [
+      -0.5122,
+      0.1174,
+      0.168
+     ],
+     "size": [
+      18.3821,
+      14.5319,
+      13.7916
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1579
+  },
+  "StarsRockB": {
+   "parts": {
+    "StarsRockB": {
+     "tris": 1608,
+     "centre": [
+      -0.039,
+      0.0303,
+      0.2794
+     ],
+     "size": [
+      13.7665,
+      8.5225,
+      10.7857
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1608
+  },
+  "StarsRockC": {
+   "parts": {
+    "StarsRockC": {
+     "tris": 1729,
+     "centre": [
+      -0.0844,
+      -0.1475,
+      0.2177
+     ],
+     "size": [
+      7.3917,
+      9.3652,
+      7.8549
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1729
+  },
+  "StarsMistA": {
+   "parts": {
+    "StarsMistA": {
+     "tris": 3373,
+     "centre": [
+      4.4061,
+      -0.1944,
+      -1.1607
+     ],
+     "size": [
+      96.1401,
+      47.4052,
+      52.8714
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3373
+  },
+  "StarsMistB": {
+   "parts": {
+    "StarsMistB": {
+     "tris": 2124,
+     "centre": [
+      -2.1273,
+      -0.4337,
+      0.5333
+     ],
+     "size": [
+      71.6279,
+      50.6353,
+      46.9958
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2124
+  },
+  "StarsPlanet": {
+   "parts": {
+    "StarsPlanet": {
+     "tris": 5319,
+     "centre": [
+      -0.1831,
+      -8.4484,
+      0.2012
+     ],
+     "size": [
+      17.9239,
+      17.6825,
+      17.7777
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5319
+  },
+  "StarsDust": {
+   "parts": {
+    "StarsDust_GlowDust": {
+     "tris": 1840,
+     "centre": [
+      -1.246,
+      -0.0735,
+      -1.3795
+     ],
+     "size": [
+      693.1677,
+      382.733,
+      687.4124
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1840
+  }
+ }
+}
