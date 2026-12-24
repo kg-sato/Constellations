@@ -20,7 +20,7 @@ local PetToBag = {}
 local MOST = 3 -- pets that fly, the rarest; the others are in the bag already
 local APART = 0.32 -- seconds between two of them
 local HOP, LOOK, DIVE = 0.42, 0.5, 0.52 -- seconds of the three parts
-local TALL = 0.27 -- a pet's picture, share of the screen's height
+local TALL = 0.33 -- a pet's picture, share of the screen's height
 local GLOW_SECONDS = 14
 
 local gui, o = nil, nil
@@ -231,7 +231,7 @@ local function fly(pet, i, n, way)
 	local vf = Instance.new("ViewportFrame")
 	vf.Name, vf.BackgroundTransparency, vf.AnchorPoint, vf.ZIndex = "Picture", 1, Vector2.new(0.5, 0.5), 5
 	vf.Position, vf.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-	vf.Ambient, vf.LightColor, vf.LightDirection = Color3.fromRGB(190, 190, 205), Color3.fromRGB(255, 250, 240), Vector3.new(-0.5, -1, -0.6)
+	vf.Ambient, vf.LightColor, vf.LightDirection = Color3.fromRGB(220, 220, 230), Color3.new(1, 1, 1), Vector3.new(-0.5, -1, -0.7) -- the Pets screen's (ScreenKit)
 	vf.Parent = f
 	Kit.petPicture(vf, pet.SpeciesId, pet.SizeTier, pet.MutMod, false, 1.05)
 	local from = Vector2.new(0.5 + (i - (n + 1) / 2) * 0.2 / ratio * 1.4, way.Foot)
