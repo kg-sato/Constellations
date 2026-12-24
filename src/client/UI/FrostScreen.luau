@@ -39,7 +39,8 @@ local CARDS = {
 	Olympus = { Share = 0.35, Split = { 0.5, 0.3, 0.2 }, Face = { hex("#FFE27A"), hex("#F08A1C") }, World = "Legendary", Shade = hex("#8A3604"),
 		Icon = "icon_olympus", Title = "x" .. whole(F.LuckMult) .. " LUCK", Line = "for your next rescue" },
 	Mammoth = { Share = 0.25, Split = { 0.76, 0.24 }, Face = { hex("#BDEBFF"), hex("#3F86EA") } },
-	Frozen = { Share = 0.22, Split = { 0.5, 0.2, 0.3 }, Face = { hex("#A9F5F0"), hex("#2C9FD6") }, Icon = "icon_frozen", Line = "always Flurry, Blizzard or Borealis" },
+	Frozen = { Share = 0.22, Split = { 0.5, 0.2, 0.3 }, Face = { hex("#A9F5F0"), hex("#2C9FD6") }, Icon = "icon_frozen",
+		Line = "always Flurry, Blizzard or Borealis", Low = "with a frost effect" }, -- Low: where there is room for one row only (a phone)
 	Luck = { Share = 0.18, Split = { 0.55, 0.25, 0.2 }, Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_luck", Line = "%d min", LineW = 0.55 },
 }
 
@@ -198,7 +199,8 @@ function FrostScreen.Build(body, _args, api)
 		name:SetAttribute("SculptGlow", look.World ~= nil)
 		if look.Line then
 			local lh = look.Split[3] * span
-			Kit.text(f, { Name = "Line", Text = string.format(look.Line, r.Minutes or 0), Rect = { 0.5, y + th + lh / 2, look.LineW or 0.9, lh * 0.9 }, ZIndex = z + 4, Stroke = 0.1 })
+			local words = if look.Low and lh * h < 34 then look.Low else look.Line
+			Kit.text(f, { Name = "Line", Text = string.format(words, r.Minutes or 0), Rect = { 0.5, y + th + lh / 2, look.LineW or 0.9, lh * 0.9 }, ZIndex = z + 4, Stroke = 0.1 })
 		end
 		cards[i] = { Reward = r, Face = f, X = rect[1], Y = rect[2] - h / 2 / H + (a + eh / 2) * h / H, Size = math.min(w, h) * 0.9,
 			Buy = button(f, "Buy", { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 4, 0.86 * w / (bh * h), 3.2 + 0.7 * i, "FrostBuy", { Id = r.Id }) }

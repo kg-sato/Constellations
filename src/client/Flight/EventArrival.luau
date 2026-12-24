@@ -723,7 +723,7 @@ local ACTS: { [string]: any } = {
 		breatheIn(p, smooth(seg(t, 1.55, 2.3)) * (1 - 0.6 * smooth(seg(t, 2.8, 3.2))))
 		p.low, p.bank = seg(t, 2.6, 3.8) ^ 2, smooth(seg(t, 3, 4))
 		mix(p, "wing", -42, smooth(seg(t, 2.6, 3.4)))
-	end, { { 0, "GiantLaugh", { Volume = 0.4, For = 1.3, FadeOut = 0.4 } }, { 1.4, "GiantInhale", { Volume = 0.7 } } } },
+	end, { { 0, "GiantLaugh", { Volume = 0.4 } }, { 1.4, "GiantInhale", { Volume = 0.7 } } } },
 }
 
 -- the arrival, by its own second: up, wings open, he sees the island, breathes in, blows
