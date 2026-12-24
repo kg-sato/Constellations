@@ -179,13 +179,14 @@ function WorkshopFx.Apply(character: Model, wing: Model, fx: { string }, family:
 		local a = att(root, "WsAura", mid)
 		-- in flight about the wings' own size and faint (2-3 overlap): bigger or brighter, it washed the course out;
 		-- standing, wider and mostly normal-blended, so the colour shows round the wings in the bright hub (Fly swaps them)
+		-- (owner, 2026-12-23, "Make it weaker": at 0.62 clear it lay over the whole hub like a pale veil)
 		local glow = emit(a, T.glow and { tex = T.glow, rate = 1.2, life = NumberRange.new(2, 2.4), size = FXKit.seq({ 0.8 * span, 0.95 * span, 0.9 * span }),
 			alpha = FXKit.fade(0.84, 0.35, 0.65), color = ColorSequence.new(c), light = 0.6, locked = true, zoff = -3, rot = NumberRange.new(0), name = "WsAuraGlow" })
 		if glow then
 			table.insert(set.fly, glow)
 		end
 		local wide = emit(a, T.glow and { tex = T.glow, rate = 1.2, life = NumberRange.new(2, 2.4), size = FXKit.seq({ 1.3 * span, 1.55 * span, 1.45 * span }),
-			alpha = FXKit.fade(0.62, 0.35, 0.65), color = ColorSequence.new(c), light = 0.25, locked = true, zoff = -3, rot = NumberRange.new(0), name = "WsAuraWide" })
+			alpha = FXKit.fade(0.86, 0.35, 0.65), color = ColorSequence.new(c), light = 0.25, locked = true, zoff = -3, rot = NumberRange.new(0), name = "WsAuraWide" })
 		if wide then
 			wide.Enabled = true
 			table.insert(set.still, wide)
