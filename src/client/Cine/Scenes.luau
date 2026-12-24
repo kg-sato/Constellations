@@ -199,6 +199,12 @@ function Pop.Seconds(data)
 	return 3.4 + 0.7 * math.max(0, math.min(#(data.Tiles or {}), 4) - 1)
 end
 
+for def, name in { [Unbox] = "SetsGift", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+	def.FilmFor = function()
+		return film(name) or def.Film
+	end
+end
+
 function Scenes.Install(cine)
 	cine.Register("Unbox", Unbox)
 	cine.Register("Wings", Wings)
