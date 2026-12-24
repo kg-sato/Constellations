@@ -1321,6 +1321,9 @@ local function stepFlight(dt: number, now: number)
 		end
 	else
 		cf *= CFrame.Angles(0, 0, Films.Moments.Spin(now))
+		if State.FilmTurn then -- HorizonFilm: how he comes into a land he knows
+			cf *= State.FilmTurn
+		end
 	end
 	cf *= tiltCF(PITCH, 1)
 	if flightClock < LAUNCH_BLEND then

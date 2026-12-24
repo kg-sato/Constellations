@@ -64,7 +64,6 @@ BodyPose.POSES.knownBoard = { Root = Vector3.new(66 * D, 58 * D, 0), Waist = Vec
 	LElbow = Vector3.new(14 * D, 0, 0), RElbow = Vector3.new(14 * D, 0, 0), LLeg = Vector3.new(46 * D, 0, -26 * D), RLeg = Vector3.new(46 * D, 0, 26 * D), LKnee = Vector3.new(-64 * D, 0, 0), RKnee = Vector3.new(-64 * D, 0, 0) }
 BodyPose.POSES.knownBall = { Root = Vector3.new(-30 * D, 0, 0), Waist = Vector3.new(-34 * D, 0, 0), Neck = Vector3.new(-18 * D, 0, 0), LArm = Vector3.new(74 * D, 0, 10 * D), RArm = Vector3.new(74 * D, 0, -10 * D),
 	LElbow = Vector3.new(60 * D, 0, 0), RElbow = Vector3.new(60 * D, 0, 0), LLeg = Vector3.new(112 * D, 0, -4 * D), RLeg = Vector3.new(112 * D, 0, 4 * D), LKnee = Vector3.new(-122 * D, 0, 0), RKnee = Vector3.new(-122 * D, 0, 0) }
-local KNOWN = { "horizonAwe", "knownFist", "knownWave", "knownBoard", "knownBall" }
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -223,6 +222,24 @@ end
 
 ------------------------------------------------------------------------------------------------ the flourish
 
+-- by turns: { pose, its weight, wings = { until second, mode }, his whole figure's turn at second t }. From behind his wings hide
+-- his arms and legs, so it is the turn that tells the five apart
+local KNOWN = {
+	{ "horizonAwe", 0.7, { { 0.4, "flare" } } },
+	{ "knownFist", 0.9, { { 0.8, "ride" }, { 1, "flare" } }, function(t) -- a dart with one fist ahead that bores through
+		return CFrame.Angles(0, 0, -4 * math.pi * smooth(t / 0.9))
+	end },
+	{ "knownWave", 0.9, { { 1, "flare" } }, function(t) -- on edge, one wing straight up, and the upper hand waves
+		return CFrame.Angles(0, 0, 86 * D * smooth(t / 0.28) * (1 - smooth((t - 0.8) / 0.45)))
+	end },
+	{ "knownBoard", 0.9, { { 1, "flare" } }, function(t) -- upright on the air, three turns like down a slope
+		return CFrame.Angles(0, 0, 34 * D * math.sin(t * 9) * (1 - smooth((t - 0.75) / 0.5))) * CFrame.Angles(0, -30 * D * math.sin(t * 9) * (1 - smooth((t - 0.75) / 0.5)), 0)
+	end },
+	{ "knownBall", 0.9, { { 0.72, "ride" }, { 1.05, "flare" } }, function(t) -- head over heels, and the wings fling him open
+		return CFrame.Angles(-4 * math.pi * smooth(t / 0.85), 0, 0)
+	end },
+}
+
 local flying = nil -- the running flourish's connection
 local known = 0 -- whose turn it is in KNOWN
 local function flourish(z, zone, r, new)
@@ -251,18 +268,26 @@ local function flourish(z, zone, r, new)
 	end
 	local t = 0
 	known = known % #KNOWN + 1
-	local pose = KNOWN[RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or known] or KNOWN[1]
-	State.CineWings = "flare"
+	local way = KNOWN[RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or known] or KNOWN[1]
+	local at, mode = 1, way[3][1][2]
+	State.CineWings = mode
 	flying = RunService.PreSimulation:Connect(function(dt)
 		t += dt
 		local now = FlightFilm.Now()
-		if t > 0.4 and State.CineWings == "flare" and not now then
-			State.CineWings = nil
+		if mode and t > way[3][at][1] and State.CineWings == mode and not now then
+			at += 1
+			mode = way[3][at] and way[3][at][2]
+			State.CineWings = mode
 		end
-		FlightFilm.Lean(pose, if now then 0 else smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.6)) * (if pose == "horizonAwe" then 0.7 else 0.9))
+		FlightFilm.Lean(way[1], if now then 0 else smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.6)) * way[2])
+		State.FilmTurn = way[4] and not now and way[4](t) or nil
 		if t >= 1.5 or now or not State.Run then
 			flying:Disconnect()
 			flying = nil
+			State.FilmTurn = nil
+			if mode and State.CineWings == mode and not now then
+				State.CineWings = nil
+			end
 			FlightFilm.Lean(nil, 0)
 		end
 	end)

@@ -75,6 +75,7 @@ Before you build a film or a version, read this list: nothing in your line may b
 | last pictures 1 to 6 | follows the pet's name; the odds count up, the endings of the pet's landing play on in it | 1 from the front; 2 from the ground before its paws; 3 straight down; 4 low and level, back as far as it grows; 5 level with the pet on his head; 6 backs away before the two | 2 pops up behind it, pats and ruffles its cheeks; 3 both fall on their backs, he makes an angel with arms and wings, kicks his legs; 4 rides it, its growing throws him up, he hangs in the air rowing until its head comes up under him; 5 it drops onto his head, he balances it; 6 they stroll, stop short at the odds, he skips | he left, pet right (1); his head on its head, arms round it (2); both on their backs from above, his hand on it (3); he on its back, on a giant's head (4); it on his head (5); side by side before the lens, his hand on it (6) |
 | the 13 worlds | each its own sky and its own first move of his | see "The thirteen worlds" below | | |
 | **Arrivals** 2 to 12 | see FILM_VARIETY section 3: each another thing he does | each another way back into the flight | | flight camera |
+| into a land he knows (1.5 s, no lens of its own) | the gate breaks round him | the flight camera | by turns: arms and wings wide; a dart with one fist ahead that bores through, two turns; on edge, one wing straight up, he waves; upright, three turns like down a slope; head over heels twice, then flung open | flight camera |
 | **Sky events** Solar | his face loses its light | flies up to the sun with him | the front throws him over | his own camera |
 | Storm | a whirl of leaves round him, low in the grass | on the ground, hand-held, leans with the wind; one slow, steady push-in in the eye of the storm | ducks under a stone, throws himself at a lamp post the wind has rammed into the lawn, flies out from it like a flag, a bolt strikes behind him; then quiet, a shaft of light, only he still hangs in the air | falls on his seat before his own camera, the post flies off over him |
 | Eclipse | from high over the hub up the valley: the edge of the shadow runs at us, lamps light up behind it | five long slow pictures, no stroke; once over the gate into the black sun | plays monster with his own long shadow until the edge takes it piece by piece, looks for it under his shoe; the ring's light turns him round and lifts him and the petals | comes down softly on his toes among the petals |
@@ -99,3 +100,18 @@ What opens behind the storm cloud, by the pet's rarity (`Pets/RevealWorlds`). Ev
 | Supreme, the prism | cross-legged under a sky of glass | dives down with a splinter of light, once from straight above | limbo under the beams, holds the vault up, opens like a flower among his images, palm to palm with himself, wilts as the colours go | a cartwheel through the returning colours, looks at both his sleeves |
 | Secret, the standing rain | his collar shut in the storm, then everything stands still | walks through the rain with him | threads between the drops, has done nothing when the sky cracks, rides the quake | answers the bow of the giant with his wings, catches the falling rain in his hand, face up |
 | Ways out: burst / dig / break / peek | | | ear at the cloud, thrown over, catches it / keeps the goal, stork, jumps after it / feints, is hit, spars, ducks / cranes his neck, waves, lures, falls over | |
+
+## The eight endings
+
+What he does while the odds count up, climb, stop and land (`Pets/RevealWorlds/Takes`). Each is a little story with a temper of its own, and no act of his is in two of them. The first last picture shows it whole, the other five its first second.
+
+| Ending | He is | He sees the pet, the odds set off | They climb (rare pets), they stop | They land |
+|---|---|---|---|---|
+| joy | the dancer | ole with one arm up, sways with the ticks | turns on his toes, stuck in mid-step | disco |
+| hug | the tired one | stretches with a yawn, kneels with a hand out to it | nods off on his feet and starts up | hugs it like a pillow |
+| bowled | the clumsy one | trips over his own feet, waves it to him | jumps after the number | it leaps at him, he lies on his back |
+| relief | the one who has to sit down | his knees knock, a hand on his heart | his head goes round | his legs give way, he wipes his eyes |
+| cheer | the proud one | hands on his hips, polishes his nails | waits with folded arms, lets them drop | leaps after all, fist up |
+| belly | the one who cannot believe it | looks twice, pinches himself and jumps | shakes his head, arms crossed and thrown apart | slaps his knee |
+| clap | the one who does the sum | points at it, counts on his fingers | goes on with his toes, on one leg | one finger up: got it; claps |
+| shy | the shy one | cannot look, turns one toe in the ground | begs on his knees, peeps over his sleeve | bursts out for once, then taps his fingertips |
