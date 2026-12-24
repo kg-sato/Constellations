@@ -14,6 +14,8 @@ Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whol
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
+greet = what follows every pet reveal (Pets/WakeReveal): the wind takes the other clouds, the saved pet's greeting, the way home; from the reveal's
+last pictures on. With _v<n>, _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _r, _k (a click in the greeting).
 hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
@@ -100,6 +102,7 @@ def fall_of(name):
 
 RARITIES = "Common Uncommon Rare Epic Legendary Mythic Sacred Divine Celestial Eternal Cosmic Supreme Secret".split()
 SIZES = "Normal Big Large Huge Massive Gigantic Gargantuan Titan Colossal".split()
+SCALES = dict(zip(SIZES, (1, 1.35, 1.75, 2.25, 2.9, 3.6, 4.5, 5.6, 7)))  # PetsConfig.Sizes
 
 
 def reveal_of(name):
@@ -133,6 +136,15 @@ WS = {"size": {"Stat": "WingSize", "Level": 5, "Look": 1}, "speed": {"Stat": "To
       "grow2": {"Stat": "WingSize", "Level": 6, "Look": 1, "Grow": 2}, "grow3": {"Stat": "TopSpeed", "Level": 12, "Look": 2, "Grow": 3}}
 
 
+def greet_of(name):
+    """(section, size, species, the letters after it)"""
+    if not re.match(r"greet(_|$)", name):
+        return None
+    parts = re.sub(r"_v\d", "", name).split("_")[1:]
+    z = next((int(x[1:]) for x in parts if re.fullmatch(r"z\d+", x)), 3)
+    return z, next((x for x in parts if x in SIZES), "Normal"), next((x for x in parts if len(x) > 4 and x not in SIZES), "CloudPuppy"), parts
+
+
 def flight_of(name):
     """(kind, which, the letters after it)"""
     name = re.sub(r"_v\d", "", name)
@@ -144,6 +156,8 @@ def case_of(name):
     name = re.sub(r"_v\d", "", name)
     if flight_of(name):
         return {"Flight": flight_of(name)}
+    if greet_of(name):
+        return {"Greet": greet_of(name)}
     if reveal_of(name):
         return {"Reveal": name}
     if land_of(name):
@@ -324,6 +338,55 @@ def play_fall(name, st):
     return [str(clip), "[" + " ".join(f"{b:.2f}" for _, b in shots) + "]", str(clip.with_suffix(".jpg"))]
 
 
+def play_greet(name, st):
+    """a landing from its pick on; the fall before it and the reveal's middle are jumped over"""
+    z, size, species, more = greet_of(name)
+    lawn()
+    run = f"greet{random.randrange(10 ** 6)}"
+    clouds = [CLOUDS[0], (species, "Rare", 3, 64), CLOUDS[2]]
+    offer = landing_json(run, 5, 60, clouds).replace('"ZoneId": 1', f'"ZoneId": {z}').replace('"PrevBest": 1500', '"PrevBest": %d' % (1500 if "b" in more else 9000))
+    pets = [{"Saved": i == 1, "Uid": "qa" if i == 1 else "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size if i == 1 else "Normal", "Scale": SCALES.get(size, 1) if i == 1 else 1, "MutMod": "None",
+             "IsNew": True, "OneIn": n} for i, (sp, rar, _, n) in enumerate(clouds)]
+    result = json.dumps({"Phase": "Result", "RunId": run, "Saved": [2], "How": "Pick", "NewIds": [], "Pets": pets})
+    until = lambda mark, cap: f"do local t = os.clock() while os.clock() - t < {cap} and not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' {mark}=', 1, true) do task.wait(0.05) end end "
+    tap = lambda what: f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '{what}') "
+    studio.run(LP + f"p:SetAttribute('QAFallFrom', 'End') p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QARevealFrom', 'hero') p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
+               f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {z}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') "
+               + until("film", 12) + "task.wait(1.2) " + tap("skip") + until("pick", 12) + "task.wait(0.8) return 1", "Client")
+    review_play.front()
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    studio.run(C.PERF, "Client")
+    studio.run(LP + tap("double:2") + f"task.wait(0.3) p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{result}') return 1", "Client")
+    t0, raw, skip = time.time(), "", "k" in more
+    while time.time() - t0 < 27:
+        raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
+        if skip and " greet=" in raw:
+            skip = False
+            time.sleep(0.4)
+            click(name)
+        if " home=" in raw or " hub=" in raw:
+            break
+        time.sleep(0.25)
+    time.sleep(1.2)
+    raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
+    perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    time.sleep(3)  # his way home is over
+    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QACalm', nil) p:SetAttribute('QAFallFrom', nil) p:SetAttribute('QARevealFrom', nil) local o = {} "
+                  "for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') or c.Name == 'RevealFilm' then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
+    at = {k: float(v) for k, v in re.findall(r"(\w+)=(-?[\d.]+)", raw)}
+    shots = [(k, round(at[b] - at[a], 2)) for k, a, b in (("whisk", "whisk", "greet"), ("greeting", "greet", "tailwind"), ("way home", "tailwind", "home")) if a in at and b in at]
+    print("CASE", name, f"{sum(x for _, x in shots):.2f} s:", ", ".join(f"{a} {b:.2f}" for a, b in shots) or "DID NOT BEGIN", "| marks", raw[-420:], "|", left, "\n ", perf[:1500], flush=True)
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if not m:
+        print("NO VIDEO", r[-300:])
+        return None
+    clip = OUT / f"{ARGS[0]}_{DEV}_{name}.mp4"
+    shutil.copyfile(m[1].replace("\\\\", "\\"), clip)
+    return [str(clip), "[" + " ".join(f"{b:.2f}" for _, b in shots) + "]", str(clip.with_suffix(".jpg"))]
+
+
 def play_flight(name, st):
     """a film of the stage Cine/FlightFilm: it tells its name (FilmName) and its shots (FilmLog) itself"""
     kind, which, more = flight_of(name)
@@ -436,6 +499,8 @@ def play(name, st):
     studio.run(LP + f"p:SetAttribute('QAFilmWay', {way[1] if way else 'nil'}) return 1", "Client")
     if flight_of(name):
         return play_flight(name, st)
+    if greet_of(name):
+        return play_greet(name, st)
     if reveal_of(name):
         return play_reveal(name, st)
     if land_of(name):
@@ -589,7 +654,7 @@ def mark(clip, line, sheet=None):
         C.shot_sheet(clip, line, sheet, t0)
 
 
-ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|visit)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
+ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|visit|greet)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
 
 
 def cuts(clip):
