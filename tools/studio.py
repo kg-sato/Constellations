@@ -91,6 +91,10 @@ def call(tool, args):
         if playing():
             raise SystemExit("Studio is already in Play mode: someone may be playtesting, so this tool will not start "
                              "(or later stop) Play. Stop that session first, or set STUDIO_ALLOW_BUSY=1.")
+    if tool == "start_stop_play" and args.get("is_start"):
+        # 2026-12-24: at every full and half hour Boreas comes (docs/FROSTFALL.md), with his film and his sky, in the middle of whatever is being
+        # tested. A test starts a quarter of an hour from both visits, whatever the time is; the owner's own Play keeps the real clock.
+        run("workspace:SetAttribute('FrostShift', (900 - os.time()) % 1800) return 1", "Edit")
     if tool == "screen_capture" and "datamodel_type" not in args:
         # Day 19: Studio's capture tool now wants the datamodel named: the running game's view in Play, the editor's otherwise
         args = {**args, "datamodel_type": "Client" if playing() else "Edit"}
@@ -106,6 +110,8 @@ def call(tool, args):
             studio_win.run("wake" if args.get("is_start") else "rest")
         except Exception:
             pass
+        if not args.get("is_start"):
+            run("workspace:SetAttribute('FrostShift', nil) return 1", "Edit")
     return out
 
 

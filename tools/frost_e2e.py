@@ -239,9 +239,7 @@ def main():
     t0 = time.time()
     try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
-        # whatever the time is: a quarter of an hour from his last visit and from the next one
-        studio.run("workspace:SetAttribute('FrostShift', (900 - os.time()) % 1800) return 1", "Edit")
-        studio.call("start_stop_play", {"is_start": True})
+        studio.call("start_stop_play", {"is_start": True})  # a quarter of an hour from both visits (studio.call)
         play()
         err = W.errors()
         check("no errors on either side", not err["Server"] and not err["Client"], json.dumps(err)[:1500])
@@ -251,7 +249,6 @@ def main():
         studio.call("start_stop_play", {"is_start": False})
         time.sleep(2)
         W.clear_seed()
-        studio.run("workspace:SetAttribute('FrostShift', nil) return 1", "Edit")
         W.LOCK.rmdir()
     bad = [c["check"] for c in W.rep["checks"] if not c["pass"]]
     (OUT / "report.json").write_text(W.scrub(json.dumps(W.rep, indent=1)), encoding="utf-8")

@@ -334,7 +334,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		end, Look = { ground(EDGE + V(-0.4, 0.2, 0)), ground(V(2, 2.4, 16)), ground(V(0.4, 3.2, 5)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
 			p0, r0 = me.P, me.R
 			x.gaze(function(): Vector3?
-				return SP * ground(site.Clouds[math.min(2, n)] + V(0, 3, 0))
+				return SP * ground(site.Clouds[math.clamp(n, 1, 2)] + V(0, 3, 0))
 			end)
 		end, function(s, u, dt)
 			C.Burn(dt, 0.7 * (1 - smooth((u - 0.35) / 0.4)))

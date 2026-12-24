@@ -103,7 +103,15 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - Pushed to main on 2026-12-22: code and game assets only. Clips, pictures and boards under qa/ stay on this PC (.gitignore; the repo
   is public). The local history from before, with the clips in it, is kept at refs/backup/main-with-clips-2026-12-22.
 
+- Every Play that a test starts sets Frostfall's clock a quarter of an hour from both visits (tools/studio.py `call`), so that Boreas does
+  not walk into the middle of it; the owner's own Play has the real clock, where he comes at every full and half hour.
+
 ## Waiting on the owner
+From 2026-12-24:
+- The day on which Frostfall starts: one number, `EventsConfig.Frost.StartUnix` (UTC seconds). As long as it is 0, players see nothing of it.
+- One wrong tap in the Frostfall window spends Snowflakes: there is no "are you sure?" (nothing like it was asked for).
+- The folder `C:\out_v1` (17 pictures, 412 KB) was made there by mistake and can be deleted by hand.
+
 From the list of 2026-12-23, each with what was chosen for now:
 - Which passes and bundles to make: docs/SHOP_CHOICES.md. Nothing is for sale until its Id is in ShopConfig. Whatever holds luck needs the page
   with the chances back first (Roblox rule); it was taken out on Day 18.
@@ -141,6 +149,8 @@ Older:
 - Older items: Dev Product IDs are 0, the Shop pet overlap.
 
 ## Not checked
+- Frostfall on live servers: the first and the last minute of the two weeks, several servers at once, two players who see each other's golden
+  glow; its scenes under Reduced Motion; on a real phone; by ear.
 - Real purchases, the count of 1,000 across servers and a real leave-and-come-back cannot be tried in Studio; the gates shop_receipts and
   offline_bonus stand in for them. Buy each thing once yourself after its Id is in.
 - Not made yet though it is on sale's list: Auto-Launch does nothing, VIP's gold chat tag does not exist.
