@@ -51,6 +51,7 @@ for id, info in game:GetService("HttpService"):JSONDecode(__INFO__) do
 	out.WorldPivot = CFrame.new()
 	out:SetAttribute("Tris", info.tris)
 	out:SetAttribute("AssetId", "__AID__")
+	out:SetAttribute("Pack", "__PACK__")
 	out.Parent = folder
 	table.insert(rep, id)
 end
@@ -81,6 +82,24 @@ def picture(name):
     return str([e for e in log if e.get("file", "").startswith("assets/textures/" + name)][-1]["assetId"])
 
 
+def upload(pack):
+    glb = DIR / f"Set{pack}.glb"
+    res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)), "--name", f"Constellation_FilmSet_{pack}",
+                          "--desc", "Constellation film set, stud-voxel"], capture_output=True, text=True, cwd=ROOT)
+    line = [s for s in res.stdout.splitlines() if s.startswith("{")]
+    if res.returncode or not line:
+        print("UPLOAD FAILED", pack, res.stdout[-300:], res.stderr[-300:])
+        return None
+    return json.loads(line[-1])["assetId"]
+
+
+def stage(pack, aid, dm="Edit"):
+    """builds the pack's models out of AssetInbox/FilmSet_<pack>; dm "Server" puts them into a running game (tools/film_lab.py)"""
+    info = json.loads((DIR / f"Set{pack}.json").read_text(encoding="utf-8"))["models"]
+    return studio.run(STAGE.replace("__NAME__", f"FilmSet_{pack}").replace("__AID__", str(aid)).replace("__PACK__", pack).replace("__RELIEF__", picture("StudRelief.png"))
+                      .replace("__TILE__", picture("StudTile.png")).replace("__INFO__", studio.lstr(json.dumps(info))), dm)
+
+
 def main():
     args = sys.argv[1:]
     packs = [a for a in args if not a.startswith("-")] or [p.stem[3:] for p in sorted(DIR.glob("Set*.json"))]
@@ -89,17 +108,9 @@ def main():
     print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
                      'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
     for pack in packs:
-        glb = DIR / f"Set{pack}.glb"
-        info = json.loads(glb.with_suffix(".json").read_text(encoding="utf-8"))["models"]
-        aid = last_id(glb) if "--no-upload" in args else None
+        aid = (last_id(DIR / f"Set{pack}.glb") if "--no-upload" in args else None) or upload(pack)
         if not aid:
-            res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)), "--name", f"Constellation_FilmSet_{pack}",
-                                  "--desc", "Constellation film set, stud-voxel"], capture_output=True, text=True, cwd=ROOT)
-            line = [s for s in res.stdout.splitlines() if s.startswith("{")]
-            if res.returncode or not line:
-                print("UPLOAD FAILED", pack, res.stdout[-300:], res.stderr[-300:])
-                continue
-            aid = json.loads(line[-1])["assetId"]
+            continue
         name = f"FilmSet_{pack}"
         studio.run(f'local o = game:GetService("ServerStorage").AssetInbox:FindFirstChild("{name}") if o then o:Destroy() end return "x"')
         for _ in range(4):  # a fresh upload can still be processing
@@ -109,7 +120,7 @@ def main():
             time.sleep(12)
         print("insert", pack, aid, "->", str(out)[-120:])
         time.sleep(1)
-        print("stage", pack, "->", studio.run(STAGE.replace("__NAME__", name).replace("__AID__", str(aid)).replace("__RELIEF__", picture("StudRelief.png")).replace("__TILE__", picture("StudTile.png")).replace("__INFO__", studio.lstr(json.dumps(info))))[-400:])
+        print("stage", pack, "->", stage(pack, aid)[-300:])
     stone = json.loads((ROOT / "assets" / "ui" / "uploads.json").read_text(encoding="utf-8")).get("vfx_stone")
     if stone:
         print(studio.run(SKIN.replace("__ID__", stone["id"])))

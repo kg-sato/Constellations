@@ -322,6 +322,21 @@ function CineUI.WingStats(st, tier)
 		UITheme.pop(c.holder, from or 0.35, 0.32)
 		st.sfx("RevealPop", { Volume = 0.4, Pitch = 0.95 + 0.1 * i })
 	end
+	-- the card comes in by itself, so that no two films bring it the same way: from "Left", "Right", "Top" or "Bottom" it flies in and
+	-- swings out, "Drop" falls and bounces, "Float" rises slowly from under the picture; turn = the degrees it ends at
+	function deck.enter(i, at, how, sec, turn)
+		local c = deck.cards[i]
+		at, turn = at or COLUMN[i], turn or c.holder.Rotation
+		c.free, c.scale.Scale, c.holder.Visible = true, 1, true
+		if st.calm then
+			c.holder.Position, c.holder.Rotation = at, turn
+			return
+		end
+		local off = if how == "Left" then UDim2.fromScale(-1.1, 0) elseif how == "Right" then UDim2.fromScale(1.1, 0) elseif how == "Bottom" or how == "Float" then UDim2.fromScale(0, 1.1) else UDim2.fromScale(0, -1.1)
+		local style = if how == "Drop" then Enum.EasingStyle.Bounce elseif how == "Float" then Enum.EasingStyle.Quint else Enum.EasingStyle.Back
+		c.holder.Position, c.holder.Rotation = at + off, turn + (if how == "Left" then -18 elseif how == "Right" then 18 else 10)
+		TweenService:Create(c.holder, TweenInfo.new(sec or (if how == "Float" then 1.3 elseif how == "Drop" then 0.7 else 0.42), style, Enum.EasingDirection.Out), { Position = at, Rotation = turn }):Play()
+	end
 	-- old > new counting up over s seconds (the flight bar fills with it), a tick on each sixth
 	function deck.count(i, s)
 		local c = deck.cards[i]

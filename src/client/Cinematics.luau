@@ -493,7 +493,7 @@ playOne = function(item)
 	end
 
 	-- a film on its own set, a Scene with its stage round the avatar, or the brief form
-	local film = if full then def.Film else nil
+	local film = if not full then nil elseif def.FilmFor then def.FilmFor(item.data) else def.Film
 	if full and not film then
 		local origin, yaw = findSpot(def, item.data)
 		if origin then

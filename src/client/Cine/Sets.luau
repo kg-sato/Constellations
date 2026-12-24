@@ -6,8 +6,9 @@
 --   Sets.Preload()          loads them and the sky faces ahead of the first film
 --   Sets.Run(st, F, short)  plays film module F for a Cinematics stage: up through a cloud in the hub, the film, down through a
 --                           cloud onto the same spot. Yields; returns "end" | "skip" | "abort"
--- A film module (SetsForge, SetsFusion, SetsHall, SetsGift) returns
+-- A film module (SetsForge, SetsFusion, SetsHall, SetsGift, ...; how to write one: docs/SET_FILMS.md) returns
 --   Slot                    its place in SLOTS
+--   Once                    true: its set is taken down after the film (a pair of wings is bought once)
 --   Build(w)                once a session: the props, into w.Folder; what it needs later goes in the table it returns (w.Set)
 --   Film(w)                 every run: this run's colours, pets and wings; returns Film.new's options without Space, Calm, Sfx
 --                           and Shake, plus Track = the actor's poses (Actor:Step), Look = { Sky = section number, Turn = degrees, Light = LightingFx target, Haze =
@@ -56,6 +57,11 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 end
 
 local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), Tree = Vector3.new(9000, 3000, 12000) }
+local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass" } -- a film each (Cine/Scenes); their models carry the name as Pack
+local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12 }
+for _, n in WING_SETS do
+	SLOTS[n] = SLOTS.Forge -- never more than one of them stands
+end
 local IS_STUDIO = RunService:IsStudio()
 local WHITE = Color3.new(1, 1, 1)
 local UP = Vector3.yAxis
@@ -238,18 +244,40 @@ function Sets.Preload()
 	for _, n in { 1, 2, 3, 11 } do -- the skies the Fusion and Gift films need; the Forge and the Hall load theirs at the door
 		table.insert(lists, pictures(n))
 	end
-	for _, m in f:GetChildren() do
-		local list = m:GetDescendants()
-		table.insert(list, m)
+	local function load(all)
+		for _, list in all do
+			while (me:GetAttribute("CineState") or "") ~= "" or me:GetAttribute("FilmName") do
+				task.wait(0.5)
+			end
+			FXKit.load(list)
+			task.wait(0.1)
+		end
+	end
+	local function take(want) -- the models of the packs that are wanted
+		local all = {}
+		for _, m in f:GetChildren() do
+			if want(WING_TIER[m:GetAttribute("Pack") or ""]) then
+				local list = m:GetDescendants()
+				table.insert(list, m)
+				table.insert(all, list)
+			end
+		end
+		return all
+	end
+	for _, list in take(function(tier)
+		return tier == nil
+	end) do
 		table.insert(lists, list)
 	end
-	for _, list in lists do
-		while (me:GetAttribute("CineState") or "") ~= "" or me:GetAttribute("FilmName") do
-			task.wait(0.5)
-		end
-		FXKit.load(list)
-		task.wait(0.1)
+	load(lists)
+	local function next_() -- of the wings' own sets only the one he may buy next: ten of them would fill a phone's memory
+		local tier = (tonumber(me:GetAttribute("WingTier")) or 1) + 1
+		load(take(function(t)
+			return t == tier
+		end))
 	end
+	me:GetAttributeChangedSignal("WingTier"):Connect(next_)
+	next_()
 end
 
 ------------------------------------------------------------------------------------------------------------ effects
@@ -265,7 +293,7 @@ local block = { part = {}, mode = {}, a = {}, b = {}, rot = {}, spin = {}, age =
 local puff = { part = {}, whole = {}, pos = {}, vel = {}, rot = {}, age = {}, life = {}, s0 = {}, s1 = {}, alpha = {} }
 local moveParts, moveCFs = {}, {}
 local fxFolder, nextBlock, nextPuff, PUFF = nil, 0, 0, 75 -- studs across a piece of cloud at size 1
-local bursts, emitters, air, airOn, airEye, lastSpeed = {}, {}, nil, false, Vector3.zero, 1
+local bursts, newBursts, emitters, air, airOn, airEye, lastSpeed = {}, {}, {}, nil, false, Vector3.zero, 1
 local FIRE_STRIP, SHOCK_STRIP = FXKit.tex("vfx_fire_strip") or FXKit.T.beamSoft, FXKit.tex("vfx_shock_strip") or FXKit.T.beamSoft
 Sets.CLOUDS, Sets.CURTAIN = FXKit.tex("vfx_cloud_strip") or FXKit.T.beamSoft, FXKit.tex("vfx_curtain_strip") or FXKit.T.beamSoft
 local ARCS, BEND, LEAN = 8, 4 / 3 * math.tan(math.pi / 16), CFrame.Angles(math.rad(22), 0, 0) -- a ring is eight curved beams that lean outward
@@ -552,6 +580,7 @@ function FX.Burst(name, layersFn, cf, color, scale)
 	if not b then
 		b = FXKit.burst(fxFolder, "Film" .. name, layersFn())
 		bursts[name] = b
+		table.insert(newBursts, name)
 		for _, l in b.layers do
 			table.insert(emitters, l.e)
 		end
@@ -1432,7 +1461,26 @@ end
 
 ------------------------------------------------------------------------------------------------------------ one film
 
-local built = {} -- slot -> { Folder, Set }
+local built = {} -- slot -> { F, Folder, Set }
+
+-- a set that is not needed again goes, with the bursts its film brought
+local function drop(slot)
+	local b = built[slot]
+	if not b then
+		return
+	end
+	built[slot] = nil
+	for _, name in newBursts do
+		bursts[name].part:Destroy()
+		bursts[name] = nil
+	end
+	b.Folder:Destroy()
+	for i = #emitters, 1, -1 do
+		if not emitters[i].Parent then
+			table.remove(emitters, i)
+		end
+	end
+end
 
 local function world(st, F, short)
 	if not fxFolder then
@@ -1441,8 +1489,13 @@ local function world(st, F, short)
 	local space = CFrame.new(SLOTS[F.Slot])
 	local w = { St = st, Data = st.data, Short = short, Calm = State.Settings.ReducedMotion == true, Space = space, FX = FX, Color = WHITE }
 	local b = built[F.Slot]
+	if b and b.F ~= F then -- tools/film_lab.py has put a newer version of the film into the running game
+		drop(F.Slot)
+		b = nil
+	end
+	table.clear(newBursts)
 	if not b then
-		b = { Folder = Instance.new("Folder"), bands = {}, drift = {}, rest = {}, rate = {}, where = {} }
+		b = { F = F, Folder = Instance.new("Folder"), bands = {}, drift = {}, rest = {}, rate = {}, where = {} }
 		b.Folder.Name = "Set" .. F.Slot
 		built[F.Slot] = b
 	end
@@ -1757,7 +1810,15 @@ function Sets.Run(st, F, short)
 	st.mark("door")
 	local dressed = false
 	task.spawn(function() -- while he is on the way: pictures that nothing shows between two films have left the memory again
-		FXKit.load(pictures(L.Sky))
+		local list = pictures(L.Sky)
+		if F.Once then -- its models were never drawn before
+			for _, d in w.Folder:GetDescendants() do
+				if d:IsA("MeshPart") then
+					table.insert(list, d)
+				end
+			end
+		end
+		FXKit.load(list)
 		dressed = true
 	end)
 	local door = (F.Enter or doorIn)(w, cam0, fov0, veil, cloud)
@@ -1785,7 +1846,7 @@ function Sets.Run(st, F, short)
 		repeat
 			task.wait()
 			waited = os.clock() - clock
-		until st.stop or waited > 0.7 or dressed and waited > 0.06
+		until st.stop or waited > (if F.Once then 2.5 else 0.7) or dressed and waited > 0.06
 		me.Track, me.key, me.Look, me.Grounded = o.Track, 0, nil, true
 		o.Space, o.Late = w.Space, F.Late
 		if o.Start then
@@ -1856,6 +1917,9 @@ function Sets.Run(st, F, short)
 	st.ui.FilmSpot(false)
 	me:Gone()
 	w.Folder.Parent, fxFolder.Parent = nil, nil
+	if F.Once then
+		drop(F.Slot)
+	end
 	return how
 end
 

@@ -87,6 +87,8 @@ while True:
         time.sleep(2)
 mine = f"{name} {' '.join(cmd)[:120]} #{os.getpid()}"
 (LOCK / "owner").write_text(mine, encoding="utf-8")
+if LOCK.name == ".studio_lock" and LOCK.with_name(".lab.json").exists() and not name.startswith("lab-"):  # tools/film_lab.py left its Play session open for the next film
+    subprocess.run([sys.executable, str(LOCK.parents[1] / "tools" / "film_lab.py"), "--stop"], check=False)
 t1 = time.time()
 print(f"[lock] {name} has Studio after {t1 - t0:.0f} s", flush=True)
 try:

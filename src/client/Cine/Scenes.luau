@@ -77,8 +77,16 @@ end
 
 ------------------------------------------------------------------------------------------------------------ Wings
 
--- New wings are the film Cine/SetsForge. Whole for every tier; a second pair within a minute and a half gets the short cut.
+-- New wings: every pair has a film of its own, another place, another maker, another ending (owner, 2026-12-23: "The forge
+-- cutscenes are basically all the same"; docs/SET_FILMS.md). The Sky Forge is Magma Core's and stands in for one that is not there.
+-- Whole for every tier; a second pair within a minute and a half gets the short cut.
+local WING_FILMS = { [2] = "SetsRainbow", [3] = "SetsThunder", [4] = "SetsJets", [5] = "SetsMoon", [6] = "SetsStars", [8] = "SetsPhoenix", [9] = "SetsArcade", [10] = "SetsRavens", [11] = "SetsOlympus", [12] = "SetsGlass" }
 local Wings = { Weight = "Scene", SkipAfter = 1.0, Film = film("SetsForge") }
+
+function Wings.FilmFor(data)
+	local name = WING_FILMS[data.Tier]
+	return if name and script.Parent:FindFirstChild(name) then film(name) or Wings.Film else Wings.Film
+end
 local ROW_X, ROW_Y = { 0.21, 0.5, 0.79 }, 0.46
 
 function Wings.Seconds(_, full)
