@@ -1,0 +1,134 @@
+# Making the look-alike cutscenes different (2026-12-23)
+
+The owner, 2026-12-23: "Some of our animations / cutscenes are repetitive / isnt different enough. The forge cutscenes are basically all the
+same and some of the cutscenes are too similar." The wings' films: `docs/SET_FILMS.md`. This file: all the others. Each section is one job, for one
+helper, in files of its own. Older words that hold: "slow down some of the cutscenes, they go by a bit fast", "Make the cutscene for arriving in
+each section a little shorter" (they stay as short as they are), "Use the salute animation less, have more human expression / visuals".
+
+## 0. Rules for all of them
+
+1. A film must be known by its first picture and by its last. No two films (or versions of one) share the first picture, the way the hero is shown at
+   the peak, or the closing picture: another side, height, distance, lens, another thing he does.
+2. Versions of a film that comes again and again (falls, reveals, take-offs, landings) take turns and never come twice in a row. A test attribute picks
+   one (as `QAFallFight` does).
+3. No shared body move in more than three films. Used far too often until now: handsOnHead (17 files), mouthCovered (12), shieldFace (11), startleJump (11),
+   openArms (10), gustHit (10), leanCurious (9), fistPull (8), backAway (8), jumpForJoy (7), peekFingers (7). Section 9 says who keeps which. The new moves
+   are there too: use them, or build your own out of poses.
+4. What must stay: every hand-over to the game (camera, stick, server clock, stamina, light), the length, what the player is told and where he can read it,
+   Reduced Motion, the skip, the faster films, both budgets (PC and phone), QTEs and what they do. The look: block clouds, round-edged blocks, soft light.
+5. The camera rules of `docs/FILM_PLAN.md` section 1. No new text, no new UI, nothing explained.
+6. Look at everything on the PC and on the phone (three pictures a shot), whole and short, and with the eyes of a child who has seen the other versions ten
+   times: is this one really another film?
+
+## 1. The falls (`Pets/FallFilm`, `FallFights`, `FallPoses`, `FallStage`)
+
+Three fights exist; what comes before and after them is the same in all. New: three openings and three endings, put together so that no landing repeats the last
+one's opening, fight or ending. The first landing of all keeps today's opening ("Evening") and ending ("Backwards"). The pets are taken in the opening; the
+fight begins with the storm's hand closed round them; after the ending he, the crater and the three clouds lie where they lie today, for the pick.
+Put the openings and the endings into modules of their own beside FallFights (`FallOpenings`, `FallEndings`: the same way of adding beats).
+
+Openings (whole 14 to 16 s as today, short 4 to 5 s):
+- **Evening** (today's): the glide with three pets, the eyes behind them.
+- **The soft bed.** Night with a big moon. He is tired, drops onto a small fat cloud, pats it like a pillow, the three pets roll up against him. The cloud rises and sinks
+  a little: it breathes. He feels it, taps it, puts his ear to it. The lens goes back, and back, and back: the cloud is the tip of the giant's nose. Under them two
+  yellow eyes open and squint at him. One slow look into each other's eyes. It sneezes them off; the pets tumble down its brow into its open hand.
+- **The hunt.** No calm at all: it begins in the middle of a chase. Walls of black cloud race by, he flies as hard as he can with the three pets before him, looks back
+  under his arm; behind them one hand after the other shoots out of the walls and claps shut like a gate. Far ahead a round hole of evening light, their way out; it
+  becomes smaller. He pushes the pets on, one, two; a wing's length before the light the hole closes, and it was the mouth of the giant. He hangs before its teeth.
+
+Endings (whole 10 to 12 s, short 4 to 5 s):
+- **Backwards** (today's): on his back, reaching up for what he lost; the burning pile.
+- **Head first.** He shakes himself and dives after the three clouds. The lens dives with him, close over his shoulder. He gets one hand on the first cloud and sees the
+  pet's eye in its hollow; lightning strikes between them. The ground fills the picture. He throws his wings open as a brake and skips over the plain like a flat stone,
+  once, twice, three times, ploughs a long furrow and stays on his seat with stars round his head; the three clouds come down before, beside, behind him, and he hops at
+  each one.
+- **The falling star.** From the ground, a quiet meadow of the section, one flower close to the lens. A star falls, swells, breaks into four. The lens does not move
+  until the blow throws it over: turning sky, earth, sky. Then smoke, embers, and a hand that comes over the crater's edge; he pulls himself up, coughs, sees the clouds.
+
+## 2. The pet reveals (`Pets/RevealRamp`, `RevealFilm`, `RevealWorlds/*`)
+
+The worlds, the exits and the eight endings differ already. What every reveal shares is its first third (the same ruin from the same side, he crouches at the left,
+the same knocks, the same close-up with a blue flame) and its last picture (he left, the pet right, the number right, the card below).
+- **Four ways to the cloud**, by turns, each with its own light, camera side and closeness; the knocks climb through the colours in each as they do now (that rule and the
+  suspense stay: never past the true rarity):
+  1. *Lean in* (today's).
+  2. *The rodeo*: the cloud is shy and hops away from him like a hen. He goes after it on tiptoe, pounces, sits on it, and each knock from inside throws him higher. Lens before and
+     below them, everything in the middle, his legs in the air.
+  3. *The camp fire*: he sits behind the cloud, chin on its rim, and looks down into it: each knock lights his face from below in its colour, long shadows on the ruin behind him. He knocks,
+     something knocks back, he looks up at us. Lens close, low, straight from the front.
+  4. *The rope*: a thread of lightning hangs out of it. He takes it, pulls, it pulls back: tug of war across the whole picture, his heels plough the ground, every knock
+     jerks him nearer. Lens from the side, far, flat, then on the ground at his heels.
+- **Four hushes** instead of one close-up: his face from the front, lit from below; only his hands, which open and close; the cloud alone, small in the black, and his breath; an eye in
+  the crack that looks for him.
+- **Six last pictures**, chosen by the pet's size and by turns, name, number and card in places that fit each (nothing covers a face): today's; from the ground between the pet's front paws,
+  he behind it with his chin on its back; both on their backs in the grass from straight above; he on its back (only a large one); it on his head or shoulders (only a small one);
+  both come walking side by side towards the lens, which backs away.
+- In the thirteen worlds the player's first move is another one in each (section 9).
+
+## 3. Arriving in a section (`Cine/HorizonFilm`, `SectionRoutes`)
+
+Eleven lands, one choreography. Now each land does something with him that only this land can do. As long as today (6.0 to 6.2 real seconds, or it does not fit the server's clock), begins at the game's own
+view and ends in it, he is a double, only the free lines of SectionRoutes are used (Race, View, Ways). Order, side, distance, lens, roll and his act are the land's own. A module per land or one table of acts
+(`Cine/HorizonActs`).
+- 2 Rainbow Cloudlands: he bursts through a bank of cloud and comes out in all colours, shakes himself like a wet dog, colour flies at the lens; then he runs his hand along the rainbow.
+- 3 Thunder Spire: darkness. He is seen only in the light of the strikes, each time somewhere else and nearer; at the last one he hangs before the lens, hair and wings on end, smoking.
+- 4 Starlight Orbit: weight goes. He turns slowly, upside down, rows with his arms, the lens turns the other way, until down is down again and he drops back into flight.
+- 5 Lunar Crater: he touches down and crosses it in three giant leaps, each landing a ring of dust, with the lens low on the ground.
+- 6 Zodiac Nebula: from far off: stars light up round him and join to a sign as large as the land; he shoots through its heart.
+- 7 Mars Magma Core: the ground behind him blows up; he races towards the lens before a wall of fire that comes nearer; out at the last moment, one wing tip smokes, he pats it out.
+- 8 Saturnian Ice Rings: he sets his feet on the ring and skates: a long curve on one leg, spray of ice at the lens, a spin, off the edge.
+- 9 Cyber Mothership: a beam catches him, hands up; a grid of light goes over him from head to toe, thinks, turns green, and the ship shoots him on like a ball.
+- 10 Event Horizon: he is pulled backwards; the picture stretches (lens in, zoom out); he rows against it with all his strength, hangs still for a breath, breaks free.
+- 11 Mount Olympus: a hand of cloud as large as a house comes down, he lands on its palm, bows to whoever is above; it flicks him on with one finger.
+- 12 Astral Pantheon: time holds its breath: he goes slowly through a pane of stars, and on the other side a huge second self of light opens its wings behind him and becomes one with him.
+
+## 4. The sky events (`Cine/EventFilm`, `Flight/EventArrival`)
+
+The sun keeps today's film: he flies up to it and the front throws him over. The other two get films of their own (about as long, the same arrival in the sky, the same hand-over):
+- **Storm: hold on!** He stays on the ground. The wind comes: leaves, then stones, then he: he grabs the nearest thing that holds (a post, the pad's edge; if none is near, a block he drops behind) and
+  flies out from it like a flag, feet to the sky, lens low and hand-held, everything rushes past it. A bolt strikes a stone's throw away. Then the eye of the storm: sudden quiet, one shaft of light on him, he hangs there a
+  moment longer, looks round, and falls on his seat.
+- **Eclipse: the shadow.** Nobody flies, nothing explodes. From high up: the edge of the shadow runs over the hills, over the sections' walls, over the plaza, lamp after lamp lights up. On the ground: he plays with
+  his own shadow until it goes out. Dark. The ring lights up behind him; slowly, without a stroke, he and every petal round him rise from the ground; he turns once in the air with closed arms; they all come down softly.
+
+## 5. Upgrades at the Workshop (`Cine/WorkshopFilm`)
+
+Four stories that differ in the middle but open on the same wide lawn, share the close-up of his face and end with him facing us, the number at the right.
+- **Wing Size** is told from below: the lens lies in the grass; his shadow grows over it, over the fence, over the pens. Last picture: he from straight above, his wings cover the lawn, the number between them.
+- **Top Speed** is told by the lens that cannot keep up: it runs after him, loses him, finds only his trail, swings round, he is behind it. Last picture: he skids to a stop on his heels out of the depth of the
+  picture, dust overtakes him, the number is blown in and wobbles.
+- **Glide** is told from the air, without a cut or nearly: one slow circle round him while the lawn lets go. Last picture: he lies in the air on his back, hands behind his head, legs crossed, the number floats beside him.
+- **Growth** begins in the dark under the lawn, among roots and light in the cracks, and breaks out with the new gate. Last picture: from the hub, the gate in all its size, he small on top of it.
+The short cut of each is its own best moment and its own last picture.
+
+## 6. The Sky Tree's next looks (`Cine/SetsTree`)
+
+Seven looks, one choreography (the wings swing forward, close, glow, fly open). The way to the heart may stay for all, but shorter; the change itself is the look's own, with its own camera and his own part in it:
+- 2 rainbow pastels: colour is poured: it runs from the heart into the arms and drips from feather to feather, he runs along under it with open arms and is drenched.
+- 3 the northern night: all goes out. Dark. He holds the one light that is left. Star by star, then curtain by curtain the wings are drawn on the sky. Nothing bursts.
+- 4 the storm: the heart is struck; for the length of each bolt the wings stand there as bones of light, each time another piece of them has become the new ones; thunder, black, thunder.
+- 5 fire: they burn from the tips inwards, ash snows on him, dark; he blows on the last ember in his hand, and out of it they rise again.
+- 6 ice: frost creeps out of the heart over arms, meadow and him; he stands frozen in his pose; one crack runs through everything; it shatters, and the ice wings stand behind it.
+- 7 the galaxy: everything is drawn into the heart, wings, isles, light, he holds on with both arms; a black point; then it all comes back out, turning.
+- 8 Olympus: sunrise. The light climbs the wings feather by feather to a slow drum, doors of light open behind them, he is lifted on a column of light with folded arms.
+
+## 7. Merge, Index page, gift (`Cine/SetsFusion`, `SetsHall`, `SetsGift`): the last pictures
+
+Good films of their own up to the peak; then he always stands beside the thing, the words above. New last pictures:
+- Merge: the grown pet lowers its head to him, he can lay both arms round its nose; lens low at his back, the pet fills the picture; its name low.
+- Index: from over the golden statue's shoulder down on him, tiny in the great hall, and all the hall's lights go on away from him.
+- Gift: pile on: he lies at the bottom, the pets on top of him, only his head and one arm look out; lens on the floor before his face; the cards above.
+
+## 8. Take-off and coming home (`Cine/TakeoffFilm`, `HomecomingFilm`): seen every round
+
+The whole ones (first of a session) stay. The short cuts (3.6 s, 3.4 s), which come back every few minutes, get three more versions each, by turns:
+- Take-off: *Straight up*: the lens hangs high over the pad and looks down, the hub small as a toy; he grows out of it and shoots past. *The run-up*: from the side: he runs along the pad, jumps off its edge, is gone below it, and
+  comes up before the lens with one stroke. *The gust*: the lens lies at the pad among the feathers of his wings, they fold, everything trembles, and it is dragged along behind him.
+- Coming home: *Too fast*: he comes in low, brakes with his heels through the grass and stops with his nose at the lens. *Express*: a small cloud carries him in, shakes him off onto his seat among his pets and trots away. *There he is*: from
+  the grass, his pets stand in a ring and look up, a shadow grows between them, he lands in the middle and vanishes under them.
+
+## 9. Body moves: who keeps what
+
+Kept: handsOnHead, mouthCovered: RevealRamp, Takes. shieldFace: RevealRamp, FallFights. startleJump: RevealRamp, SetsGift. leanCurious: RevealRamp, Takes. peekFingers: RevealRamp, Takes. backAway: Takes, Exits. gustHit: FallFilm, SetsGift.
+openArms: WindTunnel, SetsForge. fistPull: Takes, OpeningFilm. jumpForJoy: Takes, HomecomingFilm. Everybody else changes to one of these new ones (`Flight/BodyPose` REACTIONS, made 2026-12-23), each in at most three films:
+sitDown doubleTake spinRound breatheOut shiver tiptoe dizzy bow yawnStretch dustOff victoryDance airPunch heelClick starfish pleading cantLook countFingers scratchHead shrug leanIntoWind slapKnee wideHug crouchHide reachUpTiptoe beckon chestPat kneesKnock.
