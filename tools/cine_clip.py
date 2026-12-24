@@ -64,7 +64,7 @@ CASES = {
     "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
-    "index6": {"Kind": "Index", "Data": {"ZoneId": 6, "Reward": "Speed", "Stardust": 4e7}},
+    **{f"index{z}": {"Kind": "Index", "Data": {"ZoneId": z, "Reward": "Speed", "Stardust": 4e7}} for z in range(2, 13)},
     "tree": {"Kind": "SkyTreePens", "Data": {"Key": "Income", "Level": 1, "From": 0, "To": 1 / 49}},  # the Sky Tree: a group's first level
     **{f"treeevo{n}": {"Kind": f"SkyTree{n}", "Data": {"Key": k, "Level": 2, "From": (7 * n - 8) / 49, "To": (7 * n - 7) / 49}}  # and each next look of its wings
        for n, k in zip(range(2, 9), ("Income", "Training", "Luck", "Bag", "Space", "Training", "Luck"))},

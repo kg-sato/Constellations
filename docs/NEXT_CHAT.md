@@ -35,8 +35,10 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   tools/first_run_shots.py
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
   `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
-- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, WorkshopFilm, HorizonFilm (KNOWN);
-  Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes, LastPictures; UI/PopWays.
+- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, EventWays, WorkshopFilm, HorizonFilm (KNOWN),
+  MomentsFilm (TUMBLES); Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
+  LastPictures, GreetWays (the scene after a reveal); Flight/TunnelBeats (training); UI/PopWays, CloudCover (clouds between two places),
+  PetToBag (a new pet into the Pets button).
   A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse
 - films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
   (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
