@@ -378,7 +378,7 @@ function EventStorm.Play(c)
 		State.PlaySfx("RockDebris", { Volume = 0.5 })
 	end })
 	sound(GRAB - 0.1, "ClothRush")
-	sound(SHOES + 0.04, "StoneTurn", { Volume = 0.6, For = 0.35, FadeOut = 0.1 })
+	sound(SHOES + 0.04, "HeelSkid", { Pitch = 1.1 })
 	for i = 0, 1 do -- they scrape over the lawn
 		cue(SHOES + 0.04 + 0.12 * i, { Do = function()
 			FlightFilm.Emit("StormDust", CFrame.lookAt(at(-0.6 - 0.3 * i, -0.4, 0.2), at(-3, -4, 0.8)), nil, 0.2)

@@ -574,7 +574,7 @@ local function softBed(K: any, O: any, quick: boolean)
 				end
 			end
 		end, {
-			{ 0.12, "GiantSneeze", { Land = real - 0.12 } }, { 0.12, "WhooshLow", { Volume = 0.5, Pitch = 0.9 } }, { 0.62, "MonsterBreath", { Volume = 0.6, Pitch = 1.1, For = 0.6, FadeOut = 0.1 } },
+			{ 0.12, "GiantSneeze", { Land = real - 0.12 } }, { 0.12, "WhooshLow", { Volume = 0.5, Pitch = 0.9 } }, { 0.62, "MonsterBreath", { Volume = 0.6, Pitch = 1.1, For = 0.6, FadeOut = 0.5 } },
 			{ 0.2, "RiserShort", { Volume = 0.55, Land = real - 0.2 } }, { 0.7, K.petCry(1, 0.3, 1.1) }, { real - 0.16, "Hush", { For = 0.2, To = 0.02 } },
 		})
 	end

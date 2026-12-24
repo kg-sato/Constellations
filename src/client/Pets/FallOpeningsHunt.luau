@@ -331,7 +331,7 @@ function M.Add(K: any, O: any, quick: boolean)
 				x.pose(POSES.shove, 0.09, out3)
 			end })
 			table.insert(list, { t, "WhooshFast", { Volume = 0.7, Pitch = 1 + 0.12 * i } })
-			table.insert(list, { t + 0.02, "ClothRush", { Volume = 0.4, For = 0.5, FadeOut = 0.2 } })
+			table.insert(list, { t + 0.02, "ClothRush", { Volume = 0.4, For = 0.5, FadeOut = 0.6 } })
 			table.insert(list, { t + 0.08, "PetYelp", { Volume = 0.4, Pitch = 1.15 + 0.1 * i } })
 		end
 		beat("push", real, { Mm = { 27, 30 }, Hand = 0.45, Cam = { rel(-8, 1.8, -12.5), rel(-6, 1.2, -11) }, Look = { rel(0.8, 0.2, -2.5), rel(0.3, 0.3, -1.5) }, Soft = 0.15, Grade = { Tint = WHITE:Lerp(WARM, 0.22), Contrast = 0.12, Saturation = 0.08, In = 0.05 } }, function()
