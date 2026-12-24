@@ -32,10 +32,22 @@ Before you build a film or a version, read this list: nothing in your line may b
 | Tree 6 ice | | creeps along with the frost | he is frozen in his pose, one crack, all shatters | own |
 | Tree 7 galaxy | | is pulled in | holds on to the heart, all falls into a point and comes out again | own |
 | Tree 8 Olympus | | rises with the light | lifted on a column of light | own |
+| Merge short 2 The totem | three pets, one on another's back | low before the tower | holds the swaying tower up, presses | he looks out between the grown pet's paws |
+| Merge short 3 The scuffle | a ball of cloud with paws and ears | backs away before it, with him | walks backwards, it bursts | sits on the grown pet's head, puzzled |
+| Gift short 2 The runaway | a gift with feet runs past the lens | runs beside it | dives on it, is carried off, pulls the lid | own |
+| Gift short 3 The balloons | the gift goes up on balloons | in the air with him | hangs on the ribbon, a balloon goes at each pull | own, out of the box that fell over him |
+| Index 2 The ride | a giant lowers its head to him | from its shoulder, swaying | rides through the hall | as today |
+| Index 3 The relay | a paw opens under him | flung from one side of the hall to the other | is thrown from paw to paw | as today |
+| Tree, Wings' first level | the light lies before his feet | straight up the trunk behind him | stands on the light, breaks through the crown | the window |
+| Tree, Pets' first level | his pets in a row on the bough | runs along the bough with them | they pass the light on like a baton | the window |
+| Tree visit short 2, 3 | a bough behind his back; a leaf over his nose | still | is tapped on the shoulder; blows the leaf up | his own camera |
 | Tree, first visit | the tree from its root | climbs it | | his own camera |
 | **Workshop** | | | | |
 | Wing Size | in the grass, his shadow comes | on the ground, looks up | his shadow grows over lawn, fence, pens | straight from above, wings over the lawn, the number between them |
 | Top Speed | he is gone, only dust | runs after him, loses him | he is behind the lens | skids to a stop out of the depth, dust overtakes him |
+| Size short 2 | he looks left, right | close before him | sneezes, the wings push the lens away | the wings fill the picture |
+| Speed short 2 | a wing twitches | does not move | once round the hub, back before the dust falls | he beside his own shape of dust |
+| Glide short 2 | a feather sinks | sinks with them | sits in the air beside the feather | both touch down together |
 | Glide | the lawn lets go of him | one slow circle without a cut | rises on warm air | lies in the air on his back, hands behind his head |
 | Growth | dark, under the lawn, roots | breaks out of the ground | the new gate comes up under his feet | from the hub, the gate in full, he small on top |
 | **Take-off, whole** | the pad's wings fan open | low behind him, then the lens is thrown back | crouches, face, crack | flight camera |
