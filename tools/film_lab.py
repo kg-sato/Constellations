@@ -13,6 +13,7 @@ e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number.
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
+known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
@@ -77,7 +78,7 @@ SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 40
 
 
 def land_of(name):
-    m = re.fullmatch(r"land(\d+)(_k)?", name)
+    m = re.fullmatch(r"(?:land|known)(\d+)(_k|_v\d)?", name)
     return int(m[1]) if m and int(m[1]) in GATES else None
 
 
@@ -211,17 +212,17 @@ def lawn():
 
 def play_land(name, st):
     """an arrival: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
-    z = land_of(name)
-    studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {z - 1}) "
+    z, known = land_of(name), name.startswith("known")  # known = he has been there: no film, the flourish that leaves him the stick
+    studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {12 if known else z - 1}) "
                "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
                f"{GATES[z]} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
-    studio.run(LP + "workspace:SetAttribute('QAHorizons', true) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1", "Client")
+    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true"), "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRun', '{GATES[z] - int(1.3 * SPEEDS[z])}:{SPEEDS[z]}:{random.randrange(60, 120)}') return 1", "Server")
     t0, t1, skip = time.time(), None, name.endswith("_k")
-    while time.time() - t0 < 25:
+    while time.time() - t0 < (4.5 if known else 25):
         on = "<Horizon" in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
         if on and not t1:
             t1 = time.time()

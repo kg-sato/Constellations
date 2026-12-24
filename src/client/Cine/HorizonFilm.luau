@@ -55,6 +55,16 @@ BodyPose.POSES.horizonAwe = { Root = Vector3.new(34 * D, 0, 0), Waist = Vector3.
 -- treading air, a look back over the shoulder
 BodyPose.POSES.horizonHang = { Waist = Vector3.new(4 * D, 0, 0), Neck = Vector3.new(8 * D, 0, 0), LArm = Vector3.new(14 * D, 0, -40 * D), RArm = Vector3.new(14 * D, 0, 40 * D),
 	LElbow = Vector3.new(34 * D, 0, 0), RElbow = Vector3.new(34 * D, 0, 0), LLeg = Vector3.new(24 * D, 0, -8 * D), RLeg = Vector3.new(-6 * D, 0, 8 * D), LKnee = Vector3.new(-52 * D, 0, 0), RKnee = Vector3.new(-30 * D, 0, 0) }
+-- into a land he knows, by turns: one fist first; a wave to an old friend; standing sideways on the air like on a board; rolled up small
+BodyPose.POSES.knownFist = { Root = Vector3.new(6 * D, 0, 0), Neck = Vector3.new(16 * D, 0, 0), LArm = Vector3.new(-14 * D, 0, -10 * D), RArm = Vector3.new(172 * D, 0, 6 * D),
+	LElbow = Vector3.new(18 * D, 0, 0), LLeg = Vector3.new(-4 * D, 0, -3 * D), RLeg = Vector3.new(58 * D, 0, 4 * D), RKnee = Vector3.new(-96 * D, 0, 0) }
+BodyPose.POSES.knownWave = { Root = Vector3.new(22 * D, 0, -14 * D), Waist = Vector3.new(6 * D, 0, 8 * D), Neck = Vector3.new(18 * D, 0, 12 * D), LArm = Vector3.new(16 * D, 0, -34 * D), RArm = Vector3.new(20 * D, 0, 148 * D),
+	LElbow = Vector3.new(30 * D, 0, 0), RElbow = Vector3.new(34 * D, 0, 0), LLeg = Vector3.new(10 * D, 0, -12 * D), RLeg = Vector3.new(-10 * D, 0, 10 * D), LKnee = Vector3.new(-40 * D, 0, 0), RKnee = Vector3.new(-18 * D, 0, 0) }
+BodyPose.POSES.knownBoard = { Root = Vector3.new(66 * D, 58 * D, 0), Waist = Vector3.new(-12 * D, 0, 0), Neck = Vector3.new(0, -52 * D, 0), LArm = Vector3.new(20 * D, 0, -84 * D), RArm = Vector3.new(20 * D, 0, 84 * D),
+	LElbow = Vector3.new(14 * D, 0, 0), RElbow = Vector3.new(14 * D, 0, 0), LLeg = Vector3.new(46 * D, 0, -26 * D), RLeg = Vector3.new(46 * D, 0, 26 * D), LKnee = Vector3.new(-64 * D, 0, 0), RKnee = Vector3.new(-64 * D, 0, 0) }
+BodyPose.POSES.knownBall = { Root = Vector3.new(-30 * D, 0, 0), Waist = Vector3.new(-34 * D, 0, 0), Neck = Vector3.new(-18 * D, 0, 0), LArm = Vector3.new(74 * D, 0, 10 * D), RArm = Vector3.new(74 * D, 0, -10 * D),
+	LElbow = Vector3.new(60 * D, 0, 0), RElbow = Vector3.new(60 * D, 0, 0), LLeg = Vector3.new(112 * D, 0, -4 * D), RLeg = Vector3.new(112 * D, 0, 4 * D), LKnee = Vector3.new(-122 * D, 0, 0), RKnee = Vector3.new(-122 * D, 0, 0) }
+local KNOWN = { "horizonAwe", "knownFist", "knownWave", "knownBoard", "knownBall" }
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -214,6 +224,7 @@ end
 ------------------------------------------------------------------------------------------------ the flourish
 
 local flying = nil -- the running flourish's connection
+local known = 0 -- whose turn it is in KNOWN
 local function flourish(z, zone, r, new)
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true
@@ -239,6 +250,8 @@ local function flourish(z, zone, r, new)
 		end
 	end
 	local t = 0
+	known = known % #KNOWN + 1
+	local pose = KNOWN[RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or known] or KNOWN[1]
 	State.CineWings = "flare"
 	flying = RunService.PreSimulation:Connect(function(dt)
 		t += dt
@@ -246,7 +259,7 @@ local function flourish(z, zone, r, new)
 		if t > 0.4 and State.CineWings == "flare" and not now then
 			State.CineWings = nil
 		end
-		FlightFilm.Lean("horizonAwe", if now then 0 else smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.6)) * 0.7)
+		FlightFilm.Lean(pose, if now then 0 else smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.6)) * (if pose == "horizonAwe" then 0.7 else 0.9))
 		if t >= 1.5 or now or not State.Run then
 			flying:Disconnect()
 			flying = nil
