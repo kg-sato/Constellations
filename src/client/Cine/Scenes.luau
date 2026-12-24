@@ -140,18 +140,19 @@ end
 
 ------------------------------------------------------------------------------------------------------------ Merge
 
--- Three pets into one is the film Cine/SetsFusion: whole for the first merge into each size of a session, then the short cut.
+-- Three pets into one is the film Cine/SetsFusion: whole for the first merge of a session and for the first into the biggest size there is;
+-- every other one is short and has another story each time. Until 2026-12-24 each new size began the same whole film again.
 local Merge = { Weight = "Scene", SkipAfter = 1.0, Film = film("SetsFusion") }
-local sizeSeen = {}
+local wholeSeen = {}
 
 function Merge.Seconds(_, full)
 	return if full then 26 else 2.2
 end
 
 function Merge.Short(data)
-	local k = data.SizeTier or ""
-	local again = sizeSeen[k] == true
-	sizeSeen[k] = true
+	local k = if data.SizeTier == PetsConfig.SizeOrder[#PetsConfig.SizeOrder] then "biggest" else "any"
+	local again = wholeSeen[k] == true
+	wholeSeen[k] = true
 	return again
 end
 
