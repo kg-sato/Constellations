@@ -1,0 +1,942 @@
+{
+ "pack": "Phoenix",
+ "models": {
+  "PhoenixCave": {
+   "parts": {
+    "PhoenixCave_Shell": {
+     "tris": 4811,
+     "centre": [
+      -1.727,
+      81.6579,
+      0.873
+     ],
+     "size": [
+      246.4869,
+      179.9895,
+      242.0547
+     ],
+     "glow": false
+    },
+    "PhoenixCave_Ribs": {
+     "tris": 4076,
+     "centre": [
+      -1.4428,
+      79.731,
+      0.7874
+     ],
+     "size": [
+      218.1719,
+      178.9761,
+      211.2793
+     ],
+     "glow": false
+    },
+    "PhoenixCave_Falls": {
+     "tris": 2563,
+     "centre": [
+      -2.8684,
+      71.0963,
+      2.9924
+     ],
+     "size": [
+      207.1523,
+      152.3905,
+      166.9028
+     ],
+     "glow": false
+    },
+    "PhoenixCave_Floor": {
+     "tris": 2627,
+     "centre": [
+      0.0,
+      -3.9818,
+      0.0
+     ],
+     "size": [
+      236.0,
+      10.0364,
+      236.0
+     ],
+     "glow": false
+    },
+    "PhoenixCave_Tunnel": {
+     "tris": 1643,
+     "centre": [
+      0.0075,
+      3.6067,
+      112.0
+     ],
+     "size": [
+      18.5856,
+      15.2133,
+      40.0
+     ],
+     "glow": false
+    },
+    "PhoenixCave_GlowVein": {
+     "tris": 138,
+     "centre": [
+      -100.1773,
+      43.075,
+      -10.8079
+     ],
+     "size": [
+      6.1096,
+      47.3975,
+      45.9766
+     ],
+     "glow": true
+    }
+   },
+   "tris": 15858
+  },
+  "PhoenixNest": {
+   "parts": {
+    "PhoenixNest": {
+     "tris": 4743,
+     "centre": [
+      0.3486,
+      4.7504,
+      4.4527
+     ],
+     "size": [
+      55.1072,
+      16.1008,
+      59.8085
+     ],
+     "glow": false
+    }
+   },
+   "tris": 4743
+  },
+  "PhoenixEgg": {
+   "parts": {
+    "PhoenixEgg_Cup": {
+     "tris": 1804,
+     "centre": [
+      -0.0511,
+      4.0913,
+      -0.2346
+     ],
+     "size": [
+      20.5531,
+      9.7049,
+      20.1678
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid1": {
+     "tris": 252,
+     "centre": [
+      0.0254,
+      12.4168,
+      8.5226
+     ],
+     "size": [
+      12.4434,
+      7.3985,
+      3.8697
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid2": {
+     "tris": 208,
+     "centre": [
+      6.9313,
+      12.4171,
+      4.4939
+     ],
+     "size": [
+      6.9767,
+      7.3946,
+      9.2327
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid3": {
+     "tris": 240,
+     "centre": [
+      7.0419,
+      12.4126,
+      -3.4747
+     ],
+     "size": [
+      7.1113,
+      7.3915,
+      11.1534
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid4": {
+     "tris": 240,
+     "centre": [
+      -0.017,
+      12.4169,
+      -8.5358
+     ],
+     "size": [
+      12.4411,
+      7.3979,
+      3.8418
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid5": {
+     "tris": 208,
+     "centre": [
+      -6.9011,
+      12.4212,
+      -4.5127
+     ],
+     "size": [
+      6.9637,
+      7.4033,
+      9.2592
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Mid6": {
+     "tris": 282,
+     "centre": [
+      -7.0397,
+      12.4182,
+      3.4966
+     ],
+     "size": [
+      7.1688,
+      7.4033,
+      11.1937
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Up1": {
+     "tris": 252,
+     "centre": [
+      2.5831,
+      19.3113,
+      5.4642
+     ],
+     "size": [
+      9.6631,
+      7.0918,
+      7.9643
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Up2": {
+     "tris": 250,
+     "centre": [
+      6.1296,
+      19.3199,
+      -0.0225
+     ],
+     "size": [
+      6.6413,
+      7.1233,
+      12.8995
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Up3": {
+     "tris": 252,
+     "centre": [
+      0.9952,
+      19.334,
+      -6.6183
+     ],
+     "size": [
+      10.8979,
+      7.0893,
+      5.5373
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Up4": {
+     "tris": 270,
+     "centre": [
+      -5.5537,
+      19.3127,
+      -3.3755
+     ],
+     "size": [
+      7.6953,
+      7.0573,
+      11.2523
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Up5": {
+     "tris": 248,
+     "centre": [
+      -4.4019,
+      19.3223,
+      5.3112
+     ],
+     "size": [
+      9.1615,
+      7.1416,
+      7.6321
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Hat": {
+     "tris": 381,
+     "centre": [
+      -0.0052,
+      24.0786,
+      0.0051
+     ],
+     "size": [
+      12.2599,
+      4.2427,
+      11.4255
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Window": {
+     "tris": 818,
+     "centre": [
+      -0.0244,
+      9.752,
+      9.4162
+     ],
+     "size": [
+      9.4845,
+      9.616,
+      3.5145
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Frost1": {
+     "tris": 256,
+     "centre": [
+      -2.1,
+      10.9347,
+      10.6404
+     ],
+     "size": [
+      4.1998,
+      3.905,
+      1.3568
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Frost2": {
+     "tris": 224,
+     "centre": [
+      -1.9,
+      8.2339,
+      10.5404
+     ],
+     "size": [
+      3.4702,
+      3.294,
+      1.3019
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Frost3": {
+     "tris": 256,
+     "centre": [
+      0.4,
+      9.8384,
+      10.5509
+     ],
+     "size": [
+      3.8776,
+      4.0515,
+      1.3648
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Frost4": {
+     "tris": 224,
+     "centre": [
+      1.9,
+      11.3237,
+      10.7925
+     ],
+     "size": [
+      3.5092,
+      2.9625,
+      1.275
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_Frost5": {
+     "tris": 136,
+     "centre": [
+      2.1,
+      8.5427,
+      10.4452
+     ],
+     "size": [
+      3.4912,
+      3.6827,
+      1.3341
+     ],
+     "glow": false
+    },
+    "PhoenixEgg_GlowGlint": {
+     "tris": 88,
+     "centre": [
+      0.1409,
+      10.7313,
+      10.6739
+     ],
+     "size": [
+      3.2322,
+      2.9436,
+      0.3357
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowCore": {
+     "tris": 560,
+     "centre": [
+      0.0,
+      13.035,
+      0.0
+     ],
+     "size": [
+      17.0838,
+      23.27,
+      17.0838
+     ],
+     "glow": true
+    }
+   },
+   "tris": 7449
+  },
+  "PhoenixEye": {
+   "parts": {
+    "PhoenixEye": {
+     "tris": 604,
+     "centre": [
+      0.0,
+      0.0,
+      -0.015
+     ],
+     "size": [
+      1.9696,
+      2.0,
+      2.03
+     ],
+     "glow": false
+    },
+    "PhoenixEye_Lid": {
+     "tris": 324,
+     "centre": [
+      0.0,
+      0.0,
+      -0.5625
+     ],
+     "size": [
+      2.32,
+      2.2848,
+      1.125
+     ],
+     "glow": false
+    },
+    "PhoenixEye_GlowSpark": {
+     "tris": 200,
+     "centre": [
+      -0.0771,
+      0.0984,
+      -0.8709
+     ],
+     "size": [
+      1.0009,
+      1.1264,
+      0.2742
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1128
+  },
+  "PhoenixChick": {
+   "parts": {
+    "PhoenixChick_Body": {
+     "tris": 4513,
+     "centre": [
+      -0.0718,
+      4.8925,
+      2.0979
+     ],
+     "size": [
+      12.5229,
+      10.3781,
+      16.3184
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Head": {
+     "tris": 4819,
+     "centre": [
+      -0.0212,
+      11.3567,
+      -0.5775
+     ],
+     "size": [
+      11.1633,
+      12.9697,
+      10.344
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Beak": {
+     "tris": 292,
+     "centre": [
+      0.0,
+      9.1799,
+      -5.3899
+     ],
+     "size": [
+      1.826,
+      1.4422,
+      2.0509
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Jaw": {
+     "tris": 296,
+     "centre": [
+      0.0,
+      8.35,
+      -5.1
+     ],
+     "size": [
+      1.8,
+      0.7836,
+      1.7114
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Left": {
+     "tris": 661,
+     "centre": [
+      -5.3175,
+      6.2761,
+      1.2371
+     ],
+     "size": [
+      2.7186,
+      5.5118,
+      6.9574
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Feet": {
+     "tris": 310,
+     "centre": [
+      -0.0033,
+      0.9494,
+      -0.408
+     ],
+     "size": [
+      6.1124,
+      2.0378,
+      3.4376
+     ],
+     "glow": false
+    },
+    "PhoenixChick_Right": {
+     "tris": 635,
+     "centre": [
+      5.2922,
+      6.396,
+      1.3933
+     ],
+     "size": [
+      2.668,
+      5.3087,
+      6.9487
+     ],
+     "glow": false
+    }
+   },
+   "tris": 11526
+  },
+  "PhoenixCap": {
+   "parts": {
+    "PhoenixCap_Top": {
+     "tris": 499,
+     "centre": [
+      0.0059,
+      1.1274,
+      0.1279
+     ],
+     "size": [
+      2.1878,
+      1.2823,
+      1.9874
+     ],
+     "glow": false
+    },
+    "PhoenixCap_Side": {
+     "tris": 326,
+     "centre": [
+      -0.0861,
+      -0.3669,
+      0.0081
+     ],
+     "size": [
+      4.041,
+      0.7932,
+      1.6169
+     ],
+     "glow": false
+    }
+   },
+   "tris": 825
+  },
+  "PhoenixBird": {
+   "parts": {
+    "PhoenixBird_Body": {
+     "tris": 5737,
+     "centre": [
+      -0.0394,
+      -1.513,
+      0.203
+     ],
+     "size": [
+      13.6853,
+      15.5431,
+      27.406
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Neck1": {
+     "tris": 1871,
+     "centre": [
+      -0.0367,
+      0.0768,
+      -2.7767
+     ],
+     "size": [
+      8.8727,
+      8.7829,
+      10.4465
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Neck2": {
+     "tris": 1618,
+     "centre": [
+      0.0015,
+      -0.0142,
+      -2.5848
+     ],
+     "size": [
+      7.4946,
+      7.4148,
+      10.0304
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Neck3": {
+     "tris": 1421,
+     "centre": [
+      -0.0452,
+      -0.0101,
+      -2.395
+     ],
+     "size": [
+      6.415,
+      6.5603,
+      9.61
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Head": {
+     "tris": 2588,
+     "centre": [
+      -0.0096,
+      1.098,
+      -4.937
+     ],
+     "size": [
+      8.2614,
+      7.082,
+      16.7261
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Jaw": {
+     "tris": 419,
+     "centre": [
+      0.0,
+      -0.0005,
+      -8.7
+     ],
+     "size": [
+      2.5,
+      1.569,
+      5.4
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Crest": {
+     "tris": 541,
+     "centre": [
+      -0.1959,
+      7.2502,
+      3.2581
+     ],
+     "size": [
+      10.8865,
+      8.7168,
+      13.7979
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Tail1": {
+     "tris": 851,
+     "centre": [
+      0.0,
+      -0.07,
+      7.8908
+     ],
+     "size": [
+      17.9372,
+      2.9151,
+      20.2184
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Tail2": {
+     "tris": 516,
+     "centre": [
+      0.0,
+      0.0,
+      8.4871
+     ],
+     "size": [
+      15.4818,
+      2.1266,
+      28.0257
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Tail3": {
+     "tris": 666,
+     "centre": [
+      0.0,
+      0.0,
+      8.4902
+     ],
+     "size": [
+      13.513,
+      1.8858,
+      28.0195
+     ],
+     "glow": false
+    },
+    "PhoenixBird_Tail4": {
+     "tris": 660,
+     "centre": [
+      0.0,
+      0.0,
+      7.991
+     ],
+     "size": [
+      12.0404,
+      1.934,
+      27.0179
+     ],
+     "glow": false
+    },
+    "PhoenixBird_GlowCrest": {
+     "tris": 400,
+     "centre": [
+      0.0,
+      8.93,
+      6.545
+     ],
+     "size": [
+      10.564,
+      5.2674,
+      5.9852
+     ],
+     "glow": true
+    },
+    "PhoenixBird_GlowTail3": {
+     "tris": 300,
+     "centre": [
+      0.0,
+      0.26,
+      18.7744
+     ],
+     "size": [
+      12.0248,
+      0.899,
+      4.6288
+     ],
+     "glow": true
+    },
+    "PhoenixBird_GlowTail4": {
+     "tris": 300,
+     "centre": [
+      0.0,
+      0.26,
+      17.6919
+     ],
+     "size": [
+      10.4522,
+      0.9078,
+      4.6998
+     ],
+     "glow": true
+    }
+   },
+   "tris": 17888
+  },
+  "PhoenixGlacier": {
+   "parts": {
+    "PhoenixGlacier_Far": {
+     "tris": 13443,
+     "centre": [
+      3.1156,
+      155.4537,
+      -0.1262
+     ],
+     "size": [
+      984.1634,
+      385.1691,
+      967.1232
+     ],
+     "glow": false
+    },
+    "PhoenixGlacier_Near": {
+     "tris": 5571,
+     "centre": [
+      -0.2922,
+      10.044,
+      -0.6343
+     ],
+     "size": [
+      497.3966,
+      161.1205,
+      486.0504
+     ],
+     "glow": false
+    }
+   },
+   "tris": 19014
+  },
+  "PhoenixPeak": {
+   "parts": {
+    "PhoenixPeak": {
+     "tris": 2082,
+     "centre": [
+      -5.666,
+      94.5973,
+      5.8823
+     ],
+     "size": [
+      357.0108,
+      256.9558,
+      275.1248
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2082
+  },
+  "PhoenixFlower": {
+   "parts": {
+    "PhoenixFlower_Stem": {
+     "tris": 330,
+     "centre": [
+      -0.0434,
+      3.014,
+      0.0251
+     ],
+     "size": [
+      3.8567,
+      6.772,
+      3.8069
+     ],
+     "glow": false
+    },
+    "PhoenixFlower_Petal": {
+     "tris": 268,
+     "centre": [
+      0.0,
+      8.7,
+      0.6495
+     ],
+     "size": [
+      2.9,
+      5.422,
+      1.0628
+     ],
+     "glow": false
+    },
+    "PhoenixFlower_Inner": {
+     "tris": 272,
+     "centre": [
+      0.0,
+      7.6,
+      0.2499
+     ],
+     "size": [
+      2.0,
+      3.2062,
+      0.5902
+     ],
+     "glow": false
+    },
+    "PhoenixFlower_GlowHeart": {
+     "tris": 120,
+     "centre": [
+      0.0,
+      6.5,
+      0.0
+     ],
+     "size": [
+      1.5762,
+      1.7,
+      1.6574
+     ],
+     "glow": true
+    }
+   },
+   "tris": 990
+  },
+  "PhoenixFeather": {
+   "parts": {
+    "PhoenixFeather_Vane": {
+     "tris": 674,
+     "centre": [
+      0.2985,
+      2.2994,
+      0.0
+     ],
+     "size": [
+      1.2215,
+      4.6011,
+      0.26
+     ],
+     "glow": false
+    },
+    "PhoenixFeather_GlowDrop": {
+     "tris": 100,
+     "centre": [
+      0.27,
+      3.85,
+      0.0
+     ],
+     "size": [
+      0.472,
+      0.943,
+      0.3
+     ],
+     "glow": true
+    }
+   },
+   "tris": 774
+  }
+ }
+}
