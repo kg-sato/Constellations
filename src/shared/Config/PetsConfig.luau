@@ -17,7 +17,7 @@ export type PetDef = {
 	Refs: { string },
 	Colors: { Primary: Color3, Secondary: Color3, Accent: Color3 },
 	Flying: boolean, -- hovers instead of walking (visual follower hint)
-	Exclusive: boolean?, -- sold in a bundle, never rolled: in PetsConfig.Exclusives, not in List
+	Exclusive: boolean?, -- only sold, never rolled: in PetsConfig.Exclusives, not in List
 }
 
 local PetsConfig = {}
@@ -242,6 +242,8 @@ PetsConfig.Footprint = {
 	ScorpioScorpion = 5.7, TaurusBull = 6.3, PolarisBear = 5.21, CapricornSeagoat = 6.3, AriesRam = 6.6, ZenithGiraffe = 4.33,
 	-- the Release Bundle's pet (Exclusives): its spread wings
 	AngelCapybara = 10.29,
+	-- the pet of Frostfall (Exclusives), its spread wings too
+	FrostMammoth = 8.49,
 } :: { [string]: number }
 
 -- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x). Side = the longest a pet gets there in studs, Floor =
@@ -390,6 +392,8 @@ PetsConfig.List = {
 -- know them, for the saves, the pens, their pay and the cards. Section only sets that pay.
 PetsConfig.Exclusives = {
 	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Divine", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true },
+	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, once a season
+	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }

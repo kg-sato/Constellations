@@ -58,9 +58,10 @@ type Layer = {
 	drag: number?,
 	spread: Vector2?,
 	spin: NumberRange?,
-	at: string?, -- "body" (its volume, default) | "feet" (a point at the pivot) | "head"
+	at: string?, -- "body" (its volume, default) | "feet" (a point at the pivot) | "head" | "trunk" (the tip of Trunk3)
 	flat: boolean?, -- along the ground (a ring layer: see ROUND)
 	light: number?, -- LightEmission (default 1; dust 0 and lit by the scene)
+	late: number?, -- burst: seconds after burstAt (the second beat of a trick)
 }
 
 type Data = {
@@ -114,6 +115,8 @@ type Data = {
 	thrust: number,
 	maneP: number,
 	maneR: number,
+	trunkP: number, -- a trunk's root, + lifts it
+	trunkC: number, -- each piece after it, + curls it up
 }
 
 type Style = {
@@ -1336,12 +1339,13 @@ S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the sa
 
 -- 2026-12-23: the limited pet of the Release Bundle -------------------------------------------------------------------
 
--- the bird on its head (hidden parts inside the head, PetLife.BirdAt): how much of it shows
-local birdSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
-local function showBird(m: Model, seen: number)
-	if (birdSeen[m] or 0) ~= seen then
-		birdSeen[m] = seen
-		for _, nm in { "Bird", "BirdWingL", "BirdWingR" } do
+-- a pet's hidden parts (the capybara's bird inside the head, PetLife.BirdAt; the eyelids): how much of them shows
+local BIRD, LIDS = { "Bird", "BirdWingL", "BirdWingR" }, { "LidL", "LidR" }
+local hiddenSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function showHidden(m: Model, names: { string }, seen: number)
+	if (hiddenSeen[m] or 0) ~= seen then
+		hiddenSeen[m] = seen
+		for _, nm in names do
 			local p = m:FindFirstChild(nm, true)
 			if p and p:IsA("BasePart") then
 				p.Transparency = 1 - seen
@@ -1358,7 +1362,7 @@ S.AngelCapybara = { -- a slow, sleepy hover, its ears wiggle; trick: it leans ba
 	burstAt = 1.5 / VISIT, -- the bird is down
 	idle = function(h: Data, t: number, a: number): CFrame
 		if not h.bird then
-			showBird(h.model, 0)
+			showHidden(h.model, BIRD, 0)
 		end
 		h.headP += 0.05 * math.sin(t * 0.9) * a
 		h.headR += 0.07 * math.sin(t * 0.55) * a
@@ -1373,7 +1377,7 @@ S.AngelCapybara = { -- a slow, sleepy hover, its ears wiggle; trick: it leans ba
 		if v > 0 then
 			h.bird, h.birdUp, seen = PetLife.BirdAt(v, from, h.h)
 		end
-		showBird(h.model, seen)
+		showHidden(h.model, BIRD, seen)
 		h.fold = 0.75 * rest
 		h.headP += (0.24 * (1 - down) + 0.05 * math.sin(v * 1.6) * down) * rest
 		h.headY += 0.4 * from * (if v < 2 then -1 else 1) * (1 - down) * rest
@@ -1387,6 +1391,53 @@ S.AngelCapybara = { -- a slow, sleepy hover, its ears wiggle; trick: it leans ba
 	burst = {
 		{ tex = "vfx_feather", alt = "vfx_spark", amount = 5, life = NR(1.2, 1.8), size = 0.38, speed = NR(1.5, 3), drag = 2.5, accel = V(0, -1.2, 0), spin = NR(-120, 120), at = "head", color = cs(WHITE, rgb(255, 226, 150)), light = 0.3 },
 		{ tex = "vfx_star4", alt = "vfx_spark", amount = 8, life = NR(0.6, 1), size = 0.32, speed = NR(2, 4), drag = 3, at = "head", color = cs(WHITE, rgb(255, 214, 90)) },
+	},
+}
+
+-- 2026-12-24: the pet of Frostfall (docs/FROSTFALL.md) ----------------------------------------------------------------
+
+S.FrostMammoth = { -- heavy and a bit clumsy: it tips from side to side, slow ear flaps; trick: its trunk showers its own head with snow, and that makes it sneeze
+	tier = 8,
+	trick = "snow shower",
+	dur = 3.8,
+	burstAt = 1.05 / 3.8, -- the trunk is up; the sneeze comes 1.72 s later
+	idle = function(h: Data, t: number, a: number): CFrame
+		if not h.trickT then
+			showHidden(h.model, LIDS, 0)
+		end
+		h.headP += 0.05 * math.sin(t * 0.8) * a
+		h.headR += 0.05 * math.sin(t * 0.6 + 1) * a
+		h.earR += 0.45 * pulse(t, 4.6, 0.7) * a
+		h.tailY += 0.4 * pulse(t + 2, 3.9, 1.2) * math.sin(t * 9) * a
+		return CFrame.new(0, h.h * 0.012 * math.sin(t * 1.1) * a, 0) * CFrame.Angles(0, 0, 0.03 * math.sin(t * 0.7) * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local v = u * 3.8
+		local dip = bell(seg(v, 0, 0.6)) -- it takes the snow up
+		local up = smooth(seg(v, 0.45, 0.95)) * (1 - smooth(seg(v, 1.55, 1.95)))
+		local ah = 0.5 * bell(seg(v, 1.85, 2.3)) + smooth(seg(v, 2.25, 2.65)) * (1 - smooth(seg(v, 2.72, 2.82)))
+		local choo = smooth(seg(v, 2.72, 2.82)) * (1 - smooth(seg(v, 3.02, 3.4)))
+		local shake = bell(seg(v, 3.15, 3.8)) * math.sin(v * 24)
+		showHidden(h.model, LIDS, if v > 2.55 and v < 3.15 then 1 else 0)
+		-- up: the tip stands straight up before the forehead, so the snow rises over the head; curled further it blows into the wool
+		h.trunkP += -0.25 * dip + 1 * up + 0.5 * ah + 0.8 * choo
+		h.trunkC += 0.35 * dip + 0.2 * up + 0.35 * ah - 0.25 * choo
+		h.headP += -0.1 * dip + 0.12 * up + 0.4 * ah - 0.42 * choo
+		h.headR += 0.14 * shake
+		h.earR += 0.5 * ah + 0.3 * shake
+		h.wingR += 0.4 * ah - 0.35 * choo
+		h.tailP += 0.8 * choo
+		return CFrame.new(0, h.h * 0.03 * ah, h.len * 0.07 * choo) * about(0.3 * h.h, 0.2 * h.len, 0.1 * ah - 0.12 * choo, 0, 0.05 * shake)
+	end,
+	aura = {
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.35, life = NR(1.8, 2.6), size = 0.3, speed = NR(0.1, 0.3), accel = V(0, -0.35, 0), spin = NR(-40, 40), color = cs(WHITE, rgb(196, 224, 255)) },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.3, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(150, 205, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_smoke_fb", alt = "vfx_glow", book = "once", amount = 3, life = NR(0.7, 1), size = 0.9, grow = 1.3, speed = NR(5, 8), spread = Vector2.new(14, 14), drag = 2.5, at = "trunk", color = cs(WHITE, rgb(214, 232, 255)), light = 0.2 },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 9, life = NR(1.2, 1.8), size = 0.36, speed = NR(7, 11), spread = Vector2.new(22, 22), drag = 1.5, accel = V(0, -4, 0), at = "trunk", color = cs(WHITE, rgb(214, 232, 255)) },
+		{ tex = "vfx_smoke_fb", alt = "vfx_glow", book = "once", amount = 4, life = NR(0.45, 0.7), size = 0.8, grow = 1.6, speed = NR(6, 10), spread = Vector2.new(12, 12), drag = 5, at = "trunk", color = cs(WHITE, rgb(214, 232, 255)), light = 0.2, late = 1.72 },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 10, life = NR(0.6, 1.1), size = 0.3, speed = NR(8, 13), spread = Vector2.new(20, 20), drag = 4, accel = V(0, -2, 0), at = "trunk", color = cs(WHITE, rgb(196, 224, 255)), late = 1.72 },
 	},
 }
 
@@ -1444,6 +1495,20 @@ local function hostFor(h: Data, at: string?): Instance?
 		local head = h.model:FindFirstChild("Head", true)
 		if head and head:IsA("BasePart") then
 			return head
+		end
+	elseif at == "trunk" then
+		local tip = h.model:FindFirstChild("Trunk3", true)
+		if tip and tip:IsA("BasePart") then
+			local att = tip:FindFirstChild("StyleTrunk") :: Attachment?
+			if not att then -- between its nostrils; Top, the emission axis, points where it blows
+				local new = Instance.new("Attachment")
+				new.Name = "StyleTrunk"
+				new.CFrame = CFrame.new(0, 0.2 * tip.Size.Y, -0.5 * tip.Size.Z) * CFrame.Angles(-1.08, 0, 0)
+				new.Parent = tip
+				table.insert(h.made, new)
+				att = new
+			end
+			return att
 		end
 	end
 	return body
@@ -1552,6 +1617,7 @@ local function fireBurst(h: Data)
 		for _, L in h.style.burst do
 			local e = build(h, L)
 			if e then
+				e:SetAttribute("Late", L.late)
 				table.insert(list, e)
 				table.insert(h.burstN, L.amount * (ROUND[L.tex] or 1))
 			end
@@ -1565,7 +1631,10 @@ local function fireBurst(h: Data)
 		if burstBudget then
 			n = FXKit.take(burstBudget, n)
 		end
-		if n > 0 then
+		local late = e:GetAttribute("Late")
+		if n > 0 and type(late) == "number" then
+			task.delay(late, e.Emit, e, n)
+		elseif n > 0 then
 			e:Emit(n)
 		end
 	end
@@ -1575,7 +1644,7 @@ local function clear(h: Data)
 	h.headP, h.headY, h.headR, h.jaw = 0, 0, 0, 0
 	h.tailY, h.tailP, h.wingR, h.wingP, h.fold, h.bird = 0, 0, 0, 0, 0, nil
 	h.earR, h.earP, h.legsP, h.armP, h.armAlt = 0, 0, 0, 0, 0
-	h.spin, h.limb, h.thrust, h.maneP, h.maneR = 0, 0, 0, 0, 0
+	h.spin, h.limb, h.thrust, h.maneP, h.maneR, h.trunkP, h.trunkC = 0, 0, 0, 0, 0, 0, 0
 end
 
 -- Play the signature move now. force skips the near-camera cap (the reveal hero, a scripted moment); ReducedMotion
@@ -1752,6 +1821,8 @@ function PetStyles.Attach(model: Model, speciesId: string, kind: string, scale: 
 		thrust = 0,
 		maneP = 0,
 		maneR = 0,
+		trunkP = 0,
+		trunkC = 0,
 	}
 	local h = setmetatable(d, Handle)
 	if not d.noAura then
@@ -1790,7 +1861,7 @@ end
 
 -- joint roles ------------------------------------------------------------------------------------------------------
 
-local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE, R_BIRD, R_BIRDWING = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
+local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE, R_BIRD, R_BIRDWING, R_TRUNK, R_CURL = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 local ROLE: { [string]: number } = {
 	Head = R_HEAD,
 	Jaw = R_JAW,
@@ -1818,6 +1889,9 @@ local ROLE: { [string]: number } = {
 	Bird = R_BIRD,
 	BirdWingL = R_BIRDWING,
 	BirdWingR = R_BIRDWING,
+	Trunk = R_TRUNK,
+	Trunk2 = R_CURL,
+	Trunk3 = R_CURL,
 }
 
 -- the accent role of a rigged part: glows and faces follow their parent, so they take none
@@ -1882,6 +1956,11 @@ function PetStyles.Accent(h: Handle, role: number, side: number, k: number): CFr
 	elseif role == R_MANE then
 		if h.maneP ~= 0 or h.maneR ~= 0 then
 			return CFrame.Angles(h.maneP, 0, h.maneR)
+		end
+	elseif role == R_TRUNK or role == R_CURL then
+		local turn = if role == R_TRUNK then h.trunkP else h.trunkC
+		if turn ~= 0 then
+			return CFrame.Angles(turn, 0, 0)
 		end
 	elseif h.bird and role == R_BIRD then
 		return h.bird

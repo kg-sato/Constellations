@@ -13558,5 +13558,62 @@
   "assetId": "122512866774817",
   "name": "FilmPurr",
   "time": "2026-12-24 07:18"
+ },
+ {
+  "file": "assets\\models\\HubProps\\OlympusPotion.glb",
+  "type": "Model",
+  "assetId": "123493664438835",
+  "name": "Constellation OlympusPotion",
+  "time": "2026-12-24 07:26"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubFrostSleigh.glb",
+  "type": "Model",
+  "assetId": "120821048446798",
+  "name": "Constellation HubFrostSleigh",
+  "time": "2026-12-24 07:26"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\FrostMammoth.glb",
+  "type": "Model",
+  "assetId": "124604384635388",
+  "name": "Constellation_SculptPet_FrostMammoth",
+  "time": "2026-12-24 07:38"
+ },
+ {
+  "file": "assets/sky_events/Frost_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107672225048935",
+  "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets/sky_events/Frost_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "101273097774192",
+  "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets/sky_events/Frost_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108125310366230",
+  "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets/sky_events/Frost_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "115439165509789",
+  "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets/sky_events/Frost_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119637006806596",
+  "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets/sky_events/Frost_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119726037394286",
+  "note": "uploaded via Studio upload_image 2026-12-24"
  }
 ]

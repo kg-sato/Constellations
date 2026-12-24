@@ -34,7 +34,9 @@ LIMBS = {"SkyChick": TWO, "WindBunny": FOUR, "CloudPuppy": WALKER, "GoldenRobin"
          # Day 18 wave 3 (scuttlers as in wave 2: front and hind leg pairs only)
          "ClockworkCuckoo": TWO, "BygoneDodo": TWO, "PendulumAnkylo": FOUR, "DialTriceratops": WALKER, "SabreCub": WALKER, "MillenniumCrane": TWO, "ParadoxPtero": TWO, "EpochMammoth": FOUR, "RelicPlesio": [], "SapdropGecko": FOUR, "DewdropCapybara": FOUR, "FruitbeakToucan": TWO, "BlossomSloth": [], "SunfurMonkey": TWO, "LanternFirefly": [], "LeafsailAnt": FOUR, "CrownQuetzal": TWO, "RunetailSquirrel": WALKER, "BubblePuffer": [], "TidepoolPlatypus": FOUR, "DeepjawCroc": FOUR, "LanceSwordfish": [], "CoralFlamingo": TWO, "WishingStarfish": [], "HarlequinShrimp": FOUR, "SunrayLionfish": [], "SirenManatee": [], "DaybreakSunfish": [], "EarthdiverBeaver": FOUR, "LoomSpider": FOUR, "NectarHummingbird": [], "DawnFalcon": TWO, "StarhopKangaroo": TWO, "SunbaskIguana": FOUR, "RadiantLlama": WALKER, "SunScarab": FOUR,
          # the limited pet of the Release Bundle (2026-12-23)
-         "AngelCapybara": WALKER}
+         "AngelCapybara": WALKER,
+         # the pet of Frostfall (2026-12-24)
+         "FrostMammoth": WALKER}
 
 
 def check(pid, folder=os.path.join(ROOT, DIR)):

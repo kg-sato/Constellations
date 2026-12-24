@@ -164,6 +164,8 @@ SPEC = {
     "SunScarab": ("Secret", 7.4, 16, (255, 196, 50), (40, 30, 60), (255, 250, 200)),
     # 2026-12-23: the limited pet of the Release Bundle, in no section's pool (tools/art/pets11/bundle.py)
     "AngelCapybara": ("Divine", 6.5, 1, (178, 120, 76), (244, 216, 176), (250, 196, 62)),
+    # 2026-12-24: the pet of Frostfall, bought with Snowflakes, in no section's pool (tools/art/pets11/frost.py)
+    "FrostMammoth": ("Divine", 6.5, 1, (226, 238, 255), (255, 236, 208), (120, 196, 255)),
 }
 ORDER = list(SPEC)
 BUILDERS = {}

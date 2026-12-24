@@ -40,6 +40,7 @@ local GAITS: { [string]: Gait } = {
 
 -- species -> { home in the pen, gait in the pen, gait at a run, legs in the air }
 -- fly = legs tucked, float = a slow paddle, gallop = running on air. A ground pet carried along in a flight gallops too.
+-- lumber = a slow paddle under slow, heavy wing beats: it sags between them and tips from side to side.
 local SPECIES: { [string]: { string } } = {
 	SkyChick = { "ground", "waddle", "hop2", "gallop" },
 	WindBunny = { "ground", "hop4", "hop4", "gallop" },
@@ -178,6 +179,8 @@ local SPECIES: { [string]: { string } } = {
 	SunScarab = { "ground", "walk", "walk", "float" },
 	-- 2026-12-23: the limited pet of the Release Bundle
 	AngelCapybara = { "both", "walk", "trot", "fly" },
+	-- 2026-12-24: the pet of Frostfall
+	FrostMammoth = { "both", "walk", "trot", "lumber" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
@@ -530,12 +533,17 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 
 	-- flying: hover, lean into the way, bank into a turn, wings on the beat
 	if air > 0 then
-		local f = clamp(2.5 * sqrt(4 / H), 1.2, 3.2) * (1 + 0.3 * a.v)
+		local heavy = a.fly == "lumber"
+		local f = clamp(2.5 * sqrt(4 / H), 1.2, 3.2) * (1 + 0.3 * a.v) * (if heavy then 0.65 else 1)
 		a.beat = (a.beat + PI2 * f * dt) % PI2
 		local beat = sin(a.beat + 0.35 * sin(a.beat)) -- the downstroke is the quick half
 		a.wing = if a.calm then 0 elseif a.fly == "swim" then rad(9) * sin(PI2 * 0.5 * t) else (rad(30) * beat + rad(6)) * air
 		if not a.calm then
-			y += (0.04 * H * sin(2.2 * t) - (if a.fly == "fly" then 0.025 * H * beat else 0)) * air
+			y += (0.04 * H * sin(2.2 * t) - (if a.fly == "fly" then 0.025 * H * beat elseif heavy then 0.05 * H * beat else 0)) * air
+			if heavy then
+				roll += rad(4.5) * sin(1.5 * t) * air
+				pitch += rad(4) * sin(a.beat + 0.8) * air
+			end
 		end
 		pitch -= rad(8) * a.v * air
 		roll += clamp(a.turn * 0.22, -0.35, 0.35) * air

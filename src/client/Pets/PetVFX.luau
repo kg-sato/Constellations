@@ -33,6 +33,8 @@ local FX = {
 	beam = tex("vfx_beam_long"), -- soft light shaft for Beams, tiles along its length
 	ember = tex("vfx_ember"),
 	flare = tex("vfx_flare"),
+	snow = tex("vfx_snowflake"),
+	curtain = tex("vfx_curtain_strip"), -- northern lights: a bright wavy hem on the left, its rays go right
 }
 -- Day 7 burst caps (the Day 6 cap was 40 for every tier) and a per-Play budget for the layered bursts
 local CAP_LOW, CAP_HIGH = 60, 120 -- rank 1-4, rank 5+ (Legendary, Mythic, Secret)
@@ -730,7 +732,15 @@ local AURA: { [string]: { rate: number, star: number, light: number, size: numbe
 	Rainbow = { rate = 14, star = 2.2, light = 1.2, size = 1.2 },
 	Eclipse = { rate = 16, star = 2, light = 1.2, size = 1 },
 	Cosmic = { rate = 18, star = 3, light = 1.6, size = 1.3 },
+	Flurry = { rate = 4, star = 0.8, light = 0, size = 0.9 },
+	Blizzard = { rate = 14, star = 1.4, light = 0, size = 1 },
+	Borealis = { rate = 3, star = 1.8, light = 1.2, size = 1 },
 }
+
+-- comes in, holds at `peak`, goes out
+local function fade(peak: number): NumberSequence
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, peak), NumberSequenceKeypoint.new(0.65, peak), NumberSequenceKeypoint.new(1, 1) })
+end
 
 -- Mutation aura: sparks and twinkles from the given part's volume. Returns the spark emitter.
 function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number): ParticleEmitter
@@ -757,6 +767,37 @@ function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number):
 	e.Drag = 0
 	e.Transparency = seq(0.1, 1)
 	e.Acceleration = if mut == "Solar" then Vector3.new(0, 1.5, 0) else Vector3.zero
+	if mut == "Flurry" or mut == "Blizzard" then
+		local storm = mut == "Blizzard"
+		e.Texture = FX.snow or e.Texture
+		e.Color = ColorSequence.new(WHITE, if storm then Color3.fromRGB(150, 210, 255) else color)
+		e.LightEmission = 0.4
+		e.Size = NumberSequence.new((if storm then 0.45 else 0.8) * scale)
+		e.Transparency = fade(0.05)
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		e.ZOffset = 0.5
+		if storm then -- they leave it to all sides, and one wind takes them all
+			e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Front, Vector2.new(12, 180)
+			e.Lifetime, e.Speed = NumberRange.new(0.7, 1.1), NumberRange.new(3 * scale, 5 * scale)
+			e.Acceleration = Vector3.new(9, -1, 4) * scale
+		else -- a few big ones sink slowly
+			e.Lifetime, e.Speed, e.RotSpeed = NumberRange.new(2, 2.8), NumberRange.new(0.2, 0.5), NumberRange.new(-35, 35)
+			e.Acceleration = Vector3.new(0, -0.6 * scale, 0)
+		end
+	elseif mut == "Borealis" then -- thin curtains of northern light rise from it, green over cyan into violet
+		e.Texture = FX.curtain or e.Texture
+		e.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(80, 225, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(175, 110, 255)),
+		})
+		e.Size = seq(1.2 * scale, 2.2 * scale)
+		e.Transparency = fade(0.3)
+		e.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+		e.Rotation, e.RotSpeed = NumberRange.new(90), NumberRange.new(0)
+		e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(15, 15)
+		e.Lifetime, e.Speed = NumberRange.new(1.6, 2.2), NumberRange.new(0.6 * scale, 1.1 * scale)
+	end
 	e.Name = "MutationAura"
 	local star = emitter(part, WHITE, color, 0.9 * scale, 0.7, 1.1, 1)
 	star.Name = "MutationStar"

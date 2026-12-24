@@ -254,8 +254,9 @@ end
 -- (checked 2026-12-07), so previews get the multiply only. fill = Highlight FillTransparency, fillColor = Highlight
 -- colour (nil = modifier colour), mul = how far Part.Color moves from white to the modifier colour, tint = Part.Color
 -- used instead of mul when a Highlight is on, outline = Highlight edge (nil = modifier colour).
--- rainbow = saturation of a hue that cycles over body and fill (Rainbow; Day 13: Diamond's faint fire).
-type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number? }
+-- rainbow = saturation of a hue that cycles over body and fill (Rainbow; Day 13: Diamond's faint fire). hues = that hue
+-- goes to and fro between these two instead, and in the world only over the fill: the body keeps its tint (Borealis).
+type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number?, hues: NumberRange? }
 local MUT_STYLE: { [string]: MutStyle } = {
 	Golden = { fill = 0.3, mul = 1, fillColor = Color3.fromRGB(255, 186, 20), tint = Color3.fromRGB(255, 226, 150), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
 	-- Day 13 gems: Glass for the shine (the Highlight covers most of it in the world, previews show it)
@@ -264,6 +265,10 @@ local MUT_STYLE: { [string]: MutStyle } = {
 	Diamond = { fill = 0.35, mul = 0.5, outline = Color3.fromRGB(215, 248, 255), material = Enum.Material.Glass, rainbow = 0.2 },
 	Rainbow = { fill = 0.4, mul = 0.8, outline = WHITE, rainbow = 0.7 },
 	Cosmic = { fill = 0.45, mul = 1, fillColor = Color3.fromRGB(24, 14, 60), tint = Color3.fromRGB(70, 60, 150), outline = Color3.fromRGB(140, 225, 255) },
+	-- Frostfall's three (2026-12-24): powdered with snow, clear blue ice, the northern lights
+	Flurry = { fill = 0.5, mul = 0.6, fillColor = Color3.fromRGB(214, 229, 255), tint = WHITE, outline = Color3.fromRGB(150, 188, 255), material = Enum.Material.Snow },
+	Blizzard = { fill = 0.42, mul = 0.85, fillColor = Color3.fromRGB(36, 132, 255), tint = Color3.fromRGB(165, 212, 255), outline = Color3.fromRGB(206, 240, 255), material = Enum.Material.Ice },
+	Borealis = { fill = 0.45, mul = 0.6, tint = Color3.fromRGB(180, 255, 224), outline = Color3.fromRGB(150, 255, 214), rainbow = 0.68, hues = NumberRange.new(0.4, 0.78) },
 }
 local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
 -- Roblox shows 31 Highlights at a time, the switched-off ones counted (CorridorVFX uses some). With the mutation odds of
@@ -272,7 +277,7 @@ local HIGHLIGHT_CAP = 24
 type Glow = { h: Highlight, model: Model, at: BasePart, parts: { BasePart }, with: Color3, alone: Color3, on: boolean, far: number }
 local glows: { Glow } = {}
 local glowNext = 0
-type Rainbow = { parts: { BasePart }, h: Highlight?, sat: number, mul: number }
+type Rainbow = { parts: { BasePart }, h: Highlight?, sat: number, mul: number, hues: NumberRange? }
 local rainbows: { Rainbow } = {}
 
 local function stepGlows(now: number, eye: Vector3)
@@ -365,7 +370,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		h = hl
 	end
 	if st.rainbow and #tinted > 0 then
-		table.insert(rainbows, { parts = tinted, h = h, sat = st.rainbow, mul = st.mul })
+		table.insert(rainbows, { parts = tinted, h = h, sat = st.rainbow, mul = st.mul, hues = st.hues })
 	end
 	if aura then
 		local body = model:FindFirstChild("Body", true)
@@ -385,15 +390,18 @@ local function stepRainbows(now: number)
 	end
 	rainbowNext = now + RAINBOW_STEP
 	local hue = (now * 0.2) % 1
+	local tide = 0.5 - 0.5 * math.cos(now * 0.6)
 	for i = #rainbows, 1, -1 do
 		local r = rainbows[i]
 		if r.parts[1].Parent == nil then
 			table.remove(rainbows, i)
 		else
-			local c = Color3.fromHSV(hue, r.sat, 1)
-			local tint = WHITE:Lerp(c, r.mul)
-			for _, part in r.parts do
-				part.Color = tint
+			local c = Color3.fromHSV(if r.hues then r.hues.Min + (r.hues.Max - r.hues.Min) * tide else hue, r.sat, 1)
+			if not (r.hues and r.h) then
+				local tint = WHITE:Lerp(c, r.mul)
+				for _, part in r.parts do
+					part.Color = tint
+				end
 			end
 			if r.h then
 				r.h.FillColor = c
@@ -494,6 +502,8 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 		return CFrame.Angles(-math.rad(16) * math.max(0, math.sin(t * 1.3)) ^ 4, 0, 0) -- jaw drops open, snaps shut
 	elseif motion == "wave" then
 		return CFrame.Angles(math.rad(12) * math.sin(t * 2.5 + k * 0.9), 0, math.rad(8) * math.sin(t * 1.9 + k))
+	elseif motion == "trunk" then -- piece by piece (k): it swings, and now and then curls up
+		return CFrame.Angles(math.rad(4) * math.sin(t * 1.3 - k * 0.7) + math.rad(20) * math.max(0, math.sin(t * 0.7)) ^ 8, 0, math.rad(6) * math.sin(t * 0.9 - k * 0.6))
 	elseif motion == "trot" or motion == "pound" then
 		return CFrame.Angles(math.rad(6) * math.sin(t * 3 + side), 0, 0)
 	elseif motion == "hop" then
@@ -540,6 +550,9 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
 			local r = motionCF(j.motion, t, j.side, j.k, rig.h)
+			if st and st.trickT and j.motion == "trunk" then -- a trick aims the trunk: its idle curl fades out and back in
+				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
+			end
 			if st and j.role ~= 0 then
 				-- Day 8: the species' personality accent, about the same hinge after the Motion
 				local acc = PetStyles.Accent(st, j.role, j.side, j.k)
