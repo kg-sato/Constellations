@@ -314,8 +314,8 @@ function X.Film(w)
 	-- crystals come in from the rim
 	cue(K.grow - 0.3, { Sfx = "CrystalGrow", Opts = { For = K.ball - K.grow }, Shake = { 0.35, 1.6 } })
 	sound(K.grow, "StoneRise", { Volume = 0.6 })
-	for _, q in NEAR do
-		cue(K.grow + q[6], { Sfx = "CrystalPing", Opts = { Pitch = 0.5 + q[6] * 0.2 }, Do = function() dust(P(q[2], 0, q[3]), 0.35) end })
+	for i, q in NEAR do
+		cue(K.grow + q[6], { Sfx = "CrystalPing", Opts = { Pitch = NOTES[({ 1, 3, 5, 7 })[i]] / 2 }, Do = function() dust(P(q[2], 0, q[3]), 0.35) end })
 	end
 	sound(K.face + 0.25, "BreathIn", { Volume = 0.7 })
 	sound(K.close, "WhooshLow")
