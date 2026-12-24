@@ -410,7 +410,8 @@ function M.Start(state: any)
 		end
 		local prop, side, glow = string.match(part.Name, "^(Hub%a-)(Wing[LR])(G?l?o?w?)$")
 		local lid = part.Name == "HubGiftStandLid"
-		local rig = RIGS[part.Name] or prop and RIGS[prop]
+		local own = RIGS[part.Name] -- only a rig with an At names a part; the others' names are their whole stand's, too
+		local rig = own and own.At and own or prop and RIGS[prop]
 		local model = part.Parent
 		if not ((rig or lid) and model and model:IsA("Model")) then
 			return

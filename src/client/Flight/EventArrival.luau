@@ -7,6 +7,8 @@
 --            sky and tears them open, lightning stands in the gap and the front of the rain runs over the land
 --   Eclipse  a black moon slides over a white sun and takes the colours with it; one last bead of light, then the corona
 --            opens and dusk sweeps over the land
+--   Frost    Boreas, the north wind, a winged giant out of block clouds, rises out of the horizon, breathes in the clouds and the leaves
+--            and blows: a white wave runs over the land. He stays for the whole visit (M.Boreas, below), snow falls and the lawns are white
 -- While it draws near, the air takes its colour and thins out, and the sky round it goes dark: against the bright day neither the
 -- light nor the clouds nor the moon could be seen.
 -- Flight/EventSky calls Play(id, o) and hands over: State, Tint (its ColorCorrectionEffect), Look (the event's grade), Sky() (the
@@ -15,6 +17,7 @@
 -- of what a skip jumps over only the cues marked `true` happen.
 -- Not under Reduced Motion or Fewer Effects, during another film, or for someone who joins later: EventSky dips the light for those.
 local ContentProvider = game:GetService("ContentProvider")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -28,7 +31,7 @@ local T = FXKit.T
 local V, RGB = Vector3.new, Color3.fromRGB
 
 local M = {}
-M.HIT = { Solar = 3.9, Storm = 3.8, Eclipse = 4 } :: { [string]: number }
+M.HIT = { Solar = 3.9, Storm = 3.8, Eclipse = 4, Frost = 4 } :: { [string]: number }
 local LAST = 11 -- seconds, the falling embers and the rain included
 local STEP = "ConstellationEventArrival"
 local FAR = 1600
@@ -40,6 +43,7 @@ local AIR: { [string]: { [string]: any } } = { -- until the hit; then it is Even
 	Solar = { AtmosphereDensity = 0.1, AtmosphereColor = RGB(206, 140, 88), AtmosphereDecay = RGB(140, 76, 48) },
 	Storm = { AtmosphereDensity = 0.14, AtmosphereColor = RGB(58, 46, 98), AtmosphereDecay = RGB(30, 24, 64) },
 	Eclipse = { AtmosphereDensity = 0.08, AtmosphereColor = RGB(64, 58, 104), AtmosphereDecay = RGB(28, 24, 58) },
+	Frost = { AtmosphereDensity = 0.09, AtmosphereColor = RGB(164, 200, 246), AtmosphereDecay = RGB(104, 150, 220) },
 }
 local WALL = { From = -1500, To = 900, Speed = 1250, Wide = 2600, High = 420 } -- studs, from up the flight path over the hub and past it
 
@@ -66,7 +70,8 @@ local aim = M.Aim
 local function sky(x: number, y: number): Vector3 -- degrees right of the flight path, degrees up
 	return (CFrame.Angles(0, -math.rad(x), 0) * CFrame.Angles(math.rad(y), 0, 0)).LookVector
 end
-M.DIR = { Solar = SUN, Storm = aim(HORIZON, 0, 17), Eclipse = MOON } :: { [string]: Vector3 } -- where to look for it
+local HIM = sky(0, 14) -- the middle of Boreas' face: any higher and a player's own camera cuts it off
+M.DIR = { Solar = SUN, Storm = aim(HORIZON, 0, 17), Eclipse = MOON, Frost = HIM } :: { [string]: Vector3 } -- where to look for it
 
 local function ghost(r: any, name: string, size: Vector3): Part
 	local p = Instance.new("Part")
@@ -146,9 +151,17 @@ local function wall(r: any, image: string?, color: ColorSequence, high: number, 
 	end
 	b.Enabled = false
 	b.Parent = p
-	local w = { part = p, beam = b, lag = lag, high = high }
+	local w = { part = p, beam = b, lag = lag, high = high, ends = { a0, a1 } }
 	table.insert(r.walls, w)
 	return w
+end
+
+local function widen(w: any, g: number) -- g: how much of its size it has
+	for i, a in w.ends do
+		a.Position = V((i - 1.5) * WALL.Wide * g, 0, 0)
+	end
+	w.beam.CurveSize0, w.beam.CurveSize1 = WALL.Wide * 0.35 * g, WALL.Wide * 0.35 * g
+	w.beam.Width0, w.beam.Width1 = w.high * g, w.high * g
 end
 
 -- what falls or rises round the player: a box of air that goes with the camera
@@ -581,6 +594,606 @@ function PLAN.Eclipse(r: any)
 	end
 end
 
+------------------------------------------------------------------------------------------------ Boreas, the north wind
+
+-- A giant out of block clouds (tools/art/boreas.py -> ReplicatedStorage.Assets.FilmSets.Boreas), like the lights of the others always in the same
+-- place of the sky: he goes with the camera. Parts are drawn only so far, 500 studs on the lowest quality level (800 on the next; measured
+-- 2026-12-24: at 1,800 studs nobody saw him), so he stands within that. PLAN.Frost lets him rise and blow,
+-- EventSky keeps him for the visit (Visit, Leave), Cine/EventFrost asks him to act (Act, At). A pose is a table of numbers, REST with some of
+-- them changed; angles in degrees, lengths in studs of his model, whose head is about 60 high.
+local Boreas: any = { Speed = 1 } -- Speed: a film's slow motion is his as well
+M.Boreas = Boreas
+local AWAY, SIZE = 420, 2.52 -- studs to him, studs to one of his model
+local DEEP, BANK_DEEP = 327, 131 -- how far below his place he and the clouds before him come up from: under the island's edge
+local FLY = 0.62 -- up the flight path he is this much smaller, 7 degrees higher, and without the clouds before him: they would hide the gates
+local NECK, SHOULDER, ELBOW = V(0, -20, 8), V(30, -34, 11), V(55, -60, -14)
+local NOSE, MOUTH = V(0, -1.4, -26), V(0, -13.4, -26)
+local SNOW = RGB(172, 188, 214) -- the lawns: brighter than this the hub's light burns them out
+local REST = {
+	open = 0, puff = 0, lid = 0.26, blow = 0, browL = 1.5, browR = 1.5, tiltL = 0, tiltR = -4, -- his mouth, cheeks, lids (1 = shut), pursed lips, brows (up; turned)
+	nod = 0, turn = 0, roll = 0, eyeX = 0, eyeY = -0.8, wing = 0, bob = 0, -- his head (nod + = back), where he looks, his wings (+ = tips up)
+	hand = 0, handZ = 0, handY = 0, handOut = 0, -- his right hand: how far it is up out of the clouds, turned about the elbow, moved
+	low = 0, bank = 0, -- 1 = still under the horizon
+}
+local IN_HEAD = { Face = true, Cheeks = true, Nose = true, Hair = true, Laurel = true, BrowL = true, BrowR = true, Beard = true, Tail = true, Eyes = true, Pupils = true, Lids = true, Arcs = true, Mouth = true, Blow = true }
+local him: any = nil -- while he or his snow is here
+local lawns: { [BasePart]: Color3 } = {} -- the lawns' own colours, until they have them back
+
+local function mix(p: any, key: string, to: number, w: number)
+	p[key] += (to - p[key]) * w
+end
+local function bump(t: number, a: number, b: number): number -- 0, up to 1 half way, 0
+	return math.sin(math.pi * seg(t, a, b))
+end
+local function breatheIn(p: any, w: number)
+	mix(p, "blow", 0.5, w)
+	mix(p, "open", 0.3, w)
+	mix(p, "puff", 0.95, w)
+	mix(p, "lid", 0.42, w)
+	mix(p, "browL", 4, w)
+	mix(p, "browR", 4, w)
+	mix(p, "nod", 9, w)
+	mix(p, "wing", -13, w)
+	mix(p, "eyeY", -1.4, w)
+end
+local function breatheOut(p: any, w: number)
+	mix(p, "blow", 1, w)
+	mix(p, "open", 0.45, w)
+	mix(p, "puff", 0.55, w)
+	mix(p, "lid", 1, w)
+	mix(p, "browL", -2, w)
+	mix(p, "browR", -2, w)
+	mix(p, "tiltL", 10, w)
+	mix(p, "tiltR", -10, w)
+	mix(p, "nod", -7, w)
+	mix(p, "wing", 15, w)
+end
+local function laugh(p: any, t: number)
+	local w = smooth(seg(t, 0, 0.14)) * (1 - smooth(seg(t, 1.9, 2.5)))
+	local ho = 0 -- as in the sound GiantLaugh
+	for _, at in { 0, 0.42, 0.8, 1.18, 1.6 } do
+		ho = math.max(ho, beat(t, at))
+	end
+	mix(p, "open", 0.45 + 0.6 * ho, w)
+	mix(p, "lid", 1, w)
+	mix(p, "puff", 0.25, w)
+	mix(p, "browL", 4.5, w)
+	mix(p, "browR", 4.5, w)
+	mix(p, "nod", 6 + 7 * ho, w)
+	p.bob += 3 * ho * w
+	p.wing += 9 * ho * w
+end
+
+-- the lumps of snow or cloud of an act: { where (in him), how big, how clear }
+local function puffs(h: any, t: number)
+	for i = 1, 5 do
+		local u = seg(t, 0.09 * i, 0.09 * i + 1.25)
+		local a = 2.4 * i
+		h.Bits[i] = if u > 0 and u < 1 then { MOUTH + V(math.cos(a) * 9 * u, math.sin(a) * 5 * u - 7 * u, -4 - 46 * out(u)), 2.5 + 8.5 * out(u), 0.25 + 0.75 * u } else nil
+	end
+end
+local function splash(h: any, t: number) -- a snowball on his nose; most of it stays there until he laughs it off
+	local fall = math.max(t - 0.72, 0)
+	h.Bits[1] = if t < 1.6 then { NOSE + V(3 * fall, 1.4 - 46 * fall * fall, 0.4), 8.6 * out(seg(t, 0, 0.05)), 0, fall == 0 } else nil
+	for i = 2, 8 do
+		local a = 0.9 * i
+		h.Bits[i] = if t < 1.15 then { NOSE + V(math.cos(a) * 30 * t, (math.sin(a) * 24 + 11) * t - 34 * t * t, -16 * t), (2.6 + 0.35 * (i % 3)) * (1 - seg(t, 0.75, 1.15)), 0 } else nil
+	end
+end
+
+-- what he can do: how many seconds, (his pose, the second, him), its sounds { second, key, opts }
+local ACTS: { [string]: any } = {
+	puff = { 2.3, function(p: any, t: number, h: any)
+		breatheIn(p, 0.7 * smooth(seg(t, 0, 0.75)) * (1 - seg(t, 0.78, 0.88)))
+		breatheOut(p, 0.8 * out(seg(t, 0.8, 0.95)) * (1 - smooth(seg(t, 1.5, 2.1))))
+		puffs(h, t - 0.8)
+	end, { { 0.78, "WindHiss", { Volume = 0.2, For = 1.1, FadeOut = 0.6 } } } },
+	laugh = { 2.5, laugh, { { 0, "GiantLaugh" } } },
+	ouch = { 3.3, function(p: any, t: number, h: any) -- a snowball in his face
+		splash(h, t)
+		local back = out(seg(t, 0, 0.06)) * (1 - smooth(seg(t, 0.12, 0.5)))
+		p.nod += 12 * back
+		mix(p, "lid", 1, math.max(1 - smooth(seg(t, 0.18, 0.27)), bump(t, 0.34, 0.45), bump(t, 0.5, 0.61)))
+		local stare = smooth(seg(t, 0.18, 0.27)) * (1 - smooth(seg(t, 0.66, 0.77)))
+		mix(p, "browL", 5.5, stare)
+		mix(p, "browR", 5.5, stare)
+		mix(p, "eyeX", 0, stare)
+		mix(p, "eyeY", -1.9, stare)
+		p.lid *= 1 - 0.9 * stare * (1 - math.max(bump(t, 0.34, 0.45), bump(t, 0.5, 0.61)))
+		laugh(p, t - 0.72)
+	end, { { 0, "SnowBurst", { Volume = 0.7, Pitch = 0.8 } }, { 0.72, "GiantLaugh" } } },
+	stroke = { 2.8, function(p: any, t: number) -- he strokes his beard, well pleased
+		local w = smooth(seg(t, 0, 0.45)) * (1 - smooth(seg(t, 2.3, 2.8)))
+		local down = bump(t, 0.4, 1.15) + bump(t, 1.25, 2)
+		p.hand = w
+		p.handZ, p.handY, p.handOut = 62 * w, (15 - 13 * down) * w, -26 * w
+		mix(p, "lid", 0.6, w)
+		mix(p, "browL", 3.5, w)
+		mix(p, "browR", 0.5, w)
+		p.nod += (-3 - 3 * down) * w
+		p.roll += 3 * w
+	end, {} },
+	leave = { 4, function(p: any, t: number, h: any) -- he waves, breathes in the last snow and sinks
+		local w = smooth(seg(t, 0, 0.35)) * (1 - smooth(seg(t, 1.45, 1.75)))
+		p.hand, p.handZ = w, (-8 + 17 * math.sin(9.5 * t)) * w
+		p.roll += 5 * w
+		mix(p, "open", 0.5, w)
+		mix(p, "browL", 4.5, w)
+		mix(p, "browR", 4.5, w)
+		breatheIn(p, smooth(seg(t, 1.55, 2.3)) * (1 - 0.6 * smooth(seg(t, 2.8, 3.2))))
+		p.low, p.bank = seg(t, 2.6, 3.8) ^ 2, smooth(seg(t, 3, 4))
+		mix(p, "wing", -42, smooth(seg(t, 2.6, 3.4)))
+	end, { { 0, "GiantLaugh", { Volume = 0.4, For = 1.3, FadeOut = 0.4 } }, { 1.4, "GiantInhale", { Volume = 0.7 } } } },
+}
+
+-- the arrival, by its own second: up, wings open, he sees the island, breathes in, blows
+local function arriving(p: any, t: number)
+	local hit = M.HIT.Frost
+	local blow = hit - 0.45
+	local u = seg(t, 0.05, 1.35)
+	p.low, p.bank = (1 - u) ^ 3 - 0.05 * bump(t, 0.95, 1.7), 1 - out(seg(t, 0, 1))
+	mix(p, "wing", -48, 1 - smooth(seg(t, 0.7, 1.2)))
+	p.wing += 15 * bump(t, 1, 1.6)
+	local sees = smooth(seg(t, 1.1, 1.3)) * (1 - smooth(seg(t, 1.6, 1.85)))
+	mix(p, "lid", 0.04, sees)
+	mix(p, "open", 0.4, sees)
+	mix(p, "browL", 5, sees)
+	mix(p, "browR", 5, sees)
+	p.nod -= 4 * sees
+	local full = smooth(seg(t, 1.55, blow - 0.3))
+	breatheIn(p, full * (1 - seg(t, blow - 0.04, blow + 0.04)))
+	if t < blow then
+		p.nod += 0.7 * math.sin(46 * t) * seg(t, blow - 0.7, blow - 0.1)
+	end
+	breatheOut(p, out(seg(t, blow - 0.04, blow + 0.1)) * (1 - smooth(seg(t, hit + 1.5, hit + 2.1))))
+end
+
+local function turned(at: Vector3, x: number, y: number, z: number): CFrame -- a turn about a joint
+	return CFrame.new(at) * CFrame.Angles(0, 0, math.rad(z)) * CFrame.Angles(0, math.rad(y), 0) * CFrame.Angles(math.rad(x), 0, 0) * CFrame.new(-at)
+end
+
+local function pose(h: any, dt: number)
+	local p: any = table.clone(REST)
+	local t = h.T
+	local calm = math.sin(1.15 * t)
+	p.wing += 2.6 * calm
+	p.bob += 0.6 * calm
+	p.puff += 0.05 * (calm + 1)
+	p.nod += 0.8 * math.sin(1.15 * t - 0.7)
+	if t > h.LookOn then -- at the island, now here, now there
+		h.LookOn = t + 2.4 + 3 * math.random()
+		h.EyeX, h.EyeY = 3 * math.random() - 1.5, -0.5 - 1.1 * math.random()
+	end
+	p.eyeX, p.eyeY, p.turn = h.EyeX, h.EyeY, -3 * h.EyeX
+	if t > h.BlinkOn + 0.2 then
+		h.BlinkOn = t + 2 + 4 * math.random()
+	end
+	p.lid = math.max(p.lid, bump(t, h.BlinkOn, h.BlinkOn + 0.2))
+	table.clear(h.Bits)
+	if h.K then
+		arriving(p, h.K)
+	elseif h.Act then
+		local a = ACTS[h.Act]
+		local s = t - h.ActOn
+		a[2](p, s, h)
+		while a[3][h.Cue] and a[3][h.Cue][1] <= s do
+			h.State.PlaySfx(a[3][h.Cue][2], a[3][h.Cue][3])
+			h.Cue += 1
+		end
+		if s >= a[1] then
+			h.Gone = h.Act == "leave"
+			h.Act = nil
+		end
+	elseif t > h.PuffOn then
+		h.PuffOn = t + 15 + 10 * math.random()
+		Boreas.Act("puff")
+	end
+	for key, v in p do -- from one thing he does to the next without a jump
+		h.Now[key] = if key == "low" or key == "bank" or not h.Now[key] then v else h.Now[key] + (v - h.Now[key]) * (1 - math.exp(-dt * (if key == "turn" then 5 else 22)))
+	end
+end
+
+local function place(h: any, at: Vector3)
+	local p = h.Now
+	local up = smooth(seg(-at.Z, 130, 380)) -- the launch pad is at -75
+	local size1 = SIZE * (1 - (1 - FLY) * up)
+	local grown = math.abs(size1 - h.Size) > 0.002
+	if grown then
+		h.Size = size1
+	end
+	local face = CFrame.lookAt(at + (if up > 0 then sky(0, 14 + 7 * up) else HIM) * AWAY, at)
+	h.Face = face
+	local head = CFrame.new(0, p.bob, 0) * turned(NECK, p.nod, p.turn, p.roll)
+	h.Head = head
+	local jaw = turned(V(0, -6, 4), -9 * p.open, 0, 0)
+	local shut = p.lid > 0.94
+	local n = 0
+	for name, q in h.Parts do
+		local cf, size, clear = CFrame.new(q.At), nil, false
+		if name == "Beard" or name == "Tail" then
+			cf = CFrame.new(0, -6.5 * p.open, 0) * jaw * cf
+		elseif name == "Cheeks" then
+			size = V(1 + 0.22 * p.puff, 1 + 0.4 * p.puff, 1 + 0.5 * p.puff)
+			cf = CFrame.new(q.At - V(0, 0, 2 * p.puff))
+		elseif name == "Lids" then
+			size = V(1, math.max(p.lid, 0.02), 1)
+			cf = CFrame.new(q.At + V(0, q.Size.Y / 2 * (1 - size.Y), 0))
+		elseif name == "Eyes" or name == "Pupils" then
+			clear = shut
+			if name == "Pupils" then
+				cf = CFrame.new(q.At + V(p.eyeX, p.eyeY, 0))
+			end
+		elseif name == "Arcs" then
+			clear = not shut
+		elseif name == "Blow" then
+			clear = p.blow < 0.04
+			size = Vector3.one * (0.35 + 0.65 * p.blow)
+		elseif name == "BrowL" or name == "BrowR" then
+			local tilt = if name == "BrowL" then p.tiltL else p.tiltR
+			cf = CFrame.new(q.At + V(0, if name == "BrowL" then p.browL else p.browR, 0)) * CFrame.Angles(0, 0, math.rad(tilt))
+		end
+		local low = DEEP * p.low
+		if IN_HEAD[name] then
+			cf = head * cf
+		elseif name == "WingL" or name == "WingR" then
+			local s = if name == "WingR" then 1 else -1
+			cf = CFrame.new(0, 0.6 * p.bob, 0) * turned(V(s * SHOULDER.X, SHOULDER.Y, SHOULDER.Z), 0, s * 0.4 * p.wing, s * p.wing) * cf
+		elseif name == "Hand" then
+			clear = p.hand < 0.03
+			cf = CFrame.new(0, p.handY - 78 * (1 - p.hand), p.handOut) * turned(ELBOW, 0, 0, p.handZ) * cf
+		elseif q.Bank then
+			clear = up > 0.9
+			low = BANK_DEEP * math.max(p.bank, up)
+			cf = CFrame.new(0, 0.7 * math.sin(0.6 * h.T + q.Bank), 0) * cf
+		else
+			cf = CFrame.new(0, 0.6 * p.bob, 0) * cf
+		end
+		if clear ~= q.Clear then
+			q.Clear = clear
+			q.P.Transparency = if clear then 1 else 0
+		end
+		if grown or size and (size - q.Scale).Magnitude > 0.004 then
+			q.Scale = size or q.Scale
+			q.P.Size = q.Size * h.Size * q.Scale
+		end
+		n += 1
+		h.List[n] = q.P
+		h.CFs[n] = face * (cf.Rotation + cf.Position * h.Size) - V(0, low, 0)
+	end
+	for i, q in h.Lumps do
+		local b = h.Bits[i]
+		local clear = if b then b[3] else 1
+		if clear ~= q.Clear then
+			q.Clear = clear
+			q.P.Transparency = clear
+		end
+		if b then
+			q.P.Size = q.Size * (b[2] * h.Size)
+			local spot = if b[4] then head * b[1] else b[1] -- on him, or flying
+			n += 1
+			h.List[n], h.CFs[n] = q.P, face * (CFrame.Angles(i + (if b[4] then 0 else 5 * h.T), 2 * i, 0) + spot * h.Size)
+		end
+	end
+	for i = #h.List, n + 1, -1 do
+		h.List[i], h.CFs[i] = nil, nil
+	end
+	workspace:BulkMoveTo(h.List, h.CFs, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- the snow: few big flakes round the camera; in flight ahead of it, or he would leave them behind at once
+local function snowfall(h: any, at: Vector3, dt: number)
+	local e = h.Flakes
+	if not e then
+		return
+	end
+	local v = (at - h.Was) / math.max(dt, 1 / 240)
+	h.Was = at
+	if v.Magnitude < 900 then -- more is a cut
+		h.Drift = h.Drift:Lerp(v, 1 - math.exp(-3 * dt))
+	end
+	local hub = (Players.LocalPlayer:GetAttribute("ActiveState") or "Hub") == "Hub"
+	if hub ~= h.Hub then
+		h.Hub = hub
+		local most = (if FXKit.DeviceScale < 1 then 40 else 90) * (if FXKit.calm(h.State) then 0.4 else 1)
+		e.Lifetime = if hub then NumberRange.new(5, 7) else NumberRange.new(1.8, 2.6)
+		e.Size = FXKit.seq(if hub then { 0.7, 0.85, 0.7 } else { 1.3, 1.6, 1.3 }, 0.3)
+		e.Rate = most / (if hub then 6 else 2.2)
+		h.Air.Size = if hub then V(110, 40, 110) else V(150, 90, 260)
+	end
+	local ahead = h.Drift * (if hub then 0.4 else 0.6)
+	h.Air.CFrame = (if ahead.Magnitude > 20 then CFrame.lookAlong(at + ahead, ahead) else CFrame.new(at + ahead)) + V(0, if hub then 14 else 0, 0)
+end
+
+local function frame(dt: number)
+	local h = him
+	local shown = (h.Sky == nil or h.Sky.Parent == Lighting) and Players.LocalPlayer:GetAttribute("Training") ~= true -- a film with a sky of its own and the Wind Tunnel are somewhere else
+	if shown ~= h.Shown then
+		h.Shown = shown
+		h.Folder.Parent = if shown then workspace else nil
+	end
+	local at = workspace.CurrentCamera.CFrame.Position
+	snowfall(h, at, dt)
+	local d = math.min(dt, 0.1) * Boreas.Speed
+	h.T += d
+	if h.Parts.Face then
+		pose(h, d)
+		if h.Gone then -- under the horizon; the snow goes with the sky
+			table.clear(h.Parts)
+			table.clear(h.Lumps)
+			h.Giant:Destroy()
+		elseif shown then
+			place(h, at)
+		end
+	end
+end
+
+local function model(name: string): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local sets = assets and assets:FindFirstChild("FilmSets")
+	return sets and sets:FindFirstChild(name)
+end
+function Boreas.Load() -- EventSky, once the game has settled: his meshes are there when he comes
+	local list = {}
+	for _, name in { "Boreas", "FrostBall", "FrostHeap", "FrostMan", "FrostFlake", "FrostBeard" } do
+		table.insert(list, model(name))
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(list :: any)
+	end)
+end
+
+local function begin(State: any)
+	if him then
+		return
+	end
+	local h: any = { State = State, Folder = Instance.new("Folder"), Giant = Instance.new("Folder"), Parts = {}, Lumps = {}, Bits = {}, List = {}, CFs = {}, Now = {}, Size = SIZE, T = 0, LookOn = 0, BlinkOn = 1, PuffOn = 24, EyeX = 0, EyeY = -0.8, Drift = Vector3.zero,
+		Was = workspace.CurrentCamera.CFrame.Position, Sky = Lighting:FindFirstChildOfClass("Sky") }
+	h.Folder.Name, h.Giant.Name = "Boreas", "Giant"
+	h.Giant.Parent = h.Folder
+	local function copy(src: BasePart): BasePart
+		local p = src:Clone()
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = h.Giant
+		return p
+	end
+	local src = model("Boreas")
+	local names = { BankM = 1, BankL = 3, BankR = 5 }
+	for _, m in if src then src:GetChildren() else {} do
+		if m:IsA("BasePart") then
+			local p = copy(m)
+			local name = string.gsub(m.Name, "^Boreas_", "")
+			p.Size = m.Size * SIZE
+			p.CFrame = CFrame.new(0, -4000, 0)
+			h.Parts[name] = { P = p, At = m.Position, Size = m.Size, Scale = Vector3.one, Bank = names[name] }
+		end
+	end
+	local ball = model("FrostBall")
+	local lump = ball and ball:FindFirstChildWhichIsA("BasePart", true)
+	for i = 1, if lump and src then 8 else 0 do
+		local p = copy(lump :: BasePart)
+		p.Transparency = 1
+		h.Lumps[i] = { P = p, Size = (lump :: BasePart).Size / (lump :: BasePart).Size.X, Clear = 1 }
+	end
+	h.Air = Instance.new("Part")
+	h.Air.Name, h.Air.Transparency, h.Air.Size = "Snow", 1, V(110, 40, 110)
+	h.Air.Anchored, h.Air.CanCollide, h.Air.CanQuery, h.Air.CanTouch, h.Air.CastShadow = true, false, false, false, false
+	h.Air.Parent = h.Folder
+	him = h
+	Boreas.Speed = 1
+	RunService:BindToRenderStep("ConstellationBoreas", Enum.RenderPriority.Camera.Value + 5, PerfStats.Wrap("Boreas", frame))
+end
+
+-- the hub's lawns turn white, or get back what they had
+local function whiten(on: boolean, seconds: number, wait: number)
+	local function each(p: Instance?)
+		if p and p:IsA("BasePart") then
+			lawns[p] = lawns[p] or p.Color
+		end
+	end
+	if on then
+		local hub, plots = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
+		each(hub and hub:FindFirstChild("Floor"))
+		for _, m in if plots then plots:GetChildren() else {} do
+			each(m:FindFirstChild("Base"))
+		end
+	end
+	for p, was in lawns do
+		local tween = TweenService:Create(p, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, wait), { Color = if on then SNOW else was })
+		if not on then
+			tween.Completed:Connect(function(how)
+				if how == Enum.PlaybackState.Completed then
+					p.Color = was
+					lawns[p] = nil
+				end
+			end)
+		end
+		tween:Play()
+	end
+end
+
+-- EventSky, whenever a sky is put up: on = it is his. He is there at once, unless the arrival is just bringing him
+function Boreas.Visit(State: any, on: boolean)
+	if on then
+		begin(State)
+		if not him.Flakes and T.snow then
+			him.Flakes = FXKit.emitter(him.Air, { tex = T.snow, life = NumberRange.new(5, 7), size = FXKit.seq({ 0.7, 0.85, 0.7 }, 0.3), alpha = FXKit.fade(0, 0.12, 0.25), color = FXKit.cs(Color3.new(1, 1, 1)), speed = NumberRange.new(0, 1.5), accel = V(0.5, -2.6, 0.3),
+				drag = 0.5, spin = NumberRange.new(-50, 50), light = 0.3, influence = 0.3, shape = Enum.ParticleEmitterShape.Box, name = "Flakes" })
+			him.Flakes.Enabled = true
+		end
+		whiten(true, 0.6, if him.K then 0.5 else 0) -- with the wave
+	elseif him then
+		RunService:UnbindFromRenderStep("ConstellationBoreas")
+		him.Folder:Destroy()
+		him = nil
+		whiten(false, 0.6, 0)
+	end
+end
+
+function Boreas.Act(name: string)
+	if him and him.Parts.Face then
+		him.Act, him.ActOn, him.Cue = name, him.T, 1
+	end
+end
+
+-- the end of the visit: how many seconds the sky must wait for him
+function Boreas.Leave(): number
+	if not (him and him.Parts.Face) then
+		return 0
+	end
+	him.K = nil
+	Boreas.Act("leave")
+	task.delay(1.6, function()
+		if him and him.Flakes and him.Act == "leave" then -- the last snow goes to him
+			him.Flakes.Rate = 0
+			him.Flakes.Acceleration = HIM * 70
+			whiten(false, 1.4, 0)
+		end
+	end)
+	return 3.3
+end
+
+-- where his "Nose" or his "Mouth" is now; nil = he is not here
+function Boreas.At(name: string): Vector3?
+	return if him and him.Head and him.Parts.Face then him.Face * (him.Head * (if name == "Nose" then NOSE else MOUTH) * him.Size) else nil
+end
+
+function PLAN.Frost(r: any)
+	local hit = M.HIT.Frost
+	local BLOW = hit - 0.45 -- the wave takes 1.2 s to the player, and the sky changes behind it
+	local ICE = RGB(222, 240, 255)
+	local State = r.o.State
+	begin(State)
+	him.K, him.Act = 0, nil
+	r.folder.Destroying:Connect(function()
+		if him then
+			him.K = nil
+		end
+	end)
+	local gloom = light(r, T.glow, RGB(34, 84, 190), 1, FAR - 2300) -- behind him: a white giant before white clouds could not be seen
+	local breath = light(r, T.glow, ICE, 1.6, FAR - 330)
+	r.mouth = HIM * 360
+	wall(r, T.godray, ColorSequence.new(ICE), WALL.High, 0.2, 0.7, 0)
+	wall(r, T.beamSoft, ColorSequence.new(RGB(255, 255, 255)), 120, 0, 0.8, 0.03)
+	wall(r, T.godray, ColorSequence.new(RGB(150, 204, 255)), WALL.High * 0.7, 0.4, 0.8, 0.28)
+	r.wallAt = BLOW
+	local leaves = air(r, { tex = T.petal, life = NumberRange.new(1, 1.8), size = FXKit.seq({ 0.4, 0.75, 0.4 }, 0.4), alpha = FXKit.fade(0, 0.1, 0.3), color = FXKit.cs(RGB(120, 190, 70), RGB(196, 206, 90)), speed = NumberRange.new(20, 60),
+		accel = HIM * 70, spread = Vector2.new(20, 20), dir = Enum.NormalId.Front, spin = NumberRange.new(-260, 260), light = 0, influence = 0.8, name = "Leaves" })
+	local draught = air(r, { tex = T.line, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.2, 3, 0.8 }, 0.3), alpha = FXKit.fade(0.45, 0.2, 0.5), color = FXKit.cs(ICE), speed = NumberRange.new(90, 150), spread = Vector2.new(5, 5), rot = NumberRange.new(0),
+		dir = Enum.NormalId.Front, orient = Enum.ParticleOrientation.VelocityParallel, name = "Draught" })
+	local flurry = air(r, { tex = T.snow, life = NumberRange.new(0.7, 1.5), size = FXKit.seq({ 0.8, 1.2, 0.8 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.5), color = FXKit.cs(Color3.new(1, 1, 1)), speed = NumberRange.new(50, 120), drag = 1.4, spread = Vector2.new(16, 16),
+		dir = Enum.NormalId.Back, spin = NumberRange.new(-200, 200), light = 0.4, name = "Flurry" })
+
+	-- heaps of snow: first small ones that he draws in, then the same as the crest of the wave (the film clouds are dark blue from below)
+	local ball = model("FrostBall")
+	local src: any = ball and ball:FindFirstChildWhichIsA("BasePart", true)
+	local rnd = Random.new(11)
+	local rolls, list, cfs = {}, {}, {}
+	local many = if FXKit.DeviceScale < 1 then 9 else 16
+	for i = 1, if src then many else 0 do
+		local p = src:Clone()
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = true, false, false, false, false, 1
+		p.Parent = r.folder
+		local side, lane = if i % 2 == 0 then 1 else -1, math.ceil(i / 2) / (many / 2)
+		local over = i % 4 < 2 -- over the island and away; the others are gone before they are there
+		table.insert(rolls, { P = p, Size = src.Size / src.Size.X * V(1, 0.7, 0.9), Big = rnd:NextNumber(120, 210), Turn = rnd:NextNumber(0, 6.28), Late = 0.16 * lane + rnd:NextNumber(0, 0.1),
+			To = V(side * (30 + 640 * lane), if over then rnd:NextNumber(120, 230) else rnd:NextNumber(-20, 70), if over then 420 else -90),
+			From = V(side * (98 + 187 * lane), rnd:NextNumber(14, 98), rnd:NextNumber(-290, -210)), In = rnd:NextNumber(1.55, 2.4) })
+	end
+	local function roll(t: number)
+		table.clear(list)
+		table.clear(cfs)
+		r.mouth = ((Boreas.At("Mouth") or r.at + HIM * 380) - r.at) * 0.94
+		local lips = r.mouth
+		for _, q in rolls do
+			local spot, big, clear = nil, 0, 1
+			if t < BLOW then
+				local u = seg(t, q.In, q.In + 1.05)
+				if u > 0 and u < 1 then
+					spot, big, clear = q.From:Lerp(lips, u ^ 2.2), 0.19 * q.Big * (1 - 0.88 * u ^ 3), 1 - seg(u, 0, 0.15)
+				end
+			else
+				local k = (t - BLOW - q.Late) / PASS -- with the walls of light, a little behind the first
+				local z = if k < 1 then lips.Z * (1 - math.max(k, 0) ^ 1.5) else WALL.Speed * PASS * (k - 1)
+				local u = (z - lips.Z) / (q.To.Z - lips.Z)
+				if u > 0 and u < 1 then
+					local open = out(math.min(1.5 * u, 1))
+					spot, big = V(lips.X + (q.To.X - lips.X) * open, lips.Y + (q.To.Y - lips.Y) * open, z), q.Big * (0.08 + 0.92 * u)
+					clear = seg(u, 0.84, 1)
+				end
+			end
+			if clear ~= q.Clear then
+				q.Clear = clear
+				q.P.Transparency = clear
+			end
+			if spot then
+				q.P.Size = q.Size * big
+				table.insert(list, q.P)
+				table.insert(cfs, CFrame.new(r.at + spot) * CFrame.Angles((if t < BLOW then -2 else 6) * t, q.Turn, 0))
+			end
+		end
+		if #list > 0 then
+			workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+
+	local function on(e: any, rate: number)
+		if e then
+			e.Rate, e.Enabled = rate * FXKit.DeviceScale, rate > 0
+		end
+	end
+	return {
+		{ 0, function()
+			dim(r, 1.2, { Brightness = -0.09, Contrast = 0.08, Saturation = -0.08, TintColor = RGB(214, 230, 255) })
+			sfx(r, "WindHiss", { For = 1.6, FadeIn = 0.3, FadeOut = 0.5, Volume = 0.5 })
+		end },
+		{ 0.35, function()
+			sfx(r, "HitSub", { Volume = 0.6 })
+			shake(r, 0.4, 0.6)
+		end },
+		{ 0.95, function()
+			sfx(r, "WingFlapBig", { Volume = 0.9, Pitch = 0.7 })
+			shake(r, 0.3, 0.3)
+		end },
+		{ BLOW - 2.1, function()
+			sfx(r, "GiantInhale")
+			on(leaves, 26)
+			on(draught, 34)
+		end },
+		{ BLOW - 0.35, function()
+			on(leaves, 0)
+			on(draught, 0)
+		end },
+		{ BLOW, function()
+			sfx(r, "GiantBlow")
+			shake(r, 1, 1.2)
+		end },
+		{ hit, function()
+			strike(r, 0.1, 0.9)
+			sfx(r, "HitBoom", { Volume = 0.6 })
+		end, true },
+		{ BLOW + PASS, function()
+			on(leaves, 0)
+			on(draught, 0)
+			pass(r, ICE, flurry)
+			sfx(r, "IceBreath", { Volume = 0.6 })
+		end, true },
+		{ hit + 2.3, function()
+			if not r.o.Clock then -- in the films he has more to do
+				Boreas.Act("laugh")
+			end
+		end },
+	}, function(t: number)
+		if him then
+			him.K = if t < hit + 2.2 then t else nil
+		end
+		local k = t - BLOW
+		show(gloom, HIM, 104, 1 - 0.62 * smooth(seg(t, 0, 1)) * (1 - smooth(seg(t, hit, hit + 0.5))))
+		local mouth = Boreas.At("Mouth")
+		show(breath, if mouth then (mouth - r.at).Unit else HIM, 3 + 62 * out(seg(k, 0, 0.45)), if k < 0 then 1 else 0.1 + 0.9 * smooth(seg(k, 0.15, 0.7)))
+		roll(t)
+	end
+end
+
 local stop: (() -> ())? = nil -- ends the arrival that is on
 
 function M.Play(id: string, o: any)
@@ -654,11 +1267,19 @@ function M.Play(id: string, o: any)
 			end
 		end
 		for _, w in r.walls do
-			local z = WALL.From + WALL.Speed * (t - r.wallAt - w.lag)
-			local on = z > WALL.From and z < WALL.To
+			local k = t - r.wallAt - w.lag
+			local z = WALL.From + WALL.Speed * k
+			local spot = r.at * V(1, 0, 1) + V(0, if inHub then w.high / 2 - 12 else r.at.Y + w.high * 0.3 - 20, z)
+			if r.mouth and k > 0 then -- a breath: as long on its way as the others, but it begins where he blows it out
+				local u = math.min(k / PASS, 1)
+				z = if u < 1 then r.mouth.Z * (1 - u ^ 1.5) else WALL.Speed * (k - PASS)
+				widen(w, 0.06 + 0.94 * u)
+				spot = V(spot.X, r.at.Y + r.mouth.Y + (spot.Y - r.at.Y - r.mouth.Y) * u, r.at.Z + z)
+			end
+			local on = k > 0 and z < WALL.To
 			w.beam.Enabled = on
 			if on then
-				w.part.CFrame = CFrame.new(r.at.X, if inHub then w.high / 2 - 12 else r.at.Y + w.high * 0.3 - 20, r.at.Z + z)
+				w.part.CFrame = CFrame.new(spot)
 			end
 		end
 		for _, p in folder:GetChildren() do

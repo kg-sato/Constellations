@@ -7,7 +7,7 @@ Skies: BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater Zo
 SaturnianIceRings CyberMothership EventHorizon MountOlympus AstralPantheon ChronoSanctum WorldTree StarseaLagoon
 FirstLight, and for the films Morning (the Common reveal, the sets' day), Candy (the
 gift, the sets' pastel sky), Solar (the fall's golden hour, the Solar event), Storm (the
-villain's weather: the fall, the reveals, the Zeus Storm event) and Eclipse (that event) (default: all), out_dir default assets/sky_sections or its HOME. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
+villain's weather: the fall, the reveals, the Zeus Storm event), Eclipse (that event) and Frost (Boreas' visit) (default: all), out_dir default assets/sky_sections or its HOME. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
 orientations measured in Studio), so the faces meet without seams. Flight direction: azimuth -Z, 20 degrees up; each
 sky's hero sits up the flight path at about 35 degrees elevation. Style (2026-12-22, the owner: "Make sure that the artstyle for
 everything is the same, The blocky cartoon one of the clouds looks pretty good for now"): clouds, islands, ground, planets, rocks
@@ -29,8 +29,8 @@ from event_sky import FACES, HERO, black_sun, face_dirs, fbm, lattice, screen, s
 
 SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
          "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon",
-         "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight", "Morning", "Candy", "Solar", "Storm", "SolarEvent", "StormEvent", "Eclipse")
-HOME = {"Morning": "sky_reveal", "Candy": "sky_reveal", "Solar": "sky_events", "Storm": "sky_events", "SolarEvent": "sky_events", "StormEvent": "sky_events", "Eclipse": "sky_events"}  # the folder in assets/; the others: sky_sections
+         "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight", "Morning", "Candy", "Solar", "Storm", "SolarEvent", "StormEvent", "Eclipse", "Frost")
+HOME = {"Morning": "sky_reveal", "Candy": "sky_reveal", "Solar": "sky_events", "Storm": "sky_events", "SolarEvent": "sky_events", "StormEvent": "sky_events", "Eclipse": "sky_events", "Frost": "sky_events"}  # the folder in assets/; the others: sky_sections
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -671,6 +671,23 @@ def eclipse(d, elev, az):
     return photo(col, d, "EclipseSky", *WHOLE)
 
 
+def frost(d, elev, az):
+    """Boreas' visit: a bright icy day, deep blue behind his white head (azimuth 0, 21 up), and over all of it the northern lights by day, wide green
+    curtains with violet heads; the clouds and the white sea in blocks (tools/art/boreas.py -- sky)"""
+    col = ramp(elev, [(-90, (150, 192, 240)), (-2, (222, 242, 255)), (3, (190, 228, 255)), (10, (128, 194, 252)), (24, (70, 146, 242)), (44, (46, 108, 226)), (66, (36, 82, 204)), (90, (32, 72, 188))])
+    a, r = np.radians(az), 3.4
+    for seed, low, tall, sway, k, c0, c1 in ((211, 52, 30, (5, 3, 1.9, 4), 0.8, (90, 255, 206), (188, 110, 255)), (212, 21, 32, (3, 2, 0.4, 3), 1.0, (96, 255, 170), (180, 96, 255))):
+        lim = elev - low - 15 * np.exp(-(az / 21) ** 2) - sway[0] * np.sin(sway[1] * a + sway[2]) - 2.2 * np.sin(sway[3] * 2 * a + seed)      # above the curtain's hem, which parts over his head
+        fold = 0.5 * np.sin(3 * a + seed) + 0.25 * np.sin(8 * a + 1)
+        ray = fbm(np.stack([np.cos(a) * r * 6 + fold, np.sin(a) * r * 6 + fold, lim * 0.02 + seed], -1), lattice(seed), 3)
+        slow = fbm(np.stack([np.cos(a) * r, np.sin(a) * r, np.full(elev.shape, seed * 1.0)], -1), lattice(seed + 9), 2)
+        up = np.clip(lim / (tall * (0.5 + 0.8 * ray)), 0, 1)
+        glow = smooth(-1.5, 3, lim) * (1 - up) ** 1.15 * (0.3 + 0.9 * smooth(0.3, 0.68, ray)) * (0.35 + 0.85 * smooth(0.34, 0.6, slow)) * smooth(88, 70, elev)
+        tone = np.array(c0, float) + (np.array(c1, float) - c0) * smooth(0.08, 0.6, up)[..., None]
+        col = over(screen(col, tone, np.clip(glow, 0, 1) * 0.5 * k), tone, np.clip(glow, 0, 1) * 0.6 * k)       # half light, half paint: light alone would drown in a day sky
+    return photo(col, d, "FrostSky", *WHOLE)
+
+
 def storm(d, elev, az):
     """the villain's weather (owner, 2026-12-22: "too round and not blocky"): his own blocks for a roof, towers and a floor, and cold
     light in the three gaps between them, the widest up the flight path"""
@@ -1091,7 +1108,7 @@ PAINT = {"BreezeValley": breeze, "RainbowCloudlands": rainbow, "ThunderSpire": t
          "LunarCrater": lunar, "ZodiacNebula": nebula, "MarsMagmaCore": mars, "SaturnianIceRings": saturn,
          "CyberMothership": cyber, "EventHorizon": horizon, "MountOlympus": olympus, "AstralPantheon": pantheon,
          "ChronoSanctum": chrono, "WorldTree": worldtree, "StarseaLagoon": lagoon, "FirstLight": firstlight, "Morning": morning, "Candy": candy,
-         "Solar": golden, "Storm": storm, "SolarEvent": solar_event, "StormEvent": storm_event, "Eclipse": eclipse}
+         "Solar": golden, "Storm": storm, "SolarEvent": solar_event, "StormEvent": storm_event, "Eclipse": eclipse, "Frost": frost}
 
 
 def paint(sky, d):
@@ -1109,7 +1126,7 @@ def paint(sky, d):
 
 WHOLE = (-90, 90)  # the elevations of a photograph that goes on under the player's feet
 DEEP = {"BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula", "MarsMagmaCore", "SaturnianIceRings",
-        "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon", "SolarEvent", "StormEvent", "Eclipse"}  # the skies that have one; the others end in a floor of one colour
+        "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon", "SolarEvent", "StormEvent", "Eclipse", "Frost"}  # the skies that have one; the others end in a floor of one colour
 FLOOR = {"ChronoSanctum": ((226, 170, 110), (150, 96, 70)), "WorldTree": ((16, 70, 50), (4, 24, 18)), "StarseaLagoon": ((90, 220, 210), (30, 150, 170)),
          "FirstLight": ((255, 246, 226), (250, 224, 190)), "Morning": ((206, 228, 254), (170, 204, 246)),
          "Candy": ((244, 184, 212), (222, 148, 200)), "Solar": ((246, 176, 110), (206, 122, 78)),

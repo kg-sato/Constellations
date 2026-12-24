@@ -14,6 +14,7 @@
 --   Eclipse, "eyes in the dark": the light goes but for one glowing feather between his hands. Two eyes open behind him, then four, then
 --     twenty; he makes himself small behind his wings, the feather goes out: only eyes. The ring lights up, and they are pets, big and small,
 --     looking up at it. He sits down among them and they watch it together, dark against the ring.
+--   Frost: both of its films are in Cine/EventFrost and use this kit.
 local Players = game:GetService("Players")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
@@ -1416,6 +1417,13 @@ function EventWays.Eclipse(c)
 		end
 	end)
 	return film
+end
+
+------------------------------------------------------------------------------------------------ Frost: see Cine/EventFrost
+
+function EventWays.Frost(c, first)
+	local films = require(script.Parent:FindFirstChild("EventFrost"))
+	return films[if first then "Snowman" else "Sled"](c, kit(c), { track = track, act = act, poses = poses, smooth = smooth, out = out, bump = bump })
 end
 
 return EventWays

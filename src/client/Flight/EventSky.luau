@@ -1,6 +1,6 @@
 --!strict
 -- EventSky (client, started by CorridorVFXClient): the Major Sky Event look (REF-022 Solar, REF-023 Zeus Storm,
--- REF-024 Eclipse). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
+-- REF-024 Eclipse; Frost, 2026-12-24, docs/FROSTFALL.md: Boreas' visit, a bright icy day under northern lights). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
 -- (tools/section_sky.py, clouds of blocks since 2026-12-22: a burning golden-hour sky with its sun /
 -- a vault of thunderheads lit from inside / the black sun with its corona between violet cloud banks), hides the engine sun and moon and holds an afternoon clock and the
 -- event's own haze colours through LightingFx (night zones would black the skybox out, and a zone's tinted haze
@@ -35,12 +35,14 @@ local LOOKS: { [string]: { [string]: any } } = {
 	Solar = { TintColor = Color3.fromRGB(255, 224, 184), Brightness = -0.03, Contrast = 0.12, Saturation = 0 },
 	Storm = { TintColor = Color3.fromRGB(206, 212, 255), Brightness = -0.1, Contrast = 0.17, Saturation = -0.02 },
 	Eclipse = { TintColor = Color3.fromRGB(210, 170, 255), Brightness = -0.16, Contrast = 0.18, Saturation = 0.1 },
+	Frost = { TintColor = Color3.fromRGB(236, 244, 255), Brightness = -0.05, Contrast = 0.07, Saturation = 0.04 },
 }
 -- haze colours matched to each painting's horizon, and thin: a zone's own haze washed the sky and the land out
 local ATMO: { [string]: { [string]: any } } = {
 	Solar = { AtmosphereColor = Color3.fromRGB(255, 186, 108), AtmosphereDecay = Color3.fromRGB(222, 112, 56), AtmosphereDensity = 0.16 },
 	Storm = { AtmosphereColor = Color3.fromRGB(84, 88, 172), AtmosphereDecay = Color3.fromRGB(44, 42, 116), AtmosphereDensity = 0.18 },
 	Eclipse = { AtmosphereColor = Color3.fromRGB(222, 112, 214), AtmosphereDecay = Color3.fromRGB(140, 60, 190), AtmosphereDensity = 0.12 },
+	Frost = { AtmosphereColor = Color3.fromRGB(196, 220, 250), AtmosphereDecay = Color3.fromRGB(140, 184, 236), AtmosphereDensity = 0.1 },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 -- assets/sky_events (tools/section_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
@@ -48,6 +50,7 @@ local SKYBOX: { [string]: { string } } = {
 	Solar = { "135113879015412", "85104697241132", "85929242430449", "90495922269016", "103584616939325", "119579025973269" },
 	Storm = { "79335792107528", "132464734314032", "109473956085059", "107322670670947", "102150363985612", "133554378300535" },
 	Eclipse = { "130262039824717", "110775868425458", "96953798254481", "89876374011907", "113522414045294", "134604602530246" },
+	Frost = { "107672225048935", "101273097774192", "108125310366230", "115439165509789", "119637006806596", "119726037394286" },
 }
 -- Day 4 section skies (tools/section_sky.py, uploaded by tools/section_sky_upload.py; ids in assets/uploads.json);
 -- order Bk Dn Ft Lf Rt Up. Clock: every custom skybox needs a daytime clock (the engine darkens it at night), so each
@@ -311,9 +314,10 @@ function EventSky.Start(State: any)
 
 	local function wear(key: string, ids: { string }, clock: number, haze: { [string]: any }?)
 		setSky(ids)
-		SkyMotion.SetLook(key)
+		SkyMotion.SetLook(if key == "Frost" then "Storm" else key) -- no stars by day, no clouds of its own before the giant
 		LightingFx.HoldClock(clock, 0)
 		LightingFx.HoldAtmosphere(haze, 0)
+		EventArrival.Boreas.Visit(State, key == "Frost") -- the giant in the sky, the snow, the white lawns
 	end
 
 	-- how: "instant" (start-up), "dip" (events, back to the hub: dark, swap, rise) or "flash" (a section gate in flight:
@@ -422,6 +426,9 @@ function EventSky.Start(State: any)
 			while filming() do
 				task.wait(0.25)
 			end
+			if event == "Frost" and id ~= "Frost" and asked == id and not FXKit.calm(State) then
+				task.wait(EventArrival.Boreas.Leave()) -- he waves, breathes in the last snow and sinks
+			end
 			if asked ~= id then
 				return -- it is over again, or another one has come
 			end
@@ -451,13 +458,14 @@ function EventSky.Start(State: any)
 			onEvent(ev)
 		end
 	end)
-	if game:GetService("RunService"):IsStudio() then -- tools/film_lab.py: QASkyEvent = "Solar" | "Storm" | "Eclipse", "" ends it
+	if game:GetService("RunService"):IsStudio() then -- tools/film_lab.py: QASkyEvent = "Solar" | "Storm" | "Eclipse" | "Frost", "" ends it
 		me:GetAttributeChangedSignal("QASkyEvent"):Connect(function()
 			onEvent({ activeEvent = me:GetAttribute("QASkyEvent") })
 		end)
 	end
 
 	preload(SECTIONS[1].Sky)
+	task.delay(20, EventArrival.Boreas.Load) -- his meshes: every half hour he comes
 	show("instant")
 	if State.WorldEvent then
 		onEvent(State.WorldEvent)
