@@ -31,6 +31,7 @@ local Flight = script.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local Rules = require(Flight:WaitForChild("TunnelRules"))
+local TunnelBeats = require(Flight:WaitForChild("TunnelBeats"))
 local WindTunnel = require(Flight:WaitForChild("WindTunnel"))
 local Cine = script.Parent:WaitForChild("Cine")
 local FilmSpeed = require(Cine:WaitForChild("FilmSpeed"))
@@ -57,9 +58,9 @@ local DRAG = 110 -- studs he moves while a finger goes over the whole height of 
 local OVER = 1.16 -- he flies where the pointer is: his reach is 86 % of the picture's width
 local NUDGE = 12 -- pixels a pointer must go before it takes over from him: a desk that shakes is nobody's hand
 local STRAY = 6 -- studs off the spot: something has moved the character away
--- the way in, in seconds: whole on the first visit of a session, later only the jump
+-- the way in, in seconds: whole on the first visit of a session, if FilmSpeed.Whole says so, else only the jump (Flight/TunnelBeats: three of it)
 local LONG = { Jump = 0.24, Up = 0.84, Go = 1.22, Away = 0.62, Clouds = 1.58, Close = 0.42 }
-local SHORT = { Jump = 0.1, Go = 0.1, Away = 0.7, Clouds = 0.34, Close = 0.4 }
+local SHORT = { Jump = 0.1, Go = 0.1, Clouds = 0.42, Close = 0.32 }
 local FALL = 0.42 -- of the landing
 
 local lp = Players.LocalPlayer
@@ -623,7 +624,11 @@ local function film(v, stat, level, last)
 				end
 				State.CineBusy = "Tunnel"
 				touchControls(false)
-				if lp:GetAttribute("Training") ~= true then
+				if lp:GetAttribute("Training") ~= true then -- the film had him out on the lawn, and the server took him for gone
+					task.wait(0.3) -- asked at once it still sees him there and says no, and the next feather ends the visit
+					if visit ~= v then
+						return
+					end
 					hub("Train", { On = true })
 				end
 				v.D = FlightDouble.Take()
@@ -694,9 +699,7 @@ local function out(v)
 			cut()
 			return
 		end
-		v.D.Act("flail", 0.01)
-		v.D.Wings("open", true)
-		v.D.Face("awe")
+		v.Short = if v.Calm then nil else TunnelBeats.Next("Out")
 		lensAtPen()
 		CloudCover.Open(0.6)
 	end)
@@ -810,9 +813,10 @@ local function round(centre, from, to, k)
 	return centre + V(math.sin(ang) * r, a.Y + (b.Y - a.Y) * k, math.cos(ang) * r)
 end
 
--- THE WAY IN, in the spot's own space (he flies off to -Z). The first time the gate's wind takes him off his feet and lays him flat before
--- the gate, its wings draw back and the string with them, they beat, and he is flung through it, close past the lens; later he leaps right
--- into the wind as they beat. Reduced Motion: the view stands still and he floats up
+-- THE WAY IN, in the spot's own space (he flies off to -Z). The long one: the gate's wind takes him off his feet and lays him flat before
+-- the gate, its wings draw back and the string with them, they beat, and he is flung through it, close past the lens. The short ones: he
+-- leaps right into the wind as they beat, dives into it or falls into it backwards (Flight/TunnelBeats). Reduced Motion: the view stands
+-- still and he floats up
 local function arrive(v, dt)
 	v.T += dt
 	local t, W, D = v.T, if v.Long then LONG else SHORT, v.D
@@ -829,16 +833,31 @@ local function arrive(v, dt)
 		cf = CFrame.new(0, v.Stand + 3 * smooth(t / 0.8), 0)
 	else
 		if cue(v, 0) then
-			D.Act("spring", W.Jump * 0.8)
 			sfx(if v.Long then "StormGust" else "LaunchWhoosh", { Volume = if v.Long then 0.5 else 0.45 })
+			if v.Long then
+				D.Act("spring", W.Jump * 0.8)
+			end
 		end
 		if cue(v, W.Jump) then
-			D.Act(if v.Long then "lifted" else "leap", 0.12)
-			if not v.Long then
+			if v.Long then
+				D.Act("lifted", 0.12)
+			else
 				rig.ring()
 			end
 		end
-		if v.Long and t < W.Go then
+		if cue(v, W.Go + 0.01) then
+			sfx("WingSlam", { Volume = 0.8 }) -- the gate's
+			if v.Long then
+				D.Act("flight", 0.14)
+				D.Face("laugh")
+				rig.ring()
+				sfx("LaunchWhoosh", { Volume = 0.55 })
+				State.Signals.CameraShake:Fire(0.25, 0.3)
+			end
+		end
+		if v.Short then
+			cf = TunnelBeats.Pen(v, t)
+		elseif t < W.Go then
 			local k = smooth((t - W.Jump) / (W.Up - W.Jump))
 			local drawn = smooth((t - W.Up) / (W.Go - W.Up - 0.06))
 			local float = k * (1 - drawn)
@@ -849,25 +868,12 @@ local function arrive(v, dt)
 				D.Act("flight", 0.3)
 				D.Face("awe")
 			end
-		elseif t >= W.Go then
-			if cue(v, W.Go + 0.01) then
-				D.Act(if v.Long then "flight" else "leap", 0.14)
-				sfx("WingSlam", { Volume = 0.8 }) -- the gate's
-				if v.Long then
-					D.Face("laugh")
-					rig.ring()
-					sfx("LaunchWhoosh", { Volume = 0.55 })
-					State.Signals.CameraShake:Fire(0.25, 0.3)
-				end
-			end
+		else
 			if cue(v, W.Go + 0.2) then
 				D.Wings("beat") -- not before he is through: open, they would go through the gate's
 			end
-			if not v.Long and cue(v, 0.42) then
-				D.Act("flight", 0.2)
-			end
 			local u = math.clamp((t - W.Go) / W.Away, 0, 1) ^ 1.4
-			local by, far = V(0, v.Bar - 1.2, -8), if v.Long then V(v.Side * 3, v.Bar + 6, -23) else V(0, v.Top + 8, -26)
+			local by, far = V(0, v.Bar - 1.2, -8), V(v.Side * 3, v.Bar + 6, -23)
 			local way = (by - v.From) * (1 - u) + (far - by) * u -- the curve's direction
 			cf = CFrame.new(v.From * (1 - u) ^ 2 + by * 2 * u * (1 - u) + far * u * u)
 				* CFrame.Angles(-(v.Tilt + (math.atan2(-way.Z, way.Y) - v.Tilt) * smooth(u * 3)), 0, 0)
@@ -894,28 +900,26 @@ local function arrive(v, dt)
 		task.spawn(function()
 			CloudCover.Close(W.Close / FilmSpeed.Rate())
 			if visit == v then
+				if v.Short then
+					TunnelBeats.Pen(v, math.huge) -- however slow the last pictures were: his wings are whole when the flight measures them
+				end
 				into(v)
 			end
 		end)
 	end
 end
 
--- THE LANDING: out of the clouds onto his spot, in the view the engine's own camera goes on with
+-- THE LANDING: out of the clouds onto his spot, on his feet, his seat or over his shoulder (Flight/TunnelBeats), in the view the engine's own
+-- camera goes on with. Reduced Motion: he stands there
 local function land(v, dt)
 	v.T += dt
-	local t, D = v.T, v.D
+	local t = v.T
 	local high = if v.Calm then 0 else 10 * (1 - math.clamp(t / FALL, 0, 1) ^ 2)
-	if cue(v, FALL) and not v.Calm then
-		D.Act("spring", 0.07)
-		D.Wings("fold")
-		D.Face("calm")
+	if v.Short and cue(v, v.Short.Land) then
 		rig.ring()
 		sfx("BodyThud", { Volume = 0.4 })
 	end
-	if cue(v, FALL + 0.2) then
-		D.Act("stand", 0.25)
-	end
-	D.Put(v.At * CFrame.new(0, v.Stand + high, 0), eye.Position)
+	v.D.Put(v.At * (if v.Short then TunnelBeats.Pen(v, t) else CFrame.new(0, v.Stand, 0)), eye.Position)
 	local focus = v.At.Position + V(0, v.Stand + v.Focus, 0)
 	eye, fov = CFrame.lookAt(focus - v.Dir * v.Zoom, focus + V(0, 0.5 * high, 0)), v.Fov
 	if t > (if v.Calm then 0.3 else FALL + 0.45) then
@@ -954,6 +958,7 @@ local function step(dt)
 		local f, run = WindTunnel.Facts(), v.Run
 		f.Phase, f.Age, f.AimX, f.Steered, f.Hits = v.Phase, os.clock() - v.Born, v.AimX, v.Steered, v.Hits
 		f.Idle, f.Queue, f.Part, f.Gauge, f.Dark = run.Idle, run.Queue, run.Part, run.Gauge, os.clock() - v.Drawn > 0.3
+		f.Short = if v.Short and (v.Phase == "in" or v.Phase == "out") then v.Short.Name else nil
 		f.WantX = WindTunnel.Auto(lp:GetAttribute("QATunnelGate"))
 		f.High, f.Rise, f.Off = root.Position.Y - v.At.Y, v.Stand + v.Lift, ((root.Position - v.At.Position) * FLOOR).Magnitude -- the real one, over his Workshop
 		lp:SetAttribute("QATunnel", HttpService:JSONEncode(f))
@@ -1005,13 +1010,14 @@ local function onBuy(v, ok, info)
 		return
 	end
 	v.Bought = { Stat = stat, Level = level }
-	if v.Phase == "fly" and WindTunnel.Bought(stat, level, level == 1) then
+	local room = v.Phase == "fly" and WindTunnel.Bought(stat, level, level == 1)
+	if room then
 		if level == 1 then
 			film(v, stat, level, false)
 		else
-			task.delay(0.3, function()
+			task.delay(room.After or 0.3, function()
 				if visit == v and v.Phase == "fly" then
-					TunnelUI.Level(stat, level)
+					TunnelUI.Level(stat, level, room)
 				end
 			end)
 		end
@@ -1093,12 +1099,13 @@ local function enter()
 	local bar, top = rig.size()
 	local dir = (at.Position - WorldConfig.TrainShot(plot, rig.stage())) * FLOOR -- between the wings, so neither of them hides him
 	local calm = reduced()
+	local long = visits == 0 and not calm and FilmSpeed.Whole()
 	local speed, jumpPower, jumpHeight = FlightFilm.Stride(h)
 	local v = {
-		Phase = "in", T = 0, Cues = {}, D = D, Hum = h, At = at, Calm = calm, Long = visits == 0 and not calm, First = visits == 0,
+		Phase = "in", T = 0, Cues = {}, D = D, Hum = h, At = at, Calm = calm, Long = long, First = visits == 0,
 		Hip = h.HipHeight, Walk = speed, JumpPower = jumpPower, JumpHeight = jumpHeight, Turns = h.AutoRotate, Lift = 0,
 		Stand = (if h.RigType == Enum.HumanoidRigType.R15 then h.HipHeight else 2) + root.Size.Y / 2,
-		Bar = bar, Top = top, Tilt = 0, Blown = -1, From = ZERO,
+		Bar = bar, Top = top, Tilt = 0, Blown = -1, From = ZERO, Short = if long or calm then nil else TunnelBeats.Next("In"),
 		-- the view he comes from, and the one he goes back to: his own distance, from the plaza
 		Live = cam.CFrame, Rot = cam.CFrame.Rotation, Fov = cam.FieldOfView, Zoom = math.clamp((cam.Focus.Position - cam.CFrame.Position).Magnitude, 8, 24),
 		Focus = math.clamp(cam.Focus.Position.Y - root.Position.Y, 0, 2.5), Dir = (dir - V(0, 0.28 * dir.Magnitude, 0)).Unit,
@@ -1120,7 +1127,7 @@ local function enter()
 	syncPrompts()
 	lensAtPen()
 	if not calm then
-		rig.open(v.Long)
+		rig.open(v.First)
 	end
 	hands(v)
 	table.insert(bag, h.Died:Connect(cut))

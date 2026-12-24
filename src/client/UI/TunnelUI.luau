@@ -173,6 +173,7 @@ local function layout()
 	el.BurstWay = if corner then 0 else 1.4 -- under the counter it comes from the side: from above the two would cross
 	local nh = if corner then math.min(0.36 * s, y - lh / 2 - 0.39) else 0.36 * s -- under the counter the new level stands between it and LEAVE, on neither
 	el.New.Size, el.New.Position = UDim2.fromScale(math.min(11 / 6 * nh, 0.46 * mt.W / mt.H), nh), UDim2.fromScale(0.73, if corner then 0.37 + nh / 2 else 0.43)
+	el.NewSize, el.NewAt, el.NewLeft, el.NewFoot = el.New.Size, el.New.Position, UITheme.ux(mt, 0.05 + d), y - 0.85 * bh - 0.012 -- it ends right of the icons and over the bar's coin
 	el.Hand.Size, el.Hand.Position = UDim2.fromScale(0.62 * s, 0.13 * s), UDim2.fromScale(0.5, y - lh / 2 - 0.07 * s)
 	el.FloatSize = UDim2.fromScale(0.22 * s, 0.07 * s)
 end
@@ -278,7 +279,7 @@ function TunnelUI.Mount(playerGui, cb)
 	el.BurstPay = UITheme.label(burst, { Name = "Sub", Text = "", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 14, Stroke = 0.14, Glow = true })
 	el.Burst.Visible = false
 
-	-- a new level, beside the player: the stat's name over its number
+	-- a new level, where the picture is free: the stat's name over its number
 	local new = part("New", nil, nil, 13)
 	el.NewName = UITheme.label(new, { Name = "Name", Text = "", Size = UDim2.fromScale(1, 0.27), Position = UDim2.fromScale(0.5, 0.14), ZIndex = 14, Glow = true })
 	el.NewLevel = UITheme.label(new, { Name = "Number", Text = "", Glint = true, Size = UDim2.fromScale(1, 0.7), Position = UDim2.fromScale(0.5, 0.64), ZIndex = 14 })
@@ -489,17 +490,24 @@ function TunnelUI.Burst(jackpot, pay)
 	end)
 end
 
-function TunnelUI.Level(stat, level)
+-- room = where the moment that runs behind it leaves the picture free (Flight/TunnelBeats, Words): { its middle, a share of the width, Low =
+-- smaller, right over the coin bar, After = seconds from the purchase until he is out of its way there (0.3) }
+function TunnelUI.Level(stat, level, room)
 	newToken += 1
 	local tok = newToken
 	el.NewName.Text = string.upper(WorkshopConfig.Names[stat])
 	el.NewLevel.Text = tostring(level)
 	UITheme.gradText(el.NewLevel, STAT[stat].Text)
+	local k = if room.Low then 0.72 else 1
+	local w, h = el.NewSize.X.Scale * k, el.NewSize.Y.Scale * k
+	el.New.Size = UDim2.fromScale(w, h)
+	el.New.Position = UDim2.fromScale(math.max(room[1], el.NewLeft + UITheme.ux(UITheme.metrics(gui), w) / 2), if room.Low then el.NewFoot - h / 2 else el.NewAt.Y.Scale)
+	local x, y = if room.Low then 0 elseif room[1] < 0.5 then -1 else 1, if room.Low then 1 else 0 -- from the nearest edge, and back over it
 	el.New.Visible = true
-	come(el.NewIn, 1.4, 0, 0.45)
-	task.delay(1.3, function()
+	come(el.NewIn, 1.4 * x, 1.4 * y, 0.45)
+	task.delay(1.6 - (room.After or 0.3), function()
 		if newToken == tok then
-			go(el.NewIn, 1.6, 0, 0.28)
+			go(el.NewIn, 1.6 * x, 1.6 * y, 0.28)
 			task.wait(0.3)
 			if newToken == tok then
 				el.New.Visible = false
