@@ -98,7 +98,10 @@ def react(name, t):
         if t < length or i == size and "Loop" not in act:
             u = min(max(t / key[2], 0), 1)
             at = stood + (move - stood) * u * (2 - u) + np.array([0, 4 * key.get("Hop", 0) * u * (1 - u), 0])
-            return mix(was, pose, ease(key.get(3), u)), at
+            out = mix(was, pose, ease(key.get(3), u))
+            if "Turn" in key:
+                out["Root"] = out.get("Root", ZERO) + np.array([0, math.radians(key["Turn"]) * u * u * (3 - 2 * u), 0])
+            return out, at
         t -= length
         was, stood = pose, move
         i = int(act["Loop"]) if i == size else i + 1

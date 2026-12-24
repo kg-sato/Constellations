@@ -13,10 +13,16 @@
 -- with a wind-up, a hit and a follow-through; the owner's avatar has a painted face, so the body does the acting.
 --   handsToCheeks  handsOnHead (a step back)  mouthCovered  jumpForJoy  fistPull  kneesGiveWay  leanCurious  peekFingers (over them)
 --   shieldFace  bellyLaugh  reachToPet  hugPet  hugSmall (on his knees, for a small pet)  bowledOver  wipeEyes  startleJump  clapping  adoreIt  pointAtIt  backAway
+-- and, 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive"), so that no film needs another one's move (docs/FILM_VARIETY.md section 9):
+--   sitDown (with a plump)  doubleTake  spinRound  breatheOut  shiver  tiptoe (on the spot: the film moves him)  dizzy  bow  yawnStretch  dustOff  victoryDance
+--   airPunch  heelClick  starfish  pleading  cantLook  countFingers  scratchHead  shrug  leanIntoWind (on the spot)  slapKnee  wideHug (something far bigger than he)
+--   crouchHide  reachUpTiptoe  beckon  chestPat  kneesKnock
 -- BodyPose.React(name, t, from, out) poses `out` for the t-th second of one that set out from the pose `from`, and returns how
 -- far the hips stand from their place (RootMove, studs: hops, steps back). Their single poses are in POSES too:
 --   cheeks headHold spring leap fistsUp buckle kneesDown leanOver hideEyes peekOut crossArms bellyHold bellyFold handOut
 --   openArms hugAir hugKneel joy yes recoil fallBack lieLaugh eyesWipe adore clapOpen clapShut pointFar startled
+--   seated chestOut sagged wrapped sneakL sneakR bowed stretched brushL brushR grooveL grooveR punchUp heelsUp star plead lookAway fingers scratch shrugged
+--   windL windR slapUp slapDown cheekOn crouchSmall grabUp comeOut comeIn heart kneesIn
 local BodyPose = {}
 
 export type Pose = { [string]: Vector3 }
@@ -129,6 +135,38 @@ for name, p in {
 	clapShut = { Waist = V(-2), Neck = V(6), LArm = V(51, -6, 52), RArm = V(51, 6, -52), LElbow = V(64), RElbow = V(64), LLeg = V(14, 0, -6), RLeg = V(0, 0, 6), LKnee = V(-26), RKnee = V(-18) },
 	pointFar = { Waist = V(4, -16), Neck = V(8, 10), LArm = V(104, 0, -4), RArm = V(-24, 0, 16), LElbow = V(2), RElbow = V(108), LLeg = V(8, 0, -8), RLeg = V(-10, 0, 8), LKnee = V(-10), RKnee = V(-6) },
 	startled = { Waist = V(8), Neck = V(-10), LArm = V(64, 0, -78), RArm = V(64, 0, 78), LElbow = V(30), RElbow = V(30), LLeg = V(34, 0, -20), RLeg = V(20, 0, 20), LKnee = V(-62), RKnee = V(-54) },
+	-- 2026-12-23, the poses of the second lot of reactions
+	seated = { Root = V(10), RootDrop = V(1), Waist = V(-8), Neck = V(4), LArm = V(-34, 0, -20), RArm = V(-34, 0, 20), LElbow = V(6), RElbow = V(6), LLeg = V(84, 0, -16), RLeg = V(84, 0, 16), LKnee = V(-10), RKnee = V(-10) },
+	chestOut = { Waist = V(14), Neck = V(12), LArm = V(-14, 0, -22), RArm = V(-14, 0, 22), LElbow = V(18), RElbow = V(18), LLeg = V(4, 0, -7), RLeg = V(-4, 0, 7), LKnee = V(-2), RKnee = V(-2) },
+	sagged = { RootDrop = V(0.05), Waist = V(-22), Neck = V(-18), LArm = V(24, 0, -4), RArm = V(24, 0, 4), LElbow = V(8), RElbow = V(8), LLeg = V(20, 0, -6), RLeg = V(12, 0, 6), LKnee = V(-26), RKnee = V(-20) },
+	wrapped = { RootDrop = V(0.07), Waist = V(-16), Neck = V(-10), LArm = V(40, -8, 52), RArm = V(34, 8, -54), LElbow = V(84), RElbow = V(78), LLeg = V(18, 0, 7), RLeg = V(12, 0, -7), LKnee = V(-34), RKnee = V(-26) },
+	sneakL = { RootDrop = V(0.08), Waist = V(-22, 8), Neck = V(18, -8), LArm = V(58, 0, 6), RArm = V(70, 0, -6), LElbow = V(78), RElbow = V(70), LLeg = V(78, 0, -4), RLeg = V(12, 0, 6), LKnee = V(-86), RKnee = V(-28) },
+	sneakR = { RootDrop = V(0.08), Waist = V(-22, -8), Neck = V(18, 8), LArm = V(70, 0, 6), RArm = V(58, 0, -6), LElbow = V(70), RElbow = V(78), LLeg = V(12, 0, -6), RLeg = V(78, 0, 4), LKnee = V(-28), RKnee = V(-86) },
+	bowed = { RootDrop = V(0.08), Waist = V(-66), Neck = V(-6), LArm = V(48, -4, 44), RArm = V(6, 0, 74), LElbow = V(70), RElbow = V(8), LLeg = V(34, 0, -4), RLeg = V(-20, 0, 6), LKnee = V(-10), RKnee = V(-30) },
+	stretched = { Waist = V(20, 0, 6), Neck = V(26, 0, 8), LArm = V(172, 0, -16), RArm = V(150, 0, 40), LElbow = V(6), RElbow = V(76), LLeg = V(-6, 0, -9), RLeg = V(-10, 0, 9), LKnee = V(-2), RKnee = V(-6) },
+	brushL = { Waist = V(-16, -10), Neck = V(-22, 6), LArm = V(44, -4, 38), RArm = V(-8, 0, 20), LElbow = V(70), RElbow = V(28), LLeg = V(14, 0, -7), RLeg = V(-2, 0, 8), LKnee = V(-20), RKnee = V(-10) },
+	brushR = { Waist = V(-16, 10), Neck = V(-22, -6), LArm = V(-8, 0, -20), RArm = V(44, 4, -38), LElbow = V(28), RElbow = V(70), LLeg = V(-2, 0, -8), RLeg = V(14, 0, 7), LKnee = V(-10), RKnee = V(-20) },
+	grooveL = { RootDrop = V(0.08), Waist = V(4, 14, 14), Neck = V(6, -10, -10), LArm = V(150, 0, -34), RArm = V(38, 0, 26), LElbow = V(40), RElbow = V(104), LLeg = V(8, 0, -20), RLeg = V(30, 0, 8), LKnee = V(-14), RKnee = V(-54) },
+	grooveR = { RootDrop = V(0.08), Waist = V(4, -14, -14), Neck = V(6, 10, 10), LArm = V(38, 0, -26), RArm = V(150, 0, 34), LElbow = V(104), RElbow = V(40), LLeg = V(30, 0, -8), RLeg = V(8, 0, 20), LKnee = V(-54), RKnee = V(-14) },
+	punchUp = { Waist = V(10, 12), Neck = V(24, -6), LArm = V(176, 0, -4), RArm = V(-26, 0, 14), LElbow = V(2), RElbow = V(104), LLeg = V(-16, 0, -6), RLeg = V(58, 0, 8), LKnee = V(-14), RKnee = V(-88) },
+	heelsUp = { Waist = V(4, 0, -16), Neck = V(6, 0, -10), LArm = V(18, 0, -112), RArm = V(18, 0, 112), LElbow = V(14), RElbow = V(14), LLeg = V(6, 0, 34), RLeg = V(6, 0, 42), LKnee = V(-46), RKnee = V(-46) },
+	star = { Waist = V(8), Neck = V(16), LArm = V(8, 0, -132), RArm = V(8, 0, 132), LElbow = V(4), RElbow = V(4), LLeg = V(-2, 0, -46), RLeg = V(-2, 0, 46), LKnee = V(-4), RKnee = V(-4) },
+	plead = { RootDrop = V(0.6), Waist = V(-8), Neck = V(22), LArm = V(62, -8, 34), RArm = V(62, 8, -34), LElbow = V(86), RElbow = V(86), LLeg = V(-2, 0, -8), RLeg = V(-2, 0, 8), LKnee = V(-92), RKnee = V(-92) },
+	lookAway = { RootDrop = V(0.05), Waist = V(4, -28), Neck = V(-8, -52), LArm = V(82, 0, -10), RArm = V(92, 4, -40), LElbow = V(6), RElbow = V(70), LLeg = V(22, 0, -8), RLeg = V(-14, 0, 8), LKnee = V(-18), RKnee = V(-18) },
+	fingers = { Waist = V(-6), Neck = V(-20), LArm = V(48, -4, 18), RArm = V(40, 6, -30), LElbow = V(80), RElbow = V(86), LLeg = V(6, 0, -7), RLeg = V(-4, 0, 7), LKnee = V(-10), RKnee = V(-6) },
+	scratch = { Waist = V(-4, 0, 6), Neck = V(4, 10, 14), LArm = V(91, -53, -59), RArm = V(-22, 0, 34), LElbow = V(108), RElbow = V(78), LLeg = V(4, 0, -8), RLeg = V(10, 0, 9), LKnee = V(-6), RKnee = V(-22) },
+	shrugged = { Waist = V(6), Neck = V(4, 0, 14), LArm = V(18, 58, -18), RArm = V(18, -58, 18), LElbow = V(86), RElbow = V(86), LLeg = V(4, 0, -9), RLeg = V(4, 0, 9), LKnee = V(-8), RKnee = V(-8) },
+	windL = { Root = V(-26), RootDrop = V(0.16), Waist = V(-8, 6), Neck = V(14), LArm = V(92, 0, 30), RArm = V(-34, 0, 20), LElbow = V(66), RElbow = V(24), LLeg = V(74, 0, -5), RLeg = V(-14, 0, 5), LKnee = V(-66), RKnee = V(-10) },
+	windR = { Root = V(-26), RootDrop = V(0.16), Waist = V(-8, -6), Neck = V(14), LArm = V(92, 0, 30), RArm = V(-10, 0, 20), LElbow = V(66), RElbow = V(40), LLeg = V(-14, 0, -5), RLeg = V(74, 0, 5), LKnee = V(-10), RKnee = V(-66) },
+	slapUp = { RootDrop = V(0.08), Waist = V(-14), Neck = V(20), LArm = V(26, -4, 46), RArm = V(84, 0, 30), LElbow = V(66), RElbow = V(40), LLeg = V(24, 0, -12), RLeg = V(40, 0, 10), LKnee = V(-36), RKnee = V(-52) },
+	slapDown = { RootDrop = V(0.14), Waist = V(-40), Neck = V(4), LArm = V(26, -4, 46), RArm = V(56, 0, 0), LElbow = V(66), RElbow = V(20), LLeg = V(32, 0, -12), RLeg = V(48, 0, 10), LKnee = V(-48), RKnee = V(-60) },
+	cheekOn = { Waist = V(-6), Neck = V(0, -48, -10), LArm = V(88, 0, -54), RArm = V(88, 0, 54), LElbow = V(6), RElbow = V(6), LLeg = V(-6, 0, -8), RLeg = V(8, 0, 8), LKnee = V(-4), RKnee = V(-14) },
+	crouchSmall = { RootDrop = V(0.66), Waist = V(-44), Neck = V(-16), LArm = V(118, -30, 6), RArm = V(118, 30, -6), LElbow = V(112), RElbow = V(112), LLeg = V(112, 0, -8), RLeg = V(112, 0, 8), LKnee = V(-142), RKnee = V(-142) },
+	grabUp = { Waist = V(10, 0, -4), Neck = V(36), LArm = V(178, 0, -6), RArm = V(166, 0, 10), LElbow = V(2), RElbow = V(16), LLeg = V(-6, 0, -4), RLeg = V(-10, 0, 5), LKnee = V(-2), RKnee = V(-14) },
+	comeOut = { RootDrop = V(0.05), Waist = V(-14, 10), Neck = V(12, -6), LArm = V(-16, 0, -20), RArm = V(84, 0, 10), LElbow = V(26), RElbow = V(6), LLeg = V(-14, 0, -7), RLeg = V(28, 0, 7), LKnee = V(-10), RKnee = V(-30) },
+	comeIn = { RootDrop = V(0.03), Waist = V(4, 2), Neck = V(12, -2), LArm = V(-16, 0, -20), RArm = V(72, 0, 2), LElbow = V(26), RElbow = V(128), LLeg = V(-10, 0, -7), RLeg = V(22, 0, 7), LKnee = V(-8), RKnee = V(-24) },
+	heart = { Waist = V(2), Neck = V(10), LArm = V(20, -34, 34), RArm = V(0, 0, 14), LElbow = V(112), RElbow = V(14), LLeg = V(6, 0, -7), RLeg = V(-6, 0, 7), LKnee = V(-12), RKnee = V(-8) },
+	kneesIn = { RootDrop = V(0.1), Waist = V(-10), Neck = V(4), LArm = V(66, -10, 36), RArm = V(66, 10, -36), LElbow = V(104), RElbow = V(104), LLeg = V(26, 0, 10), RLeg = V(26, 0, -10), LKnee = V(-46), RKnee = V(-46) },
 } :: { [string]: Pose } do
 	for k, v in p do
 		if k ~= "RootDrop" then
@@ -141,7 +179,7 @@ BodyPose.POSES = POSES
 
 -- the reactions: { pose, seconds, how it gets there: nil soft, "out" a blow that dies away, "in" a fall, "over" past it and back;
 -- Hold = seconds it stays, Hop = studs it leaves the ground on the way, Move = where the hips stand at its end (studs, +Z is
--- back), Add = degrees on top of the pose }. After the last one it goes round from number Loop, or stays.
+-- back), Add = degrees on top of the pose, Turn = degrees he goes round on the way (a whole one: he ends as he began) }. After the last one it goes round from number Loop, or stays.
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y, z) * math.rad(1)
 end
@@ -182,6 +220,39 @@ local REACTIONS: { [string]: any } = {
 	pointAtIt = { Loop = 3, { "recoil", 0.12, "out" }, { "pointFar", 0.18, "over", Hold = 0.2 }, { "pointFar", 0.15, Add = { LArm = K(9), Waist = K(3) } }, { "pointFar", 0.15, Add = { LArm = K(-5) } } },
 	backAway = { Loop = 4, { "recoil", 0.22, "over", Move = V(0, 0, 0.45) }, { "recoil", 0.26, Move = V(0, 0, 0.75), Add = { LLeg = K(-46), RLeg = K(50), LKnee = K(-16), Waist = K(-6) } }, { "recoil", 0.3, Move = V(0, 0, 1) },
 		{ "recoil", 0.4, Move = V(0, 0, 1), Add = { Waist = K(-12), Neck = K(8, 0, 6) } }, { "recoil", 0.4, Move = V(0, 0, 1) } },
+	sitDown = { Loop = 4, { "startled", 0.12, "out" }, { "seated", 0.3, "in", Move = V(0, 0, 1) }, { "seated", 0.2, Hop = 0.28, Move = V(0, 0, 1.1), Hold = 0.35, Add = { Neck = K(-10) } },
+		{ "seated", 0.5, Move = V(0, 0, 1.1), Add = { Neck = K(6, 24), Waist = K(0, 8) } }, { "seated", 0.7, Move = V(0, 0, 1.1), Add = { Neck = K(6, -24), Waist = K(0, -8) } } },
+	doubleTake = { Loop = 6, { "stand", 0.25, Hold = 0.12 }, { "stand", 0.3, Hold = 0.28, Add = { Neck = K(4, -52), Waist = K(0, -12) } }, { "stand", 0.1, "out", Hold = 0.1 },
+		{ "recoil", 0.12, "over", Hop = 0.15, Move = V(0, 0, 0.3), Hold = 0.2 }, { "leanOver", 0.34, "over", Hold = 0.3 },
+		{ "leanOver", 0.4, Add = { Neck = K(0, 0, 9) } }, { "leanOver", 0.4, Add = { Neck = K(0, 0, -9) } } },
+	spinRound = { { "spring", 0.16, "out" }, { "star", 0.62, "out", Hop = 0.5, Turn = 360 }, { "spring", 0.16, "out" }, { "joy", 0.26, "over" } },
+	breatheOut = { Loop = 3, { "chestOut", 0.6, Hold = 0.15 }, { "sagged", 0.7, "out", Hold = 0.35 }, { "rest", 0.8, Add = { Waist = K(4), Neck = K(8) } }, { "rest", 0.9 } },
+	shiver = { Loop = 2, { "wrapped", 0.24, "out" }, { "wrapped", 0.05, Add = { Waist = K(0, 4, 2), Neck = K(0, 5), LKnee = K(-6) } }, { "wrapped", 0.05, Add = { Waist = K(0, -4, -2), Neck = K(0, -5), RKnee = K(-6) } } },
+	tiptoe = { Loop = 1, { "sneakL", 0.36, Hop = 0.06, Hold = 0.08 }, { "sneakR", 0.36, Hop = 0.06, Hold = 0.08 } },
+	dizzy = { Loop = 2, { "sagged", 0.3 }, { "rest", 0.32, Add = { Waist = K(10, 0, 0), Neck = K(16, 0, 8), LArm = K(10, 0, -30), RArm = K(10, 0, 30) } }, { "rest", 0.32, Add = { Waist = K(0, 0, 16), Neck = K(0, 0, 18), LArm = K(20, 0, -20), RArm = K(0, 0, 44) } },
+		{ "rest", 0.32, Add = { Waist = K(-14, 0, 0), Neck = K(-16, 0, -8), LArm = K(26, 0, -20), RArm = K(26, 0, 20), LKnee = K(-20), RKnee = K(-20), LLeg = K(12), RLeg = K(12) } }, { "rest", 0.32, Add = { Waist = K(0, 0, -16), Neck = K(0, 0, -18), LArm = K(0, 0, -44), RArm = K(20, 0, 20) } } },
+	bow = { { "chestOut", 0.3, "out", Add = { RArm = K(20, 0, 60) } }, { "bowed", 0.5, Hold = 0.55 }, { "chestOut", 0.5, "over" } },
+	yawnStretch = { { "sagged", 0.3 }, { "stretched", 0.7, Hold = 0.2 }, { "stretched", 0.45, Hold = 0.2, Add = { Waist = K(6, 0, -14), Neck = K(4, 0, -14), LArm = K(-10), RElbow = K(-30), RArm = K(16) } }, { "sagged", 0.35, "in" }, { "rest", 0.4 } },
+	dustOff = { Loop = 5, { "brushL", 0.18 }, { "brushL", 0.12, Add = { LElbow = K(-34), LArm = K(-10) } }, { "brushR", 0.16 }, { "brushR", 0.12, Add = { RElbow = K(-34), RArm = K(-10) } },
+		{ "chestOut", 0.3, "over", Hold = 0.6 }, { "chestOut", 0.6, Add = { Neck = K(-4) } } },
+	victoryDance = { Loop = 2, { "spring", 0.14, "out" }, { "grooveL", 0.24, "over", Hop = 0.2 }, { "grooveR", 0.24, "over", Hop = 0.2 } },
+	airPunch = { { "spring", 0.18, "out" }, { "punchUp", 0.5, "out", Hop = 1.2 }, { "spring", 0.16, "out" }, { "chestOut", 0.24, "over", Hold = 0.4 }, { "chestOut", 0.6, Add = { Neck = K(6) } } },
+	heelClick = { { "spring", 0.16, "out" }, { "heelsUp", 0.24, "out", Hop = 0.4 }, { "heelsUp", 0.24, Hop = 0.35, Add = { LLeg = K(0, 0, -10) } }, { "spring", 0.14, "out" }, { "chestOut", 0.24, "over" } },
+	starfish = { { "spring", 0.18, "out" }, { "star", 0.56, "out", Hop = 1.2 }, { "spring", 0.18, "out" }, { "star", 0.24, "over", Add = { LLeg = K(0, 0, 26), RLeg = K(0, 0, -26) } } },
+	pleading = { Loop = 3, { "buckle", 0.24, "in" }, { "plead", 0.24, "out", Hold = 0.2 }, { "plead", 0.2, Add = { LArm = K(-10), RArm = K(-10), Neck = K(0, 0, 8) } }, { "plead", 0.2, Add = { Neck = K(4, 0, -4) } } },
+	cantLook = { Loop = 2, { "lookAway", 0.24, "out", Hold = 0.6 }, { "lookAway", 0.3, Hold = 0.25, Add = { Neck = K(4, 40), Waist = K(0, 12), RArm = K(-22), RElbow = K(16) } }, { "lookAway", 0.14, "out", Hold = 0.7 } },
+	countFingers = { Loop = 2, { "fingers", 0.3 }, { "fingers", 0.14, Add = { RElbow = K(-16) } }, { "fingers", 0.14 }, { "fingers", 0.14, Add = { RElbow = K(-16), RArm = K(0, 0, 6) } }, { "fingers", 0.14 },
+		{ "fingers", 0.26, Hold = 0.45, Add = { Neck = K(34, 0, 12), Waist = K(6) } }, { "fingers", 0.24 } },
+	scratchHead = { Loop = 2, { "scratch", 0.3, "over" }, { "scratch", 0.1, Add = { LElbow = K(-14), LArm = K(4) } }, { "scratch", 0.1 }, { "scratch", 0.1, Add = { LElbow = K(-14), LArm = K(4) } }, { "scratch", 0.1, Hold = 0.4 } },
+	shrug = { Loop = 2, { "shrugged", 0.22, "over", Hold = 0.4 }, { "shrugged", 0.3, Add = { LArm = K(-6), RArm = K(-6), Neck = K(0, 0, -20) } }, { "shrugged", 0.3, "over", Hold = 0.4 } },
+	leanIntoWind = { Loop = 1, { "windL", 0.5, Hold = 0.1 }, { "windR", 0.5, Hold = 0.1 } },
+	slapKnee = { Loop = 2, { "bellyHold", 0.2, "over" }, { "slapUp", 0.16 }, { "slapDown", 0.09, "in", Hold = 0.05 }, { "slapUp", 0.16 }, { "slapDown", 0.09, "in", Hold = 0.12 }, { "bellyHold", 0.26 }, { "bellyHold", 0.12, Add = { Waist = K(-9), Neck = K(-6) } }, { "bellyHold", 0.12 } },
+	wideHug = { Loop = 3, { "chestOut", 0.2, "out", Add = { LArm = K(40, 0, -60), RArm = K(40, 0, 60) } }, { "cheekOn", 0.3, "over", Hold = 0.4 }, { "cheekOn", 0.6, Add = { Waist = K(0, 0, 5), LLeg = K(-10) } }, { "cheekOn", 0.6, Add = { Waist = K(0, 0, -5), RLeg = K(-10) } } },
+	crouchHide = { Loop = 3, { "startled", 0.08, "out" }, { "crouchSmall", 0.2, "out", Hold = 0.2 }, { "crouchSmall", 0.06, Add = { Waist = K(2, 0, 1) } }, { "crouchSmall", 0.06, Add = { Waist = K(-2, 0, -1) } } },
+	reachUpTiptoe = { Loop = 2, { "spring", 0.14, "out" }, { "grabUp", 0.26, "over", Hop = 0.35 }, { "grabUp", 0.16, Add = { LArm = K(-24), RArm = K(8), RElbow = K(-12), LElbow = K(26), LKnee = K(-14), LLeg = K(8) } } },
+	beckon = { Loop = 1, { "comeOut", 0.24 }, { "comeIn", 0.18, "out", Hold = 0.05 } },
+	chestPat = { Loop = 3, { "startled", 0.1, "out" }, { "heart", 0.24, "over", Hold = 0.2 }, { "heart", 0.16, Add = { LElbow = K(-12), Waist = K(4) } }, { "heart", 0.14 }, { "heart", 0.16, Add = { LElbow = K(-12), Waist = K(4) } }, { "heart", 0.6, Hold = 0.2, Add = { Waist = K(-10), Neck = K(-16) } } },
+	kneesKnock = { Loop = 2, { "kneesIn", 0.22, "out" }, { "kneesIn", 0.06, Add = { LLeg = K(0, 0, -12), RLeg = K(0, 0, 12) } }, { "kneesIn", 0.06, Add = { Neck = K(0, 3) } } },
 }
 BodyPose.REACTIONS = REACTIONS
 
@@ -391,6 +462,9 @@ function BodyPose.React(name: string, t: number, from: Pose, out: Pose, calm: bo
 		if t < len or last then
 			local u = math.clamp(t / key[2], 0, 1)
 			BodyPose.Mix(was, pose, ease(key[3], u), out)
+			if key.Turn and not calm then
+				out.Root = (out.Root or ZERO) + V(0, math.rad(key.Turn) * u * u * (3 - 2 * u))
+			end
 			return stood:Lerp(move, u * (2 - u)) + V(0, if calm then 0 else 4 * (key.Hop or 0) * u * (1 - u), 0)
 		end
 		t -= len
