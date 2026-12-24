@@ -600,7 +600,7 @@ def still(clip, seconds):
     t0 = film_begin(clip) or 0
     for s in seconds:
         out = clip.with_name(f"{clip.stem}_at{s}.jpg")
-        subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t0 + float(s):.3f}", "-i", str(clip), "-frames:v", "1", "-q:v", "3", str(out)], check=False)
+        subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t0 + float(s):.3f}", "-i", str(clip), "-map", "0:v:0", "-frames:v", "1", "-q:v", "3", str(out)], check=False)
         print(out)
 
 

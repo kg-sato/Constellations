@@ -335,7 +335,7 @@ def shot_sheet(clip, line, out, t0=None):
         t += d
     ims = []
     for n, at in cells:
-        raw = subprocess.run([FFMPEG, "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(clip), "-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True).stdout
+        raw = subprocess.run([FFMPEG, "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(clip), "-map", "0:v:0", "-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True).stdout
         im = Image.open(__import__("io").BytesIO(raw)).convert("RGB") if raw else Image.new("RGB", (640, 360))
         ImageDraw.Draw(im).text((6, 4), f"shot {n}  {at - t0:.2f} s", fill=(255, 255, 0))
         ims.append(im)

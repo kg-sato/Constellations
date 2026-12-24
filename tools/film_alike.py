@@ -76,7 +76,7 @@ def far(a, b):  # every picture of a against every one of b
 
 
 def one(clip, at, size):
-    raw = subprocess.run([FF, "-v", "error", "-ss", f"{max(0, at):.2f}", "-i", str(clip), "-frames:v", "1", "-vf", f"crop=iw:ih*0.74:0:ih*0.1,scale={size[0]}:{size[1]}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    raw = subprocess.run([FF, "-v", "error", "-ss", f"{max(0, at):.2f}", "-i", str(clip), "-map", "0:v:0", "-frames:v", "1", "-vf", f"crop=iw:ih*0.74:0:ih*0.1,scale={size[0]}:{size[1]}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
     return Image.frombytes("RGB", size, raw) if len(raw) == size[0] * size[1] * 3 else Image.new("RGB", size)
 
 
