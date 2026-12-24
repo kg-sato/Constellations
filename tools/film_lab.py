@@ -184,22 +184,31 @@ def ours(st):
     return bool(st) and C.last(LP + "return tostring(p:GetAttribute('QALab'))") == str(st["id"])
 
 
+def orphan():
+    """a game the lab began and was killed before it could sign it: it carries the second it was begun in. One the owner starts later has another clock, so an old mark never fits it"""
+    return studio.run("local t = game:GetService('ServerStorage'):GetAttribute('QALabAt') return t and math.abs(os.time() - workspace.DistributedGameTime - t) < 25 and 'the lab began it' or 'not the lab'", "Server").strip().endswith("the lab began it")
+
+
 def stop():
     st = session()
-    if st and studio.playing() and ours(st):
+    on = studio.playing()
+    mine = on and (ours(st) or orphan())
+    if mine:
         print("[lab] session ends", studio.call("start_stop_play", {"is_start": False})[-20:], flush=True)
         time.sleep(2)
         C.seed(False)
         studio.run('game:GetService("StudioDeviceSimulatorService"):SetDeviceAsync("hd_1080") return 1', "Edit")
-    SESSION.unlink(missing_ok=True)
+    if mine or not on:
+        SESSION.unlink(missing_ok=True)
 
 
 def begin():
     st = session()
     if studio.playing():
-        if not ours(st):
+        known = ours(st)
+        if not known and not orphan():
             raise SystemExit("Studio is in Play and it is not the lab's: someone is playtesting. Try again later.")
-        if "fresh" in ARGS or st["films"] >= 24:
+        if not known or "fresh" in ARGS or st["films"] >= 24:
             stop()
             st = None
     else:
@@ -215,6 +224,7 @@ def begin():
         C.seed(True)
         st = {"id": random.randrange(1 << 30), "dev": DEV, "films": 0, "packs": {}}
         SESSION.write_text(json.dumps(st))
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('QALabAt', {int(time.time()) + 2}) return 1", "Edit")
         print("[lab] play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
         for _ in range(40):
             if "|true|Hub|" in studio.run(LP + "return '|' .. tostring(p:GetAttribute('DataLoaded')) .. '|' .. tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('CineState'))", "Client"):
@@ -416,17 +426,16 @@ def play_cover(name, st):
 
 
 def play_bag(name, st):
-    src = (CINE.parent / "UI" / "PetToBag.luau").read_text(encoding="utf-8").replace('"PetToBag", 14', '"PetToBagLab", 14')
-    way, pets = re.search(r"_v(\d)", name), [("CloudPuppy", "Rare", "Normal"), ("GoldenRobin", "Epic", "Huge"), ("MoonRabbit", "Legendary", "Normal")][:case_of(name)["Bag"]]
+    """a new pet goes into the Pets button (UI/PetToBag): real pets, handed out by the server's own test hook, so the module has to be in the place (studio.py sync)"""
+    way, pets = re.search(r"_v(\d)", name), ["CloudPuppy:Normal", "GoldenRobin:Huge", "MoonRabbit:Normal"][:case_of(name)["Bag"]]
     lawn()
     studio.run(LP + "for _ = 1, 40 do if p:GetAttribute('UIModalOpen') ~= true then break end task.wait(0.25) end return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
-    out = C.last(LP + f"p:SetAttribute('QABag', {way[1] if way else 'nil'}) local real = p.PlayerScripts:FindFirstChild('PetToBag', true) local m = Instance.new('ModuleScript') m.Name = 'PetToBagLab' m.Source = {studio.lstr(src)} m.Parent = real.Parent "
-                 "local S = require(real.Parent.Parent:WaitForChild('ClientState')) local ev, owned = Instance.new('BindableEvent'), {} "
-                 "local fake = { Profile = { OwnedPets = owned }, Signals = { ProfileChanged = ev.Event }, PlaySfx = S.PlaySfx } require(m).Mount(p.PlayerGui, { State = fake, Cell = function() return p.PlayerGui:FindFirstChild('PetsCell', true) end, Ready = function() return true end }) task.wait(0.4) "
-                 + " ".join(f"owned['lab{i}'] = {{ SpeciesId = '{sp}', Rarity = '{rar}', SizeTier = '{size}', MutMod = 'None' }}" for i, (sp, rar, size) in enumerate(pets))
-                 + " ev:Fire() local g, seen = p.PlayerGui.PetToBagLab, {} for _ = 1, 38 do task.wait(0.1) for _, c in g:GetChildren() do seen[c.Name] = (seen[c.Name] or 0) + 1 end end local left = #g:GetChildren() local o = {} for k, n in seen do table.insert(o, k .. ' ' .. n) end m:Destroy() g:Destroy() p:SetAttribute('QABag', nil) return 'seen: ' .. table.concat(o, ', ') .. ' | calm ' .. tostring(require(game:GetService('ReplicatedStorage').Shared.UI.UITheme).Motion.reduced) .. ' data ' .. tostring(p:GetAttribute('DataLoaded')) .. ' | left on the screen: ' .. left")
+    studio.run(LP + f"p:SetAttribute('QABag', {way[1] if way else 'nil'}) return 1", "Client")
+    studio.run("local S = game:GetService('ServerStorage') " + " ".join(f"S:SetAttribute('TestPet', '{x}') task.wait(0.06)" for x in pets) + " S:SetAttribute('TestPet', nil) return 1", "Server")
+    out = C.last(LP + "local g, seen = p.PlayerGui.PetToBag, {} for _ = 1, 38 do task.wait(0.1) for _, c in g:GetChildren() do seen[c.Name] = (seen[c.Name] or 0) + 1 if c.Name == 'Pet' and c:FindFirstChild('Glyph_Picture') then seen.NoPicture = 1 end end end "
+                 "local o = {} for k, n in seen do table.insert(o, k .. ' ' .. n) end p:SetAttribute('QABag', nil) return 'seen: ' .. table.concat(o, ', ') .. ' | left on the screen: ' .. #g:GetChildren()")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
     print("CASE", name, "began", out, flush=True)
     st["films"] += 1

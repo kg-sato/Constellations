@@ -10,7 +10,10 @@
 -- 110 studs from the nearest.
 -- Data: { Skin = "Gift" | "Grand", Pets, Tiles }: the three rarest pets are on the set, the rarest comes last; every pet gets its card.
 -- A gift's pet is given, not rolled: it has no odds, so its rarity is the word. Tiles = what else was in the box.
+-- A later gift plays a short film: by turns this story without its beginning, and the two of Cine/GiftWays, on the same set.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState"))
@@ -451,7 +454,33 @@ local function boom(size)
 	end
 end
 
+-- a later gift has three stories, by turns: the meteor, and the two of GiftWays (docs/FILM_VARIETY.md, section 10). nil = the meteor
+-- it begins at 1: the whole film before it was the meteor, so the order after it is runaway, balloons, meteor (and anew after each whole one)
+local turn = 1
+local function pick(w)
+	local want = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
+	if not w.Short then
+		turn = 1
+	end
+	if w.Calm or not (w.Short or want == 2 or want == 3) then
+		return nil
+	end
+	turn = turn % 3 + 1
+	local ok, ways = pcall(function()
+		local found = script.Parent:FindFirstChild("GiftWays") -- looked up at each play: the tests swap it in the running game
+		return if found then require(found) else {}
+	end)
+	if not ok then
+		warn("GiftWays:", ways)
+	end
+	return if ok then ways[want or turn] else nil
+end
+
 function Gift.Film(w)
+	w.Way = pick(w)
+	if w.Way then
+		return w.Way.Film(w, Gift.Kit)
+	end
 	local K, S, me, FX, st, d = if w.Short then SHORT else WHOLE, w.Set, w.Me, w.FX, w.St, w.Data
 	local skin = SKINS[d.Skin or "Gift"] or SKINS.Gift
 	w.K, w.flash, w.leapt = K, 0, false
@@ -861,6 +890,9 @@ function Gift.Film(w)
 end
 
 function Gift.Step(w, film, dt)
+	if w.Way then
+		return w.Way.Step(w, film, dt)
+	end
 	local T, K, S, me, st, g = haul(w, film), w.K, w.Set, w.Me, w.St, w.tug
 	w.flash = math.max(0, w.flash - dt * 2.6)
 	local box = frameOf(w, T)
@@ -1067,7 +1099,16 @@ function Gift.Step(w, film, dt)
 	me:Bend(bend, bend)
 end
 
+function Gift.Late(w, film)
+	if w.Way then
+		w.Way.Late(w, film)
+	end
+end
+
 function Gift.Clean(w)
+	if w.Way then
+		return w.Way.Clean(w)
+	end
 	if w.tug.q then
 		w.tug.q:Stop()
 	end
@@ -1082,5 +1123,7 @@ function Gift.Clean(w)
 	end
 	w.St.ui.Hide()
 end
+
+Gift.Kit = { own = own, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN } -- what GiftWays plays with
 
 return Gift
