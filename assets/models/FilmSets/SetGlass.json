@@ -1,0 +1,388 @@
+{
+ "pack": "Glass",
+ "models": {
+  "GlassPetal": {
+   "parts": {
+    "GlassPetal": {
+     "tris": 400,
+     "centre": [
+      0.0,
+      -0.1879,
+      0.0
+     ],
+     "size": [
+      8.0264,
+      10.8638,
+      1.5
+     ],
+     "glow": false
+    },
+    "GlassPetal_TintPane": {
+     "tris": 176,
+     "centre": [
+      0.0,
+      -0.1969,
+      0.0
+     ],
+     "size": [
+      7.0263,
+      9.8442,
+      1.12
+     ],
+     "glow": false
+    }
+   },
+   "tris": 576
+  },
+  "GlassShield": {
+   "parts": {
+    "GlassShield": {
+     "tris": 1152,
+     "centre": [
+      0.0,
+      -0.1424,
+      0.0
+     ],
+     "size": [
+      18.8974,
+      25.4131,
+      2.1
+     ],
+     "glow": false
+    },
+    "GlassShield_TintPane": {
+     "tris": 236,
+     "centre": [
+      0.0,
+      -0.1206,
+      0.0
+     ],
+     "size": [
+      17.4907,
+      23.5853,
+      1.24
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1388
+  },
+  "GlassDart": {
+   "parts": {
+    "GlassDart": {
+     "tris": 436,
+     "centre": [
+      0.0,
+      -0.0358,
+      0.0
+     ],
+     "size": [
+      11.3162,
+      10.8906,
+      1.6
+     ],
+     "glow": false
+    },
+    "GlassDart_TintPane": {
+     "tris": 116,
+     "centre": [
+      0.0,
+      -0.0379,
+      0.0
+     ],
+     "size": [
+      10.1919,
+      9.7685,
+      1.12
+     ],
+     "glow": false
+    }
+   },
+   "tris": 552
+  },
+  "GlassArch": {
+   "parts": {
+    "GlassArch": {
+     "tris": 128,
+     "centre": [
+      0.1054,
+      0.339,
+      0.0
+     ],
+     "size": [
+      8.1907,
+      11.4254,
+      1.3038
+     ],
+     "glow": false
+    },
+    "GlassArch_TintPane": {
+     "tris": 96,
+     "centre": [
+      0.1071,
+      0.3113,
+      0.0
+     ],
+     "size": [
+      7.1872,
+      10.485,
+      1.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 224
+  },
+  "GlassHeart": {
+   "parts": {
+    "GlassHeart": {
+     "tris": 392,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      10.7098,
+      10.7098,
+      1.5
+     ],
+     "glow": false
+    },
+    "GlassHeart_TintPane": {
+     "tris": 240,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      9.5,
+      9.5,
+      1.04
+     ],
+     "glow": false
+    }
+   },
+   "tris": 632
+  },
+  "GlassCrack": {
+   "parts": {
+    "GlassCrack_GlowCrack": {
+     "tris": 224,
+     "centre": [
+      -0.0006,
+      -1.4097,
+      0.0
+     ],
+     "size": [
+      9.144,
+      8.9667,
+      1.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 224
+  },
+  "GlassFrame": {
+   "parts": {
+    "GlassFrame": {
+     "tris": 3392,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      102.3736,
+      102.3736,
+      7.2
+     ],
+     "glow": false
+    },
+    "GlassFrame_GlowStars": {
+     "tris": 1408,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      100.8,
+      100.8,
+      7.1
+     ],
+     "glow": true
+    }
+   },
+   "tris": 4800
+  },
+  "GlassFloor": {
+   "parts": {
+    "GlassFloor": {
+     "tris": 5428,
+     "centre": [
+      0.0,
+      -2.7,
+      0.0
+     ],
+     "size": [
+      124.6,
+      8.6,
+      124.6
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5428
+  },
+  "GlassRib": {
+   "parts": {
+    "GlassRib": {
+     "tris": 756,
+     "centre": [
+      0.0,
+      40.5832,
+      -40.8422
+     ],
+     "size": [
+      9.1,
+      84.9845,
+      50.8956
+     ],
+     "glow": false
+    },
+    "GlassRib_GlowStars": {
+     "tris": 336,
+     "centre": [
+      0.0,
+      44.8166,
+      -35.6861
+     ],
+     "size": [
+      2.3,
+      65.0724,
+      41.1259
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1092
+  },
+  "GlassLight": {
+   "parts": {
+    "GlassLight_Light": {
+     "tris": 202,
+     "centre": [
+      0.0,
+      0.16,
+      21.8406
+     ],
+     "size": [
+      87.3202,
+      0.0,
+      69.1188
+     ],
+     "glow": false
+    }
+   },
+   "tris": 202
+  },
+  "GlassDeep": {
+   "parts": {
+    "GlassDeep": {
+     "tris": 324,
+     "centre": [
+      0.0,
+      -0.1125,
+      -0.025
+     ],
+     "size": [
+      17.9007,
+      24.0219,
+      0.05
+     ],
+     "glow": false
+    }
+   },
+   "tris": 324
+  },
+  "GlassSplinterA": {
+   "parts": {
+    "GlassSplinterA_TintPane": {
+     "tris": 28,
+     "centre": [
+      0.06,
+      0.1,
+      0.0
+     ],
+     "size": [
+      1.12,
+      3.6,
+      0.34
+     ],
+     "glow": false
+    }
+   },
+   "tris": 28
+  },
+  "GlassSplinterB": {
+   "parts": {
+    "GlassSplinterB_TintPane": {
+     "tris": 20,
+     "centre": [
+      0.025,
+      0.175,
+      0.0
+     ],
+     "size": [
+      1.85,
+      1.55,
+      0.32
+     ],
+     "glow": false
+    }
+   },
+   "tris": 20
+  },
+  "GlassFeather": {
+   "parts": {
+    "GlassFeather": {
+     "tris": 110,
+     "centre": [
+      0.3782,
+      -0.1506,
+      0.0
+     ],
+     "size": [
+      1.493,
+      4.9012,
+      0.2
+     ],
+     "glow": false
+    }
+   },
+   "tris": 110
+  },
+  "GlassDrop": {
+   "parts": {
+    "GlassDrop": {
+     "tris": 116,
+     "centre": [
+      0.0,
+      0.165,
+      0.0
+     ],
+     "size": [
+      0.875,
+      1.57,
+      0.92
+     ],
+     "glow": false
+    }
+   },
+   "tris": 116
+  }
+ }
+}
