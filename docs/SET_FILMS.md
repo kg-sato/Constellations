@@ -288,7 +288,7 @@ Camera: machine eyes: fixed or on rails, exactly straight, exactly from above or
 - 5.5 to 11.5: the check, three tests, each with its stat sliding in like a gauge: the turbines spin up (from the side, his hair blown flat, SPEED); light runs along the wing's edge from root to tip and his head follows it (FLIGHT TIME); the burners fire while the arms still hold him, he hangs out flat like a flag (WING POWER).
 - 11.5 to 13.5: the arms let go, he drops into a sprinter's start, the blast shield rises behind him, lights run down the deck: red, amber, green. Held breath.
 - 13.5 to 16.3: catapult. The lens rides on the wing, then beside him over the edge; for a heartbeat he falls; then a ring of cloud, a roll round the tower, the wind sock whips.
-- 16.3 to 20.3: last picture: he flies in formation with the lens over the cloud tops in the low sun, banks left and right and looks along each wing, pats a turbine. Cards in a row at the bottom like a cockpit, name above.
+- 16.3 to 20.3: last picture: he flies in formation with the lens over the cloud tops in the low sun, banks left and right and looks along each wing, pats a turbine. He banks past on the left, one jet big at the lower right edge; the cards climb like stairs at the right, the name low at the left (all ten closings: the ledger, FILM_LEDGER.md).
 Sounds: BedHangar, CueJets, RobotArm, ClampLock, TurbineSpool, CountBeep, Afterburner, SonicBoom.
 
 ### 5 Lunar Crystal: the seed
