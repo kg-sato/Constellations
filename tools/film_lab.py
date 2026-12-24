@@ -535,10 +535,19 @@ def outside():
     code = subprocess.run([sys.executable, "tools/studio_lock.py", f"lab-{ARGS[0]}", "--", sys.executable, "tools/film_lab.py", "--in", *ARGS], cwd=ROOT).returncode
     for clip, line, sheet in json.loads((OUT / f"{ARGS[0]}_todo.json").read_text()) if code == 0 else []:
         if line:
-            C.shot_sheet(pathlib.Path(clip), line, pathlib.Path(sheet), cuts(pathlib.Path(clip)) if ALIGN.search(clip) else None)
+            mark(pathlib.Path(clip), line, pathlib.Path(sheet))
         else:
             print("the film printed no line of its own: look at", clip)
     raise SystemExit(code)
+
+
+def mark(clip, line, sheet=None):
+    """the sheets, and beside the clip where in it the film lies (for tools/film_alike.py)"""
+    t0, m = cuts(clip) if ALIGN.search(clip.name) else C.film_start(clip), re.search(r"\[([\d. ]+)\]", line)
+    if t0 is not None and m:
+        clip.with_suffix(".json").write_text(json.dumps({"start": round(float(t0), 3), "shots": [float(x) for x in m[1].split()]}))
+    if sheet:
+        C.shot_sheet(clip, line, sheet, t0)
 
 
 ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for

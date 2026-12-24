@@ -4,7 +4,7 @@
 It reads the clips of tools/film_lab.py (qa/lab/*.mp4; the newest PC clip of each case, _s _r _k and other devices left out unless named), two pictures a second without the
 black bars. A picture is compared by where its light and its edges lie (what one sees as "the same shot") and by its colours. Two clips' likeness = the mean of the best matches
 of all their pictures, so that one shared look at the player does not count much, a shared course does. 0 = the same film, about 1 = any two pictures."""
-import pathlib, re, subprocess, sys
+import json, pathlib, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -29,6 +29,13 @@ def moves():
         if len(who) > 3:
             print(f"{len(who):3} {n:16}", " ".join(who))
     print(len(names), "moves,", sum(1 for _, w in rows if not w), "used by nobody")
+
+
+def span(clip):
+    """the film alone, without the hub before and after it: written beside the clip by tools/film_lab.py"""
+    f = clip.with_suffix(".json")
+    d = json.loads(f.read_text()) if f.exists() else None
+    return (d["start"] + 0.5, d["start"] + sum(d["shots"]) - 0.15) if d else (0, 1e9)
 
 
 def frames(clip):
@@ -80,7 +87,7 @@ def main():
     with ThreadPoolExecutor(4) as pool_:
         F = dict(zip(clips, pool_.map(frames, clips.values())))
     F = {n: f for n, f in F.items() if len(f) >= 4}
-    keep = {n: np.array([i for i, x in enumerate(f) if x.std() > 0.06], int) for n, f in F.items()}  # not the clouds between two scenes, not black
+    keep = {n: np.array([i for i, x in enumerate(f) if x.std() > 0.06 and span(clips[n])[0] <= i / 2 <= span(clips[n])[1]], int) for n, f in F.items()}  # not the clouds between two scenes, not black
     T = {n: traits(f[keep[n]]) for n, f in F.items() if len(keep[n]) >= 4}
     pairs, L = [], list(T)
     for i, a in enumerate(L):
