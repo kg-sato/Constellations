@@ -796,7 +796,7 @@ task.delay(12, function()
 end)
 
 -- data: Title, Icon, Tiles = { { Icon, Text, Color, Count = a number the money tile counts up to } }; opts: Calm, Alive (fn -> bool).
-function CineUI.Pop(data, opts)
+local function pop(data, opts)
 	if not wide then
 		return
 	end
@@ -1060,6 +1060,18 @@ function CineUI.Pop(data, opts)
 	end
 	task.wait(0.32 + 0.05 * #cards)
 	root:Destroy()
+end
+
+function CineUI.Pop(data, opts)
+	local ok, err = pcall(pop, data, opts)
+	if not ok then
+		-- its sky and its click catcher must not stay over the game
+		local left = wide and wide:FindFirstChild("Pop")
+		if left then
+			left:Destroy()
+		end
+		error(err, 0)
+	end
 end
 
 return CineUI
