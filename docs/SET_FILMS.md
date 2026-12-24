@@ -49,7 +49,7 @@ shell (heredocs, python), with LF line ends.
 ## 3. The toolbox
 
 **Set space.** The set's 0, 0, 0 is the middle; +X right, +Y up, his look and a model's front go to -Z. `w.P(x, y, z)` = the world point,
-`w.Space` = the CFrame. The engine draws nothing much farther than 1600 studs from the lens. In `Shots` a Vector3 is in set space, a function
+`w.Space` = the CFrame. The engine draws nothing much farther than 1600 studs from the lens. In `Shots` a Vector3 is in set space, a function Weak graphics levels draw only 500, 800 or 1,200 studs far: whatever the picture needs stands nearer than 500.
 must return a WORLD point.
 
 **w** (the world): `Set` (what Build returned), `Folder`, `Data.Tier`, `Short`, `Calm` (Reduced Motion), `Me` (him), `FX`, `Film` (its `.T` = scene second),

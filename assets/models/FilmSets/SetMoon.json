@@ -1,0 +1,528 @@
+{
+ "pack": "Moon",
+ "models": {
+  "MoonShard": {
+   "parts": {
+    "MoonShard": {
+     "tris": 52,
+     "centre": [
+      0.125,
+      7.5,
+      0.0
+     ],
+     "size": [
+      6.55,
+      15.0,
+      3.1
+     ],
+     "glow": false
+    },
+    "MoonShard_GlowEdge": {
+     "tris": 72,
+     "centre": [
+      0.1256,
+      7.3705,
+      0.0
+     ],
+     "size": [
+      4.8151,
+      11.9031,
+      3.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 124
+  },
+  "MoonBud": {
+   "parts": {
+    "MoonBud": {
+     "tris": 1092,
+     "centre": [
+      0.0,
+      1.3993,
+      0.0
+     ],
+     "size": [
+      2.6443,
+      3.4354,
+      2.6443
+     ],
+     "glow": false
+    },
+    "MoonBud_GlowEdge": {
+     "tris": 1512,
+     "centre": [
+      0.0,
+      1.3775,
+      0.0
+     ],
+     "size": [
+      2.6746,
+      3.1599,
+      2.6746
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2604
+  },
+  "MoonSpireA": {
+   "parts": {
+    "MoonSpireA": {
+     "tris": 414,
+     "centre": [
+      0.7323,
+      8.7531,
+      -0.1722
+     ],
+     "size": [
+      15.183,
+      24.409,
+      7.4233
+     ],
+     "glow": false
+    }
+   },
+   "tris": 414
+  },
+  "MoonSpireB": {
+   "parts": {
+    "MoonSpireB": {
+     "tris": 414,
+     "centre": [
+      -1.6354,
+      5.008,
+      1.5377
+     ],
+     "size": [
+      12.7333,
+      16.7616,
+      8.4095
+     ],
+     "glow": false
+    }
+   },
+   "tris": 414
+  },
+  "MoonSpireC": {
+   "parts": {
+    "MoonSpireC": {
+     "tris": 414,
+     "centre": [
+      0.7616,
+      1.6779,
+      0.7785
+     ],
+     "size": [
+      6.7154,
+      9.6155,
+      4.2882
+     ],
+     "glow": false
+    }
+   },
+   "tris": 414
+  },
+  "MoonMirror": {
+   "parts": {
+    "MoonMirror_TintPane": {
+     "tris": 44,
+     "centre": [
+      0.454,
+      -0.008,
+      -2.2
+     ],
+     "size": [
+      17.9253,
+      29.4155,
+      0.5
+     ],
+     "glow": false
+    },
+    "MoonMirror": {
+     "tris": 156,
+     "centre": [
+      0.4525,
+      0.25,
+      3.7
+     ],
+     "size": [
+      23.711,
+      37.5,
+      13.8
+     ],
+     "glow": false
+    },
+    "MoonMirror_GlowEdge": {
+     "tris": 36,
+     "centre": [
+      0.453,
+      0.1535,
+      -3.235
+     ],
+     "size": [
+      21.5466,
+      34.4756,
+      0.13
+     ],
+     "glow": true
+    }
+   },
+   "tris": 236
+  },
+  "MoonPane": {
+   "parts": {
+    "MoonPane_TintPane": {
+     "tris": 44,
+     "centre": [
+      0.188,
+      0.0151,
+      0.0
+     ],
+     "size": [
+      7.8498,
+      12.9677,
+      0.3
+     ],
+     "glow": false
+    },
+    "MoonPane": {
+     "tris": 72,
+     "centre": [
+      0.1875,
+      0.105,
+      0.0
+     ],
+     "size": [
+      9.825,
+      15.75,
+      1.9
+     ],
+     "glow": false
+    }
+   },
+   "tris": 116
+  },
+  "MoonFloor": {
+   "parts": {
+    "MoonFloor": {
+     "tris": 9196,
+     "centre": [
+      0.0,
+      -1.3562,
+      0.0
+     ],
+     "size": [
+      250.0,
+      7.2876,
+      250.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 9196
+  },
+  "MoonVeins": {
+   "parts": {
+    "MoonVeins_GlowV8": {
+     "tris": 144,
+     "centre": [
+      -4.1942,
+      -0.785,
+      -1.9802
+     ],
+     "size": [
+      160.7361,
+      1.33,
+      172.414
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV7": {
+     "tris": 204,
+     "centre": [
+      1.1427,
+      -0.785,
+      -1.1957
+     ],
+     "size": [
+      144.7361,
+      1.33,
+      157.0699
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV6": {
+     "tris": 228,
+     "centre": [
+      -4.2066,
+      -0.785,
+      -1.6226
+     ],
+     "size": [
+      119.5765,
+      1.33,
+      137.3394
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV5": {
+     "tris": 216,
+     "centre": [
+      -0.9235,
+      -0.785,
+      0.4774
+     ],
+     "size": [
+      104.5677,
+      1.33,
+      112.4788
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV4": {
+     "tris": 228,
+     "centre": [
+      0.3151,
+      -0.785,
+      -6.1005
+     ],
+     "size": [
+      76.6278,
+      1.33,
+      97.5115
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV3": {
+     "tris": 216,
+     "centre": [
+      0.8973,
+      -0.785,
+      0.117
+     ],
+     "size": [
+      65.2073,
+      1.33,
+      75.3899
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV2": {
+     "tris": 204,
+     "centre": [
+      -0.4509,
+      -0.785,
+      1.0844
+     ],
+     "size": [
+      40.7208,
+      1.33,
+      50.2978
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV1": {
+     "tris": 96,
+     "centre": [
+      1.0058,
+      -0.785,
+      0.3267
+     ],
+     "size": [
+      20.9186,
+      1.33,
+      25.8068
+     ],
+     "glow": true
+    },
+    "MoonVeins_GlowV9": {
+     "tris": 204,
+     "centre": [
+      -2.9715,
+      -0.785,
+      -2.0442
+     ],
+     "size": [
+      194.478,
+      1.33,
+      209.8522
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1740
+  },
+  "MoonRim": {
+   "parts": {
+    "MoonRim": {
+     "tris": 2322,
+     "centre": [
+      -69.1855,
+      16.6459,
+      -129.5281
+     ],
+     "size": [
+      161.7599,
+      44.8716,
+      137.3185
+     ],
+     "glow": false
+    },
+    "MoonRim_WallB": {
+     "tris": 2471,
+     "centre": [
+      77.58,
+      18.0598,
+      -125.8453
+     ],
+     "size": [
+      174.6601,
+      47.8784,
+      139.617
+     ],
+     "glow": false
+    },
+    "MoonRim_WallL": {
+     "tris": 2268,
+     "centre": [
+      -136.6438,
+      22.6367,
+      -27.4402
+     ],
+     "size": [
+      129.5455,
+      56.6801,
+      194.0644
+     ],
+     "glow": false
+    },
+    "MoonRim_WallR": {
+     "tris": 2522,
+     "centre": [
+      137.4083,
+      23.298,
+      -11.5301
+     ],
+     "size": [
+      122.0838,
+      58.0377,
+      196.6817
+     ],
+     "glow": false
+    }
+   },
+   "tris": 9583
+  },
+  "MoonPlain": {
+   "parts": {
+    "MoonPlain": {
+     "tris": 4290,
+     "centre": [
+      0.0,
+      -9.25,
+      0.0
+     ],
+     "size": [
+      1720.0,
+      25.5,
+      1720.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 4290
+  },
+  "MoonHillA": {
+   "parts": {
+    "MoonHillA": {
+     "tris": 595,
+     "centre": [
+      0.2194,
+      36.8713,
+      9.1936
+     ],
+     "size": [
+      155.6335,
+      92.4067,
+      65.5536
+     ],
+     "glow": false
+    }
+   },
+   "tris": 595
+  },
+  "MoonHillB": {
+   "parts": {
+    "MoonHillB": {
+     "tris": 433,
+     "centre": [
+      0.6434,
+      20.2957,
+      4.8701
+     ],
+     "size": [
+      138.0355,
+      60.3786,
+      60.8661
+     ],
+     "glow": false
+    }
+   },
+   "tris": 433
+  },
+  "MoonRock": {
+   "parts": {
+    "MoonRock": {
+     "tris": 279,
+     "centre": [
+      0.5741,
+      0.5168,
+      1.5892
+     ],
+     "size": [
+      17.7417,
+      17.5993,
+      12.9219
+     ],
+     "glow": false
+    }
+   },
+   "tris": 279
+  },
+  "MoonPlanet": {
+   "parts": {
+    "MoonPlanet": {
+     "tris": 6224,
+     "centre": [
+      -0.2013,
+      0.0684,
+      92.6165
+     ],
+     "size": [
+      481.3062,
+      489.0985,
+      311.2962
+     ],
+     "glow": false
+    },
+    "MoonPlanet_Cloud": {
+     "tris": 864,
+     "centre": [
+      7.198,
+      -0.861,
+      149.36
+     ],
+     "size": [
+      504.0867,
+      485.8378,
+      241.319
+     ],
+     "glow": false
+    }
+   },
+   "tris": 7088
+  }
+ }
+}
