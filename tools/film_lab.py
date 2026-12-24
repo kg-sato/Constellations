@@ -16,6 +16,8 @@ event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, 
 known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
 greet = what follows every pet reveal (Pets/WakeReveal): the wind takes the other clouds, the saved pet's greeting, the way home; from the reveal's
 last pictures on. With _v<n>, _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _r, _k (a click in the greeting).
+cover, with _v1 to _v4 = the block clouds that close and open (UI/CloudCover, straight from disk, beside the running one).
+bag and bag3 (three pets), with _v1 to _v4 = a saved pet's way into the Pets button (UI/PetToBag, from disk).
 hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
@@ -154,6 +156,10 @@ def flight_of(name):
 
 def case_of(name):
     name = re.sub(r"_v\d", "", name)
+    if name == "cover":
+        return {"Cover": 1}
+    if name in ("bag", "bag3"):
+        return {"Bag": 3 if name == "bag3" else 1}
     if flight_of(name):
         return {"Flight": flight_of(name)}
     if greet_of(name):
@@ -387,6 +393,49 @@ def play_greet(name, st):
     return [str(clip), "[" + " ".join(f"{b:.2f}" for _, b in shots) + "]", str(clip.with_suffix(".jpg"))]
 
 
+def play_cover(name, st):
+    src = (CINE.parent / "UI" / "CloudCover.luau").read_text(encoding="utf-8").replace('"CloudCover", 53', '"CloudCoverLab", 90').replace("CloudKeep", "CloudKeepLab").replace("53 end", "90 end")
+    way = re.search(r"_v(\d)", name)
+    lawn()
+    studio.run(LP + f"p:SetAttribute('QACover', {way[1] if way else 'nil'}) "
+               f"local cs = p.PlayerScripts:FindFirstChild('CloudCover', true) local m = Instance.new('ModuleScript') m.Name = 'CloudCoverLab' m.Source = {studio.lstr(src)} m.Parent = cs.Parent "
+               "local C = require(m) C.Close(0.3) task.wait(0.4) C.Open(0.3) task.wait(1.6) return 1", "Client")  # its pictures are there
+    review_play.front()
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    studio.run(C.PERF, "Client")
+    out = C.last(LP + "local m = p.PlayerScripts:FindFirstChild('CloudCoverLab', true) local C = require(m) task.wait(0.4) local g = p.PlayerGui.CloudCoverLab C.Close(0.55) local at = os.clock() task.wait(0.6) "
+                 "C.Open(0.8) task.wait(1.6) local on = g.Enabled m:Destroy() g:Destroy() local k = p.PlayerGui:FindFirstChild('CloudKeepLab') if k then k:Destroy() end p:SetAttribute('QACover', nil) return 'still on: ' .. tostring(on)")
+    perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    print("CASE", name, "began", out, "\n ", perf[:900], flush=True)
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if m:
+        shutil.copyfile(m[1].replace("\\\\", "\\"), OUT / f"{ARGS[0]}_{DEV}_{name}.mp4")
+    return None
+
+
+def play_bag(name, st):
+    src = (CINE.parent / "UI" / "PetToBag.luau").read_text(encoding="utf-8").replace('"PetToBag", 14', '"PetToBagLab", 14')
+    way, pets = re.search(r"_v(\d)", name), [("CloudPuppy", "Rare", "Normal"), ("GoldenRobin", "Epic", "Huge"), ("MoonRabbit", "Legendary", "Normal")][:case_of(name)["Bag"]]
+    lawn()
+    studio.run(LP + "for _ = 1, 40 do if p:GetAttribute('UIModalOpen') ~= true then break end task.wait(0.25) end return 1", "Client")
+    review_play.front()
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    out = C.last(LP + f"p:SetAttribute('QABag', {way[1] if way else 'nil'}) local real = p.PlayerScripts:FindFirstChild('PetToBag', true) local m = Instance.new('ModuleScript') m.Name = 'PetToBagLab' m.Source = {studio.lstr(src)} m.Parent = real.Parent "
+                 "local S = require(real.Parent.Parent:WaitForChild('ClientState')) local ev, owned = Instance.new('BindableEvent'), {} "
+                 "local fake = { Profile = { OwnedPets = owned }, Signals = { ProfileChanged = ev.Event }, PlaySfx = S.PlaySfx } require(m).Mount(p.PlayerGui, { State = fake, Cell = function() return p.PlayerGui:FindFirstChild('PetsCell', true) end, Ready = function() return true end }) task.wait(0.4) "
+                 + " ".join(f"owned['lab{i}'] = {{ SpeciesId = '{sp}', Rarity = '{rar}', SizeTier = '{size}', MutMod = 'None' }}" for i, (sp, rar, size) in enumerate(pets))
+                 + " ev:Fire() local g, seen = p.PlayerGui.PetToBagLab, {} for _ = 1, 38 do task.wait(0.1) for _, c in g:GetChildren() do seen[c.Name] = (seen[c.Name] or 0) + 1 end end local left = #g:GetChildren() local o = {} for k, n in seen do table.insert(o, k .. ' ' .. n) end m:Destroy() g:Destroy() p:SetAttribute('QABag', nil) return 'seen: ' .. table.concat(o, ', ') .. ' | calm ' .. tostring(require(game:GetService('ReplicatedStorage').Shared.UI.UITheme).Motion.reduced) .. ' data ' .. tostring(p:GetAttribute('DataLoaded')) .. ' | left on the screen: ' .. left")
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    print("CASE", name, "began", out, flush=True)
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if m:
+        shutil.copyfile(m[1].replace("\\\\", "\\"), OUT / f"{ARGS[0]}_{DEV}_{name}.mp4")
+    return None
+
+
 def play_flight(name, st):
     """a film of the stage Cine/FlightFilm: it tells its name (FilmName) and its shots (FilmLog) itself"""
     kind, which, more = flight_of(name)
@@ -497,6 +546,10 @@ def play_reveal(name, st):
 def play(name, st):
     way = re.search(r"_v(\d)", name)  # which of a film's versions (they take turns in the game): the film reads QAFilmWay
     studio.run(LP + f"p:SetAttribute('QAFilmWay', {way[1] if way else 'nil'}) return 1", "Client")
+    if case_of(name) == {"Cover": 1}:
+        return play_cover(name, st)
+    if re.match(r"bag3?(_|$)", name):
+        return play_bag(name, st)
     if flight_of(name):
         return play_flight(name, st)
     if greet_of(name):
@@ -570,7 +623,7 @@ def inside():
             made.append(play(name, st))
         rows = [x for x in studio.call("get_console_output", {}).splitlines() if x.strip()]
         rows = rows[max((i for i, x in enumerate(rows) if "[LAB] job" in x), default=0) + 1:]
-        bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
+        bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[PetToBag\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
         print("errors and warnings", len(bad), *bad[-14:], sep="\n  ", flush=True)
         SESSION.write_text(json.dumps(st))
         waiting = [f.name for f in sorted(QUEUE.glob("*")) if time.time() - f.stat().st_mtime < 30] if QUEUE.exists() else []
