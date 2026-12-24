@@ -942,7 +942,7 @@ function RevealFilm.Seam()
 		return
 	end
 	local lp = Players.LocalPlayer
-	local run, device = 0, FXKit.DeviceScale
+	local run, device, calm = 0, FXKit.DeviceScale, nil :: boolean? -- calm: the player's own Reduced Motion while a test has set another
 	lp:GetAttributeChangedSignal("QARevealFilm"):Connect(function()
 		run += 1
 		local mine = run
@@ -954,6 +954,9 @@ function RevealFilm.Seam()
 			Cut.SetHud(true)
 			State.SetFlightState("Hub")
 			lp:SetAttribute("RevealFilmState", "")
+			if calm ~= nil then
+				State.Settings.ReducedMotion, calm = calm, nil
+			end
 		end
 		local ok, q = pcall(function()
 			return HttpService:JSONDecode(lp:GetAttribute("QARevealFilm") :: any)
@@ -963,6 +966,7 @@ function RevealFilm.Seam()
 			return
 		end
 		if q.Calm ~= nil then -- the tool's own commands run beside the game's modules and cannot reach its settings
+			calm = if calm == nil then State.Settings.ReducedMotion == true else calm
 			State.Settings.ReducedMotion = q.Calm == true
 		end
 		if q.Fast ~= nil then
