@@ -24,10 +24,12 @@ part="": the painted mesh <Model>. "Glow...": <Model>_Glow..., Neon in the game,
 white, the film sets its colour. Any other name: painted, a mesh of its own, so the film can move or hide it (Sets.Parts(model, name)); its pivot is the
 model's. T.Set(name, loose=True): the parts come apart in the film, so what lies inside another part stays and none shades another.
 A mesh may have 20,000 triangles; a set should stay under 60,000 in view."""
+import msvcrt
 import os
 import pickle
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
@@ -192,11 +194,25 @@ def show(pack, name, meshes, zoom=1.0):
 FFMPEG = os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe")
 
 
+def turn():
+    """two builds at a time are what this PC has room for beside Studio; Windows gives the slot back when the process ends"""
+    slots = [open(os.path.join(TMP, f"slot{i}.lock"), "w") for i in range(2)]
+    while True:
+        for f in slots:
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                return f
+            except OSError:
+                pass
+        time.sleep(1)
+
+
 def run(pack):
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     only = [n for a in args if a.startswith("only=") for n in a[5:].split(",")]
     assert set(only) <= set(MODELS), f"no such model: {set(only) - set(MODELS)}"
     os.makedirs(TMP, exist_ok=True)
+    slot = turn()  # noqa: F841  held until the process ends
     keep = os.path.join(TMP, f"{pack}.pkl")
     had = pickle.load(open(keep, "rb")) if os.path.exists(keep) else {}
     done = {}

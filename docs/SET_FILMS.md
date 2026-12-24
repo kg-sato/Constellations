@@ -230,6 +230,7 @@ the lens travels along; Mm 20 to 28 wide, 35 action, 65 to 85 faces, 80 to 135 f
 - A flash may be 0.3 strong at most and never twice in a second.
 - Parts of your own: Anchored, CanCollide, CanQuery, CanTouch, CastShadow all set. Make them in `Build`, move them in `Step`; nothing new every frame.
 - `ghost` bugs: a model is out of sight with `Parent = nil`, a part with Transparency 1. Hide what a shot does not need: it costs time on phones.
+- His mirror image (`Twin`) is not cut off at the edge of a pane: a pane that mirrors him must be larger in the picture than he with his open wings (about 18 x 12 studs), or have something solid round it.
 - Bodies ride on `me.Feet`; if feet float or sink, set `me.Grounded` right (true = on the ground).
 
 ## 6. The films
