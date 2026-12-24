@@ -6,12 +6,11 @@
 -- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's stack. A white Luck row on top (HUDController writes it and
 -- hangs the odds button and the salute buff chip on it), then Wing Power and Stardust, each with Snipe's "x2" tag right
 -- after its number: Wing Power "x4" while Overdrive runs, Stardust "x2" with the gift pass.
--- 2026-12-23 (owner: "Its also hard to see the cash you have on the UI itself"): green letters on green grass, the last of three
--- equal rows. The money is the first row now, half as high again, on a solid plate that hugs its number (the owner on 2026-12-22, on
--- the Sky Tree's: "way too wide").
+-- 2026-12-23 (owner: "Its also hard to see the cash you have on the UI itself"): the money is the first row. In the evening (owner:
+-- "Remove the backghround for the cash and make sure everything in that corner is the same size"): no plate, and all rows as high as
+-- the three together allowed before (0.063 of the screen; they were 0.078, 0.052 and 0.052).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
@@ -23,11 +22,10 @@ Currency.Gained = Signal.new() -- (attributeName, amount) every positive change 
 
 -- layout units (desktop); touch multiplies by Soft (12-08: 0.062 tall read heavy). Day 15: Snipe's numbers are 0.043 of the
 -- screen height and ours measured 0.028 in the side by side, so the desktop rows grow 0.05 -> 0.064
--- Day 16: Snipe's row pitch (A_541: rows 0.06 apart, numbers 0.043 tall) -> 0.052 rows with a 0.0066 gap; touch
--- multiplies by min(Soft, 1.3). PILL_W = Snipe's tag width (its height is 0.032 of the screen = 0.62 of a row).
-local ROW_H, ROW_W, GAP = 0.052, 0.36, 0.0066
-local CASH_H, CASH_TEXT, CASH_END = 0.078, 0.86, 0.018 -- the money's plate, its number's share of that, the room after the number
-local PILL_W = 0.049
+-- Day 16: Snipe's row pitch (A_541: rows 0.06 apart, numbers 0.043 tall) with a 0.0066 gap; touch multiplies by
+-- min(Soft, 1.3). PILL_W = Snipe's tag width (its height is 0.62 of a row).
+local ROW_H, ROW_W, GAP = 0.063, 0.36, 0.0066
+local PILL_W, TRAIL = 0.059, 0.03 -- TRAIL = from a number to the tag after it, a share of the row's width
 local FLOAT_EVERY = 1.5
 
 local OD_MULT = "x" .. tostring(EventsConfig.Overdrive.WingPowerMult)
@@ -80,12 +78,11 @@ local function floatGain(row)
 	row.Pending = 0
 	-- 2026-12-22: a gain stands right after its own number (and its tag) and lifts within the row; it used to start a row
 	-- higher and further right, over whatever the number above it was
-	local x = l.Position.X.Scale - l.Size.X.Scale / 2 + UITheme.wide((row.Def.Prefix or "") .. UITheme.fmtShort(row.Value), row.High * l.Size.Y.Scale) / ROW_W + row.Gap + 0.01
-	local k = ROW_H / row.High -- as big beside every row
+	local x = l.Position.X.Scale - l.Size.X.Scale / 2 + UITheme.wide((row.Def.Prefix or "") .. UITheme.fmtShort(row.Value), ROW_H * l.Size.Y.Scale) / ROW_W + TRAIL + 0.01
 	if row.Pill.Visible then
 		x += row.Pill.Size.X.Scale + 0.02
 	end
-	UITheme.floatUp(row.Frame, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.6, 0.78 * k), Position = UDim2.fromScale(x + 0.3, 0.5 + 0.12 * k), Rise = 0.42 * k, ZIndex = 12 })
+	UITheme.floatUp(row.Frame, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.6, 0.66), Position = UDim2.fromScale(x + 0.3, 0.6), Rise = 0.36, ZIndex = 12 })
 end
 
 local function bind(row)
@@ -144,12 +141,11 @@ function Currency.Mount(parent)
 	-- Day 16: the Luck row on top (white, no attribute of its own here); Layout places every row
 	local lf, li, ll = UITheme.iconLabel(cluster, "icon_luck", { Name = "Luck", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "x1", Glow = true, Stroke = 0.16, ZIndex = 3 })
 	luck = { Frame = lf, Icon = li, Label = ll }
-	trail(lf, ll, 0.03)
+	trail(lf, ll, TRAIL)
 	for i, def in ROWS do
-		local high = if def.Attr == "Stardust" then CASH_H else ROW_H
 		local f, icon, label = UITheme.iconLabel(cluster, def.Icon, {
 			Name = def.Attr,
-			Ratio = ROW_W / high,
+			Ratio = ROW_W / ROW_H,
 			IconScale = 1.22, -- UI-01: Tap Simulator REBORN's icons stand taller than its numbers (was 0.95)
 			Text = "0",
 			Color = def.Color,
@@ -157,33 +153,12 @@ function Currency.Mount(parent)
 			Stroke = 0.16,
 			ZIndex = 3,
 		})
-		local gap = 0.03
-		if high == CASH_H then
-			label.Size = UDim2.fromScale(label.Size.X.Scale, CASH_TEXT)
-			gap += CASH_END / ROW_W
-			local plate = UITheme.hudTile(UITheme.frame(f, { Name = "Plate", Anchor = Vector2.new(0, 0.5), AnchorReason = "grows right with the number", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0.5, 1), ZIndex = 0 })) -- (under UI/TierMoments' pulse, which opens round the number)
-			UITheme.corner(plate, 0.5)
-			local wide = 0
-			local function fit()
-				local a = f.AbsoluteSize.X
-				if a > 0 then
-					local to = 1 - label.Size.X.Scale + UITheme.words(label).X / a + CASH_END / ROW_W
-					if math.abs(to - wide) * a > 1 then -- a counting number's digits are not all as wide: it glides after them
-						wide = to
-						TweenService:Create(plate, TweenInfo.new(if UITheme.Motion and UITheme.Motion.reduced then 0 else 0.15), { Size = UDim2.fromScale(to, 1) }):Play()
-					end
-				end
-			end
-			UITheme.onWords(label, fit)
-			f:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-			fit()
-		end
 		-- Day 16: Snipe's tag (purple while Overdrive runs, gold with the gift pass), shown by bind. Label 0.92 tall:
 		-- on a 20:9 phone that is ~13 px, over the 12 px text floor
-		local pill = UITheme.pill(f, { Name = "Mult", Kind = def.Kind, Size = UDim2.fromScale(PILL_W / ROW_W, 0.62 * ROW_H / high), Text = "", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 0.92), TextStroke = 0.12, ZIndex = 4, Visible = false })
+		local pill = UITheme.pill(f, { Name = "Mult", Kind = def.Kind, Size = UDim2.fromScale(PILL_W / ROW_W, 0.62), Text = "", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 0.92), TextStroke = 0.12, ZIndex = 4, Visible = false })
 		pill:SetAttribute("Trail", true)
-		trail(f, label, gap)
-		local row = { Def = def, Frame = f, Icon = icon, Label = label, Pill = pill, High = high, Gap = gap, Value = nil, Pending = 0, LastFloat = 0 }
+		trail(f, label, TRAIL)
+		local row = { Def = def, Frame = f, Icon = icon, Label = label, Pill = pill, Value = nil, Pending = 0, LastFloat = 0 }
 		rows[i] = row
 	end
 	if Players.LocalPlayer then
@@ -203,10 +178,9 @@ function Currency.Layout(mt, x, y, anchor, noLuck)
 	local k = if mt.Touch then math.min(mt.Soft, 1.3) else 1
 	local list = if noLuck then { rows[2], rows[1] } else { rows[2], luck, rows[1] }
 	luck.Frame.Visible = not noLuck
-	local total = CASH_H + GAP + (#list - 1) * (ROW_H + GAP) -- (twice the gap under the plate: the icons stand taller than their rows)
-	UITheme.placeU(rows[2].Frame, ROW_W, total, ROW_W / 2, CASH_H / 2, ROW_W, CASH_H)
-	for i = 2, #list do
-		UITheme.placeU(list[i].Frame, ROW_W, total, ROW_W / 2, total - (#list - i) * (ROW_H + GAP) - ROW_H / 2, ROW_W, ROW_H)
+	local total = #list * (ROW_H + GAP) - GAP
+	for i, r in list do
+		UITheme.placeU(r.Frame, ROW_W, total, ROW_W / 2, (i - 1) * (ROW_H + GAP) + ROW_H / 2, ROW_W, ROW_H)
 	end
 	cluster.AnchorPoint = anchor or Vector2.new(0, 1)
 	cluster.Size = UDim2.fromScale(ROW_W * k, total * k)
