@@ -200,6 +200,12 @@ def begin():
     return st
 
 
+def lawn():
+    """an arrival or a take-off filmed before leaves him at the launch pad with its bar open, where no film of the hub and no reveal begins"""
+    studio.run("local c = game:GetService('Players'):GetPlayers()[1].Character local r = c and c:FindFirstChild('HumanoidRootPart') if r and (r.Position * Vector3.new(1, 0, 1) "
+               "- Vector3.new(60, 0, -60)).Magnitude > 12 then c:PivotTo(CFrame.new(60, 6, -60)) task.wait(1.2) end return 1", "Server")
+
+
 def play_land(name, st):
     """an arrival: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
     z = land_of(name)
@@ -266,6 +272,7 @@ def click(name):
 
 def play_fall(name, st):
     f = fall_of(name)
+    lawn()
     studio.run(LP + f"p:SetAttribute('QAFallOpening', {f['o']}) p:SetAttribute('QAFallEnding', {f['e']}) p:SetAttribute('QAFallFight', {f['f']}) p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QAFallFrom', "
                + ("'End'" if f["part"] == "end" else "nil") + f") p:SetAttribute('QACalm', {'true' if f.get('r') else 'nil'}) workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {f['z']}) task.wait(2.5) return 1", "Client")
     review_play.front()
@@ -363,16 +370,25 @@ def play_flight(name, st):
 
 def play_reveal(name, st):
     q, part, skip = reveal_of(name)
+    lawn()
     studio.run(LP + f"p:SetAttribute('QARevealFrom', {chr(39) + 'hero' + chr(39) if part == 'end' else 'nil'}) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     t0, marks, state = time.time(), [], ""
     studio.run(C.PERF, "Client")
-    studio.run(LP + SHOTS.replace("__MARK__", "RevealFilmShot") + f"p:SetAttribute('QARevealFilm', '') task.wait(0.3) p:SetAttribute('QARevealFilm', '{json.dumps(q)}') return 1", "Client")
-    while time.time() - t0 < 28:
+    go = LP + SHOTS.replace("__MARK__", "RevealFilmShot") + f"p:SetAttribute('QARevealFilm', '') task.wait(0.3) p:SetAttribute('QARevealFilm', '{json.dumps(q)}') return 1"
+    studio.run(go, "Client")
+    again = 1
+    while time.time() - t0 < 32:
         raw = C.last(LP + "return tostring(p:GetAttribute('RevealFilmState')) .. '|' .. tostring(p:GetAttribute('QAShots'))")
         state, marks = raw.split("|")[0], [x.split("=")[0] for x in raw.split("|")[-1].split() if "=" in x]
-        if marks and skip and time.time() - t0 > 6:
+        if not marks and time.time() - t0 > 7 * (2 - again):
+            if not again:
+                break
+            print("  did not begin: once more", name, state, studio.run(LP + "local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') return tostring(p:GetAttribute('ActiveState')) .. ' ' .. tostring(r and r.Position)", "Client")[-80:], flush=True)
+            again = 0
+            studio.run(go, "Client")
+        if marks and skip and time.time() - t0 > 6 + 7 * (1 - again):
             skip = False
             click(name)
         if state == "done" or marks and (marks[-1] == "end" or part == "ramp" and marks[-1].startswith("world")):
@@ -407,9 +423,7 @@ def play(name, st):
     if fall_of(name):
         return play_fall(name, st)
     q = json.dumps(case_of(name))
-    # an arrival or a take-off filmed before leaves him at the launch pad, where no film of the hub begins
-    studio.run("local c = game:GetService('Players'):GetPlayers()[1].Character local r = c and c:FindFirstChild('HumanoidRootPart') if r and (r.Position * Vector3.new(1, 0, 1) "
-               "- Vector3.new(60, 0, -60)).Magnitude > 12 then c:PivotTo(CFrame.new(60, 6, -60)) task.wait(0.8) end return 1", "Server")
+    lawn()
     studio.run(LP + "p:SetAttribute('QACineFresh', true) return 1", "Client")
     if name.endswith("_r"):
         studio.run(LP + "p:SetAttribute('QAReduced', true) return 1", "Client")
@@ -418,7 +432,7 @@ def play(name, st):
     t0 = time.time()
     studio.run(C.PERF, "Client")
     studio.run(LP + f"p:SetAttribute('QACineMarks', '') p:SetAttribute('QAFilm', '') p:SetAttribute('QACine', '') task.wait(0.1) p:SetAttribute('QACine', {q!r}) return 1", "Client")
-    began, t1 = False, t0
+    began, t1, skip = False, t0, name.endswith("_k")
     while time.time() - t0 < 75:
         s = studio.run(LP + "return '<' .. tostring(p:GetAttribute('CineState')) .. '>'", "Client")
         on = "<>" not in s and "<nil>" not in s
@@ -426,11 +440,9 @@ def play(name, st):
             began, t1 = True, time.time()
         elif began and not on or not began and time.time() - t0 > 12:
             break
-        if began and name.endswith("_k") and time.time() - t1 > 3:
-            name_, name = name, name[:-2]
-            x, y = studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X / 2, v.Y * 0.4)", "Client").split()[-2:]
-            studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(x), "y": int(y)}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
-            print("  clicked to skip", name_, flush=True)
+        if began and skip and time.time() - t1 > 3:
+            skip = False
+            click(name)
         time.sleep(0.3)
     raw = C.last(LP + "task.wait(0.3) p:SetAttribute('QAReduced', nil) local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') local h = p.Character:FindFirstChildOfClass('Humanoid') "
                  "return string.format('film=[%s] marks=%s cam=%s walk=%s at=%s left in the world: %s', tostring(p:GetAttribute('QAFilm')), tostring(p:GetAttribute('QACineMarks')), workspace.CurrentCamera.CameraType.Name, "

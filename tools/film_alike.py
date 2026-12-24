@@ -1,5 +1,6 @@
 """film_alike (2026-12-23): which cutscenes look too much like one another? The owner: "Make sure that if there are alot of cutscenes, they are all unique".
     python -P tools/film_alike.py [part of a clip's name ...] [top=12] [out=qa/lab/alike.jpg]     the pairs of films whose pictures are nearest to each other
+    python -P tools/film_alike.py --wall [part of a clip's name ...] [n=8] [out=qa/lab/wall.jpg]   one row a film: its pictures from the first to the last
     python -P tools/film_alike.py --moves                                                          body moves that more than three films use
 It reads the clips of tools/film_lab.py (qa/lab/*.mp4; the newest PC clip of each case, _s _r _k and other devices left out unless named), two pictures a second without the
 black bars. A picture is compared by where its light and its edges lie (what one sees as "the same shot") and by its colours. Two clips' likeness = the mean of the best matches
@@ -74,15 +75,43 @@ def far(a, b):  # every picture of a against every one of b
     return d
 
 
-def main():
+def one(clip, at, size):
+    raw = subprocess.run([FF, "-v", "error", "-ss", f"{max(0, at):.2f}", "-i", str(clip), "-frames:v", "1", "-vf", f"crop=iw:ih*0.74:0:ih*0.1,scale={size[0]}:{size[1]}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    return Image.frombytes("RGB", size, raw) if len(raw) == size[0] * size[1] * 3 else Image.new("RGB", size)
+
+
+def wall():
+    clips, n, size = chosen(), int(OPTS.get("n", 8)), (int(OPTS.get("w", 240)), int(OPTS.get("w", 240)) * 5 // 12)
+    clips = {k: c for k, c in clips.items() if c.with_suffix(".json").exists()}
+    jobs = [(c, a + 0.7 + (b - a - 1.6) * i / (n - 1), size) for c in clips.values() for a, b in [span(c)] for i in range(n)]  # from the parting of the clouds on
+    with ThreadPoolExecutor(6) as ex:
+        pics = list(ex.map(lambda j: one(*j), jobs))
+    sheet = Image.new("RGB", (size[0] * n, (size[1] + 14) * len(clips)), (12, 12, 16))
+    draw = ImageDraw.Draw(sheet)
+    for r, (name, c) in enumerate(clips.items()):
+        a, b = span(c)
+        draw.text((4, r * (size[1] + 14) + 1), f"{name}   {b - a + 0.65:.1f} s", fill=(255, 220, 90))
+        for i in range(n):
+            sheet.paste(pics[r * n + i], (i * size[0], r * (size[1] + 14) + 14))
+    out = ROOT / OPTS.get("out", "qa/lab/wall.jpg")
+    sheet.save(out, quality=84)
+    print("wall", out, sheet.size, *clips)
+
+
+def chosen():
     clips = {}
     for c in sorted(LAB.glob("*.mp4"), key=lambda c: c.stat().st_mtime):
         m = re.fullmatch(r"([a-z0-9]+)_((?:pc|phone|ipad|mac|ultrawide)_\w+?x\d+)_(.+)", c.stem)
-        if not m or (NAMES and not any(n in c.stem for n in NAMES)):
+        if not m or (NAMES and not any(n == c.stem or n in c.stem and not (LAB / f"{n}.mp4").exists() for n in NAMES)):
             continue
         if not NAMES and (m[2] != "pc_16x9" or re.search(r"_(s|r|k|Reduced)$", m[3])):
             continue
         clips[f"{m[3]} {m[2]}" if NAMES else m[3]] = c
+    return clips
+
+
+def main():
+    clips = chosen()
     print(len(clips), "films:", " ".join(clips))
     with ThreadPoolExecutor(4) as pool_:
         F = dict(zip(clips, pool_.map(frames, clips.values())))
@@ -107,8 +136,7 @@ def main():
 
     def picture(n, i):  # the picture of that half second, sharper than the ones compared
         if (n, i) not in big:
-            raw = subprocess.run([FF, "-v", "error", "-ss", f"{keep[n][i] / 2 + 0.1:.2f}", "-i", str(clips[n]), "-frames:v", "1", "-vf", f"crop=iw:ih*0.74:0:ih*0.1,scale={tw}:{th}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-            big[n, i] = Image.frombytes("RGB", (tw, th), raw) if len(raw) == tw * th * 3 else Image.new("RGB", (tw, th))
+            big[n, i] = one(clips[n], keep[n][i] / 2 + 0.1, (tw, th))
         return big[n, i]
 
     for r, (near, a, b, d) in enumerate(pairs[:top]):
@@ -127,4 +155,4 @@ def main():
 
 
 if __name__ == "__main__":
-    moves() if "--moves" in sys.argv else main()
+    moves() if "--moves" in sys.argv else wall() if "--wall" in sys.argv else main()
