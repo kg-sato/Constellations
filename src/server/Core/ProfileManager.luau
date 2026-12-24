@@ -55,6 +55,7 @@ local SNAPSHOT_KEYS = {
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
+	"Snowflakes", "FrostGift", "FrostBought", "GodLuck",
 	"Offline", -- not a save field: what the time away pays (OfflineServer.Offer)
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
@@ -66,6 +67,7 @@ end
 local DATA_ATTRIBUTES = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
 	"OverdriveCharge", "OverdriveRemaining", "PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "FtueStep",
+	"GodLuck", -- every client sees the potion's glow on its drinker
 }
 
 -- Safe defaults set on PlayerAdded (only where still nil, so another system's earlier write is kept). Fail-closed
@@ -75,13 +77,13 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
 	OverdriveCharge = 0, OverdriveRemaining = 0, EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
 	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
-	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false,
+	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false, GodLuck = 0,
 }
 
 -- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
 local MAP_FIELDS = {
 	"OwnedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
-	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts", "WorkshopFxOff", "Bundles",
+	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts", "WorkshopFxOff", "Bundles", "FrostBought",
 }
 
 -- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
@@ -265,6 +267,8 @@ local function sanitize(data: any): number
 	data.PetUidCounter = math.floor(data.PetUidCounter)
 	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
 	data.Landings = math.floor(data.Landings)
+	data.Snowflakes = math.floor(data.Snowflakes)
+	data.GodLuck = math.min(math.floor(data.GodLuck), 1)
 
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])

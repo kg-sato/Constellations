@@ -83,6 +83,14 @@ return {
 	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)
 	MoneyBoostExpiresUnix = 0, -- 15-min 2x Money (Developer Product MoneyBoost15, ShopConfig.MoneyBoost)
 
+	-- Frostfall (EventsConfig.Frost, FrostServer)
+	Snowflakes = 0,
+	FrostCycle = 0, -- the visit of Boreas (FrostState.Cycle) FrostEarned counts for
+	FrostEarned = 0, -- Snowflakes this visit's flights paid
+	FrostGift = 0, -- the visit whose free gift was taken last
+	FrostBought = {}, -- [reward Id] = the visit it was bought in last
+	GodLuck = 0, -- Olympus Potions drunk and not used by a rescue yet (0 or 1)
+
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)
 }

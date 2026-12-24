@@ -306,6 +306,41 @@ local okAll, err = pcall(function()
 		end
 		check("mutation chances sum 1, event " .. tostring(ev), math.abs(sum - 1) < 1e-9, tostring(sum))
 	end
+	-- Frostfall (docs/FROSTFALL.md): the clock, the potion's odds, Boreas' three modifiers, how often a reward can be had
+	local F, day1 = EventsConfig.Frost, 1767283200
+	local function at(sec, start)
+		return EventsConfig.FrostState(day1 + sec, start or day1)
+	end
+	local first, sixth = at(0), at(5 * 1800 + 299)
+	check("frostfall: 14 days, 5 minutes every half hour, never without a start", not at(-1).Live and first.Active and sixth.Active and sixth.Cycle == first.Cycle + 5
+		and not at(5 * 1800 + 300).Active and at(5 * 1800 + 300).NextAt == day1 + 6 * 1800 and at(14 * 86400 - 1).Live and not at(14 * 86400).Live and not at(0, 0).Live)
+	check("frostfall: a visit reward is back next visit, a season one next season", EventsConfig.FrostHad({ Once = "Visit" }, first.Cycle, first) and not EventsConfig.FrostHad({ Once = "Visit" }, first.Cycle, sixth)
+		and EventsConfig.FrostHad({ Once = "Season" }, first.Cycle, sixth) and not EventsConfig.FrostHad({ Once = "Season" }, first.Cycle - 1, sixth) and not EventsConfig.FrostHad({}, first.Cycle, first)
+		and not EventsConfig.FrostHad({ Once = "Season" }, nil, first))
+	for zone = 1, #ZonesConfig.List do
+		local sum, low, plain, secret = 0, 99, 0, 0
+		for _, r in LuckMath.GodTable(zone, F.LuckMult) do
+			sum, low = sum + r.chance, math.min(low, PetsConfig.Rarities[r.rarity].Tier)
+			secret += if r.rarity == "Secret" then r.chance else 0
+		end
+		for _, r in LuckMath.GetZoneTable(zone, 1) do
+			plain += if r.rarity == "Secret" then r.chance else 0
+		end
+		check("olympus potion, section " .. zone, math.abs(sum - 1) < 1e-9 and low >= PetsConfig.Rarities.Mythic.Tier and math.abs(secret - math.min(1, plain * F.LuckMult)) < 1e-9, string.format("Secret %.1f %%", secret * 100))
+	end
+	local boreas, seenMods, modRng = LuckMath.MutationChance("None", "Frost"), {}, Random.new(7)
+	for _, v in PetsConfig.Variants do
+		boreas += LuckMath.MutationChance(v.Id, "Frost")
+	end
+	for _, id in { "Flurry", "Blizzard", "Borealis" } do
+		boreas += LuckMath.MutationChance(id, "Frost")
+	end
+	for _ = 1, 4000 do
+		local id = LuckMath.EventMod(modRng, "Frost")
+		seenMods[id] = (seenMods[id] or 0) + 1
+	end
+	check("frostfall: his modifiers' chances sum 1, and every one is rolled by its share", math.abs(boreas - 1) < 1e-9 and math.abs(LuckMath.MutationChance("Flurry", "Frost") - 0.21) < 1e-9
+		and LuckMath.MutationChance("Flurry") == 0 and LuckMath.MutationChance("Flurry", "Storm") == 0 and math.abs(seenMods.Flurry / 4000 - 0.7) < 0.03 and math.abs(seenMods.Borealis / 4000 - 0.05) < 0.015)
 	check("luck raises Secret chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)

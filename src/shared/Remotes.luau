@@ -59,7 +59,7 @@ Remotes.HubActions = {
 	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyLevel = true,
 	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, PlaceBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
-	ChooseRescue = true, WorkshopBuy = true, WorkshopFx = true,
+	ChooseRescue = true, WorkshopBuy = true, WorkshopFx = true, FrostGift = true, FrostBuy = true,
 } :: { [string]: boolean }
 
 local FOLDER = "Remotes"

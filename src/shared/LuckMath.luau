@@ -128,6 +128,32 @@ function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: n
 	return rates
 end
 
+-- The Olympus Potion (EventsConfig.Frost.LuckMult): every rarity of the section gets `mult` times its true chance, the rarest
+-- first, each out of what the rarer ones left. x1,000: a Mythic for sure and 1 in 10 a Secret in sections 1-4, 2 in 9 in 5-8,
+-- always a Secret in 9-12, where the true chance is 1 in 733.
+function LuckMath.GodTable(zoneId: number, mult: number): { Rate }
+	local true_: { [string]: number } = {}
+	local rates = LuckMath.GetZoneTable(zoneId, 1)
+	for _, r in rates do
+		true_[r.rarity] = (true_[r.rarity] or 0) + r.chance
+	end
+	local left, take = 1, {} :: { [string]: number }
+	for i = #ORDER, 1, -1 do
+		local rarity = ORDER[i]
+		if true_[rarity] then
+			take[rarity] = math.min(true_[rarity] * mult, left)
+			left -= take[rarity]
+		end
+	end
+	local out: { Rate } = {}
+	for _, r in rates do
+		if take[r.rarity] > 0 then
+			table.insert(out, { speciesId = r.speciesId, rarity = r.rarity, chance = take[r.rarity] * r.chance / true_[r.rarity] })
+		end
+	end
+	return out
+end
+
 -- Eggs roll from the same zone table.
 LuckMath.GetEggTable = LuckMath.GetZoneTable
 
@@ -156,11 +182,30 @@ function LuckMath.RollSize(rng: Random): (string, number, number)
 	return "Normal", 1, 1
 end
 
+-- what each event's modifier roll can give: its own mutation, or its Mods by their Share (Boreas has three)
+local EVENT_MODS: { [string]: { { Id: string, Share: number } } } = {}
+for _, e in EventsConfig.Major do
+	EVENT_MODS[e.Id] = e.Mods or { { Id = e.Id, Share = 1 } }
+end
+
+-- One of an event's modifiers, by Share.
+function LuckMath.EventMod(rng: Random, event: string): string
+	local mods = EVENT_MODS[event]
+	local x = rng:NextNumber()
+	for _, m in mods do
+		x -= m.Share
+		if x < 0 then
+			return m.Id
+		end
+	end
+	return mods[#mods].Id
+end
+
 -- activeEvent = EventsConfig.Major[i].Id or nil. Returns mutation id: the event mutation if it rolls, else a
 -- PetsConfig.Variants recolour, else "None".
 function LuckMath.RollMutation(rng: Random, activeEvent: string?): string
-	if activeEvent and PetsConfig.Mutations[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
-		return activeEvent
+	if activeEvent and EVENT_MODS[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
+		return LuckMath.EventMod(rng, activeEvent)
 	end
 	local x = rng:NextNumber()
 	local acc = 0
@@ -181,9 +226,12 @@ end
 
 -- The same two steps as RollMutation: the active event's mutation first, then the recolours from what is left.
 function LuckMath.MutationChance(mut: string, activeEvent: string?): number
-	local q = if activeEvent and PetsConfig.Mutations[activeEvent] then EventsConfig.ModifierRollChance else 0
-	if q > 0 and mut == activeEvent then
-		return q
+	local mods = if activeEvent then EVENT_MODS[activeEvent] else nil
+	local q = if mods then EventsConfig.ModifierRollChance else 0
+	for _, m in mods or {} do
+		if m.Id == mut then
+			return q * m.Share
+		end
 	end
 	local none = 1
 	for _, v in PetsConfig.Variants do

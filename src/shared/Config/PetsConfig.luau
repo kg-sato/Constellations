@@ -153,6 +153,10 @@ PetsConfig.Mutations = {
 	Solar = { Shown = 4, Name = "Solar", IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
 	Storm = { Shown = 6, Name = "Storm", IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
 	Eclipse = { Shown = 10, Name = "Eclipse", IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
+	-- Boreas' three, only while Frostfall runs (EventsConfig.Frost, 2026-12-24)
+	Flurry = { Shown = 4, Name = "Flurry", IncomeMult = 5, StatMult = 1.4, Color = Color3.fromRGB(205, 224, 255) },
+	Blizzard = { Shown = 7, Name = "Blizzard", IncomeMult = 10, StatMult = 1.7, Color = Color3.fromRGB(70, 160, 255) },
+	Borealis = { Shown = 10, Name = "Borealis", IncomeMult = 25, StatMult = 2.1, Color = Color3.fromRGB(80, 255, 190) },
 	-- Variants (added 2026-12-07 on the user's request): recolours of the same model, rolled on every hatch.
 	-- Day 13 (owner: more and stronger modifiers): six steps, each clearly stronger. The saved ids Golden / Rainbow /
 	-- Cosmic stay, and none of them got weaker.

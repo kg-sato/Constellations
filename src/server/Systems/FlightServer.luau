@@ -117,6 +117,7 @@ type Run = {
 	BonusS: number, -- Day 21: studs the dash bursts add on top of MaxSpeed x time (the reach formulas allow them)
 	DashUntil: number, -- Day 21: os.clock() the running dash ends (0 = none yet)
 	RingStardust: number, -- Day 21: Money the golden rings paid this flight
+	Frost: boolean, -- 2026-12-24: launched while Boreas was here (EventsConfig.Frost): it pays and rolls as his even if he has left
 	GlideS: number, -- Wing Workshop: the glide-out's studs (glideSeconds x MaxSpeed x GLIDE_PACE), part of BaseMaxS
 	GlideUntil: number?, -- os.clock() the glide-out must be over by, once the client reports stamina 0
 }
@@ -513,7 +514,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		local first = (run.Intro or paid) and type(data) == "table" and data.IntroDone == false
 		if first or paid then
 			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, run.RunLuck + surgeLuck, run.RunId,
-				if first then STARTER_PET else nil, forced)
+				if first then STARTER_PET else nil, forced, run.Frost)
 			offer = if okO and type(masked) == "table" then masked else nil
 		end
 	else
@@ -532,6 +533,10 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 	end
 
+	local okF, flakes = false, 0
+	if paid then
+		okF, flakes = call("FrostServer", "Land", player, run.Frost, run.Pickups)
+	end
 	local totalStardust = landingStardust + run.PickupStardust + run.RingStardust -- Day 21: the rings' Money in the summary
 	local runsDone = (sessionRuns[player] or 0) + 1
 	sessionRuns[player] = runsDone
@@ -552,6 +557,7 @@ local function land(player: Player, run: Run, claimedS: number)
 			PickupStardust = run.PickupStardust,
 			RingStardust = run.RingStardust, -- Day 21: already paid ring by ring, part of Stardust
 			Boosts = boosts,
+			Snowflakes = if okF and num(flakes, 0) > 0 then flakes else nil, -- Frostfall (FrostServer.Land), paid already
 			PrevBest = prevBest, -- 2026-12-19: the after-fall summary's NEW BEST is FinalS above this
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
@@ -741,6 +747,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		BonusS = 0,
 		DashUntil = 0,
 		RingStardust = 0,
+		Frost = EventsConfig.FrostState(os.time()).Active,
 		GlideS = glideSeconds * maxSpeed * LuckMath.GLIDE_PACE,
 	}
 	runs[player] = run

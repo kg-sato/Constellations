@@ -1734,17 +1734,20 @@ function HubServer.Init(c: any)
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end
 	Players.PlayerRemoving:Connect(onLeave)
-	-- the bonus for time away (2026-12-23) works on this module's rates, levels and tick, and ServerBootstrap's frozen ORDER
-	-- does not list it: loaded here, and the hub goes on without it when it fails
-	local okOffline, err = pcall(function()
-		local m = require(script.Parent:FindFirstChild("OfflineServer") :: ModuleScript) :: any
-		c.Modules.OfflineServer = m
-		m.Init(c)
-		offline = m
-	end)
-	if not okOffline then
-		warn("[HubServer] OfflineServer failed to load: " .. tostring(err))
+	-- the bonus for time away (2026-12-23) works on this module's rates, levels and tick, Frostfall (2026-12-24) on its actions, and
+	-- ServerBootstrap's frozen ORDER lists neither: loaded here, and the hub goes on without one that fails
+	for _, name in { "OfflineServer", "FrostServer" } do
+		local okLoad, err = pcall(function()
+			local m = require(script.Parent:FindFirstChild(name) :: ModuleScript) :: any
+			c.Modules[name] = m
+			m.Init(c)
+		end)
+		if not okLoad then
+			c.Modules[name] = nil
+			warn("[HubServer] " .. name .. " failed to load: " .. tostring(err))
+		end
 	end
+	offline = c.Modules.OfflineServer
 	-- Studio-only QA hook (IsStudio is false on live servers): ServerStorage attribute TestWing = "<tier>:<wingPower>[:<stardust>]"
 	-- gives the first player those wings and that Wing Power, so the coordinator can test and film Sections 3-6.
 	if game:GetService("RunService"):IsStudio() and pm then

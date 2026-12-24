@@ -59,7 +59,7 @@ local MAX_MULTI_PET_TIER = 4
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
 local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
-local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits" }
+local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits", "GodLuck" }
 local RESCUE: any = PetsConfig.Rescue
 local SLOTS: number = RESCUE.Slots
 -- A pick names its slots as whole numbers. RemoteValidator lets only strings through in a payload array, so a client
@@ -180,6 +180,19 @@ local function rollOne(zone: number, luck: number, base: { any }, want: number, 
 	return {
 		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
 		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = #rates < #base,
+	}
+end
+
+-- The Olympus Potion's pet (EventsConfig.Frost.LuckMult): the species from LuckMath.GodTable, size and modifier as ever. Its odds
+-- are those of an ordinary roll, so the banners tell the server how rare it is.
+local function rollGod(zone: number, base: { any }, event: string?): any
+	local rate = LuckMath.Roll(LuckMath.GodTable(zone, EventsConfig.Frost.LuckMult), rng)
+	local sizeTier = LuckMath.RollSize(rng)
+	local mutMod = LuckMath.RollMutation(rng, event)
+	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
+	return {
+		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
+		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = false, God = true,
 	}
 end
 
@@ -327,7 +340,7 @@ function PetGachaServer.NewOffer(runId: string, zone: number, rolled: { any }, m
 		list[i] = {
 			SpeciesId = c.SpeciesId, Rarity = c.Rarity, SizeTier = c.SizeTier, MutMod = c.MutMod,
 			Scale = (PetsConfig.Sizes[c.SizeTier] or PetsConfig.Sizes.Normal).Scale,
-			Chance = c.Chance, OneIn = c.OneIn, Guaranteed = c.Guaranteed == true,
+			Chance = c.Chance, OneIn = c.OneIn, Guaranteed = c.Guaranteed == true, God = c.God == true,
 		}
 	end
 	return {
@@ -346,7 +359,8 @@ function PetGachaServer.MaskOffer(offer: Offer): Info
 		-- glow show its pet's real rarity colour, so the tier rides along; the "1 in N" teaser is gone. Day 21's species
 		-- stays for the pet's black shape inside the cloud.
 		local rar = PetsConfig.Rarities[c.Rarity] or PetsConfig.Rarities.Common
-		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, Tier = rar.Tier }
+		-- God (2026-12-24): the one the Olympus Potion rolled, so that the player can see which it is
+		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, Tier = rar.Tier, God = c.God or nil }
 	end
 	return {
 		Phase = "Offer", RunId = offer.RunId, MaxPicks = offer.MaxPicks, SaveAllOffered = offer.SaveAllOffered,
@@ -486,6 +500,12 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 			-- taken here, in the step that saves the pets, so a crash between the landing and the choice cannot cost it
 			data.SaveAllCredits = math.max(0, data.SaveAllCredits - 1)
 		end
+		for _, c in offer.Candidates do
+			if c.God then -- the potion as well
+				data.GodLuck = 0
+				player:SetAttribute("GodLuck", 0)
+			end
+		end
 		if offer.Tutorial then
 			data.IntroDone = true -- with the pet, in one save: a profile gets its first rescue once (as FlightServer.grantStarter)
 		end
@@ -504,15 +524,16 @@ end
 -- with a landing's odds (luck, event, the profile's guaranteed tier and pity: read, not changed), keeps them for this
 -- run and returns the masked offer for the client, or nil when there is no profile to roll for. starterId: the first
 -- landing's tutorial offer (one pick, no Save All). forced: FlightServer's Studio-only TestRoll list, which takes the
--- first slots as it is.
-function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: number, runId: string, starterId: string?, forced: { any }?): Info?
+-- first slots as it is. frost: a flight that began while Boreas was here rolls his modifiers after he has left too. A drunk
+-- Olympus Potion (GodLuck) rolls one of the three.
+function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: number, runId: string, starterId: string?, forced: { any }?, frost: boolean?): Info?
 	if not pm or type(zoneId) ~= "number" or zoneId ~= zoneId or type(runId) ~= "string" then
 		return nil
 	end
 	-- lookups that may yield come first, so nothing yields between reading the save and keeping the offer
 	local multiPet = callOptional("MonetizationServer", "HasPass", player, "MultiPet") == true
 	local luck = math.clamp(pm.RecomputeLuck(player) + positive(extraLuck), 1, EventsConfig.LuckCap)
-	local event = activeEvent()
+	local event = activeEvent() or (if frost then "Frost" else nil)
 	local data = pm.GetData(player)
 	if not data then
 		return nil
@@ -532,6 +553,9 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 		end
 		pityCount = if PetsConfig.Rarities[c.Rarity].Tier >= PetsConfig.RareTier(zone) then 0 else math.min(pityCount + 1, EventsConfig.PityMax)
 		list[i] = c
+	end
+	if data.GodLuck > 0 and not tutorial and not (forced and forced[SLOTS]) then
+		list[SLOTS] = rollGod(zone, base, event)
 	end
 	if not forced then
 		rng:Shuffle(list) -- or the guaranteed, the pity or the starter pet would always be the first silhouette
@@ -684,6 +708,19 @@ function PetGachaServer.GrantPet(player: Player, speciesId: string, sizeTier: st
 	end
 	finish(player, data, b, GRANT_KEYS)
 	return pet
+end
+
+-- Frostfall's frozen pet (FrostServer): one roll of the best section at the player's luck, always with one of Boreas' three
+-- modifiers. It was paid for with Snowflakes, so it is saved as a bought one is: never auto-deleted, into a full bag too.
+function PetGachaServer.GrantFrozen(player: Player): RolledPet?
+	local data = pm and pm.GetData(player)
+	if not data then
+		return nil
+	end
+	local zone = math.clamp(math.floor(data.BestZone), 1, ZONE_COUNT)
+	local luck = math.clamp(pm.RecomputeLuck(player), 1, EventsConfig.LuckCap)
+	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
+	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, LuckMath.EventMod(rng, "Frost"), true)
 end
 
 function PetGachaServer.Init(c: any)

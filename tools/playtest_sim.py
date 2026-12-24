@@ -1,7 +1,7 @@
 """Coordinator only, Studio open in Edit (no Play): plays many fake players through the real config in a few seconds and
 prints when they reach each upgrade, where nothing happens for too long (walls), and what comes too fast (skips).
     python tools/playtest_sim.py [minutes=60] [players=30] [--set "<luau that edits C.Pets / C.Wings / C.Zones / C.Shop / C.Events / C.Workshop>"]
-                                 [--skill casual|average|keen|trainer] [--save name] [--workshop [--seeds 1000,5000,9000]]
+                                 [--skill casual|average|keen|trainer] [--save name] [--frost] [--workshop [--seeds 1000,5000,9000]]
 --workshop plays the same players without and with the Wing Workshop, prints its checks and writes qa/workshop_sim.md.
 The rules are in tools/gates/econ_sim.luau. tools/playtest_bot.py is the slow, real one: it plays the live game."""
 import argparse, datetime, json, pathlib, re, statistics as st, sys
@@ -32,13 +32,13 @@ def lua(v):
     return str(v)
 
 
-def simulate(minutes=60, players=30, override="", late="", skills=None, freebies=True, seed=1000, step=5, workshop=False):
+def simulate(minutes=60, players=30, override="", late="", skills=None, freebies=True, seed=1000, step=5, workshop=False, frost=False):
     src = (ROOT / "tools" / "gates" / "econ_sim.luau").read_text(encoding="utf-8")
     data = {}
     for skill in skills or SKILLS:
         for first in range(0, players, BATCH):  # player k still plays seed + k
             opt = dict(TIMES, minutes=minutes, players=min(BATCH, players - first), freebies=freebies, seed=seed + first,
-                       curveStep=step, workshop=workshop, skills={skill: SKILLS[skill]})
+                       curveStep=step, workshop=workshop, frost=frost, skills={skill: SKILLS[skill]})
             out = studio.run(src.replace("= OPTIONS --", "= " + lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\t" + override + "\n", 1).replace("\tLATE\n", "\t" + late + "\n", 1))
             m = re.search(r"SIM (\{.*\})", out, re.S)
             if not m:
@@ -197,11 +197,12 @@ if __name__ == "__main__":
     ap.add_argument("--skill", action="append")
     ap.add_argument("--save")
     ap.add_argument("--workshop", action="store_true")
+    ap.add_argument("--frost", action="store_true")  # Frostfall is on (docs/FROSTFALL.md)
     ap.add_argument("--seeds", default="1000")  # --workshop: comma list, each seed its own players
     a = ap.parse_args()
     if a.workshop:
         sys.exit(workshop(a.minutes, a.players, a.set, a.late, a.skill, tuple(int(x) for x in a.seeds.split(","))))
-    d = simulate(a.minutes, a.players, a.set, a.late, a.skill)
+    d = simulate(a.minutes, a.players, a.set, a.late, a.skill, frost=a.frost)
     if a.save:
         p = ROOT / "qa" / "playtest" / f"{a.save}.json"
         p.parent.mkdir(parents=True, exist_ok=True)

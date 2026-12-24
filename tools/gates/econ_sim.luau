@@ -69,6 +69,11 @@ local function play(seed, skill)
 	local surgeZone, surgeEnd, nextSurge = nil, 0, 30
 	local major, majorEnd, nextMajor = nil, 0, rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
 	local flights, trainWant = 0, 0
+	-- Frostfall (OPT.frost; FrostServer): Boreas' visits, their Snowflakes, and every 300 of them drunk as an Olympus Potion
+	local F, shift, flakes, visit, paid, god = Events.Frost, if OPT.frost then rng:NextInteger(0, Events.Frost.CycleSeconds - 1) else 0, 0, -1, 0, false
+	local function frosty()
+		return OPT.frost and (t + shift) % F.CycleSeconds < F.ActiveSeconds
+	end
 	local levels = {} -- ShopConfig.Ladders: key -> level bought
 	local lv, spent, tiers = { WingSize = 0, TopSpeed = 0, Glide = 0 }, 0, {} -- Wing Workshop levels, Wing Power spent there
 	local function mark(name, kind)
@@ -296,6 +301,7 @@ local function play(seed, skill)
 		pass(OPT.padSeconds)
 		-- flight
 		flights += 1
+		local frost, claims = frosty(), 0
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
@@ -305,6 +311,7 @@ local function play(seed, skill)
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
 			if it.Kind == "Ring" and it.S <= reach and rng:NextNumber() < ringP then
 				reach = math.min(hard - glideS, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
+				claims += 1
 			end
 		end
 		for _, cl in Spawn.StormClouds() do
@@ -314,6 +321,7 @@ local function play(seed, skill)
 		end
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
 			if it.Kind == "Pickup" and it.S <= reach and rng:NextNumber() < pickP then
+				claims += 1
 				if it.Effect == "RunLuck" then
 					runLuck += it.Amount
 				else
@@ -352,6 +360,20 @@ local function play(seed, skill)
 		-- pets
 		local luck = math.clamp(luckNow() + runLuck + (if surge then Events.Surge.LuckAdd else 0), 1, Events.LuckCap)
 		local event = if t < majorEnd and major then major.Id else nil
+		if frost or frosty() then
+			event = "Frost"
+			local v = math.floor((t + shift) / F.CycleSeconds)
+			if v ~= visit then
+				visit, paid = v, 0
+				flakes += F.Snow.Gift
+			end
+			local n = math.min(F.Snow.PerRun + F.Snow.PerClaim * math.min(claims, F.Snow.MaxClaims), F.Snow.MaxPerVisit - paid)
+			flakes, paid = flakes + n, paid + n
+		end
+		if flakes >= F.Rewards[1].Price then
+			flakes, god = flakes - F.Rewards[1].Price, true
+			mark("potion", "luck")
+		end
 		local longest = 0
 		local base = Luck.GetZoneTable(z, luck)
 		for i = 1, multi do
@@ -361,7 +383,8 @@ local function play(seed, skill)
 			if #rates == 0 then
 				rates = base
 			end
-			local r = Luck.Roll(rates, rng)
+			local r = Luck.Roll(if god then Luck.GodTable(z, F.LuckMult) else rates, rng)
+			god = false
 			local tier = TIER[r.rarity]
 			if tier >= minTier then
 				minTier = 0

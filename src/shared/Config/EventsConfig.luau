@@ -1,6 +1,7 @@
 --!strict
 -- EventsConfig (FROZEN CONTRACT, Wave 0): 3-min Reachable Surge, 15-30 min Major Sky Events, Creator Rewards 480s/660s
 -- personal boosts, Overdrive, Daily Streak, Island Chests, Rested Bonus, Salute. GDD sections 2 + 6.
+local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
 local EventsConfig = {}
 
@@ -9,16 +10,67 @@ local EventsConfig = {}
 EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, StardustMult = 2, Ref = "REF-171" }
 
 -- Major Sky Events: one every 15..30 min, lasting DurationSeconds. While active: +LuckAdd luck for everyone and each rolled
--- pet has ModifierRollChance to get the event mutation (PetsConfig.Mutations[Id]).
+-- pet has ModifierRollChance to get the event mutation (PetsConfig.Mutations[Id]; Frost: one of its Mods, by Share).
+-- Frost is Boreas, Frostfall's half-hour visit (EventsConfig.Frost below): never drawn (Weight 0), EventServer starts it by the clock.
 EventsConfig.MajorIntervalMin = 15 * 60
 EventsConfig.MajorIntervalMax = 30 * 60
 EventsConfig.MajorDurationSeconds = 180
 EventsConfig.ModifierRollChance = 0.30 -- owner, 2026-12-23: "increase odds for other mutations" (was 0.20)
 EventsConfig.Major = {
+	{ Id = "Frost", Name = "BOREAS", Mult = 25, LuckAdd = 0, Color = Color3.fromRGB(110, 205, 255), Weight = 0,
+		Mods = { { Id = "Borealis", Share = 0.05 }, { Id = "Blizzard", Share = 0.25 }, { Id = "Flurry", Share = 0.7 } } },
 	{ Id = "Solar", Name = "SOLAR FLARE", Mult = 6, LuckAdd = 0.25, Sky = "REF-022", Shader = "REF-164", Color = Color3.fromRGB(255, 170, 40), Weight = 50 },
 	{ Id = "Storm", Name = "ZEUS STORM", Mult = 12, LuckAdd = 0.40, Sky = "REF-023", Shader = "REF-165", Color = Color3.fromRGB(60, 220, 255), Weight = 35 },
 	{ Id = "Eclipse", Name = "ECLIPSE", Mult = 30, LuckAdd = 0.60, Sky = "REF-024", Shader = "REF-166", Color = Color3.fromRGB(140, 60, 220), Weight = 15 },
 }
+
+-- FROSTFALL, the limited event (owner, 2026-12-24: "a 2 week limited event with rewards", one of them "something similar to
+-- the heavenly potion in sols rng which dramatically boosts the games luck", and "a event that occurs every 30 min because of
+-- the LTM"; docs/FROSTFALL.md). For Days days from StartUnix, Boreas, the winged god of the north wind, comes to every server at
+-- every full and half hour (UTC) and stays ActiveSeconds. A flight that starts or lands while he is there pays Snowflakes
+-- (PerRun, PerClaim more for each ring or pickup up to MaxClaims, at most MaxPerVisit a visit) and can give one of his three
+-- modifiers. Every visit brings one free gift, and the Snowflakes buy the Rewards. They are never sold for Robux: the potion and
+-- the frozen pet are random items.
+EventsConfig.Frost = {
+	Name = "FROSTFALL",
+	StartUnix = 0, -- the one number that starts the two weeks (UTC seconds, e.g. 1767283200 = 1 Jan 2026 16:00); 0 = not yet
+	Days = 14,
+	CycleSeconds = 1800, ActiveSeconds = 300,
+	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
+	LuckMult = 1000, -- the Olympus Potion: the next rescue holds one pet rolled with this many times the section's true odds
+	Rewards = { -- HubAction "FrostBuy" { Id }. Once = "Season" or "Visit": how often it can be had
+		{ Id = "Olympus", Name = "Olympus Potion", Price = 300 },
+		{ Id = "Mammoth", Name = "Frost Mammoth", Price = 1500, Pet = "FrostMammoth", Once = "Season" },
+		{ Id = "Frozen", Name = "Frozen Pet", Price = 100 }, -- a pet of the best section, always with one of the three modifiers
+		{ Id = "Luck", Name = "2x Luck", Price = 40, Minutes = 10, Once = "Visit" },
+	},
+}
+
+-- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
+-- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). In Studio the event always runs,
+-- and the workspace attribute FrostShift (seconds) moves its clock.
+function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonEnds: number }
+	local F = EventsConfig.Frost
+	local from, shift = start or F.StartUnix, 0
+	if IS_STUDIO and not start then
+		from = if from > 0 then from else now - now % 86400
+		shift = tonumber(workspace:GetAttribute("FrostShift")) or 0
+	end
+	local cycle = math.floor((now + shift) / F.CycleSeconds)
+	local starts, seasonEnds = cycle * F.CycleSeconds - shift, from + F.Days * 86400
+	local live = from > 0 and now >= from and now < seasonEnds
+	return {
+		Live = live, Cycle = cycle, Active = live and now < starts + F.ActiveSeconds,
+		StartsAt = starts, EndsAt = starts + F.ActiveSeconds, NextAt = starts + F.CycleSeconds, SeasonEnds = seasonEnds,
+	}
+end
+
+-- Whether a player had a reward as often as it can be had. bought = the save's FrostBought[reward.Id], state = FrostState.
+function EventsConfig.FrostHad(reward: any, bought: any, state: any): boolean
+	local at, F = tonumber(bought) or 0, EventsConfig.Frost
+	return (reward.Once == "Visit" and at == state.Cycle)
+		or (reward.Once == "Season" and at >= math.floor((state.SeasonEnds - F.Days * 86400) / F.CycleSeconds))
+end
 
 -- Creator Rewards curve: personal "Lucky Gust" boosts at these session seconds (GDD 6A: minute 7-8 and minute 11).
 EventsConfig.PersonalBoosts = {

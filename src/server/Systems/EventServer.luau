@@ -7,6 +7,9 @@
 -- MajorDurationSeconds: +LuckAdd luck for everyone (RecomputeLuck asks LuckFor(player, 0)) and the event mutation
 -- chance on every roll (PetGachaServer asks ActiveMajor). StartMajor(id?, seconds?) serves the Server Sky Event
 -- product: it stacks onto a running event instead of replacing it.
+-- Frostfall (EventsConfig.Frost, 2026-12-24): Boreas is the event "Frost", started by the clock at every full and half hour of its
+-- season. An event that runs then waits and goes on when he leaves, and so does one bought during his visit; none of the drawn
+-- ones begins so late that he would cut it short.
 -- Creator Rewards curve: EventsConfig.PersonalBoosts at 480 s / 660 s of session time (Runtime.PersonalBoost*).
 -- WorldEventUpdate goes to every player on each change and to each player on join. One 1 Hz loop, no per-frame work;
 -- LuckFor / ActiveMajor are plain reads that never yield.
@@ -42,6 +45,7 @@ local nextSurge = 0 -- unix
 local major: any = nil -- the running EventsConfig.Major entry
 local majorEnds = 0 -- unix
 local nextMajor = 0 -- unix
+local held: { Event: any, Seconds: number }? = nil -- the event that waits until Boreas has left
 local joinedAt: { [Player]: number } = {} -- os.clock() at join = session start
 local boostsGiven: { [Player]: number } = {} -- PersonalBoosts handed out so far (in order)
 local boostLive: { [Player]: boolean } = {} -- a personal boost was running at the last update (to announce its end)
@@ -51,6 +55,8 @@ local MAJOR_BY_ID: { [string]: any } = {}
 for _, e in EventsConfig.Major do
 	MAJOR_BY_ID[e.Id] = e
 end
+
+local FROST = MAJOR_BY_ID.Frost
 
 local function majorLive(): boolean
 	return major ~= nil and os.time() < majorEnds
@@ -169,12 +175,26 @@ local function tick()
 		nextSurge = now + SURGE.CycleSeconds
 		changed = true
 	end
-	if major and now >= majorEnds then
-		major = nil
-		nextMajor = now + majorInterval()
+	local frost = EventsConfig.FrostState(now)
+	if frost.Active and major ~= FROST then
+		if major and majorEnds > now then
+			held = { Event = major, Seconds = majorEnds - now }
+		end
+		major, majorEnds = FROST, frost.EndsAt
 		recomputeAll()
 		changed = true
-	elseif not major and now >= nextMajor then
+	elseif major and now >= majorEnds then
+		if major == FROST then
+			nextMajor = math.max(nextMajor, now + 120) -- one that had to wait for him does not come on his heels
+		else
+			nextMajor = now + majorInterval()
+		end
+		major = if held then held.Event else nil
+		majorEnds = now + (if held then held.Seconds else 0)
+		held = nil
+		recomputeAll()
+		changed = true
+	elseif not major and now >= nextMajor and not (frost.Live and frost.NextAt - now < EventsConfig.MajorDurationSeconds) then
 		major = pickMajor()
 		majorEnds = now + EventsConfig.MajorDurationSeconds
 		recomputeAll()
@@ -234,7 +254,12 @@ function EventServer.StartMajor(id: string?, seconds: number?): string
 	end
 	local now = os.time()
 	local wanted = if type(id) == "string" then MAJOR_BY_ID[id] else nil
-	if majorLive() and (wanted == nil or wanted == major) then
+	if majorLive() and major == FROST and wanted ~= FROST then -- his visit is not cut short: this one follows it
+		local waits = held
+		held = if waits and (wanted == nil or wanted == waits.Event) then { Event = waits.Event, Seconds = math.min(waits.Seconds + dur, MAX_MAJOR_SECONDS) }
+			else { Event = wanted or pickMajor(), Seconds = math.min(dur, MAX_MAJOR_SECONDS) }
+		return (held :: any).Event.Id
+	elseif majorLive() and (wanted == nil or wanted == major) then
 		majorEnds = math.min(majorEnds + dur, now + MAX_MAJOR_SECONDS)
 	else
 		major = wanted or pickMajor()
