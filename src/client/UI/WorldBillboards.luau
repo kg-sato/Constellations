@@ -82,7 +82,7 @@ local function partOf(sign)
 	return nil
 end
 
-local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, Index = true, SkyTree = true }
+local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, Index = true, SkyTree = true, FrostStall = true }
 
 local function classify(sign)
 	local own = sign:GetAttribute("Station")
@@ -217,6 +217,7 @@ local TITLE_PAINT = {
 	DailyChest = Color3.fromRGB(255, 110, 190),
 	Index = Color3.fromRGB(190, 130, 250),
 	SkyTree = "cash",
+	FrostStall = Color3.fromRGB(140, 222, 255),
 }
 local function tintTitle(sign, info)
 	local paint = TITLE_PAINT[info.Kind]
@@ -450,6 +451,8 @@ local function updateSign(sign, info, now)
 		setSign(sign, true, "PET INDEX", C.White, string.format("%d / %d found", found, #PetsConfig.List), C.Cyan)
 	elseif kind == "LaunchPad" then
 		setSign(sign, padSignOn(), "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
+	elseif kind == "FrostStall" then -- in the world only while Frostfall runs (EventServer)
+		setSign(sign, true, "FROSTFALL", C.White, "Snowflake rewards!", C.Cyan)
 	elseif kind == "SkyTree" then -- Day 23: the upgrade hut; how many upgrades the player can buy right now
 		local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
 		local ready, left = 0, 1
@@ -577,6 +580,8 @@ function WorldBillboards.Init(ctx, o)
 			open("Daily")
 		elseif station == "Index" and open then
 			open("Index")
+		elseif station == "FrostStall" and open then
+			open("Frost")
 		end
 	end)
 end

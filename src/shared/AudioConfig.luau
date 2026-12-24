@@ -601,6 +601,8 @@ AudioConfig.Films = {
 	GiantLaugh = { Id = id("139970464747320"), Group = "SFX", Volume = 0.75, MaxSeconds = 2.4 },
 	Hiccup = { Id = id("121584428782019"), Group = "SFX", Volume = 0.55, MaxSeconds = 0.4 },
 	Gulp = { Id = id("136606399773849"), Group = "SFX", Volume = 0.85, MaxSeconds = 0.5 },
+	CorkSqueak = { Id = id("115471814968217"), Group = "SFX", Volume = 0.3, MaxSeconds = 0.4 },
+	CorkPop = { Id = id("106986702609502"), Group = "SFX", Volume = 0.75, MaxSeconds = 0.3 },
 	Shutter = { Id = id("132567618896230"), Group = "SFX", Volume = 1.4, MaxSeconds = 0.2 },
 	BoyGiggle = { Id = id("86352752113153"), Group = "SFX", Volume = 0.31, MaxSeconds = 0.9 },
 	BiscuitCrunch = { Id = id("71664416793521"), Group = "SFX", Volume = 1.1, MaxSeconds = 0.8 },

@@ -913,5 +913,25 @@
   "file": "forge_bits.png",
   "name": "forge_bits",
   "use": "Forge window: what moves in front of its painting, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "icon_snowflake.png",
+  "name": "icon_snowflake",
+  "use": "Frostfall: the Snowflakes (tools/art/frost_props.py)"
+ },
+ {
+  "file": "icon_olympus.png",
+  "name": "icon_olympus",
+  "use": "Frostfall: the Olympus Potion"
+ },
+ {
+  "file": "icon_frozen.png",
+  "name": "icon_frozen",
+  "use": "Frostfall: a Frozen pet"
+ },
+ {
+  "file": "icon_frost.png",
+  "name": "icon_frost",
+  "use": "Frostfall: the event itself, Boreas blowing"
  }
 ]

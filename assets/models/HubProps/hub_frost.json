@@ -1,0 +1,207 @@
+{
+ "OlympusPotion": {
+  "tris": 2468,
+  "tris_per_object": {
+   "OlympusPotion": 1892,
+   "OlympusPotionGlow": 140,
+   "OlympusPotionCork": 96,
+   "OlympusPotionCorkWingL": 88,
+   "OlympusPotionCorkWingR": 88,
+   "OlympusPotionGlassGlow": 164
+  },
+  "size": [
+   2.3149,
+   2.2218,
+   1.333
+  ],
+  "objects": [
+   "OlympusPotion",
+   "OlympusPotionGlow",
+   "OlympusPotionCork",
+   "OlympusPotionCorkWingL",
+   "OlympusPotionCorkWingR",
+   "OlympusPotionGlassGlow"
+  ],
+  "centres": {
+   "OlympusPotion": [
+    -0.0,
+    0.883,
+    -0.0002
+   ],
+   "OlympusPotionGlow": [
+    -0.0,
+    0.585,
+    0.0
+   ],
+   "OlympusPotionCork": [
+    -0.0,
+    1.785,
+    0.0
+   ],
+   "OlympusPotionCorkWingL": [
+    0.3774,
+    1.9898,
+    0.0419
+   ],
+   "OlympusPotionCorkWingR": [
+    -0.3774,
+    1.9898,
+    0.0419
+   ],
+   "OlympusPotionGlassGlow": [
+    -0.0,
+    0.665,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   196,
+   60
+  ],
+  "bbox_min": [
+   -1.1575,
+   -0.02,
+   -0.6665
+  ],
+  "bbox_max": [
+   1.1575,
+   2.2018,
+   0.6665
+  ],
+  "stud": {
+   "OlympusPotion": false,
+   "OlympusPotionGlow": false,
+   "OlympusPotionCork": false,
+   "OlympusPotionCorkWingL": false,
+   "OlympusPotionCorkWingR": false,
+   "OlympusPotionGlassGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white",
+  "kinds": {
+   "OlympusPotionGlassGlow": "glass"
+  },
+  "glass": {
+   "OlympusPotionGlassGlow": [
+    255,
+    246,
+    214,
+    0.62
+   ]
+  }
+ },
+ "HubFrostSleigh": {
+  "tris": 11590,
+  "tris_per_object": {
+   "HubFrostSleigh": 9866,
+   "HubFrostSleighGlow": 140,
+   "HubFrostSleighWingL": 592,
+   "HubFrostSleighWingR": 592,
+   "HubFrostSleighArm": 208,
+   "HubFrostSleighGlassGlow": 164,
+   "HubFrostSleighIceGlow": 28
+  },
+  "size": [
+   10.0,
+   9.8496,
+   7.5
+  ],
+  "objects": [
+   "HubFrostSleigh",
+   "HubFrostSleighGlow",
+   "HubFrostSleighWingL",
+   "HubFrostSleighWingR",
+   "HubFrostSleighArm",
+   "HubFrostSleighGlassGlow",
+   "HubFrostSleighIceGlow"
+  ],
+  "centres": {
+   "HubFrostSleigh": [
+    -0.0,
+    4.8248,
+    2.25
+   ],
+   "HubFrostSleighGlow": [
+    0.35,
+    6.5483,
+    3.4
+   ],
+   "HubFrostSleighWingL": [
+    3.5648,
+    5.4847,
+    1.65
+   ],
+   "HubFrostSleighWingR": [
+    3.346,
+    5.4945,
+    5.15
+   ],
+   "HubFrostSleighArm": [
+    -4.0669,
+    7.072,
+    3.12
+   ],
+   "HubFrostSleighGlassGlow": [
+    0.35,
+    6.7067,
+    3.4
+   ],
+   "HubFrostSleighIceGlow": [
+    -3.72,
+    1.615,
+    0.74
+   ]
+  },
+  "glow_color": [
+   255,
+   196,
+   60
+  ],
+  "bbox_min": [
+   -5.0,
+   -0.1,
+   -1.5
+  ],
+  "bbox_max": [
+   5.0,
+   9.7496,
+   6.0
+  ],
+  "stud": {
+   "HubFrostSleigh": true,
+   "HubFrostSleighGlow": false,
+   "HubFrostSleighWingL": false,
+   "HubFrostSleighWingR": false,
+   "HubFrostSleighArm": false,
+   "HubFrostSleighGlassGlow": false,
+   "HubFrostSleighIceGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white",
+  "kinds": {
+   "HubFrostSleighGlassGlow": "glass",
+   "HubFrostSleighIceGlow": "glass"
+  },
+  "glass": {
+   "HubFrostSleighGlassGlow": [
+    255,
+    246,
+    214,
+    0.62
+   ],
+   "HubFrostSleighIceGlow": [
+    150,
+    214,
+    255,
+    0.42
+   ]
+  }
+ }
+}

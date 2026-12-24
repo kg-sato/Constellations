@@ -857,6 +857,8 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | FlameCatch | the Solar film: the tree catches fire | 1.3 s, -18.6 LUFS, -18.9 on a phone, -3.9 | 20 ms, loudest at 0.16 s | 1 / 6 / 91 / 2 |
 | CandleOut | the Eclipse film: the candle is blown out | 0.5 s, -21.4 LUFS, -21.4 on a phone, -3.9 | 0 ms, loudest at 0.01 s | 0 / 0 / 94 / 6 |
 | Purr | the Eclipse film: the big eyes were friendly | 1.8 s, -22.0 LUFS, -24.7 on a phone, -2.9 | 27 ms, loudest at 0.82 s | 5 / 43 / 51 / 1 |
+| CorkSqueak | the potion film: the cork works itself loose | 0.4 s, -24.2 LUFS, -24.2 on a phone, -13.4 | 1 ms, loudest at 0.30 s | 0 / 0 / 90 / 10 |
+| CorkPop | the potion film: the cork flies off | 0.3 s, -21.3 LUFS, -21.4 on a phone, -5.4 | 0 ms, loudest at 0.00 s | 0 / 0 / 94 / 5 |
 
 | Key | Part | Asset id | Creator | Name | Asset length | How it plays |
 |---|---|---|---|---|---|---|
@@ -908,6 +910,8 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | FlameCatch | 1 | 87255978517908 | our own (tools/film_synth.py) | FilmFlameCatch.wav | 1.3 s | volume 0.9 |
 | CandleOut | 1 | 81605609764796 | our own (tools/film_synth.py) | FilmCandleOut.wav | 0.5 s | volume 0.9 |
 | Purr | 1 | 122512866774817 | our own (tools/film_synth.py) | FilmPurr.wav | 1.8 s | volume 1 |
+| CorkSqueak | 1 | 115471814968217 | our own (tools/film_synth.py) | FilmCorkSqueak.wav | 0.4 s | volume 0.3 |
+| CorkPop | 1 | 106986702609502 | our own (tools/film_synth.py) | FilmCorkPop.wav | 0.3 s | volume 0.75 |
 
 Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
 

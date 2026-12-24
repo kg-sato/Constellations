@@ -35,8 +35,8 @@ SPOKE_W, RUNWAY_W = 5.0, 12.0
 PAD_WING_FOOT = (14.5, 20.5, 4.5, 11.5)
 GATE_COLUMN = (74.0, 6.53)  # Gate_1's column plinths (Corridor.luau gate1): |x| of each centre, and the corner reach of
                             # the RomanColumn's 9.23-stud square plinth, which Corridor turns 45 degrees (Day 23: was a 9 x 9 box)
-STATIONS = ("WingShop", "DailyChest", "SkyTree")  # WorldConfig.Hub points with a stand (SkyTree only if it is there)
-STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE")}
+STATIONS = ("WingShop", "DailyChest", "SkyTree", "FrostStall")  # WorldConfig.Hub points with a stand (the last two only if they are there)
+STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE"), "FrostStall": ((150, 220, 255), "FROSTFALL")}
 FLUSH = PINCH[0]           # two stations this close (or closer) stand side by side as one row
 ACCENT = [(255, 95, 95), (255, 165, 60), (255, 215, 60), (120, 220, 90), (70, 190, 255), (125, 125, 255), (200, 110, 255), (255, 120, 200)]
 
@@ -162,7 +162,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
     w["pens"] = sorted(pens, key=lambda p: p["index"])
     stations = []
     # Day 23: the Sky Tree (upgrade hut) stands beside the Wing Shop on its own footprint (Hub.luau `local TREE`)
-    foot = {"SkyTree": table(hub_txt, "local TREE")} if re.search(r"\blocal TREE\b", hub_txt) else {}
+    foot = {name: table(hub_txt, f"local {own}") for name, own in (("SkyTree", "TREE"), ("FrostStall", "FROST")) if re.search(rf"\blocal {own}\b", hub_txt)}
     for name in STATIONS:
         if name not in ("WingShop", "DailyChest") and not re.search(rf"\b{name}\s*=\s*Vector3", wc):
             continue

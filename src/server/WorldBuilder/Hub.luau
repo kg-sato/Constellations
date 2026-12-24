@@ -110,10 +110,12 @@ end
 
 -- Day 19 (second pass): the footprint every station's stand keeps to, in its WorldConfig.StationCFrame frame (the layout
 -- checker reads this line): 11 to each side of the station point, 1.5 in front of it, 9.5 behind
-type Foot = { HalfW: number, Front: number, Back: number, SignY: number? }
+type Foot = { HalfW: number, Front: number, Back: number, SignY: number?, SignW: number? }
 local STAND: Foot = { HalfW = 11, Front = -1.5, Back = 9.5 }
 -- Day 23: the Sky Tree's own footprint (it stands flush beside the Wing Shop, WorldConfig.Hub.SkyTree; the checker reads it)
 local TREE: Foot = { HalfW = 9, Front = -1.5, Back = 9, SignY = 16 } -- its crown tops out at 13.8: the name floats over it
+-- Frostfall's sleigh, 16 beside the Daily Gift: a narrower name that hangs higher, or the two would run into each other from the spawn
+local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 15, SignW = 11.5 }
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
@@ -431,7 +433,7 @@ local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: 
 		Part({ Name = if i == 1 then "DeckCollide" else "Collide", Size = Vector3.new(b[4], b[5], b[6]), CFrame = cf * CFrame.new(b[1], b[2], b[3]), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
 	end
 	local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, ft.SignY or 12.4, zc)).Position, m)
-	Util.Sign(signAt, title, sub, 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
+	Util.Sign(signAt, title, sub, ft.SignW or 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
 	return m
 end
 
@@ -467,13 +469,22 @@ local function buildSkyTree(ctx: Ctx): Model
 	return m
 end
 
+-- Frostfall (docs/FROSTFALL.md): Boreas' sleigh with its snowman merchant. The colliders: the sleigh, its load with the merchant, the ice block
+local function buildFrostStall(ctx: Ctx): Model
+	local m = stand(ctx, "FrostStall", "HubFrostSleigh", "FROSTFALL", "Snowflake rewards!", FROST.HalfW, {
+		{ 0.1, 2.1, 3.4, 9, 3.6, 3.4 }, { -1.2, 6.2, 3.4, 5.4, 5, 2.2 }, { -3.72, 1.7, 0.74, 1.5, 2.2, 1.5 },
+	}, FROST)
+	Util.Prompt(m.PrimaryPart :: BasePart, "FrostStall", "Open", "Frostfall")
+	return m
+end
+
 -- Two flushes (core, stations), each built outside the DataModel, parented, then one task.wait().
 function Hub.Build(ctx: Ctx): (number, number, string)
 	Util.Clear(workspace, "HubIsland")
 	local model = buildCore(ctx)
 	model.Parent = workspace
 	task.wait()
-	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildSkyTree(ctx) }
+	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildSkyTree(ctx), buildFrostStall(ctx) }
 	for _, s in stations do
 		s.Parent = model
 	end

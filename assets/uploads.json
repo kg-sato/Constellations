@@ -13615,5 +13615,26 @@
   "type": "Image",
   "assetId": "119726037394286",
   "note": "uploaded via Studio upload_image 2026-12-24"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBoreas.glb",
+  "type": "Model",
+  "assetId": "131466244668042",
+  "name": "Constellation_FilmSet_Boreas",
+  "time": "2026-12-24 08:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmCorkSqueak.wav",
+  "type": "Audio",
+  "assetId": "115471814968217",
+  "name": "FilmCorkSqueak",
+  "time": "2026-12-24 08:07"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmCorkPop.wav",
+  "type": "Audio",
+  "assetId": "106986702609502",
+  "name": "FilmCorkPop",
+  "time": "2026-12-24 08:07"
  }
 ]

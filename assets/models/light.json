@@ -249,6 +249,11 @@
   "in": true,
   "sha": "08147a31e887a3dd7ee255e811d600994ab56897"
  },
+ "HubProps/HubFrostSleigh": {
+  "id": "120821048446798",
+  "in": true,
+  "sha": "9423d6f264daaa92321321f876aca5d7778d1086"
+ },
  "HubProps/HubGiftStand": {
   "id": "82416658098018",
   "in": true,
@@ -273,6 +278,11 @@
   "id": "76799696238417",
   "in": true,
   "sha": "3a5cb7da93912ddf858669617926fad0e5b0414f"
+ },
+ "HubProps/OlympusPotion": {
+  "id": "123493664438835",
+  "in": true,
+  "sha": "1f8abcc0d08fdd9aea30ef3ad33dd48d58a9d365"
  },
  "HubProps/PenNest": {
   "id": "81963832819585",

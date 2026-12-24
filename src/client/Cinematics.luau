@@ -69,6 +69,20 @@ local function humanoid()
 	return c and c:FindFirstChildOfClass("Humanoid"), c
 end
 
+local function loadIn(folder, name)
+	local f = script.Parent:FindFirstChild(folder)
+	local ms = f and f:FindFirstChild(name)
+	if not ms then
+		return nil
+	end
+	local ok, mod = pcall(require, ms)
+	if not ok then
+		warn("[Cinematics] " .. name .. " failed to load: " .. tostring(mod))
+		return nil
+	end
+	return mod
+end
+
 local function sfx(key, opts)
 	if State then
 		State.PlaySfx(key, opts)
@@ -209,6 +223,12 @@ function Cinematics.Offer(action, info, toastText)
 	end
 	if action == "BuyWing" and tonumber(info.Tier) then
 		return Cinematics.Request("Wings", { Tier = tonumber(info.Tier), Name = info.Name }, { Toast = toastText })
+	elseif action == "FrostBuy" and info.Id == "Olympus" then -- Frostfall's Olympus Potion: a film where the player stands (Cine/PotionFilm)
+		local auto = lp():GetAttribute("AutoTest")
+		local film = not run and not (type(auto) == "string" and auto ~= "") and loadIn("Cine", "FlightFilm")
+		return film and film.Run("PotionFilm", { Done = function()
+			showToast({ toast = toastText })
+		end }) ~= nil
 	elseif action == "MergePets" and type(info.SpeciesId) == "string" then
 		local owned = State.Profile.OwnedPets
 		local pet = type(owned) == "table" and info.Uid and owned[info.Uid]
@@ -778,20 +798,6 @@ end
 
 ------------------------------------------------------------------------------------------------------------ boot
 
-local function loadIn(folder, name)
-	local f = script.Parent:FindFirstChild(folder)
-	local ms = f and f:FindFirstChild(name)
-	if not ms then
-		return nil
-	end
-	local ok, mod = pcall(require, ms)
-	if not ok then
-		warn("[Cinematics] " .. name .. " failed to load: " .. tostring(mod))
-		return nil
-	end
-	return mod
-end
-
 function Cinematics.Init(c)
 	ctx, State = c, c.State
 	FXKit.SetState(State)
@@ -822,6 +828,17 @@ function Cinematics.Start(c)
 	if Sets then
 		task.delay(20, Sets.Preload) -- after the hub and the loading screen are through
 	end
+	local glow = loadIn("Flight", "GodGlow")
+	if glow then
+		glow.Start(State)
+	end
+	task.delay(22, function() -- the Olympus Potion's bottle: it stands before the lens the moment it is bought
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local bottle = assets and assets:FindFirstChild("Props") and assets.Props:FindFirstChild("OlympusPotion")
+		if bottle then
+			FXKit.load({ bottle })
+		end
+	end)
 	if IS_STUDIO then
 		lp():GetAttributeChangedSignal("QACine"):Connect(function()
 			local v = lp():GetAttribute("QACine")

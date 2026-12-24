@@ -7,7 +7,8 @@ ReplicatedStorage.Assets.Props.<Name> for WorldBuilder Hub.luau / Plots.luau (Ut
 Template: no Root part; WorldPivot at the origin = the centre of the prop's footprint on the ground, front = -Z; each
 object's MeshPart at CFrame.new(centres[name]) (the GLB import centres each MeshPart on its own box). Per MeshPart the
 attribute Kind: main (vertex colours, the stud tile as TextureID when the JSON says stud), glow (Neon in glow_color) or
-tint (white, no texture: the builder tints it through MeshPart.Color, which a TextureID would hide). The main object's
+tint (white, no texture: the builder tints it through MeshPart.Color, which a TextureID would hide) or glass (a see-through
+shell: the JSON's "glass" gives its colour and transparency, tools/art/frost_props.py). The main object's
 attribute Collide is true when its CollisionFidelity was set here (COLLIDE below), so the builder may turn CanCollide on
 instead of adding collider parts (every part counts against the 2,500 world budget)."""
 import json, pathlib, subprocess, sys, time
@@ -66,6 +67,9 @@ for name, c in info.centres do
 		local g = info.glow_color
 		part.Color = Color3.fromRGB(g[1], g[2], g[3])
 		part.Material = Enum.Material.Neon
+	elseif kind == "glass" then
+		local g = info.glass[name]
+		part.Color, part.Transparency = Color3.fromRGB(g[1], g[2], g[3]), g[4]
 	end
 	part:SetAttribute("Kind", kind)
 	local note = ""

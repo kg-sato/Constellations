@@ -36,6 +36,9 @@ WorldConfig.Hub = {
 	-- reach that keeps every gap at 10 or more or flush: its back corner meets Gate_1's east column plinth (0.28) and its
 	-- back stays 10.2 off the north rim, so moving it 0.25 any way breaks a rule (tools/hub_layout_check.py).
 	SkyTree = Vector3.new(62.68, 2, -87.67),
+	-- Frostfall's stand (docs/FROSTFALL.md), Boreas' sleigh: flush beside the Daily Gift, its own footprint 5 to each side (Hub.luau
+	-- FROST). The server has its model in the world only while the season runs (EventServer)
+	FrostStall = Vector3.new(-58, 2, -85),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)

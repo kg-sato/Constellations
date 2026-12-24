@@ -1086,6 +1086,30 @@ def balloon_pop():
     return lay(0.3, (1, 0, wide(soft(top(0.8 * crack + drop(0.3, 640, 190, 0.02, 0.045, 1.5)), 2) * np.minimum(t / 0.0015, 1))), (0.3, 0, wide(scrap, np.linspace(0, 0.8, len(t)))))
 
 
+def cork_squeak():
+    """A cork is worked loose in a glass neck (0.36 s): three tiny squeaks of rubbed cork, each higher and a little longer than the last."""
+    rng = np.random.default_rng(204)
+    rows = []
+    for at, f, sec, g in ((0.0, 1050, 0.075, 0.7), (0.11, 1250, 0.085, 0.8), (0.225, 1500, 0.12, 1.0)):
+        u = axis(sec)
+        # it sticks and slips: the tone is rough, some 90 catches a second
+        catch = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 92 * u + rng.uniform(0, 6)))
+        v = voice(sec, lambda x, f=f, sec=sec: f * (1 + 0.28 * x / sec), ((f * 1.2, 500, 1.0), (f * 2.1, 700, 0.4)), rng, 0.12, 0.02)
+        rows.append((g, at, v * catch * swell(u, 0, sec, 0.01, 0.025)))
+    return lay(0.36, *rows)
+
+
+def cork_pop():
+    """The cork leaves the bottle (0.26 s): "plop", a hollow neck whose note jumps up as it opens, a puff of air after it."""
+    rng = np.random.default_rng(205)
+    t = axis(0.26)
+    f = 330 + 470 * np.clip(t / 0.03, 0, 1) ** 0.7
+    neck = (tone(f) + 0.35 * tone(2.02 * f)) * np.minimum(t / 0.002, 1) * np.exp(-t / 0.042)
+    burst = noise(rng, len(t), 600, 2600) * np.exp(-t / 0.006)
+    puff = noise(rng, len(t), 1200, 4200) * swell(t, 0.02, 0.24, 0.02, 0.19)
+    return lay(0.26, (1, 0, soft(neck, 1.6)), (0.5, 0, burst), (0.12, 0, puff))
+
+
 def paw_step():
     """A paw as big as a car comes down in the grass (0.45 s): a round thump 135 -> 62 Hz with the overtones a phone can play, on a cushion of fur."""
     rng = np.random.default_rng(185)
@@ -1187,6 +1211,8 @@ SOUNDS = {
     "FilmGiantLaugh": (giant_laugh, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
     "FilmHiccup": (hiccup, [soft_top(1800), ("shut off", under("t40", 0.25))]),
     "FilmGulp": (gulp, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
+    "FilmCorkSqueak": (cork_squeak, [FAST, soft_top(2200), ("tiny", under("t40", 0.36))]),
+    "FilmCorkPop": (cork_pop, [FAST, soft_top(1300), ("short", under("t40", 0.25)), ("still there on a phone", over("phone", -28))]),
     "FilmShutter": (shutter, [FAST, soft_top(2600), ("two clicks", under("t40", 0.2))]),
     "FilmBoyGiggle": (boy_giggle, [FAST, soft_top(1900)]),
     "FilmBiscuitCrunch": (biscuit_crunch, [FAST, soft_top(2700)]),

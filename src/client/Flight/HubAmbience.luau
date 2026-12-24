@@ -48,6 +48,7 @@ local STATIONS = {
 	{ Key = "WingShop", Color = CYAN },
 	{ Key = "DailyChest", Color = GOLD },
 	{ Key = "SkyTree", Color = MINT }, -- Day 23: the upgrade tree beside the Wing Shop
+	{ Key = "FrostStall", Color = Color3.fromRGB(150, 220, 255) }, -- Frostfall's sleigh: only while it stands there
 }
 local PAD_RING, PAD_POSTS = 11, 8
 
@@ -83,13 +84,14 @@ local function emitter(parent: Instance, rate: number, motion: boolean, props: {
 	return e
 end
 
+local stall = false -- Frostfall's stand is in the world: the server takes it out while no season runs (EventServer)
 local quiet = false -- a film plays: the plaza's own stars, which drift past its lens as big pink ones, are away
 local function refresh()
 	local fs = State and State.FlightState or "Hub"
 	local inHub = fs == "Hub" or fs == "Aiming" or fs == "Timing"
 	local still = State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true)
 	for _, f in fx do
-		f.e.Enabled = inHub and not (f.motion and still) and not (quiet and f.e.Parent.Name == "Motes")
+		f.e.Enabled = inHub and not (f.motion and still) and not (quiet and f.e.Parent.Name == "Motes") and (stall or f.e.Parent.Name ~= "Station_FrostStall")
 	end
 end
 function M.Quiet(on: boolean) -- Cine/FlightFilm
@@ -389,11 +391,16 @@ function M.Start(state: any)
 	-- Radial: the pad's wing turns about a line square to the pad's radius through the wing's inner foot; otherwise
 	-- about the fore-aft line through its inner edge. HingeY = the hinge height, share of the wing's height from its
 	-- middle. Bias / Amp in degrees (+ lifts the tip), Hz the beat.
-	local RIGS: { [string]: { Radial: boolean, HingeY: number, Amp: number, Bias: number, Hz: number } } = {
+	-- Frostfall's sleigh stands with its side to the visitor, so its wings open to its two sides, and its snowman waves for a while and
+	-- rests. These are named by the part itself, with the hinge At and the axis Turn in the prop's own space (tools/art/frost_props.py).
+	local RIGS: { [string]: { Radial: boolean?, HingeY: number?, At: Vector3?, Turn: Vector3?, Amp: number, Bias: number, Hz: number, Rests: boolean? } } = {
 		HubLaunchPad = { Radial = true, HingeY = -0.5, Amp = 6, Bias = 3, Hz = 0.35 },
 		HubWingStand = { Radial = false, HingeY = 0.45, Amp = 2.5, Bias = 0, Hz = 0.22 },
 		HubGiftStand = { Radial = false, HingeY = 0, Amp = 14, Bias = 6, Hz = 1.6 },
 		HubSkyTree = { Radial = false, HingeY = -0.5, Amp = 2.2, Bias = 0, Hz = 0.18 }, -- Day 23: the side boughs sway from where they leave the trunk
+		HubFrostSleighWingL = { At = Vector3.new(2.75, 3.3, 1.85), Turn = -Vector3.xAxis, Amp = 5, Bias = 5, Hz = 0.45 },
+		HubFrostSleighWingR = { At = Vector3.new(2.75, 3.3, 4.95), Turn = Vector3.xAxis, Amp = 5, Bias = 5, Hz = 0.45 },
+		HubFrostSleighArm = { At = Vector3.new(-3.64, 6.25, 3.12), Turn = Vector3.zAxis, Amp = 17, Bias = 0, Hz = 1.5, Rests = true },
 	}
 	local moving: { { Part: BasePart, Rest: CFrame, Hinge: Vector3, Axis: Vector3, Rig: any, Lid: boolean, Prop: string, Phase: number } } = M.Moving
 	local seen: { [BasePart]: boolean } = {}
@@ -403,7 +410,7 @@ function M.Start(state: any)
 		end
 		local prop, side, glow = string.match(part.Name, "^(Hub%a-)(Wing[LR])(G?l?o?w?)$")
 		local lid = part.Name == "HubGiftStandLid"
-		local rig = prop and RIGS[prop]
+		local rig = RIGS[part.Name] or prop and RIGS[prop]
 		local model = part.Parent
 		if not ((rig or lid) and model and model:IsA("Model")) then
 			return
@@ -417,9 +424,9 @@ function M.Start(state: any)
 		local c, sz = pivot:PointToObjectSpace(wing.Position), wing.Size
 		local r = if rig and rig.Radial then Vector3.new(c.X, 0, c.Z).Unit else Vector3.new(math.sign(c.X), 0, 0)
 		local reach = math.abs(r.X) * sz.X / 2 + math.abs(r.Z) * sz.Z / 2
-		local hinge = c - r * reach + Vector3.new(0, (if rig then rig.HingeY else 0) * sz.Y, 0)
+		local hinge = rig and rig.At or c - r * reach + Vector3.new(0, (rig and rig.HingeY or 0) * sz.Y, 0)
 		table.insert(moving, {
-			Part = part, Rest = part.CFrame, Hinge = pivot * hinge, Axis = pivot:VectorToWorldSpace(r:Cross(Vector3.yAxis)),
+			Part = part, Rest = part.CFrame, Hinge = pivot * hinge, Axis = pivot:VectorToWorldSpace(rig and rig.Turn or r:Cross(Vector3.yAxis)),
 			Rig = rig, Lid = lid, Prop = prop or "", Phase = if c.X < 0 then 0.15 else 0,
 		})
 	end
@@ -431,8 +438,29 @@ function M.Start(state: any)
 		for _, d in island:GetDescendants() do
 			track(d)
 		end
+		stall = island:FindFirstChild("FrostStall", true) ~= nil
+		refresh()
 		island.DescendantAdded:Connect(function(d)
 			task.defer(track, d) -- its siblings (the wing a glow strip follows) may land in the same frame
+			if d.Name == "FrostStall" then
+				stall = true
+				refresh()
+			end
+		end)
+		island.DescendantRemoving:Connect(function(d) -- a stand that leaves with its season: at rest again, should it come back
+			if d.Name == "FrostStall" then
+				stall = false
+				refresh()
+			end
+			if d:IsA("BasePart") and seen[d] then
+				seen[d] = nil
+				for i = #moving, 1, -1 do
+					if moving[i].Part == d then
+						d.CFrame = moving[i].Rest
+						table.remove(moving, i)
+					end
+				end
+			end
 		end)
 	end)
 	local resting = true
@@ -452,7 +480,7 @@ function M.Start(state: any)
 				cf = m.Rest * CFrame.new(0, 0.28 * math.sin(t * 2.4) + 3.4 * up, 0) * CFrame.Angles(math.rad(2.5 * math.sin(t * 1.9 + 0.6)), 1.1 * up, 0.28 * up)
 			elseif live and m.Rig then
 				local rig = m.Rig
-				local amp = if aiming and rig.Radial then rig.Amp * 2.2 else rig.Amp
+				local amp = if aiming and rig.Radial then rig.Amp * 2.2 elseif rig.Rests then rig.Amp * math.clamp(2 * math.sin(t * 0.9), 0, 1) else rig.Amp
 				local deg = rig.Bias + amp * math.sin((t * rig.Hz + m.Phase) * 2 * math.pi) + (M.Act[m.Prop] or 0)
 				cf = CFrame.new(m.Hinge) * CFrame.fromAxisAngle(m.Axis, math.rad(deg)) * CFrame.new(-m.Hinge) * m.Rest
 			end
