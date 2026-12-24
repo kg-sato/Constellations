@@ -561,14 +561,14 @@ def outside():
     raise SystemExit(code)
 
 
-def begin(clip):
+def film_begin(clip):
     """the second of the clip in which the film begins; a film too dark for C.film_start is found by its cuts"""
     return (None if ALIGN.search(clip.name) else C.film_start(clip)) or cuts(clip)
 
 
 def mark(clip, line, sheet=None):
     """the sheets, and beside the clip where in it the film lies (for tools/film_alike.py)"""
-    t0, m = begin(clip), re.search(r"\[([\d. ]+)\]", line)
+    t0, m = film_begin(clip), re.search(r"\[([\d. ]+)\]", line)
     if t0 is not None and m:
         clip.with_suffix(".json").write_text(json.dumps({"start": round(float(t0), 3), "shots": [float(x) for x in m[1].split()]}))
     if sheet:
@@ -597,7 +597,7 @@ def cuts(clip):
 
 def still(clip, seconds):
     clip = pathlib.Path(clip)
-    t0 = begin(clip) or 0
+    t0 = film_begin(clip) or 0
     for s in seconds:
         out = clip.with_name(f"{clip.stem}_at{s}.jpg")
         subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t0 + float(s):.3f}", "-i", str(clip), "-frames:v", "1", "-q:v", "3", str(out)], check=False)
