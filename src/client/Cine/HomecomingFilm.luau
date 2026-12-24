@@ -139,7 +139,8 @@ end
 
 ------------------------------------------------------------------------------------------------ the money, one number
 
--- snow = the Snowflakes the flight brought while Boreas was here (Frostfall): under the money, a part of its number
+-- snow = the Snowflakes the flight brought while Boreas was here (Frostfall): over the money, where only sky is
+-- (his face is under it), and a part of its number
 local function moneyNumber(cash, seconds, snow)
 	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg or cash <= 0 then
@@ -157,7 +158,7 @@ local function moneyNumber(cash, seconds, snow)
 		return if n >= 1e5 then UITheme.fmtShort(n) else UITheme.fmt(math.floor(n))
 	end })
 	if snow > 0 then
-		local _, _, v = UITheme.iconLabel(l, "icon_snowflake", { Name = "Snow", Text = "+0", Size = UDim2.fromScale(0.3, 0.62), Position = UDim2.fromScale(0.5, 1.26), Ratio = 3, ZIndex = 5 })
+		local _, _, v = UITheme.iconLabel(l, "icon_snowflake", { Name = "Snow", Text = "+0", Size = UDim2.fromScale(0.3, 0.62), Position = UDim2.fromScale(0.5, -0.26), Ratio = 3, ZIndex = 5 })
 		UITheme.countTo(v, 0, snow, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+" })
 	end
 	UITheme.pop(l, 1.9, 0.3)
