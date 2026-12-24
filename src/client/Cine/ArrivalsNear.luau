@@ -50,7 +50,7 @@ do -- poses and moves of these films
 	-- 5: striding through the air with nothing to weigh him down; down on the ground like a surfer; off and up, knees drawn in, his eyes still on us
 	POSES.moonStrideL = P({ Waist = V(8, 12), Neck = V(6, -10), LArm = V(-46, 0, -44), RArm = V(84, 0, 40), LElbow = V(20), RElbow = V(24), LLeg = V(86, 0, -8), RLeg = V(-34, 0, 8), LKnee = V(-52), RKnee = V(-26) })
 	POSES.moonStrideR = P({ Waist = V(8, -12), Neck = V(6, 10), LArm = V(84, 0, -40), RArm = V(-46, 0, 44), LElbow = V(24), RElbow = V(20), LLeg = V(-34, 0, -8), RLeg = V(86, 0, 8), LKnee = V(-26), RKnee = V(-52) })
-	POSES.moonLand = P({ RootDrop = V(0.42), Waist = V(-30), Neck = V(26), LArm = V(-20, 0, -72), RArm = V(-20, 0, 72), LElbow = V(20), RElbow = V(20), LLeg = V(74, 0, -20), RLeg = V(74, 0, 20), LKnee = V(-112), RKnee = V(-112) })
+	POSES.moonTouch = P({ RootDrop = V(0.42), Waist = V(-30), Neck = V(26), LArm = V(-20, 0, -72), RArm = V(-20, 0, 72), LElbow = V(20), RElbow = V(20), LLeg = V(74, 0, -20), RLeg = V(74, 0, 20), LKnee = V(-112), RKnee = V(-112) })
 	POSES.moonOver = P({ Waist = V(-14), Neck = V(-34), LArm = V(34, 0, -96), RArm = V(34, 0, 96), LElbow = V(14), RElbow = V(14), LLeg = V(44, 0, -16), RLeg = V(6, 0, 16), LKnee = V(-86), RKnee = V(-40) })
 	-- 6: hanging quite still, arms a little out
 	POSES.signHang = P({ Waist = V(4), Neck = V(8), LArm = V(16, 0, -48), RArm = V(16, 0, 48), LElbow = V(28), RElbow = V(28), LLeg = V(14, 0, -8), RLeg = V(-8, 0, 10), LKnee = V(-36), RKnee = V(-22) })
@@ -740,7 +740,7 @@ Near[5] = function(k)
 	}
 	for i, l in LEAPS do
 		local down = CF(set * l[2])
-		table.insert(cues, { At = l[4] - 0.13, Do = function() him.Act("moonLand", 0.13) end })
+		table.insert(cues, { At = l[4] - 0.13, Do = function() him.Act("moonTouch", 0.13) end })
 		table.insert(cues, { At = l[4], Shake = { 0.3 * i, 0.35 }, Do = function()
 			k.Emit("MoonGrit", down, nil, 1.5 - 0.3 * i)
 			if i < 3 then -- the last one is too near for smoke: we want to see his face

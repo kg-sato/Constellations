@@ -44,7 +44,7 @@ local function K(x: number, y: number?, z: number?): Vector3
 end
 BodyPose.POSES.sunWince = { RootDrop = V(-0.09), Waist = K(4, -26, -12), Neck = K(-18, -30, -10), LArm = K(70, 0, 24), RArm = K(20, 0, 30), LElbow = K(74), RElbow = K(60), LLeg = K(58, 0, 14), RLeg = K(14, 0, 10), LKnee = K(-80), RKnee = K(-40) }
 BodyPose.POSES.sunSeat = { Root = K(30), RootDrop = V(0.98), Waist = K(4), Neck = K(4), LArm = K(-62, 0, -18), RArm = K(-62, 0, 18), LElbow = K(4), RElbow = K(4), LLeg = K(88, 0, 4), RLeg = K(92, 0, -8), LKnee = K(-48), RKnee = K(-22) }
-BodyPose.POSES.sunRise = { Root = K(-14), RootDrop = V(0.37), Waist = K(-10), Neck = K(34), LArm = K(-10, 0, -40), RArm = K(44, 0, 10), LElbow = K(30), RElbow = K(16), LLeg = K(92, 0, -10), RLeg = K(-6, 0, 10), LKnee = K(-100), RKnee = K(-70) }
+BodyPose.POSES.sunStand = { Root = K(-14), RootDrop = V(0.37), Waist = K(-10), Neck = K(34), LArm = K(-10, 0, -40), RArm = K(44, 0, 10), LElbow = K(30), RElbow = K(16), LLeg = K(92, 0, -10), RLeg = K(-6, 0, 10), LKnee = K(-100), RKnee = K(-70) }
 BodyPose.POSES.sunShrink = { RootDrop = V(0.62), Waist = K(-30), Neck = K(34), LArm = K(72, 0, 16), RArm = K(72, 0, -16), LElbow = K(48), RElbow = K(48), LLeg = K(112, 0, -8), RLeg = K(112, 0, 8), LKnee = K(-138), RKnee = K(-138) }
 BodyPose.POSES.fireHopL = { Waist = K(-8, 0, 12), Neck = K(-22), LArm = K(20, 0, -112), RArm = K(20, 0, 64), LElbow = K(30), RElbow = K(30), LLeg = K(92, 0, -12), RLeg = K(6, 0, 4), LKnee = K(-104), RKnee = K(-14) }
 BodyPose.POSES.fireHopR = { Waist = K(-8, 0, -12), Neck = K(-22), LArm = K(20, 0, -64), RArm = K(20, 0, 112), LElbow = K(30), RElbow = K(30), LLeg = K(6, 0, -4), RLeg = K(92, 0, 12), LKnee = K(-14), RKnee = K(-104) }
@@ -56,7 +56,7 @@ BodyPose.POSES.fireFlat = { Root = K(-88), RootDrop = V(0.83), Waist = K(4), Nec
 BodyPose.POSES.fireHide = { Root = K(-62), RootDrop = V(0.55), Waist = K(-26), Neck = K(-30), LArm = K(150, 0, -34), RArm = K(150, 0, 34), LElbow = K(104), RElbow = K(104), LLeg = K(98, 0, -8), RLeg = K(98, 0, 8), LKnee = K(-128), RKnee = K(-128) }
 BodyPose.POSES.fireMeerkat = { RootDrop = V(0.43), Waist = K(10), Neck = K(18), LArm = K(38, 0, 22), RArm = K(38, 0, -22), LElbow = K(96), RElbow = K(96), LLeg = K(-2, 0, -8), RLeg = K(-2, 0, 8), LKnee = K(-92), RKnee = K(-92) }
 BodyPose.REACTIONS.sunBask = { Loop = 3, { "sunSeat", 0.26, "in", Move = V(0, 0, 0.8) }, { "sunSeat", 0.18, Hop = 0.3, Move = V(0, 0, 0.8) }, { "sunSeat", 0.22, Move = V(0, 0, 0.8), Add = { RLeg = K(0, 0, 16), Neck = K(0, 0, 5) } }, { "sunSeat", 0.22, Move = V(0, 0, 0.8), Add = { Neck = K(0, 0, -5) } } }
-BodyPose.REACTIONS.sunGone = { { "sunSeat", 0.12, "out", Move = V(0, 0, 0.8), Add = { Root = K(-24), Neck = K(26) } }, { "sunRise", 0.3, "out", Hold = 0.1, Move = V(0, 0, 0.4) }, { "fireSlack", 0.4 } }
+BodyPose.REACTIONS.sunGone = { { "sunSeat", 0.12, "out", Move = V(0, 0, 0.8), Add = { Root = K(-24), Neck = K(26) } }, { "sunStand", 0.3, "out", Hold = 0.1, Move = V(0, 0, 0.4) }, { "fireSlack", 0.4 } }
 BodyPose.REACTIONS.sunSmall = { { "sunShrink", 0.5, "out" } }
 BodyPose.REACTIONS.fireHop = { Loop = 1, { "fireHopL", 0.14, Hop = 0.34 }, { "fireHopR", 0.14, Hop = 0.34 } }
 BodyPose.REACTIONS.fireGlance = { { "fireStiff", 0.1, "out" }, { "fireStiff", 0.09, "out", Hold = 0.09, Add = { Neck = K(0, 34) } }, { "fireStiff", 0.12, "out", Hold = 0.08, Add = { Neck = K(0, -34) } } }
