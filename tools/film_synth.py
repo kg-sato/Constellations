@@ -347,6 +347,19 @@ def sparkle_rise():
     return dry + 0.35 * lay(2.8, (1, 0, top(hall(dry, 2.0, 1.5)) * np.abs(dry).max()))
 
 
+def pluck(f, sec, rng):
+    """One harp string: warm when it is low, glassy when it is high, with the fingertip that lets go of it"""
+    life = 1.5 * (D / f) ** 0.35
+    t = axis(sec)
+    y = np.zeros(len(t))
+    for h in range(1, 22):
+        fh = h * f * np.sqrt(1 + 0.0001 * h * h)
+        if fh > 15000:
+            break
+        y += np.sin(np.pi * h * 0.28) / h ** 1.15 * np.exp(-t / (life / (1 + 0.28 * h))) * np.sin(2 * np.pi * fh * t)
+    return y + 0.05 * noise(rng, len(t), 1500, 7000) * np.exp(-t / 0.004)
+
+
 def harp_gliss():
     """A harp swept from D3 up to D7 (the sweep 1.2 s, 3.2 s with the strings ringing): 29 plucked strings, warm at the bottom and
     glassy at the top, from left to right, in the D lydian scale."""
@@ -355,22 +368,156 @@ def harp_gliss():
     parts = []
     for k in range(29):
         f = D * 2 ** (k // 7 + lydian[k % 7] / 12)
-        life = 1.5 * (D / f) ** 0.35
-        t = axis(3.2)
-        pluck = np.zeros(len(t))
-        for h in range(1, 22):
-            fh = h * f * np.sqrt(1 + 0.0001 * h * h)
-            if fh > 15000:
-                break
-            pluck += np.sin(np.pi * h * 0.28) / h ** 1.15 * np.exp(-t / (life / (1 + 0.28 * h))) * np.sin(2 * np.pi * fh * t)
-        pluck += 0.05 * noise(rng, len(t), 1500, 7000) * np.exp(-t / 0.004)
+        string = pluck(f, 3.2, rng)
         p = k / 28
-        parts.append(((0.55 + 0.45 * p) * rng.uniform(0.85, 1.1), 1.2 * p ** 0.88, wide(pluck, -0.7 + 1.4 * p)))
+        parts.append(((0.55 + 0.45 * p) * rng.uniform(0.85, 1.1), 1.2 * p ** 0.88, wide(string, -0.7 + 1.4 * p)))
     dry = lay(3.2, *parts)
     return dry + 0.35 * lay(3.2, (1, 0, top(hall(dry, 2.4, 1.0)) * np.abs(dry).max()))
 
 
+# ---------- single notes: a film climbs a scale with them by PlaySfx's Pitch, so each is one clean note, tuned to its film's music ----------
+def harp_note():
+    """One harp string, A4 (2.8 s)."""
+    note = pluck(440, 2.8, np.random.default_rng(151))
+    return wide(note) + 0.22 * lay(2.8, (1, 0, top(hall(note, 1.8, 1.1)) * np.abs(note).max()))
+
+
+def glass_ping():
+    """One pane of crystal touched, A5 (3.2 s): its octave and twelfth with it, so that a scale of them stays in tune, and only a breath of the
+    partial that says glass."""
+    rng = np.random.default_rng(152)
+    t = axis(3.2)
+    note = modes(3.2, [(880 * r, a, d) for r, a, d in ((1, 1, 3.6), (2, 0.34, 2.2), (3, 0.16, 1.3), (4.24, 0.12, 0.5), (6.63, 0.06, 0.2))], rng, 0.0003)
+    note = note * np.minimum(t / 0.002, 1) + 0.12 * noise(rng, len(t), 5000, 14000) * np.exp(-t / 0.0015)
+    return wide(note) + 0.35 * lay(3.2, (1, 0, top(hall(note, 2.6, 1.3)) * np.abs(note).max()))
+
+
+def star_ping():
+    """One note of a celesta, F5 (2.4 s): a felt hammer on a steel bar over a wooden box, twinkling a little."""
+    rng = np.random.default_rng(153)
+    t = axis(2.4)
+    bar = modes(2.4, [(698.456 * r, a, d) for r, a, d in ((1, 1, 2.4), (2, 0.22, 1.5), (4, 0.3, 0.9), (8, 0.05, 0.3))], rng, 0.0004)
+    note = bar * np.minimum(t / 0.0015, 1) * (1 + 0.12 * np.sin(2 * np.pi * 7 * t)) + 0.1 * noise(rng, len(t), 300, 2500) * np.exp(-t / 0.006)
+    return wide(note) + 0.3 * lay(2.4, (1, 0, top(hall(note, 2.0, 1.4)) * np.abs(note).max()))
+
+
+def trumpet_note():
+    """Three trumpets and a horn an octave under them on one long note, D5 (2.6 s, 1.1 s of it blown): a tongued start that scoops up into the
+    note, brighter the louder they blow, a little vibrato at the end, and a stair of marble answering."""
+    rng = np.random.default_rng(154)
+    sec = 1.5
+    t = axis(sec)
+    dry = np.zeros((2, len(t)))
+    for f0, side, lag, cents, g in ((587.33, -0.45, 0.0, -4, 1.0), (587.33, 0.45, 0.012, 5, 1.0), (587.33, 0.0, 0.02, 0, 0.9), (293.665, 0.1, 0.008, 2, 0.9)):
+        u = np.maximum(t - lag, 0)
+        blow = np.clip(u / 0.035, 0, 1) ** 1.5 * (0.8 + 0.3 * np.exp(-u / 0.09) + 0.12 * np.clip((u - 0.3) / 0.7, 0, 1)) * np.clip((1.12 - u) / 0.16, 0, 1) ** 1.2
+        f = f0 * 2 ** ((cents - 60 * np.exp(-u / 0.022) + 9 * np.sin(2 * np.pi * 5.4 * u) * np.clip((u - 0.45) / 0.4, 0, 1) + 3 * drift(rng, len(t), 12)) / 1200)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        y = np.zeros(len(t))
+        for h in range(1, 28):
+            fh = h * f0
+            if fh > 13000:
+                break
+            colour = (1 + 1.5 * np.exp(-((fh - 1300) / 700) ** 2)) / (1 + (fh / 2600) ** 2.2)  # the bell of the horn
+            y += colour * blow ** (0.8 + 0.22 * h) * np.sin(h * ph + 0.7 * h)
+        y += 0.10 * noise(rng, len(t), 900, 6000) * np.exp(-u / 0.02) * (u > 0)
+        dry += g * wide(y, side)
+    return lay(2.6, (1, 0, dry), (0.4, 0, top(hall(dry, 2.2, 0.9, 0.03)) * np.abs(dry).max()))
+
+
+def go_beep():
+    """A starting light coming on (0.45 s): one clean beep, A5."""
+    t = axis(0.45)
+    y = sum(a * np.sin(2 * np.pi * 880 * h * t) for h, a in ((1, 1), (2, 0.3), (3, 0.22), (5, 0.08))) * swell(t, 0, 0.27, 0.006, 0.06)
+    return wide(y) + 0.12 * lay(0.45, (1, 0, top(hall(y, 0.5, 1.0)) * np.abs(y).max()))
+
+
+# ---------- an old video game ----------
+def chip(freq, duty=0.5):
+    """The square voice of an old console following an array of frequencies, without the harmonics that would fold back"""
+    ph = 2 * np.pi * np.cumsum(freq) / SR
+    return sum(np.sin(np.pi * h * duty) / h * np.cos(h * ph) * (h * freq < 15000) for h in range(1, int(15000 / freq.min()) + 1))
+
+
+def score(sec, rows):
+    """Chip notes on a canvas: rows of (start, seconds until it has died away, Hz, duty, gain); an old console turned its notes down in steps of 1/60 s"""
+    parts = []
+    for at, life, f, duty, gain in rows:
+        u = axis(life)
+        fall = np.floor(u * 60) / 60 / life
+        parts.append((gain, at, chip(np.full(len(u), float(f)), duty) * (1 - fall) ** 1.6 * np.minimum(u / 0.001, 1)))
+    return lay(sec, *parts)
+
+
+def game_jump():
+    """The hop of a figure in an old game (0.24 s): a thin square voice gliding up."""
+    t = axis(0.24)
+    return wide(chip(310 * (3.1 ** np.clip(t / 0.17, 0, 1) ** 0.8), 0.25) * (1 - t / 0.24) ** 0.7 * np.minimum(t / 0.001, 1))
+
+
+def game_coin():
+    """A coin (0.45 s): one square note, C6."""
+    return score(0.45, ((0, 0.42, 1046.5, 0.5, 1),))
+
+
+def game_power():
+    """A part of the wings picked up (0.85 s): a run up C, the last note held with its own echo."""
+    run = (523.25, 659.26, 880.0, 1174.66, 1567.98)
+    rows = [(0.05 * k, 0.12, f, 0.25, 0.8) for k, f in enumerate(run)] + [(0.05 * k, 0.12, f / 2, 0.5, 0.5) for k, f in enumerate(run)]
+    return score(0.85, rows + [(0.25, 0.4, 2093.0, 0.25, 0.8), (0.25, 0.4, 1046.5, 0.5, 0.5), (0.4, 0.4, 2093.0, 0.25, 0.25)])
+
+
+def game_count():
+    """One tick of a counter that runs up (0.06 s), G6."""
+    return score(0.06, ((0, 0.05, 1567.98, 0.5, 1),))
+
+
+def game_win():
+    """The level is won (1.9 s): five notes up to a long one, two voices, a bass and a chord that ripples as only a console ripples it, C major."""
+    lead = ((0, 0.13, 783.99), (0.13, 0.13, 1046.5), (0.26, 0.13, 1318.51), (0.39, 0.22, 1174.66), (0.65, 1.2, 1567.98))
+    rows = [(a, s * 1.15, f, 0.25, 0.8) for a, s, f in lead] + [(a, s * 1.15, f * 0.75, 0.5, 0.35) for a, s, f in lead]
+    rows += [(a, 0.24, f, 0.5, 0.55) for a, f in ((0, 130.81), (0.26, 196.0), (0.39, 174.61))] + [(0.65, 1.1, 130.81, 0.5, 0.6)]
+    rows += [(0.65 + k / 30, 0.09, (523.25, 659.26, 783.99)[k % 3], 0.125, 0.45 * (1 - k / 32)) for k in range(30)]
+    return score(1.9, rows)
+
+
+# ---------- glass that comes back ----------
+def glass_gather():
+    """Broken glass flying backwards into one pane (3.6 s, the last piece clicks in at 2.25 s): ninety shards ringing in reverse, closer and closer,
+    from all sides to the middle, the air they move, two clicks, and the whole pane ringing."""
+    rng = np.random.default_rng(156)
+    home, sec = 2.25, 3.6
+    parts = []
+    for k in range(90):
+        end = home * (1 - 0.94 * rng.uniform() ** 1.7)
+        f = 880 * 2 ** (rng.integers(0, 3) + rng.choice((0, 3, 5, 7, 10)) / 12) * rng.choice((1, 1, 2))
+        size = rng.uniform(0.12, 0.5)
+        shard = modes(size, [(f, 1, size * 0.9), (f * 2.32, 0.5, size * 0.5), (f * 4.25, 0.3, size * 0.3)], rng, 0.0005)[::-1] * np.linspace(0, 1, int(round(size * SR))) ** 0.5
+        side = rng.choice((-1, 1)) * rng.uniform(0.3, 1) * (1 - end / home) ** 0.5
+        parts.append((rng.uniform(0.3, 1) * (0.25 + 0.75 * (end / home) ** 2), max(0, end - size), wide(shard, side)))
+    t = axis(home)
+    air = paint(rng, home, lambda f, u: hump(f, 1500 + 3500 * (u / home) ** 2, 0.7)) * (t / home) ** 2.2 * np.clip((home - t) / 0.02, 0, 1)
+    snap = noise(rng, int(0.03 * SR), 2500, 12000) * np.exp(-axis(0.03) / 0.003)
+    whole = modes(1.3, [(880, 1, 1.8), (1318.5, 0.6, 1.5), (1760, 0.5, 1.2), (3740, 0.25, 0.5), (5830, 0.15, 0.25)], rng, 0.0004) * np.minimum(axis(1.3) / 0.001, 1)
+    dry = lay(sec, *parts, (0.4, 0, unit(air)), (2.2, home - 0.09, snap), (3.4, home, snap), (1.9, home, whole))
+    return dry + 0.22 * lay(sec, (1, 0, top(hall(dry, 1.6, 1.4)) * np.abs(dry).max()))
+
+
 # ---------- creatures ----------
+def chick():
+    """A phoenix chick as large as a pony (0.75 s): "chee-ip!", two bright calls through a small beak, the second one higher."""
+    rng = np.random.default_rng(157)
+    t = axis(0.75)
+
+    def pitch(u):
+        one = 1250 + 900 * np.sin(np.pi * np.clip(u / 0.22, 0, 1)) ** 1.3
+        two = 1550 + 1250 * np.sin(np.pi * np.clip((u - 0.3) / 0.26, 0, 1)) ** 1.1
+        return np.where(u < 0.27, one, two)
+    v = voice(0.75, pitch, ((2300, 700, 1.0), (4300, 900, 0.6), (6500, 1200, 0.25)), rng, 0.06, 0.004)
+    y = v * (0.75 * swell(t, 0.0, 0.24, 0.02, 0.1) + swell(t, 0.3, 0.62, 0.02, 0.2)) * (1 + 0.25 * np.sin(2 * np.pi * 34 * t))
+    return lay(1.1, (1, 0, y), (0.25, 0, top(hall(y, 1.2, 1.2)) * np.abs(y).max()))
+
+
 def voice(sec, pitch, formants, rng, breath=0.05, rough=0.0):
     """A small animal's voice: a buzzing throat (pitch(t) in Hz) through the resonances of a small mouth"""
     t = axis(sec)
@@ -519,8 +666,21 @@ SOUNDS = {
     "FilmSpirit": (spirit_call, []),
     "FilmBeastLow": (beast_low, []),
     "FilmTornado": (tornado_loop, []),
+    "FilmHarpNote": (harp_note, [FAST]),
+    "FilmGlassPing": (glass_ping, [FAST, ("rings on for 1 s or more", over("t40", 1))]),
+    "FilmStarPing": (star_ping, [FAST, ("rings on for 1 s or more", over("t40", 1))]),
+    "FilmTrumpet": (trumpet_note, [("starts within 60 ms", under("on", 60))]),
+    "FilmBeep": (go_beep, [FAST, ("short", under("t40", 0.5))]),
+    "FilmGameJump": (game_jump, [FAST]),
+    "FilmGameCoin": (game_coin, [FAST]),
+    "FilmGamePower": (game_power, [FAST]),
+    "FilmGameCount": (game_count, [FAST, ("a tick", under("t40", 0.08))]),
+    "FilmGameWin": (game_win, [FAST]),
+    "FilmGlassGather": (glass_gather, [("clicks in at 2.25 s", near("top", 2.25, 0.03)), ("bright", over("centre", 1500))]),
+    "FilmChick": (chick, [FAST]),
 }
 LOOPS = {"FilmTornado"}
+NOTES = {"FilmHarpNote": 440, "FilmGlassPing": 880, "FilmStarPing": 698.456, "FilmTrumpet": 587.33, "FilmBeep": 880, "FilmGameCoin": 1046.5}  # Hz: a film plays them up a scale
 
 
 def write(key, y):
@@ -550,6 +710,12 @@ def main(args):
         if key in LOOPS:
             s = sm.seam(y, sr)
             checks = checks + [("no seam", lambda _m, s=s: (abs(s["step"]) < 1.5 and s["jump"] <= 1.2, f"step {s['step']:.2f} dB, jump {s['jump']:.2f}"))]
+        if key in NOTES:
+            z = np.abs(np.fft.rfft(y[int(0.03 * sr):] * np.hanning(len(y) - int(0.03 * sr)), 1 << 19))
+            f = np.fft.rfftfreq(1 << 19, 1 / sr)
+            band = np.abs(np.log2(np.maximum(f, 1) / NOTES[key])) < 0.25
+            cents = 1200 * np.log2(f[band][np.argmax(z[band])] / NOTES[key])
+            checks = checks + [("in tune, and its own note the strongest", lambda _m, c=cents, own=z[band].max() / z.max(): (abs(c) < 6 and own > 0.5, f"{c:+.1f} cents, {own:.2f}"))]
         for label, test in checks:
             ok, value = test(m)
             failed += not ok

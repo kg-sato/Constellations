@@ -603,3 +603,202 @@ The second round (2026-12-22, evening: "There are still some cuts / bugs in the 
 | FxFeatherTrail | starts 0.07 s in | -47 -> -47 | -47 -> -47 | 710 -> 651 ms |
 | FxHaloWake | starts 0.39 s in | -44 -> -44 | -44 -> -44 | 929 -> 642 ms |
 | FxMythicPlumage | starts 0.30 s in | -44 -> -44 | -44 -> -44 | 998 -> 767 ms |
+
+## A film of its own for each pair of wings (2026-12-23)
+
+The owner: "the forge cutscenes are basically all the same". Ten films (docs/SET_FILMS.md section 6), each with its own bed, its own music and its own small sounds; no two share a piece of music or a bed, and no other key uses one of them. Nobody here can hear: every choice was measured (tools/sound_measure.py, tools/film_mix.py) and mixed with the film's other sounds.
+
+**Rainbow.** Rain (RainLoop), then "Dawn Chorus (a)" (APM, Expansive Orchtronica): scurrying piano, plucks and light strings that run. Its bass comes in 7.3 s before the full tune, just as the ride starts, and the tune opens at 22.02 s, at the top of the ski jump. The seven harp notes are tuned to it (A).
+
+**Thunder.** "Battle Divine" (APM, Heroes United): fast drums, choir and brass. Two seconds before its blow at 91.14 s the music holds its breath by itself, exactly where he stands still; a lift keeps that breath from becoming a hole.
+
+**Jets.** "Rocket Launch" (APM, Epic Space): written as a countdown, "tension and anticipation builds to lift off at 36 seconds with a crescendo of roaring brass". The lift-off (36.09 s) is aimed at the ring of cloud.
+
+**Moon.** "Weightless Serenity - No Piano" (APM, Women Composers Series): one quiet singing-bowl tone, then a single warm swell that tops out from 12.6 s on. It starts only when the crystal has been touched.
+
+**Stars.** "The Secret Miracle" (APM, Fantasia): solo flute, harp and strings, which join 6.8 s before the full theme at 42.71 s. The star notes are tuned to it (F).
+
+**Phoenix.** "A Place for Hope Part 1" (APM, Requiem): soft and tender, from 46 s on it climbs, with the mixed choir and the orchestra at 49.63 s and again 4.96 s later.
+
+**Arcade.** "Playfully Determined" (APM, 8 Bit Days): a thin chip tune with a beat for nine seconds, then a gap of a quarter of a second and the wide chords with the bass at 50.70 s. The coin is tuned to it (C).
+
+**Ravens.** "As the Crow Flies" (APM, Fragments of Film): "a dark and suspenseful start ... a sense of tension that breaks into a big cinematic orchestral sweeping crescendo". Low beats, from 28 s only a thin ringing note, the blow at 31.99 s. The black silence itself has to come from the film (Hush): a piece with a real silence in it would be a hole in the music.
+
+**Olympus.** "Olympic Victory" (APM, Rise Of Heroes): "triumphant fanfare opening with brass and choir". Its big chords come every 3.7 s; the fourth, at 12.08 s, is the one that lands. The trumpet call is tuned to it (D).
+
+**Glass.** "Frozen in Time (a)" (APM, Abstract Stories): string figures over still synths, in waves of 6.5 s. The wave at 72.05 s is the big moment, the next one comes 6.53 s later, when time goes on.
+
+| Key | For what, and why these | As heard: longest, loudest 400 ms, the same on a phone, peak (dBFS) | Attack, big moment | Under 80 Hz / to 250 / to 2000 / above, % |
+|---|---|---|---|---|
+| CueRainbow | music of the Rainbow film: playful, light, runs from the first second | 127.4 s, -20.0 LUFS, -22.4 on a phone, -6.9 | big moment 22.02 s into the recording, up to 12 s of build-up | 18 / 37 / 43 / 1 |
+| HarpNote | one note a bead of colour, up the scale; our own, because a recorded harp note is never alone | 2.8 s, -17.5 LUFS, -17.7 on a phone, -6.3 | 0 ms, loudest at 0.00 s | 0 / 0 / 97 / 3 |
+| SurfRide | he surfs the rainbow, up to 7.3 s: water spray, the wash at a sailing boat's bow and a sliding board under it; together they stay level where each of them swells and falls | 7.3 s, -19.0 LUFS, -19.1 on a phone, -6.1 | 27 ms, loudest at 4.65 s | 0 / 4 / 50 / 45 |
+| WaterSplash | a toe or a wing strikes the water: a big splash and the hiss of its fan | 2.4 s, -17.2 LUFS, -17.5 on a phone, -6.9 | 0 ms, loudest at 0.34 s | 0 / 6 / 47 / 47 |
+| CueThunder | music of the Thunder film: danger, then triumph | 24 s, -22.0 LUFS, -23.4 on a phone, -11.7 | big moment 91.09 s into the recording, up to 12 s of build-up | 50 / 13 / 29 / 8 |
+| BoltStrike | a bolt beside him; small sparks when played high and soft. A sharp crack with a real middle, an electric burst on top, a rolling end below | 1.6 s, -14.5 LUFS, -15.2 on a phone, -2.9 | 5 ms, loudest at 0.16 s | 1 / 15 / 62 / 23 |
+| BoltHold | he holds the bolt in his fist: a Tesla coil and an arc under it, without a gap for 4 s | 4 s, -19.9 LUFS, -19.9 on a phone, -4.5 | 0 ms, loudest at 0.66 s | 0 / 0 / 13 / 87 |
+| ZapDash | a dash too fast to see: electric whoosh with a zap in front | 1.3 s, -17.3 LUFS, -17.3 on a phone, -7.6 | 3 ms, loudest at 0.16 s | 2 / 1 / 25 / 72 |
+| BedHangar | the hangar: machines and air of an aircraft carrier | 44.6 s, middle -27 LUFS, -24.0 on a phone, -6.3 | goes round | 4 / 27 / 61 / 8 |
+| CueJets | music of the Jets film: a countdown that bursts open | 100.8 s, -18.2 LUFS, -20.8 on a phone, -6.2 | big moment 36.10 s into the recording, up to 16 s of build-up | 17 / 17 / 59 / 6 |
+| RobotArm | an arm of the workshop travels and stops with a click after 0.55 s (Hit), so that Land puts the stop on the lock | 0.9 s, -19.4 LUFS, -20.1 on a phone, -6.2 | 0 ms, big moment at 0.55 s | 2 / 21 / 43 / 34 |
+| ClampLock | a wing part locks: heavy metal, a latch, one bang | 1.3 s, -15.5 LUFS, -17.4 on a phone, -3.2 | 0 ms, loudest at 0.08 s | 3 / 38 / 45 / 14 |
+| TurbineSpool | the turbines run up: the whine climbs for 3.2 s (Hit), a deep turbine under it | 4 s, -17.5 LUFS, -20.4 on a phone, -7.5 | 3 ms, big moment at 3.2 s | 1 / 39 / 36 / 24 |
+| CountBeep | the starting lights; our own, one clean beep | 0.5 s, -19.1 LUFS, -19.1 on a phone, -13.3 | 0 ms, loudest at 0.19 s | 0 / 0 / 95 / 5 |
+| Afterburner | the burners light: a burst of fire, a thruster, a deep rush that lasts | 4 s, -15.5 LUFS, -17.7 on a phone, -3.6 | 4 ms, loudest at 0.97 s | 26 / 38 / 28 / 8 |
+| SonicBoom | he breaks the sound barrier: the recorded sonic booms hold nothing a phone can play, so a tonal blast and a rocket rush lie over it | 3.8 s, -13.1 LUFS, -18.8 on a phone, -0.6 | 4 ms, loudest at 0.05 s | 63 / 21 / 15 / 2 |
+| BedMoon | the empty moon: a deep hum and, very soft, a crystal glow two octaves down so that a phone has something to play | 144.1 s, middle -28 LUFS, -35.0 on a phone, -10.9 | goes round | 93 / 3 / 2 / 2 |
+| CueMoon | music of the Moon film: almost nothing, one warm swell | 98 s, -15.9 LUFS, -19.6 on a phone, -4.0 | big moment 12.60 s into the recording, up to 10 s of build-up | 9 / 36 / 55 / 1 |
+| MoonStep | he lands in moon dust: a dull stomp in deep snow and a trickle of grains | 1.1 s, -21.8 LUFS, -26.6 on a phone, -2.1 | 0 ms, loudest at 0.02 s | 8 / 62 / 27 / 3 |
+| CrystalPing | the crystals answer, up a scale; our own, a single clean glass note | 3.2 s, -17.5 LUFS, -17.5 on a phone, -9.3 | 0 ms, loudest at 0.00 s | 0 / 0 / 99 / 1 |
+| CrystalGrow | crystals grow out of the ground: ice that freezes and crackles, glass tinkling low | 5.1 s, -18.1 LUFS, -18.1 on a phone, -6.2 | 49 ms, loudest at 1.96 s | 1 / 0 / 48 / 50 |
+| BedStars | the sky between the stars: a high glow an octave down, wind chimes far away | 79.1 s, middle -29 LUFS, -24.4 on a phone, -11.1 | goes round | 0 / 0 / 15 / 85 |
+| CueStars | music of the Stars film: wonder that grows into a full theme | 127.2 s, -17.5 LUFS, -18.3 on a phone, -6.4 | big moment 42.70 s into the recording, up to 12 s of build-up | 7 / 34 / 55 / 4 |
+| StarPing | one star touched; our own celesta note, up and down the scale | 2.4 s, -18.1 LUFS, -18.1 on a phone, -9.4 | 0 ms, loudest at 0.03 s | 0 / 0 / 98 / 2 |
+| StarLine | the golden line he draws from star to star: four sparkling passes that follow one another without a gap, 9 s | 9 s, -18.9 LUFS, -18.9 on a phone, -8.1 | 11 ms, loudest at 6.03 s | 0 / 0 / 10 / 90 |
+| BedIce | the ice cave: tonal wind, single drops that echo | 43 s, middle -28 LUFS, -33.6 on a phone, -11.7 | goes round | 8 / 81 / 9 / 1 |
+| CuePhoenix | music of the Phoenix film: tender, then soaring with choir | 44.3 s, -19.4 LUFS, -20.1 on a phone, -6.7 | big moment 49.63 s into the recording, up to 16 s of build-up | 0 / 24 / 70 / 5 |
+| IceCrack | the egg cracks: a short dry crackle with a snap in front | 0.9 s, -17.0 LUFS, -17.0 on a phone, -2.5 | 2 ms, loudest at 0.19 s | 0 / 0 / 22 / 77 |
+| IceBurst | the egg bursts: a block of ice shatters, a big crack, cubes rain down | 3.5 s, -16.1 LUFS, -16.6 on a phone, -2.2 | 8 ms, loudest at 0.09 s | 1 / 11 / 38 / 51 |
+| IceBreath | the chick sneezes frost, his breath in the cold: a breath with a voice in it and a spray | 2 s, -19.1 LUFS, -19.1 on a phone, -6.8 | 17 ms, loudest at 0.46 s | 0 / 0 / 84 / 16 |
+| PhoenixChirp | the chick: our own voice, "chee-ip"; the recorded chicks are too small or not alone | 1.1 s, -19.0 LUFS, -19.0 on a phone, -11.9 | 0 ms, loudest at 0.36 s | 0 / 0 / 19 / 81 |
+| PhoenixCry | the grown phoenix calls: a large bird with a long echo, a hawk's edge over it | 4 s, -16.1 LUFS, -16.1 on a phone, -5.5 | 12 ms, loudest at 0.85 s | 0 / 0 / 80 / 20 |
+| BedArcade | inside the game: the hum of an old screen | 52.5 s, middle -29 LUFS, -29.3 on a phone, -15.9 | goes round | 7 / 24 / 64 / 4 |
+| CueArcade | music of the Arcade film: chip tune that opens into a wide one | 64.3 s, -19.2 LUFS, -20.7 on a phone, -7.3 | big moment 50.70 s into the recording, up to 12 s of build-up | 51 / 19 / 22 / 8 |
+| ArcadeJump | he hops, as in an old game; our own | 0.3 s, -19.9 LUFS, -20.0 on a phone, -7.8 | 0 ms, loudest at 0.00 s | 0 / 0 / 88 / 12 |
+| ArcadeCoin | a coin, up a scale; our own | 0.5 s, -19.0 LUFS, -19.0 on a phone, -12.3 | 0 ms, loudest at 0.01 s | 0 / 0 / 83 / 17 |
+| ArcadePower | a part of the wings picked up; our own | 0.9 s, -17.5 LUFS, -17.5 on a phone, -7.0 | 0 ms, loudest at 0.11 s | 0 / 0 / 58 / 42 |
+| ArcadeCount | one tick of the counter; our own | 0.1 s, -25.1 LUFS, -25.1 on a phone, -12.3 | 0 ms, loudest at 0.00 s | 0 / 0 / 84 / 16 |
+| ArcadeWin | the level is won; our own, no tune of a real game | 1.9 s, -16.0 LUFS, -16.7 on a phone, -4.4 | 0 ms, loudest at 0.66 s | 0 / 26 / 49 / 25 |
+| BedRavens | the dark wood: steady wind and a whispering, almost sung wind | 36.1 s, middle -28 LUFS, -21.1 on a phone, -9.0 | goes round | 40 / 2 / 54 / 4 |
+| CueRavens | music of the Ravens film: tension, a breath, a blow | 108.1 s, -20.4 LUFS, -23.7 on a phone, -7.4 | big moment 32.00 s into the recording, up to 12 s of build-up | 39 / 34 / 25 / 1 |
+| RavenCaw | one raven, close | 0.9 s, -19.1 LUFS, -19.1 on a phone, -8.0 | 11 ms, loudest at 0.26 s | 0 / 0 / 80 / 20 |
+| RavenFlock | the flock round him: a burst of many wings, four calls, small wings close by | 4.2 s, -17.0 LUFS, -17.6 on a phone, -3.7 | 8 ms, loudest at 0.56 s | 2 / 11 / 65 / 21 |
+| EyeOpen | two eyes light up in the dark: a slowed piano string and a ringing flash | 3 s, -18.0 LUFS, -18.0 on a phone, -8.7 | 3 ms, loudest at 0.18 s | 0 / 0 / 89 / 11 |
+| ShadowStep | he is gone and somewhere else: a breath of air and a soft low boom | 1.6 s, -17.8 LUFS, -20.3 on a phone, -7.9 | 2 ms, loudest at 0.27 s | 24 / 35 / 40 / 0 |
+| BedOlympus | high above the world: birds of the mountain, far away | 70.8 s, middle -30 LUFS, -29.0 on a phone, -14.8 | goes round | 14 / 24 / 54 / 8 |
+| CueOlympus | music of the Olympus film: ceremonial brass and choir | 107.4 s, -18.9 LUFS, -20.6 on a phone, -8.0 | big moment 12.08 s into the recording, up to 11.9 s of build-up | 20 / 18 / 47 / 15 |
+| TrumpetCall | the trumpets of the gate, at pitch 1, 1.26 and 1.5 a chord; our own, because no recording had one clean note | 2.6 s, -16.5 LUFS, -16.6 on a phone, -5.9 | 7 ms, loudest at 0.97 s | 0 / 0 / 94 / 6 |
+| StoneTurn | heads of stone turn: rock that moves and a heavy scrape under it | 3 s, -19.1 LUFS, -22.0 on a phone, -5.7 | 5 ms, loudest at 1.01 s | 3 / 56 / 30 / 10 |
+| SwordTouch | the flat of a sword on his shoulder: one touch of steel that rings on | 2.3 s, -19.0 LUFS, -19.1 on a phone, -2.5 | 0 ms, loudest at 0.01 s | 1 / 5 / 24 / 70 |
+| MarbleCrack | marble cracks: a boulder splits, rock under it, chips of china | 2.4 s, -17.1 LUFS, -19.2 on a phone, -1.7 | 0 ms, loudest at 0.58 s | 12 / 27 / 57 / 4 |
+| FireBowl | a bowl of fire lights: a burst, a whoosh, flames for three seconds | 3.6 s, -15.8 LUFS, -20.4 on a phone, -1.3 | 24 ms, loudest at 0.32 s | 36 / 35 / 25 / 4 |
+| BedGlass | the frozen moment: one singing glass | 66.3 s, middle -30 LUFS, -25.9 on a phone, -16.8 | goes round | 0 / 0 / 100 / 0 |
+| CueGlass | music of the Glass film: frozen and shimmering, then bright and rushing | 66.9 s, -15.6 LUFS, -20.6 on a phone, -4.5 | big moment 72.05 s into the recording, up to 12 s of build-up | 25 / 55 / 19 / 1 |
+| GlassCrash | he flies through the window: safety glass, a smash, a long fall of splinters | 3.8 s, -14.1 LUFS, -14.5 on a phone, -0.3 | 1 ms, loudest at 0.11 s | 0 / 17 / 26 / 57 |
+| GlassStep | he steps on a pane: one small clink with a little body | 0.7 s, -23.0 LUFS, -23.1 on a phone, -2.7 | 2 ms, loudest at 0.01 s | 4 / 5 / 22 / 69 |
+| GlassGather | the panes fly back together; our own: ninety splinters played backwards, the last one clicks in after 2.25 s (Hit) | 3.6 s, -16.5 LUFS, -16.5 on a phone, -4.1 | 155 ms, big moment at 2.25 s | 0 / 0 / 46 / 54 |
+
+Every part of every key:
+
+| Key | Part | Asset id | Creator | Name | Asset length | How it plays |
+|---|---|---|---|---|---|---|
+| CueRainbow | 1 | 9042207810 | APMOfficial | Dawn Chorus (a) | 149.3 s | volume 1.2, from 21.92 s, to 143 s, fades in over 0.05 s |
+| HarpNote | 1 | 95246433148695 | our own (tools/film_synth.py) | FilmHarpNote.wav | 2.8 s | volume 0.68 |
+| SurfRide | 1 | 9120591281 | ProSoundEffects | Water Spray 1 (SFX) | 15.2 s | volume 0.89, from 7.1 s, 7.3 s long, fades in over 0.25 s, fades out over 0.6 s |
+| SurfRide | 2 | 9126173729 | ProSoundEffects | Water Cutting Sailboat Maneuvers Bow Wash Cu (SFX) | 14.7 s | volume 1.1, from 0.3 s, 7.3 s long, fades in over 0.25 s, fades out over 0.6 s |
+| SurfRide | 3 | 9113548779 | ProSoundEffects | Boogie Board Slide Icesnow Man Slides By 2 (SFX) | 17.9 s | volume 0.89, from 4.3 s, 7.3 s long, fades in over 0.25 s, fades out over 0.6 s |
+| WaterSplash | 1 | 9120585252 | ProSoundEffects | Water Splash Big Water Splash Dive In 1 (SFX) | 3.6 s | volume 1, from 0.12 s, 2.4 s long, fades out over 0.9 s |
+| WaterSplash | 2 | 9120650742 | ProSoundEffects | Wet Slides Hissing Water Pass By 8 (SFX) | 3.7 s | volume 1.4, from 1.45 s, 1.2 s long, fades out over 0.6 s |
+| CueThunder | 1 | 9043171221 | APMOfficial | Battle Divine | 115.0 s | volume 0.55, from 91.04 s, to 103 s, fades in over 0.05 s |
+| BoltStrike | 1 | 9126066473 | ProSoundEffects | Synth Lightning Crack Sharp Some Rolling Tai (SFX) | 4.7 s | volume 1.4, from 0.425 s, 1.6 s long, fades out over 0.8 s |
+| BoltStrike | 2 | 9116277729 | ProSoundEffects | Lightning Flashes Quick Electrical Bursts 28 (SFX) | 1.6 s | volume 0.32, from 0.05 s, 0.4 s long, fades out over 0.3 s |
+| BoltStrike | 3 | 9126069487 | ProSoundEffects | Synth Lightning Crack Sharp Some Rolling Tai (SFX) | 4.9 s | volume 1.2, from 0.165 s, 1.4 s long, fades out over 0.7 s |
+| BoltHold | 1 | 9119992841 | ProSoundEffects | Tesla Coil 5 (SFX) | 19.9 s | volume 1.5, from 0.09 s, 4 s long, fades out over 0.25 s |
+| BoltHold | 2 | 9114237736 | ProSoundEffects | Electric Arcing 7 (SFX) | 4.6 s | volume 0.52, from 0.39 s, 4 s long, fades out over 0.25 s |
+| ZapDash | 1 | 9125518871 | ProSoundEffects | Electric Whoosh Bys Singles Low End Synth Bu (SFX) | 1.2 s | volume 1.4, from 0.03 s |
+| ZapDash | 2 | 9118068265 | ProSoundEffects | Reactor Ignition Large Electrical Zaps 3 (SFX) | 0.9 s | volume 1.4, from 0.14 s, 0.5 s long, fades out over 0.2 s |
+| BedHangar | 1 | 9112796614 | ProSoundEffects | Industrial Ambience 2 (SFX) | 44.5 s | volume 1.7, fades in over 0.25 s |
+| BedHangar | 2 | 9112740168 | ProSoundEffects | Aircraft Carrier Ambience 1 (SFX) | 36.0 s | volume 2.7, fades in over 0.25 s |
+| CueJets | 1 | 9045934083 | APMOfficial | Rocket Launch | 136.8 s | volume 1.2, from 36 s, to 129.5 s, fades in over 0.05 s |
+| RobotArm | 1 | 9118329245 | ProSoundEffects | Robot Servo 6 (SFX) | 2.1 s | volume 1.7, from 1.51 s |
+| RobotArm | 2 | 9125925349 | ProSoundEffects | Servo Shut Off Giant Machine Mechanical Quic (SFX) | 3.0 s | volume 0.58, from 0.1 s, 0.85 s long, fades out over 0.4 s |
+| ClampLock | 1 | 9116673678 | ProSoundEffects | Metal Impact Heavy Clunking Hits Scraping 1 (SFX) | 1.5 s | volume 0.36, 0.8 s long, fades out over 0.35 s |
+| ClampLock | 2 | 9116728377 | ProSoundEffects | Metal Latches 1 (SFX) | 1.2 s | volume 1.2 |
+| ClampLock | 3 | 9118478749 | ProSoundEffects | Robot Transform Metal Bangs Clunks 6 (SFX) | 1.1 s | volume 0.36, from 0.055 s, 0.5 s long, fades out over 0.2 s |
+| TurbineSpool | 1 | 9119612428 | ProSoundEffects | Stealth Boat Ignition 11 (SFX) | 8.9 s | volume 0.94, from 1.2 s, 4 s long, fades out over 0.6 s |
+| TurbineSpool | 2 | 9125772427 | ProSoundEffects | Pod Slow Turbine Wind Up To Big Blast Whine  (SFX) | 9.4 s | volume 0.66, from 1.6 s, 4 s long, fades out over 0.6 s |
+| CountBeep | 1 | 90961854725682 | our own (tools/film_synth.py) | FilmBeep.wav | 0.5 s | volume 0.32 |
+| Afterburner | 1 | 9114429740 | ProSoundEffects | Fire Burst 5 (SFX) | 8.8 s | volume 0.7, from 0.265 s, 4 s long, fades out over 2.2 s |
+| Afterburner | 2 | 9120007971 | ProSoundEffects | Thruster Blast 21 (SFX) | 2.0 s | volume 0.56, from 0.215 s, 1.4 s long, fades out over 0.5 s |
+| Afterburner | 3 | 9125975411 | ProSoundEffects | Spaceship Blast Off Big Low End Blast And Aw (SFX) | 8.3 s | volume 1.8, from 0.35 s, 4 s long, fades out over 2 s |
+| SonicBoom | 1 | 86235382347768 | APMOfficial | Boom Sonic Boom | 6.0 s | volume 0.74, from 0.06 s, 3.8 s long, fades out over 1.8 s |
+| SonicBoom | 2 | 9045206973 | APMOfficial | Rocket Punch Tonal Blast | 7.7 s | volume 0.59, from 0.165 s, 1.6 s long, fades out over 0.8 s |
+| SonicBoom | 3 | 9125975400 | ProSoundEffects | Spaceship Blast Off Big Low End Blast And Aw (SFX) | 13.1 s | volume 2.2, from 0.785 s, 3.8 s long, fades out over 1.8 s |
+| BedMoon | 1 | 9112777512 | ProSoundEffects | Energy Presence 2 (SFX) | 46.8 s | volume 1.1, fades in over 0.25 s |
+| BedMoon | 2 | 9125602541 | ProSoundEffects | Heavenly Harmonic Presence Glowing Crystal R (SFX) | 36.0 s | volume 0.45, pitch 0.25, fades in over 0.25 s |
+| CueMoon | 1 | 9044924006 | APMOfficial | Weightless Serenity - No Piano | 110.5 s | volume 3, from 12.5 s, to 101.5 s, fades in over 0.05 s |
+| MoonStep | 1 | 9125965076 | ProSoundEffects | Snow Impact Big Hits Semi- Deep Stomping Jum (SFX) | 1.2 s | volume 1.1, from 0.535 s, 0.6 s long, fades out over 0.25 s |
+| MoonStep | 2 | 9113246174 | ProSoundEffects | Bag Dull Sprinkling Impact 1 (SFX) | 1.3 s | volume 0.95, 1.1 s long, fades out over 0.5 s |
+| CrystalPing | 1 | 83454718164715 | our own (tools/film_synth.py) | FilmGlassPing.wav | 3.2 s | volume 0.48 |
+| CrystalGrow | 1 | 9125611291 | ProSoundEffects | Ice Freeze Large Piece Crackles Liquid Nitro (SFX) | 5.9 s | volume 0.39, from 0.28 s, 5 s long, fades in over 0.2 s, fades out over 1.2 s |
+| CrystalGrow | 2 | 9125611312 | ProSoundEffects | Ice Freeze Large Piece Crackles Liquid Nitro (SFX) | 6.3 s | volume 0.39, pitch 0.7, from 0.2 s, 5 s long, fades out over 1.2 s |
+| CrystalGrow | 3 | 9114618930 | ProSoundEffects | Glass Tinks 3 (SFX) | 4.1 s | volume 2.4, pitch 0.8, from 0.05 s |
+| BedStars | 1 | 9125602729 | ProSoundEffects | Heavenly Harmonic Presence Glowing Crystal R (SFX) | 39.5 s | volume 0.6, pitch 0.5, fades in over 0.25 s |
+| BedStars | 2 | 9120749909 | ProSoundEffects | Wind Chimes 2 (SFX) | 43.2 s | volume 2.4, from 3.8 s, to 42.21 s, fades in over 0.25 s |
+| CueStars | 1 | 1840017377 | APMOfficial | The Secret Miracle | 169.8 s | volume 1.8, from 42.6 s, to 123 s, fades in over 0.05 s |
+| StarPing | 1 | 97308967610273 | our own (tools/film_synth.py) | FilmStarPing.wav | 2.4 s | volume 0.49 |
+| StarLine | 1 | 9125635667 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | 4.6 s | volume 0.77, from 0.15 s, fades out over 0.8 s |
+| StarLine | 2 | 9125635649 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | 3.6 s | volume 0.77, 1.9 s later, from 0.1 s |
+| StarLine | 3 | 9125635247 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | 3.8 s | volume 0.77, 3.8 s later, from 0.1 s |
+| StarLine | 4 | 9125635442 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | 3.5 s | volume 0.77, 5.6 s later, from 0.1 s |
+| BedIce | 1 | 9113732233 | ProSoundEffects | Cavernous Winds Empty Eerie Gusts Tonal 3 (SFX) | 43.0 s | volume 1.7, fades in over 0.25 s |
+| BedIce | 2 | 9120526768 | ProSoundEffects | Water Drip Single Drops Into Tin Bucket 4 (SFX) | 30.3 s | volume 0.61, from 1.8 s, to 28.5 s, fades in over 0.25 s |
+| BedIce | 3 | 9112903101 | ProSoundEffects | Water Drip Single Drops Into Tin Bucket 7 (SFX) | 21.1 s | volume 0.7, from 2.8 s, to 19.46 s, fades in over 0.25 s |
+| CuePhoenix | 1 | 1837460166 | APMOfficial | A Place for Hope Part 1 | 93.7 s | volume 1.2, from 49.53 s, to 75 s, fades in over 0.05 s |
+| IceCrack | 1 | 9114858588 | ProSoundEffects | Ice Crackle Large Block Cracks 3 (SFX) | 3.7 s | volume 0.94, from 0.31 s, 0.9 s long, fades out over 0.35 s |
+| IceCrack | 2 | 9114856749 | ProSoundEffects | Ice Block Drop To Concrete Shatter 9 (SFX) | 1.4 s | volume 0.94, from 0.465 s, 0.5 s long, fades out over 0.2 s |
+| IceBurst | 1 | 9114856215 | ProSoundEffects | Ice Block Drop To Concrete Shatter 2 (SFX) | 2.0 s | volume 1.3, from 0.325 s, 1.5 s long, fades out over 0.5 s |
+| IceBurst | 2 | 9114858605 | ProSoundEffects | Ice Crackle Large Block Cracks 2 (SFX) | 5.6 s | volume 0.57, from 0.93 s, 1.1 s long, fades out over 0.6 s |
+| IceBurst | 3 | 9114863531 | ProSoundEffects | Ice Cubes Fall Dropping To Floor 6 (SFX) | 5.0 s | volume 0.67, 0.06 s later, from 0.42 s, 3.4 s long, fades out over 1.4 s |
+| IceBreath | 1 | 9113802218 | ProSoundEffects | Choral Wind Exhale Breath Eerie 1 (SFX) | 3.7 s | volume 2.4, from 1.76 s |
+| IceBreath | 2 | 9113045715 | ProSoundEffects | Aerosol Spray Can 4 (SFX) | 2.3 s | volume 0.85, pitch 0.75, from 0.03 s, 1.3 s long, fades out over 1.1 s |
+| PhoenixChirp | 1 | 139670743092849 | our own (tools/film_synth.py) | FilmChick.wav | 1.1 s | volume 0.38 |
+| PhoenixCry | 1 | 9117889959 | ProSoundEffects | Prehistoric Bird 1 (SFX) | 4.1 s | volume 2.3, from 0.15 s |
+| PhoenixCry | 2 | 9125598512 | ProSoundEffects | Hawk Bird Screeching Calls Long Whining Sque (SFX) | 2.4 s | volume 0.82, from 0.17 s, 1.3 s long, fades out over 0.4 s |
+| BedArcade | 1 | 9112889325 | ProSoundEffects | Transformer Hum 3 (SFX) | 52.5 s | volume 3, fades in over 0.25 s |
+| BedArcade | 2 | 9112889082 | ProSoundEffects | Transformer Hum 1 (SFX) | 36.0 s | volume 3, pitch 2, fades in over 0.25 s |
+| CueArcade | 1 | 9045964744 | APMOfficial | Playfully Determined | 114.9 s | volume 0.9, from 50.6 s, to 91 s, fades in over 0.05 s |
+| ArcadeJump | 1 | 81164860564229 | our own (tools/film_synth.py) | FilmGameJump.wav | 0.2 s | volume 0.57 |
+| ArcadeCoin | 1 | 79396549862108 | our own (tools/film_synth.py) | FilmGameCoin.wav | 0.5 s | volume 0.34 |
+| ArcadePower | 1 | 80767869446522 | our own (tools/film_synth.py) | FilmGamePower.wav | 0.8 s | volume 0.63 |
+| ArcadeCount | 1 | 121493807525299 | our own (tools/film_synth.py) | FilmGameCount.wav | 0.1 s | volume 0.34 |
+| ArcadeWin | 1 | 127160824222407 | our own (tools/film_synth.py) | FilmGameWin.wav | 1.9 s | volume 0.85 |
+| BedRavens | 1 | 9114228774 | ProSoundEffects | Eerie Wind Constant 1 (SFX) | 36.0 s | volume 1.3, fades in over 0.25 s |
+| BedRavens | 2 | 9125440168 | ProSoundEffects | Choral Wind Eerie Vocal Whisper Wind Ghosts  (SFX) | 34.5 s | volume 8, from 0.2 s, to 34.1 s, fades in over 0.25 s |
+| CueRavens | 1 | 1837116989 | APMOfficial | As the Crow Flies | 140.0 s | volume 1, from 31.9 s, to 124 s, fades in over 0.05 s |
+| RavenCaw | 1 | 9118066675 | ProSoundEffects | Raven 7 (SFX) | 1.3 s | volume 1.6, from 0.17 s, 0.9 s long, fades out over 0.3 s |
+| RavenFlock | 1 | 9125738421 | ProSoundEffects | Pigeon Surges Sudden Bursts Of Birds Flying  (SFX) | 8.4 s | volume 3, from 0.57 s, 4.2 s long, fades out over 1.5 s |
+| RavenFlock | 2 | 9118067223 | ProSoundEffects | Raven Bird Interior Raucous Squawking 1 (SFX) | 3.5 s | volume 0.67, from 0.31 s |
+| RavenFlock | 3 | 9125386819 | ProSoundEffects | Bat Noises Bursts Of Wings Flapping Fast Awa (SFX) | 5.5 s | volume 4, from 0.2 s, 3.6 s long, fades out over 1.2 s |
+| EyeOpen | 1 | 9117326506 | ProSoundEffects | Piano Trails Slowed String Impacts Vibrato 1 (SFX) | 4.3 s | volume 1.1, from 0.21 s, 3 s long, fades out over 1.2 s |
+| EyeOpen | 2 | 9114365483 | ProSoundEffects | Eye Flash Ringing Pass By 6 (SFX) | 2.3 s | volume 1.5, from 0.75 s, 1.3 s long, fades out over 0.3 s |
+| ShadowStep | 1 | 9113080102 | ProSoundEffects | Airy Pass By Fast Breathing Rush Of Air 2 (SFX) | 2.4 s | volume 1, from 0.44 s, 1.4 s long, fades out over 0.6 s |
+| ShadowStep | 2 | 9125404609 | ProSoundEffects | Boom Pass By Subtle Low End Five Variations  (SFX) | 3.9 s | volume 3.1, from 0.17 s, 1.6 s long, fades out over 0.8 s |
+| BedOlympus | 1 | 9112832297 | ProSoundEffects | Mountain Birds 2 (SFX) | 40.2 s | volume 9.3, fades in over 0.25 s |
+| BedOlympus | 2 | 9113444532 | ProSoundEffects | Birds Peaceful 2 (SFX) | 70.8 s | volume 8.8, fades in over 0.25 s |
+| CueOlympus | 1 | 9043656044 | APMOfficial | Olympic Victory | 119.4 s | volume 0.8, from 11.98 s, to 30.4 s, fades in over 0.05 s |
+| TrumpetCall | 1 | 140040910991452 | our own (tools/film_synth.py) | FilmTrumpet.wav | 2.6 s | volume 0.76 |
+| StoneTurn | 1 | 9118656994 | ProSoundEffects | Rock Movement 21 (SFX) | 5.3 s | volume 1.4, from 1.05 s, 3 s long, fades out over 0.8 s |
+| StoneTurn | 2 | 9125883658 | ProSoundEffects | Rock Scrape On Concrete Constant Dragging Dr (SFX) | 3.4 s | volume 1.4, from 0.75 s, 3 s long, fades out over 0.8 s |
+| SwordTouch | 1 | 9119747138 | ProSoundEffects | Sword Impact 202 (SFX) | 1.3 s | volume 0.96, from 0.055 s, 0.55 s long, fades out over 0.2 s |
+| SwordTouch | 2 | 9116224192 | ProSoundEffects | Large Metal Triangle Single Ringing Hits 8 (SFX) | 2.3 s | volume 0.48 |
+| MarbleCrack | 1 | 9118585250 | ProSoundEffects | Rock Cracks Big Boulder Hits 4 (SFX) | 3.2 s | volume 0.98, 2.4 s long, fades out over 0.9 s |
+| MarbleCrack | 2 | 9118582588 | ProSoundEffects | Rock Crack 3 (SFX) | 3.7 s | volume 2.7, from 0.93 s, 2.2 s long, fades out over 0.8 s |
+| MarbleCrack | 3 | 9117653543 | ProSoundEffects | Plate Break Concrete Floor 9 (SFX) | 2.8 s | volume 0.98, from 0.3 s, 1 s long, fades out over 0.4 s |
+| FireBowl | 1 | 9117984812 | ProSoundEffects | Pyro Fire Ball Burst 1 (SFX) | 3.0 s | volume 1.1, from 0.23 s |
+| FireBowl | 2 | 9114447022 | ProSoundEffects | Fire Whoosh 19 (SFX) | 1.3 s | volume 1.1, from 0.1 s |
+| FireBowl | 3 | 9114432358 | ProSoundEffects | Fire Burst 11 (SFX) | 5.9 s | volume 0.64, from 0.375 s, 3.6 s long, fades out over 1.6 s |
+| BedGlass | 1 | 1840048588 | APMOfficial | Glass Drone (b) | 84.1 s | volume 0.85, from 17.8 s, to 55.8 s, fades in over 0.25 s |
+| CueGlass | 1 | 9038549837 | APMOfficial | Frozen in Time (a) | 138.8 s | volume 2, from 71.95 s, to 115.5 s, fades in over 0.05 s |
+| GlassCrash | 1 | 9118763010 | ProSoundEffects | Safety Glass 1 (SFX) | 5.0 s | volume 1.5, from 0.82 s, 3.8 s long, fades out over 1.6 s |
+| GlassCrash | 2 | 9114615186 | ProSoundEffects | Glass Smashes 1 (SFX) | 2.9 s | volume 1, from 0.165 s |
+| GlassCrash | 3 | 9114590265 | ProSoundEffects | Glass Break 2 (SFX) | 5.0 s | volume 0.89, from 0.032 s, 3.4 s long, fades out over 1 s |
+| GlassStep | 1 | 9114597147 | ProSoundEffects | Glass Clinks 30 (SFX) | 0.7 s | volume 1.8, from 0.064 s |
+| GlassStep | 2 | 9114610597 | ProSoundEffects | Glass Pot Set Down 3 (SFX) | 0.7 s | volume 2.9, from 0.087 s |
+| GlassGather | 1 | 73107199211205 | our own (tools/film_synth.py) | FilmGlassGather.wav | 3.6 s | volume 0.9 |
+
+Checked: `film_mix.py holes` finds no hole in any music or loop and no late start; `check_sound_lengths.py`: every sound loads, none is longer than its MaxSeconds; all ten films were mixed offline from the calls in their own modules (tools/film_mix.py; without the few calls whose second is only worked out while the film runs, mostly repeated notes), the loudest peak is 0.2 dB over full scale for an instant (Ravens at 17.3 s, not one of these keys), all others under it. The big moments of the music were measured on the full recordings. Not checked: nobody has listened, and `audio_check.py` (it starts Play) was left to the coordinator.
+
+Weaker than the rest: a sonic boom is all bass, so on a phone most of SonicBoom is the blast laid over it; the mountain birds of BedOlympus were recorded very quietly and are lifted a lot, their own hiss with them; TrumpetCall and PhoenixChirp are synthesised and sound a little like it.
+
+Our own twelve were saved for measuring in the wrong number format at first, which gave them volumes in the thousands (Roblox stops at 10, so they were far too loud). That stood in the place on 2026-12-23 from 23:27 to 2026-12-24 00:43; what was filmed or measured with sound in that time has to be done again. Since then no volume of these keys is over 10.

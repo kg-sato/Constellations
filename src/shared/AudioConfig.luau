@@ -408,6 +408,155 @@ AudioConfig.Films = {
 		{ Id = id("9114446277"), Volume = 0.85, Pitch = 0.85, Wait = 0.35, From = 0.19 },
 		{ Id = id("9114428748"), Volume = 0.65, From = 0.4, For = 3.8, FadeIn = 0.1, FadeOut = 2 },
 	} },
+	-- a film of its own for each pair of wings (docs/SET_FILMS.md section 6; the sounds of one film are its own)
+	-- Rainbow (HarpNote is an A, the keynote of its music: Pitch 1, 1.12, 1.26, 1.33, 1.5, 1.68, 1.89 is its scale)
+	CueRainbow = { Id = id("9042207810"), Group = "Cue", Volume = 1.2, From = 21.92, Lead = 12, Till = 143, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 127.4 },
+	HarpNote = { Id = id("95246433148695"), Group = "SFX", Volume = 0.68, MaxSeconds = 2.8 },
+	SurfRide = { Id = id("9120591281"), Group = "SFX", Volume = 0.89, From = 7.1, For = 7.3, FadeIn = 0.25, FadeOut = 0.6, Film = true, MaxSeconds = 7.3, Layers = {
+		{ Id = id("9126173729"), Volume = 1.1, From = 0.3, For = 7.3, FadeIn = 0.25, FadeOut = 0.6 },
+		{ Id = id("9113548779"), Volume = 0.89, From = 4.3, For = 7.3, FadeIn = 0.25, FadeOut = 0.6 },
+	} },
+	WaterSplash = { Id = id("9120585252"), Group = "SFX", Volume = 1, Jitter = J, From = 0.12, For = 2.4, FadeOut = 0.9, MaxSeconds = 2.4, Layers = {
+		{ Id = id("9120650742"), Volume = 1.4, From = 1.45, For = 1.2, FadeOut = 0.6 },
+	} },
+	-- Thunder
+	CueThunder = { Id = id("9043171221"), Group = "Cue", Volume = 0.55, From = 91.04, Lead = 12, Lift = { 89, 90.8, 12 }, Till = 103, Hit = 0.05, FadeIn = 0.05, MaxSeconds = 24 },
+	BoltStrike = { Id = id("9126066473"), Group = "SFX", Volume = 1.4, Jitter = J, From = 0.425, For = 1.6, Hit = 0.02, FadeOut = 0.8, Break = true, MaxSeconds = 1.6, Layers = {
+		{ Id = id("9116277729"), Volume = 0.32, From = 0.05, For = 0.4, FadeOut = 0.3 },
+		{ Id = id("9126069487"), Volume = 1.2, From = 0.165, For = 1.4, FadeOut = 0.7 },
+	} },
+	BoltHold = { Id = id("9119992841"), Group = "SFX", Volume = 1.5, From = 0.09, For = 4, FadeOut = 0.25, Film = true, MaxSeconds = 4, Layers = {
+		{ Id = id("9114237736"), Volume = 0.52, From = 0.39, For = 4, FadeOut = 0.25 },
+	} },
+	ZapDash = { Id = id("9125518871"), Group = "SFX", Volume = 1.4, Jitter = J, From = 0.03, MaxSeconds = 1.3, Layers = {
+		{ Id = id("9118068265"), Volume = 1.4, From = 0.14, For = 0.5, FadeOut = 0.2 },
+	} },
+	-- Jets
+	BedHangar = { Id = id("9112796614"), Group = "Bed", Volume = 1.7, FadeIn = 0.25, Looped = true, MaxSeconds = 44.6, Layers = {
+		{ Id = id("9112740168"), Volume = 2.7, FadeIn = 0.25 },
+	} },
+	CueJets = { Id = id("9045934083"), Group = "Cue", Volume = 1.2, From = 36, Lead = 16, Till = 129.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 100.8 },
+	RobotArm = { Id = id("9118329245"), Group = "SFX", Volume = 1.7, From = 1.51, Hit = 0.55, MaxSeconds = 0.9, Layers = {
+		{ Id = id("9125925349"), Volume = 0.58, From = 0.1, For = 0.85, FadeOut = 0.4 },
+	} },
+	ClampLock = { Id = id("9116673678"), Group = "SFX", Volume = 0.36, For = 0.8, FadeOut = 0.35, MaxSeconds = 1.3, Layers = {
+		{ Id = id("9116728377"), Volume = 1.2 },
+		{ Id = id("9118478749"), Volume = 0.36, From = 0.055, For = 0.5, FadeOut = 0.2 },
+	} },
+	TurbineSpool = { Id = id("9119612428"), Group = "SFX", Volume = 0.94, From = 1.2, For = 4, Hit = 3.2, FadeOut = 0.6, MaxSeconds = 4, Layers = {
+		{ Id = id("9125772427"), Volume = 0.66, From = 1.6, For = 4, FadeOut = 0.6 },
+	} },
+	CountBeep = { Id = id("90961854725682"), Group = "SFX", Volume = 0.32, MaxSeconds = 0.5 },
+	Afterburner = { Id = id("9114429740"), Group = "SFX", Volume = 0.7, From = 0.265, For = 4, FadeOut = 2.2, MaxSeconds = 4, Layers = {
+		{ Id = id("9120007971"), Volume = 0.56, From = 0.215, For = 1.4, FadeOut = 0.5 },
+		{ Id = id("9125975411"), Volume = 1.8, From = 0.35, For = 4, FadeOut = 2 },
+	} },
+	SonicBoom = { Id = id("86235382347768"), Group = "SFX", Volume = 0.74, From = 0.06, For = 3.8, FadeOut = 1.8, Break = true, MaxSeconds = 3.8, Layers = {
+		{ Id = id("9045206973"), Volume = 0.59, From = 0.165, For = 1.6, FadeOut = 0.8 },
+		{ Id = id("9125975400"), Volume = 2.2, From = 0.785, For = 3.8, FadeOut = 1.8 },
+	} },
+	-- Moon (CrystalPing is an A, the keynote of its music)
+	BedMoon = { Id = id("9112777512"), Group = "Bed", Volume = 1.1, FadeIn = 0.25, Looped = true, MaxSeconds = 144.1, Layers = {
+		{ Id = id("9125602541"), Volume = 0.45, Pitch = 0.25, FadeIn = 0.25 },
+	} },
+	CueMoon = { Id = id("9044924006"), Group = "Cue", Volume = 3, From = 12.5, Lead = 10, Till = 101.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 98 },
+	MoonStep = { Id = id("9125965076"), Group = "SFX", Volume = 1.1, Jitter = J, From = 0.535, For = 0.6, FadeOut = 0.25, MaxSeconds = 1.1, Layers = {
+		{ Id = id("9113246174"), Volume = 0.95, For = 1.1, FadeOut = 0.5 },
+	} },
+	CrystalPing = { Id = id("83454718164715"), Group = "SFX", Volume = 0.48, MaxSeconds = 3.2 },
+	CrystalGrow = { Id = id("9125611291"), Group = "SFX", Volume = 0.39, From = 0.28, For = 5, FadeIn = 0.2, FadeOut = 1.2, Film = true, MaxSeconds = 5.1, Layers = {
+		{ Id = id("9125611312"), Volume = 0.39, Pitch = 0.7, From = 0.2, For = 5, FadeOut = 1.2 },
+		{ Id = id("9114618930"), Volume = 2.4, Pitch = 0.8, From = 0.05 },
+	} },
+	-- Stars (StarPing is an F, the keynote of its music)
+	BedStars = { Id = id("9125602729"), Group = "Bed", Volume = 0.6, Pitch = 0.5, FadeIn = 0.25, Looped = true, MaxSeconds = 79.1, Layers = {
+		{ Id = id("9120749909"), Volume = 2.4, From = 3.8, Till = 42.21, FadeIn = 0.25 },
+	} },
+	CueStars = { Id = id("1840017377"), Group = "Cue", Volume = 1.8, From = 42.6, Lead = 12, Till = 123, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 127.2 },
+	StarPing = { Id = id("97308967610273"), Group = "SFX", Volume = 0.49, MaxSeconds = 2.4 },
+	StarLine = { Id = id("9125635667"), Group = "SFX", Volume = 0.77, From = 0.15, FadeOut = 0.8, Film = true, MaxSeconds = 9, Layers = {
+		{ Id = id("9125635649"), Volume = 0.77, From = 0.1, Wait = 1.9 },
+		{ Id = id("9125635247"), Volume = 0.77, From = 0.1, Wait = 3.8 },
+		{ Id = id("9125635442"), Volume = 0.77, From = 0.1, Wait = 5.6 },
+	} },
+	-- Phoenix
+	BedIce = { Id = id("9113732233"), Group = "Bed", Volume = 1.7, FadeIn = 0.25, Looped = true, MaxSeconds = 43, Layers = {
+		{ Id = id("9120526768"), Volume = 0.61, From = 1.8, Till = 28.5, FadeIn = 0.25 },
+		{ Id = id("9112903101"), Volume = 0.7, From = 2.8, Till = 19.46, FadeIn = 0.25 },
+	} },
+	CuePhoenix = { Id = id("1837460166"), Group = "Cue", Volume = 1.2, From = 49.53, Lead = 16, Till = 75, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 44.3 },
+	IceCrack = { Id = id("9114858588"), Group = "SFX", Volume = 0.94, Jitter = J, From = 0.31, For = 0.9, FadeOut = 0.35, MaxSeconds = 0.9, Layers = {
+		{ Id = id("9114856749"), Volume = 0.94, From = 0.465, For = 0.5, FadeOut = 0.2 },
+	} },
+	IceBurst = { Id = id("9114856215"), Group = "SFX", Volume = 1.3, From = 0.325, For = 1.5, FadeOut = 0.5, Break = true, MaxSeconds = 3.5, Layers = {
+		{ Id = id("9114858605"), Volume = 0.57, From = 0.93, For = 1.1, FadeOut = 0.6 },
+		{ Id = id("9114863531"), Volume = 0.67, From = 0.42, For = 3.4, Wait = 0.06, FadeOut = 1.4 },
+	} },
+	IceBreath = { Id = id("9113802218"), Group = "SFX", Volume = 2.4, From = 1.76, MaxSeconds = 2, Layers = {
+		{ Id = id("9113045715"), Volume = 0.85, Pitch = 0.75, From = 0.03, For = 1.3, FadeOut = 1.1 },
+	} },
+	PhoenixChirp = { Id = id("139670743092849"), Group = "SFX", Volume = 0.38, Jitter = J, MaxSeconds = 1.1 },
+	PhoenixCry = { Id = id("9117889959"), Group = "SFX", Volume = 2.3, From = 0.15, MaxSeconds = 4, Layers = {
+		{ Id = id("9125598512"), Volume = 0.82, From = 0.17, For = 1.3, FadeOut = 0.4 },
+	} },
+	-- Arcade (ArcadeCoin is a C, the keynote of its music)
+	BedArcade = { Id = id("9112889325"), Group = "Bed", Volume = 3, Gain = 3, FadeIn = 0.25, Looped = true, MaxSeconds = 52.5, Layers = {
+		{ Id = id("9112889082"), Volume = 3, Pitch = 2, FadeIn = 0.25 },
+	} },
+	CueArcade = { Id = id("9045964744"), Group = "Cue", Volume = 0.9, From = 50.6, Lead = 12, Till = 91, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 64.3 },
+	ArcadeJump = { Id = id("81164860564229"), Group = "SFX", Volume = 0.57, Jitter = J, MaxSeconds = 0.3 },
+	ArcadeCoin = { Id = id("79396549862108"), Group = "SFX", Volume = 0.34, MaxSeconds = 0.5 },
+	ArcadePower = { Id = id("80767869446522"), Group = "SFX", Volume = 0.63, MaxSeconds = 0.9 },
+	ArcadeCount = { Id = id("121493807525299"), Group = "SFX", Volume = 0.34, MaxSeconds = 0.1 },
+	ArcadeWin = { Id = id("127160824222407"), Group = "SFX", Volume = 0.85, MaxSeconds = 1.9 },
+	-- Ravens
+	BedRavens = { Id = id("9114228774"), Group = "Bed", Volume = 1.3, FadeIn = 0.25, Looped = true, MaxSeconds = 36.1, Layers = {
+		{ Id = id("9125440168"), Volume = 8, From = 0.2, Till = 34.1, FadeIn = 0.25 },
+	} },
+	CueRavens = { Id = id("1837116989"), Group = "Cue", Volume = 1, From = 31.9, Lead = 12, Till = 124, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 108.1 },
+	RavenCaw = { Id = id("9118066675"), Group = "SFX", Volume = 1.6, Jitter = J, From = 0.17, For = 0.9, FadeOut = 0.3, MaxSeconds = 0.9 },
+	RavenFlock = { Id = id("9125738421"), Group = "SFX", Volume = 3, From = 0.57, For = 4.2, FadeOut = 1.5, MaxSeconds = 4.2, Layers = {
+		{ Id = id("9118067223"), Volume = 0.67, From = 0.31 },
+		{ Id = id("9125386819"), Volume = 4, From = 0.2, For = 3.6, FadeOut = 1.2 },
+	} },
+	EyeOpen = { Id = id("9117326506"), Group = "SFX", Volume = 1.1, From = 0.21, For = 3, FadeOut = 1.2, MaxSeconds = 3, Layers = {
+		{ Id = id("9114365483"), Volume = 1.5, From = 0.75, For = 1.3, FadeOut = 0.3 },
+	} },
+	ShadowStep = { Id = id("9113080102"), Group = "SFX", Volume = 1, Jitter = J, From = 0.44, For = 1.4, FadeOut = 0.6, MaxSeconds = 1.6, Layers = {
+		{ Id = id("9125404609"), Volume = 3.1, From = 0.17, For = 1.6, FadeOut = 0.8 },
+	} },
+	-- Olympus (TrumpetCall is a D, the keynote of its music)
+	BedOlympus = { Id = id("9112832297"), Group = "Bed", Volume = 9.3, FadeIn = 0.25, Looped = true, MaxSeconds = 70.8, Layers = {
+		{ Id = id("9113444532"), Volume = 8.8, FadeIn = 0.25 },
+	} },
+	CueOlympus = { Id = id("9043656044"), Group = "Cue", Volume = 0.8, From = 11.98, Lead = 11.9, Till = 30.4, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 107.4 },
+	TrumpetCall = { Id = id("140040910991452"), Group = "SFX", Volume = 0.76, MaxSeconds = 2.6 },
+	StoneTurn = { Id = id("9118656994"), Group = "SFX", Volume = 1.4, From = 1.05, For = 3, FadeOut = 0.8, MaxSeconds = 3, Layers = {
+		{ Id = id("9125883658"), Volume = 1.4, From = 0.75, For = 3, FadeOut = 0.8 },
+	} },
+	SwordTouch = { Id = id("9119747138"), Group = "SFX", Volume = 0.96, Jitter = J, From = 0.055, For = 0.55, FadeOut = 0.2, MaxSeconds = 2.3, Layers = {
+		{ Id = id("9116224192"), Volume = 0.48, From = 0 },
+	} },
+	MarbleCrack = { Id = id("9118585250"), Group = "SFX", Volume = 0.98, Jitter = J, For = 2.4, FadeOut = 0.9, MaxSeconds = 2.4, Layers = {
+		{ Id = id("9118582588"), Volume = 2.7, From = 0.93, For = 2.2, FadeOut = 0.8 },
+		{ Id = id("9117653543"), Volume = 0.98, From = 0.3, For = 1, FadeOut = 0.4 },
+	} },
+	FireBowl = { Id = id("9117984812"), Group = "SFX", Volume = 1.1, From = 0.23, MaxSeconds = 3.6, Layers = {
+		{ Id = id("9114447022"), Volume = 1.1, From = 0.1 },
+		{ Id = id("9114432358"), Volume = 0.64, From = 0.375, For = 3.6, FadeOut = 1.6 },
+	} },
+	-- Glass
+	BedGlass = { Id = id("1840048588"), Group = "Bed", Volume = 0.85, From = 17.8, Till = 55.8, FadeIn = 0.25, Looped = true, MaxSeconds = 66.3 },
+	CueGlass = { Id = id("9038549837"), Group = "Cue", Volume = 2, From = 71.95, Lead = 12, Lift = { 70.2, 71.6, 3 }, Till = 115.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 66.9 },
+	GlassCrash = { Id = id("9118763010"), Group = "SFX", Volume = 1.5, From = 0.82, For = 3.8, FadeOut = 1.6, Break = true, MaxSeconds = 3.8, Layers = {
+		{ Id = id("9114615186"), Volume = 1, From = 0.165 },
+		{ Id = id("9114590265"), Volume = 0.89, From = 0.032, For = 3.4, FadeOut = 1 },
+	} },
+	GlassStep = { Id = id("9114597147"), Group = "SFX", Volume = 1.8, Jitter = J, From = 0.064, MaxSeconds = 0.7, Layers = {
+		{ Id = id("9114610597"), Volume = 2.9, From = 0.087 },
+	} },
+	GlassGather = { Id = id("73107199211205"), Group = "SFX", Volume = 0.9, Hit = 2.25, MaxSeconds = 3.6 },
+	-- end of the wing films
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do
 	AudioConfig.Sounds[key] = def
