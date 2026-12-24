@@ -922,6 +922,33 @@ def tornado_loop():
     return out
 
 
+def balloon_pop():
+    """A fat rubber balloon bursts (0.3 s): a soft-edged crack, its "pwop" falling 640 -> 190 Hz, and the scrap of rubber that flaps away to the right."""
+    rng = np.random.default_rng(184)
+    t = axis(0.3)
+    crack = noise(rng, len(t), 500, 3000) * np.exp(-t / 0.007)
+    scrap = noise(rng, len(t), 900, 2400) * np.clip(np.sin(2 * np.pi * 38 * t), 0, 1) * swell(t, 0.05, 0.27, 0.02, 0.15)
+    return lay(0.3, (1, 0, wide(soft(top(0.8 * crack + drop(0.3, 640, 190, 0.02, 0.045, 1.5)), 2) * np.minimum(t / 0.0015, 1))), (0.3, 0, wide(scrap, np.linspace(0, 0.8, len(t)))))
+
+
+def paw_step():
+    """A paw as big as a car comes down in the grass (0.45 s): a round thump 135 -> 62 Hz with the overtones a phone can play, on a cushion of fur."""
+    rng = np.random.default_rng(185)
+    t = axis(0.45)
+    fur = noise(rng, len(t), 160, 900) * np.minimum(t / 0.012, 1) * np.exp(-t / 0.05)
+    return lay(0.45, (1, 0, soft(top(drop(0.45, 135, 62, 0.05, 0.11, 1.5) + 0.35 * drop(0.45, 270, 130, 0.04, 0.05)), 3) * np.minimum(t / 0.006, 1)), (0.45, 0, fur))
+
+
+def box_slam():
+    """A hollow wooden box as big as a house comes down, open side first (0.75 s): boards that knock, the air inside that booms, and a short dark room."""
+    rng = np.random.default_rng(186)
+    t = axis(0.7)
+    boards = modes(0.7, [(118, 0.8, 0.42), (196, 1, 0.38), (318, 1, 0.32), (505, 0.85, 0.24), (790, 0.6, 0.17), (1240, 0.3, 0.1)], rng, 0.012)
+    knock = noise(rng, len(t), 300, 2200) * np.exp(-t / 0.012)
+    dry = soft(top(0.8 * boards + 0.5 * knock + 0.45 * drop(0.7, 105, 58, 0.05, 0.16)), 2.4) * np.minimum(t / 0.002, 1)
+    return lay(0.75, (1, 0, dry), (0.3, 0, top(hall(dry, 0.45, 0.4, 0.008))))
+
+
 # ---------- the list: key -> (builder, seconds it must reach its top, checks) ----------
 def under(a, b):
     return lambda m: (m[a] <= b, f"{m[a]:.2f}")
@@ -994,6 +1021,9 @@ SOUNDS = {
     "FilmCloudTrot": (cloud_trot, [FAST, soft_top(1200)]),
     "FilmWetDogShake": (wet_dog_shake, [FAST, soft_top(1800), ("gone in half a second", under("t40", 0.5))]),
     "FilmSlideWhistleDown": (slide_whistle_down, [FAST, soft_top(1500), ("short", under("t40", 0.4))]),
+    "FilmBalloonPop": (balloon_pop, [FAST, soft_top(1700), ("short", under("t40", 0.25)), ("still there on a phone", over("phone", -28))]),
+    "FilmPawStep": (paw_step, [FAST, soft_top(400), ("still there on a phone", over("phone", -30))]),
+    "FilmBoxSlam": (box_slam, [FAST, soft_top(700), ("still there on a phone", over("phone", -26))]),
     "FilmSwellRush": (swell_rush, [soft_top(900), ("here at 1.5 s", near("top", 1.45, 0.12)), ("still there on a phone", over("phone", -28))]),
 }
 LOOPS = {"FilmTornado"}

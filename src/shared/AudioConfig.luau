@@ -590,6 +590,9 @@ AudioConfig.Films = {
 	SighOut = { Id = id("9113702955"), Group = "SFX", Volume = 3.2, Pitch = 0.8, Over = true, MaxSeconds = 1.2 },
 	SlideWhistleDown = { Id = id("75191891383225"), Group = "SFX", Volume = 0.37, Over = true, Hit = 0.33, MaxSeconds = 0.4 },
 	SwellRush = { Id = id("108061024380708"), Group = "SFX", Volume = 0.9, Hit = 1.5, MaxSeconds = 1.7 },
+	BalloonPop = { Id = id("83465973990825"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.3 },
+	PawStep = { Id = id("76668779546179"), Group = "SFX", Volume = 1, MaxSeconds = 0.5 },
+	BoxSlam = { Id = id("132452955091143"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.8 },
 	-- end of the small sounds
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do

@@ -805,7 +805,7 @@ Our own twelve were saved for measuring in the wrong number format at first, whi
 
 ## The small sounds of the new cutscenes (2026-12-24)
 
-Thirty-two small, mostly comic sounds the new cutscenes still lacked. Twenty-four are our own (tools/film_synth.py: soft edges, nothing shrill, each checked there), eight come from five recordings of Pro Sound Effects. Nobody here can hear: they were chosen by description, measured (tools/film_mix.py) and set beside the finished small sounds: bodies and small things at -20 to -25 LUFS (FeatherFlutter, SwordTouch, GlassStep), the few that are the joke of their picture up to -16.
+Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-seven are our own (tools/film_synth.py: soft edges, nothing shrill, each checked there), eight come from five recordings of Pro Sound Effects. Nobody here can hear: they were chosen by description, measured (tools/film_mix.py) and set beside the finished small sounds: bodies and small things at -20 to -25 LUFS (FeatherFlutter, SwordTouch, GlassStep), the few that are the joke of their picture up to -16.
 
 | Key | For what, and why these | As heard: longest, loudest 400 ms, the same on a phone, peak (dBFS) | Attack, big moment | Under 80 Hz / to 250 / to 2000 / above, % |
 |---|---|---|---|---|
@@ -841,6 +841,9 @@ Thirty-two small, mostly comic sounds the new cutscenes still lacked. Twenty-fou
 | SighOut | coming home at full speed: he breathes out once he stands; the breath of BreathPuff, slower and lower. Played Over, because it falls into the held breath | 0.8 s, -22.0 LUFS, -22.1 on a phone, -10.1 | 15 ms, loudest at 0.06 s | 0 / 1 / 72 / 27 |
 | SlideWhistleDown | the Storm: he drops out of the still air; down at 0.33 s (Hit). Played Over, because it falls into the held breath | 0.4 s, -20.5 LUFS, -20.5 on a phone, -11.6 | 0 ms, big moment at 0.33 s | 0 / 0 / 99 / 1 |
 | SwellRush | the Eclipse: the edge of the shadow runs over the valley at us; Hit is where it is here | 1.7 s, -21.1 LUFS, -21.5 on a phone, -5.1 | 272 ms, big moment at 1.5 s | 4 / 9 / 87 / 0 |
+| BalloonPop | the gift on balloons: one balloon goes at each pull, each a little higher; takes the place of RevealPop | 0.3 s, -20.8 LUFS, -21.9 on a phone, -5.4 | 0 ms, loudest at 0.00 s | 0 / 16 / 75 / 9 |
+| PawStep | the gift that runs away on giant paws: every step; takes the place of LandingBoom | 0.5 s, -18.5 LUFS, -29.7 on a phone, -2.9 | 0 ms, loudest at 0.02 s | 44 / 49 / 6 / 0 |
+| BoxSlam | the gift on balloons: the empty box comes down over him; takes the place of GateOpen | 0.8 s, -18.0 LUFS, -23.9 on a phone, -0.7 | 0 ms, loudest at 0.01 s | 27 / 50 / 21 / 1 |
 
 | Key | Part | Asset id | Creator | Name | Asset length | How it plays |
 |---|---|---|---|---|---|---|
@@ -876,6 +879,9 @@ Thirty-two small, mostly comic sounds the new cutscenes still lacked. Twenty-fou
 | SighOut | 1 | 9113702955 | ProSoundEffects | Candles Blow Out Airy Breath Exhale 2 (SFX) | 0.6 s | volume 3.2, pitch 0.8 |
 | SlideWhistleDown | 1 | 75191891383225 | our own (tools/film_synth.py) | FilmSlideWhistleDown.wav | 0.4 s | volume 0.37 |
 | SwellRush | 1 | 108061024380708 | our own (tools/film_synth.py) | FilmSwellRush.wav | 1.7 s | volume 0.9 |
+| BalloonPop | 1 | 83465973990825 | our own (tools/film_synth.py) | FilmBalloonPop.wav | 0.3 s | volume 0.8 |
+| PawStep | 1 | 76668779546179 | our own (tools/film_synth.py) | FilmPawStep.wav | 0.5 s | volume 1 |
+| BoxSlam | 1 | 132452955091143 | our own (tools/film_synth.py) | FilmBoxSlam.wav | 0.8 s | volume 1.3 |
 
 Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
 

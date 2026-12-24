@@ -718,7 +718,7 @@ function Run.Step(w, film, dt)
 	if steps ~= w.steps and T < K.stumble then
 		w.steps = steps
 		if T > 0.1 then
-			w.Sfx("LandingBoom", { Volume = if T < K.dive then 0.5 else 0.28, Pitch = 0.75 + 0.1 * (steps % 2) })
+			w.Sfx("PawStep", { Volume = if T < K.dive then 1 else 0.55, Pitch = 0.94 + 0.12 * (steps % 2) })
 			w.Shake(if T < K.dive then 0.7 else 0.25, 0.16)
 			if T < K.pull - 0.05 then
 				FX.Dust({ At = w.Space * (base * V(0, 1, 0)), N = 6, R = 16, Out = 18, S0 = 3, S1 = 7, Life = 0.7, Color = w.kit.DUST, Alpha = 0.6 })
@@ -1151,7 +1151,7 @@ function Float.Film(w, kit)
 	end })
 	sound(K.slam - 0.45, "GiftFall", { Land = 0.45 })
 	local air, start = weather(w)
-	cue(K.slam, { Sfx = "GateOpen", Opts = { Pitch = 0.8 }, Shake = { 1.4, 0.4 }, Do = function() -- shut: dark, but not black
+	cue(K.slam, { Sfx = "BoxSlam", Shake = { 1.4, 0.4 }, Do = function() -- shut: dark, but not black
 		Sets.Look({ Light = { Brightness = 0.15, ExposureCompensation = -0.6, Ambient = Color3.fromRGB(32, 26, 66), OutdoorAmbient = Color3.fromRGB(36, 30, 74) } }, 0.05)
 		for _, p in w.pets do -- shapes only: then somebody opens his eyes
 			if p.m then
@@ -1234,7 +1234,7 @@ function Float.Step(w, film, dt)
 		if b and not b.gone then
 			b.gone = true
 			local at = world * (b.cf or CF()).Position
-			w.Sfx("RevealPop", { Pitch = 1.35 + 0.06 * w.bangs, Volume = 0.8 })
+			w.Sfx("BalloonPop", { Pitch = 0.94 + 0.05 * w.bangs })
 			w.Shake(0.5, 0.15)
 			FX.Burst("GiftBang", function()
 				return FXKit.layers(R.stars(8, 40), R.twinkles(5))
