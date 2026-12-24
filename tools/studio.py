@@ -197,6 +197,9 @@ def sync(filters):
         if size > 300_000:
             flush()
     flush()
+    # the remotes stand in the place itself: made by the server while the first player joins, one in some thousand never reached
+    # him, and he sat on the loading screen for good (2026-12-24, "Infinite yield ... PlayerSaluted")
+    run("local m = game:GetService('ReplicatedStorage').Shared.Remotes:Clone() require(m).Create() m:Destroy() return 1")
     return "\n".join(results + [f"{same} scripts already the same"])
 
 

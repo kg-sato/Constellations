@@ -1,6 +1,7 @@
 --!strict
 -- Remotes (FROZEN CONTRACT, Wave 0): the single manifest of every remote in ReplicatedStorage.Remotes.
--- Server: Remotes.Create() once at boot (ServerBootstrap). Client/server code: Remotes.Get(name) (waits up to 10 s).
+-- Server: Remotes.Create() once at boot (ServerBootstrap); the place carries them already (tools/studio.py sync), so that every
+-- player has them from the start. Client/server code: Remotes.Get(name) (waits).
 -- Signatures (master prompt 3.2). Every client -> server remote is validated by Core/RemoteValidator before use.
 --
 -- Client -> Server (RemoteEvent):
@@ -63,9 +64,9 @@ Remotes.HubActions = {
 
 local FOLDER = "Remotes"
 
--- Server only: create every remote once (idempotent).
+-- Server only (or the place in Edit): create every remote once (idempotent).
 function Remotes.Create(): Folder
-	assert(RunService:IsServer(), "Remotes.Create is server-only")
+	assert(RunService:IsServer() or not RunService:IsRunning(), "Remotes.Create is server-only")
 	local folder = ReplicatedStorage:FindFirstChild(FOLDER) :: Folder?
 	if not folder then
 		local f = Instance.new("Folder")
