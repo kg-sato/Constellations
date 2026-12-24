@@ -187,7 +187,8 @@ local whole = true -- the next landing home plays whole
 
 -- o: { Pets = { pet data } the run saved, Cash = the run's money, Tour = true: the look round the hub follows }
 function HomecomingFilm.Play(o)
-	local first = whole
+	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
+	local first = if cut then cut == 0 else whole
 	whole = false
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true

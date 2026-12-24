@@ -19,7 +19,8 @@
 -- a double of it acts at the slot (-9000, 3000, 6000).
 --
 -- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone?,
---   Fast?, N?, Exit?, End?, Zone? } (Fast: the player's faster films; the last four: which version of the film, see RevealWorlds/Takes).
+--   Fast?, N?, Exit?, End?, Zone?, Way?, Hush?, Last? } (Fast: the player's faster films; the others: which version of the film, see
+--   RevealWorlds/Takes, RevealRamp).
 --   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
 --
 -- A WORLD: src/client/Pets/RevealWorlds/<Rarity>.luau. A tier without one yet plays Mythic's. The shape is stable.
@@ -101,12 +102,10 @@ local FilmSpeed = need(Client:WaitForChild("Cine"), "FilmSpeed")
 local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
 local LightingFx = need(Client:WaitForChild("Flight"), "LightingFx")
 local RevealDouble = need(Pets, "RevealDouble")
-local RevealRamp = need(Pets, "RevealRamp")
 local RevealSet = need(Pets, "RevealSet")
 local RevealStage = need(Pets, "RevealStage")
 local SizeBeat = need(Pets, "SizeBeat")
 local StormClouds = need(Pets, "StormClouds")
-local Takes = need(Pets:WaitForChild("RevealWorlds"), "Takes")
 
 local RevealFilm = {}
 
@@ -209,6 +208,7 @@ function RevealFilm.Close()
 end
 
 function RevealFilm.Play(p: any): any
+	local RevealRamp, Takes = need(Pets, "RevealRamp"), need(Pets:WaitForChild("RevealWorlds"), "Takes") -- (looked up for every film: a test puts newer ones in, tools/film_lab.py)
 	local set = stood
 	stood = nil
 	RevealFilm.Close()
@@ -662,6 +662,7 @@ function RevealFilm.Play(p: any): any
 			world = BARE
 			made = BARE.Film(env, short)
 		end
+		f.made = made
 		local first = made.Shots[1]
 		first.Grade = first.Grade or { In = 0.8 } -- the storm's own colours go with the storm
 		f.shift = made.Shift or 0 -- this version takes that much longer than the world's own
@@ -727,6 +728,18 @@ function RevealFilm.Play(p: any): any
 					e.Do()
 				end
 			end
+		end
+		if STUDIO and f.ready and f.phase == "ramp" and Players.LocalPlayer:GetAttribute("QARevealFrom") == "hero" then -- a test of the last two pictures
+			open()
+			film = f.film
+			for _, s in f.made.Shots do
+				if s.Name == "hero" then
+					film:Jump(s.At)
+				end
+			end
+			env.Cloud.Hide()
+			env.PetBlack(false)
+			env.PetShow(true)
 		end
 		if f.skipped and not f.settled and (f.ready or f.late > 2) then
 			settle()
@@ -975,7 +988,7 @@ function RevealFilm.Seam()
 			return
 		end
 		lp:SetAttribute("RevealFilmState", "play")
-		RevealFilm.Play({ Pet = data, First = not q.Short, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone } })
+		RevealFilm.Play({ Pet = data, First = not q.Short, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone, Way = q.Way, Hush = q.Hush, Last = q.Last } })
 		if mine ~= run then
 			return
 		end

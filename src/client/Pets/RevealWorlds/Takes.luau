@@ -6,7 +6,7 @@
 --   Place  the section the player has flown in: its sky and its landmarks on the horizon (PLACES)
 --   N      one more every film: whatever else has two versions takes turns by it (env.Either, the ramp's knocks)
 -- The same exit or ending never comes twice in a row, and some endings wait until the player has flown further (From).
---   For(env, want?) -> Take     want = { N, Exit, End, Zone }: the landing's section, and what the QA seam asks for
+--   For(env, want?) -> Take     want = { N, Exit, End, Zone, Way, Hush, Last }: the landing's section, and what the QA seam asks for
 --   Exits(env) -> { string }    the ways out this pet can take
 --   Dress(Kit, env, o)          puts the ending into a world's options (Kit.Plan's Film calls it)
 --   Step(env, dt)               every frame after the world's own Step: who has left his place for the other
@@ -101,7 +101,7 @@ function M.For(env: any, want: any?): any
 	last.Exit, last.End = exit, ending
 	local zone = math.clamp(math.floor(tonumber(q.Zone) or (def and def.Section) or best), 1, #PLACES)
 	local place = PLACES[zone]
-	return { N = n, Exit = exit, End = ending, Zone = zone, Place = place,
+	return { N = n, Exit = exit, End = ending, Zone = zone, Place = place, Way = q.Way, Hush = q.Hush, Last = q.Last,
 		Sky = if env.Tier == 1 or n % 2 == 1 then place.Skies[(n // 2) % #place.Skies + 1] else nil } -- a Common's sky is always the section's, the others' every second time
 end
 

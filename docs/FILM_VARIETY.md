@@ -45,6 +45,19 @@ Endings (whole 10 to 12 s, short 4 to 5 s):
 - **The falling star.** From the ground, a quiet meadow of the section, one flower close to the lens. A star falls, swells, breaks into four. The lens does not move
   until the blow throws it over: turning sky, earth, sky. Then smoke, embers, and a hand that comes over the crater's edge; he pulls himself up, coughs, sees the clouds.
 
+How it is built (2026-12-23). `Pets/FallFilm` still is the frame: the stage, the cast, the clock, the skip, the pick's last state (`F.Settle`). `Pets/FallOpenings.luau` and `Pets/FallEndings.luau`
+lay the beats of the others with the same helpers as `Pets/FallFights` (the table K in FallFilm; an ending gets G too, the helpers of the fall and of the plain): `K.beat(name, real seconds, shot, enter,
+step, cues)`. Read FallFilm's own `crane` .. `slip` (openings) and `fall` .. `after` (endings) to see how the stage is used, and take none of their pictures.
+- An opening starts under the clouds that close over the flight (they tear open in `Light`) and ends where FallFights begins: the pets closed in the storm's hand `hands[1]`, he before it; in the quick cut of fight 2
+  (Breath, `K.fight == 2`) they are still round him. Whole 14 to 16 s, quick 2.9 to 3.6 s: today's is 2.9 (`giant`), and the short film stays about 13 s in all.
+- An ending starts with him thrown out of the sky, the three clouds beside him, and ends as `after` does: the crater open (`G.crash()` does the crash itself: the ground mode of the character, the crater, the blow), he on his
+  spot, the clouds on theirs, the last picture exactly `site.Pick` / `site.PickAim` / `site.Fov`, the giant walking away (`G.goAway(dt)` every frame, `G.looksBack(seconds)`), smoke on (`G.smoke(true)`, `G.smoulder(dt)`).
+  Whole 10 to 12 s, quick 5.6 to 6.6 s. A skip jumps over all of it into the same last state.
+- Reduced Motion always gets FallFilm's own.
+- `COUNT` at the top of each module = how many are built: raise it when yours is good; until then only the test attributes (QAFallOpening, QAFallEnding) reach them.
+- Testing: `python tools/film_lab.py <worker> open2` (its beats up to the fight's first second), `open2_s`, `end3`, `end3_s` (from the fight's last moment to the pick), with `_z7` another section, `_f2` another fight, `_k` a skip;
+  `fall_s_o2_e3` the whole short film; `dev=phone_20x9`. The tool puts both modules into the running game by itself; other files need a sync by the main chat.
+
 ## 2. The pet reveals (`Pets/RevealRamp`, `RevealFilm`, `RevealWorlds/*`)
 
 The worlds, the exits and the eight endings differ already. What every reveal shares is its first third (the same ruin from the same side, he crouches at the left,

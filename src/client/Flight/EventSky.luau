@@ -446,7 +446,16 @@ function EventSky.Start(State: any)
 			change(active, fresh)
 		end
 	end
-	State.Signals.WorldEvent:Connect(onEvent)
+	State.Signals.WorldEvent:Connect(function(ev: any)
+		if (me:GetAttribute("QASkyEvent") or "") == "" then
+			onEvent(ev)
+		end
+	end)
+	if game:GetService("RunService"):IsStudio() then -- tools/film_lab.py: QASkyEvent = "Solar" | "Storm" | "Eclipse", "" ends it
+		me:GetAttributeChangedSignal("QASkyEvent"):Connect(function()
+			onEvent({ activeEvent = me:GetAttribute("QASkyEvent") })
+		end)
+	end
 
 	preload(SECTIONS[1].Sky)
 	show("instant")

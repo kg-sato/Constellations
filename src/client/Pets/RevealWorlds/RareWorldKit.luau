@@ -50,7 +50,6 @@ local Client = script.Parent.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Film = require(Client:WaitForChild("Cine"):WaitForChild("Film")) :: any
 local Art = require(script.Parent:WaitForChild("RareWorldArt")) :: any
-local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 
 local Kit = {}
 Kit.FX = FXKit
@@ -182,6 +181,7 @@ end
 
 function Plan.Film(self: any, env: any, short: boolean, o: any): any
 	-- this film's version (Takes): its ending, and an exit in place of the world's own arrival, which may take another time
+	local Takes = require((script.Parent :: Instance):FindFirstChild("Takes") :: ModuleScript) :: any -- (at every film: a test puts a newer one in)
 	Takes.Dress(Kit, env, o)
 	local lengths = if o.Exits then o.Exits.Dress(env, o) else nil
 	local own = if short then self.Short else self.Length
@@ -204,7 +204,7 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 		local at = if short then self.AtShort[s[1]] else self.At[s[1]]
 		if at then
 			local shot = table.clone(assert(o.Shots[s[1]], "no shot " .. s[1]))
-			shot.At = at
+			shot.At, shot.Name = at, s[1]
 			table.insert(shots, shot)
 		end
 	end

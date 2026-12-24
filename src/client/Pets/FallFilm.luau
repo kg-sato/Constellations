@@ -9,6 +9,9 @@
 --   the fall     on his back, away from what he reached for; out of the storm's belly on fire, down with him to the section's plain
 --   the crash    in blocks and in layers (Pets/Meteors); then the quiet, he gets up, and three clouds lie round him
 -- 38 s; the short cut (landings from the 4th on, in a section already seen) 13 s. Colours and what the storm throws: Pets/FallLooks.
+-- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") the calm with the giant before the
+-- fight and the fall with the crash after it take turns too: Pets/FallOpenings and Pets/FallEndings lay the others' beats; the first of
+-- each is the one below, and the one of the first landing of all and of Reduced Motion. F.Opening, F.Ending = which ones it is.
 -- Each beat owns one shot (Cine/Film): its camera, its sounds and shakes, and a Step that places everybody from the scene's own clock, so
 -- slow motion slows them all. WakeReveal owns the character, the poses, the screen and the pick.
 --   New(x) -> F           x = WakeReveal's hands (see the type), builds the set
@@ -78,7 +81,12 @@ local function span(n: number, a: number, b: number): number
 	return a + (b - a) * rnd(n)
 end
 
+local function newest(name: string): any -- looked up for every film: a test puts a newer one in (tools/film_lab.py)
+	return require((script.Parent :: Instance):FindFirstChild(name) :: ModuleScript) :: any
+end
+
 function M.New(x: Hands): any
+	local FallOpenings, FallEndings = newest("FallOpenings"), newest("FallEndings")
 	local env, calm, J, sfx = x.env, x.calm, x.J, x.sfx
 	local SP = x.set * CFrame.new(0, HIGH, 0)
 	local look = FallLooks.Of(x.zone)
@@ -452,13 +460,23 @@ function M.New(x: Hands): any
 	local quick = not x.full
 	local fight = FallFights.Pick(x.zone, x.wing, x.landing)
 	F.Fight = fight
-	local K = { x = x, S = S, B = B, A = A, J = J, F = F, me = me, n = n, calm = calm, look = look, SP = SP, BIG = BIG, HUDDLE = HUDDLE, petOf = petOf, CLOUD = CLOUD, DARK = DARK,
+	local opening: number = if calm then 1 else FallOpenings.Pick(x.landing)
+	local ending: number = if calm then 1 else FallEndings.Pick(x.landing)
+	F.Opening, F.Ending = opening, ending
+	if opening ~= 1 then
+		F.Light = FallOpenings.Light(opening, look, x.full)
+	end
+	local K: any = { x = x, S = S, B = B, A = A, J = J, F = F, me = me, n = n, calm = calm, look = look, SP = SP, BIG = BIG, HUDDLE = HUDDLE, petOf = petOf, CLOUD = CLOUD, DARK = DARK,
 		V = V, smooth = smooth, out3 = out3, rnd = rnd, span = span, rel = rel, lean = lean, handAt = handAt, show = show, hands = hands, pet = pet, hidePets = hidePets, cloud = cloud, grip = grip, monster = monster, hand = hand, palm = palm,
 		away = away, noHand = noHand, spray = spray, beat = beat, more = more, clock = clock, petCry = petCry, ask = ask, won = won, answered = answered, loose = loose, struck = struck, strike = strike, thunder = thunder, sweat = sweat, gust = gust, throw = throw, throws0 = throws0,
 		shatter = shatter, glow = BlockFx.Glow, lamp = lamp, light = function(k: number)
 			lampHold = k
 		end, now = function(): number
 			return T0
+		end, fly = fly, CLAW = CLAW, WIDE = WIDE, BLOWN = BLOWN, sfx = sfx, ring = ring, fight = fight, turn = function(cf: CFrame) -- the way he and they fly
+			heading = cf
+		end, clockNow = function(): number -- the film's scene second, for a gaze
+			return film.T
 		end }
 
 	-- the calm ===================================================================================================================
@@ -970,7 +988,7 @@ function M.New(x: Hands): any
 
 	-- the storm leaving over the plain's horizon: he looks back at what he has done, then turns away
 	local LEAVE = V(-44, -50, -470) -- just past the plain's edge: farther out the haze takes his colour
-	local LOOKS_BACK = if x.full then 7.9 else 5.2 -- seconds from the first picture of the plain
+	local LOOKS_BACK: number = if x.full then 7.9 else 5.2 -- seconds from the first picture of the plain
 	local leaving = 0
 	local function goAway(dt: number)
 		leaving += dt
@@ -1284,7 +1302,9 @@ function M.New(x: Hands): any
 
 	-- the cut --------------------------------------------------------------------------------------------------------------------
 	local slow: { any }? = nil
-	if x.full then
+	if opening ~= 1 then
+		FallOpenings.Add(K, opening, quick)
+	elseif x.full then
 		crane(2.8)
 		side(2.1)
 		shadow(2.3)
@@ -1293,7 +1313,20 @@ function M.New(x: Hands): any
 		roar(1.4)
 		steal(1.2)
 		slip(1.6)
-		FallFights.Add(K, fight, false) -- 9 s
+	else
+		giant(2.9)
+	end
+	local fightFrom = #beats
+	FallFights.Add(K, fight, quick) -- 9 s, quick 3.3 s
+	local endsAt = T0
+	if ending ~= 1 then
+		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, goAway = goAway, toPlain = toPlain, burning = burning, meteor = meteor, shower = shower,
+			way = way, WAY = WAY, DOWN = DOWN, TOP = TOP, DECK = DECK, MIDDLE = MIDDLE, DAY = DAY, DIRT = DIRT, DUST = DUST, embers = embers, smoulder = smoulder, crash = crash, smoke = function(on: boolean)
+				smokes = on
+			end, looksBack = function(seconds: number)
+				LOOKS_BACK = seconds
+			end }, ending, quick)
+	elseif x.full then
 		fall(1.4)
 		pierce(1.8)
 		chase(2.1)
@@ -1302,8 +1335,6 @@ function M.New(x: Hands): any
 		impact(2.2)
 		after(3)
 	else
-		giant(2.9)
-		FallFights.Add(K, fight, true) -- 3.3 s
 		chase(1.5)
 		strikes(1)
 		slow = { { At = T0 + 0.14, Speed = 0.24, For = 0.5, In = 0.05, Out = 0.2 } }
@@ -1316,6 +1347,11 @@ function M.New(x: Hands): any
 
 	-- the frame ------------------------------------------------------------------------------------------------------------------
 	local at, lastT = 0, 0
+	if RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFallFrom") == "End" then -- a test of an ending: from the fight's last moment
+		loose()
+		film:Jump(endsAt - 0.8)
+		lastT = film.T
+	end
 	function F.Step(dt: number): number
 		film:Step(dt)
 		local i = film:Shot()
@@ -1425,6 +1461,7 @@ function M.New(x: Hands): any
 		at0 += real
 	end
 	Players.LocalPlayer:SetAttribute("QAFilmShots", table.concat(list, " "))
+	Players.LocalPlayer:SetAttribute("QAFallFightFrom", fightFrom) -- how many of them are the opening's
 	return F
 end
 

@@ -312,7 +312,8 @@ end
 
 -- o: { Timing = "Perfect" | "Good" | "Miss", Top = the pad's floor height, Flash = fn() the pad's own launch burst }
 function TakeoffFilm.Play(o)
-	local first = whole
+	local cut = tonumber(Players.LocalPlayer:GetAttribute("QATakeoff")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
+	local first = if cut then cut == 0 else whole
 	whole = false
 	local K = if first then CRACK.Whole else CRACK.Short
 	local q = K / CRACK.Whole -- the wings and clouds hurry on a repeat

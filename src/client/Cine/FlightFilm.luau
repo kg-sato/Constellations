@@ -60,6 +60,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 local Film = require(script.Parent:WaitForChild("Film"))
@@ -877,6 +878,20 @@ function FlightFilm.Init(c)
 	FilmSpeed.Init(c)
 	RunService:BindToRenderStep("ConstellationFlightFilm", Enum.RenderPriority.Camera.Value - 2, c.PerfStats.Wrap("FlightFilm", step))
 	RunService.PreSimulation:Connect(c.PerfStats.Wrap("FlightFilm", pose))
+	if STUDIO then -- tools/film_lab.py: QACalm = Reduced Motion; QAFlightFilm = JSON { Film, Args } plays one of these films at once, where he stands
+		player:GetAttributeChangedSignal("QACalm"):Connect(function()
+			State.Settings.ReducedMotion = player:GetAttribute("QACalm") == true
+		end)
+		player:GetAttributeChangedSignal("QAFlightFilm"):Connect(function()
+			local ok, q = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("QAFlightFilm"))
+			if ok and type(q) == "table" then
+				FlightFilm.Run(q.Film, q.Args)
+				task.delay(0.2, function() -- what the homecoming's pets wait for
+					State.Signals.RevealFinished:Fire()
+				end)
+			end
+		end)
+	end
 	task.spawn(function() -- a beam whose picture is still on its way is drawn as a flat white board
 		local list = {}
 		for _, id in { FXKit.T.beamSoft or "", FXKit.T.godray or "" } do

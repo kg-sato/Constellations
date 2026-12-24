@@ -1,10 +1,11 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
-    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [out=<folder>]     (default: pc_16x9 whole short)
+    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [open=N] [end=N] [out=<folder>]     (default: pc_16x9 whole short)
 whole = a first landing, 38 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 13 s, calm = the whole one
 under Reduced Motion, skip = the short one with a real click that skips it. A case may name its section, its fight and what comes of the
 ring in it: short@3, whole@5:2, whole@11:3:miss, short@7:1:press (good and miss are forced and the ring closes unpressed; press = the key
 E for real, and the ring's own answer is printed). Without a fight the game picks one, by the section and wing= (3).
+open= / end= force the opening and the ending of every case (Pets/FallOpenings, FallEndings; 1 = FallFilm's own); without them they take turns.
 The landings come through the Studio seam QAReveal, the path every landing takes on the client, out of the section's own sky and light
 (seam QASection) as in a flight; a flight's own landing is tools/pick_probe.py.
 Prints each shot's measured length beside the film's own list, the total, frame times and streaming particles, and the session's script
@@ -21,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CASES = [a for a in sys.argv[1:] if a.partition("@")[0] in ("whole", "short", "calm", "skip")] or ["whole", "short"]
 DEV = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), ui_sweep.DEVICES[0])
 OUT = pathlib.Path(next((a[4:] for a in sys.argv[1:] if a.startswith("out=")), ROOT / "qa" / "fall_film"))
+PART = {k: next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith(k + "=")), "nil") for k in ("open", "end")}
 WING = next((int(a[5:]) for a in sys.argv[1:] if a.startswith("wing=")), 3)
 SAVE = f'{{"WingPower": 4200, "WingTier": {WING}, "EquippedWingTier": {WING}, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}}'
 ARM, SECOND = 7, 10  # the second half's recording is started as shot 7 begins (it takes some seconds to run), its pictures are from shot 10 on
@@ -194,7 +196,7 @@ def seed(save):
 
 
 def landing(n, zone, fight="", ring=""):
-    force = f"p:SetAttribute('QAFallFight', {fight or 'nil'}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
+    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) p:SetAttribute('QAFallFight', {fight or 'nil'}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
     return force + START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
 
 
