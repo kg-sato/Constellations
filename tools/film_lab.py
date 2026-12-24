@@ -657,7 +657,7 @@ def mods():
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "index": "HallWays SetsHall", "tree": "SetsTreeLooks SetsTree"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
-    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeWays TreeFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeWays TreeFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventWays EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
 
 

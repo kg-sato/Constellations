@@ -7,12 +7,14 @@
 -- lens is torn wide open; from ahead and above him, the island under him: the front throws him head over heels and sweeps on over
 -- the hub, he catches himself and dives; he comes in out of the depth of the picture to where he stood, and the lens is where
 -- the player's own camera was.
+-- Each event has a second film, Cine/EventWays (2026-12-24): within a session the two take turns, event by event.
 -- What happens in the sky is Flight/EventArrival's; it runs on this film's clock (film.SkyClock), LEAD seconds behind it.
 -- Flight/EventSky asks for the film first and plays the arrival alone when there is none: in flight, on the training spot,
 -- with a window or the chat open, in the air, in a corner without room for the lens, and before the first flight.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
@@ -122,6 +124,8 @@ local function free(State, char, hum)
 		and hum.Health > 0 and not hum.Sit and hum.FloorMaterial ~= Enum.Material.Air and char:FindFirstChild("Head") ~= nil
 end
 
+local last = {} -- which of an event's two films this session has seen last: the next one is the other, the first is drawn (no two days begin alike); QAFilmWay = 1 or 2 picks one for a test
+
 -- o: { Id = "Solar" | "Storm" | "Eclipse" }; nil = not now
 function EventFilm.Play(o)
 	local State = FlightFilm.State
@@ -204,11 +208,37 @@ function EventFilm.Play(o)
 		local g = workspace:Raycast(p + V(0, 3, 0), V(0, -5, 0), rays)
 		return if g then V(p.X, math.max(p.Y, g.Position.Y + 0.9), p.Z) else p
 	end
+	local place = { State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
+		Put = put, Land = release, Tip = tip, Watch = watcher(), Over = over }
+	local way = if last[o.Id] then 3 - last[o.Id] else math.random(2)
+	if RunService:IsStudio() then
+		way = Players.LocalPlayer:GetAttribute("QAFilmWay") or way
+	end
+	if way == 2 then -- looked up at each play: is it missing, broken or without the lawn it needs, the first film plays
+		local ok, film = pcall(function()
+			local ways = script.Parent:FindFirstChild("EventWays")
+			local second = ways and require(ways)[o.Id]
+			return second and second(place)
+		end)
+		if ok and film then
+			last[o.Id] = 2
+			return clocked(film)
+		elseif not ok then
+			warn("[EventFilm] EventWays." .. o.Id .. ": " .. tostring(film))
+			local left = FlightFilm.Room():FindFirstChild("EventWays")
+			if left then
+				left:Destroy()
+			end
+		end
+	end
 	local own = script.Parent:FindFirstChild("Event" .. o.Id)
 	if own then
-		local film = require(own).Play({ State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
-			Put = put, Land = release, Tip = tip, Watch = watcher(), Over = over })
-		return film and clocked(film)
+		local film = require(own).Play(place)
+		if not film then
+			return nil
+		end
+		last[o.Id] = 1
+		return clocked(film)
 	end
 
 	local film = nil
@@ -467,6 +497,7 @@ function EventFilm.Play(o)
 		lamp:Destroy()
 		return nil
 	end
+	last[o.Id] = 1
 	return clocked(film)
 end
 
