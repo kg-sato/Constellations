@@ -53,6 +53,7 @@ end
 
 local M = {}
 
+local PETS = script.Parent :: Instance -- GreetWays is looked up in it at each play
 local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.pi
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 205, 90)
@@ -1264,6 +1265,48 @@ function M.New(env: Env): any
 		end
 	end
 
+	-- the scene after the reveal takes turns (2026-12-24, Pets/GreetWays): ways = this landing's, nil = today's pictures below.
+	-- Should it fail on the way it goes, and today's cues of the part that runs (inStead) take over from there
+	local ways: any = nil
+	local inStead: (() -> ())? = nil
+	local function ask(what: any, ...: any): any
+		local w = ways
+		local fn = if w and type(what) == "string" then w[what] else what
+		if not w or not fn then
+			return nil
+		end
+		local ok, out = pcall(fn, ...)
+		if ok then
+			return out
+		end
+		warn("[WakeReveal] GreetWays failed, today's scene goes on: " .. tostring(out))
+		ways = nil
+		pcall(w.Stop)
+		if inStead then
+			inStead()
+		end
+		return nil
+	end
+	local function pictures(part: string, plain: { { any } }, ...: any): { { any } }
+		inStead = nil
+		local mine = ask(part, ...)
+		inStead = function()
+			for _, c in plain do
+				cue(c[1], c[2])
+			end
+		end
+		if type(mine) ~= "table" then
+			return plain
+		end
+		local list = {}
+		for i, c in mine do
+			list[i] = { c[1], function()
+				ask(c[2])
+			end }
+		end
+		return list
+	end
+
 	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
 	-- home is CutsceneClient's), nil when another reveal took over.
 	function W.Run(payloadOf: () -> any): any
@@ -1802,6 +1845,47 @@ function M.New(env: Env): any
 		end
 		RescueUI.HideFacts()
 		gazeFn = nil
+		do
+			local ok, got = pcall(function(): any
+				local ms = PETS:FindFirstChild("GreetWays")
+				return if ms and ms:IsA("ModuleScript") then (require(ms) :: any).New({
+					W = W, env = env, State = State, calm = calm, set = set, char = char, standY = standY, site = site, J = J, slots = slots, hero = hero, pet = heroPet,
+					pets = pets, drift = drift, caught = caught, cur = cur, add = add, zone = payload.ZoneId, pose = pose, faceDir = faceDir, hop = hop, look = look,
+					framed = framed, aspect = aspect, at = at, sfx = sfx, shake = shake, flash = flash, hitstop = hitstop, shed = shed, cue = cue,
+					feetOf = feetOf, topOf = topOf, cloudPlace = cloudPlace, headPos = headPos,
+					clock = function(): (number, number) -- the part's seconds and the landing's
+						return t, total
+					end,
+					stand = function(to: Vector3?): Vector3 -- where his feet are, put there at once with `to`
+						if to then
+							standAt, hopAt = to, -1
+						end
+						return standAt
+					end,
+					lift = function(to: number)
+						lift = to
+					end,
+					body = function(): CFrame
+						return bodyCF
+					end,
+					gaze = function(fn: (() -> Vector3?)?)
+						gazeFn = fn
+					end,
+				}) else nil
+			end)
+			if not ok then
+				warn("[WakeReveal] GreetWays did not load, today's scene plays: " .. tostring(got))
+			end
+			ways = if ok then got else nil
+			local step = W.Step
+			function W.Step(dt: number)
+				if not dead then
+					ask("Before", dt)
+					step(dt)
+					ask("After", dt)
+				end
+			end
+		end
 		if #gone + #extra > 0 then
 			W.Phase = "whisk"
 			t = 0
@@ -1813,15 +1897,17 @@ function M.New(env: Env): any
 			local c = Vector3.zero -- where they hang now (set space): drifted back out of the way
 			for _, s in away do
 				c += set:PointToObjectSpace(J.CoreAt(s))
-				drift[s] = drift[s] or { back = total, side = if hero then driftSide(s, hero) else 0 }
 			end
 			c /= #away
 			c = Vector3.new(c.X, 0, c.Z)
 			local base = standAt
 			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0
 			env.mark("whisk")
-			local list: { { any } } = {
+			local list = pictures("Wind", {
 				{ 0, function()
+					for _, s in away do
+						drift[s] = drift[s] or { back = total, side = if hero then driftSide(s, hero :: number) else 0 }
+					end
 					-- the freed pet's head where it stands and at its spot beside the player (over its hover, if it flies)
 					local hp = heroPet
 					local heads: { Vector3 } = {}
@@ -1873,7 +1959,6 @@ function M.New(env: Env): any
 					sfx("Whirl", { Volume = 0.45 })
 				end },
 				{ 0.5, function()
-					env.mark("rise")
 					for _, s in away do
 						local d = drift[s]
 						if d then
@@ -1889,39 +1974,15 @@ function M.New(env: Env): any
 					pose("reachUp", 0.2, outCubic)
 					reaching = true
 				end },
-				{ 1.4, function()
-					-- the server's window runs from its result; a purchase after it is banked for the next landing
-					local left = math.min(10, (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5)
-					if offerBack and left >= 2 then
-						env.mark("callBack")
-						callBackOpen = true
-						sfx("Notify", { Volume = 0.5 })
-						local q = screenOf(at(c + UP * 5.5))
-						RescueUI.ShowCallBack(left, env.buy, Vector2.new(clamp(q.X - 0.2, 0.28, 0.72), clamp(q.Y + 0.08, 0.3, 0.72)))
-					end
-					if #extra > 0 then -- saved all along: they come back down by themselves
-						catch(extra, dataOf)
-					end
-				end },
 				{ 2.2, function()
-					env.mark("gone")
 					sfx("Whirl", { Volume = 0.5, Pitch = 1.3 })
 					sfx("WindHiss", { Stop = true })
 				end },
 				{ WHISK, function()
-					env.mark("whiskEnd")
 					if reaching and not caughtAny then
 						pose("stand", 0.35) -- the hand drops
 					end
 					reaching = false
-					if callBackOpen then
-						RescueUI.DockCallBack()
-					end
-					for _, s in away do
-						if not caught[s] then
-							J.Form(s, 0) -- out of sight up there; a later call-back bursts it from where it went
-						end
-					end
 					local hp = heroPet
 					if hp then -- a smile down at the saved pet
 						env.pvc.SetRevealPose(hp.model, "nuzzle", 0.3)
@@ -1930,7 +1991,42 @@ function M.New(env: Env): any
 						end
 					end
 				end },
-			}
+			}, away, #extra)
+			for _, own in {
+				{ 0.5, function()
+					env.mark("rise")
+				end },
+				{ 1.4, function()
+					-- the server's window runs from its result; a purchase after it is banked for the next landing
+					local left = math.min(10, (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5)
+					if offerBack and left >= 2 then
+						env.mark("callBack")
+						callBackOpen = true
+						sfx("Notify", { Volume = 0.5 })
+						local q = screenOf(at(c + UP * 5.5))
+						RescueUI.ShowCallBack(left, env.buy, ask("Button") or Vector2.new(clamp(q.X - 0.2, 0.28, 0.72), clamp(q.Y + 0.08, 0.3, 0.72)))
+					end
+					if #extra > 0 then -- saved all along: they come back down by themselves
+						catch(extra, dataOf)
+					end
+				end },
+				{ 2.2, function()
+					env.mark("gone")
+				end },
+				{ WHISK, function()
+					env.mark("whiskEnd")
+					if callBackOpen then
+						RescueUI.DockCallBack()
+					end
+					for _, s in away do
+						if not caught[s] then
+							J.Form(s, 0) -- out of sight up there; a later call-back bursts it from where it went
+						end
+					end
+				end },
+			} :: { { any } } do
+				table.insert(list, own)
+			end
 			run(list)
 			if not env.wait(WHISK + (if #extra > 0 then 1.4 else 0.3)) then
 				return nil
@@ -1941,7 +2037,9 @@ function M.New(env: Env): any
 		W.Phase = "greet"
 		t = 0
 		cues = {}
-		env.light(nil, 0.6)
+		if not ways then -- (GreetWays has the sun up)
+			env.light(nil, 0.6)
+		end
 		local base = standAt
 		local hp = heroPet
 		local finalS = math.floor(tonumber(payload.FinalS) or 0)
@@ -1954,7 +2052,7 @@ function M.New(env: Env): any
 		end
 		local side = greetSide(hp, base)
 		local left = Vector3.new(-side.Z, 0, side.X) -- the screen's left, seen from the greeting's camera
-		local list: { { any } } = {
+		local plain: { { any } } = {
 			{ 0, function()
 				faceDir(left.X + 0.8 * side.X, left.Z + 0.8 * side.Z, 0.3) -- toward the pet, turned a little to the camera
 				pose("hugLow", 0.25, outCubic)
@@ -1982,25 +2080,30 @@ function M.New(env: Env): any
 					sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
 				end
 			end },
-			{ 1.05, function() -- the run's money is Cine/HomecomingFilm's to count
-				env.mark("distance")
-				RescueUI.Run("distance", finalS)
-				for k = 0, 2 do
-					task.delay(0.12 * k, function()
-						if not dead then
-							sfx("TimingTick", { Volume = 0.28, Pitch = 1.1 + 0.1 * k })
-						end
-					end)
-				end
-			end },
 		}
+		if best then
+			table.insert(plain, { 1.62, function()
+				pose("fistPump", 0.2, outBack)
+			end })
+		end
+		local list = pictures("Greet", plain, best)
+		table.insert(list, { 1.05, function() -- the run's money is Cine/HomecomingFilm's to count
+			env.mark("distance")
+			RescueUI.Run("distance", finalS)
+			for k = 0, 2 do
+				task.delay(0.12 * k, function()
+					if not dead then
+						sfx("TimingTick", { Volume = 0.28, Pitch = 1.1 + 0.1 * k })
+					end
+				end)
+			end
+		end })
 		if best then
 			table.insert(list, { 1.62, function()
 				env.mark("best")
 				RescueUI.Run("best")
 				sfx("BannerSlam", { Volume = 0.5 })
 				sfx("Fanfare", { Volume = 0.45 })
-				pose("fistPump", 0.2, outBack)
 			end })
 		end
 		run(list)
@@ -2033,56 +2136,61 @@ function M.New(env: Env): any
 		cues = {}
 		RescueUI.HideRun()
 		env.mark("tailwind")
-		run({
-			{ 0, function()
-				pose("stand", 0.3)
-				State.WakePose = "idle"
-				faceDir(0, 1, 0.4)
-				look(shotOrbit(standAt), 0)
-				sfx("Whirl", { Volume = 0.4, Pitch = 0.8 }) -- warm
-				sfx("WindLoop", { Volume = 0.3 })
-			end },
-			{ 0.18, function()
-				sfx("WingCrystal", { Volume = 0.45 })
-				pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 1.5, "Rare") -- the feathers grow back in a sparkle
-			end },
-			{ 0.6, function()
-				env.mark("launch")
-				pose("crouchPad", 0.15, outCubic)
-				State.WakePose = "charge"
-				sfx("WingFlapBig", { Volume = 0.45 })
-			end },
-			{ 0.85, function()
-				pose("flight", 0.2, outCubic)
-				State.WakePose = "launch"
-				sfx("LaunchWhoosh", { Volume = 0.35 })
-				if env.stage and not calm then
-					env.stage.Dust(at(standAt + UP * 0.2), Color3.fromRGB(212, 191, 255), 8, 3) -- the tailwind's puff under the feet
-				end
-			end },
-			{ 1.1, function()
-				env.mark("wipe")
-				sfx("Whirl", { Volume = 0.55 })
-				wipeTo(1, 0.5) -- whole at 1.6 s, home (v3-10)
-			end },
-		})
-		UITheme.animate(kLift, 1.6, function(u: number)
-			if not dead then
-				lift = if calm then 0 else 6 * smooth((u * 1.6 - 0.85) / 0.75)
-			end
-		end)
 		if skippedHome then -- a tap in the greeting: straight under the wipe
-			cues = {}
 			sfx("Whirl", { Volume = 0.55 })
 			wipeTo(1, 0.25)
 			if not env.wait(0.3) then
 				return nil
 			end
-		elseif not env.wait(HOME + 0.1, function()
-			return wipe >= 0.999
-		end) then
-			return nil
+		else
+			local list = pictures("Home", {
+				{ 0, function()
+					pose("stand", 0.3)
+					State.WakePose = "idle"
+					faceDir(0, 1, 0.4)
+					look(shotOrbit(standAt), 0)
+					sfx("Whirl", { Volume = 0.4, Pitch = 0.8 }) -- warm
+					sfx("WindLoop", { Volume = 0.3 })
+					UITheme.animate(kLift, 1.6, function(u: number)
+						if not dead then
+							lift = if calm then 0 else 6 * smooth((u * 1.6 - 0.85) / 0.75)
+						end
+					end)
+				end },
+				{ 0.18, function()
+					sfx("WingCrystal", { Volume = 0.45 })
+					pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 1.5, "Rare") -- the feathers grow back in a sparkle
+				end },
+				{ 0.6, function()
+					pose("crouchPad", 0.15, outCubic)
+					State.WakePose = "charge"
+					sfx("WingFlapBig", { Volume = 0.45 })
+				end },
+				{ 0.85, function()
+					pose("flight", 0.2, outCubic)
+					State.WakePose = "launch"
+					sfx("LaunchWhoosh", { Volume = 0.35 })
+					if env.stage and not calm then
+						env.stage.Dust(at(standAt + UP * 0.2), Color3.fromRGB(212, 191, 255), 8, 3) -- the tailwind's puff under the feet
+					end
+				end },
+			})
+			table.insert(list, { 0.6, function()
+				env.mark("launch")
+			end })
+			table.insert(list, { 1.1, function()
+				env.mark("wipe")
+				sfx("Whirl", { Volume = 0.55 })
+				wipeTo(1, 0.5) -- whole at 1.6 s, home (v3-10)
+			end })
+			run(list)
+			if not env.wait(HOME + 0.1, function()
+				return wipe >= 0.999
+			end) then
+				return nil
+			end
 		end
+		ask("Leave") -- the clouds are closed: the light goes back before the hub comes
 		env.mark("home")
 		sfx("LandingChime", { Volume = 0.3 })
 		sfx("WindLoop", { Stop = true })
@@ -2095,6 +2203,9 @@ function M.New(env: Env): any
 			return
 		end
 		dead = true
+		inStead = nil
+		ask("Stop")
+		ways = nil
 		if W.RevealOpen and type(RevealFilm.Close) == "function" then
 			pcall(RevealFilm.Close) -- stopped in the middle of it: its set, sky and camera go with the scene
 		end
