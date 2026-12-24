@@ -1,5 +1,6 @@
 --!nocheck
--- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 7.5 s on a session's first landing, 3.4 s after that.
+-- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 7.5 s on a session's first landing, 3.4 s after that:
+-- this one's short cut and three others (Cine/HomeWays), by turns.
 -- He dives out of the evening sun over the corridor, shoots past the lens and is gone toward the hub far below; close beside
 -- him and the pet he saved; then low in the grass behind the launch pad: he comes through the temple gate straight at the lens and
 -- hits the ground so hard that the floor jumps round him. The best pets of his pen run in past the lens and meet the new one, the
@@ -184,6 +185,9 @@ end
 ------------------------------------------------------------------------------------------------ the film
 
 local whole = true -- the next landing home plays whole
+local WAYS = 4
+local last = 1 -- the short version that ran last: after the whole film, whose end the first one shares, the second is next
+local STANDINS = { { SpeciesId = "SkyChick", Rarity = "Common" }, { SpeciesId = "WindBunny", Rarity = "Uncommon" }, { SpeciesId = "GoldenRobin", Rarity = "Epic" } } -- for a test (QAHome) of the others with an empty pen
 
 -- o: { Pets = { pet data } the run saved, Cash = the run's money, Tour = true: the look round the hub follows }
 function HomecomingFilm.Play(o)
@@ -198,6 +202,15 @@ function HomecomingFilm.Play(o)
 	if not (hum and rootPart) then
 		return nil
 	end
+	local n = 1
+	if not (first or calm) then
+		n = if cut then cut else last % WAYS + 1
+		if n == 4 and not cut and #penPets(3, {}) + #(o.Pets or {}) < 3 then
+			n = 1 -- its ring needs three
+		end
+		last = n
+	end
+	local own = nil -- the way it is told this time (HomeWays), nil = this module's own
 	local K = if first then LAND.Whole else LAND.Short
 	local L = K + (if first then TAIL.Whole else TAIL.Short)
 	local GROUND = if first then K - 0.85 else 0 -- the cut to the grass he comes down in
@@ -317,10 +330,17 @@ function HomecomingFilm.Play(o)
 				table.insert(jobs, { data = data, new = true, i = i })
 			end
 		end
-		local own = penPets(if FXKit.DeviceScale < 1 then 2 else 3, new)
-		penModels(hidden, own, plot)
+		local mine = penPets(own and own.Most or (if FXKit.DeviceScale < 1 then 2 else 3), new)
+		if own and cut and #mine == 0 then
+			mine = {}
+			for i, p in STANDINS do
+				mine[i] = table.clone(p)
+				mine[i].Scale = Players.LocalPlayer:GetAttribute("QAHomeScale")
+			end
+		end
+		penModels(hidden, mine, plot)
 		penModels(hidden, new, plot) -- it may stand in the pen already: it gets there on its own feet
-		for i, data in own do
+		for i, data in mine do
 			table.insert(jobs, { data = data, new = false, i = i })
 		end
 	end
@@ -380,10 +400,12 @@ function HomecomingFilm.Play(o)
 			end
 		end
 		build(t)
-		if not (running or calm) and t >= K + 0.1 and #jobs == 0 then
+		if own then
+			own.Pets(pets, t, #jobs)
+		elseif not (running or calm) and t >= K + 0.1 and #jobs == 0 then
 			runOut()
 		end
-		for _, p in pets do
+		for _, p in if own then {} else pets do
 			if calm then
 				if not p.down and p.model.Parent then
 					land(p)
@@ -490,9 +512,22 @@ function HomecomingFilm.Play(o)
 		return both():Lerp(h(2.4, 3.9, 0), smooth(u / 0.4)):Lerp(AHEAD, smooth((u - 0.35) / 0.65))
 	end
 
+	if n > 1 then -- another way to tell it: its own pictures and moves, the same evening, money, pets and end
+		local ok, way = pcall(function()
+			return require(script.Parent:FindFirstChild("HomeWays"))[n]({ K = K, L = L, home = home, stand = stand, sx = sx, h = h, Behind = BEHIND, Ahead = AHEAD, pvc = pvc, land = land, runOut = runOut, smooth = smooth, out = out })
+		end)
+		if ok then
+			own = way
+		else
+			warn("[HomeWays] " .. tostring(way))
+		end
+	end
+
 	local shots
 	if calm then
 		shots = { { At = 0, Cam = BEHIND, Look = AHEAD, Mm = 17.1 } }
+	elseif own then
+		shots = own.Shots
 	else
 		shots = {
 			{ At = GROUND, Cam = groundEye, Look = groundLook, Mm = { 20, 24 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
@@ -520,7 +555,11 @@ function HomecomingFilm.Play(o)
 	local function cue(c)
 		table.insert(cues, c)
 	end
-	if not calm then
+	if own then
+		for _, c in own.Cues do
+			cue(c)
+		end
+	elseif not calm then
 		local quake = FlightFilm.Quake(H.Position, { 4.6, 7.4, 10.4 }, 2.3, 1.5, low:Lerp(high, 0.5))
 		cue({ At = 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
 		if first then
@@ -548,6 +587,8 @@ function HomecomingFilm.Play(o)
 		cue({ At = K + 0.12, Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pet beside him
 		cue({ At = K + 0.35, Do = function() State.CineWings = nil end })
 		cue({ At = K + 0.45, Sfx = "CrowdPets", Opts = { Volume = 0.6 } })
+	end
+	if not calm then
 		if o.Tour then -- the look round the hub goes on without the number: it leaves by the top
 			cue({ At = L - 0.25, Do = function()
 				local l = counter and counter:FindFirstChild("Money")
@@ -615,11 +656,14 @@ function HomecomingFilm.Play(o)
 				FlightFilm.Lamp()
 			end
 			hum.PlatformStand = true
-			if not calm and t < K and State.CineWings == nil then
+			if not (calm or own) and t < K and State.CineWings == nil then
 				State.CineWings = "fly"
 			end
 			if calm then
 				r.CFrame = home
+			elseif own then
+				own.Step(f, t, t - K)
+				r.CFrame = own.Him(t)
 			elseif t < K then
 				r.CFrame = (flyer(t))
 			else -- down facing the lens, then round past the pets to the pad
@@ -635,6 +679,8 @@ function HomecomingFilm.Play(o)
 			local x = f.T - K
 			if calm then
 				BodyPose.Apply(rig, BodyPose.Get("stand", rig), 1)
+			elseif own then
+				own.Body(rig, f.T, x)
 			elseif x < 0 then
 				BodyPose.Apply(rig, BodyPose.Mix(BodyPose.Get("flight", rig), BodyPose.Get("landReach", rig), smooth((x + 0.4) / 0.3), mix), 1)
 			else
@@ -653,6 +699,9 @@ function HomecomingFilm.Play(o)
 		Done = function(why)
 			link:Disconnect()
 			State.CineWings = nil
+			if own then
+				own.Done(pets)
+			end
 			noClouds()
 			CloudCover.Look()
 			if counter and why == "End" and (film.Skipped or not o.Tour) then
@@ -689,6 +738,9 @@ function HomecomingFilm.Play(o)
 		end,
 	})
 	if not film then
+		if own then
+			own.Done(pets)
+		end
 		noClouds()
 		link:Disconnect()
 		HomecomingFilm.Noon(0)

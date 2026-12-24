@@ -10,7 +10,7 @@ short film (_o<n> _e<n>: its opening and ending); with _z<section> (else 3), _f<
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
 pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k,
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
-Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number.
+Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
@@ -133,7 +133,7 @@ WS = {"size": {"Stat": "WingSize", "Level": 5, "Look": 1}, "speed": {"Stat": "To
 def flight_of(name):
     """(kind, which, the letters after it)"""
     name = re.sub(r"_v\d", "", name)
-    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rk])*)|(ws)_(size|speed|glide|grow2|grow3)((?:_[srk])*)|(event)_(Solar|Storm|Eclipse)((?:_[rk])*)", name)
+    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(ws)_(size|speed|glide|grow2|grow3)((?:_[srk])*)|(event)_(Solar|Storm|Eclipse)((?:_[rk])*)", name)
     return [x for x in m.groups() if x is not None] if m else None
 
 
@@ -326,11 +326,13 @@ def play_flight(name, st):
     if where:
         studio.run(where + " return 1", "Server")
     studio.run(LP + f"p:SetAttribute('QACalm', {'true' if '_r' in more else 'nil'}) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) "
-               + (f"p:SetAttribute('{'QATakeoff' if kind == 'up' else 'QAHome'}', {which}) " if kind in ("up", "home") else "") + "return 1", "Client")
+               + (f"p:SetAttribute('{'QATakeoff' if kind == 'up' else 'QAHome'}', {which}) " if kind in ("up", "home") else "") + f"p:SetAttribute('QAHomeScale', {'7' if '_b' in more else 'nil'}) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
     pet = {"Saved": True, "Uid": "qa", "SpeciesId": "CloudPuppy", "Rarity": "Rare", "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True, "OneIn": 64}
+    if "_b" in more:  # the largest pets there are
+        pet |= {"SpeciesId": "NebulaDragon", "Rarity": "Mythic", "SizeTier": "Gargantuan", "Scale": 7}
     if kind == "up":
         studio.run((ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8"), "Server")
     elif kind == "event":

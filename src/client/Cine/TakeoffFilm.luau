@@ -5,7 +5,8 @@
 -- back; close under him: he shoots up over the lens, punches the wall open in a ring and rises before a golden sun in a deep sky,
 -- arms and wings thrown wide; the lens behind the wall sees him come, he bursts past it into the day and the camera swings in
 -- behind him.
--- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s.
+-- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s: this one's short cut
+-- and three others (Cine/TakeoffWays), by turns.
 -- FlightClient plays it at the press (resolveTiming, timing and request unchanged). The server's answer waits for the crack
 -- (HoldsRun); the clock waits for the answer. The studs he is flown (Pace) cost the stamina they always cost.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -292,6 +293,8 @@ end
 ------------------------------------------------------------------------------------------------ the film
 
 local whole = true -- the next launch plays whole
+local WAYS = 4
+local last = 1 -- the short version that ran last: after the whole film, whose end the first one shares, the second is next
 
 -- FlightClient, as the player steps onto the pad: the clouds are built and the deep sky is loaded before the press
 local ready = false
@@ -322,6 +325,11 @@ function TakeoffFilm.Play(o)
 	local heel = if first then HEEL else 0
 	local color = COLOR[o.Timing] or COLOR.Good
 	local perfect = o.Timing == "Perfect" and first
+	local n = 1
+	if not first and not calm then
+		n = if cut then cut else last % WAYS + 1
+		last = n
+	end
 	local pad = WorldConfig.Hub.LaunchPad
 	local P = CFrame.new(pad.X, o.Top, pad.Z)
 	local film = nil
@@ -332,6 +340,7 @@ function TakeoffFilm.Play(o)
 	local hx, hy, opened = 0, 0, nil
 	local sight = {} -- the lens and him
 	local sunUp = false
+	local own = nil -- the way it is told this time (TakeoffWays), nil = this module's own
 	local rim = nil -- a line of white gold round him, so that the eye finds him against the deep sky; it comes up with the charge
 	local function setRim(on)
 		if rim then
@@ -401,6 +410,37 @@ function TakeoffFilm.Play(o)
 		return (me() + UP * 0.6):Lerp(look, swing())
 	end
 
+	local function crack()
+		FlightFilm.BeginRun()
+		o.Flash()
+		FlightFilm.Emit("TakeoffDust", P * CFrame.new(0, 0.6, 0), nil, if calm then 0.4 else 1)
+		if not calm then -- there the lens flies up behind him, right through it
+			FlightFilm.Emit("TakeoffLoose", P * CFrame.new(0, 1, -9) * CFrame.Angles(-0.3, 0, 0), nil, 1)
+		end
+		local r = FlightFilm.Root()
+		if r then
+			cleanup = trail(own and own.Trail or r, color)
+		end
+		FlightFilm.Lines(0.9, WHITE)
+		State.PlaySfx("LaunchThump")
+		State.PlaySfx("LaunchWhoosh")
+	end
+	local function through() -- the lens stands on the sun's side now
+		State.FilmAlone = nil
+		setRim(false)
+		sunUp = false
+		shine(false)
+	end
+	local function day()
+		FlightFilm.Sky()
+		FlightFilm.Day(1, 0.35, -0.3, 0.15)
+		for _, x in cleanup do -- he is past the lens: from here on his trail would run into it
+			if x:IsA("Trail") then
+				x.Enabled = false
+			end
+		end
+	end
+
 	local shots
 	if calm then
 		shots = {
@@ -439,22 +479,9 @@ function TakeoffFilm.Play(o)
 				FlightFilm.Light(DEEP, 0)
 			end
 		end },
-		{ At = K + FRONT, Keep = true, Do = function() -- the lens stands on the sun's side now
-			State.FilmAlone = nil
-			setRim(false)
-			sunUp = false
-			shine(false)
-		end },
+		{ At = K + FRONT, Keep = true, Do = through },
 		{ At = heel, Do = function() setRim(true) end },
-		{ At = K + (if perfect then 1.13 else 1.22), Keep = true, Do = function() -- on a Perfect the day breaks while time stands still
-			FlightFilm.Sky()
-			FlightFilm.Day(1, 0.35, -0.3, 0.15)
-			for _, x in cleanup do -- he is past the lens: from here on his trail would run into it
-				if x:IsA("Trail") then
-					x.Enabled = false
-				end
-			end
-		end },
+		{ At = K + (if perfect then 1.13 else 1.22), Keep = true, Do = day }, -- on a Perfect the day breaks while time stands still
 		{ At = K + TAIL - 0.05, Do = function() FlightFilm.Day(1, 1.2) end },
 		-- the wings and the clouds
 		{ At = 0.02, Sfx = "WingUnfurl", Opts = { Volume = 0.9 } },
@@ -464,21 +491,7 @@ function TakeoffFilm.Play(o)
 		{ At = 0.3 * q, Shake = { 0.35, K - 0.3 * q } },
 		{ At = 0.2 * q, Sfx = "RockDebris", Opts = { Volume = 0.45 } },
 		-- the crack
-		{ At = K, Keep = true, Do = function()
-			FlightFilm.BeginRun()
-			o.Flash()
-			FlightFilm.Emit("TakeoffDust", P * CFrame.new(0, 0.6, 0), nil, if calm then 0.4 else 1)
-			if not calm then -- there the lens flies up behind him, right through it
-				FlightFilm.Emit("TakeoffLoose", P * CFrame.new(0, 1, -9) * CFrame.Angles(-0.3, 0, 0), nil, 1)
-			end
-			local r = FlightFilm.Root()
-			if r then
-				cleanup = trail(r, color)
-			end
-			FlightFilm.Lines(0.9, WHITE)
-			State.PlaySfx("LaunchThump")
-			State.PlaySfx("LaunchWhoosh")
-		end },
+		{ At = K, Keep = true, Do = crack },
 		{ At = K, Sfx = "HitSub" },
 		{ At = K, Sfx = "HitBoom", Opts = { Volume = 0.8 } },
 		{ At = K, Sfx = "WingSlam" },
@@ -532,6 +545,22 @@ function TakeoffFilm.Play(o)
 		end })
 	end
 
+	if n > 1 then -- another way to tell it: its own pictures, the same crack, day and end
+		local ok, way = pcall(function()
+			return require(script.Parent:FindFirstChild("TakeoffWays"))[n]({ K = K, P = P, WallFrame = wallFrame, me = me, smooth = smooth, out = out, back = back,
+				Fan = function() return fan end, MoveFan = moveFan, Holo = fadeHolo, Rim = setRim })
+		end)
+		if ok then
+			own = way
+			shots, slow, cues = own.Shots, own.Slow, own.Cues
+			for _, q in { { At = K, Keep = true, Do = crack }, { At = K + FRONT, Keep = true, Do = through }, { At = K + 1.22, Keep = true, Do = day }, { At = K + TAIL - 0.05, Do = function() FlightFilm.Day(1, 1.2) end } } do
+				table.insert(cues, q)
+			end
+		else
+			warn("[TakeoffWays] " .. tostring(way))
+		end
+	end
+
 	-- what they draw in lights him on the side the lens sees: his face from the front, his back and wings from behind
 	local charge = Instance.new("PointLight")
 	charge.Name, charge.Color, charge.Range, charge.Brightness, charge.Shadows = "TakeoffCharge", WHITE:Lerp(color, 0.5), 15, 0, false
@@ -559,8 +588,15 @@ function TakeoffFilm.Play(o)
 			local r = State.Run
 			return v + ((if r then r.MaxSpeed else v) - v) * smooth((x - 1.25) / (TAIL - 1.25))
 		end,
+		Body = own and own.Body,
 		Step = function(f)
 			local t, x = f.T, f.T - K
+			if own then
+				if rim then
+					rim.OutlineTransparency = 1 - smooth(t / 0.4)
+				end
+				return own.Step(f, t, x)
+			end
 			local r = State.Run
 			if r and not opened then -- the hole opens where he comes through
 				hx, hy = r.Ox, r.Oy
@@ -610,6 +646,9 @@ function TakeoffFilm.Play(o)
 			end
 		end,
 		Done = function()
+			if own and own.Done then
+				own.Done()
+			end
 			State.FilmAlone = nil
 			setRim(false)
 			shine(false)
@@ -631,6 +670,9 @@ function TakeoffFilm.Play(o)
 		end,
 	})
 	if not film then
+		if own and own.Done then
+			own.Done()
+		end
 		State.FilmAlone = nil
 		restFan()
 		CloudWall.Hide()
