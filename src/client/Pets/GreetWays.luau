@@ -787,15 +787,16 @@ function GreetWays.New(h: any): any
 			end },
 			{ SNAP, function()
 				h.flash(0.2)
-				sfx("GlassTap", { Volume = 0.5, Pitch = 1.4 })
+				sfx("Shutter", { Volume = 0.9 })
 				sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
 				if free() then
 					act("gwGiggle")
+					sfx("BoyGiggle", { Volume = 0.6 })
 				end
 			end },
 			{ if best then 1.94 else 9, function()
 				h.flash(0.2)
-				sfx("GlassTap", { Volume = 0.5, Pitch = 1.5 })
+				sfx("Shutter", { Volume = 0.9, Pitch = 1.06 })
 			end },
 			{ 2.35, function()
 				pvc.SetRevealPose(pet.model, "nuzzle", 0.25)
@@ -874,6 +875,7 @@ function GreetWays.New(h: any): any
 				if free() then
 					faceDir(-0.3, 1, 0.2)
 					act(if best then "gwCheer" else "gwHaha")
+					sfx("BoyGiggle", { Volume = 0.6, Pitch = 1.05 })
 					if best then -- the new best: both leap at once, the pet all the way round
 						h.hop(at + V(2 * STEP), 0.56, 1.7)
 						sfx("MoonBoing", { Volume = 0.4, Pitch = 1.15 })
@@ -952,6 +954,7 @@ function GreetWays.New(h: any): any
 				pvc.SetRevealPose(pet.model, "perk", 0.2)
 				sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
 				sfx("TeethClack", { Volume = 0.5 })
+				sfx("BiscuitCrunch", { Volume = 0.8 })
 				if env.stage then
 					env.stage.Dust(set * (lands + UP * 0.2), RGB(255, 226, 200), 6, 1.6 + 0.2 * long)
 				end

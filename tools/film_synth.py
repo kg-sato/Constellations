@@ -23,7 +23,7 @@ D = 146.832  # D3, Hz
 # ---------- building blocks ----------
 def paint(rng, sec, amp, size=2048):
     """Noise whose level at every frequency and moment is amp(f, t): a whoosh or a riser drawn as a picture"""
-    n = int(sec * SR)
+    n = int(round(sec * SR))
     f, t, z = signal.stft(rng.standard_normal(n + size), SR, nperseg=size, noverlap=size * 3 // 4)
     return signal.istft(z * amp(np.maximum(f, 1)[:, None], t[None, :]), SR, nperseg=size, noverlap=size * 3 // 4)[1][:n] * np.sqrt(size)
 
@@ -889,6 +889,161 @@ def swell_rush():
     return (np.stack(side) + 0.35 * wide(side[0] + side[1], 0) + 0.5 * wide(deep)) * grow * (1 + 0.12 * drift(rng, len(t), 5))
 
 
+def giant_inhale():
+    """The god of the north wind breathes in (2.3 s, full at 2.1 s): air streaming past us toward him, higher and faster, and the hollow of
+    a chest as big as a house filling under it."""
+    rng = np.random.default_rng(190)
+    sec, full = 2.3, 2.1
+    t = axis(sec)
+    grow = np.clip(t / full, 0, 1) ** 1.6 * swell(t, -1, sec, 0.5, 0.18)
+    side = [unit(paint(rng, sec, lambda f, u: hump(f, 420 * (1500 / 420) ** np.clip(u / full, 0, 1) ** 1.4, 0.6))) for _ in range(2)]
+    chest = breath_of(rng, sec, ((230, 1), (520, 0.8), (980, 0.5)))
+    return (np.stack(side) + 0.55 * wide(chest)) * grow * (1 + 0.15 * drift(rng, len(t), 7))
+
+
+def giant_blow():
+    """... and blows (3.6 s): "fffOOOoo", a gale out of a round mouth that is on us at once, holds for a second and a half and rolls away."""
+    rng = np.random.default_rng(191)
+    sec = 3.6
+    t = axis(sec)
+    loud = np.minimum(t / 0.09, 1) * np.where(t < 1.5, 1 - 0.12 * t, 0.82 * np.exp(-np.maximum(t - 1.5, 0) / 0.62))
+    side = [unit(paint(rng, sec, lambda f, u: hump(f, 620 * (260 / 620) ** np.clip(u / 2.6, 0, 1), 0.85))) for _ in range(2)]
+    mouth = breath_of(rng, sec, ((310, 1), (640, 0.9), (1500, 0.35)))
+    deep = unit(noise(rng, len(t), 45, 120))
+    gust = np.clip(1 + 0.4 * drift(rng, len(t), 6), 0.35, 1.8)
+    y = (np.stack(side) + 0.6 * wide(mouth) + 0.5 * wide(deep)) * loud * gust + lay(sec, (2.0, 0, drop(0.8, 150, 48, 0.06, 0.2)))
+    return np.stack([soft(c / 4, 1.6) for c in y])
+
+
+def snow_burst():
+    """A heap of snow flies apart, or he drops into one (0.9 s): "fwump", soft and heavy, and the powder raining down."""
+    rng = np.random.default_rng(192)
+    t = axis(0.9)
+    fwump = noise(rng, len(t), 140, 1100) * np.minimum(t / 0.008, 1) * np.exp(-t / 0.07)
+    parts = [(1, 0, drop(0.6, 170, 62, 0.04, 0.09, 1.5)), (0.8, 0, fwump), (0.16, 0.04, unit(noise(rng, len(t), 1100, 3800)) * np.minimum(t / 0.05, 1) * np.exp(-t / 0.2))]
+    for _ in range(46):
+        u, lo = axis(rng.uniform(0.004, 0.014)), rng.uniform(900, 2600)
+        at = 0.08 + 0.7 * rng.beta(1.3, 2.6)
+        parts.append((0.3 * rng.uniform(0.2, 1) ** 2, at, wide(noise(rng, len(u), lo, lo * 1.8) * np.sin(np.pi * u / u[-1]), rng.uniform(-0.8, 0.8))))
+    return lay(0.9, *parts)
+
+
+def snow_step():
+    """A boot in fresh snow (0.3 s): "krrump", grains that give way one after another, with the small squeak of cold snow in them."""
+    rng = np.random.default_rng(193)
+    t = axis(0.3)
+    parts = [(0.55, 0, drop(0.2, 210, 95, 0.02, 0.035, 1.5))]
+    for _ in range(60):
+        u, lo = axis(rng.uniform(0.002, 0.007)), rng.uniform(700, 2300)
+        at = 0.19 * rng.beta(1.4, 1.8)
+        parts.append((0.55 * rng.uniform(0.25, 1), at, wide(noise(rng, len(u), lo, lo * 1.9) * np.sin(np.pi * u / u[-1]), rng.uniform(-0.3, 0.3))))
+    creak = voice(0.3, lambda u: 420 + 170 * np.clip(u / 0.16, 0, 1), ((1100, 400, 1.0), (2100, 500, 0.3)), rng, 0.0, 0.08)
+    return lay(0.3, *parts, (0.16, 0.02, creak * swell(t, 0, 0.17, 0.05, 0.06)))
+
+
+def giant_laugh():
+    """A giant with a cloud for a beard laughs (2.4 s): "HO, ho, ho, hoo", from the belly, each lower than the one before, over a wide valley."""
+    rng = np.random.default_rng(194)
+    parts = []
+    for k, (at, long, note, loud) in enumerate(((0.0, 0.36, 128, 0.9), (0.42, 0.32, 120, 1.0), (0.8, 0.32, 110, 0.85), (1.18, 0.6, 98, 0.7))):
+        t = axis(long)
+        v = voice(long, lambda u, n=note, s=long: n * (1.12 - 0.22 * np.clip(u / s, 0, 1)), ((430, 130, 1.0), (790, 170, 0.75), (2400, 420, 0.12)), rng, 0.03, 0.02)
+        huff = breath_of(rng, long, ((420, 1), (820, 0.8), (1900, 0.3))) * np.minimum(t / 0.012, 1) * np.exp(-t / 0.05)
+        parts += [(loud, at + 0.03, soft(0.5 * v, 1.6) * swell(t, 0, long - 0.01, 0.05, 0.65 * long)), (0.5 * loud, at, huff)]
+    dry = lay(1.9, *parts)
+    return lay(2.4, (1, 0, dry), (0.3, 0, top(hall(dry, 1.6, 0.5, 0.05)) * np.abs(dry).max()))
+
+
+def hiccup():
+    """A boy's hiccup (0.3 s): "h-IC!", a sip of air, a voice that leaps from 300 to 760 Hz and is shut off."""
+    rng = np.random.default_rng(195)
+    t = axis(0.3)
+    sip = breath_of(rng, 0.3, ((900, 1), (1700, 0.9), (2900, 0.4))) * swell(t, 0, 0.07, 0.05, 0.02)
+    v = voice(0.3, lambda u: 300 * (760 / 300) ** np.clip((u - 0.055) / 0.075, 0, 1) ** 1.3, ((560, 200, 1.0), (2100, 380, 0.5), (3000, 450, 0.2)), rng, 0.04, 0.01)
+    shut = noise(rng, len(t), 700, 2600) * np.where(t < 0.152, 0, np.exp(-np.maximum(t - 0.152, 0) / 0.006))
+    return lay(0.3, (0.4, 0, sip), (1, 0, v * swell(t, 0.05, 0.156, 0.02, 0.012)), (0.35, 0, shut))
+
+
+def gulp():
+    """One big swallow out of a bottle (0.45 s): "g-lug", a drop of a throat and a round bubble climbing out of the neck."""
+    rng = np.random.default_rng(196)
+    u = axis(0.2)
+    throat = drop(0.25, 300, 120, 0.03, 0.05, 1.8)
+    bubble = [(g, at, tone(f * (1 + r * u / 0.12)) * np.minimum(u / 0.008, 1) * np.exp(-u / life)) for at, f, r, life, g in ((0.1, 210, 0.9, 0.05, 1.0), (0.105, 430, 0.9, 0.035, 0.4), (0.24, 330, 1.1, 0.03, 0.45))]
+    wet = noise(rng, len(u), 500, 1900) * np.minimum(u / 0.004, 1) * np.exp(-u / 0.018)
+    return lay(0.45, (0.9, 0, throat), (0.25, 0, wet), *bubble)
+
+
+def shutter():
+    """A small camera takes a picture (0.2 s): "ka-chick", the mirror up, the curtain 60 ms later."""
+    rng = np.random.default_rng(197)
+
+    def click(k, life):
+        t = axis(0.09)
+        return top(modes(0.09, [(820 * k, 1, 0.05), (1650 * k, 0.8, 0.04), (2700 * k, 0.5, 0.03)], rng, 0.01) + 0.8 * noise(rng, len(t), 900, 5000) * np.exp(-t / life)) * np.minimum(t / 0.0008, 1)
+    return lay(0.2, (0.75, 0, wide(click(0.8, 0.006), -0.15)), (1, 0.06, wide(click(1.12, 0.009), 0.15)), (0.4, 0.06, drop(0.1, 260, 130, 0.01, 0.02)))
+
+
+def boy_giggle():
+    """He giggles (0.85 s): "hih-hih-hih-heh", breath first, then a scrap of voice, each a little lower."""
+    rng = np.random.default_rng(198)
+    parts = []
+    for k, (at, note, loud) in enumerate(((0.0, 430, 0.8), (0.17, 455, 1.0), (0.34, 420, 0.9), (0.52, 370, 0.7))):
+        t = axis(0.22)
+        v = voice(0.22, lambda u, n=note: n * (1.1 - 0.3 * np.clip(u / 0.2, 0, 1)), ((520, 190, 1.0), (1950, 330, 0.5), (2900, 420, 0.2)), rng, 0.05, 0.012)
+        huff = breath_of(rng, 0.22, ((1100, 1), (2100, 0.9), (3200, 0.4))) * np.minimum(t / 0.006, 1) * np.exp(-t / 0.03)
+        parts += [(loud, at + 0.028, v * swell(t, 0, 0.16, 0.025, 0.1)), (0.3 * loud, at, huff)]
+    return lay(0.85, *parts)
+
+
+def biscuit_crunch():
+    """A biscuit bitten through and chewed twice (0.75 s): crumbs breaking, dry and close."""
+    rng = np.random.default_rng(199)
+    parts = []
+    for at, many, long, loud in ((0.0, 34, 0.1, 1.0), (0.3, 20, 0.11, 0.55), (0.53, 16, 0.1, 0.4)):
+        for _ in range(many):
+            u, lo = axis(rng.uniform(0.0015, 0.006)), rng.uniform(700, 2600)
+            parts.append((loud * rng.uniform(0.2, 1) ** 1.5, at + long * rng.beta(1.2, 2.2), wide(noise(rng, len(u), lo, lo * 2.1) * np.exp(-u / (0.35 * u[-1])), rng.uniform(-0.35, 0.35))))
+        parts.append((0.35 * loud, at, drop(0.12, 330, 160, 0.015, 0.02)))
+    return lay(0.75, *parts)
+
+
+def flame_catch():
+    """A dry tree catches fire at once (1.3 s): "fwoomp", the air sucked in and thrown back, then its bark crackling."""
+    rng = np.random.default_rng(200)
+    sec = 1.3
+    t = axis(sec)
+    rush = paint(rng, sec, lambda f, u: hump(f, 300 + 500 * np.exp(-((u - 0.16) / 0.14) ** 2), 0.8)) * np.where(t < 0.16, np.clip(t / 0.16, 0, 1) ** 1.5, 0.2 + 0.8 * np.exp(-np.maximum(t - 0.16, 0) / 0.2))
+    parts = [(0.9, 0, unit(rush) * (1 + 0.3 * drift(rng, len(t), 16)) * swell(t, -1, sec, 0.5, 0.5)), (1.0, 0.1, drop(0.6, 140, 55, 0.05, 0.12))]
+    when = 0.22
+    while when < sec - 0.05:
+        u = axis(rng.uniform(0.003, 0.012))
+        parts.append((0.9 * rng.uniform(0.15, 1) ** 2, when, wide(noise(rng, len(u), 700, 3600) * np.exp(-u / 0.002) * np.minimum(u / 0.0006, 1), rng.uniform(-0.7, 0.7))))
+        when += rng.exponential(1 / 34)
+    return lay(sec, *parts)
+
+
+def candle_out():
+    """A candle blown out (0.45 s): "ffu", a short breath through round lips, and the wick that sizzles after it."""
+    rng = np.random.default_rng(201)
+    t = axis(0.45)
+    puff = breath_of(rng, 0.45, ((480, 1), (900, 0.9), (1800, 0.4))) * np.minimum(t / 0.015, 1) * np.exp(-t / 0.06)
+    wick = noise(rng, len(t), 1800, 4200) * swell(t, 0.12, 0.42, 0.04, 0.24) * np.clip(1 + 0.8 * drift(rng, len(t), 60), 0, 2.5)
+    return lay(0.45, (1, 0, puff), (0.07, 0, wick))
+
+
+def purr():
+    """Something large and furry is happy (1.8 s): a purr of 24 beats a second, out for one second, in for the rest, lighter."""
+    rng = np.random.default_rng(202)
+    sec = 1.8
+    t = axis(sec)
+    rate = np.where(t < 1.0, 24, 27) * (1 + 0.05 * drift(rng, len(t), 6))
+    ph = np.cumsum(rate) / SR
+    beat = np.exp(-(ph % 1) / 0.17) * rng.uniform(0.75, 1, int(ph[-1]) + 2)[ph.astype(int)]
+    body = noise(rng, len(t), 90, 260) + 0.7 * noise(rng, len(t), 260, 700) + 0.25 * noise(rng, len(t), 700, 1500)
+    return wide(unit(body * beat) * (swell(t, 0, 1.0, 0.12, 0.16) + 0.6 * swell(t, 1.0, sec, 0.12, 0.35)))
+
+
 # ---------- loops ----------
 def tornado_loop():
     """Inside a cyclone 300 studs tall (8 s, no seam: every part repeats exactly): a rumble in the ground, a roar that goes round the
@@ -1025,6 +1180,19 @@ SOUNDS = {
     "FilmPawStep": (paw_step, [FAST, soft_top(400), ("still there on a phone", over("phone", -30))]),
     "FilmBoxSlam": (box_slam, [FAST, soft_top(700), ("still there on a phone", over("phone", -26))]),
     "FilmSwellRush": (swell_rush, [soft_top(900), ("here at 1.5 s", near("top", 1.45, 0.12)), ("still there on a phone", over("phone", -28))]),
+    "FilmGiantInhale": (giant_inhale, [soft_top(1700), ("full at 2.1 s", near("top", 2.05, 0.15))]),
+    "FilmGiantBlow": (giant_blow, [("on us at once", under("on", 120)), soft_top(900), ("still there on a phone", over("phone", -26))]),
+    "FilmSnowBurst": (snow_burst, [FAST, soft_top(1500), ("still there on a phone", over("phone", -28))]),
+    "FilmSnowStep": (snow_step, [FAST, soft_top(2400), ("short", under("t40", 0.3))]),
+    "FilmGiantLaugh": (giant_laugh, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
+    "FilmHiccup": (hiccup, [soft_top(1800), ("shut off", under("t40", 0.25))]),
+    "FilmGulp": (gulp, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
+    "FilmShutter": (shutter, [FAST, soft_top(2600), ("two clicks", under("t40", 0.2))]),
+    "FilmBoyGiggle": (boy_giggle, [FAST, soft_top(1900)]),
+    "FilmBiscuitCrunch": (biscuit_crunch, [FAST, soft_top(2700)]),
+    "FilmFlameCatch": (flame_catch, [("catches at 0.16 s", near("top", 0.2, 0.09)), soft_top(1300), ("still there on a phone", over("phone", -26))]),
+    "FilmCandleOut": (candle_out, [FAST, soft_top(1700), ("short", under("t40", 0.45))]),
+    "FilmPurr": (purr, [soft_top(500), ("still there on a phone", over("phone", -28))]),
 }
 LOOPS = {"FilmTornado"}
 NOTES = {"FilmHarpNote": 440, "FilmGlassPing": 880, "FilmStarPing": 698.456, "FilmTrumpet": 587.33, "FilmBeep": 880, "FilmGameCoin": 1046.5}  # Hz: a film plays them up a scale

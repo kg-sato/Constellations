@@ -593,6 +593,20 @@ AudioConfig.Films = {
 	BalloonPop = { Id = id("83465973990825"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.3 },
 	PawStep = { Id = id("76668779546179"), Group = "SFX", Volume = 1, MaxSeconds = 0.5 },
 	BoxSlam = { Id = id("132452955091143"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.8 },
+	-- Frostfall's, and the last ones the sky events and the scenes after a reveal wished for
+	GiantInhale = { Id = id("123393412225548"), Group = "SFX", Volume = 0.75, Hit = 2.1, MaxSeconds = 2.3 },
+	GiantBlow = { Id = id("71955637473127"), Group = "SFX", Volume = 0.72, MaxSeconds = 3.6 },
+	SnowBurst = { Id = id("136813971427530"), Group = "SFX", Volume = 1.15, MaxSeconds = 0.9 },
+	SnowStep = { Id = id("93537390790441"), Group = "SFX", Volume = 0.6, Jitter = J, MaxSeconds = 0.4 },
+	GiantLaugh = { Id = id("139970464747320"), Group = "SFX", Volume = 0.75, MaxSeconds = 2.4 },
+	Hiccup = { Id = id("121584428782019"), Group = "SFX", Volume = 0.55, MaxSeconds = 0.4 },
+	Gulp = { Id = id("136606399773849"), Group = "SFX", Volume = 0.85, MaxSeconds = 0.5 },
+	Shutter = { Id = id("132567618896230"), Group = "SFX", Volume = 1.4, MaxSeconds = 0.2 },
+	BoyGiggle = { Id = id("86352752113153"), Group = "SFX", Volume = 0.31, MaxSeconds = 0.9 },
+	BiscuitCrunch = { Id = id("71664416793521"), Group = "SFX", Volume = 1.1, MaxSeconds = 0.8 },
+	FlameCatch = { Id = id("87255978517908"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.3 },
+	CandleOut = { Id = id("81605609764796"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.5 },
+	Purr = { Id = id("122512866774817"), Group = "SFX", Volume = 1, MaxSeconds = 1.8 },
 	-- end of the small sounds
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do

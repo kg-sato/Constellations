@@ -844,6 +844,19 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | BalloonPop | the gift on balloons: one balloon goes at each pull, each a little higher; takes the place of RevealPop | 0.3 s, -20.8 LUFS, -21.9 on a phone, -5.4 | 0 ms, loudest at 0.00 s | 0 / 16 / 75 / 9 |
 | PawStep | the gift that runs away on giant paws: every step; takes the place of LandingBoom | 0.5 s, -18.5 LUFS, -29.7 on a phone, -2.9 | 0 ms, loudest at 0.02 s | 44 / 49 / 6 / 0 |
 | BoxSlam | the gift on balloons: the empty box comes down over him; takes the place of GateOpen | 0.8 s, -18.0 LUFS, -23.9 on a phone, -0.7 | 0 ms, loudest at 0.01 s | 27 / 50 / 21 / 1 |
+| GiantInhale | Boreas draws the air in before he blows; Hit is where he is full | 2.3 s, -19.2 LUFS, -19.6 on a phone, -7.9 | 323 ms, loudest at 2.05 s | 0 / 11 / 81 / 8 |
+| GiantBlow | Boreas blows: the gale is on us at once | 3.6 s, -15.6 LUFS, -17.3 on a phone, -6.9 | 0 ms, loudest at 0.08 s | 11 / 20 / 69 / 0 |
+| SnowBurst | a heap of snow flies apart, or he drops into one | 0.9 s, -18.4 LUFS, -21.1 on a phone, -1.7 | 0 ms, loudest at 0.01 s | 10 / 46 / 35 / 9 |
+| SnowStep | a boot in the event's snow | 0.3 s, -22.9 LUFS, -23.2 on a phone, -7.7 | 0 ms, loudest at 0.01 s | 0 / 13 / 40 / 47 |
+| GiantLaugh | Boreas laughs | 2.4 s, -18.0 LUFS, -18.7 on a phone, -5.6 | 0 ms, loudest at 0.52 s | 0 / 3 / 96 / 1 |
+| Hiccup | the Olympus Potion's film: his hiccups | 0.3 s, -19.6 LUFS, -19.7 on a phone, -8.1 | 8 ms, loudest at 0.11 s | 0 / 0 / 92 / 8 |
+| Gulp | the Olympus Potion's film: he drinks | 0.5 s, -18.9 LUFS, -24.5 on a phone, -4.3 | 0 ms, loudest at 0.00 s | 0 / 59 / 40 / 0 |
+| Shutter | after a reveal: the selfie | 0.2 s, -23.2 LUFS, -25.2 on a phone, -1.1 | 0 ms, loudest at 0.06 s | 0 / 50 / 31 / 19 |
+| BoyGiggle | after a reveal and in the event: he giggles | 0.8 s, -20.6 LUFS, -20.7 on a phone, -13.1 | 0 ms, loudest at 0.23 s | 0 / 0 / 96 / 4 |
+| BiscuitCrunch | after a reveal: the pet eats its treat | 0.8 s, -22.7 LUFS, -22.9 on a phone, -3.5 | 0 ms, loudest at 0.06 s | 0 / 8 / 27 / 65 |
+| FlameCatch | the Solar film: the tree catches fire | 1.3 s, -18.6 LUFS, -18.9 on a phone, -3.9 | 20 ms, loudest at 0.16 s | 1 / 6 / 91 / 2 |
+| CandleOut | the Eclipse film: the candle is blown out | 0.5 s, -21.4 LUFS, -21.4 on a phone, -3.9 | 0 ms, loudest at 0.01 s | 0 / 0 / 94 / 6 |
+| Purr | the Eclipse film: the big eyes were friendly | 1.8 s, -22.0 LUFS, -24.7 on a phone, -2.9 | 27 ms, loudest at 0.82 s | 5 / 43 / 51 / 1 |
 
 | Key | Part | Asset id | Creator | Name | Asset length | How it plays |
 |---|---|---|---|---|---|---|
@@ -882,6 +895,19 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | BalloonPop | 1 | 83465973990825 | our own (tools/film_synth.py) | FilmBalloonPop.wav | 0.3 s | volume 0.8 |
 | PawStep | 1 | 76668779546179 | our own (tools/film_synth.py) | FilmPawStep.wav | 0.5 s | volume 1 |
 | BoxSlam | 1 | 132452955091143 | our own (tools/film_synth.py) | FilmBoxSlam.wav | 0.8 s | volume 1.3 |
+| GiantInhale | 1 | 123393412225548 | our own (tools/film_synth.py) | FilmGiantInhale.wav | 2.3 s | volume 0.75 |
+| GiantBlow | 1 | 71955637473127 | our own (tools/film_synth.py) | FilmGiantBlow.wav | 3.6 s | volume 0.72 |
+| SnowBurst | 1 | 136813971427530 | our own (tools/film_synth.py) | FilmSnowBurst.wav | 0.9 s | volume 1.15 |
+| SnowStep | 1 | 93537390790441 | our own (tools/film_synth.py) | FilmSnowStep.wav | 0.3 s | volume 0.6 |
+| GiantLaugh | 1 | 139970464747320 | our own (tools/film_synth.py) | FilmGiantLaugh.wav | 2.4 s | volume 0.75 |
+| Hiccup | 1 | 121584428782019 | our own (tools/film_synth.py) | FilmHiccup.wav | 0.3 s | volume 0.55 |
+| Gulp | 1 | 136606399773849 | our own (tools/film_synth.py) | FilmGulp.wav | 0.5 s | volume 0.85 |
+| Shutter | 1 | 132567618896230 | our own (tools/film_synth.py) | FilmShutter.wav | 0.2 s | volume 1.4 |
+| BoyGiggle | 1 | 86352752113153 | our own (tools/film_synth.py) | FilmBoyGiggle.wav | 0.8 s | volume 0.31 |
+| BiscuitCrunch | 1 | 71664416793521 | our own (tools/film_synth.py) | FilmBiscuitCrunch.wav | 0.8 s | volume 1.1 |
+| FlameCatch | 1 | 87255978517908 | our own (tools/film_synth.py) | FilmFlameCatch.wav | 1.3 s | volume 0.9 |
+| CandleOut | 1 | 81605609764796 | our own (tools/film_synth.py) | FilmCandleOut.wav | 0.5 s | volume 0.9 |
+| Purr | 1 | 122512866774817 | our own (tools/film_synth.py) | FilmPurr.wav | 1.8 s | volume 1 |
 
 Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
 
