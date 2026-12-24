@@ -1,7 +1,9 @@
 --!nocheck
--- Cine/EventFilm (2026-12-22, docs/FILM_PLAN.md row 12): a Major Sky Event comes in over the hub, about 9 s. Close at his face as the
+-- Cine/EventFilm (2026-12-22, docs/FILM_PLAN.md row 12): a Major Sky Event comes in over the hub, about 9 s. This file asks whether there
+-- is time and room for a film and measures the place; the Zeus Storm and the Eclipse then have films of their own (Cine/EventStorm,
+-- Cine/EventEclipse, 2026-12-23, docs/FILM_VARIETY.md section 4), the Solar Flare's is here: close at his face as the
 -- light goes off it; he draws himself together and shoots up past the lens; behind him over the temple gate; then from far away
--- through a long lens: he hangs, small and dark, before the huge sun (the storm, the black moon), a held breath, it hits, and the
+-- through a long lens: he hangs, small and dark, before the huge sun, a held breath, it hits, and the
 -- lens is torn wide open; from ahead and above him, the island under him: the front throws him head over heels and sweeps on over
 -- the hub, he catches himself and dives; he comes in out of the depth of the picture to where he stood, and the lens is where
 -- the player's own camera was.
@@ -36,18 +38,13 @@ local RGB = Color3.fromRGB
 -- Glow = the light on him; Day = the last daylight on his face; Beats = seconds into the arrival at which the sky lights it up;
 -- Cue = the music. The far lens looks up the valley between the sections' walls, and everything in it stands in one line: Mm, Up =
 -- how many degrees over the light's middle he hangs (the rainbow road reaches up to 6 under it), Mid = the same for the middle of the
--- picture. Rim = his light comes from the lens, that strong until the hit: before a black disc he would be lost without it.
--- Dusk = the land's light until the hit, New = after it, until he is home. Act = what he does as the sky begins to change (one of
--- BodyPose's reactions): at the glare his hands fly to his head, he backs away from the thunder, gasps in the dark. The lens
--- is close before him: only a reaction that leaves his face free. Eyes = how many degrees his head goes back meanwhile (16):
--- with his hands at his head it stays level, or the sleeves lie over his eyes
+-- picture. Dusk = the land's light until the hit, New = after it, until he is home. Act = what he does as the sky begins to change (one of
+-- BodyPose's reactions): at the glare his hands fly to his head. The lens is close before him: only a reaction that leaves his
+-- face free. Eyes = how many degrees his head goes back meanwhile: with his hands at his head it stays level, or the sleeves lie
+-- over his eyes
 local LOOK = {
 	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 0.8, 1.7, 2.7 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
 		Dusk = { Brightness = 1.5, OutdoorAmbient = RGB(146, 108, 96), Ambient = RGB(108, 82, 80) }, New = { Brightness = 2.3, OutdoorAmbient = RGB(178, 134, 104), Ambient = RGB(128, 94, 76) } },
-	Storm = { Act = "backAway", Glow = RGB(160, 226, 255), Day = RGB(222, 234, 255), Beats = { 0.95, 1.9 }, Cue = "CueEpic", Mm = 42, Up = 1.4, Mid = 1,
-		Dusk = { Brightness = 1, OutdoorAmbient = RGB(98, 98, 146), Ambient = RGB(74, 74, 114) }, New = { Brightness = 0.9, OutdoorAmbient = RGB(94, 96, 170), Ambient = RGB(70, 70, 132) } },
-	Eclipse = { Act = "mouthCovered", Glow = RGB(255, 140, 236), Day = RGB(255, 244, 222), Beats = {}, Cue = "CueWonder", Mm = 44, Up = -4.4, Mid = 0.2, Rim = 0.45,
-		Dusk = { Brightness = 0.9, OutdoorAmbient = RGB(92, 86, 134), Ambient = RGB(70, 64, 104) }, New = { Brightness = 1.2, OutdoorAmbient = RGB(142, 98, 176), Ambient = RGB(100, 66, 128) } },
 }
 
 local function pose(p)
@@ -83,6 +80,36 @@ local function flat(v, other)
 	return if f.Magnitude > 0.1 then f.Unit else other
 end
 
+-- where the end of a limb is in his root's space as he holds it now (names: its joints from the root on), and that limb's last part
+local function tip(rig, names, more)
+	local cf, last = CFrame.identity, nil
+	for _, kind in names do
+		local i = table.find(rig.kinds, kind)
+		if i then
+			cf, last = cf * rig.c0[i] * rig.motors[i].Transform * rig.c1[i], rig.parts[i]
+		end
+	end
+	return if last then cf * V(0, -last.Size.Y / 2 - more, 0) else Vector3.zero, cf
+end
+
+-- his head follows a point in the world: called after the frame's poses; quick = how fast it turns, down / up = how far (degrees), add = on top
+local function watcher()
+	local now = nil
+	return function(rig, at, quick, down, up, add)
+		local i, me = table.find(rig.kinds, "Neck"), FlightFilm.Root()
+		if not (i and me) then
+			return
+		end
+		local _, trunk = tip(rig, { "Root", "Waist" }, 0)
+		local chest = me.CFrame * trunk
+		local d = chest:VectorToObjectSpace((at - chest * V(0, 1.4, 0)).Unit)
+		local want = V(math.clamp(math.atan2(d.Y, math.max(-d.Z, 0.05)), -math.rad(down), math.rad(up)), math.asin(math.clamp(-d.X, -0.97, 0.97)), 0)
+		now = if now then now:Lerp(want, 1 - math.exp(-quick)) else want
+		local a = now + (add or Vector3.zero)
+		rig.motors[i].Transform = rig.qi[i] * CFrame.Angles(a.X, a.Y, a.Z) * rig.q[i]
+	end
+end
+
 -- the player stands in the hub with nothing in their hands: no window, no chat, no other scene
 local function free(State, char, hum)
 	local lp = Players.LocalPlayer
@@ -111,6 +138,11 @@ function EventFilm.Play(o)
 	local F = flat(D, -Vector3.zAxis)
 	local R = F:Cross(Vector3.yAxis)
 	local P, rest = root.Position, root.CFrame.Rotation
+	local eye = P + V(0, 1.5, 0) -- what the player's camera turns round
+	local late = cam.Focus.Position - eye
+	if late.Magnitude > 8 then -- he was moved this very moment and his camera has not followed yet: the same view, of where he is now
+		view -= late
+	end
 	local head = char.Head.Position
 	local tall = hum.HipHeight + root.Size.Y / 2
 	local foot = P - V(0, if tall < 1.5 then 3 else tall, 0)
@@ -139,6 +171,45 @@ function EventFilm.Play(o)
 	if room < 6 then
 		return nil
 	end
+	local home = CFrame.lookAt(Vector3.zero, flat(view.Position - P, rest.LookVector)) -- he ends facing the lens
+	-- the last picture starts where the player's own camera is, only lower, and never so far off or so close that one could not see him
+	local back = V(-view.LookVector.X, math.max(-view.LookVector.Y, 0), -view.LookVector.Z).Unit
+	local far = math.clamp((view.Position - eye).Magnitude, 10, 18)
+	local wall = workspace:Raycast(eye, back * far, rays)
+	local low = eye + back * (if wall then math.max(wall.Distance - 0.5, 1) else far)
+	low += V(0, math.max(foot.Y + 1.2 - low.Y, -1.6), 0)
+	local level = math.abs(foot.Y - WorldConfig.Hub.TopY) < 0.4 -- on the hub's own floor
+	local function clocked(film)
+		film.SkyClock = function() -- EventArrival's second; nil once the film is over
+			return if FlightFilm.Now() == film then film.T - LEAD else nil
+		end
+		return film
+	end
+	local function put(cf) -- the film moves him, not the engine
+		local r = FlightFilm.Root()
+		hum.PlatformStand = true
+		r.CFrame = cf
+		r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	end
+	local function release() -- the end: he stands where he stood, on his own feet, and is the player's again
+		State.CineWings = nil
+		local r = FlightFilm.Root()
+		if r and hum.Parent and hum.Health > 0 then
+			r.CFrame = CFrame.new(P) * home
+			hum.PlatformStand = false
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end
+	local function over(p) -- a place for the lens, never so low over a step or a kerb that a shake puts it inside
+		local g = workspace:Raycast(p + V(0, 3, 0), V(0, -5, 0), rays)
+		return if g then V(p.X, math.max(p.Y, g.Position.Y + 0.9), p.Z) else p
+	end
+	local own = script.Parent:FindFirstChild("Event" .. o.Id)
+	if own then
+		local film = require(own).Play({ State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
+			Put = put, Land = release, Tip = tip, Watch = watcher(), Over = over })
+		return film and clocked(film)
+	end
 
 	local film = nil
 	local facing = CFrame.lookAt(Vector3.zero, F)
@@ -159,7 +230,6 @@ function EventFilm.Play(o)
 	local TOP = hang(K + FOLD)
 	local deep = (flat(view.LookVector, F) * 42 + V(0, 46, 0)) -- he comes home out of the depth of the player's own picture
 	local TURN = P + deep.Unit * reach(P + V(0, 3, 0), deep.Unit, deep.Magnitude)
-	local home = CFrame.lookAt(Vector3.zero, flat(view.Position - P, rest.LookVector)) -- and lands facing the lens
 	local function hero(t)
 		return if t < K + FOLD then hang(t) else curve(TOP, TURN, P, smooth((t - K - FOLD) / (DOWN - FOLD)))
 	end
@@ -222,7 +292,6 @@ function EventFilm.Play(o)
 		local t = film.T
 		return (hero(t) + V(0, 1, 0)):Lerp(view.Position + view.LookVector * 12, smooth((t - K - DOWN + 0.1) / (LAST - DOWN)))
 	end
-	local low = view.Position + V(0, math.max(foot.Y + 1.2 - view.Y, -1.6), 0)
 
 	local shots = {
 		{ At = 0, Cam = faceEye, Look = faceLook, Mm = { 37, 40 }, Hand = 0.3, Ease = "Linear" },
@@ -265,7 +334,6 @@ function EventFilm.Play(o)
 		if T.feather then { n = 9, spec = { tex = T.feather, life = NumberRange.new(1.2, 2), size = FXKit.seq({ 0.9, 1, 0.7 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.7), color = FXKit.cs(WHITE), speed = NumberRange.new(22, 48),
 			drag = 1.6, spread = Vector2.new(24, 24), accel = V(0, -6, 0), light = 0.2, influence = 0.6, spin = NumberRange.new(-160, 160), dir = Enum.NormalId.Back } } else nil))
 	gale.part.Size = V(22, 14, 2)
-	local level = math.abs(foot.Y - WorldConfig.Hub.TopY) < 0.4 -- on the hub's own floor
 	local jump = if level then FlightFilm.Quake(foot, { 4.4, 7 }, 2.1, 1.2, foot + side * room) else function() end
 	local land = if level then FlightFilm.Quake(foot, { 4, 6.4 }, 2, 0.8, view.Position) else function() end
 
@@ -345,19 +413,16 @@ function EventFilm.Play(o)
 		} },
 		Step = function(f, dt)
 			local t = f.T
-			local r = FlightFilm.Root()
-			hum.PlatformStand = true
-			r.CFrame = CFrame.new(hero(t)) * stance(t)
-			r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+			put(CFrame.new(hero(t)) * stance(t))
 			FlightFilm.Hide(away, t < K + DOWN)
 			power = math.max(0, power - dt * f.Speed * 2.4)
 			if t > OVER and t < K + DOWN then
-				power = math.max(power, if t > K then 0.55 else look.Rim or 0) -- never lost in the dark on his way
+				power = math.max(power, if t > K then 0.55 else 0) -- never lost in the dark on his way
 			end
 			local day = 2.2 * (1 - smooth((t - 0.5) / 0.9))
 			glow.Color = if day > 0.02 then look.Day else look.Glow
 			glow.Brightness = day + 4.5 * power
-			lamp.CFrame = CFrame.new(hero(t) + (if t < OVER then side * 3.4 else F * (if look.Rim then -6 else 5)) + V(0, 2.6, 0))
+			lamp.CFrame = CFrame.new(hero(t) + (if t < OVER then side * 3.4 else F * 5) + V(0, 2.6, 0))
 		end,
 		Body = function(f, _dt, rig)
 			local t = f.T
@@ -370,7 +435,7 @@ function EventFilm.Play(o)
 			if t < JUMP then
 				if t > 0.15 then -- his eyes go up to it
 					up.RootMove = BodyPose.React(look.Act, t - 0.15, BodyPose.Get("stand", rig), mix)
-					up.Neck = V(math.rad(look.Eyes or 16) * smooth((t - 0.15) / 0.3), 0, 0)
+					up.Neck = V(math.rad(look.Eyes) * smooth((t - 0.15) / 0.3), 0, 0)
 					BodyPose.Apply(rig, mix, 1, up)
 				end
 				go("eventCrouch", smooth((t - JUMP + 0.45) / 0.36))
@@ -393,25 +458,16 @@ function EventFilm.Play(o)
 			end
 		end,
 		Done = function()
-			State.CineWings = nil
 			lamp:Destroy()
 			FlightFilm.Hide(away, false)
-			local r = FlightFilm.Root()
-			if r and hum.Parent and hum.Health > 0 then
-				r.CFrame = CFrame.new(P) * home
-				hum.PlatformStand = false
-				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-			end
+			release()
 		end,
 	})
 	if not film then
 		lamp:Destroy()
 		return nil
 	end
-	film.SkyClock = function() -- EventArrival's second; nil once the film is over
-		return if FlightFilm.Now() == film then film.T - LEAD else nil
-	end
-	return film
+	return clocked(film)
 end
 
 return EventFilm
