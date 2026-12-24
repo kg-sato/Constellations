@@ -589,8 +589,8 @@ def cuts(clip):
     f = f[: len(f) // 2304 * 2304].reshape(-1, 36, 64)[:, 5:31].astype(float)
     d = np.abs(np.diff(f, axis=0)).mean(axis=(1, 2))
     at = np.cumsum(lengths)[:-1]
-    if not len(at):
-        return None
+    if not len(at):  # a film of one shot: the hardest cut before which there is room for it
+        return (4 + int(d[3:max(len(d) - int(sum(lengths) * 30), 4)].argmax())) / 30 if lengths and len(d) > 3 else None
     fit = lambda k: sum(max(d[max(int(k + a * 30) - 1, 0):int(k + a * 30) + 2], default=0) for a in at)
     return max(range(36 if "_land" in clip.name else 3, max(len(d) - int(sum(lengths) * 30), 37) + 15), key=fit) / 30  # the run itself begins 1.3 s before the gate
 
