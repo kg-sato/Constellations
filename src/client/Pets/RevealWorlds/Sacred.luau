@@ -42,6 +42,22 @@ local function spread(w: number): number
 	return 0.34 * Kit.smooth(w, AT.open + 0.1, SNAP) + 0.66 * Kit.back(w, SNAP, SNAP + 0.55, 1.5)
 end
 
+-- his moves in this world: he turns on the spot under the closing vault, folds his hands and listens in the dark, swings as stiff as the clapper,
+-- and is lifted off the stone by his own wings as the great ones open (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.bellUp = { Waist = K(24), Neck = K(30), LArm = K(-30, 0, -40), RArm = K(-30, 0, 40), LElbow = K(6), RElbow = K(6), LLeg = K(8, 0, -6), RLeg = K(-6, 0, 6), LKnee = K(-18), RKnee = K(-6) }
+BodyPose.POSES.bellHush = { Waist = K(-6), Neck = K(2, 0, 15), LArm = K(24, 0, 28), RArm = K(24, 0, -28), LElbow = K(76), RElbow = K(76), LLeg = K(0, 0, 2), RLeg = K(0, 0, -2) }
+BodyPose.POSES.bellClap = { RootDrop = V(-0.15), Waist = K(2), LArm = K(2, 0, 5), RArm = K(2, 0, -5), LLeg = K(0, 0, 3), RLeg = K(0, 0, -3) }
+BodyPose.POSES.bellBud = { RootDrop = V(0.7), Waist = K(-44), Neck = K(-30), LArm = K(74, 0, 26), RArm = K(74, 0, -26), LElbow = K(84), RElbow = K(84), LLeg = K(112, 0, -4), RLeg = K(112, 0, 4), LKnee = K(-134), RKnee = K(-134) }
+BodyPose.POSES.bellWing = { Waist = K(20), Neck = K(20), LArm = K(-46, 0, -34), RArm = K(-46, 0, 34), LElbow = K(10), RElbow = K(10), LLeg = K(-8, 0, -4), RLeg = K(18, 0, 4), LKnee = K(-14), RKnee = K(-46) }
+BodyPose.REACTIONS.bellTurn = { { "bellUp", 0.3, "out" }, { "bellUp", 1.6, Turn = 360 } }
+BodyPose.REACTIONS.bellSwing = { Loop = 1, { "bellClap", 0.8, Add = { Root = K(0, 0, 20) } }, { "bellClap", 0.8, Add = { Root = K(0, 0, -20) } } }
+BodyPose.REACTIONS.bellOpen = { { "bellWing", 0.24, "over", Move = V(0, 0.5, 0) }, { "bellWing", 0.9, Move = V(0, 1.9, 0), Add = { Waist = K(6), Neck = K(6), LArm = K(-10), RArm = K(-10) } },
+	{ "bellWing", 0.4, Add = { LLeg = K(8), RLeg = K(-18), LKnee = K(14), RKnee = K(46) } } } -- his wings open with the great ones and lift him off the stone
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -75,12 +91,6 @@ function World.Prepare(env: any)
 	r.paving = set:Piece("Paving", { World = "Floors", Color = Color3.fromRGB(240, 214, 204) })
 	r.near = { set:Piece("FeatherShort", { Scale = 0.05 }), set:Piece("FeatherShort", { Scale = 0.07 }), set:Piece("FeatherLong", { Scale = 0.03 }) }
 	r.hand = set:Piece("FeatherShort", { Scale = 0.0135 })
-	-- the slit of light that crosses the face in the dark
-	local slit = set:Part("Slit", Vector3.one, nil, { Transparency = 1 })
-	local spot = Instance.new("SpotLight")
-	spot.Range, spot.Angle, spot.Brightness, spot.Color, spot.Face, spot.Shadows = 40, 9, 0, Color3.fromRGB(255, 236, 196), Enum.NormalId.Front, false
-	spot.Parent = slit
-	r.slit, r.spot = slit, spot
 
 	local R = FXKit.recipe
 	set:Burst("Feathers", { -- the cloud comes apart as down
@@ -118,6 +128,7 @@ local LAMPLIT = Color3.fromRGB(180, 164, 130) -- a feather a toll runs through; 
 local SHADE = Color3.fromRGB(44, 44, 66) -- the feathers on the film's bars in the dark
 -- inside the shut wings, between the tolls and in one
 local DARK = { Brightness = 0.15, Ambient = Color3.fromRGB(32, 32, 50), OutdoorAmbient = Color3.fromRGB(36, 37, 58), ExposureCompensation = -0.2 }
+local GLIMMER = { Brightness = 0.15, Ambient = Color3.fromRGB(100, 86, 70), OutdoorAmbient = Color3.fromRGB(116, 100, 80), ExposureCompensation = -0.2 } -- DARK, with a candle in it
 local LIT = { Brightness = 1, Ambient = Color3.fromRGB(164, 146, 114), OutdoorAmbient = Color3.fromRGB(204, 182, 144), ExposureCompensation = 0 }
 
 function World.Film(env: any, short: boolean)
@@ -150,25 +161,26 @@ function World.Film(env: any, short: boolean)
 			fold = { Cam = { A + V(4, 2.2, 20), A + V(1.5, 3, 16) }, Look = { V(-60, 66, -150), V(20, 44, -110) }, Mm = 18, Hand = 0.4, Roll = { 0, -4 } },
 			shut = { Cam = { V(0, 370, 41), V(0, 298, 33) }, Look = V(0, 0, 0), Mm = 25, Roll = { -6, 14 } },
 			dark = { Cam = { dark0, dark1 }, Look = darkLook, Mm = 75, Soft = 0.6, Hand = 0.12 },
-			toll = { Cam = if x > 0 then { V(-26, 5, 112), V(-10, 8, 74) } else { V(-34, 4, 96), V(6, 9, 78) }, Look = { V(0, 62, -26), V(0, 58, -26) }, Mm = 18, Hand = 0.12 },
-			open = { Cam = { A + V(4.5, 2.2, 17), A + V(7, 4.4, 34) }, Look = { V(2, 20, -60), V(0, 92, -260) }, Mm = { 26, 20 }, Hand = 0.1 },
+			toll = { Cam = if x > 0 then { V(-26, 5, 112), V(-10, 4, 42) } else { V(-34, 4, 96), V(1, 4, 43) }, Look = { V(0, 58, -26), V(0, 27, -26) }, Mm = 18, Hand = 0.12 },
+			open = { Cam = { A + V(4.5, 2.2, 17), A + V(7, 4.4, 34) }, Look = { V(2, 14, -60), V(0, 76, -260) }, Mm = { 21, 19 }, Hand = 0.1 },
 			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.7, Hand = 0.12 },
 			hero = { Cam = hero, Look = heroLook, Mm = 28, Roll = { -6, 0 }, Hand = 0.08, Ease = "InOut" },
 			two = { Cam = { two + V(-2.5, 0.4, 0), two }, Look = twoLook, Mm = 32, Hand = 0.06, Ease = "Out" },
 		},
 		Slow = { { "open", 0.75, Speed = 0.26, For = 1.3, In = 0.15, Out = 0.1 } },
 		Cues = {
-			{ "rise", 0, Act = { "lookBackGust", 0.5 }, Gaze = V(-40, 120, -300), Light = { { Brightness = 1.4, Ambient = Color3.fromRGB(92, 98, 138), OutdoorAmbient = Color3.fromRGB(122, 130, 180), AtmosphereDensity = 0.12 }, 1.6 },
+			{ "rise", 0, Act = { "bellUp", 0.6 }, Gaze = V(-40, 120, -300), Light = { { Brightness = 1.4, Ambient = Color3.fromRGB(92, 98, 138), OutdoorAmbient = Color3.fromRGB(122, 130, 180), AtmosphereDensity = 0.12 }, 1.6 },
 				Sfx = "ChoirSwell" },
 			{ "rise", 0.1, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(0.1, 0, -1)))
 			end },
 			{ "rise", 0.35, Sfx = "WingUnfurl", Opts = { Volume = 1.2, Speed = 0.6 }, Shake = { 0.5, 2 } },
 			{ "rise", 1.6, Sfx = "WhooshLow" },
-			{ "fold", 0, Act = { env.Either("gasp", "handsOnHead"), 0.35 }, Sfx = "WhooshBig", Shake = { 0.8, 1.6 }, Gaze = V(40, 120, -150), Do = function()
+			{ "fold", 0, Act = { "bellTurn", 0.3 }, Sfx = "WhooshBig", Shake = { 0.8, 1.6 }, Gaze = false, Do = function()
+				env.Face("awe")
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.3)))
 			end },
-			{ "fold", 0.7, Gaze = V(130, 80, 20), Sfx = "FeatherFlutter" },
+			{ "fold", 0.7, Sfx = "FeatherFlutter" },
 			{ "fold", 0.4, Light = { { Brightness = 0.7, Ambient = Color3.fromRGB(58, 62, 92), OutdoorAmbient = Color3.fromRGB(76, 82, 122) }, 1.9 } },
 			{ "shut", 0.1, Sfx = "WhooshBy" },
 			{ "shut", 0.72, Sfx = "WingSlam", Shake = { 2.4, 0.7 } },
@@ -186,9 +198,12 @@ function World.Film(env: any, short: boolean)
 				env.Plain.Show(false)
 				r.white = true
 			end },
-			{ "dark", 0, Ahead = 0.4, Act = { "rest", 0.5 }, Gaze = V(4, 60, -30) }, -- the hands are down before the cut: one hung before his face
+			{ "dark", 0, Ahead = 0.4, Act = { "bellHush", 0.35 }, Gaze = V(4, 60, -30) }, -- (his hands are folded before the cut)
 			{ "dark", 0.05, Sfx = "Hush", Opts = { For = 1.3, To = 0.04 } }, -- the held breath, until the first toll
+			{ "dark", 0.2, Light = { GLIMMER, 0.3 } }, -- the glimmer that runs round the wall passes over his face (a lamp beside him never showed here)
 			{ "dark", 0.25, Sfx = "FeatherFlutter", Opts = { Volume = 0.5 } },
+			{ "dark", 0.75, Light = { DARK, 0.3 } },
+			{ "toll", 0, Act = { "bellSwing", 0.4 }, Gaze = false }, -- he swings with it, as stiff as the clapper
 			{ "toll", 0.15, Sfx = "BellToll", Shake = { 0.7, 0.6 }, Opts = { Speed = 0.82 }, Loose = true, Do = function()
 				set:Fire("Shed", C)
 				env.Cloud.Knock(0.35, 0.5)
@@ -210,7 +225,11 @@ function World.Film(env: any, short: boolean)
 			{ "toll", 0.9, Sfx = "RiserLong", Land = { "open", 1.22 } },
 			{ "open", 0, Sky = "Dawn" }, -- not before: the morning would shine in between the feet of the shut feathers
 			{ "open", 0, Sfx = "BellToll", Only = "Short" },
-			{ "open", 0.1, Act = { env.Either("shield", "shieldFace"), 0.35 }, Sfx = "WingUnfurl", Gaze = false },
+			{ "open", 0, Act = { "bellBud", 0.01 }, Gaze = false, Do = function()
+				env.Wings("fold", true)
+				env.AvatarAt(CFrame.lookAt(A, A + V(0.5, 0, -1))) -- to the light
+			end },
+			{ "open", 0.1, Sfx = "WingUnfurl" },
 			{ "open", 0.1, Light = { { Brightness = 1.55, Ambient = Color3.fromRGB(120, 112, 128), OutdoorAmbient = Color3.fromRGB(154, 144, 164), ExposureCompensation = 0, AtmosphereDensity = 0.08 }, 1.1 } },
 			{ "open", 0.5, Do = function()
 				env.PetShow(true)
@@ -224,7 +243,8 @@ function World.Film(env: any, short: boolean)
 				env.Cloud.Pop(2)
 				set:Fire("Feathers", C)
 			end },
-			{ "open", 1.25, Do = function()
+			{ "open", 1.25, Act = { "bellOpen", 0.2 }, Do = function()
+				env.Wings("open")
 				env.PetBlack(false)
 			end },
 			{ "open", 1.22, Loose = true, Flash = { Color3.fromRGB(255, 236, 196), 0.42 }, Sfx = "HitBoom", Gap = true, Shake = { 2, 0.8 }, Do = function()
@@ -241,6 +261,7 @@ function World.Film(env: any, short: boolean)
 				return r.palm or Kit.PetMid(env)
 			end, Sfx = "FeatherFlutter", Do = function()
 				set:Clear() -- one feather only, and none that whitens the lens
+				env.Wings("fold", true)
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 1.4)).Unit))
 			end },
 			{ "hero", 0, Sfx = "WhooshLow" },
@@ -393,9 +414,6 @@ function World.Step(env: any, film: any, dt: number)
 	else
 		set:Hide(r.hand)
 	end
-	local slit = Kit.smooth(w, AT.dark + 0.2, AT.dark + 1.0)
-	r.slit.CFrame = env.Space * CFrame.lookAt(Kit.Head(env) + V(24, 10, -22), Kit.Head(env) + V(-1.6 + slit * 3, -1.4 + slit * 2.2, 0))
-	r.spot.Brightness = if shot == "dark" then 7 * math.sin(math.clamp((w - AT.dark) / 1.1, 0, 1) * math.pi) else 0
 
 	-- the pet comes down out of the cloud on the light and stands
 	if w >= AT.open + 0.5 or shot == "two" then

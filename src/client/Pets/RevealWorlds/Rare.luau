@@ -1,5 +1,5 @@
 --!strict
--- Rare: the sky water. The rain stops in the air. The player lowers the arms, walks a finger into a hanging drop and it rings;
+-- Rare: the sky water. The rain stops in the air. The player feels for it with his palm, pokes a hanging drop and it rings;
 -- then all of it falls upward and stands up behind the plain as a wall of water a hundred and seventy studs tall. Something as
 -- tall as a tower swims by inside. The wall opens down the middle like curtains and the pet leaps through it, or it bursts out of
 -- a drop as big as a hut (Exits).
@@ -30,6 +30,28 @@ local WHITE, SEA, FOAM, DEEP = Color3.new(1, 1, 1), RGB(64, 156, 255), RGB(214, 
 local STILL = { Brightness = 0.9, Ambient = RGB(58, 74, 104), OutdoorAmbient = RGB(92, 116, 154), AtmosphereColor = RGB(110, 136, 176) }
 local LAGOON = { ClockTime = 10.6, Brightness = 2.1, Ambient = RGB(78, 102, 132), OutdoorAmbient = RGB(108, 138, 172), AtmosphereDensity = 0.16, AtmosphereColor = RGB(176, 222, 255),
 	AtmosphereDecay = RGB(90, 150, 220), Haze = 0.6 }
+
+-- his moves in this world: he feels for the rain with his palm, pokes the drop and hums like the bell it is, bends back and back to see
+-- the top of the wave, takes a swimmer's start, swims along on dry land, and hops the water out of his ear (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.dropPalm = { RootDrop = V(-0.08), Waist = K(8, 12), Neck = K(18, -10, 8), LArm = K(70, 0, -30), RArm = K(-10, 0, 18), LElbow = K(16), RElbow = K(34), LLeg = K(6, 0, -7), RLeg = K(-6, 0, 7), LKnee = K(-10), RKnee = K(-6) }
+BodyPose.POSES.dropReady = { Waist = K(18, -10), Neck = K(-16, 8), LArm = K(30, 0, 18), RArm = K(22, 0, 4), LElbow = K(104), RElbow = K(60), LLeg = K(-24, 0, -8), RLeg = K(34, 0, 6), LKnee = K(-34), RKnee = K(-24) }
+BodyPose.POSES.dropHum = { Waist = K(6), Neck = K(6), LArm = K(-8, 0, -30), RArm = K(-8, 0, 30), LElbow = K(4), RElbow = K(4), LLeg = K(0, 0, 1), RLeg = K(0, 0, -1), LKnee = K(-2), RKnee = K(-2) }
+BodyPose.POSES.dropGaze = { RootDrop = V(-0.09), Waist = K(16), Neck = K(24), LArm = K(-22, 0, -9), RArm = K(-22, 0, 9), LElbow = K(6), RElbow = K(6), LLeg = K(12, 0, -9), RLeg = K(-14, 0, 9), LKnee = K(-20), RKnee = K(-6) }
+BodyPose.POSES.dropBlock = { Root = K(-24), RootDrop = V(0.03), Waist = K(-58), Neck = K(44), LArm = K(54, 0, 4), RArm = K(54, 0, -4), LElbow = K(4), RElbow = K(4), LLeg = K(62, 0, -5), RLeg = K(20, 0, 5), LKnee = K(-70), RKnee = K(-50) }
+BodyPose.POSES.dropSwim = { Root = K(-22), Waist = K(-46), Neck = K(48), LArm = K(166, 0, 6), RArm = K(166, 0, -6), LElbow = K(6), RElbow = K(6), LLeg = K(44, 0, -4), RLeg = K(-14, 0, 4), LKnee = K(-34), RKnee = K(-20) }
+BodyPose.POSES.dropSoaked = { Waist = K(-14), Neck = K(-10), LArm = K(12, 0, -58), RArm = K(12, 0, 58), LElbow = K(14), RElbow = K(14), LLeg = K(30, 0, -20), RLeg = K(30, 0, 20), LKnee = K(-48), RKnee = K(-48) }
+BodyPose.POSES.dropEar = { Waist = K(-4, 0, -18), Neck = K(0, 0, -34), LArm = K(110, -20, -66), RArm = K(8, 0, 48), LElbow = K(118), RElbow = K(20), LLeg = K(26, 0, -6), RLeg = K(8, 0, 4), LKnee = K(-94), RKnee = K(-18) }
+BodyPose.REACTIONS.dropLean = { { "dropGaze", 0.35 }, { "dropGaze", 1.1, Add = { Waist = K(17), RootDrop = V(0.01), LArm = K(-16), RArm = K(-16), LLeg = K(16), RLeg = K(6), LKnee = K(-26), RKnee = K(-24) } } }
+BodyPose.REACTIONS.dropFeel = { Loop = 2, { "dropPalm", 0.36, "over", Hold = 0.1 }, { "dropPalm", 0.16, Add = { LArm = K(-9), LElbow = K(8) } }, { "dropPalm", 0.16, Hold = 0.14 } }
+BodyPose.REACTIONS.dropPoke = { { "dropReady", 0.13, "in", Add = { RArm = K(66), RElbow = K(-56), Waist = K(-14, -20) } }, { "dropHum", 0.07, "out" }, { "dropHum", 0.05, Add = { Root = K(0, 0, 6), Neck = K(0, 0, -20), LArm = K(0, 0, -14), RArm = K(0, 0, -10) } }, { "dropHum", 0.06, Add = { Root = K(0, 0, -6), Neck = K(0, 0, 18), LArm = K(0, 0, 10), RArm = K(0, 0, 14) } },
+	{ "dropHum", 0.06, Add = { Root = K(0, 0, 5), Neck = K(0, 0, -15), LArm = K(0, 0, -10), RArm = K(0, 0, -7) } }, { "dropHum", 0.06, Add = { Root = K(0, 0, -4), Neck = K(0, 0, 12), LArm = K(0, 0, 7), RArm = K(0, 0, 10) } }, { "dropHum", 0.07, Add = { Root = K(0, 0, 2), Neck = K(0, 0, -7) } }, { "dropHum", 0.08 } }
+BodyPose.REACTIONS.dropStroke = { Loop = 1, { "dropSwim", 0.26, "out", Hop = 0.2 }, { "dropSwim", 0.3, Add = { LArm = K(-70, 0, -92), RArm = K(-70, 0, 92), LLeg = K(-52), RLeg = K(52), LKnee = K(14), RKnee = K(-14) } }, { "dropSwim", 0.2, Add = { LArm = K(-104, 0, -4), RArm = K(-104, 0, 4), LElbow = K(112), RElbow = K(112), Waist = K(10) } } }
+BodyPose.REACTIONS.dropDrench = { Loop = 3, { "dropHum", 0.07, "out", Hop = 0.3, Add = { LArm = K(40), RArm = K(40) } }, { "dropSoaked", 0.14, "over", Hold = 0.2 }, { "dropSoaked", 0.09, Add = { LArm = K(0, 0, 12), RArm = K(0, 0, -12) } }, { "dropSoaked", 0.09, Hold = 0.2 } }
+BodyPose.REACTIONS.dropHop = { Loop = 1, { "dropEar", 0.19, Hop = 0.42 }, { "dropEar", 0.17, Hop = 0.34, Add = { LElbow = K(-26), Neck = K(0, 0, -10), Waist = K(0, 0, -5) } } }
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -119,8 +141,8 @@ function World.Film(env: any, short: boolean)
 		Arrive = { "leap", "land" },
 		Shots = {
 			still = { Mm = { 38, 42 }, Hand = 0.15, Ease = "InOut", Cam = { V(9.5, 2.1, 9.4), V(5, 2.6, 11.4), V(0.6, 3.1, 11.8) }, Look = { V(-2.6, 3, 0.4), face + V(1.4, -0.5, 0) } },
-			up = { Mm = { 24, 20 }, Hand = 0.2, Ease = "InOut", Cam = { V(-0.6, 0.7, 8), V(-2, 0.9, 11) }, Look = { V(-4.6, 4.4, 0), V(-3, 44, -46) } },
-			wall = { Grade = { Contrast = 0.1, Saturation = 0.08, In = 0.8 }, Mm = { 24, 20 }, Hand = 0.15, Cam = { V(-13 * x, 4, 38), V(-8 * x, 9, 64) }, Look = { V(0, 34, BACK), V(0, 62, BACK) } },
+			up = { Mm = { 24, 20 }, Hand = 0.2, Ease = "InOut", Cam = { V(-4.2, 1.1, 11.5), V(-4.6, 1.5, 16) }, Look = { V(-4.4, 3.2, 0), V(-2.5, 27, -52) } },
+			wall = { Grade = { Contrast = 0.1, Saturation = 0.08, In = 0.8 }, Mm = { 24, 20 }, Hand = 0.15, Cam = { V(-12 * x, 2.6, 22), V(-9 * x, 5, 36) }, Look = { V(0, 24, BACK), V(0, 38, BACK) } },
 			leap = { Mm = { 85, 56 }, Hand = 0.4, Soft = 0.09, Cam = { V(9, 1.5, 23), V(5.4, 1.4, 16) }, Look = Hero.Follow(env) },
 			land = { Mm = 30, Hand = 0.8, Ease = "Out", Cam = { V(3.6, 0.8, 12), V(5.4, 1.5, 15.5) }, Look = { V(-0.6, 2.6, 0), V(-0.8, 3, 0) } },
 			hero = { Mm = 35, Hand = 0.1, Ease = "Out", Cam = { h0, h1 }, Look = hl },
@@ -133,12 +155,13 @@ function World.Film(env: any, short: boolean)
 				env.Sfx("RainLoop", { Stop = true })
 				env.AvatarAt(CFrame.lookAt(A, V(0, 0, 0)))
 			end, Sfx = "TimeStop", Light = { STILL, 0.5 }, Flash = { FOAM, 0.12 } },
-			{ "still", 0.35, Act = { env.Either("awe", "leanCurious"), 0.6 }, Gaze = function()
+			{ "still", 0.35, Act = { "dropFeel", 0.4 }, Gaze = function()
 				return Kit.Head(env, 1.1) + V(3, 0.6, 1.4)
 			end, Do = function()
 				env.Face("awe")
 			end },
-			{ "still", 1.0, Act = { "touch", 0.45 }, Gaze = function()
+			{ "still", 1.36, Act = { "dropPoke", 0.13 } },
+			{ "still", 1.0, Act = { "dropReady", 0.3 }, Gaze = function()
 				return Kit.Head(env, 0.72) + V(2.4, -0.2, 0.8)
 			end },
 			{ "still", 1.5, Sfx = "CrystalRing", Opts = { Pitch = 1.5 }, Loose = true, Do = function()
@@ -148,7 +171,7 @@ function World.Film(env: any, short: boolean)
 			{ "up", 0, Do = function()
 				env.Plain.Rain(1, 1, true)
 				env.Cloud.Show(env.Color, 1)
-			end, Act = { "stand", 0.3 }, Gaze = V(0, 60, -50), Sfx = "TimeResume" },
+			end, Act = { "dropLean", 0.35 }, Gaze = V(0, 60, -50), Sfx = "TimeResume" },
 			{ "up", 0.05, Sfx = "WhooshLow" },
 			{ "up", 0.1, Sfx = "RiserReverse", Land = { "wall", 0.95 }, Opts = { Volume = 0.8 } },
 			-- the engine shows a new sky, and its light, a quarter of a second late: under the flash, before the storm opens
@@ -165,12 +188,10 @@ function World.Film(env: any, short: boolean)
 				if r.twin then
 					env.PetShow(true, r.twin)
 				end
-			end, Act = { env.Either("brace2", "backAway"), 0.25 }, Sfx = "StoneRise", Shake = { 1.4, 1.6 } },
+			end, Act = { "dropBlock", 0.35 }, Gaze = false, Sfx = "StoneRise", Shake = { 1.4, 1.6 } },
 			{ "wall", 0, Sfx = "BedSky" },
 			{ "wall", 0.05, Sfx = "WhooshBig", Opts = { Land = 0.9 } },
-			{ "wall", 0.95, Sfx = "HitBoom", Shake = { 1.8, 0.7 }, Act = { env.Either("awe", "handsOnHead"), 0.5 }, Do = function()
-				env.Wings("open")
-			end },
+			{ "wall", 0.95, Sfx = "HitBoom", Shake = { 1.8, 0.7 }, Act = { "dropStroke", 0.3 } },
 			{ "wall", 1.2, Sfx = "SpiritCall" },
 			{ "wall", 1.0, Sfx = "RiserShort", Opts = { Land = 1.5 } },
 			{ "leap", 0, Stay = true, Do = function()
@@ -183,7 +204,7 @@ function World.Film(env: any, short: boolean)
 				env.PetShow(true)
 				env.PetAir(true)
 				env.PetPose("lean", 2)
-			end, Act = { "pointAtIt", 0.25 }, Gaze = function()
+			end, Act = { "dropGaze", 0.3 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end },
 			{ "leap", 0.05, Stay = true, Sfx = "CueWonder" },
@@ -191,14 +212,14 @@ function World.Film(env: any, short: boolean)
 			{ "leap", 1.25, Sfx = "WhooshBy" },
 			{ "leap", 1.5, Do = function()
 				env.PetAir(false)
-			end, Act = { "flinch", 0.12 }, Sfx = "HitCrater", Opts = { Volume = 0.55 }, Shake = { 1.5, 0.45 } },
+			end, Act = { "dropDrench", 0.1 }, Sfx = "HitCrater", Opts = { Volume = 0.55 }, Shake = { 1.5, 0.45 } },
 			{ "leap", 1.5, Loose = true, Sfx = "SparkleRise", Do = function()
 				set:Fire("Splash", P + V(0, 0.4, 0), nil, 1.3)
 				S.Wave(SEA, 0.8, 170)
 				S.Pebbles(1.6)
 				env.Punch(0.08)
 			end },
-			{ "land", 0.4, Act = { "mouthCovered", 0.3 }, Do = function()
+			{ "land", 0.25, Act = { "dropHop", 0.2 }, Gaze = false, Do = function()
 				env.PetPose("perk", 1.8)
 			end },
 			{ "hero", 0.45, Sfx = "PetJoy" },
@@ -290,6 +311,11 @@ function World.Step(env: any, film: any, dt: number)
 		local u = Kit.seg(w, AT.wall + 0.75, AT.wall + 2.5)
 		local at = V(Kit.lerp(-262, 214, u), 88 + 20 * math.sin(u * 6) - SHADE / 2, BACK - 84)
 		env.PetAt(CFrame.lookAt(at, at + V(1, 0.3 * math.cos(u * 6), 0.18)), r.twin)
+	end
+
+	if w > AT.wall and w < AT.hero then -- he swims along with it on dry land
+		local far = if w < AT.leap and not env.Calm then 4.2 * Kit.smooth(w, AT.wall + 0.95, AT.wall + 2.5) else 0
+		env.AvatarAt(CFrame.lookAt(env.Marks.Avatar, V(0, 0, 0)) * CFrame.new(0, 0, -far))
 	end
 
 	-- the leap

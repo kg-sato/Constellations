@@ -29,6 +29,31 @@ local SPOT = V(-9, 0, 8.6) -- the edge of the shared plain's nearest puddle, in 
 -- how fast the stones drift along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.03 }, { AT.implode, 0.4 }, { AT.nova, 0.03 } }
 
+-- his moves in this world: he grows light, is lifted by the scruff and grabs for the ground, paddles like a dog, spins a planet on his finger, is
+-- drawn off feet first, tumbles as a ball and sticks the landing like a gymnast (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.orbLight = { RootDrop = V(-0.14), Waist = K(-12), Neck = K(-22), LArm = K(4, 0, -34), RArm = K(4, 0, 34), LElbow = K(14), RElbow = K(14), LLeg = K(10, 0, -3), RLeg = K(10, 0, 3), LKnee = K(-6), RKnee = K(-6) }
+BodyPose.POSES.orbCat = { Root = K(-14), Waist = K(-50), Neck = K(34), LArm = K(84, 0, -4), RArm = K(58, 0, 4), LElbow = K(4), RElbow = K(10), LLeg = K(6, 0, -10), RLeg = K(34, 0, 10), LKnee = K(-28), RKnee = K(-46) }
+BodyPose.POSES.orbDogL = { Waist = K(4), Neck = K(26), LArm = K(128, 0, -10), RArm = K(44, 0, 14), LElbow = K(14), RElbow = K(86), LLeg = K(44, 0, -8), RLeg = K(-12, 0, 8), LKnee = K(-62), RKnee = K(-16) }
+BodyPose.POSES.orbDogR = { Waist = K(4), Neck = K(26), LArm = K(44, 0, -14), RArm = K(128, 0, 10), LElbow = K(86), RElbow = K(14), LLeg = K(-12, 0, -8), RLeg = K(44, 0, 8), LKnee = K(-16), RKnee = K(-62) }
+BodyPose.POSES.orbTip = { Waist = K(4, -8, 6), Neck = K(8, -4, -8), LArm = K(-10, 0, -46), RArm = K(74, 0, 8), LElbow = K(14, 0, 86), RElbow = K(28), LLeg = K(8, 0, -4), RLeg = K(34, 0, 4), LKnee = K(-14), RKnee = K(-70) }
+BodyPose.POSES.orbLong = { Root = K(80), Waist = K(6), Neck = K(-16), LArm = K(170, 0, -14), RArm = K(170, 0, 14), LElbow = K(4), RElbow = K(4), LLeg = K(-3, 0, -5), RLeg = K(-3, 0, 5) }
+BodyPose.POSES.orbBall = { Waist = K(-34), Neck = K(-26), LArm = K(78, 0, 14), RArm = K(78, 0, -14), LElbow = K(70), RElbow = K(70), LLeg = K(118, 0, -6), RLeg = K(118, 0, 6), LKnee = K(-128), RKnee = K(-128) }
+BodyPose.POSES.orbStick = { RootDrop = V(0.34), Waist = K(-32), Neck = K(26), LArm = K(96, 0, -30), RArm = K(96, 0, 30), LElbow = K(4), RElbow = K(4), LLeg = K(78, 0, -7), RLeg = K(78, 0, 7), LKnee = K(-98), RKnee = K(-98) }
+BodyPose.POSES.orbProud = { RootDrop = V(-0.05), Waist = K(18), Neck = K(10), LArm = K(-6, 0, -146), RArm = K(-6, 0, 146), LElbow = K(2), RElbow = K(2), LLeg = K(-3, 0, 3), RLeg = K(-3, 0, -3) }
+BodyPose.POSES.orbHug = { Waist = K(6), Neck = K(6), LArm = K(-4, 0, -12), RArm = K(-4, 0, 12), LElbow = K(84), RElbow = K(84), LLeg = K(4, 0, 2), RLeg = K(4, 0, -2), LKnee = K(-8), RKnee = K(-8) }
+BodyPose.REACTIONS.orbGrab = { Loop = 2, { "orbCat", 0.5 }, { "orbCat", 0.26, Add = { LArm = K(-28), RArm = K(28), LLeg = K(28), RLeg = K(-28), LKnee = K(-18), RKnee = K(18) } }, { "orbCat", 0.26 } }
+BodyPose.REACTIONS.orbPaddle = { Loop = 1, { "orbDogL", 0.22 }, { "orbDogR", 0.22 } }
+BodyPose.REACTIONS.orbSpin = { Loop = 2, { "orbTip", 0.45 }, { "orbTip", 0.17, Add = { RArm = K(6), Neck = K(0, 0, 5) } }, { "orbTip", 0.17 } }
+BodyPose.REACTIONS.orbDragged = { Loop = 2, { "orbLong", 0.4, "in" }, { "orbLong", 0.09, Add = { LArm = K(-16), RArm = K(12), LLeg = K(8), RLeg = K(-8) } }, { "orbLong", 0.09, Add = { LArm = K(12), RArm = K(-16), LLeg = K(-8), RLeg = K(8) } } }
+BodyPose.REACTIONS.orbRoll = { Loop = 2, { "orbBall", 0.1, "out" }, { "orbBall", 0.001 }, { "orbBall", 0.62, Add = { Root = K(360) } } }
+BodyPose.REACTIONS.orbLand = { { "orbStick", 0.1, "out" }, { "orbStick", 0.3, Add = { RootDrop = V(0.08), Waist = K(-6) } }, { "orbStick", 0.3 } }
+BodyPose.REACTIONS.orbTada = { { "orbProud", 0.2, "over" }, { "orbProud", 0.12, Add = { Root = K(0, 0, 12), RLeg = K(0, 0, 26), LLeg = K(0, 0, -12) } }, { "orbProud", 0.14, Add = { Root = K(0, 0, -8), LLeg = K(0, 0, -16), RLeg = K(0, 0, 8) } }, { "orbProud", 0.14, "out" } }
+BodyPose.REACTIONS.orbGlee = { Loop = 1, { "orbHug", 0.2, "out", Hop = 0.08, Add = { Waist = K(0, 0, 8), Neck = K(4, 0, 12) } }, { "orbHug", 0.22, Hop = 0.08, Add = { Waist = K(0, 0, -8), Neck = K(4, 0, -12) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -133,15 +158,15 @@ function World.Film(env: any, short: boolean)
 		},
 		Slow = { { "nova", 0.3, Speed = 0.17, For = 1.5, In = 0.1, Out = 0.06 } },
 		Cues = {
-			{ "drift", 0, Sfx = "TimeStop", Opts = { Volume = 0.6 }, Act = { "stand", 0.4 }, Gaze = A + V(5, 0, 5), Do = function()
+			{ "drift", 0, Sfx = "TimeStop", Opts = { Volume = 0.6 }, Act = { "orbLight", 0.3 }, Gaze = A + V(5, 0, 5), Do = function()
 				env.Plain.Rain(0.9, 0.08)
 			end },
-			{ "drift", 0.4, Sfx = "RiserReverse", Land = { "tear", 0.25 }, Act = { "lifted", 1.1 }, Do = function()
+			{ "drift", 0.4, Sfx = "RiserReverse", Land = { "tear", 0.25 }, Act = { "orbGrab", 0.5 }, Gaze = false, Do = function()
+				env.Face("wince")
 				env.Plain.Rain(0.8, 0.12, true)
 				env.Wings("open")
 			end },
 			{ "drift", 0.9, Sfx = "HitSub", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.5 } },
-			{ "drift", 1.4, Gaze = A + V(16, 20, 12) },
 			{ "tear", 0, Sky = "Deep", Light = { { Brightness = 1.1, Ambient = Color3.fromRGB(86, 70, 132), OutdoorAmbient = Color3.fromRGB(120, 98, 180), AtmosphereDensity = 0.16 }, 1.6 } },
 			{ "tear", 0.25, Sfx = "HitCrater", Gap = true, Shake = { 2, 0.9 }, Do = function()
 				for _, g in { env.Plain.Ground, env.Plain.Crater } do
@@ -162,37 +187,40 @@ function World.Film(env: any, short: boolean)
 				end
 				set:FireAll("Crack", far)
 			end },
-			{ "tear", 0.5, Sfx = "StoneRise", Shake = { 0.8, 1.8 }, Act = { "flail", 0.5 } },
-			{ "tear", 1.3, Act = { "lifted", 0.7 }, Sfx = "WhooshLow" },
+			{ "tear", 0.5, Sfx = "StoneRise", Shake = { 0.8, 1.8 }, Act = { "orbPaddle", 0.2 } },
+			{ "tear", 1.3, Sfx = "WhooshLow" },
 			{ "drop", 0, Only = "Short", Ahead = 0.3, Sky = "Deep" }, -- the storm of the shot before still hides the change here
-			{ "drop", 0, Sky = "Deep", Sfx = "WhooshBig", Do = function()
+			{ "drop", 0, Act = { "orbPaddle", 0.2 }, Sky = "Deep", Sfx = "WhooshBig", Do = function()
+				env.Face("awe")
 				env.Plain.Rain(0)
 				env.Plain.Show(false)
 				r.torn, r.space = true, true
 			end, Light = { { Brightness = 1.45, Ambient = Color3.fromRGB(104, 84, 150), OutdoorAmbient = Color3.fromRGB(138, 110, 190), AtmosphereDensity = 0 }, 0 }, Gaze = V(-9, -200, 0) },
 			{ "drop", 0.2, Sfx = "HitSub" },
 			{ "drop", 0.9, Sfx = "ChoirSwell" },
-			{ "speck", 0, Gaze = V(-120, 60, -400), Act = { "lifted", 0.3 } },
+			{ "speck", 0, Gaze = V(-120, 60, -400) },
 			{ "speck", 0.35, Sfx = "WhooshBy", Opts = { Speed = 0.7 } },
 			{ "speck", 1.6, Sfx = "SparkleRise", Opts = { Volume = 0.5 } },
-			{ "play", 0, Act = { "touch", 0.7 }, Gaze = function()
+			{ "play", 0, Act = { "orbSpin", 0.45 }, Gaze = function()
 				return r.toy
+			end, Do = function()
+				env.Face("laugh")
 			end },
 			{ "play", 0.95, Sfx = "CrystalRing", Loose = true, Do = function()
 				if r.toy then
 					set:Fire("Touch", r.toy)
 				end
 			end },
-			{ "implode", 0, Sfx = "RiserReverse", Land = { "implode", 0.54 }, Shake = { 0.7, 1.1 }, Act = { "reach", 0.4 }, Gaze = function()
-				return C
-			end, Do = function()
+			{ "implode", 0, Sfx = "RiserReverse", Land = { "implode", 0.54 }, Shake = { 0.7, 1.1 }, Act = { "orbDragged", 0.4 }, Gaze = false, Do = function()
+				env.Face("wince")
 				env.Cloud.Show(MAGENTA, 1.8)
 			end },
 			{ "implode", 0.54, Do = function()
 				env.Cloud.Hide()
 			end },
 			{ "implode", 0.56, Sfx = "Hush", Opts = { For = 1.1, To = 0.02 } }, -- the held breath: all that was is one small thing in the air
-			{ "nova", 0, Act = { "gustHit", 0.12 }, Do = function()
+			{ "nova", 0, Act = { "orbRoll", 0.1 }, Do = function()
+				env.Face("wince")
 				env.PetShow(true)
 				env.PetAir(true)
 				env.PetBlack(true, MAGENTA)
@@ -206,19 +234,21 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Nova", AWAY, nil, 0.8)
 				set:Fire("Land", CFrame.new(A), MAGENTA)
 			end },
-			{ "nova", 1.3, Act = { "crouchPad", 0.12 }, Do = function()
+			{ "nova", 1.3, Act = { "orbLand", 0.1 }, Do = function()
 				env.PetBlack(false)
 				env.Wings("fold")
 			end },
 			{ "nova", 2.1, Loose = true, Sfx = "HitMagic", Do = function()
 				set:Fire("Land", CFrame.new(P), MAGENTA, 1.2)
 			end },
-			{ "nova", 2.12, Act = { env.Either("handsOnHead", "openArms"), 0.4 }, Do = function()
+			{ "nova", 2.12, Act = { "orbTada", 0.2 }, Do = function()
+				env.Face("laugh")
 				env.PetAir(false)
 			end },
-			{ "face", 0, Act = { env.Either("awe", "mouthCovered"), 0.35 }, Gaze = function()
+			{ "face", 0, Act = { "orbGlee", 0.2 }, Gaze = function()
 				return Kit.PetMid(env)
 			end, Do = function()
+				env.Face("laugh")
 				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.6)).Unit))
 			end },
 			{ "hero", 0.7, Sfx = "PetJoy" },
@@ -248,8 +278,8 @@ function World.Step(env: any, film: any, dt: number)
 		local up = Kit.smooth(w, 0.4, AT.tear + 0.9) * (1 - Kit.into(w, AT.nova + 0.4, SNAP, 2))
 		local loose = up * (if shot == "play" then 0.35 else 1)
 		local back = Kit.out(w, AT.nova, AT.nova + 0.5) * (1 - Kit.smooth(w, AT.nova + 0.5, SNAP))
-		local face = if shot == "play" then V(0.55, 0, 1) elseif shot == "drift" or shot == "tear" then V(0.9, 0, 0.5) else V(0.3, 0, -1)
-		local at = A + V(0, FLOAT * up + math.sin(w * 1.3) * 0.35 * up, 0) + V(-5, 1, 5) * back
+		local face = if shot == "play" then V(0.55, 0, 1) elseif shot == "drift" or shot == "tear" then V(0.9, 0, 0.5) elseif shot == "implode" then V(1, 0, -0.1) else V(0.3, 0, -1)
+		local at = A + V(0, FLOAT * up + math.sin(w * 1.3) * 0.35 * up, 0) + V(-5, 1, 5) * back + (C - A) * 0.35 * pull
 		local tip = if shot == "drop" then -1.05 else math.sin(w * 0.8) * 0.3
 		env.AvatarAt(CFrame.lookAt(at, at + face) * CFrame.new(0, 2.6, 0) * CFrame.Angles(tip * loose + back * 0.5, math.sin(w * 0.5) * 0.4 * loose, math.sin(w * 0.9 + 1) * 0.34 * loose) * CFrame.new(0, -2.6, 0))
 	end

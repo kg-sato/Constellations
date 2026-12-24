@@ -36,6 +36,29 @@ local DUSK = { Brightness = 0.7, Ambient = Color3.fromRGB(88, 44, 46), OutdoorAm
 -- how fast the fire runs along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.12 }, { AT.wheels, 0.5 }, { AT.shield, 0.12 } }
 
+-- his moves in this world: he sinks down with the sun, stands thin as a reed while the horses pass, is spun like a top by the wheels, flaps
+-- his jacket for air, takes the reins and hauls them in, and calms the team down (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.reinUp = { Waist = K(28), Neck = K(24), LArm = K(-26, 0, -26), RArm = K(-26, 0, 26), LElbow = K(10), RElbow = K(10), LLeg = K(-4, 0, -6), RLeg = K(-4, 0, 6) }
+BodyPose.POSES.reinLow = { RootDrop = V(0.58), Waist = K(-14), Neck = K(6), LArm = K(56, 0, -14), RArm = K(56, 0, 14), LElbow = K(50), RElbow = K(50), LLeg = K(104, 0, -18), RLeg = K(104, 0, 18), LKnee = K(-126), RKnee = K(-126) }
+BodyPose.POSES.reinReed = { RootDrop = V(-0.1), Waist = K(8), Neck = K(6), LArm = K(-3, 0, 5), RArm = K(-3, 0, -5), LLeg = K(0, 0, 3), RLeg = K(0, 0, -3) }
+BodyPose.POSES.reinSpin = { Waist = K(8), Neck = K(14), LArm = K(0, 0, -94), RArm = K(0, 0, 94), LLeg = K(0, 0, 3), RLeg = K(54, 0, 4), RKnee = K(-96) }
+BodyPose.POSES.reinReel = { RootDrop = V(-0.15), Root = K(0, 0, 13), Waist = K(-14, 0, 14), Neck = K(4, 0, 16), LArm = K(24, 0, -76), RArm = K(10, 0, 40), LElbow = K(24), RElbow = K(24), LLeg = K(14, 0, -28), RLeg = K(20, 0, 14), LKnee = K(-24), RKnee = K(-46) }
+BodyPose.POSES.reinFan = { Waist = K(12), Neck = K(16, 0, 14), LArm = K(20, 0, -26), RArm = K(20, 0, 26), LElbow = K(104, 0, 34), RElbow = K(104, 0, -34), LLeg = K(-4, 0, -9), RLeg = K(-4, 0, 9) }
+BodyPose.POSES.reinDare = { Waist = K(-18, 6), Neck = K(24, 0, 7), LArm = K(-24, 0, -26), RArm = K(-24, 0, 26), LElbow = K(24), RElbow = K(24), LLeg = K(6, 0, -6), RLeg = K(6, 0, 6), LKnee = K(-10), RKnee = K(-10) }
+BodyPose.POSES.reinTake = { Waist = K(-24), Neck = K(12), LArm = K(84, 0, 8), RArm = K(84, 0, -8), LElbow = K(8), RElbow = K(8), LLeg = K(-22, 0, -5), RLeg = K(36, 0, 6), LKnee = K(-14), RKnee = K(-42) }
+BodyPose.POSES.reinHaul = { Root = K(26), RootDrop = V(0.12), Waist = K(12), Neck = K(-14), LArm = K(28, 0, 6), RArm = K(28, 0, -6), LElbow = K(78), RElbow = K(78), LLeg = K(16, 0, -8), RLeg = K(40, 0, 8), LKnee = K(-46), RKnee = K(-8) }
+BodyPose.POSES.reinEasy = { RootDrop = V(-0.07), Waist = K(-6), Neck = K(18), LArm = K(80, 0, -42), RArm = K(80, 0, 42), LElbow = K(6), RElbow = K(6), LLeg = K(18, 0, -13), RLeg = K(18, 0, 13), LKnee = K(-30), RKnee = K(-30) }
+BodyPose.REACTIONS.reinSink = { { "reinUp", 0.5, "out", Hold = 0.3 }, { "reinLow", 1.25 }, { "reinLow", 0.3, Hop = 0.9 }, { "reinLow", 0.3, Hop = 0.3 } }
+BodyPose.REACTIONS.reinSway = { Loop = 1, { "reinReed", 0.2, Add = { Root = K(15), Neck = K(-9) } }, { "reinReed", 0.2, Add = { Root = K(-15), Neck = K(9) } } }
+BodyPose.REACTIONS.reinTop = { Loop = 3, { "reinSpin", 0.1, "out" }, { "reinSpin", 0.85, Turn = 1080 }, { "reinReel", 0.2, "out" }, { "reinReel", 0.28, Add = { Root = K(0, 0, -26), Waist = K(0, 0, -28), Neck = K(0, 0, -32), LArm = K(-14, 0, 36), RArm = K(14, 0, 36), LLeg = K(6, 0, 14), RLeg = K(-6, 0, 14), LKnee = K(-22), RKnee = K(22) } } }
+BodyPose.REACTIONS.reinHot = { Loop = 1, { "reinFan", 0.11, "out", Add = { LArm = K(0, 0, -40), RArm = K(0, 0, 40), LElbow = K(0, 0, 28), RElbow = K(0, 0, -28) } }, { "reinFan", 0.11 } }
+BodyPose.REACTIONS.reinPull = { Loop = 2, { "reinHaul", 0.26, "out" }, { "reinHaul", 0.1, Add = { Waist = K(5), LElbow = K(10), RElbow = K(10) } }, { "reinHaul", 0.1 } }
+BodyPose.REACTIONS.reinWhoa = { { "reinEasy", 0.2, "out" }, { "reinEasy", 0.22, Add = { RootDrop = V(0.05), LArm = K(-36), RArm = K(-36), Neck = K(6), LLeg = K(14), RLeg = K(14), LKnee = K(-22), RKnee = K(-22) } }, { "reinEasy", 0.2, "out" }, { "reinEasy", 0.3, Add = { RootDrop = V(0.05), LArm = K(-36), RArm = K(-36), Neck = K(6), LLeg = K(14), RLeg = K(14), LKnee = K(-22), RKnee = K(-22) } } } -- easy, easy: both hands calm the team down
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -146,7 +169,7 @@ function World.Film(env: any, short: boolean)
 		Shots = {
 			fall = { Cam = { V(-96 * x, 7, 170), V(-46 * x, 24, 236) }, Look = { V(20 * x, 300, -700), V(0, 160, -800) }, Mm = { 22, 20 }, Hand = 0.2, Roll = { 3 * x, 0 } },
 			horses = { Cam = { A + V(6, 1.4, 46), A + V(4, 2, 40) }, Look = { V(4, 44, -420), V(2, 30, -260) }, Mm = { 70, 60 }, Hand = 0.35, Soft = 0.25, Focus = V(0, 30, -400) },
-			wheels = { Cam = { A + V(5, 1.5, 13), A + V(8, 2.6, 10) }, Look = { V(0, 46, -90), V(-20, 40, -60) }, Mm = 18, Roll = { 0, 9 }, Hand = 0.8, Blend = 0.16 },
+			wheels = { Cam = { A + V(5, 1.5, 13), A + V(8, 2.6, 10) }, Look = { V(0, 37, -90), V(-20, 29, -60) }, Mm = 18, Roll = { 0, 9 }, Hand = 0.8, Blend = 0.16 },
 			shield = { Cam = { face0, face1 }, Look = faceLook, Mm = 65, Soft = 0.7, Hand = 0.5 },
 			sigil = { Cam = { V(0, 390, 43), V(0, 440, 48) }, Look = V(0, 0, 0), Mm = 20, Roll = { -34, 12 }, Ease = "InOut" },
 			breath = { Cam = { C + V(-6, -0.9, 27), C + V(-4, -1, 23) }, Look = C + V(-2.4, 1.3, 0), Mm = 45, Hand = 0.1 },
@@ -157,15 +180,15 @@ function World.Film(env: any, short: boolean)
 		Slow = { { "wheels", 0.72, Speed = 0.3, For = 0.7, In = 0.1, Out = 0.08 }, { "burn", 0.55, Speed = 0.24, For = 1.25, In = 0.14, Out = 0.08 } },
 		Cues = {
 			{ "fall", 0, Do = function()
+				env.Face("awe")
 				env.AvatarAt(CFrame.lookAt(A, A + V(0.15, 0, -1)))
-			end, Act = { "stand", 0.4 }, Gaze = function()
+			end, Act = { "reinSink", 0.5 }, Gaze = function()
 				return r.sunAt or SUN
 			end, Sfx = "FireWings", Opts = { Volume = 0.7 } },
 			{ "fall", 0, Sfx = "RiserShort", Land = { "fall", 2.05 }, Light = { DAY, 1.4 } },
 			{ "fall", 0, Sky = "Solar" }, -- a sky needs a moment to show: the storm still hides it
 			{ "fall", 0.7, Loose = true, Flash = { GOLD, 0.5 } },
 			{ "fall", 0.7, Sfx = "HitMagic", Shake = { 0.6, 1.2 } },
-			{ "fall", 1.6, Act = { env.Either("brace", "backAway"), 0.3 } },
 			{ "fall", 2.05, Sfx = "HitBraam", Shake = { 2.6, 1.1 }, Loose = true, Do = function()
 				local edge = {}
 				for i, x in { 0, -1, 1, -2, 2 } do -- it runs out from under the sun to both sides
@@ -177,20 +200,24 @@ function World.Film(env: any, short: boolean)
 			{ "horses", 0, Do = function()
 				Kit.OpenView(env, 110)
 			end },
-			{ "horses", 0, Act = { "lookBackGust", 0.4 }, Sfx = "RiserReverse", Land = { "wheels", 0.95 }, Do = function()
+			{ "horses", 0, Act = { "reinSway", 0.2 }, Sfx = "RiserReverse", Land = { "wheels", 0.95 }, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.45))) -- side on to the lens: his own wings trail out of the picture
 			end },
 			{ "horses", 0.1, Sfx = "WhooshLow", Shake = { 0.5, 2.2 } },
-			{ "wheels", 0, Sfx = "WhooshBig", Act = { "gustHit", 0.25 }, Shake = { 1.6, 1.6 }, Do = function()
+			{ "wheels", 0, Sfx = "WhooshBig", Act = { "reinSway", 0.2 }, Shake = { 1.6, 1.6 }, Do = function()
+				env.Face("wince")
 				Kit.OpenView(env, 110)
 			end },
 			{ "wheels", 0.7, Sfx = "HitMetal", Opts = { Speed = 0.7 } },
-			{ "wheels", 0.95, Sfx = "WhooshBy", Shake = { 2.8, 0.8 } },
+			{ "wheels", 0.95, Act = { "reinTop", 0.1 }, Gaze = false, Sfx = "WhooshBy", Shake = { 2.8, 0.8 }, Do = function()
+				env.Face("wince")
+			end },
 			{ "wheels", 1.0, Sfx = "FireWings", Opts = { Volume = 1.3 } },
-			{ "shield", 0, Act = { "flinch", 0.2 }, Do = function()
+			{ "shield", 0, Act = { "reinHot", 0.1 }, Gaze = false, Do = function()
+				env.Face("wince")
 				env.AvatarAt(CFrame.lookAt(A, A + V(0.1, 0, -1)))
 			end },
-			{ "shield", 0.6, Do = function() -- squinting against the heat, then he dares to look
+			{ "shield", 0.6, Act = { "reinDare", 0.25 }, Do = function() -- squinting against the heat, then he dares to look
 				env.Face("awe")
 			end },
 			{ "sigil", 0, Do = function()
@@ -200,9 +227,10 @@ function World.Film(env: any, short: boolean)
 			{ "sigil", 1.72, Sfx = "HitMagic", Shake = { 0.9, 0.6 }, Flash = { GOLD, 0.35 } },
 			{ "breath", 0.1, Sfx = "RiserReverse", Land = { "burn", 1.12 } },
 			{ "breath", 0, Light = { DAY, 0.4 } },
-			{ "breath", 0, Act = { "stand", 0.4 }, Gaze = function()
+			{ "breath", 0, Act = { "reinTake", 0.3 }, Gaze = function()
 				return C
 			end, Do = function()
+				env.AvatarAt(CFrame.lookAt(A, A + toPet)) -- side on to the lens
 				env.Cloud.Show(GOLD, 1.6)
 			end },
 			{ "breath", 0.02, Sfx = "Hush", Opts = { For = 1.12, To = 0.04 } }, -- the held breath, until the cloud catches fire
@@ -213,7 +241,7 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Burn", C, nil, 0.7)
 				env.Cloud.Pop(2)
 			end },
-			{ "burn", 0.37, Do = function() -- the slow beat finds the flames at their widest
+			{ "burn", 0.37, Act = { "reinPull", 0.26 }, Do = function() -- the slow beat finds the flames at their widest
 				env.PetShow(true)
 				env.PetBlack(true, GOLD)
 				env.PetAir(true)
@@ -229,7 +257,8 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "burn", 1.7, Do = function()
 				env.PetAir(false)
-			end, Act = { env.Either("fistPull", "openArms"), 0.4 } },
+				env.Face("laugh")
+			end, Act = { "reinWhoa", 0.2 } },
 			{ "burn", 1.7, Loose = true, Sfx = "HitCrater", Opts = { Volume = 0.6 }, Do = function()
 				set:Fire("Land", CFrame.new(P), GOLD, 1.3)
 			end },

@@ -46,6 +46,33 @@ local function glow(model: Instance, fill: number): Highlight
 	return h
 end
 
+-- his moves in this world: he holds his collar shut in the storm, threads his way between the hanging drops and peers round one, turns round with
+-- his hands behind him and has done nothing as the sky cracks, rides the quaking ground like a surfer, answers the bow with his wings, and
+-- gives his face to the rain (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.rainCollar = { RootDrop = V(-0.08), Waist = K(-26), Neck = K(-6), LArm = K(8, 0, 12), RArm = K(8, 0, -12), LElbow = K(124), RElbow = K(124), LLeg = K(26, 0, -2), RLeg = K(-8, 0, 2), LKnee = K(-34), RKnee = K(-22) }
+BodyPose.POSES.rainLook = { Waist = K(12), Neck = K(18), LArm = K(4, 0, -18), RArm = K(4, 0, 18), LElbow = K(16), RElbow = K(16), LLeg = K(-3, 0, -5), RLeg = K(-3, 0, 5) }
+BodyPose.POSES.rainStepL = { Waist = K(-8, 0, 20), Neck = K(4, 0, -18), LArm = K(16, 0, -58), RArm = K(16, 0, 36), LElbow = K(30), RElbow = K(30), LLeg = K(82, 0, -4), RLeg = K(0, 0, 2), LKnee = K(-86), RKnee = K(-8) }
+BodyPose.POSES.rainStepR = { Waist = K(-8, 0, -20), Neck = K(4, 0, 18), LArm = K(16, 0, -36), RArm = K(16, 0, 58), LElbow = K(30), RElbow = K(30), LLeg = K(0, 0, -2), RLeg = K(82, 0, 4), LKnee = K(-8), RKnee = K(-86) }
+BodyPose.POSES.rainPeer = { Waist = K(-16, 0, -26), Neck = K(8, 0, 8), LArm = K(-20, 0, -26), RArm = K(-20, 0, 10), LElbow = K(24), RElbow = K(24), LLeg = K(8, 0, -16), RLeg = K(12, 0, 6), LKnee = K(-6), RKnee = K(-24) }
+BodyPose.POSES.rainPalm = { Waist = K(-10, -10), Neck = K(-8, 6), LArm = K(4, 0, -14), RArm = K(56, 0, 2), LElbow = K(20), RElbow = K(36), LLeg = K(10, 0, -5), RLeg = K(-6, 0, 5), LKnee = K(-14), RKnee = K(-6) }
+BodyPose.POSES.rainMeek = { Root = K(0, -112), Waist = K(8), Neck = K(4), LArm = K(-40, 0, 14), RArm = K(-40, 0, -14), LElbow = K(36, 0, 60), RElbow = K(36, 0, -60), LLeg = K(-2, 0, 2), RLeg = K(-2, 0, -2) }
+BodyPose.POSES.rainSurf = { Root = K(0, -95), RootDrop = V(0.14), Waist = K(-14, 16), Neck = K(6, 26), LArm = K(10, 0, -88), RArm = K(10, 0, 78), LElbow = K(12), RElbow = K(12), LLeg = K(40, 0, -44), RLeg = K(40, 0, 44), LKnee = K(-64), RKnee = K(-64) }
+BodyPose.POSES.rainStare = { RootDrop = V(-0.08), Waist = K(8), Neck = K(-4), LArm = K(8, 0, -26), RArm = K(8, 0, 26), LElbow = K(12), RElbow = K(12), LLeg = K(-3, 0, 2), RLeg = K(-3, 0, -2) }
+BodyPose.POSES.rainKnee = { Root = K(-10), RootDrop = V(0.5), Waist = K(-56), Neck = K(-18), LArm = K(-10, 0, -72), RArm = K(-10, 0, 72), LElbow = K(6), RElbow = K(6), LLeg = K(98, 0, -6), RLeg = K(0, 0, 6), LKnee = K(-94), RKnee = K(-86) }
+BodyPose.POSES.rainFace = { Waist = K(24), Neck = K(32), LArm = K(74, 0, -52), RArm = K(-34, 0, 24), LElbow = K(10), RElbow = K(12), LLeg = K(-4, 0, -8), RLeg = K(-4, 0, 8) }
+BodyPose.REACTIONS.rainWind = { Loop = 1, { "rainCollar", 0.2, Add = { Root = K(7) } }, { "rainCollar", 0.26, Add = { Waist = K(-8), LLeg = K(-22), RLeg = K(24), LKnee = K(10), RKnee = K(-12) } } }
+BodyPose.REACTIONS.rainThread = { Loop = 1, { "rainStepL", 0.42, Hold = 0.08 }, { "rainStepR", 0.42, Hold = 0.08 } }
+BodyPose.REACTIONS.rainPeep = { { "rainPeer", 0.4, "out", Hold = 0.3 }, { "rainPeer", 0.5, Add = { Waist = K(0, 0, 50), Neck = K(0, 0, -16), LArm = K(0, 0, 14), RArm = K(0, 0, 14), LLeg = K(6, 0, 10), RLeg = K(-6, 0, 10), LKnee = K(-18), RKnee = K(18) } } }
+BodyPose.REACTIONS.rainNotMe = { Loop = 2, { "rainMeek", 0.24, "out", Hold = 0.12 }, { "rainMeek", 0.14, "out", Hold = 0.2, Add = { Neck = K(4, 44), Waist = K(5) } }, { "rainMeek", 0.18, "out", Hold = 0.2, Add = { Neck = K(4, -44), Waist = K(-5) } } }
+BodyPose.REACTIONS.rainRide = { Loop = 1, { "rainSurf", 0.26, Add = { Waist = K(0, 0, 14), LArm = K(0, 0, 20), RArm = K(0, 0, 20) } }, { "rainSurf", 0.26, Hop = 0.12, Add = { Waist = K(0, 0, -14), LArm = K(0, 0, -20), RArm = K(0, 0, -20) } } }
+BodyPose.REACTIONS.rainFelt = { { "rainStare", 0.3, "out" }, { "rainStare", 0.9, Add = { Waist = K(10), LArm = K(0, 0, -16), RArm = K(0, 0, 16) } } }
+BodyPose.REACTIONS.rainAnswer = { { "rainKnee", 0.6 }, { "rainKnee", 0.4, Add = { Waist = K(-6), LArm = K(0, 0, -14), RArm = K(0, 0, 14) } } }
+BodyPose.REACTIONS.rainGlad = { Loop = 2, { "rainFace", 0.26, "out" }, { "rainFace", 0.4, Add = { Waist = K(0, 0, 6), Neck = K(0, 0, 8) } }, { "rainFace", 0.4, Add = { Waist = K(0, 0, -6), Neck = K(0, 0, -8) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -164,21 +191,22 @@ function World.Film(env: any, short: boolean)
 		Cards = "hero",
 		Faces = true,
 		Shots = {
-			stop = { Cam = { V(30, 5, 70), V(24, 5.4, 60), V(23, 5.4, 58) }, Look = { V(-6, 22, -60), V(-5, 26, -80) }, Mm = 22, Hand = 0.55, Ease = "Out" },
+			stop = { Cam = { V(20, 3.4, 44), V(14, 3.8, 33), V(13.4, 3.8, 32) }, Look = { V(-6, 22, -60), V(-5, 26, -80) }, Mm = 22, Hand = 0.55, Ease = "Out" },
 			walk = { Cam = { A + V(-15, 3.2, 23), A + V(-5, 2.6, 16), A + V(6, 3.2, 12), A + V(11, 4.4, 7) }, Look = { A + V(2, 3.4, 0), head, head }, Mm = { 24, 36 }, Hand = 0.75, Soft = 0.5, Ease = "Linear" },
 			blink = { Cam = { blink0, blink1 }, Look = blinkLook, Mm = 75, Soft = 0.65, Hand = 0.08 },
-			crack = { Cam = { A + V(-3, 1.2, 14), A + V(-5, 1.6, 17) }, Look = { V(20, 90, -200), V(110, 300, -470) }, Mm = { 24, 18 }, Hand = 0.12 },
-			fall = { Cam = { A + V(6, 1.4, 24), A + V(2, 2.4, 34) }, Look = { V(90, 290, -430), V(0, 120, -430) }, Mm = 17, Hand = 0.3, Roll = { 5, -3 } },
+			crack = { Cam = { A + V(-3, 1.2, 14), A + V(-5, 1.6, 17) }, Look = { V(20, 60, -200), V(110, 215, -470) }, Mm = { 24, 18 }, Hand = 0.12 },
+			fall = { Cam = { A + V(6, 1.4, 24), A + V(2, 2.4, 34) }, Look = { V(90, 235, -430), V(0, 120, -430) }, Mm = 17, Hand = 0.3, Roll = { 5, -3 } },
 			void = { Cam = { V(20 * x, 20, 172), V(8 * x, 24, 196) }, Look = V(0, 34, -60), Mm = 22, Ease = "Linear" },
 			eye = { Cam = { A + V(5.4, 2.4, 16), A + V(5.4, 2.8, 18) }, Look = { V(66, 128, -480), V(66, 140, -480) }, Mm = 24, Ease = "Linear" },
 			bow = { Cam = { V(-15, 5, 136), V(-9, 3.8, 76) }, Look = { far, V(P.X * 0.5, 96, -250) }, Mm = { 19, 20 }, Hand = 0.1 },
-			pour = { Cam = { P + V(-12, 1.8, 30), P + V(6, 2.8, 25) }, Look = { mid + V(0, 26, -30), mid + V(0, 3, -4), mid + V(0, 1.5, 0) }, Mm = { 20, 28 }, Hand = 0.2 },
+			pour = { Cam = { P + V(-12, 1.8, 30), P + V(6, 2.8, 25) }, Look = { mid + V(0, 18, -30), mid + V(0, 3, -4), mid + V(0, 1.5, 0) }, Mm = { 20, 28 }, Hand = 0.2 },
 			hero = { Cam = { hero0, hero1 }, Look = { heroLook0, heroLook1 }, Mm = 26, Ease = "Out", Hand = 0.05 },
 			two = { Cam = { two + V(-3.5, 0.3, 0), two }, Look = twoLook, Mm = 31, Ease = "Out", Hand = 0.05 },
 		},
 		Slow = { { "pour", 1.42, Speed = 0.16, For = 1.2, In = 0.06, Out = 0.1 } },
 		Cues = {
-			{ "stop", 0, Sfx = "HitThunder1", Shake = { 1.6, 1.4 }, Act = { "brace2", 0.25 }, Do = function()
+			{ "stop", 0, Sfx = "HitThunder1", Shake = { 1.6, 1.4 }, Act = { "rainWind", 0.2 }, Do = function()
+				env.Face("wince")
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.35)))
 				env.Plain.Rain(1, 1)
 				env.Wings("fold")
@@ -200,18 +228,29 @@ function World.Film(env: any, short: boolean)
 			-- all that is left to hear is his own heart
 			{ "walk", 0.3, Sfx = "Heartbeat", Opts = { Volume = 0.34, Speed = 0.7 } },
 			{ "walk", 1.5, Sfx = "Heartbeat", Opts = { Volume = 0.4, Speed = 0.7 } },
-			{ "walk", 1.7, Act = { "peek", 0.8 }, Do = function() -- he looks out over his arms while the lens walks round him
+			{ "stop", 1.85, Act = { "rainLook", 0.35 }, Gaze = V(-4, 40, -10), Do = function() -- his head comes up out of his collar
+				env.Face("awe")
+			end },
+			{ "walk", 0, Act = { "rainThread", 0.4 }, Gaze = false, Do = function() -- between the drops, and none is touched
+				env.Face("awe")
+			end },
+			{ "walk", 1.7, Act = { "rainPeep", 0.4 }, Do = function() -- he looks round one of them while the lens walks round him
+				env.Face("awe")
 				env.Wings("fold")
 			end, Gaze = function()
 				return r.dropAt
 			end },
 			{ "walk", 2.7, Sfx = "Heartbeat", Opts = { Volume = 0.46, Speed = 0.72 } },
 			{ "blink", 0.2, Sfx = "Heartbeat", Opts = { Volume = 0.54, Speed = 0.76 } },
-			{ "blink", 0.45, Act = { "touch", 0.5 } },
+			{ "blink", 0.45, Act = { "rainPalm", 0.4 }, Do = function()
+				env.Face("awe")
+			end },
 			{ "blink", 1.0, Loose = true, Sfx = "CrystalRing", Opts = { Over = true }, Do = function()
 				set:Fire("Touch", r.dropAt or head)
 			end },
-			{ "crack", 0, Act = { env.Either("awe", "backAway"), 0.5 }, Gaze = V(120, 330, -470), Sfx = "HitGlass", Opts = { Volume = 0.6, Speed = 0.6 }, Do = function()
+			{ "crack", 0.62, Act = { "rainNotMe", 0.2 }, Gaze = false },
+			{ "crack", 0, Act = { "rainLook", 0.4 }, Gaze = V(120, 330, -470), Sfx = "HitGlass", Opts = { Volume = 0.6, Speed = 0.6 }, Do = function()
+				env.Face("awe")
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.35)))
 				env.Plain.Show(false, "Storm")
 				env.Plain.Show(false, "Far")
@@ -221,7 +260,9 @@ function World.Film(env: any, short: boolean)
 			{ "crack", 0.55, Sfx = "HitGlass", Opts = { Speed = 0.8 }, Shake = { 0.5, 0.3 } },
 			{ "crack", 1.0, Sfx = "HitGlass", Opts = { Speed = 0.65, Volume = 1.2 }, Shake = { 0.9, 0.5 } },
 			{ "crack", 1.45, Sfx = "HitGlass", Opts = { Speed = 0.5, Volume = 1.3 }, Shake = { 1.4, 0.5 } },
-			{ "fall", 0, Sfx = "HitBraam", Gap = true, Shake = { 1.6, 1.2 }, Act = { env.Either("gasp", "handsOnHead"), 0.3 } },
+			{ "fall", 0, Sfx = "HitBraam", Gap = true, Shake = { 1.6, 1.2 }, Act = { "rainRide", 0.2 }, Do = function()
+				env.Face("wince")
+			end },
 			{ "fall", 0.5, Sfx = "WhooshBig", Opts = { Speed = 0.6 } },
 			{ "fall", 1.0, Loose = true, Sfx = "HitCrater", Shake = { 2, 0.6 }, Do = function()
 				set:Fire("Ground", V(160, 0, -400), nil, 1)
@@ -234,10 +275,13 @@ function World.Film(env: any, short: boolean)
 			end },
 			-- the painted pieces keep their light until they are down, else they would fall as black boards
 			{ "fall", 1.2, Light = { { Brightness = 1.1, Ambient = RGB(66, 98, 122), OutdoorAmbient = RGB(90, 128, 154), AtmosphereDensity = 0, AtmosphereColor = RGB(60, 120, 140) }, 1.4 } },
-			{ "void", 0, Act = { "stand", 0.5 }, Gaze = V(0, 60, -200), Light = { { Brightness = 0.8, Ambient = RGB(34, 66, 84), OutdoorAmbient = RGB(48, 92, 112), AtmosphereDensity = 0, AtmosphereColor = RGB(60, 120, 140) }, 0.9 } },
+			{ "void", 0, Act = { "rainLook", 0.5 }, Gaze = V(0, 60, -200), Light = { { Brightness = 0.8, Ambient = RGB(34, 66, 84), OutdoorAmbient = RGB(48, 92, 112), AtmosphereDensity = 0, AtmosphereColor = RGB(60, 120, 140) }, 0.9 } },
 			{ "eye", 0.1, Sfx = "SpiritCall", Shake = { 0.4, 1 } },
-			{ "eye", 0.3, Act = { "leanIn", 0.8 }, Gaze = V(130, 140, -480) },
-			{ "bow", 0, Sfx = "ChoirSwell", Act = { "awe", 0.5 }, Gaze = V(10, 260, -380), Do = function()
+			{ "eye", 0.3, Act = { "rainFelt", 0.3 }, Gaze = V(130, 140, -480), Do = function()
+				env.Face("awe")
+			end },
+			{ "bow", 0, Sfx = "ChoirSwell", Act = { "rainLook", 0.5 }, Gaze = V(10, 260, -380), Do = function()
+				env.Face("awe")
 				if r.spirit then
 					env.PetShow(true, r.spirit)
 					env.PetPose("stand", 3, r.spirit)
@@ -248,10 +292,13 @@ function World.Film(env: any, short: boolean)
 					env.PetPose("lean", 3, r.spirit)
 				end
 			end },
-			{ "bow", 1.7, Act = { "kneel", 0.7 }, Sfx = "SpiritCall", Opts = { Volume = 0.6, Speed = 0.8 } },
-			{ "pour", 0, Sfx = "RiserReverse", Land = { "pour", 1.46 }, Act = { "stand", 0.5 }, Gaze = function()
+			{ "bow", 1.7, Act = { "rainAnswer", 0.6 }, Gaze = false, Sfx = "SpiritCall", Opts = { Volume = 0.6, Speed = 0.8 }, Do = function()
+				env.Wings("open")
+			end },
+			{ "pour", 0, Sfx = "RiserReverse", Land = { "pour", 1.46 }, Act = { "rainLook", 0.5 }, Gaze = function()
 				return mid
 			end, Do = function()
+				env.Wings("fold")
 				env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
 				env.PetShow(true)
 				env.PetBlack(true, TEAL)
@@ -271,7 +318,8 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Land", CFrame.new(P), TEAL, 1.2)
 			end },
 			{ "pour", 1.46, Sfx = "TimeResume", Gap = true },
-			{ "pour", 1.5, Act = { "gustHit", 0.12 }, Do = function()
+			{ "pour", 1.5, Act = { "rainGlad", 0.26 }, Gaze = false, Do = function()
+				env.Face("laugh")
 				env.PetBlack(false)
 				env.PetPose("perk", 1.6)
 				env.Cloud.Hide()
@@ -313,6 +361,10 @@ function World.Step(env: any, film: any, dt: number)
 
 	if w >= HALT and not r.shell then
 		env.Set.Open(0.001) -- the storm stands still as well: one that has begun to part no longer moves by itself
+	end
+
+	if shot == "walk" and w < AT.walk + 1.75 and not env.Calm then -- step by step to his place
+		env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.35)) + V(-5.6, 0, -1.6) * (1 - Kit.smooth(w, AT.walk, AT.walk + 1.7)))
 	end
 
 	-- the drops that hang; with the first breath they all fall

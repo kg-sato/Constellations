@@ -41,6 +41,30 @@ local function clock(w: number): number
 	return -4 + 9 * Kit.out(w, AT.slam + 0.1, SNAP + 0.3, 2.4) + math.max(0, w - SNAP) * 0.01
 end
 
+-- his moves in this world, all of them in ticks: he comes up with the pebble like a hand of a clock, walks on while all runs backwards, tells the
+-- hours with his arms, taps at his wrist as at a watch that has stopped, and hurries to catch up with time (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.hourBent = { RootDrop = V(0.02), Waist = K(-50), Neck = K(20, 0, 12), LArm = K(62, 0, -2), RArm = K(62, 0, 2), LElbow = K(4), RElbow = K(4), LLeg = K(34, 0, -8), RLeg = K(34, 0, 8), LKnee = K(-50), RKnee = K(-50) }
+BodyPose.POSES.hourStepL = { Waist = K(-4, 6), LArm = K(-34, 0, -6), RArm = K(38, 0, 6), LElbow = K(20), RElbow = K(34), LLeg = K(36), RLeg = K(-26), LKnee = K(-8), RKnee = K(-34) }
+BodyPose.POSES.hourStepR = { Waist = K(-4, -6), LArm = K(38, 0, -6), RArm = K(-34, 0, 6), LElbow = K(34), RElbow = K(20), LLeg = K(-26), RLeg = K(36), LKnee = K(-34), RKnee = K(-8) }
+BodyPose.POSES.hourUp = { Waist = K(24), Neck = K(30), LArm = K(-24, 0, -14), RArm = K(-24, 0, 14), LElbow = K(6), RElbow = K(6), LLeg = K(-4, 0, -5), RLeg = K(-4, 0, 5) }
+BodyPose.POSES.hourDial = { Waist = K(2), Neck = K(4), LArm = K(0, 0, -158), RArm = K(0, 0, 22), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, -4), RLeg = K(0, 0, 4) }
+BodyPose.POSES.hourWatch = { Root = K(0, -44), Waist = K(-8), Neck = K(-24, 12), LArm = K(14, -60, -6), RArm = K(30, 50), LElbow = K(88), RElbow = K(92), LLeg = K(6, 0, -6), RLeg = K(6, 0, 6), LKnee = K(-10), RKnee = K(-10) }
+BodyPose.POSES.hourBrake = { Root = K(28), Waist = K(-20), Neck = K(-4), LArm = K(92, 0, -14), RArm = K(92, 0, 14), LElbow = K(8), RElbow = K(8), LLeg = K(22, 0, -9), RLeg = K(8, 0, 9), LKnee = K(-8), RKnee = K(-14) }
+BodyPose.POSES.hourDaze = { RootDrop = V(-0.08), Waist = K(-8), Neck = K(-8), LArm = K(12, 0, -26), RArm = K(12, 0, 26), LElbow = K(24), RElbow = K(24), LLeg = K(8, 0, -9), RLeg = K(-4, 0, 9), LKnee = K(-14), RKnee = K(-6) }
+BodyPose.REACTIONS.hourRise = { { "hourBent", 0.08, "over", Hold = 0.22 }, { "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(14), Neck = K(0, 0, -24), LArm = K(-16), RArm = K(-16), LLeg = K(-8), RLeg = K(-8), LKnee = K(12), RKnee = K(12) } }, { "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(30), LArm = K(-34), RArm = K(-34), LLeg = K(-18), RLeg = K(-18), LKnee = K(27), RKnee = K(27) } },
+	{ "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(46), Neck = K(4, 0, -24), LArm = K(-54), RArm = K(-54), LLeg = K(-28), RLeg = K(-28), LKnee = K(42), RKnee = K(42) } }, { "hourBent", 0.06, "over", Add = { Waist = K(60), Neck = K(10), LArm = K(-70, 0, -10), RArm = K(-70, 0, 10), LLeg = K(-36), RLeg = K(-36), LKnee = K(50), RKnee = K(50) } } }
+BodyPose.REACTIONS.hourWalk = { Loop = 1, { "hourStepL", 0.24 }, { "hourStepR", 0.24 } }
+BodyPose.REACTIONS.hourHands = { Loop = 1, { "hourDial", 0.05, "over", Hold = 0.07 }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 34), RArm = K(0, 0, 34) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 68), RArm = K(0, 0, 68) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 102), RArm = K(0, 0, 102) } },
+	{ "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 136), RArm = K(0, 0, 136) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 102), RArm = K(0, 0, 102) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 68), RArm = K(0, 0, 68) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 34), RArm = K(0, 0, 34) } } }
+BodyPose.REACTIONS.hourSelf = { { "hourWatch", 0.16, "out", Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" }, { "hourWatch", 0.08, Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" }, { "hourWatch", 0.08, Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" },
+	{ "hourWatch", 0.16, "out", Add = { Waist = K(12), Neck = K(42, -10), RArm = K(-20), RElbow = K(-50) } } } -- taps at his wrist as at a watch that has stopped, and looks up at the sky
+BodyPose.REACTIONS.hourCatch = { { "hourStepL", 0.06 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourBrake", 0.14, "out" }, { "hourBrake", 0.5, Add = { Root = K(-8), LArm = K(-20), RArm = K(-20) } } }
+BodyPose.REACTIONS.hourShake = { { "hourDaze", 0.08, "out", Add = { Neck = K(0, 38) } }, { "hourDaze", 0.11, Add = { Neck = K(0, -38) } }, { "hourDaze", 0.1, Add = { Neck = K(0, 32) } }, { "hourDaze", 0.1, Add = { Neck = K(0, -26) } }, { "hourDaze", 0.1, Add = { Neck = K(0, 16) } }, { "hourDaze", 0.2, "out", Hold = 0.1, Add = { Neck = K(14), Waist = K(6) } }, { "hourDaze", 0.3, "out", Add = { Neck = K(14, 0, 12), Waist = K(8) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -150,13 +174,14 @@ function World.Film(env: any, short: boolean)
 	r.far = (two - P).Magnitude
 	local ticks = {}
 	local cues: { any } = {
-		{ "tick", 0, Sfx = "TimeStop", Opts = { Volume = 0.7 }, Act = { "leanIn", 0.5 }, Gaze = function()
+		{ "tick", 0, Sfx = "TimeStop", Opts = { Volume = 0.7 }, Act = { "hourRise", 0.1 }, Gaze = function()
 			return r.stone
 		end, Do = function()
+			env.Face("awe")
 			env.AvatarAt(CFrame.lookAt(A, A + V(0.75, 0, 1)))
 			env.Plain.Rain(0.8, 0.15)
 		end },
-		{ "reverse", 0, Act = { "lookBackGust", 0.4 }, Do = function()
+		{ "reverse", 0, Act = { "hourWalk", 0.2 }, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(0, 0, -1)))
 		end },
 		{ "reverse", 0, Sfx = "RiserReverse", Land = { "dial", 0 }, Shake = { 0.8, 2.4 }, Gaze = function()
@@ -175,22 +200,20 @@ function World.Film(env: any, short: boolean)
 			r.own = true
 		end, Light = { { Brightness = 2, Ambient = Color3.fromRGB(150, 92, 92), OutdoorAmbient = Color3.fromRGB(206, 126, 116), AtmosphereDensity = 0.06 }, 0.2 } },
 		{ "rings", 0, Sfx = "StoneRise", Shake = { 0.9, 2.4 } },
-		{ "rings", 0.2, Act = { "lookBack", 0.6 }, Gaze = V(0, 240, -600) },
+		{ "rings", 0.2, Act = { "hourUp", 0.5 }, Gaze = V(0, 240, -600) },
 		{ "rings", 0.5, Sfx = "BellToll", Opts = { Speed = 0.6 } },
 		{ "rings", 1.45, Sfx = "WhooshBy", Shake = { 1.4, 0.5 } },
 		-- he is on his feet before the cut: his images repeat the last 0.6 s
-		{ "rings", 1.7, Act = { "joy", 0.45 }, Gaze = false, Do = function()
+		{ "rings", 1.7, Act = { "hourHands", 0.1 }, Gaze = false, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(0.5, 0, 1)))
 		end },
 		{ "echo", 0, Sfx = "WhooshLow", Do = function()
 			r.ghosts = true
 		end },
-		{ "echo", 0.6, Act = { "openArms", 0.4 } }, -- both arms, up and out: his images make a fan of them
-		{ "echo", 1.05, Act = { "joy", 0.5 } },
 		{ "stop", 0, Sfx = "TimeStop", Opts = { Volume = 1.2 }, Do = function()
 			r.ghosts = false
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.2))) -- to the cloud: his own wings trail out of the picture
-		end, Act = { "stand", 0.3 } },
+		end, Act = { "hourSelf", 0.1 }, Gaze = false },
 		{ "stop", 0.15, Sfx = "Hush", Opts = { For = 1.2, To = 0.02 } }, -- nothing but the stop itself, until time goes on
 		{ "slam", 0.05, Sfx = "TimeResume", Opts = { Volume = 1.2 } },
 		{ "slam", 0.1, Sfx = "WhooshBig", Land = { "slam", 1.18 }, Shake = { 1.6, 1.1 } },
@@ -200,7 +223,8 @@ function World.Film(env: any, short: boolean)
 		{ "slam", 0.14, Do = function()
 			env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
 			env.PetPose("stand", 2)
-		end, Act = { env.Either("gustHit", "startleJump"), 0.2 } },
+			env.Face("wince")
+		end, Act = { "hourCatch", 0.08 } },
 		{ "slam", 1.18, Loose = true, Flash = { HOT, 0.65 }, Sfx = "HitBraam", Gap = true, Shake = { 2.6, 0.9 }, Do = function()
 			set:Fire("Slam", Kit.PetMid(env))
 			set:Fire("Land", CFrame.new(P), CRIMSON, 1.3)
@@ -210,9 +234,10 @@ function World.Film(env: any, short: boolean)
 			env.PetShow(true)
 			env.PetPose("perk", 1.6)
 		end },
-		{ "face", 0, Act = { env.Either("gasp", "fistPull"), 0.35 }, Gaze = function()
+		{ "face", 0, Act = { "hourShake", 0.1 }, Gaze = function()
 			return Kit.PetMid(env)
 		end, Do = function()
+			env.Face("awe")
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
 		end },
 		{ "hero", 0, Do = function()

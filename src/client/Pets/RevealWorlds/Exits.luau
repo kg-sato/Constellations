@@ -30,6 +30,40 @@ local HUSH, UP = 0.8, 1.04 -- dig: the thing under the ground stops; it comes ou
 local DOWN, KICKS, CRACK = 0.3, { 0.62, 0.92, 1.16 }, 1.34 -- break
 local HEAD, DUCK, AGAIN, HOP, GIVE = 0.4, 0.98, 1.3, 1.66, 1.98 -- peek
 
+-- his moves, others for each way out: he bends his ear to the shaking bud, goes over backwards after its leap and lunges to catch it; keeps goal
+-- against what digs there, freezes on one leg, jumps with his knees to his chest; leans from under the falling cloud and boxes along with its
+-- kicks; cranes his neck at what hides, gives it a small wave, crouches to lure it out and topples on his seat (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.budListen = { Waist = K(-44, -12, 6), Neck = K(14, -58, -10), LArm = K(56, 0, -6), RArm = K(56, 0, 6), LElbow = K(6), RElbow = K(6), LLeg = K(26, 0, -4), RLeg = K(26, 0, 4), LKnee = K(-34), RKnee = K(-34) }
+BodyPose.POSES.budArch = { Root = K(16), Waist = K(40), Neck = K(26), LArm = K(-70, 0, -70), RArm = K(-70, 0, 70), LElbow = K(10), RElbow = K(10), LLeg = K(20, 0, -14), RLeg = K(14, 0, 14), LKnee = K(-54), RKnee = K(-46) }
+BodyPose.POSES.budLunge = { Root = K(-8), RootDrop = V(0.42), Waist = K(-34), Neck = K(40), LArm = K(94, 0, 12), RArm = K(94, 0, -12), LElbow = K(12), RElbow = K(12), LLeg = K(-34, 0, -4), RLeg = K(88, 0, 4), LKnee = K(-34), RKnee = K(-74) }
+BodyPose.POSES.moleGuard = { RootDrop = V(0.26), Waist = K(-34), Neck = K(30), LArm = K(56, 0, -50), RArm = K(56, 0, 50), LElbow = K(40), RElbow = K(40), LLeg = K(58, 0, -30), RLeg = K(58, 0, 30), LKnee = K(-74), RKnee = K(-74) }
+BodyPose.POSES.moleStork = { Waist = K(4), Neck = K(-24), LArm = K(10, 0, -66), RArm = K(10, 0, 66), LElbow = K(30), RElbow = K(30), LLeg = K(-2, 0, 2), RLeg = K(96, 0, 4), LKnee = K(-4), RKnee = K(-112) }
+BodyPose.POSES.moleTuck = { Waist = K(-20), Neck = K(8), LArm = K(80, 0, -4), RArm = K(80, 0, 4), LElbow = K(36), RElbow = K(36), LLeg = K(116, 0, -12), RLeg = K(116, 0, 12), LKnee = K(-126), RKnee = K(-126) }
+BodyPose.POSES.boxLean = { RootDrop = V(-0.16), Root = K(10, 0, 14), Waist = K(16, 0, 20), Neck = K(20, -20), LArm = K(20, 0, -40), RArm = K(16, 0, 62), LElbow = K(30), RElbow = K(16), LLeg = K(8, 0, -22), RLeg = K(6, 0, 4), LKnee = K(-40), RKnee = K(-4) }
+BodyPose.POSES.boxStiff = { Waist = K(8), Neck = K(-6), LArm = K(4, 0, -24), RArm = K(4, 0, 24), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, 1), RLeg = K(0, 0, -1) }
+BodyPose.POSES.boxGuard = { Root = K(0, 24), Waist = K(-14, 10), Neck = K(4, -26), LArm = K(52, 0, 16), RArm = K(52, 0, -10), LElbow = K(112), RElbow = K(100), LLeg = K(-18, 0, -10), RLeg = K(30, 0, 8), LKnee = K(-28), RKnee = K(-30) }
+BodyPose.POSES.peekTall = { RootDrop = V(-0.16), Waist = K(-14), Neck = K(8, 0, 12), LArm = K(-44, 0, 10), RArm = K(-44, 0, -10), LElbow = K(50, 0, 50), RElbow = K(50, 0, -50), LLeg = K(8, 0, -2), RLeg = K(8, 0, 2) }
+BodyPose.POSES.peekHand = { Waist = K(-16, 8, -10), Neck = K(8, 0, -18), LArm = K(-40, 0, 8), RArm = K(34, 0, 30), LElbow = K(40, 0, 40), RElbow = K(96), LLeg = K(12, 0, -4), RLeg = K(22, 0, 6), LKnee = K(-22), RKnee = K(-34) }
+BodyPose.POSES.peekSquat = { RootDrop = V(0.6), Waist = K(-20, 12), Neck = K(28, 0, 10), LArm = K(38, 0, -10), RArm = K(76, 0, 4), LElbow = K(84), RElbow = K(4), LLeg = K(112, 0, -16), RLeg = K(112, 0, 16), LKnee = K(-136), RKnee = K(-136) }
+BodyPose.POSES.peekSeat = { Root = K(34), RootDrop = V(1), Waist = K(-14), Neck = K(-8), LArm = K(-58, 0, -30), RArm = K(-58, 0, 30), LElbow = K(6), RElbow = K(6), LLeg = K(104, 0, -18), RLeg = K(104, 0, 18), LKnee = K(-20), RKnee = K(-20) }
+BodyPose.REACTIONS.budEar = { Loop = 2, { "budListen", 0.18, "out" }, { "budListen", 0.12, Add = { Waist = K(-5) } }, { "budListen", 0.12 } }
+BodyPose.REACTIONS.budOver = { { "budArch", 0.16, "out", Hop = 0.3 }, { "budArch", 0.34, Move = V(0, 0, 0.4), Add = { Waist = K(8), LArm = K(-60), RArm = K(-60) } } }
+BodyPose.REACTIONS.budCatch = { { "budLunge", 0.24, "out", Hop = 0.25, Move = V(0, 0, -1) }, { "budLunge", 0.3, Move = V(0, 0, -1.2), Add = { Waist = K(-4) } } }
+BodyPose.REACTIONS.moleKeeper = { Loop = 1, { "moleGuard", 0.15, Hop = 0.12, Move = V(0.4, 0, 0), Add = { Waist = K(0, -14), RLeg = K(0, 0, 8) } }, { "moleGuard", 0.15, Hop = 0.12, Move = V(-0.2, 0, 0), Add = { Waist = K(0, 14), LLeg = K(0, 0, -8) } } }
+BodyPose.REACTIONS.moleLeap = { { "moleTuck", 0.12, "out", Hop = 0.4 }, { "moleTuck", 0.36, Hop = 1.3 }, { "moleGuard", 0.08, "out" }, { "moleGuard", 0.3, Add = { Waist = K(6) } } }
+BodyPose.REACTIONS.boxAway = { { "boxLean", 0.16, "over" } }
+BodyPose.REACTIONS.boxThud = { { "boxStiff", 0.26, "out", Hop = 0.9 }, { "boxGuard", 0.16, "out" } }
+BodyPose.REACTIONS.boxSpar = { Loop = 1, { "boxGuard", 0.08, "out", Add = { RArm = K(38), RElbow = K(-92), Waist = K(-4, 22) } }, { "boxGuard", 0.12 }, { "boxGuard", 0.08, "out", Add = { LArm = K(38), LElbow = K(-104), Waist = K(-4, -30) } }, { "boxGuard", 0.12, Add = { Waist = K(0, 0, 12) } } }
+BodyPose.REACTIONS.boxBob = { { "boxGuard", 0.1, "out", Add = { RootDrop = V(0.18), Waist = K(-26, 0, 20), Neck = K(16), LLeg = K(60), RLeg = K(50), LKnee = K(-70), RKnee = K(-64) } }, { "boxGuard", 0.36, "over" } }
+BodyPose.REACTIONS.peekCrane = { Loop = 1, { "peekTall", 0.2, "out", Add = { Waist = K(0, 0, 8) } }, { "peekTall", 0.24, Add = { Waist = K(0, 0, -8), Neck = K(0, 0, -20) } } }
+BodyPose.REACTIONS.peekWave = { Loop = 1, { "peekHand", 0.12, Add = { RElbow = K(0, 0, 26) } }, { "peekHand", 0.12, Add = { RElbow = K(0, 0, -20) } } }
+BodyPose.REACTIONS.peekLure = { Loop = 2, { "peekSquat", 0.22, "out" }, { "peekSquat", 0.12, Add = { RArm = K(-12), RElbow = K(26) } }, { "peekSquat", 0.12 } }
+BodyPose.REACTIONS.peekTopple = { { "peekSeat", 0.2, "in" }, { "peekSeat", 0.16, Hop = 0.2, Add = { LLeg = K(16), RLeg = K(26), LKnee = K(-20) } }, { "peekSeat", 0.18, Add = { LLeg = K(-6), RLeg = K(-10) } } }
+
 function M.Prepare(env: any, set: any, dress: any)
 	local kind = env.Take.Exit
 	if kind == "own" then
@@ -224,7 +258,7 @@ function M.Step(env: any, set: any, t: number): boolean
 	return true
 end
 
--- what is heard and done; { second, cue }. Two casts of the player's acts take turns
+-- what is heard and done; { second, cue }
 local function scene(env: any, set: any, x: any): { any }
 	local P, d = env.Marks.Pet, x.Dress
 	local kind, land = x.Kind, x.Land
@@ -248,7 +282,11 @@ local function scene(env: any, set: any, x: any): { any }
 	end
 	local rustle = if d.Kind == "leaf" then "FeatherFlutter" elseif d.Kind == "drop" then "CrystalRing" else "CloudCrackle"
 	local crack = if d.Kind == "drop" then "HitGlass" else "HitMagic"
-	local either = env.Either
+	local function face(name: string): () -> ()
+		return function()
+			env.Face(name)
+		end
+	end
 	local list: { any } = {
 		{ land, Do = function()
 			env.PetAir(false)
@@ -265,58 +303,60 @@ local function scene(env: any, set: any, x: any): { any }
 		table.insert(list, c)
 	end
 	if kind == "burst" then
-		add(0, { Act = { either("leanCurious", "leanIn"), 0.2 }, Sfx = rustle, Opts = { Volume = 0.6 } })
+		add(0, { Act = { "budEar", 0.2 }, Do = face("awe"), Sfx = rustle, Opts = { Volume = 0.6 } })
 		add(0.1, { Sfx = "WhooshBig", Opts = { Land = 0.4, Volume = 0.6 } })
-		add(POP, { Act = { either("startleJump", "backAway"), 0.1 }, Do = show, Sfx = crack, Opts = { Volume = 0.6 }, Shake = { 0.6 + 0.6 * heavy, 0.3 } })
+		add(POP, { Act = { "budOver", 0.1 }, Do = show, Sfx = crack, Opts = { Volume = 0.6 }, Shake = { 0.6 + 0.6 * heavy, 0.3 } })
 		add(POP, { Loose = true, Sfx = "WhooshFast", Do = function()
 			pop()
 			env.Mark("shock")
 		end })
 		add(POP + 0.2, { Sfx = "PetJoy" })
-		add(land - 0.5, { Act = { either("handsOnHead", "openArms"), 0.25 } })
+		add(land - 0.5, { Act = { "budCatch", 0.2 }, Do = face("laugh") })
 	elseif kind == "dig" then
-		add(0, { Act = { either("leanCurious", "pointAtIt"), 0.2 }, Sfx = if d.Kind == "drop" then "WhooshLow" else "RockDebris", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.8 } })
-		add(HUSH, { Act = { either("backAway", "leanIn"), 0.15 }, Do = function()
+		add(0, { Act = { "moleKeeper", 0.2 }, Sfx = if d.Kind == "drop" then "WhooshLow" else "RockDebris", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.8 } })
+		add(HUSH, { Act = { "moleStork", 0.1 }, Do = function()
+			env.Face("wince")
 			env.Mark("sweat")
 		end, Sfx = "Hush", Opts = { For = UP - HUSH } })
-		add(UP, { Act = { either("bowledOver", "startleJump"), 0.08 }, Do = show, Sfx = if d.Kind == "drop" then "HitGlass" else "HitCrater", Opts = { Volume = 0.55 }, Shake = { 0.9 + 0.6 * heavy, 0.35 } })
+		add(UP, { Act = { "moleLeap", 0.08 }, Do = show, Sfx = if d.Kind == "drop" then "HitGlass" else "HitCrater", Opts = { Volume = 0.55 }, Shake = { 0.9 + 0.6 * heavy, 0.35 } })
 		add(UP, { Loose = true, Sfx = "WhooshFast", Do = function()
 			pop()
 			env.Mark("shock")
 		end })
 		add(UP + 0.15, { Sfx = "PetYelp" })
 	elseif kind == "break" then
-		add(0, { Act = { either("backAway", "peek"), 0.15 }, Sfx = "WhooshBig", Opts = { Land = DOWN, Volume = 0.8 } })
-		add(DOWN, { Act = { "shieldFace", 0.1 }, Sfx = "BodyThud", Opts = { Volume = 0.8 }, Shake = { 0.9 + 0.6 * heavy, 0.35 } })
+		add(0, { Act = { "boxAway", 0.15 }, Do = face("awe"), Sfx = "WhooshBig", Opts = { Land = DOWN, Volume = 0.8 } })
+		add(DOWN, { Act = { "boxThud", 0.1 }, Sfx = "BodyThud", Opts = { Volume = 0.8 }, Shake = { 0.9 + 0.6 * heavy, 0.35 } })
 		for i, at in KICKS do
 			add(at, { Sfx = "LaunchThump", Opts = { Volume = 0.35 + 0.12 * i, Pitch = 0.9 + 0.14 * i }, Shake = { 0.3 + 0.25 * i, 0.2 }, Loose = true, Do = function()
 				bolts(1 + i)
 				env.Punch(0.02 * i)
 			end })
 		end
-		add(KICKS[2], { Act = { either("handsOnHead", "peekFingers"), 0.15 } })
-		add(CRACK, { Act = { either("bowledOver", "shieldFace"), 0.08 }, Do = show, Sfx = "HitCrater", Opts = { Volume = 0.6 }, Shake = { 1.2 + 0.8 * heavy, 0.45 } })
+		add(KICKS[1] + 0.1, { Act = { "boxSpar", 0.08 }, Do = face("laugh") })
+		add(CRACK, { Act = { "boxBob", 0.08 }, Do = show, Sfx = "HitCrater", Opts = { Volume = 0.6 }, Shake = { 1.2 + 0.8 * heavy, 0.45 } })
 		add(CRACK, { Loose = true, Sfx = crack, Do = pop })
 		add(CRACK + 0.2, { Sfx = "PetJoy" })
 	else
 		local function look(p: Vector3?)
 			env.PetLook(p)
 		end
-		add(0, { Act = { either("leanCurious", "peek"), 0.2 }, Do = show, Sfx = rustle, Opts = { Volume = 0.5 } })
+		add(0, { Act = { "peekCrane", 0.2 }, Do = show, Sfx = rustle, Opts = { Volume = 0.5 } })
 		add(HEAD, { Sfx = "PetYelp", Opts = { Volume = 0.5 }, Do = function()
 			look(V(6, 2, 4))
 		end })
 		add(HEAD + 0.32, { Do = function()
 			look(Kit.Head(env))
-		end, Act = { either("handsToCheeks", "mouthCovered"), 0.15 } })
+			env.Face("laugh")
+		end, Act = { "peekWave", 0.15 } })
 		add(DUCK, { Sfx = "WhooshFast", Opts = { Volume = 0.4 }, Loose = true, Do = function()
 			env.Mark("shock", function(): Vector3
 				return env.At(V(0, x.H * 1.1, -x.R))
 			end)
 		end })
-		add(DUCK + 0.1, { Act = { "reachToPet", 0.2 } })
+		add(DUCK + 0.1, { Act = { "peekLure", 0.2 }, Do = face("awe") })
 		add(HOP, { Sfx = "PetJoy" })
-		add(GIVE, { Sfx = crack, Opts = { Volume = 0.5 }, Shake = { 0.4 + 0.4 * heavy, 0.2 }, Act = { either("openArms", "startleJump"), 0.12 } })
+		add(GIVE, { Sfx = crack, Opts = { Volume = 0.5 }, Shake = { 0.4 + 0.4 * heavy, 0.2 }, Act = { "peekTopple", 0.12 }, Do = face("laugh") })
 		add(GIVE, { Loose = true, Do = pop })
 	end
 	return list

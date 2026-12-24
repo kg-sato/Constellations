@@ -29,11 +29,30 @@ local GLADE = { ClockTime = 10.4, Brightness = 2.1, Ambient = RGB(86, 106, 86), 
 	AtmosphereDecay = RGB(120, 180, 120), Haze = 0.9 }
 local TREES = { { -43, -49, 1 }, { 47, -33, 1 }, { -110, -92, 1.4 }, { 130, -110, 1.5 }, { 44, -156, 1.6 }, { -95, -23, 1.5 }, { 104, -28, 1.5 }, { 21, 31, 0.42 }, { -30, 27, 0.6 } } -- between the garden's stones (RevealSet, GARDEN) and off the leaf's way
 
+-- his moves in this world: the leaves tickle him, one carries him off by both hands, he pedals under it, and waves the leaf boat in as they
+-- wave in aeroplanes (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.leafTickleL = { Waist = K(-10, 16, 24), Neck = K(26, 0, 14), LArm = K(20, 0, 20), RArm = K(26, 0, -18), LElbow = K(104), RElbow = K(104), LLeg = K(78, 0, 22), RLeg = K(10, 0, 2), LKnee = K(-92), RKnee = K(-24) }
+BodyPose.POSES.leafTickleR = { Waist = K(-10, -16, -24), Neck = K(26, 0, -14), LArm = K(26, 0, 18), RArm = K(20, 0, -20), LElbow = K(104), RElbow = K(104), LLeg = K(10, 0, -2), RLeg = K(78, 0, -22), LKnee = K(-24), RKnee = K(-92) }
+BodyPose.POSES.leafHang = { Waist = K(8), Neck = K(6), LArm = K(176, 0, -4), RArm = K(176, 0, 4), LElbow = K(6), RElbow = K(6), LLeg = K(56, 0, -6), RLeg = K(-24, 0, 6), LKnee = K(-62), RKnee = K(-30) }
+BodyPose.POSES.leafWave = { Waist = K(6), Neck = K(8), LArm = K(90, 0, -104), RArm = K(90, 0, 104), LElbow = K(40), RElbow = K(40), LLeg = K(0, 0, -16), RLeg = K(0, 0, 16), LKnee = K(-4), RKnee = K(-4) }
+BodyPose.POSES.leafStop = { Root = K(12), RootDrop = V(-0.1), Waist = K(4), Neck = K(-8), LArm = K(82, 0, 6), RArm = K(82, 0, -6), LElbow = K(4), RElbow = K(4), LLeg = K(30, 0, -14), RLeg = K(-22, 0, 14), LKnee = K(-14), RKnee = K(-20) }
+BodyPose.REACTIONS.leafTickle = { Loop = 1, { "leafTickleL", 0.15, Hop = 0.2, Hold = 0.05 }, { "leafTickleR", 0.15, Hop = 0.2, Hold = 0.05 } }
+BodyPose.REACTIONS.leafTug = { Loop = 2, { "leafHang", 0.16, "out", Move = V(0, 0.3, 0) }, { "leafHang", 0.14, Move = V(0, 0.05, 0), Add = { Waist = K(-6, 0, 10), LLeg = K(-50), RLeg = K(24), LKnee = K(50), RKnee = K(20) } }, { "leafHang", 0.16, "out", Move = V(0, 0.5, 0), Add = { Waist = K(0, 0, -10) } } }
+BodyPose.REACTIONS.leafPedal = { Loop = 1, { "leafHang", 0.17 }, { "leafHang", 0.17, Add = { LLeg = K(-80), RLeg = K(80), LKnee = K(32), RKnee = K(-32) } } }
+BodyPose.REACTIONS.leafFloat = { { "leafHang", 0.25, Hold = 0.15, Add = { RLeg = K(60), RKnee = K(-34), Neck = K(4, 44) } }, { "leafHang", 0.3, Hold = 0.15, Add = { RLeg = K(60), RKnee = K(-34), Neck = K(4, -44) } }, { "leafHang", 0.16, Add = { LLeg = K(-46), RLeg = K(30), LKnee = K(54), RKnee = K(22), Neck = K(20) } },
+	{ "leafHang", 0.4, "out", Add = { Waist = K(6), Neck = K(24), LArm = K(-10, 0, -44), RArm = K(-10, 0, 44), LLeg = K(-58), RLeg = K(26), LKnee = K(56), RKnee = K(26) } } }
+BodyPose.REACTIONS.leafCome = { Loop = 1, { "leafWave", 0.17, Add = { Waist = K(0, 0, 5) } }, { "leafWave", 0.15, Add = { LElbow = K(80), RElbow = K(80), Waist = K(-6, 0, -5) } } }
+BodyPose.REACTIONS.leafHalt = { { "leafStop", 0.12, "over" } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
 	local set = Kit.Set(env, "Uncommon")
-	local r: any = { set = set, leaves = {}, trees = {} }
+	local r: any = { set = set, leaves = {}, trees = {}, tickle = {} }
 	env.Rare = r
 	local n = if env.Phone then 34 else 70
 	for i = 1, n do
@@ -53,6 +72,10 @@ function World.Prepare(env: any)
 		end
 	end
 	r.boat = set:Piece("Leaf", { Scale = 0.86, Shadow = true })
+	r.kite = set:Piece("Leaf", { Scale = 0.44, Shadow = true }) -- the one that carries him
+	for i = 1, 4 do -- the ones that tickle him
+		r.tickle[i] = set:Piece(if i == 2 then "LeafGold" else "Leaf", { Scale = 0.1 + 0.02 * i })
+	end
 	set:Trail(r.boat, 3.2, 0.5, FXKit.cs(LIME, GREEN))
 	set:Burst("Off", {
 		{ n = 26, spec = { tex = T.smoke, book = "once", life = NumberRange.new(0.8, 1.5), size = FXKit.seq({ 4, 12, 16 }), alpha = FXKit.fade(0.25, 0.05, 0.6), speed = NumberRange.new(20, 60), drag = 2, color = FXKit.cs(WHITE, LIME), light = 0.3, influence = 0.6 } },
@@ -93,26 +116,29 @@ function World.Film(env: any, short: boolean)
 			rise = { Mm = { 28, 24 }, Hand = 0.4, Cam = env.Either({ V(5.2, 1, 11.8), V(8.8, 2.3, 5.2), V(9, 4.2, -2.4) }, { V(10, 1, 4), V(8.4, 3, 9.4), V(3, 6.4, 14.4) }), Look = { V(-1.6, 2.6, 0), V(-1.8, 5, 0) } }, -- over the crater's rim
 			spiral = { Mm = 20, Hand = 0.25, Roll = { -5 * x, 4 * x }, Cam = if x > 0 then { V(-20, 3, 26), V(-30, 12, 62), V(-22, 30, 112) } else { V(13, 3, 31), V(26, 12, 62), V(22, 30, 112) }, Look = { V(0, 34, 0), V(0, 66, -10) } }, -- (a rock lies on that side)
 			grove = { Mm = 24, Hand = 0.2, Cam = { V(32, 3.4, 39), V(17, 4.4, 40), V(3, 5.5, 36) }, Look = { V(0, 12, -20), V(-2, 17, -40) } },
-			surf = { Mm = { 120, 40 }, Ease = "In", Hand = 0.4, Soft = 0.06, Cam = { V(-3, 1.8, 22), V(-1.5, 1.5, 15) }, Look = Hero.Follow(env) },
+			surf = { Mm = { 58, 44 }, Ease = "In", Hand = 0.4, Soft = 0.06, Cam = { V(-3, 1.8, 22), V(-1.5, 1.5, 15) }, Look = function(): Vector3 -- (between the two of them, he waves it in; the boat comes from behind his back, the lens waits beside him)
+				local lens = V(-2.4, 1.7, 19)
+				local to = ((r.petAt or P) + V(0, env.PetSize.Y * 0.4, 0) - lens).Unit
+				return env.At(lens + 20 * (1.6 * V(math.max(to.X, 0.12), to.Y, to.Z) + (env.Marks.Avatar + V(0, 5, 0) - lens).Unit))
+			end },
 			hero = { Mm = 50, Hand = 0.12, Ease = "Out", Cam = { h0, h1 }, Look = hl },
 			two = { Mm = 40, Hand = 0.1, Ease = "Out", Cam = { t0, t1 }, Look = tl },
 		},
 		Slow = { { "surf", 0.72, Speed = 0.35, For = 0.55, In = 0.12, Out = 0.08 } },
 		Cues = {
-			{ "rise", 0, Act = { env.Either("leanCurious", "peek"), 0.3 }, Gaze = function()
-				return env.Cloud.Core()
-			end, Sfx = "WhooshLow", Opts = { Volume = 0.8 }, Do = function()
+			{ "rise", 0, Act = { "leafTickle", 0.2 }, Gaze = false, Sfx = "WhooshLow", Opts = { Volume = 0.8 }, Do = function()
 				env.Plain.Rain(0.2)
+				env.Face("laugh")
 			end },
 			{ "rise", 0.1, Sfx = "BedSky" },
 			{ "rise", 0.2, Sfx = "TornadoLoop", Opts = { Volume = 0.55, FadeIn = 0.8 } },
-			{ "rise", 0.55, Act = { "shieldFace", 0.35 }, Do = function()
+			{ "rise", 0.55, Act = { "leafTug", 0.2 }, Do = function()
+				env.Face("awe")
 				env.Wings("open")
 			end, Sfx = "ClothRush" },
 			{ "rise", 0.7, Sfx = "WhooshBig", Opts = { Land = 0.7 }, Shake = { 0.5, 0.9 } },
-			{ "spiral", 0, Act = { "lifted", 0.4 }, Do = function()
+			{ "spiral", 0, Act = { "leafPedal", 0.2 }, Do = function()
 				env.Plain.Rain(0)
-				env.Wings("beat")
 				env.Face("awe")
 			end, Sfx = "CueWonder" },
 			{ "spiral", 0.05, Only = "Whole", Sky = Takes.Sky(env, "Leaf"), Light = { Takes.Light(env, GLADE), 1.6 } },
@@ -126,9 +152,9 @@ function World.Film(env: any, short: boolean)
 				env.Stage.GodRays(env.At(V(0, 10, 30)), env.Space:VectorToWorldSpace(V(0, 0, -1)), LIME, 3.4 / env.Rate)
 			end },
 			{ "spiral", 1.4, Sfx = "SparkleRise" },
-			{ "grove", 0, Act = { env.Either("awe", "handsOnHead"), 0.3 }, Do = function()
+			{ "grove", 0, Act = { "leafFloat", 0.3 }, Do = function()
 				env.Wings("fold")
-			end, Sfx = "StoneRise", Opts = { Volume = 0.6 }, Gaze = V(0, 40, -90) },
+			end, Sfx = "StoneRise", Opts = { Volume = 0.6 }, Gaze = false },
 			{ "grove", 0.05, Loose = true, Shake = { 0.7, 0.8 }, Sfx = "HarpGliss", Do = function()
 				S.Wave(LIME, 0.6, 130)
 			end },
@@ -136,10 +162,11 @@ function World.Film(env: any, short: boolean)
 				env.PetShow(true)
 				env.PetAir(false)
 				env.PetPose("lean", 1.4)
-			end, Act = { "reach", 0.3 }, Gaze = function()
+			end, Act = { "leafCome", 0.2 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end, Sfx = "WhooshBig", Opts = { Land = 0.8, Volume = 0.8 } },
 			{ "surf", 0.3, Sfx = "PetJoy" },
+			{ "surf", 0.95, Act = { "leafHalt", 0.12 } },
 			{ "surf", 1.15, Sfx = "WhooshFast", Do = function()
 				env.PetAir(true)
 			end },
@@ -169,7 +196,32 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	-- the player goes with it a little way
 	local float = Kit.smooth(w, AT.rise + 1.2, AT.spiral + 0.9) * (1 - Kit.smooth(w, AT.grove + 0.2, AT.grove + 0.9))
-	env.AvatarAt(CFrame.lookAt(A, V(0, 0, 0)) * CFrame.new(0, 4.6 * float, 0) * CFrame.Angles(0.12 * float * math.sin(w * 2.6), 0.5 * float * math.sin(w * 1.4), 0.1 * float * math.sin(w * 3.1)))
+	local before = if w > AT.surf and w < DOWN and r.afloat then r.petAt * V(1, 0, 1) * (1 - Kit.smooth(w, DOWN - 0.4, DOWN)) else V(0, 0, 0) -- (he turns with the boat)
+	env.AvatarAt(CFrame.lookAt(A, before) * CFrame.new(0, 4.6 * float, 0) * CFrame.Angles(0.12 * float * math.sin(w * 2.6), 0.5 * float * math.sin(w * 1.4), 0.1 * float * math.sin(w * 3.1)))
+
+	-- small leaves run round his ribs; a great one comes down into his hands, carries him and lets him down again
+	for i, p in r.tickle do
+		local a = i * 1.57 + w * (7 + i)
+		local off = Kit.into(w, 0.6 + 0.08 * i, 1.4 + 0.08 * i, 2)
+		if off < 1 then
+			local wide = 1.75 + 0.2 * i + 9 * off
+			local at = A + V(math.sin(a) * wide, 0.9 + 0.75 * i + 0.4 * math.sin(w * 6 + i) + 14 * off, math.cos(a) * wide)
+			set:Put(p, CFrame.lookAt(at, at + V(math.cos(a), 0.3, -math.sin(a))) * CFrame.Angles(0.5 * math.sin(w * 9 + i), 0, 0.9))
+		else
+			set:Hide(p)
+		end
+	end
+	local come, go = Kit.out(w, 0.3, 0.66, 2), Kit.into(w, AT.grove + 0.95, AT.grove + 1.5, 1.6)
+	if come > 0 and w < AT.surf then
+		local left, right = Kit.Hand(env, true), Kit.Hand(env)
+		local held = (left + right) / 2 + V(0, 0.95, 0) -- it is a dome: its rim lies in his hands
+		local at = held:Lerp(V(3, 15, -6), 1 - come) + V(-9, 11, -12) * go
+		local along = (right - left) * V(1, 0, 1)
+		local turn = CFrame.Angles(0.12 * math.sin(w * 5) + 2.4 * go, 5 * (1 - come), math.pi + 0.1 * math.sin(w * 3.7))
+		set:Put(r.kite, CFrame.lookAt(at, at + (if along.Magnitude > 0.2 then along.Unit else V(0, 0, 1))) * turn)
+	else
+		set:Hide(r.kite)
+	end
 
 	-- the spiral: every leaf climbs to its own storey and runs round; then the wind lets them go and they fall over the grove
 	local free = Kit.smooth(w, AT.grove + 0.1, AT.grove + 1.3)

@@ -26,6 +26,24 @@ local NEST = V(3, 26, -12) -- the last little cloud
 local MORNING = { ClockTime = 10, Brightness = 2, Ambient = RGB(124, 124, 130), OutdoorAmbient = RGB(152, 152, 162), AtmosphereDensity = 0.16, AtmosphereColor = RGB(190, 220, 255),
 	AtmosphereDecay = RGB(120, 160, 220), Haze = 0.6 }
 
+-- his moves in this world: he fills his chest with the cloud, rows with his arms against the blast, runs off as an aeroplane, and holds a
+-- basket of hands under the wrong place (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.breezeFull = { Waist = K(24), Neck = K(14), LArm = K(-46, 0, -48), RArm = K(-46, 0, 48), LElbow = K(74), RElbow = K(74), LLeg = K(-5, 0, -4), RLeg = K(6, 0, 4), LKnee = K(-2), RKnee = K(-4) }
+BodyPose.POSES.breezeMill = { Root = K(22), RootDrop = V(-0.1), Waist = K(-4), Neck = K(-12), LArm = K(-150, 0, -34), RArm = K(30, 0, 34), LElbow = K(4), RElbow = K(4), LLeg = K(42, 0, -10), RLeg = K(-20, 0, 10), LKnee = K(-20), RKnee = K(-22) }
+BodyPose.POSES.breezeWingL = { RootDrop = V(0.34), Waist = K(-16), Neck = K(22), LArm = K(0, 0, -96), RArm = K(0, 0, 96), LElbow = K(2), RElbow = K(2), LLeg = K(68), RLeg = K(-26), LKnee = K(-66), RKnee = K(-58) }
+BodyPose.POSES.breezeWingR = { RootDrop = V(0.34), Waist = K(-16), Neck = K(22), LArm = K(0, 0, -96), RArm = K(0, 0, 96), LElbow = K(2), RElbow = K(2), LLeg = K(-26), RLeg = K(68), LKnee = K(-58), RKnee = K(-66) }
+BodyPose.POSES.breezeBasket = { RootDrop = V(-0.08), Waist = K(10), Neck = K(18), LArm = K(48, 0, 34), RArm = K(48, 0, -34), LElbow = K(44, 0, 16), RElbow = K(44, 0, -16), LLeg = K(24, 0, -16), RLeg = K(18, 0, 16), LKnee = K(-40), RKnee = K(-36) }
+BodyPose.REACTIONS.breezeBreath = { { "breezeFull", 0.42, "out" } }
+BodyPose.REACTIONS.breezeRow = { Loop = 2, { "breezeMill", 0.09, "out" }, { "breezeMill", 0.001 }, { "breezeMill", 0.22, "in", Add = { Root = K(-14), Waist = K(-10), LArm = K(180), RArm = K(180), LLeg = K(-22), RLeg = K(26) } },
+	{ "breezeMill", 0.24, "out", Add = { LArm = K(360), RArm = K(360) } } }
+BodyPose.REACTIONS.breezePlane = { Loop = 1, { "breezeWingL", 0.16, Hop = 0.14 }, { "breezeWingR", 0.16, Hop = 0.14 } }
+BodyPose.REACTIONS.breezeCatch = { Loop = 2, { "breezeBasket", 0.16, "out" }, { "breezeBasket", 0.2, Hop = 0.16, Move = V(0.7, 0, -0.8), Add = { Waist = K(0, 0, -9), RLeg = K(0, 0, 14) } }, { "breezeBasket", 0.2, Hop = 0.16, Move = V(-0.6, 0, -0.8), Add = { Waist = K(0, 0, 9), LLeg = K(0, 0, -14) } } }
+BodyPose.REACTIONS.breezeEmpty = { { "breezeBasket", 0.13, "out", Move = V(0, 0, -0.8), Add = { Waist = K(-20), Neck = K(-46) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -75,7 +93,10 @@ end
 function World.Film(env: any, short: boolean)
 	local A, C, P = env.Marks.Avatar, env.Marks.Cloud, env.Marks.Pet
 	local set, S, r = env.Rare.set, env.Set, env.Rare
-	local follow = Hero.Follow(env)
+	local pet = Hero.Follow(env)
+	local follow = function(): Vector3 -- (both of them: he waits with his hands out at the left edge)
+		return pet() + env.Space:VectorToWorldSpace(V(-1.8, 0, 0))
+	end
 	local h0, hl = Kit.Hero(env, 30, 3, 50, 0.45)
 	local h1 = Kit.Hero(env, 16, 4, 50, 0.52)
 	local t0, tl = Kit.Two(env, 18, 4, 40, 1.24)
@@ -89,14 +110,14 @@ function World.Film(env: any, short: boolean)
 		Arrive = { "tumble" },
 		Shots = {
 			gust = { Grade = { Contrast = 0.04, Saturation = -0.06, In = 0.9 }, Mm = 35, Hand = 0.55, Cam = env.Either({ V(3.2, 1.3, 11), V(4.6, 1.5, 12), V(7.2, 2.1, 18.5) }, { V(9.5, 1.2, 5.5), V(11, 1.5, 6.4), V(16, 2.4, 9.5) }), Look = { V(-2.2, 2.6, 0), V(-2.4, 3.2, 0) } },
-			open = { Mm = { 24, 20 }, Ease = "InOut", Cam = { V(-19 * x, 3.2, 41), V(-16 * x, 26, 84), V(-6 * x, 58, 138) }, Look = { V(-6 * x, 6, -30), V(0, 26, -190) } },
-			tumble = { Mm = { 50, 46 }, Hand = 0.45, Soft = 0.12, Cam = { V(7, 1.3, 17.5), V(4.4, 1.5, 13.5) }, Look = follow },
+			open = { Mm = { 24, 20 }, Ease = "InOut", Cam = { V(-16 * x, 3, 30), V(-15 * x, 18, 60), V(-6 * x, 58, 138) }, Look = { V(-6 * x, 6, -30), V(0, 26, -190) } },
+			tumble = { Mm = { 50, 42 }, Hand = 0.45, Soft = 0.12, Cam = { V(7, 1.3, 17.5), V(4.4, 1.5, 13.5) }, Look = follow },
 			hero = { Mm = 50, Hand = 0.12, Ease = "Out", Cam = { h0, h1 }, Look = hl },
 			two = { Mm = 40, Hand = 0.1, Ease = "Out", Cam = { t0, t1 }, Look = tl },
 		},
 		Slow = { { "tumble", 0.42, Speed = 0.35, For = 0.5, In = 0.1, Out = 0.08 } },
 		Cues = {
-			{ "gust", 0, Act = { env.Either("peekFingers", "leanCurious"), 0.3 }, Gaze = function()
+			{ "gust", 0, Act = { "breezeBreath", 0.3 }, Gaze = function()
 				return C
 			end, Sfx = "WhooshBig", Opts = { Land = 0.5, Volume = 0.8 } },
 			{ "gust", 0.5, Do = function()
@@ -104,7 +125,7 @@ function World.Film(env: any, short: boolean)
 				env.Plain.Rain(0)
 				env.Cloud.Hide()
 				env.AvatarAt(CFrame.lookAt(A, V(0, 0, 0)))
-			end, Act = { env.Either("gustHit", "shieldFace"), 0.12 }, Sky = Takes.Sky(env, "Morning"), Light = { Takes.Light(env, MORNING), 1.1 }, Sfx = "HitMagic", Opts = { Volume = 0.6 }, Shake = { 0.9, 0.5 } },
+			end, Act = { "breezeRow", 0.12 }, Sky = Takes.Sky(env, "Morning"), Light = { Takes.Light(env, MORNING), 1.1 }, Sfx = "HitMagic", Opts = { Volume = 0.6 }, Shake = { 0.9, 0.5 } },
 			{ "gust", 0.5, Loose = true, Flash = { WHITE, 0.25 }, Do = function()
 				env.Cloud.Pop(2)
 				set:Fire("Gust", GUST, nil, 1)
@@ -112,16 +133,18 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "gust", 0.52, Sfx = "BedSky" },
 			{ "gust", 0.6, Sfx = "ClothRush" },
-			{ "open", 0, Act = { "awe", 0.4 }, Gaze = V(0, 60, -240), Sfx = "CueCalm" },
+			{ "open", 0, Act = { "breezePlane", 0.2 }, Gaze = false, Sfx = "CueCalm" },
 			{ "open", 0.25, Sfx = "HarpGliss", Loose = true, Do = function()
 				S.Wave(SUN, 0.7, 110)
 			end },
 			{ "open", 0.7, Sfx = "SparkleRise", Opts = { Volume = 0.7 } },
-			{ "open", 1.2, Act = { env.Either("jumpForJoy", "fistPull"), 0.35 }, Do = function()
-				env.Wings("fold")
+			{ "open", 0.3, Do = function()
 				env.Face("laugh")
 			end },
-			{ "tumble", 0, Act = { "reach", 0.3 }, Gaze = function()
+			{ "tumble", 0, Stay = true, Do = function()
+				env.Wings("fold")
+			end },
+			{ "tumble", 0, Act = { "breezeCatch", 0.2 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end, Do = function()
 				env.PetShow(true)
@@ -131,7 +154,7 @@ function World.Film(env: any, short: boolean)
 			{ "tumble", 0.2, Sfx = "PetYelp" },
 			{ "tumble", 0.8, Do = function()
 				env.PetAir(false)
-			end, Act = { "coo", 0.3 }, Sfx = "BodyThud", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.2 } },
+			end, Act = { "breezeEmpty", 0.15 }, Gaze = false, Sfx = "BodyThud", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.2 } },
 			{ "tumble", 0.8, Loose = true, Sfx = "LandingChime", Do = function()
 				set:Fire("Land", P + V(0, 0.2, -1.8), nil, 1) -- behind its feet: the lens sees the chick, not the petals
 			end },
@@ -150,6 +173,12 @@ function World.Step(env: any, film: any, dt: number)
 		local u = Kit.smooth(w, 0, 0.42)
 		env.Cloud.Show(env.Color:Lerp(WHITE, u), 0.35 + 0.65 * u)
 		env.Cloud.Knock(0.95 * u, 1.6 * u) -- it ducks, trembling
+	end
+	if w > AT.open and w < AT.hero and not env.Calm then -- he runs one round over the new meadow, an aeroplane leaning into its turn, and is back in time
+		local a = 2 * math.pi * Kit.seg(w, AT.open + 0.1, AT.tumble - 0.05)
+		local at = env.Marks.Avatar + V(7 * math.sin(a) + 3.5 * (1 - math.cos(a)), 0, 6.5 * (1 - math.cos(a)))
+		local lean = -0.3 * Kit.smooth(a, 0, 0.6) * (1 - Kit.smooth(a, 5.6, 6.2))
+		env.AvatarAt(CFrame.lookAt(at, at + V(7 * math.cos(a) + 3.5 * math.sin(a), 0, 6.5 * math.sin(a) - 1.75 * Kit.smooth(a, 6, 6.28))) * CFrame.Angles(0, 0, lean))
 	end
 	S.Open(Kit.smooth(w, BLOW, AT.open + 1.7), WHITE)
 	local green = Kit.smooth(w, AT.open + 0.15, AT.open + 1.7)

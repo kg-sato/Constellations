@@ -35,6 +35,32 @@ local PEARL = RGB(176, 178, 210) -- what the colours fade to once the walls lie 
 -- how fast the crystals run along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.06 }, { AT.mirror, 0.3 }, { AT.touch, 0.05 } }
 
+-- his moves in this world: he sits down cross-legged under the glass sky, bends over backwards under its beams, holds the closing walls up, lies
+-- on his back with his images and opens and shuts like a flower, meets himself palm to palm, wilts with the colours, and turns a cartwheel as they
+-- come back (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.prismSit = { Root = K(8), RootDrop = V(1), Waist = K(10), Neck = K(30), LArm = K(30, 0, -24), RArm = K(30, 0, 24), LElbow = K(18), RElbow = K(18), LLeg = K(84, -84, -4), RLeg = K(84, 84, 4), LKnee = K(-112), RKnee = K(-112) }
+BodyPose.POSES.prismArch = { Root = K(42), RootDrop = V(0.14), Waist = K(36), Neck = K(-24), LArm = K(-10, 0, -96), RArm = K(-10, 0, 96), LElbow = K(4), RElbow = K(4), LLeg = K(14, 0, -14), RLeg = K(14, 0, 14), LKnee = K(-70), RKnee = K(-70) }
+BodyPose.POSES.prismHold = { Waist = K(4), Neck = K(10), LArm = K(152, 0, -34), RArm = K(152, 0, 34), LElbow = K(6), RElbow = K(6), LLeg = K(8, 0, -16), RLeg = K(8, 0, 16), LKnee = K(-12), RKnee = K(-12) }
+BodyPose.POSES.prismRay = { Root = K(90), RootDrop = V(0.9), Neck = K(0), LArm = K(0, 0, -20), RArm = K(0, 0, 20), LLeg = K(0, 0, 2), RLeg = K(0, 0, -2) }
+BodyPose.POSES.prismPalm = { Waist = K(-14), Neck = K(8), LArm = K(94, 0, 4), RArm = K(94, 0, -4), LElbow = K(6), RElbow = K(6), LLeg = K(26, 0, -5), RLeg = K(-18, 0, 6), LKnee = K(-34), RKnee = K(-8) }
+BodyPose.POSES.prismWilt = { RootDrop = V(-0.04), Waist = K(-42), Neck = K(-30), LArm = K(40, 0, -3), RArm = K(40, 0, 3), LElbow = K(4), RElbow = K(4), LLeg = K(30, 0, 5), RLeg = K(26, 0, -5), LKnee = K(-56), RKnee = K(-50) }
+BodyPose.POSES.prismStar = { Waist = K(8), Neck = K(16), LArm = K(0, 0, -132), RArm = K(0, 0, 132), LLeg = K(0, 0, -36), RLeg = K(0, 0, 36) }
+BodyPose.POSES.prismSleeve = { Waist = K(-6), Neck = K(-18), LArm = K(40, 0, -26), RArm = K(40, 0, 26), LElbow = K(40), RElbow = K(40), LLeg = K(4, 0, -7), RLeg = K(4, 0, 7), LKnee = K(-8), RKnee = K(-8) }
+BodyPose.REACTIONS.prismGaze = { Loop = 1, { "prismSit", 0.5, Add = { Waist = K(0, 0, 6), Neck = K(0, 0, 8) } }, { "prismSit", 0.6, Add = { Waist = K(0, 0, -6), Neck = K(0, 0, -8) } } }
+BodyPose.REACTIONS.prismLimbo = { Loop = 2, { "prismArch", 0.26, "out" }, { "prismArch", 0.15, Hop = 0.12, Add = { Root = K(0, 0, 7), LLeg = K(12), RLeg = K(-6), LArm = K(0, 0, 12), RArm = K(0, 0, 12) } }, { "prismArch", 0.15, Hop = 0.12, Add = { Root = K(0, 0, -7), LLeg = K(-6), RLeg = K(12), LArm = K(0, 0, -12), RArm = K(0, 0, -12) } } }
+BodyPose.REACTIONS.prismCarry = { Loop = 3, { "prismHold", 0.35, "out", Hold = 0.4 }, { "prismHold", 1.4, "in", Add = { RootDrop = V(0.23), Waist = K(-6), LArm = K(-10, 0, -8), RArm = K(-10, 0, 8), LElbow = K(46), RElbow = K(46), LLeg = K(54, 0, -26), RLeg = K(54, 0, 26), LKnee = K(-76), RKnee = K(-76) } }, { "prismHold", 0.1, Add = { RootDrop = V(0.26), Waist = K(-6, 0, 5), LArm = K(-10, 0, -8), RArm = K(-10, 0, 8), LElbow = K(46), RElbow = K(46), LLeg = K(54, 0, -26), RLeg = K(54, 0, 26), LKnee = K(-76), RKnee = K(-76) } },
+	{ "prismHold", 0.1, Add = { RootDrop = V(0.23), Waist = K(-6, 0, -5), LArm = K(-10, 0, -8), RArm = K(-10, 0, 8), LElbow = K(46), RElbow = K(46), LLeg = K(54, 0, -26), RLeg = K(54, 0, 26), LKnee = K(-76), RKnee = K(-76) } } }
+BodyPose.REACTIONS.prismFlower = { Loop = 1, { "prismRay", 0.42, Move = V(0, 1.2, 0), Add = { LArm = K(0, 0, -112), RArm = K(0, 0, 112), LLeg = K(0, 0, -34), RLeg = K(0, 0, 34) } }, { "prismRay", 0.42, Move = V(0, 1.2, 0) } }
+BodyPose.REACTIONS.prismMeet = { { "prismPalm", 0.5, Add = { LArm = K(-60, 0, -10), RArm = K(-60, 0, 10), LElbow = K(70), RElbow = K(70), Waist = K(12) } }, { "prismPalm", 0.34 }, { "prismPalm", 0.4, Add = { Neck = K(0, 0, 18), Waist = K(-4) } } }
+BodyPose.REACTIONS.prismFade = { { "prismWilt", 0.6 } }
+BodyPose.REACTIONS.prismWheel = { { "prismStar", 0.16, "out", Add = { Root = K(0, -78) } }, { "prismStar", 0.8, Hop = 1.7, Move = V(0, 0, 2.6), Add = { Root = K(0, -78, -360) } }, { "prismStar", 0.001, Move = V(0, 0, 2.6), Add = { Root = K(0, -78) } },
+	{ "prismSleeve", 0.12, "in", Move = V(0, 0, 2.6), Add = { Root = K(0, -78), RootDrop = V(0.12), LLeg = K(26), RLeg = K(26), LKnee = K(-46), RKnee = K(-46) } }, { "prismSleeve", 0.24, Move = V(0, 0, 2.6), Add = { Root = K(0, -50) } } }
+BodyPose.REACTIONS.prismCheck = { { "prismSleeve", 0.16, "out", Hold = 0.14, Add = { Neck = K(0, 42), Waist = K(0, 12), LArm = K(22, 0, -20) } }, { "prismSleeve", 0.18, "out", Hold = 0.14, Add = { Neck = K(0, -42), Waist = K(0, -12), RArm = K(22, 0, 20) } }, { "prismSleeve", 0.22, "over", Add = { Neck = K(30), Waist = K(16), LArm = K(-46), RArm = K(-46) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -125,7 +151,7 @@ function World.Film(env: any, short: boolean)
 	r.far = (two - P).Magnitude
 	local gd = env.Dist(gem, 27, 0.6)
 	local cues: { any } = {
-		{ "dive", 0, Sky = "Prism", Sfx = "WhooshBig", Act = { env.Either("handsOnHead", "shieldFace"), 0.4 }, Gaze = V(0, 200, -10), Light = { { Brightness = 1.8, Ambient = RGB(140, 154, 206), OutdoorAmbient = RGB(178, 194, 246), AtmosphereDensity = 0.12 }, 0.25 } },
+		{ "dive", 0, Sky = "Prism", Sfx = "WhooshBig", Act = { "prismGaze", 0.4 }, Gaze = false, Light = { { Brightness = 1.8, Ambient = RGB(140, 154, 206), OutdoorAmbient = RGB(178, 194, 246), AtmosphereDensity = 0.12 }, 0.25 } },
 		{ "dive", 1.15, Only = "Whole", Sfx = "WhooshBig", Opts = { Volume = 0.5 } }, -- the storm shuts over the lens again
 		{ "split", 0, Only = "Whole", Ahead = 0.15, Sky = "Storm" },
 		{ "split", 0, Light = { { Brightness = 1.3, Ambient = RGB(92, 98, 132), OutdoorAmbient = RGB(120, 128, 170) }, 0.5 } },
@@ -137,7 +163,7 @@ function World.Film(env: any, short: boolean)
 		{ "dive", 2.0, Do = function()
 			env.Cloud.Show(WHITE, 2.2)
 		end },
-		{ "split", 0, Sfx = "HitMagic", Act = { env.Either("peekFingers", "leanCurious"), 0.2 }, Do = function()
+		{ "split", 0, Sfx = "HitMagic", Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.15))) -- side on to the lens: his own wings trail out of the picture
 			env.Plain.Rain(0.25, 0.5)
 			for _, k in r.crystals do
@@ -145,9 +171,8 @@ function World.Film(env: any, short: boolean)
 					k.p.Part.Color = k.hue
 				end
 			end
-		end, Gaze = function()
-			return C
 		end },
+		{ "split", 0.8, Act = { "prismLimbo", 0.26 } }, -- under the first beam, before it is down
 		{ "split", 0.15, Sfx = "HarpGliss", Shake = { 0.6, 0.6 } },
 		{ "wheel", 0, Ahead = 0.1, Sky = "Prism" },
 		{ "wheel", 0, Sfx = "WhooshLow", Do = function()
@@ -155,25 +180,24 @@ function World.Film(env: any, short: boolean)
 			env.Plain.Show(false)
 			r.own = true
 		end, Light = { { Brightness = 1.25, Ambient = RGB(98, 100, 126), OutdoorAmbient = RGB(130, 134, 162), AtmosphereDensity = 0.03 }, 0.15 } },
-		{ "fold", 0, Sfx = "StoneRise", Act = { "lookBackGust", 0.4 }, Shake = { 0.9, 2.2 }, Gaze = V(-80, 90, -120) },
-		{ "fold", 0.7, Sfx = "WhooshBig", Gaze = V(70, 130, -90) },
-		{ "fold", 1.5, Act = { "awe", 0.6 }, Gaze = V(0, 160, -40) },
+		{ "fold", 0, Sfx = "StoneRise", Act = { "prismCarry", 0.35 }, Shake = { 0.9, 2.2 }, Gaze = false, Do = function()
+			env.Face("wince")
+			env.AvatarAt(CFrame.lookAt(A, A + V(0.4, 0, 1))) -- to the lens: both hands under the falling sky
+		end },
+		{ "fold", 0.7, Sfx = "WhooshBig" },
 		{ "fold", 2.25, Sfx = "HitBoom", Gap = true, Shake = { 1.8, 0.7 } },
-		{ "mirror", 0, Sfx = "CrystalRing", Act = { "startleJump" }, Gaze = false, Do = function()
+		{ "mirror", 0, Sfx = "CrystalRing", Act = { "prismFlower", 0.01 }, Gaze = false, Do = function()
 			env.Wings("open")
 		end },
-		{ "mirror", 0.65, Act = { "openArms", 0.35 }, Sfx = "SparkleRise", Opts = { Volume = 0.6 } },
-		{ "mirror", 1.3, Act = { "joy", 0.35 } }, -- his images do as he does: both arms, not one beside the head
-		{ "mirror", 1.85, Act = { "stand", 0.4 }, Do = function()
-			env.Wings("fold")
+		{ "mirror", 0.65, Sfx = "SparkleRise", Opts = { Volume = 0.6 } },
+		{ "touch", -0.04, Act = { "prismSleeve", 0.01 }, Do = function()
+			env.Wings("fold", true)
 		end },
-		{ "touch", 0, Act = { "touch", 0.8 }, Gaze = V(6, h * 0.86, 14) },
+		{ "touch", 0, Act = { "prismMeet", 0.5 }, Gaze = V(6, h * 0.86, 14) },
 		{ "touch", 0.85, Sfx = "CrystalRing", Opts = { Speed = 1.3 }, Loose = true, Do = function()
 			set:Fire("Meet", Kit.Hand(env))
 		end },
-		{ "drain", 0, Sfx = "TimeStop", Act = { "stand", 0.3 }, Gaze = function()
-			return C
-		end, Do = function()
+		{ "drain", 0, Sfx = "TimeStop", Act = { "prismFade", 0.6 }, Gaze = false, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.15)))
 		end },
 		{ "drain", 0.1, Sfx = "Hush", Opts = { For = 1.3, To = 0.02 } }, -- the sound leaves with the colours, until the diamond shuts
@@ -191,7 +215,7 @@ function World.Film(env: any, short: boolean)
 			set:Fire("Shatter", mid)
 		end },
 		{ "diamond", 1.4, Sfx = "HitBraam", Gap = true },
-		{ "diamond", 1.45, Act = { "gustHit", 0.12 }, Do = function()
+		{ "diamond", 1.45, Act = { if env.Calm then "prismSleeve" else "prismWheel", 0.1 }, Do = function()
 			env.PetBlack(false)
 			env.PetPose("perk", 1.4)
 			env.Cloud.Hide()
@@ -205,10 +229,12 @@ function World.Film(env: any, short: boolean)
 			end
 			set:FireAll("Fall", ring)
 		end },
-		{ "face", 0, Act = { env.Either("awe", "mouthCovered"), 0.35 }, Gaze = function()
-			return mid
-		end, Do = function()
+		{ "face", 0, Act = { "prismCheck", 0.16 }, Do = function()
+			env.Face("laugh")
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
+		end },
+		{ "face", 0.62, Gaze = function()
+			return mid
 		end },
 		{ "hero", 0, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
@@ -229,9 +255,9 @@ function World.Film(env: any, short: boolean)
 		Music = { "CueFusion", "diamond", 1.45 },
 		Shots = {
 			dive = { Cam = { V(6, 84, 26), V(8, 78, 26), V(10, 46, 30), C + V(9, 0.6, 25) }, Look = { V(-2, 300, -14), V(0, 250, -8), V(0, 20, -4), C }, Mm = { 18, 28 }, Ease = "InOut", Roll = { -16, 0 } },
-			split = { Cam = { A + V(-5, 1.3, 20), A + V(9, 15, 28) }, Look = { C + V(-2, 9, 0), C + V(-2, -3, 2) }, Mm = 21, Ease = "In", Hand = 0.2 },
+			split = { Cam = { A + V(-5, 1.3, 20), A + V(9, 15, 28) }, Look = { C + V(-2, 5, 0), C + V(-2, -3, 2) }, Mm = 21, Ease = "In", Hand = 0.2 },
 			wheel = { Cam = { V(0, 401, 45), V(0, 467, 52) }, Look = V(0, 0, 0), Mm = 16.8, Roll = { 0, 36 }, Ease = "InOut" },
-			fold = { Cam = { A + V(2, 1.1, 20), A + V(7, 1.4, 24) }, Look = { V(-6, 16, -90), V(0, 62, -70) }, Mm = 16, Hand = 0.15 },
+			fold = { Cam = { A + V(2, 1.1, 14), A + V(5.5, 1.4, 17) }, Look = { V(-6, 16, -90), V(0, 36, -70) }, Mm = 16, Hand = 0.15 },
 			mirror = { Cam = { V(0, 103, 11.5), V(0, 77, 8.6) }, Look = V(0, 0, 0), Mm = 27, Roll = { -10, 56 }, Ease = "InOut" },
 			touch = { Cam = { V(1.6, h * 0.8, 14 + face * 1.7), V(0, h * 0.8, 14 + face * 1.35) }, Look = V(0, h * 0.76, 14), Mm = 65, Soft = 0.5, Hand = 0.08 },
 			drain = { Cam = { C + V(-14, 5, 40), C + V(-11, 4, 35) }, Look = C + V(-2, -1, 0), Mm = 30, Ease = "Linear" },

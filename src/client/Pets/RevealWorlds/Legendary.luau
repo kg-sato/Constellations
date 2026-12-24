@@ -31,6 +31,24 @@ local BLADE = { Brightness = 1.2, Ambient = RGB(86, 74, 62), OutdoorAmbient = RG
 -- warm sun, cool shade: gold on gold alone runs together
 local OLYMPUS = { ClockTime = 10.8, Brightness = 1.9, Ambient = RGB(96, 86, 106), OutdoorAmbient = RGB(124, 110, 134), AtmosphereDensity = 0.12, AtmosphereColor = RGB(255, 206, 138), AtmosphereDecay = RGB(220, 136, 82), Haze = 0.6, Glare = 0.1 }
 
+-- his moves in this world: he shakes his wet foot and is caught on one leg by the light behind him, tugs his clothes straight and stands as a
+-- child does before a king, and shows the pet the way with a footman's bow (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.courtWet = { Waist = K(-16), Neck = K(-14), LArm = K(16, 0, -16), RArm = K(16, 0, 16), LElbow = K(20), RElbow = K(20), LLeg = K(6, 0, -5), RLeg = K(6, 0, 5), LKnee = K(-14), RKnee = K(-14) }
+BodyPose.POSES.courtCaught = { Waist = K(4, -26, 14), Neck = K(8, -62), LArm = K(20, 0, -72), RArm = K(-14, 0, 50), LElbow = K(30), RElbow = K(16), LLeg = K(2, 0, 3), RLeg = K(34, 0, 50), LKnee = K(-4), RKnee = K(-28) }
+BodyPose.POSES.courtStraight = { Waist = K(10), Neck = K(8), LArm = K(-6, 0, 3), RArm = K(-6, 0, -3), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, 2), RLeg = K(0, 0, -2) }
+BodyPose.POSES.courtTug = { Waist = K(-6), Neck = K(-26), LArm = K(22, 0, 22), RArm = K(22, 0, -22), LElbow = K(76), RElbow = K(76), LLeg = K(4, 0, 2), RLeg = K(4, 0, -2), LKnee = K(-8), RKnee = K(-8) }
+BodyPose.POSES.courtBow = { RootDrop = V(0.06), Waist = K(-66, 10), Neck = K(30, 16), LArm = K(26, 0, -104), RArm = K(30, 4, -44), LElbow = K(6), RElbow = K(76), LLeg = K(30, 0, -4), RLeg = K(-22, 0, 8), LKnee = K(-14), RKnee = K(-26) }
+BodyPose.REACTIONS.courtDrip = { Loop = 1, { "courtWet", 0.16, Add = { RLeg = K(24, 0, 44), RKnee = K(-34), Waist = K(4, 0, 16) } }, { "courtWet", 0.07, Add = { RLeg = K(34, 0, 58), RKnee = K(6), Waist = K(4, 0, 16) } }, { "courtWet", 0.09, Add = { RLeg = K(24, 0, 44), RKnee = K(-34), Waist = K(4, 0, 16) } }, { "courtWet", 0.07, Add = { RLeg = K(34, 0, 58), RKnee = K(6), Waist = K(4, 0, 16) } }, { "courtWet", 0.14 } }
+BodyPose.REACTIONS.courtCaught = { { "courtCaught", 0.12, "out", Hold = 0.48 }, { "courtCaught", 0.3, Hold = 0.1, Add = { RLeg = K(-28, 0, -45), RKnee = K(18), LArm = K(-12, 0, 40), RArm = K(14, 0, -26), Waist = K(-8, 0, -8), Neck = K(-10) } } } -- one foot still in the air, then it comes down without a sound
+BodyPose.REACTIONS.courtTidy = { Loop = 6, { "courtTug", 0.24, "out" }, { "courtTug", 0.12, "out", Hold = 0.06, Add = { LElbow = K(-52), RElbow = K(-52), Waist = K(8) } }, { "courtTug", 0.2 }, { "courtTug", 0.12, "out", Add = { LElbow = K(-52), RElbow = K(-52), Waist = K(8) } }, { "courtStraight", 0.14, "over", Hold = 0.5 }, { "courtStraight", 0.8, Add = { Waist = K(3), Neck = K(4) } }, { "courtStraight", 0.8 } }
+BodyPose.REACTIONS.courtGulp = { Loop = 3, { "courtStraight", 0.2 }, { "courtStraight", 0.14, "in", Add = { Neck = K(-16), Waist = K(-3) } }, { "courtStraight", 0.26, "over", Hold = 0.4, Add = { Neck = K(10), Waist = K(4) } } }
+BodyPose.REACTIONS.courtUsher = { { "courtTug", 0.18, "out", Add = { LArm = K(40, 0, -110), LElbow = K(-60), Waist = K(14), Neck = K(30) } }, { "courtBow", 0.42, "over" }, { "courtBow", 0.6, Add = { Waist = K(3), LArm = K(0, 0, 10) } } }
+BodyPose.REACTIONS.courtHop = { { "courtStraight", 0.34, "out", Hop = 0.9, Add = { LArm = K(30, 0, -60), RArm = K(30, 0, 60), LLeg = K(30, 0, -14), RLeg = K(10, 0, 14), LKnee = K(-50), RKnee = K(-40), Neck = K(-20) } }, { "courtStraight", 0.12, "over", Hold = 0.1 }, { "courtStraight", 0.3, Add = { Neck = K(4, 0, 6) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 local function stepAt(i: number): Vector3 -- the middle of a tread
@@ -84,7 +102,7 @@ function World.Prepare(env: any)
 end
 
 function World.Film(env: any, short: boolean)
-	local A, C, P = env.Marks.Avatar, env.Marks.Cloud, env.Marks.Pet
+	local A, P = env.Marks.Avatar, env.Marks.Pet
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 17, -1, 26, 0.42)
 	local h1 = Kit.Hero(env, 5, 0.5, 26, 0.5)
@@ -94,17 +112,17 @@ function World.Film(env: any, short: boolean)
 	local f1 = Kit.Face(env, V(2.2, -0.3, -7.8), 80, 1.05)
 	local x = env.Either(1, -1) -- the lens climbs on one side of the stair or on the other
 	local cues: { any } = {
-		{ "crack", 0, Act = { "hush", 0.2 }, Gaze = function()
-			return C
-		end, Do = function()
-			env.AvatarAt(CFrame.lookAt(A, V(0, 0, -14)))
+		{ "crack", 0, Act = { "courtDrip", 0.2 }, Gaze = false, Do = function()
+			env.AvatarAt(CFrame.lookAt(A, A + V(-0.3, 0, 1))) -- to the lens: the light breaks behind his back
+			env.Face("wince")
 			Kit.OpenView(env, 126) -- nothing stands between the player and the horizon
 			env.Plain.Rain(0.3)
 		end },
 		{ "crack", 0.1, Sfx = "RiserReverse", Land = { "crack", 0.75 } },
 		{ "crack", 0.5, Sky = "Olympus" }, -- the engine shows a new sky, and its light, a quarter of a second late: under the flash, the storm still shut
-		{ "crack", 0.75, Sfx = "ChoirHit", Light = { BLADE, 0.6 }, Act = { env.Either("peekFingers", "shieldFace"), 0.25 }, Gaze = DOOR, Shake = { 0.8, 0.6 }, Do = function()
+		{ "crack", 0.75, Sfx = "ChoirHit", Light = { BLADE, 0.6 }, Act = { "courtCaught", 0.1 }, Gaze = false, Shake = { 0.8, 0.6 }, Do = function()
 			env.Plain.Rain(0)
+			env.Face("awe")
 		end },
 		{ "crack", 0.75, Sfx = "HitMagic", Loose = true, Flash = { GOLD, 0.45 }, Do = function()
 			S.Strike(GOLD, 2, 1)
@@ -120,10 +138,11 @@ function World.Film(env: any, short: boolean)
 		{ "part", 0, Light = { OLYMPUS, 1.8 }, Sfx = "WhooshBig", Do = function()
 			env.Wings("open")
 			env.Face("awe")
+			env.AvatarAt(CFrame.lookAt(A, V(0, 0, -14)))
 		end },
 		{ "part", 0, Sfx = "BedSky" },
 		{ "part", 0.05, Sfx = "CueLegendary" },
-		{ "part", 0.5, Act = { env.Either("awe", "handsOnHead"), 0.6 }, Sfx = "ChoirSwell" },
+		{ "part", 0.5, Act = { "courtTidy", 0.25 }, Sfx = "ChoirSwell" },
 		{ "part", 1.2, Sfx = "HarpGliss", Loose = true, Do = function()
 			S.Wave(GOLD, 0.7, 190)
 		end },
@@ -131,7 +150,7 @@ function World.Film(env: any, short: boolean)
 		{ "temple", 0, Sfx = "WhooshBig", Opts = { Land = 1.1 } },
 		{ "temple", 0.1, Sfx = "RiserShort", Land = { "temple", 1.9 } },
 		{ "temple", 1.9, Sfx = "ChoirHit", Loose = true, Flash = { CREAM, 0.55 } },
-		{ "face", 0, Act = { "awe", 0.2 }, Do = function()
+		{ "face", 0, Act = { "courtGulp", 0.2 }, Do = function()
 			env.Wings("fold")
 			env.Face("awe")
 		end, Gaze = DOOR },
@@ -142,9 +161,10 @@ function World.Film(env: any, short: boolean)
 			env.PetAir(false)
 			env.PetBlack(true, GOLD)
 			env.PetPose("perk", 0.4)
+			env.AvatarAt(CFrame.lookAt(A, V(0, 0, 3))) -- beside the way it comes down
 		end, Gaze = function()
 			return (r.petAt or P) + V(0, 1, 0)
-		end, Act = { "reach", 0.4 }, Sfx = "BellToll" },
+		end, Sfx = "BellToll" },
 		{ "descend", 0.25, Do = function()
 			env.PetAir(true)
 		end, Sfx = "PetYelp", Opts = { Volume = 0.6 } },
@@ -152,6 +172,7 @@ function World.Film(env: any, short: boolean)
 			env.PetBlack(false)
 		end, Sfx = "WhooshFast" },
 		{ "descend", 1.7, Sfx = "FeatherFlutter" },
+		{ "descend", 2.1, Act = { "courtUsher", 0.12 } },
 		{ "descend", 2.35, Do = function()
 			env.PetAir(false)
 		end, Sfx = "HitBoom", Opts = { Volume = 0.8 }, Shake = { 1.9, 0.6 } },
@@ -163,8 +184,8 @@ function World.Film(env: any, short: boolean)
 			S.Pebbles(1.8)
 			env.Punch(0.1)
 		end },
-		{ "land", 0, Act = { "flinch", 0.12 } },
-		{ "land", 0.45, Act = { env.Either("awe", "mouthCovered"), 0.3 }, Do = function()
+		{ "land", 0.36, Act = { "courtHop", 0.1 } },
+		{ "land", 0.45, Do = function()
 			env.PetPose("perk", 2)
 		end },
 		{ "hero", 0.4, Sfx = "PetJoy" },
@@ -194,9 +215,9 @@ function World.Film(env: any, short: boolean)
 			stair = { Mm = { 24, 26 }, Hand = 0.3, Ease = "InOut", Cam = { V(34 * x, 4, -26), V(24 * x, 7, -38), V(9 * x, 15, -52) }, Look = { V(-6 * x, 14, -96), V(0, 74, -300) } },
 			temple = { Mm = { 20, 26 }, Hand = 0.25, Ease = "InOut", Roll = { -2, 5 }, Cam = { V(7, 16, -56), V(-9, 52, -160), V(5, 98, -272), V(0, 126, -322) }, Look = { V(0, 80, -300), V(0, 138, -410) } },
 			face = { Mm = { 70, 80 }, Hand = 0.12, Soft = 0.4, Cam = { f0, f1 }, Look = fl },
-			descend = { Mm = { 150, 36 }, Ease = "In", Hand = 0.25, Soft = 0.08, Cam = { V(3.4, 1.6, 19), V(4.6, 1.3, 16) }, Look = function()
+			descend = { Mm = { 150, 62, 36 }, Ease = "In", Hand = 0.25, Soft = 0.08, Cam = { V(3.4, 1.6, 19), V(4.6, 1.3, 16) }, Look = function()
 				local at = r.petAt or P
-				return env.At(V(at.X, (r.lookY or at.Y) + env.PetSize.Y * 0.5, at.Z))
+				return env.At(V(at.X - 2.2 * Kit.smooth(at.Z, -9, -2), (r.lookY or at.Y) + env.PetSize.Y * 0.5, at.Z))
 			end },
 			land = { Mm = 26, Hand = 0.7, Ease = "Out", Cam = { V(5.4, 0.9, 11), V(6.8, 1.6, 15.5) }, Look = { V(-0.6, 3.6, -2), V(-1, 4, -2) } },
 			hero = { Mm = 26, Hand = 0.1, Ease = "Out", Cam = { h0, h1 }, Look = hl + V(0, 0.35, 0) },

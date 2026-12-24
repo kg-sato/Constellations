@@ -31,6 +31,26 @@ local GLOOM = { ClockTime = 12, Brightness = 0.75, Ambient = RGB(58, 44, 92), Ou
 local AFTER = { ClockTime = 11, Brightness = 1.8, Ambient = RGB(76, 62, 114), OutdoorAmbient = RGB(112, 92, 158), AtmosphereDensity = 0.18, AtmosphereColor = RGB(196, 166, 255), AtmosphereDecay = RGB(110, 80, 190), Haze = 0.8 }
 local FLASHES = { 0.28, 0.72, 0.98, 1.4 } -- the lightning inside, seconds into its shot
 
+-- his moves in this world: he claws at the ground while the storm drags him off, draws his head in like a turtle and looks out again, goes
+-- over backwards through the air, and is bounced off his seat by the strike (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.stormClawL = { Root = K(-60), RootDrop = V(0.18), Waist = K(-8, 12), Neck = K(54), LArm = K(126, 0, -8), RArm = K(58, 0, 12), LElbow = K(4), RElbow = K(20), LLeg = K(0, 0, -10), RLeg = K(74, 0, 10), LKnee = K(-14), RKnee = K(-84) }
+BodyPose.POSES.stormClawR = { Root = K(-60), RootDrop = V(0.18), Waist = K(-8, -12), Neck = K(54), LArm = K(58, 0, -12), RArm = K(126, 0, 8), LElbow = K(20), RElbow = K(4), LLeg = K(74, 0, -10), RLeg = K(0, 0, 10), LKnee = K(-84), RKnee = K(-14) }
+BodyPose.POSES.stormShell = { RootDrop = V(0.14), Waist = K(-24), Neck = K(-22), LArm = K(40, 0, -8), RArm = K(40, 0, 8), LElbow = K(134), RElbow = K(134), LLeg = K(52, 0, 4), RLeg = K(52, 0, -4), LKnee = K(-84), RKnee = K(-84) }
+BodyPose.POSES.stormFly = { Waist = K(18, 14), Neck = K(18, 0, 16), LArm = K(156, 0, -38), RArm = K(28, 0, 82), LElbow = K(8), RElbow = K(38), LLeg = K(66, 0, -28), RLeg = K(-12, 0, 32), LKnee = K(-12), RKnee = K(-82) }
+BodyPose.POSES.stormFlyBack = { Waist = K(18, -14), Neck = K(18, 0, -16), LArm = K(28, 0, -82), RArm = K(156, 0, 38), LElbow = K(38), RElbow = K(8), LLeg = K(-12, 0, -32), RLeg = K(66, 0, 28), LKnee = K(-82), RKnee = K(-12) }
+BodyPose.POSES.stormSat = { Root = K(16), RootDrop = V(1), Waist = K(-16), Neck = K(-10), LArm = K(-24, 0, -34), RArm = K(-24, 0, 34), LElbow = K(6), RElbow = K(6), LLeg = K(78, 0, -26), RLeg = K(78, 0, 26), LKnee = K(-12), RKnee = K(-12) }
+BodyPose.POSES.stormFlung = { Root = K(20), RootDrop = V(0.34), Waist = K(14), Neck = K(16), LArm = K(130, 0, -62), RArm = K(116, 0, 66), LElbow = K(16), RElbow = K(24), LLeg = K(84, 0, -26), RLeg = K(56, 0, 24), LKnee = K(-26), RKnee = K(-58) }
+BodyPose.REACTIONS.stormClaw = { Loop = 1, { "stormClawL", 0.24, "out", Hold = 0.06 }, { "stormClawR", 0.24, "out", Hold = 0.06 } }
+BodyPose.REACTIONS.stormTurtle = { Loop = 1, { "stormShell", 0.16, "out" }, { "stormShell", 0.14, Add = { Waist = K(-6), Neck = K(-6) } } }
+BodyPose.REACTIONS.stormPeep = { { "stormShell", 0.26, "out", Hold = 0.06, Add = { Waist = K(18), Neck = K(36), LArm = K(-20), RArm = K(-20) } }, { "stormShell", 0.14, "out", Hold = 0.08, Add = { Waist = K(18, 8), Neck = K(30, 34), LArm = K(-20), RArm = K(-20) } }, { "stormShell", 0.18, "out", Add = { Waist = K(18, -8), Neck = K(30, -34), LArm = K(-20), RArm = K(-20) } } }
+BodyPose.REACTIONS.stormFlip = { Loop = 6, { "stormFly", 0.1, "out", Hop = 0.2 }, { "stormFlyBack", 0.5, Hop = 2.6, Add = { Root = K(360) } }, { "stormSat", 0.001 }, { "stormSat", 0.18, Hop = 0.4 }, { "stormSat", 0.2, Add = { Neck = K(6, 0, 20), Waist = K(0, 0, 6) } },
+	{ "stormSat", 0.3, Add = { Neck = K(14, 0, -6) } }, { "stormSat", 0.3, Add = { Neck = K(4, 0, -22), Waist = K(0, 0, -6) } }, { "stormSat", 0.3, Add = { Neck = K(-8, 0, 4) } }, { "stormSat", 0.3, Add = { Neck = K(6, 0, 20), Waist = K(0, 0, 6) } } }
+BodyPose.REACTIONS.stormJolt = { { "stormFlung", 0.42, "out", Hop = 1.7 }, { "stormSat", 0.06, "in" }, { "stormSat", 0.2, Hop = 0.35, Add = { Neck = K(20) } }, { "stormSat", 0.2, Add = { Neck = K(18) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -85,7 +105,7 @@ function World.Prepare(env: any)
 end
 
 function World.Film(env: any, short: boolean)
-	local A, P = env.Marks.Avatar, env.Marks.Pet
+	local P = env.Marks.Pet
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 23, 1, 35, 0.44)
 	local h1 = Kit.Hero(env, 9, 3, 35, 0.5)
@@ -95,12 +115,10 @@ function World.Film(env: any, short: boolean)
 	local f1 = Kit.Face(env, V(4.2, -0.4, -6), 68, 0.98)
 	local x = env.Either(1, -1)
 	local cues: { any } = {
-		{ "grow", 0, Act = { env.Either("shieldFace", "brace2"), 0.2 }, Gaze = function()
-			return if (r.now or 0) < 1 then env.Cloud.Core() else V(12, 40, -86)
-		end, Do = function()
+		{ "grow", 0, Act = { "stormClaw", 0.25 }, Gaze = false, Do = function()
 			env.Plain.Rain(1)
+			env.Face("wince")
 			env.Wings("fold")
-			env.AvatarAt(CFrame.lookAt(A, V(EYE.X, 0, EYE.Z)))
 			env.Tremble(0.7)
 		end, Light = { GLOOM, 1.2 }, Sfx = "WhooshLow" },
 		{ "grow", 0, Sfx = "TornadoLoop", Opts = { FadeIn = 1.4 } },
@@ -134,7 +152,7 @@ function World.Film(env: any, short: boolean)
 			end
 		end },
 		{ "inside", 0.95, Sfx = "MonsterBreath", Opts = { Volume = 0.6, Pitch = 1.3 } },
-		{ "cling", -0.04, Act = { "hush", 0 }, Do = function()
+		{ "cling", -0.04, Act = { "stormTurtle", 0 }, Gaze = false, Do = function()
 			env.Wings("fold", true) -- or they stand before the face
 		end },
 		{ "cling", 0, Sfx = "ClothRush", Do = function()
@@ -142,10 +160,10 @@ function World.Film(env: any, short: boolean)
 			env.Face("wince")
 		end },
 		{ "cling", 0.1, Sfx = "RiserLong", Land = { "tear", 1.0 } },
-		{ "cling", 0.55, Act = { env.Either("mouthCovered", "awe"), 0.35 }, Do = function()
+		{ "cling", 0.55, Act = { "stormPeep", 0.25 }, Do = function()
 			env.Face("awe")
 		end },
-		{ "tear", 0, Sfx = "HitGlass", Shake = { 1.2, 0.5 }, Do = function()
+		{ "tear", 0, Act = { "stormTurtle", 0.16 }, Gaze = V(12, 40, -86), Sfx = "HitGlass", Shake = { 1.2, 0.5 }, Do = function()
 			if r.twin then
 				env.PetShow(true, r.twin)
 			end
@@ -155,9 +173,8 @@ function World.Film(env: any, short: boolean)
 		{ "tear", 1.2, Sfx = "HitBraam", Shake = { 3.4, 1.4 }, Do = function()
 			env.Plain.Rain(0)
 			env.Sfx("TornadoLoop", { Stop = true })
-			env.Wings("open")
 			env.Tremble(0)
-		end, Act = { "gustHit", 0.1 }, Sky = Takes.Sky(env, "Thunder"), Light = { Takes.Light(env, AFTER), 0.9 } },
+		end, Act = { if env.Calm then "stormJolt" else "stormFlip", 0.1 }, Gaze = false, Sky = Takes.Sky(env, "Thunder"), Light = { Takes.Light(env, AFTER), 0.9 } },
 		{ "tear", 1.2, Sfx = "HitThunder1", Loose = true, Flash = { LILAC, 0.75 }, Do = function()
 			set:Fire("Rip", EYE + V(0, 95, 0), nil, 1)
 			env.Punch(0.14)
@@ -167,7 +184,7 @@ function World.Film(env: any, short: boolean)
 			if r.twin then
 				env.PetShow(false, r.twin)
 			end
-		end, Act = { env.Either("handsOnHead", "pointAtIt"), 0.3 } },
+		end },
 		{ "strike", 0, Do = function()
 			env.PetShow(true)
 			env.PetAir(true)
@@ -180,7 +197,7 @@ function World.Film(env: any, short: boolean)
 		end },
 		{ "strike", 0.42, Do = function()
 			env.PetAir(false)
-		end, Act = { "startleJump", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.7 } },
+		end, Act = { "stormJolt", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.7 } },
 		{ "strike", 0.42, Loose = true, Sfx = "HitThunder2", Flash = { LILAC, 0.28 }, Do = function()
 			local at = env.At(P + V(0, 0.3, 0))
 			set:Fire("Strike", CFrame.new(P + V(0, 0.4, 0)), VIOLET, 1.2)
@@ -203,11 +220,11 @@ function World.Film(env: any, short: boolean)
 		Exits = Exits,
 		Arrive = { "strike" },
 		Shots = {
-			grow = { Mm = { 30, 22 }, Hand = 0.7, Roll = { 0, -4 }, Cam = { V(-12.5, 1.4, 12), V(-14.5, 1.8, 15), V(-17, 2.4, 21) }, Look = { V(0, 3, -8), V(11, 34, -86), V(12, 56, -88) } },
+			grow = { Mm = { 30, 22 }, Hand = 0.7, Roll = { 0, -4 }, Cam = { V(-12.5, 1.4, 12), V(-14.5, 1.8, 15), V(-17, 2.4, 21) }, Look = { V(-2, 3, -8), V(8, 22, -86), V(12, 52, -88) } },
 			tower = { Mm = 20, Hand = 0.35, Roll = { 4 * x, -3 * x }, Cam = if x > 0 then { V(-30, 2.6, 52), V(-23, 3.2, 70), V(-12, 4, 90) } else { V(30, 2.6, 44), V(22, 3, 58), V(10, 3.6, 74) }, Look = { V(6, 74, -92), V(8, 92, -92) } },
 			inside = { Mm = { 24, 20 }, Hand = 0.8, Roll = { -55, 35 }, Cam = { EYE + V(1, 5, 6), EYE + V(-2, 16, 4) }, Look = { EYE + V(4, 110, -20), EYE + V(-3, 140, -26) } },
 			cling = { Mm = { 60, 68 }, Hand = 0.9, Soft = 0.35, Cam = { f0, f1 }, Look = fl },
-			tear = { Grade = { Contrast = 0.12, Saturation = 0.06, In = 0.8 }, Mm = { 26, 22 }, Hand = 0.6, Cam = { V(-15, 2, 24), V(-17, 2.6, 30), V(-18, 3.4, 40) }, Look = { V(12, 84, -88), V(8, 72, -80) } },
+			tear = { Grade = { Contrast = 0.12, Saturation = 0.06, In = 0.8 }, Mm = { 26, 22 }, Hand = 0.6, Cam = { V(-14, 1.8, 19), V(-15, 2.2, 23), V(-17, 3, 31) }, Look = { V(12, 52, -88), V(9, 33, -84), V(6, 30, -80) } },
 			strike = { Mm = 28, Hand = 0.9, Ease = "Out", Cam = { V(7.4, 1, 13), V(8.6, 1.7, 18) }, Look = { V(0, 5, -2), V(-0.8, 2.8, 0) } },
 			hero = { Mm = 35, Hand = 0.12, Ease = "Out", Cam = { h0, h1 }, Look = hl },
 			two = { Mm = 35, Hand = 0.1, Ease = "Out", Cam = { t0, t1 }, Look = tl },
@@ -368,10 +385,11 @@ function World.Step(env: any, film: any, dt: number)
 	set:Rate(r.trail, if own and w > AT.strike and w < LAND then 110 else 0)
 	Hero.Drift(env, set, r.clouds, w, Kit.smooth(w, BURST + 0.2, BURST + 1.4))
 	Hero.Run(env, set, r.spiral, w, Kit.smooth(w, land - 0.02, land + 0.4)) -- its strike lights the spiral the cyclone ground into the rock
-	-- the player leans into it and is shoved back
-	local push = 1.6 * Kit.smooth(w, 0.3, AT.tower) + 1.4 * Kit.out(w, BURST, BURST + 0.6) - 3 * Kit.smooth(w, AT.strike - 0.02, AT.strike)
+	-- the player crawls away from it, towards the lens, and is dragged back all the same; faces it, is shoved back and flung
+	local push = if w < AT.tower then 2.4 * Kit.smooth(w, 0.3, AT.tower) else 1.6 + 4.6 * Kit.out(w, BURST, BURST + 0.7) - 6.2 * Kit.smooth(w, AT.strike - 0.02, AT.strike)
+	local to = if w < AT.tower then V(-2, 0, 16) elseif w < AT.strike then V(EYE.X, 0, EYE.Z) else V(0, 0, 0)
 	local A = env.Marks.Avatar
-	env.AvatarAt(CFrame.lookAt(A, if w < AT.strike then V(EYE.X, 0, EYE.Z) else V(0, 0, 0)) * CFrame.new(0, 0, math.max(0, push)))
+	env.AvatarAt(CFrame.lookAt(A, to) * CFrame.new(0, 0, math.max(0, push)))
 
 	set:Put(r.grit, CFrame.new(-26, 5, -2) * CFrame.Angles(0, 0.35, 0))
 	set:Rate(r.grit, if w > 0.4 and torn == 0 and (shot == "grow" or shot == "cling" or shot == "tear") then 46 else 0)

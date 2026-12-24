@@ -27,6 +27,28 @@ local GREEN, VIOLET = Color3.fromRGB(70, 236, 160), Color3.fromRGB(150, 84, 255)
 -- how fast the moon goes along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.42 }, { AT.moonrise, 0.1 }, { AT.face, 0.02 } }
 
+-- his moves in this world: he sways under the turning sky like a mast, tries the sea with one toe, heaves the moon up, conducts the northern
+-- lights and lets the pet down between his palms (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.moonMast = { RootDrop = V(-0.14), Root = K(0, -72), Waist = K(20), Neck = K(32), LArm = K(0, 0, -84), RArm = K(0, 0, 84), LElbow = K(4), RElbow = K(4) }
+BodyPose.POSES.moonToe = { RootDrop = V(-0.06), Waist = K(12), Neck = K(-32), LArm = K(-14, 0, -58), RArm = K(-14, 0, 58), LElbow = K(10), RElbow = K(10), LLeg = K(-4, 0, -2), RLeg = K(44, 0, 3), LKnee = K(-22), RKnee = K(-2) }
+BodyPose.POSES.moonLow = { RootDrop = V(0.5), Waist = K(-34), Neck = K(30), LArm = K(50, 0, -2), RArm = K(50, 0, 2), LElbow = K(24), RElbow = K(24), LLeg = K(94, 0, -12), RLeg = K(94, 0, 12), LKnee = K(-116), RKnee = K(-116) }
+BodyPose.POSES.moonHigh = { Waist = K(12), Neck = K(26), LArm = K(158, 0, -14), RArm = K(158, 0, 14), LElbow = K(10), RElbow = K(10), LLeg = K(6, 0, -8), RLeg = K(-8, 0, 8), LKnee = K(-10) }
+BodyPose.POSES.moonSigh = { Waist = K(10), Neck = K(12, 0, 20), LArm = K(-12, 0, -8), RArm = K(-12, 0, 8), LElbow = K(10), RElbow = K(10) }
+BodyPose.POSES.moonWand = { Waist = K(6, 0, -12), Neck = K(16, 0, 12), LArm = K(30, 0, -132), RArm = K(40, 0, 34), LElbow = K(16), RElbow = K(62), LLeg = K(0, 0, -7), RLeg = K(10, 0, 9), RKnee = K(-16) }
+BodyPose.POSES.moonHold = { RootDrop = V(-0.08), Waist = K(-8), Neck = K(4), LArm = K(38, 0, -20), RArm = K(38, 0, 20), LElbow = K(28), RElbow = K(28), LLeg = K(12, 0, -5), RLeg = K(-8, 0, 5), LKnee = K(-20), RKnee = K(-8) }
+BodyPose.POSES.moonPalms = { Waist = K(16), Neck = K(20), LArm = K(144, 0, -12), RArm = K(144, 0, 12), LElbow = K(6), RElbow = K(6), LLeg = K(8, 0, -6), RLeg = K(-10, 0, 6), LKnee = K(-12), RKnee = K(-4) }
+BodyPose.POSES.moonDown = { RootDrop = V(0.34), Waist = K(-30), Neck = K(18), LArm = K(56, 0, -2), RArm = K(56, 0, 2), LElbow = K(4), RElbow = K(4), LLeg = K(-10, 0, -8), RLeg = K(82, 0, 8), LKnee = K(-68), RKnee = K(-86) }
+BodyPose.REACTIONS.moonSway = { Loop = 1, { "moonMast", 0.62, Add = { Root = K(0, 0, 21), LLeg = K(0, 0, -19), RLeg = K(0, 0, 22) } }, { "moonMast", 0.62, Add = { Root = K(0, 0, -21), LLeg = K(0, 0, -22), RLeg = K(0, 0, 19) } } }
+BodyPose.REACTIONS.moonDip = { Loop = 1, { "moonToe", 0.4 }, { "moonToe", 0.18, Add = { RLeg = K(-9) } }, { "moonToe", 0.1, "out", Hold = 0.25, Add = { RLeg = K(40), RKnee = K(-84), LArm = K(0, 0, -26), RArm = K(0, 0, 26) } } }
+BodyPose.REACTIONS.moonHeave = { { "moonLow", 0.3, "out" }, { "moonHigh", 1.5 }, { "moonHigh", 0.3, Add = { LArm = K(8), RArm = K(8), Waist = K(4) } } }
+BodyPose.REACTIONS.moonCalm = { Loop = 2, { "moonSigh", 0.5, "out" }, { "moonSigh", 0.7, Add = { Waist = K(-9), Neck = K(-6), LArm = K(6), RArm = K(6) } }, { "moonSigh", 0.7 } }
+BodyPose.REACTIONS.moonConduct = { Loop = 1, { "moonWand", 0.5 }, { "moonWand", 0.5, Add = { Waist = K(0, 0, 24), Neck = K(0, 0, -24), LArm = K(10, 0, 98), RArm = K(-10, 0, 98), LElbow = K(46), RElbow = K(-46) } } }
+BodyPose.REACTIONS.moonLower = { { "moonPalms", 0.3, "out" }, { "moonDown", 1.35 }, { "moonDown", 0.4, Add = { LArm = K(-8, 0, -12), RArm = K(-8, 0, 12) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 function World.Prepare(env: any)
@@ -109,11 +131,11 @@ function World.Film(env: any, short: boolean)
 		Bed = "BedSky",
 		Music = { "CueCalm", "descend", 0.55 },
 		Shots = {
-			wheel = { Cam = { A + V(5, 1.2, 16), A + V(8, 1.4, 20) }, Look = { V(-10, 34, -90), V(-10, 88, -190) }, Mm = { 24, 18 }, Hand = 0.15, Roll = { -4, 5 } },
+			wheel = { Cam = { A + V(5, 1.2, 16), A + V(8, 1.4, 20) }, Look = { V(-10, 25, -90), V(-10, 72, -190) }, Mm = { 24, 18 }, Hand = 0.15, Roll = { -4, 5 } },
 			run = { Cam = { V(9 * x, 4.4, 214), V(3 * x, 3, 58) }, Look = { V(0, 112, -200), V(-3 * x, 62, -200) }, Mm = 20, Ease = "In", Hand = 0.25 },
 			moonrise = { Cam = { A + V(16, 6, 236), A + V(4, 5, 224) }, Look = { V(-2, 62, -300), V(0, 74, -300) }, Mm = 48, Ease = "Linear" },
 			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.6, Hand = 0.1 },
-			aurora = { Cam = { A + V(2.5, 1.2, 9), V(8, 9, 70), V(18, 20, 190) }, Look = { V(-40, 420, -330), V(0, 300, -560), V(0, 176, -700) }, Mm = { 17, 20 }, Roll = { -12, 0 }, Ease = "InOut" },
+			aurora = { Cam = { A + V(2.5, 1.2, 9), V(4, 3, 34), V(18, 20, 190) }, Look = { V(-14, 44, -120), V(-4, 176, -560), V(0, 176, -700) }, Mm = { 17, 20 }, Roll = { -10, 0 }, Ease = "InOut" },
 			breath = { Cam = { C + V(13, -0.8, 23), C + V(11, -0.6, 20.5) }, Look = C + V(0, 0.6, 0), Mm = 45, Hand = 0.06 }, -- a stud over the water
 			-- the lens goes with the pet; Calm keeps one still view that holds the whole way down
 			descend = { Cam = { V(P.X + 22, 5, 44), V(P.X + 13, 3, 31) }, Look = if env.Calm then V(P.X + 4, 7.4, 0) else { petPoint, P + V(0, env.PetSize.Y * 0.6, 0) }, Mm = if env.Calm then 38 else { 50, 36 }, Hand = 0.1 },
@@ -124,8 +146,9 @@ function World.Film(env: any, short: boolean)
 		Slow = { { "descend", 0.55, Speed = 0.3, For = 1.4, In = 0.2, Out = 0.12 } },
 		Cues = {
 			{ "wheel", 0, Sky = "Trails" }, -- the storm still hides it
-			{ "wheel", 0, Sfx = "TimeStop", Opts = { Volume = 0.8 }, Act = { "lookBackGust", 0.4 }, Gaze = V(0, 200, -200), Do = function()
-				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.3))) -- side on to the lens: his own wings trail out of the picture
+			{ "wheel", 0, Sfx = "TimeStop", Opts = { Volume = 0.8 }, Act = { "moonSway", 0.4 }, Gaze = false, Do = function()
+				env.Face("awe")
+				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.3))) -- (his move turns him to the lens)
 			end },
 			{ "wheel", 0.35, Sfx = "HitSub", Shake = { 0.8, 0.8 }, Flash = { SILVER, 0.4 }, Do = function()
 				env.Plain.Rain(0)
@@ -133,25 +156,30 @@ function World.Film(env: any, short: boolean)
 			{ "wheel", 0.35, Light = { { Brightness = 1.1, Ambient = Color3.fromRGB(74, 86, 150), OutdoorAmbient = Color3.fromRGB(96, 112, 190), AtmosphereDensity = 0.06 }, 0.9 } },
 			{ "wheel", 0.5, Sfx = "WhooshLow" },
 			{ "wheel", 1.5, Sfx = "SparkleRise" },
-			{ "run", 0, Sfx = "WhooshFast", Act = { "stand", 0.3 }, Do = function()
+			{ "run", 0, Sfx = "WhooshFast", Act = { "moonDip", 0.3 }, Do = function()
 				Kit.OpenView(env, 100)
 			end },
 			{ "run", 0.5, Sfx = "WhooshLow" },
 			{ "moonrise", 0, Ahead = 0.2, Sky = "Night" },
-			{ "moonrise", 0, Sfx = "ChoirSwell", Do = function()
+			{ "moonrise", 0, Act = { "moonHeave", 0.3 }, Sfx = "ChoirSwell", Do = function()
 				env.Plain.Show(false)
 				Kit.TurnSky(CFrame.new())
 				r.flood = true
 			end },
 			{ "moonrise", 0.1, Light = { { Brightness = 1.4, Ambient = Color3.fromRGB(104, 118, 184), OutdoorAmbient = Color3.fromRGB(138, 156, 232), AtmosphereDensity = 0.05 }, 0.5 } },
-			{ "face", 0, Act = { env.Either("gasp", "awe"), 0.5 }, Gaze = V(-10, 60, -200), Do = function()
+			{ "face", 0, Act = { "moonCalm", 0.4 }, Gaze = V(-10, 60, -200), Do = function()
+				env.Face("awe")
 				env.AvatarAt(CFrame.lookAt(A, A + V(0.35, 0, -1)))
+			end },
+			{ "aurora", 0, Act = { "moonConduct", 0.4 }, Gaze = false, Do = function()
+				env.Face("awe")
+				env.AvatarAt(CFrame.lookAt(A, A + V(0.4, 0, 1))) -- to the lens, like a conductor seen from the orchestra
 			end },
 			{ "aurora", 0.1, Sfx = "HarpGliss" },
 			{ "aurora", 0.2, Sfx = "WhooshBig", Opts = { Volume = 0.6 } },
 			{ "breath", 0.02, Sfx = "Hush", Opts = { For = 0.78, To = 0.03 } }, -- the held breath, with one drop on the water in it
 			{ "breath", 0.3, Sfx = "CrystalRing", Opts = { Volume = 0.25, Speed = 1.2, Over = true } },
-			{ "breath", 0.05, Do = function()
+			{ "breath", 0.05, Act = { "moonHold", 0.3 }, Do = function()
 				env.Cloud.Show(SILVER, 1.4)
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.35)))
 			end },
@@ -164,7 +192,8 @@ function World.Film(env: any, short: boolean)
 				env.PetShow(true)
 				env.PetAir(true)
 				env.PetPose("lean", 3)
-			end, Act = { env.Either("openArms", "adoreIt"), 0.4 }, Gaze = function()
+				env.Face("awe")
+			end, Act = { "moonLower", 0.3 }, Gaze = function()
 				return r.petAt
 			end, Sfx = "HarpGliss" },
 			{ "descend", 0.55, Sfx = "ChoirHit", Opts = { Volume = 0.8 } },

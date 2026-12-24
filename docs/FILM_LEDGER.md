@@ -81,7 +81,7 @@ Before you build a film or a version, read this list: nothing in your line may b
 
 ## The thirteen worlds
 
-What opens behind the storm cloud, by the pet's rarity (`Pets/RevealWorlds`). Every world has its own hero: no body move of his is used in two of them, none of the old ones (hands on the head, hands before the mouth, a jump of fright, arms before the face, open arms) is left. The moves stand at the top of each world's file.
+What opens behind the storm cloud, by the pet's rarity (`Pets/RevealWorlds`). Every world has its own hero: no body move of his is used in two of them, none of the old ones (hands on the head, hands before the mouth, a jump of fright, arms before the face, open arms) is left. The moves stand at the top of each world's file. In the last two shots, with name, number and card, `Takes` has him.
 
 | World | First picture | The lens | What he does, the peak | Last thing |
 |---|---|---|---|---|

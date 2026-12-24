@@ -36,6 +36,35 @@ local TOTAL = { ClockTime = 12, Brightness = 0.6, Ambient = RGB(70, 22, 24), Out
 local NIGHT = { ClockTime = 12, Brightness = 0.6, Ambient = RGB(70, 22, 24), OutdoorAmbient = RGB(118, 36, 34), AtmosphereDensity = 0.24, AtmosphereColor = RGB(150, 36, 30), AtmosphereDecay = RGB(90, 14, 18), Haze = 1.2, Glare = 0 }
 local EMBER = { Brightness = 1.35, Ambient = RGB(118, 70, 66), OutdoorAmbient = RGB(168, 98, 86) }
 
+-- his moves in this world: he expects a bang, gets sunshine and sits down in it with one foot wagging, scrambles up as it goes out, hops on the
+-- hot cracks, runs from the wings of fire, and comes out of his hiding place like a meerkat (the signs of the angles: Flight/BodyPose)
+local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
+local function K(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0) * math.rad(1)
+end
+BodyPose.POSES.sunWince = { RootDrop = V(-0.09), Waist = K(4, -26, -12), Neck = K(-18, -30, -10), LArm = K(70, 0, 24), RArm = K(20, 0, 30), LElbow = K(74), RElbow = K(60), LLeg = K(58, 0, 14), RLeg = K(14, 0, 10), LKnee = K(-80), RKnee = K(-40) }
+BodyPose.POSES.sunSeat = { Root = K(30), RootDrop = V(0.98), Waist = K(4), Neck = K(4), LArm = K(-62, 0, -18), RArm = K(-62, 0, 18), LElbow = K(4), RElbow = K(4), LLeg = K(88, 0, 4), RLeg = K(92, 0, -8), LKnee = K(-48), RKnee = K(-22) }
+BodyPose.POSES.sunRise = { Root = K(-14), RootDrop = V(0.37), Waist = K(-10), Neck = K(34), LArm = K(-10, 0, -40), RArm = K(44, 0, 10), LElbow = K(30), RElbow = K(16), LLeg = K(92, 0, -10), RLeg = K(-6, 0, 10), LKnee = K(-100), RKnee = K(-70) }
+BodyPose.POSES.sunShrink = { RootDrop = V(0.62), Waist = K(-30), Neck = K(34), LArm = K(72, 0, 16), RArm = K(72, 0, -16), LElbow = K(48), RElbow = K(48), LLeg = K(112, 0, -8), RLeg = K(112, 0, 8), LKnee = K(-138), RKnee = K(-138) }
+BodyPose.POSES.fireHopL = { Waist = K(-8, 0, 12), Neck = K(-22), LArm = K(20, 0, -112), RArm = K(20, 0, 64), LElbow = K(30), RElbow = K(30), LLeg = K(92, 0, -12), RLeg = K(6, 0, 4), LKnee = K(-104), RKnee = K(-14) }
+BodyPose.POSES.fireHopR = { Waist = K(-8, 0, -12), Neck = K(-22), LArm = K(20, 0, -64), RArm = K(20, 0, 112), LElbow = K(30), RElbow = K(30), LLeg = K(6, 0, -4), RLeg = K(92, 0, 12), LKnee = K(-14), RKnee = K(-104) }
+BodyPose.POSES.fireStiff = { Waist = K(8), Neck = K(-10), LArm = K(16, 0, 6), RArm = K(16, 0, -6), LElbow = K(70), RElbow = K(70), LLeg = K(10, 0, 3), RLeg = K(-10, 0, -3), LKnee = K(-14), RKnee = K(-10) }
+BodyPose.POSES.fireSlack = { RootDrop = V(-0.09), Waist = K(24), Neck = K(26), LArm = K(-26, 0, -14), RArm = K(-26, 0, 14), LElbow = K(4), RElbow = K(4), LLeg = K(20, 0, -10), RLeg = K(16, 0, 10), LKnee = K(-46), RKnee = K(-42) }
+BodyPose.POSES.fireRunL = { RootDrop = V(0.35), Root = K(-10), Waist = K(-6, 8), Neck = K(8), LArm = K(158, 0, -44), RArm = K(120, 0, 52), LElbow = K(20), RElbow = K(50), LLeg = K(80), RLeg = K(-30), LKnee = K(-74), RKnee = K(-46) }
+BodyPose.POSES.fireRunR = { RootDrop = V(0.35), Root = K(-10), Waist = K(-6, -8), Neck = K(8), LArm = K(120, 0, -52), RArm = K(158, 0, 44), LElbow = K(50), RElbow = K(20), LLeg = K(-30), RLeg = K(80), LKnee = K(-46), RKnee = K(-74) }
+BodyPose.POSES.fireFlat = { Root = K(-88), RootDrop = V(0.83), Waist = K(4), Neck = K(6), LArm = K(150, 0, -40), RArm = K(150, 0, 40), LElbow = K(96), RElbow = K(96), LLeg = K(-2, 0, -14), RLeg = K(-2, 0, 14), LKnee = K(-6), RKnee = K(-6) }
+BodyPose.POSES.fireHide = { Root = K(-62), RootDrop = V(0.55), Waist = K(-26), Neck = K(-30), LArm = K(150, 0, -34), RArm = K(150, 0, 34), LElbow = K(104), RElbow = K(104), LLeg = K(98, 0, -8), RLeg = K(98, 0, 8), LKnee = K(-128), RKnee = K(-128) }
+BodyPose.POSES.fireMeerkat = { RootDrop = V(0.43), Waist = K(10), Neck = K(18), LArm = K(38, 0, 22), RArm = K(38, 0, -22), LElbow = K(96), RElbow = K(96), LLeg = K(-2, 0, -8), RLeg = K(-2, 0, 8), LKnee = K(-92), RKnee = K(-92) }
+BodyPose.REACTIONS.sunBask = { Loop = 3, { "sunSeat", 0.26, "in", Move = V(0, 0, 0.8) }, { "sunSeat", 0.18, Hop = 0.3, Move = V(0, 0, 0.8) }, { "sunSeat", 0.22, Move = V(0, 0, 0.8), Add = { RLeg = K(0, 0, 16), Neck = K(0, 0, 5) } }, { "sunSeat", 0.22, Move = V(0, 0, 0.8), Add = { Neck = K(0, 0, -5) } } }
+BodyPose.REACTIONS.sunGone = { { "sunSeat", 0.12, "out", Move = V(0, 0, 0.8), Add = { Root = K(-24), Neck = K(26) } }, { "sunRise", 0.3, "out", Hold = 0.1, Move = V(0, 0, 0.4) }, { "fireSlack", 0.4 } }
+BodyPose.REACTIONS.sunSmall = { { "sunShrink", 0.5, "out" } }
+BodyPose.REACTIONS.fireHop = { Loop = 1, { "fireHopL", 0.14, Hop = 0.34 }, { "fireHopR", 0.14, Hop = 0.34 } }
+BodyPose.REACTIONS.fireGlance = { { "fireStiff", 0.1, "out" }, { "fireStiff", 0.09, "out", Hold = 0.09, Add = { Neck = K(0, 34) } }, { "fireStiff", 0.12, "out", Hold = 0.08, Add = { Neck = K(0, -34) } } }
+BodyPose.REACTIONS.fireFlee = { Loop = 2, { "sunWince", 0.12, "out", Hop = 0.4 }, { "fireRunL", 0.14, Hop = 0.12 }, { "fireRunR", 0.14, Hop = 0.12 } }
+BodyPose.REACTIONS.fireDive = { { "fireFlat", 0.3, "out", Hop = 0.8, Add = { LElbow = K(-90), RElbow = K(-90) } }, { "fireFlat", 0.16 } }
+BodyPose.REACTIONS.fireBounce = { { "fireHide", 0.26, "out", Hop = 0.7 }, { "fireHide", 0.14, Hop = 0.15 } }
+BodyPose.REACTIONS.fireUp = { { "fireMeerkat", 0.16, "over", Hold = 0.2 }, { "fireMeerkat", 0.12, "out", Add = { Neck = K(0, 0, 14) } } }
+
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
 -- one wing: an arm of fire from the shoulder (0) over the elbow to the wrist (1), and the plumes on it, from the tip inward:
@@ -100,7 +129,7 @@ function World.Prepare(env: any)
 end
 
 function World.Film(env: any, short: boolean)
-	local A, C, P = env.Marks.Avatar, env.Marks.Cloud, env.Marks.Pet
+	local P = env.Marks.Pet
 	local set, r, S = env.Rare.set, env.Rare, env.Set
 	local h0, hl = Kit.Hero(env, 15, -1, 26, 0.42)
 	local h1 = Kit.Hero(env, 4, 0.5, 26, 0.5)
@@ -115,12 +144,12 @@ function World.Film(env: any, short: boolean)
 	return PLAN:Film(env, short, {
 		Cards = "hero",
 		Shots = {
-			calm = { Grade = { Contrast = 0.06, Saturation = 0.04, In = 0.9 }, Mm = { 40, 30 }, Hand = 0.15, Ease = "InOut", Cam = { V(5.5, 2.2, 14), V(4.5, 3, 20) }, Look = { V(-2.4, 2.8, 0), V(-1.6, 5.4, -10) } },
+			calm = { Grade = { Contrast = 0.06, Saturation = 0.04, In = 0.9 }, Mm = { 40, 30 }, Hand = 0.15, Ease = "InOut", Cam = { V(5.5, 2.2, 14), V(4.5, 3, 20) }, Look = { V(-3.2, 2.8, 0), V(-3.4, 4.6, -10) } },
 			eclipse = { Mm = { 24, 21 }, Hand = 0.3, Cam = { V(-14, 1.6, 18), V(-13, 1.9, 22), V(-12, 2.4, 29) }, Look = { V(-2, 74, -200), V(0, 86, -200) } },
-			corona = { Mm = 23, Hand = 0.25, Cam = { V(15, 1.8, 28), V(6, 2.5, 30) }, Look = { V(-6, 32, -80), V(-2, 42, -90) } },
+			corona = { Mm = 23, Hand = 0.25, Cam = { V(15, 1.8, 28), V(6, 2.5, 30) }, Look = { V(-19, 31, -80), V(-13, 40, -90) } },
 			face = { Mm = { 66, 78 }, Hand = 0.3, Soft = 0.4, Cam = { f0, f1 }, Look = fl },
 			descend = { Mm = { 28, 38 }, Hand = 0.2, Cam = { V(-15.6, 1.5, 19), V(-14.4, 1.8, 16) }, Look = { V(4, 146, -300), V(2, 60, -236) } },
-			wings = { Mm = { 32, 20 }, Hand = 0.35, Cam = { V(3, 5.5, 22), V(2, 9, 35), V(0, 15, 54) }, Look = { V(0, 52, -236), V(0, 54, -236), V(0, 80, -236) } },
+			wings = { Mm = { 32, 20 }, Hand = 0.35, Cam = { V(3, 4, 22), V(2, 5, 35), V(0, 8, 54) }, Look = { V(0, 50, -236), V(0, 54, -236), V(0, 72, -236) } },
 			tiny = { Mm = 20, Hand = 0.15, Cam = if x > 0 then { V(-30, 20, 118), V(-44, 30, 160) } else { V(26, 22, 112), V(10, 34, 160) }, Look = { V(0, 56, -160), V(0, 62, -200) } }, -- (a column stands further out on that side)
 			fall = { Mm = { 34, 28 }, Hand = 0.8, Soft = 0.06, Cam = { V(7.6, 1.1, 15), V(8.4, 1.6, 19) }, Look = { V(0, 9, -10), V(-0.8, 3, 0) } },
 			hero = { Mm = 26, Hand = 0.1, Ease = "Out", Cam = { h0, h1 }, Look = hl + V(0, 0.35, 0) },
@@ -128,10 +157,7 @@ function World.Film(env: any, short: boolean)
 		},
 		Slow = { { "eclipse", 1.2, Speed = 0.3, For = 0.6, In = 0.08, Out = 0.08 }, { "wings", 0.72, Speed = 0.22, For = 1.5, In = 0.14, Out = 0.08 }, { "fall", 0.5, Speed = 0.35, For = 0.35, In = 0.05, Out = 0.05 } },
 		Cues = {
-			{ "calm", 0, Act = { "hush", 0.2 }, Gaze = function()
-				return C
-			end, Do = function()
-				env.AvatarAt(CFrame.lookAt(A, V(0, 0, -6)))
+			{ "calm", 0, Act = { "sunWince", 0.1 }, Gaze = false, Do = function()
 				env.Plain.Rain(0)
 				-- the sun painted on it goes behind the camera: the one that dies is ours. (The engine shows a new sky, and its light, a
 				-- quarter of a second late: as the cloud bursts)
@@ -140,24 +166,25 @@ function World.Film(env: any, short: boolean)
 			{ "calm", 0.25, Light = { DAY, 0.9 }, Sfx = "WhooshLow", Opts = { Volume = 0.6 } },
 			{ "calm", 0.3, Do = function()
 				env.Cloud.Hide()
-			end, Act = { "awe", 0.5 }, Gaze = V(6, 6, -20) },
+			end },
+			{ "calm", 0.6, Act = { "sunBask", 0.26 }, Gaze = V(6, 9, 6) },
 			{ "calm", 0.3, Loose = true, Sfx = "RevealPop", Opts = { Volume = 0.5 }, Flash = { WHITE, 0.2 }, Do = function()
 				env.Cloud.Pop(1)
 			end },
 			{ "calm", 0.35, Sfx = "BedSky" },
-			{ "calm", 1.15, Act = { "laugh", 0.35 }, Gaze = Kit.Head(env) + V(5, 0, 8), Do = function()
+			{ "calm", 1.15, Gaze = Kit.Head(env) + V(5, 0, 8), Do = function()
 				env.Face("laugh")
 			end },
 			{ "eclipse", 0, Sfx = "RiserShort", Opts = { Land = 1.25 }, Do = function()
 				Kit.OpenView(env, 126) -- nothing stands before the sun
 			end },
-			{ "eclipse", 0.2, Gaze = SUN, Act = { env.Either("mouthCovered", "peekFingers"), 0.4 }, Sfx = "WhooshLow", Do = function()
+			{ "eclipse", 0.2, Gaze = SUN, Act = { "sunGone", 0.2 }, Sfx = "WhooshLow", Do = function()
 				env.Face("awe")
 			end },
 			{ "eclipse", 0.45, Light = { TOTAL, 0.75 } },
 			{ "eclipse", 0.6, Shake = { 0.6, 0.8 } },
 			{ "eclipse", 1, Sky = "Crimson" }, -- a quarter of a second ahead: it must be there under the flash
-			{ "eclipse", 1.25, Sfx = "HitBraam", Shake = { 3, 1.2 }, Act = { "flinch", 0.15 }, Do = function()
+			{ "eclipse", 1.25, Sfx = "HitBraam", Shake = { 3, 1.2 }, Act = { "sunSmall", 0.2 }, Do = function()
 				env.Wings("fold")
 				env.Tremble(0.6)
 			end },
@@ -172,15 +199,15 @@ function World.Film(env: any, short: boolean)
 				S.Pebbles(3)
 			end },
 			{ "corona", 0.4, Sfx = "RockDebris", Light = { NIGHT, 1.2 } },
-			{ "corona", 0.5, Act = { "lookBackGust", 0.3 }, Sfx = "EmbersLoop" },
+			{ "corona", 0.5, Act = { "fireHop", 0.2 }, Sfx = "EmbersLoop" },
 			{ "corona", 1.2, Do = function()
 				env.Wings("fold") -- out of the way of the face
 			end },
-			{ "face", 0, Act = { "hush", 0.2 }, Gaze = look, Do = function()
+			{ "face", 0, Act = { "fireGlance", 0.1 }, Gaze = false, Do = function()
 				env.Face("wince")
 				env.Tremble(0.8)
 			end, Sfx = "Heartbeat", Opts = { Volume = 0.9, Pitch = 0.7 } },
-			{ "face", 0.45, Act = { "awe", 0.3 }, Do = function()
+			{ "face", 0.45, Act = { "fireStiff", 0.35 }, Gaze = look, Do = function()
 				env.Face("awe")
 				env.Tremble(0.2)
 			end, Sfx = "Heartbeat", Opts = { Volume = 0.9, Pitch = 0.75 } },
@@ -190,7 +217,7 @@ function World.Film(env: any, short: boolean)
 				end
 				env.Wings("fold")
 				env.PetBlack(true, GOLD, r.twin) -- a thread of light round it, or it would be black on black
-			end, Act = { "awe", 0.3 }, Gaze = look, Sfx = "SpiritCall" },
+			end, Act = { "fireSlack", 0.4 }, Gaze = look, Sfx = "SpiritCall" },
 			{ "descend", 0.1, Sfx = "ChoirSwell" },
 			{ "descend", 0.6, Sfx = "RiserLong", Opts = { Land = 2.1, Volume = 0.8 } },
 			{ "wings", 0, Do = function()
@@ -198,21 +225,23 @@ function World.Film(env: any, short: boolean)
 					env.PetShow(true, r.twin)
 				end
 			end },
-			{ "wings", 0.7, Sfx = "FireWings", Light = { EMBER, 0.5 }, Shake = { 2.6, 1.1 }, Act = { env.Either("backAway", "handsOnHead"), 0.2 }, Do = function()
-				env.Wings("open")
+			{ "wings", 0.7, Sfx = "FireWings", Light = { EMBER, 0.5 }, Shake = { 2.6, 1.1 }, Act = { "fireFlee", 0.12 }, Gaze = false, Do = function()
+				env.Wings("beat")
 			end },
 			{ "wings", 0.7, Sfx = "WingUnfurl", Loose = true, Flash = { FIRE, 0.4 }, Do = function()
 				env.Punch(0.1)
 			end },
 			{ "wings", 0.72, Sfx = "HitBraam", Opts = { Volume = 0.8 } },
 			{ "wings", 1.75, Sfx = "WhooshBig", Opts = { Land = 0.3 } },
-			{ "wings", 2.05, Sfx = "WingSlam", Shake = { 3.4, 1 }, Act = { "gustHit", 0.12 } },
+			{ "wings", 2.05, Sfx = "WingSlam", Shake = { 3.4, 1 }, Act = { "fireDive", 0.2 }, Do = function()
+				env.Wings("fold")
+			end },
 			{ "wings", 2.05, Sfx = "HitBoom", Loose = true, Do = function()
 				set:Fire("Beat", CFrame.new(0, 26, -190), nil, 1)
 				S.Pebbles(4)
 				S.Wave(FIRE, 1, 260)
 			end },
-			{ "tiny", 0, Act = { "brace2", 0.3 }, Sfx = "MonsterBreath", Opts = { Volume = 0.7 } },
+			{ "tiny", 0, Sfx = "MonsterBreath", Opts = { Volume = 0.7 } },
 			{ "tiny", 1.2, Sfx = "RiserReverse", Land = { "fall", 0.72 } },
 			{ "fall", 0, Do = function()
 				if r.twin then
@@ -223,13 +252,11 @@ function World.Film(env: any, short: boolean)
 				env.PetBlack(true, GOLD) -- it dives as the black thing it was: red light would paint a blue pet green
 				env.PetPose("lean", 1)
 				env.Wings("fold")
-			end, Act = { "shieldFace", 0.15 }, Gaze = function()
-				return (r.petAt or P) + V(0, 1, 0)
-			end, Sfx = "WhooshBy" },
+			end, Act = { "fireHide", 0.1 }, Gaze = false, Sfx = "WhooshBy" },
 			{ "fall", 0.72, Do = function()
 				env.PetAir(false)
 				env.PetBlack(false)
-			end, Act = { env.Either("startleJump", "flinch"), 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.8 } },
+			end, Act = { "fireBounce", 0.1 }, Sfx = "HitCrater", Shake = { 3, 0.8 } },
 			{ "fall", 0.72, Loose = true, Sfx = "HitBoom", Flash = { RGB(255, 226, 196), 0.2 }, Do = function()
 				set:Fire("Land", P + V(0, 0.4, 0), nil, 1.2)
 				env.Stage.Shockwave(env.At(P + V(0, 0.3, 0)), FIRE, 36, 0.7)
@@ -237,7 +264,9 @@ function World.Film(env: any, short: boolean)
 				S.Pebbles(3)
 				env.Punch(0.12)
 			end },
-			{ "fall", 1.0, Act = { "awe", 0.3 }, Do = function()
+			{ "fall", 1.0, Act = { "fireUp", 0.2 }, Gaze = function()
+				return (r.petAt or P) + V(0, 1, 0)
+			end, Do = function()
 				env.Wings("fold")
 				env.PetPose("perk", 2)
 			end },
@@ -358,9 +387,14 @@ function World.Step(env: any, film: any, dt: number)
 		set:Put(r.trail, CFrame.new(at + V(0, env.PetSize.Y * 0.5, 0)))
 	end
 	set:Rate(r.trail, if w > AT.fall and w < LAND then 80 else 0)
-	-- the wingbeat shoves the player back; it is at its place again for the pet
-	local push = 2.6 * Kit.out(w, BEAT, BEAT + 0.5) * (1 - Kit.smooth(w, AT.fall - 0.02, AT.fall))
-	env.AvatarAt(CFrame.lookAt(A, if w < AT.fall then V(0, 0, -30) else V(0, 0, 0)) * CFrame.new(0, 0, push))
+	-- he runs from the wings, towards the lens, and their beat throws him flat; for the pet he is at his place again
+	local stand = CFrame.lookAt(A, if w < AT.eclipse then A + V(1, 0, 0.4) elseif w < AT.fall then V(0, 0, -30) else V(0, 0, 0))
+	if w > AT.wings + 0.7 and w < AT.fall and not env.Calm then
+		local ran = 9 * Kit.seg(w, AT.wings + 0.8, BEAT) + 4 * Kit.out(w, BEAT, BEAT + 0.35)
+		local at = A + V(0.32, 0, 0.95) * ran
+		stand = CFrame.new(at) * stand.Rotation:Lerp(CFrame.lookAt(Vector3.zero, V(0.32, 0, 0.95)), Kit.smooth(w, AT.wings + 0.7, AT.wings + 0.82))
+	end
+	env.AvatarAt(stand)
 
 	r.lamp.Light.Brightness = if shot == "face" then 2.4 + 0.5 * math.sin(w * 17) elseif w > AT.corona then 1 else 0
 	set:Put(r.lamp, CFrame.new(Kit.Head(env, 0.9) + (if shot == "face" then V(-3, 1, -5) else V(3, 1, -6))))
