@@ -12,7 +12,8 @@ pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number.
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
-event_Eclipse. All with _r or _k.
+event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
+A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
 Out, in qa/lab/: <worker>_<dev>_<case>.mp4 and its sheets _1.jpg, _2.jpg (three pictures a shot: at 10, 50 and 90 % of it). In the text:
@@ -129,11 +130,13 @@ WS = {"size": {"Stat": "WingSize", "Level": 5, "Look": 1}, "speed": {"Stat": "To
 
 def flight_of(name):
     """(kind, which, the letters after it)"""
-    m = re.fullmatch(r"(up|home)(\d)((?:_[rk])*)|(ws)_(size|speed|glide|grow2|grow3)((?:_[srk])*)|(event)_(Solar|Storm|Eclipse)((?:_[rk])*)", name)
+    name = re.sub(r"_v\d", "", name)
+    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rk])*)|(ws)_(size|speed|glide|grow2|grow3)((?:_[srk])*)|(event)_(Solar|Storm|Eclipse)((?:_[rk])*)", name)
     return [x for x in m.groups() if x is not None] if m else None
 
 
 def case_of(name):
+    name = re.sub(r"_v\d", "", name)
     if flight_of(name):
         return {"Flight": flight_of(name)}
     if reveal_of(name):
@@ -316,7 +319,7 @@ def play_fall(name, st):
 def play_flight(name, st):
     """a film of the stage Cine/FlightFilm: it tells its name (FilmName) and its shots (FilmLog) itself"""
     kind, which, more = flight_of(name)
-    where = {"home": "", "up": "", "ws": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) * CFrame.new(0, 5, -8)) task.wait(1)",
+    where = {"home": "", "up": "", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(0, 4, -11) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)", "ws": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) * CFrame.new(0, 5, -8)) task.wait(1)",
              "event": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.ReturnPoint * CFrame.new(0, 3, 0)) task.wait(1)"}[kind]
     if where:
         studio.run(where + " return 1", "Server")
@@ -330,6 +333,9 @@ def play_flight(name, st):
         studio.run((ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8"), "Server")
     elif kind == "event":
         studio.run(LP + f"p:SetAttribute('QASkyEvent', '{which}') return 1", "Client")
+    elif kind == "visit":  # walking up to the Sky Tree: 0 the first of a session, 1 to 3 the short versions
+        ask = json.dumps({"Kind": "Arrive", "Look": 2, "Short": which != "0"})
+        studio.run(LP + f"p:SetAttribute('QACineFresh', true) p:SetAttribute('QATreeVisit', {which if which != '0' else 'nil'}) p:SetAttribute('QASkyTreeFilm', nil) p:SetAttribute('QASkyTreeFilm', '{ask}') return 1", "Client")
     else:
         key, value = ("QAWorkshopFilm", {**WS[which], "Short": "_s" in more}) if kind == "ws" else ("QAFlightFilm", {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}})
         studio.run(LP + f"p:SetAttribute('{key}', nil) p:SetAttribute('{key}', '{json.dumps(value)}') return 1", "Client")
@@ -414,6 +420,8 @@ def play_reveal(name, st):
 
 
 def play(name, st):
+    way = re.search(r"_v(\d)", name)  # which of a film's versions (they take turns in the game): the film reads QAFilmWay
+    studio.run(LP + f"p:SetAttribute('QAFilmWay', {way[1] if way else 'nil'}) return 1", "Client")
     if flight_of(name):
         return play_flight(name, st)
     if reveal_of(name):
@@ -508,7 +516,7 @@ def mods():
     own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:]))
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
-    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeWays TreeFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
 
 
@@ -562,7 +570,7 @@ def mark(clip, line, sheet=None):
         C.shot_sheet(clip, line, sheet, t0)
 
 
-ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
+ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|visit)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
 
 
 def cuts(clip):
