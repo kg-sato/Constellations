@@ -2,6 +2,7 @@
 job; the film module on disk and its newest models go into the running game, the film plays, a clip and contact sheets come out.
     python tools/film_lab.py <worker> <case ...> [dev=pc_16x9|phone_20x9|ipad_4x3|...] [mod=SetsX[,SetsY]] [pack=X[,Y]] [fresh]
     python tools/film_lab.py rainbow 2 2_s                    the whole film of tier 2's wings, then its short cut
+    python tools/film_lab.py near land3 land4_k               the arrival in section 3, and in 4 with a skip (Cine/ArrivalsNear, ArrivalsFar)
 case: a wing tier (2 .. 12); _s = the short cut, _r = Reduced Motion, _k = a click 3 s in skips it; or any case of tools/cine_clip.py.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
@@ -56,7 +57,18 @@ end
 return 'NOT loaded'"""
 
 
+GATES = {2: 450, 3: 975, 4: 1575, 5: 2325, 6: 3150, 7: 4050, 8: 5100, 9: 6250, 10: 7500, 11: 8850, 12: 10300}  # ZonesConfig StartS
+SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 400, 11: 470, 12: 560}  # about what a player has who gets there first
+
+
+def land_of(name):
+    m = re.fullmatch(r"land(\d+)(_k)?", name)
+    return int(m[1]) if m and int(m[1]) in GATES else None
+
+
 def case_of(name):
+    if land_of(name):
+        return {"Land": land_of(name)}
     m = re.fullmatch(r"(\d+)(_[srk])?", name)
     if m:
         return {"Kind": "Wings", "Data": {"Tier": int(m[1]), "Short": m[2] == "_s"}}
@@ -115,7 +127,51 @@ def begin():
     return st
 
 
+def play_land(name, st):
+    """an arrival: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
+    z = land_of(name)
+    studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {z - 1}) "
+               "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
+               f"{GATES[z]} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
+    studio.run(LP + "workspace:SetAttribute('QAHorizons', true) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1", "Client")
+    review_play.front()
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    studio.run(C.PERF, "Client")
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRun', '{GATES[z] - int(1.3 * SPEEDS[z])}:{SPEEDS[z]}:{random.randrange(60, 120)}') return 1", "Server")
+    t0, t1, skip = time.time(), None, name.endswith("_k")
+    while time.time() - t0 < 25:
+        on = "<Horizon" in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
+        if on and not t1:
+            t1 = time.time()
+        elif t1 and not on:
+            break
+        if t1 and skip and time.time() - t1 > 1.6:
+            skip = False
+            x, y = studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X / 2, v.Y * 0.4)", "Client").split()[-2:]
+            studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(x), "y": int(y)}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+            print("  clicked to skip", name, flush=True)
+        time.sleep(0.2)
+    time.sleep(0.6)
+    raw = C.last(LP + "local f, o = workspace:FindFirstChild('ClientFlightFilm'), {} for _, c in if f then f:GetChildren() else {} do if not c:FindFirstChildWhichIsA('ParticleEmitter', true) then table.insert(o, c.Name) end end "
+                 "return string.format('%s | camera %s | things left: %s', tostring(p:GetAttribute('FilmLog')), workspace.CurrentCamera.CameraType.Name, table.concat(o, ' '))")
+    perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    studio.run("game:GetService('ServerStorage'):SetAttribute('TestRun', '') local p = game:GetService('Players'):GetPlayers()[1] for _ = 1, 40 do if p:GetAttribute('ActiveState') == 'Hub' then break end task.wait(0.2) end return 1", "Server")
+    print("CASE", name, "began" if t1 else "DID NOT BEGIN", raw, "\n ", perf[:1200], flush=True)
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if not m:
+        print("NO VIDEO", r[-300:])
+        return None
+    clip = OUT / f"{ARGS[0]}_{DEV}_{name}.mp4"
+    shutil.copyfile(m[1].replace("\\\\", "\\"), clip)
+    lengths = re.findall(r"\b\d+ (\d+\.\d\d)\b", raw.split("| shots", 1)[-1].split(" | camera")[0])
+    return [str(clip), "[" + " ".join(lengths) + "]", str(clip.with_suffix(".jpg"))]
+
+
 def play(name, st):
+    if land_of(name):
+        return play_land(name, st)
     q = json.dumps(case_of(name))
     studio.run(LP + "p:SetAttribute('QACineFresh', true) return 1", "Client")
     if name.endswith("_r"):
@@ -196,7 +252,7 @@ def tiers():
 
 
 def mods():
-    own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if (CINE / f"{m}.luau").exists()]
 
 
@@ -235,15 +291,32 @@ def outside():
     code = subprocess.run([sys.executable, "tools/studio_lock.py", f"lab-{ARGS[0]}", "--", sys.executable, "tools/film_lab.py", "--in", *ARGS], cwd=ROOT).returncode
     for clip, line, sheet in json.loads((OUT / f"{ARGS[0]}_todo.json").read_text()) if code == 0 else []:
         if line:
-            C.shot_sheet(pathlib.Path(clip), line, pathlib.Path(sheet))
+            C.shot_sheet(pathlib.Path(clip), line, pathlib.Path(sheet), cuts(pathlib.Path(clip)) if "_land" in clip else None)
         else:
             print("the film printed no line of its own: look at", clip)
     raise SystemExit(code)
 
 
+def cuts(clip):
+    """the second an arrival begins: where the lengths of its shots fit the jumps in the picture best"""
+    import numpy as np
+    todo = OUT / f"{clip.name.split('_')[0]}_todo.json"
+    line = next((v[1] for v in json.loads(todo.read_text()) if pathlib.Path(v[0]).name == clip.name), "") if todo.exists() else ""
+    lengths = [float(x) for x in re.findall(r"[\d.]+", line)]
+    raw = subprocess.run([C.FFMPEG, "-loglevel", "error", "-i", str(clip), "-vf", "fps=30,scale=64:36,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    f = np.frombuffer(raw, np.uint8)
+    f = f[: len(f) // 2304 * 2304].reshape(-1, 36, 64)[:, 5:31].astype(float)
+    d = np.abs(np.diff(f, axis=0)).mean(axis=(1, 2))
+    at = np.cumsum(lengths)[:-1]
+    if not len(at):
+        return None
+    fit = lambda k: sum(max(d[max(int(k + a * 30) - 1, 0):int(k + a * 30) + 2], default=0) for a in at)
+    return max(range(36, max(len(d) - int(sum(lengths) * 30), 37) + 15), key=fit) / 30  # the run itself begins 1.3 s before the gate
+
+
 def still(clip, seconds):
     clip = pathlib.Path(clip)
-    t0 = C.film_start(clip) or 0
+    t0 = (cuts(clip) if "_land" in clip.name else C.film_start(clip)) or 0
     for s in seconds:
         out = clip.with_name(f"{clip.stem}_at{s}.jpg")
         subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t0 + float(s):.3f}", "-i", str(clip), "-frames:v", "1", "-q:v", "3", str(out)], check=False)

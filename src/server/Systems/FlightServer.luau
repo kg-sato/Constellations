@@ -610,7 +610,7 @@ local function reject(player: Player, reason: string)
 	end
 end
 
-local beginRun: (Player, any, BasePart, number, number, number, number, number, string, number, boolean) -> () -- below onLaunch
+local beginRun: (Player, any, BasePart, number, number, number, number, number, string, number, boolean, number?) -> () -- below onLaunch
 
 -- a live client is still in the air: stamina left, or its Wing Workshop glide-out not over yet
 local function stillFlying(run: Run, now: number): boolean
@@ -697,10 +697,11 @@ end
 -- The run, ActiveState Flying, LaunchConfirmed and the watchdog. intro = the Day 17 intro flight: it starts at
 -- INTRO_START_S, clouds never cost stamina, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
 -- glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are in baseMaxS): LaunchConfirmed's 8th argument.
+-- from = a start of its own for the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
 beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
-	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean)
+	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean, from: number?)
 	local now = os.clock()
-	local startS = if intro then INTRO_START_S else 0
+	local startS = if intro then from or INTRO_START_S else 0
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
 	local run: Run = {
 		RunId = HttpService:GenerateGUID(false),
@@ -1102,6 +1103,22 @@ function FlightServer.Init(c: any)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, p in Players:GetPlayers() do
 		onPlayerAdded(p)
+	end
+	-- Studio-only QA seam (tools/film_lab.py's land cases; IsStudio is false on live servers): ServerStorage attribute TestRun =
+	-- "<studs>:<speed>:<seconds>" sets the first player off in the middle of the sky as the intro flight does, "" brings the player home
+	if RunService:IsStudio() then
+		ServerStorage:GetAttributeChangedSignal("TestRun"):Connect(function()
+			local player = Players:GetPlayers()[1]
+			local data, root = if player then profile(player) else nil, if player then rootPart(player) else nil
+			local studs, speed, seconds = string.match(tostring(ServerStorage:GetAttribute("TestRun")), "^(%d+):(%d+):(%d+)$")
+			if studs and data and root then
+				local s0, v, t = tonumber(studs) :: number, tonumber(speed) :: number, tonumber(seconds) :: number
+				local far = math.min(s0 + v * t, ZonesConfig.CORRIDOR_LENGTH)
+				beginRun(player, data, root, v, far, far, t, 0, "Good", 1, true, s0)
+			elseif player then
+				returnToHub(player)
+			end
+		end)
 	end
 	-- Day 17: a client that never asks for its intro flight (no FlightClient) gets the pad after INTRO_WAIT
 	local pm = module("ProfileManager")

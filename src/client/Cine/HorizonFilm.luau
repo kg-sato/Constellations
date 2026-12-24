@@ -8,9 +8,13 @@
 -- because the server credits every stud it moves: nothing of the run is lost to the film, it costs the stamina of the studs he
 -- flies, and it plays only when FlightServer's landing clock has room for it (fits). Otherwise, for every further new section of the
 -- same flight (strong wings reach three in twenty seconds), and in every section he knows, a 1.5 s flourish that leaves him the stick.
+-- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") a land has a film of its own in
+-- Cine/ArrivalsNear (2 to 6) or Cine/ArrivalsFar (7 to 12): what only this land can do to him (docs/FILM_VARIETY.md section 3). The one
+-- above is what a land without one gets, and what Reduced Motion's two still pictures come from. How such a film is written: OWN below.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local FlightDouble = require(script.Parent:WaitForChild("FlightDouble"))
@@ -251,6 +255,93 @@ local function flourish(z, zone, r, new)
 	end)
 end
 
+------------------------------------------------------------------------------------------------ a land's own film
+
+-- OWN: ArrivalsNear / ArrivalsFar return { [section] = function(k) -> a }; the function builds nothing before it is called.
+--   a.Shots, a.Slow, a.Cues   as for Film.new, points in the WORLD; a shot's Cam and Look are functions that take no argument (k.T() is the second)
+--   a.Him(t) -> CFrame        his body (FlightDouble.Flyer) at scene second t, up to a.Swap; from there on it is the real one, in k.Me()
+--   a.Step(t, dt)?            moves the land's things. Place them from t, never from sums: a skip jumps to Length - 0.75
+--   a.Swap, a.Length          scene seconds; the whole film, slow motion and Pace in it, may take REAL = 6.2 real ones: Studio says when it takes more
+--   a.Lean                    the pose the real one takes over in ("horizonAwe"), nil = the game's own flight
+--   a.Pace                    1.2 when left out
+-- k, the hands: k.Z, k.Zone, k.Accent, k.Phone (a small budget), k.him (FlightDouble: Act Wings Gaze Face Mark Cut Rim HeadAt), k.State, k.T()
+--   k.Me() where he really is (he drifts on along k.DIR), k.Chase() -> eye, look: the game's own view of him, where every film has to end
+--   k.At({ studs from the gate, right, up }), k.Look the landmark's middle, k.Land its face, k.View(0..1) the lens' free way past it
+--   k.Set(u) -> CFrame        level, at k.View(u), -Z to the landmark: 25 studs round it are free, and the line to the landmark
+--   k.Race(t) -> p, way, roll    his free line in from the gate, at the speed he had (t = 0: his place at the gate); k.RaceEye(t) = the lens 25 studs behind on it
+--   k.Out(kind, from, swap, length, o) -> him(t), eye(t), look(t)     ways back into the game, all of them end on k.Chase():
+--       "turn" at the lens and round (the old one)   "over" from behind over the lens   "drop" / "rise" from above / below into the picture
+--       "swing" the lens goes round him from o.From = V(ahead, right, up)   "rush" the lens comes after him from o.Far studs behind
+--       o.Spin = rolls he makes on the way
+--   k.Answer(share)           the land's burst at its landmark, with its sound   k.Bolt(at, color, wide, down, near) a strike
+--   k.Part(props), k.Prop(name, scale), k.Cloud(name, scale, cf, color), k.Keep(thing)    things of this film, gone with it
+--   k.Fx k.Emit k.Lines k.Light k.Day as in FlightFilm; k.Flyer = FlightDouble.Flyer; k.smooth k.smoother
+local function own(z)
+	for _, name in { "ArrivalsNear", "ArrivalsFar" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+		local m = script.Parent:FindFirstChild(name)
+		local ok, list = pcall(function() return m and require(m) end)
+		if not ok then
+			warn("[HorizonFilm] " .. name .. ": " .. tostring(list))
+		elseif list and list[z] then
+			return list[z]
+		end
+	end
+	return nil
+end
+
+-- the ways back into the game (k.Out)
+local function wayOut(k, turnHim, turnLens)
+	return function(kind, from, swap, length, o)
+		o = o or {}
+		if kind == "turn" then
+			local d = SWAP - swap
+			return function(t) return turnHim(t + d) end, function(t) return (turnLens(t + d)) end, function(t) return select(2, turnLens(t + d)) end
+		end
+		local function u(t)
+			return math.clamp((t - from) / (swap - from), 0, 1)
+		end
+		local function over(x) -- a good way past it and back
+			return 1 + 2.4 * (x - 1) ^ 3 + 1.4 * (x - 1) ^ 2
+		end
+		local function off(t)
+			local x = u(t)
+			if kind == "over" then
+				return DIR * -58 * (1 - over(x)) + UP * 13 * (1 - x) * (1 - x)
+			elseif kind == "drop" then
+				return UP * 40 * (1 - over(x))
+			elseif kind == "rise" then
+				return UP * -34 * (1 - over(x))
+			end
+			return Vector3.zero
+		end
+		local function him(t)
+			local x = u(t)
+			local tilt = if kind == "drop" then -1.1 * (1 - smooth(x / 0.75)) elseif kind == "rise" then 1 * (1 - smooth(x / 0.75)) else 0
+			return FlightDouble.Flyer(k.Me() + off(t), DIR * math.cos(tilt) + UP * math.sin(tilt), (o.Spin or 0) * 2 * math.pi * (1 - smooth(x)), 55)
+		end
+		local function eye(t)
+			local cam, me = (k.Chase()), k.Me()
+			if kind == "swing" then
+				local w, a, b = smoother((t - from) / (length - from)), o.From or Vector3.new(14, 5, 1), cam - me
+				local yaw0, flat0, flat1 = math.atan2(a.Y, a.X), math.sqrt(a.X * a.X + a.Y * a.Y), b:Dot(-DIR)
+				local yaw = yaw0 + ((if yaw0 < 0 then -math.pi else math.pi) - yaw0) * w
+				local flat = flat0 + (flat1 - flat0) * w
+				return me + (DIR * math.cos(yaw) + RIGHT * math.sin(yaw)) * flat + UP * (a.Z + (b:Dot(UP) - a.Z) * w)
+			elseif kind == "rush" then
+				local x = math.clamp((t - from) / (length - from), 0, 1)
+				return cam + (DIR * -(o.Far or 170) + UP * (o.Up or 34)) * (1 - x) ^ 3
+			end
+			return cam
+		end
+		local function look(t)
+			local _, ahead = k.Chase()
+			local w = smoother((t - from) / (length - from))
+			return (k.Me() + off(t)):Lerp(ahead, if kind == "over" then math.max(w, 0.6) else w)
+		end
+		return him, eye, look
+	end
+end
+
 ------------------------------------------------------------------------------------------------ the film
 
 -- o: { Zone, First, Run }; returns the film, or nil when the flourish was enough
@@ -388,6 +479,128 @@ function HorizonFilm.Play(o)
 			to = to:Lerp(ahead, smoother((t - HOME - 0.15) / (LENGTH - HOME - 0.15)))
 		end
 		return p + eye, to
+	end
+
+	-- the land's own film
+	local make = if calm then nil else own(z)
+	if make then
+		local kept = {}
+		local k = { Z = z, Zone = zone, Accent = accent, him = him, State = State, Run = r, Look = look, Land = at(route.Land), At = at, View = past, Me = me, DIR = DIR, RIGHT = RIGHT, UP = UP,
+			Phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled, Fx = FlightFilm.Fx, Emit = FlightFilm.Emit, Lines = FlightFilm.Lines, Light = FlightFilm.Light, Day = FlightFilm.Day, Room = FlightFilm.Room,
+			Flyer = FlightDouble.Flyer, Bolt = bolt, smooth = smooth, smoother = smoother }
+		function k.T()
+			return if film then film.T else 0
+		end
+		function k.Chase()
+			return FlightFilm.Chase(me())
+		end
+		function k.Set(u)
+			local eye = past(u or 0.85)
+			return CFrame.lookAt(eye, Vector3.new(look.X, eye.Y, look.Z))
+		end
+		function k.Race(t)
+			return race(raceHim(t, 0)), raceWay(t, 0), math.clamp(raceWay(t, -14):Cross(raceWay(t, 14)).Y * 1.5, -1, 1) * smooth(t / 0.5)
+		end
+		function k.RaceEye(t)
+			return race(raceU(t)) + UP * 3 * smooth(t / 0.8)
+		end
+		function k.Keep(thing)
+			table.insert(kept, thing)
+			thing.Parent = thing.Parent or FlightFilm.Room()
+			return thing
+		end
+		function k.Part(props)
+			local q = Instance.new(props.ClassName or "Part")
+			q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
+			q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			for name, v in props do
+				if name ~= "ClassName" then
+					q[name] = v
+				end
+			end
+			return k.Keep(q)
+		end
+		function k.Prop(name, scale)
+			local m = FlightFilm.Prop(name, scale)
+			return m and k.Keep(m)
+		end
+		function k.Cloud(...)
+			local c = FlightFilm.Cloud(...)
+			return c and k.Keep(c)
+		end
+		function k.Answer(share)
+			local l = answer(z, k.Land, share or 1, accent)
+			if l and l.Sfx then
+				State.PlaySfx(l.Sfx)
+			end
+		end
+		k.Out = wayOut(k, function(t)
+			if not from then
+				wayHome(t)
+			end
+			return FlightDouble.Flyer(flyer(math.max(t, VIEW)))
+		end, function(t)
+			if not from then
+				wayHome(t)
+			end
+			return lens(math.max(t, VIEW))
+		end)
+		local a = make(k)
+		local cues = a.Cues or {}
+		if DIM[z] then
+			table.insert(cues, { At = 0.03, Do = function() FlightFilm.Day(z, 0.1, DIM[z], 0.15) end }) -- after the section has asked for its own light
+			table.insert(cues, { At = a.Length - 0.35, Keep = true, Do = function() FlightFilm.Day(z, 0.9) end })
+		end
+		him.Act("flight", 0.01)
+		State.CineWings = "flare"
+		film = FlightFilm.Play({
+			Name = "Horizon " .. z,
+			Double = him,
+			Alone = true,
+			Skip = a.Length - 0.75,
+			Free = a.Length - 0.35,
+			Film = { Pace = a.Pace or 1.2, Length = a.Length, Shots = a.Shots, Slow = a.Slow, Cues = cues },
+			Pace = function(f)
+				local w = 1 - smooth(f.T / BRAKE)
+				return DRIFT + (r.MaxSpeed - DRIFT) * math.max(w, smooth((f.T - (a.Length - 0.8)) / 0.8))
+			end,
+			Step = function(f, dt)
+				local t = f.T
+				here = if t < a.Swap then CorridorMath.worldPos(r.S, r.Ox, r.Oy) else nil
+				if t < a.Swap then
+					him.Put(a.Him(t), workspace.CurrentCamera.CFrame.Position)
+				else
+					him.Swap()
+					State.CineWings, State.FilmAlone = "launch", nil
+				end
+				if a.Step then
+					a.Step(t, dt)
+				end
+				if a.Lean then
+					FlightFilm.Lean(a.Lean, smooth((t - 0.05) / 0.35) * (1 - smooth((t - a.Swap) / (a.Length - a.Swap))))
+				end
+			end,
+			Done = function(why)
+				State.CineWings, State.FilmAlone = nil, nil
+				for _, thing in kept do
+					thing:Destroy()
+				end
+				if RunService:IsStudio() and why == "End" and film.Real > REAL then
+					warn(string.format("[HorizonFilm] land %d takes %.2f real seconds, %.1f are allowed", z, film.Real, REAL))
+				end
+				HorizonFilm.Prepare(z + 1)
+			end,
+		})
+		if film then
+			r.Arrived = true
+		else
+			him.Destroy()
+			State.CineWings = nil
+			for _, thing in kept do
+				thing:Destroy()
+			end
+		end
+		return film
 	end
 
 	local shots, slow

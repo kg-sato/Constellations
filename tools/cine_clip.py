@@ -321,10 +321,10 @@ def film_start(clip):
     return None
 
 
-def shot_sheet(clip, line, out):
+def shot_sheet(clip, line, out, t0=None):
     """three frames of every shot side by side, from the lengths in the film's own line"""
     m = re.search(r"\[([\d. ]+)\]", line)
-    t0 = film_start(clip)
+    t0 = film_start(clip) if t0 is None else t0
     if not m or t0 is None:
         print("no shot sheet:", line, t0)
         return

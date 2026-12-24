@@ -82,6 +82,19 @@ view and ends in it, he is a double, only the free lines of SectionRoutes are us
 - 11 Mount Olympus: a hand of cloud as large as a house comes down, he lands on its palm, bows to whoever is above; it flicks him on with one finger.
 - 12 Astral Pantheon: time holds its breath: he goes slowly through a pane of stars, and on the other side a huge second self of light opens its wings behind him and becomes one with him.
 
+How it is built (2026-12-23). `Cine/HorizonFilm` is the frame (the double, the clock, the brake, the skip, the light, the hand-over); a land's own film is a function in
+`Cine/ArrivalsNear.luau` (2 to 6) or `Cine/ArrivalsFar.luau` (7 to 12). What it returns and what it is handed: the comment OWN in HorizonFilm. The example: `Near[4]`. A land without a
+function plays the old film, so they can be done one after the other. Reduced Motion keeps the two still pictures for every land.
+- The film stands in the real, built land. Free of walls are: the race line (`k.Race`, `k.RaceEye`), the lens' way past the landmark (`k.View(u)`, `k.Set(u)`: 25 studs round it, and the line from it
+  to the landmark), and the game's own view (`k.Chase()`). Put him 12 to 20 studs before the lens there, things to touch and stand on round him, the landmark behind him. Never hide it for the whole film.
+- The first shot takes over the game's view (`k.RaceEye`, 18 mm), so that nothing jumps; but the land's idea must show within the first half second. The last one ends on `k.Chase()` at 17.1 mm.
+- The ways back (`k.Out`): only Mars keeps "turn". Neighbours never use the same one: 2 swing, 3 rush, 4 drop, 5 rise, 6 over, 7 turn, 8 swing (other side), 9 rush, 10 over (with a spin), 11 drop, 12 rise.
+- He wears black in every test (the owner's own avatar) and may wear anything: `k.him.Rim(0.5 to 1)` before a dark land. The wings stay open wherever they can: they are what the game is about.
+- Things out of `k.Part` (blocks, round edges come from the light: no thin plates), `k.Cloud` (names in `Pets/CutsceneArt`), `k.Prop` (names in ReplicatedStorage.Assets.CorridorProps); at most 60 on the PC,
+  25 on the phone (`k.Phone`), moved by `Step(t)` from t alone.
+- Testing: `python tools/film_lab.py <worker> land7 land7_k` (whole, and skipped after 1.6 s), then `dev=phone_20x9`; about a minute each; the tool puts your module into the running game by itself. The sheet
+  shows three pictures a shot. The line CASE says the real seconds: 6.2 at the most (HorizonFilm warns), 5.4 at the least. PERF: groups of half a second, "median/worst frame"; worst 40 ms after the first one.
+
 ## 4. The sky events (`Cine/EventFilm`, `Flight/EventArrival`)
 
 The sun keeps today's film: he flies up to it and the front throws him over. The other two get films of their own (about as long, the same arrival in the sky, the same hand-over):
