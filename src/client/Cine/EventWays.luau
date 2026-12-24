@@ -185,6 +185,14 @@ local function kit(c)
 
 	-- step(second, seconds since the last frame, film), body(the same, his joints), done()
 	function k.play(L, shots, slow, step, body, done)
+		local rings = { Parts = {}, Fx = {} } -- the launch pad's rings of light would lie right over a face in the sky
+		local hub = workspace:FindFirstChild("HubIsland")
+		local pad = hub and hub:FindFirstChild("LaunchPad")
+		for _, q in if pad then pad:GetChildren() else {} do
+			if q.Name == "BoostRing" then
+				FlightFilm.Cover(rings, q)
+			end
+		end
 		local film = FlightFilm.Play({
 			Name = "SkyEvent",
 			Mode = "Default",
@@ -206,12 +214,15 @@ local function kit(c)
 			end,
 			Done = function()
 				k.wings(0)
+				FlightFilm.Hide(rings, false)
 				set:Destroy()
 				c.Land()
 				done()
 			end,
 		})
-		if not film then
+		if film then
+			FlightFilm.Hide(rings, true)
+		else
 			set:Destroy()
 		end
 		return film
@@ -1195,13 +1206,6 @@ function EventWays.Eclipse(c)
 					table.insert(valley, q)
 				end
 			end
-		end
-	end
-	local hub = workspace:FindFirstChild("HubIsland")
-	local pad = hub and hub:FindFirstChild("LaunchPad")
-	for _, q in if pad then pad:GetChildren() else {} do -- and the launch pad's rings of light
-		if q.Name == "BoostRing" then
-			FlightFilm.Cover(inWay, q)
 		end
 	end
 	local function survey() -- a few a frame, long before that picture

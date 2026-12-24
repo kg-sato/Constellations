@@ -19,17 +19,16 @@ LP, check, grab = W.LP, W.check, W.grab
 # counts what the server tells this client, from the start
 LISTEN = LP + """
 local function put(k, v) p:SetAttribute(k, v) end
-RS.Remotes.WorldEventUpdate.OnClientEvent:Connect(function(m) put('QAEvent', tostring(m.activeEvent)) end)
+RS.Remotes.WorldEventUpdate.OnClientEvent:Connect(function(m) put('QAEvent', tostring(m.activeEvent)) put('QAEnds', m.endsAtUnix) end)
 RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a, ok, info)
 	if a == 'FrostBuy' or a == 'FrostGift' then
 		put('QAFrost', a .. ' ' .. tostring(ok) .. ' ' .. Http:JSONEncode(info or {}))
 		put('QAFrostN', (p:GetAttribute('QAFrostN') or 0) + 1)
 	end
 end)
-RS.Remotes.PetDropReveal.OnClientEvent:Connect(function(m)
-	if type(m) ~= 'table' then return end
-	if m.Phase == 'Offer' then
-		for i, s in m.Slots or {} do if s.God then put('QAGod', i) end end
+RS.Remotes.PetDropReveal.OnClientEvent:Connect(function(m, _, _, _, _, _, offer)
+	if type(m) ~= 'table' then
+		for i, s in if type(offer) == 'table' then offer.Slots or {} else {} do if s.God then put('QAGod', i) end end
 	elseif m.Phase == 'Result' then
 		local out = {}
 		for i, q in m.Pets do table.insert(out, string.format('%d %s %s%s', i, tostring(q.SpeciesId), tostring(q.Rarity), if q.Saved then ' saved' else '')) end
@@ -89,7 +88,7 @@ def press(words):
     at = client(FIND.replace(LP, "").replace("__WORDS__", words))
     m = re.search(r"AT (\d+) (\d+) (.+)", at)
     if m:
-        click(int(m[1]), int(m[2]))
+        studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + m[3]}]})
     return at
 
 
@@ -159,6 +158,13 @@ def play():
     a = answer("FrostBuy", {"Id": "Mammoth"})
     check("one mammoth a season", "false" in a, a)
     # --- the potion, with a real click
+    W.idle()  # the boxes of the mammoth and of the frozen pet are opened first
+    client("local s = workspace:FindFirstChild('FrostStall', true) local c = s:GetPivot() workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable "
+           "workspace.CurrentCamera.CFrame = CFrame.lookAt((c * CFrame.new(4, 7, -20)).Position, (c * CFrame.new(0, 5.5, 3)).Position) return 1")
+    time.sleep(1)
+    shot("4_stand")
+    client("task.delay(0.3, function() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom end) return 1")
+    time.sleep(0.8)
     screen("Frost")
     shot("5_window_here")
     n = attr("QAFrostN")
@@ -206,13 +212,20 @@ def play():
         shot(f"11_landing_{i}")
     client("local t = os.clock() while os.clock() - t < 60 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end return 1")
     W.idle()
-    # --- he leaves
-    print(shift(6))
-    time.sleep(4)
+    # --- he leaves, by the server's clock
+    left = client("return tostring((p:GetAttribute('QAEnds') or 0) - workspace:GetServerTimeNow())")
+    print("he stays", left, "s more")
+    time.sleep(max(0.0, min(float(left) + 1.5, 300)))
     shot("12_farewell")
     check("he leaves when his clock says so", wait("p:GetAttribute('QAEvent') ~= 'Frost'", 15), attr("QAEvent"))
     time.sleep(6)
     shot("13_hub_after")
+    # --- hostile messages at the end: they pay nothing
+    snow = attr("QASnow")
+    text = studio.run((studio.ROOT / "tools" / "gates" / "fuzz_remotes.luau").read_text(encoding="utf-8"), "Client")
+    m = re.search(r"FUZZ (\{.*\})", text)
+    got = json.loads(m[1]) if m else {}
+    check("hostile messages gain nothing", bool(got) and got["inGame"] and not got["gained"] and attr("QASnow") == snow, W.scrub(text.strip()[-260:]))
 
 
 def main():
@@ -226,6 +239,8 @@ def main():
     t0 = time.time()
     try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
+        # whatever the time is: a quarter of an hour from his last visit and from the next one
+        studio.run("workspace:SetAttribute('FrostShift', (900 - os.time()) % 1800) return 1", "Edit")
         studio.call("start_stop_play", {"is_start": True})
         play()
         err = W.errors()
@@ -236,6 +251,7 @@ def main():
         studio.call("start_stop_play", {"is_start": False})
         time.sleep(2)
         W.clear_seed()
+        studio.run("workspace:SetAttribute('FrostShift', nil) return 1", "Edit")
         W.LOCK.rmdir()
     bad = [c["check"] for c in W.rep["checks"] if not c["pass"]]
     (OUT / "report.json").write_text(W.scrub(json.dumps(W.rep, indent=1)), encoding="utf-8")

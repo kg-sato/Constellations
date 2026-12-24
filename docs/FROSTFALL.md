@@ -28,10 +28,11 @@ Snowflakes are never sold for Robux, because the potion and the frozen pet are r
 - Landing: the rewards table of the reveal has `Snowflakes` (nil when none were paid). In the rescue offer the potion's cloud has `God = true`.
 - Files: `EventServer` (visits), `FrostServer` (pay, gift, shop), `FlightServer` (a flight that began during a visit counts), `PetGachaServer` (modifiers, `rollGod`, `GrantFrozen`), `LuckMath` (`GodTable`, `EventMod`). Checks: `tools/gates/gate0.luau`; the economy: `python tools/playtest_sim.py 120 30 --frost` (wings come at most 8 % sooner, a first potion after about 75 minutes).
 
-## Who builds what (2026-12-24, four helpers at the same time; nobody touches another's files)
+## Where each part is
 
-- **A, Boreas:** `Flight/EventSky.luau`, `Flight/EventArrival.luau`, `Cine/EventFrost.luau` (new), `Cine/EventFilm.luau`, `tools/section_sky.py`, `tools/film_lab.py`, `tools/art/boreas.py` (new).
-- **B, the sleigh and the potion:** `tools/art/frost_props.py` (new), `tools/hub_props_swap.py`, `tools/hub_layout_check.py`, `Config/WorldConfig.luau`, `WorldBuilder/Hub.luau`, `UI/WorldBillboards.luau`, `Flight/HubAmbience.luau`, `Cine/PotionFilm.luau` (new), `Flight/GodGlow.luau` (new), `Cinematics.luau`, `Pets/WakeReveal.luau` (the golden cloud only), the four pictures `icon_snowflake`, `icon_olympus`, `icon_frozen`, `icon_frost`.
-- **C, the pet and the modifiers:** `tools/art/pets11/`, `tools/art/stud_pets.py`, `tools/art/limb_contract.py`, `assets/models/SculptPets/`, `Config/PetsConfig.luau`, `Pets/PetStyles.luau`, `Pets/PetGait.luau`, `Pets/RevealWorlds/LastPictures.luau`, `PetVisualController.luau`, `Pets/PetVFX.luau`, `UI/PetsScreen.luau`.
-- **D, the window and the HUD:** `UI/FrostScreen.luau` (new), `HUDController.luau`, `UI/Sidebar.luau`, `UI/LuckBanner.luau`, `UI/WindowScene.luau`, `UI/RevealUI.luau`.
-- **The coordinator:** everything on the server but `Hub.luau`, the sounds, the one big test.
+- **Boreas:** `Flight/EventArrival.luau` (`PLAN.Frost` = how he comes; `M.Boreas` = the giant himself: his poses, what he can do, the snow, the white lawns), `Flight/EventSky.luau` (his sky, his farewell), `Cine/EventFrost.luau` (his two scenes, by turns), models `tools/art/boreas.py`, sky `tools/section_sky.py Frost`. Parts are drawn only to 500 studs on the lowest quality level, so he stands 420 from the camera and goes with it.
+- **The sleigh stand:** `WorldBuilder/Hub.luau` (`buildFrostStall`), `WorldConfig.Hub.FrostStall`, models `tools/art/frost_props.py`; its wings and the waving snowman `Flight/HubAmbience.luau`. The server takes the stand out of the world while no season runs.
+- **The potion:** `Cine/PotionFilm.luau` (the scene), `Flight/GodGlow.luau` (the gold on him until his next rescue, for everybody to see), `gild` in `Pets/WakeReveal.luau` (the golden cloud).
+- **Frost Mammoth and the modifiers:** `tools/art/pets11/frost.py`, `PetsConfig.Exclusives`, `Pets/PetStyles.luau` (`S.FrostMammoth`), `PetVisualController.luau` (`MUT_STYLE`), `Pets/PetVFX.luau`.
+- **Window and HUD:** `UI/FrostScreen.luau`, `HUDController.luau`, `UI/Sidebar.luau` (`SetFrost`), `UI/LuckBanner.luau`, `UI/WindowScene.luau` (`WindowFrost`); a flight's Snowflakes stand over its money in `Cine/HomecomingFilm.luau`.
+- **Checks:** `tools/gates/frostfall.luau` (rules and odds, in Edit), `tools/frost_e2e.py` (one Play: a whole visit as a player meets it, with real clicks), `tools/film_lab.py <name> event_Frost event_Frost_v2 potion` (the scenes).
