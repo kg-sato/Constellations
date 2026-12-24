@@ -1,4 +1,4 @@
-# Next chat: start here (2026-12-23, evening)
+# Next chat: start here (2026-12-24)
 
 ## State
 The owner's list of 2026-12-23 is built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Nothing after
@@ -23,15 +23,23 @@ The owner's list of 2026-12-23 is built, committed on this PC and in the saved p
 | "Move the You found really rare pet popup to the top", "name ... Higher", "pet size ... 5x - 7x", "increase odds for other mutations" | the notice sits in the top row and takes turns with the offer cards; a sign glides above the tallest pet of its pen; sizes 1x to 7x (a pen draws what it has room for, beside its player, following and in the crater after a rescue, it is at most 3.75x: `PetsConfig.BesideScale`); just under half of all pets get a mutation | 15-pet-animations v5, 2-hub v8 |
 | "Upgrade / add more gamepasses, purchases, or bundles", "a exclusive bundle on release that only has a limited amount of a certain pet" | eight new, four better; the Release Bundle has 1,000 numbered Angel Capybaras. The owner picks: docs/SHOP_CHOICES.md; every new Id is 0 until then | 4-shop v5, 15-pet-animations v4 |
 | "a afk / offline bonus ... should also slightly upgrade the tree aswell as training" | "Welcome Back!": money, wing power and a level or a filled bar on the Sky Tree for the time away | 11-rewards v8 |
+| "Some of our animations / cutscenes are repetitive ... The forge cutscenes are basically all the same" and "Make sure that ... they are all unique, non repetitive so that its never boring" (2026-12-23, evening) | ten new wing films, each with a place and a story of its own (the forge is Magma Core's alone); every section greets him in its own way; Zeus Storm and Eclipse are new; whatever comes often has versions that take turns: falls, reveals, take-off, coming home, known sections, Workshop, Sky Tree, merges, gifts, Index pages, small gifts. The money's plate is gone and the corner is even | 17-hub-films v5, 18-flight-films v5, 16-pet-reveal v6, 13-upgrade-hut v11, 1-rescue-loop v11, 11-rewards v9, 23-sky-events v3 |
 
-Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md.
+Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
+What every film looks like in one line each: docs/FILM_LEDGER.md, to read before a new one is built. The wing films: docs/SET_FILMS.md.
 
 ## Where each part is
 - films in the real world with the player's own avatar: Cine/FlightFilm (runner), TakeoffFilm, HorizonFilm, MomentsFilm,
   HomecomingFilm, OpeningFilm, EventFilm; CloudWall is the wall of 3D cloud the opening's join and the take-off fly through
   (the opening changes places behind UI/CloudCover). Test with tools/flight_clip.py and
   tools/first_run_shots.py
-- films on sets far from the map: Cine/Sets (runner, slots, the hero's double), SetsForge (new wings), SetsFusion (merge), SetsHall
+- test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
+  `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
+- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, WorkshopFilm, HorizonFilm (KNOWN);
+  Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes, LastPictures; UI/PopWays.
+  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse
+- films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
+  (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
   (index), SetsGift (gift), SetsTree (Sky Tree), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
   (`real_*` cases press the real button); models with tools/art/film_sets.py, film_sets_tree.py and tools/film_sets_swap.py
 - Workshop film: Cine/WorkshopFilm, WorkshopBeat; tools/workshop_film.py. The Sky Tree's small film: Cine/TreeFilm; tools/tree_film.py
