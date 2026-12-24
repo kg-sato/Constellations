@@ -1187,6 +1187,120 @@ function Actor:Tip(left)
 	return if best then best.Position + self.Root.CFrame.RightVector * (1.4 * s) + UP * 0.8 else self.Root.CFrame * Vector3.new(3.2 * s, 2, 0.6)
 end
 
+-- What a mirror shows of him: water he stands by, a sheet of ice, a pane of glass. A second body and a second pair of wings that
+-- Step(at, normal) puts every frame where a flat mirror through `at` shows them (world space; call it in the film's Late); no
+-- normal = out of sight. Over or before it goes the water or the glass itself, see-through. turn = degrees he is turned about his
+-- own upright axis in this mirror: a pane can show him from the side or from behind while he stands still.
+-- wings (optional) = a Rig of Sets.Wings to show instead of the pair he wears: a mirror that knows more than he does
+local Twin = {}
+Twin.__index = Twin
+function Actor:Twin(parent)
+	local own = {}
+	for _, d in self.Model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(own, d)
+			d:SetAttribute("Twin", #own)
+		end
+	end
+	local c = copyOf(self.Model)
+	c.Name = "FilmTwin"
+	local t = setmetatable({ Model = c, me = self, body = {}, wings = {}, list = {}, cfs = {} }, Twin)
+	for _, d in c:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(t.body, { p = d, of = own[d:GetAttribute("Twin")] })
+		end
+	end
+	for _, d in c:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") or d:IsA("Animator") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = true, false, false, false, false
+		end
+	end
+	local h = c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.EvaluateStateMachine, h.RequiresNeck = false, false
+	end
+	t.home = parent
+	return t
+end
+
+-- the pair he wears now, or another one
+function Twin:Wear(from)
+	for _, e in self.wings do
+		e.p:Destroy()
+	end
+	self.wings, self.worn = {}, from
+	local by = {}
+	for _, d in from:GetDescendants() do
+		if d:IsA("BasePart") then
+			by[d.Name] = d
+		end
+	end
+	for name, d in by do
+		local a, side, rest = name:match("^(%a-%l)([LR])(%u?.*)$") -- a mirror's left wing has the shape of the right one
+		local other = side and by[a .. (if side == "L" then "R" else "L") .. rest] or d
+		local p = other:Clone()
+		for _, k in p:GetChildren() do
+			if not k:IsA("SurfaceAppearance") then
+				k:Destroy()
+			end
+		end
+		ghost(p)
+		p.LocalTransparencyModifier = 0
+		p.Parent = self.Model
+		table.insert(self.wings, { p = p, of = d })
+	end
+end
+
+function Twin:Step(at, normal, turn, wings)
+	if not normal then
+		self.Model.Parent = nil
+		return
+	end
+	local me = self.me
+	local from = if wings then wings.Model else me.Wings
+	if from and from ~= self.worn then
+		self:Wear(from)
+	end
+	local n = normal.Unit
+	local pivot = me.Root.CFrame
+	local spin = if turn and turn ~= 0 then pivot * CFrame.Angles(0, math.rad(turn), 0) * pivot:Inverse() else nil
+	local list, cfs = self.list, self.cfs
+	table.clear(list)
+	table.clear(cfs)
+	local function put(e, seen)
+		local cf = if spin then spin * e.of.CFrame else e.of.CFrame
+		local function flip(v)
+			return v - n * (2 * v:Dot(n))
+		end
+		local p = cf.Position
+		table.insert(list, e.p)
+		table.insert(cfs, CFrame.fromMatrix(p - n * (2 * (p - at):Dot(n)), -flip(cf.RightVector), flip(cf.UpVector), flip(-cf.LookVector)))
+		if e.p.Size ~= e.of.Size then
+			e.p.Size = e.of.Size
+		end
+		e.p.LocalTransparencyModifier = if seen then 0 else 1
+	end
+	for _, e in self.body do
+		put(e, true)
+	end
+	for _, e in self.wings do
+		put(e, wings ~= nil or me.wingsOn ~= false)
+	end
+	if self.Model.Parent == nil then -- first to its place, then into the world: at the real one's it shoved him aside
+		for i, p in list do
+			p.CFrame = cfs[i]
+		end
+		self.Model.Parent = self.home
+	end
+	workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function Twin:Destroy()
+	self.Model:Destroy()
+end
+
 -- once a frame: Track = { { T, pose, blend seconds }, ... } picks the pose, or one of BodyPose's reactions, which goes on by itself
 -- until the next; Look = a world point the head follows; Extra = a table of angles on top (radians); Flying = the body rides the
 -- wing beat

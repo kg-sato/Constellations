@@ -208,6 +208,8 @@ def packs():
 def outside():
     if not re.fullmatch(r"[a-z0-9]+", ARGS[0]):
         raise SystemExit("the worker's name: small letters and digits only")
+    if {"Sets", "Film", "Scenes"} & set(OPTS.get("mod", "").split(",")):
+        raise SystemExit("the game holds on to the Sets, Film and Scenes it began with: sync those (tools/studio.py sync) and start fresh")
     strange = [a for a in ARGS[1:] if "=" not in a and a != "fresh" and not case_of(a)]
     if strange or not any(case_of(a) for a in ARGS[1:]):
         raise SystemExit(f"no such case: {strange}")
