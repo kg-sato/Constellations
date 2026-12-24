@@ -2,7 +2,9 @@
 -- Cine/SetsHall (2026-12-21, docs/FILM_PLAN.md row 5): a finished index page. He flies through a gate 300 studs tall into the Hall
 -- of Wings, 670 studs of colonnade where that section's pets stand as stone giants. Each one bursts out of its stone as he
 -- passes it, and turns to look after him. At the end, in the round temple, the last statue is still dark: himself, his own wings folded. The light climbs it
--- from the feet to the crown, the wings open, and the reward is his.
+-- from the feet to the crown, the wings open, and the reward is his. He stands as it stood, arms and wings wide, and the lens leaves
+-- him, up over its shoulder to beside its golden head: from there he is tiny, the lights of the hall go on away from him, bay by bay,
+-- and the giant nods to him.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -11,6 +13,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
@@ -23,10 +26,22 @@ local WHITE, GOLD, GILT = Color3.new(1, 1, 1), Color3.fromRGB(244, 170, 44), Col
 local STONE, NIGHT, ASLEEP = Color3.fromRGB(120, 124, 156), Color3.fromRGB(46, 48, 74), Color3.fromRGB(184, 186, 212) -- they sleep as marble, a shade under the hall's own
 local BAY, FIRST, BAYS = 84, -78, 8
 local ROUND, LAND = V(0, -0.35, -840), V(0, -0.35, -738) -- the temple's middle, and where he lands before its steps
+local ALONE = V(0, -0.35, -630) -- where he stands in the last picture, among the first giants and clear of the words
+-- the lens from there past the statue's front to beside its head, before every pair of wings; x = how far out its hair lets it stand
+local function crane(x)
+	return { V(3, 4.2, ALONE.Z - 16), V(9, 28, ALONE.Z - 64), V(x, 84, -786), V(x + 7, 130, -828), V(x, 125, -848) }
+end
+local WAVE, STEP = 0.45, 0.17 -- when the first light goes on after he has thrown his arms open, and the seconds from bay to bay
+local NOD = 1.3 -- and when the giant nods to him
 local DAY = Color3.fromRGB(255, 246, 232)
 local ASIDE = 72 -- the giants stand this far from the middle, inside the columns
 local TALL = 108 -- studs from the giant's feet to the top of its head
-local NOD = {} -- his head's own movement
+-- his own poses, degrees: head back before the dark giant; the wind of its wings; "that is me?", a hand on his chest; and as it stands
+local LOOKS_UP = { Root = V(5), Waist = V(4), Neck = V(6), LArm = V(-10, 0, -26), RArm = V(-10, 0, 26), LElbow = V(24), RElbow = V(24), LLeg = V(14, 0, -8), RLeg = V(-16, 0, 8), LKnee = V(-16), RKnee = V(-8) }
+local BLOWN = { Root = V(-16), Waist = V(18), Neck = V(-12), LArm = V(-52, 0, -44), RArm = V(-52, 0, 44), LElbow = V(12), RElbow = V(12), LLeg = V(44, 0, -10), RLeg = V(-22, 0, 12), LKnee = V(-50), RKnee = V(-12) }
+local THATS_ME = { Waist = V(2, 8), Neck = V(0, -2, 9), LArm = V(14, -40, 20), RArm = V(-6, 0, 14), LElbow = V(96), RElbow = V(16), LLeg = V(6, 0, -6), RLeg = V(-4, 0, 6), LKnee = V(-10), RKnee = V(-4) }
+local LIKE_IT = { Waist = V(6), Neck = V(14), LArm = V(0, 0, -112), RArm = V(0, 0, 112), LLeg = V(0, 0, -9), RLeg = V(0, 0, 9) }
+local JOINTS = { "Root", "Waist", "Neck", "LArm", "RArm", "LElbow", "RElbow", "LLeg", "RLeg", "LKnee", "RKnee" }
 
 local SEA = -66 -- the hall floats this close over the clouds
 local PACE = { 1.2, 1.2, 1.26, 1.15, 1.2, 1.2, 1.2, 1.15, 1.2, 1.1 } -- real seconds a scene second takes, shot by shot
@@ -105,14 +120,14 @@ end
 local function giant(w)
 	local me, k = w.Me, nil
 	local from = me.Root.CFrame * CF(0, -me.StandY, 0)
-	local top = me.StandY + 1
+	local top, neck = me.StandY + 1, me.StandY
 	local parts = {}
 	for _, d in me.Model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= me.Root and d.Transparency < 1 then
 			local rel = from:ToObjectSpace(d.CFrame)
 			table.insert(parts, { d = d, rel = rel })
 			if d == me.Head then
-				top = rel.Position.Y + d.Size.Y / 2
+				top, neck = rel.Position.Y + d.Size.Y / 2, rel.Position.Y - d.Size.Y / 2
 			end
 		end
 	end
@@ -128,9 +143,14 @@ local function giant(w)
 		end
 	end
 	local base = w.Space * CF(ROUND + V(0, 18, 0)) * CFrame.Angles(0, math.pi, 0) -- it looks down the hall at him
-	local g = { list = {}, base = base, k = k }
+	local g = { list = {}, base = base, k = k, neck = base * CF(0, neck * k, 0), side = 0 }
 	for _, e in parts do
 		local d, rel = e.d, e.rel
+		local head = d == me.Head or d.Parent ~= me.Model and rel.Position.Y > neck -- with its hair and what it wears on it
+		if head then
+			local x, y, z = rel.RightVector.X * d.Size.X, rel.UpVector.X * d.Size.Y, rel.LookVector.X * d.Size.Z
+			g.side = math.max(g.side, (math.abs(rel.Position.X) + (math.abs(x) + math.abs(y) + math.abs(z)) / 2) * k)
+		end
 		if arm[d.Name] then
 			rel = arm[d.Name] * rel
 		end
@@ -155,7 +175,8 @@ local function giant(w)
 		p.Size = d.Size * k
 		p.CFrame = base * (rel.Rotation + rel.Position * k)
 		p.Parent = w.Folder
-		table.insert(g.list, { p = p, y = rel.Position.Y * k })
+		-- low = where a raised arm hangs again
+		table.insert(g.list, { p = p, y = rel.Position.Y * k, at = p.CFrame, head = head, low = if arm[d.Name] then base * (e.rel.Rotation + e.rel.Position * k) else nil })
 	end
 	local tier = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, 12)
 	g.wings = Sets.Wings(tier, w.Folder)
@@ -186,6 +207,26 @@ function Hall.Words(st, at)
 		table.insert(won, { Text = "+$" .. UITheme.fmtShort(money), Paint = "cash", After = 1.15 / rate })
 	end
 	st.cine.Title({ Line1 = string.upper((zone and zone.Name or "SECTION") .. " COMPLETE!"), Paint = Sets.Vivid(zone and zone.Colors.Accent or GOLD, 0.45, 1), At = at, Size = UDim2.fromScale(0.9, 0.26), Beats = won })
+end
+
+-- a pose of his own stands in the track under the name of a shared one, for the face that goes with that name (Sets: MOOD); what his own
+-- differs from it lies on top. acts = { { scene second, shared pose, own pose, seconds into it } }
+local function own(x, acts, T)
+	local n = 0
+	for i, a in acts do
+		n = if T >= a[1] then i else n
+	end
+	for back = 0, 1 do
+		local a = acts[n - back]
+		if a then
+			local e = smooth((T - acts[n][1]) / acts[n][4])
+			e = if back == 0 then e else 1 - e
+			local shared = BodyPose.POSES[a[2]]
+			for _, j in JOINTS do
+				x[j] = (x[j] or V()) + ((a[3][j] or V()) * math.rad(1) - (shared[j] or V())) * e
+			end
+		end
+	end
 end
 
 function Hall.Film(w)
@@ -221,7 +262,7 @@ function Hall.Film(w)
 			local foot = box.Position.Y - ext.Y / 2
 			local k = math.min(96 / ext.Y, 84 / ext.X, 104 / ext.Z)
 			m:ScaleTo(m:GetScale() * k)
-			local s = { m = m, side = side, z = z, i = i, pose = -1, tall = ext.Y * k, deep = ext.Z * k, cf = w.Space * CF(side * ASIDE, 36, z), at = when(z + 74), u = -1, trim = b.trim, lamp = b.lamp, def = def, parts = {}, color = Sets.RarityColor(def.Rarity) }
+			local s = { m = m, side = side, z = z, i = i, pose = -1, tall = ext.Y * k, deep = ext.Z * k, cf = w.Space * CF(side * ASIDE, 36, z), at = when(z + 74), on = K.hero + WAVE + STEP * (BAYS - i), u = -1, trim = b.trim, lamp = b.lamp, def = def, parts = {}, color = Sets.RarityColor(def.Rarity) }
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
@@ -262,7 +303,7 @@ function Hall.Film(w)
 		end
 	end
 	w.giant = giant(w)
-	w.day, w.sky = 0, -1
+	w.day, w.sky, w.extra = 0, -1, {}
 
 	local cues, shots = {}, {}
 	local function shot(o)
@@ -355,25 +396,30 @@ function Hall.Film(w)
 	sound(K.snap, "WingFlapBig")
 	sound(K.face + 0.1, "BreathIn")
 	cue(K.hero, { Keep = true, Do = function()
-		Hall.Words(st)
-		Sets.Look({ Light = light(1) }, 0.2)
+		Hall.Words(st, UDim2.fromScale(0.5, 0.645)) -- on the gold and the floor under him
+		local dusk = light(0.12)
+		dusk.ClockTime = nil
+		Sets.Look({ Light = dusk }, 0)
 	end })
 	sound(K.hero, "Fanfare")
-	cue(K.hero + 0.1, { Do = function()
+	cue(K.hero + 0.06, { Do = function()
 		me:Flap(1.4)
+		FX.Ring({ At = w.Space * ALONE, R0 = 3, R1 = 70, Sec = 0.7, H = 7, Color = accent })
 		FX.Burst("HallCheer", function()
 			return FXKit.layers(R.confetti(36, accent, GOLD, 46), R.twinkles(12))
-		end, w.Space * (ROUND + V(0, 66, 60)), accent, 1)
+		end, w.Space * (ALONE + V(0, 7, 0)), accent, 1)
 	end })
-	cue(K.hero + 0.5, { Do = function()
-		me:Mode("hover")
+	sound(K.hero + 0.1, "WhooshBig", { Land = 0.75 })
+	sound(K.hero + NOD, "HitBoom", { Volume = 0.25, Pitch = 0.7 })
+	cue(K.hero + WAVE, { Keep = true, Do = function()
+		local day = light(1)
+		day.ClockTime = nil
+		Sets.Look({ Light = day }, STEP * BAYS)
 	end })
-
-	-- 0..1: how far he has gone up at the end
-	local function rise(t)
-		return 1 - (1 - span(t, K.hero, K.hero + 1.2)) ^ 3
+	for _, s in w.statues do -- away from him, each a step higher, and each giant jumps a little
+		cue(s.on, { Sfx = "CrystalRing", Opts = { Pitch = 0.7 + 0.07 * (BAYS - s.i), Volume = 0.5 } })
+		sound(s.on, "HitBoom", { Volume = 0.18, Pitch = 1.3 })
 	end
-	w.rise = rise
 	local function chase(back, up, ahead)
 		return function()
 			local u = 1 - (1 - span(w.Film.T, K.gate, K.land)) ^ 1.16
@@ -411,26 +457,32 @@ function Hall.Film(w)
 	-- 8: the light climbs it, the wings open
 	shot({ At = K.rise + 0.02, Cam = { V(-34, 20, ROUND.Z + 88), V(0, 58, ROUND.Z + 120) }, Look = { V(0, 56, ROUND.Z), V(0, 90, ROUND.Z) }, Mm = { 24, 18 }, Hand = 0.15, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 242, 216), Contrast = 0.12, Saturation = 0.12, In = 0.8 } })
 	shot({ At = K.face, Cam = { V(2.6, 4.7, LAND.Z - 5.4), V(1.8, 4.5, LAND.Z - 4.6) }, Look = function()
-		return me.Head.Position
-	end, Mm = { 48, 58 }, Hand = 0.35, Soft = 0.2 })
-	-- 10: he goes up with one stroke of his wings and hangs before himself in gold, as it stands; the words have the sky over the crown
-	local function up(t) -- a still view (Reduced Motion) hangs up there from the start: from below he would rise out of it
-		return if w.Calm then 1 else rise(t)
+		return me.Head.Position - V(0, 0.35, 0)
+	end, Mm = { 36, 44 }, Hand = 0.35, Soft = 0.2 })
+	-- 10: from him backwards and up, past the statue's front to beside its head; a still view (Reduced Motion) is up there at once
+	local x = math.clamp(w.giant.side + 6, 36, 46)
+	local way = Sets.Curve(crane(x))
+	local function up()
+		return if w.Calm then 1 else smooth(span(w.Film.T, K.hero + 0.1, K.hero + 1.45)) ^ 0.8
 	end
 	shot({ At = K.hero, Cam = function()
-		local u = up(w.Film.T)
-		return w.Space * V(4 - 2 * u, 5 + 32 * u, -716 + 3 * span(w.Film.T, K.hero, K.Length)) -- past the last columns: before them two plain ones stood in a third of the picture
+		return w.Space * (way(up()))
 	end, Look = function()
-		return w.Space * V(0, 44 + 55 * up(w.Film.T), ROUND.Z)
-	end, Mm = { 19, 17 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.06, Saturation = 0.12, In = 0.4 } })
+		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 118, -6, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
+	end, Mm = if w.Calm then 19 else { 26, 19 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.08, Saturation = 0.12, In = 0.4 } })
 
 	for i, s in shots do
 		s.Pace = PACE[i]
 	end
+	local track = { { 0, "flight", 0.01 }, { K.land - 0.16, "brace", 0.12 }, { K.land - 0.02, "filmLand", 0.06 }, { K.land + 0.35, "stand", 0.35 } }
+	w.acts = { { K.hush + 0.1, "gasp", LOOKS_UP, 0.5 }, { K.open + 0.02, "gasp", BLOWN, 0.12 }, { K.face - 0.05, "gasp", THATS_ME, 0.4 }, { K.hero + 0.02, "cheer", LIKE_IT, 0.22 } }
+	for _, a in w.acts do
+		table.insert(track, { a[1], a[2], a[4] })
+	end
 
 	return {
 		Length = K.Length, Settle = K.hero + 0.6, Shots = shots, Cues = cues,
-		Track = { { 0, "flight", 0.01 }, { K.land - 0.16, "brace", 0.12 }, { K.land - 0.02, "filmLand", 0.06 }, { K.land + 0.35, "stand", 0.35 }, { K.hush + 0.1, "leanCurious" }, { K.open + 0.02, "startleJump" }, { K.face - 0.1, "mouthCovered" }, { K.hero, "jumpForJoy" } },
+		Track = track,
 		Slow = { { At = K.open + 0.1, Speed = 0.2, For = 1.0, In = 0.06, Out = 0.12 } },
 		Look = { Sky = d.ZoneId or 1, Turn = 0, Haze = NIGHT:Lerp(WHITE, 0.45), Cloud = Color3.fromRGB(255, 226, 160), Light = light(0) },
 		Start = function()
@@ -446,8 +498,8 @@ function Hall.Step(w, film, dt)
 	local T, S, me = film.T, w.Set, w.Me
 	w.flash = math.max(0, w.flash - dt * 2.6)
 	Sets.Paint(S.sun, NIGHT:Lerp(w.accent, if w.gateLit or T > K.gate then 1 else 0):Lerp(WHITE, 0.25 + 0.4 * w.flash))
-	-- the hall goes dark before the last one
-	local dim = 1 - 0.9 * smooth(span(T, K.hush, K.hush + 0.4))
+	-- the hall goes dark before the last one; at the end its lights go on again, away from him
+	local dark = 1 - 0.9 * smooth(span(T, K.hush, K.hush + 0.4))
 	for _, s in w.statues do
 		local u = span(T, s.at, s.at + 0.3)
 		if (u > 0) ~= s.awake then -- its stone breaks. In one step: the engine takes some frames to dress a mesh again, and a change in steps shows halves
@@ -474,32 +526,32 @@ function Hall.Step(w, film, dt)
 				end
 			end
 		end
-		if u ~= s.shone or dim ~= w.dim then
-			s.shone = u
+		local dim = if T < K.hero then dark else 0.1 + 0.9 * span(T, s.on, s.on + 0.12)
+		if u ~= s.shone or dim ~= s.dim then
+			s.shone, s.dim = u, dim
 			Sets.Paint(s.trim, NIGHT:Lerp(s.color:Lerp(WHITE, 0.22):Lerp(NIGHT, 0.46), u * dim))
 			Sets.Paint(S.run[s.i - 1], NIGHT:Lerp(w.accent:Lerp(NIGHT, 0.4), u * dim))
 			s.lamp.Brightness = 2.9 * dim -- the same asleep and awake: a phone takes a changed lamp over piece by piece, with hard edges across the face
 		end
 		local v = smooth(span(T, s.at + 0.75, s.at + 1.45)) -- it turns to look after him
-		local pose = u + v
+		local hop = if w.Calm then 0 else span(T, s.on, s.on + 0.4) -- a little jump when its light goes on
+		local pose = u + v + hop
 		if pose ~= s.pose then
 			s.pose = pose
-			s.m:PivotTo(s.cf * CF(0, 11 * math.sin(math.pi * u) + 7 * math.abs(math.sin(math.pi * 2 * v)), 0) * CFrame.Angles(0, math.pi - s.side * (0.42 + 2.42 * v), 0))
+			s.m:PivotTo(s.cf * CF(0, 11 * math.sin(math.pi * u) + 7 * math.abs(math.sin(math.pi * 2 * v)) + 9 * math.sin(math.pi * hop), 0) * CFrame.Angles(0, math.pi - s.side * (0.42 + 2.42 * v), 0))
 		end
-		local near = math.abs(workspace.CurrentCamera.CFrame.Position.Z - s.cf.Position.Z) < 330 and not (T >= K.hero and s.i == BAYS)
+		-- the last picture has all of them: the far ones come back one by one behind his face
+		local near = math.abs(workspace.CurrentCamera.CFrame.Position.Z - s.cf.Position.Z) < 330 or T >= K.face + 0.15 + 0.2 * math.max(0, 4 - s.i)
 		if s.near ~= near then
 			s.near = near
 			s.m.Parent, s.lamp.Enabled = if near then w.Folder else nil, near
-			if s.i == BAYS then -- it would stand before the lens of the last picture
-				S.plinth[BAYS].m.Parent = s.m.Parent
-			end
 		end
 	end
-	w.dim = dim
 	local away = T >= K.land - 0.6
-	w.Show(S.before, T < w.past)
-	w.Show(S.beyond, T >= w.past)
-	w.Show(S.peak, away) -- between the columns of the hall only the near ones are seen
+	local back = T >= K.hero -- the last picture looks the other way, back to the gate
+	w.Show(S.before, T < w.past or back)
+	w.Show(S.beyond, T >= w.past and not back)
+	w.Show(S.peak, away and not back) -- between the columns of the hall only the near ones are seen
 	if away ~= S.away then -- from the landing on the pictures are taken from between them, and they would stand in a third of each
 		S.away = away
 		for _, m in S.door do
@@ -554,14 +606,31 @@ function Hall.Step(w, film, dt)
 		g.o, g.settle = o, settle
 		g.wings:Pose(g.back, 26 * o - settle, 74 * (1 - o) - 8 * o, 16 * o - settle * 1.4, 80 * (1 - o) - 12 * o, g.ws)
 	end
+	if back then -- out of the picture its arms have come down (over a raised one the lens would see nothing of the hall) and it has bowed its head to him
+		local nod = math.rad(-14 - 16 * math.sin(math.pi * smooth(span(T, K.hero + NOD, K.hero + NOD + 0.8))))
+		if nod ~= g.nod then
+			local turn = g.neck * CFrame.Angles(nod, 0, 0) * g.neck:Inverse()
+			for _, e in g.list do
+				if e.head then
+					e.p.CFrame = turn * e.at
+				elseif e.low and not g.nod then
+					e.p.CFrame = e.low
+				end
+			end
+			g.nod = nod
+		end
+	end
 	S.light.Color = Sets.Warm(WHITE:Lerp(w.accent, 0.3)):Lerp(GOLD, span(T, K.rise, K.open))
-	if T < K.rise then
+	if back then -- he has a light of his own in the dark hall, or nobody finds him from up there
+		S.light.Color = DAY
+		S.light.Brightness, S.light.Parent.Position = 1.9, w.Space * (ALONE + V(0, 14, -9))
+	elseif T < K.rise then
 		S.light.Brightness, S.light.Parent.Position = 0.35 + 0.5 * w.flash, me.Root.Position + V(0, 9, -7)
 	else -- it climbs the last statue
 		S.light.Brightness, S.light.Parent.Position = 1.3 + 1.1 * w.flash, w.Space * (ROUND + V(0, 18 + math.clamp(front, 10, TALL * 0.8), 50))
 	end
-	S.gilt.Color, S.gilt.Brightness = if T < K.hero then GOLD else DAY, 0.95 * span(T, K.open, K.snap)
-	S.gilt.Parent.Position = if T < K.hero then w.Space * (LAND + V(2, 7, -10)) else me.Feet * V(5, 7, -11)
+	S.gilt.Color, S.gilt.Brightness = GOLD, 0.95 * span(T, K.open, K.snap)
+	S.gilt.Parent.Position = w.Space * (if back then ROUND + V(58, 146, 6) else LAND + V(2, 7, -10)) -- on his face, then on the gold beside the lens
 
 	-- him
 	if T < K.land then
@@ -577,11 +646,18 @@ function Hall.Step(w, film, dt)
 		me.Roll = -dir.X * 1.9 * (1 - flat)
 		me:FlyAt(w.Space * p, dir:Lerp(V(0, 0, -1), flat).Unit, me.Roll, 60 * (1 - flat))
 	else
-		me.Flying, me.Grounded, me.Roll = false, T < K.hero, 0
-		me.Feet = w.Space * (if T < K.hero then CF(LAND) else CF(-7, 3 + 34.2 * w.rise(T) + 0.5 * math.sin(T * 2.6), -730) * CFrame.Angles(0, math.pi + 0.3, 0))
+		me.Flying, me.Grounded, me.Roll = false, true, 0
+		me.Feet = w.Space * CF(if back then ALONE else LAND)
 	end
-	NOD.Neck = V(0.1 * math.sin((T - K.face) * 5), 0.14 * math.sin((T - K.face) * 3.2), 0)
-	me.Extra = if T >= K.face and T < K.hero then NOD else nil -- he takes it in from crown to feet
+	local x = w.extra
+	table.clear(x)
+	if T >= K.face and T < K.hero then -- he takes it in from crown to feet, and taps himself on the chest: that one is me
+		local t = T - K.face
+		x.Neck = V(0.08 * math.sin(t * 5), 0.1 * math.sin(t * 3.2), 0)
+		x.LElbow = V(-0.28 * math.abs(math.sin(math.pi * 3 * span(t, 0.4, 0.95))))
+	end
+	own(x, w.acts, T)
+	me.Extra = x
 	me.Look = if T > K.land + 0.3 and T < K.hero then g.back.Position + V(0, 20 * smooth(span(T, K.rise, K.open)), 0) else nil
 	if T >= K.land - 0.4 and T < K.land + 0.3 then
 		me:Mode("flare")
@@ -589,6 +665,8 @@ function Hall.Step(w, film, dt)
 		me:Mode("idle")
 	elseif T >= K.open and T < K.hero then
 		me:Mode("shake")
+	elseif T >= K.hero + NOD + 0.5 then -- he answers the nod
+		me:Mode("hop")
 	end
 end
 

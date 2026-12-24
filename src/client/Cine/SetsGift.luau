@@ -4,13 +4,16 @@
 -- open, it lands and shakes the island, a ribbon drops into his hand. He pulls, and the player with him (UI/QteUI; owner, 2026-12-22:
 -- "when your pulling the box there, theres a QTE for that"): with every press he leans further back, the lid lifts and more light
 -- comes out under it. Then it gives: he goes head over heels with the ribbon in his fist, the lid flies, the four walls fall open round
--- its floor, and what stood in the light leaps over the lens to his side. How hard he pulled (w.power, 0 to 1) is in the
--- picture only: more light and coins, a higher leap. No cloud is in its way: it and its chutes keep over 110 studs from the nearest.
+-- its floor, and what stood in the light leaps over the lens at him. He turns to run, too late: they land on his back and his wings, he
+-- lies at the bottom of the pile with only his head and one arm out, and the lens on the grass before his face. How hard he pulled
+-- (w.power, 0 to 1) is in the picture only: more light and coins, a higher leap. No cloud is in its way: it and its chutes keep over
+-- 110 studs from the nearest.
 -- Data: { Skin = "Gift" | "Grand", Pets, Tiles }: the three rarest pets are on the set, the rarest comes last; every pet gets its card.
 -- A gift's pet is given, not rolled: it has no odds, so its rarity is the word. Tiles = what else was in the box.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
+local State = require(script.Parent.Parent:WaitForChild("ClientState"))
 local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
@@ -25,6 +28,7 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, CLOUD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(246, 243, 253), Color3.fromRGB(255, 236, 208)
 local SKINS = { Gift = { Color3.fromHex("#C24BFF"), Color3.fromHex("#FFD34A") }, Grand = { Color3.fromHex("#FFC93A"), Color3.fromHex("#EE4A5E") } }
 local SPOT, STAND = V(0, 0, -20), V(-5, 0, 44) -- where it lands (its walls fall 36 studs out), and where he waits
+local LIE = STAND + V(0, 0, 3) -- and where they bring him down, his head towards the lens
 local DECKS = { { 900, 206, 1.25 }, { 660, 206, 1.25 }, { 420, 252, 1.5 } } -- the rings of cloud it falls through: height, radius, size
 local SEA = -150 -- the highest heads of the cloud sea; whatever stands on the horizon ends above them
 local CLOTH = FXKit.tex("vfx_ribbon_strip") or TX.beamSoft
@@ -42,9 +46,21 @@ local TUMBLE, HOME = 0.75, 1.3 -- so long after the burst he is on his feet agai
 local PULL = 3.2 -- the longest he pulls, in real seconds
 local HAUL = V(-1, 0, 64) -- where he stands while he pulls: farther off than before and after, so that the picture has the whole gift and its lid
 
+-- the end, degrees: off he runs; flat on his face; up again under them; a look at who sits there; he taps the ground, he gives in; and
+-- content, a cheek in his hand. The chest stays as it is from the fall on: his wings lie on it, and the pets stand on his wings
+local function down(neck, arm, elbow)
+	return { Root = V(-90), RootDrop = V(1), Waist = V(20), Neck = neck, RArm = arm, RElbow = V(elbow), LArm = V(6, 0, -26), LElbow = V(10), LLeg = V(-4, 0, -16), RLeg = V(-6, 0, 16), LKnee = V(-10), RKnee = V(-24) }
+end
+local RUNS = { Root = V(-14), Waist = V(-6), Neck = V(18), LArm = V(150, 0, -34), RArm = V(150, 0, 34), LElbow = V(30), RElbow = V(30), LKnee = V(-40), RKnee = V(-40) }
+local SPLAT, PEEPS, WHO, GIVES_IN, CONTENT = down(V(-18), V(150, 0, 24), 2), down(V(60), V(152, 0, 18), 4), down(V(78, 14, -14), V(150, 0, 24), 10), down(V(58, -6, 10), V(146, 0, 16), 2), down(V(54, 0, -18), V(114, 0, -25), 129)
+local JOINTS = { "Root", "Waist", "Neck", "LArm", "RArm", "LElbow", "RElbow", "LLeg", "RLeg", "LKnee", "RKnee" }
+local LAID = { -46, -30, -12, 4 } -- the bend that lays his wings flat on the grass, on top of how they lie anyway
+-- how high each pair lies then, by tier, measured on the models: on his back, and beside him
+local OVER_HIM, BESIDE = { 3.4, 2.9, 2.9, 3.1, 2.8, 2.8, 2.2, 2.7, 2.7, 2.6, 2.7, 3, 3.6, 3, 3.5, 3.6 }, { 2, 1.8, 1.7, 1.9, 1.9, 1.7, 1.7, 1.7, 1.7, 1.7, 1.9, 1.9, 2.7, 2.8, 3.5, 2.8 }
+
 local FRONT = -0.3 -- the front wall falls so long before the burst: it is down when time slows, or it stands before the lens all through it
-local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.6, land = 5.1, grab = 5.8, pull = 6.8, burst = 7.8, snap = 8.1, leap = 8.5, cut = 9.4, arrive = 9.46, hero = 9.6, word = 9.8, won = 10.4, named = 12.1, Length = 14.4 }
-local SHORT = { pass = -9, down = -9, look = -9, chute = -0.6, land = 0.8, grab = 1.15, pull = 1.35, burst = 2.2, snap = 2.45, leap = 2.75, cut = 3.55, arrive = 3.61, hero = 3.7, word = 3.75, won = 4.1, named = 5.1, Length = 6.8 }
+local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.6, land = 5.1, grab = 5.8, pull = 6.8, burst = 7.8, snap = 8.1, leap = 8.5, cut = 9.4, arrive = 9.6, hero = 9.6, word = 9.8, won = 10.4, named = 12.1, Length = 14.4 }
+local SHORT = { pass = -9, down = -9, look = -9, chute = -0.6, land = 0.8, grab = 1.15, pull = 1.35, burst = 2.2, snap = 2.45, leap = 2.75, cut = 3.55, arrive = 3.72, hero = 3.7, word = 3.75, won = 4.1, named = 5.1, Length = 6.8 }
 
 function Gift.Build(w)
 	local S = { walls = {}, chutes = {}, cloth = {}, strands = {}, wrap = {}, rib = {} }
@@ -386,6 +402,49 @@ local function strain(x, g, e, t, lean, to)
 	x.RootMove = V(0, -0.4 * e, 0) -- down until his feet stand on the meadow
 end
 
+-- a pose of his own stands in the track under the name of a shared one, for the face that goes with that name (Sets: MOOD); what his own
+-- differs from it lies on top. acts = { { scene second, shared pose, own pose, seconds into it } }
+local function own(me, x, acts, T)
+	local n, sink = 0, 0
+	for i, a in acts do
+		n = if T >= a[1] then i else n
+	end
+	for back = 0, 1 do
+		local a = acts[n - back]
+		if a then
+			local e = smooth((T - acts[n][1]) / acts[n][4])
+			e = if back == 0 then e else 1 - e
+			local shared = BodyPose.POSES[a[2]]
+			for _, j in JOINTS do
+				x[j] = (x[j] or V()) + ((a[3][j] or V()) * rad(1) - (shared[j] or V())) * e
+			end
+			sink += (a[3].RootDrop or V()).X * e
+		end
+	end
+	x.RootMove = (x.RootMove or V()) - V(0, sink * me.rig.drop, 0)
+end
+
+-- a pet as it stands, read off its parts: half its width, its lowest point and its height, how far its feet and what else is low stand
+-- out in front of its middle
+local function measure(st, rp)
+	local m = st.pvc.BuildPetModel(rp.SpeciesId, rp.Scale, "None", true)
+	local base, boxes, b = m:GetPivot(), {}, { half = 0, low = 99, tall = 0, ahead = 0 }
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local at, h = base:PointToObjectSpace(p.Position), p.Size / 2
+			table.insert(boxes, { at, h })
+			b.half, b.low, b.tall = math.max(b.half, math.abs(at.X) + h.X), math.min(b.low, at.Y - h.Y), math.max(b.tall, at.Y + h.Y)
+		end
+	end
+	for _, e in boxes do
+		if e[1].Y - e[2].Y < b.low + 1.3 then
+			b.ahead = math.max(b.ahead, e[2].Z - e[1].Z)
+		end
+	end
+	m:Destroy()
+	return b
+end
+
 local function boom(size)
 	return function()
 		return FXKit.layers(Sets.Core(size), R.embers(24, size), R.twinkles(12))
@@ -433,36 +492,47 @@ function Gift.Film(w)
 	for i = 1, 4 do
 		w.fire[i] = FX.Fire(i, { Size = 11, Color = Color3.fromRGB(255, 116, 30), Wake = 0.3, Smoke = Color3.fromRGB(122, 104, 150) })
 	end
-	-- the pets wait inside; larger than life like the gift, true to each other
+	-- the pets wait inside; larger than life like the gift. The rarest ends on his back, the next two, half as big, on his wings
 	w.pets = {}
-	local wide = 0
-	local H, D = 9.3, 0 -- the tallest of them (he throws an arm up), the deepest
+	local wing = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, #OVER_HIM)
+	local grown = if me.Wings then math.clamp(me.Wings:GetScale(), 0.8, 1.6) else 0
+	local function on(high) -- his back is 1.7 studs up; bigger wings are thicker
+		return 1.7 + (high - 1.7) * grown
+	end
 	for i, p in pets do
-		local rp = table.clone(p)
+		local rp, last = table.clone(p), i == #pets
 		local real, shape = Sets.PetWidth(rp), Sets.PetShape(rp)
 		local mean = math.sqrt(real * shape.Y)
-		local k = math.min(math.clamp(mean * 1.6, 6.5, 11) / mean, 13.5 / math.max(real, shape.Y))
-		H, D = math.max(H, shape.Y * k), math.max(D, shape.Z * k)
+		local size = math.clamp(mean * 1.6, 7, 9) * (if last then 1 else 0.55)
+		local k = math.min(size / mean, 1.2 * size / math.max(real, shape.Y))
 		rp.Scale = (tonumber(rp.Scale) or 1) * k
-		local last = i == #pets
-		local pw = real * k
-		wide = if last then pw else wide
-		w.pets[i] = { rp = rp, src = p, width = pw, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 2.6, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
+		w.pets[i] = { rp = rp, src = p, box = measure(st, rp), width = real * k, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 2.6, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
 	end
-	w.wide = math.max(wide, 6)
-	-- the best one stands at his side, the next at his other side, and the third looks over the best one's shoulder
-	local third = w.pets[#pets - 2]
-	local more = if third then 0.6 * third.width else 0
+	local star = w.pets[#pets]
+	local left, right, H, D = 0, 0, 5, 0 -- how far the pile reaches to both sides of him, how high, and how far its top leans to the lens
 	for i, p in w.pets do
-		p.to = STAND + (if i == #pets then V(0.5 * p.width + 3.8, 0, 0.5) elseif i == #pets - 1 then V(-0.5 * p.width - 3.4, 0, -1.5) else V(3.8 + w.wide + more - 0.5 * p.width, 0, -0.5 * (p.deep + w.pets[#pets].deep)))
+		local b, x = p.box, 0
+		if p == star then
+			H, D = on(OVER_HIM[wing]) + b.tall - b.low, 0.95 - b.ahead + 0.3 * p.deep
+			left, right = math.max(left, b.half), math.max(right, b.half)
+		else
+			local side = if i == #pets - 1 then -1 else 1
+			x = side * (star.box.half + b.half + 0.15)
+			left, right = if side < 0 then b.half - x else left, if side > 0 then x + b.half else right
+		end
+		p.side = math.sign(x)
+		p.to = LIE + V(x, on(if x == 0 then OVER_HIM[wing] else BESIDE[wing]) - b.low, 0.95 - b.ahead) -- their feet behind his hair
 	end
+	-- when he starts to run, when the first comes down on him and when the rarest does, and every thump he feels
+	w.flee, w.flat = if w.Calm then K.cut else math.max(K.burst + HOME, K.cut - 0.2), if w.Calm then K.cut else K.arrive
+	local sits = K.arrive + 0.13 * math.max(#pets - 1, 0)
 	-- the last picture stands over the pet's card, which takes the bottom of the screen (more of a phone's)
 	local card = nil
 	if st.ui.PrepareCards and st.ui.CardTop then
 		st.ui.PrepareCards(math.max(#all, 1))
 		card = st.ui.CardTop()
 	end
-	local ground = math.clamp((card or 0.56) - 0.01, 0.44, 0.62) -- how far down the screen the meadow under them lies
+	local ground = math.clamp((card or 0.56) - 0.01, 0.44, 0.64) -- how far down the screen the grass before his face lies
 
 	local cues, shots = {}, {}
 	local function shot(t, o)
@@ -569,11 +639,13 @@ function Gift.Film(w)
 	end })
 	sound(K.burst, "HitMagic")
 	sound(K.burst, "ChoirHit")
-	cue(K.burst + TUMBLE + 0.1, { Do = function()
-		if not w.Calm then
-			me:Flap(1)
-		end
-	end })
+	for _, t in { K.burst + TUMBLE + 0.1, w.flee } do
+		cue(t, { Do = function()
+			if not w.Calm then
+				me:Flap(1)
+			end
+		end })
+	end
 	for i = 1, 4 do -- the walls hit the meadow
 		cue(K.burst + 0.42 + (if i == 3 then FRONT else 0.05 * i), { Sfx = "BodyThud", Opts = { Pitch = 0.6 + 0.06 * i }, Shake = { 0.55, 0.2 }, Do = function()
 			local a = (i - 1) * math.pi / 2
@@ -597,25 +669,27 @@ function Gift.Film(w)
 			end
 		end })
 		cue(arrive, { Sfx = "LandingBoom", Opts = { Volume = 0.6 }, Shake = { 0.8, 0.3 }, Do = function()
-			local at = w.Space * p.to
+			local at = w.Space * (p.to * V(1, 0, 1)) -- the grass round them
 			FX.Burst("GiftPet", function()
-				return FXKit.layers(Sets.Core(22), R.embers(18, 34), R.twinkles(10))
-			end, at + V(0, 0.45 * p.tall, 0), p.color, 1)
-			FX.Ring({ At = at, R0 = 0.3 * p.width, R1 = 40, Sec = 0.6, H = 7, Color = p.color })
+				return FXKit.layers(Sets.Core(12), R.embers(18, 34), R.twinkles(10))
+			end, at + V(0, p.to.Y + 0.45 * p.tall, 0), p.color, if p == star then 1 else 0.5)
+			if p == star then
+				FX.Ring({ At = at, R0 = 2, R1 = 9, Sec = 0.4, H = 2.4, Color = p.color }) -- it ends before the lens
+			end
 			FX.Chunks({ At = at, N = 14, R = 2, Dir = V(0, 1, 0), Spread = 1.1, Speed = 40, Size = { 0.4, 1.1 }, Near = 14, Life = 1.1, Colors = TURF })
 			FX.Dust({ At = at + V(0, 0.6, 0), N = 12, R = 0.4 * p.width, Out = 18, S0 = 1.5, S1 = 5, Life = 0.9, Color = DUST, Alpha = 0.5, Clear = V(0, 0, 1) })
 			w.flash = 0.6
 		end })
 	end
 	local set = (PetsConfig.Rarities[best and best.Rarity or ""] or { Reveal = "Pop" }).Reveal
-	local lastIn = K.arrive + 0.13 * math.max(#pets - 1, 0)
-	sound(lastIn + 0.02, if set == "Blackout" then "RevealSecret" elseif set == "DarkOrbit" then "RevealMythic" elseif set == "GoldBeam" then "RevealLegendary" else "PetJoy", { Volume = 0.8 })
+	sound(K.arrive, "BodyThud", { Pitch = 0.8 })
+	sound(sits + 0.02, if set == "Blackout" then "RevealSecret" elseif set == "DarkOrbit" then "RevealMythic" elseif set == "GoldBeam" then "RevealLegendary" else "PetJoy", { Volume = 0.8 })
 	-- the right of the picture is theirs: the word, then the other rewards one by one
 	local won, step = d.Tiles or {}, if w.Short then 0.22 else 0.3
 	local named = math.max(K.named, K.won + step * (math.min(#won, 4) - 1) + (if w.Short then 1.1 else 1.4))
 	if best then
 		cue(K.word, { Sfx = "RevealPop", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.2 }, Do = function()
-			st.cine.Title({ Line1 = string.upper(best.Rarity or "") .. (if bestTier >= 5 then "!" else ""), Paint = rare, At = UDim2.fromScale(0.81, 0.16), Size = UDim2.fromScale(0.34, 0.36) })
+			st.cine.Title({ Line1 = string.upper(best.Rarity or "") .. (if bestTier >= 5 then "!" else ""), Paint = rare, At = UDim2.fromScale(0.785, 0.16), Size = UDim2.fromScale(0.34, 0.36) })
 		end })
 	end
 	if #won > 0 then
@@ -652,31 +726,47 @@ function Gift.Film(w)
 	cue(named, { Sfx = "Fanfare", Opts = { Volume = 0.6 }, Do = function()
 		for _, p in w.pets do
 			if p.m then
-				st.pvc.SetRevealPose(p.m, "hop") -- its own trick jumps out of the top of the picture
+				st.pvc.SetRevealPose(p.m, "stand")
+				st.pvc.SetRevealPose(p.m, "hop") -- for joy, on his back; its own trick jumps out of the top of the picture
 			end
 		end
 		FX.Burst("GiftCheer", function()
 			return FXKit.layers(R.confetti(30, skin[1], skin[2], 40), R.twinkles(10))
-		end, w.Space * (STAND + V(3, 9, -6)), rare, 1)
+		end, w.Space * (LIE + V(3, 9, -6)), rare, 1)
 	end })
-
-	-- the last pictures: first he and his pets fill the frame, what they are right of them; then the lens draws back over the card
-	local W = w.wide
-	local left = if #pets > 1 then w.pets[#pets - 1].width + 3.4 else 5
-	local mid = STAND.X + 0.5 * (W + 3.8 + more - left)
-	local right = STAND.X + 3.8 + W + more -- where his pets end: the words stand beside it
-	local near, aim = Sets.Frame({ Eye = 1.6, Mm = 24, Top = H, Front = 0.4 * D, Near = 0.45 * D, FeetAt = 0.885, TopAt = 0.125, From = (W + 3.8 + more + left) / 1.17 })
-	local mm, far, low = 25, 99, 0
-	while far > 29 and mm > 14 do -- the hills begin 30 studs before him: a taller pet gets a wider lens, not a longer way
-		mm -= 1
-		far, low = Sets.Frame({ Eye = 3.4, Mm = mm, Top = H, Front = 0.4 * D, Near = 0.45 * D, FeetAt = ground, TopAt = 0.115, From = math.max((W + 3.8 + more + left) * mm / 36, math.min(near + 7.5, 29)) }) -- room for the flowers between the two
+	-- each of them hops once when it has landed, and all of them for joy at their names: he feels every one
+	w.thumps = { sits + 0.5, named + 0.5 }
+	for _, t in w.thumps do
+		cue(t, { Sfx = "BodyThud", Opts = { Volume = 0.6, Pitch = 0.7 }, Shake = { 0.35, 0.2 }, Do = function()
+			FX.Dust({ At = w.Space * (LIE + V(0, 0.5, 0)), N = 9, R = 3, Out = 15, S0 = 1, S1 = 3.6, Life = 0.8, Color = DUST, Alpha = 0.5, Clear = V(0, 0, 1) })
+		end })
 	end
+	for i = 1, #w.pets do
+		table.insert(w.thumps, K.arrive + 0.13 * (i - 1))
+	end
+	-- it calls him and he looks up at it; then he taps the ground, he gives in
+	local gives = sits + (if w.Short then 0.7 else 1.5)
+	w.taps, w.tap = {}, if w.Short then 0.17 else 0.25
+	for i = 1, 3 do
+		w.taps[i] = gives + 0.1 + w.tap * i
+		cue(w.taps[i], { Sfx = "BodyThud", Opts = { Volume = 0.3, Pitch = 1.8 }, Do = function()
+			FX.Dust({ At = me.Hand.Position - V(0, 0.4, 0), N = 3, R = 0.4, Out = 6, S0 = 0.3, S1 = 1.1, Life = 0.5, Color = DUST, Alpha = 0.5 })
+		end })
+	end
+	if star and not w.Short then
+		sound(sits + 0.9, "PetGreet", { Volume = 0.6 })
+	end
+
+	-- the last pictures, the lens on the grass before his face: first the whole pile, left of what they are; then it stands over the card
+	local mid, whole = LIE.X + (right - left) / 2, right + left
 	local size = workspace.CurrentCamera.ViewportSize
-	local across = 12 / mm * size.X / math.max(size.Y, 1) -- half the last picture's width, one stud before the lens
+	local wide = 12 / 18 * size.X / math.max(size.Y, 1) -- half a picture's width, one stud before the lens
+	local near, aim = Sets.Frame({ Eye = 1, Mm = 18, Top = H, Front = D, Near = 3.4, FeetAt = 0.885, TopAt = 0.15, From = math.max(9, whole / (1.22 * wide) + 1) })
+	local far, low = Sets.Frame({ Eye = 1.2, Mm = 18, Top = H, Front = D, Near = 3.4, FeetAt = ground, TopAt = 0.16, From = math.max(near + 2, whole / (1.8 * wide) + 1) })
 	w.beds = {}
 	for i, b in { { -5, 1.2, 0.3 }, { 7, 1.7, 2.9 }, { -5, 4.7, 3.4 }, { 7, 5.3, -0.2 } } do -- way to the side (that picture looks a little to the right), studs before its lens, turn
 		-- just outside that picture (half a bed is 3.4 wide) and inside the last one: the lens draws back and never has one before it
-		w.beds[i] = CF(mid + b[1] + math.sign(b[1]) * b[2] * across, 0, STAND.Z + near - b[2]) * CFrame.Angles(0, b[3], 0)
+		w.beds[i] = CF(mid + b[1] + math.sign(b[1]) * b[2] * wide, 0, LIE.Z + near - b[2]) * CFrame.Angles(0, b[3], 0)
 	end
 	local sky = { Tint = Color3.fromRGB(255, 250, 240), Contrast = 0.1, Saturation = 0.12, In = 0.1 }
 	-- he pulls, seen from his side: the lens creeps in the further the ribbon comes
@@ -690,16 +780,16 @@ function Gift.Film(w)
 	local open = { Pace = if w.Short then 1.3 else 1.1, Cam = { V(3, 2.2, 71), V(1, 4, 67) }, Look = { V(0, 27, -20), V(0, 13, -20) }, Mm = { 20, 24 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = WHITE:Lerp(rare, 0.08), Contrast = 0.1, Saturation = 0.08, In = 0.15 } }
 	local over = { Pace = if w.Short then 1.62 else 1.43, Cam = { V(15, 5.6, 50), V(13, 4.6, 52) }, Look = function()
 		local p = w.pets[#w.pets]
-		return if p and p.at0 then w.Space * p.at0 else w.P(0, 16, -20)
+		return if p and p.at0 then (w.Space * p.at0):Lerp(me.Head.Position, 0.6 * smooth(span(w.Film.T, K.cut - 0.6, K.cut - 0.1))) else w.P(0, 16, -20) -- at last on both: it comes down on him
 	end, Mm = 21, Hand = 0.4, Ease = "Linear" }
-	local card2 = { Cam = { V(mid + 0.6, 2.8, STAND.Z + 0.96 * far), V(mid - 0.6, 3.4, STAND.Z + far) }, Look = { V(mid, low + 3, STAND.Z), V(mid, low, STAND.Z) }, Mm = mm, Ease = "Out", Hand = 0.15, Blend = 0.5 } -- a little high at first: on the way back the crowns stay under the bar
-	local hero = { Cam = { V(mid + 4, 1.2, STAND.Z + 0.93 * near), V(mid + 1.2, 1.6, STAND.Z + near) }, Look = V(right - 0.34 * near, aim, STAND.Z), Mm = 24, Ease = "Out", Hand = 0.2, Grade = { Tint = WHITE:Lerp(rare, 0.05), Contrast = 0.06, Saturation = 0.12, In = 0.4 } }
+	local card2 = { Cam = { V(mid + 0.8, 1, LIE.Z + 0.97 * far), V(mid - 0.6, 1.2, LIE.Z + far) }, Look = V(mid, low, LIE.Z), Mm = 18, Ease = "Out", Hand = 0.12, Blend = 0.5 }
+	local hero = { Cam = { V(mid - 1, 0.8, LIE.Z + near + 1), V(mid + 0.4, 1, LIE.Z + near) }, Look = V(mid + 0.33 * near, aim, LIE.Z), Mm = 18, Ease = "Out", Hand = 0.2, Grade = { Tint = WHITE:Lerp(rare, 0.05), Contrast = 0.06, Saturation = 0.12, In = 0.4 } }
 	if w.Short then
 		shot(0, { Cam = { V(-15, 2, 60), V(-11, 3, 57) }, Look = { V(0, 62, -20), V(0, 20, -20) }, Mm = 21, Hand = 0.45, Ease = "Out", Grade = sky })
 		shot(K.pull - 0.05, pulls)
 		shot(K.burst, open)
 		shot(K.leap + 0.05, over)
-		shot(K.cut, hero) -- they come down into the last picture
+		shot(K.cut, hero) -- he runs at the lens, they come down on him
 		shot(named - 0.3, card2)
 	else
 		-- 1: high over the clouds it falls past the lens
@@ -732,7 +822,7 @@ function Gift.Film(w)
 		shot(K.pull - 0.05, pulls)
 		shot(K.burst, open)
 		shot(K.leap + 0.05, over)
-		shot(K.cut, hero) -- they come down into the last picture
+		shot(K.cut, hero) -- he runs at the lens, they come down on him
 		shot(named - 0.3, card2)
 	end
 	local track = if w.Short then { { 0, "awe", 0.05 }, { K.land + 0.01, "startleJump" }, { K.land + 0.36, "reachOut", 0.15 } }
@@ -743,16 +833,22 @@ function Gift.Film(w)
 		else { { w.hold + 0.03, "startled", 0.1 }, { K.burst, "gustHit", 0.07 }, { K.burst + 0.24, "flail", 0.12 }, { K.burst + 0.5, "tumble", 0.1 }, { K.burst + TUMBLE - 0.06, "spring", 0.08 }, { K.burst + TUMBLE + 0.1, "leap", 0.12 }, { K.burst + HOME, "cheer", 0.1 } } do
 		table.insert(track, k)
 	end
-	table.insert(track, { K.arrive + 0.04, "startleJump" })
-	table.insert(track, { K.arrive + 0.5, "jumpForJoy" }) -- once the dust of their landing no longer hides him
-	if not w.Short then
-		table.insert(track, { K.hero + 1.55, "bellyLaugh" })
+	w.acts = { { w.flee, "gasp", RUNS, 0.12 }, { w.flat - 0.07, "belly", SPLAT, 0.08 }, { sits + 0.52, "gasp", PEEPS, 0.14 }, { sits + 1, "gasp", WHO, 0.2 }, { gives, "cheer", GIVES_IN, 0.16 }, { named + 0.85, "cheer", CONTENT, 0.35 } }
+	if w.Short then
+		table.remove(w.acts, 4)
 	end
-	table.insert(track, { if w.Short then named - 0.3 else named + 0.4, "heroHips", 0.35 })
+	if w.Calm then
+		w.acts[2][1], w.acts[2][4] = K.cut, 0.01
+		table.remove(w.acts, 1)
+	end
+	for _, a in w.acts do
+		table.insert(track, { a[1], a[2], a[4] })
+	end
 	local length = K.Length + named - K.named + (if bestTier >= 5 then 0.6 else 0)
 	return {
 		Length = length, Settle = math.max(named + 0.1, length - 1.9), Track = track, Shots = shots, Cues = cues,
-		Slow = { { At = K.burst + 0.1, Speed = 0.2, For = if w.Short then 0.45 else 1.0, In = 0.06, Out = 0.12 } },
+		Slow = { { At = K.burst + 0.1, Speed = 0.2, For = if w.Short then 0.45 else 1.0, In = 0.06, Out = 0.12 },
+			{ At = K.cut + 0.01, Speed = 0.35, For = 0.25, In = 0.05, Out = 0.06 } }, -- he runs at the lens and they hang over him: time to see it before they land
 		Look = { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
 			AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 232, 246), AtmosphereDecay = Color3.fromRGB(170, 160, 220) } },
 		Start = function()
@@ -877,12 +973,12 @@ function Gift.Step(w, film, dt)
 	local star = w.pets[#w.pets]
 	local leaps = star and star.at0 and T >= K.leap and T < K.hero -- its shady side turned dark over the lens: a warm light leaps with it
 	S.glow.Color = if leaps then LAMP elseif T < K.pull then w.skin[2] elseif T < K.leap then w.rare else LAMP:Lerp(w.rare, 0.3)
-	S.glow.Parent.Position = w.Space * (if leaps then star.at0 + V(4, -0.3 * star.tall, 0.6 * star.tall + 6) elseif T < K.land - 0.2 or T >= K.grab and T < K.pull then STAND + V(3, 10, -9) elseif T >= K.pull and T < K.burst then SPOT + V(-4, 26, 62) elseif T < K.hero then SPOT + V(0, 16, 6) else STAND + V(3, 12, 8))
+	S.glow.Parent.Position = w.Space * (if leaps then star.at0 + V(4, -0.3 * star.tall, 0.6 * star.tall + 6) elseif T < K.land - 0.2 or T >= K.grab and T < K.pull then STAND + V(3, 10, -9) elseif T >= K.pull and T < K.burst then SPOT + V(-4, 26, 62) elseif T < K.hero then SPOT + V(0, 16, 6) else LIE + V(4, 5, 8)) -- at the end from beside the lens: he lies in the shade of his pets
 	-- low: it shines through its walls, and they turn into paper lamps with their pattern gone
 	S.glow.Brightness = 2 * fall01 + (if T >= K.grab and T < K.pull then 0.9 elseif T >= K.pull and T < K.burst then 0.35 + 1.25 * g.k elseif T >= K.leap then 0.8 elseif T >= K.burst then 0.3 else 0) + (if T >= K.burst and T < K.leap then 0.2 else 0.7) * w.flash
 
-	-- the pets: shapes of light with a bright rim, then over the lens to his side
-	for i, p in w.pets do
+	-- the pets: shapes of light with a bright rim, then over the lens and down on him
+	for _, p in w.pets do
 		if p.m and not p.done then
 			local q, long = T - p.at, K.arrive - K.leap
 			local u = if q > 0 then math.min(go(q) / go(long), 1) else 0
@@ -892,7 +988,7 @@ function Gift.Step(w, film, dt)
 				p.veil.FillTransparency = 0.25 + 0.75 * smooth(u)
 			end
 			local face = CFrame.lookAt(V(), if u < 1 then (p.to - p.from) * V(1, 0, 1) else V(0, 0, 1)) -- lands looking at the lens
-			local want = CFrame.lookAt(V(), V(if i == #w.pets then -0.25 else 0.35, 0, 1))
+			local want = CFrame.lookAt(V(), V(-0.3 * p.side, 0, 1))
 			local off = smooth(6 * u) -- it leans back, pushes off, and dives
 			local pitch = -0.2 * smooth(span(q, -0.22, 0)) * (1 - off) + 0.5 * math.cos(1.5 * math.pi * u) * off
 			st.pvc.MoveRevealPet(p.m, w.Space * CF(at) * face:Lerp(want, smooth(u)).Rotation * CFrame.Angles(pitch, 0, 0), true)
@@ -901,9 +997,8 @@ function Gift.Step(w, film, dt)
 	end
 
 	-- him: he looks up, is pushed back a step by the landing, hangs on the ribbon with his whole weight, goes over backwards with it, comes
-	-- up running, and turns with his pets to the lens
+	-- up running, sees what comes, runs the other way, and lies under it
 	local push = if T >= K.pull - 0.05 then 0 else 1.6 * smooth(span(T, K.land, K.land + 0.16)) * (1 - smooth(span(T, K.land + 0.3, K.land + 0.7)))
-	local turn = smooth(span(T, K.arrive - 0.12, K.hero + 0.25))
 	local tight, give = smooth(span(T, K.pull, K.pull + 0.15)), if w.Calm then 0 else span(T, w.hold, K.burst) ^ 2
 	local lean, side = tight * (0.14 + (if w.Calm then 0.2 else 0.6) * g.k + 0.14 * g.jerk) + 0.4 * give, SIDE * tight * (1 - smooth(span(T, K.burst, K.burst + 0.3)))
 	local back = tight * (1.3 + (if w.Calm then 0.8 else 1.9) * g.k + 0.3 * g.jerk) + 1.2 * give
@@ -911,7 +1006,7 @@ function Gift.Step(w, film, dt)
 	table.clear(x)
 	me.Extra = x
 	if T >= K.burst then -- the light takes him off his feet; whoever wants less motion sees him only step back
-		local gone = 1 - smooth(span(T, K.leap, K.arrive))
+		local gone = 1 - smooth(span(T, K.leap, K.cut))
 		local run = span(T, K.burst + TUMBLE + 0.1, K.burst + HOME)
 		lean, back = if w.Calm then lean * (1 - smooth(span(T, K.burst, K.burst + 0.2))) else 0, if w.Calm then back * gone else 12 * (1 - run * (1.5 - 0.5 * run * run))
 		if not w.Calm then
@@ -927,21 +1022,49 @@ function Gift.Step(w, film, dt)
 		me.Feet = w.Space * CF(STAND + V(0, y, z)) * CFrame.Angles(tip + (2 * math.pi - tip) * glide(fly, 1, 0, 0.8, 1, 0.2), side, 0) * CF(0, -H, 0)
 		local kick = 0.45 * math.sin(math.pi * span(T, K.burst + 0.1, K.burst + 0.6)) * math.sin(T * 26)
 		x.LArm, x.RArm, x.LLeg, x.RLeg = V(kick, 0, 0), V(-kick, 0, 0), V(-kick, 0, 0), V(kick, 0, 0)
+	elseif T >= w.flee then
+		me.Feet = w.Space * CF(if w.Calm then LIE else STAND:Lerp(LIE, span(T, w.flee, w.flat))) * CFrame.Angles(0, if w.Calm then math.pi else math.pi * smooth(span(T, w.flee, w.flee + 0.16)), 0)
 	else
-		me.Feet = w.Space * CF(stand + V(0, high, push + back)) * CFrame.Angles(0, -rad(158) * turn, 0) * CFrame.Angles(lean, side, 0)
+		me.Feet = w.Space * CF(stand + V(0, high, push + back)) * CFrame.Angles(lean, side, 0)
 	end
 	if tight > 0 and T < K.burst then
 		strain(x, g, tight * (if w.Calm then 1 else 1 - smooth(span(T, w.hold + 0.03, w.hold + 0.13))), if w.Calm then 0 else film.Real, lean, (lid * V(0, 8.7, 26.9) - stand - V(0, 4.3, back + 2)).Unit)
 	end
+	-- the end: his poses, his legs as he runs, every thump that goes through him, his hand on the ground, and his head when he is content
+	own(me, x, w.acts, T)
+	local hit = 0
+	if T >= w.flee then
+		if T < w.flat then
+			local s = V(0.9 * math.sin(T * 26))
+			x.LLeg, x.RLeg = x.LLeg + s, x.RLeg - s
+		end
+		for _, t in w.thumps do
+			hit = if w.Calm or T < t then hit else math.max(hit, (1 - span(T, t, t + 0.32)) ^ 2)
+		end
+		local up = 0
+		for _, t in w.taps do
+			up += math.sin(math.pi * span(T, t - w.tap, t) ^ 1.5)
+		end
+		local idle = smooth(span(T, w.acts[#w.acts][1], w.acts[#w.acts][1] + 0.6)) * math.sin(T * 2.6)
+		x.Neck += V(-0.45 * hit, 0.05 * idle, 0.07 * idle)
+		x.RArm += V(0.35 * hit + 0.07 * up, 0, 0)
+		x.RElbow += V(0.9 * up, 0, 0)
+		x.LKnee, x.RKnee = x.LKnee - V(0.6 * hit), x.RKnee - V(0.8 * hit)
+	end
 	local last = w.pets[#w.pets]
-	me.Look = if T > K.look - 0.3 and T < K.chute then w.Space * (SPOT + V(0, 44, 0)) -- high enough to look up, low enough for the lens to see his face
+	me.Look = if T >= w.flee then nil elseif T > K.look - 0.3 and T < K.chute then w.Space * (SPOT + V(0, 44, 0)) -- high enough to look up, low enough for the lens to see his face
 		elseif T < K.land then w.Space * (SPOT + V(0, math.min(fall(K, T), 400) + 20, 0)) elseif T < K.pull then w.Space * (SPOT + V(0, 40, 0)) elseif T < K.burst + (if w.Calm then 0 else TUMBLE) then nil elseif T < K.leap then w.Space * (SPOT + V(0, 20, 0))
 		elseif last and last.at0 then w.Space * last.at0 else nil
 	if T >= K.land and T < K.land + 0.5 or T >= K.burst and T < K.burst + TUMBLE then
 		me:Mode("shake")
-	elseif w.Calm or T < K.pull or T >= K.arrive then -- in between they beat with every tug, and once more as he jumps up
-		me:Mode(if T > K.hero then "flare" else "idle")
+	elseif T >= w.flat - 0.14 then
+		me:Mode("lie")
+	elseif w.Calm or T < K.pull then -- in between they beat with every tug, once more as he jumps up, and as he runs
+		me:Mode("idle")
 	end
+	local laid = if T < w.flee then 0 elseif w.Calm then 1 else smooth(span(T, w.flat - 0.14, w.flat + 0.05))
+	local bend = if laid > 0 then { LAID[1] * laid + 5 * hit, LAID[2] * laid, LAID[3] * laid + 12 * hit, LAID[4] * laid } else nil
+	me:Bend(bend, bend)
 end
 
 function Gift.Clean(w)
