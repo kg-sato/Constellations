@@ -138,6 +138,33 @@ local function silhouette(pvc: any, slot: any, art: any, rim: Color3): (Model?, 
 	return model, CFrame.Angles(0, math.rad(90 - 35), 0) * foot:Inverse()
 end
 
+-- Frostfall's Olympus Potion (docs/FROSTFALL.md): the storm cloud with the pet it rolled (slot.God) is a golden one with a warm light of
+-- its own; its lightning keeps the colour of the pet's rarity, as every cloud's. The storm's violet is painted into its pieces, and
+-- gold over violet is brown: they take the shape of the white block clouds, and a gold sheen over those covers their blue shade
+local function gild(cloud: Model, light: PointLight)
+	local n, gold = 0, Instance.new("Model") -- the cloud's own pieces alone: the pet's shape in it stays black
+	gold.Name, gold.Parent = "Gold", cloud
+	for _, d in cloud:GetChildren() do
+		if d:IsA("MeshPart") and d.Name ~= "Core" then
+			n += 1
+			local white, size = CutsceneArt.FilmCloud(string.format("W%02d", (n - 1) % 12 + 1)), d.Size
+			if white then
+				d:ApplyMesh(white)
+				d.Size, d.Color, d.Parent = size, Color3.fromRGB(255, 178, 96), gold
+			end
+		end
+	end
+	local sheen = Instance.new("Highlight")
+	sheen.FillColor, sheen.FillTransparency, sheen.OutlineTransparency = Color3.fromRGB(255, 204, 88), 1, 1
+	sheen.DepthMode, sheen.Adornee, sheen.Parent = Enum.HighlightDepthMode.Occluded, gold, gold
+	local warm = light:Clone() -- both come and go with the cloud's own light
+	warm.Color, warm.Range, warm.Parent = Color3.fromRGB(255, 196, 92), 13, light.Parent
+	light:GetPropertyChangedSignal("Brightness"):Connect(function()
+		warm.Brightness = 1.6 * light.Brightness
+		sheen.FillTransparency = 1 - 0.55 * math.min(light.Brightness / 0.3, 1)
+	end)
+end
+
 function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, sfx: (string, any?) -> (), pvc: any?, pick: { Size: number, Eye: Vector3 }?): any
 	local C: any = { Place = {}, Tall = {}, Mid = {} }
 	local folder = Instance.new("Folder")
@@ -270,6 +297,9 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			sil.Parent = model
 		end
 		model.Parent = folder
+		if slot.God == true then
+			gild(model, light)
+		end
 		C.Place[i], C.Tall[i], C.Mid[i] = place, art.tall, art.tall * 0.5
 		-- the front (the hollow) turns to the pick's camera; without one, to the camera's side of the pile
 		local face = set:VectorToWorldSpace(if pick then pick.Eye - place else Vector3.new(-0.3, 0, 1))

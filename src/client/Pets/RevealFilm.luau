@@ -443,7 +443,7 @@ function RevealFilm.Play(p: any): any
 		return env.Cloud.Core()
 	end)
 
-	local C = StormClouds.New(SPACE, { { Tier = rar.Tier, SpeciesId = data.SpeciesId } }, { V(0, 0, 0) }, calm, env.Sfx, pvc)
+	local C = StormClouds.New(SPACE, { { Tier = rar.Tier, SpeciesId = data.SpeciesId, God = p.God } }, { V(0, 0, 0) }, calm, env.Sfx, pvc)
 	C.Settle(1)
 	local gone, popped, goneAt, form = false, false, -1, 1
 	-- the pick keeps the hollow lit so the shape inside reads; here it lies dark between the knocks and fills with their colour
@@ -992,7 +992,7 @@ function RevealFilm.Seam()
 			return
 		end
 		lp:SetAttribute("RevealFilmState", "play")
-		RevealFilm.Play({ Pet = data, First = not q.Short, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone, Way = q.Way, Hush = q.Hush, Last = q.Last } })
+		RevealFilm.Play({ Pet = data, First = not q.Short, God = q.God, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone, Way = q.Way, Hush = q.Hush, Last = q.Last } })
 		if mine ~= run then
 			return
 		end

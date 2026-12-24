@@ -1,7 +1,7 @@
 # Next chat: start here (2026-12-24)
 
 ## State
-The owner's list of 2026-12-23 is built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Nothing after
+The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Nothing after
 `a3c3f4e` is pushed: ask first, code only, no clips. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with status review):
 
 | The owner's words | What it is now | Look at |
@@ -24,6 +24,8 @@ The owner's list of 2026-12-23 is built, committed on this PC and in the saved p
 | "Upgrade / add more gamepasses, purchases, or bundles", "a exclusive bundle on release that only has a limited amount of a certain pet" | eight new, four better; the Release Bundle has 1,000 numbered Angel Capybaras. The owner picks: docs/SHOP_CHOICES.md; every new Id is 0 until then | 4-shop v5, 15-pet-animations v4 |
 | "a afk / offline bonus ... should also slightly upgrade the tree aswell as training" | "Welcome Back!": money, wing power and a level or a filled bar on the Sky Tree for the time away | 11-rewards v8 |
 | "Some of our animations / cutscenes are repetitive ... The forge cutscenes are basically all the same" and "Make sure that ... they are all unique, non repetitive so that its never boring" (2026-12-23, evening) | ten new wing films, each with a place and a story of its own (the forge is Magma Core's alone); every section greets him in its own way; Zeus Storm and Eclipse are new; whatever comes often has versions that take turns: falls, reveals, take-off, coming home, known sections, Workshop, Sky Tree, merges, gifts, Index pages, small gifts. The money's plate is gone and the corner is even | 17-hub-films v5, 18-flight-films v5, 16-pet-reveal v6, 13-upgrade-hut v11, 1-rescue-loop v11, 11-rewards v9, 23-sky-events v3 |
+| "a 2 week limited event with rewards(1 ... similar to the heavenly potion in sols rng ...)", "a event that occurs every 30 min because of the LTM" (2026-12-24) | **Frostfall**: Boreas, the winged north wind, comes at every full and half hour for five minutes, every flight then pays Snowflakes, and his sleigh in the hub sells the Olympus Potion (x1,000 luck for the next rescue), the Frost Mammoth, a frozen pet and 2x Luck. `EventsConfig.Frost.StartUnix` is the one number that starts the two weeks (0 = not yet, in Studio it always runs): docs/FROSTFALL.md | 26-frostfall v1 |
+| "Do testing much less (1 major test after like 3 major feature changes ...)" (2026-12-24) | between two big tests only the checks that need no Play: `tools/luau_blocks.py`, gate0, compile | |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
 What every film looks like in one line each: docs/FILM_LEDGER.md, to read before a new one is built. The wing films: docs/SET_FILMS.md.
@@ -39,7 +41,8 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   MomentsFilm (TUMBLES); Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
   LastPictures, GreetWays (the scene after a reveal); Flight/TunnelBeats (training); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
-  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse
+  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse, EventFrost
+- Frostfall, all of it (server, giant, sleigh, potion, mammoth, window, checks): docs/FROSTFALL.md, "Where each part is"
 - films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
   (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
   (index), SetsGift (gift), SetsTree (Sky Tree), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py

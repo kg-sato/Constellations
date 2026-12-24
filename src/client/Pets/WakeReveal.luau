@@ -34,7 +34,6 @@ local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") 
 local QteUI = require(Client:WaitForChild("UI"):WaitForChild("QteUI") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local StormClouds = require((script.Parent :: Instance):WaitForChild("StormClouds", 10) :: ModuleScript) :: any
-local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local FallFilm = require((script.Parent :: Instance):WaitForChild("FallFilm", 10) :: ModuleScript) :: any
 local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 local SizeBeat = require((script.Parent :: Instance):WaitForChild("SizeBeat", 10) :: ModuleScript) :: any
@@ -84,40 +83,6 @@ local function smooth(x: number): number
 	x = clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
--- Frostfall's Olympus Potion (docs/FROSTFALL.md): the storm cloud with the pet it rolled (slot.God) is a golden one with a warm light of
--- its own; its lightning keeps the colour of the pet's rarity, as every cloud's. The storm's violet is painted into its pieces, and
--- gold over violet is brown: they take the shape of the white block clouds, and a gold sheen over those covers their blue shade
-local function gild(i: number)
-	local all = workspace:FindFirstChild("RescueStormClouds")
-	local cloud = all and all:FindFirstChild("Cloud" .. i)
-	local core = cloud and cloud:FindFirstChild("Glow")
-	local light = core and core:FindFirstChildWhichIsA("PointLight")
-	if not (cloud and light) then
-		return
-	end
-	local n, gold = 0, Instance.new("Model") -- the cloud's own pieces alone: the pet's shape in it stays black
-	gold.Name, gold.Parent = "Gold", cloud
-	for _, d in cloud:GetChildren() do
-		if d:IsA("MeshPart") and d.Name ~= "Core" then
-			n += 1
-			local white, size = CutsceneArt.FilmCloud(string.format("W%02d", (n - 1) % 12 + 1)), d.Size
-			if white then
-				d:ApplyMesh(white)
-				d.Size, d.Color, d.Parent = size, Color3.fromRGB(255, 178, 96), gold
-			end
-		end
-	end
-	local sheen = Instance.new("Highlight")
-	sheen.FillColor, sheen.FillTransparency, sheen.OutlineTransparency = Color3.fromRGB(255, 204, 88), 1, 1
-	sheen.DepthMode, sheen.Adornee, sheen.Parent = Enum.HighlightDepthMode.Occluded, gold, gold
-	local warm = light:Clone() -- both come and go with the cloud's own light
-	warm.Color, warm.Range, warm.Parent = Color3.fromRGB(255, 196, 92), 13, core
-	light:GetPropertyChangedSignal("Brightness"):Connect(function()
-		warm.Brightness = 1.6 * light.Brightness
-		sheen.FillTransparency = 1 - 0.55 * math.min(light.Brightness / 0.3, 1)
-	end)
-end
-
 local function outCubic(x: number): number
 	return 1 - (1 - clamp(x, 0, 1)) ^ 3
 end
@@ -861,9 +826,6 @@ function M.New(env: Env): any
 			J = StormClouds.New(set, slots, site.Clouds, calm, sfx, env.pvc, { Size = site.CloudSize, Eye = site.Pick })
 			for i = 1, #slots do
 				J.Form(i, 0)
-				if slots[i].God == true then
-					gild(i)
-				end
 			end
 		else
 			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
@@ -1631,7 +1593,7 @@ function M.New(env: Env): any
 			end
 			local d = dataOf(h)
 			W.Phase = "reveal"
-			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false, Zone = payload and payload.ZoneId })
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God })
 			if not ok then
 				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
 			end

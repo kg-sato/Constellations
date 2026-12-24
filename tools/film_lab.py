@@ -8,7 +8,7 @@ case: a wing tier (2 .. 12); _s = the short cut, _r = Reduced Motion, _k = a cli
 Falls (Pets/FallOpenings, FallEndings): open<n> = up to the fight's first second, end<n> = from the fight's last one to the pick, fall_s = the whole
 short film (_o<n> _e<n>: its opening and ending); with _z<section> (else 3), _f<fight> (else 1), _r, _k.
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
-pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k,
+pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
@@ -144,6 +144,8 @@ def reveal_of(name):
             part = b
         elif b == "k":
             skip = True
+        elif b == "god":
+            q["God"] = True
         elif b in ("s", "r"):
             q["Short" if b == "s" else "Calm"] = True
         elif m:
