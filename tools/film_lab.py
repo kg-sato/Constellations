@@ -517,6 +517,8 @@ def file_of(mod):
 def mods():
     own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
+    own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "index": "HallWays SetsHall", "tree": "SetsTreeLooks SetsTree"}.items()
+            if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
     own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeWays TreeFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
