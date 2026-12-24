@@ -1,0 +1,874 @@
+{
+ "pack": "Arcade",
+ "models": {
+  "ArcadeGround": {
+   "parts": {
+    "ArcadeGround": {
+     "tris": 856,
+     "centre": [
+      0.0,
+      -6.75,
+      0.0
+     ],
+     "size": [
+      12.0,
+      13.5,
+      10.6
+     ],
+     "glow": false
+    },
+    "ArcadeGround_GlowLine": {
+     "tris": 46,
+     "centre": [
+      0.0,
+      -1.6,
+      0.0
+     ],
+     "size": [
+      10.6,
+      0.42,
+      11.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 902
+  },
+  "ArcadeStep": {
+   "parts": {
+    "ArcadeStep": {
+     "tris": 204,
+     "centre": [
+      0.0,
+      -1.425,
+      0.0
+     ],
+     "size": [
+      7.0,
+      2.85,
+      7.0
+     ],
+     "glow": false
+    },
+    "ArcadeStep_GlowJet": {
+     "tris": 42,
+     "centre": [
+      0.0,
+      -3.05,
+      0.0
+     ],
+     "size": [
+      3.2908,
+      0.9,
+      3.8
+     ],
+     "glow": true
+    },
+    "ArcadeStep_GlowLine": {
+     "tris": 36,
+     "centre": [
+      0.0,
+      -0.85,
+      0.0
+     ],
+     "size": [
+      5.6,
+      0.36,
+      7.3
+     ],
+     "glow": true
+    }
+   },
+   "tris": 282
+  },
+  "ArcadeBlock": {
+   "parts": {
+    "ArcadeBlock": {
+     "tris": 352,
+     "centre": [
+      0.0,
+      2.1,
+      0.0
+     ],
+     "size": [
+      4.6,
+      4.2,
+      4.6
+     ],
+     "glow": false
+    },
+    "ArcadeBlock_GlowEye": {
+     "tris": 112,
+     "centre": [
+      0.0,
+      2.1,
+      0.0
+     ],
+     "size": [
+      4.9,
+      1.24,
+      4.9
+     ],
+     "glow": true
+    }
+   },
+   "tris": 464
+  },
+  "ArcadeHex": {
+   "parts": {
+    "ArcadeHex": {
+     "tris": 912,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      7.7758,
+      8.39,
+      1.7
+     ],
+     "glow": false
+    },
+    "ArcadeHex_TintPane": {
+     "tris": 56,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.8498,
+      5.6,
+      0.14
+     ],
+     "glow": false
+    },
+    "ArcadeHex_GlowRing": {
+     "tris": 216,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      6.8824,
+      7.9472,
+      1.95
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1184
+  },
+  "ArcadeChip": {
+   "parts": {
+    "ArcadeChip": {
+     "tris": 156,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.9398,
+      2.04,
+      0.72
+     ],
+     "glow": false
+    }
+   },
+   "tris": 156
+  },
+  "ArcadeBlip": {
+   "parts": {
+    "ArcadeBlip": {
+     "tris": 1035,
+     "centre": [
+      0.0,
+      2.1198,
+      -0.1607
+     ],
+     "size": [
+      4.3546,
+      4.2396,
+      3.2213
+     ],
+     "glow": false
+    },
+    "ArcadeBlip_Eyes": {
+     "tris": 176,
+     "centre": [
+      0.0,
+      2.3,
+      -1.62
+     ],
+     "size": [
+      2.0322,
+      1.12,
+      0.2854
+     ],
+     "glow": false
+    },
+    "ArcadeBlip_Pupils": {
+     "tris": 212,
+     "centre": [
+      0.0,
+      2.26,
+      -1.7936
+     ],
+     "size": [
+      1.5746,
+      0.72,
+      0.3527
+     ],
+     "glow": false
+    },
+    "ArcadeBlip_GlowTip": {
+     "tris": 80,
+     "centre": [
+      -0.08,
+      4.5,
+      0.0
+     ],
+     "size": [
+      0.85,
+      0.85,
+      0.85
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1503
+  },
+  "ArcadeSpring": {
+   "parts": {
+    "ArcadeSpring": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      0.4,
+      0.0
+     ],
+     "size": [
+      5.0,
+      0.8,
+      4.3302
+     ],
+     "glow": false
+    },
+    "ArcadeSpring_DiscA": {
+     "tris": 96,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.1,
+      0.72,
+      3.1
+     ],
+     "glow": false
+    },
+    "ArcadeSpring_DiscB": {
+     "tris": 96,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.6,
+      0.72,
+      3.6
+     ],
+     "glow": false
+    },
+    "ArcadeSpring_DiscC": {
+     "tris": 96,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.1,
+      0.72,
+      3.1
+     ],
+     "glow": false
+    },
+    "ArcadeSpring_Pad": {
+     "tris": 72,
+     "centre": [
+      0.0,
+      -0.34,
+      0.0
+     ],
+     "size": [
+      5.4,
+      0.92,
+      4.6766
+     ],
+     "glow": false
+    },
+    "ArcadeSpring_GlowFoot": {
+     "tris": 44,
+     "centre": [
+      0.0,
+      0.825,
+      0.0
+     ],
+     "size": [
+      4.6,
+      0.25,
+      3.9838
+     ],
+     "glow": true
+    }
+   },
+   "tris": 452
+  },
+  "ArcadePress": {
+   "parts": {
+    "ArcadePress": {
+     "tris": 688,
+     "centre": [
+      0.0,
+      11.0,
+      -6.6
+     ],
+     "size": [
+      9.2,
+      46.0,
+      2.4
+     ],
+     "glow": false
+    },
+    "ArcadePress_Ram": {
+     "tris": 620,
+     "centre": [
+      0.0,
+      21.0,
+      0.0
+     ],
+     "size": [
+      9.4,
+      42.0,
+      9.4
+     ],
+     "glow": false
+    },
+    "ArcadePress_GlowLamp": {
+     "tris": 528,
+     "centre": [
+      0.0,
+      4.4,
+      0.0
+     ],
+     "size": [
+      9.2,
+      1.9,
+      9.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1836
+  },
+  "ArcadeSign": {
+   "parts": {
+    "ArcadeSign": {
+     "tris": 134,
+     "centre": [
+      0.0,
+      3.9,
+      0.0
+     ],
+     "size": [
+      7.2,
+      7.8,
+      1.0
+     ],
+     "glow": false
+    },
+    "ArcadeSign_GlowArrow": {
+     "tris": 168,
+     "centre": [
+      -0.25,
+      5.6,
+      0.0
+     ],
+     "size": [
+      5.1,
+      2.6,
+      1.4
+     ],
+     "glow": true
+    }
+   },
+   "tris": 302
+  },
+  "ArcadeIcon": {
+   "parts": {
+    "ArcadeIcon_Fast": {
+     "tris": 88,
+     "centre": [
+      -0.175,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.05,
+      2.5,
+      0.6
+     ],
+     "glow": false
+    },
+    "ArcadeIcon_Long": {
+     "tris": 164,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      2.9,
+      2.9,
+      0.6
+     ],
+     "glow": false
+    },
+    "ArcadeIcon_Power": {
+     "tris": 52,
+     "centre": [
+      0.0,
+      0.05,
+      0.0
+     ],
+     "size": [
+      2.7,
+      2.9,
+      0.6
+     ],
+     "glow": false
+    }
+   },
+   "tris": 304
+  },
+  "ArcadeTowerA": {
+   "parts": {
+    "ArcadeTowerA_TintWall": {
+     "tris": 112,
+     "centre": [
+      0.0,
+      41.55,
+      0.0
+     ],
+     "size": [
+      28.0,
+      83.1,
+      28.0
+     ],
+     "glow": false
+    },
+    "ArcadeTowerA_TintLedge": {
+     "tris": 264,
+     "centre": [
+      0.0,
+      53.5,
+      0.0
+     ],
+     "size": [
+      30.4,
+      63.0,
+      30.4
+     ],
+     "glow": false
+    },
+    "ArcadeTowerA_GlowWinA": {
+     "tris": 690,
+     "centre": [
+      0.0,
+      42.4,
+      0.0
+     ],
+     "size": [
+      29.0,
+      76.4,
+      29.0
+     ],
+     "glow": true
+    },
+    "ArcadeTowerA_GlowWinB": {
+     "tris": 220,
+     "centre": [
+      0.0,
+      42.4,
+      0.0
+     ],
+     "size": [
+      29.0,
+      76.4,
+      29.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1286
+  },
+  "ArcadeTowerB": {
+   "parts": {
+    "ArcadeTowerB_TintWall": {
+     "tris": 94,
+     "centre": [
+      0.0,
+      29.6,
+      0.0
+     ],
+     "size": [
+      36.0,
+      59.2,
+      30.0
+     ],
+     "glow": false
+    },
+    "ArcadeTowerB_TintLedge": {
+     "tris": 190,
+     "centre": [
+      0.0,
+      50.8,
+      0.0
+     ],
+     "size": [
+      38.4,
+      32.4,
+      32.4
+     ],
+     "glow": false
+    },
+    "ArcadeTowerB_GlowWinA": {
+     "tris": 360,
+     "centre": [
+      0.0,
+      29.8,
+      0.0
+     ],
+     "size": [
+      37.0,
+      49.6,
+      31.0
+     ],
+     "glow": true
+    },
+    "ArcadeTowerB_GlowWinB": {
+     "tris": 250,
+     "centre": [
+      0.0,
+      29.8,
+      0.0
+     ],
+     "size": [
+      37.0,
+      49.6,
+      31.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 894
+  },
+  "ArcadeTowerC": {
+   "parts": {
+    "ArcadeTowerC_TintWall": {
+     "tris": 264,
+     "centre": [
+      0.0,
+      54.5,
+      0.0
+     ],
+     "size": [
+      18.0,
+      109.0,
+      18.0
+     ],
+     "glow": false
+    },
+    "ArcadeTowerC_TintLedge": {
+     "tris": 218,
+     "centre": [
+      0.0,
+      76.85,
+      0.0
+     ],
+     "size": [
+      21.4,
+      97.7,
+      21.4
+     ],
+     "glow": false
+    },
+    "ArcadeTowerC_GlowWinB": {
+     "tris": 164,
+     "centre": [
+      1.7,
+      70.45,
+      0.0
+     ],
+     "size": [
+      15.6,
+      116.5,
+      19.0
+     ],
+     "glow": true
+    },
+    "ArcadeTowerC_GlowWinA": {
+     "tris": 470,
+     "centre": [
+      0.0,
+      55.7,
+      0.0
+     ],
+     "size": [
+      19.0,
+      101.8,
+      19.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1116
+  },
+  "ArcadeSkyline": {
+   "parts": {
+    "ArcadeSkyline_TintWall": {
+     "tris": 1112,
+     "centre": [
+      0.0,
+      59.0,
+      -1.0
+     ],
+     "size": [
+      150.6,
+      118.0,
+      24.0
+     ],
+     "glow": false
+    },
+    "ArcadeSkyline_TintLedge": {
+     "tris": 540,
+     "centre": [
+      -0.2,
+      97.0,
+      -1.0
+     ],
+     "size": [
+      143.2,
+      55.0,
+      18.0
+     ],
+     "glow": false
+    },
+    "ArcadeSkyline_GlowWinA": {
+     "tris": 172,
+     "centre": [
+      -0.27,
+      73.0,
+      -1.0
+     ],
+     "size": [
+      144.22,
+      79.8,
+      24.16
+     ],
+     "glow": true
+    },
+    "ArcadeSkyline_GlowWinB": {
+     "tris": 88,
+     "centre": [
+      -0.27,
+      71.0,
+      -1.0
+     ],
+     "size": [
+      144.22,
+      67.8,
+      24.16
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1912
+  },
+  "ArcadeCar": {
+   "parts": {
+    "ArcadeCar_TintBody": {
+     "tris": 108,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.3,
+      1.5,
+      6.4
+     ],
+     "glow": false
+    },
+    "ArcadeCar": {
+     "tris": 90,
+     "centre": [
+      0.0,
+      1.1115,
+      0.35
+     ],
+     "size": [
+      2.6,
+      1.077,
+      3.1
+     ],
+     "glow": false
+    },
+    "ArcadeCar_GlowFront": {
+     "tris": 108,
+     "centre": [
+      0.0,
+      -0.425,
+      -0.525
+     ],
+     "size": [
+      2.6,
+      1.25,
+      5.65
+     ],
+     "glow": true
+    },
+    "ArcadeCar_GlowBack": {
+     "tris": 18,
+     "centre": [
+      0.0,
+      0.1,
+      3.15
+     ],
+     "size": [
+      2.7,
+      0.5,
+      0.4
+     ],
+     "glow": true
+    }
+   },
+   "tris": 324
+  },
+  "ArcadePlaza": {
+   "parts": {
+    "ArcadePlaza": {
+     "tris": 1296,
+     "centre": [
+      0.0,
+      -7.15,
+      0.0
+     ],
+     "size": [
+      59.2362,
+      16.9,
+      68.4
+     ],
+     "glow": false
+    },
+    "ArcadePlaza_GlowJoint": {
+     "tris": 192,
+     "centre": [
+      0.0,
+      -1.95,
+      0.0
+     ],
+     "size": [
+      47.7082,
+      0.6,
+      54.8
+     ],
+     "glow": true
+    },
+    "ArcadePlaza_GlowPost": {
+     "tris": 252,
+     "centre": [
+      0.0,
+      1.85,
+      0.0
+     ],
+     "size": [
+      56.3782,
+      1.5,
+      65.1
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1740
+  },
+  "ArcadeTable": {
+   "parts": {
+    "ArcadeTable": {
+     "tris": 990,
+     "centre": [
+      0.0,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      16.2316,
+      2.2,
+      18.2
+     ],
+     "glow": false
+    },
+    "ArcadeTable_GlowInlay": {
+     "tris": 36,
+     "centre": [
+      0.0,
+      -0.12,
+      0.0
+     ],
+     "size": [
+      10.0458,
+      0.4,
+      11.6
+     ],
+     "glow": true
+    },
+    "ArcadeTable_GlowRimB": {
+     "tris": 54,
+     "centre": [
+      -0.6629,
+      -1.32,
+      0.0
+     ],
+     "size": [
+      14.7626,
+      0.62,
+      16.983
+     ],
+     "glow": true
+    },
+    "ArcadeTable_GlowRimA": {
+     "tris": 54,
+     "centre": [
+      0.6629,
+      -1.32,
+      0.0
+     ],
+     "size": [
+      14.7626,
+      0.62,
+      16.983
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1134
+  }
+ }
+}
