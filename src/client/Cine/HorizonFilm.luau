@@ -241,7 +241,7 @@ local KNOWN = {
 }
 
 local flying = nil -- the running flourish's connection
-local known = 0 -- whose turn it is in KNOWN
+local known = math.random(#KNOWN) -- whose turn it was in KNOWN
 local function flourish(z, zone, r, new)
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true

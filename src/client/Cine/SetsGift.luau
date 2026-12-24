@@ -455,8 +455,8 @@ local function boom(size)
 end
 
 -- a later gift has three stories, by turns: the meteor, and the two of GiftWays (docs/FILM_VARIETY.md, section 10). nil = the meteor
--- it begins at 1: the whole film before it was the meteor, so the order after it is runaway, balloons, meteor (and anew after each whole one)
-local turn = 1
+-- The whole film is the meteor too, so after it come the other two first; where a session begins, and which way round it goes, is luck
+local turn, step = math.random(3), math.random(2)
 local function pick(w)
 	local want = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
 	if not w.Short then
@@ -465,7 +465,7 @@ local function pick(w)
 	if w.Calm or not (w.Short or want == 2 or want == 3) then
 		return nil
 	end
-	turn = turn % 3 + 1
+	turn = (turn + step - 1) % 3 + 1
 	local ok, ways = pcall(function()
 		local found = script.Parent:FindFirstChild("GiftWays") -- looked up at each play: the tests swap it in the running game
 		return if found then require(found) else {}

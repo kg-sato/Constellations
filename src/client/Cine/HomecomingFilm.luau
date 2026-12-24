@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
+local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local Client = script.Parent.Parent
 local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
@@ -184,16 +185,19 @@ end
 
 ------------------------------------------------------------------------------------------------ the film
 
-local whole = true -- the next landing home plays whole
+local whole = true -- the next landing home may play whole: the session's first (FilmSpeed.Whole)
 local WAYS = 4
-local last = 1 -- the short version that ran last: after the whole film, whose end the first one shares, the second is next
+local last = math.random(WAYS) -- the short version that ran last; after the whole film any but the first, which shares its end
 local STANDINS = { { SpeciesId = "SkyChick", Rarity = "Common" }, { SpeciesId = "WindBunny", Rarity = "Uncommon" }, { SpeciesId = "GoldenRobin", Rarity = "Epic" } } -- for a test (QAHome) of the others with an empty pen
 
 -- o: { Pets = { pet data } the run saved, Cash = the run's money, Tour = true: the look round the hub follows }
 function HomecomingFilm.Play(o)
 	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
-	local first = if cut then cut == 0 else whole
+	local first = if cut then cut == 0 else whole and (o.Tour or FilmSpeed.Whole())
 	whole = false
+	if first then
+		last = math.random(WAYS - 1)
+	end
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true
 	local char = Players.LocalPlayer.Character

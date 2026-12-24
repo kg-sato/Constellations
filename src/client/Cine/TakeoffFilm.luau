@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
+local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local Client = script.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
@@ -292,9 +293,9 @@ end
 
 ------------------------------------------------------------------------------------------------ the film
 
-local whole = true -- the next launch plays whole
+local whole = true -- the next launch may play whole: the session's first (FilmSpeed.Whole)
 local WAYS = 4
-local last = 1 -- the short version that ran last: after the whole film, whose end the first one shares, the second is next
+local last = math.random(WAYS) -- the short version that ran last; after the whole film any but the first, which shares its end
 
 -- FlightClient, as the player steps onto the pad: the clouds are built and the deep sky is loaded before the press
 local ready = false
@@ -316,8 +317,11 @@ end
 -- o: { Timing = "Perfect" | "Good" | "Miss", Top = the pad's floor height, Flash = fn() the pad's own launch burst }
 function TakeoffFilm.Play(o)
 	local cut = tonumber(Players.LocalPlayer:GetAttribute("QATakeoff")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
-	local first = if cut then cut == 0 else whole
+	local first = if cut then cut == 0 else whole and FilmSpeed.Whole()
 	whole = false
+	if first then
+		last = math.random(WAYS - 1)
+	end
 	local K = if first then CRACK.Whole else CRACK.Short
 	local q = K / CRACK.Whole -- the wings and clouds hurry on a repeat
 	local State = FlightFilm.State

@@ -234,14 +234,17 @@ function Fusion.Words(st, at)
 end
 
 -- a later merge has three stories, by turns: the comets, and the two of FusionWays (docs/FILM_VARIETY.md, section 10). nil = the comets.
--- The whole film before them has the comets too, so the first short one is the totem, then the scuffle, then the comets
-local turn = 1
+-- The whole film has the comets too, so after it come the other two first; where a session begins, and which way round it goes, is luck
+local turn, step = math.random(3), math.random(2)
 local function pick(w)
 	local want = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
+	if not w.Short then
+		turn = 1
+	end
 	if w.Calm or not (w.Short or want == 2 or want == 3) then
 		return nil
 	end
-	turn = turn % 3 + 1
+	turn = (turn + step - 1) % 3 + 1
 	local ok, ways = pcall(function()
 		local found = script.Parent:FindFirstChild("FusionWays") -- looked up at each play: the tests swap it in the running game
 		return if found then require(found) else {}

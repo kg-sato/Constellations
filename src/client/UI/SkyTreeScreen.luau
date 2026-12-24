@@ -2979,7 +2979,9 @@ function SkyTreeScreen.Arrive(_ctx, open)
 	local function screen()
 		open("SkyTree")
 	end
-	if play({ Kind = "Arrive", Look = Wings.LookAt(n / allLevels(TWIGS)), Short = (arrived or calm()) and not fresh() }, screen) then
+	local FilmSpeed = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild("FilmSpeed"))
+	local short = arrived or calm() or n > 0 and not FilmSpeed.Whole() -- whole before his first level, and on some days
+	if play({ Kind = "Arrive", Look = Wings.LookAt(n / allLevels(TWIGS)), Short = short and not fresh() }, screen) then
 		arrived = true
 	else
 		screen()

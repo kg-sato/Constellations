@@ -576,8 +576,11 @@ FILM.Buy = function(f)
 	return out
 end
 
-local played = 1 -- the short Arrive that played last (the whole one looks like the first of the three)
+local played = math.random(3) -- the short Arrive that played last (the whole one looks like the first of the three)
 FILM.Arrive = function(f)
+	if not f.Short then
+		played = math.random(2)
+	end
 	if f.Short and not f.Calm then
 		played = tonumber(lp:GetAttribute("QATreeVisit")) or played % 3 + 1
 		local ways = script.Parent:FindFirstChild("TreeWays")

@@ -14,6 +14,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
+local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 
 local Scenes = {}
 local R = FXKit.recipe
@@ -48,7 +49,8 @@ end
 
 ------------------------------------------------------------------------------------------------------------ Unbox
 
--- A pet from a gift is the film Cine/SetsGift: the first of a session whole, then the short cut; the day 7 reward always whole.
+-- A pet from a gift is the film Cine/SetsGift: the first of a session whole (not every session: FilmSpeed.Whole), then the short cut; the
+-- day 7 reward always whole.
 local Unbox = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Film = film("SetsGift") }
 local giftSeen = false
 
@@ -57,7 +59,7 @@ function Unbox.Seconds(_, full)
 end
 
 function Unbox.Short(data)
-	local again = giftSeen and data.Skin ~= "Grand"
+	local again = data.Skin ~= "Grand" and (giftSeen or not FilmSpeed.Whole())
 	giftSeen = true
 	return again
 end
@@ -140,7 +142,8 @@ end
 
 ------------------------------------------------------------------------------------------------------------ Merge
 
--- Three pets into one is the film Cine/SetsFusion: whole for the first merge of a session and for the first into the biggest size there is;
+-- Three pets into one is the film Cine/SetsFusion: whole for the first merge of a session (not every session: FilmSpeed.Whole) and for the
+-- first into the biggest size there is;
 -- every other one is short and has another story each time. Until 2026-12-24 each new size began the same whole film again.
 local Merge = { Weight = "Scene", SkipAfter = 1.0, Film = film("SetsFusion") }
 local wholeSeen = {}
@@ -151,7 +154,7 @@ end
 
 function Merge.Short(data)
 	local k = if data.SizeTier == PetsConfig.SizeOrder[#PetsConfig.SizeOrder] then "biggest" else "any"
-	local again = wholeSeen[k] == true
+	local again = wholeSeen[k] == true or k == "any" and not FilmSpeed.Whole()
 	wholeSeen[k] = true
 	return again
 end

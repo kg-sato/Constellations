@@ -8,6 +8,9 @@
 --   Set(fast)       for this session only: the button and the settings window save it
 --   Show(on)        the button, for a film with a clock of its own (a film on Cine/Film shows it by itself: attribute FilmShot)
 --   Free()          he has his controls back before the film is over: the button goes, it would lie under a thumb on a phone
+--   Whole()         a film that has a whole and short versions, its first time in a session: whole? In a player's first session
+--                   always, later every other time, or each day would open with the same films (owner, 2026-12-23: "non repetitive
+--                   so that its never boring")
 --   Init(ctx)       once (FlightFilm.Init)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,11 +32,23 @@ local runs: { Tween } = {}
 local out: UDim2, into: UDim2 = UDim2.new(), UDim2.new() -- below the screen, and in the bar
 local shown, asked = false, false
 local first: boolean? = nil -- the running film is the very first one he sees: asked once, as this session's first film begins
+local newcomer: boolean? = nil -- this is his first session: asked once, BestZone is 0 until his first landing
 local free = false -- the running film has given him his controls back
 local token, saving = 0, 0
 
 function FilmSpeed.Rate(): number
 	return if on then FAST else 1
+end
+
+local function isNew(): boolean
+	if newcomer == nil then
+		newcomer = (tonumber(Players.LocalPlayer:GetAttribute("BestZone")) or 0) < 1
+	end
+	return newcomer :: boolean
+end
+
+function FilmSpeed.Whole(): boolean
+	return isNew() or math.random(2) == 1
 end
 
 -- lit green like a setting that is on, its arrows running
@@ -118,8 +133,8 @@ end
 
 local function refresh()
 	local film = asked or Players.LocalPlayer:GetAttribute("FilmShot") ~= nil
-	if film and first == nil then -- BestZone is 0 until his first landing
-		first = (tonumber(Players.LocalPlayer:GetAttribute("BestZone")) or 0) < 1
+	if film and first == nil then
+		first = isNew()
 	end
 	local want = film and not free and not first
 	token += 1
