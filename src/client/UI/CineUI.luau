@@ -8,7 +8,7 @@
 --               the title's own letters side by side under it, each on a beat of its own (After = seconds from the title)
 --   HideTitle() fades it
 --   Pop(data, opts) the gift / daily / chest pop: data.Title, data.Icon, data.Tiles = { { Icon, Text, Color } }, before a sky of
---               its own (PopScene).
+--               its own (PopScene), opened in one of four ways by turns (PopWays).
 --               Yields until it is gone. A tap goes straight to the tiles. opts.Calm: no shake, burst or flight.
 --   Burst(at, color, many, into) a UI celebration: a tint and falling paper, a ball of light and clouds in the frame `into`
 --               (Reduced Motion: none)
@@ -710,17 +710,17 @@ end
 -- 2026-12-23, the owner: "The gifts should open a little faster for the small ones but they should have a smoother animation."
 -- One movement on one clock instead of a dozen moves with a stop after each: the box falls in, rattles three times while light
 -- leaks out, gathers itself and jumps. The jump throws its lid and its bow off in arcs, and the rewards rise out of it to their
--- places. Each way is a row of { second, value, speed } joined so that neither place nor speed ever jumps
+-- places. Each part is a row of { second, value, speed } joined so that neither place nor speed ever jumps
 -- (python tools/cine_clip.py <tag> real_pop trace measures it).
+-- 2026-12-24: this is the first of four ways to open. The others are in PopWays, which also says what TODAY's functions are for:
+-- each does like TODAY whatever it does not say itself, and TODAY plays alone should that file be missing.
 local FOOT = { { 0, -0.77, 2.7 }, { 0.23, 0, 3.7 }, { 0.275, 0.03, 0 }, { 0.38, 0, 0 }, { 0.65, 0, 0 }, { 0.75, 0.022, 0 }, { 0.82, -0.035, -1.5 }, { 0.925, -0.1, 0 }, { 1.06, -0.01, 0.7 }, { 1.12, 0.01, 0 }, { 1.24, 0, 0 } } -- below the line it stands on, in screen heights
 local STRETCH = { { 0, 1.14, 0 }, { 0.17, 1.14, 0 }, { 0.28, 0.68, 0 }, { 0.395, 1.08, 0 }, { 0.455, 0.97, 0 }, { 0.515, 1.12, 0 }, { 0.58, 0.99, 0 }, { 0.64, 1.16, 0 }, { 0.75, 0.66, 0 }, { 0.845, 1.24, 0 }, { 0.975, 0.96, 0 }, { 1.1, 0.9, 0 }, { 1.23, 1, 0 } }
 local TURN = { { 0.27, 0, 0 }, { 0.395, 7, 0 }, { 0.515, -10, 0 }, { 0.64, 13, 0 }, { 0.775, -3, 0 }, { 0.9, 0, 0 } }
 local GAP = { { 0.32, 0, 0 }, { 0.395, 0.012, 0 }, { 0.455, 0.002, 0 }, { 0.515, 0.018, 0 }, { 0.58, 0.003, 0 }, { 0.64, 0.027, 0 }, { 0.725, 0, 0 } } -- under the lid while it rattles
 local BEAMS = { { 0.3, 0.3, 0 }, { 0.395, 0.43, 0 }, { 0.515, 0.56, 0 }, { 0.64, 0.69, 0 }, { 0.77, 0.62, 0 }, { 1.05, 0.85, 0 } } -- the rays' size, and how clear they are
 local CLEAR = { { 0.3, 1, 0 }, { 0.395, 0.87, 0 }, { 0.515, 0.8, 0 }, { 0.64, 0.73, 0 }, { 0.77, 0.78, 0 }, { 1.05, 0.82, 0 } }
-local LAND, TICKS, OFF = 0.24, { 0.33, 0.455, 0.58 }, 0.81 -- it lands, it rattles, the lid is off
 -- a reward from the moment it leaves the box: below its place, on its way to it, its size
-local OUT, STEP, HOME = 0.82, 0.085, 0.37 -- the first one leaves, the next one after it, each is home
 local RISE = { { 0, -0.12, -1.4 }, { 0.16, -0.21, 0 }, { 0.4, 0.012, 0 }, { 0.52, -0.005, 0 }, { 0.64, 0, 0 } }
 local ASIDE = { { 0, 0, 0.8 }, { 0.4, 1.02, 0 }, { 0.56, 1, 0 } }
 local GROW = { { 0, 0.12, 6 }, { 0.24, 1.08, 0 }, { 0.42, 0.98, 0 }, { 0.56, 1, 0 } }
@@ -740,6 +740,37 @@ local function curve(keys, t)
 	return keys[#keys][2]
 end
 
+local TODAY = { Land = 0.24, Ticks = { 0.33, 0.455, 0.58 }, Off = 0.81 } -- it lands, it rattles, the lid is off
+function TODAY.Box(t)
+	return 0, curve(FOOT, t), curve(STRETCH, t), 1, curve(TURN, t)
+end
+function TODAY.Lid(t, piece) -- the bow rattles higher than the lid
+	return curve(GAP, t) * (if piece == "Bow" then 1.25 else 1), 0, 0, 0, 0
+end
+function TODAY.Out(i)
+	return 0.82 + 0.085 * (i - 1)
+end
+function TODAY.Home()
+	return 0.37
+end
+function TODAY.Card(q, i, c, to, lean)
+	local aside, tilt = curve(ASIDE, q), (i - (c.all + 1) / 2) * 14
+	return to * aside, curve(RISE, q), tilt + (lean - tilt) * aside, curve(GROW, q), q < 0.16
+end
+function TODAY.Rays(t)
+	return curve(BEAMS, t), curve(CLEAR, t)
+end
+
+-- the ways take turns, whatever kind of box it is: two in a row never look alike
+local popped = math.random(4)
+local function nextWay()
+	local ok, m = pcall(require, script.Parent:FindFirstChild("PopWays"))
+	local ways = if ok then m.Ways else { {} }
+	popped += 1
+	local n = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
+	return setmetatable(ways[n or popped % #ways + 1] or {}, { __index = TODAY })
+end
+
 -- the open box and what flies off it. Size = its frame in screen heights, Foot = its foot under the frame's middle, in frames;
 -- Rect = the piece in its picture (x, y, w, h of Of), Way = how it flies: to the right, down (screen heights a second), its fall, its spin
 local BOXES = {
@@ -751,6 +782,18 @@ local BOXES = {
 		{ Name = "Lid", Image = "rew_lid_wood", Rect = { 0, 0, 512, 256 }, Way = { 0.62, -1.3, 4.4, 260 } },
 	} },
 }
+
+-- no window shows the lids and the bow, and the first box of a session came in without them: a tiny label keeps each picture in
+-- memory, as PopScene does with its own
+task.delay(12, function()
+	for _, box in BOXES do
+		for _, p in { box, unpack(box.Pieces) } do
+			local im = Instance.new("ImageLabel")
+			im.Name, im.Image, im.ImageTransparency, im.BackgroundTransparency = "Keep", UITheme.asset(p.Image) or "", 0.98, 1
+			im.Position, im.Size, im.Parent = UDim2.fromScale(0.001, 0.001), UDim2.fromScale(0.002, 0.002), gui
+		end
+	end
+end)
 
 -- data: Title, Icon, Tiles = { { Icon, Text, Color, Count = a number the money tile counts up to } }; opts: Calm, Alive (fn -> bool).
 function CineUI.Pop(data, opts)
@@ -797,24 +840,46 @@ function CineUI.Pop(data, opts)
 	local rays = UITheme.rays(root, { Alpha = 0, Size = 0.3, Position = UDim2.fromScale(0.5, MID), Spin = 9, ZIndex = 11, Color = color })
 	local icon = data.Icon or "icon_gift"
 	local box = BOXES[icon] or { Image = icon, Size = Vector2.new(0.3, 0.3), Foot = 0.4375, Pieces = {} } -- a calendar has no lid: it swells and bursts
-	local gone = if #box.Pieces > 0 then { { 0.98, 0, 0 }, { 1.18, 1, 0 } } else { { OFF, 0, 0 }, { OFF + 0.17, 1, 0 } } -- the box makes room for the first reward
-	-- where a piece of it is: its middle (screen heights, from the middle of the picture), the box's size then, its turn
-	local function seat(t, x, y, up)
-		local s = curve(STRETCH, t)
-		local w, h, a = box.Size.X * s ^ -0.6, box.Size.Y * s, math.rad(curve(TURN, t))
-		x, y = x * w, (y - box.Foot) * h - up
-		return x * math.cos(a) - y * math.sin(a), GROUND + curve(FOOT, t) + x * math.sin(a) + y * math.cos(a), w, h, math.deg(a)
+	local way = if calm then TODAY else nextWay()
+	local OFF, bursts = way.Off, #box.Pieces == 0
+	local gone = if bursts then { { OFF, 0, 0 }, { OFF + 0.17, 1, 0 } } else { { OFF + 0.17, 0, 0 }, { OFF + 0.37, 1, 0 } } -- the box makes room for the first reward
+	local c = { curve = curve, icon = icon, box = box, half = 0, all = 0 } -- what a way may ask for
+	-- where a piece of it is: its middle (screen heights, from the middle of the picture), the box's size then, its turn, how
+	-- much of its height is left, how far it is up
+	local function seat(t, p)
+		local aside, foot, s, k, lean = way.Box(t, c)
+		local up, own, fold, hx, hy = 0, 0, 0, 0, 0
+		if p.name ~= "Box" then
+			up, own, fold, hx, hy = way.Lid(t, p.name, c)
+		end
+		local w, h, a, b = box.Size.X * s ^ -0.6 * k, box.Size.Y * s * k, math.rad(lean), math.rad(own)
+		local x, y = (p.x - hx) * w, (p.y - p.h * fold / 2 - hy) * h -- from its hinge; what folds up keeps its upper edge
+		x, y = hx * w + x * math.cos(b) - y * math.sin(b), (hy - box.Foot) * h + x * math.sin(b) + y * math.cos(b) - up
+		return aside + x * math.cos(a) - y * math.sin(a), GROUND + foot + x * math.sin(a) + y * math.cos(a), w, h, lean + own, 1 - fold, up
+	end
+	local specs, throw = { { Name = "Box", Image = box.Image }, unpack(box.Pieces) }, way.Throw and way.Throw[icon] or {}
+	for _, p in way.Pieces and way.Pieces[icon] or {} do
+		table.insert(specs, p)
 	end
 	local pieces = {}
-	for i, p in { { Name = "Box", Image = box.Image }, unpack(box.Pieces) } do
+	for i, p in specs do
 		local im = Instance.new("ImageLabel")
 		im.Name, im.BackgroundTransparency, im.Image = p.Name, 1, UITheme.asset(p.Image) or ""
-		im.AnchorPoint, im.SizeConstraint, im.ZIndex = CENTER, Enum.SizeConstraint.RelativeYY, if i == 1 then 13 else 15 -- over the burst's light and clouds
-		local q = { im = im, way = p.Way, x = 0, y = 0, w = 1, h = 1, up = ({ 0, 1, 1.25 })[i] } -- the bow rattles higher than the lid
+		im.AnchorPoint, im.SizeConstraint, im.ZIndex = CENTER, Enum.SizeConstraint.RelativeYY, p.Z or if i == 1 then 13 else 15 -- over the burst's light and clouds
+		local q = { im = im, name = p.Name, way = throw[p.Name] or p.Way, x = 0, y = 0, w = 1, h = 1 }
 		if p.Rect then -- round its own middle, or it would swing about the box's
-			local r, of = p.Rect, box.Of
+			local r, of = p.Rect, p.Of or box.Of
 			im.ImageRectOffset, im.ImageRectSize = Vector2.new(r[1], r[2]), Vector2.new(r[3], r[4])
 			q.x, q.y, q.w, q.h = (r[1] + r[3] / 2) / of.X - 0.5, (r[2] + r[4] / 2) / of.Y - 0.5, r[3] / of.X, r[4] / of.Y
+		elseif p.At then
+			q.x, q.y, q.w, q.h = p.At[1], p.At[2], p.Size / box.Size.X, p.Size / box.Size.Y
+		end
+		if p.Rim then -- it stands in the box: what is below the rim is not seen
+			local edge = Instance.new("UIGradient")
+			edge.Rotation = 90
+			edge.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 1) })
+			edge.Parent = im
+			q.rim, q.edge = p.Rim, edge
 		end
 		im.Parent = root
 		pieces[i] = q
@@ -822,6 +887,7 @@ function CineUI.Pop(data, opts)
 	-- the tiles wait inside, at most 4 and "+N MORE": built before anything moves, so that none is late
 	local shown = math.min(#tiles, 4)
 	local all = shown + (if #tiles > 4 then 1 else 0)
+	c.all = all
 	local cards, homes = {}, {}
 	for i = 1, all do
 		local t = if i <= shown then tiles[i] else { Text = "+" .. (#tiles - 4) .. " MORE", Color = C.Charcoal, Icon = "icon_plus" }
@@ -834,39 +900,46 @@ function CineUI.Pop(data, opts)
 
 	local function show(t)
 		local wideness = root.AbsoluteSize.X / math.max(root.AbsoluteSize.Y, 1)
+		c.half = wideness / 2
+		local bx, by, swell = 0, 0, 1
 		for i, p in pieces do
 			local q = t - OFF
 			local thrown = p.way ~= nil and q > 0 and not calm
-			local x, y, w, h, turn = seat(if thrown then OFF else t, p.x, p.y, curve(GAP, t) * p.up)
+			local x, y, w, h, lean, left, up = seat(if thrown then OFF else t, p)
 			if thrown then -- it leaves with the speed the jump gave it, and its own flight takes over from that
-				local x1, y1 = seat(OFF + 0.004, p.x, p.y, 0)
+				local x1, y1, _, _, lean1 = seat(OFF + 0.004, p)
 				local from, back = 0.05 * (1 - math.exp(-q / 0.05)), math.exp(-q / 0.09)
 				x += p.way[1] * q + ((x1 - x) / 0.004 - p.way[1]) * from
 				y += p.way[2] * q + ((y1 - y) / 0.004 - p.way[2]) * from + p.way[3] * q * q / 2
 				w, h = box.Size.X + (w - box.Size.X) * back, box.Size.Y + (h - box.Size.Y) * back
-				turn += p.way[4] * (q - from)
-			elseif i == 1 then
+				lean += p.way[4] * q + ((lean1 - lean) / 0.004 - p.way[4]) * from
+			elseif i == 1 or bursts then
 				local u = if calm then 0 else curve(gone, t)
 				p.im.ImageTransparency = u
-				if #pieces == 1 then
-					w, h = w * (1 + 0.45 * u), h * (1 + 0.45 * u)
+				if i == 1 then
+					bx, by, swell = x, y, if bursts then 1 + 0.45 * u else 1
 				end
+				x, y, w, h = bx + (x - bx) * swell, by + (y - by) * swell, w * swell, h * swell
 			end
-			p.im.Position, p.im.Rotation = UDim2.fromScale(0.5 + x / wideness, y), turn
-			p.im.Size = UDim2.fromScale(w * p.w, h * p.h)
+			p.im.Position, p.im.Rotation = UDim2.fromScale(0.5 + x / wideness, y), lean
+			p.im.Size = UDim2.fromScale(w * p.w, h * p.h * left)
+			if p.edge then
+				p.edge.Offset = Vector2.new(0, (p.rim - p.y + up / h) / p.h + (if thrown then 14 * q else 0)) -- once out of the box, all of it
+			end
 		end
 		for i, o in homes do
-			local q = t - OUT - STEP * (i - 1)
-			local aside, tilt = curve(ASIDE, q), (i - (all + 1) / 2) * 14
+			local q = t - way.Out(i)
 			cards[i].Visible = q > 0
-			cards[i].ZIndex = if q < 0.16 then 14 else 16 -- it comes up from under the lid
-			cards[i].Position = UDim2.fromScale(0.5 + (o.at.X.Scale - 0.5) * aside, o.at.Y.Scale + curve(RISE, q))
-			cards[i].Rotation = tilt + (o.lean - tilt) * aside
-			o.size.Scale = curve(GROW, q)
+			if q > 0 then
+				local aside, up, lean, size, under = way.Card(q, i, c, o.at.X.Scale - 0.5, o.lean)
+				cards[i].ZIndex = if under then 14 else 16 -- it comes up from under the lid
+				cards[i].Position, cards[i].Rotation = UDim2.fromScale(0.5 + aside, o.at.Y.Scale + up), lean
+				o.size.Scale = size
+			end
 		end
 		if rays then
-			local k = curve(BEAMS, t)
-			rays.Size, rays.ImageTransparency = UDim2.fromScale(k, k), curve(CLEAR, t)
+			local k, clear = way.Rays(t, c)
+			rays.Size, rays.ImageTransparency = UDim2.fromScale(k, k), clear
 		end
 	end
 
@@ -900,19 +973,18 @@ function CineUI.Pop(data, opts)
 		end
 	end
 	-- what is heard and seen on the way: { second, what }
-	local beats = {
-		{ LAND, function(fast)
-			name()
-			sfx("BodyThud", { Volume = 0.8 })
-			sfx("HitSub", { Volume = 0.35 })
-			spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_star", 4, 0.8, 11)
-			Impact.Hit(0.3, color)
-			if not fast then
-				sfx("RiserShort", { Land = OFF - LAND, Volume = 0.6 })
-			end
-		end },
-	}
-	for i, at in TICKS do -- each rattle harder, the light leaking out in the reward's colour
+	local beats = if way.Beats then way.Beats({ sfx = sfx, light = PopScene.Light }) else {}
+	table.insert(beats, { way.Land, function(fast)
+		name()
+		sfx("BodyThud", { Volume = 0.8 })
+		sfx("HitSub", { Volume = 0.35 })
+		spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_star", 4, 0.8, 11)
+		Impact.Hit(0.3, color)
+		if not fast then
+			sfx("RiserShort", { Land = OFF - way.Land, Volume = 0.6 })
+		end
+	end })
+	for i, at in way.Ticks do -- each rattle harder, the light leaking out in the reward's colour
 		table.insert(beats, { at, function(fast)
 			PopScene.Light(0.1 + 0.16 * i)
 			if not fast then
@@ -930,13 +1002,18 @@ function CineUI.Pop(data, opts)
 		sfx("HitMagic", { Volume = 0.55 })
 		sfx("RevealPop", { Volume = 0.6 })
 	end })
+	local done = way.Out(1) + way.Home(1) -- the last one is in its place
 	for i = 1, all do
-		table.insert(beats, { OUT + STEP * (i - 1) + HOME, function()
+		local at = way.Out(i) + way.Home(i)
+		done = math.max(done, at)
+		table.insert(beats, { at, function()
 			home(i)
 		end })
 	end
+	table.sort(beats, function(a, b)
+		return a[1] < b[1]
+	end)
 
-	local done = OUT + STEP * math.max(all - 1, 0) + HOME -- the last one is in its place
 	local over = done + 1.1 + 0.5 * math.max(shown - 1, 0) -- and has been read
 	local t, fast, due = 0, false, 1
 	if calm then -- nothing flies: the box stands there and gives way to what was in it

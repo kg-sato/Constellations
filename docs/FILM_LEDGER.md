@@ -114,8 +114,8 @@ What he does while the odds count up, climb, stop and land (`Pets/RevealWorlds/T
 |---|---|---|---|---|
 | joy | the dancer | ole with one arm up, sways with the ticks | turns on his toes, stuck in mid-step | disco |
 | hug | the tired one | stretches with a yawn, kneels with a hand out to it | nods off on his feet and starts up | hugs it like a pillow |
-| bowled | the clumsy one | trips over his own feet, waves it to him | jumps after the number | it leaps at him, he lies on his back |
-| relief | the one who has to sit down | his knees knock, a hand on his heart | his head goes round | his legs give way, he wipes his eyes |
+| bowled | the clumsy one | trips over his own feet, dusts himself off as if nothing had been | jumps after the number | it leaps at him, he lies on his back |
+| relief | the one who has to sit down | fans himself with one hand, the other on his heart | his head goes round | his legs give way, he wipes his eyes |
 | cheer | the proud one | hands on his hips, polishes his nails | waits with folded arms, lets them drop | leaps after all, fist up |
 | belly | the one who cannot believe it | looks twice, pinches himself and jumps | shakes his head, arms crossed and thrown apart | slaps his knee |
 | clap | the one who does the sum | points at it, counts on his fingers | goes on with his toes, on one leg | one finger up: got it; claps |
