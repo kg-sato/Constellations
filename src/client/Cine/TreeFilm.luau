@@ -9,7 +9,8 @@
 --            while that one's sets are not loaded. An ordinary level has no film (owner, 2026-12-22: "Make buying in the skill tree
 --            much easier"): the window plays it.
 --   Arrive   the tree wakes as the hero walks up: both boughs lift like wings, the window's wings open behind it, and the lens goes
---            in to the rune, whose light stands where the window's heart will. About 4 s, Short 1.9 s.
+--            in to the rune, whose light stands where the window's heart will. About 4 s, Short 1.9 s. The short one takes turns with
+--            two others (Cine/TreeWays); a test asks for one with the player's attribute QATreeVisit = 1, 2 or 3.
 -- TreeFilm.Play({ Kind = "Buy" | "Arrive", Look (a number of SkyTreeWings.LOOKS), Key, Group = "Pens" | "Wings" | "Pets", Color (Buy),
 -- Short, Colors = { Pens, Wings, Pets } (Arrive), Mark (where the window's heart stands, as shares of the screen: the last picture has its light
 -- there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and calls. Everything that moves is worked out from the film's
@@ -575,7 +576,21 @@ FILM.Buy = function(f)
 	return out
 end
 
+local played = 1 -- the short Arrive that played last (the whole one looks like the first of the three)
 FILM.Arrive = function(f)
+	if f.Short and not f.Calm then
+		played = tonumber(lp:GetAttribute("QATreeVisit")) or played % 3 + 1
+		local ways = script.Parent:FindFirstChild("TreeWays")
+		if ways and played ~= 1 then
+			local ok, film = pcall(function()
+				return require(ways)[played](f, { S = S, Set = set, RUNE = RUNE, GOLD = GOLD, R = R, E = E, O = O, rnd = rnd, keys = keys, Traveller = traveller, Cueing = cueing })
+			end)
+			if ok then
+				return film
+			end
+			warn("[TreeFilm] short visit " .. played .. ": " .. tostring(film))
+		end
+	end
 	local T = if f.Short then { Open = 0.15, End = 1.9 } else { Climb = 0.9, Fork = 1.75, Open = 2.45, End = 4 }
 	local cues, sfx, act, burst = cueing(f)
 	local out = { Length = T.End, Cues = cues, Wings = { { 0, "ride" } } }
@@ -685,6 +700,13 @@ function TreeFilm.Load()
 	for _, name in WINDOW do
 		add(FXKit.tex(name))
 	end
+	local ways = script.Parent:FindFirstChild("TreeWays")
+	local ok, pieces = pcall(function()
+		return require(ways).Pieces()
+	end)
+	for _, p in if ok then pieces else {} do
+		table.insert(list, p)
+	end
 	task.spawn(function()
 		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
 	end)
@@ -724,6 +746,9 @@ function TreeFilm.Play(o)
 				d.Enabled = false
 			end
 		end
+	end
+	for _, d in film.Hide or {} do
+		table.insert(hidden, d)
 	end
 	for _, p in Players:GetPlayers() do
 		local r = p ~= lp and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
