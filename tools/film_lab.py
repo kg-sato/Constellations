@@ -14,6 +14,7 @@ Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whol
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
+The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
@@ -510,12 +511,12 @@ def tiers():
 
 
 def file_of(mod):
-    return next((d / f"{mod}.luau" for d in (CINE, CINE.parent / "Pets", CINE.parent / "Pets" / "RevealWorlds") if (d / f"{mod}.luau").exists()), CINE / f"{mod}.luau")
+    return next((d / f"{mod}.luau" for d in (CINE, CINE.parent / "Pets", CINE.parent / "Pets" / "RevealWorlds", CINE.parent / "UI") if (d / f"{mod}.luau").exists()), CINE / f"{mod}.luau")
 
 
 def mods():
     own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
-    own += ["RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:]))
+    own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
     own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeWays TreeFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
@@ -584,7 +585,7 @@ def cuts(clip):
     import numpy as np
     todo = OUT / f"{clip.name.split('_')[0]}_todo.json"
     line = next((v[1] for v in json.loads(todo.read_text()) if pathlib.Path(v[0]).name == clip.name), "") if todo.exists() else ""
-    lengths = [float(x) for x in re.findall(r"[\d.]+", line)]
+    lengths = [float(x) for x in re.findall(r"[\d.]+", line or "")]
     raw = subprocess.run([C.FFMPEG, "-loglevel", "error", "-i", str(clip), "-vf", "fps=30,scale=64:36,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
     f = np.frombuffer(raw, np.uint8)
     f = f[: len(f) // 2304 * 2304].reshape(-1, 36, 64)[:, 5:31].astype(float)
