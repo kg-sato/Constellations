@@ -98,6 +98,141 @@ do -- his poses here
 	-- the last picture: gathered up for the stroke, then the chest out and the arms open as his wings would be
 	P.treeGather = { Waist = D(-20, 4), Neck = D(-10), LArm = D(22, 0, -10), RArm = D(22, 0, 10), LElbow = D(52), RElbow = D(52), LLeg = D(46, 0, -5), RLeg = D(20, 0, 6), LKnee = D(-74), RKnee = D(-52) }
 	P.treeSoar = { Waist = D(13), Neck = D(5), LArm = D(-16, 0, -48), RArm = D(-16, 0, 48), LElbow = D(16), RElbow = D(16), LLeg = D(26, 0, -5), RLeg = D(-8, 0, 7), LKnee = D(-56), RKnee = D(-12) }
+
+	------------ those of Cine/SetsTreeLooks, which has no room for them (a script holds 200 000 characters)
+	-- up the path at a run, the light on his open hand
+	P.treeRunA = { Root = D(-8), Waist = D(-4, 8), Neck = D(14), LArm = D(-46, 0, -14), RArm = D(40, 0, 8), LElbow = D(70), RElbow = D(58), LLeg = D(56, 0, -2), RLeg = D(-38, 0, 2), LKnee = D(-50), RKnee = D(-58) }
+	P.treeRunB = { Root = D(-8), Waist = D(-4, -8), Neck = D(14), LArm = D(40, 0, -14), RArm = D(36, 0, 8), LElbow = D(80), RElbow = D(58), LLeg = D(-38, 0, -2), RLeg = D(56, 0, 2), LKnee = D(-58), RKnee = D(-50) }
+	-- under the falling colour with the arms wide open
+	P.treeFreeA = { Root = D(-4), Waist = D(4, 7), Neck = D(4), LArm = D(12, 0, -92), RArm = D(-14, 0, 92), LElbow = D(16), RElbow = D(16), LLeg = D(58, 0, -2), RLeg = D(-34, 0, 2), LKnee = D(-44), RKnee = D(-66) }
+	P.treeFreeB = { Root = D(-4), Waist = D(4, -7), Neck = D(4), LArm = D(-14, 0, -92), RArm = D(12, 0, 92), LElbow = D(16), RElbow = D(16), LLeg = D(-34, 0, -2), RLeg = D(58, 0, 2), LKnee = D(-66), RKnee = D(-44) }
+	-- it hits him; then he stands there with the arms held off, and has a look at himself
+	P.treeSplat = { Root = D(-6), RootDrop = V(0.3, 0, 0), Waist = D(-22), Neck = D(-24), LArm = D(20, 0, -70), RArm = D(20, 0, 70), LElbow = D(50), RElbow = D(50), LLeg = D(40, 0, -16), RLeg = D(34, 0, 16), LKnee = D(-66), RKnee = D(-62) }
+	P.treeSoaked = { Waist = D(-4), Neck = D(-2), LArm = D(4, 0, -46), RArm = D(4, 0, 46), LElbow = D(30), RElbow = D(30), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
+	P.treeSoakedL = { Waist = D(-10, 14), Neck = D(-26, 26), LArm = D(44, 0, -40), RArm = D(-4, 0, 40), LElbow = D(48), RElbow = D(24), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
+	P.treeSoakedR = { Waist = D(-10, -14), Neck = D(-26, -26), LArm = D(-4, 0, -40), RArm = D(44, 0, 40), LElbow = D(24), RElbow = D(48), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
+	-- the light in both hands before his chest; he lets it go; he sits and looks up at them
+	P.treeCup = { Waist = D(-5), Neck = D(-14), LArm = D(42, 0, 27), RArm = D(42, 0, -27), LElbow = D(62), RElbow = D(62), LLeg = D(3, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-5), RKnee = D(-4) }
+	P.treeLift = { Waist = D(1), Neck = D(2), LArm = D(62, 0, -40), RArm = D(62, 0, 40), LElbow = D(84), RElbow = D(84), LLeg = D(3, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-8), RKnee = D(-7) }
+	P.treeGive = { Waist = D(6), Neck = D(8), LArm = D(140, 0, -24), RArm = D(140, 0, 24), LElbow = D(24), RElbow = D(24), LLeg = D(4, 0, -7), RLeg = D(-5, 0, 7), LKnee = D(-5), RKnee = D(-3) }
+	P.treeGaze = { Root = D(20), RootDrop = V(0.8, 0, 0), Waist = D(6), Neck = D(8), LArm = D(-52, 0, -24), RArm = D(-52, 0, 24), LElbow = D(4), RElbow = D(4), LLeg = D(88, 0, -9), RLeg = D(104, 0, 9), LKnee = D(-34), RKnee = D(-72) }
+	-- against the storm, the light held to his chest; he counts from the flash to the thunder; it comes when he has given up; both ears shut
+	P.treeWindA = { Root = D(-30), Waist = D(-10, 7), Neck = D(24), LArm = D(66, 0, 40), RArm = D(22, 0, 12), LElbow = D(78), RElbow = D(72), LLeg = D(70, 0, -5), RLeg = D(-12, 0, 5), LKnee = D(-62), RKnee = D(-12) }
+	P.treeWindB = { Root = D(-30), Waist = D(-10, -7), Neck = D(24), LArm = D(66, 0, 40), RArm = D(22, 0, 12), LElbow = D(78), RElbow = D(72), LLeg = D(-12, 0, -5), RLeg = D(70, 0, 5), LKnee = D(-12), RKnee = D(-62) }
+	P.treeCountA = { Waist = D(-4, -10), Neck = D(-14, -12), LArm = D(42, 0, 6), RArm = D(66, 0, 2), LElbow = D(78), RElbow = D(96), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-8), RKnee = D(-5) }
+	P.treeCountB = { Waist = D(-6, -6), Neck = D(-18, -12), LArm = D(60, 0, 34), RArm = D(66, 0, 2), LElbow = D(92), RElbow = D(96), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-10), RKnee = D(-7) }
+	P.treeHuh = { Waist = D(5), Neck = D(6, 0, -14), LArm = D(16, 52, -24), RArm = D(16, -52, 24), LElbow = D(94), RElbow = D(94), LLeg = D(4, 0, -9), RLeg = D(4, 0, 9), LKnee = D(-8), RKnee = D(-8) }
+	P.treeJolt = { Waist = D(8), Neck = D(8), LArm = D(24, 0, -126), RArm = D(24, 0, 126), LElbow = D(16), RElbow = D(16), LLeg = D(16, 0, -38), RLeg = D(16, 0, 38), LKnee = D(-34), RKnee = D(-34) }
+	P.treeEarsLow = { RootDrop = V(0.62, 0, 0), Waist = D(-34), Neck = D(-14), LArm = D(95, -48, -52), RArm = D(95, 48, 52), LElbow = D(118), RElbow = D(118), LLeg = D(110, 0, -14), RLeg = D(110, 0, 14), LKnee = D(-140), RKnee = D(-140) }
+	P.treeEars = { RootDrop = V(0.08, 0, 0), Waist = D(-6), Neck = D(-4), LArm = D(92, -50, -56), RArm = D(92, 50, 56), LElbow = D(116), RElbow = D(116), LLeg = D(16, 0, 3), RLeg = D(10, 0, -3), LKnee = D(-28), RKnee = D(-22) }
+	P.treeEarsOff = { RootDrop = V(0.03, 0, 0), Waist = D(-2), Neck = D(4), LArm = D(62, -34, -62), RArm = D(62, 34, 62), LElbow = D(104), RElbow = D(104), LLeg = D(10, 0, -4), RLeg = D(6, 0, 4), LKnee = D(-16), RKnee = D(-12) }
+	-- down out of the rain; he catches the last ember, draws breath, blows; and the smoke off his finger
+	P.treeLand = { Root = D(-10), RootDrop = V(0.42, 0, 0), Waist = D(-20, -8), Neck = D(24), LArm = D(-58, 0, -34), RArm = D(46, 0, 14), LElbow = D(14), RElbow = D(48), LLeg = D(84, 0, -8), RLeg = D(-4, 0, 12), LKnee = D(-92), RKnee = D(-84) }
+	P.treeCatch = { Waist = D(2, -6), Neck = D(4, -6), LArm = D(-4, 0, -14), RArm = D(58, 0, -4), LElbow = D(14), RElbow = D(46), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-6), RKnee = D(-5) }
+	P.treeInhale = { Waist = D(10), Neck = D(6), LArm = D(26, 0, 30), RArm = D(26, 0, -30), LElbow = D(66), RElbow = D(66), LLeg = D(4, 0, -7), RLeg = D(-4, 0, 7), LKnee = D(-4), RKnee = D(-4) }
+	P.treeBlow = { Root = D(-5), Waist = D(-14), Neck = D(-6), LArm = D(44, 0, 30), RArm = D(44, 0, -30), LElbow = D(58), RElbow = D(58), LLeg = D(16, 0, -7), RLeg = D(-8, 0, 7), LKnee = D(-16), RKnee = D(-10) }
+	P.treeLetGo = { RootDrop = V(0.12, 0, 0), Waist = D(6), Neck = D(4), LArm = D(96, 0, -34), RArm = D(96, 0, 34), LElbow = D(36), RElbow = D(36), LLeg = D(24, 0, -10), RLeg = D(-10, 0, 10), LKnee = D(-32), RKnee = D(-20) }
+	P.treeBehold = { Waist = D(8, 24), Neck = D(12, 34), LArm = D(-10, 0, -40), RArm = D(14, 0, 38), LElbow = D(20), RElbow = D(30), LLeg = D(6, 0, -10), RLeg = D(-8, 0, 10), LKnee = D(-6), RKnee = D(-5) }
+	P.treeFinger = { Waist = D(6, 4), Neck = D(6), LArm = D(-30, 44, -34), RArm = D(94, 0, -4), LElbow = D(88), RElbow = D(100), LLeg = D(-4, 0, -9), RLeg = D(8, 0, 9), LKnee = D(-2), RKnee = D(-8) }
+	P.treePuff = { Root = D(-3), Waist = D(-10, 4), Neck = D(-12), LArm = D(-30, 44, -34), RArm = D(88, 0, -6), LElbow = D(88), RElbow = D(108), LLeg = D(-4, 0, -9), RLeg = D(10, 0, 9), LKnee = D(-2), RKnee = D(-10) }
+	P.treeCool = { Waist = D(8, 10), Neck = D(6, 16), LArm = D(-30, 44, -34), RArm = D(-30, -44, 34), LElbow = D(88), RElbow = D(88), LLeg = D(-4, 0, -10), RLeg = D(8, 0, 10), LKnee = D(-2), RKnee = D(-6) }
+	-- the path burns his feet; the hand sticks to the heart; it runs after him and has him in the middle of a jump; out of it and cold
+	P.treeHotA = { Waist = D(2, 6), Neck = D(-4), LArm = D(-42, 0, -34), RArm = D(40, 0, 10), LElbow = D(36), RElbow = D(58), LLeg = D(98, 0, -8), RLeg = D(-4, 0, 4), LKnee = D(-112), RKnee = D(-8) }
+	P.treeHotB = { Waist = D(2, -6), Neck = D(-4), LArm = D(-20, 0, -56), RArm = D(46, 0, 10), LElbow = D(48), RElbow = D(58), LLeg = D(-4, 0, -4), RLeg = D(98, 0, 8), LKnee = D(-8), RKnee = D(-112) }
+	P.treeFleeA = { Root = D(-10), Waist = D(4, 10), Neck = D(6), LArm = D(152, 0, -34), RArm = D(118, 0, 40), LElbow = D(34), RElbow = D(56), LLeg = D(72, 0, -4), RLeg = D(-46, 0, 4), LKnee = D(-60), RKnee = D(-66) }
+	P.treeFleeB = { Root = D(-10), Waist = D(4, -10), Neck = D(6), LArm = D(118, 0, -40), RArm = D(152, 0, 34), LElbow = D(56), RElbow = D(34), LLeg = D(-46, 0, -4), RLeg = D(72, 0, 4), LKnee = D(-66), RKnee = D(-60) }
+	P.treeCaught = { Root = D(-6), Waist = D(8), Neck = D(4), LArm = D(158, 0, -46), RArm = D(142, 0, 48), LElbow = D(20), RElbow = D(34), LLeg = D(74, 0, -10), RLeg = D(-38, 0, 12), LKnee = D(-54), RKnee = D(-72) }
+	P.treeBrake = { Root = D(10), RootDrop = V(0.16, 0, 0), Waist = D(-10), Neck = D(-22), LArm = D(46, 0, -46), RArm = D(46, 0, 46), LElbow = D(72), RElbow = D(72), LLeg = D(44, 0, -12), RLeg = D(8, 0, 12), LKnee = D(-26), RKnee = D(-44) }
+	P.treeOver = { Waist = D(8, 14), Neck = D(14, 20), LArm = D(-6, 0, -34), RArm = D(22, 0, 40), LElbow = D(30), RElbow = D(44), LLeg = D(10, 0, -10), RLeg = D(-10, 0, 10), LKnee = D(-8), RKnee = D(-10) }
+	P.treeShiver = { RootDrop = V(0.07, 0, 0), Waist = D(-9), Neck = D(-6), LArm = D(38, -10, 56), RArm = D(30, 10, -58), LElbow = D(90), RElbow = D(84), LLeg = D(16, 0, 9), RLeg = D(16, 0, -9), LKnee = D(-34), RKnee = D(-34) }
+	-- up the iced path like a skater; he holds on, has it in his hands, touches it; blown off his feet, down on his bottom, and dizzy
+	P.treeSkateL = { Root = D(-15), Waist = D(-8, 13), Neck = D(14), LArm = D(-54, 0, -38), RArm = D(40, 0, 12), LElbow = D(8), RElbow = D(58), LLeg = D(20, 0, -4), RLeg = D(-48, 0, 24), LKnee = D(-30), RKnee = D(-26) }
+	P.treeSkateR = { Root = D(-15), Waist = D(-8, -13), Neck = D(14), LArm = D(-60, 0, -20), RArm = D(46, 0, 12), LElbow = D(8), RElbow = D(58), LLeg = D(-48, 0, -24), RLeg = D(20, 0, 4), LKnee = D(-26), RKnee = D(-30) }
+	P.treeCling = { Root = D(18), Waist = D(-14), Neck = D(12), LArm = D(92, 0, -30), RArm = D(92, 0, 30), LElbow = D(26), RElbow = D(26), LLeg = D(42, 0, -18), RLeg = D(62, 0, 18), LKnee = D(-18), RKnee = D(-46) }
+	P.treeBall = { RootDrop = V(0.03, 0, 0), Waist = D(-8), Neck = D(-12, 0, 11), LArm = D(36, 0, 24), RArm = D(36, 0, -24), LElbow = D(60), RElbow = D(60), LLeg = D(6, 0, -8), RLeg = D(-2, 0, 8), LKnee = D(-12), RKnee = D(-8) }
+	P.treePoke = { RootDrop = V(0.03, 0, 0), Waist = D(-10, 9), Neck = D(-10, 0, -10), LArm = D(38, 0, 24), RArm = D(58, 0, -12), LElbow = D(60), RElbow = D(74), LLeg = D(6, 0, -8), RLeg = D(-2, 0, 8), LKnee = D(-12), RKnee = D(-8) }
+	P.treeHurled = { Root = D(26), Waist = D(-28), Neck = D(-8), LArm = D(88, 0, -20), RArm = D(96, 0, 20), LElbow = D(10), RElbow = D(10), LLeg = D(78, 0, -12), RLeg = D(88, 0, 14), LKnee = D(-10), RKnee = D(-16) }
+	P.treeBump = { Root = D(16), RootDrop = V(1, 0, 0), Waist = D(2), Neck = D(8), LArm = D(-46, 0, -22), RArm = D(-46, 0, 22), LElbow = D(6), RElbow = D(6), LLeg = D(112, 0, -16), RLeg = D(94, 0, 16), LKnee = D(-26), RKnee = D(-12) }
+	P.treeDizzyA = { Root = D(3), Waist = D(-6, 0, 11), Neck = D(6, 0, 15), LArm = D(14, 0, -66), RArm = D(30, 0, 36), LElbow = D(34), RElbow = D(58), LLeg = D(18, 0, -14), RLeg = D(4, 0, 10), LKnee = D(-38), RKnee = D(-14) }
+	P.treeDizzyB = { Root = D(3), Waist = D(-6, 0, -11), Neck = D(6, 0, -15), LArm = D(30, 0, -36), RArm = D(14, 0, 66), LElbow = D(58), RElbow = D(34), LLeg = D(4, 0, -10), RLeg = D(18, 0, 14), LKnee = D(-14), RKnee = D(-38) }
+	-- both hands under the light, step by step; he looks up; on the column with folded arms; what is that over his head? who, me?
+	P.treeBearA = { Waist = D(4, 3), Neck = D(6), LArm = D(60, 0, 18), RArm = D(60, 0, -12), LElbow = D(40), RElbow = D(40), LLeg = D(36, 0, -2), RLeg = D(-22, 0, 2), LKnee = D(-10), RKnee = D(-22) }
+	P.treeBearB = { Waist = D(4, -3), Neck = D(6), LArm = D(60, 0, 18), RArm = D(60, 0, -12), LElbow = D(40), RElbow = D(40), LLeg = D(-22, 0, -2), RLeg = D(36, 0, 2), LKnee = D(-22), RKnee = D(-10) }
+	P.treeMarvel = { Waist = D(10), Neck = D(10), LArm = D(-12, 0, -26), RArm = D(-12, 0, 26), LElbow = D(16), RElbow = D(16), LLeg = D(5, 0, -9), RLeg = D(-4, 0, 9), LKnee = D(-4), RKnee = D(-4) }
+	P.treeFold = { Waist = D(9), Neck = D(4), LArm = D(-6, -72, 4), RArm = D(-14, 72, -4), LElbow = D(86), RElbow = D(80), LLeg = D(-3, 0, -13), RLeg = D(-3, 0, 13), LKnee = D(0), RKnee = D(0) }
+	P.treeRing = { Waist = D(8, 6), Neck = D(8), LArm = D(-6, -72, 4), RArm = D(170, 0, 14), LElbow = D(86), RElbow = D(30), LLeg = D(-3, 0, -13), RLeg = D(-3, 0, 13), LKnee = D(0), RKnee = D(0) }
+	P.treeWho = { Waist = D(4, -10), Neck = D(-2, 8, -17), LArm = D(-30, 0, 14), RArm = D(-30, 0, -14), LElbow = D(38), RElbow = D(38), LLeg = D(0, 0, -5), RLeg = D(16, 0, 10), LKnee = D(0), RKnee = D(-40) }
+	P.treeProud = { Waist = D(10), Neck = D(10), LArm = D(-8, 0, -66), RArm = D(-8, 0, 66), LElbow = D(40), RElbow = D(40), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-4), RKnee = D(-4) }
+	-- the light before his feet: he bends down to it, taps it with a toe, jumps onto it, keeps his balance, rides it; up through the
+	-- crown; and nothing under him any more
+	P.treeStoop = { RootDrop = V(0.1, 0, 0), Waist = D(-36), Neck = D(12), LArm = D(34, 0, -16), RArm = D(34, 0, 16), LElbow = D(20), RElbow = D(20), LLeg = D(24, 0, -13), RLeg = D(24, 0, 13), LKnee = D(-42), RKnee = D(-42) }
+	P.treeToe = { Root = D(7), Waist = D(-4, 6), Neck = D(-20), LArm = D(-16, 0, -62), RArm = D(14, 0, 58), LElbow = D(30), RElbow = D(34), LLeg = D(-12, 0, -5), RLeg = D(44, 0, 4), LKnee = D(-14), RKnee = D(-8) }
+	P.treeHopOn = { Waist = D(-14), Neck = D(-10), LArm = D(40, 0, -112), RArm = D(40, 0, 112), LElbow = D(20), RElbow = D(20), LLeg = D(64, 0, -14), RLeg = D(54, 0, 14), LKnee = D(-92), RKnee = D(-84) }
+	P.treeTeeterA = { Root = D(12, 0, 7), RootDrop = V(0.05, 0, 0), Waist = D(-4, 0, 14), Neck = D(-6, 0, -8), LArm = D(20, 0, -148), RArm = D(-34, 0, 52), LElbow = D(12), RElbow = D(18), LLeg = D(20, 0, -12), RLeg = D(-8, 0, 14), LKnee = D(-40), RKnee = D(-18) }
+	P.treeTeeterB = { Root = D(-13, 0, -7), RootDrop = V(0.05, 0, 0), Waist = D(-8, 0, -14), Neck = D(6, 0, 8), LArm = D(-46, 0, -56), RArm = D(24, 0, 146), LElbow = D(18), RElbow = D(12), LLeg = D(8, 0, -14), RLeg = D(26, 0, 12), LKnee = D(-18), RKnee = D(-44) }
+	P.treeSurf = { Root = D(-6), RootDrop = V(0.13, 0, 0), Waist = D(-10, 16), Neck = D(10, 18), LArm = D(46, 0, -58), RArm = D(-22, 0, 58), LElbow = D(18), RElbow = D(38), LLeg = D(34, 0, -15), RLeg = D(-6, 0, 22), LKnee = D(-46), RKnee = D(-42) }
+	P.treeCrouchUp = { Root = D(-10), RootDrop = V(0.42, 0, 0), Waist = D(-30, 12), Neck = D(34, 12), LArm = D(-46, 0, -30), RArm = D(-52, 0, 34), LElbow = D(10), RElbow = D(10), LLeg = D(80, 0, -14), RLeg = D(34, 0, 20), LKnee = D(-104), RKnee = D(-104) }
+	P.treeCarveL = { Root = D(-8, 0, 6), RootDrop = V(0.26, 0, 0), Waist = D(-14, 16, 12), Neck = D(14, 20, -10), LArm = D(16, 0, -66), RArm = D(28, 0, 112), LElbow = D(4), RElbow = D(20), LLeg = D(54, 0, -14), RLeg = D(10, 0, 24), LKnee = D(-76), RKnee = D(-66) }
+	P.treeCarveR = { Root = D(-8, 0, -6), RootDrop = V(0.26, 0, 0), Waist = D(-14, 16, -12), Neck = D(14, 20, 10), LArm = D(52, 0, -110), RArm = D(-8, 0, 62), LElbow = D(20), RElbow = D(6), LLeg = D(54, 0, -14), RLeg = D(10, 0, 24), LKnee = D(-76), RKnee = D(-66) }
+	P.treeUpper = { Waist = D(6, 8), Neck = D(14), LArm = D(-18, 0, -20), RArm = D(178, 0, -4), LElbow = D(20), RElbow = D(2), LLeg = D(10, 0, -4), RLeg = D(-18, 0, 6), LKnee = D(-22), RKnee = D(-40) }
+	P.treeWhee = { Root = D(-4), RootDrop = V(0.1, 0, 0), Waist = D(6, 8), Neck = D(6, 12), LArm = D(24, 0, -140), RArm = D(24, 0, 140), LElbow = D(16), RElbow = D(16), LLeg = D(30, 0, -14), RLeg = D(-4, 0, 22), LKnee = D(-40), RKnee = D(-36) }
+	P.treeNaught = { Waist = D(-26), Neck = D(-34), LArm = D(16, 0, -48), RArm = D(16, 0, 48), LElbow = D(38), RElbow = D(38), LLeg = D(6, 0, -16), RLeg = D(6, 0, 16), LKnee = D(-6), RKnee = D(-6) }
+	P.treeBye = { Waist = D(2, 0, 6), Neck = D(-4, 0, 9), LArm = D(-10, 0, -20), RArm = D(10, 0, 128), LElbow = D(26), RElbow = D(24), LLeg = D(3, 0, -9), RLeg = D(3, 0, 9), LKnee = D(-5), RKnee = D(-5) }
+	P.treeDrop = { Waist = D(-6), Neck = D(-12), LArm = D(24, 0, -158), RArm = D(24, 0, 158), LElbow = D(8), RElbow = D(8), LLeg = D(16, 0, -20), RLeg = D(4, 0, 20), LKnee = D(-20), RKnee = D(-14) }
+	P.treePhew = { Waist = D(7, 6), Neck = D(16, 0, 9), LArm = D(-8, 0, -24), RArm = D(46, 0, -38), LElbow = D(18), RElbow = D(98), LLeg = D(8, 0, -9), RLeg = D(-6, 0, 9), LKnee = D(-16), RKnee = D(-20) }
+	-- the relay: on his marks, the run, the light held out as far as he can, and flat on his belly, one fist up for them
+	P.treeMarks = { Root = D(-58), RootDrop = V(0.62, 0, 0), Waist = D(-10), Neck = D(50, 14), LArm = D(72, 0, -16), RArm = D(72, 0, 16), LElbow = D(8), RElbow = D(8), LLeg = D(126, 0, -5), RLeg = D(62, 0, 6), LKnee = D(-112), RKnee = D(-104) }
+	P.treeSet = { Root = D(-66), RootDrop = V(0.3, 0, 0), Waist = D(-14), Neck = D(62, 8), LArm = D(84, 0, -16), RArm = D(84, 0, 16), LElbow = D(4), RElbow = D(4), LLeg = D(108, 0, -5), RLeg = D(56, 0, 6), LKnee = D(-78), RKnee = D(-52) }
+	P.treeSprintA = { Root = D(-22), Waist = D(-6, 12), Neck = D(20), LArm = D(-66, 0, -14), RArm = D(72, 0, 6), LElbow = D(84), RElbow = D(66), LLeg = D(92, 0, -3), RLeg = D(-46, 0, 3), LKnee = D(-88), RKnee = D(-38) }
+	P.treeSprintB = { Root = D(-22), Waist = D(-6, -12), Neck = D(20), LArm = D(72, 0, -8), RArm = D(-34, 0, 14), LElbow = D(84), RElbow = D(72), LLeg = D(-46, 0, -3), RLeg = D(92, 0, 3), LKnee = D(-38), RKnee = D(-88) }
+	P.treePass = { Root = D(-32), Waist = D(-8, 20), Neck = D(26, -10), LArm = D(-60, 0, -30), RArm = D(128, 0, -2), LElbow = D(20), RElbow = D(4), LLeg = D(84, 0, -4), RLeg = D(-52, 0, 4), LKnee = D(-62), RKnee = D(-16) }
+	P.treeTrip = { Root = D(-48), Waist = D(8), Neck = D(24), LArm = D(140, 0, -58), RArm = D(134, 0, 52), LElbow = D(16), RElbow = D(16), LLeg = D(-22, 0, -10), RLeg = D(14, 0, 12), LKnee = D(-62), RKnee = D(-30) }
+	P.treeFlop = { Root = D(-86), RootDrop = V(1, 0, 0), Waist = D(6), Neck = D(24), LArm = D(158, 0, -30), RArm = D(158, 0, 30), LElbow = D(10), RElbow = D(10), LLeg = D(-4, 0, -14), RLeg = D(-4, 0, 14), LKnee = D(-34), RKnee = D(-12) }
+	P.treeFlopUp = { Root = D(-72), RootDrop = V(1, 0, 0), Waist = D(30, -6), Neck = D(48, 6), LArm = D(86, 0, -28), RArm = D(196, 0, 24), LElbow = D(76), RElbow = D(8), LLeg = D(-6, 0, -14), RLeg = D(-6, 0, 14), LKnee = D(-62), RKnee = D(-24) }
+	-- before the heart, both fists at his chin; back and back with open arms, as one catches a high ball; on his back, licked
+	P.treeHoldIn = { RootDrop = V(0.05, 0, 0), Waist = D(-8), Neck = D(16), LArm = D(56, 0, 28), RArm = D(56, 0, -28), LElbow = D(118), RElbow = D(118), LLeg = D(12, 0, 2), RLeg = D(12, 0, -2), LKnee = D(-26), RKnee = D(-26) }
+	P.treeOutA = { Root = D(8), Waist = D(8, 6), Neck = D(20), LArm = D(74, 0, -62), RArm = D(66, 0, 66), LElbow = D(28), RElbow = D(28), LLeg = D(34, 0, -8), RLeg = D(-42, 0, 8), LKnee = D(-44), RKnee = D(-24) }
+	P.treeOutB = { Root = D(8), Waist = D(8, -6), Neck = D(20), LArm = D(66, 0, -66), RArm = D(74, 0, 62), LElbow = D(28), RElbow = D(28), LLeg = D(-42, 0, -8), RLeg = D(34, 0, 8), LKnee = D(-24), RKnee = D(-44) }
+	P.treeHit = { Root = D(38), Waist = D(-22), Neck = D(-12), LArm = D(84, 0, 24), RArm = D(84, 0, -24), LElbow = D(52), RElbow = D(52), LLeg = D(72, 0, -12), RLeg = D(88, 0, 14), LKnee = D(-24), RKnee = D(-34) }
+	P.treeCatchA = { Root = D(8), Waist = D(8, -10), Neck = D(26, -16), LArm = D(122, 0, -28), RArm = D(30, 0, 34), LElbow = D(16), RElbow = D(48), LLeg = D(34, 0, -8), RLeg = D(-42, 0, 8), LKnee = D(-44), RKnee = D(-24) }
+	P.treeCatchB = { Root = D(10), Waist = D(8, -14), Neck = D(26, -20), LArm = D(134, 0, -20), RArm = D(42, 0, 28), LElbow = D(10), RElbow = D(40), LLeg = D(-42, 0, -8), RLeg = D(34, 0, 8), LKnee = D(-24), RKnee = D(-44) }
+	P.treeLapL = { Root = D(80), RootDrop = V(1, 0, 0), Waist = D(-12, 0, 5), Neck = D(-8, -48, 10), LArm = D(92, 0, 8), RArm = D(-6, 0, 22), LElbow = D(46), RElbow = D(8), LLeg = D(20, 0, -12), RLeg = D(58, 0, 10), LKnee = D(-14), RKnee = D(-92) }
+	P.treeLapR = { Root = D(82), RootDrop = V(1, 0, 0), Waist = D(-8, 0, -5), Neck = D(8, -70, -10), LArm = D(108, 0, 14), RArm = D(26, 0, 26), LElbow = D(62), RElbow = D(14), LLeg = D(54, 0, -12), RLeg = D(26, 0, 12), LKnee = D(-84), RKnee = D(-20) }
+	-- the openings (OPEN). 2: he throws himself at the heart's foot, both arms round it, his cheek on the gold, one leg up behind
+	P.treeFling = { Root = D(-12), Waist = D(8, -8), Neck = D(6, -48), LArm = D(104, 0, -40), RArm = D(58, 0, 46), LElbow = D(12), RElbow = D(18), LLeg = D(56, 0, -8), RLeg = D(-36, 0, 8), LKnee = D(-62), RKnee = D(-34) }
+	P.treeHug = { Root = D(-5), Waist = D(-3, 0), Neck = D(4, -54, -12), LArm = D(104, 0, -4), RArm = D(52, 0, -38), LElbow = D(40), RElbow = D(18), LLeg = D(8, 0, -6), RLeg = D(-4, 0, 6), LKnee = D(-8), RKnee = D(-6) }
+	P.treeHugKick = { Root = D(-7), Waist = D(-3, 0, -5), Neck = D(6, -54, -20), LArm = D(108, 0, -2), RArm = D(56, 0, -44), LElbow = D(46), RElbow = D(24), LLeg = D(9, 0, -4), RLeg = D(-16, 0, 6), LKnee = D(-4), RKnee = D(-98) }
+	-- 3: one hand on his hip, the light on the other one as one holds a dandelion; blown; he looks after it
+	P.treeDandyIn = { Waist = D(11, -8), Neck = D(-2, -4), LArm = D(-28, 44, -34), RArm = D(42, 0, -20), LElbow = D(88), RElbow = D(66), LLeg = D(4, 0, -8), RLeg = D(-5, 0, 8), LKnee = D(-5), RKnee = D(-3) }
+	P.treeDandyOut = { Root = D(-5), Waist = D(-16, -8), Neck = D(6, -4), LArm = D(-34, 44, -34), RArm = D(56, 0, -20), LElbow = D(88), RElbow = D(48), LLeg = D(22, 0, -6), RLeg = D(-16, 0, 8), LKnee = D(-22), RKnee = D(-10) }
+	P.treeDandyBye = { Waist = D(2, -4), Neck = D(12, -2), LArm = D(-28, 44, -34), RArm = D(46, 0, 4), LElbow = D(88), RElbow = D(40), LLeg = D(6, 0, -8), RLeg = D(-7, 0, 8), LKnee = D(-8), RKnee = D(-5) }
+	-- 4: it is out of his hand; down and after it; at full stretch in the air; slammed in; on all fours
+	P.treeTorn = { Root = D(6), Waist = D(8, -14), Neck = D(20, -16), LArm = D(28, 0, -72), RArm = D(148, 0, 22), LElbow = D(30), RElbow = D(26), LLeg = D(34, 0, -8), RLeg = D(-10, 0, 10), LKnee = D(-34), RKnee = D(-10) }
+	P.treeCoil = { Root = D(-14), RootDrop = V(0.4, 0, 0), Waist = D(-26), Neck = D(46), LArm = D(-62, 0, -26), RArm = D(-62, 0, 26), LElbow = D(16), RElbow = D(16), LLeg = D(72, 0, -10), RLeg = D(56, 0, 10), LKnee = D(-104), RKnee = D(-98) }
+	P.treeSnatch = { Root = D(-10), Waist = D(12, 14), Neck = D(26, -6), LArm = D(-46, 0, -20), RArm = D(172, 0, -2), LElbow = D(30), RElbow = D(4), LLeg = D(52, 0, -6), RLeg = D(-34, 0, 6), LKnee = D(-92), RKnee = D(-34) }
+	P.treeSlam = { Root = D(-8), Waist = D(-34, 12), Neck = D(24, -8), LArm = D(96, 0, -24), RArm = D(96, 0, 4), LElbow = D(30), RElbow = D(4), LLeg = D(78, 0, -16), RLeg = D(66, 0, 16), LKnee = D(-84), RKnee = D(-78) }
+	P.treeFours = { Root = D(-20), RootDrop = V(0.62, 0, 0), Waist = D(-32), Neck = D(52), LArm = D(66, 0, -26), RArm = D(66, 0, 26), LElbow = D(6), RElbow = D(6), LLeg = D(96, 0, -18), RLeg = D(74, 0, 18), LKnee = D(-116), RKnee = D(-112) }
+	-- 5: the wind-up, the throw; he steers it with his whole body, one way and the other; safe!
+	P.treeWind = { Root = D(9), Waist = D(4, -40), Neck = D(-2, 36), LArm = D(58, 0, 20), RArm = D(58, 0, -20), LElbow = D(92), RElbow = D(92), LLeg = D(112, 0, 14), RLeg = D(-9, 0, 2), LKnee = D(-104), RKnee = D(-4) }
+	P.treePitch = { Root = D(-18), RootDrop = V(0.22, 0, 0), Waist = D(-20, 30), Neck = D(28, -22), LArm = D(-46, 0, -44), RArm = D(84, 0, -24), LElbow = D(24), RElbow = D(8), LLeg = D(64, 0, -4), RLeg = D(-40, 0, 6), LKnee = D(-56), RKnee = D(-38) }
+	P.treeSteerL = { Root = D(2, 0, 17), Waist = D(0, 6, 17), Neck = D(10, 0, 8), LArm = D(66, 0, -40), RArm = D(56, 0, -26), LElbow = D(12), RElbow = D(14), LLeg = D(4, 0, -4), RLeg = D(8, 0, 44), LKnee = D(-10), RKnee = D(-42) }
+	P.treeSteerR = { Root = D(2, 0, -17), Waist = D(0, -6, -17), Neck = D(10, 0, -8), LArm = D(56, 0, 26), RArm = D(66, 0, 40), LElbow = D(14), RElbow = D(12), LLeg = D(8, 0, -44), RLeg = D(4, 0, 4), LKnee = D(-42), RKnee = D(-10) }
+	P.treeSafe = { RootDrop = V(0.2, 0, 0), Waist = D(-10), Neck = D(10), LArm = D(12, 0, -92), RArm = D(12, 0, 92), LElbow = D(2), RElbow = D(2), LLeg = D(36, 0, -26), RLeg = D(36, 0, 26), LKnee = D(-52), RKnee = D(-52) }
+	-- 6: from one hand to the other, on one leg and the other; a kick; the burnt fingers at his mouth, his eyes on their way
+	P.treeJugL = { Waist = D(6, 6, 5), Neck = D(20), LArm = D(62, 0, -14), RArm = D(26, 0, 44), LElbow = D(76), RElbow = D(66), LLeg = D(6, 0, -6), RLeg = D(62, 0, 12), LKnee = D(-8), RKnee = D(-88) }
+	P.treeJugR = { Waist = D(6, -6, -5), Neck = D(20), LArm = D(26, 0, -44), RArm = D(62, 0, 14), LElbow = D(66), RElbow = D(76), LLeg = D(62, 0, -12), RLeg = D(6, 0, 6), LKnee = D(-88), RKnee = D(-8) }
+	P.treeBoot = { Root = D(20), Waist = D(-14, 10), Neck = D(14), LArm = D(52, 0, -62), RArm = D(-42, 0, 58), LElbow = D(20), RElbow = D(24), LLeg = D(-18, 0, -4), RLeg = D(108, 0, 0), LKnee = D(-8), RKnee = D(-2) }
+	P.treeFingers = { Waist = D(5), Neck = D(8), LArm = D(34, 0, 30), RArm = D(34, 0, -30), LElbow = D(118), RElbow = D(118), LLeg = D(4, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-6), RKnee = D(-4) }
+	P.treeFlap = { Waist = D(5), Neck = D(8), LArm = D(44, 0, 12), RArm = D(44, 0, -12), LElbow = D(92), RElbow = D(92), LLeg = D(4, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-6), RKnee = D(-4) }
+	-- 7: off his palm; a snatch, and nothing in it; turned round after it until his legs are knotted
+	P.treeLoft = { Waist = D(2, 6), Neck = D(8, 6), LArm = D(46, 0, -20), RArm = D(-6, 0, 18), LElbow = D(58), RElbow = D(18), LLeg = D(5, 0, -8), RLeg = D(-7, 0, 9), LKnee = D(-6), RKnee = D(-5) }
+	P.treeGrasp = { Root = D(-12), Waist = D(10), Neck = D(30), LArm = D(158, 0, 12), RArm = D(158, 0, -12), LElbow = D(10), RElbow = D(10), LLeg = D(10, 0, -4), RLeg = D(-22, 0, 4), LKnee = D(-4), RKnee = D(-34) }
+	P.treeTurnA = { Root = D(2, 0, 6), Waist = D(4, 16, 6), Neck = D(16, 14), LArm = D(24, 0, -74), RArm = D(52, 0, 52), LElbow = D(20), RElbow = D(24), LLeg = D(22, 0, 12), RLeg = D(-16, 0, -14), LKnee = D(-26), RKnee = D(-22) }
+	P.treeTurnB = { Root = D(2, 0, -6), Waist = D(4, 16, -6), Neck = D(16, 14), LArm = D(40, 0, -58), RArm = D(30, 0, 76), LElbow = D(26), RElbow = D(18), LLeg = D(-16, 0, 14), RLeg = D(24, 0, -10), LKnee = D(-22), RKnee = D(-28) }
+	P.treeKnot = { Root = D(4, 0, 5), RootDrop = V(0.05, 0, 0), Waist = D(2, -30, -8), Neck = D(10, -20), LArm = D(46, 0, 46), RArm = D(16, 0, 78), LElbow = D(40), RElbow = D(20), LLeg = D(12, 0, 17), RLeg = D(-12, 0, -17), LKnee = D(-16), RKnee = D(-12) }
+	-- 8: on one knee, the head bowed, the light on both raised hands; it goes, and he looks up after it
+	P.treeOffer = { Root = D(-6), RootDrop = V(0.55, 0, 0), Waist = D(-16), Neck = D(-34), LArm = D(104, 0, 10), RArm = D(104, 0, -10), LElbow = D(16), RElbow = D(16), LLeg = D(84, 0, -6), RLeg = D(-4, 0, 6), LKnee = D(-94), RKnee = D(-96) }
+	P.treeOffered = { Root = D(-2), RootDrop = V(0.55, 0, 0), Waist = D(6), Neck = D(30), LArm = D(122, 0, -34), RArm = D(122, 0, 34), LElbow = D(12), RElbow = D(12), LLeg = D(84, 0, -6), RLeg = D(-4, 0, 6), LKnee = D(-94), RKnee = D(-96) }
 end
 
 local function dying(t, a, rate) -- 1 at second a, then gone at `rate` a second
@@ -988,7 +1123,7 @@ function Tree.Late(w, film)
 	local S, me, K, T = w.Set, w.Me, w.K, film.T
 	if w.Look then
 		w.Look.Late(w, film)
-		if w.Look.first then -- there it is not in his hand
+		if w.Look.first or T >= K.press then -- there it is not in his hand, or its film has it from here on
 			return
 		end
 	end

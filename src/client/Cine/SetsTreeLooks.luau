@@ -1,8 +1,9 @@
 --!nocheck
 -- Cine/SetsTreeLooks (2026-12-24, docs/FILM_VARIETY.md section 6): the wings of the Sky Tree turn into their next look, at every
 -- seventh of the levels bought there. Seven looks, seven films on the one set of Cine/SetsTree, none of them another one in other
--- colours: each changes them in a way of its own, with its own lens, its own part for him, its own first and last picture. Common to
--- all are the light laid into the heart and the ride with it along the bought upgrade's bough to its medal, and the length, 13.2 s.
+-- colours: each changes them in a way of its own, with its own lens, its own part for him, its own first and last picture, and its own
+-- opening (OPEN): how he hands the light over to the heart, and how it comes along the bough to the bought upgrade's medal. Common to
+-- all are the heart's one beat, the medal's bell, and the length, 13.2 s.
 --   2 the rainbow's pastels: colour is poured out of the heart into the wings; he runs along under it and is drenched
 --   3 the northern night: all goes out; he lets the one light go that is left, and star by star the wings are drawn on the sky
 --   4 the storm: seen only in the strokes, and in each of them another piece is the new one; he counts from the flash to the thunder
@@ -22,126 +23,22 @@ local Players = game:GetService("Players")
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local Client = script.Parent.Parent
-local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Wings = require(Client:WaitForChild("UI"):WaitForChild("SkyTreeWings"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
 local Looks = {}
 local LOOK = {} -- look, or the group of a first level -> the function that fills in its film
+local OPEN = {} -- look -> its second 1.7 to 4.2: adds to the same film, before the look does
 local Kit = nil -- what SetsTree lends
 
 local R, TX = FXKit.recipe, FXKit.T
 local V, CF, rgb, ANG = Vector3.new, CFrame.new, Color3.fromRGB, CFrame.Angles
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, BLACK, GOLD = Color3.new(1, 1, 1), Color3.new(), rgb(255, 206, 92)
+local PAINT = { rgb(255, 146, 184), rgb(255, 188, 128), rgb(255, 234, 128), rgb(150, 238, 184), rgb(140, 206, 255), rgb(200, 164, 255) } -- the rainbow's pastels
 local AWAY = CF(9000, -4000, 12000)
 local HELD = 0.045 -- the size of the medal he has in his hand (SetsTree)
-
-do -- his poses here
-	local function D(x, y, z)
-		return V(math.rad(x), math.rad(y or 0), math.rad(z or 0))
-	end
-	local P = BodyPose.POSES
-	-- up the path at a run, the light on his open hand
-	P.treeRunA = { Root = D(-8), Waist = D(-4, 8), Neck = D(14), LArm = D(-46, 0, -14), RArm = D(40, 0, 8), LElbow = D(70), RElbow = D(58), LLeg = D(56, 0, -2), RLeg = D(-38, 0, 2), LKnee = D(-50), RKnee = D(-58) }
-	P.treeRunB = { Root = D(-8), Waist = D(-4, -8), Neck = D(14), LArm = D(40, 0, -14), RArm = D(36, 0, 8), LElbow = D(80), RElbow = D(58), LLeg = D(-38, 0, -2), RLeg = D(56, 0, 2), LKnee = D(-58), RKnee = D(-50) }
-	-- under the falling colour with the arms wide open
-	P.treeFreeA = { Root = D(-4), Waist = D(4, 7), Neck = D(4), LArm = D(12, 0, -92), RArm = D(-14, 0, 92), LElbow = D(16), RElbow = D(16), LLeg = D(58, 0, -2), RLeg = D(-34, 0, 2), LKnee = D(-44), RKnee = D(-66) }
-	P.treeFreeB = { Root = D(-4), Waist = D(4, -7), Neck = D(4), LArm = D(-14, 0, -92), RArm = D(12, 0, 92), LElbow = D(16), RElbow = D(16), LLeg = D(-34, 0, -2), RLeg = D(58, 0, 2), LKnee = D(-66), RKnee = D(-44) }
-	-- it hits him; then he stands there with the arms held off, and has a look at himself
-	P.treeSplat = { Root = D(-6), RootDrop = V(0.3, 0, 0), Waist = D(-22), Neck = D(-24), LArm = D(20, 0, -70), RArm = D(20, 0, 70), LElbow = D(50), RElbow = D(50), LLeg = D(40, 0, -16), RLeg = D(34, 0, 16), LKnee = D(-66), RKnee = D(-62) }
-	P.treeSoaked = { Waist = D(-4), Neck = D(-2), LArm = D(4, 0, -46), RArm = D(4, 0, 46), LElbow = D(30), RElbow = D(30), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
-	P.treeSoakedL = { Waist = D(-10, 14), Neck = D(-26, 26), LArm = D(44, 0, -40), RArm = D(-4, 0, 40), LElbow = D(48), RElbow = D(24), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
-	P.treeSoakedR = { Waist = D(-10, -14), Neck = D(-26, -26), LArm = D(-4, 0, -40), RArm = D(44, 0, 40), LElbow = D(24), RElbow = D(48), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-6), RKnee = D(-6) }
-	-- the light in both hands before his chest; he lets it go; he sits and looks up at them
-	P.treeCup = { Waist = D(-5), Neck = D(-14), LArm = D(42, 0, 27), RArm = D(42, 0, -27), LElbow = D(62), RElbow = D(62), LLeg = D(3, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-5), RKnee = D(-4) }
-	P.treeLift = { Waist = D(1), Neck = D(2), LArm = D(62, 0, -40), RArm = D(62, 0, 40), LElbow = D(84), RElbow = D(84), LLeg = D(3, 0, -7), RLeg = D(-3, 0, 7), LKnee = D(-8), RKnee = D(-7) }
-	P.treeGive = { Waist = D(6), Neck = D(8), LArm = D(140, 0, -24), RArm = D(140, 0, 24), LElbow = D(24), RElbow = D(24), LLeg = D(4, 0, -7), RLeg = D(-5, 0, 7), LKnee = D(-5), RKnee = D(-3) }
-	P.treeGaze = { Root = D(20), RootDrop = V(0.8, 0, 0), Waist = D(6), Neck = D(8), LArm = D(-52, 0, -24), RArm = D(-52, 0, 24), LElbow = D(4), RElbow = D(4), LLeg = D(88, 0, -9), RLeg = D(104, 0, 9), LKnee = D(-34), RKnee = D(-72) }
-	-- against the storm, the light held to his chest; he counts from the flash to the thunder; it comes when he has given up; both ears shut
-	P.treeWindA = { Root = D(-30), Waist = D(-10, 7), Neck = D(24), LArm = D(66, 0, 40), RArm = D(22, 0, 12), LElbow = D(78), RElbow = D(72), LLeg = D(70, 0, -5), RLeg = D(-12, 0, 5), LKnee = D(-62), RKnee = D(-12) }
-	P.treeWindB = { Root = D(-30), Waist = D(-10, -7), Neck = D(24), LArm = D(66, 0, 40), RArm = D(22, 0, 12), LElbow = D(78), RElbow = D(72), LLeg = D(-12, 0, -5), RLeg = D(70, 0, 5), LKnee = D(-12), RKnee = D(-62) }
-	P.treeCountA = { Waist = D(-4, -10), Neck = D(-14, -12), LArm = D(42, 0, 6), RArm = D(66, 0, 2), LElbow = D(78), RElbow = D(96), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-8), RKnee = D(-5) }
-	P.treeCountB = { Waist = D(-6, -6), Neck = D(-18, -12), LArm = D(60, 0, 34), RArm = D(66, 0, 2), LElbow = D(92), RElbow = D(96), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-10), RKnee = D(-7) }
-	P.treeHuh = { Waist = D(5), Neck = D(6, 0, -14), LArm = D(16, 52, -24), RArm = D(16, -52, 24), LElbow = D(94), RElbow = D(94), LLeg = D(4, 0, -9), RLeg = D(4, 0, 9), LKnee = D(-8), RKnee = D(-8) }
-	P.treeJolt = { Waist = D(8), Neck = D(8), LArm = D(24, 0, -126), RArm = D(24, 0, 126), LElbow = D(16), RElbow = D(16), LLeg = D(16, 0, -38), RLeg = D(16, 0, 38), LKnee = D(-34), RKnee = D(-34) }
-	P.treeEarsLow = { RootDrop = V(0.62, 0, 0), Waist = D(-34), Neck = D(-14), LArm = D(95, -48, -52), RArm = D(95, 48, 52), LElbow = D(118), RElbow = D(118), LLeg = D(110, 0, -14), RLeg = D(110, 0, 14), LKnee = D(-140), RKnee = D(-140) }
-	P.treeEars = { RootDrop = V(0.08, 0, 0), Waist = D(-6), Neck = D(-4), LArm = D(92, -50, -56), RArm = D(92, 50, 56), LElbow = D(116), RElbow = D(116), LLeg = D(16, 0, 3), RLeg = D(10, 0, -3), LKnee = D(-28), RKnee = D(-22) }
-	P.treeEarsOff = { RootDrop = V(0.03, 0, 0), Waist = D(-2), Neck = D(4), LArm = D(62, -34, -62), RArm = D(62, 34, 62), LElbow = D(104), RElbow = D(104), LLeg = D(10, 0, -4), RLeg = D(6, 0, 4), LKnee = D(-16), RKnee = D(-12) }
-	-- down out of the rain; he catches the last ember, draws breath, blows; and the smoke off his finger
-	P.treeLand = { Root = D(-10), RootDrop = V(0.42, 0, 0), Waist = D(-20, -8), Neck = D(24), LArm = D(-58, 0, -34), RArm = D(46, 0, 14), LElbow = D(14), RElbow = D(48), LLeg = D(84, 0, -8), RLeg = D(-4, 0, 12), LKnee = D(-92), RKnee = D(-84) }
-	P.treeCatch = { Waist = D(2, -6), Neck = D(4, -6), LArm = D(-4, 0, -14), RArm = D(58, 0, -4), LElbow = D(14), RElbow = D(46), LLeg = D(4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-6), RKnee = D(-5) }
-	P.treeInhale = { Waist = D(10), Neck = D(6), LArm = D(26, 0, 30), RArm = D(26, 0, -30), LElbow = D(66), RElbow = D(66), LLeg = D(4, 0, -7), RLeg = D(-4, 0, 7), LKnee = D(-4), RKnee = D(-4) }
-	P.treeBlow = { Root = D(-5), Waist = D(-14), Neck = D(-6), LArm = D(44, 0, 30), RArm = D(44, 0, -30), LElbow = D(58), RElbow = D(58), LLeg = D(16, 0, -7), RLeg = D(-8, 0, 7), LKnee = D(-16), RKnee = D(-10) }
-	P.treeLetGo = { RootDrop = V(0.12, 0, 0), Waist = D(6), Neck = D(4), LArm = D(96, 0, -34), RArm = D(96, 0, 34), LElbow = D(36), RElbow = D(36), LLeg = D(24, 0, -10), RLeg = D(-10, 0, 10), LKnee = D(-32), RKnee = D(-20) }
-	P.treeBehold = { Waist = D(8, 24), Neck = D(12, 34), LArm = D(-10, 0, -40), RArm = D(14, 0, 38), LElbow = D(20), RElbow = D(30), LLeg = D(6, 0, -10), RLeg = D(-8, 0, 10), LKnee = D(-6), RKnee = D(-5) }
-	P.treeFinger = { Waist = D(6, 4), Neck = D(6), LArm = D(-30, 44, -34), RArm = D(94, 0, -4), LElbow = D(88), RElbow = D(100), LLeg = D(-4, 0, -9), RLeg = D(8, 0, 9), LKnee = D(-2), RKnee = D(-8) }
-	P.treePuff = { Root = D(-3), Waist = D(-10, 4), Neck = D(-12), LArm = D(-30, 44, -34), RArm = D(88, 0, -6), LElbow = D(88), RElbow = D(108), LLeg = D(-4, 0, -9), RLeg = D(10, 0, 9), LKnee = D(-2), RKnee = D(-10) }
-	P.treeCool = { Waist = D(8, 10), Neck = D(6, 16), LArm = D(-30, 44, -34), RArm = D(-30, -44, 34), LElbow = D(88), RElbow = D(88), LLeg = D(-4, 0, -10), RLeg = D(8, 0, 10), LKnee = D(-2), RKnee = D(-6) }
-	-- the path burns his feet; the hand sticks to the heart; it runs after him and has him in the middle of a jump; out of it and cold
-	P.treeHotA = { Waist = D(2, 6), Neck = D(-4), LArm = D(-42, 0, -34), RArm = D(40, 0, 10), LElbow = D(36), RElbow = D(58), LLeg = D(98, 0, -8), RLeg = D(-4, 0, 4), LKnee = D(-112), RKnee = D(-8) }
-	P.treeHotB = { Waist = D(2, -6), Neck = D(-4), LArm = D(-20, 0, -56), RArm = D(46, 0, 10), LElbow = D(48), RElbow = D(58), LLeg = D(-4, 0, -4), RLeg = D(98, 0, 8), LKnee = D(-8), RKnee = D(-112) }
-	P.treeFleeA = { Root = D(-10), Waist = D(4, 10), Neck = D(6), LArm = D(152, 0, -34), RArm = D(118, 0, 40), LElbow = D(34), RElbow = D(56), LLeg = D(72, 0, -4), RLeg = D(-46, 0, 4), LKnee = D(-60), RKnee = D(-66) }
-	P.treeFleeB = { Root = D(-10), Waist = D(4, -10), Neck = D(6), LArm = D(118, 0, -40), RArm = D(152, 0, 34), LElbow = D(56), RElbow = D(34), LLeg = D(-46, 0, -4), RLeg = D(72, 0, 4), LKnee = D(-66), RKnee = D(-60) }
-	P.treeCaught = { Root = D(-6), Waist = D(8), Neck = D(4), LArm = D(158, 0, -46), RArm = D(142, 0, 48), LElbow = D(20), RElbow = D(34), LLeg = D(74, 0, -10), RLeg = D(-38, 0, 12), LKnee = D(-54), RKnee = D(-72) }
-	P.treeBrake = { Root = D(10), RootDrop = V(0.16, 0, 0), Waist = D(-10), Neck = D(-22), LArm = D(46, 0, -46), RArm = D(46, 0, 46), LElbow = D(72), RElbow = D(72), LLeg = D(44, 0, -12), RLeg = D(8, 0, 12), LKnee = D(-26), RKnee = D(-44) }
-	P.treeOver = { Waist = D(8, 14), Neck = D(14, 20), LArm = D(-6, 0, -34), RArm = D(22, 0, 40), LElbow = D(30), RElbow = D(44), LLeg = D(10, 0, -10), RLeg = D(-10, 0, 10), LKnee = D(-8), RKnee = D(-10) }
-	P.treeShiver = { RootDrop = V(0.07, 0, 0), Waist = D(-9), Neck = D(-6), LArm = D(38, -10, 56), RArm = D(30, 10, -58), LElbow = D(90), RElbow = D(84), LLeg = D(16, 0, 9), RLeg = D(16, 0, -9), LKnee = D(-34), RKnee = D(-34) }
-	-- up the iced path like a skater; he holds on, has it in his hands, touches it; blown off his feet, down on his bottom, and dizzy
-	P.treeSkateL = { Root = D(-15), Waist = D(-8, 13), Neck = D(14), LArm = D(-54, 0, -38), RArm = D(40, 0, 12), LElbow = D(8), RElbow = D(58), LLeg = D(20, 0, -4), RLeg = D(-48, 0, 24), LKnee = D(-30), RKnee = D(-26) }
-	P.treeSkateR = { Root = D(-15), Waist = D(-8, -13), Neck = D(14), LArm = D(-60, 0, -20), RArm = D(46, 0, 12), LElbow = D(8), RElbow = D(58), LLeg = D(-48, 0, -24), RLeg = D(20, 0, 4), LKnee = D(-26), RKnee = D(-30) }
-	P.treeCling = { Root = D(18), Waist = D(-14), Neck = D(12), LArm = D(92, 0, -30), RArm = D(92, 0, 30), LElbow = D(26), RElbow = D(26), LLeg = D(42, 0, -18), RLeg = D(62, 0, 18), LKnee = D(-18), RKnee = D(-46) }
-	P.treeBall = { RootDrop = V(0.03, 0, 0), Waist = D(-8), Neck = D(-12, 0, 11), LArm = D(36, 0, 24), RArm = D(36, 0, -24), LElbow = D(60), RElbow = D(60), LLeg = D(6, 0, -8), RLeg = D(-2, 0, 8), LKnee = D(-12), RKnee = D(-8) }
-	P.treePoke = { RootDrop = V(0.03, 0, 0), Waist = D(-10, 9), Neck = D(-10, 0, -10), LArm = D(38, 0, 24), RArm = D(58, 0, -12), LElbow = D(60), RElbow = D(74), LLeg = D(6, 0, -8), RLeg = D(-2, 0, 8), LKnee = D(-12), RKnee = D(-8) }
-	P.treeBlown = { Root = D(26), Waist = D(-28), Neck = D(-8), LArm = D(88, 0, -20), RArm = D(96, 0, 20), LElbow = D(10), RElbow = D(10), LLeg = D(78, 0, -12), RLeg = D(88, 0, 14), LKnee = D(-10), RKnee = D(-16) }
-	P.treeBump = { Root = D(16), RootDrop = V(1, 0, 0), Waist = D(2), Neck = D(8), LArm = D(-46, 0, -22), RArm = D(-46, 0, 22), LElbow = D(6), RElbow = D(6), LLeg = D(112, 0, -16), RLeg = D(94, 0, 16), LKnee = D(-26), RKnee = D(-12) }
-	P.treeDizzyA = { Root = D(3), Waist = D(-6, 0, 11), Neck = D(6, 0, 15), LArm = D(14, 0, -66), RArm = D(30, 0, 36), LElbow = D(34), RElbow = D(58), LLeg = D(18, 0, -14), RLeg = D(4, 0, 10), LKnee = D(-38), RKnee = D(-14) }
-	P.treeDizzyB = { Root = D(3), Waist = D(-6, 0, -11), Neck = D(6, 0, -15), LArm = D(30, 0, -36), RArm = D(14, 0, 66), LElbow = D(58), RElbow = D(34), LLeg = D(4, 0, -10), RLeg = D(18, 0, 14), LKnee = D(-14), RKnee = D(-38) }
-	-- both hands under the light, step by step; he looks up; on the column with folded arms; what is that over his head? who, me?
-	P.treeBearA = { Waist = D(4, 3), Neck = D(6), LArm = D(60, 0, 18), RArm = D(60, 0, -12), LElbow = D(40), RElbow = D(40), LLeg = D(36, 0, -2), RLeg = D(-22, 0, 2), LKnee = D(-10), RKnee = D(-22) }
-	P.treeBearB = { Waist = D(4, -3), Neck = D(6), LArm = D(60, 0, 18), RArm = D(60, 0, -12), LElbow = D(40), RElbow = D(40), LLeg = D(-22, 0, -2), RLeg = D(36, 0, 2), LKnee = D(-22), RKnee = D(-10) }
-	P.treeAwe = { Waist = D(10), Neck = D(10), LArm = D(-12, 0, -26), RArm = D(-12, 0, 26), LElbow = D(16), RElbow = D(16), LLeg = D(5, 0, -9), RLeg = D(-4, 0, 9), LKnee = D(-4), RKnee = D(-4) }
-	P.treeFold = { Waist = D(9), Neck = D(4), LArm = D(-6, -72, 4), RArm = D(-14, 72, -4), LElbow = D(86), RElbow = D(80), LLeg = D(-3, 0, -13), RLeg = D(-3, 0, 13), LKnee = D(0), RKnee = D(0) }
-	P.treeRing = { Waist = D(8, 6), Neck = D(8), LArm = D(-6, -72, 4), RArm = D(170, 0, 14), LElbow = D(86), RElbow = D(30), LLeg = D(-3, 0, -13), RLeg = D(-3, 0, 13), LKnee = D(0), RKnee = D(0) }
-	P.treeWho = { Waist = D(4, -10), Neck = D(-2, 8, -17), LArm = D(-30, 0, 14), RArm = D(-30, 0, -14), LElbow = D(38), RElbow = D(38), LLeg = D(0, 0, -5), RLeg = D(16, 0, 10), LKnee = D(0), RKnee = D(-40) }
-	P.treeProud = { Waist = D(10), Neck = D(10), LArm = D(-8, 0, -66), RArm = D(-8, 0, 66), LElbow = D(40), RElbow = D(40), LLeg = D(3, 0, -13), RLeg = D(3, 0, 13), LKnee = D(-4), RKnee = D(-4) }
-	-- the light before his feet: he bends down to it, taps it with a toe, jumps onto it, keeps his balance, rides it; up through the
-	-- crown; and nothing under him any more
-	P.treeStoop = { RootDrop = V(0.1, 0, 0), Waist = D(-36), Neck = D(12), LArm = D(34, 0, -16), RArm = D(34, 0, 16), LElbow = D(20), RElbow = D(20), LLeg = D(24, 0, -13), RLeg = D(24, 0, 13), LKnee = D(-42), RKnee = D(-42) }
-	P.treeToe = { Root = D(7), Waist = D(-4, 6), Neck = D(-20), LArm = D(-16, 0, -62), RArm = D(14, 0, 58), LElbow = D(30), RElbow = D(34), LLeg = D(-12, 0, -5), RLeg = D(44, 0, 4), LKnee = D(-14), RKnee = D(-8) }
-	P.treeHopOn = { Waist = D(-14), Neck = D(-10), LArm = D(40, 0, -112), RArm = D(40, 0, 112), LElbow = D(20), RElbow = D(20), LLeg = D(64, 0, -14), RLeg = D(54, 0, 14), LKnee = D(-92), RKnee = D(-84) }
-	P.treeTeeterA = { Root = D(12, 0, 7), RootDrop = V(0.05, 0, 0), Waist = D(-4, 0, 14), Neck = D(-6, 0, -8), LArm = D(20, 0, -148), RArm = D(-34, 0, 52), LElbow = D(12), RElbow = D(18), LLeg = D(20, 0, -12), RLeg = D(-8, 0, 14), LKnee = D(-40), RKnee = D(-18) }
-	P.treeTeeterB = { Root = D(-13, 0, -7), RootDrop = V(0.05, 0, 0), Waist = D(-8, 0, -14), Neck = D(6, 0, 8), LArm = D(-46, 0, -56), RArm = D(24, 0, 146), LElbow = D(18), RElbow = D(12), LLeg = D(8, 0, -14), RLeg = D(26, 0, 12), LKnee = D(-18), RKnee = D(-44) }
-	P.treeSurf = { Root = D(-6), RootDrop = V(0.13, 0, 0), Waist = D(-10, 16), Neck = D(10, 18), LArm = D(46, 0, -58), RArm = D(-22, 0, 58), LElbow = D(18), RElbow = D(38), LLeg = D(34, 0, -15), RLeg = D(-6, 0, 22), LKnee = D(-46), RKnee = D(-42) }
-	P.treeCrouchUp = { Root = D(-10), RootDrop = V(0.42, 0, 0), Waist = D(-30, 12), Neck = D(34, 12), LArm = D(-46, 0, -30), RArm = D(-52, 0, 34), LElbow = D(10), RElbow = D(10), LLeg = D(80, 0, -14), RLeg = D(34, 0, 20), LKnee = D(-104), RKnee = D(-104) }
-	P.treeCarveL = { Root = D(-8, 0, 6), RootDrop = V(0.26, 0, 0), Waist = D(-14, 16, 12), Neck = D(14, 20, -10), LArm = D(16, 0, -66), RArm = D(28, 0, 112), LElbow = D(4), RElbow = D(20), LLeg = D(54, 0, -14), RLeg = D(10, 0, 24), LKnee = D(-76), RKnee = D(-66) }
-	P.treeCarveR = { Root = D(-8, 0, -6), RootDrop = V(0.26, 0, 0), Waist = D(-14, 16, -12), Neck = D(14, 20, 10), LArm = D(52, 0, -110), RArm = D(-8, 0, 62), LElbow = D(20), RElbow = D(6), LLeg = D(54, 0, -14), RLeg = D(10, 0, 24), LKnee = D(-76), RKnee = D(-66) }
-	P.treeUpper = { Waist = D(6, 8), Neck = D(14), LArm = D(-18, 0, -20), RArm = D(178, 0, -4), LElbow = D(20), RElbow = D(2), LLeg = D(10, 0, -4), RLeg = D(-18, 0, 6), LKnee = D(-22), RKnee = D(-40) }
-	P.treeWhee = { Root = D(-4), RootDrop = V(0.1, 0, 0), Waist = D(6, 8), Neck = D(6, 12), LArm = D(24, 0, -140), RArm = D(24, 0, 140), LElbow = D(16), RElbow = D(16), LLeg = D(30, 0, -14), RLeg = D(-4, 0, 22), LKnee = D(-40), RKnee = D(-36) }
-	P.treeNaught = { Waist = D(-26), Neck = D(-34), LArm = D(16, 0, -48), RArm = D(16, 0, 48), LElbow = D(38), RElbow = D(38), LLeg = D(6, 0, -16), RLeg = D(6, 0, 16), LKnee = D(-6), RKnee = D(-6) }
-	P.treeBye = { Waist = D(2, 0, 6), Neck = D(-4, 0, 9), LArm = D(-10, 0, -20), RArm = D(10, 0, 128), LElbow = D(26), RElbow = D(24), LLeg = D(3, 0, -9), RLeg = D(3, 0, 9), LKnee = D(-5), RKnee = D(-5) }
-	P.treeDrop = { Waist = D(-6), Neck = D(-12), LArm = D(24, 0, -158), RArm = D(24, 0, 158), LElbow = D(8), RElbow = D(8), LLeg = D(16, 0, -20), RLeg = D(4, 0, 20), LKnee = D(-20), RKnee = D(-14) }
-	P.treePhew = { Waist = D(7, 6), Neck = D(16, 0, 9), LArm = D(-8, 0, -24), RArm = D(46, 0, -38), LElbow = D(18), RElbow = D(98), LLeg = D(8, 0, -9), RLeg = D(-6, 0, 9), LKnee = D(-16), RKnee = D(-20) }
-	-- the relay: on his marks, the run, the light held out as far as he can, and flat on his belly, one fist up for them
-	P.treeMarks = { Root = D(-58), RootDrop = V(0.62, 0, 0), Waist = D(-10), Neck = D(50, 14), LArm = D(72, 0, -16), RArm = D(72, 0, 16), LElbow = D(8), RElbow = D(8), LLeg = D(126, 0, -5), RLeg = D(62, 0, 6), LKnee = D(-112), RKnee = D(-104) }
-	P.treeSet = { Root = D(-66), RootDrop = V(0.3, 0, 0), Waist = D(-14), Neck = D(62, 8), LArm = D(84, 0, -16), RArm = D(84, 0, 16), LElbow = D(4), RElbow = D(4), LLeg = D(108, 0, -5), RLeg = D(56, 0, 6), LKnee = D(-78), RKnee = D(-52) }
-	P.treeSprintA = { Root = D(-22), Waist = D(-6, 12), Neck = D(20), LArm = D(-66, 0, -14), RArm = D(72, 0, 6), LElbow = D(84), RElbow = D(66), LLeg = D(92, 0, -3), RLeg = D(-46, 0, 3), LKnee = D(-88), RKnee = D(-38) }
-	P.treeSprintB = { Root = D(-22), Waist = D(-6, -12), Neck = D(20), LArm = D(72, 0, -8), RArm = D(-34, 0, 14), LElbow = D(84), RElbow = D(72), LLeg = D(-46, 0, -3), RLeg = D(92, 0, 3), LKnee = D(-38), RKnee = D(-88) }
-	P.treePass = { Root = D(-32), Waist = D(-8, 20), Neck = D(26, -10), LArm = D(-60, 0, -30), RArm = D(128, 0, -2), LElbow = D(20), RElbow = D(4), LLeg = D(84, 0, -4), RLeg = D(-52, 0, 4), LKnee = D(-62), RKnee = D(-16) }
-	P.treeTrip = { Root = D(-48), Waist = D(8), Neck = D(24), LArm = D(140, 0, -58), RArm = D(134, 0, 52), LElbow = D(16), RElbow = D(16), LLeg = D(-22, 0, -10), RLeg = D(14, 0, 12), LKnee = D(-62), RKnee = D(-30) }
-	P.treeFlop = { Root = D(-86), RootDrop = V(1, 0, 0), Waist = D(6), Neck = D(24), LArm = D(158, 0, -30), RArm = D(158, 0, 30), LElbow = D(10), RElbow = D(10), LLeg = D(-4, 0, -14), RLeg = D(-4, 0, 14), LKnee = D(-34), RKnee = D(-12) }
-	P.treeFlopUp = { Root = D(-72), RootDrop = V(1, 0, 0), Waist = D(30, -6), Neck = D(48, 6), LArm = D(86, 0, -28), RArm = D(196, 0, 24), LElbow = D(76), RElbow = D(8), LLeg = D(-6, 0, -14), RLeg = D(-6, 0, 14), LKnee = D(-62), RKnee = D(-24) }
-	-- before the heart, both fists at his chin; back and back with open arms, as one catches a high ball; on his back, licked
-	P.treeHoldIn = { RootDrop = V(0.05, 0, 0), Waist = D(-8), Neck = D(16), LArm = D(56, 0, 28), RArm = D(56, 0, -28), LElbow = D(118), RElbow = D(118), LLeg = D(12, 0, 2), RLeg = D(12, 0, -2), LKnee = D(-26), RKnee = D(-26) }
-	P.treeOutA = { Root = D(8), Waist = D(8, 6), Neck = D(20), LArm = D(74, 0, -62), RArm = D(66, 0, 66), LElbow = D(28), RElbow = D(28), LLeg = D(34, 0, -8), RLeg = D(-42, 0, 8), LKnee = D(-44), RKnee = D(-24) }
-	P.treeOutB = { Root = D(8), Waist = D(8, -6), Neck = D(20), LArm = D(66, 0, -66), RArm = D(74, 0, 62), LElbow = D(28), RElbow = D(28), LLeg = D(-42, 0, -8), RLeg = D(34, 0, 8), LKnee = D(-24), RKnee = D(-44) }
-	P.treeHit = { Root = D(38), Waist = D(-22), Neck = D(-12), LArm = D(84, 0, 24), RArm = D(84, 0, -24), LElbow = D(52), RElbow = D(52), LLeg = D(72, 0, -12), RLeg = D(88, 0, 14), LKnee = D(-24), RKnee = D(-34) }
-	P.treeCatchA = { Root = D(8), Waist = D(8, -10), Neck = D(26, -16), LArm = D(122, 0, -28), RArm = D(30, 0, 34), LElbow = D(16), RElbow = D(48), LLeg = D(34, 0, -8), RLeg = D(-42, 0, 8), LKnee = D(-44), RKnee = D(-24) }
-	P.treeCatchB = { Root = D(10), Waist = D(8, -14), Neck = D(26, -20), LArm = D(134, 0, -20), RArm = D(42, 0, 28), LElbow = D(10), RElbow = D(40), LLeg = D(-42, 0, -8), RLeg = D(34, 0, 8), LKnee = D(-24), RKnee = D(-44) }
-	P.treeLapL = { Root = D(80), RootDrop = V(1, 0, 0), Waist = D(-12, 0, 5), Neck = D(-8, -48, 10), LArm = D(92, 0, 8), RArm = D(-6, 0, 22), LElbow = D(46), RElbow = D(8), LLeg = D(20, 0, -12), RLeg = D(58, 0, 10), LKnee = D(-14), RKnee = D(-92) }
-	P.treeLapR = { Root = D(82), RootDrop = V(1, 0, 0), Waist = D(-8, 0, -5), Neck = D(8, -70, -10), LArm = D(108, 0, 14), RArm = D(26, 0, 26), LElbow = D(62), RElbow = D(14), LLeg = D(54, 0, -12), RLeg = D(26, 0, 12), LKnee = D(-84), RKnee = D(-20) }
-end
 
 -- his face, on a head that can move it (a painted one stays as it is): the moods, and the poses each of them goes with
 local MOODS = {
@@ -155,20 +52,22 @@ local MOODS = {
 	oops = { LeftInnerBrowRaiser = 1, RightInnerBrowRaiser = 1, LeftEyeUpperLidRaiser = 0.7, RightEyeUpperLidRaiser = 0.7, LeftLipStretcher = 0.9, RightLipStretcher = 0.9 },
 	think = { LeftOuterBrowRaiser = 1, RightBrowLowerer = 0.9, LipPresser = 0.6, MouthLeft = 0.5 },
 	blow = { Pucker = 1, LeftCheekPuff = 0.8, RightCheekPuff = 0.8, LeftOuterBrowRaiser = 0.5, RightOuterBrowRaiser = 0.5 },
+	bliss = { LeftEyeClosed = 1, RightEyeClosed = 1, LeftLipCornerPuller = 1, RightLipCornerPuller = 1, LeftCheekRaiser = 0.5, RightCheekRaiser = 0.5 },
 	smug = { LeftEyeClosed = 0.45, RightEyeClosed = 0.45, LeftLipCornerPuller = 1, RightLipCornerPuller = 0.4, LeftOuterBrowRaiser = 0.8 },
 }
 local FACE, MUSCLES = {}, {}
 for mood, poses in {
-	joy = "treeFreeA treeFreeB treeSkateL treeSkateR treeProud treeWhee treeCarveL treeCarveR treeFlopUp",
-	smile = "treeRunA treeRunB treeCup treeBearA treeBearB treeSurf treeRing",
-	awe = "treeLift treeGive treeGaze treeCatch treeLetGo treeBehold treeBall treeAwe treeCrouchUp treeStoop treeHoldIn treeCatchA treeCatchB",
-	fright = "treeJolt treeFleeA treeFleeB treeCaught treeCling treeBlown treeDrop treeHopOn treeTrip treeHit",
-	strain = "treeReach treePress treeWindA treeWindB treeLand treeMarks treeSet treeUpper treeSprintA treeSprintB treePass treeOutA treeOutB",
+	bliss = "treeHug treeHugKick treeOffer",
+	joy = "treeFling treeSafe treeFreeA treeFreeB treeSkateL treeSkateR treeProud treeWhee treeCarveL treeCarveR treeFlopUp",
+	smile = "treeDandyBye treeRunA treeRunB treeCup treeBearA treeBearB treeSurf treeRing",
+	awe = "treeLoft treeGrasp treeTurnA treeTurnB treeOffered treeLift treeGive treeGaze treeCatch treeLetGo treeBehold treeBall treeMarvel treeCrouchUp treeStoop treeHoldIn treeCatchA treeCatchB",
+	fright = "treeTorn treeJolt treeFleeA treeFleeB treeCaught treeCling treeHurled treeDrop treeHopOn treeTrip treeHit",
+	strain = "treeCoil treeSnatch treeSlam treeWind treePitch treeBoot treeReach treePress treeWindA treeWindB treeLand treeMarks treeSet treeUpper treeSprintA treeSprintB treePass treeOutA treeOutB",
 	shut = "treeSplat treeFlop treeEars treeEarsLow treeHotA treeHotB treeShiver treeBump treePhew",
 	laugh = "treeLapL treeLapR",
-	oops = "treeSoaked treeSoakedL treeSoakedR treeEarsOff treeBrake treeDizzyA treeDizzyB treeWho treeTeeterA treeTeeterB treeNaught treeBye",
+	oops = "treeFours treeSteerL treeSteerR treeJugL treeJugR treeKnot treeSoaked treeSoakedL treeSoakedR treeEarsOff treeBrake treeDizzyA treeDizzyB treeWho treeTeeterA treeTeeterB treeNaught treeBye",
 	think = "treeCountA treeCountB treeHuh treeOver treePoke treeToe",
-	blow = "treeInhale treeBlow treePuff",
+	blow = "treeDandyIn treeDandyOut treeFingers treeFlap treeInhale treeBlow treePuff",
 	smug = "treeFinger treeCool treeFold",
 } do
 	for name in poses:gmatch("%w+") do
@@ -303,6 +202,34 @@ local function on(e, u)
 	return p.CFrame * V((l.Position.X.Scale - 0.5) * p.Size.X + x * math.cos(r), (0.5 - l.Position.Y.Scale) * p.Size.Y - x * math.sin(r), 0.8)
 end
 
+-- the medal he brings along, k times the size of those on the boughs: its middle at cf of the set, its picture on cf's +Z side. No cf: out of sight
+local function hold(f, cf, k)
+	local m = f.S.small
+	if cf then
+		if math.abs(m:GetScale() - k) > 1e-3 then
+			m:ScaleTo(k)
+		end
+		m:PivotTo(f.w.Space * cf * CF(0, 20 * k, 0))
+	end
+	local to = if cf then f.w.Folder else nil
+	if m.Parent ~= to then
+		m.Parent = to
+	end
+end
+
+-- how far the heart reaches to each side at height y, and the point of its front a share x (-1 to 1) of that way off its middle
+local ACROSS = { 5.2, 0.2, 7.8, 0.9, 11.2, 3.3, 14.3, 6.3, 17.7, 10, 24, 17, 31, 22, 40, 23 }
+local function skin(x, y)
+	local across = ACROSS[#ACROSS]
+	for i = 1, #ACROSS - 2, 2 do
+		if y < ACROSS[i + 2] then
+			across = ACROSS[i + 1] + (ACROSS[i + 3] - ACROSS[i + 1]) * span(y, ACROSS[i], ACROSS[i + 2])
+			break
+		end
+	end
+	return V(x * across, y, Kit.gold(y) * math.sqrt(1 - x * x))
+end
+
 local function show(P, on) -- a whole pair
 	if P.off ~= not on then
 		P.off = not on
@@ -408,56 +335,32 @@ local function begin(w)
 	if f.first then
 		return f
 	end
-	------------------------------------------------ common to all the looks: his hand, the light in the heart and along the bough
-	f.sound(K.press - 0.02, "ClothRush", { Volume = 0.6 })
-	f.cue(K.sink, { Sfx = "HitMagic", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.3 }, Do = function()
-		FX.Burst("TreeSink", function()
-			return FXKit.layers(Kit.glints(20), R.embers(34, 26))
-		end, w.Space * (Kit.TOUCH + V(0, 0, 0.8)), f.light, 1)
-	end })
-	f.cue(K.beat, { Sfx = "Heartbeat", Opts = { Volume = 1.2, Pitch = 0.55 }, Shake = { 0.7, 0.3 }, Do = function()
-		w.pulse = 1.2
-		FX.Burst("TreeKnock", function()
-			return FXKit.layers(R.twinkles(16), R.embers(30, 60))
-		end, w.P(0, 24, 14), GOLD:Lerp(f.full, 0.25), 1)
-	end })
-	f.sound(K.ride - 0.05, "WhooshFast")
-	f.sound(K.ride, "HarpGliss", { Volume = 0.8 })
-	f.cue(K.gong, { Sfx = "BellToll", Opts = { Volume = 0.8, Pitch = 1.15 }, Shake = { 0.8, 0.3 }, Do = function()
-		w.Flash(f.full, 0.08)
-		FX.Burst("TreeGong", function()
-			return FXKit.layers(R.embers(50, 90), R.twinkles(24))
-		end, w.Space * (B.End + V(0, -20, 8)), f.light, 1)
-	end })
-	f.sound(K.gong + 0.02, "CrystalRing", { Volume = 0.5 })
-	f.sound(K.gong + 0.28, "WhooshBy", { Volume = 0.7, Land = 0.2 })
-	f.pose(K.press, "treeReach", nil, true)
-	f.pose(K.sink - 0.12, "treePress", 0.18)
-	-- the lens at the heart: from his side, from the gold itself, low behind him or from above
-	function f.touch(from)
-		local W = f.W0
-		local at = if from == "gold" then { Cam = { V(-8.8, 8.2, -0.2), V(-7.2, 8.7, 0.7) }, Look = { V(-0.6, 8.7, 4.2), V(-0.2, 9, 3.9) }, Mm = { 36, 44 } }
-			elseif from == "under" then { Cam = { V(-3.6, 5.3, -3.6), V(-2.6, 5, -2.4) }, Look = { V(-0.6, 7.6, 4.8), V(-0.4, 8.4, 4.4) }, Mm = { 22, 28 } }
-			elseif from == "top" then { Cam = { V(-12.5, 15.5, 4.4), V(-8.6, 13.2, 1.5) }, Look = { V(-0.4, 8, 4.6), V(-0.4, 8.3, 4.5) }, Mm = { 36, 32 } }
-			else { Cam = { V(-14, 7.2, 7.4), V(-11, 7.4, 2.8) }, Look = { V(-0.5, 8.4, 4), V(0, 9, 4.2) }, Mm = { 34, 42 } }
-		at.Hand, at.Ease, at.Grade = 0.3, "InOut", { Tint = W.Tint, Contrast = 0.14, Saturation = 0.12, In = 0.3 }
-		f.shot(K.press, at)
+	------------------------------------------------ what the openings work with: f.give(T, q) has the last word from K.press to f.part
+	f.part, f.M = 4.15, B.End + V(0, -20, 0) -- the second the lens leaves the light at its medal; the middle of that medal, its face at + 5.4
+	function f.prop(n, o) -- a pool that is gone when the opening is
+		local p = f.pool(n, o)
+		p.brief = true
+		return p
 	end
-	-- with the light along the bough to its medal, the wings all the way behind it, seen from their front. o: Roll, High (studs over it)
-	function f.along(o)
+	function f.burn(q, p, way, power) -- the light at p of the set. No way: it does not burn, only shines
+		q.lamp, q.power, q.range, q.color = w.Space * p, power or 1.2, 40, f.full:Lerp(WHITE, 0.2)
+		w.flame.Set(q.lamp, way ~= nil, way)
+	end
+	function f.spit(p, way, colors) -- small sparks behind it instead, where the lens is near: the tail of its fire would hide him
+		FX.Chunks({ At = w.Space * p, N = 2, R = 0.5, Dir = way and -way, Spread = 0.4, Speed = 9, Size = { 0.1, 0.34 }, Life = 0.35, G = 10, Colors = colors or { f.full, f.light, WHITE }, Glow = true, Cool = colors and colors[2] or f.full, Near = 1 })
+	end
+	function f.ride(T) -- how far along the bough it is
+		return smooth(span(T, K.ride, K.gong)) * 0.35 + span(T, K.ride, K.gong) * 0.65
+	end
+	function f.swing(cf) -- the bought medal, turned about its hook
+		B.medal:PivotTo(w.Space * CF(B.End) * cf)
+	end
+	function f.into(p, o) -- second K.sink: it goes into the gold at p
 		o = o or {}
-		local ends = w.Space * (B.End + V(0, -20, 0))
-		local side = if B.End.X > 20 then -1 else 1
-		local function u()
-			local T = w.Film.T
-			return smooth(span(T, K.ride, K.gong)) * 0.35 + span(T, K.ride, K.gong) * 0.65
-		end
-		f.shot(K.ride, { Ease = "Linear", Mm = { 20, 30 }, Roll = { side * (o.Roll or 10), 0 }, Hand = 0.35, Cam = if w.Calm then B.End + V(side * 20, -22, 74) else function()
-			local x = u()
-			return (w.Space * (B.At(x) + V(side * 11, -5, 36 + 20 * smooth(span(x, 0, 0.45))))):Lerp(ends + V(side * 15, -5, 50), smooth(span(x, 0.6, 1)))
-		end, Look = if w.Calm then B.End + V(0, -20, 0) else function()
-			local x = u()
-			return (w.Space * (B.At(math.min(x + 0.09, 1)))):Lerp(ends, smooth(span(x, 0.55, 0.9)))
+		f.cue(K.sink, { Sfx = o.Sfx or "HitMagic", Opts = o.Opts or { Volume = 0.5 }, Shake = o.Shake or { 0.35, 0.3 }, Do = function()
+			FX.Burst("TreeSink", function()
+				return FXKit.layers(Kit.glints(20), R.embers(34, 26))
+			end, w.Space * p, f.light, 1)
 		end })
 	end
 	return f
@@ -511,9 +414,10 @@ local function step(w, film, dt)
 	local size, hush = Kit.heart(w, T, dt)
 	Kit.medals(w, T)
 	local lamp, power = nil, 0
+	local opening = not f.first and T >= K.press and T < f.part
 	if f.first then
 		Kit.grow(w, T, late)
-	else
+	elseif not opening then
 		lamp, power = Kit.carry(w, T, hush)
 	end
 
@@ -532,11 +436,19 @@ local function step(w, film, dt)
 		me.Look = nil
 	elseif T < K.press then
 		f.come(T, q)
-	else
-		me.Feet = w.Space * CF(Kit.STAND + V(0, 0, w.lean))
-		me.Look = w.Space * (Kit.TOUCH + V(0, 1 + 16 * span(T, K.sink, K.hush), 0))
 	end
 	f.play(T, q, dt)
+	if opening then
+		q.own, w.fire, f.opened = true, true, true
+		f.give(T, q)
+	elseif T >= K.press and f.opened ~= false and not f.first then -- the lens has left it, or a skip: nothing of it stays
+		f.opened = false
+		S.small.Parent = nil
+		me:Mode("idle")
+		if f.left then
+			f.left()
+		end
+	end
 
 	---- on the set
 	Kit.clouds(w, f.old, f.new, q.tone)
@@ -560,7 +472,16 @@ local function step(w, film, dt)
 	end
 	Kit.rays(w, T, dt, hush)
 	for _, p in f.pools do
-		if p.live then -- moved together, once a frame, as long as its film says so
+		local gone = p.brief and p.live and not opening
+		if gone then
+			for i = 1, p.n do
+				p.cf[i] = AWAY
+			end
+		end
+		if p.brief then
+			p.live = opening
+		end
+		if p.live or gone then -- moved together, once a frame, as long as its film says so
 			workspace:BulkMoveTo(p.p, p.cf, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end
@@ -595,10 +516,33 @@ local function clean(w)
 	S.meadow.Transparency = 0
 end
 
+-- what the seven openings have in common: the heart beats once, the medal rings, and off it the light leaps into the wings
+local function struck(f)
+	local w, FX, K, B = f.w, f.FX, f.K, f.B
+	f.cue(K.beat, { Sfx = "Heartbeat", Opts = { Volume = 1.2, Pitch = 0.55 }, Shake = { 0.7, 0.3 }, Do = function()
+		w.pulse = 1.2
+		FX.Burst("TreeKnock", function()
+			return FXKit.layers(R.twinkles(16), R.embers(30, 60))
+		end, w.P(0, 24, 14), GOLD:Lerp(f.full, 0.25), 1)
+	end })
+	f.cue(K.gong, { Sfx = "BellToll", Opts = { Volume = 0.8, Pitch = 1.15 }, Shake = { 0.8, 0.3 }, Do = function()
+		w.Flash(f.full, 0.08)
+		FX.Burst("TreeGong", function()
+			return FXKit.layers(R.embers(50, 90), R.twinkles(24))
+		end, w.Space * (B.End + V(0, -20, 8)), f.light, 1)
+	end })
+	f.sound(K.gong + 0.02, "CrystalRing", { Volume = 0.5 })
+	f.sound(K.gong + 0.28, "WhooshBy", { Volume = 0.7, Land = 0.2 })
+end
+
 function Looks.Film(w, kit)
 	Kit = kit
 	local f = begin(w)
 	f.sky(-1, f.old)
+	if not f.first then
+		OPEN[f.new](f)
+		struck(f)
+	end
 	LOOK[if f.first then w.group else f.new](f)
 	for _, list in { f.shots, f.skies } do
 		table.sort(list, function(a, b)
@@ -633,9 +577,95 @@ end
 
 ------------------------------------------------------------------------------------------------------------ 2: colour is poured
 
+-- He throws both arms round the heart's foot, the light between them, and it soaks in; then it rains upward, seen from under the tree
+OPEN[2] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local hug = 1.92
+	K.sink, K.hush, K.beat, f.part = 2.04, 2.3, 2.6, 4.2
+	f.pose(K.press, "treeFling", nil, true)
+	f.pose(hug - 0.05, "treeHug", 0.1)
+	f.pose(2.28, "treeHugKick", 0.2)
+	f.pose(f.part, "treePress", nil, true)
+	local creep, crept, rng = f.prop(16, { Shape = Enum.PartType.Ball }), {}, Random.new(7) -- up the gold round him
+	for i = 1, creep.n do
+		crept[i] = { x = rng:NextNumber(-0.2, 0.85), y = rng:NextNumber(6.6, 8.6), t = K.sink + 0.05 * i, s = rng:NextNumber(0.28, 0.62) }
+		creep.p[i].Size, creep.p[i].Color = Vector3.one * crept[i].s, if i % 3 == 0 then f.light else PAINT[i % 6 + 1]
+	end
+	-- the rain: from below up to the bough, farther and farther along it, the last ones against the medal; every fourth passes close to the lens
+	local LENS, HITS = V(M.X * 0.16, 3.4, if M.Y < 60 then 74 else 44), { 3.46, 3.64, K.gong }
+	local TURN = math.atan2(LENS.X - M.X, LENS.Z - M.Z)
+	local rain, drops = f.prop(48, { Shape = Enum.PartType.Ball }), {}
+	for i = 1, rain.n do
+		local t = K.ride + 0.1 + 0.8 * i / rain.n
+		local size, to = rng:NextNumber(1.6, 3.4), B.At(math.min(f.ride(t) * 1.05, 1)) + V(rng:NextNumber(-7, 7), -6, rng:NextNumber(-2, 9))
+		if i % 4 == 0 then
+			size, to = rng:NextNumber(0.7, 1.3), LENS:Lerp(V(to.X, 2, to.Z), 0.16) + V(rng:NextNumber(-6, 6), 90, rng:NextNumber(-4, 4))
+		elseif t > HITS[1] - 0.1 then
+			to = M + V(rng:NextNumber(-13, 13), -12, rng:NextNumber(0, 9))
+		end
+		drops[i] = { t = t, to = to, sec = if i % 4 == 0 then 0.8 else 0.55 }
+		rain.p[i].Size, rain.p[i].Color = Vector3.one * size, if i % 3 == 0 then f.light else PAINT[i % 6 + 1]
+	end
+	function f.give(T, q)
+		if T < K.ride then
+			local u, knock = smooth(span(T, K.press - 0.1, hug)), 0.45 * Kit.dying(T, K.beat, 6)
+			local bump = 0.16 * Kit.dying(T, hug, 9) * math.sin((T - hug) * 40)
+			me.Feet = w.Space * CF(-5.6 + 3.7 * u - knock + bump, 4 + 1.1 * math.sin(math.pi * u) + knock, 0.7 - 0.5 * u) * ANG(0, -math.pi / 2 - 0.42 * u, 0)
+			me.Grounded = u >= 1
+			me.Look = nil
+			local k = 1 - smooth(span(T, K.sink - 0.06, K.sink + 0.24))
+			local chest = w.Space:PointToObjectSpace(me.Torso.Position)
+			hold(f, if k > 0 then CF(math.min(chest.X + 1.15, -0.95), chest.Y + 0.1, 1.7) * ANG(0, -0.4, 0) else nil, HELD * 0.85 * math.max(k, 0.05))
+			f.burn(q, V(-2.4, 9.6, 6), nil, 0.5 + 1.1 * span(T, K.sink, K.sink + 0.25) * (1 - 0.5 * Kit.dying(T, K.beat, 3)))
+			q.range = 16
+			for i, c in crept do
+				local s = T - c.t
+				local y = c.y + 2.5 * s + 13 * s * s
+				creep.cf[i] = if s > 0 then w.Space * CF(skin(c.x, y) + V(0, 0, 0.3 * c.s)) else AWAY
+			end
+			return
+		end
+		creep.cf = table.create(creep.n, AWAY)
+		hold(f)
+		local u = f.ride(T)
+		Kit.thread(B, u * B.Long)
+		local p, way = B.At(math.min(u * 1.05, 1))
+		p = (p + V(0, -9, 7)):Lerp(M + V(0, -9, 10), smooth(span(u, 0.8, 1)))
+		f.burn(q, p, if T < K.gong then way else nil, 1.3)
+		for i, d in drops do
+			local x = 1 - (d.t - T) / d.sec
+			rain.cf[i] = if x > 0 and x < 1 then w.Space * CF(d.to.X, d.to.Y - (d.to.Y + 6) * (1 - x * x), d.to.Z) else AWAY
+		end
+		local a = 0
+		for _, t in HITS do
+			a += 0.33 * Kit.thrown(span(T, t, t + 0.22))
+		end
+		f.swing(ANG(0, TURN * math.min(a, 1), 0) * ANG(a * (if M.Y < 60 then 0.4 else 1), 0, 0)) -- up and round to the lens
+	end
+	f.shot(K.press, { Cam = { V(2.6, 8.6, 13.4), V(3.4, 8.8, 11) }, Look = { V(-2.4, 7.2, 1), V(-1.3, 7.7, 1) }, Mm = { 38, 40 }, Hand = 0.25, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.1, Saturation = 0.14, In = 0.2 } })
+	local far = 0.4 * (M - LENS).Magnitude
+	f.shot(K.ride, { Cam = LENS, Look = if w.Calm then M else function()
+		local T = w.Film.T
+		return w.Space * B.At(math.min(0.12 + 0.88 * f.ride(T), 1)):Lerp(M, smooth(span(T, 3.2, 3.62)))
+	end, Mm = if w.Calm then far else { 16, far }, Roll = { if M.X > 20 then 9 else -9, 0 }, Hand = 0.3, Ease = "InOut" })
+
+	f.sound(K.press, "ClothRush", { Volume = 0.6 })
+	f.cue(hug, { Sfx = "PillowPat", Shake = { 0.25, 0.2 } })
+	f.into(V(-0.9, 7.6, 1.4), { Sfx = "SparkleRise", Opts = { Volume = 0.6 }, Shake = { 0, 0 } })
+	f.sound(2.26, "SighOut", { Volume = 0.8, Pitch = 1.15 })
+	f.sound(K.ride - 0.05, "SwellRush", { Volume = 0.7, Land = K.gong - K.ride })
+	for i = 0, 5 do
+		f.sound(3 + 0.13 * i, "HueSplat", { Volume = 0.5, Pitch = 0.9 + 0.1 * i })
+	end
+	for i, t in HITS do
+		f.cue(t, { Sfx = "HueSplat", Opts = { Volume = 0.8, Pitch = 0.75 + 0.1 * i }, Do = function()
+			FX.Chunks({ At = w.Space * (M + V(0, -10, 8)), N = 14, R = 9, Dir = V(0, 1, 0.2), Spread = 0.7, Speed = 34, Size = { 0.8, 2.6 }, Life = 0.8, G = 50, Colors = { f.light, PAINT[i], PAINT[i + 3] }, Near = 3 })
+		end })
+	end
+end
+
 LOOK[2] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
-	local PAINT = { rgb(255, 146, 184), rgb(255, 188, 128), rgb(255, 234, 128), rgb(150, 238, 184), rgb(140, 206, 255), rgb(200, 164, 255) }
 	local pour, run, splat, wide, last = 4.2, 5.8, 7.85, 8.75, 11.05
 	f.last = last
 	local old, new = feathers(S.wings, f.old), feathers(f.second(), f.new)
@@ -819,9 +849,7 @@ LOOK[2] = function(f)
 
 	------------------------------------------------ the lens
 	f.shot(0, { Cam = { V(15, 3.7, 62), V(10, 3.4, 49) }, Look = { V(-2, 6, 46), V(-1, 11, 14) }, Mm = { 24, 21 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.1, Saturation = 0.12, In = 0.2 } })
-	f.touch("side")
-	f.along({ Roll = 10 })
-	f.shot(pour, { Cam = { V(8, 44, 62), V(-6, 60, 190) }, Look = { V(0, 40, 0), V(0, 92, -40) }, Mm = { 24, 20 }, Hand = 0.3, Ease = "InOut" })
+	f.shot(pour, { Cam = { V(8, 44, 62), V(-6, 60, 190) }, Look = { V(0, 40, 0), V(0, 92, -40) }, Mm = { 24, 20 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.14, Saturation = 0.12, In = 0.05 } })
 	f.shot(run, { Cam = function()
 		local T = if w.Calm then splat + 0.7 else w.Film.T -- Reduced Motion: the lens waits where he ends, and he runs up to it
 		local near = smooth(span(T, splat - 0.1, splat + 0.6))
@@ -836,6 +864,115 @@ LOOK[2] = function(f)
 end
 
 ------------------------------------------------------------------------------------------------------------ 3: the wings are drawn on the night
+
+-- One hand on his hip, he blows it off the other like a dandelion; then it is the only light there is, watched from far off as a star is
+OPEN[3] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local puff, AT = 2.04, V(0, 4, 15)
+	K.sink, K.hush, K.beat = 2.46, 2.5, 2.76
+	f.pose(K.press, "treeDandyIn", nil, true)
+	f.pose(puff - 0.06, "treeDandyOut", 0.1)
+	f.pose(2.42, "treeDandyBye", 0.26)
+	f.pose(f.part, "treePress", nil, true)
+	local n, rng, seeds = 18, Random.new(6), {}
+	local grain = f.prop(n, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon, Size = Vector3.one * 0.3, Color = f.light })
+	local stem = f.prop(n, { Size = V(0.06, 0.8, 0.06), Color = f.light:Lerp(WHITE, 0.5) })
+	local star = f.prop(1, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon, Color = f.light:Lerp(WHITE, 0.4) }) -- its body, seen from far off
+	local tuft = f.prop(3 * n, { Size = V(0.95, 0.05, 0.1), Color = WHITE })
+	for i = 1, n do
+		seeds[i] = { to = skin(rng:NextNumber(-0.8, 0.8), rng:NextNumber(9, 14)), t = puff + 0.012 * i, sec = rng:NextNumber(0.42, 0.72), lift = rng:NextNumber(-0.4, 1.8), a = rng:NextNumber(0, 6) }
+	end
+	local side = if B.End.X > 20 then 1 else -1
+	local FAR = V(130 * side, 24, 300)
+	local TURN = math.atan2(FAR.X - M.X, FAR.Z - M.Z) -- the medal's face to the lens
+	local dusk = table.clone(f.W0.Light) -- only what changes at once: the haze would still be dark in the next picture
+	dusk.Brightness, dusk.ExposureCompensation = dusk.Brightness * 0.34, dusk.ExposureCompensation - 0.8
+	dusk.Ambient, dusk.OutdoorAmbient = dusk.Ambient:Lerp(rgb(20, 18, 70), 0.7), dusk.OutdoorAmbient:Lerp(rgb(20, 18, 70), 0.7)
+	f.sky(K.ride, f.old, dusk, 0)
+	f.sky(f.part - 0.01, f.old, nil, 0)
+	local function paint(dark) -- the four other boughs' own lights, and the great wings
+		for _, e in S.bough do
+			if e ~= B then
+				Sets.Paint(e.thread, e.Colors[2]:Lerp(BLACK, 0.25):Lerp(rgb(12, 10, 40), dark))
+				Sets.Paint(e.face, e.Colors[2]:Lerp(e.Colors[3], 0.25):Lerp(rgb(12, 10, 40), 0.8 * dark))
+			end
+		end
+		for _, g in S.wings.guis do
+			g.Brightness = 1.15 - 0.78 * dark
+		end
+		S.wings.rays.Visible = dark == 0
+	end
+	function f.left()
+		paint(0)
+	end
+	function f.give(T, q)
+		if T < K.ride then
+			me.Feet, me.Look = w.Space * CF(AT), nil
+			if T > puff + 0.35 then
+				me.Look = w.P(0, 14, 5)
+			end
+			local palm = w.Space:PointToObjectSpace(me.Hand.Position)
+			local from, k = palm + V(0, 1.05, 0), 1 - smooth(span(T, puff, puff + 0.2))
+			hold(f, if k > 0 then CF(from) * ANG(0, 0.9 + 0.2 * math.sin(T * 5), 0) else nil, HELD * 0.8 * math.max(k, 0.05))
+			for i, s in seeds do
+				local u = span(T, s.t, s.t + s.sec)
+				if u > 0 and u < 1 then
+					local e = 1 - (1 - u) ^ 1.6
+					local cf = w.Space * CF(from:Lerp(s.to, e) + V(0.5 * math.sin(T * 9 + s.a), s.lift * math.sin(math.pi * u), 0)) * ANG(0.5 * math.sin(T * 7 + s.a), s.a, 0.5 * math.cos(T * 8 + s.a))
+					grain.cf[i], stem.cf[i] = cf * CF(0, -0.45, 0), cf
+					for j = 0, 2 do
+						tuft.cf[3 * i - j] = cf * CF(0, 0.42, 0) * ANG(0, j * math.pi / 3, 0)
+					end
+				else
+					grain.cf[i], stem.cf[i] = if u >= 1 and T < K.beat then w.Space * CF(s.to) else AWAY, AWAY
+					for j = 0, 2 do
+						tuft.cf[3 * i - j] = AWAY
+					end
+				end
+			end
+			f.burn(q, if T < puff then from + V(1.4, 0.3, -1) else V(5, 9, 9), nil, 0.5 + 0.9 * span(T, K.sink, K.beat))
+			q.range = 14
+			return
+		end
+		if not f.sown then
+			f.sown = true
+			for _, p in { grain, stem, tuft } do
+				p.cf = table.create(p.n, AWAY)
+			end
+			paint(1)
+		end
+		me.Feet, me.Look = w.Space * CF(AT), w.Space * M
+		local u = f.ride(T)
+		Kit.thread(B, u * B.Long)
+		local p, way = B.At(math.min(u * 1.05, 1))
+		p = (p + V(0, 2, 9)):Lerp(M + V(4 * side, 9, 13), smooth(span(u, 0.8, 1)))
+		f.burn(q, p, if T < K.gong then way else nil, 1.7)
+		q.glow = 0.2
+		local size = 3.4 * (1 + 0.12 * math.sin(T * 24)) * (1 - span(T, K.gong - 0.08, K.gong + 0.1))
+		star.p[1].Size = Vector3.one * math.max(size, 0.05)
+		star.cf[1] = if size > 0.1 then w.Space * CF(p) else AWAY
+		f.swing(ANG(0, TURN + side * math.rad(96) * (1 - Kit.thrown(span(T, 3.5, 3.88))), 0)) -- it turns to the light as a sunflower does
+	end
+	f.shot(K.press, { Cam = { V(13.6, 7, 8.4), V(12.4, 7, 6.6) }, Look = { V(0, 8.4, 12), V(0, 9.2, 10.4) }, Mm = { 34, 31 }, Hand = 0.15, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.1, Saturation = 0.06, In = 0.2 } })
+	f.shot(K.ride, { Cam = FAR, Look = if w.Calm then M else function()
+		local u = f.ride(w.Film.T)
+		return w.Space * B.At(math.min(u + 0.04, 1)):Lerp(M, smooth(span(u, 0.6, 0.95)))
+	end, Mm = if w.Calm then 150 else { 62, 176 }, Hand = 0.03, Ease = "In", Grade = { Tint = rgb(190, 190, 255), Contrast = 0.22, Saturation = 0.05, In = 0.05 } })
+
+	f.sound(K.press - 0.02, "BreathIn", { Volume = 0.7 })
+	f.sound(puff, "BreathPuff", { Pitch = 1.05 })
+	for i = 0, 5 do
+		f.act(puff + 0.44 + 0.055 * i, function()
+			FX.Burst("TreeSeed", function()
+				return FXKit.layers(R.twinkles(4))
+			end, w.Space * (seeds[i * 3 + 1].to + V(0, 0, 0.6)), f.light, 1)
+		end)
+		f.sound(puff + 0.44 + 0.055 * i, "StarPing", { Volume = 0.5, Pitch = ({ 1, 1.122, 1.26, 1.498, 1.682, 2 })[i + 1] })
+	end
+	f.sound(K.ride, "GlideShimmer", { Volume = 0.7 })
+	f.sound(K.ride + 0.05, "HarpNote", { Volume = 0.6, Pitch = 0.75 })
+	f.sound(3.42, "WhooshLow", { Volume = 0.4, Land = 0.2 })
+end
 
 LOOK[3] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
@@ -979,9 +1116,7 @@ LOOK[3] = function(f)
 
 	------------------------------------------------ the lens
 	f.shot(0, { Cam = { V(-44, 9, 262), V(-40, 9, 258) }, Look = { V(0, 45, 0), V(0, 46, 0) }, Mm = { 40, 40 }, Hand = 0.1, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.1, Saturation = 0.1, In = 0.2 } })
-	f.touch("gold")
-	f.along({ Roll = -8 })
-	f.shot(out, { Cam = { V(34, 34, 250), V(26, 34, 232) }, Look = { V(0, 86, -20), V(0, 78, -20) }, Mm = { 20, 21 }, Hand = 0.15, Ease = "Linear" })
+	f.shot(out, { Cam = { V(34, 34, 250), V(26, 34, 232) }, Look = { V(0, 86, -20), V(0, 78, -20) }, Mm = { 20, 21 }, Hand = 0.15, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.14, Saturation = 0.12, In = 0.05 } })
 	f.shot(alone, { Cam = { AT + V(1.5, 4.5, 6.2), AT + V(0.9, 4.3, 5.2) }, Look = { AT + V(0, 4.2, 0), AT + V(0, 4.7, 0) }, Mm = { 34, 36 }, Hand = 0.25, Ease = "InOut", Grade = { Tint = rgb(236, 232, 255), Contrast = 0.12, Saturation = 0.1, In = 0.3 } })
 	f.shot(rise, { Cam = { AT + V(5, 1.6, 14), AT + V(3, 2.2, 25) }, Look = { AT + V(-1, 16, -20), V(0, 88, -40) }, Mm = { 21, 16 }, Hand = 0.2, Ease = "InOut", Grade = { Tint = f.W1.Tint, Brightness = 0.02, Contrast = 0.04, Saturation = 0.16, In = 0.3 } })
 	f.shot(last, { Cam = { V(2, 2.4, 104.6), V(3, 2, 109) }, Look = { V(-2.4, 5, 90), V(-1.6, 21, 60) }, Mm = { 24, 15 }, Hand = 0.15, Ease = "InOut" })
@@ -1001,6 +1136,142 @@ local function bolt(f, pool, first, n, a, b, wide, seed)
 		pool.p[first + i - 1].Size = V(k, k, (q - p).Magnitude + k * 0.7)
 		pool.cf[first + i - 1] = f.w.Space * CFrame.lookAt((p + q) / 2, q)
 		p = q
+	end
+end
+
+-- The wind has it out of his hand; he throws himself after it and slams it in; and it leaps from leaf to leaf, a picture for each leap
+OPEN[4] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local off, got, slam, down = 1.98, 2.3, 2.5, 2.84
+	K.sink, K.hush, K.beat = slam, 2.52, 2.7
+	f.pose(K.press, "treeTorn", nil, true)
+	f.pose(1.84, "treeCoil", 0.1)
+	f.pose(off, "treeSnatch", 0.1)
+	f.pose(got + 0.04, "treeSlam", 0.12)
+	f.pose(down - 0.04, "treeFours", 0.08)
+	local whirl = Sets.Curve({ V(1.1, 8.8, 15.4), V(4.6, 9.8, 17.4), V(6.4, 12.4, 14), V(4, 15, 9.6), V(1.6, 15.9, 9.4) })
+	local UP, IN = V(0.7, 9.7, 11.4), V(0.2, 9.3, 8.1) -- his feet when he has it, and as it goes in
+
+	-- its leaps: from the trunk to a leaf on one side, to one on the other, at last to the medal
+	local side = if B.End.X > 20 then -1 else 1
+	local HOP, at = { K.ride, 3.17, 3.44, 3.71 }, { [0] = V(0, 42, 4) }
+	for i, u in { 0.24, 0.5, 0.78 } do
+		local p, t = B.At(u)
+		at[i] = p + t:Cross(Vector3.zAxis).Unit * 11 * (if i % 2 == 0 then 1 else -1) + V(0, 0, 5)
+	end
+	at[4] = M + V(0, 13, 8)
+	local arcs = f.prop(56, { Material = Enum.Material.Neon, Color = f.light:Lerp(WHITE, 0.45) })
+	for i = 1, 4 do -- a thin white core, and round it a glow in the group's colour
+		bolt(f, arcs, 7 * i - 6, 7, at[i - 1], at[i], 0.8, 40 + i)
+		bolt(f, arcs, 7 * i + 22, 7, at[i - 1], at[i], 2.8, 40 + i)
+	end
+	for i = 29, 56 do
+		arcs.p[i].Color, arcs.p[i].Transparency = f.full, 0.6
+	end
+	local lit = table.clone(arcs.cf)
+	-- and three small ones round the medal's rim, each moment in another place
+	local rim, crack, rng = f.prop(30, { Material = Enum.Material.Neon, Color = f.light:Lerp(WHITE, 0.45) }), {}, Random.new(4)
+	for i = 16, 30 do
+		rim.p[i].Color, rim.p[i].Transparency = f.full, 0.6
+	end
+	local function crackle(a)
+		for j = 0, 2 do
+			local p = nil
+			for i = 0, 5 do
+				local b, r = a + 2.1 * j + 0.2 * i, 12.7 + rng:NextNumber(-1.3, 1.3)
+				local q = V(r * math.cos(b), r * math.sin(b) - 20, 6.8 + rng:NextNumber(0, 1.4))
+				if p then
+					local e, long = 5 * j + i, (q - p).Magnitude
+					crack[e] = CFrame.lookAt((p + q) / 2, q)
+					rim.p[e].Size, rim.p[e + 15].Size = V(0.4, 0.4, long + 0.3), V(1.2, 1.2, long + 0.8)
+				end
+				p = q
+			end
+		end
+	end
+	function f.give(T, q)
+		me.Look = nil
+		if T < K.ride then
+			local feet = V(0, 4, 17)
+			if T >= off and T < got then
+				local u = span(T, off, got)
+				feet = feet:Lerp(UP, u) + V(0, 1.4 * math.sin(math.pi * u), 0)
+			elseif T >= got and T < slam + 0.05 then
+				feet = UP:Lerp(IN, smooth(span(T, got, slam)))
+			elseif T >= slam + 0.05 then
+				local u = span(T, slam + 0.05, down)
+				feet = V(IN.X, IN.Y - (IN.Y - 4) * u * u, IN.Z + 4 * u)
+			end
+			me.Feet, me.Grounded = w.Space * CF(feet), T < off or T >= down
+			local p, spin = nil, 0
+			if T < got then
+				p, spin = whirl(smooth(span(T, K.press - 0.06, got))), 14 * T
+				me.Look = if T < off then w.Space * p else nil
+			else
+				p = w.Space:PointToObjectSpace(me.Hand.Position) + V(0, 0.4, -0.3)
+				p = V(p.X, p.Y, math.max(p.Z, Kit.gold(p.Y) + 0.2))
+			end
+			local k = 1 - smooth(span(T, slam, slam + 0.12))
+			hold(f, if k > 0 then CF(p) * ANG(0.4 * math.sin(spin), spin, 0.3 * math.cos(spin)) else nil, HELD * 1.15 * math.max(k, 0.05))
+			f.burn(q, if T < slam then p + V(-0.6, -0.8, 1.6) else V(-1, 13, 11), nil, 0.7 + 1.4 * Kit.dying(T, slam, 3))
+			q.range = 20
+			arcs.cf, rim.cf = table.create(56, AWAY), table.create(30, AWAY)
+			return
+		end
+		hold(f)
+		me.Feet = w.Space * CF(V(IN.X, 4, IN.Z + 4))
+		local n = 1
+		for i, t in HOP do
+			n = if T >= t then i else n
+		end
+		local since = T - HOP[n]
+		Kit.thread(B, B.Long * ({ 0.3, 0.55, 0.85, 1 })[n])
+		f.burn(q, at[n]:Lerp(at[n - 1], 0.3 * Kit.dying(T, HOP[n], 9)) + V(0, 0, 4), nil, 0.9 + 1.1 * Kit.dying(T, HOP[n], 6))
+		if n ~= f.leapt then -- the leaf it lands on throws its sparks
+			f.leapt = n
+			FX.Burst("TreeLeap", function()
+				return FXKit.layers(R.embers(30, 70), R.twinkles(10))
+			end, w.Space * at[n], f.light, 1)
+		end
+		for i = 1, 56 do
+			arcs.cf[i] = if math.ceil(((i - 1) % 28 + 1) / 7) == n and (since < 0.07 or since > 0.11 and since < 0.24) then lit[i] else AWAY
+		end
+		if n == 4 then
+			local beat = if w.Calm then 1 else math.floor(T * 14)
+			if beat ~= f.crackled then
+				f.crackled = beat
+				crackle(2.4 * beat)
+			end
+			for i = 1, 30 do
+				rim.cf[i] = B.medal:GetPivot() * crack[(i - 1) % 15 + 1]
+			end
+		end
+	end
+	local storm = { Tint = f.W0.Tint, Contrast = 0.16, Saturation = 0.04, In = 0.1 }
+	f.shot(K.press, { Cam = if w.Calm then V(-13, 8.6, 12.4) else { V(-9.6, 8.4, 9.4), V(-9, 11, 8.2) }, Look = if w.Calm then V(0.6, 9.8, 12.6) else { V(1.4, 8.8, 15.4), V(0.4, 12.6, 10), V(0.3, 8.8, 11) }, Mm = { 20, 22 }, Roll = { 10, -6 }, Hand = 0.7, Ease = "InOut", Grade = storm })
+	if w.Calm then
+		f.shot(K.ride, { Cam = M + V(side * 9, -6, 36), Look = M + V(0, 1, 4), Mm = 24 })
+	else
+		for i = 1, 3 do
+			local p, t = B.At(({ 0.15, 0.4, 0.68 })[i])
+			local s = if i % 2 == 0 then -side else side
+			f.shot(HOP[i], { Cam = { at[i] + V(s * 20, -9, 26) - t * 4, at[i] + V(s * 17, -8, 23) }, Look = { p:Lerp(at[i], 0.4), at[i] }, Mm = 21, Roll = 17 * s, Hand = 0.8, Ease = "Out" })
+		end
+		f.shot(HOP[4], { Cam = { M + V(side * 13, -9, 30), M + V(side * 11, -7, 34) }, Look = M + V(0, 1, 5), Mm = { 25, 24 }, Roll = { 24 * side, 14 * side }, Hand = 0.8, Ease = "Out" })
+	end
+
+	f.sound(K.press, "StormGust", { Volume = 0.7, Pitch = 1.3 })
+	f.sound(off, "WhooshFast", { Volume = 0.8 })
+	f.act(K.press + 0.02, function()
+		FX.Chunks({ At = w.P(-1, 6, 24), N = 9, R = 4, Dir = V(0.7, 0.35, -0.8), Spread = 0.3, Speed = 36, Size = { 0.15, 0.45 }, Life = 0.8, G = 5, Colors = { rgb(104, 204, 84), rgb(156, 130, 230), rgb(226, 226, 255) }, Near = 3 })
+	end)
+	f.into(V(0.3, 13.4, 7.4), { Sfx = "Whack", Opts = { Volume = 0.9 }, Shake = { 0.9, 0.35 } })
+	f.sound(slam, "HitMagic", { Volume = 0.5, Pitch = 1.15 })
+	f.cue(down, { Sfx = "BodyThud", Opts = { Volume = 0.5 }, Do = function()
+		FX.Dust({ At = me.Feet.Position + V(0, 0.4, 0), N = 8, R = 1, Out = 14, S0 = 0.8, S1 = 3, Life = 0.6, Color = f.W0.Cloud, Alpha = 0.45 })
+	end })
+	for i, t in HOP do
+		f.cue(t, { Sfx = "ZapDash", Opts = { Volume = 0.55 + 0.1 * i, Pitch = 0.9 + 0.1 * i }, Shake = { 0.4 + 0.1 * i, 0.15 } })
 	end
 end
 
@@ -1029,7 +1300,7 @@ LOOK[4] = function(f)
 		me.Look = w.P(2, 4, 26)
 		me.Extra = { Neck = V(0.05 * math.sin(T * 37), 0, 0), Waist = V(0, 0, 0.05 * math.sin(T * 23)) }
 	end
-	f.pose(K.gong, "treeWindA", 0.01)
+	f.pose(f.part, "treeWindA", nil, true)
 	f.pose(HIT[1], "treeJolt", 0.06)
 	f.pose(HIT[1] + 0.42, "treeEarsLow", 0.16)
 	f.pose(count, "treeCountA", nil, true)
@@ -1150,8 +1421,6 @@ LOOK[4] = function(f)
 
 	------------------------------------------------ the lens
 	f.shot(0, { Cam = { V(-4.4, 1.3, 31.6), V(-3.4, 1.7, 30.6) }, Look = { V(0, 4, 46), V(0.2, 4.3, 37) }, Mm = { 30, 26 }, Hand = 0.8, Roll = { -4, 3 }, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.14, Saturation = 0, In = 0.2 } })
-	f.touch("side")
-	f.along({ Roll = 14 })
 	f.shot(first, { Cam = { V(7.6, 1.8, 74), V(6.6, 2.4, 69) }, Look = { V(-1, 22, 20), V(-1, 34, 0) }, Mm = { 21, 15 }, Hand = 0.5, Ease = "Out", Grade = { Tint = f.W1.Tint, Contrast = 0.14, Saturation = 0.05, In = 0.3 } })
 	f.shot(count, { Cam = { V(-3.4, 4.9, 84), V(-3.6, 4.4, 87) }, Look = { V(0.2, 4.5, 76), V(1.2, 5.3, 76) }, Mm = { 36, 21 }, Hand = 0.3, Ease = "In" })
 	f.shot(far, { Cam = { V(60, 6, 330), V(52, 8, 326) }, Look = { V(0, 122, -40), V(0, 124, -40) }, Mm = { 20, 20 }, Hand = 0.3, Ease = "Linear" })
@@ -1160,6 +1429,96 @@ LOOK[4] = function(f)
 end
 
 ------------------------------------------------------------------------------------------------------------ 5: they burn down to one ember
+
+-- He throws it in from the path like a pitcher and steers it on its way with his whole body; then it burns up the bough as a fuse does
+OPEN[5] = function(f)
+	local w, me, FX, K, B, M = f.w, f.me, f.FX, f.K, f.B, f.M
+	local throw, hit, AT = 2.02, 2.54, V(-0.4, 0, 38)
+	K.sink, K.hush, K.beat = hit, hit + 0.02, 2.72
+	f.pose(K.press, "treeWind", nil, true)
+	f.pose(throw - 0.08, "treePitch", 0.09)
+	f.pose(throw + 0.12, "treeSteerL", 0.12)
+	f.pose(throw + 0.32, "treeSteerR", 0.13)
+	f.pose(hit + 0.03, "treeSafe", 0.08)
+	f.pose(f.part, "treePress", nil, true)
+	local way, INTO = nil, V(1.6, 18, 10.2)
+	local FLAME, SPARK = rgb(255, 122, 30), rgb(255, 214, 120)
+	-- twelve flames round the medal's rim, one after the other, as on a gas ring: two wedges back to back (their tip leans upwards), and a small bright pair before them
+	local ring = f.prop(48, { Shape = Enum.PartType.Wedge, Material = Enum.Material.Neon, Color = rgb(255, 84, 20) })
+	for i = 25, 48 do
+		ring.p[i].Color = rgb(255, 126, 62)
+	end
+	local glow = Instance.new("Highlight") -- the wood glows from inside
+	glow.Adornee, glow.FillColor, glow.FillTransparency, glow.OutlineTransparency, glow.DepthMode, glow.Enabled = B.rope, FLAME, 1, 1, Enum.HighlightDepthMode.Occluded, false
+	glow.Parent = w.Folder
+	table.insert(f.made, glow)
+	function f.left()
+		glow.Enabled = false
+	end
+	function f.give(T, q)
+		local hop = 0.9 * math.sin(math.pi * span(T, hit + 0.03, hit + 0.3))
+		me.Feet, me.Grounded = w.Space * CF(AT + V(0, hop, 0)), hop <= 0
+		me.Look = nil
+		if T < K.ride then
+			local p, dir = nil, nil
+			if T < throw then
+				p = w.Space:PointToObjectSpace(me.Hand.Position) + V(0, 0.5, -0.4)
+			else
+				way = way or Sets.Curve({ w.Space:PointToObjectSpace(me.Hand.Position), V(-0.6, 9.6, 29), V(1.6, 12.4, 21), V(2.2, 15.4, 14), INTO })
+				p, dir = way(span(T, throw, hit))
+				me.Look = w.Space * p
+			end
+			local k = 1 - smooth(span(T, hit, hit + 0.08))
+			hold(f, if k > 0 then CF(p) * (if dir then ANG(-16 * (T - throw), 0.3, 0) else ANG(0, math.pi - 0.1, 0)) else nil, HELD * 1.1 * math.max(k, 0.05))
+			f.burn(q, if T < hit then p + V(0, 0.2, 0.9) else V(2, 13, 17), nil, if T < hit then 0.6 else 0.5 + 1.4 * Kit.dying(T, hit, 3))
+			q.range = if T < hit then 14 else 40
+			if T >= throw and T < hit then
+				f.spit(p, dir, { SPARK, FLAME, f.light })
+			end
+			return
+		end
+		hold(f)
+		me.Look = w.Space * M
+		local u = f.ride(T)
+		Kit.thread(B, u * B.Long)
+		glow.Enabled = T < K.gong + 0.2
+		glow.FillTransparency = 1 - 0.45 * smooth(span(T, K.ride, K.gong)) * (0.85 + 0.15 * math.sin(T * 34)) * (1 - span(T, K.gong, K.gong + 0.2))
+		local p, dir = B.At(math.min(u * 1.05, 1))
+		p = (p + V(0, 3, 7)):Lerp(M + V(0, 9, 8), smooth(span(u, 0.86, 1)))
+		f.burn(q, p, if T < K.gong then dir else nil, 1.4)
+		if T < K.gong and T > (f.spat or 0) + 0.045 then
+			f.spat = T
+			FX.Chunks({ At = w.Space * p, N = 5, R = 1.5, Dir = V(0, 0.6, 0.5), Spread = 1.1, Speed = 46, Size = { 0.4, 1.3 }, Life = 0.45, G = 70, Colors = { SPARK, FLAME, f.light }, Glow = true, Cool = FLAME, Near = 4 })
+		end
+		local lick = if w.Calm then 1 else T
+		for i = 1, 12 do
+			local on = Kit.thrown(span(T, 3.62 + 0.024 * i, 3.76 + 0.024 * i))
+			local at = B.medal:GetPivot() * CF(0, -20, 5.6) * ANG(0, 0, -i * math.pi / 6)
+			local high, lean = (if i % 2 == 0 then 8.4 else 5.8) * (1 + 0.22 * math.sin(lick * 23 + i * 2.6)) * on, 0.26 * math.sin(lick * 15 + i * 1.9) - 0.66 * math.sin(i * math.pi / 6)
+			for j = 0, 1 do
+				local wide, h = 6.6 - 3 * j, high * (1 - 0.42 * j)
+				for s = 0, 1 do -- the half on one side of its tip, and the other
+					local e, part = 24 * j + 12 * s + i, wide / 2 * (if s == 0 then 1 + lean else 1 - lean)
+					ring.p[e].Size = V(1.6, math.max(h, 0.05), part)
+					ring.cf[e] = if on > 0.02 then at * CF((s - 0.5) * (wide - part), 11.6 + h / 2, 0.5 * j) * ANG(0, (0.5 - s) * math.pi, 0) else AWAY
+				end
+			end
+		end
+	end
+	f.shot(K.press, { Cam = { V(-7.6, 1.4, 29.8), V(-6.4, 2, 30.4) }, Look = { V(-0.5, 5.3, 38), V(-0.5, 4.9, 38) }, Mm = { 25, 24 }, Hand = 0.3, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.08, In = 0.2 } })
+	local back = (Kit.HUB - M).Unit
+	local lens = M - V(back.X, 0, back.Z) * 26 + V(0, 25, 34)
+	f.shot(K.ride, { Cam = { lens, lens + V(0, -2, -3) }, Look = { M + back * 40, M + back * 9 }, Mm = { 20, 22 }, Hand = 0.4, Ease = "InOut" })
+
+	f.sound(K.press, "ClothRush", { Volume = 0.5 })
+	f.sound(throw - 0.02, "WhooshFast", { Volume = 0.9 })
+	f.sound(throw + 0.1, "WhooshBy", { Volume = 0.5, Land = 0.3 })
+	f.into(INTO, { Sfx = "HitMagic", Shake = { 0.7, 0.3 } })
+	f.sound(hit, "HitMetal", { Volume = 0.35, Pitch = 1.5 })
+	f.sound(K.ride - 0.02, "EmbersLoop", { Volume = 1.2, For = 1 })
+	f.sound(K.ride, "FireWings", { Volume = 0.5, Pitch = 1.3 })
+	f.sound(3.62, "ForgeWhoomph", { Volume = 0.6, Pitch = 1.3 })
+end
 
 LOOK[5] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
@@ -1365,7 +1724,7 @@ LOOK[5] = function(f)
 	f.sound(CATCH, "CrystalPing", { Volume = 0.5, Pitch = 0.8 })
 	for i, t in BREATH do
 		f.sound(t - 0.34, "BreathIn", { Volume = 0.6 + 0.2 * i })
-		f.cue(t + 0.04, { Sfx = "IceBreath", Opts = { Volume = 0.7, Pitch = 0.85 }, Do = function()
+		f.cue(t + 0.04, { Sfx = "BreathPuff", Do = function()
 			FX.Burst("TreeBreath", function()
 				return FXKit.layers(R.embers(14, 14), Kit.glints(8))
 			end, ember.p[1].Position, FLAME, 1)
@@ -1390,7 +1749,7 @@ LOOK[5] = function(f)
 	f.sound(flare + 0.2, "WingUnfurl")
 	f.sound(flare + 0.7, "ChoirHit", { Volume = 0.8 })
 	f.sound(last + 0.2, "BreathIn", { Volume = 0.5 })
-	f.cue(last + 0.62, { Sfx = "IceBreath", Opts = { Volume = 0.5, Pitch = 1.1 } })
+	f.cue(last + 0.62, { Sfx = "BreathPuff", Opts = { Volume = 0.8, Pitch = 1.1 } })
 	for i = 0, 3 do -- the smoke off his finger
 		f.act(last + 0.1 + 0.2 * i, function()
 			local blown = w.Film.T > last + 0.6
@@ -1402,8 +1761,6 @@ LOOK[5] = function(f)
 	f.shot(0, { Cam = { V(-7.4, 1.6, 34), V(-5.6, 2, 32.6) }, Look = function()
 		return me.Root.Position + V(0, 0.6, 0)
 	end, Mm = { 40, 22 }, Hand = 0.4, Ease = "Out", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.05, In = 0.2 } })
-	f.touch("under")
-	f.along({ Roll = -12 })
 	f.shot(burn, { Cam = { V(98, 74, 250), V(74, 60, 226) }, Look = { V(0, 112, -40), V(0, 96, -40) }, Mm = { 20, 21 }, Hand = 0.35, Ease = "Linear", Roll = { 4, 0 }, Grade = { Tint = rgb(255, 226, 206), Contrast = 0.12, Saturation = 0.16, In = 0.5 } })
 	f.shot(dark, { Cam = { AT + V(-3.6, 4.4, 9), AT + V(-1.5, 5.2, 6.2) }, Look = { AT + V(0.4, 5.2, 0), AT + V(0, 4.3, 0.2) }, Mm = { 26, 35 }, Hand = 0.25, Ease = "InOut", Grade = { Tint = rgb(236, 222, 232), Contrast = 0.12, Saturation = -0.1, In = 0.3 } })
 	f.shot(flare, { Cam = { AT + V(1.4, 2.4, 9.4), AT + V(2.4, 2, 19) }, Look = { AT + V(0, 6, 0), V(0, 58, -10) }, Mm = { 22, 15 }, Hand = 0.4, Ease = "Out", Grade = { Tint = f.W1.Tint, Contrast = 0.12, Saturation = 0.14, In = 0.2 } })
@@ -1434,6 +1791,81 @@ local function crack(f, pool, first, a, wide)
 	end, first + #a - 1
 end
 
+-- Too hot to hold: from one hand to the other, seen from above, and a kick; then his face looks after it, not the lens
+OPEN[6] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local TOSS, kick, hit, whip = { 1.66, 1.93, 2.2, 2.47 }, 2.55, 2.76, 3.6
+	local AT, WATCH = V(0, 2, 25), V(0, 0, 36) -- on the second step; where the next picture has him
+	K.sink, K.hush, K.beat = hit, hit + 0.01, 2.82
+	f.pose(K.press, "treeJugR", nil, true)
+	f.pose(TOSS[2] - 0.05, "treeJugL", 0.12)
+	f.pose(TOSS[3] - 0.05, "treeJugR", 0.12)
+	f.pose(TOSS[4] - 0.05, "treeBoot", 0.09)
+	f.steps(K.ride, whip, 0.12, "treeFingers", "treeFlap")
+	local INTO, HEAD = V(1.6, 18, 10.2), WATCH + V(0, 4.6, 0)
+	local EYE, TURN = M - HEAD, 0.45 * math.atan2(HEAD.X - M.X, HEAD.Z - M.Z) -- where he looks in the end, and how far his body turns there
+	EYE = V(EYE.X, 0.45 * EYE.Magnitude, EYE.Z - 20).Unit
+	local up = Sets.Curve({ AT + V(0.7, 1.6, -2.6), V(1.3, 9, 20.6), V(2.2, 14.6, 17.2), INTO })
+	function f.give(T, q)
+		if T < K.ride then
+			local n = 1
+			for i, t in TOSS do
+				n = if T >= t then i else n
+			end
+			local hop = if T < TOSS[4] then 0.5 * math.sin(math.pi * span(T, TOSS[n], TOSS[n] + 0.29)) else 0
+			me.Feet, me.Grounded = w.Space * CF(AT + V(0, hop, 0)), hop <= 0
+			local p, dir = nil, nil
+			if T < TOSS[4] then
+				local u = span(T, TOSS[n], TOSS[n] + 0.29)
+				local s = if n % 2 == 0 then 1 else -1
+				p = AT + V(s * (1.9 - 3.8 * u), 4 + 7.6 * 4 * u * (1 - u), -2.2)
+			elseif T < kick then
+				p = AT + V(1.4 - 0.7 * span(T, TOSS[4], kick), 4 - 2.4 * span(T, TOSS[4], kick), -2.6)
+			else
+				p, dir = up(span(T, kick, hit)) -- close by the lens
+			end
+			me.Look = w.Space * (p + V(0, if T < kick then 1.5 else 0, 0))
+			local k = 1 - smooth(span(T, hit, hit + 0.08))
+			hold(f, if k > 0 then CF(p) * ANG(-2.2 + 0.5 * math.sin(T * 11), 0, 0) * ANG(0, 0, 1.2 * math.sin(T * 7)) else nil, HELD * 0.88 * math.max(k, 0.05))
+			f.burn(q, if T < hit then p + V(0, -0.5, -0.8) else INTO + V(0, 0, 7), nil, 0.9 + 0.9 * Kit.dying(T, hit, 3))
+			if T < hit then
+				f.spit(p, dir or V(0, -0.6, 0))
+			end
+			q.range = 16
+			return
+		end
+		hold(f)
+		local u = f.ride(T)
+		Kit.thread(B, u * B.Long)
+		local p, dir = B.At(math.min(u * 1.05, 1))
+		p = (p + V(0, 2, 8)):Lerp(M + V(0, 0, 8), smooth(span(u, 0.86, 1)))
+		me.Feet = w.Space * CF(WATCH) * ANG(0, TURN * smooth(span(T, K.ride + 0.1, whip)), 0)
+		me.Look = w.Space * p
+		f.burn(q, p, if T < K.gong then dir else nil, 1.3)
+		if T < whip and not w.Calm then -- its light on his face, from where it is
+			q.lamp, q.power, q.range, q.color = w.Space * (HEAD + (p - HEAD).Unit * 4.2), 0.35, 16, f.light
+		end
+		f.swing(ANG(-1.05 * Kit.dying(T, whip + 0.02, 1.4) * math.sin((T - whip) * 13), 0, 0.2 * Kit.dying(T, whip, 2) * math.sin((T - whip) * 17)))
+	end
+	f.shot(K.press, { Cam = { V(0, 18.6, 16.6), V(0, 17, 16.4) }, Look = { AT + V(0, 7.8, -1), AT + V(0, 6.2, -2) }, Mm = { 38, 32 }, Hand = 0.3, Roll = { -7, 6 }, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.12, In = 0.2 } })
+	local near = if M.X > 20 then -1 else 1
+	if not w.Calm then
+		f.shot(K.ride, { Cam = { HEAD + V(0.6 * near, 0.6, -5.8), HEAD + EYE * 5 }, Look = { HEAD, HEAD + V(0, 0.3, 0) }, Mm = { 34, 36 }, Hand = 0.25, Ease = "InOut" })
+	end
+	f.shot(if w.Calm then K.ride else whip, { Blend = 0.16, Cam = { M + V(near * 34, 3, 44), M + V(near * 31, 2, 42) }, Look = M + V(0, 2, 4), Mm = { 27, 28 }, Hand = 0.5, Ease = "Linear" })
+
+	for i = 1, 3 do
+		f.cue(TOSS[i] + 0.05, { Sfx = "FeatherPat", Opts = { Volume = 0.9, Pitch = 1 + 0.12 * i } })
+		f.sound(TOSS[i] + 0.06, "StaminaSputter", { Volume = 0.3, Pitch = 1.5 })
+	end
+	f.cue(kick, { Sfx = "Whack", Opts = { Volume = 0.8, Pitch = 1.25 }, Shake = { 0.3, 0.2 } })
+	f.sound(kick, "WhooshFast", { Volume = 0.6 })
+	f.into(INTO, { Shake = { 0.5, 0.3 } })
+	f.sound(K.ride, "IceSkate", { Volume = 0.7, For = 0.8 })
+	f.sound(whip, "WhipPan", { Volume = 0.7 })
+	f.sound(whip + 0.16, "ChainRattle", { Volume = 0.4 })
+end
+
 LOOK[6] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
 	local ICE, FROST, DEEP = rgb(156, 214, 255), rgb(232, 246, 255), rgb(84, 150, 226)
@@ -1456,13 +1888,8 @@ LOOK[6] = function(f)
 	f.pose(last, "treeShiver", nil, true)
 	local STOP, HIGH = V(0, 0, 80), 2.1 -- where it has him, how high in the air
 
-	------------------------------------------------ ice: round his hand, after him up the path, round him; the crack
+	------------------------------------------------ ice: after him up the path, round him; the crack
 	local rng = Random.new(8)
-	local hold = f.pool(7, { Color = ICE })
-	local HOLD = { V(0.9, 0.2, 0.7), V(-0.9, 0.3, 0.6), V(0, 1, 0.5), V(0.5, -0.8, 0.7), V(-0.6, -0.7, 0.6), V(1.1, 0.9, 0.1), V(-1.2, 1.1, 0) }
-	for i, p in hold.p do
-		p.Size = V(1, 1, 1) * (1.05 - 0.07 * i)
-	end
 	local field, at = f.pool(44, {}), {}
 	for i, p in field.p do
 		local z = 14 + 74 * ((i - 0.5) / field.n) ^ 0.9
@@ -1537,19 +1964,6 @@ LOOK[6] = function(f)
 		q.first, q.second = T < crash, T >= crash
 		q.tone = if T < wave + 0.1 then 0 else 1 -- the clouds turn with the frost: painted anew they need up to a second and a half to show it
 		q.glow = if T < wave then 1 elseif T < crash then 1 - 0.8 * smooth(span(T, wave, white)) else 1
-		-- round his hand, and he pulls
-		hold.live = T >= K.sink and T < wave
-		if hold.live then
-			for i, p in HOLD do
-				local k = Kit.thrown(span(T, K.sink + 0.1 + 0.07 * i, K.sink + 0.3 + 0.07 * i))
-				hold.cf[i] = if k > 0 and T < K.ride then w.Space * CF(Kit.TOUCH + p * (0.4 + 0.6 * k) + V(0, 0, 0.5 - 0.8 * (1 - k))) * ANG(i, i * 2, 0.3 * i) else AWAY
-			end
-			if T < K.ride then
-				me.Extra = { Root = V(0.07 * math.max(0, math.sin((T - K.hush) * 21)) * span(T, K.hush, K.beat), 0, 0) }
-				q.lamp, q.color = me.Hand.Position + w.Space:VectorToWorldSpace(V(-2.5, 1.5, 2)), rgb(150, 210, 255)
-				q.power, q.range = 1.6 * span(T, K.sink, K.sink + 0.4), 16
-			end
-		end
 		-- the frost, row by row
 		local u = math.floor(12 * smooth(span(T, wave + 0.1, white)) + 0.5) / 12
 		if T < crash and u ~= f.frost then
@@ -1631,8 +2045,6 @@ LOOK[6] = function(f)
 			FX.Dust({ At = me.Feet.Position + V(0, 0.4, 0), N = 6, R = 0.7, Out = 3, S0 = 0.5, S1 = 2, Life = 0.7, Color = WHITE, Alpha = 0.4, Rise = 5 })
 		end })
 	end
-	f.sound(K.sink + 0.1, "IceBreath", { Volume = 0.8 })
-	f.sound(K.sink + 0.22, "CrystalGrow", { Volume = 0.7 })
 	f.cue(K.ride + 1.3, { Sfx = "IceBreath" })
 	f.sound(wave + 0.05, "WindHiss", { For = 1.3 })
 	for i = 0, 5 do
@@ -1668,9 +2080,7 @@ LOOK[6] = function(f)
 		FX.Dust({ At = me.Feet.Position + V(0, 0.4, 0), N = 8, R = 0.8, Out = 7, S0 = 0.6, S1 = 2.2, Life = 0.6, Color = FROST, Alpha = 0.4 })
 	end })
 	f.sound(crash + 0.5, "ChoirHit", { Volume = 0.7 })
-	for i = 0, 11 do -- his teeth
-		f.sound(last + 0.25 + 0.075 * i + (if i > 5 then 0.35 else 0), "TimingTick", { Volume = 0.22, Pitch = 1.5 + 0.1 * (i % 2) })
-	end
+	f.sound(last + 0.25, "TeethChatter")
 	for i = 0, 3 do
 		f.act(last + 0.1 + 0.42 * i, function()
 			FX.Dust({ At = me.Head.Position + w.Space:VectorToWorldSpace(V(0.75, -0.35, 0.8)), N = 3, R = 0.05, Out = 5, S0 = 0.15, S1 = 0.65, Life = 0.55, Color = WHITE, Alpha = 0.6, Dir = w.Space:VectorToWorldSpace(V(1, 0.15, 0.5)), Spread = 0.15 }) -- off to the side, or it would hide his face
@@ -1680,8 +2090,6 @@ LOOK[6] = function(f)
 
 	------------------------------------------------ the lens
 	f.shot(0, { Cam = { V(-10, 3.9, 42.5), V(-8.8, 3.7, 35.5) }, Look = { V(0, 4, 46.5), V(0, 4.1, 38.5) }, Mm = { 27, 30 }, Hand = 0.3, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.1, In = 0.2 } })
-	f.touch("side")
-	f.along({ Roll = 6 })
 	f.shot(wave, { Cam = { V(1.6, 1.4, 104), V(1, 1.8, 96) }, Look = { V(0, 7, 40), V(0, 6, 78) }, Mm = { 54, 27 }, Hand = 0.5, Ease = "Linear", Grade = { Tint = rgb(214, 234, 255), Contrast = 0.1, Saturation = -0.4, In = 1.3 } })
 	f.shot(white, { Cam = { V(34, 88, 236), V(28, 84, 226) }, Look = { V(0, 50, 0), V(0, 62, -10) }, Mm = { 19, 19 }, Hand = 0.1, Ease = "Linear", Grade = { Tint = rgb(208, 232, 255), Contrast = 0.12, Saturation = -0.55, Brightness = 0.07, In = 0 } })
 	f.shot(eyes, { Cam = { STOP + V(-1.6, 6, 11.5), STOP + V(-0.7, 6.2, 9.4) }, Look = { STOP + V(0, 6.2, 0), STOP + V(0, 6.4, 0) }, Mm = { 32, 36 }, Hand = 0.12, Ease = "InOut", Grade = { Tint = rgb(214, 234, 255), Contrast = 0.12, Saturation = -0.4, In = 0 } })
@@ -1690,6 +2098,118 @@ LOOK[6] = function(f)
 end
 
 ------------------------------------------------------------------------------------------------------------ 7: into the heart and out again
+
+-- It floats off his palm by itself, he snatches at nothing, and it goes round the heart like a moon; then the boughs turn past the lens
+OPEN[7] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local float, loose, home = 1.8, 2, 2.6
+	K.sink, K.hush, K.beat = home, home + 0.02, 2.74
+	f.pose(K.press, "treeLoft", nil, true)
+	f.pose(1.88, "treeGrasp", 0.1)
+	f.pose(2.06, "treeTurnA", 0.12)
+	f.pose(2.24, "treeTurnB", 0.14)
+	f.pose(2.42, "treeTurnA", 0.14)
+	f.pose(2.6, "treeKnot", 0.14)
+	local AT, FRONT = V(1.6, 4, 16), -2.45
+	local INTO = V(0.4, 17, 9.2)
+	local function orbit(T) -- round the heart's foot: off to the right, behind it, over his head from the left, and in
+		local u = span(T, loose, home)
+		local a, r = 4.9 + 1.98 * math.pi * (0.3 * u + 0.7 * smooth(u)), 1 - 0.36 * smooth(span(u, 0.72, 1))
+		return V(16 * r * math.cos(a), 10.4 + 6.6 * u + 1.8 * math.sin(2 * a), -14 * r * math.sin(a))
+	end
+	local side = if B.End.X > 20 then -1 else 1
+	local trail = f.prop(10, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon }) -- little moons of its own
+	for i, p in trail.p do
+		p.Size, p.Color = Vector3.one * (1.3 - 0.09 * i), f.full:Lerp(rgb(200, 150, 255), 0.08 * i)
+	end
+	local function lens(T) -- from the middle of what it sees: it goes round from one side to the other, and comes down
+		local u = smooth(span(T, K.ride - 0.1, K.gong))
+		local a, r = side * math.rad(66 - 74 * u), 40 + 10 * u
+		return V(r * math.sin(a), 22 - 16 * u, r * math.cos(a))
+	end
+	local function helix(T) -- it winds round the bough as the lens does, always on its near side; and in the end round the medal
+		local u = f.ride(T)
+		local p, t = B.At(math.min(u * 1.05, 1))
+		local n = t:Cross(lens(T)).Unit
+		local a = 1.1 * math.sin(11 * (T - K.ride))
+		p += (n * math.sin(a) + n:Cross(t).Unit * math.cos(a)) * 11
+		local b = 6.4 * (T - 3.5)
+		return p:Lerp(M + V(19 * math.sin(b), 5 * math.cos(b), 6 + 15 * math.cos(b)), smooth(span(u, 0.72, 1)))
+	end
+	local function shade(k) -- the great wings behind it: their white would swallow a light
+		for _, g in S.wings.guis do
+			g.Brightness = 1.15 * k
+		end
+	end
+	function f.left()
+		shade(1)
+	end
+	function f.give(T, q)
+		if T < K.ride then
+			local p, before = nil, nil
+			if T < loose then
+				local u = smooth(span(T, float, loose))
+				if T < float then
+					local hand = me.Model:FindFirstChild("LeftHand") or me.Hand
+					f.held = w.Space:PointToObjectSpace(hand.Position) + V(0, 1.1, 0)
+				end
+				p = (f.held or AT + V(2, 5, 1)):Lerp(orbit(loose), u * u) + V(0, 2.6 * math.sin(math.pi * u), 0)
+				before = p - V(0, 1, 0)
+			else
+				p, before = orbit(T), orbit(T - 0.02)
+			end
+			local a = (math.atan2(AT.X - p.X, AT.Z - p.Z) - FRONT + math.pi) % (2 * math.pi) - math.pi -- where it is, seen from him: + left
+			f.yaw = (f.yaw or 0) + (0.36 * math.clamp(a, -1.5, 1.5) - (f.yaw or 0)) * (1 - math.exp(-14 * f.dt)) -- he twists after it, and at his back round to the other side
+			me.Feet = w.Space * CF(AT + V(0, 0.9 * math.sin(math.pi * span(T, 1.88, 2.1)), 0)) * ANG(0, FRONT + f.yaw, 0)
+			me.Grounded = T < 1.88 or T > 2.1
+			me.Look = w.Space * p
+			hold(f, if T < home + 0.06 then CF(p) * ANG(0, 5 * T, 0.3) else nil, HELD * (1 + 0.7 * smooth(span(T, loose, loose + 0.2))))
+			f.burn(q, if T < home then p + V(0, 0, 1) else INTO + V(0, 1, 7), nil, if T < home then 1 else 1.4)
+			if T > loose and T < home then
+				f.spit(p, (p - before).Unit)
+			end
+			q.range = 26
+			for i = 1, trail.n do
+				local t = T - 0.03 * i
+				trail.cf[i] = if t > loose and t < home then w.Space * CF(orbit(t)) else AWAY
+			end
+			return
+		end
+		if not f.grown then
+			f.grown = true
+			shade(0.5)
+			for _, p in trail.p do
+				p.Size *= 1.4
+			end
+		end
+		hold(f)
+		me.Feet, me.Look = w.Space * CF(AT) * ANG(0, 0.3, 0), w.Space * V(0, 40, 0)
+		local u = f.ride(T)
+		Kit.thread(B, u * B.Long)
+		local p = helix(T)
+		f.burn(q, p, if T < K.gong then p - helix(T - 0.02) else nil, 1.3)
+		for i = 1, trail.n do
+			trail.cf[i] = w.Space * CF(helix(math.max(T - 0.035 * i, K.ride)))
+		end
+	end
+	f.shot(K.press, { Cam = { V(12, 6.4, 25), V(13, 5.8, 27) }, Look = { V(2.4, 9.2, 14), V(0.6, 12.4, 6) }, Mm = { 24, 21 }, Hand = 0.35, Roll = { 6, -4 }, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.05, In = 0.2 } })
+	local function middle(T)
+		return B.At(math.min(f.ride(T) * 1.05, 1)):Lerp(M, smooth(span(T, 3.3, 3.72)))
+	end
+	f.shot(K.ride, { Cam = if w.Calm then M + V(side * -6, 5, 50) else function()
+		return w.Space * (middle(w.Film.T) + lens(w.Film.T))
+	end, Look = if w.Calm then M else function()
+		return w.Space * middle(w.Film.T)
+	end, Mm = { 22, 26 }, Roll = { 18 * side, -8 * side }, Hand = 0.3, Ease = "Linear" })
+
+	f.sound(K.press, "GlideShimmer", { Volume = 0.7, Pitch = 1.1 })
+	f.sound(1.86, "ClothRush", { Volume = 0.4 })
+	f.sound(loose, "Whirl", { Volume = 0.7 })
+	f.sound(2.2, "WhooshBy", { Volume = 0.7, Land = 0.14 })
+	f.into(INTO, { Shake = { 0.6, 0.35 } })
+	f.sound(K.ride, "StarLine", { Volume = 0.6 })
+	f.sound(K.ride + 0.1, "WhooshLow", { Volume = 0.5 })
+end
 
 LOOK[7] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
@@ -1708,11 +2228,11 @@ LOOK[7] = function(f)
 		me.Feet = w.Space * CF(2.4 * math.cos(T * 7.1) * (0.4 + 0.6 * u), 0, 34 + 42 * u ^ 1.35) * ANG(0, 0.2 * math.sin(T * 7.1), 0)
 		me.Look = if T > 0.5 and T < 1.25 then me.Root.Position + w.Space:VectorToWorldSpace(V(-7, 1.6, -5)) else w.P(0, 9, 10)
 	end
-	f.pose(K.gong, "treeCling", 0.01)
+	f.pose(f.part, "treeCling", nil, true)
 	f.pose(SHUT - 0.15, "treeBall", 0.3)
 	f.pose(held, "treeBall", nil, true)
 	f.pose(POKE - 0.35, "treePoke", 0.28)
-	f.pose(out, "treeBlown", 0.05)
+	f.pose(out, "treeHurled", 0.05)
 	f.pose(out + 0.62, "treeBump", 0.12)
 	f.steps(last, last + f.tail, 0.52, "treeDizzyA", "treeDizzyB")
 
@@ -1917,8 +2437,6 @@ LOOK[7] = function(f)
 	end, Look = if w.Calm then { V(0, 3.4, 52) } else function()
 		return me.Root.Position + V(0, 0.7, 0)
 	end, Mm = { 24, 27 }, Hand = 0.5, Roll = { 5, -3 }, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.05, In = 0.2 } })
-	f.touch("gold")
-	f.along({ Roll = -16 })
 	f.shot(draw, { Cam = { V(-26, 66, 262), V(-20, 34, 116), V(-9, 11, 27) }, Look = { V(0, 56, 0), V(0, 26, 0), V(0, 8.6, 8) }, Mm = { 20, 28 }, Hand = 0.6, Ease = "InOut", Roll = { 0, 22 }, Grade = { Tint = rgb(236, 224, 255), Contrast = 0.14, Saturation = 0.08, In = 1 } })
 	f.shot(held, { Cam = { AT + V(-2.7, 4.9, -7.6), AT + V(-1.7, 4.8, -6.2) }, Look = { AT + V(0, 4.35, 0), AT + V(0, 4.2, -0.6) }, Mm = { 30, 36 }, Hand = 0.12, Ease = "InOut", Grade = { Tint = rgb(236, 224, 255), Contrast = 0.14, Saturation = 0, In = 0.2 } })
 	f.shot(out, { Cam = { V(3, 6, 62), V(5, 4, 114) }, Look = { V(0, 12, 0), V(0, 50, -30) }, Mm = { 18, 15 }, Hand = 0.6, Ease = "Out", Roll = { -46, 0 }, Grade = { Tint = f.W1.Tint, Contrast = 0.14, Saturation = 0.12, In = 0.15 } })
@@ -1926,6 +2444,88 @@ LOOK[7] = function(f)
 end
 
 ------------------------------------------------------------------------------------------------------------ 8: sunrise, and he with it
+
+-- On one knee, his head bowed, he holds it up, and it goes by itself; then the medals of all five boughs light up in step, and one stays
+OPEN[8] = function(f)
+	local w, S, me, FX, K, B, M = f.w, f.S, f.me, f.FX, f.K, f.B, f.M
+	local goes, AT = 2.14, V(0, 4, 15.6)
+	K.sink, K.hush, K.beat = 2.52, 2.54, 2.72
+	f.pose(K.press, "treeOffer", nil, true)
+	f.pose(goes + 0.04, "treeOffered", 0.26)
+	local ROW, all = { "Space", "Income", "Training", "Luck", "Bag" }, {}
+	local sun = f.prop(10, { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon })
+	for i, key in ROW do
+		all[i] = { e = S.bough[key], t = K.ride + 0.05 + 0.095 * i, mine = key == w.key }
+		local c = S.bough[key].Colors
+		sun.p[i].Color, sun.p[i].Transparency = c[2]:Lerp(c[1], 0.4), 0.2
+		sun.p[i + 5].Color, sun.p[i + 5].Transparency = c[2]:Lerp(c[1], 0.4), 0.62
+	end
+	function f.left()
+		for _, a in all do
+			local e = a.e
+			if not a.mine then
+				Sets.Paint(e.face, e.Colors[2]:Lerp(e.Colors[3], 0.25))
+				Sets.Paint(e.thread, e.Colors[2]:Lerp(BLACK, 0.25))
+			end
+		end
+	end
+	local close = 3.62 -- the four go out again, the lens goes to the one that stays
+	function f.give(T, q)
+		me.Feet, me.Look = w.Space * CF(AT), nil
+		if T < K.ride then
+			local l = me.Model:FindFirstChild("LeftHand")
+			local palm = me.Hand.Position
+			palm = w.Space:PointToObjectSpace(if l then (palm + l.Position) / 2 else palm) + V(0, 1.9, 0)
+			if T < goes then
+				f.held = palm
+			end
+			local u = span(T, goes, K.sink)
+			local p = (f.held or palm):Lerp(V(0, 17, 9.4), u * u) + V(0, 0.05 * math.sin(T * 6), 0)
+			hold(f, if T < K.sink + 0.05 then CF(p) * ANG(-0.35, math.pi + 0.3 + 5 * u, 0) else nil, HELD * 1.15)
+			f.burn(q, p + V(0, 0.1, -0.7), nil, if T < K.sink then 1 else 1.4)
+			if T > goes and T < K.sink then
+				f.spit(p, V(0, 1, -0.3))
+			end
+			q.range = 15
+			return
+		end
+		hold(f)
+		Kit.thread(B, f.ride(T) * B.Long)
+		f.burn(q, M + V(0, 6, 22), nil, 1.4 * smooth(span(T, 3.3, 3.6)))
+		w.flame.Set(q.lamp, false)
+		for i, a in all do
+			local e = a.e
+			local on = smooth(span(T, a.t, a.t + 0.07)) * (if a.mine then 1 else 1 - smooth(span(T, close - 0.06, close + 0.12)))
+			local pop = on * (1 + 0.35 * Kit.dying(T, a.t, 7) * math.cos((T - a.t) * 20))
+			Sets.Paint(e.face, e.Colors[2]:Lerp(e.Colors[3], 0.25):Lerp(e.Colors[1], 0.55 * on))
+			if not a.mine then
+				Sets.Paint(e.thread, e.Colors[2]:Lerp(BLACK, 0.25):Lerp(e.Colors[1], on))
+			end
+			for j, d in { 34, 52 } do
+				local size = d * pop * (1 + 0.04 * math.sin(T * 9 + i))
+				sun.p[i + 5 * j - 5].Size = V(0.5, math.max(size, 0.05), math.max(size, 0.05))
+				sun.cf[i + 5 * j - 5] = if on > 0.03 then e.medal:GetPivot() * CF(0, -20, -3.4 - j) * ANG(0, math.pi / 2, 0) else AWAY
+			end
+		end
+	end
+	f.shot(K.press, { Cam = { V(-3.8, 5.3, 4.4), V(-2.6, 4.8, 5) }, Look = { V(0.1, 8.1, 15.6), V(0.3, 9, 14) }, Mm = { 25, 29 }, Hand = 0.15, Ease = "InOut", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.05, In = 0.2 } })
+	-- (not higher: a disc of light farther off than the middle of the wings' pictures would be drawn under them)
+	local high, side = V(0, 152, 256), if M.X > 20 then -1 else 1
+	f.shot(K.ride, { Cam = if w.Calm then M + V(side * 10, 24, 54) else function()
+		return w.Space * high:Lerp(M + V(side * 10, 24, 54), smooth(span(w.Film.T, close - 0.12, K.gong + 0.1)))
+	end, Look = if w.Calm then M else function()
+		return w.Space * V(6, 84, 0):Lerp(M, smooth(span(w.Film.T, close - 0.16, K.gong)))
+	end, Mm = { 29, 25 }, Hand = 0.15, Ease = "Linear" })
+
+	f.sound(K.press, "ChoirSwell", { Volume = 0.4 })
+	f.sound(goes, "GlideShimmer", { Volume = 0.6 })
+	f.into(V(0, 17, 9.4))
+	for i, a in all do
+		f.cue(a.t, { Sfx = "CeremonyDrum", Opts = { Volume = 0.8, Pitch = 0.9 + 0.05 * i }, Shake = { 0.25, 0.12 } })
+		f.sound(a.t, "HarpNote", { Volume = 0.7, Pitch = ({ 0.75, 0.841, 1, 1.122, 1.26 })[i] })
+	end
+	f.sound(close - 0.1, "WhooshBig", { Volume = 0.6, Land = 0.3 })
+end
 
 LOOK[8] = function(f)
 	local w, S, me, FX, K = f.w, f.S, f.me, f.FX, f.K
@@ -1958,7 +2558,7 @@ LOOK[8] = function(f)
 		me.Feet = w.Space * CF(0, 0, 49 - 6.4 * T)
 		me.Look = if T > 0.6 and T < 1.35 then w.P(-10, 16, 22) else w.P(0, 5, 26)
 	end
-	f.pose(K.gong, "treeAwe", 0.01)
+	f.pose(f.part, "treeMarvel", nil, true)
 	f.pose(rise, "treeTeeterA", nil, true)
 	f.pose(rise + 0.32, "treeTeeterB", 0.26)
 	f.pose(rise + 0.68, "treeTeeterA", 0.24)
@@ -2117,8 +2717,6 @@ LOOK[8] = function(f)
 
 	------------------------------------------------ the lens
 	f.shot(0, { Cam = { V(-19, 21, 19), V(-15, 17, 16) }, Look = { V(0, 3.6, 46), V(0, 4.4, 39) }, Mm = { 46, 58 }, Hand = 0.15, Ease = "Linear", Grade = { Tint = f.W0.Tint, Contrast = 0.12, Saturation = 0.05, In = 0.2 } })
-	f.touch("top")
-	f.along({ Roll = 4 })
 	f.shot(climbs, { Cam = { V(-9, 2.6, 72), V(-6, 60, 170), V(0, 118, 262) }, Look = { V(0, 27, 0), V(0, 90, -40), V(0, 122, -60) }, Mm = { 17, 17 }, Hand = 0.15, Ease = "InOut", Grade = { Tint = rgb(255, 240, 222), Contrast = 0.12, Saturation = 0.1, In = 0.5 } })
 	local function near(e) -- beside him all the way up
 		return V(7 - 9 * e, -1.6 + 1.2 * e, 14)
@@ -2156,19 +2754,9 @@ local function upright(cam, look, up)
 	local right = d:Cross(Vector3.yAxis).Unit
 	return math.deg(math.atan2(-up:Dot(right), up:Dot(right:Cross(d))))
 end
--- the light is the bought upgrade's medal, k times its size: it lies in the set at cf face up, its ring ahead. No cf: out of sight
+-- it lies in the set at cf face up, its ring ahead
 local function lay(f, cf, k)
-	local m = f.S.small
-	if cf then
-		if math.abs(m:GetScale() - k) > 1e-3 then
-			m:ScaleTo(k)
-		end
-		m:PivotTo(f.w.Space * cf * ANG(-math.pi / 2, 0, 0) * CF(0, 20 * k, 0))
-	end
-	local to = if cf then f.w.Folder else nil
-	if m.Parent ~= to then
-		m.Parent = to
-	end
+	hold(f, cf and cf * ANG(-math.pi / 2, 0, 0), k)
 end
 
 LOOK.Wings = function(f)
