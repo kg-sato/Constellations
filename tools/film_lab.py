@@ -609,6 +609,9 @@ def alive(worker):
     handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(f.read_text())) if f.exists() else 0
     code = ctypes.c_ulong()
     on = bool(handle) and ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) and code.value == 259
+    made, rest = ctypes.c_ulonglong(), ctypes.c_ulonglong()
+    if on and ctypes.windll.kernel32.GetProcessTimes(handle, ctypes.byref(made), ctypes.byref(rest), ctypes.byref(rest), ctypes.byref(rest)):
+        on = made.value / 1e7 - 11644473600 < f.stat().st_mtime + 5  # Windows gives numbers out again: a process younger than the file is somebody else's
     if handle:
         ctypes.windll.kernel32.CloseHandle(handle)
     return bool(on)
