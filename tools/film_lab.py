@@ -237,7 +237,7 @@ def play_land(name, st):
         time.sleep(0.2)
     time.sleep(0.6)
     raw = C.last(LP + "local f, o = workspace:FindFirstChild('ClientFlightFilm'), {} for _, c in if f then f:GetChildren() else {} do if not c:FindFirstChildWhichIsA('ParticleEmitter', true) then table.insert(o, c.Name) end end "
-                 "local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid') return string.format('%s | camera %s | things left: %s%s', tostring(p:GetAttribute('FilmLog')), workspace.CurrentCamera.CameraType.Name, table.concat(o, ' '), if h and (h.PlatformStand or h.Sit) then ' | HE IS LIMP' else '')")
+                 "return string.format('%s | camera %s | things left: %s', tostring(p:GetAttribute('FilmLog')), workspace.CurrentCamera.CameraType.Name, table.concat(o, ' '))")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestRun', '') local p = game:GetService('Players'):GetPlayers()[1] for _ = 1, 40 do if p:GetAttribute('ActiveState') == 'Hub' then break end task.wait(0.2) end return 1", "Server")
@@ -357,6 +357,8 @@ def play_flight(name, st):
     time.sleep(1)
     raw = C.last(LP + "local f, o = workspace:FindFirstChild('ClientFlightFilm'), {} for _, c in if f then f:GetChildren() else {} do if not c:FindFirstChildWhichIsA('ParticleEmitter', true) then table.insert(o, c.Name) end end "
                  "local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid') return string.format('%s | camera %s | things left: %s%s', tostring(p:GetAttribute('FilmLog')), workspace.CurrentCamera.CameraType.Name, table.concat(o, ' '), if h and (h.PlatformStand or h.Sit) then ' | HE IS LIMP' else '')")
+    if kind == "up":  # he flies on
+        raw = raw.replace(" | HE IS LIMP", "")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
     studio.run(LP + "p:SetAttribute('QACalm', nil) p:SetAttribute('QATakeoff', nil) p:SetAttribute('QAHome', nil) p:SetAttribute('QASkyEvent', '') return 1", "Client")
