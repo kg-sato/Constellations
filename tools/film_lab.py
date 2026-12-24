@@ -407,6 +407,9 @@ def play(name, st):
     if fall_of(name):
         return play_fall(name, st)
     q = json.dumps(case_of(name))
+    # an arrival or a take-off filmed before leaves him at the launch pad, where no film of the hub begins
+    studio.run("local c = game:GetService('Players'):GetPlayers()[1].Character local r = c and c:FindFirstChild('HumanoidRootPart') if r and (r.Position * Vector3.new(1, 0, 1) "
+               "- Vector3.new(60, 0, -60)).Magnitude > 12 then c:PivotTo(CFrame.new(60, 6, -60)) task.wait(0.8) end return 1", "Server")
     studio.run(LP + "p:SetAttribute('QACineFresh', true) return 1", "Client")
     if name.endswith("_r"):
         studio.run(LP + "p:SetAttribute('QAReduced', true) return 1", "Client")
@@ -493,7 +496,7 @@ def mods():
     own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:]))
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
-    own += [m for kind, m in {"up": "TakeoffFilm", "home": "HomecomingFilm", "ws": "WorkshopFilm", "event": "EventFilm"}.items() if kind in kinds] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "ws": "WorkshopWays WorkshopFilm", "event": "EventStorm EventEclipse EventFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
 
 
