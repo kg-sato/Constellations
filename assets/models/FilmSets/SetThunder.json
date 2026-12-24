@@ -1,0 +1,592 @@
+{
+ "pack": "Thunder",
+ "models": {
+  "ThunderSpire": {
+   "parts": {
+    "ThunderSpire": {
+     "tris": 9832,
+     "centre": [
+      -24.6054,
+      -165.2571,
+      -5.0606
+     ],
+     "size": [
+      225.7478,
+      372.6945,
+      202.6758
+     ],
+     "glow": false
+    },
+    "ThunderSpire_GlowSeam": {
+     "tris": 84,
+     "centre": [
+      0.0,
+      -1.25,
+      0.475
+     ],
+     "size": [
+      43.7,
+      0.8,
+      35.15
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowHeart1": {
+     "tris": 176,
+     "centre": [
+      4.9905,
+      -29.6922,
+      0.0
+     ],
+     "size": [
+      32.2535,
+      47.3844,
+      22.3334
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowHeart2": {
+     "tris": 132,
+     "centre": [
+      16.5414,
+      -86.1909,
+      3.979
+     ],
+     "size": [
+      24.0695,
+      43.2114,
+      22.8094
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowHeart3": {
+     "tris": 132,
+     "centre": [
+      1.8862,
+      -156.919,
+      -1.1906
+     ],
+     "size": [
+      51.7478,
+      63.4914,
+      42.9892
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowHeart4": {
+     "tris": 132,
+     "centre": [
+      -17.9149,
+      -251.4311,
+      -6.3049
+     ],
+     "size": [
+      88.3013,
+      81.7799,
+      83.6083
+     ],
+     "glow": true
+    }
+   },
+   "tris": 10488
+  },
+  "ThunderLedge": {
+   "parts": {
+    "ThunderLedge": {
+     "tris": 1517,
+     "centre": [
+      0.1082,
+      -6.3666,
+      -7.6555
+     ],
+     "size": [
+      13.3374,
+      12.7333,
+      19.0267
+     ],
+     "glow": false
+    },
+    "ThunderLedge_GlowSeam": {
+     "tris": 52,
+     "centre": [
+      0.05,
+      -1.25,
+      -8.3
+     ],
+     "size": [
+      11.7,
+      0.8,
+      16.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1569
+  },
+  "ThunderPike": {
+   "parts": {
+    "ThunderPike": {
+     "tris": 4256,
+     "centre": [
+      0.0,
+      7.0375,
+      0.0
+     ],
+     "size": [
+      3.6,
+      14.275,
+      3.6
+     ],
+     "glow": false
+    },
+    "ThunderPike_GlowTip": {
+     "tris": 44,
+     "centre": [
+      0.0,
+      15.6,
+      0.0
+     ],
+     "size": [
+      0.9578,
+      2.4,
+      0.9578
+     ],
+     "glow": true
+    }
+   },
+   "tris": 4300
+  },
+  "ThunderRod": {
+   "parts": {
+    "ThunderRod": {
+     "tris": 854,
+     "centre": [
+      0.0,
+      -229.2752,
+      0.0
+     ],
+     "size": [
+      27.7522,
+      458.5504,
+      27.7522
+     ],
+     "glow": false
+    },
+    "ThunderRod_GlowRing": {
+     "tris": 360,
+     "centre": [
+      0.0,
+      -231.2252,
+      0.0
+     ],
+     "size": [
+      23.3118,
+      458.0504,
+      23.3118
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1214
+  },
+  "ThunderBolt1": {
+   "parts": {
+    "ThunderBolt1": {
+     "tris": 2388,
+     "centre": [
+      0.0939,
+      0.2296,
+      -0.0324
+     ],
+     "size": [
+      40.966,
+      304.1507,
+      6.2367
+     ],
+     "glow": false
+    },
+    "ThunderBolt1_GlowCore": {
+     "tris": 504,
+     "centre": [
+      0.0482,
+      0.1369,
+      0.0
+     ],
+     "size": [
+      37.836,
+      302.3899,
+      6.528
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2892
+  },
+  "ThunderBolt2": {
+   "parts": {
+    "ThunderBolt2": {
+     "tris": 2404,
+     "centre": [
+      0.2184,
+      1.1541,
+      0.0145
+     ],
+     "size": [
+      43.7149,
+      304.782,
+      6.1878
+     ],
+     "glow": false
+    },
+    "ThunderBolt2_GlowCore": {
+     "tris": 504,
+     "centre": [
+      0.1303,
+      0.5329,
+      0.0
+     ],
+     "size": [
+      40.696,
+      301.7092,
+      6.528
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2908
+  },
+  "ThunderSpear": {
+   "parts": {
+    "ThunderSpear": {
+     "tris": 1760,
+     "centre": [
+      -0.1059,
+      0.0827,
+      -0.0103
+     ],
+     "size": [
+      6.1445,
+      18.5903,
+      1.2656
+     ],
+     "glow": false
+    },
+    "ThunderSpear_GlowCore": {
+     "tris": 132,
+     "centre": [
+      -0.074,
+      0.5766,
+      0.0
+     ],
+     "size": [
+      5.7248,
+      16.2185,
+      1.377
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1892
+  },
+  "ThunderDash": {
+   "parts": {
+    "ThunderDash_Bolt1": {
+     "tris": 328,
+     "centre": [
+      -4.3265,
+      2.1605,
+      -11.8973
+     ],
+     "size": [
+      10.051,
+      6.4465,
+      25.9108
+     ],
+     "glow": false
+    },
+    "ThunderDash_Bolt2": {
+     "tris": 316,
+     "centre": [
+      -1.0926,
+      0.8119,
+      -28.4088
+     ],
+     "size": [
+      16.8851,
+      10.4001,
+      9.9906
+     ],
+     "glow": false
+    },
+    "ThunderDash_Bolt3": {
+     "tris": 370,
+     "centre": [
+      0.3347,
+      0.6091,
+      -47.1977
+     ],
+     "size": [
+      15.1396,
+      11.5288,
+      30.293
+     ],
+     "glow": false
+    },
+    "ThunderDash_Bolt4": {
+     "tris": 316,
+     "centre": [
+      0.1842,
+      1.7163,
+      -66.314
+     ],
+     "size": [
+      16.402,
+      10.109,
+      9.8463
+     ],
+     "glow": false
+    },
+    "ThunderDash_Bolt5": {
+     "tris": 332,
+     "centre": [
+      4.2769,
+      -1.7874,
+      -85.3594
+     ],
+     "size": [
+      8.916,
+      4.1494,
+      30.2993
+     ],
+     "glow": false
+    },
+    "ThunderDash_GlowCore1": {
+     "tris": 12,
+     "centre": [
+      -3.6,
+      2.0,
+      -9.6
+     ],
+     "size": [
+      8.9562,
+      5.3238,
+      20.2846
+     ],
+     "glow": true
+    },
+    "ThunderDash_GlowCore2": {
+     "tris": 12,
+     "centre": [
+      -2.6,
+      1.4,
+      -27.6
+     ],
+     "size": [
+      14.0842,
+      8.2656,
+      8.8766
+     ],
+     "glow": true
+    },
+    "ThunderDash_GlowCore3": {
+     "tris": 12,
+     "centre": [
+      1.4,
+      0.0,
+      -44.6
+     ],
+     "size": [
+      12.8762,
+      9.4268,
+      24.4456
+     ],
+     "glow": true
+    },
+    "ThunderDash_GlowCore4": {
+     "tris": 12,
+     "centre": [
+      -1.0,
+      2.4,
+      -65.6
+     ],
+     "size": [
+      13.3026,
+      8.2976,
+      8.8708
+     ],
+     "glow": true
+    },
+    "ThunderDash_GlowCore5": {
+     "tris": 12,
+     "centre": [
+      4.8,
+      -1.8,
+      -82.6
+     ],
+     "size": [
+      8.195,
+      3.5366,
+      24.1216
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1722
+  },
+  "ThunderSpark": {
+   "parts": {
+    "ThunderSpark": {
+     "tris": 1533,
+     "centre": [
+      -0.1414,
+      -0.0571,
+      -0.0496
+     ],
+     "size": [
+      1.98,
+      2.2061,
+      0.7756
+     ],
+     "glow": false
+    },
+    "ThunderSpark_GlowCore": {
+     "tris": 44,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.9644,
+      0.9644,
+      0.9022
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1577
+  },
+  "ThunderSkyWing": {
+   "parts": {
+    "ThunderSkyWing_Bolt1": {
+     "tris": 353,
+     "centre": [
+      155.741,
+      119.9294,
+      -0.3826
+     ],
+     "size": [
+      320.0952,
+      287.9731,
+      22.0779
+     ],
+     "glow": false
+    },
+    "ThunderSkyWing_Bolt2": {
+     "tris": 569,
+     "centre": [
+      212.813,
+      85.816,
+      -0.1097
+     ],
+     "size": [
+      232.5164,
+      161.3475,
+      17.4342
+     ],
+     "glow": false
+    },
+    "ThunderSkyWing_Bolt3": {
+     "tris": 501,
+     "centre": [
+      127.1135,
+      -26.0171,
+      -0.0675
+     ],
+     "size": [
+      134.9811,
+      202.9311,
+      13.3226
+     ],
+     "glow": false
+    },
+    "ThunderSkyWing_GlowCore1": {
+     "tris": 60,
+     "centre": [
+      143.196,
+      110.2695,
+      0.0
+     ],
+     "size": [
+      272.9879,
+      245.122,
+      24.48
+     ],
+     "glow": true
+    },
+    "ThunderSkyWing_GlowCore2": {
+     "tris": 108,
+     "centre": [
+      203.2358,
+      85.0673,
+      0.0
+     ],
+     "size": [
+      203.6989,
+      145.8819,
+      18.36
+     ],
+     "glow": true
+    },
+    "ThunderSkyWing_GlowCore3": {
+     "tris": 108,
+     "centre": [
+      123.6805,
+      -23.9811,
+      0.0
+     ],
+     "size": [
+      120.9175,
+      194.1701,
+      14.28
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1699
+  },
+  "ThunderSea": {
+   "parts": {
+    "ThunderSea": {
+     "tris": 1933,
+     "centre": [
+      2.6572,
+      -10.5911,
+      -1.6827
+     ],
+     "size": [
+      789.1883,
+      115.2651,
+      718.6434
+     ],
+     "glow": false
+    },
+    "ThunderSea_Swell": {
+     "tris": 2045,
+     "centre": [
+      38.4278,
+      -10.1741,
+      -0.3967
+     ],
+     "size": [
+      617.8797,
+      113.4935,
+      726.0653
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3978
+  }
+ }
+}
