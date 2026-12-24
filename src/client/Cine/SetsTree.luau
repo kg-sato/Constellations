@@ -4,18 +4,18 @@
 -- wings, each with the medal of its upgrade, and behind them stand the window's wings, 700 to 1260 studs wide. He lays the
 -- upgrade's light into the heart; it beats once and throws him down the path; the lens rides the light along the bought upgrade's
 -- bough to its medal; from there it leaps into the wings.
---   A group's first level: they throw themselves open and grow (UI/SkyTreeWings).
---   A next look, at every seventh of the levels: they swing forward and close round the island, him and the lens; they glow, and
--- everything holds its breath; then they fly open as the next look, and the world outside is another one: that
--- look's own sky, light, weather and floating landmarks. The blast carries him and the lens out over the cloud sea, where his own
--- wings catch him.
+--   A group's first level: they throw themselves open and grow (UI/SkyTreeWings). This here is the film of the group Pens; Wings
+--   and Pets have their own in Cine/SetsTreeLooks, on this same set.
+--   A next look, at every seventh of the levels: Cine/SetsTreeLooks too, a film of its own for each of the seven.
 --   Data: Key (the ladder), Level, From and To (the levels owned before and after, as shares of all there are: what the wings show)
 --   Short: the heart, the bough, the wings and the last picture, about 3 s: a group's first level right after another of these films
 -- Its way in is its own (Enter): his hand on the rune of the hub's tree, and the lens goes into it. So is its way out (Leave):
 -- none, the window opens on the last picture with the wings already in their new state. UI/SkyTreeScreen asks with Tree.Buy.
 -- The models: tools/art/film_sets_tree.py. The lens stands on the +Z side; he looks to -Z, at the heart.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
@@ -311,7 +311,7 @@ function Tree.Build(w)
 		for i, p in Sets.Parts(m, "Glow") do
 			e.thread[tonumber(p.Name:match("Glow(%d+)$")) or i] = p
 		end
-		e.medal = w.Prop("TreeMedal", CF(e.End))
+		e.rope, e.medal = m, w.Prop("TreeMedal", CF(e.End))
 		e.face = Sets.Parts(e.medal, "TintFace")
 		face(e.medal, w.Space * CF(e.End), 1, ShopConfig.LadderByKey[key].Icon, e.face)
 		S.bough[key] = e
@@ -413,97 +413,81 @@ local function lines(many)
 		dir = Enum.NormalId.Back, spread = Vector2.new(75, 75), orient = Enum.ParticleOrientation.VelocityParallel } } else nil
 end
 
--- what the burst of the next look throws about, besides light
-local function element(n)
-	local many = NumberRange.new(0.7, 1.4)
-	if n == 4 and TX.lightning then
-		return { n = 9, tint = "soft", spec = { tex = TX.lightning, book = "random", life = NumberRange.new(0.2, 0.55), size = FXKit.seq({ 60, 90 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new(60, 160), drag = 2, zoff = 4 } }
-	elseif n == 5 and TX.flame then
-		return { n = 26, tint = "hot", spec = { tex = TX.flame, book = "loop", light = 0.7, life = many, size = FXKit.seqT({ 0, 10, 0.4, 34, 1, 8 }), alpha = FXKit.fade(0.05, 0.08, 0.5), speed = NumberRange.new(60, 190), drag = 1.6, accel = V(0, 30, 0) } }
-	elseif n == 6 and TX.shard then
-		return { n = 40, tint = "soft", spec = { tex = TX.shard, light = 0.5, life = many, size = FXKit.seq({ 9, 7, 2 }, 0.5), alpha = FXKit.fade(0, 0.04, 0.7), speed = NumberRange.new(90, 260), drag = 1.4, spin = NumberRange.new(-240, 240) } }
-	elseif n == 7 and TX.nebula then
-		return { n = 12, tint = "soft", spec = { tex = TX.nebula, light = 0.8, life = NumberRange.new(1.2, 2), size = FXKit.seqT({ 0, 30, 1, 100 }), alpha = FXKit.fade(0.35, 0.15, 0.4), speed = NumberRange.new(30, 90), drag = 1.2, spin = NumberRange.new(-40, 40) } }
-	elseif TX.feather then
-		return { n = 34, tint = if n == 8 then "flat" else "soft", spec = { tex = TX.feather, light = 0.3, life = NumberRange.new(1.1, 2.1), size = FXKit.seq({ 7, 9, 6 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(50, 170), drag = 1.7, accel = V(0, -14, 0), spin = NumberRange.new(-160, 160) } }
-	end
-	return nil
+-- the down a burst throws about
+local function down()
+	return if TX.feather then { n = 34, tint = "soft", spec = { tex = TX.feather, light = 0.3, life = NumberRange.new(1.1, 2.1), size = FXKit.seq({ 7, 9, 6 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(50, 170), drag = 1.7, accel = V(0, -14, 0),
+		spin = NumberRange.new(-160, 160) } } else nil
 end
 
--- the seconds of a film: whole, or its short cut, with an evolution or without. His pose changes with the cuts at press and hero and is
+-- the seconds of a film: whole, or its short cut. His pose changes with the cuts at press and hero and is
 -- set a frame ahead of them: they lie half way between two frames of a 60 Hz screen, so it is always the same frame
-local function clock(short, evolves)
+local function clock(short)
 	local K = if short then { walk = 0, light = 0, press = 0, sink = 0.02, hush = 0.1, beat = 0.34, ride = 0.86, gong = 1.62, wings = 1.92 }
 		else { walk = 0, light = 1.9, press = 3.058, sink = 3.42, hush = 3.98, beat = 4.42, ride = 5.12, gong = 6.3, wings = 6.72 }
-	K.open = K.wings + 0.24 -- the light is in the wings: they fly open and grow, or
-	K.close = if evolves then K.open + 1.3 else K.open -- close round him, glow and hold their breath
-	K.burst = if evolves then K.close + 0.62 else K.open + 0.12
-	K.hero = K.burst + (if short then 0.895 elseif evolves then 1.9 else 1.595)
+	K.open = K.wings + 0.24 -- the light is in the wings: they fly open and grow
+	K.burst = K.open + 0.12
+	K.hero = K.burst + (if short then 0.895 else 1.595)
 	K.Length = K.hero + (if short then 0.9 else 1.6)
 	return K
 end
 
--- the faces of a section's sky: the stage keeps them to itself, so it puts that sky up for a moment, behind the closed cloud
-local function loadSky(n, back)
-	Sets.Look({ Sky = n })
-	local sky, ids = Lighting:FindFirstChild("FilmSky"), {}
-	for _, f in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
-		table.insert(ids, sky and sky["Skybox" .. f] or nil)
-	end
-	Sets.Look({ Sky = back })
-	task.spawn(FXKit.load, ids)
-end
-
-function Tree.Film(w)
-	local S, me, FX, d, short = w.Set, w.Me, w.FX, w.Data, w.Short
+-- what every film here begins with: who buys what, and the set as it stood before
+local function begin(w)
+	local S, d = w.Set, w.Data
 	S.w = w
-	local key = if BOUGHS[d.Key] then d.Key else "Income"
-	local from = math.clamp(tonumber(d.From) or 0, 0, 1)
-	local to = math.clamp(tonumber(d.To) or from + 1 / 49, from, 1)
-	local old, new = Wings.LookAt(from), Wings.LookAt(to)
-	local evolves = new > old
-	local K = clock(short, evolves)
-	local bough = S.bough[key]
-	local light, full, deep = bough.Colors[1], bough.Colors[2], bough.Colors[3]
-	local W0, W1 = WORLDS[old], WORLDS[new]
-	local aura = Wings.LOOKS[new].Aura
-	w.K, w.bough, w.key, w.from, w.to, w.evolves, w.look0, w.look1 = K, bough, key, from, to, evolves, old, new
-	w.grown, w.shone, w.tone, w.lit, w.pulse, w.world, w.fire, w.skid, w.risen, w.lean = false, not evolves, -1, -1, 0, old, false, K.beat + 0.2, 0, 0
-	w.flame = FX.Fire(1, { Size = 5.5, Color = light:Lerp(full, 0.7), Wake = 0.7 })
-	w.wide = Wings.Size(Wings.LOOKS[new], to, HALF) * Wings.Reach(Wings.LOOKS[new]) * UNIT -- studs from the trunk to a wing's tip at the end
-	w.shut = math.clamp(315 / (Wings.Size(Wings.LOOKS[old], Wings.STEPS[old], HALF) * Wings.Reach(Wings.LOOKS[old]) * UNIT), 0.5, BIG) -- how big they are once they have closed: small enough that the lens has whole feathers before it
-	w.ran = false
-	w.far = math.clamp(w.wide * BIG * 0.86, 240, 470) -- how far the blast carries the lens: the bigger they are, the farther
-	w.air = V(0, 14, w.far - 40) -- where his own wings have caught him
+	w.key = if BOUGHS[d.Key] then d.Key else "Income"
+	if RunService:IsStudio() then -- the test stage (tools/film_lab.py): tree_v2 is the group Wings, tree_v3 and _v4 are Pets
+		w.key = ({ false, "Training", "Luck", "Bag" })[Players.LocalPlayer:GetAttribute("QAFilmWay")] or w.key
+	end
+	w.group = BOUGHS[w.key][1]
+	w.from = math.clamp(tonumber(d.From) or 0, 0, 1)
+	w.to = math.clamp(tonumber(d.To) or w.from + 1 / 49, w.from, 1)
+	w.look0, w.look1, w.bough = Wings.LookAt(w.from), Wings.LookAt(w.to), S.bough[w.key]
+	w.world, w.tone, w.lit, w.pulse, w.fire, w.lean = w.look0, -1, -1, 0, false, 0
+	local light, full, deep = w.bough.Colors[1], w.bough.Colors[2], w.bough.Colors[3]
+	w.flame = w.FX.Fire(1, { Size = 5.5, Color = light:Lerp(full, 0.7), Wake = 0.7 })
+	w.wide = Wings.Size(Wings.LOOKS[w.look1], w.to, HALF) * Wings.Reach(Wings.LOOKS[w.look1]) * UNIT -- studs from the trunk to a wing's tip at the end
+	w.far = math.clamp(w.wide * BIG * 0.86, 240, 470) -- where the lens has them whole: the bigger they are, the farther
 	for n in S.crumbs do
 		S.Rise(n, 0)
 	end
-	if evolves then
-		S.Rise(new, 0)
-	end
-	S.Rise(old, 1)
-	Sets.Paint(S.ground, W0.Ground)
-	S.smallIcon.Texture = UITheme.image(ShopConfig.LadderByKey[key].Icon) or ""
+	S.Rise(w.look0, 1)
+	Sets.Paint(S.ground, WORLDS[w.look0].Ground)
+	S.smallIcon.Texture = UITheme.image(ShopConfig.LadderByKey[w.key].Icon) or ""
 	Sets.Paint(S.smallFace, full)
 	for _, e in S.bough do
 		Sets.Paint(e.face, e.Colors[2]:Lerp(e.Colors[3], 0.25))
 		Sets.Paint(e.thread, e.Colors[2]:Lerp(BLACK, 0.25))
 	end
-	for i, p in bough.thread do
-		p.Color = deep
-	end
+	Sets.Paint(w.bough.thread, deep)
 	for i = 1, 4 do
 		Sets.Paint(S.vein[i], EMBER)
 	end
-	-- by its last level a look wears most of the next one's feathers: the film shows it as it was, or the change would hardly be seen
-	S.wings.Rig.Set(if evolves then Wings.STEPS[old] else from)
+	-- by its last level a look wears most of the next one's feathers: a next look's film shows it as it was, or the change would hardly be seen
+	S.wings.Rig.Set(if w.look1 > w.look0 then Wings.STEPS[w.look0] else w.from)
 	S.wings.Hang()
-	S.wings.soon.Image = UITheme.image("tree_wings_" .. new) or ""
+	S.wings.soon.Image = UITheme.image("tree_wings_" .. w.look1) or ""
 	S.wings.burst = nil
 	S.wings.Hot(0, WHITE)
+end
+
+function Tree.Film(w)
+	begin(w)
+	local looks = (w.look1 > w.look0 or w.group ~= "Pens") and Client.Cine:FindFirstChild("SetsTreeLooks") -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+	if looks then
+		w.Look = require(looks).Film(w, Tree.Kit)
+		return w.Look.Film
+	end
+	local S, me, FX, short, look = w.Set, w.Me, w.FX, w.Short, w.look1
+	local K = clock(short)
+	local bough = w.bough
+	local light, full = bough.Colors[1], bough.Colors[2]
+	local W0 = WORLDS[look]
+	local aura = Wings.LOOKS[look].Aura
+	w.K, w.grown, w.skid = K, false, K.beat + 0.2
+	w.air = V(0, 14, w.far - 40) -- where his own wings have caught him
 
 	local cues, shots = {}, {}
-	local colour = { Tint = W0.Tint, Contrast = 0.12, Saturation = 0.12, In = 0.3 } -- the colour of the wings' long shot: the burst turns it to the new world's
 	local function shot(o)
 		table.insert(shots, o)
 	end
@@ -517,21 +501,21 @@ function Tree.Film(w)
 	local function gale(t, color) -- the gust of the wings: over the meadow at him and the lens, and down on the cloud sea
 		cue(t, { Do = function()
 			FX.Dust({ At = w.P(0, 3, 40), N = 16, R = 20, Out = 60, S0 = 3, S1 = 11, Life = 1.2, Color = WHITE:Lerp(color, 0.4), Alpha = 0.6, Dir = V(0, 0.1, 1), Spread = 0.7 })
-			FX.Puffs({ At = w.P(0, -60, 0), N = if w.Calm then 3 else 5, R = 130, Out = 300, S0 = 0.5, S1 = 1.8, Life = 1.2, Color = W1.Cloud, Flat = true }) -- 750 triangles each, in the widest picture
+			FX.Puffs({ At = w.P(0, -60, 0), N = if w.Calm then 3 else 5, R = 130, Out = 300, S0 = 0.5, S1 = 1.8, Life = 1.2, Color = W0.Cloud, Flat = true }) -- 750 triangles each, in the widest picture
 			for side = -1, 1, 2 do -- torn cloud beside the way he is blown
-				FX.Puffs({ At = w.P(side * 62, -14, 170), N = 1, R = 20, Vel = V(side * 14, 6, 120), S0 = 0.25, S1 = 0.6, Life = 1.3, Color = W1.Cloud, Alpha = 0.3 })
+				FX.Puffs({ At = w.P(side * 62, -14, 170), N = 1, R = 20, Vel = V(side * 14, 6, 120), S0 = 0.25, S1 = 0.6, Life = 1.3, Color = W0.Cloud, Alpha = 0.3 })
 			end
 		end })
 	end
-	local function turn(n, secs, o) -- the light of world n, a share of it
-		local L = table.clone(WORLDS[n].Light)
-		L.Brightness, L.ExposureCompensation = L.Brightness * (o or 1), L.ExposureCompensation - 0.5 * (1 - (o or 1))
+	local function dim(secs, o) -- the light of this world, a share of it
+		local L = table.clone(W0.Light)
+		L.Brightness, L.ExposureCompensation = L.Brightness * o, L.ExposureCompensation - 0.5 * (1 - o)
 		Sets.Look({ Light = L }, secs)
 	end
 
 	------------------------------------------------ what happens
-	sound(0, if old == 4 then "BedStorm" elseif old == 5 then "BedForge" elseif old == 7 then "BedVoid" else "BedSky")
-	sound(0, if evolves then (if new >= 6 then "CueLegendary" else "CueEpic") else "CueWonder", { Land = K.burst })
+	sound(0, if look == 4 then "BedStorm" elseif look == 5 then "BedForge" elseif look == 7 then "BedVoid" else "BedSky")
+	sound(0, "CueWonder", { Land = K.burst })
 	if not short then
 		sound(0.1, "WhooshBig", { Volume = 0.6, Land = 0.45 })
 		sound(0.55, "WhooshBy", { Land = 0.3 })
@@ -553,11 +537,11 @@ function Tree.Film(w)
 	end })
 	sound(K.hush, "Hush", { For = K.beat - K.hush, To = 0.03 })
 	cue(K.hush - 0.05, { Do = function()
-		turn(old, 0.3, 0.55)
+		dim(0.3, 0.55)
 	end })
 	cue(K.beat, { Sfx = "HitBoom", Shake = { 1.7, 0.6 }, Do = function()
 		w.pulse = 1.5
-		turn(old, 0.16, 1)
+		dim(0.16, 1)
 		w.Flash(rgb(255, 170, 60), 0.1)
 		FX.Ring({ At = w.P(0, 0.5, 2), R0 = 22, R1 = 170, Sec = 0.85, H = 9, Color = GOLD:Lerp(full, 0.35) }) -- over the meadow
 		FX.Burst("TreeBeat", function()
@@ -583,89 +567,30 @@ function Tree.Film(w)
 	sound(K.gong, "HitMetal", { Volume = 0.7 })
 	sound(K.gong + 0.02, "CrystalRing", { Volume = 0.6 })
 	sound(K.wings, "WhooshBy", { Land = 0.24 })
-	if evolves then
-		-- they rear back, sweep round everything and close; what is loose is drawn in with them
-		sound(K.open, "ClothRush", { Volume = 0.8 })
-		sound(K.open + 0.1, "RiserShort", { Land = K.close + 0.12 - K.open - 0.1 })
-		sound(K.open + 0.35, "WhooshLow", { Volume = 0.9 })
-		sound(K.open + 0.55, "WhooshBig", { Land = 0.5 })
-		cue(K.open + 0.3, { Do = function()
-			turn(old, 0.8, 0.45)
-			FX.Stream({ From = function()
-				return w.P(0, 26, 170)
-			end, To = function()
-				return w.P(0, 30, 14)
-			end, R = 74, N = 34, Sec = 0.75, Over = 0.75, Arc = 26, Size = { 0.5, 1.6 }, Colors = { aura, WHITE, aura:Lerp(GOLD, 0.4) }, Glow = true })
-		end })
-		cue(K.open + 0.62, { Do = function()
-			FX.Dust({ At = w.P(0, 2, 112), N = 14, R = 16, Out = 44, S0 = 2, S1 = 7, Life = 0.9, Color = WHITE, Alpha = 0.55, Dir = V(0, 0.12, -1), Spread = 0.5 })
-		end })
-		cue(K.close, { Sfx = "WingSlam", Shake = { 1.2, 0.4 }, Do = function()
-			w.Flash(aura, 0.14)
-			FX.Burst("TreeShut", function()
-				return FXKit.layers(R.twinkles(30), R.embers(50, 40))
-			end, w.P(0, 30, 30), aura, 1)
-		end })
-		sound(K.close, "HitSub", { Volume = 0.8 })
-		sound(K.close + 0.14, "Hush", { For = K.burst - K.close - 0.14, To = 0.03 })
-		sound(K.close + 0.26, "Heartbeat", { Volume = 0.45, Pitch = 0.55 }) -- soft: louder, it filled the silence it is heard in
-	else
-		sound(K.burst - 0.24, "Hush", { For = 0.22, To = 0.12 }) -- the air is drawn in before they throw themselves open
-	end
-	cue(K.burst, { Sfx = if evolves then "HitBraam" else "HitBoom", Opts = { Volume = if evolves then 0.8 else 0.6 }, Shake = { if evolves then 2.4 else 1.3, 0.9 }, Do = function()
-		w.pulse, colour.Tint = 1.2, W1.Tint
-		w.Flash((if evolves then aura else light):Lerp(WHITE, if evolves then 0.4 else 0.65), if evolves then 0.3 else 0.18)
+	sound(K.burst - 0.24, "Hush", { For = 0.22, To = 0.12 }) -- the air is drawn in before they throw themselves open
+	cue(K.burst, { Sfx = "HitBoom", Opts = { Volume = 0.6 }, Shake = { 1.3, 0.9 }, Do = function()
+		w.pulse = 1.2
+		w.Flash(light:Lerp(WHITE, 0.65), 0.18)
 		local root = w.Space * (HUB + V(0, 60, BACK + 12))
-		if evolves then
-			S.wings.burst = { t = 0, secs = 1.6, color = aura }
-			FX.Burst("TreeEvolve" .. new, function()
-				return FXKit.layers(R.twinkles(30), R.embers(60, 220), element(new))
-			end, root, aura, 1)
-			FX.Chunks({ At = root, N = 34, R = 30, Dir = V(0, 0.35, 1), Spread = 1.3, Speed = 190, Size = { 2, 7 }, Life = 2, G = 50, Colors = { aura, aura:Lerp(WHITE, 0.4), aura:Lerp(GOLD, 0.4) }, Glow = true, Cool = aura })
-			-- the old ones fly to pieces all round the lens; it is blown back through them, and those before it overtake it
-			local was, hot = Wings.LOOKS[old].Aura, W0.Heat
-			for side = -1, 1, 2 do
-				FX.Burst("TreeTorn" .. old .. side, function()
-					return FXKit.layers(torn(old, 14), torn(old, 26, true), lines(12))
-				end, w.Space * CF(side * 34, 32, 62), was:Lerp(hot, 0.5), 1)
-			end
-			FX.Chunks({ At = w.P(0, 26, 92), N = 34, R = 52, Dir = V(0, 0.1, 1), Spread = 0.4, Speed = 680, Size = { 1.2, 4 }, Life = 1.6, G = 24, Colors = { hot, hot:Lerp(was, 0.4), hot:Lerp(BLACK, 0.2) }, Near = 6 })
-		else
-			S.wings.burst = { t = 0, secs = 1, color = light }
-			FX.Burst("TreeGrow", function()
-				return FXKit.layers(R.twinkles(24), R.embers(36, 160), element(1))
-			end, root, light, 1)
-			for side = -1, 1, 2 do -- and down flies out of them, over him and past the lens
-				FX.Burst("TreeDown" .. new .. side, function()
-					return FXKit.layers(torn(new, 8), torn(new, 16, true), lines(7))
-				end, w.Space * CF(side * 34, 32, 58), full, 1) -- in the upgrade's colour: white down is lost before white wings
-			end
-			FX.Chunks({ At = w.P(0, 22, 90), N = 26, R = 48, Dir = V(0, 0.1, 1), Spread = 0.4, Speed = 640, Size = { 1, 3.4 }, Life = 1.4, G = 24, Colors = { light, full, full:Lerp(light, 0.5) }, Near = 5 })
+		S.wings.burst = { t = 0, secs = 1, color = light }
+		FX.Burst("TreeGrow", function()
+			return FXKit.layers(R.twinkles(24), R.embers(36, 160), down())
+		end, root, light, 1)
+		for side = -1, 1, 2 do -- and down flies out of them, over him and past the lens
+			FX.Burst("TreeDown" .. look .. side, function()
+				return FXKit.layers(torn(look, 8), torn(look, 16, true), lines(7))
+			end, w.Space * CF(side * 34, 32, 58), full, 1) -- in the upgrade's colour: white down is lost before white wings
 		end
+		FX.Chunks({ At = w.P(0, 22, 90), N = 26, R = 48, Dir = V(0, 0.1, 1), Spread = 0.4, Speed = 640, Size = { 1, 3.4 }, Life = 1.4, G = 24, Colors = { light, full, full:Lerp(light, 0.5) }, Near = 5 })
 	end })
-	gale(K.burst, if evolves then aura else light:Lerp(WHITE, 0.5))
+	gale(K.burst, light:Lerp(WHITE, 0.5))
 	sound(K.burst, "WingUnfurl")
-	sound(K.burst + 0.02, "ChoirHit", { Volume = if evolves then 1 else 0.6 })
+	sound(K.burst + 0.02, "ChoirHit", { Volume = 0.6 })
 	sound(K.burst + 0.1, "WhooshLow")
-	if evolves then
-		sound(K.burst, "HitBoom")
-		sound(K.burst + 0.02, if new == 4 then "HitThunder1" elseif new == 5 then "FireWings" elseif new == 6 then "HitGlass" else "HitMagic")
-		sound(K.burst + 0.3, "StoneRise", { Volume = 0.5 })
-		if new == 4 then
-			sound(K.burst + 1, "HitThunder2", { Volume = 0.6 })
-		end
-	end
-	if evolves then -- and what the new ones are made of follows the lens out over the clouds
-		cue(K.burst + 0.28, { Do = function()
-			FX.Burst("TreeRush" .. new, function()
-				return FXKit.layers(torn(new, 12), torn(new, 20, true), lines(14))
-			end, w.Space * CF(0, 40, 150), aura, 1)
-		end })
-	end
 	-- his own wings catch him in the air
 	cue(K.burst + 0.62, { Sfx = "WingFlapBig", Do = function()
 		me:Flap(1.5)
-		FX.Dust({ At = me.Root.Position + V(0, -1, 2), N = 10, R = 3, Out = 26, S0 = 1.5, S1 = 5, Life = 0.7, Color = W1.Cloud, Alpha = 0.5 })
+		FX.Dust({ At = me.Root.Position + V(0, -1, 2), N = 10, R = 3, Out = 26, S0 = 1.5, S1 = 5, Life = 0.7, Color = W0.Cloud, Alpha = 0.5 })
 	end })
 	cue(K.burst + 1.05, { Do = function()
 		me:Mode("hover")
@@ -713,16 +638,12 @@ function Tree.Film(w)
 		local u = ride()
 		return (w.Space * (bough.At(math.min(u + 0.09, 1)))):Lerp(ends, smooth(span(u, 0.55, 0.9)))
 	end })
-	-- 6: the wings, from low behind him: the lens is drawn in with everything else as they close, and blown out over the cloud sea
-	-- with him as they open
-	local function drawn(T)
-		return if evolves then smooth(span(T, K.wings, K.close)) else 1
-	end
+	-- 6: the wings, from low behind him: the lens is blown out over the cloud sea with him as they open
 	local function blown(T)
 		return 1 - (1 - span(T, K.burst, K.burst + 1.15)) ^ 2.3
 	end
 	function w.Lens(T) -- set space: he flies before it
-		return V(10, 13, 158):Lerp(V(4, 2.7, 111), drawn(T)):Lerp(V(7, 10, w.far), blown(T))
+		return V(4, 2.7, 111):Lerp(V(7, 10, w.far), blown(T))
 	end
 	local function lens()
 		return w.Space * w.Lens(w.Film.T)
@@ -731,10 +652,10 @@ function Tree.Film(w)
 	local function gaze()
 		return w.Space * V(0, 32, -30):Lerp(whole, blown(w.Film.T))
 	end
-	shot({ At = K.wings, Cam = if w.Calm then V(7, 10, w.far) else lens, Look = if w.Calm then whole else gaze, Mm = { 22, 17 }, Hand = 0.4, Ease = "InOut", Grade = colour })
+	shot({ At = K.wings, Cam = if w.Calm then V(7, 10, w.far) else lens, Look = if w.Calm then whole else gaze, Mm = { 22, 17 }, Hand = 0.4, Ease = "InOut", Grade = { Tint = W0.Tint, Contrast = 0.12, Saturation = 0.12, In = 0.3 } })
 	-- 7: low before him: they stand at his back as if they were his
 	local at = w.air
-	shot({ At = K.hero, Cam = { at + V(1.2, 1.1, 8), at + V(0, 0.9, 12) }, Look = { at + V(0, 4.2, 0), at + V(0, 7, 0) }, Mm = { 25, 17 }, Hand = 0.25, Ease = "Out", Grade = { Tint = W1.Tint, Contrast = 0.08, Saturation = 0.12, In = 0.15 } })
+	shot({ At = K.hero, Cam = { at + V(1.2, 1.1, 8), at + V(0, 0.9, 12) }, Look = { at + V(0, 4.2, 0), at + V(0, 7, 0) }, Mm = { 25, 17 }, Hand = 0.25, Ease = "Out", Grade = { Tint = W0.Tint, Contrast = 0.08, Saturation = 0.12, In = 0.15 } })
 
 	------------------------------------------------ him
 	local track = {}
@@ -750,10 +671,6 @@ function Tree.Film(w)
 	end
 	table.insert(track, { K.beat, "treeSlide", 0.07 })
 	table.insert(track, { K.wings - 0.1, "treeAwe", 0.01 })
-	if evolves then
-		table.insert(track, { K.open + 0.5, "treeSlide", 0.3 }) -- against the pull
-		table.insert(track, { K.close + 0.08, "treeAwe", 0.3 })
-	end
 	table.insert(track, { K.burst + 0.02, "treeBlown", 0.1 })
 	table.insert(track, { K.burst + 0.6, "treeHover", 0.35 })
 	table.insert(track, { K.hero, "treeGather", 0.01, Cut = true })
@@ -761,13 +678,9 @@ function Tree.Film(w)
 
 	return {
 		Length = K.Length, Settle = K.hero + 0.75, Shots = shots, Cues = cues, Track = track,
-		Slow = if evolves then { { At = K.burst + 0.05, Speed = 0.2, For = 1, In = 0.05, Out = 0.25 } } else nil,
 		Look = { Sky = W0.Sky, Turn = 0, Haze = W0.Cloud, Cloud = GOLD:Lerp(WHITE, 0.55), Light = W0.Light },
 		Start = function()
-			FX.Air(air(old))
-			if evolves then
-				loadSky(W1.Sky, W0.Sky)
-			end
+			FX.Air(air(look))
 			me:Mode("idle")
 		end,
 	}
@@ -832,49 +745,30 @@ function Tree.Leave(_, cam0, fov0, veil, cloud)
 	}
 end
 
-local STILL = { Neck = Vector3.zero, Waist = Vector3.zero } -- what the slide shakes
-
-function Tree.Step(w, film, dt)
-	local S, me, K, T, B = w.Set, w.Me, w.K, film.T, w.bough
-	local light, full = B.Colors[1], B.Colors[2]
-	local late = T > K.hero + 0.5 -- a skip lands behind everything
-
-	---- the world goes over with the burst
-	if w.evolves and w.world ~= w.look1 and T >= K.burst then
-		w.world = w.look1
-		local W = WORLDS[w.look1]
-		Sets.Look({ Sky = W.Sky, Turn = 0, Haze = W.Cloud }, 0)
-		Sets.Look({ Light = W.Light }, 0.5)
-		w.FX.Air(air(w.look1))
-		Sets.Paint(S.ground, W.Ground)
-		S.Rise(w.look0, 0)
-	end
-	if w.evolves and w.risen < 1 and T >= K.burst then -- its landmarks come up out of the cloud sea
-		w.risen = if w.Calm or late then 1 else span(T, K.burst, K.burst + 1.5)
-		S.Rise(w.look1, w.risen)
-	end
-	local tone = if w.evolves then math.floor(24 * smooth(span(T, K.burst, K.burst + 0.5)) + 0.5) / 24 else 1
+-- The pieces of a frame that every film here has. w.K: the seconds, of them sink (the light is in the heart), hush, beat (it knocks once),
+-- ride (the light sets out along the bough), gong (it has reached the medal), open (it is in the wings)
+local function clouds(w, look0, look1, share) -- clouds, bands and the dark behind the wings in the colours of one world or on the way to the next
+	local S, tone = w.Set, math.floor(24 * share + 0.5) / 24
 	if tone ~= w.tone then
 		w.tone = tone
-		local a, b = WORLDS[w.look0], WORLDS[w.look1]
+		local a, b = WORLDS[look0], WORLDS[look1]
 		local c = a.Cloud:Lerp(b.Cloud, tone)
 		Sets.Paint(S.clouds, c)
 		S.high.Set(c:Lerp(WHITE, 0.3), 0.5)
 		S.low.Set(c, 0.6)
 		S.dusk = a.Dusk:Lerp(b.Dusk, tone)
-		S.curtain.Set(Wings.LOOKS[w.look0].Aura:Lerp(Wings.LOOKS[w.look1].Aura, tone), 0.34)
+		S.curtain.Set(Wings.LOOKS[look0].Aura:Lerp(Wings.LOOKS[look1].Aura, tone), 0.34)
 	end
-
-	S.meadow.Transparency = if T > K.burst + 0.45 then 1 else 0 -- too far off to be seen, and 1600 triangles less in the widest picture
-
-	---- the heart: two soft knocks a beat; before the big one it draws in on itself
+end
+-- two soft knocks a beat; before the big one it draws in on itself. Returns its size and how much it holds its breath
+local function heart(w, T, dt)
+	local S, K, light = w.Set, w.K, w.bough.Colors[1]
 	w.pulse = math.max(0, w.pulse - dt * 2.6)
 	local hush = smooth(span(T, K.hush, K.beat)) * (if T < K.beat then 1 else 0)
 	local k = 1 + 0.018 * math.sin(T * 2.2) + 0.085 * w.pulse * math.sin(math.min(w.pulse, 1) * math.pi * 0.5) - 0.07 * hush
 	if T >= K.beat then
 		k += 0.17 * dying(T, K.beat, 5.5) * math.cos((T - K.beat) * 15)
 	end
-	S.heart.Set(CF(HUB.X, HUB.Y + 22 * (k - 1), HUB.Z), k)
 	-- the light climbs its veins
 	for i = 1, 4 do
 		local on = span(T, K.sink + 0.1 * i, K.sink + 0.1 * i + 0.12)
@@ -885,19 +779,31 @@ function Tree.Step(w, film, dt)
 	-- by day it needs little light of its own: more, and its faces run together to one yellow
 	S.glow.Brightness = (2.3 - WORLDS[w.world].Light.Brightness) * (1 + 0.5 * w.pulse) * (1 - 0.7 * hush)
 	S.glow.Parent.Position = w.P(0, 24, 32)
-
-	---- the medals sway in the wind; the bought one is struck
-	for key, e in S.bough do
+	return k, hush
+end
+-- the medals sway in the wind; the bought one is struck
+local function medals(w, T)
+	local K, B = w.K, w.bough
+	for key, e in w.Set.bough do
 		local a = 0.035 * math.sin(T * 1.3 + #key)
 		if e == B then
 			a += 0.62 * dying(T, K.gong, 1.5) * math.sin((T - K.gong) * 9)
 		end
 		e.medal:PivotTo(w.Space * CF(e.End) * CFrame.Angles(-a, 0, 0.6 * a))
 	end
-	local rung = dying(T, K.gong, 2.2)
-	Sets.Paint(B.face, B.Colors[2]:Lerp(B.Colors[3], 0.25 * (1 - span(T, K.gong, K.gong + 0.05))):Lerp(light, 0.8 * rung))
-
-	---- the upgrade's light: over his hand, in the heart, along the bough, into the wings
+	Sets.Paint(B.face, B.Colors[2]:Lerp(B.Colors[3], 0.25 * (1 - span(T, K.gong, K.gong + 0.05))):Lerp(B.Colors[1], 0.8 * dying(T, K.gong, 2.2)))
+end
+-- the thread in the rope burns behind the light, which has come `d` studs along it; back: from the medal down to the heart
+local function thread(B, d, back)
+	for i, t in B.thread do
+		local a = if back then B.Long - i * 42 else (i - 1) * 42
+		t.Color = B.Colors[3]:Lerp(B.Colors[1], span(d, a, a + 24)):Lerp(WHITE, 0.4 * math.exp(-(((d - a) / 42 - 0.5) ^ 2) * 2))
+	end
+end
+-- the upgrade's light: over his hand, in the heart, along the bough, into the wings. After that (nothing returned) it goes where the film wants it
+local function carry(w, T, hush)
+	local S, me, K, B = w.Set, w.Me, w.K, w.bough
+	local light = B.Colors[1]
 	local lamp, power = nil, 0
 	local fire = w.fire
 	if T < K.sink then
@@ -913,25 +819,18 @@ function Tree.Step(w, film, dt)
 		lamp, power = w.Space * p, 0.25 + 1.15 * smooth(span(u, 0.1, 0.38)) -- it starts on the heart's shoulder
 		w.flame.Set(lamp, true, way)
 		fire = true
-		-- the thread in the rope burns behind it
-		local n = #B.thread
-		for i, t in B.thread do
-			t.Color = B.Colors[3]:Lerp(light, span(u * B.Long, (i - 1) * 42, (i - 1) * 42 + 24)):Lerp(WHITE, 0.4 * math.exp(-(((u * B.Long) / 42 - i + 0.5) ^ 2) * 2))
-		end
-		w.lit = n
+		thread(B, u * B.Long)
+		w.lit = #B.thread
 	elseif T < K.open then
 		local u = span(T, K.gong + 0.3, K.open)
 		local a, b = B.End + V(0, -20, 10), HUB + V(0, 6, BACK + 6)
 		local p = a:Lerp(b, u) + V(0, 46 * math.sin(math.pi * u), 26 * math.sin(math.pi * u))
-		lamp, power = w.Space * p, 1.4 * (if u > 0 then 1 else rung)
+		lamp, power = w.Space * p, 1.4 * (if u > 0 then 1 else dying(T, K.gong, 2.2))
 		w.flame.Set(lamp, u > 0 and u < 1, (b - a).Unit)
 		fire = true
-	else
-		if w.fire then
-			w.flame.Set(w.Space * HUB, false)
-			fire = false
-		end
-		lamp, power = me.Root.Position + V(1.5, 5, if T < K.hero then -7 else 8), 1.5 * dying(T, K.burst, 1) + (if T < K.hero then 0 else 0.9)
+	elseif w.fire then
+		w.flame.Set(w.Space * HUB, false)
+		fire = false
 	end
 	w.fire = fire
 	if T >= K.gong and w.lit ~= 0 then
@@ -940,61 +839,25 @@ function Tree.Step(w, film, dt)
 			t.Color = light
 		end
 	end
-	S.lamp.Color = Sets.Warm(if T >= K.hero then GOLD:Lerp(WHITE, 0.5) else full:Lerp(WHITE, 0.2))
-	S.lamp.Brightness, S.lamp.Range, S.lamp.Parent.Position = power, if T < K.sink then 12 else 46, lamp
-
-	---- the wings
-	local P = S.wings
-	if not w.grown and T >= (if w.evolves then K.burst else K.open) then
+	return lamp, power
+end
+-- a first level: from the second they open on they grow to what he owns now. late: a skip has landed behind that
+local function grow(w, T, late)
+	local rig = w.Set.wings.Rig
+	if not w.grown and T >= w.K.open then
 		w.grown = true
-		if w.evolves or late then
-			P.Rig.Set(w.to)
+		if late then
+			rig.Set(w.to)
 		else
-			P.Rig.To(w.to, light)
+			rig.To(w.to, w.bough.Colors[1])
 		end
-	elseif not w.shone and T >= K.burst + 0.75 then -- a light runs out along the new ones
-		w.shone = true
-		P.Rig.To(w.to, Wings.LOOKS[w.look1].Aura:Lerp(WHITE, 0.25))
-	elseif w.evolves and not w.ran and T >= K.close - 0.3 and T < K.burst then -- shut, a last light runs out along the old ones
-		w.ran = true
-		P.Rig.To(Wings.STEPS[w.look0], WORLDS[w.look0].Heat:Lerp(WHITE, 0.4))
-	elseif late and P.Rig.Busy() then
-		P.Rig.Finish()
+	elseif late and rig.Busy() then
+		rig.Finish()
 	end
-	P.Rig.Step(dt)
-	P.Hang()
-	local back
-	local idle = 3 * math.sin(T * 1.75) + 7 * w.pulse
-	local rest = 42 + idle -- half shut, as a bird rests
-	if T >= K.beat and T < K.wings then -- the beat wakes them: they turn to the lens, and it sees their front as it rides by
-		back = rest + (12 - rest) * smooth(span(T, K.beat, K.ride))
-	elseif T < K.open or (not w.evolves and T < K.burst) then
-		back = rest
-	elseif T < K.burst then
-		-- they rear back, sweep forward and shut, tips first; shut, they tremble
-		back = rest + 12 * smooth(span(T, K.open, K.open + 0.34))
-		back += (-63 - back) * smooth(span(T, K.open + 0.3, K.close)) ^ 1.3
-		back -= 4 * span(T, K.close, K.burst) + 0.5 * math.sin(T * 57) * span(T, K.close - 0.2, K.close + 0.2)
-	else -- wide open they stand nearly flat to the lens: swung back, their tips would be farther away and the whole pair smaller
-		local a = if w.evolves then -67 else 42
-		back = a + (2 - a) * thrown(span(T, K.burst, K.burst + (if w.evolves then 1 else 0.75))) + idle * span(T, K.burst + 0.7, K.burst + 1.3)
-		back += 24 * math.sin(math.pi * span(T, K.hero + 0.18, K.hero + 0.86) ^ 0.7) -- one slow stroke, as if he had given it
-	end
-	local hot = WORLDS[if T < K.burst then w.look0 else w.look1]
-	P.Hot(if not w.evolves then 0 elseif T < K.burst then smooth(span(T, K.close - 0.5, K.close + 0.3)) else 1 - smooth(span(T, K.burst + 0.01, K.burst + 0.22)), hot.Heat, hot.Dusk)
-	-- in the last picture he hangs in the air before them, and rises with their stroke
-	local soar = V(0, w.air.Y + 2.6 * smooth(span(T, K.hero + 0.26, K.hero + 0.95)) + 0.3 * math.sin(T * 2.1), w.air.Z)
-	if T < K.hero then
-		local k = BIG
-		if w.evolves and T > K.open and not w.Calm then
-			k += (w.shut - BIG) * (if T < K.burst then smooth(span(T, K.open + 0.2, K.close)) else (1 - span(T, K.burst, K.burst + 0.5)) ^ 3)
-		end
-		P.Stand(HUB + V(0, 0, BACK), k)
-	else -- they stand at his back, before the tree, as big in the picture as they are behind it
-		P.Stand(soar + V(0, 3.4, -22), 50 / w.wide)
-	end
-	P.Swing(if w.Calm then (if T < K.ride then 40 elseif T < K.burst then 12 else 2) else back)
-	-- the rays behind them turn slowly; a burst throws them wide
+end
+-- the rays behind the wings turn slowly; a burst throws them wide
+local function rays(w, T, dt, hush)
+	local P = w.Set.wings
 	local b = P.burst
 	local size, alpha, tint = 40, 0.26, Wings.LOOKS[w.world].Aura
 	if b then
@@ -1004,15 +867,71 @@ function Tree.Step(w, film, dt)
 			P.burst = nil
 		end
 	end
-	P.shade.ImageColor3, P.shade.ImageTransparency = S.dusk, 0.42
+	P.shade.ImageColor3, P.shade.ImageTransparency = w.Set.dusk, 0.42
 	P.rays.Size, P.rays.Rotation, P.rays.ImageTransparency, P.rays.ImageColor3 = UDim2.fromScale(size / SIDE, size / SIDE), T * 5, 1 - alpha * (1 - 0.7 * hush), tint
-
-	---- him
-	for _, k in me.Track do -- a pose shows a frame after it is set: one that comes with a cut is set, whole, the frame before
+end
+-- a pose shows a frame after it is set: one that comes with a cut is set, whole, the frame before
+local function cuts(me, T, dt)
+	for _, k in me.Track do
 		if k.Cut and T + dt >= k[1] then
 			k[1], k.Cut = T - 0.1, nil
 		end
 	end
+end
+
+-- what Cine/SetsTreeLooks works with
+Tree.Kit = { WORLDS = WORLDS, HUB = HUB, BACK = BACK, BIG = BIG, UNIT = UNIT, SIDE = SIDE, HALF = HALF, TOUCH = TOUCH, STAND = STAND, dying = dying, thrown = thrown, gold = gold, air = air, torn = torn, glints = glints, lines = lines, down = down,
+	wings = buildWings, body = body, clouds = clouds, heart = heart, medals = medals, thread = thread, carry = carry, grow = grow, rays = rays, cuts = cuts }
+
+local STILL = { Neck = Vector3.zero, Waist = Vector3.zero } -- what the slide shakes
+
+function Tree.Step(w, film, dt)
+	if w.Look then
+		return w.Look.Step(w, film, dt)
+	end
+	local S, me, K, T, B = w.Set, w.Me, w.K, film.T, w.bough
+	local light, full = B.Colors[1], B.Colors[2]
+	local late = T > K.hero + 0.5 -- a skip lands behind everything
+	clouds(w, w.look0, w.look1, 1)
+	S.meadow.Transparency = if T > K.burst + 0.45 then 1 else 0 -- too far off to be seen, and 1600 triangles less in the widest picture
+	local k, hush = heart(w, T, dt)
+	S.heart.Set(CF(HUB.X, HUB.Y + 22 * (k - 1), HUB.Z), k)
+	medals(w, T)
+	local lamp, power = carry(w, T, hush)
+	if not lamp then
+		lamp, power = me.Root.Position + V(1.5, 5, if T < K.hero then -7 else 8), 1.5 * dying(T, K.burst, 1) + (if T < K.hero then 0 else 0.9)
+	end
+	S.lamp.Color = Sets.Warm(if T >= K.hero then GOLD:Lerp(WHITE, 0.5) else full:Lerp(WHITE, 0.2))
+	S.lamp.Brightness, S.lamp.Range, S.lamp.Parent.Position = power, if T < K.sink then 12 else 46, lamp
+
+	---- the wings
+	local P = S.wings
+	grow(w, T, late)
+	P.Rig.Step(dt)
+	P.Hang()
+	local back
+	local idle = 3 * math.sin(T * 1.75) + 7 * w.pulse
+	local rest = 42 + idle -- half shut, as a bird rests
+	if T >= K.beat and T < K.wings then -- the beat wakes them: they turn to the lens, and it sees their front as it rides by
+		back = rest + (12 - rest) * smooth(span(T, K.beat, K.ride))
+	elseif T < K.burst then
+		back = rest
+	else -- wide open they stand nearly flat to the lens: swung back, their tips would be farther away and the whole pair smaller
+		back = 42 - 40 * thrown(span(T, K.burst, K.burst + 0.75)) + idle * span(T, K.burst + 0.7, K.burst + 1.3)
+		back += 24 * math.sin(math.pi * span(T, K.hero + 0.18, K.hero + 0.86) ^ 0.7) -- one slow stroke, as if he had given it
+	end
+	-- in the last picture he hangs in the air before them, and rises with their stroke
+	local soar = V(0, w.air.Y + 2.6 * smooth(span(T, K.hero + 0.26, K.hero + 0.95)) + 0.3 * math.sin(T * 2.1), w.air.Z)
+	if T < K.hero then
+		P.Stand(HUB + V(0, 0, BACK), BIG)
+	else -- they stand at his back, before the tree, as big in the picture as they are behind it
+		P.Stand(soar + V(0, 3.4, -22), 50 / w.wide)
+	end
+	P.Swing(if w.Calm then (if T < K.ride then 40 elseif T < K.burst then 12 else 2) else back)
+	rays(w, T, dt, hush)
+
+	---- him
+	cuts(me, T, dt)
 	me:ShowWings(T < K.hero) -- in the last picture he has the big ones
 	me.Flying, me.Grounded, me.Roll = false, true, 0
 	local extra = nil
@@ -1031,14 +950,13 @@ function Tree.Step(w, film, dt)
 		local p = STAND:Lerp(LAST, u)
 		local ground = if p.Z < 20 then 4 elseif p.Z < 28 then 2 else 0
 		local y = math.max(ground, 4 - 12 * u + 11 * math.sin(math.pi * math.min(u * 1.7, 1)))
-		local pull = if w.evolves then smooth(span(T, K.open + 0.45, K.close)) else 0 -- and is drawn back a little as they close
 		me.Grounded = y <= ground + 0.05
-		me.Feet = w.Space * CF(p.X, y, p.Z - 5 * pull)
-		me.Look = w.P(if w.evolves then 60 * math.sin(3 * (T - K.open)) * pull * (1 - span(T, K.close, K.close + 0.2)) else 0, if T < K.wings then 30 else 105 - 60 * pull, 0)
-		local gust = dying(T, K.beat, 1.6) + 0.7 * pull
+		me.Feet = w.Space * CF(p.X, y, p.Z)
+		me.Look = w.P(0, if T < K.wings then 30 else 105, 0)
+		local gust = dying(T, K.beat, 1.6)
 		STILL.Neck, STILL.Waist = V(0.05 * math.sin(T * 41) * gust, 0, 0), V(0, 0, 0.05 * math.sin(T * 33) * gust)
 		extra = STILL
-		if me.Grounded and T > w.skid and (T < K.beat + 0.8 or pull > 0.1 and T < K.close) then -- his heels plough the path
+		if me.Grounded and T > w.skid and T < K.beat + 0.8 then -- his heels plough the path
 			w.skid = T + 0.1
 			w.FX.Dust({ At = me.Feet.Position + V(0, 0.4, 0), N = 9, R = 1.2, Out = 22, S0 = 1.4, S1 = 5, Life = 0.9, Color = WHITE:Lerp(light, 0.1), Alpha = 0.4, Dir = V(0, 0.4, -1), Spread = 0.7 })
 			w.FX.Chunks({ At = me.Feet.Position + V(0, 0.5, 0), N = 4, R = 1, Dir = V(0, 0.8, -0.6), Spread = 0.8, Speed = 26, Size = { 0.25, 0.6 }, Life = 0.8, G = 60, Colors = { rgb(104, 204, 84), rgb(236, 226, 206) } })
@@ -1068,6 +986,12 @@ end
 -- after the bodies: the small medal turns over his open hand, then goes under it into the heart
 function Tree.Late(w, film)
 	local S, me, K, T = w.Set, w.Me, w.K, film.T
+	if w.Look then
+		w.Look.Late(w, film)
+		if w.Look.first then -- there it is not in his hand
+			return
+		end
+	end
 	if T > K.sink - 0.1 and T < K.beat and not w.Calm then -- arms are not all of one length: he steps up until his palm lies on the gold
 		local p = w.Space:PointToObjectSpace(me.Hand.Position)
 		w.lean = math.clamp(w.lean + 0.3 * (gold(p.Y) + 0.15 - p.Z), -1.5, 1.5)
@@ -1095,6 +1019,9 @@ end
 
 function Tree.Clean(w)
 	local S = w.Set
+	if w.Look then
+		w.Look.Clean(w)
+	end
 	S.wings.Rig.Finish()
 	S.wings.Hot(0, WHITE)
 	S.small.Parent = nil
@@ -1114,6 +1041,10 @@ function Tree.Install()
 	if not cine then
 		cine = require(Client:WaitForChild("Cinematics"))
 		local def = { Weight = "Scene", SkipAfter = 1, Film = Tree }
+		function def.FilmFor() -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+			local m = Client.Cine:FindFirstChild("SetsTree")
+			return if m then require(m) else Tree
+		end
 		function def.Seconds(_, full)
 			return if full then 26 else 1
 		end
@@ -1141,7 +1072,7 @@ end
 -- calls Done in the hub once everything is given back ("end", "skip"; "abort": a flight or a death took over; "drop": it could not
 -- start after all, the window is still open). False: it does not play, and Done is never called
 function Tree.Buy(d)
-	local auto = game:GetService("Players").LocalPlayer:GetAttribute("AutoTest")
+	local auto = Players.LocalPlayer:GetAttribute("AutoTest")
 	if asked or not BOUGHS[d.Key] or (type(auto) == "string" and auto ~= "") or not Sets.Ready() or Tree.Install().IsPlaying() then
 		return false
 	end
