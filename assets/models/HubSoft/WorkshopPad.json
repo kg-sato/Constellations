@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopPad",
+   "centre": [
+    0.0,
+    0.265,
+    0.0
+   ],
+   "size": [
+    2.974,
+    0.53,
+    2.974
+   ],
+   "tris": 1350,
+   "kind": "paint",
+   "shadow": true
+  }
+ ]
+}

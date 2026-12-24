@@ -892,7 +892,7 @@
  {
   "file": "icon_train_size.png",
   "name": "icon_train_size",
-  "use": "Training: Wing Size, the pair of wings on its gate (tools/art/wind_tunnel.py icons)"
+  "use": "Training: Wing Size, the pair of wings on its gate (tools/art/wind_set.py icons)"
  },
  {
   "file": "icon_train_speed.png",

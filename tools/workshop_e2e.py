@@ -450,9 +450,13 @@ def levels(a):
 
 def home(sid=None):
     """back to the hub through the after-fall scene (ReturnToHub settles it), ready for the next launch"""
-    return run(LP + "task.wait(2) RS.Remotes.HubAction:FireServer('ReturnToHub', nil) local t = os.clock() "
-               "while p:GetAttribute('ActiveState') ~= 'Hub' and os.clock() - t < 25 do task.wait(0.25) end task.wait(2) "
-               "return tostring(p:GetAttribute('ActiveState'))", "Client", sid).strip()[-12:]
+    out = run(LP + "task.wait(2) RS.Remotes.HubAction:FireServer('ReturnToHub', nil) local t = os.clock() "
+              "while p:GetAttribute('ActiveState') ~= 'Hub' and os.clock() - t < 25 do task.wait(0.25) end task.wait(2) "
+              "return tostring(p:GetAttribute('ActiveState'))", "Client", sid).strip()[-12:]
+    # Studio's run-code tool ends a call by putting CameraType back to what it was when the call began: here the flight's
+    run("task.delay(0.5, function() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom end) return 1", "Client", sid)
+    time.sleep(1.2)  # the next call may only begin once it is set
+    return out
 
 
 def idle(sid=None):
@@ -584,7 +588,7 @@ def solo():
 
         # --- each stat through the screen: its first level plays the upgrade film with its sounds. Wing Size from the
         # pad's Upgrade prompt (review I1), the other two on the spot through the QA seam
-        beat_sfx = {"WingSize": ["HitMetal", "HitBoom", "WingGrow"], "TopSpeed": ["ChainRattle", "SpeedRush"], "Glide": ["TimeStop", "GlideShimmer"]}
+        beat_sfx = {"WingSize": ["HitBoom", "WingGrow", "WingUnfurl"], "TopSpeed": ["HitBoom", "SpeedRush"], "Glide": ["TimeStop", "GlideShimmer"]}
         rep["beats"] = {}
 
         def buy_beat(i, stat, where):

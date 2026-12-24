@@ -1,9 +1,9 @@
 --!nocheck
 -- Cine/WorkshopFilm (2026-12-21, docs/FILM_PLAN.md row 7): a Workshop upgrade as a short action film at the player's own
--- Workshop, with the whole hub as the set. The Workshop is a gate of two great wings over a fan, a string of bright wind between
--- their tips (2026-12-23, owner: "a new model for where you begin training / the current bar. Remake that whole thing"). The look
--- the pen shows (Start, Halfway, Maxed) comes apart into its pieces (tools/art/hub_workshop.py -- film) and works on the player,
--- whom the fan's wind holds up in it.
+-- Workshop, with the whole hub as the set. The Workshop is a gate of wind: a ring of stones with two great wings on its shoulders
+-- (2026-12-23, owner: "The models for the training still arent the best, try and rework them"). The whirl that fills it in the hub
+-- is drawn out to a string of bright wind across the ring. The look the pen shows (Start, Halfway, Maxed) comes apart into its
+-- pieces (tools/art/hub_portal.py) and works on the player, whom the wind holds up in the ring.
 --   Wing Size   the gate's wings beat, every beat drinks some daylight and sends it down the string into him; dark, silence;
 --               his wings burst open as giants of light, as wide as the pen, and come down to the size he won
 --   Top Speed   the wind sets him on the string, which is drawn back like a bow's, notch by notch, and shoots him: past the lens, a
@@ -158,7 +158,6 @@ end
 
 ------------------------------------------------------------------------------------------------ the gate
 
-local QUILL = { WorkshopHalfway = { 58, 30, 4 }, WorkshopMaxed = { 62, 40, 18, -4 } } -- how many degrees up each feather points as it is built (hub_workshop.py)
 local BAR = 14 -- the string's pieces while it bends
 local SAG, THICK = 0.3, 0.5 -- as it hangs in the model: its middle under its ends, studs, and how thick it is
 
@@ -185,15 +184,17 @@ local function propOf(k)
 end
 
 -- the Workshop in look k, in pieces, standing at S. What a film sets before Draw:
---   Up (studs both sides stand over their place), Lean (radians the wings tip toward the pen), Splay (apart), Beat (radians they swing
---   round their own arm: + toward the plaza), Fan (their great feathers: 0 folded up, 1 as built), Bend (how far the string's middle is
---   pulled), Open (how much of the string is there, from both wings in), Loose (0..1: its pieces float apart), Free (the same for the
---   string), Jolt (studs of shaking), Heat (0..1: the string toward the stat's own light), Pulse (a knot of light on the string: 1 at the
---   wings .. 0 in the middle), Lamp (the light at the string)
+--   Up (studs the ring stands over its place), Lean (radians the wings tip toward the pen), Splay (apart), Beat (radians they swing round
+--   their joints on the ring: + toward the plaza), Fan (their great feathers: 0 folded up, 1 as built), Bend (how far the string's middle is
+--   pulled), Open (how much of the string is there, from the ring in), Loose (0..1: its stones and wings float apart), Free (the same for the
+--   string), Jolt (studs of shaking), Heat (0..1: the string and the light round the opening toward the stat's own light), Pulse (a knot of
+--   light on the string: 1 at the ring .. 0 in the middle), Lamp (the light at the string), Whirl (how wide the wind fills the ring: 1 as
+--   it does in the hub, 0 not at all), Turn (radians the whirl has turned)
 local function pieces(k, S, color, into)
 	local src, stage = propOf(k), TR.Stages[k]
 	local prefix = #stage.Look + 5
-	local m = { Bar = stage.Bar, Up = 0, Lean = 0, Splay = 0, Beat = 0, Fan = 1, Bend = ZERO, Open = 1, Loose = 0, Free = 0, Jolt = 0, Heat = 0, Pulse = nil, Lamp = 0, Hidden = false }
+	local ring, joint, low = src:GetAttribute("Ring"), src:GetAttribute("Hinge"), src:GetAttribute("LowHinge")
+	local m = { Bar = stage.Bar, Up = 0, Lean = 0, Splay = 0, Beat = 0, Fan = 1, Bend = ZERO, Open = 1, Loose = 0, Free = 0, Jolt = 0, Heat = 0, Pulse = nil, Lamp = 0, Whirl = 0, Turn = 0, Hidden = false }
 	local parts, now, kit = {}, {}, {}
 	local function add(p, piece)
 		p.Parent = into or set
@@ -202,25 +203,31 @@ local function pieces(k, S, color, into)
 		now[#parts] = CFrame.identity
 		return piece
 	end
-	local post, glow = src[stage.Look .. "FilmRPost"], src[stage.Look .. "FilmGlow"].Color
-	local px, top = math.abs(post.Position.X), post.Position.Y + post.Size.Y / 2
-	m.Wide, m.Top, m.Rest = px * 2, top, stage.Bar - SAG + THICK / 2 -- Rest: the top of the string's middle while nothing pulls it
+	local glow, rim, whirl = src[stage.Look .. "FilmGlow"].Color, nil, nil
+	m.Tie = math.sqrt(ring.Y ^ 2 - (stage.Bar - ring.X) ^ 2) - 0.1 -- from the string's middle to its ends on the ring
+	m.Wide, m.Top, m.Rest = joint.X * 2, ring.X + src:GetAttribute("Outer"), stage.Bar - SAG + THICK / 2 -- Rest: the top of the string's middle while nothing pulls it
 	m.High, m.Reach = 0, 0 -- how high and how far to each side its feathers go: he flies round them, not through them
 	for i, p in src:GetChildren() do
-		local name = string.sub(p.Name, prefix)
-		if name ~= "Glow" and p:IsA("BasePart") then
+		if p:IsA("BasePart") then
+			local name = string.sub(p.Name, prefix)
 			m.High, m.Reach = math.max(m.High, p.Position.Y + p.Size.Y / 2), math.max(m.Reach, math.abs(p.Position.X) + p.Size.X / 2)
-			local side = if name == "" then 0 elseif p.Position.X > 0 then 1 else -1
-			local kind = if name == "" then "Mat" else string.sub(name, 2)
-			local c = still(p:Clone())
-			local piece = add(c, { Kind = kind, Side = side, Rest = p.CFrame * CFrame.new(-side * px, 0, 0), Id = i })
-			local q = string.match(kind, "^Quill(%d)")
-			if q then
-				piece.Quill = tonumber(q)
-				piece.Root = V(0, top + (if stage.Look == "WorkshopMaxed" then 0.9 else 0.8) - 0.15 * (piece.Quill - 1), 0)
-				piece.Fold = side * math.rad(90 - QUILL[stage.Look][piece.Quill])
+			local left, kind = string.match(name, "^([LR])(%u%a+)")
+			local side = if left == "R" then 1 elseif left == "L" then -1 else 0
+			local at = if kind == "Low" then low elseif kind == "Cap" or kind == "Quill" then joint else Vector2.zero
+			local piece = add(still(p:Clone()), { Kind = kind or string.match(name, "^%a+") or "Mat", Side = side, Rest = p.CFrame * CFrame.new(-side * at.X, -at.Y, 0), Id = i })
+			if kind == "Quill" then
+				piece.Root = V(side * p:GetAttribute("RootX"), p:GetAttribute("RootY"), 0)
+				piece.Fold = side * math.rad(90 - p:GetAttribute("Turn"))
+			elseif piece.Kind == "Stone" then
+				piece.Out = V(p.Position.X, p.Position.Y - ring.X, 0).Unit
 			end
-			table.insert(kit, piece)
+			if piece.Kind == "Glow" then
+				rim = piece
+			elseif piece.Kind == "Swirl" then
+				whirl, piece.Size = piece, p.Size
+			else
+				table.insert(kit, piece)
+			end
 		end
 	end
 	local bar, hottest = {}, color:Lerp(WHITE, 0.4)
@@ -235,41 +242,52 @@ local function pieces(k, S, color, into)
 	m.Parts, m.Light = parts, lamp
 
 	-- a piece that floats: its own way out and its own slow turn
-	local function drift(cf, id, w, side)
+	local function drift(cf, id, w, side, out)
 		if w <= 0 then
 			return cf
 		end
 		if side then -- a wing leans away from him, or a tall one would stand in the picture
 			return (cf + V(side * 1.2, 1 + 1.6 * rnd(id, 2), 1.5 * rnd(id, 3)) * w) * CFrame.Angles(0.3 * (rnd(id, 4) - 0.3) * w, 0.5 * (rnd(id, 5) - 0.5) * w, -side * (0.16 + 0.12 * rnd(id, 6)) * w)
+		elseif out then -- the ring opens like a flower
+			return (cf + (out * (1.1 + 0.9 * rnd(id, 1)) + V(0, 0.7 + 0.6 * rnd(id, 2), 1.8 * (rnd(id, 3) - 0.5))) * w) * CFrame.Angles((rnd(id, 4) - 0.5) * 0.7 * w, (rnd(id, 5) - 0.5) * 0.9 * w, (rnd(id, 6) - 0.5) * 0.7 * w)
 		end
-		local out = V((rnd(id, 1) - 0.5) * 4.4, 0.5 + 3.2 * rnd(id, 2), (rnd(id, 3) - 0.5) * 4)
-		return (cf + out * w) * CFrame.Angles((rnd(id, 4) - 0.5) * 1.5 * w, (rnd(id, 5) - 0.5) * 1.8 * w, (rnd(id, 6) - 0.5) * 1.5 * w)
+		local way = V((rnd(id, 1) - 0.5) * 4.4, 0.5 + 3.2 * rnd(id, 2), (rnd(id, 3) - 0.5) * 4)
+		return (cf + way * w) * CFrame.Angles((rnd(id, 4) - 0.5) * 1.5 * w, (rnd(id, 5) - 0.5) * 1.8 * w, (rnd(id, 6) - 0.5) * 1.5 * w)
 	end
-	local base, foot = {}, {}
+	local base, under = {}, {}
 	function m.Draw(clock)
 		local j = m.Jolt
 		local shake = if j > 0.004 then V(math.noise(clock * 23, 1.5) * j, math.abs(math.noise(clock * 29, 2.5)) * j, math.noise(clock * 26, 3.5) * j) else ZERO
-		foot[0] = CFrame.new(shake * 0.4 + V(0, math.min(m.Up, 0), 0))
+		local mat, body = CFrame.new(shake * 0.4 + V(0, math.min(m.Up, 0), 0)), CFrame.new(V(0, m.Up, 0) + shake)
+		local hot = glow:Lerp(hottest, math.clamp(m.Heat, 0, 1))
 		for _, s in { -1, 1 } do
-			foot[s] = CFrame.new(V(s * px, m.Up, 0) + shake)
-			base[s] = foot[s] * CFrame.Angles(m.Lean, 0, -s * m.Splay) * CFrame.Angles(0, s * m.Beat, 0)
+			local swing = CFrame.Angles(m.Lean, 0, -s * m.Splay) * CFrame.Angles(0, s * m.Beat, 0)
+			base[s] = drift(body * CFrame.new(s * joint.X, joint.Y, 0) * swing, 7 + s, m.Loose, s)
+			under[s] = low and drift(body * CFrame.new(s * low.X, low.Y, 0) * swing, 11 + s, m.Loose, s)
 		end
 		for _, k in kit do
 			local cf
-			if k.Kind == "Mat" or k.Kind == "Plinth" then
-				cf = foot[k.Side] * k.Rest
-			elseif k.Quill then
+			if k.Kind == "Mat" then
+				cf = mat * k.Rest
+			elseif k.Kind == "Stone" then
+				cf = drift(body * k.Rest, k.Id, m.Loose, nil, k.Out)
+			elseif k.Kind == "Plinth" then
+				cf = drift(body * k.Rest, k.Id, m.Loose)
+			elseif k.Root then
 				cf = base[k.Side] * CFrame.new(k.Root) * CFrame.Angles(0, 0, k.Fold * (1 - m.Fan)) * CFrame.new(-k.Root) * k.Rest
 			else
-				cf = base[k.Side] * k.Rest
+				cf = (if k.Kind == "Low" then under else base)[k.Side] * k.Rest
 			end
-			if k.Kind == "BallGlow" then -- cold beside the hot string they looked like paper discs
-				parts[k.N].Color = glow:Lerp(hottest, math.clamp(m.Heat, 0, 1))
-			end
-			now[k.N] = S * drift(cf, k.Id, if k.Kind == "Mat" then 0 else m.Loose, (k.Kind == "Post" or k.Kind == "Cap" or parts[k.N].Size.Y > 5) and k.Side)
+			now[k.N] = S * cf
 		end
-		-- the string, from wing to wing through its pulled middle
-		local a, b = base[-1] * V(0, stage.Bar, 0), base[1] * V(0, stage.Bar, 0)
+		now[rim.N], now[whirl.N] = S * body * rim.Rest, S * body * whirl.Rest * CFrame.Angles(0, 0, m.Turn)
+		parts[rim.N].Color, parts[rim.N].Transparency = hot, if m.Hidden or m.Loose > 0.02 then 1 else 0 -- the light goes out as the ring comes apart
+		parts[whirl.N].Transparency = if m.Hidden or m.Whirl <= 0.02 then 1 else 0
+		if m.Whirl > 0.02 then
+			parts[whirl.N].Size = whirl.Size * V(m.Whirl, m.Whirl, 1)
+		end
+		-- the string, across the ring through its pulled middle
+		local a, b = body * V(-m.Tie, stage.Bar, 0), body * V(m.Tie, stage.Bar, 0)
 		local function at(u)
 			local w = math.abs(2 * u - 1)
 			return a:Lerp(b, u) + m.Bend * (1 - w ^ 1.5) - V(0, SAG * (1 - w * w), 0)
@@ -279,11 +297,11 @@ local function pieces(k, S, color, into)
 			local u = i / BAR
 			local p1 = at(u)
 			local mid, w = (p0 + p1) / 2, math.abs(2 * (i - 0.5) / BAR - 1)
-			local hot = m.Heat + (if m.Pulse then 1.3 * math.exp(-((w - m.Pulse) / 0.17) ^ 2) else 0)
+			local heat = m.Heat + (if m.Pulse then 1.3 * math.exp(-((w - m.Pulse) / 0.17) ^ 2) else 0)
 			local p = parts[k.N]
-			local thick = THICK * (1 + 0.1 * math.min(hot, 1.4))
+			local thick = THICK * (1 + 0.1 * math.min(heat, 1.4))
 			p.Size = V((p1 - p0).Magnitude + 0.08, thick, thick)
-			p.Color = glow:Lerp(hottest, math.clamp(hot, 0, 1))
+			p.Color = glow:Lerp(hottest, math.clamp(heat, 0, 1))
 			p.Transparency = if 1 - w > m.Open or m.Hidden then 1 else 0
 			local x = (p1 - p0).Unit
 			local part = V((if i > BAR / 2 then 2.4 else -2.4) * m.Free * (1 - w), 0, 0) -- let go, it parts like a curtain: his face is behind it
@@ -1072,7 +1090,7 @@ FILM.TopSpeed = function(f)
 				light(if f.Short then red[3] else red[i], 0.1)
 			end
 			for _, s in { -1, 1 } do
-				FlightFilm.Emit("WfSpark", f.S * CFrame.new(s * m.Wide / 2, B, 0), f.Color, 0.8)
+				FlightFilm.Emit("WfSpark", f.S * CFrame.new(s * m.Tie, B, 0), f.Color, 0.8)
 			end
 			puff("WfDust", f.S * CFrame.new(0, 0.2, 2 + 5 * i / #T.Click), 0.35)
 		end })
@@ -1598,10 +1616,8 @@ FILM.Grow = function(f)
 		-- the new one: out with a jerk, slower, over its height and down onto its seat
 		local deep = n.Top + 5
 		local rise = 0.3 * O(t, T.Break, T.Break + 0.22) + 0.7 * E(t, T.Break + 0.12, T.Seat - 0.22) + 0.07 * bump(t, T.Seat - 0.42, 0.22, 0.2)
-		n.Up = -deep * (1 - math.min(rise, 1)) + deep * math.max(rise - 1, 0)
-		if n.Hidden ~= (t < T.Break) then
-			n.Show(t >= T.Break)
-		end
+		-- until then it waits far under the lawn, drawn: hidden it came out grey, a picture loads (2 s) only for what is drawn
+		n.Up = if t < T.Break then -3 * deep else -deep * (1 - math.min(rise, 1)) + deep * math.max(rise - 1, 0)
 		n.Jolt = 0.22 * R(t, T.Break, T.Break + 0.05) * (1 - E(t, T.Seat - 0.5, T.Seat - 0.2)) + 0.4 * dying(t, T.Seat, 8)
 		n.Fan = 0.02 + O(t, T.Fan, T.Fan + 0.34) * 0.98 + 0.16 * bump(t, T.Fan + 0.2, 0.12, 0.3)
 		n.Open = if t < T.Spark - 0.35 then 0 else 0.04 + 0.98 * E(t, T.Spark - 0.35, T.Spark)

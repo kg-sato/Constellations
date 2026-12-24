@@ -447,8 +447,8 @@ local okAll, err = pcall(function()
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
-	-- Owner, 2026-12-21: the Workshop's floor (its widest look's plinths to 5.8 studs either side of Rig, its mat 3.3 deep,
-	-- tools/art/hub_workshop.py) and each look's pad (radius 1.5) in front of the slab's edge, clear of the gate path
+	-- Owner, 2026-12-21: the Workshop's floor (its steps and the clouds beside them, tools/art/hub_portal.py) and each look's
+	-- pad (radius 1.5) in front of the slab's edge, clear of the gate path
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
 	local rigOk = true
 	local function clear(at, hx, hz)
@@ -482,9 +482,9 @@ local okAll, err = pcall(function()
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- What the code holds on to: TrainingClient's rig table (TrainRig: one Model a look of WorldConfig.Train.Stages with
-	-- its <Look> and <Look>Glow, the first shown and the others hidden, and TrainPad), WorldBillboards' "+N / FLAP", the
-	-- Upgrade prompt at TrainPrompt; and that the station is decor within the part budget (3 looks of 2 parts, the pad,
-	-- TrainRoot and TrainPrompt = 9).
+	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainPad), WorldBillboards' "+N /
+	-- FLAP", the Upgrade prompt at TrainPrompt; and that the station is decor within the part budget (3 looks of 3 parts, the
+	-- pad, TrainRoot and TrainPrompt = 12).
 	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
 	local built, decor, most, signs = plotsFolder ~= nil, true, 0, {}
 	for i in WorldConfig.Plots do
@@ -495,10 +495,12 @@ local okAll, err = pcall(function()
 		local looks = rig ~= nil
 		for k, stage in TR.Stages do
 			local look = rig and rig:FindFirstChild(stage.Look)
-			local main, glow = look and look:FindFirstChild(stage.Look), look and look:FindFirstChild(stage.Look .. "Glow")
-			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart")
-				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency
-				and math.abs(glow.Position.Y - glow.Size.Y / 2 + 0.6 - WorldConfig.PLOT_TOP_Y - stage.Bar) < 0.06 -- the string between the wings (0.6 thick, sagging 0.3) hangs from Bar
+			local main, glow, wind = look and look:FindFirstChild(stage.Look), look and look:FindFirstChild(stage.Look .. "Glow"), look and look:FindFirstChild(stage.Look .. "Swirl")
+			local ring = look and look:GetAttribute("Ring") -- the height of the ring's middle and the radius it is open
+			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart") and wind ~= nil and wind:IsA("BasePart")
+				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency and wind.Transparency == main.Transparency
+				and ring ~= nil and math.abs(wind.Position.Y - WorldConfig.PLOT_TOP_Y - ring.X) < 0.05
+				and stage.Bar - ring.X > 0 and stage.Bar - ring.X < 0.85 * ring.Y -- the string crosses the ring in its upper half
 		end
 		local pad = rig and rig:FindFirstChild("TrainPad")
 		local padAt = WorldConfig.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)

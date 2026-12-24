@@ -1,9 +1,9 @@
 --!nonstrict
 -- TrainingClient (Day 14; since 2026-12-22 the Wind Tunnel, owner: "Build it",
 -- docs/superpowers/specs/2026-12-22-wind-tunnel-training-design.md): training is a small flight on the spot. Every pen has a Workshop in
--- front of it, a gate of two wings over a fan (WorldBuilder/Plots; every position comes from WorldConfig.Train). The owner steps into its
+-- front of it, a stone ring with wings and a whirl of wind in it (WorldBuilder/Plots; every position is WorldConfig.Train's). He steps into its
 -- ring (or the offer card's TRAIN / the Wing Shop teleport them there) and this module sends Train { On = true }; when the player's Training
--- attribute turns true the fan's wind lifts them flat, the wings beat once and fling them through a burst of clouds into the valley.
+-- attribute turns true the gate's wind lifts them flat, the wings beat once and fling them through a burst of clouds into the valley.
 -- Flight/WindTunnel is the place they fly in, Flight/TunnelRules what comes and counts there, UI/TunnelUI the screen. This module joins the
 -- three with the player's hands and the server:
 --   a coin flown through is a HubAction "Flap" with no payload, sent at the server's own pace; by himself every third one is. The server
@@ -116,9 +116,11 @@ end
 -- Everything this module does to the pens' stations goes through the table `rig`:
 --   rig.add(plotModel)      Start, once for every pen as it arrives: remember its parts
 --   rig.idle(dt)            Start's Heartbeat: every pen's look twice a second (the own one waits while its owner flies)
+--   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns; the own one fills its ring only while `closed`: it opens for the
+--                           trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            Start's PreSimulation: the wind under every trainee, and the others' bodies flat on it
 --   rig.stage()             the look the own Workshop shows; rig.grown() = its owner's levels have earned a bigger one
---   rig.size()              its string of wind and the top of its wings, studs over the floor
+--   rig.size()              the string of wind across its ring and the top of its wings, studs over the floor
 --   rig.gust(power)         a hard blow of the wind at the own spot; rig.ring() = a ring that runs out over its floor
 --   rig.open(first)         the own gate comes apart into the pieces of its films, so that its wings can beat: rig.beat(radians toward the
 --                           plaza, how far its string is pulled); rig.whole() = the gate as every client sees it again
@@ -131,7 +133,9 @@ do
 	local refresh = 0 -- seconds to the next check of every pen's look
 	local shock = nil -- the ring's burst
 	local film = nil -- Cine/WorkshopFilm, which has the gates in pieces
-	local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole }
+	local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, Pen }
+	local whirled = 0 -- radians the wind in the gates has turned
+	local warm = nil -- the copies that keep the pictures of the three looks loaded
 
 	local function penOf(plr)
 		local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
@@ -284,7 +288,7 @@ do
 			folder:Destroy()
 			return
 		end
-		alive = { Gate = gate, Folder = folder, Whole = r.Looks[r.Stage] }
+		alive = { Gate = gate, Folder = folder, Whole = r.Looks[r.Stage], Pen = r }
 		rig.beat(0, ZERO)
 		local this = alive
 		local function off()
@@ -301,6 +305,7 @@ do
 	function rig.beat(beat, bend)
 		if alive then
 			alive.Gate.Beat, alive.Gate.Bend = beat, bend
+			alive.Gate.Whirl, alive.Gate.Turn = smooth(alive.Pen.Wide), whirled
 			alive.Gate.Draw(os.clock())
 		end
 	end
@@ -309,6 +314,23 @@ do
 			seen(alive.Whole, true)
 			alive.Folder:Destroy()
 			alive = nil
+		end
+	end
+
+	function rig.turn(dt, closed)
+		if State.FlightState ~= "Hub" then
+			return
+		end
+		whirled += if reduced() then 0 else dt * 1.3
+		local mine = penOf(lp)
+		for _, r in pens do
+			r.Wide = if r == mine then math.clamp(r.Wide + (if closed then dt else -dt) / 0.35, 0, 1) else 1
+			local w, k = r.Whirls[r.Stage], math.max(smooth(r.Wide), 0.02)
+			w.Part.CFrame = w.At * CFrame.Angles(0, 0, whirled)
+			w.Part.Transparency = if k > 0.02 then w.Main.Transparency else 1
+			if k ~= w.K then
+				w.K, w.Part.Size = k, w.Size * V(k, k, 1)
+			end
 		end
 	end
 
@@ -335,15 +357,29 @@ do
 		if not model or pens[m] or not WorldConfig.Plots[plot] then
 			return
 		end
-		local looks = {}
+		local looks, whirls = {}, {}
 		for k, st in TR.Stages do
-			looks[k] = model:FindFirstChild(st.Look)
-			if not looks[k] then
+			local look = model:FindFirstChild(st.Look)
+			local main, wind = look and look:FindFirstChild(st.Look), look and look:FindFirstChild(st.Look .. "Swirl")
+			if not (main and wind) then
 				return
 			end
+			looks[k], whirls[k] = look, { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
+		end
+		if not warm then -- a picture loads (2 s) only for what is drawn, and until then its gate is grey: one small copy of every look stays drawn
+			warm = Instance.new("Folder") -- inside the lawn, for the gate that grows later
+			warm.Name = "TrainLooks"
+			for k, w in whirls do
+				local p = w.Main:Clone()
+				p.Size *= 0.02
+				p.CFrame = looks[k]:GetPivot() - V(0, 1, 0)
+				p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = 0, false, false, false, false
+				p.Parent = warm
+			end
+			warm.Parent = workspace
 		end
 		local pad, prompt = model:FindFirstChild("TrainPad"), m:FindFirstChild("TrainPrompt")
-		pens[m] = { Model = m, Looks = looks, Stage = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
+		pens[m] = { Model = m, Looks = looks, Whirls = whirls, Wide = 1, Stage = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
 			Pad = if pad and pad:IsA("Model") then pad else nil, Prompt = if prompt and prompt:IsA("BasePart") then prompt else nil }
 		refresh = 0
 	end
@@ -634,7 +670,7 @@ local function film(v, stat, level, last)
 	end)
 end
 
--- LEAVE: he falls out of the wind, through the clouds and down onto the fan
+-- LEAVE: he falls out of the wind, through the clouds and down into the gate's ring
 local function out(v)
 	v.Phase = "drop"
 	WindTunnel.Drop()
@@ -774,7 +810,7 @@ local function round(centre, from, to, k)
 	return centre + V(math.sin(ang) * r, a.Y + (b.Y - a.Y) * k, math.cos(ang) * r)
 end
 
--- THE WAY IN, in the spot's own space (he flies off to -Z). The first time the fan's wind takes him off his feet and lays him flat before
+-- THE WAY IN, in the spot's own space (he flies off to -Z). The first time the gate's wind takes him off his feet and lays him flat before
 -- the gate, its wings draw back and the string with them, they beat, and he is flung through it, close past the lens; later he leaps right
 -- into the wind as they beat. Reduced Motion: the view stands still and he floats up
 local function arrive(v, dt)
@@ -1203,6 +1239,7 @@ function TrainingClient.Start(_ctx)
 		local acc = 0
 		RunService.Heartbeat:Connect(function(dt)
 			rig.idle(dt)
+			rig.turn(dt, visit == nil and armed)
 			acc += dt
 			if acc >= 0.1 then
 				acc = 0

@@ -105,11 +105,12 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	end
 
 	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): flap
-	-- training happens in front of the pen, left of the gate (WorldConfig.Train). Owner, 2026-12-23 ("a new model for where you
-	-- begin training / the current bar"): the station is a wind gate, two wings with a glowing string between them, that grows
-	-- with the owner's upgrades. TrainRig holds one Model a look (WorldConfig.Train.Stages: Props.Workshop, WorkshopHalfway,
-	-- WorkshopMaxed from tools/art/hub_workshop.py), each with its origin on Rig and its front (-Z) to the plaza: the first
-	-- is built shown, the others hidden (Transparency 1), and TrainingClient shows the owner's. TrainPad (Props.WorkshopPad)
+	-- training happens in front of the pen, left of the gate (WorldConfig.Train). Owner, 2026-12-23 ("The models for the
+	-- training still arent the best, try and rework them"): the station is a gate of wind, a ring of stones with wings on its
+	-- shoulders and a whirl in it, that grows with the owner's upgrades. TrainRig holds one Model a look
+	-- (WorldConfig.Train.Stages: Props.Workshop, WorkshopHalfway, WorkshopMaxed from tools/art/hub_portal.py), each with its
+	-- origin on Rig and its front (-Z) to the plaza: the first is built shown, the others hidden (Transparency 1), and
+	-- TrainingClient shows the owner's and turns its whirl. TrainPad (Props.WorkshopPad)
 	-- is the round pad right of the gate with the Upgrade prompt (TrainPrompt) over it, built off: only the owner's client
 	-- turns it on and moves both to the shown look's pad, and the server checks the plot again. None of it collides (owner:
 	-- "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating "+N / COIN" (TFA-19's

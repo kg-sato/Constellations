@@ -105,19 +105,19 @@ end
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
--- = -22 as authored). Owner, 2026-12-23 ("a new model for where you begin training / the current bar"): the station is a
--- wind gate, two wings with a glowing string between them, that grows with the owner's upgrades (tools/art/hub_workshop.py;
--- WorldBuilder/Plots stands all of Stages on Rig and TrainingClient shows one). The trainee faces the plaza and is drawn
--- back against the string like an arrow, then flies into the training: Spot (its rim, radius Ring, starts training when the
--- pen's owner steps in) is 1.4 studs behind the string, so his wings open behind the gate's (every tier at its largest Wing
--- Size was measured). Cam = the camera from the spot (plot axes): out in the plaza, near enough to straight in front that the
--- whole trainee shows in the gate at every look; Look = the plot-local point it looks at, on the floor (the height is the
--- shown look's Aim). Upgrade = where the station's Upgrade
+-- = -22 as authored). Owner, 2026-12-23 ("The models for the training still arent the best, try and rework them"): the
+-- station is a gate of wind, a ring of stones with wings on its shoulders and a whirl in it, that grows with the owner's
+-- upgrades (tools/art/hub_portal.py; WorldBuilder/Plots stands all of Stages on Rig and TrainingClient shows one). The trainee
+-- faces the plaza and is drawn back against a string of wind across the ring like an arrow, then flies into the training: Spot
+-- (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the ring's middle, so his wings
+-- open behind the gate's (every tier at its largest Wing Size was measured). Cam = the camera from the spot (plot axes): out in
+-- the plaza, near enough to straight in front that the whole trainee shows in the gate at every look; Look = the plot-local
+-- point it looks at, on the floor (the height is the shown look's Aim). Upgrade = where the station's Upgrade
 -- prompt hangs: over the round pad right of the gate (Stages[1].Pad studs right of Rig, PadFront in
 -- front), and UpgradeReach its reach: all of it lies inside the station radius of the spot (AtTrainStation). Stages: the
 -- station's looks, the one shown is the last whose At the owner's Workshop levels reach (all three stats, each counted to
 -- the cap of the equipped tier, 0-36, as the effects count them); Pad = the look's pad, studs right of Rig (the pad and
--- the prompt move with the look); Bar = the height its string hangs from; Aim = the height the camera looks at, so that no
+-- the prompt move with the look); Bar = the height the string crosses the ring at (inside its Ring attributes); Aim = the height the camera looks at, so that no
 -- look is cut off at the top.
 WorldConfig.Train = {
 	Rig = Vector3.new(-11.75, 0, -33.05),
@@ -129,9 +129,9 @@ WorldConfig.Train = {
 	UpgradeReach = 5,
 	PadFront = 1.8,
 	Stages = {
-		{ Look = "Workshop", At = 0, Pad = 5.6, Bar = 6.1, Aim = 4.5 },
-		{ Look = "WorkshopHalfway", At = 18, Pad = 6.3, Bar = 8.1, Aim = 6 },
-		{ Look = "WorkshopMaxed", At = 36, Pad = 7.2, Bar = 10.5, Aim = 7 },
+		{ Look = "Workshop", At = 0, Pad = 5.6, Bar = 6.9, Aim = 4.5 },
+		{ Look = "WorkshopHalfway", At = 18, Pad = 6.3, Bar = 7.7, Aim = 6 },
+		{ Look = "WorkshopMaxed", At = 36, Pad = 7.2, Bar = 8.7, Aim = 7 },
 	},
 }
 

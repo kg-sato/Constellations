@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "name": "GateLock",
+   "centre": [
+    0.0,
+    0.4999,
+    0.0
+   ],
+   "size": [
+    13.3136,
+    8.7997,
+    3.62
+   ],
+   "tris": 2453,
+   "kind": "paint"
+  }
+ ],
+ "attributes": {}
+}

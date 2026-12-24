@@ -1,0 +1,67 @@
+{
+ "parts": [
+  {
+   "name": "Workshop",
+   "centre": [
+    0.0,
+    5.7923,
+    -0.4144
+   ],
+   "size": [
+    12.5863,
+    12.6846,
+    5.4712
+   ],
+   "tris": 7005,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopGlow",
+   "centre": [
+    0.0,
+    4.7,
+    0.0
+   ],
+   "size": [
+    5.96,
+    5.96,
+    0.6
+   ],
+   "tris": 384,
+   "kind": "glow",
+   "color": [
+    80,
+    126,
+    142
+   ]
+  },
+  {
+   "name": "WorkshopSwirl",
+   "centre": [
+    0.0,
+    4.7,
+    0.0
+   ],
+   "size": [
+    5.9,
+    5.9,
+    0.44
+   ],
+   "tris": 480,
+   "kind": "paint",
+   "picture": "WorkshopSwirl"
+  }
+ ],
+ "attributes": {
+  "Ring": [
+   4.7,
+   2.9
+  ],
+  "Outer": 3.95,
+  "Hinge": [
+   3.057,
+   6.465
+  ]
+ }
+}

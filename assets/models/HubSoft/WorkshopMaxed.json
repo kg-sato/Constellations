@@ -1,0 +1,71 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopMaxed",
+   "centre": [
+    0.0,
+    7.7069,
+    -0.266
+   ],
+   "size": [
+    15.7667,
+    16.5138,
+    6.2079
+   ],
+   "tris": 11827,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedGlow",
+   "centre": [
+    0.0,
+    6.3,
+    0.0
+   ],
+   "size": [
+    7.76,
+    7.76,
+    0.6
+   ],
+   "tris": 384,
+   "kind": "glow",
+   "color": [
+    142,
+    96,
+    134
+   ]
+  },
+  {
+   "name": "WorkshopMaxedSwirl",
+   "centre": [
+    0.0,
+    6.3,
+    0.0
+   ],
+   "size": [
+    7.7,
+    7.7,
+    0.44
+   ],
+   "tris": 480,
+   "kind": "paint",
+   "picture": "WorkshopSwirl"
+  }
+ ],
+ "attributes": {
+  "Ring": [
+   6.3,
+   3.8
+  ],
+  "Outer": 5.05,
+  "Hinge": [
+   3.681,
+   8.974
+  ],
+  "LowHinge": [
+   4.351,
+   4.97
+  ]
+ }
+}

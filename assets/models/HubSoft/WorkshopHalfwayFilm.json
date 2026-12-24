@@ -1,0 +1,496 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopHalfwayFilm",
+   "centre": [
+    0.0,
+    0.255,
+    -0.95
+   ],
+   "size": [
+    6.0,
+    1.61,
+    4.8
+   ],
+   "tris": 470,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone1",
+   "centre": [
+    1.3634,
+    8.8182,
+    0.0
+   ],
+   "size": [
+    4.006,
+    2.4637,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone2",
+   "centre": [
+    3.341,
+    6.8009,
+    0.0
+   ],
+   "size": [
+    2.2102,
+    3.7846,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone3",
+   "centre": [
+    3.2379,
+    3.6041,
+    0.0
+   ],
+   "size": [
+    2.8841,
+    3.8476,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone4",
+   "centre": [
+    0.3686,
+    1.911,
+    0.0
+   ],
+   "size": [
+    4.9012,
+    1.922,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone5",
+   "centre": [
+    -2.7672,
+    3.0253,
+    0.0
+   ],
+   "size": [
+    3.1835,
+    3.8346,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone6",
+   "centre": [
+    -3.7216,
+    6.1041,
+    0.0
+   ],
+   "size": [
+    1.9167,
+    3.7822,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmStone7",
+   "centre": [
+    -2.0016,
+    8.4153,
+    0.0
+   ],
+   "size": [
+    3.9778,
+    2.8406,
+    2.3
+   ],
+   "tris": 294,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmGlow",
+   "centre": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "size": [
+    6.86,
+    6.86,
+    0.6
+   ],
+   "tris": 384,
+   "kind": "glow",
+   "color": [
+    142,
+    126,
+    84
+   ],
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill1",
+   "centre": [
+    4.4644,
+    11.8021,
+    -0.0202
+   ],
+   "size": [
+    3.5581,
+    4.3205,
+    0.7809
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.352,
+    "RootY": 2.385,
+    "Turn": 52.5
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill2",
+   "centre": [
+    4.9905,
+    10.6736,
+    -0.0204
+   ],
+   "size": [
+    4.0264,
+    2.8059,
+    0.7706
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.221,
+    "RootY": 2.089,
+    "Turn": 31.0
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill3",
+   "centre": [
+    5.0793,
+    9.6683,
+    -0.0175
+   ],
+   "size": [
+    3.7101,
+    1.6613,
+    0.7598
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.094,
+    "RootY": 1.672,
+    "Turn": 14.9
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill4",
+   "centre": [
+    4.9062,
+    8.7417,
+    -0.0125
+   ],
+   "size": [
+    3.1189,
+    1.1779,
+    0.7457
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.032,
+    "RootY": 1.256,
+    "Turn": 0.1
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill5",
+   "centre": [
+    4.5784,
+    8.0847,
+    -0.0072
+   ],
+   "size": [
+    2.5044,
+    1.3601,
+    0.7318
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.087,
+    "RootY": 0.866,
+    "Turn": -16.1
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRQuill6",
+   "centre": [
+    4.1721,
+    7.6451,
+    -0.0034
+   ],
+   "size": [
+    1.8721,
+    1.4783,
+    0.7179
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.049,
+    "RootY": 0.554,
+    "Turn": -32.3
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmRCap",
+   "centre": [
+    3.8726,
+    9.6716,
+    0.0
+   ],
+   "size": [
+    3.3485,
+    5.0767,
+    1.4904
+   ],
+   "tris": 979,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmRPlinth",
+   "centre": [
+    3.9092,
+    1.742,
+    0.1228
+   ],
+   "size": [
+    3.9891,
+    3.7838,
+    5.0135
+   ],
+   "tris": 625,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill1",
+   "centre": [
+    -4.4644,
+    11.8021,
+    -0.0202
+   ],
+   "size": [
+    3.5581,
+    4.3205,
+    0.7809
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.352,
+    "RootY": 2.385,
+    "Turn": 52.5
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill2",
+   "centre": [
+    -4.9905,
+    10.6736,
+    -0.0204
+   ],
+   "size": [
+    4.0264,
+    2.8059,
+    0.7706
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.221,
+    "RootY": 2.089,
+    "Turn": 31.0
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill3",
+   "centre": [
+    -5.0793,
+    9.6683,
+    -0.0175
+   ],
+   "size": [
+    3.7101,
+    1.6613,
+    0.7598
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": -0.094,
+    "RootY": 1.672,
+    "Turn": 14.9
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill4",
+   "centre": [
+    -4.9062,
+    8.7417,
+    -0.0125
+   ],
+   "size": [
+    3.1189,
+    1.1779,
+    0.7457
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.032,
+    "RootY": 1.256,
+    "Turn": 0.1
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill5",
+   "centre": [
+    -4.5784,
+    8.0847,
+    -0.0072
+   ],
+   "size": [
+    2.5044,
+    1.3601,
+    0.7318
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.087,
+    "RootY": 0.866,
+    "Turn": -16.1
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLQuill6",
+   "centre": [
+    -4.1721,
+    7.6451,
+    -0.0034
+   ],
+   "size": [
+    1.8721,
+    1.4783,
+    0.7179
+   ],
+   "tris": 116,
+   "kind": "paint",
+   "picture": "WorkshopHalfway",
+   "attributes": {
+    "RootX": 0.049,
+    "RootY": 0.554,
+    "Turn": -32.3
+   }
+  },
+  {
+   "name": "WorkshopHalfwayFilmLCap",
+   "centre": [
+    -3.8726,
+    9.6716,
+    0.0
+   ],
+   "size": [
+    3.3485,
+    5.0767,
+    1.4904
+   ],
+   "tris": 983,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmLPlinth",
+   "centre": [
+    -3.9924,
+    1.679,
+    0.1207
+   ],
+   "size": [
+    3.8016,
+    3.7035,
+    4.8918
+   ],
+   "tris": 630,
+   "kind": "paint",
+   "picture": "WorkshopHalfway"
+  },
+  {
+   "name": "WorkshopHalfwayFilmSwirl",
+   "centre": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "size": [
+    6.8,
+    6.8,
+    0.44
+   ],
+   "tris": 480,
+   "kind": "paint",
+   "picture": "WorkshopSwirl"
+  }
+ ],
+ "attributes": {
+  "Ring": [
+   5.4,
+   3.35
+  ],
+  "Outer": 4.45,
+  "Hinge": [
+   3.363,
+   7.584
+  ]
+ }
+}

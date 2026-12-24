@@ -1,0 +1,20 @@
+{
+ "parts": [
+  {
+   "name": "Coin",
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    6.0,
+    6.0,
+    1.86
+   ],
+   "tris": 1453,
+   "kind": "paint"
+  }
+ ],
+ "attributes": {}
+}

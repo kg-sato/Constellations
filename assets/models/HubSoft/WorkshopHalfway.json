@@ -1,0 +1,67 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopHalfway",
+   "centre": [
+    0.0,
+    6.7062,
+    -0.3602
+   ],
+   "size": [
+    14.0074,
+    14.5123,
+    5.9796
+   ],
+   "tris": 7137,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopHalfwayGlow",
+   "centre": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "size": [
+    6.86,
+    6.86,
+    0.6
+   ],
+   "tris": 384,
+   "kind": "glow",
+   "color": [
+    142,
+    126,
+    84
+   ]
+  },
+  {
+   "name": "WorkshopHalfwaySwirl",
+   "centre": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "size": [
+    6.8,
+    6.8,
+    0.44
+   ],
+   "tris": 480,
+   "kind": "paint",
+   "picture": "WorkshopSwirl"
+  }
+ ],
+ "attributes": {
+  "Ring": [
+   5.4,
+   3.35
+  ],
+  "Outer": 4.45,
+  "Hinge": [
+   3.363,
+   7.584
+  ]
+ }
+}

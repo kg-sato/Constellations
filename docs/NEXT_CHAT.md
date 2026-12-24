@@ -1,4 +1,4 @@
-# Next chat: start here (2026-12-23, afternoon)
+# Next chat: start here (2026-12-23, evening)
 
 ## State
 The owner's list of 2026-12-23 is built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Nothing after
@@ -15,6 +15,7 @@ The owner's list of 2026-12-23 is built, committed on this PC and in the saved p
 | "I still dont like the wing icon and golden outlines for the skill tree icons" | a real wing instead of the arm, everywhere; a level that can be bought has an edge in its own colour and rises and falls | 13-upgrade-hut v10 |
 | "hard to see the cash you have on the UI itself" | money is the first row, half as high again, on a solid plate; the Wings window shows it too | 7-modifier-pill v7 |
 | training: "hard to see where the coins are", "new model", "Remake that whole thing", "doesnt take up enough space", "easier to afk" | a calm cloud valley that fills the screen, big gold coins, three new gates and a wind gate to start in; it flies itself and takes the cheapest open upgrade, any touch takes over; Roblox's player list is hidden meanwhile | 9-training v10, v11 |
+| "The models for the training still arent the best, try and rework them" (evening) | every model of the training is new: a stone ring with wings and a whirl of wind to start in (three looks), a deep valley of soft clouds with floating islands (temples, blossom trees, waterfalls), hoops with golden wings, coins with a wing on them, gates carrying golden wings, a winged shoe and a winged stopwatch, a storm cloud with a face, winged padlocks; the four pictures on the screen are photographs of the same models. How it plays is unchanged | 9-training v12 |
 | "outline of color for the moving part that goes beyond the pill border" | the marker and its light stay inside the tube | 25-launch-and-flight v6 |
 | "the launch power thing ... display the animated background of each selected section" | the section's own scene moves behind the slider and never starts over | 25-launch-and-flight v6, 22-backgrounds |
 | "The background / setting model for the pet reveal section needs some work" | a ruined garden in the sky: round stone floor, columns, a winged arch, isles; one per tier | 16-pet-reveal v5 |
@@ -56,7 +57,11 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
   DynamicHUDController's SPAN holds each width, so that the stamina bar stands just past the tip
 - skies: tools/section_sky.py (sections, events, films), section_sky_upload.py, reveal_worlds_art.py (the rare tiers' own), event_sky.py
   (Mythic's); tools/art/sky_clouds.py photographs the block clouds all round for the skies that show them
-- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers), UI/TunnelUI, TrainingClient; models tools/art/wind_tunnel.py; tools/tunnel_shots.py
+- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers), UI/TunnelUI, TrainingClient; tools/tunnel_shots.py. Its models are
+  round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the gates, the
+  coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate in its three looks, whole and in pieces for the films, and the
+  upgrade pad); into the place with tools/soft_swap.py, the pens with tools/build_world.py Plots. The pictures they were built after:
+  References/M_Training_Models (on this PC only)
 - loading screen: src/first/LoadingScreen.client.luau (tips = TIPS at its top), pictures tools/art/loading_scene.py
 - Sky Tree icons: tools/art/tree_icons.py; the money pill SkyTreeScreen.MoneyPill sits in the Wings window too
 - time away: server Systems/OfflineServer (its header is the manual), EventsConfig.Rested (all numbers), UI/OfflineScreen; tools/gates/offline_bonus.luau, tools/offline_shots.py
@@ -76,6 +81,10 @@ Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN
 - `Atmosphere.Haze` stays 0: any haze lays one flat colour over the sky below the horizon and hides the ground painted there (seas of
   blocks, the Earth, the moon, the grid). Distance still fades by `Density`.
 - A film that gets longer needs a longer limit on the server: PetsConfig WakeSeconds and Rescue.
+- A new picture needs a minute or two at Roblox. Studio remembers a part that asked for it earlier as failed and shows it black until it
+  is restarted, and the same file uploaded again gets the same id: tools/soft_swap.py waits, change a pixel for a new id (2026-12-23).
+- Studio's run-code tool ends a call by putting CameraType back to what it was when the call began. A test call that spans a change of
+  the camera leaves it stuck: set it again in a task.delay (tools/workshop_e2e.py, home).
 - UI/Figures: the clover pinwheel keeps its five arms; with four it looks like a swastika.
 - Pushed to main on 2026-12-22: code and game assets only. Clips, pictures and boards under qa/ stay on this PC (.gitignore; the repo
   is public). The local history from before, with the clips in it, is kept at refs/backup/main-with-clips-2026-12-22.

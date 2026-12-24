@@ -1,0 +1,122 @@
+{
+ "GateSize": {
+  "glb": "84847716438994",
+  "glb_sha": "417bb18603d6f417",
+  "png": "rbxassetid://140191760528205",
+  "png_sha": "b559c97855f6ccb1"
+ },
+ "GateSpeed": {
+  "glb": "100617270445933",
+  "glb_sha": "e3953f2cc906c857",
+  "png": "rbxassetid://70609492143878",
+  "png_sha": "aaa05d3f6496e28e"
+ },
+ "GateGlide": {
+  "glb": "130702361041850",
+  "glb_sha": "caafdcfc018962e5",
+  "png": "rbxassetid://121689211822381",
+  "png_sha": "f1492097e4dd43d7"
+ },
+ "BankA": {
+  "glb": "119674701517406",
+  "glb_sha": "cafcdca457f22806",
+  "png": "rbxassetid://79218134160980",
+  "png_sha": "5fbcf8b60d213f41"
+ },
+ "BankB": {
+  "glb": "113318708890551",
+  "glb_sha": "f93f61fd2c3a111e",
+  "png": "rbxassetid://78037475766345",
+  "png_sha": "8a2d5b46ce34df6d"
+ },
+ "BankC": {
+  "glb": "110997661104260",
+  "glb_sha": "4e170e96000b6051",
+  "png": "rbxassetid://107103568846348",
+  "png_sha": "e1f56960e96c0b18"
+ },
+ "Coin": {
+  "glb": "77028053681908",
+  "glb_sha": "bea75504f9a2041c",
+  "png": "rbxassetid://85132606941538",
+  "png_sha": "250f6e9b92ba6f33"
+ },
+ "FloorA": {
+  "glb": "79803541545367",
+  "glb_sha": "0d04e0c8f28005f6",
+  "png": "rbxassetid://122916183187681",
+  "png_sha": "bbf177576ea02f84"
+ },
+ "FloorB": {
+  "glb": "134346241022527",
+  "glb_sha": "2a5ef4c0ea811fb6",
+  "png": "rbxassetid://88130996579014",
+  "png_sha": "004f6b62e8641002"
+ },
+ "GateLock": {
+  "glb": "102278767871204",
+  "glb_sha": "ec22e5d0be78330b",
+  "png": "rbxassetid://119305510666310",
+  "png_sha": "301bc0089d92037b"
+ },
+ "IsleArch": {
+  "glb": "139836716799348",
+  "glb_sha": "858c97618a2393b7",
+  "png": "rbxassetid://123017605895043",
+  "png_sha": "8a89f1de4d633d73"
+ },
+ "IslePegasus": {
+  "glb": "96310207055702",
+  "glb_sha": "5f6ccb8581f07c49",
+  "png": "rbxassetid://94398736973735",
+  "png_sha": "b040e9f18004b2df"
+ },
+ "IsleRuin": {
+  "glb": "106794878558574",
+  "glb_sha": "260ec20cd3ff773e",
+  "png": "rbxassetid://82091993932485",
+  "png_sha": "38f1562360d54fec"
+ },
+ "IsleTemple": {
+  "glb": "105189179794359",
+  "glb_sha": "0e53e1ed9ead1d3f",
+  "png": "rbxassetid://113706544903752",
+  "png_sha": "457e0275f91d8543"
+ },
+ "IsleTree": {
+  "glb": "84271078534222",
+  "glb_sha": "47d64aae13755c76",
+  "png": "rbxassetid://101713911434649",
+  "png_sha": "73479f4fe5f87cb1"
+ },
+ "Ring": {
+  "glb": "118034779721991",
+  "glb_sha": "0fe4f65254f8f533",
+  "png": "rbxassetid://78627329750359",
+  "png_sha": "4b30eb00ded69898"
+ },
+ "StormPuff": {
+  "glb": "103914382857488",
+  "glb_sha": "9fcc57c62daad651",
+  "png": "rbxassetid://105797132177881",
+  "png_sha": "b0dd143884e8acf1"
+ },
+ "TowerA": {
+  "glb": "97705993958503",
+  "glb_sha": "1579bd2f7b97c7df",
+  "png": "rbxassetid://116542785855405",
+  "png_sha": "6fc0f3f5cf4e2653"
+ },
+ "TowerB": {
+  "glb": "73587087380716",
+  "glb_sha": "5094190520494ce0",
+  "png": "rbxassetid://131693987897361",
+  "png_sha": "5f6d095759e7e429"
+ },
+ "Puff": {
+  "glb": "119966606406505",
+  "glb_sha": "6d4e31dd1a910631",
+  "png": "rbxassetid://82899370427684",
+  "png_sha": "1061bfda761b2b94"
+ }
+}
