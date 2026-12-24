@@ -55,12 +55,16 @@ local WORDS = { -- the name line's colours per modifier (top, bottom)
 	Solar = { hex("#FFE08A"), hex("#FF7A14") },
 	Storm = { hex("#D4FBFF"), hex("#35B6FF") },
 	Eclipse = { hex("#EBC4FF"), hex("#A03CF5") },
+	Flurry = { hex("#FFFFFF"), hex("#A9DCFF") }, -- Frostfall's three, as Boreas gives them
+	Blizzard = { hex("#C9F1FF"), hex("#2F9BF0") },
+	Borealis = { hex("#8CFFCB"), hex("#9A6BFF") },
 }
 -- a sky event: its picture at the left end (Art out of TierArt, or Icon), its name's colours, the shade under the writing
 local EVENTS = {
 	Solar = { Art = "sun", Pair = { hex("#FFFDE8"), hex("#FFCF45") }, Shade = hex("#5E1204") },
 	Storm = { Icon = "icon_overdrive", Pair = { hex("#FFFFFF"), hex("#8AE6FF") }, Shade = hex("#150A44") },
 	Eclipse = { Art = "corona", Pair = { hex("#FFFFFF"), hex("#FFA6F2") }, Shade = hex("#21063F") },
+	Frost = { Icon = "icon_frost", Pair = { hex("#FFFFFF"), hex("#A6E4FF") }, Shade = hex("#0B2C66") },
 }
 
 local gui, root = nil, nil
@@ -422,7 +426,8 @@ end
 function LuckBanner.Event(ev, secondsLeft)
 	LuckBanner.Push({
 		Rank = 1e12, Event = ev.Id, Line2 = ev.Name, Line2Pair = EVENTS[ev.Id].Pair,
-		Line3 = string.format("+%d%% LUCK  |  x%d PETS", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
+		-- Boreas brings no luck, he brings Snowflakes and his own three modifiers
+		Line3 = if ev.Id == "Frost" then "FLY NOW FOR SNOWFLAKES!" else string.format("+%d%% LUCK  |  x%d PETS", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
 		Tag = UITheme.fmtClock(secondsLeft or EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
 		Life = 5.5,
 	})

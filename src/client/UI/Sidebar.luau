@@ -48,10 +48,11 @@ local ITEMS = {
 	Index = { Text = "Index", Icon = "icon_index", Face = { hex("#FFDD70"), hex("#EF9A26") } },
 	Daily = { Text = "Daily", Icon = "icon_daily", Face = { hex("#86E8E2"), hex("#1E9FBC") } },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Face = { hex("#BCC7EE"), hex("#6474B8") } },
+	Frost = { Text = "Frost", Icon = "icon_frost", Face = { hex("#D6F7FF"), hex("#56BEF2") } }, -- only while Frostfall runs (SetFrost)
 }
 local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
-local MINI = { "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
-local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
+local MINI = { "Frost", "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
+local ORDER = { "Shop", "Index", "Pets", "Frost", "Wings", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
 
 -- cell geometry in layout units (gui height fractions).
 -- Day 15 (owner, side by side with Snipe for Baddies: "ours looks really poor"): Snipe's Shop / Index buttons are about
@@ -70,6 +71,8 @@ local minisMt = nil -- last metrics of the top bar gui
 local touch = false
 local cells = {} -- name -> { Cell, Button, Badge, Icon }
 local hidden = {} -- name -> true while the tutorial keeps the cell away
+local asked = {} -- the set of the last SetHidden
+local frost = false -- Frostfall runs
 local opts = {}
 
 -- look: "big" (the column) or "mini" (the top bar row): the same button, a mini's name a little smaller in its foot
@@ -162,6 +165,7 @@ function Sidebar.Mount(parent, o)
 		for _, name in MINI do
 			makeButton(name, minis, "mini")
 		end
+		Sidebar.SetHidden(asked) -- the event's button waits for SetFrost
 		UITheme.watchLayout(opts.Top, layoutMinis)
 	end
 	-- a button with something to claim asks for the eye: its picture wiggles every few seconds while its "!" is up
@@ -220,7 +224,11 @@ end
 -- set = { [name] = true } cells to keep hidden (nil / {} shows all). pop = cells that come back pop once. The caller
 -- re-runs the layout pass afterwards (HUDController.SetChromeHidden); the top bar row re-packs here.
 function Sidebar.SetHidden(set, pop)
-	set = set or {}
+	asked = set or {}
+	set = table.clone(asked)
+	if not frost or next(asked) ~= nil then -- no event button in a row the tutorial keeps short
+		set.Frost = true
+	end
 	for name, c in cells do
 		local was, now = hidden[name] == true, set[name] == true
 		c.Cell.Visible = not now
@@ -228,8 +236,19 @@ function Sidebar.SetHidden(set, pop)
 			UITheme.pop(c.Button, 0.4, 0.35)
 		end
 	end
-	hidden = table.clone(set)
+	hidden = set
 	layoutMinis()
+end
+
+-- Frostfall starts or ends, in the middle of a session too. Returns whether the row changed: the caller then re-runs the layout
+-- pass
+function Sidebar.SetFrost(on)
+	if on == frost then
+		return false
+	end
+	frost = on
+	Sidebar.SetHidden(asked, true)
+	return true
 end
 
 -- Day 5: the visible buttons pop one after another (HUDController calls it when the hub HUD comes back after a run)

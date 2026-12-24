@@ -4,7 +4,8 @@
 -- TierScene's engine draws and moves them: one clock, nothing moves while it is hidden, Reduced Motion shows one still.
 --   WindowScene.Mount(frame, name, corner)    Pets, Index, Wings, Workshop or AutoDelete: behind the body of that window
 --                                             (ScreenManager), and behind a popup it suits; Solar, Storm or Eclipse: the
---                                             strip of sky behind a sky event's banner; Luck: clouds and clovers over a
+--                                             strip of sky behind a sky event's banner (Frost: Boreas', and the
+--                                             Frostfall window's too); Luck: clouds and clovers over a
 --                                             lucky find's own colours; nil for a name it does not know
 --   WindowScene.Section(frame, id, corner, view)   a section of the sky seen from the air: wing cards, the index's places, the
 --                                             arrival card, the launch card (view "Low")
@@ -449,6 +450,33 @@ WORLDS.WindowEclipse = { rank = 45, still = 2, lit = NONE,
 	},
 }
 
+-- Frostfall (owner, 2026-12-24): Boreas' winter sky behind the event's window, his banner and his card in the pill. It stands
+-- behind cards and words, so it is quiet: pale block clouds, a faint band of northern light, a few flakes sinking
+local function snowing(art, w, n, secs, from, a)
+	return { art, w = w, a = a, n = n, move = function(t, i)
+		i = i + from
+		local q = fr(t / (secs * (0.8 + 0.5 * rnd(i))) + rnd(i + 3))
+		return 1.3 * (rnd(i + 7) - 0.5) + 0.02 * wave(t, 5, rnd(i)), 0.94 * (q - 0.5), nil, ends(q, 0.06), 0.6 + 0.8 * rnd(i + 1)
+	end }
+end
+local function shelf(art, w, y, secs, c, a) -- a bank along the painting's foot, so it lies at the foot of every shape
+	return { art, on = true, w = w, c = c, a = a, n = 3, move = function(t, i)
+		return 0.5 + w * (1.5 - 3 * fr(t / secs + i / 3)), y
+	end }
+end
+WORLDS.WindowFrost = { rank = 45, still = 3, lit = NONE,
+	back = {
+		{ cover = "sky_rare", at = 1, c = { 226, 240, 255 } },
+		{ "aurora0", w = 1.3, n = 2, a = 0.42, move = function(t, i)
+			return 1.3 - 2.6 * fr(t / 70 + i / 2), -0.1 + 0.015 * wave(t, 9)
+		end },
+		shelf("cloud_bank", 0.7, 0.95, 90, nil, 0.85),
+		shelf("cloud_mid", 0.52, 0.995, 60, { 226, 240, 255 }),
+		snowing("glow", 0.024, 18, 17, 0),
+		snowing("glint", 0.05, 5, 21, 40, 0.8),
+	},
+}
+
 -- Toasts: a notice is a strip as wide as its words, so its things are measured by its height (3.2 heights to the unit,
 -- WindowScene.Strip) and go on past both ends of the longest one
 local function bank(art, w, y, secs, c, a, r)
@@ -525,6 +553,7 @@ local BASE = {
 	Pets = { "#3DBCF0", "#A7E0E1", "#B6EC91" }, Index = { "#544372", "#715B9C", "#514CA5" }, Wings = { "#3C89EC", "#BAD0F1", "#BED3F0" },
 	Workshop = { "#5B3133", "#5B2728", "#AE6843" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
 	Solar = { "#CA5029", "#DC7435", "#EC7B20" }, Storm = { "#352378", "#403472", "#5C3A99" }, Eclipse = { "#782D91", "#7B42AD", "#3B29A2" },
+	Frost = { "#3B7AD0", "#7FC0F2", "#D6EAFB" },
 }
 
 function WindowScene.Mount(frame, name, corner)

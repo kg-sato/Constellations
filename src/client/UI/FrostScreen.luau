@@ -1,0 +1,289 @@
+--!nocheck
+-- FrostScreen: the window of Frostfall, the two-week event (docs/FROSTFALL.md). The stand's prompt and the top bar's button
+-- open it.
+--   top bar   the player's Snowflakes and how long the event still runs, on DailyScreen's plaques
+--   BOREAS    one wide card: when he comes or how long he stays, and at its right end his free gift, once a visit
+--   REWARDS   what the Snowflakes buy, on the Shop's tall cards. The Olympus Potion is the star: first, widest, and in the
+--             moving temple of the Legendary pets; the others keep the Shop's quiet faces
+-- What can be had and when comes from EventsConfig (FrostState, FrostHad). The server decides, this only shows it.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = ReplicatedStorage:WaitForChild("Config")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local Fx = require(script.Parent:WaitForChild("RewardFx"))
+local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+
+local FrostScreen = {}
+FrostScreen.Window = { Look = "TSR", Size = { 0.76, 0.7 } }
+
+local C = UITheme.Colors
+local hex = Color3.fromHex
+local F = EventsConfig.Frost
+local BUY, QUIET, HAVE = "LimeTSR", "Slate", "Gold" -- a button that can be used, one that cannot, one that is done (the Shop's OWNED)
+local CORNER = 0.085 -- the Shop's cards
+local ICE = hex("#BFEBFF")
+
+local function whole(n) -- 12345 -> "12,345"; the clock of a count-up passes fractions
+	return if n < 1 then "0" else LuckMath.WholeOneIn(n)
+end
+
+-- Share: of the row's width. Split: how picture, title and line share the height above the button. World: a moving scene of
+-- TierScene in place of the plain face. A reward with a Pet shows the pet itself in place of an Icon.
+local CARDS = {
+	Olympus = { Share = 0.35, Split = { 0.5, 0.3, 0.2 }, Face = { hex("#FFE27A"), hex("#F08A1C") }, World = "Legendary", Shade = hex("#8A3604"),
+		Icon = "icon_olympus", Title = "x" .. whole(F.LuckMult) .. " LUCK", Line = "for your next rescue" },
+	Mammoth = { Share = 0.25, Split = { 0.76, 0.24 }, Face = { hex("#BDEBFF"), hex("#3F86EA") } },
+	Frozen = { Share = 0.22, Split = { 0.5, 0.2, 0.3 }, Face = { hex("#A9F5F0"), hex("#2C9FD6") }, Icon = "icon_frozen", Line = "always Flurry, Blizzard or Borealis" },
+	Luck = { Share = 0.18, Split = { 0.55, 0.25, 0.2 }, Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_luck", Line = "%d min", LineW = 0.55 },
+}
+
+local function lasts(sec)
+	return if sec >= 86400 then string.format("%dd %dh left", sec // 86400, sec % 86400 // 3600) else UITheme.fmtClock(sec) .. " left"
+end
+
+function FrostScreen.Build(body, _args, api)
+	local d = api.Dims
+	local W, H = d.W, d.H
+	local tapPx = if d.Touch then 46 else 34
+	local bag = Kit.bag()
+	local alive = true
+	bag.add(function()
+		alive = false
+	end)
+	local burst = Fx.layer(body, 0.04, body.ZIndex + 40)
+
+	------------------------------------------------------------------------------------------------ the buttons
+	-- b = { Button, Holder, Shine, A = its width / height, Low = a label that must not change size with its clock }
+	local function paint(b, text, kind, icon)
+		local now = text .. kind
+		if b.Now == now then
+			return
+		end
+		b.Now, b.On = now, kind == BUY
+		Kit.setButton(b.Button, text, kind)
+		Kit.ownEdge(b.Button, UITheme.Gradients[kind])
+		Kit.clearButtonIcon(b.Button)
+		if b.Shine then
+			b.Shine.Visible = b.On
+		end
+		local label = b.Button.Label
+		if icon then -- the picture right beside the words, the two in the button's middle
+			Kit.buttonIcon(b.Button, icon, nil, b.A)
+			local iw = 0.86 / b.A
+			local tw = math.min(UITheme.wide(text, 0.64) / b.A, 0.9 - iw)
+			local x = 0.5 - (iw + 0.02 + tw) / 2
+			b.Button.BtnIcon.Size, b.Button.BtnIcon.Position = UDim2.fromScale(iw, 0.86), UDim2.fromScale(x + iw / 2, UITheme.LABEL_Y)
+			label.Size, label.Position = UDim2.fromScale(tw, 0.64), UDim2.fromScale(x + iw + 0.02 + tw / 2, UITheme.LABEL_Y)
+		else
+			label.Size, label.Position = UDim2.fromScale(0.9, if b.Low then 0.5 else 0.7), UDim2.fromScale(0.5, UITheme.LABEL_Y)
+		end
+	end
+	local asked = 0
+	local function button(parent, name, rect, z, aspect, every, action, payload)
+		local b = { A = aspect }
+		b.Button, b.Holder = Kit.button(parent, { Name = name, Text = "...", Kind = QUIET, TSR = true, Corner = 0.3, Rect = rect, ZIndex = z, OnActivated = function()
+			if not b.On then
+				Kit.Sfx("UIError")
+				UITheme.shake(b.Holder)
+			elseif os.clock() - asked > 1 then -- a double tap buys once
+				asked = os.clock()
+				Kit.HubAction(action, payload)
+			end
+		end })
+		b.Shine = UITheme.shine(b.Button, { Alpha = 0.4, Every = every })
+		return b
+	end
+
+	------------------------------------------------------------------------------------------------ the top bar
+	local t = d.Tabs
+	local gw = math.min(t.W * 0.96, t.H * 10.4) -- the two plaques together
+	local gx = t.X0 + (t.W - gw) / 2
+	local function plaque(name, x, w, iconName)
+		local p = Kit.slab(body, { Name = name, Rect = { x / W, t.CY / H, w / W, t.H / H }, Corner = 0.5, ZIndex = body.ZIndex + 6 })
+		UITheme.outline(p, { Light = C.Gold, LightAlpha = 0.9 })
+		local k = t.H / w
+		UITheme.icon(p, iconName, { Name = "Icon", Size = UDim2.fromScale(k * 1.4, 1.4), Position = UDim2.fromScale(k * 0.3, 0.46), ZIndex = p.ZIndex + 2 })
+		local x0 = k * 1.02
+		return p, Kit.text(p, { Name = "Text", Text = "...", Rect = { (x0 + 0.95) / 2, 0.5, 0.95 - x0, 0.66 }, ZIndex = p.ZIndex + 1, Stroke = 0.12 })
+	end
+	local purse, purseText = plaque("Snowflakes", gx + 0.2 * gw, 0.4 * gw, "icon_snowflake")
+	local _, clock = plaque("Clock", gx + 0.725 * gw, 0.55 * gw, "icon_timer")
+
+	------------------------------------------------------------------------------------------------ Boreas
+	local top, gap = math.max(0.2 * H, 56), 0.016 * W
+	local boreas = Kit.face(body, { 0.5, top / 2 / H, 1, top / H }, { hex("#7FD0FF"), hex("#2F66DE") }, W, top, nil, nil, 0.2)
+	boreas.Name = "Boreas"
+	local bz = boreas.ZIndex + 2
+	local k = top / W
+	local him = UITheme.icon(boreas, "icon_frost", { Name = "Icon", Size = UDim2.fromScale(1.2 * k, 1.2), Position = UDim2.fromScale(0.7 * k + 0.008, 0.44), ZIndex = bz })
+	Kit.loop(him, 1.9, { Position = UDim2.fromScale(0.7 * k + 0.008, 0.5) })
+	local giftW = math.max(0.24, 190 / W)
+	local x0 = 1.4 * k + 0.02
+	local titleW = 1 - giftW - 0.036 - x0
+	local title = Kit.text(boreas, { Name = "Title", Rect = { x0 + titleW / 2, 0.5, titleW, 0.46 }, ZIndex = bz, Stroke = 0.15 })
+	title:SetAttribute("SculptGlow", true)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local line = Kit.text(boreas, { Name = "Line", Text = "Fly now for Snowflakes", Rect = { x0 + titleW / 2, 0.76, titleW, 0.3 }, ZIndex = bz, Stroke = 0.12 })
+	line.TextXAlignment = Enum.TextXAlignment.Left
+	line.Visible = false
+	local giftH = math.max(0.56, tapPx / top)
+	local giftX = 1 - 0.018 - giftW / 2
+	local gift = button(boreas, "Gift", { giftX, 0.5, giftW, giftH }, bz, giftW * W / (giftH * top), 3.2, "FrostGift", nil)
+	gift.Low = true
+
+	------------------------------------------------------------------------------------------------ the rewards
+	-- the pet itself, alive, on a bank of the block clouds, as the Shop's Release Bundle shows its own
+	local function stage(f, layer, id, y, size, sq, z)
+		local cloud = Kit.artImage(layer, "Cloud", UITheme.asset("ui_cloud_bank") or "", layer.ZIndex + 2)
+		cloud.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		cloud.Position, cloud.Size = UDim2.fromScale(0.5, y + 0.42 * size), UDim2.fromScale(1.3, 1.3 / 4) -- the picture is 4 : 1
+		local mist = Instance.new("UIGradient") -- its foot is cut straight: it dissolves above the pet's name
+		mist.Rotation = 90
+		mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 1) })
+		mist.Parent = cloud
+		Kit.loop(cloud, 3.1, { Position = UDim2.fromScale(0.54, y + 0.4 * size) })
+		local m = Kit.box(f, "Pet", { 0.5, y, size * sq, size }, z)
+		local def = PetsConfig.Get(id)
+		if def and Kit.HALO[def.Rarity] then
+			Kit.halo(m, Kit.HALO[def.Rarity], { Position = UDim2.fromScale(0.5, 0.42), Size = 1.2, ZIndex = 2 })
+		end
+		task.spawn(function() -- a frame later: the model is the heaviest part of the opening
+			task.wait()
+			if api.IsCurrent() then
+				local vf = Kit.viewport(m, "View", { 0.5, 0.46, 1.3, 1.15 }, 3)
+				bag.add(Kit.petPreview(vf, id, "Normal", "None"))
+				Kit.popOut(vf, { Grow = 0.022 })
+			end
+		end)
+	end
+	local cards = {}
+	local h = H - top - gap
+	local bh = math.max(0.15, tapPx / h) -- a buy button, as a share of its card
+	local a = 0.04 -- where the picture begins; the words end at 0.03 over the button
+	local span = 0.955 - bh - 0.03 - a
+	local at = 0
+	for i, r in F.Rewards do
+		local look = CARDS[r.Id]
+		local w = look.Share * (W - gap * (#F.Rewards - 1))
+		local rect = { (at + w / 2) / W, 1 - h / 2 / H, w / W, h / H }
+		at += w + gap
+		local sq = h / w -- a square is sized by it
+		local eh = look.Split[1] * span
+		local f, layer = nil, nil
+		if look.World then
+			f = Kit.slab(body, { Name = r.Id, Rect = rect, Pair = look.Face, Corner = CORNER, ZIndex = body.ZIndex + 1 })
+			Kit.ownEdge(f, look.Face)
+			bag.add(TierScene.Mount(f, look.World, { Group = true, Corner = CORNER, Level = 3, Focus = Vector2.new(0.5, a + eh / 2), ZIndex = 0 }).Destroy)
+			WindowScene.Veil(f, look.Shade, CORNER, 90, { 0, 1, 0.42, 1, 0.68, 0.5, 1, 0.25 }) -- the words' ground
+		else
+			f, layer = Kit.face(body, rect, look.Face, w, h, { 0.5, a + eh / 2, 1.15 }, nil, CORNER)
+			f.Name = r.Id
+		end
+		local z = f.ZIndex + 2
+		if r.Pet then
+			stage(f, layer, r.Pet, a + eh / 2, eh, sq, z)
+		else
+			local box = Kit.box(f, "Picture", { 0.5, a + eh / 2, eh * sq, eh }, z)
+			local icon = UITheme.icon(box, look.Icon, { Name = "Icon", Size = UDim2.fromScale(1, 1), ZIndex = z })
+			Kit.loop(icon, 1.4 + 0.2 * i, { Position = UDim2.fromScale(0.5, 0.46) })
+		end
+		local y, th = a + eh, look.Split[2] * span
+		local name = Kit.text(f, { Name = "Title", Text = look.Title or r.Name, Rect = { 0.5, y + th / 2, 0.92, th * 0.92 }, ZIndex = z + 4, Stroke = 0.14 })
+		name:SetAttribute("SculptGlow", look.World ~= nil)
+		if look.Line then
+			local lh = look.Split[3] * span
+			Kit.text(f, { Name = "Line", Text = string.format(look.Line, r.Minutes or 0), Rect = { 0.5, y + th + lh / 2, look.LineW or 0.9, lh * 0.9 }, ZIndex = z + 4, Stroke = 0.1 })
+		end
+		cards[i] = { Reward = r, Face = f, X = rect[1], Y = rect[2] - h / 2 / H + (a + eh / 2) * h / H, Size = math.min(w, h) * 0.9,
+			Buy = button(f, "Buy", { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 4, 0.86 * w / (bh * h), 3.2 + 0.7 * i, "FrostBuy", { Id = r.Id }) }
+	end
+
+	------------------------------------------------------------------------------------------------ state
+	local shown, gifted = nil, nil -- the Snowflakes and the gift as last painted
+	local function pay(face, corner, x, y, size, bit)
+		Fx.flash(face, corner, face.ZIndex + 12)
+		burst({ X = x, Y = y, Size = size, Bits = { bit, "vfx_star4", bit }, Color = ICE, N = 16 })
+	end
+	local function tick()
+		if not alive then -- a refresh queued as the window closed
+			return
+		end
+		local p, now = Kit.Profile(), workspace:GetServerTimeNow()
+		local st = EventsConfig.FrostState(now)
+		local loaded = Kit.Attr("DataLoaded") == true
+		local flakes = tonumber(p.Snowflakes) or 0
+		local bought = if type(p.FrostBought) == "table" then p.FrostBought else {}
+		if loaded and flakes ~= shown then
+			if shown then
+				UITheme.countTo(purseText, shown, flakes, 0.6, { Format = whole })
+				UITheme.pop(purse, 1.2, 0.35)
+			else
+				purseText.Text = whole(flakes)
+			end
+			shown = flakes
+		end
+		clock.Text = if st.Live then lasts(st.SeasonEnds - now) else "OVER"
+
+		local again = st.Live and st.NextAt < st.SeasonEnds -- he comes once more
+		title.Text = if st.Active then "BOREAS IS HERE! " .. UITheme.fmtClock(st.EndsAt - now)
+			elseif again then "BOREAS COMES IN " .. UITheme.fmtClock(st.NextAt - now)
+			elseif st.Live then "FROSTFALL ENDS IN " .. UITheme.fmtClock(st.SeasonEnds - now)
+			else "FROSTFALL IS OVER"
+		if line.Visible ~= st.Active then
+			line.Visible = st.Active
+			Kit.place(title, x0 + titleW / 2, if st.Active then 0.36 else 0.5, titleW, 0.46)
+		end
+		local took = tonumber(p.FrostGift) == st.Cycle
+		local free = loaded and st.Active and not took
+		gift.Holder.Visible = free or again
+		if free then
+			paint(gift, "FREE GIFT", BUY, "icon_gift")
+		else
+			paint(gift, "GIFT IN " .. UITheme.fmtClock(st.NextAt - now), QUIET)
+		end
+		if took and gifted == false then -- taken with the window open
+			pay(boreas, 0.2, giftX, top / 2 / H, top * 2, "icon_snowflake")
+		end
+		gifted = if loaded then took else nil
+
+		for _, card in cards do
+			local r, b = card.Reward, card.Buy
+			if not (loaded and st.Live) then
+				paint(b, if loaded then "OVER" else "...", QUIET)
+			elseif r.Id == "Olympus" and (tonumber(p.GodLuck) or 0) > 0 then
+				paint(b, "WORKING", HAVE)
+			elseif EventsConfig.FrostHad(r, bought[r.Id], st) then
+				paint(b, if r.Once == "Season" then "OWNED" else "WHEN BOREAS COMES", if r.Once == "Season" then HAVE else QUIET)
+			elseif flakes < r.Price then
+				paint(b, whole(flakes) .. " / " .. whole(r.Price), QUIET, "icon_snowflake")
+			else
+				paint(b, whole(r.Price), BUY, "icon_snowflake")
+			end
+			local had = tonumber(bought[r.Id]) or 0
+			if loaded and card.Had and card.Had ~= had and r.Minutes then -- the others have a scene of their own
+				pay(card.Face, CORNER, card.X, card.Y, card.Size, CARDS[r.Id].Icon)
+			end
+			card.Had = if loaded then had else nil
+		end
+	end
+	Kit.watch(bag, { "Snowflakes", "FrostGift", "FrostBought", "GodLuck" }, { "DataLoaded" }, tick)
+	tick()
+	task.spawn(function()
+		while alive do
+			task.wait(1)
+			local ok, err = pcall(tick)
+			if not ok then
+				warn("[FrostScreen] tick failed: " .. tostring(err))
+			end
+		end
+	end)
+	return bag.clear
+end
+
+return FrostScreen

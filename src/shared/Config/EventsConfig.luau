@@ -33,7 +33,7 @@ EventsConfig.Major = {
 -- the frozen pet are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
-	StartUnix = 0, -- the one number that starts the two weeks (UTC seconds, e.g. 1767283200 = 1 Jan 2026 16:00); 0 = not yet
+	StartUnix = 0, -- the one number that starts the two weeks (a date as Unix time in UTC seconds); 0 = not yet
 	Days = 14,
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },

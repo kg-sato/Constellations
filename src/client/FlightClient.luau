@@ -1717,7 +1717,8 @@ local function onActiveState()
 		abortRun("ServerReturn")
 	elseif phase == "Revealing" and revealPayload then
 		-- the wake-up is over and its wind wipe covers the screen: the flight home plays out from under it
-		Films.Run("HomecomingFilm", { Pets = if #Films.Saved > 0 then Films.Saved else revealPayload.RolledPets, Cash = revealPayload.Rewards.Stardust, Tour = introRun })
+		Films.Run("HomecomingFilm", { Pets = if #Films.Saved > 0 then Films.Saved else revealPayload.RolledPets, Cash = revealPayload.Rewards.Stardust,
+			Snow = revealPayload.Rewards.Snowflakes, Tour = introRun })
 	end
 end
 

@@ -1,0 +1,247 @@
+"""Coordinator only (one Play, about four minutes; starts and stops it). A whole visit of Boreas (docs/FROSTFALL.md) on a returning
+player's save, the way a player meets it: the window while he is away, his arrival with its film, the free gift, every reward
+(the Olympus Potion with a REAL click in the window), a flight that pays Snowflakes, the golden cloud picked with a REAL click,
+the landing's Snowflakes, and his farewell.
+    python tools/studio_lock.py main -- python tools/frost_e2e.py [phone_20x9]
+Pictures and the report go to qa/frost_e2e/. Every check prints PASS / FAIL with its evidence."""
+import json, os, pathlib, re, sys, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import pick_probe, studio, studio_win, ui_sweep  # noqa: E402
+import workshop_e2e as W  # noqa: E402
+
+DEVICE = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), None)
+OUT = studio.ROOT / "qa" / "frost_e2e"
+SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "Landings": 30, "TutorialDone": True, "IntroDone": True,
+        "FtueStep": 6, "BestZone": 3, "ClaimedMilestones": {str(z): True for z in range(1, 13)}}
+AWAY = 50  # seconds until he comes, counted from the loaded profile
+LP, check, grab = W.LP, W.check, W.grab
+
+# counts what the server tells this client, from the start
+LISTEN = LP + """
+local function put(k, v) p:SetAttribute(k, v) end
+RS.Remotes.WorldEventUpdate.OnClientEvent:Connect(function(m) put('QAEvent', tostring(m.activeEvent)) end)
+RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a, ok, info)
+	if a == 'FrostBuy' or a == 'FrostGift' then
+		put('QAFrost', a .. ' ' .. tostring(ok) .. ' ' .. Http:JSONEncode(info or {}))
+		put('QAFrostN', (p:GetAttribute('QAFrostN') or 0) + 1)
+	end
+end)
+RS.Remotes.PetDropReveal.OnClientEvent:Connect(function(m)
+	if type(m) ~= 'table' then return end
+	if m.Phase == 'Offer' then
+		for i, s in m.Slots or {} do if s.God then put('QAGod', i) end end
+	elseif m.Phase == 'Result' then
+		local out = {}
+		for i, q in m.Pets do table.insert(out, string.format('%d %s %s%s', i, tostring(q.SpeciesId), tostring(q.Rarity), if q.Saved then ' saved' else '')) end
+		put('QAPickPets', table.concat(out, ', '))
+	end
+end)
+RS.Remotes.ProfileSnapshot.OnClientEvent:Connect(function(s) if type(s) == 'table' and s.Snowflakes ~= nil then put('QASnow', s.Snowflakes) end end)
+RS.Remotes.HubAction:FireServer('RequestSnapshot', nil)
+return 'LISTEN'"""
+# a button on the screen by the words in it: the middle of the first one that is really on screen
+FIND = LP + """
+local want = string.lower('__WORDS__')
+local function shown(g) while g and not g:IsA('LayerCollector') do if g:IsA('GuiObject') and not g.Visible then return false end g = g.Parent end return g ~= nil and g.Enabled end
+local vp = workspace.CurrentCamera.ViewportSize
+for _, b in p.PlayerGui:GetDescendants() do
+	if b:IsA('GuiButton') and b.AbsoluteSize.X > 8 and shown(b) then
+		local text = { b:GetFullName() }
+		for _, t in b:GetDescendants() do if t:IsA('TextLabel') or t:IsA('TextButton') then table.insert(text, t.Text) end end
+		if b:IsA('TextButton') then table.insert(text, b.Text) end
+		local at = b.AbsolutePosition + b.AbsoluteSize / 2
+		if string.find(string.lower(table.concat(text, ' ')), want, 1, true) and at.X > 0 and at.Y > 0 and at.X < vp.X and at.Y < vp.Y then
+			return string.format('AT %d %d %s', at.X, at.Y, b:GetFullName())
+		end
+	end
+end
+return 'AT none'"""
+
+
+def client(code):
+    return (studio.run(LP + code, "Client").strip().splitlines() or [""])[-1]
+
+
+def server(code):
+    return studio.run(code, "Server").strip()[-300:]
+
+
+def attr(name):
+    return client(f"return tostring(p:GetAttribute('{name}'))")
+
+
+def wait(cond, seconds):
+    """until the Luau condition holds on the client; True when it did"""
+    return client(f"local t = os.clock() while os.clock() - t < {seconds} do if {cond} then return 'YES' end task.wait(0.1) end return 'NO'").endswith("YES")
+
+
+def shot(name):
+    os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
+    studio.call("screen_capture", {"capture_id": name, "datamodel_type": "Client"})
+
+
+def click(x, y):
+    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
+        {"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+
+
+def press(words):
+    at = client(FIND.replace(LP, "").replace("__WORDS__", words))
+    m = re.search(r"AT (\d+) (\d+) (.+)", at)
+    if m:
+        click(int(m[1]), int(m[2]))
+    return at
+
+
+def screen(name):
+    client(f"p:SetAttribute('QAOpenScreen', '{name}') return 1")
+    time.sleep(1.6)
+
+
+def answer(action, payload):
+    n = attr("QAFrostN")
+    client(f"RS.Remotes.HubAction:FireServer('{action}', {W.lua(payload) if payload else 'nil'}) return 1")
+    wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
+    return attr("QAFrost")
+
+
+def shift(seconds):
+    """his clock: the next visit (or this one's end) comes in so many seconds"""
+    return server("local E = require(game:GetService('ReplicatedStorage').Config.EventsConfig) local now = os.time() + (tonumber(workspace:GetAttribute('FrostShift')) or 0) "
+                  f"local s = E.FrostState(os.time()) local to = if s.Active then s.EndsAt else s.NextAt local move = to - os.time() - {seconds} "
+                  "workspace:SetAttribute('FrostShift', (tonumber(workspace:GetAttribute('FrostShift')) or 0) + move) return 'moved ' .. move")
+
+
+def play():
+    for _ in range(60):
+        if "LOADED" in studio.run(LP + "local t0 = os.clock() while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end return 'LOADED'", "Client"):
+            break
+        time.sleep(1)
+    wide = None
+    if DEVICE:
+        res = ui_sweep.set_device(*DEVICE[1:4], "Client").strip()[-60:]
+        print(res)
+        wide = int(re.search(r"(\d+), \d+\s*$", res)[1])
+    studio_win.run("wake")
+    client(LISTEN.replace(LP, ""))
+    W.idle()
+    # --- while he is away
+    print(shift(AWAY))
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 5000) return 1")
+    time.sleep(1.5)
+    check("5,000 test Snowflakes arrive", attr("QASnow") == "5000", attr("QASnow"))
+    check("the stand is in the world", client("return tostring(workspace:FindFirstChild('FrostStall', true) ~= nil)") == "true", "FrostStall")
+    a = answer("FrostGift", None)
+    check("no gift while he is away", "false" in a, a)
+    screen("Frost")
+    shot("1_window_away")
+    screen("")
+    # --- he comes
+    came = wait("p:GetAttribute('QAEvent') == 'Frost'", AWAY + 20)
+    check("he comes when his clock says so", came, attr("QAEvent"))
+    time.sleep(3)
+    shot("2_arrival")
+    time.sleep(5)
+    shot("3_film")
+    W.idle()
+    time.sleep(1)
+    shot("4_hub_in_snow")
+    a = answer("FrostGift", None)
+    check("the free gift", "FrostGift true" in a and attr("QASnow") == "5025", f"{a}, {attr('QASnow')} Snowflakes")
+    a = answer("FrostGift", None)
+    check("... once a visit", "false" in a, a)
+    for reward, price in (("Mammoth", 1500), ("Frozen", 100), ("Luck", 40)):
+        had = int(float(attr("QASnow")))
+        a = answer("FrostBuy", {"Id": reward})
+        time.sleep(0.4)
+        left = int(float(attr("QASnow")))
+        check(f"buy {reward}", "FrostBuy true" in a and had - left == price, f"{had} -> {left}, {a[:160]}")
+    a = answer("FrostBuy", {"Id": "Mammoth"})
+    check("one mammoth a season", "false" in a, a)
+    # --- the potion, with a real click
+    screen("Frost")
+    shot("5_window_here")
+    n = attr("QAFrostN")
+    at = press(".olympus.")
+    wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
+    a = attr("QAFrost")
+    check("the Olympus Potion, bought with a real click", '"Id":"Olympus"' in a and "true" in a and attr("GodLuck") == "1", f"{at[-80:]} | {a}")
+    time.sleep(3)
+    shot("6_potion_film")
+    time.sleep(3)
+    shot("7_potion_luck")
+    check("the scene ends and gives him back", W.idle(), attr("CineState"))
+    shot("8_golden_glow")
+    # --- a flight, the golden cloud, the landing
+    client("p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0))) task.wait(1.5) p:SetAttribute('AutoTest', '1:Perfect') return 1")
+    flew = wait("p:GetAttribute('ActiveState') == 'Flying'", 25)
+    time.sleep(6)
+    shot("9_flight_in_snow")
+    client("p:SetAttribute('AutoTest', nil) return 1")  # from here on the player picks
+    check("a flight during the visit", flew, attr("ActiveState"))
+    snow = int(float(attr("QASnow")))
+    pos = "POS none"
+    for _ in range(4):
+        pos = client(pick_probe.WAIT.replace(pick_probe.LP, ""))
+        if not pos.endswith("POS none"):
+            break
+    god = attr("QAGod")
+    shot("10_golden_cloud")
+    check("one of the three clouds is the potion's", god in ("1", "2", "3"), f"slot {god}")
+    m = re.search(rf"\b{god}:(-?\d+):(-?\d+)", pos)
+    if m:
+        x, y = int(m[1]), int(m[2]) - int(re.search(r"bar (\d+)", pos)[1])
+        if wide:  # clicks count from the screen's edge, the camera's view from the notch inset
+            x += (wide - int(re.search(r"vp (\d+)", pos)[1])) // 2
+        click(x, y)
+    done = wait("p:GetAttribute('QAPickPets') ~= nil", 30)
+    pets = attr("QAPickPets")
+    mine = next((x for x in pets.split(", ") if x.startswith(f"{god} ")), "")
+    check("its pet is Mythic or Secret, and it is the one he saved", done and ("Mythic" in mine or "Secret" in mine) and "saved" in mine, pets)
+    check("the potion is used up", wait("p:GetAttribute('GodLuck') == 0", 5), attr("GodLuck"))
+    time.sleep(0.5)
+    check("the flight paid Snowflakes", 10 <= int(float(attr("QASnow"))) - snow <= 20, f"{snow} -> {attr('QASnow')}")
+    for i in range(4):  # the summary with the landing's pay
+        time.sleep(3.5)
+        shot(f"11_landing_{i}")
+    client("local t = os.clock() while os.clock() - t < 60 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end return 1")
+    W.idle()
+    # --- he leaves
+    print(shift(6))
+    time.sleep(4)
+    shot("12_farewell")
+    check("he leaves when his clock says so", wait("p:GetAttribute('QAEvent') ~= 'Frost'", 15), attr("QAEvent"))
+    time.sleep(6)
+    shot("13_hub_after")
+
+
+def main():
+    if studio.playing():
+        sys.exit("Studio is in Play (the owner may be playtesting): stop it first")
+    OUT.mkdir(parents=True, exist_ok=True)
+    try:
+        W.LOCK.mkdir()
+    except FileExistsError:
+        sys.exit("qa/.play_lock is held by another worker: try again later")
+    t0 = time.time()
+    try:
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
+        studio.call("start_stop_play", {"is_start": True})
+        play()
+        err = W.errors()
+        check("no errors on either side", not err["Server"] and not err["Client"], json.dumps(err)[:1500])
+    finally:
+        if DEVICE:
+            studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Client")
+        studio.call("start_stop_play", {"is_start": False})
+        time.sleep(2)
+        W.clear_seed()
+        W.LOCK.rmdir()
+    bad = [c["check"] for c in W.rep["checks"] if not c["pass"]]
+    (OUT / "report.json").write_text(W.scrub(json.dumps(W.rep, indent=1)), encoding="utf-8")
+    print(f"FROST E2E {'FAIL: ' + '; '.join(bad) if bad else 'PASS'} ({len(W.rep['checks'])} checks, {time.time() - t0:.0f} s)")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

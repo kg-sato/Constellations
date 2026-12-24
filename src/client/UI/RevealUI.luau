@@ -166,7 +166,9 @@ local function build()
 	el.SumAmounts = {
 		Stardust = amount("Stardust", "icon_cash", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }, 0.27), -- the HUD's Stardust green
 		Wing = amount("WingPower", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }, 0.73),
+		Snow = amount("Snowflakes", "icon_snowflake", { Color3.fromHex("#FFFFFF"), Color3.fromHex("#7CCBFF") }, 0.55), -- Frostfall's, under the best roll
 	}
+	el.SumAmounts.Snow.Row.Position = UDim2.fromScale(0.55, 0.72)
 	el.SumBest = UITheme.label(panel, { Name = "Best", Text = "", Size = UDim2.fromScale(0.86, 0.12), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 10, Stroke = 0.12 })
 	el.SumBest.Visible = false
 
@@ -596,6 +598,17 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	-- count-ups and no boost chips; one line, the rarest roll's rarity and its "1 in N", where the amounts were
 	for _, a in el.SumAmounts do
 		a.Row.Visible = false
+	end
+	local snow = tonumber(rewards.Snowflakes) or 0 -- Frostfall: the one amount that still counts up here
+	if snow > 0 then
+		task.delay(0.55, function()
+			if summaryToken == tok and inSummary then
+				local a = el.SumAmounts.Snow
+				a.Row.Visible = true
+				UITheme.pop(a.Row, 0.5, 0.3)
+				UITheme.countTo(a.Amount, 0, snow, 0.7, { Prefix = "+" })
+			end
+		end)
 	end
 	el.SumBest.Visible = false
 	el.SumBest.Position = UDim2.fromScale(0.5, 0.47)

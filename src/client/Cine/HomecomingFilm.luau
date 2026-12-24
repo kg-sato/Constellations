@@ -139,7 +139,8 @@ end
 
 ------------------------------------------------------------------------------------------------ the money, one number
 
-local function moneyNumber(cash, seconds)
+-- snow = the Snowflakes the flight brought while Boreas was here (Frostfall): under the money, a part of its number
+local function moneyNumber(cash, seconds, snow)
 	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg or cash <= 0 then
 		return nil
@@ -155,6 +156,10 @@ local function moneyNumber(cash, seconds)
 	UITheme.countTo(l, 0, cash, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+$", Format = function(n)
 		return if n >= 1e5 then UITheme.fmtShort(n) else UITheme.fmt(math.floor(n))
 	end })
+	if snow > 0 then
+		local _, _, v = UITheme.iconLabel(l, "icon_snowflake", { Name = "Snow", Text = "+0", Size = UDim2.fromScale(0.3, 0.62), Position = UDim2.fromScale(0.5, 1.26), Ratio = 3, ZIndex = 5 })
+		UITheme.countTo(v, 0, snow, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+" })
+	end
 	UITheme.pop(l, 1.9, 0.3)
 	return g
 end
@@ -190,7 +195,7 @@ local WAYS = 4
 local last = math.random(WAYS) -- the short version that ran last; after the whole film any but the first, which shares its end
 local STANDINS = { { SpeciesId = "SkyChick", Rarity = "Common" }, { SpeciesId = "WindBunny", Rarity = "Uncommon" }, { SpeciesId = "GoldenRobin", Rarity = "Epic" } } -- for a test (QAHome) of the others with an empty pen
 
--- o: { Pets = { pet data } the run saved, Cash = the run's money, Tour = true: the look round the hub follows }
+-- o: { Pets = { pet data } the run saved, Cash = the run's money, Snow = its Snowflakes or nil, Tour = true: the look round the hub follows }
 function HomecomingFilm.Play(o)
 	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
 	local first = if cut then cut == 0 else whole and (o.Tour or FilmSpeed.Whole())
@@ -549,7 +554,7 @@ function HomecomingFilm.Play(o)
 	local LAST = if calm then 1.6 else L
 	local cues = {
 		{ At = COUNT, Keep = true, Do = function() -- a skip still shows what the run paid
-			counter = moneyNumber(cash, if first then 0.75 else 0.5)
+			counter = moneyNumber(cash, if first then 0.75 else 0.5, tonumber(o.Snow) or 0)
 			if counter then
 				State.PlaySfx("CoinGain", { Volume = 0.5 })
 				FlightFilm.Emit("HomeCoins", CFrame.new(h(0, 5.5, 0)), nil, 1)

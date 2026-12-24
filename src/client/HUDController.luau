@@ -35,6 +35,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
@@ -65,6 +66,7 @@ local SCREENS = {
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
 	{ "Workshop", "WorkshopScreen", "WORKSHOP", "HeaderBlue" }, -- the station's prompt and the training screen open it
+	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the two-week event: its stand's prompt and the top bar's button open it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 
@@ -342,7 +344,7 @@ end
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX = 0.03, 12 -- ISLAND_TOP: on a phone, clear of the small buttons in the top bar
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
-local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive, then SAVED_BOOSTS
+local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive, then SAVED_BOOSTS, Boreas, the Olympus Potion
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local SAVED_BOOSTS = {
@@ -449,7 +451,11 @@ local function layoutEvents(mt)
 	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
 	local d, gap, pad = DISC * s, DISC_GAP * s, PILL_SIDE * s
 	local div = if nTimed > 0 and n > nTimed then gap * 1.6 else 0 -- a wider gap parts the timed boosts from the steady ones
-	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, PILL_H * s
+	local more = 0 -- "x1,000" is longer than a clock: its disc stands freer
+	for _, slot in list do
+		more += 2 * (slot.Side or 0) * d
+	end
+	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div + more, PILL_H * s
 	-- the offer card has the top centre while it shows; on a phone the luck banner too (2026-12-23, owner: "Move the You found
 	-- really rare pet popup to the top next to the others"): under the pill it hung in the middle of the screen
 	local banner = if mt.Touch and M.LuckBanner then M.LuckBanner.Bottom() else 0
@@ -477,8 +483,9 @@ local function layoutEvents(mt)
 		end
 		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the icon and the value across its foot
 		-- reach 1.055 d together, and the pair is centred in the pill
-		UITheme.placeU(slot.Frame, w, h, x + d / 2, h / 2 - 0.0275 * d, d, d)
-		x += d + gap
+		local side = (slot.Side or 0) * d
+		UITheme.placeU(slot.Frame, w, h, x + side + d / 2, h / 2 - 0.0275 * d, d, d)
+		x += d + gap + 2 * side
 	end
 	events.S, events.W = s, w
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
@@ -522,7 +529,7 @@ local function placeTip()
 	end
 	local pad = CARD.Pad
 	local tx = pad + CARD.Head * 1.16
-	local w = math.max(CARD.W, tx + UITheme.wide(info.Title, 0.058) + pad) -- 2026-12-22: every title at one size; the long ones shrank
+	local w = math.max(CARD.W, tx + UITheme.wide(info.Title, 0.058) + pad, info.Wide or 0) -- 2026-12-22: every title at one size; the long ones shrank
 	local y = pad + CARD.Head + CARD.Line
 	local h = y + #info.Rows * CARD.Row + (if info.Ends then CARD.Chip + 0.008 else 0) + pad
 	local s = events.S or 1
@@ -623,7 +630,9 @@ local function updateEvents(inLayout)
 		local ends = tonumber(st.endsAtUnix) or 0
 		if ends > now then
 			local ev = st.activeEvent and majorById(st.activeEvent)
-			if st.activeEvent then
+			if st.activeEvent == "Frost" then
+				-- his own disc, below
+			elseif st.activeEvent then
 				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
 			else
 				want[2] = { Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
@@ -639,6 +648,11 @@ local function updateEvents(inLayout)
 			want[4] = { World = "Luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
 		end
 	end
+	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
+	if frost.Live and (frost.Active or (frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds)) then
+		want[10] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt else frost.NextAt, Soon = not frost.Active, Title = "BOREAS", Wide = 0.5,
+			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
+	end
 	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
 	if od > 0 then
 		want[5] = { Color = UITheme.Gradients.Purple[1], Ends = now + od, Title = "Overdrive", Rows = { { "x" .. EventsConfig.Overdrive.WingPowerMult, "Wing Power" }, { pct(EventsConfig.Overdrive.LuckAdd), "luck" } } }
@@ -651,6 +665,10 @@ local function updateEvents(inLayout)
 			want[b.Slot] = { World = b.World, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then pct(v) else v, b.Words } } }
 		end
 	end
+	if (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
+		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
+		want[11] = { World = "Luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
+	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
 		local data = want[i]
@@ -662,9 +680,9 @@ local function updateEvents(inLayout)
 			table.insert(shown, slot)
 			key ..= i
 			-- the ring runs down from the longest time this boost has shown since it started
-			local left = data.Ends - now
+			local left = if data.Ends then data.Ends - now else 1
 			events.Max[i] = math.max(events.Max[i] or 0, left)
-			slot.Label.Text = shortTime(left)
+			slot.Label.Text = data.Text or shortTime(left)
 			slot.Tint(data.Color)
 			slot.Gauge(left / events.Max[i])
 			data.Icon = slot.IconName
@@ -719,6 +737,7 @@ local function buildEvents(parent)
 	for i, icon in EVENT_SLOTS do
 		local slot = boostDisc(inner, icon, 4, true)
 		slot.Frame.Name = "Disc" .. i
+		slot.Side = if icon == "icon_olympus" then 0.12 else nil
 		slot.Frame.Visible = false
 		events.Slots[i] = slot
 		hookTip(slot.Frame)
@@ -814,6 +833,12 @@ local function updateBadges()
 		local on = loaded and (tonumber(lp:GetAttribute("GiftStart")) or 0) > 0
 		sb.SetBadge("Gifts", on and ready > 0)
 	end
+	-- Frostfall: its button comes and goes with the event, a badge while Boreas' free gift waits
+	local frost = EventsConfig.FrostState(now)
+	if sb.SetFrost(frost.Live) and lastMt then
+		layout(lastMt)
+	end
+	sb.SetBadge("Frost", loaded and frost.Active and tonumber(p.FrostGift) ~= frost.Cycle)
 end
 
 ---------------------------------------------------------------------------------------------------------- results
@@ -854,8 +879,32 @@ local function successText(action, i)
 	elseif action == "BuyLevel" then
 		local l = ShopConfig.LadderByKey[tostring(i.Key)]
 		return if l then string.format("%s level %d!", l.Name, tonumber(i.Level) or 1) else nil
+	elseif action == "FrostGift" then
+		return string.format("+%d Snowflakes!", tonumber(i.Snowflakes) or 0)
+	elseif action == "FrostBuy" then
+		if type(i.Pet) == "table" then
+			local pet = PetsConfig.Get(tostring(i.Pet.SpeciesId or ""))
+			return (if pet then pet.Name else "Your pet") .. " is yours!"
+		elseif tonumber(i.Minutes) then
+			return string.format("2x Luck for %d min!", i.Minutes)
+		end
+		return "x" .. LuckMath.WholeOneIn(EventsConfig.Frost.LuckMult) .. " luck for your next rescue!"
 	end
 	return nil
+end
+
+-- What Frostfall gave: the potion has a film of its own, a pet is shown as the playtime gifts show theirs, the rest on the
+-- reward tiles. Returns whether something took it (the toast then waits for it).
+local function showFrost(cine, action, i, text)
+	if i.Id == "Olympus" then
+		M.ScreenManager.Close() -- the film plays in the hub, not under the window
+		return cine.Offer(action, i, text)
+	elseif type(i.Pet) == "table" then
+		return cine.Request("Unbox", { Skin = "Gift", Title = "FROSTFALL", Pets = { i.Pet }, Tiles = {} }, { Toast = text })
+	elseif action == "FrostGift" then
+		return cine.Request("Pop", { Title = "FREE GIFT", Icon = "icon_gift", Tiles = { { Color = Color3.fromHex("#8FDCFF"), Icon = "icon_snowflake", Text = string.format("+%d\nSNOWFLAKES", tonumber(i.Snowflakes) or 0) } } }, { Toast = text })
+	end
+	return cine.Request("Pop", { Title = "FROSTFALL", Icon = "icon_frost", Tiles = { { Color = Color3.fromHex("#7DF27A"), Icon = "icon_luck", Text = string.format("x2 LUCK\n%d MIN", tonumber(i.Minutes) or 0) } } }, { Toast = text })
 end
 
 local function onHubResult(action, ok, info)
@@ -888,7 +937,11 @@ local function onHubResult(action, ok, info)
 			local cine = ctxRef and ctxRef.Get("Cinematics")
 			local okCine, took = false, false
 			if cine and type(cine.Offer) == "function" then
-				okCine, took = pcall(cine.Offer, action, info, if okText then text else nil)
+				if (action == "FrostGift" or action == "FrostBuy") and type(info) == "table" then
+					okCine, took = pcall(showFrost, cine, action, info, text)
+				else
+					okCine, took = pcall(cine.Offer, action, info, if okText then text else nil)
+				end
 			end
 			if okText and text and not (okCine and took) then
 				toast("Reward", { Text = text })
