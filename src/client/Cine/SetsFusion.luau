@@ -7,7 +7,10 @@
 -- bigger pet opens its wings in the burst that throws the storm wide open: a clear sky, and the mountain and the isles that stood
 -- behind it. The wave bowls him over backwards onto his seat, it drops onto the dais before him, bows its head down to him, and he
 -- jumps at its nose and lays both arms round it; then it takes its head up again, with him on it.
+-- A later merge plays a short film: by turns this story without its beginning, and the two of Cine/FusionWays, on the same set.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
@@ -50,6 +53,8 @@ local SITS = { Root = V(30), RootDrop = V(1), Waist = V(-4), Neck = V(2), LArm =
 local LEAPS = { Root = V(-22), Waist = V(10), Neck = V(24), LArm = V(84, 0, -74), RArm = V(84, 0, 74), LElbow = V(14), RElbow = V(14), LLeg = V(-34, 0, -10), RLeg = V(30, 0, 10), LKnee = V(-30), RKnee = V(-62) }
 local HUGS = { Waist = V(-6), Neck = V(4, -56, -8), LArm = V(86, 0, -44), RArm = V(56, 0, 44), LElbow = V(6), RElbow = V(6), LLeg = V(-6, 0, -8), RLeg = V(8, 0, 8), LKnee = V(-4), RKnee = V(-14) }
 local HANGS = { Root = V(-6), Waist = V(-2), Neck = V(8, -56, -8), LArm = V(96, 0, -44), RArm = V(60, 0, 44), LElbow = V(6), RElbow = V(6), LLeg = V(-12, 0, -12), RLeg = V(26, 0, 10), LKnee = V(-26), RKnee = V(-58) }
+local GALE = { Sky = 3, Turn = 0, Haze = STORM, Cloud = Color3.fromRGB(198, 190, 236), Light = { ClockTime = 15.6, Brightness = 1.7, ExposureCompensation = 0, FogEnd = 9000, Ambient = Color3.fromRGB(92, 86, 140), OutdoorAmbient = Color3.fromRGB(104, 100, 156),
+	AtmosphereDensity = 0.26, AtmosphereColor = Color3.fromRGB(150, 140, 205), AtmosphereDecay = Color3.fromRGB(60, 50, 110) } }
 local JOINTS = { "Root", "Waist", "Neck", "LArm", "RArm", "LElbow", "RElbow", "LLeg", "RLeg", "LKnee", "RKnee" }
 
 -- a pose of his own stands in the track under the name of a shared one, for the face that goes with that name (Sets: MOOD); what his own
@@ -73,6 +78,12 @@ local function own(me, x, acts, T)
 		end
 	end
 	x.RootMove = (x.RootMove or V()) - V(0, drop * me.rig.drop, 0)
+end
+
+local function blow(w) -- the wind the film opens with
+	w.FX.Air({ tex = TX.line or TX.spark, Box = V(150, 80, 150), rate = 40, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0, 2.2, 0 }, 0.4), alpha = FXKit.fade(0.3, 0.2, 0.6), speed = NumberRange.new(60, 110), orient = Enum.ParticleOrientation.VelocityParallel,
+		spread = Vector2.new(12, 12), dir = Enum.NormalId.Left, color = ColorSequence.new(WHITE) })
+	w.Me:Mode("idle")
 end
 
 -- where front i of the storm stands when the ring has turned that many degrees and reaches that far out
@@ -222,6 +233,25 @@ function Fusion.Words(st, at)
 	st.cine.Title({ Line1 = string.upper((d.SizeTier or "") .. " " .. (def and def.Name or "")), Paint = size.Pair[2], At = at, Size = UDim2.fromScale(0.9, 0.25), Beats = { { Text = "x" .. size.IncomeMult .. " INCOME", Paint = "cash", After = 0.45 } } })
 end
 
+-- a later merge has three stories, by turns: the comets, and the two of FusionWays (docs/FILM_VARIETY.md, section 10). nil = the comets.
+-- The whole film before them has the comets too, so the first short one is the totem, then the scuffle, then the comets
+local turn = 1
+local function pick(w)
+	local want = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
+	if w.Calm or not (w.Short or want == 2 or want == 3) then
+		return nil
+	end
+	turn = turn % 3 + 1
+	local ok, ways = pcall(function()
+		local found = script.Parent:FindFirstChild("FusionWays") -- looked up at each play: the tests swap it in the running game
+		return if found then require(found) else {}
+	end)
+	if not ok then
+		warn("FusionWays:", ways)
+	end
+	return if ok then ways[want or turn] else nil
+end
+
 function Fusion.Film(w)
 	local K, S, me, FX, st, d = if w.Short then SHORT else WHOLE, w.Set, w.Me, w.FX, w.St, w.Data
 	local size = PetsConfig.Sizes[d.SizeTier or ""] or PetsConfig.Sizes.Massive
@@ -247,6 +277,14 @@ function Fusion.Film(w)
 	-- the sky behind the storm is the one this pet stands out from: evening gold for a blue or violet one, else clear blue
 	local cool = sat > 0.2 and h > 0.42 and h < 0.86
 	w.day = if cool then Color3.fromRGB(255, 216, 194) else Color3.fromRGB(228, 235, 255)
+	w.dawn = { Sky = if cool then 11 else 1, Turn = 0, Haze = w.day, Light = { ClockTime = 9.6, Brightness = 1.45, ExposureCompensation = -0.12, FogEnd = 9000, -- the marble must not outshine the pet
+		Ambient = if cool then Color3.fromRGB(126, 106, 112) else Color3.fromRGB(104, 108, 134), OutdoorAmbient = if cool then Color3.fromRGB(148, 126, 130) else Color3.fromRGB(124, 130, 158), AtmosphereDensity = 0.2,
+		AtmosphereColor = if cool then Color3.fromRGB(255, 226, 200) else Color3.fromRGB(205, 226, 255), AtmosphereDecay = if cool then Color3.fromRGB(214, 160, 140) else Color3.fromRGB(130, 170, 230) } }
+	w.Way = pick(w)
+	if w.Way then
+		w.Short = true
+		return w.Way.Film(w, Fusion.Kit)
+	end
 	for i, c in S.comet do
 		c.fire = FX.Fire(i, { Size = w.cw, Color = hot, Wake = 0.6, Smoke = STORM:Lerp(DEEP, 0.5) })
 		c.at, c.dir = comet(K, 0, i), nil
@@ -503,18 +541,12 @@ function Fusion.Film(w)
 	for _, a in w.acts do
 		table.insert(track, { a[1], a[2], a[4] })
 	end
-	w.dawn = { Sky = if cool then 11 else 1, Turn = 0, Haze = w.day, Light = { ClockTime = 9.6, Brightness = 1.45, ExposureCompensation = -0.12, FogEnd = 9000, -- the marble must not outshine the pet
-		Ambient = if cool then Color3.fromRGB(126, 106, 112) else Color3.fromRGB(104, 108, 134), OutdoorAmbient = if cool then Color3.fromRGB(148, 126, 130) else Color3.fromRGB(124, 130, 158), AtmosphereDensity = 0.2,
-		AtmosphereColor = if cool then Color3.fromRGB(255, 226, 200) else Color3.fromRGB(205, 226, 255), AtmosphereDecay = if cool then Color3.fromRGB(214, 160, 140) else Color3.fromRGB(130, 170, 230) } }
 	return {
 		Length = K.Length, Settle = K.hero + 0.5, Track = track, Shots = shots, Cues = cues,
 		Slow = { { At = K.burst + 0.1, Speed = 0.19, For = if w.Short then 0.7 else 1.1, In = 0.06, Out = 0.12 } },
-		Look = { Sky = 3, Turn = 0, Haze = STORM, Cloud = Color3.fromRGB(198, 190, 236), Light = { ClockTime = 15.6, Brightness = 1.7, ExposureCompensation = 0, FogEnd = 9000, Ambient = Color3.fromRGB(92, 86, 140), OutdoorAmbient = Color3.fromRGB(104, 100, 156),
-			AtmosphereDensity = 0.26, AtmosphereColor = Color3.fromRGB(150, 140, 205), AtmosphereDecay = Color3.fromRGB(60, 50, 110) } },
+		Look = GALE,
 		Start = function()
-			FX.Air({ tex = TX.line or TX.spark, Box = V(150, 80, 150), rate = 40, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0, 2.2, 0 }, 0.4), alpha = FXKit.fade(0.3, 0.2, 0.6), speed = NumberRange.new(60, 110), orient = Enum.ParticleOrientation.VelocityParallel,
-				spread = Vector2.new(12, 12), dir = Enum.NormalId.Left, color = ColorSequence.new(WHITE) })
-			me:Mode("idle")
+			blow(w)
 		end,
 	}
 end
@@ -541,8 +573,8 @@ local function strikes(w, film)
 	return film.T
 end
 
-function Fusion.Step(w, film, dt)
-	local T, K, S, me, st = strikes(w, film), w.K, w.Set, w.Me, w.St
+local function sky(w, T, dt)
+	local K, S = w.K, w.Set
 	w.flash, w.quake = math.max(0, w.flash - dt * 2.6), math.max(0, w.quake - dt * 1.3)
 	local gold = smooth(span(T, K.burst, K.burst + 0.35))
 	-- the storm turns the way the comets circle, and faster as they are drawn in; the burst throws it out to the horizon and into
@@ -586,6 +618,14 @@ function Fusion.Step(w, film, dt)
 		end
 	end
 	Sets.Paint(S.ring, Color3.fromRGB(70, 60, 110):Lerp(w.hot, (w.lit[1] + w.lit[2] + w.lit[3]) / 3):Lerp(GOLD, gold))
+end
+
+function Fusion.Step(w, film, dt)
+	if w.Way then
+		return w.Way.Step(w, film, dt)
+	end
+	local T, K, S, me, st = strikes(w, film), w.K, w.Set, w.Me, w.St
+	sky(w, T, dt)
 	-- the three comets, and the knot they make
 	for i, c in S.comet do
 		local on = T < K.burst
@@ -702,6 +742,11 @@ function Fusion.Clean(w)
 		w.pet = nil
 	end
 	table.clear(w.pets)
+	if w.Way then
+		w.Way.Clean(w)
+	end
 end
+
+Fusion.Kit = { own = own, sky = sky, strikes = strikes, bolt = bolt, breaks = knotBreaks, blow = blow, words = Fusion.Words, Gale = GALE, Gems = GEMS, Beat = BEAT } -- what FusionWays plays with
 
 return Fusion
