@@ -2298,7 +2298,7 @@ function WorkshopFilm.Gate(k, S, into)
 	return if loaded[k] then pieces(k, S, WHITE, into) else nil
 end
 
-local last = {} -- which of a stat's two short cuts was the last: they take turns, and the first is always today's (QAFilmWay = 1 or 2 picks one for a test)
+local last = {} -- which of a stat's two short cuts was the last: they take turns, after the whole film (way 1) comes the second (QAFilmWay = 1 or 2 picks one for a test)
 
 function WorkshopFilm.Play(o)
 	local State = FlightFilm.State
@@ -2358,7 +2358,7 @@ function WorkshopFilm.Play(o)
 			end
 		end
 	end
-	local way = f.Short and (lp:GetAttribute("QAFilmWay") or (last[o.Stat] or 0) % 2 + 1) or 1
+	local way = f.Short and (lp:GetAttribute("QAFilmWay") or (last[o.Stat] or math.random(2)) % 2 + 1) or 1
 	film = FILM[if o.Grow then (if o.Grow == 3 then "Grow3" else "Grow") elseif way == 2 then o.Stat .. "2" else o.Stat](f)
 	local hidden, gate = {}, {}
 	for _, d in own:GetDescendants() do

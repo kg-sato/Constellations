@@ -14,6 +14,7 @@ Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whol
 Workshop (Cine/WorkshopFilm): ws_size ws_speed ws_glide ws_grow2 ws_grow3, with _s = the short cut. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known12, with _v1 to _v5 = flying into a land he knows (Cine/HorizonFilm's flourish; no film, 4.5 s).
+hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, index_v2, ws_size_s_v2): the film reads the LocalPlayer attribute QAFilmWay.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
@@ -79,6 +80,8 @@ SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 40
 
 
 def land_of(name):
+    if re.fullmatch(r"hit(_v\d)?", name):
+        return 6
     m = re.fullmatch(r"(?:land|known)(\d+)(_k|_v\d)?", name)
     return int(m[1]) if m and int(m[1]) in GATES else None
 
@@ -213,17 +216,20 @@ def lawn():
 
 def play_land(name, st):
     """an arrival: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
-    z, known = land_of(name), name.startswith("known")  # known = he has been there: no film, the flourish that leaves him the stick
-    studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {12 if known else z - 1}) "
+    z, hit = land_of(name), name.startswith("hit")
+    known = hit or name.startswith("known")  # known = he has been there: no film, the flourish that leaves him the stick
+    speed = 120 if hit else SPEEDS[z]
+    at = 3909 - 400 if hit else GATES[z] - int(1.3 * speed)  # 3909: a storm cloud that hangs in the middle of the way (SpawnPlan.StormClouds)
+    studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {z if hit else 12 if known else z - 1}) "
                "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
-               f"{GATES[z]} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
-    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true"), "Client")
+               f"{at} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
+    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('QAHit', %s) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true", "true" if hit else "nil"), "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
-    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRun', '{GATES[z] - int(1.3 * SPEEDS[z])}:{SPEEDS[z]}:{random.randrange(60, 120)}') return 1", "Server")
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRun', '{at}:{speed}:{random.randrange(60, 120)}') return 1", "Server")
     t0, t1, skip = time.time(), None, name.endswith("_k")
-    while time.time() - t0 < (4.5 if known else 25):
+    while time.time() - t0 < (5.2 if hit else 4.5 if known else 25):
         on = "<Horizon" in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
         if on and not t1:
             t1 = time.time()

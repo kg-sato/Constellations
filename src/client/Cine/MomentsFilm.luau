@@ -4,13 +4,15 @@
 -- them, and the middle of the picture, where the way is, stays free.
 --   Ring()            through a star ring: vapour is thrown off all round him and the air tears off behind, his wings light up
 --   Gold()            FlightServer has paid a ring. Every fourth, which is the one that fills the dash, rings like a bell: a light
---                     races ahead of him down the way, sparks where it goes by, and he rolls once for joy (Spin, FlightClient's body)
+--                     races ahead of him down the way, sparks where it goes by, and he plays for joy (Spin, FlightClient's body):
+--                     once round, head over heels, or a wave with both wings, by turns
 --   Dash(seconds, clear)   he tucks in and tears a tunnel into the air for as long as the dash lasts. A flight's first TRICKS
 --                     dashes have a second beat (owner, 2026-12-22: "also add QTEs somewhere else in the game if possible, they seem
 --                     pretty fun"): UI/QteUI's ring closes beside him, and a press on it is a trick, nothing more. clear = no storm
 --                     cloud that costs him anything is near his way
---   Storm(side, seconds)   a storm cloud: two strokes of lightning, the edges of the picture go dark; Roll(u, side) = how far the
---                     tumble's camera (FlightClient.tumbleView) rolls against him
+--   Storm(seconds) -> way   a storm cloud: two strokes of lightning, the edges of the picture go dark, and which way it throws him
+--                     about (TUMBLES, by turns; QAFilmWay = 1 to 3 picks one for a test); Roll(u, side) = how far the tumble's
+--                     camera (FlightClient.tumbleView) rolls against him
 --   stamina under LOW: the edges close in with his heart and his breath, faster and tighter, until a ring helps or he falls
 -- FlightClient calls them. Reduced Motion keeps the sounds, the light and a still, faint edge.
 local Players = game:GetService("Players")
@@ -35,7 +37,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD, CYAN = Color3.fromRGB(255, 205, 70), Color3.fromRGB(90, 225, 255)
 local AMBER, AZURE = Color3.fromRGB(255, 170, 20), Color3.fromRGB(30, 160, 255) -- gold and air that still show against white clouds
 local STORM, BLOOD, DEEP = Color3.fromRGB(26, 16, 58), Color3.fromRGB(120, 6, 34), Color3.fromRGB(6, 34, 104)
-local V = Vector3.new
+local V, ANG = Vector3.new, CFrame.Angles
 local BACK = CFrame.Angles(math.rad(90), 0, 0) -- a burst's Top turned back along the way: its rings lie across it
 
 local State = nil
@@ -46,7 +48,8 @@ local cone = 0 -- until when the cone goes with him
 local dashAt, dashEnd, tunnelAt = 0, 0, 0
 local chain, ringAt = 0, -10
 local paid, goldAt = 0, -10
-local spinAt, spinFor, spinSide, turns = -10, JOY, 1, 1
+local spinAt, spinFor, spinSide, turns, spinWay = -10, JOY, 1, 1, math.random(3)
+local thrown = math.random(3) -- the last tumble's way
 local tricks, beat = 0, nil -- the ring that is closing
 local comet, sparkS = nil, 0 -- the light that races ahead { part, Trail, Light }; the corridor stud it throws its next sparks at
 local stormAt, stormFor = -10, 1
@@ -314,9 +317,24 @@ local function burstHere(name, color, scale)
 	end
 end
 
--- he rolls right round, the way he leans already
-local function roll(seconds, n)
-	spinAt, spinFor, turns = os.clock(), seconds, n
+-- how a storm cloud throws him, by turns (Reduced Motion: the first, and the lens stays). Turn(e, side) = his body against the line
+-- of flight, e = 0..1; Pose, Much = the pose and how much of it; Wings = theirs until he has them back; Eye(rel, w, side) = the lens
+-- from him, out of its place behind him (rel) and back, w = 0..1..0; Tip = how much of ROLL the picture leans
+local TUMBLES = {
+	{ Pose = "fallGasp", Much = 0.6, Wings = "flare", Tip = 1, -- once round the line of flight, the lens swings out beside him
+		Turn = function(e, side) return ANG(0, 0, side * 2 * math.pi * e) end,
+		Eye = function(rel, w, side) return CFrame.fromAxisAngle(CorridorMath.UP, side * math.rad(75) * w) * rel end },
+	{ Pose = "tumble", Much = 1, Wings = "freefall", Tip = 0, -- balled up, twice head over heels, the lens goes up over him
+		Turn = function(e) return ANG(-4 * math.pi * e, 0, 0) end,
+		Eye = function(rel, w) return CFrame.fromAxisAngle(CorridorMath.RIGHT, -math.rad(58) * w) * rel end },
+	{ Pose = "flail", Much = 0.9, Wings = "flare", Tip = -0.6, -- whirled like a top, arms and legs flung out, the lens ducks away beside him and looks up
+		Turn = function(e, side) return ANG(0, side * 4 * math.pi * e, 0) end,
+		Eye = function(rel, w, side) return CFrame.fromAxisAngle(CorridorMath.UP, side * math.rad(50) * w) * CFrame.fromAxisAngle(CorridorMath.RIGHT, math.rad(36) * w) * rel end },
+}
+
+-- he plays, the way he leans already: way 1 right round, 2 head over heels, 3 a wave with both wings
+local function play(seconds, n, way)
+	spinAt, spinFor, turns, spinWay = os.clock(), seconds, n, way
 	spinSide = if State.Tilt and State.Tilt.Roll > 0 then 1 else -1
 end
 
@@ -351,7 +369,7 @@ function MomentsFilm.Gold()
 	note("gold")
 	paid, goldAt = 0, now
 	if now - spinAt > spinFor then
-		roll(JOY, 1)
+		play(JOY, 1, spinWay % 3 + 1)
 	end
 	State.PlaySfx("BellToll", { Volume = 0.6, Pitch = 1.12, For = 2, FadeOut = 1.2 })
 	State.PlaySfx("SparkleRise", { Volume = 0.35, For = 1, FadeOut = 0.5 })
@@ -374,7 +392,7 @@ local function trick(value)
 		return
 	end
 	note("trick")
-	roll(if value >= 1 then 0.8 else 0.6, if value >= 1 then 2 else 1)
+	play(if value >= 1 then 0.8 else 0.6, if value >= 1 then 2 else 1, spinWay % 2 + 1)
 	burstHere("Cone", WHITE, 2.4)
 	FXKit.play(fx.Wave, CorridorMath.frameAt(r.S + 0.25 * r.MaxSpeed, r.Ox, r.Oy) * BACK, CYAN, 3, false, FXKit.Global)
 	light(CYAN:Lerp(WHITE, 0.5), 2.6, 0.7)
@@ -404,7 +422,7 @@ function MomentsFilm.Dash(seconds, clear)
 	end
 end
 
-function MomentsFilm.Storm(_side, seconds)
+function MomentsFilm.Storm(seconds)
 	go()
 	note("storm")
 	stormAt, stormFor = os.clock(), seconds + 0.2
@@ -414,12 +432,23 @@ function MomentsFilm.Storm(_side, seconds)
 	State.PlaySfx("HitThunder1", { Volume = 0.4, For = 1.4, FadeOut = 0.9 })
 	State.PlaySfx("StormGust", { Volume = 0.7 })
 	State.Signals.CameraShake:Fire(1.7, 0.45)
+	if calm() then
+		return TUMBLES[1]
+	end
+	thrown = RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or thrown % #TUMBLES + 1
+	return TUMBLES[thrown] or TUMBLES[1]
 end
 
--- the roll for joy or a trick, in radians round the line of flight
+-- his play for joy or a trick, against the line of flight
 function MomentsFilm.Spin(now)
 	local u = (now - spinAt) / spinFor
-	return if u >= 1 or calm() then 0 else spinSide * turns * 2 * math.pi * smooth(u)
+	if u >= 1 or calm() then
+		return CFrame.identity
+	elseif spinWay == 3 then
+		return ANG(0, 0, spinSide * math.rad(50) * math.sin(4 * math.pi * u) * (1 - u * u))
+	end
+	local a = turns * 2 * math.pi * smooth(u)
+	return if spinWay == 2 then ANG(-a, 0, 0) else ANG(0, 0, spinSide * a)
 end
 
 -- the picture against the flyer: thrown over fast, slowly back. u = 0..1 of the tumble

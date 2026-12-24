@@ -96,12 +96,11 @@ local INTRO_RESEND = 3 -- s between intro requests while the server still says I
 local INTRO_LOAD_WAIT = 30 -- s: ask without the loading screen's LoadingReady after this (no loading screen)
 -- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
 -- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
--- still costs only the cloud's 15 %), one roll spin, the wings blown open then two hard flaps, and the camera swings
--- TUMBLE_SWING round and back. ReducedMotion: TUMBLE_CALM long and no camera swing.
+-- still costs only the cloud's 15 %), his body thrown about, two hard flaps to recover, and the camera swings out and back:
+-- three ways, by turns (MomentsFilm.Storm). ReducedMotion: TUMBLE_CALM long and no camera swing.
 local TUMBLE_SECONDS = 1.2
 local TUMBLE_CALM = 0.7
 local TUMBLE_PACE = 0.25
-local TUMBLE_SWING = math.rad(75)
 -- Wing Workshop glide-out (board v2-05): from stamina 0 the wings lock open flat and the speed eases from MaxSpeed to
 -- GLIDE_END of it (smoothstep, so it averages LuckMath.GLIDE_PACE); a shimmer runs root to tip every GLIDE_SHIMMER s
 local GLIDE_END = 2 * LuckMath.GLIDE_PACE - 1
@@ -167,6 +166,7 @@ local runEndedFired = false
 -- Day 21: obstacle tumble and Overdrive dash (os.clock() times; tumbleUntil 0 = none)
 local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
 local tumbleCam, tumbleRel, tumbleFov = false, Vector3.zero, 70
+local tumbleWay: any = nil -- how this one goes (MomentsFilm's TUMBLES)
 local wingsHeld = false -- the tumble holds State.CineWings
 local dashStart, dashUntil = 0, 0
 -- Wing Workshop glide-out: 0..1 through State.Run.GlideSeconds (flight time), the s it ends at, the shimmer
@@ -413,7 +413,7 @@ local function stepPose(dt: number)
 	end
 	local pose = BodyPose.POSES.flight
 	if poseFall > 0 then
-		pose = BodyPose.Mix(pose, BodyPose.Get("fallGasp", rig), poseFall, poseMix)
+		pose = BodyPose.Mix(pose, BodyPose.Get(if tumbleWay then tumbleWay.Pose else "fallGasp", rig), poseFall, poseMix)
 	elseif gliding then -- Wing Workshop glide-out: the arms spread out beside the locked wings
 		pose = BodyPose.Mix(pose, BodyPose.Get("belly", rig), GLIDE_SPREAD * math.min(1, glideU * 4), poseMix)
 	end
@@ -978,21 +978,21 @@ local function capStamina(r: any)
 	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - r.GlideS - s) / math.max(1, r.MaxSpeed)))
 end
 
--- Day 21: the tumble's camera, every frame (CameraController Drive shot): from the chase view round the flyer by up to
--- TUMBLE_SWING and back, looking at the flyer at the widest point
+-- Day 21: the tumble's camera, every frame (CameraController Drive shot): from the chase view out to where its way has the lens
+-- and back, looking at the flyer at the widest point
 local function tumbleView(): (CFrame, number)
 	local root = rootPart()
 	local p = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
 	local u = math.clamp((os.clock() - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart), 0, 1)
 	local w = math.sin(math.pi * u)
-	local eye = p + CFrame.fromAxisAngle(CorridorMath.UP, tumbleSide * TUMBLE_SWING * w):VectorToWorldSpace(tumbleRel)
-	return CFrame.lookAt(eye, p + CorridorMath.DIR * (30 * (1 - w)), CorridorMath.UP) * CFrame.Angles(0, 0, Films.Moments.Roll(u, tumbleSide)), tumbleFov
+	local eye = p + tumbleWay.Eye(tumbleRel, w, tumbleSide)
+	return CFrame.lookAt(eye, p + CorridorMath.DIR * (30 * (1 - w)), CorridorMath.UP) * CFrame.Angles(0, 0, tumbleWay.Tip * Films.Moments.Roll(u, tumbleSide)), tumbleFov
 end
 
 -- Day 21: the end of a tumble (or the flight it was in): the camera back to the chase cam, the wings and body let go
 local function stopTumble()
 	tumbleUntil = 0
-	poseFall = 0
+	poseFall, tumbleWay = 0, nil
 	if tumbleCam then
 		tumbleCam = false
 		local cam = module("CameraController")
@@ -1015,12 +1015,12 @@ local function startTumble(now: number, cloud: any)
 	local calm = reduced()
 	tumbleStart, tumbleUntil = now, now + (if calm then TUMBLE_CALM else TUMBLE_SECONDS)
 	tumbleSide = if ox >= (tonumber(cloud.Ox) or 0) then -1 else 1
+	tumbleWay = Films.Moments.Storm(tumbleUntil - now)
 	if State.CineWings == nil or wingsHeld then
 		wingsHeld = true
-		State.CineWings = "flare" -- blown open; stepFlight turns it into the recovery flaps
+		State.CineWings = tumbleWay.Wings -- stepFlight turns it into the recovery flaps
 	end
 	State.PlaySfx("DiveWhoosh", { Volume = 0.5, Pitch = 1.3 })
-	Films.Moments.Storm(tumbleSide, tumbleUntil - now)
 	local cam = module("CameraController")
 	local view = workspace.CurrentCamera
 	local root = rootPart()
@@ -1059,7 +1059,7 @@ end
 
 local function hitCloud(c: any, r: any, now: number)
 	cloudHit[c.Id] = true
-	local grace = now < gateGraceUntil or introRun
+	local grace = now < gateGraceUntil or introRun and not attr("QAHit") -- QAHit: tools/film_lab.py's hit cases
 		or (now - sessionStart < EventsConfig.FirstJoinHazardGraceSeconds and State.Profile.TutorialDone ~= true)
 	if grace or not costly(c) then
 		local vfx = module("CorridorVFXClient")
@@ -1308,11 +1308,11 @@ local function stepFlight(dt: number, now: number)
 	stepTilt(0.55 * math.clamp(vx / math.max(1, steerX), -1, 1) + 0.45 * ix, 0.55 * math.clamp(vy / math.max(1, steerX * 0.7), -1, 1) + 0.45 * iy, math.min(dt, 0.1), now)
 	local cf = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP)
 	if tumbleU >= 0 then
-		-- Day 21 tumble: one roll round the line of flight, arms flung (the stall's gasp pose); the wings blown open for
-		-- the first 40 %, then two hard downstrokes (WingMotion "train", as Flap Training) to recover
+		-- Day 21 tumble: he is thrown about its way; the wings are the wind's for the first 40 %, then two hard downstrokes
+		-- (WingMotion "train", as Flap Training) to recover
 		local e = tumbleU * tumbleU * (3 - 2 * tumbleU)
-		cf *= CFrame.Angles(0, 0, tumbleSide * 2 * math.pi * e)
-		poseFall = 0.6 * math.sin(math.pi * tumbleU)
+		cf *= tumbleWay.Turn(e, tumbleSide)
+		poseFall = tumbleWay.Much * math.sin(math.pi * tumbleU)
 		if wingsHeld and tumbleU >= 0.4 then
 			local flapAt = tumbleStart + (if tumbleU < 0.7 then 0.4 else 0.7) * (tumbleUntil - tumbleStart)
 			if State.TrainFlapAt ~= flapAt then
@@ -1320,7 +1320,7 @@ local function stepFlight(dt: number, now: number)
 			end
 		end
 	else
-		cf *= CFrame.Angles(0, 0, Films.Moments.Spin(now))
+		cf *= Films.Moments.Spin(now)
 		if State.FilmTurn then -- HorizonFilm: how he comes into a land he knows
 			cf *= State.FilmTurn
 		end
