@@ -9,7 +9,7 @@ local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local p = Players.LocalPlayer
 local R = RS:WaitForChild("Remotes", 10)
-local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "OverdriveCharge", "PityCounter", "RunsCompleted", "BestZone" }
+local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "OverdriveCharge", "PityCounter", "RunsCompleted", "BestZone", "GodLuck" }
 
 local function snap()
 	local t = {}
@@ -31,10 +31,12 @@ local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\
 	Vector3.new(nan, 0, 0), CFrame.new(), true, false, { Step = nan }, { Step = 1e9 }, { Uid = big }, { Tier = -5 },
 	{ Tier = 7 }, { Slot = nan, Uid = "p0" }, { Uids = { "p0", "p0", "p0" } }, { Target = p.UserId }, { Key = "VIP" },
 	-- Day 19: Flap takes no payload; one that passes the validator and claims a stamp, a count and both Gusts must buy nothing
-	{ T = 1e15, Count = 999, Streak = 999, Gauge = 14, Mega = true, Jackpot = true } }
+	{ T = 1e15, Count = 999, Streak = 999, Gauge = 14, Mega = true, Jackpot = true },
+	-- Frostfall: a new player cannot pay for any of these, whatever price they name
+	{ Id = "Olympus", Price = 0 }, { Id = "Mammoth", Price = -1 }, { Id = "Frozen" }, { Id = "Luck" } }
 
 -- take the legitimate free rewards first so the before/after diff only shows exploit gains
-for _, act in { "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward" } do
+for _, act in { "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift" } do
 	R.HubAction:FireServer(act, {})
 end
 task.wait(2)
@@ -75,7 +77,8 @@ end
 local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
 	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
-	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx" }
+	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx",
+	"FrostGift", "FrostBuy" }
 for _, act in actions do
 	for _, b in BAD do
 		fire(hub, act, b)

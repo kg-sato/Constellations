@@ -46,6 +46,7 @@ local major: any = nil -- the running EventsConfig.Major entry
 local majorEnds = 0 -- unix
 local nextMajor = 0 -- unix
 local held: { Event: any, Seconds: number }? = nil -- the event that waits until Boreas has left
+local stall: Instance?, stallHome: Instance? = nil, nil -- Frostfall's stand, out of the world while no season runs
 local joinedAt: { [Player]: number } = {} -- os.clock() at join = session start
 local boostsGiven: { [Player]: number } = {} -- PersonalBoosts handed out so far (in order)
 local boostLive: { [Player]: boolean } = {} -- a personal boost was running at the last update (to announce its end)
@@ -162,6 +163,12 @@ local function giveBoost(player: Player, b: any)
 	sendTo(player)
 end
 
+local function showStall(live: boolean)
+	if stall then
+		stall.Parent = if live then stallHome else ServerStorage
+	end
+end
+
 local function tick()
 	local now = os.time()
 	local changed = false
@@ -176,6 +183,7 @@ local function tick()
 		changed = true
 	end
 	local frost = EventsConfig.FrostState(now)
+	showStall(frost.Live)
 	if frost.Active and major ~= FROST then
 		if major and majorEnds > now then
 			held = { Event = major, Seconds = majorEnds - now }
@@ -297,6 +305,9 @@ function EventServer.Init(c: any)
 	local now = os.time()
 	nextSurge = now + FIRST_SURGE_DELAY
 	nextMajor = now + majorInterval()
+	stall = workspace:FindFirstChild("FrostStall", true)
+	stallHome = stall and stall.Parent
+	showStall(EventsConfig.FrostState(now).Live)
 	Players.PlayerAdded:Connect(onJoin)
 	Players.PlayerRemoving:Connect(onLeave)
 end
