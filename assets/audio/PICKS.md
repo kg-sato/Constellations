@@ -802,3 +802,81 @@ Checked: `film_mix.py holes` finds no hole in any music or loop and no late star
 Weaker than the rest: a sonic boom is all bass, so on a phone most of SonicBoom is the blast laid over it; the mountain birds of BedOlympus were recorded very quietly and are lifted a lot, their own hiss with them; TrumpetCall and PhoenixChirp are synthesised and sound a little like it.
 
 Our own twelve were saved for measuring in the wrong number format at first, which gave them volumes in the thousands (Roblox stops at 10, so they were far too loud). That stood in the place on 2026-12-23 from 23:27 to 2026-12-24 00:43; what was filmed or measured with sound in that time has to be done again. Since then no volume of these keys is over 10.
+
+## The small sounds of the new cutscenes (2026-12-24)
+
+Thirty-two small, mostly comic sounds the new cutscenes still lacked. Twenty-four are our own (tools/film_synth.py: soft edges, nothing shrill, each checked there), eight come from five recordings of Pro Sound Effects. Nobody here can hear: they were chosen by description, measured (tools/film_mix.py) and set beside the finished small sounds: bodies and small things at -20 to -25 LUFS (FeatherFlutter, SwordTouch, GlassStep), the few that are the joke of their picture up to -16.
+
+| Key | For what, and why these | As heard: longest, loudest 400 ms, the same on a phone, peak (dBFS) | Attack, big moment | Under 80 Hz / to 250 / to 2000 / above, % |
+|---|---|---|---|---|
+| HueSplat | land 2: a stain of colour hits the lens, twice: a wet smack, a soft plop, three small bubbles | 0.3 s, -23.1 LUFS, -26.3 on a phone, -6.7 | 0 ms, loudest at 0.00 s | 0 / 38 / 60 / 2 |
+| HairFizz | land 3: his hair stands on end after the lightning: small crackles that thin out; loud enough to come out from under the thunder | 0.9 s, -19.0 LUFS, -19.0 on a phone, -3.0 | 0 ms, loudest at 0.08 s | 0 / 0 / 9 / 91 |
+| MoonBoing | land 5: the moon's ground springs him up: a deep rubber string, "boi-oi-oing" | 0.8 s, -18.9 LUFS, -25.4 on a phone, -3.9 | 0 ms, loudest at 0.01 s | 1 / 75 / 24 / 0 |
+| CrabSnap | land 6: the crab's claw, two hard shells | 0.3 s, -19.9 LUFS, -19.9 on a phone, -1.9 | 0 ms, loudest at 0.10 s | 0 / 0 / 81 / 18 |
+| TeethChatter | the ice wings' tree film: his teeth chatter, three shivers of small dry clicks; takes the place of twelve TimingTicks | 1.4 s, -24.1 LUFS, -24.4 on a phone, -2.9 | 4 ms, loudest at 1.01 s | 1 / 4 / 86 / 9 |
+| StoneSkip | falling star, second ending: he skips over the grass like a flat stone; the film plays every hop higher (Pitch) | 0.4 s, -20.3 LUFS, -22.1 on a phone, -2.9 | 0 ms, loudest at 0.01 s | 0 / 17 / 83 / 0 |
+| DizzyStars | the same: stars go round his head, a music box from ear to ear, D major | 1.8 s, -22.1 LUFS, -22.1 on a phone, -13.9 | 0 ms, loudest at 0.00 s | 0 / 0 / 99 / 1 |
+| SmallCough | falling star, last ending: he coughs up soot, twice | 0.3 s, -20.8 LUFS, -20.9 on a phone, -3.9 | 0 ms, loudest at 0.01 s | 0 / 0 / 94 / 6 |
+| StarWhistle | the same: a star falls out of the sky; its Hit is where it is down, so Land puts that on the split | 2.2 s, -19.9 LUFS, -20.0 on a phone, -12.7 | 7 ms, big moment at 1.85 s | 0 / 0 / 100 / 0 |
+| CeremonyDrum | the Olympus film: every second one of his steps; takes the place of a soft HitSub, which a phone hardly plays | 0.6 s, -20.4 LUFS, -31.6 on a phone, -6.7 | 0 ms, loudest at 0.02 s | 2 / 90 / 7 / 0 |
+| IceSkate | land 8: three strokes of a blade, then one long glide that runs out by itself | 2.4 s, -21.7 LUFS, -21.7 on a phone, -10.9 | 0 ms, loudest at 0.80 s | 0 / 0 / 8 / 92 |
+| ScanSweep | land 9: the grid of light goes over him from top to toe | 0.9 s, -21.1 LUFS, -21.7 on a phone, -11.0 | 4 ms, loudest at 0.59 s | 0 / 11 / 87 / 2 |
+| FingerFlick | land 11: the giant finger flicks him off; Whack is the push, this is the nail | 0.2 s, -21.3 LUFS, -22.4 on a phone, -0.7 | 0 ms, loudest at 0.00 s | 0 / 29 / 66 / 5 |
+| WoodCreak | the pet tree, second film: a bough bends | 0.5 s, -23.9 LUFS, -25.3 on a phone, -12.6 | 12 ms, loudest at 0.12 s | 1 / 9 / 90 / 1 |
+| LeafGiggle | the same: the tree giggles, five shakes at the pace its picture shakes (8.6 a second) | 0.7 s, -22.1 LUFS, -22.1 on a phone, -6.3 | 1 ms, loudest at 0.03 s | 0 / 0 / 46 / 54 |
+| GiantSneeze | falling star, second opening: "hah... haaah...", a held moment, "TCHOO"; Hit is the sneeze. The gap before it lies on the film's held breath. Takes the place of BreathIn and MonsterRoar | 2.0 s, -16.5 LUFS, -18.1 on a phone, -1.9 | 39 ms, big moment at 1.08 s | 10 / 18 / 68 / 5 |
+| TeethClack | falling star, the hunt: the monster's jaws shut; played Over, or the held breath 0.03 s later would dim it | 0.4 s, -19.3 LUFS, -23.1 on a phone, -0.7 | 0 ms, loudest at 0.00 s | 11 / 53 / 35 / 0 |
+| HeelSkid | the workshop's speed film: he brakes on his heels in the grass | 0.6 s, -20.2 LUFS, -20.4 on a phone, -7.4 | 0 ms, loudest at 0.06 s | 0 / 9 / 74 / 17 |
+| WormSqueak | the workshop's growth film: a worm sees him | 0.2 s, -24.1 LUFS, -24.1 on a phone, -15.7 | 0 ms, loudest at 0.08 s | 0 / 0 / 95 / 5 |
+| MetalNod | the hall film: the golden giant nods, a groan down and a higher one up, 0.4 s each like his head | 1.1 s, -20.0 LUFS, -25.9 on a phone, -8.5 | 36 ms, loudest at 0.61 s | 4 / 67 / 29 / 0 |
+| GlassTap | the workshop's speed film: he knocks on the lens. One tap; the film has two, 0.13 s apart. The recording's last knock, so that it can ring out | 1.0 s, -23.9 LUFS, -28.1 on a phone, -2.3 | 16 ms, loudest at 0.02 s | 2 / 61 / 33 / 3 |
+| PillowPat | falling star, second opening: he pats the giant's nose like a pillow | 0.3 s, -23.9 LUFS, -27.6 on a phone, -6.4 | 6 ms, loudest at 0.09 s | 7 / 52 / 38 / 3 |
+| FeatherPat | land 7: he pats out his burning feather; the pillow, played higher and shorter | 0.2 s, -24.4 LUFS, -27.0 on a phone, -5.6 | 4 ms, loudest at 0.07 s | 1 / 48 / 46 / 5 |
+| LeafPat | the pet tree, second film: a tap on a tuft of leaves | 0.3 s, -24.9 LUFS, -25.1 on a phone, -0.9 | 6 ms, loudest at 0.02 s | 0 / 4 / 57 / 39 |
+| BreathPuff | the fire wings' tree film: he blows on the ember | 0.6 s, -22.9 LUFS, -22.9 on a phone, -10.6 | 9 ms, loudest at 0.05 s | 0 / 0 / 56 / 44 |
+| Pfff | the pet tree, third film: he blows a leaf away; the same breath, quicker | 0.5 s, -23.0 LUFS, -23.0 on a phone, -9.9 | 6 ms, loudest at 0.04 s | 0 / 0 / 30 / 70 |
+| MeadowBed | falling star, last ending: birds over the meadow before the star falls. From 24.9 s, where they sing most: -31 LUFS in the 3.3 s the film plays | 70.8 s, middle -34 LUFS, -27.6 on a phone, -18.2 | goes round | 12 / 43 / 24 / 21 |
+| CloudTrot | coming home on a cloud: it trots in on four woolly feet, thirteen soft pats at the beats its body bounces at in the film, quick and far at first, slower and nearer | 0.9 s, -23.1 LUFS, -24.1 on a phone, -5.4 | 0 ms, loudest at 0.85 s | 0 / 20 / 67 / 12 |
+| WetDogShake | the same: the cloud shakes itself like a wet dog, a floppy "fwup" at every turn, 14 a second like its picture, from ear to ear | 0.6 s, -20.9 LUFS, -21.4 on a phone, -7.3 | 8 ms, loudest at 0.26 s | 0 / 16 / 58 / 25 |
+| SighOut | coming home at full speed: he breathes out once he stands; the breath of BreathPuff, slower and lower. Played Over, because it falls into the held breath | 0.8 s, -22.0 LUFS, -22.1 on a phone, -10.1 | 15 ms, loudest at 0.06 s | 0 / 1 / 72 / 27 |
+| SlideWhistleDown | the Storm: he drops out of the still air; down at 0.33 s (Hit). Played Over, because it falls into the held breath | 0.4 s, -20.5 LUFS, -20.5 on a phone, -11.6 | 0 ms, big moment at 0.33 s | 0 / 0 / 99 / 1 |
+| SwellRush | the Eclipse: the edge of the shadow runs over the valley at us; Hit is where it is here | 1.7 s, -21.1 LUFS, -21.5 on a phone, -5.1 | 272 ms, big moment at 1.5 s | 4 / 9 / 87 / 0 |
+
+| Key | Part | Asset id | Creator | Name | Asset length | How it plays |
+|---|---|---|---|---|---|---|
+| HueSplat | 1 | 80945482981816 | our own (tools/film_synth.py) | FilmHueSplat.wav | 0.3 s | volume 0.65 |
+| HairFizz | 1 | 102413072002727 | our own (tools/film_synth.py) | FilmHairFizz.wav | 0.9 s | volume 1.3 |
+| MoonBoing | 1 | 124110131283929 | our own (tools/film_synth.py) | FilmMoonBoing.wav | 0.8 s | volume 0.9 |
+| CrabSnap | 1 | 87146081251709 | our own (tools/film_synth.py) | FilmCrabSnap.wav | 0.3 s | volume 1.3 |
+| TeethChatter | 1 | 113720482138429 | our own (tools/film_synth.py) | FilmTeethChatter.wav | 1.4 s | volume 1.1 |
+| StoneSkip | 1 | 77199330622799 | our own (tools/film_synth.py) | FilmStoneSkip.wav | 0.4 s | volume 1 |
+| DizzyStars | 1 | 117708727759216 | our own (tools/film_synth.py) | FilmDizzyStars.wav | 1.8 s | volume 0.4 |
+| SmallCough | 1 | 73343361921732 | our own (tools/film_synth.py) | FilmSmallCough.wav | 0.3 s | volume 0.9 |
+| StarWhistle | 1 | 134066061377999 | our own (tools/film_synth.py) | FilmStarWhistle.wav | 2.2 s | volume 0.33 |
+| CeremonyDrum | 1 | 126941153454766 | our own (tools/film_synth.py) | FilmCeremonyDrum.wav | 0.6 s | volume 0.65 |
+| IceSkate | 1 | 90278378630299 | our own (tools/film_synth.py) | FilmIceSkate.wav | 2.4 s | volume 0.4 |
+| ScanSweep | 1 | 76568601663883 | our own (tools/film_synth.py) | FilmScanSweep.wav | 0.9 s | volume 0.4 |
+| FingerFlick | 1 | 84398010678616 | our own (tools/film_synth.py) | FilmFingerFlick.wav | 0.2 s | volume 1.3 |
+| WoodCreak | 1 | 131618385684225 | our own (tools/film_synth.py) | FilmWoodCreak.wav | 0.5 s | volume 0.33 |
+| LeafGiggle | 1 | 121315034175927 | our own (tools/film_synth.py) | FilmLeafGiggle.wav | 0.7 s | volume 0.8 |
+| GiantSneeze | 1 | 77286971264334 | our own (tools/film_synth.py) | FilmGiantSneeze.wav | 2.0 s | volume 1.15 |
+| TeethClack | 1 | 89435681533922 | our own (tools/film_synth.py) | FilmTeethClack.wav | 0.4 s | volume 1.5 |
+| HeelSkid | 1 | 106240532686765 | our own (tools/film_synth.py) | FilmHeelSkid.wav | 0.6 s | volume 0.6 |
+| WormSqueak | 1 | 114270706648553 | our own (tools/film_synth.py) | FilmWormSqueak.wav | 0.2 s | volume 0.23 |
+| MetalNod | 1 | 136159471099259 | our own (tools/film_synth.py) | FilmMetalNod.wav | 1.1 s | volume 0.58 |
+| GlassTap | 1 | 9119918673 | ProSoundEffects | Tap On Glass Window 1 (SFX) | 3.2 s | volume 2.6, from 2.235 s |
+| PillowPat | 1 | 9113384704 | ProSoundEffects | Bed Movement 1 (SFX) | 4.9 s | volume 1.6, from 2.035 s, 0.3 s long, fades out over 0.08 s |
+| FeatherPat | 1 | 9113384704 | ProSoundEffects | Bed Movement 1 (SFX) | 4.9 s | volume 1.9, pitch 1.3, from 2.035 s, 0.2 s long |
+| LeafPat | 1 | 9120080336 | ProSoundEffects | Tissue Paper Impact 9 (SFX) | 0.7 s | volume 1.8, pitch 1.3, from 0.04 s, 0.32 s long, fades out over 0.2 s |
+| BreathPuff | 1 | 9113702955 | ProSoundEffects | Candles Blow Out Airy Breath Exhale 2 (SFX) | 0.6 s | volume 3 |
+| Pfff | 1 | 9113702955 | ProSoundEffects | Candles Blow Out Airy Breath Exhale 2 (SFX) | 0.6 s | volume 3.3, pitch 1.35 |
+| MeadowBed | 1 | 9113444532 | ProSoundEffects | Birds Peaceful 2 (SFX) | 70.8 s | volume 8, from 24.9 s, fades in over 0.15 s |
+| CloudTrot | 1 | 132471390786282 | our own (tools/film_synth.py) | FilmCloudTrot.wav | 0.9 s | volume 0.9 |
+| WetDogShake | 1 | 99936295804138 | our own (tools/film_synth.py) | FilmWetDogShake.wav | 0.6 s | volume 0.9 |
+| SighOut | 1 | 9113702955 | ProSoundEffects | Candles Blow Out Airy Breath Exhale 2 (SFX) | 0.6 s | volume 3.2, pitch 0.8 |
+| SlideWhistleDown | 1 | 75191891383225 | our own (tools/film_synth.py) | FilmSlideWhistleDown.wav | 0.4 s | volume 0.37 |
+| SwellRush | 1 | 108061024380708 | our own (tools/film_synth.py) | FilmSwellRush.wav | 1.7 s | volume 0.9 |
+
+Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
+
+Weaker than the rest: whatever has a voice in it (GiantSneeze, SmallCough, LeafGiggle, WormSqueak) is synthesised and may sound a little like it; CeremonyDrum keeps little on a phone (-32 LUFS); MeadowBed's birds were recorded very quietly and are lifted a lot, their own hiss with them.

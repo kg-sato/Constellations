@@ -324,7 +324,7 @@ function EventEclipse.Play(c)
 		cue(t, { Sfx = name, Opts = opts })
 	end
 	sound(0.02, "CueWonder", { Land = K, FadeIn = 0.4 })
-	sound(0.3, "WhooshLow", { Volume = 0.55 })
+	sound(0.3, "SwellRush")
 	wings(PLAY, "ride")
 	wings(BIRD, "flare")
 	sound(PLAY + 0.02, "ClothRush", { Volume = 0.45 })

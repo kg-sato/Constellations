@@ -166,7 +166,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end
 			C.Flush()
 		end, (function()
-			local list: { { any } } = { { 0, "RainLoop", { Stop = true, FadeOut = 0.2 } }, { 0, "GlideWind", { Stop = true, FadeOut = 0.2 } }, { 0, "FallWind", { Stop = true, FadeOut = 0.2 } }, { 0, "BedSky", { FadeIn = 0.15 } },
+			local list: { { any } } = { { 0, "RainLoop", { Stop = true, FadeOut = 0.2 } }, { 0, "GlideWind", { Stop = true, FadeOut = 0.2 } }, { 0, "FallWind", { Stop = true, FadeOut = 0.2 } }, { 0, "MeadowBed" }, { 0, "StarWhistle", { Land = SPLIT } },
 				{ FROM, "SparkleRise", { Volume = 0.35, Pitch = 1.2, For = SPLIT - FROM, FadeOut = 0.4 } }, { SPLIT - 0.1, "WhooshBig", { Volume = 0.9, Land = real - SPLIT + 0.1 } }, { OFF, "FeatherFlutter", { Volume = 0.2, Pitch = 1.8 } },
 				{ SPLIT, function()
 					local v = ground(HOME:Lerp(HIGH, R1))
@@ -245,7 +245,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end
 			C.Flush()
 		end, {
-			{ 0, "HitCrater", { Volume = 1.15 } }, { 0, "LandingBoom", { Volume = 0.6 } }, { 0.01, { 2.4, 0.8 } }, { 0.05, "WhipPan", { Volume = 0.8, Pitch = 0.8 } }, { 0.12, "RockDebris", { Volume = 0.8 } }, { 0.4 * real, "WhooshBy", { Volume = 0.7, Pitch = 0.8 } },
+			{ 0, "BedSky" }, { 0, "HitCrater", { Volume = 1.15 } }, { 0, "LandingBoom", { Volume = 0.6 } }, { 0.01, { 2.4, 0.8 } }, { 0.05, "WhipPan", { Volume = 0.8, Pitch = 0.8 } }, { 0.12, "RockDebris", { Volume = 0.8 } }, { 0.4 * real, "WhooshBy", { Volume = 0.7, Pitch = 0.8 } },
 			{ 0.8 * real, "BodyThud", { Volume = 0.7 } }, { 0.8 * real, { 1.2, 0.25 } }, { 0.82 * real, "Hush", { For = if quick then 0.5 else 1, To = 0.1 } },
 		})
 	end
@@ -309,7 +309,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 				end
 				B.Add("Bit", { v = ground(BENT + V(-0.3, 1.1, -0.3)), vel = V(-0.5, 0.3, -0.2), fall = 1.6, size = { 0.3, 0.3, 0.26 }, life = 1.4, tone = PETAL, spin = 0.5, near = true })
 			end }, { TWO, "BodyThud", { Volume = 0.35, Pitch = 1.3 } }, { TWO, { 0.3, 0.15 } }, { PULL, "ClothRush", { Volume = 0.4 } }, { PULL + 0.1, "RockDebris", { Volume = 0.3, Pitch = 1.3 } }, { OVER, "BreathIn", { Volume = 0.6 } },
-			{ COUGH, soot(1) }, { COUGH, "CloudHit", { Volume = 0.35, Pitch = 1.5 } }, { AGAIN, soot(0.8) }, { AGAIN, "CloudHit", { Volume = 0.3, Pitch = 1.7 } },
+			{ COUGH, soot(1) }, { COUGH, "SmallCough" }, { AGAIN, soot(0.8) }, { AGAIN, "SmallCough", { Volume = 0.8, Pitch = 1.1 } },
 		})
 	end
 

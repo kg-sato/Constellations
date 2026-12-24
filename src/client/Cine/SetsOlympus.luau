@@ -342,7 +342,7 @@ function X.Film(w)
 			local t = a[1] + (b[1] - a[1]) * j / n
 			sound(t, "BodyThud", { Volume = 0.16, Pitch = 1.7 })
 			if j % 2 == 1 then
-				sound(t, "HitSub", { Volume = 0.35 })
+				sound(t, "CeremonyDrum")
 			end
 		end
 	end

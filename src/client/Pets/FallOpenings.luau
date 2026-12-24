@@ -393,7 +393,7 @@ local function softBed(K: any, O: any, quick: boolean)
 			knock(0.8)
 			plop(V(0.6, 56.2), 9, 0.8)
 		end }, { FLOP, "CloudHit", { Volume = 0.45, Pitch = 0.75 } }, { 1.5, "WhooshLow", { Volume = 0.25, Pitch = 0.8 } }, { 1.45, "PetJoy", { Volume = 0.4 } } }
-		for i, t in { 0.12, 0.36, 0.6 } do
+		for _, t in { 0.12, 0.36, 0.6 } do
 			table.insert(list, { t, function()
 				x.pose(POSES.patDown, 0.06, out3)
 				knock(0.32)
@@ -402,8 +402,7 @@ local function softBed(K: any, O: any, quick: boolean)
 			table.insert(list, { t + 0.1, function()
 				x.pose(POSES.patUp, 0.12)
 			end })
-			table.insert(list, { t, "BodyThud", { Volume = 0.4, Pitch = 1.5 + 0.08 * i } })
-			table.insert(list, { t, "CloudHit", { Volume = 0.22, Pitch = 1.6 } })
+			table.insert(list, { t, "PillowPat" })
 		end
 		beat("pillow", real, { Mm = { 28, 30 }, Hand = 0.15, Cam = { V(-16.6, 63.6, 7.6), V(-14.4, 62.4, 6.4) }, Look = { V(0.4, 60.6, -0.8), V(0, 60, -0.7) }, Grade = BLUE }, function()
 			set(false)
@@ -575,7 +574,7 @@ local function softBed(K: any, O: any, quick: boolean)
 				end
 			end
 		end, {
-			{ 0.1, "BreathIn", { Volume = 0.8, Pitch = 0.6 } }, { 0.12, "WhooshLow", { Volume = 0.5, Pitch = 0.9 } }, { 0.62, "BreathIn", { Volume = 1, Pitch = 0.5 } }, { 0.62, "MonsterBreath", { Volume = 0.6, Pitch = 1.1, For = 0.6, FadeOut = 0.1 } },
+			{ 0.12, "GiantSneeze", { Land = real - 0.12 } }, { 0.12, "WhooshLow", { Volume = 0.5, Pitch = 0.9 } }, { 0.62, "MonsterBreath", { Volume = 0.6, Pitch = 1.1, For = 0.6, FadeOut = 0.1 } },
 			{ 0.2, "RiserShort", { Volume = 0.55, Land = real - 0.2 } }, { 0.7, K.petCry(1, 0.3, 1.1) }, { real - 0.16, "Hush", { For = 0.2, To = 0.02 } },
 		})
 	end
@@ -618,7 +617,7 @@ local function softBed(K: any, O: any, quick: boolean)
 			A.Set({ mouth = 1 - 0.7 * smooth((s - 0.12) / 0.2) })
 			sneezed({ { V(0, 64, -26), V(182, 118, 318), 7, 4 }, { V(-4, 60, -28), V(153, 106, 297), -8, 6 }, { V(4, 61, -26), V(167, 150, 277), 10, -5 }, { V(0, 58, -22), V(152, 90, 242), -7, 8 } }, s, 400)
 		end, {
-			{ 0, "MonsterRoar", { Volume = 1, Pitch = 1.5, For = 0.8, FadeOut = 0.4 } }, { 0, "HitBoom", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 1, Pitch = 1.3 } }, { 0, "CloudShatter", { Volume = 0.7 } }, { 0, { 1.6, 0.5 } },
+			{ 0, "HitBoom", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 1, Pitch = 1.3 } }, { 0, "CloudShatter", { Volume = 0.7 } }, { 0, { 1.6, 0.5 } },
 			{ 0.1, K.petCry(3, 0.4, 1) }, { 0.16, "FeatherFlutter", { Volume = 0.6 } }, { real / 2 - 0.03, function()
 				x.flash(0.9)
 			end },
@@ -733,10 +732,10 @@ local function softBed(K: any, O: any, quick: boolean)
 			{ 0, "BedSky", { FadeIn = 0.2 } }, { 0, "CueCalm" }, { 0.1, "MonsterBreath", { Volume = 0.45, Pitch = 0.75, For = 1, FadeOut = 0.4 } }, { GO - 0.05, "WhooshBig", { Volume = 0.8, Land = 0.5 } }, { GO + 0.45, "HitSub", { Volume = 0.8 } },
 			{ WAKE, "HitBraam", { Volume = 0.8, For = 0.9, FadeOut = 0.4 } }, { WAKE, { 0.6, 0.3 } }, { WAKE + 0.06, function()
 				x.pose(POSES.small, 0.08, out3)
-			end }, { WAKE + 0.08, K.petCry(2, 0.25, 1) }, { AIR - 0.04, "BreathIn", { Volume = 1, Pitch = 0.6 } }, { BLOW - 0.1, "Hush", { For = 0.1, To = 0.02 } }, { BLOW, function()
+			end }, { WAKE + 0.08, K.petCry(2, 0.25, 1) }, { AIR - 0.04, "GiantSneeze", { Land = BLOW - AIR + 0.04 } }, { BLOW - 0.1, "Hush", { For = 0.1, To = 0.02 } }, { BLOW, function()
 				air()
 				burst(V(0, 60, 24), V(0, 420, 90), 130, 15)
-			end }, { BLOW, "MonsterRoar", { Volume = 1, Pitch = 1.5, For = 0.8, FadeOut = 0.4 } }, { BLOW, "HitBoom", { Volume = 0.8 } }, { BLOW, "CloudShatter", { Volume = 0.7 } }, { BLOW, { 1.8, 0.4 } }, { BLOW + 0.06, function()
+			end }, { BLOW, "HitBoom", { Volume = 0.8 } }, { BLOW, "CloudShatter", { Volume = 0.7 } }, { BLOW, { 1.8, 0.4 } }, { BLOW + 0.06, function()
 				O.Night(false)
 			end }, { real - 0.03, function()
 				x.flash(0.9)

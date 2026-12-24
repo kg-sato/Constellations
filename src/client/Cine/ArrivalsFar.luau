@@ -405,9 +405,9 @@ Far[7] = function(k)
 			{ At = 2.6, Sfx = "SaluteClink", Opts = { Volume = 0.5 } },
 			{ At = PAT, Do = function() him.Act("farPatting", 0.08) end },
 			{ At = PAT + 0.04, Sfx = "ClothRush", Opts = { Volume = 0.5 } },
-			{ At = PAT + 0.1, Sfx = "CloudHit", Opts = { Volume = 0.35 } },
-			{ At = PAT + 0.28, Sfx = "CloudHit", Opts = { Volume = 0.35 } },
-			{ At = DEAD, Sfx = "CloudHit", Opts = { Volume = 0.7 } },
+			{ At = PAT + 0.1, Sfx = "FeatherPat", Opts = { Volume = 0.8 } },
+			{ At = PAT + 0.28, Sfx = "FeatherPat", Opts = { Volume = 0.9 } },
+			{ At = DEAD, Sfx = "FeatherPat" },
 			{ At = DEAD, Do = function()
 				k.Emit("farOut", CF(burns()))
 				him.Gaze(eyes)
@@ -540,7 +540,7 @@ Far[8] = function(k)
 				him.Rim(0.25)
 				him.Face("laugh")
 			end },
-			{ At = SKATE, Sfx = "WindHiss", Opts = { For = EDGE - SKATE, Volume = 0.5 } },
+			{ At = SKATE, Sfx = "IceSkate" },
 			{ At = SKATE + 0.1, Sfx = "GlideShimmer" },
 			{ At = CHIP, Sfx = "CloudShatter", Opts = { Volume = 0.6 } },
 			{ At = SPIN - 0.04, Do = function()
@@ -699,7 +699,7 @@ Far[9] = function(k)
 				him.Face("awe")
 				him.Gaze(function() return spot + V(0, grid(k.T()), 0) + set.LookVector * -6 end) -- his eyes go with the grid
 			end },
-			{ At = SCAN + 0.05, Sfx = "SparkleRise", Opts = { Volume = 0.45 } },
+			{ At = SCAN + 0.05, Sfx = "ScanSweep" },
 			{ At = SCAN + 0.3, Do = function() him.Mark("sweat") end },
 			{ At = DOWN, Do = function() -- and?
 				him.Gaze(eyes)
@@ -1065,6 +1065,7 @@ Far[11] = function(k)
 				him.Act("star", 0.05)
 				k.Emit("farFlick", palm * CF(0, 3.5, 0))
 			end },
+			{ At = FLICK, Sfx = "FingerFlick" },
 			{ At = FLICK, Sfx = "Whack" },
 			{ At = FLICK + 0.01, Sfx = "WhooshFast" },
 			{ At = FLICK, Shake = { 0.8, 0.3 } },

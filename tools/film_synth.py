@@ -600,6 +600,295 @@ def beast_low():
     return lay(sec, (1, 0, y), (0.2, 0, top(hall(y, 1.8, 0.5)) * np.abs(y).max()))
 
 
+# ---------- the small comic sounds of the new cutscenes: soft edges, round colours, nothing shrill ----------
+def breath_of(rng, sec, bands):
+    """Breath through a mouth: noise in bands of (Hz, gain), each half an octave wide"""
+    return unit(sum(g * noise(rng, int(round(sec * SR)), c / 1.2, c * 1.2) for c, g in bands))
+
+
+def boing(sec, seed, low, high, rise, wobble, centre, depth, life):
+    """A rubber spring let go: its note climbs low -> high Hz in `rise` seconds, while its colour swings `depth` Hz round `centre`,
+    "boi-oi-oing", `wobble` = (at first, at last) times a second"""
+    t = axis(sec)
+
+    def pitch(u):
+        return low * (high / low) ** np.clip(u / rise, 0, 1) ** 0.7
+    turn = 2 * np.pi * np.cumsum(wobble[1] + (wobble[0] - wobble[1]) * np.exp(-t / 0.2)) / SR
+    v = voice(sec, pitch, ((lambda u: centre - depth * np.cos(turn), 0.3 * centre, 1.0), (1.5 * high, high, 0.4)), np.random.default_rng(seed), 0.0)
+    return wide((top(v) + 0.3 * tone(pitch(t))) * np.minimum(t / 0.006, 1) * np.exp(-t / life))
+
+
+def hue_splat():
+    """A blob of colour landing on the lens (0.3 s): a wet smack, a soft "plop" falling 420 -> 170 Hz, three bubbles rising out of it."""
+    rng = np.random.default_rng(160)
+    t, u = axis(0.3), axis(0.12)
+    smack = noise(rng, len(t), 350, 3200) * np.minimum(t / 0.003, 1) * np.exp(-t / 0.022)
+    bubbles = [(g, at, tone(f * (1 + 4 * u)) * np.minimum(u / 0.004, 1) * np.exp(-u / 0.02)) for at, f, g in ((0.03, 430, 0.5), (0.075, 620, 0.3), (0.115, 800, 0.18))]
+    return lay(0.3, (1, 0, drop(0.3, 420, 170, 0.02, 0.05, 1.5)), (0.3, 0, smack), *bubbles)
+
+
+def hair_fizz():
+    """Hair standing on end, still full of sparks (0.9 s): tiny crackles from all over his head, 120 a second thinning out to 12, over a soft hiss."""
+    rng = np.random.default_rng(161)
+    sec, when, parts = 0.9, 0.0, []
+    while when < sec - 0.05:
+        u = axis(rng.uniform(0.005, 0.012))
+        spark = 0.35 * noise(rng, len(u), 1300, 6000) * np.exp(-u / 0.0012) + tone(np.full(len(u), rng.uniform(1500, 4500))) * np.exp(-u / 0.0018)
+        parts.append((np.exp(-when / 0.3) * rng.uniform(0.25, 1) ** 2, when, wide(spark * np.minimum(u / 0.0005, 1), rng.uniform(-0.8, 0.8))))
+        when += rng.exponential(1 / (120 * 0.1 ** (when / sec)))
+    t = axis(sec)
+    hiss = paint(rng, sec, lambda f, u: hump(f, 3600, 0.5)) * np.exp(-t / 0.22) * np.minimum(t / 0.01, 1)
+    return lay(sec, *parts, (0.035, 0, unit(hiss)))
+
+
+def crab_snap():
+    """A crab's claw, twice (0.3 s): "clack-clack", two hard hollow shells, bright but short."""
+    rng = np.random.default_rng(163)
+    u = axis(0.15)
+
+    def clack(k):
+        shell = modes(0.15, [(1250 * k, 1, 0.07), (1900 * k, 0.8, 0.055), (2750 * k, 0.55, 0.04), (3900 * k, 0.2, 0.03), (430 * k, 0.6, 0.08)], rng, 0.004)
+        return soft(top(shell + 0.25 * noise(rng, len(u), 1000, 5000) * np.exp(-u / 0.0012)), 2.5) * np.minimum(u / 0.001, 1)
+    return lay(0.3, (0.8, 0, wide(clack(1.0), -0.2)), (1, 0.095, wide(clack(1.12), 0.2)))
+
+
+def teeth_chatter():
+    """Teeth chattering with cold (1.35 s): three shivers of small dry clicks, 13 a second, the one a shade higher than the other."""
+    rng = np.random.default_rng(164)
+    u, parts = axis(0.06), []
+    for start, count in ((0.005, 6), (0.545, 4), (0.935, 5)):
+        for k in range(count):
+            p = 0.92 if k % 2 else 1
+            click = modes(0.06, [(1550 * p, 1, 0.022), (2600 * p, 0.5, 0.017), (3900 * p, 0.15, 0.013), (520 * p, 0.9, 0.03)], rng, 0.004)
+            click += 0.12 * noise(rng, len(u), 900, 4000) * np.minimum(u / 0.0004, 1) * np.exp(-u / 0.001)
+            parts.append((rng.uniform(0.6, 1), start + k / 13 + rng.uniform(-0.005, 0.005), wide(click, 0.12 if k % 2 else -0.12)))
+    return lay(1.35, *parts)
+
+
+def dizzy_stars():
+    """Stars going round a dizzy head (1.7 s): ten soft notes of a music box, twice round the same ring from ear to ear, slower and softer."""
+    rng = np.random.default_rng(166)
+    parts, when = [], 0.0
+    for k in range(10):
+        f = D * 4 * 2 ** ((12, 16, 14, 7, 9)[k % 5] / 12)
+        u = axis(0.8)
+        bell = modes(0.8, [(f, 1, 0.9), (2 * f, 0.18, 0.5), (3.93 * f, 0.1, 0.2)], rng, 0.0006) * np.minimum(u / 0.003, 1) * (1 + 0.1 * np.sin(2 * np.pi * 7 * u))
+        parts.append((1 - 0.055 * k, when, wide(bell, 0.75 * np.sin(2 * np.pi * k / 5))))
+        when += 0.088 + 0.007 * k
+    dry = lay(1.75, *parts)
+    return dry + 0.16 * lay(1.75, (1, 0, top(hall(dry, 0.9, 0.9)) * np.abs(dry).max()))
+
+
+def small_cough():
+    """A small dry cough (0.28 s): "kuh!", a puff through a small throat and a scrap of voice falling after it."""
+    rng = np.random.default_rng(167)
+    t = axis(0.28)
+    puff = breath_of(rng, 0.28, ((750, 1), (1350, 0.9), (2700, 0.4))) * np.minimum(t / 0.004, 1) * np.exp(-t / 0.032)
+    v = voice(0.28, lambda u: 340 - 140 * np.clip(u / 0.18, 0, 1), ((750, 220, 1.0), (1350, 260, 0.7), (2700, 400, 0.2)), rng, 0.12, 0.03)
+    return lay(0.28, (1.5, 0, puff), (0.6, 0, v * swell(t, 0.014, 0.2, 0.03, 0.14)))
+
+
+def star_whistle():
+    """Something falling out of the sky from a long way off (2.2 s, it is down at 1.85 s): a whistle sliding 1500 -> 440 Hz, nearer and nearer."""
+    rng = np.random.default_rng(168)
+    sec, down = 2.2, 1.85
+    t = axis(sec)
+
+    def pitch(u):
+        return 1500 * (440 / 1500) ** np.clip(u / down, 0, 1) ** 1.25
+    f = pitch(t) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(t / 0.4, 1))
+    air = paint(rng, sec, lambda x, u: hump(x, pitch(u), 0.14))
+    y = (tone(f) + 0.14 * tone(2 * f) + 0.04 * tone(3 * f) + 0.2 * unit(air)) * (0.3 + 0.7 * np.clip(t / down, 0, 1) ** 1.4) * np.minimum(t / 0.06, 1) * np.clip((down + 0.05 - t) / 0.07, 0, 1)
+    return lay(sec, (1, 0, y), (0.25, 0, top(hall(y, 1.0, 0.8))))
+
+
+def ceremony_drum():
+    """One soft stroke on a big ceremonial drum (0.6 s): a skin at 88 Hz with a drum's own overtones, its note easing down, a felt mallet."""
+    rng = np.random.default_rng(169)
+    t = axis(0.6)
+    ph = 2 * np.pi * 88 * (t + 0.0024 * (1 - np.exp(-t / 0.03)))
+    skin = sum(a * np.exp(-t / d) * np.sin(r * ph) for r, a, d in ((1, 1, 0.13), (1.59, 0.75, 0.09), (2.14, 0.6, 0.07), (2.65, 0.45, 0.055), (3.5, 0.4, 0.045), (4.24, 0.34, 0.04), (5.13, 0.26, 0.03), (6.2, 0.18, 0.022)))
+    mallet = noise(rng, len(t), 200, 900) * np.minimum(t / 0.003, 1) * np.exp(-t / 0.018)
+    dry = soft(0.6 * skin, 2.2) * np.minimum(t / 0.003, 1) + 0.22 * mallet
+    return lay(0.6, (1, 0, dry), (0.14, 0, top(hall(dry, 0.7, 0.6))))
+
+
+def ice_skate():
+    """A blade on smooth ice (2.4 s): three strokes, each biting in and running off, then one long glide that thins out by itself."""
+    def level(f, u):
+        y = 0
+        for a, b, g in ((0, 0.4, 0.75), (0.33, 0.78, 0.9), (0.7, 1.2, 1.0)):
+            x = np.clip((u - a) / (b - a), 0, 1)
+            y = y + g * np.sin(np.pi * x ** 0.6) ** 1.4 * (hump(f, 2300 + 1000 * x, 0.5) + 0.5 * np.exp(-x / 0.2) * hump(f, 800, 0.5))
+        x = np.clip((u - 1.05) / 1.3, 0, 1)
+        return y + 0.7 * np.clip((u - 1.05) / 0.15, 0, 1) * (1 - x) ** 1.2 * hump(f, 3100 - 900 * x, 0.45)
+    one, two = (unit(paint(np.random.default_rng(170 + c), 2.4, level)) for c in (0, 1))
+    return np.stack([one + 0.4 * two, two + 0.4 * one])
+
+
+def scan_sweep():
+    """A machine looking him over from top to toe (0.95 s): a soft electronic note gliding 1760 -> 330 Hz with a flutter, its octave under it."""
+    t = axis(0.95)
+    p = np.clip(t / 0.88, 0, 1)
+    f = 1760 * (330 / 1760) ** (p * p * (3 - 2 * p))
+    y = sum(wide(filt(chip(f * (1 + 0.003 * s), 0.5), hi=2400) + 0.6 * tone(f * (1 + 0.003 * s) / 2), 0.5 * s) for s in (-1, 1))
+    y = y * (0.72 + 0.28 * np.cos(2 * np.pi * 22 * t)) * swell(t, 0, 0.95, 0.05, 0.16)
+    return y + 0.12 * lay(0.95, (1, 0, top(hall(y, 0.5, 0.9)) * np.abs(y).max()))
+
+
+def finger_flick():
+    """A giant finger flicked off its thumb (0.16 s): one short dry snap."""
+    rng = np.random.default_rng(172)
+    t = axis(0.16)
+    snap = noise(rng, len(t), 1200, 3800) * np.exp(-t / 0.0035)
+    return wide(soft(top(0.45 * snap + modes(0.16, [(900, 1, 0.07), (1900, 0.8, 0.05), (2900, 0.25, 0.03)], rng, 0.004) + 0.5 * drop(0.16, 300, 150, 0.01, 0.02)), 2.5) * np.minimum(t / 0.001, 1))
+
+
+def wood_creak():
+    """A bough bending (0.45 s): the wood sticks and slips, 45 to 95 times a second and slower again, and a thick branch sounds with it."""
+    rng = np.random.default_rng(173)
+    t = axis(0.45)
+    f = (45 + 50 * np.sin(np.pi * np.clip(t / 0.42, 0, 1)) ** 1.2) * (1 + 0.08 * drift(rng, len(t), 20))
+    slips = np.diff(np.floor(np.cumsum(f) / SR), prepend=0) * rng.uniform(0.5, 1, len(t))
+    branch = modes(0.12, [(320, 1, 0.075), (610, 0.9, 0.065), (980, 0.6, 0.05), (1500, 0.35, 0.035), (2300, 0.15, 0.025)], rng, 0.01)
+    return wide(soft(top(signal.fftconvolve(slips, branch)[:len(t)]), 1.5) * swell(t, 0, 0.44, 0.06, 0.18))
+
+
+def leaf_giggle():
+    """A tree that giggles (0.65 s): five quick shakes of its leaves, "hihihihi", with the ghost of a small voice in them."""
+    rng = np.random.default_rng(174)
+    parts = []
+    for k, loud in enumerate((0.75, 1, 0.9, 0.7, 0.5)):
+        at = k / 8.6
+        for _ in range(28):
+            u = axis(rng.uniform(0.004, 0.014))
+            lo = rng.uniform(1500, 3000) * (1 - 0.05 * k)
+            parts.append((0.3 * loud * rng.uniform(0.2, 1) ** 2, at + 0.075 * rng.beta(2, 3), wide(noise(rng, len(u), lo, lo * 1.8) * np.sin(np.pi * u / u[-1]), rng.uniform(-0.7, 0.7))))
+        v = voice(0.11, lambda u, n=720 - 35 * k: n * (1 + 0.12 * np.sin(np.pi * np.clip(u / 0.1, 0, 1))), ((1000, 350, 1.0), (2300, 450, 0.35)), rng, 0.2)
+        parts.append((0.2 * loud, at, v * swell(axis(0.11), 0, 0.095, 0.02, 0.055)))
+    return lay(0.65, *parts)
+
+
+def giant_sneeze():
+    """A giant's sneeze (2 s): "hah... haaah..." drawn in, the second higher and fuller, a held moment, and at 1.08 s "TCHOO!"."""
+    rng = np.random.default_rng(175)
+    sec, blow = 2.0, 1.08
+    mouth = ((460, 170, 1.0), (780, 220, 0.8), (1750, 350, 0.22))  # an "ah" through a head a good deal larger than ours
+    parts = []
+    for at, long, lo, hi, loud, down in ((0.0, 0.38, 88, 112, 0.42, 0.14), (0.5, 0.44, 104, 165, 0.7, 0.05)):
+        t = axis(long)
+        v = voice(long, lambda u, a=lo, b=hi, s=long: a * (b / a) ** np.clip(u / s, 0, 1), mouth, rng, 0.03, 0.02)
+        parts.append((loud, at, (0.6 * v + 0.5 * breath_of(rng, long, ((500, 1), (850, 0.8), (1800, 0.3)))) * swell(t, 0, long - 0.005, 0.6 * long, down)))
+    t = axis(sec - blow)
+    hiss = noise(rng, len(t), 1500, 4500) * np.minimum(t / 0.004, 1) * (np.exp(-t / 0.045) + 0.12 * np.exp(-t / 0.2))
+    oo = voice(sec - blow, lambda u: 78 + 105 * np.exp(-np.maximum(u - 0.04, 0) / 0.16), ((300, 130, 1.0), (640, 190, 0.7), (1500, 350, 0.12)), rng, 0.02, 0.03)
+    wind = breath_of(rng, sec - blow, ((300, 1), (520, 0.8), (900, 0.5))) * np.minimum(t / 0.02, 1) * np.exp(-t / 0.2)
+    parts += [(0.55, blow, hiss), (1.3, blow, soft(0.4 * oo, 2.0) * np.clip((t - 0.035) / 0.03, 0, 1) * np.exp(-t / 0.2)), (0.6, blow, wind), (0.9, blow, drop(0.6, 130, 50, 0.05, 0.14))]
+    dry = lay(sec, *parts)
+    return dry + 0.13 * lay(sec, (1, 0, top(hall(dry, 0.8, 0.6)) * np.abs(dry).max()))
+
+
+def teeth_clack():
+    """Jaws as big as a barn door falling shut (0.4 s): two rows of teeth 25 ms apart, heavy and dry."""
+    rng = np.random.default_rng(176)
+    t = axis(0.35)
+
+    def row(k):
+        tooth = modes(0.35, [(180 * k, 1, 0.13), (420 * k, 1, 0.12), (900 * k, 0.9, 0.09), (1700 * k, 0.45, 0.06)], rng, 0.008)
+        return soft(top(tooth + 0.25 * noise(rng, len(t), 700, 3500) * np.exp(-t / 0.003)), 2.5) * np.minimum(t / 0.0015, 1)
+    return lay(0.4, (1, 0, wide(row(1), -0.3)), (0.85, 0.025, wide(row(1.16), 0.3)), (0.6, 0, drop(0.35, 140, 60, 0.03, 0.06)))
+
+
+def heel_skid():
+    """Two heels skidding over grass (0.55 s): a rough rush that sinks as he slows, turf tearing in it, the thump of the heels going in."""
+    rng = np.random.default_rng(177)
+    sec = 0.55
+    t = axis(sec)
+    slide = paint(rng, sec, lambda f, u: hump(f, 1500 * (650 / 1500) ** np.clip(u / 0.5, 0, 1), 0.75) * np.clip(1 - u / 0.52, 0, 1) ** 0.8)
+    parts = [(0.45, 0, unit(slide) * np.clip(1 + 0.35 * drift(rng, len(t), 55), 0.15, 2) * np.minimum(t / 0.02, 1)), (0.9, 0, drop(0.25, 180, 80, 0.02, 0.045, 1.5))]
+    for _ in range(20):
+        u, lo = axis(rng.uniform(0.005, 0.016)), rng.uniform(500, 1700)
+        at = 0.42 * rng.uniform() ** 1.3
+        parts.append((0.5 * rng.uniform(0.3, 1) * (1 - at / 0.5), at, wide(noise(rng, len(u), lo, lo * 2) * np.sin(np.pi * u / u[-1]), rng.uniform(-0.6, 0.6))))
+    return lay(sec, *parts)
+
+
+def worm_squeak():
+    """A worm that has just seen him (0.2 s): one tiny rubbery squeak, up and down again."""
+    v = voice(0.2, lambda u: 880 + 420 * np.sin(np.pi * np.clip(u / 0.17, 0, 1)) ** 1.2, ((1300, 500, 1.0), (2600, 550, 0.25)), np.random.default_rng(178), 0.03, 0.004)
+    return wide(v * swell(axis(0.2), 0, 0.185, 0.022, 0.08))
+
+
+def metal_nod():
+    """A golden giant bows his head and lifts it again (1.1 s): a neck of bronze that sticks and slips, a deep soft groan down (0 to 0.4 s) and
+    another one up (to 0.8 s), in a hall."""
+    rng = np.random.default_rng(179)
+    t = axis(1.1)
+    turn = np.sin(2 * np.pi * np.minimum(t, 0.8) / 0.8) ** 2  # how fast his head moves
+    f = (27 + (26 + 8 * (t > 0.4)) * turn) * (1 + 0.06 * drift(rng, len(t), 12))
+    slips = np.diff(np.floor(np.cumsum(f) / SR), prepend=0) * rng.uniform(0.6, 1, len(t))
+    neck = modes(0.5, [(112, 1, 0.4), (187, 0.9, 0.34), (296, 0.9, 0.28), (455, 0.7, 0.22), (690, 0.4, 0.15), (1040, 0.15, 0.09)], rng, 0.004)
+    dry = soft(top(signal.fftconvolve(slips, neck)[:len(t)]), 1.5) * (0.12 + 0.88 * turn) * swell(t, 0, 0.95, 0.08, 0.3)
+    return lay(1.1, (1, 0, dry), (0.2, 0, top(hall(dry, 1.2, 0.4))))
+
+
+def cloud_trot():
+    """A cloud on four woolly feet trots in and stops (0.95 s): thirteen soft pats at the very beats its body bounces at in the homecoming
+    film (Cine/HomeWays, the third), quick and far at first, slower and nearer, and the fleece that swings along."""
+    rng = np.random.default_rng(180)
+    t, u, parts = axis(0.95), axis(0.12), []
+    beats = [0.86 * (1 - (1 - 2.5 * k / 29) ** (1 / 1.7)) for k in range(12)] + [0.85]  # it bounces every 2.5 of its 29 studs
+    for k, at in enumerate(beats):
+        paw = drop(0.12, *((330, 190) if k % 2 else (290, 165)), 0.012, 0.02, 1.5)
+        wool = noise(rng, len(u), 350, 1900) * np.minimum(u / 0.005, 1) * np.exp(-u / 0.017)
+        parts.append((min(0.3 + 0.09 * k, 1) * rng.uniform(0.88, 1), at, wide(0.6 * paw + 0.8 * wool, 0.25 if k % 2 else -0.25)))
+    step = np.interp(t, beats, np.arange(len(beats)))
+    fleece = noise(rng, len(t), 500, 2200) * (0.25 + 0.75 * np.sin(np.pi * (step % 1)) ** 2) * swell(t, 0, 0.95, 0.4, 0.15)
+    return lay(0.95, *parts, (0.09, 0, fleece))
+
+
+def wet_dog_shake():
+    """Something woolly shakes itself like a wet dog (0.55 s): from side to side seven times a second, a soft floppy "fwup" at every turn,
+    from ear to ear, with small tufts flying off."""
+    rng = np.random.default_rng(181)
+    sec, parts, u = 0.55, [], axis(0.1)
+    for k, loud in enumerate((0.65, 0.95, 1, 1, 0.85, 0.6, 0.3)):
+        side = 0.6 if k % 2 else -0.6
+        whip = noise(rng, len(u), 260, 2300) * swell(u, 0, 0.085, 0.03, 0.05)
+        parts.append((loud, 0.006 + k / 14, wide(0.8 * whip, side)))
+        parts.append((0.9 * loud, 0.026 + k / 14, wide(drop(0.1, 230, 110, 0.015, 0.02, 1.5), 0.5 * side)))
+        for _ in range(5):
+            v, lo = axis(rng.uniform(0.004, 0.01)), rng.uniform(700, 2000)
+            parts.append((0.3 * loud * rng.uniform(0.3, 1), 0.02 + k / 14 + rng.uniform(0, 0.05), wide(noise(rng, len(v), lo, lo * 2) * np.sin(np.pi * v / v[-1]), rng.uniform(-0.8, 0.8))))
+    return lay(sec, *parts)
+
+
+def slide_whistle_down():
+    """A slide whistle pulled down in one go (0.4 s): 1450 -> 400 Hz, faster and faster, as he falls out of the still air; down at 0.33 s."""
+    rng = np.random.default_rng(182)
+    sec, down = 0.4, 0.33
+    t = axis(sec)
+
+    def pitch(u):
+        return 1450 * (400 / 1450) ** np.clip(u / down, 0, 1) ** 1.5
+    f = pitch(t) * (1 + 0.008 * np.sin(2 * np.pi * 9 * t))
+    air = paint(rng, sec, lambda x, u: hump(x, pitch(u), 0.2))
+    y = (tone(f) + 0.18 * tone(2 * f) + 0.07 * tone(3 * f) + 0.25 * unit(air)) * np.minimum(t / 0.018, 1) * np.clip((down + 0.03 - t) / 0.05, 0, 1)
+    return lay(sec, (1, 0, y), (0.15, 0, top(hall(y, 0.4, 0.8))))
+
+
+def swell_rush():
+    """The edge of a shadow runs over a whole valley at us (1.7 s): a wide soft rush out of nothing, darker than wind, that is here at 1.5 s
+    and gone at the cut."""
+    rng = np.random.default_rng(183)
+    sec, here = 1.7, 1.5
+    t = axis(sec)
+    grow = np.clip(t / here, 0, 1) ** 1.7 * swell(t, -1, sec, 0.5, 0.24)
+    side = [unit(paint(rng, sec, lambda f, u: hump(f, 240 * (680 / 240) ** np.clip(u / here, 0, 1) ** 1.5, 0.8))) for _ in range(2)]
+    deep = unit(noise(rng, len(t), 55, 130))
+    return (np.stack(side) + 0.35 * wide(side[0] + side[1], 0) + 0.5 * wide(deep)) * grow * (1 + 0.12 * drift(rng, len(t), 5))
+
+
 # ---------- loops ----------
 def tornado_loop():
     """Inside a cyclone 300 studs tall (8 s, no seam: every part repeats exactly): a rumble in the ground, a roar that goes round the
@@ -646,6 +935,10 @@ def near(a, b, d):
     return lambda m: (abs(m[a] - b) <= d, f"{m[a]:.3f}")
 
 
+def soft_top(hz):
+    return ("not shrill: its middle under %d Hz" % hz, under("centre", hz))
+
+
 FAST = ("starts within 30 ms", under("on", 30))
 SOUNDS = {
     "FilmSub": (hit_sub, [FAST, ("most of it under 80 Hz", over("sub", 0.5)), ("still there on a phone", over("phone", -26))]),
@@ -678,6 +971,30 @@ SOUNDS = {
     "FilmGameWin": (game_win, [FAST]),
     "FilmGlassGather": (glass_gather, [("clicks in at 2.25 s", near("top", 2.25, 0.03)), ("bright", over("centre", 1500))]),
     "FilmChick": (chick, [FAST]),
+    "FilmHueSplat": (hue_splat, [FAST, soft_top(1800), ("a plop", under("t40", 0.25))]),
+    "FilmHairFizz": (hair_fizz, [FAST, soft_top(4500), ("loudest at its start", under("top", 0.25))]),
+    "FilmMoonBoing": (lambda: boing(0.75, 162, 90, 150, 0.15, (14, 9), 700, 400, 0.2), [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
+    "FilmCrabSnap": (crab_snap, [FAST, soft_top(2500), ("short", under("t40", 0.2))]),
+    "FilmTeethChatter": (teeth_chatter, [FAST, soft_top(2500)]),
+    "FilmStoneSkip": (lambda: boing(0.4, 165, 220, 440, 0.24, (9, 9), 1150, 600, 0.11), [FAST, soft_top(1500), ("short", under("t40", 0.4))]),
+    "FilmDizzyStars": (dizzy_stars, [FAST, soft_top(2000)]),
+    "FilmSmallCough": (small_cough, [FAST, soft_top(2000), ("short", under("t40", 0.25))]),
+    "FilmStarWhistle": (star_whistle, [soft_top(1500), ("down at 1.85 s", lambda m: (1.4 <= m["top"] <= 1.9, f"{m['top']:.2f}"))]),
+    "FilmCeremonyDrum": (ceremony_drum, [FAST, soft_top(500), ("still there on a phone", over("phone", -28))]),
+    "FilmIceSkate": (ice_skate, [soft_top(3500)]),
+    "FilmScanSweep": (scan_sweep, [soft_top(1500)]),
+    "FilmFingerFlick": (finger_flick, [FAST, soft_top(2200), ("a snap", under("t40", 0.1))]),
+    "FilmWoodCreak": (wood_creak, [soft_top(1200)]),
+    "FilmLeafGiggle": (leaf_giggle, [FAST, soft_top(3500)]),
+    "FilmGiantSneeze": (giant_sneeze, [("sneezes at 1.08 s", near("top", 1.13, 0.06)), soft_top(1500), ("still there on a phone", over("phone", -24))]),
+    "FilmTeethClack": (teeth_clack, [FAST, soft_top(1200), ("dry", under("t40", 0.3))]),
+    "FilmHeelSkid": (heel_skid, [FAST, soft_top(1700)]),
+    "FilmWormSqueak": (worm_squeak, [FAST, soft_top(1700), ("tiny", under("t40", 0.2))]),
+    "FilmMetalNod": (metal_nod, [soft_top(500), ("still there on a phone", over("phone", -26))]),
+    "FilmCloudTrot": (cloud_trot, [FAST, soft_top(1200)]),
+    "FilmWetDogShake": (wet_dog_shake, [FAST, soft_top(1800), ("gone in half a second", under("t40", 0.5))]),
+    "FilmSlideWhistleDown": (slide_whistle_down, [FAST, soft_top(1500), ("short", under("t40", 0.4))]),
+    "FilmSwellRush": (swell_rush, [soft_top(900), ("here at 1.5 s", near("top", 1.45, 0.12)), ("still there on a phone", over("phone", -28))]),
 }
 LOOPS = {"FilmTornado"}
 NOTES = {"FilmHarpNote": 440, "FilmGlassPing": 880, "FilmStarPing": 698.456, "FilmTrumpet": 587.33, "FilmBeep": 880, "FilmGameCoin": 1046.5}  # Hz: a film plays them up a scale

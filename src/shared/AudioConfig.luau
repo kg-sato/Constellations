@@ -557,6 +557,40 @@ AudioConfig.Films = {
 	} },
 	GlassGather = { Id = id("73107199211205"), Group = "SFX", Volume = 0.9, Hit = 2.25, MaxSeconds = 3.6 },
 	-- end of the wing films
+	-- the small sounds of the new cutscenes (assets/audio/PICKS.md, its last section): the most of them our own, tools/film_synth.py
+	HueSplat = { Id = id("80945482981816"), Group = "SFX", Volume = 0.65, Jitter = J, MaxSeconds = 0.4 },
+	HairFizz = { Id = id("102413072002727"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.9 },
+	MoonBoing = { Id = id("124110131283929"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.8 },
+	CrabSnap = { Id = id("87146081251709"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.3 },
+	TeethChatter = { Id = id("113720482138429"), Group = "SFX", Volume = 1.1, MaxSeconds = 1.4 },
+	StoneSkip = { Id = id("77199330622799"), Group = "SFX", Volume = 1, MaxSeconds = 0.4 },
+	DizzyStars = { Id = id("117708727759216"), Group = "SFX", Volume = 0.4, MaxSeconds = 1.8 },
+	SmallCough = { Id = id("73343361921732"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.3 },
+	StarWhistle = { Id = id("134066061377999"), Group = "SFX", Volume = 0.33, Hit = 1.85, MaxSeconds = 2.2 },
+	CeremonyDrum = { Id = id("126941153454766"), Group = "SFX", Volume = 0.65, Jitter = { 0.97, 1.03 }, MaxSeconds = 0.6 },
+	IceSkate = { Id = id("90278378630299"), Group = "SFX", Volume = 0.4, MaxSeconds = 2.4 },
+	ScanSweep = { Id = id("76568601663883"), Group = "SFX", Volume = 0.4, MaxSeconds = 1 },
+	FingerFlick = { Id = id("84398010678616"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.2 },
+	WoodCreak = { Id = id("131618385684225"), Group = "SFX", Volume = 0.33, MaxSeconds = 0.5 },
+	LeafGiggle = { Id = id("121315034175927"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.7 },
+	GiantSneeze = { Id = id("77286971264334"), Group = "SFX", Volume = 1.15, Hit = 1.08, MaxSeconds = 2 },
+	TeethClack = { Id = id("89435681533922"), Group = "SFX", Volume = 1.5, MaxSeconds = 0.4 },
+	HeelSkid = { Id = id("106240532686765"), Group = "SFX", Volume = 0.6, MaxSeconds = 0.6 },
+	WormSqueak = { Id = id("114270706648553"), Group = "SFX", Volume = 0.23, MaxSeconds = 0.2 },
+	MetalNod = { Id = id("136159471099259"), Group = "SFX", Volume = 0.58, MaxSeconds = 1.1 },
+	GlassTap = { Id = id("9119918673"), Group = "SFX", Volume = 2.6, From = 2.235, MaxSeconds = 1 }, -- one knuckle, once
+	PillowPat = { Id = id("9113384704"), Group = "SFX", Volume = 1.6, Jitter = J, From = 2.035, For = 0.3, FadeOut = 0.08, MaxSeconds = 0.3 },
+	FeatherPat = { Id = id("9113384704"), Group = "SFX", Volume = 1.9, Pitch = 1.3, Jitter = J, From = 2.035, For = 0.2, MaxSeconds = 0.2 },
+	LeafPat = { Id = id("9120080336"), Group = "SFX", Volume = 1.8, Pitch = 1.3, Jitter = J, From = 0.04, For = 0.32, FadeOut = 0.2, MaxSeconds = 0.4 },
+	BreathPuff = { Id = id("9113702955"), Group = "SFX", Volume = 3, MaxSeconds = 1 },
+	Pfff = { Id = id("9113702955"), Group = "SFX", Volume = 3.3, Pitch = 1.35, MaxSeconds = 0.8 },
+	MeadowBed = { Id = id("9113444532"), Group = "Bed", Volume = 8, From = 24.9, FadeIn = 0.15, Looped = true, MaxSeconds = 70.8 },
+	CloudTrot = { Id = id("132471390786282"), Group = "SFX", Volume = 0.9, MaxSeconds = 1 }, -- thirteen pats, at the beats Cine/HomeWays' cloud bounces at
+	WetDogShake = { Id = id("99936295804138"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.6 },
+	SighOut = { Id = id("9113702955"), Group = "SFX", Volume = 3.2, Pitch = 0.8, Over = true, MaxSeconds = 1.2 },
+	SlideWhistleDown = { Id = id("75191891383225"), Group = "SFX", Volume = 0.37, Over = true, Hit = 0.33, MaxSeconds = 0.4 },
+	SwellRush = { Id = id("108061024380708"), Group = "SFX", Volume = 0.9, Hit = 1.5, MaxSeconds = 1.7 },
+	-- end of the small sounds
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do
 	AudioConfig.Sounds[key] = def

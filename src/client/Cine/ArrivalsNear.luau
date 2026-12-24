@@ -223,6 +223,11 @@ Near[2] = function(k)
 			table.insert(cues, { At = key[3], Do = function() k.Emit("HueNote", key[2] * CF(0, 1.5, 0), key[4]:Lerp(WHITE, 0.3), 1) end })
 		end
 	end
+	for _, s in stains do -- and a plop from each of the two that hit the lens
+		if s.Lens and s.Part then
+			table.insert(cues, { At = s.Off + 0.17, Sfx = "HueSplat" })
+		end
+	end
 	return {
 		Swap = SWAP, Length = LENGTH, Pace = 1.2,
 		Shots = {
@@ -490,6 +495,7 @@ Near[3] = function(k)
 				k.Bolt(places[4] + V(0, 3.4, 0), k.Accent, 2, false, 3)
 				k.Emit("SpireBlast", CF(places[4]), nil, 1)
 			end },
+			{ At = ZAP + 0.05, Sfx = "HairFizz" },
 			{ At = ZAP + 0.14, Do = function() k.Day(3, 0.4, -0.3) end },
 			{ At = ZAP + 0.16, Sfx = "CloudCrackle" },
 			crackle(ZAP + 0.12, 2.6, 2), crackle(ZAP + 0.24, -2.4, 1.6), crackle(ZAP + 0.36, 1.6, -2.4), crackle(ZAP + 0.5, -2, -2.2), crackle(ZAP + 0.7, 0.2, 3.4), crackle(ZAP + 0.88, 2.6, 1.8),
@@ -715,6 +721,7 @@ Near[5] = function(k)
 			k.Emit("MoonDust", set * CF(LAST[2]), nil, 0.7)
 		end },
 		{ At = SPRING, Sfx = "HitSub" },
+		{ At = SPRING, Sfx = "MoonBoing" },
 		{ At = SPRING, Shake = { 0.6, 0.3 } },
 		{ At = SPRING + 0.02, Sfx = "WhooshBig" },
 		{ At = SPRING + 0.05, Sfx = "SparkleRise", Opts = { Volume = 0.6 } },
@@ -929,6 +936,7 @@ Near[6] = function(k)
 			him.Wings("beat")
 		end },
 		{ At = SNAP, Sfx = "Whack" },
+		{ At = SNAP, Sfx = "CrabSnap" },
 		{ At = SNAP, Sfx = "HitGlass", Opts = { Volume = 0.8 } },
 		{ At = SNAP, Shake = { 0.9, 0.4 }, Do = function()
 			k.Emit("SignBurst", sky, nil, 1.5)

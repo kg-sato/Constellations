@@ -201,6 +201,7 @@ HomeWays[2] = function(c)
 	sfx(cues, 0.02, "SpeedRush", { Volume = 0.6 })
 	sfx(cues, 0.3, "WhooshBy", { Volume = 0.8 })
 	sfx(cues, DIG, "BodyThud", { Volume = 0.6 })
+	sfx(cues, DIG, "HeelSkid", { Pitch = 0.7 })
 	sfx(cues, DIG, "HitSub", { Volume = 0.5 })
 	sfx(cues, DIG + 0.02, "RockDebris", { Volume = 0.7 })
 	sfx(cues, DIG + 0.04, "WhooshLow")
@@ -208,7 +209,7 @@ HomeWays[2] = function(c)
 	table.insert(cues, { At = DIG, Shake = { 0.9, K - DIG } })
 	sfx(cues, K - 0.06, "Hush", { For = 0.42, To = 0.05 }) -- eye to eye
 	sfx(cues, K - 0.02, "TimingTick", { Volume = 0.6, Pitch = 1.3 })
-	sfx(cues, K + 0.2, "BreathIn", { Volume = 0.7 })
+	sfx(cues, K + 0.2, "SighOut")
 	sfx(cues, K + 0.5, "CrowdPets", { Volume = 0.6 })
 
 	return {
@@ -386,10 +387,8 @@ HomeWays[3] = function(c)
 	local cues = {}
 	sfx(cues, 0.02, "CueHome", { FadeIn = 0.3 })
 	sfx(cues, 0.02, "ClothRush", { Volume = 0.5 })
-	for i = 1, 6 do -- its soft feet
-		sfx(cues, 0.06 + 0.128 * (i - 1), "BodyThud", { Volume = 0.2, Pitch = if i % 2 == 0 then 1.9 else 1.7 })
-	end
-	sfx(cues, SHAKE, "FeatherFlutter")
+	sfx(cues, 0, "CloudTrot")
+	sfx(cues, SHAKE, "WetDogShake")
 	sfx(cues, SHAKE + 0.02, "Whirl", { Volume = 0.5 })
 	sfx(cues, TOSS, "WhooshFast", { Volume = 0.8 })
 	sfx(cues, TOSS + 0.06, "Hush", { For = K - TOSS - 0.08, To = 0.1 })

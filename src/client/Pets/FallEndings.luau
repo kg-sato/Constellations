@@ -575,6 +575,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 				end })
 				table.insert(list, { q[1] - from, { 1.5 * k, 0.3 } })
 				table.insert(list, { q[1] - from, "BodyThud", { Volume = 1, Pitch = 0.9 + 0.13 * i } })
+				table.insert(list, { q[1] - from, "StoneSkip", { Pitch = 0.86 + 0.16 * i } })
 				table.insert(list, { q[1] - from, "HitSub", { Volume = 0.7 * k, Pitch = 1 + 0.12 * i } })
 				table.insert(list, { q[1] - from + 0.02, if i == 4 then "RockDebris" else "WhooshFast", { Volume = 0.6, Pitch = 0.9 + 0.12 * i } })
 			end
@@ -652,7 +653,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			end
 			C.Flush()
 		end, (function()
-			local list: { { any } } = { { 0, "RockDebris", { Volume = 0.5, Pitch = 1.2 } }, { STOP - CUT, "BodyThud", { Volume = 0.6, Pitch = 1.2 } }, { STOP - CUT - 0.1, "SparkleRise", { Volume = 0.4, Pitch = 1.3, For = 0.9, FadeOut = 0.4 } }, { real - 0.5, "WhooshBig", { Volume = 0.9, Land = 0.5 } }, { real - 0.34, function()
+			local list: { { any } } = { { 0, "RockDebris", { Volume = 0.5, Pitch = 1.2 } }, { STOP - CUT, "BodyThud", { Volume = 0.6, Pitch = 1.2 } }, { STOP - CUT, "DizzyStars" }, { real - 0.5, "WhooshBig", { Volume = 0.9, Land = 0.5 } }, { real - 0.34, function()
 				target = SP * ground(site.Clouds[1] + V(8, 60, 6))
 			end } }
 			for i = 2, n do

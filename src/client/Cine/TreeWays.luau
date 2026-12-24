@@ -207,12 +207,15 @@ TreeWays[2] = function(f, K)
 	act(0, function() FlightFilm.Day(0, 0.01, -0.25, 0.2) end) -- by the hub's own daylight his shirt and the rune burn out
 	sfx(0, "FeatherFlutter", { Volume = 0.3 })
 	for _, at in { T.A1, T.A2, T.B1, T.B2 } do
-		sfx(at, "PickupBody", { Volume = 0.7 })
+		sfx(at, "LeafPat")
 	end
+	sfx(0, "WoodCreak")
+	sfx(0.6, "WoodCreak", { Pitch = 1.15 })
 	sfx(T.A2 + 0.05, "WhooshFast", { Volume = 0.25 })
 	sfx(T.B2 + 0.05, "WhooshFast", { Volume = 0.3 })
 	sfx(T.Who, "FeatherFlutter", { Volume = 0.5 })
 	sfx(T.Who, "SparkleRise", { Volume = 0.35 })
+	sfx(T.Who, "LeafGiggle")
 
 	-- one leaf hand (s: 1 over his right shoulder, -1 his left): it sneaks down, taps twice and is gone; at the end it points at the other
 	local function tease(put, s, t, a1, a2, t0)
@@ -275,7 +278,7 @@ TreeWays[3] = function(f, K)
 	burst(T.Crown + 0.03, "TfLeaves", V(0, 12, 5), 1.5)
 	sfx(0, "FeatherFlutter", { Volume = 0.3 })
 	sfx(T.In, "BreathIn", { Volume = 0.55 })
-	sfx(T.Puff, "WhooshFast", { Volume = 0.5 })
+	sfx(T.Puff, "Pfff")
 	sfx(T.Crown, "WhooshBig", { Volume = 0.45 })
 	sfx(T.Crown, "FeatherFlutter", { Volume = 0.6 })
 	sfx(T.Crown + 0.05, "HarpGliss", { Volume = 0.4 })
