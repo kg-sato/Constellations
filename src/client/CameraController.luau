@@ -49,6 +49,7 @@ local MAX_SHAKES = 4
 
 local State: any = nil
 local mode = "Default"
+local backUntil = 0 -- for these seconds after a film nobody but the player has the camera
 local freezeUntil = 0
 local held: CFrame? = nil -- the view as the last frame left it
 local blendFrom: CFrame? = nil
@@ -251,6 +252,8 @@ local function update(dt: number)
 	if mode ~= "Default" and cam.CameraType ~= Enum.CameraType.Scriptable then -- something outside our code can set it to Custom (seen in Studio at the launch press): the follow camera then took the picture
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.CFrame = held or cam.CFrame
+	elseif mode == "Default" and now < backUntil and cam.CameraType == Enum.CameraType.Scriptable then -- a late write of a film that has ended: he could not look round any more
+		cam.CameraType = Enum.CameraType.Custom
 	end
 
 	-- FOV punch (ease to the target, then the mode's base FOV takes over smoothly); runs through the hit-stop
@@ -319,6 +322,7 @@ function M.SetMode(newMode: string)
 		local char = Players.LocalPlayer.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		cam.CameraType = Enum.CameraType.Custom
+		backUntil = os.clock() + 4
 		if hum then
 			cam.CameraSubject = hum
 		end
