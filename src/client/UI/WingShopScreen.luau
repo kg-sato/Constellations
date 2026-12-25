@@ -8,7 +8,7 @@
 -- card; rotating PetVisualController preview as fallback), plum "Tier N" pill with green text and a full-width bottom
 -- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), the price of every tier he can pay for (HubAction
 -- BuyWing; away from the shop it teleports there first; tiers may be skipped), "NEED 1.2K MORE" (slate, disabled) when
--- short of the next one, a locked price for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
+-- short of the next one, a grey price for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -241,7 +241,7 @@ function WingShopScreen.Build(body, _args, api)
 			elseif tier == owned + 1 then
 				setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 			else
-				setMode(c, "Locked", UITheme.fmtShort(def.Cost), "Slate", true, "icon_lock")
+				setMode(c, "Later", UITheme.fmtShort(def.Cost), "Slate", true, "icon_cash") -- no lock: whoever has the money may skip to it
 			end
 			local on = tier == equipped
 			c.Stroke.Color = if on then C.EquippedLime else C.Black

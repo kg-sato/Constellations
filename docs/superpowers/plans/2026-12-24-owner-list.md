@@ -76,3 +76,9 @@ Owns `Pets/FallFilm`, `FallFights`, `FallOpenings*`, `FallEndings*`, `FallStage`
 ## Job I: performance mode (24)
 Owns `SettingsConfig`, `UI/SettingsScreen`, `Flight/FXKit` (DeviceScale), `Flight/LightingFx`, and small edits wherever `LowEffects` or `DeviceScale` is read.
 - "add a low quality mode for mobile players or a performance mode": one setting "Performance Mode" (section Screen) in the place of "Fewer Effects" (`LowEffects`, its saved value carries over): far fewer particles, no shadows, no bloom, blur, depth of field or rays, still window backgrounds, plain pets of other players, small budgets in films, less scenery far away. It works at once, both ways, without a rejoin. It switches itself on for phones and tablets that draw under 40 frames a second for ten seconds in the hub, with one short notice; the player's own choice always wins and is kept.
+
+## The big test (2026-12-25, night)
+Every job was played once in Studio on a PC screen, most also on a phone screen: training cards and films, flight with aim assist, the fall (whole, short, other ways), section film and event film, Sky Tree, all pet reveals and gifts, rows of 2 to 10 pets, the way home, all eleven wing films, event shop with real clicks, away bonus, skipping from tier 3 to tier 6, empty pens, all windows, performance mode, leaks, sounds, money curve.
+Found and fixed by it: lists that could not be scrolled to their end (Kit.list), the names of sleigh and Daily Gift over each other from pens 5 and 7, a padlock on wings that may be skipped to, "Go to the Workshop" in a message.
+Not covered: live servers, real phones, real purchases, sound by ear.
+Good to know: a gift with a very rare pet runs up to a minute (box film and its reveal); each part ends on a click.

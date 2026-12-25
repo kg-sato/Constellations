@@ -18,7 +18,7 @@ local ScriptContext = game:GetService("ScriptContext")
 
 local DEADLINE = 280 -- s from Run(): everything stops and the report is sent (watchdog at DEADLINE + 10)
 local FLIGHT_TIMEOUT = 80 -- a round with its fall, fight, pick and reveal, the films at double speed
-local WAY_HOME = 6 -- s after a round in which the client still plays the greeting and the way to his pens
+local WAY_HOME = 9 -- s after a round in which the client still plays the greeting and the way to his pens
 local AUTOTEST = "1:Perfect"
 local EXTRA_FLIGHTS = 2
 local SERVER_P95_BUDGET = 5.0 -- ms per frame (CONTRACTS 3)
@@ -234,6 +234,7 @@ function SoakTest.Run(ctx: any)
 	if runAction then
 		for _, p in players do
 			pcall(runAction, p, "SetSettings", { FastCutscenes = true })
+			pcall(runAction, p, "FrostSeen") -- the season's own film would play between two flights and hold him
 		end
 	end
 
