@@ -23,7 +23,7 @@ ShopConfig.Passes = {
 	{ Key = "VIP", Id = 0, On = true, Name = "VIP", PriceRobux = 299, Desc = "+50% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
 	{ Key = "DoubleStardust", Id = 0, On = true, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, On = true, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
-	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch & Fast Return", PriceRobux = 149, Desc = "Auto re-launch and skip the return delay.", RandomLuck = false },
+	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch", PriceRobux = 149, Desc = "Flies for you: launches, steers, picks the rarest pet and starts again. The switch is on the launch screen.", RandomLuck = false },
 	-- 2026-12-23 (owner: "Upgrade / add more gamepasses, purchases, or bundles that you think will be successful in the game")
 	{ Key = "LuckyWings", Id = 0, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "+100% Luck on every flight, forever.", RandomLuck = true },
 	{ Key = "SkyMagnet", Id = 0, On = true, Name = "Sky Magnet", PriceRobux = 199, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
@@ -61,7 +61,7 @@ ShopConfig.PassPerks = {
 	VIP = { LuckAdd = 0.5, Pedestals = 1 }, -- 2026-12-23: +25% until then, too little beside the other passes for its price
 	DoubleStardust = { StardustMult = 2 },
 	DoubleWingPower = { WingPowerMult = 2 },
-	AutoLaunch = {}, -- nothing reads this pass yet: do not give it an Id before it does what its card says
+	AutoLaunch = {}, -- the switch: FlightServer onAutoFly, FlightClient Auto.Set
 	LuckyWings = { LuckAdd = 1.0 },
 	SkyMagnet = { Reach = 9 }, -- studs added to the radius a ring or a pickup counts from: twice as far for a pickup, half as far again for a ring
 }

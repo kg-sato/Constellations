@@ -63,6 +63,7 @@ local ORDER = {
 	"DynamicHUDController",
 	"TutorialClient",
 	"TrainingClient", -- Day 14: the Flap Training minigame (Day 15: at the own plot)
+	"ChatTag", -- 2026-12-25: the VIP pass's gold tag in the chat
 }
 
 -- server -> client plumbing (before controllers load, so queued events are not lost)

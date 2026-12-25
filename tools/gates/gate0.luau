@@ -342,6 +342,7 @@ local okAll, err = pcall(function()
 	check("frostfall: his modifiers' chances sum 1, and every one is rolled by its share", math.abs(boreas - 1) < 1e-9 and math.abs(LuckMath.MutationChance("Flurry", "Frost") - 0.21) < 1e-9
 		and LuckMath.MutationChance("Flurry") == 0 and LuckMath.MutationChance("Flurry", "Storm") == 0 and math.abs(seenMods.Flurry / 4000 - 0.7) < 0.03 and math.abs(seenMods.Borealis / 4000 - 0.05) < 0.015)
 	check("luck raises Secret chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
+	check("friend luck: +15 % for each friend in the server, added to the rest", math.abs(LuckMath.EffectiveLuck({ friendLuck = 3 * EventsConfig.FriendLuckAdd, dailyLuck = 0.1 }) - 1.55) < 1e-9)
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
@@ -952,6 +953,42 @@ local okAll, err = pcall(function()
 	else
 		check("flight server: a pickup claimed before the take-off replicates is paid; 1.5 s later one the avatar is nowhere near is refused (OffPath)",
 			false, tr and "fewer than 2 pickups between 300 and 700 studs" or "no run: " .. table.concat(rejects, ","))
+	end
+	-- 2026-12-25: rings in a row (three, one left out, two more), and the lanes of the forks
+	local rp, _, rRoot = flyer({ DataLoaded = true })
+	FS.onLaunch(rp, 1, "Good")
+	local rr = FS.runs[rp]
+	if rr then
+		rr.CurrentMaxS, rr.HardMaxS = 1e4, 1e4
+		for _, n in { 1, 2, 3, 5, 6 } do
+			rr.StartClock = os.clock() - 1e3
+			local it = SpawnPlan.Find(rr.Seed, "R" .. n)
+			rRoot.Position = CorridorMath.worldPos(it.S, it.Ox, it.Oy)
+			FS.onPickup(rp, rr.RunId, it.Id)
+		end
+		check("flight server: a ring left out ends a streak, the longest one counts", rr.Rings == 5 and rr.Streak == 2 and rr.BestStreak == 3, string.format("%d rings, %d, best %d", rr.Rings, rr.Streak, rr.BestStreak))
+		FS.runs[rp] = nil
+	else
+		check("flight server: a ring left out ends a streak, the longest one counts", false, "no run: " .. table.concat(rejects, ","))
+	end
+	do
+		local near, lanes = 0, 0
+		local list, byId = SpawnPlan.Build(77)
+		for z = SpawnPlan.FORK_FROM, #ZonesConfig.List do
+			for k = 1, SpawnPlan.FORK_EACH do
+				local l, r = byId["F" .. z .. "L" .. k], byId["F" .. z .. "R" .. k]
+				if l and r and l.Effect == "RunLuck" and r.Effect == "Stardust" and r.Ox - l.Ox > 3 * SpawnPlan.PICKUP_RADIUS and l.S == r.S then
+					lanes += 1
+				end
+				for _, it in list do
+					if l and it.Kind == "Ring" and math.abs(it.S - l.S) < 30 then
+						near += 1
+					end
+				end
+			end
+		end
+		check("forks: a luck lane and a money lane in every section from FORK_FROM on, no ring in them", lanes == 3 * (#ZonesConfig.List - SpawnPlan.FORK_FROM + 1) and near == 0, lanes .. " pairs, " .. near .. " rings near")
+		check("streak bonus: nothing for one ring, 5 % a ring, at most 50 %", SpawnPlan.StreakBonus(1) == 0 and math.abs(SpawnPlan.StreakBonus(4) - 0.2) < 1e-9 and math.abs(SpawnPlan.StreakBonus(99) - 0.5) < 1e-9)
 	end
 	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid; once
 	-- the avatar has arrived, a ring it is nowhere near is refused

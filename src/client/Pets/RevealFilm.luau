@@ -11,6 +11,8 @@
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
 --              the rarest of All
 --       First  true = the whole film, false = the short cut (a species the player owns already); left out = found out here
+--       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
+--   film.Skipped = he tapped it away
 --       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
 --       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
 --       All    every pet that came, Pet too: with two or more of them Pets/AllOfThem follows the film, in the same place
@@ -124,6 +126,7 @@ local BELOW = CFrame.new(0, -260, 0) -- a black twin waits in the world, under t
 local SPAN = 3.6 -- a Normal pet's least length in the film, studs
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
+local QUICK = 1.7 -- seconds of the quick reveal's one picture
 
 local current: any = nil -- the film that runs
 local stood: any = nil -- a set that stands ready for the next one
@@ -261,11 +264,12 @@ function RevealFilm.Play(p: any): any
 		lift = p.Open, liftAt = if p.Only then math.huge else 0,
 		veilFor = if short then 0.32 else 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = if short then 0.17 else 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
-	local handle = { Close = function()
+	local handle = { Skipped = false, Close = function()
 		if current == f then
 			RevealFilm.Close()
 		end
 	end }
+	f.skipped = p.Quick == true
 	-- an error in one part of the picture must not cost the player the pet: say it once, go on
 	local function guard(what: string, fn: any, ...: any): any
 		if not fn then
@@ -732,6 +736,9 @@ function RevealFilm.Play(p: any): any
 			f.done = true
 			return
 		end
+		if p.Quick then
+			f.row.Skip()
+		end
 		f.rowAt = f.clock
 		film.View = f.row.View -- the world's far things are placed for the lens that sees them
 		for _, name in { "FilmFocus", "FilmWhip" } do
@@ -749,6 +756,7 @@ function RevealFilm.Play(p: any): any
 	local function skip()
 		if f.row then
 			if f.row.Skip() then
+				handle.Skipped = true
 				ui("TapSkips", false)
 			end
 			return
@@ -756,7 +764,7 @@ function RevealFilm.Play(p: any): any
 		if f.skipped or f.closed or f.clock < 1 then
 			return
 		end
-		f.skipped = true
+		f.skipped, handle.Skipped = true, true
 		ui("TapSkips", false)
 		env.Sfx("FilmEnd")
 	end
@@ -782,7 +790,7 @@ function RevealFilm.Play(p: any): any
 		tell("Land")
 		SizeBeat.Stop()
 		grow("now")
-		hold(1.2)
+		hold(if p.Quick then QUICK else 1.2)
 	end
 
 	------------------------------------------------------------------------------------------------ every frame

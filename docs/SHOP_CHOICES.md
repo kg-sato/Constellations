@@ -27,6 +27,7 @@ Tick what you want to keep. Everything below already works in the game, but noth
 - [ ] **Always Save All 3, 399 Robux, pass.** All 3 pets on every landing. Why: every landing shows two pets the player could not keep. Click: Monetization > Passes > Create.
 - [ ] **2x Money, 249 Robux, pass.** Doubles all money earned. Why: easy to understand, and useful from the first minute to the last. Click: Monetization > Passes > Create.
 - [ ] **2x Wing Power, 199 Robux, pass.** Doubles Wing Power from flying and training. Why: the quickest way to longer flights. Click: Monetization > Passes > Create.
+- [ ] **Auto-Launch, 149 Robux, pass.** Built on 25 December 2026. A switch on the launch screen: it launches, steers, picks the rarest pet and starts again until the player switches it off. It earns no ring streaks and never a perfect start, so flying by hand still pays more. Click: Monetization > Passes > Create.
 - [ ] **Save All 3, 19 Robux, product.** All 3 pets of this one landing. Why: a small price at the most exciting moment. Click: Monetization > Developer Products > Create.
 - [ ] **15-Min 2x Training, 49 Robux, product.** Double Wing Power from training for 15 minutes. Why: a cheap try of the pass. Click: Monetization > Developer Products > Create.
 - [ ] **15-Min 2x Money, 49 Robux, product.** Double money for 15 minutes. Why: a cheap try of the pass. Click: Monetization > Developer Products > Create.
@@ -35,9 +36,7 @@ Tick what you want to keep. Everything below already works in the game, but noth
 
 ## Do not make these yet
 
-- **Auto-Launch & Fast Return (149, pass).** Its card is in the Shop, but the game does nothing with it yet. Nobody should be able to pay for it before it works.
 - **Everything with luck in it:** Lucky Wings, VIP, Always Save All 3, Save All 3, the luck potion and the Sky Event. Roblox says that whoever sells luck must show the true chances of every pet before the purchase. Our page with the chances was taken out on Day 18, so it has to come back first. The Release, Starter, Explorer and 2x bundles, the cash packs, Party Boost, Sky Magnet and the boosts without luck do not need it.
-- **VIP's "gold chat tag"** is in its text, but the game does not show one yet. Leave those words out on the site, or have it built first.
 
 ## How to make one on the site
 

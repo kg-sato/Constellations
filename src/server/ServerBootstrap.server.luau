@@ -26,6 +26,7 @@ local ORDER = {
 	{ "Systems", "EventServer" },
 	{ "Systems", "MonetizationServer" },
 	{ "Systems", "SaluteServer" },
+	{ "Systems", "FriendServer" }, -- 2026-12-25: luck for friends in the server
 }
 
 local ctx = { Remotes = Remotes, PerfStats = PerfStats, Modules = {} :: { [string]: any } }

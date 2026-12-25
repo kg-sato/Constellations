@@ -41,6 +41,7 @@ local LaunchUI = {}
 LaunchUI.PowerChanged = Signal.new() -- (pct) the player moved the slider / MAX / DPad
 LaunchUI.LaunchPressed = Signal.new() -- () LAUNCH button, or a click or tap off the buttons and the card
 LaunchUI.Cancelled = Signal.new() -- () X button
+LaunchUI.AutoPressed = Signal.new() -- () the switch of the Auto-Launch pass
 
 LaunchUI.MIN_POWER = 0.10
 LaunchUI.HALF_CYCLE = 0.5
@@ -123,6 +124,7 @@ local function cplace(gui_, r, x, y, w, h)
 end
 
 local updateVisibility
+local auto = { Owned = false, On = false } -- the Auto-Launch pass (SetAuto)
 
 local function calm()
 	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
@@ -454,6 +456,8 @@ function updateVisibility()
 	el.Card.Visible = phase == "Aim" and not firstRun
 	el.Launch.Visible = phase == "Aim"
 	el.StepOff.Visible = phase == "Aim"
+	el.Auto.Visible = phase == "Aim" and auto.Owned and not firstRun
+	el.AutoFaces[1].Visible, el.AutoFaces[2].Visible = not auto.On, auto.On
 	el.Timing.Visible = phase == "Aim" or show ~= nil -- the hit is played out while the take-off film starts behind it
 	el.Tap.Visible = phase == "Aim" and firstRun
 	local on = gui.Enabled and el.Timing.Visible
@@ -665,6 +669,18 @@ local function build()
 		end
 	end })
 
+	-- 2026-12-25: the Auto-Launch pass's switch left of Launch, for who owns it (SetAuto)
+	local autoH = UITheme.cluster(gui, "AutoHolder", Vector2.new(1, 1), "pinned left of the LAUNCH button", 5)
+	autoH.Visible = false
+	el.Auto, el.AutoFaces = autoH, {}
+	for i, face in { { "AUTO: OFF", "Sky" }, { "AUTO: ON", "Lime" } } do
+		el.AutoFaces[i] = UITheme.candyButton(autoH, { Name = if i == 1 then "Off" else "On", Text = face[1], Kind = face[2], Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 6, OnActivated = function()
+			if phase == "Aim" then
+				LaunchUI.AutoPressed:Fire()
+			end
+		end })
+	end
+
 	buildBar()
 
 	local tap = UITheme.cluster(gui, "Tap", nil, nil, 6)
@@ -717,6 +733,8 @@ local function layout(mt)
 	local launchRight = (if mt.Touch then 0.6 else 0.5) + math.min(lw, 0.5 * mt.W / mt.H) * mt.H / mt.W / 2
 	el.StepOff.Size = UDim2.fromScale(sw, sh)
 	el.StepOff.Position = UDim2.fromScale(launchRight + 0.012, 0.975)
+	el.Auto.Size = el.StepOff.Size
+	el.Auto.Position = UDim2.fromScale((if mt.Touch then 1.2 else 1) - launchRight - 0.012, 0.975) -- as far left of Launch as Step Off is right of it
 	-- the launch bar: 0.46 of the picture as the thrower's, on a phone all the room between the top row and the buttons (or the
 	-- first-run hint over them), right of the power card. The word slams in under it
 	local s = if mt.Touch then mt.Soft else 1
@@ -836,6 +854,12 @@ function LaunchUI.SetFirstRun(on)
 		layout(UITheme.metrics(gui)) -- the bar ends above the hint then
 		updateVisibility()
 	end
+end
+
+-- FlightClient: whether he owns the Auto-Launch pass, and whether it is on
+function LaunchUI.SetAuto(owned, on)
+	auto.Owned, auto.On = owned == true, on == true
+	updateVisibility()
 end
 
 function LaunchUI.SetPower(pct)

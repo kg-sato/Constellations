@@ -165,7 +165,7 @@ Older:
   glow; its scenes under Reduced Motion; on a real phone; by ear.
 - Real purchases, the count of 1,000 across servers and a real leave-and-come-back cannot be tried in Studio; the gates shop_receipts and
   offline_bonus stand in for them. Buy each thing once yourself after its Id is in.
-- Not made yet though it is on sale's list: Auto-Launch does nothing, VIP's gold chat tag does not exist.
+- Auto-Launch and VIP's gold chat tag work since 2026-12-25 (docs/CONTRACTS.md); not tried with a real second player or a real friend.
 - The loading screen's first half second was filmed on PC only; with a slow line the percent and the tip wait for their letters.
 - In a run his arms still touch wings 7, 9, 11 and 12.
 - Wings: the strokes of tiers 1 to 6 and 8 to 11 stop before left and right meet (measured offline); Magma Core's inner skin still meets

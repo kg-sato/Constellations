@@ -749,6 +749,7 @@ function ProfileManager.RecomputeLuck(player: Player): number
 			+ (tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0),
 		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
 		saluteLuck = if (tonumber(rt.SaluteBuffUntil) or 0) > now then EventsConfig.Salute.LuckAdd else 0,
+		friendLuck = tonumber(callOptional("FriendServer", "LuckFor", player)),
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
 		milestoneLuck = data.LuckAddBonus,
 		charmLuck = (ShopConfig.LadderValue("Luck", data.Levels)),

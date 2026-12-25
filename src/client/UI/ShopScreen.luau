@@ -62,7 +62,7 @@ local ART = {
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+50% LUCK", Title = "VIP", Line = "+50% luck and +1 pen space, forever!" },
 	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Figure = "Eight", Mark = "x2 MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
 	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "x2 POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
-	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Figure = "Paper", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Fly again by yourself, and come back faster!" },
+	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Figure = "Paper", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
 	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "+100% LUCK", Title = "Lucky Wings", Line = "+100% luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
 	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },

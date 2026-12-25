@@ -713,7 +713,9 @@ end
 
 -- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): "+$N" rises from the top of
 -- the stamina bar and fades (fade only with ReducedMotion); FlightClient calls it with the Money FlightServer paid.
-function DynamicHUD.RingPay(amount)
+-- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = the share a luck pickup adds, in place of the money ("+10% LUCK").
+local LUCK = Color3.fromRGB(214, 178, 255)
+function DynamicHUD.RingPay(amount, streak, luck)
 	local pay = el.Pay
 	if not pay or not flightShown or not el.StHolder.Visible then
 		return
@@ -722,7 +724,9 @@ function DynamicHUD.RingPay(amount)
 	local p = pay[n]
 	el.PayNext = n % #pay + 1
 	local g, from = p.Group, UDim2.fromScale(0.5, 0.5)
-	p.Label.Text = "+$" .. UITheme.fmtShort(amount)
+	p.Label.Text = if luck then string.format("+%d%% LUCK", math.floor(luck * 100 + 0.5))
+		else (if (streak or 0) >= 2 then "x" .. streak .. "  " else "") .. "+$" .. UITheme.fmtShort(amount)
+	p.Label.TextColor3 = if luck then LUCK elseif (streak or 0) >= 2 then C.Gold else C.EquippedLime
 	g.Position = from
 	g.GroupTransparency = 0
 	g.Visible = true

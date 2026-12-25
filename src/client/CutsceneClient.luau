@@ -942,6 +942,9 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 			local at = localPlayer():GetAttribute("AutoTest")
 			return type(at) == "string" and at ~= ""
 		end,
+		hurry = function(): boolean -- the Auto-Launch pass is flying (FlightClient)
+			return State.AutoFly == true
+		end,
 		-- the rarest pet's rarity lights the place (gold hour, moonlight, void); nil = back to the section's own light
 		light = function(rar: any?, seconds: number)
 			local lit = if rar then lightFor(snap, rar.Reveal) else nil

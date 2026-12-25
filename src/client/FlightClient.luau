@@ -187,8 +187,16 @@ local autoConsumed = false
 local autoSince = 0
 local autoActive = false
 local autoPickups = 0
-local autoPadFailed = false
 local autoPress: string? = nil -- AutoTest presses by itself when the marker comes to this timing
+-- The Auto-Launch pass (2026-12-25; its switch is on the launch screen). While State.AutoFly is on he launches by himself after
+-- 1.5 s with a Good start, the autopilot steers until he takes the stick, the landing hurries (Pets/WakeReveal takes the
+-- rarest cloud) and he is put back on the pad. Step Off or the switch ends it; a window that opens makes it wait.
+local Auto: any = {
+	Steer = false, -- the autopilot has the stick on this flight
+	Home = false, -- back from an automatic flight: onto the pad with him
+	Aims = 0, -- how often he has stepped onto the pad
+	Told = false, -- the ring streak's toast of this visit
+} -- (one table: this module is at Luau's limit of 200 locals)
 
 local charConns: { RBXScriptConnection } = {}
 
@@ -661,7 +669,35 @@ local function stepScene(dt: number, now: number)
 	end
 end
 
+function Auto.Next()
+	local mine = Auto.Aims
+	task.delay(1.5, function()
+		if State.AutoFly and Auto.Aims == mine and phase == "Aiming" and not modalOn and not autoPress then
+			autoPress = "Good"
+		end
+	end)
+end
+
+function Auto.Show()
+	uiCall("SetAuto", string.find("," .. (attr("PassesOwned") or "") .. ",", ",AutoLaunch,", 1, true) ~= nil, State.AutoFly == true)
+end
+
+function Auto.Set(on: boolean)
+	if on == (State.AutoFly == true) then
+		return
+	end
+	State.AutoFly = on
+	remotes.HubAction:FireServer("AutoFly", { On = on })
+	Auto.Show()
+	if on then
+		Auto.Next()
+	else
+		autoPress = nil
+	end
+end
+
 local function enterAim()
+	Auto.Aims += 1
 	setPhase("Aiming")
 	local takeoff = Films.Load("TakeoffFilm") -- its clouds and its sky are ready before the press
 	if takeoff then
@@ -683,6 +719,10 @@ local function enterAim()
 	-- the ping-pong timing bar cycles from the start, beside the power slider (one press launches)
 	timingStart = os.clock()
 	lastHalf, heat, autoPress = 0, 0, nil
+	Auto.Show()
+	if State.AutoFly then
+		Auto.Next()
+	end
 	local root = rootPart()
 	if root then
 		local pad = padCentre()
@@ -821,6 +861,7 @@ end
 
 onCancel = function()
 	if not modalOn and (phase == "Aiming" or phase == "Timing") then
+		Auto.Set(false)
 		leaveAim()
 	end
 end
@@ -881,10 +922,19 @@ local function stepPad(now: number)
 				introAskedAt = now
 				remotes.LaunchRequest:FireServer(1, "Good")
 			end
+		elseif Auto.Home and ready and not blocked then
+			Auto.Home = false
+			local root = rootPart()
+			if root and State.AutoFly then
+				local pad = padCentre()
+				local at = Vector3.new(pad.X, padTopY() + rootHeight(), pad.Z)
+				root.CFrame = CFrame.lookAt(at, at - Vector3.zAxis)
+				nextPadCheck = now
+			end
 		elseif ready and not blocked and d <= PAD_ENTER and (now >= reenterBlockedUntil or autoWaiting) then
 			enterAim()
-		elseif autoWaiting and not autoPadFailed and now - autoSince > AUTO_NOT_ON_PAD then
-			autoPadFailed = true
+		elseif autoWaiting and not Auto.PadFailed and now - autoSince > AUTO_NOT_ON_PAD then
+			Auto.PadFailed = true
 			player:SetAttribute("AutoTestState", "Failed:NotOnPad")
 		end
 	elseif phase == "Aiming" or phase == "Timing" then
@@ -921,30 +971,8 @@ end
 
 -- flight -------------------------------------------------------------------------------------------------------------
 
-local function steerInput(steerX: number): (number, number)
-	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
-		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
-	end
-	if autoActive or Films.Flown() then
-		-- AutoTest, or a film flying him: aim at the first upcoming ring/pickup we can still reach laterally
-		for j = hitIdx, #items do
-			local it = items[j]
-			local ds = it.S - s
-			if ds > 250 then
-				break
-			end
-			if ds > 3 and not collected[it.Id] then
-				local reach = steerX * (ds / math.max(1, speedNow)) * 0.85 + it.Radius * 0.5
-				if math.abs(it.Ox - ox) <= reach and math.abs(it.Oy - oy) <= reach * 0.8 then
-					return math.clamp((it.Ox - ox) / 6, -1, 1), math.clamp((it.Oy - oy) / 6, -1, 1)
-				end
-			end
-		end
-		return 0, 0
-	end
-	if modalOn then
-		return 0, 0
-	end
+-- the player's own stick and keys: right and up
+function Auto.Stick(): (number, number)
 	local mv = Vector3.zero
 	if controls and type(controls.GetMoveVector) == "function" then
 		mv = controls:GetMoveVector()
@@ -962,6 +990,37 @@ local function steerInput(steerX: number): (number, number)
 		if UserInputService:IsKeyDown(Enum.KeyCode.Right) then
 			ix += 1
 		end
+	end
+	return ix, iy
+end
+
+local function steerInput(steerX: number): (number, number)
+	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
+		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
+	end
+	local ix, iy = 0, 0
+	if not modalOn then
+		ix, iy = Auto.Stick()
+	end
+	if Auto.Steer and math.max(math.abs(ix), math.abs(iy)) > 0.3 then
+		Auto.Steer = false -- he flies the rest himself
+	end
+	if autoActive or Auto.Steer or Films.Flown() then
+		-- AutoTest, Auto-Launch, or a film flying him: aim at the first upcoming ring/pickup we can still reach laterally
+		for j = hitIdx, #items do
+			local it = items[j]
+			local ds = it.S - s
+			if ds > 250 then
+				break
+			end
+			if ds > 3 and not collected[it.Id] then
+				local reach = steerX * (ds / math.max(1, speedNow)) * 0.85 + it.Radius * 0.5
+				if math.abs(it.Ox - ox) <= reach and math.abs(it.Oy - oy) <= reach * 0.8 then
+					return math.clamp((it.Ox - ox) / 6, -1, 1), math.clamp((it.Oy - oy) / 6, -1, 1)
+				end
+			end
+		end
+		return 0, 0
 	end
 	local k = tonumber(State.Settings.SteerSpeed) or 1
 	return math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
@@ -1273,7 +1332,7 @@ local function stepFlight(dt: number, now: number)
 	elseif tumbleUntil > 0 then
 		stopTumble()
 	end
-	if tumbleU < 0 and not (pace or autoActive or gliding) and State.Settings.AimAssist ~= false then
+	if tumbleU < 0 and not (pace or autoActive or Auto.Steer or gliding) and State.Settings.AimAssist ~= false then
 		local k = tonumber(State.Settings.SteerSpeed) or 1
 		aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
 		aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX * k, steerX * 0.7 * k
@@ -1535,6 +1594,7 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	local padX = root.Position.X
 	-- Day 17: the intro flight starts at StartS in the middle of the window, already at full speed and past the blend
 	introRun = type(intro) == "table"
+	Auto.Steer = State.AutoFly == true and not introRun
 	local startS = if introRun then math.max(0, tonumber(intro.StartS) or 0) else 0
 	s, ox, oy, vx, vy = startS, if introRun then 0 else math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
 	speedNow, flightClock, telemetryAcc = if introRun then maxSpeed else 0, if introRun then LAUNCH_BLEND else 0, 0
@@ -1657,10 +1717,13 @@ local function onPickupResult(runId: any, pickupId: any, ok: any, effect: any)
 			player:SetAttribute("AutoTestPickups", autoPickups)
 		end
 		-- Day 21: the Money FlightServer paid for a golden ring floats up by the stamina bar
-		local money = if type(effect) == "table" and effect.Kind == "Ring" then tonumber(effect.Money) or 0 else 0
-		local hud = if money > 0 then module("DynamicHUDController") else nil
+		local got = if type(effect) == "table" then effect else {}
+		local money = if got.Kind == "Ring" then tonumber(got.Money) or 0 else 0
+		local gain = if got.Kind == "Stardust" then tonumber(got.Amount) or 0 else money
+		local luck = if got.Kind == "RunLuck" then tonumber(got.Amount) else nil
+		local hud = if gain > 0 or luck then module("DynamicHUDController") else nil
 		if hud and type(hud.RingPay) == "function" then
-			hud.RingPay(money)
+			hud.RingPay(gain, got.Streak, luck)
 		end
 		if money > 0 then
 			Films.Moments.Gold()
@@ -1719,7 +1782,7 @@ local function onActiveState()
 	elseif phase == "Revealing" and revealPayload then
 		-- the wake-up is over and its wind wipe covers the screen: the flight home plays out from under it
 		Films.Run("HomecomingFilm", { Pets = if #Films.Saved > 0 then Films.Saved else revealPayload.RolledPets, Cash = revealPayload.Rewards.Stardust,
-			Snow = revealPayload.Rewards.Snowflakes, Tour = introRun })
+			Snow = revealPayload.Rewards.Snowflakes, Tour = introRun, Now = revealPayload.HomeNow == true })
 	end
 end
 
@@ -1738,7 +1801,7 @@ local function onAutoTestAttr()
 	end
 	autoSpec = { Power = math.clamp(pw, 0.1, 1), Timing = t }
 	autoConsumed = false
-	autoPadFailed = false
+	Auto.PadFailed = false
 	autoSince = os.clock()
 	player:SetAttribute("AutoTestState", "Idle")
 end
@@ -1834,6 +1897,12 @@ function M.Init(c: any)
 			State.Run = nil
 			landed = false
 			handedOff = false
+			local row = if revealPayload then tonumber(revealPayload.Rewards.Streak) or 0 else 0
+			if row >= 3 and not Auto.Told then -- once a visit: what the row was good for
+				Auto.Told = true
+				State.Toast("Info", { Text = string.format("%d rings in a row! +%d%% money and luck", row, math.floor(SpawnPlan.StreakBonus(row) * 100 + 0.5)) })
+			end
+			Auto.Home = State.AutoFly == true
 			revealPayload = nil
 			runEndedFired = false
 			phase = "Hub"
@@ -1907,6 +1976,10 @@ function M.Start(_c: any)
 		connect("Cancelled", function()
 			onCancel()
 		end)
+		connect("AutoPressed", function()
+			Auto.Set(State.AutoFly ~= true)
+		end)
+		player:GetAttributeChangedSignal("PassesOwned"):Connect(Auto.Show)
 		uiCall("SetPhase", "Hidden")
 		uiCall("SetPower", power)
 	end

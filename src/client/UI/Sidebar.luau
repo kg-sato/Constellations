@@ -28,6 +28,8 @@
 -- gone. Each is solid in a bright colour of its own, as the Shop's cards, which the owner likes, with a soft light behind the
 -- picture. The three sent to the owner to choose from: qa/hud/icons/choices.png.
 -- 2026-12-24 (owner: "Remove the Wings and Frostall icon from the top"): their windows open at their stands in the hub alone.
+-- 2026-12-25 (owner: "Friend invites / friends in server boosts luck 15% each friend"): Friends, the last of the top bar row,
+-- has the luck of the friends in this server where the others have their name (HUDController writes it and opens the invite window).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -48,10 +50,11 @@ local ITEMS = {
 	Index = { Text = "Index", Icon = "icon_index", Face = { hex("#FFDD70"), hex("#EF9A26") } },
 	Daily = { Text = "Daily", Icon = "icon_daily", Face = { hex("#86E8E2"), hex("#1E9FBC") } },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Face = { hex("#BCC7EE"), hex("#6474B8") } },
+	Friends = { Text = "+0%", Icon = "glyph_salute", Face = { hex("#FFB3C8"), hex("#EE5A8C") } }, -- the Sky Salute's hands: there is no friends picture yet
 }
 local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
-local MINI = { "Gifts", "Daily", "Settings" } -- the top bar row, left to right
-local ORDER = { "Shop", "Index", "Pets", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
+local MINI = { "Gifts", "Daily", "Settings", "Friends" } -- the top bar row, left to right
+local ORDER = { "Shop", "Index", "Pets", "Gifts", "Daily", "Settings", "Friends" } -- Wave pops them in this order
 
 -- cell geometry in layout units (gui height fractions).
 -- Day 15 (owner, side by side with Snipe for Baddies: "ours looks really poor"): Snipe's Shop / Index buttons are about

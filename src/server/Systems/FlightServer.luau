@@ -111,6 +111,10 @@ type Run = {
 	Milestone: number, -- seconds of the landing's first-time section card (0 without one): part of the reveal's time
 	Rings: number, -- golden rings accepted this flight (attribute FlightRings)
 	RingStardust: number, -- Day 21: Money the golden rings paid this flight
+	LastRing: number, -- 2026-12-25: the number of the last ring he took, how many in a row, and the longest row (SpawnPlan.StreakBonus)
+	Streak: number,
+	BestStreak: number,
+	Auto: boolean, -- the Auto-Launch pass flies it: no streaks
 	Frost: boolean, -- 2026-12-24: launched while Boreas was here (EventsConfig.Frost): it pays and rolls as his even if he has left
 	GlideS: number, -- Wing Workshop: the glide-out's studs (glideSeconds x MaxSpeed x GLIDE_PACE), part of BaseMaxS
 	GlideUntil: number?, -- os.clock() the glide-out must be over by, once the client reports stamina 0
@@ -428,7 +432,9 @@ local function land(player: Player, run: Run, claimedS: number)
 	-- 2026-12-19: the best before this run, so the after-fall summary knows a NEW BEST (BestDistance moves on just below)
 	local prevBest = if type(data) == "table" then num(data.BestDistance, 0) else 0
 	-- PenPerSec (HubServer) holds the 2x money pass already
-	local landingStardust = LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest)
+	local streak = SpawnPlan.StreakBonus(run.BestStreak)
+	local landingStardust = math.floor((1 + streak) * LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest))
+	local landingLuck = run.RunLuck + surgeLuck + streak
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
@@ -497,7 +503,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		-- The first landing of a new profile (grantStarter's rule) gets the tutorial's offer around STARTER_PET.
 		local first = (run.Intro or paid) and type(data) == "table" and data.IntroDone == false
 		if first or paid then
-			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, run.RunLuck + surgeLuck, run.RunId,
+			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, landingLuck, run.RunId,
 				if first then STARTER_PET else nil, forced, run.Frost)
 			offer = if okO and type(masked) == "table" then masked else nil
 		end
@@ -506,7 +512,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		if starter then
 			okR, r, n = true, { starter }, if starter.IsNew then { starter.SpeciesId } else {}
 		elseif paid then
-			okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
+			okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, landingLuck, nil)
 		end
 		if okR then
 			rolled = if type(r) == "table" then r else {}
@@ -545,6 +551,7 @@ local function land(player: Player, run: Run, claimedS: number)
 			RingStardust = run.RingStardust, -- Day 21: already paid ring by ring, part of Stardust
 			Boosts = boosts,
 			Snowflakes = if okF and num(flakes, 0) > 0 then flakes else nil, -- Frostfall (FrostServer.Land), paid already
+			Streak = if streak > 0 then run.BestStreak else nil,
 			PrevBest = prevBest, -- 2026-12-19: the after-fall summary's NEW BEST is FinalS above this
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
@@ -731,6 +738,10 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		Milestone = 0,
 		Rings = 0,
 		RingStardust = 0,
+		LastRing = 0,
+		Streak = 0,
+		BestStreak = 0,
+		Auto = player:GetAttribute("AutoFly") == true,
 		Frost = EventsConfig.FrostState(os.time()).Active,
 		GlideS = glideSeconds * maxSpeed * LuckMath.GLIDE_PACE,
 	}
@@ -861,8 +872,12 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): Money worth RING_PAY_STUDS
 		-- of the ring's section (x2 with the DoubleStardust pass, as pickups)
 		local zone = zoneDef(item.ZoneId)
+		local n = tonumber(string.sub(pickupId, 2)) or 0
+		run.Streak = if run.Auto then 0 elseif n == run.LastRing + 1 then run.Streak + 1 else 1
+		run.LastRing, run.BestStreak = n, math.max(run.BestStreak, run.Streak)
+		local times = math.clamp(run.Streak, 1, SpawnPlan.STREAK_PAY)
 		local money
-		money, run.PickupCarry = SpawnPlan.payPickup(num(SpawnPlan.RING_PAY_STUDS, 0) * num(zone.StardustPerStud, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1), run.PickupCarry)
+		money, run.PickupCarry = SpawnPlan.payPickup(num(SpawnPlan.RING_PAY_STUDS, 0) * num(zone.StardustPerStud, 0) * times * (if hasPass(player, "DoubleStardust") then 2 else 1), run.PickupCarry)
 		local pm = module("ProfileManager")
 		if pm and money > 0 then
 			pm.AddStardust(player, money, "Gameplay", "GoldenRing")
@@ -870,7 +885,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		run.RingStardust += money
 		run.Rings += 1
 		player:SetAttribute("FlightRings", run.Rings)
-		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS, Money = money }
+		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS, Money = money, Streak = run.Streak }
 	elseif item.Effect == "RunLuck" then
 		local amount = math.max(0, num(item.Amount, 0))
 		run.RunLuck += amount
@@ -878,7 +893,11 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	else
 		-- "Doubles all Stardust gains" (ShopConfig DoubleStardust) covers pickups too
 		local amount
-		amount, run.PickupCarry = SpawnPlan.payPickup(math.max(0, num(item.Amount, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1)), run.PickupCarry)
+		local raw = num(item.Amount, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1)
+		if item.Fork then
+			raw = math.max(raw, SpawnPlan.FORK_PEN_SECONDS * num(player:GetAttribute("PenPerSec"), 0)) -- (the pass is in there already)
+		end
+		amount, run.PickupCarry = SpawnPlan.payPickup(math.max(0, raw), run.PickupCarry)
 		local pm = module("ProfileManager")
 		if pm and amount > 0 then
 			pm.AddStardust(player, amount, "Gameplay", "Pickup_" .. tostring(item.PickupKey or item.Id))
@@ -915,6 +934,17 @@ local function onReturnToHub(player: Player, _payload: any): (boolean, any)
 	end
 	returnToHub(player)
 	return true, nil
+end
+
+-- HubAction "AutoFly" { On } (2026-12-25): the switch of the Auto-Launch pass on the launch screen. FlightClient does the flying; the
+-- attribute tells the next runs that they earn no streaks.
+local function onAutoFly(player: Player, payload: any): (boolean, any)
+	local on = type(payload) == "table" and payload.On == true
+	if on and not hasPass(player, "AutoLaunch") then
+		return false, { Reason = "NoPass" }
+	end
+	player:SetAttribute("AutoFly", on)
+	return true, { On = on }
 end
 
 -- HubAction "ChooseRescue" { RunId, Slots }: the pets the player saves from this landing's rescue offer. Only a run in
@@ -1053,7 +1083,7 @@ function FlightServer.Init(c: any)
 	bindRemote("PickupClaim", onPickup)
 	bindRemote("FlightEnded", onEnded)
 
-	local own: { [string]: (Player, any) -> (boolean, any) } = { ReturnToHub = onReturnToHub, ChooseRescue = onChooseRescue }
+	local own: { [string]: (Player, any) -> (boolean, any) } = { ReturnToHub = onReturnToHub, ChooseRescue = onChooseRescue, AutoFly = onAutoFly }
 	local hub = module("HubServer")
 	if hub and type(hub.RegisterAction) == "function" then
 		for name, handler in own do

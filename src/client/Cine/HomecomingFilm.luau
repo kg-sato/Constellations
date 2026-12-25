@@ -589,6 +589,8 @@ function HomecomingFilm.Play(o)
 		Alone = true,
 		Busy = "Homecoming",
 		Skip = if calm then nil else L - 0.02,
+		Skipped = o.Now, -- he has tapped the reveal away already: only the end, as soon as his pets are here for it
+		Wait = if o.Now then { At = 0.01, Ready = function() return jobs ~= nil and #jobs == 0 end } else nil,
 		Film = { Pace = if first then 1.2 else 1.1, Least = if first then 1.3 else nil, Length = LAST, Shots = shots, Cues = cues,
 			Slow = if calm then nil else slow },
 		Step = function(f, dt)

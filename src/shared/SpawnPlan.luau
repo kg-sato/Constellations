@@ -8,7 +8,7 @@ local CorridorMath = require(script.Parent:WaitForChild("CorridorMath"))
 
 export type Kind = "Ring" | "Pickup" | "Cloud"
 export type Item = {
-	Id: string, -- "R<n>" ring, "P<n>" pickup, "C<n>" cloud
+	Id: string, -- "R<n>" ring, "P<n>" pickup, "C<n>" cloud, "F<section>L<k>" / "F<section>R<k>" a fork's luck / money lane
 	Kind: Kind,
 	S: number,
 	Ox: number,
@@ -18,6 +18,7 @@ export type Item = {
 	Effect: string?, -- pickups: "Stardust" | "RunLuck" (ZonesConfig zone.Pickup.Effect)
 	Amount: number?,
 	PickupKey: string?, -- ZonesConfig zone.Pickup.Id (model name: Assets.CorridorProps.Pickup_<PickupKey>)
+	Fork: boolean?, -- a fork's pickup (below)
 }
 
 local SpawnPlan = {}
@@ -59,6 +60,25 @@ SpawnPlan.CLOUD_STAMINA_PENALTY = 0.15 -- -15% of the run's stamina (client-side
 -- landing pay; a first number for the pre-launch balance pass.
 SpawnPlan.RING_PAY_STUDS = 15
 
+-- 2026-12-25 (owner: "steering"): steering has to pay.
+-- A streak: rings taken one after the other, none left out. A ring pays its money as many times as the streak is long, up to
+-- STREAK_PAY, and the longest streak of a flight adds STREAK_STEP for each of its rings, up to STREAK_RINGS of them, to the
+-- landing's money and to its luck. FlightServer counts it; the autopilot of the Auto-Launch pass gets none.
+SpawnPlan.STREAK_PAY = 5
+SpawnPlan.STREAK_STEP, SpawnPlan.STREAK_RINGS = 0.05, 10
+function SpawnPlan.StreakBonus(best: number): number
+	return if best >= 2 then SpawnPlan.STREAK_STEP * math.min(best, SpawnPlan.STREAK_RINGS) else 0
+end
+-- A fork: from section FORK_FROM on, a little behind each gate, the rings make way for two lanes too far apart to have both:
+-- luck on the left (the Prism Stars of section 2), money on the right (the Golden Feathers of section 1). A feather there pays
+-- at least FORK_PEN_SECONDS of his pen.
+SpawnPlan.FORK_FROM, SpawnPlan.FORK_EACH, SpawnPlan.FORK_PEN_SECONDS = 4, 3, 3
+local FORK_CLEAR, FORK_AT, FORK_GAP = { 0.05, 0.29 }, 0.14, 0.05 -- shares of the section: without rings, the first pair, between pairs
+local function inFork(zone: any, s: number): boolean
+	local u = (s - zone.StartS) / (zone.EndS - zone.StartS)
+	return zone.Id >= SpawnPlan.FORK_FROM and u > FORK_CLEAR[1] and u < FORK_CLEAR[2]
+end
+
 -- a Stardust pickup pays its whole part now and carries the fraction to the next one, so a run pays floor(sum) like
 -- Day 2 (the x 2/3 amounts are not whole: three 16.67 feathers pay 16 + 17 + 17 = 50, not 3 x 16 = 48)
 function SpawnPlan.payPickup(raw: number, carry: number): (number, number)
@@ -95,10 +115,12 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 	while s < CorridorMath.LENGTH - 20 do
 		local zoneId = ZonesConfig.ZoneAt(s)
 		local zone = ZonesConfig.List[zoneId]
-		n += 1
 		ox = math.clamp(ox + rng:NextNumber(-24, 24), -SpawnPlan.MAX_OX, SpawnPlan.MAX_OX)
 		oy = math.clamp(oy + rng:NextNumber(-12, 12), -SpawnPlan.MAX_OY, SpawnPlan.MAX_OY)
-		table.insert(items, { Id = "R" .. n, Kind = "Ring", S = s, Ox = ox, Oy = oy, Radius = SpawnPlan.RING_RADIUS, ZoneId = zoneId })
+		if not inFork(zone, s) then
+			n += 1
+			table.insert(items, { Id = "R" .. n, Kind = "Ring", S = s, Ox = ox, Oy = oy, Radius = SpawnPlan.RING_RADIUS, ZoneId = zoneId })
+		end
 		s += SpawnPlan.RING_SPACING * zone.RingGapMult * rng:NextNumber(0.85, 1.25)
 	end
 	-- Pickups: PICKUPS_PER_ZONE per section, between 30% and 85% of the section.
@@ -114,6 +136,21 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 				Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = zone.Id, Effect = zone.Pickup.Effect, Amount = zone.Pickup.Amount,
 				PickupKey = zone.Pickup.Id,
 			})
+		end
+	end
+	for z = SpawnPlan.FORK_FROM, #ZonesConfig.List do
+		local zone, before = ZonesConfig.List[z], ZonesConfig.List[z - 1]
+		local lane = { L = if zone.Pickup.Effect == "RunLuck" then zone else before, R = if zone.Pickup.Effect == "RunLuck" then before else zone }
+		local y = rng:NextNumber(-0.5, 0.5) * SpawnPlan.MAX_OY
+		for side, from in lane do
+			for k = 1, SpawnPlan.FORK_EACH do
+				table.insert(items, {
+					Id = "F" .. z .. side .. k, Kind = "Pickup", S = zone.StartS + (zone.EndS - zone.StartS) * (FORK_AT + FORK_GAP * (k - 1)),
+					Ox = (if side == "L" then -0.7 else 0.7) * SpawnPlan.MAX_OX, Oy = y, Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = z,
+					Effect = from.Pickup.Effect, Amount = from.Pickup.Amount / 2,
+					PickupKey = ZonesConfig.List[if side == "L" then 2 else 1].Pickup.Id, Fork = true,
+				})
+			end
 		end
 	end
 	local plan = index(items)

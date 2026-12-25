@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 WANT, sys.argv = sys.argv[1:], sys.argv[:1]  # the other tools read their own arguments at import
 from film_sheet import READY, SAVE, START, seed  # noqa: E402
-from save_shots import CLOUDS, client, landing_json, result_code  # noqa: E402
+from save_shots import CLOUDS, SMALL, client, landing_json, result_code  # noqa: E402
 
 RUN, fails = 0, 0
 
@@ -98,6 +98,15 @@ def main():
         check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.2, 8.5))
         check("a cloud picked", short() + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) " + result_code(f"wake{RUN}", [2])
               + until("hub", 60) + "task.wait(2) ", "hub")
+        # 2026-12-25: a pet he has, no record, nothing rarer lost: its card and home; and one tap in a new pet's film ends it all
+        known = start(landing_json(f"wake{RUN + 1}", 5, 50, SMALL).replace('"FinalS": 2000', '"FinalS": 1200'))
+        check("a pet he has", known + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:3') task.wait(0.4) "
+              + result_code(f"wake{RUN + 1}", [3], clouds=SMALL).replace('"IsNew": true', '"IsNew": false') + until("hub", 60) + "task.wait(2) ", "hub", took("tap", "home", 1.4, 4.5))
+        if not WANT or any(w in "one tap in the reveal" for w in WANT):  # a real click: the reveal's film does not listen to QARescueTap
+            client(short(n=5) + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) "
+                   + result_code(f"wake{RUN}", [2]) + "task.wait(2) return 1")
+            studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+            check("one tap in the reveal", until("hub", 60) + "task.wait(2) ", "hub", took("tap", "home", 2.5, 14))  # with the click's own way to Studio
         check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("hub", 50) + "task.wait(2) ", "hub")
         check("no pet", old() + until("hub", 50) + "task.wait(2) ", "hub")
         check("late data", short(5) + until("film") + "task.wait(1) " + ABORT, "film", lambda m: None if 5 <= m["film"] < 6 else f"the film began at {m['film']}")

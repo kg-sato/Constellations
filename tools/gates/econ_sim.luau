@@ -286,24 +286,37 @@ local function play(seed, skill)
 		local speed, baseMax, glideS, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
 		local hard = math.min((baseMax + glideS) * Luck.HARD_MAX_MULT, Zones.CORRIDOR_LENGTH)
 		local reach, runLuck, gain = baseMax, 0, 0
+		local row, longest = 0, 0 -- 2026-12-25: rings in a row
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
-			if it.Kind == "Ring" and it.S <= reach and rng:NextNumber() < ringP then
-				reach = math.min(hard - glideS, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
-				claims += 1
+			if it.Kind == "Ring" and it.S <= reach then
+				if rng:NextNumber() < ringP then
+					reach = math.min(hard - glideS, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
+					claims += 1
+					row += 1
+					longest = math.max(longest, row)
+					gain += Spawn.RING_PAY_STUDS * Zones.List[it.ZoneId].StardustPerStud * math.min(row, Spawn.STREAK_PAY)
+				else
+					row = 0
+				end
 			end
 		end
+		local streak, lanes = Spawn.StreakBonus(longest), {} -- (a fork: one lane of the two)
 		for _, cl in Spawn.StormClouds() do
 			if cl.S <= reach and cl.ZoneId > math.max(best, wing) and rng:NextNumber() < cloudP then
 				reach = math.max(cl.S, reach - baseMax * Spawn.CLOUD_STAMINA_PENALTY)
 			end
 		end
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
-			if it.Kind == "Pickup" and it.S <= reach and rng:NextNumber() < pickP then
+			local lane = if it.Fork then string.sub(it.Id, -2, -2) else nil
+			if lane and not lanes[it.ZoneId] then
+				lanes[it.ZoneId] = if rng:NextNumber() < 0.5 then "L" else "R"
+			end
+			if it.Kind == "Pickup" and it.S <= reach and (not lane or lanes[it.ZoneId] == lane) and rng:NextNumber() < pickP then
 				claims += 1
 				if it.Effect == "RunLuck" then
 					runLuck += it.Amount
 				else
-					gain += it.Amount
+					gain += if lane then math.max(it.Amount, Spawn.FORK_PEN_SECONDS * income) else it.Amount
 				end
 			end
 		end
@@ -313,7 +326,7 @@ local function play(seed, skill)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z
 		local m = if surge then Events.Surge.StardustMult else 1
-		dust += math.floor(gain) + Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS)
+		dust += math.floor(gain) + math.floor((1 + streak) * Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
 		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
 		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
@@ -337,7 +350,7 @@ local function play(seed, skill)
 		end
 		best = math.max(best, z)
 		-- pets
-		local luck = math.clamp(luckNow() + runLuck + (if surge then Events.Surge.LuckAdd else 0), 1, Events.LuckCap)
+		local luck = math.clamp(luckNow() + runLuck + streak + (if surge then Events.Surge.LuckAdd else 0), 1, Events.LuckCap)
 		local event = if t < majorEnd and major then major.Id else nil
 		if frost or frosty() then
 			event = "Frost"

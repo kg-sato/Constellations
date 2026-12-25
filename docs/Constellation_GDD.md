@@ -69,7 +69,7 @@
 | **Game Pass** | `VIP` | `299 R$` | `+25%` Additive Luck, `+1` Pedestal, Gold Chat Tag |
 | **Game Pass** | `2x Stardust` | `249 R$` | Doubles all Stardust gains |
 | **Game Pass** | `2x Wing Power` | `199 R$` | Doubles Wing Power from flying & training |
-| **Game Pass** | `Auto-Launch & Fast Return` | `149 R$` | Auto re-launches & skips return delay |
+| **Game Pass** | `Auto-Launch` | `149 R$` | Launches, steers, picks the rarest pet and starts again |
 | **Dev Product** | `Instant 100% Overdrive` | `29 R$` | Sets Overdrive Bar to `100% READY` immediately |
 | **Dev Product** | `15-Min +100% Luck Potion` | `49 R$` | `+100%` Additive Luck for 15 minutes |
 | **Dev Product** | `Starter Bundle` | `79 R$` | Wing Tier 2 + Rare Pet + 15m Luck Potion |

@@ -21,6 +21,7 @@ export type LuckParts = {
 	potionLuck: number?,
 	runPickupLuck: number?,
 	saluteLuck: number?,
+	friendLuck: number?, -- EventsConfig.FriendLuckAdd for each friend in the server
 	personalBoostLuck: number?,
 	milestoneLuck: number?,
 	charmLuck: number?, -- ShopConfig.Ladders "Luck"

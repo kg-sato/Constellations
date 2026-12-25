@@ -1,7 +1,7 @@
 --!strict
 -- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
--- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 18 s, or an 8 s cut from the 4th
--- landing on in a section already seen) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
+-- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 18 s, whole only on
+-- the first landing and in a section reached for the first time, else an 8 s cut) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
 -- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
 -- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
@@ -17,9 +17,10 @@
 -- CutsceneClient owns the token, the offer's result, the purchase and the way home: it calls Step(dt) in its render
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
--- Landings 1 to 3 (offer.Landing) play whole. From the 2nd a click takes the film to the pick, from the 4th also the clear to its
--- end frame and the greeting home. The pick never skips, a Legendary's clear is never cut short, and the wind taking the
--- other clouds with its CALL BACK always plays.
+-- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
+-- click in the clear ends everything up to the hub; the wind with its CALL BACK is left out then. Pets he knows already, below Epic and
+-- of an ordinary size, get the quick clear (RevealFilm Quick) and the straight way home. The pick waits for him, except on
+-- Auto-Launch (env.hurry), which takes the rarest cloud.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -60,6 +61,7 @@ local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
+local QUICK_BELOW = 4 -- a pet he has already gets the quick reveal under this tier (Epic)
 local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (unpaid), the greeting, the tailwind to the full wipe
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
@@ -798,7 +800,11 @@ function M.New(env: Env): any
 	local offer: any = nil
 	local landing = 1
 	local function canSkip(): boolean
-		return landing >= 4
+		return landing >= 2
+	end
+	-- 2026-12-25 (owner: "Shorter films"): Auto-Launch flies while he does something else, so it hurries through all of this
+	local function hurried(): boolean
+		return canSkip() and env.hurry ~= nil and env.hurry()
 	end
 	local function skips(): boolean -- a tap, or the setting "Skip Pet Reveals"
 		return canSkip() and (env.skipped() or State.Settings.AutoSkip == true)
@@ -836,7 +842,7 @@ function M.New(env: Env): any
 		end
 		F = FallFilm.New({
 			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
-			full = landing <= 3 or type(data.Breakthrough) == "table",
+			full = landing <= 1 or type(data.Breakthrough) == "table",
 			zone = zoneId, wing = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, landing = landing,
 			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed,
 			wings = function(m: string?)
@@ -1187,8 +1193,9 @@ function M.New(env: Env): any
 		return true
 	end
 
-	-- a film in a place of its own (Pets/RevealFilm). It leaves closed clouds behind; false = this landing is over
-	local function film(p: any): boolean
+	-- a film in a place of its own (Pets/RevealFilm). It leaves closed clouds behind; false = this landing is over; the second
+	-- answer: he tapped it away
+	local function film(p: any): (boolean, boolean?)
 		W.Phase, W.RevealOpen = "reveal", true
 		local ok, f = pcall(RevealFilm.Play, p)
 		if not ok then
@@ -1205,7 +1212,7 @@ function M.New(env: Env): any
 			pcall(f.Close)
 		end
 		W.RevealOpen = false
-		return true
+		return true, ok and type(f) == "table" and f.Skipped == true
 	end
 
 	-- Studio QA seam (CutsceneClient QARescueTap, tools/save_shots.py): "n" taps cloud n, "double:n" double-taps it (picks
@@ -1316,7 +1323,7 @@ function M.New(env: Env): any
 			end)
 		end
 		if not env.wait(F.Real + 40, function()
-			return F.Done() or (skippable and env.skipped())
+			return F.Done() or (skippable and env.skipped()) or hurried()
 		end) then
 			return nil
 		end
@@ -1441,7 +1448,7 @@ function M.New(env: Env): any
 			end
 			-- the fuse's last seconds: a heartbeat; a cloud already picked (one of two) is sent just before the server's timeout
 			local beatAt = 0
-			local autoAt = if env.auto() then pickStart + 2.5 else math.huge
+			local autoAt = if env.auto() then pickStart + 2.5 elseif env.hurry and env.hurry() then pickStart + 0.8 else math.huge
 			if not env.wait(life + 15, function(): boolean
 				if dead then
 					return true
@@ -1452,10 +1459,18 @@ function M.New(env: Env): any
 					beatAt = now + 0.75 - 0.25 * pr
 					sfx("Heartbeat", { Volume = 0.35 + 0.3 * pr })
 				end
-				if not sent and now >= autoAt then -- QA / AutoTest: the first cloud after a look, its swipes by themselves
-					pickCloud(1)
-					if #picks < need and slots[2] then
-						pickCloud(2)
+				if not sent and now >= autoAt then -- QA / AutoTest: the first cloud after a look, its swipes by themselves; Auto-Launch: the rarest
+					local order = {}
+					for i = 1, #slots do
+						order[i] = i
+					end
+					if not env.auto() then
+						table.sort(order, function(a: number, b: number): boolean
+							return if tierOf(a) ~= tierOf(b) then tierOf(a) > tierOf(b) else a < b
+						end)
+					end
+					for i = 1, math.min(need, #order) do
+						pickCloud(order[i])
 					end
 					allHits = true
 					send()
@@ -1564,8 +1579,36 @@ function M.New(env: Env): any
 					table.insert(all, dataOf(s))
 				end
 			end
-			if not film({ Pet = d, All = all, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God }) then
+			-- 2026-12-25 (owner: "Shorter films"): pets he has and that are nothing special only show themselves, and he is home;
+			-- one tap in any reveal does the same. A new section, a record or a rarer pet lost to the wind still get their pictures
+			local plainOnes, best, find = true, heroTier, false
+			for _, q in all do
+				local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
+				best = math.max(best, tier)
+				find = find or (tier >= 5 and q.IsNew ~= false)
+				plainOnes = plainOnes and q.IsNew == false and tier < QUICK_BELOW and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < 4
+			end
+			local event = type(payload.Breakthrough) == "table"
+			local record = tonumber(rewards.PrevBest) ~= nil and (tonumber(payload.FinalS) or 0) > (tonumber(rewards.PrevBest) :: number)
+			local regret = false
+			for s = 1, #slots do
+				regret = regret or (offer.SaveAllOffered == true and not table.find(with, s) and tierOf(s) > best)
+			end
+			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
+			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
+			local shown, tapped = film({ Pet = d, All = all, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God, Quick = quick })
+			if not shown then
 				return nil
+			end
+			if canSkip() and not event and (tapped or through or (quick and not record and not regret)) then
+				back = nil
+				payload.HomeNow = tapped or through -- FlightClient: the flight home only shows its end
+				RescueUI.HideFacts()
+				env.mark("home")
+				sfx("LandingChime", { Volume = 0.3 })
+				sfx("WindLoop", { Stop = true })
+				W.Phase = "done"
+				return payload
 			end
 			W.Phase = "clear"
 			if env.stage then

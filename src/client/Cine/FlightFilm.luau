@@ -12,6 +12,7 @@
 --     Body = fn(film, dt, rig)         PreSimulation, after the Animator: poses the avatar (FlightClient's pose rests meanwhile)
 --     Wait = { At = 2.4, Ready = fn }  the clock stands just before At until Ready() (the server's answer)
 --     Skip = 3.4                       a tap jumps to this scene second (nil = it cannot be skipped)
+--     Skipped = true                   it starts there: only its end is shown
 --     SkipAfter = 0.5                  real seconds before a tap counts (1 when left out)
 --     Free = 3.6                       from here the thumbstick is back (a finger down then already steers when the film ends)
 --     Pace = fn(film) -> number        studs a scene second FlightClient flies the avatar at while the film runs
@@ -581,7 +582,7 @@ function FlightFilm.Play(def)
 	end
 	local film = Film.new(o)
 	film.view, film.fovNow = view.CFrame, view.FieldOfView -- a first shot with Blend moves over from the live picture
-	run = { film = film, def = def, limit = film:Seconds() + SPARE, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = false, freed = false }
+	run = { film = film, def = def, limit = film:Seconds() + SPARE, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = def.Skip ~= nil and def.Skipped == true, freed = false }
 	if def.NoSigns then
 		run.signs = {}
 		for _, d in workspace:GetDescendants() do

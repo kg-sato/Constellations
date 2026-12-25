@@ -7,7 +7,7 @@
 --   the fight    one of three (Pets/FallFights), by how far the player is; one press in it changes what he does, never the time it takes
 --   the fall     on his back, away from what he reached for; on fire down to the section's plain
 --   the crash    in blocks and in layers (Pets/Meteors); then the quiet, he gets up, and three clouds lie round him
--- About 18 s; the short cut (landings from the 4th on, in a section already seen) 7 to 8 s: the giant, the press, the blow, the crash
+-- About 18 s; the short cut (landings from the 2nd on, in a section already seen) 7 to 8 s: the giant, the press, the blow, the crash
 -- (owner, 2026-12-24: "Make the falling cutscene / battle shorter"; it was 38 and 13 s). Colours and what the storm throws: Pets/FallLooks.
 -- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") the calm with the giant before the
 -- fight and the fall with the crash after it take turns too: Pets/FallOpenings and Pets/FallEndings lay the others' beats; the first of

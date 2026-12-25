@@ -29,6 +29,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -46,7 +47,7 @@ local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true, ChooseRescue = true }
+local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true, ChooseRescue = true, AutoFly = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
@@ -240,6 +241,37 @@ local function updateLuck()
 	local v = tonumber(Players.LocalPlayer:GetAttribute("EffectiveLuck")) or 1
 	local txt = if M.UIText then M.UIText.mult(v) else string.format("x%.2f", v)
 	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
+end
+
+-- the Friends button in the top bar row: the luck of the friends in this server (attribute FriendsHere, FriendServer)
+local function updateFriends()
+	if M.Sidebar then
+		local n = tonumber(Players.LocalPlayer:GetAttribute("FriendsHere")) or 0
+		M.Sidebar.SetText("Friends", string.format("+%d%%", math.floor(n * EventsConfig.FriendLuckAdd * 100 + 0.5)))
+	end
+end
+
+-- and a tap on it: Roblox's own invite window
+local inviting = false -- Roblox has not answered the last tap yet
+local function inviteFriends()
+	if inviting then
+		return
+	end
+	inviting = true
+	local ok, can = pcall(function()
+		local allowed = SocialService:CanSendGameInviteAsync(Players.LocalPlayer)
+		if allowed and hudMode == "Hub" and hud.Enabled then -- not over a flight or a film that began meanwhile
+			SocialService:PromptGameInvite(Players.LocalPlayer)
+		end
+		return allowed
+	end)
+	inviting = false
+	if not ok then
+		warn("[HUDController] game invite failed: " .. tostring(can))
+	end
+	if not (ok and can) then
+		toast("Info", { Text = "You can't send invites right now" })
+	end
 end
 
 local function updateRested()
@@ -1312,7 +1344,13 @@ function HUDController.Init(ctx)
 	end
 	buildRight(hud) -- the odds button hangs on the Luck row (Day 17: Pets went to the left column, UI/Sidebar)
 	if M.Sidebar then
-		M.Sidebar.Mount(hud, { OnOpen = openScreen, Top = top })
+		M.Sidebar.Mount(hud, { OnOpen = function(name)
+			if name == "Friends" then
+				inviteFriends()
+			else
+				openScreen(name)
+			end
+		end, Top = top })
 	end
 	if M.PetToBag and M.Sidebar then
 		M.PetToBag.Mount(playerGui, { State = ctx.State, Cell = function()
@@ -1453,6 +1491,7 @@ function HUDController.Init(ctx)
 	end)
 
 	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
+	lp:GetAttributeChangedSignal("FriendsHere"):Connect(updateFriends)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
@@ -1466,6 +1505,7 @@ function HUDController.Init(ctx)
 
 	applySettings()
 	updateLuck()
+	updateFriends()
 	updateRested()
 	updateBuff()
 	updateBadges()

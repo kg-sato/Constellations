@@ -206,6 +206,9 @@ EventsConfig.PlotOfflineCapSeconds = 0 -- offline earnings come only through the
 -- Sky Salute / Wing Clink ([G]): reply within WindowSeconds -> both get BuffSeconds of +LuckAdd luck and +SpeedPct speed.
 EventsConfig.Salute = { WindowSeconds = 2.5, BuffSeconds = 15, LuckAdd = 0.10, SpeedPct = 10, CooldownSeconds = 20, RemoteCooldownSeconds = 12 }
 
+-- Luck a Roblox friend in the same server adds, each, for both (owner, 2026-12-25: "boosts luck 15% each friend"; FriendServer).
+EventsConfig.FriendLuckAdd = 0.15
+
 -- Day 11, rare rolls (PetGachaServer -> LuckBanner): the roll's odds decide. Own = the roller's own banner from 1 in N,
 -- Server = everyone in the server sees it, Big = the only ones shown with the Rare Pet Alerts setting on "Big".
 EventsConfig.RareDrop = { Own = 200, Server = 1000, Big = 10000 }
