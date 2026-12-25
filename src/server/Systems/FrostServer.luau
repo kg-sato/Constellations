@@ -1,9 +1,11 @@
 --!strict
 -- FrostServer (owner, 2026-12-24: "a 2 week limited event with rewards"; docs/FROSTFALL.md): the Snowflakes of Frostfall, the free
 -- gift of every visit of Boreas and what the Snowflakes buy (EventsConfig.Frost). His visits themselves are EventServer's, his
--- modifiers and the pet of the Olympus Potion PetGachaServer's. Nothing here yields, so a purchase is made whole or not at all.
+-- modifiers and the pet of the Olympus Potion PetGachaServer's. No action here yields, so a purchase is made whole or not at all.
 -- HubServer loads it, as OfflineServer: ServerBootstrap's frozen ORDER does not list it.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
@@ -99,16 +101,46 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 	return true, got
 end
 
+-- Release day (owner, 2026-12-24, asked when Frostfall starts: "On release day"). Until the game is public only its owner and those
+-- they let in can play, so the first player who is neither the owner nor a friend of theirs starts the two weeks. One DataStore
+-- entry keeps that second for all servers; each shows it as the workspace attribute FrostStart. A date in
+-- EventsConfig.Frost.StartUnix goes before it.
+-- shortcut: a tester who is no friend of the owner starts it too; if that happens, set StartUnix to the real day.
+local function released(): boolean
+	local ok, at = pcall(function(): any
+		local store, public = game:GetService("DataStoreService"):GetDataStore("Constellation_Frostfall_v1"), false
+		for _, player in Players:GetPlayers() do
+			public = public or (player.UserId ~= game.CreatorId and not player:IsFriendsWithAsync(game.CreatorId))
+		end
+		return if public then store:UpdateAsync("Start", function(old: any)
+			return old or os.time()
+		end) else store:GetAsync("Start")
+	end)
+	if not ok then
+		warn(`[FrostServer] no answer yet when Frostfall starts: {at}`)
+		return false
+	end
+	workspace:SetAttribute("FrostStart", at)
+	return at ~= nil
+end
+
 function FrostServer.Init(c: any)
 	pm, gacha, analytics = c.Get("ProfileManager"), c.Get("PetGachaServer"), c.Get("AnalyticsManager")
 	local hub = c.Get("HubServer")
 	hub.RegisterAction("FrostGift", gift)
 	hub.RegisterAction("FrostBuy", buy)
+	if not IS_STUDIO and F.StartUnix == 0 then
+		task.spawn(function()
+			while not released() do
+				task.wait(20)
+			end
+		end)
+	end
 	-- Studio only: ServerStorage attribute TestFrost = Snowflakes for the first player
-	if game:GetService("RunService"):IsStudio() then
+	if IS_STUDIO then
 		local ServerStorage = game:GetService("ServerStorage")
 		ServerStorage:GetAttributeChangedSignal("TestFrost"):Connect(function()
-			local player = game:GetService("Players"):GetPlayers()[1]
+			local player = Players:GetPlayers()[1]
 			local data = if player then pm.GetData(player) else nil
 			if data then
 				move(player, data, (tonumber(ServerStorage:GetAttribute("TestFrost")) or 0) - data.Snowflakes, "Test")

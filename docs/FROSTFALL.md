@@ -17,7 +17,7 @@ Snowflakes are never sold for Robux, because the potion and the frozen pet are r
 
 ## The switch
 
-`EventsConfig.Frost.StartUnix` in `src/shared/Config/EventsConfig.luau` starts the two weeks (UTC seconds). 0 = not yet: nothing of the event shows on live servers. In Studio it always runs. All other numbers stand beside it. Test hooks, Studio only: `workspace:SetAttribute("FrostShift", seconds)` moves the event's clock (server and client), `ServerStorage:SetAttribute("TestFrost", 5000)` gives the first player that many Snowflakes.
+Frostfall starts on release day (the owner, 2026-12-24) and does it by itself: the first player on a live server who is neither the game's owner nor a friend of theirs starts the two weeks, for all servers at once (`released` in `FrostServer`; the DataStore `Constellation_Frostfall_v1` keeps the second under `Start`, and the workspace attribute `FrostStart` shows it to everybody). Until then nothing of the event shows on live servers. A date in `EventsConfig.Frost.StartUnix` (UTC seconds, `src/shared/Config/EventsConfig.luau`) goes before that: for a second season, or if a tester who is no friend of the owner started it too early. In Studio it always runs. All other numbers stand beside it. Test hooks, Studio only: `workspace:SetAttribute("FrostShift", seconds)` moves the event's clock (server and client), `ServerStorage:SetAttribute("TestFrost", 5000)` gives the first player that many Snowflakes.
 
 ## The contract (built, on the server)
 

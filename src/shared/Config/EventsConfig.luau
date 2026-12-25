@@ -33,7 +33,7 @@ EventsConfig.Major = {
 -- the frozen pet are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
-	StartUnix = 0, -- the one number that starts the two weeks (a date as Unix time in UTC seconds); 0 = not yet
+	StartUnix = 0, -- 0 = on release day, by itself (owner, 2026-12-24; FrostServer); or a date as Unix time in UTC seconds
 	Days = 14,
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
@@ -47,11 +47,12 @@ EventsConfig.Frost = {
 }
 
 -- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
--- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). In Studio the event always runs,
+-- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). The workspace attribute FrostStart
+-- is the second of the release (FrostServer), nil before it. In Studio the event always runs,
 -- and the workspace attribute FrostShift (seconds) moves its clock.
 function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonEnds: number }
 	local F = EventsConfig.Frost
-	local from, shift = start or F.StartUnix, 0
+	local from, shift = start or (if F.StartUnix > 0 then F.StartUnix else tonumber(workspace:GetAttribute("FrostStart")) or 0), 0
 	if IS_STUDIO and not start then
 		from = if from > 0 then from else now - now % 86400
 		shift = tonumber(workspace:GetAttribute("FrostShift")) or 0

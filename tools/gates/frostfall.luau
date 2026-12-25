@@ -20,12 +20,25 @@ local okAll, err = pcall(function()
 	PetsConfig.ById.FrostMammoth = PetsConfig.ById.FrostMammoth or table.clone(PetsConfig.ById.AngelCapybara)
 	local now = 1767283200 -- a full hour, UTC
 	local signal = { Connect = function() end }
+	local here = {}
 	local players = { PlayerAdded = signal, PlayerRemoving = signal, GetPlayers = function()
-		return {}
+		return here
 	end }
-	local stage = {}
+	local entry, down = nil, false -- the DataStore entry of the release day, and a store that does not answer
+	local store = { GetAsync = function()
+		assert(not down, "down")
+		return entry
+	end, UpdateAsync = function(_, _, change)
+		assert(not down, "down")
+		entry = change(entry)
+		return entry
+	end }
+	local stage = { CreatorId = 7 }
 	function stage:GetService(name)
-		return if name == "ReplicatedStorage" then tmp elseif name == "Players" then players else game:GetService(name)
+		return if name == "ReplicatedStorage" then tmp elseif name == "Players" then players
+			elseif name == "DataStoreService" then { GetDataStore = function()
+				return store
+			end } else game:GetService(name)
 	end
 	local env = {
 		game = stage, script = { Parent = tmp },
@@ -46,7 +59,12 @@ local okAll, err = pcall(function()
 	local remote = { FireClient = function() end, FireAllClients = function() end }
 	local PM, reconcile, sanitize, profiles, usePm = load(SSS.Core.ProfileManager, "ProfileManager, reconcile, sanitize, profiles, function(c, r) ctx, snapshotRemote = c, r end")
 	local Gacha, resolve, offers = load(SSS.Systems.PetGachaServer, "PetGachaServer, resolve, offers")
-	local Frost = load(SSS.Systems.FrostServer, "FrostServer")
+	local shown = nil -- the workspace attribute FrostStart
+	env.workspace = { SetAttribute = function(_, _, v)
+		shown = v
+	end }
+	local Frost, released = load(SSS.Systems.FrostServer, "FrostServer, released")
+	env.workspace = nil
 	local Events, tick, live = load(SSS.Systems.EventServer, "EventServer, tick, function() return if majorLive() then major.Id else nil, majorEnds end")
 	local actions = {}
 	local mods = { ProfileManager = PM, PetGachaServer = Gacha, FrostServer = Frost, HubServer = { RegisterAction = function(name, fn)
@@ -79,6 +97,28 @@ local okAll, err = pcall(function()
 		return ok, before - data.Snowflakes, info
 	end
 	local HOUR = now
+
+	-- release day starts the two weeks
+	local function guest(id, friend)
+		return { UserId = id, IsFriendsWithAsync = function(_, other)
+			return friend and other == 7
+		end }
+	end
+	here = { guest(7, false), guest(8, true) }
+	check("release: the owner and a friend who test it do not start it", released() == false and entry == nil and shown == nil)
+	here[3], down = guest(9, false), true
+	check("release: no answer from the store, so it asks again later", released() == false and entry == nil and shown == nil)
+	down = false
+	check("release: the first other player starts it, to the second", released() == true and entry == HOUR and shown == HOUR)
+	now, here, shown = HOUR + 5000, { guest(10, false) }, nil
+	check("release: a later server with another player shows the same start", released() == true and entry == HOUR and shown == HOUR)
+	here, shown = {}, nil
+	check("release: an empty new server too", released() == true and shown == HOUR)
+	workspace:SetAttribute("FrostStart", HOUR)
+	local before, first = EventsConfig.FrostState(HOUR - 1), EventsConfig.FrostState(HOUR)
+	workspace:SetAttribute("FrostStart", nil)
+	check("release: fourteen days from that second", not before.Live and first.Live and first.SeasonEnds == HOUR + 14 * 86400)
+	now = HOUR
 
 	-- what a flight pays
 	join({})
