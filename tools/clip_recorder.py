@@ -68,8 +68,8 @@ def moments(diary, top):
         got = [(a, b) for a, b, x in ends if x.startswith("film") and b >= t - before and a <= t + after]
         return (min(a for a, _ in got), max(b for _, b in got)) if got else None
 
-    def add(t, title, lead=3, tail=6, most=60):
-        f = film(t)
+    def add(t, title, lead=3, tail=6, most=60, after=4):
+        f = film(t, after=after)
         a, b = min(t - lead, f[0] - 1 if f else 1e9), max(t + tail, f[1] + 2 if f else 0)
         out.append((max(0, a), min(b, a + most), title))
 
@@ -83,7 +83,7 @@ def moments(diary, top):
             a, b = fly[-1] if fly else (t - 15, t + 5)
             out.append((max(0, a - 4), min(b + 14, a + 60), f"Section {d['n']} {x}"))
         elif k == "wings":
-            add(t, f"Wings {d['n']} {x}")
+            add(t, f"Wings {d['n']} {x}", after=8)  # the walk home from the shop comes first
         elif k == "goal" or k == "event":
             if x not in seen and t > 40:  # what is on as he joins is no moment
                 add(t, x, tail=10)
@@ -100,10 +100,10 @@ def moments(diary, top):
     drill = [(a, b) for a, b, x in ends if x == "train" and b - a > 8]
     for n, (a, b) in enumerate(drill[:1] + drill[1:][-1:]):
         out.append((a - 2, min(b + 3, a + 40), "First training" if n == 0 else "Last training"))
-    out.sort()
+    out.sort(key=lambda c: (c[0], -c[1]))
     joined = []
     for a, b, title in out:
-        if joined and a < joined[-1][1] and b - joined[-1][0] < 90:
+        if joined and a < joined[-1][1] and (b <= joined[-1][1] or b - joined[-1][0] < 90):
             joined[-1] = (joined[-1][0], max(b, joined[-1][1]), joined[-1][2] + (", " + title if title not in joined[-1][2] and joined[-1][2].count(",") < 4 else ""))
         else:
             joined.append((a, b, title))

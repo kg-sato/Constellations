@@ -1,4 +1,4 @@
-# Next chat: start here (2026-12-24)
+# Next chat: start here (2026-12-25)
 
 ## State
 The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Pushed up
@@ -28,9 +28,9 @@ to `139462e` on 2026-12-24; since then every finished commit is pushed at once w
 | The list of 24 points of 2026-12-24 (evening): section films once, event film, Sky Tree with one film, reveals for all, aim assist, workshop inside the training, shorter fall, wing tiers to skip, pens and trainers that grow, closed half circle, Performance Mode, more in the event shop, no Overdrive | every point with its words, the decision and the files: docs/superpowers/plans/2026-12-24-owner-list.md | lines dated 2026-12-24 on the cards 1, 2, 6, 9, 11, 13, 16, 18, 21, 25, 26 |
 | "Do testing much less (1 major test after like 3 major feature changes ...)" (2026-12-24) | between two big tests only the checks that need no Play: `tools/luau_blocks.py`, gate0, compile | |
 | "record every single piece of progression and a timestamp ... walls players might hit" (2026-12-25) | `tools/progress_log.py`: `sim` lets many simulated players through the real rules, `live` writes down whoever plays in Studio, `full` lets a bot play the whole game on film | `qa/progress/progress.html`, clips in `qa/progress/full/` |
-| "~2-3 minigames tor the first few sections each and then scale up from there but dont make it too exponential" | wing prices and flight times set together (`WingsConfig.luau`, note at the top): 1, 2, 3, 4, 2, 6, 8, 3, 8, 3, 9 flights in sections 1 to 11, section 12 after about an hour | the same page |
+| "~2-3 minigames tor the first few sections each and then scale up from there but dont make it too exponential" | wing prices and flight times set together (`WingsConfig.luau`, note at the top): 1, 2, 3, 4, 2, 6, 8, 3, 8, 3, 9 flights in sections 1 to 11, section 12 after about an hour (simulator). A bot in the real game, 2026-12-25: section 12 after 81 minutes and 51 flights, section 4 took 9 flights and 11 minutes, films filled about 64 % of the time (it never skips one); cheaper fourth wings did not shorten section 4 in the simulator, so the price stayed | the same page |
 | "detail of the map and quality checking of them is much higher" (2026-12-25) | seven section walls rebuilt, new land around the hub, railing, plants, column feet; `tools/map_check.py` finds flat, black or glowing views, flickering faces and hanging things | `qa/map_after/sections_1.jpg`, `sections_2.jpg`, `sheet.jpg` |
-| "make our wings more animated" (2026-12-25) | every tier has its own life on the ground: a breath from shoulder to hand, small acts, answers to starting, stopping, jumping and landing, light that runs through it (`WingMotion.luau`) | `tools/wing_motion_check.py`, the clips |
+| "make our wings more animated" (2026-12-25) | every tier has its own life on the ground: a breath from shoulder to hand, small acts, answers to starting, stopping, jumping and landing, light that runs through it (`WingMotion.luau`) | `qa/progress/wings/` (one clip a pair, `tools/wing_film.py`), `tools/wing_motion_check.py` |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
 What every film looks like in one line each: docs/FILM_LEDGER.md, to read before a new one is built. The wing films: docs/SET_FILMS.md.
@@ -165,6 +165,8 @@ Older:
 - Older items: Dev Product IDs are 0, the Shop pet overlap.
 
 ## Not checked
+- The whole playthrough of 2026-12-25 was one bot on a PC, without sound, a phone or a second player; Roblox's Team Create server shut down after 2:13 h, so only the last wings ($16.5T) were not bought, and its diary was read back from the film (`progress_log.py` writes it down while it runs now).
+- The frame rate of the new walls and hills on a real phone.
 - Frostfall on live servers: the first and the last minute of the two weeks, several servers at once, two players who see each other's golden
   glow; its scenes under Reduced Motion; on a real phone; by ear.
 - Real purchases, the count of 1,000 across servers and a real leave-and-come-back cannot be tried in Studio; the gates shop_receipts and

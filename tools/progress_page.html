@@ -24,7 +24,7 @@ video{display:block;width:100%;max-height:70vh;background:#000;border-radius:8px
 </style></head><body><main>
 <h1>How a player moves through the game</h1><p id="lead"></p><div class="row" id="pick" role="group" aria-label="Recording"></div>
 <section><div class="tiles" id="tiles"></div></section>
-<section id="watch" hidden><h2>Watch the important moments</h2><p id="clipsay"></p><video id="film" controls playsinline preload="none"></video><ol id="clips"></ol></section>
+<section id="watch" hidden><h2>Watch the important moments</h2><p id="clipsay"></p><video id="film" controls playsinline preload="metadata"></video><ol id="clips"></ol></section>
 <section><h2>Where players get stuck</h2><p id="wallsay"></p><div id="walls"></div></section>
 <section><h2>Time in each section, and what it is spent on</h2><p>The average minutes a player spends while this is the farthest section. On the right: flights until the next section, for the player in the middle.</p><div class="key" id="key"></div><div id="bars"></div></section>
 <section><h2>When everything comes</h2><p>One player, the one in the middle of the group. Point at a mark to read it.</p><div class="lanes" id="lanes"></div></section>
@@ -68,5 +68,5 @@ $('bars').replaceChildren(...z.map(n=>{const r=el('div','bar'),t=el('div','t');r
 $('first').replaceChildren(table(['Time','Step','Day','Flights','Fastest','Slowest','Players'],m.first.map(r=>({v:[clock(r.t),r.k=='section'?`Section ${r.n}: ${r.x}`:`${r.x} (wings ${r.n})`,r.day,r.f,clock(r.lo),clock(r.hi),Math.round(r.share*100)+'%'],n:5,c:r.k=='section'?'big':''}))));lanes();steps()}
 D.sets.forEach(s=>{const b=el('button','',s.name);b.append(el('small','',s.of));b.onclick=()=>show(s);$('pick').append(b)})
 KIND.forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',true);b.onclick=()=>{off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k));steps()};$('kinds').append(b)})
-show(D.sets[Math.min(1,D.sets.length-1)])
+show(D.sets.find(s=>(s.run.clips||[]).length)||D.sets[Math.min(1,D.sets.length-1)])
 </script></body></html>
