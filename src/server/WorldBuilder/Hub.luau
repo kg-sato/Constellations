@@ -22,6 +22,9 @@
 -- and its back court are gone: the island's hills close the ring from behind (tools/art/hub_surround.py).
 -- Day 20 (owner: remove the middle circle and the spokes to the plots): the spawn medallion, the runway's arrows, the
 -- spokes to the pens and the walks to the stations are gone; the runway from the spawn to the pad stays.
+-- 2026-12-25 (owner: "make it so that the areas around the cutscenes / detail of the map and quality checking of them is
+-- much higher"): small groups of plants on the lawn, a balustrade over the rim behind the pad and stepped feet for Gate_1's
+-- columns (tools/art/hub_ground.py; its stone paths are not placed: the owner took the paths away on Day 20).
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
 -- same-facing faces that could overlap get different heights (see the per-part comments).
@@ -119,6 +122,42 @@ local GIFT: Foot = { HalfW = 9.5, Front = -1.5, Back = 9.5 }
 -- Frostfall's sleigh, 14.7 beside the Daily Gift: a narrower name that hangs higher, or the two run into each other from the spawn and
 -- (one behind the other there) from pens 5 and 7
 local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 19, SignW = 11.5 }
+
+-- The plants on the lawn (2026-12-25, tools/art/hub_ground.py HubGround<kind>; its `check` and its pictures read this table): kind, degrees
+-- from due south of the pad (east is positive), studs from the pad's middle, turned, size. In groups with calm lawn between them: at the
+-- pens' corner posts, beside the ways to the gates, inside the ring road, beside the stands, along the balustrade. None of them collides or
+-- stands in the launch lane, in a pen's walk or on a training spot, and Performance Mode hides the folder GroundPlants.
+local GREENS: { { any } } = {
+	{ "Bush", -96.8, 82.8, 83, 0.95 },
+	{ "Bush", -72.6, 82.8, 107, 1.05 },
+	{ "Bush", -48.4, 82.8, 132, 0.9 },
+	{ "Bush", -24.2, 82.8, 156, 1.05 },
+	{ "Bush", 0, 82.8, 180, 1 },
+	{ "Bush", 24.2, 82.8, 204, 0.9 },
+	{ "Bush", 48.4, 82.8, 228, 1.05 },
+	{ "Bush", 72.6, 82.8, 253, 0.95 },
+	{ "Bush", 96.8, 82.8, 277, 1 },
+	{ "Tuft", -77.4, 73, 40, 1.1 },
+	{ "Tuft", -53.2, 72.6, 200, 0.95 },
+	{ "Tuft", -29, 73.2, 310, 1.15 },
+	{ "Tuft", 19.4, 73, 120, 1.05 },
+	{ "Tuft", 43.6, 72.6, 20, 1.15 },
+	{ "Tuft", 67.8, 73.2, 250, 0.95 },
+	{ "Tuft", -24.2, 58.6, 75, 1.1 },
+	{ "Tuft", 24.2, 58.6, 285, 1 },
+	{ "Tuft", -72.6, 58.4, 160, 1 },
+	{ "Tuft", 72.6, 58.4, 30, 1.1 },
+	{ "Tuft", 113, 30.6, 95, 1.1 },
+	{ "Tuft", -115.3, 30.4, 215, 1.1 },
+	{ "Bush", 137, 42.4, 0, 1.05 },
+	{ "Bush", -137, 42.4, 0, 1 },
+	{ "Tuft", 122, 58.6, 60, 1 },
+	{ "Bush", -100.7, 66.2, 80, 1 },
+	{ "Bush", 109, 95.4, 0, 1 },
+	{ "Bush", -109, 95.4, 0, 1.05 },
+	{ "Tuft", 104.8, 117.5, 140, 1.1 },
+	{ "Tuft", -104.8, 117.5, 10, 1 },
+}
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
@@ -228,6 +267,25 @@ local function buildCore(ctx: Ctx): Model
 		post(centre.X + f * hx, centre.Z - pz, false)
 	end
 
+	-- 2026-12-25: a low balustrade over the rim behind the pad, in the style of the arcade behind the pens, with a pier round
+	-- every post. Its top is 3.5 over the floor and the flight crosses the edge about 17 over it. One could stand on it and
+	-- jump over the launch side's low guard, so the guards below reach forward to the rim's
+	-- inner face where it stands (no further: the stands keep their 10 studs of free ground behind them).
+	local railed = false
+	for _, sx in { -1, 1 } do
+		local from = 0
+		for _, f in { 0.33 * hx, 0.67 * hx, px } do
+			railed = prop(ctx, "HubGroundRail", CFrame.new(centre.X + sx * (from + f) / 2, top, centre.Z - pz), rimFolder) ~= nil
+			prop(ctx, "HubGroundPier", CFrame.new(centre.X + sx * f, top, centre.Z - pz), rimFolder)
+			from = f
+		end
+		prop(ctx, "HubGroundPier", CFrame.new(centre.X + sx * px, top, northZ + 10), rimFolder)
+		for _, z in { 5.5, 14.5 } do
+			prop(ctx, "HubGroundRailEnd", CFrame.new(centre.X + sx * px, top, northZ + z) * CFrame.Angles(0, math.rad(90), 0), rimFolder)
+		end
+	end
+	prop(ctx, "HubGroundPier", CFrame.new(centre.X, top, centre.Z - pz), rimFolder)
+
 	-- EdgeGuard: invisible walls so players cannot walk or jump off the island (jump apex ~7.2 studs). The -Z side,
 	-- which flights leave over, is only 8 tall so a launch that dips early never clips it (corridor line crosses it about
 	-- 17 studs up).
@@ -244,7 +302,10 @@ local function buildCore(ctx: Ctx): Model
 	for _, sx in { -1, 1 } do
 		wall(centre.X + sx * gx, centre.Z - gz - 0.5, centre.X + sx * gx, centre.Z + gz + 0.5, GUARD_H)
 	end
-	wall(centre.X - gx - 0.5, centre.Z - gz, centre.X + gx + 0.5, centre.Z - gz, GUARD_H_LAUNCH)
+	wall(centre.X - gx - 0.5, centre.Z - gz - (if railed then 0.5 else 0), centre.X + gx + 0.5, if railed then northZ + rimW else centre.Z - gz, GUARD_H_LAUNCH)
+	for _, sx in if railed then { -1, 1 } else {} do
+		wall(centre.X + sx * gx, northZ, centre.X + sx * (px - rimW / 2), northZ + 19, GUARD_H)
+	end
 	wall(centre.X - gx - 0.5, centre.Z + gz, centre.X + gx + 0.5, centre.Z + gz, GUARD_H)
 	-- Day 19 (second pass): the ground behind the pen ring belongs to the island's hills, which do not collide. A guard
 	-- runs round the back of the ring, along every pen's back edge and across the wedge between each pair of neighbours,
@@ -293,6 +354,23 @@ local function buildCore(ctx: Ctx): Model
 		prop(ctx, "PenBack", WC.PlotCFrame(i) * CFrame.new(0, top, plotHalf.Z), model)
 	end
 
+	local plants = Util.Folder("GroundPlants", model)
+	for _, sx in { -1, 1 } do -- the stepped feet of Gate_1's columns (Corridor.luau GATE1_EDGE_INSET); planted toward the plaza, on the east away from the Sky Tree
+		prop(ctx, "HubGroundFoot", CFrame.new(centre.X + sx * 74, top, centre.Z - hz + 9) * CFrame.Angles(0, if sx > 0 then math.rad(90) else 0, 0), model)
+	end
+	for _, g in GREENS do
+		local at = (CFrame.new(padPos) * CFrame.Angles(0, math.rad(g[2]), 0) * CFrame.new(0, 0, g[3])).Position
+		local m = prop(ctx, "HubGround" .. g[1], CFrame.new(at) * CFrame.Angles(0, math.rad(g[4]), 0), plants)
+		if m then
+			m:ScaleTo(m:GetScale() * g[5])
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CastShadow = false
+				end
+			end
+		end
+	end
+
 	-- SpawnLocation at hub.Spawn: neutral, no forcefield, invisible and decal-less; top 0.1 above the floor.
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SpawnLocation"
@@ -334,6 +412,11 @@ local function buildCore(ctx: Ctx): Model
 			end
 		end
 		surround.Parent = model
+		local trees = Util.Asset(ctx, "Props", "HubSurroundTrees") -- 105 copies of five trees
+		if trees then
+			trees:PivotTo(CFrame.new(centre.X, top, centre.Z))
+			trees.Parent = model
+		end
 	end
 	-- Day 2 P6: sculpted cloud meshes (one fused surface, flat base) replace the ball clusters; 3 balls stay as the fallback
 	for i, c in if surround then {} else { { 1.22, -16, 0.2, 22 }, { 1.12, -24, -0.55, 30 }, { 0.58, -20, 1.26, 24 }, { 0.92, -29, 0.92, 30 } } do

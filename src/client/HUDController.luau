@@ -1294,7 +1294,7 @@ function HUDController.Init(ctx)
 			end
 			local banner = playerGui:FindFirstChild("LuckBanner")
 			if banner then
-				banner.Enabled = not on -- one that was up already
+				banner.Enabled = not on and me:GetAttribute("Training") ~= true -- one that was up already
 			end
 			if M.LuckBanner and not on then
 				task.delay(0.35, M.LuckBanner.Wake)
@@ -1376,6 +1376,12 @@ function HUDController.Init(ctx)
 		end
 	end
 	lp:GetAttributeChangedSignal("Training"):Connect(function()
+		local banner = playerGui:FindFirstChild("LuckBanner")
+		if banner and lp:GetAttribute("Training") == true then -- one that was up lay over the upgrade buttons (2026-12-25)
+			banner.Enabled = false
+		elseif banner then
+			banner.Enabled = lp:GetAttribute("FilmShot") == nil and lp:GetAttribute("FilmName") == nil
+		end
 		syncTop()
 		syncColumns()
 		if lastMt then

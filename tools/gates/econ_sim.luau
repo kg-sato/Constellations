@@ -2,7 +2,11 @@
 -- econ_sim (Edit; run it with tools/playtest_sim.py): plays many fake players through the game's own config, odds and
 -- pay rules (clones of ReplicatedStorage.Config and Shared, so the newest source counts and OVERRIDE can change numbers
 -- without touching the place) and returns when each of them reaches every upgrade.
--- The rules below copy FlightServer.land, HubServer.tickPlayer / AwardBreakthroughs and PetGachaServer.rollPets.
+-- The rules below copy FlightServer.land, HubServer.tickPlayer / AwardBreakthroughs and PetGachaServer.OfferLanding.
+-- 2026-12-25 (owner: "record every single piece of progression and a timestamp"): three pets a landing and he takes one, the
+-- starter pet, the playtime gifts, the index money and the films' real lengths are played as well (before, a player here was
+-- poorer than a real one). OPT.diary also returns everything that happened to a player, with its second, and his time by what
+-- he does in each section (tools/progress_log.py); OPT.sessions = minutes a visit, a day apart, the next days included.
 local OPT = OPTIONS -- filled in by playtest_sim.py
 local RS = game:GetService("ReplicatedStorage")
 local old = RS:FindFirstChild("_EconSim")
@@ -25,6 +29,10 @@ do
 	OVERRIDE
 end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
+-- seconds measured in the live game (tools/wake_probe.py, 2026-12-25): the fall up to the pick (whole for the first three
+-- landings), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
+local FILM = { FallWhole = 18, Fall = 8, Pick = 1.5, Quick = 3.1, Pictures = 7.7, Whole = 8.2, Short = 10.8, Takeoff = 3.5, Section = 5.7, Wings = 17.7, -- (the wings: on top of shopSeconds)
+	ShortLength = { Common = 5.5, Uncommon = 5.8, Rare = 6.6, Epic = 7.5, Legendary = 8.2 } }
 C.Luck = Luck
 do
 	LATE
@@ -62,9 +70,18 @@ local function play(seed, skill)
 	local claimedIndex, chest = {}, {}
 	local equipped, income, bestS = nil, 0, 0
 	local log, seen, curve = {}, {}, {}
+	local flights = 0
+	-- the diary: what he does now, his seconds by that in each section, the next round sums of money and income to report
+	local diary, doing, spentBy, nextDust, nextIncome, peak = {}, "hub", {}, 1000, 10, 0
+	-- this visit: its start, its number, the playtime gifts opened; the hours between the visits; his boosts; the tree's fund
+	local visitAt, day, gifts, away, moneyEnd, trainEnd, fund, streakDay = 0, 1, 0, 0, 0, 0, 0, 0
+	local function note(kind, text, data)
+		if OPT.diary then
+			table.insert(diary, { t = math.floor(t * 10) / 10, k = kind, x = text, d = data, day = if day > 1 then day else nil, f = flights, z = math.max(best, 1) })
+		end
+	end
 	local surgeZone, surgeEnd, nextSurge = nil, 0, 30
 	local major, majorEnd, nextMajor = nil, 0, rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
-	local flights, trainWant = 0, 0
 	-- Frostfall (OPT.frost; FrostServer): Boreas' visits, their Snowflakes, and every 300 of them drunk as an Olympus Potion
 	local F, shift, flakes, visit, paid, god = Events.Frost, if OPT.frost then rng:NextInteger(0, Events.Frost.CycleSeconds - 1) else 0, 0, -1, 0, false
 	local function frosty()
@@ -75,6 +92,9 @@ local function play(seed, skill)
 	local function mark(name, kind)
 		if not seen[name] then
 			seen[name] = true
+			if kind == "goal" or kind == "wall" then
+				note(kind, name)
+			end
 			table.insert(log, { name, math.floor(t * 10) / 10, kind, flights })
 		end
 	end
@@ -86,7 +106,7 @@ local function play(seed, skill)
 			Workshop.Cost("WingSize", wing), math.floor(wp) }
 	end
 	local function trainRate()
-		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult
+		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult * (if t < trainEnd then Shop.TrainBoost.Mult else 1)
 	end
 	local function potion(minutes) -- the 2x Luck of the chests and the new sections, as HubServer's addPotion
 		potionEnd = math.max(t, potionEnd) + (minutes or 0) * 60
@@ -110,10 +130,22 @@ local function play(seed, skill)
 			income += list[k]
 		end
 		income *= (1 + pct / 100) * (Shop.LadderValue("Income", levels))
+		while income >= nextIncome do
+			note("income", "", { amount = nextIncome })
+			nextIncome *= 10
+		end
 	end
 	local function pass(dt, training)
 		t += dt
-		dust += income * dt
+		dust += income * dt * (if t < moneyEnd then 2 else 1)
+		peak = math.max(peak, dust)
+		while dust >= nextDust do
+			note("money", "", { amount = nextDust })
+			nextDust *= 10
+		end
+		local z = math.max(best, 1)
+		spentBy[z] = spentBy[z] or {}
+		spentBy[z][doing] = (spentBy[z][doing] or 0) + dt
 		local at = tiers[wing]
 		at[1] += dt
 		if training then
@@ -139,6 +171,7 @@ local function play(seed, skill)
 				end
 			end
 			majorEnd = nextMajor + Events.MajorDurationSeconds
+			note("event", major.Name)
 			nextMajor = majorEnd + rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
 		end
 	end
@@ -147,13 +180,14 @@ local function play(seed, skill)
 		l += (if t < potionEnd then Shop.LuckPotion.LuckAdd else 0) + (if t < majorEnd and major then major.LuckAdd else 0)
 		l += if t < dailyEnd then dailyLuck else 0
 		for _, b in Events.PersonalBoosts do
-			if t >= b.AtSeconds and t < b.AtSeconds + b.DurationSeconds then
+			if t - visitAt >= b.AtSeconds and t - visitAt < b.AtSeconds + b.DurationSeconds then
 				l += b.LuckAdd
 			end
 		end
 		return l
 	end
-	local function add(id, size, mut)
+	local function add(id, size, mut, from, oneIn)
+		note("pet", Pets.ById[id].Name, { rarity = Pets.ById[id].Rarity, size = if size ~= "Normal" then size else nil, mut = if mut ~= "None" then mut else nil, oneIn = oneIn and math.floor(oneIn), new = if index[id] then nil else true, from = from })
 		if not index[id] then
 			index[id] = true
 			mark("new " .. Pets.ById[id].Name, "pet")
@@ -172,6 +206,9 @@ local function play(seed, skill)
 					speedPct += 10
 				end
 				claimedIndex[z] = true
+				local money = Events.IndexReward.Stardust[z] or 0
+				dust += money
+				note("free", "index reward, section " .. z, { money = money })
 			end
 		end
 		local p = { SpeciesId = id, SizeTier = size, MutMod = mut }
@@ -206,6 +243,8 @@ local function play(seed, skill)
 				dust -= nw.Cost
 				wing += 1
 				enter()
+				pass(FILM.Wings * skill.watch)
+				note("wings", nw.Name, { cost = nw.Cost, n = wing })
 				mark("wings " .. wing, "buy")
 				again = true
 			end
@@ -216,6 +255,7 @@ local function play(seed, skill)
 					pass(OPT.menuSeconds)
 					dust -= cost
 					levels[l.Key] = n + 1
+					note("tree", l.Name, { cost = cost, n = n + 1 })
 					mark(l.Key .. " " .. (n + 1), "buy")
 					if l.Key == "Space" then
 						peds = math.min(10, peds + nextValue - value)
@@ -240,6 +280,7 @@ local function play(seed, skill)
 					wp -= cost
 					spent += cost
 					lv[pick] += 1
+					note("training", Workshop.Names[pick], { cost = cost, n = lv[pick] })
 					mark("workshop " .. pick .. " " .. lv[pick], "buy")
 					again = true
 				end
@@ -249,36 +290,111 @@ local function play(seed, skill)
 	local ringP, pickP, cloudP, perfect, miss = skill.ring, skill.pickup, skill.cloud, skill.perfect, skill.miss
 	enter()
 	pass(OPT.joinSeconds)
+	note("visit", "day 1")
 	while t < OPT.minutes * 60 do
+		doing = "hub"
+		-- the next day (OPT.sessions): every boost has run out, the gifts and the visit's boosts start again, and the time away has
+		-- paid (OfflineServer: money, Wing Power and at most TreeLevels of the Sky Tree)
+		if OPT.sessions and t - visitAt >= OPT.sessions * 60 then
+			local R = Events.Rested
+			local gone = math.min(24 * 3600 - OPT.sessions * 60, R.CapSeconds)
+			away += 24 * 3600 - OPT.sessions * 60
+			visitAt, day, gifts, potionEnd, dailyEnd, moneyEnd, trainEnd, surgeEnd, majorEnd = t, day + 1, 0, 0, 0, 0, 0, 0, 0
+			note("visit", "day " .. day)
+			local money, power = math.floor(income * gone * R.Rate), math.floor(trainRate() * gone * R.TrainShare)
+			dust += money
+			wp += power
+			fund += money * R.TreeShare
+			local grown = {}
+			while #grown < R.TreeLevels do
+				local key, cost = nil, math.huge
+				for _, l in Shop.Ladders do
+					local _, _, c = Shop.LadderValue(l.Key, levels)
+					if c and c < cost and not (l.Key == "Space" and peds >= 10) then
+						key, cost = l, c
+					end
+				end
+				if not key or fund < cost then
+					fund = if key then math.min(fund, cost) else 0
+					break
+				end
+				fund -= cost
+				local was = Shop.LadderValue(key.Key, levels)
+				levels[key.Key] = (levels[key.Key] or 0) + 1
+				local is = Shop.LadderValue(key.Key, levels)
+				if key.Key == "Space" then
+					peds = math.min(10, peds + is - was)
+				elseif key.Key == "Bag" then
+					bag = math.max(bag, is)
+				end
+				table.insert(grown, key.Name .. " " .. levels[key.Key])
+			end
+			note("free", "welcome back", { money = money, power = power, tree = table.concat(grown, ", ") })
+			refresh()
+			pass(5)
+		end
 		-- hub: freebies, shopping, training
 		if OPT.freebies then
-			if not seen.daily and flights >= 3 then
-				local d = Events.Daily.Rewards[1]
-				dust += Events.Gift(d, best, 0)
+			if day > streakDay and flights >= 3 then
+				streakDay = day
+				local d = Events.Daily.Rewards[(day - 1) % #Events.Daily.Rewards + 1]
+				local money = Events.Gift(d, best, if day == 1 then 0 else income)
+				dust += money
 				dailyEnd, dailyLuck = t + d.LuckMinutes * 60, d.LuckAdd
 				mark("daily", "free")
-				seen.daily = true
+				note("free", "daily reward " .. d.Day, { money = money, luck = d.LuckAdd, minutes = d.LuckMinutes })
+				if d.PetSpeciesId then
+					add(d.PetSpeciesId, "Normal", "None", "daily reward")
+				end
 				pass(6)
 			end
+			while gifts < #Events.Playtime and t - visitAt >= Events.Playtime[gifts + 1].At * 60 do
+				gifts += 1
+				local g = Events.Playtime[gifts]
+				mark("gift " .. gifts, "free")
+				local money = nil
+				if g.Kind == "Stardust" then
+					money = Events.Gift(g, best, income)
+					dust += money
+				elseif g.Kind == "Potion" then
+					potion(g.Minutes)
+				elseif g.Kind == "Money" then
+					moneyEnd = math.max(t, moneyEnd) + g.Minutes * 60
+				elseif g.Kind == "Train" then
+					trainEnd = math.max(t, trainEnd) + g.Minutes * 60
+				end
+				note("free", "playtime gift " .. gifts .. " (" .. g.At .. " min)", { money = money, what = if g.Kind == "Pet" then g.Rarity .. " pet" elseif money then nil else "2x " .. (if g.Kind == "Potion" then "Luck" elseif g.Kind == "Train" then "Training" else "Money"), minutes = g.Minutes })
+				if g.Kind == "Pet" then
+					add(Events.GiftPet(g, best), "Normal", "None", "playtime gift")
+					refresh()
+				end
+				pass(4)
+			end
 			for key, ch in Events.Chests do
-				if flights >= 4 and t - (chest[key] or -1e9) >= ch.CooldownSeconds then
-					chest[key] = t
-					dust += Events.Gift(ch, best, 0)
+				if flights >= 4 and t + away - (chest[key] or -1e9) >= ch.CooldownSeconds then
+					local money = Events.Gift(ch, best, if chest[key] then income else 0)
+					chest[key] = t + away
+					dust += money
+					note("free", "chest " .. key, { money = money })
 					potion(ch.PotionMinutes)
 					mark("chest " .. key, "free")
 					pass(3)
 				end
 			end
 		end
+		doing = "shop"
 		shopping()
 		-- training: some seconds at the shrine after every flight
 		if skill.train > 0 and flights >= 2 then
+			doing = "train"
 			pass(OPT.shopSeconds)
 			pass(skill.train, true)
 		end
-		pass(OPT.padSeconds)
+		doing = "hub"
+		pass(OPT.padSeconds + FILM.Takeoff * skill.watch)
 		-- flight
 		flights += 1
+		doing = "fly"
 		local frost, claims = frosty(), 0
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
@@ -325,8 +441,12 @@ local function play(seed, skill)
 		local z = Zones.ZoneAt(reach)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z
-		local m = if surge then Events.Surge.StardustMult else 1
+		if surge then
+			note("event", "landed in a Surge")
+		end
+		local m = (if surge then Events.Surge.StardustMult else 1) * (if t < moneyEnd then 2 else 1)
 		dust += math.floor(gain) + math.floor((1 + streak) * Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
+		local record = bestS > 0 and reach > bestS
 		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
 		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
@@ -345,8 +465,12 @@ local function play(seed, skill)
 			end
 			if k >= 2 then
 				mark("section " .. k, "section")
+				note("section", Zones.List[k].Name, { n = k })
 				card = 2.5
 			end
+		end
+		if z > best and flights > 1 then
+			pass(FILM.Section * skill.watch)
 		end
 		best = math.max(best, z)
 		-- pets
@@ -357,6 +481,7 @@ local function play(seed, skill)
 			local v = math.floor((t + shift) / F.CycleSeconds)
 			if v ~= visit then
 				visit, paid = v, 0
+				note("event", "Boreas is here (Frostfall)")
 				flakes += F.Snow.Gift
 			end
 			local n = math.min(F.Snow.PerRun + F.Snow.PerClaim * math.min(claims, F.Snow.MaxClaims), F.Snow.MaxPerVisit - paid)
@@ -365,19 +490,37 @@ local function play(seed, skill)
 		if flakes >= F.Rewards[1].Price then
 			flakes, god = flakes - F.Rewards[1].Price, true
 			mark("potion", "luck")
+			note("event", "drank an Olympus Potion")
 		end
-		local longest = 0
 		local base = Luck.GetZoneTable(z, luck)
-		for i = 1, multi do
+		-- the offer (PetGachaServer.OfferLanding): three rolls, the first landing the starter pet and two plain ones; he sees how
+		-- bright each cloud glows and takes the best `multi` of them (skill.eye = how often he does)
+		local offered, pityNow = {}, pity
+		for i = 1, 3 do
 			local rareTier = Pets.RareTier(z)
-			local want = math.max(if i == 1 then minTier else 0, if pity >= Events.PityMax then rareTier else 0)
+			local want = math.max(if i == 1 then minTier else 0, if pityNow >= Events.PityMax then rareTier else 0)
 			local rates = if want > 1 then Luck.GetZoneTable(z, luck, want) else base
 			if #rates == 0 then
 				rates = base
 			end
 			local r = Luck.Roll(if god then Luck.GodTable(z, F.LuckMult) else rates, rng)
 			god = false
-			local tier = TIER[r.rarity]
+			if flights == 1 then
+				r = if i == 1 then { speciesId = Pets.StarterPet, rarity = Pets.ById[Pets.StarterPet].Rarity } else { speciesId = "SkyChick", rarity = "Common" }
+			end
+			pityNow = if TIER[r.rarity] >= rareTier then 0 else pityNow + 1
+			table.insert(offered, { r = r, tier = TIER[r.rarity], by = rng:NextNumber() })
+		end
+		local sharp = rng:NextNumber() < (skill.eye or 0.85)
+		table.sort(offered, function(a, b)
+			if sharp and a.tier ~= b.tier then
+				return a.tier > b.tier
+			end
+			return a.by < b.by
+		end)
+		local shownPet, shownTier, plain = nil, 0, true
+		for i = 1, multi do
+			local rareTier, r, tier = Pets.RareTier(z), offered[i].r, offered[i].tier
 			if tier >= minTier then
 				minTier = 0
 			end
@@ -400,11 +543,25 @@ local function play(seed, skill)
 				mark("first modifier", "luck")
 				mark("first " .. mut, "luck")
 			end
-			longest = math.max(longest, Pets.Rarities[r.rarity].WakeSeconds)
-			add(r.speciesId, size, mut)
+			local isNew = not index[r.speciesId]
+			if tier > shownTier then
+				local first = true
+				for id in index do
+					first = first and Pets.ById[id].Rarity ~= r.rarity
+				end
+				shownPet, shownTier = { rarity = r.rarity, whole = isNew and (first or tier >= 5) }, tier
+			end
+			plain = plain and not isNew and tier < 4
+			add(r.speciesId, size, mut, nil, n)
 		end
 		refresh()
-		pass(longest * skill.watch + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0) * skill.watch + card + OPT.returnSeconds)
+		doing = "film"
+		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0)
+			elseif shownPet.whole then Pets.Rarities[shownPet.rarity].RevealSeconds + FILM.Whole
+			else (FILM.ShortLength[shownPet.rarity] or 9) + FILM.Short
+		pass(((if flights <= 3 then FILM.FallWhole else FILM.Fall) + film + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
+		doing = "hub"
+		pass(OPT.returnSeconds)
 		local m = math.floor(t / 60)
 		if not curve[m] then
 			curve[m] = { math.floor(income * 10) / 10, math.floor(dust), math.floor(wp), wing, best, flights, math.floor(luck * 100) / 100, math.floor(reach) }
@@ -414,21 +571,25 @@ local function play(seed, skill)
 			lastYield = os.clock()
 		end
 	end
-	return log, curve, tiers
+	return log, curve, tiers, diary, spentBy
 end
 
 local out = {}
 for name, skill in OPT.skills do
 	local runs = {}
 	for k = 1, OPT.players do
-		local log, curve, tiers = play(OPT.seed + k, skill)
+		local log, curve, tiers, diary, spentBy = play(OPT.seed + k, skill)
 		local c = {}
 		for m, v in curve do
 			if m % OPT.curveStep == 0 then
 				c[tostring(m)] = v
 			end
 		end
-		table.insert(runs, { log = log, curve = c, tiers = tiers })
+		local places = {}
+		for z, by in spentBy do
+			places[tostring(z)] = by
+		end
+		table.insert(runs, { log = log, curve = c, tiers = tiers, spent = places, diary = if OPT.diary then diary else nil })
 	end
 	out[name] = runs
 end

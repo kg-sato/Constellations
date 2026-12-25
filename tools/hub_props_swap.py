@@ -83,6 +83,21 @@ for name, c in info.centres do
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f%s", name, part.Size.X, part.Size.Y, part.Size.Z, note))
 end
+if info.places then -- many copies of a few kinds (HubSurroundTrees): { object, x, y, z, yaw in degrees, size }
+	local kinds = {}
+	for n in info.centres do
+		kinds[n] = out:FindFirstChild(n)
+	end
+	for _, p in info.places do
+		local c, s, t = info.centres[p[1]], p[6], kinds[p[1]]:Clone()
+		t.Size *= s
+		t.CFrame = CFrame.new(p[2], p[3], p[4]) * CFrame.Angles(0, math.rad(p[5]), 0) * CFrame.new(c[1] * s, c[2] * s, c[3] * s)
+		t.Parent = out
+	end
+	for _, t in kinds do
+		t:Destroy()
+	end
+end
 out.WorldPivot = CFrame.new()
 out:SetAttribute("Tris", info.tris)
 out:SetAttribute("AssetId", "__AID__")

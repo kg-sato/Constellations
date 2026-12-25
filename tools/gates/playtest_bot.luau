@@ -2,7 +2,8 @@
 -- playtest_bot (Client datamodel, during Play; started by tools/playtest_bot.py): plays the game like a person who does
 -- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
 -- can pay, claims the freebies. Every event goes to ReplicatedStorage.BotLog as one JSON line.
-local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = seconds of training after every third flight (nil: none) }
+local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = seconds of training after every third flight (nil: none), full = he also
+-- opens each window, buys training upgrades, takes index rewards and event goods, and stops when he has every section and every wing }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
 local p = Players.LocalPlayer
@@ -348,7 +349,86 @@ local function flight()
 end
 
 local claimed = { chest = {} }
+local Workshop, Pets, Zones = cfg("WorkshopConfig"), cfg("PetsConfig"), cfg("ZonesConfig")
+local opened = {}
+local function window(name, again) -- OPT.full: the window as a player sees it, the first time he needs it; returns what closes it
+	if not OPT.full or (opened[name] and not again) then
+		return function() end
+	end
+	opened[name] = true
+	p:SetAttribute("QAOpenScreen", name)
+	task.wait(if again then 1.2 else 3)
+	return function()
+		task.wait(1)
+		p:SetAttribute("QAOpenScreen", "")
+		task.wait(0.3)
+	end
+end
+local function extras()
+	-- training upgrades: the cheapest one under the wings' cap, as in econ_sim
+	while true do
+		local pick, cost = nil, math.huge
+		for _, s in Workshop.Stats do
+			local lv = (prof.Workshop or {})[s] or 0
+			local c = if lv < Workshop.Cap(num("WingTier")) then Workshop.Cost(s, lv + 1) else math.huge
+			if c < cost then
+				pick, cost = s, c
+			end
+		end
+		if not pick or num("WingPower") < cost or not act("WorkshopBuy", { Stat = pick }) then
+			break
+		end
+		say("buy", "training " .. pick, { cost = cost })
+		task.wait(0.6)
+	end
+	for _, z in Zones.List do
+		local all = not (prof.ClaimedIndexRewards or {})[tostring(z.Id)]
+		for _, def in Pets.List do
+			if def.Section == z.Id and Pets.NeededForIndexClear(def) and not (prof.UnlockedIndexIds or {})[def.Id] then
+				all = false
+				break
+			end
+		end
+		if all then
+			local close = window("Index", true)
+			if act("ClaimIndexReward", { ZoneId = z.Id }) then
+				say("free", "index reward " .. z.Id)
+			end
+			close()
+		end
+	end
+	local state = Events.FrostState(workspace:GetServerTimeNow())
+	if state.Active and claimed.frost ~= state.Cycle and num("RunsCompleted") >= 3 then
+		claimed.frost = state.Cycle
+		local close = window("Frost", true)
+		act("FrostGift")
+		close()
+	end
+	local good = if claimed.frozen then "Olympus" else "Frozen"
+	if (tonumber(prof.Snowflakes) or 0) >= (if claimed.frozen then 300 else 100) then
+		local close = window("Frost", true)
+		if act("FrostBuy", { Id = good }) then
+			claimed.frozen = true
+			say("buy", "Frostfall: " .. good)
+		end
+		close()
+	end
+	if num("PetCount") >= 2 then
+		window("Pets")()
+	end
+end
+local function free(most) -- OPT.full: he stands in the hub and no film or window is up
+	local s = os.clock()
+	mode = "reveal"
+	while os.clock() - s < most and (attr("DataLoaded") ~= true or attr("IntroPending") == true or attr("ActiveState") ~= "Hub" or attr("FilmName") or (attr("CineState") or "") ~= "") do
+		task.wait(0.1)
+	end
+end
 local function hub()
+	if OPT.full then
+		free(60)
+		extras()
+	end
 	mode = "shop"
 	-- wings
 	while true do
@@ -359,10 +439,14 @@ local function hub()
 		if not walk(World.Hub.WingShop, 9, "the Wing Shop") then
 			break
 		end
-		if act("BuyWing", { Tier = w.Tier }) then
+		local close = window("Wings", true)
+		local ok = act("BuyWing", { Tier = w.Tier })
+		if ok then
 			say("buy", w.Name, { cost = w.Cost })
 			task.wait(1.5)
-		else
+		end
+		close()
+		if not ok then
 			break
 		end
 	end
@@ -373,6 +457,7 @@ local function hub()
 			if not cost or num("Stardust") < cost * (if l.Key == "Bag" then 3 else 1) or (w and cost > w.Cost * 0.6) or not act("BuyLevel", { Key = l.Key }) then
 				break
 			end
+			window("SkyTree")()
 			say("buy", l.Name .. " " .. (level + 1), { cost = cost })
 			prof.Levels[l.Key] = level + 1
 			task.wait(0.3)
@@ -380,9 +465,11 @@ local function hub()
 	end
 	if not claimed.daily and num("RunsCompleted") >= 3 then
 		claimed.daily = true
+		local close = window("Daily")
 		if act("ClaimDaily") then
 			say("free", "daily reward", last.ClaimDaily.info)
 		end
+		close()
 	end
 	if num("RunsCompleted") >= 4 and not claimed.chests then
 		claimed.chests = true
@@ -397,6 +484,7 @@ local function hub()
 	local nextGift = Events.Playtime[(claimed.gifts or 0) + 1]
 	if giftStart > 0 and nextGift and workspace:GetServerTimeNow() - giftStart >= nextGift.At * 60 then
 		claimed.gifts = (claimed.gifts or 0) + 1
+		window("Gifts")()
 		if act("ClaimPlaytime", {}) then
 			for _, g in (last.ClaimPlaytime.info and last.ClaimPlaytime.info.Opened or {}) do
 				claimed.gifts = math.max(claimed.gifts, g.Index)
@@ -438,8 +526,27 @@ end
 
 task.spawn(function()
 	local ok, err = xpcall(function()
-		while os.clock() - t0 < OPT.minutes * 60 do
+		if OPT.full then -- the opening's flight starts itself; at its end he picks a pet
+			local s = os.clock()
+			while num("RunsCompleted") < 1 and os.clock() - s < 200 do
+				local state = attr("ActiveState")
+				if state and state ~= "Hub" and state ~= "Flying" and not attr("AutoTest") then
+					p:SetAttribute("AutoTest", "pick")
+				end
+				task.wait(0.2)
+			end
+			while attr("ActiveState") ~= "Hub" and os.clock() - s < 200 do
+				task.wait(0.2)
+			end
+			p:SetAttribute("AutoTest", nil)
+			free(60)
+		end
+		while os.clock() - t0 < OPT.minutes * 60 and not (OPT.full and num("BestZone") >= #Zones.List and num("WingTier") >= #Wings.List) do
 			hub()
+			if OPT.full then -- a gift's film starts a moment after its window
+				task.wait(0.8)
+				free(100)
+			end
 			if OPT.train and num("RunsCompleted") % 3 == 2 then
 				train()
 			end
@@ -456,5 +563,8 @@ task.spawn(function()
 		c:Disconnect()
 	end
 	say("end", "done", spent)
+	local done = Instance.new("BoolValue")
+	done.Name = "Done"
+	done.Parent = book
 end)
 return "BOT started"

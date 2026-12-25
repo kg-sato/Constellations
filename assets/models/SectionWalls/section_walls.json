@@ -8,8 +8,8 @@
    330.0,
    70.0
   ],
-  "tris": 2722,
-  "tris_main": 2722,
+  "tris": 5778,
+  "tris_main": 5778,
   "tris_glow": 0,
   "objects": [
    "ValleyCliff"
@@ -28,7 +28,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.594
+  "corridor_cover": 0.769
  },
  "CumulusWall": {
   "name": "CumulusWall",
@@ -39,8 +39,8 @@
    320.253,
    75.0
   ],
-  "tris": 2942,
-  "tris_main": 1994,
+  "tris": 5320,
+  "tris_main": 4372,
   "tris_glow": 948,
   "objects": [
    "CumulusWall",
@@ -69,7 +69,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.496
+  "corridor_cover": 0.838
  },
  "StormWall": {
   "name": "StormWall",
@@ -77,20 +77,20 @@
   "zone": "Thunder Spire",
   "size": [
    260.0,
-   290.752,
+   290.0,
    80.0
   ],
-  "tris": 1870,
-  "tris_main": 1282,
-  "tris_glow": 588,
+  "tris": 8300,
+  "tris_main": 7916,
+  "tris_glow": 384,
   "objects": [
    "StormWall",
    "StormWallGlow"
   ],
   "glow_color": [
    60,
-   230,
-   255
+   190,
+   215
   ],
   "files": {
    "glb": "StormWall.glb",
@@ -99,18 +99,18 @@
   "centres": {
    "StormWall": [
     -0.0,
-    -0.376,
+    0.0,
     0.0
    ],
    "StormWallGlow": [
-    -15.2939,
-    19.4304,
-    -12.5
+    -5.9872,
+    30.8744,
+    -0.375
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.526
+  "corridor_cover": 0.819
  },
  "OrbitHull": {
   "name": "OrbitHull",
@@ -151,7 +151,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.53
+  "corridor_cover": 0.794
  },
  "CraterRim": {
   "name": "CraterRim",
@@ -159,20 +159,20 @@
   "zone": "Lunar Crater",
   "size": [
    260.0,
-   266.741,
-   80.0
+   266.396,
+   75.0
   ],
-  "tris": 1712,
-  "tris_main": 766,
-  "tris_glow": 946,
+  "tris": 7774,
+  "tris_main": 7730,
+  "tris_glow": 44,
   "objects": [
    "CraterRim",
    "CraterRimGlow"
   ],
   "glow_color": [
-   140,
-   220,
-   255
+   120,
+   165,
+   185
   ],
   "files": {
    "glb": "CraterRim.glb",
@@ -181,18 +181,18 @@
   "centres": {
    "CraterRim": [
     -0.0,
-    -3.3707,
+    0.0,
     0.0
    ],
    "CraterRimGlow": [
-    -1.2242,
-    32.6078,
-    7.9952
+    -28.1105,
+    45.6868,
+    16.4152
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.456
+  "corridor_cover": 0.85
  },
  "NebulaCrag": {
   "name": "NebulaCrag",
@@ -203,9 +203,9 @@
    311.297,
    72.44
   ],
-  "tris": 3408,
-  "tris_main": 2812,
-  "tris_glow": 596,
+  "tris": 6502,
+  "tris_main": 5954,
+  "tris_glow": 548,
   "objects": [
    "NebulaCrag",
    "NebulaCragGlow"
@@ -233,7 +233,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.505
+  "corridor_cover": 0.806
  },
  "MagmaCliff": {
   "name": "MagmaCliff",
@@ -241,19 +241,19 @@
   "zone": "Mars Magma Core",
   "size": [
    260.0,
-   305.139,
+   305.0,
    80.0
   ],
-  "tris": 2806,
-  "tris_main": 1996,
-  "tris_glow": 810,
+  "tris": 7366,
+  "tris_main": 7072,
+  "tris_glow": 294,
   "objects": [
    "MagmaCliff",
    "MagmaCliffGlow"
   ],
   "glow_color": [
-   255,
-   120,
+   220,
+   95,
    40
   ],
   "files": {
@@ -267,35 +267,35 @@
     0.0
    ],
    "MagmaCliffGlow": [
-    -2.5,
-    7.8359,
-    0.0
+    -6.25,
+    -7.5,
+    2.5
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.574
+  "corridor_cover": 0.837
  },
  "GlacierRing": {
   "name": "GlacierRing",
   "section": 8,
   "zone": "Saturnian Ice Rings",
   "size": [
-   261.717,
-   287.64,
+   260.0,
+   287.363,
    80.0
   ],
-  "tris": 2868,
-  "tris_main": 1888,
-  "tris_glow": 980,
+  "tris": 8828,
+  "tris_main": 8774,
+  "tris_glow": 54,
   "objects": [
    "GlacierRing",
    "GlacierRingGlow"
   ],
   "glow_color": [
    120,
-   225,
-   255
+   180,
+   200
   ],
   "files": {
    "glb": "GlacierRing.glb",
@@ -303,19 +303,19 @@
   },
   "centres": {
    "GlacierRing": [
-    -0.8585,
-    -18.8197,
+    -0.0,
+    0.0,
     0.0
    ],
    "GlacierRingGlow": [
-    1.6585,
-    0.0,
-    -4.1982
+    8.75,
+    -48.3517,
+    -14.6626
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.522
+  "corridor_cover": 0.808
  },
  "MothershipHull": {
   "name": "MothershipHull",
@@ -323,20 +323,20 @@
   "zone": "Cyber Mothership",
   "size": [
    260.0,
-   345.358,
+   345.0,
    70.0
   ],
-  "tris": 2382,
-  "tris_main": 1384,
-  "tris_glow": 998,
+  "tris": 8164,
+  "tris_main": 7918,
+  "tris_glow": 246,
   "objects": [
    "MothershipHull",
    "MothershipHullGlow"
   ],
   "glow_color": [
-   90,
-   255,
-   150
+   95,
+   190,
+   115
   ],
   "files": {
    "glb": "MothershipHull.glb",
@@ -345,18 +345,18 @@
   "centres": {
    "MothershipHull": [
     -0.0,
-    -3.0,
+    -2.5,
     0.0
    ],
    "MothershipHullGlow": [
-    -0.0,
-    10.0,
-    0.0
+    1.25,
+    6.25,
+    -7.5
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.534
+  "corridor_cover": 0.853
  },
  "AccretionWall": {
   "name": "AccretionWall",
@@ -367,17 +367,17 @@
    280.0,
    80.0
   ],
-  "tris": 3910,
-  "tris_main": 2866,
-  "tris_glow": 1044,
+  "tris": 7240,
+  "tris_main": 7044,
+  "tris_glow": 196,
   "objects": [
    "AccretionWall",
    "AccretionWallGlow"
   ],
   "glow_color": [
-   255,
-   170,
-   70
+   230,
+   120,
+   60
   ],
   "files": {
    "glb": "AccretionWall.glb",
@@ -390,14 +390,14 @@
     0.0
    ],
    "AccretionWallGlow": [
-    -0.0,
-    10.0,
-    -10.0
+    5.0,
+    3.75,
+    -10.75
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.566
+  "corridor_cover": 0.861
  },
  "OlympusCliff": {
   "name": "OlympusCliff",
@@ -438,28 +438,28 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.511
+  "corridor_cover": 0.865
  },
  "PantheonColonnade": {
   "name": "PantheonColonnade",
   "section": 12,
   "zone": "Astral Pantheon",
   "size": [
-   261.5,
+   260.0,
    300.0,
    80.0
   ],
-  "tris": 3192,
-  "tris_main": 2032,
-  "tris_glow": 1160,
+  "tris": 8930,
+  "tris_main": 8350,
+  "tris_glow": 580,
   "objects": [
    "PantheonColonnade",
    "PantheonColonnadeGlow"
   ],
   "glow_color": [
-   226,
-   250,
-   255
+   170,
+   150,
+   135
   ],
   "files": {
    "glb": "PantheonColonnade.glb",
@@ -467,19 +467,19 @@
   },
   "centres": {
    "PantheonColonnade": [
-    -0.75,
+    -0.0,
     0.0,
     0.0
    ],
    "PantheonColonnadeGlow": [
-    -0.0,
-    -5.0,
-    -5.0
+    -8.75,
+    -8.75,
+    -4.42
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.585
+  "corridor_cover": 0.831
  },
  "DuneCanyon": {
   "name": "DuneCanyon",
@@ -490,8 +490,8 @@
    305.11,
    80.0
   ],
-  "tris": 2294,
-  "tris_main": 2276,
+  "tris": 5618,
+  "tris_main": 5600,
   "tris_glow": 18,
   "objects": [
    "DuneCanyon",
@@ -520,7 +520,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.581
+  "corridor_cover": 0.834
  },
  "TrunkWall": {
   "name": "TrunkWall",
@@ -561,7 +561,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.602
+  "corridor_cover": 0.846
  },
  "ReefWall": {
   "name": "ReefWall",
@@ -602,7 +602,7 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.527
+  "corridor_cover": 0.811
  },
  "RadiantWall": {
   "name": "RadiantWall",
@@ -643,6 +643,6 @@
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.507
+  "corridor_cover": 0.777
  }
 }

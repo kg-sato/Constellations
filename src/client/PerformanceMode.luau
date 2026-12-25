@@ -122,7 +122,7 @@ local function take(inst: Instance)
 	elseif inst:IsA("ParticleEmitter") then
 		hold(inst, "Rate", fewer)
 	elseif inst:IsA("BasePart") then
-		if inst.Name == "GlowShell" then
+		if inst.Name == "GlowShell" or inst:FindFirstAncestor("GroundPlants") then
 			hold(inst, "LocalTransparencyModifier", unseen)
 		elseif inst:FindFirstAncestor("FloatingDecor") then
 			local s, eye = inst.Size, eyeNow()

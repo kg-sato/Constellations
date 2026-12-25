@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Constellation: how a player moves through the game</title>
+<!-- filled in by tools/progress_log.py -->
+<style>
+:root{color-scheme:light;--page:#f4f5f8;--card:#fff;--ink:#191919;--soft:#666;--line:#e3e4e9;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--bad:#c62f30;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111214;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#2f3034;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--bad:#ff8a86;--badbg:#3a1d1d}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 80px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}h2{font-size:18px;margin:0 0 2px}p{margin:0 0 12px;color:var(--soft);max-width:72ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}button small{opacity:.7;margin-left:6px}button:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.tile b{display:block;font-size:24px;line-height:1.2}.tile span{color:var(--soft);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--soft);margin:0 0 10px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bar{display:grid;grid-template-columns:172px 1fr 128px;gap:10px;align-items:center;padding:4px 0;font-size:14px}.bar .t{display:flex;gap:2px;height:18px}.bar .t div{height:100%;min-width:1px}.bar .t div:last-child{border-radius:0 4px 4px 0}
+.bar .n{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.wall{background:var(--badbg);border-radius:8px;padding:9px 12px;margin-top:8px;font-size:14px}.wall b{color:var(--bad)}
+.lanes{overflow-x:auto}svg{display:block}svg text{fill:var(--soft);font-size:12px}svg .g{stroke:var(--line)}
+.scroll{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:8px;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--card);color:var(--soft);font-weight:600;font-size:13px}td.r{font-variant-numeric:tabular-nums;white-space:nowrap}tr.big td{font-weight:600}tr.gap td{background:var(--badbg);color:var(--bad);font-weight:600}
+video{display:block;width:100%;max-height:70vh;background:#000;border-radius:8px}#clips{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;max-height:330px;overflow:auto}
+#clips button{width:100%;text-align:left;border-radius:8px;display:flex;gap:10px}#clips time,#clips small{font-variant-numeric:tabular-nums;color:inherit;opacity:.7;flex:none}#clips span{flex:1}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 10px;border-radius:8px;font-size:13px;max-width:300px;display:none;z-index:9}
+@media(max-width:640px){.bar{grid-template-columns:96px 1fr 84px;font-size:13px}}
+</style></head><body><main>
+<h1>How a player moves through the game</h1><p id="lead"></p><div class="row" id="pick" role="group" aria-label="Recording"></div>
+<section><div class="tiles" id="tiles"></div></section>
+<section id="watch" hidden><h2>Watch the important moments</h2><p id="clipsay"></p><video id="film" controls playsinline preload="none"></video><ol id="clips"></ol></section>
+<section><h2>Where players get stuck</h2><p id="wallsay"></p><div id="walls"></div></section>
+<section><h2>Time in each section, and what it is spent on</h2><p>The average minutes a player spends while this is the farthest section. On the right: flights until the next section, for the player in the middle.</p><div class="key" id="key"></div><div id="bars"></div></section>
+<section><h2>When everything comes</h2><p>One player, the one in the middle of the group. Point at a mark to read it.</p><div class="lanes" id="lanes"></div></section>
+<section><h2>Every step, with its time</h2><p>The same player. Red rows are waits of 4 minutes or more without anything new to buy or reach.</p><div class="row" id="kinds" role="group" aria-label="What to show"></div><div class="scroll" id="steps" tabindex="0"></div></section>
+<section><h2>When sections and wings come</h2><p>For the whole group: the player in the middle, the fastest and the slowest.</p><div class="scroll" id="first" tabindex="0"></div></section>
+</main><div id="tip"></div><script>
+const D=/*DATA*/null,$=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r}
+const span=s=>s<90?Math.round(s)+' s':s<5400?(s/60).toFixed(s<600?1:0)+' min':(s/3600).toFixed(1)+' h'
+const num=n=>{const u=['','K','M','B','T','Qa','Qi'];let i=0;while(n>=1000&&i<6){n/=1000;i++}return (n>=100||i==0?Math.round(n):+n.toFixed(1))+u[i]}
+const PART=[['fly','Flying','--s1'],['film','Films and picking a pet','--s2'],['train','Training','--s3'],['shop','Buying','--s4'],['hub','Walking and waiting in the hub','--s5']]
+const KIND=[['section','Sections'],['wings','Wings'],['tree','Sky Tree'],['training','Training upgrades'],['pet','Pets'],['money','Money'],['free','Gifts and rewards'],['event','Events'],['goal','Index']]
+const MORE={income:'money',visit:'free',wall:'goal',refused:'event'},RARE=['Legendary','Mythic','Sacred','Divine','Celestial','Eternal','Cosmic','Supreme','Secret']
+const say=([t,k,x,d])=>k=='section'?`Section ${d.n}: ${x}`:k=='wings'?`${x} (wings ${d.n}, ${num(d.cost)})`:k=='tree'||k=='training'?`${x} ${d.n}${d.cost?` (${num(d.cost)}${k=='training'?' Wing Power':''})`:''}`
+:k=='pet'?`${d.new?'NEW ':''}${d.mut&&d.mut!='None'?d.mut+' ':''}${d.size&&d.size!='Normal'?d.size+' ':''}${x}, ${d.rarity}${d.oneIn?`, 1 in ${num(d.oneIn)}`:''}${d.from?`, from the ${d.from}`:''}`
+:k=='money'?`${num(d.amount)} money at once`:k=='income'?`Pets earn ${num(d.amount)} a second`:k=='free'?`${x[0].toUpperCase()+x.slice(1)}${d.money?`: ${num(d.money)} money`:''}${d.what?`: ${d.what}`:''}${d.minutes?` for ${d.minutes} min`:''}${d.power?`, ${num(d.power)} Wing Power`:''}${d.tree?`, Sky Tree: ${d.tree}`:''}`:x
+let S,off=new Set
+const tip=(e,x)=>{const t=$('tip');t.textContent=x;t.style.display='block';t.style.left=Math.min(innerWidth-t.offsetWidth-8,e.clientX+14)+'px';t.style.top=Math.min(innerHeight-t.offsetHeight-8,e.clientY+14)+'px'},hide=()=>$('tip').style.display='none'
+const hover=(e,x)=>{e.addEventListener('pointermove',v=>tip(v,x));e.addEventListener('pointerleave',hide)}
+function table(heads,rows){const t=el('table'),h=t.createTHead().insertRow();heads.forEach(x=>h.append(el('th','',x)));const b=t.createTBody();rows.forEach(r=>{const tr=b.insertRow();tr.className=r.c||'';r.v.forEach((x,i)=>tr.append(el('td',i==0||r.v.length-i<=(r.n||0)?'r':'',x)))});return t}
+function steps(){const L=S.run.log.filter(e=>!off.has(MORE[e[1]]||e[1])).map(e=>({t:e[0],c:e[1]=='section'||e[1]=='wings'||e[1]=='pet'&&RARE.includes(e[3].rarity)&&e[3].new?'big':'',v:[clock(e[0]),(KIND.find(k=>k[0]==(MORE[e[1]]||e[1]))||[0,e[1]])[1],say(e),e[4],e[5]],n:2}))
+S.run.walls.forEach(w=>L.push({t:w.t+.01,c:'gap',v:[clock(w.t),'Wait',`Nothing new for ${span(w.len)}, until ${w.b}`,w.z||'',''],n:2}));L.sort((a,b)=>a.t-b.t);$('steps').replaceChildren(table(['Time','What','Step','Section','Flights'],L))}
+function lanes(){const W=1040,X0=130,R=24,H=26,ns='http://www.w3.org/2000/svg',mk=(t,a,x)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+const g=mk('svg',{width:W,height:KIND.length*H+34,role:'img','aria-label':'Marks for every step along the time played'}),x=t=>X0+(W-X0-R)*t/S.run.end,step=[300,600,900,1800,3600,7200].find(s=>S.run.end/s<=10)||14400
+for(let t=0;t<=S.run.end;t+=step){g.append(mk('line',{class:'g',x1:x(t),x2:x(t),y1:4,y2:KIND.length*H+8}),mk('text',{x:x(t),y:KIND.length*H+26,'text-anchor':'middle'},clock(t)))}
+S.run.walls.forEach(w=>{const r=mk('rect',{x:x(w.t),y:4,width:Math.max(2,x(w.t+w.len)-x(w.t)),height:KIND.length*H+4,style:'fill:var(--badbg)'});hover(r,`Nothing new for ${span(w.len)}: from ${w.a} to ${w.b}`);g.append(r)})
+KIND.forEach(([k,n],i)=>{const y=i*H+20;g.append(mk('text',{x:0,y:y+4},n));S.run.log.filter(e=>(MORE[e[1]]||e[1])==k).forEach(e=>{const top=k!='pet'||RARE.includes(e[3].rarity)||e[3].new,c=mk('circle',{cx:x(e[0]),cy:y,r:top?5:3,style:`fill:var(--s1);stroke:var(--card);stroke-width:1.5;opacity:${top?1:.45}`});hover(c,`${clock(e[0])}  ${say(e)}`);g.append(c)})});$('lanes').replaceChildren(g)}
+function show(s){S=s;[...$('pick').children].forEach((b,i)=>b.setAttribute('aria-pressed',D.sets[i]==s));const m=s.sum,z=Object.keys(m.parts).map(Number).sort((a,b)=>a-b)
+$('lead').textContent=m.players>1?`${m.players} simulated players (${s.of}) who play by the game's own prices, odds and rules. No real person has played yet, so read the times as a good estimate.`:`One recording, ${s.of}.`
+const far=Math.max(...z),long=s.run.walls.reduce((a,w)=>Math.max(a,w.len),0),fl=s.run.log.length?s.run.log[s.run.log.length-1][5]:0
+$('tiles').replaceChildren(...[[`Section ${s.run.last}`,'the farthest one reached'],[clock(s.run.end),'time played'],[fl,'flights'],[s.run.log.filter(e=>e[1]=='pet').length,'pets'],[s.run.walls.length,'waits of 4 minutes or more'],[long?span(long):'none','the longest wait']].map(([a,b])=>{const t=el('div','tile');t.append(el('b','',a),el('span','',b));return t}))
+const W=m.walls.filter(w=>m.players==1||w.share>=.25);$('wallsay').textContent=W.length?'Waits of 4 minutes or more in which there is no new section, wings, upgrade or finished index.':'No wait of 4 minutes or more for a quarter of the players or more.'
+$('walls').replaceChildren(...W.map(w=>{const d=el('div','wall'),b=el('b','',`Section ${w.z}, ${D.zones[w.z-1]||''}: ${span(w.len)}`);d.append(b,` ${m.players>1?`for ${Math.round(w.share*100)}% of the players, `:''}around ${clock(w.t)}, for example from ${w.a} to ${w.b}.`);return d}))
+$('key').replaceChildren(...PART.map(([k,n,c])=>{const a=el('span'),i=el('i');i.style.background=`var(${c})`;a.append(i,n);return a}))
+const C=s.run.clips||[],film=$('film');$('watch').hidden=!C.length;film.pause();film.removeAttribute('src')
+$('clipsay').textContent=`${C.length} clips of one whole playthrough, 60 pictures a second, without sound. The next one starts by itself.`
+const play=(i,go)=>{if(!C[i])return;film.src=C[i].file;[...$('clips').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',k==i));film.onended=()=>play(i+1,true);if(go)film.play()}
+$('clips').replaceChildren(...C.map((c,i)=>{const l=el('li'),b=el('button');b.append(el('time','',clock(c.t)),el('span','',c.title),el('small','',Math.round(c.len)+' s'));b.onclick=()=>play(i,true);l.append(b);return l}));play(0,false)
+const tot=n=>PART.reduce((a,[k])=>a+(m.parts[n][k]||0),0),sorted=z.map(tot).sort((a,b)=>b-a),max=sorted[0]>3*(sorted[1]||0)&&sorted[1]?sorted[1]*1.4:sorted[0]
+$('bars').replaceChildren(...z.map(n=>{const r=el('div','bar'),t=el('div','t');r.append(el('span','',`${n}. ${D.zones[n-1]||''}`));PART.forEach(([k,x,c])=>{const v=m.parts[n][k]||0;if(v<1)return;const d=el('div');d.style.cssText=`width:${v/Math.max(max,tot(n))*100}%;background:var(${c})`;hover(d,`${x}: ${span(v)} (${Math.round(v/tot(n)*100)}%)`);t.append(d)});r.append(t,el('span','n',`${span(tot(n))}${m.zones[n]?`, ${m.zones[n].f} flight${m.zones[n].f==1?'':'s'}`:tot(n)>max?' (bar cut)':''}`));return r}))
+$('first').replaceChildren(table(['Time','Step','Day','Flights','Fastest','Slowest','Players'],m.first.map(r=>({v:[clock(r.t),r.k=='section'?`Section ${r.n}: ${r.x}`:`${r.x} (wings ${r.n})`,r.day,r.f,clock(r.lo),clock(r.hi),Math.round(r.share*100)+'%'],n:5,c:r.k=='section'?'big':''}))));lanes();steps()}
+D.sets.forEach(s=>{const b=el('button','',s.name);b.append(el('small','',s.of));b.onclick=()=>show(s);$('pick').append(b)})
+KIND.forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',true);b.onclick=()=>{off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k));steps()};$('kinds').append(b)})
+show(D.sets[Math.min(1,D.sets.length-1)])
+</script></body></html>

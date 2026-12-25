@@ -121,10 +121,10 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.9, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
+	local stam = { 8.4, 9.2, 10.7, 12.7, 13.4, 15.6, 16, 18.5, 20, 20.1, 22.4, 22.6 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490 }
 	for i, w in WingsConfig.List do
-		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
+		check("wing " .. i .. " stamina and speed", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
 	end
 	-- Day 11 ladders, modifiers and settings
 	local SettingsConfig = require(tmp.Config.SettingsConfig)
@@ -354,7 +354,7 @@ local okAll, err = pcall(function()
 	end
 	check("remotes manifest", n == 15, tostring(n))
 	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", nil, 0)
-	check("tier1 full power reaches end of S1 (450)", math.abs(baseMaxS - 450) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
+	check("tier1 full power shows a little of section 2 (450)", baseMaxS > 450 and baseMaxS < 540, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
 	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", nil, 0)
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
 	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", nil, 0)

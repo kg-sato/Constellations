@@ -8,10 +8,12 @@ Writes qa/day4_coverage/<tag>_<dev>/z<zone>_<a|b>_scene.png, _sky.png, sheet.jpg
 import json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
+ARGS, sys.argv = sys.argv[1:], sys.argv[:1]  # film_sheet reads its own arguments at import
+from film_sheet import SAVE, seed  # noqa: E402
 from PIL import Image, ImageChops
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-args = sys.argv[1:]
+args = ARGS
 TAG = args[0] if args else "run"
 opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
 DEV = opts.get("dev", "pc_16x9")
@@ -63,6 +65,16 @@ p.ReplicationFocus = f
 pcall(function() p:RequestStreamAroundAsync(at, 6) end)
 return 'focus'"""
 
+# until the section's things have streamed in: their number stands still for a second (15 s at most)
+LOADED = LP + """
+local s, n, at = os.clock(), -1, os.clock()
+while os.clock() - s < 15 and os.clock() - at < 1 do
+	local k = #workspace.SkyCorridor:GetDescendants()
+	if k ~= n or k < 50 then n, at = k, os.clock() end
+	task.wait(0.1)
+end
+return string.format('%d things after %.1f s', n, os.clock() - s)"""
+
 
 def shot(name):
     os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
@@ -76,6 +88,7 @@ def main():
                                   "return game:GetService('HttpService'):JSONEncode(o)", "Edit").strip().splitlines()[-1])
     label, dev, w, h = [d for d in ui_sweep.DEVICES if d[0] == DEV][0]
     print("device", ui_sweep.set_device(dev, w, h, "Edit").strip()[-14:])
+    seed(SAVE)  # an old save: a new player's opening film would fly through the pictures
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
     rep = {}
     try:
@@ -92,6 +105,8 @@ def main():
             for tag, frac in (("a", 0.3), ("b", 0.72)):
                 s = round(lo + (s1 - lo) * frac)
                 studio.run(FOCUS.replace("__S__", str(s)), "Server")
+                studio.run(VIEW.replace("__ZONE__", str(zid)).replace("__S__", str(s)).replace("__SKY__", "false"), "Client")
+                print(studio.run(LOADED, "Client").strip()[-40:], flush=True)
                 for sky in (False, True):
                     studio.run(VIEW.replace("__ZONE__", str(zid)).replace("__S__", str(s)).replace("__SKY__", "true" if sky else "false"), "Client")
                     time.sleep(0.8)
@@ -110,6 +125,7 @@ def main():
                 print(f"zone {zid} {tag} s={s} scenery {cover * 100:.1f}%", flush=True)
     finally:
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+        seed(None)
         time.sleep(2)
         print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
                                    'task.wait(1) return tostring(s:GetResolutionAsync())', "Edit").strip()[-12:])

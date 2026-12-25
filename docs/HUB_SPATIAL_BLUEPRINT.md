@@ -140,3 +140,16 @@ Owner on the canvas (hub v4 overview): "Remove the small grey path to the launch
 - "Have the pen upgrade alongside your wing teleporter / trainer": the round pad beside a training gate sells the next level of
   Pen Income, and the fence grows with it (`WorldConfig.PenLooks`; every look has the same size and openings, so nothing here moves).
 - The plan `qa/hub_blueprint.png` shows the gardens and the wall; all 7 checks pass.
+
+## 4f. 2026-12-25: more detail around the plaza
+
+The owner: "make is so that the areas around the cutscenes / detail of the map and quality checking of them is much higher". Nothing on the
+plaza moved; all 7 checks pass.
+- A low stone railing behind the launch pad, with a pier at each end and an opening as wide as the flight way (`HubGroundRail`,
+  `HubGroundRailEnd`, `HubGroundPier`), and stepped feet under the two big columns (`HubGroundFoot`).
+- 29 groups of flowers, tufts and bushes at the edges, never on the ways between pens, pad and shops (`GREENS` in `Hub.luau`, folder
+  GroundPlants, no collision; Performance Mode hides them). Models: `tools/art/hub_ground.py`.
+- The land around the plaza is new: terraces with grass edges, waterfalls, a temple, columns, a statue and 105 trees of five kinds
+  (`tools/art/hub_surround.py`, `HubSurround` and `HubSurroundTrees`; 118 parts, 136,000 triangles).
+- `tools/art/hub_ground.py` can also make stone paths. They are not in the game: the owner took the path to the launch out on Day 20 (4d).
+- Check after every change: `tools/map_check.py meshes` and `place` (faces that flicker, things that hang in the air).

@@ -1,0 +1,224 @@
+{
+ "HubGroundRail": {
+  "objects": [
+   "HubGroundRail"
+  ],
+  "tris": 2134,
+  "tris_per_object": {
+   "HubGroundRail": 2134
+  },
+  "centres": {
+   "HubGroundRail": [
+    0.0,
+    1.74,
+    0.0
+   ]
+  },
+  "stud": {
+   "HubGroundRail": false
+  },
+  "size": [
+   40.46,
+   3.62,
+   3.3
+  ],
+  "bbox_min": [
+   -20.23,
+   -0.07,
+   -1.65
+  ],
+  "bbox_max": [
+   20.23,
+   3.55,
+   1.65
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ },
+ "HubGroundRailEnd": {
+  "objects": [
+   "HubGroundRailEnd"
+  ],
+  "tris": 594,
+  "tris_per_object": {
+   "HubGroundRailEnd": 594
+  },
+  "centres": {
+   "HubGroundRailEnd": [
+    0.0,
+    1.57,
+    0.0
+   ]
+  },
+  "stud": {
+   "HubGroundRailEnd": false
+  },
+  "size": [
+   9.06,
+   3.28,
+   2.75
+  ],
+  "bbox_min": [
+   -4.53,
+   -0.07,
+   -1.375
+  ],
+  "bbox_max": [
+   4.53,
+   3.21,
+   1.375
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ },
+ "HubGroundPier": {
+  "objects": [
+   "HubGroundPier"
+  ],
+  "tris": 128,
+  "tris_per_object": {
+   "HubGroundPier": 128
+  },
+  "centres": {
+   "HubGroundPier": [
+    0.0,
+    1.74,
+    0.0
+   ]
+  },
+  "stud": {
+   "HubGroundPier": false
+  },
+  "size": [
+   3.3,
+   3.62,
+   3.3
+  ],
+  "bbox_min": [
+   -1.65,
+   -0.07,
+   -1.65
+  ],
+  "bbox_max": [
+   1.65,
+   3.55,
+   1.65
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ },
+ "HubGroundFoot": {
+  "objects": [
+   "HubGroundFoot"
+  ],
+  "tris": 1089,
+  "tris_per_object": {
+   "HubGroundFoot": 1089
+  },
+  "centres": {
+   "HubGroundFoot": [
+    -0.0114,
+    0.743,
+    0.1884
+   ]
+  },
+  "stud": {
+   "HubGroundFoot": false
+  },
+  "size": [
+   15.325,
+   1.626,
+   14.6768
+  ],
+  "bbox_min": [
+   -7.6739,
+   -0.07,
+   -7.15
+  ],
+  "bbox_max": [
+   7.6511,
+   1.556,
+   7.5268
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ },
+ "HubGroundBush": {
+  "objects": [
+   "HubGroundBush"
+  ],
+  "tris": 417,
+  "tris_per_object": {
+   "HubGroundBush": 417
+  },
+  "centres": {
+   "HubGroundBush": [
+    -0.0174,
+    0.8128,
+    0.3433
+   ]
+  },
+  "stud": {
+   "HubGroundBush": false
+  },
+  "size": [
+   4.5247,
+   1.9811,
+   2.8142
+  ],
+  "bbox_min": [
+   -2.2798,
+   -0.1777,
+   -1.0638
+  ],
+  "bbox_max": [
+   2.2449,
+   1.8034,
+   1.7503
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ },
+ "HubGroundTuft": {
+  "objects": [
+   "HubGroundTuft"
+  ],
+  "tris": 413,
+  "tris_per_object": {
+   "HubGroundTuft": 413
+  },
+  "centres": {
+   "HubGroundTuft": [
+    -0.116,
+    0.6948,
+    -0.1894
+   ]
+  },
+  "stud": {
+   "HubGroundTuft": false
+  },
+  "size": [
+   3.7995,
+   1.4896,
+   2.4671
+  ],
+  "bbox_min": [
+   -2.0158,
+   -0.05,
+   -1.4229
+  ],
+  "bbox_max": [
+   1.7837,
+   1.4396,
+   1.0441
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground",
+  "uv": "none (vertex colours, light baked in)"
+ }
+}
