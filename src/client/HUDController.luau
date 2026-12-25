@@ -249,7 +249,7 @@ local function updateRested()
 	local lp = Players.LocalPlayer -- AwaySeconds: standing still in the lobby counts too (2026-12-23)
 	local secs = math.max(tonumber(lp:GetAttribute("RestedSeconds")) or 0, tonumber(lp:GetAttribute("AwaySeconds")) or 0)
 	local show = secs > 0
-	right.RestedSub.Text = UITheme.fmtDuration(secs) .. " banked"
+	right.RestedSub.Text = UITheme.fmtDuration(secs) .. " saved up"
 	if right.Rested.Visible ~= show then
 		right.Rested.Visible = show
 		if lastMt then
@@ -304,7 +304,7 @@ local function buildRight(parent)
 	-- Rested Bonus card
 	local card = UITheme.hudTile(UITheme.frame(g, { Name = "Rested", Transparency = 0.15, ZIndex = 4, Visible = false })) -- the sidebar squares' glass (2026-12-22, was flat grey in a black line)
 	UITheme.corner(card, 0.2)
-	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.443, 0.34), Position = UDim2.fromScale(0.48, 0.3), ZIndex = 6, Stroke = 0.1 })
+	UITheme.label(card, { Name = "Title", Text = "AWAY BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.443, 0.34), Position = UDim2.fromScale(0.48, 0.3), ZIndex = 6, Stroke = 0.1 })
 	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.443, 0.28), Position = UDim2.fromScale(0.48, 0.7), ZIndex = 6, Glow = true })
 	UITheme.icon(card, "icon_afk", { Name = "Icon", Size = UDim2.fromScale(0.26, 1.08), Position = UDim2.fromScale(0.136, 0.48), ZIndex = 6 })
 	-- 0.82 high = the 46 px a finger needs on a phone (2026-12-23; 0.7 was 40 px)
@@ -913,7 +913,7 @@ local function onHubResult(action, ok, info)
 				return -- the same claim's answer once more
 			end
 			if info.Stardust > 0 then
-				toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
+				toast("Reward", { Text = "Away Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
 			end
 		else
 			local okText, text = pcall(successText, action, if type(info) == "table" then info else {})
@@ -1240,7 +1240,9 @@ function HUDController.Init(ctx)
 		end)
 		M.Toasts.OnTap = function(kind, data)
 			if kind == "ClosestUpgrade" then
-				openScreen("Wings")
+				if ctx.State.FlightState == "Hub" then -- in the air the window would take the steering away
+					openScreen("Wings")
+				end
 			elseif kind == "Salute" and M.SaluteUI then
 				M.SaluteUI.Answer(data)
 			end
@@ -1399,10 +1401,10 @@ function HUDController.Init(ctx)
 			if lastMt then
 				layout(lastMt)
 			end
-		end, Ready = function() -- not over a film, the tutorial, the training, another window or a card on its way
+		end, Ready = function() -- not over a film, the training, another window or a card on its way
 			local cine = ctx.Get("Cinematics")
 			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and not luckDue
-				and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true and ctx.State.Profile.TutorialDone == true
+				and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true
 				and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
 		end })
 	end

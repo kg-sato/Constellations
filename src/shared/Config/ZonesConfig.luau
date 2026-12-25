@@ -45,6 +45,9 @@ export type ZoneDef = {
 local ZonesConfig = {}
 
 ZonesConfig.CORRIDOR_LENGTH = 11850 -- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11)
+-- 2026-12-25 (owner: no long AFK sessions): a landing as far as his best one pays at least this many seconds of his pen, so a
+-- flight brings more than the same time spent waiting, in every section (LuckMath.LandingPay)
+ZonesConfig.LANDING_PEN_SECONDS = 60
 ZonesConfig.CARD_SECONDS = 5 -- how long the card of a section reached for the first time stays up (server budget and both reveals)
 ZonesConfig.PAYOUT_SCALE = 2 / 3 -- Day 3 stretch: per-stud rates and pickup amounts x 2/3 (1 / 1.5)
 

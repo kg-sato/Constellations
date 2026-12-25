@@ -125,7 +125,7 @@ function OfflineServer.Claim(player: Player): (boolean, Info)
 		if l and os.clock() - l.At < REPEAT_SECONDS then
 			return true, l.Info
 		end
-		return false, { reason = if data.RestedSeconds > 0 then "Put a pet in your pen to claim your Rested Bonus" else "No Rested Bonus banked yet" }
+		return false, { reason = if data.RestedSeconds > 0 then "Put a pet in your pen to claim your Away Bonus" else "No Away Bonus yet" }
 	end
 	data.AwaySeconds = 0
 	if not o.NoPet then

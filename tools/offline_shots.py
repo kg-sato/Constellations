@@ -20,7 +20,7 @@ CASES = ["12", "180", "1800", "12n", "180n", "1800n"] if DEV == "phone" else ["1
 CASES = next((a[5:].split(",") for a in ARGS if a.startswith("only=")), CASES)
 LEVELS, FUND, CAP = {"Training": 6, "Income": 5, "Luck": 4, "Bag": 2, "Space": 1}, 40000, 24 * 3600
 PETS = ("StarHamster", "OrbitDrone", "ThunderOwl", "RadarBat")
-SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True,
+SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "IntroDone": True,
         "FtueStep": 6, "BestZone": 4, "Levels": LEVELS, "TreeFund": FUND,
         "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False} for i, s in enumerate(PETS)},
         "PlotSlots": [{"PetUid": f"u{i}", "PendingStardust": 0, "LastTickUnix": 0} for i in range(len(PETS))]}

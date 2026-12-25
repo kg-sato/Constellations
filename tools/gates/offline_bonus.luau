@@ -198,7 +198,7 @@ local okAll, err = pcall(function()
 	check("claim: a second press gets the same answer and no second payment (a lost answer)", ok2 and info2.Id == info.Id and `{data.Stardust} {data.WingPower} {data.TreeFund}` == before)
 	clock += 60
 	local ok3, info3 = claim()
-	check("claim: later there is nothing to claim", ok3 == false and info3.reason == "No Rested Bonus banked yet" and `{data.Stardust} {data.WingPower} {data.TreeFund}` == before)
+	check("claim: later there is nothing to claim", ok3 == false and info3.reason == "No Away Bonus yet" and `{data.Stardust} {data.WingPower} {data.TreeFund}` == before)
 	flush()
 	local snap = snaps[#snaps]
 	check("client: the claim sends the levels and an empty offer", snap.Levels ~= nil and snap.Offline ~= nil and snap.Offline.Money == 0 and snap.Offline.Power == 0 and snap.TreeFund == nil)
@@ -219,7 +219,7 @@ local okAll, err = pcall(function()
 	check("empty pen: the claim pays both and keeps the money's time", ok and info.Stardust == 0 and data.WingPower == empty.Power and data.RestedSeconds == 7200 and data.AwaySeconds == 0)
 	clock += 60
 	ok, info = claim()
-	check("empty pen: after that it asks for a pet, as before", ok == false and info.reason == "Put a pet in your pen to claim your Rested Bonus")
+	check("empty pen: after that it asks for a pet, as before", ok == false and info.reason == "Put a pet in your pen to claim your Away Bonus")
 	data.OwnedPets.p1 = { Uid = "p1", SpeciesId = commons[1], SizeTier = "Normal", MutMod = "None" }
 	data.PlotSlots[1].PetUid = "p1"
 	data.TreeFund = 100000

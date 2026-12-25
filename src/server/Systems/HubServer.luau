@@ -112,6 +112,13 @@ local function funnel(player: Player, step: string)
 	end
 end
 
+local function sectionStep(player: Player, z: number, name: string)
+	local am = ctx and ctx.Get("AnalyticsManager")
+	if am and type(am.LogStep) == "function" then
+		am.LogStep(player, "Sections", z, name)
+	end
+end
+
 local function custom(player: Player, name: string, value: number)
 	local am = ctx and ctx.Get("AnalyticsManager")
 	if am and type(am.LogCustom) == "function" then
@@ -655,9 +662,7 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 			if b.Trail then
 				data.Trails[b.Trail] = true
 			end
-			if z == 2 then
-				funnel(player, "Zone2Reached")
-			end
+			sectionStep(player, z, zone.Name)
 			local badgeId = zone.BadgeId
 			if badgeId ~= 0 then
 				task.spawn(function()
@@ -1018,7 +1023,7 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	local pet = nil
 	local gacha = ctx.Get("PetGachaServer")
 	if r.PetSpeciesId and gacha and type(gacha.GrantPet) == "function" then
-		local ok, res = pcall(gacha.GrantPet, player, r.PetSpeciesId)
+		local ok, res = pcall(gacha.GrantPet, player, r.PetSpeciesId, nil, nil, true)
 		if ok then
 			pet = res
 		else
@@ -1114,7 +1119,7 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 				table.insert(keys, field)
 			elseif def.Kind == "Pet" then
 				local gacha = ctx.Get("PetGachaServer")
-				local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone))
+				local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), nil, nil, true)
 				got.Pet = if ok then pet else nil
 				if not ok then
 					warn("[HubServer] playtime pet failed: " .. tostring(pet))
@@ -1166,7 +1171,6 @@ function HubServer.RaiseLevel(player: Player, key: string): (number, number)
 	elseif key == "Space" then
 		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + nextValue - value)
 	end
-	funnel(player, "FirstUpgrade")
 	commit(player, data, { "Levels", "BagCapacity", "MaxPedestals" })
 	local st = state[player]
 	if key == "Training" and st and st.training then -- Day 14: the minigame's UPGRADE button
@@ -1191,10 +1195,11 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	if key == "Space" and maxPed(player) >= PEDESTALS then
 		return fail("Your pen is already full size")
 	end
-	if pm.SpendStardust(player, cost, "Shop", key .. (level + 1)) ~= true then
+	if pm.SpendStardust(player, cost, "Shop", key) ~= true then -- without the level: past 100 names the dashboard says "Other"
 		return fail("Not enough money", { Cost = cost })
 	end
 	local now, value = HubServer.RaiseLevel(player, key)
+	funnel(player, "FirstUpgrade")
 	return true, { Key = key, Level = now, Value = value }
 end
 
@@ -1215,10 +1220,11 @@ actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 		return fail(if level > WorkshopConfig.MaxLevel then "Already at the highest level" else "Locked until tier " .. level, { why = "cap" })
 	end
 	local cost = WorkshopConfig.Cost(stat, level)
-	if pm.SpendWingPower(player, cost, "Workshop" .. stat .. level) ~= true then
+	if pm.SpendWingPower(player, cost, "Workshop" .. stat) ~= true then
 		return fail("Not enough Wing Power", { why = "power", Cost = cost })
 	end
 	data.Workshop[stat] = level
+	funnel(player, "FirstUpgrade")
 	commit(player, data, { "Workshop" })
 	if stat == "WingSize" then
 		HubServer.AttachWing(player) -- the wings on the back grow at once
@@ -1365,7 +1371,6 @@ actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
 	if step >= FTUE_DONE_STEP and not data.TutorialDone then
 		data.TutorialDone = true
 		addPotion(data, FTUE_POTION_MINUTES)
-		funnel(player, "TutorialGift")
 		table.insert(keys, "TutorialDone")
 		table.insert(keys, "PotionLuckExpiresUnix")
 	end

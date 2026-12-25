@@ -232,7 +232,7 @@ local function onPassPurchaseFinished(player: Player, passId: number, purchased:
 	end
 	cache[def.Key] = true
 	applyPasses(player)
-	callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key)
+	callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, def.PriceRobux)
 	notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
 end
 
@@ -555,6 +555,9 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if (key == "MoneyBoost15" and ownsPass(player, ShopConfig.MoneyBoost.Pass)) or (key == "SaveAllThree" and ownsPass(player, "MultiPet")) then
 		return false, { reason = "Your pass already does this" }
 	end
+	if key == "ServerSkyEvent" and (callOptional("EventServer", "MajorRoom") or 0) < SERVER_EVENT_SECONDS then
+		return false, { reason = "Sky Events are running for hours already" }
+	end
 	if b and b.Stock then
 		readStock(key) -- yields: the last look can be STOCK_EVERY seconds old
 	end
@@ -583,6 +586,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 		warn("[MonetizationServer] prompt failed: " .. tostring(err))
 		return false, { reason = "The store is not available right now" }
 	end
+	callOptional("AnalyticsManager", "LogCustom", player, "PromptOpened", 1, key) -- beside Purchase_<key>: how many windows end in a purchase
 	if key == "SaveAllThree" then
 		-- the purchase window can stay open longer than the rescue lasts: PetGachaServer notes when it was asked for
 		callOptional("PetGachaServer", "SaveAllPrompted", player)

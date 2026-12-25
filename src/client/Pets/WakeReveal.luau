@@ -800,6 +800,9 @@ function M.New(env: Env): any
 	local function canSkip(): boolean
 		return landing >= 4
 	end
+	local function skips(): boolean -- a tap, or the setting "Skip Pet Reveals"
+		return canSkip() and (env.skipped() or State.Settings.AutoSkip == true)
+	end
 	local function skipSign(on: boolean)
 		env.ui("TapSkips", on)
 		env.ui("SetSkipVisible", on)
@@ -1682,7 +1685,7 @@ function M.New(env: Env): any
 				nxt = plan.hits[taps + 1]
 				gate = if nxt then nxt - 0.001 else nil
 				-- a skip waits for the burst and the pet
-				return t >= plan.done or (canSkip() and heroTier < 5 and t >= plan.pop and env.skipped() and dataOf(h) ~= nil)
+				return t >= plan.done or (heroTier < 5 and t >= plan.pop and skips() and dataOf(h) ~= nil)
 			end) then
 				return nil
 			end
@@ -1690,7 +1693,7 @@ function M.New(env: Env): any
 			J.OnHit = nil
 			J.Swipes(false)
 			-- a skip: the end frame at once (the pet out, every fact in)
-			if t < plan.done and env.skipped() then
+			if t < plan.done and skips() then
 				env.mark("skipClear")
 				wipeTo(1, 0.15)
 				if not env.wait(0.18) then
@@ -2041,9 +2044,7 @@ function M.New(env: Env): any
 			end })
 		end
 		run(list)
-		if not env.wait(GREET + (if env.hold > 0 then env.hold else 0), function()
-			return canSkip() and env.skipped()
-		end) then
+		if not env.wait(GREET + (if env.hold > 0 then env.hold else 0), skips) then
 			return nil
 		end
 		local skippedHome = canSkip() and env.skipped()

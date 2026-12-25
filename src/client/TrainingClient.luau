@@ -506,6 +506,10 @@ local function fly(v, dt)
 		if STUDIO and lp:GetAttribute("QATrain") == "auto" then -- QA seam: a hand that never misses; QATunnelGate = the stat whose gate it takes
 			Rules.Touch(run, now)
 			v.AimX = WindTunnel.Auto(lp:GetAttribute("QATunnelGate"))
+		elseif STUDIO and lp:GetAttribute("QATrain") == "leave" then -- QA seam: the Leave button
+			lp:SetAttribute("QATrain", nil)
+			leave()
+			return
 		end
 		if STUDIO and lp:GetAttribute("QATunnelGear") then -- QA seam: at once in that gear of the wind
 			run.Gear = lp:GetAttribute("QATunnelGear")
@@ -844,6 +848,9 @@ local function hands(v)
 		if input == v.Touch then
 			v.Touch = nil
 		end
+	end))
+	table.insert(bag, UserInputService.WindowFocusReleased:Connect(function() -- a phone call: that finger's end may never come
+		v.Touch = nil
 	end))
 	ContextActionService:BindActionAtPriority("TrainLeave", sink(leave), false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.X, Enum.KeyCode.ButtonB)
 	ContextActionService:BindActionAtPriority("TrainBuy", function(_, inputState, input)

@@ -121,7 +121,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
+	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.9, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490 }
 	for i, w in WingsConfig.List do
 		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
@@ -805,7 +805,7 @@ local okAll, err = pcall(function()
 		return { WingSize = size, TopSpeed = speed, Glide = glide }
 	end
 	local fb0 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 0), 0))
-	check("flight budget: Workshop {0,0,0} at tier 6, power 1, Good = today's budget with no Wing Power bonus (250 s/s, 3,750 studs, 15 s, no glide)",
+	check("flight budget: Workshop {0,0,0} at tier 6, power 1, Good = today's budget with no Wing Power bonus (250 s/s, 3,975 studs, 15.9 s, no glide)",
 		fb0.n == 4 and near(fb0[1], w6.Speed) and near(fb0[2], math.min(w6.Speed * w6.StaminaSeconds, L)) and near(fb0[3], w6.StaminaSeconds)
 			and fb0[4] == 0, table.concat(fb0, ", "))
 	local fb12, fb6 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(12, 12, 12), 0)), table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(6, 6, 6), 0))
@@ -817,6 +817,8 @@ local okAll, err = pcall(function()
 	local junk = table.pack(LuckMath.FlightBudget(6, 1, "Good", { WingSize = 0 / 0, TopSpeed = -3 }, 0))
 	check("flight budget: Top Speed adds to SpeedPct under the MAX_SPEED x 1.25 cap; NaN, negative and missing levels count as 0",
 		near(fast, WingsConfig.MAX_SPEED * 1.25) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
+	check("landing pay: the studs' own money, or 60 s of the pen at his best distance, half of it at half the way",
+		LuckMath.LandingPay(434.6, 0, 620, 0) == 434 and LuckMath.LandingPay(434, 100, 620, 500) == 6000 and LuckMath.LandingPay(434, 100, 300, 600) == 3000 and LuckMath.LandingPay(434, 1, 300, 600) == 434)
 	local g6, g12 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 6), 0)), table.pack(LuckMath.FlightBudget(12, 1, "Good", lv(0, 0, 12), 0))
 	check("flight budget: the glide adds glideSeconds x maxSpeed x 0.7 (tier 6 Glide 6: +262.5 studs), up to the corridor cap (tier 12 Glide 12)",
 		g6.n == 4 and near(g6[2], fb0[2] + 1.5 * w6.Speed * 0.7) and near(g6[1], fb0[1]) and near(g6[3], fb0[3]) and near(g6[4], 1.5)
@@ -873,7 +875,7 @@ local okAll, err = pcall(function()
 		char:Destroy()
 		return run, table.concat(rejects, ",")
 	end
-	local honestS = w6.Speed * (w6.StaminaSeconds + 1.5 * 0.7) -- stamina, then a level-6 glide: 262.5 studs past the old 3,750
+	local honestS = w6.Speed * (w6.StaminaSeconds + 1.5 * 0.7) -- stamina, then a level-6 glide: 262.5 studs past the stamina's 3,975
 	local honest, hWhy = fly(honestS)
 	local glideArg = confirmed[1] and confirmed[1][8]
 	check("flight server: a glide-out landing past the old budget (Glide 12 saved, counted as 6 at tier 6) is accepted and paid in full; LaunchConfirmed sends the 1.5 s glide",

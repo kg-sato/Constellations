@@ -14,7 +14,7 @@ SettingsConfig.Sections = { "Sound", "Pets", "Cutscenes", "Flying", "Screen" }
 SettingsConfig.List = {
 	{ Key = "MusicVolume", Section = "Sound", Text = "Music", Hint = "Background music", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
 	{ Key = "SfxVolume", Section = "Sound", Text = "Sound Effects", Hint = "Game sounds", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
-	{ Key = "AmbienceVolume", Section = "Sound", Text = "Ambience", Hint = "Wind and world", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
+	{ Key = "AmbienceVolume", Section = "Sound", Text = "Wind Sounds", Hint = "Wind and world", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
 	{ Key = "ShowOtherPets", Section = "Pets", Text = "Show Other Players' Pets", Hint = "Helps slow devices", Type = "Toggle", Default = true },
 	{ Key = "NormalSizePets", Section = "Pets", Text = "Pets Normal Size", Hint = "Big pets shrink", Type = "Toggle", Default = false },
 	{ Key = "DropAlerts", Section = "Pets", Text = "Rare Pet Alerts", Hint = "Others' rare finds", Type = "Choice", Default = "All",

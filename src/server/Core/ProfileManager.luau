@@ -498,7 +498,7 @@ local function loadPlayer(player: Player)
 	ProfileManager.Loaded:Fire(player, data)
 	local am = ctx.Get("AnalyticsManager")
 	if am and type(am.LogFunnel) == "function" then
-		pcall(am.LogFunnel, player, "SpawnJoined")
+		pcall(am.LogFunnel, player, "SaveLoaded")
 	end
 end
 

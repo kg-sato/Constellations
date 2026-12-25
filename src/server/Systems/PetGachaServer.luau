@@ -37,7 +37,7 @@ export type RolledPet = {
 	OneIn: number?, -- 1 / Chance
 	Guaranteed: boolean?, -- pity or a guaranteed drop cut the lower rarities out of this roll
 }
-type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number }
+type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number, paid: boolean? } -- paid: saved into a full bag too
 type Info = { [string]: any }
 -- One pet of a rescue offer: what was rolled, and Pet once it has been saved
 type Candidate = {
@@ -137,7 +137,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 	}
 	if canAutoDelete and zone and not isNew and autoDeletes(data, rarity, zone) then
 		pet.AutoDeleted = true
-	elseif b.count >= data.BagCapacity then
+	elseif b.count >= data.BagCapacity and not b.paid then
 		pet.BagFull = true
 		b.stardust += math.floor(LuckMath.PedestalIncome(pet, 0, 0) * BAG_FULL_SECONDS + 0.5)
 	else
@@ -292,7 +292,7 @@ function PetGachaServer.RollLanding(player: Player, zoneId: number, extraLuck: n
 	local b = newBatch(data)
 	rollPets(player, data, zone, luck, count, minTier, event, b)
 	finish(player, data, b, LANDING_KEYS)
-	callOptional("AnalyticsManager", "LogFunnel", player, "FirstLandingPetDrop")
+	callOptional("AnalyticsManager", "LogFunnel", player, "FirstPet")
 	return b.pets, b.newIds
 end
 
@@ -441,11 +441,13 @@ local function tutorialOffer(base: { any }, starterId: string, event: string?): 
 end
 
 -- Saves these slots of an offer (the ones not saved before) and returns the species new to the index. Never yields.
-local function saveSlots(player: Player, data: any, offer: Offer, slots: { number }): { string }
+-- paid = a Save All 3 saves them: a full bag does not turn away what was bought, nor the Olympus Potion's pet.
+local function saveSlots(player: Player, data: any, offer: Offer, slots: { number }, paid: boolean?): { string }
 	local b = newBatch(data)
 	for _, slot in slots do
 		local c = offer.Candidates[slot]
 		if not c.Pet then
+			b.paid = paid or c.God
 			-- the tutorial's three are staged, not rolled: saved like a granted pet (no pity, roll history or banner)
 			local pet = if offer.Tutorial then addPet(data, b, c.SpeciesId, c.Rarity, c.SizeTier, c.MutMod, false)
 				else savePet(player, data, offer.Zone, c, b, data.GuaranteedMinTier)
@@ -509,8 +511,8 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 		if offer.Tutorial then
 			data.IntroDone = true -- with the pet, in one save: a profile gets its first rescue once (as FlightServer.grantStarter)
 		end
-		newIds = saveSlots(player, data, offer, saved)
-		callOptional("AnalyticsManager", "LogFunnel", player, "FirstLandingPetDrop")
+		newIds = saveSlots(player, data, offer, saved, how == "SaveAll" or offer.Credit)
+		callOptional("AnalyticsManager", "LogFunnel", player, "FirstPet")
 	end
 	if how == "Pick" then
 		callOptional("AnalyticsManager", "LogCustom", player, "RescuePicked", #saved)
@@ -533,7 +535,7 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 	-- lookups that may yield come first, so nothing yields between reading the save and keeping the offer
 	local multiPet = callOptional("MonetizationServer", "HasPass", player, "MultiPet") == true
 	local luck = math.clamp(pm.RecomputeLuck(player) + positive(extraLuck), 1, EventsConfig.LuckCap)
-	local event = activeEvent() or (if frost then "Frost" else nil)
+	local event = if frost then "Frost" else activeEvent()
 	local data = pm.GetData(player)
 	if not data then
 		return nil
@@ -570,7 +572,7 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 	local offer = PetGachaServer.NewOffer(runId, zone, list, maxPicks, tutorial, saveAll)
 	offer.Credit = credit
 	offers[player] = offer
-	callOptional("AnalyticsManager", "LogCustom", player, "RescueOfferShown")
+	callOptional("AnalyticsManager", "LogCustom", player, "RescueOfferShown", if saveAll then 1 else 0) -- 1: Save All 3 was for sale
 	-- 2026-12-19: the saved count of landings: the client plays the first three whole and knows from it what a click may skip
 	data.Landings = math.floor(data.Landings) + 1
 	local info = PetGachaServer.MaskOffer(offer)
@@ -631,7 +633,7 @@ function PetGachaServer.SaveAll(player: Player): string?
 	if #back == 0 then
 		return nil
 	end
-	local newIds = saveSlots(player, data, offer, back)
+	local newIds = saveSlots(player, data, offer, back, true)
 	callOptional("AnalyticsManager", "LogCustom", player, "RescueCalledBack", #back)
 	sendResult(player, data, offer, back, newIds, "CallBack")
 	return "CalledBack"
@@ -671,9 +673,9 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 	}
 end
 
--- Daily day-7 pet, the bundles' pets: no roll, no auto-delete, unlocks the index; a full bag pays Stardust instead
+-- Gifts' and bundles' pets: no roll, no auto-delete, unlocks the index; without `paid` a full bag pays Stardust instead
 -- (BagFull = true on the result). nil when the profile is not loaded or the species is unknown.
--- paid (2026-12-23) = bought with Robux, so it is saved even into a full bag: true, or a limited pet's number (Serial), which
+-- paid (2026-12-23) = bought with Robux, or a gift waited for (2026-12-25: a Divine is not lost to a full bag), so it is saved even into a full bag: true, or a limited pet's number (Serial), which
 -- also locks it: there is no second one, and no merge and no delete shall take it by accident.
 function PetGachaServer.GrantPet(player: Player, speciesId: string, sizeTier: string?, mutMod: string?, paid: (boolean | number)?): RolledPet?
 	local def = if type(speciesId) == "string" then PetsConfig.ById[speciesId] else nil

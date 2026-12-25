@@ -184,8 +184,8 @@ function EventsConfig.Gift(def: any, bestZone: number, penPerSec: number): numbe
 end
 
 -- Index section cleared (HubAction "ClaimIndexReward"): the first one claimed +1 pen space, later ones +SpeedPct speed;
--- every one also Stardust[zoneId].
-EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 8e10, 1e12, 1.2e13, 1.4e14 } }
+-- every one also Stardust[zoneId] (2026-12-25: 9-12 lowered, or section 11's alone paid for the last wings).
+EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 3e10, 1e11, 4e11, 1.5e12 } }
 
 -- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).

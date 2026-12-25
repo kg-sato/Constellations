@@ -51,10 +51,6 @@ end
 local function stats(p)
 	return Pets.EquipStatsFor(p.SpeciesId, p.SizeTier, p.MutMod)
 end
-local function equipScore(p)
-	local s, top, n = stats(p), Pets.EquipStats, #Pets.RarityOrder
-	return s.StardustPct / top.StardustPct[n] + s.WingPowerPct / top.WingPowerPct[n] + s.SpeedPct / top.SpeedPct[n] + s.Luck / top.Luck[n]
-end
 
 local lastYield = os.clock()
 local function play(seed, skill)
@@ -64,7 +60,7 @@ local function play(seed, skill)
 	local peds, bag, multi, speedPct, luckAdd, minTier, pity = 4, 50, 1, 0, 0, 0, 0
 	local potionEnd, dailyEnd, dailyLuck = 0, 0, 0
 	local claimedIndex, chest = {}, {}
-	local equipped, income = nil, 0
+	local equipped, income, bestS = nil, 0, 0
 	local log, seen, curve = {}, {}, {}
 	local surgeZone, surgeEnd, nextSurge = nil, 0, 30
 	local major, majorEnd, nextMajor = nil, 0, rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
@@ -96,19 +92,10 @@ local function play(seed, skill)
 		potionEnd = math.max(t, potionEnd) + (minutes or 0) * 60
 	end
 	local function refresh()
-		local eq, es, ei = nil, -1, 0
-		for u, p in pets do
-			local s = equipScore(p)
-			if s > es or s == es and p.inc < ei then
-				eq, es, ei = u, s, p.inc
-			end
-		end
-		equipped = eq
+		local eq = nil -- nobody flies along any more (Day 20), so no pet adds luck, speed or money: `equipped` stays nil
 		local list = {}
-		for u, p in pets do
-			if u ~= eq then
-				table.insert(list, p.inc)
-			end
+		for _, p in pets do
+			table.insert(list, p.inc)
 		end
 		table.sort(list, function(a, b)
 			return a > b
@@ -325,7 +312,9 @@ local function play(seed, skill)
 		local z = Zones.ZoneAt(reach)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z
-		dust += math.floor(gain) + math.floor(reach * zone.StardustPerStud * (if surge then Events.Surge.StardustMult else 1))
+		local m = if surge then Events.Surge.StardustMult else 1
+		dust += math.floor(gain) + Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS)
+		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
 		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
 		wp += earned

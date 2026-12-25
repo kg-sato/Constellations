@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local Players = game:GetService("Players")
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local UIText = {}
 
@@ -75,6 +77,12 @@ function UIText.reason(info)
 	end
 	if r == "Bad request" then
 		return "That didn't work. Try again!"
+	end
+	-- "Not enough" with a price says how much is missing
+	local attr = if r == "Not enough money" then "Stardust" elseif r == "Not enough Wing Power" then "WingPower" else nil
+	local missing = if attr and tonumber(info.Cost) then info.Cost - (tonumber(Players.LocalPlayer:GetAttribute(attr)) or 0) else 0
+	if missing > 0 then
+		return if attr == "Stardust" then "You need $" .. UITheme.fmtShort(missing) .. " more" else "Train for " .. UITheme.fmtShort(missing) .. " more Wing Power"
 	end
 	return r
 end

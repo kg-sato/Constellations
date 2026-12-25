@@ -443,6 +443,12 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: strin
 	return maxSpeed, baseMaxS, staminaSeconds, glideSeconds
 end
 
+-- A landing's money: `base` (the studs' own pay), or LANDING_PEN_SECONDS of the pen's money if that is more, less when he
+-- came less far than his best before (`best`).
+function LuckMath.LandingPay(base: number, penPerSec: number, finalS: number, best: number): number
+	return math.floor(math.max(0, base, penPerSec * ZonesConfig.LANDING_PEN_SECONDS * math.clamp(finalS / math.max(best, 1), 0, 1)))
+end
+
 -- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }: rarity x section x size x
 -- modifier, then the percent bonuses and incomeMult (the "Income" ladder). bestZone = its owner's best section: a pet that is
 -- only sold (PetsConfig.Exclusives) earns as if it came from there, so it is never worth less than what he finds himself.

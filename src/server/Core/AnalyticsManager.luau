@@ -1,6 +1,6 @@
 --!strict
 -- AnalyticsManager (S6 from Wave 3). Every AnalyticsService call is pcall-wrapped so analytics can never break
--- gameplay. API (frozen, CONTRACTS 7): LogFunnel, LogSource, LogSink, LogCustom.
+-- gameplay. API (frozen, CONTRACTS 7): LogFunnel, LogSource, LogSink, LogCustom; LogStep since 2026-12-25.
 -- Economy events are aggregated per player + flow + currency + transaction type + sku and flushed every FLUSH_SECONDS
 -- and on leave / shutdown (pedestal income and training pay ~1 event per second per player; the AnalyticsService budget
 -- is 120 + 20 x CCU calls per minute). The flushed event carries the summed whole amount and the last committed
@@ -16,15 +16,16 @@ type Bucket = { flow: string, currency: string, txType: string, sku: string?, am
 
 local AnalyticsManager = {}
 
--- Progressive FTUE onboarding funnel (master prompt 5 / Tech Spec 6). Steps are logged once per player, in order.
+-- Onboarding funnel, each step once per player. Only steps that every player passes in this order: Roblox counts a step
+-- as done when a later one arrives, so one out of order would hide where players leave (2026-12-25: the first upgrade,
+-- the first pen place and section 2 left it for that; the first two are single events now, the sections a funnel of their own).
 AnalyticsManager.FunnelSteps = {
-	"SpawnJoined", -- 1
-	"FirstTimingLaunch", -- 2
-	"FirstLandingPetDrop", -- 3
-	"FirstPedestalEquip", -- 4
-	"FirstUpgrade", -- 5
-	"TutorialGift", -- 6
-	"Zone2Reached", -- 7
+	"Joined", -- 1, before the save is there
+	"SaveLoaded", -- 2
+	"IntroFlight", -- 3
+	"FirstPet", -- 4
+	"FirstOwnLaunch", -- 5
+	"FirstOwnLanding", -- 6
 }
 
 local ctx: any = nil
@@ -137,6 +138,9 @@ function AnalyticsManager.Init(c: any)
 	if next(validTx) == nil then
 		validTx = { IAP = true, Shop = true, Gameplay = true, ContextualPurchase = true, TimedReward = true, Onboarding = true }
 	end
+	Players.PlayerAdded:Connect(function(player: Player)
+		AnalyticsManager.LogFunnel(player, "Joined")
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		flushPlayer(player)
 		buckets[player] = nil
@@ -148,19 +152,20 @@ function AnalyticsManager.Init(c: any)
 end
 
 function AnalyticsManager.Start(_c: any)
+	for _, player in Players:GetPlayers() do -- who came before Init
+		AnalyticsManager.LogFunnel(player, "Joined")
+	end
 	while true do
 		task.wait(FLUSH_SECONDS)
 		flushAll()
 	end
 end
 
--- Log a funnel step by name (no-op if already logged for this player). Step number = its index in FunnelSteps.
+-- Log a funnel step by name (no-op if already logged for this player). Step number = its index in FunnelSteps; a name
+-- that is no step goes out as a custom event, also once per player.
 function AnalyticsManager.LogFunnel(player: Player, stepName: string)
 	local step = table.find(AnalyticsManager.FunnelSteps, stepName)
-	if not step then
-		return
-	end
-	local key = tostring(step)
+	local key = stepName
 	local data = profileOf(player)
 	local done = if data and type(data.FunnelSteps) == "table" then data.FunnelSteps else nil
 	if not done then
@@ -177,12 +182,32 @@ function AnalyticsManager.LogFunnel(player: Player, stepName: string)
 		return -- not marked: the next trigger retries
 	end
 	local ok = pcall(function()
-		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName)
+		if step then
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName)
+		else
+			AnalyticsService:LogCustomEvent(player, stepName, 1)
+		end
 	end)
 	if ok then
 		(done :: any)[key] = true
 		stats.Funnel += 1
-		trace("F" .. step .. ":" .. stepName)
+		trace("F" .. (step or "-") .. ":" .. stepName)
+	else
+		stats.Failed += 1
+	end
+end
+
+-- One step of a funnel of its own ("Sections"); the caller sees to the order and that each step comes once.
+function AnalyticsManager.LogStep(player: Player, funnel: string, step: number, stepName: string)
+	if not spend() then
+		return
+	end
+	local ok = pcall(function()
+		AnalyticsService:LogFunnelStepEvent(player, funnel, nil, step, stepName)
+	end)
+	if ok then
+		stats.Funnel += 1
+		trace(funnel .. step)
 	else
 		stats.Failed += 1
 	end
@@ -196,13 +221,14 @@ function AnalyticsManager.LogSink(player: Player, currency: string, amount: numb
 	queue("Sink", player, currency, amount, balance, txType, sku)
 end
 
-function AnalyticsManager.LogCustom(player: Player, eventName: string, value: number?)
+-- `what` goes along as the event's first custom field, to break it down by (for example the key of the item)
+function AnalyticsManager.LogCustom(player: Player, eventName: string, value: number?, what: string?)
 	if type(eventName) ~= "string" or eventName == "" or not spend() then
 		return
 	end
 	local v = if type(value) == "number" and value == value and value ~= math.huge then value else 1
 	local ok = pcall(function()
-		AnalyticsService:LogCustomEvent(player, eventName, v)
+		AnalyticsService:LogCustomEvent(player, eventName, v, if what then { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = what } else nil)
 	end)
 	if ok then
 		stats.Custom += 1

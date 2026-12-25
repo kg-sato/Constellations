@@ -158,6 +158,22 @@ local function pump()
 					local ok, err = pcall(playOne, item)
 					if not ok then
 						warn("[Cinematics] " .. item.kind .. " failed: " .. tostring(err))
+						if run then -- it broke between its start and its end: he gets his game back
+							run, State.CineBusy, State.BodyPosed = nil, nil, nil
+							lp():SetAttribute("CineState", "")
+							RunService:UnbindFromRenderStep("ConstellationCine")
+							local hum = humanoid()
+							if hum and hum.WalkSpeed == 0 then
+								hum.WalkSpeed = game:GetService("StarterPlayer").CharacterWalkSpeed
+							end
+							if Cam and State.FlightState == "Hub" then
+								Cam.SetMode("Default")
+							end
+							local cc = ctx and ctx.Get("CutsceneClient")
+							if cc and type(cc.SetHud) == "function" then
+								cc.SetHud(true)
+							end
+						end
 					end
 					break
 				end

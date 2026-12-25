@@ -64,7 +64,7 @@ return {
 	-- FTUE / retention
 	FtueStep = 0,
 	TutorialDone = false,
-	FunnelSteps = {}, -- [stepIndex as string] = true (AnalyticsService onboarding funnel, logged once each)
+	FunnelSteps = {}, -- [step name] = true (AnalyticsService onboarding funnel, logged once each)
 	PlaytimeSeconds = 0,
 	LastLogoutUnix = 0,
 	RestedSeconds = 0, -- banked offline seconds (cap EventsConfig.Rested.CapSeconds)

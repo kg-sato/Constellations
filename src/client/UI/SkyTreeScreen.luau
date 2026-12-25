@@ -2236,6 +2236,10 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		return a, b
 	end
+	bag.add(UserInputService.WindowFocusReleased:Connect(function() -- a phone call: a finger's end may never come
+		table.clear(fingers)
+		drag = nil
+	end))
 	bag.add(UserInputService.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if not alive or not api.IsCurrent() or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then

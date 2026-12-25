@@ -100,6 +100,7 @@ local okAll, err = pcall(function()
 	function pm.GetData(p) return saves_[p] end
 	function pm.AddStardust(p, n) saves_[p].Stardust += n return saves_[p].Stardust end
 	function pm.SyncAttributes() end
+	function pm.RecomputeLuck() return 1 end
 	function pm.PushSnapshot() end
 	local late = {} -- player -> the save that is still on its way
 	function pm.WaitForData(p)
@@ -340,6 +341,14 @@ local okAll, err = pcall(function()
 	check("release: the last one is No. 1,000", receipt("ReleaseBundle", "r3", 2) == G and petOf(otherData, "AngelCapybara").Serial == 1000 and tmp:GetAttribute(LEFT) == 0)
 	check("release: sold out, no window opens", ask(player, "ReleaseBundle") == "Sold out")
 	check("release: who paid while the last one went still gets one", receipt("ReleaseBundle", "r4", 1) == G and petOf(data, "AngelCapybara").Serial == 1001 and tmp:GetAttribute(LEFT) == 0)
+	-- Save All 3 bought with a full bag: the pets are saved, not turned into money
+	do
+		local full, fullData = newPlayer(8)
+		fillBag(fullData)
+		modules.PetGachaServer.OfferLanding(full, 3, 0, "run8")
+		local money = fullData.Stardust
+		check("save all 3: a full bag still gets the three pets it paid for", receipt("SaveAllThree", "f1", 8) == G and count(fullData) == 4 and fullData.Stardust == money and fullData.SaveAllCredits == 0, count(fullData))
+	end
 	-- the flags: an item that is off opens no window, and its receipts are honoured all the same
 	local offPrompt, missing = {}, {}
 	for _, list_ in { ShopConfig.Passes, ShopConfig.Products } do

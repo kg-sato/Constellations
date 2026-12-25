@@ -2,7 +2,7 @@
 -- playtest_bot (Client datamodel, during Play; started by tools/playtest_bot.py): plays the game like a person who does
 -- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
 -- can pay, claims the freebies. Every event goes to ReplicatedStorage.BotLog as one JSON line.
-local OPT = OPTIONS -- { minutes, seed, perfect, miss, skip }
+local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = seconds of training after every third flight (nil: none) }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
 local p = Players.LocalPlayer
@@ -22,7 +22,7 @@ local book = Instance.new("Folder")
 book.Name = "BotLog"
 book.Parent = RS
 local t0, n = os.clock(), 0
-local spent = { walk = 0, aim = 0, fly = 0, reveal = 0, shop = 0, other = 0 }
+local spent = { walk = 0, aim = 0, fly = 0, reveal = 0, shop = 0, train = 0, other = 0 }
 local mode = "other"
 local function say(kind, text, data)
 	n += 1
@@ -404,9 +404,35 @@ local function hub()
 			end
 		end
 	end
-	if num("RunsCompleted") % 3 == 0 and num("PetCount") > 0 then
+	if num("PetCount") > 0 then
 		act("PlaceBest") -- Day 20: no equipping; the best pets fill the pen
 	end
+	mode = "other"
+end
+
+local function train()
+	local spot = World.TrainSpot(num("AssignedPlotIndex")).Position
+	if not walk(spot, 5, "the training") then
+		return
+	end
+	p:SetAttribute("QATrain", "auto") -- a hand that never misses
+	local before = num("WingPower")
+	if act("Train", { On = true }) then
+		mode = "train"
+		local s = os.clock()
+		while os.clock() - s < OPT.train do
+			mode = if p:GetAttribute("FilmName") then "reveal" else "train"
+			task.wait(0.1)
+		end
+		p:SetAttribute("QATrain", "leave") -- the Leave button; a film that runs plays to its end first
+		s = os.clock()
+		while os.clock() - s < 40 and (p:GetAttribute("QATrain") or p:GetAttribute("FilmName")) do
+			task.wait(0.2)
+		end
+		task.wait(5) -- the way out
+		say("train", tostring(OPT.train), { wp = num("WingPower") - before })
+	end
+	p:SetAttribute("QATrain", nil)
 	mode = "other"
 end
 
@@ -414,6 +440,9 @@ task.spawn(function()
 	local ok, err = xpcall(function()
 		while os.clock() - t0 < OPT.minutes * 60 do
 			hub()
+			if OPT.train and num("RunsCompleted") % 3 == 2 then
+				train()
+			end
 			if not flight() then
 				task.wait(2)
 			end

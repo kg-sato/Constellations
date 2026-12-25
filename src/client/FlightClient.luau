@@ -676,6 +676,9 @@ local function enterAim()
 	uiCall("SetPhase", "Aim")
 	uiCall("SetPower", power)
 	updateDestination()
+	if (tonumber(attr("PetCount")) or 0) >= (tonumber(attr("BagCapacity")) or math.huge) then
+		State.Signals.Toast:Fire("Error", { Text = "Your bag is full! New pets turn into money" })
+	end
 	bindLaunchKeys(true)
 	-- the ping-pong timing bar cycles from the start, beside the power slider (one press launches)
 	timingStart = os.clock()
@@ -1678,7 +1681,8 @@ local function onReveal(finalS: any, zoneId: any, rolled: any, newIds: any, brea
 		end
 		return
 	end
-	if phase ~= "Flying" and phase ~= "Diving" and phase ~= "Landed" then
+	-- the fall has set "Revealing" already when the pets come late (a slow connection): they still count
+	if phase ~= "Flying" and phase ~= "Diving" and not (landed and not handedOff) then
 		return
 	end
 	revealPayload = {

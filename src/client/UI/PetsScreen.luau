@@ -73,6 +73,7 @@ local function moneyText(v)
 end
 local SORTS = { { Key = "Money", Text = "MONEY/s" }, { Key = "Rarity", Text = "RARITY" }, { Key = "Newest", Text = "NEWEST" },
 	{ Key = "Size", Text = "SIZE" }, { Key = "Name", Text = "NAME" } }
+local lastSort = 1 -- kept while he plays, so the window opens as he left it
 
 local function fx(d, u) -- height units -> width fraction of the body
 	return u / d.A
@@ -214,7 +215,7 @@ function PetsScreen.Build(body, args, api)
 	local barBottom = if d.Phone then 1 else 1 + pad / d.H + barH * 0.45
 	local by = barBottom - barH / 2
 	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
-	local S = { Alive = true, Filling = false, Hero = 0, Born = os.clock(), Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	local S = { Alive = true, Filling = false, Hero = 0, Born = os.clock(), Sort = lastSort, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
@@ -225,6 +226,7 @@ function PetsScreen.Build(body, args, api)
 	local sortBtn = Kit.button(body, { Name = "Sort", Text = "", Kind = "Navy", TSR = true, ZIndex = body.ZIndex + 6,
 		Rect = { (t.X0 + sortW / 2) / d.W, t.CY / d.H, sortW / d.W, sortH / d.H }, OnActivated = function()
 			S.Sort = S.Sort % #SORTS + 1
+			lastSort = S.Sort
 			Kit.Sfx("UIClick")
 			S.RefreshGrid()
 		end })
@@ -557,13 +559,21 @@ function PetsScreen.Build(body, args, api)
 		S.CardEl = el
 	end
 
-	-- 3 matching, unlocked, unequipped pets including the selected one (nil when not possible)
+	-- 3 matching, unlocked pets including the selected one, those in the bag before those in the pen (nil when not possible)
 	local function mergeSet(e, list)
 		if not e or e.Pet.Locked or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
 			return nil, 0
 		end
 		local uids = { e.Uid }
-		for _, o in list do
+		local order = {}
+		for _, penned in { false, true } do -- a pen pet would leave its space empty
+			for _, o in list do
+				if (o.Slot ~= nil) == penned then
+					table.insert(order, o)
+				end
+			end
+		end
+		for _, o in order do
 			if o.Uid ~= e.Uid and not o.Pet.Locked and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
 				table.insert(uids, o.Uid)
 				if #uids == 3 then

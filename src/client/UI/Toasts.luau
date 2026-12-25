@@ -122,7 +122,14 @@ function Toasts.Push(kind, data)
 	if held then
 		table.insert(pending, { kind, data })
 		if #pending > MAX then
-			table.remove(pending, 1)
+			local out = 1 -- the oldest goes, but not what he got or bought while there is another
+			for i, p in pending do
+				if p[1] ~= "Reward" then
+					out = i
+					break
+				end
+			end
+			table.remove(pending, out)
 		end
 		return
 	end

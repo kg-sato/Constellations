@@ -103,6 +103,7 @@ end
 local gui = nil
 local touch = false
 local phase = "Hidden"
+local aimAt = 0 -- os.clock() when Aim began
 local power = 1.0
 local markerT = -1
 local lastBand = 0
@@ -764,10 +765,10 @@ function LaunchUI.Mount(playerGui)
 	end)
 	-- Day 17 (owner: "if you click space, or leftclick it works aswell without hovering the button"): during Aim a
 	-- click or tap anywhere fires LaunchPressed. Buttons (LAUNCH, STEP OFF, other guis) mark the input processed and
-	-- keep it, so nothing fires twice; the power card's area (slider, MAX, X) never launches. FlightClient debounces.
+	-- keep it, so nothing fires twice; the first 0.4 s do not count, a thumb may still be turning the camera; the power card's area (slider, MAX, X) never launches. FlightClient debounces.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local t = input.UserInputType
-		if processed or phase ~= "Aim" or not gui.Enabled or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
+		if processed or phase ~= "Aim" or os.clock() - aimAt < 0.4 or not gui.Enabled or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
 			return
 		end
 		local c = el.Card -- read here: a touch-mode rebuild replaces it
@@ -786,6 +787,9 @@ end
 function LaunchUI.SetPhase(p)
 	p = if p == "Aim" then p else "Hidden"
 	local prev = phase
+	if p == "Aim" and prev ~= "Aim" then
+		aimAt = os.clock()
+	end
 	phase = p
 	dragging = nil
 	if not gui then

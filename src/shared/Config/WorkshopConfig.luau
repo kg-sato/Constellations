@@ -30,7 +30,7 @@ end
 
 -- Wing Power price of a stat's next level, the same for all three stats: level n costs about 3 minutes of the Wing Power
 -- an average player earns on wing tier n (fitted by `python tools/playtest_sim.py 60 30 --workshop`, qa/workshop_sim.md)
-local COSTS = { 130, 1100, 6300, 45000, 370000, 570000, 1.8e6, 4.6e6, 7.8e6, 13e6, 18e6, 28e6 }
+local COSTS = { 130, 1000, 7000, 60000, 300000, 700000, 2.5e6, 4.5e6, 15e6, 25e6, 60e6, 300e6 }
 
 function WorkshopConfig.Cost(stat: string, nextLevel: number): number
 	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]

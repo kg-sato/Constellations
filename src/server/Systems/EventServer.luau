@@ -253,6 +253,14 @@ function EventServer.ActiveMajor(): string?
 	return if majorLive() then major.Id else nil
 end
 
+-- Seconds of a bought Major that would still count (it is cut at MAX_MAJOR_SECONDS), for the shop.
+function EventServer.MajorRoom(): number
+	if majorLive() and major == FROST then -- it would wait for him to leave
+		return MAX_MAJOR_SECONDS - (if held then held.Seconds else 0)
+	end
+	return MAX_MAJOR_SECONDS - (if majorLive() then majorEnds - os.time() else 0)
+end
+
 -- Starts a Major (id = EventsConfig.Major Id, else a weighted pick) for `seconds` (default MajorDurationSeconds).
 -- While one runs, a call without id (or with the running id) extends it instead of replacing it. Returns the Id.
 function EventServer.StartMajor(id: string?, seconds: number?): string

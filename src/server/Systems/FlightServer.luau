@@ -380,7 +380,7 @@ local function grantStarter(player: Player, data: any): any
 	if pm then
 		pm.PushSnapshot(player, { "IntroDone" }) -- marks the save dirty: the pet and the flag go out in the next save
 	end
-	call("AnalyticsManager", "LogFunnel", player, "FirstLandingPetDrop")
+	call("AnalyticsManager", "LogFunnel", player, "FirstPet")
 	local shown = table.clone(pet)
 	shown.Guaranteed = true -- the reveal says GUARANTEED, never a "1 in N" that was not rolled
 	return shown
@@ -424,10 +424,11 @@ local function land(player: Player, run: Run, claimedS: number)
 	local pm = module("ProfileManager")
 	local surgeLuck, surgeMult = surgeFor(player, zoneId)
 	local stardustMult = surgeMult * (if hasPass(player, "DoubleStardust") then 2 else 1)
-	local landingStardust = math.max(0, math.floor(finalS * num(zone.StardustPerStud, 0) * stardustMult))
 	local wingPower = 0
 	-- 2026-12-19: the best before this run, so the after-fall summary knows a NEW BEST (BestDistance moves on just below)
 	local prevBest = if type(data) == "table" then num(data.BestDistance, 0) else 0
+	-- PenPerSec (HubServer) holds the 2x money pass already
+	local landingStardust = LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest)
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
@@ -446,7 +447,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 		if pm then
 			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")
-			pm.AddWingPower(player, wingPower)
+			pm.AddWingPower(player, wingPower, "FlightLanding")
 		end
 		data.TotalFlights = num(data.TotalFlights, 0) + 1
 		data.BestDistance = math.max(num(data.BestDistance, 0), math.floor(finalS))
@@ -530,6 +531,9 @@ local function land(player: Player, run: Run, claimedS: number)
 	player:SetAttribute("LastRunWingPower", wingPower)
 	player:SetAttribute("RunsCompleted", runsDone)
 	call("AnalyticsManager", "LogCustom", player, "FlightDistance", math.floor(finalS))
+	if not run.Intro then
+		call("AnalyticsManager", "LogFunnel", player, "FirstOwnLanding")
+	end
 	setState(player, "Landing")
 
 	if remoteReveal and player.Parent == Players then
@@ -736,7 +740,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 	player:SetAttribute("FlightRings", 0)
 	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,
 		if intro then { Intro = true, StartS = startS } else nil, glideSeconds)
-	call("AnalyticsManager", "LogFunnel", player, "FirstTimingLaunch")
+	call("AnalyticsManager", "LogFunnel", player, if intro then "IntroFlight" else "FirstOwnLaunch")
 
 	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance.
 	-- Day 21 (owner: "the flying section ends before the stamina is gone"): a fixed delay landed live flights that ran
