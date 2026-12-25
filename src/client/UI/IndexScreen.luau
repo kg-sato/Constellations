@@ -98,7 +98,7 @@ end
 
 function IndexScreen.Build(body, args, api)
 	local d = api.Dims
-	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Sacred = "SACR", Divine = "DIV", Celestial = "CEL", Eternal = "ETER", Cosmic = "COSM", Supreme = "SUPR", Secret = "???" }
+	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Sacred = "SACR", Divine = "DIV", Celestial = "CEL", Eternal = "ETER", Cosmic = "COSM", Supreme = "SUPR", Secret = "???", Ascended = "ASC", Primordial = "PRIM" }
 	local bag = Kit.bag()
 	local alive = true
 	bag.add(function()
@@ -503,7 +503,7 @@ function IndexScreen.Build(body, args, api)
 		for id, s in sections do
 			s.N, s.All = 0, 0
 			for _, def in petsOf(id) do
-				local need = PetsConfig.NeededForIndexClear(def) -- the Secret is a bonus: not in the section's count
+				local need = PetsConfig.NeededForIndexClear(def) -- the section's rarest is a bonus: not in the section's count
 				s.All += if need then 1 else 0
 				if unlocked[def.Id] == true then
 					s.N += if need then 1 else 0

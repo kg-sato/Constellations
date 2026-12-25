@@ -526,8 +526,8 @@ local function play(seed, skill)
 			end
 			pity = if tier >= rareTier then 0 else pity + 1
 			local size = Luck.RollSize(rng)
-			local mut = Luck.RollMutation(rng, event)
-			local n = 1 / math.max(Luck.RollChance(base, r.speciesId, size, mut, event), 1e-15)
+			local mut = Luck.RollMutation(rng, event, z)
+			local n = 1 / math.max(Luck.RollChance(base, r.speciesId, size, mut, event, z), 1e-15)
 			for _, lim in { 100, 1000, 10000, 100000 } do
 				if n >= lim then
 					mark("roll 1 in " .. lim, "luck")

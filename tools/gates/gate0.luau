@@ -75,7 +75,7 @@ local okAll, err = pcall(function()
 		if def.Kind == "Pet" then
 			for zone = 1, #ZonesConfig.List do
 				local pet = PetsConfig.Get(EventsConfig.GiftPet(def, zone) or "")
-				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier and pet.Id ~= PetsConfig.StarterPet and (pet.Rarity ~= "Secret" or def.Rarity == "Secret")) then
+				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier and pet.Id ~= PetsConfig.StarterPet and PetsConfig.NeededForIndexClear(pet)) then
 					giftOk, giftBad = false, def.Rarity .. " in section " .. zone
 				end
 			end
@@ -243,17 +243,56 @@ local okAll, err = pcall(function()
 		ss += s.Chance
 	end
 	-- Day 17: Chance is a base weight renormalised per section window, so it need not sum to 1; it must fall with tier
-	local falls = #PetsConfig.RarityOrder == 13
+	local falls = #PetsConfig.RarityOrder == 15
 	for i = 2, #PetsConfig.RarityOrder do
 		local a, b = PetsConfig.Rarities[PetsConfig.RarityOrder[i - 1]], PetsConfig.Rarities[PetsConfig.RarityOrder[i]]
 		falls = falls and b.Tier == i and b.Chance < a.Chance and b.IncomeMult > a.IncomeMult and b.Bg ~= nil
 	end
-	check("13 rarities, chance falls and income rises with tier", falls, string.format("sum %.4f", rs))
+	check("15 rarities, chance falls and income rises with tier", falls, string.format("sum %.4f", rs))
 	local win = PetsConfig.InWindow
-	check("windows: 1-4 Common, 5-8 Uncommon+, 9-12 Epic+ Sacred..Celestial, 13+ Legendary+, Secret everywhere",
-		win(4, "Common") and not win(5, "Common") and win(5, "Uncommon") and not win(9, "Rare") and win(9, "Epic") and win(9, "Sacred")
-			and not win(8, "Sacred") and win(12, "Celestial") and not win(12, "Eternal") and win(13, "Supreme") and not win(13, "Epic")
-			and win(1, "Secret") and win(16, "Secret"), "")
+	-- 2026-12-25: a section rolls its own pets and has one rarest, its chase pet; Secrets only in 4, 8 and 12
+	local floors, windowsOk, secrets, chase, last = { "Common", "Uncommon", "Epic", "Legendary" }, true, {}, {}, 0
+	for zone = 1, #ZonesConfig.List do
+		local lo, hi, count, need = 99, 0, {}, 0
+		for _, d in PetsConfig.List do
+			if d.Section == zone then
+				local t = PetsConfig.Rarities[d.Rarity].Tier
+				lo, hi, count[t] = math.min(lo, t), math.max(hi, t), (count[t] or 0) + 1
+				need += if PetsConfig.NeededForIndexClear(d) then 1 else 0
+			end
+		end
+		local size = 0
+		for _, n in count do
+			size += n
+		end
+		local block = math.ceil(zone / 4)
+		windowsOk = windowsOk and lo == PetsConfig.Rarities[floors[block]].Tier and count[hi] == 1 and need == size - 1 and size >= 8 and PetsConfig.RareTier(zone) == math.max(5, lo + 4)
+			and (zone % 4 == 1 or hi >= last)
+		last = hi
+		table.insert(chase, zone .. " " .. PetsConfig.RarityOrder[hi])
+		if win(zone, "Secret") then
+			table.insert(secrets, tostring(zone))
+		end
+	end
+	check("sections: Common from 1, Uncommon from 5, Epic from 9, Legendary from 13, one chase pet each", windowsOk, table.concat(chase, ", "))
+	check("Secrets only in sections 4, 8 and 12", table.concat(secrets, " ") == "4 8 12", table.concat(secrets, " "))
+	-- even steps: the rarest rarity's weight against the lowest one's, and the share of pets with a mutation
+	local stepsOk = true
+	for zone = 1, #ZonesConfig.List do
+		local t = LuckMath.GetZoneTable(zone, 1)
+		local a, b, both = t[1], t[#t], 0
+		for _, r in t do
+			both += if r.rarity == a.rarity then r.chance else 0
+		end
+		local want = PetsConfig.Rarities[b.rarity].Chance / PetsConfig.Rarities[a.rarity].Chance * (1 + 0.2 * (zone - 1))
+		stepsOk = stepsOk and math.abs(b.chance / both - want) < 1e-9 and math.abs(1 - LuckMath.MutationChance("None", nil, zone) - (0.47 + 0.02 * (zone - 1))) < 1e-9
+	end
+	check("rarer pets and mutations rise in even steps with the section", stepsOk)
+	local rolledVariants, vr = 0, Random.new(5)
+	for _ = 1, 4000 do
+		rolledVariants += if LuckMath.RollMutation(vr, nil, 12) ~= "None" then 1 else 0
+	end
+	check("RollMutation follows it (69 % in section 12)", math.abs(rolledVariants / 4000 - 0.69) < 0.03, string.format("%.3f", rolledVariants / 4000))
 	check("size chances sum 1", math.abs(ss - 1) < 1e-9, string.format("%.10f", ss))
 	for zone = 1, #ZonesConfig.List do
 		for _, L in { 1, 2, 5, 10 } do
@@ -279,13 +318,13 @@ local okAll, err = pcall(function()
 		commons1 += if d.Section == 1 and d.Rarity == "Common" then 1 else 0
 	end
 	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
-	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "9.8", LuckMath.FormatOneIn(1 / none1))
-	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
-	local w6 = 0
-	for rarity in LuckMath.ZoneSpecies(6) do
-		w6 += PetsConfig.Rarities[rarity].Chance
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "9.9", LuckMath.FormatOneIn(1 / none1))
+	local best = LuckMath.RollChance(LuckMath.GetZoneTable(4, 1), LuckMath.ZonePool(4).Secret, "Colossal", "Cosmic", nil, 4)
+	local w4 = 0
+	for i, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" } do
+		w4 += PetsConfig.Rarities[rarity].Chance * (1 + 0.6 * (i - 1) / 6)
 	end
-	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "99.9M", LuckMath.FormatOneIn(1 / best))
+	check("1 in N: Secret Colossal Cosmic (section 4)", math.abs(best - PetsConfig.Rarities.Secret.Chance * 1.6 / w4 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
 	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
 	local unc = {}
@@ -300,9 +339,9 @@ local okAll, err = pcall(function()
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil
-		local sum = LuckMath.MutationChance("None", e) + (if ev then LuckMath.MutationChance(ev, e) else 0)
+		local sum = LuckMath.MutationChance("None", e, #ZonesConfig.List) + (if ev then LuckMath.MutationChance(ev, e, #ZonesConfig.List) else 0)
 		for _, v in PetsConfig.Variants do
-			sum += LuckMath.MutationChance(v.Id, e)
+			sum += LuckMath.MutationChance(v.Id, e, #ZonesConfig.List)
 		end
 		check("mutation chances sum 1, event " .. tostring(ev), math.abs(sum - 1) < 1e-9, tostring(sum))
 	end
@@ -318,15 +357,17 @@ local okAll, err = pcall(function()
 		and EventsConfig.FrostHad({ Once = "Season" }, first.Cycle, sixth) and not EventsConfig.FrostHad({ Once = "Season" }, first.Cycle - 1, sixth) and not EventsConfig.FrostHad({}, first.Cycle, first)
 		and not EventsConfig.FrostHad({ Once = "Season" }, nil, first))
 	for zone = 1, #ZonesConfig.List do
-		local sum, low, plain, secret = 0, 99, 0, 0
+		local sum, low, plain, secret = 0, 99, 0, 0 -- plain, secret: the section's chase pet
+		local top = LuckMath.GetZoneTable(zone, 1)
+		local chaseRarity = top[#top].rarity
 		for _, r in LuckMath.GodTable(zone, F.LuckMult) do
 			sum, low = sum + r.chance, math.min(low, PetsConfig.Rarities[r.rarity].Tier)
-			secret += if r.rarity == "Secret" then r.chance else 0
+			secret += if r.rarity == chaseRarity then r.chance else 0
 		end
 		for _, r in LuckMath.GetZoneTable(zone, 1) do
-			plain += if r.rarity == "Secret" then r.chance else 0
+			plain += if r.rarity == chaseRarity then r.chance else 0
 		end
-		check("olympus potion, section " .. zone, math.abs(sum - 1) < 1e-9 and low >= PetsConfig.Rarities.Mythic.Tier and math.abs(secret - math.min(1, plain * F.LuckMult)) < 1e-9, string.format("Secret %.1f %%", secret * 100))
+		check("olympus potion, section " .. zone, math.abs(sum - 1) < 1e-9 and low >= PetsConfig.Rarities.Mythic.Tier and math.abs(secret - math.min(1, plain * F.LuckMult)) < 1e-9, string.format("%s %.1f %%", chaseRarity, secret * 100))
 	end
 	local boreas, seenMods, modRng = LuckMath.MutationChance("None", "Frost"), {}, Random.new(7)
 	for _, v in PetsConfig.Variants do
@@ -341,7 +382,7 @@ local okAll, err = pcall(function()
 	end
 	check("frostfall: his modifiers' chances sum 1, and every one is rolled by its share", math.abs(boreas - 1) < 1e-9 and math.abs(LuckMath.MutationChance("Flurry", "Frost") - 0.21) < 1e-9
 		and LuckMath.MutationChance("Flurry") == 0 and LuckMath.MutationChance("Flurry", "Storm") == 0 and math.abs(seenMods.Flurry / 4000 - 0.7) < 0.03 and math.abs(seenMods.Borealis / 4000 - 0.05) < 0.015)
-	check("luck raises Secret chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
+	check("luck raises the chase pet's chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
 	check("friend luck: +15 % for each friend in the server, added to the rest", math.abs(LuckMath.EffectiveLuck({ friendLuck = 3 * EventsConfig.FriendLuckAdd, dailyLuck = 0.1 }) - 1.55) < 1e-9)
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)

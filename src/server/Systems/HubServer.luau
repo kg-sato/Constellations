@@ -1059,7 +1059,7 @@ end
 
 -- 2026-12-23: ClaimRestedBonus lives in OfflineServer (money, training and the Sky Tree for the time away)
 
--- Every pet of a section but its Secret (PetsConfig.NeededForIndexClear) in the index: the first section cleared gives
+-- Every pet of a section but its rarest (PetsConfig.NeededForIndexClear) in the index: the first section cleared gives
 -- +1 pedestal, every later one +10% speed.
 actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)

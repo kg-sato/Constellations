@@ -175,8 +175,8 @@ local function rollOne(zone: number, luck: number, base: { any }, want: number, 
 	local rates = pickRates(zone, luck, math.max(want, pity), math.min(want, pity))
 	local rate = LuckMath.Roll(rates, rng)
 	local sizeTier = LuckMath.RollSize(rng)
-	local mutMod = LuckMath.RollMutation(rng, event)
-	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
+	local mutMod = LuckMath.RollMutation(rng, event, zone)
+	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event, zone)
 	return {
 		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
 		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = #rates < #base,
@@ -188,8 +188,8 @@ end
 local function rollGod(zone: number, base: { any }, event: string?): any
 	local rate = LuckMath.Roll(LuckMath.GodTable(zone, EventsConfig.Frost.LuckMult), rng)
 	local sizeTier = LuckMath.RollSize(rng)
-	local mutMod = LuckMath.RollMutation(rng, event)
-	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
+	local mutMod = LuckMath.RollMutation(rng, event, zone)
+	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event, zone)
 	return {
 		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
 		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = false, God = true,

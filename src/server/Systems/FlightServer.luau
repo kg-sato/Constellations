@@ -484,7 +484,7 @@ local function land(player: Player, run: Run, claimedS: number)
 			local def = if id then PetsConfig.Get(id) else nil
 			if def then
 				local tier = if size and PetsConfig.Sizes[size] then size else "Normal"
-				local chance: number = LuckMath.RollChance(LuckMath.GetZoneTable(zoneId, 1), id, tier, if mut and mut ~= "" then mut else "None")
+				local chance: number = LuckMath.RollChance(LuckMath.GetZoneTable(zoneId, 1), id, tier, if mut and mut ~= "" then mut else "None", nil, zoneId)
 				table.insert(list, {
 					Chance = chance, OneIn = 1 / math.max(chance, 1e-15),
 					Uid = "", SpeciesId = id, Rarity = def.Rarity, SizeTier = tier, Scale = PetsConfig.Sizes[tier].Scale,

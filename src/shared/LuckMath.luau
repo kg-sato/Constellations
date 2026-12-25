@@ -61,8 +61,7 @@ function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: 
 	return out
 end
 
--- Zone species (Day 17): for each rarity in the section's window (PetsConfig.InWindow), every pet of that rarity from
--- the DEEPEST section <= zoneId that has one; they share the rarity's chance equally.
+-- Zone species: the section's own pets by rarity; pets of one rarity share its chance equally.
 local speciesCache: { [number]: { [string]: { string } } } = {}
 function LuckMath.ZoneSpecies(zoneId: number): { [string]: { string } }
 	local cached = speciesCache[zoneId]
@@ -70,13 +69,9 @@ function LuckMath.ZoneSpecies(zoneId: number): { [string]: { string } }
 		return cached
 	end
 	local out: { [string]: { string } } = {}
-	local best: { [string]: number } = {}
 	for _, p in PetsConfig.List do
-		if p.Section <= zoneId and PetsConfig.InWindow(zoneId, p.Rarity) and p.Section >= (best[p.Rarity] or 0) then
-			if p.Section > (best[p.Rarity] or 0) then
-				out[p.Rarity] = {}
-			end
-			best[p.Rarity] = p.Section
+		if p.Section == zoneId then
+			out[p.Rarity] = out[p.Rarity] or {}
 			table.insert(out[p.Rarity], p.Id)
 		end
 	end
@@ -94,26 +89,27 @@ function LuckMath.ZonePool(zoneId: number): { [string]: string }
 end
 
 -- Per-species table for a zone at a luck level. minTier (optional) restricts to rarities with Tier >= minTier (pity /
--- guaranteed drops); returns an empty list if nothing qualifies. Sorted Common -> Secret. Chances sum to 1.
+-- guaranteed drops); returns an empty list if nothing qualifies. Sorted by tier. Chances sum to 1. Each section after the first
+-- makes the rarer ones likelier in even steps (PetsConfig.RarityPerSection), whatever the luck.
 function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: number?): { Rate }
 	local z = math.clamp(zoneId, 1, #ZonesConfig.List)
 	local species = LuckMath.ZoneSpecies(z)
+	local ranks, n = {}, 0
+	for _, rarity in ORDER do
+		if species[rarity] then
+			ranks[rarity] = n
+			n += 1
+		end
+	end
 	local base: { [string]: number } = {}
 	for rarity, _ in species do
 		local r = PetsConfig.Rarities[rarity]
 		if r.Tier >= (minTier or 1) then
-			base[rarity] = r.Chance
+			base[rarity] = r.Chance * (1 + PetsConfig.RarityPerSection * (z - 1) * ranks[rarity] / math.max(n - 1, 1))
 		end
 	end
 	if next(base) == nil then
 		return {}
-	end
-	local ranks, n = {}, 0
-	for _, rarity in ORDER do
-		if PetsConfig.InWindow(z, rarity) then
-			ranks[rarity] = n
-			n += 1
-		end
 	end
 	local flat = LuckMath.FlattenOdds(base, effectiveLuck, ranks, n)
 	local rates: { Rate } = {}
@@ -129,8 +125,8 @@ function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: n
 end
 
 -- The Olympus Potion (EventsConfig.Frost.LuckMult): every rarity of the section gets `mult` times its true chance, the rarest
--- first, each out of what the rarer ones left. x1,000: a Mythic for sure and 1 in 10 a Secret in sections 1-4, 2 in 9 in 5-8,
--- always a Secret in 9-12, where the true chance is 1 in 733.
+-- first, each out of what the rarer ones left. x1,000: the section's chase pet for sure where that is no Secret or rarer, and
+-- otherwise about every second time or more (gate0 prints it).
 function LuckMath.GodTable(zoneId: number, mult: number): { Rate }
 	local true_: { [string]: number } = {}
 	local rates = LuckMath.GetZoneTable(zoneId, 1)
@@ -202,15 +198,22 @@ function LuckMath.EventMod(rng: Random, event: string): string
 end
 
 -- activeEvent = EventsConfig.Major[i].Id or nil. Returns mutation id: the event mutation if it rolls, else a
--- PetsConfig.Variants recolour, else "None".
-function LuckMath.RollMutation(rng: Random, activeEvent: string?): string
+-- PetsConfig.Variants recolour (likelier in later sections), else "None".
+local variantSum = 0
+for _, v in PetsConfig.Variants do
+	variantSum += v.Chance
+end
+local function variantShare(section: number?): number
+	return 1 + PetsConfig.VariantPerSection * (math.clamp(section or 1, 1, #ZonesConfig.List) - 1) / variantSum
+end
+function LuckMath.RollMutation(rng: Random, activeEvent: string?, section: number?): string
 	if activeEvent and EVENT_MODS[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
 		return LuckMath.EventMod(rng, activeEvent)
 	end
 	local x = rng:NextNumber()
-	local acc = 0
+	local acc, share = 0, variantShare(section)
 	for _, v in PetsConfig.Variants do
-		acc += v.Chance
+		acc += v.Chance * share
 		if x < acc then
 			return v.Id
 		end
@@ -225,7 +228,7 @@ function LuckMath.SizeChance(tier: string): number
 end
 
 -- The same two steps as RollMutation: the active event's mutation first, then the recolours from what is left.
-function LuckMath.MutationChance(mut: string, activeEvent: string?): number
+function LuckMath.MutationChance(mut: string, activeEvent: string?, section: number?): number
 	local mods = if activeEvent then EVENT_MODS[activeEvent] else nil
 	local q = if mods then EventsConfig.ModifierRollChance else 0
 	for _, m in mods or {} do
@@ -233,18 +236,17 @@ function LuckMath.MutationChance(mut: string, activeEvent: string?): number
 			return q * m.Share
 		end
 	end
-	local none = 1
+	local share = variantShare(section)
 	for _, v in PetsConfig.Variants do
 		if v.Id == mut then
-			return (1 - q) * v.Chance
+			return (1 - q) * v.Chance * share
 		end
-		none -= v.Chance
 	end
-	return if mut == "None" then (1 - q) * none else 0
+	return if mut == "None" then (1 - q) * (1 - variantSum * share) else 0
 end
 
--- rates = the zone table the player rolls from. A species outside it (QA lists) uses its rarity's base chance.
-function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: string, mut: string, activeEvent: string?): number
+-- rates = the zone table the player rolls from, section = that zone. A species outside it (QA lists) uses its rarity's base chance.
+function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: string, mut: string, activeEvent: string?, section: number?): number
 	local def = PetsConfig.ById[speciesId]
 	local p = if def then PetsConfig.Rarities[def.Rarity].Chance else 0
 	for _, r in rates do
@@ -253,13 +255,13 @@ function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: strin
 			break
 		end
 	end
-	return p * LuckMath.SizeChance(sizeTier) * LuckMath.MutationChance(mut, activeEvent)
+	return p * LuckMath.SizeChance(sizeTier) * LuckMath.MutationChance(mut, activeEvent, section)
 end
 
 -- Day 16 (owner: "just say the odds are different from what they are. Its for added effect, only paid eggs need
 -- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
 -- Day 17 (owner: "The default for commons should be 1in5 ... Secret should be 1in 5mil", "It should be exponential"):
--- shown N = the rarity's Shown N (a range climbs from the first to the last section of the rarity's window, so Uncommon
+-- shown N = the rarity's Shown N (a range climbs from the first to the last section that has the rarity, so Uncommon
 -- reads 1 in 10 in section 1 and 1 in 20 in section 8), times the size's and the mutation's Shown multipliers (2x-20x).
 -- pet = { Rarity or SpeciesId, SizeTier, MutMod }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
 -- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
@@ -277,7 +279,7 @@ function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	local base = lo
 	if hi ~= lo and def then
 		local first, last = nil, nil
-		for s = 1, 16 do
+		for s = 1, #ZonesConfig.List do
 			if PetsConfig.InWindow(s, def.Rarity) then
 				first, last = first or s, s
 			end

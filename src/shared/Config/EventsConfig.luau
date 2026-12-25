@@ -129,7 +129,7 @@ EventsConfig.Playtime = {
 }
 
 -- The pet a Pet gift gives: a species of the gift's Rarity from the best section, else the nearest section below it,
--- else the nearest above it; a rarer one only when no section has that rarity. Never Secret unless asked, never the
+-- else the nearest above it; a rarer one only when no section has that rarity. Never a section's chase pet, never the
 -- starter pet everyone already has. Sacred and Divine live only in sections 9-12, so an early player's 30 and 60
 -- minute gifts come from there. The card shows this pet turning and HubServer grants the same one. nil only if no
 -- section has such a pet.
@@ -153,7 +153,7 @@ function EventsConfig.GiftPet(def: any, bestZone: number): string?
 			for _, p in Pets.List do
 				local t = Pets.Rarities[p.Rarity].Tier
 				if p.Section == zone and (if exact then t == want else t > want) and t < tier and p.Id ~= Pets.StarterPet
-					and (p.Rarity ~= "Secret" or def.Rarity == "Secret") then
+					and Pets.NeededForIndexClear(p) then
 					pick, tier = p.Id, t
 				end
 			end
