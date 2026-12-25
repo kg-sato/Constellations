@@ -695,8 +695,8 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	if not tier then
 		return fail("Bad request")
 	end
-	if tier ~= data.WingTier + 1 then
-		return fail(if tier <= data.WingTier then "You already own these wings" else "Buy the previous wings first")
+	if tier <= data.WingTier then -- any later one may be bought, at its own price; those he skips count as owned (owner, 2026-12-24)
+		return fail("You already own these wings")
 	end
 	if not nearStation(player, WorldConfig.Hub.WingShop) then
 		return fail("Walk to the Wing Shop first")

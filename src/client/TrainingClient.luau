@@ -28,10 +28,9 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local Flight = script.Parent:WaitForChild("Flight")
-local BodyPose = require(Flight:WaitForChild("BodyPose"))
-local FXKit = require(Flight:WaitForChild("FXKit"))
 local Rules = require(Flight:WaitForChild("TunnelRules"))
 local TunnelBeats = require(Flight:WaitForChild("TunnelBeats"))
+local rig = require(Flight:WaitForChild("PenStations"))
 local WindTunnel = require(Flight:WaitForChild("WindTunnel"))
 local Cine = script.Parent:WaitForChild("Cine")
 local FilmSpeed = require(Cine:WaitForChild("FilmSpeed"))
@@ -57,7 +56,7 @@ local KEYS = 56 -- studs a second the keys and the stick steer him
 local DRAG = 110 -- studs he moves while a finger goes over the whole height of the screen
 local OVER = 1.16 -- he flies where the pointer is: his reach is 86 % of the picture's width
 local NUDGE = 12 -- pixels a pointer must go before it takes over from him: a desk that shakes is nobody's hand
-local STRAY = 6 -- studs off the spot: something has moved the character away
+local STRAY = 6 -- studs off the spot: something has pushed him, he is put back. Past the station's radius he has been sent away: the visit ends
 -- the way in, in seconds: whole on the first visit of a session, if FilmSpeed.Whole says so, else only the jump (Flight/TunnelBeats: three of it)
 local LONG = { Jump = 0.24, Up = 0.84, Go = 1.22, Away = 0.62, Clouds = 1.58, Close = 0.42 }
 local SHORT = { Jump = 0.1, Go = 0.1, Clouds = 0.42, Close = 0.32 }
@@ -113,316 +112,8 @@ local function smooth(u)
 	return u * u * (3 - 2 * u)
 end
 
--- THE STATION IN THE WORLD ---------------------------------------------------------------------------------------------
--- Everything this module does to the pens' stations goes through the table `rig`:
---   rig.add(plotModel)      Start, once for every pen as it arrives: remember its parts
---   rig.idle(dt)            Start's Heartbeat: every pen's look twice a second (the own one waits while its owner flies)
---   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns; the own one fills its ring only while `closed`: it opens for the
---                           trainee, who lands behind it, and closes when they have gone
---   rig.hang(dt)            Start's PreSimulation: the wind under every trainee, and the others' bodies flat on it
---   rig.stage()             the look the own Workshop shows; rig.grown() = its owner's levels have earned a bigger one
---   rig.size()              the string of wind across its ring and the top of its wings, studs over the floor
---   rig.gust(power)         a hard blow of the wind at the own spot; rig.ring() = a ring that runs out over its floor
---   rig.open(first)         the own gate comes apart into the pieces of its films, so that its wings can beat: rig.beat(radians toward the
---                           plaza, how far its string is pulled); rig.whole() = the gate as every client sees it again
--- What it touches of WorldBuilder/Plots: Plot_<i>.TrainRig, one Model a look (WorldConfig.Train.Stages): every client shows each pen the
--- look its owner's Workshop levels reach (Transparency) and moves TrainPad and TrainPrompt to that look's pad. It reads the plot attributes
--- PlotIndex and OwnerUserId and the owner's Workshop and EquippedWingTier.
-local rig = {}
-do
-	local pens = {} -- [plot Model] = that pen's Workshop
-	local refresh = 0 -- seconds to the next check of every pen's look
-	local shock = nil -- the ring's burst
-	local film = nil -- Cine/WorkshopFilm, which has the gates in pieces
-	local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, Pen }
-	local whirled = 0 -- radians the wind in the gates has turned
-	local warm = nil -- the copies that keep the pictures of the three looks loaded
-
-	local function penOf(plr)
-		local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
-		for _, r in pens do
-			if r.Plot == plot then
-				return r
-			end
-		end
-		return nil
-	end
-
-	-- the look a pen shows (WorkshopConfig.Stage); a free pen shows the first
-	local function stageOf(r)
-		local owner = Players:GetPlayerByUserId(tonumber(r.Model:GetAttribute("OwnerUserId")) or 0)
-		if not owner then
-			return 1
-		end
-		return WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), tonumber(owner:GetAttribute("EquippedWingTier")) or 1, TR.Stages)
-	end
-
-	-- shows look k at pen r and puts the pad and the Upgrade prompt right of its wings (WorldBuilder/Plots builds them at
-	-- the first look's)
-	local function seen(look, on)
-		for _, d in look:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Transparency = if on then 0 else 1
-			end
-		end
-	end
-	local function show(r, k)
-		for i, look in r.Looks do
-			seen(look, i == k)
-		end
-		r.Stage = k
-		local at = WorldConfig.PlotCFrame(r.Plot) * CFrame.new(TR.Rig.X - TR.Stages[k].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
-		if r.Pad then
-			r.Pad:PivotTo(at)
-		end
-		if r.Prompt then
-			r.Prompt.CFrame = CFrame.new(at.Position + V(0, TR.Upgrade.Y, 0))
-		end
-	end
-
-	-- the wind that holds a trainee: streaks and a few feathers that rise from the spot, at every pen where somebody trains
-	local function column(r)
-		local p = Instance.new("Part")
-		p.Name, p.Size, p.Transparency = "TrainWind", V(4.4, 4.4, 0.2), 1
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.CFrame = CFrame.new(r.Spot + V(0, 0.2, 0)) * CFrame.Angles(math.pi / 2, 0, 0) -- its front points up
-		p.Parent = workspace
-		local streak, feather = FXKit.tex("vfx_streak"), FXKit.tex("vfx_feather")
-		return {
-			Streak = streak and FXKit.emitter(p, { tex = streak, life = NumberRange.new(0.32, 0.5), size = FXKit.seq({ 0.35, 0.7, 0.2 }, 0.3), alpha = FXKit.fade(0.15),
-				speed = NumberRange.new(26, 38), spread = Vector2.new(5, 5), dir = Enum.NormalId.Front, orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0),
-				color = ColorSequence.new(Color3.fromRGB(230, 250, 255)), squash = FXKit.seq({ 1.6 }), shape = Enum.ParticleEmitterShape.Box, rate = 34 * FXKit.DeviceScale }) or nil,
-			Feather = feather and FXKit.emitter(p, { tex = feather, life = NumberRange.new(0.7, 1.1), size = FXKit.seq({ 0.4, 0.3 }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.75),
-				speed = NumberRange.new(10, 18), spread = Vector2.new(14, 14), dir = Enum.NormalId.Front, spin = NumberRange.new(-200, 200), accel = V(0, -3, 0), drag = 1, light = 0, influence = 1,
-				shape = Enum.ParticleEmitterShape.Box, rate = 5 * FXKit.DeviceScale }) or nil,
-		}
-	end
-	local function blow(r, on)
-		if r.Blows == on then
-			return
-		end
-		r.Blows = on
-		r.Wind = r.Wind or column(r)
-		for _, e in r.Wind do
-			e.Enabled = on
-		end
-	end
-
-	-- WHO TRAINS, as the others see them: flat on the wind over their Workshop, the wings beating. Their own client floats the character up there
-	-- (its place replicates, its joints do not), so every client lays the others' bodies down
-	local flat = {} -- [Player] = { Rig (BodyPose), W }
-	local used = {}
-	local add = {}
-	local function letGo(plr)
-		local h = flat[plr]
-		if h then
-			flat[plr] = nil
-			BodyPose.Release(h.Rig)
-		end
-	end
-	function rig.hang(dt)
-		for plr in flat do
-			if not plr.Parent then
-				letGo(plr)
-			end
-		end
-		table.clear(used)
-		for _, plr in Players:GetPlayers() do
-			local r = if plr == lp then visit and penOf(lp) elseif plr:GetAttribute("Training") == true then penOf(plr) else nil
-			if r then
-				used[r] = true
-			end
-			if plr ~= lp then
-				local char, h = plr.Character, flat[plr]
-				if h and (not r or h.Rig.char ~= char) then
-					letGo(plr)
-					h = nil
-				end
-				if r and char and not h then
-					local b = BodyPose.Bind(char)
-					h = b and { Rig = b, W = 0 } or nil
-					flat[plr] = h
-				end
-				if h then
-					h.W = math.min(h.W + dt * 3, 1)
-					local t = os.clock() + r.Plot
-					add.Root = V(-1.15 + 0.07 * math.sin(t * 1.7), 0.12 * math.sin(t * 0.9), 0.1 * math.sin(t * 1.3))
-					BodyPose.Apply(h.Rig, BodyPose.Get("flight", h.Rig), h.W, add)
-				end
-			end
-		end
-		for _, r in pens do
-			blow(r, used[r] == true)
-		end
-	end
-
-	function rig.gust(power)
-		local r = penOf(lp)
-		if r and r.Wind and not reduced() then
-			local k = power * FXKit.DeviceScale
-			if r.Wind.Streak then
-				r.Wind.Streak:Emit(FXKit.take(FXKit.Global, math.max(1, math.floor(12 * k))))
-			end
-			if r.Wind.Feather then
-				r.Wind.Feather:Emit(FXKit.take(FXKit.Global, math.floor(5 * k + 0.5)))
-			end
-		end
-	end
-
-	function rig.ring()
-		local r = penOf(lp)
-		if r then
-			shock = shock or FXKit.burst(workspace, "TrainShock", FXKit.layers(FXKit.recipe.ring(2, 15, 0.5, true), FXKit.recipe.smoke(4, 6)))
-			FXKit.play(shock, CFrame.new(r.Spot + V(0, 0.2, 0)), Color3.new(1, 1, 1), 1, reduced(), FXKit.Global)
-		end
-	end
-
-	function rig.open(first)
-		local r = penOf(lp)
-		if not r or not film or alive then
-			return
-		end
-		local folder = Instance.new("Folder")
-		folder.Name, folder.Parent = "TrainGate", workspace
-		local gate = film.Gate(r.Stage, WorldConfig.PlotCFrame(r.Plot) * CFrame.new(TR.Rig.X, WorldConfig.PLOT_TOP_Y, TR.Rig.Z), folder)
-		if not gate then
-			folder:Destroy()
-			return
-		end
-		alive = { Gate = gate, Folder = folder, Whole = r.Looks[r.Stage], Pen = r }
-		rig.beat(0, ZERO)
-		local this = alive
-		local function off()
-			if alive == this then
-				seen(this.Whole, false)
-			end
-		end
-		if first then
-			task.delay(0.3, off) -- the first time the pieces take some frames to be drawn: until then the gate itself stands there
-		else
-			off()
-		end
-	end
-	function rig.beat(beat, bend)
-		if alive then
-			alive.Gate.Beat, alive.Gate.Bend = beat, bend
-			alive.Gate.Whirl, alive.Gate.Turn = smooth(alive.Pen.Wide), whirled
-			alive.Gate.Draw(os.clock())
-		end
-	end
-	function rig.whole()
-		if alive then
-			seen(alive.Whole, true)
-			alive.Folder:Destroy()
-			alive = nil
-		end
-	end
-
-	function rig.turn(dt, closed)
-		if State.FlightState ~= "Hub" then
-			return
-		end
-		whirled += if reduced() then 0 else dt * 1.3
-		local mine = penOf(lp)
-		for _, r in pens do
-			r.Wide = if r == mine then math.clamp(r.Wide + (if closed then dt else -dt) / 0.35, 0, 1) else 1
-			local w, k = r.Whirls[r.Stage], math.max(smooth(r.Wide), 0.02)
-			w.Part.CFrame = w.At * CFrame.Angles(0, 0, whirled)
-			w.Part.Transparency = if k > 0.02 then w.Main.Transparency else 1
-			if k ~= w.K then
-				w.K, w.Part.Size = k, w.Size * V(k, k, 1)
-			end
-		end
-	end
-
-	function rig.stage(): number
-		local r = penOf(lp)
-		return if r then r.Stage else 1
-	end
-	function rig.grown(): boolean
-		local r = penOf(lp)
-		return r ~= nil and stageOf(r) > r.Stage
-	end
-	function rig.size(): (number, number)
-		local r = penOf(lp)
-		if not r then
-			return TR.Stages[1].Bar, TR.Stages[1].Bar + 2.4
-		end
-		local cf, size = r.Looks[r.Stage]:GetBoundingBox()
-		return TR.Stages[r.Stage].Bar, cf.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y
-	end
-
-	function rig.add(m)
-		local model = m:FindFirstChild("TrainRig")
-		local plot = tonumber(m:GetAttribute("PlotIndex")) or 0
-		if not model or pens[m] or not WorldConfig.Plots[plot] then
-			return
-		end
-		local looks, whirls = {}, {}
-		for k, st in TR.Stages do
-			local look = model:FindFirstChild(st.Look)
-			local main, wind = look and look:FindFirstChild(st.Look), look and look:FindFirstChild(st.Look .. "Swirl")
-			if not (main and wind) then
-				return
-			end
-			looks[k], whirls[k] = look, { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
-		end
-		if not warm then -- a picture loads (2 s) only for what is drawn, and until then its gate is grey: one small copy of every look stays drawn
-			warm = Instance.new("Folder") -- inside the lawn, for the gate that grows later
-			warm.Name = "TrainLooks"
-			for k, w in whirls do
-				local p = w.Main:Clone()
-				p.Size *= 0.02
-				p.CFrame = looks[k]:GetPivot() - V(0, 1, 0)
-				p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = 0, false, false, false, false
-				p.Parent = warm
-			end
-			warm.Parent = workspace
-		end
-		local pad, prompt = model:FindFirstChild("TrainPad"), m:FindFirstChild("TrainPrompt")
-		pens[m] = { Model = m, Looks = looks, Whirls = whirls, Wide = 1, Stage = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
-			Pad = if pad and pad:IsA("Model") then pad else nil, Prompt = if prompt and prompt:IsA("BasePart") then prompt else nil }
-		refresh = 0
-	end
-
-	function rig.idle(dt)
-		refresh -= dt
-		if refresh > 0 then
-			return
-		end
-		refresh = 0.5
-		local mine = penOf(lp)
-		film = film or FlightFilm.Load("WorkshopFilm")
-		if mine and film then
-			film.Load(mine.Stage)
-		end
-		for m, r in pens do
-			if not m.Parent then
-				pens[m] = nil
-			elseif not (r == mine and State and (State.WorkshopHold or visit and visit.Phase ~= "film")) then -- it grows in its film (Cine/WorkshopBeat)
-				local k = stageOf(r)
-				if k ~= r.Stage then
-					show(r, k)
-				end
-			end
-		end
-	end
-end
--- END OF THE STATION ----------------------------------------------------------------------------------------------------
-
--- the Upgrade prompt over the own pen's Workshop pad is built switched off (WorldBuilder/Plots): only its owner's client
--- turns it on, and it goes off while they train
 local function syncPrompts(): boolean
-	local plots = workspace:FindFirstChild("Plots")
-	local m = plots and plots:FindFirstChild("Plot_" .. myPlot())
-	local found = false
-	for _, d in (if m then m:GetDescendants() else {}) do
-		if d:IsA("ProximityPrompt") then
-			d.Enabled = visit == nil
-			found = true
-		end
-	end
-	return found
+	return rig.prompts(visit == nil)
 end
 
 local function touchControls(on)
@@ -545,6 +236,34 @@ local function hold(v, on)
 	end
 end
 
+-- his legs rest while he trains: the keys that steer would walk him off his spot
+local function still(h)
+	h.WalkSpeed, h.JumpPower, h.JumpHeight, h.AutoRotate = 0, 0, 0, false
+end
+
+local leave -- below
+
+-- the server has taken him for gone (a film walks him about, a slow line): he asks to go on, and falls out of the wind only when it keeps saying no
+local function again(v)
+	if v.Asks then
+		return
+	end
+	v.Asks = true
+	task.spawn(function()
+		for _ = 1, 8 do
+			if visit ~= v or v.Phase ~= "fly" or lp:GetAttribute("Training") == true then
+				break
+			end
+			hub("Train", { On = true })
+			task.wait(0.4)
+		end
+		v.Asks = nil
+		if visit == v and v.Phase == "fly" and lp:GetAttribute("Training") ~= true then
+			leave()
+		end
+	end)
+end
+
 -- behind the closed clouds: into the tunnel, for the first time or back from a film
 local function into(v)
 	rig.whole()
@@ -581,6 +300,10 @@ local function into(v)
 	end
 	v.Phase, v.D = "fly", nil
 	v.AimX, v.Pointer = 0, false
+	still(v.Hum) -- a film gives him his legs back at its end (owner, 2026-12-24: "you exit the training section prematurly")
+	if lp:GetAttribute("Training") ~= true then
+		again(v)
+	end
 	refreshPower()
 	refreshRow(v)
 	TunnelUI.Show(true)
@@ -624,13 +347,6 @@ local function film(v, stat, level, last)
 				end
 				State.CineBusy = "Tunnel"
 				touchControls(false)
-				if lp:GetAttribute("Training") ~= true then -- the film had him out on the lawn, and the server took him for gone
-					task.wait(0.3) -- asked at once it still sees him there and says no, and the next feather ends the visit
-					if visit ~= v then
-						return
-					end
-					hub("Train", { On = true })
-				end
 				v.D = FlightDouble.Take()
 				into(v)
 			end)
@@ -706,7 +422,7 @@ local function out(v)
 end
 
 -- by LEAVE, X / ButtonB, or the attribute turning false
-local function leave()
+function leave()
 	local v = visit
 	if not v or v.Phase == "drop" or v.Phase == "out" then
 		return
@@ -933,15 +649,17 @@ local function step(dt)
 	local root = v and v.Hum.RootPart
 	if not v then
 		return
-	elseif not root or v.Hum.Health <= 0 or v.Phase ~= "film" and ((root.Position - v.At.Position) * FLOOR).Magnitude > STRAY then
+	end
+	local off = if root and v.Phase ~= "film" then ((root.Position - v.At.Position) * FLOOR).Magnitude else 0
+	if not root or v.Hum.Health <= 0 or off > WorldConfig.Hub.StationRadius then
 		cut()
 		return
 	end
 	if v.Phase ~= "film" and v.Phase ~= "out" then -- what the others see: up on his column of wind, never quite at rest
 		v.Lift += (v.Rise - v.Lift) * (1 - math.exp(-2.5 * dt))
 		v.Hum.HipHeight = v.Hip + v.Lift * (1 + 0.03 * math.sin(os.clock() * 1.4))
-		if not v.Up and v.Lift > 0.95 * v.Rise then -- the station has pushed him aside on his way up
-			v.Up = true
+		if off > STRAY or not v.Up and v.Lift > 0.95 * v.Rise then -- the station has pushed him aside on his way up
+			v.Up = v.Up or v.Lift > 0.95 * v.Rise
 			lp.Character:PivotTo(v.At.Rotation + V(v.At.X, root.Position.Y, v.At.Z))
 			root.AssemblyLinearVelocity = ZERO
 		end
@@ -972,8 +690,8 @@ local function onFlap(v, ok, info)
 	Rules.Answer(v.Run, ok, info)
 	if not ok then
 		qaCount.Refused += 1
-		if info.reason == "Not training" then
-			leave()
+		if info.reason == "Not training" and v.Phase == "fly" then
+			again(v)
 		end
 		return
 	end
@@ -1120,7 +838,7 @@ local function enter()
 	qaCount = { Flaps = 0, Megas = 0, Jackpots = 0, Refused = 0, Gain = 0 }
 	eye, fov = v.Live, v.Fov
 	State.CineBusy = "Tunnel" -- no other scene begins until he is back
-	h.WalkSpeed, h.JumpPower, h.JumpHeight, h.AutoRotate = 0, 0, 0, false
+	still(h)
 	lp.Character:PivotTo(at.Rotation + V(at.X, root.Position.Y, at.Z))
 	root.AssemblyLinearVelocity = ZERO -- or his run carries him off the spot
 	touchControls(false)
@@ -1184,6 +902,8 @@ end
 local function onTraining()
 	if lp:GetAttribute("Training") == true then
 		enter()
+	elseif visit and visit.Phase == "fly" then
+		again(visit)
 	elseif not (visit and visit.Film) then -- a film walks him about: the server may take him for gone, and is asked again after it
 		leave()
 	end
@@ -1192,6 +912,9 @@ end
 function TrainingClient.Init(ctx)
 	ctxRef = ctx
 	State = ctx.State
+	rig.State, rig.Visit = State, function()
+		return visit
+	end
 	TunnelUI.Mount(lp:WaitForChild("PlayerGui"), {
 		Leave = leave,
 		Upgrade = function()

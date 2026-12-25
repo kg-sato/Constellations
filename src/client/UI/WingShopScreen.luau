@@ -6,9 +6,9 @@
 -- little more than three cards show on a PC (two on a phone), so the next one peeks in. Each card: bold title + speed /
 -- stamina subtitle + Wing Power multiplier, a big static wing picture (Assets.Wings.<Id> framed tight, ~45 % of the
 -- card; rotating PetVisualController preview as fallback), plum "Tier N" pill with green text and a full-width bottom
--- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), amber stardust cost for the next tier (HubAction
--- BuyWing; away from the shop it teleports there first), "NEED 1.2K MORE" (slate, disabled) when short, locked cost
--- for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
+-- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), the price of every tier he can pay for (HubAction
+-- BuyWing; away from the shop it teleports there first; tiers may be skipped), "NEED 1.2K MORE" (slate, disabled) when
+-- short of the next one, a locked price for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -243,13 +243,11 @@ function WingShopScreen.Build(body, _args, api)
 			elseif tier <= owned then
 				c.Action = "EquipWing"
 				setMode(c, "Equip", "EQUIP", "Cyan", false)
+			elseif dust >= def.Cost then
+				c.Action = "BuyWing"
+				setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_cash")
 			elseif tier == owned + 1 then
-				if dust >= def.Cost then
-					c.Action = "BuyWing"
-					setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_cash")
-				else
-					setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
-				end
+				setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 			else
 				setMode(c, "Locked", UITheme.fmtShort(def.Cost), "Slate", true, "icon_lock")
 			end
