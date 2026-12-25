@@ -116,8 +116,9 @@ local STAND: Foot = { HalfW = 11, Front = -1.5, Back = 9.5 }
 local TREE: Foot = { HalfW = 9, Front = -1.5, Back = 9, SignY = 16 } -- its crown tops out at 13.8: the name floats over it
 -- the Daily Gift is 19 wide: with the common 22 it does not fit between the sleigh and Gate_1's column (2026-12-24)
 local GIFT: Foot = { HalfW = 9.5, Front = -1.5, Back = 9.5 }
--- Frostfall's sleigh, 14.7 beside the Daily Gift: a narrower name that hangs higher, or the two would run into each other from the spawn
-local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 16.6, SignW = 11.5 }
+-- Frostfall's sleigh, 14.7 beside the Daily Gift: a narrower name that hangs higher, or the two run into each other from the spawn and
+-- (one behind the other there) from pens 5 and 7
+local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 19, SignW = 11.5 }
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
