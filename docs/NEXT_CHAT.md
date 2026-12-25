@@ -2,7 +2,7 @@
 
 ## State
 The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Pushed up
-to `139462e` on 2026-12-24; ask before the next push, code only, no clips. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with status review):
+to `139462e` on 2026-12-24; since then every finished commit is pushed at once with tools/push.py. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with status review):
 
 | The owner's words | What it is now | Look at |
 |---|---|---|
