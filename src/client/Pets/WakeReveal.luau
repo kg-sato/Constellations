@@ -1596,7 +1596,7 @@ function M.New(env: Env): any
 			end
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
 			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
-			local shown, tapped = film({ Pet = d, All = all, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God, Quick = quick })
+			local shown, tapped = film({ Pet = d, All = all, Zone = payload and payload.ZoneId, God = slots[h].God, Quick = quick })
 			if not shown then
 				return nil
 			end

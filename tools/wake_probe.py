@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 WANT, sys.argv = sys.argv[1:], sys.argv[:1]  # the other tools read their own arguments at import
 from film_sheet import READY, SAVE, START, seed  # noqa: E402
-from save_shots import CLOUDS, SMALL, client, landing_json, result_code  # noqa: E402
+from save_shots import CLOUDS, LEGEND, SMALL, client, landing_json, result_code  # noqa: E402
 
 RUN, fails = 0, 0
 
@@ -80,8 +80,8 @@ def took(a, b, low, high):
 
 
 def main():
-    global fails
-    seed(SAVE)  # past the first flight
+    global fails, RUN
+    seed(SAVE[:-1] + ', "UnlockedIndexIds": {"SkyUnicorn": true, "RainbowPegasus": true}}')  # past the first flight; he has a Rare and a Legendary
     print("play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
     try:
         for _ in range(60):
@@ -107,6 +107,18 @@ def main():
                    + result_code(f"wake{RUN}", [2]) + "task.wait(2) return 1")
             studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
             check("one tap in the reveal", until("hub", 60) + "task.wait(2) ", "hub", took("tap", "home", 2.5, 14))  # with the click's own way to Studio
+        # 2026-12-25 (owner: "Shorten them"): his first Epic and any new Legendary get the whole film, another new Rare the short cut
+        for slot, clouds, rarity, length in ((3, CLOUDS, "Epic", "whole"), (2, CLOUDS, "Rare", "short"), (2, LEGEND, "Legendary", "whole")):
+            name = f"film length: a new {rarity} gets the {length} one"
+            if WANT and not any(w in name for w in WANT):
+                continue
+            RUN += 1
+            check(name, start(landing_json(f"wake{RUN}", 5, 50, clouds)) + until("pick") + f"task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:{slot}') task.wait(0.4) "
+                  + result_code(f"wake{RUN}", [slot], clouds=clouds) + until("hub", 70) + "task.wait(2) ", "hub")
+            said = re.findall(r"\[RevealFilm\] (\w+) (\w+)[^:]*: .*? = ([\d.]+) s of film", studio.call("get_console_output", {}))
+            ok = bool(said) and said[-1][:2] == (rarity, length)
+            fails += not ok
+            print("PASS" if ok else "FAIL", name, said[-1:], flush=True)
         check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("hub", 50) + "task.wait(2) ", "hub")
         check("no pet", old() + until("hub", 50) + "task.wait(2) ", "hub")
         check("late data", short(5) + until("film") + "task.wait(1) " + ABORT, "film", lambda m: None if 5 <= m["film"] < 6 else f"the film began at {m['film']}")

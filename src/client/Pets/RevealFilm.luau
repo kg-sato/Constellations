@@ -7,10 +7,11 @@
 -- HOW THE LANDING CALLS IT (WakeReveal, after the pick, in place of its swipes and its card; Cinematics does the same for the pets of a reward):
 --   local RevealFilm = require(script.Parent:WaitForChild("RevealFilm"))
 --   RevealFilm.Prepare(speciesId, rarity)       -- optional, as soon as the pick is known: builds the set early
---   local film = RevealFilm.Play({ Pet = rolledPet, First = isNewSpecies })
+--   local film = RevealFilm.Play({ Pet = rolledPet })
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
 --              the rarest of All
---       First  true = the whole film, false = the short cut (a species the player owns already); left out = found out here
+--       First  true = the whole film, false = the short cut; left out = found out here: whole for his first pet of a rarity and
+--              for every new one from Legendary up, short for the rest (2026-12-25, owner: "Shorten them")
 --       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
 --   film.Skipped = he tapped it away
 --       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
@@ -127,6 +128,7 @@ local SPAN = 3.6 -- a Normal pet's least length in the film, studs
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
 local QUICK = 1.7 -- seconds of the quick reveal's one picture
+local WHOLE_FROM = 5 -- Legendary: every new pet from here up gets its whole film
 
 local current: any = nil -- the film that runs
 local stood: any = nil -- a set that stands ready for the next one
@@ -223,7 +225,7 @@ function RevealFilm.Rarest(pets: { any }): any
 end
 
 -- his first of this species. The server never calls the pets that are only sold new, and a bundle's comes without a record
-local function isFirst(data: any, State: any): boolean
+local function isNew(data: any, State: any): boolean
 	local def = PetsConfig.ById[data.SpeciesId]
 	if data.IsNew ~= nil and not (def and def.Exclusive) then
 		return data.IsNew
@@ -233,6 +235,28 @@ local function isFirst(data: any, State: any): boolean
 		n += if pet.SpeciesId == data.SpeciesId then 1 else 0
 	end
 	return n <= 1
+end
+
+-- all = the pets that came with it: they may stand in his index already
+local function getsWhole(data: any, all: { any }, State: any): boolean
+	if not isNew(data, State) then
+		return false
+	elseif (PetsConfig.Rarities[data.Rarity] or PetsConfig.Rarities.Common).Tier >= WHOLE_FROM then
+		return true
+	end
+	local came = { [data.SpeciesId] = true }
+	for _, pet in all do
+		if pet.IsNew then
+			came[pet.SpeciesId] = true
+		end
+	end
+	for id in State.Profile.UnlockedIndexIds or {} do
+		local def = PetsConfig.ById[id]
+		if def and def.Rarity == data.Rarity and not came[id] then
+			return false
+		end
+	end
+	return true
 end
 
 function RevealFilm.Play(p: any): any
@@ -248,7 +272,7 @@ function RevealFilm.Play(p: any): any
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
 	local calm, phone = settings()
-	local short = p.Only == true or not (if p.First == nil then isFirst(data, State) else p.First)
+	local short = p.Only == true or not (if p.First == nil then getsWhole(data, p.All or {}, State) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
 	local light = p.Light or LightingFx.Capture()
 	if not set then
