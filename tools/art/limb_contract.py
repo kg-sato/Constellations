@@ -35,8 +35,8 @@ LIMBS = {"SkyChick": TWO, "WindBunny": FOUR, "CloudPuppy": WALKER, "GoldenRobin"
          "ClockworkCuckoo": TWO, "BygoneDodo": TWO, "PendulumAnkylo": FOUR, "DialTriceratops": WALKER, "SabreCub": WALKER, "MillenniumCrane": TWO, "ParadoxPtero": TWO, "EpochMammoth": FOUR, "RelicPlesio": [], "SapdropGecko": FOUR, "DewdropCapybara": FOUR, "FruitbeakToucan": TWO, "BlossomSloth": [], "SunfurMonkey": TWO, "LanternFirefly": [], "LeafsailAnt": FOUR, "CrownQuetzal": TWO, "RunetailSquirrel": WALKER, "BubblePuffer": [], "TidepoolPlatypus": FOUR, "DeepjawCroc": FOUR, "LanceSwordfish": [], "CoralFlamingo": TWO, "WishingStarfish": [], "HarlequinShrimp": FOUR, "SunrayLionfish": [], "SirenManatee": [], "DaybreakSunfish": [], "EarthdiverBeaver": FOUR, "LoomSpider": FOUR, "NectarHummingbird": [], "DawnFalcon": TWO, "StarhopKangaroo": TWO, "SunbaskIguana": FOUR, "RadiantLlama": WALKER, "SunScarab": FOUR,
          # the limited pet of the Release Bundle (2026-12-23)
          "AngelCapybara": WALKER,
-         # the pet of Frostfall (2026-12-24)
-         "FrostMammoth": WALKER}
+         # the pets of Frostfall (2026-12-24)
+         "FrostMammoth": WALKER, "SnowLeopard": WALKER}
 
 
 def check(pid, folder=os.path.join(ROOT, DIR)):

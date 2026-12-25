@@ -11,7 +11,6 @@
 --   Run(kind, ...)             the greeting's facts at the left: "distance" (metres), "best"
 --   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! by the raised hand, then a
 --                              small gold pill top right until the call-back window ends
---   Tag(text, at, color)       a short tag that pops and floats ("+2 PETS")
 --   Wipe(cover, spin)          the wind wipe (UI/CloudCover) over the whole screen, 0 clear .. 1 covered
 --   Hide(now, keepWipe)        everything (CutsceneClient's cleanup); keepWipe leaves the wind wipe up
 local Players = game:GetService("Players")
@@ -397,29 +396,6 @@ function M.HideCallBack(now: boolean?)
 	tween(b, 0.25, { Position = UDim2.fromScale(b.Position.X.Scale, -0.2) })
 	task.delay(0.3, function()
 		b:Destroy()
-	end)
-end
-
--- a short tag that pops at `at` and floats up ------------------------------------------------------------------------------
-
-function M.Tag(text: string, at: Vector2, color: Color3?)
-	local touch = phone()
-	local l = bigText(screen(), { Name = "Tag", Text = text, Size = UDim2.fromScale(if touch then 0.26 else 0.2, 0.08), Position = UDim2.fromScale(at.X, at.Y),
-		Pair = { WHITE, color or RGB(255, 196, 40) }, ZIndex = 6, Stroke = 0.14, Rotation = -4 })
-	UITheme.aspect(l, 4)
-	slam(l, 2, 0.3)
-	tween(l, 1.4, { Position = UDim2.fromScale(at.X, at.Y - 0.08) }, Enum.EasingStyle.Sine)
-	task.delay(1.1, function()
-		if l.Parent then
-			tween(l, 0.3, { TextTransparency = 1 })
-			local s = l:FindFirstChildOfClass("UIStroke")
-			if s then
-				tween(s, 0.3, { Transparency = 1 })
-			end
-		end
-	end)
-	task.delay(1.5, function()
-		l:Destroy()
 	end)
 end
 

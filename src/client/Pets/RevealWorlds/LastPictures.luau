@@ -34,9 +34,9 @@ local sin, cos, lerp = math.sin, math.cos, Kit.lerp
 local NOT: { [number]: string } = {
 	[2] = " DipperPelican PhotonMantis SaucerSquid LureAngler UmbraRaven CapricornSeagoat NebulaDragon ZenithGiraffe AshVulture QuasarPangolin SunScarab SunrayLionfish BlossomSloth HarlequinShrimp "
 		.. "FruitbeakToucan LanceSwordfish NectarHummingbird EpochMammoth DeepjawCroc BygoneDodo RadiantLlama AstroCat DustArmadillo CrownQuetzal LoomSpider CoralFlamingo "
-		.. "AngelCapybara FrostMammoth PolarisBear SpectrumGlider ZeusEagle RadarBat StarclawCrab SunrisePeacock CosmicLion StarHamster ThunderOwl EarthdiverBeaver DewdropCapybara ",
+		.. "AngelCapybara FrostMammoth SnowLeopard PolarisBear SpectrumGlider ZeusEagle RadarBat StarclawCrab SunrisePeacock CosmicLion StarHamster ThunderOwl EarthdiverBeaver DewdropCapybara ",
 	[3] = " DipperPelican StarclawCrab SunScarab TidepoolPlatypus DeepjawCroc ",
-	[4] = " AngelCapybara FrostMammoth AstroCat AuroraStag CapricornSeagoat CinderSalamander CircuitCobra HopliteBoar NebulaDragon PhotonMantis PolarisBear RadarBat RingletSeal SaucerSquid SeleneSwan SpectrumGlider "
+	[4] = " AngelCapybara FrostMammoth SnowLeopard AstroCat AuroraStag CapricornSeagoat CinderSalamander CircuitCobra HopliteBoar NebulaDragon PhotonMantis PolarisBear RadarBat RingletSeal SaucerSquid SeleneSwan SpectrumGlider "
 		.. "UmbraRaven ZenithGiraffe SunScarab SunrayLionfish RadiantLlama BlossomSloth CrownQuetzal PendulumAnkylo DawnFalcon RelicPlesio MillenniumCrane CoralFlamingo DipperPelican DuneCamel HarlequinShrimp "
 		.. "SunrisePeacock StarlightPhoenix ZeusEagle NectarHummingbird TempestRhino ParadoxPtero ",
 }

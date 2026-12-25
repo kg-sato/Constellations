@@ -23,9 +23,8 @@ AnalyticsManager.FunnelSteps = {
 	"FirstLandingPetDrop", -- 3
 	"FirstPedestalEquip", -- 4
 	"FirstUpgrade", -- 5
-	"TutorialOverdrive60Awarded", -- 6
-	"FirstOverdriveActivated", -- 7
-	"Zone2Reached", -- 8
+	"TutorialGift", -- 6
+	"Zone2Reached", -- 7
 }
 
 local ctx: any = nil

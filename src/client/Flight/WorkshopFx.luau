@@ -11,6 +11,9 @@
 --                       grows and fades, with bits round it (Ring; one per 0.7 s)
 --   MythicPlumage (36)  a glowing edge in the trail colour round the wings (a Highlight outline), pulsing slowly; on the
 --                       own wing and at most PLUME_OTHERS other wings at a time
+-- and a sixth that has nothing to do with the levels:
+--   Snow                Frostfall's Snow Trail (docs/FROSTFALL.md; the player attribute SnowTrail): snowflakes let go of the outer
+--                       wings and sink; in flight more of them stream out behind (Fly)
 -- Every instance hangs under the wing model, so a re-equip, a respawn or a leave takes it away with the wings; Apply's
 -- cleanup takes it away at once when the list changes. Rates stay low: about 20 particles a second per flyer.
 local Players = game:GetService("Players")
@@ -39,9 +42,9 @@ local sets: { [Model]: Set } = setmetatable({}, { __mode = "k" }) :: any
 local WorkshopFx = {}
 
 -- The effects `plr` shows on wing tier `tier`: unlocked by the levels in their Workshop attribute ("size,speed,glide",
--- each capped at the tier), minus their WorkshopFxOff list (unknown ids are ignored); none when calm (Reduced Motion or
--- Fewer Effects). Studio QA seam: the attribute QAWorkshopFx (a comma list) replaces the list, so a capture can show
--- all five on any wing family.
+-- each capped at the tier), minus their WorkshopFxOff list (unknown ids are ignored), and the Snow Trail; none when calm
+-- (Reduced Motion or Performance Mode). Studio QA seam: the attribute QAWorkshopFx (a comma list) replaces the list, so a
+-- capture can show all of them on any wing family.
 function WorkshopFx.For(plr: Player, tier: number, calm: boolean): { string }
 	if calm then
 		return {}
@@ -60,6 +63,9 @@ function WorkshopFx.For(plr: Player, tier: number, calm: boolean): { string }
 		if not table.find(off, id) then
 			table.insert(ids, id)
 		end
+	end
+	if plr:GetAttribute("SnowTrail") == true then
+		table.insert(ids, "Snow")
 	end
 	return ids
 end
@@ -243,6 +249,24 @@ function WorkshopFx.Apply(character: Model, wing: Model, fx: { string }, family:
 			{ OutlineTransparency = 0.4 })
 		tw:Play()
 		table.insert(set.tweens, tw)
+	end
+
+	if on("Snow") and T.snow then
+		for _, t in list do
+			for i, rate in { 3, 8 } do -- the second one only in flight
+				local e = FXKit.emitter(t.p, { tex = T.snow, rate = rate * FXKit.DeviceScale, shape = Enum.ParticleEmitterShape.Box,
+					color = ColorSequence.new(WHITE, Color3.fromRGB(176, 224, 255)), light = 0.6, life = NumberRange.new(1.6, 2.4),
+					size = FXKit.seq({ 0, 0.75, 0.65, 0 }, 0.35), alpha = FXKit.fade(0, 0.1, 0.75), speed = NumberRange.new(0.5, 2),
+					drag = 1, accel = Vector3.new(0, -3.5, 0), spin = NumberRange.new(-70, 70), name = "WsSnow" })
+				e.VelocityInheritance = 0.75 -- flakes that stay where they were are behind the flyer's own camera in 0.1 s
+				table.insert(set.made, e)
+				if i == 1 then
+					e.Enabled = true
+				else
+					table.insert(set.fly, e)
+				end
+			end
+		end
 	end
 
 	sets[wing] = set

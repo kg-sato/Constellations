@@ -12,7 +12,7 @@
 --                     calls Emit(n) per layer (no instances made per burst)
 --   budget / take     a token bucket (particles per second with a cap), so a run of bursts can never flood the screen
 -- Day 12 (docs/DAY12_PLAN.md C.1): Spec.grid (2/4/8) and book "pick" (one still random frame), Spec.inward, one shared
--- bucket FXKit.Global, FXKit.DeviceScale (0.7 on phones), calm, kick (bloom + colour lift), pulse (pooled light),
+-- bucket FXKit.Global, FXKit.DeviceScale (0.7 on phones, 0.5 in Performance Mode), calm, low, kick (bloom + colour lift), pulse (pooled light),
 -- pillar (pooled beam), recipe (named layers: impact, ring, cubes, confetti, stars, embers, smoke, twinkles) and, in
 -- Studio, the LocalPlayer attribute QAFxPeak (most particles emitted in one second).
 -- Pure on require (only reads UIAssetIds). Nothing here runs per frame.
@@ -253,8 +253,14 @@ end
 
 -- Day 12: one bucket for the corridor, the scenes and the hub
 FXKit.Global = FXKit.budget(900, 300)
--- phones draw fewer particles (the counts of every play are multiplied by this)
-FXKit.DeviceScale = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.7 else 1
+-- phones draw fewer particles (the counts of every play are multiplied by this), Performance Mode fewer still
+FXKit.Phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+FXKit.DeviceScale = 1
+function FXKit.SetLow(on: boolean) -- client/PerformanceMode
+	FXKit.DeviceScale = if on then 0.5 elseif FXKit.Phone then 0.7 else 1
+	FXKit.Global.perSec, FXKit.Global.cap = if on then 300 else 900, if on then 100 else 300
+end
+FXKit.SetLow(false)
 
 local IS_STUDIO = RunService:IsStudio()
 local peakSec, peakN, peakMax = 0, 0, 0
@@ -289,7 +295,12 @@ function FXKit.SetState(s: any)
 	state = s
 end
 
--- Reduced Motion or Fewer Effects
+-- Performance Mode (the setting LowEffects)
+function FXKit.low(): boolean
+	return state ~= nil and state.Settings.LowEffects == true
+end
+
+-- Reduced Motion or Performance Mode
 function FXKit.calm(s: any?): boolean
 	local st = s or state
 	local set = st and st.Settings

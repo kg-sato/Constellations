@@ -1,13 +1,14 @@
 """Edit mode: put models with their light in a picture (tools/art/softkit.py) into the place. Run it in the queue:
 
-  python tools/studio_lock.py <name> -- python tools/soft_swap.py WindTunnel|Props [Model ...] [--no-insert] [--drop Model ...]
+  python tools/studio_lock.py <name> -- python tools/soft_swap.py WindTunnel|Props [Model ...] [--no-insert | --models-only] [--drop Model ...]
 
 WindTunnel = assets/models/WindTunnel -> ReplicatedStorage.Assets.WindTunnel.<Model>, which src/client/Flight/WindTunnel.luau clones;
 Props = assets/models/HubSoft -> ReplicatedStorage.Assets.Props.<Model>, for the hub. <Model>.glb, .json and .png make one model; only files that
 changed are uploaded (ids and check sums: ids.json beside them, every asset also in assets/uploads.json). A part whose "picture" names another
 file shows that one. By the kind of a part in the .json:
 paint = the picture as its TextureID, also right in a ViewportFrame; tint = the picture in a SurfaceAppearance, whose Color the game sets;
-glow = Neon in its own colour. --drop takes models out of the place."""
+glow = Neon in its own colour. --drop takes models out of the place. --models-only uploads the .glb files and touches no Studio (their pictures go
+through Studio): the next run without it does the rest."""
 import concurrent.futures, hashlib, json, pathlib, re, socket, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "art"))
@@ -115,7 +116,8 @@ def main():
     folder = PACKS[pack]
     drop = args[args.index("--drop") + 1:] if "--drop" in args else []
     names = [a for a in args[1:len(args) - len(drop)] if not a.startswith("--")] or ([] if drop else [f.stem for f in sorted(folder.glob("*.json")) if f.with_suffix(".glb").exists() and f.name != "ids.json"])
-    if studio.playing():
+    offline = "--models-only" in args
+    if not offline and studio.playing():
         raise SystemExit("Studio is in Play: someone is testing. Try again later.")
     log = folder / "ids.json"
     ids = json.loads(log.read_text(encoding="utf-8")) if log.exists() else {}
@@ -130,7 +132,7 @@ def main():
                 png.append(f)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         new = {n: pool.submit(glb, folder / f"{n}.glb", pack) for n in names if ids.get(n, {}).get("glb_sha") != want[n]["glb"]}
-        got = pictures(png)
+        got = {} if offline else pictures(png)
         new = {n: f.result() for n, f in new.items()}
     for n in names:
         row = ids.setdefault(n, {})
@@ -141,7 +143,7 @@ def main():
     mine = {n: ids[n] for n in {*names, *(f.stem for f in got)}}
     jsonlock.update(str(log), lambda d: {**d, **mine}, {})
     print("uploaded", len(new), "models,", len(got), "pictures", flush=True)
-    if "--no-insert" in args:
+    if offline or "--no-insert" in args:
         return
     if got:  # Roblox needs a minute or two for a new picture. Asked for earlier, it stays black in this Studio until a restart, and the same file gets the same id again (2026-12-23)
         print("waiting 3 minutes for Roblox to have the pictures ready", flush=True)

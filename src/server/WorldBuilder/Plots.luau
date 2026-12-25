@@ -4,9 +4,9 @@
 -- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner is an invisible part that carries the owner's floating face, name
--- and $/s; a post-and-rail fence in the plot colour all round, with a gate gap in the front. The Workshop (TrainRig)
--- stands in front of the pen on the hub floor (WorldConfig.Train). No signs, boards or plot numbers anywhere (owner,
--- 2026-12-21, after asking more than three times).
+-- and $/s; a fence in the plot colour all round, with a gate gap in the front, that grows with the owner's Pen Income. The
+-- Workshop (TrainRig) stands in front of the pen on the hub floor (WorldConfig.Train), beside it the pad that sells Pen Income.
+-- No signs, boards or plot numbers anywhere else (owner, 2026-12-21, after asking more than three times).
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -74,21 +74,29 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		Util.Sign(ped, "", "", 7, 3, 2.2, { Station = "Pedestal", PlotIndex = i, Slot = k }).Enabled = false
 	end
 
-	-- Fence, 1 stud inside the slab edge, with the gate gap in the front. Day 5: one
-	-- PlotFence mesh per plot, built for 44 studs (its rails and pickets are the PlotFenceTint object in the plot colour).
+	-- Fence, 1 stud inside the slab edge, with the gate gap in the front, built for 44 studs (its Tint object takes the plot colour).
+	-- Owner, 2026-12-24: it has looks like the training gate's below. "Fence" holds one Model a look (WorldConfig.PenLooks), the
+	-- first shown, the others hidden (Transparency 1); one that is not in Assets yet is left out. Flight/PenStations shows the owner's
 	local inset = 1
 	local edge = half.X - inset
-	local fence = Util.Asset(ctx, "Props", "PlotFence")
-	if fence then
-		fence:ScaleTo(fence:GetScale() * size.X / 44)
-		fence:PivotTo(pcf * CFrame.new(0, topY - 0.05, 0))
-		for _, d in fence:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
-				d.Color = accent
+	local fence = Util.Model("Fence", m)
+	for k, step in WC.PenLooks do
+		local look = Util.Asset(ctx, "Props", step.Look)
+		if look then
+			look:ScaleTo(look:GetScale() * size.X / 44)
+			look:PivotTo(pcf * CFrame.new(0, topY - 0.05, 0))
+			for _, d in look:GetDescendants() do
+				if d:IsA("BasePart") then
+					if d:GetAttribute("Kind") == "tint" then
+						d.Color = accent
+					end
+					if k > 1 then
+						d.Transparency = 1
+					end
+				end
 			end
+			look.Parent = fence
 		end
-		fence.Name = "Fence"
-		fence.Parent = m
 	end
 	-- invisible walls carry the collision: back, the sides (they stop short of the back wall), the front left and right of
 	-- the gate
@@ -108,13 +116,13 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	-- training happens in front of the pen, left of the gate (WorldConfig.Train). Owner, 2026-12-23 ("The models for the
 	-- training still arent the best, try and rework them"): the station is a gate of wind, a ring of stones with wings on its
 	-- shoulders and a whirl in it, that grows with the owner's upgrades. TrainRig holds one Model a look
-	-- (WorldConfig.Train.Stages: Props.Workshop, WorkshopHalfway, WorkshopMaxed from tools/art/hub_portal.py), each with its
-	-- origin on Rig and its front (-Z) to the plaza: the first is built shown, the others hidden (Transparency 1), and
-	-- TrainingClient shows the owner's and turns its whirl. TrainPad (Props.WorkshopPad)
-	-- is the round pad right of the gate with the Upgrade prompt (TrainPrompt) over it, built off: only the owner's client
-	-- turns it on and moves both to the shown look's pad, and the server checks the plot again. None of it collides (owner:
-	-- "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating "+N / COIN" (TFA-19's
-	-- "+137M XP / rep") over the station.
+	-- (WorldConfig.Train.Stages, from tools/art/hub_portal.py), each with its origin on Rig and its front (-Z) to the plaza:
+	-- the first is built shown, the others hidden (Transparency 1), and Flight/PenStations shows the owner's and turns its
+	-- whirl. TrainPad (Props.WorkshopPad) is the round pad right of the gate. Owner, 2026-12-24 ("Have the pen upgrade
+	-- alongside your wing teleporter / trainer"): the prompt over it (TrainPrompt) sells the next level of the pen's income
+	-- and the sign over that says what it gives. Both are built off: only the owner's client turns them on and writes them
+	-- (WorldBillboards) and moves them to the shown look's pad. None of it collides (owner: "Too many small objects in the
+	-- hub that you run into"). TrainRoot holds the owner's floating "+N / COIN" (TFA-19's "+137M XP / rep") over the station.
 	local TR = WC.Train
 	local rig = Util.Asset(ctx, "Props", "Workshop")
 	if rig then
@@ -146,8 +154,11 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local padSign = Util.Sign(trainRoot, "+1 / COIN", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point
 	local promptAt = Util.Anchor("TrainPrompt", pcf * (TR.Upgrade + Vector3.new(0, WC.PLOT_TOP_Y, 0)), m)
-	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Workshop", { PlotIndex = i })
+	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Buy", "Pen Income", { PlotIndex = i })
 	pr.Enabled, pr.MaxActivationDistance = false, TR.UpgradeReach
+	local income = Util.Sign(promptAt, "PEN INCOME", "", 7, 2.4, 0, { Station = "TrainUpgrade", PlotIndex = i })
+	income.Enabled, income.MaxDistance = false, 60
+	income.StudsOffset = Vector3.new(0, 3.8, 3) -- clear of the prompt's pill, and 3 toward the lens: the gate's wing is 1.5 beside it
 
 	-- the owner's floating face, name and $/s over the back of the pen (TFA-19, TFA-21); a free plot shows nothing
 	local board = Part({ Name = "Banner", Size = Vector3.one, CFrame = CFrame.new(WC.BannerPosition(i) + Vector3.new(0, 12, 0)), Color = accent, Transparency = 1, Shadow = false, Parent = m })

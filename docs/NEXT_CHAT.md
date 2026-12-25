@@ -1,8 +1,8 @@
 # Next chat: start here (2026-12-24)
 
 ## State
-The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Nothing after
-`a3c3f4e` is pushed: ask first, code only, no clips. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with status review):
+The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC and in the saved place, on top of the big list of 2026-12-22. Pushed up
+to `139462e` on 2026-12-24; ask before the next push, code only, no clips. Cards on the canvas (`qa/canvas/*/STATUS.md`, lines with status review):
 
 | The owner's words | What it is now | Look at |
 |---|---|---|
@@ -24,7 +24,8 @@ The owner's lists of 2026-12-23 and 2026-12-24 are built, committed on this PC a
 | "Upgrade / add more gamepasses, purchases, or bundles", "a exclusive bundle on release that only has a limited amount of a certain pet" | eight new, four better; the Release Bundle has 1,000 numbered Angel Capybaras. The owner picks: docs/SHOP_CHOICES.md; every new Id is 0 until then | 4-shop v5, 15-pet-animations v4 |
 | "a afk / offline bonus ... should also slightly upgrade the tree aswell as training" | "Welcome Back!": money, wing power and a level or a filled bar on the Sky Tree for the time away | 11-rewards v8 |
 | "Some of our animations / cutscenes are repetitive ... The forge cutscenes are basically all the same" and "Make sure that ... they are all unique, non repetitive so that its never boring" (2026-12-23, evening) | ten new wing films, each with a place and a story of its own (the forge is Magma Core's alone); every section greets him in its own way; Zeus Storm and Eclipse are new; whatever comes often has versions that take turns: falls, reveals, take-off, coming home, known sections, Workshop, Sky Tree, merges, gifts, Index pages, small gifts. The money's plate is gone and the corner is even | 17-hub-films v5, 18-flight-films v5, 16-pet-reveal v6, 13-upgrade-hut v11, 1-rescue-loop v11, 11-rewards v9, 23-sky-events v3 |
-| "a 2 week limited event with rewards(1 ... similar to the heavenly potion in sols rng ...)", "a event that occurs every 30 min because of the LTM" (2026-12-24) | **Frostfall**: Boreas, the winged north wind, comes at every full and half hour for five minutes, every flight then pays Snowflakes, and his sleigh in the hub sells the Olympus Potion (x1,000 luck for the next rescue), the Frost Mammoth, a frozen pet and 2x Luck. The two weeks start by themselves on release day, with the first player who is neither the owner nor a friend of theirs (in Studio it always runs): docs/FROSTFALL.md | 26-frostfall v1 |
+| "a 2 week limited event with rewards(1 ... similar to the heavenly potion in sols rng ...)", "a event that occurs every 30 min because of the LTM" (2026-12-24) | **Frostfall**: Boreas, the winged north wind, comes at every full and half hour for five minutes, every flight then pays Snowflakes, and his sleigh in the hub sells the Olympus Potion (x1,000 luck for the next rescue), the Frost Mammoth and the Snow Leopard, a frozen pet, Freeze a Pet for one of his own, a snow trail for his wings, and boosts. The two weeks start by themselves on release day, with the first player who is neither the owner nor a friend of theirs (in Studio it always runs): docs/FROSTFALL.md | 26-frostfall v1 |
+| The list of 24 points of 2026-12-24 (evening): section films once, event film, Sky Tree with one film, reveals for all, aim assist, workshop inside the training, shorter fall, wing tiers to skip, pens and trainers that grow, closed half circle, Performance Mode, more in the event shop, no Overdrive | every point with its words, the decision and the files: docs/superpowers/plans/2026-12-24-owner-list.md | lines dated 2026-12-24 on the cards 1, 2, 6, 9, 11, 13, 16, 18, 21, 25, 26 |
 | "Do testing much less (1 major test after like 3 major feature changes ...)" (2026-12-24) | between two big tests only the checks that need no Play: `tools/luau_blocks.py`, gate0, compile | |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
@@ -37,20 +38,25 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   tools/first_run_shots.py
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
   `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
-- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, EventWays, WorkshopFilm, HorizonFilm (KNOWN),
+- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, EventWays, WorkshopFilm,
   MomentsFilm (TUMBLES); Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
-  LastPictures, GreetWays (the scene after a reveal); Flight/TunnelBeats (training); UI/PopWays, CloudCover (clouds between two places),
+  LastPictures, GreetWays (the scene after a reveal); Flight/TunnelBeats (the ways into the training and out of it); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
-  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse, EventFrost
+  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse, EventFrost; what Frostfall is, once a season: Cine/FrostIntro
 - Frostfall, all of it (server, giant, sleigh, potion, mammoth, window, checks): docs/FROSTFALL.md, "Where each part is"
 - films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
   (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
-  (index), SetsGift (gift), SetsTree (Sky Tree), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
-  (`real_*` cases press the real button); models with tools/art/film_sets.py, film_sets_tree.py and tools/film_sets_swap.py
-- Workshop film: Cine/WorkshopFilm, WorkshopBeat; tools/workshop_film.py. The Sky Tree's small film: Cine/TreeFilm; tools/tree_film.py
+  (index), SetsGift (gift), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
+  (`real_*` cases press the real button); models with tools/art/film_sets.py and tools/film_sets_swap.py
+- Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
+  TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
 - the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallFights (the three fights), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the
-  models); tools/film_sheet.py. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
-  Pets/RevealWorlds; tools/reveal_film.py
+  models); tools/film_sheet.py. 18 s whole, 8 s short; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
+  Pets/RevealWorlds; tools/reveal_film.py. Two or more pets: after the first one's film he rubs his eyes, and all of them stand in a row, each with its
+  card (Pets/AllOfThem, UI/PetCard.Small; cases `:row-3`, `:only`)
+- a pet that comes without a landing (day 7, gift boxes, Frostfall's shop, bundles, a call-back paid too late for the landing) gets the same reveal in the hub: scenes
+  with `Reveals` in Cinematics and Cine/Scenes; tools/cine_clip.py giftpet giftpets daily7 eventpet bundle backpets. A whole landing with Save All or a
+  call-back: tools/film_lab.py greet_all, greet_back
 - soft light on the world's models (the look of the cloud pictures): tools/art/relight.py paints soft shade with violet seams into a model's
   colours, tools/world_light.py `bake <files>` uploads it and `put` swaps the meshes in the place (assets/models/light.json). A model that is
   rebuilt comes back flat: bake it again. Not lit on purpose: glowing parts, pets, wings (they got smudges)
@@ -58,7 +64,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   film_props.py, reveal_clouds.py, ui_block_clouds.py (cloud pictures for the UI and the Zeus Storm); into the place with tools/cutscene_swap.py and tools/reveal_worlds_install.py
 - a moving world and marks of its own per pet tier (no rings on the lawn, in no trick): UI/TierScene, TierArt, PopScene, TierMoments,
   Pets/TierAura, PetPenLife; tools/tier_shots.py
-- moving scenes behind every window, card, popup and notice (the twelve sections and the Pets, Index, Gifts, Wings and Workshop windows are
+- moving scenes behind every window, card, popup and notice (the twelve sections and the Pets, Index, Gifts and Wings windows and the upgrade cards are
   rendered blocks since 2026-12-23: tools/art/zone_scenes.py; the launch card shows them too: tools/launch_card_shots.py): UI/WindowScene, UI/SceneArt, UI/Figures, tools/art/ui_scenes.py,
   figure_bits.py; see one without Studio with tools/art/scene_preview.py and figure_preview.py
 - title letters: Shared/UI/Sculpt
@@ -71,17 +77,29 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   DynamicHUDController's SPAN holds each width, so that the stamina bar stands just past the tip
 - skies: tools/section_sky.py (sections, events, films), section_sky_upload.py, reveal_worlds_art.py (the rare tiers' own), event_sky.py
   (Mythic's); tools/art/sky_clouds.py photographs the block clouds all round for the skies that show them
-- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers), UI/TunnelUI, TrainingClient; tools/tunnel_shots.py. Its models are
+- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers, aim assist; tools/gates/tunnel_test.luau checks them), UI/TunnelUI (the three upgrade cards:
+  a tap, a key 1 to 3 or a gate buys; the popup), TrainingClient; tools/tunnel_shots.py. There is no Workshop window (owner, 2026-12-24): the switches of the wing effects
+  are in the Settings under Wing Effects; tools/workshop_e2e.py checks the buys, the switches and what others see. Its models are
   round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the gates, the
-  coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate in its three looks, whole and in pieces for the films, and the
+  coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate in its five looks, whole and in pieces for the films, and the
   upgrade pad); into the place with tools/soft_swap.py, the pens with tools/build_world.py Plots. The pictures they were built after:
   References/M_Training_Models (on this PC only)
+- pens (2026-12-24): the fence's looks, the gardens between the pens and the wall behind them are tools/art/hub_pens.py (`check` = its tests, `hub` = the whole ring in one picture); which look comes at which
+  Pen Income level is WorldConfig.PenLooks (plot attribute PenLevel, written by HubServer), Flight/PenStations shows it with a burst of blocks; the
+  pad beside the training gate sells Pen Income (UI/WorldBillboards: its sign, price and press). Places and gaps: docs/HUB_SPATIAL_BLUEPRINT.md 4e.
+  Into the place with tools/soft_swap.py, then tools/build_world.py Hub and Plots
 - loading screen: src/first/LoadingScreen.client.luau (tips = TIPS at its top), pictures tools/art/loading_scene.py
-- Sky Tree icons: tools/art/tree_icons.py; the money pill SkyTreeScreen.MoneyPill sits in the Wings window too
+- Sky Tree: UI/SkyTreeScreen; where levels and boughs lie: UI/SkyTreeLayout. The tree behind the levels is laid in the game out of beams, a trunk and heaps of leaves
+  (tools/art/tree_wood.py, pictures tree_bark, tree_trunk, tree_leaves); the levels: tree_nodes.py, their icons: tree_icons.py. The player attribute QASkyTreeTest = 0 to 49
+  opens the window with that many levels, nothing is bought (tools/sky_tree_shots.py). The money pill SkyTreeScreen.MoneyPill sits in the Wings window too
 - time away: server Systems/OfflineServer (its header is the manual), EventsConfig.Rested (all numbers), UI/OfflineScreen; tools/gates/offline_bonus.luau, tools/offline_shots.py
 - passes, products, bundles, the limited pet: ShopConfig, MonetizationServer (limited stock), docs/SHOP_CHOICES.md, tools/gates/shop_receipts.luau; the pet AngelCapybara is in PetsConfig.Exclusives, never rolled
 - pet sizes: PetsConfig.Sizes (1x to 7x); a pen draws what it has room for (PetsConfig.PenScales)
 - quick presses: UI/QteUI; the launch bar: UI/LaunchUI; clouds between two places: UI/CloudCover; the films' speed: Cine/FilmSpeed
+- Aim Assist (a setting, on by default): in flight Flight/FlightAim bends the stick before FlightClient flies with it (its header is the manual;
+  after a change of its numbers run tools/gates/flight_aim.luau, no Studio needed), in the training TunnelRules and WindTunnel do it
+- Performance Mode (the setting LowEffects): client/PerformanceMode, its header is the manual; it turns down FXKit (SetLow), LightingFx (Shadows) and UITheme (setStill);
+  tools/performance_mode.py measures it and plays the slow phone it comes on by itself for
 - captures of windows, notices, flight: tools/text_shots.py; everything at once before a save: tools/ship.py
 
 ## Rules that came up
@@ -108,7 +126,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 
 ## Waiting on the owner
 From 2026-12-24:
-- One wrong tap in the Frostfall window spends Snowflakes: there is no "are you sure?" (nothing like it was asked for).
+- One wrong tap in the Frostfall window spends Snowflakes: there is no "are you sure?" (nothing like it was asked for). Only Freeze a Pet asks which pet first.
 - The folder `C:\out_v1` (17 pictures, 412 KB) was made there by mistake and can be deleted by hand.
 
 From the list of 2026-12-23, each with what was chosen for now:
@@ -126,10 +144,7 @@ Small questions of the round before (2026-12-22), each with what was chosen for 
 - The words "Click anywhere to skip" now hide while a quick-press button shows: they crossed its ring, and a click does not skip then.
 - The soft rays behind the Speed, Flight Time and Power pictures in the new-wings film, and the plate under the Auto Launch pass's wings
   (they stay).
-- Golden rings refill the dash, so a player who catches every ring flies tier 4 wings to the last section (as designed on Day 21).
 - The opening film's arms-wide end and the raised arm of the Index statue went with the salutes; back if missed.
-- After a gate in the tunnel the old notice "Wing Size level 4!" repeats what the big number just said (it stays).
-- The wings painted behind the Sky Tree could be quieter: `qa/tree/question_quiet.jpg` (left now, right quieter).
 - Shop prices in the sculpted letters too? `qa/canvas/20-title-letters/v2-question-shop-prices.jpg` (not done).
 - Names of wings 8, 9 and 10 are new: Frost Phoenix, Cyber Mecha, Void Raven.
 - What the wings shed was calmed with them: Lunar half as many slivers, Raven violet splinters and Mecha small green blocks instead of
@@ -138,10 +153,8 @@ Small questions of the round before (2026-12-22), each with what was chosen for 
   the wing forge.
 
 Older:
-- The fall film (38 s) cannot be skipped in a new player's first three landings (their own rule from before it got longer).
 - The canvas review; the eight sounds to listen to first: PetYelp, PetJoy, SpiritCall, CrowdPets, MonsterGrowl, CueForge, CueGift, CueHome.
-- Overdrive rewards (playtime gifts, island chests, tutorial, sections 2, 7, 10) give something that no longer exists.
-- Sky Tree: gating between branches, its name, its place in the hub; whether every buy should get its big film.
+- Sky Tree: gating between branches, its name, its place in the hub.
 - The films make a run longer, so money comes in slower per minute; prices are frozen until the balance pass.
 - The OpenRouter image key is at the owner's spending limit; Figma AI credits ran out until 2026-12-23.
 - Wing Workshop owner items: docs/superpowers/plans/2026-12-19-wing-workshop-closeout.md.
@@ -157,7 +170,7 @@ Older:
 - In a run his arms still touch wings 7, 9, 11 and 12.
 - Wings: the strokes of tiers 1 to 6 and 8 to 11 stop before left and right meet (measured offline); Magma Core's inner skin still meets
   the arms in the flare and the hop. Other avatar shapes, Reduced Motion and other players in the wind tunnel were not filmed with them.
-- A finger on the dash button while it is still charging (a hint should show), and a gamepad anywhere.
+- A gamepad anywhere.
 - The films' speed button does not shorten the greeting (3 s) and the way home (1.6 s) after a reveal; both can be skipped with a click.
   A take-off gets faster only until he leaves the ground and an arrival only until its last second: he flies no faster than his wings.
 - A real phone (all phone checks ran in Studio's emulator), sound by ear, two players in the same film moment.

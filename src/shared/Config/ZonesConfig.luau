@@ -11,14 +11,13 @@
 
 export type Breakthrough = {
 	Pedestals: number?, -- +N pedestal slots
-	OverdrivePct: number?, -- +N Overdrive charge
+	PotionMinutes: number?, -- N minutes of 2x Luck (the Shop's luck potion)
 	GuaranteedRarityMin: string?, -- next drop guaranteed at least this rarity (first landing only)
 	UnlockAutoDelete: boolean?,
 	SpeedPct: number?, -- permanent +N% wing speed
 	MultiPetTier: number?, -- raise MultiPetTier to at least N
 	LuckAdd: number?, -- permanent additive luck
 	Trail: string?, -- cosmetic trail id
-	TutorialOverdrive: number?, -- section 1: tutorial grants this Overdrive charge
 }
 
 export type ZoneDef = {
@@ -61,7 +60,7 @@ ZonesConfig.List = {
 		GateRef = "REF-059", ShatterRef = "REF-063", GroundRef = "REF-061",
 		Colors = { Accent = c(120, 230, 70), GroundTop = c(110, 210, 70), GroundTrim = c(240, 240, 235), Sky = c(120, 190, 255), Fog = c(200, 230, 255) },
 		Lighting = { ClockTime = 13.5, Ambient = c(120, 130, 150), OutdoorAmbient = c(170, 180, 200), FogEnd = 1400, Brightness = 2.6, AtmosphereDensity = 0.28, AtmosphereColor = c(200, 228, 255), AtmosphereDecay = c(120, 170, 230) },
-		Breakthrough = { TutorialOverdrive = 60 }, BadgeId = 0,
+		Breakthrough = {}, BadgeId = 0,
 	},
 	{
 		Id = 2, Name = "Rainbow Cloudlands", ShortName = "RAINBOW CLOUDLANDS", StartS = 450, EndS = 975,
@@ -70,7 +69,7 @@ ZonesConfig.List = {
 		GateRef = "REF-067", ShatterRef = "REF-071", GroundRef = "REF-069",
 		Colors = { Accent = c(255, 120, 210), GroundTop = c(242, 172, 220), GroundTrim = c(255, 170, 225), Sky = c(255, 200, 235), Fog = c(255, 225, 245) },
 		Lighting = { ClockTime = 14.5, Ambient = c(150, 130, 160), OutdoorAmbient = c(200, 180, 210), FogEnd = 1500, Brightness = 2.8, AtmosphereDensity = 0.26, AtmosphereColor = c(255, 215, 240), AtmosphereDecay = c(190, 160, 255) },
-		Breakthrough = { Pedestals = 1, OverdrivePct = 25 }, BadgeId = 0,
+		Breakthrough = { Pedestals = 1, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
 		Id = 3, Name = "Thunder Spire", ShortName = "THUNDER SPIRE", StartS = 975, EndS = 1575,
@@ -115,7 +114,7 @@ ZonesConfig.List = {
 		GateRef = "REF-199", ShatterRef = "REF-199", GroundRef = "REF-198",
 		Colors = { Accent = c(255, 110, 40), GroundTop = c(90, 45, 40), GroundTrim = c(255, 140, 50), Sky = c(120, 40, 30), Fog = c(170, 70, 50) },
 		Lighting = { ClockTime = 17.6, Ambient = c(150, 90, 80), OutdoorAmbient = c(170, 100, 85), FogEnd = 1600, Brightness = 2.0, AtmosphereDensity = 0.3, AtmosphereColor = c(255, 140, 100), AtmosphereDecay = c(140, 40, 30) },
-		Breakthrough = { SpeedPct = 5, OverdrivePct = 25 }, BadgeId = 0,
+		Breakthrough = { SpeedPct = 5, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
 		Id = 8, Name = "Saturnian Ice Rings", ShortName = "SATURN ICE RINGS", StartS = 5100, EndS = 6250,
@@ -143,7 +142,7 @@ ZonesConfig.List = {
 		GateRef = "REF-208", ShatterRef = "REF-208", GroundRef = "REF-207",
 		Colors = { Accent = c(150, 90, 255), GroundTop = c(24, 18, 40), GroundTrim = c(255, 184, 64), Sky = c(6, 4, 14), Fog = c(34, 20, 60) },
 		Lighting = { ClockTime = 0, Ambient = c(70, 50, 110), OutdoorAmbient = c(80, 60, 125), FogEnd = 1900, Brightness = 1.3, AtmosphereDensity = 0.2, AtmosphereColor = c(120, 70, 190), AtmosphereDecay = c(20, 10, 50) },
-		Breakthrough = { SpeedPct = 5, OverdrivePct = 25 }, BadgeId = 0,
+		Breakthrough = { SpeedPct = 5, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
 		Id = 11, Name = "Mount Olympus", ShortName = "MOUNT OLYMPUS", StartS = 8850, EndS = 10300,

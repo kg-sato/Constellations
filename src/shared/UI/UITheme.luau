@@ -764,7 +764,7 @@ end
 -- Day 22 (owner's north star, docs/NORTH_STAR.md: Tap Simulator REBORN's UI; its HUD is References/H_Lobby_UI_Lock
 -- UI-01): the one HUD button look, on a candyButton made with o.Tile. A slate square, lighter at the top, on a dark
 -- navy edge with a faint light line inside it; the picture fills it and the name sits over its foot. The column at the
--- left, the top bar row and the flight dash button all call this, so they stay one family. (o.Tile alone keeps the
+-- left and the top bar row both call this, so they stay one family. (o.Tile alone keeps the
 -- Day 21 dark glass for the callers that have not moved.)
 -- 2026-12-23 (owner: "I found the cause, its the background of the Icons in the HUD thats bad"): the square let 15 % of
 -- the lawn through, which turned its violet to mud. It is solid now, and a button with a picture gives its own colour:
@@ -1283,7 +1283,7 @@ UITheme.IconFallback = {
 	icon_bag = { Glyph = "🎒", Kind = "Gold" },
 	icon_daily = { Glyph = "🎁", Kind = "Pink" },
 	icon_luck = { Glyph = "🍀", Kind = "Lime" },
-	icon_overdrive = { Glyph = "⚡", Kind = "Gold" },
+	icon_bolt = { Glyph = "⚡", Kind = "Gold" },
 	icon_egg = { Glyph = "🥚", Kind = "Gold" },
 	icon_lock = { Glyph = "🔒", Kind = "Slate" },
 	icon_trash = { Glyph = "🗑", Kind = "Red" },
@@ -1627,11 +1627,7 @@ function UITheme.shine(gui, o)
 	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, a), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
 	g.Offset = Vector2.new(-1, 0)
 	g.Parent = s
-	local tw = TweenService:Create(g, TweenInfo.new(o.Time or 0.75, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, o.Every or 2.6), { Offset = Vector2.new(1, 0) })
-	tw:Play()
-	s.Destroying:Connect(function()
-		tw:Cancel()
-	end)
+	UITheme.endless(g, TweenInfo.new(o.Time or 0.75, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, o.Every or 2.6), { Offset = Vector2.new(1, 0) })
 	return s
 end
 
@@ -1761,12 +1757,8 @@ function UITheme.rays(gui, o)
 	r.ZIndex = o.ZIndex or gui.ZIndex
 	r.Parent = gui
 	local spin = o.Spin or 0
-	if spin > 0 and not (UITheme.Motion and UITheme.Motion.reduced == true) then
-		local tw = game:GetService("TweenService"):Create(r, TweenInfo.new(spin, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
-		tw:Play()
-		r.Destroying:Connect(function()
-			tw:Cancel()
-		end)
+	if spin > 0 then
+		UITheme.endless(r, TweenInfo.new(spin, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
 	end
 	return r
 end

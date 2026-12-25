@@ -149,10 +149,10 @@ local okAll, err = pcall(function()
 		pen += LuckMath.PedestalIncome(data.OwnedPets["p" .. i], 0, 0, (ShopConfig.LadderValue("Income", data.Levels)))
 	end
 	local train = (ShopConfig.LadderValue("Training", data.Levels)) * WingsConfig.List[4].WingPowerMult
-	data.OverdriveRemaining, data.TrainBoostExpiresUnix = 30, os.time() + 900 -- boosts that run now were not there while away
+	data.TrainBoostExpiresUnix = os.time() + 900 -- a boost that runs now was not there while away
 	local offer = Offline.Offer(player)
 	check("offer: money is 25 % of the pen's income", offer.Money == math.floor(pen * 10800 * 0.25), offer.Money)
-	check("offer: Wing Power is 2 % of the training, without Overdrive and the timed boost", offer.Power == math.floor(train * 10800 * 0.02), offer.Power)
+	check("offer: Wing Power is 2 % of the training, without the timed boost", offer.Power == math.floor(train * 10800 * 0.02), offer.Power)
 	check("offer: the tree grows by half of the money", near(offer.Growth, pen * 10800 * 0.125), offer.Growth)
 	check("offer: it says how long, and that this absence opens the window", offer.Seconds == 10800 and offer.Away >= R.WindowSeconds and offer.Afk == 0)
 	check("offer: asking changes nothing", data.RestedSeconds == 10800 and data.AwaySeconds == 10800 and data.TreeFund == 0 and data.Stardust == 0)
@@ -164,7 +164,6 @@ local okAll, err = pcall(function()
 	passes.DoubleStardust = true
 	check("offer: the 2x Money pass counts, 15 minutes of it do not", lent == offer.Money and Offline.Offer(player).Money == math.floor(pen * 2 * 10800 * 0.25), lent)
 	passes, data.MoneyBoostExpiresUnix = {}, 0
-	data.OverdriveRemaining = 0
 	local cheap = {} -- what the tree should buy, worked out by hand: the cheapest next level, twice at the most
 	local levels, fund = table.clone(data.Levels), offer.Growth
 	for _ = 1, 2 do

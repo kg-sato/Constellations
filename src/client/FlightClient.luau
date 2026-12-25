@@ -22,8 +22,7 @@
 -- open sky at full speed (no pad blend, ramp or launch hit-stop; clouds only burst).
 -- Day 21 (owner): the flight ends when the stamina does. The stamina never promises more than the run can fly
 -- (capStamina: HardMaxS, the corridor end), so the bar is empty exactly when the flight ends; Shift / ButtonB no longer
--- dive early (they ended flights with stamina left). A storm-cloud hit plays a short tumble (startTumble), and the
--- Overdrive charge buys an in-flight dash (M.Dash, EventsConfig.Overdrive) the server grants through PickupClaim "Dash".
+-- dive early (they ended flights with stamina left). A storm-cloud hit plays a short tumble (startTumble).
 -- 2026-12-21 (owner: "Think a whole action movie scene setup"; docs/FILM_PLAN.md rows 8 to 11): the flight's films live in Cine/
 -- (FlightFilm runs them): TakeoffFilm from the press of the button, HorizonFilm at a section's first arrival, OpeningFilm on the first join,
 -- HomecomingFilm after the reveal. While one plays it flies the avatar: Films.Flown gives his speed, the AutoTest autopilot steers him
@@ -48,6 +47,7 @@ local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: I
 local FallbackLaunchUI = require(FlightFolder:WaitForChild("FallbackLaunchUI", 10) :: ModuleScript) :: any
 local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
 local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any -- Day 8 pad twinkles
+local FlightAim = require(FlightFolder:WaitForChild("FlightAim", 10) :: ModuleScript) :: any
 local Films = require((script.Parent :: Instance):WaitForChild("Cine", 10):WaitForChild("FlightFilm", 10) :: ModuleScript) :: any
 
 local M = {}
@@ -106,7 +106,6 @@ local TUMBLE_PACE = 0.25
 local GLIDE_END = 2 * LuckMath.GLIDE_PACE - 1
 local GLIDE_SHIMMER = 0.7
 local GLIDE_SPREAD = 0.45 -- share of BodyPose "belly" (arms out) mixed into the flight pose while gliding
-local DASH_ID = "Dash" -- Day 21: FlightServer's PickupClaim id of the Overdrive dash
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
 local REJECT_TEXT: { [string]: string } = {
@@ -163,12 +162,11 @@ local telemetryAcc = 0
 local startCF = CFrame.identity
 local prevPos = Vector3.zero
 local runEndedFired = false
--- Day 21: obstacle tumble and Overdrive dash (os.clock() times; tumbleUntil 0 = none)
+-- Day 21: obstacle tumble (os.clock() times; tumbleUntil 0 = none)
 local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
 local tumbleCam, tumbleRel, tumbleFov = false, Vector3.zero, 70
 local tumbleWay: any = nil -- how this one goes (MomentsFilm's TUMBLES)
 local wingsHeld = false -- the tumble holds State.CineWings
-local dashStart, dashUntil = 0, 0
 -- Wing Workshop glide-out: 0..1 through State.Run.GlideSeconds (flight time), the s it ends at, the shimmer
 local gliding = false
 local glideU, glideEnd, glideAt = 0, 0, 0
@@ -671,7 +669,7 @@ local function enterAim()
 	end
 	local horizon = Films.Load("HorizonFilm")
 	if horizon then
-		horizon.Prepare((tonumber(attr("BestZone")) or 0) + 1)
+		horizon.Prepare(math.max(tonumber(attr("BestZone")) or 0, tonumber(attr("SeenZone")) or 0) + 1)
 	end
 	-- Day 4: no flight yet (BestZone is 0 until the first landing) = the short first-launch scene
 	uiCall("SetFirstRun", (tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
@@ -1057,6 +1055,15 @@ local function costly(c: any): boolean
 	return c.ZoneId >= math.max(bestZoneAtLaunch, tonumber(attr("EquippedWingTier")) or 1)
 end
 
+-- how near he must pass an item to have it (CatchReach: the Sky Magnet)
+local function reachOf(it: any): number
+	return SpawnPlan.HitRadius(it, (State.Run :: any).MaxSpeed) + (attr("CatchReach") or 0)
+end
+
+local aim = FlightAim.New(items, clouds, collected, reachOf, function(c: any): boolean
+	return (State.Run :: any).MaxSpeed < SpawnPlan.WIND_SPEED and not cloudHit[c.Id] and costly(c)
+end)
+
 local function hitCloud(c: any, r: any, now: number)
 	cloudHit[c.Id] = true
 	local grace = now < gateGraceUntil or introRun and not attr("QAHit") -- QAHit: tools/film_lab.py's hit cases
@@ -1085,7 +1092,7 @@ local function checkHits(prev: Vector3, pos: Vector3, r: any, now: number)
 		if it.S > s + HIT_WINDOW then
 			break
 		end
-		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), SpawnPlan.HitRadius(it, r.MaxSpeed) + (attr("CatchReach") or 0)) then
+		if not collected[it.Id] and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(it.S, it.Ox, it.Oy), reachOf(it)) then
 			collect(it, r)
 		end
 		j += 1
@@ -1121,14 +1128,14 @@ end
 
 local function enterZone(z: number, r: any, now: number)
 	r.ZoneId = z
-	local firstTime = z > bestZoneAtLaunch
+	local new = z > math.max(bestZoneAtLaunch, tonumber(attr("SeenZone")) or 0) -- the server raises it once it has heard of this gate
 	gateGraceUntil = now + GATE_GRACE
-	State.Signals.ZoneEntered:Fire(z, firstTime)
-	-- New horizon (Cine/HorizonFilm): the film the first time, a flourish every other time
-	if z >= 2 and Films.Run("HorizonFilm", { Zone = z, First = firstTime, Run = r }) then
+	State.Signals.ZoneEntered:Fire(z, z > bestZoneAtLaunch)
+	-- New horizon (Cine/HorizonFilm): the film the first time in this save; in a section he knows only the gate sounds
+	if z >= 2 and Films.Run("HorizonFilm", { Zone = z, First = new, Run = r }) then
 		return
 	end
-	if firstTime then
+	if new then
 		slowUntil = now + SLOWMO_SECONDS -- kept with ReducedMotion (GDD 6B: it only drops shake, roll and FOV shifts)
 		if z >= 2 then
 			-- Day 2 breakthrough micro-celebration (0.4 s): hit-stop, FOV kick and a jolt as the arch shatters
@@ -1162,8 +1169,6 @@ end
 -- counted them in BaseMaxS) and takes no hits meanwhile
 local function startGlide(r: any)
 	stopTumble()
-	dashUntil = 0
-	State.DashUntil = nil
 	gliding, glideU, glideAt = true, 0, os.clock()
 	glideEnd = math.min(s + r.GlideS, capS(r))
 	wingsHeld = true
@@ -1206,8 +1211,6 @@ local function startDive()
 	bindFlightKeys(false)
 	stopGlide()
 	stopTumble() -- Day 21: the dive camera is the Flight mode's
-	dashUntil = 0
-	State.DashUntil = nil
 	setPhase("Diving")
 	setAuto("Landing")
 	diveStart = os.clock()
@@ -1258,8 +1261,7 @@ local function stepFlight(dt: number, now: number)
 		gateGraceUntil = now + GATE_GRACE -- storm clouds burst harmlessly until he has the stick back for a moment
 	end
 	local ix, iy = steerInput(steerX)
-	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back; the dash bursts it to
-	-- DashSpeedMult (0.12 s in, 0.3 s out)
+	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back
 	local tumbleU = if now < tumbleUntil then (now - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart) else -1
 	local tumbleK = 1
 	if tumbleU >= 0 then
@@ -1268,17 +1270,20 @@ local function stepFlight(dt: number, now: number)
 	elseif tumbleUntil > 0 then
 		stopTumble()
 	end
-	local dashK = 1
-	if now < dashUntil then
-		dashK = 1 + (EventsConfig.Overdrive.DashSpeedMult - 1) * math.clamp(math.min((now - dashStart) / 0.12, (dashUntil - now) / 0.3), 0, 1)
+	if tumbleU < 0 and not (pace or autoActive or gliding) and State.Settings.AimAssist ~= false then
+		local k = tonumber(State.Settings.SteerSpeed) or 1
+		aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
+		aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX * k, steerX * 0.7 * k
+		ix, iy = FlightAim.Step(aim, ix / k, iy / k, sdt)
+		ix, iy = ix * k, iy * k
 	end
-	local fwd = speedNow * tumbleK * dashK
+	local fwd = speedNow * tumbleK
 	if gliding then -- Wing Workshop glide-out: MaxSpeed easing to GLIDE_END of it over GlideSeconds of flight time
 		glideU = math.min(1, glideU + sdt / math.max(0.05, r.GlideSeconds))
 		fwd = r.MaxSpeed * (1 - (1 - GLIDE_END) * glideU * glideU * (3 - 2 * glideU))
 		speedNow = fwd -- the stall starts from the glide's last speed
 	end
-	local a = 1 - math.exp(-7 * sdt)
+	local a = 1 - math.exp(-FlightAim.LAG * sdt)
 	vx += (ix * steerX - vx) * a
 	vy += (iy * steerX * 0.7 - vy) * a
 	ox += vx * sdt
@@ -1321,9 +1326,6 @@ local function stepFlight(dt: number, now: number)
 		end
 	else
 		cf *= Films.Moments.Spin(now)
-		if State.FilmTurn then -- HorizonFilm: how he comes into a land he knows
-			cf *= State.FilmTurn
-		end
 	end
 	cf *= tiltCF(PITCH, 1)
 	if flightClock < LAUNCH_BLEND then
@@ -1487,8 +1489,6 @@ local function abortRun(why: string)
 	bindLaunchKeys(false)
 	stopGlide()
 	stopTumble() -- Day 21 (before the camera goes Default below)
-	dashUntil = 0
-	State.DashUntil = nil
 	poseStop()
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1542,8 +1542,6 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	slowUntil, gateGraceUntil = 0, 0
 	stopGlide()
 	stopTumble() -- Day 21
-	dashStart, dashUntil = 0, 0
-	State.DashUntil = nil
 	lowFired = false
 	runEndedFired = false
 	landed = false
@@ -1584,7 +1582,6 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 		ZoneId = 1,
 		Timing = pendingTiming,
 		Intro = introRun, -- Day 17: TutorialClient shows the steering hint on this run
-		LimitS = if introRun then hardMaxS else CorridorMath.LENGTH, -- Day 21: a dash never raises HardMaxS past this (FlightServer LimitS)
 		GlideSeconds = glide, -- Wing Workshop glide-out after stamina 0
 		GlideS = glideS,
 	}
@@ -1651,7 +1648,7 @@ end
 
 local function onPickupResult(runId: any, pickupId: any, ok: any, effect: any)
 	local r = State.Run
-	if ok == true and r and r.RunId == runId and pickupId ~= DASH_ID then -- Day 21: the dash's answer is no pickup
+	if ok == true and r and r.RunId == runId then
 		autoPickups += 1
 		if autoActive then
 			player:SetAttribute("AutoTestPickups", autoPickups)
@@ -1793,64 +1790,13 @@ function M.GetHold(): CFrame
 	return stallCF
 end
 
--- Day 21 (owner: "rework the charge ability", picked the in-flight burst): DynamicHUD's flight button and its E / ButtonY
--- call this. Mid-flight, on the full charge the server counted from its ring claims (attribute FlightCharge), outside a
--- tumble or a running dash: DashSeconds of DashSpeedMult x speed, DashStaminaFrac of the launch stamina, an FOV whoosh
--- and a rush of speed lines. FlightServer checks the PickupClaim "Dash" and raises its reach by the same.
--- shortcut: the burst starts before the server answers and a refused dash is not rolled back (the server clamps the
--- landing to its own reach); add a rollback if the attribute ever lags a real refusal.
--- Returns false and why: "Charging" (not full) or "Busy".
-function M.Dash(): (boolean, string?)
-	local r = State and State.Run
-	local now = os.clock()
-	if phase ~= "Flying" or not r or gliding or now < hitStopUntil or now < tumbleUntil or now < dashUntil or Films.Now() then
-		return false, "Busy" -- Wing Workshop: the glide-out has no stamina to burst
-	end
-	local od = EventsConfig.Overdrive
-	if (tonumber(attr("FlightCharge")) or 0) < od.Max then
-		return false, "Charging"
-	end
-	dashStart, dashUntil = now, now + od.DashSeconds
-	State.DashUntil = dashUntil -- CorridorVFXClient doubles the speed lines, DynamicHUD shows GO!
-	local grant = r.StaminaSeconds * od.DashStaminaFrac
-	r.HardMaxS = math.min(r.HardMaxS + r.MaxSpeed * (grant + od.DashSeconds * (od.DashSpeedMult - 1)), r.LimitS)
-	r.Stamina += grant
-	capStamina(r)
-	if r.Stamina > r.StaminaMax then
-		r.StaminaMax = r.Stamina
-	end
-	remotes.PickupClaim:FireServer(r.RunId, DASH_ID)
-	State.PlaySfx("LaunchWhoosh")
-	State.PlaySfx("OverdriveStart", { Volume = 0.6 })
-	local view = workspace.CurrentCamera
-	if view then
-		State.Signals.FovPunch:Fire(math.min(view.FieldOfView + 16, 108), 0.12) -- CameraController drops it with ReducedMotion
-	end
-	State.Signals.CameraShake:Fire(0.5, 0.3)
-	local vfx = module("CorridorVFXClient")
-	if vfx and type(vfx.DashBurst) == "function" then
-		vfx.DashBurst()
-	end
-	local clear = true -- no storm cloud near his way until the dash is over: room for its trick
-	for j = cloudIdx, #clouds do
-		local c = clouds[j]
-		if c.S > s + 2 * r.MaxSpeed then
-			break
-		elseif r.MaxSpeed < SpawnPlan.WIND_SPEED and costly(c) and not cloudHit[c.Id] and math.abs(c.Ox - ox) < 40 then
-			clear = false
-		end
-	end
-	Films.Moments.Dash(od.DashSeconds, clear)
-	return true
-end
-
 function M.Init(c: any)
 	ctx = c
 	State = c.State
 	sessionStart = os.clock()
 	Films.Init(c)
 	Films.Saved = {}
-	Films.Moments = require(script.Parent:WaitForChild("Cine"):WaitForChild("MomentsFilm")) :: any -- the flight's own moments: rings, dash, storm, low stamina
+	Films.Moments = require(script.Parent:WaitForChild("Cine"):WaitForChild("MomentsFilm")) :: any -- the flight's own moments: rings, storm, low stamina
 	Films.Moments.Init(c)
 	for _, name in { "LaunchRequest", "UpdateFlightTelemetry", "PickupClaim", "FlightEnded", "HubAction" } do
 		remotes[name] = c.Remotes.Get(name)
@@ -1860,12 +1806,10 @@ function M.Init(c: any)
 	c.Remotes.Get("PickupResult").OnClientEvent:Connect(onPickupResult)
 	c.Remotes.Get("PetDropReveal").OnClientEvent:Connect(onReveal)
 
-	local sorted: { any } = {}
 	for _, cl in SpawnPlan.StormClouds() do
-		table.insert(sorted, cl)
+		table.insert(clouds, cl)
 	end
-	table.sort(sorted, byS)
-	clouds = sorted
+	table.sort(clouds, byS)
 
 	State.Signals.FlightStateChanged:Connect(function(new: string, _old: string)
 		if new == "Revealing" then
@@ -1878,8 +1822,6 @@ function M.Init(c: any)
 			if tumbleUntil > 0 or wingsHeld then -- Day 21: a tumble cut short lets go of the wings
 				stopTumble()
 			end
-			dashUntil = 0
-			State.DashUntil = nil
 			poseStop()
 			local h = humanoid()
 			if h and h.Health > 0 and h.PlatformStand then

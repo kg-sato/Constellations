@@ -10,10 +10,19 @@ For two weeks **Boreas, the winged god of the north wind**, comes to every serve
 |---|---|---|
 | **Olympus Potion** | 300 | He drinks it at once. One of the three clouds of the next rescue holds a pet rolled with x1,000 luck: a Mythic for sure and 1 in 10 a Secret in sections 1 to 4, 2 in 9 in sections 5 to 8, always a Secret from section 9. Until then he glows gold. |
 | **Frost Mammoth** | 1,500 | The event's own pet, once a season. It earns like a Divine of the player's best section. |
+| **Snow Leopard** | 750 | The second pet that exists nowhere else, once a season. It earns like a Sacred of the player's best section. |
 | **Frozen Pet** | 100 | A pet of the best section, always with one of the three modifiers. |
+| **Freeze a Pet** | 250 | He picks one of his own pets without a modifier, and it gets one of the three for good: Flurry 70 %, Blizzard 25 %, Borealis 5 %. |
+| **Snow Trail** | 200 | Snow falls from his wings in the hub and in flight, for everybody to see. Bought once, his for good; the card then switches it on and off, and so does Settings, Wing Effects, also after the event. |
+| **2x Money**, **2x Training** | 80 each | 20 minutes, once a visit. |
+| **Save All 3** | 50 | His next rescue saves all three pets. Once a visit. |
 | **2x Luck** | 40 | 10 minutes, once a visit. |
 
-Snowflakes are never sold for Robux, because the potion and the frozen pet are random.
+The first time he stands in the hub while the season runs, a film of 8 seconds shows him all this: Boreas' sleigh races in out of the sky, the snowman pulls the sheet off the mammoth, a frozen pet and the potion, and the name comes down with the days left. Once a season; a newcomer sees it after his first landing.
+
+A player makes about 100 Snowflakes a visit, so 200 an hour: the leopard takes him not quite four hours, the mammoth seven and a half. What a pass already gives for good (2x Money, Multi Pet) is not sold to its owner.
+
+Snowflakes are never sold for Robux, because the potion and the two that freeze are random.
 
 ## The switch
 
@@ -23,8 +32,8 @@ Frostfall starts on release day (the owner, 2026-12-24) and does it by itself: t
 
 - `EventsConfig.FrostState(now)` gives `{ Live, Cycle, Active, StartsAt, EndsAt, NextAt, SeasonEnds }`; clients ask with `workspace:GetServerTimeNow()`. `EventsConfig.FrostHad(reward, FrostBought[Id], state)` says whether a reward is sold out for this player.
 - His visit is the sky event `"Frost"`: `WorldEventUpdate.activeEvent == "Frost"` with `endsAtUnix`, like Solar, Storm and Eclipse. A sky event that runs when he comes waits and goes on after him.
-- Saved and in the profile snapshot: `Snowflakes`, `FrostGift` (the `Cycle` whose gift was taken), `FrostBought` (`[Id] = Cycle`), `GodLuck` (0 or 1). The player attribute `GodLuck` shows every client who has drunk the potion.
-- HubActions: `FrostGift` answers `{ Snowflakes }`. `FrostBuy { Id = "Olympus" | "Mammoth" | "Frozen" | "Luck" }` answers `{ Id }` and `Minutes` (Luck) or `Pet` (Mammoth, Frozen: the same table as a playtime gift's pet). A refusal answers `{ reason }`.
+- Saved and in the profile snapshot: `Snowflakes`, `FrostGift` (the `Cycle` whose gift was taken), `FrostBought` (`[Id] = Cycle`), `GodLuck` (0 or 1), `FrostSeen` (the `Cycle` in which the opening film played for him; `FrostHad` with `Once = "Season"` reads it), `Trails.Snow` (nil, or true / false once the Snow Trail is his). The player attributes `GodLuck` and `SnowTrail` show every client who has drunk the potion and whose wings snow.
+- HubActions: `FrostGift` answers `{ Snowflakes }`. `FrostBuy { Id, Uid }` (an Id of `EventsConfig.Frost.Rewards`; `Uid` = the pet to freeze, for `Freeze` only) answers `{ Id, Name }` and `Minutes` (the boosts) or `Pet` (the two event pets, Frozen, Freeze: the same table as a playtime gift's pet). `FrostTrail { On }` switches the Snow Trail, after the event too. `FrostSeen` (no payload) marks the opening film as seen. A refusal answers `{ reason }`.
 - Landing: the rewards table of the reveal has `Snowflakes` (nil when none were paid). In the rescue offer the potion's cloud has `God = true`.
 - Files: `EventServer` (visits), `FrostServer` (pay, gift, shop), `FlightServer` (a flight that began during a visit counts), `PetGachaServer` (modifiers, `rollGod`, `GrantFrozen`), `LuckMath` (`GodTable`, `EventMod`). Checks: `tools/gates/gate0.luau`; the economy: `python tools/playtest_sim.py 120 30 --frost` (wings come at most 8 % sooner, a first potion after about 75 minutes).
 
@@ -32,7 +41,9 @@ Frostfall starts on release day (the owner, 2026-12-24) and does it by itself: t
 
 - **Boreas:** `Flight/EventArrival.luau` (`PLAN.Frost` = how he comes; `M.Boreas` = the giant himself: his poses, what he can do, the snow, the white lawns), `Flight/EventSky.luau` (his sky, his farewell), `Cine/EventFrost.luau` (his two scenes, by turns), models `tools/art/boreas.py`, sky `tools/section_sky.py Frost`. Parts are drawn only to 500 studs on the lowest quality level, so he stands 420 from the camera and goes with it.
 - **The sleigh stand:** `WorldBuilder/Hub.luau` (`buildFrostStall`), `WorldConfig.Hub.FrostStall`, models `tools/art/frost_props.py`; its wings and the waving snowman `Flight/HubAmbience.luau`. The server takes the stand out of the world while no season runs.
+- **The opening film:** `Cine/FrostIntro.luau`: `Play` = the film, on a copy of the stand's model at `WorldConfig.Hub.FrostStall`; `Start` = its moment (called by `Cinematics.luau`: in the hub, no window, no other film, no other sky event, not in a newcomer's first minute). It tells the server at its start, so a skipped one counts as seen.
 - **The potion:** `Cine/PotionFilm.luau` (the scene), `Flight/GodGlow.luau` (the gold on him until his next rescue, for everybody to see), `gild` in `Pets/StormClouds.luau` (the golden cloud, at the pick and in the reveal).
-- **Frost Mammoth and the modifiers:** `tools/art/pets11/frost.py`, `PetsConfig.Exclusives`, `Pets/PetStyles.luau` (`S.FrostMammoth`), `PetVisualController.luau` (`MUT_STYLE`), `Pets/PetVFX.luau`.
-- **Window and HUD:** `UI/FrostScreen.luau`, `HUDController.luau`, `UI/Sidebar.luau` (`SetFrost`), `UI/LuckBanner.luau`, `UI/WindowScene.luau` (`WindowFrost`); a flight's Snowflakes stand over its money in `Cine/HomecomingFilm.luau`.
-- **Checks:** `tools/gates/frostfall.luau` (rules and odds, in Edit), `tools/frost_e2e.py` (one Play: a whole visit as a player meets it, with real clicks), `tools/film_lab.py <name> event_Frost_v1 event_Frost_v2 potion rv_Mythic_ramp_god` (the scenes; without a version the lab draws one by luck).
+- **Frost Mammoth, Snow Leopard and the modifiers:** `tools/art/pets11/frost.py`, `PetsConfig.Exclusives`, `Pets/PetStyles.luau` (`S.FrostMammoth`, `S.SnowLeopard`), `Pets/PetGait.luau`, `PetVisualController.luau` (`MUT_STYLE`), `Pets/PetVFX.luau`; into the place with `python tools/stud_pets_swap.py --sculpt SnowLeopard`.
+- **The Snow Trail:** `Flight/WorkshopFx.luau` ("Snow"); to look at it without buying: the player attribute `QAWorkshopFx = "Snow"`.
+- **Window and HUD:** the sleigh's prompt opens `UI/FrostScreen.luau` (a list that scrolls: `ROWS` = what stands side by side, `CARDS` = how each looks, `pick` = which pet to freeze); `HUDController.luau` (`showFrost`, `successText`), `UI/LuckBanner.luau`, `UI/WindowScene.luau` (`WindowFrost`); a flight's Snowflakes stand over its money in `Cine/HomecomingFilm.luau`.
+- **Checks:** `tools/gates/frostfall.luau` (rules and odds, in Edit), `tools/frost_e2e.py` (one Play: a whole visit as a player meets it, every reward bought, the window's pictures, with real clicks), `tools/film_lab.py <name> event_Frost_v1 event_Frost_v2 potion frostintro frostintro_r frostintro_k rv_Mythic_ramp_god` (the scenes; without a version the lab draws one by luck; `_r` Reduced Motion, `_k` skipped). In a Play that a tool starts the opening film never comes by itself (`workspace.FrostShift` is set there); clear that attribute on the server and it comes after four seconds in the hub, if the save has a landed section and has not seen this season.

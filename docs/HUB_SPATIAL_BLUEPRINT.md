@@ -125,3 +125,18 @@ Owner on the canvas (hub v4 overview): "Remove the small grey path to the launch
 - Floor `247.2 x 158.52` at `(0, 0, -30.74)`: the north edge stays at `z -110`; the island (`tools/art/hub_surround.py`)
   was rebuilt for it. Spawn at `z -35`; both stations 2.5 studs north (`z -87`) to stay 10 clear of the end pens' walks.
 - `tools/hub_layout_check.py`: all 7 checks pass. gate0 checks the new ring and floor.
+
+## 4e. 2026-12-24: the sleigh beside the pad, gardens between the pens
+
+- "swap places with the physical location of it with the daily gift": Frostfall's sleigh `(-35.8, -87.8)` stands beside the
+  pad, the Daily Gift `(-50.28, -85.25)` flush outside of it, 0.2 between them. The gift is measured by its own footprint now
+  (`GIFT` in `Hub.luau`, 9.5 to each side; `STAND`'s 11 does not fit in there). Left free: 10.1 to the pad's wing, to Gate_1's
+  west column and to pen 7's walk, so neither of them can move a quarter of a stud. The sleigh's name hangs at 16.6, over the gift's.
+- "the gaps because its a half circle kind of looks unpolished": a garden (`PenGarden`) in the wedge between each two pens, half
+  a one (`PenGardenL`, `PenGardenR`) outside of pens 7 and 8, and a low wall with arches behind the ring (`PenBack`, a piece a
+  pen); models `tools/art/hub_pens.py`, placed by `Hub.luau`. They do not collide: an invisible guard on both sides of every
+  garden keeps players out of it (before, one could jump a pen's side fence into the wedge). One that is not in
+  `Assets.Props` is left out, with its guards.
+- "Have the pen upgrade alongside your wing teleporter / trainer": the round pad beside a training gate sells the next level of
+  Pen Income, and the fence grows with it (`WorldConfig.PenLooks`; every look has the same size and openings, so nothing here moves).
+- The plan `qa/hub_blueprint.png` shows the gardens and the wall; all 7 checks pass.

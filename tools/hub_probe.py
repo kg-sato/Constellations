@@ -23,8 +23,8 @@ for _, key in {'WingShop', 'DailyChest'} do
 	task.wait(1.6)
 	local d = hrp.Position - Vector3.new(at.X, hrp.Position.Y, at.Z)
 	local feet = hrp.Position.Y - hrp.Size.Y / 2 - hum.HipHeight - WC.Hub.TopY
-	-- then walk to it from 16 studs toward the hub centre
-	local from = Vector3.new(at.X - math.sign(at.X) * 16, WC.Hub.TopY + 4, at.Z - (if key == 'DailyChest' then 16 else 0))
+	-- then walk to it from 16 studs in front of it
+	local from = WC.StationCFrame(key) * Vector3.new(0, 4, -16)
 	hrp.CFrame = CFrame.new(from)
 	task.wait(0.5)
 	hum:MoveTo(Vector3.new(at.X, WC.Hub.TopY, at.Z))

@@ -370,7 +370,7 @@ local okAll, err = pcall(function()
 	local pass = false
 	local make = assert(loadstring("local WingsConfig, EventsConfig, ShopConfig, hasPass = ...\nreturn function(player, data)\n" .. body .. "\nend", "=trainRate"))
 	local trainRate = make(WingsConfig, EventsConfig, ShopConfig, function() return pass end)
-	local d = { EquippedWingTier = 1, OverdriveRemaining = 0, Levels = {}, TrainBoostExpiresUnix = 0 }
+	local d = { EquippedWingTier = 1, Levels = {}, TrainBoostExpiresUnix = 0 }
 	local base = trainRate(player, d)
 	d.TrainBoostExpiresUnix = os.time() + 60
 	local boosted = trainRate(player, d)

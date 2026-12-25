@@ -11,7 +11,8 @@
 --                                      with the player's faster films (Cine/FilmSpeed), as Body's does
 --     Body = fn(film, dt, rig)         PreSimulation, after the Animator: poses the avatar (FlightClient's pose rests meanwhile)
 --     Wait = { At = 2.4, Ready = fn }  the clock stands just before At until Ready() (the server's answer)
---     Skip = 3.4                       a tap after SKIP_AFTER jumps to this scene second (nil = it cannot be skipped)
+--     Skip = 3.4                       a tap jumps to this scene second (nil = it cannot be skipped)
+--     SkipAfter = 0.5                  real seconds before a tap counts (1 when left out)
 --     Free = 3.6                       from here the thumbstick is back (a finger down then already steers when the film ends)
 --     Pace = fn(film) -> number        studs a scene second FlightClient flies the avatar at while the film runs
 --     HoldsRun = true                  the server's LaunchConfirmed waits for the film's BeginRun()
@@ -53,7 +54,7 @@
 --   FlightFilm.Lamp()                  this frame: a soft light on the avatar from the lens' side; gone with the film
 --   FlightFilm.Behind(cf, to) -> 0..1  how far `to` lies behind his back: his wings stand there, and burn out close to a lamp
 --   FlightFilm.Get(name)               another client module (ctx.Get)
--- A tap anywhere skips after a second. While a film plays, LocalPlayer attribute FilmName names it and, in Studio, FilmLog holds the
+-- A tap anywhere skips. While a film plays, LocalPlayer attribute FilmName names it and, in Studio, FilmLog holds the
 -- real seconds of every shot of the last one (the capture tools read both). Studio only: attribute QAFilmSpeed slows a film to look at.
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -460,7 +461,7 @@ end
 
 local function skip()
 	local r = run
-	if r and r.def.Skip and not r.skipped and r.film.Real >= SKIP_AFTER then
+	if r and r.def.Skip and not r.skipped and r.film.Real >= (r.def.SkipAfter or SKIP_AFTER) then
 		r.skipped = true
 		State.PlaySfx("FilmEnd")
 	end

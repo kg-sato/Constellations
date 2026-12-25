@@ -25,7 +25,6 @@ local CloudCover = require(script.Parent:WaitForChild("CloudCover"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
-local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 
 local Kit = {}
@@ -112,8 +111,7 @@ end
 -- Wing Power a second while Flap Training, as HubServer's tick pays it (without the 2x pass)
 function Kit.trainRate()
 	local wing = WingsConfig.List[math.clamp(Kit.Num("EquippedWingTier", 1), 1, #WingsConfig.List)]
-	local od = if Kit.Num("OverdriveRemaining", 0) > 0 then EventsConfig.Overdrive.WingPowerMult else 1
-	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult * od
+	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult
 end
 
 -- Day 15: where the local player trains, the ring by the pinwheel in their own pen (nil before a plot is assigned)
@@ -568,6 +566,10 @@ function Kit.cellGrid(scroll, cols, aspect, vw, vh)
 end
 
 -- vertical or horizontal list (no padding: rows inset their own content)
+-- Returns the layout and fit(), which sets the canvas to the list's measured length. The automatic canvas does not count rows whose
+-- height comes from an aspect constraint (Kit.row): it stayed as long as the window, and the wheel, a drag and a swipe had nowhere to go
+-- (owner, 2026-12-19: "You cant scroll in setitngs"; the Index, the Wing Shop and Frostfall had it too). A scroll that set its
+-- AutomaticCanvasSize to None before has a canvas of its own and keeps it.
 function Kit.list(scroll, horizontal)
 	local l = Instance.new("UIListLayout")
 	l.SortOrder = Enum.SortOrder.LayoutOrder
@@ -576,7 +578,16 @@ function Kit.list(scroll, horizontal)
 	l.VerticalAlignment = if horizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Top
 	l.Padding = UDim.new(0, 0)
 	l.Parent = scroll
-	return l
+	local function fit()
+		local size = l.AbsoluteContentSize
+		scroll.CanvasSize = if horizontal then UDim2.fromOffset(math.ceil(size.X), 0) else UDim2.fromOffset(0, math.ceil(size.Y))
+	end
+	if scroll.AutomaticCanvasSize ~= Enum.AutomaticSize.None then
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+		l:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+		fit()
+	end
+	return l, fit
 end
 
 -- list row with a fixed aspect (w / h) and full canvas width; horizontal lists use height-dominant cells
@@ -1359,15 +1370,7 @@ end
 
 -- a looping there-and-back tween (a bob, a pulse); stops with the instance; none under Reduced Motion
 function Kit.loop(inst, seconds, props, delay)
-	if UITheme.Motion and UITheme.Motion.reduced then
-		return nil
-	end
-	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay or 0), props)
-	tw:Play()
-	inst.Destroying:Connect(function()
-		tw:Cancel()
-	end)
-	return tw
+	return UITheme.endless(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay or 0), props)
 end
 
 ----------------------------------------------------------------------------------------------------- the moving face
@@ -1421,14 +1424,7 @@ end
 
 -- an endless one-way tween, for a picture that repeats: `props` is one repeat on; none under Reduced Motion
 function Kit.slide(inst, seconds, props)
-	if UITheme.Motion and UITheme.Motion.reduced then
-		return
-	end
-	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), props)
-	tw:Play()
-	inst.Destroying:Connect(function()
-		tw:Cancel()
-	end)
+	UITheme.endless(inst, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), props)
 end
 
 -- TSR's faint tile over every card, in our theme: white feathers that drift across it. One tile is t px; the label is a
@@ -1661,7 +1657,7 @@ local function haloDrive(dt)
 		end
 	end
 	R.Tick += dt
-	if R.Tick < 1 / 20 or (UITheme.Motion and UITheme.Motion.reduced) then -- 20 a second: slow light, a full grid's cost
+	if R.Tick < 1 / 20 or (UITheme.Motion and (UITheme.Motion.reduced or UITheme.Motion.still)) then -- 20 a second: slow light, a full grid's cost
 		return
 	end
 	R.Tick = 0
@@ -1864,9 +1860,7 @@ end
 Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Depth = 0.04, Side = 0.6, Steps = 9, Drop = 0.012, Blur = 0.03 }
 
 -- o: Name, Rect (a box on parent; the card keeps its Aspect inside it), Aspect (width / height, Kit.CARD3D.Aspect),
--- ZIndex, Idle (false: no idle sheen), Tilt (degrees, Kit.CARD3D.Tilt), Window (true: the face is a thick rim round a
--- hole, c.Hole, that shows what lies behind the card, as the Wing Workshop's live card onto the real stand; its side is
--- drawn only past the face, and it casts no shadow into the hole). Returns c:
+-- ZIndex. Returns c:
 --   c.Holder   the box on parent; c.Frame the whole card in it: move, turn or squash it
 --   c.Face     the face's box: rows go in it
 --   c.Row(name, v, h, w, x, into)  a see-through row centred at height v (0 top .. 1 foot) of the face, h tall, w wide
@@ -1874,7 +1868,6 @@ Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Dep
 --   c.Paint(seq, wall)  the face's ColorSequence and the edges' colour (wall, darker); the side is the face's brightest
 --              colour, darker toward the back
 --   c.Sheen()  one sweep of light across the face
---   c.Hole     (Window) the see-through box inside the rim
 function Kit.card3D(parent, o)
 	o = o or {}
 	local S = Kit.CARD3D
@@ -1887,9 +1880,8 @@ function Kit.card3D(parent, o)
 	UITheme.aspect(holder, aspect)
 	local f = UITheme.frame(holder, { Name = "Card", Transparency = 1, ZIndex = z })
 	local tilt = UITheme.frame(f, { Name = "Tilt", Transparency = 1, ZIndex = z })
-	tilt.Rotation = o.Tilt or S.Tilt
+	tilt.Rotation = S.Tilt
 	local c = { Holder = holder, Frame = f }
-	local win = o.Window == true
 	local N, sx = S.Steps, S.Side * S.Depth / aspect -- sx: the back copy's step to the right, in the card's widths
 	local function layer(name, k, zi, color) -- k: 0 the face .. 1 the back of the slab
 		local l = UITheme.frame(tilt, { Name = name, Color = color, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X + k * sx, S.Y + k * S.Depth), ZIndex = zi })
@@ -1901,55 +1893,28 @@ function Kit.card3D(parent, o)
 	end
 	-- the contact shadow: the slab's shape in faint copies, each a little bigger, under its back copy and a little lower
 	-- (not the soft shadow picture: turned with the card, a nine-slice shows its seams as hairlines)
-	if not win then
-		for k = 1, 5 do
-			local soft = layer("FillShadow", 1, 1, C.Black)
-			soft.BackgroundTransparency = 0.96
-			soft.Size += UDim2.fromScale(0.4 * k * S.Blur / aspect, 0.4 * k * S.Blur)
-			soft.Position += UDim2.fromScale(0, S.Drop)
-			soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
-		end
+	for k = 1, 5 do
+		local soft = layer("FillShadow", 1, 1, C.Black)
+		soft.BackgroundTransparency = 0.96
+		soft.Size += UDim2.fromScale(0.4 * k * S.Blur / aspect, 0.4 * k * S.Blur)
+		soft.Position += UDim2.fromScale(0, S.Drop)
+		soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
 	end
 	local sides = {}
-	-- the rim round a Window's hole: board v2-01's live frame, a twentieth of the face's short side
-	local fw, fh = S.W * aspect, S.H -- the face in card heights
-	local rim = 0.055 * math.min(fw, fh)
-	if win then
-		-- the slab's foot and right side as two strips from under the rim to the back copy's edge (a stack of whole copies
-		-- would show through the hole)
-		local top, right = S.Y + S.H / 2 - rim / 2, S.X + S.W / 2 - rim / (2 * aspect)
-		for k, r in { { S.X + sx, (top + S.Y + S.H / 2 + S.Depth) / 2, S.W, S.Y + S.H / 2 + S.Depth - top }, { (right + S.X + S.W / 2 + sx) / 2, S.Y + S.Depth, S.X + S.W / 2 + sx - right, S.H } } do
-			local l = UITheme.frame(tilt, { Name = "Side" .. k, Color = UITheme.Look.Wall, Size = UDim2.fromScale(r[3], r[4]), Position = UDim2.fromScale(r[1], r[2]), ZIndex = 2 })
-			UITheme.corner(l, 0.35)
-			l:SetAttribute("SlabLayer", "Side" .. k)
-			UITheme.gradient(l, { C.White, C.White }, if k == 1 then 90 else 0)
-			sides[k] = l
-		end
-		N = #sides
-	else
-		for k = N, 1, -1 do
-			sides[k] = layer("Side" .. k, k / N, 2 + N - k, UITheme.Look.Wall)
-			sides[k]:SetAttribute("SlabLayer", "Side" .. k)
-		end
+	for k = N, 1, -1 do
+		sides[k] = layer("Side" .. k, k / N, 2 + N - k, UITheme.Look.Wall)
+		sides[k]:SetAttribute("SlabLayer", "Side" .. k)
 	end
 	local backEdge = UITheme.outline(sides[N], { LightAlpha = 0 })
-	if win then
-		UITheme.outline(sides[1], { LightAlpha = 0 })
-	end
 	c.Fill = layer("Fill", 0, N + 2, C.White)
 	local faceEdge, faceLight = UITheme.outline(c.Fill, { LightAlpha = 0.9 })
 	c.Fill:SetAttribute("SlabFace", true)
 	c.Grad = Instance.new("UIGradient")
 	c.Grad.Rotation = 90
 	c.Grad.Parent = c.Fill
-	if o.Art and not win then -- a face is never one still colour: small pictures of what the card is about drift over it
-		local short = 100 * math.min(fw, fh)
-		Kit.featherTile(Kit.artLayer(c.Fill, 0.05), 100 * fw, 100 * fh, 0.3 * short, o.Art)
-	end
-	local long = fw > 2 * fh -- a slanted run is a narrow band in the middle of a long strip, half light half dark: there it goes down
 	-- the bevel: the light line bright along the whole top and left edges, fading down the right and along the foot
 	local bevel = faceLight:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-	bevel.Rotation = if long then 90 else 45
+	bevel.Rotation = 45
 	bevel.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1) })
 	bevel.Parent = faceLight
 	-- the light across the face: a little lighter at the top left, darker toward the foot on the right
@@ -1957,8 +1922,7 @@ function Kit.card3D(parent, o)
 	local wash = Instance.new("UIGradient")
 	wash.Rotation = bevel.Rotation
 	wash.Color = ColorSequence.new(C.White, C.Black)
-	wash.Transparency = if long then NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 0.82) })
-		else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 0.5) })
+	wash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 0.5) })
 	wash.Parent = shade
 	local sheen = layer("Sheen", 0, N + 4, C.White)
 	local sg = Instance.new("UIGradient")
@@ -1967,22 +1931,6 @@ function Kit.card3D(parent, o)
 	sg.Offset = Vector2.new(-1, 0)
 	sg.Parent = sheen
 	c.Face = UITheme.frame(tilt, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = N + 5 })
-	local rimLine, holeEdge = nil, nil
-	if win then
-		c.Fill.BackgroundTransparency = 1
-		shade.Visible, sheen.Visible = false, false
-		rimLine = UITheme.stroke(c.Fill, 0.055, C.White, Enum.ApplyStrokeMode.Border)
-		rimLine.Name = "Rim"
-		pcall(function()
-			rimLine.BorderStrokePosition = Enum.BorderStrokePosition.Inner
-			rimLine.ZIndex = 0
-		end)
-		local rg = Instance.new("UIGradient")
-		rg.Rotation = 90
-		rg.Parent = rimLine
-		c.Hole = UITheme.frame(c.Face, { Name = "Hole", Transparency = 1, Size = UDim2.fromScale(1 - 2 * rim / fw, 1 - 2 * rim / fh), ZIndex = 1 })
-		holeEdge = UITheme.outline(c.Hole, { LightAlpha = 0 })
-	end
 	function c.Row(name, v, h, w, x, into)
 		return UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x or 0.5, v), ZIndex = 2 })
 	end
@@ -1996,17 +1944,9 @@ function Kit.card3D(parent, o)
 			end
 		end
 		for k, l in sides do
-			if win then -- each strip runs from the face's edge to the back, as the stack of copies does
-				l:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(lit:Lerp(C.Black, 0.42), lit:Lerp(C.Black, 0.8))
-			else
-				l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
-			end
+			l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
 		end
 		faceEdge.Color, backEdge.Color = wall:Lerp(C.Black, 0.55), wall:Lerp(C.Black, 0.7)
-		if rimLine then
-			rimLine:FindFirstChildOfClass("UIGradient").Color = seq
-			holeEdge.Color = wall:Lerp(C.Black, 0.55)
-		end
 	end
 	local reduced = UITheme.Motion and UITheme.Motion.reduced
 	local function sweep(secs, style)
@@ -2018,7 +1958,7 @@ function Kit.card3D(parent, o)
 			sweep(0.8, Enum.EasingStyle.Quad)
 		end
 	end
-	if not reduced and o.Idle ~= false and not win then -- now and then a slow light crosses the face while the card is shown
+	if not reduced then -- now and then a slow light crosses the face while the card is shown
 		task.spawn(function()
 			while holder.Parent do
 				task.wait(6.5)

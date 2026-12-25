@@ -763,7 +763,7 @@ local function finish(e: Ending)
 	local Signals = State.Signals
 	local pvc = if ctx then ctx.Get("PetVisualController") else nil
 	local newIds = if type(payload.NewIndexIds) == "table" then payload.NewIndexIds else {}
-	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
+	-- first-time section milestone: its own beat during the aerial hover; a click or key puts it away from 0.4 s on
 	local bt = payload.Breakthrough
 	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
 		-- rate 5: the card opens with the move, and at rate 3 it sat over the rider for about 0.3 s on phone 20:9
@@ -781,7 +781,21 @@ local function finish(e: Ending)
 		Signals.FovPunch:Fire(52, 0.4)
 		-- Studio QA only: hold the card for captures (0 on live servers)
 		local msHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_MilestoneHold")) or 0 else 0
-		if not sleep(token, MILESTONE_SECONDS + msHold) then
+		if not sleep(token, 0.4) then
+			return stopFall(f)
+		end
+		local closed = false
+		if revealUI and revealUI.SkipPressed then
+			table.insert(conns, revealUI.SkipPressed:Connect(function()
+				closed = true
+			end))
+		end
+		uiCall("TapSkips", true)
+		local alive = sleep(token, MILESTONE_SECONDS + msHold - 0.4, function(): boolean
+			return closed
+		end)
+		uiCall("TapSkips", false)
+		if not alive then
 			return stopFall(f)
 		end
 		uiCall("HideMilestone")
@@ -2097,7 +2111,7 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 end
 
 -- Day 20 (Fly & Save Pets): PetDropReveal { Phase = "Result" } from FlightClient. A pick's (or the timeout's) result
--- waits here for the running wake-up; a call-back's brings the runaways back to the scene, or says so in the hub.
+-- waits here for the running wake-up; the pets of a call-back have a scene at its end, or in the hub if it is over.
 function M.RescueResult(msg: any)
 	if type(msg) ~= "table" or type(msg.RunId) ~= "string" then
 		return
@@ -2107,13 +2121,18 @@ function M.RescueResult(msg: any)
 		return
 	end
 	RescueUI.HideCallBack()
-	local n = if type(msg.Saved) == "table" then #msg.Saved else 0
-	if State then
-		State.Toast("Info", { Text = string.format("Called back! +%d pet%s saved", n, if n == 1 then "" else "s") })
+	local back = {}
+	for _, s in if type(msg.Saved) == "table" and type(msg.Pets) == "table" then msg.Saved else {} do
+		table.insert(back, msg.Pets[tonumber(s)])
 	end
+	local n = #back
+	if n == 0 then
+		return
+	end
+	State.Toast("Info", { Text = string.format("Called back! +%d pet%s saved", n, if n == 1 then "" else "s") })
 	local f = activeFall :: any
-	if f and f.wake and type(f.wake.CallBack) == "function" then
-		f.wake.CallBack(msg)
+	if not (f and f.wake and f.wake.CallBack(back)) then
+		ctx.Get("Cinematics").Request("Reveal", { Title = "CALLED BACK!", Pets = back, Only = true })
 	end
 end
 

@@ -1,19 +1,19 @@
-"""The Sky Tree's nodes and boughs (owner, 2026-12-22, on the round badges with a number before them: "the icons / look for the skill
-tree still isnt the best and needs some work"). Every upgrade has a colour and a shape of its own, so a bough says which one it is
+"""The Sky Tree's nodes (owner, 2026-12-22, on the round badges with a number before them: "the icons / look for the skill
+tree still isnt the best and needs some work"). Every upgrade has a colour and a shape of its own, so a level says which one it is
 without a word: a small level is the upgrade's own token, a medallion and every fifth level a chunky tile that carries its picture
 (the picture and the level's number are children in the game). Out of reach they are the same shapes in ice. Relief and gloss are the
 title letters' (wing_tree.sculpt).
 
-    python tools/art/tree_nodes.py [nodes] [bough] [parts] [sky]        (default: all)
+    python tools/art/tree_nodes.py [nodes] [parts] [sky]        (default: all)
 
-Writes to assets/ui (drawn by src/client/UI/SkyTreeScreen.luau, whose PARTS and ROW hold the same cells and rows):
+Writes to assets/ui (drawn by src/client/UI/SkyTreeScreen.luau, whose NODES and PARTS hold the same cells):
     tree_nodes   the tiles (one a colour, gold, locked), the tokens (in colour, locked, and the edge of one that can be bought) and the
                  tail of a price's bubble
-    tree_bough   a strip of blocks a colour, the locked one and gold, cut by the game into short pieces along a curve
     tree_parts   the heart (tools/art/tree_icons.py, in Blender: half a minute) and the soft light
     tree_sky     the sky behind the tree: a glow behind the heart, shafts of light, and the films' block clouds (ui_cloud_a, _b and
                  _bank of tools/art/ui_block_clouds.py) standing round it
-then python tools/ui_upload.py tree_nodes tree_bough tree_parts tree_sky"""
+then python tools/ui_upload.py tree_nodes tree_parts tree_sky
+The tree itself, its wood and its leaves: tools/art/tree_wood.py"""
 import pathlib
 import sys
 
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 import tree_icons
-from wing_tree import INK, K, SHEET, U, UI, lit, over, ramp, save, sculpt, shrink, smooth, stage
+from wing_tree import INK, K, SHEET, U, UI, over, ramp, save, sculpt, shrink, smooth, stage
 
 PX = U * K
 CLOUDS = UI  # where the block clouds lie
@@ -36,7 +36,6 @@ TONE = {
     "gold": ([(240, 138, 8), (255, 178, 22), (255, 214, 60), (255, 244, 150)], (158, 72, 0)),      # maxed
     "locked": ([(178, 204, 245), (200, 221, 252), (232, 243, 255), (255, 255, 255)], (116, 148, 214)),  # ice
 }
-FROST = ([(140, 174, 238), (164, 196, 248), (196, 219, 254), (228, 240, 255)], (96, 134, 206))  # a locked bough: a shade under the levels on it
 CELL, EDGE = 160, 180  # a token's cell; that of its edge
 CELLS = {  # left, top, width, height (px)
     "tile_green": (0, 0, 280, 280), "tile_teal": (284, 0, 280, 280), "tile_blue": (568, 0, 280, 280),
@@ -191,63 +190,6 @@ def nodes():
     save("tree_nodes", sheet)
 
 
-ROWS = ["green", "teal", "blue", "violet", "pink", "locked", "gold"]  # 128 px high each, 512 long; gold: the way to the level under the cursor
-TURN = 256  # px along a strip after which its picture repeats: the game cuts pieces out of it anywhere
-BLOCK = 128  # px of one block
-
-
-def bough():
-    """the tree's limbs as a run of blocks, each with its own soft edges: two tones in turn, like the candy rope of TSR-04"""
-    k = 3
-    H, L = 128 * k, 512 * k
-    ys, xs = np.mgrid[0:H, 0:L].astype(np.float32)
-    x, y = (xs + .5) / k, (ys + .5) / k - 62
-    u = np.abs((x % BLOCK) - BLOCK / 2)  # from the middle of its block
-    odd = (x // BLOCK) % 2
-    hw, hh, r = BLOCK / 2 + 1, 44, 17
-    qx, qy = u - (hw - r), np.abs(y) - (hh - r)
-    sd = r - np.hypot(np.clip(qx, 0, None), np.clip(qy, 0, None)) - np.clip(np.minimum(np.maximum(qx, qy), 0) * -1, 0, None) * -1  # inside > 0
-    m = sd > 0
-    out = np.zeros((128 * len(ROWS), 512, 4), np.float32)
-    bevel = 15
-    t = np.clip(sd / bevel, 0, 1)
-    height = bevel * np.sqrt(1 - (1 - t) ** 2) * .8
-    wrap = lambda q: np.concatenate([q, q, q], 1)
-    _, diff, shine = lit(wrap(height) / U, U * k)
-    diff, shine = diff[:, L:2 * L], shine[:, L:2 * L]
-    flat = .60 / np.linalg.norm([-.30, .74, .60])
-    v = np.clip((y + hh) / (2 * hh), 0, 1)
-    for i, tone in enumerate(ROWS):
-        locked = tone == "locked"
-        stops, side = FROST if locked else TONE[tone]
-        face = ramp(stops, np.clip(.86 - .62 * v - (.16 if not locked else .10) * odd, 0, 1))
-        lo, hi = np.clip(flat - diff, 0, 1), np.clip(diff - flat, 0, 1)
-        g = .5 if locked else 1
-        face = face * (1 - g * .75 * lo)[..., None]
-        face = face + (1 - face) * (g * .8 * hi)[..., None]
-        gloss = np.exp(-((y + 25) / 6) ** 2) * np.clip((hw - 16 - u) / 6, 0, 1)
-        face = face + (1 - face) * np.clip(np.maximum(shine * .4, gloss * .7) * (g if not locked else .45), 0, 1)[..., None]
-        groove = np.exp(-((BLOCK / 2 - u) / 3.2) ** 2)
-        face = face * (1 - .45 * g * groove)[..., None]
-        edge = np.array((66, 104, 186) if locked else INK) / 255
-        d = ndimage.distance_transform_edt(~wrap(m))[:, L:2 * L] / k
-        # a side under each block, then the ink
-        low = np.zeros_like(m)
-        deep = 9 * k
-        for s in range(1, deep + 1):
-            low[s:] |= m[:-s]
-        body = m | low
-        ink = np.clip((5.5 if locked else 8) - ndimage.distance_transform_edt(~wrap(body))[:, L:2 * L] / k + .5, 0, 1)
-        rgb, al = over(np.broadcast_to(edge, m.shape + (3,)).astype(np.float32), ink, np.broadcast_to(np.array(side) / 255, m.shape + (3,)), ndimage.gaussian_filter(body.astype(np.float32), .5 * k, mode=("constant", "wrap")))
-        rgb, al = over(rgb, al, np.clip(face, 0, 1), ndimage.gaussian_filter(m.astype(np.float32), .5 * k, mode=("constant", "wrap")))
-        box = lambda q: q.reshape(128, k, 512, k, -1).mean((1, 3))
-        cover = box(al[..., None])
-        tone_ = box(rgb * al[..., None]) / np.maximum(cover, 1e-4)
-        idx = ndimage.distance_transform_edt(cover[..., 0] < .02, return_distances=False, return_indices=True)
-        out[i * 128:i * 128 + 128] = np.concatenate([tone_[tuple(idx)], cover], -1)
-    save("tree_bough", out)
-
-
 def heart():
     """the tree's middle, 3.96 units wide in its cell of 4.4, its dark edge and soft shadow as thick as the levels'"""
     tree_icons.run(["tree_heart"])
@@ -313,5 +255,5 @@ def sky():
 
 
 if __name__ == "__main__":
-    for want in sys.argv[1:] or ["nodes", "bough", "parts", "sky"]:
+    for want in sys.argv[1:] or ["nodes", "parts", "sky"]:
         globals()[want]()

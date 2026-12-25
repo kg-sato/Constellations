@@ -11,7 +11,7 @@
 --   T.Rocks                           how many rocks there are
 --   T.Body(i, v, dir, size, k?)       body i (0 = the player) has its middle at v and flies along dir; its mantle is 5 * size studs
 --                                     wide and begins behind it; k = how strong it burns, 0..1
---   T.Rock(j, v, dir, size)           rock j, 8 * size studs;  T.Big(v, size) the huge one, 25 * size studs, without a tail
+--   T.Rock(j, v, dir, size)           rock j, 8 * size studs
 --   T.Hit(v, size, ground)            something strikes the ground at v: 1 = one of the clouds;  ground = the colours of its top and of the soil under it
 --   T.Crash(v, ground)                the player's own: every layer, the column and the cracks
 --   T.Glowing(k)                      how much light the crash gives now (0..1), for the lamps
@@ -118,7 +118,6 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		f.shell = { piece("Rock" .. (j % 2 + 1), false), piece("Magma" .. (j % 2 + 1), true) }
 		rocks[j] = f
 	end
-	local big = { piece("RockBig", false), piece("MagmaBig", true) }
 
 	local clock = 0
 	local function put(q: any, cf: CFrame, k: number)
@@ -159,11 +158,6 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		burn(f, j * 2.7, v - dir.Unit * 2.2 * size, dir, 1.25 * size, 1)
 		for _, q in f.shell do
 			put(q, CFrame.new(v) * CFrame.Angles(clock * 2.6 + j, clock * 1.9, j), size)
-		end
-	end
-	function T.Big(v: Vector3, size: number)
-		for _, q in big do
-			put(q, CFrame.new(v) * CFrame.Angles(clock * 0.9, clock * 0.5, 0.4), size)
 		end
 	end
 
@@ -246,9 +240,6 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		end
 		for _, f in rocks do
 			out(f)
-		end
-		for _, q in big do
-			q.p.CFrame = space * AWAY
 		end
 		if only then
 			return

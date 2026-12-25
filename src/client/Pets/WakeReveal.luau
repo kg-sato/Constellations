@@ -1,6 +1,6 @@
 --!strict
 -- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
--- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 38 s, or a 13 s cut from the 4th
+-- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 18 s, or an 8 s cut from the 4th
 -- landing on in a section already seen) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
 -- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
@@ -9,14 +9,16 @@
 -- settles back before the last swipe (never a different final rarity). The freed pet lands in front and its name, odds and
 -- size come up one by one. The wind takes the other clouds up and away (CALL THEM BACK beside them), the saved pet runs into
 -- a hug while the run's money and distance count up, and the tailwind lifts the player home under a wind wipe.
+-- When more than one was saved, all of them stand there together at the end of the first one's film (Pets/AllOfThem); those called
+-- back have that scene for themselves, behind the clouds at the end of the way home.
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
 -- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
 -- hitstop, push or orbit of its own.
 -- CutsceneClient owns the token, the offer's result, the purchase and the way home: it calls Step(dt) in its render
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
--- Landings 1 to 3 (offer.Landing) play whole; from the 4th a skip sign takes the film to the pick, the clear to its end
--- frame and the greeting home. The pick never skips, a Legendary's clear is never cut short, and the wind taking the
+-- Landings 1 to 3 (offer.Landing) play whole. From the 2nd a click takes the film to the pick, from the 4th also the clear to its
+-- end frame and the greeting home. The pick never skips, a Legendary's clear is never cut short, and the wind taking the
 -- other clouds with its CALL BACK always plays.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,7 +58,6 @@ local M = {}
 local PETS = script.Parent :: Instance -- GreetWays is looked up in it at each play
 local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.pi
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
-local GOLD = Color3.fromRGB(255, 205, 90)
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
 local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (unpaid), the greeting, the tailwind to the full wipe
@@ -545,7 +546,7 @@ function M.New(env: Env): any
 	-- pet (a Golden Robin's head touched the top edge in the v5 sheets; 2026-12-20: 10 % of the frame at least)
 	local function greetFrame(p: Pet?, base: Vector3): (Vector3, number, number)
 		local tall = if p then topOf(p) else 0
-		for _, q in pets do -- the caught ones beside them too, a hovering flyer included
+		for _, q in pets do -- the others beside them too, a hovering flyer included
 			if q ~= p and q.model and q.model.Parent then
 				tall = math.max(tall, topOf(q))
 			end
@@ -718,6 +719,14 @@ function M.New(env: Env): any
 		else
 			env.fc.SetHold(cf)
 		end
+		if wipe ~= wipeGoal then
+			wipe = if wipe < wipeGoal then math.min(wipeGoal, wipe + dt * wipeRate) else math.max(wipeGoal, wipe - dt * wipeRate)
+			spin += dt * 4
+			RescueUI.Wipe(wipe, spin)
+		elseif wipe > 0 then
+			spin += dt * 4
+			RescueUI.Wipe(wipe, spin)
+		end
 		if W.Phase == "reveal" then
 			return -- the picture, the stage and the pets are RevealFilm's; it steps them itself
 		end
@@ -736,14 +745,6 @@ function M.New(env: Env): any
 			end
 			J.Pressure(if pressureFn then pressureFn() else 0)
 			J.Step(scene)
-		end
-		if wipe ~= wipeGoal then
-			wipe = if wipe < wipeGoal then math.min(wipeGoal, wipe + dt * wipeRate) else math.max(wipeGoal, wipe - dt * wipeRate)
-			spin += dt * 4
-			RescueUI.Wipe(wipe, spin)
-		elseif wipe > 0 then
-			spin += dt * 4
-			RescueUI.Wipe(wipe, spin)
 		end
 		-- the pets: their flights, their heads to the player
 		if #pets > 0 or mode == "film" then
@@ -1169,79 +1170,39 @@ function M.New(env: Env): any
 	end
 
 	-- the wind takes the other clouds and the catch (v3-08) ---------------------------------------------------------------------
-	local caught: { [number]: boolean } = {}
-	local caughtAny = false
-	local keep: { [number]: boolean } = {} -- the cleared clouds' pets: never part of a catch
-	local reaching = false
+	local keep: { [number]: boolean } = {} -- the saved ones: they stand beside him, the wind does not take them
 	local callBackOpen = false
-	local function catch(slotsBack: { number }, dataOf: (number) -> any?)
-		local n = 0
-		local base = standAt
-		for k, slot in slotsBack do
-			if caught[slot] or keep[slot] then
-				continue
-			end
-			caught[slot] = true
-			local p = petOf(slot)
-			local data = dataOf(slot)
-			if not p and type(data) == "table" then -- its cloud bursts wherever the wind has it (off the top right once gone)
-				local from = if J then J.CoreAt(slot) else at(cloudPlace(slot) + UP * 20)
-				if J then
-					J.Form(slot, 1)
-					J.Pop(slot, 1.5)
-				end
-				p = spawnPet(data, slot, CFrame.new(from))
-			end
-			if not p then
-				continue
-			end
-			local pet = p :: Pet
-			n += 1
-			local side = if k % 2 == 1 then 1 else -1
-			local spot = base + Vector3.new(1.7 * side, 0, -0.5 - 0.5 * k) -- beside and a little behind: the greeting's shot stays clear
-			spot = Vector3.new(spot.X, 0, spot.Z)
-			flyTo(pet, CFrame.lookAt(spot, Vector3.new(base.X, 0, base.Z + 0.01)), if calm then 0.6 else 0.9, 2, if calm then 0 else 1, function()
-				pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity, COVER)
-				env.pvc.SetRevealPose(pet.model, "hop")
-			end)
-		end
-		if n == 0 then
-			return
-		end
-		caughtAny = true
-		env.mark("caught")
-		pose("reachUp", 0.15, outCubic)
-		sfx("CloudShatter", { Volume = 0.5, Pitch = 1.1 })
-		cue(t + 0.36, function()
-			sfx("CloudShatter", { Volume = 0.45, Pitch = 1.2 })
-		end)
-		task.delay(if calm then 0.65 else 0.95, function()
-			if dead then
-				return
-			end
-			pose("hugClose", 0.2, outCubic)
-			sfx("PetGreet", { Volume = 0.4, Pitch = 1.2 })
-			sfx("Fanfare", { Volume = 0.4, Pitch = 1.15 })
-			RescueUI.Tag(string.format("+%d PET%s", n, if n == 1 then "" else "S"), Vector2.new(0.42, 0.36), GOLD)
-		end)
-	end
+	local back: { any }? = {} -- the pets he called back; nil: their time in this landing is over
 
-	-- a paid call-back (CutsceneClient.RescueResult, How "CallBack"): the whisked pets come back down to the player
-	function W.CallBack(msg: any)
-		if dead or type(msg) ~= "table" or type(msg.Pets) ~= "table" or type(msg.Saved) ~= "table" then
-			return
+	-- a paid call-back (CutsceneClient.RescueResult, How "CallBack"). false: too late here, the hub shows them
+	function W.CallBack(list: { any }): boolean
+		if dead or not back or not RevealFilm then
+			return false
 		end
 		callBackOpen = false
-		local back: { number } = {}
-		for _, s in msg.Saved do
-			local n = tonumber(s)
-			if n then
-				table.insert(back, n)
-			end
+		back = list
+		return true
+	end
+
+	-- a film in a place of its own (Pets/RevealFilm). It leaves closed clouds behind; false = this landing is over
+	local function film(p: any): boolean
+		W.Phase, W.RevealOpen = "reveal", true
+		local ok, f = pcall(RevealFilm.Play, p)
+		if not ok then
+			warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(f))
 		end
-		catch(back, function(slot: number): any?
-			return msg.Pets[slot]
-		end)
+		if dead then
+			return false
+		end
+		wipeTo(1, 0.25)
+		if not env.wait(0.3) then
+			return false
+		end
+		if ok and type(f) == "table" and type(f.Close) == "function" then
+			pcall(f.Close)
+		end
+		W.RevealOpen = false
+		return true
 	end
 
 	-- Studio QA seam (CutsceneClient QARescueTap, tools/save_shots.py): "n" taps cloud n, "double:n" double-taps it (picks
@@ -1344,7 +1305,7 @@ function M.New(env: Env): any
 		cue(1.2, function()
 			CloudCover.Look()
 		end)
-		if canSkip() then
+		if landing >= 2 then -- a new player's first landing plays whole
 			cue(1, function() -- not sooner: a last flap of the flight must not take the film away
 				env.clearSkip()
 				skipSign(true)
@@ -1403,7 +1364,7 @@ function M.New(env: Env): any
 			end)
 			sfx("BannerSlam", { Volume = 0.45 })
 			if dof then
-				dof.Enabled = not calm
+				dof.Enabled = not calm and not UITheme.Motion.still
 			end
 			local function send()
 				if sent or #picks == 0 then
@@ -1571,7 +1532,7 @@ function M.New(env: Env): any
 			end
 		end
 		if hero and RevealFilm then
-			-- the reveal is a film of its own (Pets/RevealFilm), in its own place; after it the player and the pet stand here again
+			-- the reveal is a film in its own place; after it the player and the saved ones stand here again
 			local h = hero :: number
 			local spot = clearSpot(h)
 			RescueUI.Caption(nil)
@@ -1592,35 +1553,27 @@ function M.New(env: Env): any
 				return nil
 			end
 			local d = dataOf(h)
-			W.Phase = "reveal"
-			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God })
-			if not ok then
-				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
+			local with, all = { h }, { d }
+			for s = 1, #slots do
+				if s ~= h and saved(s) and dataOf(s) then
+					keep[s] = true
+					table.insert(with, s)
+					table.insert(all, dataOf(s))
+				end
 			end
-			if dead then
+			if not film({ Pet = d, All = all, First = d.IsNew ~= false, Zone = payload and payload.ZoneId, God = slots[h].God }) then
 				return nil
 			end
-			wipeTo(1, 0.25)
-			if not env.wait(0.3) then
-				return nil
-			end
-			if ok and type(film) == "table" and type(film.Close) == "function" then
-				pcall(film.Close)
-			end
-			W.RevealOpen = false
 			W.Phase = "clear"
 			if env.stage then
 				env.stage.Open("Pop", calm) -- the film closed the one it used
 			end
-			for _, slot in { h, table.unpack(also) } do
-				local dd = dataOf(slot)
+			for _, slot in with do
 				J.Form(slot, 0)
-				if type(dd) == "table" then
-					local to = cloudPlace(slot) + Vector3.new(-0.9, 0, 2.2)
-					local pet = spawnPet(dd, slot, set * CFrame.lookAt(Vector3.new(to.X, 0, to.Z), spot))
-					if slot == h then
-						heroPet = pet
-					end
+				local to = cloudPlace(slot) + Vector3.new(-0.9, 0, 2.2)
+				local pet = spawnPet(dataOf(slot), slot, set * CFrame.lookAt(Vector3.new(to.X, 0, to.Z), spot))
+				if slot == h then
+					heroPet = pet
 				end
 			end
 			place(spot, cloudPlace(h))
@@ -1629,7 +1582,7 @@ function M.New(env: Env): any
 			takeCamera()
 			look(shotTwo(h, if heroPet then topOf(heroPet) else nil), 0)
 			wipeTo(0, 0.3)
-			if not env.wait(0.35) then
+			if #with < #slots and not env.wait(0.35) then -- (no cloud left for the wind: straight onto the greeting)
 				return nil
 			end
 		elseif hero then
@@ -1828,18 +1781,12 @@ function M.New(env: Env): any
 		end
 
 		-- 4. the wind takes the other clouds (v3-08): up and away, slowly and still in frame, CALL THEM BACK beside them,
-		-- then off the top right. The unsaved ones may be called back (then docked); saved ones (the pass, a banked Save
-		-- All) burst and come down by themselves. Never skipped.
+		-- then off the top right. Never skipped.
 		local gone: { number } = {}
-		local extra: { number } = {}
 		if offer and J then
 			for s = 1, #slots do
-				if s ~= hero and not table.find(also, s) then
-					if saved(s) then
-						table.insert(extra, s)
-					else
-						table.insert(gone, s)
-					end
+				if not keep[s] then
+					table.insert(gone, s)
 				end
 			end
 		end
@@ -1850,7 +1797,7 @@ function M.New(env: Env): any
 				local ms = PETS:FindFirstChild("GreetWays")
 				return if ms and ms:IsA("ModuleScript") then (require(ms) :: any).New({
 					W = W, env = env, State = State, calm = calm, set = set, char = char, standY = standY, site = site, J = J, slots = slots, hero = hero, pet = heroPet,
-					pets = pets, drift = drift, caught = caught, cur = cur, add = add, zone = payload.ZoneId, pose = pose, faceDir = faceDir, hop = hop, look = look,
+					pets = pets, drift = drift, cur = cur, add = add, zone = payload.ZoneId, pose = pose, faceDir = faceDir, hop = hop, look = look,
 					framed = framed, aspect = aspect, at = at, sfx = sfx, shake = shake, flash = flash, hitstop = hitstop, shed = shed, cue = cue,
 					feetOf = feetOf, topOf = topOf, cloudPlace = cloudPlace, headPos = headPos,
 					clock = function(): (number, number) -- the part's seconds and the landing's
@@ -1886,26 +1833,22 @@ function M.New(env: Env): any
 				end
 			end
 		end
-		if #gone + #extra > 0 then
+		if #gone > 0 then
 			W.Phase = "whisk"
 			t = 0
 			cues = {}
-			local away = table.clone(gone)
-			for _, s in extra do
-				table.insert(away, s)
-			end
 			local c = Vector3.zero -- where they hang now (set space): drifted back out of the way
-			for _, s in away do
+			for _, s in gone do
 				c += set:PointToObjectSpace(J.CoreAt(s))
 			end
-			c /= #away
+			c /= #gone
 			c = Vector3.new(c.X, 0, c.Z)
 			local base = standAt
-			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0
+			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true
 			env.mark("whisk")
 			local list = pictures("Wind", {
 				{ 0, function()
-					for _, s in away do
+					for _, s in gone do
 						drift[s] = drift[s] or { back = total, side = if hero then driftSide(s, hero :: number) else 0 }
 					end
 					-- the freed pet's head where it stands and at its spot beside the player (over its hover, if it flies)
@@ -1959,7 +1902,7 @@ function M.New(env: Env): any
 					sfx("Whirl", { Volume = 0.45 })
 				end },
 				{ 0.5, function()
-					for _, s in away do
+					for _, s in gone do
 						local d = drift[s]
 						if d then
 							d.up = total
@@ -1972,17 +1915,13 @@ function M.New(env: Env): any
 				end },
 				{ 1.2, function()
 					pose("reachUp", 0.2, outCubic)
-					reaching = true
 				end },
 				{ 2.2, function()
 					sfx("Whirl", { Volume = 0.5, Pitch = 1.3 })
 					sfx("WindHiss", { Stop = true })
 				end },
 				{ WHISK, function()
-					if reaching and not caughtAny then
-						pose("stand", 0.35) -- the hand drops
-					end
-					reaching = false
+					pose("stand", 0.35) -- the hand drops
 					local hp = heroPet
 					if hp then -- a smile down at the saved pet
 						env.pvc.SetRevealPose(hp.model, "nuzzle", 0.3)
@@ -1991,7 +1930,7 @@ function M.New(env: Env): any
 						end
 					end
 				end },
-			}, away, #extra)
+			}, gone)
 			for _, own in {
 				{ 0.5, function()
 					env.mark("rise")
@@ -2006,9 +1945,6 @@ function M.New(env: Env): any
 						local q = screenOf(at(c + UP * 5.5))
 						RescueUI.ShowCallBack(left, env.buy, ask("Button") or Vector2.new(clamp(q.X - 0.2, 0.28, 0.72), clamp(q.Y + 0.08, 0.3, 0.72)))
 					end
-					if #extra > 0 then -- saved all along: they come back down by themselves
-						catch(extra, dataOf)
-					end
 				end },
 				{ 2.2, function()
 					env.mark("gone")
@@ -2018,17 +1954,15 @@ function M.New(env: Env): any
 					if callBackOpen then
 						RescueUI.DockCallBack()
 					end
-					for _, s in away do
-						if not caught[s] then
-							J.Form(s, 0) -- out of sight up there; a later call-back bursts it from where it went
-						end
+					for _, s in gone do
+						J.Form(s, 0) -- out of sight up there
 					end
 				end },
 			} :: { { any } } do
 				table.insert(list, own)
 			end
 			run(list)
-			if not env.wait(WHISK + (if #extra > 0 then 1.4 else 0.3)) then
+			if not env.wait(WHISK + 0.3) then
 				return nil
 			end
 		end
@@ -2123,9 +2057,14 @@ function M.New(env: Env): any
 			env.ui("ShowMilestone", bt)
 			sfx("RevealLegendary")
 			pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 3, "Legendary")
-			if not env.wait(ZonesConfig.CARD_SECONDS) then
+			if not env.wait(0.4) then
 				return nil
 			end
+			skipSign(true) -- a click or key puts it away
+			if not env.wait(ZonesConfig.CARD_SECONDS - 0.4, env.skipped) then
+				return nil
+			end
+			skipSign(false)
 			env.ui("HideMilestone")
 		end
 
@@ -2191,6 +2130,13 @@ function M.New(env: Env): any
 			end
 		end
 		ask("Leave") -- the clouds are closed: the light goes back before the hub comes
+		local called = back :: { any }
+		back = nil
+		if #called > 0 and not film({ All = called, Only = true, Open = function()
+			wipeTo(0, 0.4)
+		end }) then
+			return nil
+		end
 		env.mark("home")
 		sfx("LandingChime", { Volume = 0.3 })
 		sfx("WindLoop", { Stop = true })

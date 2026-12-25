@@ -1,15 +1,16 @@
 """hub_portal (owner, 2026-12-23: "The models for the training still arent the best, try and rework them"): where the training begins, in front of every
-pet pen, in its three looks, and the round upgrade pad beside it. A gate of wind after References/M_Training_Models/concept_start.png: a ring of fat
+pet pen, in its five looks, and the round upgrade pad beside it. A gate of wind after References/M_Training_Models/concept_start.png: a ring of fat
 marble stones on two steps, a pair of wings on its shoulders, clouds at its foot, and in it a whirl of wind he walks into. The gate of two wings and a
 string of the day before (hub_workshop.py) is in git (28519a4f).
-    blender -b --factory-startup -t 4 -P tools/art/hub_portal.py -- [Workshop|WorkshopHalfway|WorkshopMaxed|WorkshopPad] [views] | -- swirl | -- row
+    blender -b --factory-startup -t 4 -P tools/art/hub_portal.py -- [Workshop|WorkshopQuarter|WorkshopHalfway|WorkshopThreeQuarter|WorkshopMaxed|WorkshopPad]
+        [views] | -- swirl | -- row
 writes assets/models/HubSoft/<Look>.glb, <Look>Film.glb (.json, one picture <Look>.png for both) and WorkshopSwirl.png (swirl);
 `python tools/soft_swap.py Props [Model ...]` installs them, `python tools/build_world.py Plots` puts them into the pens. "views" and "row" render to
 qa/train-art.
 
 In the game's axes, in studs: the origin is the middle of the ring's foot on the lawn, its front (-Z) looks at the plaza. The looks follow the pen owner's
-levels (WorldConfig.Train.Stages): Workshop = marble, blue feathers; WorkshopHalfway = golden clasps, greater wings; WorkshopMaxed = a golden ring with a
-gem, four wings with violet feathers, blocks that float. <Look> = the main mesh, Glow (a thin light round the opening) and Swirl (the wind, which
+levels (WorldConfig.Train.Stages): Workshop = marble, blue feathers; WorkshopQuarter = three golden clasps, deeper blue; WorkshopHalfway = golden clasps all
+round, greater wings; WorkshopThreeQuarter = a golden rim, four wings; WorkshopMaxed = a golden ring with a gem, violet feathers, blocks that float. <Look> = the main mesh, Glow (a thin light round the opening) and Swirl (the wind, which
 TrainingClient turns). <Look>Film = the same in the pieces of the upgrade films (Cine/WorkshopFilm): what stands still (the steps), Stone1.. (the ring, by
 number from its top clockwise, with the clasps on them), and on each side (L = -x) Plinth (clouds), Cap (the wing's arm and short feathers), Quill1.. (its
 great feathers, which open and close; RootX, RootY = where they turn, from the wing's joint, Turn = degrees up as built) and Low (the second wing). The
@@ -33,6 +34,9 @@ QA = os.path.join(K.ROOT, "qa", "train-art")
 K.PAINT["stone"] = {**K.PAINT["marble"], "foot": (180, 184, 209), "head": (208, 209, 222), "veins": .2}
 K.PAINT["down"] = {**K.PAINT["cloud"], "foot": (188, 197, 232), "head": (220, 225, 238)}
 
+K.PAINT["azure"] = {**K.PAINT["blue"], "foot": (34, 118, 238), "head": (92, 172, 255)}
+K.PAINT["iris"] = {**K.PAINT["violet"], "foot": (82, 96, 238), "head": (142, 158, 255)}
+
 # c = the height of the ring's middle, inner and outer = its radii, deep = its depth; wing = (where on the ring, degrees from its top; height; lean);
 # glow = the light round the opening and of the string in the films (Neon comes out far brighter than its colour: sky blue, gold, pink); steps = (half as
 # wide, top, front, back); heap = (x, y, z, size) of the clouds on the right, the left ones mirror them; pad = where the upgrade pad lies (WorldConfig)
@@ -40,9 +44,15 @@ LOOKS = {
     "Workshop": dict(c=4.7, inner=2.9, outer=3.95, deep=1.7, wing=(60, 4.8, -24), great="sky", glow=(80, 126, 142), pad=5.6,
                      steps=((2.75, .44, -3.15, 1.3), (2.2, .86, -2.2, 1.1)),
                      heap=((2.95, .85, -1.15, 1.85), (3.95, .8, .5, 1.95), (3.4, 2.15, .0, 1.7), (4.6, .5, 1.3, 1.2), (2.7, .75, 1.4, 1.7), (3.8, 1.95, 1.0, 1.2))),
+    "WorkshopQuarter": dict(c=5.05, inner=3.12, outer=4.2, deep=1.8, wing=(58.5, 5.15, -24), great="azure", glow=(92, 128, 142), pad=5.95,
+                            steps=((2.88, .48, -3.25, 1.38), (2.3, .96, -2.28, 1.18)),
+                            heap=((3.05, .92, -1.2, 1.95), (4.18, .88, .55, 2.05), (3.58, 2.38, .0, 1.8), (4.9, .55, 1.4, 1.25), (2.85, .82, 1.5, 1.8), (4.05, 2.18, 1.0, 1.3))),
     "WorkshopHalfway": dict(c=5.4, inner=3.35, outer=4.45, deep=1.9, wing=(57, 5.4, -24), great="sky", glow=(142, 126, 84), pad=6.3,
                             steps=((3.0, .52, -3.35, 1.45), (2.4, 1.06, -2.35, 1.25)),
                             heap=((3.15, 1.0, -1.25, 2.05), (4.4, .95, .6, 2.2), (3.75, 2.6, .0, 1.9), (5.2, .6, 1.5, 1.3), (3.0, .9, 1.6, 1.9), (4.3, 2.4, 1.0, 1.4), (4.95, 2.1, .1, 1.15))),
+    "WorkshopThreeQuarter": dict(c=5.85, inner=3.58, outer=4.72, deep=2.0, wing=(55.5, 5.75, -23), great="iris", glow=(142, 112, 100), pad=6.75, low=(106, 2.8, 14),
+                                 steps=((3.28, .5, -3.32, 1.52), (2.65, 1.0, -2.45, 1.35)),
+                                 heap=((3.48, 1.05, -1.3, 2.15), (4.7, 1.0, .6, 2.3), (4.0, 2.8, .0, 2.0), (5.6, .65, 1.55, 1.4), (3.15, .95, 1.65, 2.0), (4.62, 2.55, 1.05, 1.5), (5.32, 2.3, .2, 1.2))),
     "WorkshopMaxed": dict(c=6.3, inner=3.8, outer=5.05, deep=2.1, wing=(54, 6.0, -22), great="violet", glow=(142, 96, 134), pad=7.2, low=(107, 3.0, 14),
                           steps=((3.55, .48, -3.3, 1.6), (2.95, .94, -2.65, 1.45), (2.4, 1.4, -1.9, 1.3)),
                           heap=((3.8, 1.1, -1.4, 2.3), (5.0, 1.05, .6, 2.4), (4.25, 3.0, .0, 2.1), (6.0, .7, 1.6, 1.5), (3.3, 1.0, 1.7, 2.1), (4.95, 2.7, 1.1, 1.6), (5.7, 2.5, .3, 1.3),
@@ -82,23 +92,26 @@ def look(name):
     L = LOOKS[name]
     m = Model(name, loose=True)
     c, R, w, d = L["c"], (L["inner"] + L["outer"]) / 2, L["outer"] - L["inner"], L["deep"]
-    gold = name == "WorkshopMaxed"
+    gold, rim = name == "WorkshopMaxed", name == "WorkshopThreeQuarter"
     r = np.random.default_rng(4)
     for half, top, front, back in L["steps"]:
         tall = top - (max([q[1] for q in L["steps"] if q[1] < top] or [-.3])) + .25                       # each stands a little in the one below it
         m.add(rbox((2 * half, tall, back - front), .13, 2), "stone", (0, top - tall / 2, (front + back) / 2))
-        if gold:                                                    # golden corners
+        if gold or rim:                                             # golden corners
             for s in (1, -1):
                 m.add(rbox((.42, tall + .1, back - front + .14), .12, 2), "gold", (s * (half - .16), top - tall / 2 + .05, (front + back) / 2))
     # the ring
-    ends = {"Workshop": [45 * i for i in range(9)], "WorkshopHalfway": [0, 52, 97, 150, 210, 263, 308, 360], "WorkshopMaxed": [0, 45, 92, 146, 214, 268, 315, 360]}[name]
+    ends = {"Workshop": [45 * i for i in range(9)], "WorkshopQuarter": [0, 40, 78, 118, 155, 205, 242, 282, 320, 360], "WorkshopHalfway": [0, 52, 97, 150, 210, 263, 308, 360],
+            "WorkshopThreeQuarter": [0, 48, 94, 148, 212, 266, 312, 360], "WorkshopMaxed": [0, 45, 92, 146, 214, 268, 315, 360]}[name]
     for i, (a0, a1) in enumerate(zip(ends, ends[1:])):
         part, gap = "Stone%d" % (i + 1), (.95 if name == "Workshop" else .2)
         k = r.uniform(.97, 1.03, 2) if name == "Workshop" else (1, 1)
         m.add(stone(R, w * k[0], d * k[1], a0 + gap, a1 - gap, .24 if name == "Workshop" else .3), "gold" if gold else "stone", (0, c, 0), part=part,
               tone=((206, 209, 236), (238, 238, 247)) if not gold else None)
-        if name != "Workshop" and not (gold and i == 0):
-            clasp(m, L, a0, 1.35 if gold else 1.3, .2, "gold2" if gold else "gold", part)
+        if rim:
+            m.add(stone(L["outer"] - .02, .5, d + .3, a0 + gap, a1 - gap, .16), "gold", (0, c, 0), part=part)
+        if name != "Workshop" and not (gold and i == 0) and not (name == "WorkshopQuarter" and a0 not in (0, 118, 242)):
+            clasp(m, L, a0, 1.35 if gold else 1.7 if rim and i == 0 else 1.3, .34 if rim else .2, "gold2" if gold or rim else "gold", part)
     if gold:                                                        # the gem on its top
         for s in (1, -1):
             clasp(m, L, s * 15, 1.5, .34, "gold2", "Stone1" if s > 0 else "Stone7")
@@ -278,14 +291,14 @@ def lawn(xs):
 
 
 def row():
-    """the three looks side by side, as in the concept"""
+    """the five looks side by side, as in the concept"""
     K.scene()
     for i, n in enumerate(LOOKS):
-        stand(n, -17 + 17 * i)
-    lawn([-17 - 8, -8, 8])
+        stand(n, -36 + 18 * i)
+    lawn([-36 + 18 * i - 8 for i in range(5)])
     K.studio(front=-1, sky=(.55, .74, .98), sun=1.3)
-    K.shoot(os.path.join(QA, "portal_row.jpg"), (0, 9, -60), (0, 7, 0), 24, (1600, 900))
-    K.shoot(os.path.join(QA, "portal_row2.jpg"), (-34, 13, -48), (0, 6.6, 0), 26, (1600, 900))
+    K.shoot(os.path.join(QA, "portal_row.jpg"), (0, 9, -100), (0, 7, 0), 16, (2000, 600))
+    K.shoot(os.path.join(QA, "portal_row2.jpg"), (-58, 16, -80), (0, 6.6, 0), 24, (2000, 900))
 
 
 def main():

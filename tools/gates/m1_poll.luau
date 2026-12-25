@@ -8,7 +8,7 @@ if not p then
 end
 local keys = {
 	"DataLoaded", "ActiveState", "Stardust", "WingPower", "RunsCompleted", "LastRunFinalS", "LastRunZone", "LastRunPickups",
-	"LastRunStardust", "LastRunWingPower", "PetCount", "PityCounter", "BestZone", "OverdriveCharge", "EffectiveLuck",
+	"LastRunStardust", "LastRunWingPower", "PetCount", "PityCounter", "BestZone", "EffectiveLuck",
 	"ShadowScore", "AutoTest", "AutoTestState", "AutoTestPickups", "AutoTestFinalS",
 	"PerfClientAvgMs", "PerfClientP95Ms", "PerfClientMaxMs", "PerfClientTop", "ClientModules",
 }

@@ -43,7 +43,7 @@ local ASSETS: { { string } } = {
 }
 -- one at a time under the bar, each true of the game as it is (src/shared/Config); at most 44 letters, or they are not sculpted
 local TIPS = {
-	"Golden rings fill up your dash!", "Better wings fly faster and farther!", "Your stamina bar shows how far you can fly!",
+	"Golden rings pay you and keep you flying!", "Better wings fly faster and farther!", "Your stamina bar shows how far you can fly!",
 	"Press Launch on green for a perfect start!", "The farther you fly, the rarer the pets!", "Every landing lets you save a new pet!",
 	"Bigger pets earn more money!", "Golden and Rainbow pets earn way more!", "Merge 3 matching pets into a bigger one!",
 	"Pets in your pen earn money all the time!", "You earn money even while you are away!", "Grow the Sky Tree to earn more money!",

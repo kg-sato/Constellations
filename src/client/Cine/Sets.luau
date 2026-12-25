@@ -17,7 +17,6 @@
 --   Step(w, film, dt)       once a frame, before the bodies: everything it moves, from film.T (dt is scene time)
 --   Late(w, film)           optional, after the bodies: what hangs on them (their parts are where this frame shows them)
 --   Door(w)                 optional, the same while he leaves the hub
---   Enter, Leave            optional, a way in and a way out of its own instead of the cloud: as doorIn and doorOut below
 --   Clean(w)                takes away what Film put in
 -- w (World): Space, Folder, Set, Data, St, Short, Calm, Me (the actor), FX, Sfx(key, opts), Shake(m, s), Flash(color, strength), P(x,
 -- y, z) a world point, Prop(name, cf, scale, parent) a model standing in the set (cf in set space), Cloud(name, cf, scale, color) and
@@ -56,7 +55,7 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 	BodyPose.POSES.filmLand = { Root = D(-20), RootDrop = Vector3.new(0.56, 0, 0), Waist = D(-24, -8), Neck = D(30, 6), LArm = D(-48, 0, -46), RArm = D(66, 0, 4), LElbow = D(16), RElbow = D(6), LLeg = D(-5, 0, -8), RLeg = D(76, 0, 12), LKnee = D(-100), RKnee = D(-95) }
 end
 
-local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), Tree = Vector3.new(9000, 3000, 12000) }
+local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000) }
 local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass" } -- a film each (Cine/Scenes); their models carry the name as Pack
 local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12 }
 for _, n in WING_SETS do
@@ -1788,8 +1787,9 @@ function Sets.Run(st, F, short)
 	me.Feet = w.Home
 
 	local flash, flashFull, flashColor = 0, 0, WHITE
+	local onward = false -- the last cloud of a film that the pets' reveal follows (Cinematics) stays shut, and lies over the bars
 	local function veil(a, color) -- the clouds of the doors under the film's black bars (no colour = the hub's daylight), and the short light of a hit
-		CloudCover.Look(color, true)
+		CloudCover.Look(color, not onward)
 		CloudCover.Set(a)
 		st.cine.Cloud(0, WHITE, false, flash, flashColor)
 	end
@@ -1935,7 +1935,7 @@ function Sets.Run(st, F, short)
 		FXKit.load(list)
 		dressed = true
 	end)
-	local door = (F.Enter or doorIn)(w, cam0, fov0, veil, cloud)
+	local door = doorIn(w, cam0, fov0, veil, cloud)
 	door.Late = F.Door
 	local signs, leave = {}, door.Step -- the hub's names and prices stay out of the picture; WorldBillboards turns its own on again twice a second
 	for _, d in workspace:GetDescendants() do
@@ -1973,6 +1973,7 @@ function Sets.Run(st, F, short)
 				filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
 			end
 			local out = (f.T - length + 0.52) / 0.5 -- the next cloud closes over the last half second
+			onward = st.reveals == true and out > 0
 			veil(math.max(1 - f.Real / 0.8, out), if out > 0 then nil else cloud)
 		end
 		local function settle(f)
@@ -2008,7 +2009,9 @@ function Sets.Run(st, F, short)
 		veil(1)
 		hubLook()
 		st.mark("home")
-		play((F.Leave or doorOut)(w, cam0, fov0, veil, cloud))
+		if not st.reveals then
+			play(doorOut(w, cam0, fov0, veil, cloud))
+		end
 		if st.stop == "abort" then
 			how = "abort"
 		end
@@ -2025,7 +2028,7 @@ function Sets.Run(st, F, short)
 	hubLook()
 	st.cine.Cloud(0, WHITE, false, 0, WHITE)
 	CloudCover.Look()
-	if CloudCover.Covered() then -- a film that ends behind its cloud (SetsTree), or was cut off there
+	if CloudCover.Covered() and not (st.reveals and how ~= "abort") then -- a film that was cut off behind its cloud
 		task.spawn(CloudCover.Open, 0.7)
 	end
 	st.ui.FilmSpot(false)

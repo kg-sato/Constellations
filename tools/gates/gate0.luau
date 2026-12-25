@@ -503,7 +503,7 @@ local okAll, err = pcall(function()
 		local far = (Vector3.new(TR.Rig.X - stage.Pad, 0, TR.Rig.Z - TR.PadFront) - TR.Spot).Magnitude
 		promptOk = promptOk and far > TR.Ring and far + TR.UpgradeReach <= hubC.StationRadius * 0.95
 	end
-	check("training: the Upgrade prompt hangs over the first look's pad, all of its reach inside the station radius at every look", promptOk)
+	check("training: the pad's prompt hangs over the first look's pad, all of its reach inside the station radius at every look", promptOk)
 	local behind = TR.Spot - TR.Rig
 	check("training: the trainee hangs just behind the bar, so their wings beat behind the posts", behind.X == 0 and behind.Z >= 1.2 and behind.Z <= 1.6)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
@@ -516,12 +516,12 @@ local okAll, err = pcall(function()
 	check("training: camera at shoulder height in front of the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
-	-- What the code holds on to: TrainingClient's rig table (TrainRig: one Model a look of WorldConfig.Train.Stages with
-	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainPad), WorldBillboards' "+N /
-	-- FLAP", the Upgrade prompt at TrainPrompt; and that the station is decor within the part budget (3 looks of 3 parts, the
-	-- pad, TrainRoot and TrainPrompt = 12).
+	-- What the code holds on to: PenStations' looks (TrainRig: one Model a look of WorldConfig.Train.Stages with
+	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainPad; Fence: the same with
+	-- WorldConfig.PenLooks), WorldBillboards' "+N / COIN", the pad's sign and prompt at TrainPrompt; and that the station is decor
+	-- within the part budget (3 parts a look, the pad, TrainRoot and TrainPrompt).
 	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
-	local built, decor, most, signs = plotsFolder ~= nil, true, 0, {}
+	local built, decor, most, signs, fenced = plotsFolder ~= nil, true, 0, {}, plotsFolder ~= nil
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
 		local rig = m and m:FindFirstChild("TrainRig")
@@ -536,6 +536,13 @@ local okAll, err = pcall(function()
 				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency and wind.Transparency == main.Transparency
 				and ring ~= nil and math.abs(wind.Position.Y - WorldConfig.PLOT_TOP_Y - ring.X) < 0.05
 				and stage.Bar - ring.X > 0 and stage.Bar - ring.X < 0.85 * ring.Y -- the string crosses the ring in its upper half
+		end
+		for k, step in WorldConfig.PenLooks do
+			local look = m and m:FindFirstChild("Fence") and m.Fence:FindFirstChild(step.Look)
+			fenced = fenced and look ~= nil and look:IsA("Model")
+			for _, d in (if look then look:GetDescendants() else {}) do
+				fenced = fenced and (not d:IsA("BasePart") or not d.CanCollide and d.Transparency == (if k == 1 then 0 else 1))
+			end
 		end
 		local pad = rig and rig:FindFirstChild("TrainPad")
 		local padAt = WorldConfig.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
@@ -554,18 +561,27 @@ local okAll, err = pcall(function()
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
 			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade" and pr.MaxActivationDistance <= TR.UpgradeReach
-			and face ~= nil and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
+			and face:FindFirstChild("Sign") ~= nil and face.Sign.Enabled == false and face.Sign:GetAttribute("Station") == "TrainUpgrade"
+			and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
 	end
-	check("world: every pen has its Workshop (3 looks, the first shown, and the pad), floating +N and its prompt off", built)
+	check("world: every pen has its Workshop (every look, the first shown, and the pad), floating +N, the pad's prompt and sign off", built)
+	check("world: every pen has its fence (every look, the first shown), nothing of it collides", fenced)
+	local steps, filled = ShopConfig.LadderByKey.Income.Costs, {}
+	check("fence: its looks come with levels Pen Income has", WorldConfig.PenLooks[1].At == 0 and WorldConfig.PenLooks[#WorldConfig.PenLooks].At <= #steps)
+	for _, d in (if hubIsland then hubIsland:GetChildren() else {}) do
+		filled[d.Name] = (filled[d.Name] or 0) + 1
+	end
+	check("world: a garden between each two pens, half a one outside of the end pens, a wall behind each (python tools/build_world.py Hub)",
+		filled.PenGarden == 7 and filled.PenGardenL == 1 and filled.PenGardenR == 1 and filled.PenBack == 8)
 	check("world: no signs, boards or plot numbers in any pen or at its station", #signs == 0, signs[1])
-	check("world: the training station is decor (nothing collides), at most 15 parts a pen", decor and most <= 15, tostring(most))
+	check("world: the training station is decor (nothing collides), 3 parts a look and 3 more at most", decor and most <= 3 * #TR.Stages + 3, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
 	-- need no Play and no cached require can serve an old copy.
 	local SSS = game:GetService("ServerScriptService")
 	local RC = PetsConfig.Rescue
-	check("rescue: the flag is a boolean; 3 slots, a timer that leaves the pick 30 s after the 12.8 s scene, a call-back window",
-		type(PetsConfig.RescueOffer) == "boolean" and type(RC) == "table" and RC.Slots == 3 and RC.Seconds >= 42.8 and RC.CallBack > 0)
+	check("rescue: the flag is a boolean; 3 slots, a timer that leaves the pick 30 s after the 19 s film, a call-back window",
+		type(PetsConfig.RescueOffer) == "boolean" and type(RC) == "table" and RC.Slots == 3 and RC.Seconds >= 49 and RC.CallBack > 0)
 	local saveAll = nil
 	for _, p in ShopConfig.Products do
 		saveAll = if p.Key == "SaveAllThree" then p else saveAll
@@ -695,8 +711,9 @@ local okAll, err = pcall(function()
 	local function look(size, speed, glide, tier)
 		return Workshop.Stage({ WingSize = size, TopSpeed = speed, Glide = glide }, tier, WorldConfig.Train.Stages)
 	end
-	check("workshop: the pen's Workshop grows at the 18th and the 36th level, each stat counted to the wing's cap", look(0, 0, 0, 1) == 1 and look(6, 6, 5, 6) == 1
-		and look(6, 6, 6, 6) == 2 and look(6, 6, 6, 5) == 1 and look(12, 12, 11, 12) == 2 and look(12, 12, 12, 12) == 3)
+	check("workshop: the pen's Workshop grows at the 9th, 18th, 27th and 36th level, each stat counted to the wing's cap", look(0, 0, 0, 1) == 1 and look(3, 3, 2, 3) == 1
+		and look(3, 3, 3, 3) == 2 and look(6, 6, 5, 6) == 2 and look(6, 6, 6, 6) == 3 and look(6, 6, 6, 5) == 2 and look(9, 9, 9, 9) == 4
+		and look(12, 12, 11, 12) == 4 and look(12, 12, 12, 12) == 5)
 	-- Wing Power is a currency: ProfileManager runs from its Source like PetGachaServer above, hands back its load repair
 	-- (reconcile + sanitize) for this check, and reads a test save through GetData
 	local pmSrc, swaps = SSS.Core.ProfileManager.Source:gsub("\nreturn ProfileManager%s*$", "\nreturn ProfileManager, reconcile, sanitize\n")
@@ -709,6 +726,12 @@ local okAll, err = pcall(function()
 	sanitize(save)
 	check("workshop: an old save loads with lifetime = its Wing Power and every level 0", swaps == 1 and save.WingPowerLifetime == 900
 		and save.Workshop.WingSize == 0 and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0, tostring(save.WingPowerLifetime))
+	do
+		local old = { BestZone = 5 }
+		reconcile(old, PT)
+		sanitize(old)
+		check("section films: an old save has seen those of every section it landed in", old.SeenZone == 5, old.SeenZone)
+	end
 	PM.GetData = function()
 		return save
 	end
@@ -889,6 +912,13 @@ local okAll, err = pcall(function()
 		FS.onTelemetry(gp, gr.RunId, 1, 0)
 		check("flight server: a run at stamina 0 counts as flying only while its own glide-out lasts",
 			full and gliding and not after and again and not FS.stillFlying(gr, t), string.format("%s %s %s %s", tostring(full), tostring(gliding), tostring(after), tostring(again)))
+		flySave.SeenZone = 2
+		gr.LastTelemetryClock -= 600
+		FS.onTelemetry(gp, gr.RunId, 1600, 3)
+		local seen = flySave.SeenZone
+		flySave.SeenZone = 9
+		FS.onTelemetry(gp, gr.RunId, 1620, 3)
+		check("section films: the farthest section he flew into is remembered before he lands, and never lowered", seen == 4 and gp:GetAttribute("SeenZone") == 4 and flySave.SeenZone == 9, seen)
 		FS.runs[gp] = nil
 	else
 		check("flight server: a run at stamina 0 counts as flying only while its own glide-out lasts", false, "no run: " .. table.concat(rejects, ","))

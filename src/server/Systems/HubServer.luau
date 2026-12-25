@@ -1,7 +1,7 @@
 --!strict
 -- HubServer (S1b, Wave 1): the HubAction dispatcher (docs/CONTRACTS.md section 4) except
 -- TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
--- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), Overdrive, the
+-- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), the
 -- Flap Training (Day 15: at each plot) and the Closest Upgrade toast; character wings; section breakthroughs.
 -- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.
 -- Equip actions need ActiveState "Hub"; BuyWing needs the station and Train the own TrainSpot within StationRadius.
@@ -54,7 +54,8 @@ local PEDESTALS: number = WorldConfig.PEDESTALS_PER_PLOT -- 10 per plot; MaxPede
 local AUTO_COLLECT_SECONDS = 5 -- pedestal Stardust is banked this often while the owner is in the hub (Day 9)
 local MAX_TICK_DT = 3 -- a server hitch never pays more than this many seconds at once
 local CLOSEST_UPGRADE_FRACTION = 0.8
-local FTUE_OVERDRIVE_STEP = 5
+local FTUE_DONE_STEP = 5
+local FTUE_POTION_MINUTES = 5 -- 2x Luck for finishing the tutorial
 local FTUE_MAX_STEP = 50
 local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
 local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
@@ -288,7 +289,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 	end
 	local pct, indexCount, mult = incomeContext(player, data)
 	local unlocked = maxPed(player)
-	setIf(plot, "TrainLevel", select(2, ShopConfig.LadderValue("Training", data.Levels))) -- the pinwheel's look (TrainingClient)
+	setIf(plot, "PenLevel", select(2, ShopConfig.LadderValue("Income", data.Levels))) -- the fence's look (Flight/PenStations)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
@@ -313,7 +314,7 @@ local function clearPlot(index: number)
 	end
 	plot:SetAttribute("OwnerUserId", 0)
 	plot:SetAttribute("OwnerName", "")
-	plot:SetAttribute("TrainLevel", 0)
+	plot:SetAttribute("PenLevel", 0)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
@@ -598,9 +599,13 @@ end
 
 -- breakthroughs ------------------------------------------------------------------------------------------------------
 
+-- N minutes more of the Shop's luck potion (2x Luck), pushed on as a second bought one is; commit works out the luck
+local function addPotion(data: any, minutes: number)
+	data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + minutes * 60
+end
+
 -- Claims every unclaimed ClaimedMilestones zone <= reachedZoneId, applies ZonesConfig.Breakthrough, awards badges
--- (BadgeId ~= 0), notifies, and returns the highest new zone's reward (with ZoneId, Name) or nil. Zone 1's
--- TutorialOverdrive is granted once by SetFtueStep, so it is neither applied nor listed here.
+-- (BadgeId ~= 0), notifies, and returns the highest new zone's reward (with ZoneId, Name) or nil.
 function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): Info?
 	local data = pm and pm.GetData(player)
 	if not data or type(reachedZoneId) ~= "number" or reachedZoneId ~= reachedZoneId then
@@ -621,15 +626,13 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 			local b = zone.Breakthrough
 			local reward: Info = { ZoneId = z, Name = zone.Name }
 			for k, v in b do
-				if k ~= "TutorialOverdrive" then
-					reward[k] = v
-				end
+				reward[k] = v
 			end
 			if b.Pedestals then
 				data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + b.Pedestals)
 			end
-			if b.OverdrivePct then
-				data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + b.OverdrivePct)
+			if b.PotionMinutes then
+				addPotion(data, b.PotionMinutes)
 			end
 			if b.GuaranteedRarityMin then
 				local r = PetsConfig.Rarities[b.GuaranteedRarityMin]
@@ -670,7 +673,7 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 		end
 	end
 	if changed then
-		commit(player, data, { "ClaimedMilestones", "BestZone", "MaxPedestals", "OverdriveCharge", "AutoDeleteUnlocked", "MultiPetTier", "Trails" })
+		commit(player, data, { "ClaimedMilestones", "BestZone", "MaxPedestals", "PotionLuckExpiresUnix", "AutoDeleteUnlocked", "MultiPetTier", "Trails" })
 	end
 	return best
 end
@@ -981,9 +984,6 @@ actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
 	return true, { Rarity = rarity, On = on }
 end
 
--- Day 21 (owner: "rework the charge ability", picked the in-flight burst): ActivateOverdrive (120 s of x4 Wing Power and
--- +1 luck from the hub button) is gone. The charge is a flight's own and buys a dash: FlightServer (PickupClaim "Dash").
-
 -- the pen part of a chest or daily gift. The pen rate is computed now (the PenPerSec attribute is up to 1 s old and nil
 -- before the first tick) and without the x2 Stardust pass, which the claim applies once to the whole gift.
 local function gift(player: Player, data: any, def: any, last: number): number
@@ -1047,9 +1047,9 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 	data.IslandChestClaims[key] = now
 	local amount = math.floor(gift(player, data, def, last) * stardustMult(player))
 	pm.AddStardust(player, amount, "TimedReward", "Chest" .. key)
-	data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + def.OverdrivePct)
-	commit(player, data, { "IslandChestClaims", "OverdriveCharge" })
-	return true, { Chest = key, Stardust = amount, OverdrivePct = def.OverdrivePct, NextUnix = now + def.CooldownSeconds }
+	addPotion(data, def.PotionMinutes)
+	commit(player, data, { "IslandChestClaims", "PotionLuckExpiresUnix" })
+	return true, { Chest = key, Stardust = amount, PotionMinutes = def.PotionMinutes, NextUnix = now + def.CooldownSeconds }
 end
 
 -- 2026-12-23: ClaimRestedBonus lives in OfflineServer (money, training and the Sky Tree for the time away)
@@ -1145,15 +1145,14 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	return true, { Opened = opened }
 end
 
--- Wing Power a second while Flap Training: the Training ladder x the wings x Overdrive x the 2x pass (tick and Flap). Day 15: declared
+-- Wing Power a second while Flap Training: the Training ladder x the wings x the 2x pass (tick and Flap). Day 15: declared
 -- above BuyLevel, which calls it (below it the call hit a nil global and the in-training UPGRADE threw after buying)
 -- Day 22: x the timed 2x Training boost (ShopConfig.TrainBoost, product TrainBoost15) while it runs
 local function trainRate(player: Player, data: any): number
 	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
-	local odMult = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.WingPowerMult else 1
 	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
 	local boostMult = if data.TrainBoostExpiresUnix > os.time() then ShopConfig.TrainBoost.Mult else 1
-	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult * boostMult
+	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * passMult * boostMult
 end
 
 -- One level more of a ShopConfig.Ladders upgrade that has a next one, and all that follows from a level: for a bought one
@@ -1201,8 +1200,7 @@ end
 
 -- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): one level of a wing stat for Wing Power, from
 -- anywhere in the hub like BuyLevel. The next level must lie within the equipped wing tier's cap; `why` names a refusal
--- for the screen ("state", "stat", "cap", "power"). The buyer gets Notify "WorkshopUpgrade"; other clients read the
--- Workshop attribute (ProfileManager.SyncAttributes).
+-- for the training screen ("state", "stat", "cap", "power"). Other clients read the Workshop attribute (ProfileManager.SyncAttributes).
 actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 	if not inHub(player) then -- as EquipWing: a Wing Size level re-attaches the wings, never on a flying character
 		return fail("Land first", { why = "state" })
@@ -1225,7 +1223,6 @@ actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 	if stat == "WingSize" then
 		HubServer.AttachWing(player) -- the wings on the back grow at once
 	end
-	notify(player, "WorkshopUpgrade", { Stat = stat, Level = level })
 	return true, { Stat = stat, Level = level, WingPower = data.WingPower }
 end
 
@@ -1350,7 +1347,7 @@ actions.Flap = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Gain = gain, Pay = worth, Streak = st.trainStreak, Lift = lift, Gauge = st.trainGust, Mega = mega, Jackpot = jackpot, Stars = st.trainMegas % T.JackpotEvery }
 end
 
--- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time grants the tutorial Overdrive.
+-- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time ends the tutorial with some 2x Luck.
 actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local step = int(p and p.Step, 0, FTUE_MAX_STEP)
@@ -1365,12 +1362,12 @@ actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
 	end
 	data.FtueStep = step
 	local keys = { "FtueStep" }
-	if step >= FTUE_OVERDRIVE_STEP and not data.TutorialDone then
+	if step >= FTUE_DONE_STEP and not data.TutorialDone then
 		data.TutorialDone = true
-		data.OverdriveCharge = math.max(data.OverdriveCharge, EventsConfig.Overdrive.TutorialGrant)
-		funnel(player, "TutorialOverdrive60Awarded")
+		addPotion(data, FTUE_POTION_MINUTES)
+		funnel(player, "TutorialGift")
 		table.insert(keys, "TutorialDone")
-		table.insert(keys, "OverdriveCharge")
+		table.insert(keys, "PotionLuckExpiresUnix")
 	end
 	commit(player, data, keys)
 	return true, { Step = step }
@@ -1570,18 +1567,6 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	if not data or not player.Parent then
 		return
 	end
-	-- Overdrive: passive charge; the countdown pauses during the landing reveal only
-	-- Day 21: no passive charge (the charge is a flight's own now); an old save's OverdriveRemaining still counts out
-	local active = data.OverdriveRemaining > 0
-	if active and player:GetAttribute("ActiveState") ~= "Landing" then
-		data.OverdriveRemaining = math.max(0, data.OverdriveRemaining - dt)
-	end
-	setIf(player, "OverdriveCharge", data.OverdriveCharge)
-	setIf(player, "OverdriveRemaining", data.OverdriveRemaining)
-	if active and data.OverdriveRemaining <= 0 then
-		pm.RecomputeLuck(player)
-		pm.PushSnapshot(player, { "OverdriveCharge", "OverdriveRemaining" })
-	end
 	-- plot income: accrues all the time, banked every AUTO_COLLECT_SECONDS in the hub (so a run pays out on return)
 	local pct, indexCount, mult = incomeContext(player, data)
 	local penPerSec = 0
@@ -1601,7 +1586,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		st.collectAcc = 0
 		collect(player, data, 1, PEDESTALS)
 	end
-	-- Flap Training: the Training ladder x wing WingPowerMult x Overdrive x DoubleWingPower per second
+	-- Flap Training: the Training ladder x wing WingPowerMult x DoubleWingPower per second
 	if st.training then
 		if not atTrainSpot(player, st.plot) or not inHub(player) then
 			setTraining(player, st, false)
@@ -1670,7 +1655,7 @@ function HubServer.RunAction(player: Player, action: string, payload: any): (boo
 	return ok == true, info
 end
 
--- What the player makes a second right now: Stardust in the pen, Wing Power in the training, both without Overdrive and the
+-- What the player makes a second right now: Stardust in the pen, Wing Power in the training, both without the
 -- timed boosts (OfflineServer pays a share of both for time away; the training looks at a view of the save in which none runs).
 function HubServer.Rates(player: Player): (number, number)
 	local data = pm.GetData(player)
@@ -1682,7 +1667,7 @@ function HubServer.Rates(player: Player): (number, number)
 	for k = 1, maxPed(player) do
 		pen += slotRate(data, k, pct, indexCount, mult)
 	end
-	return pen, trainRate(player, setmetatable({ OverdriveRemaining = 0, TrainBoostExpiresUnix = 0 }, { __index = data }))
+	return pen, trainRate(player, setmetatable({ TrainBoostExpiresUnix = 0 }, { __index = data }))
 end
 
 function HubServer.GetPlotIndex(player: Player): number?

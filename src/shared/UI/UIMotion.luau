@@ -1,6 +1,6 @@
 --!nocheck
 -- UIMotion: the animation layer for UIKit. Loaded by UIKit before the art layer; replaces K.pressFx and K.popIn and
--- adds K.stagger, K.pulse, K.shake, K.countUp, K.setReducedMotion and a K.sfx hook.
+-- adds K.stagger, K.pulse, K.shake, K.countUp, K.endless, K.setReducedMotion, K.setStill and a K.sfx hook.
 -- Rules (from our Animation and Juice Playbook and the Roblox UI animation docs):
 --   * Tween Size / Position with SCALE values only, on centred anchors, so layouts stay resolution-independent.
 --     Day 20: button hover and press scale a UIScale child (PressScale) with a spring and never touch Size.
@@ -15,7 +15,7 @@ return function(K)
 	local RunService = game:GetService("RunService")
 	local UserInputService = game:GetService("UserInputService")
 
-	local M = { reduced = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
+	local M = { reduced = false, still = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
 	K.Motion = M
 
 	function K.setReducedMotion(on)
@@ -40,6 +40,42 @@ return function(K)
 		return t
 	end
 	K.tween = go
+
+	-- a tween without an end (a light that sweeps, a picture that drifts), until inst goes; none under Reduced Motion
+	local endless = {}
+	function K.endless(inst, info, props)
+		if M.reduced then
+			return nil
+		end
+		local t, from = TweenService:Create(inst, info, props), {}
+		for k in props do
+			from[k] = inst[k]
+		end
+		endless[t] = from
+		inst.Destroying:Connect(function()
+			t:Cancel()
+			endless[t] = nil
+		end)
+		if not M.still then
+			t:Play()
+		end
+		return t
+	end
+
+	-- Performance Mode (client/PerformanceMode): what moves without an end stands at its start, all else moves as ever
+	function K.setStill(on)
+		M.still = on
+		for t, from in endless do
+			if on then
+				t:Cancel()
+				for k, v in from do
+					t.Instance[k] = v
+				end
+			else
+				t:Play()
+			end
+		end
+	end
 
 	local QUAD_OUT = Enum.EasingStyle.Quad
 	local BACK = Enum.EasingStyle.Back

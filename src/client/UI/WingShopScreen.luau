@@ -44,17 +44,9 @@ function WingShopScreen.Build(body, _args, api)
 	local T = if compact then { 0.15, 0.2, 0.32, 0.11, 0.43, 0.095, 0, 0.715, 0.53 } else { 0.075, 0.1, 0.16, 0.06, 0.215, 0.05, 0.25, 0.5, 0.92 }
 	local strip = Kit.scroll(body, { Name = "Cards", Horizontal = true, Rect = { 0.5, 0.5, 1, 1 } })
 	strip.ScrollBarThickness = 0
-	local layout = Kit.list(strip, true)
+	local layout, fitCanvas = Kit.list(strip, true)
 	layout.Padding = UDim.new(0, math.floor(d.W * 0.012))
 	layout:SetAttribute("OffsetReason", "a share of the window's width: Scale would take it from the canvas, 12 cards long")
-	-- Day 21 (owner: "you also cant drag it to see more than 3 to the right, make it so you can view them all"): the
-	-- automatic canvas measured the Scale-sized cards against itself and stopped short; the canvas is now the list's
-	-- measured width, so the drag, the wheel and settle() reach the last wing
-	strip.AutomaticCanvasSize = Enum.AutomaticSize.None
-	local function fitCanvas()
-		strip.CanvasSize = UDim2.new(0, math.ceil(layout.AbsoluteContentSize.X), 0, 0)
-	end
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas)
 	local cardWpx, cardHpx = d.W / SHOWN - layout.Padding.Offset, 0.97 * d.H
 	local bh = math.max(if compact then 0.22 else 0.12, (if d.Touch then 46 else 30) / cardHpx)
 	local by = 1 - (if compact then 0.06 else 0.035) - bh / 2

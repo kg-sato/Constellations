@@ -148,7 +148,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 			{ { potionLuck = math.huge }, 1 },
 			{ { equippedPetLuck = 0.5, potionLuck = 1 }, 2.5 },
 			{ { potionLuck = 100 }, cap },
-			{ { potionLuck = 5, overdriveLuck = 5, dailyLuck = 5 }, cap },
+			{ { potionLuck = 5, surgeLuck = 5, dailyLuck = 5 }, cap },
 		}
 		for i, c in partCases do
 			local v = LuckMath.EffectiveLuck(c[1])

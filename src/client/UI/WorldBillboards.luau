@@ -6,6 +6,8 @@
 -- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / COIN", DailyChest = timer or "READY!", Index =
 -- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
+-- Owner, 2026-12-24 ("Have the pen upgrade alongside your wing teleporter / trainer"): the pad beside the own training gate
+-- (TrainUpgrade) sells the next level of Pen Income: its sign = what it gives + cost, its prompt names the cost and buys.
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
 -- own unlocked pen spaces gets a client-only "PenPrompt": ADD A PET opens the Pets screen to pick a pet for that space
 -- (args.PlaceSlot), REMOVE PET opens it on the pet standing there, whose card has REMOVE FROM PEN. Off while training.
@@ -86,7 +88,7 @@ local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, In
 
 local function classify(sign)
 	local own = sign:GetAttribute("Station")
-	if own == "Train" then -- Day 15: built with their kind and plot (WorldBuilder/Plots)
+	if own == "Train" or own == "TrainUpgrade" then -- Day 15: built with their kind and plot (WorldBuilder/Plots)
 		return { Kind = own, Plot = tonumber(sign:GetAttribute("PlotIndex")) }
 	end
 	local node = sign.Parent
@@ -217,6 +219,7 @@ local TITLE_PAINT = {
 	DailyChest = Color3.fromRGB(255, 110, 190),
 	Index = Color3.fromRGB(190, 130, 250),
 	SkyTree = "cash",
+	TrainUpgrade = "cash",
 	FrostStall = Color3.fromRGB(140, 222, 255),
 }
 local function tintTitle(sign, info)
@@ -433,6 +436,15 @@ local function updateSign(sign, info, now)
 		if on then
 			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / COIN', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
 		end
+	elseif kind == "TrainUpgrade" then
+		local _, _, cost, nextValue = ShopConfig.LadderValue("Income", profile.Levels)
+		local price, enough = "$" .. UITheme.fmtShort(cost or 0), (tonumber(lp:GetAttribute("Stardust")) or 0) >= (cost or math.huge)
+		setSign(sign, info.Plot == myPlot() and lp:GetAttribute("Training") ~= true, "PEN INCOME", C.White,
+			if cost then ShopConfig.LadderText("Income", nextValue) .. "  " .. price else "MAXED!", if enough then C.Cash else C.Gold)
+		local prompt = sign.Parent:FindFirstChild("Prompt")
+		if prompt then
+			prompt.ActionText, prompt.MaxActivationDistance = "BUY " .. price, if cost then WorldConfig.Train.UpgradeReach else 0.01 -- at the top it asks nobody
+		end
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0
 		local left = last + EventsConfig.Daily.CooldownHours * 3600 - now
@@ -533,6 +545,17 @@ function WorldBillboards.Tick()
 	end
 end
 
+-- The pad's press: one level at the price that stands there. The next press counts when the profile has that level, or a second
+-- later (it was refused)
+local asked, askedAt = nil, 0
+local function buyIncome()
+	local _, level, cost = ShopConfig.LadderValue("Income", ctxRef.State.Profile.Levels)
+	if cost and (level ~= asked or os.clock() - askedAt > 1) then
+		asked, askedAt = level, os.clock()
+		opts.HubAction("BuyLevel", { Key = "Income" })
+	end
+end
+
 -- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload) }
 function WorldBillboards.Init(ctx, o)
 	ctxRef = ctx
@@ -553,6 +576,11 @@ function WorldBillboards.Init(ctx, o)
 	lp:GetAttributeChangedSignal("ActiveState"):Connect(refreshPadSigns)
 	if ctx and ctx.State and ctx.State.Signals then
 		ctx.State.Signals.FlightStateChanged:Connect(refreshPadSigns)
+		ctx.State.Signals.ProfileChanged:Connect(function(keys)
+			if table.find(keys, "Levels") then
+				WorldBillboards.Tick() -- a level was bought: its next price stands there at once
+			end
+		end)
 	end
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		if player == lp and prompt.Name == "PenPrompt" and opts.OpenScreen then
@@ -566,8 +594,8 @@ function WorldBillboards.Init(ctx, o)
 		local open = opts.OpenScreen
 		if station == "WingShop" and open then
 			open("Wings")
-		elseif station == "TrainUpgrade" and open then
-			open("Workshop") -- the station's prompt opens its screen (Tailwind is bought in the Sky Tree)
+		elseif station == "TrainUpgrade" and opts.HubAction then
+			buyIncome()
 		elseif station == "SkyTree" and open then
 			-- Day 23: the Sky Tree's short arrival scene, then its screen (SkyTreeScreen.Arrive)
 			local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))

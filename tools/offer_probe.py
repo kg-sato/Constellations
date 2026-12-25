@@ -4,14 +4,15 @@ qa/canvas/9-training/v4-workshop-simple; WorldConfig.Train). Every position come
   python tools/offer_probe.py          the wing offer and its TELEPORT (a real click) to the shop, a fast second call and a
                                        bad station refused, the TRAIN offer (its tile shows the own Workshop's shown look
                                        and pad only) and its TELEPORT (a real click) into the own ring with training on;
-                                       the Upgrade prompt over the Workshop's pad (owner only, off while training),
+                                       the prompt over the Workshop's pad (owner only, off while training),
                                        training refused away from the own ring, auto-stop, stepping into the ring starts it
-                                       and the wind takes him into the tunnel; E (a real key press) at the pad opens the Workshop;
-                                       real upgrades (36 clicks on the Workshop's UPGRADE buttons, tier 12 from the
-                                       TestWing seam) grow the own Workshop from its first look to Halfway at 18 levels and
-                                       Maxed at 36, the pad and the prompt moving with it, and at each look the wind holds the
-                                       trainee over its posts (workshop_e2e.py duo looks at body and wings from another
-                                       client); BUY away from the shop teleports and buys
+                                       and the wind takes him into the tunnel; E (a real key press) at the pad buys a level of
+                                       Pen Income;
+                                       36 levels bought from the server (tier 12 from the TestWing seam; tunnel_shots.py
+                                       presses the cards that sell them) grow the own Workshop through its five looks, the pad
+                                       and the prompt moving with it, and at each look the wind holds the trainee over its
+                                       posts (workshop_e2e.py duo looks at body and wings from another client); BUY away from
+                                       the shop teleports and buys
   python tools/offer_probe.py shots    plus the own Workshop at each look on PC 16:9 and phone 20:9 ->
                                        qa/offer/<device>_<look>.png, and both cards and the Wings screen per device ->
                                        qa/offer/
@@ -19,6 +20,7 @@ Run it as: python tools/studio_lock.py <worker> -- python tools/offer_probe.py""
 import json, os, re, sys, time, pathlib  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E401
+from tunnel_shots import RAISE  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "offer"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -108,27 +110,6 @@ end)
 return 'listening'"""
 TRAIN_REPLY = ("local r = game:GetService('ReplicatedStorage').Remotes local got = 'none' local c = r.HubActionResult.OnClientEvent:Connect(function(a, ok) "
                "if a == 'Train' then got = tostring(ok) end end) r.HubAction:FireServer('Train', { On = true }) task.wait(1) c:Disconnect() return got")
-# the Workshop window's UPGRADE button of a stat once the stat has __N__ levels and no film has played for 0.6 s (a buy's film
-# starts a moment after its level, closes the window and opens it again), as a path under PlayerGui; and the levels
-UPGRADE = LP + """
-local k, t, path, since = ({ WingSize = 1, TopSpeed = 2, Glide = 3 }).__STAT__, os.clock(), '?', nil
-local function levels() return string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ',') end
-while os.clock() - t < 12 do
-	local c = p.PlayerGui.Screens:FindFirstChild('Card__STAT__', true)
-	local b = c and c:FindFirstChild('Upgrade', true)
-	if b and tonumber(levels()[k]) >= __N__ and p:GetAttribute('FilmName') == nil and p:GetAttribute('UIModalOpen') == true then
-		since = since or os.clock()
-		if os.clock() - since >= 0.6 then
-			path = string.match(b:GetFullName(), 'PlayerGui%.(.*)')
-			break
-		end
-	else
-		since = nil
-	end
-	task.wait(0.05)
-end
-return 'UP ' .. table.concat(levels(), ',') .. ' ' .. path
-"""
 # a known save (ProfileManager's Studio seam TestOldSave, set in Edit before Play): past the intro, nothing affordable, tier 1
 SAVE = {"WingPower": 0, "WingTier": 1, "EquippedWingTier": 1, "Stardust": 0, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6}
@@ -185,32 +166,16 @@ def click(path):
     return out(LP + "return tostring(p:GetAttribute('QAOfferLog'))")
 
 
+def leave():
+    """out of the tunnel by the key X: when the server ends a visit the game asks to go on"""
+    studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "X"}]})
+    time.sleep(2.5)
+
+
 def buy_to(want):
-    """real purchases, by real input: E at the pad opens the Workshop, then a click on a card's UPGRADE buys each level
-    until the stats have `want`, its film four times as fast; returns (clicks, levels bought, the levels)"""
-    attr("QAFilmSpeed", 4)
-    park(*info["front"], face=info["pads"][0])
+    lv = out(RAISE % want).splitlines()[-1]
+    check(f"the server sells levels up to {want}", lv == "LEVELS %d,%d,%d" % want, lv)
     time.sleep(1.2)
-    studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}]})
-    time.sleep(2)
-    name = out(LP + "return p.Name").splitlines()[-1]
-    clicks, first, lv = 0, None, [0, 0, 0]
-    for k, stat in enumerate(("WingSize", "TopSpeed", "Glide")):
-        n = 0
-        while True:
-            m = re.search(r"UP ([\d,]+) (\S+)$", out(UPGRADE.replace("__STAT__", stat).replace("__N__", str(n))))
-            lv = [int(v) for v in m.group(1).split(",")]
-            first = first or list(lv)
-            if lv[k] >= want[k] or lv[k] < n or m.group(2) == "?":  # there, or the last click bought nothing
-                break
-            studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
-                {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{name}.PlayerGui.{m.group(2)}"}]})
-            clicks, n = clicks + 1, lv[k] + 1
-    attr("QAOpenScreen", "'Workshop'")  # closes it
-    attr("QAOpenScreen", "''")
-    attr("QAFilmSpeed", "nil")
-    time.sleep(1.2)
-    return clicks, sum(lv) - sum(first), lv
 
 
 def look_of(info):
@@ -257,8 +222,7 @@ def stage_shots(look, shots="shots" in sys.argv):
     r = out(OVER.replace("__LOOK__", look))
     m = re.search(r"OVER (-?[\d.]+) training true in the tunnel true", r)
     check(f"in training at the {look} look the wind holds him over its posts", bool(m) and float(m.group(1)) > -3.5, r.splitlines()[-1][-120:] if r else "")
-    out(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('Train', { On = false }) return 1")
-    time.sleep(2.5)
+    leave()
     park(*PARK)
     time.sleep(1.5)
 
@@ -337,19 +301,16 @@ try:
     time.sleep(2)
     t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.0f', workspace.CurrentCamera.CFrame.Position.X) .. ' ' .. tostring(workspace:FindFirstChild('WindTunnel') ~= nil)")
     check("stepping into the ring starts training, and the wind takes him into the tunnel far from the map", t.startswith("true") and t.endswith("true") and abs(float(t.split()[1])) > 9000, t[-30:])
-    out(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('Train', { On = false }) return 1")
-    time.sleep(2.5)
+    leave()
     # E at the pad: a real key press, 2.2 studs in front of the pad, facing it
     park(*info["front"], face=info["pads"][0])
     time.sleep(1.2)
-    attr("QAOfferLog", "''")
+    pen = lambda: int(float(out(LP + f"return tostring(workspace.Plots.Plot_{I}:GetAttribute('PenLevel'))").splitlines()[-1]))  # noqa: E731
+    was = pen()
     studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}]})
     time.sleep(2)
-    w = out(LP + "return tostring(p:GetAttribute('UIModalOpen')) .. ' ' .. tostring(p.PlayerGui:FindFirstChild('CardWingSize', true) ~= nil)")
-    check("a real E at the pad opens the Workshop", w.endswith("true true"), w[-20:] + " | " + out(LP + "return tostring(p:GetAttribute('QAOfferLog'))")[-80:])
-    attr("QAOpenScreen", "'Workshop'")
-    attr("QAOpenScreen", "''")
-    time.sleep(1.5)
+    now = pen()
+    check("a real E at the pad buys one level of Pen Income", now == was + 1, f"{was} to {now}")
     park(*PARK)
     attr("QAOpenScreen", "'Wings'")
     time.sleep(1.5)
@@ -361,22 +322,20 @@ try:
     print(f"the new wings' film over after {scene_over():.1f} s", flush=True)
     time.sleep(1)
     stage_shots("Workshop")  # the first look with a beginner's wings (tier 3)
-    # the Workshop grows with real upgrades: tier 12 (cap 12) and Wing Power from the seam, then clicks on UPGRADE
+    # the Workshop grows with its levels: tier 12 (cap 12) and Wing Power from the seam
     out("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server")
     time.sleep(3)
     grow(info, 1, "Workshop")
-    clicks, got, lv = buy_to((12, 5, 0))  # Wing Size first: every look gets the largest wings it can have
-    check("17 real clicks on UPGRADE buy 17 levels", clicks == got == 17, f"{clicks} clicks, {got} levels: {lv}")
-    grow(info, 1, "Workshop")
-    stage_shots("Workshop", shots=False)
-    clicks, got, lv = buy_to((12, 6, 0))
-    check("the 18th level is a real click too", clicks == got == 1, f"{clicks} clicks, {got} levels: {lv}")
-    grow(info, 2, "WorkshopHalfway")
+    buy_to((12, 5, 0))  # Wing Size first: every look gets the largest wings it can have
+    grow(info, 2, "WorkshopQuarter")
+    stage_shots("WorkshopQuarter")
+    buy_to((12, 6, 0))
+    grow(info, 3, "WorkshopHalfway")
     stage_shots("WorkshopHalfway")
-    clicks, got, lv = buy_to((12, 12, 12))
-    check("18 real clicks on UPGRADE buy the last 18 levels", clicks == got == 18, f"{clicks} clicks, {got} levels: {lv}")
-    grow(info, 3, "WorkshopMaxed")
-    stage_shots("WorkshopMaxed")
+    for want, k, look in (((12, 12, 3), 4, "WorkshopThreeQuarter"), ((12, 12, 12), 5, "WorkshopMaxed")):
+        buy_to(want)
+        grow(info, k, look)
+        stage_shots(look)
     attr("QAOffer", "nil")
     attr("QAOffer", "'Train'")
     time.sleep(1)

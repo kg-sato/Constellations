@@ -77,7 +77,7 @@ local function pack(w, kit, K)
 	end)
 	local pets = table.move(all, math.max(#all - 2, 1), #all, 1, {})
 	local best = pets[#pets]
-	w.kit, w.K, w.skin, w.all, w.best = kit, K, skin, all, best
+	w.kit, w.K, w.skin, w.best = kit, K, skin, best
 	w.rare, w.tier, w.reveal = Sets.RarityColor(best and best.Rarity), rarity(best).Tier, rarity(best).Reveal
 	w.power, w.extra, w.acts, w.mine, w.now, w.real = 0, {}, {}, {}, 0, 0
 	w.tug = { k = 0, jerk = 0, power = 0, at = -9, side = 1, taps = 0, seen = 0, hop = 0, up = 0, open = 0, far = 0, real = 0, from = 0, peak = 0, gone = false }
@@ -121,6 +121,7 @@ local function spawn(w)
 		p.m = w.St.pvc.SpawnAerialPet(p.rp, w.Space * CF(0, 12, 0), 0, { Walk = true, GroundY = w.P(0, 0, 0).Y })
 		if p.m then
 			w.St.pvc.SetRevealAir(p.m, true)
+			w.kit.veil(w.St, p)
 		end
 	end
 end
@@ -203,10 +204,11 @@ local function haul(w, film, each)
 	return T
 end
 
--- the word, the other rewards and the cards: at the places of SetsGift, and as long to read. Returns when the cards come, and the length
+-- the word and the other rewards: at the places of SetsGift, and as long to read. Returns when that is done (they cheer), the length,
+-- and where a skip goes to
 local function tell(w, cue, cheer)
-	local K, st, d, best = w.K, w.St, w.Data, w.best
-	local won, step = d.Tiles or {}, 0.22
+	local K, st, best = w.K, w.St, w.best
+	local won, step = w.Data.Tiles or {}, 0.22
 	local named = math.max(K.named, K.won + step * (math.min(#won, 4) - 1) + 1.1)
 	if best then
 		cue(K.word, { Sfx = "RevealPop", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.2 }, Do = function()
@@ -215,36 +217,10 @@ local function tell(w, cue, cheer)
 	end
 	cue(K.word + 0.02, { Sfx = if w.reveal == "Blackout" then "RevealSecret" elseif w.reveal == "DarkOrbit" then "RevealMythic" elseif w.reveal == "GoldBeam" then "RevealLegendary" else "PetJoy", Opts = { Volume = 0.8 } })
 	if #won > 0 then
-		cue(K.won, { Do = function()
-			w.told = true
+		cue(K.won, { Keep = true, Do = function()
 			st.cine.Won(won, step)
 		end })
 	end
-	cue(named - 0.28, { Do = function() -- the words are gone before the cards come
-		w.cleared = true
-		st.cine.HideTitle()
-	end })
-	cue(named, { Keep = true, Do = function()
-		if w.named or not best then
-			return
-		end
-		w.named = true
-		if not w.cleared then
-			st.cine.HideTitle()
-		end
-		if #won > 0 and not w.told then -- the film was skipped
-			st.cine.Won(won, 0)
-		end
-		local first = {}
-		for i = #w.all, 1, -1 do
-			table.insert(first, w.all[i])
-		end
-		if st.ui.ShowPets then
-			st.ui.ShowPets(first)
-		else
-			st.ui.ShowPet(best, 1, 1)
-		end
-	end })
 	cue(named, { Sfx = "Fanfare", Opts = { Volume = 0.6 }, Do = function()
 		for _, p in w.pets do
 			if p.m then
@@ -255,7 +231,8 @@ local function tell(w, cue, cheer)
 			return FXKit.layers(R.confetti(30, w.skin[1], w.skin[2], 40), R.twinkles(10))
 		end, cheer(), w.rare, 1)
 	end })
-	return named, K.Length + named - K.named + (if w.tier >= 5 then 0.6 else 0)
+	local length = K.Length + named - K.named
+	return named, length, length - (if #won > 0 then 1.9 else 0.6)
 end
 
 -- lays ribbon j of the set as cloth through at(s), s = 0..1: wide = its width, flat = the way its width lies at the start, turn(s) = its
@@ -337,7 +314,6 @@ local function weather(w)
 	local FX = w.FX
 	return { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
 		AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 232, 246), AtmosphereDecay = Color3.fromRGB(170, 160, 220) } }, function()
-		w.named, w.told, w.cleared = false, false, false
 		FX.Air({ tex = TX.petal or TX.feather, Box = V(120, 70, 120), rate = 18, life = NumberRange.new(2.6, 4.4), size = FXKit.seq({ 0.5, 0.7, 0.6 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(2, 7), accel = V(2, -2, 0),
 			spin = NumberRange.new(-90, 90), spread = Vector2.new(180, 180), color = ColorSequence.new(Color3.fromRGB(255, 196, 226)) })
 		w.Me:Mode("idle")
@@ -387,10 +363,6 @@ local function clean(w)
 	for _, r in S.strands do
 		r.lit = nil
 	end
-	if w.St.ui.ClearFilm then
-		w.St.ui.ClearFilm()
-	end
-	w.St.ui.Hide()
 end
 
 ------------------------------------------------------------------------------------------------------------ 2: the runaway
@@ -555,11 +527,6 @@ function Run.Film(w, kit)
 	for _, k in { "TintRib", "TintKnot" } do
 		Sets.Paint(Sets.Parts(w.cap, k), w.skin[2])
 	end
-	if st.ui.PrepareCards then
-		st.ui.PrepareCards(math.max(#w.all, 1))
-	end
-	local card = if st.ui.CardTop then st.ui.CardTop() else nil
-	local ground = math.clamp((card or 0.56) - 0.01, 0.44, 0.64) -- how far down the screen the grass lies in the picture over the cards
 
 	local cues, shots, cue, sound, shot = book()
 	local function stage(v)
@@ -621,7 +588,7 @@ function Run.Film(w, kit)
 		FX.Dust({ At = stage(w.sit + V(0, 0.4, 0)), N = 12, R = 1.2, Out = 18, S0 = 1, S1 = 3.6, Life = 0.8, Color = kit.DUST, Alpha = 0.5 })
 	end })
 	sound(K.bow, "PillowPat", { Pitch = 1.4 })
-	local named, length = tell(w, cue, function()
+	local named, length, settle = tell(w, cue, function()
 		return stage(V((right - left) / 2, H + 3, -1))
 	end)
 	w.named0, w.free = named, named + 0.86 -- the rarest pulls the ribbon off him
@@ -663,20 +630,18 @@ function Run.Film(w, kit)
 	shot(K.pull - 0.05, { Cam = behind(V(0.6, 2.8, 10.5), V(5, -2.5, 28)), Look = behind(V(0.9, 2.5, 0), V(5, -4.5, 0)), Mm = 18, Hand = 0.4 })
 	-- 4: it comes at the lens, trips and falls on its face; he whirls past
 	shot(K.trip, { Cam = { V(-35, 2.4, -50), V(-31, 3.4, -53) }, Look = { V(6, 40, 40), V(14, 22, 0), V(10, 14, -20) }, Mm = 19, Hand = 0.6, Ease = "Linear" })
-	-- 5: the mouth of the box, and who comes out of it; then over the cards
+	-- 5: the mouth of the box, and who comes out of it
 	local size = workspace.CurrentCamera.ViewportSize
 	local mm = 21
 	local wide = 12 / mm * size.X / math.max(size.Y, 1) -- half a picture's width, one stud before the lens
 	local mid, whole = (right - left) / 2, right + left
 	local near, aim = Sets.Frame({ Eye = 2.2, Mm = mm, Top = H, Front = D, Near = 3.4, FeetAt = 0.87, TopAt = 0.2, From = math.max(9, whole / (1.04 * wide) + 1) })
-	local far, low = Sets.Frame({ Eye = 2.6, Mm = mm, Top = H, Front = D, Near = 3.4, FeetAt = ground, TopAt = 0.16, From = math.max(9, whole / (1.6 * wide) + 1) })
 	local off = mid + 0.16 * wide * near -- they are in the left of it: the right belongs to the word
 	local beside = 6 * math.max(wide, 1.1) + 3 -- clear of the way of the lens on a narrow screen too
 	shot(K.cut, { Cam = { STAGE2 * V(off + 3, 2.6, near + 3), STAGE2 * V(off, 2.2, near) }, Look = STAGE2 * V(mid + 0.25 * wide * near, aim, 0), Mm = mm, Hand = 0.25, Ease = "Out" })
-	for i, b in { { math.max(off + 0.85 * wide * near, right + 9), -3, 0.3 }, { mid - beside, far - 6, 2.9 }, { mid + beside, far - 6, 3.4 }, { off + 1.05 * wide * near, -9, -0.2 } } do -- grass and flowers beside them and beside the last lens
+	for i, b in { { math.max(off + 0.85 * wide * near, right + 9), -3, 0.3 }, { off - beside, near - 6, 2.9 }, { off + beside, near - 6, 3.4 }, { off + 1.05 * wide * near, -9, -0.2 } } do -- grass and flowers beside them and beside the last lens
 		w.beds[i] = STAGE2 * CF(b[1], 0, b[2]) * ANG(0, b[3], 0)
 	end
-	shot(named - 0.3, { Cam = { STAGE2 * V(mid - 0.6, 2.6, 0.97 * far), STAGE2 * V(mid + 0.5, 2.6, far) }, Look = STAGE2 * V(mid, low, 0), Mm = mm, Hand = 0.12, Ease = "Out", Blend = 0.5 })
 
 	w.acts = { { 0, "reachOut", CHASE, 0.01 }, { K.dive + 0.02, "leap", POUNCE, 0.12 }, { K.sits - 0.1, "fallBrace", RIDE, 0.12 }, { K.burst, "flail", THROWN, 0.1 }, { K.cut, "gasp", PARCEL, 0.01 },
 		{ named - 0.02, "gasp", TOP, 0.16 }, { w.free, "gasp", DIZZY, 0.2 } }
@@ -685,7 +650,7 @@ function Run.Film(w, kit)
 		table.insert(track, { a[1], a[2], a[4] })
 	end
 	local look, start = weather(w)
-	return { Length = length, Settle = math.max(named + 0.1, length - 1.9), Track = track, Shots = shots, Cues = cues, Slow = { { At = K.stumble + 0.36, Speed = 0.25, For = 0.4, In = 0.06, Out = 0.12 } }, Look = look, Start = start }
+	return { Length = length, Settle = settle, Track = track, Shots = shots, Cues = cues, Slow = { { At = K.stumble + 0.36, Speed = 0.25, For = 0.4, In = 0.06, Out = 0.12 } }, Look = look, Start = start }
 end
 
 function Run.Step(w, film, dt)
@@ -1102,21 +1067,15 @@ function Float.Film(w, kit)
 		mine(w, w.Cloud(if i % 2 == 0 then "Wad2" else "Wad1", WAY3 * CF(c[1], c[2], c[3]) * ANG(0, i, 0), c[4], CLOUD))
 	end
 
-	if st.ui.PrepareCards then
-		st.ui.PrepareCards(math.max(#w.all, 1))
-	end
-	local card = if st.ui.CardTop then st.ui.CardTop() else nil
-	local ground = math.clamp((card or 0.56) - 0.01, 0.44, 0.64)
 	local size, mm = workspace.CurrentCamera.ViewportSize, 19
 	local wide = 12 / mm * size.X / math.max(size.Y, 1)
 	local mid, whole, H = (left + right) / 2, right - left, math.max(w.rim + 0.8, 7.4)
 	local near, aim = Sets.Frame({ Eye = 1.8, Mm = mm, Top = H, Front = 1.5, Near = 3.4, FeetAt = 0.87, TopAt = 0.2, From = math.max(9, whole / (0.98 * wide) + 1) })
-	local far, low = Sets.Frame({ Eye = 2.2, Mm = mm, Top = H, Front = 1.5, Near = 3.4, FeetAt = ground, TopAt = 0.16, From = math.max(9, whole / (1.6 * wide) + 1) })
 	local off = mid + 0.16 * wide * near
 	local beside = 6 * math.max(wide, 1.1) + 3 -- clear of the way of the lens on a narrow screen too
 	w.near = { V(off, 1.8, EDGE + 1 + near), V(mid + 0.29 * wide * near, aim, EDGE + 1) }
 	w.beds = {}
-	for i, b in { { math.max(off + 0.85 * wide * near, right + 9), -4, 0.3 }, { math.min(mid - beside, if wide < 1 then w.sit.X - 8 else 0), far - 6, 2.9 }, { mid + beside, far - 6, 3.4 }, { mid - 1.05 * wide * far, 2, -0.2 } } do
+	for i, b in { { math.max(off + 0.85 * wide * near, right + 9), -4, 0.3 }, { off + beside, near - 6, 3.4 } } do
 		w.beds[i] = WAY3 * CF(b[1], 0, EDGE + 1 + b[2]) * ANG(0, b[3], 0)
 	end
 
@@ -1155,7 +1114,7 @@ function Float.Film(w, kit)
 		Sets.Look({ Light = { Brightness = 0.15, ExposureCompensation = -0.6, Ambient = Color3.fromRGB(32, 26, 66), OutdoorAmbient = Color3.fromRGB(36, 30, 74) } }, 0.05)
 		for _, p in w.pets do -- shapes only: then somebody opens his eyes
 			if p.m then
-				st.pvc.SetRevealSilhouette(p.m, true, Color3.fromRGB(78, 58, 150))
+				kit.veil(st, p, true)
 			end
 		end
 		for _, x in { -1, 1 } do
@@ -1171,7 +1130,7 @@ function Float.Film(w, kit)
 		Sets.Look({ Light = { Brightness = l.Brightness, ExposureCompensation = l.ExposureCompensation, Ambient = l.Ambient, OutdoorAmbient = l.OutdoorAmbient } }, 0.4)
 		for _, p in w.pets do
 			if p.m then
-				st.pvc.SetRevealSilhouette(p.m, false)
+				kit.veil(st, p)
 			end
 		end
 	end })
@@ -1191,7 +1150,7 @@ function Float.Film(w, kit)
 			end, at3(star.to + V(0, 0.5 * star.b.tall, 0)), star.color, 1)
 		end
 	end })
-	local named, length = tell(w, cue, function()
+	local named, length, settle = tell(w, cue, function()
 		return at3(V(mid + 4, H + 1, EDGE + 6))
 	end)
 	w.sees = named - 0.4 -- he opens his eyes, looks up, looks at who carries it
@@ -1199,7 +1158,7 @@ function Float.Film(w, kit)
 		sound(w.sees + 0.3, "PetGreet", { Volume = 0.6 })
 	end
 
-	-- one take: the shots only change the glass and the light. The last one stands over the cards
+	-- one take: the shots only change the glass and the light
 	local function cam()
 		return at3((lens(w)))
 	end
@@ -1213,7 +1172,7 @@ function Float.Film(w, kit)
 	shot(K.burst, { Cam = cam, Look = look, Mm = { 20, 18 }, Hand = 0.5, Ease = "InOut" })
 	shot(K.slam, { Cam = cam, Look = look, Mm = { 18, 25 }, Hand = 0.3, Ease = "Out", Grade = { Tint = Color3.fromRGB(214, 200, 255), Contrast = 0.06, Saturation = 0.05, In = 0.03 } })
 	shot(K.rise, { Cam = cam, Look = look, Mm = { 25, mm }, Hand = 0.4, Ease = "InOut", Grade = { Tint = Color3.fromRGB(255, 250, 240), Contrast = 0.1, Saturation = 0.12, In = 0.45 } })
-	shot(named - 0.3, { Cam = { WAY3 * V(mid - 0.6, 2.2, EDGE + 1 + 0.97 * far), WAY3 * V(mid + 0.5, 2.2, EDGE + 1 + far) }, Look = WAY3 * V(mid, low, EDGE + 1), Mm = mm, Hand = 0.12, Ease = "Out", Blend = 0.5 })
+	shot(named - 0.3, { Cam = cam, Look = look, Mm = mm, Hand = 0.4 })
 
 	w.acts = { { 0, "reachUp", CHASE, 0.01 }, { K.grab - 0.12, "fallBrace", HANG, 0.14 }, { K.burst + 0.02, "flail", TUMBLES, 0.1 }, { K.sits - 0.1, "gasp", SITS, 0.1 }, { K.slam - 0.2, "gasp", DUCKS, 0.12 }, { K.eyes + 0.06, "gasp", PEEPS, 0.14 },
 		{ K.rise + 0.02, "brace", HOLDS, 0.2 }, { w.sees, "gasp", HOLDS, 0.12 }, { w.sees + 0.7, "openArms", SHEEPISH, 0.35 } }
@@ -1221,7 +1180,7 @@ function Float.Film(w, kit)
 	for _, a in w.acts do
 		table.insert(track, { a[1], a[2], a[4] })
 	end
-	return { Length = length, Settle = math.max(named + 0.1, length - 1.9), Track = track, Shots = shots, Cues = cues, Slow = { { At = K.slam - 0.34, Speed = 0.3, For = 0.35, In = 0.05, Out = 0.06 } }, Look = air, Start = start }
+	return { Length = length, Settle = settle, Track = track, Shots = shots, Cues = cues, Slow = { { At = K.slam - 0.34, Speed = 0.3, For = 0.35, In = 0.05, Out = 0.06 } }, Look = air, Start = start }
 end
 
 function Float.Step(w, film, dt)
@@ -1313,14 +1272,14 @@ function Float.Step(w, film, dt)
 	end
 	if (T >= K.slam) ~= (w.grown == true) then -- in the dark the flowers he sat in make room, and others stand before the last picture
 		w.grown = T >= K.slam
-		for _, m in S.tufts do
-			m.Parent = if w.grown then w.Folder else nil
+		for i in w.beds do
+			S.tufts[i].Parent = if w.grown then w.Folder else nil
 		end
 		S.low[1].Parent = if w.grown then nil else w.Folder
 	end
 	if w.grown then
-		for i, m in S.tufts do
-			m:PivotTo(w.Space * w.beds[i] * ANG(0.035 * math.sin(T * 1.9 + i * 2), 0, 0.045 * math.sin(T * 1.4 + i)))
+		for i, at in w.beds do
+			S.tufts[i]:PivotTo(w.Space * at * ANG(0.035 * math.sin(T * 1.9 + i * 2), 0, 0.045 * math.sin(T * 1.4 + i)))
 		end
 	end
 

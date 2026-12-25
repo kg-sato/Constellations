@@ -813,12 +813,6 @@ def heel_skid():
     return lay(sec, *parts)
 
 
-def worm_squeak():
-    """A worm that has just seen him (0.2 s): one tiny rubbery squeak, up and down again."""
-    v = voice(0.2, lambda u: 880 + 420 * np.sin(np.pi * np.clip(u / 0.17, 0, 1)) ** 1.2, ((1300, 500, 1.0), (2600, 550, 0.25)), np.random.default_rng(178), 0.03, 0.004)
-    return wide(v * swell(axis(0.2), 0, 0.185, 0.022, 0.08))
-
-
 def metal_nod():
     """A golden giant bows his head and lifts it again (1.1 s): a neck of bronze that sticks and slips, a deep soft groan down (0 to 0.4 s) and
     another one up (to 0.8 s), in a hall."""
@@ -1195,7 +1189,6 @@ SOUNDS = {
     "FilmGiantSneeze": (giant_sneeze, [("sneezes at 1.08 s", near("top", 1.13, 0.06)), soft_top(1500), ("still there on a phone", over("phone", -24))]),
     "FilmTeethClack": (teeth_clack, [FAST, soft_top(1200), ("dry", under("t40", 0.3))]),
     "FilmHeelSkid": (heel_skid, [FAST, soft_top(1700)]),
-    "FilmWormSqueak": (worm_squeak, [FAST, soft_top(1700), ("tiny", under("t40", 0.2))]),
     "FilmMetalNod": (metal_nod, [soft_top(500), ("still there on a phone", over("phone", -26))]),
     "FilmCloudTrot": (cloud_trot, [FAST, soft_top(1200)]),
     "FilmWetDogShake": (wet_dog_shake, [FAST, soft_top(1800), ("gone in half a second", under("t40", 0.5))]),

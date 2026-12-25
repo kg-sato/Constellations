@@ -395,7 +395,7 @@ def icon_luck():
     return c.save("icon_luck")
 
 
-def icon_overdrive():
+def icon_bolt():
     c = Canvas(256)
     bolt = c.poly([(0.52, 0.08), (0.80, 0.08), (0.62, 0.39), (0.80, 0.39), (0.32, 0.93), (0.44, 0.53), (0.24, 0.53)])
     sparkL = c.poly([(0.10, 0.30), (0.22, 0.36), (0.16, 0.40), (0.26, 0.48), (0.12, 0.42), (0.17, 0.38)])
@@ -405,7 +405,7 @@ def icon_overdrive():
         c.paint(s, "#9BF6FF", color2="#18B6F0")
     c.glossy(bolt, "#FFF7A0", "#FFA800", shade="#C46A00", gloss_h=0.42)
     c.sparkle(0.60, 0.20, 0.04)
-    return c.save("icon_overdrive")
+    return c.save("icon_bolt")
 
 
 def icon_egg():
@@ -548,7 +548,7 @@ MANIFEST = [
     ("icon_pets", "Sidebar Pets: orange paw (REF-177)."),
     ("icon_daily", "Sidebar Daily: blue gift with gold ribbon (REF-192)."),
     ("icon_luck", "Luck pill: green four-leaf clover with gold star (REF-189)."),
-    ("icon_overdrive", "Overdrive button/bar: gold bolt with cyan sparks (REF-188)."),
+    ("icon_bolt", "Party Boost card, Storm event: gold bolt with cyan sparks (REF-188)."),
     ("icon_egg", "Egg stands / egg screens: cream egg with constellation spots."),
     ("icon_lock", "Locked slots / lock toggle: gold padlock."),
     ("icon_trash", "Delete / auto-delete: red bin (REF-191)."),
@@ -563,7 +563,7 @@ def main():
     import sys
     only = set(sys.argv[1:])  # optional: names to redraw (iteration)
     for fn in (stud_tile, stripes_tile, gloss_top, icon_stardust, icon_wingpower, icon_shop, icon_wings, icon_index,
-               icon_pets, icon_daily, icon_luck, icon_overdrive, icon_egg, icon_lock, icon_trash, icon_paw, icon_close,
+               icon_pets, icon_daily, icon_luck, icon_bolt, icon_egg, icon_lock, icon_trash, icon_paw, icon_close,
                icon_timer, icon_gift):
         if not only or fn.__name__ in only:
             fn()

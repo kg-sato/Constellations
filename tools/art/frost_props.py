@@ -1,4 +1,5 @@
-"""frost_props: what Frostfall (docs/FROSTFALL.md) brings into the hub, and the event's four pictures. Headless Blender 4.3 only.
+"""frost_props: what Frostfall (docs/FROSTFALL.md) brings into the hub, the event's six pictures and icon_afk, the sleeping moon of the
+bonus for time away. Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -t 4 -P tools/art/frost_props.py -- [HubFrostSleigh|OlympusPotion] [views]
   "<blender.exe>" -b --factory-startup -t 4 -P tools/art/frost_props.py -- icons [icon_snowflake ...]
@@ -269,10 +270,10 @@ def models():
         json.dump(data, f, indent=1)
 
 
-# ------------------------------------------------------------------------------------------------ the four pictures (the way of tree_icons.py)
+# ------------------------------------------------------------------------------------------------ the pictures (the way of tree_icons.py)
 
 def pictures():
-    """tree_icons with the event's four in it: soft-edged pieces about 10 high, front -Y, up +Z, light heads and a shaded foot"""
+    """tree_icons with ours in it: soft-edged pieces about 10 high, front -Y, up +Z, light heads and a shaded foot"""
     import tree_icons as T
     block, disc, plate, pillow, rounded, mix, WHITE = T.block, T.disc, T.plate, T.pillow, T.rounded, T.mix, T.WHITE
     SKY, DEEP = (92, 184, 255), (30, 108, 232)
@@ -284,7 +285,7 @@ def pictures():
         z0, z1 = min(z for _, z, _ in rows), max(z for _, z, _ in rows)
         for i, (x, z, r) in enumerate(rows):
             k = (z - z0) / max(z1 - z0, .01)
-            for o in [pillow((x, y - .05 * i, z), rounded([(-r, -r), (r, -r), (r, r), (-r, r)], 2), 2 * r * deep, (mix(low, high, .5 * k), mix(low, high, .35 + .65 * k), high), soft=2.6)]:
+            for o in [pillow((x, y - .05 * i, z), rounded([(-r, -r), (r, -r), (r, r), (-r, r)]), 2 * r * deep, (mix(low, high, .5 * k), mix(low, high, .35 + .65 * k), high), soft=2.6)]:
                 o["part"] = part
 
     def snowflake():
@@ -376,10 +377,65 @@ def pictures():
             outline = [(x - w * math.cos(d), z - w * math.sin(d)) for x, z, w, d in pts] + [(x + w * math.cos(d), z + w * math.sin(d)) for x, z, w, d in reversed(pts)]
             plate((.7, -5.2 - .5 * i, z0), outline, .7, ((150, 208, 255), WHITE), turn, .2, part="gust")
 
+    def feathers(x, y, z, rows, s=1, foot=(150, 194, 255), part=""):
+        """a little wing: fat feathers (angle, length, width) from one root, the first behind"""
+        for i, (ang, long, w) in enumerate(rows):
+            half = ((0, .30), (.28, .46), (.60, .50), (.84, .42), (1, .16))
+            pts = rounded([(u * long, -v * w) for u, v in half] + [(u * long, v * w) for u, v in reversed(half)], 2)
+            plate((x, y - .5 * i, z - .3 * i), [(s * a, b) for a, b in pts][::s], 1.0, (mix(foot, WHITE, .25), WHITE), s * ang, .32, part)
+
+    def flake(x, y, z, r, turn=0, part=""):
+        """a small snowflake: six stubby arms round a middle"""
+        for k in range(6):
+            t = math.radians(60 * k + turn)
+            block((x + .55 * r * math.cos(t), y + .02 * k, z + .55 * r * math.sin(t)), (.95 * r, .9, .42 * r), ((150, 206, 255), WHITE), (0, -math.degrees(t), 0), .16 * r, part)
+        disc((x, y - .2, z), .4 * r, .9, ((190, 226, 255), WHITE), (0, 0, 0), .15 * r, sides=6, part=part)
+
+    def moon():
+        """a fat crescent asleep on a cloud, a little wing on its back"""
+        n, r, c, off = 60, 5.0, 3.7, (3.5, 2.1)                                                                      # its outer round, and the round that is cut out of it
+        d = math.hypot(*off)
+        a = math.acos((r * r + d * d - c * c) / (2 * r * d))                                                           # where the two meet, seen from the middle of each
+        b, to = math.pi - math.acos((c * c + d * d - r * r) / (2 * c * d)), math.atan2(off[1], off[0])
+        out = [(r * math.cos(to + a + (2 * math.pi - 2 * a) * k / n), r * math.sin(to + a + (2 * math.pi - 2 * a) * k / n)) for k in range(n + 1)]
+        cut = [(off[0] + c * math.cos(to - b - (2 * math.pi - 2 * b) * k / n), off[1] + c * math.sin(to - b - (2 * math.pi - 2 * b) * k / n)) for k in range(1, n)]
+        feathers(-3.4, 2.4, 3.3, ((158, 5.4, 2.5), (134, 5.0, 2.4), (110, 4.0, 2.1)), foot=(140, 182, 255))
+        plate((0, 0, 2.3), rounded(out + cut, 2), 3.6, ((255, 158, 6), (255, 208, 30), (255, 248, 150)), 0, 1.25)
+        ink = ((120, 58, 10), (150, 78, 14))
+        for x, z, w in ((-3.25, 2.15, .92), (-.55, 1.45, .92)):                                                         # its closed eyes
+            for k in range(17):
+                t = -1 + k / 8
+                disc((x + t * w, -1.95, z - .62 * (1 - t * t)), .25, .5, ink, (0, 0, 0), .06)
+        for k in range(17):                                                                                            # a small smile
+            t = -1 + k / 8
+            disc((-2.15 + t * .62, -1.95, .4 - .4 * (1 - t * t)), .2, .5, ink, (0, 0, 0), .05)
+        for x, z in ((-3.95, .75), (.05, -.2)):
+            disc((x, -1.85, z), .72, .4, ((255, 128, 84), (255, 156, 104)), (0, 0, 0), .12, wide=1.25)
+        puffs(((-4.7, -3.6, 1.8), (4.9, -3.5, 1.9), (-2.5, -3.1, 1.7), (2.7, -2.8, 2.0), (.1, -3.3, 1.8), (-3.2, -4.7, 1.7), (3.4, -4.6, 1.7), (.1, -4.8, 1.8)), -1.6, (150, 178, 246), WHITE, 1.0)
+
+    def freeze():
+        """a pet's paw turning to ice, a snowflake in its middle"""
+        pad = ((-3.5, -2.9), (-2.3, -3.4), (0, -3.0), (2.3, -3.4), (3.5, -2.9), (4.0, -1.5), (3.2, .2), (2.0, 1.6), (.9, 2.3), (-.9, 2.3), (-2.0, 1.6), (-3.2, .2), (-4.0, -1.5))
+        ice = ((24, 104, 236), (72, 176, 255), (196, 238, 255))
+        pillow((0, 0, -1.3), rounded([(x * 1.18, z * 1.16) for x, z in pad]), 3.8, ice)
+        for s in (-1, 1):
+            block((s * 4.6, 0, 1.75), (2.7, 2.7, 3.3), ice, (0, s * 16, 0), 1.12)
+            block((s * 1.74, 0, 4.2), (2.9, 2.9, 3.7), ice, (0, s * 5, 0), 1.22)
+            puffs(((s * 4.75, 3.2, .95),), -.9, (214, 232, 255), WHITE)                                                # snow on its toes
+            puffs(((s * 1.3, 5.85, .85), (s * 2.3, 5.75, .95)), -.9, (214, 232, 255), WHITE)
+        flake(0, -2.3, -1.7, 2.7, 30, "flake")
+
+    def trail():
+        """a wing in flight with snowflakes falling out of it"""
+        T.wing()
+        for x, z, r, turn in ((-2.6, -7.6, 2.8, 10), (4.4, -7.4, 3.3, 25), (10.2, -3.9, 2.5, 0)):
+            flake(x, -5.5, z, r, turn, "flake")
+
     T.BUILD.clear()
-    T.BUILD.update({"icon_snowflake": snowflake, "icon_olympus": bottle, "icon_frozen": frozen, "icon_frost": boreas})
+    T.BUILD.update({"icon_snowflake": snowflake, "icon_olympus": bottle, "icon_frozen": frozen, "icon_frost": boreas, "icon_afk": moon, "icon_freeze": freeze, "icon_snowtrail": trail})
     T.VIEW.update({"icon_frozen": 12})
-    T.AIR.update({"icon_snowflake": (2.5, (.52, .72, 1, 1), .74), "icon_frozen": (2.6, (.8, .9, 1, 1), .8), "icon_frost": (2.5, (.6, .76, 1, 1), .76)})
+    T.AIR.update({"icon_snowflake": (2.5, (.52, .72, 1, 1), .74), "icon_frozen": (2.6, (.8, .9, 1, 1), .8), "icon_frost": (2.5, (.6, .76, 1, 1), .76),
+                  "icon_afk": (2.6, (.86, .9, 1, 1), .8), "icon_freeze": (2.6, (.6, .8, 1, 1), .78), "icon_snowtrail": T.AIR["icon_wingpower"]})
     return T
 
 

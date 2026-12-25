@@ -4,8 +4,8 @@
 -- change and gains float up as "+N" (merged, at most one float per row every 1.5 s). Read-only: every piece keeps
 -- Active = false so touches fall through to the thumbstick. Values come from the LocalPlayer attributes.
 -- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's stack. A white Luck row on top (HUDController writes it and
--- hangs the odds button and the salute buff chip on it), then Wing Power and Stardust, each with Snipe's "x2" tag right
--- after its number: Wing Power "x4" while Overdrive runs, Stardust "x2" with the gift pass.
+-- hangs the odds button and the salute buff chip on it), then Wing Power and Stardust, which has Snipe's "x2" tag right
+-- after its number with the gift pass.
 -- 2026-12-23 (owner: "Its also hard to see the cash you have on the UI itself"): the money is the first row. In the evening (owner:
 -- "Remove the backghround for the cash and make sure everything in that corner is the same size"): no plate, and all rows as high as
 -- the three together allowed before (0.063 of the screen; they were 0.078, 0.052 and 0.052).
@@ -15,7 +15,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
-local EventsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("EventsConfig"))
 
 local Currency = {}
 Currency.Gained = Signal.new() -- (attributeName, amount) every positive change (Dynamic HUD wakes the chrome)
@@ -28,12 +27,9 @@ local ROW_H, ROW_W, GAP = 0.063, 0.36, 0.0066
 local PILL_W, TRAIL = 0.059, 0.03 -- TRAIL = from a number to the tag after it, a share of the row's width
 local FLOAT_EVERY = 1.5
 
-local OD_MULT = "x" .. tostring(EventsConfig.Overdrive.WingPowerMult)
 local ROWS = {
 	-- Day 16: Pill = the attribute behind the row's tag, PillText(value) = its text, nil while it is off
-	{ Attr = "WingPower", Icon = "icon_wingpower", Color = UITheme.Colors.Cyan, Pill = "OverdriveRemaining", Kind = "Purple", PillText = function(v)
-		return if v > 0 then OD_MULT else nil
-	end },
+	{ Attr = "WingPower", Icon = "icon_wingpower", Color = UITheme.Colors.Cyan },
 	{ Attr = "Stardust", Prefix = "$", Icon = "icon_cash", Color = UITheme.Colors.Cash, Pill = "GiftMult", Kind = "Gold", PillText = function(v)
 		return if v >= 2 then "x" .. math.floor(v) else nil
 	end },
@@ -79,7 +75,7 @@ local function floatGain(row)
 	-- 2026-12-22: a gain stands right after its own number (and its tag) and lifts within the row; it used to start a row
 	-- higher and further right, over whatever the number above it was
 	local x = l.Position.X.Scale - l.Size.X.Scale / 2 + UITheme.wide((row.Def.Prefix or "") .. UITheme.fmtShort(row.Value), ROW_H * l.Size.Y.Scale) / ROW_W + TRAIL + 0.01
-	if row.Pill.Visible then
+	if row.Pill and row.Pill.Visible then
 		x += row.Pill.Size.X.Scale + 0.02
 	end
 	UITheme.floatUp(row.Frame, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.6, 0.66), Position = UDim2.fromScale(x + 0.3, 0.6), Rise = 0.36, ZIndex = 12 })
@@ -120,6 +116,9 @@ local function bind(row)
 	lp:GetAttributeChangedSignal(row.Def.Attr):Connect(read)
 	read()
 	-- Day 16: the row's "x2" tag
+	if not row.Pill then
+		return
+	end
 	local pl = row.Pill:FindFirstChild("Label")
 	local function readPill()
 		local text = row.Def.PillText(tonumber(lp:GetAttribute(row.Def.Pill)) or 0)
@@ -153,10 +152,13 @@ function Currency.Mount(parent)
 			Stroke = 0.16,
 			ZIndex = 3,
 		})
-		-- Day 16: Snipe's tag (purple while Overdrive runs, gold with the gift pass), shown by bind. Label 0.92 tall:
+		-- Day 16: Snipe's tag (gold with the gift pass), shown by bind. Label 0.92 tall:
 		-- on a 20:9 phone that is ~13 px, over the 12 px text floor
-		local pill = UITheme.pill(f, { Name = "Mult", Kind = def.Kind, Size = UDim2.fromScale(PILL_W / ROW_W, 0.62), Text = "", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 0.92), TextStroke = 0.12, ZIndex = 4, Visible = false })
-		pill:SetAttribute("Trail", true)
+		local pill = nil
+		if def.Pill then
+			pill = UITheme.pill(f, { Name = "Mult", Kind = def.Kind, Size = UDim2.fromScale(PILL_W / ROW_W, 0.62), Text = "", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 0.92), TextStroke = 0.12, ZIndex = 4, Visible = false })
+			pill:SetAttribute("Trail", true)
+		end
 		trail(f, label, TRAIL)
 		local row = { Def = def, Frame = f, Icon = icon, Label = label, Pill = pill, Value = nil, Pending = 0, LastFloat = 0 }
 		rows[i] = row

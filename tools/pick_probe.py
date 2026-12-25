@@ -79,7 +79,7 @@ def main():
             print(res)
             wide = int(re.search(r"(\d+), \d+\s*$", res).group(1))
         last(LISTEN)
-        for _ in range(4):  # the intro flight, then the fall film (27 s)
+        for _ in range(4):  # the intro flight, then the fall film (18 s)
             pos = last(WAIT)
             if pos != "POS none":
                 break

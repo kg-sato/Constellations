@@ -119,7 +119,6 @@ function IndexScreen.Build(body, args, api)
 	local tray = lightBox(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.03 })
 	tray.BackgroundTransparency = 0.45 -- 2026-12-22: the library behind the window (WindowScene) shows through its boxes
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
-	Kit.list(scroll)
 	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
 	local rowW = listPx * 0.985 - 6
 	-- Day 20 (owner: "The index is broken and only the first 4 pets are shown"): a section held four pets when this was
@@ -145,6 +144,7 @@ function IndexScreen.Build(body, args, api)
 	canvasPx = math.max(canvasPx, listH * d.H) -- never under the window: a row's share is of the larger of the two
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 	scroll.CanvasSize = UDim2.new(0, 0, 0, canvasPx)
+	Kit.list(scroll) -- after the canvas: it keeps this one
 	local topPx = 0
 	for _, z in ZonesConfig.List do
 		local row = UITheme.frame(scroll, { Name = "Section" .. z.Id, Transparency = 1, Size = UDim2.fromScale(1, heights[z.Id] / canvasPx), ZIndex = scroll.ZIndex + 1, LayoutOrder = z.Id })

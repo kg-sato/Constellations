@@ -2,13 +2,13 @@
 -- FallFilm (2026-12-21, docs/FILM_PLAN.md film 1 "Stolen"; remade 2026-12-22, owner: "The fight / cloud cutscene still isnt up to par
 -- with my standerds", "Add some variation for the reveal / fight scene as the player progresses", "Use the salute animation less, have
 -- more human expression / visuals"): what a player sees from the end of the wings' power to the pick. Five parts, each with its own light:
---   the calm     three sky pets round him in the evening, a hand on a head; a shape comes up behind his back
---   the giant    an eye, before which he is a dot; all of him against a rift of light; his roar; his hand takes the pets, the last one out
---                of the player's fingers
+--   the calm     three sky pets round him in the evening; a shape comes up behind his back and opens its eyes
+--   the giant    all of him against a rift of light; his roar; his hand takes the pets
 --   the fight    one of three (Pets/FallFights), by how far the player is; one press in it changes what he does, never the time it takes
---   the fall     on his back, away from what he reached for; out of the storm's belly on fire, down with him to the section's plain
+--   the fall     on his back, away from what he reached for; on fire down to the section's plain
 --   the crash    in blocks and in layers (Pets/Meteors); then the quiet, he gets up, and three clouds lie round him
--- 38 s; the short cut (landings from the 4th on, in a section already seen) 13 s. Colours and what the storm throws: Pets/FallLooks.
+-- About 18 s; the short cut (landings from the 4th on, in a section already seen) 7 to 8 s: the giant, the press, the blow, the crash
+-- (owner, 2026-12-24: "Make the falling cutscene / battle shorter"; it was 38 and 13 s). Colours and what the storm throws: Pets/FallLooks.
 -- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") the calm with the giant before the
 -- fight and the fall with the crash after it take turns too: Pets/FallOpenings and Pets/FallEndings lay the others' beats; the first of
 -- each is the one below, and the one of the first landing of all and of Reduced Motion. F.Opening, F.Ending = which ones it is.
@@ -147,12 +147,6 @@ function M.New(x: Hands): any
 			pcall(pvc.SetRevealAir, m, true)
 			local _, ext = m:GetBoundingBox()
 			petOf[i] = { m = m, at = CFrame.new(me.P), mid = 1.2 + 0.45 * ext.Y, tall = ext.Y } -- an airborne pet hangs 1.2 over its pivot
-		end
-	end
-	for i = 2, #x.slots do -- the first one is the one he holds on to: one that has front paws, when there is one
-		local a, b = petOf[1], petOf[i]
-		if a and b and not a.m:FindFirstChild("LegFR", true) and b.m:FindFirstChild("LegFR", true) then
-			petOf[1], petOf[i] = b, a
 		end
 	end
 	local function pet(i: number, v: Vector3, r: CFrame?) -- v = its middle
@@ -482,10 +476,10 @@ function M.New(x: Hands): any
 	-- the calm ===================================================================================================================
 	local WARM = { Tint = WHITE:Lerp(CALM, 0.3), Contrast = 0.06, Saturation = 0.06, In = 0.05 }
 	local SOFT = CALM:Lerp(WHITE, 0.22)
-	-- 1. a crane up out of the sea, over the player and the three pets, to the whole canyon in the evening
+	-- 1. a crane up over the player and the three pets, to the whole canyon in the evening
 	local function crane(real: number)
 		beat("crane", real, { Mm = { 20, 22 }, Hand = 0.15,
-			Cam = if calm then rel(2, 21, 58) else { rel(23, -29, 30), rel(16, -9, 40), rel(6, 13, 52), rel(1, 24, 60) },
+			Cam = if calm then rel(2, 21, 58) else { rel(17, -11, 38), rel(6, 13, 52), rel(1, 24, 60) },
 			Look = if calm then rel(0, -6, -100) else function(): Vector3
 				return SP * (me.P + V(0, 0, -8):Lerp(V(0, -9, -120), smooth((film.T / real - 0.4) / 0.6)))
 			end, Grade = WARM }, function()
@@ -506,47 +500,15 @@ function M.New(x: Hands): any
 			fly(WIDE, s)
 		end, {
 			{ 0, "BedSky", { FadeIn = 0.4 } }, { 0, "CueCalm" }, { 0.02, "WhooshLow", { Volume = 0.6 } }, { 0.3, "GlideWind", { Volume = 0.3 } },
-			{ 1.5, "WhooshBy", { Volume = 0.35, Pitch = 0.9 } }, { 2, "PetGreet", { Volume = 0.2, Pitch = 1.3 } }, { 2.5, "PetGreet", { Volume = 0.2, Pitch = 1.5 } },
+			{ 0.7, "PetGreet", { Volume = 0.3, Pitch = 1.3 } }, { 0.9, "WhooshBy", { Volume = 0.35, Pitch = 0.9 } }, { 1.15, "PetGreet", { Volume = 0.3, Pitch = 1.5 } },
 		})
 	end
 
-	-- 2. close, from ahead of him: his hand on a pet's head, another rolls over for them, the evening behind
-	local function side(real: number)
-		beat("side", real, { Mm = { 40, 44 }, Hand = 0.2, Soft = 0.3, Cam = { rel(-1, -2.6, -17), rel(-5.5, -1.6, -15.5) }, Look = { rel(-1.6, 0.4, -0.5), rel(-2, 0.4, -0.5) } }, function()
-			S.Layout("gap") -- past a break in the wall: the evening sky, far towers, the sea under them
-			S.Puffs0()
-			for i, q in { { 60, 40, 70, 40 }, { 96, 78, 60, 52 }, { 120, 30, 150, 70 }, { 424, 176, 266, 230 }, { 820, 290, 150, 330 }, { 300, 236, 380, 130 }, { 640, 90, 250, 260 } } do -- banks out over the sea in three depths
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, 0.9 + 0.4 * i, 0), q[4], SOFT)
-			end
-			x.pose(FallPoses.petting, 0.05)
-		end, function(s, u, dt)
-			me.P = V(0, 60 + 0.7 * sin(s * 2), -40 * s)
-			me.R = lean(50, rad(6) * sin(s * 1.5) + rad(5))
-			fly({ WIDE[1], V(6.5, 3.4, 3), V(1.5, -4.6, 7) }, s)
-			-- the first one flies with its head in his hand and pushes up into it
-			local p = petOf[1]
-			if p then
-				local h = handAt("Left")
-				pet(1, h + V(-0.4, -0.34 * p.tall - 0.25 + 0.22 * sin(5.5 * s), 0.9), CFrame.Angles(rad(8), -0.35 + 0.12 * sin(4 * s), rad(9) * sin(5.5 * s)))
-			end
-			local roll = smooth((s - 0.6) / 0.75)
-			if petOf[2] and roll > 0 and roll < 1 and not calm then -- the roll, with a little rise at its top
-				pet(2, me.P + V(6.5, 3.4 + 2 * sin(PI * roll), 3), CFrame.Angles(0, 0, -2 * PI * roll))
-			end
-			local i = if s < 1.45 then 1 else 2
-			x.gaze(function(): Vector3?
-				return if petOf[i] then SP * petOf[i].at.Position else nil
-			end)
-		end, {
-			{ 0.05, "PetGreet", { Volume = 0.4, Pitch = 1.35 } }, { 0.7, "WhooshBy", { Volume = 0.45, Pitch = 1.3 } }, { 1.2, "PetJoy", { Volume = 0.45 } },
-		})
-	end
-
-	-- 3. from ahead, back over all four: the storm's shadow runs in over the sea, and what comes up behind them opens its eyes. The pets
+	-- 2. from ahead, back over all four: the storm's shadow runs in over the sea, and what comes up behind them opens its eyes. The pets
 	-- see it, he feels it: the lens goes in to his face as the lightning lights it
 	local function shadow(real: number)
 		beat("shadow", real, { Mm = { 30, 28, 32 }, Hand = 0.3, Ease = "In", Cam = { rel(7, 4.5, 25), rel(5, 2.2, 19), rel(2.8, 0.6, 11) }, Look = { rel(0, 7, -30), rel(0, 10.5, -40), rel(-0.4, 5, -14) },
-			Grade = { Tint = WHITE:Lerp(PALE, 0.12), Contrast = 0.06, Saturation = -0.04, In = 1.4 } }, function()
+			Grade = { Tint = WHITE:Lerp(PALE, 0.12), Contrast = 0.06, Saturation = -0.04, In = 1 } }, function()
 			heading = CFrame.Angles(0, PI, 0) -- the lens looks back the way they came, so they fly the other way here
 			S.Layout("arena", -60)
 			S.Puffs0(STORM)
@@ -556,28 +518,27 @@ function M.New(x: Hands): any
 			A.Set({ eyes = 0, mouth = 0, fists = 0.45, swing = 0, dark = 1, clench = 0, look = Vector2.zero })
 		end, function(s, u, dt)
 			me.P = V(0, 60 + 0.5 * sin(s * 2), 40 * s)
-			me.R = heading * lean(60 - 30 * smooth((s - 1.15) / 0.4), rad(4) * sin(s * 2))
-			fly(WIDE, s, HUDDLE, smooth((s - 0.65) / 0.5), PI * smooth((s - 0.45) / 0.3)) -- they turn round and come close
-			local z = -1500 + 1900 * out3(s / 1.2)
+			me.R = heading * lean(60 - 30 * smooth((s - 0.85) / 0.3), rad(4) * sin(s * 2))
+			fly(WIDE, s, HUDDLE, smooth((s - 0.48) / 0.37), PI * smooth((s - 0.33) / 0.22)) -- they turn round and come close
+			local z = -1500 + 1900 * out3(s / 0.9)
 			S.Dark(z)
-			S.Shade(if s < 1.5 then z else nil, 1 - smooth((s - 1) / 0.45))
-			monster(V(0, -330 + 290 * out3((s - 0.1) / 1.7), -330), PI, 21)
-			A.Set({ eyes = if s < 1.2 then 0 else out3((s - 1.2) / 0.16) })
+			S.Shade(if s < 1.1 then z else nil, 1 - smooth((s - 0.75) / 0.33))
+			monster(V(0, -330 + 290 * out3((s - 0.05) / 1.25), -330), PI, 21)
+			A.Set({ eyes = if s < 0.9 then 0 else out3((s - 0.9) / 0.16) })
 			S.Swell(0.6 * smooth(u))
-			S.Rift(0.75 * smooth((s - 0.45) / 0.6)) -- a dull light behind him: his shape, before his eyes open
+			S.Rift(0.75 * smooth((s - 0.33) / 0.45)) -- a dull light behind him: his shape, before his eyes open
 			lamp.CFrame = SP * CFrame.new(me.P + V(3, 3.5, 7))
-			lampHold = if calm then 0.4 * smooth((s - 1.2) / 0.3) else 0 -- no lightning under Reduced Motion: a steady light on the face
+			lampHold = if calm then 0.4 * smooth((s - 0.9) / 0.25) else 0 -- no lightning under Reduced Motion: a steady light on the face
 		end, {
-			{ 0, "CueDread" }, { 0.02, "RiserReverse", { Volume = 0.5 } }, { 0.5, "GlideWind", { Stop = true, FadeOut = 0.8 } }, { 0.1, "WhooshBig", { Volume = 0.6, Land = 1.1 } }, { 0.1, function()
-				S.Light("dusk", 0.9)
-			end }, { 0.05, function()
+			{ 0, "CueDread" }, { 0.02, "RiserReverse", { Volume = 0.5 } }, { 0.35, "GlideWind", { Stop = true, FadeOut = 0.8 } }, { 0.05, "WhooshBig", { Volume = 0.6, Land = 0.8 } }, { 0.05, function()
+				S.Light("dusk", 0.7)
 				S.Sky(look.night)
-			end }, { 0.5, petCry(1, 0.3, 1) }, { 0.8, "BedStorm", { FadeIn = 0.6 } }, { 1.2, "HitSub", { Volume = 0.9 } }, { 1.2, { 0.6, 0.6 } }, { 1.18, function()
+			end }, { 0.36, petCry(1, 0.3, 1) }, { 0.55, "BedStorm", { FadeIn = 0.6 } }, { 0.88, function()
 				x.pose(FallPoses.flinch, 0.14, out3)
 				sweat(5)
-			end }, { 1.5, function()
+			end }, { 0.9, "HitSub", { Volume = 0.9 } }, { 0.9, { 0.6, 0.6 } }, { 1.1, function()
 				thunder(V(-150, 430, -470), V(-120, 0, -430), 7, 1, 0.8)
-			end }, { 1.62, "BreathIn", { Volume = 0.5 } }, { 1.95, function()
+			end }, { 1.18, "BreathIn", { Volume = 0.5 } }, { 1.42, function()
 				strike(0.55)
 				S.Bolt(V(126, 380, -420), V(104, 0, -400), 5)
 				sweat(4)
@@ -587,106 +548,23 @@ function M.New(x: Hands): any
 
 	-- the giant ==================================================================================================================
 	local STEEL = { Tint = WHITE:Lerp(look.rift, 0.1), Contrast = 0.08, Saturation = 0.04, In = 0.1 }
-	-- 4. he has turned round: an eye as big as a hill opens, and he is a dot before it
-	local function eye(real: number)
-		local k = 58
-		beat("eye", real, { Mm = { 24, 25 }, Hand = 0.3, Cam = { V(-15, 64, 62), V(-9, 61, 47) }, Look = { V(3, 70, -80), V(4, 69, -80) }, Grade = STEEL }, function()
-			heading = CFrame.identity
-			S.Layout("arena", -500)
-			S.Dark(9999)
-			S.Light("dusk", 0)
-			S.Rain(0.8)
-			S.Puffs0(PALE)
-			x.wings("hover")
-			x.pose("sputter", 0.05)
-			F.Flail = 0.1
-			x.gaze(function(): Vector3?
-				return SP * V(6, 74, -175)
-			end)
-			for i, q in { { -58, 24, -128, 60 }, { 74, 18, -116, 74 }, { -96, 118, -150, 70 } } do -- cloud before him, for how far away he is
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, i, 0), q[4], if i == 3 then STORM else PALE)
-			end
-			lamp.CFrame = SP * CFrame.new(2, 63, -9)
-		end, function(s, u, dt)
-			me.P = V(0, 60 + 0.4 * sin(s * 2.4), 5 * out3((s - 0.75) / 0.5) + 1.5 * s)
-			me.R = lean(4 - 16 * out3((s - 0.75) / 0.3))
-			monster(V(160 - 2 * s, -396 + 4 * s, -378 + 5 * s), PI, k)
-			local lid = 0.22 * out3((s - 0.15) / 0.12) + 0.78 * out3((s - 0.7) / 0.14) - 0.22 * smooth((s - 1.65) / 0.2)
-			local to = smooth((s - 1.12) / 0.22)
-			A.Set({ eyes = clamp(lid, 0, 1), mouth = 0, dark = 0.5, look = Vector2.new(0.95, 0.3):Lerp(Vector2.new(-0.1, -0.35), to) })
-			fly(HUDDLE, s)
-			lampHold = 0.5 * clamp(lid, 0, 1)
-		end, {
-			{ 0.05, "RainLoop", { Volume = 0.4, FadeIn = 0.3 } }, { 0.15, "MonsterBreath", { Volume = 0.7 } }, { 0.7, "HitBraam", { Volume = 0.8, For = 2, FadeOut = 1.5 } }, { 0.7, { 0.5, 0.5 } }, { 0.7, function()
-				thunder(V(-190, 420, -420), V(-160, 0, -380), 7, 0.6, 0.6)
-			end }, { 0.76, function()
-				x.pose(FallPoses.horror, 0.16, out3)
-				x.wings("flare")
-				sweat(7)
-			end }, { 0.82, "BreathIn", { Volume = 0.6 } }, { 0.9, petCry(1, 0.3, 0.9) }, { 1.14, "WhooshLow", { Volume = 0.5, Pitch = 0.7 } }, { 1.6, "MonsterGrowl", { Volume = 0.7, Pitch = 0.8 } },
-			{ 1.25, "Heartbeat", { Volume = 0.8 } }, { 1.7, "Heartbeat", { Volume = 0.9 } },
-		})
-	end
-
-	-- his face in front of the player at stage z 0
-	local MOUTH = V(0, 66, -196)
-	-- the roar: a ring of cloud from round his mouth past the lens, `s` seconds old; the walls and the player thrown back
-	local function roarRing(s: number, count: number)
-		for i = 1, count do
-			local a = 2 * PI * (i + 0.4 * rnd(i)) / count
-			local d = clamp(s - 0.03 * rnd(i + 30), 0, 9)
-			local out = 64 + 185 * out3(d / 1.1) * span(i + 60, 0.75, 1.1) -- from round his mouth, never over it
-			S.Wad(if count < 22 and i > 9 then i + 16 else i, CFrame.new(MOUTH.X + cos(a) * out, MOUTH.Y + sin(a) * out * 0.62, MOUTH.Z + 330 * d * span(i + 90, 0.85, 1.15)) * CFrame.Angles(i + 5 * d, 2 * d, i), 6 + 52 * clamp(d / 0.8, 0, 1), if i % 3 == 0 then STORM else PALE)
-		end
-		S.Push(out3(s / 0.7))
-		me.P = V(0, 60 + 1.5 * sin(s * 9) * exp(-s * 2), 6 + 9 * out3(s / 0.5) + 3 * s)
-	end
-	local function voice(radius: number): () -> () -- a wave of it, out of his mouth at the lens
-		return function()
-			ring(MOUTH + V(0, 0, 14), radius, 0.9, CFrame.Angles(rad(90), 0, 0), look.bolt)
-		end
-	end
-	local function roarCues(at: number): { { any } }
-		return { { at, function()
-			S.Light("storm", 0.12)
-			S.Rift(1)
-			A.Set({ mouth = 1, fists = 1, clench = 1, dark = 0, eyes = 0.85, look = Vector2.new(0, -0.4) })
-			strike(0.8)
-			voice(170)()
-			x.pose("shield", 0.1, out3)
-			x.wings("ride")
-			S.Streaks(1.6)
-			F.Flail = 0.9
-			for i = 1, 3 do -- three waves of cloud out of his throat, the big lumps round the edge
-				for j = 1, 9 do
-					local a = 2 * PI * (j + 0.5 * i) / 9
-					B.Add("Boom", { v = MOUTH + V(20 * cos(a), 12 * sin(a), 6), vel = V(62 * cos(a), 40 * sin(a), 300), drag = 0.5, size = { 3, 15, 4 }, grow = 0.8, life = 1.1, tone = if (i + j) % 3 == 0 then DARK else CLOUD, wait = 0.24 * (i - 1), spin = 0.4 })
-				end
-			end
-		end }, { at + 0.2, voice(210) }, { at + 0.42, voice(250) }, { at, "MonsterRoar", { Volume = if quick then 1.5 else 1.35, For = 3, FadeOut = 1.5 } }, { at, "HitBoom", { Volume = 0.8, For = 2, FadeOut = 1.2 } }, { at + 0.04, { 2.4, 1.2 } },
-			{ at + 0.35, "WhooshBig", { Volume = 0.8 } }, { at + 0.3, "FeatherFlutter", { Volume = 0.6 } }, { at + 0.4, function()
-				x.pose("gustHit", 0.2, out3)
-				x.shed(9)
-			end }, { at + 0.85, function()
-				x.shed(5)
-				S.Streaks(0)
-			end } }
-	end
-	-- the flashes that show him: two bolts, left and right of him
-	local function lit(k: number, a: number, b: number)
-		strike(k)
-		S.Bolt(V(a, 520, -640), V(1.6 * a, -10, -430), 9)
-		S.Bolt(V(b, 520, -640), V(1.25 * b, -10, -430), 9)
-	end
-	-- 5. all of him, from under the player's feet: he comes up out of the sea in front of a rift of light, three flashes
-	-- the short cut: he roars in the same shot, then his hand comes down and takes the pets, it throws the player aside toward the lens
-	-- (against the breath it is his breath that takes them)
+	-- 3. all of him, from under the player's feet: he comes up out of the sea in front of a rift of light, a flash shows him, he roars; then
+	-- his hand comes down and takes the pets, it throws the player aside toward the lens (in the whole fight against the breath the pets
+	-- stay: there it is his breath that takes them)
 	local function giant(real: number)
-		local ROAR = if quick then 0.98 else 99
-		local SNATCH = if quick and fight ~= 2 then real - 0.78 else 99
+		local ROAR = if quick then 0.74 else 0.95
+		local LIT = 0.5 * ROAR
+		local SNATCH = if quick or fight ~= 2 then real - 0.78 else 99
+		local MOUTH = V(0, 66, -196)
+		local function voice(radius: number): () -> () -- a wave of it, out of his mouth at the lens
+			return function()
+				ring(MOUTH + V(0, 0, 14), radius, 0.9, CFrame.Angles(rad(90), 0, 0), look.bolt)
+			end
+		end
 		beat("giant", real, { Mm = { 23, 20 }, Hand = 0.3, Ease = "InOut",
-			Cam = if calm and quick then { V(21, 50, 47) } else { V(9, 55, 23), V(15, 51, 33), V(20, 51, 42) }, -- a still lens stands out of his way when he is thrown
-			Look = if quick then { V(0, 74, -200), V(0, 112, -240), V(0, 112, -240) } else { V(0, 74, -200), V(0, 128, -240), V(0, 150, -250) }, Grade = STEEL }, function()
+			Cam = if calm then { V(21, 50, 47) } else { V(9, 55, 23), V(15, 51, 33), V(20, 51, 42) }, -- a still lens stands out of his way when he is thrown
+			Look = { V(0, 74, -200), V(0, 112, -240), V(0, 112, -240) }, Grade = STEEL }, function()
+			heading = CFrame.identity
 			S.Layout("arena", 0)
 			S.Dark(9999)
 			S.Rain(1)
@@ -696,17 +574,24 @@ function M.New(x: Hands): any
 			F.Flail = 0.1
 			x.pose("sputter", 0.1)
 			x.wings("hover")
-			A.Set({ eyes = 1, mouth = 0, fists = 0.1, swing = 0, dark = 0.62, clench = 0, look = Vector2.new(0, -0.5) }) -- a dark shape until the last flash shows him
+			A.Set({ eyes = 1, mouth = 0, fists = 0.1, swing = 0, dark = 0.62, clench = 0, look = Vector2.new(0, -0.5) }) -- a dark shape until the flash shows him
 			x.gaze(function(): Vector3?
 				return SP * V(0, 60 + 80 * smooth((film.T - beats[film:Shot()].at) / real), -200)
 			end)
 		end, function(s, u, dt)
 			local r = s - ROAR
-			local up = out3(s / (if quick then ROAR else 0.9 * real))
+			local up = out3(s / ROAR)
 			spray(10, 16, V(0, 0, -238), s * 0.8, 11)
 			S.Rift(if r > 0 then 1 else 0.25 + 0.75 * smooth(s / (0.4 * real)))
 			if r > 0 then
-				roarRing(r, 14)
+				for i = 1, 14 do -- a ring of cloud from round his mouth past the lens, never over it
+					local a = 2 * PI * (i + 0.4 * rnd(i)) / 14
+					local d = math.max(r - 0.03 * rnd(i + 30), 0)
+					local out = 64 + 185 * out3(d / 1.1) * span(i + 60, 0.75, 1.1)
+					S.Wad(if i > 9 then i + 16 else i, CFrame.new(MOUTH.X + cos(a) * out, MOUTH.Y + sin(a) * out * 0.62, MOUTH.Z + 330 * d * span(i + 90, 0.85, 1.15)) * CFrame.Angles(i + 5 * d, 2 * d, i), 6 + 52 * clamp(d / 0.8, 0, 1), if i % 3 == 0 then STORM else PALE)
+				end
+				S.Push(out3(r / 0.7)) -- the walls and the player thrown back
+				me.P = V(0, 60 + 1.5 * sin(r * 9) * exp(-r * 2), 6 + 9 * out3(r / 0.5) + 3 * r)
 				me.R = lean(-14 * smooth(r / 0.3), rad(9) * sin(r * 7) * exp(-r * 1.5))
 				monster(V(0, -30, -300 + 34 * out3(r / 0.35)), PI, 20, rad(9) * out3(r / 0.3))
 			else
@@ -727,185 +612,61 @@ function M.New(x: Hands): any
 			end
 			me.P += V(15, -9, 13) * out3((d - 0.04) / 0.4)
 			me.R = lean(-10 - 50 * out3((d - 0.04) / 0.3), rad(-80) * smooth((d - 0.04) / 0.7))
-		end, if quick then roarCues(ROAR) else {})
-		more({ { 0.02, function()
-			strike(1)
-			S.Bolt(V(-330, 470, -560), V(-250, -10, -520), 8)
-		end }, { 0.02, "HitThunder1", { Volume = 0.9, For = 2, FadeOut = 1.5 } }, { 0.05, "RockDebris", { Volume = 0.6 } }, { 0.05, { 0.9, 0.7 * real } }, { 0.1, "WhooshBig", { Volume = 0.8, Pitch = 0.7 } } })
-		if quick then
-			more({ { 0, "BedStorm", { FadeIn = 0.2 } }, { 0, "CueDread" }, { 0.05, "RainLoop", { Volume = 0.4 } }, { 0.5, function()
+		end, {
+			{ 0.02, function()
+				strike(1)
+				S.Bolt(V(-330, 470, -560), V(-250, -10, -520), 8)
+			end }, { 0.02, "HitThunder1", { Volume = 0.9, For = 2, FadeOut = 1.5 } }, { 0.05, "RockDebris", { Volume = 0.6 } }, { 0.05, { 0.9, 0.7 * real } }, { 0.05, "RainLoop", { Volume = 0.4 } }, { 0.1, "WhooshBig", { Volume = 0.8, Pitch = 0.7 } }, { 0.2, "RiserShort", { Volume = 0.6, Land = ROAR - 0.2 } },
+			{ LIT, function() -- the flash that shows him: two bolts, left and right of him
 				A.Set({ dark = 0, mouth = 0.35, clench = 0.6 })
-				lit(1, -180, 230)
-			end }, { 0.5, "HitBraam", { Volume = 0.8, For = 2, FadeOut = 1.5 } }, { 0.52, "HitThunder2", { Volume = 1, For = 2, FadeOut = 1.5 } }, { 0.2, "RiserShort", { Volume = 0.6, Land = ROAR - 0.2 } },
-				{ 0.62, "Hush", { For = 0.6, To = 0.06 } }, { 0.62, "MonsterBreath", { Volume = 0.8, Over = true } }, { ROAR + 0.1, petCry(1, 0.4, 0.9) } })
-		else -- the breath he draws for the roar, everything else holds its own
-			more({ { 0.42 * real, function()
+				strike(1)
+				S.Bolt(V(-180, 520, -640), V(-288, -10, -430), 9)
+				S.Bolt(V(230, 520, -640), V(287, -10, -430), 9)
+			end }, { LIT, "HitBraam", { Volume = 0.8, For = 2, FadeOut = 1.5 } }, { LIT + 0.02, "HitThunder2", { Volume = 1, For = 2, FadeOut = 1.5 } }, { ROAR - 0.34, "Hush", { For = 0.6, To = 0.06 } }, { ROAR - 0.34, "MonsterBreath", { Volume = 0.8, Over = true } },
+			{ ROAR, function()
+				S.Light("storm", 0.12)
+				S.Rift(1)
+				A.Set({ mouth = 1, fists = 1, clench = 1, dark = 0, eyes = 0.85, look = Vector2.new(0, -0.4) })
 				strike(0.8)
-				S.Bolt(V(300, 480, -620), V(350, -10, -560), 8)
-			end }, { 0.42 * real, "HitThunder2", { Volume = 0.8, For = 2, FadeOut = 1.5 } }, { 0.3 * real, petCry(1, 0.3, 0.9) }, { 0.35 * real, "RiserShort", { Volume = 0.6, Land = 0.36 * real } }, { 0.71 * real, function()
-				A.Set({ dark = 0, mouth = 0.35 })
-				lit(1, -180, 230)
-			end }, { 0.71 * real, "HitBraam", { Volume = 1, Pitch = 0.92, For = 2, FadeOut = 1.5 } }, { 0.72 * real, "HitThunder1", { Volume = 0.9, Pitch = 0.9, For = 2, FadeOut = 1.5 } }, { 0.72 * real, "MonsterGrowl", { Volume = 0.8 } }, { 0.72 * real, { 0.9, 0.6 } },
-				{ real - 0.4, "Hush", { For = 0.7, To = 0.06 } }, { real - 0.35, "MonsterBreath", { Volume = 0.9, Over = true } } })
+				voice(170)()
+				x.pose("shield", 0.1, out3)
+				x.wings("ride")
+				S.Streaks(1.6)
+				F.Flail = 0.9
+				for i = 1, 3 do -- three waves of cloud out of his throat, the big lumps round the edge
+					for j = 1, 9 do
+						local a = 2 * PI * (j + 0.5 * i) / 9
+						B.Add("Boom", { v = MOUTH + V(20 * cos(a), 12 * sin(a), 6), vel = V(62 * cos(a), 40 * sin(a), 300), drag = 0.5, size = { 3, 15, 4 }, grow = 0.8, life = 1.1, tone = if (i + j) % 3 == 0 then DARK else CLOUD, wait = 0.24 * (i - 1), spin = 0.4 })
+					end
+				end
+			end }, { ROAR + 0.2, voice(210) }, { ROAR + 0.42, voice(250) }, { ROAR, "MonsterRoar", { Volume = 1.5, For = 3, FadeOut = 1.5 } }, { ROAR, "HitBoom", { Volume = 0.8, For = 2, FadeOut = 1.2 } }, { ROAR + 0.04, { 2.4, 1.2 } },
+			{ ROAR + 0.1, petCry(1, 0.4, 0.9) }, { ROAR + 0.35, "WhooshBig", { Volume = 0.8 } }, { ROAR + 0.3, "FeatherFlutter", { Volume = 0.6 } }, { ROAR + 0.36, function()
+				x.pose("gustHit", 0.2, out3)
+				x.shed(9)
+			end }, { ROAR + 0.85, function()
+				x.shed(5)
+				S.Streaks(0)
+			end },
+		})
+		if quick then
+			more({ { 0, "BedStorm", { FadeIn = 0.2 } }, { 0, "CueDread" } })
 		end
 		if SNATCH < 99 then
-			more({ { SNATCH - 0.1, "WhooshBig", { Volume = 0.9, Pitch = 0.8, Land = 0.3 } }, { SNATCH + 0.2, "HitBoom", { Volume = 0.9 } }, { SNATCH + 0.2, "Whack", { Volume = 0.6 } }, { SNATCH + 0.2, petCry(1, 0.6, 1.1) }, { SNATCH + 0.2, { 1.6, 0.4 } }, { SNATCH + 0.2, function()
+			more({ { SNATCH - 0.1, "WhooshBig", { Volume = 0.9, Pitch = 0.8, Land = 0.3 } }, { SNATCH + 0.2, "HitBoom", { Volume = 1.4 } }, { SNATCH + 0.2, "HitSub", { Volume = 1.2 } }, { SNATCH + 0.2, "Whack", { Volume = 1.5 } }, { SNATCH + 0.2, petCry(1, 0.6, 1.1) }, { SNATCH + 0.2, { 1.6, 0.4 } }, { SNATCH + 0.2, function()
 				x.pose("flail", 0.08, out3)
 				x.wings("ride")
 				gust(V(0, 62, 14), V(0, 0, 10), 40, 10, 4, 0.6)
 			end } })
-		elseif quick then
+		else
 			more({ { real - 0.4, "Hush", { For = 0.6, To = 0.06 } }, { real - 0.35, "MonsterBreath", { Volume = 0.9, Over = true } } })
 		end
-	end
-
-	-- 6. the roar, from before his mouth: it blows the sea, the walls and the pets away
-	local function roar(real: number)
-		beat("roar", real, { Mm = { 26, 22 }, Hand = 0.8, Cam = { V(8, 57, 25), V(11, 59, 38) }, Look = { V(0, 84, -200), V(0, 92, -200) } }, function()
-			S.Wads0()
-		end, function(s, u, dt)
-			roarRing(s, 22)
-			me.R = lean(-14 * smooth(s / 0.3) + 6 * u, rad(9) * sin(s * 7) * exp(-s * 1.5))
-			monster(V(0, -30, -300 + 34 * out3(s / 0.35)), PI, BIG + 1, rad(9) * out3(s / 0.3))
-			for i = 1, n do -- the pets tumble back past the player
-				pet(i, me.P + HUDDLE[i]:Lerp(BLOWN[i], out3(s / 0.9)), CFrame.Angles(2.2 * s * PI * (if i == 2 then -1 else 1), 0, 1.4 * s))
-			end
-		end, roarCues(0))
-	end
-
-	-- 7. his hand comes in from the edge of the picture and shuts round the three of them. One looks out between its fingers: the player
-	-- throws himself after it, has it by a paw and is dragged along
-	local OUT = V(2.5, -7.5, 11) -- where the first one hangs out of the fist
-	local function steal(real: number)
-		local SHUT, HELD, k = 0.46, 0.78, 5
-		local C = V(0, 62, -13)
-		local function hollow(s: number): Vector3
-			if s < SHUT then
-				return C + V(0, 26, -120) * (1 - out3(s / 0.36))
-			end
-			local d = math.max(s - HELD, 0)
-			return C + V(0, 3 * smooth(d / 0.5), 3 * smooth((s - SHUT) / 0.12) * (1 - smooth(d / 0.2)) - 58 * d * smooth(d / 0.25))
-		end
-		local function along(v: Vector3): () -> Vector3 -- the lens runs beside him
-			return function(): Vector3
-				return SP * (v + V(0, 0, math.min(me.P.Z + 9, 0)))
-			end
-		end
-		beat("steal", real, { Mm = { 28, 30 }, Hand = 0.6, Blend = 0.2, Cam = { along(V(-30, 57, 14)), along(V(-25, 56, 10)) }, Look = { along(V(0, 62, -9)), along(V(0, 60, -13)) }, Grade = { Tint = WHITE, Contrast = 0.07, Saturation = 0.06, In = 0.05 } }, function()
-			S.Wads0()
-			S.Push(0)
-			S.Light("storm", 0)
-			A.Set({ mouth = 0, clench = 0, fists = 0 })
-			monster(V(-90, -60, -330), PI, BIG)
-			x.pose(FallPoses.horror, 0.1, out3)
-			x.wings("hover")
-			F.Flail = 0.15
-			x.gaze(function(): Vector3?
-				return if petOf[1] then SP * petOf[1].at.Position else nil
-			end)
-		end, function(s, u, dt)
-			local v = hollow(s)
-			local shut = smooth((s - 0.3) / (SHUT - 0.3))
-			hand(1, CFrame.new(v) * CLAW * CFrame.new(V(0, -5.2, 2.6) * k), k, 0.08 + 0.6 * shut, shut, 0.7 - 0.5 * shut)
-			for i = 1, n do
-				local a = V(({ -1.5, 5, -6 })[i], ({ -2.5, -2.5, 3 })[i], ({ 5, 0, 0 })[i])
-				pet(i, (if s < SHUT then C else v) + (if i == 1 then a:Lerp(OUT, shut) else a * (1 - 0.35 * shut)), CFrame.Angles((if i == 1 then 0.5 * shut else 0) + 0.3 * sin(s * 14 + i), PI * shut, 0.3 * sin(s * 17 + 2 * i)))
-				if i > 1 and s > SHUT then
-					grip(i, v + a * 0.65, s, 0.35 + 0.3 * smooth((s - SHUT) / 0.6), 5.5)
-				end
-			end
-			-- his right hand at its paw: he hangs behind it
-			local go = out3((s - SHUT) / (HELD - SHUT))
-			me.P = V(0, 60.5, 5):Lerp(v + OUT + V(0.6, -1.4, 5.6), go)
-			me.R = lean(4 + 72 * go, rad(6) * sin(s * 12) * go)
-		end, {
-			{ 0, "WhipPan", { Volume = 0.7 } }, { 0, "WhooshBig", { Volume = 0.8, Pitch = 0.8, Land = SHUT } }, { 0.1, petCry(0, 0.5, 1) }, { SHUT, "HitBoom", { Volume = 1.4 } }, { SHUT, "HitSub", { Volume = 1.2 } }, { SHUT, "Whack", { Volume = 1.5 } }, { SHUT, { 1.6, 0.4 } }, { SHUT, function()
-				gust(C + V(0, 4, 0), Vector3.zero, 46, 12, 5, 0.7)
-				x.pose(FallPoses.lunge, 0.18, out3)
-				x.wings("flare")
-				F.Flail = 0.2
-			end }, { SHUT + 0.05, petCry(1, 0.6, 1.1) }, { SHUT + 0.05, "WingSlam", { Volume = 0.7 } }, { HELD, "Whack", { Volume = 0.35, Pitch = 1.4 } }, { HELD, { 0.6, 0.25 } }, { HELD + 0.05, "WhooshBig", { Volume = 0.7, Pitch = 0.9 } }, { HELD + 0.15, function()
-				sweat(6)
-				x.shed(4)
-			end },
-		})
-	end
-
-	-- 8. slow, close: his fingers at its paw, the fist behind it. They slide, the last one gives way, and it is gone from an open hand
-	local PAWS = { "LegFR", "ShinFR", "LegFL", "ShinFL", "ArmR", "ArmL", "LegR", "LegL", "WingR", "FinR", "Head" } -- the front paw first
-	local function pawOf(m: Model): BasePart?
-		for _, name in PAWS do
-			local p = m:FindFirstChild(name, true)
-			if p and p:IsA("BasePart") then
-				return p
-			end
-		end
-		return m.PrimaryPart
-	end
-	local function slip(real: number)
-		local PACE = 3.3
-		local len = real / PACE
-		local GIVE = 0.62 * len
-		local MARK = V(0, 64, -60) -- where his hand is
-		local held, paw, frames = V(1, 3, 0), V(0.5, -1, -1.5), 0 -- his hand on his body, its paw on its body: the first frames measure them
-		beat("slip", real, { Pace = PACE, Mm = { 42, 47 }, Hand = 0.25, Soft = 0.6, Ease = "InOut", Cam = if calm then { MARK + V(-13, 5.5, 2.4) } else { MARK + V(8, 9.4, 11.5), MARK + V(6.6, 7.8, 9.6) }, Look = { MARK + V(0.4, 1.4, -1.2), MARK + V(0.5, 1.5, -1.8) }, -- down past his shoulder: the pet's face, the fist round it (still: from the side)
-			Grade = { Tint = WHITE:Lerp(PALE, 0.12), Contrast = 0.1, Saturation = -0.12, In = 0.05 } }, function()
-			S.Light("still", 0)
-			S.Wads0()
-			x.wings("ride") -- folded: open they would hide his hand
-			F.Flail = 0
-			frames = 0
-			lampHold = 0.35
-			lamp.CFrame = SP * CFrame.new(MARK + V(6, 6, 4))
-			for i = 2, n do -- deep in the fist now
-				pet(i, AWAY.Position)
-			end
-			x.gaze(function(): Vector3?
-				return if petOf[1] then SP * petOf[1].at.Position else nil
-			end)
-		end, function(s, u, dt)
-			local e = math.max(s - GIVE, 0)
-			frames += 1
-			me.R = lean(74, rad(5))
-			if frames < 8 then
-				held = me.R:Inverse() * (handAt("Right") - me.P)
-			end
-			local at = MARK + V(0.05 * sin(60 * s), 0.05 * sin(47 * s) - 2 * e, 7 * e)
-			me.P = at - me.R * held
-			local r = CFrame.Angles(0, PI - 0.25, 0) * CFrame.Angles(rad(50) - 1.2 * e, 0, 0.06 * sin(50 * s)) -- reared up, its paws to his hand
-			local p = petOf[1]
-			if p then
-				local part = pawOf(p.m)
-				if part and frames < 8 then
-					paw = p.at:PointToObjectSpace(SP:PointToObjectSpace(part.Position))
-				end
-				pet(1, MARK + V(0, 0.15, -0.2 - 0.75 * smooth(s / GIVE)) + V(0, 1.5, -11) * e + V(0, 26, -300) * e * e - r * paw, r)
-				local v = p.at.Position - V(0.5, OUT.Y + 1, OUT.Z - 1.5)
-				hand(1, CFrame.new(v) * CLAW * CFrame.new(V(0, -5.2, 2.6) * 5), 5, 0.68, 1, 0.2)
-			end
-			monster(V(-90, -60, -330), PI, BIG)
-			-- cloud behind them in three depths, sliding by; lightning glows in it without a sound
-			for i, q in { { -46, -22, -50, 34, 3, 0.1 }, { -30, 8, -62, 26, 3, 0.28 }, { -84, 14, -62, 56, 4, 0.2 }, { -60, -46, -26, 44, 4, 0.36 }, { -112, -24, -110, 84, 5, 0.16 }, { -10, 34, -90, 50, 3, 0.4 } } do
-				local glow = if calm then 0.35 else math.max(0, 1 - math.abs(s - q[6]) / 0.08)
-				S.Puff(i, CFrame.new(MARK + V(q[1], q[2], q[3] + q[5] * 2 * u)) * CFrame.Angles(0, 2 * i + 0.25 * u, 0), q[4], STORM:Lerp(PALE, 0.35):Lerp(look.bolt, 0.8 * glow))
-			end
-		end, {
-			{ 0, "TimeStop", { Volume = 0.7 } }, { 0, "Hush", { For = len, To = 0.04 } }, { 0.05, "Heartbeat", { Volume = 1 } }, { 0.25, "Heartbeat", { Volume = 1 } }, { 0.12, function()
-				sweat(5)
-			end }, { GIVE, petCry(2, 0.6, 1.2) }, { GIVE, function()
-				sweat(5)
-			end }, { len - 0.02, "TimeResume", { Volume = 0.8 } }, { len - 0.02, "WhooshFast", { Volume = 0.9, Pitch = 0.75 } },
-		})
 	end
 
 	-- the fall ===================================================================================================================
 	-- the way down onto the section's plain, in the plain's own space: r = 1 high in the storm, 0 = where each one lands
 	local WAY = { [0] = V(300, 400, 40), V(352, 462, 72), V(270, 480, -20), V(372, 392, 10) }
 	local DOWN = -WAY[0].Unit
-	local ACROSS = DOWN:Cross(UP).Unit
-	local OVER = ACROSS:Cross(DOWN)
 	local TOP = 2.4 -- the plain's ground over the crater's floor (WakeSets)
-	local DECK = 300 -- how high the storm hangs over the plain (FallStage)
 	local DIRT: { Color3 } = { site.Cover[1]:Lerp(WHITE, 0.14), site.Cover[2] }
 	local function way(i: number, r: number): Vector3
 		return (if i == 0 then site.Player else site.Clouds[i]) + V(0, 2.5, 0) + WAY[i] * r
@@ -930,7 +691,8 @@ function M.New(x: Hands): any
 		end
 	end
 
-	-- 13. on his back, away from the lens and what he reaches for; the clouds that hold his pets fall round him, the fire begins
+	-- 4. on his back, away from the lens and what he reaches for; the clouds that hold his pets fall round him, the fire begins
+	local DROP = 0.95 -- how long the next picture is: the riser's top is the crash
 	local function fall(real: number)
 		local speed = if calm then 40 else 150
 		local dice, owed = Random.new(9), 0
@@ -982,13 +744,13 @@ function M.New(x: Hands): any
 				cloud(i, me.P + V(cos(a) * 12, -6 - 5 * i + 1.5 * sin(3 * s + i), sin(a) * 12), CFrame.Angles(2 * s + i, 3 * s, s))
 			end
 		end, {
-			{ 0, "FallWind", { Volume = 0.6, Pitch = 1.1 } }, { 0, "ClothRush", { Volume = 0.6 } }, { 0.05, "WhooshLow", { Volume = 0.6 } }, { 0.45, "WhooshFast", { Volume = 0.45 } }, { 0.85, "WhooshFast", { Volume = 0.45, Pitch = 1.1 } }, { 0.5 * real, "FireWings", { Volume = 0.6 } },
+			{ 0, "FallWind", { Volume = 0.6, Pitch = 1.1 } }, { 0, "ClothRush", { Volume = 0.6 } }, { 0.05, "WhooshLow", { Volume = 0.6 } }, { 0.2, "RiserShort", { Volume = 0.6, Land = real - 0.2 + DROP } }, { 0.4, "WhooshFast", { Volume = 0.45 } }, { 0.5 * real, "FireWings", { Volume = 0.7 } }, { 0.75, "WhooshFast", { Volume = 0.45, Pitch = 1.1 } },
 		})
 	end
 
 	-- the storm leaving over the plain's horizon: he looks back at what he has done, then turns away
 	local LEAVE = V(-44, -50, -470) -- just past the plain's edge: farther out the haze takes his colour
-	local LOOKS_BACK: number = if x.full then 7.9 else 5.2 -- seconds from the first picture of the plain
+	local LOOKS_BACK: number = if quick then 1.95 else 3 -- seconds from the first picture of the plain
 	local leaving = 0
 	local function goAway(dt: number)
 		leaving += dt
@@ -1037,118 +799,11 @@ function M.New(x: Hands): any
 		end
 	end
 	local DAY = { Tint = WHITE, Contrast = 0.05, Saturation = 0.06, In = 0.05 }
-	-- 14. under the storm's belly: it glows, they burst through it one after the other and come down past the lens, which turns after them
-	local function pierce(real: number)
-		local t0 = T0
-		local IN = { [0] = 0.5, 0.16, 0.66, 0.9 } -- when each one comes through
-		local SPEED = 0.4 -- of the way in a second
-		local function r(i: number, s: number): number
-			return (DECK - 2.5) / WAY[i].Y - SPEED * (s - IN[i])
-		end
-		local EYE = way(0, 0.43) + ACROSS * 21 - OVER * 7
-		local HOLE = way(0, r(0, IN[0]))
-		local hot = Meteors.SPARK.hot
-		local HEAT = { hot = { hot[4], hot[3], hot[2] }, glow = 1 }
-		beat("pierce", real, { Mm = { 22, 26 }, Hand = 0.6, Roll = { -8, 5 }, Cam = { ground(EYE + V(-3, -6, 4)), ground(EYE) }, Look = function(): Vector3
-			local d = clock(t0)
-			return SP * ground(HOLE:Lerp(way(0, r(0, math.max(d, IN[0]) + 0.02)), smooth((d - IN[0] - 0.1) / 0.35)))
-		end, Grade = DAY }, function()
-			burning()
-			blaze.CFrame = SP * CFrame.new(ground(HOLE + V(0, -14, 0)))
-			for j = 1, 12 do -- the storm's belly swells there and glows through its cracks, hotter and hotter: for a moment there was nothing to see (2026-12-23)
-				local a, far = 2 * PI * j / 6, if j > 6 then 21 else 9
-				B.Add("Boom", { v = ground(HOLE + V(far * cos(a), 6, far * sin(a))), vel = DOWN * (if j > 6 then 26 else 34), size = { 2, span(j, 7, 10), 0.1 }, grow = 0.92, life = IN[0] + 0.1, tone = if j > 6 then DARK else HEAT, spin = 0.05 })
-			end
-		end, function(s, u, dt)
-			goAway(dt)
-			if s < IN[0] then -- fire behind the cloud before they come
-				blazeLight.Brightness = 1 + 2.2 * smooth(s / IN[0]) + 0.6 * sin(31 * s)
-			end
-			for i = 0, n do
-				local at = blaze.CFrame
-				meteor(i, way(i, r(i, s)), -WAY[i].Unit, s)
-				if s < IN[0] then
-					blaze.CFrame = at
-				end
-			end
-			shower(r(0, s))
-			-- the huge one goes by the lens itself
-			local b = (s - 0.72) / 0.62
-			fire.Big(if b > 0 and b < 1.5 and not calm then ground(EYE - ACROSS * 24 + OVER * 9 + DOWN * (-190 + 250 * b)) else AWAY.Position, 1.1)
-		end, (function()
-			local list: { { any } } = { { 0, "WhooshBig", { Volume = 0.8 } }, { 0, { 0.7, 0.5 } }, { 0.95, "WhooshBy", { Volume = 0.9, Pitch = 0.6 } }, { IN[0] + 0.62, "WhooshBy", { Volume = 1, Pitch = 1 } }, { IN[0], "FireWings", { Volume = 0.8 } }, { 1.12, { 1.4, 0.4 } } }
-			for i = 0, n do
-				table.insert(list, { IN[i], "HitBoom", { Volume = if i == 0 then 0.9 else 0.5, Pitch = 1.15 - 0.08 * i } })
-				table.insert(list, { IN[i], { if i == 0 then 1.4 else 0.7, 0.35 } })
-				table.insert(list, { IN[i], function() -- the hole: light through it, the storm's own blocks torn out of its edge
-					local v = ground(way(i, r(i, IN[i])))
-					B.Star(v, if i == 0 then 70 else 46, 0.32)
-					for j = 1, 11 do
-						local a = 2 * PI * j / 11
-						B.Add("Boom", { v = v + V(10 * cos(a), 0, 10 * sin(a)), vel = V(46 * cos(a), -26 - 20 * rnd(j), 46 * sin(a)) + DOWN * 30, drag = 1.5, fall = 26, size = { 3, span(j, 5, 8), 0.1 }, life = span(j + 3, 0.8, 1.3), tone = if j % 3 == 0 then CLOUD elseif j % 3 == 1 then DARK elseif i == 0 then Meteors.FIRE else Meteors.VIOLET.fire, spin = 0.3 })
-					end
-				end })
-			end
-			return list
-		end)())
-	end
-
-	-- 15. with him: from ahead at his face behind his arms, the storm going up and away; then round him to his back, the ground coming
-	local BEHIND_HIM = { V(17, 27, 13), V(-12, 32, -30), V(38, 16, -16) }
-	local AHEAD = { DOWN * 52 + OVER * 10 - ACROSS * 8, DOWN * 34 + OVER * 8 + ACROSS * 22, DOWN * 30 - OVER * 10 + ACROSS * 14 } -- the clouds overtake him and dive on ahead, over the place they will hit
-	local function chase(real: number)
-		local FROM, TO = 0.7, 0.13
-		local t0 = T0
-		local function seat(a: number, b: number, c: number): () -> Vector3 -- along his way, over it, across it
-			return function(): Vector3
-				return SP * (me.P + DOWN * a + OVER * b + ACROSS * c)
-			end
-		end
-		beat("chase", real, { Mm = { 34, 22 }, Hand = 0.85, Roll = { 10, -9 }, Ease = "InOut", Cam = { seat(10.5, -5.5, 3), seat(9, -4, 10), seat(-2, 5, 16), seat(-13, 9.5, 5) }, Look = function(): Vector3
-			return SP * (me.P + OVER * 0.6 + DOWN * (if calm then 3 else 15 * smooth((clock(t0) / real - 0.6) / 0.4)))
-		end, Grade = DAY }, function()
-			if quick then
-				burning()
-			end
-			fire.Cut()
-			fire.Big(AWAY.Position, 1)
-			S.Wads0()
-			F.Flail = 1
-			F.Wind = 190
-		end, function(s, u, dt)
-			goAway(dt)
-			local r = FROM + (TO - FROM) * u
-			meteor(0, way(0, r), DOWN, s)
-			local k = smooth((u - 0.2) / 0.6)
-			for i = 1, n do
-				local w = V(sin(s * 3 + i * 2), sin(s * 4 + i), cos(s * 3.4 + i)) * (if calm then 0 else 1.6)
-				meteor(i, way(0, r) + (BEHIND_HIM[i] or BEHIND_HIM[1]):Lerp(AHEAD[i] or AHEAD[1], k) + w, DOWN, s)
-			end
-			shower(r)
-			blazeLight.Brightness = 1.2
-		end, {
-			{ 0, "DiveWhoosh", { Volume = 0.8 } }, { 0.05, "ClothRush", { Volume = 0.6 } }, { 0.5 * real, "WhooshFast", { Volume = 0.7, Pitch = 0.75 } }, { 0.8 * real, "WhooshLow", { Volume = 0.6, Pitch = 1.2 } },
-			{ 0.3, "RiserShort", { Volume = 0.6, Land = real - 0.3 + (if quick then 1 else 1.3) } }, { 0.1, { 0.5, 1.2 } }, { 0.36 * real, function() -- one look past his arms at what is coming
-				x.pose(FallPoses.horror, 0.2)
-			end }, { 0.36 * real + 0.4, function()
-				x.pose(FallPoses.brace, 0.12, out3)
-			end },
-		})
-	end
-
-	-- 16. from the ground: the clouds hit first, one after another, nearer and nearer; he comes last (the cut)
+	-- 5. from the ground, on fire out of the storm: the clouds hit first, one after another, nearer and nearer; he comes last (the cut)
 	local function strikes(real: number)
 		local HIT = { [0] = real + 0.01, 0.34 * real, 0.56 * real, 0.76 * real }
 		local SPEED = 0.42
-		beat("ground", real, { Mm = { 26, 24 }, Hand = 0.8, Roll = { 4, -2 }, Ease = "In", Cam = { ground(V(-52, 7, 58)), ground(V(-50, 8, 53)) }, Look = { ground(V(48, 58, 6)), ground(V(26, 34, 4)), ground(V(4, 17, 2)) } }, function()
-			fire.Cut()
-			B.Cut(true)
-			S.Wads0()
-			F.Wind = 0
-			if env.stage then
-				env.stage.Ground() -- its lines of rushing air stand still without wind
-			end
-		end, function(s, u, dt)
+		beat("ground", real, { Mm = { 26, 24 }, Hand = 0.8, Roll = { 4, -2 }, Ease = "In", Cam = { ground(V(-52, 7, 58)), ground(V(-50, 8, 53)) }, Look = { ground(V(48, 58, 6)), ground(V(26, 34, 4)), ground(V(4, 17, 2)) }, Grade = DAY }, burning, function(s, u, dt)
 			goAway(dt)
 			for i = 0, n do
 				local d = s - HIT[i]
@@ -1176,7 +831,7 @@ function M.New(x: Hands): any
 	end
 
 	-- the crash ==================================================================================================================
-	-- 17. his own: white, then every layer of it, then slow
+	-- 6. his own: white, then every layer of it, then slow
 	local MIDDLE = V(2, TOP, 3) -- of the crater
 	local DUST: Color3 = RGB(236, 226, 205):Lerp(site.Cover[2], 0.15)
 	-- what still burns round the crater when the dust has gone; out before the pick
@@ -1252,14 +907,16 @@ function M.New(x: Hands): any
 		})
 	end
 
-	-- 18. the quiet: down over the crater to him. A fist in the ground, his back going up and down; he looks after the storm, reaches,
-	-- lets the arm sink, sees the clouds and stands up. This shot's last picture is the pick's
+	-- 7. the quiet: down over the crater to him. A fist in the ground, his back going up and down; he looks after the storm, reaches
+	-- (the short cut leaves that out), lets the arm sink, sees the clouds and stands up. This shot's last picture is the pick's
 	local function after(real: number)
 		local mid = (site.Clouds[1] + site.Clouds[2] + site.Clouds[3]) / 3 + V(0, 2, 0)
 		local last = 12 / math.tan(rad(site.Fov) / 2)
-		beat("after", real, { Mm = { if calm then last else 24, last }, Hand = 0, Ease = if quick then "InOut" else "Move", -- calm: the pick's own view from the start, for his wings hid the clouds in it (2026-12-23)
-			Cam = if calm then { ground(site.Pick) } elseif quick then { ground(V(-24, 26, 52)), ground(V(-6, 9, 28)), ground(site.Pick) } else { ground(V(-26, 19, 38)), ground(V(-15, 10.5, 22)), ground(V(-9.5, 5, 18.5)), ground(site.Pick) },
-			Look = if calm then { ground(site.PickAim) } elseif quick then { ground(V(-12, 14, -120)), ground(V(-4, 5, -20)), ground(site.PickAim) } else { ground(V(-3, 4, 0)), ground(V(-3, 3, 6)), ground(V(-2, 3.4, 4)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
+		local RISE = real - 0.75
+		local KNEEL = RISE - 0.3
+		beat("after", real, { Mm = { if calm then last else 24, last }, Hand = 0, Ease = "InOut", -- calm: the pick's own view from the start, for his wings hid the clouds in it (2026-12-23)
+			Cam = if calm then { ground(site.Pick) } else { ground(V(-24, 26, 52)), ground(V(-6, 9, 28)), ground(site.Pick) },
+			Look = if calm then { ground(site.PickAim) } else { ground(V(-12, 14, -120)), ground(V(-4, 5, -20)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
 			smokes = true
 			WakeSets.Crater(true)
 			S.Wads0()
@@ -1283,63 +940,58 @@ function M.New(x: Hands): any
 				end
 			end
 		end, {
-			{ if quick then 0.25 else 0.6, "CueAftermath" }, { if quick then 0.4 else 1, "HitThunder2", { Volume = 0.22, Pitch = 0.8 } }, { if quick then 0.4 else 1, function()
+			{ 0.25, "CueAftermath" }, { 0.4, "HitThunder2", { Volume = 0.22, Pitch = 0.8 } }, { 0.4, function()
 				S.Bolt(ground(V(-150, 300, -600)), ground(V(-120, 0, -600)), 5)
-			end }, { real * 0.2, function()
-				x.pose(FallPoses.skyReach, 0.3, smooth)
-			end }, { real * 0.46, function()
+			end }, { KNEEL, function()
 				x.gaze(function(): Vector3?
 					return x.set * mid
 				end)
 				x.pose("kneel", 0.3, smooth)
-			end }, { real * 0.6, function()
+			end }, { RISE, function()
 				x.pose(FallPoses.resolve, 0.5, smooth)
 				x.wings("idle")
 				x.face(mid, 0.5)
-			end }, { real * 0.6, "ClothRush", { Volume = 0.25 } }, { real * 0.75, "CloudCrackle", { Volume = 0.35 } },
+			end }, { RISE, "ClothRush", { Volume = 0.25 } }, { RISE + 0.2, "CloudCrackle", { Volume = 0.35 } },
 		})
+		if not quick then
+			more({ { 0.35, function()
+				x.pose(FallPoses.skyReach, 0.3, smooth)
+			end } })
+		end
 	end
 
 	-- the cut --------------------------------------------------------------------------------------------------------------------
 	local slow: { any }? = nil
 	if opening ~= 1 then
 		FallOpenings.Add(K, opening, quick)
-	elseif x.full then
-		crane(2.8)
-		side(2.1)
-		shadow(2.3)
-		eye(2.1)
-		giant(2.6)
-		roar(1.4)
-		steal(1.2)
-		slip(1.6)
+	elseif quick then
+		giant(1.9)
 	else
-		giant(2.9)
+		crane(1.8)
+		shadow(1.7)
+		giant(2.4)
 	end
 	local fightFrom = #beats
-	FallFights.Add(K, fight, quick) -- 9 s, quick 3.3 s
+	FallFights.Add(K, fight, quick)
 	local endsAt = T0
 	if ending ~= 1 then
-		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, goAway = goAway, toPlain = toPlain, burning = burning, meteor = meteor, shower = shower,
-			way = way, WAY = WAY, DOWN = DOWN, TOP = TOP, DECK = DECK, MIDDLE = MIDDLE, DAY = DAY, DIRT = DIRT, DUST = DUST, embers = embers, smoulder = smoulder, crash = crash, smoke = function(on: boolean)
+		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, goAway = goAway, burning = burning,
+			TOP = TOP, MIDDLE = MIDDLE, DAY = DAY, DIRT = DIRT, DUST = DUST, embers = embers, smoulder = smoulder, crash = crash, smoke = function(on: boolean)
 				smokes = on
 			end, looksBack = function(seconds: number)
 				LOOKS_BACK = seconds
 			end }, ending, quick)
-	elseif x.full then
-		fall(1.4)
-		pierce(1.8)
-		chase(2.1)
-		strikes(1.3)
-		slow = { { At = T0 + 0.14, Speed = 0.24, For = 0.9, In = 0.05, Out = 0.25 } }
-		impact(2.2)
-		after(3)
+	elseif quick then
+		strikes(0.8)
+		slow = { { At = T0 + 0.14, Speed = 0.24, For = 0.25, In = 0.05, Out = 0.2 } }
+		impact(0.8)
+		after(1.3)
 	else
-		chase(1.5)
-		strikes(1)
-		slow = { { At = T0 + 0.14, Speed = 0.24, For = 0.5, In = 0.05, Out = 0.2 } }
-		impact(1.5)
-		after(2.1)
+		fall(1.1)
+		strikes(DROP)
+		slow = { { At = T0 + 0.14, Speed = 0.24, For = 0.5, In = 0.05, Out = 0.25 } }
+		impact(1.15)
+		after(1.9)
 	end
 	film = Film.new({ Space = SP, Length = T0, Calm = calm, Shots = shots, Slow = slow, Cues = cues, Sfx = sfx, Shake = x.shake })
 	F.Film, F.Length = film, T0

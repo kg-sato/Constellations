@@ -145,18 +145,18 @@ function OfflineScreen.Build(body, _args, api)
 	local tiles, looks = {}, Kit.bag() -- what the drawn offer stands on
 	local shown, drawn, turn = {}, nil, 0
 
-	-- how long it was: a clock and the time, in the middle
+	-- how long it was: the sleeping moon and the time, in the middle
 	local rowH = if phone then 0.13 else 0.1
 	local away = Kit.box(body, "Away", { 0.5, rowH / 2, 1, rowH })
-	local clock = icon(away, "icon_timer", { Name = "Clock", ZIndex = away.ZIndex + 1 })
+	local moon = icon(away, "icon_afk", { Name = "Moon", ZIndex = away.ZIndex + 1 })
 	local time = lit(away, { Name = "Time", XAlign = Enum.TextXAlignment.Left, ZIndex = away.ZIndex + 1, Stroke = 0.13 })
 	local function setAway(secs)
 		local text = "Away for " .. UITheme.fmtDuration(secs) .. (if secs >= R.CapSeconds then string.format(" (max %dh)", R.CapSeconds // 3600) else "")
 		local h = rowH * H
 		local words = UITheme.wide(text, 0.86 * h)
-		local left = (W - 1.25 * h - words) / 2
-		Kit.place(clock, (left + h / 2) / W, 0.5, h / W, 1)
-		Kit.place(time, (left + 1.25 * h + 0.52 * words) / W, 0.5, 1.04 * words / W, 0.86)
+		local left = (W - 1.7 * h - words) / 2
+		Kit.place(moon, (left + 0.75 * h) / W, 0.5, 1.5 * h / W, 1.5)
+		Kit.place(time, (left + 1.7 * h + 0.52 * words) / W, 0.5, 1.04 * words / W, 0.86)
 		time.Text = text
 	end
 
@@ -623,7 +623,7 @@ end
 -- the pictures only this window needs, so that it does not open on a bare panel
 local function preload()
 	local list = {}
-	for _, name in { "tree_sky", "ui_cloud_bank", "cover_mid", "cover_c", "tree_nodes", "icon_timer", "icon_cash_fan", "icon_cash_stacks", "icon_cash_heap", "icon_cash_hoard", "rew_bill", "rew_coin" } do
+	for _, name in { "tree_sky", "ui_cloud_bank", "cover_mid", "cover_c", "tree_nodes", "icon_afk", "icon_cash_fan", "icon_cash_stacks", "icon_cash_heap", "icon_cash_hoard", "rew_bill", "rew_coin" } do
 		local im = Instance.new("ImageLabel") -- (an id alone answers Failure)
 		im.Image = UITheme.asset(name) or ""
 		table.insert(list, im)

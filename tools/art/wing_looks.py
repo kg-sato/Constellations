@@ -1,6 +1,6 @@
-"""The eight looks of the Sky Tree's background wings (owner, 2026-12-21: "I meant it more as if the skill tree upgrades also
-upgraded the background wings"): one 1024 px sheet a look, drawn by src/client/UI/SkyTreeWings.luau, whose LOOKS, cells, arm and
-maths are read here through the Luau command line, so nothing is kept equal by hand. Same relief as wing_tree.py.
+"""The eight looks of the wings that open behind the hub's tree in the film of walking up to it (src/client/Cine/TreeFilm.luau): one
+1024 px sheet a look, drawn by src/client/UI/SkyTreeWings.luau, whose LOOKS, cells, arm and maths are read here through the Luau
+command line, so nothing is kept equal by hand. Same relief as wing_tree.py.
 
     python tools/art/wing_looks.py [1 .. 8]        (default: all looks)
 

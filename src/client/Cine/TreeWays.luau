@@ -1,6 +1,6 @@
 --!nocheck
 -- Cine/TreeWays (2026-12-24, docs/FILM_VARIETY.md section 10): two more ways the Sky Tree greets a hero who walks up to it again. They
--- take turns with the short FILM.Arrive of Cine/TreeFilm (the night, the giant wings), which asks for them and hands over its tools:
+-- take turns with the short one of Cine/TreeFilm itself (the night, the giant wings), which asks for them and hands over its tools:
 --   2   the tree teases, one picture by day: a bough comes down behind his back and taps his shoulder; he turns round, nobody there; the
 --       other one taps the other shoulder; he gives up: who was that? Over his head each leaf hand points at the other one
 --   3   a leaf like a feather rocks down and stands on his nose, big in the picture; he draws breath and blows it up again, the lens flies
@@ -194,7 +194,7 @@ end
 TreeWays[2] = function(f, K)
 	local E, O = K.E, K.O
 	local T = { A1 = 0.32, A2 = 0.46, B1 = 0.98, B2 = 1.12, Who = 1.46, End = 2.1 }
-	local cues, sfx, act = K.Cueing(f)
+	local cues, sfx, act = K.Cueing()
 	local spot, lens = V(-2.9, DECK + f.Stand, 0.3), V(1, 3.2, -7.6)
 	local M, heart = mover(), K.Traveller(K.GOLD)
 	local left, right = arm(K, M, f.Colors.Pets), arm(K, M, f.Colors.Pens)
@@ -252,7 +252,7 @@ local TUFTS = { { V(5.3, 8, 5.7), 1.35, "Pens" }, { V(3.05, 10.8, 5.75), 1.2, "P
 TreeWays[3] = function(f, K)
 	local R, E, rnd = K.R, K.E, K.rnd
 	local T = { Land = 0.42, In = 0.54, Puff = 0.84, Wide = 1, Crown = 1.14, End = 2.1 }
-	local cues, sfx, act, burst = K.Cueing(f)
+	local cues, sfx, act, burst = K.Cueing()
 	local spot = V(-3.2, DECK + f.Stand, 0.7)
 	local M, heart = mover(), K.Traveller(K.GOLD)
 	local out = { Length = T.End, Cues = cues, Wings = { { 0, "ride" } }, Hide = {} }

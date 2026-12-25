@@ -63,6 +63,7 @@ local PRIZE = {
 	SpeedPct = { "icon_speed", hex("#7DF0FF"), hex("#1AA2F2") },
 	MultiPetTier = { "icon_pets", hex("#FF9CD6"), hex("#EA40A2") },
 	LuckAdd = { "icon_luck", hex("#9CF772"), hex("#2ABD48") },
+	PotionMinutes = { "icon_potion", hex("#9CF772"), hex("#2ABD48") },
 	Trail = { "icon_wings", hex("#9FB2FF"), hex("#5560F0") },
 }
 

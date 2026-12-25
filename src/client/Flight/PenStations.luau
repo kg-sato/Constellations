@@ -1,12 +1,12 @@
 --!nonstrict
--- PenStations (out of TrainingClient, 2026-12-24): the training stations in front of the pens, as every client sees them.
+-- PenStations (out of TrainingClient, 2026-12-24): the pens' fences and the training stations in front of them, as every client sees them.
 --   rig.State, rig.Visit    TrainingClient sets both: ClientState, and a function that returns the own visit or nil
 --   rig.add(plotModel)      once for every pen as it arrives: remember its parts
---   rig.idle(dt)            Heartbeat: every pen's look twice a second (the own one waits while its owner flies)
+--   rig.idle(dt)            Heartbeat: every pen's looks twice a second (the own station's waits while its owner flies)
 --   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns; the own one fills its ring only while `closed`: it opens for the
 --                           trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            PreSimulation: the wind under every trainee, and the others' bodies flat on it
---   rig.stage()             the look the own Workshop shows; rig.grown() = its owner's levels have earned a bigger one
+--   rig.stage()             the look the own Workshop shows
 --   rig.size()              the string of wind across its ring and the top of its wings, studs over the floor
 --   rig.gust(power)         a hard blow of the wind at the own spot; rig.ring() = a ring that runs out over its floor
 --   rig.open(first)         the own gate comes apart into the pieces of its films, so that its wings can beat: rig.beat(radians toward the
@@ -15,7 +15,9 @@
 --                           and they go off while they train. false = the pen is not here yet
 -- What it touches of WorldBuilder/Plots: Plot_<i>.TrainRig, one Model a look (WorldConfig.Train.Stages): every client shows each pen the
 -- look its owner's Workshop levels reach (Transparency), a pen without an owner none (owner, 2026-12-24), and moves TrainPad and
--- TrainPrompt to that look's pad. It reads the plot attributes PlotIndex and OwnerUserId and the owner's Workshop and EquippedWingTier.
+-- TrainPrompt to that look's pad; and Plot_<i>.Fence, the same with WorldConfig.PenLooks and the owner's Pen Income, the first look without an
+-- owner. A look that grows bursts into blocks, with a sound, for everybody near. It reads the plot attributes PlotIndex, OwnerUserId and
+-- PenLevel and the owner's Workshop and EquippedWingTier.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -46,7 +48,8 @@ local shock = nil -- the ring's burst
 local film = nil -- Cine/WorkshopFilm, which has the gates in pieces
 local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, Pen }
 local whirled = 0 -- radians the wind in the gates has turned
-local warm = nil -- the copies that keep the pictures of the three looks loaded
+local warm = nil -- the copies that keep the pictures of all looks loaded
+local blocks = nil -- the burst of a look that grows
 
 local function penOf(plr)
 	local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
@@ -58,16 +61,41 @@ local function penOf(plr)
 	return nil
 end
 
--- the look a pen shows (WorkshopConfig.Stage); 0 = none: nobody has this pen
+-- the looks of a list (Train.Stages, PenLooks) that stand in a model, each at its place in the list. A place that lacks its model shows
+-- the last one before it
+local function looksOf(holder, list)
+	local out = {}
+	for k, step in list do
+		local look = holder and holder:FindFirstChild(step.Look)
+		out[k] = if look and look:IsA("Model") then look else nil
+	end
+	return out
+end
+local function there(looks, k)
+	while k > 1 and not looks[k] do
+		k -= 1
+	end
+	return k
+end
+
+-- the look a pen's station shows (WorkshopConfig.Stage); 0 = none: nobody has this pen
 local function stageOf(r)
 	local owner = Players:GetPlayerByUserId(tonumber(r.Model:GetAttribute("OwnerUserId")) or 0)
 	if not owner then
 		return 0
 	end
-	return WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), tonumber(owner:GetAttribute("EquippedWingTier")) or 1, TR.Stages)
+	return there(r.Looks, WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), tonumber(owner:GetAttribute("EquippedWingTier")) or 1, TR.Stages))
+end
+-- the look of its fence
+local function fenceOf(r)
+	local level, k = tonumber(r.Model:GetAttribute("PenLevel")) or 0, 1
+	for i, step in WorldConfig.PenLooks do
+		k = if level >= step.At then i else k
+	end
+	return there(r.Fences, k)
 end
 
--- shows look k at pen r and puts the pad and the Upgrade prompt right of its wings (WorldBuilder/Plots builds them at
+-- shows look k at pen r and puts the pad with its prompt and sign right of its wings (WorldBuilder/Plots builds them at
 -- the first look's)
 local function seen(look, on)
 	for _, d in look:GetDescendants() do
@@ -94,6 +122,20 @@ local function show(r, k)
 	if r.Prompt then
 		r.Prompt.CFrame = CFrame.new(at.Position + V(0, TR.Upgrade.Y, 0))
 	end
+end
+
+-- a look has grown: blocks fly out of a box of this size at each of these places, and `from` booms
+local function grew(from, color, size, places)
+	local cam = workspace.CurrentCamera
+	if not (from and cam) or (cam.CFrame.Position - from.Position).Magnitude > 200 then
+		return
+	end
+	blocks = blocks or FXKit.burst(workspace, "NewLook", FXKit.layers(FXKit.recipe.cubes(12, 26, 1.6), FXKit.recipe.smoke(3, 8)))
+	blocks.part.Size = size
+	for i, cf in places do
+		task.delay(0.06 * (i - 1), FXKit.play, blocks, cf, color, 1, reduced(), FXKit.Global) -- one after the other: the box moves
+	end
+	rig.State.PlaySfx("BoxSlam", { At = from })
 end
 
 -- the wind that holds a trainee: streaks and a few feathers that rise from the spot, at every pen where somebody trains
@@ -258,10 +300,6 @@ function rig.stage(): number
 	local r = penOf(lp)
 	return if r then math.max(r.Stage, 1) else 1
 end
-function rig.grown(): boolean
-	local r = penOf(lp)
-	return r ~= nil and stageOf(r) > r.Stage
-end
 function rig.size(): (number, number)
 	local r = penOf(lp)
 	if not r or r.Stage == 0 then
@@ -277,30 +315,45 @@ function rig.add(m)
 	if not model or pens[m] or not WorldConfig.Plots[plot] then
 		return
 	end
-	local looks, whirls = {}, {}
-	for k, st in TR.Stages do
-		local look = model:FindFirstChild(st.Look)
-		local main, wind = look and look:FindFirstChild(st.Look), look and look:FindFirstChild(st.Look .. "Swirl")
+	local looks, whirls, fences = looksOf(model, TR.Stages), {}, looksOf(m:FindFirstChild("Fence"), WorldConfig.PenLooks)
+	for k, look in looks do
+		local main, wind = look:FindFirstChild(look.Name), look:FindFirstChild(look.Name .. "Swirl")
 		if not (main and wind) then
 			return
 		end
-		looks[k], whirls[k] = look, { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
+		whirls[k] = { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
 	end
-	if not warm then -- a picture loads (2 s) only for what is drawn, and until then its gate is grey: one small copy of every look stays drawn
-		warm = Instance.new("Folder") -- inside the lawn, for the gate that grows later
+	if not looks[1] then
+		return
+	end
+	if not warm then -- a picture loads (2 s) only for what is drawn, and until then its model is grey: one small copy of every look stays drawn
+		warm = Instance.new("Folder") -- inside the lawn, for the gate or the fence that grows later
 		warm.Name = "TrainLooks"
-		for k, w in whirls do
-			local p = w.Main:Clone()
+		local function keep(part, look)
+			local p = part:Clone()
 			p.Size *= 0.02
-			p.CFrame = looks[k]:GetPivot() - V(0, 1, 0)
+			p.CFrame = look:GetPivot() - V(0, 1, 0)
 			p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = 0, false, false, false, false
 			p.Parent = warm
+		end
+		for k, w in whirls do
+			keep(w.Main, looks[k])
+		end
+		for _, look in fences do
+			for _, d in look:GetDescendants() do
+				if d:IsA("BasePart") then
+					keep(d, look)
+				end
+			end
 		end
 		warm.Parent = workspace
 	end
 	local pad, prompt = model:FindFirstChild("TrainPad"), m:FindFirstChild("TrainPrompt")
-	pens[m] = { Model = m, Looks = looks, Whirls = whirls, Wide = 1, Stage = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
+	pens[m] = { Model = m, Looks = looks, Whirls = whirls, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
 		Pad = if pad and pad:IsA("Model") then pad else nil, Prompt = if prompt and prompt:IsA("BasePart") then prompt else nil }
+	m:GetAttributeChangedSignal("PenLevel"):Connect(function()
+		refresh = 0
+	end)
 	refresh = 0
 end
 
@@ -318,10 +371,36 @@ function rig.idle(dt)
 	for m, r in pens do
 		if not m.Parent then
 			pens[m] = nil
-		elseif not (r == mine and State and (State.WorkshopHold or visit and visit.Phase ~= "film")) then -- it grows in its film (Cine/WorkshopBeat)
-			local k = stageOf(r)
+			continue
+		end
+		local owner = tonumber(m:GetAttribute("OwnerUserId")) or 0
+		if owner ~= r.Owner then
+			r.Owner, r.News = owner, os.clock() + 3 -- the looks that come with him are no news
+		end
+		local news = owner ~= 0 and os.clock() > r.News and not (lp:GetAttribute("FilmShot") or lp:GetAttribute("FilmName"))
+		local pcf, k = WorldConfig.PlotCFrame(r.Plot), fenceOf(r)
+		if k ~= r.Fence then
+			for i, look in r.Fences do
+				seen(look, i == k)
+			end
+			if news and k > r.Fence then
+				local sides, half = {}, WorldConfig.PLOT_SIZE.X / 2
+				for q = 0, 3 do
+					sides[q + 1] = pcf * CFrame.Angles(0, q * math.pi / 2, 0) * CFrame.new(0, WorldConfig.PLOT_TOP_Y + 2, 1 - half)
+				end
+				grew(m:FindFirstChild("Base"), m.Banner.Color, V(2 * half - 2, 2, 1), sides)
+			end
+			r.Fence = k
+		end
+		if not (r == mine and State and (State.WorkshopHold or visit and visit.Phase ~= "film")) then -- it grows in its film (Cine/WorkshopBeat)
+			k = stageOf(r)
 			if k ~= r.Stage then
+				local up = news and r.Stage > 0 and k > r.Stage
 				show(r, k)
+				if up then
+					local at = pcf * CFrame.new(TR.Rig.X, WorldConfig.PLOT_TOP_Y + TR.Stages[k].Bar / 2, TR.Rig.Z)
+					grew(r.Whirls[k].Main, Color3.new(1, 1, 1), V(10, 8, 3), { at, at, at })
+				end
 			end
 		end
 	end

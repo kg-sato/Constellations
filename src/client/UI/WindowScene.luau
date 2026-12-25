@@ -2,8 +2,9 @@
 -- WindowScene (owner, 2026-12-22: "make sure no backgrounds are stale solids, always have some creative direction"): the
 -- painted world behind a window, always slowly moving, and the sections of the sky behind the cards that belong to them.
 -- TierScene's engine draws and moves them: one clock, nothing moves while it is hidden, Reduced Motion shows one still.
---   WindowScene.Mount(frame, name, corner)    Pets, Index, Wings, Workshop or AutoDelete: behind the body of that window
---                                             (ScreenManager), and behind a popup it suits; Solar, Storm or Eclipse: the
+--   WindowScene.Mount(frame, name, corner)    Pets, Index, Wings or AutoDelete: behind the body of that window
+--                                             (ScreenManager), and behind a popup it suits; Workshop: the forge,
+--                                             behind an upgrade's card; Solar, Storm or Eclipse: the
 --                                             strip of sky behind a sky event's banner (Frost: Boreas', and the
 --                                             Frostfall window's too); Luck: clouds and clovers over a
 --                                             lucky find's own colours; nil for a name it does not know

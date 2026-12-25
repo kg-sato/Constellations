@@ -9,9 +9,9 @@ import ui_sweep  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "screens"
-# Day 16 (Snipe layout): Pets is the gold plate in the right column, Wings / Daily / Settings are top bar minis and the
+# Day 16 (Snipe layout): Pets is the gold plate in the right column, Daily / Settings are top bar minis and the
 # odds button sits on the Luck row of the money stack
-BUTTONS = {"Shop": "HUD.Sidebar.ShopCell.Shop", "Wings": "TopbarHUD.Minis.WingsCell.Wings", "Index": "HUD.Sidebar.IndexCell.Index",
+BUTTONS = {"Shop": "HUD.Sidebar.ShopCell.Shop", "Wings": "", "Index": "HUD.Sidebar.IndexCell.Index",
            "Pets": "HUD.Sidebar.PetsCell.Pets", "Daily": "TopbarHUD.Minis.DailyCell.Daily",
            "Settings": "TopbarHUD.Minis.SettingsCell.Settings"}  # Day 18: the Drop Odds page is gone
 

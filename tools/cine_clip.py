@@ -2,6 +2,8 @@
 video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
 cases: pop popday popchest wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
+giftpet giftpets daily7 eventpet freeze bundle bundle2 backpets: each reward that brings a pet, as the server sends it: its own film if it has one, then his rarity's
+reveal (Pets/RevealFilm), of several the rarest one's and all of them after it (Pets/AllOfThem). The clip holds their first 30 s; with _s he had such pets before.
 A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in (a pop at once) with a mouse click on the picture, _r plays it under Reduced Motion,
 _d plays it without filming: put it first, so that what only a first play loads is over before the camera rolls.
 One more on top, also of a real_ case: _t presses the film's quick-time button (UI/QteUI) with real clicks as a player would, _e with the real
@@ -46,7 +48,7 @@ def pet(sp, rar, size="Normal"):
     return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True}
 
 
-TILES = [{"Icon": "icon_stardust", "Text": "+1.2K", "Color": None}, {"Icon": "icon_overdrive", "Text": "+25% OVERDRIVE", "Color": None}]
+TILES = [{"Icon": "icon_stardust", "Text": "+1.2K", "Color": None}, {"Icon": "icon_potion", "Text": "x2 LUCK\n3 MIN", "Color": None}]
 CASES = {
     "pop": {"Kind": "Pop", "Data": {"Title": "5 MIN GIFT", "Icon": "icon_gift", "Tiles": TILES}},
     "popday": {"Kind": "Pop", "Data": {"Title": "DAY 2", "Icon": "icon_daily", "Tiles": TILES[:1]}},
@@ -65,18 +67,31 @@ CASES = {
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
     **{f"index{z}": {"Kind": "Index", "Data": {"ZoneId": z, "Reward": "Speed", "Stardust": 4e7}} for z in range(2, 13)},
-    "tree": {"Kind": "SkyTreePens", "Data": {"Key": "Income", "Level": 1, "From": 0, "To": 1 / 49}},  # the Sky Tree: a group's first level
-    **{f"treeevo{n}": {"Kind": f"SkyTree{n}", "Data": {"Key": k, "Level": 2, "From": (7 * n - 8) / 49, "To": (7 * n - 7) / 49}}  # and each next look of its wings
-       for n, k in zip(range(2, 9), ("Income", "Training", "Luck", "Bag", "Space", "Training", "Luck"))},
 }
 for c in CASES.values():  # Color None -> leave out (Cinematics picks the kind's colour)
     for t in c["Data"].get("Tiles", []):
         t.pop("Color", None)
+# every way a pet comes with a reward: the server's own answer goes in (Cinematics' QACine: Result, Toast)
+GIFTS = [{"Index": 3, "Kind": "Pet", "Pet": pet("CosmicLion", "Legendary")}, {"Index": 4, "Kind": "Money", "Minutes": 5}, {"Index": 5, "Kind": "Stardust", "Stardust": 3000},
+         {"Index": 6, "Kind": "Pet", "Pet": pet("StormDragon", "Mythic")}, {"Index": 9, "Kind": "Pet", "Pet": pet("CircuitCobra", "Sacred")}, {"Index": 12, "Kind": "Pet", "Pet": pet("PhotonMantis", "Divine")}]
+REWARDS = {
+    "giftpet": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS[4:5]}},
+    "giftpets": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS}},
+    "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckAdd": 0.1, "Pet": pet("GoldenRobin", "Epic")}},
+    "eventpet": {"Result": "FrostBuy", "Info": {"Id": "Leopard", "Name": "Snow Leopard", "Pet": pet("SnowLeopard", "Sacred")}},
+    "freeze": {"Result": "FrostBuy", "Info": {"Id": "Freeze", "Name": "Freeze a Pet", "Pet": {**pet("CloudPuppy", "Rare", "Massive"), "MutMod": "Flurry", "IsNew": False}}},
+    "bundle": {"Toast": {"Text": "Starter Bundle!", "Key": "StarterBundle"}},
+    "bundle2": {"Toast": {"Text": "Release Bundle!", "Key": "ReleaseBundle"}},
+    "backpets": {"Kind": "Reveal", "Data": {"Title": "CALLED BACK!", "Only": True, "Pets": [{**pet("SkyChick", "Common"), "OneIn": 9.5}, {**pet("GoldenRobin", "Epic"), "OneIn": 280}]}},
+}
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter
     for end in ("_k", "_r") if c["Kind"] == "Pop" else ("_s", "_k", "_r"):
         CASES[n + end] = {"Kind": c["Kind"], "Data": {**c["Data"], "Short": end == "_s"}}
     c["Data"] = {**c["Data"], "Short": False}
     CASES[n + "_d"] = c
+for n, c in REWARDS.items():
+    had = json.loads(json.dumps(c).replace('"IsNew": true', '"IsNew": false'))
+    CASES |= {n + end: had if end == "_s" else c for end in ("", "_s", "_k", "_r", "_d")}
 # the real triggers: the window, then each button to click (its holder's name, its own)
 REAL = {"real_wings": ("Wings", [("Wing3", "Action")]), "real_wings2": ("Wings", [("Wing4", "Action")]),
         **dict.fromkeys(("real_merge", "real_merge2"), ("Pets", [("p1|p2|p3|p4|p5|p6", "Tile"), ("Merge", ""), ("Confirm", "Yes")])),
@@ -99,7 +114,7 @@ p:SetAttribute('QAPerf', nil)
 task.spawn(function()
   local out, n, sum, worst, t0 = {}, 0, 0, 0, os.clock()
   local last = t0
-  while p:GetAttribute('QAPerf') == nil and os.clock() - t0 < 60 do
+  while p:GetAttribute('QAPerf') == nil and os.clock() - t0 < 120 do
     local dt = RS.RenderStepped:Wait()
     n += 1 sum += dt worst = math.max(worst, dt)
     if os.clock() - last > 0.5 then
@@ -509,7 +524,7 @@ def main():
             for b in REAL.get(case, (0, []))[1]:
                 click(*b)
             began, skipped, pressed = False, False, False
-            while time.time() - t0 < 75:
+            while time.time() - t0 < 120:
                 s = studio.run(LP + "return '<' .. tostring(p:GetAttribute('CineState')) .. '>'", "Client")
                 on = "<>" not in s and "<nil>" not in s
                 if on and not began:

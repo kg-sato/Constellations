@@ -8,6 +8,7 @@
 -- a bank of drifting clouds, and every row is a Shop card in its section's colour with the same feathers drifting across it (Kit.face).
 -- 2026-12-22, evening (owner: "keep it more simple and traditional for the animated backgrounds"): the figures that ran
 -- through the rows crossed their sliders and are gone; each section's rows wear a small faint sign of their own.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -16,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local SettingsScreen = {}
@@ -31,6 +33,7 @@ local SECTION = {
 	Cutscenes = { Icon = "icon_star", Face = { hex("#FFE55C"), hex("#FF8F1F") }, Sign = "pat_star" },
 	Flying = { Icon = "icon_wings", Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Sign = "vfx_feather" },
 	Screen = { Icon = "icon_settings", Face = { hex("#A4FF6E"), hex("#10AE5A") }, Sign = "pat_star" },
+	["Wing Effects"] = { Icon = "icon_wingpower", Face = { hex("#FFB85C"), hex("#FF4763") }, Sign = "vfx_feather" }, -- no settings: see effects()
 }
 local PANEL = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("#C79BFF")), ColorSequenceKeypoint.new(0.45, hex("#8E4BF0")), ColorSequenceKeypoint.new(1, hex("#4A35D8")) })
 local LOOSE = { { 0.035, 0.2, 0.15, 20 }, { 0.47, 0.06, 0.12, 60 }, { 0.93, 0.12, 0.17, -30 }, { 0.97, 0.56, 0.15, 10 }, { 0.02, 0.66, 0.16, -50 }, { 0.33, 0.95, 0.13, 30 }, { 0.74, 0.95, 0.15, -10 } }
@@ -159,15 +162,7 @@ function SettingsScreen.Build(body, _args, api)
 	local bag = Kit.bag()
 	local state = Kit.State()
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
-	local layout = Kit.list(scroll)
-	-- Day 25 (owner, 2026-12-19: "You cant scroll in setitngs"): the automatic canvas did not count the rows, whose height
-	-- comes from an aspect constraint (Kit.row; the Index's Day 22 bug), so it stayed the window's height and the wheel,
-	-- a drag and a swipe had nowhere to go. The canvas is the list's measured height, as the Wing Shop's strip does.
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-	local function fitCanvas()
-		scroll.CanvasSize = UDim2.new(0, 0, 0, math.ceil(layout.AbsoluteContentSize.Y))
-	end
-	bag.add(layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas))
+	local _, fitCanvas = Kit.list(scroll)
 	-- Day 16: 76 px phone rows, so the slider and the switch are full 46 px touch targets (they were 43 and 33)
 	local rowPx = math.max(d.H * 0.155, if d.Touch then 76 else 40)
 	local headPx = rowPx * 0.62
@@ -210,28 +205,41 @@ function SettingsScreen.Build(body, _args, api)
 		state.Signals.SettingsChanged:Fire(state.Settings)
 	end
 	local function save(key, v)
+		local send = { [key] = v }
+		if key == "LowEffects" then -- the player's own choice stays: it never comes on by itself again (PerformanceMode)
+			state.Settings.PerfBy, send.PerfBy = "Player", "Player"
+		end
 		preview(key, v)
-		Kit.HubAction("SetSettings", { [key] = v })
+		Kit.HubAction("SetSettings", send)
 	end
 
-	for _, section in SettingsConfig.Sections do
+	local function heading(section)
 		order += 1
-		local look = SECTION[section]
 		local ar = d.W / headPx
 		local head = Kit.row(scroll, "Head_" .. section, ar, order)
-		UITheme.icon(head, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.86 / ar, 0.86), Position = UDim2.fromScale(0.015 + 0.5 / ar, 0.52), ZIndex = head.ZIndex + 1 })
+		UITheme.icon(head, SECTION[section].Icon, { Name = "Icon", Size = UDim2.fromScale(0.86 / ar, 0.86), Position = UDim2.fromScale(0.015 + 0.5 / ar, 0.52), ZIndex = head.ZIndex + 1 })
 		Kit.text(head, { Name = "Title", Text = section, Rect = { 0.015 + 1.1 / ar + 0.2, 0.52, 0.4, 0.76 }, XAlign = Enum.TextXAlignment.Left, Stroke = 0.12 })
+	end
+	local function entry(section, name, text, hint)
+		order += 1
+		local look = SECTION[section]
+		local row = Kit.row(scroll, name, d.W / rowPx, order)
+		local card, art = Kit.face(row, { 0.5, 0.5, 0.97, 0.88 }, look.Face, 0.97 * d.W, 0.88 * rowPx, nil, nil, 0.2, rowPx * 0.9)
+		art.Pattern.Image = UITheme.asset(look.Sign) or art.Pattern.Image
+		table.insert(arts, art)
+		local z = card.ZIndex + 2
+		Kit.text(card, { Name = "Name", Text = text, Rect = { 0.225, 0.36, 0.4, 0.42 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z })
+		return card, z, Kit.text(card, { Name = "Hint", Text = hint, Color = C.Silver, Rect = { 0.225, 0.74, 0.4, 0.28 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z, Stroke = 0.08 })
+	end
+	local switchH = if d.Touch then 0.72 else 0.66
+	local switchW = switchH * 0.88 * rowPx * 2.15 / (0.97 * d.W)
+	local SWITCH = { 0.972 - switchW / 2, 0.5, switchW, switchH }
+
+	for _, section in SettingsConfig.Sections do
+		heading(section)
 		for _, def in SettingsConfig.List do
 			if def.Section == section then
-				order += 1
-				local row = Kit.row(scroll, def.Key, d.W / rowPx, order)
-				local w, h = 0.97 * d.W, 0.88 * rowPx
-				local card, art = Kit.face(row, { 0.5, 0.5, 0.97, 0.88 }, look.Face, w, h, nil, nil, 0.2, rowPx * 0.9)
-				art.Pattern.Image = UITheme.asset(look.Sign) or art.Pattern.Image
-				table.insert(arts, art)
-				local z = card.ZIndex + 2
-				Kit.text(card, { Name = "Name", Text = def.Text, Rect = { 0.225, 0.36, 0.4, 0.42 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z })
-				Kit.text(card, { Name = "Hint", Text = def.Hint, Color = C.Silver, Rect = { 0.225, 0.74, 0.4, 0.28 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z, Stroke = 0.08 })
+				local card, z = entry(section, def.Key, def.Text, def.Hint)
 				local key = def.Key
 				local value = state.Settings[key]
 				if def.Type == "Slider" then
@@ -252,9 +260,7 @@ function SettingsScreen.Build(body, _args, api)
 					tabs.Set(value)
 					setters[key] = tabs.Set
 				else
-					local h = if d.Touch then 0.72 else 0.66
-					local w = h * 0.88 * rowPx * 2.15 / (0.97 * d.W)
-					local set = switch(card, { 0.972 - w / 2, 0.5, w, h }, z, isOn(def, value), function(on)
+					local set = switch(card, SWITCH, z, isOn(def, value), function(on)
 						save(key, if key == "HudMode" then (if on then "Dynamic" else "Standard") else on)
 					end)
 					setters[key] = function(v)
@@ -262,6 +268,49 @@ function SettingsScreen.Build(body, _args, api)
 					end
 				end
 			end
+		end
+	end
+
+	-- the effects on the wings, which the upgrades of the training open: a switch for each, a lock where one is still closed
+	do
+		local lp = Players.LocalPlayer
+		local rows = {}
+		local function effects()
+			local levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
+			local function total(tier) -- the levels count up to the tier of the wings he wears
+				return WorkshopConfig.Total(levels, tonumber(lp:GetAttribute(tier)) or 1)
+			end
+			local off = string.split(tostring(lp:GetAttribute("WorkshopFxOff") or ""), ",")
+			for _, e in WorkshopConfig.Effects do
+				local r, open = rows[e.Id], total("EquippedWingTier") >= e.At
+				r.Card.Switch.Visible, r.Lock.Visible = open, not open
+				r.Set(open and not table.find(off, e.Id))
+				r.Hint.Text = if open then e.Hint elseif total("WingTier") >= e.At then "Wear your best wings" else string.format("Needs %d training upgrades", e.At)
+			end
+		end
+		heading("Wing Effects")
+		for _, e in WorkshopConfig.Effects do
+			local card, z, hint = entry("Wing Effects", e.Id, e.Name, e.Hint)
+			rows[e.Id] = { Card = card, Hint = hint, Set = switch(card, SWITCH, z, false, function(on)
+				Kit.HubAction("WorkshopFx", { Id = e.Id, On = on })
+			end), Lock = UITheme.icon(card, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(switchW, switchH), Position = UDim2.fromScale(SWITCH[1], 0.5), ZIndex = z }) }
+		end
+		Kit.watch(bag, nil, { "Workshop", "WorkshopFxOff", "EquippedWingTier", "WingTier" }, effects)
+		bag.add(state.Signals.HubActionResult:Connect(function(action, ok)
+			if action == "WorkshopFx" and not ok then
+				effects() -- refused: the switch goes back
+			end
+		end))
+		effects()
+		local trails = state.Profile.Trails
+		if type(trails) == "table" and trails.Snow ~= nil then -- Frostfall's: his for good, while the sleigh with its own switch goes
+			local card, z = entry("Wing Effects", "SnowTrail", "Snow Trail", "Snow falls off your wings")
+			local set = switch(card, SWITCH, z, trails.Snow, function(on)
+				Kit.HubAction("FrostTrail", { On = on })
+			end)
+			Kit.watch(bag, nil, { "SnowTrail" }, function()
+				set(lp:GetAttribute("SnowTrail") == true)
+			end)
 		end
 	end
 

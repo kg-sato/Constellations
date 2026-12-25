@@ -1,10 +1,10 @@
 """The speed help in the real game: flights steered by a child's hands (tools/flight_reach.py's child: knows a ring 0.45 s after it is
 drawn, turns to the next one in 0.25 s, aims 4 studs wrong, swerves round a storm cloud that would cost him), counted and filmed.
-    python tools/studio_lock.py <name> -- python tools/flight_wind.py <tag> [<tier>:<top speed level>:<best section> ...] [phone] [forge] [keys] [calm] [half] [dry]
+    python tools/studio_lock.py <name> -- python tools/flight_wind.py <tag> [<tier>:<top speed level>:<best section> ...] [phone] [forge] [plain] [calm] [half] [dry]
 One flight a spec (default 2:0:3 and 12:12:12), each in a Play of its own: a landing plays a minute of film. Prints per flight what the game did: speed, rings and coins passed and
-caught, storm clouds in his way, blown apart and hit, dashes and what the ring on the dash's beat said, frame rate, and the server's
+caught, storm clouds in his way, blown apart and hit, frame rate, and the server's
 distance and pay. forge = every ring he misses is claimed all the same, and claims for rings far ahead, made-up ones and a cloud: prints
-what the server believed, no film. blind = no film (the frame rate without the recorder). keys = the first dash and its ring are real key presses (E, E too early, E on the beat). calm = Reduced Motion; half = only from the ninth second on.
+what the server believed, no film. blind = no film (the frame rate without the recorder). plain = Aim Assist off. calm = Reduced Motion; half = only from the ninth second on.
 In qa/flight/: <tag>_t<tier>.mp4 with a sheet of the whole flight. dry = no Play: only the sheets again."""
 import json, os, pathlib, re, shutil, subprocess, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -18,18 +18,18 @@ TAG = A[0]
 SPECS = [tuple(int(x) for x in a.split(":")) for a in A[1:] if re.fullmatch(r"\d+:\d+:\d+", a)] or [(2, 0, 3), (12, 12, 12)]
 LP = "local p = game:GetService('Players').LocalPlayer "
 SAVE = {"WingPower": 900000, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 88000, "TotalFlights": 40, "TutorialDone": True, "IntroDone": True,
-        "FtueStep": 6, "BestZone": 12, "Settings": {"ReducedMotion": "calm" in A}}
+        "FtueStep": 6, "BestZone": 12, "Settings": {"ReducedMotion": "calm" in A, "AimAssist": "plain" not in A}}
 # a script put into the running game shares its modules (a Studio command gets copies of its own)
 CHILD = """
 local RunService, RS = game:GetService('RunService'), game:GetService('ReplicatedStorage')
 local Http = game:GetService('HttpService')
 local p, PS = game:GetService('Players').LocalPlayer, script.Parent
-local State, Flight, Qte = require(PS:WaitForChild('ClientState')), require(PS:WaitForChild('FlightClient')), require(PS:WaitForChild('UI'):WaitForChild('QteUI'))
+local State = require(PS:WaitForChild('ClientState'))
 local VFX, Plan = require(PS:WaitForChild('CorridorVFXClient')), require(RS.Shared.SpawnPlan)
 local REACT, SWITCH, AIM = 0.45, 0.25, 4
 local rng = Random.new(5)
 local items, clouds, r, n = {}, {}, nil, nil
-local ptr, cptr, tgt, act, ax, ay, lx, ly, readyAt, dashed, frames, slow, worst, t0 = 1, 1, nil, 0, 0, 0, 0, 0, nil, 0, 0, 0, 0, 0
+local ptr, cptr, tgt, act, ax, ay, lx, ly, frames, slow, worst, t0 = 1, 1, nil, 0, 0, 0, 0, 0, 0, 0, 0, 0
 local got, seen, claims = {}, {}, {}
 local function bySort(a, b) return a.S < b.S end
 local shatter = VFX.ShatterCloud
@@ -40,9 +40,9 @@ end
 State.Signals.RunStarted:Connect(function(run)
 	r, items, clouds = run, table.clone((Plan.Build(run.PickupSeed))), table.clone(Plan.StormClouds())
 	table.sort(items, bySort) table.sort(clouds, bySort)
-	ptr, cptr, tgt, readyAt, frames, slow, worst, t0 = 1, 1, nil, nil, 0, 0, 0, os.clock()
+	ptr, cptr, tgt, frames, slow, worst, t0 = 1, 1, nil, 0, 0, 0, os.clock()
 	got, seen, claims, lx, ly = {}, {}, {}, run.Ox, run.Oy
-	n = { Speed = run.MaxSpeed, Rings = 0, Caught = 0, Coins = 0, CoinsCaught = 0, InWay = 0, Blown = 0, Mist = 0, Hit = 0, Dashes = 0, Tricks = {}, At = {} }
+	n = { Speed = run.MaxSpeed, Rings = 0, Caught = 0, Coins = 0, CoinsCaught = 0, InWay = 0, Blown = 0, Mist = 0, Hit = 0, At = {} }
 end)
 State.Signals.PickupCollected:Connect(function(it) if n and not got[it.Id] then got[it.Id] = true n[if it.Kind == 'Ring' then 'Caught' else 'CoinsCaught'] += 1 end end)
 State.Signals.CloudHit:Connect(function() if n then n.Hit += 1 end end)
@@ -86,21 +86,6 @@ RunService.RenderStepped:Connect(function(dt)
 		n.Forged = true
 		for j = ptr, #items do if items[j].S > s + 3 * v and items[j].Kind == 'Ring' then claim(items[j].Id, 'three seconds ahead of him') break end end
 		claim('ring-9999', 'made up') claim(clouds[cptr].Id, 'a storm cloud')
-	end
-	-- the dash 1.5 s after it is ready, and the press on its ring's beat
-	local untilThen = State.DashUntil or 0
-	if (p:GetAttribute('FlightCharge') or 0) >= 100 and now > untilThen then
-		readyAt = readyAt or now
-		if now - readyAt > 1.5 and not (KEYS and n.Dashes == 0) and Flight.Dash() then
-			task.delay(0.9 + (rng:NextNumber() - 0.5) * 0.2, Qte.Press)
-		end
-	end
-	if State.DashUntil and State.DashUntil > now and State.DashUntil ~= dashed then
-		readyAt, dashed = nil, State.DashUntil n.Dashes += 1
-		table.insert(n.At, string.format('%.1f dash', now - t0))
-		local k = n
-		p:SetAttribute('QAQteLast', nil)
-		task.delay(1.6, function() table.insert(k.Tricks, p:GetAttribute('QAQteLast') or 'no ring') end)
 	end
 	if p:GetAttribute('FilmName') then p:SetAttribute('QASteerX', nil) p:SetAttribute('QASteerY', nil) return end
 	local steer, view = math.clamp(v * 0.6, 46, 146), math.max(450, 2.5 * v)
@@ -178,11 +163,6 @@ def fly(tier, top, best):
         studio.run(fl.M1, "Server")
         client("local t = os.clock() while p:GetAttribute('ActiveState') ~= 'Flying' and os.clock() - t < 25 do task.wait() end return 1")
         start = time.time() - t0
-        if "keys" in A:
-            for _ in range(60):
-                if client("local t = os.clock() local function ready() return (p:GetAttribute('FlightCharge') or 0) >= 100 and not p:GetAttribute('FilmName') end while not ready() and os.clock() - t < 1.5 do task.wait() end return tostring(ready())").endswith("true"):
-                    studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}] + [{"action": "wait", "wait_time_ms": 370}, {"action": "keyPress", "key_code": "E"}] * 2})
-                    break
         for _ in range(160):
             log = client("local t = os.clock() while not p:GetAttribute('WindLog') and os.clock() - t < 1.5 do task.wait() end return tostring(p:GetAttribute('WindLog'))").splitlines()[-1]
             if log.startswith("{"):
@@ -197,7 +177,7 @@ def fly(tier, top, best):
     pay = studio.run("local p = game:GetService('Players'):GetPlayers()[1] return string.format('server: %.0f studs, section %d, %d pickups, %.4g money, ShadowScore %s', p:GetAttribute('LastRunFinalS') or 0, p:GetAttribute('LastRunZone') or 0, p:GetAttribute('LastRunPickups') or 0, p:GetAttribute('LastRunStardust') or 0, tostring(p:GetAttribute('ShadowScore')))", "Server").splitlines()[-1]
     perf = client("return string.format('client scripts %s ms a frame, p95 %s, top %s', tostring(p:GetAttribute('PerfClientAvgMs')), tostring(p:GetAttribute('PerfClientP95Ms')), tostring(p:GetAttribute('PerfClientTop')))").splitlines()[-1]
     print(f"\nwings {tier}, top speed {top}: {n['Speed']:.0f} studs/s, {n['Seconds']:.1f} s, rings {n['Caught']} of {n['Rings']} ({n['Caught'] / max(1, n['Rings']):.0%}), coins {n['CoinsCaught']} of {n['Coins']}, "
-          f"storm clouds in his way {n['InWay']}, blown apart {n['Blown']}, harmless mist {n['Mist']}, hit {n['Hit']}\n   dashes {n['Dashes']} {n['Tricks']}\n   {n['Fps']:.0f} fps, {n['Slow']} frames over 25 ms, longest {n['Worst']:.0f} ms; {perf}\n   {pay}\n   seconds after the run began: {' | '.join(n['At'][:24])}", flush=True)
+          f"storm clouds in his way {n['InWay']}, blown apart {n['Blown']}, harmless mist {n['Mist']}, hit {n['Hit']}\n   {n['Fps']:.0f} fps, {n['Slow']} frames over 25 ms, longest {n['Worst']:.0f} ms; {perf}\n   {pay}\n   seconds after the run began: {' | '.join(n['At'][:24])}", flush=True)
     side = [(int(m[2]), m[1]) for m in (re.match(r"(\S+) \S+ (\d+) studs off", c) for c in n.get("Claims", [])) if m]
     for word in ("BELIEVED", "refused", "no"):
         d = sorted(x for x, w in side if w == word)
@@ -224,7 +204,7 @@ def play(spec):
     try:
         fl.ready()
         inject("Script", "WindLevels", LEVELS, "game:GetService('ServerScriptService')", "Server")
-        inject("LocalScript", "WindChild", CHILD.replace("FORGE", str("forge" in A).lower()).replace("KEYS", str("keys" in A).lower()).replace("HALF", str("half" in A).lower()), "p.PlayerScripts", "Client")
+        inject("LocalScript", "WindChild", CHILD.replace("FORGE", str("forge" in A).lower()).replace("HALF", str("half" in A).lower()), "p.PlayerScripts", "Client")
         if "phone" in A:
             name, w, h = next(d[1:] for d in ui_sweep.DEVICES if d[0] == "phone_20x9")
             ui_sweep.set_device(name, w, h, "Client")

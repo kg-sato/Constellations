@@ -10,14 +10,15 @@
 --   Ready(gear)            yields until the pictures of that gear's sky are there, 0.7 s at the most
 --   Open(o) -> boolean     o = { Run (TunnelRules), Double (a FlightDouble), Hip (his own HipHeight), SizeLevel, Calm, OnCatch(), OnHit(),
 --                          OnGate(offer) }
---   Step(dt, x?)           once a frame before the camera; x = where he is steered to, studs from the middle; nil = by himself
+--   Step(dt, x?)           once a frame before the camera; x = where he is steered to, studs from the middle (Aim Assist, a setting, pulls
+--                          him the last studs: TunnelRules.Help); nil = by himself
 --   X()                    where he is, studs from the middle: steering begins there
 --   Gust(jackpot)          the bar was full: he shoots ahead through a bank of cloud, and behind it lies the sky of the wind's new gear
 --   Offer(list)            the gates of TunnelRules.Offer come; just before him OnGate(the one he flies at), and time all but stops
---   Bought(stat, level, film?) -> room   the server's yes: through the gate, and the moment with it (film = only through it: the stat
---                          has a film of its own); what the moment is, says Flight/TunnelBeats. room = where the level's words stand then
---                          (TunnelUI.Level); false = it came too late, he is past the gate. Refused() = its no: the gate shuts
---   Busy()                 a gate waits for the server's answer, or its moment runs
+--   Prices(list, any)      what the three cost now, after every buy: the gates that stand say it too, and if none of them would open any
+--                          more they sink back into the clouds
+--   Bought(stat, level, film?) -> seconds   the server's yes, to a gate or to a card: through the gate, if one waits for it, and it shows
+--                          on him after so many seconds (film = not on him: a film comes). Refused(stat) = its no: the gate shuts
 --   Heat(h)                0 .. 1 = how far the row's Lift is up: sparks stream off him, more and more golden
 --   Pause(on)              the wind holds its breath: nothing comes, nothing hits (a window is open over the valley)
 --   Middle() -> Vector2?   where he is on the screen
@@ -37,7 +38,6 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Client = script.Parent.Parent
 local BodyPose = require(script.Parent:WaitForChild("BodyPose"))
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
-local Beats = require(script.Parent:WaitForChild("TunnelBeats"))
 local Rules = require(script.Parent:WaitForChild("TunnelRules"))
 local WingMotion = require(script.Parent:WaitForChild("WingMotion"))
 local WorkshopFx = require(script.Parent:WaitForChild("WorkshopFx"))
@@ -71,7 +71,8 @@ local SHEET = V(10, 16.6, 0.1) -- the light in a gate's opening (tools/art/wind_
 local HAND = 11 -- how fast he follows the hand (1/s)
 local ASK = 0.35 -- seconds before a gate at which it is bought
 local ASK_MOST = 2 -- and how long he waits for the answer
-local RUSH, BEAT = 0.3, Beats.BEAT -- through the gate, and the moment behind it
+local RUSH = 0.3 -- through the gate
+local CHEER = 1.5 -- seconds an upgrade shows on him
 local SCALE = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21 } -- the notes of a line, in semitones
 local FACE = CFrame.Angles(-0.25, 0, 0) -- a coin leans back to the lens above it
 
@@ -373,9 +374,6 @@ local function build()
 		table.insert(p.Free.StormPuff, kit("StormPuff"))
 	end
 	p.Fx = bursts()
-	Beats.Build({ Ghost = ghost, Move = move, Put = put, Away = away, At = at, Act = act, Wings = wings, Sfx = sfx, Wire = wire, Floor = FLOOR, Puffs = p.Gust, Puff = p.Fx.Puff, Eye = function()
-		return eye.Position
-	end })
 	place = p
 	return p
 end
@@ -443,6 +441,66 @@ local function ownWings()
 	return char and char:FindFirstChild("ConstellationWings")
 end
 
+-- an upgrade shows on him while he flies on: his wings swell far over their new size and settle on it (one level alone is hard to see),
+-- the wind streams past him, or he hangs on open wings
+local SOUND = { WingSize = "WingGrow", TopSpeed = "SpeedRush", Glide = "GlideShimmer" }
+local function settle(w) -- it is over, or the next one comes, or he leaves
+	local c = w.Cheer
+	if not c then
+		return
+	end
+	w.Cheer = nil
+	if c.Grow and w.Mine then
+		w.Scale *= c.Grow
+		w.Mine:ScaleTo(w.Scale)
+	end
+	if place.Fx.Rush then
+		place.Fx.Rush.Enabled = false
+	end
+	w.D.Rim(LOOKS[w.Look].Rim)
+	if c.T > 0 and not w.Fall then
+		w.D.Face("calm")
+		wings(w, "beat")
+	end
+end
+local function cheer(w, dt)
+	local c = w.Cheer
+	if not c then
+		return
+	end
+	local was = c.T
+	c.T += dt
+	local t, rim = c.T, LOOKS[w.Look].Rim
+	if t < 0 then
+		return -- not through the gate yet
+	elseif was <= 0 then
+		FXKit.play(place.Fx.Shine, CFrame.new(w.At), c.Color, 1, w.Calm, FXKit.Global)
+		FXKit.kick(0.5, 0.4, c.Color)
+		sfx(SOUND[c.Stat], { Volume = 0.6 })
+		w.D.Face("laugh")
+		if c.Stat == "TopSpeed" then
+			w.Boost = if w.Calm then 0 else 0.6
+		elseif c.Stat == "Glide" then
+			wings(w, "open")
+		end
+	end
+	if t >= CHEER then
+		settle(w)
+		return
+	end
+	if c.Grow and w.Mine then
+		local k = w.Scale * (1 + (c.Grow - 1) * smooth(t / 0.45)) * (if w.Calm then 1 else 1 + 0.42 * (if t < 0.45 then smooth(t / 0.45) else 1 - smooth((t - 0.75) / 0.7)))
+		if math.abs(k - (c.K or 0)) > 0.004 then
+			c.K = k
+			w.Mine:ScaleTo(k)
+		end
+	end
+	if place.Fx.Rush then
+		place.Fx.Rush.Enabled = c.Stat == "TopSpeed" and t < 0.85 * CHEER
+	end
+	w.D.Rim(rim + (1 - rim) * math.max(0, 1 - t / 0.5))
+end
+
 -- a copy moves in: it gets the Workshop's effects, which hang on the real wings only while they fly
 local function adopt(w, D)
 	w.D, w.Real, w.Tier = D, ownWings(), tonumber(lp:GetAttribute("EquippedWingTier")) or 1
@@ -454,7 +512,6 @@ local function adopt(w, D)
 	D.Rim(LOOKS[w.Look].Rim)
 	local mine = D.Model:FindFirstChild("ConstellationWings")
 	w.Mine, w.Scale, w.Puffs = mine, mine and mine:GetScale(), false
-	w.Far = 1
 	if not mine then
 		return
 	end
@@ -464,10 +521,6 @@ local function adopt(w, D)
 		end
 	end
 	local list, def = WorkshopFx.For(lp, w.Tier, FXKit.calm(State)), WingsConfig.List[w.Tier]
-	local built = def and ReplicatedStorage.Assets.Wings:FindFirstChild(def.Id)
-	if built then
-		w.Far = math.clamp(built:GetExtentsSize().X * w.Scale / 12.5, 1, 1.5) -- as they are built: on him they may be folded now
-	end
 	if #list > 0 and def then
 		WorkshopFx.Apply(D.Model, mine, list, WingMotion.Family(w.Tier), def.Colors.Trail) -- it goes with the wings
 		WorkshopFx.Fly(mine, true)
@@ -500,6 +553,7 @@ local function watchWings(w, dt)
 		w.Fresh = false
 		local D = measured(w, FlightDouble.Take)
 		if D then
+			settle(w)
 			w.D.Destroy()
 			adopt(w, D)
 			D.Body(1 / 60)
@@ -507,7 +561,7 @@ local function watchWings(w, dt)
 		return
 	end
 	local real = ownWings()
-	if real and real ~= w.Real and not w.Beat then
+	if real and real ~= w.Real then
 		if w.Mine and w.Tier == (tonumber(lp:GetAttribute("EquippedWingTier")) or 1) then
 			w.Real = real
 		else
@@ -602,7 +656,7 @@ local function lay(w)
 		w.Head = math.max(w.Head, w.S + 1.6 * wind) -- when it goes on the first line needs a moment to come
 		return
 	end
-	local stop = if g and not g.Past then g.S - FREE else math.huge
+	local stop = if g and not g.Past and not g.Down then g.S - FREE else math.huge
 	while w.Head < w.S + math.min(FAR, SEEN * wind) do
 		if w.Head > stop then
 			w.Head = math.max(w.Head, g.S + 1.3 * wind)
@@ -660,7 +714,7 @@ end
 
 -- every thing near him: it turns, a coin in reach comes to him, a storm cloud swells; what reaches him is judged once
 local function items(w, was, now)
-	local reach = Rules.Arm(w.SizeLevel)
+	local reach = Rules.Arm(w.SizeLevel, w.Aid)
 	for i = #w.Items, 1, -1 do
 		local it = w.Items[i]
 		local left, age = it.S - now, w.Clock - it.Born
@@ -688,7 +742,7 @@ local function items(w, was, now)
 				end
 				if left <= 0 and it.S > was and not it.Done and not w.Paused then
 					it.Done = true
-					if Rules.Caught(dx, w.SizeLevel) then
+					if Rules.Caught(dx, w.SizeLevel, w.Aid) then
 						caught(w, it)
 					end
 				end
@@ -739,7 +793,7 @@ end
 
 -- the sky follows the wind's gear, up and down, always behind a bank of cloud
 local function change(w)
-	if w.Bank or w.Look == w.Run.Gear or w.Gates or w.Beat then
+	if w.Bank or w.Look == w.Run.Gear or w.Gates then
 		return
 	end
 	if w.Calm then
@@ -795,7 +849,7 @@ end
 
 local SHUT = RGB(126, 130, 158)
 -- what a gate's sheet says and shows: the thing, the level it brings and its price; a shut one is grey, with the padlock in it and what is
--- missing under it, in the words of the Workshop's window
+-- missing under it, in the words of the cards (UI/TunnelUI)
 local function write(g, offer, state)
 	local color, on = WindTunnel.COLOR[offer.Stat], state == "open"
 	local two = string.split(string.upper(WorkshopConfig.Names[offer.Stat]), " ")
@@ -822,19 +876,22 @@ end
 
 local function hang(w)
 	for i, g in place.Gates do
+		local offer = w.Gates.List[i]
 		g.X, g.At, g.Set, g.Fell = LANE * (i - 2), w.Clock + 0.09 * (i - 1), false, nil
-		write(g, w.Gates.List[i], w.Gates.List[i].State)
+		write(g, offer, if offer.State == "asked" then "open" else offer.State)
 		g.Gui.Enabled = true
 	end
 end
 
--- they rise out of the clouds and stand; the padlock of a shut one swings
+-- they rise out of the clouds and stand, or sink back into them; the padlock of a shut one swings
+local SINK = 0.45
 local function sway(w)
+	local down = w.Gates.Down
 	for i, g in place.Gates do
 		local u = math.clamp((w.Clock - g.At) / (if w.Calm then 0.3 else 0.6), 0, 1)
-		if not g.Set then
+		if not g.Set or down then
 			local e = u - 1
-			local up = if w.Calm then smooth(u) else 1 + 2.4 * e * e * e + 1.4 * e * e -- a little too far, and back
+			local up = if down then 1 - smooth((w.Clock - down) / SINK) elseif w.Calm then smooth(u) else 1 + 2.4 * e * e * e + 1.4 * e * e -- a little too far, and back
 			g.CF = CFrame.new(at(g.X, -58 * (1 - up), w.Gates.S))
 			if g.No then
 				g.CF *= CFrame.new(0.5 * math.sin((w.Clock - g.No) * 60) * math.max(0, 1 - (w.Clock - g.No) / 0.5), 0, 0)
@@ -900,11 +957,48 @@ end
 
 function WindTunnel.Offer(list)
 	local w = open
-	if w and not w.Gates and not w.Beat then
+	if w and not w.Gates then
 		w.Want = list
 	end
 end
 
+function WindTunnel.Prices(list, any)
+	local w = open
+	local g = w and w.Gates
+	if w and w.Want then
+		w.Want = if any then list else nil
+	end
+	if not g or g.Pick or g.Down then
+		return -- the one he flies at stays as it was
+	end
+	g.List, g.Point.X = list, LANE * (Rules.Pick(list) - 2)
+	if any then
+		for i, it in if g.Up then place.Gates else {} do
+			local offer = list[i]
+			if offer.State ~= "asked" then
+				if offer.State == "open" then
+					it.No = nil
+					away(it.Lock)
+				elseif it.State == "open" then -- it shuts: the padlock springs into it, and it shakes
+					it.No, it.Set = w.Clock, false
+				end
+				write(it, offer, offer.State)
+			end
+		end
+		return
+	end
+	-- a card was faster, nothing is left to buy at them: they go, and the next line comes
+	g.Down = w.Clock
+	table.remove(w.Way, table.find(w.Way, g.Point))
+	local last, wind = w.S + 0.7 * Rules.Wind(w.Run), Rules.Wind(w.Run)
+	for _, it in w.Items do
+		last = math.max(last, it.S)
+	end
+	w.Head = math.min(w.Head, last + 0.5 * wind)
+	if g.Up then
+		sfx("WhooshLow", { Volume = 0.3 })
+	end
+end
 
 -- against a shut gate: its sheet gives way and costs him nothing but a jolt
 local function bump(w, g)
@@ -916,39 +1010,40 @@ local function bump(w, g)
 	sfx("CloudHit", { Volume = 0.5 })
 end
 
+-- the gate that waits for the answer about this stat
+local function asked(stat)
+	local g = open and open.Gates
+	return if g and g.Asked and g.List[g.Pick].Stat == stat then g else nil
+end
 function WindTunnel.Bought(stat, level, film)
-	local w = open
-	local g = w and w.Gates
-	if not (g and g.Asked) then
-		return false
+	local w, g, wait = open, asked(stat), 0
+	if not w then
+		return 0
 	end
-	g.Asked = nil
-	local way, x = Beats.Way(stat, level), place.Gates[g.Pick].X * 0.9
-	w.Beat = { Stat = stat, Level = level, Film = film == true, Calm = w.Calm, Way = way, Color = WindTunnel.COLOR[stat], X = x, Lead = 0,
-		Side = if x > 4 then -1 else 1, -- where the valley is wide: there the lens goes round him
-		Rush = if w.Calm then 0.6 else RUSH, T = 0, Go = math.max(g.S - w.S, 0) + 31 }
+	if g then
+		g.Asked, wait = nil, if w.Calm then 0.6 else RUSH
+		w.Through = { T = 0, Rush = wait, Go = math.max(g.S - w.S, 0) + 31, X = place.Gates[g.Pick].X * 0.9 }
+		sfx("WhooshFast", { Volume = 0.55 })
+	end
 	if stat == "WingSize" then
 		w.SizeLevel = level
 	end
-	if not (film or w.Calm) then
-		w.Head += way.More or 0 -- no coin hangs where the moment still runs, however far he flies in it
+	if not film then
+		settle(w)
+		w.Cheer = { Stat = stat, T = -wait, Color = WindTunnel.COLOR[stat],
+			Grow = if stat == "WingSize" then WorkshopConfig.Value(stat, level).Scale / WorkshopConfig.Value(stat, level - 1).Scale else nil }
 	end
-	sfx("WhooshFast", { Volume = 0.55 })
-	return if w.Calm then { if x > 4 then 0.3 else 0.73 } else way.Words -- without the lens's part he stays where his gate was: beside that
+	return wait
 end
-function WindTunnel.Refused() -- its sound is AudioController's, as for every refusal
-	local g = open and open.Gates
-	if g and g.Asked then
+function WindTunnel.Refused(stat) -- its sound is AudioController's, as for every refusal
+	local g = asked(stat)
+	if g then
 		g.Asked, g.No = nil, open.Clock
 	end
 end
 function WindTunnel.Dry() -- no coin comes for a while
-	return open ~= nil and (open.Beat ~= nil or open.Gates ~= nil or open.Bank ~= nil)
+	return open ~= nil and (open.Gates ~= nil or open.Bank ~= nil)
 end
-function WindTunnel.Busy()
-	return open ~= nil and (open.Beat ~= nil or open.Gates ~= nil and open.Gates.Asked ~= nil)
-end
-
 
 -- the gates come, he picks one, the server is asked; returns the speed they allow
 local function gates(w, dt, wind)
@@ -964,6 +1059,14 @@ local function gates(w, dt, wind)
 	end
 	local g = w.Gates
 	if not g then
+		return wind
+	elseif g.Down then
+		if g.Up and w.Clock - g.Down < SINK then
+			sway(w)
+		else
+			w.Gates = nil
+			unhang()
+		end
 		return wind
 	end
 	local left = g.S - w.S - w.Ahead
@@ -993,7 +1096,7 @@ local function gates(w, dt, wind)
 	if not g.Pick and left < ASK * pace and not w.Paused then
 		g.Pick = Rules.Gate(w.X)
 		local offer = g.List[g.Pick]
-		if offer.State == "open" then
+		if offer.State == "open" or offer.State == "asked" then -- asked: he tapped its card a moment ago, and it is the same buy
 			g.Asked = w.Clock
 		end
 		w.OnGate(offer)
@@ -1004,7 +1107,7 @@ local function gates(w, dt, wind)
 		end
 		return math.clamp((left - 11) * 2.2, 0, 0.25 * pace)
 	end
-	if g.Pick and not w.Beat then
+	if g.Pick and not w.Through then
 		local it = place.Gates[g.Pick]
 		if g.No then -- the server's no: it turns grey, the padlock springs into it, and it shakes
 			if not it.No then
@@ -1027,67 +1130,21 @@ local function gates(w, dt, wind)
 	return pace
 end
 
--- the moment behind the gate: speed, slow. Returns how fast he flies in it
-local function beat(w, dt)
-	local b, g = w.Beat, w.Gates
+-- bought: he shoots through the gate. Returns how fast
+local function through(w, dt)
+	local b, g = w.Through, w.Gates
 	b.T += dt
-	local t, color = b.T - b.Rush, b.Color
-	if g and not g.Past and (t >= 0 or w.S + w.Ahead > g.S) then -- it bursts as he flies through it, or the lens would fly into its words
+	if g and not g.Past and (b.T >= b.Rush or w.S + w.Ahead > g.S) then -- it bursts as he flies through it, or the lens would fly into its words
+		local it, color = place.Gates[g.Pick], WindTunnel.COLOR[g.List[g.Pick].Stat]
 		g.Past = true
-		burst(w, place.Gates[g.Pick], color)
-		FXKit.play(place.Fx.Gate, CFrame.new(at(place.Gates[g.Pick].X, w.Y, g.S)), color, 1, w.Calm, FXKit.Global)
+		burst(w, it, color)
+		FXKit.play(place.Fx.Gate, CFrame.new(at(it.X, w.Y, g.S)), color, 1, w.Calm, FXKit.Global)
 	end
-	if not b.Film then
-		Beats.Step(w, b, t)
-	end
-	if t < 0 then
-		return b.Go / b.Rush
-	elseif b.Film then -- on through the wind until the clouds have closed
-		return 60
-	end
-	if not b.Lit then
-		b.Lit = true
-		FXKit.play(place.Fx.Shine, CFrame.new(w.At), color, 1, w.Calm, FXKit.Global)
-		FXKit.kick(0.5, 0.4, color)
-		State.Signals.CameraShake:Fire(0.3, 0.3)
-		if b.Stat == "WingSize" then
-			sfx("WingGrow", { Volume = 0.6 })
-		elseif b.Stat == "TopSpeed" then
-			sfx("SpeedRush", { Volume = 0.6 })
-		else
-			sfx("GlideShimmer", { Volume = 0.6 })
-		end
-	end
-	local u = math.clamp(t / BEAT, 0, 1)
-	if b.Stat == "WingSize" and w.Mine then -- they swell far over their new size and settle on it: one level alone is hard to see
-		local grow = WorkshopConfig.Value("WingSize", b.Level).Scale / WorkshopConfig.Value("WingSize", b.Level - 1).Scale
-		local k = w.Scale * (1 + (grow - 1) * smooth(t / 0.45)) * Beats.Swell(b, t)
-		if u >= 1 then
-			w.Scale *= grow
-			k = w.Scale
-		end
-		if math.abs(k - (b.K or 0)) > 0.004 or u >= 1 then
-			b.K = k
-			w.Mine:ScaleTo(k)
-		end
-	end
-	w.D.Rim(LOOKS[w.Look].Rim + (1 - LOOKS[w.Look].Rim) * math.max(0, 1 - t / 0.5))
-	if place.Fx.Rush then
-		place.Fx.Rush.Enabled = (b.Way.Air == "Rush" or w.Calm and b.Stat == "TopSpeed") and u < 0.85
-	end
-	if u >= 1 then
-		Beats.Quiet(w)
-		w.Beat = nil
-		if not w.Fall then
-			w.D.Face("calm")
-			act(w, "flight", 0.3)
-			wings(w, "beat")
-		end
+	if b.T >= b.Rush then
+		w.Through = nil
 		w.Boost = if w.Calm then 0 else 0.5
-		w.Head = math.max(w.Head, w.S + 1.2 * Rules.Wind(w.Run))
-		return 20
 	end
-	return Beats.Fly(b, t)
+	return b.Go / b.Rush
 end
 
 ---------------------------------------------------------------------------------------------------- the valley itself
@@ -1191,15 +1248,40 @@ local function lookOf(w)
 	local x = w.CamX * math.max(w.Line, 1 - fit, 0.04)
 	local p = at(x, 0.6 * w.CamY + up + (5 - up) * w.Line, w.S - back - 2 * w.Boost)
 	local look = p + V(0, -math.tan(down * (1 - 0.6 * w.Line)) * 50, -50)
-	local home, fov = CFrame.lookAt(p, look) * CFrame.Angles(0, 0, if w.Calm then 0 else w.Roll * 0.1), w.Wide + w.Punch
-	if w.Beat then -- its lens does not fall with him
-		return Beats.Lens(w.Beat, home, fov, w.At + V(0, w.Fallen or 0, 0))
-	end
-	return home, fov
+	return CFrame.lookAt(p, look) * CFrame.Angles(0, 0, if w.Calm then 0 else w.Roll * 0.1), w.Wide + w.Punch
 end
 
 local function view()
 	return eye, lens
+end
+
+-- Aim Assist: how many studs beside his aim he flies now. It pulls him to the line, or right before the gates to the open one nearest to
+-- his aim, and out of the way of the storm cloud ahead of him. s = the place he steers for, lineX = where the line leads there
+local function help(w, aim, s, lineX, dt)
+	local goal, g, last = 0, w.Gates, w.Way[#w.Way]
+	if w.Aid and dt > 0 then
+		w.Hand += ((aim - (w.Aimed or aim)) / dt - w.Hand) * toward(20, dt)
+		local to, storm = if last and last.S >= s then lineX else nil, nil
+		if g and g.Up and not g.Past and not g.Down and s > g.S - FREE then
+			to = nil
+			for i, offer in g.List do
+				local x = LANE * (i - 2)
+				if offer.State == "open" and math.abs(x - aim) < math.abs((to or math.huge) - aim) then
+					to = x
+				end
+			end
+		end
+		for _, it in w.Items do
+			local left = it.S - w.S - w.Ahead
+			if it.Name == "StormPuff" and not it.Done and not it.Off and left > 0 and left < 0.9 * w.Fly and math.abs(it.X - aim) < math.abs((storm or math.huge) - aim) then
+				storm = it.X
+			end
+		end
+		goal = Rules.Help(aim, w.Hand, to, storm)
+	end
+	w.Aimed = aim
+	w.Help += (goal - w.Help) * toward(if math.abs(goal) < math.abs(w.Help) then 12 else 6, dt)
+	return w.Help
 end
 
 function WindTunnel.Open(o)
@@ -1209,7 +1291,7 @@ function WindTunnel.Open(o)
 	zero = 0
 	local w = { Run = o.Run, Hip = o.Hip, SizeLevel = o.SizeLevel or 0, Calm = o.Calm == true, OnCatch = o.OnCatch, OnHit = o.OnHit, OnGate = o.OnGate, Rng = Random.new(),
 		Clock = 0, S = 0, X = 0, Y = -2, VX = 0, VY = 0, Ahead = -5, VAhead = 0, CamX = 0, CamY = -2, Line = 0, Fly = Rules.Wind(o.Run), Boost = 0.5, Slow = 1, Punch = 6, Wide = 60,
-		Roll = 0, VRoll = 0, Yaw = 0, VYaw = 0, Pitch = 0, VPitch = 0, Lean = 70, Safe = 0, Watch = 0, BeatT = 0, Stroke = 0, PuffAt = 0,
+		Roll = 0, VRoll = 0, Yaw = 0, VYaw = 0, Pitch = 0, VPitch = 0, Lean = 70, Safe = 0, Watch = 0, BeatT = 0, Stroke = 0, PuffAt = 0, Hand = 0, Help = 0,
 		Items = {}, Way = {}, Head = 85, Add = {}, At = at(0, -2, 0) }
 	w.Look = o.Run.Gear
 	adopt(w, o.Double)
@@ -1233,10 +1315,9 @@ function WindTunnel.Open(o)
 	valley(w, "shift")
 	flush()
 	w.Body = RunService.PreSimulation:Connect(function(dt)
-		local k = if w.Beat then (if w.Beat.T < w.Beat.Rush then 1.6 else w.Beat.Way.Rate or 0.7) elseif w.Paused then 0.7 elseif w.Run.Idle then 0.95 + 0.08 * w.Run.Gear else 1.05 + 0.13 * w.Run.Gear + 0.5 * w.Boost
+		local k = if w.Through then 1.6 elseif w.Paused then 0.7 elseif w.Run.Idle then 0.95 + 0.08 * w.Run.Gear else 1.05 + 0.13 * w.Run.Gear + 0.5 * w.Boost
 		w.BeatT += dt * k
 		w.D.Body(dt * k)
-		Beats.Wings(w, dt)
 		local stroke = math.floor(w.BeatT * 1.35 - 0.2) -- his wings are heard on every beat
 		if stroke ~= w.Stroke then
 			w.Stroke = stroke
@@ -1266,8 +1347,8 @@ function WindTunnel.Step(dt, aim)
 	w.Boost *= math.exp(-1.7 * dt)
 	w.Punch *= math.exp(-3 * dt)
 	w.Slow += (1 - w.Slow) * toward(2.6, dt)
-	if w.Beat then
-		w.Fly = beat(w, dt)
+	if w.Through then
+		w.Fly = through(w, dt)
 	elseif w.Paused then
 		w.Fly += (0 - w.Fly) * toward(5, dt)
 	elseif w.Gates and (w.Gates.Asked or w.Gates.No) and not w.Gates.Past then
@@ -1279,11 +1360,18 @@ function WindTunnel.Step(dt, aim)
 	w.S += w.Fly * dt
 	-- where he is: he follows the hand or, by himself, the line, and leans into it; a spring is a little late, so he looks ahead
 	local lane = w.Gates and w.Gates.Pick and not w.Gates.Past and place.Gates[w.Gates.Pick].X
-	local lineX, gy = way(w, w.S + w.Ahead + 2 / HAND * w.Fly)
-	local gx, pull = lane or aim or lineX, HAND
-	gy = math.clamp(gy, -Rules.RISE, Rules.RISE)
-	if w.Beat then
-		gx, gy, pull = Beats.Goal(w.Beat, w.Beat.T - w.Beat.Rush)
+	local there = w.S + w.Ahead + 2 / HAND * w.Fly
+	local gx, gy = way(w, there)
+	local pull = HAND
+	w.Aid = aim ~= nil and State.Settings.AimAssist ~= false
+	if aim then
+		gx = aim + help(w, aim, there, gx, dt)
+	else
+		w.Aimed, w.Hand, w.Help = nil, 0, 0
+	end
+	gx, gy = lane or gx, math.clamp(gy, -Rules.RISE, Rules.RISE)
+	if w.Through then
+		gx, gy, pull = w.Through.X, 0, 5
 	end
 	w.X, w.VX = spring(w.X, w.VX, math.clamp(gx, -Rules.REACH, Rules.REACH), pull, 1, dt)
 	w.Y, w.VY = spring(w.Y, w.VY, gy, pull, 1, dt)
@@ -1297,12 +1385,12 @@ function WindTunnel.Step(dt, aim)
 	-- through a gate the lens goes right behind him: beside his line stands the post between two gates
 	w.Line += ((if w.Gates and w.Gates.Pick and w.S - w.Gates.S < 26 then 1 else 0) - w.Line) * toward(8, dt)
 	local float = if calm then 0 else 1
-	w.At = at(w.X + float * 0.35 * math.sin(w.Clock * 1.3), w.Y + float * 0.3 * math.sin(w.Clock * 2.1), w.S + w.Ahead + (if w.Beat then w.Beat.Lead else 0))
+	w.At = at(w.X + float * 0.35 * math.sin(w.Clock * 1.3), w.Y + float * 0.3 * math.sin(w.Clock * 2.1), w.S + w.Ahead)
 	if w.Fall then
 		w.Fall += dt
-		w.Fallen = 46 * float * w.Fall * w.Fall
-		w.At -= V(0, w.Fallen, 0)
+		w.At -= V(0, 46 * float * w.Fall * w.Fall, 0)
 	end
+	cheer(w, dt)
 	if w.S - zero > 6000 then -- set back to the origin, where numbers are fine; nothing of it shows
 		local d = w.S - zero
 		zero = w.S
@@ -1327,9 +1415,6 @@ function WindTunnel.Step(dt, aim)
 				q.At += V(0, 0, d)
 			end
 		end
-		for _, p in w.Beat and w.Beat.Tufts or {} do
-			p.K = nil
-		end
 		for _, it in w.Items do
 			if it.Tie then
 				tie(it.Tie)
@@ -1351,15 +1436,10 @@ function WindTunnel.Step(dt, aim)
 			act(w, "flight", 0.28)
 		end
 	end
-	local b = w.Beat and not w.Beat.Film and w.Beat.T > w.Beat.Rush
-	local lean, turn, roll = if w.Paused then 50 else 76 + 6 * w.Boost, 0, 0
-	if b then
-		lean, turn, roll = Beats.Lean(w.Beat, w.Beat.T - w.Beat.Rush)
-	end
-	w.Lean += ((if w.Fall then 4 else lean) - w.Lean) * toward(if b then 8 else 5, dt)
-	local body = CFrame.new(w.At) * CFrame.Angles(0, w.Yaw + turn, 0) * CFrame.Angles(0, 0, w.Roll + spun + roll) * CFrame.Angles(w.Pitch - math.rad(w.Lean), 0, 0)
+	w.Lean += ((if w.Fall then 4 elseif w.Paused then 50 else 76 + 6 * w.Boost) - w.Lean) * toward(5, dt)
+	local body = CFrame.new(w.At) * CFrame.Angles(0, w.Yaw, 0) * CFrame.Angles(0, 0, w.Roll + spun) * CFrame.Angles(w.Pitch - math.rad(w.Lean), 0, 0)
 	local f = if w.Wings == "beat" and not calm then math.cos(w.BeatT * 1.35 * 2 * math.pi) else 0
-	BodyPose.FlightAdd(w.Add, w.Clock, w.Roll * 0.5, w.Pitch * 0.5, w.Yaw * 0.5, f, if b then 0 else 1, 0.4, body:VectorToObjectSpace(Vector3.yAxis), calm)
+	BodyPose.FlightAdd(w.Add, w.Clock, w.Roll * 0.5, w.Pitch * 0.5, w.Yaw * 0.5, f, 1, 0.4, body:VectorToObjectSpace(Vector3.yAxis), calm)
 	eye, lens = lookOf(w)
 	watchWings(w, dt)
 	w.D.Put(body, eye.Position)
@@ -1424,7 +1504,7 @@ end
 function WindTunnel.Drop()
 	local w = open
 	if w and not w.Fall then
-		Beats.Quiet(w)
+		settle(w)
 		w.Fall, w.Paused, w.Want = 0, true, nil
 		act(w, "flail", 0.14)
 		wings(w, "fold")
@@ -1488,7 +1568,7 @@ function WindTunnel.Facts()
 	for _, it in w.Items do
 		storms += if it.Name == "StormPuff" and not it.Off then 1 else 0
 	end
-	return { Open = true, Moved = most, S = w.S, X = w.X, Y = w.Y, Fly = w.Fly, Gear = w.Run.Gear, Look = w.Look, Items = #w.Items, Storms = storms, Paused = w.Paused == true, Beat = w.Beat and w.Beat.Stat or "", Way = w.Beat and w.Beat.Way.Name or "",
+	return { Open = true, Moved = most, S = w.S, X = w.X, Y = w.Y, Fly = w.Fly, Gear = w.Run.Gear, Look = w.Look, Items = #w.Items, Storms = storms, Paused = w.Paused == true, Cheer = w.Cheer and w.Cheer.Stat or "", Help = w.Help,
 		Left = g and not g.Past and g.S - w.S or -1, Asked = g ~= nil and g.Asked ~= nil, Pick = g and g.Pick or 0, Wide = (on(Rules.REACH, w.Y, s)) - l, Low = low, Far = select(2, on(0, 0, w.S + 3000)),
 		Tier = w.Tier, Wings = w.D.Model:FindFirstChild("ConstellationWings") ~= nil, Scale = w.Mine and w.Mine.Parent and w.Mine:GetScale() or 0 }
 end
@@ -1498,8 +1578,8 @@ function WindTunnel.Close()
 	if not w then
 		return nil
 	end
+	settle(w)
 	open = nil
-	Beats.Quiet(w)
 	w.Body:Disconnect()
 	for i = #w.Items, 1, -1 do
 		drop(w, i)

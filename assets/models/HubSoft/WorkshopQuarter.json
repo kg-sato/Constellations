@@ -1,0 +1,67 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopQuarter",
+   "centre": [
+    0.0,
+    6.2759,
+    -0.3873
+   ],
+   "size": [
+    13.3696,
+    13.6518,
+    5.7254
+   ],
+   "tris": 7383,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopQuarterGlow",
+   "centre": [
+    0.0,
+    5.05,
+    0.0
+   ],
+   "size": [
+    6.4,
+    6.4,
+    0.6
+   ],
+   "tris": 384,
+   "kind": "glow",
+   "color": [
+    92,
+    128,
+    142
+   ]
+  },
+  {
+   "name": "WorkshopQuarterSwirl",
+   "centre": [
+    0.0,
+    5.05,
+    0.0
+   ],
+   "size": [
+    6.34,
+    6.34,
+    0.44
+   ],
+   "tris": 480,
+   "kind": "paint",
+   "picture": "WorkshopSwirl"
+  }
+ ],
+ "attributes": {
+  "Ring": [
+   5.05,
+   3.12
+  ],
+  "Outer": 4.2,
+  "Hinge": [
+   3.213,
+   7.019
+  ]
+ }
+}

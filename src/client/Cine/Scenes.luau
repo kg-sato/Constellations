@@ -2,7 +2,8 @@
 -- Cine/Scenes (Day 12, films since 2026-12-21): what Cinematics plays for a reward in the hub. Each def:
 --   Weight "Scene" | "Pop", Film = the film on its own set (Cine/Sets*), Short(data, seconds since the last one) = its short
 --   cut this time, Seconds(data, full) for the watchdog, SkipAfter, Pet (AutoSkip makes it brief), Reopen (window args after
---   the scene), Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub.
+--   the scene), Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub,
+--   Reveals = the pets in data.Pets are revealed after it (Cinematics; st.reveals while that is so).
 -- Stage space of a brief form: feet at the origin, +Z toward the camera, +X the camera's right (st.at).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -50,12 +51,12 @@ end
 ------------------------------------------------------------------------------------------------------------ Unbox
 
 -- A pet from a gift is the film Cine/SetsGift: the first of a session whole (not every session: FilmSpeed.Whole), then the short cut; the
--- day 7 reward always whole.
-local Unbox = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Film = film("SetsGift") }
+-- day 7 reward always whole. The pet's reveal follows it.
+local Unbox = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Reveals = true, Film = film("SetsGift") }
 local giftSeen = false
 
-function Unbox.Seconds(_, full)
-	return if full then 30 else 6.5
+function Unbox.Seconds(data, full)
+	return if full then 100 + #(data.Pets or {}) else 6.5
 end
 
 function Unbox.Short(data)
@@ -70,12 +71,17 @@ function Unbox.Brief(st)
 	table.sort(pets, function(a, b) -- rarest first on the tiles
 		return (PetsConfig.Rarities[a.Rarity] or { Tier = 0 }).Tier < (PetsConfig.Rarities[b.Rarity] or { Tier = 0 }).Tier
 	end)
-	for _, rp in pets do
+	for _, rp in if st.reveals then {} else pets do
 		local def = PetsConfig.Get(rp.SpeciesId)
 		table.insert(tiles, 1, { Icon = "icon_pets", Color = rarityColor(rp.Rarity), Text = string.upper((def and def.Name) or rp.SpeciesId) })
 	end
-	st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Calm = st.calm, Alive = st.alive })
+	if #tiles > 0 then
+		st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Calm = st.calm, Alive = st.alive })
+	end
 end
+
+-- Pets that come without a box (the event shop, a bundle, called back too late for the landing): their reveal alone
+local Reveal = { Weight = "Scene", Pet = true, Reopen = true, Reveals = true, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 ------------------------------------------------------------------------------------------------------------ Wings
 
@@ -211,6 +217,7 @@ end
 
 function Scenes.Install(cine)
 	cine.Register("Unbox", Unbox)
+	cine.Register("Reveal", Reveal)
 	cine.Register("Wings", Wings)
 	cine.Register("Merge", Merge)
 	cine.Register("Index", Index)

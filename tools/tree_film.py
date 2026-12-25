@@ -1,21 +1,15 @@
-"""Films the Sky Tree's films in the hub (src/client/Cine/TreeFilm.luau: the visit, and a buy for as long as the big one has no sets) in Play and cuts them
-into contact sheets with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save without a
-level; refuses while Studio is in Play, starts and stops it itself. The big buy (Cine/SetsTree) is tools/cine_clip.py's.
+"""Films the walk up to the Sky Tree in the hub (src/client/Cine/TreeFilm.luau) in Play and cuts it into contact sheets with every shot at its
+first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save without a level; refuses while Studio is in Play,
+starts and stops it itself.
     python tools/tree_film.py [case ...] [nocut]     (default: every case, qa/tree_film)
     python tools/tree_film.py case ... looks buy phone calm nocut     and those parts of tools/sky_tree_shots.py after them, in the same Play
     python tools/tree_film.py cut [case ...]         the sheets of the last run, with the window after the film: no Studio, so outside the lock
     python tools/tree_film.py canvas                 the cards in qa/canvas/13-upgrade-hut out of those
-  arrive          the hut's prompt for the first time: the whole arrival, then the window
-  pens            real clicks on Income's first node and on BUY: the group's first level, so the big film, or while that is not installed
-                  TreeFilm's own whole one, and the window after it
-  again           its next level in the same opening of the window: no film
-  arrive_s        the prompt again: the short arrival
-  skip            the whole arrival, and a real click on the picture after a second
-  whole look5     through the Studio seam QASkyTreeFilm (no buy): TreeFilm's own buy, which plays only while the big one is not
-                  installed, on the pens' side and on the pets' with another look of the wings
+  arrive          the hut's prompt for the first time: the whole film, then the window
+  arrive_s        the prompt again: the short one
+  skip            the whole one, and a real click on the picture after a second
   p_arrive        the prompt on the phone (20:9)
-  calm_buy calm_arrive       under Reduced Motion: still pictures
-  bare            that buy without the recorder, for its frame times
+  calm_arrive     under Reduced Motion: a still picture
 Prints per case the runner's own line (FilmLog: length and every shot), frame times, particles, draw calls and triangles, the long
 frames of the window that opens after it, what the film did not give back, and the session's script errors. It borrows the Workshop films' tool (its watch, its state, its cutting)."""
 import json, pathlib, shutil, sys, time
@@ -26,31 +20,23 @@ import review_play, studio, studio_win, ui_sweep  # noqa: E402
 
 W.OUT = OUT = T.ROOT / "qa" / "tree_film"
 W.ERRORS += r"|TreeFilm|SkyTree"
-AFTER = 3.2  # the clip goes on into the window: the light arrives in the wings there
+AFTER = 3.2  # the clip goes on into the window: the tree grows there
 OPENS = f"r.open = {{}} local t0 = os.clock() while os.clock() - t0 < {AFTER} do local dt = RS.RenderStepped:Wait() if os.clock() - t0 < 1 then table.insert(r.open, math.floor(dt * 1000 + 0.5)) end end"
-WATCH = W.WATCH.replace("task.wait(1.2)", OPENS).replace("local on, n = p:GetAttribute('FilmName'), ",
-    "local big = p:GetAttribute('CineState') local on, n = p:GetAttribute('FilmName') or (big ~= '' and big or nil), ")  # (the big buy is Cinematics')
-assert "CineState" in WATCH and "r.open" in WATCH
+WATCH = W.WATCH.replace("task.wait(1.2)", OPENS)
+assert "r.open" in WATCH
 PC, PHONE = W.PC, W.PHONE
-# device, what: Prompt = the hut's; Buy = that ladder's next level; Film = the seam; Tap = a click on the picture after a second; Whole and
-# Film play under QACineFresh (whole, and also within 25 s of the last one)
+# device, what: Tap = a click on the picture after a second; Whole = under QACineFresh; Wait = the game leaves 25 s between a film and a short one
 CASES = {
-    "arrive": (PC, {"Prompt": True}),
-    "pens": (PC, {"Buy": "Income"}),
-    "again": (PC, {"Buy": "Income", "Same": True, "None": True}),
-    "arrive_s": (PC, {"Prompt": True}),
-    "skip": (PC, {"Prompt": True, "Whole": True, "Tap": True}),
-    "whole": (PC, {"Film": {"Kind": "Buy", "Key": "Income", "Look": 1}}),
-    "look5": (PC, {"Film": {"Kind": "Buy", "Key": "Bag", "Look": 5}}),
-    "p_arrive": (PHONE, {"Prompt": True, "Whole": True}),
-    "calm_buy": (PC, {"Film": {"Kind": "Buy", "Key": "Space", "Look": 3}, "Calm": True}),
-    "calm_arrive": (PC, {"Prompt": True, "Calm": True}),
-    "bare": (PC, {"Film": {"Kind": "Buy", "Key": "Income", "Look": 2}, "Bare": True}),
+    "arrive": (PC, {}),
+    "arrive_s": (PC, {"Wait": 25}),
+    "skip": (PC, {"Whole": True, "Tap": True}),
+    "p_arrive": (PHONE, {"Whole": True}),
+    "calm_arrive": (PC, {"Calm": True, "Wait": 25}),
 }
 W.WANT = WANT = [a for a in sys.argv[1:] if a in CASES] or list(CASES)
 PARTS = [a for a in sys.argv[1:] if a in T.PARTS]
 SAVE = {**T.SAVE, "Levels": {}, "Stardust": 9_000_000_000}
-FILM = "local big = p:GetAttribute('CineState') return tostring(p:GetAttribute('FilmName') or (big ~= '' and big or nil))"
+FILM = "return tostring(p:GetAttribute('FilmName'))"
 SCREEN = "return 'OPEN ' .. tostring(p:GetAttribute('UIModalOpen') == true)"
 
 
@@ -65,32 +51,6 @@ def hut():
     if W.client(SCREEN).endswith("true"):
         shut()
     T.last(T.TO_HUT)
-
-
-def ready(rec, how):
-    """what comes before the film; returns the call that starts it"""
-    key = how.get("Buy")
-    if how.get("Prompt"):
-        hut()
-        return lambda: rec.update(prompt=T.last(T.PROMPT))
-    if not key:
-        hut()
-        return lambda: W.client(f"p:SetAttribute('QASkyTreeFilm', nil) p:SetAttribute('QASkyTreeFilm', {studio.lstr(json.dumps(how['Film']))}) return 1")
-    if not (how.get("Same") and W.client(SCREEN).endswith("true")):
-        hut()
-        T.attr("QAOpenScreen", "")
-        T.attr("QAOpenScreen", "SkyTree")
-        T.wait_tree()
-    time.sleep(4.5)  # its opening, or the last buy's own show
-    lvl = T.next_level(key)
-    node, buy = T.button(f"{key}Hit{lvl}"), T.button("Buy")
-    if not (node and buy):
-        rec["prompt"] = f"no button for {key} {lvl}"
-        return lambda: None
-    W.mouse(instance_path="game." + node[0])
-    time.sleep(0.6)
-    rec["money"] = W.client("return tostring(p:GetAttribute('Stardust'))")
-    return lambda: W.mouse(instance_path="game." + buy[0])
 
 
 def main():
@@ -118,21 +78,15 @@ def main():
             if bool(how.get("Calm")) != calm:
                 calm = not calm
                 W.client(W.REDUCED % ("true" if calm else "false"))
-            T.attr("QACineFresh", "Whole" in how or "Film" in how)
-            start = ready(rec, how)
-            if how.get("None"):  # the window itself plays this buy
-                start()
-                time.sleep(2.5)
-                report[name] = {**rec, "film": W.client(FILM), "window": W.client(SCREEN)}
-                print(f"{name}: film {report[name]['film']}, window {report[name]['window']} {rec.get('prompt', '')}", flush=True)
-                continue
+            T.attr("QACineFresh", "Whole" in how)
+            time.sleep(how.get("Wait", 0))
+            hut()
             before = W.grab("STATE", W.client(W.STATE))
-            if not how.get("Bare"):
-                review_play.front()
-                W.film(True)
+            review_play.front()
+            W.film(True)
             W.client(WATCH)
             time.sleep(0.4)
-            start()
+            rec["prompt"] = T.last(T.PROMPT)
             for _ in range(4 if how.get("Tap") else 0):
                 time.sleep(0.7)
                 if "Tree" in W.client(FILM):
@@ -143,7 +97,7 @@ def main():
                 if "{" in raw:
                     break
                 time.sleep(1)
-            clip = None if how.get("Bare") else W.film(False)
+            clip = W.film(False)
             w = rec["watch"] = W.grab("WATCH", raw)
             rec["window"] = W.client(SCREEN)
             rec["left"] = W.differ(before, W.grab("STATE", W.client(W.STATE)))

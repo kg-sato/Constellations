@@ -17,7 +17,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
@@ -57,6 +56,7 @@ local function setBlur(on)
 	if not b then
 		b = Instance.new("BlurEffect")
 		b.Name = "ModalBlur"
+		b.Enabled = not (UITheme.Motion and UITheme.Motion.still) -- from then on client/PerformanceMode switches it
 		b.Size = 0
 		b.Parent = Lighting
 	end
@@ -92,67 +92,6 @@ local function setBlur(on)
 			end
 		end)
 	end
-end
-
--- Wing Workshop (board v2-01, its live card): a window may leave a hole in the backdrop over one of its frames, so the
--- real world shows through it, sharp. api.Hole(frame) turns the blur off and draws the shade as four frames round the
--- frame's box, kept on it every frame (the window springs, slides and turns); api.Hole(nil) puts the plain backdrop back.
-local function holeOff(entry, fade)
-	if entry.HoleConn then
-		entry.HoleConn:Disconnect()
-		entry.HoleConn = nil
-	end
-	local box = entry.HoleShade
-	entry.HoleShade = nil
-	if box then
-		for _, f in box:GetChildren() do
-			TweenService:Create(f, TweenInfo.new(if fade then 0.12 else 0), { BackgroundTransparency = 1 }):Play()
-		end
-		task.delay(if fade then 0.14 else 0, function()
-			box:Destroy()
-		end)
-	end
-	local shade = backdrop and backdrop:FindFirstChild("Backdrop")
-	if shade then
-		shade.Visible = true
-	end
-end
-
-local function setHole(entry, frame)
-	holeOff(entry, false)
-	local shade = backdrop and backdrop:FindFirstChild("Backdrop")
-	if not (frame and shade) then
-		setBlur(true)
-		return
-	end
-	local L = UITheme.Look
-	local b = Lighting:FindFirstChild("ModalBlur")
-	if b then
-		TweenService:Create(b, TweenInfo.new(0.12), { Size = 0 }):Play() -- replaces the opening tween
-	end
-	TweenService:Create(shade, TweenInfo.new(0), { BackgroundTransparency = 1 }):Play()
-	shade.Visible = false
-	local box = UITheme.frame(backdrop, { Name = "HoleShade", Transparency = 1, ZIndex = 1 })
-	for name, r in { Top = { 0.5, -20, 41, 40 }, Bottom = { 0.5, 21, 41, 40 }, Left = { -20, 0.5, 40, 1 }, Right = { 21, 0.5, 40, 1 } } do
-		local f = UITheme.frame(box, { Name = name, Color = L.ShadeColor, Transparency = 1, Size = UDim2.fromScale(r[3], r[4]), Position = UDim2.fromScale(r[1], r[2]), ZIndex = 1 })
-		f:SetAttribute("Bleed", true) -- the shade runs past the screen by design (ui_probe)
-		if UITheme.Motion and UITheme.Motion.reduced then
-			f.BackgroundTransparency = L.Shade
-		else
-			TweenService:Create(f, TweenInfo.new(0.2), { BackgroundTransparency = L.Shade }):Play()
-		end
-	end
-	local function follow()
-		local o, sz = backdrop.AbsolutePosition, backdrop.AbsoluteSize
-		local p, fs = frame.AbsolutePosition, frame.AbsoluteSize
-		if frame.Parent and sz.X > 0 and sz.Y > 0 then
-			box.Position = UDim2.fromScale((p.X + fs.X / 2 - o.X) / sz.X, (p.Y + fs.Y / 2 - o.Y) / sz.Y)
-			box.Size = UDim2.fromScale(fs.X / sz.X, fs.Y / sz.Y)
-			box.Rotation = frame.AbsoluteRotation
-		end
-	end
-	follow()
-	entry.HoleShade, entry.HoleConn = box, RunService.RenderStepped:Connect(follow)
 end
 
 -- dark vignette: two edge-darkening gradient frames (no radial gradient in Roblox UI)
@@ -231,9 +170,6 @@ function ScreenManager.Close(instant)
 		GuiService.SelectedObject = if prev and prev.Parent and prev.Visible then prev else nil
 	end
 	sfx("UIClose")
-	if cur.HoleShade then
-		holeOff(cur, not instant)
-	end
 	if not current then
 		setBlur(false)
 	end
@@ -413,11 +349,6 @@ function ScreenManager.Open(name, args)
 		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = winW, PH = contentH, Phone = small, HH = topPx,
 			TabsArea = tabsArea, Tabs = { X0 = tabsX0, W = tabsW, CY = tabsCY, H = topPx * 0.72 }, Full = full, SW = sideW, SH = winH },
 		Side = side,
-		Hole = function(frame)
-			if current == entry then
-				setHole(entry, frame)
-			end
-		end,
 		IsCurrent = function()
 			return current == entry
 		end,

@@ -1,7 +1,7 @@
 """hub_workshop: WorkshopBits, what the upgrade films (Cine/WorkshopFilm) throw about: a clod out of the hub's lawn and a loose feather.
     blender -b --factory-startup -P tools/art/hub_workshop.py
 writes assets/models/HubProps/WorkshopBits.glb and its row in hub_workshop.json; `python tools/hub_props_swap.py WorkshopBits` installs it. The
-start gate in its three looks and the upgrade pad, which this script made too until 2026-12-23, come from hub_portal.py; the old ones are in git
+start gate in its five looks and the upgrade pad, which this script made too until 2026-12-23, come from hub_portal.py; the old ones are in git
 (28519a4f)."""
 import math
 import os

@@ -2,7 +2,7 @@
 -- FallEndingsStar (2026-12-23): the fall film's third ending, "The falling star" (Pets/FallEndings has the other one and what both need).
 -- From the ground: a quiet meadow of the section, one flower close to the lens. A star falls out of the storm, swells, breaks into four.
 -- The lens does not move until the blow throws it over. Then smoke and embers, the same flower with half its petals, and a hand that
--- comes over the crater's edge.
+-- comes over the crater's edge (the short cut: he gets up in the middle of it).
 --   Add(K, G, C, quick) -> slow      K, G = FallFilm's, C = FallEndings' common()
 local M = {}
 
@@ -22,7 +22,6 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 	local SOIL = { cold = { DIRT[1], DIRT[1]:Lerp(DIRT[2], 0.4) } }
 	local SOOT = { cold = { RGB(112, 102, 132), RGB(142, 132, 162), RGB(172, 164, 190) } }
 	local PETAL = { cold = { RGB(255, 244, 250), RGB(255, 206, 226) } }
-	local FLOOR = ground(V(0, TOP, 0)).Y
 
 	-- the flower: two stem pieces, two leaves, the middle, eight petals. lean = degrees it bends toward `to`, left = petals it has
 	local GREEN = RGB(104, 176, 92)
@@ -100,10 +99,10 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		return math.min(sum, 52)
 	end
 	local function meadow(real: number)
-		local FROM, SPLIT = if quick then 0 else 0.42, if quick then 0.52 else 1.85
-		local hits: { number } = if quick then { 1.42, 1.22, 1 } else { 3.02, 2.76, 2.48 }
-		local R0, R1 = if quick then 0.8 else 1, if quick then 0.5 else 0.6
-		local OFF = if quick then 0.3 else 1.25 -- the butterfly has seen it
+		local SPLIT = if quick then 0.38 else 0.52
+		local hits: { number } = if quick then { 0.98, 0.84, 0.69 } else { 1.42, 1.22, 1 }
+		local R0, R1 = 0.8, 0.5
+		local OFF = 0.3 -- the butterfly has seen it
 		local t0 = K.now()
 		beat("meadow", real, { Mm = 28, Hand = 0, Cam = ground(EYE), Look = ground(EYE + V(0, 7, -40)), Grade = G.DAY }, function()
 			C.Guard()
@@ -126,12 +125,12 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end
 			local r
 			if s < SPLIT then
-				local w = clamp((s - FROM) / (SPLIT - FROM), 0, 1)
+				local w = s / SPLIT
 				r = R0 + (R1 - R0) * w ^ 1.4
 				local v = HOME:Lerp(HIGH, r)
 				local dir = (HOME - HIGH).Unit
 				me.P, me.R = ground(v), CFrame.lookAt(Vector3.zero, dir)
-				local k = smooth((s - FROM) / 0.3)
+				local k = smooth(s / 0.3)
 				fire.Body(0, ground(v), dir, 1.6 + 2.8 * r * (0.55 + 0.9 * w), k)
 				C.Put(star, if k > 0.05 then CFrame.lookAt(ground(v), ground(EYE)) * CFrame.Angles(0, 0, 1.4 * s) else nil)
 				for i = 1, n do
@@ -167,7 +166,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			C.Flush()
 		end, (function()
 			local list: { { any } } = { { 0, "RainLoop", { Stop = true, FadeOut = 0.2 } }, { 0, "GlideWind", { Stop = true, FadeOut = 0.2 } }, { 0, "FallWind", { Stop = true, FadeOut = 0.2 } }, { 0, "MeadowBed" }, { 0, "StarWhistle", { Land = SPLIT } },
-				{ FROM, "SparkleRise", { Volume = 0.35, Pitch = 1.2, For = SPLIT - FROM, FadeOut = 0.4 } }, { SPLIT - 0.1, "WhooshBig", { Volume = 0.9, Land = real - SPLIT + 0.1 } }, { OFF, "FeatherFlutter", { Volume = 0.2, Pitch = 1.8 } },
+				{ 0, "SparkleRise", { Volume = 0.35, Pitch = 1.2, For = SPLIT, FadeOut = 0.4 } }, { SPLIT - 0.1, "WhooshBig", { Volume = 0.9, Land = real - SPLIT + 0.1 } }, { OFF, "FeatherFlutter", { Volume = 0.2, Pitch = 1.8 } },
 				{ SPLIT, function()
 					local v = ground(HOME:Lerp(HIGH, R1))
 					B.Star(v, 90, 0.3)
@@ -218,11 +217,15 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		end, Grade = { Tint = WHITE, Contrast = 0.08, Saturation = 0.08, In = 0.02 } }
 		beat("tumble", real, shot, function()
 			S.Wads0()
-			C.Blow()
 			butterfly(nil, 0, 0)
-			me.P, me.R = ground(V(3.6, -14, 20)), CFrame.Angles(0, PI, 0) -- under the crater until his hand comes up
-			x.pose(HANG, 0.02)
-			F.Flail = 0
+			if quick then
+				G.crash()
+			else
+				C.Blow()
+				me.P, me.R = ground(V(3.6, -14, 20)), CFrame.Angles(0, PI, 0) -- under the crater until his hand comes up
+				x.pose(HANG, 0.02)
+				F.Flail = 0
+			end
 			for _, q in petals do
 				if q.p then
 					q.p.Color = q.p.Color:Lerp(RGB(150, 128, 150), 0.42) -- soot
@@ -231,9 +234,12 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			for j = 1, 26 do -- petals, blades and crumbs of the ground go with the lens
 				local a = 2 * PI * rnd(j)
 				local v = ground(EYE + V(5 * cos(a), span(j + 4, -0.6, 3), -5 - 6 * rnd(j + 9)))
-				B.Add(if j % 5 == 0 then "Clod" else "Bit", { v = v, vel = V(span(j + 2, -9, 9), span(j + 6, 9, 26), span(j + 11, 8, 26)), drag = 0.5, fall = 26, size = if j % 5 == 0 then { 0.1, span(j, 0.12, 0.3), 0.1 } else { 0.2, span(j, 0.3, 0.6), 0.1 }, life = span(j + 21, 0.8, 1.4) * (if quick then 0.7 else 1), tone = if j % 5 == 0 then SOIL elseif j % 2 == 0 then PETAL else { cold = { BLADE, GREEN } }, spin = 1.4, near = j % 5 ~= 0 })
+				B.Add(if j % 5 == 0 then "Clod" else "Bit", { v = v, vel = V(span(j + 2, -9, 9), span(j + 6, 9, 26), span(j + 11, 8, 26)), drag = 0.5, fall = 26, size = if j % 5 == 0 then { 0.1, span(j, 0.12, 0.3), 0.1 } else { 0.2, span(j, 0.3, 0.6), 0.1 }, life = span(j + 21, 0.55, 1), tone = if j % 5 == 0 then SOIL elseif j % 2 == 0 then PETAL else { cold = { BLADE, GREEN } }, spin = 1.4, near = j % 5 ~= 0 })
 			end
 		end, function(s, u, dt)
+			if quick then
+				F.Body = nil
+			end
 			local at = up(u)
 			shot.Roll = (if at > 95.74 and at < 275.73 then 180 else 0) - 11 * smooth(u / TURN) + (TILT + 11) * smooth((u - TURN) / (DOWN - TURN)) -- Film keeps its own up: past straight up and straight down it is turned round
 			C.Burn(dt, 1)
@@ -246,7 +252,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			C.Flush()
 		end, {
 			{ 0, "BedSky" }, { 0, "HitCrater", { Volume = 1.15 } }, { 0, "LandingBoom", { Volume = 0.6 } }, { 0.01, { 2.4, 0.8 } }, { 0.05, "WhipPan", { Volume = 0.8, Pitch = 0.8 } }, { 0.12, "RockDebris", { Volume = 0.8 } }, { 0.4 * real, "WhooshBy", { Volume = 0.7, Pitch = 0.8 } },
-			{ 0.8 * real, "BodyThud", { Volume = 0.7 } }, { 0.8 * real, { 1.2, 0.25 } }, { 0.82 * real, "Hush", { For = if quick then 0.5 else 1, To = 0.1 } },
+			{ 0.8 * real, "BodyThud", { Volume = 0.7 } }, { 0.8 * real, { 1.2, 0.25 } }, { 0.82 * real, "Hush", { For = 0.5, To = 0.1 } },
 		})
 	end
 
@@ -259,11 +265,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 	local live = table.clone(HANG) -- his pose now, for this shot and the next
 	local GRAB = V(1.9, RIM + 0.16, 24.2) -- his right hand's place on the edge
 	local function hand(real: number)
-		local k = real / 3.1
-		local ONE, TWO, PULL, OVER, COUGH, AGAIN = 0.5 * k, 0.88 * k, 1.12 * k, 1.75 * k, 1.98 * k, 2.42 * k
-		if quick then
-			ONE, TWO, PULL, OVER, COUGH, AGAIN = 0.2, 0.44, 0.56, 0.95, 1.08, 1.36
-		end
+		local ONE, TWO, PULL, OVER, COUGH, AGAIN = 0.2, 0.44, 0.56, 0.95, 1.08, 1.36
 		local function soot(big: number): () -> ()
 			return function()
 				local v = C.Head() + V(0, -0.36, 0.75) -- one puff after the other out of his mouth and past the lens, the first the biggest
@@ -303,7 +305,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			me.P = ground(GRAB) - hold + V(0, -2.6 * (1 - up) + 0.5 * bump((s - ONE + 0.12) / 0.13), 0)
 			C.Flush()
 		end, {
-			{ if quick then 0.1 else 0.35, "CueAftermath" }, { ONE, "Whack", { Volume = 0.35, Pitch = 0.8 } }, { ONE, { 0.3, 0.15 } }, { ONE, function()
+			{ 0.1, "CueAftermath" }, { ONE, "Whack", { Volume = 0.35, Pitch = 0.8 } }, { ONE, { 0.3, 0.15 } }, { ONE, function()
 				for j = 1, 6 do
 					B.Add("Lump", { v = ground(GRAB + V(0.24 * j - 0.84, 0, 0.3)), vel = V(1.4 * j - 4.9, span(5 * j, 2, 5), span(3 * j + 1, 1, 5)), drag = 2, fall = 12, size = { 0.06, span(j, 0.08, 0.18), 0.04 }, life = 0.6, tone = DUSTY, near = true })
 				end
@@ -314,18 +316,15 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 	end
 
 	-- d. a crackle behind him: he looks over his shoulder, there they are. He lets go and runs to them; the lens gets up after him, over
-	-- the edge, and stands where the pick begins
+	-- the edge, and stands where the pick begins. The short cut: he is where he hit, and gets up
 	local function see(real: number)
-		local LOOK, LET, DOWN, STOP, HOME_AT = 0.1, 0.5, 0.74, 1.62, 2.12
-		if quick then
-			LOOK, LET, DOWN, STOP, HOME_AT = 0.04, 0.24, 0.42, 0.98, 1.28
-		end
+		local LOOK, LET, DOWN, STOP, HOME_AT = 0.04, 0.24, 0.42, 0.98, 1.28
 		local p0, r0 = Vector3.zero, CFrame.identity
 		local LAND = V(3, 0, 20.4) -- where his feet touch the crater's floor
 		local along = (site.Player - LAND)
 		local ahead = CFrame.lookAt(Vector3.zero, along)
 		local toThem = CFrame.lookAt(Vector3.zero, V(C.MID.X - site.Player.X, 0, C.MID.Z - site.Player.Z))
-		local home = false
+		local home = quick
 		local t0 = K.now()
 		beat("see", real, { Mm = { 40, 12 / math.tan(rad(site.Fov) / 2) }, Hand = 0, Roll = { TILT - 3, 0 }, Ease = "InOut", Cam = function(): Vector3
 			local w = smooth(clock(t0) / (0.96 * real))
@@ -333,6 +332,10 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			return SP * ground(a * (1 - w) ^ 3 + b * (3 * w * (1 - w) ^ 2) + c * (3 * w * w * (1 - w)) + d * w ^ 3)
 		end, Look = { ground(EDGE + V(-0.4, 0.2, 0)), ground(V(2, 2.4, 16)), ground(V(0.4, 3.2, 5)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
 			p0, r0 = me.P, me.R
+			if quick then
+				G.smoke(true)
+				fire.Cut()
+			end
 			x.gaze(function(): Vector3?
 				return SP * ground(site.Clouds[math.clamp(n, 1, 2)] + V(0, 3, 0))
 			end)
@@ -374,7 +377,18 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end
 			C.Flush()
 		end, {
-			{ LOOK, "CloudCrackle", { Volume = 0.6 } }, { LET, "ClothRush", { Volume = 0.5 } }, { LET, function()
+			{ LOOK, "CloudCrackle", { Volume = 0.6 } }, { real * 0.9, C.Clear },
+		})
+		if quick then
+			K.more({ { 0, "CueAftermath" }, { 0.25, function()
+				x.pose(FallPoses.resolve, 0.5, smooth)
+				x.wings("idle")
+				x.face(C.MID, 0.4)
+			end }, { 0.25, "ClothRush", { Volume = 0.25 } } })
+			return
+		end
+		K.more({
+			{ LET, "ClothRush", { Volume = 0.5 } }, { LET, function()
 				live.LLeg, live.RLeg, live.LKnee, live.RKnee = V(40, 0, -8) * DEG, V(20, 0, 8) * DEG, V(-70, 0, 0) * DEG, V(-50, 0, 0) * DEG
 				live.LArm, live.RArm, live.Neck = V(70, 0, -60) * DEG, V(60, 0, 60) * DEG, V(8, 0, 0) * DEG
 				x.pose(live, 0.1)
@@ -387,17 +401,19 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end }, { HOME_AT, function()
 				home = true
 				C.Home()
-			end }, { real * 0.9, C.Clear },
+			end },
 		})
 	end
 
-	G.looksBack(if quick then 2.6 else 4.6)
-	meadow(if quick then 1.6 else 3.25)
+	G.looksBack(if quick then 1.95 else 2.6)
+	meadow(if quick then 1.1 else 1.6)
 	local slow = K.now()
-	tumble(if quick then 1 else 1.3)
-	hand(if quick then 1.75 else 3.1)
-	see(if quick then 1.6 else 2.55)
-	return { { At = slow + 0.1, Speed = 0.3, For = if quick then 0.12 else 0.3, In = 0.05, Out = 0.15 } }
+	tumble(if quick then 0.85 else 1)
+	if not quick then
+		hand(1.75)
+	end
+	see(if quick then 1.05 else 1.6)
+	return { { At = slow + 0.1, Speed = 0.3, For = 0.12, In = 0.05, Out = 0.15 } }
 end
 
 return M

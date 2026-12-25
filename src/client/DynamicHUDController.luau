@@ -1,6 +1,6 @@
 --!nocheck
 -- DynamicHUDController (S5, Wave 1): flight HUD and chrome visibility (master prompt 4.3 "Mid-Flight Cleanup", GDD 6C).
---   Chrome (HUDController.GetChrome: sidebar, Luck / Overdrive / Rested column, event chips) shows only in FlightState
+--   Chrome (HUDController.GetChrome: sidebar, Luck / Rested column, event chips) shows only in FlightState
 --   "Hub"; launch prep, flight, dive and reveal fade it out. HUDController.SetMode moves the touch currency rows
 --   (hidden during launch prep, top-left in flight). ScreenGui "FlightHUD" (DisplayOrder 11) shows in Flying / Diving:
 --     Arrival pill (top centre): "BREEZE VALLEY  ->  RAINBOW CLOUDLANDS" in the zone accents for 2.6 s after
@@ -11,14 +11,7 @@
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
 --       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
 --       pulsing red under 10 %.
---     Overdrive chip (under the arrival pill): the countdown, only while Overdrive runs. Day 17: Tap Simulator
---       REBORN's look, a dark round capsule with the bolt disc and its time left (HUDController.BoostDisc).
---     Overdrive button (Day 17, owner: use the thunderbolt mid-flight): the hub button (HUDController.OverdriveButton)
---       bottom right, left of the jump button on touch; keys E / ButtonY. Same HubAction as the hub.
---   Day 21 (owner: "rework the charge ability", picked the in-flight burst): the Overdrive chip is gone and the flight
---     button is this file's own dash button: it fills from the flight's golden rings (attribute FlightCharge, set by
---     FlightServer), READY! at full, GO! while FlightClient.Dash runs; a tap, E or ButtonY dashes. Each paid golden ring
---     floats "+$N" up from the stamina bar (DynamicHUD.RingPay, called by FlightClient).
+--     Day 21: each paid golden ring floats "+$N" up from the stamina bar (DynamicHUD.RingPay, called by FlightClient).
 --   Together with the currency numbers the flight HUD stays under 12 % of the screen; the measured share is published
 --   as the LocalPlayer attribute HudFlightAreaPct about 1.2 s after each take-off (warns above 12).
 --   HudMode "Dynamic" (GDD 6C): the hub chrome fades to GroupTransparency 0.75 after 4 s of calm and snaps back to 0
@@ -36,7 +29,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
-local EventsConfig = require(Config:WaitForChild("EventsConfig")) -- Day 21: the dash charge's Max
 local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
 local SectionCard = require(script.Parent:WaitForChild("UI"):WaitForChild("SectionCard")) -- the sections' colours
 
@@ -72,7 +64,6 @@ local ALT_POS, ALT_COVER, ST_FILL = {}, {}, {}
 
 local State = nil
 local hud = nil -- HUDController
-local ctxRef = nil -- Day 21: FlightClient (the dash) through ctx.Get
 local gui = nil
 local el = {}
 local ticks = {}
@@ -85,7 +76,7 @@ local dynamic, calm = false, false
 local lastWake = 0
 local acc = 0
 local posIdx, stIdx = -1, -1
-local stKind, stEmpty = nil, false -- Day 21: odSec went with the Overdrive chip
+local stKind, stEmpty = nil, false
 local barX, barY = nil, nil -- smoothed screen place of the stamina bar (nil = snap on the next frame)
 local nextShake = 0
 local shownZone, arrivalToken, arrivalWords = 0, 0, ""
@@ -95,8 +86,7 @@ local function hex(c)
 	return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
 
--- the smallest flight text (Day 17: the Overdrive chip's time, 0.09 u x 0.76 x 0.44 = 0.030 u) stays >= 12.5 px on
--- phones and small windows
+-- the smallest flight text (0.03 u) stays >= 12.5 px on phones and small windows
 local function flightScale(mt)
 	return math.clamp(12.5 / (0.0288 * mt.H), 1, 2)
 end
@@ -322,7 +312,7 @@ local function layoutAltitude(mt)
 	local ch = if mt.Touch then 0.46 else 0.52 -- touch ends above the jump button
 	local pad = 0.032 * fk -- room for the marker at both ends (the group it fades in clips)
 	el.Altitude.Size = UDim2.fromScale(cw, ch)
-	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.032), if mt.Touch then 0.44 else 0.47) -- desktop: centred over the dash button
+	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.032), if mt.Touch then 0.44 else 0.47)
 	local w, h = 0.022 * fk, ch - 2 * pad
 	UITheme.placeU(el.Track, cw, ch, cw / 2, ch / 2, w, h)
 	ticks[#ticks].Frame.Position = UDim2.fromScale(0.5, w / h / 2) -- the last dot sits in the tube's round end, not half over it
@@ -376,8 +366,6 @@ local function buildStamina(parent)
 	el.StStroke.Transparency = 1 -- Day 17 (owner: "the bar shouldnt have the black border"): outline only as the low pulse
 	el.StPulse = TweenService:Create(el.StStroke, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Color = C.Red })
 	table.insert(flightGroups, g)
-	-- Overdrive chip. Day 17 (owner: events like Tap Simulator REBORN's): a dark round capsule with the bolt disc
-	-- Day 21: gone with the 120 s Overdrive boost (the charge buys a dash now)
 	-- Day 21: three "+$N" ring-pay labels taken in turn (DynamicHUD.RingPay); CanvasGroups so one fade covers all of it,
 	-- higher than their line so the light round the letters is not cut. 2026-12-22: the lines ride along over the bar; each
 	-- used to stay where the bar had been, so they slid off it and over one another
@@ -423,10 +411,6 @@ local function followCharacter(dt)
 	local half = UITheme.ux(mt, STAMINA_W * fk) / 2
 	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, el.Altitude.Position.X.Scale - UITheme.ux(mt, 0.02 + 0.06 * fk) - half)
 	local yMax = if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84
-	local od = el.OdRect -- Day 17: and above the flight Overdrive button when the bar reaches over its column
-	if od and x + half > od[1] - 0.01 then
-		yMax = math.min(yMax, od[2] - STAMINA_H * fk / 2 - 0.01)
-	end
 	y = math.clamp(y, 0.16, math.max(0.16, yMax))
 	if barX then
 		local a = 1 - math.exp(-FOLLOW_RATE * dt)
@@ -494,166 +478,6 @@ local function updateStamina(run)
 	end
 end
 
--- Day 21: the dash button from this flight's ring charge (attribute FlightCharge) and FlightClient's State.DashUntil:
--- Charging "N%" over a rising gold fill, READY! in gold with a breathing glow, GO! in purple while the dash runs.
--- Writes only on change (called at 30 Hz while the flight HUD shows).
-local function updateOverdrive()
-	local od = el.Od
-	if not od then
-		return
-	end
-	local max = EventsConfig.Overdrive.Max
-	local charge = math.clamp(tonumber(Players.LocalPlayer:GetAttribute("FlightCharge")) or 0, 0, max)
-	local state, text
-	if State and os.clock() < (tonumber(State.DashUntil) or 0) then
-		state, text = "Active", "GO!"
-	elseif charge >= max then
-		state, text = "Ready", "READY!"
-	else
-		state, text = "Charging", string.format("%d%%", math.floor(charge / max * 100))
-	end
-	if od.Label.Text ~= text then
-		od.Label.Text = text
-	end
-	local fill = if state == "Charging" then charge / max else 0
-	if od.FillK ~= fill then
-		od.FillK = fill
-		od.Level.Offset = Vector2.new(0, 0.5 - fill)
-		od.Fill.Visible = fill > 0
-	end
-	if od.State ~= state then
-		od.State = state
-		-- UI LOCK: the square keeps the one HUD look in every state; its light line and its label carry the state. The bolt
-		-- keeps its own gold (2026-12-23): on the blue square the grey and the purple laid over it turned it olive and brown
-		local c = if state == "Active" then UITheme.Gradients.Purple[1] elseif state == "Ready" then C.Gold else C.White
-		od.Ring.Color = c
-		od.Ring.Transparency = if state == "Charging" then od.RingRest else 0
-		if od.Bevel then
-			od.Bevel.Enabled = state == "Charging" -- lit from above at rest, all the way round once it is charged
-		end
-		od.Label.TextColor3 = if state == "Active" then C.White else c -- violet letters are weak on the blue
-		if od.Pulse then
-			od.Pulse:Cancel()
-			od.Pulse = nil
-		end
-		od.Glow.Visible = state == "Ready"
-		if state == "Ready" and UITheme.pulse then
-			od.Pulse = UITheme.pulse(od.Glow, { period = 1.2, scale = 1.07 })
-		end
-	end
-end
-
--- Day 21: the dash (FlightClient.Dash checks phase and charge; FlightServer grants it). Not charged yet: a hint toast,
--- at most one per 1.5 s.
-local hintAt = 0
-local function pressOd()
-	local fc = ctxRef and ctxRef.Get("FlightClient")
-	if not (fc and type(fc.Dash) == "function") then
-		return
-	end
-	local ok, why = fc.Dash()
-	if ok then
-		updateOverdrive()
-		if el.Od then
-			UITheme.pop(el.Od.Holder, 0.8, 0.25)
-		end
-	elseif why == "Charging" and os.clock() - hintAt > 1.5 and hud and type(hud.Toast) == "function" then
-		hintAt = os.clock()
-		local charge = tonumber(Players.LocalPlayer:GetAttribute("FlightCharge")) or 0
-		hud.Toast("Info", { Text = string.format("Fly through golden rings to charge! (%d%%)", math.floor(charge / EventsConfig.Overdrive.Max * 100)) })
-	end
-end
-
----------------------------------------------------------------------------------------------------------- overdrive button
--- Day 17 (owner: "You should be able to use thunderbolt midflight, have it as a button"): the hub's Overdrive button
--- on the flight HUD with the same press (HubAction "ActivateOverdrive", which HubServer takes mid-flight). Touch: left
--- of the jump button, under the right thumb and off the thumbstick; desktop: bottom right under the altitude bar.
--- Keys E / ButtonY with a small key tag (none on touch).
-local OD_KEYS = { [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonY] = true }
-local OD_ROOM = 1.24 -- the group it fades in clips: this much bigger than the button for its glow and the key on its corner
-
--- Day 21: built here (HUDController's hub Overdrive button and its builder are gone), same look: the one HUD Tile with a
--- gold fill, the bolt, the state label over the bottom edge and a glow behind it
-local function buildOdButton(parent)
-	local g = UITheme.cluster(parent, "OdButton", nil, nil, 6, "fade")
-	local holder = UITheme.frame(g, { Name = "DashHolder", Transparency = 1, Size = UDim2.fromScale(0.84 / OD_ROOM, 0.84 / OD_ROOM), ZIndex = 4 })
-	-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): READY's light was a flat yellow plate behind the
-	-- square, its ring a second frame inside the first and its charge a brown box; now a soft light in the square's own
-	-- shape, the square's own light line, and gold that fills the square from edge to edge
-	local glow = UITheme.frame(holder, { Name = "Glow", Transparency = 1, ZIndex = 4, Visible = false })
-	UITheme.corner(glow, 0.22)
-	local light = Instance.new("UIShadow")
-	light.Color, light.Transparency, light.Offset = C.Gold, 0, UDim2.new()
-	light.Parent = glow
-	glow:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		light.BlurRadius = UDim.new(0, 0.22 * glow.AbsoluteSize.Y)
-	end)
-	local btn = UITheme.candyButton(holder, { Name = "Dash", Text = "0%", Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.18, ZIndex = 5, OnActivated = pressOd })
-	UITheme.hudTile(btn, { Color3.fromHex("#86DCFF"), Color3.fromHex("#2C8BEA") }) -- Day 22: the hub buttons' square (UI/Sidebar), so the flight button is the same family
-	local label = btn:FindFirstChild("Label")
-	label.Size = UDim2.fromScale(0.9, 0.33) -- over the picture's foot, as the hub column's names; "Ready!" just fits inside the ring
-	label.Position = UDim2.fromScale(0.5, 0.79)
-	label.ZIndex = btn.ZIndex + 6
-	local fill = UITheme.frame(btn, { Name = "Charge", ZIndex = btn.ZIndex + 1, Visible = false }) -- solid: a see-through gold over the blue is khaki
-	UITheme.corner(fill, 0.22)
-	local gold, deep = Color3.fromHex("#FFD23F"), Color3.fromHex("#F39A0A")
-	local level = UITheme.gradient(fill, { gold, deep }, 90) -- gold below its middle, clear above: updateOverdrive slides it
-	level.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, gold), ColorSequenceKeypoint.new(0.5, gold), ColorSequenceKeypoint.new(1, deep) })
-	level.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0) })
-	UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.5, 0.4), ZIndex = btn.ZIndex + 3 })
-	local ring = btn.OutlineLight
-	local od = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Level = level, Ring = ring, RingRest = ring.Transparency, Bevel = ring:FindFirstChildOfClass("UIGradient") }
-	od.Key = UITheme.pill(g, { Name = "Key", Kind = "Slate", Text = "E", Size = UDim2.fromScale(0.34 / OD_ROOM, 0.34 / OD_ROOM), Position = UDim2.fromScale(0.5 + 0.33 / OD_ROOM, 0.5 - 0.33 / OD_ROOM), Corner = 0.5, ZIndex = 16, LabelSize = UDim2.fromScale(0.7, 0.72) })
-	od.Group = g
-	el.Od = od
-	table.insert(flightGroups, g)
-end
-
--- E on a keyboard, Y on a gamepad, no tag on a touch screen
-local function keyHint()
-	local od = el.Od
-	if not od then
-		return
-	end
-	local pad = string.match(UserInputService:GetLastInputType().Name, "^Gamepad") ~= nil
-	od.Key.Visible = pad or not UserInputService.TouchEnabled
-	od.Key:FindFirstChild("Label").Text = if pad then "Y" else "E"
-end
-
--- Roblox's jump button in absolute px, or its default spot before TouchGui builds it (as SaluteUI)
-local function jumpRect()
-	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local tg = pg and pg:FindFirstChild("TouchGui")
-	local jb = tg and tg:FindFirstChild("JumpButton", true)
-	if jb and jb:IsA("GuiObject") and jb.AbsoluteSize.X > 0 then
-		return jb.AbsolutePosition, jb.AbsoluteSize
-	end
-	local gp, gs = gui.AbsolutePosition, gui.AbsoluteSize
-	local small = math.min(gs.X, gs.Y) <= 500
-	local size = if small then 70 else 120
-	return gp + gs - Vector2.new(if small then 95 else 170, if small then 90 else 210), Vector2.new(size, size)
-end
-
-local function layoutOdButton(mt)
-	local od = el.Od
-	if not od then
-		return
-	end
-	local s = if mt.Touch then 0.085 * mt.M else 0.1 -- touch: >= 46 px through M, the Salute button's size
-	local cx, cy
-	if mt.Touch then
-		local jp, js = jumpRect()
-		local gp = gui.AbsolutePosition
-		cx = (jp.X - 12 - s * mt.H / 2 - gp.X) / mt.W
-		cy = math.min((jp.Y + js.Y / 2 - gp.Y) / mt.H, 0.98 - s / 2)
-	else
-		cx, cy = 1 - UITheme.ux(mt, 0.012 + s / 2), 0.86
-	end
-	od.Group.Size = UDim2.fromScale(s * OD_ROOM, s * OD_ROOM)
-	od.Group.Position = UDim2.fromScale(cx, cy)
-	el.OdRect = { cx - UITheme.ux(mt, s / 2), cy - s / 2 } -- left and top edges (gui scale) for the stamina bar's guard
-end
-
 ---------------------------------------------------------------------------------------------------------- area audit
 local function absArea(g)
 	if not g or not g.Visible then
@@ -673,7 +497,7 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.Od and el.Od.Holder) -- Day 21: no Overdrive chip
+	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina)
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -744,7 +568,6 @@ local function repaintFlight()
 	local run = State.Run
 	updateAltitude(if run then run.S else 0)
 	updateStamina(run or { Stamina = 1, StaminaMax = 1 })
-	updateOverdrive()
 	updateBest()
 	shownZone = 0
 	local zone = if run then tonumber(run.ZoneId) or 1 else 1
@@ -761,9 +584,6 @@ local function onFlightState(new)
 	end
 	if wantFlight and not flightShown then
 		repaintFlight()
-		if lastMt then
-			layoutOdButton(lastMt) -- Day 17: the jump button may have been built (or moved) since the last layout
-		end
 		local sm = hud and hud.UI and hud.UI.ScreenManager
 		if sm and sm.IsOpen() then
 			sm.Close(true)
@@ -784,7 +604,6 @@ local function onFlightState(new)
 	end
 	if wantFlight ~= flightShown then
 		flightShown = wantFlight
-		updateOverdrive()
 		followOn(wantFlight)
 		for _, g in flightGroups do
 			UITheme.fadeGroup(g, wantFlight, if g == el.Arrival and not wantFlight then 0 else 0.25) -- the landing's bars slide in over it
@@ -798,7 +617,6 @@ local function layout(mt)
 	layoutArrival(mt)
 	layoutAltitude(mt)
 	layoutStamina(mt)
-	layoutOdButton(mt)
 end
 
 -- Heartbeat (PerfStats "DynamicHUD"): <= 30 Hz, table lookups and on-change writes only
@@ -814,7 +632,6 @@ local function step(dt)
 			updateAltitude(run.S)
 			updateStamina(run)
 		end
-		updateOverdrive() -- Day 21: READY! -> GO! -> back to 0 % follows State.DashUntil
 	elseif dynamic and chromeShown and not calm and os.clock() - lastWake >= CALM_SECONDS then
 		calm = true
 		applyChrome(0.6)
@@ -824,7 +641,6 @@ end
 ---------------------------------------------------------------------------------------------------------- lifecycle
 function DynamicHUD.Init(ctx)
 	State = ctx.State
-	ctxRef = ctx
 	hud = ctx.Get("HUDController")
 	local lp = Players.LocalPlayer
 	local playerGui = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 10)
@@ -852,7 +668,6 @@ function DynamicHUD.Init(ctx)
 	buildArrival(gui)
 	buildAltitude(gui)
 	buildStamina(gui)
-	buildOdButton(gui)
 	for _, g in flightGroups do
 		UITheme.fadeGroup(g, false)
 	end
@@ -889,20 +704,10 @@ function DynamicHUD.Init(ctx)
 			wake()
 		end
 	end)
-	lp:GetAttributeChangedSignal("FlightCharge"):Connect(updateOverdrive) -- Day 21: the flight's ring charge
-	-- Day 17: E / ButtonY press the flight Overdrive button (SaluteUI's G / Y act in the hub only)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and flightShown and OD_KEYS[input.KeyCode] then
-			pressOd() -- Day 21: the dash
-		end
-	end)
-	UserInputService.LastInputTypeChanged:Connect(keyHint)
-	keyHint()
 
 	lastWake = os.clock()
 	onSettings()
 	onFlightState(State.FlightState)
-	updateOverdrive()
 	updateBest()
 end
 

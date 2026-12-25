@@ -45,6 +45,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed")) :: any
+local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit")) :: any
 
 local Film = {}
 Film.__index = Film
@@ -328,9 +329,10 @@ function Film.View(self: any): (CFrame, number)
 		end
 	end
 	-- a fast turn smears the picture, a cut does not
+	local sharp = calm or FXKit.low()
 	local blur = Lighting:FindFirstChild("FilmWhip") :: BlurEffect?
 	local size = 0
-	if self.view and dt > 1e-4 and not calm and (self.cutFrom or n == self.lastShot) then
+	if self.view and dt > 1e-4 and not sharp and (self.cutFrom or n == self.lastShot) then
 		local turn = math.deg(math.acos(math.clamp(self.view.LookVector:Dot(cf.LookVector), -1, 1))) / dt
 		size = math.clamp((turn - WHIP_FROM) / (WHIP_FULL - WHIP_FROM), 0, 1) * WHIP_BLUR
 	end
@@ -339,7 +341,7 @@ function Film.View(self: any): (CFrame, number)
 		b.Size = b.Size + (size - b.Size) * math.min(1, dt * 24)
 		b.Enabled = b.Size > 0.5
 	end
-	if s.Soft and s.Soft > 0 and not calm then
+	if s.Soft and s.Soft > 0 and not sharp then
 		local d = effect("DepthOfFieldEffect", "FilmFocus")
 		local dist = (point(s.Focus or look, if s.Focus then self.space else CFrame.identity) - cf.Position).Magnitude
 		d.Enabled, d.FocusDistance, d.InFocusRadius, d.FarIntensity, d.NearIntensity = true, dist, math.max(dist * 0.18, 3), s.Soft, s.Soft * 0.7

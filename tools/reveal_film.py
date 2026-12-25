@@ -1,8 +1,10 @@
 """Films the pet reveals (src/client/Pets/RevealFilm.luau) in Play through their Studio-only seam and cuts each into a sheet
 with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). Starts and stops Play.
     python tools/reveal_film.py <tag> <case ...> [dev=pc_16x9] [out=<folder>] [film=0] [calm=1] [fast=1] [skip=<seconds>] [hold=1] [half=1] [count=1] [wing=1] [probe=<file.luau>]
-case = Rarity[:short][:Size][:SpeciesId][:n-3][:exit-dig][:end-hug][:zone-7], e.g. Common Common:short Mythic:Huge Legendary:short:CosmicLion
+case = Rarity[:short][:Size][:SpeciesId][:row-3][:only][:n-3][:exit-dig][:end-hug][:zone-7], e.g. Common Common:short Mythic:Huge Legendary:short:CosmicLion
 n, exit, end, zone = which version of the film (RevealWorlds/Takes): its number, the way out, the ending, the section.
+row = so many pets came at once, 2 to 10, the others out of ROW below: after the film he rubs his eyes and all of them stand there (Pets/AllOfThem);
+only = that scene without the film, as for pets called back. E.g. Rare:short:row-3 Legendary:only:row-2 Common:only:row-10 Rare:only:row-4:calm Rare:only:row-5:skip-2
 A case can bring its own :fast, :calm, :count and :skip-9, so that one Play does for all of them.
 count=1 also writes <case>_count.jpg: the odds as they climb, and says whether every number seen was whole, with commas, and higher than the last.
 film=0 plays without filming (marks, lengths, errors, frame times only). skip = a real click that many seconds in. calm = Reduced Motion. fast = the player's faster films (also halves an error sweep). wing = the tier he wears.
@@ -23,6 +25,9 @@ FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 TAKE = {"n": "N", "exit": "Exit", "end": "End", "zone": "Zone"}
 OWN = {"fast", "calm", "count", "skip"}
+# who comes along: a giant and a little one of one kind, mutations, every size beside every other
+ROW = [{"Rarity": "Common", "Size": "Colossal"}, {"Rarity": "Common"}, {"Rarity": "Rare", "Mut": "Golden"}, {"Rarity": "Uncommon", "Size": "Huge"}, {"Rarity": "Epic", "Mut": "Diamond"},
+       {"Rarity": "Common", "Size": "Big", "Mut": "Ruby"}, {"Rarity": "Rare", "Size": "Titan"}, {"Rarity": "Uncommon"}, {"Rarity": "Epic", "Size": "Large"}]
 SIZES = {"Normal", "Big", "Large", "Huge", "Massive", "Gigantic", "Gargantuan", "Titan", "Colossal"}
 args = [a for a in sys.argv[1:] if "=" not in a]
 opts = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
@@ -162,7 +167,7 @@ def click():
 
 
 def log_of(rarity):
-    lines = re.findall(r"\[RevealFilm\] " + rarity + r" (?:short|whole)[^\"\n\\]*", studio.call("get_console_output", {}))
+    lines = re.findall(r"\[RevealFilm\] " + rarity + r" (?:short|whole|only)[^\"\n\\]*", studio.call("get_console_output", {}))
     return lines[-1] if lines else ""
 
 
@@ -172,6 +177,10 @@ def parse(case):
     for b in bits[1:]:
         if b == "short":
             q["Short"] = True
+        elif b == "only":
+            q["Only"] = True
+        elif b.startswith("row-"):
+            q["All"] = ROW[: int(b[4:]) - 1]
         elif b in SIZES:
             q["Size"] = b
         elif b.partition("-")[0] in TAKE:

@@ -38,7 +38,7 @@
 -- Loops, beds, cues and risers a film starts end by themselves when it does (attribute FilmShot, set by Cine/Film), skipped or not.
 -- Self-check: tools/audio_check.py (Play), which also records and measures what the players hear.
 -- Moments no other module plays (other modules must not also PlaySfx these): SaluteClink on Signals.Saluted,
--- Purchase / OverdriveStart / CoinGain / UIError on Signals.HubActionResult, Notify on
+-- Purchase / CoinGain / UIError on Signals.HubActionResult, Notify on
 -- ClosestUpgrade toasts. (EventStart is Flight/EventSky's: it comes with the hit of the event's arrival.)
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -82,7 +82,6 @@ local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
 	BuyLevel = "Purchase",
 	WorkshopBuy = "Purchase",
-	ActivateOverdrive = "OverdriveStart",
 	ClaimDaily = "CoinGain",
 	ClaimChest = "CoinGain",
 	ClaimPlaytime = "CoinGain",

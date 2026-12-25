@@ -1,13 +1,13 @@
 """A child flying, modelled offline: how many rings, coins and storm clouds an average child can still answer to at every wing
 tier and at the top speed upgrades, and what a run pays, without and with the speed help (SpawnPlan.Swing, WIND_SPEED and
 CorridorVFXClient's view).
-    python tools/flight_reach.py [flights=300] [wait=<s from READY to the dash press, 0 = never dashes>]
-No Studio. Speeds, stamina, sections and pay are read from src/shared/Config; steering, hits, stamina, tumble, dash and glide follow
+    python tools/flight_reach.py [flights=300]
+No Studio. Speeds, stamina, sections and pay are read from src/shared/Config; steering, hits, stamina, tumble and glide follow
 FlightClient.stepFlight and FlightServer. Rings, pickups and clouds are drawn by SpawnPlan's own rules (other random numbers than
 the game's, so compare shares and averages, not single flights).
 The child: knows an item REACT s after it is drawn, goes for the next ring that looks reachable (for a coin first, when one is
-near), needs SWITCH s to turn to the next one, aims AIM studs wrong, swerves round a storm cloud that is in the way and would cost
-stamina, and presses the full dash button some seconds late."""
+near), needs SWITCH s to turn to the next one, aims AIM studs wrong, and swerves round a storm cloud that is in the way and would
+cost stamina. The aim help is not in it: tools/gates/flight_aim.luau flies the same child with the game's own Flight/FlightAim."""
 import pathlib, re, sys
 import numpy as np
 
@@ -15,7 +15,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CFG = ROOT / "src/shared/Config"
 ARGS = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
 B = int(ARGS.get("flights", 300))
-WAIT = float(ARGS.get("wait", 4))
 REACT, SWITCH, AIM = 0.45, 0.25, 4.0
 DT = 1 / 60
 LENGTH, HALF_W, HALF_H = 11850.0, 100.0, 42.0
@@ -81,7 +80,7 @@ def layout(rng):
     cl[:, len(clouds[0]):, 1:] = 0
     return items, cl
 
-def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed=5):
+def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, dodge=True, seed=5):
     rng = np.random.default_rng(seed)
     r = np.arange(B)
     ahead = max(450.0, h["ahead"] * v)
@@ -97,9 +96,9 @@ def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed
     tgt, act = np.full(B, -1), np.zeros(B)              # item index gone for, when the hands start to follow
     ax, ay = np.zeros(B), np.zeros(B)
     seen = np.full(cl.shape[:2], np.inf)
-    tumble, dashT, ready, charge = np.full(B, -9.0), np.full(B, -9.0), np.full(B, np.inf), np.zeros(B)
+    tumble = np.full(B, -9.0)
     caught, passed, coins, coinsPassed = (np.zeros(B) for _ in range(4))
-    hits, free, dashes, money, shake = (np.zeros(B) for _ in range(5))
+    hits, free, money, shake = (np.zeros(B) for _ in range(4))
     gate = np.full(B, -9.0)
     zn = np.zeros(B, int)
     live = np.ones(B, bool)
@@ -159,8 +158,7 @@ def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed
         shake += np.where(live, np.abs(vx - ovx), 0)
         ox, oy = np.clip(ox + vx * DT, -HALF_W, HALF_W), np.clip(oy + vy * DT, -HALF_H, HALF_H)
         tk = np.where(spin, 1 - 0.75 * np.sin(np.pi * np.clip(tum / 1.2, 0, 1)), 1)
-        dk = np.where(t - dashT < 1.5, 1.8, 1.0)
-        ns = np.minimum(s + v * np.minimum(1, t / 0.4) * tk * dk * DT, hard - glideS)
+        ns = np.minimum(s + v * np.minimum(1, t / 0.4) * tk * DT, hard - glideS)
         ns = np.where(live, ns, s)
         # rings and coins crossed in this frame
         for _ in range(3):
@@ -177,9 +175,6 @@ def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed
             coins += got & ~ring
             money += np.where(got & ring, 15 * ZPAY[zi], 0) + np.where(got & ~ring, np.array(ZCOIN)[zi], 0)
             st = np.where(got & ring, st + 0.4, st)
-            full = got & ring & (charge < 100) & (charge + 25 >= 100)
-            ready = np.where(full & (wait > 0), t + rng.exponential(max(wait, 0.01), B), ready)
-            charge = np.where(got & ring, np.minimum(100, charge + 25), charge)
             ptr = ptr + x
         for _ in range(2):
             c0 = cl[r, cptr]
@@ -198,13 +193,6 @@ def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed
         z = zone(s)
         gate = np.where(z != zn, t, gate)
         zn = z
-        use = live & (t >= ready) & ~spin
-        if use.any():
-            grant = 0.25 * stam
-            hard = np.where(use, np.minimum(hard + v * (grant + 1.5 * 0.8), LENGTH), hard)
-            st = np.where(use, st + grant, st)
-            dashT, ready, charge = np.where(use, t, dashT), np.where(use, np.inf, ready), np.where(use, 0, charge)
-            dashes += use
         st = st - DT * tk
         st = np.clip(st, 0, np.maximum(0, (hard - glideS - s) / v))
         stmax = np.maximum(stmax, st)
@@ -213,7 +201,7 @@ def fly(v, stam, tier, items, cl, h=NONE, glide=0.0, wait=WAIT, dodge=True, seed
     s = np.minimum(s + glideS, LENGTH)
     pay = np.floor(s * ZPAY[zone(s)]) + money
     return dict(rings=caught.sum() / max(1, passed.sum()), coins=coins.sum() / max(1, coinsPassed.sum()), hits=hits.mean(), free=free.mean(),
-                dist=s.mean(), pay=pay.mean(), ringpay=money.mean() / pay.mean(), dashes=dashes.mean(), secs=t.mean(), shake=(shake / np.maximum(t, 1)).mean(),
+                dist=s.mean(), pay=pay.mean(), ringpay=money.mean() / pay.mean(), secs=t.mean(), shake=(shake / np.maximum(t, 1)).mean(),
                 passed=passed.mean(), best=int(zone(np.percentile(s, 90))))
 
 ROWS = [(f"{i + 1}", SPEED[i], STAM[i], i, 0.0) for i in range(12)] \
@@ -222,21 +210,21 @@ ROWS = [(f"{i + 1}", SPEED[i], STAM[i], i, 0.0) for i in range(12)] \
 
 BEST = {}  # row -> the furthest section after some ten flights today: storm clouds before it only burst (FlightClient.hitCloud)
 
-def table(h, title, wait=WAIT, old=None):
+def table(h, title, old=None):
     items, cl = layout(np.random.default_rng(11))
-    print(f"\n{title}  ({B} flights a row, " + (f"the dash pressed {wait:g} s after READY on average)" if wait > 0 else "no dash used)"))
-    print("wings     speed  sees ahead  rings/s  rings caught  coins caught  costly cloud hits  avoided  dashes  seconds  studs  pay" + ("  (studs, pay against today)" if old else ""))
+    print(f"\n{title}  ({B} flights a row)")
+    print("wings     speed  sees ahead  rings/s  rings caught  coins caught  costly cloud hits  avoided  seconds  studs  pay" + ("  (studs, pay against today)" if old else ""))
     res = {}
     for name, v, st, tier, gl in ROWS:
-        if (name, wait) not in BEST:
-            BEST[name, wait] = max(tier, fly(v, st, tier, items, cl, NONE, gl, wait)["best"])
-        tier = BEST[name, wait]
-        a = fly(v, st, tier, items, cl, h, gl, wait)
-        b = fly(v, st, tier, items, cl, h, gl, wait, dodge=False)
+        if name not in BEST:
+            BEST[name] = max(tier, fly(v, st, tier, items, cl, NONE, gl)["best"])
+        tier = BEST[name]
+        a = fly(v, st, tier, items, cl, h, gl)
+        b = fly(v, st, tier, items, cl, h, gl, dodge=False)
         av = f"{1 - a['hits'] / b['hits']:.0%}" if b["hits"] > 0.05 else "-"
         res[name] = a
         print(f"{name:8s} {v:6.0f} {max(450, h['ahead'] * v) / v:8.2f} s {a['passed'] / a['secs']:8.1f} {a['rings']:12.0%} {a['coins']:12.0%} "
-              f"{a['hits']:9.2f} of {b['hits']:.2f} {av:>10s} {a['dashes']:9.1f} {a['secs']:8.1f} {a['dist']:7.0f}  {a['pay']:.3g}"
+              f"{a['hits']:9.2f} of {b['hits']:.2f} {av:>10s} {a['secs']:8.1f} {a['dist']:7.0f}  {a['pay']:.3g}"
               + (f"  ({a['dist'] / old[name]['dist'] - 1:+.1%}, {a['pay'] / old[name]['pay'] - 1:+.1%})" if old else ""), flush=True)
     return res
 

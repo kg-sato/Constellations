@@ -361,10 +361,6 @@ end
 -- Each grant runs with loaded data, never yields, and errors (if it must) before it mutates, so a failure leaves the
 -- save untouched and the receipt NotProcessedYet. Returns the snapshot keys it changed.
 local GRANTS: { [string]: Grant } = {
-	InstantOverdrive = function(_player: Player, data: any): { string }
-		data.OverdriveCharge = EventsConfig.Overdrive.Max
-		return { "OverdriveCharge" }
-	end,
 	LuckPotion15 = function(_player: Player, data: any): { string }
 		addPotion(data)
 		return { "PotionLuckExpiresUnix" }
@@ -423,7 +419,7 @@ local GRANTS: { [string]: Grant } = {
 
 -- Presentation after a recorded grant; errors here never block the save.
 local function afterGrant(player: Player, def: any, keys: { string }, robux: any)
-	pm.SyncAttributes(player) -- wing tiers, Overdrive charge and RecomputeLuck (potion)
+	pm.SyncAttributes(player) -- wing tiers and RecomputeLuck (potion)
 	pm.PushSnapshot(player, keys)
 	local b = ShopConfig.Bundles[def.Key]
 	if b and b.Wings then

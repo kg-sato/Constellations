@@ -33,7 +33,7 @@ RECIPE = {
     "star": ("star", None, None),
     "lock": ("locked", None, None),
     "luck": ("four_leaf_clover", None, None),
-    "overdrive": ("high_voltage", None, None),
+    "bolt": ("high_voltage", None, None),
     "pets": ("paw_prints", (28, 0.42, 0.80), (120, 100, 256, 256)),  # the big paw only, orange
     "shop": ("basket", (356, 0.30, 0.74), None),  # wicker basket made red, as Snipe's
     "stardust": ("sparkles", None, None),

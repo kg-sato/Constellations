@@ -3,7 +3,7 @@
 -- "1 in N" of a reveal, in whole numbers with commas from the first to the last (LuckMath.CountSteps, WholeOneIn). It is set out
 -- for its last number before it starts: "1 in" stands still and every digit has a place as wide as the widest, so nothing moves
 -- sideways while the digits change.
---   local line = OddsCount.New(parent, { Name, Size, Position, ZIndex, Stroke, Glow, Pair })
+--   local line = OddsCount.New(parent, { Name, Size, Position, ZIndex, Stroke, Glow, Pair, Swell })      Swell: how far the last number may swell (1.4)
 --   line.Show(n)                    the number, at once
 --   line.Count(n, seconds, onStep)  counts up to it; onStep(i, all, v, wait) at every number that is seen: the i-th of `all`, the
 --                                   seconds until the next. The last one is the landing. Reduced Motion: the number at once
@@ -136,7 +136,7 @@ function OddsCount.New(parent: Instance, o: any): any
 				if at == #steps then -- it swells and settles; a long one only as far as the edge of the screen
 					local cam = workspace.CurrentCamera :: Camera
 					local room = cam.ViewportSize.X - frame.AbsolutePosition.X - frame.AbsoluteSize.X / 2
-					UITheme.pop(frame, math.clamp(room / half, 1, 1.4), 0.3)
+					UITheme.pop(frame, math.clamp(room / half, 1, o.Swell or 1.4), 0.3)
 				end
 			end
 			local s = t - seconds

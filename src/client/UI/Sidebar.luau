@@ -5,7 +5,7 @@
 -- 6C HUD reveal).
 -- Day 16 (owner: copy Snipe for Baddies' layout): three looks in three places. Shop and Index are Snipe's big grey
 -- plates in one column at the left middle (cluster "Sidebar", so flight can fade it; touch: >= 46 px, top-left).
--- Pets is Snipe's gold backpack plate, mounted into HUDController's right column (o.Right). Wings, Gifts, Daily and
+-- Pets is Snipe's gold backpack plate, mounted into HUDController's right column (o.Right). Gifts, Daily and
 -- Settings are round minis in the Roblox top bar row like Snipe's top bar extras (cluster "Minis" in the
 -- TopbarSafeInsets gui o.Top). Built once: the layout pass sizes them, so a touch switch needs no rebuild.
 -- Day 17 (owner: "Move the pets UI to the left with the rest"): Pets left the right column and is the third big
@@ -27,6 +27,7 @@
 -- 2026-12-23 (owner: "I found the cause, its the background of the Icons in the HUD thats bad"): the dark violet squares are
 -- gone. Each is solid in a bright colour of its own, as the Shop's cards, which the owner likes, with a soft light behind the
 -- picture. The three sent to the owner to choose from: qa/hud/icons/choices.png.
+-- 2026-12-24 (owner: "Remove the Wings and Frostall icon from the top"): their windows open at their stands in the hub alone.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -43,16 +44,14 @@ local ITEMS = {
 	-- Face: the square's colour, top and bottom, as the Shop's cards have; the one its picture stands out on
 	Gifts = { Text = "Gifts", Icon = "icon_gift", Face = { hex("#A2E98C"), hex("#34AC5E") } },
 	Shop = { Text = "Shop", Icon = "icon_shop", Face = { hex("#86DCFF"), hex("#2C8BEA") } },
-	Wings = { Text = "Wings", Icon = "icon_wings", Face = { hex("#FFA6D2"), hex("#E24C9A") }, Grow = 1.08 }, -- a flat picture beside full ones
 	Pets = { Text = "Pets", Icon = "icon_pets", Face = { hex("#C0A6FF"), hex("#6B46E0") } },
 	Index = { Text = "Index", Icon = "icon_index", Face = { hex("#FFDD70"), hex("#EF9A26") } },
 	Daily = { Text = "Daily", Icon = "icon_daily", Face = { hex("#86E8E2"), hex("#1E9FBC") } },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Face = { hex("#BCC7EE"), hex("#6474B8") } },
-	Frost = { Text = "Frost", Icon = "icon_frost", Face = { hex("#D6F7FF"), hex("#56BEF2") } }, -- only while Frostfall runs (SetFrost)
 }
 local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
-local MINI = { "Frost", "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
-local ORDER = { "Shop", "Index", "Pets", "Frost", "Wings", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
+local MINI = { "Gifts", "Daily", "Settings" } -- the top bar row, left to right
+local ORDER = { "Shop", "Index", "Pets", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
 
 -- cell geometry in layout units (gui height fractions).
 -- Day 15 (owner, side by side with Snipe for Baddies: "ours looks really poor"): Snipe's Shop / Index buttons are about
@@ -71,8 +70,6 @@ local minisMt = nil -- last metrics of the top bar gui
 local touch = false
 local cells = {} -- name -> { Cell, Button, Badge, Icon }
 local hidden = {} -- name -> true while the tutorial keeps the cell away
-local asked = {} -- the set of the last SetHidden
-local frost = false -- Frostfall runs
 local opts = {}
 
 -- look: "big" (the column) or "mini" (the top bar row): the same button, a mini's name a little smaller in its foot
@@ -82,8 +79,7 @@ local function makeButton(name, parent, look)
 	local b = UITheme.hudTile(UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 }), item.Face)
 	UITheme.glow(b, UDim2.fromScale(0.5, 0.42), UDim2.fromScale(1, 1), nil, 0.6, b.ZIndex)
 	-- UI-01: the picture fills the square and pokes a little over its top; the name stands over its foot, inside the edge
-	local pic = 0.9 * (item.Grow or 1)
-	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(pic, pic), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
 		label.Size = if look == "mini" then UDim2.fromScale(0.98, 0.302) else UDim2.fromScale(1, 0.348) -- "Settings", the longest, stands just inside its square
@@ -165,7 +161,6 @@ function Sidebar.Mount(parent, o)
 		for _, name in MINI do
 			makeButton(name, minis, "mini")
 		end
-		Sidebar.SetHidden(asked) -- the event's button waits for SetFrost
 		UITheme.watchLayout(opts.Top, layoutMinis)
 	end
 	-- a button with something to claim asks for the eye: its picture wiggles every few seconds while its "!" is up
@@ -224,11 +219,7 @@ end
 -- set = { [name] = true } cells to keep hidden (nil / {} shows all). pop = cells that come back pop once. The caller
 -- re-runs the layout pass afterwards (HUDController.SetChromeHidden); the top bar row re-packs here.
 function Sidebar.SetHidden(set, pop)
-	asked = set or {}
-	set = table.clone(asked)
-	if not frost or next(asked) ~= nil then -- no event button in a row the tutorial keeps short
-		set.Frost = true
-	end
+	set = set or {}
 	for name, c in cells do
 		local was, now = hidden[name] == true, set[name] == true
 		c.Cell.Visible = not now
@@ -236,19 +227,8 @@ function Sidebar.SetHidden(set, pop)
 			UITheme.pop(c.Button, 0.4, 0.35)
 		end
 	end
-	hidden = set
+	hidden = table.clone(set)
 	layoutMinis()
-end
-
--- Frostfall starts or ends, in the middle of a session too. Returns whether the row changed: the caller then re-runs the layout
--- pass
-function Sidebar.SetFrost(on)
-	if on == frost then
-		return false
-	end
-	frost = on
-	Sidebar.SetHidden(asked, true)
-	return true
 end
 
 -- Day 5: the visible buttons pop one after another (HUDController calls it when the hub HUD comes back after a run)

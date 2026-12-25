@@ -6,8 +6,7 @@
 -- Space: x across, y up from the sea's middle height, -Z down the canyon to the thunderhead.
 --   Prepare()                  during the flight: loads the two skies
 --   New(space, calm, look) -> S   builds the set in the section's colours (Pets/FallLooks)
---   S.Layout(name, z?)         "canyon" (the walls close), "gap" (the +X wall broken open at its near end: the evening behind), "arena" (they open round the monster in front of z), "side" (the near
---                              wall gone, for a camera at -X), "fall" (a second cloud sea 330 studs under the first, no walls),
+--   S.Layout(name, z?)         "canyon" (the walls close), "arena" (they open round the monster in front of z), "fall" (a second cloud sea 330 studs under the first, no walls),
 --                              "plain" (the storm's thunderhead on the crash plain's horizon at z, its underside over the plain), "none"
 --   S.Deck(d)                  that underside, d studs on its way off over the horizon
 --   HIGH                       studs from the crash plain (WakeSets) up to this space's origin
@@ -19,7 +18,6 @@
 --   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm, the far ones paler
 --   S.Rift(k)                  light breaks through the thunderhead behind the giant, 0..1: he stands dark against it
 --   S.Dawn(k)                  daylight from below through the storm's sea, 0..1, strongest in the middle (the fall)
---   S.Tone(color)              the walls' colour from now on (behind the hand, which is as dark as they are)
 --   S.Shade(z?, alpha)         the shadow's own edge at z: a dark sheet over the sea; nil hides it
 --   S.Flash(k)                 lightning, 0..1: the light and the thunderhead, gone in a third of a second
 --   S.Bolt(a, b, width)        a bolt of it from a down to b
@@ -167,8 +165,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 				local front = it.p.Size.Z / 2 - it.off.Z -- its foremost block stands on the canyon's edge
 				it.rest = CFrame.new(side * (80 + front), 0, 0) * it.rest
 				it.at.canyon = it.rest
-				it.at.side = if side < 0 then AWAY else it.rest
-				it.at.gap = if side > 0 and i <= 2 then CFrame.new(({ 330, 500 })[i], 0, ({ 60, 150 })[i]) * it.rest else it.rest
 				local a = ARENA[i]
 				it.at.arena = CFrame.new(side * (a[1] - 40 + front), -14, a[2]) * CFrame.Angles(0, yaw - side * math.rad(a[3]), 0)
 				table.insert(pieces, it)
@@ -183,7 +179,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		local it = piece(if t[4] > 1 then "SeaFar" else "Sea", Vector3.one * t[4], CFrame.new(t[1], t[2], t[3]), "Sea" .. i)
 		if it then
 			it.sea = true
-			it.at.canyon, it.at.arena, it.at.side, it.at.gap = if t[4] == 2 then AWAY else it.rest, it.rest, it.rest, it.rest -- in the canyon the walls hide the sides
+			it.at.canyon, it.at.arena = if t[4] == 2 then AWAY else it.rest, it.rest -- in the canyon the walls hide the sides
 			it.at.fall = it.rest + Vector3.new(0, -330, 450)
 			table.insert(pieces, it)
 			if t[4] == 2 then -- upside down over the crash plain, its mounds hanging down to 300 studs over the ground
@@ -192,12 +188,11 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			end
 		end
 	end
-	-- two gates of the old sky temple across the canyon; past the break in its wall the first stands out on the sea
+	-- two gates of the old sky temple across the canyon
 	for _, t in { { "Arch", -190 }, { "ArchBroken", -520 } } do
 		local it = piece(t[1] :: string, Vector3.one, CFrame.new(0, -6, t[2] :: number))
 		if it then
 			it.at.canyon = it.rest
-			it.at.gap = if t[1] == "Arch" then CFrame.new(230, -10, 230) * CFrame.Angles(0, math.rad(33), 0) else it.rest
 			table.insert(pieces, it)
 		end
 	end
@@ -395,11 +390,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			if it.sea then
 				it.p.Color = STORM:Lerp(DAY, k * (if math.abs(it.rest.Position.X) < 1 then 1 else 0.35))
 			end
-		end
-	end
-	function S.Tone(color: Color3)
-		for _, w in walls do
-			w.it.p.Color = color
 		end
 	end
 	-- the sheet: its edge at z, seen until it has gone past `gone`

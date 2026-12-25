@@ -59,6 +59,8 @@ PAINT = {
     "flame": dict(foot=(255, 214, 70), head=(255, 92, 30), shade=((.86, .62, .5), (.96, .86, .8))),
     "floor": dict(foot=(196, 204, 246), head=(238, 243, 255), shade=COOL),
     "deep": dict(foot=(120, 124, 214), head=(136, 142, 226), shade=COOL),
+    "tint": dict(foot=(222, 222, 222), head=(255, 255, 255), shade=COOL, over=0),       # the game gives its colour (MeshPart.Color), the picture lays only the shade over it
+    "tintpale": dict(foot=(222, 222, 222), head=(255, 255, 255), shade=COOL, over=.45),                 # and as much white: a wall that stays behind what stands before it
 }
 
 
@@ -704,10 +706,16 @@ def bake(model, png, size=1024, samples=512, way=(.3, -.85, -.75), below=.6, bes
         line = np.clip(1 - np.abs(w) / .055, 0, 1) ** 1.6 * np.clip(.5 + _noise(q * .4, 5), 0, 1)
         m = np.isin(k, veins)
         out[m] *= 1 - (np.array((.30, .26, .12)) * faint * line[m][:, None])
-    out = np.clip(out, 0, 1)
-    im = bpy.data.images.new("out", size, size, alpha=False)
+    out, a = np.clip(out, 0, 1), np.ones((size, size, 1))
+    for i, n in enumerate(names):
+        if "over" in PAINT[n]:
+            m, p = k == i, PAINT[n]["over"]
+            s = out[m].mean(1, keepdims=True) ** 1.5
+            a[m] = 1 - s * (1 - p)
+            out[m] = (s * p * np.array((.93, .95, 1)) + (1 - s) * np.array((.06, .05, .26))) / np.maximum(a[m], .01)
+    im = bpy.data.images.new("out", size, size, alpha=bool((a < 1).any()))
     im.colorspace_settings.name = "sRGB"
-    im.pixels = np.concatenate([out, np.ones((size, size, 1))], 2).astype(np.float32).ravel()
+    im.pixels = np.concatenate([out, a], 2).astype(np.float32).ravel()
     os.makedirs(os.path.dirname(png), exist_ok=True)
     im.filepath_raw, im.file_format = png, "PNG"
     im.save()

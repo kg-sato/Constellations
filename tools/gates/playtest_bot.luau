@@ -1,7 +1,7 @@
 --!nocheck
 -- playtest_bot (Client datamodel, during Play; started by tools/playtest_bot.py): plays the game like a person who does
 -- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
--- can pay, claims the freebies, fills Overdrive. Every event goes to ReplicatedStorage.BotLog as one JSON line.
+-- can pay, claims the freebies. Every event goes to ReplicatedStorage.BotLog as one JSON line.
 local OPT = OPTIONS -- { minutes, seed, perfect, miss, skip }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
@@ -161,7 +161,7 @@ local function walk(to, near, why)
 	-- Day 12: a cutscene (a wing purchase, a gift) holds the player still (Cinematics sets WalkSpeed 0 and the CineState
 	-- attribute); wait it out as reveal time instead of reporting the walk as stuck
 	local cineAt = os.clock()
-	while ((p:GetAttribute("CineState") or "") ~= "" or p:GetAttribute("FilmName")) and os.clock() - cineAt < 45 do
+	while ((p:GetAttribute("CineState") or "") ~= "" or p:GetAttribute("FilmName")) and os.clock() - cineAt < 100 do -- (a gift's film and its pet's reveal)
 		mode = "reveal"
 		task.wait(0.2)
 	end
@@ -403,9 +403,6 @@ local function hub()
 				say("free", "gift " .. g.Index .. " " .. g.Kind, g)
 			end
 		end
-	end
-	if num("OverdriveCharge") >= 100 and num("OverdriveRemaining") <= 0 and act("ActivateOverdrive") then
-		say("goal", "Overdrive on")
 	end
 	if num("RunsCompleted") % 3 == 0 and num("PetCount") > 0 then
 		act("PlaceBest") -- Day 20: no equipping; the best pets fill the pen

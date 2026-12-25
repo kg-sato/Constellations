@@ -14,7 +14,6 @@ export type Rate = { speciesId: string, rarity: string, chance: number }
 export type LuckParts = {
 	equippedPetLuck: number?,
 	indexLuck: number?,
-	overdriveLuck: number?,
 	skyEventLuck: number?,
 	surgeLuck: number?,
 	dailyLuck: number?,

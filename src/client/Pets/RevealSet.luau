@@ -735,6 +735,7 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		if values.Brightness then
 			boltT, bright, steady = 1, values.Brightness, os.clock() + seconds
 		end
+		values = LightingFx.Fit(values)
 		for _, k in LIGHT do
 			to(Lighting, k, values[k], seconds)
 		end

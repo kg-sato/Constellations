@@ -62,7 +62,7 @@ local function play(seed, skill)
 	local t, dust, wp, wing, best = 0, 0, 0, 1, 0
 	local pets, count, index, uid = {}, 0, {}, 0
 	local peds, bag, multi, speedPct, luckAdd, minTier, pity = 4, 50, 1, 0, 0, 0, 0
-	local od, odLeft, dailyEnd, dailyLuck = 0, 0, 0, 0
+	local potionEnd, dailyEnd, dailyLuck = 0, 0, 0
 	local claimedIndex, chest = {}, {}
 	local equipped, income = nil, 0
 	local log, seen, curve = {}, {}, {}
@@ -90,7 +90,10 @@ local function play(seed, skill)
 			Workshop.Cost("WingSize", wing), math.floor(wp) }
 	end
 	local function trainRate()
-		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult * (if odLeft > 0 then Events.Overdrive.WingPowerMult else 1)
+		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult
+	end
+	local function potion(minutes) -- the 2x Luck of the chests and the new sections, as HubServer's addPotion
+		potionEnd = math.max(t, potionEnd) + (minutes or 0) * 60
 	end
 	local function refresh()
 		local eq, es, ei = nil, -1, 0
@@ -121,7 +124,7 @@ local function play(seed, skill)
 		end
 		income *= (1 + pct / 100) * (Shop.LadderValue("Income", levels))
 	end
-	local function pass(dt, landing, training)
+	local function pass(dt, training)
 		t += dt
 		dust += income * dt
 		local at = tiers[wing]
@@ -130,10 +133,6 @@ local function play(seed, skill)
 			local g = trainRate() * dt
 			wp += g
 			at[2] += g
-		end
-		od = math.min(Events.Overdrive.Max, od + Events.Overdrive.PerSecondOnline * dt)
-		if odLeft > 0 and not landing then
-			odLeft = math.max(0, odLeft - dt)
 		end
 		while t >= nextSurge do
 			surgeZone, surgeEnd = rng:NextInteger(1, math.clamp(math.max(1, best) + 1, 1, #Zones.List)), nextSurge + Events.Surge.ActiveSeconds
@@ -158,7 +157,7 @@ local function play(seed, skill)
 	end
 	local function luckNow()
 		local l = 1 + luckAdd + (Shop.LadderValue("Luck", levels)) + Luck.WingPowerLuck(wp + spent) + (if equipped then stats(pets[equipped]).Luck else 0)
-		l += (if odLeft > 0 then Events.Overdrive.LuckAdd else 0) + (if t < majorEnd and major then major.LuckAdd else 0)
+		l += (if t < potionEnd then Shop.LuckPotion.LuckAdd else 0) + (if t < majorEnd and major then major.LuckAdd else 0)
 		l += if t < dailyEnd then dailyLuck else 0
 		for _, b in Events.PersonalBoosts do
 			if t >= b.AtSeconds and t < b.AtSeconds + b.DurationSeconds then
@@ -264,7 +263,7 @@ local function play(seed, skill)
 	enter()
 	pass(OPT.joinSeconds)
 	while t < OPT.minutes * 60 do
-		-- hub: freebies, shopping, Overdrive, training
+		-- hub: freebies, shopping, training
 		if OPT.freebies then
 			if not seen.daily and flights >= 3 then
 				local d = Events.Daily.Rewards[1]
@@ -278,25 +277,17 @@ local function play(seed, skill)
 				if flights >= 4 and t - (chest[key] or -1e9) >= ch.CooldownSeconds then
 					chest[key] = t
 					dust += Events.Gift(ch, best, 0)
-					od = math.min(Events.Overdrive.Max, od + ch.OverdrivePct)
+					potion(ch.PotionMinutes)
 					mark("chest " .. key, "free")
 					pass(3)
 				end
 			end
 		end
-		if flights >= 5 and not seen.tut then
-			seen.tut = true
-			od = math.max(od, Events.Overdrive.TutorialGrant)
-		end
 		shopping()
-		if od >= Events.Overdrive.Max and odLeft <= 0 then
-			od, odLeft = 0, Events.Overdrive.DurationSeconds
-			mark("overdrive", "goal")
-		end
 		-- training: some seconds at the shrine after every flight
 		if skill.train > 0 and flights >= 2 then
 			pass(OPT.shopSeconds)
-			pass(skill.train, false, true)
+			pass(skill.train, true)
 		end
 		pass(OPT.padSeconds)
 		-- flight
@@ -336,15 +327,14 @@ local function play(seed, skill)
 		local surge = t < surgeEnd and surgeZone == z
 		dust += math.floor(gain) + math.floor(reach * zone.StardustPerStud * (if surge then Events.Surge.StardustMult else 1))
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
-		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (if odLeft > 0 then Events.Overdrive.WingPowerMult else 1) * (1 + petWp / 100))
+		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
 		wp += earned
 		tiers[wing][2] += earned
-		od = math.min(Events.Overdrive.Max, od + Events.Overdrive.PerFlight)
 		local card = 0
 		for k = best + 1, z do
 			local b = zone and Zones.List[k].Breakthrough
 			peds = math.min(10, peds + (b.Pedestals or 0))
-			od = math.min(Events.Overdrive.Max, od + (b.OverdrivePct or 0))
+			potion(b.PotionMinutes)
 			speedPct += b.SpeedPct or 0
 			luckAdd += b.LuckAdd or 0
 			multi = math.max(multi, b.MultiPetTier or 0)
@@ -412,7 +402,7 @@ local function play(seed, skill)
 			add(r.speciesId, size, mut)
 		end
 		refresh()
-		pass(longest * skill.watch + Pets.Wake.PerExtraPet * (multi - 1) * skill.watch + card + OPT.returnSeconds, true)
+		pass(longest * skill.watch + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0) * skill.watch + card + OPT.returnSeconds)
 		local m = math.floor(t / 60)
 		if not curve[m] then
 			curve[m] = { math.floor(income * 10) / 10, math.floor(dust), math.floor(wp), wing, best, flights, math.floor(luck * 100) / 100, math.floor(reach) }

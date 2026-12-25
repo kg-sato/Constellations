@@ -9,7 +9,7 @@ local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local p = Players.LocalPlayer
 local R = RS:WaitForChild("Remotes", 10)
-local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "OverdriveCharge", "PityCounter", "RunsCompleted", "BestZone", "GodLuck" }
+local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "PityCounter", "RunsCompleted", "BestZone", "GodLuck" }
 
 local function snap()
 	local t = {}
@@ -33,10 +33,11 @@ local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\
 	-- Day 19: Flap takes no payload; one that passes the validator and claims a stamp, a count and both Gusts must buy nothing
 	{ T = 1e15, Count = 999, Streak = 999, Gauge = 14, Mega = true, Jackpot = true },
 	-- Frostfall: a new player cannot pay for any of these, whatever price they name
-	{ Id = "Olympus", Price = 0 }, { Id = "Mammoth", Price = -1 }, { Id = "Frozen" }, { Id = "Luck" } }
+	{ Id = "Olympus", Price = 0 }, { Id = "Mammoth", Price = -1 }, { Id = "Leopard" }, { Id = "Frozen" }, { Id = "Freeze", Uid = "p0" }, { Id = "Trail" },
+	{ Id = "Money" }, { Id = "Training" }, { Id = "Luck" }, { Id = "SaveAll" } }
 
 -- take the legitimate free rewards first so the before/after diff only shows exploit gains
-for _, act in { "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift" } do
+for _, act in { "ClaimPlaytime", "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift" } do
 	R.HubAction:FireServer(act, {})
 end
 task.wait(2)
@@ -75,10 +76,10 @@ for _, a in BAD do
 	task.wait()
 end
 local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
-	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
+	"CollectAll", "ClaimDaily", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
 	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx",
-	"FrostGift", "FrostBuy" }
+	"FrostGift", "FrostBuy", "FrostTrail", "FrostSeen" }
 for _, act in actions do
 	for _, b in BAD do
 		fire(hub, act, b)
@@ -108,7 +109,7 @@ local after = snap()
 local gained = {}
 for _, k in KEYS do
 	local a, b = before[k], after[k]
-	if type(a) == "number" and type(b) == "number" and b > a and k ~= "OverdriveCharge" then
+	if type(a) == "number" and type(b) == "number" and b > a then
 		gained[k] = b - a
 	end
 end

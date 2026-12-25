@@ -115,10 +115,9 @@ def main():
                 shot(f"{label}_section_{zone}")
                 attr("QAMilestone", 0)
                 time.sleep(0.5)
-            for n in ("one", "three"):
-                attr("QAPet", n)
-                time.sleep(1.5)
-                shot(f"{label}_pet_{n}")
+            attr("QAPet", "one")
+            time.sleep(1.5)
+            shot(f"{label}_pet_one")
             attr("QAPet", "")
             time.sleep(0.8)
         con = studio.call("get_console_output", {})

@@ -1,6 +1,6 @@
-"""Coordinator only (one Play, about four minutes; starts and stops it). A whole visit of Boreas (docs/FROSTFALL.md) on a returning
+"""Coordinator only (one Play, about five minutes; starts and stops it). A whole visit of Boreas (docs/FROSTFALL.md) on a returning
 player's save, the way a player meets it: the window while he is away, his arrival with its film, the free gift, every reward
-(the Olympus Potion with a REAL click in the window), a flight that pays Snowflakes, the golden cloud picked with a REAL click,
+(Freeze a Pet and the Olympus Potion with REAL clicks in the window), a flight that pays Snowflakes, the golden cloud picked with a REAL click,
 the landing's Snowflakes, and his farewell.
     python tools/studio_lock.py main -- python tools/frost_e2e.py [phone_20x9]
 Pictures and the report go to qa/frost_e2e/. Every check prints PASS / FAIL with its evidence."""
@@ -12,7 +12,9 @@ import workshop_e2e as W  # noqa: E402
 DEVICE = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), None)
 OUT = studio.ROOT / "qa" / "frost_e2e"
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "Landings": 30, "TutorialDone": True, "IntroDone": True,
-        "FtueStep": 6, "BestZone": 3, "ClaimedMilestones": {str(z): True for z in range(1, 13)}}
+        "FtueStep": 6, "BestZone": 3, "ClaimedMilestones": {str(z): True for z in range(1, 13)},
+        "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False}
+                      for i, (s, r) in enumerate((("SkyChick", "Common"), ("WindBunny", "Uncommon"), ("CloudPuppy", "Rare"), ("GoldenRobin", "Epic"), ("BalloonPiglet", "Legendary")))}}
 AWAY = 50  # seconds until he comes, counted from the loaded profile
 LP, check, grab = W.LP, W.check, W.grab
 
@@ -21,7 +23,7 @@ LISTEN = LP + """
 local function put(k, v) p:SetAttribute(k, v) end
 RS.Remotes.WorldEventUpdate.OnClientEvent:Connect(function(m) put('QAEvent', tostring(m.activeEvent)) put('QAEnds', m.endsAtUnix) end)
 RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a, ok, info)
-	if a == 'FrostBuy' or a == 'FrostGift' then
+	if a == 'FrostBuy' or a == 'FrostGift' or a == 'FrostTrail' then
 		put('QAFrost', a .. ' ' .. tostring(ok) .. ' ' .. Http:JSONEncode(info or {}))
 		put('QAFrostN', (p:GetAttribute('QAFrostN') or 0) + 1)
 	end
@@ -55,6 +57,13 @@ for _, b in p.PlayerGui:GetDescendants() do
 	end
 end
 return 'AT none'"""
+
+
+# the window's list, scrolled to the row of one card
+SCROLL = """for _, l in p.PlayerGui:GetDescendants() do
+	local c = l:IsA('ScrollingFrame') and l:FindFirstChild('__CARD__', true)
+	if c then l.CanvasPosition += Vector2.new(0, c.AbsolutePosition.Y - l.AbsolutePosition.Y - 8) end
+end return 1"""
 
 
 def client(code):
@@ -95,6 +104,11 @@ def press(words):
 def screen(name):
     client(f"p:SetAttribute('QAOpenScreen', '{name}') return 1")
     time.sleep(1.6)
+
+
+def scroll(card):
+    client(SCROLL.replace("__CARD__", card))
+    time.sleep(0.5)
 
 
 def answer(action, payload):
@@ -149,16 +163,24 @@ def play():
     check("the free gift", "FrostGift true" in a and attr("QASnow") == "5025", f"{a}, {attr('QASnow')} Snowflakes")
     a = answer("FrostGift", None)
     check("... once a visit", "false" in a, a)
-    for reward, price in (("Mammoth", 1500), ("Frozen", 100), ("Luck", 40)):
+    leopard = "none"
+    for reward, price in (("Mammoth", 1500), ("Leopard", 750), ("Frozen", 100), ("Trail", 200), ("Money", 80), ("Training", 80), ("Luck", 40), ("SaveAll", 50)):
         had = int(float(attr("QASnow")))
         a = answer("FrostBuy", {"Id": reward})
         time.sleep(0.4)
         left = int(float(attr("QASnow")))
         check(f"buy {reward}", "FrostBuy true" in a and had - left == price, f"{had} -> {left}, {a[:160]}")
+        if reward == "Leopard" and '"Uid":"' in a:
+            leopard = re.search(r'"Uid":"([^"]+)"', a)[1]
     a = answer("FrostBuy", {"Id": "Mammoth"})
     check("one mammoth a season", "false" in a, a)
-    # --- the potion, with a real click
-    W.idle()  # the boxes of the mammoth and of the frozen pet are opened first
+    on = attr("SnowTrail")
+    answer("FrostTrail", {"On": False})
+    off = attr("SnowTrail")
+    answer("FrostTrail", {"On": True})
+    check("the snow trail is on once bought, and goes off and on", (on, off, attr("SnowTrail")) == ("true", "false", "true"), f"{on}, {off}, {attr('SnowTrail')}")
+    # --- the stand, its window, a pet frozen and the potion bought with real clicks
+    any(W.idle() for _ in range(5))  # the reveals of the three pets come first, and the rest is shown
     client("local s = workspace:FindFirstChild('FrostStall', true) local c = s:GetPivot() workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable "
            "workspace.CurrentCamera.CFrame = CFrame.lookAt((c * CFrame.new(4, 7, -20)).Position, (c * CFrame.new(0, 5.5, 3)).Position) return 1")
     time.sleep(1)
@@ -167,6 +189,26 @@ def play():
     time.sleep(0.8)
     screen("Frost")
     shot("5_window_here")
+    scroll("SaveAll")
+    shot("5_window_end")
+    scroll("Freeze")
+    shot("5_window_middle")
+    press(".freeze.")
+    time.sleep(1.2)
+    shot("5_pick")
+    press(f".{leopard}.")
+    time.sleep(0.4)
+    shot("5_picked")
+    n = attr("QAFrostN")
+    at = press(".yes")
+    wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
+    a = attr("QAFrost")
+    check("Freeze a Pet, picked and bought with real clicks", '"Id":"Freeze"' in a and "true" in a and f'"Uid":"{leopard}"' in a, f"{at[-80:]} | {a[:200]}")
+    time.sleep(2)
+    shot("5_frozen")
+    screen("")
+    W.idle()
+    screen("Frost")
     n = attr("QAFrostN")
     at = press(".olympus.")
     wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
@@ -220,7 +262,9 @@ def play():
     check("he leaves when his clock says so", wait("p:GetAttribute('QAEvent') ~= 'Frost'", 15), attr("QAEvent"))
     time.sleep(6)
     shot("13_hub_after")
-    # --- hostile messages at the end: they pay nothing
+    # --- hostile messages at the end, with an empty purse: they pay nothing
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 0) return 1")
+    time.sleep(1)
     snow = attr("QASnow")
     text = studio.run((studio.ROOT / "tools" / "gates" / "fuzz_remotes.luau").read_text(encoding="utf-8"), "Client")
     m = re.search(r"FUZZ (\{.*\})", text)

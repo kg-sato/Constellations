@@ -21,8 +21,7 @@ function UIText.luckAdd(v)
 	return string.format("+%d%% Luck", math.floor((tonumber(v) or 0) * 100 + 0.5))
 end
 
--- OverdrivePct is left out: the stored charge has had no use since Day 21, so no card promises it
-local ORDER = { "Pedestals", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "Trail" }
+local ORDER = { "Pedestals", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "PotionMinutes", "Trail" }
 
 -- ZonesConfig.Breakthrough-shaped reward table -> a list of { Key, Text = "+5% Speed", Big = "+5%", Small = "Speed" }
 function UIText.breakthroughParts(reward)
@@ -43,6 +42,8 @@ function UIText.breakthroughParts(reward)
 				big, small, text = "Tier " .. tostring(v), "Multi-Pet", "Multi-Pet Tier " .. tostring(v)
 			elseif k == "LuckAdd" then
 				big, small = string.match(UIText.luckAdd(v), "^(%S+) (.+)$")
+			elseif k == "PotionMinutes" then
+				big, small = "2x Luck", v .. " min"
 			elseif k == "Trail" then
 				big, small = tostring(v), "Trail"
 			end

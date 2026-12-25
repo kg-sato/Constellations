@@ -3,22 +3,29 @@
 -- Wind Tunnel (Flight/WindTunnel). It took the place of the FLAP button, the tube and the NEXT bar of the old training screen; the
 -- counter, the Lift chip, the pops, the gusts' banner and the upgrade card are that screen's. Remade 2026-12-23 (owner: "the training mode
 -- doesnt take up enough space on the screen"): everything is larger, and the bar is a tube of coins in the finish of the launch bar.
---   upper right  "POWER:", the number in a row of its own, and under it the Lift chip: the row's multiplier and a bar to its next step. In
---                the middle, where only a picture as narrow as a tablet's still has them, they hid the tops of the gates
---   left         three tiles, one for each stat of the Workshop: its level, and its colour rising in it toward the price of the
---                next one; a full tile glows. A lock = the level waits for the next wing tier
+--   top          three upgrade cards, one for each stat of the Workshop (owner, 2026-12-24: "The upgrade for wings section / workshop isnt
+--                really intuitive and its hard to see, make it combined witht he training part"): its picture and level, what it is now and
+--                what it becomes, and the price, a bar that fills up to it. A card that can be paid is green and awake, and a tap on it buys.
+--                They stand over the sky, where neither he nor a coin ever is; on a PC the left corner stays free for the chat
+--   beside them  "POWER:" and the number, and under it the Lift chip: the row's multiplier and a bar to its next step (on a phone at the
+--                left of the cards, else under them at the right)
 --   foot         the coin bar: every caught coin flies into the one at its head; and LEAVE beside it
---   for a moment "+N" at the player, a gust's banner, a new level beside the player and, on a first visit, the hand that shows how to steer
+--   for a moment "+N" at the player, a gust's banner, a new level at the side he is not on and, on a first visit, the hand that shows how to
+--                steer
 --   after it     the Tailwind upgrade card, when he is back at his pen and the next level can be paid
--- Everything comes in by moving. Only LEAVE and the card take a touch: a drag to steer may begin anywhere else.
+-- Everything comes in by moving. Only the cards and LEAVE take a touch: a drag to steer may begin anywhere else.
 -- TrainingClient draws here only what the server answered: this module holds no rule.
---   Mount(playerGui, { Leave = fn, Upgrade = fn })  Show(on)  Under(modal)  Power(n)  Row(lift, step)  Bar(n, need)  Coin(at)
---   Stats(gates of TunnelRules, power) -> did one just come into reach  Gain(pay, heat, at)  Burst(jackpot, pay)
---   Level(stat, level)  Hint(on)  Offer(levelText, buttonText, kind, nextName), which waits for the notices to go  HideOffer()
+--   Mount(playerGui, { Leave = fn, Upgrade = fn, Buy = fn(stat) })  Show(on)  Under(modal)  Power(n)  Row(lift, step)  Bar(n, need)  Coin(at)
+--   Stats(gates of TunnelRules, power, better = he owns better wings than he wears) -> did one just come into reach
+--   Bought(stat)  Deny(stat) = its card's answer to a buy and to a press that buys nothing  Over() -> is the pointer at the cards
+--   Gain(pay, heat, at)  Burst(jackpot, pay)  Level(stat, level, side = -1 left, 1 right)  Hint(on)
+--   Offer(levelText, buttonText, kind, nextName), which waits for the notices to go  HideOffer()
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local WorkshopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorkshopConfig"))
@@ -36,7 +43,7 @@ local ROUND = 0.3 -- the coin bar's corners, of its height
 local RUN = { { 0, RGB(255, 150, 44) }, { 0.36, RGB(255, 206, 46) }, { 0.7, RGB(214, 238, 56) }, { 1, RGB(74, 232, 96) } } -- the launch bar's colours, from orange over gold to green
 local FLY = 0.32 -- seconds a caught coin flies to the bar
 local MIDDLE = UDim2.fromScale(0.5, 0.5)
-local STAT = { -- button colours as in the Workshop's window, the picture of its gate, and the colour of its big number
+local STAT = { -- its colours, those of its gate; the picture of its gate, and the paint of its big number
 	WingSize = { Kind = "Gold", Icon = "icon_train_size", Text = "Gold" },
 	TopSpeed = { Kind = "Red", Icon = "icon_train_speed", Text = "Red" },
 	Glide = { Kind = "Sky", Icon = "icon_train_glide", Text = "Cyan" },
@@ -47,10 +54,12 @@ local JACKPOT_TEXT = { Color3.fromRGB(255, 248, 160), Color3.fromRGB(255, 168, 3
 local INK_BLUE = Color3.fromRGB(8, 14, 40) -- the outline of the big blue words
 local GOLD = Color3.fromRGB(255, 214, 60)
 local CARD_SECONDS = 7.5 -- the upgrade card stays about this long
+local CARD_CORNER = 0.16
+local AWAKE = Color3.fromRGB(150, 255, 60) -- the light round a card that can be paid
 
 local gui = nil
 local el = {}
-local tiles = {}
+local cards = {}
 local shown = false -- a flight runs; the gui itself also steps aside for an open window
 local shownPower, shownBar, shownLift = nil, 0, 1
 local wantBar = 0 -- the bar rises when a coin arrives in it
@@ -130,34 +139,68 @@ local function hug(label, icon)
 	place()
 end
 
+-- a card that can be paid is awake: a green light round it, one that runs over it, and its picture sways. Any other has a shadow under it
+local function wake(c)
+	local on, px = c.Gate == "open", c.Px or 0
+	c.Glow.Color, c.Glow.Transparency = if on then AWAKE else UITheme.Look.Edge, if on then 0.15 else 0.53
+	c.Glow.Offset, c.Glow.BlurRadius = UDim2.fromOffset(0, if on then 0 else 0.05 * px), UDim.new(0, (if on then 0.13 else 0.05) * px)
+	on = on and not (UITheme.Motion.reduced or UITheme.Motion.still)
+	c.Sweep.Visible = on
+	if not on then
+		c.Sway:Cancel()
+		c.Icon.Rotation = 0
+	elseif c.Sway.PlaybackState ~= Enum.PlaybackState.Playing then
+		c.Icon.Rotation = -6
+		c.Sway:Play()
+	end
+end
+
 local function layout()
 	local mt = UITheme.metrics(gui)
 	local s = if mt.Touch then mt.Soft else 1
 	local maxW = 0.92 * mt.W / mt.H -- widest a cluster may be, in height units
 	local top = math.max(0.02, (tonumber(Players.LocalPlayer:GetAttribute("IslandBottom")) or 0) + 0.012)
-	local corner = mt.Aspect > 1.7
-	local phone = corner and mt.Touch
-	local beside = 0.5 * mt.Aspect - 0.335 -- beside the island, which is 0.6 wide at most
-	local right, middle = UDim2.fromScale(1 - UITheme.ux(mt, beside / 2 + 0.035), 0.03), UDim2.fromScale(0.5, top)
-	rows = corner
-	el.Count.Text = powerText(shownPower)
-	local ph = if corner then 0.3 else 0.2 * math.min(s, 1.2)
-	local pw = math.min(6 * ph, if corner then beside else maxW)
-	el.Power.Size, el.Power.Position = UDim2.fromScale(pw, ph), if corner then right else middle
-	el.Count.Size, el.Count.Position = UDim2.fromScale(0.84, if corner then 0.72 else 0.6), UDim2.fromScale(0.5, if corner then 0.36 else 0.32)
-	el.PowerIcon.Size, el.PowerIcon.Position = UDim2.fromScale(0.2, if corner then 0.42 else 0.52), UDim2.fromScale(0.3, if corner then 0.36 else 0.32)
-	local ch = if corner then 0.2 else 0.3
-	el.Chip.Size, el.ChipAt = UDim2.fromScale(math.min(5 * ch * ph / pw, 1), ch), UDim2.fromScale(0.5, 1 - ch / 2)
-	el.Chip.Position = el.ChipAt
-	local uh = if mt.Touch then math.max(0.215 * s, 0.21 * mt.M) else 0.215
-	el.Upgrade.Size, el.Upgrade.Position = UDim2.fromScale(math.min(if mt.Touch then 2.3 * uh else 0.56, if phone then beside else maxW), uh), if phone then right else middle
-	local d = if mt.Touch then 0.126 * s else 0.14
-	local gap = 0.2 * d
-	local th = 3 * d + 2 * gap
-	el.Tiles.Size, el.Tiles.Position = UDim2.fromScale(d, th), UDim2.fromScale(UITheme.ux(mt, 0.026), if mt.Touch then 0.45 else 0.5)
+	local phone = mt.Touch and mt.Aspect > 1.9
+	-- the cards and the counter: on a phone one row over the whole width, else a row that ends at the right edge with the counter under it,
+	-- there beside the notices where the screen is wide enough (HUDController)
+	local side, gap = if phone then 0.01 else 0.02, if phone then 0.03 else 0.02
+	local wide = mt.Aspect > 1.7
+	local ph, pw = if phone then 0.225 elseif wide then 0.13 else 0.155, if phone then 0.47 elseif wide then 0.5 * mt.Aspect - 0.42 else math.min(0.8, maxW)
+	local cw = (mt.Aspect - 2 * side - 2 * gap - (if phone then pw + 0.035 else 0)) / 3
+	local ch = math.max(if phone then ph else math.min(0.19, cw / 2.15), if mt.Touch then UITheme.TOUCH_PX / mt.H else 0)
+	cw = math.min(cw, (if phone then 2.7 else 2.15) * ch)
+	local row = 3 * cw + 2 * gap
+	el.Cards.Size, el.Cards.Position = UDim2.fromScale(row, ch), UDim2.fromScale(1 - UITheme.ux(mt, side + row / 2), top)
+	local a = cw / ch
+	local words, at = a - 1.02, a / 2 + 0.41 -- the words stand right of the picture: how wide, and their middle
 	for i, stat in WorkshopConfig.Stats do
-		UITheme.placeU(tiles[stat].Slot, d, th, d / 2, d / 2 + (i - 1) * (d + gap), d, d)
+		local c = cards[stat]
+		UITheme.placeU(c.Slot, row, ch, cw / 2 + (i - 1) * (cw + gap), ch / 2, cw, ch)
+		UITheme.placeU(c.Shine, a, 1, 0.47, 0.42, 1.1, 1.1)
+		UITheme.placeU(c.Icon, a, 1, 0.47, 0.4, 0.76, 0.76)
+		UITheme.placeU(c.Lock, a, 1, 0.79, 0.2, 0.38, 0.38)
+		UITheme.placeU(c.Level, a, 1, 0.47, 0.83, 0.86, 0.27)
+		UITheme.placeU(c.Name, a, 1, at, 0.2, words, 0.3)
+		UITheme.placeU(c.Value, a, 1, at, 0.475, words, 0.23)
+		UITheme.placeU(c.Track, a, 1, at, 0.785, words, 0.29)
+		UITheme.placeU(c.Say, a, 1, at, 0.64, words, 0.6)
+		c.LevelAt, c.Px = c.Level.Position, ch * mt.H
+		wake(c)
 	end
+	local under = top + ch + 0.015
+	rows = phone
+	el.Count.Text = powerText(shownPower)
+	el.Power.Size, el.Power.Position = UDim2.fromScale(pw, ph), if phone then UDim2.fromScale(UITheme.ux(mt, side + pw / 2), top) else UDim2.fromScale(1 - UITheme.ux(mt, side + pw / 2), under)
+	el.Count.Size, el.Count.Position = UDim2.fromScale(0.84, if phone then 0.72 else 0.64), UDim2.fromScale(0.5, if phone then 0.36 else 0.32)
+	el.PowerIcon.Size, el.PowerIcon.Position = UDim2.fromScale(0.2, if phone then 0.42 else 0.56), UDim2.fromScale(0.3, if phone then 0.36 else 0.32)
+	local lift = if phone then 0.24 else 0.3
+	el.Chip.Size, el.ChipAt = UDim2.fromScale(math.min(5 * lift * ph / pw, 1), lift), UDim2.fromScale(0.5, 1 - lift / 2)
+	el.Chip.Position = el.ChipAt
+	-- the Tailwind card, when all of this is gone: on a phone beside the island, which is 0.6 wide at most
+	local beside = 0.5 * mt.Aspect - 0.335
+	local uh = if mt.Touch then math.max(0.215 * s, 0.21 * mt.M) else 0.215
+	el.Upgrade.Size = UDim2.fromScale(math.min(if mt.Touch then 2.3 * uh else 0.56, if phone then beside else maxW), uh)
+	el.Upgrade.Position = if phone then UDim2.fromScale(1 - UITheme.ux(mt, beside / 2 + 0.035), 0.03) else UDim2.fromScale(0.5, top)
 	-- the coin bar and LEAVE are one pair in the middle of the foot, on a phone a little above it: both lower corners stay free for thumbs
 	local lh = if mt.Touch then math.max(0.07 * mt.M, UITheme.TOUCH_PX / mt.H) else 0.085
 	local bh = if mt.Touch then 0.074 * s else 0.08
@@ -169,22 +212,26 @@ local function layout()
 	el.Streak.Size, el.Rim.Size = UDim2.fromScale(1 - 0.39 * bh / bw, 0.14), UDim2.fromScale(1 - 0.036 * bh / bw, 0.964)
 	el.Shadow.Offset, el.Shadow.BlurRadius = UDim2.fromOffset(0, 0.06 * bh * mt.H), UDim.new(0, 0.05 * bh * mt.H)
 	el.Leave.Size, el.Leave.Position = UDim2.fromScale(lw, lh), UDim2.fromScale(0.5 + UITheme.ux(mt, bw + between) / 2, y)
-	el.Burst.Size, el.BurstY = UDim2.fromScale(math.min(1.1 * s, maxW), 0.2 * s), top + (if phone then 0.11 * s else 0.2 * math.min(s, 1.2) + 0.08 * s) -- on a PC it is wider than the room beside the counter
-	el.BurstWay = if corner then 0 else 1.4 -- under the counter it comes from the side: from above the two would cross
-	local nh = if corner then math.min(0.36 * s, y - lh / 2 - 0.39) else 0.36 * s -- under the counter the new level stands between it and LEAVE, on neither
-	el.New.Size, el.New.Position = UDim2.fromScale(math.min(11 / 6 * nh, 0.46 * mt.W / mt.H), nh), UDim2.fromScale(0.73, if corner then 0.37 + nh / 2 else 0.43)
-	el.NewSize, el.NewAt, el.NewLeft, el.NewFoot = el.New.Size, el.New.Position, UITheme.ux(mt, 0.05 + d), y - 0.85 * bh - 0.012 -- it ends right of the icons and over the bar's coin
+	-- a gust's banner: under the cards, and left of the counter where that stands under them too
+	local free = if phone then 1 else 1 - UITheme.ux(mt, side + pw)
+	local gw, gh = if phone then math.min(1.1 * s, maxW) else math.min(0.7, free * mt.Aspect), 0.2 * math.min(s, 1.2)
+	el.Burst.Size, el.BurstAt = UDim2.fromScale(gw, gh), Vector2.new(if phone then 0.5 else free - UITheme.ux(mt, gw / 2), under + gh / 2)
+	-- a new level: at the left edge right under the cards, at the right one under the counter
+	local nh = if phone then 0.24 else 0.2
+	el.New.Size = UDim2.fromScale(11 / 6 * nh, nh)
+	local meets = 0.05 + 11 / 6 * nh > (if phone then 0.5 * mt.Aspect - gw / 2 else free * mt.Aspect - gw) -- a tablet: the banner stands there too
+	el.NewAt = { X = 0.5 - UITheme.ux(mt, 0.05 + 11 / 12 * nh), [-1] = under + (if meets then gh else 0) + nh / 2, [1] = under + (if phone then 0 else ph + 0.015) + nh / 2 }
 	el.Hand.Size, el.Hand.Position = UDim2.fromScale(0.62 * s, 0.13 * s), UDim2.fromScale(0.5, y - lh / 2 - 0.07 * s)
 	el.FloatSize = UDim2.fromScale(0.22 * s, 0.07 * s)
 end
 
--- the upgrade card is alone on this screen, after a flight (owner's design, 2026-12-23: not while he flies)
+-- the Tailwind card is alone on this screen, after a flight (owner's design, 2026-12-23: not while he flies)
 local function hideCard()
 	cardToken += 1
 	Players.LocalPlayer:SetAttribute("TunnelCard", nil) -- the HUD's own offer card waits for it (HUDController)
 	if el.Upgrade.Visible then
 		el.Upgrade.Visible = false
-		for _, name in { "Power", "Tiles", "Bar", "Leave" } do
+		for _, name in { "Power", "Cards", "Bar", "Leave" } do
 			el[name].Visible = true
 		end
 		gui.Enabled = shown
@@ -192,26 +239,44 @@ local function hideCard()
 end
 TunnelUI.HideOffer = hideCard
 
-local function buildTile(inner, stat)
+local function buildCard(inner, stat, buy)
 	local look, pal = STAT[stat], UITheme.tsrButtonPal(STAT[stat].Kind)
-	local slot = UITheme.frame(inner, { Name = stat, Transparency = 1, ZIndex = 5 })
-	local light = UITheme.glow(slot, MIDDLE, UDim2.fromScale(2, 2), pal[1], 0.85, 4)
-	local f = UITheme.frame(slot, { Name = "Tile", Color = WHITE, ZIndex = 5 })
-	UITheme.gradient(f, UITheme.HUD_TILE, 90).Color = UITheme.candySeq(UITheme.HUD_TILE)
-	UITheme.corner(f, 0.22)
-	UITheme.outline(f, { Dark = UITheme.Look.Edge, LightAlpha = 0.45, Own = 0.028, Min = 1.5 }) -- UITheme.hudTile's edge
-	-- the stat's colour stands in the tile as high as the Wing Power reaches: a gradient that is clear above its middle, moved
-	local fill = UITheme.frame(f, { Name = "Fill", Color = WHITE, ZIndex = 5 })
-	UITheme.corner(fill, 0.22)
-	local rise = UITheme.gradient(fill, { pal[1], pal[2] }, 90)
-	rise.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, pal[1]), ColorSequenceKeypoint.new(0.5, pal[1]), ColorSequenceKeypoint.new(1, UITheme.shade(pal[2], -0.12)) })
-	rise.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0) })
-	rise.Offset = Vector2.new(0, 0.5)
-	local icon = UITheme.icon(f, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.78, 0.78), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 6 })
-	local lock = UITheme.icon(f, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.44, 0.44), Position = UDim2.fromScale(0.84, 0.2), ZIndex = 10 })
-	local level = UITheme.label(f, { Name = "Level", Text = "", Size = UDim2.fromScale(0.96, 0.28), Position = UDim2.fromScale(0.5, 0.79), ZIndex = 11, Glow = true })
-	tiles[stat] = { Slot = slot, Tile = f, Light = light, Rise = rise, Icon = icon, Lock = lock, Level = level, Fill = -1, Open = false }
-	light.Visible, lock.Visible = false, false
+	local c = { Gate = "", Shook = 0 }
+	cards[stat] = c
+	c.Slot = UITheme.frame(inner, { Name = stat, Transparency = 1, ZIndex = 5 })
+	c.Card = UITheme.frame(c.Slot, { Name = "Card", Transparency = 1, ZIndex = 5 })
+	local b = UITheme.candyButton(c.Card, { Name = stat .. "Button", Kind = "Lime", TSR = true, Size = UDim2.fromScale(1, 1), Corner = CARD_CORNER, ZIndex = 6, OnActivated = function()
+		buy(stat)
+	end })
+	c.Button, c.Glow = b, Instance.new("UIShadow")
+	c.Glow.Parent = b
+	c.Shine = UITheme.glow(b, MIDDLE, UDim2.fromScale(1, 1), pal[1], 0.6, 6)
+	c.Icon = UITheme.icon(b, look.Icon, { Name = "Icon", ZIndex = 7 })
+	c.Lock = UITheme.icon(b, "icon_lock", { Name = "Lock", ZIndex = 11 })
+	local function words(parent, name, text, z)
+		return UITheme.label(parent, { Name = name, Text = text, ZIndex = z, Glow = true })
+	end
+	c.Level = words(b, "Level", "", 12)
+	c.Name = words(b, "Name", string.upper(WorkshopConfig.Names[stat]), 12)
+	c.Value = words(b, "Value", "", 12)
+	c.Value.RichText = true
+	c.Say = words(b, "Say", "", 12)
+	-- the price on a bar that fills up to it: a gradient that is clear right of its middle, moved
+	c.Track = UITheme.frame(b, { Name = "Track", ZIndex = 8 })
+	UITheme.corner(c.Track, 0.5)
+	c.Fill = UITheme.frame(c.Track, { Name = "Fill", Color = pal[1], ZIndex = 9 })
+	UITheme.corner(c.Fill, 0.5)
+	c.Rise = Instance.new("UIGradient")
+	c.Rise.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) })
+	c.Rise.Offset, c.Rise.Parent = Vector2.new(-0.5, 0), c.Fill
+	c.Price = UITheme.label(c.Track, { Name = "Price", Text = "", Size = UDim2.fromScale(0.7, 0.8), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = 12, Glow = true })
+	hug(c.Price, UITheme.icon(c.Track, "icon_wingpower", { Name = "PriceIcon", Size = UDim2.fromScale(0.3, 1), ZIndex = 12 }))
+	c.Sweep = WindowScene.Veil(b, WHITE, CARD_CORNER, 20, { 0, 1, 0.4, 1, 0.5, 0.45, 0.6, 1, 1, 1 })
+	c.Sweep.ZIndex, c.Sweep.UIGradient.Offset = 7, Vector2.new(-3, 0)
+	Kit.slide(c.Sweep.UIGradient, 3.6, { Offset = Vector2.new(3, 0) })
+	c.Flash = UITheme.frame(b, { Name = "Flash", Color = WHITE, Transparency = 1, ZIndex = 14 })
+	UITheme.corner(c.Flash, CARD_CORNER)
+	c.Sway = TweenService:Create(c.Icon, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 6 })
 end
 
 function TunnelUI.Mount(playerGui, cb)
@@ -222,7 +287,7 @@ function TunnelUI.Mount(playerGui, cb)
 	gui:ClearAllChildren()
 	gui.Enabled = false
 
-	local power = part("Power", Vector2.new(0.5, 0), "pinned under the dynamic island (Wing Power)", 5)
+	local power = part("Power", Vector2.new(0.5, 0), "pinned under the top bar, beside or under the cards (Wing Power)", 5)
 	el.Count = UITheme.label(power, { Name = "Power", Text = powerText(0), ZIndex = 6, Stroke = 0.13, MaxText = 170, Glow = true })
 	UITheme.gradient(el.Count, POWER_TEXT, 90)
 	strokeColor(el.Count, INK_BLUE)
@@ -233,9 +298,9 @@ function TunnelUI.Mount(playerGui, cb)
 	el.Lift = UITheme.label(el.Chip, { Name = "Label", Text = "x1", Size = UDim2.fromScale(0.4, 0.78), Position = UDim2.fromScale(0.24, 0.5), ZIndex = 9, Stroke = 0.12, Glow = true })
 	el.LiftBar = UITheme.progressBar(el.Chip, { Name = "Bar", Kind = "Cyan", Size = UDim2.fromScale(0.46, 0.4), Position = UDim2.fromScale(0.71, 0.5), ZIndex = 8, TrackColor = Color3.fromRGB(8, 9, 14), Stroke = 0.08 })
 
-	local left = part("Tiles", Vector2.new(0, 0.5), "pinned to the left safe edge (upgrade tiles)", 4)
+	local row = part("Cards", Vector2.new(0.5, 0), "pinned under the top bar (upgrade cards)", 5)
 	for _, stat in WorkshopConfig.Stats do
-		buildTile(left, stat)
+		buildCard(row, stat, cb.Buy)
 	end
 
 	-- the launch bar's tube, lying (UI/LaunchUI buildBar): its colours stand in it, and what is still empty is night over them
@@ -279,7 +344,7 @@ function TunnelUI.Mount(playerGui, cb)
 	el.BurstPay = UITheme.label(burst, { Name = "Sub", Text = "", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 14, Stroke = 0.14, Glow = true })
 	el.Burst.Visible = false
 
-	-- a new level, where the picture is free: the stat's name over its number
+	-- a new level: the stat's name over its number
 	local new = part("New", nil, nil, 13)
 	el.NewName = UITheme.label(new, { Name = "Name", Text = "", Size = UDim2.fromScale(1, 0.27), Position = UDim2.fromScale(0.5, 0.14), ZIndex = 14, Glow = true })
 	el.NewLevel = UITheme.label(new, { Name = "Number", Text = "", Glint = true, Size = UDim2.fromScale(1, 0.7), Position = UDim2.fromScale(0.5, 0.64), ZIndex = 14 })
@@ -335,8 +400,10 @@ function TunnelUI.Show(on)
 	if on then
 		layout() -- the input may have changed since Mount (Studio's device simulator does it late)
 		fill(0, 0) -- the coin starts at the bar's beginning
-		come(el.PowerIn, 0, -2)
-		come(el.TilesIn, -2, 0)
+		come(el.PowerIn, 0, -2.5)
+		for i, stat in WorkshopConfig.Stats do
+			come(cards[stat].Card, 0, -1.6, 0.36 + 0.06 * i) -- one after the other
+		end
 		come(el.BarIn, 0, 3)
 		come(el.LeaveIn, 0, 3, 0.5)
 	end
@@ -417,27 +484,71 @@ function TunnelUI.Coin(at)
 	tw:Play()
 end
 
-function TunnelUI.Stats(gates, power)
+-- a card changes: green and awake, or calm; one that waits for the server's answer keeps its look
+local function paint(c, state)
+	local on = state == "open"
+	c.Gate = state
+	if on then
+		UITheme.tsrPaint(c.Button, "Lime")
+	else
+		c.Button.UIGradient.Color, c.Button.OutlineDark.Color = UITheme.candySeq(UITheme.HUD_TILE), UITheme.Look.Edge
+	end
+	c.Track.BackgroundColor3 = if on then RGB(18, 92, 8) else RGB(22, 24, 48)
+	c.Fill.Visible, c.Shine.Visible, c.Lock.Visible = state == "poor", not on, state == "tier"
+	local priced = on or state == "poor"
+	c.Value.Visible, c.Track.Visible, c.Say.Visible = priced, priced, not priced
+	wake(c)
+end
+
+function TunnelUI.Stats(gates, power, better)
 	local news = false
 	for _, g in gates do
-		local t = tiles[g.Stat]
-		local open = g.State == "open"
-		local share = if g.State == "poor" then math.clamp(power / g.Cost, 0, 0.97) elseif g.State == "tier" then 0 else 1
-		if math.abs(share - t.Fill) > 0.004 or (share == 1) ~= (t.Fill == 1) then
-			t.Fill = share
-			TweenService:Create(t.Rise, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Offset = Vector2.new(0, 0.5 - share) }):Play()
-		end
-		t.Level.Text = "LV " .. (g.Level - 1)
-		t.Lock.Visible = g.State == "tier"
-		if open ~= t.Open then
-			t.Open, t.Light.Visible = open, open
-			if open and gui.Enabled then
-				news = true
-				come(t.Tile, 0.45, 0, 0.5) -- it can be paid now: the tile gives a jump
+		local c = cards[g.Stat]
+		if g.State ~= "asked" then
+			local on = g.State == "open"
+			if g.State ~= c.Gate then
+				paint(c, g.State)
+				if on and gui.Enabled then
+					news = true
+					come(c.Card, 0, 0.22, 0.5) -- it can be paid now: the card gives a hop
+				end
+			end
+			c.Level.Text = "LV " .. (g.Level - 1)
+			if on or g.State == "poor" then
+				c.Value.Text = string.format('%s  \u{2192}  <font color="%s">%s</font>', WorkshopConfig.Shown(g.Stat, g.Level - 1), if on then "#FFFFFF" else "#FFDC46", WorkshopConfig.Shown(g.Stat, g.Level))
+				c.Price.Text = UITheme.fmtShort(g.Cost)
+				c.Rise.Offset = Vector2.new(math.clamp(power / g.Cost, 0, 1) - 0.5, 0)
+			else
+				c.Say.Text = if g.State == "done" then "MAX" elseif better then "WEAR YOUR\nBEST WINGS" else "NEXT WINGS\nOPEN MORE"
 			end
 		end
 	end
 	return news
+end
+
+-- the card's answer to a buy: a white flash, its new level drops into place, and feathers fly
+function TunnelUI.Bought(stat)
+	local c, size = cards[stat], gui.AbsoluteSize
+	if not gui.Enabled or calm() or size.X <= 0 or size.Y <= 0 then
+		return
+	end
+	c.Flash.BackgroundTransparency = 0.15
+	TweenService:Create(c.Flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	come(c.Level, 0, -0.5, 0.35, c.LevelAt)
+	local at = c.Slot.AbsolutePosition + c.Slot.AbsoluteSize / 2 - gui.AbsolutePosition
+	Kit.feathers(gui, UDim2.fromScale(at.X / size.X, at.Y / size.Y), UITheme.tsrButtonPal(STAT[stat].Kind)[1], 8, 18)
+end
+-- a press that buys nothing: the card shakes its head
+function TunnelUI.Deny(stat)
+	local c = cards[stat]
+	if os.clock() - c.Shook > 0.35 then -- a second one in the middle of the first would leave it beside its place
+		c.Shook = os.clock()
+		UITheme.shake(c.Slot)
+	end
+end
+function TunnelUI.Over()
+	local at, size = UserInputService:GetMouseLocation() - GuiService:GetGuiInset() - el.Cards.AbsolutePosition, el.Cards.AbsoluteSize
+	return at.X > 0 and at.Y > 0 and at.X < size.X and at.Y < size.Y
 end
 
 -- "+N" that rises from the player (at = the player's point on the screen). heat (0 .. 1) = how far the Lift is up: the pop grows and
@@ -453,7 +564,7 @@ function TunnelUI.Gain(pay, heat, at)
 		Position = UDim2.fromScale(math.clamp(x + (math.random() - 0.5) * 0.09, 0.1, 0.9), math.clamp(y - 0.12, 0.34, 0.8)), Rise = 0.14, ZIndex = 3, Stroke = 0.13 }):SetAttribute("SculptGlow", true) -- behind a gust's banner, which it crossed out
 end
 
--- the lower edge of the notice that stands on the screen (a gate's level), a share of the height; nil without one
+-- the lower edge of the notice that stands on the screen, a share of the height; nil without one
 local function noticeFoot()
 	local y, notices = nil, gui.Parent:FindFirstChild("Toasts")
 	for _, d in if notices then notices:GetDescendants() else {} do
@@ -475,13 +586,13 @@ function TunnelUI.Burst(jackpot, pay)
 	if el.BurstRays then
 		el.BurstRays.Visible = jackpot
 	end
-	local y = math.max(el.BurstY, (noticeFoot() or -1) + el.Burst.Size.Y.Scale / 2) -- under the notice of a gate he has just come through, not on it
-	el.Burst.Position = UDim2.fromScale(0.5, math.min(y, 0.56))
+	local y = math.max(el.BurstAt.Y, (noticeFoot() or -1) + el.Burst.Size.Y.Scale / 2) -- under a notice, not on it
+	el.Burst.Position = UDim2.fromScale(el.BurstAt.X, math.min(y, 0.56))
 	el.Burst.Visible = true
-	come(el.BurstIn, el.BurstWay, if el.BurstWay == 0 then -1.3 else 0, 0.35)
+	come(el.BurstIn, 0, -1.3, 0.35)
 	task.delay(if jackpot then 1.7 else 1.05, function()
 		if burstToken == tok then
-			go(el.BurstIn, -el.BurstWay, if el.BurstWay == 0 then -2.4 else 0)
+			go(el.BurstIn, 0, -2.4)
 			task.wait(0.26)
 			if burstToken == tok then
 				el.Burst.Visible = false
@@ -490,24 +601,19 @@ function TunnelUI.Burst(jackpot, pay)
 	end)
 end
 
--- room = where the moment that runs behind it leaves the picture free (Flight/TunnelBeats, Words): { its middle, a share of the width, Low =
--- smaller, right over the coin bar, After = seconds from the purchase until he is out of its way there (0.3) }
-function TunnelUI.Level(stat, level, room)
+-- side = where he is not: -1 the left edge, 1 the right one. It comes from there and goes back
+function TunnelUI.Level(stat, level, side)
 	newToken += 1
 	local tok = newToken
 	el.NewName.Text = string.upper(WorkshopConfig.Names[stat])
 	el.NewLevel.Text = tostring(level)
 	UITheme.gradText(el.NewLevel, STAT[stat].Text)
-	local k = if room.Low then 0.72 else 1
-	local w, h = el.NewSize.X.Scale * k, el.NewSize.Y.Scale * k
-	el.New.Size = UDim2.fromScale(w, h)
-	el.New.Position = UDim2.fromScale(math.max(room[1], el.NewLeft + UITheme.ux(UITheme.metrics(gui), w) / 2), if room.Low then el.NewFoot - h / 2 else el.NewAt.Y.Scale)
-	local x, y = if room.Low then 0 elseif room[1] < 0.5 then -1 else 1, if room.Low then 1 else 0 -- from the nearest edge, and back over it
+	el.New.Position = UDim2.fromScale(0.5 + side * el.NewAt.X, el.NewAt[side])
 	el.New.Visible = true
-	come(el.NewIn, 1.4 * x, 1.4 * y, 0.45)
-	task.delay(1.6 - (room.After or 0.3), function()
+	come(el.NewIn, 1.4 * side, 0, 0.45)
+	task.delay(1.5, function()
 		if newToken == tok then
-			go(el.NewIn, 1.6 * x, 1.6 * y, 0.28)
+			go(el.NewIn, 1.6 * side, 0, 0.28)
 			task.wait(0.3)
 			if newToken == tok then
 				el.New.Visible = false
@@ -539,7 +645,7 @@ function TunnelUI.Offer(levelText, buttonText, kind, nextName)
 	cardToken += 1
 	local tok = cardToken
 	Players.LocalPlayer:SetAttribute("TunnelCard", true)
-	for i = 1, 30 do -- the notice of his last gate may still stand, or be about to, where the card goes: first the one, then the other
+	for i = 1, 30 do -- a notice may still stand, or be about to, where the card goes: first the one, then the other
 		task.wait(0.1)
 		if cardToken ~= tok then
 			return
@@ -550,7 +656,7 @@ function TunnelUI.Offer(levelText, buttonText, kind, nextName)
 	layout()
 	el.NextRate.Text, el.NextName.Text = levelText, nextName
 	Kit.setButton(el.UpBtn, buttonText, kind, false)
-	for _, name in { "Power", "Tiles", "Bar", "Leave" } do
+	for _, name in { "Power", "Cards", "Bar", "Leave" } do
 		el[name].Visible = false
 	end
 	el.Upgrade.Visible, gui.Enabled = true, true

@@ -30,6 +30,7 @@ export type Run = {
 	DueAt: number,
 }
 export type Gate = { Stat: string, Level: number, Cost: number, State: string }
+export type Order = { Stat: string, Level: number, Cost: number, At: number } -- a level the server was asked for (At = os.clock())
 
 local Rules = {}
 
@@ -45,6 +46,8 @@ local KEEP = ShopConfig.Training.ComboGap - STEP - 0.65 -- how long the last one
 local THIRDS = 3 -- coins to a flap while he flies by himself: about one a second, 2.7 x standing still, where steering pays 6 x
 local IDLE = 1.5 -- seconds without a hand on it
 local CLEAR = 11 -- studs between a line and a storm cloud beside it: who follows the coins is never hit
+local STRIKE = 5 -- a storm cloud hits a little narrower than it looks
+local TOLD = 4 -- studs a second: slower than that a hand rests
 local TAU = 2 * math.pi
 
 -- calm = one of his first two visits
@@ -177,30 +180,69 @@ function Rules.Answer(run: Run, ok: boolean, info: any)
 	end
 end
 
--- how far to each side coins are drawn to him, farther with bigger wings: pointing roughly the right way is enough. A storm cloud
--- hits a little narrower than it looks
-function Rules.Arm(sizeLevel: number): number
-	return 7.5 + 0.12 * sizeLevel
+-- how far to each side coins are drawn to him, farther with bigger wings and with Aim Assist: pointing roughly the right way is enough
+function Rules.Arm(sizeLevel: number, help: boolean?): number
+	return 7.5 + 0.12 * sizeLevel + (if help then 1.5 else 0)
 end
-function Rules.Caught(dx: number, sizeLevel: number): boolean
-	return math.abs(dx) <= Rules.Arm(sizeLevel)
+function Rules.Caught(dx: number, sizeLevel: number, help: boolean?): boolean
+	return math.abs(dx) <= Rules.Arm(sizeLevel, help)
 end
 function Rules.Struck(dx: number): boolean
-	return math.abs(dx) <= 5
+	return math.abs(dx) <= STRIKE
+end
+
+-- Aim Assist (owner, 2026-12-24: "help players do both the training and gameplay section"): how many studs beside his aim he flies.
+-- hand = studs a second his aim moves: a part that works against it is left out. to = the line or the open gate he nearly points at: the
+-- whole way there from 5 studs, less and less of it up to 13. storm = a storm cloud close ahead: a little to the side of it he is on, or,
+-- right before it, to the one with more room
+function Rules.Help(aim: number, hand: number, to: number?, storm: number?): number
+	local function free(part: number): number
+		return if math.abs(hand) > TOLD and hand * part < 0 then 0 else part
+	end
+	local pull, push = 0, 0
+	if to then
+		pull = free((to - aim) * math.clamp((13 - math.abs(to - aim)) / 8, 0, 1))
+	end
+	if storm then
+		local d = aim - storm
+		local side = if math.abs(d) < 1 then (if storm > 0 then -1 else 1) else math.sign(d)
+		if math.abs(storm + side * STRIKE) > Rules.REACH then -- no way past it there
+			side = -side
+		end
+		push = free(side * math.clamp(STRIKE + 2 - math.abs(d), 0, 4))
+	end
+	return push + (if pull * push < 0 then 0 else pull)
 end
 
 -- the three gates for a player's Workshop levels, equipped wing tier and Wing Power: "open", "poor" (not enough Wing Power), "tier"
--- (waits for the next wing tier), "done" (every level bought); and whether any of them would open
-function Rules.Offer(levels: { [string]: number }, tier: number, power: number): ({ Gate }, boolean)
-	local gates, any = {}, false
+-- (waits for the next wing tier), "done" (every level bought), "asked" (one of `orders`, which wait for the server's answer: what they
+-- cost is no longer there for another); and whether any of them opens
+function Rules.Offer(levels: { [string]: number }, tier: number, power: number, orders: { Order }?): ({ Gate }, boolean)
+	local gates, any, asked = {}, false, {}
+	for _, o in orders or {} do
+		if levels[o.Stat] < o.Level then
+			asked[o.Stat] = true
+			power -= o.Cost
+		end
+	end
 	for _, stat in WorkshopConfig.Stats do
 		local level = levels[stat]
 		local cost = WorkshopConfig.Cost(stat, level + 1)
-		local state = if level >= WorkshopConfig.MaxLevel then "done" elseif level >= WorkshopConfig.Cap(tier) then "tier" elseif power < cost then "poor" else "open"
-		any = any or state == "open"
+		local state = if asked[stat] then "asked" elseif level >= WorkshopConfig.MaxLevel then "done" elseif level >= WorkshopConfig.Cap(tier) then "tier" elseif power < cost then "poor" else "open"
+		any = any or state == "open" or state == "asked"
 		table.insert(gates, { Stat = stat, Level = level + 1, Cost = cost, State = state })
 	end
 	return gates, any
+end
+
+-- how far all three have come. Its next level is a film, every other one a popup (owner, 2026-12-24: "only cutscenes for when all 3 are
+-- upgraded by 1 level")
+function Rules.Lowest(levels: { [string]: number }): number
+	local low = math.huge
+	for _, stat in WorkshopConfig.Stats do
+		low = math.min(low, levels[stat])
+	end
+	return low
 end
 
 -- the gate a player at x flies through: a third of the lane each, there is no way past them

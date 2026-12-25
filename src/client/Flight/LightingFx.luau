@@ -26,6 +26,11 @@ local holdSuspended = false
 local atmoHold: { [string]: any }? = nil
 local atmoWant: { [string]: any } = {}
 local atmoTween: Tween? = nil
+-- Performance Mode draws no shadows. The engine then lights everything with Ambient and leaves OutdoorAmbient out, so
+-- Ambient wears OutdoorAmbient's colour meanwhile; asked = the Ambient that comes back with the shadows
+local shaded = true
+local asked: Color3? = nil
+local last: { target: { [string]: any }, done: number }? = nil -- the newest TweenTo and when it is there
 
 local function atmosphere(): Atmosphere?
 	return Lighting:FindFirstChildOfClass("Atmosphere")
@@ -51,6 +56,7 @@ function LightingFx.Cancel()
 		t:Cancel()
 	end
 	table.clear(active)
+	last = nil
 end
 
 -- short way round the clock; returns the tween (nil when instant)
@@ -76,6 +82,7 @@ function LightingFx.Capture(): Snapshot
 	for _, k in LIGHT_PROPS do
 		snap[k] = (Lighting :: any)[k]
 	end
+	snap.Ambient = asked or snap.Ambient
 	local atmo = atmosphere()
 	if atmo then
 		for key, prop in ATMO_PROPS do
@@ -85,6 +92,17 @@ function LightingFx.Capture(): Snapshot
 	return snap
 end
 
+-- the values as they are to be written now; whoever writes Ambient and OutdoorAmbient without TweenTo asks here first
+function LightingFx.Fit(values: { [string]: any }): { [string]: any }
+	if shaded or not (values.Ambient or values.OutdoorAmbient) then
+		return values
+	end
+	asked = values.Ambient or asked
+	local out = table.clone(values)
+	out.Ambient = values.OutdoorAmbient or Lighting.OutdoorAmbient
+	return out
+end
+
 -- target keys: ClockTime, Ambient, OutdoorAmbient, FogEnd, Brightness, ExposureCompensation, AtmosphereDensity,
 -- AtmosphereColor, AtmosphereDecay (ZonesConfig zone.Lighting uses the same names). Missing keys are left alone.
 function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
@@ -92,6 +110,8 @@ function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
 	if type(target) ~= "table" then
 		return
 	end
+	last = { target = target, done = os.clock() + seconds }
+	target = LightingFx.Fit(target)
 	local instant = seconds <= 0
 	local info = TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local goals: { [string]: any } = {}
@@ -203,6 +223,24 @@ function LightingFx.HoldAtmosphere(hold: { [string]: any }?, seconds: number)
 		local t = TweenService:Create(atmo, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goals)
 		atmoTween = t
 		t:Play()
+	end
+end
+
+-- shadows on or off, at once, also in the middle of a tween
+function LightingFx.Shadows(on: boolean)
+	if on == shaded then
+		return
+	end
+	shaded = on
+	Lighting.GlobalShadows = on
+	if on then
+		Lighting.Ambient, asked = asked or Lighting.Ambient, nil
+	else
+		asked, Lighting.Ambient = Lighting.Ambient, Lighting.OutdoorAmbient
+	end
+	local now = last
+	if now and now.done > os.clock() then
+		LightingFx.TweenTo(now.target, now.done - os.clock())
 	end
 end
 

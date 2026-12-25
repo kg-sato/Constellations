@@ -14,7 +14,7 @@
 --   Eclipse, "eyes in the dark": the light goes but for one glowing feather between his hands. Two eyes open behind him, then four, then
 --     twenty; he makes himself small behind his wings, the feather goes out: only eyes. The ring lights up, and they are pets, big and small,
 --     looking up at it. He sits down among them and they watch it together, dark against the ring.
---   Frost: both of its films are in Cine/EventFrost and use this kit.
+--   Frost: both of its films are in Cine/EventFrost and use this kit, and so does Cine/FrostIntro.
 local Players = game:GetService("Players")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
@@ -194,13 +194,14 @@ local function kit(c)
 			end
 		end
 		local film = FlightFilm.Play({
-			Name = "SkyEvent",
+			Name = c.Name or "SkyEvent",
 			Mode = "Default",
 			Hold = true,
 			NoSigns = true,
 			Alone = true,
-			Busy = "SkyEvent",
+			Busy = c.Name or "SkyEvent",
 			Skip = L - 0.02,
+			SkipAfter = c.SkipAfter,
 			Film = { Length = L, Shots = shots, Cues = k.Cues, Slow = slow },
 			Step = function(f, dt)
 				step(f.T, dt * f.Speed, f)
@@ -1425,9 +1426,13 @@ end
 
 ------------------------------------------------------------------------------------------------ Frost: see Cine/EventFrost
 
+function EventWays.With(c) -- the kit for a place, and the small tools
+	return kit(c), { track = track, act = act, poses = poses, smooth = smooth, out = out, bump = bump }
+end
+
 function EventWays.Frost(c, first)
 	local films = require(script.Parent:FindFirstChild("EventFrost"))
-	return films[if first then "Snowman" else "Sled"](c, kit(c), { track = track, act = act, poses = poses, smooth = smooth, out = out, bump = bump })
+	return films[if first then "Snowman" else "Sled"](c, EventWays.With(c))
 end
 
 return EventWays

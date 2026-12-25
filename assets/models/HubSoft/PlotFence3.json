@@ -1,0 +1,56 @@
+{
+ "parts": [
+  {
+   "name": "PlotFence",
+   "centre": [
+    0.0,
+    3.925,
+    -0.075
+   ],
+   "size": [
+    44.1,
+    8.05,
+    44.25
+   ],
+   "tris": 5486,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "PlotFenceTint",
+   "centre": [
+    0.0,
+    4.85,
+    -0.0683
+   ],
+   "size": [
+    43.7685,
+    5.4,
+    43.9051
+   ],
+   "tris": 336,
+   "kind": "tint",
+   "shadow": true
+  },
+  {
+   "name": "PlotFenceGlow",
+   "centre": [
+    0.0,
+    4.1,
+    -21.0
+   ],
+   "size": [
+    16.1,
+    1.2,
+    1.2
+   ],
+   "tris": 80,
+   "kind": "glow",
+   "color": [
+    142,
+    118,
+    60
+   ]
+  }
+ ]
+}

@@ -111,14 +111,13 @@ def main():
             print(label, "section", json.dumps(rep[f"{label} section"]["counts"]), flush=True)
             attr("QAMilestone", 0)
             time.sleep(0.8)
-            for qa in ("three", "one"):
-                attr("QAPet", qa)
-                time.sleep(2.4)
-                shot(f"pet_{qa}_{label}")
-                rep[f"{label} pet {qa}"] = probe()
-                print(label, "pet", qa, json.dumps(rep[f"{label} pet {qa}"]["counts"]), flush=True)
-                attr("QAPet", "")
-                time.sleep(0.8)
+            attr("QAPet", "one")
+            time.sleep(2.4)
+            shot(f"pet_one_{label}")
+            rep[f"{label} pet one"] = probe()
+            print(label, "pet one", json.dumps(rep[f"{label} pet one"]["counts"]), flush=True)
+            attr("QAPet", "")
+            time.sleep(0.8)
             rep[f"{label} validate"] = studio.run(VALIDATE, "Client").strip().splitlines()[-1]
             print(label, rep[f"{label} validate"], flush=True)
         con = studio.call("get_console_output", {})
@@ -142,9 +141,7 @@ def canvas():
                            ("index_phone_20x9", "index-phone", "Index on a 20:9 phone")], "UI-08_TapSimReborn_Pet_Index.png", "ui08"),
         ("12-unlock-popups", "v2", [("section_pc_16x9", "section-pc", "Section unlocked on PC: glass box, no back plate"),
                                     ("section_phone_20x9", "section-phone", "Section unlocked on a 20:9 phone"),
-                                    ("pet_three_pc_16x9", "pet-three-pc", "Three pet cards on PC: TSR plate with a foot"),
-                                    ("pet_one_phone_20x9", "pet-one-phone", "One pet card on a 20:9 phone"),
-                                    ("pet_three_phone_20x9", "pet-three-phone", "Three pet cards on a 20:9 phone (the long size + rarity tag still wraps and is cut, as before Day 24)")],
+                                    ("pet_one_phone_20x9", "pet-one-phone", "One pet card on a 20:9 phone")],
          "TSR-01_Updates_Modal.png", "tsr01"),
     ]
     for folder, ver, caps, ref, tag in sets:

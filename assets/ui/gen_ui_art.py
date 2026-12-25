@@ -355,7 +355,7 @@ def i_stamina(x, y):
            feather_parts(x, y, -0.06, -0.12, -55, 0.74, 0.31, GOLD) + [P(plus, GREEN), S(x, y, -0.48, -0.5, 0.11)]
 
 # ---------------------------------------------------------------- Day 8 redraws (luck, pets, paw, wings, egg, timer,
-# wing power, shop, overdrive): one bold silhouette each, the full outline weight, a top-lit body with one gloss, and at
+# wing power, shop, bolt): one bold silhouette each, the full outline weight, a top-lit body with one gloss, and at
 # most one small accent that sits on the shape (no floating sparks, glows or detached stars).
 FOX = pal((255, 196, 92), (240, 102, 24), (122, 44, 8))
 FOXW = pal((255, 255, 255), (255, 228, 200), (122, 44, 8))
@@ -421,7 +421,7 @@ def fan_wing(x, y, px, py, side, back, mid, front, s=1.0, tilt=0.0):
             parts.append(L(np.maximum(np.maximum(g, d + 0.035 * s), -(nxt - 0.02)), p["out"] * 0.6 + p["bot"] * 0.4))
     return parts
 
-def i_overdrive(x, y):
+def i_bolt(x, y):
     # Day 8: one chunky gold bolt with a lit left face (the cyan sparks, shards and glow are gone)
     bolt = [(-0.02, -0.92), (0.6, -0.92), (0.22, -0.2), (0.62, -0.2), (-0.32, 0.96), (-0.06, 0.1), (-0.5, 0.1)]
     face = [(-0.02, -0.92), (0.6, -0.92), (0.22, -0.2), (0.62, -0.2), (-0.32, 0.96), (0.1, -0.06), (-0.5, 0.1)]
@@ -535,7 +535,7 @@ def i_shop(x, y):
 
 ICONS = [  # name, builder, manifest "use" for new entries (None keeps the existing entry's text)
     ("stardust", i_stardust, None), ("wingpower", i_wingpower, "Wing Power currency / wing upgrade: layered gold wing with a green up arrow."),
-    ("overdrive", i_overdrive, "Overdrive button/bar: chunky gold lightning bolt."),
+    ("bolt", i_bolt, "Party Boost card, Storm event: chunky gold lightning bolt."),
     ("luck", i_luck, "Luck pill: green four-leaf clover with heart-shaped leaves."), ("index", i_index, "Pet Index: open book with a star chart across its pages."), ("trash", i_trash, None), ("daily", i_daily, "Daily reward: night-blue gift with a moon tag and stars."),
     ("shop", i_shop, "Shop: storefront with a green-and-white striped awning, blue door and windows."), ("pets", i_pets, "Pets: front-facing sky fox face, big ears, white cheeks, cyan star on its brow."), ("wings", i_wings, "Wings: layered white-and-sky wing pair joined by a gold star."), ("egg", i_egg, "Egg stands / egg screens: cream egg with three gold constellation-star spots."),
     ("lock", i_lock, None), ("paw", i_paw, "Equipped pets counter: chunky green paw on its own."), ("close", i_close, None), ("timer", i_timer, "Timers / countdowns: gold stopwatch with a blue elapsed wedge."),
@@ -800,7 +800,7 @@ def sheets(names):
         crop = sm.crop((a0 * 52, 0, a1 * 52 + 8, sm.height))
         crop.resize((crop.width * 2, crop.height * 2), Image.NEAREST).save(os.path.join(QA, f"sheet_small_{i + 1}.png"))
     # beside the owner's references
-    refs = [(186, "stardust"), (187, "wingpower"), (188, "overdrive"), (189, "luck"), (190, "index"), (191, "trash"),
+    refs = [(186, "stardust"), (187, "wingpower"), (188, "bolt"), (189, "luck"), (190, "index"), (191, "trash"),
             (192, "daily"), (193, "shop")]
     cmp_ = Image.new("RGBA", (8 * 260, 3 * 260), (226, 232, 240, 255))
     navy = Image.new("RGBA", (8 * 260, 260), (20, 26, 58, 255)); cmp_.alpha_composite(navy, (0, 520))

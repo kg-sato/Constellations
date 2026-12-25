@@ -179,8 +179,9 @@ local SPECIES: { [string]: { string } } = {
 	SunScarab = { "ground", "walk", "walk", "float" },
 	-- 2026-12-23: the limited pet of the Release Bundle
 	AngelCapybara = { "both", "walk", "trot", "fly" },
-	-- 2026-12-24: the pet of Frostfall
+	-- 2026-12-24: the pets of Frostfall
 	FrostMammoth = { "both", "walk", "trot", "lumber" },
+	SnowLeopard = { "both", "walk", "bound", "gallop" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says

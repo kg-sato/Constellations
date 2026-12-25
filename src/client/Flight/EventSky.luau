@@ -17,7 +17,7 @@
 -- anchor (a soft vfx_beam_soft glow sleeve on the trunk, a vfx_flare bloom in the cloud it falls from) instead of
 -- 40-60 Neon parts; same geometry, same double flicker. While the id is nil the Neon bolt runs as before.
 -- 2026-12-21 (owner: "remake most if not all of the animations"): an event comes in through Flight/EventArrival, which calls
--- for the swap at its hit; the dip is for Reduced Motion, Fewer Effects, late joiners and the way back. In the hub it is a
+-- for the swap at its hit; the dip is for Reduced Motion, late joiners and the way back. In the hub it is a
 -- film (Cine/EventFilm). Any other film has a sky of its own, so a change waits for its end.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -426,14 +426,14 @@ function EventSky.Start(State: any)
 			while filming() do
 				task.wait(0.25)
 			end
-			if event == "Frost" and id ~= "Frost" and asked == id and not FXKit.calm(State) then
+			if event == "Frost" and id ~= "Frost" and asked == id and not State.Settings.ReducedMotion then
 				task.wait(EventArrival.Boreas.Leave()) -- he waves, breathes in the last snow and sinks
 			end
 			if asked ~= id then
 				return -- it is over again, or another one has come
 			end
 			event = id
-			if id and fresh and not FXKit.calm(State) then
+			if id and fresh and not State.Settings.ReducedMotion then
 				arrive(id)
 			else
 				show("dip")

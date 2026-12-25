@@ -9,8 +9,9 @@
 --   a coin flown through is a HubAction "Flap" with no payload, sent at the server's own pace; by himself every third one is. The server
 --   spaces the paid flaps on its clock, counts the row (the Lift), the bar and the Mega and Jackpot Gusts, and pays; "+N", the bar and the
 --   gusts are drawn from its answers. Under it all runs what standing at the station always paid (the server's tick);
---   a gate flown through is a HubAction "WorkshopBuy". A stat's first level has its film (Cine/WorkshopBeat) in the middle of the flight,
---   and the film of a Workshop that grew plays on the way out.
+--   a tap on an upgrade's card, its key (1, 2, 3) or its gate flown through is a HubAction "WorkshopBuy". A level shows on him and as a
+--   popup; when it is the one that brings all three to the next, a short film plays in the middle of the flight (Cine/WorkshopBeat; owner,
+--   2026-12-24: "only cutscenes for when all 3 are upgraded by 1 level").
 -- The real character stays on its spot all the time (the server looks at where it stands), where the other players see it held up by a
 -- column of wind. What the player sees of himself is a copy (Cine/FlightDouble).
 local Players = game:GetService("Players")
@@ -41,7 +42,6 @@ local UI = script.Parent:WaitForChild("UI")
 local Kit = require(UI:WaitForChild("ScreenKit"))
 local CloudCover = require(UI:WaitForChild("CloudCover"))
 local Impact = require(UI:WaitForChild("Impact"))
-local Toasts = require(UI:WaitForChild("Toasts"))
 local TunnelUI = require(UI:WaitForChild("TunnelUI"))
 
 local TrainingClient = {}
@@ -56,6 +56,7 @@ local KEYS = 56 -- studs a second the keys and the stick steer him
 local DRAG = 110 -- studs he moves while a finger goes over the whole height of the screen
 local OVER = 1.16 -- he flies where the pointer is: his reach is 86 % of the picture's width
 local NUDGE = 12 -- pixels a pointer must go before it takes over from him: a desk that shakes is nobody's hand
+local ANSWER = 5 -- seconds a buy waits for the server's answer
 local STRAY = 6 -- studs off the spot: something has pushed him, he is put back. Past the station's radius he has been sent away: the visit ends
 -- the way in, in seconds: whole on the first visit of a session, if FilmSpeed.Whole says so, else only the jump (Flight/TunnelBeats: three of it)
 local LONG = { Jump = 0.24, Up = 0.84, Go = 1.22, Away = 0.62, Clouds = 1.58, Close = 0.42 }
@@ -134,14 +135,22 @@ end
 
 ---------------------------------------------------------------------------------------------------- the numbers on the screen
 
-local function offers()
-	return Rules.Offer(WorkshopConfig.Levels(lp:GetAttribute("Workshop")), tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0)
+-- the three upgrades as the cards and the gates offer them; the server's answer may be here before the attribute
+local function offers(v)
+	local levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
+	for stat, level in v.Levels do
+		levels[stat] = math.max(levels[stat], level)
+	end
+	return Rules.Offer(levels, tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0, v.Orders)
 end
 
-local function refreshPower()
-	local wp = tonumber(lp:GetAttribute("WingPower")) or 0
+local function refresh(v)
+	v.Stale = false
+	local wp, worn = tonumber(lp:GetAttribute("WingPower")) or 0, tonumber(lp:GetAttribute("EquippedWingTier")) or 1
+	local gates, any = offers(v)
 	TunnelUI.Power(wp)
-	if TunnelUI.Stats(offers(), wp) then -- a price was just reached
+	WindTunnel.Prices(gates, any)
+	if TunnelUI.Stats(gates, wp, (tonumber(lp:GetAttribute("WingTier")) or 1) > worn) then -- a price was just reached
 		sfx("Notify")
 		if not reduced() then
 			Impact.Hit(0.5, UITheme.Colors.Gold)
@@ -182,6 +191,7 @@ local function over()
 		RunService:UnbindFromRenderStep(STEP)
 	end)
 	ContextActionService:UnbindAction("TrainLeave")
+	ContextActionService:UnbindAction("TrainBuy")
 	for _, c in bag do
 		c:Disconnect()
 	end
@@ -205,7 +215,6 @@ local function over()
 	if State.CineBusy == "Tunnel" then
 		State.CineBusy = nil
 	end
-	Toasts.SetHeld(false, "Tunnel")
 	syncPrompts()
 	if lp:GetAttribute("Training") == true then
 		hub("Train", { On = false })
@@ -229,11 +238,24 @@ end
 
 ---------------------------------------------------------------------------------------------------- the tunnel
 
-local function hold(v, on)
-	if v.Held ~= on then
-		v.Held = on
-		Toasts.SetHeld(on, "Tunnel")
+-- a card, its key or its gate: the server is asked, and decides. true = he waits for its answer. What cannot be bought shakes its card
+local function buy(stat)
+	local v = visit
+	if not v or v.Phase ~= "fly" or v.Film or lp:GetAttribute("UIModalOpen") == true then
+		return false
 	end
+	local gates = offers(v)
+	local g = gates[table.find(WorkshopConfig.Stats, stat)]
+	if g.State == "open" then
+		table.insert(v.Orders, { Stat = stat, Level = g.Level, Cost = g.Cost, At = os.clock() })
+		v.Stale = true
+		hub("WorkshopBuy", { Stat = stat })
+	elseif g.State ~= "asked" then
+		TunnelUI.Deny(stat)
+		sfx("UIError")
+		return false
+	end
+	return true
 end
 
 -- his legs rest while he trains: the keys that steer would walk him off his spot
@@ -287,9 +309,8 @@ local function into(v)
 			v.Hits += 1
 		end,
 		OnGate = function(offer)
-			if offer.State == "open" then -- else he is let through and nothing is bought
-				hold(v, true) -- the server's "level n!" comes before its answer
-				hub("WorkshopBuy", { Stat = offer.Stat })
+			if offer.State == "open" and not buy(offer.Stat) then -- a shut one lets him through and nothing is bought
+				WindTunnel.Refused(offer.Stat)
 			end
 		end,
 	}) then
@@ -304,12 +325,12 @@ local function into(v)
 	if lp:GetAttribute("Training") ~= true then
 		again(v)
 	end
-	refreshPower()
+	refresh(v)
 	refreshRow(v)
 	TunnelUI.Show(true)
 	v.Hint = if v.First and v.Steered < 8 then os.clock() else nil
 	TunnelUI.Hint(v.Hint ~= nil)
-	task.spawn(WorkshopBeat.Prepare)
+	task.spawn(WorkshopBeat.Prepare, v.Levels)
 	CloudCover.Open(0.7)
 end
 
@@ -320,14 +341,14 @@ local function down(v, phase)
 	v.Phase, v.T, v.Cues, v.Lift, v.Up = phase, 0, {}, 0, false
 	v.Hum.HipHeight = v.Hip
 	lp.Character:PivotTo(v.At * CFrame.new(0, v.Stand, 0)) -- he stands where his copy lands; a film takes that place for his home
-	hold(v, false)
 end
 
--- a Workshop film: in the middle of the flight, or (last) as the way out of it
-local function film(v, stat, level, last)
+-- all three upgrades have come to their next level: the film of it, `wait` seconds from now in the middle of the flight, or (last) as the
+-- way out of it, behind the closed clouds
+local function film(v, wait, last)
 	local from = rig.stage()
-	v.Film = true
-	WorkshopBeat.Hold(true) -- the pen keeps its look and the toasts wait until the film is through
+	v.Film, v.Owed = true, false
+	WorkshopBeat.Hold(true) -- the pen keeps its look until the film shows the next one
 	local function after(why)
 		if visit ~= v then
 			return
@@ -354,9 +375,9 @@ local function film(v, stat, level, last)
 	end
 	task.spawn(function()
 		if not last then
-			task.wait(0.32) -- through the gate first
+			task.wait(wait)
+			CloudCover.Close(0.4)
 		end
-		CloudCover.Close(0.4)
 		if visit ~= v then
 			WorkshopBeat.Hold(false)
 			return
@@ -374,9 +395,9 @@ local function film(v, stat, level, last)
 			WorkshopBeat.Hold(false)
 			return
 		end
-		local f = WorkshopBeat.Film(stat, level, from, after)
+		local f = WorkshopBeat.Film(v.Levels, from, after)
+		WorkshopBeat.Hold(false) -- the film has put every look of the pen out of sight
 		if not f then
-			WorkshopBeat.Hold(false)
 			after("Error")
 			return
 		end
@@ -396,14 +417,12 @@ local function out(v)
 	v.Phase = "drop"
 	WindTunnel.Drop()
 	TunnelUI.Show(false)
-	local due = if rig.grown() then v.Bought else v.Owed
-	if due then
-		film(v, due.Stat, due.Level, true)
-		return
-	end
 	task.spawn(function()
 		CloudCover.Close(0.4)
 		if visit ~= v then
+			return
+		elseif v.Owed then
+			film(v, 0, true)
 			return
 		end
 		down(v, "out")
@@ -437,9 +456,9 @@ end
 
 ---------------------------------------------------------------------------------------------------- every frame
 
--- where he is steered to (owner, 2026-12-23: "easier to afk / do it mindlessly"): only left and right count. A pointer shows the place, keys
--- and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once from where he is; 1.5 s after the
--- last of it, or after the finger has gone, he follows the coins by himself again (TunnelRules Idle)
+-- where he is steered to (owner, 2026-12-23: "easier to afk / do it mindlessly"): only left and right count. A pointer shows the place,
+-- unless it is at the cards, keys and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once
+-- from where he is; 1.5 s after the last of it, or after the finger has gone, he follows the coins by himself again (TunnelRules Idle)
 local function aim(v, dt, now)
 	local run = v.Run
 	local k = tonumber(State.Settings.SteerSpeed) or 1
@@ -450,14 +469,15 @@ local function aim(v, dt, now)
 	ix = math.clamp(ix, -1, 1)
 	local from = if run.Idle then WindTunnel.X() else v.AimX
 	local x, steers = from, v.Touch ~= nil
-	local size = workspace.CurrentCamera.ViewportSize
+	local size, card = workspace.CurrentCamera.ViewportSize, TunnelUI.Over()
+	v.Way = if card then 0 else v.Way
 	if math.abs(ix) > 0.05 then
 		v.Pointer, steers = false, true -- the pointer rests until it moves again
 		x += ix * KEYS * k * dt
 	elseif v.Way > (if run.Idle then NUDGE else 1) then
 		v.Pointer, steers = true, true
 	end
-	if v.Pointer and (steers or not run.Idle) then
+	if v.Pointer and not card and (steers or not run.Idle) then
 		x = (UserInputService:GetMouseLocation().X / size.X - 0.5) * 2 * OVER * Rules.REACH
 	end
 	x += v.DragX / size.Y * DRAG * k
@@ -502,8 +522,12 @@ local function fly(v, dt)
 			v.Streak = 0
 			refreshRow(v)
 		end
-		if not v.Film then
-			hold(v, WindTunnel.Busy())
+		if v.Orders[1] and now - v.Orders[1].At > ANSWER then
+			table.remove(v.Orders, 1)
+			v.Stale = true
+		end
+		if v.Stale then -- once a frame: power, level and answer of one buy arrive one after the other, and no card may flicker between them
+			refresh(v)
 		end
 		TunnelUI.Bar(math.min(Rules.Filled(run), T.GaugeFlaps), T.GaugeFlaps)
 	end
@@ -704,7 +728,7 @@ local function onFlap(v, ok, info)
 	elseif mega then
 		TunnelUI.Burst(jackpot, pay)
 		WindTunnel.Gust(jackpot)
-		local gates, any = offers()
+		local gates, any = offers(v)
 		if any then
 			WindTunnel.Offer(gates)
 		end
@@ -721,27 +745,49 @@ local function onFlap(v, ok, info)
 	qaCount.Gain += tonumber(info.Gain) or 0
 end
 
+-- WorkshopBuy: info = { Stat, Level, WingPower }. A no names no stat: it answers the first of those that wait
 local function onBuy(v, ok, info)
-	local stat, level = info.Stat, tonumber(info.Level)
-	if not ok or not stat or not level then
-		WindTunnel.Refused()
+	local at = if ok then nil else 1
+	for i, o in v.Orders do
+		at = at or if o.Stat == info.Stat then i else nil
+	end
+	local order, stat, level = at and table.remove(v.Orders, at), info.Stat, tonumber(info.Level)
+	v.Stale = true
+	if not ok or not v.Levels[stat] or not level then
+		if order then
+			WindTunnel.Refused(order.Stat)
+			TunnelUI.Deny(order.Stat)
+		end
 		return
 	end
-	v.Bought = { Stat = stat, Level = level }
-	local room = v.Phase == "fly" and WindTunnel.Bought(stat, level, level == 1)
-	if room then
-		if level == 1 then
-			film(v, stat, level, false)
-		else
-			task.delay(room.After or 0.3, function()
-				if visit == v and v.Phase == "fly" then
-					TunnelUI.Level(stat, level, room)
-				end
-			end)
-		end
-	elseif level == 1 then -- the answer came when he was past the gate: its film waits for the way out
-		v.Owed = v.Bought
+	local low, worn = Rules.Lowest(v.Levels), tonumber(lp:GetAttribute("EquippedWingTier")) or 1
+	local effect = WorkshopConfig.Effects[#WorkshopConfig.Unlocked(WorkshopConfig.Total(v.Levels, worn)) + 1]
+	v.Levels[stat] = math.max(v.Levels[stat], level)
+	local set = Rules.Lowest(v.Levels) > low and os.clock() - v.Drawn < 1 -- in a minimised window a film would stand still, and he with it
+	if effect and WorkshopConfig.Total(v.Levels, worn) >= effect.At then
+		task.delay(1, function()
+			while visit == v and (v.Film or v.Owed) do -- the film first
+				task.wait(0.3)
+			end
+			State.Toast("Reward", { Text = "New wing effect: " .. effect.Name .. "!" })
+		end)
 	end
+	task.spawn(WorkshopBeat.Prepare, v.Levels)
+	if v.Phase ~= "fly" or v.Film then -- he is on his way out, where the film is still shown, or into one, which shows this level too
+		v.Owed = v.Owed or set
+		return
+	end
+	local wait = WindTunnel.Bought(stat, level, set)
+	TunnelUI.Bought(stat)
+	if set then
+		film(v, wait, false)
+		return
+	end
+	task.delay(wait, function()
+		if visit == v and v.Phase == "fly" and not v.Film then
+			TunnelUI.Level(stat, level, if WindTunnel.X() < 0 then 1 else -1)
+		end
+	end)
 end
 
 local function onResult(action, ok, info)
@@ -800,6 +846,14 @@ local function hands(v)
 		end
 	end))
 	ContextActionService:BindActionAtPriority("TrainLeave", sink(leave), false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.X, Enum.KeyCode.ButtonB)
+	ContextActionService:BindActionAtPriority("TrainBuy", function(_, inputState, input)
+		if v.Phase ~= "fly" or UserInputService:GetFocusedTextBox() or lp:GetAttribute("UIModalOpen") == true then
+			return Enum.ContextActionResult.Pass
+		elseif inputState == Enum.UserInputState.Begin then
+			buy(WorkshopConfig.Stats[input.KeyCode.Value - Enum.KeyCode.Zero.Value])
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three)
 end
 
 local function enter()
@@ -829,6 +883,7 @@ local function enter()
 		Focus = math.clamp(cam.Focus.Position.Y - root.Position.Y, 0, 2.5), Dir = (dir - V(0, 0.28 * dir.Magnitude, 0)).Unit,
 		Run = Rules.New(visits < 2, math.random(1, 2 ^ 30)), Streak = 0, PaidAt = 0, Heat = 0, Steered = 0,
 		AimX = 0, DragX = 0, Way = 0, Pointer = false, Born = os.clock(), Hits = 0,
+		Levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop")), Orders = {}, -- as the server last told them, and the buys that wait for its answer
 	}
 	v.From = V(0, v.Stand, 0)
 	v.Side = if at:PointToObjectSpace(cam.CFrame.Position).X < 0 then -1 else 1 -- the lens goes the short way round
@@ -851,9 +906,7 @@ local function enter()
 	table.insert(bag, h.Died:Connect(cut))
 	for _, name in { "WingPower", "Workshop", "EquippedWingTier" } do
 		table.insert(bag, lp:GetAttributeChangedSignal(name):Connect(function()
-			if v.Phase == "fly" then
-				refreshPower()
-			end
+			v.Stale = true
 		end))
 	end
 	table.insert(bag, RunService.PreSimulation:Connect(function(dt)
@@ -917,6 +970,7 @@ function TrainingClient.Init(ctx)
 	end
 	TunnelUI.Mount(lp:WaitForChild("PlayerGui"), {
 		Leave = leave,
+		Buy = buy,
 		Upgrade = function()
 			hub("BuyLevel", { Key = "Training" })
 		end,

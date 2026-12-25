@@ -161,8 +161,8 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
                          "gate": local(0, -half), "spot": local(*w["train_spot"]), "rig": local(*w["train_rig"])})
     w["pens"] = sorted(pens, key=lambda p: p["index"])
     stations = []
-    # Day 23: the Sky Tree (upgrade hut) stands beside the Wing Shop on its own footprint (Hub.luau `local TREE`)
-    foot = {name: table(hub_txt, f"local {own}") for name, own in (("SkyTree", "TREE"), ("FrostStall", "FROST")) if re.search(rf"\blocal {own}\b", hub_txt)}
+    # Day 23: a stand may have its own footprint (Hub.luau `local TREE`, GIFT, FROST)
+    foot = {name: table(hub_txt, f"local {own}") for name, own in (("SkyTree", "TREE"), ("DailyChest", "GIFT"), ("FrostStall", "FROST")) if re.search(rf"\blocal {own}\b", hub_txt)}
     for name in STATIONS:
         if name not in ("WingShop", "DailyChest") and not re.search(rf"\b{name}\s*=\s*Vector3", wc):
             continue
@@ -378,6 +378,14 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
     disc(pad, 14, fill=(36, 96, 220))
     disc(pad, 10, fill=(206, 208, 220))
     disc(pad, 2.6, fill=(255, 222, 70))
+    half, pitch = w["plot"] / 2, math.radians(w["ring"]["Pitch"])  # the gardens between the pens and the wall behind them (Hub.luau; decor)
+    tip = math.hypot(w["ring"]["Radius"] - half, half)
+    for k in range(-4, 5):
+        t = (pad[0] + math.sin(k * pitch) * tip, pad[1] + math.cos(k * pitch) * tip)
+        sides = [k * pitch + (s * pitch / 2 if abs(k + s / 2) < 4 else 0) for s in (-1, 1)]
+        poly([t] + [(t[0] + math.sin(a) * w["plot"], t[1] + math.cos(a) * w["plot"]) for a in sides], fill=(196, 120, 176))
+    r = w["ring"]["Radius"] + half + 5
+    dr.arc([pt((pad[0] - r, pad[1] - r)), pt((pad[0] + r, pad[1] + r))], 90 - math.degrees(4 * pitch), 90 + math.degrees(4 * pitch), fill=(232, 232, 240), width=round(4 * scale))
     for s in w["solids"]:
         if s["kind"] == "pen":
             p = next(p for p in w["pens"] if f"Plot_{p['index']}" == s["name"])
@@ -415,7 +423,7 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
         col = {"PASS": (95, 224, 138), "FAIL": (255, 107, 107), "WARN": (255, 200, 87)}[status]
         dr.text((28, 62 + 26 * i), f"[{status}] {name}: {detail}"[:215], fill=col, font=f_sm)
     dr.text((28, H - 30), "Green = pens (yellow = gate, white ring = training spot, gold dot = training tower) | pale = marble walks | blue / pink / leaf = "
-            "station stands (orange = front) | dark green = hills over the floor | red = a failed check", fill=(170, 182, 205), font=f_sm)
+            "station stands (orange = front) | mauve = gardens | dark green = hills over the floor | red = a failed check", fill=(170, 182, 205), font=f_sm)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path)
 

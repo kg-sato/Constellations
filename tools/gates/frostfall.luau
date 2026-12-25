@@ -17,13 +17,16 @@ end
 local okAll, err = pcall(function()
 	local EventsConfig, PetsConfig = require(tmp.Config.EventsConfig), require(tmp.Config.PetsConfig)
 	local T, F = require(tmp.ProfileTemplate), EventsConfig.Frost
-	PetsConfig.ById.FrostMammoth = PetsConfig.ById.FrostMammoth or table.clone(PetsConfig.ById.AngelCapybara)
+	for _, id in { "FrostMammoth", "SnowLeopard" } do
+		PetsConfig.ById[id] = PetsConfig.ById[id] or table.clone(PetsConfig.ById.AngelCapybara)
+	end
 	local now = 1767283200 -- a full hour, UTC
 	local signal = { Connect = function() end }
 	local here = {}
 	local players = { PlayerAdded = signal, PlayerRemoving = signal, GetPlayers = function()
 		return here
 	end }
+	local flush, sent = nil, {} -- ProfileManager's next send, and what every player was told of his save
 	local entry, down = nil, false -- the DataStore entry of the release day, and a store that does not answer
 	local store = { GetAsync = function()
 		assert(not down, "down")
@@ -47,7 +50,9 @@ local okAll, err = pcall(function()
 		end, time = function()
 			return now
 		end },
-		task = setmetatable({ delay = function() end }, { __index = task }),
+		task = setmetatable({ delay = function(after, fn)
+			flush = if after == 0 then fn else flush
+		end }, { __index = task }),
 	}
 	local function load(ms, tail)
 		local src, n = string.gsub(ms.Source, "\nreturn " .. ms.Name .. "%s*$", "\nreturn " .. tail .. "\n")
@@ -55,6 +60,26 @@ local okAll, err = pcall(function()
 		local chunk = assert(loadstring(src, "=" .. ms.Name))
 		setfenv(chunk, setmetatable(table.clone(env), { __index = getfenv() }))
 		return chunk()
+	end
+	local function same(a, b)
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return a == b
+		end
+		for _, t in { a, b } do
+			for k in t do
+				if not same(a[k], b[k]) then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function copy(v)
+		local t = if type(v) == "table" then {} else v
+		for k, x in if type(v) == "table" then v else {} do
+			t[k] = copy(x)
+		end
+		return t
 	end
 	local remote = { FireClient = function() end, FireAllClients = function() end }
 	local PM, reconcile, sanitize, profiles, usePm = load(SSS.Core.ProfileManager, "ProfileManager, reconcile, sanitize, profiles, function(c, r) ctx, snapshotRemote = c, r end")
@@ -66,16 +91,23 @@ local okAll, err = pcall(function()
 	local Frost, released = load(SSS.Systems.FrostServer, "FrostServer, released")
 	env.workspace = nil
 	local Events, tick, live = load(SSS.Systems.EventServer, "EventServer, tick, function() return if majorLive() then major.Id else nil, majorEnds end")
-	local actions = {}
+	local actions, passes = {}, {}
 	local mods = { ProfileManager = PM, PetGachaServer = Gacha, FrostServer = Frost, HubServer = { RegisterAction = function(name, fn)
 		actions[name] = fn
+	end }, MonetizationServer = { OwnsPass = function(_, key)
+		return passes[key] == true
 	end } }
 	local ctx = { Modules = mods, Get = function(name)
 		return mods[name]
 	end, Remotes = { Get = function()
 		return remote
 	end } }
-	usePm(ctx, remote)
+	usePm(ctx, { FireClient = function(_, who, snap)
+		sent[who] = sent[who] or {}
+		for k, v in snap do
+			sent[who][k] = copy(v)
+		end
+	end })
 	Gacha.Init(ctx)
 	Frost.Init(ctx)
 
@@ -91,9 +123,9 @@ local okAll, err = pcall(function()
 		end }
 		profiles[player] = { Data = data }
 	end
-	local function buy(id)
+	local function buy(id, uid)
 		local before = data.Snowflakes
-		local ok, info = actions.FrostBuy(player, { Id = id })
+		local ok, info = actions.FrostBuy(player, { Id = id, Uid = uid })
 		return ok, before - data.Snowflakes, info
 	end
 	local HOUR = now
@@ -146,6 +178,13 @@ local okAll, err = pcall(function()
 	now = HOUR + 1800
 	check("gift: again on the next one", (actions.FrostGift(player)) == true and data.Snowflakes == 50)
 
+	-- the season's film
+	local function had(at)
+		return EventsConfig.FrostHad({ Once = "Season" }, data.FrostSeen, EventsConfig.FrostState(at))
+	end
+	check("film: not seen yet", not had(now))
+	check("film: seen once a season, again in the next", (actions.FrostSeen(player)) == true and had(now) and had(now + 1800) and not had(now + 86400))
+
 	-- purchases
 	for _, bad in { false, {}, { Id = 5 }, { Id = "Nothing" }, { Id = "olympus" } } do
 		local ok = actions.FrostBuy(player, if bad then bad else nil)
@@ -192,6 +231,100 @@ local okAll, err = pcall(function()
 	ok, paid = buy("Frozen")
 	Gacha.GrantFrozen = grant
 	check("a pet that cannot be made costs nothing", not ok and paid == 0)
+
+	-- everything the Snowflakes buy: not for one too few, and what it changes reaches the player's own copy of his save
+	local function chick(mod)
+		return { SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "Normal", SizeMult = 1, MutMod = mod or "None" }
+	end
+	now = HOUR
+	for _, r in F.Rewards do
+		join({ Snowflakes = r.Price - 1, OwnedPets = { mine = chick() } })
+		local old = copy(data)
+		ok = buy(r.Id, "mine")
+		check(r.Id .. ": refused for one Snowflake too few", ok == false and same(old, data))
+		data.Snowflakes = r.Price
+		PM.PushSnapshot(player)
+		flush()
+		ok = buy(r.Id, "mine")
+		flush()
+		local missed = {}
+		for k, v in sent[player] do
+			if not same(v, data[k]) then
+				table.insert(missed, k)
+			end
+		end
+		check(r.Id .. ": sold for its price, and the player hears of all of it", ok == true and sent[player].Snowflakes == 0 and #missed == 0, table.concat(missed, " "))
+	end
+
+	join({ Snowflakes = 10000 })
+	ok, paid, info = buy("Leopard")
+	check("snow leopard: 750", ok and paid == 750 and data.OwnedPets[info.Pet.Uid].SpeciesId == "SnowLeopard")
+	now += 5 * 1800
+	ok, paid = buy("Leopard")
+	check("snow leopard: once a season", not ok and paid == 0)
+	for id, clock in { Money = "MoneyBoostExpiresUnix", Training = "TrainBoostExpiresUnix" } do
+		data[clock] = now + 300
+		ok, paid = buy(id)
+		check(id .. ": 80 for twenty minutes more", ok and paid == 80 and data[clock] == now + 1500)
+		ok, paid = buy(id)
+		check(id .. ": once a visit", not ok and paid == 0 and data[clock] == now + 1500)
+		now += 1800
+		ok, paid = buy(id)
+		check(id .. ": again on the next one", ok and paid == 80 and data[clock] == now + 1200)
+	end
+	ok, paid = buy("SaveAll")
+	check("save all: 50 for one landing", ok and paid == 50 and data.SaveAllCredits == 1)
+	ok, paid = buy("SaveAll")
+	check("save all: once a visit", not ok and paid == 0 and data.SaveAllCredits == 1)
+	join({ Snowflakes = 1000 })
+	passes.DoubleStardust, passes.MultiPet = true, true
+	for _, id in { "Money", "SaveAll" } do
+		ok, paid = buy(id)
+		check(id .. ": not sold to one whose pass always does it", not ok and paid == 0 and data.MoneyBoostExpiresUnix == 0 and data.SaveAllCredits == 0)
+	end
+	table.clear(passes)
+
+	-- the snow trail
+	local function switch(on)
+		return (actions.FrostTrail(player, { On = on }))
+	end
+	check("snow trail: no switch before it is his", not switch(true) and data.Trails.Snow == nil and attrs.SnowTrail ~= true)
+	ok, paid = buy("Trail")
+	check("snow trail: 200, and everybody can see it", ok and paid == 200 and attrs.SnowTrail == true)
+	check("snow trail: off and on again", switch(false) and attrs.SnowTrail == false and switch(true) and attrs.SnowTrail == true)
+	check("snow trail: refuses a bad request", not switch(nil) and not switch("on") and not switch(1) and attrs.SnowTrail == true)
+	local save = copy(data)
+	workspace:SetAttribute("FrostStart", now - 20 * 86400)
+	ok, paid = buy("Luck")
+	check("the event is over: nothing is sold, but the trail stays his with its switch", not ok and paid == 0 and switch(false) and data.Trails.Snow == false)
+	check("the event is over: its film is not marked as seen", (actions.FrostSeen(player)) == true and data.FrostSeen == save.FrostSeen)
+	workspace:SetAttribute("FrostStart", nil)
+	join(save)
+	now += 86400 -- the stand-in clock of Studio: a new season every day
+	check("snow trail: once ever", (buy("Trail")) == false and data.Trails.Snow == true and data.Snowflakes == save.Snowflakes)
+
+	-- Freeze a Pet
+	join({ Snowflakes = 1e6, OwnedPets = { mine = chick(), cold = chick("Flurry"), gone = { SpeciesId = "Nobody", Rarity = "Common", SizeTier = "Normal", MutMod = "None" } } })
+	local other = { mine2 = chick() }
+	profiles[{}] = { Data = { OwnedPets = other } }
+	for what, uid in { ["no pet"] = 0, ["a stranger's pet"] = "mine2", ["a pet that has an effect"] = "cold", ["a pet the game does not know"] = "gone", ["a table"] = { "mine" } } do
+		local old = copy(data)
+		ok = buy("Freeze", if uid == 0 then nil else uid)
+		check("freeze: refuses " .. what, ok == false and same(old, data) and other.mine2.MutMod == "None")
+	end
+	ok, paid, info = buy("Freeze", "mine")
+	local became = data.OwnedPets.mine.MutMod
+	check("freeze: 250, and his pet has one of the three", ok and paid == 250 and mods3[became] ~= nil and info.Pet.Uid == "mine" and info.Pet.MutMod == became, became)
+	ok, paid = buy("Freeze", "mine")
+	check("freeze: a pet only once", not ok and paid == 0 and data.OwnedPets.mine.MutMod == became)
+	mods3 = { Flurry = 0, Blizzard = 0, Borealis = 0 }
+	for _ = 1, 1000 do
+		data.OwnedPets.mine.MutMod = "None"
+		buy("Freeze", "mine")
+		mods3[data.OwnedPets.mine.MutMod] += 1
+	end
+	check("freeze: the three come as often as the config says", math.abs(mods3.Flurry - 700) < 90 and math.abs(mods3.Blizzard - 250) < 80 and math.abs(mods3.Borealis - 50) < 40,
+		mods3.Flurry .. " " .. mods3.Blizzard .. " " .. mods3.Borealis)
 
 	-- the potion's rescue
 	local low, gods, kept, spent = 99, 0, 0, 0

@@ -166,6 +166,7 @@ SPEC = {
     "AngelCapybara": ("Divine", 6.5, 1, (178, 120, 76), (244, 216, 176), (250, 196, 62)),
     # 2026-12-24: the pet of Frostfall, bought with Snowflakes, in no section's pool (tools/art/pets11/frost.py)
     "FrostMammoth": ("Divine", 6.5, 1, (226, 238, 255), (255, 236, 208), (120, 196, 255)),
+    "SnowLeopard": ("Sacred", 6.4, 1, (236, 234, 244), (92, 94, 136), (150, 136, 255)),
 }
 ORDER = list(SPEC)
 BUILDERS = {}

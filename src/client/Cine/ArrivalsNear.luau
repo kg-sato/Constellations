@@ -3,8 +3,9 @@
 -- only this land can do to him. How such a film is written and what k holds: OWN in Cine/HorizonFilm. Sections 7 to 12: Cine/ArrivalsFar.
 --   2 Rainbow Cloudlands: he crashes into a white bank of cloud and comes out of it in every colour, looks down at himself and shakes himself
 --     like a wet dog; two blobs hit the lens. Then he plays a rainbow of blocks with one hand, as on a harp.
---   3 Thunder Spire: the light goes out. Two eyes wander through the dark; each strike shows him somewhere else and nearer: he flies, he
---     sneaks, he shivers, and the last one finds him. Hair and wings on end, a cough of smoke, and over he goes like a plank.
+--   3 Thunder Spire: lightning is after him. He flies and knows nothing; each strike comes closer and makes him dart away, nearer to us:
+--     he sneaks on, he shivers, he looks up, and the last one finds him. Hair and wings on end, a cough of smoke, and over he goes like a
+--     plank. The light only sinks a little between the strikes (owner: "The shadow in the thunder section cutscene is a little wierd").
 --   4 Starlight Orbit: weight goes. He floats before the station and scratches his head, because all of it stands on its head; the picture
 --     goes round, and it is he who does; he rows with both arms, and down is down again.
 --   5 Lunar Crater: the lens lies in the dust of the moon. He comes out of the distance in giant slow leaps, before the Earth; every landing
@@ -316,40 +317,25 @@ end
 
 ------------------------------------------------------------------------------------------------ 3 Thunder Spire
 
-local DARK = { ExposureCompensation = -3.1, Brightness = 0.4, Ambient = rgb(16, 20, 44), OutdoorAmbient = rgb(16, 20, 44) }
 local FLASH = { ExposureCompensation = 0.3, Brightness = 2.6, Ambient = rgb(150, 176, 226), OutdoorAmbient = rgb(160, 190, 240) }
 
 Near[3] = function(k)
 	local him = k.him
-	local NIGHT, ZAP, HOME, SWAP, LENGTH = 0.5, 2.3, 3.65, 4.2, 4.65
+	local STORM, ZAP, HOME, SWAP, LENGTH = 0.5, 2.3, 3.65, 4.2, 4.65
 	local STRIKES = { 0.64, 1.2, 1.76 } -- 0.67 real seconds apart: never three flashes in one
+	local OFF, DART = 0.06, 0.28 -- a strike makes him jump: seconds until he is off, and until he is there
 	local set = k.Set(0.85) * CFrame.Angles(0, -14 * D, 0) * CFrame.Angles(11 * D, 0, 0) -- past the foot of the spire into the whirl of the storm
-	local up = V(0, 1, 0)
 	local places = { set * V(9, 5.6, -33), set * V(-7.4, -1.6, -22), set * V(3.4, -1, -14.5), set * V(0.4, -1, -9.4) }
 	local into, back, look = k.Out("rush", HOME, SWAP, LENGTH)
 	k.Fx("SpireSpark", FXKit.layers(fx(T.lightning, 3, { 0.9, 1.9, 0.5 }, 0.3, 3, FXKit.cs(WHITE, rgb(110, 230, 255)), { book = "loop" })))
 	k.Fx("SpireBlast", FXKit.layers(fx(T.spark, 22, { 0.5, 0.5, 0.1 }, 0.7, 34, FXKit.cs(WHITE, rgb(110, 230, 255)), { accel = V(0, -40, 0) })))
 
-	-- in the dark there is nothing of him but his eyes
-	local eyes = k.Keep(Instance.new("Model"))
-	eyes.Name = "Eyes"
-	local eye = {}
-	for i = 1, 2 do
-		eye[i] = k.Part({ Material = Enum.Material.Neon, Color = WHITE, CFrame = AWAY, Size = V(0.4, 0.62, 0.1), Parent = eyes })
-	end
-	local shine = Instance.new("Highlight") -- as bright as ever while the exposure is down
-	shine.FillColor, shine.FillTransparency, shine.OutlineTransparency, shine.DepthMode = WHITE, 0, 1, Enum.HighlightDepthMode.Occluded
-	shine.Parent = eyes
-	local own = {} -- the light he brings along himself: his edge and his lamp
-	for _, d in him.Model:GetDescendants() do
-		if d:IsA("PointLight") or d:IsA("Highlight") then
-			table.insert(own, d)
+	-- where he is before the first strike, after it and after the second: he flies along, he sneaks on, he stands
+	local function at(n, t)
+		if n == 1 then
+			return places[1] - set.RightVector * 14 * (t - STORM - 0.15)
 		end
-	end
-	local function dark(on)
-		for _, d in own do
-			d.Enabled = not on
-		end
+		return places[n] + set.RightVector * (if n == 2 then 4 * math.max(0, t - STRIKES[1] - OFF - DART) else 0)
 	end
 	local puffs = {}
 	for i = 1, if k.Phone then 5 else 9 do
@@ -384,46 +370,56 @@ Near[3] = function(k)
 		end
 	end
 	local standing = false
-	local function strike(i, at, wide, near)
+	local function strike(i, to, wide, near)
 		return { At = STRIKES[i], Do = function()
 			k.Light(FLASH, 0.03)
-			dark(false)
-			k.Bolt(at, k.Accent, wide, false, near)
+			k.Bolt(to, k.Accent, wide, false, near)
 		end }, { At = STRIKES[i] + 0.12, Do = function()
-			k.Light(DARK, 0.22)
-		end }, { At = STRIKES[i] + 0.2, Do = function()
-			dark(true)
+			k.Day(3, 0.22, -0.4)
+		end }
+	end
+	local function flee(i, act) -- and what he does where he arrives
+		return { At = STRIKES[i] + 0.02, Do = function()
+			him.Act("startled", 0.05)
+			him.Wings("beat")
+		end }, { At = STRIKES[i] + OFF, Sfx = "WhooshFast", Opts = { Volume = 0.5 } }, { At = STRIKES[i] + OFF + DART - 0.06, Do = function()
+			him.Act(act, 0.14)
+			him.Wings("open")
 		end }
 	end
 	local function crackle(t, right, up) -- what is left of it runs over his hands, feet and hair
 		return { At = t, Do = function() k.Emit("SpireSpark", CF(places[4] + set:VectorToWorldSpace(V(right, up, 0.6))), nil, 1) end }
 	end
-	local a1, b1, c1 = strike(1, set * V(-9, -30, -90), 9, 30)
-	local a2, b2, c2 = strike(2, set * V(11, -24, -58), 6, 16)
-	local a3, b3, c3 = strike(3, set * V(-13, -16, -36), 4, 9)
+	local a1, b1 = strike(1, set * V(-9, -30, -90), 9, 30)
+	local a2, b2 = strike(2, set * V(11, -24, -58), 6, 16)
+	local a3, b3 = strike(3, set * V(-13, -16, -36), 4, 9)
+	local c1, d1, e1 = flee(1, "tiptoe")
+	local c2, d2, e2 = flee(2, "shiver")
 	return {
 		Swap = SWAP, Length = LENGTH, Pace = 1.2,
 		Shots = {
 			{ At = 0, Cam = function() return k.RaceEye(k.T()) end, Look = function() return (k.Race(k.T())) end, Mm = { 18, 24 }, Hand = 0.25, Ease = "In" },
-			{ At = NIGHT, Cam = { set * V(0, 0.4, 3.5), set * V(0, 0, 0) }, Look = set * V(0, 0.6, -20), Mm = { 23, 26 }, Hand = 0.3, Ease = "Linear" },
+			{ At = STORM, Cam = { set * V(0, 0.4, 3.5), set * V(0, 0, 0) }, Look = set * V(0, 0.6, -20), Mm = { 23, 26 }, Hand = 0.3, Ease = "Linear" },
 			{ At = ZAP, Cam = { set * V(-1.2, -0.6, 0.6), set * V(0.6, -0.9, -0.8) }, Look = set * V(0.3, 0, -9.4), Mm = { 21, 26 }, Roll = { -5, 3 }, Hand = 0.5, Ease = "Out" },
 			{ At = HOME, Cam = function() return back(k.T()) end, Look = function() return look(k.T()) end, Mm = 17.1, Ease = "Linear" },
 		},
 		Him = function(t)
-			if t < NIGHT then
+			if t < STORM then
 				local p, way, roll = k.Race(t)
 				return k.Flyer(p, way, roll, 55)
 			elseif t < ZAP then
-				local lens = set.Position
-				if t < STRIKES[1] + 0.2 then -- he flies, and knows nothing
-					local x = t - NIGHT
-					return k.Flyer(places[1] - set.RightVector * 14 * (x - 0.15), (-set.RightVector + set.LookVector * -0.5 + V(0, 0.12, 0)).Unit, 0.2, 50)
+				local lens, ahead = set.Position, (-set.RightVector + set.LookVector * -0.5 + V(0, 0.12, 0)).Unit
+				local n = if t < STRIKES[1] + OFF then 1 elseif t < STRIKES[2] + OFF then 2 else 3
+				if n == 1 then
+					return k.Flyer(at(1, t), ahead, 0.2, 50)
 				end
-				local n = if t < STRIKES[2] + 0.2 then 2 else 3
-				local u = k.smoother((t - STRIKES[n - 1] - 0.2) / 0.3)
-				local p = places[n - 1]:Lerp(places[n], u) + V(0, 1.6 * math.sin(math.pi * u), 0)
-				local turn = if n == 2 then -0.5 else 0.12 -- he sneaks across the picture with an eye on us, then stands before us
-				return CFrame.lookAt(p, V(lens.X, p.Y, lens.Z)) * CFrame.Angles(0, turn, 0)
+				local off = STRIKES[n - 1] + OFF
+				local u = 1 - (1 - math.min((t - off) / DART, 1)) ^ 3
+				local hop = math.sin(math.pi * u)
+				local p = at(n - 1, off):Lerp(at(n, t), u) + V(0, 1.6 * hop, 0)
+				-- he sneaks across the picture with an eye on us, then stands before us; the dart lays him over
+				local stand = CFrame.lookAt(p, V(lens.X, p.Y, lens.Z)) * CFrame.Angles(0, if n == 2 then -0.5 else 0.12 - 0.62 * (1 - u), 0) * CFrame.Angles(0, 0, (if n == 2 then -0.45 else 0.45) * hop)
+				return if n == 2 then k.Flyer(p, ahead, 0.2, 50):Lerp(stand, u) else stand
 			elseif t < HOME then
 				local x, fall = t - ZAP, math.max(0, t - 3.32)
 				local p = places[4] + V(0, 1.1 * math.exp(-6 * x) * math.sin(16 * x) - 62 * fall * fall, 0)
@@ -435,17 +431,6 @@ Near[3] = function(k)
 		Step = function(t)
 			local head = him.HeadAt()
 			local lens = workspace.CurrentCamera.CFrame.Position
-			local lit = false
-			for _, s in STRIKES do
-				lit = lit or t >= s and t < s + 0.17
-			end
-			local see = t > 0.32 and t < ZAP and not lit
-			local blink = if (t % 0.62) > 0.54 or t < 0.36 then 0.12 else 1
-			for i, e in eye do
-				local face = CFrame.lookAt(head, lens)
-				e.Size = V(0.4, 0.62 * blink, 0.1)
-				e.CFrame = if see and t > NIGHT then face * CF((i - 1.5) * 0.66, 0.05, -0.85) else AWAY
-			end
 			for i, q in puffs do -- the first is his cough, the others rise from him
 				local born = if i == 1 then 2.98 else ZAP + 0.24 + 0.1 * (i - 2)
 				local x = (t - born) / (if i == 1 then 0.5 else 0.9)
@@ -465,29 +450,24 @@ Near[3] = function(k)
 			{ At = 0.02, Sfx = "CueWonder", Opts = { FadeIn = 0.4 } },
 			{ At = 0, Sfx = "WhooshBig" },
 			{ At = 0, Do = function() him.Wings("open") end },
-			{ At = 0.03, Do = function() k.Light(DARK, 0.3) end },
+			{ At = 0.03, Do = function() k.Day(3, 0.3, -0.4) end },
 			{ At = 0.1, Sfx = "StormGust" },
-			{ At = 0.3, Do = function() dark(true) end },
-			{ At = NIGHT, Do = function()
+			{ At = STORM, Do = function()
 				him.Cut()
-				him.Rim(1) -- so that each strike draws his edge
+				him.Rim(1) -- his clothes may be as dark as this land
 			end },
-			{ At = NIGHT, Sfx = "Hush", Opts = { For = 0.14, To = 0.1 } },
-			a1, b1, c1, a2, b2, c2, a3, b3, c3,
+			{ At = STORM, Sfx = "Hush", Opts = { For = 0.14, To = 0.1 } },
+			a1, b1, c1, d1, e1, a2, b2, c2, d2, e2, a3, b3,
 			{ At = STRIKES[1], Sfx = "HitThunder2", Opts = { Volume = 0.55 } },
-			{ At = STRIKES[1] + 0.2, Do = function()
-				him.Act("tiptoe", 0.01)
-				him.Gaze(function() return workspace.CurrentCamera.CFrame.Position end)
-			end },
+			{ At = STRIKES[1] + 0.2, Do = function() him.Gaze(function() return workspace.CurrentCamera.CFrame.Position end) end },
 			{ At = STRIKES[2], Sfx = "HitThunder1", Opts = { Volume = 0.7 } },
-			{ At = STRIKES[2] + 0.2, Do = function() him.Act("shiver", 0.01) end },
 			{ At = STRIKES[3], Sfx = "HitThunder2", Opts = { Volume = 0.85 } },
+			{ At = STRIKES[3] + 0.2, Do = function() him.Gaze(places[3] + V(0, 14, 0) - set.LookVector * 5) end }, -- where will the next one come from
 			{ At = ZAP, Sfx = "HitThunder1" },
 			{ At = ZAP, Shake = { 1.4, 0.5 }, Do = function()
 				him.Cut()
 				him.Gaze(nil)
 				k.Light(FLASH, 0.03)
-				dark(false)
 				him.Act("zapped", 0.01)
 				him.Tremble(1)
 				standing = true
@@ -507,7 +487,6 @@ Near[3] = function(k)
 			{ At = 3.34, Sfx = "WhooshLow", Opts = { Volume = 0.7, Pitch = 1.2 } },
 			{ At = HOME, Keep = true, Do = function()
 				k.Day(3, 0.3)
-				dark(false)
 				if standing then
 					onEnd(false)
 				end

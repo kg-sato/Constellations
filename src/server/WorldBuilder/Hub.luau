@@ -114,8 +114,10 @@ type Foot = { HalfW: number, Front: number, Back: number, SignY: number?, SignW:
 local STAND: Foot = { HalfW = 11, Front = -1.5, Back = 9.5 }
 -- Day 23: the Sky Tree's own footprint (it stands flush beside the Wing Shop, WorldConfig.Hub.SkyTree; the checker reads it)
 local TREE: Foot = { HalfW = 9, Front = -1.5, Back = 9, SignY = 16 } -- its crown tops out at 13.8: the name floats over it
--- Frostfall's sleigh, 16 beside the Daily Gift: a narrower name that hangs higher, or the two would run into each other from the spawn
-local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 15, SignW = 11.5 }
+-- the Daily Gift is 19 wide: with the common 22 it does not fit between the sleigh and Gate_1's column (2026-12-24)
+local GIFT: Foot = { HalfW = 9.5, Front = -1.5, Back = 9.5 }
+-- Frostfall's sleigh, 14.7 beside the Daily Gift: a narrower name that hangs higher, or the two would run into each other from the spawn
+local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 16.6, SignW = 11.5 }
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
@@ -219,7 +221,7 @@ local function buildCore(ctx: Ctx): Model
 	local px, pz = ex - rimW / 2, ez - rimW / 2
 	for _, sx in { -1, 1 } do
 		post(centre.X + sx * px, centre.Z - pz, true)
-		post(centre.X + sx * px, (northZ + sideEnd) / 2, false)
+		post(centre.X + sx * px, northZ + 10, false) -- from 20 on the wall behind the pens (PenBack, below) stands on these sides
 	end
 	for _, f in { -0.67, -0.33, 0.33, 0.67 } do
 		post(centre.X + f * hx, centre.Z - pz, false)
@@ -262,6 +264,32 @@ local function buildCore(ctx: Ctx): Model
 	end
 	if last then
 		wall(last.X - 1, last.Z, centre.X + gx, last.Z, GUARD_H)
+	end
+
+	-- Owner, 2026-12-24 ("the gaps because its a half circle kind of looks unpolished"): a garden in the wedge between each two pens,
+	-- from where their front corners meet outward, half a one outside of each end pen, and behind every pen its piece of a low wall
+	-- with arches (tools/art/hub_pens.py). None of it collides; a guard on either side of a garden keeps players out of the leaves:
+	-- along the pen there or, outside of the end pens, round the garden's own low wall
+	local pitch, tip = WC.PenRing.Pitch, math.sqrt((WC.PenRing.Radius - plotHalf.X) ^ 2 + plotHalf.X ^ 2)
+	for k = -4, 4 do
+		local at = CFrame.new(padPos) * CFrame.Angles(0, math.rad(k * pitch), 0) * CFrame.new(0, 0, tip)
+		if prop(ctx, if k == -4 then "PenGardenL" elseif k == 4 then "PenGardenR" else "PenGarden", at, model) then
+			for _, s in { -1, 1 } do
+				local pen = math.abs(k + s / 2) < 4 -- does a pen stand on this side
+				Part({
+					Name = "Guard", Size = Vector3.new(if pen then 1 else 2, GUARD_H, 38),
+					CFrame = at * CFrame.Angles(0, if pen then s * math.rad(pitch / 2) else 0, 0) * CFrame.new(0, GUARD_H / 2, 19.5),
+					Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = guard,
+				})
+			end
+			Part({ -- the stone post at its tip
+				Name = "Guard", Size = Vector3.new(2.4, GUARD_H, 2.4), CFrame = at * CFrame.new(0, GUARD_H / 2, -1.3),
+				Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = guard,
+			})
+		end
+	end
+	for i in WC.Plots do
+		prop(ctx, "PenBack", WC.PlotCFrame(i) * CFrame.new(0, top, plotHalf.Z), model)
 	end
 
 	-- SpawnLocation at hub.Spawn: neutral, no forcefield, invisible and decal-less; top 0.1 above the floor.
@@ -452,7 +480,7 @@ end
 -- DailyChest "Sky Gift": a giant winged present on a cloud cushion, its lid (the object HubGiftStandLid) floating open
 -- over a glow. One block: the present.
 local function buildDailyChest(ctx: Ctx): Model
-	local m = stand(ctx, "DailyChest", "HubGiftStand", "DAILY GIFT", "Free reward!", 9.5, { { 0, 4.1, 4.8, 7.6, 6, 6.4 } })
+	local m = stand(ctx, "DailyChest", "HubGiftStand", "DAILY GIFT", "Free reward!", GIFT.HalfW, { { 0, 4.1, 4.8, 7.6, 6, 6.4 } }, GIFT)
 	Util.Prompt(m.PrimaryPart :: BasePart, "DailyChest", "Claim", "Daily Chest")
 	return m
 end

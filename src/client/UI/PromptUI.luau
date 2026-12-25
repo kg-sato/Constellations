@@ -116,11 +116,17 @@ local function show(prompt, inputType)
 	end
 
 	local textX = if touch then 0.04 else 0.075 + 0.74 * H / W + 0.04
-	local action = string.upper(prompt.ActionText)
-	UITheme.label(pill, { Name = "Action", Text = if touch then "TAP TO " .. action .. "!" else action, Color = ACTION, XAlign = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.96 - textX, 0.56), Position = UDim2.fromScale(textX + (0.96 - textX) / 2, 0.5), ZIndex = 6, Stroke = 0.14 })
+	local function words()
+		local action = string.upper(prompt.ActionText)
+		return if touch then "TAP TO " .. action .. "!" else action
+	end
+	local label = UITheme.label(pill, { Name = "Action", Text = words(), Color = ACTION, XAlign = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.96 - textX, 0.56), Position = UDim2.fromScale(textX + (0.96 - textX) / 2, 0.5), ZIndex = 6, Stroke = 0.14 })
 
 	local it = { Gui = bb, Scale = scale, Conns = {} }
 	shown[prompt] = it
+	table.insert(it.Conns, prompt:GetPropertyChangedSignal("ActionText"):Connect(function() -- the next price, while he stands there
+		label.Text = words()
+	end))
 	TweenService:Create(scale, POP, { Scale = 1 }):Play()
 
 	local keySize = key.Size

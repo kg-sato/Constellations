@@ -2,12 +2,11 @@
 while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the migration, a launch first thing after joining, training, the Workshop
-        opened from the Upgrade prompt over its pad (the live card of the own wings, Wing Size's upgrade film, still at
-        the pad on close), the other stats bought through the screen on the spot (their films and sounds), the cap, a wing
-        tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
-        levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, a double tap on a
-        switch sending one request, "Equip Tier 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
+        Workshop fields): the migration, a launch first thing after joining, training, the first level of each stat
+        bought at the training's cards (two popups, then the film of all three with its sounds, and he flies on), the cap,
+        a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
+        levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, the effects'
+        switches in the Settings by real clicks, their locks with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
   duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
         wings, one switched off and on, sees the first float on the wind over their Workshop while training, and hears
         the first's effects in 3D on take-off
@@ -103,7 +102,7 @@ while not conf and os.clock() - t0 < 25 and string.sub(tostring(p:GetAttribute('
 while p:GetAttribute('AutoTestState') == 'Launching' and os.clock() - t0 < 25 do task.wait(0.1) end
 c1:Disconnect()
 r.confirmed, r.auto, r.state = conf and conf - t0, p:GetAttribute('AutoTestState'), p:GetAttribute('ActiveState')
-p:SetAttribute('AutoTest', nil) -- a set AutoTest would keep WorkshopBeat from playing the films
+p:SetAttribute('AutoTest', nil)
 return 'FIRST ' .. Http:JSONEncode(r)
 """
 
@@ -134,8 +133,8 @@ local before, trainingSeen = attrs(), false
 p:SetAttribute('QATrain', 'auto')
 watch(__SECS__, function() trainingSeen = trainingSeen or p:GetAttribute('Training') == true return false end)
 p:SetAttribute('QATrain', nil)
--- LEAVE (what TrainingClient's leave sends), then 6 studs in front of the spot facing it: the beat's spot
-RS.Remotes.HubAction:FireServer('Train', { On = false })
+-- LEAVE, then 6 studs in front of the spot, out of its ring
+p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', 'TunnelUI.Leave.Inner.LeaveButton')
 task.wait(2.5)
 local s = WC.TrainSpot(i)
 p.Character:PivotTo(CFrame.lookAt((s * CFrame.new(0, 3, -6)).Position, s.Position + Vector3.new(0, 3, 0)))
@@ -181,92 +180,20 @@ end
 return 'FLOAT ' .. Http:JSONEncode({ over = math.floor(over * 10) / 10, lie = math.floor(lie), touch = table.concat(touch, ' '), sees = sees, frames = n, training = other:GetAttribute('Training') == true })
 """
 
-# the Workshop screen's live card as the player sees it: the avatar's distance (XZ) to the spot (toVent) and to the
-# Upgrade prompt over the pad (toSign), its viewport of the own wings shown, controls, training, the modal, and the
-# camera. CameraType reads Custom from this VM even while a shot holds (as offer_probe.py found), so the avatar steps 3
-# studs aside for 0.3 s and back: a free camera goes with it (follow about 3), the card's shot stays put (about 0)
-LIVE = WC + """
-local function liveProbe()
-	local char = p.Character
-	local root = char and char:FindFirstChild('HumanoidRootPart')
-	local hum = char and char:FindFirstChildOfClass('Humanoid')
-	local tag = p.PlayerGui:FindFirstChild('LiveTag', true)
-	local card = tag and tag:FindFirstAncestor('Live')
-	local view = card and card:FindFirstChild('View', true)
-	local function flat(a) return root and math.floor(Vector3.new(root.Position.X - a.X, 0, root.Position.Z - a.Z).Magnitude * 100 + 0.5) / 100 end
-	local r = { toVent = flat(WC.TrainSpot(i).Position), toSign = flat(WC.PlotCFrame(i) * WC.Train.Upgrade), screen = card ~= nil, view = view and view.Visible,
-		walk = hum and hum.WalkSpeed, training = p:GetAttribute('Training') == true, modal = p:GetAttribute('UIModalOpen') == true }
-	if char then
-		local cam, was = workspace.CurrentCamera, char:GetPivot()
-		local a = cam.CFrame.Position
-		char:PivotTo(was + Vector3.new(3, 0, 0))
-		task.wait(0.3)
-		r.follow = math.floor((cam.CFrame.Position - a).Magnitude * 100 + 0.5) / 100
-		char:PivotTo(was)
-		task.wait(0.2)
-	end
-	return r
+# the wing effects' rows in the Settings (open): each one's switch, lock and hint; the first row stands in the middle after it, and
+# its switch's path under PlayerGui
+ROWS = LP + """
+local out, screens = {}, p.PlayerGui.Screens
+for _, e in require(RS.Config.WorkshopConfig).Effects do
+	local row = screens:FindFirstChild(e.Id, true)
+	local function part(name) return row and row:FindFirstChild(name, true) end
+	out[e.Id] = { switch = part('Switch') and part('Switch').Visible, lock = part('Lock') and part('Lock').Visible, hint = part('Hint') and part('Hint').Text }
 end
-"""
-
-# review I1: the Upgrade prompt over the Workshop's pad, not the QA seam. 3.9 studs from it (its reach is 5; about 10.4 from
-# the spot, inside the station's 13.3), the prompt pressed as E presses it (ProximityPrompt:InputHoldBegin / End), then the
-# window once it settles
-SIGN = LP + LIVE + """
-if not WC.Plots[i] or not p.Character then return 'SIGN ' .. Http:JSONEncode({ err = 'no plot' }) end
-local foot = WC.PlotCFrame(i) * (WC.Train.Upgrade + Vector3.new(0, WC.PLOT_TOP_Y, 0))
-local at = WC.PlotCFrame(i) * (WC.Train.Upgrade + Vector3.new(-3.4, WC.PLOT_TOP_Y + 2, -2))
-p.Character:PivotTo(CFrame.lookAt(at, Vector3.new(foot.X, at.Y, foot.Z)))
-task.wait(1.5)
-local m = workspace.Plots:FindFirstChild('Plot_' .. i)
-local pa = m and m:FindFirstChild('TrainPrompt')
-local pr = pa and pa:FindFirstChild('Prompt')
-if not pr then return 'SIGN ' .. Http:JSONEncode({ err = 'no prompt' }) end
-local r = { enabled = pr.Enabled, reach = pr.MaxActivationDistance, before = liveProbe() }
-local fired = false
-local c = game:GetService('ProximityPromptService').PromptTriggered:Connect(function(x) if x == pr then fired = true end end)
-pr:InputHoldBegin() task.wait(0.1) pr:InputHoldEnd()
-local t = os.clock()
-while p:GetAttribute('UIModalOpen') ~= true and os.clock() - t < 5 do task.wait(0.1) end
-c:Disconnect()
-task.wait(1.5)
-r.fired, r.open = fired, liveProbe()
-return 'SIGN ' .. Http:JSONEncode(r)
-"""
-
-# liveProbe once the window is (back) up (up to __WAIT__ s for it), or at once with __WAIT__ = 0
-PROBE = LP + LIVE + """
-local t = os.clock()
-while p:GetAttribute('UIModalOpen') ~= true and os.clock() - t < __WAIT__ do task.wait(0.1) end
-if __WAIT__ > 0 then task.wait(1) end
-return 'PROBE ' .. Http:JSONEncode(liveProbe())
-"""
-
-# review M5: three presses of an effect switch in one frame (QAPress) before the server can answer; the server's replies
-BURST = LP + """
-local b = p.PlayerGui:FindFirstChild('Fx__ID__', true)
-if not b then return 'BURST ' .. Http:JSONEncode({ err = 'no switch' }) end
-local path = b:GetFullName():match('PlayerGui%.(.+)$')
-local replies, presses = 0, 0
-local c1 = RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a) if a == 'WorkshopFx' then replies += 1 end end)
-local c2 = p:GetAttributeChangedSignal('QAPress'):Connect(function() if p:GetAttribute('QAPress') == path then presses += 1 end end)
-p:SetAttribute('QAPress', '') task.wait(0.1)
-local off0 = p:GetAttribute('WorkshopFxOff')
-p:SetAttribute('QAPress', path) p:SetAttribute('QAPress', '') p:SetAttribute('QAPress', path)
-task.wait(2)
-c1:Disconnect() c2:Disconnect()
-p:SetAttribute('QAPress', '')
-return 'BURST ' .. Http:JSONEncode({ presses = presses, replies = replies, off0 = off0, off1 = p:GetAttribute('WorkshopFxOff') })
-"""
-
-# review M6: the effect strip's pill and a card's button with the window open
-STRIP = LP + """
-local card = p.PlayerGui:FindFirstChild('CardWingSize', true)
-local dim = card and card:FindFirstAncestor('Dim')
-local more = dim and dim:FindFirstChild('More', true)
-local btn = card and card:FindFirstChild('Upgrade', true)
-local label = btn and btn:FindFirstChild('Label') -- where Kit.setButton writes
-return 'STRIP ' .. Http:JSONEncode({ more = more and more.Visible and more.Label.Text, button = label and label.Text })
+local first = screens:FindFirstChild('FeatherTrail', true)
+local scroll = first and first:FindFirstAncestorWhichIsA('ScrollingFrame')
+if not scroll then return 'ROWS {}' end
+scroll.CanvasPosition += Vector2.new(0, first.AbsolutePosition.Y - scroll.AbsolutePosition.Y - scroll.AbsoluteSize.Y / 2)
+return 'ROWS ' .. Http:JSONEncode({ rows = out, path = string.match(first:FindFirstChild('Switch', true):GetFullName(), 'PlayerGui%.(.*)') })
 """
 
 # owner 2026-12-21 (board qa/canvas/9-training/v4-workshop-simple): the Workshop in front of the own pen grows with the
@@ -285,22 +212,30 @@ end
 return 'STAND ' .. Http:JSONEncode({ shown = shown })
 """
 
-# a Workshop card's UPGRADE pressed through HUDController's QAPress seam (the window open, QACineFresh on); the film's
-# FilmName span and its own line (FilmLog), its sounds and the attributes
-BEAT = LP + SFX + """
-local before = attrs()
-local c = p.PlayerGui:FindFirstChild('Card__STAT__', true)
-local b = c and c:FindFirstChild('Upgrade', true)
-if not b then return 'BEAT ' .. Http:JSONEncode({ err = 'no button' }) end
-local path = b:GetFullName():match('PlayerGui%.(.+)$')
-p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', path)
-local began, ended, t0 = nil, nil, os.clock()
-watch(14, function()
-	local s = p:GetAttribute('FilmName')
-	if s and not began then began = os.clock() - t0 elseif began and not ended and s == nil then ended = os.clock() - t0 end
-	return ended ~= nil and os.clock() - t0 - ended > 0.8
-end)
-return 'BEAT ' .. Http:JSONEncode({ before = before, after = attrs(), began = began, ended = ended, film = p:GetAttribute('FilmLog'), sfx = SFX.out })
+# a visit that nobody steers: the training's three cards pressed one after the other (HUDController's QAPress seam), and after each the
+# levels, whether its popup came, the phase and the film's name; then the film's own line (FilmLog), the flight after it, LEAVE, the sounds
+CARDS = LP + SFX + WC + """
+if not WC.Plots[i] or not p.Character then return 'CARDS {}' end
+local function facts() local s = p:GetAttribute('QATunnel') return type(s) == 'string' and Http:JSONDecode(s) or {} end
+local function press(path) p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', path) end
+p.Character:PivotTo(WC.TrainSpot(i) * CFrame.new(0, 3.4, -6)) task.wait(1.5)
+p.Character:PivotTo(WC.TrainSpot(i) + Vector3.new(0, 3.4, 0))
+watch(12, function() return facts().Phase == 'fly' end)
+watch(0.6)
+p:SetAttribute('FilmLog', nil)
+local r = { steps = {} }
+for _, stat in { 'WingSize', 'TopSpeed', 'Glide' } do
+	press('TunnelUI.Cards.Inner.' .. stat .. '.Card.' .. stat .. 'Button')
+	local popup = false
+	watch(0.9, function() popup = popup or facts().Cheer == stat return false end)
+	table.insert(r.steps, { ws = p:GetAttribute('Workshop'), popup = popup, phase = facts().Phase, film = p:GetAttribute('FilmName') })
+end
+watch(16, function() return p:GetAttribute('FilmLog') ~= nil and facts().Phase == 'fly' end)
+r.film, r.after = p:GetAttribute('FilmLog'), facts().Phase
+press('TunnelUI.Leave.Inner.LeaveButton')
+watch(3)
+r.left, r.sfx = p:GetAttribute('Training') ~= true, SFX.out
+return 'CARDS ' .. Http:JSONEncode(r)
 """
 
 # a flight from the pad (AutoTest Perfect) followed to the server's landing: the glide-out (GlideShimmer emitters on the
@@ -438,12 +373,6 @@ def has(r, key, where="2D"):
     return any(x.split()[1] == key and x.split()[2] == where for x in r.get("sfx", []))
 
 
-def val(d, k, default):
-    """d[k], or default only when it is missing (0 is a value)"""
-    x = d.get(k)
-    return default if x is None else x
-
-
 def levels(a):
     return [int(x) for x in str(a.get("ws") or "0,0,0").split(",")]
 
@@ -464,7 +393,7 @@ def idle(sid=None):
     camera away from the avatar WingMotion puts no effects on the wing. True once 3 s pass with no scene and the camera near"""
     return "FREE" in run(LP + "local t, free = os.clock(), 0 while os.clock() - t < 45 do local h = p.Character and p.Character:FindFirstChild('HumanoidRootPart') "
                          "local near = h and (h.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 60 "
-                         "free = if near and (p:GetAttribute('CineState') or '') == '' then free + 0.25 else 0 "
+                         "free = if near and (p:GetAttribute('CineState') or '') == '' and not p:GetAttribute('FilmShot') and not p:GetAttribute('FilmName') then free + 0.25 else 0 "
                          "if free >= 3 then return 'FREE' end task.wait(0.25) end return 'BUSY'", "Client", sid)
 
 
@@ -586,56 +515,19 @@ def solo():
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- each stat through the screen: its first level plays the upgrade film with its sounds. Wing Size from the
-        # pad's Upgrade prompt (review I1), the other two on the spot through the QA seam
-        beat_sfx = {"WingSize": ["HitBoom", "WingGrow", "WingUnfurl"], "TopSpeed": ["HitBoom", "SpeedRush"], "Glide": ["TimeStop", "GlideShimmer"]}
-        rep["beats"] = {}
-
-        def buy_beat(i, stat, where):
-            b = grab("BEAT", run(BEAT.replace("__STAT__", stat)))
-            rep["beats"][stat] = b
-            lv_before, lv_after = levels(b.get("before", {})), levels(b.get("after", {}))
-            paid = (b.get("before", {}).get("wp") or 0) - (b.get("after", {}).get("wp") or 0)
-            check(f"buy {stat} 1 (the screen's UPGRADE, {where}): level up, Cost(1) = 130 paid, luck unchanged",
-                  lv_after[i] == lv_before[i] + 1 and paid == COSTS[0] and b["before"].get("luck") == b["after"].get("luck"),
-                  f"Workshop {b.get('before', {}).get('ws')} -> {b.get('after', {}).get('ws')}, Wing Power -{paid}, luck "
-                  f"{b.get('before', {}).get('luck')} -> {b.get('after', {}).get('luck')}")
-            check(f"upgrade film {stat} ({where}): played whole at the station to its end, with its sounds ({', '.join(beat_sfx[stat])})",
-                  f"Workshop{stat} | End" in str(b.get("film")) and 7 < (b.get("ended") or 0) - (b.get("began") or 0) < 14 and all(has(b, k) for k in beat_sfx[stat]),
-                  f"{b.get('began')} -> {b.get('ended')} s, {b.get('film')}; " + "; ".join(b.get("sfx", [])))
-
-        run(LP + "p:SetAttribute('QACineFresh', true) return 1")
-        sg = grab("SIGN", run(SIGN))
-        rep["sign"] = sg
-        b0, o = sg.get("before") or {}, sg.get("open") or {}
-        check("the pad's Upgrade prompt (not the QA seam) opens the Workshop: its live card shows the own wings, the avatar "
-              "stays at the pad",
-              sg.get("enabled") and sg.get("fired") and val(b0, "toVent", 0) > 3.2 and val(b0, "toSign", 99) <= sg.get("reach", 0)
-              and o.get("screen") and o.get("view") is True and val(o, "toSign", 99) <= sg.get("reach", 0), json.dumps(sg))
-        buy_beat(0, "WingSize", "from the pad")
-        back = grab("PROBE", run(PROBE.replace("__WAIT__", "4")))
-        rep["sign_back"] = back
-        check("after the film the window comes back with the own wings, the avatar back at the pad", back.get("screen")
-              and back.get("view") is True and val(back, "toSign", 99) <= sg.get("reach", 0), json.dumps(back))
-        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
-        time.sleep(1.5)
-        shut = grab("PROBE", run(PROBE.replace("__WAIT__", "0")))
-        rep["sign_closed"] = shut
-        check("closing leaves the avatar at the pad: controls and camera free, not training",
-              not shut.get("modal") and abs(val(shut, "toSign", 99) - val(b0, "toSign", 0)) < 1.5 and val(shut, "walk", 0) > 0
-              and val(shut, "follow", 0) > 2 and not shut.get("training"), json.dumps(shut))
-        time.sleep(1.5)
-
-        run(LP + WC + "local s = WC.TrainSpot(i) p.Character:PivotTo(CFrame.lookAt((s * CFrame.new(0, 3, -6)).Position, "
-            "s.Position + Vector3.new(0, 3, 0))) task.wait(2) p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
-        time.sleep(2.5)
-        for i, stat in ((1, "TopSpeed"), (2, "Glide")):
-            buy_beat(i, stat, "at the spot")
-            time.sleep(1.5)
-        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
+        # --- the first level of each stat at the training's cards: two popups, and the film of all three
+        c = grab("CARDS", run(CARDS))
         s2 = grab("SNAP", run(SNAP))
-        check("spending never lowers the lifetime", s2.get("WingPowerLifetime") == s1.get("WingPowerLifetime"),
-              f"lifetime {s1.get('WingPowerLifetime')} -> {s2.get('WingPowerLifetime')} after 3 buys")
+        rep["cards"] = {"run": c, "snap": s2}
+        st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash", "GlideShimmer")
+        spent = round((s2.get("WingPowerLifetime") or 0) - (s1.get("WingPowerLifetime") or 0) - (s2.get("WingPower") or 0) + (s1.get("WingPower") or 0))
+        check("the training's cards sell the first level of each stat: Cost(1) = 130 paid for each, neither the lifetime nor luck ever lower (the training itself raises both)",
+              s2.get("Workshop") == [1, 1, 1] and spent == 3 * COSTS[0] and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
+              f"Workshop {s1.get('Workshop')} -> {s2.get('Workshop')}, {spent} paid, luck {s1.get('Luck')} -> {s2.get('Luck')}")
+        check("the first two are popups in the tunnel", [x.get("ws") for x in st[:2]] == ["1,0,0", "1,1,0"] and all(x.get("popup") and x.get("phase") == "fly" and not x.get("film") for x in st[:2]), json.dumps(st))
+        check(f"the third brings the film of all three to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
+              re.match(r"WorkshopSet\d \| End \| total [56]\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
+              f"{c.get('film')}, then {c.get('after')}, left {c.get('left')}; " + "; ".join(c.get("sfx", [])))
 
         # --- the rest to the tier 3 cap through the remote, then one past it
         r = act("WorkshopBuy", [{"Stat": s} for s in ("WingSize", "TopSpeed", "Glide") for _ in range(2)], 1.0)
@@ -688,8 +580,8 @@ def solo():
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
         run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server")
         time.sleep(3)
-        if not idle():
-            print("a scene still played after 45 s: the effect checks below may miss", flush=True)
+        if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
+            print("a scene still played after 135 s: the effect checks below may miss", flush=True)
         lv = levels(grab("ACT", run(ACT.replace("__ACTION__", "None").replace("__PAYLOADS__", "{}").replace("__AFTER__", "0"))).get("after", {}))
         buys = [{"Stat": s} for s, n in zip(("WingSize", "TopSpeed", "Glide"), lv) for _ in range(12 - n)]
         r = act("WorkshopBuy", buys, 2.0)
@@ -709,26 +601,32 @@ def solo():
         sd = grab("STAND", run(STAND))
         rep["stand"] = sd
         check("the own Workshop shows its Maxed look (36 levels)", sd.get("shown") == ["WorkshopMaxed"], json.dumps(sd))
-        # --- review M5: three presses of a switch in one frame send one request
-        run(LP + "p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
-        time.sleep(2.5)
-        bu = grab("BURST", run(BURST.replace("__ID__", "WingAura")))
-        rep["burst"] = bu
-        check("an effect switch pressed 3 times before the answer sends one request (one reply, switched once)",
-              (bu.get("presses") or 0) >= 2 and bu.get("replies") == 1 and bu.get("off0") == "" and bu.get("off1") == "WingAura", json.dumps(bu))
+        # --- the effects' switches in the Settings: real clicks
+        def rows():
+            run(LP + "p:SetAttribute('QAOpenScreen', 'Settings') return 1")
+            time.sleep(2.5)
+            return grab("ROWS", run(ROWS))
+
+        rw, name, was = rows(), run(LP + "return p.Name").strip().splitlines()[-1], []
+        for _ in range(2):
+            studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
+                {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{name}.PlayerGui.{rw.get('path')}"}]})
+            time.sleep(1.2)
+            was.append(run(LP + "return 'OFF ' .. tostring(p:GetAttribute('WorkshopFxOff'))").strip().splitlines()[-1])
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
-        act("WorkshopFx", [{"Id": "WingAura", "On": True}], 1.0)
-        # --- review M6: tier 4 worn with all 36 levels: the strip and the cards point at equipping tier 12
+        rep["switches"] = {"rows": rw, "clicks": was}
+        check("the Settings have a switch for each of the five wing effects; a real click switches one off, the next one on again",
+              len(rw.get("rows") or {}) == 5 and all(x.get("switch") and not x.get("lock") for x in rw["rows"].values()) and was == ["OFF FeatherTrail", "OFF"], json.dumps(rep["switches"]))
+        # --- tier 4 worn with all 36 levels: they count up to the tier of the wings he wears
         e4 = act("EquipWing", [{"Tier": 4}], 1.5)
-        run(LP + "p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
-        time.sleep(2.5)
-        sp = grab("STRIP", run(STRIP))
+        lk = rows().get("rows") or {}
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
         e12 = act("EquipWing", [{"Tier": 12}], 1.5)
-        rep["equip_low"] = {"strip": sp, "tier4": e4.get("after", {}).get("tier"), "tier12": e12.get("after", {}).get("tier")}
-        check("tier 4 worn with 36 levels: the strip and the cards read Equip Tier 12 (tier 12 worn again after)",
-              sp.get("more") == "Equip Tier 12" and sp.get("button") == "Equip Tier 12" and e4.get("after", {}).get("tier") == 4
-              and e12.get("after", {}).get("tier") == 12, json.dumps(rep["equip_low"]))
+        rep["equip_low"] = {"rows": lk, "tier4": e4.get("after", {}).get("tier"), "tier12": e12.get("after", {}).get("tier")}
+        check("tier 4 worn with 36 levels: two effects can be switched, three are locked and ask for the best wings (tier 12 worn again after)",
+              all(lk.get(k, {}).get("switch") and not lk[k].get("lock") for k in ("FeatherTrail", "FlapBurst"))
+              and all(lk.get(k, {}).get("lock") and not lk[k].get("switch") and lk[k].get("hint") == "Wear your best wings" for k in ("WingAura", "HaloWake", "MythicPlumage"))
+              and e4.get("after", {}).get("tier") == 4 and e12.get("after", {}).get("tier") == 12, json.dumps(rep["equip_low"]))
 
         # --- a tier 12 flight (it reaches the corridor's end before its stamina runs out, so no glide): Halo Wake at the
         # Star Rings, and the server's budget carries Glide 12 (3 s)

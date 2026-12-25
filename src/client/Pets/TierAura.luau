@@ -2018,7 +2018,7 @@ function TierAura.Watch(folder, standing)
 	local function add(m)
 		if m:IsA("Model") then
 			task.defer(function() -- its place and attributes are set by the lines after its parent
-				if m.Parent == folder then
+				if m.Parent == folder and not m:GetAttribute("Plain") then -- plain: another player's in Performance Mode
 					local at = m:GetPivot().Position
 					local pen = if standing then penOf(at) else nil
 					TierAura.Add(m, nil, { Pen = pen, Floor = if pen then at.Y - 0.05 else nil }) -- pets stand 0.05 over the slab

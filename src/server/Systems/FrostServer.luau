@@ -1,7 +1,8 @@
 --!strict
 -- FrostServer (owner, 2026-12-24: "a 2 week limited event with rewards"; docs/FROSTFALL.md): the Snowflakes of Frostfall, the free
--- gift of every visit of Boreas and what the Snowflakes buy (EventsConfig.Frost). His visits themselves are EventServer's, his
--- modifiers and the pet of the Olympus Potion PetGachaServer's. No action here yields, so a purchase is made whole or not at all.
+-- gift of every visit of Boreas and what the Snowflakes buy (EventsConfig.Frost). His visits themselves are EventServer's, the
+-- pets with his modifiers and the pet of the Olympus Potion PetGachaServer's. No action here yields, so a purchase is made whole
+-- or not at all.
 -- HubServer loads it, as OfflineServer: ServerBootstrap's frozen ORDER does not list it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,8 +10,12 @@ local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local LuckMath = require((ReplicatedStorage:WaitForChild("Shared", 10) :: Instance):WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 
 local F = EventsConfig.Frost
+local BOUGHT = { "PotionLuckExpiresUnix", "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix", "SaveAllCredits", "Trails" } -- what a purchase can change
+local rng = Random.new()
 
 type Info = { [string]: any }
 
@@ -19,6 +24,7 @@ local FrostServer = {}
 local pm: any = nil
 local gacha: any = nil
 local analytics: any = nil
+local shop: any = nil -- MonetizationServer
 
 local REWARDS: { [string]: any } = {}
 for _, r in F.Rewards do
@@ -32,7 +38,7 @@ end
 -- Pays (n > 0) or takes (n < 0) Snowflakes. `sku` names the reason in the analytics.
 local function move(player: Player, data: any, n: number, sku: string)
 	data.Snowflakes += n
-	pm.PushSnapshot(player, { "Snowflakes", "FrostGift", "FrostBought", "GodLuck", "PotionLuckExpiresUnix" })
+	pm.PushSnapshot(player, { "Snowflakes", "FrostGift", "FrostBought", "GodLuck" })
 	if analytics then
 		pcall(analytics[if n > 0 then "LogSource" else "LogSink"], player, "Snowflakes", math.abs(n), data.Snowflakes, if n > 0 then "Gameplay" else "Shop", sku)
 	end
@@ -69,6 +75,30 @@ local function gift(player: Player, _: any): (boolean, Info?)
 	return true, { Snowflakes = F.Snow.Gift }
 end
 
+-- the season's film (Cine/FrostIntro) has begun for him
+local function seen(player: Player, _: any): (boolean, Info?)
+	local now = EventsConfig.FrostState(os.time())
+	if now.Live then
+		pm.GetData(player).FrostSeen = now.Cycle
+		pm.PushSnapshot(player, { "FrostSeen" })
+	end
+	return true, nil
+end
+
+-- "Freeze a Pet": one of the player's own pets that has no modifier yet gets one of Boreas' three for good. Returns it as
+-- PetGachaServer's grants do, or nil and why not.
+local function freeze(data: any, uid: any): (Info?, string)
+	local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+	if not (pet and PetsConfig.ById[pet.SpeciesId]) then
+		return nil, "Pick one of your pets"
+	elseif (pet.MutMod or "None") ~= "None" then
+		return nil, "This pet has an effect already"
+	end
+	pet.MutMod = LuckMath.EventMod(rng, "Frost")
+	return { Uid = uid, SpeciesId = pet.SpeciesId, Rarity = pet.Rarity, SizeTier = pet.SizeTier, Scale = pet.SizeMult,
+		MutMod = pet.MutMod, IsNew = false, AutoDeleted = false, BagFull = false }, ""
+end
+
 local function buy(player: Player, payload: any): (boolean, Info?)
 	local data, now = pm.GetData(player), EventsConfig.FrostState(os.time())
 	local r = if type(payload) == "table" and type(payload.Id) == "string" then REWARDS[payload.Id] else nil
@@ -78,17 +108,29 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 		return no("Frostfall is over")
 	elseif EventsConfig.FrostHad(r, data.FrostBought[r.Id], now) then
 		return no(if r.Once == "Visit" then "Back in stock when Boreas comes" else "You have it already")
+	elseif r.Pass and shop and shop.OwnsPass(player, r.Pass) then
+		return no("Your pass already does this")
 	elseif r.Id == "Olympus" and data.GodLuck > 0 then
 		return no("Save a pet first, the potion still works")
 	elseif data.Snowflakes < r.Price then
 		return no("Not enough Snowflakes")
 	end
-	local got: Info = { Id = r.Id }
+	local got: Info = { Id = r.Id, Name = r.Name, Minutes = r.Minutes }
 	if r.Id == "Olympus" then
 		data.GodLuck = 1
-	elseif r.Minutes then
-		data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + r.Minutes * 60
-		got.Minutes = r.Minutes
+	elseif r.Boost then
+		data[r.Boost] = math.max(os.time(), data[r.Boost]) + r.Minutes * 60
+	elseif r.Id == "SaveAll" then
+		data.SaveAllCredits += 1
+	elseif r.Id == "Trail" then
+		data.Trails.Snow = true
+	elseif r.Id == "Freeze" then
+		local pet, why = freeze(data, payload.Uid)
+		if not pet then
+			return no(why)
+		end
+		got.Pet = pet
+		pm.PushSnapshot(player, { "OwnedPets" })
 	else
 		got.Pet = if r.Pet then gacha.GrantPet(player, r.Pet, nil, nil, true) else gacha.GrantFrozen(player)
 		if not got.Pet then
@@ -97,8 +139,22 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 	end
 	data.FrostBought[r.Id] = now.Cycle
 	move(player, data, -r.Price, "Frost" .. r.Id)
-	pm.SyncAttributes(player) -- GodLuck, and the luck of the 2x
+	pm.PushSnapshot(player, BOUGHT)
+	pm.SyncAttributes(player) -- GodLuck, SnowTrail, a frozen companion, and the luck of all of them
 	return true, got
+end
+
+-- The Snow Trail's switch: Trails.Snow is true or false once it is bought. It is his for good, so this works after the event too.
+local function trail(player: Player, payload: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local on = if type(payload) == "table" then payload.On else nil
+	if type(on) ~= "boolean" or data.Trails.Snow == nil then
+		return no("Bad request")
+	end
+	data.Trails.Snow = on
+	pm.PushSnapshot(player, { "Trails" })
+	pm.SyncAttributes(player)
+	return true, nil
 end
 
 -- Release day (owner, 2026-12-24, asked when Frostfall starts: "On release day"). Until the game is public only its owner and those
@@ -125,10 +181,12 @@ local function released(): boolean
 end
 
 function FrostServer.Init(c: any)
-	pm, gacha, analytics = c.Get("ProfileManager"), c.Get("PetGachaServer"), c.Get("AnalyticsManager")
+	pm, gacha, analytics, shop = c.Get("ProfileManager"), c.Get("PetGachaServer"), c.Get("AnalyticsManager"), c.Get("MonetizationServer")
 	local hub = c.Get("HubServer")
 	hub.RegisterAction("FrostGift", gift)
 	hub.RegisterAction("FrostBuy", buy)
+	hub.RegisterAction("FrostTrail", trail)
+	hub.RegisterAction("FrostSeen", seen)
 	if not IS_STUDIO and F.StartUnix == 0 then
 		task.spawn(function()
 			while not released() do

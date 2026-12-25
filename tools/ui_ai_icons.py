@@ -81,7 +81,7 @@ ICONS = {
     "icon_wingpower": ("a flexed cartoon arm showing its bicep, warm yellow skin, a small white feathered wing on the "
                        "upper arm", MAGENTA),
     "icon_luck": ("a green four-leaf clover with heart-shaped leaves and a short curved stem", MAGENTA),
-    "icon_overdrive": ("a bold yellow lightning bolt with an orange underside", GREEN),
+    "icon_bolt": ("a bold yellow lightning bolt with an orange underside", GREEN),
     "icon_potion": ("a round-bottomed potion flask filled to the top with opaque glowing bright green liquid, a brown "
                     "cork stopper and a small four-leaf clover label on the front", MAGENTA),
     "icon_speed": ("a chunky sky-blue and white running sneaker with white laces and a thick white sole, seen from "

@@ -48,8 +48,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local PerfStats = require(Shared:WaitForChild("PerfStats"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local FXKit = require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit")) :: any
 
 local ORDER = {
+	"PerformanceMode", -- first, so all that answers SettingsChanged finds the mode already switched
 	"AudioController",
 	"CameraController",
 	"PetVisualController",
@@ -80,6 +82,9 @@ Remotes.Get("ProfileSnapshot").OnClientEvent:Connect(function(snap: { [string]: 
 	if type(snap.Settings) == "table" then
 		for k, v in snap.Settings do
 			(ClientState.Settings :: any)[k] = v
+		end
+		if snap.Settings.PerfBy == "Auto" and not FXKit.Phone then -- it came on by itself on this player's phone: not here
+			(ClientState.Settings :: any).LowEffects = false
 		end
 		S.SettingsChanged:Fire(ClientState.Settings)
 	end

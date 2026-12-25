@@ -17,7 +17,7 @@
 --      runs on that bezel)
 --   scene.Set(rarity, species) changes the world (nil clears it); a hidden or scrolled-away scene costs nothing.
 --
--- One clock moves every scene that is on screen (drive, below). Reduced Motion shows one chosen still of each world.
+-- One clock moves every scene that is on screen (drive, below). Reduced Motion and Performance Mode show one chosen still of each world.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1161,7 +1161,7 @@ end
 local QA = if RunService:IsStudio() then Players.LocalPlayer else nil
 local function drive(dt)
 	local t = os.clock()
-	still = UITheme.Motion ~= nil and UITheme.Motion.reduced == true
+	still = UITheme.Motion ~= nil and (UITheme.Motion.reduced or UITheme.Motion.still)
 	-- Each scene is looked at about eight times a second. The first question where a frame is on screen makes the engine lay
 	-- out all that moved since, so it is asked in one frame of four, except while new tiles wait to be built.
 	local changed = false

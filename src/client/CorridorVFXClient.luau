@@ -606,16 +606,6 @@ function M.ShatterCloud(item: any, harmless: boolean, wind: number?)
 	end
 end
 
--- Day 21: the Overdrive dash's take-off (FlightClient.Dash): a rush of speed lines; nothing with ReducedMotion
-function M.DashBurst()
-	if reduced() then
-		return
-	end
-	for _, e in speedEmitters do
-		e:Emit(6)
-	end
-end
-
 local function gateShatter(zoneId: number, first: boolean?)
 	local zone = ZonesConfig.Get(zoneId)
 	if not zone then
@@ -649,7 +639,9 @@ local function gateShatter(zoneId: number, first: boolean?)
 		playRich("GateConfetti", CFrame.new(at), zone.Colors.Accent)
 	end
 	State.PlaySfx("GateShatter")
-	State.Signals.CameraShake:Fire(0.6, 0.3)
+	if first then
+		State.Signals.CameraShake:Fire(0.6, 0.3)
+	end
 end
 
 -- Launch release (GDD 6B): 120 ms Highlight flash on the LaunchPad, destroyed right after; the pad's and the
@@ -957,8 +949,8 @@ local function onZone(zoneId: number, first: boolean?)
 	if zone and fs ~= "Revealing" and fs ~= "Hub" then
 		LightingFx.TweenTo(zone.Lighting, 1.2)
 		if eventSkyMod then
-			-- the section's own skybox, grade and clock at once: Cine/HorizonFilm covers the swap, with its film the first time and with
-			-- a blink of the section's colour after that (EventSky's own flash hid the way in white for half a second)
+			-- the section's own skybox, grade and clock at once, behind the gate's splinters (EventSky's own flash hid the way in
+			-- white for half a second); the first time Cine/HorizonFilm covers the swap
 			eventSkyMod.SetSection(zoneId, zoneId >= 2 and (first == true or not reduced()))
 		end
 	end
@@ -1063,8 +1055,7 @@ local function step(dt: number)
 		local k = math.clamp((hrpSpeed - 60) / 190, 0, 1)
 		local flying = not reduced() and State.FlightState == "Flying"
 		-- Day 12 (V3): double rate for 0.6 s after a ring (State.Boost)
-		-- Day 21: and for the whole Overdrive dash (State.DashUntil, FlightClient.Dash)
-		local boosted = now - (tonumber(State.Boost) or -10) < 0.6 or now < (tonumber(State.DashUntil) or 0)
+		local boosted = now - (tonumber(State.Boost) or -10) < 0.6
 		setSpeedRate(if flying then math.floor((4 + 16 * k) * (if boosted then 2 else 1)) else 0)
 		local rib = if flying and k > 0 then math.floor(2 + 14 * k) else 0
 		if rib ~= ribbonRate then

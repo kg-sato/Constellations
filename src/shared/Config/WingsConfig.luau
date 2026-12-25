@@ -21,7 +21,7 @@ export type WingDef = {
 
 local WingsConfig = {}
 
--- hard cap (studs/sec), before Overdrive/pet speed bonuses are clamped; Day 16: 370 with the section 7-9 wings (was 250)
+-- hard cap (studs/sec), before pet speed bonuses are clamped; Day 16: 370 with the section 7-9 wings (was 250)
 WingsConfig.MAX_SPEED = 490 -- Day 17: tier 12
 
 local function c(r: number, g: number, b: number): Color3

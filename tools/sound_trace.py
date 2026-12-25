@@ -299,7 +299,7 @@ class Drive:
         self.cli(f"p:SetAttribute('QACine', '') task.wait(0.1) p:SetAttribute('QACine', {self.s.lstr(json.dumps({'Kind': kind, 'Data': FILMS[kind]}))}) return 1")
         self.until("(p:GetAttribute('CineState') or '') ~= ''", 6)
 
-    def over(self, seconds=70):
+    def over(self, seconds=110):  # a gift with a pet in it goes on into his reveal
         self.until(self.CALM, seconds)
 
     def click(self, x=0.5, y=0.4):
@@ -401,11 +401,13 @@ class Drive:
         self.set("QAReduced", "nil")
         time.sleep(3)
         self.mark("Sky Tree film")
-        self.cli("p:SetAttribute('QACineFresh', true) p:SetAttribute('QAOpenScreen', 'SkyTree') task.wait(1.5) p:SetAttribute('QASkyTreeBuy', 'Income') return 1")
+        self.cli("p:SetAttribute('QACineFresh', true) local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) "
+                 "p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6)) task.wait(1.2) for _, d in workspace.HubIsland:GetDescendants() do "
+                 "if d:IsA('ProximityPrompt') and d:GetAttribute('Station') == 'SkyTree' then d:InputHoldBegin() task.wait(0.1) d:InputHoldEnd() end end return 1")
         self.until("not (" + self.CALM + ")", 8)
         self.over()
         time.sleep(4)
-        self.cli("p:SetAttribute('QAOpenScreen', '') return 1")
+        self.cli("p:SetAttribute('QAOpenScreen', 'SkyTree') p:SetAttribute('QAOpenScreen', '') return 1")  # its window is open now
 
     def event(self, name):
         self.s.run("local now = os.time() for _, d in game:GetService('ReplicatedStorage'):GetDescendants() do if d.Name == 'WorldEventUpdate' and d:IsA('RemoteEvent') then "

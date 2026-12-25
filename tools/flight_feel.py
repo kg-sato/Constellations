@@ -111,6 +111,10 @@ def beats():
             rule(f"tier {tier} feather", travel >= 45 and 1.1 <= rate <= 2.6 and 0.28 <= share <= 0.47, text)
 
 
+def setting(key, on):
+    studio.run("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { %s = %s }) task.wait(1.5) return 1" % (key, str(on).lower()), "Client")
+
+
 def tilt():
     wing(6)
     for axis, col, cap in (("X", 3, 20.5), ("Y", 1, 9.5)):
@@ -136,8 +140,7 @@ def tilt():
 
 def calm():
     wing(6)
-    setting = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"
-    studio.run(setting % "true", "Client")
+    setting("ReducedMotion", True)
     for axis, col in (("X", 3), ("Y", 1)):
         steer = f"p:SetAttribute('QASteer{axis}', if t < 0.8 then 0 elseif t < 2.3 then -1 elseif t < 3.8 then 1 else 0)"
         rows = fly(2.0, 5.0, steer)["rows"]
@@ -147,7 +150,7 @@ def calm():
         base = -55 if axis == "Y" else 0
         lean, wings = max(abs(r[col] - base) for r in rows), max(r[4] for r in rows) - min(r[4] for r in rows)
         rule(f"calm {axis}", lean <= 0.5 and wings <= 0.5, f"lean {lean:.1f} deg, wing travel {wings:.1f} deg, {len(rows)} samples")
-    studio.run(setting % "false", "Client")
+    setting("ReducedMotion", False)
 
 
 def bar():
@@ -174,7 +177,11 @@ def bar():
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
     ready()
-    {"beats": beats, "tilt": tilt, "bar": bar, "calm": calm}[MODE]()
+    setting("AimAssist", False)  # the stick flies as it is held here
+    try:
+        {"beats": beats, "tilt": tilt, "bar": bar, "calm": calm}[MODE]()
+    finally:
+        setting("AimAssist", True)
 finally:
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
 print("ALL PASS" if fails == 0 else f"{fails} FAIL")

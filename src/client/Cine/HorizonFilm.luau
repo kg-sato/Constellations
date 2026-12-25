@@ -6,8 +6,8 @@
 -- owner, "Make the cutscene for arriving in each section a little shorter", and that flight is his own a moment later.)
 -- The flyer in the pictures is a double (FlightDouble). The real character drifts on over the line at DRIFT studs a second (Pace),
 -- because the server credits every stud it moves: nothing of the run is lost to the film, it costs the stamina of the studs he
--- flies, and it plays only when FlightServer's landing clock has room for it (fits). Otherwise, for every further new section of the
--- same flight (strong wings reach three in twenty seconds), and in every section he knows, a 1.5 s flourish that leaves him the stick.
+-- flies, and it plays only when FlightServer's landing clock has room for it (fits). A section's film comes once in a save: when he
+-- reaches it for the first time, and one film a flight (FlightClient.enterZone). In every other section only the gate sounds.
 -- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") a land has a film of its own in
 -- Cine/ArrivalsNear (2 to 6) or Cine/ArrivalsFar (7 to 12): what only this land can do to him (docs/FILM_VARIETY.md section 3). The one
 -- above is what a land without one gets, and what Reduced Motion's two still pictures come from. How such a film is written: OWN below.
@@ -55,15 +55,6 @@ BodyPose.POSES.horizonAwe = { Root = Vector3.new(34 * D, 0, 0), Waist = Vector3.
 -- treading air, a look back over the shoulder
 BodyPose.POSES.horizonHang = { Waist = Vector3.new(4 * D, 0, 0), Neck = Vector3.new(8 * D, 0, 0), LArm = Vector3.new(14 * D, 0, -40 * D), RArm = Vector3.new(14 * D, 0, 40 * D),
 	LElbow = Vector3.new(34 * D, 0, 0), RElbow = Vector3.new(34 * D, 0, 0), LLeg = Vector3.new(24 * D, 0, -8 * D), RLeg = Vector3.new(-6 * D, 0, 8 * D), LKnee = Vector3.new(-52 * D, 0, 0), RKnee = Vector3.new(-30 * D, 0, 0) }
--- into a land he knows, by turns: one fist first; a wave to an old friend; standing sideways on the air like on a board; rolled up small
-BodyPose.POSES.knownFist = { Root = Vector3.new(6 * D, 0, 0), Neck = Vector3.new(16 * D, 0, 0), LArm = Vector3.new(-14 * D, 0, -10 * D), RArm = Vector3.new(172 * D, 0, 6 * D),
-	LElbow = Vector3.new(18 * D, 0, 0), LLeg = Vector3.new(-4 * D, 0, -3 * D), RLeg = Vector3.new(58 * D, 0, 4 * D), RKnee = Vector3.new(-96 * D, 0, 0) }
-BodyPose.POSES.knownWave = { Root = Vector3.new(22 * D, 0, -14 * D), Waist = Vector3.new(6 * D, 0, 8 * D), Neck = Vector3.new(18 * D, 0, 12 * D), LArm = Vector3.new(16 * D, 0, -34 * D), RArm = Vector3.new(20 * D, 0, 148 * D),
-	LElbow = Vector3.new(30 * D, 0, 0), RElbow = Vector3.new(34 * D, 0, 0), LLeg = Vector3.new(10 * D, 0, -12 * D), RLeg = Vector3.new(-10 * D, 0, 10 * D), LKnee = Vector3.new(-40 * D, 0, 0), RKnee = Vector3.new(-18 * D, 0, 0) }
-BodyPose.POSES.knownBoard = { Root = Vector3.new(66 * D, 58 * D, 0), Waist = Vector3.new(-12 * D, 0, 0), Neck = Vector3.new(0, -52 * D, 0), LArm = Vector3.new(20 * D, 0, -84 * D), RArm = Vector3.new(20 * D, 0, 84 * D),
-	LElbow = Vector3.new(14 * D, 0, 0), RElbow = Vector3.new(14 * D, 0, 0), LLeg = Vector3.new(46 * D, 0, -26 * D), RLeg = Vector3.new(46 * D, 0, 26 * D), LKnee = Vector3.new(-64 * D, 0, 0), RKnee = Vector3.new(-64 * D, 0, 0) }
-BodyPose.POSES.knownBall = { Root = Vector3.new(-30 * D, 0, 0), Waist = Vector3.new(-34 * D, 0, 0), Neck = Vector3.new(-18 * D, 0, 0), LArm = Vector3.new(74 * D, 0, 10 * D), RArm = Vector3.new(74 * D, 0, -10 * D),
-	LElbow = Vector3.new(60 * D, 0, 0), RElbow = Vector3.new(60 * D, 0, 0), LLeg = Vector3.new(112 * D, 0, -4 * D), RLeg = Vector3.new(112 * D, 0, 4 * D), LKnee = Vector3.new(-122 * D, 0, 0), RKnee = Vector3.new(-122 * D, 0, 0) }
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -220,79 +211,6 @@ function HorizonFilm.Prepare(z)
 	end
 end
 
------------------------------------------------------------------------------------------------- the flourish
-
--- by turns: { pose, its weight, wings = { until second, mode }, his whole figure's turn at second t }. From behind his wings hide
--- his arms and legs, so it is the turn that tells the five apart
-local KNOWN = {
-	{ "horizonAwe", 0.7, { { 0.4, "flare" } } },
-	{ "knownFist", 0.9, { { 0.8, "ride" }, { 1, "flare" } }, function(t) -- a dart with one fist ahead that bores through
-		return CFrame.Angles(0, 0, -4 * math.pi * smooth(t / 0.9))
-	end },
-	{ "knownWave", 0.9, { { 1, "flare" } }, function(t) -- on edge, one wing straight up, and the upper hand waves
-		return CFrame.Angles(0, 0, 86 * D * smooth(t / 0.28) * (1 - smooth((t - 0.8) / 0.45)))
-	end },
-	{ "knownBoard", 0.9, { { 1, "flare" } }, function(t) -- upright on the air, three turns like down a slope
-		return CFrame.Angles(0, 0, 34 * D * math.sin(t * 9) * (1 - smooth((t - 0.75) / 0.5))) * CFrame.Angles(0, -30 * D * math.sin(t * 9) * (1 - smooth((t - 0.75) / 0.5)), 0)
-	end },
-	{ "knownBall", 0.9, { { 0.72, "ride" }, { 1.05, "flare" } }, function(t) -- head over heels, and the wings fling him open
-		return CFrame.Angles(-4 * math.pi * smooth(t / 0.85), 0, 0)
-	end },
-}
-
-local flying = nil -- the running flourish's connection
-local known = math.random(#KNOWN) -- whose turn it was in KNOWN
-local function flourish(z, zone, r, new)
-	local State = FlightFilm.State
-	local calm = State.Settings.ReducedMotion == true
-	State.PlaySfx("WhooshFast")
-	State.PlaySfx("SparkleRise", { Volume = 0.5 })
-	if calm then
-		return
-	end
-	if flying then
-		flying:Disconnect()
-	end
-	FlightFilm.Lines(0.6, WHITE:Lerp(zone.Colors.Accent, 0.4))
-	State.Signals.FovPunch:Fire(100, 0.7)
-	local me = FlightFilm.Root()
-	if me then
-		local from = me.Position + UP * 9 + DIR * 30
-		FXKit.pillar(CFrame.lookAt(from, from + DIR), zone.Colors.Accent, 260, 12, 1.2)
-		local on = me.Position + DIR * math.max(190, r.MaxSpeed * 1.3) + UP * 60 -- so far on and so high that he does not fly into it
-		local l = if new then answer(z, on, 0.9, zone.Colors.Accent) else land(z, on, 0.45)
-		if new and l then
-			State.PlaySfx(l.Sfx, { Volume = 0.8 })
-			State.PlaySfx("ChoirHit", { Volume = 0.6 })
-		end
-	end
-	local t = 0
-	known = known % #KNOWN + 1
-	local way = KNOWN[RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or known] or KNOWN[1]
-	local at, mode = 1, way[3][1][2]
-	State.CineWings = mode
-	flying = RunService.PreSimulation:Connect(function(dt)
-		t += dt
-		local now = FlightFilm.Now()
-		if mode and t > way[3][at][1] and State.CineWings == mode and not now then
-			at += 1
-			mode = way[3][at] and way[3][at][2]
-			State.CineWings = mode
-		end
-		FlightFilm.Lean(way[1], if now then 0 else smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.6)) * way[2])
-		State.FilmTurn = way[4] and not now and way[4](t) or nil
-		if t >= 1.5 or now or not State.Run then
-			flying:Disconnect()
-			flying = nil
-			State.FilmTurn = nil
-			if mode and State.CineWings == mode and not now then
-				State.CineWings = nil
-			end
-			FlightFilm.Lean(nil, 0)
-		end
-	end)
-end
-
 ------------------------------------------------------------------------------------------------ a land's own film
 
 -- OWN: ArrivalsNear / ArrivalsFar return { [section] = function(k) -> a }; the function builds nothing before it is called.
@@ -382,7 +300,7 @@ end
 
 ------------------------------------------------------------------------------------------------ the film
 
--- o: { Zone, First, Run }; returns the film, or nil when the flourish was enough
+-- o: { Zone, First, Run }, First = he has never been here; returns the film, or nil when only the gate sounds
 function HorizonFilm.Play(o)
 	local z, r = o.Zone, o.Run
 	local zone, route = ZonesConfig.Get(z), Routes[z]
@@ -395,7 +313,8 @@ function HorizonFilm.Play(o)
 	local again = r.Arrived and not (RunService:IsStudio() and workspace:GetAttribute("QAHorizons"))
 	local him = if o.First and not again and route and root and fits(r, os.clock()) then FlightDouble.Take() else nil
 	if not him then
-		flourish(z, zone, r, o.First)
+		State.PlaySfx("WhooshFast")
+		State.PlaySfx("SparkleRise", { Volume = 0.5 })
 		if not again then
 			HorizonFilm.Prepare(z + 1)
 		end
@@ -596,6 +515,7 @@ function HorizonFilm.Play(o)
 			Double = him,
 			Alone = true,
 			Skip = a.Length - 0.75,
+			SkipAfter = 0.5,
 			Free = a.Length - 0.35,
 			Film = { Pace = a.Pace or 1.2, Length = a.Length, Shots = a.Shots, Slow = a.Slow, Cues = cues },
 			Pace = function(f)
@@ -757,6 +677,7 @@ function HorizonFilm.Play(o)
 		Double = him,
 		Alone = true,
 		Skip = if calm then 2.4 else LENGTH - 0.75,
+		SkipAfter = 0.5,
 		Free = over - 0.35,
 		Film = { Pace = 1.2, Least = 1.2, Length = over, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)

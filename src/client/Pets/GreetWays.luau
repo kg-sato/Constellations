@@ -16,7 +16,7 @@
 --                          3 The armchair   both sit back on the wind and are carried up out of the picture
 -- The three parts turn on their own: what was seen least comes next, never the same twice running, only what suits the pet's size. The
 -- player's attribute QAFilmWay = n picks number n of all three in Studio (a part without an n-th one plays its first).
--- New(h) -> { Wind(away, extra) Greet(best) Home() -> cues { seconds, fn }, Button() -> Vector2?, Before(dt) After(dt) Leave() Stop() }; h and
+-- New(h) -> { Wind(away) Greet(best) Home() -> cues { seconds, fn }, Button() -> Vector2?, Before(dt) After(dt) Leave() Stop() }; h and
 -- what each is asked for: WakeReveal, "GreetWays". Set space: the crater's floor, + X the lens' right, + Z towards the lens.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -193,7 +193,7 @@ local TORN = {
 
 function GreetWays.New(h: any): any
 	local env, set, calm, J, State = h.env, h.set, h.calm, h.J, h.State
-	local pvc, pose, faceDir, sfx, caught = env.pvc, h.pose, h.faceDir, h.sfx, h.caught
+	local pvc, pose, faceDir, sfx = env.pvc, h.pose, h.faceDir, h.sfx
 	local pet: any = if h.pet and h.pet.model.Parent then h.pet else nil
 	local base: Vector3 = h.stand()
 	local S = V(0.5, 0, 2) -- the middle of the crater, the one place without broken plates: every picture stands there
@@ -346,15 +346,6 @@ function GreetWays.New(h: any): any
 		acting, actAt, actFrom, actOut = name, clock(), table.clone(h.cur), {}
 		hips = BodyPose.React(name, 0, actFrom, actOut, calm)
 		pose(actOut, 0.01)
-	end
-	local before: { [number]: boolean } = {} -- those called back in an earlier part
-	local function free(): boolean -- nobody has been called back in this part: his body is this file's
-		for s in caught do
-			if not before[s] then
-				return false
-			end
-		end
-		return true
 	end
 
 	-- the pets ----------------------------------------------------------------------------------------------------------------
@@ -541,23 +532,17 @@ function GreetWays.New(h: any): any
 				thud(tail)
 				sfx("CloudHit", { Volume = 0.55, Pitch = 0.9 })
 				faceDir(0, 1, 0.12)
-				if free() then
-					h.hop(O, 0.72, 3.7)
-				end
+				h.hop(O, 0.72, 3.7)
 			end },
 			{ 1.5, function()
 				sfx("BodyThud", { Volume = 0.25, Pitch = 1.3 })
-				if free() then
-					faceDir(1, 0.45, 0.3)
-				end
+				faceDir(1, 0.45, 0.3)
 				h.gaze(function()
 					return set:PointToObjectSpace(J.CoreAt(tail))
 				end)
 			end },
 			{ 1.98, function()
-				if free() then
-					act("gwWave")
-				end
+				act("gwWave")
 			end },
 		})
 		return list
@@ -577,10 +562,6 @@ function GreetWays.New(h: any): any
 			return 0.7 * sin(2.6 * t) * ramp(0.3, 0.9, t) * (1 - ramp(LOSE, DOWN, t))
 		end
 		local tuft: BasePart? = nil
-		local off: number? = nil -- the second he let go before his time
-		local function height(t: number): number
-			return if off then high(math.min(off, t)) * math.max(0, 1 - ((t - off) / 0.35) ^ 2) else high(t)
-		end
 		return hiss({
 			{ 0, function()
 				sunrise(0.3, 1.5)
@@ -602,24 +583,17 @@ function GreetWays.New(h: any): any
 					end)
 				end
 				shot(1.2, function(t)
-					local y = height(t)
+					local y = high(t)
 					return S + V(-1.6, 1.3 + 0.35 * y + 2.6 * ramp(DOWN - 0.1, 2.5, t), 10.4), S + V(0.2, 3.6 + 0.95 * y - 1.3 * ramp(DOWN, DOWN + 0.25, t), 0), 50 - 7 * ramp(DOWN, 2.6, t), 0.5
 				end)
 			end },
 			{ 0.42, function()
-				if free() then
-					act("gwKick")
-				end
+				act("gwKick")
 			end },
 			{ LOSE - 0.24, function()
-				if free() then
-					act("gwLost")
-				end
+				act("gwLost")
 			end },
 			{ DOWN, function()
-				if not free() then
-					return
-				end
 				sfx("BodyThud", { Volume = 0.45 })
 				h.shake(0.35, 0.25)
 				if env.stage then
@@ -634,11 +608,8 @@ function GreetWays.New(h: any): any
 				end
 			end },
 		}), function(t: number)
-			if not free() then -- the one he hangs on has been called back: down with him
-				off = off or t
-			end
-			h.lift(height(t))
-			h.stand(S + V(side(off or t)))
+			h.lift(high(t))
+			h.stand(S + V(side(t)))
 			local p = tuft
 			if p then
 				local l, r = h.char:FindFirstChild("LeftHand"), h.char:FindFirstChild("RightHand")
@@ -716,9 +687,6 @@ function GreetWays.New(h: any): any
 		end
 		if best then
 			table.insert(list, { if carry then 1.54 else 1.62, function()
-				if not free() then
-					return
-				end
 				if carry then
 					act("gwThrown")
 				else -- it leaps for joy with him on its neck
@@ -731,15 +699,13 @@ function GreetWays.New(h: any): any
 			end })
 			if carry then
 				table.insert(list, { 2.4, function()
-					if free() then
-						act("gwHugged")
-					end
+					act("gwHugged")
 				end })
 			end
 		end
 		return list, if best and not carry then function(t: number)
 			local u = (t - 1.62) / 0.5
-			h.lift(if calm or u < 0 or u > 2 or not free() then 0 else 1.5 * math.abs(sin(PI * u)))
+			h.lift(if calm or u < 0 or u > 2 then 0 else 1.5 * math.abs(sin(PI * u)))
 		end else nil
 	end
 
@@ -752,7 +718,7 @@ function GreetWays.New(h: any): any
 		local SNAP = 1.38
 		local function up(t: number): number -- the leap for the second picture
 			local u = (t - 1.66) / 0.56
-			return if best and not calm and u > 0 and u < 1 and free() then 4 * u * (1 - u) else 0
+			return if best and not calm and u > 0 and u < 1 then 4 * u * (1 - u) else 0
 		end
 		return {
 			{ 0, function()
@@ -789,10 +755,8 @@ function GreetWays.New(h: any): any
 				h.flash(0.2)
 				sfx("Shutter", { Volume = 0.9 })
 				sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
-				if free() then
-					act("gwGiggle")
-					sfx("BoyGiggle", { Volume = 0.6 })
-				end
+				act("gwGiggle")
+				sfx("BoyGiggle", { Volume = 0.6 })
 			end },
 			{ if best then 1.94 else 9, function()
 				h.flash(0.2)
@@ -872,14 +836,12 @@ function GreetWays.New(h: any): any
 				end
 			end },
 			{ 2.12, function()
-				if free() then
-					faceDir(-0.3, 1, 0.2)
-					act(if best then "gwCheer" else "gwHaha")
-					sfx("BoyGiggle", { Volume = 0.6, Pitch = 1.05 })
-					if best then -- the new best: both leap at once, the pet all the way round
-						h.hop(at + V(2 * STEP), 0.56, 1.7)
-						sfx("MoonBoing", { Volume = 0.4, Pitch = 1.15 })
-					end
+				faceDir(-0.3, 1, 0.2)
+				act(if best then "gwCheer" else "gwHaha")
+				sfx("BoyGiggle", { Volume = 0.6, Pitch = 1.05 })
+				if best then -- the new best: both leap at once, the pet all the way round
+					h.hop(at + V(2 * STEP), 0.56, 1.7)
+					sfx("MoonBoing", { Volume = 0.4, Pitch = 1.15 })
 				end
 				sees[pet] = toLens
 				sfx("PetJoy", { Volume = 0.45 })
@@ -1072,8 +1034,8 @@ function GreetWays.New(h: any): any
 
 	-- which of them it is ------------------------------------------------------------------------------------------------------
 	local every: ((number) -> ())? = nil -- what the part that runs does each frame
-	function G.Wind(away: { number }, extra: number): { { any } }
-		local n = if extra > 0 or calm then 1 else choose("Wind", #WIND, function()
+	function G.Wind(away: { number }): { { any } }
+		local n = if calm then 1 else choose("Wind", #WIND, function()
 			return true
 		end)
 		local list, fn = WIND[n](away)
@@ -1088,7 +1050,6 @@ function GreetWays.New(h: any): any
 		h.gaze(nil)
 		every, acting, hips = nil, nil, ZERO
 		table.clear(path)
-		before = table.clone(caught)
 		for _, p in held do
 			p:Destroy()
 		end
@@ -1138,9 +1099,7 @@ function GreetWays.New(h: any): any
 			hips = BodyPose.React(acting, clock() + dt - actAt, actFrom, actOut, calm)
 		end
 		for s in blown do
-			if not caught[s] then
-				carried(s, t)
-			end
+			carried(s, t)
 		end
 		for p, what in sees do
 			if p.model.Parent then
@@ -1159,7 +1118,7 @@ function GreetWays.New(h: any): any
 		if every then
 			every(now())
 		end
-		if acting and hips ~= ZERO and free() then
+		if acting and hips ~= ZERO then
 			h.add.RootMove = (h.add.RootMove or ZERO) + hips
 		end
 		stepSun()

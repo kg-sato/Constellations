@@ -103,9 +103,7 @@ local function fireContinue()
 	RevealUI.ContinuePressed:Fire()
 end
 
--- Day 13 (owner: "have the pets be revealed in parallel"): one card per pet (PetCard.Make); cards[1] is also el.Card
-local cards = {}
-local cardsShown = 1 -- how many of them the last ShowPet / ShowPets laid out (CardTop frames above the highest)
+local petCard = nil -- PetCard.Make; el.Card is its frame. Several pets at once have the cards of Pets/AllOfThem
 local lastMt = nil
 local filmSpot = false -- FilmSpot: the reveal films' place for the odds and the size word
 
@@ -127,8 +125,8 @@ local function build()
 	el.Catcher = catcher
 
 	------------------------------------------------------------------------------------------------ pet card
-	cards[1] = PetCard.Make(gui, "PetCard")
-	el.Card = cards[1].Card
+	petCard = PetCard.Make(gui, "PetCard")
+	el.Card = petCard.Card
 	SectionCard.Mount(gui)
 
 	------------------------------------------------------------------------------------------------ summary
@@ -172,7 +170,7 @@ local function build()
 	el.SumBest = UITheme.label(panel, { Name = "Best", Text = "", Size = UDim2.fromScale(0.86, 0.12), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 10, Stroke = 0.12 })
 	el.SumBest.Visible = false
 
-	-- the run's boosts: up to four chips in one row (x4 Overdrive, x2 Wing Power, +20% Pet, x1.25 Luck)
+	-- the run's boosts: up to four chips in one row (x2 Money, x2 Wing Power, +20% Pet, x1.25 Luck)
 	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.98, BOOST_H), Position = UDim2.fromScale(0.5, 0.83), ZIndex = 9, Visible = false })
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
@@ -253,57 +251,18 @@ local function build()
 
 end
 
--- k cards side by side, bottom centre (Day 12: clear of the bottom letterbox bar, as the ladder): up to four in one row,
--- five and six in two rows of three; the rarest takes the middle of the bottom row. One card keeps its Day 12 size.
 -- where the lower black bar starts, as a share of this gui: the bar is BAR_H of the full screen, this gui starts below
 -- the top bar's inset (on a phone that is enough to stand the cards half on the bar)
 local function barTop(mt)
 	return 1 - BAR_H * (mt.H + game:GetService("GuiService"):GetGuiInset().Y) / mt.H
 end
 
-local function placeCards(k)
-	local mt = lastMt
-	if not mt then
-		return
-	end
-	local cw = math.min((if k == 1 then 0.8 else 0.62) * (if mt.Touch then mt.Soft else 1), 0.9 * mt.W / mt.H) -- Day 16: one pet reads as big as Snipe's
-	local perRow = if k <= 4 then k else 3
-	local rows = math.ceil(k / perRow)
-	local gap = 0.02
-	local w = math.min(cw, (0.96 * mt.W / mt.H - gap * (perRow - 1)) / perRow)
-	if rows > 1 then
-		w = math.min(w, 0.8 * cw)
-	end
-	local h = w / PetCard.R
-	local slots = {}
-	for i = 1, k do
-		local row = math.ceil(i / perRow)
-		local inRow = if row < rows then perRow else k - perRow * (rows - 1)
-		local j = i - perRow * (row - 1)
-		table.insert(slots, { row = row, off = j - (inRow + 1) / 2 })
-	end
-	table.sort(slots, function(a, b) -- bottom row first, then from the middle out
-		if a.row ~= b.row then
-			return a.row < b.row
-		end
-		if math.abs(a.off) ~= math.abs(b.off) then
-			return math.abs(a.off) < math.abs(b.off)
-		end
-		return a.off < b.off
-	end)
-	for i, s in slots do
-		local c = cards[i]
-		if c then
-			c.Card.Size = UDim2.fromScale(w, h)
-			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), barTop(mt) - 0.012 - (s.row - 1) * 1.02 * h)
-		end
-	end
-end
-
 local function layout(mt)
 	lastMt = mt
 	local k = if mt.Touch then mt.Soft else 1
-	placeCards(cardsShown)
+	local pw = math.min(0.8 * k, 0.9 * mt.W / mt.H) -- Day 16: a pet reads as big as Snipe's
+	el.Card.Size = UDim2.fromScale(pw, pw / PetCard.R)
+	el.Card.Position = UDim2.fromScale(0.5, barTop(mt) - 0.012)
 	-- above the bottom letterbox bar (BAR_H of the full screen): on the bar the unlit gems were dark on black
 	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
 	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
@@ -379,7 +338,7 @@ function RevealUI.Mount(playerGui)
 				RevealUI.Hide()
 				return
 			end
-			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple", Icon = "icon_overdrive" }, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" } } else nil },
+			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Money", Kind = "Lime", Icon = "icon_cash" }, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" } } else nil },
 				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, if qa == "plain" then {} else { { OneIn = 62, Rarity = "Epic" } })
 		end)
 		-- QA seam (unlock captures): QAMilestone = a section number shows its first-time card, 0 hides it
@@ -394,21 +353,19 @@ function RevealUI.Mount(playerGui)
 			bt.ZoneId, bt.Name = z, if zone then zone.Name else nil
 			RevealUI.ShowMilestone(bt)
 		end)
-		-- QA seam (reward captures): QAPet = "one" shows the odds and one pet card, "three" three cards, "" hides them
+		-- QA seam (reward captures): QAPet = "one" shows the odds and the pet card, "" hides them
 		lp:GetAttributeChangedSignal("QAPet"):Connect(function()
 			local qa = tostring(lp:GetAttribute("QAPet") or "")
 			local lion = { Uid = "qa1", SpeciesId = "CosmicLion", Rarity = "Legendary", SizeTier = "Massive", MutMod = "Golden", IsNew = true, OneIn = 62 }
 			-- Day 16: a real reveal turns the thumbstick and jump button off (CutsceneClient.setHud); so does the capture
-			game:GetService("GuiService").TouchControlsEnabled = qa ~= "one" and qa ~= "three"
+			game:GetService("GuiService").TouchControlsEnabled = qa ~= "one"
 			local hudGui = playerGui:FindFirstChild("HUD") -- and the HUD (its tutorial line sat over the odds)
 			if hudGui then
-				hudGui.Enabled = qa ~= "one" and qa ~= "three"
+				hudGui.Enabled = qa ~= "one"
 			end
 			if qa == "one" then
 				RevealUI.ShowOdds(lion, 0.01)
 				RevealUI.ShowPet(lion, 1, 1)
-			elseif qa == "three" then
-				RevealUI.ShowPets({ lion, { Uid = "qa2", SpeciesId = "ThunderOwl", Rarity = "Rare", IsNew = true, OneIn = 8.3 }, { Uid = "qa3", SpeciesId = "SkyChick", Rarity = "Common", OneIn = 1.8 } })
 			else
 				RevealUI.HideOdds(0.01)
 				RevealUI.Hide()
@@ -499,9 +456,9 @@ end
 
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
 
-local function hideCards(from)
-	for k = from or 1, #cards do
-		PetCard.Clear(cards[k])
+local function hideCard()
+	if petCard then
+		PetCard.Clear(petCard)
 	end
 end
 
@@ -514,50 +471,9 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	el.Catcher.Visible = false
 	RevealUI.LadderHide() -- the card takes the ladder's place
 	refreshSkip()
-	hideCards(2)
-	cardsShown = 1
-	placeCards(1)
-	local rar = PetCard.Fill(cards[1], rolledPet, i, n)
+	local rar = PetCard.Fill(petCard, rolledPet, i, n)
 	-- Day 12: every pet hits the camera (shake, punch-in, speed lines) by its rarity
 	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
-end
-
--- Day 13: every pet of the roll at once, one card each (list = rolled pets, rarest first: it takes the middle). The
--- cards land together, a beat apart so the eye catches each; one camera hit for the rarest.
-function RevealUI.ShowPets(list)
-	if not gui or type(list) ~= "table" or #list == 0 then
-		return
-	end
-	if #list == 1 then
-		RevealUI.ShowPet(list[1], 1, 1)
-		return
-	end
-	inSummary, armed = false, false
-	el.Summary.Visible = false
-	el.Catcher.Visible = false
-	RevealUI.LadderHide()
-	refreshSkip()
-	for k = #cards + 1, #list do
-		cards[k] = PetCard.Make(gui, "PetCard" .. k)
-	end
-	hideCards(#list + 1)
-	cardsShown = #list
-	placeCards(#list)
-	local best = nil
-	for k, pet in list do
-		cards[k].Card.Visible = false
-		task.delay(0.07 * (k - 1), function()
-			if cardsShown == #list and not inSummary then
-				PetCard.Fill(cards[k], pet, k, 1) -- n = 1: no "1/3" pill, they are all here
-			end
-		end)
-		local r = PetsConfig.Rarities[pet.Rarity]
-		if r and (not best or r.Tier > best.Tier) then
-			best = r
-		end
-	end
-	best = best or PetsConfig.Rarities.Common
-	Impact.Hit(0.15 + 0.85 * (best.Tier - 1) / 6, best.Color)
 end
 
 -- rewards = { Stardust, WingPower, Boosts = { { Text, Kind, Icon } } }; breakthroughReward = HubServer reward table
@@ -570,7 +486,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	inSummary, armed = true, false
 	RevealUI.LadderHide()
 	refreshSkip()
-	hideCards()
+	hideCard()
 	el.Summary.Visible = true
 	summaryToken += 1
 	local tok = summaryToken
@@ -686,11 +602,6 @@ end
 -- card takes the bottom third of a phone screen but only the bottom fifth on PC
 function RevealUI.CardTop(): number?
 	local card, cam = el.Card, workspace.CurrentCamera
-	for k = 2, math.min(cardsShown, #cards) do -- Day 13: the highest of the cards in use (two rows for five or six pets)
-		if cards[k].Card.AbsolutePosition.Y < card.AbsolutePosition.Y then
-			card = cards[k].Card
-		end
-	end
 	if not (card and cam and cam.ViewportSize.Y > 0) then
 		return nil
 	end
@@ -778,7 +689,7 @@ function RevealUI.LadderShow()
 		ladGem(i, false)
 	end
 	el.LadName.Text = ""
-	hideCards()
+	hideCard()
 	el.Ladder.Visible = true
 	UITheme.pop(el.Ladder, 0.8, 0.25)
 end
@@ -993,7 +904,7 @@ end
 -- CardOdds(true) puts them back with a pop once the number has been seen
 local heldOdds = nil
 function RevealUI.CardOdds(shown)
-	local l = cards[1] and cards[1].Tier
+	local l = petCard and petCard.Tier
 	if not l then
 		return
 	end
@@ -1023,20 +934,7 @@ function RevealUI.ClearFilm()
 	el.OddsLine.Visible = false
 	slamToken += 1
 	el.SizeWord.Visible = false
-	hideCards()
-end
-
--- Day 13: lay out n cards before they show, so the camera frames the pets above the right height (CardTop)
-function RevealUI.PrepareCards(n)
-	n = math.clamp(math.floor(tonumber(n) or 1), 1, 8)
-	if not gui then
-		return
-	end
-	for k = #cards + 1, n do
-		cards[k] = PetCard.Make(gui, "PetCard" .. k)
-	end
-	cardsShown = n
-	placeCards(n)
+	hideCard()
 end
 
 function RevealUI.HideOdds(seconds)
@@ -1143,7 +1041,7 @@ end
 -- the card of a section reached for the first time. reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name,
 -- ...ZonesConfig.Breakthrough fields })
 function RevealUI.ShowMilestone(reward)
-	hideCards()
+	hideCard()
 	SectionCard.Show(reward)
 end
 
@@ -1190,7 +1088,7 @@ function RevealUI.Hide()
 		tapPulse = nil
 		el.Tap.Size = TAP_SIZE
 	end
-	hideCards()
+	hideCard()
 	el.Summary.Visible = false
 	el.Catcher.Visible = false
 	refreshSkip()

@@ -3,11 +3,12 @@
 -- else in the game if possible"): the fights of the fall film. All begin where the storm's hand has taken the three pets and end with the
 -- player thrown out of the sky among the three clouds that hold them, so the film before and after is the same.
 --   1 Fist     he lands on the fist and pulls a pet out of it; the other hand comes down on him
---   2 Breath   between its fingers, between its palms, against its breath
+--   2 Breath   it breathes the pets in, he swims against it; then it blows
 --   3 Hand     he flies his fist through its palm; the lightning gets him
 -- The stronger he is (section, wings), the more of them he may meet and the better he does; never the same twice running.
 -- In each one ring closes (FallFilm's ask) in a slow moment: pressed in time he does it, else the storm does; both take the same time.
---   Pick(zone, wing, landing) -> number    Add(K, fight, quick)   lays its beats: 9 s, quick 3.3 s. K = FallFilm's helpers
+--   Pick(zone, wing, landing) -> number    Add(K, fight, quick)   lays its beats: about 6.3 s; quick 2.6 s, the press and the blow.
+-- K = FallFilm's helpers
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -82,6 +83,14 @@ function M.Add(K: any, fight: number, quick: boolean)
 		S.Puffs0(PALE)
 		S.Wads0()
 	end
+	-- the short cut begins in the slow moment: what the pictures before it set up in the whole one
+	local function first(t: { [string]: any })
+		arena(0)
+		face(t)
+		K.away()
+		K.hidePets()
+		x.gaze(nil)
+	end
 	-- the ring's answer shows on him at once: his wings open, light on him
 	local pressed = false
 	local function answer(s: number, late: number)
@@ -115,11 +124,13 @@ function M.Add(K: any, fight: number, quick: boolean)
 		me.R = turned(PI / 2) * CFrame.Angles(rad(10 + 16 * pull), 0, rad(4) * sin(s * 11))
 		pet(1, v + V(0.8 + 0.9 * pull, TOP - 0.7 + out + 0.8 * pull, 0.5), turned(-PI * 0.72, 0.1, rad(12) * sin(s * 12)))
 	end
-	local function onFist(real: number, name: string, first: boolean)
-		beat(name, real, { Mm = { 34, 40 }, Hand = 0.7, Cam = { C + V(-13, TOP + 6, 25), C + V(-8, TOP + 4.5, 20) }, Look = { C + V(2.5, TOP + 2, -2), C + V(3.2, TOP + 3, -2) }, Grade = HUE }, function()
+	local GRIM = { eyes = 0.8, mouth = 0.15, fists = 0, clench = 0, dark = 0, swing = 0, look = Vector2.new(-0.4, -0.5) }
+	local function onFist(real: number)
+		beat("cling", real, { Mm = { 34, 40 }, Hand = 0.7, Cam = { C + V(-13, TOP + 6, 25), C + V(-8, TOP + 4.5, 20) }, Look = { C + V(2.5, TOP + 2, -2), C + V(3.2, TOP + 3, -2) }, Grade = HUE }, function()
 			arena(0)
-			face({ eyes = 0.8, mouth = 0.15, fists = 0, clench = 0, dark = 0, swing = 0, look = Vector2.new(-0.4, -0.5) })
-			x.pose(if first then FallPoses.lunge else FallPoses.strain, 0.05)
+			face(GRIM)
+			K.hidePets(2)
+			x.pose(FallPoses.lunge, 0.05)
 			x.wings("flare")
 			x.gaze(nil)
 			F.Flail = 0.15
@@ -127,7 +138,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 		end, function(s, u, dt)
 			monster(V(84, -44, -300), PI + 0.2, BIG)
 			local v = fist(s, 0.7)
-			if s < 0.2 and first then -- he comes in over the edge and grabs hold
+			if s < 0.2 then -- he comes in over the edge and grabs hold
 				me.P = v + STAND + V(26, 10, 34) * (1 - s / 0.2)
 				me.R = turned(PI / 3) * lean(60 * (1 - s / 0.2))
 				pet(1, v + V(0.8, TOP - 0.7, 0.5), turned(-PI * 0.72))
@@ -135,7 +146,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 				tug(s, v, 0.6 * u)
 			end
 		end, {
-			{ 0.18, "Whack", { Volume = 0.6 } }, { 0.18, { 0.9, 0.25 } }, { 0.2, function()
+			{ 0, "CueChase" }, { 0.18, "Whack", { Volume = 1.2 } }, { 0.18, { 0.9, 0.25 } }, { 0.2, function()
 				x.pose(FallPoses.strain, 0.1)
 				K.gust(C + V(6, TOP - 1, 3), V(5, 3, 3), 12, 5, 2.4, 0.5)
 			end }, { 0.45, K.petCry(1, 0.5, 1.2) }, { 0.6, "ClothRush", { Volume = 0.4 } }, { 0.75, function()
@@ -149,6 +160,10 @@ function M.Add(K: any, fight: number, quick: boolean)
 	-- the other hand over him, slow; the ring
 	local function handOver(real: number, ring: number)
 		beat("ring", real, { Press = true, Pace = 3.4, Mm = { 26, 22 }, Hand = 0.25, Roll = { 0, -5 }, Ease = "InOut", Cam = { C + V(-5, TOP + 1.5, 20), C + V(-3.5, TOP + 0.5, 16.5) }, Look = { C + V(3.2, TOP + 6, 0), C + V(3.4, TOP + 8, 0) }, Grade = HUE }, function()
+			if quick then
+				first(GRIM)
+				x.wings("flare")
+			end
 			S.Light("still", 0)
 			x.pose(FallPoses.strain, 0.05)
 			K.light(0.35)
@@ -254,10 +269,10 @@ function M.Add(K: any, fight: number, quick: boolean)
 	end
 	-- the back of its hand from the side of the picture; he goes past the lens, the clouds after him
 	local BURST = { { 25, -5, -21, 51, 17, 14 }, { 24, -1, -8, 64, 10, 15 }, { 23, -13, -6, 94, 0, 15 }, { 23, -1, 6, 51, 9, 8 }, { 25, -19, -22, 63, 24, 12 }, { 26, 12, -12, 91, -6, 13 }, { 23, -23, 2, 50, 17, 15 }, { 26, 12, 2, 75, -3, 9 }, { 33, 7, -20, 89, -19, 13 } } -- place and speed, from the blow: never before him, never through each other
-	local function swat(real: number, name: string)
+	local function swat(real: number)
 		local HIT = 0.36 * real
 		local P = V(0, 66, 0)
-		beat(name, real, { Mm = { 27, 22 }, Hand = 1, Roll = { 3, -9 }, Ease = "InOut", Cam = { P + V(3, -4, 28), P + V(16, -12, 34) }, Look = function(): Vector3
+		beat("swat", real, { Mm = { 27, 22 }, Hand = 1, Roll = { 3, -9 }, Ease = "InOut", Cam = { P + V(3, -4, 28), P + V(16, -12, 34) }, Look = function(): Vector3
 			return K.SP * (P + V(0, 1.5, -6)):Lerp(me.P, if me.P.X > 1 then 0.86 else 0)
 		end, Grade = HUE }, function()
 			S.Layout("arena", 0)
@@ -305,146 +320,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 		})
 		K.more(storm({ { HIT, 60, -400, 8, 1, 0.7 } }))
 	end
-	-- the chase to it: he comes at the lens from far off, screws through what the storm throws, and is past; the lens after him, to the giant
-	local function dive(real: number)
-		local EYE = V(9, 57, -205)
-		local SPEED = 185
-		local function way(s: number): Vector3
-			return V(12 * sin(2.6 * s), 63 + 8 * sin(2 * s + 0.6) - 3, -14 - SPEED * s)
-		end
-		local t0 = K.now()
-		beat("dive", real, { Mm = { 30, 25 }, Hand = 0.8, Roll = { -6, 7 }, Cam = if calm then EYE else function(): Vector3
-			local s = math.max(K.clock(t0) - 1, 0)
-			return K.SP * (EYE + V(-4 * s, 5 * s * s, -78 * s * s))
-		end, Look = if calm then V(0, 88, -560) else function(): Vector3
-			local s = K.clock(t0)
-			return K.SP * way(s + 0.03) + V(0, 14 * smooth((s - 1.3) / 0.8), 0)
-		end, Grade = HUE }, function()
-			arena(-330)
-			face({ mouth = 0.5, eyes = 0.85, fists = 0.8, clench = 1, dark = 0, swing = 0, look = Vector2.new(0, -0.5) })
-			K.noHand(1)
-			x.pose(FallPoses.lunge, 0.05)
-			x.wings("fly")
-			x.gaze(nil)
-			F.Flail = 0.12
-			S.Streaks(1.3)
-			for i, q in { { -52, 40, -60, 60 }, { 66, 30, -20, 74 }, { -120, 90, 110, 150 }, { 150, 70, 150, 170 }, { 20, 130, 220, 150 }, { -70, 30, -290, 60 }, { 54, 86, -350, 40 }, { -44, 96, -430, 44 }, { 40, 26, -140, 30 }, { 96, 30, -440, 80 } } do
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, i, 0), q[4], if i % 2 == 0 then STORM else PALE)
-			end
-		end, function(s, u, dt)
-			monster(V(0, -46, -790), PI, BIG)
-			me.P = way(s)
-			local roll = 2 * PI * (smooth((s - 0.38) / 0.4) + smooth((s - 1.5) / 0.45))
-			me.R = lean(82, -roll, 0.12 * cos(2.6 * s))
-			-- the pets, far ahead in his fist
-			K.hidePets()
-			-- from its fists, down his way: one through the place he has just left, one by the lens
-			for i = 1, 9 do
-				local at = 0.02 + 0.24 * (i - 1)
-				local w = (s - at) / 0.95
-				if w > 0 and w < 1.35 then
-					local from = V(if i % 2 == 0 then 176 else -176, 130, -740)
-					local meet = way(at + 0.95) + V(({ 5, -9, 7, -4, 12, -7, 3, -14, 8 })[i], ({ 5, -3, 6, 7, -6, 9, -4, 3, 6 })[i], 0)
-					if i == 4 then
-						meet = EYE + V(8, 3.5, -4) -- 10 studs from the lens
-					end
-					K.throw(i, from:Lerp(meet, w), CFrame.Angles(6 * s + i, 4 * s, i), 2.1)
-				else
-					K.throw(i, V(0, 4000, 4000), CFrame.identity, 2.1)
-				end
-			end
-		end, {
-			{ 0, "DiveWhoosh", { Volume = 0.8 } }, { 0.4, "WhooshFast", { Volume = 0.7, Pitch = 1.2 } }, { 0.93, "WhooshBy", { Volume = 1, Pitch = 1.1 } }, { 0.98, "WhipPan", { Volume = 0.6 } }, { 0.95, { 0.8, 0.35 } }, { 1.5, "WhooshFast", { Volume = 0.6, Pitch = 1 } }, { 1.65, "WhooshBy", { Volume = 0.9, Pitch = 0.8 } }, { 1.68, { 1, 0.3 } }, { 0.6, "MonsterGrowl", { Volume = 0.6, Pitch = 0.9 } },
-			{ 0, "CueChase" }, { 0.02, "WingSlam", { Volume = 0.8 } }, { 0.3, K.petCry(1, 0.35, 1) }, { 1.35, K.petCry(2, 0.35, 1) }, { 0.7, "WhooshFast", { Volume = 0.5, Pitch = 0.95 } }, { 1.2, "WhooshFast", { Volume = 0.5, Pitch = 1.05 } }, { 1.95, "WhooshFast", { Volume = 0.5, Pitch = 1.15 } },
-			{ real - 0.05, function()
-				S.Streaks(0)
-			end },
-		})
-		-- left and right of his way: behind him as he comes, then before him at the giant's feet
-		K.more(storm({ { 0.12, -58, 70, 3.6, 0.85, 0.7 }, { 0.52, 62, 10, 3.6, 0.85, 0.7 }, { 1.12, 62, -400, 5, 0.85, 0.7 }, { 1.54, -84, -480, 6, 0.85, 0.7 }, { 1.98, 120, -540, 7, 0.85, 0.7 } }))
-	end
-
 	-- 2 ==========================================================================================================================
-	-- from behind its hand: the light between two fingers, he comes through on his side, they shut behind him
-	local function fingers(real: number)
-		local W, k = V(0, 46, -90), 9
-		local THROUGH = 0.72 * real
-		local SLIT = V(0, W.Y + 2.6 * k, W.Z - 2.6 * k) -- between its second and third finger
-		beat("fingers", real, { Mm = { 30, 26 }, Hand = 0.7, Ease = "InOut", Cam = { SLIT + V(11, -13, -66), SLIT + V(7, -7, -56) }, Look = { SLIT + V(0, 3, 0), SLIT + V(0, 1, 0) }, Grade = HUE }, function()
-			arena(0)
-			S.Streaks(1)
-			x.pose(FallPoses.drill, 0.05)
-			x.wings("ride")
-			x.gaze(nil)
-			F.Flail = 0.05
-			for i, q in { { -110, 60, 90, 110 }, { 120, 80, 130, 130 }, { 20, 130, 190, 130 }, { -60, 30, 210, 140 }, { 60, 30, 60, 60 } } do
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, i, 0), q[4], PALE)
-			end
-			K.hidePets()
-			K.away()
-		end, function(s, u, dt)
-			local shut = smooth((s - THROUGH - 0.04) / 0.2)
-			palm(2, W + V(0, 0, 24 * (1 - smooth(s / THROUGH))), V(0, 0, 1), k, 0.02 + 0.6 * shut, 0.5 * shut, 1 - shut) -- its back to the lens
-			K.show(A.model, false)
-			me.P = SLIT + V(2 * sin(7 * s) * (1 - shut), 10 * (1 - smooth(s / THROUGH)) - 9 * smooth((s - THROUGH) / 0.35), 170 * (THROUGH - s) / THROUGH)
-			me.R = lean(84, 2 * PI * smooth((s - 0.12 * real) / (0.4 * real)) + PI / 2 * smooth((s - 0.4 * real) / (0.15 * real)) + 1.5 * PI * smooth((s - THROUGH) / 0.4))
-			for i = 1, 5 do -- what it threw at him before
-				local w = (s + 0.16 * i) / 0.9
-				K.throw(i, V(({ -30, 26, 12, -18, 34 })[i], SLIT.Y + ({ 16, -14, 30, -22, 10 })[i], -60 + 210 * w), CFrame.Angles(6 * s + i, 4 * s, i), 2.4)
-			end
-			for i = 6, 8 do -- and more from beside the lens, out through the same gap at him
-				local w = (s - ({ 0.02, 0.3, 0.56 })[i - 5]) / 0.36
-				if w > 0 then
-					K.throw(i, V(12, 72, -185) + V(-14, 16, 85) * w, CFrame.Angles(6 * s + i, 4 * s, i), 1.3)
-				end
-			end
-		end, {
-			{ 0, "CueChase" }, { 0.02, "DiveWhoosh", { Volume = 0.7 } }, { 0.3, "WhooshFast", { Volume = 0.7, Pitch = 1.1 } }, { 0, "WhooshBig", { Volume = 0.7, Land = THROUGH } }, { THROUGH - 0.05, "WhooshBy", { Volume = 1, Pitch = 1.2 } }, { THROUGH + 0.16, "HitBoom", { Volume = 0.8, Pitch = 0.9 } }, { THROUGH + 0.16, { 1.3, 0.3 } }, { THROUGH + 0.16, function()
-				K.gust(SLIT + V(0, 4, 4), V(0, 0, -20), 36, 10, 5, 0.6)
-			end },
-		})
-		K.more(storm({ { 0.12, 74, 120, 6, 0.8, 0.7 }, { 0.62, -66, 170, 6, 0.7, 0.65 } }))
-	end
-	-- its two palms, he between them; he goes up through the slit as they meet
-	local function clap(real: number)
-		local W, k = V(0, 62, -70), 8
-		local MEET = 0.48 * real
-		beat("clap", real, { Mm = { 25, 28 }, Hand = 0.8, Cam = { W + V(6, 38, 60), W + V(4, 44, 64) }, Look = if calm then W + V(0, 24, 0) else function(): Vector3
-			return K.SP * (W + V(0, 16, 0)):Lerp(me.P, 0.55)
-		end, Grade = HUE }, function()
-			arena(0)
-			face({ mouth = 0.45, eyes = 0.75, fists = 0, look = Vector2.new(0, -0.4) })
-			x.pose("startled", 0.08, out3)
-			x.wings("flare")
-			F.Flail = 0.1
-			K.hidePets()
-		end, function(s, u, dt)
-			monster(V(0, -44, -330), PI, BIG)
-			local a = clamp(s / MEET, 0, 1)
-			local gap = 74 * (1 - a * a) + 3 + 22 * out3((s - MEET - 0.2) / 0.6)
-			palm(2, W + V(-gap, -4, 0), V(1, 0, 0), k, 0.12, 0.1, 0.3)
-			palm(1, W + V(gap, -4, 0), V(-1, 0, 0), k, 0.12, 0.1, 0.3)
-			local go = math.max(s - 0.7 * MEET, 0)
-			local rise = out3(go / 0.8)
-			me.P = W + V(1.5 * sin(9 * s), 2 + 38 * rise, 6 + 38 * rise)
-			me.R = lean(-8 * rise) * CFrame.Angles(0, 5 * PI * rise, 0) -- turns up out of it, ends with his face to the lens
-		end, {
-			{ 0, "WhooshBig", { Volume = 1, Pitch = 0.8, Land = MEET } }, { 0.62 * MEET, function()
-				x.pose("reachUp", 0.1, out3)
-				x.wings("ride")
-				K.sweat(6)
-			end }, { 0.7 * MEET, "WingSlam", { Volume = 0.8 } }, { 0.8 * MEET, "WhooshFast", { Volume = 0.8, Pitch = 1.2 } }, { 0.25, K.petCry(2, 0.4, 1.1) }, { MEET, "HitBoom", { Volume = 1 } }, { MEET, { 2.6, 0.5 } }, { MEET, function()
-				x.hitstop(0.05)
-				S.Shock(0.05)
-				K.gust(W + V(0, 6, 0), V(0, 0, -16), 84, 18, 7, 0.8)
-				B.Star(W + V(0, 8, 14), 40, 0.22)
-			end }, { MEET + 0.24, function()
-				x.pose(FallPoses.burst, 0.15, out3)
-				x.wings("flare")
-			end },
-		})
-		K.more(storm({ { MEET, 105, -330, 7, 0.8, 0.75 }, { MEET + 0.45, -96, -300, 6, 0.6, 0.6 } }))
-	end
 	-- before its mouth: everything goes in, he swims against it. `GOB` = the mouth's middle
 	local GOB = V(0, 58, -96)
 	local function mouth(v: Vector3, pitch: number) -- the giant with its mouth's middle at v, bent forward by `pitch`
@@ -463,8 +339,8 @@ function M.Add(K: any, fight: number, quick: boolean)
 			S.Wad(S.Wads + i, CFrame.new(GOB + V((52 - 12 * far) * cos(a), y * c + deep * d, y * d - deep * c)) * CFrame.Angles(0.9 * s + i, 0.7 * s, i), 27 - 6 * far, if far == 1 then STORM else DEEP)
 		end
 	end
-	local function suck(real: number, name: string)
-		beat(name, real, { Mm = { 27, 24 }, Hand = 0.7, Cam = { rel(8, -0.5, 15), rel(6.5, -1.5, 12) }, Look = { rel(-2, 1.5, -12), rel(-2, 2, -16) }, Grade = HUE }, function()
+	local function suck(real: number)
+		beat("suck", real, { Mm = { 27, 24 }, Hand = 0.7, Cam = { rel(8, -0.5, 15), rel(6.5, -1.5, 12) }, Look = { rel(-2, 1.5, -12), rel(-2, 2, -16) }, Grade = HUE }, function()
 			arena(0)
 			S.Streaks(1.4)
 			face({ mouth = 1, eyes = 0.6, fists = 0.5, clench = 1, look = Vector2.new(0, -0.4) })
@@ -473,9 +349,6 @@ function M.Add(K: any, fight: number, quick: boolean)
 			F.Flail = 0.25
 			x.gaze(nil)
 			K.away()
-			if not quick then
-				K.hidePets()
-			end
 		end, function(s, u, dt)
 			mouth(GOB, rad(8))
 			gullet(s, rad(8))
@@ -488,18 +361,16 @@ function M.Add(K: any, fight: number, quick: boolean)
 				local from = V(cos(a) * r, 58 + 0.6 * sin(a) * r, 66)
 				S.Wad(i, CFrame.new(from:Lerp(GOB, t)) * CFrame.Angles(5 * s + i, 3 * s, i), (3 + 9 * K.rnd(i + 40)) * (1 - 0.5 * t), if i % 2 == 0 then PALE else STORM)
 			end
-			if quick then -- the pets go in first
-				for i = 1, n do
-					local t = clamp((s - 0.12 * i) / (0.62 * real), 0, 1) ^ 1.6
-					if t < 1 then
-						pet(i, (me.P + V(({ -8, 9, -2 })[i], ({ 2, -3, 6 })[i], -6)):Lerp(GOB, t), CFrame.Angles(9 * s * t, PI, 6 * s * t))
-					else
-						K.hidePets()
-					end
+			for i = 1, n do -- the pets go in first
+				local t = clamp((s - 0.12 * i) / (0.62 * real), 0, 1) ^ 1.6
+				if t < 1 then
+					pet(i, (me.P + V(({ -8, 9, -2 })[i], ({ 2, -3, 6 })[i], -6)):Lerp(GOB, t), CFrame.Angles(9 * s * t, PI, 6 * s * t))
+				else
+					K.hidePets()
 				end
 			end
 		end, {
-			{ 0, "WhooshBig", { Volume = 0.9, Pitch = 0.6 } }, { 0, "MonsterBreath", { Volume = 1, Pitch = 1.1 } }, { 0.05, { 0.7, real } }, { 0.1, "RiserReverse", { Volume = 0.7 } }, { 0.35 * real, "WhooshFast", { Volume = 0.6, Pitch = 0.9 } }, { 0.75 * real, "WhooshFast", { Volume = 0.6 } }, { 0.3, function()
+			{ 0, "CueChase" }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.6 } }, { 0, "MonsterBreath", { Volume = 1, Pitch = 1.1 } }, { 0.05, { 0.7, real } }, { 0.1, "RiserReverse", { Volume = 0.7 } }, { 0.35 * real, "WhooshFast", { Volume = 0.6, Pitch = 0.9 } }, { 0.75 * real, "WhooshFast", { Volume = 0.6 } }, { 0.3, function()
 				x.pose(FallPoses.swimB, 0.2)
 				K.sweat(5)
 			end }, { 0.55, function()
@@ -509,15 +380,16 @@ function M.Add(K: any, fight: number, quick: boolean)
 				K.sweat(5)
 			end }, { 1.05, function()
 				x.pose(FallPoses.swimA, 0.2)
-			end }, { 1.3, function()
-				x.pose(FallPoses.swimB, 0.2)
-			end }, { 0.15, K.petCry(1, if quick then 0.6 else 0.2, 1.1) },
+			end }, { 0.15, K.petCry(1, 0.6, 1.1) }, { 0.4, K.petCry(2, 0.5, 1.1) },
 		})
-		K.more(storm(if quick then { { 0.4, -120, -330, 7, 0.7, 0.65 } } else { { 0.35, -120, -330, 7, 0.7, 0.65 }, { 0.95, 90, -360, 7, 0.65, 0.65 } }))
+		K.more(storm({ { 0.35, -120, -330, 7, 0.7, 0.65 }, { 0.95, 90, -360, 7, 0.65, 0.65 } }))
 	end
 	-- it holds its breath, he hangs right before its teeth and looks back at them
 	local function breathHeld(real: number, ring: number)
 		beat("ring", real, { Press = true, Pace = 3.4, Mm = { 30, 27 }, Hand = 0.25, Ease = "InOut", Cam = { rel(5.5, -1.5, 10.5), rel(3.5, -2, 9) }, Look = { rel(-0.6, 0.8, -4), rel(-0.4, 1, -4) }, Grade = HUE }, function()
+			if quick then
+				first({ fists = 0.5, clench = 1, dark = 0, swing = 0, look = Vector2.new(0, -0.4) })
+			end
 			S.Light("still", 0)
 			S.Streaks(0)
 			x.pose(FallPoses.dread, 0.05)
@@ -547,8 +419,8 @@ function M.Add(K: any, fight: number, quick: boolean)
 	end
 	-- out with it, seen from between its teeth. Pressed: he stands in it behind his arms and it parts round him, he even gains on it.
 	-- Not pressed: head over heels, smaller and smaller
-	local function breath(real: number, last: boolean)
-		local BLOW = if last then real - 0.62 else real + 9 -- quick: what ends it is in the same shot
+	local function breath(real: number)
+		local BLOW = if quick then real - 0.62 else 99 -- quick: what ends it is in the same shot
 		local HITS = 0.22 * real -- what it spits at him arrives
 		local LENS = V(3, 57, -62)
 		local dice, owed = Random.new(5), 0
@@ -575,7 +447,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 				me.P = V(0, 58 + 0.8 * sin(21 * s), -46 + 8 * out3(s / 0.35) - 8 * smooth((s - 0.7) / 0.5) + 8 * smooth((s - 1.3) / 0.6) + 170 * d * d + 40 * d)
 				me.R = lean(26 + 10 * smooth((s - 0.7) / 0.4), rad(5) * sin(17 * s))
 			else
-				local hold = if last then 0 else smooth((s - 0.72) / 0.12) * (1 - smooth((s - 1.42) / 0.06))
+				local hold = if quick then 0 else smooth((s - 0.72) / 0.12) * (1 - smooth((s - 1.42) / 0.06))
 				me.P = V(4 * sin(5 * s) * (1 - hold), 58 + 4 * sin(4 * s) * (1 - hold), -46 + 17 * out3(s / 0.7) + 7 * s + 26 * math.max(s - 1.42, 0) + 150 * d)
 				me.R = CFrame.Angles(-7.5 * s, 0.4 * sin(4 * s), 3 * s):Lerp(turned(PI * 0.62) * lean(24, rad(12) * sin(13 * s)), hold)
 				lump = if hold > 0.3 then me.P + V(-4.4, -0.6, 1.2) else nil
@@ -631,34 +503,38 @@ function M.Add(K: any, fight: number, quick: boolean)
 				else
 					x.pose("tumble", 0.15)
 				end
-			end }, { 0.7, function()
-				if good then -- one beat of his wings against it
-					x.wings("fly")
-					x.sfx("WingFlapBig", { Volume = 0.9 })
-					x.sfx("LaunchWhoosh", { Volume = 0.6 })
-					B.Star(me.P + V(0, 0, 4), 13, 0.2)
-				else
-					x.pose("hugClose", 0.12)
-					x.sfx("CloudHit", { Volume = 0.6 })
-				end
-			end }, { 1.05, function()
-				K.sweat(6)
-			end }, { 1.42, function()
-				if not good and not last then
-					x.pose("flail", 0.1)
-					x.sfx("CloudShatter", { Volume = 0.8 })
-					x.shed(6)
-					K.gust(me.P + V(-4, -1, 1), V(0, 0, 30), 30, 10, 4, 0.6)
-				end
-			end }, { math.min(BLOW, real - 0.02), function()
-				if last then
-					K.loose()
-					K.struck()
-					x.sfx("HitBoom", { Volume = 1.3 })
-				end
 			end },
 		})
-		K.more(storm(if last then { { 0.25, -70, 190, 7, 0.7, 0.45 } } else { { 0.4, -76, 190, 7, 0.75, 0.7 }, { 1.05, 84, 170, 7, 0.7, 0.65 } }))
+		if quick then
+			K.more(storm({ { 0.2, -70, 190, 7, 0.7, 0.45 } }))
+			K.more({ { BLOW, function()
+				K.loose()
+				K.struck()
+				x.sfx("HitBoom", { Volume = 1.3 })
+			end } })
+			return
+		end
+		K.more(storm({ { 0.4, -76, 190, 7, 0.75, 0.7 }, { 1.05, 84, 170, 7, 0.7, 0.65 } }))
+		K.more({ { 0.7, function()
+			if good then -- one beat of his wings against it
+				x.wings("fly")
+				x.sfx("WingFlapBig", { Volume = 0.9 })
+				x.sfx("LaunchWhoosh", { Volume = 0.6 })
+				B.Star(me.P + V(0, 0, 4), 13, 0.2)
+			else
+				x.pose("hugClose", 0.12)
+				x.sfx("CloudHit", { Volume = 0.6 })
+			end
+		end }, { 1.05, function()
+			K.sweat(6)
+		end }, { 1.42, function()
+			if not good then
+				x.pose("flail", 0.1)
+				x.sfx("CloudShatter", { Volume = 0.8 })
+				x.shed(6)
+				K.gust(me.P + V(-4, -1, 1), V(0, 0, 30), 30, 10, 4, 0.6)
+			end
+		end } })
 	end
 	-- the rest of it: a wall of cloud, he and the three of them in front, over the lens
 	local function blown(real: number)
@@ -690,47 +566,6 @@ function M.Add(K: any, fight: number, quick: boolean)
 	end
 
 	-- 3 ==========================================================================================================================
-	-- enough: his fists, his shoulders; then he is off, past the lens
-	local function charge(real: number)
-		local GO = 0.68 * real
-		beat("charge", real, { Mm = { 44, 28 }, Hand = 0.5, Ease = "In", Cam = { V(4.5, 58.5, -9.5), V(5.5, 57.5, -13) }, Look = function(): Vector3
-			return K.SP * (V(0.3, 61, 0):Lerp(me.P, if me.P.Z < -1 then 0.7 else 0))
-		end, Grade = HUE }, function()
-			arena(0)
-			x.pose(FallPoses.horror, 0.02)
-			x.wings("hover")
-			x.gaze(nil)
-			F.Flail = 0.05
-			K.hidePets()
-			K.away()
-			K.lamp.CFrame = K.SP * CFrame.new(3, 58, -8)
-			K.light(0.3)
-			for i, q in { { -110, 60, 90, 110 }, { 120, 80, 130, 130 }, { -30, 120, 190, 130 } } do
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, i, 0), q[4], PALE)
-			end
-		end, function(s, u, dt)
-			local go = math.max(s - GO, 0)
-			local crouch = smooth((s - GO + 0.3) / 0.3)
-			monster(V(0, -44, -420), PI, BIG)
-			me.P = V(0, 60 + 0.4 * sin(5 * s) - 1.2 * crouch * (1 - clamp(go / 0.1, 0, 1)), 2 * crouch - 30 * go - 380 * go * go)
-			me.R = lean(8 * smooth(s / 0.5) - 14 * crouch + 90 * out3(go / 0.12))
-		end, {
-			{ 0.05, "Hush", { For = GO, To = 0.3 } }, { GO, "CueChase" }, { 0.12, function()
-				x.pose(FallPoses.clench, 0.35, smooth)
-			end }, { 0.1, "BreathIn", { Volume = 0.7 } }, { 0.2, "ClothRush", { Volume = 0.4 } }, { GO - 0.32, function()
-				x.wings("flare")
-			end }, { GO - 0.3, "WingUnfurl", { Volume = 0.8 } }, { GO, "LaunchThump", { Volume = 0.9 } }, { GO, "LaunchWhoosh", { Volume = 0.9 } }, { GO, "WingSlam", { Volume = 0.8 } }, { GO + 0.2, "WhooshFast", { Volume = 0.7, Pitch = 1.2 } }, { GO, { 1.6, 0.4 } }, { GO, function()
-				x.pose(FallPoses.punch, 0.08, out3)
-				x.wings("ride")
-				B.Star(V(0, 60, 5), 20, 0.2)
-				for i = 1, 14 do -- the air breaks where he was
-					local a = 2 * PI * i / 14
-					B.Add("Lump", { v = V(3 * cos(a), 60 + 3 * sin(a), 6), vel = V(52 * cos(a), 52 * sin(a), 14), drag = 2.4, size = { 0.6, 2.2, 0.1 }, life = 0.6, tone = K.CLOUD, spin = 0.5 })
-				end
-			end },
-		})
-		K.more(storm({ { 0.4, -46, 190, 6, 0.8, 0.7 }, { GO, 40, 170, 6, 0.8, 0.7 } })) -- behind his back, on his shoulders
-	end
 	-- its palm comes up before him like a wall. `MID` = the palm's middle, where the hole will be
 	local MID, KW = V(0, 66, -150), 11
 	local WALL = MID + V(0, 2.2 * KW, 2.6 * KW) -- its hollow, for palm()
@@ -755,20 +590,23 @@ function M.Add(K: any, fight: number, quick: boolean)
 			me.R = lean(80, -2 * PI * smooth((s - 0.1) / (0.8 * real)))
 			K.lamp.CFrame = K.SP * CFrame.new(me.P + V(3, 3, 3))
 		end, {
-			{ 0, "DiveWhoosh", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.7 } }, { 0.15, "RockDebris", { Volume = 0.5 } }, { 0.1, { 1, 0.6 } }, { 0.3, "RiserShort", { Volume = 0.6, Land = real - 0.3 + 0.5 } }, { 0.4, "WhooshFast", { Volume = 0.7, Pitch = 1.1 } }, { 0.7 * real, "WhooshFast", { Volume = 0.6, Pitch = 1.25 } }, { 0.5, K.petCry(2, 0.4, 1.1) },
+			{ 0, "CueChase" }, { 0, "DiveWhoosh", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.7 } }, { 0.15, "RockDebris", { Volume = 0.5 } }, { 0.1, { 1, 0.6 } }, { 0.3, "RiserShort", { Volume = 0.6, Land = real - 0.3 + 0.5 } }, { 0.4, "WhooshFast", { Volume = 0.7, Pitch = 1.1 } }, { 0.7 * real, "WhooshFast", { Volume = 0.6, Pitch = 1.25 } }, { 0.5, K.petCry(2, 0.4, 1.1) },
 		})
-		K.more(storm(if quick then { { 0.35, -130, -380, 7, 0.75, 0.7 } } else { { 0.3, -130, -380, 7, 0.75, 0.7 }, { 0.8, 150, -400, 7, 0.7, 0.65 } }))
+		K.more(storm({ { 0.3, -130, -380, 7, 0.75, 0.7 }, { 0.8, 150, -400, 7, 0.7, 0.65 } }))
 	end
 	-- the last few studs, slow: his fist, the wall; the ring
 	local function windup(real: number, ring: number)
 		beat("ring", real, { Press = true, Pace = 3.4, Mm = { 25, 29 }, Hand = 0.25, Ease = "InOut", Cam = { V(12, MID.Y - 2.5, SKIN + 7), V(10, MID.Y - 2.5, SKIN + 4.5) }, Look = { V(0, MID.Y + 1, SKIN + 8.5), V(0, MID.Y + 0.6, SKIN + 4) }, Grade = HUE }, function()
+			if quick then
+				first({})
+			end
 			S.Light("still", 0)
 			S.Streaks(0)
 			S.Wads0()
-			x.pose(FallPoses.windup, 0.25)
+			x.pose(FallPoses.windup, if quick then 0.05 else 0.25)
 			x.wings("ride")
+			F.Flail = 0.04
 			K.light(0.5)
-			K.hidePets()
 		end, function(s, u, dt)
 			K.show(A.model, false)
 			palm(2, WALL, V(0, 0, 1), KW, 0.06 + 0.1 * u, 0, 0.55)
@@ -781,7 +619,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 		})
 	end
 	-- from behind the hand. Pressed: it bursts and he is through. Not pressed: it shuts round him, and he breaks out of its side
-	local function through(real: number, last: boolean)
+	local function through(real: number)
 		local OUT = 0.5 -- not pressed: when he gets out
 		local BACK = MID.Z - 2.6 * KW
 		local LIGHT = { hot = { K.glow(look.bolt), K.glow(look.rift) }, glow = 1 }
@@ -835,7 +673,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 					K.throw(i, from + V(cos(a) * wide * e, (sin(a) * wide + 18) * e - 22 * e * e, -(44 + 70 * K.rnd(i + 30)) * e), CFrame.Angles(5 * e + i, 4 * e, i), 1.5)
 				end
 			end
-			if last then -- the three it held are off with the blow
+			if quick then -- the three it held are off with the blow
 				tumble(MID + V(-24, -6 - 14 * s - 20 * s * s, -44 - 12 * s), s, 12 + 5 * s)
 			end
 		end, {
@@ -882,10 +720,9 @@ function M.Add(K: any, fight: number, quick: boolean)
 				end
 			end },
 		})
-		if not last then
+		if not quick then
 			K.more(storm({ { 0.95, 84, 110, 7, 0.65, 0.65 } }))
-		end
-		if last then -- quick: the storm's last word in the same shot
+		else -- the storm's last word in the same shot
 			K.more({ { real - 0.34, function()
 				K.loose()
 				S.Bolt(me.P + V(24, 300, -30), me.P, 2.4)
@@ -895,41 +732,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 			end } })
 		end
 	end
-	-- the giant holds up his hurt hand, the other one opens, and the three clouds fall out of it to the player
-	local function reel(real: number)
-		beat("reel", real, { Mm = { 24, 26 }, Hand = 0.7, Cam = { V(9, 57, 27), V(6, 58, 23) }, Look = { V(4, 80, -160), V(0, 72, -140) }, Grade = HUE }, function()
-			arena(0)
-			K.loose()
-			face({ mouth = 1, eyes = 1, fists = 0, clench = 0, look = Vector2.new(-0.8, -0.2) })
-			K.light(0)
-			x.wings("hover")
-			x.pose(FallPoses.clench, 0.05)
-			F.Flail = 0.1
-		end, function(s, u, dt)
-			local back = out3(s / 0.6)
-			monster(V(0, -50, -300 - 40 * back), PI + 0.16 * sin(7 * s) * exp(-2 * s), BIG, rad(-10) * back)
-			palm(2, V(70, 86 + 9 * sin(9 * s), -190), V(-0.35, 0, 1).Unit, 8, 0.35 + 0.1 * sin(17 * s), 0.2, 0.6, if good then 0.5 else 0, CFrame.Angles(0, 0, 0.3 + 0.12 * sin(19 * s)))
-			local open = out3((s - 0.2) / 0.3)
-			palm(1, V(-58, 92, -150), V(0.2, 0, 1).Unit, 6, 0.7 - 0.6 * open, 1 - open, open, 0, CFrame.Angles(0, 0, -0.5 * out3((s - 0.2) / 0.4)))
-			local d = math.max(s - 0.28, 0)
-			for i = 1, n do
-				local w = smooth((d - 0.07 * i) / 0.85)
-				local v = V(-58, 92, -140):Lerp(V(({ -8, 9, 1 })[i], ({ 60, 62, 69 })[i], ({ -9, -12, -10 })[i]), w) + V(0, 26 * sin(PI * w), 0)
-				cloud(i, v, CFrame.Angles(3 * d + i, 2 * d, d))
-				if w > 0.02 and w < 0.9 and not calm then
-					B.Add("Lump", { v = v, vel = V(0, 6, 0), drag = 1, size = { 2.2, 1.6, 0.1 }, life = 0.5, tone = K.CLOUD, spin = 0.5 })
-				end
-			end
-			me.P = V(-1.5, 54 + 0.6 * sin(4 * s), 5)
-			me.R = lean(10)
-		end, {
-			{ 0, "MonsterRoar", { Volume = 1, Pitch = 1.2, For = real, FadeOut = 0.8 } }, { 0.02, { 1.6, 0.8 } }, { 0.28, "CloudHit", { Volume = 0.7 } }, { 0.3, "WhooshFast", { Volume = 0.6, Pitch = 0.9 } }, { 0.4, K.petCry(1, 0.4, 1.3) }, { 0.55, function()
-				x.pose("reachOut", 0.25, smooth)
-			end },
-		})
-		K.more(storm({ { 0.05, 230, -520, 8, 0.7, 0.7 }, { 0.7, -190, -480, 8, 0.6, 0.65 } }))
-	end
-	-- he has done it: a fist to the sky, he holds out his arms for them; then the storm's last word
+	-- he has done it: a fist to the sky; the three clouds come down to him, he holds out his arms for them; then the storm's last word
 	local function bolt(real: number)
 		local HIT = real - 0.66
 		local P = V(0, 62, 0)
@@ -938,6 +741,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 		end, Grade = HUE }, function()
 			S.Layout("arena", 260) -- the lens looks back the other way: walls there too
 			K.away()
+			K.loose()
 			S.Streaks(0)
 			x.pose("fistPump", 0.1, out3)
 			x.wings("hover")
@@ -979,40 +783,32 @@ function M.Add(K: any, fight: number, quick: boolean)
 	-- the order: a ring nobody pressed is off the screen 0.56 s after its beat, before the cut -------------------------------------------
 	if fight == FIST then
 		if quick then
-			onFist(0.8, "cling", true)
-			handOver(1.28, 0.64)
-			swat(1.25, "swat")
+			handOver(1.48, 0.85)
+			swat(1.1)
 		else
-			dive(2.4)
-			onFist(1.4, "cling", true)
+			onFist(1.3)
 			handOver(1.9, 1.27)
-			free(2)
-			swat(1.3, "swat")
+			free(1.9)
+			swat(1.2)
 		end
 	elseif fight == BREATH then
 		if quick then
-			suck(0.85, "suck")
-			breathHeld(1.28, 0.64)
-			breath(1.2, true)
+			breathHeld(1.48, 0.85)
+			breath(1.15)
 		else
-			fingers(1.3)
-			clap(1.4)
-			suck(1.4, "suck")
+			suck(1.3)
 			breathHeld(1.9, 1.27)
-			breath(1.9, false)
+			breath(1.9)
 			blown(1.1)
 		end
 	else
 		if quick then
-			wall(0.8)
-			windup(1.28, 0.64)
-			through(1.25, true)
+			windup(1.48, 0.85)
+			through(1.15)
 		else
-			charge(1.4)
 			wall(1.3)
 			windup(1.9, 1.27)
-			through(1.5, false)
-			reel(1.3)
+			through(1.5)
 			bolt(1.6)
 		end
 	end

@@ -38,5 +38,73 @@
  "WorkshopHalfwayFilm": {
   "glb": "122596816314117",
   "glb_sha": "08faa98a9f3d06d9"
+ },
+ "PenGardenL": {
+  "glb": "111899223435280",
+  "glb_sha": "f64a5e6fd4276903",
+  "png": "rbxassetid://130658378229118",
+  "png_sha": "ce62fe660ef2792a"
+ },
+ "PlotFence3": {
+  "glb": "96801348373279",
+  "glb_sha": "eeb94e7701cc9d25",
+  "png": "rbxassetid://97266583290625",
+  "png_sha": "b2b755b52549f698"
+ },
+ "PenBack": {
+  "glb": "102616784134520",
+  "glb_sha": "0147580263fa017a",
+  "png": "rbxassetid://114317023240863",
+  "png_sha": "fcf4870a638307c5"
+ },
+ "PenGarden": {
+  "glb": "102218107658521",
+  "glb_sha": "6c066ac2203ebe8c",
+  "png": "rbxassetid://121080352954973",
+  "png_sha": "461855521c57d9ef"
+ },
+ "PlotFence5": {
+  "glb": "91554592456503",
+  "glb_sha": "ddf28419add090c5",
+  "png": "rbxassetid://124468467097478",
+  "png_sha": "70bfe10f822f12b5"
+ },
+ "PlotFence4": {
+  "glb": "133300910358488",
+  "glb_sha": "502f95b88aa3ce87",
+  "png": "rbxassetid://121772219918140",
+  "png_sha": "c29c6789f1292198"
+ },
+ "PlotFence2": {
+  "glb": "113943452197897",
+  "glb_sha": "5b6af2180f57d030",
+  "png": "rbxassetid://85875681550034",
+  "png_sha": "959393be495347bf"
+ },
+ "WorkshopThreeQuarter": {
+  "glb": "77608065112790",
+  "glb_sha": "37af607be1be218d",
+  "png": "rbxassetid://103748448649447",
+  "png_sha": "a08871e53b94e664"
+ },
+ "WorkshopThreeQuarterFilm": {
+  "glb": "96560862130326",
+  "glb_sha": "785a3b151efe33db"
+ },
+ "WorkshopQuarter": {
+  "glb": "105198908836136",
+  "glb_sha": "67c682626f1c94d4",
+  "png": "rbxassetid://98399995786918",
+  "png_sha": "0df39eb9031cb9e1"
+ },
+ "WorkshopQuarterFilm": {
+  "glb": "111290708061248",
+  "glb_sha": "10e6a2c448d8abb1"
+ },
+ "PenGardenR": {
+  "glb": "133805013397610",
+  "glb_sha": "c716ef7b64f62320",
+  "png": "rbxassetid://82033375835050",
+  "png_sha": "c3df441665efba77"
  }
 }

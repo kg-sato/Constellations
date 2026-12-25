@@ -52,17 +52,14 @@ return {
 	-- progression
 	ClaimedMilestones = {}, -- [zoneId as string] = true (first-time breakthroughs)
 	BestZone = 0,
+	SeenZone = 0, -- the farthest section ever flown into, landed or not (its film plays once)
 	BestDistance = 0,
 	SpeedPctBonus = 0, -- permanent (Section 4: +10)
 	LuckAddBonus = 0, -- permanent additive luck (Section 6: +0.25)
-	Trails = {}, -- [trailId] = true
+	Trails = {}, -- [trailId] = true; Snow = Frostfall's Snow Trail: false while its owner has switched it off
 	UpgradesBought = {}, -- [upgradeKey] = true: the two single upgrades of Day 1 to 10, read once into Levels
 	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders, Day 11)
 	TotalFlights = 0,
-
-	-- overdrive
-	OverdriveCharge = 0, -- 0..100
-	OverdriveRemaining = 0, -- seconds of active Overdrive left (paused during reveal cutscenes)
 
 	-- FTUE / retention
 	FtueStep = 0,
@@ -90,6 +87,7 @@ return {
 	FrostGift = 0, -- the visit whose free gift was taken last
 	FrostBought = {}, -- [reward Id] = the visit it was bought in last
 	GodLuck = 0, -- Olympus Potions drunk and not used by a rescue yet (0 or 1)
+	FrostSeen = 0, -- the visit (FrostState.Cycle) in which the season's film played for him
 
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)

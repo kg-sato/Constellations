@@ -15,7 +15,7 @@
 -- painted sky, asked for just before the hit), Swap() (its light and air as well, at the hit, HIT[id] seconds in), Alive() (false = stop now) and Done(swapped). Nothing here is solid or takes the camera: lights ride with it, 1,600 studs out behind all scenery.
 -- In the hub Cine/EventFilm is the camera for it, and Clock() its second: slowed down with the film, on without it once it is over;
 -- of what a skip jumps over only the cues marked `true` happen.
--- Not under Reduced Motion or Fewer Effects, during another film, or for someone who joins later: EventSky dips the light for those.
+-- Not under Reduced Motion, during another film, or for someone who joins later: EventSky dips the light for those.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")

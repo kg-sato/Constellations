@@ -1,8 +1,8 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
     python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [open=N] [end=N] [out=<folder>]     (default: pc_16x9 whole short)
-whole = a first landing, 38 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 13 s, calm = the whole one
-under Reduced Motion, skip = the short one with a real click that skips it. A case may name its section, its fight and what comes of the
+whole = a first landing, 18 s, short = a later landing, 8 s, calm = the whole one under Reduced Motion, skip = a second landing, the
+whole film with a real click that skips it. A case may name its section, its fight and what comes of the
 ring in it: short@3, whole@5:2, whole@11:3:miss, short@7:1:press (good and miss are forced and the ring closes unpressed; press = the key
 E for real, and the ring's own answer is printed). Without a fight the game picks one, by the section and wing= (3).
 open= / end= force the opening and the ending of every case (Pets/FallOpenings, FallEndings; 1 = FallFilm's own); without them they take turns.
@@ -25,7 +25,6 @@ OUT = pathlib.Path(next((a[4:] for a in sys.argv[1:] if a.startswith("out=")), R
 PART = {k: next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith(k + "=")), "nil") for k in ("open", "end")}
 WING = next((int(a[5:]) for a in sys.argv[1:] if a.startswith("wing=")), 3)
 SAVE = f'{{"WingPower": 4200, "WingTier": {WING}, "EquippedWingTier": {WING}, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}}'
-ARM, SECOND = 7, 10  # the second half's recording is started as shot 7 begins (it takes some seconds to run), its pictures are from shot 10 on
 CLOUDS = [("SkyChick", "Common", 1, 9.5), ("CloudPuppy", "Rare", 3, 64), ("GoldenRobin", "Epic", 4, 280)]
 
 START = "p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '%s') "
@@ -121,19 +120,18 @@ def film(on):
     return pathlib.Path(v.group(1).replace("\\\\", "\\")) if v else None
 
 
-def offset(clip, at, first, last):
-    """Clip seconds minus game seconds: of the offsets that put a shot's start on a cut of the picture and the stretch's end where
-    the recording was stopped (at once, or 1.2 s and a call after the film), the one that puts the most starts on cuts (0.08 s
+def offset(clip, at):
+    """Clip seconds minus game seconds: of the offsets that put a shot's start on a cut of the picture and the film's end 1.2 s
+    and a call before the recording's, the one that puts the most starts on cuts (0.08 s
     either way); None under two."""
-    keys = [str(i) for i in range(first, last + 2) if str(i) in at]
+    keys = [k for k in at if k != "end"]
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", subprocess.run([FFMPEG, "-i", str(clip)], capture_output=True, text=True, errors="replace").stderr)
     if not keys or not m:
         return None
     long = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
-    end, tail = (at[str(last + 1)], 0) if str(last + 1) in at else (at["end"], 1.35)
     for score in (0.2, 0.1):  # a cut from one dark shot to the next scores low
         cs = cuts(clip, score)
-        fits = [o for o in {c - at[k] for c in cs for k in keys} if at[keys[0]] + o > -0.1 and abs(long - end - o - tail) < 0.4]
+        fits = [o for o in {c - at[k] for c in cs for k in keys} if at[keys[0]] + o > -0.1 and abs(long - at["end"] - o - 1.35) < 0.4]
         n = {o: sum(any(abs(c - o - at[k]) <= 0.08 for c in cs) for k in keys) for o in fits}
         best = max(fits, key=lambda o: (n[o], -o), default=None)
         if best is not None and n[best] > 1:
@@ -141,16 +139,16 @@ def offset(clip, at, first, last):
     return None
 
 
-def frames(clip, got, first, last):
-    """Shots first..last as pictures of their first, middle and last tenth, placed by the clip's own cuts; and (clip, start, end)
-    of that stretch in the clip."""
+def frames(clip, got):
+    """The shots as pictures of their first, middle and last tenth, placed by the clip's own cuts; and (clip, start, end) of the
+    film in the clip."""
     at = {k: t for k, t in got["at"]}
-    off = offset(clip, at, first, last)
+    off = offset(clip, at)
     if off is None:
         print("   the clip's cuts do not match the shots:", clip)
         return [], None
     font, out = ImageFont.load_default(20), []
-    for i in range(first, last + 1):
+    for i in range(1, len(got["list"]) + 1):
         a, b = at.get(str(i)), at.get(str(i + 1), at.get("end"))
         if a is None or b is None:
             continue
@@ -162,7 +160,7 @@ def frames(clip, got, first, last):
                 start = got["list"][i - 1][1]
                 ImageDraw.Draw(im).text((8, 4), f"{i} {got['list'][i - 1][0]} {start + got['list'][i - 1][2] * u:.1f}s", fill=(255, 240, 60), font=font, stroke_width=2, stroke_fill=(0, 0, 0))
                 out.append(im)
-    return out, (clip, max(0, at[str(first)] + off - (0.4 if first == 1 else 0)), at.get(str(last + 1), at.get("end", 0) + 1.2) + off)
+    return out, (clip, max(0, at["1"] + off - 0.4), at["end"] + 1.2 + off)
 
 
 def join(parts, out):
@@ -217,9 +215,9 @@ def main():
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
     report = {"device": DEV[0]}
 
-    def keep(case, label, clip, part="-0"):
+    def keep(case, label, clip):
         if clip:
-            to = OUT / f"{case}{part}_{label}.mp4"
+            to = OUT / f"{case}-0_{label}.mp4"
             shutil.copyfile(clip, to)
             return to
         print("   no video")
@@ -244,49 +242,23 @@ def main():
             section(how[0])
             report[name + " before"] = client(STATE)
             cells, spans = [], []
-            if case in ("whole", "calm"):
-                film(True)
-                a = watch(landing(1, *how), stop=SECOND)
-                clip = keep(case, label, film(False), "-1")
-                abort()
-                if clip and a:
-                    more, span = frames(clip, a, 1, SECOND - 1)
-                    cells, spans = cells + more, spans + [span]
-                if a and not fight:  # the game never plays a fight twice running
-                    how = (how[0], {"dive": 1, "fingers": 2, "charge": 3}[a["list"][7][0]], ring)
-                section(how[0])  # the way home put the hub's sky back
-                watch(landing(1, *how), stop=ARM)  # the second half: the same landing again
-                film(True)
-                c = watch(press=ring == "press")
-                report[name + " pick"] = client("task.wait(1.2) " + STATE)
-                clip = keep(case, label, film(False), "-2")
-                if a and c and str(SECOND) in dict(c["at"]):
-                    shift = dict(c["at"])[str(SECOND)] - dict(a["at"])[str(SECOND)]
-                    got = {**c, "at": [(k, t + shift) for k, t in a["at"] if k != str(SECOND)] + [x for x in c["at"] if x[0] == "end" or int(x[0]) >= SECOND]}
-                    got["frames"] += a["frames"]
-                    got["worst_ms"] = max(a["worst_ms"], c["worst_ms"])
-                    report[name] = {**got, "total": table(got)}
-                    if clip:
-                        more, span = frames(clip, got, SECOND, len(got["list"]))
-                        cells, spans = cells + more, spans + [span]
+            film(True)
+            if case == "skip":
+                watch(landing(2, *how), stop=1)
+                time.sleep(2)  # a click in the film's first second does not count
+                # in the picture on every device; 640, 300 lay on a phone's lower black bar, where RevealUI's button does not reach
+                studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+                got = watch(cap=20)
+                got = got and {**got, "at": [("1", got["at"][0][1]), got["at"][-1]]}
             else:
-                film(True)
-                if case == "skip":
-                    watch(landing(5, *how), stop=1)
-                    time.sleep(2)  # a click in the film's first second does not count
-                    # in the picture on every device; 640, 300 lay on a phone's lower black bar, where RevealUI's button does not reach
-                    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
-                    got = watch(cap=20)
-                    got = got and {**got, "at": [("1", got["at"][0][1]), got["at"][-1]]}
-                else:
-                    got = watch(landing(5, *how), press=ring == "press")
-                report[name + " pick"] = client("task.wait(1.2) " + STATE)
-                clip = keep(case, label, film(False))
-                if got:
-                    report[name] = {**got, "total": table(got)}
-                    if clip:
-                        cells, span = frames(clip, got, 1, len(got["list"]))
-                        spans = [span]
+                got = watch(landing(5 if case == "short" else 1, *how), press=ring == "press")
+            report[name + " pick"] = client("task.wait(1.2) " + STATE)
+            clip = keep(case, label, film(False))
+            if got:
+                report[name] = {**got, "total": table(got)}
+                if clip:
+                    cells, span = frames(clip, got)
+                    spans = [span]
             print("   the pick:", report.get(name + " pick"))
             abort()
             report[name + " after"] = client(STATE)

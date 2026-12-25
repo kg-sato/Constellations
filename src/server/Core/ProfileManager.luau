@@ -52,10 +52,10 @@ local SNAPSHOT_KEYS = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
 	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
-	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
+	"FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
-	"Snowflakes", "FrostGift", "FrostBought", "GodLuck",
+	"Snowflakes", "FrostGift", "FrostBought", "GodLuck", "FrostSeen",
 	"Offline", -- not a save field: what the time away pays (OfflineServer.Offer)
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
@@ -66,7 +66,7 @@ end
 -- Attributes that mirror the save field of the same name (CONTRACTS 5).
 local DATA_ATTRIBUTES = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
-	"OverdriveCharge", "OverdriveRemaining", "PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "FtueStep",
+	"PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "SeenZone", "FtueStep",
 	"GodLuck", -- every client sees the potion's glow on its drinker
 }
 
@@ -75,8 +75,8 @@ local DATA_ATTRIBUTES = {
 local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
-	OverdriveCharge = 0, OverdriveRemaining = 0, EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
-	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
+	EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
+	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
 	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false, GodLuck = 0,
 }
 
@@ -258,7 +258,8 @@ local function sanitize(data: any): number
 	data.MaxPedestals = math.clamp(math.floor(data.MaxPedestals), T.MaxPedestals, MAX_PEDESTALS)
 	data.BagCapacity = math.max(math.floor(data.BagCapacity), T.BagCapacity)
 	data.BestZone = math.clamp(math.floor(data.BestZone), 0, #ZonesConfig.List)
-	data.OverdriveCharge = math.min(data.OverdriveCharge, EventsConfig.Overdrive.Max)
+	data.SeenZone = math.clamp(math.floor(data.SeenZone), data.BestZone, #ZonesConfig.List)
+	data.OverdriveCharge, data.OverdriveRemaining = nil, nil -- the charge of saves from before 2026-12-24
 	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
 	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
@@ -689,6 +690,7 @@ function ProfileManager.SyncAttributes(player: Player)
 	table.sort(off)
 	player:SetAttribute("Workshop", table.concat({ w.WingSize, w.TopSpeed, w.Glide }, ","))
 	player:SetAttribute("WorkshopFxOff", table.concat(off, ","))
+	player:SetAttribute("SnowTrail", data.Trails.Snow == true) -- Frostfall's snow off the wings (Flight/WorkshopFx)
 	ProfileManager.RecomputeLuck(player)
 end
 
@@ -741,7 +743,6 @@ function ProfileManager.RecomputeLuck(player: Player): number
 	local pet = equippedPet(data)
 	local luck = LuckMath.EffectiveLuck({
 		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod).Luck else 0,
-		overdriveLuck = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.LuckAdd else 0,
 		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
 		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
 		passLuck = (tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0)

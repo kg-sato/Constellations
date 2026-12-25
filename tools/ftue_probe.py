@@ -1,7 +1,7 @@
 """Coordinator only (starts and stops Play; Studio Play starts from a new save). Walk the first-time tutorial on one device
-shape and probe the HUD at each coach step: walk to the pad, first flight and pet, pet on Pedestal 1, first wing upgrade,
-Overdrive full, Overdrive on. Drives real actions plus the Studio-only seams (QAOpenScreen / QAPetSelect "*" /
-QAPetAction / QAPress, TestWing, TestReceipt). Captures and report.json in qa/state_probes/ftue.
+shape and probe the HUD at each coach step: walk to the pad, first flight and pet, pet on Pedestal 1, first wing upgrade.
+Drives real actions plus the Studio-only seams (QAOpenScreen / QAPetSelect "*" /
+QAPetAction / QAPress, TestWing). Captures and report.json in qa/state_probes/ftue.
     python tools/ftue_probe.py [device label]   (a label from tools/ui_sweep.py DEVICES, default phone_20x9)"""
 import sys, time, os, json, pathlib, re
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -15,10 +15,6 @@ M1 = (pathlib.Path(__file__).resolve().parent / "gates" / "m1_start.luau").read_
 COACH = LP + ("local c = p.PlayerGui:FindFirstChild('Coach', true) local t = c and c:FindFirstChildWhichIsA('TextLabel', true) "
               "return tostring(p:GetAttribute('FtueStep')) .. ' | ' .. (if c and c.Visible and t then t.Text else '-')")
 rep = {}
-
-
-def cli(code):
-    return (studio.run(LP + code, "Client").strip().splitlines() or [""])[-1]
 
 
 def shot(name):
@@ -70,19 +66,11 @@ try:
     wait_step(4)
     time.sleep(2)
     shot("4_upgrade")
-    # step 4 -> 5: wing tier 2 (the server then marks the tutorial done and grants Overdrive charge)
+    # step 4 -> 5: wing tier 2 (the server then marks the tutorial done and gives 5 minutes of 2x Luck)
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestWing', '2:300') return 1", "Server")
     wait_step(5)
     time.sleep(2)
-    shot("5_charging")
-    studio.run("game:GetService('ServerStorage'):SetAttribute('TestReceipt', 'InstantOverdrive:ftue" + str(int(time.time())) + "') return 1", "Server")
-    time.sleep(3)
-    shot("5_overdrive_ready")
-    od = cli("local b = p.PlayerGui:FindFirstChild('Overdrive', true) return b and b:IsA('GuiButton') and (string.gsub(b:GetFullName(), '^.-PlayerGui%.', '')) or 'none'")
-    cli(f"p:SetAttribute('QAPress', '') p:SetAttribute('QAPress', '{od}') return 1")
-    wait_step(6)
-    time.sleep(2)
-    shot("6_done")
+    shot("5_done")
     studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
 finally:
     (OUT / f"report_{LABEL}.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")

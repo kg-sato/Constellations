@@ -36,7 +36,6 @@ Tick what you want to keep. Everything below already works in the game, but noth
 ## Do not make these yet
 
 - **Auto-Launch & Fast Return (149, pass).** Its card is in the Shop, but the game does nothing with it yet. Nobody should be able to pay for it before it works.
-- **Instant 100% Overdrive (29, product).** Switched off since the dash fills by golden rings.
 - **Everything with luck in it:** Lucky Wings, VIP, Always Save All 3, Save All 3, the luck potion and the Sky Event. Roblox says that whoever sells luck must show the true chances of every pet before the purchase. Our page with the chances was taken out on Day 18, so it has to come back first. The Release, Starter, Explorer and 2x bundles, the cash packs, Party Boost, Sky Magnet and the boosts without luck do not need it.
 - **VIP's "gold chat tag"** is in its text, but the game does not show one yet. Leave those words out on the site, or have it built first.
 

@@ -100,6 +100,8 @@ type Data = {
 	jaw: number, -- + opens
 	tailY: number,
 	tailP: number, -- + lifts
+	tailR: number, -- rolls the whole tail to one side (+ the pet's left)
+	tailC: number, -- each piece after its root, + uncurls it
 	wingR: number, -- + raises (mirrored by side)
 	wingP: number,
 	fold: number, -- 0..1: the wings laid back along the body (the Angel Capybara)
@@ -124,6 +126,7 @@ type Style = {
 	trick: string,
 	dur: number,
 	burstAt: number,
+	aims: string?, -- a Motion whose parts the trick turns by itself: their idle swing fades out for it
 	idle: (Data, number, number) -> CFrame, -- (handle, clock, amplitude 0..1) -> body offset
 	play: (Data, number) -> CFrame, -- (handle, progress 0..1) -> body offset
 	aura: { Layer },
@@ -1394,7 +1397,7 @@ S.AngelCapybara = { -- a slow, sleepy hover, its ears wiggle; trick: it leans ba
 	},
 }
 
--- 2026-12-24: the pet of Frostfall (docs/FROSTFALL.md) ----------------------------------------------------------------
+-- 2026-12-24: the pets of Frostfall (docs/FROSTFALL.md) ---------------------------------------------------------------
 
 S.FrostMammoth = { -- heavy and a bit clumsy: it tips from side to side, slow ear flaps; trick: its trunk showers its own head with snow, and that makes it sneeze
 	tier = 8,
@@ -1438,6 +1441,52 @@ S.FrostMammoth = { -- heavy and a bit clumsy: it tips from side to side, slow ea
 		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 9, life = NR(1.2, 1.8), size = 0.36, speed = NR(7, 11), spread = Vector2.new(22, 22), drag = 1.5, accel = V(0, -4, 0), at = "trunk", color = cs(WHITE, rgb(214, 232, 255)) },
 		{ tex = "vfx_smoke_fb", alt = "vfx_glow", book = "once", amount = 4, life = NR(0.45, 0.7), size = 0.8, grow = 1.6, speed = NR(6, 10), spread = Vector2.new(12, 12), drag = 5, at = "trunk", color = cs(WHITE, rgb(214, 232, 255)), light = 0.2, late = 1.72 },
 		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 10, life = NR(0.6, 1.1), size = 0.3, speed = NR(8, 13), spread = Vector2.new(20, 20), drag = 4, accel = V(0, -2, 0), at = "trunk", color = cs(WHITE, rgb(196, 224, 255)), late = 1.72 },
+	},
+}
+
+S.SnowLeopard = { -- its long heavy tail curls and uncurls, an ear flicks; trick: it hops round, wraps itself in its tail and naps with its cheek on it
+	tier = 7,
+	trick = "tail nap",
+	dur = 4.5,
+	burstAt = 0.6 / 4.5, -- it lands; it springs up again 2.75 s later
+	aims = "swish",
+	idle = function(h: Data, t: number, a: number): CFrame
+		if not h.trickT then
+			showHidden(h.model, LIDS, 0)
+		end
+		h.tailC += (0.08 + 0.12 * math.sin(t * 0.9)) * a -- never curled further than it is built: the tip stays clear of the wing
+		h.headY += 0.12 * math.sin(t * 0.5 + 1) * a
+		h.earR += 0.5 * pulse(t, 3.7, 0.22) * a
+		return CFrame.new(0, h.h * 0.01 * math.sin(t * 1.5) * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local v = u * 4.5
+		local hop = arc(seg(v, 0.1, 0.6)) + arc(seg(v, 3.35, 3.85))
+		local turn = smooth(seg(v, 0.1, 0.6)) * (1 - smooth(seg(v, 3.35, 3.85))) -- its body turns aside under a head that stays
+		local wrap = smooth(seg(v, 0.3, 1)) * (1 - smooth(seg(v, 3.25, 3.6)))
+		local rest = smooth(seg(v, 0.6, 1.1)) * (1 - smooth(seg(v, 3.15, 3.4)))
+		local shake = bell(seg(v, 3.8, 4.5)) * math.sin(v * 24)
+		showHidden(h.model, LIDS, if v > 1.15 and v < 3.15 then 1 else 0)
+		h.tailR += 1.25 * wrap
+		h.tailY -= 0.86 * wrap
+		h.tailC += 0.2 * wrap + 0.05 * rest * math.sin(v * 3)
+		h.headY += 1.02 * turn
+		h.headP += (0.03 * math.sin(v * 3) - 0.14) * rest
+		h.headR += 0.2 * rest + 0.14 * shake
+		h.earR += 0.5 * bell(seg(v, 2.1, 2.35)) + 0.3 * shake
+		h.wingR += 0.85 * wrap + 0.3 * hop -- up and back, out of the tail's way
+		h.wingP += 0.55 * wrap
+		return CFrame.new(0, h.h * (0.18 * hop - 0.05 * rest), 0) * CFrame.Angles(0, -0.98 * turn, 0.05 * shake)
+	end,
+	aura = {
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.3, life = NR(1.8, 2.6), size = 0.28, speed = NR(0.1, 0.3), accel = V(0, -0.35, 0), spin = NR(-40, 40), color = cs(WHITE, rgb(208, 200, 255)) },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.3, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(170, 156, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_smoke_fb", alt = "vfx_glow", book = "once", amount = 4, life = NR(0.5, 0.8), size = 0.8, grow = 1.5, speed = NR(3, 5), spread = Vector2.new(80, 80), drag = 4, at = "feet", color = cs(WHITE, rgb(226, 224, 255)), light = 0.2 },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 8, life = NR(0.7, 1.1), size = 0.32, speed = NR(4, 7), spread = Vector2.new(70, 70), drag = 3, accel = V(0, -4, 0), at = "feet", color = cs(WHITE, rgb(214, 210, 255)) },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 12, life = NR(0.9, 1.4), size = 0.34, speed = NR(5, 9), drag = 3, accel = V(0, -4, 0), color = cs(WHITE, rgb(214, 210, 255)), late = 2.75 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 6, life = NR(0.6, 1), size = 0.34, speed = NR(3, 6), drag = 3, color = cs(WHITE, rgb(170, 156, 255)), late = 2.75 },
 	},
 }
 
@@ -1642,7 +1691,7 @@ end
 
 local function clear(h: Data)
 	h.headP, h.headY, h.headR, h.jaw = 0, 0, 0, 0
-	h.tailY, h.tailP, h.wingR, h.wingP, h.fold, h.bird = 0, 0, 0, 0, 0, nil
+	h.tailY, h.tailP, h.tailR, h.tailC, h.wingR, h.wingP, h.fold, h.bird = 0, 0, 0, 0, 0, 0, 0, nil
 	h.earR, h.earP, h.legsP, h.armP, h.armAlt = 0, 0, 0, 0, 0
 	h.spin, h.limb, h.thrust, h.maneP, h.maneR, h.trunkP, h.trunkC = 0, 0, 0, 0, 0, 0, 0
 end
@@ -1806,6 +1855,8 @@ function PetStyles.Attach(model: Model, speciesId: string, kind: string, scale: 
 		jaw = 0,
 		tailY = 0,
 		tailP = 0,
+		tailR = 0,
+		tailC = 0,
 		wingR = 0,
 		wingP = 0,
 		fold = 0,
@@ -1861,11 +1912,13 @@ end
 
 -- joint roles ------------------------------------------------------------------------------------------------------
 
-local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE, R_BIRD, R_BIRDWING, R_TRUNK, R_CURL = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+local R_HEAD, R_JAW, R_TAIL, R_WING, R_EAR, R_LEGS, R_ARM, R_SPIN, R_LIMB, R_THRUST, R_MANE, R_BIRD, R_BIRDWING, R_TRUNK, R_CURL, R_TAILS = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 local ROLE: { [string]: number } = {
 	Head = R_HEAD,
 	Jaw = R_JAW,
 	Tail = R_TAIL,
+	Tail2 = R_TAILS,
+	Tail3 = R_TAILS,
 	WingL = R_WING,
 	WingR = R_WING,
 	FinL = R_WING,
@@ -1920,8 +1973,12 @@ function PetStyles.Accent(h: Handle, role: number, side: number, k: number): CFr
 			return CFrame.Angles(-h.jaw, 0, 0) -- the Motion "snap" opens the jaw with a negative pitch too
 		end
 	elseif role == R_TAIL then
-		if h.tailY ~= 0 or h.tailP ~= 0 then
-			return CFrame.Angles(-h.tailP, h.tailY, 0)
+		if h.tailY ~= 0 or h.tailP ~= 0 or h.tailR ~= 0 then
+			return CFrame.Angles(-h.tailP, h.tailY, h.tailR)
+		end
+	elseif role == R_TAILS then
+		if h.tailC ~= 0 then
+			return CFrame.Angles(h.tailC, 0, 0)
 		end
 	elseif role == R_WING then
 		if h.fold > 0 then

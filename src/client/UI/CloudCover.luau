@@ -4,7 +4,7 @@
 -- ahead, a wall with a torn edge comes from either side, heaps rush in before it, bump together and settle. While it is closed, for
 -- as long as the place behind it loads, you fly on: heaps come out of a light in the wall, grow and pass, the near ones roll, a
 -- flyer's shadow crosses. Then the wall tears open there and the near heaps race past the edges. ScreenGui "CloudCover"
--- (DisplayOrder 53), over a phone's notch too. Pictures: tools/art/ui_block_clouds.py cover.
+-- (DisplayOrder 54: over a reveal film's bars and card), over a phone's notch too. Pictures: tools/art/ui_block_clouds.py cover.
 --   Set(cover, spin?)   0 clear .. 1 covered, driven every frame by a film's own clock: it closes while cover grows and opens while
 --                       it shrinks; spin (radians) rolls the heaps on
 --   Close(seconds?)     yields until the screen is covered
@@ -103,7 +103,7 @@ local function build(): ScreenGui
 	if have and have.Parent then
 		return have
 	end
-	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "CloudCover", 53)
+	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "CloudCover", 54)
 	g.ScreenInsets, g.Enabled = Enum.ScreenInsets.None, false
 	gui = g
 	table.clear(pieces)
@@ -433,7 +433,7 @@ end
 
 function CloudCover.Look(color: Color3?, under: boolean?)
 	light = color or DAY
-	build().DisplayOrder = if under then 51 else 53
+	build().DisplayOrder = if under then 51 else 54
 end
 
 local function go(goal: number, seconds: number)

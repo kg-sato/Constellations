@@ -1,21 +1,21 @@
-"""Films the Workshop's upgrade films (src/client/Cine/WorkshopFilm.luau) in Play and cuts them into contact sheets with every shot
+"""Films the Workshop's films (src/client/Cine/WorkshopFilm.luau) in Play and cuts them into contact sheets with every shot
 at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save; refuses while Studio is in Play,
 starts and stops it itself.
     python tools/workshop_film.py [case ...] [out=<folder>] [nocut]     (default: every case, qa/workshop_film)
     python tools/workshop_film.py cut [case ...] [out=<folder>]         the sheets of the last run: no Studio, so outside the lock
-  size speed glide          a stat's first level, bought with a real click on the window's UPGRADE: plays whole
-  size_s speed_s glide_s    its next level: the short cut
-  skip                      a whole one with a real click on the picture after a second
-  grow2 grow3               the buy that turns the Workshop Halfway (tier 6, the 18th level) and Maxed (tier 12, the 36th)
-  p_...                     the same on the phone (20:9); p_grow3 through the seam below, as there is only one 36th level
-  calm_size calm_speed calm_glide calm_grow   under Reduced Motion, through the Studio seam QAWorkshopFilm (no buy)
-  look2_speed look3_size_s look3_glide   other looks and wings, through the same seam
+  set1 set2 set3            all three upgrades have come to their next level: the three versions that take turns
+  w_set1 w_set2 w_set3      with the widest wings      t1_set2   with the white ones
+  grow2 grow3 grow4 grow5   and the Workshop comes to its next look: two versions, by turns
+  p_...                     on the phone (20:9)
+  skip                      one with a real click on the picture after a second
+  calm_set calm_grow        under Reduced Motion
   bare                      one without the recorder, for its frame times
+All of them through the Studio seam QAWorkshopFilm at the pad; the buys that bring them are tools/tunnel_shots.py's.
 Prints per case the runner's own line (FilmLog: length and every shot), frame times, the most particles emitted in a second, draw
 calls and triangles, what the film did not give back (light, effects, camera, HUD, music groups, player), and the session's script
-errors; everything goes to <out>/report.json, the window before its first film to <out>/window_<device>.png. A magenta patch in the corner before and after each film ties the clip's clock to the
+errors; everything goes to <out>/report.json. A magenta patch in the corner before and after each film ties the clip's clock to the
 game's; the kept clips are cut to the film."""
-import io, json, os, pathlib, re, shutil, subprocess, sys, time
+import io, json, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
@@ -26,74 +26,39 @@ ARGS = sys.argv[1:]
 OUT = pathlib.Path(next((a[4:] for a in ARGS if a.startswith("out=")), ROOT / "qa" / "workshop_film"))
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
-W, S, G = "WingSize", "TopSpeed", "Glide"
 PC, PHONE = "pc_16x9", "phone_20x9"
-CASES = {  # device, wing tier, what: Buy = a real click on that stat's UPGRADE (Whole = the seam QACineFresh; Raise = levels bought first
-    # without a window), Play = the seam QAWorkshopFilm
-    "t1_size": (PC, 1, {"Buy": W, "Whole": True}),  # white wings: does the light bleach them? First of all: tier 1 may buy few levels
-    "size": (PC, 3, {"Buy": W, "Whole": True}),
-    "speed": (PC, 3, {"Buy": S, "Whole": True}),
-    "glide": (PC, 3, {"Buy": G, "Whole": True}),
-    "size_s": (PC, 3, {"Buy": W}),
-    "speed_s": (PC, 3, {"Buy": S}),
-    "glide_s": (PC, 3, {"Buy": G}),
-    "skip": (PC, 3, {"Buy": W, "Whole": True, "Tap": True}),
-    "p_size": (PHONE, 6, {"Buy": W, "Whole": True}),
-    "p_speed": (PHONE, 6, {"Buy": S, "Whole": True}),
-    "p_glide": (PHONE, 6, {"Buy": G, "Whole": True}),
-    "p_size_s": (PHONE, 6, {"Buy": W}),
-    "p_speed_s": (PHONE, 6, {"Buy": S}),
-    "p_glide_s": (PHONE, 6, {"Buy": G}),
-    "grow2": (PC, 6, {"Raise": (6, 6, 5), "Buy": G}),
-    "look2_speed": (PC, 9, {"Play": {"Stat": S, "Level": 7, "Look": 2}}),
-    "grow3": (PC, 12, {"Raise": (12, 12, 11), "Buy": G}),
-    "look3_size_s": (PC, 12, {"Play": {"Stat": W, "Level": 12, "Look": 3, "Short": True}}),
-    "look3_glide": (PC, 12, {"Play": {"Stat": G, "Level": 12, "Look": 3}}),
-    "calm_size": (PC, 12, {"Play": {"Stat": W, "Level": 1, "Look": 1}, "Calm": True}),
-    "calm_speed": (PC, 12, {"Play": {"Stat": S, "Level": 1, "Look": 1}, "Calm": True}),
-    "calm_glide": (PC, 12, {"Play": {"Stat": G, "Level": 1, "Look": 1}, "Calm": True}),
-    "calm_grow": (PC, 12, {"Play": {"Stat": W, "Level": 6, "Look": 1, "Grow": 2}, "Calm": True}),
-    "p_grow3": (PHONE, 12, {"Play": {"Stat": S, "Level": 12, "Look": 2, "Grow": 3}}),
-    "bare": (PC, 12, {"Play": {"Stat": W, "Level": 12, "Look": 3}, "Bare": True}),
+CASES = {  # device, wing tier (the save's 36 levels count up to it: all three have come to that level), the pen's look, the look it grows into, the version (None = the film's own choice), how
+    "t1_set2": (PC, 1, 1, None, 2, ""),  # white wings: does the light bleach them?
+    "set1": (PC, 2, 1, None, 1, ""),
+    "grow2": (PC, 3, 1, 2, None, ""),
+    "calm_set": (PC, 4, 2, None, 2, "Calm"),
+    "set2": (PC, 5, 2, None, 2, ""),
+    "skip": (PC, 5, 2, None, 3, "Tap"),
+    "grow3": (PC, 6, 2, 3, None, ""),
+    "p_grow3": (PHONE, 6, 2, 3, None, ""),
+    "p_set1": (PHONE, 7, 3, None, 1, ""),
+    "p_set2": (PHONE, 7, 3, None, 2, ""),
+    "p_set3": (PHONE, 7, 3, None, 3, ""),
+    "set3": (PC, 8, 3, None, 3, ""),
+    "grow4": (PC, 9, 3, 4, None, ""),
+    "w_set1": (PC, 12, 5, None, 1, ""),
+    "w_set2": (PC, 12, 5, None, 2, ""),
+    "w_set3": (PC, 12, 5, None, 3, ""),
+    "grow5": (PC, 12, 4, 5, None, ""),
+    "bare": (PC, 12, 5, None, 1, "Bare"),
+    "calm_grow": (PC, 12, 4, 5, None, "Calm"),
+    "p_grow5": (PHONE, 12, 4, 5, 1, ""),
 }
 WANT = [a for a in ARGS if a in CASES] or list(CASES)
-SAVE = {"WingPower": 4e8, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 0, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
-KINDS = (W, S, G)
+SAVE = {"WingPower": 4e8, "WingTier": 3, "EquippedWingTier": 3, "Workshop": {"WingSize": 12, "TopSpeed": 12, "Glide": 12}, "Stardust": 0, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
 
 READY = """if p:GetAttribute('DataLoaded') == true and p:GetAttribute('ActiveState') == 'Hub' and p:GetAttribute('IntroPending') ~= true and not p.PlayerGui:FindFirstChild('LoadingScreen')
 	and (tonumber(p:GetAttribute('AssignedPlotIndex')) or 0) > 0 then return 'ready' end return 'not yet'"""
-# in front of the own Workshop's pad, facing it (offer_probe's spot), and the window opened by a real E there
+# in front of the own Workshop's pad, facing it (offer_probe's spot)
 SPOT = """local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig) local TR, i = WC.Train, tonumber(p:GetAttribute('AssignedPlotIndex'))
 local rig = workspace.Plots['Plot_' .. i].TrainRig.TrainPad:GetPivot().Position
 local a = WC.PlotCFrame(i) * CFrame.new(WC.PlotCFrame(i):PointToObjectSpace(rig) + Vector3.new(0, 3.4, -2.4))
 return string.format('SPOT %.2f %.2f %.2f %.2f %.2f %.2f %.2f', a.X, a.Y, a.Z, rig.X, rig.Z, TR.Rig.Z, WC.PlotCFrame(i):PointToObjectSpace(rig).Z)"""
-# the levels bought one after another without the window
-RAISE = """local want, stats = { %d, %d, %d }, { 'WingSize', 'TopSpeed', 'Glide' }
-local r, t = game:GetService('ReplicatedStorage').Remotes.HubAction, os.clock()
-while os.clock() - t < 45 do
-	local lv, next = string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ','), nil
-	for k, n in want do if not next and (tonumber(lv[k]) or 0) < n then next = k end end
-	if not next then break end
-	r:FireServer('WorkshopBuy', { Stat = stats[next] })
-	task.wait(0.3)
-end
-return 'LEVELS ' .. tostring(p:GetAttribute('Workshop'))"""
-# a card's UPGRADE once it stands still and no film has played for 0.6 s, as a path under PlayerGui
-BUTTON = """local t, last, since = os.clock(), nil, nil
-while os.clock() - t < 12 do
-	local scr = p.PlayerGui:FindFirstChild('Screens')
-	local c = scr and scr:FindFirstChild('Card%s', true)
-	local b = c and c:FindFirstChild('Upgrade', true)
-	if b and b.AbsoluteSize.X > 4 and p:GetAttribute('FilmName') == nil and p:GetAttribute('UIModalOpen') == true and last and (b.AbsolutePosition - last).Magnitude < 0.5 then
-		since = since or os.clock()
-		if os.clock() - since > 0.6 then return 'PATH ' .. string.match(b:GetFullName(), 'PlayerGui%%.(.*)') .. ' ' .. p.Name end
-	else
-		since = nil
-	end
-	last = b and b.AbsolutePosition
-	task.wait(0.1)
-end
-return 'PATH none ' .. p.Name"""
 # in the background: a magenta patch, the film's shots on the client's clock, frame times, draw calls; the patch again 1.2 s after it
 WATCH = """p:SetAttribute('QAWatch', nil) p:SetAttribute('FilmLog', nil)
 task.spawn(function()
@@ -202,37 +167,11 @@ def mouse(**kw):
     return studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", **kw}, {"action": "wait", "wait_time_ms": 120}, {"action": "mouseButtonClick", "mouse_button": "left", **kw}]})
 
 
-def shot(name):
-    os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
-    studio.call("screen_capture", {"capture_id": name, "datamodel_type": "Client"})
-
-
 def at_pad():
     s = [float(x) for x in client(SPOT).split()[1:]]
     studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.lookAt(Vector3.new({s[0]}, {s[1]}, {s[2]}), Vector3.new({s[3]}, {s[1]}, {s[4]}))) return 1", "Server")
     time.sleep(1.2)
     return s
-
-
-def window():
-    """the Workshop's window, opened by a real E at the pad when it is not open"""
-    if client("return tostring(p:GetAttribute('UIModalOpen'))").endswith("true"):
-        return "already open"
-    at_pad()
-    studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}]})
-    time.sleep(1.5)
-    if client("return tostring(p:GetAttribute('UIModalOpen'))").endswith("true"):
-        return "E at the pad"
-    attr("QAOpenScreen", "''")
-    attr("QAOpenScreen", "'Workshop'")
-    time.sleep(1.5)
-    return "seam QAOpenScreen (the key press did not open it)"
-
-
-def shut():
-    attr("QAOpenScreen", "'Workshop'")
-    attr("QAOpenScreen", "''")
-    time.sleep(0.8)
 
 
 def differ(a, b):
@@ -259,64 +198,39 @@ def main():
         print("at the pad", at_pad(), flush=True)
         report["hub before"] = grab("STATE", client(STATE))
         for name in WANT:
-            d, t, how = CASES[name]
+            d, t, look, grow, way, how = CASES[name]
             rec, t0 = {}, time.time()
             if d != dev:
-                shut()
                 print("device", ui_sweep.set_device(*label[d][1:], "Client").strip()[-14:])
                 dev = d
                 time.sleep(1.5)
             if t != tier:
-                shut()
                 studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{t}:400000000') return 1", "Server")
                 tier = t
                 time.sleep(2)
-            if how.get("Raise"):
-                shut()
-                print("  ", client(RAISE % how["Raise"]))
-                time.sleep(1)
-            if (how.get("Calm") is True) != calm:
+            if (how == "Calm") != calm:
                 calm = not calm
-                shut()
                 client(REDUCED % ("true" if calm else "false"))
-            attr("QACineFresh", "true" if how.get("Whole") else "nil")
-            if how.get("Buy"):
-                rec["window"] = window()
-                if name in ("size", "p_size"):  # the window itself, its cards landed
-                    time.sleep(1.5)
-                    shot(f"window_{d}")
-                path, who = client(BUTTON % how["Buy"])[5:].rsplit(" ", 1)
-            else:
-                shut()
-                at_pad()
+            at_pad()
             before = grab("STATE", client(STATE))
-            if not how.get("Bare"):
+            if how != "Bare":
                 review_play.front()
                 film(True)
             client(WATCH)
             time.sleep(0.4)
-            if how.get("Buy"):
-                mouse(instance_path=f"game.Players.{who}.PlayerGui.{path}")
-                time.sleep(1)
-                if client("return tostring(p:GetAttribute('FilmName'))").endswith("nil"):  # a click can miss under device emulation
-                    time.sleep(1)
-                    if client("return tostring(p:GetAttribute('FilmName'))").endswith("nil"):
-                        rec["press"] = "the real click did not start it: pressed through the seam QAPress"
-                        client(f"p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', '{path}') return 1")
-            else:
-                attr("QAWorkshopFilm", "nil")
-                attr("QAWorkshopFilm", studio.lstr(json.dumps(how["Play"])))
-            for _ in range(4 if how.get("Tap") else 0):
+            attr("QAFilmWay", way or "nil")
+            attr("QAWorkshopFilm", "nil")
+            attr("QAWorkshopFilm", studio.lstr(json.dumps({"Levels": {"WingSize": t, "TopSpeed": t, "Glide": t}, "Look": look, "Grow": grow})))
+            for _ in range(4 if how == "Tap" else 0):
                 time.sleep(0.6)
-                if client("return tostring(p:GetAttribute('FilmName'))").endswith("nil"):
-                    break  # the window is back: a click would land on it
-                mouse(x=700, y=420)
+                if not client("return tostring(p:GetAttribute('FilmName'))").endswith("nil"):
+                    mouse(x=700, y=420)
             for _ in range(40):
                 raw = client("return 'WATCH ' .. tostring(p:GetAttribute('QAWatch'))")
                 if "{" in raw:
                     break
                 time.sleep(1)
-            clip = None if how.get("Bare") else film(False)
+            clip = None if how == "Bare" else film(False)
             rec["watch"] = grab("WATCH", raw)
             after = grab("STATE", client(STATE))
             rec["left"] = differ(before, after)
@@ -326,16 +240,16 @@ def main():
             report[name] = rec
             away = ", ".join(f"shot {k} {100 * b / a:.0f} %" for k, (a, b) in sorted((w.get("away") or {}).items(), key=lambda x: float(x[0])) if b)
             print(f"{name}: {w.get('log')}\n   mean {w.get('mean', 0):.1f} ms, p95 {w.get('p95', 0):.1f}, worst {w.get('worst', 0):.1f} over {w.get('frames')} frames | fx peak {w.get('fx')} a second | "
-                  f"draws {w.get('draws0')} -> {w.get('draws')}, tris {w.get('tris')}, parts {w.get('parts')}, emitters {w.get('emitters')} | {rec.get('window', '')} {rec.get('press', '')} | {time.time() - t0:.0f} s\n"
+                  f"draws {w.get('draws0')} -> {w.get('draws')}, tris {w.get('tris')}, parts {w.get('parts')}, emitters {w.get('emitters')} | {time.time() - t0:.0f} s\n"
                   f"   his head outside the picture: {away or 'never'}\n   not as before: {json.dumps(rec['left'])}", flush=True)
             if not w.get("began"):
                 print("   it did not play; console:", errors()[-6:], flush=True)
                 if name == WANT[0]:
                     break  # nothing will: give Studio back
-        shut()
+        attr("QAFilmWay", "nil")
         time.sleep(2)
         report["hub after"] = grab("STATE", client(STATE))
-        print("the hub with the window shut, not as before:", json.dumps(differ(report["hub before"], report["hub after"])))
+        print("the hub after all of them, not as before:", json.dumps(differ(report["hub before"], report["hub after"])))
         report["errors"] = errors()
         print("errors", len(report["errors"]))
         for x in report["errors"][-14:]:

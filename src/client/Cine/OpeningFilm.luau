@@ -764,6 +764,10 @@ function OpeningFilm.Tour(o)
 	local function side(x, y, z)
 		return V(x * s, y, z)
 	end
+	local one, other = if s < 0 then gift else shop, if s < 0 then shop else gift -- the stand on his pen's side, and the one across
+	local function by(stand, x, y, z) -- at a stand, x outward from the pad
+		return V(stand.X + x * math.sign(stand.X), y, stand.Z + z)
+	end
 	local function P(x, y, z) -- in the pen's frame, y from the ground's zero
 		local p = pen * V(x, 0, z)
 		return V(p.X, y, p.Z)
@@ -778,10 +782,10 @@ function OpeningFilm.Tour(o)
 		return P(x, y + 0.35 * up, z - 0.4 * up)
 	end
 	local keys = { -- second, where the lens is, what it looks at. Checked against the built hub for all eight pens
-		{ 0, behind, him }, { 0.45, side(12, 18, -32), side(30, 8, -80) }, { 1.25, side(28, 6.2, -66), side(41, 8, -91) }, { 2.15, side(36, 7.6, -69), side(43, 8.4, -92) },
+		{ 0, behind, him }, { 0.45, side(12, 18, -32), side(30, 8, -80) }, { 1.25, by(one, -14, 6.2, 21), by(one, -1, 8, -4) }, { 2.15, by(one, -6, 7.6, 18), by(one, 1, 8.4, -5) },
 		{ 3, P(5, 7, -39.5), P(0, 2.5, -24) }, { 3.7, B(3.6, 5.2, -26.5), P(0, 2.8 + 0.6 * up, -11) }, { 4.35, B(2.4, 5, -20.5), P(0, 3 + 1.2 * up, -5) }, { 5, B(0.5, 5.6, -17.5), P(0, 3 + 0.6 * up, -4) }, -- behind the pets
 		{ 5.9, if near then V(0, 17, -12) else side(6, 16, -40), if near then side(-60, 4, 0) else side(-50, 4, 0) },
-		{ 6.6, side(-29, 6, -67), side(-41, 7.6, -91) }, { 7.45, side(-36, 7.4, -70), side(-43, 9, -92) },
+		{ 6.6, by(other, -13, 6, 20), by(other, -1, 7.6, -4) }, { 7.45, by(other, -6, 7.4, 17), by(other, 1, 9, -5) },
 		{ 8.05, side(-22, 8.5, -33), side(-24, 6.5, -75) }, { LONG, behind, him }, -- over his wings at the start, wide round them at the end
 	}
 	local times, eyes, turns, last = {}, {}, {}, 0

@@ -946,6 +946,10 @@ function Set.HideCopy(self: any, copy: any)
 end
 
 function Set.Mirror(self: any, copy: any, body: CFrame)
+	if self.Env.Row then
+		self:HideCopy(copy)
+		return
+	end
 	copy.off = false
 	local space, inv = self.Env.Space, self.Env.Space:Inverse()
 	local side = body.RightVector
@@ -1087,6 +1091,21 @@ function Kit.Behind(env: any, cam: Vector3, first: Vector3?): CFrame
 		cam = first:Lerp(cam, 0.5)
 	end
 	return CFrame.lookAt(p, p + Vector3.new(p.X - cam.X, 0, p.Z - cam.Z))
+end
+
+-- the row of all his pets (Pets/AllOfThem) follows in the same place: what stands on the horizon behind the one pet turns to a lens
+-- that looks straight down -Z, and no picture of him or of that pet lies in the water any more
+function Kit.Row(env: any)
+	env.Row = true
+	local r, at = env.Rare, CFrame.new(env.Marks.Pet)
+	for name, cf in r and r.behind or {} do
+		if typeof(cf) == "CFrame" then
+			r.behind[name] = at
+		end
+	end
+	if r and r.stage then
+		r.stage = at
+	end
 end
 
 -- the player's head, set space

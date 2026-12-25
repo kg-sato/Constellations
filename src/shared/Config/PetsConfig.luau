@@ -206,8 +206,8 @@ PetsConfig.RevealPlunge = 1.6
 -- (client WakeReveal); "Ground" = Day 9; "Aerial" = Day 3. Wake's beats in seconds after the 0.45 s stall; Rarities'
 -- WakeSeconds is their sum from stamina 0 to the summary for one pet (FlightServer's auto-return follows it).
 PetsConfig.RevealStyle = "Wake"
--- Day 13: PerExtraPet 0, every pet's card shows at once (no look at each extra pet any more)
-PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 }, SecretBlack = 0.8 }
+-- Row, RowPet: two or more pets stand in a row after the film of the first one (Pets/AllOfThem): 4 s and 0.8 s for each pet
+PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, Row = 4, RowPet = 0.8, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 }, SecretBlack = 0.8 }
 
 -- Fly & Save Pets (owner, 2026-12-18): a landing no longer hands its pets out. The server rolls three, shows them as
 -- masked storm clouds (the pet's species, size and rarity tier, no odds or variant) and saves only the ones the player
@@ -215,11 +215,11 @@ PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9,
 -- and saves its pets as before.
 PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
 PetsConfig.RescueOffer = true
--- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film's 38 s before
--- the pick play inside it (2026-12-22: 68, was 58 for 27 s), so the pick itself keeps its 30 s fuse.
+-- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film (18.5 s at most, and
+-- half a second of clouds before it) plays inside it, so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal plays inside it (2026-12-22: 66, was 60: the reveal is a film of up to 49 s; WakeReveal shows the offer 10 s at most).
-PetsConfig.Rescue = { Slots = 3, Seconds = 68, CallBack = 66 }
+-- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it; WakeReveal shows the offer 10 s at most.
+PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 72 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,
@@ -242,8 +242,8 @@ PetsConfig.Footprint = {
 	ScorpioScorpion = 5.7, TaurusBull = 6.3, PolarisBear = 5.21, CapricornSeagoat = 6.3, AriesRam = 6.6, ZenithGiraffe = 4.33,
 	-- the Release Bundle's pet (Exclusives): its spread wings
 	AngelCapybara = 10.29,
-	-- the pet of Frostfall (Exclusives), its spread wings too
-	FrostMammoth = 8.49,
+	-- the pets of Frostfall (Exclusives), their spread wings too
+	FrostMammoth = 8.49, SnowLeopard = 8.66,
 } :: { [string]: number }
 
 -- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x). Side = the longest a pet gets there in studs, Floor =
@@ -392,8 +392,9 @@ PetsConfig.List = {
 -- know them, for the saves, the pens, their pay and the cards. Section only sets that pay.
 PetsConfig.Exclusives = {
 	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Divine", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true },
-	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, once a season
+	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, each once a season
 	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true },
+	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Sacred", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }

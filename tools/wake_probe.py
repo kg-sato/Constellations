@@ -18,11 +18,11 @@ def start(pl, late=0):
     return f"p:SetAttribute('QA_RevealDelay', {late}) " + START % pl
 
 
-def short(late=0):
-    """a later landing with three clouds to pick from: the short film, which a tap skips"""
+def short(late=0, n=5):
+    """a landing with three clouds to pick from: from the 4th on the short film"""
     global RUN
     RUN += 1
-    return start(landing_json(f"wake{RUN}", 5, 50, CLOUDS), late)
+    return start(landing_json(f"wake{RUN}", n, 50, CLOUDS), late)
 
 
 def old(*pets):
@@ -90,10 +90,12 @@ def main():
             time.sleep(2)
         time.sleep(2)
         check("skip in the film", short() + until("film") + "task.wait(1.6) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.5, 2.6))
-        check("skip in the fight", short() + until("film") + "task.wait(5.4) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 5.3, 6.4))
-        for at, where in ((0.2, "closing clouds"), (1.6, "giant"), (4.3, "ring"), (5.6, "blow"), (7.4, "chase"), (9.9, "crash"), (12.4, "silence")):
+        check("skip in the fight", short() + until("film") + "task.wait(3.8) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 3.7, 4.8))
+        check("skip on the second landing", short(n=2) + until("film") + "task.wait(1.6) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.5, 2.6))
+        check("no skip on the first landing", short(n=1) + until("film") + "task.wait(1.6) " + SKIP + "task.wait(2) " + ABORT, "film", lambda m: "skipped" if "skipFilm" in m else None)
+        for at, where in ((0.2, "closing clouds"), (1.6, "giant"), (2.8, "ring"), (4.3, "blow"), (5.2, "fall"), (6.2, "crash"), (7.6, "silence")):
             check(f"stopped in the {where}", short() + f"task.wait({at}) " + ABORT)
-        check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 12.2, 13.6))
+        check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.2, 8.5))
         check("a cloud picked", short() + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) " + result_code(f"wake{RUN}", [2])
               + until("hub", 60) + "task.wait(2) ", "hub")
         check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("hub", 50) + "task.wait(2) ", "hub")
@@ -103,10 +105,10 @@ def main():
         check("replaced in the film", short() + "task.wait(5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         check("replaced in the pick", short() + until("pick") + "task.wait(1) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         setting("FastCutscenes", "true")
-        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 6.3, 8))  # the ring keeps its own time
+        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 4, 5.3))  # the ring keeps its own time
         setting("FastCutscenes", "false")
         setting("ReducedMotion", "true")
-        check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 11.8, 13.2))
+        check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.1, 8.3))
         setting("ReducedMotion", "false")
         con = studio.call("get_console_output", {})
         errs = [x for x in con.splitlines() if re.search(r"error|Stack Begin|attempt to|reveal failed|did not spawn", x, re.I) and "TeamCreate" not in x]

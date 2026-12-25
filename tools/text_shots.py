@@ -127,7 +127,7 @@ def toasts(dev):  # the notices at the top of the screen, sent by the server as 
     with filmed(OUT / f"{dev}_toasts.mp4"):
         for i, rows in enumerate((
                 ("'Error', { Text = 'Not enough cash!' }", "'Info', { Text = 'No pet this time. Fly further to find pets!' }", "'Reward', { Text = 'Rested Bonus: +$12K!' }"),
-                ("'ClosestUpgrade', { Tier = 6 }", "'Salute', { Text = 'Player2 saluted you!' }", "'WorkshopUpgrade', { Stat = 'TopSpeed', Level = 4 }"),
+                ("'ClosestUpgrade', { Tier = 6 }", "'Salute', { Text = 'Player2 saluted you!' }"),
                 ("'RareDrop', { PlayerName = 'Player2', SpeciesId = 'VoidKitsune', Rarity = 'Secret' }", "'RareDrop', { PlayerName = 'Player3', PetName = 'Chrono Tortoise', Rarity = 'Cosmic' }", "'RareDrop', { PlayerName = 'Player4', PetName = 'Zeus Eagle', Rarity = 'Divine' }"))):
             studio.run("for _, d in game.ReplicatedStorage:GetDescendants() do if d.Name == 'Notify' and d:IsA('RemoteEvent') then " + " ".join(f"d:FireAllClients({r})" for r in rows) + " end end return 1", "Server")
             time.sleep(1.2)
@@ -158,8 +158,8 @@ def tips(dev):
         print(dev, "tip", name, r[-80:], flush=True)
 
 
-def cards(dev, v):  # the unlock popups: "section" = the cards of SECTIONS, "pet" = one rescued pet and three at once
-    for name, value, wait in [("QAMilestone", z, 3.6) for z in SECTIONS] if v == "section" else (("QAPet", "'one'", 3.2), ("QAPet", "'three'", 3.2)):
+def cards(dev, v):  # the unlock popups: "section" = the cards of SECTIONS, "pet" = a rescued pet
+    for name, value, wait in [("QAMilestone", z, 3.6) for z in SECTIONS] if v == "section" else (("QAPet", "'one'", 3.2),):
         studio.run(LP + f"p:SetAttribute('{name}', {value}) return 1", "Client")
         time.sleep(wait)
         shot(f"{dev}_{v}_{str(value).strip(chr(39))}")

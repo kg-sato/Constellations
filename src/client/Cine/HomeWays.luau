@@ -4,13 +4,13 @@
 -- all four: the evening and the noon after it, the money, the length, the skip, who the pets are and where they stand in the end.
 --   2 too fast     he comes in flat over the lawn beside the lens, digs his heels in, turf flying, and stops with his nose at the glass
 --   3 express      a small fat cloud trots in with him on its back, shakes itself like a wet dog and trots off past the lens: there he
---                  sits among his pets
+--                  sits among the pets he saved
 --   4 there he is  between blades of grass: a winged shadow on the lawn, the pets run together round it and look up, he drops into the
 --                  middle and goes down under them, his face at the bottom of the heap
--- HomeWays[n](c) -> { Shots, Cues, Him = fn(t) -> CFrame, Body = fn(rig, t, x), Pets = fn(pets, t, left), Step = fn(film, t, x), Done = fn(pets), Most = n? }
+-- HomeWays[n](c) -> { Shots, Cues, Him = fn(t) -> CFrame, Body = fn(rig, t, x), Pets = fn(pets, t, left), Step = fn(film, t, x), Done = fn(pets) }
 --   t = scene second, x = since K, when he stops, sits or lands; Him = his HumanoidRootPart; left = pets still to be built
 --   c: K, L (the end), home (where he stands in the end, facing the pad), stand (its height over the grass), sx, h(x, y, z) (a place seen from
---      there: + x his pen's side, + z away from the pad), Behind Ahead (the player's own camera), pvc, land(p) runOut() (the pets), smooth out
+--      there: + x his pen's side, + z away from the pad), Behind Ahead (the player's own camera), pvc, land(p) (a pet), smooth out
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
@@ -122,7 +122,7 @@ HomeWays[2] = function(c)
 	local X = h(1, 0, 0) - h(0, 0, 0) -- his way, toward his pen
 	local DIG, SKID = 0.66, 26 -- his heels go down; studs until he stands
 	local FAST = 2 * SKID / (K - DIG)
-	local film, sprayAt, ran, foot = nil, 0, false, 1
+	local film, sprayAt, foot = nil, 0, 1
 	local mix = {}
 
 	local function along(t)
@@ -210,7 +210,6 @@ HomeWays[2] = function(c)
 	sfx(cues, K - 0.06, "Hush", { For = 0.42, To = 0.05 }) -- eye to eye
 	sfx(cues, K - 0.02, "TimingTick", { Volume = 0.6, Pitch = 1.3 })
 	sfx(cues, K + 0.2, "SighOut")
-	sfx(cues, K + 0.5, "CrowdPets", { Volume = 0.6 })
 
 	return {
 		Cues = cues,
@@ -240,18 +239,14 @@ HomeWays[2] = function(c)
 				BodyPose.Ground(rig)
 			end
 		end,
-		Pets = function(pets, t, left)
-			if not ran and t >= K + 0.1 and left == 0 then
-				ran = true
-				c.runOut()
-			end
-			for _, p in pets do -- the new one gets there after him, when the lens is out of its way
-				if p.new and not p.down and p.model.Parent then
+		Pets = function(pets, t)
+			for _, p in pets do -- they get there after him, when the lens is out of their way
+				if not p.down and p.model.Parent then
 					local u = smooth((t - K - 0.74 - 0.1 * p.i) / 0.4)
 					if u >= 1 then
 						c.land(p)
 					else
-						local from = h(15 + p.r, 8, -9 - 6 * p.i)
+						local from = h(p.hand * (15 + p.r), 8, -9 - 6 * p.i)
 						local goal = from:Lerp(p.spot, u)
 						c.pvc.MoveRevealPet(p.model, CFrame.lookAt(goal, goal + (p.spot - from) * V(1, 0, 1)), true)
 						c.pvc.SetRevealGait(p.model, t * 60, true)
@@ -401,7 +396,6 @@ HomeWays[3] = function(c)
 	for i = 1, 5 do
 		sfx(cues, K - 0.06 + 0.1 * i, "BodyThud", { Volume = 0.2 - 0.03 * i, Pitch = if i % 2 == 0 then 1.9 else 1.7 })
 	end
-	sfx(cues, K + 0.35, "CrowdPets", { Volume = 0.6 })
 
 	local close = { At = CLOSE, Cam = spot, Look = spotLook, Mm = 32, Hand = 0.2, Ease = "Linear" }
 	return {
@@ -438,10 +432,10 @@ HomeWays[3] = function(c)
 			end
 		end,
 		Pets = function(pets, t)
-			for _, p in pets do -- they run in behind the cloud, the new one where it came from
+			for _, p in pets do -- they run in behind the cloud, from where it came
 				if not p.down and p.model.Parent then
 					p.down = true
-					walk(c, p, if p.new then h(17 + p.r, 0, -2) else h(-13 - p.r, 0, -3 - 3 * p.i), p.spot, K + (if p.new then 0.24 else 0.06) - t, h(2.6, 0, 5.8))
+					walk(c, p, if p.hand > 0 then h(17 + p.r, 0, 3 - 5 * p.i) else h(-13 - p.r, 0, -3 - 3 * p.i), p.spot, K + (if p.hand > 0 then 0.24 else 0.06) - t, h(2.6, 0, 5.8))
 				end
 			end
 			if t >= K and not seen then
@@ -573,12 +567,10 @@ HomeWays[4] = function(c)
 	table.insert(cues, { At = K, Shake = { 1, 0.3 } })
 	act(cues, K, function() FlightFilm.Emit("HomeDust", c.home * CFrame.new(0, 0.6 - stand, 0), nil, 1) end)
 	sfx(cues, K + 0.14, "PetJoy", { Volume = 0.6 })
-	sfx(cues, K + 0.2, "CrowdPets", { Volume = 0.8 })
 	sfx(cues, K + 0.24, "FeatherFlutter", { Volume = 0.7 })
 	sfx(cues, K + OFF + 0.06, "WingUnfurl", { Volume = 0.7 })
 
 	return {
-		Most = 3,
 		Cues = cues,
 		Shots = {
 			{ At = 0, Cam = grass, Look = function() return h(0.1, 0.9 + 2 * smooth(film.T / K), 0) end, Mm = { 23, 26 }, Hand = 0.2, Ease = "Linear", Grade = WARM },

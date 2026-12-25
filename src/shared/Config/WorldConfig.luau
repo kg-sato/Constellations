@@ -25,20 +25,22 @@ WorldConfig.Hub = {
 	-- stage under Gate_1, the eight pens are the audience on a half ring round it (PenRing), and the two stations are the
 	-- stage's wings: the Wing Shop east of the pad and the Daily Chest west of it, level with it, turned StationTurn
 	-- degrees from due south toward the middle so they face the pens and the spawn. A station point is on its stand's
-	-- centre line, 1.5 studs behind the stand's front edge (the stand is 22 wide and runs 9.5 back from the point,
-	-- Hub.luau). They stay out of the launch lane (|X| < 20) and 10 studs or more from the end pens' walks to the pad, the
+	-- centre line, 1.5 studs behind the stand's front edge (the footprints: Hub.luau STAND, GIFT, TREE, FROST). They stay
+	-- out of the launch lane (|X| < 20) and 10 studs or more from the end pens' walks to the pad, the
 	-- pad's wings and the north rim (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it).
 	WingShop = Vector3.new(42, 2, -87), -- Day 20: 2.5 north, 10 clear of the end pens' walks on the tighter ring
-	DailyChest = Vector3.new(-42, 2, -87),
+	-- Owner, 2026-12-24 ("swap places with the physical location of it with the daily gift"): the event's stand, Boreas' sleigh
+	-- (docs/FROSTFALL.md), is the one beside the pad and the Daily Chest stands flush outside of it, on one row, 0.2 between them.
+	-- 10.1 are left to the pad's wing, to Gate_1's west column and to pen 7's walk, so moving either 0.25 any way breaks a rule. The
+	-- server has the sleigh in the world only while the season runs (EventServer)
+	FrostStall = Vector3.new(-35.8, 2, -87.8),
+	DailyChest = Vector3.new(-50.28, 2, -85.25),
 	-- Day 23 (owner: "Make another hut similar to the wing upgrades thats basically a skill tree to upgrade there"): the
 	-- Sky Tree, where every upgrade ladder is bought, stands flush beside the Wing Shop on its row (same StationTurn, 0.25
 	-- east of it, 4.25 set back), its own footprint 9 to each side (Hub.luau TREE). It is the only spot inside the 3 s
 	-- reach that keeps every gap at 10 or more or flush: its back corner meets Gate_1's east column plinth (0.28) and its
 	-- back stays 10.2 off the north rim, so moving it 0.25 any way breaks a rule (tools/hub_layout_check.py).
 	SkyTree = Vector3.new(62.68, 2, -87.67),
-	-- Frostfall's stand (docs/FROSTFALL.md), Boreas' sleigh: flush beside the Daily Gift, its own footprint 5 to each side (Hub.luau
-	-- FROST). The server has its model in the world only while the season runs (EventServer)
-	FrostStall = Vector3.new(-58, 2, -85),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
@@ -106,6 +108,17 @@ do -- the walk zone and the gate follow the pen's size too (Nest is a pet size a
 	pen.HalfX, pen.FrontZ, pen.BackZ, pen.Gate = pen.HalfX * k, pen.FrontZ * k, pen.BackZ * k, pen.Gate * k
 end
 
+-- Owner, 2026-12-24 ("make sure both the trainer and pen have upgraded models when leveled up too"): the looks of a pen's fence
+-- (Assets.Props; tools/art/hub_decor.py and hub_pens.py), all of one size and with the same openings. WorldBuilder/Plots stands
+-- them in every pen and Flight/PenStations shows the last one whose At its owner's Pen Income level reaches (plot attribute PenLevel)
+WorldConfig.PenLooks = {
+	{ Look = "PlotFence", At = 0 },
+	{ Look = "PlotFence2", At = 3 },
+	{ Look = "PlotFence3", At = 6 },
+	{ Look = "PlotFence4", At = 10 },
+	{ Look = "PlotFence5", At = 15 },
+}
+
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
 -- = -22 as authored). Owner, 2026-12-23 ("The models for the training still arent the best, try and rework them"): the
@@ -115,8 +128,8 @@ end
 -- (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the ring's middle, so his wings
 -- open behind the gate's (every tier at its largest Wing Size was measured). Cam = the camera from the spot (plot axes): out in
 -- the plaza, near enough to straight in front that the whole trainee shows in the gate at every look; Look = the plot-local
--- point it looks at, on the floor (the height is the shown look's Aim). Upgrade = where the station's Upgrade
--- prompt hangs: over the round pad right of the gate (Stages[1].Pad studs right of Rig, PadFront in
+-- point it looks at, on the floor (the height is the shown look's Aim). Upgrade = where the prompt hangs that sells the
+-- next level of Pen Income (2026-12-24): over the round pad right of the gate (Stages[1].Pad studs right of Rig, PadFront in
 -- front), and UpgradeReach its reach: all of it lies inside the station radius of the spot (AtTrainStation). Stages: the
 -- station's looks, the one shown is the last whose At the owner's Workshop levels reach (all three stats, each counted to
 -- the cap of the equipped tier, 0-36, as the effects count them); Pad = the look's pad, studs right of Rig (the pad and
@@ -133,7 +146,9 @@ WorldConfig.Train = {
 	PadFront = 1.8,
 	Stages = {
 		{ Look = "Workshop", At = 0, Pad = 5.6, Bar = 6.9, Aim = 4.5 },
+		{ Look = "WorkshopQuarter", At = 9, Pad = 5.95, Bar = 7.3, Aim = 5.25 },
 		{ Look = "WorkshopHalfway", At = 18, Pad = 6.3, Bar = 7.7, Aim = 6 },
+		{ Look = "WorkshopThreeQuarter", At = 27, Pad = 6.75, Bar = 8.2, Aim = 6.5 },
 		{ Look = "WorkshopMaxed", At = 36, Pad = 7.2, Bar = 8.7, Aim = 7 },
 	},
 }

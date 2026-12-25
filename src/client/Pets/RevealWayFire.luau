@@ -5,6 +5,7 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Kit = require((script.Parent :: Instance):WaitForChild("RevealWayKit") :: ModuleScript) :: any
+local LightingFx = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("LightingFx") :: ModuleScript) :: any
 
 local V, RGB, turn = Vector3.new, Color3.fromRGB, CFrame.Angles
 local smooth, seg, even, but, track, stage, struck = Kit.smooth, Kit.seg, Kit.even, Kit.but, Kit.track, Kit.stage, Kit.struck
@@ -141,8 +142,8 @@ return function(K: any): any
 		-- the flame, in the colour of the last knock, on everything at once: a lamp's light alone comes too late and too weak on a phone
 		local shake = smooth(seg(T, r.shakeAt, r.hushAt))
 		local glow = math.min(0.3 * flame * (1 + 0.12 * wave) + 0.5 * r.flash * (0.4 + 0.6 * r.p) + 0.3 * shake, 0.62)
-		Lighting.Ambient = NIGHT.Ambient:Lerp(r.color, 0.75 * glow)
-		Lighting.OutdoorAmbient = NIGHT.OutdoorAmbient:Lerp(r.color, glow)
+		local lit = LightingFx.Fit({ Ambient = NIGHT.Ambient:Lerp(r.color, 0.75 * glow), OutdoorAmbient = NIGHT.OutdoorAmbient:Lerp(r.color, glow) })
+		Lighting.Ambient, Lighting.OutdoorAmbient = lit.Ambient, lit.OutdoorAmbient
 		cast(1.42 + 0.05 * wave + 0.3 * r.flash * (0.5 + 0.5 * r.p) + 0.1 * shake, 0.12 * math.sin(T * 11.3), 0.16 + 0.3 * flame + 0.2 * r.flash)
 		burn += dt * (1 + 5 * r.flash)
 		for _, e in sparks do

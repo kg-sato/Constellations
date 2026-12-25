@@ -62,7 +62,7 @@ local WORDS = { -- the name line's colours per modifier (top, bottom)
 -- a sky event: its picture at the left end (Art out of TierArt, or Icon), its name's colours, the shade under the writing
 local EVENTS = {
 	Solar = { Art = "sun", Pair = { hex("#FFFDE8"), hex("#FFCF45") }, Shade = hex("#5E1204") },
-	Storm = { Icon = "icon_overdrive", Pair = { hex("#FFFFFF"), hex("#8AE6FF") }, Shade = hex("#150A44") },
+	Storm = { Icon = "icon_bolt", Pair = { hex("#FFFFFF"), hex("#8AE6FF") }, Shade = hex("#150A44") },
 	Eclipse = { Art = "corona", Pair = { hex("#FFFFFF"), hex("#FFA6F2") }, Shade = hex("#21063F") },
 	Frost = { Icon = "icon_frost", Pair = { hex("#FFFFFF"), hex("#A6E4FF") }, Shade = hex("#0B2C66") },
 }

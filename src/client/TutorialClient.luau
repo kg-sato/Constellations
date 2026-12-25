@@ -9,8 +9,8 @@
 --   2 -> 3  pet in the pen     (any PlotSlots[i].PetUid: PLACE IN PEN in the bag (ring on it) or ADD A PET at a pen
 --                               space; the guide points at Pedestal 1)
 --   3 -> 4  launch             (FlightState Launching / Flying / ...: the pad's short scene, LAUNCH + the timing bar)
---   4 -> 5  first wings        (WingTier >= 2 or any Levels; the server then sets TutorialDone and raises Overdrive to
---                               EventsConfig.Overdrive.TutorialGrant)
+--   4 -> 5  first wings        (WingTier >= 2 or any Levels; the server then sets TutorialDone and gives 5 minutes
+--                               of 2x Luck)
 -- Later progress counts for earlier steps, so a returning player skips ahead. One short objective at a time (<= 34
 -- characters, hub only, never over a window), plus a gold path beam from the player's feet and a light cone over the
 -- target (client-only parts under the camera: Launch Pad, the player's own Pedestal 1, the Wing Shop). SKIP TUTORIAL
@@ -63,7 +63,7 @@ local HUB = WorldConfig.Hub
 -- steps, banner, beams, hub tour, steering hint or SKIP, and no hidden HUD buttons; only the intro flight's letterbox
 -- stays (2026-12-21: its title card is gone too, it told the player nothing). The step code below is kept but never runs while this is true.
 local NO_GUIDE = true
-local LAST_STEP = 5 -- Day 17: the Overdrive step (6) is gone; the first wings finish the tutorial
+local LAST_STEP = 5 -- the first wings finish the tutorial
 local REVEAL_STEP = 5 -- secondary chrome comes back with the first upgrade
 local SECONDARY = { Shop = true, Daily = true } -- Day 14: the Index button stays (it replaced VIEW ODDS)
 local AWAY = { Launching = true, Flying = true, Diving = true, Revealing = true }
@@ -651,7 +651,7 @@ local function updateTour(s, open, now)
 end
 
 -- Day 17 (owner: "skippable"): the remaining steps go to the server in order (it takes +1 a call), so a rejoin stays done
--- and step 5 still sets TutorialDone (and its Overdrive gift)
+-- and step 5 still sets TutorialDone (and its 2x Luck gift)
 skipFn = function()
 	if finished then
 		return

@@ -571,8 +571,7 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 	offer.Credit = credit
 	offers[player] = offer
 	callOptional("AnalyticsManager", "LogCustom", player, "RescueOfferShown")
-	-- 2026-12-19: the saved count of landings, so the client plays the whole after-fall scene for the first three and
-	-- offers its skip from the fourth on
+	-- 2026-12-19: the saved count of landings: the client plays the first three whole and knows from it what a click may skip
 	data.Landings = math.floor(data.Landings) + 1
 	local info = PetGachaServer.MaskOffer(offer)
 	info.Landing = data.Landings

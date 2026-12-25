@@ -1,6 +1,6 @@
 --!strict
 -- EventsConfig (FROZEN CONTRACT, Wave 0): 3-min Reachable Surge, 15-30 min Major Sky Events, Creator Rewards 480s/660s
--- personal boosts, Overdrive, Daily Streak, Island Chests, Rested Bonus, Salute. GDD sections 2 + 6.
+-- personal boosts, Daily Streak, Island Chests, Rested Bonus, Salute. GDD sections 2 + 6.
 local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
 local EventsConfig = {}
@@ -29,8 +29,8 @@ EventsConfig.Major = {
 -- the LTM"; docs/FROSTFALL.md). For Days days from StartUnix, Boreas, the winged god of the north wind, comes to every server at
 -- every full and half hour (UTC) and stays ActiveSeconds. A flight that starts or lands while he is there pays Snowflakes
 -- (PerRun, PerClaim more for each ring or pickup up to MaxClaims, at most MaxPerVisit a visit) and can give one of his three
--- modifiers. Every visit brings one free gift, and the Snowflakes buy the Rewards. They are never sold for Robux: the potion and
--- the frozen pet are random items.
+-- modifiers. Every visit brings one free gift, and the Snowflakes buy the Rewards. They are never sold for Robux: the potion
+-- and the two that freeze are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
 	StartUnix = 0, -- 0 = on release day, by itself (owner, 2026-12-24; FrostServer); or a date as Unix time in UTC seconds
@@ -38,11 +38,18 @@ EventsConfig.Frost = {
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
 	LuckMult = 1000, -- the Olympus Potion: the next rescue holds one pet rolled with this many times the section's true odds
-	Rewards = { -- HubAction "FrostBuy" { Id }. Once = "Season" or "Visit": how often it can be had
+	Rewards = { -- HubAction "FrostBuy" { Id, Uid = the pet to freeze }. Once = "Season", "Visit" or "Ever": how often it can be had.
+		-- Boost = the save's clock that Minutes are added to. Pass = the pass whose owners have it always
 		{ Id = "Olympus", Name = "Olympus Potion", Price = 300 },
 		{ Id = "Mammoth", Name = "Frost Mammoth", Price = 1500, Pet = "FrostMammoth", Once = "Season" },
+		{ Id = "Leopard", Name = "Snow Leopard", Price = 750, Pet = "SnowLeopard", Once = "Season" },
 		{ Id = "Frozen", Name = "Frozen Pet", Price = 100 }, -- a pet of the best section, always with one of the three modifiers
-		{ Id = "Luck", Name = "2x Luck", Price = 40, Minutes = 10, Once = "Visit" },
+		{ Id = "Freeze", Name = "Freeze a Pet", Price = 250 }, -- a pet of his own without a modifier gets one of the three for good
+		{ Id = "Trail", Name = "Snow Trail", Price = 200, Once = "Ever" }, -- snow off his wings (client/Flight/WorkshopFx); HubAction "FrostTrail" { On } switches it
+		{ Id = "Money", Name = "2x Money", Price = 80, Boost = "MoneyBoostExpiresUnix", Minutes = 20, Once = "Visit", Pass = "DoubleStardust" },
+		{ Id = "Training", Name = "2x Training", Price = 80, Boost = "TrainBoostExpiresUnix", Minutes = 20, Once = "Visit" },
+		{ Id = "Luck", Name = "2x Luck", Price = 40, Boost = "PotionLuckExpiresUnix", Minutes = 10, Once = "Visit" },
+		{ Id = "SaveAll", Name = "Save All 3", Price = 50, Once = "Visit", Pass = "MultiPet" },
 	},
 }
 
@@ -71,33 +78,13 @@ function EventsConfig.FrostHad(reward: any, bought: any, state: any): boolean
 	local at, F = tonumber(bought) or 0, EventsConfig.Frost
 	return (reward.Once == "Visit" and at == state.Cycle)
 		or (reward.Once == "Season" and at >= math.floor((state.SeasonEnds - F.Days * 86400) / F.CycleSeconds))
+		or (reward.Once == "Ever" and at > 0)
 end
 
 -- Creator Rewards curve: personal "Lucky Gust" boosts at these session seconds (GDD 6A: minute 7-8 and minute 11).
 EventsConfig.PersonalBoosts = {
 	{ AtSeconds = 480, LuckAdd = 0.5, DurationSeconds = 90, Name = "LUCKY GUST" },
 	{ AtSeconds = 660, LuckAdd = 0.75, DurationSeconds = 90, Name = "STARFALL BOOST" },
-}
-
--- Overdrive (0..100 charge). Active: 120 s of x4 Wing Power + +1.0 additive luck. Pauses during reveal cutscenes only.
--- Day 21 (owner: "rework the charge ability", picked the in-flight burst): the charge belongs to one flight. It starts at
--- 0 at every launch and each golden ring the server accepts adds PerRing (player attribute FlightCharge); no passive or
--- landing charge and no hub boost any more. Full, the flight button (E / ButtonY / tap) dashes: DashSeconds at
--- DashSpeedMult x the flight speed plus DashStaminaFrac of the launch stamina (FlightServer raises the run's reach by the
--- same). TutorialGrant, DurationSeconds, WingPowerMult and LuckAdd belong to the old 120 s boost: still read by its
--- leftovers (an old save's OverdriveRemaining counting out, gifts and the InstantOverdrive product filling OverdriveCharge).
-EventsConfig.Overdrive = {
-	Max = 100,
-	PerRing = 25, -- Day 21: four golden rings fill it
-	DashSeconds = 1.5,
-	DashSpeedMult = 1.8,
-	DashStaminaFrac = 0.25,
-	TutorialGrant = 60,
-	PerFlight = 0, -- Day 21: 3 before; 0 = no landing charge (kept for tools/gates/econ_sim)
-	PerSecondOnline = 0, -- Day 21: 0.06 before; 0 = no passive charge (kept for tools/gates/econ_sim)
-	DurationSeconds = 120,
-	WingPowerMult = 4,
-	LuckAdd = 1.0,
 }
 
 -- Daily Streak: 7 days, claim window resets after GraceHours. Luck starts on CLAIM (never on join).
@@ -128,7 +115,7 @@ EventsConfig.Playtime = {
 	-- PenMinutes kept small (robot day12a: 2 / 3 / 5 minutes of pen paid 7K / 158K / 4.3M and sped up a start the
 	-- Day 11 roadblock report already calls too fast); the row pays about 13 minutes of pen income in an hour
 	{ At = 1, Kind = "Stardust", BaseStardust = 250, PenMinutes = 1 },
-	{ At = 3, Kind = "Potion", Minutes = 2 }, -- Day 22 owner: Overdrive is gone, 2x Luck instead
+	{ At = 3, Kind = "Potion", Minutes = 2 },
 	{ At = 5, Kind = "Pet", Rarity = "Legendary" }, -- owner 2026-12-19: Legendary at 5, Mythic at 16, then up a rung each
 	{ At = 8, Kind = "Money", Minutes = 5, BaseStardust = 1000, PenMinutes = 5 },
 	{ At = 12, Kind = "Stardust", BaseStardust = 3000, PenMinutes = 2.5 },
@@ -137,7 +124,7 @@ EventsConfig.Playtime = {
 	{ At = 25, Kind = "Stardust", BaseStardust = 9000, PenMinutes = 3.5 },
 	{ At = 30, Kind = "Pet", Rarity = "Sacred" },
 	{ At = 40, Kind = "Stardust", BaseStardust = 30000, PenMinutes = 6 },
-	{ At = 50, Kind = "Potion", Minutes = 10 }, -- Day 22 owner: was Overdrive
+	{ At = 50, Kind = "Potion", Minutes = 10 },
 	{ At = 60, Kind = "Pet", Rarity = "Divine" },
 }
 
@@ -179,10 +166,11 @@ function EventsConfig.GiftPet(def: any, bestZone: number): string?
 end
 
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
+-- PotionMinutes: 2x Luck (the Shop's luck potion) on top of the money.
 EventsConfig.Chests = {
-	["1h"] = { CooldownSeconds = 3600, BaseStardust = 60, PenMinutes = 3, OverdrivePct = 5 },
-	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, OverdrivePct = 15 },
-	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, OverdrivePct = 40 },
+	["1h"] = { CooldownSeconds = 3600, BaseStardust = 60, PenMinutes = 3, PotionMinutes = 1 },
+	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, PotionMinutes = 2 },
+	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, PotionMinutes = 4 },
 }
 EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900 }
 

@@ -5,8 +5,8 @@
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
 -- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
 -- RandomItemsRestricted is true; the worded "Odds" button and the Drop Odds page were removed on Day 18 at the owner's
--- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls) and InstantOverdrive (Overdrive
--- adds luck) count too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
+-- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls)
+-- counts too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
 -- On = false takes an item out of the shop: no card and no purchase window. A receipt that still comes in is always honoured.
 -- docs/SHOP_CHOICES.md is the owner's list of these items: what each is for and how to create it on the site.
 local WingsConfig = require(script.Parent:WaitForChild("WingsConfig")) :: any
@@ -30,7 +30,6 @@ ShopConfig.Passes = {
 } :: { PassDef }
 
 ShopConfig.Products = {
-	{ Key = "InstantOverdrive", Id = 0, On = false, Name = "Instant 100% Overdrive", PriceRobux = 29, Desc = "Fill the Overdrive bar to READY now.", RandomLuck = true },
 	{ Key = "LuckPotion15", Id = 0, On = true, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
 	{ Key = "StarterBundle", Id = 0, On = true, Name = "Starter Bundle", PriceRobux = 79, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },
 	{ Key = "ServerSkyEvent", Id = 0, On = true, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },

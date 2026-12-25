@@ -60,9 +60,9 @@
   "use": "Sky Magnet pass: a red horseshoe magnet that pulls a gold ring (tools/art/shop_magnet_icon.py)."
  },
  {
-  "file": "icon_overdrive.png",
-  "name": "icon_overdrive",
-  "use": "Overdrive button/bar: chunky gold lightning bolt."
+  "file": "icon_bolt.png",
+  "name": "icon_bolt",
+  "use": "Party Boost card, Storm event: chunky gold lightning bolt."
  },
  {
   "file": "icon_egg.png",
@@ -527,7 +527,7 @@
  {
   "file": "tree_sky.png",
   "name": "tree_sky",
-  "use": "Sky Tree v5: the painted sky behind the wings (tools/art/wing_tree.py)."
+  "use": "Sky Tree: the sky behind the tree (tools/art/tree_nodes.py sky)."
  },
  {
   "file": "tree_wings_1.png",
@@ -575,9 +575,19 @@
   "use": "Sky Tree: the tiles, the small levels' tokens and the tail of a price's bubble (tools/art/tree_nodes.py, CELLS lists the cells)."
  },
  {
-  "file": "tree_bough.png",
-  "name": "tree_bough",
-  "use": "Sky Tree v6: the tree's boughs, a strip each in green, blue, violet and ice; the game cuts pieces out of them along the curve (tools/art/wing_tree.py bough)."
+  "file": "tree_bark.png",
+  "name": "tree_bark",
+  "use": "Sky Tree v11: the beams its boughs and twigs are laid of, three shapes at six headings, pale: the game tints them (tools/art/tree_wood.py)."
+ },
+ {
+  "file": "tree_trunk.png",
+  "name": "tree_trunk",
+  "use": "Sky Tree v11: the trunk under the heart and a loose tuft of leaves, pale: the game tints them (tools/art/tree_wood.py)."
+ },
+ {
+  "file": "tree_leaves.png",
+  "name": "tree_leaves",
+  "use": "Sky Tree v11: the leaves of a level that is bought, three heaps, a row a colour (tools/art/tree_wood.py)."
  },
  {
   "file": "tree_clouds.png",
@@ -933,5 +943,20 @@
   "file": "icon_frost.png",
   "name": "icon_frost",
   "use": "Frostfall: the event itself, Boreas blowing"
+ },
+ {
+  "file": "icon_afk.png",
+  "name": "icon_afk",
+  "use": "The bonus for time away: a moon asleep on a cloud (tools/art/frost_props.py)"
+ },
+ {
+  "file": "icon_freeze.png",
+  "name": "icon_freeze",
+  "use": "Frostfall: Freeze a Pet"
+ },
+ {
+  "file": "icon_snowtrail.png",
+  "name": "icon_snowtrail",
+  "use": "Frostfall: the Snow Trail"
  }
 ]

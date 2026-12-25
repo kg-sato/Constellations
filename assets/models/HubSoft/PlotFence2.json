@@ -1,0 +1,36 @@
+{
+ "parts": [
+  {
+   "name": "PlotFence",
+   "centre": [
+    0.0436,
+    3.4208,
+    -0.068
+   ],
+   "size": [
+    44.0873,
+    7.0415,
+    44.2307
+   ],
+   "tris": 3666,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "PlotFenceTint",
+   "centre": [
+    0.0,
+    1.675,
+    -0.0
+   ],
+   "size": [
+    42.59,
+    2.85,
+    42.59
+   ],
+   "tris": 2492,
+   "kind": "tint",
+   "shadow": true
+  }
+ ]
+}

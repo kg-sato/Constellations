@@ -97,6 +97,7 @@ type Display = {
 	ped: BasePart, ghost: boolean?, -- Day 16: hidden from its owner between the training camera and the pinwheel
 	-- Day 21: the life layer (PetPenLife: d.life the actor, d.pl its pen state), made the first time the pet is near
 	species: string, rarity: string, life: any, pl: any, place: CFrame?, seen: boolean?, lifeOn: boolean?, faded: boolean?,
+	plain: boolean, -- another player's, in Performance Mode (low)
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
@@ -155,6 +156,11 @@ local moveParts: { BasePart } = {}
 local moveCFs: { CFrame } = {}
 
 -- helpers ----------------------------------------------------------------------------------------------------------
+
+-- Performance Mode: other players' pets are plain (no glow, aura, tricks or acts) and drawn from nearer only
+local function low(): boolean
+	return ctx ~= nil and ctx.State.Settings.LowEffects == true
+end
 
 local function asset(kind: string, name: string): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -273,7 +279,9 @@ local MUT_STYLE: { [string]: MutStyle } = {
 local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
 -- Roblox shows 31 Highlights at a time, the switched-off ones counted (CorridorVFX uses some). With the mutation odds of
 -- 2026-12-23 a full server has more mutated pets than that: the nearest to the camera wear theirs, the others the tint alone
-local HIGHLIGHT_CAP = 24
+local function glowCap(): number
+	return if low() then 4 else 24
+end
 type Glow = { h: Highlight, model: Model, at: BasePart, parts: { BasePart }, with: Color3, alone: Color3, on: boolean, far: number }
 local glows: { Glow } = {}
 local glowNext = 0
@@ -294,13 +302,14 @@ local function stepGlows(now: number, eye: Vector3)
 			g.far = (g.at.Position - eye).Magnitude * (if g.on then 0.8 else 1) -- two pets side by side do not take turns
 		end
 	end
-	if #glows > HIGHLIGHT_CAP then
+	local cap = glowCap()
+	if #glows > cap then
 		table.sort(glows, function(a, b)
 			return a.far < b.far
 		end)
 	end
 	for i, g in glows do
-		local on = i <= HIGHLIGHT_CAP
+		local on = i <= cap
 		if on ~= g.on then
 			g.on, g.h.Parent = on, if on then g.model else nil
 			if g.with ~= g.alone then
@@ -320,7 +329,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 	local st = MUT_STYLE[mut] or MUT_DEFAULT
 	-- a Highlight for world pets only: it does not draw inside ViewportFrames
 	local alone = WHITE:Lerp(def.Color, st.mul)
-	local with, on = st.tint or alone, aura and #glows < HIGHLIGHT_CAP
+	local with, on = st.tint or alone, aura and #glows < glowCap()
 	local tint = if on then with else alone
 	local tinted: { BasePart } = {}
 	for _, d in model:GetDescendants() do
@@ -550,7 +559,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
 			local r = motionCF(j.motion, t, j.side, j.k, rig.h)
-			if st and st.trickT and j.motion == "trunk" then -- a trick aims the trunk: its idle curl fades out and back in
+			if st and st.trickT and (j.motion == "trunk" or j.motion == st.style.aims) then -- a trick aims these parts: their idle swing fades out and back in
 				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
 			end
 			if st and j.role ~= 0 then
@@ -1498,7 +1507,9 @@ local function rebuildFollower(f: Follower)
 		end
 		scale = PetsConfig.BesideScale(species, scale)
 		local mut = f.player:GetAttribute("EquippedPetMut")
-		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
+		local plain = f.player ~= LocalPlayer and low()
+		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None", plain)
+		model:SetAttribute("Plain", plain) -- Pets/TierAura passes it by
 		f.flying = model:GetAttribute("Flying") == true
 		f.scale = scale
 		local _, ext = model:GetBoundingBox()
@@ -1509,7 +1520,7 @@ local function rebuildFollower(f: Follower)
 		f.lift = math.min(1, 3.5 - ext.Y / 2)
 		f.snap, f.glass = true, nil
 		local rig = makeRig(model) -- parented on its first pose
-		rig.style = PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
+		rig.style = if plain then nil else PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
 		f.rig = rig
 	end)
 end
@@ -1592,7 +1603,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		return
 	end
 	local hrp = found :: BasePart
-	if camPos and (hrp.Position - camPos).Magnitude > OTHER_RANGE then
+	if camPos and (hrp.Position - camPos).Magnitude > (if low() then OTHER_RANGE / 2 else OTHER_RANGE) then
 		hideFollower(f)
 		return
 	end
@@ -1723,7 +1734,8 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 		rarity = if def then def.Rarity else "Common"
 	end
 	local plot, slot = tonumber(ped:GetAttribute("PlotIndex")), tonumber(ped:GetAttribute("Slot"))
-	local key = string.format("%s %.3f %s %s", species, scale, tostring(mut), rarity)
+	local plain = low() and plot ~= (LocalPlayer and LocalPlayer:GetAttribute("AssignedPlotIndex"))
+	local key = string.format("%s %.3f %s %s %s", species, scale, tostring(mut), rarity, tostring(plain))
 	if was and was.key == key then
 		return false
 	end
@@ -1731,11 +1743,12 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	if not (plot and slot and WorldConfig.Plots[plot] and WorldConfig.PedestalLayout[slot]) then
 		return false
 	end
-	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
+	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None", plain)
 	local frame = WorldConfig.PlotCFrame(plot) + Vector3.new(0, ped.Position.Y - ped.Size.Y / 2 + 0.05, 0) -- the slab's top
 	local pos = (frame * CFrame.new(WorldConfig.PedestalLayout[slot].U, 0, WorldConfig.PedestalLayout[slot].V)).Position
 	model:PivotTo(CFrame.new(pos))
 	model:SetAttribute("TierAura", rarity) -- Pets/TierAura reads it: what this rarity does to the pen round the pet
+	model:SetAttribute("Plain", plain)
 	model.Parent = pedFolder
 	local boxCF, ext = model:GetBoundingBox()
 	local top = boxCF.Y + ext.Y / 2
@@ -1743,7 +1756,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	ped:SetAttribute("ShownTop", top - (if model.PrimaryPart then model.PrimaryPart.Position.Y else pos.Y))
 	local signK = math.clamp((top - pos.Y) / 8, 1, 2) -- a giant's name is read from farther away
 	local rig = makeRig(model)
-	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
+	rig.style = if plain then nil else PetStyles.Attach(model, species, "Pedestal", scale)
 	if rig.style then
 		rig.style.auto = false -- Day 21: a pen pet's tricks are its tier's acts now (PetPenLife); the style keeps its aura
 	end
@@ -1758,7 +1771,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
-		key = key, up = 0, top = top - pos.Y + 0.7 + 2.06 * signK, sp = 0, away = 0, clear = 1,
+		key = key, up = 0, top = top - pos.Y + 0.7 + 2.06 * signK, sp = 0, away = 0, clear = 1, plain = plain,
 	}
 	if was and was.species == species then -- its pen has less or more room now: it stays where it stood
 		d.x, d.z, d.px, d.pz, d.yaw, d.up = was.x, was.z, was.x - walk.x, was.z - walk.z, was.yaw, was.up
@@ -1766,7 +1779,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	end
 	displays[ped] = d
 	table.insert(displayList, d)
-	if rarity == "Legendary" or rarity == "Mythic" then
+	if (rarity == "Legendary" or rarity == "Mythic") and not plain then
 		PetPenLife.Attach(d, species, rarity) -- at once: the pen's rock comes with it
 	end
 	local sign = ped:FindFirstChild("Sign")
@@ -1879,6 +1892,7 @@ local function hookPedestal(ped: BasePart)
 	end))
 	if LocalPlayer then
 		table.insert(conns, LocalPlayer:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(function()
+			queuePen(ped)
 			styleNest(ped, false)
 		end))
 	end
@@ -2199,13 +2213,18 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		d.dist = (at - camPos).Magnitude / math.clamp(d.rig.h / 8, 1, 3) -- a giant is seen, and posed, from farther away
 		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
 		d.near = false
+		if d.plain then -- beyond 75 studs or so only the first two of a pen
+			local shown = #list <= 2 or d.dist < (if d.rig.model.Parent then 80 else 70)
+			d.rig.model.Parent = if shown then pedFolder else nil
+			d.seen = d.seen and shown
+		end
 		if d.seen and d.dist <= PEN_MID then
 			mid += #d.rig.parts
 		end
 		if d.lifeOn and not d.seen then
 			handBack(d)
 		end
-		if d.seen and (d.dist < PEN_NEAR or (d.rarity == "Secret" and d.dist < PEN_MID)) then -- a Secret notices you from afar
+		if d.seen and not d.plain and (d.dist < PEN_NEAR or (d.rarity == "Secret" and d.dist < PEN_MID)) then -- a Secret notices you from afar
 			table.insert(nearList, d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
@@ -2540,7 +2559,7 @@ function M.Init(c: any)
 	local signals = c.State.Signals
 	signals.RevealFinished:Connect(clearReveal)
 	local function petSettings(s: any): string
-		return `{s.ShowMyPet} {s.ShowOtherPets} {s.NormalSizePets}`
+		return `{s.ShowMyPet} {s.ShowOtherPets} {s.NormalSizePets} {s.LowEffects}`
 	end
 	local petsNow = petSettings(c.State.Settings)
 	signals.SettingsChanged:Connect(function(s: any)

@@ -215,7 +215,6 @@ return X
 Shots: `{ At, Cam, Look, Mm, Hand, Roll, Ease, Soft, Blend, Pace, Grade = { Tint, Contrast, Saturation, Brightness, In } }`: Cam and Look are a point, a function or a list of points
 the lens travels along; Mm 20 to 28 wide, 35 action, 65 to 85 faces, 80 to 135 flat and far. `Pace` = real seconds a scene second takes. `Slow` = `{ At, Speed, For = real seconds, In, Out }`. The header of
 `src/client/Cine/Film.luau` has every field. The cloud that brings him opens over the first 0.8 s of the film and closes over the last 0.5 s: put nothing important there.
-`Enter(w, cam0, fov0, veil, cloud)` and `Leave(...)` in the module replace that cloud with a way in and out of your own (Sets.luau, doorIn and doorOut, show how).
 
 ## 5. What is there already, and traps
 

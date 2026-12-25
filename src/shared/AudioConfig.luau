@@ -146,7 +146,7 @@ AudioConfig.Sounds = {
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, MaxSeconds = 1.2 },
 	-- hub / social
 	SaluteClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
-	OverdriveStart = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
+	PowerUp = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
 	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, MaxSeconds = 2.7 }, -- measured 2.64 s
 	-- Day 12 cutscenes (Cinematics): licensed ids reused at another pitch (assets/audio/PICKS.md)
 	Fanfare = { Id = id("9040476898"), Group = "SFX", Volume = 0.85, Pitch = 0.994, From = 0.045, MaxSeconds = 2.9 }, -- new wings, a section's index complete; in D, which fits every film cue
@@ -358,11 +358,6 @@ AudioConfig.Films = {
 	CueGift = { Id = id("119189558851212"), Group = "Cue", Volume = 0.9, From = 91.05, Till = 118, Lead = 14, Hit = 0.07, FadeIn = 0.03, MaxSeconds = 36.5 },
 	CueHome = { Id = id("111665810991747"), Group = "Cue", Volume = 0.94, From = 7.85, Lead = 5.6, Hit = 0.1, FadeIn = 0.1, MaxSeconds = 130 },
 	-- bodies and things
-	GateOpen = { Id = id("9120329697"), Group = "SFX", Volume = 1.1, Pitch = 0.8, From = 3.05, FadeOut = 1, MaxSeconds = 6.6, Layers = {
-		{ Id = id("9113560801"), Volume = 0.42, Pitch = 0.62, Wait = 0.25, From = 1.5, For = 5.5, FadeIn = 0.3, FadeOut = 1.5 },
-		{ Id = id("9118667548"), Volume = 2, Pitch = 0.7, Wait = 0.2, From = 0.45, For = 5.5, FadeIn = 0.2, FadeOut = 1.5 },
-		{ Id = id("9120839552"), Volume = 7, Pitch = 0.42, Wait = 0.6, From = 0.1, For = 5, FadeIn = 0.3, FadeOut = 1.5 },
-	} },
 	RibbonUnwrap = { Id = id("9119069259"), Group = "SFX", Volume = 6, Pitch = 0.85, Jitter = J, From = 0.02, MaxSeconds = 2.9, Layers = {
 		{ Id = id("9120081373"), Volume = 1.9, Pitch = 0.9, Wait = 0.3, From = 0.05, For = 2.4, FadeOut = 0.8 },
 		{ Id = id("9120080336"), Volume = 0.7, Pitch = 0.8, From = 0.045 },
@@ -576,7 +571,6 @@ AudioConfig.Films = {
 	GiantSneeze = { Id = id("77286971264334"), Group = "SFX", Volume = 1.15, Hit = 1.08, MaxSeconds = 2 },
 	TeethClack = { Id = id("89435681533922"), Group = "SFX", Volume = 1.5, MaxSeconds = 0.4 },
 	HeelSkid = { Id = id("106240532686765"), Group = "SFX", Volume = 0.6, MaxSeconds = 0.6 },
-	WormSqueak = { Id = id("114270706648553"), Group = "SFX", Volume = 0.23, MaxSeconds = 0.2 },
 	MetalNod = { Id = id("136159471099259"), Group = "SFX", Volume = 0.58, MaxSeconds = 1.1 },
 	GlassTap = { Id = id("9119918673"), Group = "SFX", Volume = 2.6, From = 2.235, MaxSeconds = 1 }, -- one knuckle, once
 	PillowPat = { Id = id("9113384704"), Group = "SFX", Volume = 1.6, Jitter = J, From = 2.035, For = 0.3, FadeOut = 0.08, MaxSeconds = 0.3 },

@@ -4,10 +4,10 @@
 --   1 Evening       FallFilm's own: the glide, the eyes behind them; the first landing of all gets it
 --   2 The soft bed  he lies down on a small cloud with his pets; it breathes: it is the tip of the giant's nose
 --   3 The hunt      in the middle of a chase; the round light he flies for closes, and it was the mouth (Pets/FallOpeningsHunt)
--- The stories: docs/FILM_VARIETY.md section 1. At the end the pets are where FallFights begins: closed in the storm's hand (hands[1]); in the
--- quick cut of fight 2 (Breath) they are still round him.
+-- The stories: docs/FILM_VARIETY.md section 1. At the end the pets are where FallFights begins: closed in the storm's hand (hands[1]), or
+-- still round him before the whole fight 2 (Breath), which takes them itself.
 --   Pick(landing) -> number    Light(which, look, full) -> Color3   of its first picture, for the clouds that open the film
---   Add(K, which, quick)       lays its beats: 14 to 16 s, quick 2.9 to 3.6 s. K = FallFilm's helpers
+--   Add(K, which, quick)       lays its beats: 5 to 6 s, quick 1.9 s. K = FallFilm's helpers
 -- What an opening builds for itself (own) is out of the picture with the next set the film lays: the fight's, or the plain's after a skip.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -50,22 +50,12 @@ end
 
 -- his own body in this one, as in FallPoses: arms + x forward and up, knees - bend, RootDrop 1 = down on the ground
 local POSES: { [string]: { [string]: Vector3 } } = {
-	-- the soft bed: worn out in the air, a plump on his seat, the pillow patted, asleep on his front with a hand under his cheek
+	-- the soft bed: worn out in the air, a plump on his seat, asleep on his front with a hand under his cheek
 	worn = { Waist = D(-16), Neck = D(-30, 0, 6), LArm = D(16, 0, -12), RArm = D(10, 0, 12), LElbow = D(16), RElbow = D(10), LLeg = D(24, 0, -6), RLeg = D(6, 0, 6), LKnee = D(-40), RKnee = D(-26) },
 	plump = { Root = D(12), RootDrop = V(1), Waist = D(-26), Neck = D(-20, 0, 10), LArm = D(-10, 0, -34), RArm = D(-10, 0, 34), LElbow = D(10), RElbow = D(10), LLeg = D(80, 0, -22), RLeg = D(84, 0, 20), LKnee = D(-6), RKnee = D(-16) },
-	patUp = { RootDrop = V(0.58), Waist = D(-14, 4), Neck = D(2, 16), LArm = D(118, 0, -4), RArm = D(118, 0, 4), LElbow = D(44), RElbow = D(44), LLeg = D(4, 0, -10), RLeg = D(4, 0, 10), LKnee = D(-96), RKnee = D(-96) },
-	patDown = { RootDrop = V(0.62), Waist = D(-48), Neck = D(20, 20), LArm = D(84), RArm = D(84), LElbow = D(8), RElbow = D(8), LLeg = D(10, 0, -10), RLeg = D(10, 0, 10), LKnee = D(-102), RKnee = D(-102) },
 	doze = { Root = D(-86), RootDrop = V(1), Waist = D(4, 0, -4), Neck = D(50, 44, 24), LArm = D(34, 0, -40), RArm = D(168, 0, -26), LElbow = D(30), RElbow = D(112), LLeg = D(34, 0, -18), RLeg = D(-2, 0, 8), LKnee = D(-64), RKnee = D(-6) },
-	-- it moves: up on his elbows, a knock on it, an ear on it
-	propped = { Root = D(-78), RootDrop = V(0.98), Waist = D(34), Neck = D(24, 34), LArm = D(46, 0, -44), RArm = D(74, 0, 14), LElbow = D(30), RElbow = D(84), LLeg = D(-4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-6), RKnee = D(-64) },
-	tapUp = { Root = D(-78), RootDrop = V(0.98), Waist = D(34, 6), Neck = D(4, 40), LArm = D(46, 0, -44), RArm = D(112, 0, -14), LElbow = D(30), RElbow = D(40), LLeg = D(-4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-30), RKnee = D(-64) },
-	tapDown = { Root = D(-78), RootDrop = V(0.98), Waist = D(30, 4), Neck = D(-2, 40), LArm = D(46, 0, -44), RArm = D(88, 0, -16), LElbow = D(30), RElbow = D(10), LLeg = D(-4, 0, -8), RLeg = D(-4, 0, 8), LKnee = D(-30), RKnee = D(-64) },
-	ear = { Root = D(-56), RootDrop = V(0.72), Waist = D(-26, 0, -4), Neck = D(20, 96), LArm = D(40, 0, -70), RArm = D(140, 0, 20), LElbow = D(80), RElbow = D(70), LLeg = D(62, 0, -10), RLeg = D(62, 0, 10), LKnee = D(-104), RKnee = D(-104) },
-	-- eye to eye: as small as he can be, and a very small wave; then he holds on to it
+	-- eye to eye: as small as he can be; then he is flung
 	small = { Root = D(6), RootDrop = V(1), Waist = D(-20), Neck = D(10), LArm = D(74, 0, 20), RArm = D(74, 0, -20), LElbow = D(50), RElbow = D(50), LLeg = D(122, 0, -4), RLeg = D(122, 0, 4), LKnee = D(-128), RKnee = D(-128) },
-	hello = { Root = D(6), RootDrop = V(1), Waist = D(-8), Neck = D(8, 0, 10), LArm = D(74, 0, 20), RArm = D(14, 0, 34), LElbow = D(50), RElbow = D(118), LLeg = D(122, 0, -4), RLeg = D(122, 0, 4), LKnee = D(-128), RKnee = D(-128) },
-	hello2 = { Root = D(6), RootDrop = V(1), Waist = D(-8), Neck = D(8, 0, 10), LArm = D(74, 0, 20), RArm = D(14, 0, 56), LElbow = D(50), RElbow = D(118), LLeg = D(122, 0, -4), RLeg = D(122, 0, 4), LKnee = D(-128), RKnee = D(-128) },
-	holdOn = { Root = D(-84), RootDrop = V(1), Waist = D(16), Neck = D(30), LArm = D(120, 0, -62), RArm = D(120, 0, 62), LElbow = D(20), RElbow = D(20), LLeg = D(-4, 0, -34), RLeg = D(-4, 0, 34), LKnee = D(-14), RKnee = D(-14) },
 	flung = { Waist = D(14), Neck = D(20), LArm = D(30, 0, -112), RArm = D(-20, 0, 84), LElbow = D(20), RElbow = D(30), LLeg = D(20, 0, -40), RLeg = D(-20, 0, 36), LKnee = D(-30), RKnee = D(-50) },
 	both = { Waist = D(16, 6), Neck = D(46), LArm = D(166, 0, -16), RArm = D(156, 0, 20), LElbow = D(4), RElbow = D(12), LLeg = D(-12, 0, -18), RLeg = D(26, 0, 14), LKnee = D(-62), RKnee = D(-22) },
 }
@@ -252,8 +242,6 @@ local function softBed(K: any, O: any, quick: boolean)
 	local AMBER = RGB(255, 214, 96) -- what his eyes throw on whoever sits between them
 	local LIGHT = { ClockTime = 12, GeographicLatitude = -50, Brightness = 1.9, Ambient = RGB(128, 136, 172), OutdoorAmbient = RGB(146, 154, 192), ExposureCompensation = 0,
 		Density = 0.08, Color = RGB(150, 164, 214), Decay = RGB(90, 100, 160) }
-	local FRONT = table.clone(LIGHT) -- for his face: from the lens' side
-	FRONT.GeographicLatitude = 48
 	local BLUE = { Tint = WHITE:Lerp(RGB(170, 190, 255), 0.12), Contrast = 0.04, Saturation = 0, In = 0.05 }
 
 	local bed: { any } = {}
@@ -277,7 +265,7 @@ local function softBed(K: any, O: any, quick: boolean)
 		table.insert(knocks, { K.clockNow(), k })
 	end
 	local top = 57
-	local function lay(v: Vector3, tip: CFrame?)
+	local function lay(v: Vector3)
 		local p = 0
 		for _, q in knocks do
 			local t = K.clockNow() - q[1]
@@ -287,7 +275,7 @@ local function softBed(K: any, O: any, quick: boolean)
 		end
 		p = clamp(p, -0.5, 1)
 		for i, q in LUMPS do
-			O.Put(bed[i], CFrame.new(v) * (tip or CFrame.identity) * CFrame.new(q[1] * (1 + 0.2 * p), q[2], q[3] * (1 + 0.2 * p)) * CFrame.Angles(if q[8] then PI else 0, q[7], 0),
+			O.Put(bed[i], CFrame.new(v) * CFrame.new(q[1] * (1 + 0.2 * p), q[2], q[3] * (1 + 0.2 * p)) * CFrame.Angles(if q[8] then PI else 0, q[7], 0),
 				V(q[4] * (1 + 0.16 * p), q[5] * (1 - 0.34 * p), q[6] * (1 + 0.16 * p)))
 		end
 		top = v.Y - 4.8 + 9.8 * (1 - 0.34 * p)
@@ -322,7 +310,7 @@ local function softBed(K: any, O: any, quick: boolean)
 			sit(i, V(0, top) + SNUG[i], CFrame.Angles(0, yaw + SEEN[i], 0))
 		end
 	end
-	local function set(quiet: boolean, light: any?)
+	local function set()
 		O.Layout("arena", 5000) -- the open sea: walls and thunderhead stand far behind the lens
 		S.Dark(9999)
 		S.Dawn(0.6)
@@ -330,20 +318,18 @@ local function softBed(K: any, O: any, quick: boolean)
 		S.Wads0()
 		S.Puffs0(MOONLIT)
 		S.Light("clear", 0)
-		O.Light(light or LIGHT)
-		if not quiet then
-			for i, q in { { -170, 20, -250, 130 }, { 210, 14, -300, 150 }, { -60, 6, -470, 190 }, { 330, 24, -560, 230 }, { -360, 22, -520, 230 } } do -- banks out on the sea, for how far away the moon is
-				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, 2 * i, 0), q[4], MOONLIT)
-			end
+		O.Light(LIGHT)
+		for i, q in { { -170, 20, -250, 130 }, { 210, 14, -300, 150 }, { -60, 6, -470, 190 }, { 330, 24, -560, 230 }, { -360, 22, -520, 230 } } do -- banks out on the sea, for how far away the moon is
+			S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, 2 * i, 0), q[4], MOONLIT)
 		end
 	end
 
 	-- 1. a moon as big as a town, a cloud as small as a bed: he sinks out of the light and falls on it, his three after him
 	local function drop(real: number)
-		local DOWN, COME = 1.25, { 1.54, 1.76, 1.98 }
+		local DOWN, COME = 0.9, { 1.1, 1.26, 1.42 }
 		local FROM = { V(-15, 88, -12), V(17, 92, -10), V(4, 98, -16) }
 		local list: { { any } } = {
-			{ 0, "BedSky", { FadeIn = 0.4 } }, { 0, "CueCalm" }, { 0.12, "WingFlapBig", { Volume = 0.3, Pitch = 0.75 } }, { 0.7, "WingFlapBig", { Volume = 0.26, Pitch = 0.7 } }, { DOWN, function()
+			{ 0, "BedSky", { FadeIn = 0.4 } }, { 0, "CueCalm" }, { 0.12, "WingFlapBig", { Volume = 0.3, Pitch = 0.75 } }, { 0.5, "WingFlapBig", { Volume = 0.26, Pitch = 0.7 } }, { DOWN, function()
 				x.pose(POSES.plump, 0.08, out3)
 				x.wings("ride")
 				F.Flail = 0
@@ -361,7 +347,7 @@ local function softBed(K: any, O: any, quick: boolean)
 			table.insert(list, { COME[i] + 0.04, "PetGreet", { Volume = 0.18, Pitch = 1.1 + 0.14 * i } })
 		end
 		beat("bed", real, { Mm = { 27, 29 }, Hand = 0.1, Cam = { V(-8, 62.5, 44), V(-5, 62, 35) }, Look = { V(0, 65), V(0, 62.5) }, Grade = BLUE }, function()
-			set(false)
+			set()
 			moonAt(V(34, 210, -640), 205, V(-6, 62, 44))
 			x.pose(POSES.worn, 0.05)
 			x.wings("hover")
@@ -384,199 +370,13 @@ local function softBed(K: any, O: any, quick: boolean)
 		end, list)
 	end
 
-	-- 2. patted into shape like a pillow, and flat on it he goes; they roll up against him
-	local function pillow(real: number)
-		local FLOP = 0.98
-		local list: { { any } } = { { 0.82, function()
-			x.pose(POSES.doze, 0.2, smooth)
-		end }, { FLOP, function()
-			knock(0.8)
-			plop(V(0.6, 56.2), 9, 0.8)
-		end }, { FLOP, "CloudHit", { Volume = 0.45, Pitch = 0.75 } }, { 1.5, "WhooshLow", { Volume = 0.25, Pitch = 0.8 } }, { 1.45, "PetJoy", { Volume = 0.4 } } }
-		for _, t in { 0.12, 0.36, 0.6 } do
-			table.insert(list, { t, function()
-				x.pose(POSES.patDown, 0.06, out3)
-				knock(0.32)
-				plop(V(-1.2, 57, 0.8), 4, 0.6)
-			end })
-			table.insert(list, { t + 0.1, function()
-				x.pose(POSES.patUp, 0.12)
-			end })
-			table.insert(list, { t, "PillowPat" })
-		end
-		beat("pillow", real, { Mm = { 28, 30 }, Hand = 0.15, Cam = { V(-16.6, 63.6, 7.6), V(-14.4, 62.4, 6.4) }, Look = { V(0.4, 60.6, -0.8), V(0, 60, -0.7) }, Grade = BLUE }, function()
-			set(false)
-			moonAt(V(560, 178, -381), 185, V(-15, 63, 7)) -- from nearer his head than the next shot: the wings stand edge on, his face is free
-			x.pose(POSES.patUp, 0.02)
-		end, function(s, u, dt)
-			lay(BED)
-			me.P = V(2.4 - 2 * smooth((s - 0.82) / 0.18), top + 3)
-			me.R = K.lean(0, 0, PI / 2)
-			for i = 1, n do
-				local k = clamp((s - 1.08 - 0.12 * i) / 0.34, 0, 1)
-				sit(i, V(0, top) + SEATS[i]:Lerp(SNUG[i], smooth(k)) + V(0, 6 * k * (1 - k)), CFrame.Angles(0, PI + SEEN[i], 0))
-			end
-		end, list)
-	end
-
-	-- 3. it goes up and down under them. He feels it, knocks on it, lays an ear on it; it breathes out
-	local function breath(real: number)
-		local function rise(s: number): number
-			return 1.3 * (smooth(s / 0.45) - smooth((s - 0.55) / 0.45)) + 2 * (smooth((s - 1.5) / 0.35) - smooth((s - 2) / 0.3))
-		end
-		local list: { { any } } = { { 0, "CueDread" }, { 0.05, "MonsterBreath", { Volume = 0.35, Pitch = 0.75, For = 1, FadeOut = 0.5 } }, { 0.42, function()
-			x.pose(POSES.propped, 0.16, out3)
-		end }, { 1.36, function()
-			x.pose(POSES.ear, 0.2)
-		end }, { 1.5, "MonsterBreath", { Volume = 0.7, Pitch = 0.7, For = 1.4, FadeOut = 0.6 } }, { 1.98, function() -- out of two holes under it
-			for j = 1, 12 do
-				local side = if j % 2 == 0 then 1 else -1
-				B.Add("Lump", { v = V(7 * side, 48.5, 4), vel = V(side * span(j, 8, 20), span(j + 7, 2, 9), span(j + 3, 14, 30)), drag = 1.2, size = { 0.5, span(j + 5, 2, 3.8), 0.1 }, grow = 0.3, life = span(j + 2, 0.6, 1),
-					wait = 0.02 * j, tone = CRUMBS, spin = 0.3 })
-			end
-		end }, { 1.98, "WhooshBig", { Volume = 0.35, Pitch = 1.2 } }, { 2.14, function()
-			x.pose(POSES.propped, 0.06, out3)
-			for i = 1, n do
-				ground(i, true, "perk")
-			end
-		end }, { 2.14, "HitSub", { Volume = 0.5, Pitch = 1.2 } }, { 2.16, K.petCry(1, 0.2, 1) } }
-		for i, t in { 0.86, 1.08 } do
-			table.insert(list, { t - 0.09, function()
-				x.pose(POSES.tapUp, 0.08)
-			end })
-			table.insert(list, { t, function()
-				x.pose(POSES.tapDown, 0.04, out3)
-				knock(0.1)
-			end })
-			table.insert(list, { t, "BodyThud", { Volume = 0.35, Pitch = 1.9 + 0.1 * i } })
-		end
-		beat("breath", real, { Mm = { 31, 35 }, Hand = 0.12, Soft = 0.2, Cam = { V(-9, 60.6, 8), V(-8, 60.2, 7) }, Look = { V(-0.6, 59.4, -0.6), V(-0.8, 59.2, -0.5) }, Grade = BLUE }, function()
-			moonAt(V(398, 176, -551), 185, V(-10, 61, 10))
-			x.pose(POSES.doze, 0.02)
-		end, function(s, u, dt)
-			lay(BED + V(0, rise(s)))
-			me.P, me.R = V(0.4, top + 3), K.lean(0, 0, PI / 2)
-			snug(PI)
-		end, list)
-	end
-
-	-- 4. from right over him the lens goes back, and back, and back: the bed is the tip of a nose. The eyes open, and squint at it
 	local foot = BED - O.Nose(GIANT, 72)
-	local FAR = { V(-1, 72, 10), V(0, 94, 20), V(0, 138, 38), V(0, 206, 60) }
-	local AIM = { V(-1, 57, -0.5), V(0, 55, -1), V(0, 51, -3), V(0, 46, -6) }
 	local function lids(open: number, squint: number)
 		O.Squint = squint
 		A.Set({ eyes = open, look = Vector2.new(0, -0.7 * squint) })
 	end
 	local function asleep()
 		A.Set({ eyes = 0, mouth = 0, fists = 0, swing = 0, dark = 0.45, clench = 0, look = Vector2.zero })
-	end
-	local function back(real: number)
-		local GO, WAKE = { 0.3, 0.92, 1.5 }, 2
-		local t0 = K.now()
-		local function along(list: { Vector3 }): () -> Vector3
-			return function(): Vector3
-				local s = K.clock(t0)
-				local k = smooth((s - GO[1]) / 0.22) + smooth((s - GO[2]) / 0.26) + smooth((s - GO[3]) / 0.34)
-				local i = clamp(math.floor(k), 0, 2)
-				return K.SP * (list[i + 1]:Lerp(list[i + 2], k - i) + V(0, 1.2 * s))
-			end
-		end
-		beat("back", real, { Mm = 24, Hand = 0.15, Cam = along(FAR), Look = along(AIM), Grade = BLUE }, function()
-			set(true)
-			asleep()
-		end, function(s, u, dt)
-			local v = V(0, 1.6 * sin(1.9 * s))
-			O.Giant(foot + v, GIANT, 72)
-			lay(BED + v)
-			lids(0.34 * out3((s - WAKE) / 0.1) + 0.5 * out3((s - WAKE - 0.42) / 0.14), smooth((s - WAKE - 0.36) / 0.2))
-			local up = smooth((s - WAKE - 0.08) / 0.12)
-			me.P, me.R = V(0.4 - 0.4 * up, top + 3 + 5 * up * (1 - up)), K.lean(0, 0, PI / 2 * (1 - up))
-			snug(PI * (1 - up))
-			O.Lamp(V(0, 63, -9), AMBER, 1.2 * smooth((s - WAKE) / 0.2))
-		end, {
-			{ GO[1] + 0.1, "HitSub", { Volume = 0.6, Pitch = 1.15 } }, { GO[2] + 0.12, "HitSub", { Volume = 0.8 } }, { GO[3] + 0.16, "HitBoom", { Volume = 0.7, Pitch = 0.8 } },
-			{ GO[1] - 0.05, "WhooshLow", { Volume = 0.5, Pitch = 1.1 } }, { GO[2] - 0.05, "WhooshLow", { Volume = 0.6, Pitch = 0.95 } }, { GO[3] - 0.05, "WhooshBig", { Volume = 0.6, Pitch = 0.8 } }, { GO[3] + 0.16, { 0.4, 0.4 } },
-			{ WAKE, "HitBraam", { Volume = 0.8, For = 1.6, FadeOut = 1.2 } }, { WAKE, { 0.6, 0.5 } }, { WAKE + 0.08, function()
-				x.pose(POSES.small, 0.1, out3)
-			end }, { WAKE + 0.1, K.petCry(2, 0.25, 1) }, { WAKE + 0.4, "MonsterGrowl", { Volume = 0.45, Pitch = 1.15, For = 0.9, FadeOut = 0.4 } },
-		})
-	end
-
-	-- 5. what it sees there: very small, between two lights as big as houses. One look to the left, one to the right, a wave
-	local function hello(real: number)
-		local side = -1
-		local list: { { any } } = { { 0, "Hush", { For = real, To = 0.12 } }, { 0.3, "Heartbeat", { Volume = 0.8 } }, { 0.85, "Heartbeat", { Volume = 0.9 } }, { 0.52, function()
-			side = 1
-		end } }
-		for i = 0, 3 do
-			table.insert(list, { 0.92 + 0.11 * i, function()
-				x.pose(if i % 2 == 0 then POSES.hello else POSES.hello2, 0.1)
-			end })
-		end
-		beat("hello", real, { Mm = { 36, 39 }, Hand = 0.15, Soft = 0.2, Cam = { V(3.2, 61.4, -11.5), V(2, 61, -10) }, Look = { V(0, 60.4, 0.6), V(0, 60.3, 0.6) }, Grade = { Tint = WHITE:Lerp(AMBER, 0.14), Contrast = 0.04, Saturation = 0, In = 0.05 } }, function()
-			set(true)
-			x.pose(POSES.small, 0.02)
-			for i = 1, n do
-				ground(i, true, "stand")
-			end
-			x.gaze(function(): Vector3?
-				return K.SP * V(36 * side, 57, -16)
-			end)
-		end, function(s, u, dt)
-			lay(BED)
-			O.Giant(foot, GIANT, 72)
-			me.P, me.R = V(0, top + 3), CFrame.identity
-			for i = 1, n do -- three heads behind his back
-				sit(i, V(0, top) + ({ V(-3.9, -0.1, 3.4), V(4.1, -0.1, 3.8), V(0.3, 0.2, 5.6) })[i], CFrame.Angles(0, 0.3 * sin(2.2 * s + i), 0))
-			end
-			O.Lamp(V(5 * side * smooth(s / 0.4), 62, -8), AMBER, 1.1)
-		end, list)
-	end
-
-	-- 6. half from the side, before the moon: it draws in air, and more air; and sneezes, the four of them right across the moon
-	local STAND = BED - O.Nose(GIANT, 20)
-	local LENS, UPON = V(120, 62, 150), V(0, 54, -10)
-	local MOON = V(-525, 290, -269)
-	local function onNose(b: number)
-		O.Giant(STAND, GIANT, b)
-		local tip = CFrame.Angles(-rad(b - 20), 0, 0)
-		local v = STAND + O.Nose(GIANT, b)
-		lay(v, tip)
-		me.P, me.R = v + tip * V(0, top - v.Y + 3), tip
-		for i = 1, n do
-			sit(i, v + tip * (V(0, top - v.Y) + ({ V(-3.4, -0.1, 1.5), V(3.6, -0.1, 1), V(0.4, -0.2, 6.6) })[i]), tip)
-		end
-	end
-	local function haa(real: number)
-		local owed = 0
-		beat("haa", real, { Mm = { 25, 26 }, Hand = 0.12, Cam = LENS, Look = UPON, Grade = BLUE }, function()
-			set(true, FRONT)
-			moonAt(MOON, 170, LENS)
-			x.gaze(nil)
-			K.light(0)
-			x.pose(POSES.holdOn, 0.02)
-			for i = 1, n do
-				ground(i, true)
-			end
-			A.Set({ dark = 0.2, fists = 0.1, mouth = 0.1 })
-		end, function(s, u, dt)
-			local a, b = smooth((s - 0.12) / 0.32), smooth((s - 0.64) / 0.36)
-			onNose(20 + 8 * a + 13 * b)
-			lids(0.75 - 0.35 * a - 0.35 * b, 1)
-			A.Set({ mouth = 0.1 + 0.35 * a + 0.55 * b })
-			if (s > 0.12 and s < 0.46) or (s > 0.64 and s < 1.02) then
-				owed += dt * (if s > 0.6 then 46 else 26)
-				while owed >= 1 do
-					owed -= 1
-					local d = V(span(math.floor(s * 997), -30, 30), span(math.floor(s * 611), -44, 40), span(math.floor(s * 389), 90, 130))
-					B.Add("Lump", { v = V(0, 40, 0) + d, vel = V(-1.9 * d.X, -20 - 1.6 * d.Y, -1.75 * d.Z), size = { 1.4, 3.4, 0.2 }, grow = 0.3, life = 0.42, tone = CRUMBS, spin = 0.4 })
-				end
-			end
-		end, {
-			{ 0.12, "GiantSneeze", { Land = real - 0.12 } }, { 0.12, "WhooshLow", { Volume = 0.5, Pitch = 0.9 } }, { 0.62, "MonsterBreath", { Volume = 0.6, Pitch = 1.1, For = 0.6, FadeOut = 0.5 } },
-			{ 0.2, "RiserShort", { Volume = 0.55, Land = real - 0.2 } }, { 0.7, K.petCry(1, 0.3, 1.1) }, { real - 0.16, "Hush", { For = 0.2, To = 0.02 } },
-		})
 	end
 	local function burst(v: Vector3, way: Vector3, wide: number, size: number)
 		for j = 1, 26 do
@@ -607,26 +407,68 @@ local function softBed(K: any, O: any, quick: boolean)
 			O.Away(it)
 		end
 	end
-	local function tchoo(real: number)
-		beat("tchoo", real, { Mm = 26, Hand = 0.12, Cam = LENS, Look = { UPON, V(-34, 80, 20) }, Pace = 2, Grade = BLUE }, function()
-			air()
-			burst(V(0, 42, 4), V(-20, -16, 150), 40, 12)
+	-- 2. they sleep on it before the moon; the lens goes back and back over all of it: the bed is the tip of a nose. The eyes open and squint
+	-- at it, he makes himself small, it sneezes
+	local function nose(real: number)
+		local r = real / 2.36 -- its times are those of 2.36 s
+		local GO, WAKE, AIR, BLOW = 0.82, 1.3, 1.7, 1.94
+		local t0 = K.now()
+		local function path(a: Vector3, b: Vector3, c: Vector3): () -> Vector3
+			return function(): Vector3
+				local s = K.clock(t0) / r
+				local k = smooth((s - GO) / 0.52)
+				return K.SP * (a:Lerp(b, k):Lerp(b:Lerp(c, k), k) + V(0, 2 * s))
+			end
+		end
+		beat("nose", real, { Mm = { 22, 24 }, Ease = "Linear", Hand = 0.12, Cam = path(V(-15.5, 62.5, 11), V(-8, 118, 58), V(0, 202, 58)), Look = path(V(0, 61, 0), V(0, 57, -4), V(0, 46, -6)), Grade = BLUE }, function()
+			set()
+			asleep()
+			moonAt(V(620, 215, -440), 175, V(-15, 62, 11))
+			x.pose(POSES.doze, 0.02)
+			x.wings("ride")
+			x.gaze(nil)
+			F.Flail = 0
+			for i = 1, n do
+				ground(i, true)
+			end
 		end, function(s, u, dt)
-			O.Giant(STAND, GIANT, 41 - 28 * out3(s / 0.1) + 8 * smooth((s - 0.15) / 0.3))
-			lids(0.04, 1)
-			A.Set({ mouth = 1 - 0.7 * smooth((s - 0.12) / 0.2) })
-			sneezed({ { V(0, 64, -26), V(182, 118, 318), 7, 4 }, { V(-4, 60, -28), V(153, 106, 297), -8, 6 }, { V(4, 61, -26), V(167, 150, 277), 10, -5 }, { V(0, 58, -22), V(152, 90, 242), -7, 8 } }, s, 400)
+			s /= r
+			local v = V(0, 1.5 * sin(3.4 * s))
+			local under = V(0, -90 * (1 - smooth((s - GO + 0.04) / 0.2))) -- until the lens looks down: his brow stood before the moon
+			local a, blow = smooth((s - AIR) / 0.26), out3((s - BLOW) / 0.1)
+			O.Giant(foot + v + under + V(0, 20 * blow, -16 * blow), GIANT, 72 + 8 * a - 26 * blow)
+			lids((0.36 * out3((s - WAKE) / 0.08) + 0.5 * out3((s - WAKE - 0.16) / 0.1)) * (1 - 0.8 * a), smooth((s - WAKE - 0.14) / 0.12))
+			A.Set({ mouth = clamp(0.9 * a, 0, 1) })
+			O.Lamp(V(0, 63, -9), AMBER, 1.2 * smooth((s - WAKE) / 0.15) * (1 - blow))
+			if s < BLOW then
+				lay(BED + v)
+				local up = smooth((s - WAKE - 0.06) / 0.1)
+				me.P, me.R = V(0.4 - 0.4 * up, top + 3 + 6 * up * (1 - up)), K.lean(0, 0, PI / 2 * (1 - up))
+				snug(PI * (1 - up))
+			else -- up at the lens and past it
+				sneezed({ { V(0, 62, 0), V(26, 430, 128), 10, 6 }, { V(-5, 60, -2), V(-120, 400, 60), -11, 7 }, { V(6, 60, 2), V(150, 420, 110), 10, -8 }, { V(1, 60, -4), V(-60, 330, 210), -9, 10 } }, s - BLOW, 60)
+			end
 		end, {
-			{ 0, "HitBoom", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 1, Pitch = 1.3 } }, { 0, "CloudShatter", { Volume = 0.7 } }, { 0, { 1.6, 0.5 } },
-			{ 0.1, K.petCry(3, 0.4, 1) }, { 0.16, "FeatherFlutter", { Volume = 0.6 } }, { real / 2 - 0.03, function()
+			{ 0.1, "MonsterBreath", { Volume = 0.45, Pitch = 0.75, For = 1, FadeOut = 0.4 } }, { (GO - 0.05) * r, "WhooshBig", { Volume = 0.8, Land = 0.5 * r } }, { (GO + 0.45) * r, "HitSub", { Volume = 0.8 } },
+			{ WAKE * r, "CueDread" }, { WAKE * r, "HitBraam", { Volume = 0.8, For = 0.9, FadeOut = 0.4 } }, { WAKE * r, { 0.6, 0.3 } }, { (WAKE + 0.06) * r, function()
+				x.pose(POSES.small, 0.08, out3)
+			end }, { (WAKE + 0.08) * r, K.petCry(2, 0.25, 1) }, { (AIR - 0.04) * r, "GiantSneeze", { Land = (BLOW - AIR + 0.04) * r } }, { BLOW * r - 0.1, "Hush", { For = 0.1, To = 0.02 } }, { BLOW * r, function()
+				air()
+				burst(V(0, 60, 24), V(0, 420, 90), 130, 15)
+			end }, { BLOW * r, "HitBoom", { Volume = 0.8 } }, { BLOW * r, "CloudShatter", { Volume = 0.7 } }, { BLOW * r, { 1.8, 0.4 } }, { BLOW * r + 0.06, function()
+				O.Night(false)
+			end }, { real - 0.03, function()
 				x.flash(0.9)
 			end },
 		})
+		if quick then -- all there is of the opening: the calm before it, the storm after it
+			K.more({ { 0, "BedSky", { FadeIn = 0.2 } }, { 0, "CueCalm" }, { BLOW * r, "BedStorm", { FadeIn = 0.1 } }, { BLOW * r + 0.05, "RainLoop", { Volume = 0.4 } } })
+		end
 	end
 
-	-- 7. the storm is awake: off its brow, a bounce on the nose, into the hand it holds under it. He is one wing beat late
+	-- 3. the storm is awake: off its brow, a bounce on the nose, into the hand it holds under it. He is one wing beat late
 	local function slide(real: number)
-		local r = real / 1.9 -- the short cut runs the same thing faster
+		local r = real / 1.9 -- its times are those of 1.9 s
 		local stand = V(0, 84, -76) - O.Nose(GIANT, 10)
 		local NOSE, PALM, k = V(0, 94.5, -72), V(0, 55, -20), 4
 		local START, SHUT = { 0, 0.22, 0.44 }, 1.26
@@ -658,9 +500,6 @@ local function softBed(K: any, O: any, quick: boolean)
 			for i = 1, n do
 				ground(i, false)
 			end
-			if quick then
-				x.pose(POSES.flung, 0.02)
-			end
 			x.gaze(function(): Vector3?
 				return K.SP * PALM
 			end)
@@ -690,58 +529,6 @@ local function softBed(K: any, O: any, quick: boolean)
 		end, list)
 	end
 
-	-- the short cut: they sleep on it before the moon; one flight back over all of it; it looks, and sneezes
-	local function nose(real: number)
-		local GO, WAKE, AIR, BLOW = 0.82, 1.3, 1.7, 1.94
-		local t0 = K.now()
-		local function path(a: Vector3, b: Vector3, c: Vector3): () -> Vector3
-			return function(): Vector3
-				local s = K.clock(t0)
-				local k = smooth((s - GO) / 0.52)
-				return K.SP * (a:Lerp(b, k):Lerp(b:Lerp(c, k), k) + V(0, 2 * s))
-			end
-		end
-		beat("nose", real, { Mm = { 22, 24 }, Ease = "Linear", Hand = 0.12, Cam = path(V(-15.5, 62.5, 11), V(-8, 118, 58), V(0, 202, 58)), Look = path(V(0, 61, 0), V(0, 57, -4), V(0, 46, -6)), Grade = BLUE }, function()
-			set(false)
-			asleep()
-			moonAt(V(620, 215, -440), 175, V(-15, 62, 11))
-			x.pose(POSES.doze, 0.02)
-			x.wings("ride")
-			x.gaze(nil)
-			F.Flail = 0
-			for i = 1, n do
-				ground(i, true)
-			end
-		end, function(s, u, dt)
-			local v = V(0, 1.5 * sin(3.4 * s))
-			local under = V(0, -90 * (1 - smooth((s - GO + 0.04) / 0.2))) -- until the lens looks down: his brow stood before the moon
-			local a, blow = smooth((s - AIR) / 0.26), out3((s - BLOW) / 0.1)
-			O.Giant(foot + v + under + V(0, 20 * blow, -16 * blow), GIANT, 72 + 8 * a - 26 * blow)
-			lids((0.36 * out3((s - WAKE) / 0.08) + 0.5 * out3((s - WAKE - 0.16) / 0.1)) * (1 - 0.8 * a), smooth((s - WAKE - 0.14) / 0.12))
-			A.Set({ mouth = clamp(0.9 * a, 0, 1) })
-			O.Lamp(V(0, 63, -9), AMBER, 1.2 * smooth((s - WAKE) / 0.15) * (1 - blow))
-			if s < BLOW then
-				lay(BED + v)
-				local up = smooth((s - WAKE - 0.06) / 0.1)
-				me.P, me.R = V(0.4 - 0.4 * up, top + 3 + 6 * up * (1 - up)), K.lean(0, 0, PI / 2 * (1 - up))
-				snug(PI * (1 - up))
-			else -- up at the lens and past it
-				sneezed({ { V(0, 62, 0), V(26, 430, 128), 10, 6 }, { V(-5, 60, -2), V(-120, 400, 60), -11, 7 }, { V(6, 60, 2), V(150, 420, 110), 10, -8 }, { V(1, 60, -4), V(-60, 330, 210), -9, 10 } }, s - BLOW, 60)
-			end
-		end, {
-			{ 0, "BedSky", { FadeIn = 0.2 } }, { 0, "CueCalm" }, { 0.1, "MonsterBreath", { Volume = 0.45, Pitch = 0.75, For = 1, FadeOut = 0.4 } }, { GO - 0.05, "WhooshBig", { Volume = 0.8, Land = 0.5 } }, { GO + 0.45, "HitSub", { Volume = 0.8 } },
-			{ WAKE, "HitBraam", { Volume = 0.8, For = 0.9, FadeOut = 0.4 } }, { WAKE, { 0.6, 0.3 } }, { WAKE + 0.06, function()
-				x.pose(POSES.small, 0.08, out3)
-			end }, { WAKE + 0.08, K.petCry(2, 0.25, 1) }, { AIR - 0.04, "GiantSneeze", { Land = BLOW - AIR + 0.04 } }, { BLOW - 0.1, "Hush", { For = 0.1, To = 0.02 } }, { BLOW, function()
-				air()
-				burst(V(0, 60, 24), V(0, 420, 90), 130, 15)
-			end }, { BLOW, "HitBoom", { Volume = 0.8 } }, { BLOW, "CloudShatter", { Volume = 0.7 } }, { BLOW, { 1.8, 0.4 } }, { BLOW + 0.06, function()
-				O.Night(false)
-			end }, { real - 0.03, function()
-				x.flash(0.9)
-			end },
-		})
-	end
 	-- before the fight against the breath nobody is caught yet: they tumble before the mouth that takes the next breath
 	local function gasp(real: number)
 		local k = 18
@@ -771,21 +558,14 @@ local function softBed(K: any, O: any, quick: boolean)
 	end
 
 	if quick then
-		nose(2.36)
-		if K.fight == 2 then
-			gasp(1)
-		else
-			slide(1.22)
-		end
+		return nose(1.9)
+	end
+	drop(1.7)
+	nose(2.6)
+	if K.fight == 2 then
+		gasp(1.1)
 	else
-		drop(2.4)
-		pillow(2.1)
-		breath(2.5)
-		back(2.9)
-		hello(1.4)
-		haa(1.2)
-		tchoo(1.2)
-		slide(1.9)
+		slide(1.4)
 	end
 end
 

@@ -11,6 +11,7 @@
 -- What happens in the sky is Flight/EventArrival's; it runs on this film's clock (film.SkyClock), LEAD seconds behind it.
 -- Flight/EventSky asks for the film first and plays the arrival alone when there is none: in flight, on the training spot,
 -- with a window or the chat open, in the air, in a corner without room for the lens, and before the first flight.
+-- Measure is also what Cine/FrostIntro starts from.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -124,10 +125,8 @@ local function free(State, char, hum)
 		and hum.Health > 0 and not hum.Sit and hum.FloorMaterial ~= Enum.Material.Air and char:FindFirstChild("Head") ~= nil
 end
 
-local last = {} -- which of an event's two films this session has seen last: the next one is the other, the first is drawn (no two days begin alike); QAFilmWay = 1 or 2 picks one for a test
-
--- o: { Id = "Solar" | "Storm" | "Eclipse" }; nil = not now
-function EventFilm.Play(o)
+-- the place of a film in the hub that begins and ends where he stands, for the light from F and its hit at K; nil = not now
+function EventFilm.Measure(F, K)
 	local State = FlightFilm.State
 	local char = Players.LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -137,45 +136,19 @@ function EventFilm.Play(o)
 	end
 	local cam = workspace.CurrentCamera
 	local view, lens = cam.CFrame, 12 / math.tan(math.rad(cam.FieldOfView / 2)) -- the player's own camera: the film ends on it
-	local look = LOOK[o.Id]
-	local D = EventArrival.DIR[o.Id] -- to where it happens in the sky
-	local F = flat(D, -Vector3.zAxis)
-	local R = F:Cross(Vector3.yAxis)
 	local P, rest = root.Position, root.CFrame.Rotation
 	local eye = P + V(0, 1.5, 0) -- what the player's camera turns round
 	local late = cam.Focus.Position - eye
 	if late.Magnitude > 8 then -- he was moved this very moment and his camera has not followed yet: the same view, of where he is now
 		view -= late
 	end
-	local head = char.Head.Position
 	local tall = hum.HipHeight + root.Size.Y / 2
 	local foot = P - V(0, if tall < 1.5 then 3 else tall, 0)
-	local K = LEAD + EventArrival.HIT[o.Id]
-	local L = K + LAST
-
-	-- room for the lens before him, where nothing solid stands in between, and for him over his head
 	local rays = RaycastParams.new()
 	rays.FilterDescendantsInstances = { char, workspace:FindFirstChild("PetVisuals") }
 	rays.RespectCanCollide = true
-	if P.Z < WorldConfig.Hub.LaunchPad.Z - 12 or workspace:Raycast(head, V(0, 46, 0), rays) then -- under the gate or a roof
-		return nil
-	end
-	local side, room = F, 0
-	for _, a in { 0, 28, -28, 56, -56, 90, -90, 130, -130 } do
-		local dir = CFrame.Angles(0, math.rad(a), 0) * F
-		local hit = workspace:Raycast(head, dir * 13, rays)
-		local d = if hit then hit.Distance - 1 else 12
-		if d > room + 0.5 then
-			side, room = dir, d
-		end
-		if d >= 12 then
-			break
-		end
-	end
-	if room < 6 then
-		return nil
-	end
 	local home = CFrame.lookAt(Vector3.zero, flat(view.Position - P, rest.LookVector)) -- he ends facing the lens
+	F = F or home.LookVector
 	-- the last picture starts where the player's own camera is, only lower, and never so far off or so close that one could not see him
 	local back = V(-view.LookVector.X, math.max(-view.LookVector.Y, 0), -view.LookVector.Z).Unit
 	local far = math.clamp((view.Position - eye).Magnitude, 10, 18)
@@ -183,12 +156,6 @@ function EventFilm.Play(o)
 	local low = eye + back * (if wall then math.max(wall.Distance - 0.5, 1) else far)
 	low += V(0, math.max(foot.Y + 1.2 - low.Y, -1.6), 0)
 	local level = math.abs(foot.Y - WorldConfig.Hub.TopY) < 0.4 -- on the hub's own floor
-	local function clocked(film)
-		film.SkyClock = function() -- EventArrival's second; nil once the film is over
-			return if FlightFilm.Now() == film then film.T - LEAD else nil
-		end
-		return film
-	end
 	local function put(cf) -- the film moves him, not the engine
 		local r = FlightFilm.Root()
 		hum.PlatformStand = true
@@ -208,8 +175,52 @@ function EventFilm.Play(o)
 		local g = workspace:Raycast(p + V(0, 3, 0), V(0, -5, 0), rays)
 		return if g then V(p.X, math.max(p.Y, g.Position.Y + 0.9), p.Z) else p
 	end
-	local place = { State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
+	return { State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
 		Put = put, Land = release, Tip = tip, Watch = watcher(), Over = over }
+end
+
+local last = {} -- which of an event's two films this session has seen last: the next one is the other, the first is drawn (no two days begin alike); QAFilmWay = 1 or 2 picks one for a test
+
+-- o: { Id = "Solar" | "Storm" | "Eclipse" }; nil = not now
+function EventFilm.Play(o)
+	local look = LOOK[o.Id]
+	local D = EventArrival.DIR[o.Id] -- to where it happens in the sky
+	local F = flat(D, -Vector3.zAxis)
+	local R = F:Cross(Vector3.yAxis)
+	local K = LEAD + EventArrival.HIT[o.Id]
+	local L = K + LAST
+	local place = EventFilm.Measure(F, K)
+	if not place then
+		return nil
+	end
+	local State, view, lens, P, foot, rays, home, low, level, put, release = place.State, place.View, place.Lens, place.P, place.Foot, place.Rays, place.Home, place.Low, place.Level, place.Put, place.Land
+	local head = place.Char.Head.Position
+
+	-- room for the lens before him, where nothing solid stands in between, and for him over his head
+	if P.Z < WorldConfig.Hub.LaunchPad.Z - 12 or workspace:Raycast(head, V(0, 46, 0), rays) then -- under the gate or a roof
+		return nil
+	end
+	local side, room = F, 0
+	for _, a in { 0, 28, -28, 56, -56, 90, -90, 130, -130 } do
+		local dir = CFrame.Angles(0, math.rad(a), 0) * F
+		local hit = workspace:Raycast(head, dir * 13, rays)
+		local d = if hit then hit.Distance - 1 else 12
+		if d > room + 0.5 then
+			side, room = dir, d
+		end
+		if d >= 12 then
+			break
+		end
+	end
+	if room < 6 then
+		return nil
+	end
+	local function clocked(film)
+		film.SkyClock = function() -- EventArrival's second; nil once the film is over
+			return if FlightFilm.Now() == film then film.T - LEAD else nil
+		end
+		return film
+	end
 	local way = if last[o.Id] then 3 - last[o.Id] else math.random(2)
 	if RunService:IsStudio() then
 		way = Players.LocalPlayer:GetAttribute("QAFilmWay") or way

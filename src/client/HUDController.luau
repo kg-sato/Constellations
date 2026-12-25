@@ -2,9 +2,9 @@
 -- HUDController (S5, Wave 1): mounts every Wave 1 UI piece once in Init (no yields) and wires ClientState signals and
 -- LocalPlayer attributes. ScreenGuis (all ResetOnSpawn = false, CoreUISafeInsets): HUD 10, FlightHUD 11
 -- (DynamicHUDController), LaunchUI 20, Toasts 30, Screens 40, RevealUI 50.
---   HUD: borderless currencies (UI/Currency), left sidebar Shop / Wings / Index / Pets / Daily with red "!" badges
---   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" (a readout; Day 18 removed the Drop Odds page), Overdrive button (fills with OverdriveCharge,
---   gentle glow pulse at 100, sends HubAction "ActivateOverdrive"), Rested Bonus card (CLAIM -> "ClaimRestedBonus");
+--   HUD: borderless currencies (UI/Currency), left sidebar Shop / Index / Pets / Daily with red "!" badges
+--   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" (a readout; Day 18 removed the Drop Odds page), Rested Bonus card
+--   (CLAIM -> "ClaimRestedBonus");
 --   event countdown chips (bottom-right on desktop, top centre on touch) from Signals.WorldEvent.
 --   Toasts for Signals.Toast and HubActionResult failures (and Wave 2 successes); a ClosestUpgrade toast opens the
 --   Wing Shop on tap. Wave 2 screens (UI/*Screen, shared helpers in UI/ScreenKit) register with UI/ScreenManager:
@@ -17,16 +17,14 @@
 -- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
 -- countdown), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 -- Day 16 (owner: copy Snipe for Baddies' layout): Shop / Index plates at the left middle, the gold Pets plate at the
--- right middle with Overdrive and the Rested card under it, Wings / Gifts / Daily / Settings as round minis in the
+-- right middle with the Rested card under it, Gifts / Daily / Settings as round minis in the
 -- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row
 -- and one boost line under the stack. Touch: the stack sits beside the column at the top of TOUCH_BAND.
 -- While the player trains (attribute Training) they fly (the Wind Tunnel, 2026-12-22): the money, the right column, the sidebar and the
--- top bar minis are away, the dynamic island stays; no coach line, toasts from y 0.30.
--- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so Overdrive heads the right column; the event line
--- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events); the
--- Overdrive button is a builder (OverdriveButton / PaintOverdrive / PressOverdrive) DynamicHUD reuses in flight.
--- Day 21 (owner picked the in-flight burst): the hub Overdrive button, its builder and ActivateOverdrive are gone; the
--- charge fills from a flight's golden rings and DynamicHUD's dash button spends it. The right column holds Rested only.
+-- top bar minis are away, the dynamic island stays (on a phone in the top bar row then, the upgrade cards need the room);
+-- no coach line, toasts under the tunnel's counter.
+-- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so the right column holds Rested only; the event line
+-- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
@@ -65,8 +63,7 @@ local SCREENS = {
 	{ "Offline", "OfflineScreen", "WELCOME BACK!", "HeaderGreen" }, -- 2026-12-23: what the time away earned; the Rested card opens it too
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
-	{ "Workshop", "WorkshopScreen", "WORKSHOP", "HeaderBlue" }, -- the station's prompt and the training screen open it
-	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the two-week event: its stand's prompt and the top bar's button open it
+	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the two-week event: its stand's prompt opens it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 
@@ -164,11 +161,10 @@ local function layoutRight(mt)
 	-- Day 15 (side by side with Snipe for Baddies): its right-hand button is a 0.13-tall plate; our bolt and Luck line
 	-- read tiny, so both grow and the bolt gets a plate again
 	-- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's gold backpack plate (our Pets) at the right middle, the
-	-- Overdrive plate and the Rested card under it (the Luck line moved to the money stack). Touch starts at gui y 0.04
+	-- Rested card under it (the Luck line moved to the money stack). Touch starts at gui y 0.04
 	-- with plates as big as the left column's, so the column ends near y 0.36, well above the jump button.
-	-- Day 17 (owner: "Move the pets UI to the left with the rest"): the Pets plate left; Overdrive heads the column
-	-- Day 21: no Overdrive plate any more; the Rested card heads the column where the plate was
-	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
+	-- Day 17 (owner: "Move the pets UI to the left with the rest"): the Pets plate left; the Rested card heads the column
+	local restW, restH = (if t then 0.36 else 0.27) * k, (if t then 0.1 else 0.07) * k
 	local gap = if t then 0.02 else 0.0155
 	local rim = 0.012 -- room inside the group it fades in (that clips) for the card's edge
 	local restedOn = right.Rested.Visible
@@ -246,9 +242,6 @@ local function updateLuck()
 	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
--- Day 21: paintOverdrive / updateOverdrive / onOverdrivePressed / overdriveButton (PaintOverdrive, PressOverdrive,
--- OverdriveButton) are gone with the hub Overdrive button; DynamicHUD builds and paints the flight dash button.
-
 local function updateRested()
 	if not right.Rested then
 		return
@@ -308,15 +301,14 @@ local function buildRight(parent)
 		-- Day 18 (owner: "remove the drop odds page"): the Luck line is a plain readout, nothing opens from it
 	end
 
-	-- Day 21: no hub Overdrive button (right.OD)
-
 	-- Rested Bonus card
 	local card = UITheme.hudTile(UITheme.frame(g, { Name = "Rested", Transparency = 0.15, ZIndex = 4, Visible = false })) -- the sidebar squares' glass (2026-12-22, was flat grey in a black line)
 	UITheme.corner(card, 0.2)
-	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.34), Position = UDim2.fromScale(0.325, 0.3), ZIndex = 6, Stroke = 0.1 })
-	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.28), Position = UDim2.fromScale(0.325, 0.7), ZIndex = 6, Glow = true })
+	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.443, 0.34), Position = UDim2.fromScale(0.48, 0.3), ZIndex = 6, Stroke = 0.1 })
+	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.443, 0.28), Position = UDim2.fromScale(0.48, 0.7), ZIndex = 6, Glow = true })
+	UITheme.icon(card, "icon_afk", { Name = "Icon", Size = UDim2.fromScale(0.26, 1.08), Position = UDim2.fromScale(0.136, 0.48), ZIndex = 6 })
 	-- 0.82 high = the 46 px a finger needs on a phone (2026-12-23; 0.7 was 40 px)
-	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.31, 0.82), Position = UDim2.fromScale(0.808, 0.5), ZIndex = 6 })
+	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.25, 0.82), Position = UDim2.fromScale(0.845, 0.5), ZIndex = 6 })
 	UITheme.candyButton(ch, { Name = "Claim", Text = "CLAIM", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 7, OnActivated = function()
 		if M.OfflineScreen then
 			openScreen("Offline") -- 2026-12-23: the window shows what waits, and its Claim pays it
@@ -334,7 +326,7 @@ end
 -- Day 17 (owner: "Have the events look like the indicator in tapping simulator reborn"): Tap Simulator REBORN lists
 -- its running boosts in one dark see-through capsule at the top centre, a round icon per boost with its time left in
 -- bold white across the icon's foot, no names. Ours: the Sky Event (star rimmed in its colour, or a grey clock counting
--- to the next one), the Surge (rimmed in its section's colour), the personal boost and Overdrive. It replaces Day 16's
+-- to the next one), the Surge (rimmed in its section's colour) and the personal boost. It replaces Day 16's
 -- one Snipe line under the money stack; the coach line stays above it, banners and toasts go under it.
 -- Day 21 (owner: "now the dynamic island UI looks way too large" / "make the margin between the top and the island
 -- smaller"): discs 0.082 -> 0.062, touch text floor 14 -> 12 px.
@@ -344,14 +336,14 @@ end
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX = 0.03, 12 -- ISLAND_TOP: on a phone, clear of the small buttons in the top bar
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
-local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive, then SAVED_BOOSTS, Boreas, the Olympus Potion
+local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus" } -- left to right: the Sky Event, the next one, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local SAVED_BOOSTS = {
-	{ Slot = 6, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(255, 118, 84), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
-	{ Slot = 7, Key = "MoneyBoostExpiresUnix", World = "Wings", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
-	{ Slot = 8, Key = "PotionLuckExpiresUnix", World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
-	{ Slot = 9, Key = "DailyLuckExpiresUnix", World = "Luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
+	{ Slot = 5, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(255, 118, 84), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
+	{ Slot = 6, Key = "MoneyBoostExpiresUnix", World = "Wings", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
+	{ Slot = 7, Key = "PotionLuckExpiresUnix", World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
+	{ Slot = 8, Key = "DailyLuckExpiresUnix", World = "Luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
 }
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
@@ -429,7 +421,7 @@ end
 local function pillTop(mt, w)
 	local minis = M.Sidebar and M.Sidebar.Minis()
 	local left = hud.AbsolutePosition.X + (mt.W - w * mt.H) / 2
-	if mt.Touch or (minis and minis.AbsolutePosition.X + minis.AbsoluteSize.X > left - 8) then
+	if Players.LocalPlayer:GetAttribute("Training") ~= true and (mt.Touch or (minis and minis.AbsolutePosition.X + minis.AbsoluteSize.X > left - 8)) then
 		return ISLAND_TOP
 	end
 	return (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H
@@ -486,6 +478,12 @@ local function layoutEvents(mt)
 		local side = (slot.Side or 0) * d
 		UITheme.placeU(slot.Frame, w, h, x + side + d / 2, h / 2 - 0.0275 * d, d, d)
 		x += d + gap + 2 * side
+	end
+	local r = right.Rect
+	if mt.Touch and r and right.Rested.Visible and 0.5 + UITheme.ux(mt, w / 2 + gap) > r[1] then -- a phone's long pill reaches the Rested card, which goes under it
+		local drop = math.max(0, top + h - r[2])
+		r[2], r[4] = r[2] + drop, r[4] + drop
+		right.Group.Position = UDim2.fromScale(r[3], r[2])
 	end
 	events.S, events.W = s, w
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
@@ -650,12 +648,8 @@ local function updateEvents(inLayout)
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
 	if frost.Live and (frost.Active or (frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds)) then
-		want[10] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt else frost.NextAt, Soon = not frost.Active, Title = "BOREAS", Wide = 0.5,
+		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt else frost.NextAt, Soon = not frost.Active, Title = "BOREAS", Wide = 0.5,
 			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
-	end
-	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
-	if od > 0 then
-		want[5] = { Color = UITheme.Gradients.Purple[1], Ends = now + od, Title = "Overdrive", Rows = { { "x" .. EventsConfig.Overdrive.WingPowerMult, "Wing Power" }, { pct(EventsConfig.Overdrive.LuckAdd), "luck" } } }
 	end
 	local profile = if ctxRef and ctxRef.State then ctxRef.State.Profile else {}
 	for _, b in SAVED_BOOSTS do
@@ -667,7 +661,7 @@ local function updateEvents(inLayout)
 	end
 	if (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
 		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
-		want[11] = { World = "Luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
+		want[10] = { World = "Luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
 	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
@@ -822,8 +816,6 @@ local function updateBadges()
 	end
 	sb.SetBadge("Daily", loaded and dailyReady)
 	sb.SetBadge("Index", loaded and indexClaimable(p))
-	local nextWing = WingsConfig.List[(tonumber(lp:GetAttribute("WingTier")) or 1) + 1]
-	sb.SetBadge("Wings", loaded and nextWing ~= nil and (tonumber(lp:GetAttribute("Stardust")) or 0) >= nextWing.Cost)
 	local cap = tonumber(lp:GetAttribute("BagCapacity")) or 0
 	sb.SetBadge("Pets", loaded and cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap)
 	-- Day 12 playtime gifts: a badge when one is ready (Day 16: the Gifts mini has no label, so no countdown)
@@ -833,12 +825,6 @@ local function updateBadges()
 		local on = loaded and (tonumber(lp:GetAttribute("GiftStart")) or 0) > 0
 		sb.SetBadge("Gifts", on and ready > 0)
 	end
-	-- Frostfall: its button comes and goes with the event, a badge while Boreas' free gift waits
-	local frost = EventsConfig.FrostState(now)
-	if sb.SetFrost(frost.Live) and lastMt then
-		layout(lastMt)
-	end
-	sb.SetBadge("Frost", loaded and frost.Active and tonumber(p.FrostGift) ~= frost.Cycle)
 end
 
 ---------------------------------------------------------------------------------------------------------- results
@@ -868,7 +854,7 @@ local function successText(action, i)
 		end
 		return "Gift: " .. table.concat(parts, ", ") .. "!"
 	elseif action == "ClaimChest" then
-		return string.format("%s chest: +$%s!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
+		return string.format("%s chest: +$%s, x2 Luck %d min!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0), tonumber(i.PotionMinutes) or 0)
 	elseif action == "ClaimIndexReward" then
 		return string.format("Index reward: +$%s, %s!", UITheme.fmtShort(tonumber(i.Stardust) or 0), if i.Reward == "Pedestal" then "+1 Pen Space" else string.format("+%d%% Speed", EventsConfig.IndexReward.SpeedPct))
 	elseif action == "MergePets" then
@@ -884,27 +870,28 @@ local function successText(action, i)
 	elseif action == "FrostBuy" then
 		if type(i.Pet) == "table" then
 			local pet = PetsConfig.Get(tostring(i.Pet.SpeciesId or ""))
-			return (if pet then pet.Name else "Your pet") .. " is yours!"
-		elseif tonumber(i.Minutes) then
-			return string.format("2x Luck for %d min!", i.Minutes)
+			return (if pet then pet.Name else "Your pet") .. (if i.Id == "Freeze" then " is now " .. PetsConfig.MutLabel(i.Pet.MutMod) else " is yours") .. "!"
+		elseif i.Id == "Olympus" then
+			return "x" .. LuckMath.WholeOneIn(EventsConfig.Frost.LuckMult) .. " luck for your next rescue!"
 		end
-		return "x" .. LuckMath.WholeOneIn(EventsConfig.Frost.LuckMult) .. " luck for your next rescue!"
+		return tostring(i.Name) .. (if tonumber(i.Minutes) then string.format(" for %d min!", i.Minutes) else "!")
 	end
 	return nil
 end
 
--- What Frostfall gave: the potion has a film of its own, a pet is shown as the playtime gifts show theirs, the rest on the
+-- What Frostfall gave: the potion has a film of its own, a pet gets its reveal, the rest is shown on the
 -- reward tiles. Returns whether something took it (the toast then waits for it).
 local function showFrost(cine, action, i, text)
 	if i.Id == "Olympus" then
 		M.ScreenManager.Close() -- the film plays in the hub, not under the window
 		return cine.Offer(action, i, text)
 	elseif type(i.Pet) == "table" then
-		return cine.Request("Unbox", { Skin = "Gift", Title = "FROSTFALL", Pets = { i.Pet }, Tiles = {} }, { Toast = text })
+		return cine.Request("Reveal", { Title = "FROSTFALL", Pets = { i.Pet }, First = if i.Id == "Freeze" then false else nil }, { Toast = text })
 	elseif action == "FrostGift" then
 		return cine.Request("Pop", { Title = "FREE GIFT", Icon = "icon_gift", Tiles = { { Color = Color3.fromHex("#8FDCFF"), Icon = "icon_snowflake", Text = string.format("+%d\nSNOWFLAKES", tonumber(i.Snowflakes) or 0) } } }, { Toast = text })
 	end
-	return cine.Request("Pop", { Title = "FROSTFALL", Icon = "icon_frost", Tiles = { { Color = Color3.fromHex("#7DF27A"), Icon = "icon_luck", Text = string.format("x2 LUCK\n%d MIN", tonumber(i.Minutes) or 0) } } }, { Toast = text })
+	local card = M.FrostScreen.Cards[i.Id]
+	return cine.Request("Pop", { Title = "FROSTFALL", Icon = "icon_frost", Tiles = { { Color = card.Face[1], Icon = card.Icon, Text = i.Name .. (if i.Minutes then string.format("\n%d MIN", i.Minutes) else "") } } }, { Toast = text })
 end
 
 local function onHubResult(action, ok, info)
@@ -928,9 +915,6 @@ local function onHubResult(action, ok, info)
 			if info.Stardust > 0 then
 				toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
 			end
-		elseif action == "ActivateOverdrive" then
-			local od = EventsConfig.Overdrive
-			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
 		else
 			local okText, text = pcall(successText, action, if type(info) == "table" then info else {})
 			-- Day 12: Cinematics may take the moment (a scene or a pop); then the toast waits for it (shown if dropped)
@@ -950,8 +934,6 @@ local function onHubResult(action, ok, info)
 		-- Day 12: the shop's upgrade ladders and the boosts hit the camera too (the scenes bring their own)
 		if action == "BuyLevel" or action == "ClaimRestedBonus" then
 			Impact.Hit(0.5, UITheme.Gradients.Lime[1])
-		elseif action == "ActivateOverdrive" then
-			Impact.Hit(0.8, UITheme.Gradients.Purple[1])
 		end
 		return
 	end
@@ -1024,7 +1006,7 @@ local function buildWelcome(parent)
 	local body = UITheme.hudTile(UITheme.frame(g, { Name = "Card", Transparency = 0.1, Size = UDim2.fromScale(0.985, 0.92), ZIndex = 5 })) -- as the Rested card; inside its group, which would cut the edge
 	UITheme.corner(body, 0.22)
 	UITheme.gloss(body, 0.14)
-	UITheme.icon(body, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
+	UITheme.icon(body, "icon_afk", { Name = "Icon", Size = UDim2.fromScale(0.22, 0.98), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
 	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
 	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Glow = true })
 	welcome.Group, welcome.Body = g, body
@@ -1102,8 +1084,8 @@ function layout(mt) -- assigns the forward-declared local
 		end
 		local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
 		local topY = math.max(banner, capBottom, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop))
-		-- Day 16: while training, its counter and chip own the top (Snipe's RANGE line and combo chip): toasts start under them
-		M.Toasts.SetFrame(if Players.LocalPlayer:GetAttribute("Training") == true then math.max(topY, 0.3) else topY, maxW)
+		-- while training its counter owns the top: toasts start under it (it hangs lower on a screen that is not wide)
+		M.Toasts.SetFrame(if Players.LocalPlayer:GetAttribute("Training") == true then math.max(topY, if mt.W / mt.H > 1.7 then 0.3 else 0.39) else topY, maxW)
 	end
 	if M.SaluteUI then
 		M.SaluteUI.Layout(mt)
@@ -1469,11 +1451,10 @@ function HUDController.Init(ctx)
 	end)
 
 	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
-	-- Day 21: no OverdriveCharge / OverdriveRemaining listeners (the hub Overdrive button is gone)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
-	for _, attr in { "Stardust", "WingTier", "DataLoaded", "PetCount", "BagCapacity" } do
+	for _, attr in { "DataLoaded", "PetCount", "BagCapacity" } do
 		lp:GetAttributeChangedSignal(attr):Connect(updateBadges)
 	end
 
@@ -1483,7 +1464,7 @@ function HUDController.Init(ctx)
 
 	applySettings()
 	updateLuck()
-	updateRested() -- Day 21: no updateOverdrive (hub button gone)
+	updateRested()
 	updateBuff()
 	updateBadges()
 	updateEvents()
@@ -1520,7 +1501,7 @@ function HUDController.Start(ctx)
 		task.wait(1)
 		local ok, err = pcall(function()
 			updateEvents()
-			updateBadges() -- Day 21: no updateOverdrive (hub button gone)
+			updateBadges()
 			updateBuff()
 		end)
 		if not ok then

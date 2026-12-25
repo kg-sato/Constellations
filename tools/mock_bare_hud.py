@@ -85,7 +85,7 @@ def main():
     x0, y0, x1, y1 = OD
     w, h = x1 - x0, y1 - y0
     cy = y0 + 0.37 * h
-    icon(img, "icon_overdrive", (x0 + 0.14 * w, cy - 0.36 * h, x1 - 0.14 * w, cy + 0.36 * h), tint=(165, 175, 195))
+    icon(img, "icon_bolt", (x0 + 0.14 * w, cy - 0.36 * h, x1 - 0.14 * w, cy + 0.36 * h), tint=(165, 175, 195))
     text(d, (x0 + x1) / 2, y0 + 0.8 * h, "61%", 16, stroke=4)
 
     img = img.convert("RGB")

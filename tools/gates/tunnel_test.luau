@@ -65,12 +65,34 @@ local ok, err = pcall(function()
 	Rules.Answer(q, false, { reason = "Too fast" }); assert(q.Queue == 1) -- a refused flap is not lost
 	assert(Rules.Caught(-7.4, 0) and not Rules.Caught(7.6, 0) and Rules.Caught(8.9, 12))
 	assert(Rules.Struck(-4.9) and not Rules.Struck(5.1))
+	-- Aim Assist: the last studs to a line, never against his hand, out of a storm cloud's way
+	assert(Rules.Caught(8.9, 0, true) and not Rules.Caught(8.9, 0))
+	assert(Rules.Help(0, 0, 4) == 4 and Rules.Help(0, 0, 9) > 0 and Rules.Help(0, 0, 9) < 9 and Rules.Help(0, 0, 13) == 0)
+	assert(Rules.Help(0, -20, 4) == 0 and Rules.Help(0, 20, 4) == 4 and Rules.Help(0, -3, 4) == 4) -- a hand that only trembles rests
+	local last = -math.huge
+	for i = -300, 300 do -- where he aims farther right he never flies farther left
+		local at = i / 10 + Rules.Help(i / 10, 0, 5)
+		assert(at >= last - 1e-6, "the pull turns his aim round at " .. i / 10)
+		last = at
+	end
+	for _, d in { 1.5, 3, 5, -1.5, -3, -5 } do -- a storm cloud he would only touch lets him by; at the edge the way past it is on its other side
+		assert(not Rules.Struck(d + Rules.Help(d, 0, nil, 0)), "still struck " .. d .. " studs beside a storm cloud")
+	end
+	assert(Rules.Help(22, 0, nil, 16.5) > 0 and Rules.Help(22, 0, nil, 20) < 0)
+	assert(Rules.Help(3, -30, nil, 0) == 0 and Rules.Help(6, 0, 0, 0) >= 0) -- his hand wins, and the line behind the cloud does not
+	assert(Rules.Lowest({ WingSize = 5, TopSpeed = 2, Glide = 2 }) == 2 and Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 2 }) == 2)
+	assert(Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 3 }) == 3)
 	assert(not select(2, Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 129)))
 	local o, any = Rules.Offer({ WingSize = 1, TopSpeed = 0, Glide = 0 }, 1, 130)
 	assert(any and o[1].State == "tier" and o[2].State == "open" and o[2].Cost == 130)
 	assert(Rules.Pick(o) == 2)
 	o = Rules.Offer({ WingSize = 3, TopSpeed = 2, Glide = 1 }, 6, 1e9); assert(Rules.Pick(o) == 3) -- by himself the cheapest open one
 	o[3].State = "poor"; assert(Rules.Pick(o) == 2)
+	-- a buy on its way: its price is gone, so another opens only if both can be paid; and once its level is there it counts no longer
+	local asked = { { Stat = "Glide", Level = 1, Cost = 130, At = 0 } }
+	o, any = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 259, asked); assert(any and o[3].State == "asked" and o[1].State == "poor")
+	o = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 260, asked); assert(o[1].State == "open" and Rules.Pick(o) == 1)
+	o = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 1 }, 1, 130, asked); assert(o[1].State == "open" and o[3].State == "tier")
 	-- a minute by himself against a steered one, at what the server pays (ShopConfig.TrainCeiling): the row at its longest
 	local Shop = require(game:GetService("ReplicatedStorage").Config.ShopConfig)
 	local function rate(alone: boolean): number

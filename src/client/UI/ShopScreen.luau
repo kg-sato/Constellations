@@ -75,7 +75,7 @@ local ART = {
 	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Figure = "Eight", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
 	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Figure = "Heart", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Figure = "Crown", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
-	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_overdrive", Figure = "Balloons", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
+	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_bolt", Figure = "Balloons", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Figure = "Balloons", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
 	ExplorerBundle = { Face = { hex("#6BEBCB"), hex("#1470D8") }, Icon = "icon_gift", Figure = "Paper", Mark = "", Title = "Explorer Bundle", Line = "New wings, a bag of money and an hour of 2x Training!" },
 	ReleaseBundle = { Face = { hex("#79D3FF"), hex("#4637EC") }, Icon = "icon_gift", Mark = "", Title = "Release Bundle", Line = "One of only 1,000 Angel Capybaras!" },
@@ -85,7 +85,6 @@ local SECTIONS = {
 	{ Key = "Boosts", Text = "Boosts", Icon = "icon_potion" },
 	{ Key = "Passes", Text = "Gamepasses", Tab = "Passes", Icon = "icon_crown", Line = "Pay once, keep forever" },
 }
--- Day 21: InstantOverdrive is off sale: the charge is now the in-flight dash, filled by golden rings each flight
 local BOOSTS = { "CashPack", "CashPackBig", "CashPackHuge", "TrainBoost15", "LuckPotion15", "MoneyBoost15", "SaveAllThree", "PartyBoost", "ServerSkyEvent" }
 local PASSES = { "DoubleBundle", "MultiPet", "LuckyWings", "VIP", "DoubleStardust", "DoubleWingPower", "SkyMagnet", "AutoLaunch" }
 local WIDE = { DoubleBundle = 2 } -- cards that are more than one column wide

@@ -47,7 +47,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | RevealSecret | 1837997313 | APMOfficial | Time Keeper 7 Second Sting | ? (name: 7 s) | 8.0 | Matches the 7.5 s blackout reveal. Fallback if the gate fails it: 9042410252 Global Bulletin Sting 6 (7.0 s) |
 | EggCrack | 9113959343 | ProSoundEffects | Crack Egg Crunchy 11 | 1.1 | 1.2 | Shortest egg crack |
 | SaluteClink | 9113133466 | ProSoundEffects | Anvil Hits Ringing Metal Clinks Blacksmith 4 | 0.6 | 0.7 | Shortest sharp ringing clink ("Wing Clink") |
-| OverdriveStart | 9116411685 | ProSoundEffects | Magic Swoosh Fast Zooming Pass Bys 18 | 2.4 | 2.5 | Reused (LaunchWhoosh candidates): magic zoom with engine-like hum = power-up |
+| PowerUp | 9116411685 | ProSoundEffects | Magic Swoosh Fast Zooming Pass Bys 18 | 2.4 | 2.5 | Reused (LaunchWhoosh candidates): magic zoom with engine-like hum = power-up |
 | EventStart | 9040476898 | APMOfficial | Early Bird - Hit1 | 2.0 | 2.5 | Bouncy, upbeat, no vocals (bright sky-sim tone) |
 | MusicHub | 9043322996 | APMOfficial | Imagination (The Box, Playful Pizzicato Vol. 2) | 104 | 180 | Light, happy plucked strings, piano and shakers, 123 bpm |
 | MusicHub2 | 9043323481 | APMOfficial | Exploration (The Box, Playful Pizzicato Vol. 2) | 112 | 180 | Same album: playful strings and piano in D major, 112 bpm |
@@ -55,7 +55,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | MusicFlight2 | 1842036004 | APMOfficial | Sky Fortress (a) (Joseph Michael O'Brien, Action Hero) | 127 | 180 | Orchestral adventure in E major, 117 bpm |
 | AmbienceHub | 9112805592 | ProSoundEffects | Jungle Birds Ambience 1 | 50.5 | 51 | Bird bed marked "Loop" in its description; low volume 0.3. Listen check: has toucan squawks |
 | Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.994 (0.94 until 2026-12-21) | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
-| Charge | 9116411685 | (same as OverdriveStart) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
+| Charge | 9116411685 | (same as PowerUp) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
 | Whirl | 9113080773 | (same as DiveWhoosh) | reused at pitch 1.3 | ? | 1.6 | Day 12 merge scene: the pull. Not listened to |
 | StormGust | 126714803062529 | self-made (tools/sfx_synth.py) | StormGust | 2.00 | 2.05 | Aeolus after-fall cutscene: the blast that knocks the player out of the sky (swell peaks at 0.2 s, deep roar, thunder rumble); also at Pitch 0.6 as a far thunder roll. Not listened to; checked by measurement |
 | JarRattle | 126093720256470 | self-made (tools/sfx_synth.py) | JarRattle | 0.60 | 0.65 | Aeolus cutscene: three clay jar clinks 0.14 / 0.165 s apart, first clink at 0.5 ms so re-triggers stay tight. Not listened to |
@@ -143,7 +143,6 @@ How to read the first table. The loudest 400 ms are in LUFS with the Settings sl
 | CueFusion | many pets become one, the diamond | the brightest of the cues (8 % over 2 kHz) and full level from its payoff to its end | 16.9 s, -19.1 LUFS, -20.7, -7.8 dBFS | 51 ms, 0.6 s | 10% / 14% / 68% / 8% |
 | CueGift | a gift falls from the sky and opens | D major, a run of rising notes that lands on the opening | 27.0 s, -19.7 LUFS, -24.0, -8.3 dBFS | 57 ms, 0.07 s | 58% / 22% / 19% / 1% |
 | CueHome | coming home, the pets run up | D major, a melody over short plucked-looking notes, almost nothing under 80 Hz | 130.0 s, -20.1 LUFS, -20.4, -11.4 dBFS | 33 ms, 0.1 s | 5% / 16% / 79% / 0% |
-| GateOpen | a gate 300 studs tall opening | a hollow underwater metal boom as it lets go, then a rolling steel door, a stone grind and a slow creak, all slowed down | 5.8 s, -18.8 LUFS, -21.9, -1.8 dBFS | 39 ms, 0.65 s | 27% / 30% / 41% / 2% |
 | RibbonUnwrap | the giant gift's ribbon pulled off | a sheet pulled fast for the silk, then tissue paper | 2.7 s, -22.4 LUFS, -22.8, -9.3 dBFS | 22 ms, 0.71 s | 0% / 10% / 52% / 37% |
 | GiftFall | a gift falling like a meteor | a fiery comet, a booming blast played backwards and a fireball that all grow for 3 s and stop where HitCrater takes over | 3.0 s, -16.0 LUFS, -18.7, -2.5 dBFS | 663 ms, 3 s | 52% / 24% / 22% / 2% |
 | CrowdPets | the pets in the pen running to meet the new one | guinea pigs squealing one after the other, the same again lower, one long squeal and parakeets | 3.0 s, -21.7 LUFS, -21.7, -9.3 dBFS | 212 ms, 2.65 s | 0% / 0% / 44% / 56% |
@@ -289,10 +288,6 @@ Every part of every key:
 | CueFusion | 1 | 1845429840 | APMOfficial | Epic Visions | 30.8 s | volume 0.82, from 12.1 s, until 29 s |
 | CueGift | 1 | 119189558851212 | DistrokidOfficial | The Magic Toy | 127.5 s | volume 0.9, from 91.05 s, until 118 s |
 | CueHome | 1 | 111665810991747 | DistrokidOfficial | Golden Meadows in Bloom | 137.8 s | volume 0.94, from 7.85 s |
-| GateOpen | 1 | 9120329697 | ProSoundEffects | Underwater Metal Booming Creaking Whomps 5 | 6.6 s | volume 1.1, pitch 0.8, from 3.05 s |
-| GateOpen | 2 | 9113560801 | ProSoundEffects | Boxcar Door 1 | 7.8 s | volume 0.42, pitch 0.62, after 0.25 s, from 1.5 s, for 5.5 s |
-| GateOpen | 3 | 9118667548 | ProSoundEffects | Rock Scrape Deep Grinding Impacts 25 | 4.0 s | volume 2, pitch 0.7, after 0.2 s, from 0.45 s, for 5.5 s |
-| GateOpen | 4 | 9120839552 | ProSoundEffects | Wood Door Creak Squeak 10 | 4.2 s | volume 7, pitch 0.42, after 0.6 s, from 0.1 s, for 5 s |
 | RibbonUnwrap | 1 | 9119069259 | ProSoundEffects | Sheet Zuzz 1 | 1.5 s | volume 6, pitch 0.85, from 0.02 s |
 | RibbonUnwrap | 2 | 9120081373 | ProSoundEffects | Tissue Paper Movement 4 | 2.8 s | volume 1.9, pitch 0.9, after 0.3 s, from 0.05 s, for 2.4 s |
 | RibbonUnwrap | 3 | 9120080336 | ProSoundEffects | Tissue Paper Impact 9 | 0.7 s | volume 0.7, pitch 0.8, from 0.045 s |
@@ -592,7 +587,7 @@ The second round (2026-12-22, evening: "There are still some cuts / bugs in the 
 | RevealPop | 3.2 times louder | -38 -> -28 | -38 -> -28 | 10 -> 10 ms |
 | RevealLegendary | starts 0.08 s in | -16 -> -16 | -17 -> -17 | 563 -> 483 ms |
 | RevealMythic | starts 0.27 s in | -20 -> -20 | -20 -> -20 | 1178 -> 907 ms |
-| OverdriveStart | starts 0.48 s in | -21 -> -21 | -22 -> -22 | 923 -> 443 ms |
+| PowerUp | starts 0.48 s in | -21 -> -21 | -22 -> -22 | 923 -> 443 ms |
 | EventStart | starts 0.04 s in | -16 -> -16 | -18 -> -18 | 64 -> 19 ms |
 | Fanfare | starts 0.04 s in | -16 -> -16 | -19 -> -19 | 64 -> 19 ms |
 | Charge | starts 0.48 s in | -25 -> -25 | -26 -> -26 | 768 -> 368 ms |
@@ -827,7 +822,6 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | GiantSneeze | falling star, second opening: "hah... haaah...", a held moment, "TCHOO"; Hit is the sneeze. The gap before it lies on the film's held breath. Takes the place of BreathIn and MonsterRoar | 2.0 s, -16.5 LUFS, -18.1 on a phone, -1.9 | 39 ms, big moment at 1.08 s | 10 / 18 / 68 / 5 |
 | TeethClack | falling star, the hunt: the monster's jaws shut; played Over, or the held breath 0.03 s later would dim it | 0.4 s, -19.3 LUFS, -23.1 on a phone, -0.7 | 0 ms, loudest at 0.00 s | 11 / 53 / 35 / 0 |
 | HeelSkid | the workshop's speed film: he brakes on his heels in the grass | 0.6 s, -20.2 LUFS, -20.4 on a phone, -7.4 | 0 ms, loudest at 0.06 s | 0 / 9 / 74 / 17 |
-| WormSqueak | the workshop's growth film: a worm sees him | 0.2 s, -24.1 LUFS, -24.1 on a phone, -15.7 | 0 ms, loudest at 0.08 s | 0 / 0 / 95 / 5 |
 | MetalNod | the hall film: the golden giant nods, a groan down and a higher one up, 0.4 s each like his head | 1.1 s, -20.0 LUFS, -25.9 on a phone, -8.5 | 36 ms, loudest at 0.61 s | 4 / 67 / 29 / 0 |
 | GlassTap | the workshop's speed film: he knocks on the lens. One tap; the film has two, 0.13 s apart. The recording's last knock, so that it can ring out | 1.0 s, -23.9 LUFS, -28.1 on a phone, -2.3 | 16 ms, loudest at 0.02 s | 2 / 61 / 33 / 3 |
 | PillowPat | falling star, second opening: he pats the giant's nose like a pillow | 0.3 s, -23.9 LUFS, -27.6 on a phone, -6.4 | 6 ms, loudest at 0.09 s | 7 / 52 / 38 / 3 |
@@ -880,7 +874,6 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 | GiantSneeze | 1 | 77286971264334 | our own (tools/film_synth.py) | FilmGiantSneeze.wav | 2.0 s | volume 1.15 |
 | TeethClack | 1 | 89435681533922 | our own (tools/film_synth.py) | FilmTeethClack.wav | 0.4 s | volume 1.5 |
 | HeelSkid | 1 | 106240532686765 | our own (tools/film_synth.py) | FilmHeelSkid.wav | 0.6 s | volume 0.6 |
-| WormSqueak | 1 | 114270706648553 | our own (tools/film_synth.py) | FilmWormSqueak.wav | 0.2 s | volume 0.23 |
 | MetalNod | 1 | 136159471099259 | our own (tools/film_synth.py) | FilmMetalNod.wav | 1.1 s | volume 0.58 |
 | GlassTap | 1 | 9119918673 | ProSoundEffects | Tap On Glass Window 1 (SFX) | 3.2 s | volume 2.6, from 2.235 s |
 | PillowPat | 1 | 9113384704 | ProSoundEffects | Bed Movement 1 (SFX) | 4.9 s | volume 1.6, from 2.035 s, 0.3 s long, fades out over 0.08 s |
@@ -915,4 +908,4 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 
 Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
 
-Weaker than the rest: whatever has a voice in it (GiantSneeze, SmallCough, LeafGiggle, WormSqueak) is synthesised and may sound a little like it; CeremonyDrum keeps little on a phone (-32 LUFS); MeadowBed's birds were recorded very quietly and are lifted a lot, their own hiss with them.
+Weaker than the rest: whatever has a voice in it (GiantSneeze, SmallCough, LeafGiggle) is synthesised and may sound a little like it; CeremonyDrum keeps little on a phone (-32 LUFS); MeadowBed's birds were recorded very quietly and are lifted a lot, their own hiss with them.

@@ -1,9 +1,7 @@
 --!nocheck
--- SkyTreeLayout (owner, 2026-12-21, on v5 of the Sky Tree: "I meant it more as if the skill tree upgrades also upgraded the
--- background wings, not that each upgrade became a feather"): where every piece of the upgrade tree sits. Numbers only, no
--- instances: SkyTreeScreen draws them, UI/SkyTreeWings.luau draws the pair of wings behind them.
--- Units: a small level's token is about 1 wide, y runs down, the gold heart hangs at (0, 0) near the foot.
---   Boughs grow out of the heart like the bones of a wing: PENS out to the left, PETS out to the right (its mirror image),
+-- SkyTreeLayout: where every piece of the upgrade tree sits. Numbers only, no instances: SkyTreeScreen draws them.
+-- Units: a small level's token is about 1 wide, y runs down, the gold heart sits at (0, 0) on the trunk.
+--   Boughs grow out of the heart: PENS out to the left, PETS out to the right (its mirror image),
 --   WINGS up the middle in a soft S. A side's ladders share one trunk that forks: the longest one rises, arches over and
 --   comes down outside, every further one leaves the trunk lower and sweeps out under it. No bough has a straight stretch.
 --   Each bough carries its upgrade's medallion, then its levels on the curve, left and right of it in turn; every fifth level
@@ -24,7 +22,8 @@ local U = {
 	Gap = 0.12, Tap = 0.92, -- the least room between two levels; between two taps on the longer axis (44 px at 44 px a unit less the 4 px two may share)
 	HitSmall = 0.92, HitBig = 1.05, HitTile = 1.5, -- tap squares: as big as the rules above keep clear of each other
 	PillW = 2.4, PillH = 0.9, PlateH = 0.74, Margin = 0.7, -- a price's bubble, a name plate, the rim round the tree
-	Thick = 0.92, Thin = 0.26, -- a bough's width at the heart and at its tip
+	Thick = 1.2, Thin = 0.5, -- a bough's width at the heart (a long one is thicker) and at its tip
+	Foot = 1.7, -- the room under the heart for the trunk and the clouds it stands in
 	DS = 0.1, -- a bough's points lie this far apart
 }
 Layout.U = U
@@ -212,8 +211,8 @@ local function place(branches, k, quick)
 	for _, s in medals do
 		cover(s.P, U.Tile + 0.6, U.Tile + 1.4)
 	end
-	x1 = math.max(x1, -x0) -- the heart stays in the middle, and the wings with it
-	L.Box = { -x1 - U.Margin, y0 - U.Margin, x1 + U.Margin, y1 + U.Margin }
+	x1 = math.max(x1, -x0) -- the heart stays in the middle
+	L.Box = { -x1 - U.Margin, y0 - U.Margin, x1 + U.Margin, y1 + U.Margin + U.Foot }
 	local B = L.Box
 
 	-- a name plate under its medallion, else beside it, else over it

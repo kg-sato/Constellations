@@ -25,8 +25,12 @@ SettingsConfig.List = {
 	{ Key = "FastCutscenes", Section = "Cutscenes", Text = "Fast Cutscenes", Hint = "Films play twice as fast", Type = "Toggle", Default = false }, -- also the round button in a film's black bar (Cine/FilmSpeed)
 	{ Key = "SteerSpeed", Section = "Flying", Text = "Steering Speed", Hint = "Sky movement speed", Type = "Slider", Default = 1, Min = 0.5, Max = 1, Step = 0.1 },
 	{ Key = "InvertY", Section = "Flying", Text = "Invert Up and Down", Hint = "Up flies down", Type = "Toggle", Default = false },
+	{ Key = "AimAssist", Section = "Flying", Text = "Aim Assist", Hint = "Helps you steer", Type = "Toggle", Default = true }, -- in flight and in the training
 	{ Key = "HudMode", Section = "Screen", Text = "Hide Buttons When Idle", Hint = "Fade until you move", Type = "Toggle", Default = "Standard" }, -- saved as "Standard" / "Dynamic" since Day 1
-	{ Key = "LowEffects", Section = "Screen", Text = "Fewer Effects", Hint = "Less sparkle", Type = "Toggle", Default = false },
+	{ Key = "LowEffects", Section = "Screen", Text = "Performance Mode", Hint = "Less lag, simpler look", Type = "Toggle", Default = false }, -- "Fewer Effects" until 2026-12-24, saved values count on (client/PerformanceMode)
+	-- who switched Performance Mode, no row of its own: "Auto" = the game, on a slow phone; after "Player" the game never does it again
+	{ Key = "PerfBy", Section = "", Text = "", Hint = "", Type = "Choice", Default = "None",
+		Options = { { Value = "None", Text = "" }, { Value = "Auto", Text = "" }, { Value = "Player", Text = "" } } },
 } :: { SettingDef }
 
 SettingsConfig.ByKey = {} :: { [string]: SettingDef }

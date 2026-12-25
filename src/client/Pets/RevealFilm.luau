@@ -4,22 +4,28 @@
 -- knocks that climb through the rarity colours up to the true tier, the hush, the skip, the name / odds / size beats and
 -- the way out. The sky that opens for each tier is a world of its own, one module each in Pets/RevealWorlds.
 --
--- HOW THE LANDING CALLS IT (WakeReveal, after the pick, in place of its swipes and its card):
+-- HOW THE LANDING CALLS IT (WakeReveal, after the pick, in place of its swipes and its card; Cinematics does the same for the pets of a reward):
 --   local RevealFilm = require(script.Parent:WaitForChild("RevealFilm"))
 --   RevealFilm.Prepare(speciesId, rarity)       -- optional, as soon as the pick is known: builds the set early
 --   local film = RevealFilm.Play({ Pet = rolledPet, First = isNewSpecies })
---       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets
---       First  true = the whole film, false = the short cut (a species the player owns already)
+--       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
+--              the rarest of All
+--       First  true = the whole film, false = the short cut (a species the player owns already); left out = found out here
 --       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
 --       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
+--       All    every pet that came, Pet too: with two or more of them Pets/AllOfThem follows the film, in the same place
+--       Only   true = that scene alone, for pets who come after the film (called back)
+--       Open   called when the picture stands, for a caller who plays it behind a closed UI/CloudCover
 --     Play yields until the pet stands revealed and its facts have been shown; the last picture keeps living.
 --   film.Close()                                -- call it under a full screen cover (the wind wipe): the set, the sky and
 --                                               -- the light go back; the caller then sets its own camera
+--   RevealFilm.Rarest(pets) -> the one of them whose film it is when Pet is left out
 -- The caller leaves the camera, the pose and the lighting alone from Play until Close. The real character is not moved:
 -- a double of it acts at the slot (-9000, 3000, 6000).
 --
 -- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone?,
---   Fast?, N?, Exit?, End?, Zone?, Way?, Hush?, Last? } (Fast: the player's faster films; the others: which version of the film, see
+--   Fast?, N?, Exit?, End?, Zone?, Way?, Hush?, Last?, All?, Only? } (Fast: the player's faster films; All: the pets that come with it,
+--   each { Rarity, SpeciesId?, Size?, Mut?, OneIn? }; Only: their scene alone; the others: which version of the film, see
 --   RevealWorlds/Takes, RevealRamp).
 --   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
 --
@@ -86,6 +92,7 @@
 --     Shockwave, Bolt, GodRays), open for this film
 local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -207,6 +214,24 @@ function RevealFilm.Close()
 	end
 end
 
+function RevealFilm.Rarest(pets: { any }): any
+	local sorted = need(Pets, "AllOfThem").Sorted(pets)
+	return sorted[#sorted]
+end
+
+-- his first of this species. The server never calls the pets that are only sold new, and a bundle's comes without a record
+local function isFirst(data: any, State: any): boolean
+	local def = PetsConfig.ById[data.SpeciesId]
+	if data.IsNew ~= nil and not (def and def.Exclusive) then
+		return data.IsNew
+	end
+	local n = 0
+	for _, pet in State.Profile.OwnedPets or {} do
+		n += if pet.SpeciesId == data.SpeciesId then 1 else 0
+	end
+	return n <= 1
+end
+
 function RevealFilm.Play(p: any): any
 	local RevealRamp, Takes = need(Pets, "RevealRamp"), need(Pets:WaitForChild("RevealWorlds"), "Takes") -- (looked up for every film: a test puts newer ones in, tools/film_lab.py)
 	local set = stood
@@ -216,19 +241,24 @@ function RevealFilm.Play(p: any): any
 	local pvc = need(Client, "PetVisualController")
 	local camera = need(Client, "CameraController")
 	local RevealUI = need(Client:WaitForChild("UI"), "RevealUI")
-	local data = p.Pet
+	local data = p.Pet or RevealFilm.Rarest(p.All)
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
 	local calm, phone = settings()
-	local short = p.First == false
+	local short = p.Only == true or not (if p.First == nil then isFirst(data, State) else p.First)
+	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
 	local light = p.Light or LightingFx.Capture()
 	if not set then
 		stood = nil
 		RevealFilm.Prepare(data.SpeciesId, rarity)
 		set, stood = stood, nil
 	end
+	if not set then -- closed while its world loaded
+		return { Close = function() end }
+	end
 
 	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = if short then 1.6 else 2,
+		lift = p.Open, liftAt = if p.Only then math.huge else 0,
 		veilFor = if short then 0.32 else 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = if short then 0.17 else 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
 	local handle = { Close = function()
@@ -637,16 +667,13 @@ function RevealFilm.Play(p: any): any
 		o.Sfx, o.Shake = env.Sfx, env.Shake
 		return Film.new(o)
 	end
-	local function note(what: string, film: any)
-		if not STUDIO then
-			return
-		end
-		local n = film:Shot()
-		if f.noteOf ~= film or f.noteAt ~= n then
-			f.noteOf, f.noteAt = film, n
-			table.insert(f.log, string.format("%s%d@%.2f", what, n, film.T))
+	local function note(what: string, n: number, t: number)
+		local shot = string.format("%s %d", what, n)
+		if STUDIO and f.noted ~= shot then
+			f.noted = shot
+			table.insert(f.log, string.format("%s%d@%.2f", what, n, t))
 			table.insert(f.log, string.format("(%.2f s)", f.clock))
-			Players.LocalPlayer:SetAttribute("RevealFilmShot", string.format("%s %d", what, n))
+			Players.LocalPlayer:SetAttribute("RevealFilmShot", shot)
 		end
 	end
 	local ramp = RevealRamp.New(env, short)
@@ -675,7 +702,57 @@ function RevealFilm.Play(p: any): any
 		f.film, f.phase = film, "world"
 		film:Step(0)
 	end
+	-- the others: he rubs his eyes, and all of them stand here, in this world as its last picture left it
+	local function together()
+		table.clear(later)
+		SizeBeat.Stop()
+		ui("ClearFilm") -- the one pet's card goes, the film's bars stay
+		ui("FilmSpot", true)
+		for m in pets do
+			env.PetShow(false, m)
+		end
+		-- the world goes on moving behind them, but the two it was made for are out of its hands
+		for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAt", "PetShow", "PetAir", "PetPose", "PetLook", "PetBlack", "PetTrick" } do
+			env[name] = function() end
+		end
+		local film = f.film
+		film:Jump(film.Length)
+		need(Pets:WaitForChild("RevealWorlds"), "RareWorldKit").Row(env)
+		f.veil = 0
+		if p.Only then
+			env.Cloud.Hide()
+			env.Sfx("FilmEnd") -- what the world began to play for its opening
+			f.liftAt = os.clock() + 0.4 -- its sky shows by then
+		elseif calm then
+			f.veil, f.veilFor, f.veilColor, f.storm = 0.9, 0.35, rar.Color:Lerp(Color3.new(1, 1, 1), 0.7), nil
+		end
+		ui("Veil", f.veil, f.veilColor)
+		f.row = guard("AllOfThem", need(Pets, "AllOfThem").New, { Env = env, Pets = all, D = D, Pvc = pvc, Ui = ui, From = if p.Only then -0.35 else 0 })
+		if not f.row then
+			f.done = true
+			return
+		end
+		f.rowAt = f.clock
+		film.View = f.row.View -- the world's far things are placed for the lens that sees them
+		for _, name in { "FilmFocus", "FilmWhip" } do
+			local e = Lighting:FindFirstChild(name) :: any
+			if e then
+				e.Enabled = false
+			end
+		end
+		task.delay(0.4, function()
+			if not f.closed then
+				ui("TapSkips", true)
+			end
+		end)
+	end
 	local function skip()
+		if f.row then
+			if f.row.Skip() then
+				ui("TapSkips", false)
+			end
+			return
+		end
 		if f.skipped or f.closed or f.clock < 1 then
 			return
 		end
@@ -714,11 +791,24 @@ function RevealFilm.Play(p: any): any
 			return
 		end
 		dt = math.min(dt, 0.1)
-		local film, rate = f.film, FilmSpeed.Rate()
+		local rate = FilmSpeed.Rate()
 		f.clock += dt * rate
+		if f.lift and os.clock() >= f.liftAt then
+			task.spawn(f.lift)
+			f.lift = nil
+		end
+		if p.Only and f.phase == "ramp" then -- behind the caller's cover
+			f.late += dt
+			if not f.ready and f.late < 2.5 then
+				return
+			end
+			open()
+			together()
+		end
+		local film = f.film
 		guard("film", film.Step, film, dt)
 		dt *= rate -- the film has done that for itself
-		local k = if calm then 1 else film.Speed
+		local k = if calm or f.row then 1 else film.Speed
 		local sdt = dt * k
 		f.speed = k * rate
 		for i = #later, 1, -1 do
@@ -757,11 +847,19 @@ function RevealFilm.Play(p: any): any
 			guard("ramp", RevealRamp.Step, env, film, sdt)
 		else
 			guard("world Step", world.Step, env, film, sdt)
-			guard("Takes", Takes.Step, env, sdt)
+			if not f.row then
+				guard("Takes", Takes.Step, env, sdt)
+			end
 		end
-		note(if f.phase == "ramp" then "ramp" else "world", film)
+		if f.row then
+			guard("row", f.row.Step, if f.lift then 0 else dt)
+			note("row", f.row.Shot, f.clock - f.rowAt)
+			f.done = f.done or f.row.Done or f.clock > f.rowAt + 7 + #all
+		else
+			note(f.phase, (film:Shot()), film.T)
+		end
 		-- what the film left out is told after it
-		if f.phase == "world" and not f.done and (f.settled or film.T >= film.Length) and f.clock >= math.max(f.busy, f.landBy) then
+		if f.phase == "world" and not f.row and not f.done and (f.settled or film.T >= film.Length) and f.clock >= math.max(f.busy, f.landBy) then
 			local left = nil
 			for _, fact in { "Name", "Odds", "Size" } do
 				if not f.shown[fact] then
@@ -771,13 +869,11 @@ function RevealFilm.Play(p: any): any
 			end
 			if left then
 				env.Card(left)
+			elseif all then
+				together()
+				guard("world Step", world.Step, env, film, 1e-3) -- its backdrop turns to the new lens before this frame is drawn
 			else
 				f.done = true
-				if STUDIO then
-					print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if short then "short" else "whole",
-						if f.skipped then " (skipped)" else "", f.rampLength, film.Length, f.rampLength + film.Length, f.clock, table.concat(f.log, " "))
-						.. (if #tops > 0 then string.format("; grown %.2f times: camera %.2f times as far, lens open to %.2f, tilt %.1f", size.Scale, f.pull, f.open, -math.deg(f.dip)) else ""))
-				end
 			end
 		end
 		f.kd, f.ks = f.kd * math.exp(-dt * 9), f.ks * math.exp(-dt * 7)
@@ -808,6 +904,10 @@ function RevealFilm.Play(p: any): any
 		end
 	end
 	local function drive(): (CFrame, number)
+		if f.row then
+			f.view, f.fov = f.row.View()
+			return f.view, f.fov
+		end
 		local ok, cf, fov = pcall(f.film.View, f.film)
 		if ok then
 			if f.pull ~= 1 then
@@ -873,6 +973,9 @@ function RevealFilm.Play(p: any): any
 		for _, c in conns do
 			c:Disconnect()
 		end
+		if f.row then
+			guard("row", f.row.Destroy)
+		end
 		guard("world Clean", world.Clean, env)
 		RevealRamp.End(env)
 		f.film:Stop()
@@ -920,7 +1023,7 @@ function RevealFilm.Play(p: any): any
 	end))
 	table.insert(conns, RevealUI.SkipPressed:Connect(skip))
 	task.delay(1, function()
-		if not f.closed and not f.skipped then
+		if not f.closed and not f.skipped and not f.row then
 			ui("TapSkips", true)
 		end
 	end)
@@ -928,6 +1031,11 @@ function RevealFilm.Play(p: any): any
 		task.wait()
 	end
 	ui("TapSkips", false)
+	if STUDIO and f.done then
+		print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if p.Only then "only" elseif short then "short" else "whole",
+			if f.skipped then " (skipped)" else "", f.rampLength, f.film.Length, f.rampLength + f.film.Length, f.clock, table.concat(f.log, " "))
+			.. (if #tops > 0 then string.format("; grown %.2f times: camera %.2f times as far, lens open to %.2f, tilt %.1f", size.Scale, f.pull, f.open, -math.deg(f.dip)) else ""))
+	end
 	-- a caller that never closes it must not leave the game under the film's sky
 	task.delay(60, handle.Close)
 	return handle
@@ -942,14 +1050,14 @@ function RevealFilm.Seam()
 		return
 	end
 	local lp = Players.LocalPlayer
-	local run, device, calm = 0, FXKit.DeviceScale, nil :: boolean? -- calm: the player's own Reduced Motion while a test has set another
+	local run, calm = 0, nil :: boolean? -- calm: the player's own Reduced Motion while a test has set another
 	lp:GetAttributeChangedSignal("QARevealFilm"):Connect(function()
 		run += 1
 		local mine = run
 		local State, camera, Cut = need(Client, "ClientState"), need(Client, "CameraController"), need(Client, "CutsceneClient")
 		local function over()
 			RevealFilm.Close()
-			FXKit.DeviceScale = device
+			FXKit.SetLow(FXKit.low())
 			camera.SetMode("Default")
 			Cut.SetHud(true)
 			State.SetFlightState("Hub")
@@ -972,27 +1080,32 @@ function RevealFilm.Seam()
 		if q.Fast ~= nil then
 			FilmSpeed.Set(q.Fast == true)
 		end
-		FXKit.DeviceScale = if q.Phone then 0.7 else device
-		local size = q.Size or "Normal"
-		local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
-		local species = q.SpeciesId or SPECIES[q.Rarity]
-		for _, def in PetsConfig.List do
-			if not species and def.Rarity == q.Rarity then
-				species = def.Id
-			end
+		FXKit.SetLow(FXKit.low())
+		if q.Phone then
+			FXKit.DeviceScale = math.min(FXKit.DeviceScale, 0.7)
 		end
-		local data = { Uid = "qa", SpeciesId = species, Rarity = q.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = q.Mut or "None",
-			OneIn = q.OneIn or ONE_IN[tier], IsNew = not q.Short }
+		local all = {}
+		for i, o in { q, table.unpack(q.All or {}) } do
+			local size = o.Size or "Normal"
+			local species = o.SpeciesId or SPECIES[o.Rarity]
+			for _, def in PetsConfig.List do
+				if not species and def.Rarity == o.Rarity then
+					species = def.Id
+				end
+			end
+			all[i] = { Uid = "qa", SpeciesId = species, Rarity = o.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = o.Mut or "None",
+				OneIn = o.OneIn or ONE_IN[(PetsConfig.Rarities[o.Rarity] or PetsConfig.Rarities.Common).Tier], IsNew = not o.Short }
+		end
 		State.SetFlightState("Revealing")
 		Cut.SetHud(false)
-		RevealFilm.Prepare(species, q.Rarity)
+		RevealFilm.Prepare(all[1].SpeciesId, q.Rarity)
 		lp:SetAttribute("RevealFilmState", "prepare")
 		task.wait(q.Wait or 1.5)
 		if mine ~= run then
 			return
 		end
 		lp:SetAttribute("RevealFilmState", "play")
-		RevealFilm.Play({ Pet = data, First = not q.Short, God = q.God, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone, Way = q.Way, Hush = q.Hush, Last = q.Last } })
+		RevealFilm.Play({ Pet = all[1], All = all, Only = q.Only, First = not q.Short, God = q.God, Take = { N = q.N, Exit = q.Exit, End = q.End, Zone = q.Zone, Way = q.Way, Hush = q.Hush, Last = q.Last } })
 		if mine ~= run then
 			return
 		end

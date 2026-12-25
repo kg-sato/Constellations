@@ -1,6 +1,6 @@
 """The relief and the gloss that the Sky Tree's art is made with, the same treatment as the title's letters
 (tools/art/title_font.py): it comes from the shape's distance field, with a fat rounded edge, a glossy coat, a side that drops, one
-navy outline and a soft shadow on whatever lies behind. Used by tree_nodes.py (sculpt, lit, heart ...), wing_looks.py and
+navy outline and a soft shadow on whatever lies behind. Used by tree_nodes.py (sculpt, ramp, stage ...), wing_looks.py and
 ui_rewards_art.py (blade).
 
     python tools/art/wing_tree.py        writes assets/ui/tree_clouds.png, the cloud bank of the Settings window"""

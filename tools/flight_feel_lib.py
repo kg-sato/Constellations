@@ -6,6 +6,23 @@ import studio  # noqa: E402
 LP = "local p = game:GetService('Players').LocalPlayer "
 M1 = (pathlib.Path(__file__).resolve().parent / "gates" / "m1_start.luau").read_text(encoding="utf-8")
 POWER = {1: 0, 2: 600, 3: 4200, 4: 9000, 5: 30000, 6: 90000, 12: 900000}
+# on the server: a pet on every place of every pen (attributes only, no game data); SIZES = false: Normal ones, true: all nine sizes
+FILL = """
+local P = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
+local i, sizes = 0, {}
+for id in P.Sizes do table.insert(sizes, id) end
+table.sort(sizes, function(a, b) return P.Sizes[a].Rank < P.Sizes[b].Rank end)
+for pl = 1, 8 do
+	for k = 1, 10 do
+		local d = workspace.Plots['Plot_' .. pl]['Pedestal_' .. k]
+		local def = P.List[i % #P.List + 1]
+		local size = if SIZES then sizes[i * 4 % #sizes + 1] else 'Normal'
+		i += 1
+		d:SetAttribute('Unlocked', true) d:SetAttribute('PetScale', P.Sizes[size].Scale) d:SetAttribute('PetSize', size) d:SetAttribute('PetMut', 'None')
+		d:SetAttribute('PetRarity', def.Rarity) d:SetAttribute('IncomePerSec', 5) d:SetAttribute('PetSpecies', def.Id)
+	end
+end
+return i"""
 
 
 def ready():

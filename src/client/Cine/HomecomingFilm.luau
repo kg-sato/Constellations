@@ -2,10 +2,10 @@
 -- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 7.5 s on a session's first landing, 3.4 s after that:
 -- this one's short cut and three others (Cine/HomeWays), by turns.
 -- He dives out of the evening sun over the corridor, shoots past the lens and is gone toward the hub far below; close beside
--- him and the pet he saved; then low in the grass behind the launch pad: he comes through the temple gate straight at the lens and
--- hits the ground so hard that the floor jumps round him. The best pets of his pen run in past the lens and meet the new one, the
--- run's money is counted up in one number, the camera rises behind him to where the player's own camera stands, and the pets
--- trot home together while he already has the stick.
+-- him and the pets he saved; then low in the grass behind the launch pad: he comes through the temple gate straight at the lens and
+-- hits the ground so hard that the floor jumps round him. The pets come down beside him, the run's money is counted up in one number,
+-- the camera rises behind him to where the player's own camera stands, and the pets trot to the pen together while he already has the
+-- stick. The pets that live there stay there (owner, 2026-12-24).
 -- It starts where the after-fall film ends: FlightClient plays it when the server has him back in the hub (ActiveState), which is
 -- under CutsceneClient's full wind wipe. The pets come once that scene has cleaned up after itself (RevealFinished).
 -- The very first time (Tour) the evening stays and the pets lead on into OpeningFilm's look round the hub.
@@ -25,7 +25,6 @@ local EventSky = require(Flight:WaitForChild("EventSky"))
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
-local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local HomecomingFilm = {}
@@ -77,43 +76,7 @@ end
 
 ------------------------------------------------------------------------------------------------ the pets
 
-local function rank(rarity)
-	return (PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common).Tier or 1
-end
-
-local function same(a, b)
-	return a.SpeciesId == b.SpeciesId and math.abs((tonumber(a.Scale) or 1) - (tonumber(b.Scale) or 1)) < 1e-3
-end
-
--- the best pets that stand in the player's pen, best first, without the ones he only brings home now
-local function penPets(limit, new)
-	local list = {}
-	local i = Players.LocalPlayer:GetAttribute("AssignedPlotIndex")
-	local plots = workspace:FindFirstChild("Plots")
-	local plot = i and plots and plots:FindFirstChild("Plot_" .. i)
-	for _, ped in if plot then plot:GetChildren() else {} do
-		local species = ped:GetAttribute("PetSpecies")
-		if type(species) == "string" and species ~= "" then
-			local pet = { SpeciesId = species, Scale = ped:GetAttribute("PetScale"), MutMod = ped:GetAttribute("PetMut"), Rarity = ped:GetAttribute("PetRarity") }
-			local fresh = false
-			for _, n in new do
-				fresh = fresh or same(n, pet)
-			end
-			if not fresh then
-				table.insert(list, pet)
-			end
-		end
-	end
-	table.sort(list, function(a, b)
-		return rank(a.Rarity) > rank(b.Rarity)
-	end)
-	for k = #list, limit + 1, -1 do
-		list[k] = nil
-	end
-	return list
-end
-
--- the game's own models of pets that act in the film are out of sight while they do
+-- the game's own models of pets that act in the film are out of sight while they do: a new one may stand in the pen already
 local hideModel, hide = FlightFilm.Cover, FlightFilm.Hide
 
 local function penModels(into, list, plotIndex)
@@ -194,7 +157,7 @@ end
 local whole = true -- the next landing home may play whole: the session's first (FilmSpeed.Whole)
 local WAYS = 4
 local last = math.random(WAYS) -- the short version that ran last; after the whole film any but the first, which shares its end
-local STANDINS = { { SpeciesId = "SkyChick", Rarity = "Common" }, { SpeciesId = "WindBunny", Rarity = "Uncommon" }, { SpeciesId = "GoldenRobin", Rarity = "Epic" } } -- for a test (QAHome) of the others with an empty pen
+local STANDINS = { { SpeciesId = "SkyChick" }, { SpeciesId = "WindBunny" }, { SpeciesId = "GoldenRobin" } } -- for a test (QAHome) without a run
 
 -- o: { Pets = { pet data } the run saved, Cash = the run's money, Snow = its Snowflakes or nil, Tour = true: the look round the hub follows }
 function HomecomingFilm.Play(o)
@@ -215,8 +178,8 @@ function HomecomingFilm.Play(o)
 	local n = 1
 	if not (first or calm) then
 		n = if cut then cut else last % WAYS + 1
-		if n == 4 and not cut and #penPets(3, {}) + #(o.Pets or {}) < 3 then
-			n = 1 -- its ring needs three
+		if n == 4 and not cut and #(o.Pets or {}) == 0 then
+			n = 1 -- its pets look up at him
 		end
 		last = n
 	end
@@ -288,26 +251,25 @@ function HomecomingFilm.Play(o)
 		return fwd:Cross(Vector3.yAxis).Unit * sx
 	end
 
-	-- the pets. The new one catches up with him a moment after the start (the after-fall scene has to let go of its own first)
-	-- and flies at his far wing; the pen's best come running at the landing.
-	local pets = {} -- { model, new, i, r = half its width, side = studs beside him in the air, spot, born }
+	-- the pets catch up with him a moment after the start (the after-fall scene has to let go of its own first) and fly in a row at his
+	-- far wing
+	local pets = {} -- { model, i, r = half its width, side = studs beside him in the air, hand = 1 or -1 (the lens' side), spot, born }
 	local jobs = nil -- what is still to be built, one a frame
 	local hidden = { Parts = {}, Fx = {} }
-	local running, cleaned = false, false
+	local cleaned = false
 	local link = State.Signals.RevealFinished:Connect(function()
 		cleaned = true
 	end)
 	-- Where a pet of half width r stands, x beside him and z behind him, so that the last picture (the player's own view) holds all of
-	-- them whole: the new one on his pen's side, the larger the further back, and his own on the other; none on another or before him.
+	-- them whole: the larger the further back, none on another or before him; on his pen's side, huge ones on the other too.
 	local spots = {}
-	local function place(r, new)
-		local list = {}
-		if new then
-			list[1] = V(3.2 + r, 0, math.clamp(7.5 - 1.5 * r, -14, 4.5)) -- before his spread wings, which hid a small one
-		end
-		for ring = 0, 2 do
-			for _, a in if new then { -20, -45, 5 } else { 172, 188, 205, 222 } do
-				table.insert(list, V(math.cos(a * D), 0, math.sin(a * D)) * (3.4 + r + 3.6 * ring))
+	local function place(r)
+		local list = { V(3.2 + r, 0, math.clamp(7.5 - 1.5 * r, -14, 4.5)) } -- before his spread wings, which hid a small one
+		for _, side in { { -20, -45, 5 }, { 172, 188, 205, 222 } } do
+			for ring = 0, 2 do
+				for _, a in side do
+					table.insert(list, V(math.cos(a * D), 0, math.sin(a * D)) * (3.4 + r + 3.6 * ring))
+				end
 			end
 		end
 		local best = list[#list]
@@ -322,11 +284,7 @@ function HomecomingFilm.Play(o)
 			end
 		end
 		table.insert(spots, { best, r })
-		return h(best.X, 0, best.Z)
-	end
-	local function meet() -- what the others run up to
-		local c = if spots[1] then spots[1][1] else V(4.2, 0, 1.2)
-		return h(c.X, 0, c.Z)
+		return h(best.X, 0, best.Z), math.sign(best.X)
 	end
 	local function plan()
 		jobs = {}
@@ -335,23 +293,18 @@ function HomecomingFilm.Play(o)
 		end
 		pcall(pvc.SpawnRevealPets, {}, H)
 		local new = o.Pets or {}
-		for i, data in new do
-			if i <= 2 then
-				table.insert(jobs, { data = data, new = true, i = i })
-			end
-		end
-		local mine = penPets(own and own.Most or (if FXKit.DeviceScale < 1 then 2 else 3), new)
-		if own and cut and #mine == 0 then
-			mine = {}
+		if cut and #new == 0 then
+			new = {}
 			for i, p in STANDINS do
-				mine[i] = table.clone(p)
-				mine[i].Scale = Players.LocalPlayer:GetAttribute("QAHomeScale")
+				new[i] = table.clone(p)
+				new[i].Scale = Players.LocalPlayer:GetAttribute("QAHomeScale")
 			end
 		end
-		penModels(hidden, mine, plot)
-		penModels(hidden, new, plot) -- it may stand in the pen already: it gets there on its own feet
-		for i, data in mine do
-			table.insert(jobs, { data = data, new = false, i = i })
+		penModels(hidden, new, plot)
+		for i, data in new do
+			if i <= 3 then
+				table.insert(jobs, { data = data, i = i })
+			end
 		end
 	end
 	local function build(t)
@@ -359,17 +312,19 @@ function HomecomingFilm.Play(o)
 		if not j then
 			return
 		end
-		local where = home * CFrame.new(0, if j.new then 60 else -80, 0) -- out of sight until it comes
+		local where = home * CFrame.new(0, 60, 0) -- out of sight until it comes
 		local data = table.clone(j.data)
 		data.Scale = (tonumber(data.Scale) or 1) ^ 0.47 -- 2026-12-23: sizes run to 7x; this film's pictures are built for 1 to 2.5
-		local ok, m = pcall(pvc.SpawnAerialPet, data, where, 0, { Walk = true, GroundY = floor, MinSpan = if j.new then 3.6 else nil })
+		local ok, m = pcall(pvc.SpawnAerialPet, data, where, 0, { Walk = true, GroundY = floor, MinSpan = 3.6 })
 		if ok and m then
 			j.model, j.born = m, t
-			local size, last = m:GetExtentsSize(), pets[#pets]
+			local size, edge = m:GetExtentsSize(), 2.7
 			j.r, j.wide, j.tall = math.max(size.X, size.Z) / 2, size.X, size.Y
-			j.spot = place(j.r, j.new)
-			j.from = h(-9 - j.r - 1.5 * (j.i - 1), 0, 10 + 2.5 * j.i) -- his own: from behind the lens, past it on its free side
-			j.side = if last then last.side + last.r + j.r + 0.5 else 3.2 + j.r
+			j.spot, j.hand = place(j.r)
+			for _, p in pets do
+				edge = if p.hand == j.hand then math.abs(p.side) + p.r else edge
+			end
+			j.side = j.hand * (edge + 0.5 + j.r)
 			pvc.SetRevealAir(m, true)
 			table.insert(pets, j)
 		end
@@ -380,24 +335,6 @@ function HomecomingFilm.Play(o)
 		pvc.SetRevealGait(p.model, 0, false)
 		pvc.MoveRevealPet(p.model, CFrame.lookAt(p.spot, V(home.X, floor, home.Z)))
 		pvc.SetRevealPose(p.model, "hop", 0.5)
-	end
-	local function runOut()
-		running = true
-		for _, p in pets do
-			if not p.new and p.model.Parent then
-				local want = 0.7 + 0.17 * p.i -- seconds until it stands with the new one
-				pvc.SetRevealAir(p.model, false)
-				pvc.MoveRevealPet(p.model, CFrame.lookAt(p.from, V(p.spot.X, p.from.Y, p.spot.Z)))
-				local dur = pvc.RevealWalkTo(p.model, p.spot, 1, meet())
-				dur = pvc.RevealWalkTo(p.model, p.spot, math.clamp(dur / want, 0.8, 3.4), meet())
-				task.delay(dur / FlightFilm.Now().Rate, function() -- its way is stepped by the film's clock
-					if p.model.Parent and not p.gone then
-						pvc.SetRevealPose(p.model, if p.i % 2 == 1 then "nuzzle" else "hop", 0.9)
-						State.PlaySfx("PetGreet", { Volume = 0.35, Pitch = 0.9 + 0.14 * p.i })
-					end
-				end)
-			end
-		end
 	end
 	local function stepPets(t, dt)
 		if not cleaned then
@@ -412,15 +349,13 @@ function HomecomingFilm.Play(o)
 		build(t)
 		if own then
 			own.Pets(pets, t, #jobs)
-		elseif not (running or calm) and t >= K + 0.1 and #jobs == 0 then
-			runOut()
 		end
 		for _, p in if own then {} else pets do
 			if calm then
 				if not p.down and p.model.Parent then
 					land(p)
 				end
-			elseif p.new and p.model.Parent then
+			elseif p.model.Parent then
 				if t < K + 0.14 then
 					local near = smooth((t - p.born - 0.1) / (if first then 0.55 else 0.4)) -- 1 = it has caught up; a little ahead of him then, clear of his wing
 					local cf, fwd = flyer(math.max(0, t - 0.45 * (1 - near)), 1.5 * near)
@@ -472,11 +407,11 @@ function HomecomingFilm.Play(o)
 	end
 	-- close in front of him, the pet at his far wing: the lens stands so far off that all of it is in the picture
 	local function petR()
-		return if pets[1] and pets[1].new then pets[1].r else 2
+		return if pets[1] then pets[1].r else 2
 	end
 	local function room()
 		local p = pets[1]
-		if not (p and p.new) then
+		if not p then
 			return 12.5
 		end
 		return math.max(12.5, 1.5 + p.r + math.max(1.7 * p.tall, 1.45 * (2 + 0.4 * p.r + p.wide / 2)))
@@ -524,7 +459,7 @@ function HomecomingFilm.Play(o)
 
 	if n > 1 then -- another way to tell it: its own pictures and moves, the same evening, money, pets and end
 		local ok, way = pcall(function()
-			return require(script.Parent:FindFirstChild("HomeWays"))[n]({ K = K, L = L, home = home, stand = stand, sx = sx, h = h, Behind = BEHIND, Ahead = AHEAD, pvc = pvc, land = land, runOut = runOut, smooth = smooth, out = out })
+			return require(script.Parent:FindFirstChild("HomeWays"))[n]({ K = K, L = L, home = home, stand = stand, sx = sx, h = h, Behind = BEHIND, Ahead = AHEAD, pvc = pvc, land = land, smooth = smooth, out = out })
 		end)
 		if ok then
 			own = way
@@ -594,11 +529,17 @@ function HomecomingFilm.Play(o)
 			State.PlaySfx("HitSub")
 			State.PlaySfx("RockDebris", { Volume = 0.5 })
 		end })
-		cue({ At = K + 0.12, Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pet beside him
+		cue({ At = K + 0.12, Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him
 		cue({ At = K + 0.35, Do = function() State.CineWings = nil end })
-		cue({ At = K + 0.45, Sfx = "CrowdPets", Opts = { Volume = 0.6 } })
 	end
 	if not calm then
+		cue({ At = K + (if n == 4 then 0.2 else 0.45), Do = function()
+			if pets[2] then
+				State.PlaySfx("CrowdPets", { Volume = 0.6 })
+			elseif pets[1] then
+				State.PlaySfx("PetGreet", { Volume = 0.35 })
+			end
+		end })
 		if o.Tour then -- the look round the hub goes on without the number: it leaves by the top
 			cue({ At = L - 0.25, Do = function()
 				local l = counter and counter:FindFirstChild("Money")
@@ -696,7 +637,7 @@ function HomecomingFilm.Play(o)
 			else
 				local down = BodyPose.Mix(BodyPose.Get("landReach", rig), BodyPose.Get("heroLand", rig), out(x / 0.08), mix)
 				BodyPose.Apply(rig, down, 1)
-				if first and f.T > ROUND then -- up off his knee: he jumps for joy as they come running, or opens his arms to them
+				if first and f.T > ROUND then -- up off his knee: he jumps for joy, or opens his arms to them
 					up.RootMove = BodyPose.React("jumpForJoy", f.T - ROUND, BodyPose.Get("heroLand", rig), mix)
 					BodyPose.Apply(rig, mix, 1, up)
 				else
@@ -732,7 +673,7 @@ function HomecomingFilm.Play(o)
 			HomecomingFilm.Noon(if why == "End" then 0.2 else 0.5)
 			if why == "End" then
 				for _, p in pets do -- a skipped film ends as the whole one does: all of them beside him
-					if not p.down and (p.new or not running) and p.model.Parent then
+					if not p.down and p.model.Parent then
 						land(p)
 					end
 				end

@@ -36,18 +36,18 @@ function WorkshopConfig.Cost(stat: string, nextLevel: number): number
 	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
 end
 
--- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off. Name and
--- Short are what the Workshop screen shows.
+-- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off in the Settings,
+-- which show Name and Hint.
 WorkshopConfig.Effects = {
-	{ Id = "FeatherTrail", At = 3, Name = "Feather Trail", Short = "TRAIL" },
-	{ Id = "FlapBurst", At = 9, Name = "Flap Burst", Short = "BURST" },
-	{ Id = "WingAura", At = 18, Name = "Wing Aura", Short = "AURA" },
-	{ Id = "HaloWake", At = 27, Name = "Halo Wake", Short = "HALO" },
-	{ Id = "MythicPlumage", At = 36, Name = "Mythic Plumage", Short = "PLUMAGE" },
+	{ Id = "FeatherTrail", At = 3, Name = "Feather Trail", Hint = "A trail when you fly" },
+	{ Id = "FlapBurst", At = 9, Name = "Flap Burst", Hint = "A puff on each flap" },
+	{ Id = "WingAura", At = 18, Name = "Wing Aura", Hint = "Your wings glow" },
+	{ Id = "HaloWake", At = 27, Name = "Halo Wake", Hint = "Star Rings leave a halo" },
+	{ Id = "MythicPlumage", At = 36, Name = "Mythic Plumage", Hint = "Shining wing edges" },
 }
 
 -- What a player reads: each stat's name and a level's value ("×1.10" wings, "+6.7 %" speed, "0.75 s" glide), one source
--- for the Workshop screen, the upgrade film, the training screen and the toast.
+-- for the training's cards, gates and popups and for the upgrade film.
 WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide" }
 
 function WorkshopConfig.Shown(stat: string, level: number): string
@@ -71,35 +71,24 @@ function WorkshopConfig.Levels(attr: any): { [string]: number }
 	return out
 end
 
--- the look of a pen's Workshop: the last of `stages` (WorldConfig.Train.Stages) whose At the owner's levels reach, each stat
--- counted to the cap of the equipped tier, as the effects count them (Flight/WorkshopFx)
-function WorkshopConfig.Stage(levels: { [string]: number }, wingTier: number, stages: { any }): number
-	local cap, total, k = WorkshopConfig.Cap(wingTier), 0, 1
+-- all three levels together, each counted to the cap of the equipped tier: what opens the effects and the looks
+function WorkshopConfig.Total(levels: { [string]: number }, wingTier: number): number
+	local cap, total = WorkshopConfig.Cap(wingTier), 0
 	for _, stat in WorkshopConfig.Stats do
 		total += math.min(levels[stat], cap)
 	end
+	return total
+end
+
+-- the look of a pen's Workshop: the last of `stages` (WorldConfig.Train.Stages) whose At the owner's levels reach
+function WorkshopConfig.Stage(levels: { [string]: number }, wingTier: number, stages: { any }): number
+	local total, k = WorkshopConfig.Total(levels, wingTier), 1
 	for i, st in stages do
 		if total >= st.At then
 			k = i
 		end
 	end
 	return k
-end
-
--- the cheapest level the equipped tier still allows (the training NEXT bar and the station sign): stat, level, Wing
--- Power price, or nil when every stat is at its cap
-function WorkshopConfig.Next(levels: { [string]: number }, wingTier: number): (string?, number?, number?)
-	local cap = WorkshopConfig.Cap(wingTier)
-	local stat, cost = nil, math.huge
-	for _, s in WorkshopConfig.Stats do
-		if levels[s] < cap and WorkshopConfig.Cost(s, levels[s] + 1) < cost then
-			stat, cost = s, WorkshopConfig.Cost(s, levels[s] + 1)
-		end
-	end
-	if not stat then
-		return nil, nil, nil
-	end
-	return stat, levels[stat] + 1, cost
 end
 
 function WorkshopConfig.Unlocked(totalLevels: number): { string }
