@@ -1,5 +1,7 @@
 # Warp launch, safe landing, pet airship (owner, 2026-12-25: "Build all three")
 
+> The airship was remade on 2026-12-26 (trips, three upgrades, better crates, treasures): its rules here are the first version's, the live ones are in `AirshipConfig` and `docs/CONTRACTS.md`.
+
 What the owner said yes to:
 1. **Warp launch**: you start just before the furthest section your wings can reach. A 2 to 3 second warp shows the old sections rushing past and you still get their money. Every flight takes about 12 to 15 seconds. You can pick an older section to hunt for missing pets.
 2. **Safe landing**: wings and training alone decide how far you get. A cloud never costs distance. Rings, pickups and a perfect launch add luck and money. If you let go of the controls, the wings fly a safe line by themselves. A bad run still gets a pet.

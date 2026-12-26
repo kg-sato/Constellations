@@ -1014,6 +1014,7 @@ function Kit.ownedPets()
 	local owned = if type(p.OwnedPets) == "table" then p.OwnedPets else {}
 	local eq = if type(p.EquippedPets) == "table" then p.EquippedPets else {}
 	local slots = if type(p.PlotSlots) == "table" then p.PlotSlots else {}
+	local crew = if type(p.Airship) == "table" and type(p.Airship.Crew) == "table" then p.Airship.Crew else {}
 	local slotOf = {}
 	for i, s in slots do
 		if type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then
@@ -1027,7 +1028,7 @@ function Kit.ownedPets()
 	local list = {}
 	for uid, pet in owned do
 		if type(pet) == "table" then
-			table.insert(list, { Uid = uid, Pet = pet, Def = PetsConfig.Get(tostring(pet.SpeciesId)), Equipped = eqSet[uid] == true, Slot = slotOf[uid] })
+			table.insert(list, { Uid = uid, Pet = pet, Def = PetsConfig.Get(tostring(pet.SpeciesId)), Equipped = eqSet[uid] == true, Slot = slotOf[uid], Aboard = table.find(crew, uid) ~= nil })
 		end
 	end
 	local function sizeRank(k)

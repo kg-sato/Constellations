@@ -1,14 +1,18 @@
 --!nocheck
--- AirshipScreen: the window of the pet airship (owner, 2026-12-25: "Build all three"; AirshipConfig, AirshipServer), one screen:
---   SHIP      its picture (icon_airship, else its name), its level, the time to the next crate and what lies in the hold
---   CREW      a place for each pet: a plus opens the pets that may go (not in the pen, not equipped, not aboard), best carry
---             first; a tap on a pet aboard takes it off; Best Crew fills the places. The number on a pet = how much of its place's
---             load it carries (AirshipConfig.CarryOf)
---   CRATES    Open: the crate pops, then the money, then what else was in it, under 3 s; a tap skips, the next tap opens the next
---   UPGRADE   what the next level adds, and its price
+-- AirshipScreen: the window of the pet airship (owner, 2026-12-26: "Remake the ship to have a better UI and features"; AirshipConfig,
+-- AirshipServer). Left, always there: the ship itself with its crew on deck, flapping through the sky of the trip it sails, the way to
+-- the next crate and the button that opens what lies in the hold. Right, one tab at a time:
+--   TRIPS      where it sails: one for every section from UnlockZone on
+--   CREW       its places (a tap takes a pet off) and the pets that may go (not in the pen, not equipped; a tap puts one aboard), best
+--              carry first; Best Crew fills the places. The number on a pet = how much of its place's load it carries; the star = it
+--              comes from the section of this trip and carries more (AirshipConfig.CarryOf)
+--   UPGRADE    three things to make better, each with its own price
+--   TREASURES  what the crates brought, and which trip the missing ones are on
+-- OPEN opens every crate there is: they burst one after another, a golden or rainbow one after a moment; a tap hurries, DONE ends it.
 -- Before section AirshipConfig.UnlockZone the ship stands dark. The server decides, this only shows it (snapshot key Airship).
--- Studio: the LocalPlayer's QAAirship = '{"Level":3,"Crew":2,"Crates":4,"NextIn":95,"Zone":10,"Cash":4e13}' (each may be left out)
--- shows the window with made-up data in which every button works; QAOpenScreen = "Airship" opens it.
+-- Studio: the LocalPlayer's QAAirship = '{"Zone":13,"Trip":"Luck","Speed":3,"Cargo":2,"Cabin":2,"Crew":2,"Crates":4,"NextIn":95,
+-- "Treasures":5,"Cash":4e13,"Tab":"Crew"}' (each may be left out) shows the window with made-up data in which every button works;
+-- QAOpenScreen = "Airship" opens it.
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,48 +24,59 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local AirshipDock = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("AirshipDock"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Fx = require(script.Parent:WaitForChild("RewardFx"))
-local PetCard = require(script.Parent:WaitForChild("PetCard"))
 local PopScene = require(script.Parent:WaitForChild("PopScene"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 
 local AirshipScreen = {}
-AirshipScreen.Window = { Look = "TSR", Size = { 0.76, 0.7 } }
+AirshipScreen.Window = { Look = "TSR", Size = { 0.84, 0.76 } }
 
 local hex = Color3.fromHex
-local LEVELS, TRIP = AirshipConfig.Levels, AirshipConfig.TripSeconds
-local MOST = LEVELS[#LEVELS].Slots -- places the ship has in the end
+local At, TRIPS, TREASURES = AirshipConfig.At, AirshipConfig.Trips, AirshipConfig.Treasures
+local MOST = AirshipConfig.Upgrades.Cabin.Slots[#AirshipConfig.Upgrades.Cabin.Slots] -- places the ship has in the end
 local BUY, QUIET = "LimeTSR", "Slate" -- a button that can be used, one that cannot
 local CORNER = 0.085 -- the Shop's cards
 local WAIT = 4 -- seconds until a button works again when no answer comes
-local LIGHT = hex("#FFD24A") -- what shines out of a crate
 local WELL = Color3.fromRGB(8, 10, 18) -- an empty place, as in the pen row
-local FACE = { -- the Shop's faces
-	Ship = { hex("#8AE8FF"), hex("#2C68F5") },
-	Crew = { hex("#C3A8FF"), hex("#5B36E6") },
-	Crates = { hex("#FFE55C"), hex("#FF8F1F") },
-	Upgrade = { hex("#A4FF6E"), hex("#10AE5A") },
-	Locked = { hex("#4A5A92"), hex("#1A2247") },
+local WHITE = Color3.new(1, 1, 1)
+local FACE = { -- the Shop's faces: a trip's, an upgrade's, a crate's, one that is not open yet
+	Money = { hex("#A4FF6E"), hex("#10AE5A") }, Luck = { hex("#E6FF66"), hex("#5BB512") }, Power = { hex("#8AE8FF"), hex("#2C68F5") },
+	Pet = { hex("#FFA6D8"), hex("#E0439B") }, Treasure = { hex("#C3A8FF"), hex("#5B36E6") }, Gold = { hex("#FFE55C"), hex("#FF8F1F") },
+	Rainbow = { hex("#FF9AD5"), hex("#6A5BFF") }, Speed = { hex("#8AE8FF"), hex("#2C68F5") }, Cargo = { hex("#FFE55C"), hex("#FF8F1F") },
+	Cabin = { hex("#C3A8FF"), hex("#5B36E6") }, Wood = { hex("#8AE8FF"), hex("#2C68F5") }, Dark = { hex("#4A5A92"), hex("#1A2247") },
 }
-local EXTRA = {
-	Luck = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sound = "SparkleRise", Words = function(e)
-		return "2x LUCK", string.format("%d MIN", tonumber(e.Minutes) or 0)
-	end },
-	WingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Sound = "PickupChime", Words = function(e)
-		return "+" .. UITheme.fmtShort(e.Amount), "WING POWER"
-	end },
-}
+local LIGHT = { Wood = hex("#FFD24A"), Gold = hex("#FFC21F"), Rainbow = hex("#FF8BE6") } -- what shines out of a crate
 
 local function sfx(key, opts)
 	Kit.State().PlaySfx(key, opts)
 end
-local function crateIcon()
-	return if UITheme.asset("icon_crate") then "icon_crate" else "icon_chest"
-end
 local function at(w, h, x, y, cw, ch) -- px from the top left corner of a card of w x h -> its shares
 	return { (x + cw / 2) / w, (y + ch / 2) / h, cw / w, ch / h }
+end
+local function perf()
+	local s = Kit.State()
+	return s ~= nil and s.Settings.LowEffects == true
+end
+local function crateOf(key)
+	for _, c in AirshipConfig.Crates do
+		if c.Key == key then
+			return c
+		end
+	end
+	return AirshipConfig.Crates[1]
+end
+local function treasureOf(id)
+	for _, t in TREASURES do
+		if t.Id == id then
+			return t
+		end
+	end
+	return nil
 end
 
 -- Studio only: see QAAirship above
@@ -72,43 +87,54 @@ local function madeUp()
 	end
 	local ok, f = pcall(HttpService.JSONDecode, HttpService, raw)
 	f = if ok and type(f) == "table" then f else {}
-	f.Level, f.Crates, f.Zone, f.Cash = f.Level or 1, f.Crates or 0, f.Zone or AirshipConfig.UnlockZone, f.Cash or 4e13
+	f.Speed, f.Cargo, f.Cabin = f.Speed or 1, f.Cargo or 1, f.Cabin or 1
+	f.Crates, f.Zone, f.Cash = f.Crates or 0, f.Zone or AirshipConfig.UnlockZone, f.Cash or 4e13
 	f.Pets = {}
-	for i = 1, 14 do
-		local def = PetsConfig.List[i * 11 % #PetsConfig.List + 1]
-		f.Pets[i] = { Uid = "qa" .. i, Def = def, Pet = { SpeciesId = def.Id, Rarity = def.Rarity, SizeTier = "Normal", MutMod = "None" } }
+	for i = 1, 26 do
+		local def = PetsConfig.List[(i * 11 + 60) % #PetsConfig.List + 1]
+		f.Pets[i] = { Uid = "qa" .. i, Def = def, Pet = { SpeciesId = def.Id, Rarity = def.Rarity, SizeTier = "Normal", MutMod = "None", OneIn = 3.7 ^ i } }
 	end
-	local crew = {}
+	local crew, found = {}, {}
 	for i = 1, tonumber(f.Crew) or 0 do
 		crew[i] = "qa" .. i
 	end
-	f.Crew = crew
-	local function sail(seconds)
-		f.NextAt = if #f.Crew > 0 and f.Crates < LEVELS[f.Level].Hold then workspace:GetServerTimeNow() + seconds else nil
+	for i = 1, tonumber(f.Treasures) or 0 do
+		found[TREASURES[i].Id] = true
 	end
-	sail(f.NextIn or TRIP)
+	f.Crew, f.Treasures = crew, found
+	local function sail(seconds)
+		f.NextAt = if #f.Crew > 0 and f.Crates < At(f, "Cabin", "Hold") then workspace:GetServerTimeNow() + seconds else nil
+	end
+	sail(f.NextIn or At(f, "Speed", "Seconds"))
 	function f.Step()
 		if f.NextAt and f.NextAt <= workspace:GetServerTimeNow() then
 			f.Crates += 1
-			sail(TRIP)
+			sail(At(f, "Speed", "Seconds"))
 		end
 	end
-	local opened = 0
 	function f.Act(action, payload)
 		if action == "AirshipOpen" then
-			f.Crates -= 1
-			opened += 1
-			local pet = f.Pets[opened % #f.Pets + 1].Pet
-			local extra = ({ { Kind = "Luck", Minutes = 2 }, { Kind = "Pet", Pet = pet }, { Kind = "WingPower", Amount = 48200 }, false })[(opened - 1) % 4 + 1]
-			return true, { Money = 1.27e12 * opened, Extra = extra or nil, Crates = f.Crates }
+			local got = {}
+			for i = 1, f.Crates do
+				local extra = ({ { Kind = "Luck", Minutes = 2 }, { Kind = "Pet", Pet = f.Pets[i + 7].Pet }, { Kind = "WingPower", Amount = 48200 }, false })[(i - 1) % 4 + 1]
+				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Money = 1.27e12 * i, Extra = extra or nil, Treasure = if i % 5 == 4 then "crown" else nil }
+			end
+			f.Crates = 0
+			f.Treasures.crown = f.Treasures.crown or #got >= 4 or nil
+			if not f.NextAt then
+				sail(At(f, "Speed", "Seconds"))
+			end
+			return true, { Got = got, Crates = 0 }
 		elseif action == "AirshipUpgrade" then
-			f.Level += 1
-			f.Cash -= LEVELS[f.Level].Cost
+			f[payload.Key] += 1
+			f.Cash -= AirshipConfig.Upgrades[payload.Key].Cost[f[payload.Key]]
+		elseif action == "AirshipTrip" then
+			f.Trip = payload.Trip
 		else
 			f.Crew = payload.Crew
 		end
 		if not f.NextAt or #f.Crew == 0 then
-			sail(TRIP)
+			sail(At(f, "Speed", "Seconds"))
 		end
 		return true, {}
 	end
@@ -116,35 +142,11 @@ local function madeUp()
 end
 
 ---------------------------------------------------------------------------------------------------------- pieces
--- the ship over a bank of the block clouds; rect on its card, art = the card's moving layer
-local function shipPicture(card, art, rect, dark)
-	local y = rect[2] + 0.4 * rect[4]
-	local cloud = Kit.artImage(art, "Cloud", UITheme.asset("ui_cloud_bank") or "", art.ZIndex + 2)
-	cloud.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	cloud.Position, cloud.Size = UDim2.fromScale(0.5, y), UDim2.fromScale(1.3, 1.3 / 4) -- the picture is 4 : 1
-	cloud.ImageColor3 = if dark then hex("#6577B4") else Color3.new(1, 1, 1)
-	local mist = Instance.new("UIGradient") -- its foot is cut straight: it dissolves above the words
-	mist.Rotation = 90
-	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 1) })
-	mist.Parent = cloud
-	Kit.loop(cloud, 3.1, { Position = UDim2.fromScale(0.54, y - 0.01) })
-	local box = Kit.box(card, "Picture", rect, card.ZIndex + 2)
-	if UITheme.asset("icon_airship") then
-		local image = UITheme.icon(box, "icon_airship", { Name = "Icon", ZIndex = box.ZIndex }):FindFirstChild("Image")
-		if dark and image then
-			image.ImageColor3 = hex("#101A3C")
-		end
-	else
-		Kit.text(box, { Name = "Word", Text = "AIRSHIP", Rect = { 0.5, 0.5, 0.92, 0.4 }, Stroke = 0.14 })
-	end
-	Kit.loop(box, 1.9, { Position = UDim2.fromScale(rect[1], rect[2] - 0.025) })
-end
-
-local function hit(parent, name, onTap) -- a see-through button; the caller puts the picture on it
+local function hit(parent, name, onTap, share) -- a see-through button; the caller puts the picture on it
 	local b = Instance.new("TextButton")
 	b.Name, b.Text, b.AutoButtonColor, b.BorderSizePixel, b.BackgroundTransparency = name, "", false, 0, 1
 	b.AnchorPoint, b.ZIndex = Kit.CENTER, parent.ZIndex + 1
-	Kit.place(b, 0.5, 0.5, 0.92, 0.92)
+	Kit.place(b, 0.5, 0.5, share or 0.92, share or 0.92)
 	b.Parent = parent
 	b.Activated:Connect(onTap)
 	if UITheme.QAActions then
@@ -153,21 +155,45 @@ local function hit(parent, name, onTap) -- a see-through button; the caller puts
 	return b
 end
 
--- a pet on the bag's own tile, what it carries at its foot
-local function petTile(holder, e, onTap)
+local function words(parent, name, rect, glow, left)
+	local l = Kit.text(parent, { Name = name, Rect = rect, ZIndex = parent.ZIndex + 6, Stroke = 0.14 })
+	l:SetAttribute("SculptGlow", glow)
+	if left then
+		l.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	return l
+end
+
+local function icon(parent, name, rect, z)
+	return UITheme.icon(parent, name, { Name = "Icon", Size = UDim2.fromScale(rect[3], rect[4]), Position = UDim2.fromScale(rect[1], rect[2]), ZIndex = z or parent.ZIndex + 3 })
+end
+local function dim(holder, on) -- an icon that is not his yet: only its shape
+	local image = holder:FindFirstChild("Image")
+	if image then
+		image.ImageColor3 = if on then hex("#101A3C") else WHITE
+	end
+end
+
+-- a pet on the bag's own tile, `foot` at its foot; star = it knows the way
+local function petTile(holder, def, pet, foot, star, onTap)
 	local b = hit(holder, "Tile", function()
-		Kit.Sfx("UIClick")
-		onTap()
+		if onTap then
+			Kit.Sfx("UIClick")
+			onTap()
+		end
 	end)
-	b.BackgroundTransparency = 0
-	local t = Kit.tsrTile(b, e.Def.Rarity, { Corner = 0.16, Bare = true })
+	b.BackgroundTransparency, b.Active = 0, onTap ~= nil
+	local t = Kit.tsrTile(b, def.Rarity, { Corner = 0.16, Bare = true })
 	local front = UITheme.frame(holder, { Name = "Front", Transparency = 1, Size = b.Size, Position = b.Position, ZIndex = b.ZIndex + 1 })
-	TierScene.Mount(t.Face, e.Def.Rarity, { Species = e.Def.Id, Front = front, FrontZIndex = front.ZIndex + 3, Corner = 0.118, Edge = t.Rim })
-	local pop = TierScene.Pop(e.Def.Rarity)
+	TierScene.Mount(t.Face, def.Rarity, { Species = def.Id, Front = front, FrontZIndex = front.ZIndex + 3, Corner = 0.118, Edge = t.Rim })
+	local pop = TierScene.Pop(def.Rarity)
 	local view = Kit.viewport(front, "View", { 0.5, 0.45, pop, 1.1 * pop }, front.ZIndex + 2)
-	Kit.petPicture(view, e.Def.Id, e.Pet.SizeTier, e.Pet.MutMod, false)
+	Kit.petPicture(view, def.Id, pet.SizeTier, pet.MutMod, false)
 	Kit.popOut(view, { Grow = 0.03, Shadow = 0.35 })
-	Kit.textStyle(Kit.text(front, { Name = "Carry", Text = string.format("%d%%", math.floor(e.Carry * 100 + 0.5)), Rect = { 0.5, 0.84, 0.94, 0.24 }, ZIndex = front.ZIndex + 4, Stroke = 0.18 }), "Cash")
+	Kit.textStyle(Kit.text(front, { Name = "Foot", Text = foot, Rect = { 0.5, 0.84, 0.94, 0.24 }, ZIndex = front.ZIndex + 4, Stroke = 0.18 }), "Cash")
+	if star then
+		icon(front, "icon_star", { 0.83, 0.17, 0.32, 0.32 }, front.ZIndex + 4)
+	end
 end
 
 local function well(holder)
@@ -177,48 +203,132 @@ local function well(holder)
 	return w
 end
 
+local YAW, PITCH = math.rad(122), math.rad(-13) -- from its right bow: it sails to the right, as its mark on the bar does
+-- the ship itself in a picture: Set(look, crew, crate) builds it (crew as the attribute ShipCrew), Sailing = strong strokes, Pass() = it
+-- comes in from the left. 30 pictures a second, 15 in Performance Mode, one under Reduced Motion
+local function shipView(parent, rect, aspect, bag)
+	local vf = Kit.viewport(parent, "Ship", rect, parent.ZIndex + 3)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView, cam.Parent, vf.CurrentCamera = 30, vf, cam
+	local v = { Frame = vf, Sailing = false }
+	local world, wings, pets, base, dist, now = nil, {}, {}, CFrame.identity, 60, ""
+	local props = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Props")
+	local function shoot(clock)
+		cam.CFrame = base * CFrame.new(0, 0.5 * math.sin(clock * 1.3), dist) * CFrame.Angles(0, 0, 0.02 * math.sin(clock * 0.9))
+	end
+	function v.Set(look, crew, crate)
+		local key = look .. "|" .. crew .. "|" .. tostring(crate)
+		local from = props:FindFirstChild("Airship" .. look)
+		if key == now or not from then
+			return
+		end
+		now = key
+		if world then
+			world:Destroy()
+		end
+		world, wings, pets = from:Clone(), {}, {}
+		world:PivotTo(CFrame.identity)
+		local box, size = world:GetBoundingBox()
+		for _, name in { "WingR", "WingL" } do
+			local p = world:FindFirstChild(name)
+			local h = p and p:FindFirstChild("Hinge")
+			if h then
+				local hinge = CFrame.new(h.WorldPosition)
+				table.insert(wings, { Part = p, Hinge = hinge, Own = hinge:Inverse() * p.CFrame, Side = if name == "WingR" then 1 else -1 })
+			end
+		end
+		local hull = world:FindFirstChild("Hull")
+		if hull then
+			for i, pet in AirshipDock.Crew(hull, crew, world) do
+				pets[i] = { Model = pet, At = pet:GetPivot() }
+			end
+			local place, one = hull:FindFirstChild("Crates"), props:FindFirstChild("AirshipCrate")
+			if crate and place and one then
+				local c = one:Clone()
+				c:PivotTo(place.WorldCFrame)
+				c.Parent = world
+			end
+		end
+		base = CFrame.new(box.Position) * CFrame.Angles(0, YAW, 0) * CFrame.Angles(PITCH, 0, 0)
+		dist = Kit.fitDistance(size, YAW, PITCH, aspect, 30) * 0.74 -- the box's corners are empty air
+		shoot(0)
+		world.Parent = vf
+	end
+	function v.Pass()
+		if not Fx.reduced() then
+			vf.Position = UDim2.fromScale(rect[1] - 0.9, rect[2] + 0.12)
+			TweenService:Create(vf, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(rect[1], rect[2]) }):Play()
+		end
+	end
+	local clock, held, beat = 0, 0, 0
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		held += dt
+		if not world or Fx.reduced() or held < (if perf() then 1 / 15 else 1 / 31) then
+			return
+		end
+		clock += held
+		beat += held * (if v.Sailing then 5 else 2)
+		held = 0
+		shoot(clock)
+		local up = math.sin(beat) * (if v.Sailing then 0.34 else 0.12)
+		for _, w in wings do
+			w.Part.CFrame = w.Hinge * CFrame.Angles(0, 0, w.Side * up) * w.Own
+		end
+		for i, p in pets do -- they hop in turn
+			local h = math.sin(math.clamp((clock / 1.1 + i * 0.37) % #pets * 2.4, 0, 1) * math.pi)
+			if h > 0 or p.Up then
+				p.Up = h > 0
+				p.Model:PivotTo(CFrame.new(0, 0.9 * h, 0) * p.At)
+			end
+		end
+	end)
+	bag.add(function()
+		conn:Disconnect()
+	end)
+	return v
+end
+
 ---------------------------------------------------------------------------------------------------------- the window
 function AirshipScreen.Build(body, _args, api)
 	local d, bag = api.Dims, Kit.bag()
-	local W, H, panel = d.W, d.H, body.Parent
-	local tapPx = if d.Touch then 46 else 34
+	local W, H, panel, small = d.W, d.H, body.Parent, d.Phone
+	local tapPx = if d.Touch then 46 else 36
 	local fake = madeUp()
 	local alive = true
 	bag.add(function()
 		alive = false
 	end)
-	local tick, showCrew -- forward
+	local tick, showPage -- forward
 
 	local function zone()
 		return if fake then fake.Zone else Kit.Num("BestZone", 1)
 	end
-	local function airship()
+	local function airship() -- the ship as the server last told it
 		if fake then
 			fake.Step()
 		end
-		local a = fake or Kit.Profile().Airship
-		a = if type(a) == "table" then a else {}
-		return { Level = math.clamp(math.floor(tonumber(a.Level) or 1), 1, #LEVELS), Crew = if type(a.Crew) == "table" then a.Crew else {},
-			Crates = math.max(0, tonumber(a.Crates) or 0), NextAt = tonumber(a.NextAt) }
+		local p = fake or Kit.Profile().Airship
+		p = if type(p) == "table" then p else {}
+		return { Speed = p.Speed or 1, Cargo = p.Cargo or 1, Cabin = p.Cabin or 1, Trip = AirshipConfig.TripOf(p.Trip, zone()), Crew = if type(p.Crew) == "table" then p.Crew else {},
+			Crates = math.max(0, tonumber(p.Crates) or 0), NextAt = tonumber(p.NextAt), Treasures = if type(p.Treasures) == "table" then p.Treasures else {} }
 	end
 
 	Kit.featherTile(Fx.group(panel, "Backdrop", 0.04, panel.ZIndex), d.PW, d.PH, 0.16 * d.PH)
-	local function card(name, x, y, w, h, rays) -- px of the body
-		local f, art = Kit.face(body, at(W, H, x, y, w, h), FACE[name], w, h, rays, nil, CORNER)
-		f.Name = name
-		return f, art
-	end
-	local function words(parent, name, rect, glow)
-		local l = Kit.text(parent, { Name = name, Rect = rect, ZIndex = parent.ZIndex + 6, Stroke = 0.14 })
-		l:SetAttribute("SculptGlow", glow)
-		return l
-	end
+	local gap = 0.014 * W
+	local open = zone() >= AirshipConfig.UnlockZone
+	local sw = if not open then W elseif small then 0.5 * W else 0.57 * W
+	local scene = UITheme.frame(body, { Name = "Scene", Color = hex("#1A2247"), ZIndex = body.ZIndex + 1 })
+	Kit.place(scene, table.unpack(at(W, H, 0, 0, sw, H)))
+	UITheme.corner(scene, 0.05)
+	UITheme.outline(scene, { Dark = Kit.TSR.Edge, LightAlpha = 0.5 })
+	local sky = WindowScene.Section(scene, if open then airship().Trip.Zone else AirshipConfig.UnlockZone, 0.05)
 
-	if zone() < AirshipConfig.UnlockZone then
-		local f, art = card("Locked", 0, 0, W, H)
-		shipPicture(f, art, { 0.5, 0.35, 0.9, 0.56 }, true)
-		UITheme.icon(f, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.22 * H / W, 0.22), Position = UDim2.fromScale(0.5, 0.62), ZIndex = f.ZIndex + 5 })
-		words(f, "Reach", { 0.5, 0.84, 0.84, 0.16 }, true).Text = "Reach section " .. AirshipConfig.UnlockZone
+	if not open then
+		local v = shipView(scene, { 0.5, 0.42, 0.9, 0.8 }, 0.9 * W / (0.8 * H), bag)
+		v.Set(1, "", false)
+		v.Frame.Ambient, v.Frame.LightColor, v.Frame.ImageColor3 = Color3.new(), Color3.new(), hex("#46507E")
+		icon(scene, "icon_lock", { 0.5, 0.5, 0.24 * H / W, 0.24 }, scene.ZIndex + 5)
+		words(scene, "Reach", { 0.5, 0.86, 0.84, 0.16 }, true).Text = "Reach section " .. AirshipConfig.UnlockZone
 		Kit.watch(bag, nil, { "BestZone" }, function()
 			if api.IsCurrent() and zone() >= AirshipConfig.UnlockZone then
 				api.Open("Airship", {})
@@ -231,6 +341,7 @@ function AirshipScreen.Build(body, _args, api)
 	local waits = {} -- action -> the clock time until which its answer is awaited
 	local answer = nil -- the last AirshipOpen's: { Ok, Info }
 	local want, wantUntil = nil, 0 -- the crew just asked for: shown until the server's own says the same
+	local wantTrip, wantTripUntil = nil, 0 -- so with the trip
 	local function onResult(action, ok, info)
 		if string.sub(tostring(action), 1, 7) ~= "Airship" then
 			return
@@ -240,9 +351,11 @@ function AirshipScreen.Build(body, _args, api)
 			answer = { Ok = ok, Info = if type(info) == "table" then info else {} }
 		elseif action == "AirshipCrew" and not ok then
 			want = nil
+		elseif action == "AirshipTrip" and not ok then
+			wantTrip = nil
 		end
 		tick()
-		showCrew()
+		showPage()
 	end
 	local function send(action, payload)
 		waits[action] = os.clock() + WAIT
@@ -254,26 +367,24 @@ function AirshipScreen.Build(body, _args, api)
 			Kit.HubAction(action, payload)
 		end
 	end
-	local function crew()
-		local now = airship().Crew
-		if want and (os.clock() > wantUntil or table.concat(want, "|") == table.concat(now, "|")) then
-			want = nil
+	local function trip()
+		local now = airship().Trip
+		if wantTrip and (os.clock() > wantTripUntil or wantTrip == now) then
+			wantTrip = nil
 		end
-		return want or now
-	end
-	local function setCrew(uids)
-		want, wantUntil = uids, os.clock() + WAIT
-		send("AirshipCrew", { Crew = uids })
-		tick()
-		showCrew()
-		task.delay(WAIT + 0.1, showCrew) -- no answer: back to the crew the server knows
+		return wantTrip or now
 	end
 	-- the pets that may be aboard, best carry first, and every pet by its uid
+	local cache = nil -- { list, by, the trip }: worked out again when the bag or the trip changes
 	local function pets()
-		local list, by = {}, {}
+		if cache and cache[3] == trip() then
+			return cache[1], cache[2]
+		end
+		local list, by, home = {}, {}, trip().Zone
 		for _, e in if fake then fake.Pets else Kit.ownedPets() do
 			if e.Def then
-				e.Carry = AirshipConfig.CarryOf(PetsConfig.Rarities[e.Def.Rarity].Tier)
+				e.Home = e.Def.Section == home
+				e.Carry = AirshipConfig.CarryOf(PetsConfig.Rarities[e.Def.Rarity].Tier, e.Home)
 				e.Earns = LuckMath.PedestalIncome({ SpeciesId = e.Def.Id, SizeTier = e.Pet.SizeTier, MutMod = e.Pet.MutMod }, 0, 0, 1, zone())
 				by[e.Uid] = e
 				if not e.Slot and not e.Equipped then
@@ -289,16 +400,28 @@ function AirshipScreen.Build(body, _args, api)
 			end
 			return a.Uid < b.Uid
 		end)
+		cache = { list, by, trip() }
 		return list, by
 	end
 	local function aboard(by) -- the uids aboard that are still in the bag
+		local now = airship().Crew
+		if want and (os.clock() > wantUntil or table.concat(want, "|") == table.concat(now, "|")) then
+			want = nil
+		end
 		local out = {}
-		for _, uid in crew() do
+		for _, uid in want or now do
 			if by[uid] then
 				table.insert(out, uid)
 			end
 		end
 		return out
+	end
+	local function setCrew(uids)
+		want, wantUntil = uids, os.clock() + WAIT
+		send("AirshipCrew", { Crew = uids })
+		tick()
+		showPage()
+		task.delay(WAIT + 0.1, showPage) -- no answer: back to the crew the server knows
 	end
 
 	-- b = { Button, Holder, Shine, Act = what a tap does: nil shakes the button }
@@ -328,78 +451,164 @@ function AirshipScreen.Build(body, _args, api)
 		end
 	end
 
-	------------------------------------------------------------------------------------------------ the ship
-	local gap, sw = 0.016 * W, 0.33 * W
-	local shipF, shipArt = card("Ship", 0, 0, sw, H, { 0.5, 0.27, 1 })
-	shipPicture(shipF, shipArt, { 0.5, 0.27, 0.94, 0.46 })
-	local levelText = words(shipF, "Level", { 0.5, 0.58, 0.84, 0.14 }, true)
-	local barRect = { 0.5, 0.75, 0.88, math.clamp(0.1 * H, if d.Phone then 26 else 34, 64) / H }
-	local bar = UITheme.progressBar(shipF, { Name = "Trip", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(barRect[3], barRect[4]), Position = UDim2.fromScale(barRect[1], barRect[2]), ZIndex = shipF.ZIndex + 4 })
-	local tripText = words(shipF, "Time", { barRect[1], barRect[2], 0.8, 0.8 * barRect[4] })
-	local holdText = words(shipF, "Hold", { 0.5, 0.9, 0.84, 0.11 })
+	------------------------------------------------------------------------------------------------ the scene
+	local m = math.max(0.022 * H, 6)
+	local bh = math.max(tapPx, 0.12 * H)
+	local bw = math.min(3.1 * bh, 0.4 * sw)
+	WindowScene.Veil(scene, hex("#0B1030"), 0.05, 90, { 0, 0.45, 0.26, 1, 0.66, 1, 1, 0.3 }) -- the words and the bar stand out on every sky
+	local ship = shipView(scene, { 0.53, 0.49, 0.94, 0.86 }, 0.94 * sw / (0.86 * H), bag)
+	local nameText = words(scene, "Trip", at(sw, H, 2 * m, 1.6 * m, 0.72 * sw, 0.115 * H), true, true)
+	local whatText = words(scene, "What", at(sw, H, 2 * m, 1.6 * m + 0.12 * H, 0.66 * sw, math.max(0.062 * H, 15)), nil, true)
+	local openB = button(scene, "Open", at(sw, H, sw - 2 * m - bw, H - 2 * m - bh, bw, bh))
+	local cs = math.min(0.2 * H, 0.7 * bw)
+	local crateRest = at(sw, H, sw - 2 * m - bw / 2 - cs / 2, H - 2.4 * m - bh - cs, cs, cs)
+	local crateBox = Kit.box(scene, "Crates", crateRest, scene.ZIndex + 5)
+	local crateIcon = icon(crateBox, "icon_crate", { 0.5, 0.5, 1, 1 }, crateBox.ZIndex)
+	Kit.loop(crateBox, 1.4, { Position = UDim2.fromScale(crateRest[1], crateRest[2] - 0.012) })
+	local holdText = words(crateBox, "Hold", { 0.5, 0.88, 1.5, 0.36 })
+	local trackW, trackH = sw - bw - 6 * m, math.clamp(0.052 * H, 16, 34)
+	local markW = math.min(0.17 * H, 0.24 * trackW) -- the ship's mark rides over the bar
+	local trackY = H - 2 * m - trackH
+	local bar = UITheme.progressBar(scene, { Name = "Way", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(trackW / sw, trackH / H), Position = UDim2.fromScale((2 * m + trackW / 2) / sw, (trackY + trackH / 2) / H), ZIndex = scene.ZIndex + 4 })
+	local mark = Kit.box(scene, "Mark", at(sw, H, 2 * m, trackY - 0.72 * markW, markW, markW), scene.ZIndex + 6)
+	icon(mark, "icon_airship", { 0.5, 0.5, 1, 1 }, mark.ZIndex)
+	local timeText = words(scene, "Time", at(sw, H, 2 * m, trackY - trackH * 0.1, trackW, trackH * 1.2))
+	local burst = Fx.layer(body, 0.04, body.ZIndex + 20)
 
-	------------------------------------------------------------------------------------------------ the crew
-	local rx, rw = sw + gap, W - sw - gap
-	local small = d.Phone -- the words and the button stand beside the pets, not over them: they stay big enough to see
-	local ch = (if small then 0.42 else 0.47) * H
-	local crewF = card("Crew", rx, 0, rw, ch)
-	local m, headH = math.max(0.045 * ch, 6), if small then math.min(tapPx, 0.56 * ch) else math.clamp(0.21 * ch, tapPx, 58)
-	local bestW = if small then 0.29 * rw else math.min(4.4 * headH, 0.46 * rw)
-	local countText = words(crewF, "Count", if small then at(rw, ch, m, m, bestW, ch - headH - 2.5 * m) else at(rw, ch, 2 * m, m + 0.08 * headH, rw - bestW - 5 * m, 0.84 * headH), true)
-	countText.TextXAlignment = if small then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-	local bestB = button(crewF, "Best", if small then at(rw, ch, m, ch - m - headH, bestW, headH) else at(rw, ch, rw - bestW - 1.5 * m, m, bestW, headH))
-	local left, top = if small then bestW + 2 * m else m, if small then m else headH + 2 * m -- where the places are
-	local wide, room = rw - left - m, ch - top - m
-	local side = math.min(room, wide / MOST)
-	local cells = {}
-	for i = 1, MOST do
-		local rect = at(rw, ch, left + (wide - MOST * side) / 2 + (i - 1) * side, top + (room - side) / 2, side, side)
-		cells[i] = { Box = Kit.box(crewF, "Place" .. i, rect, crewF.ZIndex + 4), Rest = UDim2.fromScale(rect[1], rect[2]) }
+	------------------------------------------------------------------------------------------------ the page beside it
+	local px, pw = sw + gap, W - sw - gap
+	local page = nil -- { Key, Box, Show }
+	local function face(parent, name, pair, x, y, w, h, pwOf, phOf, rays)
+		local f, art = Kit.face(parent, at(pwOf, phOf, x, y, w, h), pair, w, h, rays, nil, math.min(0.16, 0.085 * math.max(1, w / h / 2)))
+		f.Name = name
+		return f, art
+	end
+	local function lines(box, n) -- a list of n rows as wide as the page, at least 2.4 taps high: its scroll and a row's place
+		local rh = math.max(H / n, if small then 74 else 96)
+		local scroll = Kit.scroll(box, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
+		local grid = Kit.cellGrid(scroll, 1, (pw - 6) / rh, pw, H)
+		grid.Count(n)
+		return scroll, grid, pw - 6, rh
 	end
 
-	-- which pet goes: the ones that may, on the bag's tiles
-	local function pick()
-		local list, by = pets()
-		local own = {}
-		local gone = aboard(by)
-		for _, e in list do
-			if not table.find(gone, e.Uid) then
-				table.insert(own, e)
+	local pages = {}
+
+	function pages.Trips(box)
+		local scroll, grid, w, h = lines(box, #TRIPS)
+		local rows = {}
+		for i, t in TRIPS do
+			local row = Kit.box(scroll, t.Key)
+			grid.Place(row, i)
+			local known = zone() >= t.Zone
+			local f = Kit.face(row, { 0.5, 0.5, 0.975, 0.92 }, if known then FACE[t.Key] else FACE.Dark, 0.975 * w, 0.92 * h, { 0.5 * h / w, 0.5, 1.2 }, nil, 0.14)
+			local fw, fh = 0.975 * w, 0.92 * h
+			dim(icon(f, t.Icon, at(fw, fh, 0.08 * fh, 0.08 * fh, 0.84 * fh, 0.84 * fh)), not known)
+			local tx, tail = 1.02 * fh, if known then 0.12 * fh else 0.72 * fh
+			words(f, "Name", at(fw, fh, tx, 0.13 * fh, fw - tx - (if known then 1.8 * fh else tail), 0.38 * fh), known, true).Text = t.Name
+			words(f, "Words", at(fw, fh, tx, 0.54 * fh, fw - tx - tail, 0.3 * fh), nil, true).Text = if known then t.Words else "Reach section " .. t.Zone
+			local sign
+			if known then
+				local r = at(fw, fh, fw - 1.72 * fh, 0.1 * fh, 1.6 * fh, 0.38 * fh)
+				sign = Kit.tsrPill(f, { Name = "On", Kind = "Gold", Text = "SAILING", Size = UDim2.fromScale(r[3], r[4]), Position = UDim2.fromScale(r[1], r[2]), ZIndex = f.ZIndex + 6 })
+			else
+				sign = icon(f, "icon_lock", at(fw, fh, fw - 0.66 * fh, 0.22 * fh, 0.56 * fh, 0.56 * fh))
+			end
+			local edge = f:FindFirstChild("OutlineLight")
+			hit(row, "Choose", function()
+				if not known then
+					Kit.Sfx("UIError")
+					UITheme.shake(row)
+				elseif trip() ~= t then
+					Kit.Sfx("UIClick")
+					wantTrip, wantTripUntil = t, os.clock() + WAIT
+					send("AirshipTrip", { Trip = t.Key })
+					tick()
+					showPage()
+				end
+			end, 0.96)
+			rows[i] = { Trip = t, Known = known, Sign = sign, Edge = edge }
+		end
+		return function()
+			local now = trip()
+			for _, r in rows do
+				local on = r.Trip == now
+				r.Sign.Visible = on or not r.Known
+				if r.Edge then
+					r.Edge.Transparency = if on then 0 else 0.5
+				end
 			end
 		end
-		local share = if d.Phone then { 0.97, 1 } else { 0.78, 0.92 }
-		local box, close, dim = Kit.overlay(body, { Name = "Pick", W = share[1], H = share[2], TapOutside = true, Scene = "Pets" })
-		local bw, bh = 1.04 * share[1] * W, 1.04 * share[2] * H -- the box in px
-		local pad, foot = 0.03 * bh, math.max(0.11 * bh, tapPx)
-		local top = 2 * pad + math.max(0.12 * bh, 34)
-		words(box, "Title", at(bw, bh, pad, pad, bw - 2 * pad, top - 2 * pad), true).Text = "PICK A PET"
-		local gw, gh = bw - 2 * pad, bh - top - foot - 2 * pad
-		local grid = Kit.scroll(box, { Name = "Grid", Rect = at(bw, bh, pad, top, gw, gh) })
-		local cols = math.max(4, gw // math.max(0.27 * bh, 100))
-		local places, cell = Kit.cellGrid(grid, cols, 1, gw, gh), (gw - 6) / cols
-		places.Count(#own)
-		if #own == 0 then
-			words(box, "Empty", at(bw, bh, 0.1 * bw, top + 0.4 * gh, 0.8 * bw, 0.18 * gh)).Text = "No spare pets. Fly and save some!"
+	end
+
+	function pages.Crew(box)
+		local side = math.min(pw / MOST, 0.27 * H)
+		local headH = math.max(tapPx, 0.105 * H)
+		local countText = words(box, "Count", at(pw, H, 0.01 * pw, 0.08 * headH, 0.4 * pw, 0.84 * headH), true, true)
+		local bestB = button(box, "Best", at(pw, H, 0.44 * pw, 0, 0.55 * pw, headH))
+		local cells = {}
+		for i = 1, MOST do
+			local rect = at(pw, H, (pw - MOST * side) / 2 + (i - 1) * side, headH + 0.4 * m, side, side)
+			cells[i] = { Box = Kit.box(box, "Place" .. i, rect, box.ZIndex + 2), Rest = UDim2.fromScale(rect[1], rect[2]) }
 		end
-		local no = button(box, "No", at(bw, bh, (bw - 5 * foot) / 2, bh - pad - foot, 5 * foot, foot))
-		paint(no, "CANCEL")
-		no.Act = close
-		task.spawn(function() -- the tiles in sight and one row more, two a frame
-			local made = {}
-			while alive and dim.Parent do
+		local tipY, tipH = headH + 0.6 * m + side, math.max(0.055 * H, 15)
+		icon(box, "icon_star", at(pw, H, 0.01 * pw, tipY, 1.2 * tipH, 1.2 * tipH), box.ZIndex + 6)
+		local tip = words(box, "Tip", at(pw, H, 0.02 * pw + 1.3 * tipH, tipY + 0.1 * tipH, 0.96 * pw - 1.3 * tipH, tipH), nil, true)
+		local top = tipY + 1.5 * tipH
+		local gh = H - top
+		local back = Kit.slab(box, { Name = "Bag", Rect = at(pw, H, 0, top, pw, gh), Pair = Kit.TSR.Well, Corner = 0.06, ZIndex = box.ZIndex + 1 })
+		local grid = Kit.scroll(back, { Name = "Grid", Rect = { 0.5, 0.5, 0.975, 0.95 }, ZIndex = back.ZIndex + 1 })
+		local gw = 0.975 * pw
+		local cols = math.max(3, gw // math.clamp(0.24 * H, 74, 128))
+		local places, cell = Kit.cellGrid(grid, cols, 1, gw, 0.95 * gh), (gw - 6) / cols
+		local none = words(back, "Empty", { 0.5, 0.5, 0.86, math.min(0.3, 34 / gh) })
+		none.Text = "No spare pets. Fly and save some!"
+		local own, made, ownKey = {}, {}, nil
+
+		local function place(c, i, e) -- what stands on place i: the pet e, an empty place, or the level that opens it
+			c.Box:ClearAllChildren()
+			if e then
+				petTile(c.Box, e.Def, e.Pet, math.floor(e.Carry * 100 + 0.5) .. "%", e.Home, function()
+					local _, by = pets()
+					local uids = aboard(by)
+					local k = table.find(uids, e.Uid)
+					if k then
+						table.remove(uids, k)
+						setCrew(uids)
+					end
+				end)
+				return
+			end
+			local w = well(c.Box)
+			if c.Key == "free" then
+				icon(w, "icon_paw", { 0.5, 0.5, 0.56, 0.56 }, w.ZIndex + 1)
+				return
+			end
+			icon(w, "icon_lock", { 0.5, 0.38, 0.5, 0.5 }, w.ZIndex + 1)
+			for level, slots in AirshipConfig.Upgrades.Cabin.Slots do
+				if slots >= i then
+					words(w, "Level", { 0.5, 0.79, 0.9, 0.25 }).Text = "Lv " .. level
+					break
+				end
+			end
+		end
+		task.spawn(function() -- the bag's tiles in sight and one row more, two a frame
+			while alive and box.Parent do
 				local n, y = 0, grid.CanvasPosition.Y
-				for i = math.max(1, (y // cell) * cols + 1), math.min(#own, ((y + gh) // cell + 2) * cols) do
+				for i = math.max(1, (y // cell) * cols + 1), math.min(#own, (y + gh) // cell * cols + 2 * cols) do
 					if n < 2 and not made[i] then
-						made[i], n = true, n + 1
-						local holder = Kit.box(grid, own[i].Uid)
+						n += 1
+						local e, holder = own[i], Kit.box(grid, own[i].Uid)
+						made[i] = holder
 						places.Place(holder, i)
-						petTile(holder, own[i], function()
-							close()
-							local _, now = pets()
-							local uids = aboard(now)
-							if #uids < LEVELS[airship().Level].Slots then
-								table.insert(uids, own[i].Uid)
+						petTile(holder, e.Def, e.Pet, math.floor(e.Carry * 100 + 0.5) .. "%", e.Home, function()
+							local _, by = pets()
+							local uids = aboard(by)
+							if #uids < At(airship(), "Cabin", "Slots") then
+								table.insert(uids, e.Uid)
 								setCrew(uids)
+							else
+								Kit.Sfx("UIError")
+								UITheme.shake(countText)
 							end
 						end)
 					end
@@ -407,123 +616,179 @@ function AirshipScreen.Build(body, _args, api)
 				task.wait()
 			end
 		end)
-		if not Fx.reduced() then -- it comes up from below, as the window did
+		return function()
+			local slots = At(airship(), "Cabin", "Slots")
+			local list, by = pets()
+			local uids = aboard(by)
+			countText.Text = string.format("%d / %d", #uids, slots)
+			tip.Text = (ZonesConfig.List[trip().Zone].Name) .. " pets carry more"
+			for i, c in cells do
+				local e = by[uids[i] or ""]
+				local key = if e then table.concat({ e.Uid, tostring(e.Pet.SizeTier), tostring(e.Pet.MutMod), e.Carry }, "|") elseif i <= slots then "free" else "locked"
+				if c.Key ~= key then
+					local arrives = c.Key ~= nil and e ~= nil and not Fx.reduced()
+					c.Key = key
+					place(c, i, e)
+					c.Box.Position = c.Rest
+					if arrives then -- it hops aboard
+						c.Box.Position = c.Rest + UDim2.fromScale(0, 0.06)
+						TweenService:Create(c.Box, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = c.Rest }):Play()
+					end
+				end
+			end
+			local rest, keys, best, better = {}, {}, {}, false
+			for i, e in list do
+				if i <= slots then
+					best[i] = e.Uid
+					better = better or not table.find(uids, e.Uid)
+				end
+				if not table.find(uids, e.Uid) then
+					table.insert(rest, e)
+					table.insert(keys, e.Uid .. e.Carry)
+				end
+			end
+			paint(bestB, "Best crew", if better then function()
+				setCrew(best)
+			end else nil)
+			none.Visible = #rest == 0
+			local key = table.concat(keys, "|")
+			if key ~= ownKey then
+				ownKey, own = key, rest
+				for _, holder in made do
+					holder:Destroy()
+				end
+				made = {}
+				places.Count(#own)
+			end
+		end
+	end
+
+	function pages.Upgrade(box)
+		local n = #AirshipConfig.Order
+		local g = 0.018 * H
+		local ch = (H - (n - 1) * g) / n
+		local rows = {}
+		for i, key in AirshipConfig.Order do
+			local up = AirshipConfig.Upgrades[key]
+			local f = face(box, key, FACE[key], 0, (i - 1) * (ch + g), pw, ch, pw, H, { 0.5 * ch / pw, 0.5, 1.2 })
+			local is = math.min(0.86 * ch, 0.3 * pw)
+			local pic = icon(f, up.Icon, at(pw, ch, 0.04 * ch, (ch - is) / 2, is, is))
+			local tx = 0.08 * ch + is
+			local low = ch < 2.6 * tapPx -- a phone: the button stands beside the words, not under them
+			local bh2 = if low then math.min(tapPx, 0.8 * ch) else math.max(tapPx, 0.34 * ch)
+			local bw2 = if low then 0.36 * pw else math.min(pw - tx - 0.08 * ch, 4.4 * bh2)
+			local tw = pw - tx - 0.08 * ch - (if low then bw2 + 0.08 * ch else 0)
+			words(f, "Name", at(pw, ch, tx, (if low then 0.16 else 0.07) * ch, tw, (if low then 0.34 else 0.27) * ch), true, true).Text = up.Name
+			local gain = words(f, "Gain", at(pw, ch, tx, (if low then 0.54 else 0.36) * ch, tw, (if low then 0.27 else 0.21) * ch), nil, true)
+			local buy = button(f, "Buy", if low then at(pw, ch, pw - bw2 - 0.1 * ch, (ch - bh2) / 2, bw2, bh2) else at(pw, ch, tx, ch - bh2 - 0.05 * ch, bw2, bh2))
+			rows[key] = { Face = f, Icon = pic, Gain = gain, Buy = buy }
+		end
+		local function value(ship, key)
+			if key == "Speed" then
+				return UITheme.fmtClock(At(ship, key, "Seconds"))
+			elseif key == "Cargo" then
+				return UIText.mult(At(ship, key, "Share"))
+			end
+			return At(ship, key, "Slots") .. " pets, " .. At(ship, key, "Hold") .. " crates"
+		end
+		return function()
+			local a, cash = airship(), if fake then fake.Cash else Kit.Num("Stardust", 0)
+			for key, r in rows do
+				local cost, level = AirshipConfig.Upgrades[key].Cost, a[key]
+				local price = cost[level + 1]
+				if r.Level and level > r.Level then
+					Fx.flash(r.Face, 0.085, r.Face.ZIndex + 12)
+				end
+				r.Level = level
+				r.Buy.Holder.Visible = price ~= nil
+				if not price then
+					r.Gain.Text = value(a, key) .. "  MAX"
+				else
+					local to = table.clone(a)
+					to[key] += 1
+					local now, new = value(a, key), value(to, key)
+					if key == "Cabin" then -- only what changes
+						local s0, h0, s1, h1 = At(a, key, "Slots"), At(a, key, "Hold"), At(to, key, "Slots"), At(to, key, "Hold")
+						now, new = if s1 > s0 then s0 .. " pets" else h0 .. " crates", if s1 > s0 and h1 > h0 then s1 .. " pets, " .. h1 .. " crates" elseif s1 > s0 then tostring(s1) else tostring(h1)
+					end
+					r.Gain.Text = now .. " to " .. new
+					local text = "$" .. UITheme.fmtShort(price)
+					if os.clock() < (waits.AirshipUpgrade or 0) then
+						paint(r.Buy, "...")
+					else
+						paint(r.Buy, if cash >= price then text else "$" .. UITheme.fmtShort(cash) .. " / " .. text, if cash >= price then function()
+							send("AirshipUpgrade", { Key = key })
+							showPage()
+						end else nil)
+					end
+				end
+			end
+		end
+	end
+
+	function pages.Treasures(box)
+		local headH = math.max(0.13 * H, 40)
+		local bar2 = UITheme.progressBar(box, { Name = "Found", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(0.97, 0.62 * headH / H), Position = UDim2.fromScale(0.5, headH / 2 / H), ZIndex = box.ZIndex + 2 })
+		local headText = words(box, "Head", at(pw, H, 0.04 * pw, 0.12 * headH, 0.92 * pw, 0.76 * headH), true)
+		local gh = H - headH
+		local scroll = Kit.scroll(box, { Name = "List", Rect = at(pw, H, 0, headH, pw, gh) })
+		local cols = if small then 3 else 4
+		local cw = (pw - 6) / cols
+		local grid = Kit.cellGrid(scroll, cols, 0.9, pw, gh)
+		grid.Count(#TREASURES)
+		local tiles = {}
+		for i, t in TREASURES do
+			local cell = Kit.box(scroll, t.Id)
+			grid.Place(cell, i)
+			tiles[i] = { Box = cell, Treasure = t }
+		end
+		return function()
+			local got, found = airship().Treasures, 0
+			for _, c in tiles do
+				local t = c.Treasure
+				local has = got[t.Id] == true
+				found += if has then 1 else 0
+				if c.Has ~= has then
+					c.Has = has
+					c.Box:ClearAllChildren()
+					local its = TRIPS[t.Zone - AirshipConfig.UnlockZone + 1]
+					local w, h = 0.93 * cw, 0.93 * cw / 0.9
+					local f = Kit.face(c.Box, { 0.5, 0.5, 0.93, 0.93 }, if has then FACE.Gold else FACE.Dark, w, h, if has then { 0.5, 0.42, 1 } else nil, nil, 0.12)
+					local pic = icon(f, "icon_tre_" .. t.Id, { 0.5, 0.41, 0.74 * h / w, 0.74 })
+					dim(pic, not has)
+					if has then
+						Kit.loop(pic, 1.6 + 0.07 * (t.Zone % 5), { Position = UDim2.fromScale(0.5, 0.39) })
+					end
+					words(f, "Name", { 0.5, 0.875, 0.94, math.max(0.17, 13 / h) }).Text = if has then t.Name elseif zone() >= t.Zone then its.Name else "Section " .. t.Zone
+				end
+			end
+			bar2.Set(found / #TREASURES)
+			headText.Text = string.format("%d / %d   +%d%% money", found, #TREASURES, math.floor(found * AirshipConfig.TreasureBonus * 100 + 0.5))
+		end
+	end
+
+	local function turn(key, still) -- to another tab
+		if page then
+			page.Box:Destroy()
+		end
+		local box = Kit.box(body, key, at(W, H, px, 0, pw, H), body.ZIndex + 1)
+		page = { Key = key, Box = box }
+		page.Show = pages[key](box)
+		page.Show()
+		if not still and not Fx.reduced() then
 			local rest = box.Position
-			box.Position, dim.BackgroundTransparency = rest + UDim2.fromScale(0, 0.04), 1
-			TweenService:Create(box, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
-			TweenService:Create(dim, TweenInfo.new(0.2), { BackgroundTransparency = 0.35 }):Play()
+			box.Position = rest + UDim2.fromScale(0.03, 0)
+			TweenService:Create(box, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = rest }):Play()
 		end
 	end
+	function showPage()
+		if alive and page and page.Show then
+			page.Show()
+		end
+	end
+	local tabs = Kit.headTabs(body, d, { { Key = "Trips", Text = "TRIPS" }, { Key = "Crew", Text = "CREW" }, { Key = "Upgrade", Text = "UPGRADE" }, { Key = "Treasures", Text = "TREASURES" } }, turn)
 
-	local function place(c, i, e) -- what stands on place i: the pet e, a plus, or the level that opens it
-		c.Box:ClearAllChildren()
-		if e then
-			petTile(c.Box, e, function()
-				local _, by = pets()
-				local uids = aboard(by)
-				local k = table.find(uids, e.Uid)
-				if k then
-					table.remove(uids, k)
-					setCrew(uids)
-				end
-			end)
-			return
-		end
-		local w = well(c.Box)
-		if c.Key == "free" then
-			local add = hit(c.Box, "Add", function()
-				Kit.Sfx("UIClick")
-				pick()
-			end)
-			UITheme.pressFx(add)
-			UITheme.icon(add, "icon_plus", { Name = "Plus", Size = UDim2.fromScale(0.54, 0.54), ZIndex = 2 })
-		else
-			UITheme.icon(w, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), ZIndex = w.ZIndex + 1 })
-			for level, l in LEVELS do
-				if l.Slots >= i then
-					words(w, "Level", { 0.5, 0.79, 0.9, 0.25 }).Text = (if small then "Lv " else "Level ") .. level
-					break
-				end
-			end
-		end
-	end
-	function showCrew()
-		if not alive then
-			return
-		end
-		local slots = LEVELS[airship().Level].Slots
-		local list, by = pets()
-		local uids = aboard(by)
-		countText.Text = string.format("Crew %d / %d", #uids, slots)
-		for i, c in cells do
-			local e = by[uids[i] or ""]
-			local key = if e then table.concat({ e.Uid, tostring(e.Pet.SizeTier), tostring(e.Pet.MutMod) }, "|") elseif i <= slots then "free" else "locked"
-			if c.Key ~= key then
-				local arrives = c.Key ~= nil and e ~= nil and not Fx.reduced()
-				c.Key = key
-				place(c, i, e)
-				c.Box.Position = c.Rest
-				if arrives then -- it hops aboard
-					c.Box.Position = c.Rest - UDim2.fromScale(0, 0.09)
-					TweenService:Create(c.Box, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = c.Rest }):Play()
-				end
-			end
-		end
-		local best, better = {}, false
-		for i = 1, math.min(slots, #list) do
-			best[i] = list[i].Uid
-			better = better or not table.find(uids, best[i])
-		end
-		paint(bestB, "Best crew", if better then function()
-			setCrew(best)
-		end else nil)
-	end
-
-	------------------------------------------------------------------------------------------------ crates and upgrade
-	local y2, bw = ch + gap, (rw - gap) * (if small then 0.4 else 0.5)
-	local bw2 = rw - gap - bw
-	local bh = H - y2
-	local kb = math.max(0.2, tapPx / bh) -- a button, as a share of its card
-	local free = 1 - 0.045 - kb - 0.03 -- what is over it
-	local cratesF = card("Crates", rx, y2, bw, bh, { 0.5, free / 2, 1.1 })
-	local crateBox = Kit.box(cratesF, "Picture", { 0.5, free / 2 + 0.01, 0.9, free - 0.06 }, cratesF.ZIndex + 2)
-	local crateImage = UITheme.icon(crateBox, crateIcon(), { Name = "Icon", ZIndex = crateBox.ZIndex }):FindFirstChild("Image")
-	Kit.loop(crateBox, 1.4, { Position = UDim2.fromScale(0.5, free / 2 - 0.02) })
-	local openB = button(cratesF, "Open", { 0.5, 0.955 - kb / 2, 0.86, kb })
-	local upF = card("Upgrade", rx + bw + gap, y2, bw2, bh)
-	local upB = button(upF, "Buy", if small then { 0.755, 0.5, 0.45, math.max(0.56, kb) } else { 0.5, 0.955 - kb / 2, 0.86, kb })
-	local gainsRect = if small then { 0.265, 0.5, 0.5, 0.88 } else { 0.5, free / 2 + 0.02, 0.92, free - 0.02 }
-	local gains = Kit.box(upF, "Gains", gainsRect, upF.ZIndex + 2)
-	local uw, uh = gainsRect[3] * bw2, gainsRect[4] * bh
-	local function showGains(level)
-		gains:ClearAllChildren()
-		local now, to = LEVELS[level], LEVELS[level + 1]
-		if not to then
-			gains.Position = UDim2.fromScale(0.5, 0.5)
-			Kit.text(gains, { Name = "Max", Text = "MAX", Rect = { 0.5, 0.5, 0.9, 0.6 }, ZIndex = gains.ZIndex + 6, Stroke = 0.14, Caps = true }):SetAttribute("SculptGlow", true)
-			return
-		end
-		local lines = {}
-		for _, g in { { "Share", "icon_cash", "Money", UIText.mult }, { "Slots", "icon_pets", "Crew", tostring }, { "Hold", crateIcon(), "Hold", tostring } } do
-			if to[g[1]] ~= now[g[1]] then
-				table.insert(lines, { g[2], (if small then "" else g[3] .. " ") .. g[4](now[g[1]]) .. " to " .. g[4](to[g[1]]) }) -- (a phone: the picture says what)
-			end
-		end
-		local rowH = uh / 3
-		local x = 1.15 * rowH
-		local tw, high = uw - x - 0.02 * uw, 0.72 * rowH -- one size for all, and the longest one fits
-		for _, l in lines do
-			high = math.min(high, 0.72 * rowH * tw / UITheme.wide(l[2], 0.72 * rowH))
-		end
-		for i, l in lines do
-			local y = (3 - #lines) / 2 * rowH + (i - 1) * rowH
-			UITheme.icon(gains, l[1], { Name = "Icon" .. i, Size = UDim2.fromScale(0.92 * rowH / uw, 0.92 / 3), Position = UDim2.fromScale(0.52 * rowH / uw, (y + rowH / 2) / uh), ZIndex = gains.ZIndex + 1 })
-			words(gains, "Line" .. i, at(uw, uh, x, y + (rowH - high) / 2, tw, high)).TextXAlignment = Enum.TextXAlignment.Left
-			gains["Line" .. i].Text = l[2]
-		end
-	end
-
-	------------------------------------------------------------------------------------------------ opening a crate
+	------------------------------------------------------------------------------------------------ opening the crates
 	local stage = nil -- while crates are opened: { Tapped }
 	local function openCrates()
 		if stage then
@@ -531,17 +796,18 @@ function AirshipScreen.Build(body, _args, api)
 		end
 		local st = { Tapped = false }
 		stage = st
-		local pw, ph = panel.AbsoluteSize.X, panel.AbsoluteSize.Y
+		local tabRow = body:FindFirstChild("Tabs")
+		tabRow.Visible = false -- it hangs over the window's edge, half of it over the stage
+		local w, h = panel.AbsoluteSize.X, panel.AbsoluteSize.Y
 		local cover = hit(panel, "CrateStage", function()
 			st.Tapped = true
-		end)
-		cover.Size, cover.ZIndex = UDim2.fromScale(1, 1), body.ZIndex + 30
+		end, 1)
+		cover.ZIndex = body.ZIndex + 30
 		cover:SetAttribute("ModalBackdrop", true) -- tools/gates/ui_probe.luau: the buttons under it are covered
 		local air = Fx.group(cover, "Air", 0.04, 1) -- cuts what flies in and turns at the window's edge
-		local sky = PopScene.Sky(air, LIGHT)
-		local spray = Fx.layer(cover, 0.04, 4)
+		local world = PopScene.Sky(air, LIGHT.Wood)
 		local front = Kit.box(cover, "Front", { 0.5, 0.5, 1, 1 }, 6)
-		local petCard = nil
+		local spray = Fx.layer(cover, 0.04, 20)
 		if not Fx.reduced() then
 			air.GroupTransparency = 1
 			TweenService:Create(air, TweenInfo.new(0.18), { GroupTransparency = 0 }):Play()
@@ -552,40 +818,111 @@ function AirshipScreen.Build(body, _args, api)
 				task.wait()
 			end
 		end
-		local function enter(gui, x, y, seconds) -- from there to its place
-			if not st.Tapped and not Fx.reduced() then
-				local rest = gui.Position
-				gui.Position = UDim2.fromScale(x, y)
-				TweenService:Create(gui, TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
-			end
-		end
-		local function clear()
+		local headY, headH, footH = 0.105, 0.15, math.max(0.12, tapPx / h)
+		local top, room = headY + headH / 2 + 0.03, 1 - footH - 0.05 -- the crates lie between
+		local boxes, side = {}, 0
+		local function lay(n) -- n crates in the largest squares that fit
 			front:ClearAllChildren()
-			if petCard then
-				PetCard.Clear(petCard)
-				petCard.Card:Destroy()
-				petCard = nil
+			local aw, ah = 0.94 * w, (room - top) * h
+			local cols = 1
+			side = 0
+			for c = 1, n do
+				local s = math.min(aw / c, ah / math.ceil(n / c))
+				if s > side then
+					cols, side = c, s
+				end
+			end
+			side = math.min(side, 0.52 * h)
+			local rows = math.ceil(n / cols)
+			for i = 1, n do
+				local r = (i - 1) // cols
+				local inRow = if r == rows - 1 then n - r * cols else cols
+				local x, y = w / 2 + ((i - 1) % cols - (inRow - 1) / 2) * side, top * h + ah / 2 + (r - (rows - 1) / 2) * side
+				local box = Kit.box(front, "Crate" .. i, { x / w, y / h, side / w, side / h }, 7)
+				boxes[i] = { Box = box, X = x / w, Y = y / h, Icon = icon(box, "icon_crate", { 0.5, 0.5, 0.86, 0.86 }, 7) }
+				if not Fx.reduced() then
+					local rest = box.Position
+					box.Position = UDim2.fromScale(x / w, -0.3)
+					TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.03 * i), { Position = rest }):Play()
+				end
 			end
 		end
-		local function one() -- one crate; returns how many are left (0 also when it did not open)
-			clear()
-			st.Tapped, answer = false, nil
+		local function rock(b, k)
+			if not Fx.reduced() then
+				TweenService:Create(b.Box, TweenInfo.new(0.08), { Rotation = if k % 2 == 0 then 8 else -8 }):Play()
+			end
+		end
+		local function reveal(b, own) -- what was in it takes its place
+			local tier = crateOf(own.Tier)
+			if tier.Key ~= "Wood" and not st.Tapped then -- it turns golden first
+				b.Icon:Destroy()
+				b.Icon = icon(b.Box, tier.Icon, { 0.5, 0.5, 0.98, 0.98 }, 7)
+				Fx.flash(b.Box, 0.16, 12)
+				sfx("SparkleRise", { Pitch = if tier.Key == "Gold" then 1 else 1.25, Volume = 0.6 })
+				for k = 1, if tier.Key == "Gold" then 4 else 7 do
+					rock(b, k)
+					beat(0.09)
+				end
+			end
+			b.Icon:Destroy()
+			b.Box.Rotation = 0
+			PopScene.Light(1)
+			sfx("RevealPop", { Volume = 0.6, Pitch = 0.94 + 0.12 * math.random() })
+			spray({ X = b.X, Y = b.Y, Size = (if tier.Key == "Wood" then 1.1 else 1.7) * side, Bits = { "rew_bill", "rew_coin", "vfx_star4" }, Color = LIGHT[tier.Key], N = if tier.Key == "Wood" then 10 else 22 })
+			local f = Kit.face(b.Box, { 0.5, 0.5, 0.93, 0.93 }, FACE[tier.Key], 0.93 * side, 0.93 * side, { 0.5, 0.42, 1 }, nil, 0.12)
+			local items, extra = {}, own.Extra
+			if type(extra) == "table" then
+				table.insert(items, extra)
+			end
+			if own.Treasure then
+				table.insert(items, { Kind = "Treasure", Id = own.Treasure })
+			end
+			if #items == 0 then
+				icon(f, "icon_cash_fan", { 0.5, 0.42, 0.72, 0.72 })
+			end
+			for i, it in items do
+				local s = if #items == 1 then 0.7 else 0.48
+				local holder = Kit.box(f, it.Kind, { 0.5 + (i - (#items + 1) / 2) * 0.49, 0.4, s, s }, f.ZIndex + 3)
+				local pet = if type(it.Pet) == "table" then it.Pet else nil
+				local def = pet and PetsConfig.Get(tostring(pet.SpeciesId))
+				if def then
+					local oneIn = tonumber(pet.OneIn)
+					local gone = pet.BagFull or pet.AutoDeleted -- he does not get it, only money for it
+					petTile(holder, def, pet, if pet.BagFull then "BAG FULL" elseif gone then "AUTO-DELETED" elseif oneIn then (if side < 120 then "1/" else "1 in ") .. UITheme.fmtShort(math.floor(oneIn)) else def.Rarity)
+					if not gone then
+						sfx("PetJoy", { Volume = 0.7 })
+					end
+				else
+					local t = treasureOf(it.Id)
+					icon(holder, if t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_potion" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
+					words(holder, "Text", { 0.5, 0.9, 1.3, 0.24 }).Text = if t then t.Name elseif it.Kind == "Luck" then string.format(if side < 120 then "%d MIN" else "2x LUCK %d MIN", tonumber(it.Minutes) or 0) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
+					sfx(if t then "SparkleRise" else "PickupChime", { Volume = 0.6 })
+				end
+			end
+			Kit.textStyle(words(f, "Money", { 0.5, 0.87, 0.92, 0.2 }), "Cash")
+			f.Money.Text = "+$" .. UITheme.fmtShort(tonumber(own.Money) or 0)
+			if not Fx.reduced() then
+				f.Position = UDim2.fromScale(0.5, 0.62)
+				TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+			end
+		end
+		local function play()
+			local n = airship().Crates
+			lay(n)
+			answer = nil
 			PopScene.Light(0.15)
-			local crate = Kit.box(air, "Crate", { 0.5, 0.5, 0.5 * ph / pw, 0.5 }, 5)
-			local image = UITheme.icon(crate, crateIcon(), { Name = "Icon", ZIndex = 5 }):FindFirstChild("Image")
-			enter(crate, 0.5, -0.3, 0.3)
-			send("AirshipOpen", {})
+			send("AirshipOpen", { All = true })
 			local t0, k = os.clock(), 0
-			beat(0.24)
+			beat(0.3 + 0.03 * n)
 			sfx("BodyThud", { Volume = 0.6 })
-			while alive and os.clock() - t0 < WAIT and not (answer and (k >= 3 or st.Tapped)) do -- it rattles until the answer is there
+			while alive and os.clock() - t0 < 10 and not (answer and (k >= 3 or st.Tapped)) do -- they rattle until the answer is there
 				k += 1
 				if k <= 3 then
 					sfx("TimingTick", { Pitch = 0.8 + 0.2 * k, Volume = 0.4 + 0.1 * k })
 					PopScene.Light(0.15 + 0.16 * k)
 				end
-				if not Fx.reduced() then
-					TweenService:Create(crate, TweenInfo.new(0.09), { Rotation = if k % 2 == 0 then 9 else -9 }):Play()
+				for _, b in boxes do
+					rock(b, k)
 				end
 				task.wait(0.1)
 			end
@@ -593,127 +930,106 @@ function AirshipScreen.Build(body, _args, api)
 				if alive and not answer then
 					Kit.Toast("Error", { Text = "That didn't work. Try again!" })
 				end
-				return 0 -- HUDController says why the server refused
+				return -- HUDController says why the server refused
 			end
-			local info = answer.Info
-			if Fx.reduced() or not image then
-				crate:Destroy()
-			else
-				local gone = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-				TweenService:Create(crate, gone, { Size = UDim2.fromScale(0.68 * ph / pw, 0.68) }):Play()
-				TweenService:Create(image, gone, { ImageTransparency = 1 }):Play()
-				task.delay(0.17, crate.Destroy, crate)
+			local got = if type(answer.Info.Got) == "table" then answer.Info.Got else {}
+			if #got ~= n then -- one came in on the way
+				boxes = {}
+				lay(#got)
 			end
-			PopScene.Light(1)
-			sfx("RevealPop", { Volume = 0.6 })
-			sfx("HitMagic", { Volume = 0.5 })
-			spray({ X = 0.5, Y = 0.5, Size = 0.62 * ph, Bits = { "rew_bill", "rew_coin", "vfx_star4" }, Color = LIGHT, N = 18 })
-			beat(0.08)
-
-			local extra = if type(info.Extra) == "table" then info.Extra else nil
-			local money = tonumber(info.Money) or 0
-			local high = 0.2 * ph
-			local tw, pic = math.min(UITheme.wide("+$" .. UITheme.fmtShort(money), high), 0.6 * pw), 1.2 * high
-			local all = pic + tw
-			local row = Kit.box(front, "Money", { 0.5, if extra then 0.2 else 0.44, all / pw, 0.2 }, 7)
-			UITheme.icon(row, "icon_cash_fan", { Name = "Icon", Size = UDim2.fromScale(pic / all, 1.2), Position = UDim2.fromScale(pic / 2 / all, 0.48), ZIndex = 7 })
-			local label = words(row, "Text", { 1 - tw / 2 / all, 0.5, tw / all, 1 }, true)
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			UITheme.gradText(label, "Gold")
-			enter(row, 0.5, 0.62, 0.3)
+			local total = words(front, "Total", { 0.5, headY, 0.8, headH }, true)
+			UITheme.gradText(total, "Gold")
+			local sum, new = 0, {}
+			for i, own in got do
+				reveal(boxes[i], own)
+				local before = sum
+				sum += tonumber(own.Money) or 0
+				UITheme.countTo(total, before, sum, if st.Tapped then 0 else 0.3, { Prefix = "+$" })
+				if own.Treasure then
+					table.insert(new, own.Treasure)
+				end
+				beat(if #got <= 4 then 0.55 else 0.32)
+			end
 			sfx("CoinGain")
-			UITheme.countTo(label, 0, money, if st.Tapped then 0 else 0.45, { Prefix = "+$" })
-
-			local look = extra and EXTRA[extra.Kind]
-			if extra then
+			local first = treasureOf(new[1])
+			if first then
 				beat(0.4)
+				local l = words(front, "New", { 0.5, headY + headH * 0.62, 0.7, 0.07 })
+				l.Text = if #new > 1 then #new .. " new treasures!" else "New treasure: " .. first.Name .. "!"
 			end
-			if extra and type(extra.Pet) == "table" then
-				petCard = PetCard.Make(air, "PetCard")
-				petCard.Card.Size, petCard.Card.Position = UDim2.fromScale(0.44 * PetCard.R, 0.44), UDim2.fromScale(0.5, 0.81)
-				PetCard.Fill(petCard, extra.Pet) -- it flies in by itself
-				sfx("PetJoy", { Volume = 0.7 })
-			elseif look then
-				local h = 0.28 * ph
-				local w = math.min(0.6 * pw, 3.1 * h)
-				local f = Kit.face(front, { 0.5, 0.56, w / pw, 0.28 }, look.Face, w, h, { 0.55 * h / w, 0.5, 1.3 }, nil, 0.16)
-				f.Name = "Extra"
-				UITheme.icon(f, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.94 * h / w, 0.94), Position = UDim2.fromScale(0.55 * h / w, 0.48), ZIndex = f.ZIndex + 2 })
-				local big, small = look.Words(extra)
-				local x = 1.1 * h / w
-				words(f, "Big", { (x + 0.96) / 2, 0.36, 0.96 - x, 0.46 }, true).Text = big
-				words(f, "Small", { (x + 0.96) / 2, 0.74, 0.96 - x, 0.3 }).Text = small
-				enter(f, 0.5, 0.74, 0.34)
-				sfx(look.Sound, { Volume = 0.5 })
-			end
-			beat(0.4)
-			local left = tonumber(info.Crates) or 0
-			local gh = math.max(0.12, tapPx / ph)
-			local _, holder = Kit.button(front, { Name = "Go", Text = if left > 0 then "NEXT (" .. left .. ")" else "DONE", Kind = BUY, TSR = true, Corner = 0.3, Rect = { 0.5, 0.96 - gh / 2, 0.3, gh }, ZIndex = 8, OnActivated = function()
+			local _, holder = Kit.button(front, { Name = "Go", Text = "DONE", Kind = BUY, TSR = true, Corner = 0.3, Rect = { 0.5, 0.97 - footH / 2, 0.3, footH }, ZIndex = 8, OnActivated = function()
 				st.Tapped = true
 			end })
-			enter(holder, 0.5, 0.99 - gh / 2, 0.2)
+			if not Fx.reduced() then
+				local rest = holder.Position
+				holder.Position = rest + UDim2.fromScale(0, 0.05)
+				TweenService:Create(holder, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
+			end
 			st.Tapped = false -- the tap that hurried it does not end it
 			while alive and not st.Tapped do
 				task.wait()
 			end
-			return left
 		end
 		task.spawn(function()
-			local ok, err = pcall(function()
-				while alive and one() > 0 do
-				end
-			end)
+			local ok, err = pcall(play)
 			if not ok then
 				warn("[AirshipScreen] opening failed: " .. tostring(err))
 			end
-			pcall(clear)
-			pcall(sky.Destroy)
+			pcall(world.Destroy)
 			cover:Destroy()
+			tabRow.Visible = true
 			stage = nil
 			tick()
+			showPage()
 		end)
 	end
 
 	------------------------------------------------------------------------------------------------ state
-	local burst = Fx.layer(body, 0.04, body.ZIndex + 20)
-	local shown = nil -- the level as last drawn
+	local shown = {} -- the trip and the levels as last drawn
 	function tick()
 		if not alive then -- a refresh queued as the window closed
 			return
 		end
-		local a, cash = airship(), if fake then fake.Cash else Kit.Num("Stardust", 0)
-		local hold, to = LEVELS[a.Level].Hold, LEVELS[a.Level + 1]
+		local a, t = airship(), trip()
+		local hold, seconds = At(a, "Cabin", "Hold"), At(a, "Speed", "Seconds")
+		local _, by = pets()
+		local crew, names = aboard(by), {}
+		for _, uid in crew do
+			table.insert(names, by[uid].Def.Id .. ":" .. tostring(by[uid].Pet.MutMod or "None"))
+		end
 		local full = a.Crates >= hold
-		local left = if a.NextAt then math.clamp(a.NextAt - workspace:GetServerTimeNow(), 0, TRIP) else TRIP
-		levelText.Text = "Level " .. a.Level
-		holdText.Text = string.format("Hold %d / %d", a.Crates, hold)
-		local way = if full then 1 else 1 - left / TRIP
-		bar.Set(way, if way > bar.Value then 0.9 else nil)
-		tripText.Text = if full then "Hold full" elseif #crew() == 0 then "Add a pet to sail" else UITheme.fmtClock(math.ceil(left))
-
-		paint(openB, if a.Crates > 0 then "OPEN (" .. a.Crates .. ")" else "OPEN", if a.Crates > 0 then openCrates else nil)
-		if crateImage then
-			crateImage.ImageColor3 = if a.Crates > 0 then Color3.new(1, 1, 1) else hex("#8A6A52") -- in the shade while there is none
-		end
-		upB.Holder.Visible = to ~= nil
-		if to and os.clock() < (waits.AirshipUpgrade or 0) then
-			paint(upB, "...")
-		elseif to then
-			local price = "$" .. UITheme.fmtShort(to.Cost)
-			paint(upB, if cash >= to.Cost then price else "$" .. UITheme.fmtShort(cash) .. " / " .. price, if cash >= to.Cost then function()
-				send("AirshipUpgrade", {})
-				tick()
-			end else nil)
-		end
-		if a.Level ~= shown then
-			if shown and a.Level > shown then
-				Fx.flash(shipF, CORNER, shipF.ZIndex + 12)
-				burst({ X = sw / 2 / W, Y = 0.27, Size = 0.6 * H, Bits = { "vfx_star4", "vfx_feather" }, Color = FACE.Ship[1], N = 16 })
+		ship.Set(AirshipConfig.Look(a), table.concat(names, ","), a.Crates > 0)
+		ship.Sailing = #crew > 0 and not full
+		if shown.Trip ~= t then
+			nameText.Text, whatText.Text = t.Name, t.Words
+			if shown.Trip then
+				sky.Go(t.Zone)
+				Fx.flash(scene, 0.05, scene.ZIndex + 12)
+				ship.Pass()
 			end
-			shown = a.Level
-			showGains(a.Level)
+			shown.Trip = t
 		end
+		local sum = a.Speed + a.Cargo + a.Cabin
+		if shown.Sum and sum > shown.Sum then
+			Fx.flash(scene, 0.05, scene.ZIndex + 12)
+			burst({ X = sw / 2 / W, Y = 0.46, Size = 0.6 * H, Bits = { "vfx_star4", "vfx_feather" }, Color = FACE.Speed[1], N = 16 })
+		end
+		shown.Sum = sum
+
+		local left = if a.NextAt then math.clamp(a.NextAt - workspace:GetServerTimeNow(), 0, seconds) else seconds
+		local way = if full then 1 else 1 - left / seconds
+		bar.Set(way, if way > bar.Value then 0.9 else nil)
+		local to = UDim2.fromScale((2 * m + way * trackW) / sw, mark.Position.Y.Scale)
+		if Fx.reduced() or way < (shown.Way or 1) then
+			mark.Position = to
+		else
+			TweenService:Create(mark, TweenInfo.new(0.9, Enum.EasingStyle.Linear), { Position = to }):Play()
+		end
+		shown.Way = way
+		timeText.Text = if full then "Hold full!" elseif #crew == 0 then "Add a crew!" else UITheme.fmtClock(math.ceil(left))
+		holdText.Text = string.format("%d / %d", a.Crates, hold)
+		dim(crateIcon, a.Crates == 0)
+		paint(openB, if a.Crates > 1 then "OPEN ALL" else "OPEN", if a.Crates > 0 then openCrates else nil)
 	end
 
 	local state = Kit.State()
@@ -721,14 +1037,24 @@ function AirshipScreen.Build(body, _args, api)
 		bag.add(state.Signals.HubActionResult:Connect(onResult))
 	end
 	Kit.watch(bag, { "Airship", "OwnedPets", "PlotSlots", "EquippedPets" }, nil, function()
+		cache = nil
 		tick()
-		showCrew()
+		showPage()
 	end)
-	Kit.watch(bag, nil, { "Stardust" }, tick)
-	tick()
+	Kit.watch(bag, nil, { "Stardust" }, function()
+		if page and page.Key == "Upgrade" then
+			showPage()
+		end
+	end)
+	local first = if fake and fake.Tab then fake.Tab elseif #airship().Crew == 0 then "Crew" else "Trips"
+	tabs.Set(first)
 	task.spawn(function()
 		task.wait() -- a frame later: the pets are the heaviest part of the opening
-		showCrew()
+		if not alive then
+			return
+		end
+		tick()
+		turn(first, true)
 		while alive do
 			task.wait(1)
 			local ok, err = pcall(tick)

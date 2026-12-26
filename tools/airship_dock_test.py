@@ -5,7 +5,7 @@ import pathlib, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STUBS = """
 local any: any = setmetatable({}, { __index = function(s) return s end, __call = function(s) return s end })
-local game, require, CFrame = any, function(): any return any end, { identity = any }
+local game, script, require, CFrame = any, any, function(): any return any end, { identity = any }
 """
 PLAY = """
 local M = Module()

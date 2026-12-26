@@ -1,6 +1,6 @@
 """Coordinator only (one Play, about four minutes; starts and stops it). The three things of 2026-12-25 on a section 12 player's save:
 the warp launch (to a new section, then to a known one), hands off, the landing's pay, and
-the pet airship (crates from the time away, crew, crates and upgrade with REAL clicks, the refusals), on PC and then on a phone.
+the pet airship (an old save, crates from the time away, trips, crew, crates and upgrades with REAL clicks, the refusals), on PC and then on a phone.
     python tools/studio_lock.py main -- python tools/warp_ship_e2e.py
 Pictures and the report go to qa/warp_ship/. Every check prints PASS / FAIL with its evidence."""
 import json, re, sys, time, pathlib
@@ -129,15 +129,21 @@ def play():
             break
     # --- the airship
     s = ship()
-    check("two crates came while he was away", s["Crates"] == 2 and s.get("NextAt") and attr("ShipCrates") == "2" and attr("ShipSailing") == "true", json.dumps(s))
+    check("the old save becomes the new ship", s["Speed"] == 2 and s["Cabin"] == 2 and s["Trip"] == "Money", json.dumps(s))
+    check("its one crate and two more from the time away", s["Crates"] == 3 and s.get("NextAt") and attr("ShipCrates") == "3" and attr("ShipSailing") == "true", json.dumps(s))
+    check("the crew stands on the attribute", attr("ShipCrew") == "SkyChick:None,WindBunny:None" and attr("ShipLook") == "1", attr("ShipCrew"))
     shot("1_hub")
     a = act("SetPedestals", {"Uid": "u0"})
     check("a pet aboard stays out of the pen", "false" in a, a)
     a = act("DeletePet", {"Uids": ["u0"]})
     check("... and out of the bin", "false" in a, a)
-    for name, crew in (("a pet of the pen", ["u4"]), ("four on level 1", ["u0", "u1", "u2", "u5"]), ("one twice", ["u0", "u0"]), ("one he has not", ["zz"])):
+    for name, crew in (("a pet of the pen", ["u4"]), ("five in four places", ["u0", "u1", "u2", "u5", "u6"]), ("one twice", ["u0", "u0"]), ("one he has not", ["zz"])):
         a = act("AirshipCrew", {"Crew": crew})
         check(f"no crew: {name}", "false" in a, a)
+    for name, action, payload in (("an unknown trip", "AirshipTrip", {"Trip": "Nowhere"}), ("a trip of section 16", "AirshipTrip", {"Trip": "Rainbow"}), ("no trip", "AirshipTrip", {}),
+                                  ("an unknown upgrade", "AirshipUpgrade", {"Key": "Level"}), ("no upgrade", "AirshipUpgrade", {})):
+        a = act(action, payload)
+        check(f"refused: {name}", "false" in a, a)
     # the dock: the camera at its pier, the prompt opens the window
     dock = client("local d = workspace.HubIsland:FindFirstChild('Airship') local b = d and d:FindFirstChild('AirshipBerth', true) if not b then return 'NONE' end "
                   "local at = d:GetPivot().Position p.Character:PivotTo(CFrame.new(RS.Config.WorldConfig and require(RS.Config.WorldConfig).StationCFrame('Airship') * CFrame.new(0, 4, -5).Position)) "
@@ -145,43 +151,63 @@ def play():
     time.sleep(6)
     shot("1_dock")
     seen = client("local n = 0 for _, m in workspace:GetDescendants() do if m:IsA('Model') and m.Name == 'AirshipCrate' then n += 1 end end return n")
-    check("two crates lie on the pier", dock == "DOCK" and seen == "2", f"{dock}, {seen}")
+    check("three crates lie on the pier", dock == "DOCK" and seen == "3", f"{dock}, {seen}")
+    deck = client("local n, f = 0, workspace:FindFirstChild('OwnAirship') for _, m in f and f:GetDescendants() or {} do if m:IsA('Model') and (m.Name == 'SkyChick' or m.Name == 'WindBunny') then n += 1 end end return n")
+    check("its crew stands on the deck", deck == "2", deck)
     client("game:GetService('RunService'):UnbindFromRenderStep('QADock') p:SetAttribute('ShipSailing', true) task.wait(1) for _, x in workspace.HubIsland.Airship:GetDescendants() do if x:IsA('ProximityPrompt') then x:InputHoldBegin() task.wait(x.HoldDuration + 0.2) x:InputHoldEnd() end end return 1")
-    check("the pier's prompt opens the window", wait("p.PlayerGui.Screens:FindFirstChild('Dim') ~= nil and p.PlayerGui.Screens.Dim:FindFirstChild('Crew', true) ~= nil", 4), "Screens.Dim")
+    check("the pier's prompt opens the window", wait("p.PlayerGui.Screens:FindFirstChild('Dim') ~= nil and p.PlayerGui.Screens.Dim:FindFirstChild('Trips', true) ~= nil", 4), "Screens.Dim")
     time.sleep(1.4)
     shot("2_window")
-    cash = float(attr("Stardust"))
+    a = tap(".trips.list.luck.")
+    check("another trip by a real click", "AirshipTrip true" in a and ship()["Trip"] == "Luck", a)
+    check("a trip not reached yet does nothing", "Tab_" in press(".tab_trips ") and act("AirshipTrip", {"Trip": "Pet"}).count("false") == 1 and ship()["Trip"] == "Luck", ship()["Trip"])
+    time.sleep(0.9)
+    shot("2_lucky")
+    press(".tab_crew ")
+    time.sleep(0.8)
     a = tap(".best ")
-    check("Best Crew by a real click", "AirshipCrew true" in a and len(ship()["Crew"]) == 3, a)
+    check("Best Crew by a real click", "AirshipCrew true" in a and len(ship()["Crew"]) == 4, a)
     time.sleep(0.6)
     shot("3_best_crew")
     a = tap(".place1.tile ")
-    check("a tap on a pet takes it off", "AirshipCrew true" in a and len(ship()["Crew"]) == 2, a)
-    time.sleep(0.5)
-    press(".add ")
-    time.sleep(1.2)
-    shot("3_pick")
-    a = tap(".grid.")
-    check("another one picked by a real click", "AirshipCrew true" in a and len(ship()["Crew"]) == 3, a)
+    check("a tap on a pet takes it off", "AirshipCrew true" in a and len(ship()["Crew"]) == 3, a)
     time.sleep(0.8)
+    a = tap(".grid.")
+    check("a tap in the bag puts one aboard", "AirshipCrew true" in a and len(ship()["Crew"]) == 4, a)
+    time.sleep(0.8)
+    aboard = ship()["Crew"]
+    screen("Pets")
+    a = press(f".{aboard[0]}.")
+    time.sleep(0.6)
+    said = client("for _, t in p.PlayerGui.Screens:GetDescendants() do if t:IsA('TextLabel') and string.upper(t.Text) == 'ON THE AIRSHIP' then return 'yes' end end return 'no'")
+    check("the Pets window says who is aboard", said == "yes", a)
+    shot("3_pets")
+    screen("Airship")
+    cash = float(attr("Stardust"))
     a = tap(".open ")
-    check("a crate by a real click pays", "AirshipOpen true" in a and '"Money":' in a, a)
+    got = re.findall(r'"Money":([0-9.e+]+)', a)
+    check("all three crates by one real click", "AirshipOpen true" in a and len(got) == 3 and ship()["Crates"] == 0, a)
     wait("(p:GetAttribute('Stardust') or 0) > " + repr(cash), 3)
-    check("... the money it says", float(attr("Stardust")) > cash, f"{cash:.3g} -> {float(attr('Stardust')):.3g}")
-    time.sleep(1.6)
-    shot("4_crate")
-    a = tap(".go ")
-    check("the next one", "AirshipOpen true" in a and ship()["Crates"] == 0, a)
-    time.sleep(2.4)
-    shot("5_crate_2")
+    gain = float(attr("Stardust")) - cash
+    check("... pay the money they say", gain >= 0.99 * sum(map(float, got)), f"{gain:.4g} for {sum(map(float, got)):.4g}")
+    shot("4_crates")
+    time.sleep(3.2)
+    shot("5_crates_open")
     tap(".go ", False)
     time.sleep(0.6)
-    a = act("AirshipOpen", {})
-    check("no third", "false" in a, a)
-    a = tap(".buy ")
-    check("the upgrade by a real click", "AirshipUpgrade true" in a and ship()["Level"] == 2 and attr("ShipLevel") == "2", a)
+    a = act("AirshipOpen", {"All": True})
+    check("no fourth", "false" in a, a)
+    press(".tab_upgrade ")
     time.sleep(0.8)
-    shot("6_level_2")
+    shot("6_upgrade")
+    cash = float(attr("Stardust"))
+    a = tap(".cargo.")
+    check("an upgrade by a real click", "AirshipUpgrade true" in a and ship()["Cargo"] == 3 and float(attr("Stardust")) < cash, a)
+    time.sleep(0.8)
+    shot("6_upgraded")
+    press(".tab_treasures ")
+    time.sleep(0.8)
+    shot("6_treasures")
     screen("")
     W.idle()
     if "--dock" in sys.argv:
@@ -213,18 +239,20 @@ def main():
         W.LOCK.mkdir()
     except FileExistsError:
         sys.exit("qa/.play_lock is held by another worker: try again later")
-    t0 = time.time()
-    SAVE["Airship"] = {"Level": 1, "Crew": ["u0", "u1"], "Since": int(t0) - 660, "Crates": 0, "Load": 0}
+    t0, mine = time.time(), False
+    SAVE["Airship"] = {"Level": 2, "Crew": ["u0", "u1"], "Since": int(t0) - 600, "Crates": 1, "Load": 0.4}  # the first ship's save (2026-12-25)
     try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
         studio.call("start_stop_play", {"is_start": True})
+        mine = True
         play()
         err = W.errors()
         check("no errors on either side", not err["Server"] and not err["Client"], json.dumps(err)[:1500])
     finally:
-        studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Client")
-        studio.call("start_stop_play", {"is_start": False})
-        time.sleep(2)
+        if mine:  # never stop a Play the owner began in the meantime
+            studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Client")
+            studio.call("start_stop_play", {"is_start": False})
+            time.sleep(2)
         W.clear_seed()
         W.LOCK.rmdir()
     bad = [c["check"] for c in W.rep["checks"] if not c["pass"]]

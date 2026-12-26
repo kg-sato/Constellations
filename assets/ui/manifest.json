@@ -1013,5 +1013,100 @@
   "file": "icon_crate.png",
   "name": "icon_crate",
   "use": "The crate the pet airship brings"
+ },
+ {
+  "file": "icon_tre_compass.png",
+  "name": "icon_tre_compass",
+  "use": "Treasure of the pet airship: Star Compass"
+ },
+ {
+  "file": "icon_tre_pearl.png",
+  "name": "icon_tre_pearl",
+  "use": "Treasure of the pet airship: Black Pearl"
+ },
+ {
+  "file": "icon_tre_sandal.png",
+  "name": "icon_tre_sandal",
+  "use": "Treasure of the pet airship: Winged Sandal"
+ },
+ {
+  "file": "icon_tre_laurel.png",
+  "name": "icon_tre_laurel",
+  "use": "Treasure of the pet airship: Golden Laurel"
+ },
+ {
+  "file": "icon_tre_crown.png",
+  "name": "icon_tre_crown",
+  "use": "Treasure of the pet airship: Star Crown"
+ },
+ {
+  "file": "icon_tre_harp.png",
+  "name": "icon_tre_harp",
+  "use": "Treasure of the pet airship: Moon Harp"
+ },
+ {
+  "file": "icon_tre_hourglass.png",
+  "name": "icon_tre_hourglass",
+  "use": "Treasure of the pet airship: Hourglass"
+ },
+ {
+  "file": "icon_tre_scarab.png",
+  "name": "icon_tre_scarab",
+  "use": "Treasure of the pet airship: Sun Scarab"
+ },
+ {
+  "file": "icon_tre_apple.png",
+  "name": "icon_tre_apple",
+  "use": "Treasure of the pet airship: Golden Apple"
+ },
+ {
+  "file": "icon_tre_acorn.png",
+  "name": "icon_tre_acorn",
+  "use": "Treasure of the pet airship: Magic Acorn"
+ },
+ {
+  "file": "icon_tre_trident.png",
+  "name": "icon_tre_trident",
+  "use": "Treasure of the pet airship: Sea Trident"
+ },
+ {
+  "file": "icon_tre_shell.png",
+  "name": "icon_tre_shell",
+  "use": "Treasure of the pet airship: Pearl Shell"
+ },
+ {
+  "file": "icon_tre_egg.png",
+  "name": "icon_tre_egg",
+  "use": "Treasure of the pet airship: Phoenix Egg"
+ },
+ {
+  "file": "icon_tre_feather.png",
+  "name": "icon_tre_feather",
+  "use": "Treasure of the pet airship: Dawn Feather"
+ },
+ {
+  "file": "icon_crate_gold.png",
+  "name": "icon_crate_gold",
+  "use": "The golden crate, the airship's second best"
+ },
+ {
+  "file": "icon_crate_rainbow.png",
+  "name": "icon_crate_rainbow",
+  "use": "The rainbow crate, the airship's best"
+ },
+ {
+  "file": "icon_ship_sails.png",
+  "name": "icon_ship_sails",
+  "use": "Airship upgrade: faster trips"
+ },
+ {
+  "file": "icon_ship_cargo.png",
+  "name": "icon_ship_cargo",
+  "use": "Airship upgrade: more money a crate"
+ },
+ {
+  "file": "icon_ship_cabin.png",
+  "name": "icon_ship_cabin",
+  "use": "Airship upgrade: more crew"
  }
 ]

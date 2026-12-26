@@ -56,6 +56,7 @@ local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS -- the first-time section car
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
 local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
+local ARRIVE_BY = 10 -- seconds after the launch by which a warp or the intro has put the avatar at StartS for the server too
 local TAKEOFF_LAG = 1.5 -- seconds after the launch in which the avatar may still stand on the pad for the server
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
 local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
@@ -397,7 +398,9 @@ local function land(player: Player, run: Run, claimedS: number)
 	local bonus = streak + (LuckMath.TIMING_BONUS[run.Timing] or 0) -- skill only adds: a good start and rings in a row
 	-- the rings of the sections the warp skipped, paid only for a flight that counts (a launch alone would be a money tap)
 	local skipped = if paid and not run.Intro then SpawnPlan.WarpPay(run.StartS) * (if hasPass(player, "DoubleStardust") then 2 else 1) else 0
-	local landingStardust = math.floor((1 + bonus) * LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest))
+	-- the same for the landing itself: one that does not count is paid only for what he flew, not for the way the warp took
+	local payS = if paid then finalS else math.max(0, finalS - run.StartS)
+	local landingStardust = math.floor((1 + bonus) * LuckMath.LandingPay(payS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, payS, prevBest))
 	local landingLuck = run.RunLuck + surgeLuck + bonus
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
@@ -411,7 +414,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
 		local pass = if hasPass(player, "DoubleWingPower") then 2 else 1
 		local pet = 1 + num(equipStats(data).WingPowerPct, 0) / 100
-		wingPower = math.max(0, math.floor(finalS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * pass * pet))
+		wingPower = math.max(0, math.floor(payS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * pass * pet))
 		if pass > 1 then
 			table.insert(boosts, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" })
 		end
@@ -834,7 +837,8 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the
 	-- spawn, so only the reach check above judges those claims. A pad launch is the same for its first moments: at tier 12
 	-- (612 studs/s) an avatar 0.6 s late cost an honest flight its first rings
-	local arrived = run.PosS >= run.StartS and elapsed >= TAKEOFF_LAG
+	-- ... but an avatar that is still not there ARRIVE_BY seconds on never left the pad
+	local arrived = elapsed >= TAKEOFF_LAG and (run.PosS >= run.StartS or elapsed >= ARRIVE_BY)
 	if arrived and (math.abs(along) > alongMax or side > sideMax) then
 		shadow(player, "PickupClaim", string.format("OffPath %s along %.0f/%.0f side %.0f/%.0f at %.1f s", pickupId, along, alongMax,
 			side, sideMax, elapsed))

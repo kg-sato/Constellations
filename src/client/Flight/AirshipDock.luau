@@ -3,7 +3,8 @@
 -- hub, seen only by him. WorldBuilder/Hub builds the pier with two invisible parts: AirshipBerth (the middle of the ship's deck, LookVector
 -- = the way out) and AirshipCrates (the middle of the crate pile's foot). The models: ReplicatedStorage.Assets.Props.Airship1 to 3 and
 -- AirshipCrate (tools/art/airship.py). It reads attributes of the LocalPlayer that AirshipServer sets:
---   ShipLevel     1 and up = the look of AirshipConfig.Levels[level]; 0 or none = no ship. BestZone under UnlockZone = no ship either
+--   ShipLook      1 to 3 = the model; 0 or none = no ship. BestZone under UnlockZone = no ship either
+--   ShipCrew      the pets on its deck, "Species:Mutation,Species:Mutation"
 --   ShipCrates    the pile on the pier. When it rises, the ship comes in and throws the new ones over; opened ones go at once
 --   ShipSailing   true = the ship is away
 -- Home -> Out -> Away -> In -> Drop -> Home; Next() is the whole rule, tools/airship_dock_test.py plays it without Studio. What changes
@@ -15,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local AirshipConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("AirshipConfig") :: ModuleScript) :: any
+local PetVisualController = require(script.Parent.Parent:WaitForChild("PetVisualController") :: ModuleScript) :: any
 
 local M = {}
 
@@ -25,6 +27,7 @@ local FAR = 250 -- studs from the player to the berth
 local OUT, IN, CALM = 4, 3.2, 0.8 -- seconds of a flight away, of one back, of either with Reduced Motion
 local REST = 0.8 -- seconds the ship lies at the pier before it leaves
 local HOP, NEXT_HOP, THROWN = 0.7, 0.25, 3 -- a crate's way to the pile, the time to the next one, how many are thrown at most
+local PET = 0.8 -- a pet on the deck, of its own size
 local PILE = { -- where the crates lie on the pier (the ones over nine do not show): x, y, z, turned
 	{ -1.72, 0, -1.72, 2 }, { 1.72, 0, -1.72, -3 }, { -1.72, 0, 1.72, -2 }, { 1.72, 0, 1.72, 3 },
 	{ -1.72, 2.95, -1.72, -3 }, { 1.72, 2.95, -1.72, 2 }, { -1.72, 2.95, 1.72, 3 }, { 1.72, 2.95, 1.72, -2 },
@@ -38,7 +41,7 @@ local props: Instance? = nil
 local folder: Folder? = nil
 
 local ship: Ship? = nil
-local look = 0 -- the look `ship` has
+local look, crew = 0, "" -- the look and the crew `ship` has
 local act: Act = "Away"
 local t = 0 -- seconds in this act
 local clock, beat = 0, 0 -- seconds of the bob, radians of the flap
@@ -110,6 +113,26 @@ local function put(at: CFrame, up: number)
 	workspace:BulkMoveTo(s.Parts, s.Now, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+-- the pets of `list` (ShipCrew) at the ship's places, their feet on the deck, looking ahead; put in `parent`. AirshipScreen uses it too
+function M.Crew(hull: BasePart, list: string, parent: Instance): { Model }
+	local out: { Model } = {}
+	for i, one in string.split(list, ",") do
+		local place = hull:FindFirstChild("Crew" .. i)
+		local id, mutation = string.match(one, "^(.-):(.*)$")
+		if id and place and place:IsA("Attachment") then
+			local ok, pet = pcall(PetVisualController.BuildPetModel, id, PET, mutation, true)
+			if ok and typeof(pet) == "Instance" and pet:IsA("Model") then
+				pet:PivotTo(CFrame.identity)
+				local box, size = pet:GetBoundingBox()
+				pet:PivotTo(place.WorldCFrame * CFrame.new(-box.X, size.Y / 2 - box.Y, -box.Z))
+				pet.Parent = parent
+				table.insert(out, pet)
+			end
+		end
+	end
+	return out
+end
+
 local function build(n: number)
 	if ship then
 		ship.Model:Destroy()
@@ -145,6 +168,18 @@ local function build(n: number)
 	if not s.Hull then
 		warn("[AirshipDock] " .. from.Name .. " has no Hull")
 		return
+	end
+	for _, pet in M.Crew(s.Hull, crew, model) do
+		for _, p in pet:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide, p.CanQuery, p.CanTouch, p.Anchored = false, false, false, true
+				table.insert(s.Parts, p)
+				table.insert(s.Side, 0)
+				table.insert(s.Hinge, CFrame.identity)
+				table.insert(s.At, p.CFrame)
+				table.insert(s.Now, p.CFrame)
+			end
+		end
 	end
 	ship, faded = s, 0
 end
@@ -261,13 +296,15 @@ local function snap()
 end
 
 local function read()
-	local level = tonumber(lp:GetAttribute("ShipLevel")) or 0
-	local on = level >= 1 and (tonumber(lp:GetAttribute("BestZone")) or 0) >= AirshipConfig.UnlockZone
+	local n = tonumber(lp:GetAttribute("ShipLook")) or 0
+	local on = n >= 1 and (tonumber(lp:GetAttribute("BestZone")) or 0) >= AirshipConfig.UnlockZone
 	wanted = if on then math.max(0, math.floor(tonumber(lp:GetAttribute("ShipCrates")) or 0)) else 0
 	sailing = lp:GetAttribute("ShipSailing") == true
-	local n = if on then AirshipConfig.Levels[math.min(level, #AirshipConfig.Levels)].Look else 0
-	if n ~= look then
+	n = if on then n else 0
+	local pets = lp:GetAttribute("ShipCrew") or ""
+	if n ~= look or pets ~= crew then
 		local first = look == 0 or n == 0
+		crew = pets
 		build(n)
 		if first then
 			snap()
@@ -303,7 +340,7 @@ function M.Start(c: any)
 	local f = Instance.new("Folder")
 	f.Name = "OwnAirship"
 	folder = f
-	for _, name in { "ShipLevel", "ShipCrates", "ShipSailing", "BestZone" } do
+	for _, name in { "ShipLook", "ShipCrew", "ShipCrates", "ShipSailing", "BestZone" } do
 		lp:GetAttributeChangedSignal(name):Connect(read)
 	end
 	read()

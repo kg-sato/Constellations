@@ -1,11 +1,13 @@
 --!strict
--- AirshipServer (owner, 2026-12-25: "Something similar to pet trips", "Build all three"): the pet airship of section 10
--- (AirshipConfig). data.Airship = { Level, Crew = { uid }, Since, Crates, Load }: with a pet aboard and room in the hold a trip
--- started at Since (unix) and brings a crate every TripSeconds, also while its owner is offline: settle() works out from the clock
--- what came in since the last look, so nothing runs for it. Load = what the crews of the waiting crates carried, added up, so
--- taking the crew off later never empties a crate. A crate is rolled when it is opened, by the pen's income of that moment.
--- A pet aboard is off limits for the pen, the merge and the bin (HubServer asks Aboard).
--- The client reads the snapshot key Airship (Offer) and the attributes ShipLevel (0 = not there yet), ShipCrates, ShipSailing.
+-- AirshipServer (owner, 2026-12-25: "Something similar to pet trips"; 2026-12-26: "Remake the ship to have a better UI and features"): the
+-- pet airship of section 10 (AirshipConfig). data.Airship = { Trip, Crew = { uid }, Since, Hold = { { T, C } }, Speed, Cargo, Cabin,
+-- Treasures = { [Id] = true } }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
+-- Seconds, also while its owner is offline: Settle() works out from the clock what came in since the last look, so nothing runs for it.
+-- A crate in the hold remembers its trip (T) and what its crew carried (C, 0 .. 1.25), so taking the crew off or sailing elsewhere never
+-- changes it. What is in it is rolled when it is opened, by the pen's income of that moment. A pet aboard is off limits for the pen, the
+-- merge and the bin (HubServer asks Aboard).
+-- The client reads the snapshot key Airship (Offer) and the attributes ShipLook (0 = not there yet), ShipCrates, ShipSailing, ShipCrew
+-- (the species aboard and their mutations, for the deck in the hub).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,7 +15,7 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 
-local T = AirshipConfig.TripSeconds
+local At = AirshipConfig.At
 
 type Info = { [string]: any }
 
@@ -24,6 +26,7 @@ local hub: any = nil
 local gacha: any = nil
 local notifyRemote: any = nil
 local rng = Random.new()
+local knownZone: { [Player]: number } = {} -- the section up to which he has heard of the trips
 
 function AirshipServer.Aboard(data: any, uid: string): boolean
 	return table.find(data.Airship.Crew, uid) ~= nil
@@ -33,45 +36,57 @@ local function unlocked(data: any): boolean
 	return data.BestZone >= AirshipConfig.UnlockZone
 end
 
-local function levelOf(data: any): any
-	return AirshipConfig.Levels[math.clamp(math.floor(tonumber(data.Airship.Level) or 1), 1, #AirshipConfig.Levels)]
+local function tripOf(data: any): any
+	return AirshipConfig.TripOf(data.Airship.Trip, data.BestZone)
 end
 
--- the share of its hold's worth this crew fills: 0 (nobody) .. 1 (every slot a Mythic or rarer)
+-- what this crew carries, 1 = FullCrew pets of the best kind; a fourth and a fifth pet add to it
 local function carry(data: any): number
-	local sum = 0
+	local sum, zone = 0, tripOf(data).Zone
 	for _, uid in data.Airship.Crew do
 		local def = PetsConfig.ById[data.OwnedPets[uid].SpeciesId]
-		sum += AirshipConfig.CarryOf(PetsConfig.Rarities[def.Rarity].Tier)
+		sum += AirshipConfig.CarryOf(PetsConfig.Rarities[def.Rarity].Tier, def.Section == zone)
 	end
-	return sum / levelOf(data).Slots
+	return sum / AirshipConfig.FullCrew
 end
 
 -- Brings data.Airship up to `now`; returns the crates that came in. A pet that is gone from the bag is gone from the crew.
 function AirshipServer.Settle(data: any, now: number): number
 	local ship = data.Airship
+	if ship.Level then -- a save of the first ship (2026-12-25): one level for everything, its crates only counted
+		for _, key in AirshipConfig.Order do
+			ship[key] = math.max(ship[key], math.clamp(ship.Level, 1, #AirshipConfig.Upgrades[key].Cost))
+		end
+		for _ = 1, ship.Crates or 0 do
+			table.insert(ship.Hold, { T = "Money", C = (ship.Load or 0) / ship.Crates })
+		end
+		ship.Level, ship.Crates, ship.Load = nil, nil, nil
+	end
 	for i = #ship.Crew, 1, -1 do
 		local pet = data.OwnedPets[ship.Crew[i]]
 		if not pet or not PetsConfig.ById[pet.SpeciesId] then
 			table.remove(ship.Crew, i)
 		end
 	end
-	local room = levelOf(data).Hold - ship.Crates
+	local room = At(ship, "Cabin", "Hold") - #ship.Hold
 	if not unlocked(data) or #ship.Crew == 0 or room <= 0 or ship.Since > now or ship.Since <= 0 then
 		ship.Since = now -- it lies at the dock (or the clock went back): a trip starts afresh
 		return 0
 	end
-	local came = math.min(room, math.floor((now - ship.Since) / T))
+	local seconds = At(ship, "Speed", "Seconds")
+	local came = math.min(room, math.floor((now - ship.Since) / seconds))
 	if came > 0 then
-		ship.Load += came * carry(data)
-		ship.Crates += came
-		ship.Since = if came == room then now else ship.Since + came * T
+		local key, share = tripOf(data).Key, carry(data)
+		for _ = 1, came do
+			table.insert(ship.Hold, { T = key, C = share })
+		end
+		ship.Since = if came == room then now else ship.Since + came * seconds
 	end
 	return came
 end
 
 local function sailing(data: any): boolean
-	return unlocked(data) and #data.Airship.Crew > 0 and data.Airship.Crates < levelOf(data).Hold
+	return unlocked(data) and #data.Airship.Crew > 0 and #data.Airship.Hold < At(data.Airship, "Cabin", "Hold")
 end
 
 -- the snapshot key Airship
@@ -81,12 +96,30 @@ function AirshipServer.Offer(player: Player): Info?
 		return nil
 	end
 	local ship = data.Airship
-	return { Level = ship.Level, Crew = table.clone(ship.Crew), Crates = ship.Crates, NextAt = if sailing(data) then ship.Since + T else nil }
+	return {
+		Trip = tripOf(data).Key,
+		Crew = table.clone(ship.Crew),
+		Crates = #ship.Hold,
+		NextAt = if sailing(data) then ship.Since + At(ship, "Speed", "Seconds") else nil,
+		Speed = ship.Speed,
+		Cargo = ship.Cargo,
+		Cabin = ship.Cabin,
+		Treasures = table.clone(ship.Treasures),
+	}
 end
 
 local function show(player: Player, data: any)
-	player:SetAttribute("ShipLevel", if unlocked(data) then data.Airship.Level else 0)
-	player:SetAttribute("ShipCrates", data.Airship.Crates)
+	local ship = data.Airship
+	local crew = {}
+	for _, uid in ship.Crew do
+		local pet = data.OwnedPets[uid]
+		if pet then
+			table.insert(crew, pet.SpeciesId .. ":" .. tostring(pet.MutMod or "None"))
+		end
+	end
+	player:SetAttribute("ShipCrew", table.concat(crew, ","))
+	player:SetAttribute("ShipLook", if unlocked(data) then AirshipConfig.Look(ship) else 0)
+	player:SetAttribute("ShipCrates", #ship.Hold)
 	player:SetAttribute("ShipSailing", sailing(data))
 	pm.PushSnapshot(player, { "Airship" })
 end
@@ -102,7 +135,9 @@ local function ready(player: Player): (any, string?)
 	if not unlocked(data) then
 		return nil, "Reach section " .. AirshipConfig.UnlockZone .. " first"
 	end
-	AirshipServer.Settle(data, os.time())
+	if AirshipServer.Settle(data, os.time()) > 0 then
+		show(player, data) -- also when the action itself is refused
+	end
 	return data, nil
 end
 
@@ -113,7 +148,7 @@ local function setCrew(player: Player, p: any): (boolean, Info)
 		return fail(why :: string)
 	end
 	local want = if type(p) == "table" then p.Crew else nil
-	if type(want) ~= "table" or #want > levelOf(data).Slots then
+	if type(want) ~= "table" or #want > At(data.Airship, "Cabin", "Slots") then
 		return fail("Bad request")
 	end
 	local crew: { string } = {}
@@ -137,90 +172,171 @@ local function setCrew(player: Player, p: any): (boolean, Info)
 	return true, { Crew = table.clone(crew) }
 end
 
--- one crate. Money first, then what else is in it
-local function open(player: Player, _p: any): (boolean, Info)
+-- { Trip = key }: where it sails from now on; the trip under way brings the new one's crate
+local function setTrip(player: Player, p: any): (boolean, Info)
 	local data, why = ready(player)
 	if not data then
 		return fail(why :: string)
 	end
-	local ship = data.Airship
-	if ship.Crates < 1 then
-		return fail("No crates yet")
+	local key = if type(p) == "table" then p.Trip else nil
+	local trip = AirshipConfig.TripOf(key, data.BestZone)
+	if trip.Key ~= key then
+		return fail("Reach that section first")
 	end
-	local share = math.clamp(ship.Load / ship.Crates, 0, 1)
-	if ship.Crates == levelOf(data).Hold then
-		ship.Since = os.time() -- the full hold kept it at the dock until now
-	end
-	ship.Load = math.max(0, ship.Load - share)
-	ship.Crates -= 1
-	local pen, train = hub.Rates(player)
-	local least = PetsConfig.BaseIncomePerSec * PetsConfig.SectionIncome[math.clamp(data.BestZone, 1, #PetsConfig.SectionIncome)]
-	local money = math.floor(T * math.max(pen, least) * levelOf(data).Share * share)
-	pm.AddStardust(player, money, "TimedReward", "AirshipCrate")
-	local extra: Info? = nil
-	local x = rng:NextNumber(0, 100)
-	for _, e in AirshipConfig.Extras do
-		x -= e.Weight
-		if x < 0 then
-			if e.Kind == "Luck" then
-				data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + e.Minutes * 60
-				pm.SyncAttributes(player)
-				pm.PushSnapshot(player, { "PotionLuckExpiresUnix" })
-				extra = { Kind = "Luck", Minutes = e.Minutes }
-			elseif e.Kind == "WingPower" then
-				local power = math.floor(train * e.Seconds)
-				pm.AddWingPower(player, power, "AirshipCrate")
-				extra = { Kind = "WingPower", Amount = power }
-			else
-				local pet = gacha.GrantFound(player, rng:NextInteger(1, data.BestZone))
-				extra = if pet then { Kind = "Pet", Pet = pet } else nil
-			end
-			break
-		end
-	end
+	data.Airship.Trip = trip.Key
 	show(player, data)
-	return true, { Money = money, Extra = extra, Crates = ship.Crates }
+	return true, { Trip = trip.Key }
 end
 
-local function upgrade(player: Player, _p: any): (boolean, Info)
+-- a treasure he has not found yet: one of the crate's own trip, on a Treasure Hunt one of any trip he knows
+local function findTreasure(data: any, trip: any): string?
+	if rng:NextNumber(0, 100) >= (trip.Treasure or AirshipConfig.TreasureChance) then
+		return nil
+	end
+	local missing = {}
+	for _, t in AirshipConfig.Treasures do
+		if not data.Airship.Treasures[t.Id] and (t.Zone == trip.Zone or trip.Treasure and t.Zone <= data.BestZone) then
+			table.insert(missing, t.Id)
+		end
+	end
+	return if #missing > 0 then missing[rng:NextInteger(1, #missing)] else nil
+end
+
+-- takes the oldest crate out of the hold and gives what is in it: { Tier, Money, Extra?, Treasure? }
+local function openOne(player: Player, data: any): Info
+	local ship = data.Airship
+	if #ship.Hold >= At(ship, "Cabin", "Hold") then
+		ship.Since = os.time() -- the full hold kept it at the dock until now
+	end
+	local own = table.remove(ship.Hold, 1)
+	local trip = AirshipConfig.TripOf(own.T, data.BestZone)
+	local tier = AirshipConfig.CrateAt(trip, rng:NextNumber(0, 100))
+	local found = 0
+	for _ in ship.Treasures do
+		found += 1
+	end
+	local pen, train = hub.Rates(player)
+	local least = PetsConfig.BaseIncomePerSec * PetsConfig.SectionIncome[math.clamp(data.BestZone, 1, #PetsConfig.SectionIncome)]
+	local money = math.floor(AirshipConfig.CrateSeconds * math.max(pen, least) * At(ship, "Cargo", "Share") * math.max(0, own.C)
+		* trip.Money * tier.Mult * (1 + AirshipConfig.TreasureBonus * found))
+	pm.AddStardust(player, money, "TimedReward", "AirshipCrate")
+
+	local give = trip.Prize
+	if not give then
+		local x = rng:NextNumber(0, 100)
+		for _, e in AirshipConfig.Extras do
+			x -= e.Weight
+			if x < 0 then
+				give = e
+				break
+			end
+		end
+	end
+	local extra: Info? = nil
+	if give and give.Kind == "Luck" then
+		local minutes = give.Minutes * tier.Mult
+		data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + minutes * 60
+		extra = { Kind = "Luck", Minutes = minutes }
+	elseif give and give.Kind == "WingPower" then
+		local power = math.floor(train * give.Seconds * tier.Mult)
+		pm.AddWingPower(player, power, "AirshipCrate")
+		extra = { Kind = "WingPower", Amount = power }
+	elseif give then
+		local pet = gacha.GrantFound(player, if trip.Prize then data.BestZone else rng:NextInteger(1, data.BestZone))
+		extra = if pet then { Kind = "Pet", Pet = pet } else nil
+	end
+	local treasure = findTreasure(data, trip)
+	if treasure then
+		ship.Treasures[treasure] = true
+	end
+	return { Tier = tier.Key, Money = money, Extra = extra, Treasure = treasure }
+end
+
+-- { All = true? }: one crate, or every crate in the hold -> { Got = { what was in each }, Crates = how many are left }
+local function open(player: Player, p: any): (boolean, Info)
 	local data, why = ready(player)
 	if not data then
 		return fail(why :: string)
 	end
+	local hold = data.Airship.Hold
+	if #hold < 1 then
+		return fail("No crates yet")
+	end
+	local got = {}
+	for i = 1, if type(p) == "table" and p.All == true then #hold else 1 do
+		got[i] = openOne(player, data)
+	end
+	pm.SyncAttributes(player)
+	pm.PushSnapshot(player, { "PotionLuckExpiresUnix" })
+	show(player, data)
+	return true, { Got = got, Crates = #hold }
+end
+
+-- { Key = "Speed" | "Cargo" | "Cabin" }: its next level
+local function upgrade(player: Player, p: any): (boolean, Info)
+	local data, why = ready(player)
+	if not data then
+		return fail(why :: string)
+	end
+	local key = if type(p) == "table" then p.Key else nil
+	if type(key) ~= "string" or not table.find(AirshipConfig.Order, key) then
+		return fail("Bad request")
+	end
 	local ship = data.Airship
-	local to = AirshipConfig.Levels[ship.Level + 1]
-	if not to then
+	local cost = AirshipConfig.Upgrades[key].Cost[ship[key] + 1]
+	if not cost then
 		return fail("Already at the highest level")
 	end
-	if pm.SpendStardust(player, to.Cost, "Shop", "Airship") ~= true then
-		return fail("Not enough money", { Cost = to.Cost })
+	if pm.SpendStardust(player, cost, "Shop", "Airship" .. key) ~= true then
+		return fail("Not enough money", { Cost = cost })
 	end
-	ship.Level += 1
+	ship[key] += 1
 	show(player, data)
-	return true, { Level = ship.Level }
+	return true, { Key = key, Level = ship[key] }
+end
+
+-- once a second for each player: crates that came in, his first look at the ship, a new trip's news
+local function look(player: Player)
+	local data = pm.GetData(player)
+	if data and player:GetAttribute("DataLoaded") == true then
+		local came = AirshipServer.Settle(data, os.time())
+		local first = unlocked(data) and (player:GetAttribute("ShipLook") or 0) == 0
+		if came > 0 or first or player:GetAttribute("ShipSailing") ~= sailing(data) then
+			show(player, data)
+		end
+		local best = data.BestZone
+		knownZone[player] = knownZone[player] or best
+		if player:GetAttribute("ActiveState") == "Hub" then
+			if came > 0 then
+				notifyRemote:FireClient(player, "Reward", { Text = if came > 1 then `Your airship brought {came} crates!` else "Your airship brought a crate!" })
+			end
+			if best > knownZone[player] then
+				for _, trip in AirshipConfig.Trips do
+					if trip.Zone > knownZone[player] and trip.Zone <= best then
+						notifyRemote:FireClient(player, "Reward", { Text = if trip.Zone == AirshipConfig.UnlockZone then "Your pet airship is at the dock!" else `New airship trip: {trip.Name}!` })
+					end
+				end
+				knownZone[player] = best
+			end
+		end
+	end
 end
 
 function AirshipServer.Init(c: any)
 	pm, hub, gacha = c.Get("ProfileManager"), c.Get("HubServer"), c.Get("PetGachaServer")
 	notifyRemote = c.Remotes.Get("Notify")
 	hub.RegisterAction("AirshipCrew", setCrew)
+	hub.RegisterAction("AirshipTrip", setTrip)
 	hub.RegisterAction("AirshipOpen", open)
 	hub.RegisterAction("AirshipUpgrade", upgrade)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		knownZone[player] = nil
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(1)
 			for _, player in Players:GetPlayers() do
-				local data = pm.GetData(player)
-				if data and player:GetAttribute("DataLoaded") == true then
-					local came = AirshipServer.Settle(data, os.time())
-					local first = unlocked(data) and (player:GetAttribute("ShipLevel") or 0) == 0
-					if came > 0 or first or player:GetAttribute("ShipSailing") ~= sailing(data) then
-						show(player, data)
-					end
-					if came > 0 and player:GetAttribute("ActiveState") == "Hub" then
-						notifyRemote:FireClient(player, "Reward", { Text = if came > 1 then `Your airship brought {came} crates!` else "Your airship brought a crate!" })
-					end
-				end
+				task.spawn(look, player) -- an error in one player's save stops nobody else's ship
 			end
 		end
 	end)

@@ -293,13 +293,12 @@ def airship():
     block((2.5, -5.6, -1.5), (2.4, 1.7, 2.6), ((206, 222, 255), WHITE), (0, 30, 0), .7, part="wing")
 
 
-def crate():
-    """the crate the airship brings: boards, gold corners, blue straps over its lid and a pair of wings on its front (2026-12-25)"""
+def crate(wood=((186, 104, 40), (244, 168, 90)), dark=((110, 54, 24), (160, 90, 46)), gold=((255, 146, 0), (255, 214, 50)), blue=((0, 110, 236), (74, 186, 255)), boards=None):
+    """the crate the airship brings: boards, gold corners, blue straps over its lid and a pair of wings on its front (2026-12-25); the better crates: ship_icons.py"""
     root = Matrix.Rotation(math.radians(-24), 4, "Z")
-    wood, dark, gold, blue = ((186, 104, 40), (244, 168, 90)), ((110, 54, 24), (160, 90, 46)), ((255, 146, 0), (255, 214, 50)), ((0, 110, 236), (74, 186, 255))
     block((0, 0, -.6), (8.0, 8.0, 6.6), dark, bevel=.2, root=root)
     for i in range(3):
-        block((0, 0, -2.75 + 2.15 * i), (8.6, 8.6, 1.95), wood, bevel=.3, root=root)
+        block((0, 0, -2.75 + 2.15 * i), (8.6, 8.6, 1.95), boards[i] if boards else wood, bevel=.3, root=root)
     for x in (-1, 1):
         for y in (-1, 1):
             block((x * 3.9, y * 3.9, -.6), (1.7, 1.7, 6.9), dark, bevel=.35, root=root)

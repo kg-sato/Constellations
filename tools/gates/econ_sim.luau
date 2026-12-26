@@ -90,8 +90,18 @@ local function play(seed, skill)
 	local function frosty()
 		return OPT.frost and (t + shift) % F.CycleSeconds < F.ActiveSeconds
 	end
-	-- the airship: its level, when its crate comes, the crates in the hold, the share of a full crew that sails
-	local ship, shipAt, crates, carry = 1, math.huge, 0, 0
+	-- the airship: its three levels, when its crate comes, the crates in the hold, what its crew carries, the treasures found.
+	-- It sails where the money is best, or on OPT.trip as soon as that is open
+	local ship, shipAt, crates, carry, treasures = { Speed = 1, Cargo = 1, Cabin = 1 }, math.huge, 0, 0, {}
+	local function shipTrip()
+		local pick = Ship.TripOf(OPT.trip, best)
+		for _, trip in Ship.Trips do
+			if best >= trip.Zone and pick.Key ~= OPT.trip and Ship.Worth(trip) > Ship.Worth(pick) then
+				pick = trip
+			end
+		end
+		return pick
+	end
 	local levels = {} -- ShopConfig.Ladders: key -> level bought
 	local lv, spent, tiers = { WingSize = 0, TopSpeed = 0, Glide = 0 }, 0, {} -- Wing Workshop levels, Wing Power spent there
 	local function mark(name, kind)
@@ -137,15 +147,17 @@ local function play(seed, skill)
 		local spare = {} -- the crew: the rarest of the pets that are not in the pen
 		for _, p in pets do
 			if p.inc < (list[peds] or 0) then
-				table.insert(spare, TIER[Pets.ById[p.SpeciesId].Rarity])
+				local def = Pets.ById[p.SpeciesId]
+				table.insert(spare, Ship.CarryOf(TIER[def.Rarity], def.Section == shipTrip().Zone))
 			end
 		end
 		table.sort(spare, function(a, b)
 			return a > b
 		end)
 		carry = 0
-		for k = 1, math.min(#spare, Ship.Levels[ship].Slots) do
-			carry += Ship.CarryOf(spare[k]) / Ship.Levels[ship].Slots
+		local slots = Ship.At(ship, "Cabin", "Slots")
+		for k = 1, math.min(#spare, slots) do
+			carry += spare[k] / Ship.FullCrew
 		end
 		income *= (1 + pct / 100) * (Shop.LadderValue("Income", levels))
 		if OPT.boostAt and best >= OPT.boostAt then
@@ -165,9 +177,10 @@ local function play(seed, skill)
 			nextDust *= 10
 		end
 		if best >= Ship.UnlockZone and OPT.ship ~= false then
-			shipAt = math.min(shipAt, t + Ship.TripSeconds)
+			local seconds = Ship.At(ship, "Speed", "Seconds")
+			shipAt = math.min(shipAt, t + seconds)
 			while shipAt <= t do
-				crates, shipAt = math.min(crates + 1, Ship.Levels[ship].Hold), shipAt + Ship.TripSeconds
+				crates, shipAt = math.min(crates + 1, Ship.At(ship, "Cabin", "Hold")), shipAt + seconds
 			end
 		end
 		local z = math.max(best, 1)
@@ -293,13 +306,19 @@ local function play(seed, skill)
 					again = true
 				end
 			end
-			local up = Ship.Levels[ship + 1]
-			if best >= Ship.UnlockZone and OPT.ship ~= false and up and dust >= up.Cost and (not nw or up.Cost <= nw.Cost * OPT.side) then
+			local up, price = nil, math.huge -- the ship's cheapest next level
+			for _, key in Ship.Order do
+				local cost = Ship.Upgrades[key].Cost[ship[key] + 1]
+				if cost and cost < price then
+					up, price = key, cost
+				end
+			end
+			if best >= Ship.UnlockZone and OPT.ship ~= false and up and dust >= price and (not nw or price <= nw.Cost * OPT.side) then
 				pass(OPT.menuSeconds)
-				dust -= up.Cost
-				ship += 1
-				note("ship", "airship", { cost = up.Cost, n = ship })
-				mark("airship " .. ship, "buy")
+				dust -= price
+				ship[up] += 1
+				note("ship", "airship " .. up, { cost = price, n = ship[up] })
+				mark("airship " .. up .. " " .. ship[up], "buy")
 				refresh()
 				again = true
 			end
@@ -421,7 +440,30 @@ local function play(seed, skill)
 		end
 		if crates > 0 then
 			pass(4 + 2 * crates)
-			local money = math.floor(crates * Ship.TripSeconds * income * Ship.Levels[ship].Share * carry)
+			local trip, found, power, money = shipTrip(), 0, 0, 0
+			for _ in treasures do
+				found += 1
+			end
+			for _ = 1, crates do
+				local mult = Ship.CrateAt(trip, rng:NextNumber(0, 100)).Mult
+				money += math.floor(Ship.CrateSeconds * income * Ship.At(ship, "Cargo", "Share") * carry * trip.Money * mult * (1 + Ship.TreasureBonus * found))
+				local prize = trip.Prize
+				if prize and prize.Kind == "Luck" then
+					potion(prize.Minutes * mult)
+				elseif prize and prize.Kind == "WingPower" then
+					power += trainRate() * prize.Seconds * mult
+				end
+				if rng:NextNumber(0, 100) < (trip.Treasure or Ship.TreasureChance) then
+					for _, tr in Ship.Treasures do
+						if not treasures[tr.Id] and (tr.Zone == trip.Zone or trip.Treasure and tr.Zone <= best) then
+							treasures[tr.Id] = true
+							found += 1
+							break
+						end
+					end
+				end
+			end
+			wp += power
 			dust += money
 			note("free", "airship crates", { money = money, n = crates })
 			crates = 0

@@ -7,7 +7,7 @@ The first makes assets/models/HubSoft/<Model>.glb, .json and .png (softkit: one 
 `check` stops there, `fast` bakes a small picture, `views` takes pictures from all sides. The second stands pier, ship and crates in the hub where
 src/server/WorldBuilder/Hub.luau puts them. Pictures: qa/airship. Into the place: tools/soft_swap.py Props <Model ...>, then tools/build_world.py Hub.
 
-Airship1 to 3 (AirshipConfig.Levels[].Look): origin = the middle of the deck at its top, the bow at -Z, the same hull, hinges and deck spots in all
+Airship1 to 3 (AirshipConfig.Look): origin = the middle of the deck at its top, the bow at -Z, the same hull, hinges and deck spots in all
 three. Parts Hull, WingL, WingR (each with an attachment Hinge: the wing beats round its Z), Glow (2 and 3); attachments of Hull: Crew1 to Crew5, a pet's
 feet on the deck, looking ahead, and Crates. AirshipCrate: origin = its foot, parts Crate and Lid (attachment Hinge: it opens round its X).
 HubAirshipDock: origin = the station point on the floor, its front at -Z (WorldConfig.StationCFrame)."""

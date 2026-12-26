@@ -628,7 +628,7 @@ function PetsScreen.Build(body, args, api)
 
 	-- 3 matching, unlocked pets including the selected one, those in the bag before those in the pen (nil when not possible)
 	local function mergeSet(e, list)
-		if not e or e.Pet.Locked or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
+		if not e or e.Pet.Locked or e.Aboard or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
 			return nil, 0
 		end
 		local uids = { e.Uid }
@@ -641,7 +641,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		for _, o in order do
-			if o.Uid ~= e.Uid and not o.Pet.Locked and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
+			if o.Uid ~= e.Uid and not o.Pet.Locked and not o.Aboard and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
 				table.insert(uids, o.Uid)
 				if #uids == 3 then
 					break
@@ -747,6 +747,8 @@ function PetsScreen.Build(body, args, api)
 		Kit.setButton(el.Lock, if pet.Locked then "UNLOCK" else "LOCK", if pet.Locked then "Gold" else "Slate", false)
 		if e.Slot then
 			Kit.setButton(el.Pen, "TAKE OUT", "Orange", false)
+		elseif e.Aboard then
+			Kit.setButton(el.Pen, "ON THE AIRSHIP", "Slate", true)
 		else
 			Kit.setButton(el.Pen, if nextPlace() then "PLACE IN PEN" else "SWAP INTO PEN", "Sky", false)
 		end
@@ -756,7 +758,7 @@ function PetsScreen.Build(body, args, api)
 		else
 			Kit.setButton(el.Merge, string.format("MERGE %d/3", math.min(n, 3)), if set then "Purple" else "Slate", set == nil)
 		end
-		local deletable = not pet.Locked and not pet.Serial and not e.Slot -- a numbered pet is never deleted (HubServer)
+		local deletable = not pet.Locked and not pet.Serial and not e.Slot and not e.Aboard -- a numbered pet is never deleted (HubServer)
 		Kit.setButton(el.Delete, "DELETE", if deletable then "Red" else "Slate", not deletable)
 		el.Kept = not deletable
 	end
@@ -823,7 +825,7 @@ function PetsScreen.Build(body, args, api)
 		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
 		t.Light.Transparency = if selected then 0 else 1
-		local deletable = not pet.Locked and not pet.Serial and not e.Slot
+		local deletable = not pet.Locked and not pet.Serial and not e.Slot and not e.Aboard
 		if part(t, "Mark", S.DeleteMode and (S.Marked[e.Uid] == true or not deletable)) then
 			t.MarkText.Visible = S.Marked[e.Uid] == true
 		end
@@ -832,7 +834,7 @@ function PetsScreen.Build(body, args, api)
 	local function onTap(uid, t) -- t: its tile in the pen row, when that was tapped
 		if S.DeleteMode then
 			local e = byUid[uid]
-			if e and not e.Pet.Locked and not e.Pet.Serial and not e.Slot then
+			if e and not e.Pet.Locked and not e.Pet.Serial and not e.Slot and not e.Aboard then
 				S.Marked[uid] = if S.Marked[uid] then nil else true
 				Kit.Sfx("UIClick")
 				S.RefreshGrid()
@@ -1106,10 +1108,10 @@ function PetsScreen.Build(body, args, api)
 		end
 		S.Target, S.SwapUid = k, nil
 		local e = S.Entry(S.Selected)
-		if not e or e.Slot then
+		if not e or e.Slot or e.Aboard then
 			e = nil
 			for _, o in entries do
-				if not o.Slot then
+				if not o.Slot and not o.Aboard then
 					e = o
 					break
 				end

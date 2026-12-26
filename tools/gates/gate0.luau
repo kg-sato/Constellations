@@ -124,7 +124,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 11.3, 12.4, 14.9, 15.3, 16.4, 19.8, 21.7, 22.3, 23, 27.6, 30.3, 32, 33.1, 37.1, 47.4, 50.5 }
+	local stam = { 11.3, 12.4, 14.9, 15.3, 16.5, 19.6, 21.4, 22.3, 23, 26.7, 28.1, 31.8, 33.1, 36.9, 47.4, 50.5 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
 	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
@@ -945,10 +945,13 @@ local okAll, err = pcall(function()
 	end
 	-- the airship: trips by the clock, a full hold waits, a clock that goes back or an empty crew brings nothing
 	do
-		local Air = require(SSS.Systems.AirshipServer:Clone())
+		local own = SSS.Systems.AirshipServer:Clone() -- on this copy of the config: Studio keeps the one it required first
+		own.Source = string.gsub(own.Source, 'ReplicatedStorage:WaitForChild%("Config", 10%)', "script.Parent.Config")
+		own.Parent = tmp
+		local Air = require(own)
 		local T = 300
 		local function ship(o)
-			local data = { BestZone = 10, OwnedPets = { p1 = { SpeciesId = "SkyChick" } }, Airship = { Level = 1, Crew = { "p1" }, Since = 1000, Crates = 0, Load = 0 } }
+			local data = { BestZone = 10, OwnedPets = { p1 = { SpeciesId = "SkyChick" } }, Airship = { Trip = "Money", Crew = { "p1" }, Since = 1000, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {} } }
 			for k, v in o or {} do
 				if data.Airship[k] ~= nil then data.Airship[k] = v else data[k] = v end
 			end
@@ -957,10 +960,53 @@ local okAll, err = pcall(function()
 		local d1, d2, d3, d4, d5 = ship(), ship(), ship({ Crew = {} }), ship({ BestZone = 9 }), ship({ Crew = { "gone", "p1" } })
 		local c1, c2 = Air.Settle(d1, 1000 + 2 * T + 50), Air.Settle(d2, 1000 + 100 * T)
 		check("airship: two trips and a bit bring two crates and go on; a hold of six is full after any time away",
-			c1 == 2 and d1.Airship.Since == 1000 + 2 * T and math.abs(d1.Airship.Load - 2 * 0.5 / 3) < 1e-9 and c2 == 6 and d2.Airship.Crates == 6 and Air.Settle(d2, 1000 + 200 * T) == 0,
-			string.format("%d, %d, load %.3f", c1, c2, d1.Airship.Load))
+			c1 == 2 and d1.Airship.Since == 1000 + 2 * T and math.abs(d1.Airship.Hold[2].C - 0.5 / 3) < 1e-9 and c2 == 6 and #d2.Airship.Hold == 6 and Air.Settle(d2, 1000 + 200 * T) == 0,
+			string.format("%d, %d, carried %.3f", c1, c2, d1.Airship.Hold[1].C))
 		check("airship: no crew, too early a section or a clock that goes back bring nothing; a pet that is gone leaves the crew",
 			Air.Settle(d3, 9e9) == 0 and Air.Settle(d4, 9e9) == 0 and Air.Settle(ship(), 5) == 0 and Air.Settle(d5, 1000 + T) == 1 and #d5.Airship.Crew == 1)
+		-- More Crew never makes a crate worth less: the same pets carry the same, one more pet adds to it
+		local few, more = ship({ Cabin = 5 }), ship({ Cabin = 5, Crew = { "p1", "p2" }, OwnedPets = { p1 = { SpeciesId = "SkyChick" }, p2 = { SpeciesId = "SkyChick" } } })
+		Air.Settle(few, 1000 + T)
+		Air.Settle(more, 1000 + T)
+		check("airship: more places never make a crate smaller", few.Airship.Hold[1].C == d1.Airship.Hold[1].C and more.Airship.Hold[1].C == 2 * d1.Airship.Hold[1].C)
+		-- a crate keeps its own trip; a faster ship brings more; the first ship's save is taken over
+		local d6, d7 = ship({ BestZone = 16, Trip = "Luck" }), ship({ Speed = 6 })
+		Air.Settle(d6, 1000 + T)
+		d6.Airship.Trip = "Rainbow"
+		Air.Settle(d6, 1000 + 2 * T)
+		local d8 = ship()
+		d8.Airship.Level, d8.Airship.Crates, d8.Airship.Load = 7, 2, 1.5
+		Air.Settle(d8, 1000)
+		check("airship: a crate keeps the trip it came from; a faster ship brings more; the old save becomes the new one",
+			d6.Airship.Hold[1].T == "Luck" and d6.Airship.Hold[2].T == "Rainbow" and Air.Settle(d7, 1000 + 2 * T) == 3
+				and d8.Airship.Level == nil and d8.Airship.Load == nil and #d8.Airship.Hold == 2 and d8.Airship.Hold[1].C == 0.75 and d8.Airship.Speed == 6 and d8.Airship.Cabin == 5)
+		-- the numbers: every list as long as its prices, dearer and better by level; the trips by section, two treasures each; the odds add up
+		local A = require(tmp.Config.AirshipConfig)
+		local good = true
+		for _, key in A.Order do
+			local up = A.Upgrades[key]
+			for field, list in up do
+				if type(list) == "table" then
+					good = good and #list == #up.Cost
+					for i = 2, #list do
+						good = good and (if field == "Seconds" then list[i] < list[i - 1] elseif field == "Slots" or field == "Hold" then list[i] >= list[i - 1] else list[i] > list[i - 1])
+					end
+				end
+			end
+		end
+		for i, trip in A.Trips do
+			local own = 0
+			for _, t in A.Treasures do
+				own += if t.Zone == trip.Zone then 1 else 0
+			end
+			good = good and trip.Zone == A.UnlockZone + i - 1 and own == 2 and A.TripOf(trip.Key, trip.Zone) == trip and A.TripOf(trip.Key, trip.Zone - 1) == A.Trips[1]
+			local sum = 0
+			for x = 0, 9999 do
+				sum += A.CrateAt(trip, x / 100).Mult / 10000
+			end
+			good = good and math.abs(sum * trip.Money - A.Worth(trip)) < 0.01
+		end
+		check("airship: levels, trips, treasures and crate odds fit together", good and #A.Treasures == 14 and A.Look({}) == 1 and A.Look({ Speed = 6, Cargo = 6, Cabin = 5 }) == 3)
 	end
 	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and
 	-- a run without a glide not at all
