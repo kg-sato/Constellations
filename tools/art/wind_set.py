@@ -93,9 +93,9 @@ def shoe(m, at, rot, k=1.0):
 
     def put(s, paint, pos=(0, 0, 0), r=(0, 0, 0)):
         m.add(s.at(pos, r).at(k=k), paint, at, R, up=R @ (0, 1, 0))
-    put(closed([slice_(x) for x in (-4.6, -4.3, -3.4, -2.0, -.6, .8, 2.2, 3.6, 4.8, 5.6, 5.95)]), "red")
+    put(closed([slice_(x) for x in (-4.6, -4.3, -3.4, -2.0, -.6, .8, 2.2, 3.6, 4.8, 5.6, 5.95)]), "violet")
     ring = [(-2.55 + 1.9 * math.cos(t), 5.95 - .5 * math.cos(t), 1.5 * math.sin(t)) for t in (math.tau * i / 14 for i in range(14))]
-    put(tube(ring, .68, 8, 1, up=(0, 1, 0), closed=True), "red")                                                      # the collar round the foot, dark inside
+    put(tube(ring, .68, 8, 1, up=(0, 1, 0), closed=True), "violet")                                                      # the collar round the foot, dark inside
     put(lathe([(0, -.4), (1.0, -.4), (1.0, .3), (0, .3)], 14).bent(lambda v: v * (1.7, 1, 1.3)), "navy", (-2.55, 5.45, 0), (0, 0, -14))
     put(rbox((1.0, 2.8, 2.1), .42), "ivory", (-.55, 5.9, 0), (0, 0, 22))                                             # the tongue
     foot = [(-5.0, 0), (-4.7, 1.6), (-3.2, 2.3), (-.6, 2.25), (1.6, 2.5), (3.8, 2.75), (5.6, 2.2), (6.5, .9), (6.5, -.9), (5.6, -2.2), (3.8, -2.75), (1.6, -2.5), (-.6, -2.25), (-3.2, -2.3), (-4.7, -1.6)]
@@ -106,10 +106,10 @@ def shoe(m, at, rot, k=1.0):
 
 def GateSpeed():
     m = Model("GateSpeed")
-    frame(m, "red")
+    frame(m, "violet")
     shoe(m, (-.5, 12.1, .3), (8, -60, 0), 1.16)
-    for s in (1, -1):                                               # white wings with a red rim
-        m.group(wing(6.6, ("cloud",), "cloud", "cloud", (4, 3), .15, rim="red"), (s * 1.6, 16.6, -1.6), mirror=s < 0)
+    for s in (1, -1):                                               # white wings with a violet rim
+        m.group(wing(6.6, ("cloud",), "cloud", "cloud", (4, 3), .15, rim="violet"), (s * 1.6, 16.6, -1.6), mirror=s < 0)
     return m
 
 
@@ -599,7 +599,7 @@ def icons():
         m = Model("speed")
         shoe(m, (-.5, -4, .3), (8, -52, 0), 1.16)
         for s in (1, -1):
-            m.group(wing(6.6, ("cloud",), "cloud", "cloud", (4, 3), .15, rim="red"), (s * 1.6, .5, -1.6), mirror=s < 0)
+            m.group(wing(6.6, ("cloud",), "cloud", "cloud", (4, 3), .15, rim="violet"), (s * 1.6, .5, -1.6), mirror=s < 0)
         return m
 
     def glide():

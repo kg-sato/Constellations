@@ -3,7 +3,7 @@
 --   rig.State, rig.Visit    TrainingClient sets both: ClientState, and a function that returns the own visit or nil
 --   rig.add(plotModel)      once for every pen as it arrives: remember its parts
 --   rig.idle(dt)            Heartbeat: every pen's looks twice a second (the own station's waits while its owner flies)
---   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns; the own one fills its ring only while `closed`: it opens for the
+--   rig.turn(dt, closed)    the same: the whirl of wind in every gate and the windmill on its base turn; the own whirl fills its ring only while `closed`: it opens for the
 --                           trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            PreSimulation: the wind under every trainee, and the others' bodies flat on it
 --   rig.stage()             the look the own Workshop shows
@@ -14,9 +14,9 @@
 --   rig.prompts(on)         the prompts of the own pen are built switched off (WorldBuilder/Plots): only its owner's client turns them on,
 --                           and they go off while they train. false = the pen is not here yet
 -- What it touches of WorldBuilder/Plots: Plot_<i>.TrainRig, one Model a look (WorldConfig.Train.Stages): every client shows each pen the
--- look its owner's Workshop levels reach (Transparency), a pen without an owner none (owner, 2026-12-24), and moves TrainPad and
--- TrainPrompt to that look's pad; and Plot_<i>.Fence, the same with WorldConfig.PenLooks and the owner's Pen Income, the first look without an
--- owner. A look that grows bursts into blocks, with a sound, for everybody near. It reads the plot attributes PlotIndex, OwnerUserId and
+-- look its owner's Workshop levels reach (Transparency), a pen without an owner none (owner, 2026-12-24), and TrainMill,
+-- the windmill, with every look; and Plot_<i>.Fence, the same with WorldConfig.PenLooks and the owner's Pen Income, the first look without an
+-- owner. A look that grows bursts into blocks, with a sound, for everybody near, and a level of Pen Income drops a coin into the mill. It reads the plot attributes PlotIndex, OwnerUserId and
 -- PenLevel and the owner's Workshop and EquippedWingTier.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +50,7 @@ local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, P
 local whirled = 0 -- radians the wind in the gates has turned
 local warm = nil -- the copies that keep the pictures of all looks loaded
 local blocks = nil -- the burst of a look that grows
+local breeze = nil -- the gust over a pen
 
 local function penOf(plr)
 	local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
@@ -95,8 +96,6 @@ local function fenceOf(r)
 	return there(r.Fences, k)
 end
 
--- shows look k at pen r and puts the pad with its prompt and sign right of its wings (WorldBuilder/Plots builds them at
--- the first look's)
 local function seen(look, on)
 	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -104,24 +103,22 @@ local function seen(look, on)
 		end
 	end
 end
+
+-- shows look k at pen r, and the windmill with every look
 local function show(r, k)
 	for i, look in r.Looks do
 		seen(look, i == k)
 	end
 	r.Stage = k
-	if r.Pad then
-		seen(r.Pad, k > 0)
+	if r.Mill then
+		seen(r.Mill.Model, k > 0)
 	end
-	if k == 0 then
-		return
-	end
-	local at = WorldConfig.PlotCFrame(r.Plot) * CFrame.new(TR.Rig.X - TR.Stages[k].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
-	if r.Pad then
-		r.Pad:PivotTo(at)
-	end
-	if r.Prompt then
-		r.Prompt.CFrame = CFrame.new(at.Position + V(0, TR.Upgrade.Y, 0))
-	end
+end
+
+-- does what changes at pen r now happen before our eyes, or did it come with an owner who has just arrived?
+local function news(r): boolean
+	local owner = tonumber(r.Model:GetAttribute("OwnerUserId")) or 0
+	return owner ~= 0 and owner == r.Owner and os.clock() > r.News and not (lp:GetAttribute("FilmShot") or lp:GetAttribute("FilmName"))
 end
 
 -- a look has grown: blocks fly out of a box of this size at each of these places, and `from` booms
@@ -136,6 +133,46 @@ local function grew(from, color, size, places)
 		task.delay(0.06 * (i - 1), FXKit.play, blocks, cf, color, 1, reduced(), FXKit.Global) -- one after the other: the box moves
 	end
 	rig.State.PlaySfx("BoxSlam", { At = from })
+end
+
+-- the whirl blows over its pen
+local function blowOver(r)
+	local w, cam = r.Whirls[r.Stage], workspace.CurrentCamera
+	if not (w and cam) or (cam.CFrame.Position - w.At.Position).Magnitude > 120 then
+		return
+	end
+	if not breeze then
+		local streak, feather = FXKit.tex("vfx_streak"), FXKit.tex("vfx_feather")
+		breeze = FXKit.burst(workspace, "PenGust", FXKit.layers(
+			streak and { n = 26, flash = true, spec = { tex = streak, life = NumberRange.new(0.5, 0.75), size = FXKit.seq({ 0.5, 1.1, 0.3 }, 0.3), alpha = FXKit.fade(0.15),
+				speed = NumberRange.new(42, 62), drag = 0.5, spread = Vector2.new(16, 8), dir = Enum.NormalId.Front, orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0),
+				color = ColorSequence.new(Color3.fromRGB(230, 250, 255)), squash = FXKit.seq({ 1.6 }), shape = Enum.ParticleEmitterShape.Box } } or {},
+			feather and { n = 10, spec = { tex = feather, life = NumberRange.new(1.2, 1.9), size = FXKit.seq({ 0.8, 0.6 }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.75),
+				speed = NumberRange.new(18, 34), drag = 0.8, spread = Vector2.new(18, 10), dir = Enum.NormalId.Front, spin = NumberRange.new(-200, 200), accel = V(0, -2.5, 0), light = 0, influence = 1,
+				shape = Enum.ParticleEmitterShape.Box } } or {}))
+		breeze.part.Size = V(5, 5, 0.2)
+	end
+	FXKit.play(breeze, CFrame.lookAt(w.At.Position, WorldConfig.PlotCFrame(r.Plot) * V(0, WorldConfig.PLOT_TOP_Y + 6, 4)), nil, 1, reduced(), FXKit.Global)
+	rig.State.PlaySfx("WhooshBig", { At = w.Main })
+end
+
+-- the windmill of pen r turns in the wind of its gate. mill.Paid = seconds since its owner bought a level of Pen Income: the coin in the slot
+-- hops up and drops in, the mill spins up, the whirl blows over the pen, and the coin comes up again for the next one
+local function grind(r, mill, dt)
+	local calm = reduced()
+	if mill.Paid then
+		local was, t, hop = mill.Paid, mill.Paid + dt, if calm then 0 else 1.5
+		mill.Paid = if t < 2.8 then t else nil
+		local y = if t < 0.35 then hop * math.sin(t / 0.35 * math.pi / 2) elseif t < 0.55 then hop - (hop + 0.9) * ((t - 0.35) / 0.2) ^ 2 else -0.9 * (1 - smooth((t - 2.4) / 0.4))
+		mill.Coin.CFrame = mill.Slot * CFrame.new(0, y, 0) * CFrame.Angles(0, if calm then 0 else 2 * math.pi * smooth((t - 0.12) / 0.3), 0)
+		if was < 0.55 and t >= 0.55 then
+			mill.Push = 15
+			blowOver(r)
+		end
+	end
+	mill.Push *= math.exp(-dt / 1.2)
+	mill.Turned += if calm then 0 else (0.9 + mill.Push) * dt
+	mill.Sails.CFrame = mill.Hub * CFrame.Angles(0, 0, mill.Turned)
 end
 
 -- the wind that holds a trainee: streaks and a few feathers that rise from the spot, at every pen where somebody trains
@@ -288,6 +325,9 @@ function rig.turn(dt, closed)
 		if not w then
 			continue
 		end
+		if r.Mill then
+			grind(r, r.Mill, dt)
+		end
 		w.Part.CFrame = w.At * CFrame.Angles(0, 0, whirled)
 		w.Part.Transparency = if k > 0.02 then w.Main.Transparency else 1
 		if k ~= w.K then
@@ -348,11 +388,18 @@ function rig.add(m)
 		end
 		warm.Parent = workspace
 	end
-	local pad, prompt = model:FindFirstChild("TrainPad"), m:FindFirstChild("TrainPrompt")
-	pens[m] = { Model = m, Looks = looks, Whirls = whirls, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
-		Pad = if pad and pad:IsA("Model") then pad else nil, Prompt = if prompt and prompt:IsA("BasePart") then prompt else nil }
+	local mill = model:FindFirstChild("TrainMill")
+	local sails, coin = mill and mill:FindFirstChild("WorkshopMillSails"), mill and mill:FindFirstChild("WorkshopMillCoin")
+	local r = { Model = m, Looks = looks, Whirls = whirls, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
+		Income = tonumber(m:GetAttribute("PenLevel")) or 0, Mill = if sails and coin then { Model = mill, Sails = sails, Hub = sails.CFrame, Coin = coin, Slot = coin.CFrame, Turned = plot, Push = 0 } else nil }
+	pens[m] = r
 	m:GetAttributeChangedSignal("PenLevel"):Connect(function()
 		refresh = 0
+		local level = tonumber(m:GetAttribute("PenLevel")) or 0
+		if r.Mill and level > r.Income and news(r) then
+			r.Mill.Paid = 0
+		end
+		r.Income = level
 	end)
 	refresh = 0
 end
@@ -377,13 +424,12 @@ function rig.idle(dt)
 		if owner ~= r.Owner then
 			r.Owner, r.News = owner, os.clock() + 3 -- the looks that come with him are no news
 		end
-		local news = owner ~= 0 and os.clock() > r.News and not (lp:GetAttribute("FilmShot") or lp:GetAttribute("FilmName"))
 		local pcf, k = WorldConfig.PlotCFrame(r.Plot), fenceOf(r)
 		if k ~= r.Fence then
 			for i, look in r.Fences do
 				seen(look, i == k)
 			end
-			if news and k > r.Fence then
+			if k > r.Fence and news(r) then
 				local sides, half = {}, WorldConfig.PLOT_SIZE.X / 2
 				for q = 0, 3 do
 					sides[q + 1] = pcf * CFrame.Angles(0, q * math.pi / 2, 0) * CFrame.new(0, WorldConfig.PLOT_TOP_Y + 2, 1 - half)
@@ -395,7 +441,7 @@ function rig.idle(dt)
 		if not (r == mine and State and (State.WorkshopHold or visit and visit.Phase ~= "film")) then -- it grows in its film (Cine/WorkshopBeat)
 			k = stageOf(r)
 			if k ~= r.Stage then
-				local up = news and r.Stage > 0 and k > r.Stage
+				local up = r.Stage > 0 and k > r.Stage and news(r)
 				show(r, k)
 				if up then
 					local at = pcf * CFrame.new(TR.Rig.X, WorldConfig.PLOT_TOP_Y + TR.Stages[k].Bar / 2, TR.Rig.Z)

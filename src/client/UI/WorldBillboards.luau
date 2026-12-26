@@ -6,7 +6,7 @@
 -- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / COIN", DailyChest = timer or "READY!", Index =
 -- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
--- Owner, 2026-12-24 ("Have the pen upgrade alongside your wing teleporter / trainer"): the pad beside the own training gate
+-- Owner, 2026-12-25 ("have relate to the machine in someway instead"): the windmill on the own training gate's base
 -- (TrainUpgrade) sells the next level of Pen Income: its sign = what it gives + cost, its prompt names the cost and buys.
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
 -- own unlocked pen spaces gets a client-only "PenPrompt": ADD A PET opens the Pets screen to pick a pet for that space
@@ -545,7 +545,7 @@ function WorldBillboards.Tick()
 	end
 end
 
--- The pad's press: one level at the price that stands there. The next press counts when the profile has that level, or a second
+-- The windmill's press: one level at the price that stands there. The next press counts when the profile has that level, or a second
 -- later (it was refused)
 local asked, askedAt = nil, 0
 local function buyIncome()

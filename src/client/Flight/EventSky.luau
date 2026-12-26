@@ -323,10 +323,10 @@ function EventSky.Start(State: any)
 
 	local function wear(key: string, ids: { string }, clock: number, haze: { [string]: any }?)
 		setSky(ids)
-		SkyMotion.SetLook(if key == "Frost" then "Storm" else key) -- no stars by day, no clouds of its own before the giant
+		SkyMotion.SetLook(if key == "Frost" then "Storm" else key) -- no stars by day, no clouds of its own
 		LightingFx.HoldClock(clock, 0)
 		LightingFx.HoldAtmosphere(haze, 0)
-		EventArrival.Boreas.Visit(State, key == "Frost") -- the giant in the sky, the snow, the white lawns
+		EventArrival.Boreas.Visit(State, key == "Frost") -- Boreas, the snow, the white lawns
 	end
 
 	-- how: "instant" (start-up), "dip" (events, back to the hub: dark, swap, rise) or "flash" (a section gate in flight:
@@ -436,7 +436,7 @@ function EventSky.Start(State: any)
 				task.wait(0.25)
 			end
 			if event == "Frost" and id ~= "Frost" and asked == id and not State.Settings.ReducedMotion then
-				task.wait(EventArrival.Boreas.Leave()) -- he waves, breathes in the last snow and sinks
+				task.wait(EventArrival.Boreas.Leave()) -- he waves, breathes in the last snow and is off
 			end
 			if asked ~= id then
 				return -- it is over again, or another one has come

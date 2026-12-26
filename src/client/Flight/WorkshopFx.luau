@@ -43,7 +43,7 @@ local WorkshopFx = {}
 
 -- The effects `plr` shows on wing tier `tier`: unlocked by the levels in their Workshop attribute ("size,speed,glide",
 -- each capped at the tier), minus their WorkshopFxOff list (unknown ids are ignored), and the Snow Trail; none when calm
--- (Reduced Motion or Performance Mode). Studio QA seam: the attribute QAWorkshopFx (a comma list) replaces the list, so a
+-- (Reduced Motion). Studio QA seam: the attribute QAWorkshopFx (a comma list) replaces the list, so a
 -- capture can show all of them on any wing family.
 function WorkshopFx.For(plr: Player, tier: number, calm: boolean): { string }
 	if calm then

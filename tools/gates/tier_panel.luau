@@ -21,7 +21,7 @@ if MODE == "off" then
 end
 -- a pet for each tier
 local PETS = { Common = "SkyChick", Uncommon = "WindBunny", Rare = "CloudPuppy", Epic = "GalaxyShark", Legendary = "CosmicLion", Mythic = "StormDragon",
-	Sacred = "PolarisBear", Divine = "ZeusEagle", Celestial = "AriesRam", Eternal = "VoidKitsune", Cosmic = "MarbleCerberus", Supreme = "CrownQuetzal", Secret = "AuroraStag", Ascended = "RelicPlesio", Primordial = "SunScarab" }
+	Sacred = "PolarisBear", Divine = "ZeusEagle", Celestial = "AriesRam", Eternal = "AuroraStag", Cosmic = "VoidKitsune", Supreme = "CrownQuetzal", Secret = "RunetailSquirrel", Ascended = "SirenManatee", Primordial = "SunScarab" }
 UITheme.Motion = UITheme.Motion or {}
 UITheme.Motion.reduced = MODE == "still" -- this code's own copy, not the game's
 local gui = Instance.new("ScreenGui")

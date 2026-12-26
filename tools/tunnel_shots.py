@@ -477,14 +477,18 @@ def cards():
         until("f.Age > 1.6", 4)
     fresh()
     shot("cards")
-    b = grab(LP + """local low, px, size = 0, 1e9, workspace.CurrentCamera.ViewportSize
+    b = grab(LP + """local foot, right, apart, px, g = nil, 0, 1e9, 1e9, p.PlayerGui.TunnelUI
 for _, s in { 'WingSize', 'TopSpeed', 'Glide' } do
-  local b = p.PlayerGui.TunnelUI.Cards.Inner[s].Card[s .. 'Button']
-  low, px = math.max(low, b.AbsolutePosition.Y + b.AbsoluteSize.Y + game:GetService('GuiService'):GetGuiInset().Y), math.min(px, b.AbsoluteSize.X, b.AbsoluteSize.Y)
+  local b = g.Cards.Inner[s].Card[s .. 'Button']
+  local at, size = b.AbsolutePosition, b.AbsoluteSize
+  apart = if foot then math.min(apart, at.Y - foot) else apart
+  foot, right, px = at.Y + size.Y, math.max(right, at.X + size.X), math.min(px, size.X, size.Y)
 end
-return 'B ' .. Http:JSONEncode({ low = low / size.Y, px = px, f = facts() })""")
-    check("the cards stand over the sky, above him and the coins, and are big enough for a thumb", b and b["low"] < b["f"]["Far"] + 0.05 and b["low"] < b["f"]["Low"] - 0.2 and b["px"] >= 44,
-          b and f"their foot {b['low']:.0%} down, the end of the way {b['f']['Far']:.0%}, he {b['f']['Low']:.0%}; smaller side {b['px']:.0f} pixels")
+local c = game:GetService('TextChatService'):FindFirstChildOfClass('ChatInputBarConfiguration')
+return 'B ' .. Http:JSONEncode({ foot = foot, bar = g.Bar.AbsolutePosition.Y, right = right / g.AbsoluteSize.X, apart = apart, px = px, top = g.Cards.AbsolutePosition.Y,
+  chat = c and c.AbsoluteSize.Y > 0 and c.AbsolutePosition.Y + c.AbsoluteSize.Y or 0 })""")
+    check("the cards stand under each other at the left edge, under the chat and over the coin bar, and are big enough for a thumb", b and b["apart"] > 0 and b["right"] < 0.2 and b["foot"] < b["bar"]
+          and (DEVICE == "phone" or b["top"] > b["chat"]) and b["px"] >= 44, json.dumps(b))
     for stat in STATS[:2]:
         leave()
         fresh()

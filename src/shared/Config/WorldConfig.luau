@@ -128,34 +128,37 @@ WorldConfig.PenLooks = {
 -- (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the ring's middle, so his wings
 -- open behind the gate's (every tier at its largest Wing Size was measured). Cam = the camera from the spot (plot axes): out in
 -- the plaza, near enough to straight in front that the whole trainee shows in the gate at every look; Look = the plot-local
--- point it looks at, on the floor (the height is the shown look's Aim). Upgrade = where the prompt hangs that sells the
--- next level of Pen Income (2026-12-24): over the round pad right of the gate (Stages[1].Pad studs right of Rig, PadFront in
--- front), and UpgradeReach its reach: all of it lies inside the station radius of the spot (AtTrainStation). Stages: the
--- station's looks, the one shown is the last whose At the owner's Workshop levels reach (all three stats, each counted to
--- the cap of the equipped tier, 0-36, as the effects count them); Pad = the look's pad, studs right of Rig (the pad and
--- the prompt move with the look); Bar = the height the string crosses the ring at (inside its Ring attributes); Aim = the height the camera looks at, so that no
--- look is cut off at the top.
+-- point it looks at, on the floor (the height is the shown look's Aim). Mill = the windmill on the gate's base that sells the
+-- next level of Pen Income (owner, 2026-12-25: in place of the round pad), at the same place in every look (MILL in
+-- hub_portal.py); Upgrade = where its prompt hangs, at the foot of its coin box, and UpgradeReach the prompt's reach: it ends
+-- before the ring that starts the training, so neither happens by accident, and all of it lies inside the station radius of
+-- the spot (AtTrainStation). Stages: the station's looks, the one shown is the last whose At the owner's Workshop levels
+-- reach (all three stats, each counted to the cap of the equipped tier, 0-36, as the effects count them); Bar = the height
+-- the string crosses the ring at (inside its Ring attributes); Aim = the height the camera looks at, so that no look is cut
+-- off at the top.
 WorldConfig.Train = {
 	Rig = Vector3.new(-11.75, 0, -33.05),
 	Spot = Vector3.new(-11.75, 0, -31.65),
 	Ring = 3.2,
 	Cam = Vector3.new(8, 6, -21),
 	Look = Vector3.new(-20, 0, -37.75),
-	Upgrade = Vector3.new(-17.35, 1.8, -34.85),
-	UpgradeReach = 5,
-	PadFront = 1.8,
+	Mill = Vector3.new(-18.55, 0, -34.85),
+	Upgrade = Vector3.new(-18.55, 0.1, -35.9),
+	UpgradeReach = 4.7,
 	Stages = {
-		{ Look = "Workshop", At = 0, Pad = 5.6, Bar = 6.9, Aim = 4.5 },
-		{ Look = "WorkshopQuarter", At = 9, Pad = 5.95, Bar = 7.3, Aim = 5.25 },
-		{ Look = "WorkshopHalfway", At = 18, Pad = 6.3, Bar = 7.7, Aim = 6 },
-		{ Look = "WorkshopThreeQuarter", At = 27, Pad = 6.75, Bar = 8.2, Aim = 6.5 },
-		{ Look = "WorkshopMaxed", At = 36, Pad = 7.2, Bar = 8.7, Aim = 7 },
+		{ Look = "Workshop", At = 0, Bar = 6.9, Aim = 4.5 },
+		{ Look = "WorkshopQuarter", At = 9, Bar = 7.3, Aim = 5.25 },
+		{ Look = "WorkshopHalfway", At = 18, Bar = 7.7, Aim = 6 },
+		{ Look = "WorkshopThreeQuarter", At = 27, Bar = 8.2, Aim = 6.5 },
+		{ Look = "WorkshopMaxed", At = 36, Bar = 8.7, Aim = 7 },
 	},
 }
 
 do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
 	local dz, tr = 22 - WorldConfig.PLOT_SIZE.X / 2, WorldConfig.Train
-	tr.Rig, tr.Spot, tr.Look, tr.Upgrade = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Upgrade + Vector3.new(0, 0, dz)
+	for _, key in { "Rig", "Spot", "Look", "Mill", "Upgrade" } do
+		tr[key] += Vector3.new(0, 0, dz)
+	end
 end
 
 -- where the player of this plot trains: behind the gate's string, facing it and the plaza

@@ -109,7 +109,7 @@ local nextAmbEvent = 0
 -- builders -----------------------------------------------------------------------------------------------------------
 
 local function reduced(): boolean
-	return State.Settings.ReducedMotion == true or State.Settings.LowEffects == true
+	return State.Settings.ReducedMotion == true
 end
 
 local function decor(p: BasePart)
@@ -248,6 +248,7 @@ local function buildVisual(key: string, item: any): Model
 						shell.Material, shell.Color, shell.Transparency = Enum.Material.Neon, GOLD, 0.72
 						shell.Size = d.Size * s
 						shell.CFrame = d.CFrame
+						shell:SetAttribute("Extra", s < 1) -- Performance Mode draws the outer one alone
 						shell.Parent = d.Parent
 					end
 				end
@@ -819,7 +820,7 @@ local function setAmbience(zoneId: number)
 				a.e:Clear()
 			end
 			if a.pre and rate > 0 and not still then
-				a.e:Emit(a.pre)
+				a.e:Emit(math.ceil(a.pre * FXKit.DeviceScale))
 			end
 		end
 	end

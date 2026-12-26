@@ -5,7 +5,7 @@
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner is an invisible part that carries the owner's floating face, name
 -- and $/s; a fence in the plot colour all round, with a gate gap in the front, that grows with the owner's Pen Income. The
--- Workshop (TrainRig) stands in front of the pen on the hub floor (WorldConfig.Train), beside it the pad that sells Pen Income.
+-- Workshop (TrainRig) stands in front of the pen on the hub floor (WorldConfig.Train), on its base the windmill that sells Pen Income.
 -- No signs, boards or plot numbers anywhere else (owner, 2026-12-21, after asking more than three times).
 local Util = require(script.Parent.Util)
 
@@ -118,10 +118,10 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	-- shoulders and a whirl in it, that grows with the owner's upgrades. TrainRig holds one Model a look
 	-- (WorldConfig.Train.Stages, from tools/art/hub_portal.py), each with its origin on Rig and its front (-Z) to the plaza:
 	-- the first is built shown, the others hidden (Transparency 1), and Flight/PenStations shows the owner's and turns its
-	-- whirl. TrainPad (Props.WorkshopPad) is the round pad right of the gate. Owner, 2026-12-24 ("Have the pen upgrade
-	-- alongside your wing teleporter / trainer"): the prompt over it (TrainPrompt) sells the next level of the pen's income
-	-- and the sign over that says what it gives. Both are built off: only the owner's client turns them on and writes them
-	-- (WorldBillboards) and moves them to the shown look's pad. None of it collides (owner: "Too many small objects in the
+	-- whirl. TrainMill (Props.WorkshopMill) is the windmill on the gate's base, the same in every look. Owner, 2026-12-25
+	-- ("Remove the upgrade pad next to the wing training machine and have relate to the machine in someway instead"): the
+	-- prompt at its coin box (TrainPrompt) sells the next level of the pen's income and the sign over it says what it gives.
+	-- Both are built off: only the owner's client turns them on and writes them (WorldBillboards). None of it collides (owner: "Too many small objects in the
 	-- hub that you run into"). TrainRoot holds the owner's floating "+N / COIN" (TFA-19's "+137M XP / rep") over the station.
 	local TR = WC.Train
 	local rig = Util.Asset(ctx, "Props", "Workshop")
@@ -141,11 +141,11 @@ local function buildPlot(ctx: Ctx, i: number): Model
 				look.Parent = holder
 			end
 		end
-		local pad = Util.Asset(ctx, "Props", "WorkshopPad")
-		if pad then
-			pad.Name = "TrainPad"
-			pad:PivotTo(at * CFrame.new(-TR.Stages[1].Pad, 0, -TR.PadFront))
-			pad.Parent = holder
+		local mill = Util.Asset(ctx, "Props", "WorkshopMill")
+		if mill then
+			mill.Name = "TrainMill"
+			mill:PivotTo(pcf * CFrame.new(TR.Mill + Vector3.new(0, WC.PLOT_TOP_Y, 0)))
+			mill.Parent = holder
 		end
 		holder.Parent = m
 	end
@@ -158,7 +158,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	pr.Enabled, pr.MaxActivationDistance = false, TR.UpgradeReach
 	local income = Util.Sign(promptAt, "PEN INCOME", "", 7, 2.4, 0, { Station = "TrainUpgrade", PlotIndex = i })
 	income.Enabled, income.MaxDistance = false, 60
-	income.StudsOffset = Vector3.new(0, 3.8, 3) -- clear of the prompt's pill, and 3 toward the lens: the gate's wing is 1.5 beside it
+	income.StudsOffset = Vector3.new(0, 6.4, 3) -- over the sails, and 3 toward the lens: the gate's wing is beside it
 
 	-- the owner's floating face, name and $/s over the back of the pen (TFA-19, TFA-21); a free plot shows nothing
 	local board = Part({ Name = "Banner", Size = Vector3.one, CFrame = CFrame.new(WC.BannerPosition(i) + Vector3.new(0, 12, 0)), Color = accent, Transparency = 1, Shadow = false, Parent = m })

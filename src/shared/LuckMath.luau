@@ -20,7 +20,6 @@ export type LuckParts = {
 	passLuck: number?,
 	potionLuck: number?,
 	runPickupLuck: number?,
-	saluteLuck: number?,
 	friendLuck: number?, -- EventsConfig.FriendLuckAdd for each friend in the server
 	personalBoostLuck: number?,
 	milestoneLuck: number?,
@@ -429,7 +428,7 @@ local function workshopLevel(workshop: any, stat: string, cap: number): number
 	return if v and v == v then math.clamp(math.floor(v), 0, cap) else 0
 end
 
--- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent). workshop = the saved Wing Workshop
+-- Server launch budget. speedPct = pet + milestone speed bonuses (percent). workshop = the saved Wing Workshop
 -- levels { WingSize, TopSpeed, Glide }, each counted up to the wing tier's cap: Top Speed adds to speedPct (under the
 -- MAX_SPEED x 1.25 cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap.
 -- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.

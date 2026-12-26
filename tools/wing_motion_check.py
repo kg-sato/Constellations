@@ -569,15 +569,15 @@ def one(src, tier, stiff=False):
 
 def crowd(tier):
     """what is wrong with who gets the small things: his own wings and three others act and shimmer, a film takes his light away,
-    Performance Mode everything small, Reduced Motion every movement"""
+    Performance Mode leaves one other player the small things, Reduced Motion nobody a movement"""
     lit, bad = tier not in (1, 3), []  # Paper Wings have no lit parts, Thunderbolt gets no more effects
     W = wing(IDS[tier - 1])
     for name, who, dark, most, apart, bend in play(SRC, tier, None, W):
         who, dark, most, apart, bend = int(who), float(dark), float(most), float(apart), float(bend)
-        full = name in ("stand", "film") and who <= 4
+        full = name in ("stand", "film") and who <= 4 or name == "plain" and who <= 2
         if (dark < 0.99) != (lit and full and not (name == "film" and who == 1)):
             bad.append(f"{name} {who} light {dark}")
-        if name == "stand" and (apart > 3) != full or name == "plain" and apart > 1:
+        if name in ("stand", "plain") and (apart > 3) != full or name == "plain" and not full and apart > 1:
             bad.append(f"{name} {who} acts {apart}")
         if W[0]["bones"] and (bend > 0) != full:
             bad.append(f"{name} {who} feathers {bend}")

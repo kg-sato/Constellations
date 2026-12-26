@@ -126,7 +126,7 @@ local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 19, SignW = 11.
 -- The plants on the lawn (2026-12-25, tools/art/hub_ground.py HubGround<kind>; its `check` and its pictures read this table): kind, degrees
 -- from due south of the pad (east is positive), studs from the pad's middle, turned, size. In groups with calm lawn between them: at the
 -- pens' corner posts, beside the ways to the gates, inside the ring road, beside the stands, along the balustrade. None of them collides or
--- stands in the launch lane, in a pen's walk or on a training spot, and Performance Mode hides the folder GroundPlants.
+-- stands in the launch lane, in a pen's walk or on a training spot, and Performance Mode draws the folder GroundPlants only from near.
 local GREENS: { { any } } = {
 	{ "Bush", -96.8, 82.8, 83, 0.95 },
 	{ "Bush", -72.6, 82.8, 107, 1.05 },

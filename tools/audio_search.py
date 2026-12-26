@@ -40,7 +40,7 @@ WANT = {
     "RevealMythic": (6, ["dark magic", "mystic reveal", "power up"]),
     "RevealSecret": (8, ["epic reveal", "cosmic", "riser"]),
     "EggCrack": (2, ["egg crack", "crack", "shell break"]),
-    "SaluteClink": (2, ["clink", "glass clink", "metal ting"]),
+    "GlassClink": (2, ["clink", "glass clink", "metal ting"]),
     "PowerUp": (3, ["power up", "charge up", "energy"]),
     "EventStart": (4, ["horn", "fanfare short", "event alert"]),
     "MusicHub": (240, ["happy upbeat", "cheerful", "adventure"]),

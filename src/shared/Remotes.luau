@@ -19,7 +19,6 @@
 --   PickupResult(runId: string, pickupId: string, ok: boolean, effect: table?)   effect = { Kind, Amount, NewMaxS? }
 --   PetDropReveal(finalS: number, zoneId: number, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?)
 --   WorldEventUpdate(eventState: { activeEvent: string?, endsAtUnix: number, surgeZoneId: number?, surgeEndsAtUnix: number? })
---   PlayerSaluted(sourcePlayer: Player, boosted: boolean)
 --   Notify(kind: string, data: table)                 toasts: "ClosestUpgrade", "RareDrop", "Error", ...
 --   HubActionResult(action: string, ok: boolean, info: table?)
 -- Client -> Server (RemoteFunction):
@@ -47,7 +46,6 @@ Remotes.Manifest = {
 	PickupResult = "RemoteEvent",
 	PetDropReveal = "RemoteEvent",
 	WorldEventUpdate = "RemoteEvent",
-	PlayerSaluted = "RemoteEvent",
 	Notify = "RemoteEvent",
 	HubActionResult = "RemoteEvent",
 } :: { [string]: Kind }
@@ -56,7 +54,7 @@ Remotes.Manifest = {
 Remotes.HubActions = {
 	BuyWing = true, EquipWing = true, MergePets = true, SetPedestals = true,
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ToggleAutoDelete = true,
-	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyLevel = true,
+	ClaimRestedBonus = true, ClaimIndexReward = true, BuyLevel = true,
 	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, PlaceBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
 	ChooseRescue = true, WorkshopBuy = true, WorkshopFx = true, FrostGift = true, FrostBuy = true, FrostSeen = true,

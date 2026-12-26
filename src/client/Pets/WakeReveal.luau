@@ -1374,7 +1374,7 @@ function M.New(env: Env): any
 			end)
 			sfx("BannerSlam", { Volume = 0.45 })
 			if dof then
-				dof.Enabled = not calm and not UITheme.Motion.still
+				dof.Enabled = not calm and not UITheme.Motion.low
 			end
 			local function send()
 				if sent or #picks == 0 then

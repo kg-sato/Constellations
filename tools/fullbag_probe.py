@@ -37,26 +37,29 @@ local idleAvg, idleWorst = frames(2)
 table.clear(first)
 local t0 = os.clock()
 p:SetAttribute('QAOpenScreen', 'Pets')
-local tiles, drawn = 0, 0
+local tiles, drawn, inPen = 0, 0, 0
 local openAvg, openWorst
 local done = false
 task.spawn(function() openAvg, openWorst = frames(3) done = true end)
 local tDrawn
 while os.clock() - t0 < 8 do
-  tiles, drawn = 0, 0
+  -- the grid makes tiles only near its view (PetsScreen fill), so: every placed pet has its tile in the pen row, the grid has
+  -- some, and all of them are drawn in two looks a quarter second apart
+  local before = tiles + inPen
+  tiles, drawn, inPen = 0, 0, 0
   for _, v in p.PlayerGui:GetDescendants() do
     if v:IsA('ViewportFrame') and v.Name == 'View' and v.Parent and v.Parent.Name == 'Inner' then
-      tiles += 1
+      if v:FindFirstAncestor('PenRow') then inPen += 1 else tiles += 1 end
       if #v:GetChildren() > 0 then drawn += 1 end
     end
   end
-  if tiles > 0 and tiles >= (p:GetAttribute('PetCount') or 0) and drawn >= tiles then tDrawn = os.clock() - t0 break end
-  task.wait(0.05)
+  if tiles > 0 and drawn == tiles + inPen and drawn == before then tDrawn = os.clock() - t0 break end
+  task.wait(0.25)
 end
 while not done do task.wait(0.1) end
 local firstFrames = table.concat(first, ',')
 local held = frames(2)
-return 'BAG ' .. game:GetService('HttpService'):JSONEncode({ firstMs = firstFrames, tiles = tiles, drawn = drawn,
+return 'BAG ' .. game:GetService('HttpService'):JSONEncode({ firstMs = firstFrames, tiles = tiles, inPen = inPen, drawn = drawn,
   drawnSec = tDrawn and math.floor(tDrawn * 100) / 100, idleAvgMs = idleAvg, idleWorstMs = idleWorst, openAvgMs = openAvg,
   openWorstMs = openWorst, heldAvgMs = held, perfAvg = p:GetAttribute('PerfClientAvgMs'), perfP95 = p:GetAttribute('PerfClientP95Ms'),
   perfMax = p:GetAttribute('PerfClientMaxMs'), pets = p:GetAttribute('PetCount') })"""

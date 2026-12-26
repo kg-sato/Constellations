@@ -433,7 +433,7 @@ Far[7] = function(k)
 				him.Mark("shock")
 				him.Face("awe")
 			end },
-			{ At = 2.6, Sfx = "SaluteClink", Opts = { Volume = 0.5 } },
+			{ At = 2.6, Sfx = "GlassClink", Opts = { Volume = 0.5 } },
 			{ At = PAT, Do = function() him.Act("farPatting", 0.08) end },
 			{ At = PAT + 0.04, Sfx = "ClothRush", Opts = { Volume = 0.5 } },
 			{ At = PAT + 0.1, Sfx = "FeatherPat", Opts = { Volume = 0.8 } },

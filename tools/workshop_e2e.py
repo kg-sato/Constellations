@@ -203,7 +203,7 @@ local plot = workspace.Plots:FindFirstChild('Plot_' .. i)
 local rig = plot and plot:FindFirstChild('TrainRig')
 local shown = {}
 for _, m in (if rig then rig:GetChildren() else {}) do
-	if m:IsA('Model') and m.Name ~= 'TrainPad' then
+	if m:IsA('Model') and m.Name ~= 'TrainMill' then
 		for _, d in m:GetDescendants() do
 			if d:IsA('BasePart') and d.Transparency < 1 then table.insert(shown, m.Name) break end
 		end

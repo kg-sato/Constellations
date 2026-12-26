@@ -4,8 +4,8 @@
 --   StudioTestService:ExecuteMultiplayerTestAsync(2, "Soak")   -- yields until EndTest, returns the JSON report
 -- Steps: wait for 2 players with DataLoaded; flight 1 for both (on the LaunchPad, AutoTest "1:Perfect", wait for
 -- RunsCompleted + 1 and ActiveState "Hub", rewards > 0); hub actions through HubServer.RunAction (ClaimDaily,
--- PlaceBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
--- window (both buffed); 2 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
+-- PlaceBest, SetPedestals slot 1, CollectAll after 5 s);
+-- 2 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
 -- PerfServer* attributes and AnalyticsManager.Stats. Ends with StudioTestService:EndTest(json) (also printed with the
 -- prefix "[SoakTest] "). Every wait has a timeout and a watchdog ends the test before 5 minutes.
 -- Result: "PASS" (all checks), "PARTIAL" (no failures, but some steps skipped because a module/API is missing),
@@ -61,7 +61,6 @@ function SoakTest.Run(ctx: any)
 		Result = "FAIL",
 		Flights = {},
 		Hub = {},
-		Salute = {},
 		ShadowScore = {},
 		Errors = 0,
 		ErrorSamples = {},
@@ -348,7 +347,7 @@ function SoakTest.Run(ctx: any)
 	end
 
 	if not runAction then
-		table.insert(skipped, "hub actions + salute: HubServer.RunAction missing (contract request S6 -> S1)")
+		table.insert(skipped, "hub actions: HubServer.RunAction missing (contract request S6 -> S1)")
 	end
 	for i, p in players do
 		if left() < 30 then
@@ -377,34 +376,7 @@ function SoakTest.Run(ctx: any)
 		end
 	end
 
-	-- 4. salute exchange (A -> B, then B answers inside the window: both buffed)
-	local salute = ctx.Get("SaluteServer")
-	if #players >= 2 and runAction and left() > 20 then
-		local a, b = players[1], players[2]
-		teleport(a, meet + Vector3.new(-3, 0, 0))
-		teleport(b, meet + Vector3.new(3, 0, 0))
-		task.wait(0.6)
-		local ok1 = act(a, "TriggerSalute", { Target = b.UserId }, true)
-		task.wait(0.4)
-		local ok2 = act(b, "TriggerSalute", { Target = a.UserId }, true)
-		report.Salute.Sent = ok1
-		report.Salute.Answered = ok2
-		if salute and type(salute.IsBuffed) == "function" then
-			local okA, buffA = pcall(salute.IsBuffed, a)
-			local okB, buffB = pcall(salute.IsBuffed, b)
-			report.Salute.BuffedA = okA and buffA == true
-			report.Salute.BuffedB = okB and buffB == true
-			if not (report.Salute.BuffedA and report.Salute.BuffedB) then
-				table.insert(failures, "salute exchange did not buff both players")
-			end
-		else
-			table.insert(skipped, "salute buff check: SaluteServer.IsBuffed missing")
-		end
-	elseif #players < 2 then
-		table.insert(skipped, "salute: needs 2 players")
-	end
-
-	-- 5. other server APIs answer without errors (nil-safe: they may not be loaded yet)
+	-- 4. other server APIs answer without errors (nil-safe: they may not be loaded yet)
 	local api: { [string]: any } = {}
 	local events = ctx.Get("EventServer")
 	if events and type(events.LuckFor) == "function" then

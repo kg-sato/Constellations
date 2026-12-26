@@ -13,7 +13,7 @@ pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level (_v1 to _v3), ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
-event_Eclipse event_Frost (with 2.5 s of the hub under it and the giant's farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
+event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
 greet = what follows every pet reveal (Pets/WakeReveal): the wind takes the other clouds, the saved pet's greeting, the way home; from the reveal's

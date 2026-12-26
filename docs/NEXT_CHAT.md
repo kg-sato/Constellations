@@ -31,9 +31,10 @@ to `139462e` on 2026-12-24; since then every finished commit is pushed at once w
 | "~2-3 minigames tor the first few sections each and then scale up from there but dont make it too exponential" | wing prices and flight times set together (`WingsConfig.luau`, note at the top): 1, 2, 3, 4, 2, 6, 8, 3, 8, 3, 9 flights in sections 1 to 11, section 12 after about an hour (simulator). A bot in the real game, 2026-12-25: section 12 after 81 minutes and 51 flights, section 4 took 9 flights and 11 minutes, films filled about 64 % of the time (it never skips one); cheaper fourth wings did not shorten section 4 in the simulator, so the price stayed | the same page |
 | "detail of the map and quality checking of them is much higher" (2026-12-25) | seven section walls rebuilt, new land around the hub, railing, plants, column feet; `tools/map_check.py` finds flat, black or glowing views, flickering faces and hanging things | `qa/map_after/sections_1.jpg`, `sections_2.jpg`, `sheet.jpg` |
 | "make our wings more animated" (2026-12-25) | every tier has its own life on the ground: a breath from shoulder to hand, small acts, answers to starting, stopping, jumping and landing, light that runs through it (`WingMotion.luau`) | `qa/progress/wings/` (one clip a pair, `tools/wing_film.py`), `tools/wing_motion_check.py` |
-| "create 2-3 more rarities and increase the sections to 16", "secrets arent in every area", "Boost chances for mutations ... increase natural/base pets ... linear" (2026-12-25) | sections 13 Sandglass Tomb to 16 First Light with walls, props, skies, gates, pets, arrival and shop films; Ascended and Primordial above Secret with a reveal world each; Secrets only in 4, 8 and 12; the shown "1 in N" table is untouched. Plan and all numbers: `docs/superpowers/plans/2026-12-25-sixteen-sections.md` | `qa/reveal_film/`, `qa/lab/` |
+| "create 2-3 more rarities and increase the sections to 16", "secrets arent in every area", "Boost chances for mutations ... increase natural/base pets ... linear" (2026-12-25) | sections 13 Sandglass Tomb to 16 First Light with walls, props, skies, gates, pets, arrival and shop films; Ascended and Primordial above Secret with a reveal world each; the rarest pet of a section climbs one rung every two sections (Sacred 1-2 ... Secret 13-14, Ascended 15, Primordial 16; since the evening, before that Secrets stood in 4, 8 and 12); the shown "1 in N" table is untouched. Plan and all numbers: `docs/superpowers/plans/2026-12-25-sixteen-sections.md` | `qa/reveal_film/`, `qa/lab/` |
 | "the time it takes for each section is linear until 10, then they get a boost via the new feature and then it scales linearly again" (2026-12-25) | wing prices and stamina set with `tools/pace.py`; from section 10 on they count on about three times the money, which the feature of section 10 still has to give. **That feature is not built: the owner wants to talk about it first** | `WingsConfig.luau`, note at the top |
 | "Increase how animated our wings look and its quality" (2026-12-25) | seven pairs richer, all 16 with bones: every feather, pane or fin moves by itself, each pair in its own way (`tools/art/wing_bones.py`, `WingMotion.luau`) | `qa/wing_bones/` |
+| the list of 2026-12-25 (evening): Secrets in order, friendlier Boreas, friend boost bottom left, no salute, upgrade cards left, placed pets, no upgrade pad, no magma look, performance mode | `docs/superpowers/plans/2026-12-25-owner-list-2.md`. Boreas is a small snow spirit; Pen Income is bought at the gold windmill on the training machine; the Pets window begins with "In Your Pen"; Top Speed is violet instead of red | `qa/boreas/`, `qa/tunnel/`, `qa/d22_pets/`, `qa/offer/`, `qa/performance_mode/` |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
 What every film looks like in one line each: docs/FILM_LEDGER.md, to read before a new one is built. The wing films: docs/SET_FILMS.md.
@@ -89,11 +90,11 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   are in the Settings under Wing Effects; tools/workshop_e2e.py checks the buys, the switches and what others see. Its models are
   round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the gates, the
   coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate in its five looks, whole and in pieces for the films, and the
-  upgrade pad); into the place with tools/soft_swap.py, the pens with tools/build_world.py Plots. The pictures they were built after:
+  windmill on its base); into the place with tools/soft_swap.py, the pens with tools/build_world.py Plots. The pictures they were built after:
   References/M_Training_Models (on this PC only)
 - pens (2026-12-24): the fence's looks, the gardens between the pens and the wall behind them are tools/art/hub_pens.py (`check` = its tests, `hub` = the whole ring in one picture); which look comes at which
   Pen Income level is WorldConfig.PenLooks (plot attribute PenLevel, written by HubServer), Flight/PenStations shows it with a burst of blocks; the
-  pad beside the training gate sells Pen Income (UI/WorldBillboards: its sign, price and press). Places and gaps: docs/HUB_SPATIAL_BLUEPRINT.md 4e.
+  windmill on the training gate's base sells Pen Income (UI/WorldBillboards: its sign, price and press; a buy drops a coin in it). Places and gaps: docs/HUB_SPATIAL_BLUEPRINT.md 4e.
   Into the place with tools/soft_swap.py, then tools/build_world.py Hub and Plots
 - loading screen: src/first/LoadingScreen.client.luau (tips = TIPS at its top), pictures tools/art/loading_scene.py
 - Sky Tree: UI/SkyTreeScreen; where levels and boughs lie: UI/SkyTreeLayout. The tree behind the levels is laid in the game out of beams, a trunk and heaps of leaves
@@ -105,7 +106,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - quick presses: UI/QteUI; the launch bar: UI/LaunchUI; clouds between two places: UI/CloudCover; the films' speed: Cine/FilmSpeed
 - Aim Assist (a setting, on by default): in flight Flight/FlightAim bends the stick before FlightClient flies with it (its header is the manual;
   after a change of its numbers run tools/gates/flight_aim.luau, no Studio needed), in the training TunnelRules and WindTunnel do it
-- Performance Mode (the setting LowEffects): client/PerformanceMode, its header is the manual; it turns down FXKit (SetLow), LightingFx (Shadows) and UITheme (setStill);
+- Performance Mode (the setting LowEffects): client/PerformanceMode, its header is the manual; it turns down FXKit (SetLow), LightingFx (Shadows) and UITheme (setLow);
   tools/performance_mode.py measures it and plays the slow phone it comes on by itself for
 - captures of windows, notices, flight: tools/text_shots.py; everything at once before a save: tools/ship.py
 
@@ -168,6 +169,7 @@ Older:
 - Older items: Dev Product IDs are 0, the Shop pet overlap.
 
 ## Not checked
+- The list of 2026-12-25 (evening): a real friend in the server and an invite that is really sent; the new sounds by ear; Performance Mode on a real phone (it saves less than before, and lit obstacles look brighter in it because the engine lights without shadows); Reduced Motion in Boreas' new film.
 - The whole playthrough of 2026-12-25 was one bot on a PC, without sound, a phone or a second player; Roblox's Team Create server shut down after 2:13 h, so only the last wings ($16.5T) were not bought, and its diary was read back from the film (`progress_log.py` writes it down while it runs now).
 - The frame rate of the new walls and hills on a real phone.
 - Frostfall on live servers: the first and the last minute of the two weeks, several servers at once, two players who see each other's golden

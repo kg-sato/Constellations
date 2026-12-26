@@ -1664,7 +1664,7 @@ local function haloDrive(dt)
 		end
 	end
 	R.Tick += dt
-	if R.Tick < 1 / 20 or (UITheme.Motion and (UITheme.Motion.reduced or UITheme.Motion.still)) then -- 20 a second: slow light, a full grid's cost
+	if R.Tick < 1 / 20 or (UITheme.Motion and UITheme.Motion.reduced) then -- 20 a second: slow light, a full grid's cost
 		return
 	end
 	R.Tick = 0

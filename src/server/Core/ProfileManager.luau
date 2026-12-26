@@ -77,7 +77,7 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
 	EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
 	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
-	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false, GodLuck = 0,
+	EquippedPetScale = 1, EquippedPetMut = "None", Training = false, VIP = false, GodLuck = 0,
 }
 
 -- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
@@ -592,7 +592,7 @@ function ProfileManager.BankAway(data: any, now: number): number
 end
 
 -- Unsaved per-session state, cleared on leave. Known fields (unix seconds, compared with os.time()):
--- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck (+ PersonalBoostName, set by EventServer). Away = the seconds
+-- PersonalBoostUntil, PersonalBoostLuck (+ PersonalBoostName, set by EventServer). Away = the seconds
 -- this player was gone before the visit.
 function ProfileManager.Runtime(player: Player): { [string]: any }
 	local rt = runtimes[player]
@@ -748,7 +748,6 @@ function ProfileManager.RecomputeLuck(player: Player): number
 		passLuck = (tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0)
 			+ (tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0),
 		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
-		saluteLuck = if (tonumber(rt.SaluteBuffUntil) or 0) > now then EventsConfig.Salute.LuckAdd else 0,
 		friendLuck = tonumber(callOptional("FriendServer", "LuckFor", player)),
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
 		milestoneLuck = data.LuckAddBonus,

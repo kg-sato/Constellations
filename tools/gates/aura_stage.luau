@@ -22,7 +22,7 @@ local PetsConfig = require(game:GetService("ReplicatedStorage").Config.PetsConfi
 local PVC = require(p.PlayerScripts.PetVisualController)
 local TierAura = require(p.PlayerScripts.Pets.TierAura)
 local PETS = { Common = "SkyChick", Uncommon = "WindBunny", Rare = "CloudPuppy", Epic = "MechaDog", Legendary = "CosmicLion", Mythic = "LaserPanther",
-	Sacred = "PolarisBear", Divine = "CapricornSeagoat", Celestial = "AriesRam", Eternal = "VoidKitsune", Cosmic = "MarbleCerberus", Supreme = "CrownQuetzal", Secret = "AuroraStag", Ascended = "RunetailSquirrel", Primordial = "SunScarab" }
+	Sacred = "PolarisBear", Divine = "CapricornSeagoat", Celestial = "AriesRam", Eternal = "AuroraStag", Cosmic = "VoidKitsune", Supreme = "CrownQuetzal", Secret = "RunetailSquirrel", Ascended = "SirenManatee", Primordial = "SunScarab" }
 local f = Instance.new("Folder")
 f.Name = "QAStage"
 f:SetAttribute("Mode", "cam:0")

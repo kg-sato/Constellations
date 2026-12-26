@@ -484,9 +484,6 @@ local function updateDestination()
 			pct += tonumber(st.SpeedPct) or 0
 		end
 	end
-	if (tonumber(attr("SaluteBuffEndsUnix")) or 0) > os.time() then
-		pct += EventsConfig.Salute.SpeedPct
-	end
 	-- Wing Workshop levels as ProfileManager shows them (FlightBudget counts each up to the tier's cap), glide included
 	local maxSpeed, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", WorkshopConfig.Levels(attr("Workshop")), pct)
 	State.LaunchSpeed = maxSpeed -- TakeoffFilm sets its marks by it before the server has answered

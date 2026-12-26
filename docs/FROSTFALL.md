@@ -4,7 +4,7 @@ Asked for by the owner on 2026-12-24: "a 2 week limited event with rewards(1 sep
 
 ## What a player sees
 
-For two weeks **Boreas, the winged god of the north wind**, comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
+For two weeks **Boreas, the young north wind** (a chubby snow spirit with small wings, a red scarf and a crooked golden wreath), comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
 
 | Reward | Snowflakes | What it does |
 |---|---|---|
@@ -39,7 +39,7 @@ Frostfall starts on release day (the owner, 2026-12-24) and does it by itself: t
 
 ## Where each part is
 
-- **Boreas:** `Flight/EventArrival.luau` (`PLAN.Frost` = how he comes; `M.Boreas` = the giant himself: his poses, what he can do, the snow, the white lawns), `Flight/EventSky.luau` (his sky, his farewell), `Cine/EventFrost.luau` (his two scenes, by turns), models `tools/art/boreas.py`, sky `tools/section_sky.py Frost`. Parts are drawn only to 500 studs on the lowest quality level, so he stands 420 from the camera and goes with it.
+- **Boreas:** `Flight/EventArrival.luau` (`PLAN.Frost` = how he comes; `M.Boreas` = he himself: his poses, what he can do, where he hovers, the snow, the white lawns), `Flight/EventSky.luau` (his sky, his farewell), `Cine/EventFrost.luau` (his two scenes, by turns), models `tools/art/boreas.py`, sky `tools/section_sky.py Frost`. In the hub he hovers 19 studs tall behind the launch pad, left of its sign; during his two scenes before the player (`Boreas.Seat`). In flight he goes along 420 from the camera, larger, for parts are drawn only to 500 studs on the lowest quality level.
 - **The sleigh stand:** `WorldBuilder/Hub.luau` (`buildFrostStall`), `WorldConfig.Hub.FrostStall`, models `tools/art/frost_props.py`; its wings and the waving snowman `Flight/HubAmbience.luau`. The server takes the stand out of the world while no season runs.
 - **The opening film:** `Cine/FrostIntro.luau`: `Play` = the film, on a copy of the stand's model at `WorldConfig.Hub.FrostStall`; `Start` = its moment (called by `Cinematics.luau`: in the hub, no window, no other film, no other sky event, not in a newcomer's first minute). It tells the server at its start, so a skipped one counts as seen.
 - **The potion:** `Cine/PotionFilm.luau` (the scene), `Flight/GodGlow.luau` (the gold on him until his next rescue, for everybody to see), `gild` in `Pets/StormClouds.luau` (the golden cloud, at the pick and in the reveal).

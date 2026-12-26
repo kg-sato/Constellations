@@ -3,12 +3,13 @@
 -- FredokaOne number with a thick black stroke. Wing Power #33C2FF, Stardust #4DFF3B. Numbers count up on
 -- change and gains float up as "+N" (merged, at most one float per row every 1.5 s). Read-only: every piece keeps
 -- Active = false so touches fall through to the thumbstick. Values come from the LocalPlayer attributes.
--- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's stack. A white Luck row on top (HUDController writes it and
--- hangs the odds button and the salute buff chip on it), then Wing Power and Stardust, which has Snipe's "x2" tag right
+-- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's stack. A white Luck row on top (HUDController writes it), then Wing Power and Stardust, which has Snipe's "x2" tag right
 -- after its number with the gift pass.
 -- 2026-12-23 (owner: "Its also hard to see the cash you have on the UI itself"): the money is the first row. In the evening (owner:
 -- "Remove the backghround for the cash and make sure everything in that corner is the same size"): no plate, and all rows as high as
 -- the three together allowed before (0.063 of the screen; they were 0.078, 0.052 and 0.052).
+-- 2026-12-25 (owner: "Put the friend boost on the bottom left similar to the other games"): the last row is the luck of the friends in
+-- this server (FriendServer) with a green plus; a tap on it opens the invite window. It was a button of the top bar row.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -38,6 +39,7 @@ local ROWS = {
 local cluster = nil
 local rows = {}
 local luck = nil -- Day 16: { Frame, Icon, Label } of the Luck row
+local friends = nil -- the same of the friend boost, the one row that takes taps
 
 -- Day 16: Snipe's tags ride right after the drawn number: every child of the row marked Trail sits after the label's
 -- text, in child order (the row's width scale; the label is left-aligned), gap after it
@@ -131,8 +133,8 @@ local function bind(row)
 	readPill()
 end
 
--- parent = the HUD ScreenGui. Returns the cluster frame (HUDController positions it with Currency.Layout).
-function Currency.Mount(parent)
+-- parent = the HUD ScreenGui, onFriends = a tap on the friend boost. Returns the cluster frame (HUDController positions it with Currency.Layout).
+function Currency.Mount(parent, onFriends)
 	if cluster and cluster.Parent then
 		return cluster
 	end
@@ -141,6 +143,20 @@ function Currency.Mount(parent)
 	local lf, li, ll = UITheme.iconLabel(cluster, "icon_luck", { Name = "Luck", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "x1", Glow = true, Stroke = 0.16, ZIndex = 3 })
 	luck = { Frame = lf, Icon = li, Label = ll }
 	trail(lf, ll, TRAIL)
+	local ff, fi, fl = UITheme.iconLabel(cluster, "icon_friends", { Name = "Friends", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "Friends +0%", Glow = true, Stroke = 0.16, ZIndex = 3 })
+	local plus = UITheme.pill(ff, { Name = "Invite", Kind = "LimeTSR", Size = UDim2.fromScale(ROW_H / ROW_W * 0.72, 0.72), Text = "+", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 1.1), TextStroke = 0.12, ZIndex = 4 })
+	plus:SetAttribute("Trail", true)
+	friends = { Frame = ff, Icon = fi, Label = fl }
+	trail(ff, fl, TRAIL)
+	local hit = Instance.new("TextButton")
+	hit.Name, hit.Text, hit.BackgroundTransparency, hit.AutoButtonColor = "Hit", "", 1, false
+	hit.AnchorPoint, hit.Position, hit.Size, hit.ZIndex = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 1.15), 9
+	hit.Selectable = false
+	hit.Parent = ff
+	hit.Activated:Connect(function()
+		UITheme.pop(plus, 0.8, 0.25)
+		onFriends()
+	end)
 	for i, def in ROWS do
 		local f, icon, label = UITheme.iconLabel(cluster, def.Icon, {
 			Name = def.Attr,
@@ -172,14 +188,14 @@ function Currency.Mount(parent)
 end
 
 -- size from the layout pass; anchor = Vector2 (0,1) bottom-left on desktop or (0,0) top-left beside the touch column.
--- Rows Stardust, Luck, Wing Power top to bottom; noLuck (flight) drops the Luck row and packs the other two.
+-- Rows Stardust, Luck, Wing Power, friends top to bottom; noLuck (flight) keeps the money and the power.
 function Currency.Layout(mt, x, y, anchor, noLuck)
 	if not cluster then
 		return 0
 	end
 	local k = if mt.Touch then math.min(mt.Soft, 1.3) else 1
-	local list = if noLuck then { rows[2], rows[1] } else { rows[2], luck, rows[1] }
-	luck.Frame.Visible = not noLuck
+	local list = if noLuck then { rows[2], rows[1] } else { rows[2], luck, rows[1], friends }
+	luck.Frame.Visible, friends.Frame.Visible = not noLuck, not noLuck
 	local total = #list * (ROW_H + GAP) - GAP
 	for i, r in list do
 		UITheme.placeU(r.Frame, ROW_W, total, ROW_W / 2, (i - 1) * (ROW_H + GAP) + ROW_H / 2, ROW_W, ROW_H)
@@ -194,10 +210,18 @@ function Currency.Frame()
 	return cluster
 end
 
--- Day 16: the Luck row's frame and value label. HUDController writes the text and hangs the odds button and the
--- salute buff chip on the frame (a child marked Trail rides after the number).
+-- Day 16: the Luck row's value label, HUDController writes it
 function Currency.Luck()
-	return luck and luck.Frame, luck and luck.Label
+	return luck and luck.Label
+end
+
+-- the friend boost, a share (0.15 = one friend)
+function Currency.Friends(share)
+	local text = string.format("Friends +%d%%", math.floor(share * 100 + 0.5))
+	if friends and friends.Label.Text ~= text then
+		friends.Label.Text = text
+		UITheme.pop(friends.Icon, 0.78, 0.3)
+	end
 end
 
 -- rows for the flight HUD area audit (read-only frames)

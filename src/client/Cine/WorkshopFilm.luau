@@ -48,7 +48,7 @@ local TR = WorldConfig.Train
 local lp = Players.LocalPlayer
 local STAT = {
 	WingSize = { Color = C(255, 200, 70), Grad = "Gold" },
-	TopSpeed = { Color = C(255, 92, 40), Grad = "Red" },
+	TopSpeed = { Color = C(188, 104, 255), Grad = { C(236, 200, 255), C(166, 74, 255) } }, -- as on its card (UI/TunnelUI)
 	Glide = { Color = C(96, 214, 255), Grad = "Cyan" },
 	Grow = { Color = C(255, 200, 70), Grad = "Gold" },
 }
@@ -2059,7 +2059,7 @@ function WorkshopFilm.Play(o)
 
 	local hidden, gate = {}, {}
 	for _, d in own:GetDescendants() do
-		if d:IsA("BasePart") and not d:FindFirstAncestor("TrainPad") then
+		if d:IsA("BasePart") then
 			table.insert(gate, d)
 		end
 	end

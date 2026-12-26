@@ -76,7 +76,7 @@ local CHEER = 1.5 -- seconds an upgrade shows on him
 local SCALE = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21 } -- the notes of a line, in semitones
 local FACE = CFrame.Angles(-0.25, 0, 0) -- a coin leans back to the lens above it
 
-WindTunnel.COLOR = { WingSize = RGB(255, 197, 46), TopSpeed = RGB(255, 84, 108), Glide = RGB(63, 178, 255) }
+WindTunnel.COLOR = { WingSize = RGB(255, 197, 46), TopSpeed = RGB(188, 104, 255), Glide = RGB(63, 178, 255) }
 local GATE = { WingSize = "GateSize", TopSpeed = "GateSpeed", Glide = "GateGlide" }
 
 -- a gear of the wind: its sky (Cine/Sets), its light, the colour of its far clouds, of its banks and floor (over their white picture) and of its rings. All of it is darker or cooler than the

@@ -30,7 +30,7 @@ One layout for PC and phone: `[ grid panel ][ gap ][ stat card ]`, no phone over
 | Window | panel 0.54 W x 0.70 H, top bar 0.085 H | 0.97 of the safe area, top bar 52 px |
 | Stat card | height = window height, width = 0.60 of it (0.27 W) | same rule (about 0.23 W) |
 | Panel top | raised to the middle of the top bar: title, sort pill and X straddle it | same |
-| Grid | 7 or 8 columns of 118 px or more; pen pets are 2 x 2 heroes, the cells beside them hold small tiles | 58 px or more, no heroes under 380 px of body |
+| Grid | 7 or 8 columns of 118 px or more; one cell a pet, a lime frame and a tick on those in the pen; over it the pen row (0.17 of the body): one place a pen space | 58 px or more; the pen row (60 px) scrolls away with the grid |
 | Bottom bar | Place Best, a tool pill (trash, auto, lock), a counter pill (pen, bag); hangs 45 % over the panel's bottom edge | inside the panel, 46 px tall |
 
 Inside the card (shares of its middle height): name 0.05, stars 0.115, pet 0.15..0.47 (1.12 of the width, so wings break the edge), rarity pill 0.505, stats 0.54..0.775, buttons 0.835 and 0.925. A phone's card is about 190 x 310 px: its buttons keep a full 46 px tap, so it drops the star row, the size badge and the stat labels (icon and value only).

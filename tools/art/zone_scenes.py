@@ -3,8 +3,8 @@ there a way to implement a similar look?"): every section's world for the cards 
 sky (sky_clouds.py), one picture for each depth, so WindowScene can move the near things faster than the far ones.
     blender -b --factory-startup -t 4 -P tools/art/zone_scenes.py -- [name ...]           writes qa/scenes/zones/<Name>_<layer>.png
     ... -- piles [name ...]                                                               one small picture for each heap, to pick from
-    ... -- Pets | Index | Road | Gifts | Forge                                            what stands behind those windows (Road: Wings)
-then python tools/art/ui_scenes.py zones (or: pets, index, road, forge, gifts)"""
+    ... -- Pets | Index | Road | Gifts | Wind                                             what stands behind those windows (Road: Wings, Wind: Workshop)
+then python tools/art/ui_scenes.py zones (or: pets, index, road, wind, gifts)"""
 import math
 import os
 import sys
@@ -469,120 +469,51 @@ def Road():
     return {"sky": [s, bank, land, water, thin], "puff": [puff]}, suns, (.6, .76, 1), .42
 
 
-BRASS, STONE, IRON, COPPER = ((176, 92, 40), (255, 196, 96)), ((112, 56, 50), (214, 132, 84)), ((78, 70, 104), (164, 160, 196)), ((150, 58, 40), (246, 138, 84))
+MILLS = (-15.5, .2, 1000, 33), (14.5, .4, 1500, 36), (4.6, -1.3, 2300, 30)     # the windmills: where they stand, how far off, their unit
+HUB = 0, -1.35, 3.7                                 # the middle of a windmill's sails, in its units
 
 
-def Forge():
-    """the wing maker's forge behind an upgrade (the scene it had, in blocks): a stone arch, a pit of coals, bellows, a copper pipe, an anvil, wings of brass on chains"""
-    P, g = K.Pile, np.random.default_rng(701)
-    wall, stone, brass, iron, wood, coal, fire, pipe = (P(None, 701 + i, bevel=b) for i, b in enumerate((.12, .17, .24, .2, .16, .22, .25, .26)))
+def Wind():
+    """windmills on towers of cloud, in blue, white and a little gold (owner, 2026-12-25: "Change the coloring for the red / magma looking
+    upgrade UI"), behind an upgrade's card. Their sails turn, so they are a picture of their own"""
+    P = K.Pile
+    snow = ((96, 142, 244), (168, 202, 255), (232, 240, 255), (255, 252, 244))
+    s, bank = P(K.air(((92, 156, 246), (150, 198, 255), (206, 228, 255), (240, 246, 255)), 20, -205, 1.3), 801, tilt=11, bevel=.17), P(K.air(snow, 120, -165, 1.5), 802, tilt=11, bevel=.17)
+    K.sea(s, 190, (*MIST, (-19, 4.6), (-23.5, 5)))
+    for az, el, wide, crowd, r in ((-15.5, -12.5, 17, K.STACK, 1000), (-27, -11, 20, K.DOME, 1050), (-5, -12, 13, K.BANK, 1000), (14.5, -10, 14, K.STACK, 1500), (24, -11, 17, K.DOME, 1400), (4.6, -6.5, 9, K.DOME, 2300), (33, -10, 18, K.STACK, 1300),
+                                   (-35, -11, 20, K.STACK, 1100), (-9, -7, 11, K.BANK, 2200), (9, -13, 13, K.BANK, 1200), (20, -16, 16, K.BANK, 900), (-20, -18, 18, K.BANK, 700), (2, -18, 18, K.WISP, 700)):
+        K.cloud(bank, az, el, wide, crowd, r)
+    m = P(None, 803, bevel=.16)
+    white, blue, cap = ((186, 204, 250), (255, 253, 246)), ((40, 104, 214), (92, 170, 252)), ((34, 108, 226), (112, 196, 255))
+    for az, el, r, u in MILLS:
+        M = K.frame(az, 0)
 
-    def put(p, x, y, z, size, tone, turn=(0, 0, 0)):
-        p.h.add((x, y, z), size, turn, tone)
-    for j in range(12):                                # the back wall, and the floor
-        for i in range(-10, 11):
-            q = g.uniform(-6, 6)
-            put(wall, (i + (j % 2) / 2) * 3.3, 36 + g.uniform(-.25, .25), -9.5 + j * 2.1, (3.24, 2, 2.04), ((52 + q, 22 + q / 2, 48 + q), (104 + q, 46 + q / 2, 70 + q)))
-    for j in range(12):
-        for i in range(-8, 9):
-            q = g.uniform(-6, 6)
-            put(wall, (i + (j % 2) / 2) * 3.2, 8 + j * 2.4, -8.6 + g.uniform(-.06, .06), (3.14, 2.34, .8), ((66 + q, 30 + q / 2, 48 + q), (132 + q, 66 + q / 2, 72 + q)))
-    for s in (-1, 1):                                  # the arch: its pillars and its stones
-        for i in range(8):
-            put(stone, s * 9.6, 27, -7.6 + i * 2.05, (2.7 + .7 * (i == 0), 2.7 + .7 * (i == 0), 2.0), STONE, (0, 0, g.uniform(-3, 3)))
-        put(brass, s * 9.6, 27, 8.9, (3.5, 3.5, .7), BRASS)
-        put(brass, s * 9.6, 27, -5.6, (3.1, 3.1, .4), BRASS)
-    for i in range(13):
-        t = math.pi * (i + .5) / 13
-        put(stone, 9.6 * math.cos(t), 27, 9.6 + 4.4 * math.sin(t), (2.5, 2.7, 2.1), STONE, (0, -math.degrees(math.atan2(4.4 * math.cos(t), -9.6 * math.sin(t))), 0))
-    for i in range(22):                                # the pit
-        t = math.tau * (i + .5) / 22
-        put(stone, 7.2 * math.cos(t), 21 + 5.2 * math.sin(t), -7.3 + .12 * math.sin(i * 2.2), (2.3, 2.1, 2.2), STONE, (0, 0, math.degrees(math.atan2(5.2 * math.cos(t), -7.2 * math.sin(t)))))
-    for i in range(70):
-        t, r = i * 2.4, math.sqrt((i + .5) / 70)
-        hot = i % 2 == 0
-        e = g.uniform(1.0, 1.6)
-        put(fire if hot else coal, 5.9 * r * math.cos(t), 21 + 4.1 * r * math.sin(t), -7.0 + .9 * (1 - r * r) + g.uniform(-.2, .2), (e, e, e * .9), ((236, 78, 20), (255, 178, 74)) if hot else ((64, 22, 34), (150, 58, 44)), tuple(g.uniform(-22, 22, 3)))
-
-    for i in range(9):                                 # small flames
-        t, r, h = 2.1 * i + .4, .3 + .55 * (i % 3) / 2, .75 + .2 * ((i * 5) % 4)
-        x, y, lean = 5.6 * r * math.cos(t), 21.6 + 3.4 * r * math.sin(t), g.uniform(-.22, .22)
-        for j, (w, tone) in enumerate(((1.9, ((255, 178, 60), (255, 224, 116))), (1.5, ((255, 140, 40), (255, 196, 78))), (1.0, ((248, 96, 30), (255, 156, 50))), (.6, ((222, 62, 30), (248, 116, 40))))):
-            put(fire, x + lean * j * .8, y, -6.2 + h * j * .78, (w, w * .8, h), tone, (0, g.uniform(-9, 9), 30 * j))
-
-    def chain(x, y, z0, z1):
-        z, i = z0, 0
-        while z > z1:
-            put(iron, x, y, z, (.62, .24, .8) if i % 2 else (.24, .62, .8), IRON)
-            z, i = z - .62, i + 1
-
-    def wing(x, y, z, k, side):                        # a wing of brass: long feathers that narrow in steps, short ones over them, its arm on top
-        for row, n, span, deep, wide in ((0, 7, 5.2, 0, .98), (1, 5, 4.2, .55, 1.16)):
-            for i in range(n):
-                u = i / (n - 1)
-                long = ((3.4 + 3.6 * u) if row == 0 else (2.0 + .9 * u)) * k
-                a = math.radians(side * (-10 + 30 * u))
-                down = np.array((math.sin(a), 0, -math.cos(a)))
-                q = np.array((x + side * (-2.2 + span * u) * k, y - (deep + .1 * i) * k, z + (.9 + 1.3 * math.sin(math.pi * (.1 + .75 * u))) * k))
-                tone = ((196, 104, 44), (255, 206, 112)) if row == 0 else ((226, 140, 62), (255, 232, 158))
-                for part, w in ((.5, 1), (.32, .8), (.18, .46)) if row == 0 else ((.74, 1), (.26, .66)):
-                    put(brass, *(q + down * long * part / 2), (wide * w * k, .42 * k, long * part * 1.06), tone, (0, -math.degrees(a), 0))
-                    q = q + down * long * part
-        for i in range(6):
-            u = i / 5
-            put(brass, x + side * (-2.5 + 5.6 * u) * k, y - .5 * k, z + (1.15 + 1.4 * math.sin(math.pi * (.1 + .75 * u))) * k, (1.35 * k, 1.0 * k, (1.1 - .4 * u) * k), BRASS, (0, side * (-36 + 74 * u), 0))
-    for x, y, z, k, side in ((-11.9, 24, 4.6, .8, -1), (12.0, 23.4, 4.4, .82, 1), (14.9, 27, .2, .74, 1)):
-        wing(x, y, z, k, side)
-        for q in (-1.4, 1.6):
-            chain(x + side * q * k, y, 13.5, z + 2.9 * k)
-    x, y = -8.0, 21.6                                  # the bellows, over the pit
-    chain(x, y, 13.5, 4.1)
-    put(wood, x, y, 3.4, (3.3, 2.2, .8), WOOD)
-    for i in range(5):
-        w = (3.0, 3.5, 3.4, 2.9, 2.2)[i]
-        put(wood, x, y, 2.55 - i * .98, (w, w * .68, .82), ((120, 44, 40), (226, 104, 74)))
-        put(wood, x, y, 2.06 - i * .98, (w * .78, w * .5, .3), ((84, 30, 36), (160, 70, 58)))
-    for i, w in enumerate((1.7, 1.2, .8)):
-        put(brass, x, y, -2.35 - i * .8, (w, w * .8, .84), BRASS)
-    x, y = 8.7, 24.7                                   # a copper pipe down the other pillar, and away behind the barrels
-    for i in range(7):
-        put(pipe, x, y, 11.6 - i * 2.0, (1.15, 1.15, 1.98), COPPER)
-        if i % 2 == 0:
-            put(pipe, x, y, 11.6 - i * 2.0, (1.6, 1.5, .55), COPPER)
-    put(pipe, x + .45, y, -2.1, (1.2, 1.15, 1.7), COPPER, (0, -45, 0))
-    for i in range(3):
-        put(pipe, x + 1.9 + i * 1.9, y, -2.75, (1.88, 1.15, 1.15), COPPER)
-    put(pipe, x + 2.9, y, -2.75, (.55, 1.5, 1.6), COPPER)
-    x, y, k = -9.7, 19.2, .86                          # the anvil on its block, the hammer on it
-    put(wood, x, y, -7.3, (3.4, 2.8, 2.6), WOOD)
-    for dx, z, size in ((0, .35, (2.9, 2.0, .7)), (0, 1.2, (1.7, 1.5, 1.2)), (-.2, 2.3, (4.2, 2.0, 1.2)), (2.3, 2.45, (1.5, 1.5, .85)), (3.3, 2.6, (.9, .9, .5))):
-        put(iron, x + dx * k, y, -6.0 + z * k, tuple(v * k for v in size), IRON)
-    put(iron, x - 1.2, y - .2, -3.0, (1.1, 1.7, 1.0), IRON, (0, 0, 14))
-    put(wood, x + .5, y + .2, -2.95, (2.9, .42, .42), ((130, 74, 60), (226, 150, 100)), (0, 0, 14))
-    for x, y, k in ((11.6, 19, 1), (14.4, 21.6, 1.25), (-14.6, 22.5, 1.1)):      # barrels of rods
-        for i in range(10):
-            t = math.tau * i / 10
-            put(wood, x + 1.25 * k * math.cos(t), y + 1.25 * k * math.sin(t), -8.2 + 1.7 * k, (.86 * k, .5 * k, 3.4 * k), ((104, 52, 56), (196, 116, 84)), (0, 0, math.degrees(t) + 90))
-            for z in (.7, 2.6):
-                put(iron, x + 1.45 * k * math.cos(t), y + 1.45 * k * math.sin(t), -8.2 + z * k, (.98 * k, .26 * k, .34 * k), IRON, (0, 0, math.degrees(t) + 90))
-        for i in range(4):
-            put(brass if i % 2 else iron, x + .5 * k * math.cos(i * 1.7), y + .5 * k * math.sin(i * 1.7), -8.2 + 4.0 * k, (.4 * k, .4 * k, 3.2 * k), BRASS if i % 2 else IRON, (g.uniform(-9, 9), g.uniform(-9, 9), 0))
-    wall.glow, stone.glow, brass.glow, iron.glow, wood.glow, coal.glow, fire.glow, pipe.glow = .14, .16, .24, .16, .18, .2, 1.05, .2
-
-    def gear(n):                                       # n teeth of one size: its pitch radius is n / 2
-        w = P(None, 710 + n, bevel=.24)
-        for i in range(n):
-            for r, size in ((n / 2, (1.38, .9, 1.4)), (n / 2 - 1.25, (math.tau * (n / 2 - 1.25) / n * 1.12, 1.15, 1.5))):
-                t = math.tau * i / n
-                w.h.add(K.at(0, 0, 44) + np.array((r * math.sin(t), 0, r * math.cos(t))), size, (0, math.degrees(t), 0), BRASS)
-        for i in range(3):
-            w.h.add(K.at(0, 0, 44), (n - 3, .7, 1.25), (0, 60 * i, 0), ((150, 78, 40), (232, 164, 84)))
-        w.h.add(K.at(0, 0, 44) - np.array((0, .5, 0)), (2.6, 1.2, 2.6), (0, 0, 0), BRASS)
-        w.h.add(K.at(0, 0, 44) - np.array((0, 1.0, 0)), (1.3, .8, 1.3), (0, 45, 0), IRON)
-        w.glow = .3
-        return [w]
-    lit = [("POINT", (0, 21, -4.4), 1300, (1, .5, .2), 2.2), ("POINT", (0, 15, -2), 420, (1, .56, .28), 3), ("POINT", (0, 32.5, -4.5), 520, (1, .4, .2), 3), ("SUN", K.at(-140, 52, 100), .95, (1, .82, .74), .08), ("SUN", K.at(150, 40, 100), .4, (.86, .72, 1), .1)]
-    return {"sky": [wall, stone, brass, iron, wood, coal, fire, pipe], "gear0": gear(12), "gear1": gear(10)}, lit, (.62, .44, .62), .3
+        def put(x, y, z, size, tone):
+            m.h.add(K.at(az, el, r) + np.array(M @ Vector((x, y, z))) * u, [v * u for v in size], K.turned(M), tone)
+        put(0, 0, -.1, (2.7, 2.7, .8), white)
+        for i in range(5):
+            w = 2.1 - .19 * i
+            put(0, 0, .6 + .64 * i, (w, w, .66), white)
+        put(0, 0, 3.7, (1.66, 1.66, .3), K.GOLD)
+        for w, h, z in ((1.9, .5, 4.08), (1.5, .5, 4.5), (.95, .5, 4.9)):
+            put(0, 0, z, (w, w, h), cap)
+        put(0, 0, 5.3, (.36, .36, .5), K.GOLD)
+        put(0, -1.02, .72, (.72, .3, 1.15), blue)
+        put(0, -.92, 2.3, (.5, .3, .6), blue)
+        put(0, -.95, 3.7, (.42, .9, .42), K.GOLD)
+    s.glow, bank.glow, m.glow = .16, .18, .3
+    sails, middle = P(None, 804, bevel=.2), K.at(0, 0, 44)
+    for i in range(4):
+        t = math.tau * i / 4
+        out, over = np.array((math.sin(t), 0, math.cos(t))), np.array((math.cos(t), 0, -math.sin(t)))
+        turned = (0, math.degrees(t), 0)
+        sails.h.add(middle + out * 4.4, (.7, .7, 8.4), turned, K.GOLD)
+        for j in range(4):                              # its cloth, blue at the tip
+            sails.h.add(middle + out * (2.7 + 1.75 * j) + over * 1.45, (2.3, .5, 1.6), turned, blue if j == 3 else white)
+    sails.h.add(middle - np.array((0, .5, 0)), (2, 1.2, 2), (0, 45, 0), K.GOLD)
+    sails.glow = .34
+    suns = [("SUN", K.at(-32, 48, 100), 1.6, (1, .94, .82), .05), ("SUN", K.at(60, 42, 100), .7, (.94, .95, 1), .1), ("SUN", K.at(176, 30, 100), .75, (.78, .88, 1), .1)]
+    return {"sky": [s, bank, m], "sails": [sails]}, suns, (.6, .76, 1), .44
 
 
 def Gifts():
@@ -613,7 +544,7 @@ def Gifts():
 
 
 # each window's painting: its size, its lens (degrees from top to bottom, degrees up)
-VIEWS = {"Pets": (Pets, 1024, 683, 44, 7), "Index": (Index, 1024, 683, 44, 0), "Road": (Road, 1024, 683, 44, -3.5), "Gifts": (Gifts, 1584, 862, 44, -5), "Forge": (Forge, 1024, 683, 44, 0)}
+VIEWS = {"Pets": (Pets, 1024, 683, 44, 7), "Index": (Index, 1024, 683, 44, 0), "Road": (Road, 1024, 683, 44, -3.5), "Gifts": (Gifts, 1584, 862, 44, -5), "Wind": (Wind, 1024, 683, 44, 3)}
 
 
 def window(which):
@@ -635,6 +566,10 @@ def window(which):
     if which == "Index":                             # WindowScene's LAMP: middle in the painting (across, down, in its width), size
         t = 2 * math.tan(math.radians(look[0] / 2)) * w / h
         print("LAMPS", [(round(.5 + x / y / t, 4), round(h / w / 2 - z / y / t, 4), round(3.4 * q / y, 3)) for x, y, z, q in lamps()])
+    if which == "Wind":                              # WindowScene's MILL: the middle of their sails, and the sails' width for one of the picture's "sails"
+        t, up = 2 * math.tan(math.radians(look[0] / 2)) * w / h, K.Matrix.Rotation(math.radians(-look[1]), 3, "X")
+        at = [up @ Vector(K.at(az, el, r) + np.array(K.frame(az, 0) @ Vector(HUB)) * u) for az, el, r, u in MILLS]
+        print("MILLS", [(round(.5 + p.x / p.y / t, 4), round(h / w / 2 - p.z / p.y / t, 4), round(44 * 4.9 * u / 17.2 / p.y, 3)) for p, (_, _, _, u) in zip(at, MILLS)])
 
 
 os.makedirs(OUT, exist_ok=True)

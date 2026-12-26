@@ -19,7 +19,7 @@
 -- breath that runs from the shoulder to the hand and from the upper pair to the lower one, small acts now and then while he stands
 -- (ACTS), an answer to setting off, stopping, jumping and landing (MOMENTS), a proud spread when he comes home from a flight or
 -- puts on another pair (PROUD), and light that runs through the lit parts. Only the own wings and the FULL_OTHERS near ones of other
--- players act, flutter and shimmer; Performance Mode has none of these. tools/wing_motion_check.py plays all of it offline.
+-- players (one in Performance Mode) act, flutter and shimmer. tools/wing_motion_check.py plays all of it offline.
 -- Day 10, the beat (STYLE, per wing tier): feather wings push down fast, fold on the way up and glide between sets of
 -- beats; jets trim and kick; crystal shards breathe. It is added AFTER the springs, so the downstroke stays sharp, and it
 -- turns round the line of flight (STROKE), so the tips go up and down whatever the body's lean. State.Beat / M.BeatOf
@@ -31,7 +31,7 @@
 -- vfx_twinkle_fb flipbooks; each Top Outer also sheds a few vfx_feather particles in the glow colour that tumble away
 -- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
 -- Wing Workshop (Flight/WorkshopFx): each wing in range also gets its player's Workshop effects, re-read from their
--- attributes twice a second (none under Reduced Motion / Performance Mode); WingMotion only tells them when the wings fly
+-- attributes twice a second (none under Reduced Motion); WingMotion only tells them when the wings fly
 -- (with the tip effects), flap (a launch, a training flap) and pass a Star Ring. The tier's own effects stay as they are.
 -- Each effect has a quiet sound at its moment (fxSound): Flap Burst a puff, Feather Trail a swish on take-off, Halo Wake a
 -- shimmer tail, Wing Aura and Mythic Plumage as they come on.
@@ -310,7 +310,7 @@ local ringPending = false -- the own Star Ring pickup, for the Workshop's Halo W
 -- They move on top of the joints (blow): each hangs on its arm by a spring in moving air, so the tips bend up on the way down, open
 -- like slats on the way up and whip through at the ends; a wave runs from the shoulder to the tip, the rear edge flutters with the
 -- speed, they fold over each other and spread one after the other, and a ruffle goes through them feather by feather. Only the own
--- wings and those of FULL_OTHERS players (30 times a second); in Performance Mode and Reduced Motion they rest.
+-- wings and those of FULL_OTHERS players (30 times a second); in Reduced Motion they rest.
 -- Near the middle, with the wings straight up, they lift less, so the two sides stay clear of each other.
 -- A bone's Y runs to its tip, X lies in the wing, Z stands on it: a turn by + round X lifts on both sides, round Y and Z it turns
 -- the front edge up and the tip to the front on the right side, on the left the other way.
@@ -1211,8 +1211,8 @@ end
 local MOODS: { [string]: { number } } = { stand = { -0.35, 0, 0 }, run = { 0, 0.55, 0.3 }, fly = { 0.35, 1, 0.7 }, proud = { 1, 0.1, 0 } } -- fan, fly, wind
 local posed: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 -- the feathers of a pair nobody wears (a shop, a film): call it every frame after its pieces have been placed. now: the caller's own
--- seconds, mood: one of MOODS (stand); the tips trail behind however its pieces are turned. Without feathers, in Performance Mode and
--- in Reduced Motion nothing happens
+-- seconds, mood: one of MOODS (stand); the tips trail behind however its pieces are turned. Without feathers and in
+-- Reduced Motion nothing happens
 function M.Pose(model: Model, tier: number, now: number, mood: string?)
 	local P = posed[model]
 	if not P then
@@ -1220,7 +1220,7 @@ function M.Pose(model: Model, tier: number, now: number, mood: string?)
 		posed[model] = P
 	end
 	local root, dt = model.PrimaryPart or model:FindFirstChild("Root", true) :: BasePart?, math.clamp(now - P.at, 0, 0.1)
-	if #P.plumes == 0 or not root or dt < 0.001 or State and (State.Settings.ReducedMotion or State.Settings.LowEffects) then
+	if #P.plumes == 0 or not root or dt < 0.001 or State and State.Settings.ReducedMotion then
 		return
 	end
 	P.at = now
@@ -1263,8 +1263,7 @@ local function step(rawDt: number)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	local still = State ~= nil and State.Settings.ReducedMotion == true
-	local plain = still or (State ~= nil and State.Settings.LowEffects == true) -- Performance Mode: none of the small things
-	local others = 0
+	local others, limit = 0, if State ~= nil and State.Settings.LowEffects == true then 1 else FULL_OTHERS -- (Performance Mode)
 	local burst = burstPending and not still
 	local ringNow = ringPending
 	burstPending, ringPending = false, false
@@ -1312,7 +1311,7 @@ local function step(rawDt: number)
 						cameHome = false
 					end
 				end
-				local full = not plain and (plr == me or (others < FULL_OTHERS and far < FULL_NEAR))
+				local full = not still and (plr == me or (others < limit and far < FULL_NEAR))
 				if full and plr ~= me then
 					others += 1
 				end

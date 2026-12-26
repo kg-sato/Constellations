@@ -1,6 +1,6 @@
 --!strict
 -- EventsConfig (FROZEN CONTRACT, Wave 0): 3-min Reachable Surge, 15-30 min Major Sky Events, Creator Rewards 480s/660s
--- personal boosts, Daily Streak, Island Chests, Rested Bonus, Salute. GDD sections 2 + 6.
+-- personal boosts, Daily Streak, Island Chests, Rested Bonus. GDD sections 2 + 6.
 local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
 local EventsConfig = {}
@@ -204,9 +204,6 @@ EventsConfig.Rested = {
 -- Plot passive income tick: banked into PlotSlots[i].PendingStardust; offline delta capped.
 EventsConfig.PlotTickSeconds = 1
 EventsConfig.PlotOfflineCapSeconds = 0 -- offline earnings come only through the Rested Bonus
-
--- Sky Salute / Wing Clink ([G]): reply within WindowSeconds -> both get BuffSeconds of +LuckAdd luck and +SpeedPct speed.
-EventsConfig.Salute = { WindowSeconds = 2.5, BuffSeconds = 15, LuckAdd = 0.10, SpeedPct = 10, CooldownSeconds = 20, RemoteCooldownSeconds = 12 }
 
 -- Luck a Roblox friend in the same server adds, each, for both (owner, 2026-12-25: "boosts luck 15% each friend"; FriendServer).
 EventsConfig.FriendLuckAdd = 0.15

@@ -54,9 +54,9 @@ SAVE = {"WingPower": 4e8, "WingTier": 3, "EquippedWingTier": 3, "Workshop": {"Wi
 
 READY = """if p:GetAttribute('DataLoaded') == true and p:GetAttribute('ActiveState') == 'Hub' and p:GetAttribute('IntroPending') ~= true and not p.PlayerGui:FindFirstChild('LoadingScreen')
 	and (tonumber(p:GetAttribute('AssignedPlotIndex')) or 0) > 0 then return 'ready' end return 'not yet'"""
-# in front of the own Workshop's pad, facing it (offer_probe's spot)
+# in front of the own Workshop's windmill, facing it (offer_probe's spot)
 SPOT = """local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig) local TR, i = WC.Train, tonumber(p:GetAttribute('AssignedPlotIndex'))
-local rig = workspace.Plots['Plot_' .. i].TrainRig.TrainPad:GetPivot().Position
+local rig = workspace.Plots['Plot_' .. i].TrainRig.TrainMill:GetPivot().Position
 local a = WC.PlotCFrame(i) * CFrame.new(WC.PlotCFrame(i):PointToObjectSpace(rig) + Vector3.new(0, 3.4, -2.4))
 return string.format('SPOT %.2f %.2f %.2f %.2f %.2f %.2f %.2f', a.X, a.Y, a.Z, rig.X, rig.Z, TR.Rig.Z, WC.PlotCFrame(i):PointToObjectSpace(rig).Z)"""
 # in the background: a magenta patch, the film's shots on the client's clock, frame times, draw calls; the patch again 1.2 s after it
@@ -137,7 +137,7 @@ local g = {} for _, d in game:GetService('SoundService'):GetDescendants() do if 
 local on = {} for _, d in p.PlayerGui:GetChildren() do if d:IsA('ScreenGui') and d.Enabled and d.Name ~= 'QAFlash' then table.insert(on, d.Name) end end table.sort(on) o.guis = table.concat(on, ' ')
 local kids = {} for _, d in workspace:GetChildren() do if d:IsA('Folder') or d:IsA('Model') then table.insert(kids, d.Name .. (if d.Name == 'World' or d:IsA('Model') then '' else ':' .. #d:GetChildren())) end end table.sort(kids) o.world = table.concat(kids, ' ')
 local rig, mod, seen = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex')].TrainRig, 0, {}
-for _, d in rig:GetDescendants() do if d:IsA('BasePart') then mod += d.LocalTransparencyModifier if d.Transparency < 1 and d.Parent.Name ~= 'TrainPad' and not table.find(seen, d.Parent.Name) then table.insert(seen, d.Parent.Name) end end end
+for _, d in rig:GetDescendants() do if d:IsA('BasePart') then mod += d.LocalTransparencyModifier if d.Transparency < 1 and d.Parent.Name ~= 'TrainMill' and not table.find(seen, d.Parent.Name) then table.insert(seen, d.Parent.Name) end end end
 o.pen, o.penHidden = table.concat(seen, ' '), mod
 return 'STATE ' .. H:JSONEncode(o)"""
 REDUCED = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"

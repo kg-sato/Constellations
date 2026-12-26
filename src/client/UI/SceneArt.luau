@@ -4,9 +4,6 @@
 -- its middle (across, down) and its width there, in the widths of the section's painting
 local SceneArt: { [string]: { any } } = {
 	block = { "zone_block", 0, 0, 64, 64, 4, 4 },
-	forge_gear0 = { "forge_bits", 0, 0, 260, 260, 1, 1, 0.5, 0.3333, 0.2539 },
-	forge_gear1 = { "forge_bits", 265, 0, 216, 221, 1, 1, 0.5, 0.3333, 0.2109 },
-	hot_feather = { "scene_bits", 651, 5, 84, 257, 1, 1 },
 	index_book = { "index_bits", 0, 312, 178, 118, 2, 1, 0.5, 0.3239, 0.1719 },
 	index_page = { "index_bits", 120, 164, 83, 98, 1, 1, 0.5033, 0.3285, 0.0807 },
 	index_puff = { "index_bits", 0, 0, 344, 159, 1, 1, 0.4993, 0.2695, 0.3359 },
@@ -22,10 +19,11 @@ local SceneArt: { [string]: { any } } = {
 	pets_wild = { "pets_bits", 415, 0, 180, 373, 1, 1, 0.5049, 0.3854, 0.2194 },
 	road_puff = { "road_bits", 0, 0, 251, 191, 1, 1, 0.499, 0.1823, 0.2663 },
 	scene_eye = { "scene_eye", 0, 0, 1024, 1024, 1, 1 },
-	scene_forge = { "scene_forge", 0, 0, 1024, 683, 1, 1 },
 	scene_index = { "scene_index", 0, 0, 1024, 683, 1, 1 },
 	scene_pets = { "scene_pets", 0, 0, 1024, 683, 1, 1 },
 	scene_road = { "scene_road", 0, 0, 1024, 683, 1, 1 },
+	scene_wind = { "scene_wind", 0, 0, 1024, 683, 1, 1 },
+	wind_sails = { "wind_bits", 0, 0, 244, 245, 1, 1, 0.5003, 0.3783, 0.3314 },
 	zone_01_drive = { "zone_sky_01", 334, 738, 351, 74, 1, 1, 0.4967, 0.3617, 0.6445 },
 	zone_01_isle = { "zone_sky_01", 667, 445, 104, 118, 1, 1, 0.2445, 0.1328, 0.1335 },
 	zone_01_l = { "zone_sky_01", 334, 445, 328, 288, 1, 1, 0.1202, 0.2796, 0.4211 },

@@ -34,7 +34,7 @@ local PAYLOAD_KEY = "^[%a_][%w_]*$"
 local MAX_PAYLOAD_KEYS = 16
 local MAX_ARRAY = 32
 local MAX_STRING = 48
-local MAX_PAYLOAD_NUMBER = 1e15 -- UserIds (TriggerSalute Target) exceed 1e9
+local MAX_PAYLOAD_NUMBER = 1e15
 local MAX_TIMING_OFFSET = 1 -- seconds; the timing bar cycle is 1.0 s
 local EPS = 1e-6
 -- Day 18: follows the corridor (2.5 x its length, as 10000 was to 4,050). The literal 10000 dropped every telemetry

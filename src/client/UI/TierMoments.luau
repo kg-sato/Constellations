@@ -8,7 +8,7 @@
 --   TierMoments.Window(body, rarity, species, from)   the Pets window becomes the world of the pet that was just picked, for
 --                            two seconds, out of the picked tile `from` (Legendary and up; `body` = the window's Body)
 --   TierMoments.Word(label, rarity)   a pet's name in a menu moves the same way until the label is gone
--- Reduced Motion and Performance Mode show none of it.
+-- Reduced Motion shows none of it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

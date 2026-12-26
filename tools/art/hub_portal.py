@@ -1,14 +1,16 @@
 """hub_portal (owner, 2026-12-23: "The models for the training still arent the best, try and rework them"): where the training begins, in front of every
-pet pen, in its five looks, and the round upgrade pad beside it. A gate of wind after References/M_Training_Models/concept_start.png: a ring of fat
+pet pen, in its five looks, and the windmill on its base that sells the pen's income. A gate of wind after References/M_Training_Models/concept_start.png: a ring of fat
 marble stones on two steps, a pair of wings on its shoulders, clouds at its foot, and in it a whirl of wind he walks into. The gate of two wings and a
 string of the day before (hub_workshop.py) is in git (28519a4f).
-    blender -b --factory-startup -t 4 -P tools/art/hub_portal.py -- [Workshop|WorkshopQuarter|WorkshopHalfway|WorkshopThreeQuarter|WorkshopMaxed|WorkshopPad]
+    blender -b --factory-startup -t 4 -P tools/art/hub_portal.py -- [Workshop|WorkshopQuarter|WorkshopHalfway|WorkshopThreeQuarter|WorkshopMaxed|WorkshopMill]
         [views] | -- swirl | -- row
 writes assets/models/HubSoft/<Look>.glb, <Look>Film.glb (.json, one picture <Look>.png for both) and WorkshopSwirl.png (swirl);
 `python tools/soft_swap.py Props [Model ...]` installs them, `python tools/build_world.py Plots` puts them into the pens. "views" and "row" render to
 qa/train-art.
 
-In the game's axes, in studs: the origin is the middle of the ring's foot on the lawn, its front (-Z) looks at the plaza. The looks follow the pen owner's
+In the game's axes, in studs: the origin is the middle of the ring's foot on the lawn, its front (-Z) looks at the plaza. The windmill
+(owner, 2026-12-25: it takes the place of the round pad) stands on an arm of the lowest step, at the same place in every look: WorkshopMill = the mill with
+its coin box, Sails (their middle is the axle: PenStations turns them) and Coin (stands half in its slot). The looks follow the pen owner's
 levels (WorldConfig.Train.Stages): Workshop = marble, blue feathers; WorkshopQuarter = three golden clasps, deeper blue; WorkshopHalfway = golden clasps all
 round, greater wings; WorkshopThreeQuarter = a golden rim, four wings; WorkshopMaxed = a golden ring with a gem, violet feathers, blocks that float. <Look> = the main mesh, Glow (a thin light round the opening) and Swirl (the wind, which
 TrainingClient turns). <Look>Film = the same in the pieces of the upgrade films (Cine/WorkshopFilm): what stands still (the steps), Stone1.. (the ring, by
@@ -24,7 +26,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import softkit as K  # noqa: E402
-from softkit import GREAT, Model, hoop, lathe, loft, plate, rbox, rounded, turn, wing  # noqa: E402
+from softkit import GREAT, Model, ball, hoop, lathe, loft, plate, rbox, rounded, turn, wing  # noqa: E402
 from wind_set import heap  # noqa: E402
 
 OUT = os.path.join(K.ROOT, "assets", "models", "HubSoft")
@@ -39,21 +41,22 @@ K.PAINT["iris"] = {**K.PAINT["violet"], "foot": (82, 96, 238), "head": (142, 158
 
 # c = the height of the ring's middle, inner and outer = its radii, deep = its depth; wing = (where on the ring, degrees from its top; height; lean);
 # glow = the light round the opening and of the string in the films (Neon comes out far brighter than its colour: sky blue, gold, pink); steps = (half as
-# wide, top, front, back); heap = (x, y, z, size) of the clouds on the right, the left ones mirror them; pad = where the upgrade pad lies (WorldConfig)
+# wide, top, front, back); heap = (x, y, z, size) of the clouds on the right, the left ones mirror them
+MILL = (-6.8, -1.8)                                                 # where the windmill stands, x and z (WorldConfig.Train.Mill)
 LOOKS = {
-    "Workshop": dict(c=4.7, inner=2.9, outer=3.95, deep=1.7, wing=(60, 4.8, -24), great="sky", glow=(80, 126, 142), pad=5.6,
+    "Workshop": dict(c=4.7, inner=2.9, outer=3.95, deep=1.7, wing=(60, 4.8, -24), great="sky", glow=(80, 126, 142),
                      steps=((2.75, .44, -3.15, 1.3), (2.2, .86, -2.2, 1.1)),
                      heap=((2.95, .85, -1.15, 1.85), (3.95, .8, .5, 1.95), (3.4, 2.15, .0, 1.7), (4.6, .5, 1.3, 1.2), (2.7, .75, 1.4, 1.7), (3.8, 1.95, 1.0, 1.2))),
-    "WorkshopQuarter": dict(c=5.05, inner=3.12, outer=4.2, deep=1.8, wing=(58.5, 5.15, -24), great="azure", glow=(92, 128, 142), pad=5.95,
+    "WorkshopQuarter": dict(c=5.05, inner=3.12, outer=4.2, deep=1.8, wing=(58.5, 5.15, -24), great="azure", glow=(92, 128, 142),
                             steps=((2.88, .48, -3.25, 1.38), (2.3, .96, -2.28, 1.18)),
                             heap=((3.05, .92, -1.2, 1.95), (4.18, .88, .55, 2.05), (3.58, 2.38, .0, 1.8), (4.9, .55, 1.4, 1.25), (2.85, .82, 1.5, 1.8), (4.05, 2.18, 1.0, 1.3))),
-    "WorkshopHalfway": dict(c=5.4, inner=3.35, outer=4.45, deep=1.9, wing=(57, 5.4, -24), great="sky", glow=(142, 126, 84), pad=6.3,
+    "WorkshopHalfway": dict(c=5.4, inner=3.35, outer=4.45, deep=1.9, wing=(57, 5.4, -24), great="sky", glow=(142, 126, 84),
                             steps=((3.0, .52, -3.35, 1.45), (2.4, 1.06, -2.35, 1.25)),
                             heap=((3.15, 1.0, -1.25, 2.05), (4.4, .95, .6, 2.2), (3.75, 2.6, .0, 1.9), (5.2, .6, 1.5, 1.3), (3.0, .9, 1.6, 1.9), (4.3, 2.4, 1.0, 1.4), (4.95, 2.1, .1, 1.15))),
-    "WorkshopThreeQuarter": dict(c=5.85, inner=3.58, outer=4.72, deep=2.0, wing=(55.5, 5.75, -23), great="iris", glow=(142, 112, 100), pad=6.75, low=(106, 2.8, 14),
+    "WorkshopThreeQuarter": dict(c=5.85, inner=3.58, outer=4.72, deep=2.0, wing=(55.5, 5.75, -23), great="iris", glow=(142, 112, 100), low=(106, 2.8, 14),
                                  steps=((3.28, .5, -3.32, 1.52), (2.65, 1.0, -2.45, 1.35)),
                                  heap=((3.48, 1.05, -1.3, 2.15), (4.7, 1.0, .6, 2.3), (4.0, 2.8, .0, 2.0), (5.6, .65, 1.55, 1.4), (3.15, .95, 1.65, 2.0), (4.62, 2.55, 1.05, 1.5), (5.32, 2.3, .2, 1.2))),
-    "WorkshopMaxed": dict(c=6.3, inner=3.8, outer=5.05, deep=2.1, wing=(54, 6.0, -22), great="violet", glow=(142, 96, 134), pad=7.2, low=(107, 3.0, 14),
+    "WorkshopMaxed": dict(c=6.3, inner=3.8, outer=5.05, deep=2.1, wing=(54, 6.0, -22), great="violet", glow=(142, 96, 134), low=(107, 3.0, 14),
                           steps=((3.55, .48, -3.3, 1.6), (2.95, .94, -2.65, 1.45), (2.4, 1.4, -1.9, 1.3)),
                           heap=((3.8, 1.1, -1.4, 2.3), (5.0, 1.05, .6, 2.4), (4.25, 3.0, .0, 2.1), (6.0, .7, 1.6, 1.5), (3.3, 1.0, 1.7, 2.1), (4.95, 2.7, 1.1, 1.6), (5.7, 2.5, .3, 1.3),
                                 (6.95, 2.9, .95, .9), (1.95, 14.0, .2, .8), (3.0, 15.3, -.2, .5))),
@@ -100,6 +103,10 @@ def look(name):
         if gold or rim:                                             # golden corners
             for s in (1, -1):
                 m.add(rbox((.42, tall + .1, back - front + .14), .12, 2), "gold", (s * (half - .16), top - tall / 2 + .05, (front + back) / 2))
+    x0, x1 = MILL[0], .5 - L["steps"][0][0]                         # the arm to the windmill: from under its foot into the lowest step
+    m.add(rbox((x1 - x0, .8, 1.5), .13, 2), "stone", ((x0 + x1) / 2, -.06, MILL[1]))
+    if gold or rim:
+        m.add(rbox((x1 - x0 - .1, .7, 1.8), .1, 2), "gold", ((x0 + x1) / 2, -.13, MILL[1]))
     # the ring
     ends = {"Workshop": [45 * i for i in range(9)], "WorkshopQuarter": [0, 40, 78, 118, 155, 205, 242, 282, 320, 360], "WorkshopHalfway": [0, 52, 97, 150, 210, 263, 308, 360],
             "WorkshopThreeQuarter": [0, 48, 94, 148, 212, 266, 312, 360], "WorkshopMaxed": [0, 45, 92, 146, 214, 268, 315, 360]}[name]
@@ -231,15 +238,48 @@ def swirl(png, size=512):
     print("PICTURE %s %d px, 100 %% of it used" % (os.path.basename(png), size))
 
 
-def WorkshopPad():
-    """the round upgrade pad: a marble plate and on it a golden coin as they fly in the valley"""
-    m = Model("WorkshopPad")
-    m.add(lathe([(0, 0), (1.44, 0), (1.487, .06), (1.487, .17), (1.42, .25), (1.3, .27), (0, .27)], 36), "stone")
-    flat = turn(-90, 180, 0)                                        # its face up, its top to the pen
-    m.add(hoop([(1.24, -.1), (1.24, .13), (1.17, .2), (1.03, .2), (.96, .12), (.96, -.1)], 36, 40), "gold2", (0, .3, 0), flat, up=(0, 0, -1))
-    m.add(lathe([(0, -.1), (1.02, -.1), (1.02, .06), (0, .06)], 36, 40).at(rot=(90, 0, 0)), "amber", (0, .3, 0), flat, up=(0, 0, -1), tone=((226, 140, 16), (250, 184, 40)))
-    H = 1.22
-    m.group(wing(H, ("gold2",), "gold2", "gold2", (5, 0), wide=1.16, tilt=4, edge=.04, thick=(.36 / H, 0, .46 / H), lean=-22, fine=3), (.42, .3, -.48), flat, up=(0, 0, 1))
+AWAY = {"Sails": (7, 1, 0), "Coin": (-5, 1, 0)}                     # what moves is lit beside the mill, so that it leaves no still shade on it
+
+
+def dollar(m, h, paint, at, part=""):
+    """a raised $ of the height h, read from the front"""
+    up = [(.24 * math.cos(t), .19 + .19 * math.sin(t)) for t in np.radians((25, 60, 90, 130, 180, 230))]
+    line = up + [(0, 0)] + [(-x, -y) for x, y in up[::-1]]
+    m.add(K.tube([(-x * h, y * h, 0) for x, y in line], .075 * h, 8), paint, at, part=part)
+    m.add(rbox((.12 * h, h, .13 * h), .04 * h), paint, at, part=part)
+
+
+def WorkshopMill():
+    """the windmill: a golden tower with a blue cap on a marble foot, four feathers for sails, and before it a box with a coin in its slot"""
+    m = Model("WorkshopMill", loose=True)
+    m.add(rbox((2.1, .9, 2.75), .16, 2), "stone", (0, -.02, -.135))
+    y, z = 3.6, .3                                                  # the axle's height, the tower's middle
+    m.add(lathe([(0, .3), (.78, .3), (.82, .38), (.82, .56), (.76, .66), (.7, .7), (.5, y - .45), (0, y - .45)], 24, 40), "gold", (0, 0, z))
+    m.add(lathe([(0, y - .62), (.58, y - .62), (.66, y - .54), (.66, y - .42), (.58, y - .34), (0, y - .34)], 24, 40), "gold2", (0, 0, z))
+    m.add(lathe([(0, y - .4), (.6, y - .4), (.62, y - .3), (.6, y + .1), (.47, y + .42), (.22, y + .62), (0, y + .66)], 24, 60), "azure", (0, 0, z))
+    m.add(ball((.3, .3, .3), 10, 6), "gold2", (0, y + .74, z))
+    m.add(lathe([(0, 0), (.15, 0), (.15, .75), (0, .75)], 12, 40), "gold2", (0, y, z - .4), (-90, 0, 0))         # the axle
+    # the box, with a golden rim round its dark slot
+    bz = -1.04
+    m.add(rbox((1.44, 1.3, .9), .12, 2), "gold2", (0, 1.05, bz))
+    m.add(rbox((1.1, .9, .1), .045), "azure", (0, 1.02, bz - .45))
+    dollar(m, .7, "gold2", (0, 1.02, bz - .5))
+    m.add(rbox((1.2, .2, .3), .04), "ink", (0, 1.66, bz))
+    for s in (1, -1):
+        m.add(rbox((1.4, .2, .16), .06), "gold", (0, 1.73, bz + s * .22))
+        m.add(rbox((.15, .2, .5), .06), "gold", (s * .63, 1.73, bz))
+    # the sails: white and blue feathers on golden spars
+    hub = np.array((0, y, z - .98)) + AWAY["Sails"]
+    for i in range(4):
+        T = turn(0, 0, 90 * i + 20)
+        f = plate(K.blade(0, .3, 0, 1.5, .84, .04, tip=.6, root=.62, n=4), .13, .055, 2).at(rot=(0, 16, 0))
+        m.add(f, "down" if i % 2 else "sky", hub, T, part="Sails", up=T @ (0, 1, 0))
+        m.add(rbox((.13, 1.16, .13), .05), "gold", hub + T @ np.array((0, .6, -.1)), T, part="Sails", up=T @ (0, 1, 0))
+    m.add(lathe([(0, -.13), (.24, -.13), (.27, -.06), (.27, .06), (.2, .16), (0, .2)], 14, 40), "gold2", hub, (-90, 0, 0), part="Sails")
+    # the coin
+    at = np.array((0, 2.02, bz)) + AWAY["Coin"]
+    m.add(lathe([(0, -.07), (.42, -.07), (.47, -.035), (.47, .035), (.42, .07), (0, .07)], 28, 40), "gold2", at, (90, 0, 0), part="Coin", up=(0, 0, 1))
+    dollar(m, .56, "amber", at - (0, 0, .07), "Coin")
     return m
 
 
@@ -247,16 +287,15 @@ BAKE = dict(faint=.9, way=[(.4, -1, .72), (.4, -1, -.62)], soft=34.0, below=.62,
 
 
 def check(name, ob):
-    """how far from the middle of its upgrade pad (1.487 round, 1.8 in front) it stays, and how wide it is"""
-    L = LOOKS[name]
+    """how far from the windmill's middle it stays (its sails are 1.5 long; measured on the other side, which has no arm), and how wide it is"""
     v = K.rbx([tuple(q.co) for q in ob.data.vertices])
-    low = v[v[:, 1] < 6.2]
-    near = float(np.hypot(np.abs(low[:, 0]) - L["pad"], low[:, 2] + 1.8).min())
-    print("CHECK %-16s %.2f from the pad's middle (1.487 at least), x to %.2f under 6.2 and %.2f over it, z %.2f .. %.2f, y to %.2f%s" % (
-        name, near, np.abs(low[:, 0]).max(), np.abs(v[:, 0]).max(), v[:, 2].min(), v[:, 2].max(), v[:, 1].max(), "" if near > 1.487 and v[:, 2].min() > -3.45 else "  FAULT"))
+    low = v[(v[:, 1] < 5) & (v[:, 0] > 0)]
+    near = float(np.hypot(low[:, 0] + MILL[0], low[:, 2] - MILL[1]).min())
+    print("CHECK %-16s %.2f from the windmill's middle (1.52 at least), x to %.2f, z %.2f .. %.2f, y to %.2f%s" % (
+        name, near, np.abs(v[:, 0]).max(), v[:, 2].min(), v[:, 2].max(), v[:, 1].max(), "" if near > 1.52 and v[:, 2].min() > -3.45 else "  FAULT"))
 
 
-def stand(name, x=0.0, man=True):
+def stand(name, x=0.0, z=0.0):
     """the exported look on a lawn with the size of a player beside it, for the previews"""
     bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, name + ".glb"))
     for o in [o for o in bpy.context.selected_objects if o.type == "MESH"]:
@@ -271,7 +310,9 @@ def stand(name, x=0.0, man=True):
             else:
                 g = [min(1, q / 142 * 1.0) for q in LOOKS[name]["glow"]]
                 b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (*[q ** 2.2 for q in g], 1), 1.6
-        o.matrix_world.translation = o.matrix_world.translation + K.Vector(K.B @ np.array((x, 0, 0.0)))
+        o.matrix_world.translation = o.matrix_world.translation + K.Vector(K.B @ np.array((x, 0, z)))
+    if name in LOOKS:
+        stand("WorkshopMill", x + MILL[0], MILL[1])
 
 
 def lawn(xs):
@@ -295,7 +336,7 @@ def row():
     K.scene()
     for i, n in enumerate(LOOKS):
         stand(n, -36 + 18 * i)
-    lawn([-36 + 18 * i - 8 for i in range(5)])
+    lawn([-36 + 18 * i + 8 for i in range(5)])
     K.studio(front=-1, sky=(.55, .74, .98), sun=1.3)
     K.shoot(os.path.join(QA, "portal_row.jpg"), (0, 9, -100), (0, 7, 0), 16, (2000, 600))
     K.shoot(os.path.join(QA, "portal_row2.jpg"), (-58, 16, -80), (0, 6.6, 0), 24, (2000, 900))
@@ -311,17 +352,20 @@ def main():
     if "row" in args:
         row()
         return
-    for n in [a for a in args if a in LOOKS or a == "WorkshopPad"] or [*LOOKS, "WorkshopPad"]:
+    for n in [a for a in args if a in LOOKS or a == "WorkshopMill"] or ["WorkshopMill", *LOOKS]:
         K.scene()
-        m = WorkshopPad() if n == "WorkshopPad" else look(n)
-        ob = m.objects()
+        m = WorkshopMill() if n == "WorkshopMill" else look(n)
+        ob = m.objects(margin=.003)
         png = os.path.join(OUT, n + ".png")
-        ground = Model("ground").add(rbox((60, 1, 60), .1), "grass", (0, -.5 if n in LOOKS else -.52, 0)).objects(uv=False)
+        ground = Model("ground").add(rbox((60, 1, 60), .1), "grass", (0, -.5, 0)).objects(uv=False)
         K.bake(m, png, beside=[ground], **BAKE)
         v = K.rbx([tuple(q.co) for q in ob.data.vertices])
         print("MADE %-16s %5d tris  %s .. %s" % (n, len(ob.data.polygons), np.round(v.min(0), 2), np.round(v.max(0), 2)))
-        if n == "WorkshopPad":
-            K.export(os.path.join(OUT, n), [(n, o, {"kind": "paint", "shadow": True}) for _, o in K.split(m)])
+        if n == "WorkshopMill":
+            rows = K.split(m, n)
+            for p, o in rows:
+                o.data.transform(K.Matrix.Translation(K.B @ -np.array(AWAY.get(p, (0, 0, 0)), float)))
+            K.export(os.path.join(OUT, n), [(n + p, o, {"kind": "paint", "shadow": True}) for p, o in rows])
         else:
             L = LOOKS[n]
             check(n, ob)
@@ -340,13 +384,18 @@ def main():
         if "views" in args and n in LOOKS:
             K.scene()
             stand(n)
-            lawn([-6.5])
+            lawn([6.8])
             K.studio(front=-1, sky=(.55, .74, .98), sun=1.3)
             h = LOOKS[n]["c"] * 1.45
             for i, (eye, at, fov) in enumerate((((0, h, -34), (0, h, 0), 34), ((-15, 9, -19), (0, h * .9, 0), 40), ((20, 8, 3), (0, h, 0), 44), ((7, 7, 24), (0, h, 0), 38))):
                 K.shoot(os.path.join(QA, f"{n}_{i}.jpg"), eye, at, fov, (720, 800))
         elif "views" in args:
-            K.views(m, png, QA, sides=((0, 1, -.6), (0, 1, -.02), (.3, .25, -1), (0, .5, 1)), front=-1)
+            K.scene()
+            stand(n)
+            lawn([])
+            K.studio(front=-1, sky=(.55, .74, .98), sun=1.3)
+            for i, (eye, fov) in enumerate((((0, 3.4, -13), 30), ((-7, 5.5, -9), 32), ((9, 3, 3), 32), ((3, 4, 11), 32))):
+                K.shoot(os.path.join(QA, f"{n}_{i}.jpg"), eye, (0, 2.3, 0), fov, (720, 800))
 
 
 if __name__ == "__main__":

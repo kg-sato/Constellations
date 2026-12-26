@@ -101,9 +101,6 @@ Remotes.Get("WorldEventUpdate").OnClientEvent:Connect(function(state: any)
 	ClientState.WorldEvent = state -- the one a joining player gets comes before the modules listen: they read it when they start
 	S.WorldEvent:Fire(state)
 end)
-Remotes.Get("PlayerSaluted").OnClientEvent:Connect(function(source: Player, boosted: boolean)
-	S.Saluted:Fire(source, boosted)
-end)
 
 local ctx = { State = ClientState, Remotes = Remotes, PerfStats = PerfStats, Modules = {} :: { [string]: any } }
 function ctx.Get(name: string): any

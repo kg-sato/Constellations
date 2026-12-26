@@ -137,8 +137,8 @@ Owner on the canvas (hub v4 overview): "Remove the small grey path to the launch
   pen); models `tools/art/hub_pens.py`, placed by `Hub.luau`. They do not collide: an invisible guard on both sides of every
   garden keeps players out of it (before, one could jump a pen's side fence into the wedge). One that is not in
   `Assets.Props` is left out, with its guards.
-- "Have the pen upgrade alongside your wing teleporter / trainer": the round pad beside a training gate sells the next level of
-  Pen Income, and the fence grows with it (`WorldConfig.PenLooks`; every look has the same size and openings, so nothing here moves).
+- "Have the pen upgrade alongside your wing teleporter / trainer": the round pad beside a training gate (since
+  2026-12-25 a windmill on the gate's own base, `WorldConfig.Train.Mill`) sells the next level of Pen Income, and the fence grows with it (`WorldConfig.PenLooks`; every look has the same size and openings, so nothing here moves).
 - The plan `qa/hub_blueprint.png` shows the gardens and the wall; all 7 checks pass.
 
 ## 4f. 2026-12-25: more detail around the plaza

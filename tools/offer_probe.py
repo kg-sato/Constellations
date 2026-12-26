@@ -3,14 +3,14 @@ cards (UI/OfferCard), the TeleportTo action and the Workshop in front of the own
 qa/canvas/9-training/v4-workshop-simple; WorldConfig.Train). Every position comes from WorldConfig in the running game.
   python tools/offer_probe.py          the wing offer and its TELEPORT (a real click) to the shop, a fast second call and a
                                        bad station refused, the TRAIN offer (its tile shows the own Workshop's shown look
-                                       and pad only) and its TELEPORT (a real click) into the own ring with training on;
-                                       the prompt over the Workshop's pad (owner only, off while training),
+                                       and windmill only) and its TELEPORT (a real click) into the own ring with training on;
+                                       the prompt at the Workshop's windmill (owner only, off while training),
                                        training refused away from the own ring, auto-stop, stepping into the ring starts it
-                                       and the wind takes him into the tunnel; E (a real key press) at the pad buys a level of
+                                       and the wind takes him into the tunnel; E (a real key press) at the windmill buys a level of
                                        Pen Income;
                                        36 levels bought from the server (tier 12 from the TestWing seam; tunnel_shots.py
-                                       presses the cards that sell them) grow the own Workshop through its five looks, the pad
-                                       and the prompt moving with it, and at each look the wind holds the trainee over its
+                                       presses the cards that sell them) grow the own Workshop through its five looks, the
+                                       windmill staying where it is, and at each look the wind holds the trainee over its
                                        posts (workshop_e2e.py duo looks at body and wings from another client); BUY away from
                                        the shop teleports and buys
   python tools/offer_probe.py shots    plus the own Workshop at each look on PC 16:9 and phone 20:9 ->
@@ -30,21 +30,16 @@ WC = "local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig
 POS = "local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') return r and string.format('%.2f,%.2f', r.Position.X, r.Position.Z) or '?'"
 CARD = (LP + "local g = p.PlayerGui.HUD:FindFirstChild('OfferCard') return g and g.Visible and (g.Body.Title.Text .. ' | ' .. g.Body.Line.Text) or 'hidden'")
 # where things are, from WorldConfig: the own plot, its spot, ring and training camera, another plot's spot, the shop's
-# teleport point, a park point on the spawn (no ring, no shop near) and each look's pad
+# teleport point, a park point on the spawn (no ring, no shop near), the windmill, its prompt and a place before it
 INFO = LP + WC + """
 local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0
 if not WC.Plots[i] then return 'INFO {}' end
 local j = i % #WC.Plots + 1
 local s, o = WC.TrainSpot(i).Position, WC.TrainSpot(j).Position
 local shop = WC.StationCFrame('WingShop') * Vector3.new(0, 3, -9)
-local pads = {}
-for k, st in TR.Stages do
-	local a = WC.PlotCFrame(i) * Vector3.new(TR.Rig.X - st.Pad, WC.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
-	pads[k] = { a.X, a.Z }
-end
-local front = WC.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WC.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront - 2.2)
+local mill, prompt, front = WC.PlotCFrame(i) * TR.Mill, WC.PlotCFrame(i) * TR.Upgrade, WC.PlotCFrame(i) * (TR.Upgrade - Vector3.new(0, 0, 2.2))
 return 'INFO ' .. game:GetService('HttpService'):JSONEncode({ plot = i, other = j, spot = { s.X, s.Y, s.Z }, ring = TR.Ring,
-	ospot = { o.X, o.Z }, shop = { shop.X, shop.Z }, park = { WC.Hub.Spawn.X, WC.Hub.Spawn.Z }, pads = pads, front = { front.X, front.Z } })
+	ospot = { o.X, o.Z }, shop = { shop.X, shop.Z }, park = { WC.Hub.Spawn.X, WC.Hub.Spawn.Z }, mill = { mill.X, mill.Z }, prompt = { prompt.X, prompt.Z }, front = { front.X, front.Z } })
 """
 # the Upgrade prompts: the own plot's and the other plot's (Enabled), whether TrainRoot has one, and where the own one is
 PROMPTS = """
@@ -53,21 +48,21 @@ local function e(i) local m = f:FindFirstChild('Plot_' .. i) local x = m and m:F
 local own = f:FindFirstChild('Plot___I__') and f['Plot___I__']:FindFirstChild('TrainPrompt')
 return e(__I__) .. ' ' .. e(__J__) .. ' ' .. tostring(f['Plot___I__'].TrainRoot:FindFirstChild('Prompt') ~= nil) .. ' ' .. (own and string.format('%.2f,%.2f', own.Position.X, own.Position.Z) or '?')
 """
-# the own Workshop: the shown look(s), the pad's place, the prompt's place, and the TRAIN tile's parts when it shows
+# the own Workshop: the shown look(s), the windmill's place, the prompt's place, and the TRAIN tile's parts when it shows
 LOOK = LP + """
 local rig = workspace.Plots['Plot___I__'].TrainRig
 local shown = {}
 for _, m in rig:GetChildren() do
-	if m:IsA('Model') and m.Name ~= 'TrainPad' then
+	if m:IsA('Model') and m.Name ~= 'TrainMill' then
 		local vis = 0
 		for _, d in m:GetDescendants() do if d:IsA('BasePart') and d.Transparency < 1 then vis += 1 end end
 		if vis > 0 then table.insert(shown, m.Name .. ':' .. vis) end
 	end
 end
-local pad, pr = rig.TrainPad:GetPivot().Position, workspace.Plots['Plot___I__'].TrainPrompt.Position
+local mill, pr = rig.TrainMill:GetPivot().Position, workspace.Plots['Plot___I__'].TrainPrompt.Position
 table.sort(shown)
 return 'LOOK ' .. game:GetService('HttpService'):JSONEncode({ ws = p:GetAttribute('Workshop'), tier = p:GetAttribute('EquippedWingTier'), shown = shown,
-	pad = { pad.X, pad.Z }, prompt = { pr.X, pr.Z } })
+	mill = { mill.X, mill.Z }, prompt = { pr.X, pr.Z } })
 """
 TILE = LP + """
 local g = p.PlayerGui.HUD:FindFirstChild('OfferCard')
@@ -86,9 +81,9 @@ return 'TILE ' .. table.concat(all, ' ')
 
 
 def tile_is(look):
-    """the TRAIN tile draws this look and its pad and nothing else, and so does the copy behind it that inks its outline
+    """the TRAIN tile draws this look and its windmill and nothing else, and so does the copy behind it that inks its outline
     (Kit.popOut); the wing offer's viewport is off"""
-    parts = ",".join(sorted([look, look + "Glow", look + "Swirl", "WorkshopPad"]))
+    parts = ",".join(sorted([look, look + "Glow", look + "Swirl", "WorkshopMill", "WorkshopMillCoin", "WorkshopMillSails"]))
     got = out(TILE)
     return got.endswith(f"TILE Station={parts} StationInk={parts}"), got[-160:]
 
@@ -182,11 +177,10 @@ def look_of(info):
     return grab("LOOK", out(LOOK.replace("__I__", str(info["plot"]))))
 
 
-def grow(info, stage, look):
+def grow(info, look):
     lk = look_of(info)
-    pad = info["pads"][stage - 1]
-    check(f"the own Workshop shows {look} only, the pad and the prompt beside it ({lk.get('ws')}, tier {lk.get('tier')})",
-          lk.get("shown") in ([f"{look}:3"], [f"{look}:2"]) and flat(lk.get("pad", [1e9, 1e9]), pad) < 0.05 and flat(lk.get("prompt", [1e9, 1e9]), pad) < 0.05,
+    check(f"the own Workshop shows {look} only, the windmill and its prompt in their place ({lk.get('ws')}, tier {lk.get('tier')})",
+          lk.get("shown") in ([f"{look}:3"], [f"{look}:2"]) and flat(lk.get("mill", [1e9, 1e9]), info["mill"]) < 0.05 and flat(lk.get("prompt", [1e9, 1e9]), info["prompt"]) < 0.05,
           json.dumps(lk))
 
 
@@ -273,7 +267,7 @@ try:
     time.sleep(1)
     c = out(CARD)
     check("train offer", bool(re.search(r"Train Your Wings! \| \+[\d.]+ Power/s$", c)), c[-80:])
-    check("the TRAIN tile shows the own Workshop's first look and its pad, no hidden look", *tile_is("Workshop"))
+    check("the TRAIN tile shows the own Workshop's first look and its windmill, no hidden look", *tile_is("Workshop"))
     hit = click("HUD.OfferCard.Body.Teleport")
     attr("QAOffer", "nil")
     time.sleep(2)
@@ -281,15 +275,15 @@ try:
     check("a real click on the TRAIN card's TELEPORT starts training in the own ring", t.endswith("true") and flat(at(out(LP + POS)), SPOT) < info["ring"],
           f"{t[-8:]} at {out(LP + POS)[-20:]} | {hit[-160:]}")
     pr = prompts()
-    check("own pad prompt off while training, plot 2's off, no Train prompt", " ".join(pr.split()[-4:-1]) == "false false false", pr[-60:])
-    # auto-stop out on the spawn, then the own prompt comes back over the pad
+    check("own windmill's prompt off while training, plot 2's off, no Train prompt", " ".join(pr.split()[-4:-1]) == "false false false", pr[-60:])
+    # auto-stop out on the spawn, then the own prompt comes back at the windmill
     park(*PARK)
     time.sleep(2.5)
     t = out(LP + "return tostring(p:GetAttribute('Training'))")
     check("training stops away from the ring", t.endswith("false"), t[-20:])
     pr = prompts()
-    check("own pad prompt on over the first look's pad, the other plot's off", " ".join(pr.split()[-4:-1]) == "true false false"
-          and flat(at(pr.split()[-1]), info["pads"][0]) < 0.05, pr[-60:])
+    check("own windmill's prompt on, the other plot's off", " ".join(pr.split()[-4:-1]) == "true false false"
+          and flat(at(pr.split()[-1]), info["prompt"]) < 0.05, pr[-60:])
     for label, x, z in (("away from every ring", *PARK), ("in another plot's ring", *info["ospot"])):
         park(x, z)
         time.sleep(0.5)
@@ -302,15 +296,15 @@ try:
     t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.0f', workspace.CurrentCamera.CFrame.Position.X) .. ' ' .. tostring(workspace:FindFirstChild('WindTunnel') ~= nil)")
     check("stepping into the ring starts training, and the wind takes him into the tunnel far from the map", t.startswith("true") and t.endswith("true") and abs(float(t.split()[1])) > 9000, t[-30:])
     leave()
-    # E at the pad: a real key press, 2.2 studs in front of the pad, facing it
-    park(*info["front"], face=info["pads"][0])
+    # E at the windmill: a real key press, 2.2 studs in front of its coin box, facing it
+    park(*info["front"], face=info["mill"])
     time.sleep(1.2)
     pen = lambda: int(float(out(LP + f"return tostring(workspace.Plots.Plot_{I}:GetAttribute('PenLevel'))").splitlines()[-1]))  # noqa: E731
     was = pen()
     studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}]})
     time.sleep(2)
     now = pen()
-    check("a real E at the pad buys one level of Pen Income", now == was + 1, f"{was} to {now}")
+    check("a real E at the windmill buys one level of Pen Income", now == was + 1, f"{was} to {now}")
     park(*PARK)
     attr("QAOpenScreen", "'Wings'")
     time.sleep(1.5)
@@ -323,23 +317,23 @@ try:
     time.sleep(1)
     stage_shots("Workshop")  # the first look with a beginner's wings (tier 3)
     # the Workshop grows with its levels: tier 12 (cap 12) and Wing Power from the seam
-    out("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server")
+    out("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:4000000000') return 1", "Server")
     time.sleep(3)
-    grow(info, 1, "Workshop")
+    grow(info, "Workshop")
     buy_to((12, 5, 0))  # Wing Size first: every look gets the largest wings it can have
-    grow(info, 2, "WorkshopQuarter")
+    grow(info, "WorkshopQuarter")
     stage_shots("WorkshopQuarter")
     buy_to((12, 6, 0))
-    grow(info, 3, "WorkshopHalfway")
+    grow(info, "WorkshopHalfway")
     stage_shots("WorkshopHalfway")
-    for want, k, look in (((12, 12, 3), 4, "WorkshopThreeQuarter"), ((12, 12, 12), 5, "WorkshopMaxed")):
+    for want, look in (((12, 12, 3), "WorkshopThreeQuarter"), ((12, 12, 12), "WorkshopMaxed")):
         buy_to(want)
-        grow(info, k, look)
+        grow(info, look)
         stage_shots(look)
     attr("QAOffer", "nil")
     attr("QAOffer", "'Train'")
     time.sleep(1)
-    check("the TRAIN tile follows: Maxed and its pad", *tile_is("WorkshopMaxed"))
+    check("the TRAIN tile follows: Maxed and its windmill", *tile_is("WorkshopMaxed"))
     attr("QAOffer", "nil")
     if "shots" in sys.argv:
         park(*PARK)

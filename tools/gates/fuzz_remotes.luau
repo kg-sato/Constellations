@@ -76,7 +76,7 @@ for _, a in BAD do
 	task.wait()
 end
 local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
-	"CollectAll", "ClaimDaily", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
+	"CollectAll", "ClaimDaily", "ToggleAutoDelete", "ClaimRestedBonus",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
 	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx",
 	"FrostGift", "FrostBuy", "FrostTrail", "FrostSeen" }

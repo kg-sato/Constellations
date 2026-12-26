@@ -3,16 +3,16 @@
   {
    "name": "WorkshopQuarter",
    "centre": [
-    0.0,
+    -0.0576,
     6.2759,
     -0.3873
    ],
    "size": [
-    13.3696,
+    13.4848,
     13.6518,
     5.7254
    ],
-   "tris": 7383,
+   "tris": 7553,
    "kind": "paint",
    "shadow": true
   },

@@ -13,9 +13,7 @@
 -- sidebar + currency block is centred in the band TOUCH_BAND of the safe-area height on the left edge.
 -- DynamicHUDController fades the chrome groups (HUDController.GetChrome) during flight.
 -- Wave 3: tutorial coach pill (SetCoach, top centre, hub only; touch event chips and toasts move down under it),
--- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), Sky Salute (UI/SaluteUI: button,
--- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
--- countdown), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
+-- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 -- Day 16 (owner: copy Snipe for Baddies' layout): Shop / Index plates at the left middle, the gold Pets plate at the
 -- right middle with the Rested card under it, Gifts / Daily / Settings as round minis in the
 -- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row
@@ -47,7 +45,7 @@ local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true, ChooseRescue = true, AutoFly = true }
+local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, Flap = true, ChooseRescue = true, AutoFly = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
@@ -189,7 +187,7 @@ local function layoutRight(mt)
 	if grown then
 		UITheme.placeU(grown, rw, rh, xr - gw / 2, y4 + gh / 2, gw, gh)
 	end
-	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
+	-- the column's footprint in gui scale (the coach pill stays left of it)
 	local x0 = x1 - rw * mt.H / mt.W
 	right.Rect = { x0, top, x1, top + rh }
 	right.Inner = { x0 - UITheme.ux(mt, gap), x1 - UITheme.ux(mt, rim + restW + gap), top + y3 + restH / 2, restH } -- for the welcome card
@@ -243,11 +241,10 @@ local function updateLuck()
 	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
--- the Friends button in the top bar row: the luck of the friends in this server (attribute FriendsHere, FriendServer)
+-- the friend boost in the money stack: the luck of the friends in this server (attribute FriendsHere, FriendServer)
 local function updateFriends()
-	if M.Sidebar then
-		local n = tonumber(Players.LocalPlayer:GetAttribute("FriendsHere")) or 0
-		M.Sidebar.SetText("Friends", string.format("+%d%%", math.floor(n * EventsConfig.FriendLuckAdd * 100 + 0.5)))
+	if M.Currency then
+		M.Currency.Friends((tonumber(Players.LocalPlayer:GetAttribute("FriendsHere")) or 0) * EventsConfig.FriendLuckAdd)
 	end
 end
 
@@ -290,47 +287,13 @@ local function updateRested()
 	end
 end
 
--- Sky Salute buff chip (attribute SaluteBuffEndsUnix = server os.time() when the 15 s buff ends)
-local function updateBuff()
-	local chip = right.Buff
-	if not chip then
-		return
-	end
-	local left = (tonumber(Players.LocalPlayer:GetAttribute("SaluteBuffEndsUnix")) or 0) - workspace:GetServerTimeNow()
-	local show = left > 0
-	if show then
-		local txt = math.ceil(left) .. "s"
-		if right.BuffLabel.Text ~= txt then
-			right.BuffLabel.Text = txt
-		end
-	end
-	if chip.Visible ~= show then
-		chip.Visible = show -- Day 16: it rides after the luck number (UI/Currency places it), no column to re-pack
-		if show then
-			UITheme.pop(right.BuffPill, 0.5, 0.3)
-		end
-	end
-end
-
 local function buildRight(parent)
 	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the right safe edge", 3, "fade")
 	right.Group = g
 
-	-- Day 16 (owner: copy Snipe for Baddies' layout): the Luck line is the money stack's top row (UI/Currency). The
-	-- salute buff chip rides after its number.
-	local lf, ll = nil, nil
+	-- Day 16 (owner: copy Snipe for Baddies' layout): the Luck line is the money stack's top row (UI/Currency).
 	if M.Currency and M.Currency.Luck then
-		lf, ll = M.Currency.Luck()
-	end
-	right.LuckLabel = ll
-	if lf then
-		-- salute buff chip (hidden until a Wing Clink): icon + seconds left
-		local buff = UITheme.frame(lf, { Name = "SaluteBuff", Transparency = 1, Size = UDim2.fromScale(0.3, 0.9), ZIndex = 4, Visible = false })
-		buff:SetAttribute("Trail", true)
-		local bp = UITheme.pill(buff, { Name = "Pill", Kind = "Gold", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.08, ZIndex = 5 })
-		local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
-		right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
-		-- Day 18 (owner: "remove the drop odds page"): the Luck line is a plain readout, nothing opens from it
+		right.LuckLabel = M.Currency.Luck()
 	end
 
 	-- Rested Bonus card
@@ -372,7 +335,7 @@ local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local SAVED_BOOSTS = {
-	{ Slot = 5, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(255, 118, 84), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
+	{ Slot = 5, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
 	{ Slot = 6, Key = "MoneyBoostExpiresUnix", World = "Wings", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
 	{ Slot = 7, Key = "PotionLuckExpiresUnix", World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
 	{ Slot = 8, Key = "DailyLuckExpiresUnix", World = "Luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
@@ -927,12 +890,6 @@ local function showFrost(cine, action, i, text)
 end
 
 local function onHubResult(action, ok, info)
-	if action == "TriggerSalute" then
-		if M.SaluteUI then
-			M.SaluteUI.OnResult(ok, info)
-		end
-		return
-	end
 	-- Day 24: a Sky Tree buy shows itself (its bloom, count-up and world beat), so no toast or screen flash on top of it;
 	-- a level bought anywhere else keeps both
 	local quiet = action == "BuyLevel" and M.SkyTreeScreen ~= nil and type(M.SkyTreeScreen.Quiet) == "function" and M.SkyTreeScreen.Quiet()
@@ -1074,12 +1031,12 @@ function layout(mt) -- assigns the forward-declared local
 	local flight = hudMode == "Flight"
 	local ex = UITheme.ux(mt, EDGE)
 	-- Day 16 (owner: copy Snipe for Baddies' layout): the Shop / Index column at the left edge (desktop: centred on y
-	-- 0.47; touch: from the top of TOUCH_BAND); the money stack bottom-left on desktop and beside the column on touch
+	-- 0.43; touch: from the top of TOUCH_BAND); the money stack bottom-left on desktop and beside the column on touch
 	-- (under it would hit the thumbstick). Flight drops the Luck row; on touch the numbers take the corner the faded
 	-- column leaves.
 	local plate = 0
 	if M.Sidebar then
-		local _, w = M.Sidebar.Layout(mt, ex, if mt.Touch then TOUCH_BAND[1] else 0.47)
+		local _, w = M.Sidebar.Layout(mt, ex, if mt.Touch then TOUCH_BAND[1] else 0.43) -- 0.43: clear of the four rows under it
 		plate = w
 	end
 	if M.Currency then
@@ -1118,9 +1075,6 @@ function layout(mt) -- assigns the forward-declared local
 		local topY = math.max(banner, capBottom, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop))
 		-- while training its counter owns the top: toasts start under it (it hangs lower on a screen that is not wide)
 		M.Toasts.SetFrame(if Players.LocalPlayer:GetAttribute("Training") == true then math.max(topY, if mt.W / mt.H > 1.7 then 0.3 else 0.39) else topY, maxW)
-	end
-	if M.SaluteUI then
-		M.SaluteUI.Layout(mt)
 	end
 end
 
@@ -1214,7 +1168,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard", "LuckBanner", "PetToBag" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "PetToBag" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -1275,8 +1229,6 @@ function HUDController.Init(ctx)
 				if ctx.State.FlightState == "Hub" then -- in the air the window would take the steering away
 					openScreen("Wings")
 				end
-			elseif kind == "Salute" and M.SaluteUI then
-				M.SaluteUI.Answer(data)
 			end
 		end
 	end
@@ -1340,16 +1292,12 @@ function HUDController.Init(ctx)
 	local top = UITheme.screenGui(playerGui, "TopbarHUD", 12)
 	top.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	if M.Currency then
-		M.Currency.Mount(hud)
+		M.Currency.Mount(hud, inviteFriends)
 	end
 	buildRight(hud) -- the odds button hangs on the Luck row (Day 17: Pets went to the left column, UI/Sidebar)
 	if M.Sidebar then
 		M.Sidebar.Mount(hud, { OnOpen = function(name)
-			if name == "Friends" then
-				inviteFriends()
-			else
-				openScreen(name)
-			end
+			openScreen(name)
 		end, Top = top })
 	end
 	if M.PetToBag and M.Sidebar then
@@ -1452,11 +1400,6 @@ function HUDController.Init(ctx)
 				and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
 		end })
 	end
-	if M.SaluteUI then
-		M.SaluteUI.Mount(hud, { HubAction = hubAction, Toast = toast, State = ctx.State, RightRect = function()
-			return right.Rect
-		end })
-	end
 	UITheme.watchLayout(hud, layout)
 
 	local S = ctx.State.Signals
@@ -1500,7 +1443,6 @@ function HUDController.Init(ctx)
 	lp:GetAttributeChangedSignal("FriendsHere"):Connect(updateFriends)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
-	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
 	for _, attr in { "DataLoaded", "PetCount", "BagCapacity" } do
 		lp:GetAttributeChangedSignal(attr):Connect(updateBadges)
 	end
@@ -1513,7 +1455,6 @@ function HUDController.Init(ctx)
 	updateLuck()
 	updateFriends()
 	updateRested()
-	updateBuff()
 	updateBadges()
 	updateEvents()
 end
@@ -1524,9 +1465,6 @@ function HUDController.Start(ctx)
 	end
 	if M.OfferCard then
 		task.spawn(M.OfferCard.Run)
-	end
-	if M.SaluteUI then
-		task.spawn(M.SaluteUI.Run, ctx and ctx.PerfStats and ctx.PerfStats.Wrap)
 	end
 	task.spawn(function() -- Rested welcome once per session, after the save has loaded
 		local lp = Players.LocalPlayer
@@ -1550,7 +1488,6 @@ function HUDController.Start(ctx)
 		local ok, err = pcall(function()
 			updateEvents()
 			updateBadges()
-			updateBuff()
 		end)
 		if not ok then
 			warn("[HUDController] tick failed: " .. tostring(err))

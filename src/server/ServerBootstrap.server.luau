@@ -25,7 +25,6 @@ local ORDER = {
 	{ "Systems", "FlightServer" },
 	{ "Systems", "EventServer" },
 	{ "Systems", "MonetizationServer" },
-	{ "Systems", "SaluteServer" },
 	{ "Systems", "FriendServer" }, -- 2026-12-25: luck for friends in the server
 }
 

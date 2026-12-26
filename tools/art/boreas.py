@@ -1,14 +1,14 @@
-"""boreas (2026-12-24): Frostfall's guest, the winged god of the north wind (docs/FROSTFALL.md), the snow of his two films and the clouds of his sky.
-He is a giant out of the films' block clouds: heaps of soft-edged blocks fused into closed skins (blockkit) with the light of the rendered clouds in
-their colours (blockkit.lit), a round face, a gold laurel, two feathered wings. EventArrival.luau moves his parts and has their joints.
+"""boreas (2026-12-25): Frostfall's guest Boreas, a chubby young snow spirit with a red scarf, small wings and a crooked wreath (docs/FROSTFALL.md),
+the snow and the scarf of his two films and the clouds of his sky. Soft rounded blocks (softkit) with the light of the rendered block clouds in their
+colours (blockkit.lit). EventArrival.luau moves his parts and has their joints; it swaps Eyes / Happy and Smile / Laugh / Oh.
 
-    "<blender.exe>" -b --factory-startup -t 4 -P tools/art/boreas.py -- [only=Boreas,FrostHeap] [views]     the pack Boreas (how: setkit.py)
+    "<blender.exe>" -b --factory-startup -t 4 -P tools/art/boreas.py -- [only=Boreas,FrostScarf] [views]     the pack Boreas (how: setkit.py)
     "<blender.exe>" -b --factory-startup -t 4 -P tools/art/boreas.py -- sky      assets/sky_events/raw/CloudsFrostSky.webp for tools/section_sky.py Frost
     python tools/studio_lock.py <name> -- python tools/art/boreas.py install      Edit mode: uploads the pack, builds Assets.FilmSets and sets his
-                                                                                 meshes to Precise: he stands 420 studs away, where Automatic
-                                                                                 shows the coarsest level and melts his blocks
+                                                                                 meshes to Precise: in flight he is 420 studs away, where
+                                                                                 Automatic shows the coarsest level and melts his face
 
-The model Boreas is written about 1:10; its 0, 0, 0 is the middle of his face, he looks toward -Z."""
+The model Boreas is about 24 high; its 0, 0, 0 is his middle, he looks toward -Z."""
 import math
 import os
 import sys
@@ -38,157 +38,33 @@ import setkit as T  # noqa: E402
 
 S, P = T.S, T.paint
 ICE = ((.40, .52, .92), (.72, .84, 1.0))
-P("skin", (138, 176, 226), (190, 219, 250), ICE)
-P("rose", (232, 142, 168), (252, 184, 194), S.ROSE)
-P("nose", (226, 122, 146), (250, 172, 178), S.ROSE)
-P("white", (226, 238, 252), (255, 255, 255), ICE)
-P("iris", (34, 92, 196), (74, 160, 246), ICE)
-P("pupil", (10, 16, 48), (18, 26, 70), ICE)
-P("mouth", (30, 30, 92), (22, 20, 66), ICE)
-P("tongue", (226, 96, 120), (244, 130, 146), S.ROSE)
-P("gold", (222, 140, 34), (255, 214, 92), S.WARM)
-P("gold2", (246, 178, 58), (255, 236, 140), S.WARM)
-P("quillA", (222, 238, 254), (104, 180, 250), ICE)
-P("quillB", (204, 227, 252), (74, 152, 242), ICE)
-P("down", (212, 232, 254), (168, 212, 252), ICE)
+P("skin", (84, 164, 248), (146, 212, 255), ICE)
+P("skin2", (64, 140, 236), (112, 188, 255), ICE)
+P("pale", (214, 234, 255), (255, 255, 255), ICE)
+P("white", (236, 244, 255), (255, 255, 255), ICE)
+P("cloud", (206, 226, 255), (255, 255, 255), ICE)
+P("shine", (255, 255, 255), (255, 255, 255), ICE)
+P("ink", (18, 26, 84), (14, 18, 58), ICE)
+P("iris", (92, 190, 255), (40, 96, 220), ICE)
+P("rose", (255, 128, 156), (255, 160, 180), S.ROSE)
+P("puff", (246, 214, 232), (255, 246, 250), ICE)
+P("nose", (246, 104, 134), (255, 146, 164), S.ROSE)
+P("mouth", (120, 24, 66), (84, 14, 54), S.ROSE)
+P("tongue", (255, 112, 132), (255, 146, 160), S.ROSE)
+P("scarf", (206, 24, 46), (240, 52, 64), S.ROSE)
+P("scarf2", (226, 38, 56), (255, 84, 88), S.ROSE)
+P("gold", (238, 150, 18), (255, 204, 56), S.WARM)
+P("gold2", (255, 188, 40), (255, 232, 116), S.WARM)
+P("quill", (150, 204, 255), (255, 255, 255), ICE)
 P("ice", (236, 250, 255), (92, 186, 250), ICE)
 P("snow", (206, 224, 248), (255, 255, 255), ICE)
 P("coal", (30, 32, 58), (60, 64, 98), ICE)
-
-SNOW = ((140, 184, 238), (190, 220, 251), (204, 229, 253), (255, 255, 255))         # foot low and high in a heap, head low and high
-MANE = ((156, 196, 242), (204, 228, 252), (222, 239, 254), (255, 255, 255))
-BUST = ((92, 140, 216), (142, 186, 242), (152, 196, 246), (206, 230, 253))           # bluer, or the beard would not show before it
 
 
 def air(pal, lo, hi, up=1.5):
     """a block's foot and head by how high it lies between lo and hi"""
     mix = lambda a, b, k: tuple(a[i] + (b[i] - a[i]) * min(max(k, 0), 1) for i in range(3))              # noqa: E731
     return lambda c, z0, z1: (mix(pal[0], pal[1], (c[2] - lo) / (hi - lo)), mix(pal[2], pal[3], (c[2] - lo) / (hi - lo) * up))
-
-
-def both(h, x, y, z, size, rot=(0, 0, 0), **k):
-    h.add((x, y, z), size, rot, **k)
-    h.add((-x, y, z), size, (rot[0], -rot[1], -rot[2]), **k)
-
-
-def near(size, r, a=.08):
-    return tuple(s * r.uniform(1 - a, 1 + a) for s in size)
-
-
-# ------------------------------------------------------------------------------------------------ the giant: heaps in Blender's axes (front -Y, up +Z)
-
-def hair():
-    """swept up and back over the head, a mane down both sides of the face"""
-    h, r = B.Heap(air(MANE, -14, 34), .17), np.random.default_rng(3)
-    for y, rx, rz, s, n, top in ((-7, 22, 23, 11, 9, 30), (4, 25, 26, 15, 8, 20), (15, 22, 22, 16, 6, 14)):
-        for i in range(n):
-            a = math.radians(-6 + 192 * (i + .5) / n)
-            x, z = rx * math.cos(a), 4 + rz * math.sin(a)
-            q = s * r.uniform(.9, 1.12)
-            h.add((x, y + r.uniform(-1, 1), z), (q * 1.08, q * 1.1, q), (r.uniform(-8, 8) - top * .5, r.uniform(-8, 8), r.uniform(-16, 16)))
-            if y < 10 and i % 2 == (y > 0):                        # a curl on it that leans with the wind of his own flight
-                h.add((x * 1.16, y + 3, z + s * .5), near((s * .62, s * .6, s * .6), r), (r.uniform(-14, 14), 12 * math.cos(a), r.uniform(-20, 20)))
-    for x, y, z, s, t in ((-6, -10, 32, 12, -14), (6.5, -9, 33, 13, 10), (1, -3, 40, 11.5, 24), (-15, -5, 29, 12, -18), (16, -5, 29.5, 12, 16), (-9, 3, 38.5, 10, -8), (11, 4, 39, 10.5, 18)):          # the quiff
-        h.add((x, y, z), (s, s * 1.05, s), (-16, t * .5, t))
-    for z, x, y, s in ((8, 23.5, -4, 10), (0, 24.5, -4, 10.5), (-8, 24, -5, 10), (4, 23, 7, 12), (-7, 22, 8, 12)):
-        both(h, x, y, z, near((s * .82, s * 1.1, s), r), (r.uniform(-6, 6), 6, r.uniform(-8, 8)))
-    h.add((0, 12, 2), (38, 18, 34))
-    return h
-
-
-def beard():
-    """locks that hang down from ear to ear, longer to the middle; its upper edge is his lower lip"""
-    h, r = B.Heap(air(MANE, -44, -6), .17), np.random.default_rng(8)
-    for z, w, n, s, y in ((-17, 21, 4, 11, -13.5), (-24, 18.5, 4, 12, -16), (-33, 13, 3, 12, -17)):
-        for i in range(n):
-            u = -1 + 2 * i / (n - 1)
-            x = u * w + r.uniform(-.8, .8)
-            h.add((x, y + 5 * u * u + r.uniform(-.7, .7), z + 3.4 * u * u), near((s * .98, s * .95, s * 1.45), r), (r.uniform(-4, 4) + 5, -9 * u, r.uniform(-9, 9)), taper=(1.3, 1.2))
-    for x, z, y in ((-6.4, -20.5, -20), (6.6, -20.8, -20), (0, -21.4, -20.8), (-10, -29, -20), (10.4, -29.5, -20), (0, -31, -22)):
-        h.add((x, y, z), near((8, 7.4, 12.5), r), (6, -x * .7, r.uniform(-7, 7)), taper=(1.35, 1.2))
-    h.add((0, -20.6, -15.4), (13, 7, 6.4), (4, 0, 0))                # the lower lip
-    h.add((0, -6, -23), (38, 16, 20))
-    return h
-
-
-def tail():
-    h, r = B.Heap(air(MANE, -62, -28), .17), np.random.default_rng(12)
-    for x, y, z, w, t in ((-7.4, -17.5, -38, 11.5, 8), (7.6, -17, -38.5, 11.5, -7), (0, -20, -41, 12, 2), (-3.8, -17.5, -48, 10.6, 9), (4.8, -17, -47.5, 10, -5), (.8, -18, -55.5, 8.8, -9)):
-        h.add((x, y, z), (w, w * .92, w * 1.5), (4, t, r.uniform(-8, 8)), taper=(1.36, 1.24))
-    h.add((3.2, -17, -62.5), (5.6, 5.6, 8), (0, -26, 8), taper=(1.7, 1.5))
-    return h
-
-
-def stache():
-    h = B.Heap(air(MANE, -14, -3), .19)
-    both(h, 5.6, -21, -8.8, (12, 7.6, 7.4), (0, 14, -9))
-    both(h, 14.2, -18.6, -10.4, (10.4, 7, 6.4), (0, 2, -22))
-    both(h, 21.2, -14.6, -8.6, (8, 5.6, 5), (0, -28, -34))
-    return h
-
-
-def brow(s):
-    h = B.Heap(air(MANE, 11, 20), .18)
-    for x, y, z, w, d, t, rot in ((6.4, -20.4, 14.6, 7.6, 5.8, 5.4, -10), (12, -20, 16, 8.4, 6.4, 6.6, 2), (17.4, -17.6, 15.2, 6.6, 5.6, 5, 20)):
-        h.add((s * x, y, z), (w, d, t), (-6, s * rot, s * (x - 6) * -1.6))
-    h.add((s * 20.6, -15.6, 13), (4, 4.2, 3.8), (0, s * 40, 0))
-    return h
-
-
-def chest():
-    h, r = B.Heap(air(BUST, -92, -26, 1.2), .17), np.random.default_rng(21)
-    for x, y, z, s in ((0, 6, -44, 34), (24, 8, -40, 28), (45, 9, -47, 27), (16, 2, -62, 34), (42, 2, -68, 30), (0, 2, -80, 36), (32, 0, -86, 32)):
-        for k in (1, -1) if x else (1,):
-            h.add((k * x, y, z), near((s * 1.08, s * .92, s * .84), r), (r.uniform(-6, 6), r.uniform(-8, 8), r.uniform(-12, 12)))
-    for x, y, z, s in ((33, -4, -31, 14), (18, -3, -30, 13), (52, -2, -37, 14), (58, 6, -50, 15), (40, -8, -48, 15), (26, -11, -44, 14), (56, -8, -62, 15), (36, -13, -62, 16)):
-        for k in (1, -1):
-            h.add((k * x, y, z), near((s * 1.1, s, s), r), (r.uniform(-10, 10), r.uniform(-10, 10), r.uniform(-20, 20)))
-    return h
-
-
-def bank(seed, rows, low, high):
-    """the clouds he leans on, before him; rows = (x, y, z, size) of its heads"""
-    h, r = B.Heap(air(SNOW, low, high, 1.35), .17), np.random.default_rng(seed)
-    for x, y, z, s in rows:
-        h.add((x, y, z), near((s * 1.12, s, s * .9), r), (r.uniform(-7, 7), r.uniform(-7, 7), r.uniform(-14, 14)))
-        turn = r.uniform(0, 6)
-        for i in range(4 if s > 22 else 3):
-            a = turn + i * 2.4
-            d = np.array((math.cos(a), -.55, .55 + .5 * math.sin(a)))
-            q = np.array((x, y, z)) + d / np.abs(d).max() * s * .47
-            t = s * r.uniform(.42, .6)
-            h.add(tuple(q), (t * 1.1, t, t), (r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(-20, 20)))
-    return h
-
-
-# the joints, in the model's own studs (x right, y up, front -Z); EventArrival.luau has the same numbers
-SHOULDER, ELBOW, PALM = (30, -34, 11), (55, -60, -14), (55, -14, -14)
-ARM = [S.bezier(((.045, -.10), (-.03, .22), (.02, .56), (.20, .585), (.50, .66)), t) for t in np.linspace(.04, .96, 8)]
-
-
-def feathers():
-    """one wing, spread to +x from its shoulder at 0: long quills, a second row over them, tufts of cloud along the arm"""
-    def more(rows, n, wide):
-        out = []
-        for i in range(n):
-            u = i * (len(rows) - 1) / (n - 1)
-            k = min(int(u), len(rows) - 2)
-            q = [a + (b - a) * (u - k) for a, b in zip(rows[k], rows[k + 1])]
-            q[4] *= wide
-            out.append(tuple(q))
-        return tuple(out)
-    S.GREAT, S.MID = more(S.GREAT, 9, .8), more(S.MID, 7, .86)
-    H = 104
-    rows = [(s.at(rot=(0, 0, -13)), p) for s, p in S.wing(H, great=("quillA", "quillB"), mid="down", arm="down", n=(9, 7), deep=.052, tilt=11, edge=.02)]
-    h, r = B.Heap(air(MANE, -8, 62), .17), np.random.default_rng(5)
-    turn = S.turn(0, 0, -13)
-    for i, q in enumerate(ARM):
-        q = turn @ np.array((q[0] * H, q[1] * H, 0))
-        s = (15, 18, 19, 18.5, 17, 15, 12.5, 9.5)[i]
-        h.add((-q[0], -4.6, q[1]), near((s, s * .74, s * .92), r), (r.uniform(-8, 8), r.uniform(-14, 14), r.uniform(-9, 9)))
-        if i % 2:
-            h.add((-q[0] + r.uniform(-4, 4), -9.4, q[1] - s * .3), near((s * .62, s * .5, s * .56), r), (r.uniform(-8, 8), r.uniform(-20, 20), 0))
-    return rows, h
 
 
 TO = np.array(((-1, 0, 0), (0, 0, 1), (0, 1, 0)), float)                             # the game's axes <-> Blender's: the same both ways
@@ -227,82 +103,142 @@ def made(fn):
     return fn
 
 
+# ------------------------------------------------------------------------------------------------ the snow spirit
+
+# everything of him in the game's axes, his soles at 0; DOWN puts his middle at 0, 0, 0
+DOWN = 11
+HEAD, FACE = (12.8, 10.6, 10.8), 14.3                             # his head and the height of its middle
+
+
+def fluff(k, part, rows):
+    """cloud: soft blocks that lie into one another, rows = (x, y, z, size[, turn about z])"""
+    for x, y, z, q, *t in rows:
+        k.add(S.rbox((q * 1.06, q * .98, q), q * .36, 2), "cloud", at=(x, y, z), rot=(0, 0, t[0] if t else 0), part=part)
+
+
+def drawn(face, outline, at, lift, dome=.0, deep=.5):
+    """a picture on his face: an outline (x, y) laid round `at`, that lies `lift` above the skin, `dome` more in its middle, and goes `deep` into it"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    if not hasattr(face, "tree"):
+        face.tree = BVHTree.FromPolygons([tuple(q) for q in face.v], face.f)
+    o, n, v, f = np.array(outline, float), len(outline), [], []
+    if S._area(outline) < 0:
+        o = o[::-1]
+    c = o.mean(0)
+    skin = lambda x, y: face.tree.ray_cast(Vector((x, y, -50)), Vector((0, 0, 1)))[0].z                                             # noqa: E731
+    for k, back in ((1, deep), (1, 0), (.93, 0), (.8, 0), (.6, 0), (.3, 0)):
+        for x, y in c + (o - c) * k + np.array(at):
+            v.append((x, y, skin(x, y) - lift * (k < 1) - dome * (1 - k * k) + back))
+    x, y = c + at
+    v += [(x, y, skin(x, y) - lift - dome)]
+    for a in range(5):
+        for i in range(n):
+            j = (i + 1) % n
+            f.append([a * n + i, (a + 1) * n + i, (a + 1) * n + j, a * n + j])
+    f += [[5 * n + i, len(v) - 1, 5 * n + (i + 1) % n] for i in range(n)] + [list(range(n))]
+    q = S.Solid(v, f, 75)
+    return q if S._volume(q) > 0 else S.Solid(q.v, [r[::-1] for r in q.f], 75)
+
+
+def egg(w, h, n=20, power=2.2, tilt=0):
+    out = []
+    for i in range(n):
+        a = math.tau * i / n
+        x, y = math.cos(a), math.sin(a)
+        r = (abs(x) ** power + abs(y) ** power) ** (-1 / power)
+        x, y, t = x * r * w / 2, y * r * h / 2, math.radians(tilt)
+        out.append((x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)))
+    return out
+
+
+def line(face, pts, r, lift):
+    """a stroke along his skin"""
+    from mathutils import Vector
+    return S.tube([(x, y, face.tree.ray_cast(Vector((x, y, -50)), Vector((0, 0, 1)))[0].z - lift) for x, y in pts], r, 7)
+
+
+# the joints, in the model's own studs from his middle (x to his right, y up, front -Z); EventArrival.luau has the same numbers
+NECK, SHOULDER, HIP, WING, KNOT = (0, -2.2, .4), (3.9, -3.4, -.3), (2.5, -8.4, -.4), (2.4, -3.2, 3.4), (4.4, -2.1, 1.9)
+TAIL = 3.1                                                        # how long a piece of the scarf's end is
+
+
 @made
 def Boreas():
-    kit = T.Set("Kit", loose=True)                                               # what is not cloud, in the game's axes
-    kit.add(S.rbox((45, 41, 35), 14, 3, (.93, .95)), "skin", part="Face")
-    kit.add(S.rbox((30, 14, 12), 5, 2), "skin", at=(0, 13.6, -11), part="Face")  # the forehead over the eyes
+    k = T.Set("Kit", loose=True)
+    face = S.rbox(HEAD, 3.9, 3, (.97, .97)).at((0, FACE, 0))
+    k.add(face, "skin", part="Head")
+    heart = [(4.75 * math.sin(a) * (1 - .07 * math.cos(2 * a)), 3.55 * math.cos(a) + 1.5 * math.exp(-((abs(math.sin(a)) - .62) / .3) ** 2) * max(math.cos(a), 0)) for a in np.linspace(0, math.tau, 45)[:-1]]
+    k.add(drawn(face, heart, (0, 13.35), .24), "pale", part="Heart", keep=True)
+    k.add(S.ball((1.5, 1.15, 1.2), 12, 8), "nose", at=(0, 12.95, -5.7), part="Heart", keep=True)
     for s in (1, -1):
-        kit.add(S.ball((15.5, 12.6, 12), 14, 9, 2.7), "rose", at=(s * 14.6, -5, -14.6), rot=(0, s * -16, s * 6), part="Cheeks")
-        kit.add(S.ball((11, 14, 6.4), 16, 10, 2.5), "white", at=(s * 9.6, 5.6, -15.8), rot=(0, s * -9, 0), part="Eyes")
-        kit.add(S.ball((7.6, 10, 3.6), 14, 9, 2.4), "iris", at=(s * 8.9, 5.2, -18), rot=(0, s * -8, 0), part="Pupils", keep=True)
-        kit.add(S.ball((5, 7, 3.4), 12, 8, 2.4), "pupil", at=(s * 8.8, 5.2, -18.9), rot=(0, s * -8, 0), part="Pupils", keep=True)
-        kit.add(S.ball((2.3, 2.7, 1.6), 9, 6), "white", at=(s * 8.8 + 1.5, 7.6, -20.4), part="Pupils", keep=True)
-        kit.add(S.ball((12.4, 15, 11.8), 16, 10, 2.5), "skin", at=(s * 9.6, 5.6, -16), rot=(0, s * -9, 0), part="Lids")
-        arc = [(s * 9.6 + 5.2 * math.sin(a), 2.4 + 3.6 * math.cos(a), -21.6 + 1.3 * abs(math.sin(a)) - .4 * math.cos(a)) for a in np.linspace(-1.35, 1.35, 9)]
-        kit.add(S.tube(arc, .85, 7), "pupil", part="Arcs", keep=True)
-    kit.add(S.ball((11.4, 9.8, 11), 14, 9, 2.6), "nose", at=(0, -1.4, -20.6), part="Nose")
-    kit.add(S.rbox((19, 13, 5), 2.4, 2), "mouth", at=(0, -14.6, -16.4), part="Mouth")
-    kit.add(S.ball((11, 6, 5), 12, 8, 2.4), "tongue", at=(0, -19, -18), part="Mouth", keep=True)
-    kit.add(S.hoop([(3, -1.7), (5, -2.2), (6.2, 0), (5, 2.2), (3, 1.7), (2.6, 0)], 20, 80), "nose", at=(0, -13.4, -23.4), part="Blow")
-    kit.add(S.ball((7.4, 7.4, 3), 14, 8), "mouth", at=(0, -13.4, -22.6), part="Blow", keep=True)
-    # the laurel: two sprigs that meet over the forehead, leaves in pairs
-    leaf = S.plate(S.blade(0, 0, 9.2, 0, 4.6, .05, .3, .3, 4), 1.5, .6, 1)
-    for s in (1, -1):
-        way = [(s * 26, 6, -9), (s * 25.4, 15, -13), (s * 19.6, 21.4, -17.6), (s * 11, 24, -20.6), (s * 6.4, 24.6, -21.4)]
-        path = np.array([S.bezier(way, t) for t in np.linspace(0, 1, 7)])
-        kit.add(S.tube(path, .9, 6), "gold", part="Laurel")
-        for i in range(6):
-            p, d = (path[i] + path[i + 1]) / 2, path[i + 1] - path[i]
-            a = math.degrees(math.atan2(d[1], d[0]))
-            y = math.degrees(math.atan2(d[2], math.hypot(d[0], d[1])))
-            for t in (1, -1):
-                kit.add(leaf, "gold2" if (i + (t > 0)) % 2 else "gold", at=p + (0, 0, -.9), rot=S.turn(0, 0, a + t * 27) @ S.turn(-14 * t, y, 0), part="Laurel", up=(0, 1, -.4))
-    kit.add(S.ball((4.6, 4.6, 4)), "gold2", at=(0, 24.8, -22), part="Laurel")
-    # icicles: in the beard, at the ends of the brows
-    for x, y, z, h, w, part in ((-18.5, -29, -18.6, 15, 4.6, "Beard"), (18.6, -29, -18.6, 13, 4.4, "Beard"), (-11.6, -40, -20.6, 17, 5, "Beard"), (12, -40, -20.4, 15, 4.8, "Beard"),
-                                (-9.4, -47, -19, 12, 4, "Tail"), (9.6, -47, -19, 13, 4, "Tail"), (-23, -11, -17, 8, 3, "Face"), (23, -11, -17, 9, 3, "Face"),
-                                (-20.6, 12, -17.6, 7, 2.6, "BrowL"), (20.6, 12, -17.6, 7, 2.6, "BrowR")):          # x, its upper end, z, long, wide
-        kit.add(S.lathe([(0, 0), (w * .16, h * .12), (w * .5, h * .85), (w * .3, h), (0, h)], 7), "ice", at=(x, y - h, z), part=part, up=(0, -1, 0))
-    # his right hand, open, its palm looks to where he looks; drawn as he waves
-    hand = np.array(PALM)
-    kit.add(S.rbox((15.6, 14, 7), 3, 2, (1.1, 1)), "skin", at=hand, part="Hand")
-    for i, (x, y, l, t) in enumerate(((-6.6, 11, 10.5, 11), (-2.3, 12.6, 12.4, 4), (2.2, 12.4, 12, -4), (6.4, 10.4, 10, -12))):
-        kit.add(S.rbox((4.3, l, 4.8), 1.9, 2), "skin", at=hand + (x, y, -.4), rot=(6, 0, t), part="Hand")
-    kit.add(S.rbox((5, 12, 5.2), 2.2, 2), "skin", at=hand + (-10.2, 1.6, -1.6), rot=(8, 0, 46), part="Hand")
-    kit.add(S.rbox((12, 36, 10), 4, 2, (.9, .9)), "skin", at=hand + (0, -24, .6), part="Hand")
-    cuff, r, c0 = B.Heap(air(MANE, -64, -22), .17), np.random.default_rng(31), hand @ TO
-    for z, w, n in ((-14, 7.6, 7), (-24, 9, 7), (-36, 10.4, 7)):
-        for i in range(n):
-            a = math.tau * (i + r.uniform(-.2, .2)) / n
-            cuff.add(tuple(c0 + (w * math.cos(a), w * .9 * math.sin(a), z + r.uniform(-1.4, 1.4))), near((9, 9, 10.5), r), (r.uniform(-9, 9), r.uniform(-9, 9), math.degrees(a)))
-    cuff.add(tuple(c0 + (0, 0, -30)), (17, 16, 30))
-    parts = {"": []}
-    for name, v, f, c, n in kit.meshes():
-        parts.setdefault(name, []).append((v @ TO, f, c * 255, n @ TO))
-    blocks = {"Hair": hair(), "Beard": beard(), "Tail": tail(), "Face": stache(), "BrowL": brow(1), "BrowR": brow(-1), "Chest": chest(), "Hand": cuff,
-              "BankM": bank(41, ((0, -34, -84, 34), (-28, -36, -78, 32), (27, -35, -80, 33), (-14, -44, -98, 32), (16, -44, -100, 32), (-44, -40, -96, 30), (43, -40, -96, 30)), -116, -58),
-              "BankL": bank(42, ((-66, -32, -80, 38), (-94, -26, -88, 34), (-54, -40, -68, 25), (-80, -34, -64, 23), (-116, -22, -98, 27), (-78, -42, -102, 32), (-104, -34, -108, 26)), -122, -50),
-              "BankR": bank(43, ((66, -32, -78, 37), (95, -26, -86, 36), (55, -40, -70, 24), (84, -34, -62, 24), (118, -22, -98, 26), (77, -42, -102, 33), (105, -34, -108, 27)), -122, -50)}
-    for name, h in blocks.items():
-        parts.setdefault(name, []).append(h.mesh())
-        print("  heap", name, len(h.blocks), "blocks", len(parts[name][-1][1]), "triangles", flush=True)
-    # the wings, each from its own shoulder: his right one is at +x here (he looks toward -Z), so the game's part WingR is that at +x
-    rows, tufts = feathers()
-    for s, name in ((1, "WingR"), (-1, "WingL")):
-        w = T.Set("Wing")
-        w.group(rows, at=(s * SHOULDER[0], SHOULDER[1], SHOULDER[2]), mirror=s < 0, up=(s, .22, 0))
-        for _, v, f, c, n in w.meshes():
-            parts.setdefault(name, []).append((v @ TO, f, c * 255, n @ TO))
-        v, f, c, n = tufts.mesh()
-        k = np.array((s, 1, 1))
-        parts[name].append((v * k + (-s * SHOULDER[0], SHOULDER[2], SHOULDER[1]), f if s > 0 else f[:, ::-1], c, n * k))
-    whole = {k: B.join(*m) for k, m in parts.items() if m}
-    tris = {"Face": 3000, "Hair": 8000, "Beard": 6400, "Tail": 3000, "Chest": 5200, "WingL": 7600, "WingR": 7600, "BankM": 5200, "BankL": 5200, "BankR": 5200, "Hand": 5200,
-            "Laurel": 3200, "BrowL": 900, "BrowR": 900, "Cheeks": 900}
-    head = ["Face", "Cheeks", "Nose", "Hair", "Laurel", "BrowL", "BrowR", "Beard", "Tail", "Chest"]
-    alone = [["WingL"], ["WingR"], ["BankM", "BankL", "BankR"], ["Hand"], ["Blow"], ["Arcs"], ["Mouth"], ["Lids"]]
-    return lit("Boreas", whole, [(head, ()), (["Eyes", "Pupils"], ("Face", "BrowL", "BrowR", "Hair", "Nose"))] + [(g, ()) for g in alone], tris, 34)
+        x, y = s * 3.05, 14.35
+        k.add(drawn(face, egg(3.0, 4.1), (x, y), .42, .22), "ink", part="Eyes", keep=True)
+        k.add(drawn(face, egg(2.4, 2.1, 20, 2), (x, y - .85), .5, .22), "iris", part="Eyes", keep=True)
+        k.add(drawn(face, egg(1.25, 1.45, 14, 2, -12), (x + .42, y + .92), .72, .12), "shine", part="Eyes", keep=True)
+        k.add(drawn(face, egg(.62, .62, 10, 2), (x - .55, y - .72), .78, .08), "shine", part="Eyes", keep=True)
+        k.add(line(face, [(x + 1.45 * math.sin(a), y - .9 + 1.5 * math.cos(a)) for a in np.linspace(-1.3, 1.3, 11)], .27, .3), "ink", part="Happy", keep=True)
+        k.add(drawn(face, egg(2.5, 1.5, 16, 2.2), (s * 4.35, 11.85), .3, .16), "rose", part="Cheeks", keep=True)
+        k.add(S.ball((5.4, 4.4, 4.8), 14, 9), "puff", at=(s * 3.6, 11.55, -4.1), part="Puff", keep=True)      # his cheeks full of air; small they are inside his head
+        k.add(S.ball((2.7, 1.8, 1.4), 12, 7), "rose", at=(s * 4.3, 11.8, -5.95), rot=(0, s * -20, 0), part="Puff", keep=True)
+    k.add(line(face, [(1.25 * u, 12.0 - .85 * (1 - u * u)) for u in np.linspace(-1, 1, 11)], .22, .28), "ink", part="Smile", keep=True)
+    half = [(1.75 * math.cos(a), 1.95 * math.sin(a)) for a in np.linspace(math.pi, math.tau, 13)]
+    k.add(drawn(face, S.rounded(half + [(0, .22)], .25, 2), (0, 11.85), .42), "mouth", part="Laugh", keep=True)
+    k.add(drawn(face, egg(1.8, .9, 14), (0, 11.2), .52, .1), "tongue", part="Laugh", keep=True)
+    k.add(drawn(face, egg(1.6, 1.8, 16, 2), (0, 11.35), .34, .1), "nose", part="Oh", keep=True)
+    k.add(drawn(face, egg(1.0, 1.2, 14, 2), (0, 11.35), .5), "mouth", part="Oh", keep=True)
+    # the laurel, a little too big and a little crooked, round his quiff
+    tilt, top = S.turn(6, 0, -11), np.array((.3, FACE + 4.9, -.3))
+    ring = lambda a: np.array((5.0 * math.sin(a), 0, 4.4 * math.cos(a)))                                                             # noqa: E731
+    k.add(S.tube([ring(a) for a in np.linspace(0, math.tau, 29)[:-1]], .34, 6, up=(0, 1, 0), closed=True), "gold", at=top, rot=tilt, part="Head")
+    leaf = S.plate(S.blade(0, 0, 2.7, 0, 1.35, .05, .3, .3, 3), .62, .26, 1)
+    for i in range(7):
+        for s in (1, -1):
+            a = math.pi + s * (i + .4) * math.pi / 7.2
+            t = np.array((5.0 * math.cos(a), 0, -4.4 * math.sin(a))) * s
+            for side in (1, -1):
+                k.add(leaf, "gold2" if side > 0 else "gold", at=top + tilt @ (ring(a) * 1.04), rot=tilt @ S.turn(0, math.degrees(math.atan2(-t[2], t[0])), 0) @ S.turn(0, 0, side * 33 + 6), part="Head", keep=True)
+    # his body, arms, feet
+    tummy = S.rbox((10.6, 9.4, 9.2), 4.1, 3, (.8, .8)).at((0, 5.2, 0))
+    k.add(tummy, "skin", part="Body")
+    k.add(drawn(tummy, egg(7.0, 6.2, 20, 2.4), (0, 4.4), .22, .1), "pale", part="Body", keep=True)
+    for s, n in ((1, "R"), (-1, "L")):
+        j = np.array(SHOULDER) * (s, 1, 1) + (0, DOWN, 0)
+        k.add(S.tube([j + (0, .2, 0), j + (s * 1.5, -.9, -.3), j + (s * 3, -1.9, -.7)], (1.5, 1.42, 1.3), 10), "skin", part="Arm" + n)
+        e = S.turn(0, 0, s * 56)
+        k.add(S.rbox((3.4, 1.5, 3.3), .7, 2), "cloud", at=j + (s * 2.75, -1.75, -.65), rot=e, part="Arm" + n)
+        k.add(S.rbox((3.4, 3.9, 3.0), 1.4, 2), "scarf2", at=j + (s * 4.45, -2.9, -1), rot=e, part="Arm" + n)
+        k.add(S.rbox((1.5, 2.3, 1.6), .7, 2), "scarf2", at=j + (s * 4.5, -1.35, -1.9), rot=(30, 0, s * 12), part="Arm" + n)
+        f = np.array(HIP) * (s, 1, 1) + (0, DOWN, 0)
+        k.add(S.rbox((3.5, 2.7, 4.6), 1.25, 2), "skin2", at=f + (s * .1, -1.1, -1.0), rot=(-20, s * -12, 0), part="Foot" + n)
+    # the scarf: twice round his neck, one end on his chest, the other one flies in three pieces
+    loop = lambda w, h: [(w * math.copysign(abs(math.cos(a)) ** .62, math.cos(a)), h * math.copysign(abs(math.sin(a)) ** .62, math.sin(a))) for a in np.arange(12) * math.tau / 12]     # noqa: E731
+    for r, z, y, w, h, rot, paint in ((4.75, .93, 8.4, .95, 1.05, (3, 0, 5), "scarf"), (4.55, .93, 9.45, .85, .8, (-4, 0, -5), "scarf2")):
+        k.add(S.hoop([(r + a, b) for a, b in loop(w, h)], 26, 80).at(rot=(90, 0, 0), k=1).at(k=(1, 1, z)), paint, at=(0, y, 0), rot=rot, part="Scarf")
+    k.add(S.rbox((2.5, 2.7, 1.7), .75, 2), "scarf2", at=(2.7, 8.15, -4.45), rot=(0, -26, 12), part="Scarf")
+    k.add(S.rbox((2.5, 3.7, 1.15), .5, 2, (.86, 1)), "scarf", at=(3.0, 6.05, -4.7), rot=(8, -22, 9), part="Scarf")
+    k.add(S.rbox((2.65, .95, 1.3), .42, 2), "white", at=(3.25, 4.65, -4.95), rot=(8, -22, 9), part="Scarf")
+    knot = np.array(KNOT) + (0, DOWN, 0)
+    for i in range(3):
+        w = 2.7 + .25 * i
+        k.add(S.rbox((TAIL + 1.1, w, 1.05 - .1 * i), .45, 2), "scarf" if i % 2 else "scarf2", at=knot + (TAIL * (i + .5), 0, 0), part="Tail%d" % (i + 1))
+        if i == 2:
+            for x in (-.9, 1.0):
+                k.add(S.rbox((.8, w + .14, 1.0), .36, 2), "white", at=knot + (TAIL * (i + .5) + x, 0, 0), part="Tail3")
+    y = FACE + 5.2
+    fluff(k, "Head", ((0, y - .2, 0, 5.0), (-2.2, y, .3, 3.9, 10), (2.0, y - .1, .5, 3.8, -8), (-.7, y + 2.3, -.3, 3.9, 14), (1.1, y + 3.9, -.3, 2.9, -20), (2.9, y + 3.9, -.2, 1.9, -46)))
+    for s, n in ((1, "R"), (-1, "L")):
+        at = (np.array(WING) + (0, DOWN, 0)) * (s, 1, 1)
+        k.group(S.wing(10, great=("quill",), arm=None, n=(4, 0), deep=.15, wide=1.7, tilt=9, edge=.06, lean=2, fine=4), at=at, mirror=s < 0, part="Wing" + n)
+        fluff(k, "Wing" + n, [(at[0] + s * a, at[1] + b, at[2], q, s * t) for a, b, q, t in ((.4, .2, 3.0, 0), (.9, 2.4, 3.2, 8), (2.4, 4.4, 3.0, 20), (4.4, 5.6, 2.4, 34), (2.9, 1.6, 2.3, 16))])
+    whole = {name: (v @ TO - (0, 0, DOWN), f, c * 255, n @ TO) for name, v, f, c, n in k.meshes()}
+    solid = ["Head", "Body", "Scarf"]
+    alone = ["ArmL", "ArmR", "FootL", "FootR", "WingL", "WingR", "Tail1", "Tail2", "Tail3"]
+    flat = ["Eyes", "Happy", "Cheeks", "Puff", "Smile", "Laugh", "Oh"]     # light drawn on them would only make them dirty
+    tris = {"Head": 4200, "Body": 1500, "Scarf": 2100, "ArmL": 900, "ArmR": 900, "WingL": 1300, "WingR": 1300, "FootL": 500, "FootR": 500}
+    out = lit("Boreas", whole, [(solid, ())] + [([n], ()) for n in alone], tris, 9) + [["Boreas_" + n, *game(whole[n])] for n in flat]
+    out[0][1:] = B.join(out[0][1:], game(whole["Heart"]))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the snow of his two films, 1:1
@@ -386,19 +322,17 @@ def FrostBall():
     return lit("FrostBall", {"Snow": p.mesh()}, [(["Snow"], ())], {"Snow": 900}, .7)
 
 
-@T.model
-def FrostBeard():
-    """a beard, a moustache and two brows of snow for a head 1.2 wide, 0, 0, 0 the middle of the head: the giant's own, small"""
-    m = T.Set("FrostBeard", grow=2.2, least=900, reach=.5)
-    lock = lambda x, y, z, w, h, t: m.add(brick((w, h, w * .9), .24, (1, 1)), "snow", at=(x, y, z), rot=(4, 0, t))                  # noqa: E731
-    for x, y, z, w, h, t in ((-.58, -.24, -.3, .3, .5, 4), (.58, -.24, -.3, .3, .5, -4), (-.44, -.52, -.52, .36, .56, 8), (.44, -.52, -.52, .36, .56, -8), (0, -.62, -.66, .42, .6, 0),
-                             (-.24, -.68, -.6, .36, .7, 5), (.24, -.68, -.6, .36, .7, -5), (-.12, -1.0, -.6, .34, .62, 4), (.15, -1.04, -.58, .32, .6, -5), (.03, -1.36, -.56, .24, .5, -10)):
-        lock(x, y, z, w, h, t)
-    for s in (1, -1):
-        m.add(brick((.4, .2, .24), .26), "white", at=(s * .19, -.2, -.7), rot=(0, s * 6, s * -14))
-        m.add(brick((.3, .16, .2), .26), "white", at=(s * .46, -.21, -.62), rot=(0, s * 14, s * 16))
-        m.add(brick((.4, .17, .2), .26), "white", at=(s * .28, .38, -.64), rot=(0, s * 8, s * 10))
-    return m
+@made
+def FrostScarf():
+    """a scarf like his for a player 5 studs high, 0, 0, 0 the top of the chest"""
+    k = T.Set("Kit", loose=True)
+    for r, y, w, rot, paint in ((.8, -.02, .2, (4, 0, 5), "scarf"), (.74, .24, .17, (-5, 0, -5), "scarf2")):
+        k.add(S.hoop([(r + w * math.cos(a), 1.1 * w * math.sin(a)) for a in np.arange(8) * math.tau / 8], 18, 80).at(rot=(90, 0, 0), k=1).at(k=(1, 1, .9)), paint, at=(0, y, 0), rot=rot, part="Scarf")
+    k.add(S.rbox((.46, .5, .34), .14, 2), "scarf2", at=(.36, -.04, -.72), rot=(0, -22, 12), part="Scarf")
+    for x, y, t, paint in ((.42, -.56, 8, "scarf"), (.2, -.48, -14, "scarf2")):
+        k.add(S.rbox((.42, .8, .2), .09, 2), paint, at=(x, y, -.74), rot=(6, 0, t), part="Scarf")
+        k.add(S.rbox((.45, .17, .23), .07, 2), "white", at=(x + .28 * math.sin(math.radians(t)), y - .3, -.77), rot=(6, 0, t), part="Scarf")
+    return lit("FrostScarf", {n: (v @ TO, f, c * 255, m @ TO) for n, v, f, c, m in k.meshes()}, [(["Scarf"], ())], {"Scarf": 1300}, .9)
 
 
 # ------------------------------------------------------------------------------------------------ his sky

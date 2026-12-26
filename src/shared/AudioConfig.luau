@@ -145,7 +145,7 @@ AudioConfig.Sounds = {
 	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, MaxSeconds = 1.2 },
 	-- hub / social
-	SaluteClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
+	GlassClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
 	PowerUp = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
 	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, MaxSeconds = 2.7 }, -- measured 2.64 s
 	-- Day 12 cutscenes (Cinematics): licensed ids reused at another pitch (assets/audio/PICKS.md)
@@ -640,7 +640,6 @@ AudioConfig.Films = {
 	GiantBlow = { Id = id("71955637473127"), Group = "SFX", Volume = 0.72, MaxSeconds = 3.6 },
 	SnowBurst = { Id = id("136813971427530"), Group = "SFX", Volume = 1.15, MaxSeconds = 0.9 },
 	SnowStep = { Id = id("93537390790441"), Group = "SFX", Volume = 0.6, Jitter = J, MaxSeconds = 0.4 },
-	GiantLaugh = { Id = id("139970464747320"), Group = "SFX", Volume = 0.75, MaxSeconds = 2.4 },
 	Hiccup = { Id = id("121584428782019"), Group = "SFX", Volume = 0.55, MaxSeconds = 0.4 },
 	Gulp = { Id = id("136606399773849"), Group = "SFX", Volume = 0.85, MaxSeconds = 0.5 },
 	CorkSqueak = { Id = id("115471814968217"), Group = "SFX", Volume = 0.3, MaxSeconds = 0.4 },

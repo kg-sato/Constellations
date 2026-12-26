@@ -3,16 +3,16 @@
   {
    "name": "WorkshopMaxedFilm",
    "centre": [
-    0.0,
+    -1.6,
     0.475,
     -0.85
    ],
    "size": [
-    7.2,
+    10.4,
     2.05,
     5.04
    ],
-   "tris": 1366,
+   "tris": 1670,
    "kind": "paint",
    "picture": "WorkshopMaxed"
   },

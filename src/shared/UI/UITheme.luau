@@ -1316,8 +1316,7 @@ UITheme.IconFallback = {
 	glyph_robux = { Glyph = "R$", Kind = "Lime" },
 	glyph_star = { Glyph = "★", Kind = "Purple" },
 	glyph_check = { Glyph = "✓", Kind = "Lime" },
-	-- Wave 3 (S5): Sky Salute / Wing Clink, tutorial coach
-	glyph_salute = { Glyph = "🙌", Kind = "Gold" },
+	-- Wave 3 (S5): tutorial coach
 	glyph_coach = { Glyph = "➜", Kind = "Sky" },
 }
 

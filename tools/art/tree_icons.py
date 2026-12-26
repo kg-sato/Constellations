@@ -257,6 +257,23 @@ def star():
         disc((t * .74, -1.7, -.62 - .38 * (1 - t * t)), .19, .5, dark, (0, 0, 0), .05)
 
 
+def friends():
+    """two block friends side by side who smile at you, the one in front with an arm round the other (the friend boost, 2026-12-25)"""
+    dark, skin = ((30, 14, 34), (60, 34, 56)), ((255, 176, 20), (255, 214, 60), (255, 246, 160))
+    for x, y, z, tilt, shirt, part in ((-2.5, 1.9, .5, -5, ((206, 20, 110), (255, 96, 176)), ""), (2.1, -1.2, -.5, 6, ((0, 84, 226), (64, 184, 255)), "front")):
+        root = Matrix.LocRotScale(Vector((x, y, z)), Euler((0, math.radians(tilt), 0)), None)
+        block((0, 0, -3.3), (5.6, 2.6, 3.8), shirt, bevel=.8, part=part, root=root)
+        for s in (-1, 1):
+            block((s * 3.35, 0, -3.5), (1.7, 2.3, 3.5), shirt, (0, -s * 9, 0), .7, part, root)
+        block((0, 0, 1.4), (5.4, 3.4, 5.0), skin, bevel=1.35, part=part, root=root)
+        for s in (-1, 1):
+            disc((s * 1.15, -1.72, 1.9), .72, .3, dark, (0, 0, 0), .1, wide=.72, part=part, root=root)
+            disc((s * 1.15 - .14, -1.9, 2.2), .22, .16, (WHITE, WHITE), (0, 0, 0), .04, part=part, root=root)
+        for k in range(31):
+            t = -1 + k / 15
+            disc((t * 1.05, -1.72, .55 - .6 * (1 - t * t)), .2, .3, dark, (0, 0, 0), .05, part=part, root=root)
+
+
 def heart():
     """the tree's middle: one plump heart, without the gold frame it had. Its outline is the farthest a ray gets in two fat drops,
     which run from the lobes to the tip"""
@@ -270,7 +287,7 @@ def heart():
     pillow((0, 0, 0), pts, 6.4, ((255, 104, 0), (255, 176, 8), (255, 250, 176)), soft=2.2)
 
 
-BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "tree_heart": heart}
+BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "tree_heart": heart}
 VIEW = {"icon_cash": 34, "icon_pedestal": 24}  # how far from above it is seen (degrees), else 0
 AIR = {"icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6), "tree_heart": (3.1, (1, .9, .72, 1), .78)}  # the key light, the light all round: blue on white things
 

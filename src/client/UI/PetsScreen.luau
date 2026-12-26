@@ -26,6 +26,10 @@
 -- Day 22 (owner's north star, docs/NORTH_STAR.md): Tap Simulator REBORN's layout AND look replace the UI LOCK skin above;
 --   no phone overlay card and no BACK button any more: the stat card is the tilted 3D card beside the panel on every
 --   screen (see the note at PetsScreen.Window and docs/PETS_SCREEN_PLAN.md).
+-- 2026-12-25 (owner: "Have a better way of displaying which pets are currently being equipped / placed"): the pen row stands
+--   over the grid: "In Your Pen 3/4", what they earn together, and one place for each pen space he owns, with its pet or a
+--   plus. A plus aims Place In Pen at that space; while a pet waits for a swap the row's pets hop on gold plates. In the grid
+--   every pet has one cell now, and those in the pen a lime frame and a tick (the 2 x 2 heroes and the P1 pills are gone).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -53,14 +57,16 @@ local PetsScreen = {}
 -- is the creative UI showing stats"): Tap Simulator REBORN's Pets screen, measured on TSR-05. One layout on PC and
 -- phone: the grid panel (ScreenManager Look "TSR": title, sort pill and the turned X straddle its top edge, a darker
 -- turned plate behind it) and beside it the stat card, a tilted 3D card (Kit.card3D) as tall as the window. Tiles are
--- round rarity fills with rays; pen pets are 2 x 2 heroes and small tiles fill the cells beside them; the bottom bar
--- (Place Best, a tool pill, a counter pill) hangs over the panel's bottom edge. The card's stats are meters that fill.
+-- round rarity fills with rays; the bottom bar (Place Best, a tool pill, a counter pill) hangs over the panel's bottom
+-- edge. The card's stats are meters that fill.
 PetsScreen.Window = { Look = "TSR", Size = { 0.54, 0.7 }, Side = { Aspect = Kit.CARD3D.Aspect } }
 
 local C = UITheme.Colors
 local MAX_BATCH = 32
 local FILL = 0.004 -- s of tile building a frame: a bag of 60 pets built at once stood still for 1.6 s on open
 local STEP = 0.035 -- s between two tiles as the window opens: each rises into its place as it is made
+local PEN = { Color3.fromHex("#A4FF6E"), Color3.fromHex("#10AE5A") } -- the pen row's face: the Shop's green
+local PLACED = UITheme.TSRButton.Lime[2] -- the frame of a pet that stands in the pen
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
 -- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
@@ -88,17 +94,16 @@ local PART = {
 	Mut = function(t, z) -- Day 20: the size word under the picture; the modifier is the border's colour
 		return Kit.textStyle(Kit.text(t.Inner, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 }), "Gold")
 	end,
-	PetName = function(t, z) -- Day 20 (TSR-05): a hero tile (a pen pet, two cells wide) also names the pet and its odds at the top
-		return Kit.textStyle(Kit.text(t.Inner, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 }), "Name")
-	end,
-	Odds = function(t, z)
-		return Kit.textStyle(Kit.text(t.Inner, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 }), "Odds")
-	end,
 	New = function(t, z)
 		return Kit.tsrPill(t.Inner, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1 })
 	end,
-	Ped = function(t, z)
-		return Kit.tsrPill(t.Inner, { Name = "Pedestal", Kind = "Sky", Text = "PEN", ZIndex = z })
+	Plate = function(t) -- behind the tile, which shrinks a little to show it as a frame (paintTile)
+		local plate = UITheme.frame(t.Cell, { Name = "Plate", Size = UDim2.fromScale(0.985, 0.985), ZIndex = t.Cell.ZIndex })
+		UITheme.corner(plate, 0.18)
+		return plate
+	end,
+	Tick = function(t, z)
+		return UITheme.icon(t.Inner, "icon_check", { Name = "Tick", Size = UDim2.fromScale(0.38, 0.38), Position = UDim2.fromScale(0.87, 0.13), ZIndex = z })
 	end,
 	Mark = function(t, z)
 		local mark = UITheme.frame(t.Inner, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4 })
@@ -117,12 +122,12 @@ local function part(t, name, want)
 	return t[name]
 end
 
--- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill), and over it Cell > Inner (see-through, does not
+-- one tile of the grid or the pen row: Cell > Tile (TextButton, the rarity fill), and over it Cell > Inner (see-through, does not
 -- clip; tools/fullbag_probe.py counts the View frames under an Inner) > View, ViewInk, ViewShadow and the badges.
 -- TSR-05: a round tile, its rarity's world in it (TierScene), a dark edge in the fill's deep shade (the modifier's colour
 -- when the pet has one) and a light line inside it; white edge on the picked one. No dark inner plate, no pattern.
-local function makeTile(scroll, e, onTap, wake) -- wake: the clock time from which its world moves
-	local cell = UITheme.frame(scroll, { Name = e.Uid, Transparency = 1, ZIndex = scroll.ZIndex + 1 })
+local function makeTile(parent, e, onTap, wake) -- wake: the clock time from which its world moves
+	local cell = UITheme.frame(parent, { Name = e.Uid, Transparency = 1, ZIndex = parent.ZIndex + 1 })
 	local b = Instance.new("TextButton")
 	b.Name = "Tile"
 	b.AnchorPoint = Kit.CENTER
@@ -214,8 +219,9 @@ function PetsScreen.Build(body, args, api)
 	-- the safe area, so there the bar stays inside the panel and the grid ends above it
 	local barBottom = if d.Phone then 1 else 1 + pad / d.H + barH * 0.45
 	local by = barBottom - barH / 2
-	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
-	local S = { Alive = true, Filling = false, Hero = 0, Born = os.clock(), Sort = lastSort, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with;
+	-- HopAt = when the pen row's pets last hopped one after another
+	local S = { Alive = true, Filling = false, HopAt = -math.huge, Born = os.clock(), Sort = lastSort, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
@@ -240,60 +246,138 @@ function PetsScreen.Build(body, args, api)
 	-- ends above the bar, which still hangs over the panel's edge
 	local gridBottom = (if d.Phone then 1 else barBottom) - barH - 0.025
 	local gridBg = Kit.box(body, "GridBg", { leftW / 2, gridBottom / 2, leftW, gridBottom }, body.ZIndex + 1) -- TSR-05: tiles sit on the panel, no tray
-	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 1, 1 } })
-	local gridPx = leftW * d.W - 8
+	local bgW, bgH = leftW * d.W, gridBottom * d.H -- px
+	local rowH = math.max(0.17 * d.H, 60) -- px the pen row takes over the grid
+	local gridTop = if d.Phone then 0 else rowH -- on a phone the row lies over the head of the grid's canvas
+	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, (gridTop + bgH) / 2 / bgH, 1, 1 - gridTop / bgH } })
+	local gridPx = bgW - 8
 	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 128)), 4, 8) -- TSR-05: 7 columns of 138 px on a 1080p screen
-	local heroOK = d.H >= 380 -- a short phone body shows two rows: no 2 x 2 heroes there
 	local sizeWord = gridPx / cols >= 84 -- a phone's 60 px tile has no room for "COLOSSAL" at 12 px: the card says it
-	-- cells are square; the first `hero` tiles take 2 x 2 cells, two columns apart, and the small tiles fill every cell
-	-- left free, also those beside the heroes (TSR-05: column 7 holds two small tiles next to three heroes)
-	local cellGrid = (function(vw, vh, tail)
+	local cellGrid = (function(vw, vh, head) -- cells are square; head = px of the canvas over the first row
 		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 		local cellH = math.max(1, vw - 6) / cols -- px (6 = scroll bar inset)
-		local hc = math.max(1, cols // 2)
-		local top = cellH * 0.07 -- Day 25: room over the first row for the pets' heads that break their tiles' top edge
-		local g = { CanvasH = vh, Slots = {} }
-		function g.Count(n, hero)
-			hero = math.min(hero or 0, n)
-			local used, slots = {}, {}
-			for i = 1, hero do
-				local cx, r = ((i - 1) % hc) * 2, ((i - 1) // hc) * 2
-				for k = 0, 3 do
-					used[(r + k // 2) * cols + cx + k % 2] = true
-				end
-				slots[i] = { cx + 1, r + 1, 2 }
-			end
-			local k, rows = 0, math.ceil(hero / hc) * 2
-			for i = hero + 1, n do
-				while used[k] do
-					k += 1
-				end
-				slots[i] = { k % cols + 0.5, k // cols + 0.5, 1 }
-				rows = math.max(rows, k // cols + 1)
-				k += 1
-			end
-			g.Slots = slots
-			g.CanvasH = math.max(vh, top + rows * cellH + tail)
+		local top = head + cellH * 0.07 -- Day 25: room over the first row for the pets' heads that break their tiles' top edge
+		local g = { CanvasH = vh }
+		function g.Count(n)
+			g.CanvasH = math.max(vh, top + math.ceil(n / cols) * cellH)
 			scroll.CanvasSize = UDim2.new(0, 0, 0, g.CanvasH)
 		end
-		function g.Place(gui, i)
-			local s = g.Slots[i]
-			if s then
-				gui.Position = UDim2.fromScale(s[1] / cols, (top + s[2] * cellH) / g.CanvasH)
-				gui.Size = UDim2.fromScale(s[3] / cols, s[3] * cellH / g.CanvasH)
-			end
-		end
 		function g.At(i) -- px on the canvas: the middle of place i and half its height
-			local s = g.Slots[i]
-			return top + s[2] * cellH, s[3] * cellH / 2
+			return top + ((i - 1) // cols + 0.5) * cellH, cellH / 2
+		end
+		function g.Place(gui, i)
+			local y = g.At(i)
+			gui.Position = UDim2.fromScale(((i - 1) % cols + 0.5) / cols, y / g.CanvasH)
+			gui.Size = UDim2.fromScale(1 / cols, cellH / g.CanvasH)
 		end
 		g.Count(0)
 		return g
-	end)(leftW * d.W, gridBottom * d.H, 0) -- no tail: the grid ends above the bar on every device
-	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets yet. Fly and save some!", Rect = { 0.5, 0.6, 0.8, 0.14 }, Stroke = 0.1 })
+	end)(bgW, bgH - gridTop, rowH - gridTop) -- the grid ends above the bar on every device
+	local room = (bgH - rowH) / bgH -- the share of GridBg under the pen row
+	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets yet. Fly and save some!", Rect = { 0.5, 1 - 0.4 * room, 0.8, 0.14 * room }, Stroke = 0.1 })
 	-- Day 5: a big paw over the empty-state line (a child of the label, so it shows and hides with it)
 	UITheme.icon(empty, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.5, 2.4), Position = UDim2.fromScale(0.5, -1.55), ZIndex = empty.ZIndex })
 	empty.Visible = false
+
+	-- a see-through button; the caller puts the picture on it
+	local function bareButton(parent, name, x, w, onAct)
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.AnchorPoint = Kit.CENTER
+		b.Position = UDim2.fromScale(x, 0.5)
+		b.Size = UDim2.fromScale(w, 1)
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.ZIndex = 2
+		b:SetAttribute("Bare", true)
+		b.Parent = parent
+		if UITheme.pressFx then
+			UITheme.pressFx(b)
+		end
+		b.Activated:Connect(onAct)
+		if UITheme.QAActions then
+			UITheme.QAActions[b] = onAct
+		end
+		return b
+	end
+
+	---------------------------------------------------------------------------------------------- the pen row
+	-- One place for each pen space he owns (4 to 10). Its pet stands there in the grid's own tile before its rarity's sky as
+	-- a still picture: the row adds up to ten tiles and no moving world. Ten places are wider than a phone: they scroll.
+	-- On a phone the row goes up with the grid, which would show no more than a row and a half under it.
+	local stripH = rowH - 6
+	local gapPx, headW, fullPlace = stripH * 0.08, stripH * 1.62, math.max(stripH * 0.94, 51) -- 51: a place's tile stays a full tap in the gold frame too
+	local stripW = math.min(bgW - 8, headW + 3 * gapPx + Kit.Num("MaxPedestals", 4) * fullPlace) -- as long as his pen, no empty end
+	local stripX = (4 + stripW / 2) / bgW
+	local strip = Kit.face(gridBg, { stripX, rowH / 2 / bgH, stripW / bgW, stripH / bgH }, PEN, stripW, stripH, nil, nil, 0.2, stripH * 0.5)
+	strip.Name, strip.ZIndex = "PenRow", scroll.ZIndex + 1
+	if d.Phone then
+		gridBg.ClipsDescendants = true
+		scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			strip.Position = UDim2.fromScale(stripX, (rowH / 2 - scroll.CanvasPosition.Y) / bgH)
+		end)
+	end
+	local head = UITheme.frame(strip, { Name = "Head", Color = Color3.fromRGB(8, 10, 18), Transparency = 0.45, Size = UDim2.fromScale(headW / stripW, 0.84), Position = UDim2.fromScale((gapPx + headW / 2) / stripW, 0.5), ZIndex = strip.ZIndex + 1 })
+	UITheme.corner(head, 0.18)
+	Kit.textStyle(Kit.text(head, { Name = "Words", Text = "In Your Pen", Rect = { 0.5, 0.2, 0.9, 0.32 }, Stroke = 0.13 }), "Name")
+	local penCount = Kit.textStyle(Kit.text(head, { Name = "Count", Rect = { 0.5, 0.5, 0.9, 0.32 }, Stroke = 0.13 }), "Name")
+	local penSum = Kit.textStyle(Kit.text(head, { Name = "Sum", Rect = { 0.5, 0.8, 0.94, 0.32 }, Stroke = 0.13 }), "Cash")
+	local placesW = stripW - headW - 3 * gapPx
+	-- the lane cuts what is in it and reaches over the strip's top edge, so a hopping pet keeps its head
+	local laneH, restY = 1.2, 0.7 / 1.2 -- in strip heights; the middle of the strip, in the lane
+	local lane = Kit.scroll(strip, { Name = "Places", Horizontal = true, Rect = { 1 - (gapPx + placesW / 2) / stripW, 1 - laneH / 2, placesW / stripW, laneH } })
+	lane.AutomaticCanvasSize = Enum.AutomaticSize.None
+	lane.HorizontalScrollBarInset, lane.ScrollBarThickness = Enum.ScrollBarInset.None, 4 -- over the tiles' foot: a phone has no px for it
+	local places = {} -- [k] = { Cell, Well, Edge, Free (the plus), X, Y }
+	local row = {} -- [k] = the entry of the pet that stands there
+	local laneW, placeW = placesW, stripH -- px of the lane's canvas and of one place
+	local function layPlaces(n)
+		for k = #places, n + 1, -1 do
+			places[k].Cell:Destroy()
+			places[k] = nil
+		end
+		placeW = math.clamp(placesW / n, 51, fullPlace)
+		laneW = math.max(placesW, n * placeW)
+		lane.CanvasSize = if laneW > placesW + 1 then UDim2.fromOffset(laneW, 0) else UDim2.new()
+		for k = 1, n do
+			local p = places[k]
+			if not p then
+				p = { Cell = UITheme.frame(lane, { Name = "Place" .. k, Transparency = 1, ZIndex = lane.ZIndex + 1 }) }
+				p.Well = UITheme.frame(p.Cell, { Name = "Well", Color = Color3.fromRGB(8, 10, 18), Transparency = 0.55, Size = UDim2.fromScale(0.92, 0.92), ZIndex = 1 })
+				UITheme.corner(p.Well, 0.16)
+				p.Edge = UITheme.outline(p.Well, { LightAlpha = 0, Share = 0.0024, Min = 1.5 })
+				p.Free = bareButton(p.Cell, "Free", 0.5, 0.92, function()
+					S.Aim(k)
+				end)
+				p.Free.Size = p.Well.Size
+				UITheme.icon(p.Free, "icon_plus", { Name = "Plus", Size = UDim2.fromScale(0.54, 0.54), ZIndex = 2 })
+				places[k] = p
+			end
+			p.X, p.Y = (k - 0.5) * placeW / laneW, restY
+			p.Cell.Position = UDim2.fromScale(p.X, p.Y)
+			p.Cell.Size = UDim2.fromScale(placeW / laneW, placeW / (laneH * stripH))
+		end
+	end
+	-- the space Place In Pen fills: the chosen one, else the first free one, as the server does; nil = a full pen
+	local function nextPlace()
+		if S.Target then
+			return S.Target
+		end
+		for k = 1, #places do
+			if not row[k] then
+				return k
+			end
+		end
+		return nil
+	end
+	local function show(k, up) -- brings place k into the lane's view; up: and on a phone the row itself
+		local how = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(lane, how, { CanvasPosition = Vector2.new(math.clamp(places[k].X * laneW - placesW / 2, 0, laneW - placesW), 0) }):Play()
+		if up and d.Phone then
+			TweenService:Create(scroll, how, { CanvasPosition = Vector2.zero }):Play()
+		end
+	end
 
 	---------------------------------------------------------------------------------------------- bottom bar
 	local zb = body.ZIndex + 8 -- over the grid
@@ -325,26 +409,9 @@ function PetsScreen.Build(body, args, api)
 	local tX, tW = slot(capH * 3.1)
 	local tools = capsule("Tools", tX, tW)
 	local function toolBtn(name, i, icon, onAct)
-		local b = Instance.new("TextButton")
-		b.Name = name
-		b.AnchorPoint = Kit.CENTER
-		b.Position = UDim2.fromScale((i - 0.5) / 3, 0.5)
-		b.Size = UDim2.fromScale(1 / 3, 1)
-		b.BackgroundTransparency = 1
-		b.Text = ""
-		b.AutoButtonColor = false
-		b.ZIndex = 2
-		b:SetAttribute("Bare", true)
-		b.Parent = tools
+		local b = bareButton(tools, name, (i - 0.5) / 3, 1 / 3, onAct)
 		if icon then
 			UITheme.icon(b, icon, { Name = "Icon", Size = UDim2.fromScale(0.7, 0.7), ZIndex = 2 })
-		end
-		if UITheme.pressFx then
-			UITheme.pressFx(b)
-		end
-		b.Activated:Connect(onAct)
-		if UITheme.QAActions then
-			UITheme.QAActions[b] = onAct
 		end
 		return b
 	end
@@ -681,7 +748,7 @@ function PetsScreen.Build(body, args, api)
 		if e.Slot then
 			Kit.setButton(el.Pen, "TAKE OUT", "Orange", false)
 		else
-			Kit.setButton(el.Pen, if S.PenFull and not S.Target then "SWAP INTO PEN" else "PLACE IN PEN", "Sky", false)
+			Kit.setButton(el.Pen, if nextPlace() then "PLACE IN PEN" else "SWAP INTO PEN", "Sky", false)
 		end
 		local set, n = mergeSet(e, list)
 		if not PetsConfig.MergeSize(pet.SizeTier or "Normal") then
@@ -697,6 +764,7 @@ function PetsScreen.Build(body, args, api)
 	---------------------------------------------------------------------------------------------- data
 	local entries, byUid = {}, {}
 	local tiles = {} -- uid -> its tile; only the pets near the view have one (fill)
+	local penTiles = {} -- uid -> its tile in the pen row, with Slot = its place there
 	local order = {} -- uid -> its place in the grid
 
 	function S.Entry(uid)
@@ -711,11 +779,6 @@ function PetsScreen.Build(body, args, api)
 			local tone = Kit.tsrTilePaint(t.Tile, pet.Rarity)
 			t.Scene.Set(pet.Rarity, pet.SpeciesId)
 			t.Edge = tone.Edge
-			local st = pet.SizeTier or "Normal"
-			local mutText = part(t, "Mut", st ~= "Normal" and sizeWord)
-			if mutText then
-				mutText.Text = string.upper(st)
-			end
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
 			t.Moded = mut ~= "None" and mdef ~= nil -- the border is the modifier: Golden gold, Diamond ice, Rainbow cycles
@@ -732,29 +795,30 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		t.MultText.Text = moneyText(e.Income or 0)
-		-- a hero tile (a pen pet, two cells wide) also names its pet and its odds, and its corner badges keep a small tile's
-		-- size, above the name
-		local hero = order[e.Uid] <= S.Hero
-		local oneIn = tonumber(pet.OneIn) or 0
-		local name, odds = part(t, "PetName", hero), part(t, "Odds", hero and oneIn > 0)
-		if hero then
-			name.Text = if e.Def then e.Def.Name else tostring(pet.SpeciesId)
-			if oneIn > 0 then
-				odds.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet))
+		local st = pet.SizeTier or "Normal"
+		local word = if t.Slot then placeW >= 84 else sizeWord
+		local mutText = part(t, "Mut", st ~= "Normal" and (word or t.Slot ~= nil))
+		if mutText then
+			mutText.Text = if word then string.upper(st) else tostring(Kit.sizeScale(st)) .. "x"
+			if t.Slot then -- the word has no room on a small place: its number takes the free corner
+				Kit.place(mutText, if word then 0.5 else 0.7, if word then 0.66 else 0.14, if word then 0.9 else 0.64, if word then 0.13 else 0.26)
 			end
 		end
 		local lock = part(t, "Lock", pet.Locked == true)
 		if lock then
-			lock.Size = if hero then UDim2.fromScale(0.17, 0.17) else UDim2.fromScale(0.34, 0.34)
-			lock.Position = if hero then UDim2.fromScale(0.1, 0.1) else UDim2.fromScale(0.16, 0.16)
+			lock.Size = UDim2.fromScale(0.34, 0.34)
+			lock.Position = UDim2.fromScale(0.16, 0.16)
 		end
-		part(t, "New", S.Fresh[e.Uid] == true and pet.Locked ~= true)
-		local ped = part(t, "Ped", e.Slot ~= nil)
-		if ped then
-			ped.Size = if hero then UDim2.fromScale(0.2, 0.1) else UDim2.fromScale(0.36, 0.2)
-			ped.Position = if hero then UDim2.fromScale(0.86, 0.09) else UDim2.fromScale(0.8, 0.14)
-			ped.Label.Text = "P" .. (e.Slot or "")
+		part(t, "New", S.Fresh[e.Uid] == true and pet.Locked ~= true and not t.Slot)
+		-- in the grid: a lime frame and a tick = it stands in the pen; in the pen row: a gold frame = tap it to swap
+		part(t, "Tick", e.Slot ~= nil and not t.Slot)
+		local framed = if t.Slot then S.SwapUid ~= nil else e.Slot ~= nil
+		local plate = part(t, "Plate", framed)
+		if plate then
+			plate.BackgroundColor3 = if t.Slot then C.Gold else PLACED
 		end
+		t.Button.Size = if framed then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(0.92, 0.92)
+		t.Inner.Size = t.Button.Size
 		local selected = S.Selected == e.Uid
 		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
@@ -763,10 +827,9 @@ function PetsScreen.Build(body, args, api)
 		if part(t, "Mark", S.DeleteMode and (S.Marked[e.Uid] == true or not deletable)) then
 			t.MarkText.Visible = S.Marked[e.Uid] == true
 		end
-		cellGrid.Place(t.Cell, order[e.Uid])
 	end
 
-	local function onTap(uid)
+	local function onTap(uid, t) -- t: its tile in the pen row, when that was tapped
 		if S.DeleteMode then
 			local e = byUid[uid]
 			if e and not e.Pet.Locked and not e.Pet.Serial and not e.Slot then
@@ -784,11 +847,22 @@ function PetsScreen.Build(body, args, api)
 				uid = pick
 			end
 		end
-		S.Select(uid)
+		S.Select(uid, t)
+	end
+	local function onPlaceTap(uid)
+		onTap(uid, penTiles[uid])
 	end
 
-	-- the pet nearest to the view that still needs its tile or its picture, and how far off it is; none further than one screen
+	-- the pet that still needs its tile or its picture, how far out of view it is, and its place in the pen row: the row
+	-- comes first, then the grid's nearest to the view; none further than one screen
 	local function nextUp()
+		for k = 1, #places do
+			local e = row[k]
+			local t = e and penTiles[e.Uid]
+			if e and not (t and t.Pictured) then
+				return e.Uid, 0, k
+			end
+		end
 		local top, h = scroll.CanvasPosition.Y, math.max(scroll.AbsoluteWindowSize.Y, 1)
 		local best, bestAt, away = nil, math.huge, 0
 		for uid, i in order do
@@ -812,32 +886,43 @@ function PetsScreen.Build(body, args, api)
 		S.Filling = true
 		task.spawn(function()
 			while S.Alive do
-				local t0, uid, off = os.clock(), nextUp()
+				local t0, uid, off, k = os.clock(), nextUp()
 				if not uid then
 					break
 				end
 				local opening = not reduced and scroll.CanvasPosition.Y == 0
-				local early = if opening then S.Born + (order[uid] + 2) * STEP - t0 else 0
+				local early = if opening then S.Born + ((k or order[uid] + S.Placed) + 2) * STEP - t0 else 0
 				if early > 0 then
 					task.wait(early)
 					continue
 				end
 				repeat
-					local e, t = byUid[uid], tiles[uid]
+					local e, t = byUid[uid], if k then penTiles[uid] else tiles[uid]
 					if not t then
-						t = makeTile(scroll, e, onTap, S.Born + 1.25) -- all stand by then, so their worlds cost the opening nothing
-						tiles[uid] = t
+						local fresh = t0 - S.Born < 1.5
+						if k then
+							t = makeTile(places[k].Cell, e, onPlaceTap, math.huge) -- its world never starts: the still sky stays
+							t.Slot = k
+							t.MultText.Size = UDim2.fromScale(1.08, 0.26)
+							penTiles[uid] = t
+						else
+							t = makeTile(scroll, e, onTap, S.Born + 1.25) -- all stand by then, so their worlds cost the opening nothing
+							cellGrid.Place(t.Cell, order[uid])
+							tiles[uid] = t
+						end
 						paintTile(t, e)
-						if opening and off == 0 and t0 - S.Born < 1.5 then -- moved, never grown: a growing tile lays its words out again every frame
-							for _, g in { t.Button, t.Inner } do
-								g.Position = UDim2.fromScale(0.5, 0.8)
-								TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+						if not reduced and (k or opening and off == 0 and fresh) then -- moved, never grown: a growing tile lays its words out again every frame
+							-- a pet put in the pen later hops up into its place from under the row, one after another
+							local from, wait = if k then 1.5 else 0.8, if k and not fresh then k * 0.07 else 0
+							for _, g in { t.Button, t.Inner, t.Plate } do
+								g.Position = UDim2.fromScale(0.5, from)
+								TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, wait), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 							end
 						end
 					end
 					t.Pictured = true
 					Kit.petPicture(t.View, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod, false)
-					uid, off = nextUp()
+					uid, off, k = nextUp()
 				until not uid or off > 0 or os.clock() - t0 > FILL
 				task.wait(if uid and off > 0 then STEP else 0) -- those outside the view have time
 			end
@@ -900,29 +985,52 @@ function PetsScreen.Build(body, args, api)
 		for _, e in list do
 			byUid[e.Uid] = e
 		end
-		-- Day 20 (TSR-05): the pen pets lead as hero tiles, in the chosen order; the rest keep theirs after them
-		table.clear(order)
-		S.Hero = 0
-		for _, e in list do
-			if heroOK and e.Slot then
-				S.Hero += 1
-				order[e.Uid] = S.Hero
-			end
+		-- the pen row
+		local maxPed = Kit.Num("MaxPedestals", 4)
+		if maxPed ~= #places then
+			layPlaces(maxPed)
 		end
-		local n = S.Hero
-		for _, e in list do
-			if not order[e.Uid] then
-				n += 1
-				order[e.Uid] = n
+		table.clear(row)
+		table.clear(order)
+		local placed, sum = 0, 0
+		for i, e in list do
+			order[e.Uid] = i
+			if e.Slot and e.Slot <= maxPed then
+				row[e.Slot] = e
+				placed += 1
+				sum += e.Income
 			end
 			if seen and not seen[e.Uid] then
 				S.Fresh[e.Uid] = true
 			end
 		end
-		cellGrid.Count(n, S.Hero)
+		S.Placed = placed
+		if S.Target and (row[S.Target] or not places[S.Target]) then -- something else filled it (Place Best)
+			S.Target = nil
+		end
+		penCount.Text = string.format("%d/%d", placed, maxPed)
+		if S.PenSum ~= sum then
+			UITheme.countTo(penSum, S.PenSum or sum, sum, 0.5, { Format = moneyText })
+			S.PenSum = sum
+		end
+		for k, p in places do
+			p.Free.Visible = row[k] == nil
+			p.Edge.Color = if S.Target == k then C.Gold else C.Ink
+		end
+		for uid, t in penTiles do
+			local e = row[t.Slot]
+			if e and e.Uid == uid then
+				paintTile(t, e)
+			else
+				t.Cell:Destroy()
+				penTiles[uid] = nil
+			end
+		end
+		cellGrid.Count(#list)
 		for uid, t in tiles do
 			if byUid[uid] then
 				paintTile(t, byUid[uid])
+				cellGrid.Place(t.Cell, order[uid])
 			else
 				t.Cell:Destroy()
 				tiles[uid] = nil
@@ -930,20 +1038,10 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		fill()
-		empty.Visible = n == 0
+		empty.Visible = #list == 0
 		-- pills
 		local p = Kit.Profile()
-		local maxPed = Kit.Num("MaxPedestals", 4)
-		local placed = 0
-		if type(p.PlotSlots) == "table" then
-			for i, s in p.PlotSlots do
-				if i <= maxPed and type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then
-					placed += 1
-				end
-			end
-		end
-		pills.Pedestals.Text = string.format("%d/%d", placed, maxPed)
-		S.PenFull = placed >= maxPed
+		pills.Pedestals.Text = penCount.Text
 		pills.Bag.Text = string.format("%d/%d", #list, Kit.Num("BagCapacity", 50))
 		pills.Bag.TextColor3 = if #list >= Kit.Num("BagCapacity", 50) then Color3.fromRGB(255, 90, 90) else C.White
 		-- auto-delete: sky once it is unlocked, grey before
@@ -987,17 +1085,41 @@ function PetsScreen.Build(body, args, api)
 		end
 	end
 
-	function S.Select(uid)
+	function S.Select(uid, t) -- t: the tile he tapped, if it was not the grid's
 		local changed = uid ~= S.Selected
 		S.Selected = uid
 		S.RefreshGrid()
-		local t = uid and tiles[uid]
+		t = t or uid and tiles[uid]
 		if t and changed then
 			UITheme.pop(t.Button, 0.88, 0.22)
 			local e = byUid[uid]
 			if os.clock() - S.Born > 1 then -- picked by the player, not by the window as it opens
 				TierMoments.Window(body, e.Pet.Rarity, e.Pet.SpeciesId, t.Button) -- Legendary and up: its world takes the window for a moment
 			end
+		end
+	end
+
+	-- a free place was tapped, here or in the pen itself: the card offers a pet from the bag for it
+	function S.Aim(k)
+		if S.DeleteMode then
+			return
+		end
+		S.Target, S.SwapUid = k, nil
+		local e = S.Entry(S.Selected)
+		if not e or e.Slot then
+			e = nil
+			for _, o in entries do
+				if not o.Slot then
+					e = o
+					break
+				end
+			end
+		end
+		if e then
+			S.Select(e.Uid)
+		else
+			S.Target = nil
+			Kit.Toast("Info", { Text = "No more pets to place. Fly and save some!" })
 		end
 	end
 
@@ -1046,17 +1168,19 @@ function PetsScreen.Build(body, args, api)
 				end, "Purple")
 			end
 		elseif what == "Pen" then
+			local k = nextPlace()
 			if e.Slot then
 				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
-			elseif S.Target then
-				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, pills.Pedestals.Parent)
+			elseif k then
+				show(k)
+				-- a paw flies to its place, or to the pen counter while a phone's grid is scrolled down
+				local to = if d.Phone and scroll.CanvasPosition.Y > rowH / 2 then pills.Pedestals.Parent else places[k].Well
+				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, to)
 				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
-			elseif S.PenFull then
+			else
 				S.SwapUid = e.Uid -- the card keeps showing the waiting pet; the next pen pet tapped swaps with it
 				S.RefreshGrid()
-			else
-				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, pills.Pedestals.Parent)
-				Kit.HubAction("SetPedestals", { Uid = e.Uid })
+				show(1, true)
 			end
 		elseif what == "Delete" then
 			local def = e.Def
@@ -1080,6 +1204,8 @@ function PetsScreen.Build(body, args, api)
 				end
 			end
 			if ok and action == "PlaceBest" then
+				S.HopAt = os.clock()
+				show(1, true)
 				Kit.Toast("Reward", { Text = "Your best pets are in your pen!" })
 			end
 			if ok and action == "MergePets" and type(info) == "table" and type(info.Uid) == "string" then
@@ -1122,8 +1248,9 @@ function PetsScreen.Build(body, args, api)
 		end))
 	end
 	-- per frame: the card bobs, leans to the mouse and slides in from the right at the open (its side and shadow move
-	-- with it, Day 25); the stat icons rock; a Rainbow pet's border cycles its hue
+	-- with it, Day 25); the stat icons rock; a Rainbow pet's border cycles its hue; the pen row hops
 	local UIS = game:GetService("UserInputService")
+	local allTiles = { tiles, penTiles }
 	bag.add(game:GetService("RunService").RenderStepped:Connect(function()
 		local now = os.clock()
 		if not reduced then
@@ -1146,10 +1273,22 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		local hue = (now * 0.35) % 1
-		for _, t in tiles do
-			if t.Rainbow and not t.Selected then
-				t.Stroke.Color = Color3.fromHSV(hue, 0.7, 1)
-				t.Line.Color = t.Stroke.Color
+		for _, set in allTiles do
+			for _, t in set do
+				if t.Rainbow and not t.Selected then
+					t.Stroke.Color = Color3.fromHSV(hue, 0.7, 1)
+					t.Line.Color = t.Stroke.Color
+				end
+			end
+		end
+		-- once after Place Best, again and again where a tap is awaited: the pets to swap with, the place a pet is picked for
+		for k, p in places do
+			local awaited = if S.SwapUid then row[k] ~= nil else S.Target == k
+			local u = if awaited then ((now - k * 0.12) % 0.9) / 0.32 else (now - S.HopAt - k * 0.07) / 0.3
+			local y = if u > 0 and u < 1 and not reduced then restY - 0.1 * math.sin(u * math.pi) else restY
+			if y ~= p.Y then
+				p.Y = y
+				p.Cell.Position = UDim2.fromScale(p.X, y)
 			end
 		end
 	end))
@@ -1169,6 +1308,9 @@ function PetsScreen.Build(body, args, api)
 		S.Select(args.Select)
 	else
 		S.RefreshGrid()
+		if S.Target then
+			S.Aim(S.Target)
+		end
 		-- Day 21 (TSR-05: the stat card always shows a pet): open on the first (best) pet instead of an empty card
 		if not S.Selected and entries[1] then
 			S.Select(entries[1].Uid)

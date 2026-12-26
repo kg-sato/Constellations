@@ -56,7 +56,7 @@ local function setBlur(on)
 	if not b then
 		b = Instance.new("BlurEffect")
 		b.Name = "ModalBlur"
-		b.Enabled = not (UITheme.Motion and UITheme.Motion.still) -- from then on client/PerformanceMode switches it
+		b.Enabled = not (UITheme.Motion and UITheme.Motion.low) -- from then on client/PerformanceMode switches it
 		b.Size = 0
 		b.Parent = Lighting
 	end

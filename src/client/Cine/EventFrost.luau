@@ -1,13 +1,13 @@
 --!nocheck
--- Cine/EventFrost (2026-12-24, docs/FROSTFALL.md): the two films of Boreas' visit, for a player who stands in the hub. The giant, the sky
+-- Cine/EventFrost (2026-12-24, docs/FROSTFALL.md): the two films of Boreas' visit, for a player who stands in the hub. Boreas, the sky
 -- and the wave are Flight/EventArrival's, on the film's own clock; here is what they do to him. Cine/EventFilm measures the place (c) and
 -- takes turns: Play is its first film, EventWays.Frost its second; both go through EventWays, whose kit they use.
---   Snowman: one flake settles on his nose, and he squints at it while a giant rises behind his back. The flake is torn away, he digs his
---     heels in; it stops, he wipes his brow, and the wave comes from behind. A heap of snow with two wing tips. It shakes, he breaks out as
---     a snowman, shakes himself, forms a snowball and throws it: it bursts on Boreas' nose, who blinks and roars with laughter.
---   Sled: he is proud of the little cloud of his breath. The giant breathes in, so does he, and both blow at once. The wave knocks his feet
---     away, he lands on his folded wings and rides them in one great curve over the white lawn. He comes to rest with a beard of snow and
---     strokes it, and behind him the giant strokes his own.
+--   Snowman: one flake settles on his nose, and he squints at it while Boreas tumbles out of the sky behind his back. The flake is torn away,
+--     he digs his heels in; it stops, he wipes his brow, and the wave comes from behind. A heap of snow with two wing tips. It shakes, he breaks
+--     out as a snowman, shakes himself, forms a snowball and throws it: it bursts on Boreas' nose, who squints at it, giggles and kicks.
+--   Sled: he is proud of the little cloud of his breath. Boreas fills his cheeks, so does he, and both blow at once. The wave knocks his feet
+--     away, he lands on his folded wings and rides them in one great curve over the white lawn. He comes to rest and shivers; Boreas throws him
+--     a scarf like his own, it whirls round his neck, and both snuggle down into their scarves.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
@@ -44,11 +44,12 @@ local POSES = { -- degrees; the kit makes each of them a "way..." pose
 	Thrown = { Root = V(38), RootDrop = V(0.3), Waist = V(8), Neck = V(-18), LArm = V(118, 0, -62), LElbow = V(20), RArm = V(118, 0, 62), RElbow = V(20), LLeg = V(84, 0, -16), LKnee = V(-30), RLeg = V(62, 0, 16), RKnee = V(-52) },
 	Ride = { Root = V(54), RootDrop = V(0.94), Waist = V(-14), Neck = V(-20), LArm = V(152, 0, -34), LElbow = V(6), RArm = V(152, 0, 34), RElbow = V(6), LLeg = V(46, 0, -12), LKnee = V(-26), RLeg = V(60, 0, 12), RKnee = V(-46) },
 	Sit = { Root = V(6), RootDrop = V(1), Waist = V(2), Neck = V(4), LArm = V(26, 0, -22), LElbow = V(20), RArm = V(26, 0, 22), RElbow = V(20), LLeg = V(90, 0, -20), LKnee = V(-10), RLeg = V(92, 0, 20), RKnee = V(-12) },
-	Stroke = { Root = V(8), RootDrop = V(1), Waist = V(6), Neck = V(8), LArm = V(22, 0, -30), LElbow = V(24), RArm = V(46, 0, -36), RElbow = V(92), LLeg = V(90, 0, -20), LKnee = V(-10), RLeg = V(92, 0, 20), RKnee = V(-12) },
+	Shiver = { Root = V(2), RootDrop = V(1), Waist = V(-10), Neck = V(-8), LArm = V(46, 0, 26), LElbow = V(98), RArm = V(46, 0, -26), RElbow = V(98), LLeg = V(92, 0, -8), LKnee = V(-34), RLeg = V(94, 0, 8), RKnee = V(-36) },
+	Snug = { Root = V(6), RootDrop = V(1), Waist = V(-4), Neck = V(-12, 0, 8), LArm = V(58, 0, 22), LElbow = V(112), RArm = V(58, 0, -22), RElbow = V(112), LLeg = V(90, 0, -14), LKnee = V(-10), RLeg = V(92, 0, 14), RKnee = V(-12) },
 }
 local known = false
 
--- what both films need: the giant, the models of the pack, chunks of snow that fly, the bursts
+-- what both films need: Boreas, the models of the pack, chunks of snow that fly, the bursts
 local function begin(c, k, w)
 	if not known then
 		known = true
@@ -96,7 +97,29 @@ local function begin(c, k, w)
 		return if (near - c.P).Magnitude < 3.4 * h then nil else 0.45
 	end
 	function b.nose()
-		return b.Boreas.At("Nose") or c.P + V(0, 0.36, -0.93) * 400
+		return b.Boreas.At("Nose") or b.look(34, 0, 16)
+	end
+	-- where Boreas hovers: before the player, where nothing stands in between
+	local seat = nil
+	for _, q in { { 34, 14 }, { 27, 14 }, { 34, 22 }, { 27, 22 }, { 34, 14 } } do
+		local from = k.at(0, 0, 8.5)
+		seat = q
+		if not workspace:Spherecast(from, 7, k.at(q[1], 0, q[2]) - from, c.Rays) then
+			break
+		end
+	end
+	function b.look(f, r, u) -- where the lens looks to have him in the picture, wherever he hovers
+		return k.at(f, r, u + f * (seat[2] / seat[1] - 14 / 34))
+	end
+	function b.play(L, shots, slow, step, body)
+		b.Boreas.Seat = k.at(seat[1], 0, seat[2])
+		local film = k.play(L, shots, slow, step, body, function()
+			b.Boreas.Speed, b.Boreas.Seat = 1, nil
+		end)
+		if not film then
+			b.Boreas.Seat = nil
+		end
+		return film
 	end
 
 	local rnd = Random.new(5)
@@ -135,7 +158,7 @@ local function begin(c, k, w)
 	k.go(0.05, function() FlightFilm.Light(COLD, 1.2) end)
 	k.go(c.K, function() FlightFilm.Light(SNOWY, 0.3) end)
 	k.sound(0.02, "CueWonder", { Land = c.K, FadeIn = 0.4 })
-	-- what the giant does in the film's own time
+	-- what Boreas does in the film's own time
 	function b.act(t, name)
 		k.go(t, function() b.Boreas.Act(name) end)
 	end
@@ -173,13 +196,13 @@ function EventFrost.Snowman(c, k, w)
 		{ HITS + 0.05, "gasp", 0.16 }, { HITS + 0.8, "bellyFold", 0.2 }, { HOME + 0.1, "stand", 0.36 } }
 
 	local shots = {
-		{ At = 0, Cam = { k.seen(-4.8, -1.7, 3.7), k.seen(-4.2, -1.45, 3.5) }, Look = { at(8, 0.3, 6), at(8, 0.3, 6.3) }, Mm = { 24, 27 }, Hand = 0.25, Ease = "InOut", Blend = b.from(k.seen(-4.8, -1.7, 3.7)) },
-		{ At = TURN, Cam = { k.seen(-7.2, -4.8, 1.3), k.seen(-6.2, -4.5, 1.2) }, Look = { at(8, -0.7, 6), at(8, -0.3, 6.3) }, Mm = { 19, 21 }, Hand = 0.6, Ease = "Linear" },
-		{ At = PHEW, Cam = { k.seen(-9.2, -3.7, 3), k.seen(-8.2, -3.4, 3.1) }, Look = { at(10, 0, 6.7), at(10, 0, 6.3) }, Mm = { 27, 31 }, Hand = 0.3, Ease = "Linear" },
+		{ At = 0, Cam = { k.seen(-5, -2.7, 3.7), k.seen(-4.4, -2.4, 3.5) }, Look = { b.look(8, 1, 6.2), b.look(8, 0.8, 6.5) }, Mm = { 24, 27 }, Hand = 0.25, Ease = "InOut", Blend = b.from(k.seen(-5, -2.7, 3.7)) },
+		{ At = TURN, Cam = { k.seen(-7.2, -4.8, 1.3), k.seen(-6.2, -4.5, 1.2) }, Look = { b.look(8, -0.9, 6), b.look(8, -0.5, 6.3) }, Mm = { 19, 21 }, Hand = 0.6, Ease = "Linear" },
+		{ At = PHEW, Cam = { k.seen(-9.2, -4.4, 3), k.seen(-8.2, -4, 3.1) }, Look = { b.look(10, 0.2, 7), b.look(10, 0.2, 6.7) }, Mm = { 27, 31 }, Hand = 0.3, Ease = "Linear" },
 		{ At = FRONT, Cam = { k.seen(-9.8, 4.2, 2), k.seen(-8.8, 3.8, 2.2) }, Look = { at(0, 0, 3.6), at(0, 0, 3.9) }, Mm = { 21, 24 }, Hand = 0.5, Ease = "Out" },
 		{ At = BURST - 0.02, Cam = { k.seen(-11, -3.6, 2.1), k.seen(-9.4, -3.1, 2.6) }, Look = { at(2, -1.5, 4.5), at(2, -1.3, 4.7) }, Mm = { 23, 27 }, Hand = 0.3, Ease = "Out" },
 		{ At = BALL, Cam = { k.seen(5.2, 3.2, 2.6), k.seen(4.6, 2.7, 2.8) }, Look = { at(0, 0.1, 3.8), at(0, 0.2, 4) }, Mm = { 24, 27 }, Hand = 0.3, Ease = "Linear" },
-		{ At = FAR, Cam = { k.seen(-13, 5.6, 1.5), k.seen(-12.4, 5.4, 1.5) }, Look = { at(25, 3.6, 13.6), at(25, 3.4, 14) }, Mm = { 38, 43 }, Hand = 0.15, Ease = "Linear" }, -- his wings would hide the giant from any nearer to his back
+		{ At = FAR, Cam = { k.seen(-13, 5.6, 1.5), k.seen(-12.4, 5.4, 1.5) }, Look = { b.look(25, 2.7, 12.8), b.look(25, 2.4, 13.2) }, Mm = { 36, 41 }, Hand = 0.15, Ease = "Linear" }, -- his wings would hide Boreas from any nearer to his back
 		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.3, L), Mm = { 26, c.Lens }, Ease = "InOut" },
 	}
 
@@ -222,13 +245,13 @@ function EventFrost.Snowman(c, k, w)
 
 	local up, nose = {}, CF(0, -0.1, -0.7)
 	local thrown = nil
-	return k.play(L, shots, { { At = BURST + 0.1, Speed = 0.35, For = 0.35, In = 0.05, Out = 0.25 } }, function(t, dt, f)
+	return b.play(L, shots, { { At = BURST + 0.1, Speed = 0.35, For = 0.35, In = 0.05, Out = 0.25 } }, function(t, dt, f)
 		b.Boreas.Speed = f.Speed
 		c.Put(hero(t))
 		b.chunks(t)
 		b.Rim(at(if t > BALL and t < FAR then -3 else 3, 2, 6.4), 20, if t < HOME then 1.3 else 0) -- behind him, seen from the lens
 
-		-- the flake: down onto his nose, and off to the giant
+		-- the flake: down onto his nose, and off to Boreas
 		local face = b.joint("Head")
 		local sits = face * CF(nose.Position * h) * ANG(rad(-20), 0, 0)
 		b.show(crystal, t < PULL + 0.55)
@@ -273,7 +296,7 @@ function EventFrost.Snowman(c, k, w)
 			end
 		end
 
-		-- the snowball: formed between his hands, thrown, all the way to the giant; it grows, or nobody could see it arrive
+		-- the snowball: formed between his hands, thrown at Boreas' nose; it grows, or nobody could see it arrive
 		local on = t > BALL + 0.06 and t < HITS
 		b.show(shot, on)
 		if on then
@@ -285,7 +308,7 @@ function EventFrost.Snowman(c, k, w)
 				thrown = thrown or hand
 				local u = (t - THROW) / (HITS - THROW)
 				local way = b.nose() - thrown
-				b.put(shot, CF(thrown + way * u ^ 1.7 + U * (0.03 * way.Magnitude * u * (1 - u))) * ANG(12 * t, 0, 0), 0.85 * h + 0.03 * way.Magnitude * u ^ 1.7)
+				b.put(shot, CF(thrown + way * u ^ 1.7 + U * (0.12 * way.Magnitude * u * (1 - u))) * ANG(12 * t, 0, 0), 0.85 * h + 0.03 * way.Magnitude * u ^ 1.7)
 			end
 		end
 	end, function(t, dt, rig, f)
@@ -308,10 +331,10 @@ function EventFrost.Snowman(c, k, w)
 		local eye = if t < LANDS then crystal.P.Position elseif t < PULL + 0.04 then me * V(0, 1.05 * h, -2 * h) elseif t < TURN then crystal.P.Position elseif t < PHEW then b.nose() elseif t < K + 0.12 then f.view.Position elseif t < FRONT then at(7, -5, 6)
 			elseif t < BURST + 0.24 then f.view.Position elseif t < BURST + 0.45 then me * V(0, 0.2 * h, -1.6 * h) elseif t < BALL then f.view.Position elseif t < THROW - 0.18 then me * V(0, 0.9 * h, -2 * h) elseif t < HOME then b.nose() else c.View.Position
 		c.Watch(rig, eye, dt * (if t < LANDS then 9 else 14), 44, 40, up.Neck)
-		-- his wings: drawn to the giant with everything else; two tips out of the heap; wide as he breaks out; folded for the snowman's figure
+		-- his wings: drawn to Boreas with everything else; two tips out of the heap; wide as he breaks out; folded for the snowman's figure
 		local pulled = smooth((t - TURN) / 0.15) * (1 - smooth((t - PHEW + 0.25) / 0.2))
 		local buried = if t > FRONT and t < BURST + 0.5 then 1 - smooth((t - BURST - 0.1) / 0.3) else 0
-		-- folded while the giant is to be seen behind him, and for the snowman's figure
+		-- folded while Boreas is to be seen behind him, and for the snowman's figure
 		local folded = if t < TURN then smooth((t - 0.1) / 0.3) elseif t < PHEW then 0 elseif t < FRONT then 1 else smooth((t - BURST - 0.1) / 0.3) * (1 - smooth((t - HOME) / 0.4))
 		k.wings(math.max(pulled, buried, folded), function(j)
 			if buried > 0.5 then
@@ -322,8 +345,6 @@ function EventFrost.Snowman(c, k, w)
 			end
 			return if j.Outer then { 0, 20, -10 } else { 0, 72, if j.Top then 0 else -20 }
 		end)
-	end, function()
-		b.Boreas.Speed = 1
 	end)
 end
 
@@ -335,9 +356,10 @@ function EventFrost.Sled(c, k, w)
 	local FRONT, BLOW = K + WAVE, K - 0.45
 	local LAND, REST = FRONT + 0.36, FRONT + 2.35
 	local SIT, HOME = REST + 0.02, REST + 1.65
+	local GIVEN, WORN = SIT + 0.38, SIT + 0.72 -- the scarf leaves Boreas' hand, and is round his neck
 	local L = HOME + 0.75
 
-	-- the curve: a circle through where he stands, wherever the lawn is even and free. It begins with the wind, away from the giant
+	-- the curve: a circle through where he stands, wherever the lawn is even and free. It begins with the wind, away from Boreas
 	local e, side, turn, round = nil, nil, 1, 0
 	for _, far in { 9.5, 8, 6.6, 5.4 } do
 		for _, a in { 90, -90, 65, -65, 115, -115, 140, -140, 40, -40 } do
@@ -364,12 +386,12 @@ function EventFrost.Sled(c, k, w)
 			break
 		end
 	end
-	local beard = b.model("FrostBeard")
-	if not (e and beard) then
+	local scarves = b.model("FrostScarf")
+	if not (e and scarves) then
 		k.Set:Destroy()
 		return nil
 	end
-	local _, hair = next(beard)
+	local _, scarf = next(scarves)
 	local function ring(v, wide) -- the place at angle v of the curve, `wide` studs outside it
 		local d = e * (round - (round + (wide or 0)) * math.cos(v)) + side * ((round + (wide or 0)) * math.sin(v))
 		return d.X, d.Y
@@ -398,12 +420,12 @@ function EventFrost.Sled(c, k, w)
 		local f, r = ring(v)
 		local slide = smooth((t - LAND + 0.1) / 0.15) * (1 - smooth((t - REST + 0.25) / 0.25))
 		local up = 2.1 * bump(t, FRONT, LAND) + 0.35 * slide + 0.3 * bump(t, LAND, LAND + 0.28)
-		-- thrown on his back he still looks at the giant; then he turns with the ride, feet first
+		-- thrown on his back he still looks at Boreas; then he turns with the ride, feet first
 		local way = CFrame.lookAlong(Vector3.zero, ahead(v))
 		return CF(c.P + (F * f + k.R * r + U * up) * h) * toLight:Lerp(way, smooth((t - LAND) / 0.24)) * ANG(0, 0, -turn * rad(13) * slide)
 	end
 	local acts = { { 0, "wayCold", 0.3 }, { 0.42, "wayHah", 0.14 }, { 0.72, "wayProud", 0.18 }, { 1, "wayFull", 0.24 }, { 1.36, "wayHah", 0.1 }, { 1.78, "wayUp", 0.2 }, { 2.5, "wayFull", 0.9 }, { BLOW - 0.02, "wayBlow", 0.1 }, { FRONT - 0.06, "wayThrown", 0.16 },
-		{ LAND - 0.06, "wayRide", 0.16 }, { SIT - 0.16, "waySit", 0.24 }, { SIT + 0.32, "wayStroke", 0.24 }, { HOME + 0.01, "stand", 0.3 } }
+		{ LAND - 0.06, "wayRide", 0.16 }, { SIT - 0.16, "waySit", 0.2 }, { SIT + 0.08, "wayShiver", 0.16 }, { WORN + 0.04, "waySnug", 0.22 }, { HOME + 0.01, "stand", 0.3 } }
 
 	------------------------------------------------------------------------------------------------ his breath, the track, the spray
 
@@ -424,7 +446,7 @@ function EventFrost.Sled(c, k, w)
 			if on then
 				local face = b.joint("Head")
 				q.Mouth = q.Mouth or CFrame.lookAlong(face * V(0, -0.3 * h, -0.75 * h), F)
-				-- the second one is drawn off by the giant, over the lens
+				-- the second one is drawn off by Boreas, over the lens
 				local off = if q.From > 1 and q.From < BLOW then 26 * math.max(t - 1.85, 0) ^ 2 else 0
 				local p = q.Mouth * V((0.3 * (q.I % 3 - 1)) * h * out(2 * x), (0.35 * x + 0.5 * off) * h, -(q.Far * out(1.2 * x) + off) * h)
 				q.P.Size = q.Size * (q.Big * h * (0.3 + 0.7 * out(3 * x)))
@@ -463,11 +485,11 @@ function EventFrost.Sled(c, k, w)
 	local middle = at(e.X * round, e.Y * round, 0)
 	local shots = {
 		{ At = 0, Cam = { k.seen(5, 2.4, 4.4), k.seen(4.3, 2, 4.2) }, Look = { at(0, 0, 3.9), at(0.3, 0.1, 4.2) }, Mm = { 27, 32 }, Hand = 0.25, Ease = "InOut", Blend = b.from(k.seen(5, 2.4, 4.4)) },
-		{ At = 1.95, Cam = { k.seen(-15, 1, 8.4), k.seen(-13, 0.8, 7.6) }, Look = { at(20, -0.4, 10.4), at(20, -0.4, 10.6) }, Mm = { 20, 22 }, Hand = 0.4, Ease = "Linear" },
-		{ At = BLOW - 0.3, Cam = { k.seen(-4.6, 3.6, 3.9), k.seen(-5.2, 4, 3.6) }, Look = { at(9, 0.5, 6.3), at(9, 0.3, 6.6) }, Mm = { 25, 22 }, Hand = 0.5, Ease = "Linear" },
+		{ At = 1.95, Cam = { k.seen(-15, 1, 8.4), k.seen(-13, 0.8, 7.6) }, Look = { b.look(20, -0.4, 10.4), b.look(20, -0.4, 10.6) }, Mm = { 20, 22 }, Hand = 0.4, Ease = "Linear" },
+		{ At = BLOW - 0.3, Cam = { k.seen(-4.6, 3.6, 3.9), k.seen(-5.2, 4, 3.6) }, Look = { b.look(9, 0.5, 6.3), b.look(9, 0.3, 6.6) }, Mm = { 25, 22 }, Hand = 0.5, Ease = "Linear" },
 		{ At = FRONT, Cam = function() return by end, Look = body, Mm = { 26, 19 }, Hand = 0.4, Ease = "Linear" },
 		{ At = cut, Cam = function() return high end, Look = function() return middle:Lerp(body(), 0.62) end, Mm = { 19, 23 }, Roll = { -5 * turn, 0 }, Hand = 0.3, Ease = "InOut" },
-		{ At = SIT, Cam = { k.seen(-6.6, -2.6, 1.5), k.seen(-5.6, -2.3, 1.5) }, Look = { at(9, -0.2, 5.1), at(9, -0.1, 5.4) }, Mm = { 26, 30 }, Hand = 0.2, Ease = "Linear" },
+		{ At = SIT, Cam = { k.seen(-6.6, -3.2, 1.5), k.seen(-5.6, -2.9, 1.5) }, Look = { b.look(9, 0.3, 5.1), b.look(9, 0.4, 5.4) }, Mm = { 26, 30 }, Hand = 0.2, Ease = "Linear" },
 		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.3, L), Mm = { 26, c.Lens }, Ease = "InOut" },
 	}
 
@@ -497,15 +519,17 @@ function EventFrost.Sled(c, k, w)
 		FlightFilm.Emit("FrostPuff", CF(at(-0.6, 0, 1.2)), nil, 1.6)
 		c.State.PlaySfx("SnowBurst", { Volume = 0.7 })
 	end)
-	b.act(SIT + 0.36, "stroke")
-	k.sound(SIT + 1.1, "GiantLaugh", { Volume = 0.35, Pitch = 0.94 })
+	b.act(SIT + 0.12, "give")
+	k.sound(GIVEN, "WhooshFast", { Land = WORN - GIVEN, Volume = 0.6, Pitch = 1.2 })
+	k.sound(WORN, "SnowStep", { Volume = 0.5, Pitch = 1.4 })
+	b.act(WORN + 0.1, "tuck")
 	k.go(HOME, function() FlightFilm.Day(0, L - HOME) end)
 	k.go(HOME + 0.1, function() FlightFilm.Emit("FrostPuff", CF(b.joint("Head").Position), nil, 0.5) end)
 	k.mode(0.3, "idle")
 	k.mode(HOME + 0.3, nil)
 
-	local up = {}
-	return k.play(L, shots, { { At = LAND + 0.3, Speed = 0.6, For = 0.3, In = 0.1, Out = 0.25 } }, function(t, dt, f)
+	local up, hand = {}, nil
+	return b.play(L, shots, { { At = LAND + 0.3, Speed = 0.6, For = 0.3, In = 0.1, Out = 0.25 } }, function(t, dt, f)
 		b.Boreas.Speed = f.Speed
 		c.Put(hero(t))
 		b.chunks(t)
@@ -523,11 +547,16 @@ function EventFrost.Sled(c, k, w)
 		if riding then
 			k.move(sledge, CFrame.lookAlong(FlightFilm.Root().Position * V(1, 0, 1) + U * (c.Foot.Y + 0.3), -ahead(v)) * CF(-turn * h, 0, 0) * ANG(rad(50), 0, 0))
 		end
-		local on = t > REST - 0.12 and t < HOME + 0.1
-		b.show(hair, on)
-		if on then
-			local head = c.Char:FindFirstChild("Head")
-			b.put(hair, head.CFrame, math.clamp(head.Size.X / 1.2, 0.8, 1.4))
+		local on = t > GIVEN and t < HOME + 0.1
+		b.show(scarf, on)
+		if on then -- whirling over from his hand, down round the neck, one more turn and it sits
+			local chest = c.Char:FindFirstChild("UpperTorso") or c.Char:FindFirstChild("Torso")
+			local neck = chest.CFrame * CF(0, chest.Size.Y / 2, 0)
+			local size = math.clamp(c.Char.Head.Size.X / 1.2, 0.8, 1.4)
+			local u = math.clamp((t - GIVEN) / (WORN - GIVEN), 0, 1)
+			hand = hand or b.nose() + U * (2 * h)
+			local spot = hand:Lerp(neck.Position + U * (1.9 * h * (1 - u ^ 3)), u) + U * (4 * h * math.sin(math.pi * u))
+			b.put(scarf, CF(spot) * neck.Rotation * ANG(0, 14 * (1 - out((t - GIVEN) / (WORN - GIVEN + 0.25))), 0), size * (1 + 1.2 * (1 - u) + 0.22 * bump(t, WORN, WORN + 0.2)))
 		end
 	end, function(t, dt, rig, f)
 		table.clear(up)
@@ -537,15 +566,16 @@ function EventFrost.Sled(c, k, w)
 			up.Waist = V(0, 0, rad(2) * math.sin(44 * t))
 		elseif t > LAND and t < SIT then
 			up.LArm, up.RArm = V(rad(9) * math.sin(13 * t)), V(rad(9) * math.cos(11 * t))
-		elseif t > SIT + 0.4 and t < HOME then -- down his beard, again and again
-			local s = math.sin(7.4 * (t - SIT - 0.4))
-			up.RArm, up.RElbow = V(rad(-12) * s), V(rad(10) * s)
+		elseif t > SIT + 0.08 and t < WORN then
+			up.Waist, up.Neck = V(0, 0, rad(3) * math.sin(46 * t)), V(0, 0, rad(4) * math.sin(41 * t))
+		elseif t > WORN and t < HOME then -- down into it, from side to side
+			up.Neck = V(0, 0, rad(9) * math.sin(9 * (t - WORN)) * (1 - smooth((t - WORN - 0.3) / 0.5)))
 		end
 		w.act(rig, t, acts, up)
 		if t < FRONT or t > HOME then
 			BodyPose.Ground(rig)
 		end
-		local eye = if t < 1.8 then f.view.Position elseif t < FRONT then b.nose() elseif t < LAND then f.view.Position elseif t < REST - 0.1 then FlightFilm.Root().Position + ahead(gone(t)) * 12 + U * 2 elseif t < SIT + 0.3 then FlightFilm.Root().CFrame * V(0, 0, -1.6 * h) elseif t < HOME then f.view.Position else c.View.Position
+		local eye = if t < 1.8 then f.view.Position elseif t < FRONT then b.nose() elseif t < LAND then f.view.Position elseif t < REST - 0.1 then FlightFilm.Root().Position + ahead(gone(t)) * 12 + U * 2 elseif t < WORN then FlightFilm.Root().CFrame * V(0, 0, -1.6 * h) elseif t < HOME then f.view.Position else c.View.Position
 		c.Watch(rig, eye, dt * 13, 44, 40)
 		-- his wings: out of the way of his breath, then the sled: hanging down and forward under his back and his legs
 		local sled = smooth((t - FRONT) / 0.2) * (1 - smooth((t - REST + 0.1) / 0.3))
@@ -558,12 +588,10 @@ function EventFrost.Sled(c, k, w)
 			end
 			return a
 		end)
-	end, function()
-		b.Boreas.Speed = 1
 	end)
 end
 
--- the first film; nil = no room for it, or not all of its models are there: then the giant comes without one
+-- the first film; nil = no room for it, or not all of its models are there: then Boreas comes without one
 function EventFrost.Play(c)
 	local ok, film = pcall(function()
 		return require(script.Parent:FindFirstChild("EventWays")).Frost(c, true)
@@ -572,6 +600,7 @@ function EventFrost.Play(c)
 		return film
 	end
 	warn("[EventFilm] EventFrost: " .. tostring(film))
+	require(Flight:FindFirstChild("EventArrival")).Boreas.Seat = nil
 	local left = FlightFilm.Room():FindFirstChild("EventWays")
 	if left then
 		left:Destroy()

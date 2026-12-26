@@ -115,9 +115,9 @@ local P = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
 local lp = game:GetService('Players'):GetPlayers()[1]
 local mine = lp:GetAttribute('AssignedPlotIndex') or 1
 local SETS = { { 'SkyChick:Common', 'WindBunny:Uncommon', 'CloudPuppy:Rare', 'MechaDog:Epic', 'CosmicLion:Legendary', 'LaserPanther:Mythic' },
-	{ 'PolarisBear:Sacred', 'CapricornSeagoat:Divine', 'AriesRam:Celestial', 'ZeusEagle:Divine' }, { 'VoidKitsune:Eternal', 'HopliteBoar:Sacred', 'CosmicLion:Legendary' },
-	{ 'MarbleCerberus:Cosmic', 'RunetailSquirrel:Ascended' }, { 'CrownQuetzal:Supreme', 'SunScarab:Primordial' }, { 'AuroraStag:Secret', 'CloudPuppy:Rare' },
-	{ 'MechaDog:Epic', 'CosmicLion:Legendary', 'StormDragon:Mythic', 'PolarisBear:Sacred', 'AriesRam:Celestial', 'VoidKitsune:Eternal', 'CrownQuetzal:Supreme', 'AuroraStag:Secret', 'RunetailSquirrel:Ascended', 'SunScarab:Primordial' } }
+	{ 'PolarisBear:Sacred', 'CapricornSeagoat:Divine', 'AriesRam:Celestial', 'ZeusEagle:Divine' }, { 'AuroraStag:Eternal', 'HopliteBoar:Sacred', 'CosmicLion:Legendary' },
+	{ 'VoidKitsune:Cosmic', 'SirenManatee:Ascended' }, { 'CrownQuetzal:Supreme', 'SunScarab:Primordial' }, { 'RunetailSquirrel:Secret', 'CloudPuppy:Rare' },
+	{ 'MechaDog:Epic', 'CosmicLion:Legendary', 'StormDragon:Mythic', 'PolarisBear:Sacred', 'AriesRam:Celestial', 'AuroraStag:Eternal', 'CrownQuetzal:Supreme', 'RunetailSquirrel:Secret', 'SirenManatee:Ascended', 'SunScarab:Primordial' } }
 local n, list = 0, P.List
 for j = 1, 8 do
 	local pl = (mine + j - 1) % 8 + 1
@@ -208,7 +208,7 @@ def yard():
             shot(f"land_{r}")
         pens("cam:0:off", 1)
         hud(True)
-        paid = [f"income:{r}:{s}" for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Celestial", "AriesRam"), ("Secret", "AuroraStag"), ("Ascended", "RelicPlesio"), ("Primordial", "SunScarab"))]
+        paid = [f"income:{r}:{s}" for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Celestial", "AriesRam"), ("Secret", "RunetailSquirrel"), ("Ascended", "SirenManatee"), ("Primordial", "SunScarab"))]
         for m in paid:
             pens(m, 0.9)
             shot("_".join(m.split(":")[:2]))
@@ -218,7 +218,7 @@ def yard():
         grant()
         attr("QAOpenScreen", "Pets")
         time.sleep(3)
-        for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Divine", "ZeusEagle"), ("Celestial", "AriesRam"), ("Secret", "AuroraStag"), ("Ascended", "RelicPlesio"), ("Primordial", "SunScarab")):
+        for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Divine", "ZeusEagle"), ("Celestial", "AriesRam"), ("Secret", "RunetailSquirrel"), ("Ascended", "SirenManatee"), ("Primordial", "SunScarab")):
             if "film" in want:  # the first pick alone changes the window: the same pet again would not
                 film(f"window_{r}", 3.4, lambda: pens(f"window:{r}:{s}"))
             else:
@@ -321,7 +321,7 @@ def flights():
 
 
 BESIDE = dict(Common="SkyChick", Uncommon="WindBunny", Rare="CloudPuppy", Epic="MechaDog", Legendary="CosmicLion", Mythic="StormDragon", Sacred="PolarisBear", Divine="ZeusEagle",
-              Celestial="AriesRam", Eternal="VoidKitsune", Cosmic="MarbleCerberus", Supreme="CrownQuetzal", Secret="AuroraStag", Ascended="RunetailSquirrel", Primordial="SunScarab")
+              Celestial="AriesRam", Eternal="AuroraStag", Cosmic="VoidKitsune", Supreme="CrownQuetzal", Secret="RunetailSquirrel", Ascended="SirenManatee", Primordial="SunScarab")
 RUN = LP + """task.spawn(function()
 	local h = p.Character.Humanoid
 	local c = workspace.CurrentCamera -- it follows him as the player's own does, so what stays in the air comes past it

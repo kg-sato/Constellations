@@ -42,7 +42,7 @@
 --   Opening: the trunk comes up under the heart, the boughs grow out of it and their medallions, levels and leaves pop as they are
 --   reached, then the card turns in. A phone watches that on the whole tree, then glides in to the next levels.
 --   Reduced Motion: no growing, travel, bloom, glide, drift, shake, rise or beat; the states change in place, a buy or a no is a flash,
---   and the film is still pictures. Performance Mode: nothing moves by itself (leaves, clouds, lights, levels that rise).
+--   and the film is still pictures. Performance Mode: what moves by itself (leaves, clouds, lights, levels that rise) takes 20 steps a second.
 --   SkyTreeScreen.Arrive(ctx, open): the hut's prompt (WorldBillboards). The tree wakes as the hero walks up (4 s, later in the
 --   session 1.9 s), then the screen opens; where that film may not play it opens at once. It is the tree's only film (owner,
 --   2026-12-24: "Just have the opening one and nothing else").
@@ -2450,17 +2450,20 @@ function SkyTreeScreen.Build(body, args, api)
 			end
 		end
 	end
+	local owed = 0
 	bag.add(RunService.RenderStepped:Connect(function(dt)
 		if not alive then
 			return
 		end
 		step(dt)
 		money.Fit(dt)
-		if not calm() and not UITheme.Motion.still then -- (still: Performance Mode)
-			clock += dt
+		owed = if calm() then 0 else owed + dt
+		if owed > (if UITheme.Motion.low then 0.045 else 0) then -- (low: Performance Mode)
+			clock += owed
 			sparks()
 			rise()
-			sail(dt)
+			sail(owed)
+			owed = 0
 		end
 	end))
 	-- Studio QA (QASkyTreeBench): about 300 frames of pan and zoom through the same view code; the frame times go to the

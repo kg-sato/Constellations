@@ -55,6 +55,11 @@
   "use": "Luck pill: green four-leaf clover with heart-shaped leaves."
  },
  {
+  "file": "icon_friends.png",
+  "name": "icon_friends",
+  "use": "the friend boost, bottom left (2026-12-25; tools/art/tree_icons.py)"
+ },
+ {
   "file": "icon_magnet.png",
   "name": "icon_magnet",
   "use": "Sky Magnet pass: a red horseshoe magnet that pulls a gold ring (tools/art/shop_magnet_icon.py)."
@@ -770,8 +775,8 @@
   "use": "Index window: the painting behind it"
  },
  {
-  "file": "scene_forge.png",
-  "name": "scene_forge",
+  "file": "scene_wind.png",
+  "name": "scene_wind",
   "use": "Workshop window: the painting behind it"
  },
  {
@@ -920,11 +925,6 @@
   "use": "Training: the coin he flies after, head of the coin bar"
  },
  {
-  "file": "forge_bits.png",
-  "name": "forge_bits",
-  "use": "Forge window: what moves in front of its painting, cut out (SceneArt.luau says where)"
- },
- {
   "file": "icon_snowflake.png",
   "name": "icon_snowflake",
   "use": "Frostfall: the Snowflakes (tools/art/frost_props.py)"
@@ -942,7 +942,7 @@
  {
   "file": "icon_frost.png",
   "name": "icon_frost",
-  "use": "Frostfall: the event itself, Boreas blowing"
+  "use": "Frostfall: the event itself, Boreas waving"
  },
  {
   "file": "icon_afk.png",
@@ -998,5 +998,10 @@
   "file": "zone_sky_16.png",
   "name": "zone_sky_16",
   "use": "Section 16: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
+ },
+ {
+  "file": "wind_bits.png",
+  "name": "wind_bits",
+  "use": "Wind (Workshop) window: what moves in front of its painting, cut out (SceneArt.luau says where)"
  }
 ]

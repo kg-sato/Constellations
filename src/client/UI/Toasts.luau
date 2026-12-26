@@ -4,7 +4,7 @@
 -- ClosestUpgrade, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
 -- Read-only (Active = false): toasts never block taps, except kinds in TAPPABLE (ClosestUpgrade): a transparent hit
 -- button 1.6x the toast height (>= 44 px on phones) calls Toasts.OnTap(kind, data), set by HUDController.
--- Wave 3: kind Salute (incoming Sky Salute, tappable = answer it) and data.Life (seconds on screen, default LIFE).
+-- Wave 3: data.Life (seconds on screen, default LIFE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -23,7 +23,7 @@ local LIFE = 3.2
 local DEDUPE = 2
 local TW, TH, GAP = 0.8, 0.064, 0.012 -- toast size and gap in layout units (x Soft); 2026-12-22: wide enough that every line of a stack has letters of one size
 
-local TAPPABLE = { ClosestUpgrade = true, Salute = true }
+local TAPPABLE = { ClosestUpgrade = true }
 local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
 local hitH = HIT_H
 
@@ -44,7 +44,7 @@ local LOOKS = {
 	Gold = { "Gold", "ToastGold", ink("#8A4A06") },
 	Red = { "Red", "ToastRed", ink("#56081C") },
 }
-local STYLE = { Error = LOOKS.Red, Info = LOOKS.Sky, Reward = LOOKS.Lime, ClosestUpgrade = LOOKS.Gold, RareDrop = LOOKS.Gold, Salute = LOOKS.Gold }
+local STYLE = { Error = LOOKS.Red, Info = LOOKS.Sky, Reward = LOOKS.Lime, ClosestUpgrade = LOOKS.Gold, RareDrop = LOOKS.Gold }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
 local DEFAULT_TEXT = {

@@ -3,16 +3,16 @@
   {
    "name": "WorkshopHalfwayFilm",
    "centre": [
-    0.0,
+    -1.9,
     0.255,
     -0.95
    ],
    "size": [
-    6.0,
+    9.8,
     1.61,
     4.8
    ],
-   "tris": 470,
+   "tris": 640,
    "kind": "paint",
    "picture": "WorkshopHalfway"
   },

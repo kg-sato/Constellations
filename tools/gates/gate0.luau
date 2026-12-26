@@ -254,8 +254,8 @@ local okAll, err = pcall(function()
 	end
 	check("15 rarities, chance falls and income rises with tier", falls, string.format("sum %.4f", rs))
 	local win = PetsConfig.InWindow
-	-- 2026-12-25: a section rolls its own pets and has one rarest, its chase pet; Secrets only in 4, 8 and 12
-	local floors, windowsOk, secrets, chase, last = { "Common", "Uncommon", "Epic", "Legendary" }, true, {}, {}, 0
+	-- 2026-12-25: a section rolls its own pets and has one rarest, its chase pet: one rung up every two sections
+	local floors, windowsOk, chase, ladder = { "Common", "Uncommon", "Epic", "Legendary" }, true, {}, true
 	for zone = 1, #ZonesConfig.List do
 		local lo, hi, count, need = 99, 0, {}, 0
 		for _, d in PetsConfig.List do
@@ -271,15 +271,11 @@ local okAll, err = pcall(function()
 		end
 		local block = math.ceil(zone / 4)
 		windowsOk = windowsOk and lo == PetsConfig.Rarities[floors[block]].Tier and count[hi] == 1 and need == size - 1 and size >= 8 and PetsConfig.RareTier(zone) == math.max(5, lo + 4)
-			and (zone % 4 == 1 or hi >= last)
-		last = hi
+		ladder = ladder and hi == if zone < 15 then 6 + math.ceil(zone / 2) else zone - 1
 		table.insert(chase, zone .. " " .. PetsConfig.RarityOrder[hi])
-		if win(zone, "Secret") then
-			table.insert(secrets, tostring(zone))
-		end
 	end
 	check("sections: Common from 1, Uncommon from 5, Epic from 9, Legendary from 13, one chase pet each", windowsOk, table.concat(chase, ", "))
-	check("Secrets only in sections 4, 8 and 12", table.concat(secrets, " ") == "4 8 12", table.concat(secrets, " "))
+	check("the rarest pet climbs evenly: Sacred 1-2, Divine 3-4 ... Secret 13-14, Ascended 15, Primordial 16", ladder, table.concat(chase, ", "))
 	-- even steps: the rarest rarity's weight against the lowest one's, and the share of pets with a mutation
 	local stepsOk = true
 	for zone = 1, #ZonesConfig.List do
@@ -323,12 +319,12 @@ local okAll, err = pcall(function()
 	end
 	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
 	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "9.9", LuckMath.FormatOneIn(1 / none1))
-	local best = LuckMath.RollChance(LuckMath.GetZoneTable(4, 1), LuckMath.ZonePool(4).Secret, "Colossal", "Cosmic", nil, 4)
+	local best = LuckMath.RollChance(LuckMath.GetZoneTable(4, 1), LuckMath.ZonePool(4).Divine, "Colossal", "Cosmic", nil, 4)
 	local w4 = 0
-	for i, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" } do
+	for i, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine" } do
 		w4 += PetsConfig.Rarities[rarity].Chance * (1 + 0.6 * (i - 1) / 6)
 	end
-	check("1 in N: Secret Colossal Cosmic (section 4)", math.abs(best - PetsConfig.Rarities.Secret.Chance * 1.6 / w4 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
+	check("1 in N: Divine Colossal Cosmic (section 4)", math.abs(best - PetsConfig.Rarities.Divine.Chance * 1.6 / w4 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
 	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
 	local unc = {}
@@ -397,7 +393,7 @@ local okAll, err = pcall(function()
 	for _ in Remotes.Manifest do
 		n += 1
 	end
-	check("remotes manifest", n == 15, tostring(n))
+	check("remotes manifest", n == 14, tostring(n))
 	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", nil, 0)
 	check("tier1 full power shows a little of section 2 (450)", baseMaxS > 450 and baseMaxS < 540, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
 	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", nil, 0)
@@ -530,8 +526,8 @@ local okAll, err = pcall(function()
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
-	-- Owner, 2026-12-21: the Workshop's floor (its steps and the clouds beside them, tools/art/hub_portal.py) and each look's
-	-- pad (radius 1.5) in front of the slab's edge, clear of the gate path
+	-- Owner, 2026-12-21: the Workshop's floor (its steps and the clouds beside them, tools/art/hub_portal.py) and the windmill
+	-- on it (2.9 x 2.9 with its sails) in front of the slab's edge, clear of the gate path
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
 	local rigOk = true
 	local function clear(at, hx, hz)
@@ -541,17 +537,12 @@ local okAll, err = pcall(function()
 		end
 	end
 	clear(rigL.Position, 5.8, 3.3)
-	for _, stage in TR.Stages do
-		clear(Vector3.new(TR.Rig.X - stage.Pad, 0, TR.Rig.Z - TR.PadFront), 1.5, 1.5)
-	end
-	check("training: the Workshop and its pads in front of the fence, clear of the gate path", rigOk)
-	local padAt = Vector3.new(TR.Rig.X - TR.Stages[1].Pad, TR.Upgrade.Y, TR.Rig.Z - TR.PadFront)
-	local promptOk = (padAt - TR.Upgrade).Magnitude < 0.01
-	for _, stage in TR.Stages do
-		local far = (Vector3.new(TR.Rig.X - stage.Pad, 0, TR.Rig.Z - TR.PadFront) - TR.Spot).Magnitude
-		promptOk = promptOk and far > TR.Ring and far + TR.UpgradeReach <= hubC.StationRadius * 0.95
-	end
-	check("training: the pad's prompt hangs over the first look's pad, all of its reach inside the station radius at every look", promptOk)
+	clear(TR.Mill - Vector3.new(0, 0, 0.18), 1.45, 1.45)
+	check("training: the Workshop and its windmill in front of the fence, clear of the gate path", rigOk)
+	local onMill, toRing = TR.Upgrade - TR.Mill, TR.Upgrade - TR.Spot
+	local far = Vector3.new(toRing.X, 0, toRing.Z).Magnitude
+	check("training: the windmill's prompt sits on its coin box, out of reach from the training ring, all of its reach inside the station radius",
+		math.abs(onMill.X) < 1 and math.abs(onMill.Z) < 1.6 and far > TR.Ring + TR.UpgradeReach and far + TR.UpgradeReach <= hubC.StationRadius * 0.95)
 	local behind = TR.Spot - TR.Rig
 	check("training: the trainee hangs just behind the bar, so their wings beat behind the posts", behind.X == 0 and behind.Z >= 1.2 and behind.Z <= 1.6)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
@@ -565,9 +556,9 @@ local okAll, err = pcall(function()
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- What the code holds on to: PenStations' looks (TrainRig: one Model a look of WorldConfig.Train.Stages with
-	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainPad; Fence: the same with
-	-- WorldConfig.PenLooks), WorldBillboards' "+N / COIN", the pad's sign and prompt at TrainPrompt; and that the station is decor
-	-- within the part budget (3 parts a look, the pad, TrainRoot and TrainPrompt).
+	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainMill; Fence: the same with
+	-- WorldConfig.PenLooks), WorldBillboards' "+N / COIN", the windmill's sign and prompt at TrainPrompt; and that the station is decor
+	-- within the part budget (3 parts a look, 3 of the windmill, TrainRoot and TrainPrompt).
 	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
 	local built, decor, most, signs, fenced = plotsFolder ~= nil, true, 0, {}, plotsFolder ~= nil
 	for i in WorldConfig.Plots do
@@ -592,8 +583,8 @@ local okAll, err = pcall(function()
 				fenced = fenced and (not d:IsA("BasePart") or not d.CanCollide and d.Transparency == (if k == 1 then 0 else 1))
 			end
 		end
-		local pad = rig and rig:FindFirstChild("TrainPad")
-		local padAt = WorldConfig.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
+		local mill = rig and rig:FindFirstChild("TrainMill")
+		local millAt = WorldConfig.PlotCFrame(i) * (TR.Mill + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
 		local total = 0
 		for _, d in (if m then m:GetDescendants() else {}) do
 			if d:IsA("SurfaceGui") or string.match(d.Name, "^TrainSign") or d.Name == "BannerVisual" or (d:IsA("TextLabel") and string.match(string.lower(d.Text), "plot")) then
@@ -605,14 +596,15 @@ local okAll, err = pcall(function()
 			end
 		end
 		most = math.max(most, total)
-		built = built and looks and pad ~= nil and pad:IsA("Model") and (pad:GetPivot().Position - padAt).Magnitude < 0.05
+		built = built and looks and mill ~= nil and mill:IsA("Model") and (mill:GetPivot().Position - millAt).Magnitude < 0.05
+			and mill:FindFirstChild("WorkshopMillSails") ~= nil and mill:FindFirstChild("WorkshopMillCoin") ~= nil
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
 			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade" and pr.MaxActivationDistance <= TR.UpgradeReach
 			and face:FindFirstChild("Sign") ~= nil and face.Sign.Enabled == false and face.Sign:GetAttribute("Station") == "TrainUpgrade"
 			and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
 	end
-	check("world: every pen has its Workshop (every look, the first shown, and the pad), floating +N, the pad's prompt and sign off", built)
+	check("world: every pen has its Workshop (every look, the first shown, and the windmill), floating +N, the windmill's prompt and sign off", built)
 	check("world: every pen has its fence (every look, the first shown), nothing of it collides", fenced)
 	local steps, filled = ShopConfig.LadderByKey.Income.Costs, {}
 	check("fence: its looks come with levels Pen Income has", WorldConfig.PenLooks[1].At == 0 and WorldConfig.PenLooks[#WorldConfig.PenLooks].At <= #steps)
@@ -622,7 +614,7 @@ local okAll, err = pcall(function()
 	check("world: a garden between each two pens, half a one outside of the end pens, a wall behind each (python tools/build_world.py Hub)",
 		filled.PenGarden == 7 and filled.PenGardenL == 1 and filled.PenGardenR == 1 and filled.PenBack == 8)
 	check("world: no signs, boards or plot numbers in any pen or at its station", #signs == 0, signs[1])
-	check("world: the training station is decor (nothing collides), 3 parts a look and 3 more at most", decor and most <= 3 * #TR.Stages + 3, tostring(most))
+	check("world: the training station is decor (nothing collides), 3 parts a look and 5 more at most", decor and most <= 3 * #TR.Stages + 5, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
 	-- need no Play and no cached require can serve an old copy.

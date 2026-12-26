@@ -50,7 +50,6 @@ ClientState.Signals = {
 	OpenScreen = Signal.new(), -- (screen: string, args: { [string]: any }?) -> HUDController
 	HubActionResult = Signal.new(), -- (action: string, ok: boolean, info: { [string]: any }?)
 	WorldEvent = Signal.new(), -- (eventState)
-	Saluted = Signal.new(), -- (sourcePlayer: Player, boosted: boolean)
 	SettingsChanged = Signal.new(), -- (settings)
 	CameraShake = Signal.new(), -- (magnitude: number, duration: number) -> CameraController
 	FovPunch = Signal.new(), -- (targetFov: number, duration: number) -> CameraController

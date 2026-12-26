@@ -89,7 +89,7 @@ local quiet = false -- a film plays: the plaza's own stars, which drift past its
 local function refresh()
 	local fs = State and State.FlightState or "Hub"
 	local inHub = fs == "Hub" or fs == "Aiming" or fs == "Timing"
-	local still = State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true)
+	local still = State ~= nil and State.Settings.ReducedMotion == true
 	for _, f in fx do
 		f.e.Enabled = inHub and not (f.motion and still) and not (quiet and f.e.Parent.Name == "Motes") and (stall or f.e.Parent.Name ~= "Station_FrostStall")
 	end
@@ -387,7 +387,7 @@ function M.Start(state: any)
 	-- the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats (Day 23: and the Sky
 	-- Tree's side boughs sway). The pieces are the props' own objects (tools/art/hub_pad.py, hub_shops.py: <Prop>WingL /
 	-- WingR, + Glow on the pad and the tree, HubGiftStandLid),
-	-- moved client-side only; still under ReducedMotion / LowEffects and while away on a run.
+	-- moved client-side only; still under ReducedMotion and while away on a run.
 	-- Radial: the pad's wing turns about a line square to the pad's radius through the wing's inner foot; otherwise
 	-- about the fore-aft line through its inner edge. HingeY = the hinge height, share of the wing's height from its
 	-- middle. Bias / Amp in degrees (+ lifts the tip), Hz the beat.
@@ -468,7 +468,7 @@ function M.Start(state: any)
 	game:GetService("RunService").RenderStepped:Connect(function()
 		local fs = State and State.FlightState or "Hub"
 		local aiming = fs == "Aiming" or fs == "Timing"
-		local live = (fs == "Hub" or aiming) and not (State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true))
+		local live = (fs == "Hub" or aiming) and not (State ~= nil and State.Settings.ReducedMotion == true)
 		if #moving == 0 or (not live and resting) then
 			return
 		end

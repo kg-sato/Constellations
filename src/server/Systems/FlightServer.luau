@@ -253,10 +253,6 @@ local function speedPctFor(player: Player, data: any): number
 	if type(data) == "table" then
 		pct += num(data.SpeedPctBonus, 0)
 	end
-	local ok, buffed = call("SaluteServer", "IsBuffed", player)
-	if ok and buffed == true then
-		pct += num(EventsConfig.Salute.SpeedPct, 0)
-	end
 	return pct
 end
 

@@ -2314,7 +2314,7 @@ function TierAura.Watch(folder, standing)
 	local function add(m)
 		if m:IsA("Model") then
 			task.defer(function() -- its place and attributes are set by the lines after its parent
-				if m.Parent == folder and not m:GetAttribute("Plain") then -- plain: another player's in Performance Mode
+				if m.Parent == folder then
 					local at = m:GetPivot().Position
 					local pen = if standing then penOf(at) else nil
 					TierAura.Add(m, nil, { Pen = pen, Floor = if pen then at.Y - 0.05 else nil }) -- pets stand 0.05 over the slab
@@ -2347,7 +2347,7 @@ function frame(dt)
 	local cam = workspace.CurrentCamera
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	lens = eye
-	local calm = FXKit.calm()
+	local calm, near = FXKit.calm(), if FXKit.low() then 1.6 else 1 -- Performance Mode: EVENTS, FADE and OUT at 38, 50 and 72 studs
 	if now > sortAt then -- who is near enough for all of it
 		sortAt = now + 0.3
 		table.sort(list, function(x, y)
@@ -2380,7 +2380,7 @@ function frame(dt)
 		local cf = root.CFrame * a.po
 		local p = cf.Position
 		local off = p - eye
-		local d = off.Magnitude
+		local d = off.Magnitude * near
 		a.dist = d
 		local shows = d < OUT and a.model.Parent ~= nil and off:Dot(look) > -6 and (root.LocalTransparencyModifier < 0.9 or (a.it.out == true))
 		a.shows = shows

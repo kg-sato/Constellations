@@ -1,21 +1,25 @@
 """Coordinator only (starts and stops Play). What Performance Mode (src/client/PerformanceMode.luau) saves: instances, triangles, draw calls,
-particles and frame times in the same places with the mode off and on. One Play, about 4 minutes.
-    python tools/performance_mode.py [auto] [hub] [switch] [film] [flight]        (none named = all five)
+particles and frame times in the same places with the mode off and on, and that everything still moves in it. One Play, about 6 minutes.
+    python tools/performance_mode.py [auto] [hub] [switch] [moves] [film] [sections] [flight]        (none named = all seven)
 auto    plays a phone whose every frame is slow (attribute QAPerfAuto): the mode has to come on by itself after 20 + 10 seconds
 hub     the plaza with every other pen full of pets, looking four ways, each off and on
 switch  ten quick switches: every rate, lamp, hidden part and effect of the picture has to be as before
+moves   with the mode on: how many pieces of the pets, of the hub's stands and of his wings turn, and how often a second the worlds
+        in the Index window take a step (0 = something stands still)
+sections  three stretches of the way (sections 2, 8 and 14) from the flight's own camera, off and on: both pictures have to be the same place
 film    a whole Legendary reveal, off and on (a short one first, so that nothing is still loading)
 flight  one AutoTest flight that changes over every few seconds
 The mode goes on and off as in the Settings window, through the server, and is off again at the end. "off" is a phone's budget of particles once
-auto has run, else a computer's. "particles" is rate x life of every emitter that runs, without single bursts. Pictures (auto, hub, flight) and
-report.json: qa/performance_mode."""
+auto has run, else a computer's. "particles" is rate x life of every emitter that runs, without single bursts. Pictures (auto, hub, sections, flight)
+and report.json: qa/performance_mode."""
 import json, math, os, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 from flight_feel_lib import FILL, LP, M1, ready, wing  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "performance_mode"
-PARTS = sys.argv[1:] or ["auto", "hub", "switch", "film", "flight"]
+PARTS = sys.argv[1:] or ["auto", "hub", "switch", "moves", "film", "sections", "flight"]
+SECTIONS = {2: 700, 8: 5650, 14: 16900}  # section: studs along the way
 SAVE = '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}'
 LIB = LP + """
 local RS, St, L = game:GetService('RunService'), game:GetService('Stats'), game:GetService('Lighting')
@@ -32,6 +36,11 @@ local function look(yaw)
 	local cam, at = workspace.CurrentCamera, Vector3.new(0, 22, -30)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = CFrame.lookAt(at, at + Vector3.new(math.sin(yaw), -0.25, math.cos(yaw)))
+end
+local function along(s) -- the flight's camera at this stretch of the way
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = require(game:GetService('ReplicatedStorage').Shared.CorridorMath).frameAt(s) * CFrame.new(0, 7, 22)
 end
 -- frame after frame as long as `going` says so, counted from second `rest` on: the mean and the highest of every counter
 local KEYS = { 'InstanceCount', 'SceneTriangleCount', 'SceneDrawcallCount', 'ShadowsTriangleCount', 'ShadowsDrawcallCount', 'RenderCPUFrameTime', 'RenderGPUFrameTime' }
@@ -91,6 +100,24 @@ p:SetAttribute('QAPerfAuto', true)
 local t = os.clock()
 while L.GlobalShadows and os.clock() - t < 75 do task.wait(0.1) end
 return string.format('AUTO %s after %.0f s', if L.GlobalShadows then 'NOT ON (a window open?)' else 'on', os.clock() - t)"""
+MOVES = """
+mode(true) task.wait(2)
+local lists = { pets = {}, stands = {}, wings = {} }
+for _, d in workspace.PetVisuals.Pedestals:GetDescendants() do if d:IsA('BasePart') then table.insert(lists.pets, d) end end
+for _, d in workspace.HubIsland:GetDescendants() do if d:IsA('BasePart') and string.find(d.Name, '^Hub%a+Wing[LR]$') then table.insert(lists.stands, d) end end
+for _, d in p.Character.ConstellationWings:GetDescendants() do if d:IsA('BasePart') then table.insert(lists.wings, d) end end
+local out = 'MOVES'
+for name, list in lists do
+	local was, n = {}, 0
+	for _, d in list do was[d] = d.CFrame end
+	task.wait(1)
+	for d, cf in was do if d.CFrame ~= cf then n += 1 end end
+	out ..= string.format(' %s %d of %d,', name, n, #list)
+end
+p:SetAttribute('QAOpenScreen', 'Index') task.wait(5)
+out ..= string.format(' worlds (all/cards/tiles) %s, tiles take %s steps a second', tostring(p:GetAttribute('QATierScenes')), tostring(p:GetAttribute('QATierHz')))
+p:SetAttribute('QAOpenScreen', '') task.wait(1)
+return out"""
 rows = {}
 
 
@@ -161,19 +188,29 @@ def measure():
         print("pens filled:", studio.run(FILL.replace("SIZES", "false"), "Server").strip().splitlines()[-1])
         time.sleep(6)
         for on in (False, True):
-            for way in range(4):  # (after a change the pens are built anew: the first look waits for them)
+            for way in range(4):  # (after a change the particles thrown before it are still there: the first look waits)
                 step("hub", on, 6 if way == 0 else 0.5, f"look({way * math.pi / 2}) return t < {8 if way == 0 else 2.5}")
             client("task.spawn(function() local t = os.clock() while os.clock() - t < 6 do look(0) task.wait() end end) task.wait(0.5) return 1")
             shot("hub_on" if on else "hub_off")
         client("task.wait(6) workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1")
     if "switch" in PARTS:
         print(last(SWITCH), flush=True)
+    if "moves" in PARTS:
+        print(last(MOVES), flush=True)
     if "film" in PARTS:
         client(f"{film(True)} while p:GetAttribute('RevealFilmState') == 'play' do task.wait(0.1) end task.wait(2) return 1")
         for on in (False, True):
             step("film", on, 0, "return p:GetAttribute('RevealFilmState') == 'play'", film(False))
             time.sleep(3)
         client("p:SetAttribute('QARevealFilm', '') task.wait(1.5) return 1")
+    if "sections" in PARTS:
+        for z, s in SECTIONS.items():
+            client(f"p:RequestStreamAroundAsync(require(game:GetService('ReplicatedStorage').Shared.CorridorMath).worldPos({s}, 0, 0)) return 1")
+            for on in (False, True):
+                step(f"section {z}", on, 4, f"along({s}) return t < 7")
+                client(f"task.spawn(function() local t = os.clock() while os.clock() - t < 6 do along({s}) task.wait() end end) task.wait(0.5) return 1")
+                shot(f"section_{z}_{'on' if on else 'off'}")
+        client("task.wait(6) workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1")
     if "flight" in PARTS:
         wing(6)
         print(studio.run(M1, "Server")[-60:])

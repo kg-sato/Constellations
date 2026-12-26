@@ -1,6 +1,6 @@
 --!strict
 -- HubServer (S1b, Wave 1): the HubAction dispatcher (docs/CONTRACTS.md section 4) except
--- TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
+-- ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
 -- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), the
 -- Flap Training (Day 15: at each plot) and the Closest Upgrade toast; character wings; section breakthroughs.
 -- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.

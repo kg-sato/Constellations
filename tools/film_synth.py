@@ -935,19 +935,6 @@ def snow_step():
     return lay(0.3, *parts, (0.16, 0.02, creak * swell(t, 0, 0.17, 0.05, 0.06)))
 
 
-def giant_laugh():
-    """A giant with a cloud for a beard laughs (2.4 s): "HO, ho, ho, hoo", from the belly, each lower than the one before, over a wide valley."""
-    rng = np.random.default_rng(194)
-    parts = []
-    for k, (at, long, note, loud) in enumerate(((0.0, 0.36, 128, 0.9), (0.42, 0.32, 120, 1.0), (0.8, 0.32, 110, 0.85), (1.18, 0.6, 98, 0.7))):
-        t = axis(long)
-        v = voice(long, lambda u, n=note, s=long: n * (1.12 - 0.22 * np.clip(u / s, 0, 1)), ((430, 130, 1.0), (790, 170, 0.75), (2400, 420, 0.12)), rng, 0.03, 0.02)
-        huff = breath_of(rng, long, ((420, 1), (820, 0.8), (1900, 0.3))) * np.minimum(t / 0.012, 1) * np.exp(-t / 0.05)
-        parts += [(loud, at + 0.03, soft(0.5 * v, 1.6) * swell(t, 0, long - 0.01, 0.05, 0.65 * long)), (0.5 * loud, at, huff)]
-    dry = lay(1.9, *parts)
-    return lay(2.4, (1, 0, dry), (0.3, 0, top(hall(dry, 1.6, 0.5, 0.05)) * np.abs(dry).max()))
-
-
 def hiccup():
     """A boy's hiccup (0.3 s): "h-IC!", a sip of air, a voice that leaps from 300 to 760 Hz and is shut off."""
     rng = np.random.default_rng(195)
@@ -1201,7 +1188,6 @@ SOUNDS = {
     "FilmGiantBlow": (giant_blow, [("on us at once", under("on", 120)), soft_top(900), ("still there on a phone", over("phone", -26))]),
     "FilmSnowBurst": (snow_burst, [FAST, soft_top(1500), ("still there on a phone", over("phone", -28))]),
     "FilmSnowStep": (snow_step, [FAST, soft_top(2400), ("short", under("t40", 0.3))]),
-    "FilmGiantLaugh": (giant_laugh, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
     "FilmHiccup": (hiccup, [soft_top(1800), ("shut off", under("t40", 0.25))]),
     "FilmGulp": (gulp, [FAST, soft_top(900), ("still there on a phone", over("phone", -26))]),
     "FilmCorkSqueak": (cork_squeak, [FAST, soft_top(2200), ("tiny", under("t40", 0.36))]),

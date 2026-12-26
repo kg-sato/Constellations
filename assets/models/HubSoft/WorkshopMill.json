@@ -1,0 +1,52 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopMill",
+   "centre": [
+    0.0,
+    2.01,
+    -0.1762
+   ],
+   "size": [
+    2.1,
+    4.96,
+    2.8325
+   ],
+   "tris": 1841,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMillSails",
+   "centre": [
+    -0.0,
+    3.6,
+    -0.7017
+   ],
+   "size": [
+    2.8907,
+    2.8907,
+    0.3567
+   ],
+   "tris": 968,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMillCoin",
+   "centre": [
+    0.0,
+    2.02,
+    -1.061
+   ],
+   "size": [
+    0.94,
+    0.94,
+    0.182
+   ],
+   "tris": 444,
+   "kind": "paint",
+   "shadow": true
+  }
+ ]
+}

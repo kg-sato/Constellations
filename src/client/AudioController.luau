@@ -37,8 +37,7 @@
 --   PlaySfx("FilmEnd")   for a skip: everything the film started fades out in 0.35 s (opts.FadeOut), and what still waits does not start
 -- Loops, beds, cues and risers a film starts end by themselves when it does (attribute FilmShot, set by Cine/Film), skipped or not.
 -- Self-check: tools/audio_check.py (Play), which also records and measures what the players hear.
--- Moments no other module plays (other modules must not also PlaySfx these): SaluteClink on Signals.Saluted,
--- Purchase / CoinGain / UIError on Signals.HubActionResult, Notify on
+-- Moments no other module plays (other modules must not also PlaySfx these): Purchase / CoinGain / UIError on Signals.HubActionResult, Notify on
 -- ClosestUpgrade toasts. (EventStart is Flight/EventSky's: it comes with the hit of the event's arrival.)
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -910,9 +909,6 @@ function AudioController.Init(c: any)
 			setVolumes(settings)
 			setMusicOn((tonumber(settings.MusicVolume) or 1) > 0)
 		end
-	end)
-	S.Saluted:Connect(function(_source: Player, boosted: boolean)
-		play("SaluteClink", if boosted then { Pitch = 1.12 } else nil)
 	end)
 	S.HubActionResult:Connect(function(action: string, ok: boolean, info: any)
 		if not ok then

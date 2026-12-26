@@ -17,7 +17,7 @@ for _, x in SoundService:GetChildren() do
 end
 
 local signals = {}
-for _, name in { "Sfx", "LaunchResolved", "FlightStateChanged", "RunStarted", "SettingsChanged", "Saluted", "HubActionResult", "Toast" } do
+for _, name in { "Sfx", "LaunchResolved", "FlightStateChanged", "RunStarted", "SettingsChanged", "HubActionResult", "Toast" } do
 	local e = Instance.new("BindableEvent")
 	signals[name] = { Connect = function(_, fn)
 		return e.Event:Connect(fn)

@@ -457,7 +457,7 @@ end
 ---------------------------------------------------------------------------------------------------- every frame
 
 -- where he is steered to (owner, 2026-12-23: "easier to afk / do it mindlessly"): only left and right count. A pointer shows the place,
--- unless it is at the cards, keys and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once
+-- keys and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once
 -- from where he is; 1.5 s after the last of it, or after the finger has gone, he follows the coins by himself again (TunnelRules Idle)
 local function aim(v, dt, now)
 	local run = v.Run
@@ -469,15 +469,14 @@ local function aim(v, dt, now)
 	ix = math.clamp(ix, -1, 1)
 	local from = if run.Idle then WindTunnel.X() else v.AimX
 	local x, steers = from, v.Touch ~= nil
-	local size, card = workspace.CurrentCamera.ViewportSize, TunnelUI.Over()
-	v.Way = if card then 0 else v.Way
+	local size = workspace.CurrentCamera.ViewportSize
 	if math.abs(ix) > 0.05 then
 		v.Pointer, steers = false, true -- the pointer rests until it moves again
 		x += ix * KEYS * k * dt
 	elseif v.Way > (if run.Idle then NUDGE else 1) then
 		v.Pointer, steers = true, true
 	end
-	if v.Pointer and not card and (steers or not run.Idle) then
+	if v.Pointer and (steers or not run.Idle) then
 		x = (UserInputService:GetMouseLocation().X / size.X - 0.5) * 2 * OVER * Rules.REACH
 	end
 	x += v.DragX / size.Y * DRAG * k

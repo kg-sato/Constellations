@@ -7,12 +7,12 @@ assets/ui/figma_raw/scenes6.
     python tools/art/ui_scenes.py zones [1 2 ...]    the sections' pictures (owner, 2026-12-23: "I really liked that look of the
                                          clouds, for other parts pf the game"): assets/ui/zone_sky_NN.png from what
                                          tools/art/zone_scenes.py photographed; then: python tools/ui_upload.py zone_sky_01 ...
-    python tools/art/ui_scenes.py pets | index | road | forge | gifts    these windows in the same look (road: Wings, forge: Workshop): scene_<name>.png and <name>_bits.png
+    python tools/art/ui_scenes.py pets | index | road | wind | gifts    these windows in the same look (road: Wings, wind: Workshop): scene_<name>.png and <name>_bits.png
 
     scene_pets    a pasture in the sky (Pets)          scene_index   the library above the clouds (Index)
-    scene_forge   the wing maker's forge (Workshop)    scene_road    flying at speed over the clouds (Wings): these four of blocks
+    scene_wind    windmills over the clouds (Workshop) scene_road    flying at speed over the clouds (Wings): these four of blocks
     scene_eye     the eye of a whirlwind (Auto Delete): turns about its middle
-    scene_bits    what moves by itself in the painted ones, cut out: an island, a cloud, a hot feather, a petal that turns over"""
+    scene_bits    what moves by itself in the painted ones, cut out: an island, a cloud, a petal that turns over"""
 import pathlib
 import re
 import sys
@@ -64,13 +64,11 @@ def paintings():
 
 
 def objects():
-    q = lambda im, c, r, cols, rows: im.crop((round(c * im.width / cols), round(r * im.height / rows), round((c + 1) * im.width / cols), round((r + 1) * im.height / rows)))
-    isles, gears = np.asarray(raw("isles")), raw("gears")
+    isles = np.asarray(raw("isles"))
     lab, n = ndimage.label(isles[..., 3] > 6)  # the waterfall and the cloud reach into the next quarter of the sheet
     big = sorted(np.argsort(ndimage.sum(lab > 0, lab, range(1, n + 1)))[-4:] + 1, key=lambda i: ndimage.center_of_mass(lab == i)[0] // 400 * 9999 + ndimage.center_of_mass(lab == i)[1])
     for i, name, w in ((big[1], "isle_temple", 216), (big[3], "isle_cloud", 420)):
         put(name, tight(Image.fromarray(np.where((lab == i)[..., None], isles, 0), "RGBA")), w)
-    put("hot_feather", tight(q(gears, 0, 1, 2, 2)), 84)
 
 
 def petals():
@@ -109,7 +107,7 @@ def pack():
     print("sheet used to", max(r[3] for r in done), "of", SHEET // 2)
     Image.fromarray(bled(sheet), "RGBA").save(UI / "scene_bits.png")
     uses["scene_bits"] = "Windows: what moves by itself in their paintings, cut out (SceneArt.luau says where)"
-    write_art(art, lambda name: name.startswith(("zone_", "block", "pets_", "scene_pets", "index_", "scene_index", "road_", "scene_road", "forge_", "scene_forge")))
+    write_art(art, lambda name: name.startswith(("zone_", "block", "pets_", "scene_pets", "index_", "scene_index", "road_", "scene_road", "wind_", "scene_wind")))
 
 
 def write_art(art, others):
@@ -235,7 +233,7 @@ WINDOWS = {  # zone_scenes.py's name for it, its sky from top to bottom, the she
     "pets": ("Pets", ((0, (46, 176, 240)), (.3, (92, 214, 240)), (.62, (166, 242, 226)), (1, (206, 250, 226))), (1024, 512), ("treel", "treer", "home", "wild", "puff")),
     "index": ("Index", ((0, (22, 20, 98)), (.3, (44, 38, 152)), (.55, (92, 72, 208)), (1, (120, 96, 226))), (512, 512), (("book", "book0", "book1"), "side", "page", "scroll", "puff")),
     "road": ("Road", ((0, (22, 100, 224)), (.2, (48, 146, 246)), (.35, (160, 212, 252)), (.43, (255, 236, 214)), (1, (206, 228, 255))), (256, 256), ("puff",)),
-    "forge": ("Forge", ((0, (40, 16, 36)), (1, (40, 16, 36))), (512, 280), ("gear0", "gear1")),
+    "wind": ("Wind", ((0, (38, 128, 238)), (.22, (84, 172, 250)), (.42, (176, 220, 255)), (.54, (240, 246, 250)), (1, (214, 232, 255))), (256, 256), ("sails",)),
 }
 
 

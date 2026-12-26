@@ -36,7 +36,7 @@ local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; 
 -- Veil: the colours over the card's world, so the words stand on one quiet hue; new wings take their section's, as in the Wing Shop
 local LOOK = {
 	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP" },
-	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Veil = { hex("#8A3420"), hex("#4A1612") } },
+	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Veil = { hex("#2C8FE0"), hex("#1A5CB8") } },
 	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Veil = { hex("#2F80E2"), hex("#184EB0") } },
 }
 
@@ -274,7 +274,7 @@ local function fill(kind, id)
 	local look = LOOK[kind]
 	local tile = kind == "Wing" and WING_TILE[id] or look.Tile
 	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): the card opens on a moving world: the new wings'
-	-- own section, the forge for an upgrade, the flight over the clouds for training
+	-- own section, the windmills for an upgrade, the flight over the clouds for training
 	if el.World then
 		el.World.Destroy()
 	end

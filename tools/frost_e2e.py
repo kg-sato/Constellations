@@ -15,6 +15,7 @@ SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 880
         "FtueStep": 6, "BestZone": 3, "ClaimedMilestones": {str(z): True for z in range(1, 13)},
         "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False}
                       for i, (s, r) in enumerate((("SkyChick", "Common"), ("WindBunny", "Uncommon"), ("CloudPuppy", "Rare"), ("GoldenRobin", "Epic"), ("BalloonPiglet", "Legendary")))}}
+RARE = ("Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial")
 AWAY = 50  # seconds until he comes, counted from the loaded profile
 LP, check, grab = W.LP, W.check, W.grab
 
@@ -245,7 +246,7 @@ def play():
     done = wait("p:GetAttribute('QAPickPets') ~= nil", 30)
     pets = attr("QAPickPets")
     mine = next((x for x in pets.split(", ") if x.startswith(f"{god} ")), "")
-    check("its pet is Mythic or Secret, and it is the one he saved", done and ("Mythic" in mine or "Secret" in mine) and "saved" in mine, pets)
+    check("its pet is Mythic or rarer, and it is the one he saved", done and any(r in mine for r in RARE) and "saved" in mine, pets)
     check("the potion is used up", wait("p:GetAttribute('GodLuck') == 0", 5), attr("GodLuck"))
     time.sleep(0.5)
     check("the flight paid Snowflakes", 10 <= int(float(attr("QASnow"))) - snow <= 20, f"{snow} -> {attr('QASnow')}")

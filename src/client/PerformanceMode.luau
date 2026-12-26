@@ -1,14 +1,22 @@
 --!strict
--- PerformanceMode (2026-12-24, owner: "add a low quality mode for mobile players or a performance mode"): what the setting
--- LowEffects ("Performance Mode") takes away on this device, at once and both ways. From here:
---   no shadows (LightingFx.Shadows), no bloom, no sun rays, no blur behind a window; half the particles of every burst and a
---   third of their shared budget (FXKit.SetLow); worlds and endless loops in windows stand (UITheme.setStill); emitters that
---   run all the time throw about a third; the flight's lamps and the rings' glow shells are off; of the flight's scenery only
---   what looks big from where the camera is.
--- The rest reads the setting itself: other players' pets (PetVisualController), a film's blur and focus (Cine/Film,
--- Pets/WakeReveal) and all that asks FXKit.calm.
+-- PerformanceMode (2026-12-24, owner: "add a low quality mode for mobile players or a performance mode"; 2026-12-25: "Rework
+-- performance mode to still include important sections and animations and just scale down on some of the backgrounds and
+-- assets"): what the setting LowEffects ("Performance Mode") does on this device, at once and both ways.
+--   STAYS   every section's own look (its walls, floor, gates, landmarks, the things that frame the way, its sky, weather and
+--           lamps); rings, pickups and obstacles with their glow; all motion of the player, his wings and every pet; reveals and
+--           films with their action, shake and camera; cards, buttons, rewards and the worlds behind them; every sound.
+--   LESS    here: the small things between the landmarks and the plants on the lawn (REACH: near ones only, they fade),
+--           particles that are thrown all the time (fewer), every second far cloud and the inner of a ring's two glow shells
+--           (the attribute Extra). FXKit.SetLow: half the particles of a burst, half their shared budget. Elsewhere, by the
+--           setting itself: rarity worlds and the Sky Tree take fewer steps (UITheme.Motion.low); far players' and far pens' pets
+--           too, a far crowded pen shows its first four, 8 mutation outlines (PetVisualController); rarity marks end nearer (TierAura);
+--           feathers and small wing acts of one other player, not three (WingMotion).
+--   GOES    shadows (LightingFx.Shadows), bloom, sun rays, every blur and lens focus (here, ScreenManager, Cine/Film, Pets/WakeReveal,
+--           Pets/AllOfThem): each is drawn over the whole picture again.
+-- Reduced Motion is the other switch (FXKit.calm, UITheme.Motion.reduced): nothing here stops a motion.
 -- A phone or tablet that draws under 40 frames a second for ten seconds of plain play in the hub gets it by itself, once;
--- after the player's own touch (PerfBy = "Player") never again. tools/performance_mode.py measures all of it.
+-- after the player's own touch (PerfBy = "Player") never again. tools/performance_mode.py measures all of it,
+-- tools/performance_scenery.py plays the scenery's rule offline.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,9 +58,6 @@ local function fewer(rate: number, e: ParticleEmitter): number -- a small crowd 
 	local alive = rate * (e.Lifetime.Min + e.Lifetime.Max) / 2
 	return if alive > 6 then rate * (6 + 0.35 * (alive - 6)) / alive else rate
 end
-local function dark(): boolean
-	return false
-end
 local function unseen(): number
 	return 1
 end
@@ -69,12 +74,16 @@ local function plainHub(): boolean
 end
 
 -- the flight's scenery ---------------------------------------------------------------------------------------------------
-local REACH, NEAREST = 8, 200 -- a piece is drawn up to 8 times its own length away, and always within 200 studs
-local FADE = 0.5 -- seconds a piece takes to appear
-type Piece = { part: BasePart, at: Vector3, reach: number, hid: boolean, i: number }
+local REACH = 14 -- a thing is drawn up to 14 times its own length away: 4 degrees of the picture
+local LANDMARK = 50 -- studs: a thing this long is always there
+local GLIMPSE = 0.6 -- what the wings would pass within so many seconds of coming into reach is not drawn at all: it would only pop
+local FADE, LOOKS = 0.5, 6 -- seconds a thing takes to come or go; how often a second each is looked at
+local WHOLE = { "Beat", "SectionWalls", "SectionFloor" } -- (WorldBuilder/Corridor) what makes a section: always there
+type Piece = { part: BasePart, at: Vector3, thing: { reach: number }, hid: boolean, i: number }
 local pieces: { Piece } = {}
 local pieceOf: { [Instance]: Piece } = {}
-local coming: { [Piece]: number } = {} -- what fades in, and how much of it is still missing
+local thingOf: { [Instance]: { reach: number } } = setmetatable({}, { __mode = "k" }) :: any -- parts of one model come and go together
+local fading: { [Piece]: number } = {} -- how much of it is gone
 local turn, lastEye = 0, Vector3.zero
 
 -- where the picture is taken from; nil while a reveal or a film in the hub plays: they hide scenery of their own
@@ -83,35 +92,46 @@ local function eyeNow(): Vector3?
 	return if not cam or state == "Revealing" or (state == "Hub" and not plainHub()) then nil else cam.CFrame.Position
 end
 
-local function see(p: Piece, eye: Vector3, cut: boolean)
-	if (p.at - eye).Magnitude > p.reach * (if p.hid then 1 else 1.1) then
-		if p.part.LocalTransparencyModifier < 0.01 then -- (else a scene has it)
-			p.part.LocalTransparencyModifier, p.hid = 1, true
+local function small(inst: Instance): boolean
+	if not inst:FindFirstAncestor("FloatingDecor") then
+		return inst:FindFirstAncestor("GroundPlants") ~= nil
+	end
+	for _, name in WHOLE do
+		if inst:FindFirstAncestor(name) then
+			return false
 		end
-	elseif p.hid then
-		p.hid = false
-		if cut then
-			p.part.LocalTransparencyModifier = 0
-		else
-			coming[p] = 1
-		end
+	end
+	return true
+end
+
+local function see(p: Piece, eye: Vector3, speed: number, cut: boolean)
+	local reach = p.thing.reach
+	local away = reach < GLIMPSE * speed or (p.at - eye).Magnitude > reach * (if p.hid then 1 else 1.1)
+	if away == p.hid or (away and not fading[p] and p.part.LocalTransparencyModifier > 0.01) then -- (a scene has it)
+		return
+	end
+	p.hid = away
+	if cut then
+		p.part.LocalTransparencyModifier, fading[p] = if away then 1 else 0, nil
+	else
+		fading[p] = fading[p] or (if away then 0 else 1)
 	end
 end
 
 local function stepPieces(dt: number)
-	for p, u in coming do
-		u = math.max(0, u - dt / FADE)
-		p.part.LocalTransparencyModifier, coming[p] = u, if u > 0 then u else nil
+	for p, u in fading do
+		u = math.clamp(u + (if p.hid then dt else -dt) / FADE, 0, 1)
+		p.part.LocalTransparencyModifier, fading[p] = u, if u == (if p.hid then 1 else 0) then nil else u
 	end
 	local n, eye = #pieces, eyeNow()
 	if n == 0 or not eye then
 		return
 	end
-	local cut = (eye - lastEye).Magnitude > 100
+	local cut, run = (eye - lastEye).Magnitude > 100, ctx.State.Run
 	lastEye = eye
-	for _ = 1, if cut then n else math.ceil(n * math.min(1, dt * 2)) do -- every piece twice a second
+	for _ = 1, if cut then n else math.ceil(n * math.min(1, dt * LOOKS)) do
 		turn = turn % n + 1
-		see(pieces[turn], eye, cut)
+		see(pieces[turn], eye, if run then run.MaxSpeed else 0, cut)
 	end
 end
 
@@ -122,18 +142,18 @@ local function take(inst: Instance)
 	elseif inst:IsA("ParticleEmitter") then
 		hold(inst, "Rate", fewer)
 	elseif inst:IsA("BasePart") then
-		if inst.Name == "GlowShell" or inst:FindFirstAncestor("GroundPlants") then
+		if inst:GetAttribute("Extra") then
 			hold(inst, "LocalTransparencyModifier", unseen)
-		elseif inst:FindFirstAncestor("FloatingDecor") then
-			local s, eye = inst.Size, eyeNow()
-			local p: Piece = { part = inst, at = inst.Position, reach = math.max(NEAREST, REACH * math.max(s.X, s.Y, s.Z)), hid = false, i = #pieces + 1 }
+		elseif small(inst) then
+			local s, eye, model, run = inst.Size, eyeNow(), inst.Parent :: Instance, ctx.State.Run
+			local long, thing = math.max(s.X, s.Y, s.Z), thingOf[model] or { reach = 0 }
+			thingOf[model], thing.reach = thing, math.max(thing.reach, if long < LANDMARK then REACH * long else math.huge)
+			local p: Piece = { part = inst, at = inst.Position, thing = thing, hid = false, i = #pieces + 1 }
 			pieces[p.i], pieceOf[inst] = p, p
 			if eye then
-				see(p, eye, true)
+				see(p, eye, if run then run.MaxSpeed else 0, true)
 			end
 		end
-	elseif inst:IsA("Light") and (inst:FindFirstAncestor("SkyCorridor") or inst:FindFirstAncestor("ClientCorridorVFX")) then
-		hold(inst, "Enabled", dark)
 	end
 end
 
@@ -147,8 +167,8 @@ local function drop(inst: Instance)
 		local other = pieces[#pieces]
 		pieces[p.i], other.i = other, p.i
 		pieces[#pieces], pieceOf[inst] = nil, nil
-		if p.hid or coming[p] then
-			p.part.LocalTransparencyModifier, coming[p] = 0, nil
+		if p.hid or fading[p] then
+			p.part.LocalTransparencyModifier, fading[p] = 0, nil
 		end
 	end
 end
@@ -198,7 +218,7 @@ local function apply(low: boolean)
 	on = low
 	FXKit.SetLow(low)
 	LightingFx.Shadows(not low)
-	UITheme.setStill(low)
+	UITheme.setLow(low)
 	for _, name in { "ConstellationBloom", "ConstellationSunRays", "ModalBlur" } do
 		local e = Lighting:FindFirstChild(name)
 		if e and e:IsA("PostEffect") then

@@ -77,6 +77,7 @@ type Follower = {
 	rot: CFrame,
 	yaw: number,
 	acc: number,
+	every: number, -- seconds between two steps
 	snap: boolean,
 	wasFlight: boolean,
 	token: number,
@@ -97,7 +98,7 @@ type Display = {
 	ped: BasePart, ghost: boolean?, -- Day 16: hidden from its owner between the training camera and the pinwheel
 	-- Day 21: the life layer (PetPenLife: d.life the actor, d.pl its pen state), made the first time the pet is near
 	species: string, rarity: string, life: any, pl: any, place: CFrame?, seen: boolean?, lifeOn: boolean?, faded: boolean?,
-	plain: boolean, -- another player's, in Performance Mode (low)
+	thin: number, -- 0..1: how far it is faded out, in a crowded far pen in Performance Mode (low)
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
@@ -112,7 +113,7 @@ local M = {}
 local WHITE = Color3.new(1, 1, 1)
 local PET_SIZE = 5 -- expected largest dimension (studs) of a pet mesh at scale 1; guards against unit mistakes
 local WING_SIZE = 7
-local OTHER_STEP = 1 / 30
+local OTHER_STEP, FAR_STEP, FAR = 1 / 30, 1 / 15, 75 -- FAR_STEP: farther than FAR in Performance Mode
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
 local TOUCH = game:GetService("UserInputService").TouchEnabled
@@ -120,6 +121,7 @@ local KEEN = { Secret = true, Ascended = true, Primordial = true } -- aware of t
 local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets go first (PEN_LIFE)
 local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
 local PEN_LIFE = if TOUCH then 4 else 8 -- Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
+local THIN, FIRST = 100, 4 -- Performance Mode: farther than THIN studs only the FIRST pets of another player's pen are drawn
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
@@ -158,7 +160,7 @@ local moveCFs: { CFrame } = {}
 
 -- helpers ----------------------------------------------------------------------------------------------------------
 
--- Performance Mode: other players' pets are plain (no glow, aura, tricks or acts) and drawn from nearer only
+-- Performance Mode: all pets keep their look and their acts; what is far moves in fewer steps, and fewer wear a mutation's outline
 local function low(): boolean
 	return ctx ~= nil and ctx.State.Settings.LowEffects == true
 end
@@ -281,7 +283,7 @@ local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
 -- Roblox shows 31 Highlights at a time, the switched-off ones counted (CorridorVFX uses some). With the mutation odds of
 -- 2026-12-23 a full server has more mutated pets than that: the nearest to the camera wear theirs, the others the tint alone
 local function glowCap(): number
-	return if low() then 4 else 24
+	return if low() then 8 else 24
 end
 type Glow = { h: Highlight, model: Model, at: BasePart, parts: { BasePart }, with: Color3, alone: Color3, on: boolean, far: number }
 local glows: { Glow } = {}
@@ -1508,9 +1510,7 @@ local function rebuildFollower(f: Follower)
 		end
 		scale = PetsConfig.BesideScale(species, scale)
 		local mut = f.player:GetAttribute("EquippedPetMut")
-		local plain = f.player ~= LocalPlayer and low()
-		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None", plain)
-		model:SetAttribute("Plain", plain) -- Pets/TierAura passes it by
+		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
 		f.flying = model:GetAttribute("Flying") == true
 		f.scale = scale
 		local _, ext = model:GetBoundingBox()
@@ -1521,7 +1521,7 @@ local function rebuildFollower(f: Follower)
 		f.lift = math.min(1, 3.5 - ext.Y / 2)
 		f.snap, f.glass = true, nil
 		local rig = makeRig(model) -- parented on its first pose
-		rig.style = if plain then nil else PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
+		rig.style = PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
 		f.rig = rig
 	end)
 end
@@ -1549,6 +1549,7 @@ local function addFollower(player: Player)
 		rot = CFrame.identity,
 		yaw = 0,
 		acc = 0,
+		every = OTHER_STEP,
 		snap = true,
 		wasFlight = false,
 		token = 0,
@@ -1604,10 +1605,12 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		return
 	end
 	local hrp = found :: BasePart
-	if camPos and (hrp.Position - camPos).Magnitude > (if low() then OTHER_RANGE / 2 else OTHER_RANGE) then
+	local gap = if camPos then (hrp.Position - camPos).Magnitude else 0
+	if gap > OTHER_RANGE then
 		hideFollower(f)
 		return
 	end
+	f.every = if gap > FAR and low() then FAR_STEP else OTHER_STEP
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local hcf = hrp.CFrame
 	local s = f.scale
@@ -1735,8 +1738,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 		rarity = if def then def.Rarity else "Common"
 	end
 	local plot, slot = tonumber(ped:GetAttribute("PlotIndex")), tonumber(ped:GetAttribute("Slot"))
-	local plain = low() and plot ~= (LocalPlayer and LocalPlayer:GetAttribute("AssignedPlotIndex"))
-	local key = string.format("%s %.3f %s %s %s", species, scale, tostring(mut), rarity, tostring(plain))
+	local key = string.format("%s %.3f %s %s", species, scale, tostring(mut), rarity)
 	if was and was.key == key then
 		return false
 	end
@@ -1744,12 +1746,11 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	if not (plot and slot and WorldConfig.Plots[plot] and WorldConfig.PedestalLayout[slot]) then
 		return false
 	end
-	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None", plain)
+	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
 	local frame = WorldConfig.PlotCFrame(plot) + Vector3.new(0, ped.Position.Y - ped.Size.Y / 2 + 0.05, 0) -- the slab's top
 	local pos = (frame * CFrame.new(WorldConfig.PedestalLayout[slot].U, 0, WorldConfig.PedestalLayout[slot].V)).Position
 	model:PivotTo(CFrame.new(pos))
 	model:SetAttribute("TierAura", rarity) -- Pets/TierAura reads it: what this rarity does to the pen round the pet
-	model:SetAttribute("Plain", plain)
 	model.Parent = pedFolder
 	local boxCF, ext = model:GetBoundingBox()
 	local top = boxCF.Y + ext.Y / 2
@@ -1757,7 +1758,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	ped:SetAttribute("ShownTop", top - (if model.PrimaryPart then model.PrimaryPart.Position.Y else pos.Y))
 	local signK = math.clamp((top - pos.Y) / 8, 1, 2) -- a giant's name is read from farther away
 	local rig = makeRig(model)
-	rig.style = if plain then nil else PetStyles.Attach(model, species, "Pedestal", scale)
+	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
 	if rig.style then
 		rig.style.auto = false -- Day 21: a pen pet's tricks are its tier's acts now (PetPenLife); the style keeps its aura
 	end
@@ -1772,7 +1773,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
-		key = key, up = 0, top = top - pos.Y + 0.7 + 2.06 * signK, sp = 0, away = 0, clear = 1, plain = plain,
+		key = key, up = 0, top = top - pos.Y + 0.7 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
 	}
 	if was and was.species == species then -- its pen has less or more room now: it stays where it stood
 		d.x, d.z, d.px, d.pz, d.yaw, d.up = was.x, was.z, was.x - walk.x, was.z - walk.z, was.yaw, was.up
@@ -1780,7 +1781,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	end
 	displays[ped] = d
 	table.insert(displayList, d)
-	if (rarity == "Legendary" or rarity == "Mythic") and not plain then
+	if rarity == "Legendary" or rarity == "Mythic" then
 		PetPenLife.Attach(d, species, rarity) -- at once: the pen's rock comes with it
 	end
 	local sign = ped:FindFirstChild("Sign")
@@ -2171,6 +2172,14 @@ local function inView(eye: CFrame, tx: number, ty: number, p: Vector3, r: number
 	return math.abs(q.X) <= depth * tx + r and math.abs(q.Y) <= depth * ty + r
 end
 
+-- a pet in a far pen's crowd fades out, and in again (farther away than the life layer, the glass and the training camera reach)
+local function thinOut(d: Display, u: number)
+	d.thin = u
+	for _, p in d.rig.parts do
+		p.LocalTransparencyModifier = u
+	end
+end
+
 local rrFar = 0
 local penTick = 0
 local nearList: { Display } = {}
@@ -2202,6 +2211,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		eye, ty = cam.CFrame, math.tan(math.rad(cam.FieldOfView / 2))
 		tx = ty * (if vp.Y > 0 then vp.X / vp.Y else 1.78)
 	end
+	local light, home = low(), LocalPlayer and LocalPlayer:GetAttribute("AssignedPlotIndex")
 	local mid = 0 -- parts of the pets in the middle ring
 	for _, d in displayList do
 		local list = plotPets[d.plot]
@@ -2214,18 +2224,18 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		d.dist = (at - camPos).Magnitude / math.clamp(d.rig.h / 8, 1, 3) -- a giant is seen, and posed, from farther away
 		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
 		d.near = false
-		if d.plain then -- beyond 75 studs or so only the first two of a pen
-			local shown = #list <= 2 or d.dist < (if d.rig.model.Parent then 80 else 70)
-			d.rig.model.Parent = if shown then pedFolder else nil
-			d.seen = d.seen and shown
+		local out = if light and #list > FIRST and d.plot ~= home and d.dist > (if d.thin > 0 then THIN else THIN + 10) then 1 else 0
+		if d.thin ~= out then
+			thinOut(d, d.thin + math.clamp(out - d.thin, -2 * dt, 2 * dt))
 		end
+		d.seen = d.seen and d.thin < 1
 		if d.seen and d.dist <= PEN_MID then
 			mid += #d.rig.parts
 		end
 		if d.lifeOn and not d.seen then
 			handBack(d)
 		end
-		if d.seen and not d.plain and (d.dist < PEN_NEAR or (KEEN[d.rarity] and d.dist < PEN_MID)) then -- they notice you from afar
+		if d.seen and (d.dist < PEN_NEAR or (KEEN[d.rarity] and d.dist < PEN_MID)) then -- they notice you from afar
 			table.insert(nearList, d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
@@ -2235,6 +2245,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		return x.dist < y.dist
 	end)
 	local far = if TOUCH then 1 else 2 -- KEEN ones posed beyond the nearest ones
+	local lives, share = if light then PEN_LIFE // 2 else PEN_LIFE, if light then 0.5 else 1
 	penTick = 1 - penTick
 	for i, d in nearList do
 		if i > PEN_NEAR_MAX then
@@ -2245,14 +2256,14 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		end
 		d.near = true
 		mid -= #d.rig.parts
-		if i > PEN_LIFE and i % 2 == penTick and dt < 1 / 45 then
+		if i > lives and i % 2 == penTick and dt < 1 / 45 then
 			continue -- the cheap layer runs at 30 Hz: every other frame, every frame on a slow device
 		end
-		posePen(d, now, server, 0, reduced, if i <= PEN_LIFE then 1 else 2)
+		posePen(d, now, server, 0, reduced, if i <= lives then 1 else 2)
 		ghostPen(d)
 	end
 	-- the rest takes turns, each ring of distance with its own share of the part writes
-	local budget = math.min(PEN_PARTS * 0.7, mid * math.min(1, dt * 30)) -- 30 Hz at most
+	local budget = share * math.min(PEN_PARTS * 0.7, mid * math.min(1, dt * 30)) -- 30 Hz at most, 15 in Performance Mode
 	for _ = 1, n do
 		if budget <= 0 then
 			break
@@ -2264,7 +2275,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 			posePen(d, now, server, 1, reduced)
 		end
 	end
-	budget = PEN_PARTS * 0.3
+	budget = share * PEN_PARTS * 0.3
 	for _ = 1, n do
 		if budget <= 0 then
 			break
@@ -2471,7 +2482,7 @@ local function onHeartbeat(dt: number)
 			stepFollower(f, math.min(dt, 0.1), now, inFlight, nil)
 		else
 			f.acc += dt
-			if f.acc >= OTHER_STEP then
+			if f.acc >= f.every then
 				local step = math.min(f.acc, 0.1)
 				f.acc = 0
 				stepFollower(f, step, now, false, camPos)
@@ -2560,7 +2571,7 @@ function M.Init(c: any)
 	local signals = c.State.Signals
 	signals.RevealFinished:Connect(clearReveal)
 	local function petSettings(s: any): string
-		return `{s.ShowMyPet} {s.ShowOtherPets} {s.NormalSizePets} {s.LowEffects}`
+		return `{s.ShowMyPet} {s.ShowOtherPets} {s.NormalSizePets}`
 	end
 	local petsNow = petSettings(c.State.Settings)
 	signals.SettingsChanged:Connect(function(s: any)

@@ -262,7 +262,7 @@ FXKit.Phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 FXKit.DeviceScale = 1
 function FXKit.SetLow(on: boolean) -- client/PerformanceMode
 	FXKit.DeviceScale = if on then 0.5 elseif FXKit.Phone then 0.7 else 1
-	FXKit.Global.perSec, FXKit.Global.cap = if on then 300 else 900, if on then 100 else 300
+	FXKit.Global.perSec, FXKit.Global.cap = if on then 450 else 900, if on then 150 else 300
 end
 FXKit.SetLow(false)
 
@@ -299,16 +299,16 @@ function FXKit.SetState(s: any)
 	state = s
 end
 
--- Performance Mode (the setting LowEffects)
+-- Performance Mode (the setting LowEffects): fewer of everything, but the same action
 function FXKit.low(): boolean
 	return state ~= nil and state.Settings.LowEffects == true
 end
 
--- Reduced Motion or Performance Mode
+-- Reduced Motion: no shake, flash or whirl
 function FXKit.calm(s: any?): boolean
 	local st = s or state
 	local set = st and st.Settings
-	return set ~= nil and (set.ReducedMotion == true or set.LowEffects == true)
+	return set ~= nil and set.ReducedMotion == true
 end
 
 -- a short bloom and colour lift (strength 0..1). Never within 0.5 s of the last one, never when calm.

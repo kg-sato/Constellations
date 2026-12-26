@@ -3,7 +3,7 @@
 -- painted world behind a window, always slowly moving, and the sections of the sky behind the cards that belong to them.
 -- TierScene's engine draws and moves them: one clock, nothing moves while it is hidden, Reduced Motion shows one still.
 --   WindowScene.Mount(frame, name, corner)    Pets, Index, Wings or AutoDelete: behind the body of that window
---                                             (ScreenManager), and behind a popup it suits; Workshop: the forge,
+--                                             (ScreenManager), and behind a popup it suits; Workshop: windmills,
 --                                             behind an upgrade's card; Solar, Storm or Eclipse: the
 --                                             strip of sky behind a sky event's banner (Frost: Boreas', and the
 --                                             Frostfall window's too); Luck: clouds and clovers over a
@@ -181,41 +181,36 @@ WORLDS.WindowWings = { rank = 50, still = 3, lit = NONE,
 	},
 }
 
--- Workshop: the wing maker's forge, of blocks like the pasture. Two wheels turn into each other under the arch, embers and feathers of heat rise
-local HOT = { 0.5, 0.607 }
-local GX, GY, GW, GD = 0.375, 0.115, 0.23, 212 -- the large wheel, and where from it the small one stands (degrees)
-local SW = GW * PLACE.forge_gear1[3] / PLACE.forge_gear0[3] -- both have teeth of one size, 12 and 10 of them
-local REACH = 11.1 / 13.4 * GW -- from middle to middle with the teeth in each other
+-- Workshop: windmills on the clouds in a bright wind (owner, 2026-12-25: "Change the coloring for the red / magma looking upgrade UI"), of
+-- blocks like the pasture and quiet like the Shop. MILL: the middle of each one's sails and their size, as zone_scenes.py prints them
+local MILL = { { 0.2724, 0.2647, 0.447 }, { 0.7126, 0.2926, 0.32 }, { 0.5664, 0.3552, 0.167 } }
+local function mill(i, turn)
+	local m = MILL[i]
+	return { "wind_sails", on = true, w = m[3] * PLACE.wind_sails[3], x = m[1], y = m[2], move = function(t)
+		return nil, nil, t * turn + i * 25
+	end }
+end
 WORLDS.WindowWorkshop = { rank = 50, still = 2, lit = NONE,
 	cam = function(t)
-		return 0.006 * wave(t, 19), 0.005 * wave(t, 14, 0.2), 1.03
+		return 0.006 * wave(t, 21), 0.004 * wave(t, 16, 0.2), 1.03
 	end,
 	back = {
-		{ cover = "scene_forge", at = 0.8 },
-		{ "forge_gear1", on = true, w = GW * 1.5, x = 0.6, y = 0.1, c = { 92, 48, 58 }, move = function(t) -- a great one far back in the dark
-			return nil, nil, -t * 5
+		{ cover = "scene_wind", at = 0.4 },
+		{ "glow", on = true, w = 0.62, x = 0.09, y = 0.06, c = { 255, 250, 232 }, move = function(t)
+			return nil, nil, nil, 0.6 + 0.06 * wave(t, 6)
 		end },
-		{ "forge_gear1", on = true, w = SW, c = { 226, 190, 170 }, x = GX - REACH * cos(GD * pi / 180), y = GY - REACH * sin(GD * pi / 180), move = function(t)
-			return nil, nil, -1.2 * t * 16 + 2.2 * (GD - 180)
+		{ "road_puff", on = true, w = 0.12, n = 2, move = sail(110, 0.16, 0.003, 0.3) },
+		mill(3, 26),
+		mill(2, 22),
+		mill(1, 18),
+		{ "road_puff", on = true, w = 0.2, n = 1, move = sail(70, 0.13, 0.006, 0.75) },
+		{ "shoot", on = true, w = 0.26, a = 0.4, n = 3, move = function(t, i) -- the wind
+			local q, s = fr(t / 5 + i / 3), floor(t / 5 + i / 3)
+			return 1.1 - 1.2 * q, 0.12 + 0.26 * rnd(i * 5 + s) + 0.012 * sin(q * 7), 180, ends(q, 0.25)
 		end },
-		{ "forge_gear0", on = true, w = GW, x = GX, y = GY, c = { 226, 190, 170 }, move = function(t)
-			return nil, nil, t * 16
-		end },
-		{ "puff_storm", on = true, w = 0.5, c = { 255, 130, 90 }, a = 0.4, n = 3, move = function(t, i) -- smoke, lit from below
-			local q = fr(t / 10 + i / 3)
-			return HOT[1] + 0.09 * sin(q * 5 + i * 2), HOT[2] - 0.05 - 0.5 * q, 14 * sin(q * 4 + i), ends(q, 0.3), 0.7 + 0.9 * q
-		end },
-		{ "glow", on = true, w = 1.05, c = { 255, 132, 40 }, move = function(t)
-			return HOT[1], HOT[2], nil, 0.62 + 0.1 * wave(t, 2.1) + 0.06 * wave(t, 0.43), 1 + 0.04 * wave(t, 2.1)
-		end },
-		{ "hot_feather", on = true, w = 0.032, n = 3, move = function(t, i) -- new feathers leave the fire
-			local q = fr(t / 8 + i / 3)
-			return HOT[1] + (i - 1) * 0.15 + 0.035 * sin(q * 8 + i), HOT[2] - 0.02 - 0.55 * q, 28 * cos(q * 8 + i), ends(q, 0.16)
-		end },
-		{ "ember", on = true, w = 0.018, n = 16, move = function(t, i)
-			local p = 3 + 2.5 * rnd(i)
-			local q = fr(t / p + rnd(i + 5))
-			return HOT[1] + 0.34 * (rnd(i + 8) - 0.5) + (0.03 + 0.05 * q) * sin(q * 9 + i * 2), HOT[2] - 0.02 - 0.62 * q, nil, ends(q, 0.2), (0.5 + 0.9 * rnd(i + 1)) * (1 - 0.5 * q)
+		{ "feather", on = true, w = 0.05, n = 3, move = function(t, i)
+			local q = fr(t / 14 + i / 3)
+			return 1.08 - 1.16 * q, 0.2 + 0.09 * i + 0.035 * sin(q * 11 + i), 50 * sin(q * 9 + i) + i * 60, nil, nil, floor(t * 7 + i * 3) % 8
 		end },
 	},
 }
@@ -560,7 +555,7 @@ WORLDS.ToastRed = { rank = 45, still = 0.2, lit = NONE,
 -- the colours of each world's picture (top, middle, foot), measured: what shows until the picture itself is there
 local BASE = {
 	Pets = { "#3DBCF0", "#A7E0E1", "#B6EC91" }, Index = { "#544372", "#715B9C", "#514CA5" }, Wings = { "#3C89EC", "#BAD0F1", "#BED3F0" },
-	Workshop = { "#5B3133", "#5B2728", "#AE6843" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
+	Workshop = { "#3F98F4", "#CAE2FA", "#D6EBFF" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
 	Solar = { "#CA5029", "#DC7435", "#EC7B20" }, Storm = { "#352378", "#403472", "#5C3A99" }, Eclipse = { "#782D91", "#7B42AD", "#3B29A2" },
 	Frost = { "#3B7AD0", "#7FC0F2", "#D6EAFB" },
 }
@@ -627,7 +622,7 @@ task.delay(8, function()
 	local keep = Instance.new("ScreenGui")
 	keep.Name, keep.ResetOnSpawn = "SceneKeep", false
 	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "pets_bits", "scene_index", "index_bits", "scene_road", "road_bits", "scene_bits", "fig_shop", "ray_soft", "pat_coin", "pat_note", "pat_clover", "pat_star", "pat_paw", "pat_tune", "load_near", "scene_forge", "forge_bits", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
+	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "pets_bits", "scene_index", "index_bits", "scene_road", "road_bits", "scene_bits", "fig_shop", "ray_soft", "pat_coin", "pat_note", "pat_clover", "pat_star", "pat_paw", "pat_tune", "load_near", "scene_wind", "wind_bits", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
 		local im = Instance.new("ImageLabel") -- asked with the label itself, as UITheme does: an id alone answers Failure
 		im.Image = UITheme.image(name) or ""
 		pcall(function()

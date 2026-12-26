@@ -17,7 +17,7 @@
 --      runs on that bezel)
 --   scene.Set(rarity, species) changes the world (nil clears it); a hidden or scrolled-away scene costs nothing.
 --
--- One clock moves every scene that is on screen (drive, below). Reduced Motion and Performance Mode show one chosen still of each world.
+-- One clock moves every scene that is on screen (drive, below). Reduced Motion shows one chosen still of each world, Performance Mode moves them half as often.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1218,7 +1218,8 @@ end
 local QA = if RunService:IsStudio() then Players.LocalPlayer else nil
 local function drive(dt)
 	local t = os.clock()
-	still = UITheme.Motion ~= nil and (UITheme.Motion.reduced or UITheme.Motion.still)
+	still = UITheme.Motion ~= nil and UITheme.Motion.reduced
+	local low = UITheme.Motion ~= nil and UITheme.Motion.low
 	-- Each scene is looked at about eight times a second. The first question where a frame is on screen makes the engine lay
 	-- out all that moved since, so it is asked in one frame of four, except while new tiles wait to be built.
 	local changed = false
@@ -1259,12 +1260,12 @@ local function drive(dt)
 	local cards, tiles = moving.Card, moving.Tile
 	if not still then
 		for _, m in cards do
-			if m.Built then
+			if m.Built and not (low and beat % 2 == 1) then
 				step(m, t + m.Phase)
 			end
 		end
 		local count = #tiles
-		debt = math.min(debt + count * RATE * dt, count)
+		debt = math.min(debt + count * (if low then RATE / 2 else RATE) * dt, count)
 		local owed, stop = debt, math.max(t + BUDGET, os.clock() + BUDGET / 3)
 		while debt >= 1 and os.clock() < stop do
 			debt -= 1

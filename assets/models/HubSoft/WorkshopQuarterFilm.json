@@ -3,16 +3,16 @@
   {
    "name": "WorkshopQuarterFilm",
    "centre": [
-    0.0,
+    -1.96,
     0.205,
     -0.935
    ],
    "size": [
-    5.76,
+    9.68,
     1.51,
     4.63
    ],
-   "tris": 470,
+   "tris": 640,
    "kind": "paint",
    "picture": "WorkshopQuarter"
   },

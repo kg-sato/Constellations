@@ -350,32 +350,27 @@ def pictures():
         puffs(((-3.6, 4.6, 1.3), (3.5, 4.55, 1.35), (-1.3, 4.95, 1.6), (1.35, 5.0, 1.55), (-4.1, 3.65, .8), (.3, 4.05, .8), (4.2, 3.35, .85)), -2.4, (178, 208, 250), WHITE, .9)
 
     def boreas():
-        """the north wind's round face in his cloud of hair and beard, cheeks full, blowing"""
-        puffs(((-3.9, 3.1, 1.9), (3.9, 3.1, 1.9), (-2.1, 4.7, 1.9), (2.1, 4.7, 1.9), (0, 5.3, 2.0), (-4.9, .9, 1.7), (4.9, .9, 1.7)), 1.2, (150, 188, 244), WHITE)
-        pillow((0, 0, .9), ring(4.3, wide=1.06), 5.4, ((112, 160, 232), (164, 208, 252), (206, 232, 255)), soft=2.3)
-        for s in (-1, 1):
-            pillow((s * 2.65, -2.0, -.55), ring(1.75), 3.2, ((226, 112, 156), (255, 168, 192), (255, 206, 214)), soft=2.1)      # the full cheeks
-            disc((s * 1.45, -2.65, 1.95), .74, .5, DARK, (0, 0, 0), .15, wide=.82)
-            disc((s * 1.45 - .2, -2.95, 2.25), .24, .2, (WHITE, WHITE), (0, 0, 0), .05)
-            block((s * 1.75, -2.75, 3.25), (2.5, 1.1, .95), ((206, 224, 255), WHITE), (0, s * 16, 0), .42)                       # brows
-        pillow((0, -3.0, .85), ring(.95, wide=1.1), 2.2, ((224, 104, 140), (252, 160, 172), (255, 206, 206)), soft=2.2)
-        puffs(((-4.4, -1.9, 1.6), (4.4, -1.9, 1.6), (-3.2, -3.6, 1.8), (3.2, -3.6, 1.8), (-1.5, -4.6, 1.8), (1.5, -4.6, 1.8), (0, -5.7, 1.7)), -1.0, (140, 182, 242), WHITE)
-        disc((0, -3.6, -1.75), 1.2, 1.4, ((206, 96, 136), (255, 160, 180)), (0, 0, 0), .4)
-        disc((0, -4.3, -1.75), .66, .7, ((20, 24, 74), (38, 44, 110)), (0, 0, 0), .15)
-        # what he blows: three rounded streams that curl, toward the lower right, before everything
-        for i, (z0, long, turn, curl) in enumerate(((-1.55, 6.2, -6, 1.15), (-2.35, 6.6, -24, 1.3), (-2.9, 5.0, -46, 1.1))):
-            pts = []
-            for k in range(26):
-                t = k / 25
-                w = .16 + .42 * math.sin(math.pi * min(t * 1.15, 1)) ** .8
-                if t < .62:
-                    x, z, d = t / .62 * long, 0, 90
-                else:
-                    q = (t - .62) / .38 * 4.4
-                    x, z, d = long + curl * math.sin(q), curl * (1 - math.cos(q)), 90 + math.degrees(q)
-                pts.append((x, z, w, math.radians(d)))
-            outline = [(x - w * math.cos(d), z - w * math.sin(d)) for x, z, w, d in pts] + [(x + w * math.cos(d), z + w * math.sin(d)) for x, z, w, d in reversed(pts)]
-            plate((.7, -5.2 - .5 * i, z0), outline, .7, ((150, 208, 255), WHITE), turn, .2, part="gust")
+        """Boreas himself, his own model (boreas.py) down to the scarf: he laughs and waves"""
+        import numpy as np
+        from mathutils import Matrix, Vector
+        import boreas as model
+        block((0, 0, 0), (1, 1, 1), (SKY, SKY))                                                                        # inside his head: it brings the material
+        arm, up = Vector((-4.45, -2.9, -1)).normalized(), Vector((-.7, .74, -.55)).normalized()                         # his left arm, and where it waves
+        joint = Matrix.Translation((-4.6, -2.6, -.8))
+        wave = joint @ arm.rotation_difference(up).to_matrix().to_4x4() @ Matrix.Translation((3.9, 3.4, .3))
+        turn = Matrix.Rotation(math.radians(7), 4, "Y") @ Matrix.Rotation(math.radians(-13), 4, "Z")
+        lin = lambda c: np.where(c <= .0404, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+        for name, v, f, c, _ in model.T.MODELS["Boreas"]().built():
+            if name[7:] not in ("Head", "Eyes", "Cheeks", "Laugh", "Scarf", "ArmL"):
+                continue
+            me = T.bpy.data.meshes.new(name)
+            me.from_pydata([turn @ Vector((-q.x, q.z, q.y)) * .62 for q in (wave @ Vector(w) if name[7:] == "ArmL" else Vector(w) for w in v)], [], np.asarray(f).tolist())
+            me.polygons.foreach_set("use_smooth", [True] * len(f))
+            me.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[lin(np.asarray(c)), np.ones(len(c))].ravel())
+            me.materials.append(T.bpy.data.materials["block"])
+            o = T.bpy.data.objects.new(name, me)
+            o["part"] = "hand" if name[7:] == "ArmL" else ""
+            T.bpy.context.scene.collection.objects.link(o)
 
     def feathers(x, y, z, rows, s=1, foot=(150, 194, 255), part=""):
         """a little wing: fat feathers (angle, length, width) from one root, the first behind"""
