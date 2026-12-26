@@ -610,6 +610,8 @@ function WorldBillboards.Init(ctx, o)
 			open("Index")
 		elseif station == "FrostStall" and open then
 			open("Frost")
+		elseif station == "Airship" and open then
+			open("Airship")
 		end
 	end)
 end

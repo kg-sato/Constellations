@@ -58,7 +58,7 @@ Remotes.HubActions = {
 	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, PlaceBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
 	ChooseRescue = true, WorkshopBuy = true, WorkshopFx = true, FrostGift = true, FrostBuy = true, FrostSeen = true,
-	FrostTrail = true, AutoFly = true,
+	FrostTrail = true, AutoFly = true, AirshipCrew = true, AirshipOpen = true, AirshipUpgrade = true,
 } :: { [string]: boolean }
 
 local FOLDER = "Remotes"

@@ -1003,5 +1003,15 @@
   "file": "wind_bits.png",
   "name": "wind_bits",
   "use": "Wind (Workshop) window: what moves in front of its painting, cut out (SceneArt.luau says where)"
+ },
+ {
+  "file": "icon_airship.png",
+  "name": "icon_airship",
+  "use": "The pet airship (section 10): its window, its button and its prompt"
+ },
+ {
+  "file": "icon_crate.png",
+  "name": "icon_crate",
+  "use": "The crate the pet airship brings"
  }
 ]

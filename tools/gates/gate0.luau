@@ -124,7 +124,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 8.4, 9.2, 10.9, 12.6, 13.4, 14.2, 16.1, 16.6, 18.9, 20.4, 22.8, 24.1, 24.5, 27.5, 35.1, 39.9 }
+	local stam = { 11.3, 12.4, 14.9, 15.3, 16.4, 19.8, 21.7, 22.3, 23, 27.6, 30.3, 32, 33.1, 37.1, 47.4, 50.5 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
 	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
@@ -395,16 +395,18 @@ local okAll, err = pcall(function()
 	end
 	check("remotes manifest", n == 14, tostring(n))
 	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", nil, 0)
-	check("tier1 full power shows a little of section 2 (450)", baseMaxS > 450 and baseMaxS < 540, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
-	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", nil, 0)
-	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
-	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", nil, 0)
-	check("tier9 perfect reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
+	check("tier1 full power shows some of section 2 (450)", baseMaxS > 450 and baseMaxS < 700, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
+	local _, b6 = LuckMath.FlightBudget(6, 1, "Good", { WingSize = 6, TopSpeed = 6, Glide = 6 }, 0)
+	check("tier6, fully trained, reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
+	local _, b9 = LuckMath.FlightBudget(9, 1, "Good", { WingSize = 9, TopSpeed = 9, Glide = 9 }, 0)
+	check("tier9, fully trained, reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
 	local _, b16 = LuckMath.FlightBudget(16, 1, "Good", { WingSize = 16, TopSpeed = 16, Glide = 0 }, 0)
 	check("the last wings, fully trained, reach the end of the corridor", b16 >= 31000 - 1e-6, string.format("%.1f", b16))
-	for t = 7, #WingsConfig.List do -- each new tier's own full-power flight ends inside its own section, like tiers 1-6
+	for t = 2, #WingsConfig.List do -- untrained, a pair flies to its own section or one of the next two, and farther than the pair before
 		local _, bt = LuckMath.FlightBudget(t, 1, "Good", nil, 0)
-		check("tier" .. t .. " good reaches into section " .. t, ZonesConfig.ZoneAt(bt) == t, string.format("%.1f", bt))
+		local _, before = LuckMath.FlightBudget(t - 1, 1, "Good", nil, 0)
+		local z = ZonesConfig.ZoneAt(bt)
+		check("tier" .. t .. " good reaches into section " .. t .. " or the next two", z >= t and z <= t + 2 and bt > before, string.format("%.1f", bt))
 	end
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
@@ -868,7 +870,7 @@ local okAll, err = pcall(function()
 	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with Glide 12 saved
 	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
 	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
-		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, checkClouds = checkClouds, onPickup = onPickup, onTelemetry = onTelemetry, stillFlying = stillFlying }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
+		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, onPickup = onPickup, onTelemetry = onTelemetry, stillFlying = stillFlying }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
 	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
 	setfenv(fsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
 	local FS, useCtx = fsChunk()
@@ -926,18 +928,40 @@ local okAll, err = pcall(function()
 	check("flight server: a claim of more glide than the level (a 3 s glide at Glide 6) is clamped to the run's budget and shadow-scored (LandingBeyondReach)",
 		cheat ~= nil and near(cheat.FinalS, honestS) and string.find(tostring(cWhy), "LandingBeyondReach", 1, true) ~= nil,
 		string.format("final %s of %.1f claimed, rejects '%s'", tostring(cheat and cheat.FinalS), cheatS, tostring(cWhy)))
-	-- a storm cloud at 1,000 studs, flown through with the reach at `maxS`: -15 % stamina in studs, but never below the
-	-- position plus the glide's studs and never a raise
-	useCtx(nil, nil, { { Id = "C1", S = 1000, Ox = 0, Oy = 0, Radius = 20, ZoneId = 1 } })
-	local function cloudHit(maxS)
-		local run = { CurrentMaxS = maxS, PosS = 1000, GlideS = 262.5, MaxSpeed = 250, StaminaSeconds = 15, CloudHit = {}, CloudTier = 0, HazardGraceUntil = 0 }
-		FS.checkClouds(run, CorridorMath.worldPos(960, 0, 0), CorridorMath.worldPos(1040, 0, 0))
-		return run.CurrentMaxS
+	-- the warp launch (2026-12-25): never past the first section he has not seen, never with under 12 s left, or not at all
+	do
+		local function at(tier, seen)
+			local v, s = LuckMath.FlightBudget(tier, 1, "Good", nil, 0)
+			return LuckMath.WarpStart(v, s, seen), v, s
+		end
+		local near1, v1 = at(16, 16)
+		local new1 = at(16, 9)
+		local _, vs, ss = at(16, 16)
+		check("warp launch: tier 16 starts before its own section, a player who knows 9 sections before the tenth, tier 1 not at all",
+			near1 <= ZonesConfig.List[16].StartS and near1 > ZonesConfig.List[13].StartS and new1 == ZonesConfig.List[10].StartS - LuckMath.WARP_LEAD * v1 and at(1, 16) == 0
+				and (ss - near1) / vs >= LuckMath.WARP_FLIGHT - 1e-6, string.format("%.0f, %.0f, %.0f", near1, new1, at(1, 16)))
+		check("warp launch: the skipped rings pay, more the more he skips", SpawnPlan.WarpPay(0) == 0 and SpawnPlan.WarpPay(near1) > SpawnPlan.WarpPay(new1) and SpawnPlan.WarpPay(new1) > 0,
+			SpawnPlan.WarpPay(new1) .. ", " .. SpawnPlan.WarpPay(near1))
 	end
-	local cut = 0.15 * 250 * 15
-	local c1, c2, c3 = cloudHit(3000), cloudHit(1500), cloudHit(1010)
-	check("flight server: a storm cloud cuts 15 % of the stamina's studs, keeps the glide-out and never raises the reach",
-		near(c1, 3000 - cut) and near(c2, 1262.5) and near(c3, 1010), string.format("%.1f %.1f %.1f", c1, c2, c3))
+	-- the airship: trips by the clock, a full hold waits, a clock that goes back or an empty crew brings nothing
+	do
+		local Air = require(SSS.Systems.AirshipServer:Clone())
+		local T = 300
+		local function ship(o)
+			local data = { BestZone = 10, OwnedPets = { p1 = { SpeciesId = "SkyChick" } }, Airship = { Level = 1, Crew = { "p1" }, Since = 1000, Crates = 0, Load = 0 } }
+			for k, v in o or {} do
+				if data.Airship[k] ~= nil then data.Airship[k] = v else data[k] = v end
+			end
+			return data
+		end
+		local d1, d2, d3, d4, d5 = ship(), ship(), ship({ Crew = {} }), ship({ BestZone = 9 }), ship({ Crew = { "gone", "p1" } })
+		local c1, c2 = Air.Settle(d1, 1000 + 2 * T + 50), Air.Settle(d2, 1000 + 100 * T)
+		check("airship: two trips and a bit bring two crates and go on; a hold of six is full after any time away",
+			c1 == 2 and d1.Airship.Since == 1000 + 2 * T and math.abs(d1.Airship.Load - 2 * 0.5 / 3) < 1e-9 and c2 == 6 and d2.Airship.Crates == 6 and Air.Settle(d2, 1000 + 200 * T) == 0,
+			string.format("%d, %d, load %.3f", c1, c2, d1.Airship.Load))
+		check("airship: no crew, too early a section or a clock that goes back bring nothing; a pet that is gone leaves the crew",
+			Air.Settle(d3, 9e9) == 0 and Air.Settle(d4, 9e9) == 0 and Air.Settle(ship(), 5) == 0 and Air.Settle(d5, 1000 + T) == 1 and #d5.Airship.Crew == 1)
+	end
 	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and
 	-- a run without a glide not at all
 	local gp = flyer({ DataLoaded = true })

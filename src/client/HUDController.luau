@@ -63,6 +63,7 @@ local SCREENS = {
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
 	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the two-week event: its stand's prompt opens it
+	{ "Airship", "AirshipScreen", "AIRSHIP", "HeaderCyan" }, -- the pet airship of section 10: its dock's prompt opens it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 

@@ -51,13 +51,13 @@ LaunchUI.BandEdges = { 0, 0.34, 0.68, 0.78, 0.88, 1.0 } -- band i spans [BandEdg
 LaunchUI.BandNames = { "Red", "Orange", "Yellow", "Lime", "Green" }
 LaunchUI.BandTiming = { "Miss", "Miss", "Good", "Good", "Perfect" }
 
-local TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
+local TIMING_BONUS = { Perfect = 0.15, Good = 0.05, Miss = 0 }
 do
 	local ok, LuckMath = pcall(function()
 		return require(Shared:WaitForChild("LuckMath"))
 	end)
-	if ok and type(LuckMath) == "table" and type(LuckMath.TIMING_MULT) == "table" then
-		TIMING_MULT = LuckMath.TIMING_MULT
+	if ok and type(LuckMath) == "table" and type(LuckMath.TIMING_BONUS) == "table" then
+		TIMING_BONUS = LuckMath.TIMING_BONUS
 	end
 end
 
@@ -94,11 +94,11 @@ end
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 
--- "+15%" / "+0%" / "-20%" readouts per band, from LuckMath.TIMING_MULT
+-- "+15%" / "+5%" / "+0%" readouts per band: the luck and money the launch adds (LuckMath.TIMING_BONUS)
 local READOUT_TEXT = {}
 for i = 1, 5 do
-	local p = math.floor(((TIMING_MULT[LaunchUI.BandTiming[i]] or 1) - 1) * 100 + 0.5)
-	READOUT_TEXT[i] = (if p >= 0 then "+" else "") .. tostring(p) .. "%"
+	local p = math.floor((TIMING_BONUS[LaunchUI.BandTiming[i]] or 0) * 100 + 0.5)
+	READOUT_TEXT[i] = "+" .. tostring(p) .. "%"
 end
 
 local gui = nil

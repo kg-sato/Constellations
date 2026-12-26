@@ -6,6 +6,8 @@
 --                                     push carries him (so at high speed), the more they count against it
 --   a storm cloud dead ahead          round it, on the side nearest to where he is going
 -- Never without a hand on the stick, never for what the hand leads away from, never the other way than it points.
+-- 2026-12-25 (owner: "care less about being good at the minigame"): Safe is the line the wings fly by themselves once he lets go of
+-- the stick: round the storm clouds and back to the middle. It never goes for anything.
 -- No Roblox types in here: tools/gates/flight_aim.luau flies it without Studio.
 local FlightAim = {}
 
@@ -18,6 +20,7 @@ local SOON, LAST = 0.35, 0.25 -- a stick that has him at an item in SOON s goes 
 local HAND = 0.25 -- what the hand counts against an item that a full stick moves by its own touch
 local ROOM = 4 -- studs beside a storm cloud that he passes it with
 local EDGE_X, EDGE_Y = 84, 33 -- and he stays clear of the push-back at the corridor's edge
+local CALM, FORESEE = 0.4, 1.3 -- Safe: seconds of his drift it counts in, and that it sees a storm cloud ahead
 local BEND = 12 -- 1/s: how fast the help comes and goes
 
 export type Aim = {
@@ -38,6 +41,44 @@ local function drift(t: number): number
 end
 local function held(t: number): number
 	return t - drift(t)
+end
+
+-- the first storm cloud in his way within `ahead` seconds, with the stick (ux, uy): the stick between the given ends that takes him
+-- round it with the least change
+local function round(a: Aim, ux: number, uy: number, x0: number, x1: number, y0: number, y1: number, ahead: number): (number, number)
+	for j = a.Cloud, #a.Clouds do
+		local c = a.Clouds[j]
+		local t = (c.S - a.S) / a.Speed
+		if t > ahead then
+			break
+		elseif t > 0.02 and a.Costs(c) then
+			local d, h, room = drift(t), held(math.min(t, SOON)), c.Radius + ROOM
+			local cx, cy = a.Ox + a.Vx * d - c.Ox, a.Oy + a.Vy * d - c.Oy -- where he passes it: hands off,
+			local px, py = cx + ux * a.SteerX * h, cy + uy * a.SteerY * h -- and with the stick as it is
+			if px * px + py * py < room * room then
+				local sx, sy, best = a.SteerX * held(t), a.SteerY * held(t), math.huge
+				for i = 0, 15 do
+					local nx = math.clamp((math.cos(i * math.pi / 8) * room - cx) / sx, x0, x1)
+					local ny = math.clamp((math.sin(i * math.pi / 8) * room - cy) / sy, y0, y1)
+					local x, y = cx + nx * sx, cy + ny * sy
+					local cost = 10 * math.max(0, room - math.sqrt(x * x + y * y)) + math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+						+ (if math.abs(x + c.Ox) > EDGE_X or math.abs(y + c.Oy) > EDGE_Y then 200 else 0)
+					if cost < best then
+						best, ux, uy = cost, nx, ny
+					end
+				end
+				break
+			end
+		end
+	end
+	return ux, uy
+end
+
+-- the stick nobody holds: back to the middle, softly, and round the storm clouds
+function FlightAim.Safe(a: Aim): (number, number)
+	local hx = math.clamp(-(a.Ox + a.Vx * CALM) / 60, -0.4, 0.4)
+	local hy = math.clamp(-(a.Oy + a.Vy * CALM) / 40, -0.4, 0.4)
+	return round(a, hx, hy, -1, 1, -1, 1, FORESEE)
 end
 
 -- the stick (-1 .. 1 on both axes) as it should be flown this frame
@@ -75,32 +116,7 @@ function FlightAim.Step(a: Aim, hx: number, hy: number, dt: number): (number, nu
 		end
 	end
 	local ux, uy = math.clamp(qx / wx, x0, x1), math.clamp(qy / wy, y0, y1)
-
-	for j = a.Cloud, #a.Clouds do
-		local c = a.Clouds[j]
-		local t = (c.S - a.S) / a.Speed
-		if t > AHEAD then
-			break
-		elseif t > 0.02 and a.Costs(c) then
-			local d, h, room = drift(t), held(math.min(t, SOON)), c.Radius + ROOM
-			local cx, cy = a.Ox + a.Vx * d - c.Ox, a.Oy + a.Vy * d - c.Oy -- where he passes it: hands off,
-			local px, py = cx + ux * a.SteerX * h, cy + uy * a.SteerY * h -- and with the stick as it is
-			if px * px + py * py < room * room then
-				local sx, sy, best = a.SteerX * held(t), a.SteerY * held(t), math.huge
-				for i = 0, 15 do
-					local nx = math.clamp((math.cos(i * math.pi / 8) * room - cx) / sx, x0, x1)
-					local ny = math.clamp((math.sin(i * math.pi / 8) * room - cy) / sy, y0, y1)
-					local x, y = cx + nx * sx, cy + ny * sy
-					local cost = 10 * math.max(0, room - math.sqrt(x * x + y * y)) + math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
-						+ (if math.abs(x + c.Ox) > EDGE_X or math.abs(y + c.Oy) > EDGE_Y then 200 else 0)
-					if cost < best then
-						best, ux, uy = cost, nx, ny
-					end
-				end
-				break
-			end
-		end
-	end
+	ux, uy = round(a, ux, uy, x0, x1, y0, y1, AHEAD)
 
 	local k, all = 1 - math.exp(-BEND * dt), math.min(1, push / FIRM)
 	a.BendX += ((ux - hx) * all - a.BendX) * k

@@ -231,8 +231,13 @@ local function slotOf(data: any, uid: string): number?
 	return nil
 end
 
+-- a pet aboard the airship (AirshipServer): not for the pen, the merge or the bin until its owner takes it off
+local function aboard(data: any, uid: any): boolean
+	return table.find(data.Airship.Crew, uid) ~= nil
+end
+
 local function inUse(data: any, uid: string): boolean
-	return data.EquippedPets[1] == uid or slotOf(data, uid) ~= nil
+	return data.EquippedPets[1] == uid or slotOf(data, uid) ~= nil or aboard(data, uid)
 end
 
 local function slotPet(data: any, k: number): any
@@ -787,7 +792,7 @@ actions.PlaceBest = function(player: Player, _p: any): (boolean, Info?)
 	local n = maxPed(player)
 	local list: { { uid: string, income: number } } = {}
 	for uid, pet in data.OwnedPets do
-		if ownedPet(data, uid) then
+		if ownedPet(data, uid) and not aboard(data, uid) then
 			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0, 1, data.BestZone) })
 		end
 	end
@@ -831,6 +836,9 @@ end
 actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
+	if aboard(data, uid) then
+		return fail("That pet is on your airship")
+	end
 	local slot, why = PedestalPlan.Place(data.PlotSlots, data.OwnedPets, data.EquippedPets[1], maxPed(player), uid, p and p.Slot)
 	if not slot then
 		return fail(why or "Bad request")
@@ -906,6 +914,9 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 		end
 		if data.EquippedPets[1] == uid then
 			return fail("Unequip that pet first")
+		end
+		if aboard(data, uid) then
+			return fail("That pet is on your airship")
 		end
 		if first and (pet.SpeciesId ~= first.SpeciesId or pet.SizeTier ~= first.SizeTier or (pet.MutMod or "None") ~= (first.MutMod or "None")) then
 			return fail("Pets must match in species, size and mutation")
@@ -1675,6 +1686,10 @@ function HubServer.Rates(player: Player): (number, number)
 	return pen, trainRate(player, setmetatable({ TrainBoostExpiresUnix = 0 }, { __index = data }))
 end
 
+function HubServer.InPen(data: any, uid: string): boolean
+	return slotOf(data, uid) ~= nil
+end
+
 function HubServer.GetPlotIndex(player: Player): number?
 	local st = state[player]
 	return if st then st.plot else nil
@@ -1724,9 +1739,9 @@ function HubServer.Init(c: any)
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end
 	Players.PlayerRemoving:Connect(onLeave)
-	-- the bonus for time away (2026-12-23) works on this module's rates, levels and tick, Frostfall (2026-12-24) on its actions, and
-	-- ServerBootstrap's frozen ORDER lists neither: loaded here, and the hub goes on without one that fails
-	for _, name in { "OfflineServer", "FrostServer" } do
+	-- the bonus for time away (2026-12-23) works on this module's rates, levels and tick, Frostfall (2026-12-24) and the airship (2026-12-25)
+	-- on its actions, and ServerBootstrap's frozen ORDER lists none of them: loaded here, and the hub goes on without one that fails
+	for _, name in { "OfflineServer", "FrostServer", "AirshipServer" } do
 		local okLoad, err = pcall(function()
 			local m = require(script.Parent:FindFirstChild(name) :: ModuleScript) :: any
 			c.Modules[name] = m

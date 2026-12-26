@@ -89,7 +89,7 @@ function WingShopScreen.Build(body, _args, api)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
-		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
+		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  Flies %s", def.Speed, UITheme.fmtShort(def.Speed * def.StaminaSeconds)), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
 		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
 		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them

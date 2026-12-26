@@ -35,8 +35,11 @@ SPOKE_W, RUNWAY_W = 5.0, 12.0
 PAD_WING_FOOT = (14.5, 20.5, 4.5, 11.5)
 GATE_COLUMN = (74.0, 6.53)  # Gate_1's column plinths (Corridor.luau gate1): |x| of each centre, and the corner reach of
                             # the RomanColumn's 9.23-stud square plinth, which Corridor turns 45 degrees (Day 23: was a 9 x 9 box)
-STATIONS = ("WingShop", "DailyChest", "SkyTree", "FrostStall")  # WorldConfig.Hub points with a stand (the last two only if they are there)
-STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE"), "FrostStall": ((150, 220, 255), "FROSTFALL")}
+STATIONS = ("WingShop", "DailyChest", "SkyTree", "FrostStall", "Airship")  # WorldConfig.Hub points with a stand (from the third on only if they are there)
+# Stations of a later section: the seconds they may be away. They need not be in the first view, and CHECK 2 keeps no 10 studs free beside a
+# walk to them: the way into the north-east corner, between pen 8 and Gate_1's column, is 15.1 wide. CHECK 3 wants a clear straight way from the spawn
+LATER = {"Airship": 6.0}
+STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE"), "FrostStall": ((150, 220, 255), "FROSTFALL"), "Airship": ((255, 176, 72), "AIRSHIP")}
 FLUSH = PINCH[0]           # two stations this close (or closer) stand side by side as one row
 ACCENT = [(255, 95, 95), (255, 165, 60), (255, 215, 60), (120, 220, 90), (70, 190, 255), (125, 125, 255), (200, 110, 255), (255, 120, 200)]
 
@@ -162,7 +165,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
     w["pens"] = sorted(pens, key=lambda p: p["index"])
     stations = []
     # Day 23: a stand may have its own footprint (Hub.luau `local TREE`, GIFT, FROST)
-    foot = {name: table(hub_txt, f"local {own}") for name, own in (("SkyTree", "TREE"), ("DailyChest", "GIFT"), ("FrostStall", "FROST")) if re.search(rf"\blocal {own}\b", hub_txt)}
+    foot = {name: table(hub_txt, f"local {own}") for name, own in (("SkyTree", "TREE"), ("DailyChest", "GIFT"), ("FrostStall", "FROST"), ("Airship", "PIER")) if re.search(rf"\blocal {own}\b", hub_txt)}
     for name in STATIONS:
         if name not in ("WingShop", "DailyChest") and not re.search(rf"\b{name}\s*=\s*Vector3", wc):
             continue
@@ -197,7 +200,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
 
     # walks: (name, from, to, width): a spoke from the pad to each gate, a walk to each stand, and the runway
     w["walks"] = [(f"Plot_{p['index']}", rim(p["gate"]), p["gate"], SPOKE_W) for p in w["pens"]]
-    w["walks"] += [(s["name"], rim(s["front"]), s["front"], 8.0) for s in stations]
+    w["walks"] += [(s["name"], rim(s["front"]), s["front"], 8.0) for s in stations if s["name"] not in LATER]
     w["runway"] = ("Runway", (pad[0], w["spawn"][1] + 4.5), (pad[0], pad[1] + w["pad_r"] - 0.5), RUNWAY_W)
     # where a player can get to: the plaza inside the ring, and the strip north of the two end pens
     inner = math.hypot(w["ring"]["Radius"] - half, half) + 1
@@ -265,6 +268,11 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
             if s["name"] != f"Plot_{p['index']}" and s["kind"] != "rim" and seg_poly(p["gate"], end, s["poly"])[0] < SPOKE_W / 2:
                 blocked.append(f"Plot_{p['index']} is blocked by {s['name']}")
                 markers.append({"seg": (p["gate"], pad)})
+    for st in w["stations"]:
+        for s in solids if st["name"] in LATER else ():
+            if s["name"] != st["name"] and seg_poly(spawn, st["front"], s["poly"])[0] < SPOKE_W / 2:
+                blocked.append(f"the way from the spawn to {st['name']} is blocked by {s['name']}")
+                markers.append({"seg": (spawn, st["front"])})
     if w["back_wall"]:
         blocked.append("Hub.luau builds a BackWall")
     walk = (w["ring"]["Radius"] - w["plot"] / 2 - w["pad_r"]) / speed
@@ -277,12 +285,13 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
         for label, at in (("Spawn", spawn), ("the landing point", w["return_point"])):
             secs = math.hypot(*sub(s["front"], at)) / speed
             times.append(f"{s['name']} {secs:.1f} s from {label}")
-            if secs > 3.0:
+            limit = LATER.get(s["name"], 3.0)
+            if secs > limit:
                 fail = True
-                msgs.append(f"{s['name']} is {secs:.1f} s from {label} (limit 3 s)")
+                msgs.append(f"{s['name']} is {secs:.1f} s from {label} (limit {limit:.0f} s)")
         to = sub(s["p"], spawn)
         ang = math.degrees(math.acos(max(-1.0, min(1.0, -to[1] / math.hypot(*to)))))  # the spawn faces -Z
-        if ang > 50.0:
+        if ang > 50.0 and s["name"] not in LATER:
             msgs.append(f"{s['name']} is {ang:.0f} degrees off the spawn's facing (out of the first view)")
         toward = sub(spawn, s["p"])
         if (s["look"][0] * toward[0] + s["look"][1] * toward[1]) / math.hypot(*toward) < 0.5:
@@ -438,6 +447,8 @@ def selftest() -> int:
         ("the shop turned away", (r"StationTurn = [\d.]+", "StationTurn = 170"), "CHECK 4", "WARN"),
         # Day 23: the Sky Tree is exempt from the Wing Shop's walk only while it stands flush beside it
         ("the Sky Tree 3 studs off the Wing Shop", (r"SkyTree = Vector3\.new\([^)]*\)", "SkyTree = Vector3.new(65.6, 2, -87.15)"), "CHECK 2", "FAIL"),
+        ("the airship's pier 3 studs off the north rim", (r"Airship = Vector3\.new\([^)]*\)", "Airship = Vector3.new(101.5, 2, -98.4)"), "CHECK 2", "FAIL"),
+        ("the airship's pier on pen 8's walk", (r"Airship = Vector3\.new\([^)]*\)", "Airship = Vector3.new(50, 2, -70)"), "CHECK 3", "FAIL"),
         ("gaps between the pens", (r"Pitch = [\d.]+", "Pitch = 25"), "CHECK 2", "FAIL"),
         ("pens overlapping", (r"Radius = [\d.]+", "Radius = 110"), "CHECK 5", "FAIL"),
     ]
@@ -453,7 +464,7 @@ def selftest() -> int:
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate Constellation hub layout & render qa/hub_blueprint.png")
     parser.add_argument("--warn-only", action="store_true", help="Exit 0 even if spatial checks fail")
-    parser.add_argument("--selftest", action="store_true", help="Run six bad layouts through the checks and exit")
+    parser.add_argument("--selftest", action="store_true", help="Run some bad layouts through the checks and exit")
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.selftest:
         return selftest()

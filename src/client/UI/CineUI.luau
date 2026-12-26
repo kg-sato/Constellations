@@ -208,13 +208,14 @@ local STAT_ICON = { "icon_speed", "icon_stamina", "icon_wingpower" }
 local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.fromScale(0.8, 0.75) } -- right of him, under the title
 
 local function statInfo(tier)
-	local a, b = WingsConfig.List[tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2]
+	local a, b, best = WingsConfig.List[tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[#WingsConfig.List]
 	return {
 		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
 			return string.format("%d", math.round(v))
 		end },
-		{ Label = "FLIGHT TIME", From = a.StaminaSeconds, To = b.StaminaSeconds, Max = WingsConfig.List[#WingsConfig.List].StaminaSeconds, Text = function(v)
-			return string.format("%.1fs", v)
+		-- how far, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
+		{ Label = "DISTANCE", From = a.Speed * a.StaminaSeconds, To = b.Speed * b.StaminaSeconds, Max = best.Speed * best.StaminaSeconds, Text = function(v)
+			return UITheme.fmtShort(v, true)
 		end },
 		{ Label = "WING POWER", From = a.WingPowerMult, To = b.WingPowerMult, Solo = true, Text = function(v)
 			return "x" .. (string.format("%.1f", v):gsub("%.0$", ""))

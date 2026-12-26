@@ -122,6 +122,8 @@ local GIFT: Foot = { HalfW = 9.5, Front = -1.5, Back = 9.5 }
 -- Frostfall's sleigh, 14.7 beside the Daily Gift: a narrower name that hangs higher, or the two run into each other from the spawn and
 -- (one behind the other there) from pens 5 and 7
 local FROST: Foot = { HalfW = 5, Front = -1.5, Back = 6, SignY = 19, SignW = 11.5 }
+-- the airship's pier: its gangway and the ship are beyond the balustrade, over the open air
+local PIER: Foot = { HalfW = 7, Front = -1.5, Back = 5.5 }
 
 -- The plants on the lawn (2026-12-25, tools/art/hub_ground.py HubGround<kind>; its `check` and its pictures read this table): kind, degrees
 -- from due south of the pad (east is positive), studs from the pad's middle, turned, size. In groups with calm lawn between them: at the
@@ -532,6 +534,7 @@ end
 -- StationRadius 14) sits on the station point. The meshes do not stop a walker (measured on the Day 5 chest), so
 -- invisible blocks do: the deck (a low step, top 0.7, walkable) and whatever stands on it, each { x, y, z, sx, sy, sz }
 -- in the stand's frame.
+-- An empty title = no name over it.
 local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: string, halfW: number, blocks: { { number } }, foot: Foot?): Model
 	local cf: CFrame = ctx.WorldConfig.StationCFrame(name)
 	local ft: Foot = foot or STAND
@@ -544,8 +547,10 @@ local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: 
 	for i, b in blocks do
 		Part({ Name = if i == 1 then "DeckCollide" else "Collide", Size = Vector3.new(b[4], b[5], b[6]), CFrame = cf * CFrame.new(b[1], b[2], b[3]), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
 	end
-	local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, ft.SignY or 12.4, zc)).Position, m)
-	Util.Sign(signAt, title, sub, ft.SignW or 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
+	if title ~= "" then
+		local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, ft.SignY or 12.4, zc)).Position, m)
+		Util.Sign(signAt, title, sub, ft.SignW or 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
+	end
 	return m
 end
 
@@ -590,13 +595,27 @@ local function buildFrostStall(ctx: Ctx): Model
 	return m
 end
 
+-- Airship: the pier of the pet airship (2026-12-25, tools/art/airship.py HubAirshipDock), without a name over it. The ship and the crates are
+-- not here: every client shows its own (client/Flight/AirshipDock) at two invisible parts: AirshipBerth = the middle of a ship's deck, its
+-- LookVector the way out; AirshipCrates = the middle of the crate pile's foot. Both blocks are 12 tall, the steps and the balustrade
+-- with the anchor: from a step a jump would clear the 8 studs of the guard on this side.
+local function buildAirship(ctx: Ctx): Model
+	local m = stand(ctx, "Airship", "HubAirshipDock", "", "", PIER.HalfW, { { 3.6, 6, 3.3, 4.2, 12, 4 }, { 0, 6, 6.1, 14, 12, 1.6 } }, PIER)
+	Util.Prompt(m.PrimaryPart :: BasePart, "Airship", "Airship", "Pet Airship")
+	local cf: CFrame = ctx.WorldConfig.StationCFrame("Airship")
+	for name, at in { AirshipBerth = CFrame.new(-2.42, 6.5, 23.7) * CFrame.Angles(0, math.rad(105), 0), AirshipCrates = CFrame.new(-3.4, 0.7, 2) } do
+		Util.Anchor(name, cf.Position, m).CFrame = cf * at
+	end
+	return m
+end
+
 -- Two flushes (core, stations), each built outside the DataModel, parented, then one task.wait().
 function Hub.Build(ctx: Ctx): (number, number, string)
 	Util.Clear(workspace, "HubIsland")
 	local model = buildCore(ctx)
 	model.Parent = workspace
 	task.wait()
-	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildSkyTree(ctx), buildFrostStall(ctx) }
+	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildSkyTree(ctx), buildFrostStall(ctx), buildAirship(ctx) }
 	for _, s in stations do
 		s.Parent = model
 	end

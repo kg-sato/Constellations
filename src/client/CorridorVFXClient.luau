@@ -869,7 +869,9 @@ local function onRunStarted(run: any)
 	table.clear(runItems)
 	local list = SpawnPlan.Build(run.PickupSeed)
 	for _, it in list do
-		table.insert(runItems, it)
+		if it.S >= (run.WarpTo or 0) then -- a warp launch flies over the others
+			table.insert(runItems, it)
+		end
 	end
 	table.sort(runItems, function(a: any, b: any): boolean
 		return a.S < b.S

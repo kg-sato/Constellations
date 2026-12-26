@@ -56,6 +56,7 @@ local SNAPSHOT_KEYS = {
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
 	"Snowflakes", "FrostGift", "FrostBought", "GodLuck", "FrostSeen",
+	"Airship", -- AirshipServer.Offer's view of the save field
 	"Offline", -- not a save field: what the time away pays (OfflineServer.Offer)
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
@@ -530,6 +531,8 @@ local function snapValue(player: Player, data: any, k: string): any
 		return ProfileManager.MaxPedestals(player)
 	elseif k == "Offline" then
 		return callOptional("OfflineServer", "Offer", player)
+	elseif k == "Airship" then
+		return callOptional("AirshipServer", "Offer", player)
 	end
 	return deepCopy(data[k])
 end

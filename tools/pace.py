@@ -3,7 +3,7 @@ each section is linear until 10, then they get a boost via the new feature and t
     python tools/pace.py [players=20] [minutes=150] [--boost 3] [--skill average] [--set "<luau>"]
 Prints for every section: when the players get there (mean), how long they stay, the target line, the wings they come with, the
 flights they make. The players are those of tools/gates/econ_sim.luau with the training levels; --boost = what the feature of
-section 10 multiplies the money by (it is not built yet: 1 = the game as it is)."""
+section 10 would multiply the money by on top of the pet airship, which is played as it is (1 = the game as it is)."""
 import argparse, json, re, statistics as st, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import playtest_sim as P, studio  # noqa: E402

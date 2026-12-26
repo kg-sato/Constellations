@@ -41,6 +41,10 @@ WorldConfig.Hub = {
 	-- reach that keeps every gap at 10 or more or flush: its back corner meets Gate_1's east column plinth (0.28) and its
 	-- back stays 10.2 off the north rim, so moving it 0.25 any way breaks a rule (tools/hub_layout_check.py).
 	SkyTree = Vector3.new(62.68, 2, -87.67),
+	-- 2026-12-25: the pet airship's pier (Hub.luau PIER) on the open lawn of the north-east corner, its back corner flush with the north
+	-- rim: the ship lies in the open air beyond the balustrade and takes no floor. For section 10 and later, so it need not be in the
+	-- first view or 3 s away
+	Airship = Vector3.new(101.5, 2, -101.46),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)

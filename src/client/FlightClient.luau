@@ -98,7 +98,7 @@ local INTRO_RESEND = 3 -- s between intro requests while the server still says I
 local INTRO_LOAD_WAIT = 30 -- s: ask without the loading screen's LoadingReady after this (no loading screen)
 -- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
 -- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
--- still costs only the cloud's 15 %), his body thrown about, two hard flaps to recover, and the camera swings out and back:
+-- costs no way), his body thrown about, two hard flaps to recover, and the camera swings out and back:
 -- three ways, by turns (MomentsFilm.Storm). ReducedMotion: TUMBLE_CALM long and no camera swing.
 local TUMBLE_SECONDS = 1.2
 local TUMBLE_CALM = 0.7
@@ -1065,7 +1065,7 @@ local function stopTumble()
 	end
 end
 
--- Day 21: a storm cloud hit at `cloud` starts the tumble (a second hit during one only costs its stamina); it spins
+-- Day 21: a storm cloud hit at `cloud` starts the tumble (a second hit during one does nothing); it spins
 -- away from the cloud
 local function startTumble(now: number, cloud: any)
 	if now < tumbleUntil then
@@ -1095,12 +1095,7 @@ local function collect(it: any, r: any)
 	collected[it.Id] = true
 	local effect: any
 	if it.Kind == "Ring" then
-		r.Stamina += LuckMath.STAR_RING_STAMINA_SECONDS
-		capStamina(r) -- Day 21
-		if r.Stamina > r.StaminaMax then
-			r.StaminaMax = r.Stamina
-		end
-		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS }
+		effect = { Kind = "Ring" } -- luck and money (FlightServer); since 2026-12-25 no more way
 		State.PlaySfx("RingChime")
 		Films.Moments.Ring()
 	else
@@ -1136,8 +1131,7 @@ local function hitCloud(c: any, r: any, now: number)
 		end
 		return
 	end
-	r.Stamina = math.max(0, r.Stamina - SpawnPlan.CLOUD_STAMINA_PENALTY * r.StaminaMax)
-	State.Signals.CloudHit:Fire(c)
+	State.Signals.CloudHit:Fire(c) -- a tumble, and no way lost (owner, 2026-12-25)
 	State.PlaySfx("CloudHit")
 	startTumble(now, c) -- Day 21
 end
@@ -1309,6 +1303,20 @@ local function stepFlight(dt: number, now: number)
 	end
 	-- a film flies him at its own speed, on its own clock (slow motion slows him with everything else)
 	local pace, filmClock = Films.Flown()
+	if r.WarpTo and not pace then -- the warp launch: straight on over the sections he knows (Flight/WarpLaunch)
+		local there
+		s, there = Auto.Warp.Step(State, r, s, dt)
+		ox, oy, vx, vy = ox * math.exp(-3 * dt), oy * math.exp(-3 * dt), 0, 0
+		prevPos = CorridorMath.worldPos(s, ox, oy)
+		root.CFrame = CFrame.lookAt(prevPos, prevPos + CorridorMath.DIR, CorridorMath.UP) * CFrame.Angles(-PITCH, 0, 0)
+		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = CorridorMath.DIR * r.MaxSpeed, Vector3.zero
+		r.S, r.Ox, r.Oy = s, ox, oy
+		if there then
+			r.WarpTo, flightClock = nil, math.max(flightClock, LAUNCH_BLEND)
+			enterZone(ZonesConfig.ZoneAt(s), r, now)
+		end
+		return
+	end
 	local scale = if pace then filmClock elseif now < slowUntil then SLOWMO_SCALE else 1
 	local sdt = math.min(dt, 0.1) * scale
 	flightClock += sdt
@@ -1322,6 +1330,7 @@ local function stepFlight(dt: number, now: number)
 		gateGraceUntil = now + GATE_GRACE -- storm clouds burst harmlessly until he has the stick back for a moment
 	end
 	local ix, iy = steerInput(steerX)
+	Auto.Idle = if ix == 0 and iy == 0 then (Auto.Idle or 0) + sdt else 0
 	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back
 	local tumbleU = if now < tumbleUntil then (now - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart) else -1
 	local tumbleK = 1
@@ -1331,12 +1340,19 @@ local function stepFlight(dt: number, now: number)
 	elseif tumbleUntil > 0 then
 		stopTumble()
 	end
-	if tumbleU < 0 and not (pace or autoActive or Auto.Steer or gliding) and State.Settings.AimAssist ~= false then
-		local k = tonumber(State.Settings.SteerSpeed) or 1
-		aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
-		aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX * k, steerX * 0.7 * k
-		ix, iy = FlightAim.Step(aim, ix / k, iy / k, sdt)
-		ix, iy = ix * k, iy * k
+	if tumbleU < 0 and not (pace or autoActive or Auto.Steer or gliding) then
+		local safe = Auto.Idle > 0.6 -- 2026-12-25: nobody steers: the wings keep a safe line by themselves
+		if safe or State.Settings.AimAssist ~= false then
+			local k = if safe then 1 else tonumber(State.Settings.SteerSpeed) or 1
+			aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
+			aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX * k, steerX * 0.7 * k
+			if safe then
+				ix, iy = FlightAim.Safe(aim)
+			else
+				ix, iy = FlightAim.Step(aim, ix / k, iy / k, sdt)
+				ix, iy = ix * k, iy * k
+			end
+		end
 	end
 	local fwd = speedNow * tumbleK
 	if gliding then -- Wing Workshop glide-out: MaxSpeed easing to GLIDE_END of it over GlideSeconds of flight time
@@ -1357,7 +1373,7 @@ local function stepFlight(dt: number, now: number)
 	end
 	prevPos = pos
 
-	r.Stamina -= if pace then sdt * pace / math.max(1, r.MaxSpeed) else sdt * tumbleK -- Day 21: a tumble's slow studs cost no more stamina than flown ones (nor do a film's)
+	r.Stamina -= if r.WarpTo then 0 elseif pace then sdt * pace / math.max(1, r.MaxSpeed) else sdt * tumbleK -- Day 21: a tumble's slow studs cost no more stamina than flown ones (nor do a film's)
 	capStamina(r)
 	if not lowFired and r.Stamina < LOW_STAMINA * r.StaminaMax then
 		lowFired = true
@@ -1365,7 +1381,7 @@ local function stepFlight(dt: number, now: number)
 		State.PlaySfx("StaminaSputter")
 	end
 	local z = ZonesConfig.ZoneAt(s)
-	if z ~= r.ZoneId then
+	if z ~= r.ZoneId and not r.WarpTo then
 		enterZone(z, r, now)
 	end
 
@@ -1592,7 +1608,8 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	local now = os.clock()
 	local padX = root.Position.X
 	-- Day 17: the intro flight starts at StartS in the middle of the window, already at full speed and past the blend
-	introRun = type(intro) == "table"
+	introRun = type(intro) == "table" and intro.Intro == true
+	local warpTo = if type(intro) == "table" and intro.Warp then tonumber(intro.StartS) else nil -- LuckMath.WarpStart
 	Auto.Steer = State.AutoFly == true and not introRun
 	local startS = if introRun then math.max(0, tonumber(intro.StartS) or 0) else 0
 	s, ox, oy, vx, vy = startS, if introRun then 0 else math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
@@ -1616,7 +1633,9 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 
 	table.clear(items)
 	for _, it in SpawnPlan.Build(seed) do
-		table.insert(items, it)
+		if it.S >= (warpTo or 0) then
+			table.insert(items, it)
+		end
 	end
 	table.sort(items, byS)
 	table.clear(collected)
@@ -1627,7 +1646,7 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	-- Wing Workshop: FlightServer's 8th argument, the glide-out's seconds; its studs come after the stamina's
 	local glide = math.max(0, tonumber(glideSeconds) or 0)
 	local glideS = glide * maxSpeed * LuckMath.GLIDE_PACE
-	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - glideS - s) / math.max(1, maxSpeed)))
+	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - glideS - (warpTo or s)) / math.max(1, maxSpeed)))
 	State.Run = {
 		RunId = runId,
 		PickupSeed = seed,
@@ -1636,6 +1655,8 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 		HardMaxS = hardMaxS,
 		StaminaSeconds = staminaSeconds,
 		StartClock = now,
+		StartS = warpTo,
+		WarpTo = warpTo, -- until he is there
 		S = s,
 		Ox = ox,
 		Oy = 0,
@@ -1864,6 +1885,7 @@ function M.Init(c: any)
 	Films.Saved = {}
 	Films.Moments = require(script.Parent:WaitForChild("Cine"):WaitForChild("MomentsFilm")) :: any -- the flight's own moments: rings, storm, low stamina
 	Films.Moments.Init(c)
+	Auto.Warp = require(script.Parent:WaitForChild("Flight"):WaitForChild("WarpLaunch")) :: any
 	for _, name in { "LaunchRequest", "UpdateFlightTelemetry", "PickupClaim", "FlightEnded", "HubAction" } do
 		remotes[name] = c.Remotes.Get(name)
 	end

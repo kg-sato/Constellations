@@ -14919,5 +14919,75 @@
   "assetId": "103784515446265",
   "name": "Constellation_FilmSet_Boreas",
   "time": "2026-12-25 22:03"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\AirshipCrate.glb",
+  "type": "Model",
+  "assetId": "89952871321324",
+  "name": "Constellation_Props_AirshipCrate",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.glb",
+  "type": "Model",
+  "assetId": "113647268672854",
+  "name": "Constellation_Props_Airship1",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.glb",
+  "type": "Model",
+  "assetId": "84646016963955",
+  "name": "Constellation_Props_Airship2",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.glb",
+  "type": "Model",
+  "assetId": "135287524830391",
+  "name": "Constellation_Props_Airship3",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.glb",
+  "type": "Model",
+  "assetId": "137742948555395",
+  "name": "Constellation_Props_HubAirshipDock",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.png",
+  "type": "Image",
+  "assetId": "118028137780964",
+  "name": "Airship1",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.png",
+  "type": "Image",
+  "assetId": "126544534560509",
+  "name": "Airship2",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.png",
+  "type": "Image",
+  "assetId": "127359980344329",
+  "name": "Airship3",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\AirshipCrate.png",
+  "type": "Image",
+  "assetId": "98757057073265",
+  "name": "AirshipCrate",
+  "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "105180134019091",
+  "name": "HubAirshipDock",
+  "time": "2026-12-25 23:27"
  }
 ]

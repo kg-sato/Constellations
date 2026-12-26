@@ -112,5 +112,35 @@
   "glb_sha": "ccb9abd97fceed37",
   "png": "rbxassetid://85427213869648",
   "png_sha": "d3c8c55dcaf19b82"
+ },
+ "Airship3": {
+  "glb": "135287524830391",
+  "glb_sha": "1aa085ece5d7f1cf",
+  "png": "rbxassetid://127359980344329",
+  "png_sha": "a2313ac738a79460"
+ },
+ "Airship2": {
+  "glb": "84646016963955",
+  "glb_sha": "b835ba535121c77c",
+  "png": "rbxassetid://126544534560509",
+  "png_sha": "4ab452d6cd1c8131"
+ },
+ "HubAirshipDock": {
+  "glb": "137742948555395",
+  "glb_sha": "c5024ef33b26cd42",
+  "png": "rbxassetid://105180134019091",
+  "png_sha": "28781ed08cb4a5f8"
+ },
+ "Airship1": {
+  "glb": "113647268672854",
+  "glb_sha": "9ec8c28708a5553a",
+  "png": "rbxassetid://118028137780964",
+  "png_sha": "1f09283316826a9a"
+ },
+ "AirshipCrate": {
+  "glb": "89952871321324",
+  "glb_sha": "83607616a2ed7605",
+  "png": "rbxassetid://98757057073265",
+  "png_sha": "68540a363dedef7a"
  }
 }

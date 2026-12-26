@@ -8,6 +8,8 @@
 -- poorer than a real one). OPT.diary also returns everything that happened to a player, with its second, and his time by what
 -- he does in each section (tools/progress_log.py); OPT.sessions = minutes a visit, a day apart, the next days included.
 -- OPT.boostAt, OPT.boost = the section whose first arrival unlocks a feature, and what it multiplies his money by (tools/pace.py).
+-- 2026-12-25 (evening): a flight starts at LuckMath.WarpStart, rings, clouds and the timing no longer change its distance, and the
+-- pet airship of section 10 brings its crates (AirshipServer; OPT.ship = false plays without it).
 local OPT = OPTIONS -- filled in by playtest_sim.py
 local RS = game:GetService("ReplicatedStorage")
 local old = RS:FindFirstChild("_EconSim")
@@ -24,8 +26,8 @@ local function req(folder, name)
 	return require(box[folder][name])
 end
 local Pets, Wings, Zones, Shop, Events = req("Config", "PetsConfig"), req("Config", "WingsConfig"), req("Config", "ZonesConfig"), req("Config", "ShopConfig"), req("Config", "EventsConfig")
-local Workshop = req("Config", "WorkshopConfig")
-local C = { Pets = Pets, Wings = Wings, Zones = Zones, Shop = Shop, Events = Events, Workshop = Workshop }
+local Workshop, Ship = req("Config", "WorkshopConfig"), req("Config", "AirshipConfig")
+local C = { Pets = Pets, Wings = Wings, Zones = Zones, Shop = Shop, Events = Events, Workshop = Workshop, Ship = Ship }
 do
 	OVERRIDE
 end
@@ -88,6 +90,8 @@ local function play(seed, skill)
 	local function frosty()
 		return OPT.frost and (t + shift) % F.CycleSeconds < F.ActiveSeconds
 	end
+	-- the airship: its level, when its crate comes, the crates in the hold, the share of a full crew that sails
+	local ship, shipAt, crates, carry = 1, math.huge, 0, 0
 	local levels = {} -- ShopConfig.Ladders: key -> level bought
 	local lv, spent, tiers = { WingSize = 0, TopSpeed = 0, Glide = 0 }, 0, {} -- Wing Workshop levels, Wing Power spent there
 	local function mark(name, kind)
@@ -130,6 +134,19 @@ local function play(seed, skill)
 		for k = 1, math.min(peds, #list) do
 			income += list[k]
 		end
+		local spare = {} -- the crew: the rarest of the pets that are not in the pen
+		for _, p in pets do
+			if p.inc < (list[peds] or 0) then
+				table.insert(spare, TIER[Pets.ById[p.SpeciesId].Rarity])
+			end
+		end
+		table.sort(spare, function(a, b)
+			return a > b
+		end)
+		carry = 0
+		for k = 1, math.min(#spare, Ship.Levels[ship].Slots) do
+			carry += Ship.CarryOf(spare[k]) / Ship.Levels[ship].Slots
+		end
 		income *= (1 + pct / 100) * (Shop.LadderValue("Income", levels))
 		if OPT.boostAt and best >= OPT.boostAt then
 			income *= OPT.boost
@@ -146,6 +163,12 @@ local function play(seed, skill)
 		while dust >= nextDust do
 			note("money", "", { amount = nextDust })
 			nextDust *= 10
+		end
+		if best >= Ship.UnlockZone and OPT.ship ~= false then
+			shipAt = math.min(shipAt, t + Ship.TripSeconds)
+			while shipAt <= t do
+				crates, shipAt = math.min(crates + 1, Ship.Levels[ship].Hold), shipAt + Ship.TripSeconds
+			end
 		end
 		local z = math.max(best, 1)
 		spentBy[z] = spentBy[z] or {}
@@ -270,6 +293,16 @@ local function play(seed, skill)
 					again = true
 				end
 			end
+			local up = Ship.Levels[ship + 1]
+			if best >= Ship.UnlockZone and OPT.ship ~= false and up and dust >= up.Cost and (not nw or up.Cost <= nw.Cost * OPT.side) then
+				pass(OPT.menuSeconds)
+				dust -= up.Cost
+				ship += 1
+				note("ship", "airship", { cost = up.Cost, n = ship })
+				mark("airship " .. ship, "buy")
+				refresh()
+				again = true
+			end
 			-- Wing Workshop: the cheapest level under the wing tier's cap, whenever it is affordable
 			if OPT.workshop then
 				local pick, cost = nil, math.huge
@@ -291,7 +324,7 @@ local function play(seed, skill)
 			end
 		end
 	end
-	local ringP, pickP, cloudP, perfect, miss = skill.ring, skill.pickup, skill.cloud, skill.perfect, skill.miss
+	local ringP, pickP, perfect, miss = skill.ring, skill.pickup, skill.perfect, skill.miss
 	enter()
 	pass(OPT.joinSeconds)
 	note("visit", "day 1")
@@ -386,6 +419,13 @@ local function play(seed, skill)
 				end
 			end
 		end
+		if crates > 0 then
+			pass(4 + 2 * crates)
+			local money = math.floor(crates * Ship.TripSeconds * income * Ship.Levels[ship].Share * carry)
+			dust += money
+			note("free", "airship crates", { money = money, n = crates })
+			crates = 0
+		end
 		doing = "shop"
 		shopping()
 		-- training: some seconds at the shrine after every flight
@@ -404,13 +444,12 @@ local function play(seed, skill)
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
 		local speed, baseMax, glideS, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
-		local hard = math.min((baseMax + glideS) * Luck.HARD_MAX_MULT, Zones.CORRIDOR_LENGTH)
-		local reach, runLuck, gain = baseMax, 0, 0
+		local start = Luck.WarpStart(speed, math.min(baseMax + glideS, Zones.CORRIDOR_LENGTH), best)
+		local reach, runLuck, gain = baseMax, 0, Spawn.WarpPay(start)
 		local row, longest = 0, 0 -- 2026-12-25: rings in a row
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
-			if it.Kind == "Ring" and it.S <= reach then
+			if it.Kind == "Ring" and it.S >= start and it.S <= reach then
 				if rng:NextNumber() < ringP then
-					reach = math.min(hard - glideS, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
 					claims += 1
 					row += 1
 					longest = math.max(longest, row)
@@ -420,18 +459,13 @@ local function play(seed, skill)
 				end
 			end
 		end
-		local streak, lanes = Spawn.StreakBonus(longest), {} -- (a fork: one lane of the two)
-		for _, cl in Spawn.StormClouds() do
-			if cl.S <= reach and cl.ZoneId > math.max(best, wing) and rng:NextNumber() < cloudP then
-				reach = math.max(cl.S, reach - baseMax * Spawn.CLOUD_STAMINA_PENALTY)
-			end
-		end
+		local streak, lanes = Spawn.StreakBonus(longest) + Luck.TIMING_BONUS[timing], {} -- (a fork: one lane of the two)
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
 			local lane = if it.Fork then string.sub(it.Id, -2, -2) else nil
 			if lane and not lanes[it.ZoneId] then
 				lanes[it.ZoneId] = if rng:NextNumber() < 0.5 then "L" else "R"
 			end
-			if it.Kind == "Pickup" and it.S <= reach and (not lane or lanes[it.ZoneId] == lane) and rng:NextNumber() < pickP then
+			if it.Kind == "Pickup" and it.S >= start and it.S <= reach and (not lane or lanes[it.ZoneId] == lane) and rng:NextNumber() < pickP then
 				claims += 1
 				if it.Effect == "RunLuck" then
 					runLuck += it.Amount
@@ -441,7 +475,7 @@ local function play(seed, skill)
 			end
 		end
 		reach = math.min(reach + glideS, Zones.CORRIDOR_LENGTH) -- the glide-out, after everything the stamina flew past
-		pass(0.5 + reach / speed + (1 - Luck.GLIDE_PACE) * glide) -- the glide's GLIDE_PACE x glide x speed of distance takes glide seconds
+		pass(0.5 + (if start > 0 then 3 + Luck.WARP_SECONDS else 0) + (reach - start) / speed + (1 - Luck.GLIDE_PACE) * glide) -- the glide's GLIDE_PACE x glide x speed of distance takes glide seconds
 		local z = Zones.ZoneAt(reach)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z

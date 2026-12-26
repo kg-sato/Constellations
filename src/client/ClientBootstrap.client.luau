@@ -121,6 +121,16 @@ for _, name in ORDER do
 	end
 end
 
+-- the airship at its pier (2026-12-25); ORDER only knows modules beside this script
+do
+	local ok, dock = pcall(require, (script.Parent:WaitForChild("Flight"):WaitForChild("AirshipDock", 10) :: any))
+	if ok then
+		ctx.Modules.AirshipDock = dock
+		table.insert(loaded, "AirshipDock")
+	else
+		warn("[ClientBootstrap] AirshipDock failed to load: " .. tostring(dock))
+	end
+end
 for _, name in loaded do
 	local mod = ctx.Modules[name]
 	if type(mod.Init) == "function" then

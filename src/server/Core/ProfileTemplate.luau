@@ -89,6 +89,10 @@ return {
 	GodLuck = 0, -- Olympus Potions drunk and not used by a rescue yet (0 or 1)
 	FrostSeen = 0, -- the visit (FrostState.Cycle) in which the season's film played for him
 
+	-- the pet airship (AirshipConfig, AirshipServer): the pets aboard, when the trip under way began (unix), the crates in its hold
+	-- and what their crews carried, added up
+	Airship = { Level = 1, Crew = {}, Since = 0, Crates = 0, Load = 0 },
+
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)
 }

@@ -23,6 +23,7 @@ local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local CorridorMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath"))
 local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig"))
+local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath"))
 local Routes = require(script.Parent:WaitForChild("SectionRoutes"))
 
 local HorizonFilm = {}
@@ -191,7 +192,7 @@ end
 -- seconds must fit in between what is flown and what is left to fly
 local function fits(r, now)
 	local speed = math.max(1, r.MaxSpeed)
-	local budget = (r.HardMaxS - (if r.Intro then 60 else 0)) / speed
+	local budget = (r.HardMaxS - (if r.Intro then 60 else r.StartS or 0)) / speed + (if (r.StartS or 0) > 0 then LuckMath.WARP_SECONDS else 0)
 	local left = (math.min(r.HardMaxS, CorridorMath.LENGTH) - r.S) / speed + (r.GlideSeconds or 0)
 	local start = math.min(r.StartClock, FlightFilm.HeldAt or math.huge)
 	if r.StartClock - start > 5 then

@@ -274,6 +274,48 @@ def friends():
             disc((t * 1.05, -1.72, .55 - .6 * (1 - t * t)), .2, .3, dark, (0, 0, 0), .05, part=part, root=root)
 
 
+def airship():
+    """the pet airship from its side: a chunky boat with a wing in front, under a cloud (2026-12-25; the model: airship.py)"""
+    wood, gold, cloud = ((150, 78, 30), (226, 142, 70)), ((255, 146, 0), (255, 214, 50)), ((186, 206, 255), WHITE)
+    for s in (-1, 1):
+        block((s * 2.6, 0, 1.6), (.7, .7, 5.0), wood, (0, 0, 0), .2)
+    for x, z, w, h in ((0, 4.9, 6.0, 3.8), (-4.6, 4.7, 4.2, 3.0), (4.6, 4.7, 4.2, 3.0), (-2.4, 6.4, 3.8, 2.4), (1.6, 6.7, 4.2, 2.8)):
+        block((x, -.5 if z > 6 else 0, z), (w, 4.4, h), cloud, (0, 2 * x, 0), 1.15)
+    hull = [(-6.6, .9), (-5.8, -2.6), (-4.0, -4.4), (2.6, -4.4), (5.6, -2.8), (7.4, .3), (8.0, 2.4), (5.6, .5)]
+    plate((0, 0, 0), rounded(hull, 1), 4.6, wood, 0, .45)
+    plate((0, -.4, 0), rounded([(-6.2, -1.2), (-5.7, -2.4), (5.4, -2.4), (6.3, -1.2)], 1), 4.6, ((0, 110, 236), (74, 186, 255)), 0, .3)
+    plate((0, -.4, 0), rounded([(-6.9, .1), (5.4, .1), (7.0, 1.0), (8.3, 3.0), (7.4, 3.3), (5.6, 1.3), (-6.9, 1.2)], 1), 4.8, gold, 0, .35)                 # the rail, up to the prow
+    block((-5.7, 0, 1.9), (1.9, 4.0, 1.9), wood, (0, 0, 0), .4)
+    for i, (a, long) in enumerate(((140, 6.4), (162, 6.2), (186, 5.3), (212, 4.0))):                    # the wing: broad feathers from the shoulder back
+        half = ((0, .34), (.3, .47), (.62, .5), (.84, .42), (1, .16))
+        pts = [(u * long, -v * 2.2) for u, v in half] + [(u * long, v * 2.2) for u, v in reversed(half)]
+        plate((2.4, -4.8 + .55 * i, -1.5), rounded(pts, 2), 1.3, None, a, .4, part="wing", paint=lambda u, v: mix(WHITE, (104, 182, 255), max(u, 0) ** 1.5))
+    block((2.5, -5.6, -1.5), (2.4, 1.7, 2.6), ((206, 222, 255), WHITE), (0, 30, 0), .7, part="wing")
+
+
+def crate():
+    """the crate the airship brings: boards, gold corners, blue straps over its lid and a pair of wings on its front (2026-12-25)"""
+    root = Matrix.Rotation(math.radians(-24), 4, "Z")
+    wood, dark, gold, blue = ((186, 104, 40), (244, 168, 90)), ((110, 54, 24), (160, 90, 46)), ((255, 146, 0), (255, 214, 50)), ((0, 110, 236), (74, 186, 255))
+    block((0, 0, -.6), (8.0, 8.0, 6.6), dark, bevel=.2, root=root)
+    for i in range(3):
+        block((0, 0, -2.75 + 2.15 * i), (8.6, 8.6, 1.95), wood, bevel=.3, root=root)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            block((x * 3.9, y * 3.9, -.6), (1.7, 1.7, 6.9), dark, bevel=.35, root=root)
+            block((x * 3.9, y * 3.9, -3.6), (2.3, 2.3, 1.7), gold, bevel=.4, root=root)
+    block((0, 0, 3.4), (10.0, 10.0, 1.7), wood, bevel=.45, part="lid", root=root)
+    for s in (-1, 1):
+        block((s * 2.9, 0, 3.5), (1.7, 10.5, 2.1), blue, bevel=.4, part="lid", root=root)
+    block((0, -5.1, 2.6), (2.1, .9, 2.6), gold, bevel=.35, part="lid", root=root)
+    for s in (-1, 1):                                                                                   # the wings
+        for i, (a, long) in enumerate(((38, 3.7), (8, 3.4), (-24, 2.6))):
+            half = ((0, .34), (.3, .47), (.62, .5), (.84, .42), (1, .16))
+            pts = [(u * long, -v * 1.35) for u, v in half] + [(u * long, v * 1.35) for u, v in reversed(half)]
+            plate((s * .25, -4.9 + .2 * i, -1.1), rounded(pts if s > 0 else [(-x, z) for x, z in pts[::-1]], 2), .7, ((214, 230, 255), WHITE), s * a, .25, part="wing", root=root)
+    block((0, -5.0, -1.3), (1.1, 1.1, 1.7), gold, bevel=.35, part="wing", root=root)
+
+
 def heart():
     """the tree's middle: one plump heart, without the gold frame it had. Its outline is the farthest a ray gets in two fat drops,
     which run from the lobes to the tip"""
@@ -287,8 +329,8 @@ def heart():
     pillow((0, 0, 0), pts, 6.4, ((255, 104, 0), (255, 176, 8), (255, 250, 176)), soft=2.2)
 
 
-BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "tree_heart": heart}
-VIEW = {"icon_cash": 34, "icon_pedestal": 24}  # how far from above it is seen (degrees), else 0
+BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "icon_airship": airship, "icon_crate": crate, "tree_heart": heart}
+VIEW = {"icon_cash": 34, "icon_pedestal": 24, "icon_crate": 26, "icon_airship": 8}  # how far from above it is seen (degrees), else 0
 AIR = {"icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6), "tree_heart": (3.1, (1, .9, .72, 1), .78)}  # the key light, the light all round: blue on white things
 
 

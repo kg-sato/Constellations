@@ -49,6 +49,12 @@ for _, p in info.parts do
 		if p.color then skin.Color = Color3.fromRGB(p.color[1], p.color[2], p.color[3]) end
 		skin.Parent = part
 	end
+	for _, a in info.attachments or {} do -- named spots, in the model's own space
+		if a.part == p.name then
+			local at = Instance.new("Attachment")
+			at.Name, at.Position, at.Parent = a.name, part.CFrame:PointToObjectSpace(Vector3.new(a.at[1], a.at[2], a.at[3])), part
+		end
+	end
 	part:SetAttribute("Kind", p.kind)
 	for k, v in p.attributes or {} do part:SetAttribute(k, v) end
 	part.Parent = model

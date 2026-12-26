@@ -8,7 +8,7 @@
 -- API (CONTRACTS 7): GetRun(player), IsFlying(player), EndRun(player, reason).
 -- Wave 2 anti-cheat: the client owns its character (default network ownership, nothing here or elsewhere calls
 -- SetNetworkOwner or anchors the HumanoidRootPart) and FlightClient writes HRP.CFrame every frame, so physics
--- replication moves the HRP on the server too. Claims, clouds and the landing distance are checked against that
+-- replication moves the HRP on the server too. Claims and the landing distance are checked against that
 -- server-side position (sampled at each 10 Hz telemetry packet, each claim and the landing). Paid landings (a pet roll)
 -- need a plausible flight time and >= 8 s since the last one; ReturnToHub waits out the dive.
 -- Fly & Save Pets (PetsConfig.RescueOffer, CONTRACTS 13): a paid landing saves no pet. PetGachaServer rolls an offer of
@@ -18,6 +18,8 @@
 -- Day 21 (owner): each golden ring the server accepts pays Money (SpawnPlan.RING_PAY_STUDS); the attribute FlightRings
 -- counts them (WingMotion shows everybody's rings by it). The watchdog waits while the client still sends live telemetry
 -- with stamina left (obstacle tumbles, slow frames).
+-- 2026-12-25 (owner: "care less about being good at the minigame", "speed it up"): the budget alone decides the distance (rings,
+-- clouds and the timing never do), and a launch starts just before the section it will reach (LuckMath.WarpStart).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -60,12 +62,9 @@ local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
 local STEER_MAX = 146 -- FlightClient's sideways speed cap (studs/s; 110 until the Day 5 wider window): bounds the sideways lag allowance
 local SIDE_SPEED_FLOOR = 30 -- studs/s; with POS_LAG an honest-flight sim showed 0 false OffPath up to 0.25 s lag
 local POS_JUMP_SLACK = 100 -- a replicated position this far past the reach formula is shadow-scored
-local CLOUD_MARGIN = 3 -- server cloud tests use radius - this: 10 Hz chords cut corners, never be harsher than the client
-local GATE_GRACE = 1.5 -- FlightClient: seconds of cloud immunity after each section gate (server: distance at MaxSpeed)
-local JOIN_GRACE_SLACK = 30 -- PlayerAdded fires before the client starts its own first-join grace clock (slow loads)
 local MIN_TIME_FRAC = 0.9 -- honest flights take >= finalS / MaxSpeed (speed never exceeds MaxSpeed)
 local PAID_LANDING_GAP = 8 -- seconds between landings that roll pets
-local MIN_PAID_FRAC = 0.25 -- a landing rolls pets only past this share of the launch's BaseMaxS (each cloud costs 15 %)
+local MIN_PAID_FRAC = 0.25 -- a landing rolls pets only past this share of the launch's BaseMaxS (counted from where it starts)
 local TIMING_WINDOW = 20 -- launches in the Perfect-rate window
 local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full window is shadow-scored
 -- Day 17 (owner: "dont automatically spawn the player on the flying section, spawn them mid flight, give them a good pet
@@ -101,12 +100,8 @@ type Run = {
 	FinalS: number,
 	ZoneId: number,
 	PosS: number, -- furthest server-side (replicated HRP) corridor distance, capped by the reach formula
-	LastPos: Vector3, -- last sampled HRP position (swept cloud test)
-	CloudHit: { [string]: boolean },
-	CloudTier: number, -- max(BestZone, EquippedWingTier) at launch: clouds of lower sections only burst (FlightClient)
-	HazardGraceUntil: number, -- os.clock() of the first-join cloud grace end (0 once the tutorial is done)
 	LandClock: number,
-	StartS: number, -- corridor distance the flight starts at (INTRO_START_S for the intro, else 0)
+	StartS: number, -- corridor distance the flight starts at (INTRO_START_S for the intro, a warp launch's own, else 0)
 	Intro: boolean, -- Day 17: the first-session intro flight
 	Milestone: number, -- seconds of the landing's first-time section card (0 without one): part of the reveal's time
 	Rings: number, -- golden rings accepted this flight (attribute FlightRings)
@@ -126,13 +121,11 @@ local runs: { [Player]: Run } = {}
 local tokens: { [Player]: number } = {}
 local lastLaunch: { [Player]: number } = {}
 local lastPaid: { [Player]: number } = {}
-local joinClock: { [Player]: number } = {}
 local timingHist: { [Player]: { boolean } } = {}
 local sessionRuns: { [Player]: number } = {}
 local introTried: { [Player]: boolean } = {} -- Day 17: one intro start per session
 local charConns: { [Player]: { RBXScriptConnection } } = {}
 local playerConns: { [Player]: RBXScriptConnection } = {}
-local clouds: { any } = {}
 
 local remoteConfirmed: any = nil
 local remoteRejected: any = nil
@@ -234,7 +227,7 @@ end
 -- Signed offset (seconds from the Green band centre) -> band name; same windows as FlightClient's fallback bar.
 local function timingFrom(v: any): string?
 	if type(v) == "string" then
-		return if LuckMath.TIMING_MULT[v] then v else nil
+		return if LuckMath.TIMING_BONUS[v] then v else nil
 	end
 	if type(v) ~= "number" or v ~= v then
 		return nil
@@ -269,41 +262,13 @@ local function zoneDef(zoneId: number): any
 	return ZonesConfig.Get(zoneId) or ZonesConfig.List[1]
 end
 
--- Server copy of FlightClient's storm-cloud rule along the replicated path prev -> pos: each cloud once, same graces
--- (outgrown section, 1.5 s after a gate, first-join tutorial window, the wind of fast wings by this run's own MaxSpeed),
--- cost = the client's -15 % stamina in studs.
--- Wing Workshop: a cloud costs stamina only, never the glide-out (the client glides on from stamina 0 and takes no hits
--- while it glides), so the cut stops at the position plus the glide's studs and never raises the reach.
-local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
-	local sa = CorridorMath.toCorridor(prev)
-	local sb = CorridorMath.toCorridor(pos)
-	local lo = math.min(sa, sb) - SpawnPlan.CLOUD_RADIUS
-	local hi = math.max(sa, sb) + SpawnPlan.CLOUD_RADIUS
-	for _, c in clouds do
-		if c.S >= lo and c.S <= hi and not run.CloudHit[c.Id]
-			and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(c.S, c.Ox, c.Oy), c.Radius - CLOUD_MARGIN) then
-			run.CloudHit[c.Id] = true
-			local grace = c.ZoneId < run.CloudTier or run.MaxSpeed >= SpawnPlan.WIND_SPEED
-				or c.S - num(zoneDef(c.ZoneId).StartS, 0) <= run.MaxSpeed * GATE_GRACE
-				or os.clock() < run.HazardGraceUntil
-			if not grace then
-				local cut = SpawnPlan.CLOUD_STAMINA_PENALTY * run.MaxSpeed * run.StaminaSeconds
-				run.CurrentMaxS = math.min(run.CurrentMaxS, math.max(run.PosS + run.GlideS, run.CurrentMaxS - cut))
-			end
-		end
-	end
-end
-
--- Samples the server-side HRP (moved by the owning client, replicated here): clouds on the way, furthest distance.
+-- Samples the server-side HRP (moved by the owning client, replicated here): the furthest distance.
 local function sample(player: Player, run: Run): BasePart?
 	local root = rootPart(player)
 	if not root then
 		return nil
 	end
-	local pos = root.Position
-	checkClouds(run, run.LastPos, pos)
-	run.LastPos = pos
-	local ps = CorridorMath.toCorridor(pos)
+	local ps = CorridorMath.toCorridor(root.Position)
 	local reach = run.StartS + run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK
 	if ps > reach + POS_JUMP_SLACK then
 		shadow(player, "UpdateFlightTelemetry", "PositionJump")
@@ -411,7 +376,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		shadow(player, "FlightEnded", "TooFast")
 	end
 	-- an instant 0-stud "landing" would otherwise farm zone-1 rolls and pity every PAID_LANDING_GAP
-	if finalS < run.BaseMaxS * MIN_PAID_FRAC then
+	if finalS - run.StartS < (run.BaseMaxS - run.StartS) * MIN_PAID_FRAC then
 		plausible = false
 	end
 	local paid = plausible and now - (lastPaid[player] or -math.huge) >= PAID_LANDING_GAP
@@ -429,12 +394,18 @@ local function land(player: Player, run: Run, claimedS: number)
 	local prevBest = if type(data) == "table" then num(data.BestDistance, 0) else 0
 	-- PenPerSec (HubServer) holds the 2x money pass already
 	local streak = SpawnPlan.StreakBonus(run.BestStreak)
-	local landingStardust = math.floor((1 + streak) * LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest))
-	local landingLuck = run.RunLuck + surgeLuck + streak
+	local bonus = streak + (LuckMath.TIMING_BONUS[run.Timing] or 0) -- skill only adds: a good start and rings in a row
+	-- the rings of the sections the warp skipped, paid only for a flight that counts (a launch alone would be a money tap)
+	local skipped = if paid and not run.Intro then SpawnPlan.WarpPay(run.StartS) * (if hasPass(player, "DoubleStardust") then 2 else 1) else 0
+	local landingStardust = math.floor((1 + bonus) * LuckMath.LandingPay(finalS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, finalS, prevBest))
+	local landingLuck = run.RunLuck + surgeLuck + bonus
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
 		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
+	end
+	if run.Timing == "Perfect" then
+		table.insert(boosts, { Text = "Perfect +" .. math.floor(LuckMath.TIMING_BONUS.Perfect * 100 + 0.5) .. "%", Kind = "Gold", Icon = "icon_luck" })
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
@@ -448,6 +419,10 @@ local function land(player: Player, run: Run, claimedS: number)
 			table.insert(boosts, { Text = "+" .. math.floor((pet - 1) * 100 + 0.5) .. "% Pet", Kind = "Sky", Icon = "icon_paw" })
 		end
 		if pm then
+			if skipped > 0 then
+				pm.AddStardust(player, skipped, "Gameplay", "WarpRings")
+				run.RingStardust += skipped
+			end
 			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")
 			pm.AddWingPower(player, wingPower, "FlightLanding")
 		end
@@ -686,19 +661,29 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	-- Wing Workshop: the saved levels (FlightBudget counts each up to this wing tier's cap); the budget includes the glide-out
 	local workshop = if type(data) == "table" then data.Workshop else nil
 	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, timingName, workshop, speedPctFor(player, data))
-	local hardMaxS = math.min(baseMaxS * LuckMath.HARD_MAX_MULT, ZonesConfig.CORRIDOR_LENGTH)
-	beginRun(player, data, root, maxSpeed, baseMaxS, hardMaxS, staminaSeconds, glideSeconds, timingName, power, false)
+	-- the warp launch: over the sections he knows (SeenZone), to just before the one these wings reach
+	local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
+	local from = LuckMath.WarpStart(maxSpeed, baseMaxS, seen)
+	if from > 0 then
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(CorridorMath.worldPos(from, 0, 0), 5)
+			end)
+		end)
+	end
+	beginRun(player, data, root, maxSpeed, baseMaxS, baseMaxS, staminaSeconds, glideSeconds, timingName, power, false, from)
 end
 
 -- The run, ActiveState Flying, LaunchConfirmed and the watchdog. intro = the Day 17 intro flight: it starts at
--- INTRO_START_S, clouds never cost stamina, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
+-- INTRO_START_S, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
 -- glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are in baseMaxS): LaunchConfirmed's 8th argument.
--- from = a start of its own for the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
+-- from = a start of its own: a warp launch's (LuckMath.WarpStart; the 7th argument is { Warp = true, StartS } then, and the client
+-- flies him there in LuckMath.WARP_SECONDS), or the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
 beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
 	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean, from: number?)
 	local now = os.clock()
-	local startS = if intro then from or INTRO_START_S else 0
-	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
+	local startS = from or (if intro then INTRO_START_S else 0)
+	local warp = not intro and startS > 0
 	local run: Run = {
 		RunId = HttpService:GenerateGUID(false),
 		Seed = rng:NextInteger(1, 2147483646),
@@ -722,12 +707,6 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		FinalS = 0,
 		ZoneId = 1,
 		PosS = 0,
-		LastPos = root.Position,
-		CloudHit = {},
-		CloudTier = math.max(math.floor(num(if type(data) == "table" then data.BestZone else player:GetAttribute("BestZone"), 0)), wingTier),
-		HazardGraceUntil = if intro then math.huge
-			elseif type(data) == "table" and data.TutorialDone == true then 0
-			else (joinClock[player] or now) + num(EventsConfig.FirstJoinHazardGraceSeconds, 0) + JOIN_GRACE_SLACK,
 		LandClock = 0,
 		StartS = startS,
 		Intro = intro,
@@ -746,7 +725,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 	setState(player, "Flying")
 	player:SetAttribute("FlightRings", 0)
 	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,
-		if intro then { Intro = true, StartS = startS } else nil, glideSeconds)
+		if intro then { Intro = true, StartS = startS } elseif warp then { Warp = true, StartS = startS } else nil, glideSeconds)
 	call("AnalyticsManager", "LogFunnel", player, if intro then "IntroFlight" else "FirstOwnLaunch")
 
 	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance.
@@ -759,7 +738,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 			return
 		end
 		local now = os.clock()
-		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed)
+		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed) + (if warp then LuckMath.WARP_SECONDS else 0)
 		local due = run.StartClock + budget + WATCHDOG_SLACK
 		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and stillFlying(run, now)
 		if now < due or (live and now < run.StartClock + budget * WATCHDOG_CEILING + WATCHDOG_SLACK) then
@@ -866,7 +845,6 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	run.Pickups += 1
 	local effect: any = nil
 	if item.Kind == "Ring" then
-		run.CurrentMaxS = math.min(run.CurrentMaxS + run.MaxSpeed * LuckMath.STAR_RING_STAMINA_SECONDS, run.HardMaxS)
 		-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): Money worth RING_PAY_STUDS
 		-- of the ring's section (x2 with the DoubleStardust pass, as pickups)
 		local zone = zoneDef(item.ZoneId)
@@ -883,7 +861,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		run.RingStardust += money
 		run.Rings += 1
 		player:SetAttribute("FlightRings", run.Rings)
-		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS, Money = money, Streak = run.Streak }
+		effect = { Kind = "Ring", NewMaxS = run.CurrentMaxS, Money = money, Streak = run.Streak }
 	elseif item.Effect == "RunLuck" then
 		local amount = math.max(0, num(item.Amount, 0))
 		run.RunLuck += amount
@@ -998,7 +976,6 @@ local function onPlayerAdded(player: Player)
 	if playerConns[player] then
 		return -- Init's loop and PlayerAdded can both see the same player
 	end
-	joinClock[player] = os.clock()
 	playerConns[player] = player.CharacterAdded:Connect(function(char: Model)
 		onCharacter(player, char)
 	end)
@@ -1018,7 +995,6 @@ local function onPlayerRemoving(player: Player)
 	tokens[player] = nil
 	lastLaunch[player] = nil
 	lastPaid[player] = nil
-	joinClock[player] = nil
 	timingHist[player] = nil
 	sessionRuns[player] = nil
 	introTried[player] = nil
@@ -1074,7 +1050,6 @@ function FlightServer.Init(c: any)
 	remoteRejected = Remotes.Get("LaunchRejected")
 	remotePickup = Remotes.Get("PickupResult")
 	remoteReveal = Remotes.Get("PetDropReveal")
-	clouds = SpawnPlan.StormClouds()
 
 	bindRemote("LaunchRequest", onLaunch)
 	bindRemote("UpdateFlightTelemetry", onTelemetry)

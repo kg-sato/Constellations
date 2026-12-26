@@ -724,6 +724,13 @@ function PetGachaServer.GrantFrozen(player: Player): RolledPet?
 	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, LuckMath.EventMod(rng, "Frost"), true)
 end
 
+-- A pet out of an airship crate (AirshipServer): one roll of `zone` at the player's luck, kept as a gift is.
+function PetGachaServer.GrantFound(player: Player, zone: number): RolledPet?
+	local luck = math.clamp(pm.RecomputeLuck(player), 1, EventsConfig.LuckCap)
+	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
+	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod)
+end
+
 function PetGachaServer.Init(c: any)
 	ctx = c
 	pm = c.Get("ProfileManager")

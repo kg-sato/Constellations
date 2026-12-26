@@ -34,7 +34,11 @@ local function fly(o, help)
 		if help then
 			aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = f.S, f.X, f.Y, f.Vx, f.Vy, f.I, f.C
 			aim.Speed, aim.SteerX, aim.SteerY = v, steer, steer * 0.7
-			ix, iy = FlightAim.Step(aim, hx, hy, dt)
+			if help == "safe" then
+				ix, iy = FlightAim.Safe(aim)
+			else
+				ix, iy = FlightAim.Step(aim, hx, hy, dt)
+			end
 			local push = math.max(math.abs(hx), math.abs(hy))
 			if ix * hx < 0 and math.abs(hx) >= 0.3 * push or iy * hy < 0 and math.abs(hy) >= 0.3 * push then
 				r.Turned += 1
@@ -108,6 +112,24 @@ do
 	local x, y = FlightAim.Step(a, 0, 0, 1 / 60)
 	local x2, y2 = FlightAim.Step(a, 0.05, -0.05, 1 / 60)
 	check("no hand, no help", x == 0 and y == 0 and x2 == 0.05 and y2 == -0.05, `gives back {x}, {y} and {x2}, {y2}`)
+end
+do -- 2026-12-25: hands off, the wings fly a safe line (FlightAim.Safe): from anywhere, round the clouds, back to the middle
+	math.randomseed(3)
+	local hits, plain, n, off, out = 0, 0, 0, 0, 0
+	for _, v in { 60, 100, 140, 180, 220, 250 } do
+		for _ = 1, 40 do
+			local _, clouds = course(v)
+			local x, y = 160 * (math.random() - 0.5), 60 * (math.random() - 0.5)
+			n += #clouds
+			plain += fly({ V = v, X = x, Y = y, Clouds = clouds, Hand = held(0, 0) }, false).Hits
+			local r = fly({ V = v, X = x, Y = y, Clouds = clouds, Hand = held(0, 0) }, "safe")
+			hits += r.Hits
+			out = math.max(out, r.Out)
+			off = math.max(off, math.abs(fly({ V = v, X = x, Y = y, Clouds = { storm("far", v * 6, 90, 0) }, Hand = held(0, 0) }, "safe").X))
+		end
+	end
+	check("hands off, round every storm cloud", hits <= 0.002 * n and plain > 0 and out <= 1, `{n} clouds: {plain}>{hits} hits`)
+	check("hands off, back to the middle", off < 8, `at most {off} studs beside it after 6 s`)
 end
 do
 	local worst = 0

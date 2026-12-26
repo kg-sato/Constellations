@@ -414,10 +414,9 @@ function LuckMath.NextPowerStep(wingPower: number): (string?, number?, number?, 
 	return nil
 end
 
-LuckMath.TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
--- Day 11: 1.35 and 0.6 before; with them one pair of wings reached two sections past its own
-LuckMath.HARD_MAX_MULT = 1.2
-LuckMath.STAR_RING_STAMINA_SECONDS = 0.4
+-- 2026-12-25 (owner: "How do we make it so that the user has to care less about being good at the minigame?"): wings and training
+-- alone decide how far a flight goes. The launch's timing only adds to the landing's luck and money, as the ring streak does
+LuckMath.TIMING_BONUS = { Perfect = 0.15, Good = 0.05, Miss = 0 }
 -- Wing Workshop glide-out: the speed eases from maxSpeed to 40 % of it (smoothstep), so a glide of g seconds flies
 -- g x maxSpeed x GLIDE_PACE studs
 LuckMath.GLIDE_PACE = 0.7
@@ -430,20 +429,31 @@ end
 
 -- Server launch budget. speedPct = pet + milestone speed bonuses (percent). workshop = the saved Wing Workshop
 -- levels { WingSize, TopSpeed, Glide }, each counted up to the wing tier's cap: Top Speed adds to speedPct (under the
--- MAX_SPEED x 1.25 cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap.
+-- MAX_SPEED x 1.25 cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap. The timing no
+-- longer counts (TIMING_BONUS).
 -- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.
-function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, workshop: { WingSize: number, TopSpeed: number, Glide: number }?, speedPct: number): (number, number, number, number)
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, _timing: string, workshop: { WingSize: number, TopSpeed: number, Glide: number }?, speedPct: number): (number, number, number, number)
 	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
 	local p = math.clamp(powerPct, 0.10, 1.0)
-	local tm = LuckMath.TIMING_MULT[timing] or LuckMath.TIMING_MULT.Miss
 	local cap = WorkshopConfig.Cap(wingTier)
 	local topPct = WorkshopConfig.Value("TopSpeed", workshopLevel(workshop, "TopSpeed", cap)).SpeedPct or 0
 	local sizePct = WorkshopConfig.Value("WingSize", workshopLevel(workshop, "WingSize", cap)).StaminaPct or 0
 	local glideSeconds = WorkshopConfig.Value("Glide", workshopLevel(workshop, "Glide", cap)).GlideSeconds or 0
 	local maxSpeed = math.min(wing.Speed * (1 + (math.max(0, speedPct) + topPct) / 100), WingsConfig.MAX_SPEED * 1.25)
-	local staminaSeconds = wing.StaminaSeconds * p * tm * (1 + sizePct / 100)
+	local staminaSeconds = wing.StaminaSeconds * p * (1 + sizePct / 100)
 	local baseMaxS = math.min(maxSpeed * (staminaSeconds + glideSeconds * LuckMath.GLIDE_PACE), ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
 	return maxSpeed, baseMaxS, staminaSeconds, glideSeconds
+end
+
+-- The warp launch (owner, 2026-12-25: "speed it up so that when users reach like zone 14 they dont spend 1 min getting there"):
+-- the corridor distance a flight starts at. WARP_LEAD seconds before the gate of the section it will reach, but never past the
+-- first one he has not flown into yet (seenZone), and never with less than WARP_FLIGHT seconds left to fly. 0 = he flies all of
+-- it, also when a warp would save less than WARP_MIN seconds. WARP_SECONDS = how long the client takes over the way there.
+LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 2.2, 1.5, 9, 4 -- with the takeoff's 3.5 s about 15 s in all
+function LuckMath.WarpStart(maxSpeed: number, baseMaxS: number, seenZone: number): number
+	local zone = ZonesConfig.List[math.min(ZonesConfig.ZoneAt(baseMaxS), seenZone + 1, #ZonesConfig.List)]
+	local s = math.min(zone.StartS - LuckMath.WARP_LEAD * maxSpeed, baseMaxS - LuckMath.WARP_FLIGHT * maxSpeed)
+	return if s >= LuckMath.WARP_MIN * maxSpeed then s else 0
 end
 
 -- A landing's money: `base` (the studs' own pay), or LANDING_PEN_SECONDS of the pen's money if that is more, less when he
