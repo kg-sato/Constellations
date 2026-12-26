@@ -146,7 +146,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point
 
 	-- the pen's sign: the model (tools/art/hub_portal.py, its posts and frame in the plot colour), over all of its board the
-	-- see-through Board, which UI/PenBoard writes on (BoardBack: the white panel behind, seen from inside the pen), and at its feet the prompt, built off: only the owner's client turns it on
+	-- see-through Board, which UI/PenBoard writes on (BoardBack: the white panel behind, seen from inside the pen), and over it, at the coin, the prompt (at its feet it was under the edge of the screen for who stood close, 2026-12-26), built off: only the owner's client turns it on
 	local sign = Util.Asset(ctx, "Props", "PenSign")
 	if sign then
 		local at = pcf * CFrame.new(WC.PenSign.At + Vector3.new(0, WC.PLOT_TOP_Y, 0)) * CFrame.Angles(0, math.rad(WC.PenSign.Turn), 0)
@@ -161,7 +161,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		local back = Part({ Name = "BoardBack", Size = Vector3.new(face.X - 2.1, face.Y, 0.1), CFrame = at * CFrame.new(0, face.Z, 0.58) * CFrame.Angles(0, math.pi, 0), Color = WHITE, Transparency = 1, Shadow = false, Parent = sign })
 		board.CanQuery, back.CanQuery = true, true -- a click finds them
 		sign.Parent = m
-		local pr = Util.Prompt(Util.Anchor("PenSignPrompt", (at * CFrame.new(0, 0.1, -1.2)).Position, m), "PenIncome", "Buy", "Pen Income", { PlotIndex = i })
+		local pr = Util.Prompt(Util.Anchor("PenSignPrompt", (at * CFrame.new(0, face.Z + face.Y / 2 + 0.6, -1.2)).Position, m), "PenIncome", "Buy", "Pen Income", { PlotIndex = i })
 		pr.Enabled, pr.MaxActivationDistance = false, WC.PenSign.Reach
 	end
 

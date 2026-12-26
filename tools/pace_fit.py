@@ -1,6 +1,7 @@
 """Fits the wing prices (and, a little, their stamina) in WingsConfig to the TARGET line of tools/pace.py, without Studio.
-    python tools/pace_fit.py [rounds=6] [--players 60] [--write]
-Gauss-Newton on ln(stay / target) with the same players every time; --write puts the numbers into WingsConfig.luau."""
+    python tools/pace_fit.py [rounds=6] [--players 60] [--prices] [--write]
+Gauss-Newton on ln(stay / target) with the same players every time; --prices leaves the stamina alone
+(since 2026-12-26 it decides which section a pair opens); --write puts the numbers into WingsConfig.luau."""
 import argparse, concurrent.futures as cf, math, re, sys, pathlib  # noqa: E401
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -44,6 +45,7 @@ if __name__ == "__main__":
     a.add_argument("rounds", nargs="?", type=int, default=6)
     a.add_argument("--players", type=int, default=60)
     a.add_argument("--tries", type=int, default=600)
+    a.add_argument("--prices", action="store_true")
     a.add_argument("--write", action="store_true")
     a = a.parse_args()
     text = CONF.read_bytes().decode("utf-8")
@@ -52,7 +54,7 @@ if __name__ == "__main__":
     n = len(rows) - 1
     x = np.zeros(2 * n)
     # a price may move far, stamina only a few percent: it decides which wings open a section, and how long a flight lasts
-    size = np.concatenate([np.full(n, 1.5), np.full(n, 0.06)])
+    size = np.concatenate([np.full(n, 1.5), np.full(n, 1e-6 if a.prices else 0.06)])
     step = np.concatenate([np.full(n, 0.35), np.full(n, 0.03)])
     st, _ = stays(x, base, a.players)
     best = (float(np.sum(resid(st) ** 2)), x, st)

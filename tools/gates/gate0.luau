@@ -149,7 +149,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 11.3, 12, 14.6, 15.1, 15.6, 19.5, 21.4, 21.9, 22.3, 26.3, 25, 30.5, 30.9, 38.7, 46.2, 50.6 }
+	local stam = { 11.3, 12, 14.6, 15.1, 15.6, 17.9, 17.1, 16.4, 16.3, 16.2, 17.9, 19.7, 24.2, 30.8, 46.2, 50.6 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
 	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
@@ -436,11 +436,27 @@ local okAll, err = pcall(function()
 	check("tier9, fully trained, reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
 	local _, b16 = LuckMath.FlightBudget(16, 1, "Good", { WingSize = 16, TopSpeed = 16, Glide = 0 }, 0)
 	check("the last wings, fully trained, reach the end of the corridor", b16 >= 31000 - 1e-6, string.format("%.1f", b16))
-	for t = 2, #WingsConfig.List do -- untrained, a pair flies to its own section or one of the next two, and farther than the pair before
+	-- 2026-12-26: a new pair opens one section, so that nobody flies past one: wings 6 to 14 end in the section two after their number,
+	-- with their last two levels missing and with all the levels the pair before could have
+	local pct = 0
+	for t = 1, 14 do
+		if t >= 6 then
+			local function ends(level, more)
+				return ZonesConfig.ZoneAt((select(2, LuckMath.FlightBudget(t, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, pct + more))))
+			end
+			check("tier" .. t .. " opens section " .. t + 2 .. " and no more", ends(t - 2, 0) == t + 2 and ends(t - 1, 0) == t + 2,
+				string.format("%d %d", ends(t - 2, 0), ends(t - 1, 0)))
+		end
+		pct += if t + 2 <= #ZonesConfig.List then ZonesConfig.List[t + 2].Breakthrough.SpeedPct or 0 else 0
+		if t == 1 then
+			pct += (ZonesConfig.List[1].Breakthrough.SpeedPct or 0) + (ZonesConfig.List[2].Breakthrough.SpeedPct or 0)
+		end
+	end
+	for t = 2, #WingsConfig.List do -- untrained, a pair flies farther than the pair before, the first ones to their own section or the next two
 		local _, bt = LuckMath.FlightBudget(t, 1, "Good", nil, 0)
 		local _, before = LuckMath.FlightBudget(t - 1, 1, "Good", nil, 0)
 		local z = ZonesConfig.ZoneAt(bt)
-		check("tier" .. t .. " good reaches into section " .. t .. " or the next two", z >= t and z <= t + 2 and bt > before, string.format("%.1f", bt))
+		check("tier" .. t .. " good flies farther than the pair before", (t > 8 or z >= t and z <= t + 2) and bt > before, string.format("%.1f", bt))
 	end
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
@@ -643,7 +659,7 @@ local okAll, err = pcall(function()
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
 			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "PenIncome" and pr.MaxActivationDistance <= PS.Reach
-			and (foot.Position - signAt).Magnitude < 2
+			and ((foot.Position - signAt) * Vector3.new(1, 0, 1)).Magnitude < 2
 	end
 	check("world: every pen has its Workshop (every look, the first shown), floating +N, and its sign with the prompt off", built)
 	check("world: every pen has its fence (every look, the first shown), nothing of it collides", fenced)

@@ -325,10 +325,25 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 		end
 	end
 
+	-- the engine makes the trunk of anything with a Humanoid solid once it is in the world: the copy stands inside the real one, and in
+	-- the training that threw him out of the hub, thousands of studs, about once in eight visits (2026-12-26; Cine/Sets does the same)
+	local trunk: { BasePart } = {}
+	for _, n in { "Head", "Torso", "UpperTorso", "LowerTorso", "HumanoidRootPart" } do
+		local x = model:FindFirstChild(n)
+		if x and x:IsA("BasePart") then
+			table.insert(trunk, x)
+		end
+	end
+
 	local clock = 0
 	local extra: any = {}
 	-- in PreSimulation, where joint transforms count
 	function D.Pose(dt: number)
+		for _, x in trunk do
+			if x.CanCollide then
+				x.CanCollide = false
+			end
+		end
 		if not rig or not model.Parent then
 			return
 		end
