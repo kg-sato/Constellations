@@ -77,8 +77,8 @@ local function pack(w, kit, K)
 	end)
 	local pets = table.move(all, math.max(#all - 2, 1), #all, 1, {})
 	local best = pets[#pets]
-	w.kit, w.K, w.skin, w.best = kit, K, skin, best
-	w.rare, w.tier, w.reveal = Sets.RarityColor(best and best.Rarity), rarity(best).Tier, rarity(best).Reveal
+	w.kit, w.K, w.skin, w.all, w.cash = kit, K, skin, all, kit.cash(d)
+	w.rare, w.reveal = Sets.RarityColor(best and best.Rarity), rarity(best).Reveal
 	w.power, w.extra, w.acts, w.mine, w.now, w.real = 0, {}, {}, {}, 0, 0
 	w.tug = { k = 0, jerk = 0, power = 0, at = -9, side = 1, taps = 0, seen = 0, hop = 0, up = 0, open = 0, far = 0, real = 0, from = 0, peak = 0, gone = false }
 	Sets.Paint(S.wrap, skin[1])
@@ -204,17 +204,12 @@ local function haul(w, film, each)
 	return T
 end
 
--- the word and the other rewards: at the places of SetsGift, and as long to read. Returns when that is done (they cheer), the length,
+-- who the pets are and the other rewards: at the places of SetsGift, and as long to read. Returns when that is done (they cheer), the length,
 -- and where a skip goes to
 local function tell(w, cue, cheer)
-	local K, st, best = w.K, w.St, w.best
+	local K, st = w.K, w.St
 	local won, step = w.Data.Tiles or {}, 0.22
-	local named = math.max(K.named, K.won + step * (math.min(#won, 4) - 1) + 1.1)
-	if best then
-		cue(K.word, { Sfx = "RevealPop", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.2 }, Do = function()
-			st.cine.Title({ Line1 = string.upper(best.Rarity or "") .. (if w.tier >= 5 then "!" else ""), Paint = w.rare, At = UDim2.fromScale(0.785, 0.16), Size = UDim2.fromScale(0.34, 0.36) })
-		end })
-	end
+	local named = math.max(K.named, w.kit.who(w, cue, K.word, w.all), K.won + step * (math.min(#won, 4) - 1) + 1.1)
 	cue(K.word + 0.02, { Sfx = if w.reveal == "Blackout" then "RevealSecret" elseif w.reveal == "DarkOrbit" then "RevealMythic" elseif w.reveal == "GoldBeam" then "RevealLegendary" else "PetJoy", Opts = { Volume = 0.8 } })
 	if #won > 0 then
 		cue(K.won, { Keep = true, Do = function()
@@ -232,7 +227,7 @@ local function tell(w, cue, cheer)
 		end, cheer(), w.rare, 1)
 	end })
 	local length = K.Length + named - K.named
-	return named, length, length - (if #won > 0 then 1.9 else 0.6)
+	return named, length, length - 1.9
 end
 
 -- lays ribbon j of the set as cloth through at(s), s = 0..1: wide = its width, flat = the way its width lies at the start, turn(s) = its
@@ -561,7 +556,7 @@ function Run.Film(w, kit)
 			return FXKit.layers(Sets.Core(50), R.confetti(40, w.skin[1], w.skin[2], 90), R.twinkles(20), Sets.Flutter(TX.petal, 22, 2.4, 80, kit.PETAL))
 		end, at + V(0, 20, 6), w.rare, 1 + 0.35 * k)
 		FX.Chunks({ At = at + V(0, 14, 0), N = 26 + math.floor(26 * k), R = 14, Dir = V(0, 0.5, -1), Spread = 0.7, Speed = 90 + 40 * k, Size = { 1, 2.4 }, Near = 16, Life = 1.2, G = 70, Drag = 0.8, Colors = { w.skin[1], w.skin[2], WHITE, w.rare } })
-		if kit.COIN then
+		if kit.COIN and w.cash then
 			FX.Burst("GiftCoins", coins(kit.COIN), at + V(0, 16, 0), nil, 0.4 + k)
 		end
 	end })
@@ -1098,7 +1093,7 @@ function Float.Film(w, kit)
 		FX.Ring({ At = p, R0 = 24, R1 = 120, Sec = 0.8, H = 18, Color = WHITE:Lerp(w.skin[2], 0.5) })
 		FX.Chunks({ At = p + V(0, 1, 0), N = 34, R = 26, Dir = V(0, 1, 0), Spread = 1, Speed = 86, Size = { 0.8, 2.6 }, Near = 14, Life = 1.5, G = 90, Colors = kit.TURF })
 		FX.Dust({ At = p + V(0, 2, 0), N = 24, R = 26, Out = 44, S0 = 6, S1 = 18, Life = 1.2, Color = kit.DUST, Alpha = 0.45, Rise = 5 })
-		if kit.COIN then
+		if kit.COIN and w.cash then
 			FX.Burst("GiftCoins", coins(kit.COIN), p + V(0, 40, 0), nil, 0.4 + k)
 		end
 	end })
@@ -1143,13 +1138,6 @@ function Float.Film(w, kit)
 			end
 		end })
 	end
-	cue(K.word, { Do = function()
-		if star then
-			FX.Burst("GiftPet", function()
-				return FXKit.layers(R.embers(18, 34), R.twinkles(10))
-			end, at3(star.to + V(0, 0.5 * star.b.tall, 0)), star.color, 1)
-		end
-	end })
 	local named, length, settle = tell(w, cue, function()
 		return at3(V(mid + 4, H + 1, EDGE + 6))
 	end)

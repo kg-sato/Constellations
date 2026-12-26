@@ -11,14 +11,15 @@ short film (_o<n> _e<n>: its opening and ending); with _z<section> (else 3), _f<
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
 pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
-Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whole ones, up1 .. home1 .. = the short ones by number; home4_b = with the largest pets.
+Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by number. Homecoming alone (Cine/HomecomingFilm): home1 to home4; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level (_v1 to _v3), ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
-greet = what follows every pet reveal (Pets/WakeReveal): the wind takes the other clouds, the saved pet's greeting, the way home; from the reveal's
-last pictures on. With _v<n>, _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _r, _k (a click in the greeting); _all = he saved all three,
-who stand in a row after the reveal (Pets/AllOfThem), _back = he buys the other two back in the greeting: their row comes on the way home.
+greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
+from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
+homecoming), _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _new (the section's card in the hub), _r, _k (a click ends the reveal), _q (a click in
+the leave); _all = he saved all three, who stand in a row after the reveal (Pets/AllOfThem), _back = he buys the other two back in the hub.
 cover, with _v1 to _v4 = the block clouds that close and open (UI/CloudCover, straight from disk, beside the running one).
 bag and bag3 (three pets), with _v1 to _v4 = a saved pet's way into the Pets button (UI/PetToBag, from disk).
 hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
@@ -389,6 +390,9 @@ def play_greet(name, st):
     run = f"greet{random.randrange(10 ** 6)}"
     clouds = [CLOUDS[0], (species, "Rare", 3, 64), CLOUDS[2]]
     offer = landing_json(run, 5, 60, clouds).replace('"ZoneId": 1', f'"ZoneId": {z}').replace('"PrevBest": 1500', '"PrevBest": %d' % (1500 if "b" in more else 9000))
+    if "new" in more:
+        offer = offer.replace('"Breakthrough": null', '"Breakthrough": {"ZoneId": %d, "Pedestals": 1}' % z)
+    home = next((x[1:] for x in more if re.fullmatch(r"h\d", x)), "nil")
     every = "all" in more
     pets = [{"Saved": every or i == 1, "Uid": "qa" if every or i == 1 else "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size if i == 1 else "Normal", "Scale": SCALES.get(size, 1) if i == 1 else 1, "MutMod": "None",
              "IsNew": True, "OneIn": n} for i, (sp, rar, _, n) in enumerate(clouds)]
@@ -396,36 +400,36 @@ def play_greet(name, st):
     called = json.dumps({"Phase": "Result", "RunId": run, "Saved": [1, 3], "How": "CallBack", "CalledBack": True, "NewIds": [], "Pets": pets}) if "back" in more else None
     until = lambda mark, cap: f"do local t = os.clock() while os.clock() - t < {cap} and not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' {mark}=', 1, true) do task.wait(0.05) end end "
     tap = lambda what: f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '{what}') "
-    studio.run(LP + f"p:SetAttribute('QAFallFrom', 'End') p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QARevealFrom', 'hero') p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
+    studio.run(LP + f"p:SetAttribute('QAFallFrom', 'End') p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QARevealFrom', 'hero') p:SetAttribute('QAHome', {home}) p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
                f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {z}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') "
                + until("film", 12) + "task.wait(1.2) " + tap("skip") + until("pick", 12) + "task.wait(0.8) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
     studio.run(LP + tap("double:2") + f"task.wait(0.3) p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{result}') return 1", "Client")
-    t0, raw, skip = time.time(), "", "k" in more
-    while time.time() - t0 < (36 if every or "back" in more else 27):
-        raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
-        if called and " greet=" in raw:
-            studio.run(LP + f"p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{called}') return 1", "Client")
-            called = None
-        if skip and " greet=" in raw:
-            skip = False
-            time.sleep(0.4)
-            click(name)
-        if " home=" in raw or " hub=" in raw:
-            break
+    t0, raw, skip = time.time(), "", "k" in more or "q" in more
+    if "q" in more:
+        studio.run(LP + until("leave", 27) + "return 1", "Client")
+    elif skip:  # in the reveal's last pictures
+        time.sleep(2)
+    if skip:
+        click(name)
+    while time.time() - t0 < 28 and " stick=" not in raw:
         time.sleep(0.25)
-    time.sleep(1.2)
+        raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
+    if called:
+        time.sleep(1)
+        studio.run(LP + f"p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{called}') return 1", "Client")
+    time.sleep(6 if called or "new" in more else 2.5)  # his pets come down, his money flies in, the card
     raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
-    time.sleep(3)  # his way home is over
-    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QACalm', nil) p:SetAttribute('QAFallFrom', nil) p:SetAttribute('QARevealFrom', nil) local o = {} "
+    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QAHome', nil) p:SetAttribute('QACalm', nil) p:SetAttribute('QAFallFrom', nil) p:SetAttribute('QARevealFrom', nil) local o = {} "
                   "for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') or c.Name == 'RevealFilm' then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
     at = {k: float(v) for k, v in re.findall(r"(\w+)=(-?[\d.]+)", raw)}
-    shots = [(k, round(at[b] - at[a], 2)) for k, a, b in (("whisk", "whisk", "greet"), ("greeting", "greet", "tailwind"), ("way home", "tailwind", "home")) if a in at and b in at]
-    print("CASE", name, f"{sum(x for _, x in shots):.2f} s:", ", ".join(f"{a} {b:.2f}" for a, b in shots) or "DID NOT BEGIN", "| marks", raw[-420:], "|", left, "\n ", perf[:1500], flush=True)
+    shots = [(k, round(at[b] - at[a], 2)) for k, a, b in (("card", "over", "leave"), ("leave", "leave", "wipe"), ("clouds", "wipe", "hub"), ("homecoming", "hub", "stick")) if a in at and b in at]
+    whole = at.get("stick", 99) - at.get("over", 0)
+    print("CASE", name, f"{whole:.2f} s from the reveal to the stick ({'ok' if whole <= 3 else 'TOO LONG'}):", ", ".join(f"{a} {b:.2f}" for a, b in shots) or "DID NOT BEGIN", "| marks", raw[-420:], "|", left, "\n ", perf[:1500], flush=True)
     st["films"] += 1
     m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
     if not m:

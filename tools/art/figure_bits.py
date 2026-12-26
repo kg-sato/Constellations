@@ -1,8 +1,8 @@
 """The pictures of src/client/UI/Figures.luau, all of them pale and drawn once, to stand on a card's own colour:
-  the pieces of the Shop's figures (owner, 2026-12-22: "I liked the feather made into wings creative look for our gamepasses"):
-  a banknote, a stack of coins, a clover, a paw ... in a soft dark rim that parts each from the piece under it (fig_shop)
-  the signs that drift in rows on every other card (pat_*, one to a tile, so a label can repeat them), and the broad soft
-  beams behind its picture (ray_soft), both after the owner's "keep it more simple and traditional" the same evening
+  the pieces of the figures behind the Shop's bundles, a balloon and a paper plane, and WindowScene's clover, in a soft dark rim
+  that parts each from the piece under it (fig_shop)
+  the signs that drift in rows on the cards (pat_*, one tile that a label repeats), and the broad soft beams behind a picture
+  (ray_soft)
 
     python tools/art/figure_bits.py              writes assets/ui/fig_shop.png, pat_*.png and ray_soft.png, their manifest rows
                                                  and where each piece lies (the table between the marks in Figures.luau)
@@ -23,7 +23,7 @@ from ui_scenes import fit  # noqa: E402
 
 UI, LUA = ROOT / "assets/ui", ROOT / "src/client/UI/Figures.luau"
 K = 5  # drawn this much larger than it lies in the sheet
-SHEET, PAD = 512, 4
+SHEET, PAD = 256, 4
 cells = {}  # name -> picture
 
 
@@ -150,43 +150,6 @@ def keep(name, p):
 WHITE = ("#8E8BC4", "#D9DCF6", "#FFFFFF")  # white things, tinted by the figure that uses them
 
 
-def note():
-    p = Piece(108, 200)
-    m = p.mask(box(54, 100, 88, 184, 9))
-    curl = .5 + .5 * np.sin(p.y / 200 * 2 * np.pi * 1.1 + .6 + (p.x - 54) / 88 * .5)  # the paper bends a little
-    p.over(colours(.32 + .68 * curl, ("#A8E08C", "#DDF8C8", "#FBFFF2")), m)
-    ink = np.array(rgb("#3FAE57"), np.float32)
-    line = p.mask(box(54, 100, 74, 170, 5)) - p.mask(box(54, 100, 68, 164, 4))
-    p.over(ink, line * .8)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            p.over(ink, p.mask(box(54 + sx * 27, 100 + sy * 74, 13, 13, 3)) * .75)
-    p.over(ink, p.mask(oval(54, 100, 27, 38)))
-    p.over(colours(np.clip((p.y - 64) / 74, 0, 1), ("#B9F59A", "#62CE6B")), p.mask(oval(54, 100, 23.5, 34)))
-    p.over(rgb("#FFFFFF"), glyph(p, "$", 54, 99, 50))
-    keep("note", p)
-
-
-def disc(p, x, y, r):
-    q = r / 49
-    m = p.mask(oval(x, y, r))
-    p.over((96, 40, 8), ndimage.gaussian_filter(m, 2.4 * q * K) * .55)
-    p.puff(m, ("#C9740C", "#FFC22E", "#FFF3A6"), 8 * q, .3)
-    p.over(rgb("#D98912"), p.mask(oval(x, y, r * .78)))
-    p.over(colours(np.clip((p.x - x) / r * .25 + (p.y - y) / r * .3 + .5, 0, 1), ("#FFF0A0", "#FFD044", "#F7AC22")), p.mask(oval(x, y, r * .72)))
-    t = glyph(p, "$", x, y - q, 62 * q)
-    p.over(rgb("#B9650A"), np.roll(t, round(1.6 * q * K), 0))
-    p.over(rgb("#FFFDE8"), t)
-
-
-def coins():
-    p = Piece(104, 208)  # a sunbeam of coins: a large one, a middling one, a small one
-    disc(p, 52, 22, 17)
-    disc(p, 52, 66, 30)
-    disc(p, 52, 142, 47)
-    keep("coins", p)
-
-
 def leaf4(p, x, y, k, ramp, vein, deg0=45, soft=1.6):
     for i in range(4):
         deg = deg0 + 90 * i
@@ -203,34 +166,6 @@ def clover():
     p.puff(stem, ("#1F9A4A", "#6EDB5C", "#D9FFB0"), 5)
     leaf4(p, 73, 68, 1.0, ("#1FA04C", "#74E45E", "#E9FFC4"), rgb("#F4FFDC"))
     keep("clover", p)
-
-
-def paw():
-    p = Piece(140, 140)
-    toes = ((29, 60, 14.5, 18.5, -24), (54, 33, 15.5, 20.5, -8), (87, 33, 15.5, 20.5, 8), (112, 60, 14.5, 18.5, 24))
-    for x, y, a, b, deg in toes:
-        p.puff(p.mask(oval(x, y, a, b, deg)), WHITE, 14, .5)
-    p.puff(p.mask(path("M 70 61 C 92 61 104 82 110 96 C 117 113 104 127 88 122 C 77 118.500 64 118.500 53 122 C 37 127 24 113 31 96 C 37 82 48 61 70 61 Z")), WHITE, 22, .5)
-    keep("paw", p)
-
-
-def bolt():
-    p = Piece(110, 200)
-    m = p.mask(path("M 62 8 L 12 108 L 47 108 L 32 192 L 98 78 L 60 78 L 88 8 Z"), soft=2.4)
-    p.puff(m, ("#FF9A1F", "#FFE14A", "#FFFDE0"), 11, .35)
-    p.over(rgb("#FFFFFF"), ndimage.gaussian_filter(p.mask(path("M 66 18 L 26 100 L 34 100 L 74 18 Z")), 1.2 * K) * .75)
-    keep("bolt", p)
-
-
-def flame():
-    p = Piece(110, 210)
-    out = "M 52 204 C 26 188 8 158 14 126 C 18 104 32 96 32 74 C 44 82 48 92 47 104 C 62 84 56 44 74 6 C 78 44 104 74 100 122 C 98 160 80 190 52 204 Z"
-    p.puff(p.mask(path(out), soft=1.6), ("#E8391F", "#FF7A24", "#FFC24A"), 17, .15)
-    mid = "M 53 198 C 34 184 24 160 29 136 C 33 120 42 114 44 100 C 54 108 56 116 55 126 C 68 106 64 74 74 46 C 80 78 92 98 88 128 C 85 160 72 186 53 198 Z"
-    p.over(colours(np.clip((p.y - 46) / 150, 0, 1), ("#FFB52E", "#FFD849", "#FFEE8A")), ndimage.gaussian_filter(p.mask(path(mid)), 1.1 * K))
-    core = "M 54 192 C 42 180 37 164 42 148 C 46 138 53 134 56 122 C 64 134 76 140 74 158 C 72 174 64 186 54 192 Z"
-    p.over(rgb("#FFFCE6"), ndimage.gaussian_filter(p.mask(path(core)), 1.6 * K))
-    keep("flame", p)
 
 
 def plane():
@@ -258,14 +193,7 @@ def balloon():
     keep("balloon", p)
 
 
-def star():
-    p = Piece(140, 140)
-    q = [(70 + (62 if k % 2 == 0 else 31) * np.sin(np.pi * k / 5), 73 - (62 if k % 2 == 0 else 31) * np.cos(np.pi * k / 5)) for k in range(10)]
-    p.puff(p.mask(q, soft=4.5), WHITE, 24, .5)
-    keep("star", p)
-
-
-ALL = (note, coins, clover, paw, bolt, flame, plane, balloon, star)
+ALL = (clover, plane, balloon)
 
 
 # ------------------------------------------------------------------------------------------------------------ the patterns
@@ -326,9 +254,60 @@ def sign_tune(p, x, y, r=52, one=False):
     return p.mask(at(oval(28, 112, 21, 16.5, -18)), at(oval(88, 100, 21, 16.5, -18)), at(path("M 38 112 L 38 22 L 109 6 L 109 100 L 99 100 L 99 36 L 48 47 L 48 112 Z")), soft=1)
 
 
+def sign_sack(p, x, y, r=56, deg=-10):
+    k = r / 62
+    at = lambda q: turned([(x + a * k, y + b * k) for a, b in q], deg, x, y)
+    bag = at(path("M -15 -22 C -46 -6 -60 26 -48 48 C -40 62 40 62 48 48 C 60 26 46 -6 15 -22 Z"))
+    top = at(path("M -15 -29 C -21 -40 -31 -47 -29 -57 C -18 -52 -10 -62 0 -55 C 10 -62 18 -52 29 -57 C 31 -47 21 -40 15 -29 Z"))
+    c = turned([(x, y + 20 * k)], deg, x, y)[0]
+    return cut(p.mask(bag, top, soft=1), glyph(p, "$", *c, 60 * k, deg), .75)
+
+
+def sign_pile(p, x, y, r=54, deg=-8):
+    k = r / 62  # two stacks of coins, the upper face of the top one to be seen
+    m = 0
+    for a, b, n in ((-30, 36, 4), (33, 44, 2)):
+        for i in range(n + 1):
+            c = turned([(x + a * k, y + (b - 19 * i) * k)], deg, x, y)[0]
+            gap, coin = (p.mask(oval(*c, u * k, v * k, deg)) for u, v in ((33, 19), (29, 15)))
+            m = np.maximum(m * (1 - gap), coin)
+    return m
+
+
+def sign_wing(p, x, y, r=58, deg=0, flip=1):
+    k = r / 95
+    at = lambda q: turned([(x + flip * (a - 118) * k, y + (b - 116) * k) for a, b in q], deg, x, y)
+
+    def rod(a, b, u, v):  # round at both ends, u and v thick
+        n = np.arctan2(b[1] - a[1], b[0] - a[0])
+        s = np.linspace(np.pi / 2, 3 * np.pi / 2, 30)
+        return at([(a[0] + u * np.cos(n + q), a[1] + u * np.sin(n + q)) for q in s] + [(b[0] + v * np.cos(n + q + np.pi), b[1] + v * np.sin(n + q + np.pi)) for q in s])
+    feathers = [rod(*f) for f in (((128, 52), (200, 34), 13, 17), ((122, 86), (206, 80), 14, 18), ((106, 116), (192, 126), 14, 18), ((88, 145), (164, 168), 13, 17), ((68, 172), (124, 202), 11, 15))]
+    arm = [rod(*f) for f in (((32, 200), (44, 142), 16, 19), ((44, 142), (66, 98), 19, 20), ((66, 98), (96, 58), 20, 20))]
+    return p.mask(*feathers, *arm)
+
+
+def sign_bolt(p, x, y, r=56, deg=8):
+    k = r / 100
+    return p.mask(turned([(x + (a - 55) * k, y + (b - 100) * k) for a, b in path("M 62 4 L 4 112 L 46 112 L 28 196 L 106 78 L 64 78 L 94 4 Z")], deg, x, y), soft=1.6)
+
+
+def sign_star5(p, x, y, r=54, deg=-12):
+    q = [(x + (r if i % 2 == 0 else r * .56) * np.sin(np.pi * i / 5), y - (r if i % 2 == 0 else r * .56) * np.cos(np.pi * i / 5)) for i in range(10)]
+    return p.mask(turned(q, deg, x, y), soft=4)
+
+
+def small(sign, r, *how):
+    return lambda p, x, y, _: sign(p, x, y, r, *how)
+
+
 PATTERNS = {
     "pat_coin": (sign_coin, star4), "pat_note": (sign_note, star4), "pat_clover": (sign_clover, star4), "pat_star": (sign_stud, star4),
     "pat_paw": (sign_paw, lambda p, x, y, r: sign_paw(p, x, y, 40, 16)), "pat_tune": (sign_tune, lambda p, x, y, r: sign_tune(p, x, y, 44, True)),
+    # the Shop's packs, boosts and events, each its own icon
+    "pat_cash": (sign_note, small(sign_coin, 34)), "pat_sack": (sign_sack, small(sign_coin, 34)), "pat_hoard": (sign_pile, small(sign_coin, 34)),
+    "pat_money": (sign_coin, small(sign_note, 40)), "pat_wing": (sign_wing, small(sign_wing, 40, 0, -1)), "pat_luck": (sign_clover, small(sign_clover, 40)),
+    "pat_sky": (sign_star5, small(sign_bolt, 46)), "pat_party": (sign_bolt, small(sign_bolt, 38, -10)),
 }
 
 
@@ -368,7 +347,7 @@ def pack():
     return Image.fromarray(a, "RGBA"), art
 
 
-USE = {"fig_shop": "Shop: the small pieces the figures behind its packs are built of (Figures.luau says where each lies)",
+USE = {"fig_shop": "Shop: the small pieces the figures behind its bundles are built of (Figures.luau says where each lies)",
        "ray_soft": "Cards: broad soft beams that turn behind their picture, white (Figures.Ground)"}
 
 
@@ -378,8 +357,8 @@ def main():
     sheet, art = pack()
     ims = {"fig_shop": sheet, "ray_soft": rays(), **{n: pattern(n) for n in PATTERNS}}
     if len(sys.argv) > 1:
-        bg = Image.new("RGBA", (1540, 1040), (110, 70, 200, 255))
-        for im, at in zip(ims.values(), ((4, 4), (520, 4), *((4 + 256 * i, 520) for i in range(6)))):
+        bg = Image.new("RGBA", (1800, 1552), (110, 70, 200, 255))
+        for im, at in zip(ims.values(), ((4, 4), (520, 4), *((4 + 256 * (i % 7), 520 + 516 * (i // 7)) for i in range(len(PATTERNS))))):
             bg.alpha_composite(im, at)
             if im.width == T:
                 bg.alpha_composite(im, (at[0], at[1] + T))
@@ -394,7 +373,7 @@ def main():
 
     def row(m):
         have = {r["name"] for r in m}
-        return m + [{"file": n + ".png", "name": n, "use": USE.get(n, "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)")} for n in ims if n not in have]
+        return m + [{"file": n + ".png", "name": n, "use": USE.get(n, "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)")} for n in ims if n not in have]
     jsonlock.update(str(UI / "manifest.json"), row, [])
 
 

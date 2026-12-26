@@ -34,7 +34,7 @@ end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
 -- seconds measured in the live game (tools/wake_probe.py, 2026-12-25): the fall up to the pick (whole for the first three
 -- landings), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
-local FILM = { FallWhole = 18, Fall = 8, Pick = 1.5, Quick = 3.1, Pictures = 7.7, Whole = 8.2, Short = 10.8, Takeoff = 3.5, Section = 5.7, Wings = 17.7, -- (the wings: on top of shopSeconds)
+local FILM = { FallWhole = 18, Fall = 8, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Wings = 17.7, -- (the wings: on top of shopSeconds)
 	ShortLength = { Common = 5.5, Uncommon = 5.8, Rare = 6.6, Epic = 7.5, Legendary = 8.2 } }
 C.Luck = Luck
 do
@@ -343,6 +343,24 @@ local function play(seed, skill)
 			end
 		end
 	end
+	local function openGift(g, from) -- HubServer's openGifts
+		local money = nil
+		if g.Kind == "Stardust" then
+			money = Events.Gift(g, best, income)
+			dust += money
+		elseif g.Kind == "Potion" then
+			potion(g.Minutes)
+		elseif g.Kind == "Money" then
+			moneyEnd = math.max(t, moneyEnd) + g.Minutes * 60
+		elseif g.Kind == "Train" then
+			trainEnd = math.max(t, trainEnd) + g.Minutes * 60
+		end
+		note("free", from, { money = money, what = if g.Kind == "Pet" then "pet" elseif money then nil else "2x " .. (if g.Kind == "Potion" then "Luck" elseif g.Kind == "Train" then "Training" else "Money"), minutes = g.Minutes })
+		if g.Kind == "Pet" then
+			add(Events.GiftPet(g, best), g.Size or "Normal", g.Mut or "None", from)
+			refresh()
+		end
+	end
 	local ringP, pickP, perfect, miss = skill.ring, skill.pickup, skill.perfect, skill.miss
 	enter()
 	pass(OPT.joinSeconds)
@@ -399,8 +417,8 @@ local function play(seed, skill)
 				dailyEnd, dailyLuck = t + d.LuckMinutes * 60, d.LuckAdd
 				mark("daily", "free")
 				note("free", "daily reward " .. d.Day, { money = money, luck = d.LuckAdd, minutes = d.LuckMinutes })
-				if d.PetSpeciesId then
-					add(d.PetSpeciesId, "Normal", "None", "daily reward")
+				for _, g in d.Gifts do
+					openGift(g, "daily reward " .. d.Day)
 				end
 				pass(6)
 			end
@@ -408,31 +426,15 @@ local function play(seed, skill)
 				gifts += 1
 				local g = Events.Playtime[gifts]
 				mark("gift " .. gifts, "free")
-				local money = nil
-				if g.Kind == "Stardust" then
-					money = Events.Gift(g, best, income)
-					dust += money
-				elseif g.Kind == "Potion" then
-					potion(g.Minutes)
-				elseif g.Kind == "Money" then
-					moneyEnd = math.max(t, moneyEnd) + g.Minutes * 60
-				elseif g.Kind == "Train" then
-					trainEnd = math.max(t, trainEnd) + g.Minutes * 60
-				end
-				note("free", "playtime gift " .. gifts .. " (" .. g.At .. " min)", { money = money, what = if g.Kind == "Pet" then g.Rarity .. " pet" elseif money then nil else "2x " .. (if g.Kind == "Potion" then "Luck" elseif g.Kind == "Train" then "Training" else "Money"), minutes = g.Minutes })
-				if g.Kind == "Pet" then
-					add(Events.GiftPet(g, best), "Normal", "None", "playtime gift")
-					refresh()
-				end
+				openGift(g, "playtime gift " .. gifts .. " (" .. g.At .. " min)")
 				pass(4)
 			end
 			for key, ch in Events.Chests do
 				if flights >= 4 and t + away - (chest[key] or -1e9) >= ch.CooldownSeconds then
-					local money = Events.Gift(ch, best, if chest[key] then income else 0)
+					for _, g in Events.ChestGifts(key, if chest[key] then rng:NextInteger(1, 1e6) else 0) do
+						openGift(g, "chest " .. key)
+					end
 					chest[key] = t + away
-					dust += money
-					note("free", "chest " .. key, { money = money })
-					potion(ch.PotionMinutes)
 					mark("chest " .. key, "free")
 					pass(3)
 				end

@@ -1,0 +1,43 @@
+{
+ "parts": [
+  {
+   "name": "PenSignTint",
+   "centre": [
+    0.0,
+    3.0457,
+    0.025
+   ],
+   "size": [
+    7.15,
+    6.2914,
+    0.97
+   ],
+   "tris": 631,
+   "kind": "tint",
+   "shadow": true
+  },
+  {
+   "name": "PenSign",
+   "centre": [
+    -0.0125,
+    3.6654,
+    -0.1402
+   ],
+   "size": [
+    7.9619,
+    8.1692,
+    1.6152
+   ],
+   "tris": 4600,
+   "kind": "paint",
+   "shadow": true
+  }
+ ],
+ "attributes": {
+  "Board": [
+   6.3,
+   3.7,
+   3.75
+  ]
+ }
+}

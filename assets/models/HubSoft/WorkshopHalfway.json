@@ -3,16 +3,48 @@
   {
    "name": "WorkshopHalfway",
    "centre": [
-    0.0,
-    6.7062,
-    -0.3602
+    0.0355,
+    5.3352,
+    -0.3527
    ],
    "size": [
-    14.0074,
-    14.5123,
-    5.9796
+    11.8911,
+    11.9565,
+    5.9854
    ],
-   "tris": 7307,
+   "tris": 8373,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopHalfwayHead",
+   "centre": [
+    0.0,
+    11.9851,
+    -0.5638
+   ],
+   "size": [
+    6.6199,
+    5.7896,
+    4.7518
+   ],
+   "tris": 4466,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopHalfwayLids",
+   "centre": [
+    0.0,
+    11.8063,
+    -2.2412
+   ],
+   "size": [
+    3.068,
+    1.6387,
+    1.1273
+   ],
+   "tris": 810,
    "kind": "paint",
    "shadow": true
   },
@@ -37,18 +69,50 @@
    ]
   },
   {
+   "name": "WorkshopHalfwayWingR",
+   "centre": [
+    6.227,
+    10.516,
+    0.25
+   ],
+   "size": [
+    6.7493,
+    8.2515,
+    1.9044
+   ],
+   "tris": 1675,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopHalfwayWingL",
+   "centre": [
+    -6.227,
+    10.516,
+    0.25
+   ],
+   "size": [
+    6.7493,
+    8.2515,
+    1.9044
+   ],
+   "tris": 1679,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
    "name": "WorkshopHalfwaySwirl",
    "centre": [
     0.0,
     5.4,
-    0.0
+    0.625
    ],
    "size": [
     6.8,
     6.8,
-    0.44
+    1.35
    ],
-   "tris": 480,
+   "tris": 864,
    "kind": "paint",
    "picture": "WorkshopSwirl"
   }
@@ -58,10 +122,16 @@
    5.4,
    3.35
   ],
-  "Outer": 4.45,
+  "Outer": 4.95,
+  "Crown": 12.954,
+  "Neck": [
+   0.0,
+   9.73,
+   -0.42
+  ],
   "Hinge": [
-   3.363,
-   7.584
+   3.615,
+   7.747
   ]
  }
 }

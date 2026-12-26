@@ -1,7 +1,9 @@
 --!nocheck
 -- Cine/HomeWays (2026-12-23, docs/FILM_VARIETY.md section 8; owner: "Some of our animations / cutscenes are repetitive"): three more ways
--- to tell the short homecoming, each known by its first picture. HomecomingFilm plays them by turns with its own short one and keeps for
--- all four: the evening and the noon after it, the money, the length, the skip, who the pets are and where they stand in the end.
+-- to tell the homecoming, each known by its first picture. HomecomingFilm plays them by turns with its own and keeps for all four: the
+-- evening and the noon after it, the money, the length, the skip, who the pets are and where they stand in the end. It begins them at its
+-- scene second FROM, 0.6: what is told here before that only leads there, and no sound or cue belongs into it. After L he has the stick:
+-- of what is made here only Pets still runs then, until all of them are down.
 --   2 too fast     he comes in flat over the lawn beside the lens, digs his heels in, turf flying, and stops with his nose at the glass
 --   3 express      a small fat cloud trots in with him on its back, shakes itself like a wet dog and trots off past the lens: there he
 --                  sits among the pets he saved
@@ -139,7 +141,7 @@ HomeWays[2] = function(c)
 		if t < K then
 			return to * CFrame.Angles(-64 * D * (1 - smooth((t - DIG + 0.18) / 0.2)), 0, 0)
 		end
-		return to:Lerp(c.home, smooth((t - K - 0.5) / (L - K - 0.75)))
+		return to:Lerp(c.home, smooth((t - K - 0.3) / (L - K - 0.4)))
 	end
 
 	-- the cloud of the next version, tiny, under the lawn: a mesh shown for the first time comes a quarter of a second late
@@ -193,13 +195,11 @@ HomeWays[2] = function(c)
 	local function frontLook()
 		return him(film.T).Position + V(0, -0.7 + 1.85 * smooth((film.T - 0.9) / (K - 0.94)))
 	end
-	local BACK = K + 0.36
+	local BACK = K + 0.25
 	local round = rise(c, BACK, { nose, h(9, stand + 2.2, 6.4), c.Behind })
 
 	local cues = {}
-	sfx(cues, 0.02, "CueHome", { FadeIn = 0.3 })
-	sfx(cues, 0.02, "SpeedRush", { Volume = 0.6 })
-	sfx(cues, 0.3, "WhooshBy", { Volume = 0.8 })
+	sfx(cues, 0.61, "WhooshBy", { Volume = 0.8 })
 	sfx(cues, DIG, "BodyThud", { Volume = 0.6 })
 	sfx(cues, DIG, "HeelSkid", { Pitch = 0.7 })
 	sfx(cues, DIG, "HitSub", { Volume = 0.5 })
@@ -232,7 +232,7 @@ HomeWays[2] = function(c)
 				end
 				BodyPose.Mix(mix, POSES.skidNose, smooth((x + 0.1) / 0.1), mix)
 			else -- there he stands; a deep breath, all the air out again
-				chain(c, rig, x, { { "skidNose" }, { "chestOut", 0.2, 0.2 }, { "sagged", 0.46, 0.22 }, { "stand", 0.78, 0.4 } }, mix)
+				chain(c, rig, x, { { "skidNose" }, { "chestOut", 0.12, 0.15 }, { "sagged", 0.36, 0.18 }, { "stand", 0.62, 0.3 } }, mix)
 			end
 			BodyPose.Apply(rig, mix, 1)
 			if t > DIG then
@@ -242,7 +242,7 @@ HomeWays[2] = function(c)
 		Pets = function(pets, t)
 			for _, p in pets do -- they get there after him, when the lens is out of their way
 				if not p.down and p.model.Parent then
-					local u = smooth((t - K - 0.74 - 0.1 * p.i) / 0.4)
+					local u = smooth((t - K - 0.5 - 0.15 * p.i) / 0.4)
 					if u >= 1 then
 						c.land(p)
 					else
@@ -266,7 +266,7 @@ HomeWays[2] = function(c)
 				local heel = h(along(t) + 1.7, 0.3, 0.6 * foot)
 				FlightFilm.Emit("Turf", CFrame.lookAt(heel, h(along(t) + 2.7, 1.2, 1.6 * foot)), nil, 1 - 0.5 * smooth((x + 0.4) / 0.4))
 			end
-			local gone = smooth((x - 0.5) / 0.6) -- the grass closes over it again
+			local gone = smooth((x - 0.35) / 0.55) -- the grass closes over it again
 			local from, to = -SKID + 1.4, along(t) + 1.5
 			for i, p in furrows do
 				local long = to - from
@@ -352,7 +352,7 @@ HomeWays[3] = function(c)
 			local u = (t - TOSS) / (K - TOSS)
 			return seat(TOSS):Lerp(arrive, u) + V(0, 15 * u * (1 - u))
 		end
-		return c.home * CFrame.Angles(0, -math.pi * c.sx * (1 - smooth((x - 0.6) / (L - K - 0.85))), 0) + V(0, 0.8 * math.abs(math.sin(math.pi * x / 0.17)) * math.exp(-12 * x))
+		return c.home * CFrame.Angles(0, -math.pi * c.sx * (1 - smooth((x - 0.35) / (L - K - 0.45))), 0) + V(0, 0.8 * math.abs(math.sin(math.pi * x / 0.17)) * math.exp(-12 * x))
 	end
 
 	FlightFilm.Fx("Fluff", FXKit.layers(
@@ -370,19 +370,17 @@ HomeWays[3] = function(c)
 	local CLOSE = 0.85
 	local low, near = h(-1.6, 1.2, 18.5), h(-2.7, 1.1, 9.4)
 	local function spot() -- still while it shakes, in on him as it runs off past the lens
-		return low:Lerp(near, smooth((film.T - K - 0.08) / 0.36)) + (h(0.7, 0, 0) - h(0, 0, 0)) * math.max(0, K - film.T)
+		return low:Lerp(near, smooth((film.T - K - 0.04) / 0.28)) + (h(0.7, 0, 0) - h(0, 0, 0)) * math.max(0, K - film.T)
 	end
 	local function spotLook()
 		local x = film.T - K
 		return h(2.2, 4.3, 5.8):Lerp(h(1, 6.6, 2), smooth((x + 0.4) / 0.2)):Lerp(h(0.3, 2.9, 0), smooth((x + 0.1) / 0.3)) -- up with him, down with him
 	end
-	local UPP = K + 0.62
+	local UPP = K + 0.34
 	local round = rise(c, UPP, { near, h(-3.6, 3.6, 11.6), c.Behind })
 
 	local cues = {}
-	sfx(cues, 0.02, "CueHome", { FadeIn = 0.3 })
-	sfx(cues, 0.02, "ClothRush", { Volume = 0.5 })
-	sfx(cues, 0, "CloudTrot")
+	sfx(cues, 0.61, "CloudTrot", { From = 0.61 }) -- its pats begin with the cloud, at scene second 0
 	sfx(cues, SHAKE, "WetDogShake")
 	sfx(cues, SHAKE + 0.02, "Whirl", { Volume = 0.5 })
 	sfx(cues, TOSS, "WhooshFast", { Volume = 0.8 })
@@ -409,7 +407,7 @@ HomeWays[3] = function(c)
 		},
 		Him = him,
 		Body = function(rig, t, x)
-			chain(c, rig, t, { { "rideCloud" }, { "rideShaken", SHAKE, 0.08 }, { "tossed", TOSS, 0.08 }, { "seated", K - 0.07, 0.09 }, { "getUp", K + 0.6, 0.2 }, { "stand", K + 0.82, 0.3 } }, mix)
+			chain(c, rig, t, { { "rideCloud" }, { "rideShaken", SHAKE, 0.08 }, { "tossed", TOSS, 0.08 }, { "seated", K - 0.07, 0.09 }, { "getUp", K + 0.34, 0.2 }, { "stand", K + 0.56, 0.3 } }, mix)
 			if t < K then
 				local _, shake = back(t)
 				local _, ph, fast = trot(t)
@@ -420,14 +418,14 @@ HomeWays[3] = function(c)
 					mix.RArm += V(0, 0, 26 * shake) * D
 				end
 			else -- a look after the cloud, and he has to laugh
-				local ha = math.sin(x * 46) * smooth((x - 0.3) / 0.08) * (1 - smooth((x - 0.54) / 0.08))
-				mix.Neck += V(5 + 8 * ha, -50 * c.sx * smooth(x / 0.1) * (1 - smooth((x - 0.26) / 0.12))) * D
+				local ha = math.sin(x * 46) * smooth((x - 0.18) / 0.06) * (1 - smooth((x - 0.34) / 0.08))
+				mix.Neck += V(5 + 8 * ha, -50 * c.sx * smooth(x / 0.1) * (1 - smooth((x - 0.14) / 0.1))) * D
 				if mix.Waist then
 					mix.Waist += V(6 * ha) * D
 				end
 			end
 			BodyPose.Apply(rig, mix, 1)
-			if x > 0.55 then
+			if x > 0.32 then
 				BodyPose.Ground(rig)
 			end
 		end,
@@ -493,7 +491,7 @@ POSES.heapUnder = deg({ Waist = V(10), Neck = V(66), LArm = V(160, 0, -34), RArm
 
 HomeWays[4] = function(c)
 	local K, L, h, stand, smooth, State = c.K, c.L, c.h, c.stand, c.smooth, FlightFilm.State
-	local OFF = 0.66 -- after the landing they let him up
+	local OFF = 0.4 -- after the landing they let him up
 	local film, stage, hopAt = nil, 0, 0
 	local order, top, home = nil, nil, false -- all but the smallest, by size; the smallest; it is in its place
 	local mix = {}
@@ -515,8 +513,8 @@ HomeWays[4] = function(c)
 
 	local function him(t)
 		local s, x = math.max(K - t, 0), t - K
-		local flat = smooth((x - 0.08) / 0.16) * (1 - smooth((x - OFF) / 0.24)) -- they push him over
-		local turn = CFrame.Angles(0, -math.pi * c.sx * (1 - smooth((x - OFF - 0.1) / (L - K - 0.35 - OFF))), 0)
+		local flat = smooth((x - 0.08) / 0.16) * (1 - smooth((x - OFF) / 0.2)) -- they push him over
+		local turn = CFrame.Angles(0, -math.pi * c.sx * (1 - smooth((x - OFF - 0.06) / (L - K - 0.12 - OFF))), 0)
 		return CFrame.new((c.home.Position + V(0, 64 * s + 34 * s * s)):Lerp(h(0, 0.7, -0.4), flat)) * c.home.Rotation * turn * CFrame.Angles(-math.pi / 2 * flat, 0, 0)
 	end
 	-- where each of them waits, and where it is when they have him: the two largest to both sides, then one at each side of the
@@ -547,23 +545,20 @@ HomeWays[4] = function(c)
 	local function grass()
 		return h(0.9, 5, 16):Lerp(h(0.7, 2.4, 14.4), smooth(film.T / K))
 	end
-	local HEAP = K + 0.2
+	local HEAP = K + 0.14
 	local a, b = h(-2.2, 1.5, 10.6), h(-1.4, 1.6, 8.6)
 	local function heap()
-		return a:Lerp(b, (film.T - HEAP) / (OFF - 0.2))
+		return a:Lerp(b, (film.T - HEAP) / (K + OFF - HEAP))
 	end
 	local round = rise(c, K + OFF, { b, h(-3, 3.8, 11.6), c.Behind })
 
 	local cues = {}
-	sfx(cues, 0.02, "CueHome", { FadeIn = 0.3 })
-	sfx(cues, 0.02, "WhooshLow", { Volume = 0.6 })
 	sfx(cues, 0.62, "PetGreet", { Volume = 0.4 })
 	sfx(cues, 0.8, "PetGreet", { Volume = 0.4, Pitch = 1.2 })
 	sfx(cues, 0.7, "DiveWhoosh", { Volume = 0.8 })
 	sfx(cues, K - 0.34, "Hush", { For = 0.3, To = 0.08 })
 	sfx(cues, K, "LandingBoom", { Volume = 0.7 })
 	sfx(cues, K, "HitSub")
-	sfx(cues, K, "LandingChime", { Volume = 0.7 })
 	table.insert(cues, { At = K, Shake = { 1, 0.3 } })
 	act(cues, K, function() FlightFilm.Emit("HomeDust", c.home * CFrame.new(0, 0.6 - stand, 0), nil, 1) end)
 	sfx(cues, K + 0.14, "PetJoy", { Volume = 0.6 })
@@ -581,7 +576,7 @@ HomeWays[4] = function(c)
 		},
 		Him = him,
 		Body = function(rig, _t, x)
-			chain(c, rig, x, { { "landReach" }, { "getUp", 0, 0.07 }, { "heapUnder", 0.08, 0.14 }, { "getUp", OFF, 0.18 }, { "chestOut", OFF + 0.24, 0.2 }, { "stand", OFF + 0.46, 0.25 } }, mix)
+			chain(c, rig, x, { { "landReach" }, { "getUp", 0, 0.07 }, { "heapUnder", 0.08, 0.14 }, { "getUp", OFF, 0.16 }, { "chestOut", OFF + 0.18, 0.15 }, { "stand", OFF + 0.36, 0.22 } }, mix)
 			if x > 0.12 and x < OFF then
 				local kick = 34 * math.sin(x * 34) * smooth((x - 0.16) / 0.06)
 				mix.LKnee += V(kick - 34) * D
@@ -589,7 +584,7 @@ HomeWays[4] = function(c)
 				mix.Neck += V(7 * math.sin(x * 26), 9 * math.sin(x * 17)) * D
 			end
 			BodyPose.Apply(rig, mix, 1)
-			if x > -0.05 and (x < 0.08 or x > OFF + 0.24) then
+			if x > -0.05 and (x < 0.08 or x > OFF + 0.2) then
 				BodyPose.Ground(rig)
 			end
 		end,

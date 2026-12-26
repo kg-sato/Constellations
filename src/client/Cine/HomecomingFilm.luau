@@ -1,17 +1,22 @@
 --!nocheck
--- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 7.5 s on a session's first landing, 3.4 s after that:
--- this one's short cut and three others (Cine/HomeWays), by turns.
--- He dives out of the evening sun over the corridor, shoots past the lens and is gone toward the hub far below; close beside
--- him and the pets he saved; then low in the grass behind the launch pad: he comes through the temple gate straight at the lens and
--- hits the ground so hard that the floor jumps round him. The pets come down beside him, the run's money is counted up in one number,
--- the camera rises behind him to where the player's own camera stands, and the pets trot to the pen together while he already has the
--- stick. The pets that live there stay there (owner, 2026-12-24).
--- It starts where the after-fall film ends: FlightClient plays it when the server has him back in the hub (ActiveState), which is
--- under CutsceneClient's full wind wipe. The pets come once that scene has cleaned up after itself (RevealFinished).
--- The very first time (Tour) the evening stays and the pets lead on into OpeningFilm's look round the hub.
+-- Cine/HomecomingFilm: the flight home after the pet reveal (2026-12-26, owner: "the post reveal cutscene ... shouldnt be longer than 3
+-- seconds to get back"). He shoots out of the evening sun over the launch pad and lands before the lens, the money of the run is counted up,
+-- the camera rises behind him to where the player's own camera stands, and the stick is his while his pets still come down behind him;
+-- then they trot to the pen together. The pets that live there stay there (owner, 2026-12-24). This one and three others (Cine/HomeWays) by
+-- turns; every one of them ends on the same second.
+-- The time line, seconds since the end of the reveal (o.Due = 2.95 s after it; what comes before this film: Pets/WakeReveal):
+--   0.9          the first picture, scene second FROM, behind CutsceneClient's closed clouds, which open over it in 0.5 s
+--   1.8          scene second K: he lands (0.13 s of slow motion)
+--   2.0 to 2.45  the money counts up; it flies into the HUD after he has the stick
+--   2.95         scene second L: the stick is his. The pets of the first version land from 2.7 s on, one after the other
+-- However late it begins (a slow server, a long loading frame), it begins that much further in, and a frame that takes too long is made
+-- up for in the next one: it ends at o.Due, only its last 0.3 s are always shown. Fast Cutscenes: half as long. A click ends it at once.
+-- FlightClient's FlyHome plays it when the server has him back in the hub. The pets come once the reveal has cleaned up after itself
+-- (RevealFinished). The very first time (Tour) the evening stays, the pets land with him, and they lead on into OpeningFilm's look round the hub.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 
@@ -23,6 +28,7 @@ local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
+local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
@@ -30,15 +36,13 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local HomecomingFilm = {}
 
 local V = Vector3.new
-local LAND = { Whole = 3.5, Short = 1.5 } -- scene second his feet hit the ground
-local TAIL = { Whole = 2.2, Short = 1.45 }
-local CUT = 1.6 -- from the dive past the lens to close beside him
+local K, L = 1.5, 2.5 -- scene seconds: his feet hit the ground; the end
+local FROM = 0.6 -- the scene second it begins at: the way there lies behind the clouds
+local ROUND, TURN = K + 0.22, K + 0.3 -- the lens goes up behind him; he turns to the pad
 local HOME = 12.5 -- studs the player's own camera stands behind him
 local SPOT = V(0, 0, 13) -- where he comes down, from WorldConfig.ReturnPoint: the pad and its wings stand clear behind him
 local LOWSUN = { ClockTime = 17.2, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(150, 122, 128), Ambient = Color3.fromRGB(100, 84, 96), AtmosphereDensity = 0.2,
 	AtmosphereDecay = Color3.fromRGB(255, 176, 120), ExposureCompensation = -0.12, Haze = 0, Glare = 0, Bloom = 0.2 } -- haze laid one flat colour over the painted sky
--- big clouds in the evening sun beyond the hub, where the painted sky is empty: name, size, place, turn
-local FAR = { { "Tower1", 1.25, V(-420, 40, 650), -33 }, { "Tower2", 1.35, V(40, 40, 790), 3 }, { "Bank", 1.9, V(-150, 15, 430), -19 }, { "Tower1", 1.1, V(470, 25, 640), 36 }, { "Bank", 1.7, V(250, 0, 430), 30 }, { "Bank", 1.7, V(-470, 0, 350), -53 } } -- clear of each other, their fronts to the hub
 local EVENING_CLOUD = Color3.fromRGB(255, 218, 192)
 local WARM = { Tint = Color3.fromRGB(255, 240, 222), Contrast = 0.07, Saturation = 0.08, In = 0.3 }
 local D = math.rad(1)
@@ -128,15 +132,15 @@ local function moneyNumber(cash, seconds, snow)
 	return g
 end
 
--- the number goes into the HUD's own money line. It gets there as the film ends: after that the top of the screen belongs to
--- the cards that waited for the film. wait = it stands at his feet for so long first (the film was skipped)
+-- the number goes into the HUD's own money line, once it could be read. After a skipped film it stands at his feet for that long: the top
+-- of the screen belongs to the cards that waited for the film
 local BANK = 0.45
-local function bank(g, wait)
+local function bank(g, skipped)
 	local l = g:FindFirstChild("Money")
-	if wait then
+	if skipped then
 		l.Position = UDim2.fromScale(0.5, 0.76)
-		task.wait(wait)
 	end
+	task.wait(if skipped then 1.4 else 0.3)
 	local row = nil
 	for _, f in FlightFilm.Get("HUDController").GetCurrencyRows() do
 		row = if f.Name == "Stardust" then f else row
@@ -154,19 +158,14 @@ end
 
 ------------------------------------------------------------------------------------------------ the film
 
-local whole = true -- the next landing home may play whole: the session's first (FilmSpeed.Whole)
 local WAYS = 4
-local last = math.random(WAYS) -- the short version that ran last; after the whole film any but the first, which shares its end
+local last = math.random(WAYS) -- the version that ran last
 local STANDINS = { { SpeciesId = "SkyChick" }, { SpeciesId = "WindBunny" }, { SpeciesId = "GoldenRobin" } } -- for a test (QAHome) without a run
 
--- o: { Pets = { pet data } the run saved, Cash = the run's money, Snow = its Snowflakes or nil, Tour = true: the look round the hub follows }
+-- o: { Pets = { pet data } the run saved, Cash = the run's money, Snow = its Snowflakes or nil, Tour = true: the look round the hub follows,
+--      Due = the os.clock() at which he has the stick (nil in a test: the film at its full length), Far = how far he flew, Best = it is his record }
 function HomecomingFilm.Play(o)
-	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version: 0 = whole, 1 .. = the short ones
-	local first = if cut then cut == 0 else whole and (o.Tour or FilmSpeed.Whole())
-	whole = false
-	if first then
-		last = math.random(WAYS - 1)
-	end
+	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version, 1 to WAYS
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true
 	local char = Players.LocalPlayer.Character
@@ -176,19 +175,14 @@ function HomecomingFilm.Play(o)
 		return nil
 	end
 	local n = 1
-	if not (first or calm) then
-		n = if cut then cut else last % WAYS + 1
+	if not (o.Tour or calm) then
+		n = if cut then math.clamp(cut, 1, WAYS) else last % WAYS + 1
 		if n == 4 and not cut and #(o.Pets or {}) == 0 then
 			n = 1 -- its pets look up at him
 		end
 		last = n
 	end
 	local own = nil -- the way it is told this time (HomeWays), nil = this module's own
-	local K = if first then LAND.Whole else LAND.Short
-	local L = K + (if first then TAIL.Whole else TAIL.Short)
-	local GROUND = if first then K - 0.85 else 0 -- the cut to the grass he comes down in
-	local ROUND = K + (if first then 0.42 else 0.3)
-	local TURN = K + (if first then 1.05 else 0.5) -- he jumps for joy with his face to the lens, and turns as he lands from it
 	local ret = WorldConfig.ReturnPoint
 	local floor = WorldConfig.Hub.TopY
 	local stand = hum.HipHeight + rootPart.Size.Y / 2
@@ -227,10 +221,6 @@ function HomecomingFilm.Play(o)
 
 	-- his way: down the corridor's sky, through the temple gate, over the launch pad
 	local pts = { V(31, 97, -200), V(19, 54, -128), V(9, 32, -92), V(2, 17, -62) }
-	if first then
-		table.insert(pts, 1, V(37, 150, -288))
-		table.insert(pts, 1, V(36, 218, -393))
-	end
 	for i, p in pts do
 		pts[i] = V(p.X * sx, p.Y, p.Z)
 	end
@@ -251,8 +241,7 @@ function HomecomingFilm.Play(o)
 		return fwd:Cross(Vector3.yAxis).Unit * sx
 	end
 
-	-- the pets catch up with him a moment after the start (the after-fall scene has to let go of its own first) and fly in a row at his
-	-- far wing
+	-- the pets come a moment after the start (the reveal has to let go of its own first), the way he came
 	local pets = {} -- { model, i, r = half its width, side = studs beside him in the air, hand = 1 or -1 (the lens' side), spot, born }
 	local jobs = nil -- what is still to be built, one a frame
 	local hidden = { Parts = {}, Fx = {} }
@@ -336,6 +325,35 @@ function HomecomingFilm.Play(o)
 		pvc.MoveRevealPet(p.model, CFrame.lookAt(p.spot, V(home.X, floor, home.Z)))
 		pvc.SetRevealPose(p.model, "hop", 0.5)
 	end
+	local function late(p) -- seconds after him: while he has the stick already the last of them comes down
+		return if o.Tour then 0 else 0.42 + 0.2 * p.i
+	end
+	local function fly(t) -- where they are
+		if own then
+			own.Pets(pets, t, #jobs)
+		end
+		for _, p in if own then {} else pets do
+			if calm then
+				if not p.down and p.model.Parent then
+					land(p)
+				end
+			elseif p.model.Parent then
+				local s = t - late(p)
+				if s < K + 0.14 then
+					local near = if o.Tour then smooth((t - p.born - 0.1) / 0.4) else 1 -- 1 = it has caught up; a little ahead of him then, clear of his wing
+					local cf, fwd = flyer(math.max(0, s - 0.45 * (1 - near)), 1.5 * near)
+					local goal = cf.Position - right(fwd) * p.side + V(0, math.min(0.8 - 0.8 * p.r, 2.4 - p.tall) + math.sin(t * 5 + p.i) * 0.5, 0) - fwd * (1.5 * (p.i - 1))
+					local u = smooth((s - (K - 0.5)) / 0.64)
+					goal = goal:Lerp(p.spot, u)
+					goal = V(goal.X, math.max(goal.Y, floor), goal.Z)
+					pvc.MoveRevealPet(p.model, CFrame.lookAt(goal, goal + V(fwd.X, fwd.Y * (1 - u), fwd.Z)), true)
+					pvc.SetRevealGait(p.model, t * 60, true)
+				elseif not p.down then
+					land(p)
+				end
+			end
+		end
+	end
 	local function stepPets(t, dt)
 		if not cleaned then
 			return
@@ -347,29 +365,7 @@ function HomecomingFilm.Play(o)
 			end
 		end
 		build(t)
-		if own then
-			own.Pets(pets, t, #jobs)
-		end
-		for _, p in if own then {} else pets do
-			if calm then
-				if not p.down and p.model.Parent then
-					land(p)
-				end
-			elseif p.model.Parent then
-				if t < K + 0.14 then
-					local near = smooth((t - p.born - 0.1) / (if first then 0.55 else 0.4)) -- 1 = it has caught up; a little ahead of him then, clear of his wing
-					local cf, fwd = flyer(math.max(0, t - 0.45 * (1 - near)), 1.5 * near)
-					local goal = cf.Position - right(fwd) * p.side + V(0, math.min(0.8 - 0.8 * p.r, 2.4 - p.tall) + math.sin(t * 5 + p.i) * 0.5, 0) - fwd * (1.5 * (p.i - 1))
-					local u = smooth((t - (K - 0.5)) / 0.64)
-					goal = goal:Lerp(p.spot, u)
-					goal = V(goal.X, math.max(goal.Y, floor), goal.Z)
-					pvc.MoveRevealPet(p.model, CFrame.lookAt(goal, goal + V(fwd.X, fwd.Y * (1 - u), fwd.Z)), true)
-					pvc.SetRevealGait(p.model, t * 60, true)
-				elseif not p.down then
-					land(p)
-				end
-			end
-		end
+		fly(t)
 		if #pets > 0 then
 			pvc.StepReveal(dt)
 		end
@@ -395,35 +391,8 @@ function HomecomingFilm.Play(o)
 		return if p then p.Position else home.Position
 	end
 
-	-- the lens hangs ahead of him beside his own way; he comes down on it, sweeps by, whole in the picture, and is off toward the hub
-	local function passEye()
-		local t = film.T
-		local q, fwd = flyer(t, if t < 0.62 then 58 - 104 * t else -6.5 - 34 * (1 - math.exp(-3.06 * (t - 0.62))))
-		return q.Position + right(fwd) * (5 + 11 * smooth(t / 0.5)) + V(0, -7 + 13 * smooth((t - 0.55) / 0.8), 0)
-	end
-	local function passLook()
-		local p = me()
-		return (p + V(0, 0.8, 0)):Lerp(p:Lerp(V(4 * sx, 16, -30), 0.3), smooth((film.T - 0.8) / 0.6))
-	end
-	-- close in front of him, the pet at his far wing: the lens stands so far off that all of it is in the picture
 	local function petR()
 		return if pets[1] then pets[1].r else 2
-	end
-	local function room()
-		local p = pets[1]
-		if not p then
-			return 12.5
-		end
-		return math.max(12.5, 1.5 + p.r + math.max(1.7 * p.tall, 1.45 * (2 + 0.4 * p.r + p.wide / 2)))
-	end
-	local function faceEye()
-		local cf, fwd = flyer(film.T)
-		local x = (film.T - CUT) / (GROUND - CUT)
-		return cf.Position + fwd * (room() - 1.5 * x) + right(fwd) * (4 - 3 * x) + V(0, 0.6, 0)
-	end
-	local function faceLook()
-		local cf, fwd = flyer(film.T)
-		return cf.Position - right(fwd) * (1.2 + 0.6 * petR()) + V(0, 0.5, 0)
 	end
 	-- low in the grass where he comes down; the blow throws the lens back; then up behind him, where the player's own camera stands
 	local tilt = math.rad(12)
@@ -475,25 +444,30 @@ function HomecomingFilm.Play(o)
 		shots = own.Shots
 	else
 		shots = {
-			{ At = GROUND, Cam = groundEye, Look = groundLook, Mm = { 20, 24 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
+			{ At = 0, Cam = groundEye, Look = groundLook, Mm = { 20, 24 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
 			{ At = ROUND, Cam = roundEye, Look = roundLook, Mm = { 24, 17.1 }, Ease = "InOut", Grade = { In = 1 } },
 		}
-		if first then
-			table.insert(shots, 1, { At = 0, Cam = passEye, Look = passLook, Mm = { 24, 26.5 }, Hand = 0.25, Ease = "Linear", Grade = WARM })
-			table.insert(shots, 2, { At = CUT, Cam = faceEye, Look = faceLook, Mm = { 30, 33 }, Hand = 0.35, Roll = { 3 * sx, -3 * sx }, Ease = "Linear" })
-		end
 	end
 
 	local cash = tonumber(o.Cash) or 0
 	local counter = nil
-	local COUNT = if calm then 0.2 else K + (if first then 0.55 else 0.4)
-	local LAST = if calm then 1.6 else L
+	local LAST = if calm then 1.5 else L
 	local cues = {
-		{ At = COUNT, Keep = true, Do = function() -- a skip still shows what the run paid
-			counter = moneyNumber(cash, if first then 0.75 else 0.5, tonumber(o.Snow) or 0)
+		{ At = if calm then 0.2 else K + 0.1, Keep = true, Do = function() -- a skip still shows what the run paid
+			counter = moneyNumber(cash, 0.45, tonumber(o.Snow) or 0)
 			if counter then
-				State.PlaySfx("CoinGain", { Volume = 0.5 })
+				State.PlaySfx("CoinGain")
 				FlightFilm.Emit("HomeCoins", CFrame.new(h(0, 5.5, 0)), nil, 1)
+			end
+			if o.Far then
+				RescueUI.Run("distance", o.Far)
+			end
+		end },
+		{ At = if calm then 0.6 else K + 0.4, Keep = true, Do = function()
+			if o.Far and o.Best then
+				RescueUI.Run("best")
+				State.PlaySfx("BannerSlam", { Volume = 0.5 })
+				State.PlaySfx("Fanfare", { Volume = 0.45 })
 			end
 		end },
 	}
@@ -506,17 +480,6 @@ function HomecomingFilm.Play(o)
 		end
 	elseif not calm then
 		local quake = FlightFilm.Quake(H.Position, { 4.6, 7.4, 10.4 }, 2.3, 1.5, low:Lerp(high, 0.5))
-		cue({ At = 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
-		if first then
-			cue({ At = 0.02, Sfx = "GlideWind", Opts = { For = 2.8, FadeOut = 1 } })
-			cue({ At = 0.36, Sfx = "WhooshBig" })
-			cue({ At = 0.5, Sfx = "WhooshBy" })
-			cue({ At = 1.0, Sfx = "PetJoy", Opts = { Volume = 0.5 } })
-			cue({ At = CUT, Sfx = "WingFlapBig", Opts = { Volume = 0.6 } })
-			cue({ At = GROUND - 0.06, Sfx = "WhooshFast" })
-		else
-			cue({ At = 0.02, Sfx = "WhooshFast" })
-		end
 		cue({ At = K - 0.72, Sfx = "Hush", Opts = { For = 0.66, To = 0.08 } })
 		cue({ At = K - 0.3, Do = function() State.CineWings = "flare" end })
 		cue({ At = K, Shake = { 1.2, 0.35 } })
@@ -529,35 +492,21 @@ function HomecomingFilm.Play(o)
 			State.PlaySfx("HitSub")
 			State.PlaySfx("RockDebris", { Volume = 0.5 })
 		end })
-		cue({ At = K + 0.12, Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him
+		cue({ At = K + 0.12 + late({ i = 1 }), Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him
 		cue({ At = K + 0.35, Do = function() State.CineWings = nil end })
 	end
 	if not calm then
-		cue({ At = K + (if n == 4 then 0.2 else 0.45), Do = function()
+		cue({ At = FROM + 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
+		cue({ At = K + (if n == 4 then 0.2 elseif n == 1 and not o.Tour then 0.78 else 0.45), Do = function()
 			if pets[2] then
 				State.PlaySfx("CrowdPets", { Volume = 0.6 })
 			elseif pets[1] then
 				State.PlaySfx("PetGreet", { Volume = 0.35 })
 			end
 		end })
-		if o.Tour then -- the look round the hub goes on without the number: it leaves by the top
-			cue({ At = L - 0.25, Do = function()
-				local l = counter and counter:FindFirstChild("Money")
-				if l then
-					TweenService:Create(l, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, -0.15) }):Play()
-				end
-			end })
-		else
-			cue({ At = L - 1.1, Do = function() HomecomingFilm.Noon(1.1) end })
+		if not o.Tour then
+			cue({ At = K, Do = function() HomecomingFilm.Noon(L - K) end })
 		end
-	end
-	if not o.Tour then
-		cue({ At = LAST - BANK, Do = function()
-			if counter then
-				task.spawn(bank, counter)
-				counter = nil
-			end
-		end })
 	end
 	FlightFilm.GroundRing("HomeDust", 5, true)
 	FlightFilm.Fx("HomeHit", FXKit.layers(FXKit.recipe.embers(18, 42), FXKit.recipe.twinkles(6),
@@ -565,48 +514,33 @@ function HomecomingFilm.Play(o)
 	FlightFilm.Fx("HomeCoins", FXKit.layers(if FXKit.T.star5 then { n = 16, spec = { tex = FXKit.T.star5, life = NumberRange.new(0.7, 1.1), size = FXKit.seq({ 0.9, 0.8, 0.3 }), alpha = FXKit.fade(0, 0.05, 0.75), color = FXKit.cs(Color3.fromRGB(255, 226, 110)),
 		speed = NumberRange.new(12, 22), drag = 1, spread = Vector2.new(60, 60), accel = V(0, -30, 0), light = 0.3, spin = NumberRange.new(-200, 200) } } else nil, FXKit.recipe.twinkles(8)))
 
-	local far = {}
-	for _, c in if first and not calm then FAR else {} do
-		table.insert(far, FlightFilm.Cloud(c[1], c[2], CFrame.new(c[3]) * CFrame.Angles(0, c[4] * D, 0), EVENING_CLOUD))
+	-- the seconds by the clock from scene second t to the end
+	local SLOW = if calm then nil else { At = K + 0.01, Speed = 0.1, For = 0.09, In = 0.01, Out = 0.1 }
+	local held = if SLOW then (1 - SLOW.Speed) * (SLOW.For + (SLOW.In + SLOW.Out) / 2) else 0
+	local function left(t)
+		return (LAST - t + (if t < K then held else 0)) / FilmSpeed.Rate()
 	end
-	local function noClouds()
-		for _, p in far do
-			p:Destroy()
-		end
-		table.clear(far)
-	end
-
-	local slow = { { At = K + 0.01, Speed = 0.1, For = 0.09, In = 0.01, Out = 0.1 } }
-	if first then
-		table.insert(slow, 1, { At = 0.42, Speed = 0.3, For = 0.5 })
-	end
-	local mix, up = {}, {}
+	local due = nil -- the os.clock() it ends at
+	local mix = {}
 	film = FlightFilm.Play({
-		Name = if first then "Homecoming" else "Homecoming short",
+		Name = "Homecoming",
 		Mode = "Default",
 		Hold = true,
 		NoSigns = true,
 		Alone = true,
 		Busy = "Homecoming",
-		Skip = if calm then nil else L - 0.02,
-		Skipped = o.Now, -- he has tapped the reveal away already: only the end, as soon as his pets are here for it
-		Wait = if o.Now then { At = 0.01, Ready = function() return jobs ~= nil and #jobs == 0 end } else nil,
-		Film = { Pace = if first then 1.2 else 1.1, Least = if first then 1.3 else nil, Length = LAST, Shots = shots, Cues = cues,
-			Slow = if calm then nil else slow },
+		Skip = LAST - 0.02,
+		SkipAfter = 0.15,
+		Film = { Length = LAST, Shots = shots, Cues = cues, Slow = { SLOW } },
 		Step = function(f, dt)
+			local behind = if due then left(f.T) - (due - os.clock()) else 0
+			if behind > 0.02 then
+				f:Step(behind)
+			end
 			local t = f.T
 			local r = FlightFilm.Root()
 			if skyFace() ~= hubFace then
 				paintSky()
-			end
-			for i, p in far do
-				p.CFrame += V(dt * (5 + i % 3), 0, 0)
-			end
-			if t > CUT then
-				noClouds()
-			end
-			if not calm and t < GROUND then
-				FlightFilm.Lamp()
 			end
 			hum.PlatformStand = true
 			if not (calm or own) and t < K and State.CineWings == nil then
@@ -639,26 +573,27 @@ function HomecomingFilm.Play(o)
 			else
 				local down = BodyPose.Mix(BodyPose.Get("landReach", rig), BodyPose.Get("heroLand", rig), out(x / 0.08), mix)
 				BodyPose.Apply(rig, down, 1)
-				if first and f.T > ROUND then -- up off his knee: he jumps for joy, or opens his arms to them
-					up.RootMove = BodyPose.React("jumpForJoy", f.T - ROUND, BodyPose.Get("heroLand", rig), mix)
-					BodyPose.Apply(rig, mix, 1, up)
-				else
-					BodyPose.Apply(rig, BodyPose.Get("openArms", rig), smooth((x - 0.42) / 0.25))
-				end
-				BodyPose.Apply(rig, BodyPose.Get("stand", rig), smooth((f.T - L + 0.75) / 0.5))
+				BodyPose.Apply(rig, BodyPose.Get("openArms", rig), smooth((x - 0.28) / 0.2)) -- up off his knee
+				BodyPose.Apply(rig, BodyPose.Get("stand", rig), smooth((x - 0.62) / 0.3))
 				BodyPose.Ground(rig)
 			end
 		end,
 		Done = function(why)
 			link:Disconnect()
 			State.CineWings = nil
-			if own then
-				own.Done(pets)
-			end
-			noClouds()
 			CloudCover.Look()
-			if counter and why == "End" and (film.Skipped or not o.Tour) then
-				task.spawn(bank, counter, if film.Skipped then 1.4 else nil)
+			local tours = o.Tour and why == "End" and not film.Skipped
+			if why ~= "End" then
+				RescueUI.HideRun()
+			elseif o.Far then
+				task.delay(if o.Best then 1.3 else 0.7, RescueUI.HideRun)
+			end
+			if counter and tours then -- the look round the hub goes on without the number: it leaves by the top
+				local g = counter
+				TweenService:Create(g:FindFirstChild("Money"), TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In, 0, false, 0.3), { Position = UDim2.fromScale(0.5, -0.15) }):Play()
+				task.delay(0.65, g.Destroy, g)
+			elseif counter and why == "End" then
+				task.spawn(bank, counter, film.Skipped)
 			elseif counter then
 				counter:Destroy()
 			end
@@ -668,19 +603,50 @@ function HomecomingFilm.Play(o)
 				hum.PlatformStand = false
 				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 			end
-			local tour = if o.Tour and why == "End" and not film.Skipped then FlightFilm.Run("OpeningFilm", { Tour = true, Pets = pets, Hidden = hidden }) else nil
-			if tour then
-				return
+			local function grounded(now) -- all of them beside him; now = those still in the air are put there
+				local all = true
+				for _, p in pets do
+					if not p.down and p.model.Parent then
+						all = false
+						if now then
+							land(p)
+						end
+					end
+				end
+				return all
+			end
+			if tours then
+				grounded(true)
+				if FlightFilm.Run("OpeningFilm", { Tour = true, Pets = pets, Hidden = hidden }) then
+					return
+				end
 			end
 			HomecomingFilm.Noon(if why == "End" then 0.2 else 0.5)
 			if why == "End" then
-				for _, p in pets do -- a skipped film ends as the whole one does: all of them beside him
-					if not p.down and p.model.Parent then
-						land(p)
+				local t, flying = L, nil -- he has the stick, and those still in the air come down behind him (the pet controller steps them now)
+				local function over()
+					if own then
+						own.Done(pets)
 					end
+					grounded(true)
+					sendHome()
 				end
-				sendHome()
+				if film.Skipped or calm or grounded() then
+					over()
+				else
+					flying = RunService.Heartbeat:Connect(function(dt)
+						t += dt * FilmSpeed.Rate()
+						fly(t)
+						if t > L + 1.2 or grounded() then
+							flying:Disconnect()
+							over()
+						end
+					end)
+				end
 			else
+				if own then
+					own.Done(pets)
+				end
 				for _, p in pets do
 					if p.model.Parent then
 						pvc.RemoveRevealPet(p.model)
@@ -694,9 +660,12 @@ function HomecomingFilm.Play(o)
 		if own then
 			own.Done(pets)
 		end
-		noClouds()
 		link:Disconnect()
 		HomecomingFilm.Noon(0)
+	else
+		local have = if o.Due then (o.Due - os.clock()) * FilmSpeed.Rate() else math.huge
+		film:Jump(math.clamp(if calm or have > L - K + held then LAST + held - have else math.max(K + 0.02, L - have), if calm then 0 else FROM, LAST - 0.3))
+		due = o.Due and math.max(o.Due, os.clock() + left(film.T))
 	end
 	return film
 end

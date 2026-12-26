@@ -7,6 +7,7 @@ local Players, RS = game:GetService("Players"), game:GetService("ReplicatedStora
 local Http = game:GetService("HttpService")
 local p = Players.LocalPlayer
 local R = RS:WaitForChild("Remotes")
+local Ship = require(RS.Config.AirshipConfig)
 local Pets, Wings, Shop, Workshop, Zones, Events = require(RS.Config.PetsConfig), require(RS.Config.WingsConfig), require(RS.Config.ShopConfig),
 	require(RS.Config.WorkshopConfig), require(RS.Config.ZonesConfig), require(RS.Config.EventsConfig)
 if RS:FindFirstChild("ProgressBook") then
@@ -74,19 +75,27 @@ R.ProfileSnapshot.OnClientEvent:Connect(function(s)
 end)
 local FREE = { ClaimDaily = "daily reward", ClaimChest = "chest", ClaimPlaytime = "playtime gift", ClaimIndexReward = "index reward", ClaimRestedBonus = "welcome back", FrostBuy = "Frostfall shop" }
 R.HubActionResult.OnClientEvent:Connect(function(action, ok, info)
+	if ok and action == "AirshipOpen" then -- (the airship's notes as econ_sim writes them)
+		local money = 0
+		for _, g in info.Got do
+			money += g.Money
+		end
+		from, fromAt = "airship crates", os.clock()
+		note("free", "airship crates", { money = money, n = #info.Got })
+	elseif ok and action == "AirshipUpgrade" then
+		note("ship", "airship " .. info.Key, { cost = Ship.Upgrades[info.Key].Cost[info.Level], n = info.Level })
+	end
 	if not FREE[action] or not ok then
 		return
 	end
 	from, fromAt = FREE[action], os.clock()
 	info = if type(info) == "table" then info else {}
-	if action == "ClaimPlaytime" then
-		for _, g in info.Opened or {} do
-			local def = Events.Playtime[g.Index]
-			note("free", `playtime gift {g.Index} ({def.At} min)`, { money = g.Stardust, minutes = g.Minutes,
-				what = if g.Kind == "Pet" then def.Rarity .. " pet" elseif g.Minutes then "2x " .. (if g.Kind == "Potion" then "Luck" elseif g.Kind == "Train" then "Training" else "Money") else nil })
-		end
-	else
-		note("free", FREE[action] .. (if info.Day then " " .. info.Day elseif info.Chest then " " .. info.Chest elseif info.ZoneId then ", section " .. info.ZoneId elseif info.Id and action == "FrostBuy" then ": " .. tostring(info.Id) else ""), { money = info.Stardust, power = info.Power })
+	for _, g in info.Opened or {} do
+		note("free", if g.Index then `playtime gift {g.Index} ({Events.Playtime[g.Index].At} min)` else FREE[action] .. " " .. tostring(info.Day or info.Chest), { money = g.Stardust, minutes = g.Minutes,
+			what = if g.Kind == "Pet" then (if g.Pet then g.Pet.Rarity else "no") .. " pet" elseif g.Minutes then "2x " .. (if g.Kind == "Potion" then "Luck" elseif g.Kind == "Train" then "Training" else "Money") else nil })
+	end
+	if action ~= "ClaimPlaytime" and action ~= "ClaimChest" then
+		note("free", FREE[action] .. (if info.Day then " " .. info.Day elseif info.ZoneId then ", section " .. info.ZoneId elseif info.Id and action == "FrostBuy" then ": " .. tostring(info.Id) else ""), { money = info.Stardust, power = info.Power })
 	end
 end)
 local major, surge = nil, nil

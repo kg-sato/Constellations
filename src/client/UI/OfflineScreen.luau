@@ -403,6 +403,7 @@ function OfflineScreen.Build(body, _args, api)
 		twice, twiceHolder = Kit.button(body, { Name = "Double", Text = "2x " .. utf8.char(0xE002) .. " " .. UITheme.fmt(double.PriceRobux), Kind = "Orange", TSR = true, Corner = 0.3, Rect = { 0.695, by, 0.36, btnH }, OnActivated = function()
 			Kit.HubAction("PromptPurchase", { Kind = "Product", Key = double.Key })
 		end })
+		Kit.signs(twice, 0.36 * W, btnH * H, 0.6 * btnH * H, "pat_cash", 0.3)
 	end
 
 	local function refresh()

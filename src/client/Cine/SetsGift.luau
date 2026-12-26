@@ -8,18 +8,21 @@
 -- lies at the bottom of the pile with only his head and one arm out, and the lens on the grass before his face. How hard he pulled
 -- (w.power, 0 to 1) is in the picture only: more light and coins, a higher leap. No cloud is in its way: it and its chutes keep over
 -- 110 studs from the nearest.
--- Data: { Skin = "Gift" | "Grand", Pets, Tiles }: the three rarest pets are on the set, the rarest comes last. They stay shapes of
--- light, and their rarity is the word: who they are is told by the reveal that follows (Cinematics). Tiles = what else was in the box.
+-- Data: { Skin = "Gift" | "Grand", Pets, Tiles }: the three rarest pets are on the set, the rarest comes last. They are shapes of light
+-- until their card says who they are, and that is the end (`who`; owner, 2026-12-26: "The present reveal shouldnt haew a seperate rarity
+-- reveal"). Only day 7's stay that way, as their reveal follows (Cinematics). Tiles = what else was in the box.
 -- A later gift plays a short film: by turns this story without its beginning, and the two of Cine/GiftWays, on the same set.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState"))
 local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
+local PetCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetCard"))
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
@@ -45,6 +48,14 @@ local OVER = { V(0, 0, 1), V(1, 0, 0), V(0, 0, -1), V(-1, 0, 0) }
 local TURF = { Color3.fromRGB(96, 200, 84), Color3.fromRGB(62, 150, 70), Color3.fromRGB(150, 104, 70), Color3.fromRGB(255, 180, 220) }
 local DUST, PETAL = Color3.fromRGB(240, 246, 236), Color3.fromRGB(255, 186, 222)
 local COIN = FXKit.tex("rew_coin")
+local function cash(d) -- coins fly only out of a present with money in it
+	for _, t in d.Tiles or {} do
+		if t.Count then
+			return true
+		end
+	end
+	return false
+end
 local TUMBLE, HOME = 0.75, 1.3 -- so long after the burst he is on his feet again, and back at his place
 local PULL = 3.2 -- the longest he pulls, in real seconds
 local HAUL = V(-1, 0, 64) -- where he stands while he pulls: farther off than before and after, so that the picture has the whole gift and its lid
@@ -457,6 +468,92 @@ local function veil(st, p, dark)
 	end
 end
 
+-- The card of a pet, right of the pile over the other rewards: it flies in from the right, the one before it leaves over the upper
+-- edge, and its odds count up (still = at once)
+local AT, HIGH, WIDE = Vector2.new(0.785, 0.25), 0.28, 0.37 -- its middle, its height and the most of the picture's width it takes
+local EACH, COUNT = 1.05, 1.1 -- seconds from one card to the next, and the last one's count
+local function leave(w, by)
+	local c = w.card
+	w.card = nil
+	if c then
+		TweenService:Create(c.Card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = c.Card.Position + by }):Play()
+		task.delay(0.27, c.Destroy)
+	end
+end
+local function card(w, pet, seconds, still)
+	local gui = Players.LocalPlayer.PlayerGui:FindFirstChild("CineUI")
+	if not gui then
+		return
+	end
+	leave(w, UDim2.fromScale(0, -0.45))
+	local p = table.clone(pet)
+	p.OneIn = 1 -- the card works the shown odds out itself (LuckMath.ShownOneIn); a granted pet has none
+	local c, a = PetCard.Small(gui, p), gui.AbsoluteSize
+	w.card = c
+	local to = UDim2.fromScale(AT.X, AT.Y)
+	c.Card.Size = UDim2.fromScale(math.min(1.8 * HIGH * a.Y / math.max(a.X, 1), WIDE), HIGH)
+	c.Card.Position = if still or w.Calm then to else to + UDim2.fromScale(0.42, 0)
+	c.Card.Visible = true
+	if c.Card.Position ~= to then
+		TweenService:Create(c.Card, TweenInfo.new(0.34, Enum.EasingStyle.Back), { Position = to }):Play()
+	end
+	if c.Odds and still then
+		c.Odds.Show(c.OneIn)
+	elseif c.Odds then
+		local heard = 0
+		c.Odds.Count(c.OneIn, seconds / FilmSpeed.Rate(), function(i, all)
+			if w.card ~= c then
+				return
+			elseif i >= all then
+				w.Sfx("HitBoom", { Volume = 0.3 })
+				w.Shake(0.5, 0.25)
+			elseif os.clock() - heard > 0.05 then
+				heard = os.clock()
+				w.Sfx("TimingTick", { Volume = 0.16 + 0.14 * i / all, Pitch = 0.95 + 0.75 * i / all })
+			end
+		end)
+	end
+end
+
+-- The word of the film, from second `at` on. all = every pet of the box, the rarest last: one after the other loses its light and gets
+-- its card; a skip shows the last one's. Returns the second by which it is read
+local function who(w, cue, at, all)
+	local st, best = w.St, all[#all]
+	if not best then
+		return at
+	elseif st.reveals then
+		cue(at, { Sfx = "RevealPop", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.2 }, Do = function()
+			local rar = PetsConfig.Rarities[best.Rarity or ""]
+			st.cine.Title({ Line1 = string.upper(best.Rarity or "") .. (if rar and rar.Tier >= 5 then "!" else ""), Paint = Sets.RarityColor(best.Rarity), At = UDim2.fromScale(0.785, 0.16), Size = UDim2.fromScale(0.34, 0.36) })
+		end })
+		return at
+	end
+	for i, pet in all do
+		local t, last = at + EACH * (i - 1), i == #all
+		cue(t, { Keep = true, Do = function(film)
+			local still = film.T - t > 0.25 -- a skip jumped over it
+			for _, p in w.pets do
+				if p.src == pet and p.m then
+					st.pvc.SetRevealSilhouette(p.m, false)
+					if not still then
+						w.FX.Burst("GiftWho", function()
+							return FXKit.layers(Sets.Core(14), R.embers(20, 30), R.twinkles(14))
+						end, (p.m:GetBoundingBox()).Position, p.color, if last then 1 else 0.6)
+					end
+				end
+			end
+			if still and not last then
+				return
+			elseif not still then
+				w.Sfx("RevealPop", { Volume = 0.6 })
+				w.Shake(0.4, 0.2)
+			end
+			card(w, pet, if last then COUNT else 0.7, still)
+		end })
+	end
+	return at + EACH * (#all - 1) + COUNT + 0.35
+end
+
 local function boom(size)
 	return function()
 		return FXKit.layers(Sets.Core(size), R.embers(24, size), R.twinkles(12))
@@ -509,8 +606,7 @@ function Gift.Film(w)
 	local pets = table.move(all, math.max(#all - 2, 1), #all, 1, {})
 	local best = pets[#pets]
 	local rare = Sets.RarityColor(best and best.Rarity)
-	local bestTier = (PetsConfig.Rarities[best and best.Rarity or ""] or { Tier = 1 }).Tier
-	w.rare, w.skin = rare, skin
+	w.rare, w.skin, w.cash = rare, skin, cash(d)
 	Sets.Paint(S.wrap, skin[1])
 	Sets.Paint(S.rib, skin[2])
 	Sets.Paint(S.star, skin[2]:Lerp(WHITE, 0.2))
@@ -652,7 +748,7 @@ function Gift.Film(w)
 		FX.Burst("GiftOpen", function()
 			return FXKit.layers(Sets.Core(70), R.embers(40, 90), R.confetti(40, skin[1], skin[2], 90), R.twinkles(24), Sets.Flutter(TX.petal, 26, 2.4, 90, PETAL))
 		end, p, rare, 1 + 0.35 * k)
-		if COIN then
+		if COIN and w.cash then
 			FX.Burst("GiftCoins", function()
 				return FXKit.layers({ n = 28, spec = { tex = COIN, light = 0, influence = 0, color = ColorSequence.new(WHITE), life = NumberRange.new(1.2, 2), size = FXKit.seq({ 2.4 }, 0.8), alpha = FXKit.fade(0, 0.03, 0.85),
 					speed = NumberRange.new(40, 120), drag = 1.4, accel = V(0, -55, 0), spin = NumberRange.new(-300, 300) } })
@@ -712,12 +808,7 @@ function Gift.Film(w)
 	sound(sits + 0.02, if set == "Blackout" then "RevealSecret" elseif set == "DarkOrbit" then "RevealMythic" elseif set == "GoldBeam" then "RevealLegendary" else "PetJoy", { Volume = 0.8 })
 	-- the right of the picture is theirs: the word, then the other rewards one by one
 	local won, step = d.Tiles or {}, if w.Short then 0.22 else 0.3
-	local named = math.max(K.named, K.won + step * (math.min(#won, 4) - 1) + (if w.Short then 1.1 else 1.4)) -- all of it is read: they cheer
-	if best then
-		cue(K.word, { Sfx = "RevealPop", Opts = { Volume = 0.6 }, Shake = { 0.4, 0.2 }, Do = function()
-			st.cine.Title({ Line1 = string.upper(best.Rarity or "") .. (if bestTier >= 5 then "!" else ""), Paint = rare, At = UDim2.fromScale(0.785, 0.16), Size = UDim2.fromScale(0.34, 0.36) })
-		end })
-	end
+	local named = math.max(K.named, who(w, cue, K.word, all), K.won + step * (math.min(#won, 4) - 1) + (if w.Short then 1.1 else 1.4)) -- all of it is read: they cheer
 	if #won > 0 then
 		cue(K.won, { Keep = true, Do = function()
 			st.cine.Won(won, step)
@@ -837,7 +928,7 @@ function Gift.Film(w)
 	end
 	local length = K.Length + named - K.named
 	return {
-		Length = length, Settle = length - (if #won > 0 then 1.9 else 0.6), Track = track, Shots = shots, Cues = cues, -- a skip leaves the time to read the tiles
+		Length = length, Settle = length - 1.9, Track = track, Shots = shots, Cues = cues, -- a skip leaves the time to read the card and the tiles
 		Slow = { { At = K.burst + 0.1, Speed = 0.2, For = if w.Short then 0.45 else 1.0, In = 0.06, Out = 0.12 },
 			{ At = K.cut + 0.01, Speed = 0.35, For = 0.25, In = 0.05, Out = 0.06 } }, -- he runs at the lens and they hang over him: time to see it before they land
 		Look = { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
@@ -1059,6 +1150,7 @@ function Gift.Late(w, film)
 end
 
 function Gift.Clean(w)
+	leave(w, UDim2.fromScale(0.42, 0))
 	if w.Way then
 		return w.Way.Clean(w)
 	end
@@ -1073,6 +1165,6 @@ function Gift.Clean(w)
 	table.clear(w.pets)
 end
 
-Gift.Kit = { own = own, veil = veil, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN } -- what GiftWays plays with
+Gift.Kit = { own = own, veil = veil, who = who, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with
 
 return Gift

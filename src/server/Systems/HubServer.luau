@@ -992,7 +992,7 @@ actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
 	if not def or type(on) ~= "boolean" then
 		return fail("Bad request")
 	end
-	if def.Tier > PetsConfig.MaxAutoDeleteTier() then -- Day 17: up to Divine; each section still keeps its rare rung and up
+	if def.Tier > PetsConfig.MaxAutoDeleteTier() then -- each section still keeps its two rarest
 		return fail("These pets are never auto-deleted")
 	end
 	data.AutoDeleteRarities[rarity] = if on then true else nil
@@ -1000,7 +1000,7 @@ actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
 	return true, { Rarity = rarity, On = on }
 end
 
--- the pen part of a chest or daily gift. The pen rate is computed now (the PenPerSec attribute is up to 1 s old and nil
+-- the money of a daily or playtime gift. The pen rate is computed now (the PenPerSec attribute is up to 1 s old and nil
 -- before the first tick) and without the x2 Stardust pass, which the claim applies once to the whole gift.
 local function gift(player: Player, data: any, def: any, last: number): number
 	local pen = 0
@@ -1011,6 +1011,40 @@ local function gift(player: Player, data: any, def: any, last: number): number
 		end
 	end
 	return EventsConfig.Gift(def, data.BestZone, pen / stardustMult(player))
+end
+
+-- Opens the gifts of a playtime gift, a chest or a day (EventsConfig: what a gift can hold). last = as for `gift`; source names
+-- the money in the economy events. Returns what each one gave: { Kind, Minutes | Stardust | Pet }.
+local function openGifts(player: Player, data: any, defs: { any }, last: number, source: string): { Info }
+	local opened, keys = {}, {}
+	for _, def in defs do
+		local got: Info = { Kind = def.Kind }
+		-- Day 25: a 2x Money gift to an owner of the 2x Money pass (HasPass without a running boost) pays money
+		local field = if def.Kind == "Potion" then "PotionLuckExpiresUnix" elseif def.Kind == "Train" then "TrainBoostExpiresUnix"
+			elseif def.Kind == "Money" and not (hasPass(player, ShopConfig.MoneyBoost.Pass) and data.MoneyBoostExpiresUnix <= os.time()) then "MoneyBoostExpiresUnix"
+			else nil
+		if field then -- a timed boost: pushed Minutes on, as a second bought one is
+			data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
+			got.Minutes = def.Minutes
+			table.insert(keys, field)
+		elseif def.Kind == "Pet" then
+			local gacha = ctx.Get("PetGachaServer")
+			local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), def.Size, def.Mut, true) -- true: also into a full bag
+			got.Pet = if ok then pet else nil
+			if not ok then
+				warn("[HubServer] gift pet failed: " .. tostring(pet))
+			end
+		else -- Stardust, or Money to a pass owner
+			got.Kind = "Stardust"
+			got.Stardust = math.floor(gift(player, data, def, last) * stardustMult(player))
+			pm.AddStardust(player, got.Stardust, "TimedReward", source)
+		end
+		table.insert(opened, got)
+	end
+	if #keys > 0 then
+		commit(player, data, keys)
+	end
+	return opened
 end
 
 -- 7-day streak: CooldownHours between claims, back to day 1 after GraceHours, wraps after day 7. Luck starts at CLAIM.
@@ -1031,18 +1065,9 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	data.DailyLuckExpiresUnix = now + r.LuckMinutes * 60
 	local amount = math.floor(gift(player, data, r, last) * stardustMult(player))
 	pm.AddStardust(player, amount, "TimedReward", "Daily" .. day)
-	local pet = nil
-	local gacha = ctx.Get("PetGachaServer")
-	if r.PetSpeciesId and gacha and type(gacha.GrantPet) == "function" then
-		local ok, res = pcall(gacha.GrantPet, player, r.PetSpeciesId, nil, nil, true)
-		if ok then
-			pet = res
-		else
-			warn("[HubServer] daily pet grant failed: " .. tostring(res))
-		end
-	end
 	commit(player, data, { "DailyStreak", "LastDailyClaimUnix", "DailyLuckExpiresUnix", "DailyLuckAdd" })
-	return true, { Day = day, Stardust = amount, LuckAdd = r.LuckAdd, LuckMinutes = r.LuckMinutes, Pet = pet, NextUnix = now + cooldown }
+	local opened = openGifts(player, data, r.Gifts, last, "Daily" .. day)
+	return true, { Day = day, Stardust = amount, LuckAdd = r.LuckAdd, LuckMinutes = r.LuckMinutes, Opened = opened, NextUnix = now + cooldown }
 end
 
 actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
@@ -1061,11 +1086,9 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 		return fail("Land first, then claim")
 	end
 	data.IslandChestClaims[key] = now
-	local amount = math.floor(gift(player, data, def, last) * stardustMult(player))
-	pm.AddStardust(player, amount, "TimedReward", "Chest" .. key)
-	addPotion(data, def.PotionMinutes)
-	commit(player, data, { "IslandChestClaims", "PotionLuckExpiresUnix" })
-	return true, { Chest = key, Stardust = amount, PotionMinutes = def.PotionMinutes, NextUnix = now + def.CooldownSeconds }
+	commit(player, data, { "IslandChestClaims" })
+	local opened = openGifts(player, data, EventsConfig.ChestGifts(key, last), last, "Chest" .. key)
+	return true, { Chest = key, Opened = opened, NextUnix = now + def.CooldownSeconds }
 end
 
 -- 2026-12-23: ClaimRestedBonus lives in OfflineServer (money, training and the Sky Tree for the time away)
@@ -1115,31 +1138,12 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 		return fail("Bad request")
 	end
 	local played = workspace:GetServerTimeNow() - st.giftStart + studioSessionOffset()
-	local opened, keys = {}, {}
+	local opened = {}
 	for i, def in list do
 		if (only == nil or only == i) and not st.gifts[i] and played >= def.At * 60 then
 			st.gifts[i] = true -- marked before anything that could yield
-			local got: Info = { Index = i, Kind = def.Kind }
-			-- Day 25: a 2x Money gift to an owner of the 2x Money pass (HasPass without a running boost) pays money
-			local field = if def.Kind == "Potion" then "PotionLuckExpiresUnix" elseif def.Kind == "Train" then "TrainBoostExpiresUnix"
-				elseif def.Kind == "Money" and not (hasPass(player, ShopConfig.MoneyBoost.Pass) and data.MoneyBoostExpiresUnix <= os.time()) then "MoneyBoostExpiresUnix"
-				else nil
-			if field then -- a timed boost: pushed Minutes on, as a second bought one is
-				data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
-				got.Minutes = def.Minutes
-				table.insert(keys, field)
-			elseif def.Kind == "Pet" then
-				local gacha = ctx.Get("PetGachaServer")
-				local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), nil, nil, true)
-				got.Pet = if ok then pet else nil
-				if not ok then
-					warn("[HubServer] playtime pet failed: " .. tostring(pet))
-				end
-			else -- Stardust, or Money to a pass owner
-				got.Kind = "Stardust"
-				got.Stardust = math.floor(gift(player, data, def, 1) * stardustMult(player))
-				pm.AddStardust(player, got.Stardust, "TimedReward", "Playtime" .. i)
-			end
+			local got = openGifts(player, data, { def }, 1, "Playtime" .. i)[1]
+			got.Index = i
 			table.insert(opened, got)
 		end
 	end
@@ -1152,12 +1156,6 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	end
 	table.sort(claimed)
 	player:SetAttribute("GiftsClaimed", table.concat(claimed, ","))
-	if #keys > 0 then
-		commit(player, data, keys)
-		if table.find(keys, "PotionLuckExpiresUnix") then
-			pm.SyncAttributes(player) -- luck with the potion
-		end
-	end
 	return true, { Opened = opened }
 end
 

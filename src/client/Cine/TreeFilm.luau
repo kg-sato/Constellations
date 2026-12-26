@@ -429,7 +429,7 @@ end
 
 ------------------------------------------------------------------------------------------------ playing one
 
-local WINDOW = { "tree_sky", "ui_cloud_bank", "tree_bark", "tree_trunk", "tree_leaves", "tree_parts", "tree_nodes" } -- the pictures of the window the film ends in
+local WINDOW = { "tree_sky", "ui_cloud_bank", "tree_trunk", "tree_leaves", "tree_wide_1", "tree_wide_2", "tree_tall_1", "tree_tall_2", "tree_tall_3", "tree_parts", "tree_nodes" } -- the pictures of the window the film ends in
 -- loads what the film shows before it is needed (the window calls it as it opens)
 local loaded = false
 function TreeFilm.Load()

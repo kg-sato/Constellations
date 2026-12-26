@@ -1,5 +1,5 @@
 """Play captures and checks of the Sky Tree (the upgrade hut beside the Wing Shop, src/client/UI/SkyTreeScreen.luau):
-a skill tree that stands in the window as a tree: every level bought grows leaves on its bough. Starts and stops Play itself
+a skill tree that stands in the window as a tree: every level bought fills the leaves round it. Starts and stops Play itself
 (refuses if Studio is already playing or qa/.play_lock is held, and holds the lock while it plays; --wait polls every 20 s
 until both are free). Play starts on a known save (ServerStorage TestOldSave): past the intro, with money. Parts, all of
 them or the named:
@@ -10,7 +10,6 @@ them or the named:
          inside the view); 300 frames of pan and zoom (fps); the tree of a player with no money, and how wide the money pill
          stands round "$5", "$1.23K" and "$954M"
   open   16:9: the window opened six times: its longest frame, the time in frames over 25 ms and when those came (s after the call)
-  big    16:9: the made-up test tree of 100 levels (QASkyTreeTest) fitted whole
   clicks 16:9, Studio's own mouse, films off: how many BuyLevel reach the server and how many levels the tree shows after one
          click, two, ten in a row, two slow ones, on levels, prices, medallions and BUY, a drag, the wheel, with no money and
          on a maxed upgrade; how long the tree takes to answer a click and to show the level
@@ -78,7 +77,7 @@ CANVAS = ROOT / "qa" / "canvas" / "13-upgrade-hut"
 FFMPEG = shutil.which("ffmpeg") or str(pathlib.Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe")
 LP = "local p = game:GetService('Players').LocalPlayer "
 ERR = re.compile(r"error|Stack Begin|attempt to|infinite yield", re.I)
-PARTS = ("pc", "open", "big", "clicks", "taps", "looks", "buy", "phone", "calm")
+PARTS = ("pc", "open", "clicks", "taps", "looks", "buy", "phone", "calm")
 # the save Play starts on (ProfileManager's Studio seam)
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 20_100, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6, "Levels": {"Training": 1}}
@@ -166,11 +165,11 @@ if canvas then
 		table.insert(out, k .. ' ' .. (if b and b.Visible and l then l.Text else '-') .. ' n' .. nodes .. ' (' .. table.concat(list, ', ') .. ')')
 	end
 	table.insert(out, 'nodes ' .. all .. ', in view ' .. seen)
-	local leaves, gold = 0, 0
+	local leaves, wide = 0, 0
 	for _, f in canvas.Wood:GetChildren() do
-		if string.find(f.Name, 'Leaves') then leaves += 1 elseif string.find(f.Name, 'Beam') and f.ImageColor3.G > 0.7 then gold += 1 end
+		if f.Visible and string.find(f.Name, 'Leaves') then leaves += 1 wide += f.AbsoluteSize.X end
 	end
-	table.insert(out, 'heart ' .. canvas.Hub.Total.Text .. ', ' .. leaves .. ' heaps of leaves, ' .. gold .. ' beams gold')
+	table.insert(out, 'heart ' .. canvas.Hub.Total.Text .. ', ' .. leaves .. ' heaps of leaves, ' .. math.floor(wide / math.max(leaves, 1)) .. ' px wide on average')
 	table.insert(out, 'layout ' .. tostring(tree:GetAttribute('Layout')))
 	table.insert(out, string.format('view %s, panel drawn %dx%d px', tostring(tree:GetAttribute('View')), math.floor(s.X), math.floor(s.Y)))
 	for _, n in { 'LadderName', 'Level', 'Change', 'Buy' } do
@@ -385,10 +384,10 @@ local node = tree.Canvas:FindFirstChild('%s')
 local t = {}
 for _, n in { 'TipName', 'TipCost', 'TipValue' } do local l = tip and tip:FindFirstChild(n) if l then table.insert(t, l.Text) end end
 local lit = 0
-for _, f in tree.Canvas.Wood:GetChildren() do
-	if string.find(f.Name, 'Beam') and f.ImageColor3.G > 0.7 then lit += 1 end
+for _, f in tree.Canvas.Boughs:GetChildren() do
+	if f.Name == 'Path' and f.Visible then lit += 1 end
 end
-return string.format('HOVER tip %%s [%%s] | lifted %%s | %%d beams of the bough gold', tostring(tip and tip.Visible), table.concat(t, ' / '),
+return string.format('HOVER tip %%s [%%s] | lifted %%s | %%d gold lights along the bough', tostring(tip and tip.Visible), table.concat(t, ' / '),
 	tostring(node and node.Body.Position.Y.Scale < 0.5), lit)"""
 # v4: the view, sampled every frame for a few seconds in the client (a drag's fling and rubber band, read afterwards)
 RECORD = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
@@ -894,19 +893,6 @@ def clicks(rep, dev="pc"):
     attr("AutoTest", "")
 
 
-def big(rep):
-    attr("QASkyTreeTest", "big")
-    tree_open("hd_1080", 4.5)  # its opening wakes 100 levels
-    attr("QASkyTreeFocus", "all")
-    time.sleep(0.9)
-    shot("big_tree_pc")
-    say(rep, "big tree pc", tree_attr("Layout") + " | " + last(FITALL))
-    checks(rep, "pc_big_tree")
-    bench(rep, "bench big")
-    attr("QASkyTreeFocus", "")
-    attr("QASkyTreeTest", "")
-
-
 def phone(rep):
     tree_open("samsung_galaxy_s25_ultra", 3.8)
     shot("tree_phone")
@@ -961,7 +947,7 @@ def calm(rep):
     last(REDUCED % "false")
 
 
-RUN = {"pc": pc, "open": opening, "big": big, "clicks": clicks, "taps": lambda r: clicks(r, "phone"), "looks": looks, "buy": buy, "phone": phone, "calm": calm}
+RUN = {"pc": pc, "open": opening, "clicks": clicks, "taps": lambda r: clicks(r, "phone"), "looks": looks, "buy": buy, "phone": phone, "calm": calm}
 
 
 def captures(rep, parts):
@@ -982,7 +968,7 @@ def main(want, wait):
     take_lock(wait)
     OUT.mkdir(parents=True, exist_ok=True)
     rep = json.loads(REPORT.read_text(encoding="utf-8")) if REPORT.exists() and set(want) != set(PARTS) else {}  # a part keeps the others' lines
-    sessions = ((SAVE, ("open", "pc", "big", "clicks", "taps"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "calm"), "errors looks"))
+    sessions = ((SAVE, ("open", "pc", "clicks", "taps"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "calm"), "errors looks"))
     broke = []
     try:
         for save, parts, label in sessions:

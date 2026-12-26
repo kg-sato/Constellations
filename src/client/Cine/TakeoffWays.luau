@@ -187,7 +187,6 @@ TakeoffWays[2] = function(c)
 	sfx(cues, K, "WingSlam")
 	table.insert(cues, { At = K, Shake = { 1.6, 0.4 } })
 	sfx(cues, K + MEET - 0.06, "WhooshBy")
-	sfx(cues, K + MEET, "WhipPan", { Volume = 0.8 })
 
 	return {
 		Trail = torso(),

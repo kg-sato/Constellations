@@ -64,7 +64,7 @@ model.WorldPivot = CFrame.new()
 model:SetAttribute("Tris", tris)
 model:SetAttribute("AssetId", "__AID__")
 if "__PACK__" == "Props" then model:SetAttribute("HubProp", true) end
-for k, v in info.attributes or {} do model:SetAttribute(k, if type(v) == "table" then Vector2.new(v[1], v[2]) else v) end
+for k, v in info.attributes or {} do model:SetAttribute(k, if type(v) ~= "table" then v elseif v[3] then Vector3.new(v[1], v[2], v[3]) else Vector2.new(v[1], v[2])) end
 local old = folder:FindFirstChild("__ID__")
 if old then old:Destroy() end
 model.Parent = folder

@@ -580,19 +580,39 @@
   "use": "Sky Tree: the tiles, the small levels' tokens and the tail of a price's bubble (tools/art/tree_nodes.py, CELLS lists the cells)."
  },
  {
-  "file": "tree_bark.png",
-  "name": "tree_bark",
-  "use": "Sky Tree v11: the beams its boughs and twigs are laid of, three shapes at six headings, pale: the game tints them (tools/art/tree_wood.py)."
+  "file": "tree_wide_1.png",
+  "name": "tree_wide_1",
+  "use": "Sky Tree v12: the boughs of its wide shape (Income, Luck), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
+ },
+ {
+  "file": "tree_wide_2.png",
+  "name": "tree_wide_2",
+  "use": "Sky Tree v12: the boughs of its wide shape (Tailwind, Bag, Space), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
+ },
+ {
+  "file": "tree_tall_1.png",
+  "name": "tree_tall_1",
+  "use": "Sky Tree v12: the boughs of its high shape (Income, Space), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
+ },
+ {
+  "file": "tree_tall_2.png",
+  "name": "tree_tall_2",
+  "use": "Sky Tree v12: the boughs of its high shape (Luck, Bag), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
+ },
+ {
+  "file": "tree_tall_3.png",
+  "name": "tree_tall_3",
+  "use": "Sky Tree v12: the boughs of its high shape (Tailwind), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
  },
  {
   "file": "tree_trunk.png",
   "name": "tree_trunk",
-  "use": "Sky Tree v11: the trunk under the heart and a loose tuft of leaves, pale: the game tints them (tools/art/tree_wood.py)."
+  "use": "Sky Tree v12: the trunk round the heart with its roots, an island of cloud, a loose tuft of leaves (pale: the game tints it) and a firefly (tools/art/tree_wood.py)."
  },
  {
   "file": "tree_leaves.png",
   "name": "tree_leaves",
-  "use": "Sky Tree v11: the leaves of a level that is bought, three heaps, a row a colour (tools/art/tree_wood.py)."
+  "use": "Sky Tree v12: the heaps of leaves of its crowns, three shapes, a row a colour (tools/art/tree_wood.py)."
  },
  {
   "file": "tree_clouds.png",
@@ -1108,5 +1128,70 @@
   "file": "icon_ship_cabin.png",
   "name": "icon_ship_cabin",
   "use": "Airship upgrade: more crew"
+ },
+ {
+  "file": "pat_cash.png",
+  "name": "pat_cash",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_sack.png",
+  "name": "pat_sack",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_hoard.png",
+  "name": "pat_hoard",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_money.png",
+  "name": "pat_money",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_wing.png",
+  "name": "pat_wing",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_luck.png",
+  "name": "pat_luck",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_sky.png",
+  "name": "pat_sky",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "pat_party.png",
+  "name": "pat_party",
+  "use": "Cards: signs that repeat in rows, drifting, faint and white (Kit.featherTile)"
+ },
+ {
+  "file": "load_dragon.png",
+  "name": "load_dragon",
+  "use": "Loading screen: a pet that flies along, nine poses of a wing beat, 3 x 3 (tools/art/loading_pets.py)."
+ },
+ {
+  "file": "load_pegasus.png",
+  "name": "load_pegasus",
+  "use": "Loading screen: a pet that flies along, nine poses of a wing beat, 3 x 3 (tools/art/loading_pets.py)."
+ },
+ {
+  "file": "load_phoenix.png",
+  "name": "load_phoenix",
+  "use": "Loading screen: a pet that flies along, nine poses of a wing beat, 3 x 3 (tools/art/loading_pets.py)."
+ },
+ {
+  "file": "load_peek.png",
+  "name": "load_peek",
+  "use": "Loading screen: the pets that peek out of the clouds, eyes open and shut, 3 x 2."
+ },
+ {
+  "file": "load_tips.png",
+  "name": "load_tips",
+  "use": "Loading screen: the pictures of the tips, 4 x 4."
  }
 ]

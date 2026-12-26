@@ -87,14 +87,9 @@ function PlaytimeScreen.Ready()
 	return ready, wait
 end
 
--- a 2x Money gift pays money to an owner of the 2x Money pass (HubServer: the pass doubles, no boost is running)
-local function passOwner()
-	return Kit.Num("GiftMult", 1) > 1 and (tonumber(Kit.Profile().MoneyBoostExpiresUnix) or 0) <= workspace:GetServerTimeNow()
-end
-
 -- what a money gift pays now (the count-up when it opens); nil for the other gifts
 local function money(def)
-	if not (def.Kind == "Stardust" or (def.Kind == "Money" and passOwner())) then
+	if not (def.Kind == "Stardust" or (def.Kind == "Money" and Fx.passOwner())) then
 		return nil
 	end
 	local m = math.max(1, Kit.Num("GiftMult", 1))
@@ -113,42 +108,16 @@ function PlaytimeScreen.Text(def)
 		return "+$" .. UITheme.fmtShort(v)
 	elseif def.Kind == "Pet" then
 		local pet = PlaytimeScreen.Pet(def)
-		return string.upper(if pet then pet.Name else def.Rarity)
+		return string.upper(if pet then pet.Name else "PET")
 	end
 	return def.Minutes .. " MIN"
 end
 
 local function word(def)
-	if def.Kind == "Pet" then
-		return string.upper(def.Rarity) .. " PET"
-	end
 	return if money(def) then "MONEY" else (LOOK[def.Kind] or LOOK.Stardust).Word
 end
 
 local reduced, picture = Fx.reduced, Fx.picture
-
--- Day 25 (TSR-02: shop pets stand on the card art and break out of it): a pet's model with Kit.popOut's thick dark
--- outline and soft shadow, in a holder free to run past its card's edges. rect = { x, y, w, h } on parent. It is a still
--- picture, as four live previews took half the frame. wakes: it moves for a few seconds in turn, as in the Pets and Index
--- grids; not on a phone, where one moving pet costs more than the rest of the window (4 ms).
-local function popPet(parent, speciesId, rect, z, wakes)
-	local holder = Kit.box(parent, "Pet", rect, z)
-	local vf = Kit.viewport(holder, "View", { 0.5, 0.5, 1, 1 }, z + 2)
-	Kit.popOut(vf, { Shadow = 0.55, Grow = 0.04 }) -- TSR's thick dark rim
-	if Kit.petPicture(vf, speciesId, "Normal", "None", false) then
-		-- far enough for the whole pet from any side, so nothing is cut while it moves (the live preview's distance)
-		local cam, px = vf.CurrentCamera, vf.AbsoluteSize
-		local box, size = vf:FindFirstChildWhichIsA("Model"):GetBoundingBox()
-		local r, t = math.max(size.X, size.Z) * 0.575, math.tan(math.rad(cam.FieldOfView / 2))
-		local aspect = math.clamp(px.X / math.max(px.Y, 1), 0.4, 2.5)
-		local far = (math.max(r / (t * aspect), size.Y / 2 / t) + r) * 1.05
-		cam.CFrame = CFrame.new(box.Position) * cam.CFrame.Rotation * CFrame.new(0, 0, far)
-		if wakes then
-			Kit.PV().RegisterTile(vf)
-		end
-	end
-	return holder
-end
 
 -- one of the winged gifts' wings, on a frame whose middle is the wing's root, so it flaps about it. side = 1 right, -1 left;
 -- (x, y) the root and w, h the wing in shares of parent
@@ -174,7 +143,8 @@ function PlaytimeScreen.Build(body, _args, api)
 	end
 	-- a pet's whole name is too small to read on a phone's card: its rarity there (the model shows which pet)
 	local function line(def)
-		return if phone and def.Kind == "Pet" then string.upper(def.Rarity) else PlaytimeScreen.Text(def)
+		local pet = phone and def.Kind == "Pet" and PlaytimeScreen.Pet(def)
+		return if pet then string.upper(pet.Rarity) else PlaytimeScreen.Text(def)
 	end
 	local ready = 0 -- how many can open now (tick sets it)
 	local function openAll()
@@ -441,10 +411,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		local x, y = tw / 2 + col * (tw + gap), hh + rise + at * row + th / 2
 		local isPet, last = def.Kind == "Pet", i == n and def.Kind == "Pet"
 		local look = LOOK[def.Kind] or LOOK.Stardust
-		local rarity = PetsConfig.Rarities[def.Rarity or ""]
-		local pair = if rarity then { UITheme.shade(rarity.Color, 0.25), UITheme.shade(rarity.Color, -0.3) } else look.Pair
-		local tint = TINT[def.Rarity or ""]
-		local deep = if tint then tint[4] elseif rarity then UITheme.shade(rarity.Color, -0.72) else look.Deep
+		local pair, deep = look.Pair, look.Deep -- a pet's tile takes its rarity's (c.Fit)
 		local slab = Kit.box(body, "Gift" .. i, R(x, y, tw, th))
 		local z = slab.ZIndex
 		-- from the back: the gold rim of a ready gift, the tile's face
@@ -452,7 +419,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		UITheme.corner(rim, TC * 1.1)
 		Kit.loop(rim, 0.55, { BackgroundTransparency = 0.55 })
 		local face = UITheme.frame(slab, { Name = "Face", Color = C.White, ZIndex = z + 2 })
-		UITheme.gradient(face, pair, 90)
+		local paint = UITheme.gradient(face, pair, 90)
 		UITheme.corner(face, TC)
 		local world, beams = nil, nil
 		local picY = L.Pic[1]
@@ -472,19 +439,17 @@ function PlaytimeScreen.Build(body, _args, api)
 		UITheme.corner(dim, TC)
 
 		local pic, petHolder, species = nil, nil, nil
-		local behind, before = nil, nil
+		local behind, before, washes = nil, nil, {}
 		if isPet then -- the scene clears its own frame when it changes, so the corner and the tint sit on groups round it
 			behind = Fx.group(face, "World", TC, z + 2)
 			if not phone then -- what lies at the pet's feet is a few px on a phone, and a group costs it a drawing pass
 				before = Fx.group(slab, "WorldFront", TC, z + 8)
 			end
-			if tint then
-				for _, w in { behind, before } do
-					local wash = Instance.new("UIGradient")
-					wash.Rotation = 90
-					wash.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, tint[1]), ColorSequenceKeypoint.new(0.42, tint[2]), ColorSequenceKeypoint.new(1, tint[3]) })
-					wash.Parent = w
-				end
+			for _, w in { behind, before } do
+				local wash = Instance.new("UIGradient")
+				wash.Rotation = 90
+				wash.Parent = w
+				table.insert(washes, wash)
 			end
 		end
 		-- a pet's frame runs from the gap over the tile to its feet; the model is fitted with room round it, so the
@@ -509,9 +474,7 @@ function PlaytimeScreen.Build(body, _args, api)
 			local ck = L.Tag[4] * th / (L.Tag[3] * tw) -- the tag's height as a share of its width
 			UITheme.icon(tag, "icon_crown", { Name = "Crown", Size = UDim2.fromScale(ck * 1.25, 1.25), Position = UDim2.fromScale(0.03, -0.05), ZIndex = z + 16 }).Rotation = -18
 		end
-		if L.Word then
-			Kit.text(slab, { Name = "Word", Text = word(def), Rect = L.Word, ZIndex = z + 12, Stroke = 0.13 })
-		end
+		local wordLine = L.Word and Kit.text(slab, { Name = "Word", Text = if isPet then "" else word(def), Rect = L.Word, ZIndex = z + 12, Stroke = 0.13 })
 		local amount = Kit.text(slab, { Name = "Amount", Rect = L.Amount, ZIndex = z + 12, Stroke = 0.14 })
 		UITheme.gradText(amount, if def.Kind == "Stardust" then "Gold" else "White")
 		-- what hangs over the foot: OPEN!, the countdown, the padlock or OPENED
@@ -536,8 +499,8 @@ function PlaytimeScreen.Build(body, _args, api)
 
 		local bob = nil
 		local c = { Def = def, Slab = slab, Amount = amount, Time = time, Tick = tick, State = nil, Hold = 0, Pet = isPet,
-			X = (ox + x) / PW, Y = (oy + y) / PH, Sun = 2.1 * th, Bits = if isPet then PET_BITS else look.Bits, Color = if rarity then UITheme.shade(rarity.Color, 0.35) else LIT }
-		-- a pet gift's world and model: (re)made when the pet it gives changes (a new best section)
+			X = (ox + x) / PW, Y = (oy + y) / PH, Sun = 2.1 * th, Bits = if isPet then PET_BITS else look.Bits, Color = LIT }
+		-- a pet gift's colours, word, world and model: (re)made when the pet it gives changes (a new best section)
 		function c.Fit()
 			if not isPet then
 				return
@@ -552,14 +515,25 @@ function PlaytimeScreen.Build(body, _args, api)
 				petHolder:Destroy()
 				petHolder = nil
 			end
+			local rarity = if pet then pet.Rarity else def.Rarity
+			local color, tint = PetsConfig.Rarities[rarity].Color, TINT[rarity]
+			paint.Color = ColorSequence.new(UITheme.shade(color, 0.25), UITheme.shade(color, -0.3))
+			shade.BackgroundColor3 = if tint then tint[4] else UITheme.shade(color, -0.72)
+			c.Color = UITheme.shade(color, 0.35)
+			for _, wash in washes do
+				wash.Color = if tint then ColorSequence.new({ ColorSequenceKeypoint.new(0, tint[1]), ColorSequenceKeypoint.new(0.42, tint[2]), ColorSequenceKeypoint.new(1, tint[3]) }) else ColorSequence.new(C.White)
+			end
+			if wordLine then
+				wordLine.Text = string.upper(rarity) .. " PET"
+			end
 			if world then
-				world.Set(def.Rarity, id)
+				world.Set(rarity, id)
 			else
-				world = TierScene.Mount(behind, def.Rarity, { Species = id, Focus = Vector2.new(0.5, 0.42), Corner = TC, Level = if phone then 1 else 2, ZIndex = 1, Front = before, FrontZIndex = 1 })
+				world = TierScene.Mount(behind, rarity, { Species = id, Focus = Vector2.new(0.5, 0.42), Corner = TC, Level = if phone then 1 else 2, ZIndex = 1, Front = before, FrontZIndex = 1 })
 				bag.add(world.Destroy)
 			end
 			if id then
-				petHolder = popPet(slab, id, petRect, z + 5, not phone)
+				petHolder = Fx.pet(slab, id, "None", petRect, z + 5, if phone then nil else "turn")
 				bob = Kit.loop(petHolder, 0.7, { Position = UDim2.fromScale(petRect[1], petRect[2] - math.min(0.03, up * 0.15)) })
 				if bob and c.State ~= "ready" then
 					bob:Pause()

@@ -12,7 +12,10 @@ local Art = require(script.Parent:WaitForChild("RareEdgeArt")) :: any
 
 local Edges = {}
 local HOLD = 0.5 -- how far into the picture a holder reaches, of the screen's height
-local BAR = 0.09 -- RevealUI's letterbox bars, of the screen's height
+local BAR = 0.06 -- RevealUI's letterbox bars, of the screen's height
+-- 2026-12-26 (owner: "The overlay takes a little too much length of the video so please make it less tall"): every row this much lower than
+-- its h below, with this many more pieces across, so no gaps open between them
+local LOW, MORE = 0.6, 1.35
 local STRIP = 0.416 -- how far `along` = 1 goes, of the screen's height
 local sin, cos, abs, max, min, floor = math.sin, math.cos, math.abs, math.max, math.min, math.floor
 
@@ -207,8 +210,9 @@ function Edges.New(gui: any, world: string, picture: string, calm: boolean?, wea
 			for _, a in row.a do
 				tall = max(tall, art[a][4])
 			end
-			local gap = 16 / 9 / row.n -- from one piece to the next, of the screen's height
-			local n = max(row.n, math.ceil(view.X / max(view.Y, 1) / gap)) + 2
+			local across = if row.loose then row.n else math.ceil(row.n * MORE)
+			local gap = 16 / 9 / across -- from one piece to the next, of the screen's height
+			local n = max(across, math.ceil(view.X / max(view.Y, 1) / gap)) + 2
 			for i = 1, n do
 				local box = art[row.a[(i - 1) % #row.a + 1]]
 				local im = Instance.new("ImageLabel")
@@ -220,7 +224,7 @@ function Edges.New(gui: any, world: string, picture: string, calm: boolean?, wea
 				im.AnchorPoint = Vector2.new(0.5, 0.5)
 				im.ZIndex = if row.lean then row.z * 100 - floor(abs(i - (n + 1) / 2)) else row.z * 100 + i % 2 -- on a wing every feather lies over the next one outwards
 				im.Parent = hold
-				local size = row.h * box[4] / tall * (1 + (row.vary or 0) * (rnd(i + r * 31) * 2 - 1))
+				local size = row.h * (if row.loose then 0.8 else LOW) * box[4] / tall * (1 + (row.vary or 0) * (rnd(i + r * 31) * 2 - 1))
 				table.insert(pieces, { im = im, row = row, i = i + r * 31, side = side, h = size, w = size * box[3] / box[4] * (row.slim or 1), at = (i - 0.5 + (if row.half then 0.5 else 0)) * gap, all = n * gap })
 			end
 		end

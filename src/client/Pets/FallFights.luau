@@ -370,7 +370,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 				end
 			end
 		end, {
-			{ 0, "CueChase" }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.6 } }, { 0, "MonsterBreath", { Volume = 1, Pitch = 1.1 } }, { 0.05, { 0.7, real } }, { 0.1, "RiserReverse", { Volume = 0.7 } }, { 0.35 * real, "WhooshFast", { Volume = 0.6, Pitch = 0.9 } }, { 0.75 * real, "WhooshFast", { Volume = 0.6 } }, { 0.3, function()
+			{ 0, "CueChase" }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.6 } }, { 0, "MonsterBreath", { Volume = 1.4, Pitch = 1.1 } }, { 0.05, { 0.7, real } }, { 0.1, "RiserReverse", { Volume = 0.7 } }, { 0.35 * real, "WhooshFast", { Volume = 0.6, Pitch = 0.9 } }, { 0.75 * real, "WhooshFast", { Volume = 0.6 } }, { 0.3, function()
 				x.pose(FallPoses.swimB, 0.2)
 				K.sweat(5)
 			end }, { 0.55, function()
@@ -590,7 +590,7 @@ function M.Add(K: any, fight: number, quick: boolean)
 			me.R = lean(80, -2 * PI * smooth((s - 0.1) / (0.8 * real)))
 			K.lamp.CFrame = K.SP * CFrame.new(me.P + V(3, 3, 3))
 		end, {
-			{ 0, "CueChase" }, { 0, "DiveWhoosh", { Volume = 0.8 } }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.7 } }, { 0.15, "RockDebris", { Volume = 0.5 } }, { 0.1, { 1, 0.6 } }, { 0.3, "RiserShort", { Volume = 0.6, Land = real - 0.3 + 0.5 } }, { 0.4, "WhooshFast", { Volume = 0.7, Pitch = 1.1 } }, { 0.7 * real, "WhooshFast", { Volume = 0.6, Pitch = 1.25 } }, { 0.5, K.petCry(2, 0.4, 1.1) },
+			{ 0, "CueChase" }, { 0, "WhooshBig", { Volume = 0.9, Pitch = 0.7 } }, { 0.15, "RockDebris", { Volume = 0.5 } }, { 0.1, { 1, 0.6 } }, { 0.3, "RiserShort", { Volume = 0.6, Land = real - 0.3 + 0.5 } }, { 0.4, "WhooshFast", { Volume = 0.7, Pitch = 1.1 } }, { 0.7 * real, "WhooshFast", { Volume = 0.6, Pitch = 1.25 } }, { 0.5, K.petCry(2, 0.4, 1.1) },
 		})
 		K.more(storm({ { 0.3, -130, -380, 7, 0.75, 0.7 }, { 0.8, 150, -400, 7, 0.7, 0.65 } }))
 	end

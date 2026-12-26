@@ -51,7 +51,7 @@ for world in [a for a in sys.argv[1:] if "=" not in a]:
     shots = []
     for part in r.stdout.split("T\n")[1:]:
         im = Image.new("RGBA", (W, H), (120, 120, 170, 255))
-        bar = round(H * .09)
+        bar = round(H * .06)
         for side in ("Top", "Bottom"):
             hold = Image.new("RGBA", (W, H // 2))
             rows = [l.split("\t") if "\t" in l else l.split() for l in part.splitlines() if l.startswith(side)]

@@ -1502,7 +1502,7 @@ local function doorIn(w, cam0, fov0, veil, cloud)
 			end } },
 		Cues = {
 			{ At = 0.02, Sfx = "ClothRush" },
-			{ At = 0.38, Sfx = "WhooshBig" }, { At = 0.4, Sfx = "LaunchWhoosh", Opts = { Volume = 0.5 } },
+			{ At = 0.38, Sfx = "WhooshBig" },
 			{ At = 0.4, Shake = { 0.5, 0.3 }, Do = function()
 				me:Flap(1.4)
 				w.FX.Dust({ At = feet * Vector3.new(0, 0.6, 0), N = 14, R = 1.5, Out = 24, S0 = 2, S1 = 6, Life = 0.9, Alpha = 0.35 })

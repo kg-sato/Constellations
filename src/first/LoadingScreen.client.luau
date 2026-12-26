@@ -9,12 +9,15 @@
 -- The look (owner, 2026-12-23: "rework the loading screen and add some tips on the bottom", "I really liked that look of the
 -- clouds, for other parts pf the game"): the world of the cloud cover with a golden sun behind it (tools/art/loading_scene.py),
 -- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
--- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, and a tip under it;
+-- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, its ends in two heaps;
+-- a large card with a tip and its picture (owner, 2026-12-26: "add some tips there"), the next one after TIP_TIME or a tap;
+-- pets of the game that fly along with him or peek out from behind the heaps (tools/art/loading_pets.py);
 -- and the player's own avatar flying the climb in 3D (owner, 2026-12-21): a copy of their real character with its real wings
 -- in the flight pose, coming in from far off, weaving nearer and farther, banking into its turns. At 100% it levels out, turns
 -- to the camera and flies into it, and as it fills the lens the clouds rush in from the sides and shut over the screen.
 -- The sky's colours and the name stand from the first frame on; every picture fades in when it arrives and nothing waits
--- for one. Reduced Motion: no heaps, no rush, the tips only fade. Slow devices: no heaps, no edge round the avatar.
+-- for one. Reduced Motion: no heaps, no rush, the pets hold still, the tips only fade. Slow devices: no heaps, no edge round the
+-- avatar.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
 local Players = game:GetService("Players")
@@ -31,31 +34,43 @@ local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait behind the clouds for a new player's intro flight to take off
 local WINGS_WAIT = 6 -- s after the character to wait for its wings before the flyer is copied without them
 local SHUT, MEET = 0.55, 0.26 -- s the clouds take to shut (CloudCover's own time), and s until they meet in the middle
-local TIP_TIME, TIP_SLIDE = 4, 0.3 -- s a tip stands, and s it slides in or out
+local TIP_TIME, TIP_SLIDE = 5, 0.35 -- s a tip stands, and s it slides in or out
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
 local EDGE = Color3.fromRGB(42, 12, 102) -- UITheme.Look.Edge: the outline of the launch bar and of our buttons
 -- in the order they matter: they are asked for in this order (all of them are in UIAssetIds too)
 local ASSETS: { { string } } = {
 	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },
-	{ "digits", "rbxassetid://117066528869550" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
+	{ "digits", "rbxassetid://115871925601013" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
 	{ "heaps", "rbxassetid://120566574958004" }, { "glow", "rbxassetid://112909023624205" }, { "rays", "rbxassetid://125576184350817" },
+	{ "tips", "rbxassetid://115474818718986" }, { "dragon", "rbxassetid://134103870751977" }, { "pegasus", "rbxassetid://90769332317602" },
+	{ "phoenix", "rbxassetid://95663265370567" }, { "peek", "rbxassetid://110196961732362" },
+	{ "coin", "rbxassetid://102750784093336" }, { "feather", "rbxassetid://106451520464854" }, { "paw", "rbxassetid://123913850466669" },
+	{ "star", "rbxassetid://135006269925868" },
 }
--- one at a time under the bar, each true of the game as it is (src/shared/Config); at most 44 letters, or they are not sculpted
-local TIPS = {
-	"Golden rings pay you and keep you flying!", "Rings in a row pay more money and luck!", "Better wings fly faster and farther!", "Your stamina bar shows how far you can fly!",
-	"Press Launch on green for a perfect start!", "The farther you fly, the rarer the pets!", "Every landing lets you save a new pet!",
-	"Bigger pets earn more money!", "Golden and Rainbow pets earn way more!", "Merge 3 matching pets into a bigger one!",
-	"Pets in your pen earn money all the time!", "You earn money even while you are away!", "Grow the Sky Tree to earn more money!",
-	"Train your wings to fly even farther!", "Play longer to open more free gifts!", "Day 7 of the daily reward is a pet!",
-	"Sky events can make pets extra special!", "Each new pet in the Index earns you more!", "Equip a pet and it flies with you!",
+-- one at a time on the card, each true of the game as it is (src/shared/Config): { its picture in load_tips (TIPS in
+-- tools/art/loading_pets.py), the card's colours, its signs, two rows of at most 24 letters }
+local GOLD, BLUE, GREEN = { Color3.fromRGB(255, 200, 62), Color3.fromRGB(236, 112, 24) }, { Color3.fromRGB(72, 190, 255), Color3.fromRGB(34, 84, 226) }, { Color3.fromRGB(104, 222, 92), Color3.fromRGB(12, 142, 96) }
+local PINK, VIOLET = { Color3.fromRGB(255, 138, 190), Color3.fromRGB(206, 44, 140) }, { Color3.fromRGB(176, 124, 255), Color3.fromRGB(88, 44, 206) }
+local TIPS: { { any } } = {
+	{ 0, BLUE, "coin", "Golden rings pay you", "and keep you flying!" }, { 0, BLUE, "coin", "Rings in a row pay", "more money and luck!" },
+	{ 1, VIOLET, "feather", "Better wings fly", "faster and farther!" }, { 2, BLUE, "feather", "Your stamina bar shows", "how far you can fly!" },
+	{ 3, VIOLET, "star", "Press Launch on green", "for a perfect start!" }, { 4, VIOLET, "paw", "The farther you fly,", "the rarer the pets!" },
+	{ 5, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
+	{ 7, VIOLET, "paw", "Golden and Rainbow pets", "earn way more!" }, { 6, PINK, "paw", "Merge 3 matching pets", "into a bigger one!" },
+	{ 8, BLUE, "coin", "Pets in your pen earn", "money all the time!" }, { 9, VIOLET, "star", "You earn money even", "while you are away!" },
+	{ 10, GREEN, "star", "Grow the Sky Tree", "to earn more money!" }, { 11, GOLD, "feather", "Train your wings", "to fly even farther!" },
+	{ 12, GREEN, "star", "Play longer to open", "more free gifts!" }, { 13, BLUE, "paw", "Come back every day", "for better free pets!" },
+	{ 14, VIOLET, "star", "Sky events can make", "pets extra special!" }, { 15, GOLD, "star", "Each new pet in the", "Index earns you more!" },
+	{ 5, PINK, "paw", "Equip a pet", "and it flies with you!" },
 }
 -- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
--- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. The word Skip is below them
-local CELL, PEN = 139, 0.0904
+-- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. Below them, at { x, width }, are two words
+local CELL, PEN = 137, 0.0908
+local SKIP, TIP = { 0, 225 }, { 256, 191 }
 local DIGITS: { [string]: { number } } = {
-	["0"] = { 0, 88, 0.4505 }, ["1"] = { 88, 68, 0.3016 }, ["2"] = { 156, 88, 0.4513 }, ["3"] = { 244, 88, 0.4505 }, ["4"] = { 332, 87, 0.4387 }, ["5"] = { 419, 80, 0.3927 },
-	["6"] = { 499, 83, 0.4150 }, ["7"] = { 582, 83, 0.4157 }, ["8"] = { 665, 86, 0.4313 }, ["9"] = { 751, 83, 0.4150 }, ["%"] = { 834, 112, 0.6210 },
+	["0"] = { 0, 87, 0.4527 }, ["1"] = { 87, 67, 0.3030 }, ["2"] = { 154, 88, 0.4534 }, ["3"] = { 242, 87, 0.4527 }, ["4"] = { 329, 86, 0.4408 }, ["5"] = { 415, 79, 0.3946 },
+	["6"] = { 494, 83, 0.4169 }, ["7"] = { 577, 83, 0.4177 }, ["8"] = { 660, 85, 0.4333 }, ["9"] = { 745, 83, 0.4169 }, ["%"] = { 828, 111, 0.6239 },
 }
 -- the world, in screen heights. It slides to the left, because he flies to the right: far things hardly, near ones quickly.
 -- The seas: { picture, width, foot, height / width, speed }; four of a kind stand side by side, for the pictures wrap
@@ -63,21 +78,30 @@ local SEAS = { { "far", 1.25, 0.885, 256 / 1024, 0.01 }, { "sea", 1.5, 1.13, 352
 -- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that he, the bar and
 -- the tips stay free: { which of the two, place, middle, width, speed }
 local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2, 2.35, 1.20, 0.95, 0.17 }, { 1, 3.4, 1.23, 0.87, 0.18 } }
-local BOWL, ROLL = 0.42, 13 -- how much higher they are at the edges, and degrees they lean there
+local BOWL, ROLL = 0.3, 13 -- how much higher they are at the edges, and degrees they lean there
+-- the pets that fly along: { picture, x from the left edge (below 0: from the right one), y, size, wing beats a second, layer }; each
+-- picture holds nine poses of one beat, 3 x 3, POSE px each
+local POSE = 341
+local FLOCK = { { "dragon", 0.27, 0.41, 0.36, 1.2, 9 }, { "pegasus", -0.18, 0.49, 0.28, 1.5, 9 }, { "phoenix", -0.70, 0.49, 0.17, 1.8, 5 } }
+-- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }, and the pets that take turns behind them: every
+-- PEEK s another of the three (load_peek: eyes open above, shut below) comes up for UP of them
+local NESTS = { { 1, 0.17, 1.11, 0.74 }, { 2, 0.21, 1.11, 0.74 } }
+local PEEK, UP = 5.6, 3.6
 -- the bar is the launch bar's tube (UI/LaunchUI) laid on its side: the same run of colours, lines, light and marker
 local RUN = {
 	{ 0, Color3.fromRGB(255, 84, 92) }, { 0.16, Color3.fromRGB(255, 104, 78) }, { 0.36, Color3.fromRGB(255, 158, 48) }, { 0.56, Color3.fromRGB(255, 212, 48) },
 	{ 0.72, Color3.fromRGB(190, 240, 58) }, { 0.86, Color3.fromRGB(74, 232, 96) }, { 1, Color3.fromRGB(40, 222, 110) },
 }
-local BAR_Y, BAR_H, TIP_Y = 0.836, 0.056, 0.912 -- the bar's middle and height, the tip's middle: above a phone's home bar
+local BAR_Y, BAR_H = 0.914, 0.056 -- the bar's middle and height: above a phone's home bar
+local CARD_Y, CARD_H = 0.738, 0.2 -- the tip's card; what stands on it is placed in screen heights from its middle
 -- the logo: pieces placed in the 1920-wide render they were cut from (x from its centre), LOGO_Z screen heights a pixel
-local LOGO_Z = 0.69 / 1080
+local LOGO_Z = 0.55 / 1080
 local LOGO_TEXT = { -651, 239, 1302, 609 }
 local LOGO_WING = { 312, 139, 514, 694 }
-local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.256, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
+local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
 -- the flight, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
 -- (A/2 + x/d, HY - y/d), as if the page were a window
-local HY, DREF, RUSH_T, FIG_K = 0.5, 1.75, 1.7, 0.29
+local HY, DREF, RUSH_T, FIG_K = 0.5, 1.75, 1.7, 0.32
 local LEAN = CFrame.Angles(math.rad(-35), 0, 0) -- the game's flight lean (55 degrees off the corridor, which climbs 20)
 local SUN = -Vector3.new(0.6, 0.7, 0.55).Unit -- his light comes from the clouds' side: the right, above, a little in front
 local FACE = -Vector3.new(0.25, 0.4, 1).Unit -- and comes round to his face as he flies at the camera, or that would be grey
@@ -175,6 +199,18 @@ for i, h in HEAPS do
 	im.ImageRectOffset, im.ImageRectSize = Vector2.new((h[1] - 1) * 512, 0), Vector2.new(512, 512)
 	heaps[i] = im
 end
+local flock: { any } = {}
+for i, p in FLOCK do
+	flock[i] = image(p[1] :: string, p[6] :: number)
+	flock[i].ImageRectSize = Vector2.new(POSE, POSE)
+end
+local nests: { any } = {}
+local peeks: { any } = {}
+for i, n in NESTS do
+	nests[i], peeks[i] = image("heaps", 30), image("peek", 19)
+	nests[i].ImageRectOffset, nests[i].ImageRectSize = Vector2.new((n[1] - 1) * 512, 0), Vector2.new(512, 512)
+	peeks[i].ImageRectSize = Vector2.new(POSE, POSE)
+end
 -- the flyer: a ViewportFrame for the avatar; a second one over it, half a pixel aside and half clear, which takes the steps off
 -- its edges; and four behind it tinted ink and shifted a little, for its dark edge. They cover him and not the page: in a
 -- viewport as wide as the page the engine drew him in double pixels (2026-12-23)
@@ -210,8 +246,8 @@ title.AnchorPoint = Vector2.zero
 -- it stands. A label writes 100 pixels high at most: a UIScale takes them there
 local standIn: { any } = {}
 for _, w in {
-	{ "FLY & SAVE", 1.72, -0.064, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 208, 255), Color3.fromRGB(26, 78, 196) },
-	{ "PETS!", 2.75, 0.106, Color3.fromRGB(255, 224, 74), Color3.fromRGB(255, 142, 50), Color3.fromRGB(196, 74, 18) },
+	{ "FLY & SAVE", 1.37, -0.051, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 208, 255), Color3.fromRGB(26, 78, 196) },
+	{ "PETS!", 2.19, 0.085, Color3.fromRGB(255, 224, 74), Color3.fromRGB(255, 142, 50), Color3.fromRGB(196, 74, 18) },
 } do
 	for layer = 1, 3 do
 		local l = make("TextLabel", {
@@ -222,7 +258,7 @@ for _, w in {
 			make("UIGradient", { Rotation = 90, Color = ColorSequence.new(w[4] :: Color3, w[5] :: Color3) }, l)
 		end
 		table.insert(standIn, {
-			label = l, scale = make("UIScale", {}, l), size = w[2], y = (w[3] :: number) + (if layer == 2 then 0.013 else 0),
+			label = l, scale = make("UIScale", {}, l), size = w[2], y = (w[3] :: number) + (if layer == 2 then 0.01 else 0),
 			stroke = if layer < 3 then make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, l) else nil,
 		})
 	end
@@ -289,18 +325,39 @@ local function writePercent(n: number)
 	end
 end
 local skip = make("TextButton", {
-	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Text = "",
+	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Text = "",
 	BackgroundColor3 = INK, BackgroundTransparency = 0.2, AutoButtonColor = true, Visible = false, ZIndex = 45,
 }, root)
 make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, skip)
 -- on a phone the button is small, or it would lie over the name: this one, unseen, is big enough for a thumb
 local thumb = make("TextButton", { Name = "Thumb", BackgroundTransparency = 1, Text = "", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, ZIndex = 47 }, skip)
 make("ImageLabel", {
-	Name = "Word", BackgroundTransparency = 1, Image = ids.digits, ImageRectOffset = Vector2.new(0, CELL), ImageRectSize = Vector2.new(228, CELL),
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(228 / CELL * 0.86 / 3, 0.86), ZIndex = 46,
+	Name = "Word", BackgroundTransparency = 1, Image = ids.digits, ImageRectOffset = Vector2.new(SKIP[1], CELL), ImageRectSize = Vector2.new(SKIP[2], CELL),
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(SKIP[2] / CELL * 0.86 / 3, 0.86), ZIndex = 46,
 }, skip)
--- one tip at a time under the bar; its words come with the game's own letters, so they start once the place is here
-local tipBox = make("Frame", { Name = "Tips", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 20 }, root)
+-- the tip's card: a dark side under it, its ground with rows of a sign, an edge, and on it the word TIP and one tip at a time
+local card = make("Frame", { Name = "TipCard", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 32 }, root)
+local function sheet(class: string, name: string, z: number, props: { [string]: any }): any
+	local f = make(class, { Name = name, BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z }, card)
+	for k, v in props do
+		f[k] = v
+	end
+	make("UICorner", { CornerRadius = UDim.new(0.2, 0) }, f)
+	return f
+end
+local side = sheet("Frame", "Side", 32, { Position = UDim2.fromScale(0.5, 0.56) })
+local sideEdge = outline(side, INK, Enum.BorderStrokePosition.Outer)
+make("UIShadow", { Color = INK, Transparency = 0.5 }, side)
+local face = sheet("CanvasGroup", "Face", 33, {})
+local ground = make("Frame", { Name = "Ground", BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, face)
+local groundRun = make("UIGradient", { Rotation = 90 }, ground)
+local signs = make("ImageLabel", { Name = "Signs", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Tile, ImageTransparency = 1, ZIndex = 2 }, face)
+local cardEdge = outline(sheet("Frame", "Edge", 34, { BackgroundTransparency = 1 }), INK, Enum.BorderStrokePosition.Outer)
+local cardRim = outline(sheet("Frame", "Rim", 34, { BackgroundTransparency = 1 }), WHITE, Enum.BorderStrokePosition.Inner)
+cardRim.Transparency = 0.45
+local word = image("digits", 38, card)
+word.Name, word.ImageRectOffset, word.ImageRectSize, word.Rotation = "Word", Vector2.new(TIP[1], CELL), Vector2.new(TIP[2], CELL), -4
+local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = ids.tips, ImageRectSize = Vector2.new(256, 256), ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 37 }, card)
 -- the way out without the clouds, if their module is missing: a sheet of sky over everything (see-through until then)
 local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(118, 186, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
 
@@ -533,10 +590,10 @@ local function bez(a: number, b: number, c: number, d: number, u: number): numbe
 	local k = 1 - u
 	return a * k * k * k + b * 3 * k * k * u + c * 3 * k * u * u + d * u * u * u
 end
--- the climb at progress u: from the lower left, under the name, up past it on the right; nearer and farther as he goes
+-- the climb at progress u: from the lower left, under the name, up beside it on the right; nearer and farther as he goes
 local function climb(u: number, e: number, wob: number): Vector3
-	local sx = A * bez(0.06, 0.45, 0.95, 0.87, u)
-	local sy = bez(0.585, 0.585, 0.70, 0.31, u) + 0.012 * wob -- between the name and the bar
+	local sx = A * bez(0.08, 0.42, 0.86, 0.78, u)
+	local sy = bez(0.5, 0.45, 0.5, 0.33, u) + 0.012 * wob -- between the name and the tip's card
 	local d = DREF + 0.3 * math.sin(6.283 * 1.3 * u + 0.3) + 6 * (1 - e) * (1 - e) -- he comes in from far off
 	return world(sx - 0.3 * (1 - e), sy, d)
 end
@@ -600,6 +657,41 @@ local function placeWorld(t: number, now: number, H: number)
 	end
 end
 
+local function barWide(): number
+	return math.min(0.98, A * 0.56)
+end
+-- the pets: those that fly along weave about their places, and in the end they shoot ahead; the others look out from behind the heaps
+-- at the bar's ends, one side after the other
+local function placePets(t: number, now: number, F: number)
+	for i, p in FLOCK do
+		local x, y, size = p[2] :: number, p[3] :: number, p[4] :: number
+		local beat = (t * (p[5] :: number) + i * 0.37) % 1
+		local k = if calm then 2 else math.floor(beat * 9)
+		local come = if calm then 1 else 1 - (1 - cl((now - (here[p[1] :: string] or now)) / 1.6)) ^ 3
+		local go = cl(F / 1.1) ^ 2
+		local wave = if calm then 0 else 1
+		local im = flock[i]
+		im.ImageRectOffset = Vector2.new(k % 3 * POSE, k // 3 * POSE)
+		im.Position = UDim2.fromScale(
+			((if x < 0 then A + x else x) - 0.8 * (1 - come) + 2.2 * go + wave * 0.035 * math.sin(t * 0.55 + i * 2.1)) / A,
+			y + 0.12 * (1 - come) - 0.25 * go + wave * (0.022 * math.sin(t * 0.8 + i * 1.7) - 0.05 * size * math.cos(6.283 * beat)))
+		im.Size, im.Rotation = UDim2.fromScale(size / A, size), wave * 4 * math.sin(t * 0.55 + i * 2.1 + 1.2)
+	end
+	for i, n in NESTS do
+		local m = if i == 1 then -1 else 1
+		local x, sink = (A / 2 + m * (barWide() / 2 + (n[2] :: number))) / A, 0.3 * io(cl(F / 0.8))
+		nests[i].Position = UDim2.fromScale(x, (n[3] :: number) + sink + (if calm then 0 else 0.006 * math.sin(t * 1.1 + i * 2)))
+		nests[i].Size = UDim2.fromScale((n[4] :: number) / A, n[4] :: number)
+		local at = t + (i - 1) * PEEK / 2 - 0.8
+		local turn, s = math.floor(at / PEEK), at % PEEK
+		local up = if calm then 1 elseif at < 0 then 0 elseif s < UP then back(cl(s / 0.45)) else 1 - io(cl((s - UP) / 0.3))
+		local shut = not calm and (math.abs(s - 1.3) < 0.07 or math.abs(s - 2.7) < 0.07)
+		peeks[i].ImageRectOffset = Vector2.new((if calm then i else (turn * 2 + i) % 3) % 3 * POSE, if shut then POSE else 0)
+		peeks[i].Position = UDim2.fromScale(x + (if i == 1 then -0.01 else 0.03) / A, 1.1 + sink - 0.325 * up)
+		peeks[i].Size, peeks[i].Rotation = UDim2.fromScale(0.2 / A, 0.2), if calm then 0 else 3 * math.sin(t * 2.2 + i)
+	end
+end
+
 local function placeLogo(t: number, now: number)
 	local c = if here.text then now - here.text else -1
 	local z = LOGO_Z * (1 + 0.010 * math.sin(t * 1.9))
@@ -635,12 +727,11 @@ local function colourAt(p: number): Color3
 end
 local laid, filled = Vector2.zero, -1
 local function placeBar(p: number, t: number, H: number, out: number)
-	local bw = math.min(0.98, A * 0.56)
+	local bw = barWide()
 	local s = BAR_H / bw -- the tube's height in its length
 	if laid.X ~= A or laid.Y ~= H then -- what only the screen's shape changes
 		laid = Vector2.new(A, H)
 		bar.Size = UDim2.fromScale(bw / A, BAR_H)
-		tipBox.Size = UDim2.fromScale(math.min(1.5, A * 0.92) / A, math.max(0.05, 21 / H)) -- larger words on a phone
 		streak.Position, streak.Size = UDim2.fromScale(0.5, 0.2), UDim2.fromScale(1 - 0.39 * s, 0.14)
 		rim.Size, rimLine.Thickness = UDim2.fromScale(1 - 0.036 * s, 0.964), math.max(1, 0.037 * BAR_H * H)
 		tubeEdge.Thickness, markerEdge.Thickness = math.max(2, 0.0032 * H), math.max(2, 0.0032 * H)
@@ -653,15 +744,15 @@ local function placeBar(p: number, t: number, H: number, out: number)
 		for _, w in standIn do
 			w.scale.Scale = math.min(4, w.size * H / 1080) -- past 4 the engine draws no sharper letters
 			if w.stroke then
-				w.stroke.Thickness = math.max(2, 0.008 * H) / w.scale.Scale -- the UIScale takes the stroke along
+				w.stroke.Thickness = math.max(2, 0.0064 * H) / w.scale.Scale -- the UIScale takes the stroke along
 			end
 		end
 		local tall = math.max(28, 0.06 * H)
-		skip.Size = UDim2.fromOffset(3 * tall, tall)
+		skip.Size, skip.Position = UDim2.fromOffset(3 * tall, tall), UDim2.new(1, -2 * tall - 0.06 * H, 0, 0.035 * H + tall / 2) -- in the corner, clear of a phone's camera
 		thumb.Visible, thumb.Size = tall < 46, UDim2.fromOffset(138, 46)
 	end
 	local y = (1 - back(cl((t - 0.05) / 0.5))) * 0.3 + 0.3 * io(out)
-	bar.Position, tipBox.Position = UDim2.fromScale(0.5, BAR_Y + y), UDim2.fromScale(0.5, TIP_Y + y)
+	bar.Position = UDim2.fromScale(0.5, BAR_Y + y)
 	local x = 0.2 * s + (1 - 0.4 * s) * p -- the marker's middle
 	marker.Position = UDim2.fromScale(x, 0.5)
 	fill.Position, fill.Size = UDim2.fromScale(x / 2, 0.5), UDim2.fromScale(x, 1)
@@ -680,6 +771,81 @@ local function placeBar(p: number, t: number, H: number, out: number)
 		beam.BackgroundColor3, beamRun.Offset = c:Lerp(WHITE, 0.4), Vector2.new(x - 0.5, 0)
 	end
 	writePercent(math.floor(p * 100 + 0.5))
+end
+
+---------------------------------------------------------------------------------------------------------- the tips
+local theme: any = nil -- UI/UITheme, once the place is loaded
+Random.new():Shuffle(TIPS) -- a new order every time, so it starts with another one and none comes twice in a row
+local tipAt, tipFrom = 0, 0 -- which one stands there, and since when
+local leaveAt: number? = nil -- when it began to leave
+local asked = false -- a tap or a click: the next one
+local rows: { any } = {}
+local sculpted = false -- its words are in the game's own letters
+root.InputBegan:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		asked = true
+	end
+end)
+-- the two rows of a tip: in a font every device has until the game's own letters are here
+local function write(tip: { any })
+	for _, r in rows do
+		r.label:Destroy()
+	end
+	table.clear(rows)
+	sculpted = theme ~= nil
+	for i = 1, 2 do
+		local r: any = {}
+		if sculpted then
+			r.label = theme.label(card, { Name = "Tip", Text = tip[3 + i], ZIndex = 37, Glow = true, XAlign = Enum.TextXAlignment.Left })
+		else
+			r.label = make("TextLabel", { Name = "Tip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Font = Enum.Font.FredokaOne, Text = tip[3 + i], TextColor3 = WHITE, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 37 }, card)
+			r.stroke = make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, r.label)
+		end
+		rows[i] = r
+	end
+end
+local function placeCard(t: number, now: number, H: number, out: number)
+	if leaveAt and now - leaveAt > TIP_SLIDE or tipAt == 0 then -- the next one
+		tipAt = tipAt % #TIPS + 1
+		tipFrom, leaveAt, asked = now, nil, false
+		write(TIPS[tipAt])
+		picture.ImageRectOffset = Vector2.new(TIPS[tipAt][1] % 4 * 256, TIPS[tipAt][1] // 4 * 256)
+		signs.Image = ids[TIPS[tipAt][3]]
+	elseif not leaveAt and (asked or now - tipFrom > TIP_TIME) then
+		leaveAt = now
+	elseif theme and not sculpted then
+		write(TIPS[tipAt])
+	end
+	local tip, was = TIPS[tipAt], TIPS[(tipAt - 2) % #TIPS + 1]
+	local w = math.min(1.14, A * 0.7)
+	local come, go = 1 - (1 - cl((now - tipFrom) / TIP_SLIDE)) ^ 3, if leaveAt then io(cl((now - leaveAt) / TIP_SLIDE)) else 0
+	local seen = come * (1 - go)
+	local x = if calm then 0 else 0.12 * (1 - come) - 0.12 * go -- it comes from the right and leaves to the left
+	card.Position = UDim2.fromScale(0.5, CARD_Y + (1 - back(cl((t - 0.05) / 0.5))) * 0.4 + 0.5 * io(out))
+	card.Size = UDim2.fromScale(w / A, CARD_H)
+	sideEdge.Thickness, cardEdge.Thickness, cardRim.Thickness = 0.006 * H, 0.006 * H, math.max(1, 0.004 * H)
+	local high, low = (was[2][1] :: Color3):Lerp(tip[2][1], come), (was[2][2] :: Color3):Lerp(tip[2][2], come)
+	groundRun.Color, side.BackgroundColor3 = ColorSequence.new(high, low), low:Lerp(INK, 0.45)
+	local tile = 0.085
+	local run = if calm then 0 else t / 10 % 1
+	signs.Size = UDim2.fromScale(1 + 2 * tile / w, 1 + 2 * tile / CARD_H)
+	signs.TileSize = UDim2.fromScale(tile / (w + 2 * tile), tile / (CARD_H + 2 * tile))
+	signs.Position = UDim2.fromScale(0.5 + run * tile / w, 0.5 - run * tile / CARD_H)
+	signs.ImageTransparency = 1 - 0.26 * seen * arrived(tip[3], now)
+	local function at(o: any, px: number, py: number, pw: number, ph: number) -- in screen heights from the card's middle
+		o.Position, o.Size = UDim2.fromScale(0.5 + px / w, 0.5 + py / CARD_H), UDim2.fromScale(pw / w, ph / CARD_H)
+	end
+	local left, bob = -w / 2, if calm then 0 else math.sin(t * 1.9)
+	at(word, left + 0.345, -0.098 + 0.003 * bob, 0.1 * TIP[2] / CELL, 0.1)
+	at(picture, left + 0.135 + x, -0.012 - 0.006 * bob, 0.235, 0.235)
+	picture.ImageTransparency, picture.Rotation = 1 - seen * arrived("tips", now), 3 * bob
+	for i, r in rows do
+		at(r.label, left + 0.27 + (w - 0.3) / 2 + x, if i == 1 then -0.018 else 0.051, w - 0.3, 0.073)
+		r.label.TextTransparency = 1 - seen
+		if r.stroke then
+			r.stroke.Thickness, r.stroke.Transparency = math.max(1.5, 0.006 * H), 1 - seen
+		end
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------- progress
@@ -769,7 +935,6 @@ local function fly(now: number, H: number, F: number, dt: number)
 	end
 end
 
-local theme: any = nil -- UI/UITheme, once the place is loaded
 local late = 0 -- the share of the last frames that took over 1/25 s
 local rushes = false -- the way out goes by his flight into the camera
 -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures), at the progress
@@ -798,7 +963,9 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	local F = qa("QALoadingRush") or if doneAt and rushes then now - (doneAt :: number) else -1
 	moving("world", placeWorld, t, now, size.Y)
 	moving("logo", placeLogo, t, now)
+	moving("pets", placePets, t, now, F)
 	moving("bar", placeBar, shown, t, size.Y, cl(F / 0.8))
+	moving("tips", placeCard, t, now, size.Y, cl(F / 0.8))
 	moving("flight", fly, now, size.Y, F, dt)
 	if not skip.Visible and t > SKIP_AFTER and not doneAt then
 		skip.Visible = true
@@ -819,23 +986,9 @@ end
 waitUntil(function(): boolean
 	return game:IsLoaded()
 end, HARD_TIMEOUT)
--- the tips: a new order every time, so it starts with another one and none comes twice in a row
 task.spawn(function()
-	safely("tips", function()
+	safely("letters", function()
 		theme = (require :: any)(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
-		Random.new():Shuffle(TIPS)
-		local i = 0
-		while not doneAt do
-			i = i % #TIPS + 1
-			local side = if calm then 0 else 0.05 -- of the box: it comes from the right and leaves to the left
-			local l = theme.label(tipBox, { Name = "Tip", Text = TIPS[i], Position = UDim2.fromScale(0.5 + side, 0.5), Glow = true })
-			l.TextTransparency = 1
-			TweenService:Create(l, TweenInfo.new(TIP_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }):Play()
-			task.wait(TIP_TIME)
-			TweenService:Create(l, TweenInfo.new(TIP_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, Position = UDim2.fromScale(0.5 - side, 0.5) }):Play()
-			task.wait(TIP_SLIDE)
-			l:Destroy()
-		end
 	end)
 end)
 target = 0.3

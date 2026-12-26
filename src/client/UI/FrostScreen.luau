@@ -55,11 +55,11 @@ local CARDS = {
 		Line = "makes your pet Flurry, Blizzard or Borealis", Low = "you pick the pet" }, -- 44 letters at most: Sculpt draws no more
 	Trail = { Split = { 0.5, 0.22, 0.28 }, Face = { hex("#E3DAFF"), hex("#7E62EE") }, Icon = "icon_snowtrail",
 		Line = "snow from your wings", Burst = true },
-	-- the Shop's faces and pictures of the same boosts
-	Money = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Line = "%d min", LineW = 0.55, Burst = true },
-	Training = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Line = "%d min", LineW = 0.55, Burst = true },
-	Luck = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_luck", Line = "%d min", LineW = 0.55, Burst = true },
-	SaveAll = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets",
+	-- the Shop's faces, signs and pictures of the same boosts
+	Money = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Line = "%d min", LineW = 0.55, Burst = true },
+	Training = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Line = "%d min", LineW = 0.55, Burst = true },
+	Luck = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_luck", Sign = "pat_luck", Line = "%d min", LineW = 0.55, Burst = true },
+	SaveAll = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Sign = "pat_paw",
 		Line = "for your next rescue", Burst = true },
 }
 FrostScreen.Cards = CARDS -- HUDController: what was bought shows as its card does
@@ -220,7 +220,7 @@ function FrostScreen.Build(body, _args, api)
 			bag.add(TierScene.Mount(f, look.World, { Group = true, Corner = CORNER, Level = 3, Focus = Vector2.new(0.5, a + eh / 2), ZIndex = 0 }).Destroy)
 			WindowScene.Veil(f, look.Shade, CORNER, 90, { 0, 1, 0.42, 1, 0.68, 0.5, 1, 0.25 }) -- the words' ground
 		else
-			f, layer = Kit.face(parent, rect, look.Face, w, h, { 0.5, a + eh / 2, 1.15 }, nil, CORNER)
+			f, layer = Kit.face(parent, rect, look.Face, w, h, if look.Sign then nil else { 0.5, a + eh / 2, 1.15 }, nil, CORNER, if look.Sign then math.max(52, 0.105 * H) else nil, look.Sign)
 			f.Name = r.Id
 		end
 		local z = f.ZIndex + 2

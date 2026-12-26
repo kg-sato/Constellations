@@ -34,32 +34,33 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 
 -- Chance: base roll weight; a section rolls only the rarities of its own pets (InWindow) and the weights are renormalised there,
--- so later sections, which drop the low rarities, roll the high ones far more often; RarityPerSection adds to that. 2026-12-25:
--- Legendary and up raised (they were .016, .0035, 1/500, 1/900, 1/1600, 1/2800, 1/4500, 1/7000, 1/10000). IncomeMult: pedestal Stardust/sec
--- multiplier (Secret kept at 400; the new rungs sit between Mythic and Secret). Reveal: cutscene set.
+-- so later sections, which drop the low rarities, roll the high ones far more often; RarityPerSection adds to that. 2026-12-26: from
+-- Legendary up each is 0.4 of the one below, so a section's rarest pet comes about as often as before the ladder (1 to 4 rolls in 100
+-- without luck). IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene set.
 -- RevealSeconds: the whole reveal film by the clock, slow motion counted (Pets/RevealFilm prints it, tools/reveal_film.py).
 -- WakeSeconds: from the offer's result to the way home, the longest case; the server brings a player home by itself 5 s
--- after it (FlightServer), so too low a number cuts the reveal off. 2026-12-21: the whole reveal film (Pets/RevealFilm: the
--- knocks before it + its RevealWorlds length + slow motion) + 12.3 s for the size beat, the other clouds, the greeting and home.
+-- after it (FlightServer), so too low a number cuts the reveal off. The whole reveal film (Pets/RevealFilm: the knocks before it +
+-- its RevealWorlds length + slow motion) + the 3 s home (Pets/WakeReveal).
 -- Shown (Day 17, owner's table): the "1 in N" a plain Normal pet of this rarity shows, lowest to highest section of its
--- window (LuckMath.ShownOneIn); the true chance is Chance. Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
+-- window (LuckMath.ShownOneIn); the true chance is Chance. 2026-12-26 (owner: "make the rarities higher in the reveal but not gameplay ...
+-- sacreds ... should be revealing at around 1 in 100k and higher ones is like 10x each level"): x10 a rung from Legendary's 1,000 on. Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Shown = { 5, 5 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 35, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
-	Uncommon = { Tier = 2, Shown = { 10, 20 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 38, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
-	Rare = { Tier = 3, Shown = { 30, 60 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 41, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
-	Epic = { Tier = 4, Shown = { 75, 99 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 47, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
-	Legendary = { Tier = 5, Shown = { 1000, 1000 }, Chance = 0.022, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 53, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
-	Mythic = { Tier = 6, Shown = { 2500, 2500 }, Chance = 0.008, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 56, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
-	Sacred = { Tier = 7, Shown = { 5000, 5000 }, Chance = 0.005, IncomeMult = 150.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 51, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
-	Divine = { Tier = 8, Shown = { 10000, 10000 }, Chance = 0.003, IncomeMult = 185.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 53, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
-	Celestial = { Tier = 9, Shown = { 250000, 250000 }, Chance = 0.0018, IncomeMult = 225.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 55, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
-	Eternal = { Tier = 10, Shown = { 500000, 500000 }, Chance = 0.0011, IncomeMult = 270.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 57, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
-	Cosmic = { Tier = 11, Shown = { 1e6, 1e6 }, Chance = 0.0007, IncomeMult = 315.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 58, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
-	Supreme = { Tier = 12, Shown = { 2.5e6, 2.5e6 }, Chance = 0.00045, IncomeMult = 360.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 60, Color = rgb(255, 255, 255),
+	Common = { Tier = 1, Shown = { 5, 5 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, Shown = { 10, 20 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, Shown = { 30, 60 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, Shown = { 75, 99 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, Shown = { 1000, 1000 }, Chance = 0.021, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, Shown = { 10000, 10000 }, Chance = 0.0084, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, Shown = { 100000, 100000 }, Chance = 0.0034, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, Shown = { 1e6, 1e6 }, Chance = 0.00136, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, Shown = { 1e7, 1e7 }, Chance = 0.00054, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, Shown = { 1e8, 1e8 }, Chance = 0.00022, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, Shown = { 1e9, 1e9 }, Chance = 0.000088, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, Shown = { 1e10, 1e10 }, Chance = 0.000035, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
 		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
-	Secret = { Tier = 13, Shown = { 5e6, 5e6 }, Chance = 0.0003, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 62, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
-	Ascended = { Tier = 14, Shown = { 1e7, 1e7 }, Chance = 0.0002, IncomeMult = 450.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 56, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
-	Primordial = { Tier = 15, Shown = { 2.5e7, 2.5e7 }, Chance = 0.0001, IncomeMult = 500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 58, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
+	Secret = { Tier = 13, Shown = { 1e11, 1e11 }, Chance = 0.000014, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
+	Ascended = { Tier = 14, Shown = { 1e12, 1e12 }, Chance = 0.0000056, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
+	Primordial = { Tier = 15, Shown = { 1e13, 1e13 }, Chance = 0.0000022, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
 }
 -- Owner, 2026-12-25: "Boost chances for mutations as you go up and increase natural/base pets as you increase too. Make these
 -- linear." What every section after the first adds: to the weight of a rarity, this share x its place in the section (0 = the
@@ -94,17 +95,14 @@ function PetsConfig.NeededForIndexClear(def: any): boolean
 	return not def.Exclusive and PetsConfig.Rarities[def.Rarity].Tier < rungs(def.Section).Hi
 end
 
--- Day 17 (owner: "the first 4 areas still have commons but 4+ only have uncommons and up, 8+ only have epics, 12+ only
--- have legendaries ... Sacred + begin showing up at 8+. Eternal+ begin at 12+"): read as blocks of four sections, and List keeps
--- to it. 2026-12-25: a section rolls the rarities of its own pets and no others; its rarest is its chase pet, and that one climbs
--- one rung every two sections (owner: "rework the scaling for secrets so it fits into the other sections"): Sacred 1-2, Divine 3-4,
--- Celestial 5-6, Eternal 7-8, Cosmic 9-10, Supreme 11-12, Secret 13-14, then Ascended 15 and Primordial 16.
--- Day 17: the rare rung of a section: at and above it a roll is broadcast to the server, never auto-deleted, and what
--- pity guarantees. Four rungs above the window's lowest, never below Legendary: Legendary in 1-4 (as before), Mythic
--- in 5-8, Divine in 9-12, Celestial in 13-16 (a fixed Legendary would broadcast every 1 in 5 rolls in section 9 and
--- every roll from 13 on, keep the bag full and never fire pity there).
+-- The ladder (owner, 2026-12-26: "First area should only have up to mythic. ... have it similar to a ladder and just scale upwards so for
+-- example thunder should also have sacred and divine or something else kicks down the lowest one"): a section rolls the rarities of its own
+-- pets, five or six in a row, and every next section adds a rarer one or drops its lowest. Common to Mythic in 1, Eternal to Primordial in
+-- 16; gate0 checks List against it. The rarest of a section is its chase pet.
+-- The rare rung of a section: at and above it a roll is broadcast to the server, never auto-deleted, and what pity guarantees: the two
+-- rarest of the section.
 function PetsConfig.RareTier(section: number): number
-	return math.max(PetsConfig.Rarities.Legendary.Tier, rungs(math.clamp(section, 1, #PetsConfig.SectionIncome)).Lo + 4)
+	return math.max(PetsConfig.Rarities.Legendary.Tier, rungs(math.clamp(section, 1, #PetsConfig.SectionIncome)).Hi - 1)
 end
 -- the rarest rarity a player may set to auto-delete (it still only deletes where it is under the section's rare rung)
 function PetsConfig.MaxAutoDeleteTier(): number
@@ -229,7 +227,7 @@ PetsConfig.RescueOffer = true
 -- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film (18.5 s at most, and
 -- half a second of clouds before it) plays inside it, so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it; WakeReveal shows the offer 10 s at most.
+-- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it.
 PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 72 }
 
 PetsConfig.Footprint = {
@@ -302,146 +300,146 @@ PetsConfig.List = {
 	{ Id = "CloudPuppy", Name = "Cloud Puppy", Rarity = "Rare", Section = 1, Role = "Stardust", Refs = { "REF-108", "REF-109" }, Colors = { Primary = c(250, 250, 255), Secondary = c(190, 225, 255), Accent = c(90, 70, 60) }, Flying = false },
 	{ Id = "GoldenRobin", Name = "Golden Robin", Rarity = "Epic", Section = 1, Role = "WingPower", Refs = { "REF-110", "REF-111" }, Colors = { Primary = c(255, 170, 40), Secondary = c(255, 220, 90), Accent = c(255, 90, 40) }, Flying = true },
 	{ Id = "BalloonPiglet", Name = "Balloon Piglet", Rarity = "Legendary", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 170, 196), Secondary = c(255, 236, 240), Accent = c(90, 200, 255) }, Flying = true },
+	{ Id = "SunrisePeacock", Name = "Sunrise Peacock", Rarity = "Legendary", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 196, 70), Secondary = c(250, 248, 240), Accent = c(60, 215, 230) }, Flying = false },
 	{ Id = "ZephyrDragonfly", Name = "Zephyr Dragonfly", Rarity = "Mythic", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(60, 215, 170), Secondary = c(215, 250, 255), Accent = c(255, 235, 120) }, Flying = true },
-	{ Id = "SunrisePeacock", Name = "Sunrise Peacock", Rarity = "Sacred", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 196, 70), Secondary = c(250, 248, 240), Accent = c(60, 215, 230) }, Flying = false },
 	-- Section 2: Rainbow Cloudlands (Day 17: eight species, rarest last)
-	{ Id = "CloudSlime", Name = "Cloud Slime", Rarity = "Common", Section = 2, Role = "Luck", Refs = { "REF-112", "REF-113" }, Colors = { Primary = c(255, 170, 220), Secondary = c(150, 210, 255), Accent = c(255, 255, 255) }, Flying = false },
-	{ Id = "GumdropFrog", Name = "Gumdrop Frog", Rarity = "Common", Section = 2, Role = "Speed", Refs = {}, Colors = { Primary = c(130, 240, 190), Secondary = c(255, 170, 210), Accent = c(255, 240, 130) }, Flying = false },
-	{ Id = "PrismFox", Name = "Prism Fox", Rarity = "Uncommon", Section = 2, Role = "Speed", Refs = { "REF-114", "REF-115" }, Colors = { Primary = c(255, 128, 100), Secondary = c(90, 230, 240), Accent = c(255, 255, 255) }, Flying = false },
+	{ Id = "CloudSlime", Name = "Cloud Slime", Rarity = "Uncommon", Section = 2, Role = "Luck", Refs = { "REF-112", "REF-113" }, Colors = { Primary = c(255, 170, 220), Secondary = c(150, 210, 255), Accent = c(255, 255, 255) }, Flying = false },
+	{ Id = "GumdropFrog", Name = "Gumdrop Frog", Rarity = "Uncommon", Section = 2, Role = "Speed", Refs = {}, Colors = { Primary = c(130, 240, 190), Secondary = c(255, 170, 210), Accent = c(255, 240, 130) }, Flying = false },
+	{ Id = "PrismFox", Name = "Prism Fox", Rarity = "Rare", Section = 2, Role = "Speed", Refs = { "REF-114", "REF-115" }, Colors = { Primary = c(255, 128, 100), Secondary = c(90, 230, 240), Accent = c(255, 255, 255) }, Flying = false },
 	{ Id = "SkyUnicorn", Name = "Sky Unicorn", Rarity = "Rare", Section = 2, Role = "Luck", Refs = { "REF-116", "REF-117" }, Colors = { Primary = c(255, 255, 255), Secondary = c(255, 180, 230), Accent = c(255, 210, 60) }, Flying = false },
 	{ Id = "SherbetMacaw", Name = "Sherbet Macaw", Rarity = "Epic", Section = 2, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 96, 84), Secondary = c(255, 214, 70), Accent = c(70, 190, 255) }, Flying = true },
 	{ Id = "RainbowPegasus", Name = "Rainbow Pegasus", Rarity = "Legendary", Section = 2, Role = "WingPower", Refs = { "REF-118", "REF-119" }, Colors = { Primary = c(255, 255, 255), Secondary = c(160, 220, 255), Accent = c(255, 120, 200) }, Flying = true },
 	{ Id = "KaleidoChameleon", Name = "Kaleido Chameleon", Rarity = "Mythic", Section = 2, Role = "Stardust", Refs = {}, Colors = { Primary = c(120, 225, 110), Secondary = c(70, 200, 235), Accent = c(255, 226, 90) }, Flying = false },
 	{ Id = "SpectrumGlider", Name = "Spectrum Glider", Rarity = "Sacred", Section = 2, Role = "Stardust", Refs = {}, Colors = { Primary = c(190, 170, 255), Secondary = c(255, 120, 200), Accent = c(110, 230, 255) }, Flying = true },
 	-- Section 3: Thunder Spire (Day 17: eight species, rarest last)
-	{ Id = "StaticHedgehog", Name = "Static Hedgehog", Rarity = "Common", Section = 3, Role = "Stardust", Refs = {}, Colors = { Primary = c(246, 226, 184), Secondary = c(72, 68, 100), Accent = c(255, 230, 40) }, Flying = false },
-	{ Id = "CoilSnail", Name = "Coil Snail", Rarity = "Common", Section = 3, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 196, 120), Secondary = c(190, 120, 70), Accent = c(60, 230, 255) }, Flying = false },
-	{ Id = "SparkWolf", Name = "Spark Wolf", Rarity = "Uncommon", Section = 3, Role = "Speed", Refs = { "REF-120", "REF-121" }, Colors = { Primary = c(60, 150, 255), Secondary = c(200, 230, 255), Accent = c(255, 230, 40) }, Flying = false },
-	{ Id = "ThunderOwl", Name = "Thunder Owl", Rarity = "Rare", Section = 3, Role = "Luck", Refs = { "REF-122", "REF-123" }, Colors = { Primary = c(40, 60, 130), Secondary = c(255, 200, 60), Accent = c(60, 230, 255) }, Flying = true },
-	{ Id = "LightningGriffin", Name = "Lightning Griffin", Rarity = "Epic", Section = 3, Role = "WingPower", Refs = { "REF-124", "REF-125" }, Colors = { Primary = c(70, 150, 255), Secondary = c(255, 205, 60), Accent = c(255, 255, 255) }, Flying = true },
-	{ Id = "TempestRhino", Name = "Tempest Rhino", Rarity = "Legendary", Section = 3, Role = "Speed", Refs = {}, Colors = { Primary = c(104, 128, 184), Secondary = c(216, 230, 250), Accent = c(70, 230, 255) }, Flying = false },
-	{ Id = "StormDragon", Name = "Storm Dragon", Rarity = "Mythic", Section = 3, Role = "WingPower", Refs = { "REF-126", "REF-127" }, Colors = { Primary = c(60, 220, 240), Secondary = c(200, 210, 225), Accent = c(255, 240, 80) }, Flying = true },
+	{ Id = "StaticHedgehog", Name = "Static Hedgehog", Rarity = "Rare", Section = 3, Role = "Stardust", Refs = {}, Colors = { Primary = c(246, 226, 184), Secondary = c(72, 68, 100), Accent = c(255, 230, 40) }, Flying = false },
+	{ Id = "CoilSnail", Name = "Coil Snail", Rarity = "Rare", Section = 3, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 196, 120), Secondary = c(190, 120, 70), Accent = c(60, 230, 255) }, Flying = false },
+	{ Id = "SparkWolf", Name = "Spark Wolf", Rarity = "Epic", Section = 3, Role = "Speed", Refs = { "REF-120", "REF-121" }, Colors = { Primary = c(60, 150, 255), Secondary = c(200, 230, 255), Accent = c(255, 230, 40) }, Flying = false },
+	{ Id = "ThunderOwl", Name = "Thunder Owl", Rarity = "Epic", Section = 3, Role = "Luck", Refs = { "REF-122", "REF-123" }, Colors = { Primary = c(40, 60, 130), Secondary = c(255, 200, 60), Accent = c(60, 230, 255) }, Flying = true },
+	{ Id = "LightningGriffin", Name = "Lightning Griffin", Rarity = "Legendary", Section = 3, Role = "WingPower", Refs = { "REF-124", "REF-125" }, Colors = { Primary = c(70, 150, 255), Secondary = c(255, 205, 60), Accent = c(255, 255, 255) }, Flying = true },
+	{ Id = "TempestRhino", Name = "Tempest Rhino", Rarity = "Mythic", Section = 3, Role = "Speed", Refs = {}, Colors = { Primary = c(104, 128, 184), Secondary = c(216, 230, 250), Accent = c(70, 230, 255) }, Flying = false },
+	{ Id = "StormDragon", Name = "Storm Dragon", Rarity = "Sacred", Section = 3, Role = "WingPower", Refs = { "REF-126", "REF-127" }, Colors = { Primary = c(60, 220, 240), Secondary = c(200, 210, 225), Accent = c(255, 240, 80) }, Flying = true },
 	{ Id = "TeslaEel", Name = "Tesla Eel", Rarity = "Divine", Section = 3, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 232, 70), Secondary = c(44, 52, 120), Accent = c(90, 240, 255) }, Flying = true },
 	-- Section 4: Starlight Orbit (Day 17: eight species, rarest last)
-	{ Id = "RadarBat", Name = "Radar Bat", Rarity = "Common", Section = 4, Role = "WingPower", Refs = {}, Colors = { Primary = c(176, 160, 255), Secondary = c(240, 244, 255), Accent = c(60, 230, 255) }, Flying = true },
-	{ Id = "CometTadpole", Name = "Comet Tadpole", Rarity = "Common", Section = 4, Role = "Speed", Refs = {}, Colors = { Primary = c(140, 230, 255), Secondary = c(255, 255, 255), Accent = c(255, 226, 90) }, Flying = true },
-	{ Id = "OrbitDrone", Name = "Orbit Drone", Rarity = "Uncommon", Section = 4, Role = "Stardust", Refs = { "REF-128", "REF-129" }, Colors = { Primary = c(245, 248, 255), Secondary = c(60, 230, 255), Accent = c(40, 50, 70) }, Flying = true },
-	{ Id = "StarHamster", Name = "Star Hamster", Rarity = "Rare", Section = 4, Role = "Stardust", Refs = { "REF-130", "REF-131" }, Colors = { Primary = c(255, 160, 70), Secondary = c(255, 240, 215), Accent = c(170, 230, 255) }, Flying = true },
-	{ Id = "MechaDog", Name = "Mecha Dog", Rarity = "Epic", Section = 4, Role = "Speed", Refs = { "REF-132", "REF-133" }, Colors = { Primary = c(245, 248, 255), Secondary = c(40, 90, 220), Accent = c(60, 230, 255) }, Flying = false },
-	{ Id = "PlanetOtter", Name = "Planet Otter", Rarity = "Legendary", Section = 4, Role = "Luck", Refs = {}, Colors = { Primary = c(64, 128, 178), Secondary = c(240, 232, 214), Accent = c(60, 230, 255) }, Flying = true },
-	{ Id = "AstroCat", Name = "Astro Cat", Rarity = "Mythic", Section = 4, Role = "Luck", Refs = { "REF-134", "REF-135" }, Colors = { Primary = c(70, 60, 120), Secondary = c(250, 250, 255), Accent = c(90, 240, 255) }, Flying = true },
+	{ Id = "RadarBat", Name = "Radar Bat", Rarity = "Epic", Section = 4, Role = "WingPower", Refs = {}, Colors = { Primary = c(176, 160, 255), Secondary = c(240, 244, 255), Accent = c(60, 230, 255) }, Flying = true },
+	{ Id = "CometTadpole", Name = "Comet Tadpole", Rarity = "Epic", Section = 4, Role = "Speed", Refs = {}, Colors = { Primary = c(140, 230, 255), Secondary = c(255, 255, 255), Accent = c(255, 226, 90) }, Flying = true },
+	{ Id = "OrbitDrone", Name = "Orbit Drone", Rarity = "Legendary", Section = 4, Role = "Stardust", Refs = { "REF-128", "REF-129" }, Colors = { Primary = c(245, 248, 255), Secondary = c(60, 230, 255), Accent = c(40, 50, 70) }, Flying = true },
+	{ Id = "StarHamster", Name = "Star Hamster", Rarity = "Legendary", Section = 4, Role = "Stardust", Refs = { "REF-130", "REF-131" }, Colors = { Primary = c(255, 160, 70), Secondary = c(255, 240, 215), Accent = c(170, 230, 255) }, Flying = true },
+	{ Id = "MechaDog", Name = "Mecha Dog", Rarity = "Mythic", Section = 4, Role = "Speed", Refs = { "REF-132", "REF-133" }, Colors = { Primary = c(245, 248, 255), Secondary = c(40, 90, 220), Accent = c(60, 230, 255) }, Flying = false },
+	{ Id = "PlanetOtter", Name = "Planet Otter", Rarity = "Mythic", Section = 4, Role = "Luck", Refs = {}, Colors = { Primary = c(64, 128, 178), Secondary = c(240, 232, 214), Accent = c(60, 230, 255) }, Flying = true },
+	{ Id = "AstroCat", Name = "Astro Cat", Rarity = "Sacred", Section = 4, Role = "Luck", Refs = { "REF-134", "REF-135" }, Colors = { Primary = c(70, 60, 120), Secondary = c(250, 250, 255), Accent = c(90, 240, 255) }, Flying = true },
 	{ Id = "VoyagerAlbatross", Name = "Voyager Albatross", Rarity = "Divine", Section = 4, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 204, 84), Secondary = c(250, 250, 255), Accent = c(60, 200, 255) }, Flying = true },
 	-- Section 5: Lunar Crater (Day 17: eight species, rarest last)
-	{ Id = "DustArmadillo", Name = "Dust Armadillo", Rarity = "Uncommon", Section = 5, Role = "Speed", Refs = {}, Colors = { Primary = c(232, 200, 170), Secondary = c(150, 130, 150), Accent = c(140, 230, 255) }, Flying = false },
-	{ Id = "SlumberKoala", Name = "Slumber Koala", Rarity = "Uncommon", Section = 5, Role = "Luck", Refs = {}, Colors = { Primary = c(176, 160, 214), Secondary = c(240, 240, 250), Accent = c(255, 226, 120) }, Flying = false },
-	{ Id = "AlienJelly", Name = "Alien Jelly", Rarity = "Rare", Section = 5, Role = "Luck", Refs = { "REF-136", "REF-137" }, Colors = { Primary = c(140, 255, 80), Secondary = c(60, 230, 255), Accent = c(255, 255, 255) }, Flying = true },
-	{ Id = "LunaMoth", Name = "Luna Moth", Rarity = "Rare", Section = 5, Role = "WingPower", Refs = {}, Colors = { Primary = c(190, 245, 170), Secondary = c(255, 250, 225), Accent = c(255, 150, 200) }, Flying = true },
-	{ Id = "MoonRabbit", Name = "Moon Rabbit", Rarity = "Epic", Section = 5, Role = "Stardust", Refs = { "REF-138", "REF-139" }, Colors = { Primary = c(235, 240, 255), Secondary = c(160, 200, 255), Accent = c(255, 220, 90) }, Flying = false },
-	{ Id = "CraterGolem", Name = "Crater Golem", Rarity = "Legendary", Section = 5, Role = "Stardust", Refs = { "REF-140", "REF-141" }, Colors = { Primary = c(150, 150, 165), Secondary = c(60, 160, 255), Accent = c(140, 230, 255) }, Flying = false },
-	{ Id = "LunarWolf", Name = "Lunar Wolf", Rarity = "Mythic", Section = 5, Role = "Speed", Refs = { "REF-142", "REF-143" }, Colors = { Primary = c(200, 205, 235), Secondary = c(70, 60, 150), Accent = c(255, 230, 120) }, Flying = false },
+	{ Id = "DustArmadillo", Name = "Dust Armadillo", Rarity = "Epic", Section = 5, Role = "Speed", Refs = {}, Colors = { Primary = c(232, 200, 170), Secondary = c(150, 130, 150), Accent = c(140, 230, 255) }, Flying = false },
+	{ Id = "SlumberKoala", Name = "Slumber Koala", Rarity = "Epic", Section = 5, Role = "Luck", Refs = {}, Colors = { Primary = c(176, 160, 214), Secondary = c(240, 240, 250), Accent = c(255, 226, 120) }, Flying = false },
+	{ Id = "AlienJelly", Name = "Alien Jelly", Rarity = "Legendary", Section = 5, Role = "Luck", Refs = { "REF-136", "REF-137" }, Colors = { Primary = c(140, 255, 80), Secondary = c(60, 230, 255), Accent = c(255, 255, 255) }, Flying = true },
+	{ Id = "LunaMoth", Name = "Luna Moth", Rarity = "Legendary", Section = 5, Role = "WingPower", Refs = {}, Colors = { Primary = c(190, 245, 170), Secondary = c(255, 250, 225), Accent = c(255, 150, 200) }, Flying = true },
+	{ Id = "MoonRabbit", Name = "Moon Rabbit", Rarity = "Mythic", Section = 5, Role = "Stardust", Refs = { "REF-138", "REF-139" }, Colors = { Primary = c(235, 240, 255), Secondary = c(160, 200, 255), Accent = c(255, 220, 90) }, Flying = false },
+	{ Id = "CraterGolem", Name = "Crater Golem", Rarity = "Sacred", Section = 5, Role = "Stardust", Refs = { "REF-140", "REF-141" }, Colors = { Primary = c(150, 150, 165), Secondary = c(60, 160, 255), Accent = c(140, 230, 255) }, Flying = false },
+	{ Id = "LunarWolf", Name = "Lunar Wolf", Rarity = "Divine", Section = 5, Role = "Speed", Refs = { "REF-142", "REF-143" }, Colors = { Primary = c(200, 205, 235), Secondary = c(70, 60, 150), Accent = c(255, 230, 120) }, Flying = false },
 	{ Id = "SeleneSwan", Name = "Selene Swan", Rarity = "Celestial", Section = 5, Role = "WingPower", Refs = {}, Colors = { Primary = c(248, 250, 255), Secondary = c(150, 190, 255), Accent = c(255, 226, 130) }, Flying = true },
 	-- Section 6: Zodiac Nebula (Day 17: eight species, rarest last)
-	{ Id = "TwinkleSeahorse", Name = "Twinkle Seahorse", Rarity = "Uncommon", Section = 6, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 124, 150), Secondary = c(150, 90, 220), Accent = c(255, 214, 90) }, Flying = true },
-	{ Id = "DipperPelican", Name = "Dipper Pelican", Rarity = "Uncommon", Section = 6, Role = "Stardust", Refs = {}, Colors = { Primary = c(250, 240, 246), Secondary = c(255, 176, 70), Accent = c(150, 90, 230) }, Flying = true },
-	{ Id = "NovaCaterpillar", Name = "Nova Caterpillar", Rarity = "Rare", Section = 6, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 150, 80), Secondary = c(255, 90, 190), Accent = c(255, 250, 230) }, Flying = false },
-	{ Id = "MeteorManta", Name = "Meteor Manta", Rarity = "Rare", Section = 6, Role = "Speed", Refs = {}, Colors = { Primary = c(110, 240, 200), Secondary = c(255, 250, 240), Accent = c(255, 120, 90) }, Flying = true },
-	{ Id = "GalaxyShark", Name = "Galaxy Shark", Rarity = "Epic", Section = 6, Role = "Speed", Refs = { "REF-144", "REF-145" }, Colors = { Primary = c(110, 60, 200), Secondary = c(255, 90, 200), Accent = c(255, 255, 255) }, Flying = true },
-	{ Id = "CosmicLion", Name = "Cosmic Lion", Rarity = "Legendary", Section = 6, Role = "Stardust", Refs = { "REF-146", "REF-147" }, Colors = { Primary = c(255, 195, 60), Secondary = c(120, 60, 200), Accent = c(255, 120, 230) }, Flying = false },
-	{ Id = "StarlightPhoenix", Name = "Starlight Phoenix", Rarity = "Mythic", Section = 6, Role = "WingPower", Refs = { "REF-148", "REF-149" }, Colors = { Primary = c(255, 70, 190), Secondary = c(255, 200, 60), Accent = c(255, 255, 255) }, Flying = true },
+	{ Id = "TwinkleSeahorse", Name = "Twinkle Seahorse", Rarity = "Legendary", Section = 6, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 124, 150), Secondary = c(150, 90, 220), Accent = c(255, 214, 90) }, Flying = true },
+	{ Id = "DipperPelican", Name = "Dipper Pelican", Rarity = "Legendary", Section = 6, Role = "Stardust", Refs = {}, Colors = { Primary = c(250, 240, 246), Secondary = c(255, 176, 70), Accent = c(150, 90, 230) }, Flying = true },
+	{ Id = "NovaCaterpillar", Name = "Nova Caterpillar", Rarity = "Mythic", Section = 6, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 150, 80), Secondary = c(255, 90, 190), Accent = c(255, 250, 230) }, Flying = false },
+	{ Id = "MeteorManta", Name = "Meteor Manta", Rarity = "Mythic", Section = 6, Role = "Speed", Refs = {}, Colors = { Primary = c(110, 240, 200), Secondary = c(255, 250, 240), Accent = c(255, 120, 90) }, Flying = true },
+	{ Id = "GalaxyShark", Name = "Galaxy Shark", Rarity = "Sacred", Section = 6, Role = "Speed", Refs = { "REF-144", "REF-145" }, Colors = { Primary = c(110, 60, 200), Secondary = c(255, 90, 200), Accent = c(255, 255, 255) }, Flying = true },
+	{ Id = "CosmicLion", Name = "Cosmic Lion", Rarity = "Sacred", Section = 6, Role = "Stardust", Refs = { "REF-146", "REF-147" }, Colors = { Primary = c(255, 195, 60), Secondary = c(120, 60, 200), Accent = c(255, 120, 230) }, Flying = false },
+	{ Id = "StarlightPhoenix", Name = "Starlight Phoenix", Rarity = "Divine", Section = 6, Role = "WingPower", Refs = { "REF-148", "REF-149" }, Colors = { Primary = c(255, 70, 190), Secondary = c(255, 200, 60), Accent = c(255, 255, 255) }, Flying = true },
 	{ Id = "NebulaDragon", Name = "Nebula Dragon", Rarity = "Celestial", Section = 6, Role = "Luck", Refs = { "REF-150", "REF-151" }, Colors = { Primary = c(100, 50, 180), Secondary = c(255, 200, 70), Accent = c(255, 110, 240) }, Flying = true },
 	-- Section 7: Mars Magma Core (Day 16) (Day 17: eight species, rarest last)
-	{ Id = "CinderSalamander", Name = "Cinder Salamander", Rarity = "Uncommon", Section = 7, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 186, 40), Secondary = c(44, 34, 40), Accent = c(255, 96, 30) }, Flying = false },
-	{ Id = "AshVulture", Name = "Ash Vulture", Rarity = "Uncommon", Section = 7, Role = "WingPower", Refs = {}, Colors = { Primary = c(206, 196, 190), Secondary = c(70, 56, 60), Accent = c(255, 90, 50) }, Flying = true },
-	{ Id = "BlazePanda", Name = "Blaze Panda", Rarity = "Rare", Section = 7, Role = "Luck", Refs = {}, Colors = { Primary = c(236, 110, 50), Secondary = c(255, 240, 220), Accent = c(255, 214, 80) }, Flying = false },
-	{ Id = "DuneCamel", Name = "Dune Camel", Rarity = "Rare", Section = 7, Role = "Stardust", Refs = {}, Colors = { Primary = c(236, 180, 112), Secondary = c(150, 84, 60), Accent = c(255, 130, 40) }, Flying = false },
-	{ Id = "MagmaHound", Name = "Magma Hound", Rarity = "Epic", Section = 7, Role = "Speed", Refs = { "REF-200" }, Colors = { Primary = c(60, 40, 45), Secondary = c(255, 120, 40), Accent = c(255, 220, 80) }, Flying = false },
-	{ Id = "LavaTortoise", Name = "Lava Tortoise", Rarity = "Legendary", Section = 7, Role = "Stardust", Refs = { "REF-198" }, Colors = { Primary = c(90, 60, 50), Secondary = c(255, 100, 30), Accent = c(255, 200, 60) }, Flying = false },
-	{ Id = "PlasmaRex", Name = "Plasma Rex", Rarity = "Mythic", Section = 7, Role = "WingPower", Refs = { "REF-200" }, Colors = { Primary = c(200, 50, 40), Secondary = c(255, 170, 60), Accent = c(255, 240, 120) }, Flying = false },
+	{ Id = "CinderSalamander", Name = "Cinder Salamander", Rarity = "Legendary", Section = 7, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 186, 40), Secondary = c(44, 34, 40), Accent = c(255, 96, 30) }, Flying = false },
+	{ Id = "AshVulture", Name = "Ash Vulture", Rarity = "Legendary", Section = 7, Role = "WingPower", Refs = {}, Colors = { Primary = c(206, 196, 190), Secondary = c(70, 56, 60), Accent = c(255, 90, 50) }, Flying = true },
+	{ Id = "BlazePanda", Name = "Blaze Panda", Rarity = "Mythic", Section = 7, Role = "Luck", Refs = {}, Colors = { Primary = c(236, 110, 50), Secondary = c(255, 240, 220), Accent = c(255, 214, 80) }, Flying = false },
+	{ Id = "DuneCamel", Name = "Dune Camel", Rarity = "Mythic", Section = 7, Role = "Stardust", Refs = {}, Colors = { Primary = c(236, 180, 112), Secondary = c(150, 84, 60), Accent = c(255, 130, 40) }, Flying = false },
+	{ Id = "MagmaHound", Name = "Magma Hound", Rarity = "Sacred", Section = 7, Role = "Speed", Refs = { "REF-200" }, Colors = { Primary = c(60, 40, 45), Secondary = c(255, 120, 40), Accent = c(255, 220, 80) }, Flying = false },
+	{ Id = "LavaTortoise", Name = "Lava Tortoise", Rarity = "Divine", Section = 7, Role = "Stardust", Refs = { "REF-198" }, Colors = { Primary = c(90, 60, 50), Secondary = c(255, 100, 30), Accent = c(255, 200, 60) }, Flying = false },
+	{ Id = "PlasmaRex", Name = "Plasma Rex", Rarity = "Celestial", Section = 7, Role = "WingPower", Refs = { "REF-200" }, Colors = { Primary = c(200, 50, 40), Secondary = c(255, 170, 60), Accent = c(255, 240, 120) }, Flying = false },
 	{ Id = "EmberWyrm", Name = "Ember Wyrm", Rarity = "Eternal", Section = 7, Role = "Luck", Refs = { "REF-199" }, Colors = { Primary = c(40, 20, 30), Secondary = c(255, 90, 30), Accent = c(255, 230, 90) }, Flying = true },
 	-- Section 8: Saturnian Ice Rings (Day 17: eight species, rarest last)
-	{ Id = "RingletSeal", Name = "Ringlet Seal", Rarity = "Uncommon", Section = 8, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 240, 196), Secondary = c(236, 214, 160), Accent = c(255, 210, 90) }, Flying = false },
-	{ Id = "HollyCardinal", Name = "Holly Cardinal", Rarity = "Uncommon", Section = 8, Role = "WingPower", Refs = {}, Colors = { Primary = c(228, 44, 52), Secondary = c(44, 36, 48), Accent = c(240, 250, 255) }, Flying = true },
-	{ Id = "GlacierOx", Name = "Glacier Ox", Rarity = "Rare", Section = 8, Role = "Stardust", Refs = {}, Colors = { Primary = c(184, 118, 72), Secondary = c(250, 236, 214), Accent = c(150, 230, 255) }, Flying = false },
-	{ Id = "IcefallKoi", Name = "Icefall Koi", Rarity = "Rare", Section = 8, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 112, 50), Secondary = c(252, 252, 255), Accent = c(255, 214, 90) }, Flying = true },
-	{ Id = "SnowPenguin", Name = "Snow Penguin", Rarity = "Epic", Section = 8, Role = "Stardust", Refs = { "REF-202" }, Colors = { Primary = c(40, 60, 110), Secondary = c(245, 250, 255), Accent = c(255, 200, 60) }, Flying = false },
-	{ Id = "FrostYeti", Name = "Frost Yeti", Rarity = "Legendary", Section = 8, Role = "WingPower", Refs = { "REF-203" }, Colors = { Primary = c(235, 245, 255), Secondary = c(120, 200, 255), Accent = c(70, 90, 160) }, Flying = false },
-	{ Id = "CrystalWhale", Name = "Crystal Whale", Rarity = "Mythic", Section = 8, Role = "Luck", Refs = { "REF-203" }, Colors = { Primary = c(120, 210, 255), Secondary = c(230, 250, 255), Accent = c(255, 215, 90) }, Flying = true },
+	{ Id = "RingletSeal", Name = "Ringlet Seal", Rarity = "Mythic", Section = 8, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 240, 196), Secondary = c(236, 214, 160), Accent = c(255, 210, 90) }, Flying = false },
+	{ Id = "HollyCardinal", Name = "Holly Cardinal", Rarity = "Mythic", Section = 8, Role = "WingPower", Refs = {}, Colors = { Primary = c(228, 44, 52), Secondary = c(44, 36, 48), Accent = c(240, 250, 255) }, Flying = true },
+	{ Id = "GlacierOx", Name = "Glacier Ox", Rarity = "Sacred", Section = 8, Role = "Stardust", Refs = {}, Colors = { Primary = c(184, 118, 72), Secondary = c(250, 236, 214), Accent = c(150, 230, 255) }, Flying = false },
+	{ Id = "IcefallKoi", Name = "Icefall Koi", Rarity = "Sacred", Section = 8, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 112, 50), Secondary = c(252, 252, 255), Accent = c(255, 214, 90) }, Flying = true },
+	{ Id = "SnowPenguin", Name = "Snow Penguin", Rarity = "Divine", Section = 8, Role = "Stardust", Refs = { "REF-202" }, Colors = { Primary = c(40, 60, 110), Secondary = c(245, 250, 255), Accent = c(255, 200, 60) }, Flying = false },
+	{ Id = "FrostYeti", Name = "Frost Yeti", Rarity = "Divine", Section = 8, Role = "WingPower", Refs = { "REF-203" }, Colors = { Primary = c(235, 245, 255), Secondary = c(120, 200, 255), Accent = c(70, 90, 160) }, Flying = false },
+	{ Id = "CrystalWhale", Name = "Crystal Whale", Rarity = "Celestial", Section = 8, Role = "Luck", Refs = { "REF-203" }, Colors = { Primary = c(120, 210, 255), Secondary = c(230, 250, 255), Accent = c(255, 215, 90) }, Flying = true },
 	{ Id = "AuroraStag", Name = "Aurora Stag", Rarity = "Eternal", Section = 8, Role = "Speed", Refs = { "REF-201" }, Colors = { Primary = c(200, 230, 255), Secondary = c(90, 255, 220), Accent = c(200, 120, 255) }, Flying = false },
 	-- Section 9: Cyber Mothership (Day 17: eight species, rarest last)
-	{ Id = "HoverBot", Name = "Hover Bot", Rarity = "Epic", Section = 9, Role = "Luck", Refs = { "REF-206" }, Colors = { Primary = c(230, 235, 245), Secondary = c(60, 255, 140), Accent = c(150, 80, 255) }, Flying = true },
-	{ Id = "NeonAxolotl", Name = "Neon Axolotl", Rarity = "Epic", Section = 9, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 150, 200), Secondary = c(120, 255, 170), Accent = c(255, 255, 255) }, Flying = false },
-	{ Id = "CyberAlien", Name = "Cyber Alien", Rarity = "Legendary", Section = 9, Role = "Stardust", Refs = { "REF-206" }, Colors = { Primary = c(120, 240, 140), Secondary = c(60, 40, 120), Accent = c(60, 255, 200) }, Flying = false },
-	{ Id = "LaserPanther", Name = "Laser Panther", Rarity = "Mythic", Section = 9, Role = "Speed", Refs = { "REF-204" }, Colors = { Primary = c(30, 30, 50), Secondary = c(170, 80, 255), Accent = c(60, 255, 150) }, Flying = false },
-	{ Id = "CircuitCobra", Name = "Circuit Cobra", Rarity = "Sacred", Section = 9, Role = "Luck", Refs = {}, Colors = { Primary = c(44, 34, 92), Secondary = c(90, 255, 150), Accent = c(176, 96, 255) }, Flying = false },
-	{ Id = "PhotonMantis", Name = "Photon Mantis", Rarity = "Divine", Section = 9, Role = "Speed", Refs = {}, Colors = { Primary = c(150, 255, 96), Secondary = c(226, 232, 244), Accent = c(90, 230, 255) }, Flying = false },
-	{ Id = "BeamCow", Name = "Beam Cow", Rarity = "Celestial", Section = 9, Role = "WingPower", Refs = {}, Colors = { Primary = c(250, 250, 252), Secondary = c(40, 38, 60), Accent = c(90, 255, 150) }, Flying = false },
+	{ Id = "HoverBot", Name = "Hover Bot", Rarity = "Mythic", Section = 9, Role = "Luck", Refs = { "REF-206" }, Colors = { Primary = c(230, 235, 245), Secondary = c(60, 255, 140), Accent = c(150, 80, 255) }, Flying = true },
+	{ Id = "NeonAxolotl", Name = "Neon Axolotl", Rarity = "Mythic", Section = 9, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 150, 200), Secondary = c(120, 255, 170), Accent = c(255, 255, 255) }, Flying = false },
+	{ Id = "CyberAlien", Name = "Cyber Alien", Rarity = "Sacred", Section = 9, Role = "Stardust", Refs = { "REF-206" }, Colors = { Primary = c(120, 240, 140), Secondary = c(60, 40, 120), Accent = c(60, 255, 200) }, Flying = false },
+	{ Id = "LaserPanther", Name = "Laser Panther", Rarity = "Sacred", Section = 9, Role = "Speed", Refs = { "REF-204" }, Colors = { Primary = c(30, 30, 50), Secondary = c(170, 80, 255), Accent = c(60, 255, 150) }, Flying = false },
+	{ Id = "CircuitCobra", Name = "Circuit Cobra", Rarity = "Divine", Section = 9, Role = "Luck", Refs = {}, Colors = { Primary = c(44, 34, 92), Secondary = c(90, 255, 150), Accent = c(176, 96, 255) }, Flying = false },
+	{ Id = "PhotonMantis", Name = "Photon Mantis", Rarity = "Celestial", Section = 9, Role = "Speed", Refs = {}, Colors = { Primary = c(150, 255, 96), Secondary = c(226, 232, 244), Accent = c(90, 230, 255) }, Flying = false },
+	{ Id = "BeamCow", Name = "Beam Cow", Rarity = "Eternal", Section = 9, Role = "WingPower", Refs = {}, Colors = { Primary = c(250, 250, 252), Secondary = c(40, 38, 60), Accent = c(90, 255, 150) }, Flying = false },
 	{ Id = "SaucerSquid", Name = "Saucer Squid", Rarity = "Cosmic", Section = 9, Role = "WingPower", Refs = { "REF-205" }, Colors = { Primary = c(90, 70, 180), Secondary = c(60, 255, 160), Accent = c(255, 255, 255) }, Flying = true },
 	-- Section 10: Event Horizon (Day 17 wave 2, rarest last)
-	{ Id = "LureAngler", Name = "Lure Angler", Rarity = "Epic", Section = 10, Role = "Luck", Refs = {}, Colors = { Primary = c(236, 120, 56), Secondary = c(60, 34, 60), Accent = c(255, 226, 110) }, Flying = true },
-	{ Id = "GravitonHippo", Name = "Graviton Hippo", Rarity = "Epic", Section = 10, Role = "Stardust", Refs = {}, Colors = { Primary = c(176, 186, 214), Secondary = c(255, 196, 214), Accent = c(255, 184, 64) }, Flying = false },
-	{ Id = "VortexOctopus", Name = "Vortex Octopus", Rarity = "Legendary", Section = 10, Role = "Stardust", Refs = {}, Colors = { Primary = c(124, 76, 232), Secondary = c(255, 120, 210), Accent = c(255, 236, 150) }, Flying = true },
-	{ Id = "SingularitySerpent", Name = "Singularity Serpent", Rarity = "Mythic", Section = 10, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 222, 120), Secondary = c(26, 20, 40), Accent = c(150, 90, 255) }, Flying = true },
-	{ Id = "UmbraRaven", Name = "Umbra Raven", Rarity = "Sacred", Section = 10, Role = "WingPower", Refs = {}, Colors = { Primary = c(34, 28, 58), Secondary = c(110, 70, 220), Accent = c(255, 190, 70) }, Flying = true },
-	{ Id = "QuasarPangolin", Name = "Quasar Pangolin", Rarity = "Divine", Section = 10, Role = "Luck", Refs = {}, Colors = { Primary = c(64, 84, 206), Secondary = c(150, 200, 255), Accent = c(255, 236, 150) }, Flying = false },
-	{ Id = "SpiralNautilus", Name = "Spiral Nautilus", Rarity = "Celestial", Section = 10, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 168, 110), Secondary = c(250, 240, 226), Accent = c(255, 226, 120) }, Flying = true },
+	{ Id = "LureAngler", Name = "Lure Angler", Rarity = "Sacred", Section = 10, Role = "Luck", Refs = {}, Colors = { Primary = c(236, 120, 56), Secondary = c(60, 34, 60), Accent = c(255, 226, 110) }, Flying = true },
+	{ Id = "GravitonHippo", Name = "Graviton Hippo", Rarity = "Sacred", Section = 10, Role = "Stardust", Refs = {}, Colors = { Primary = c(176, 186, 214), Secondary = c(255, 196, 214), Accent = c(255, 184, 64) }, Flying = false },
+	{ Id = "VortexOctopus", Name = "Vortex Octopus", Rarity = "Divine", Section = 10, Role = "Stardust", Refs = {}, Colors = { Primary = c(124, 76, 232), Secondary = c(255, 120, 210), Accent = c(255, 236, 150) }, Flying = true },
+	{ Id = "SingularitySerpent", Name = "Singularity Serpent", Rarity = "Divine", Section = 10, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 222, 120), Secondary = c(26, 20, 40), Accent = c(150, 90, 255) }, Flying = true },
+	{ Id = "UmbraRaven", Name = "Umbra Raven", Rarity = "Celestial", Section = 10, Role = "WingPower", Refs = {}, Colors = { Primary = c(34, 28, 58), Secondary = c(110, 70, 220), Accent = c(255, 190, 70) }, Flying = true },
+	{ Id = "QuasarPangolin", Name = "Quasar Pangolin", Rarity = "Celestial", Section = 10, Role = "Luck", Refs = {}, Colors = { Primary = c(64, 84, 206), Secondary = c(150, 200, 255), Accent = c(255, 236, 150) }, Flying = false },
+	{ Id = "SpiralNautilus", Name = "Spiral Nautilus", Rarity = "Eternal", Section = 10, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 168, 110), Secondary = c(250, 240, 226), Accent = c(255, 226, 120) }, Flying = true },
 	{ Id = "VoidKitsune", Name = "Void Kitsune", Rarity = "Cosmic", Section = 10, Role = "Speed", Refs = {}, Colors = { Primary = c(246, 242, 255), Secondary = c(150, 90, 255), Accent = c(255, 200, 80) }, Flying = false },
 	-- Section 11: Mount Olympus (Day 17 wave 2, rarest last)
-	{ Id = "AmbrosiaBee", Name = "Ambrosia Bee", Rarity = "Epic", Section = 11, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 206, 60), Secondary = c(60, 44, 40), Accent = c(255, 250, 235) }, Flying = true },
-	{ Id = "HeraldRooster", Name = "Herald Rooster", Rarity = "Epic", Section = 11, Role = "Speed", Refs = {}, Colors = { Primary = c(226, 88, 58), Secondary = c(255, 214, 90), Accent = c(250, 250, 245) }, Flying = false },
-	{ Id = "HalcyonKingfisher", Name = "Halcyon Kingfisher", Rarity = "Legendary", Section = 11, Role = "Luck", Refs = {}, Colors = { Primary = c(40, 196, 230), Secondary = c(255, 150, 70), Accent = c(250, 250, 255) }, Flying = true },
-	{ Id = "HerculesBeetle", Name = "Hercules Beetle", Rarity = "Mythic", Section = 11, Role = "WingPower", Refs = {}, Colors = { Primary = c(206, 196, 84), Secondary = c(44, 40, 50), Accent = c(255, 240, 200) }, Flying = false },
-	{ Id = "HopliteBoar", Name = "Hoplite Boar", Rarity = "Sacred", Section = 11, Role = "Stardust", Refs = {}, Colors = { Primary = c(52, 40, 46), Secondary = c(214, 112, 62), Accent = c(70, 160, 255) }, Flying = false },
-	{ Id = "ZeusEagle", Name = "Zeus Eagle", Rarity = "Divine", Section = 11, Role = "WingPower", Refs = {}, Colors = { Primary = c(70, 120, 225), Secondary = c(250, 250, 255), Accent = c(255, 236, 110) }, Flying = true },
-	{ Id = "OracleDolphin", Name = "Oracle Dolphin", Rarity = "Celestial", Section = 11, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 214, 224), Secondary = c(255, 250, 245), Accent = c(255, 206, 70) }, Flying = true },
+	{ Id = "AmbrosiaBee", Name = "Ambrosia Bee", Rarity = "Sacred", Section = 11, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 206, 60), Secondary = c(60, 44, 40), Accent = c(255, 250, 235) }, Flying = true },
+	{ Id = "HeraldRooster", Name = "Herald Rooster", Rarity = "Sacred", Section = 11, Role = "Speed", Refs = {}, Colors = { Primary = c(226, 88, 58), Secondary = c(255, 214, 90), Accent = c(250, 250, 245) }, Flying = false },
+	{ Id = "HalcyonKingfisher", Name = "Halcyon Kingfisher", Rarity = "Divine", Section = 11, Role = "Luck", Refs = {}, Colors = { Primary = c(40, 196, 230), Secondary = c(255, 150, 70), Accent = c(250, 250, 255) }, Flying = true },
+	{ Id = "HerculesBeetle", Name = "Hercules Beetle", Rarity = "Divine", Section = 11, Role = "WingPower", Refs = {}, Colors = { Primary = c(206, 196, 84), Secondary = c(44, 40, 50), Accent = c(255, 240, 200) }, Flying = false },
+	{ Id = "HopliteBoar", Name = "Hoplite Boar", Rarity = "Celestial", Section = 11, Role = "Stardust", Refs = {}, Colors = { Primary = c(52, 40, 46), Secondary = c(214, 112, 62), Accent = c(70, 160, 255) }, Flying = false },
+	{ Id = "ZeusEagle", Name = "Zeus Eagle", Rarity = "Eternal", Section = 11, Role = "WingPower", Refs = {}, Colors = { Primary = c(70, 120, 225), Secondary = c(250, 250, 255), Accent = c(255, 236, 110) }, Flying = true },
+	{ Id = "OracleDolphin", Name = "Oracle Dolphin", Rarity = "Cosmic", Section = 11, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 214, 224), Secondary = c(255, 250, 245), Accent = c(255, 206, 70) }, Flying = true },
 	{ Id = "MarbleCerberus", Name = "Marble Cerberus", Rarity = "Supreme", Section = 11, Role = "Speed", Refs = {}, Colors = { Primary = c(246, 242, 234), Secondary = c(80, 170, 255), Accent = c(255, 206, 70) }, Flying = false },
 	-- Section 12: Astral Pantheon (Day 17 wave 2, rarest last)
-	{ Id = "PiscesTwins", Name = "Pisces Twins", Rarity = "Epic", Section = 12, Role = "Luck", Refs = {}, Colors = { Primary = c(120, 230, 220), Secondary = c(255, 170, 190), Accent = c(255, 240, 170) }, Flying = true },
-	{ Id = "StarclawCrab", Name = "Starclaw Crab", Rarity = "Epic", Section = 12, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 108, 86), Secondary = c(255, 226, 200), Accent = c(120, 240, 255) }, Flying = false },
-	{ Id = "ScorpioScorpion", Name = "Scorpio Scorpion", Rarity = "Legendary", Section = 12, Role = "Speed", Refs = {}, Colors = { Primary = c(96, 76, 214), Secondary = c(40, 36, 90), Accent = c(255, 70, 64) }, Flying = false },
-	{ Id = "TaurusBull", Name = "Taurus Bull", Rarity = "Mythic", Section = 12, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 246, 252), Secondary = c(44, 64, 156), Accent = c(255, 206, 80) }, Flying = false },
-	{ Id = "PolarisBear", Name = "Polaris Bear", Rarity = "Sacred", Section = 12, Role = "Luck", Refs = {}, Colors = { Primary = c(32, 46, 112), Secondary = c(120, 170, 255), Accent = c(255, 240, 170) }, Flying = false },
-	{ Id = "CapricornSeagoat", Name = "Capricorn Seagoat", Rarity = "Divine", Section = 12, Role = "Speed", Refs = {}, Colors = { Primary = c(40, 196, 176), Secondary = c(240, 250, 248), Accent = c(170, 120, 255) }, Flying = true },
-	{ Id = "AriesRam", Name = "Aries Ram", Rarity = "Celestial", Section = 12, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 206, 70), Secondary = c(255, 240, 212), Accent = c(255, 110, 120) }, Flying = false },
+	{ Id = "PiscesTwins", Name = "Pisces Twins", Rarity = "Divine", Section = 12, Role = "Luck", Refs = {}, Colors = { Primary = c(120, 230, 220), Secondary = c(255, 170, 190), Accent = c(255, 240, 170) }, Flying = true },
+	{ Id = "StarclawCrab", Name = "Starclaw Crab", Rarity = "Divine", Section = 12, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 108, 86), Secondary = c(255, 226, 200), Accent = c(120, 240, 255) }, Flying = false },
+	{ Id = "ScorpioScorpion", Name = "Scorpio Scorpion", Rarity = "Celestial", Section = 12, Role = "Speed", Refs = {}, Colors = { Primary = c(96, 76, 214), Secondary = c(40, 36, 90), Accent = c(255, 70, 64) }, Flying = false },
+	{ Id = "TaurusBull", Name = "Taurus Bull", Rarity = "Celestial", Section = 12, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 246, 252), Secondary = c(44, 64, 156), Accent = c(255, 206, 80) }, Flying = false },
+	{ Id = "PolarisBear", Name = "Polaris Bear", Rarity = "Eternal", Section = 12, Role = "Luck", Refs = {}, Colors = { Primary = c(32, 46, 112), Secondary = c(120, 170, 255), Accent = c(255, 240, 170) }, Flying = false },
+	{ Id = "CapricornSeagoat", Name = "Capricorn Seagoat", Rarity = "Eternal", Section = 12, Role = "Speed", Refs = {}, Colors = { Primary = c(40, 196, 176), Secondary = c(240, 250, 248), Accent = c(170, 120, 255) }, Flying = true },
+	{ Id = "AriesRam", Name = "Aries Ram", Rarity = "Cosmic", Section = 12, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 206, 70), Secondary = c(255, 240, 212), Accent = c(255, 110, 120) }, Flying = false },
 	{ Id = "ZenithGiraffe", Name = "Zenith Giraffe", Rarity = "Supreme", Section = 12, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 168, 104), Secondary = c(250, 250, 255), Accent = c(120, 230, 255) }, Flying = false },
 	-- Section 13: Chrono Sanctum (rarest last)
-	{ Id = "ClockworkCuckoo", Name = "Clockwork Cuckoo", Rarity = "Legendary", Section = 13, Role = "Luck", Refs = {}, Colors = { Primary = c(60, 190, 200), Secondary = c(250, 244, 230), Accent = c(255, 236, 170) }, Flying = false },
-	{ Id = "BygoneDodo", Name = "Bygone Dodo", Rarity = "Mythic", Section = 13, Role = "Stardust", Refs = {}, Colors = { Primary = c(150, 172, 206), Secondary = c(250, 240, 220), Accent = c(255, 206, 90) }, Flying = false },
-	{ Id = "PendulumAnkylo", Name = "Pendulum Ankylo", Rarity = "Sacred", Section = 13, Role = "WingPower", Refs = {}, Colors = { Primary = c(22, 108, 118), Secondary = c(200, 140, 70), Accent = c(64, 224, 200) }, Flying = false },
-	{ Id = "DialTriceratops", Name = "Dial Triceratops", Rarity = "Divine", Section = 13, Role = "Stardust", Refs = {}, Colors = { Primary = c(110, 228, 170), Secondary = c(250, 246, 230), Accent = c(60, 150, 255) }, Flying = false },
-	{ Id = "SabreCub", Name = "Sabre Cub", Rarity = "Celestial", Section = 13, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 214, 140), Secondary = c(255, 250, 240), Accent = c(64, 224, 200) }, Flying = false },
+	{ Id = "ClockworkCuckoo", Name = "Clockwork Cuckoo", Rarity = "Divine", Section = 13, Role = "Luck", Refs = {}, Colors = { Primary = c(60, 190, 200), Secondary = c(250, 244, 230), Accent = c(255, 236, 170) }, Flying = false },
+	{ Id = "BygoneDodo", Name = "Bygone Dodo", Rarity = "Divine", Section = 13, Role = "Stardust", Refs = {}, Colors = { Primary = c(150, 172, 206), Secondary = c(250, 240, 220), Accent = c(255, 206, 90) }, Flying = false },
+	{ Id = "PendulumAnkylo", Name = "Pendulum Ankylo", Rarity = "Celestial", Section = 13, Role = "WingPower", Refs = {}, Colors = { Primary = c(22, 108, 118), Secondary = c(200, 140, 70), Accent = c(64, 224, 200) }, Flying = false },
+	{ Id = "DialTriceratops", Name = "Dial Triceratops", Rarity = "Celestial", Section = 13, Role = "Stardust", Refs = {}, Colors = { Primary = c(110, 228, 170), Secondary = c(250, 246, 230), Accent = c(60, 150, 255) }, Flying = false },
+	{ Id = "SabreCub", Name = "Sabre Cub", Rarity = "Eternal", Section = 13, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 214, 140), Secondary = c(255, 250, 240), Accent = c(64, 224, 200) }, Flying = false },
 	{ Id = "MillenniumCrane", Name = "Millennium Crane", Rarity = "Eternal", Section = 13, Role = "Luck", Refs = {}, Colors = { Primary = c(250, 250, 252), Secondary = c(36, 36, 52), Accent = c(255, 214, 110) }, Flying = false },
 	{ Id = "ParadoxPtero", Name = "Paradox Ptero", Rarity = "Cosmic", Section = 13, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 160, 70), Secondary = c(250, 240, 214), Accent = c(160, 255, 110) }, Flying = true },
 	{ Id = "EpochMammoth", Name = "Epoch Mammoth", Rarity = "Supreme", Section = 13, Role = "Stardust", Refs = {}, Colors = { Primary = c(44, 36, 52), Secondary = c(255, 206, 90), Accent = c(64, 224, 200) }, Flying = false },
 	{ Id = "RelicPlesio", Name = "Relic Plesio", Rarity = "Secret", Section = 13, Role = "Speed", Refs = {}, Colors = { Primary = c(90, 230, 210), Secondary = c(255, 226, 130), Accent = c(255, 255, 240) }, Flying = true },
 	-- Section 14: World Tree (rarest last)
-	{ Id = "SapdropGecko", Name = "Sapdrop Gecko", Rarity = "Legendary", Section = 14, Role = "Speed", Refs = {}, Colors = { Primary = c(40, 150, 235), Secondary = c(255, 236, 200), Accent = c(255, 196, 70) }, Flying = false },
-	{ Id = "DewdropCapybara", Name = "Dewdrop Capybara", Rarity = "Mythic", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(206, 164, 110), Secondary = c(250, 236, 200), Accent = c(120, 230, 255) }, Flying = false },
-	{ Id = "FruitbeakToucan", Name = "Fruitbeak Toucan", Rarity = "Sacred", Section = 14, Role = "WingPower", Refs = {}, Colors = { Primary = c(30, 34, 60), Secondary = c(255, 170, 40), Accent = c(120, 220, 90) }, Flying = true },
-	{ Id = "BlossomSloth", Name = "Blossom Sloth", Rarity = "Divine", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(130, 200, 124), Secondary = c(240, 232, 206), Accent = c(255, 150, 200) }, Flying = true },
-	{ Id = "SunfurMonkey", Name = "Sunfur Monkey", Rarity = "Celestial", Section = 14, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 190, 70), Secondary = c(120, 180, 255), Accent = c(255, 250, 200) }, Flying = false },
-	{ Id = "LanternFirefly", Name = "Lantern Firefly", Rarity = "Eternal", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(190, 255, 90), Secondary = c(50, 60, 70), Accent = c(255, 240, 150) }, Flying = true },
-	{ Id = "LeafsailAnt", Name = "Leafsail Ant", Rarity = "Cosmic", Section = 14, Role = "Stardust", Refs = {}, Colors = { Primary = c(236, 72, 60), Secondary = c(160, 255, 90), Accent = c(255, 230, 120) }, Flying = false },
+	{ Id = "SapdropGecko", Name = "Sapdrop Gecko", Rarity = "Celestial", Section = 14, Role = "Speed", Refs = {}, Colors = { Primary = c(40, 150, 235), Secondary = c(255, 236, 200), Accent = c(255, 196, 70) }, Flying = false },
+	{ Id = "DewdropCapybara", Name = "Dewdrop Capybara", Rarity = "Celestial", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(206, 164, 110), Secondary = c(250, 236, 200), Accent = c(120, 230, 255) }, Flying = false },
+	{ Id = "FruitbeakToucan", Name = "Fruitbeak Toucan", Rarity = "Eternal", Section = 14, Role = "WingPower", Refs = {}, Colors = { Primary = c(30, 34, 60), Secondary = c(255, 170, 40), Accent = c(120, 220, 90) }, Flying = true },
+	{ Id = "BlossomSloth", Name = "Blossom Sloth", Rarity = "Eternal", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(130, 200, 124), Secondary = c(240, 232, 206), Accent = c(255, 150, 200) }, Flying = true },
+	{ Id = "SunfurMonkey", Name = "Sunfur Monkey", Rarity = "Cosmic", Section = 14, Role = "Speed", Refs = {}, Colors = { Primary = c(255, 190, 70), Secondary = c(120, 180, 255), Accent = c(255, 250, 200) }, Flying = false },
+	{ Id = "LanternFirefly", Name = "Lantern Firefly", Rarity = "Cosmic", Section = 14, Role = "Luck", Refs = {}, Colors = { Primary = c(190, 255, 90), Secondary = c(50, 60, 70), Accent = c(255, 240, 150) }, Flying = true },
+	{ Id = "LeafsailAnt", Name = "Leafsail Ant", Rarity = "Supreme", Section = 14, Role = "Stardust", Refs = {}, Colors = { Primary = c(236, 72, 60), Secondary = c(160, 255, 90), Accent = c(255, 230, 120) }, Flying = false },
 	{ Id = "CrownQuetzal", Name = "Crown Quetzal", Rarity = "Supreme", Section = 14, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 244), Secondary = c(40, 200, 130), Accent = c(255, 206, 90) }, Flying = true },
 	{ Id = "RunetailSquirrel", Name = "Runetail Squirrel", Rarity = "Secret", Section = 14, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 160, 60), Secondary = c(255, 244, 220), Accent = c(140, 255, 170) }, Flying = false },
 	-- Section 15: Starsea Lagoon (rarest last)
-	{ Id = "BubblePuffer", Name = "Bubble Puffer", Rarity = "Legendary", Section = 15, Role = "WingPower", Refs = {}, Colors = { Primary = c(124, 232, 222), Secondary = c(250, 250, 245), Accent = c(170, 120, 255) }, Flying = true },
-	{ Id = "TidepoolPlatypus", Name = "Tidepool Platypus", Rarity = "Mythic", Section = 15, Role = "Stardust", Refs = {}, Colors = { Primary = c(60, 150, 196), Secondary = c(255, 176, 70), Accent = c(255, 240, 170) }, Flying = false },
-	{ Id = "DeepjawCroc", Name = "Deepjaw Croc", Rarity = "Sacred", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(20, 110, 82), Secondary = c(200, 230, 150), Accent = c(90, 240, 255) }, Flying = false },
-	{ Id = "LanceSwordfish", Name = "Lance Swordfish", Rarity = "Divine", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(70, 130, 255), Secondary = c(236, 244, 255), Accent = c(255, 240, 150) }, Flying = true },
-	{ Id = "CoralFlamingo", Name = "Coral Flamingo", Rarity = "Celestial", Section = 15, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 130, 160), Secondary = c(255, 236, 230), Accent = c(255, 214, 110) }, Flying = false },
-	{ Id = "WishingStarfish", Name = "Wishing Starfish", Rarity = "Eternal", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 236, 170), Secondary = c(255, 255, 245), Accent = c(90, 240, 255) }, Flying = false },
-	{ Id = "HarlequinShrimp", Name = "Harlequin Shrimp", Rarity = "Cosmic", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(150, 240, 96), Secondary = c(255, 140, 50), Accent = c(255, 255, 255) }, Flying = false },
-	{ Id = "SunrayLionfish", Name = "Sunray Lionfish", Rarity = "Supreme", Section = 15, Role = "Stardust", Refs = {}, Colors = { Primary = c(250, 246, 238), Secondary = c(255, 206, 90), Accent = c(255, 120, 110) }, Flying = true },
+	{ Id = "BubblePuffer", Name = "Bubble Puffer", Rarity = "Celestial", Section = 15, Role = "WingPower", Refs = {}, Colors = { Primary = c(124, 232, 222), Secondary = c(250, 250, 245), Accent = c(170, 120, 255) }, Flying = true },
+	{ Id = "TidepoolPlatypus", Name = "Tidepool Platypus", Rarity = "Celestial", Section = 15, Role = "Stardust", Refs = {}, Colors = { Primary = c(60, 150, 196), Secondary = c(255, 176, 70), Accent = c(255, 240, 170) }, Flying = false },
+	{ Id = "DeepjawCroc", Name = "Deepjaw Croc", Rarity = "Eternal", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(20, 110, 82), Secondary = c(200, 230, 150), Accent = c(90, 240, 255) }, Flying = false },
+	{ Id = "LanceSwordfish", Name = "Lance Swordfish", Rarity = "Eternal", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(70, 130, 255), Secondary = c(236, 244, 255), Accent = c(255, 240, 150) }, Flying = true },
+	{ Id = "CoralFlamingo", Name = "Coral Flamingo", Rarity = "Cosmic", Section = 15, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 130, 160), Secondary = c(255, 236, 230), Accent = c(255, 214, 110) }, Flying = false },
+	{ Id = "WishingStarfish", Name = "Wishing Starfish", Rarity = "Cosmic", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 236, 170), Secondary = c(255, 255, 245), Accent = c(90, 240, 255) }, Flying = false },
+	{ Id = "HarlequinShrimp", Name = "Harlequin Shrimp", Rarity = "Supreme", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(150, 240, 96), Secondary = c(255, 140, 50), Accent = c(255, 255, 255) }, Flying = false },
+	{ Id = "SunrayLionfish", Name = "Sunray Lionfish", Rarity = "Secret", Section = 15, Role = "Stardust", Refs = {}, Colors = { Primary = c(250, 246, 238), Secondary = c(255, 206, 90), Accent = c(255, 120, 110) }, Flying = true },
 	{ Id = "SirenManatee", Name = "Siren Manatee", Rarity = "Ascended", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(190, 240, 255), Secondary = c(255, 170, 200), Accent = c(255, 236, 150) }, Flying = true },
 	-- Section 16: First Light (rarest last)
-	{ Id = "DaybreakSunfish", Name = "Daybreak Sunfish", Rarity = "Legendary", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(190, 214, 244), Secondary = c(250, 250, 255), Accent = c(120, 160, 255) }, Flying = true },
-	{ Id = "EarthdiverBeaver", Name = "Earthdiver Beaver", Rarity = "Mythic", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(186, 128, 82), Secondary = c(250, 224, 180), Accent = c(130, 230, 110) }, Flying = false },
-	{ Id = "LoomSpider", Name = "Loom Spider", Rarity = "Sacred", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(40, 34, 92), Secondary = c(120, 100, 220), Accent = c(255, 206, 90) }, Flying = false },
-	{ Id = "NectarHummingbird", Name = "Nectar Hummingbird", Rarity = "Divine", Section = 16, Role = "Speed", Refs = {}, Colors = { Primary = c(30, 200, 150), Secondary = c(236, 250, 246), Accent = c(190, 80, 255) }, Flying = true },
-	{ Id = "DawnFalcon", Name = "Dawn Falcon", Rarity = "Celestial", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 150, 110), Secondary = c(250, 246, 236), Accent = c(255, 226, 120) }, Flying = true },
-	{ Id = "StarhopKangaroo", Name = "Starhop Kangaroo", Rarity = "Eternal", Section = 16, Role = "Speed", Refs = {}, Colors = { Primary = c(160, 240, 225), Secondary = c(255, 246, 226), Accent = c(255, 214, 110) }, Flying = false },
-	{ Id = "SunbaskIguana", Name = "Sunbask Iguana", Rarity = "Cosmic", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(170, 250, 90), Secondary = c(255, 170, 50), Accent = c(255, 246, 190) }, Flying = false },
-	{ Id = "RadiantLlama", Name = "Radiant Llama", Rarity = "Supreme", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(252, 250, 246), Secondary = c(255, 206, 90), Accent = c(255, 120, 200) }, Flying = false },
+	{ Id = "DaybreakSunfish", Name = "Daybreak Sunfish", Rarity = "Eternal", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(190, 214, 244), Secondary = c(250, 250, 255), Accent = c(120, 160, 255) }, Flying = true },
+	{ Id = "EarthdiverBeaver", Name = "Earthdiver Beaver", Rarity = "Eternal", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(186, 128, 82), Secondary = c(250, 224, 180), Accent = c(130, 230, 110) }, Flying = false },
+	{ Id = "LoomSpider", Name = "Loom Spider", Rarity = "Cosmic", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(40, 34, 92), Secondary = c(120, 100, 220), Accent = c(255, 206, 90) }, Flying = false },
+	{ Id = "NectarHummingbird", Name = "Nectar Hummingbird", Rarity = "Cosmic", Section = 16, Role = "Speed", Refs = {}, Colors = { Primary = c(30, 200, 150), Secondary = c(236, 250, 246), Accent = c(190, 80, 255) }, Flying = true },
+	{ Id = "DawnFalcon", Name = "Dawn Falcon", Rarity = "Supreme", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 150, 110), Secondary = c(250, 246, 236), Accent = c(255, 226, 120) }, Flying = true },
+	{ Id = "StarhopKangaroo", Name = "Starhop Kangaroo", Rarity = "Supreme", Section = 16, Role = "Speed", Refs = {}, Colors = { Primary = c(160, 240, 225), Secondary = c(255, 246, 226), Accent = c(255, 214, 110) }, Flying = false },
+	{ Id = "SunbaskIguana", Name = "Sunbask Iguana", Rarity = "Secret", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(170, 250, 90), Secondary = c(255, 170, 50), Accent = c(255, 246, 190) }, Flying = false },
+	{ Id = "RadiantLlama", Name = "Radiant Llama", Rarity = "Ascended", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(252, 250, 246), Secondary = c(255, 206, 90), Accent = c(255, 120, 200) }, Flying = false },
 	{ Id = "SunScarab", Name = "Sun Scarab", Rarity = "Primordial", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 196, 50), Secondary = c(40, 30, 60), Accent = c(255, 250, 200) }, Flying = false },
 } :: { PetDef }
 

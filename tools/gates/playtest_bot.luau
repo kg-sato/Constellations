@@ -3,7 +3,7 @@
 -- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
 -- can pay, claims the freebies. Every event goes to ReplicatedStorage.BotLog as one JSON line.
 local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = seconds of training after every third flight (nil: none), full = he also
--- opens each window, buys training upgrades, takes index rewards and event goods, and stops when he has every section and every wing }
+-- opens each window, buys training upgrades, takes index rewards and event goods, sails the pet airship, and stops when he has every section and every wing }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
 local p = Players.LocalPlayer
@@ -215,11 +215,15 @@ local function walk(to, near, why)
 	mode = was
 	return dist() <= near
 end
-local function act(action, payload, wait)
+local function act(action, payload, press) -- press = what asks for it in place of the plain request
 	last[action] = nil
-	R.HubAction:FireServer(action, payload or {})
+	if press then
+		press()
+	else
+		R.HubAction:FireServer(action, payload or {})
+	end
 	local s = os.clock()
-	while not last[action] and os.clock() - s < (wait or 4) do
+	while not last[action] and os.clock() - s < 4 do
 		task.wait(0.05)
 	end
 	if not last[action] then
@@ -281,23 +285,14 @@ local function flight()
 	mode = "reveal"
 	s = os.clock()
 	local gui = p.PlayerGui:FindFirstChild("RevealUI")
-	local odds, first, cards, under, inside = 0, nil, {}, 0, {}
+	local odds, first, under, inside = 0, nil, 0, {}
 	while attr("ActiveState") ~= "Hub" and os.clock() - s < 120 do -- the fall, the fight, the pick and three reveals
 		if gui then
-			local number, name
 			for _, d in texts(gui) do
-				if string.find(d.Text, "1 in ") or string.find(d.Text, "1 IN ") then
-					number = d.Text
+				if string.find(string.lower(d.Text), "1 in") then -- (UI/OddsCount writes the number itself digit by digit beside it)
 					odds += 1
 					first = first or os.clock() - s
 				end
-				if d.Name == "PetName" then
-					name = d.Text
-				end
-			end
-			if name then
-				cards[name] = cards[name] or { odds = false }
-				cards[name].odds = cards[name].odds or number ~= nil
 			end
 		end
 		local cam = workspace.CurrentCamera.CFrame.Position
@@ -316,11 +311,6 @@ local function flight()
 	if attr("ActiveState") ~= "Hub" then
 		say("fault", "the reveal did not end after 120 s")
 	end
-	for name, c in cards do
-		if not c.odds then
-			say("fault", "reveal card without its 1 in N number: " .. name)
-		end
-	end
 	if reveal and #reveal.pets > 0 and odds == 0 then
 		say("fault", "no 1 in N number anywhere in this reveal")
 	elseif not reveal then
@@ -336,11 +326,20 @@ local function flight()
 		say("fault", string.format("the cutscene camera sat inside %s for about %.1f s", top, under / 10))
 	end
 	p:SetAttribute("AutoTest", nil)
-	local back = os.clock()
+	-- the way home (owner, 2026-12-26: "shouldnt be longer than 3 seconds to get back"), from the end of the reveal until he has the stick
+	local back, film = os.clock(), false
+	while os.clock() - back < 10 and (attr("FilmName") or not film and os.clock() - back < 2) do
+		film = film or attr("FilmName") ~= nil
+		task.wait(0.05)
+	end
+	local home = if film then os.clock() - back else nil
+	if home and home > 3.5 and runs > 0 then
+		say("fault", string.format("the way home took %.1f s", home))
+	end
 	while (p.Character == nil or (p.Character:GetPivot().Position - World.Hub.LaunchPad).Magnitude > 120) and os.clock() - back < 10 do
 		task.wait(0.05)
 	end
-	say("flight", tostring(num("RunsCompleted")), { timing = timing, aim = aim, fly = fly, reveal = rv, odds = first, s = num("LastRunFinalS"), zone = num("LastRunZone"), dust = num("LastRunStardust"), wp = num("LastRunWingPower"), picks = num("LastRunPickups") })
+	say("flight", tostring(num("RunsCompleted")), { timing = timing, aim = aim, fly = fly, reveal = rv, home = home, odds = first, s = num("LastRunFinalS"), zone = num("LastRunZone"), dust = num("LastRunStardust"), wp = num("LastRunWingPower"), picks = num("LastRunPickups") })
 	if num("RunsCompleted") == runs then
 		say("fault", "the flight did not count")
 	end
@@ -349,7 +348,18 @@ local function flight()
 end
 
 local claimed = { chest = {} }
-local Workshop, Pets, Zones = cfg("WorkshopConfig"), cfg("PetsConfig"), cfg("ZonesConfig")
+local Workshop, Pets, Zones, Ship = cfg("WorkshopConfig"), cfg("PetsConfig"), cfg("ZonesConfig"), cfg("AirshipConfig")
+-- what lay in a gift, a chest or a day: { Kind, Minutes | Stardust | Pet } each
+local function inside(opened)
+	local out = {}
+	for _, g in opened or {} do
+		if g.Kind == "Pet" and not g.Pet then
+			say("fault", "a gift without its pet")
+		end
+		table.insert(out, if g.Pet then g.Pet.Rarity .. " " .. g.Pet.SpeciesId elseif g.Minutes then `2x {g.Kind} {g.Minutes} min` else tostring(g.Stardust) .. " money")
+	end
+	return table.concat(out, ", ")
+end
 local opened = {}
 local function window(name, again) -- OPT.full: the window as a player sees it, the first time he needs it; returns what closes it
 	if not OPT.full or (opened[name] and not again) then
@@ -417,6 +427,92 @@ local function extras()
 		window("Pets")()
 	end
 end
+-- the pet airship, from section 10 on (the prices count on it): opens what came, sails where it pays most, takes the best of the pets that
+-- are not in the pen aboard, and buys its cheapest level when that is little beside the next wings, as in econ_sim
+local function airship()
+	local s, best = prof.Airship, num("BestZone")
+	if not s or num("ShipLook") == 0 then
+		return
+	end
+	local close = window("Airship", s.Crates > 0)
+	if s.Crates > 0 and act("AirshipOpen", { All = true }) then
+		local money, got = 0, last.AirshipOpen.info.Got
+		for _, g in got do
+			money += g.Money
+		end
+		say("free", #got .. " airship crates", { Stardust = money })
+	end
+	local trip = Ship.TripOf(s.Trip, best)
+	for _, t in Ship.Trips do
+		if best >= t.Zone and Ship.Worth(t) > Ship.Worth(trip) then
+			trip = t
+		end
+	end
+	if trip.Key ~= s.Trip then
+		act("AirshipTrip", { Trip = trip.Key })
+	end
+	local function carries(uid)
+		local def = Pets.ById[prof.OwnedPets[uid].SpeciesId]
+		return Ship.CarryOf(Pets.Rarities[def.Rarity].Tier, def.Section == trip.Zone)
+	end
+	local pen, spare, crew = {}, {}, {}
+	for _, slot in prof.PlotSlots do
+		pen[slot.PetUid or ""] = true
+	end
+	for uid in prof.OwnedPets do
+		if not pen[uid] then
+			table.insert(spare, uid)
+		end
+	end
+	table.sort(spare, function(a, b)
+		local x, y = carries(a), carries(b)
+		return if x == y then a < b else x > y
+	end)
+	local now, new = 0, 0
+	for _, uid in s.Crew do
+		now += if prof.OwnedPets[uid] then carries(uid) else 0
+	end
+	for k = 1, math.min(#spare, Ship.At(s, "Cabin", "Slots")) do
+		crew[k] = spare[k]
+		new += carries(spare[k])
+	end
+	if new > now + 0.01 then
+		act("AirshipCrew", { Crew = crew })
+	end
+	local up, price = nil, math.huge
+	for _, key in Ship.Order do
+		local cost = Ship.Upgrades[key].Cost[s[key] + 1]
+		if cost and cost < price then
+			up, price = key, cost
+		end
+	end
+	local w = Wings.List[num("WingTier") + 1]
+	if up and num("Stardust") >= price and (not w or price <= w.Cost * 0.6) and act("AirshipUpgrade", { Key = up }) then
+		say("buy", "airship " .. up, { cost = price })
+	end
+	close()
+end
+-- Pen Income is sold at the sign beside the way into his pen: he walks there and presses its prompt
+local function buyIncome()
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot_" .. tostring(attr("AssignedPlotIndex")))
+	local foot = plot and plot:FindFirstChild("PenSignPrompt")
+	local prompt = foot and foot:FindFirstChild("Prompt")
+	if not prompt then
+		say("fault", "no sign at his pen")
+	elseif walk(foot.Position, 9, "the pen's sign") then
+		task.wait(0.6) -- the board wakes up twice a second
+		local ok = act("BuyLevel", nil, function()
+			prompt:InputHoldBegin()
+			task.wait(prompt.HoldDuration + 0.1)
+			prompt:InputHoldEnd()
+		end)
+		if last.BuyLevel then
+			return ok
+		end
+	end
+	return act("BuyLevel", { Key = "Income" }) -- the fault is written down; the game goes on
+end
 local function free(most) -- OPT.full: he stands in the hub and no film or window is up
 	local s = os.clock()
 	mode = "reveal"
@@ -454,10 +550,12 @@ local function hub()
 		while true do
 			local w = Wings.List[num("WingTier") + 1]
 			local _, level, cost = Shop.LadderValue(l.Key, prof.Levels)
-			if not cost or num("Stardust") < cost * (if l.Key == "Bag" then 3 else 1) or (w and cost > w.Cost * 0.6) or not act("BuyLevel", { Key = l.Key }) then
+			if not cost or num("Stardust") < cost * (if l.Key == "Bag" then 3 else 1) or (w and cost > w.Cost * 0.6) or not (if l.Key == "Income" then buyIncome() else act("BuyLevel", { Key = l.Key })) then
 				break
 			end
-			window("SkyTree")()
+			if l.Key ~= "Income" then
+				window("SkyTree")()
+			end
 			say("buy", l.Name .. " " .. (level + 1), { cost = cost })
 			prof.Levels[l.Key] = level + 1
 			task.wait(0.3)
@@ -467,15 +565,25 @@ local function hub()
 		claimed.daily = true
 		local close = window("Daily")
 		if act("ClaimDaily") then
-			say("free", "daily reward", last.ClaimDaily.info)
+			local got = last.ClaimDaily.info
+			say("free", "daily reward: " .. inside(got.Opened), { Stardust = got.Stardust })
 		end
 		close()
 	end
-	if num("RunsCompleted") >= 4 and not claimed.chests then
-		claimed.chests = true
-		for _, c in { "1h", "6h", "24h" } do
-			if act("ClaimChest", { Chest = c }) then
-				say("free", "chest " .. c, last.ClaimChest.info)
+	for _, c in if num("RunsCompleted") >= 4 then { "1h", "6h", "24h" } else {} do
+		if os.time() >= (claimed.chest[c] or 0) then
+			local close = window("Daily", true)
+			local ok = act("ClaimChest", { Chest = c })
+			close()
+			local info = if last.ClaimChest then last.ClaimChest.info else {}
+			claimed.chest[c] = (info.NextUnix or os.time() + 60) + 2
+			if ok then
+				say("free", "chest " .. c .. ": " .. inside(info.Opened))
+				if OPT.full then -- a gift's film starts a moment later
+					task.wait(0.8)
+					free(100)
+					mode = "shop"
+				end
 			end
 		end
 	end
@@ -488,12 +596,15 @@ local function hub()
 		if act("ClaimPlaytime", {}) then
 			for _, g in (last.ClaimPlaytime.info and last.ClaimPlaytime.info.Opened or {}) do
 				claimed.gifts = math.max(claimed.gifts, g.Index)
-				say("free", "gift " .. g.Index .. " " .. g.Kind, g)
+				say("free", "gift " .. g.Index .. ": " .. inside({ g }), { Stardust = g.Stardust })
 			end
 		end
 	end
 	if num("PetCount") > 0 then
 		act("PlaceBest") -- Day 20: no equipping; the best pets fill the pen
+	end
+	if OPT.full then
+		airship()
 	end
 	mode = "other"
 end

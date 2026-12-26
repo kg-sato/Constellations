@@ -52,10 +52,6 @@ local T = ShopConfig.Training
 local TR = WorldConfig.Train
 local STUDIO = RunService:IsStudio()
 local STEP = "ConstellationTraining"
-local KEYS = 56 -- studs a second the keys and the stick steer him
-local DRAG = 110 -- studs he moves while a finger goes over the whole height of the screen
-local OVER = 1.16 -- he flies where the pointer is: his reach is 86 % of the picture's width
-local NUDGE = 12 -- pixels a pointer must go before it takes over from him: a desk that shakes is nobody's hand
 local ANSWER = 5 -- seconds a buy waits for the server's answer
 local STRAY = 6 -- studs off the spot: something has pushed him, he is put back. Past the station's radius he has been sent away: the visit ends
 -- the way in, in seconds: whole on the first visit of a session, if FilmSpeed.Whole says so, else only the jump (Flight/TunnelBeats: three of it)
@@ -320,7 +316,7 @@ local function into(v)
 		return
 	end
 	v.Phase, v.D = "fly", nil
-	v.AimX, v.Pointer = 0, false
+	v.Run.Own, v.Hand.Drag = 1, 0 -- he begins on his own line, not where the hand was before a film, nor by a finger's way during it
 	still(v.Hum) -- a film gives him his legs back at its end (owner, 2026-12-24: "you exit the training section prematurly")
 	if lp:GetAttribute("Training") ~= true then
 		again(v)
@@ -456,39 +452,33 @@ end
 
 ---------------------------------------------------------------------------------------------------- every frame
 
+-- the pointer's place on the screen; none on a phone, and a finger on a laptop's glass is no pointer
+local function pointer()
+	if not UserInputService.MouseEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+		return nil, nil
+	end
+	local at = UserInputService:GetMouseLocation()
+	return at.X, at.Y
+end
+
 -- where he is steered to (owner, 2026-12-23: "easier to afk / do it mindlessly"): only left and right count. A pointer shows the place,
--- keys and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once
--- from where he is; 1.5 s after the last of it, or after the finger has gone, he follows the coins by himself again (TunnelRules Idle)
+-- keys and stick push it, a finger moves it by its own way, wherever it lies. Any of them takes over at once from where he is; 1.5 s
+-- after the last of it, or after the finger has gone, or 5 s after a pointer's last move he follows the coins by himself again
+-- (TunnelRules.Steer). The pointer is asked for its place, not told of its moves: so none is missed, over a button or in a film
 local function aim(v, dt, now)
-	local run = v.Run
-	local k = tonumber(State.Settings.SteerSpeed) or 1
+	local run, hand = v.Run, v.Hand
 	local ix = if controls then controls:GetMoveVector().X else 0
 	if not UserInputService:GetFocusedTextBox() then
 		ix += (if UserInputService:IsKeyDown(Enum.KeyCode.Right) then 1 else 0) - (if UserInputService:IsKeyDown(Enum.KeyCode.Left) then 1 else 0)
 	end
-	ix = math.clamp(ix, -1, 1)
-	local from = if run.Idle then WindTunnel.X() else v.AimX
-	local x, steers = from, v.Touch ~= nil
-	local size = workspace.CurrentCamera.ViewportSize
-	if math.abs(ix) > 0.05 then
-		v.Pointer, steers = false, true -- the pointer rests until it moves again
-		x += ix * KEYS * k * dt
-	elseif v.Way > (if run.Idle then NUDGE else 1) then
-		v.Pointer, steers = true, true
+	if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then -- held fast by the walking camera (Shift Lock, first person)
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
-	if v.Pointer and (steers or not run.Idle) then
-		x = (UserInputService:GetMouseLocation().X / size.X - 0.5) * 2 * OVER * Rules.REACH
-	end
-	x += v.DragX / size.Y * DRAG * k
-	v.DragX = 0
-	x = math.clamp(x, -Rules.REACH, Rules.REACH)
-	v.Way *= math.exp(-3 * dt)
-	if steers then
-		v.Way = 0
-		Rules.Touch(run, now)
-		v.Steered += math.abs(x - from)
-	end
-	v.AimX = x
+	local size, at, mx, my = workspace.CurrentCamera.ViewportSize, WindTunnel.X(), pointer()
+	local from = if run.Idle then at else hand.X
+	Rules.Steer(hand, run, now, { Push = math.clamp(ix, -1, 1), MouseX = mx, MouseY = my, Width = size.X, Height = size.Y,
+		Speed = tonumber(State.Settings.SteerSpeed) or 1, X = at, Dt = dt })
+	v.Steered += math.abs(hand.X - from)
 end
 
 local function fly(v, dt)
@@ -498,13 +488,14 @@ local function fly(v, dt)
 		WindTunnel.Pause(modal)
 		TunnelUI.Under(modal)
 		if modal then
-			v.Pointer, v.Touch, v.DragX, v.Way = false, nil, 0, 0
+			table.clear(v.Hand.Fingers) -- they belong to the window
+			v.Hand.Drag = 0
 		else
 			aim(v, dt, now)
 		end
 		if STUDIO and lp:GetAttribute("QATrain") == "auto" then -- QA seam: a hand that never misses; QATunnelGate = the stat whose gate it takes
 			Rules.Touch(run, now)
-			v.AimX = WindTunnel.Auto(lp:GetAttribute("QATunnelGate"))
+			v.Hand.X = WindTunnel.Auto(lp:GetAttribute("QATunnelGate"))
 		elseif STUDIO and lp:GetAttribute("QATrain") == "leave" then -- QA seam: the Leave button
 			lp:SetAttribute("QATrain", nil)
 			leave()
@@ -534,7 +525,7 @@ local function fly(v, dt)
 		end
 		TunnelUI.Bar(math.min(Rules.Filled(run), T.GaugeFlaps), T.GaugeFlaps)
 	end
-	WindTunnel.Step(dt, if run.Idle then nil else v.AimX)
+	WindTunnel.Step(dt, if run.Idle then nil else v.Hand.X)
 end
 
 -- true once, when the visit's clock passes `t`
@@ -701,7 +692,7 @@ local function step(dt)
 	if STUDIO and visit == v and os.clock() - (v.Told or 0) > 0.1 then -- tools/tunnel_shots.py reads it
 		v.Told = os.clock()
 		local f, run = WindTunnel.Facts(), v.Run
-		f.Phase, f.Age, f.AimX, f.Steered, f.Hits = v.Phase, os.clock() - v.Born, v.AimX, v.Steered, v.Hits
+		f.Phase, f.Age, f.AimX, f.Steered, f.Hits = v.Phase, os.clock() - v.Born, v.Hand.X, v.Steered, v.Hits
 		f.Idle, f.Queue, f.Part, f.Gauge, f.Dark = run.Idle, run.Queue, run.Part, run.Gauge, os.clock() - v.Drawn > 0.3
 		f.Short = if v.Short and (v.Phase == "in" or v.Phase == "out") then v.Short.Name else nil
 		f.WantX = WindTunnel.Auto(lp:GetAttribute("QATunnelGate"))
@@ -825,31 +816,18 @@ local function sink(fn)
 end
 
 local function hands(v)
-	table.insert(bag, UserInputService.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			v.Way += if v.MouseAt then (input.Position - v.MouseAt).Magnitude else 0
-			v.MouseAt = input.Position
-		end
-	end))
-	-- one finger at a time, and none that a button took
+	v.Hand.MouseX, v.Hand.MouseY = pointer() -- a move while he jumps into the wind counts already
 	table.insert(bag, UserInputService.TouchStarted:Connect(function(input, taken)
-		if not taken and not v.Touch then
-			v.Touch, v.TouchAt = input, input.Position
-		end
+		Rules.Finger(v.Hand, input, input.Position.X, true, taken)
 	end))
 	table.insert(bag, UserInputService.TouchMoved:Connect(function(input)
-		if input == v.Touch then
-			v.DragX += input.Position.X - v.TouchAt.X
-			v.TouchAt = input.Position
-		end
+		Rules.Finger(v.Hand, input, input.Position.X, false)
 	end))
 	table.insert(bag, UserInputService.TouchEnded:Connect(function(input)
-		if input == v.Touch then
-			v.Touch = nil
-		end
+		v.Hand.Fingers[input] = nil
 	end))
-	table.insert(bag, UserInputService.WindowFocusReleased:Connect(function() -- a phone call: that finger's end may never come
-		v.Touch = nil
+	table.insert(bag, UserInputService.WindowFocusReleased:Connect(function() -- a phone call: a finger's end may never come
+		table.clear(v.Hand.Fingers)
 	end))
 	ContextActionService:BindActionAtPriority("TrainLeave", sink(leave), false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.X, Enum.KeyCode.ButtonB)
 	ContextActionService:BindActionAtPriority("TrainBuy", function(_, inputState, input)
@@ -888,7 +866,7 @@ local function enter()
 		Live = cam.CFrame, Rot = cam.CFrame.Rotation, Fov = cam.FieldOfView, Zoom = math.clamp((cam.Focus.Position - cam.CFrame.Position).Magnitude, 8, 24),
 		Focus = math.clamp(cam.Focus.Position.Y - root.Position.Y, 0, 2.5), Dir = (dir - V(0, 0.28 * dir.Magnitude, 0)).Unit,
 		Run = Rules.New(visits < 2, math.random(1, 2 ^ 30)), Streak = 0, PaidAt = 0, Heat = 0, Steered = 0,
-		AimX = 0, DragX = 0, Way = 0, Pointer = false, Born = os.clock(), Hits = 0,
+		Hand = Rules.Hand(), Born = os.clock(), Hits = 0,
 		Levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop")), Orders = {}, -- as the server last told them, and the buys that wait for its answer
 	}
 	v.From = V(0, v.Stand, 0)

@@ -11,6 +11,7 @@
 --   row.Step(dt)     every frame, dt on the film's clock      row.View() -> CFrame, fov      the lens, in the world
 --   row.Skip() -> boolean      all of it is there at once and over in OVER seconds; false: nothing is left to skip
 --   row.Done   row.Shot (1 him, 2 the row)   row.Destroy()
+--   row.Leave() -> { { Model, Size, X } }      the cards go, and the pets are the caller's to move (Pets/GreetWays)
 -- It lasts 4 seconds and 0.8 for each pet: the server leaves room for that (PetsConfig.Wake Row, RowPet and Rescue). Up to AT_ONCE pets
 -- fill one picture; of more he sees them all first, then his eyes go along the row with the cards. Reduced Motion: no lids and no
 -- blur, the row simply stands there and the cards come in their places one by one.
@@ -430,16 +431,24 @@ function AllOfThem.New(o: any): any
 		return true
 	end
 
-	function row.Destroy()
+	function row.Leave(): { any }
 		skipped = true -- a number that still runs stays silent
 		ui("Lids", 1)
 		if blur then
-			blur:Destroy()
+			blur.Enabled = false
 		end
 		for _, q in list do
 			if q.Card then
 				q.Card.Destroy()
+				q.Card = nil
 			end
+		end
+		return list
+	end
+	function row.Destroy()
+		row.Leave()
+		if blur then
+			blur:Destroy()
 		end
 		gui:Destroy()
 	end

@@ -1,6 +1,6 @@
 --!nocheck
--- RewardFx: what the Daily Rewards and Playtime Gifts windows share: pictures by name, a layer that cuts at the window's
--- rounded edge, and the claim burst.
+-- RewardFx: what the Daily Rewards and Playtime Gifts windows share: pictures by name, the pet a gift holds, a layer that cuts
+-- at the window's rounded edge, and the claim burst.
 -- Owner, 2026-12-21: "The glow escapes the whole UI". The cause: ClipsDescendants does not cut a picture that is turned
 -- (every spinning ray is), so a halo or ray wider than its tile ran over the window's edge. A CanvasGroup cuts everything,
 -- so in both windows every light, ray, shadow and flying piece lives in one (RewardFx.group), or is a disc no wider than
@@ -33,6 +33,39 @@ function RewardFx.picture(parent, name, image, rect, z, tint, alpha)
 	l.ImageColor3, l.ImageTransparency = tint or WHITE, 1 - (alpha or 1)
 	l.Parent = parent
 	return l
+end
+
+-- Day 25 (TSR-02: shop pets stand on the card art and break out of it): a pet's model with Kit.popOut's thick dark
+-- outline and soft shadow, in a holder free to run past its card's edges. rect = { x, y, w, h } on parent. It is a still
+-- picture, as four live previews took half the frame. how: "turn" = it moves for a few seconds in turn, as in the Pets and
+-- Index grids; "live" = it turns all the time. Not on a phone, where one moving pet costs more than the rest of the window
+-- (4 ms). stand = its feet are on the rect's foot, else it is in the middle.
+function RewardFx.pet(parent, speciesId, mut, rect, z, how, stand)
+	local holder = Kit.box(parent, "Pet", rect, z)
+	local vf = Kit.viewport(holder, "View", { 0.5, 0.5, 1, 1 }, z + 2)
+	if how == "live" then
+		vf.Destroying:Connect(Kit.petPreview(vf, speciesId, "Normal", mut))
+	end
+	Kit.popOut(vf, { Shadow = 0.55, Grow = 0.04 }) -- TSR's thick dark rim
+	if how ~= "live" and Kit.petPicture(vf, speciesId, "Normal", mut, false) then
+		-- far enough for the whole pet from any side, so nothing is cut while it moves (the live preview's distance)
+		local cam, px = vf.CurrentCamera, vf.AbsoluteSize
+		local box, size = vf:FindFirstChildWhichIsA("Model"):GetBoundingBox()
+		local r, t = math.max(size.X, size.Z) * 0.575, math.tan(math.rad(cam.FieldOfView / 2))
+		local aspect = math.clamp(px.X / math.max(px.Y, 1), 0.4, 2.5)
+		local far = (math.max(r / (t * aspect), size.Y / 2 / t) + r) * 1.05
+		local up = if stand then 0.92 * far * t - 0.5 * size.Y - 0.2 * r else 0
+		cam.CFrame = CFrame.new(box.Position) * cam.CFrame.Rotation * CFrame.new(0, up, far)
+		if how == "turn" then
+			Kit.PV().RegisterTile(vf)
+		end
+	end
+	return holder
+end
+
+-- a 2x Money gift pays money to an owner of the 2x Money pass (HubServer: the pass doubles, no boost is running)
+function RewardFx.passOwner()
+	return Kit.Num("GiftMult", 1) > 1 and (tonumber(Kit.Profile().MoneyBoostExpiresUnix) or 0) <= workspace:GetServerTimeNow()
 end
 
 -- a wide painting stored as image_l and image_r (tools/art/ui_rewards_art.py, halves: 800 of 1584 columns each)

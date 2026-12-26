@@ -21,7 +21,8 @@ local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
-local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
+local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
+local SectionLook = SectionCard.LOOK
 
 local OfferCard = {}
 
@@ -29,19 +30,19 @@ local C = UITheme.Colors
 local hex = Color3.fromHex
 local SHOW_SECONDS = 7.5
 local SLEEP_SECONDS = 45
-local SETTLE_SECONDS = 1.2 -- after a return to the hub, so the card never lands on the reveal's way out
+local SETTLE_SECONDS = 2.5 -- after a return to the hub, and after a new section's card, so the offer never lands on either
 local TRAIN_EVERY, TRAIN_SKIP = 3, 6 -- hub returns between train offers, and after its X
 local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; the cheapest affordable one is offered
 
--- Veil: the colours over the card's world, so the words stand on one quiet hue; new wings take their section's, as in the Wing Shop
+-- Veil: the card's colours; new wings take their section's, as in the Wing Shop, and let it show through
 local LOOK = {
 	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP" },
 	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Veil = { hex("#2C8FE0"), hex("#1A5CB8") } },
 	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Veil = { hex("#2F80E2"), hex("#184EB0") } },
 }
 
--- the sign that drifts faintly behind an upgrade's picture (Figures.Ground); every other offer wears feathers
-local SIGN = { Income = "pat_coin", Luck = "pat_clover" }
+-- an upgrade's and the training's own sign, in rows over the whole card as on the Shop's boosts; new wings have their section
+local SIGN = { Training = "pat_wing", Income = "pat_money", Luck = "pat_luck" }
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
 local el = nil
@@ -52,6 +53,8 @@ local sleepUntil = 0
 local returns, trainFrom, trainSeen, levelSeen = 0, 2, 0, -1
 local WING_TILE = { [9] = { hex("#D9C6FF"), hex("#8E62E0") } } -- Cyber Mecha's green glass is lost on the green tile
 local spin = nil -- the TRAIN tile's turning camera
+-- how much of the new wings' section shows through the card's colours, from the picture to the words
+local WING_VEIL = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.64), NumberSequenceKeypoint.new(0.3, 0.54), NumberSequenceKeypoint.new(0.5, 0.38), NumberSequenceKeypoint.new(1, 0.3) })
 
 local function num(name)
 	return tonumber(Players.LocalPlayer:GetAttribute(name)) or 0
@@ -77,6 +80,9 @@ local function wanted()
 		if LOOK[qa or ""] then
 			return qa, if qa == "Wing" then math.min(num("WingTier") + 1, #WingsConfig.List) else if qa == "Level" then nextLevel() else 0
 		end
+	end
+	if SectionCard.Shown() then
+		sleepUntil = math.max(sleepUntil, os.clock() + SETTLE_SECONDS)
 	end
 	if o.Busy() or o.State.FlightState ~= "Hub" or lp:GetAttribute("DataLoaded") ~= true or os.clock() < sleepUntil then
 		return nil
@@ -141,7 +147,7 @@ function OfferCard.Mount(parent, opts)
 	UITheme.gradient(body, UITheme.Look.Chassis, 90)
 	UITheme.corner(body, 0.1)
 	UITheme.outline(body, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
-	local veil = WindowScene.Veil(body, LOOK.Train.Veil, 0.1, 0, { 0, 0.64, 0.3, 0.54, 0.5, 0.38, 1, 0.3 })
+	local veil = WindowScene.Veil(body, LOOK.Train.Veil, 0.1, 0, { 0, 0, 1, 0 })
 	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9, Transparency = 1 })
 	el = { Group = g, Body = body, Head = head, VeilFill = veil.UIGradient }
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
@@ -273,18 +279,27 @@ end
 local function fill(kind, id)
 	local look = LOOK[kind]
 	local tile = kind == "Wing" and WING_TILE[id] or look.Tile
-	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): the card opens on a moving world: the new wings'
-	-- own section, the windmills for an upgrade, the flight over the clouds for training
+	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): new wings open on their own section
 	if el.World then
 		el.World.Destroy()
+		el.World = nil
 	end
-	el.World = if kind == "Wing" then WindowScene.Section(el.Body, id, 0.1) else WindowScene.Mount(el.Body, if kind == "Level" then "Workshop" else "Wings", 0.1)
+	if el.Body:FindFirstChild("Art") then
+		el.Body.Art:Destroy()
+	end
+	if kind == "Wing" then
+		el.World = WindowScene.Section(el.Body, id, 0.1)
+	else
+		Kit.signs(el.Body, 2.5, 1, 0.3, SIGN[id] or SIGN.Training, 0.1)
+		el.Body.Art.ZIndex = 2 -- over the veil
+	end
+	el.VeilFill.Transparency = if kind == "Wing" then WING_VEIL else NumberSequence.new(0)
 	if el.Art then
 		el.Art:Destroy()
 	end
 	el.Art = Kit.artLayer(el.Tile, 0.16)
 	-- 2026-12-22, evening (owner, of the circle round the wings: "scrap that part"): no beams behind the wings, only their light
-	Figures.Ground(el.Art, { W = 1, H = 1, T = 0.3, Light = UITheme.shade(tile[1], 0.5), Deep = UITheme.shade(tile[2], -0.6), Sign = SIGN[id] or "vfx_feather", Beams = if kind == "Wing" then 0 else nil })
+	Figures.Ground(el.Art, { W = 1, H = 1, T = 0.3, Light = UITheme.shade(tile[1], 0.5), Deep = UITheme.shade(tile[2], -0.6), Sign = if kind == "Wing" then "vfx_feather" else nil, Beams = 0 })
 	local veil = if kind == "Wing" then SectionLook[id] else look.Veil
 	el.VeilFill.Color = ColorSequence.new(veil[1], veil[2])
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])

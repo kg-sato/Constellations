@@ -242,7 +242,7 @@ function M.Add(K: any, O: any, quick: boolean)
 				x.pose(POSES.brakes, 0.1, out3)
 				x.wings("flare")
 				S.Streaks(0)
-			end }, { SHUT, "GlideWind", { Stop = true, FadeOut = 0.12 } }, { SHUT, "HitBoom", { Volume = 1.1 } }, { SHUT, "TeethClack", { Over = true } }, { SHUT, "Whack", { Volume = 0.9 } }, { SHUT, "RockDebris", { Volume = 0.6 } }, { SHUT, { 2, 0.4 } }, { SHUT, function()
+			end }, { SHUT, "GlideWind", { Stop = true, FadeOut = 0.35 } }, { SHUT, "HitBoom", { Volume = 1.1 } }, { SHUT, "TeethClack", { Over = true } }, { SHUT, "Whack", { Volume = 0.9 } }, { SHUT, "RockDebris", { Volume = 0.6 } }, { SHUT, { 2, 0.4 } }, { SHUT, function()
 				O.Light(PITCH)
 				S.Sky(look.night) -- its pictures take a quarter of a second to come
 			end }, { SHUT + 0.03, "Hush", { For = FLASH - SHUT - 0.03, To = 0.05 } }, { FLASH, function()

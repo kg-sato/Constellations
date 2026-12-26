@@ -169,7 +169,6 @@ function Kit.goTo(station, after)
 		local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		local there = reply == true and Kit.near(pos)
 		if there and root then -- look at the station too: the default camera keeps the turn it is given
-			Kit.Sfx("LaunchWhoosh")
 			local dir = (pos - root.Position) * Vector3.new(1, 0, 1)
 			if dir.Magnitude > 0.1 then
 				workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - dir.Unit * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 2, 0))
@@ -1434,18 +1433,24 @@ end
 
 -- TSR's faint tile over every card, in our theme: white feathers that drift across it. One tile is t px; the label is a
 -- tile bigger than the card on every side and one looping tween moves it by exactly one tile, so the loop has no seam.
-function Kit.featherTile(art, wpx, hpx, t, pic) -- pic: another picture in place of the feather
+function Kit.featherTile(art, wpx, hpx, t, pic, fade) -- pic: another picture in place of the feather; fade: how see-through
 	local id = UITheme.asset(pic or "vfx_feather")
 	if not id then
 		return
 	end
 	t = t or math.max(24, math.min(wpx, hpx) * 0.26)
 	local im = Kit.artImage(art, "Pattern", id, art.ZIndex)
-	im.ImageTransparency = 0.86
+	im.ImageTransparency = fade or 0.86
 	im.ScaleType = Enum.ScaleType.Tile
 	im.Size = UDim2.fromScale(1 + 2 * t / wpx, 1 + 2 * t / hpx)
 	im.TileSize = UDim2.fromScale(t / (wpx + 2 * t), t / (hpx + 2 * t))
 	Kit.slide(im, 10, { Position = UDim2.fromScale(0.5 + t / wpx, 0.5 - t / hpx) })
+end
+
+-- Rows of a boost's own sign (pat_*) over the face of something that sells or shows it, as on its card in the Shop. w, h = the
+-- face and t = a tile, all in one unit of any kind.
+function Kit.signs(face, w, h, t, sign, corner)
+	Kit.featherTile(Kit.artLayer(face, corner), w, h, t, sign, 0.76)
 end
 
 -- a loose feather on a card's art: it hangs in the air, sinking and turning a little, there and back
@@ -1465,13 +1470,13 @@ end
 
 -- A TSR card in our theme. wpx, hpx = the card in px; rays = { x, y, size }: where its picture is (the sunburst turns
 -- there) and the sunburst's size in card heights, nil for none; loose = { { x, y, size, turn } } feathers; corner (0.085);
--- tile = the feather pattern's px. Returns the card and its art layer.
-function Kit.face(parent, rect, pair, wpx, hpx, rays, loose, corner, tile)
+-- tile = the feather pattern's px; sign = the card's own sign (pat_*) in the feather's place. Returns the card and its art layer.
+function Kit.face(parent, rect, pair, wpx, hpx, rays, loose, corner, tile, sign)
 	corner = corner or 0.085
 	local f = Kit.slab(parent, { Name = "Face", Rect = rect, Pair = pair, Corner = corner, ZIndex = parent.ZIndex + 1 })
 	Kit.ownEdge(f, pair)
 	local art = Kit.artLayer(f, corner)
-	Kit.featherTile(art, wpx, hpx, tile)
+	Kit.featherTile(art, wpx, hpx, tile, sign, sign and 0.76)
 	if rays then
 		UITheme.rays(art, { Alpha = 0.3, Size = rays[3], Position = UDim2.fromScale(rays[1], rays[2]), Spin = 38, ZIndex = art.ZIndex })
 	end

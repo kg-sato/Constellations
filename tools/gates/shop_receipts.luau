@@ -6,6 +6,7 @@
 -- Training. 2026-12-23: the bundles, the Release Bundle's stock of 1,000 (numbers, repeats, a store that does not answer, a
 -- player who leaves in the middle, the last one, two servers), the new passes, the Party Boost and the On flags; a receipt that
 -- is there before the save, a store that is down for minutes, a second receipt of one bundle, and a pass Roblox cannot tell about.
+-- 2026-12-26: Always Save All 3 bought at a landing, wings from a receipt in mid-flight, and the luck potion at the luck cap.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
 local tmp = Instance.new("Folder")
@@ -348,6 +349,37 @@ local okAll, err = pcall(function()
 		modules.PetGachaServer.OfferLanding(full, 3, 0, "run8")
 		local money = fullData.Stardust
 		check("save all 3: a full bag still gets the three pets it paid for", receipt("SaveAllThree", "f1", 8) == G and count(fullData) == 4 and fullData.Stardust == money and fullData.SaveAllCredits == 0, count(fullData))
+	end
+	do
+		local p, d = newPlayer(9)
+		joined(p)
+		modules.PetGachaServer.OfferLanding(p, 3, 0, "run9")
+		allPasses = "MultiPet"
+		changed.TestGrantAllPasses()
+		check("always save 3: bought with the three pets in front of him, it saves them all", count(d) == 3 and p.attrs.PassesOwned == "MultiPet" and not M.HasPass(p, "VIP"), count(d))
+		allPasses = false
+		changed.TestGrantAllPasses()
+		modules.PetGachaServer.OfferLanding(p, 3, 0, "run10")
+		modules.PetGachaServer.Choose(p, { RunId = "run10", Slots = { "2" } })
+		local picked = count(d)
+		allPasses = "VIP,MultiPet"
+		changed.TestGrantAllPasses()
+		check("always save 3: bought just after the pick, it brings the other two back, once", picked == 4 and count(d) == 6 and M.HasPass(p, "VIP"), count(d))
+		changed.TestGrantAllPasses()
+		check("always save 3: and never a second time", count(d) == 6 and d.SaveAllCredits == 0, count(d))
+		allPasses = false
+		changed.TestGrantAllPasses()
+		local before, during = winged, nil
+		p.attrs.ActiveState = "Flying"
+		onWait = function() during, p.attrs.ActiveState = winged, "Hub" end -- he lands
+		check("starter: a receipt in mid-flight puts the wings on after the landing", receipt("StarterBundle", "fly9", 9) == G and d.EquippedWingTier == 2 and during == before and winged == before + 1, during)
+		onWait = nil
+		p.attrs.EffectiveLuck = EventsConfig.LuckCap
+		check("luck potion: not sold to a luck that cannot rise", ask(p, "LuckPotion15") == "Your luck is already as high as it can go")
+		d.PotionLuckExpiresUnix = os.time() + 60
+		check("luck potion: a running one can be made longer", ask(p, "LuckPotion15") == true)
+		p.attrs.EffectiveLuck, d.PotionLuckExpiresUnix = EventsConfig.LuckCap - 0.5, 0
+		check("luck potion: sold below the cap", ask(p, "LuckPotion15") == true)
 	end
 	-- the flags: an item that is off opens no window, and its receipts are honoured all the same
 	local offPrompt, missing = {}, {}

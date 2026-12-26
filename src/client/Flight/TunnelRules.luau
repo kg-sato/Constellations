@@ -1,12 +1,14 @@
 --!strict
 -- TunnelRules: the training flight's rules as plain numbers (2026-12-22, docs/superpowers/specs/2026-12-22-wind-tunnel-training-design.md):
 -- what the wind brings next, and what a coin, a storm cloud, an answer of the server and letting go do to the run. No services
--- and no instances, so tools/gates/tunnel_test.luau runs it alone. Flight/WindTunnel draws it, TrainingClient sends its flaps.
+-- and no instances: `python tools/luau_gate.py tunnel_test` runs it alone. Flight/WindTunnel draws it, TrainingClient sends its flaps.
 -- Places are studs across the lane from its middle (X right, Y up), times are seconds.
 --   A caught coin is one of the server's flaps (HubAction "Flap"): it waits in Queue until its turn, so nothing caught is lost
 --   however fast it was caught, and the server's own clock is never asked for more than it pays.
 --   Owner, 2026-12-23: "rework it aswell so its easier to afk / do it mindlessly": who does not steer follows the coins by himself
 --   (Idle), in an easier wind and past no storm cloud, and three coins make a flap. Only left and right are steered.
+--   Owner, 2026-12-26: he always goes where the pointer is, as soon as it moves at all, and any finger on the glass steers him (Steer);
+--   nobody's hand any more, he drifts back to the coins (Goal).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig") :: ModuleScript) :: any
@@ -28,7 +30,19 @@ export type Run = {
 	Shape: number,
 	TouchAt: number,
 	DueAt: number,
+	Own: number, -- 0 .. 1: how far he has drifted from the hand's place (Rest) to his own line
+	Rest: number,
 }
+export type Hand = {
+	X: number, -- where it wants him, studs from the middle
+	Pointer: boolean, -- he is where the pointer is
+	MouseX: number?,
+	MouseY: number?,
+	Fingers: { [any]: { X: number, Free: boolean } }, -- all on the glass; Free = it steers
+	Drag: number, -- pixels they have gone since the last frame
+}
+-- one frame of it: the keys and the stick (-1 .. 1), the pointer (nil = none here), the screen, the setting Steering Speed, where he is
+export type Input = { Push: number, MouseX: number?, MouseY: number?, Width: number, Height: number, Speed: number, X: number, Dt: number }
 export type Gate = { Stat: string, Level: number, Cost: number, State: string }
 export type Order = { Stat: string, Level: number, Cost: number, At: number } -- a level the server was asked for (At = os.clock())
 
@@ -45,6 +59,13 @@ local CAP = 12 -- flaps that can wait: four seconds of the server's pace
 local KEEP = ShopConfig.Training.ComboGap - STEP - 0.65 -- how long the last one waits when no coin comes for a while
 local THIRDS = 3 -- coins to a flap while he flies by himself: about one a second, 2.7 x standing still, where steering pays 6 x
 local IDLE = 1.5 -- seconds without a hand on it
+local REST = 5 -- a pointer that lies still is obeyed longer: it still shows a place
+local DRIFT = 1.6 -- seconds from the hand's place to his own line
+local KEYS = 56 -- studs a second the keys and the stick steer him
+local DRAG = 110 -- studs he moves while a finger goes over the whole height of the screen
+local SLIP = 10 -- pixels a finger that began on a button goes until it steers: a press is no steering
+local OVER = 1.16 -- he flies where the pointer is: his reach is 86 % of the picture's width
+local FLICK = 200 -- studs a second at most to a pointer that is somewhere else
 local CLEAR = 11 -- studs between a line and a storm cloud beside it: who follows the coins is never hit
 local STRIKE = 5 -- a storm cloud hits a little narrower than it looks
 local TOLD = 4 -- studs a second: slower than that a hand rests
@@ -52,7 +73,7 @@ local TAU = 2 * math.pi
 
 -- calm = one of his first two visits
 function Rules.New(calm: boolean, seed: number): Run
-	return { Gear = 1, Queue = 0, Part = 0, Sent = 0, Gauge = 0, Idle = true, Calm = calm, Rng = Random.new(seed), X = 0, Y = 0, Shape = 0, TouchAt = -math.huge, DueAt = 0 }
+	return { Gear = 1, Queue = 0, Part = 0, Sent = 0, Gauge = 0, Idle = true, Calm = calm, Rng = Random.new(seed), X = 0, Y = 0, Shape = 0, TouchAt = -math.huge, DueAt = 0, Own = 1, Rest = 0 }
 end
 
 function Rules.Wind(run: Run): number
@@ -147,9 +168,57 @@ function Rules.Hit(run: Run)
 	run.Gear = math.max(1, run.Gear - 1)
 end
 
--- the player steers
-function Rules.Touch(run: Run, now: number)
-	run.TouchAt, run.Idle = now, false
+-- the player steers; rest = seconds until he flies by himself again
+function Rules.Touch(run: Run, now: number, rest: number?)
+	run.TouchAt, run.Idle = now + (rest or IDLE) - IDLE, false
+end
+
+function Rules.Hand(): Hand
+	return { X = 0, Pointer = false, Fingers = {}, Drag = 0 }
+end
+
+-- a finger comes down at x or moves there: each one steers by its own way, wherever it lies. taken = a button has it, and one that lay
+-- there before the visit may hold one too
+function Rules.Finger(h: Hand, finger: any, x: number, down: boolean, taken: boolean?)
+	local f = h.Fingers[finger]
+	if down or not f then
+		h.Fingers[finger] = { X = x, Free = down and not taken }
+	elseif f.Free or math.abs(x - f.X) > SLIP then
+		h.Drag += x - f.X
+		f.X, f.Free = x, true
+	end
+end
+
+-- every frame: where he is steered to, from where he is. Whatever moved last has him, at once
+function Rules.Steer(h: Hand, run: Run, now: number, i: Input)
+	local x, held, moved = if run.Idle then i.X else h.X, false, false
+	if i.MouseX then
+		moved = h.MouseX ~= nil and (i.MouseX ~= h.MouseX or i.MouseY ~= h.MouseY)
+		h.MouseX, h.MouseY = i.MouseX, i.MouseY
+	end
+	for _, f in h.Fingers do
+		held = held or f.Free
+	end
+	if held or math.abs(i.Push) > 0.05 then
+		h.Pointer = false
+		x += i.Push * KEYS * i.Speed * i.Dt
+		Rules.Touch(run, now)
+	elseif moved then
+		h.Pointer = true
+		Rules.Touch(run, now, REST)
+	end
+	if h.Pointer and h.MouseX and not run.Idle then
+		x += math.clamp((h.MouseX / i.Width - 0.5) * 2 * OVER * Rules.REACH - x, -FLICK * i.Dt, FLICK * i.Dt)
+	end
+	x += h.Drag / i.Height * DRAG * i.Speed
+	h.X, h.Drag = math.clamp(x, -Rules.REACH, Rules.REACH), 0
+end
+
+-- where he flies to: to `hand`, or with none (nil) from its last place softly over to his own line
+function Rules.Goal(run: Run, hand: number?, line: number, dt: number): number
+	run.Own = if hand then 0 else math.min(1, run.Own + dt / DRIFT)
+	run.Rest = hand or run.Rest
+	return run.Rest + (line - run.Rest) * run.Own * run.Own * (3 - 2 * run.Own)
 end
 
 -- every frame: whether a flap goes to the server now. The pace holds over uneven frames; after a pause it starts afresh. dry = the

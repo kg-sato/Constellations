@@ -81,7 +81,7 @@ ZonesConfig.List = {
 		GateRef = "REF-075", ShatterRef = "REF-079", GroundRef = "REF-077",
 		Colors = { Accent = c(60, 220, 255), GroundTop = c(55, 60, 75), GroundTrim = c(60, 220, 255), Sky = c(70, 90, 140), Fog = c(110, 130, 170) },
 		Lighting = { ClockTime = 16.8, Ambient = c(90, 100, 130), OutdoorAmbient = c(110, 125, 160), FogEnd = 1300, Brightness = 2.0, AtmosphereDensity = 0.32, AtmosphereColor = c(130, 150, 190), AtmosphereDecay = c(70, 90, 140) },
-		Breakthrough = { GuaranteedRarityMin = "Rare", UnlockAutoDelete = true }, BadgeId = 0,
+		Breakthrough = { GuaranteedRarityMin = "Legendary", UnlockAutoDelete = true }, BadgeId = 0,
 	},
 	{
 		Id = 4, Name = "Starlight Orbit", ShortName = "STARLIGHT ORBIT", StartS = 1575, EndS = 2325,

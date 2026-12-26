@@ -13,7 +13,8 @@
 --       First  true = the whole film, false = the short cut; left out = found out here: whole for his first pet of a rarity and
 --              for every new one from Legendary up, short for the rest (2026-12-25, owner: "Shorten them")
 --       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
---   film.Skipped = he tapped it away
+--   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: its last beat, or the click that ended it
+--   film.Leave()                                -- they leave the picture (Pets/GreetWays), while the caller closes its cover over them
 --       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
 --       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
 --       All    every pet that came, Pet too: with two or more of them Pets/AllOfThem follows the film, in the same place
@@ -730,6 +731,14 @@ function RevealFilm.Play(p: any): any
 		f.film, f.phase = film, "world"
 		film:Step(0)
 	end
+	-- the world goes on moving behind them, but the two it was made for are out of its hands -> what they were led by
+	function f.take(): any
+		local own = table.clone(env)
+		for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAt", "PetShow", "PetAir", "PetPose", "PetLook", "PetBlack", "PetTrick" } do
+			env[name] = function() end
+		end
+		return own
+	end
 	-- the others: he rubs his eyes, and all of them stand here, in this world as its last picture left it
 	local function together()
 		table.clear(later)
@@ -739,10 +748,8 @@ function RevealFilm.Play(p: any): any
 		for m in pets do
 			env.PetShow(false, m)
 		end
-		-- the world goes on moving behind them, but the two it was made for are out of its hands
-		for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAt", "PetShow", "PetAir", "PetPose", "PetLook", "PetBlack", "PetTrick" } do
-			env[name] = function() end
-		end
+		f.tapAt = nil
+		f.take()
 		local film = f.film
 		film:Jump(film.Length)
 		need(Pets:WaitForChild("RevealWorlds"), "RareWorldKit").Row(env)
@@ -778,9 +785,12 @@ function RevealFilm.Play(p: any): any
 		end)
 	end
 	local function skip()
+		if f.done then
+			return -- a click in the leave is WakeReveal's
+		end
 		if f.row then
 			if f.row.Skip() then
-				handle.Skipped = true
+				handle.Skipped, f.tapAt = true, os.clock()
 				ui("TapSkips", false)
 			end
 			return
@@ -788,7 +798,7 @@ function RevealFilm.Play(p: any): any
 		if f.skipped or f.closed or f.clock < 1 then
 			return
 		end
-		f.skipped, handle.Skipped = true, true
+		f.skipped, handle.Skipped, f.tapAt = true, true, os.clock()
 		ui("TapSkips", false)
 		env.Sfx("FilmEnd")
 	end
@@ -814,7 +824,7 @@ function RevealFilm.Play(p: any): any
 		tell("Land")
 		SizeBeat.Stop()
 		grow("now")
-		hold(if p.Quick then QUICK else 1.2)
+		hold(if p.Quick then QUICK else math.max(0.4, 0.9 - (os.clock() - f.tapAt))) -- after a click the way home counts from the click
 	end
 
 	------------------------------------------------------------------------------------------------ every frame
@@ -883,7 +893,9 @@ function RevealFilm.Play(p: any): any
 				guard("Takes", Takes.Step, env, sdt)
 			end
 		end
-		if f.row then
+		if f.leave then
+			guard("leave", f.leave.Step, dt)
+		elseif f.row then
 			guard("row", f.row.Step, if f.lift then 0 else dt)
 			note("row", f.row.Shot, f.clock - f.rowAt)
 			f.done = f.done or f.row.Done or f.clock > f.rowAt + 7 + #all
@@ -936,7 +948,10 @@ function RevealFilm.Play(p: any): any
 		end
 	end
 	local function drive(): (CFrame, number)
-		if f.row then
+		if f.leave then
+			f.view, f.fov = f.leave.View()
+			return f.view, f.fov
+		elseif f.row then
 			f.view, f.fov = f.row.View()
 			return f.view, f.fov
 		end
@@ -1063,6 +1078,21 @@ function RevealFilm.Play(p: any): any
 		task.wait()
 	end
 	ui("TapSkips", false)
+	handle.Since = f.tapAt or os.clock()
+	function handle.Leave()
+		if f.closed or f.leave then
+			return
+		end
+		SizeBeat.Stop()
+		ui("ClearFilm")
+		ui("FilmSpot", true)
+		local own = f.take()
+		f.leave = guard("GreetWays", need(Pets, "GreetWays").New, { Env = own, D = D, Pvc = pvc, Pet = env.Pet, At = pets[env.Pet].at, Size = boxOf(env.Pet),
+			Row = f.row and guard("row", f.row.Leave), View = f.view, Fov = f.fov, Calm = calm })
+		if f.leave then
+			f.film.View = f.leave.View
+		end
+	end
 	if STUDIO and f.done then
 		print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if p.Only then "only" elseif short then "short" else "whole",
 			if f.skipped then " (skipped)" else "", f.rampLength, f.film.Length, f.rampLength + f.film.Length, f.clock, table.concat(f.log, " "))

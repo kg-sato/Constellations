@@ -30,7 +30,7 @@ local TEXTURES = { "CheckerStud", "StudTile" }
 -- 1108 Persistent parts stay loaded; the 2256 Atomic cluster parts stream in by distance, a section or two at a time.
 -- Day 17: 3600 -> 5000 for twelve sections (4445 parts with sections 10-12; the new ones stream in as Atomic clusters too).
 -- 2026-12-25: 7500 for sixteen sections, the last four 2,600 to 3,800 studs long.
-local PART_BUDGET = 7500
+local PART_BUDGET = 7700 -- 2026-12-26: the five dragon gates of every pen
 local ZFIGHT_NOTE = "Z-fight plan: plot slabs top 2.4 over the hub floor top 2.0; rims overhang edges by 0.3; ground trims stop 0.1 "
 	.. "inside both slab ends (zone joins get boundary posts); bank tiers inset 0.05/0.08 and their tops 0.35/0.4; stacked parts "
 	.. "sink 0.08-0.15 with unique top/bottom heights; Util.Arc/Zigzag blocks alternate depth; glow rings sit 0.08 into slabs; "

@@ -1,16 +1,14 @@
 --!nocheck
--- SkyTreeLayout: where every piece of the upgrade tree sits. Numbers only, no instances: SkyTreeScreen draws them.
--- Units: a small level's token is about 1 wide, y runs down, the gold heart sits at (0, 0) on the trunk.
---   Boughs grow out of the heart: PENS out to the left, PETS out to the right (its mirror image),
---   WINGS up the middle in a soft S. A side's ladders share one trunk that forks: the longest one rises, arches over and
---   comes down outside, every further one leaves the trunk lower and sweeps out under it. No bough has a straight stretch.
---   Each bough carries its upgrade's medallion, then its levels on the curve, left and right of it in turn; every fifth level
---   and the last one are bigger and sit in the middle, and the bough thins out from the heart to its last level.
---   v9 (2026-12-22): the headings were searched for the arrangement that shows the tree biggest in a PC's panel, leaves the
---   next level room to stand bigger than its neighbours, and still takes one more upgrade without stretching.
--- Room for more: a new ShopConfig ladder is one more bough on its group's side. The boughs stretch until nothing is wrong:
--- no two levels closer than their size, no two 44 px taps over each other (Tap), no level on another bough, a free spot for
--- every name and for every level's price bubble (over its level first). What is still wrong after that is listed in Faults.
+-- SkyTreeLayout: where every piece of the upgrade tree sits. Numbers only, no instances: SkyTreeScreen draws them, tools/art/tree_wood.py
+-- carves the tree's wood along them and tools/tree_preview.py paints the window from them without Studio.
+-- Units: a small level's token is about 1 wide, y runs down, the gold heart sits at (0, 0) in the trunk.
+-- v12 (owner, 2026-12-26: "The actual tree for the skill tree doesnt take enough of the UI's width and isnt good enough"): the tree has
+--   two shapes, one for a wide window (a phone, a low window: 2.6 to 1) and one for a high one (a full 16:9 screen beside the card: 1.4 to 1),
+--   and fills either. In each every upgrade has a bough of its own, a curve through a few points (SHAPES). It carries the upgrade's medallion,
+--   then its levels, left and right of the curve in turn, spread evenly over its length; every fifth level and the last one are bigger and
+--   sit in the middle. Leaves stand round every level (Crown): small from the start, big once it is bought.
+-- More levels in a ladder only move closer together on their bough. A new ladder needs a curve in both SHAPES, and any change of a curve
+-- the wood carved again (tree_wood.py). What does not fit (levels, 44 px taps, names, a price's bubble) is listed in Faults.
 local Layout = {}
 
 local V = Vector2.new
@@ -18,21 +16,33 @@ local U = {
 	Small = 1.06, Big = 1.48, -- a level's token, a milestone's tile
 	NextSmall = 1.3, NextBig = 1.18, Locked = 0.94, -- how many times that the level to buy next stands, and one that is still locked
 	Tile = 2.3, Hub = 3.9, -- the medallions, the heart
-	Off = 0.62, Step = 0.84, StepBig = 1.58, -- how far a small level sits off its bough's middle; from one level to the next along it, beside a milestone
+	Off = 0.62, Beside = 1.6, -- how far a small level sits off its bough's middle; how many times the room between two that a milestone takes to its neighbours
 	Gap = 0.12, Tap = 0.92, -- the least room between two levels; between two taps on the longer axis (44 px at 44 px a unit less the 4 px two may share)
 	HitSmall = 0.92, HitBig = 1.05, HitTile = 1.5, -- tap squares: as big as the rules above keep clear of each other
-	PillW = 2.4, PillH = 0.9, PlateH = 0.74, Margin = 0.7, -- a price's bubble, a name plate, the rim round the tree
-	Thick = 1.2, Thin = 0.5, -- a bough's width at the heart (a long one is thicker) and at its tip
-	Foot = 1.7, -- the room under the heart for the trunk and the clouds it stands in
+	PillW = 2.4, PillH = 0.9, PlateH = 0.74, -- a price's bubble, a name plate
 	DS = 0.1, -- a bough's points lie this far apart
 }
 Layout.U = U
 
--- a bough's heading along its length (degrees; 0 = outward, 90 = up), at even steps: the topmost bough of a side and the
--- lowest; those between are mixed from the two
-local TRUNK = 20 -- how a side's boughs all leave the heart
-local TOP = { TRUNK, 40, 91, 63, 68, 27, 8 }
-local LOW = { TRUNK, -11, 2, 3, 7, 22, 45 }
+-- a bough's curve: from inside the trunk through its medallion (P[2]) and on to its last level, then Tip more points of bare wood
+local SHAPES = {
+	wide = {
+		Box = { -23.4, -12.6, 23.4, 5.5 },
+		Income = { P = { V(-1.2, -1), V(-5.7, -4.1), V(-9.2, -7), V(-13, -9.6), V(-17.2, -9.7), V(-20.3, -7.2), V(-20.6, -3.6) } },
+		Space = { Tip = 2, P = { V(-1.4, 0.9), V(-6.6, 0.6), V(-10.4, 0.9), V(-13.4, 0.2), V(-15.8, -1.2) } },
+		Training = { P = { V(0, -1), V(0, -3.9), V(-0.6, -6.3), V(-4, -7.6), V(-4.6, -9.8), V(-1.4, -10.9), V(2.4, -9.6), V(6.4, -8.7), V(9.8, -10.2) } },
+		Luck = { P = { V(1.2, -1), V(5.7, -4.1), V(9.6, -5.6), V(13.2, -5.3), V(16.4, -6.6), V(18.4, -9.4), V(21, -10.9) } },
+		Bag = { P = { V(1.4, 0.9), V(6.6, 0.6), V(10.4, 1.1), V(14, -0.3), V(17.4, -1.6), V(20.4, -1.2) } },
+	},
+	tall = {
+		Box = { -16.4, -16.6, 16.4, 5.9 },
+		Income = { P = { V(-1.2, -1), V(-5.7, -4.1), V(-7.2, -7.3), V(-8.4, -10.6), V(-11.3, -12.8), V(-14.4, -10.6), V(-14.3, -6.8) } },
+		Space = { Tip = 2, P = { V(-1.4, 0.9), V(-6.6, 0.6), V(-10.3, 0.5), V(-12.7, -0.6), V(-14.4, -2.5) } },
+		Training = { P = { V(0, -1), V(0, -3.9), V(1, -6.5), V(-1.4, -8.8), V(-3.8, -11), V(-2.8, -13.9), V(0.8, -14.7), V(3.8, -12.9), V(7.3, -13.7) } },
+		Luck = { P = { V(1.2, -1), V(5.7, -4.1), V(9, -5.8), V(10.9, -8.3), V(10.8, -10.7), V(12.4, -12.8), V(14.4, -14.5) } },
+		Bag = { P = { V(1.4, 0.9), V(6.6, 0.6), V(10.4, 0.8), V(13, -0.9), V(14.2, -3.8) } },
+	},
+}
 
 local function isBig(lvl, n)
 	return lvl % 5 == 0 or lvl == n
@@ -42,23 +52,29 @@ function Layout.HitSize(nd)
 	return if nd.Big then U.HitBig else U.HitSmall
 end
 
--- a bough of length len from p: its points every DS and the direction at each
-local function grow(p, shape, len)
-	local pts, dirs = {}, {}
-	local n = math.ceil(len / U.DS)
-	for i = 0, n do
-		local q = i / n * (#shape - 1)
-		local j = math.min(math.floor(q), #shape - 2)
-		local f = q - j
-		local a, b = shape[j + 1], shape[j + 2]
-		local a0, b1 = shape[j] or a, shape[j + 3] or b
-		-- (a Catmull-Rom curve through the headings, so the bend itself changes softly)
-		local h = math.rad(0.5 * (2 * a + (b - a0) * f + (2 * a0 - 5 * a + 4 * b - b1) * f * f + (3 * a - a0 - 3 * b + b1) * f ^ 3))
-		local dir = V(math.cos(h), -math.sin(h))
-		pts[i + 1], dirs[i + 1] = p, dir
-		p += dir * U.DS
+-- a bough's curve (a Catmull-Rom one): its points every DS, the direction at each, and which of them its medallion and its last level sit at
+local function grow(P, tip)
+	local pts, dirs, at, left = { P[1] }, {}, { 1 }, 0
+	for i = 1, #P - 1 do
+		local a, b = P[i], P[i + 1]
+		local z, c = P[i - 1] or a * 2 - b, P[i + 2] or b * 2 - a
+		local last = a
+		for n = 1, 200 do
+			local f = n / 200
+			local p = (a * 2 + (b - z) * f + (z * 2 - a * 5 + b * 4 - c) * f ^ 2 + (a * 3 - z - b * 3 + c) * f ^ 3) * 0.5
+			left += (p - last).Magnitude
+			last = p
+			if left >= U.DS then
+				left -= U.DS
+				table.insert(pts, p)
+			end
+		end
+		at[i + 1] = #pts
 	end
-	return pts, dirs
+	for i = 1, #pts do
+		dirs[i] = (pts[math.min(i + 2, #pts)] - pts[math.max(i - 2, 1)]).Unit
+	end
+	return pts, dirs, at[2], at[#at - tip]
 end
 
 -- boxes are { X, Y, W, H }, centred
@@ -73,92 +89,41 @@ local function discOn(p, r, b) -- the disc of radius r at p reaches into the box
 	return dx * dx + dy * dy < r * r
 end
 
--- the tree with its boughs stretched k times; stops looking at its first fault when quick
-local function place(branches, k, quick)
-	local L = { K = k, Tiles = {}, Plates = {}, Nodes = {}, Names = {}, Boughs = {}, Faults = {} }
+-- branches: { { Key, Label, Ladder = { Costs } } ... } (SkyTreeScreen's branchesOf); shape: "wide" or "tall".
+-- Returns { Shape, Tiles[key], Plates[key] = box, Nodes[key][level] = { P, S, Big, Pill (its price's middle), I (its point of the bough), Dir, Out },
+-- Boughs[key] = { P = points every DS from the heart to the tip, D = the direction at each, Head = the medallion's point },
+-- Names[key] = { P, A } (the big name of the zoomed out tree: its spot, and the side of it), Box = { x0, y0, x1, y1 }, Faults }
+function Layout.Layout(branches, shape)
+	local L = { Shape = shape, Tiles = {}, Plates = {}, Nodes = {}, Names = {}, Boughs = {}, Faults = {}, Box = SHAPES[shape].Box }
+	local B = L.Box
 	local function fault(s)
 		table.insert(L.Faults, s)
-		return quick
-	end
-	local by = { Pens = {}, Wings = {}, Pets = {} }
-	for i, t in branches do
-		table.insert(by[t.Group], { Key = t.Key, N = #t.Ladder.Costs, Order = i })
-	end
-	for _, list in by do -- the longest ladder first
-		table.sort(list, function(a, b)
-			return if a.N ~= b.N then a.N > b.N else a.Order < b.Order
-		end)
 	end
 	local nodes, medals = {}, {} -- flat lists for the checks
-
-	-- one bough: its levels' places along it (from the medallion on), then its shape at that length
-	local function bough(t, start, shape, head, side)
-		local at, s = {}, head + (U.Tile + U.Small) / 2 + 0.36
-		for l = 1, t.N do
-			if l > 1 then
-				s += (if isBig(l, t.N) or isBig(l - 1, t.N) then U.StepBig else U.Step) * (1 + (k - 1) * 0.5)
-			elseif isBig(1, t.N) then
-				s += 0.4
-			end
+	for _, t in branches do
+		local key, n = t.Key, #t.Ladder.Costs
+		local curve = SHAPES[shape][key] or error("SkyTreeLayout: no bough for " .. key)
+		local pts, dirs, head, last = grow(curve.P, curve.Tip or 0)
+		-- the levels' places along it: the first stands clear of the medallion, the others share what is left
+		local at, s = { head + math.floor(((U.Tile + (if isBig(1, n) then U.Big else U.Small)) / 2 + 0.4) / U.DS) }, 0
+		for l = 2, n do
+			s += if isBig(l, n) or isBig(l - 1, n) then U.Beside else 1
 			at[l] = s
 		end
-		local pts, dirs = grow(start, shape, s)
-		local function flip(p)
-			return if side < 0 then V(-p.X, p.Y) else p
-		end
-		for i, p in pts do
-			pts[i], dirs[i] = flip(p), flip(dirs[i])
-		end
-		local function spot(d)
-			local i = math.clamp(math.floor(d / U.DS + 0.5) + 1, 1, #pts)
-			return pts[i], dirs[i], i
-		end
 		local list = {}
-		for l = 1, t.N do
-			local p, dir, i = spot(at[l])
-			local big = isBig(l, t.N)
+		for l = 1, n do
+			local i = if l == 1 then at[1] else math.floor(at[1] + (last - at[1]) * at[l] / s + 0.5)
+			local p, dir, big = pts[i], dirs[i], isBig(l, n)
 			local out = V(dir.Y, -dir.X) * (if l % 2 == 1 then 1 else -1)
 			if not big then
 				p += out * U.Off
 			end
-			list[l] = { P = p, S = if big then U.Big else U.Small, Big = big or nil, I = i, Dir = dir, Out = out, Key = t.Key, Level = l }
+			list[l] = { P = p, S = if big then U.Big else U.Small, Big = big or nil, I = i, Dir = dir, Out = out, Key = key, Level = l }
 			table.insert(nodes, list[l])
 		end
-		local medal = spot(head)
-		L.Nodes[t.Key], L.Tiles[t.Key] = list, medal
-		L.Boughs[t.Key] = { P = pts, D = dirs, Head = select(3, spot(head)), Side = side }
-		table.insert(medals, { Name = "medal " .. t.Key, P = medal, R = U.Tile / 2, Key = t.Key })
-	end
-
-	for g, side in { Pens = -1, Pets = 1 } do
-		local m = #by[g]
-		for i, t in by[g] do
-			local q = if m > 1 then (i - 1) / (m - 1) else 0
-			local shape = {}
-			for j = 1, #TOP do
-				shape[j] = TOP[j] + (LOW[j] - TOP[j]) * q
-			end
-			if m > 2 then -- the topmost one stays clear of the tips under it, the lowest one of those over it
-				shape[6] += 20 - 50 * q
-				shape[7] += 34 - 74 * q
-			end
-			if i < m or m == 1 then -- and makes room for a second bough up the middle
-				shape[2] -= 20 * (#by.Wings - 1)
-				shape[3] -= 10 * (#by.Wings - 1)
-			end
-			bough(t, V(1.2, -0.6), shape, (5.85 + (if i % 2 == 0 and m > 2 then 1.9 else 0)) * k, side)
-		end
-	end
-	local m = #by.Wings
-	for i, t in by.Wings do -- up the middle; two or more leave the heart apart and then bend side by side
-		local shape = { 90, 111, 65, 75, 127, 132, 62, 15, 51 }
-		if m > 1 then
-			local bend = ((m + 1) / 2 - i) * 2 / (m - 1) -- 1 for the leftmost, -1 for the rightmost
-			for j, a in { 22, 40, 12, -16, -8, 22, 26, 0, -22 } do
-				shape[j] = 90 + a * bend
-			end
-		end
-		bough(t, V(0, -1), shape, 2.75 + (k - 1) * 3 + (m - 1) * 2, 1)
+		L.Nodes[key], L.Tiles[key] = list, pts[head]
+		L.Boughs[key] = { P = pts, D = dirs, Head = head }
+		table.insert(medals, { Name = "medal " .. key, P = pts[head], R = U.Tile / 2, Key = key })
 	end
 
 	-- the checks: levels, taps, medallions and the heart clear of each other, no level on another bough
@@ -167,8 +132,8 @@ local function place(branches, k, quick)
 	for i, a in solids do
 		for j = i + 1, #solids do
 			local b = solids[j]
-			if (a.P - b.P).Magnitude < a.R + b.R + 0.1 and fault(a.Name .. "/" .. b.Name) then
-				return L
+			if (a.P - b.P).Magnitude < a.R + b.R + 0.1 then
+				fault(a.Name .. "/" .. b.Name)
 			end
 		end
 	end
@@ -177,22 +142,20 @@ local function place(branches, k, quick)
 			local b = nodes[j]
 			local dx, dy = math.abs(a.P.X - b.P.X), math.abs(a.P.Y - b.P.Y)
 			local bad = if dx * dx + dy * dy < ((a.S + b.S) / 2 + U.Gap) ^ 2 then "" elseif math.max(dx, dy) < U.Tap then "tap " else nil
-			if bad and fault(bad .. a.Key .. a.Level .. "/" .. b.Key .. b.Level) then
-				return L
+			if bad then
+				fault(bad .. a.Key .. a.Level .. "/" .. b.Key .. b.Level)
 			end
 		end
 		for _, s in solids do
-			if (a.P - s.P).Magnitude < a.S / 2 + s.R + 0.05 and fault(a.Key .. a.Level .. "/" .. s.Name) then
-				return L
+			if (a.P - s.P).Magnitude < a.S / 2 + s.R + 0.05 then
+				fault(a.Key .. a.Level .. "/" .. s.Name)
 			end
 		end
 		for key, b in L.Boughs do
 			if key ~= a.Key then
 				for n = 1, #b.P, 3 do
 					if (b.P[n] - a.P).Magnitude < a.S / 2 + 0.3 then
-						if fault(a.Key .. a.Level .. " on bough " .. key) then
-							return L
-						end
+						fault(a.Key .. a.Level .. " on bough " .. key)
 						break
 					end
 				end
@@ -200,20 +163,12 @@ local function place(branches, k, quick)
 		end
 	end
 
-	local x0, y0, x1, y1 = -U.Hub / 2, -U.Hub / 2, U.Hub / 2, U.Hub / 2
-	local function cover(p, w, h)
-		x0, y0 = math.min(x0, p.X - w / 2), math.min(y0, p.Y - (h or w) / 2)
-		x1, y1 = math.max(x1, p.X + w / 2), math.max(y1, p.Y + (h or w) / 2)
-	end
 	for _, nd in nodes do
-		cover(nd.P, nd.S)
+		local r = nd.S / 2
+		if nd.P.X - r < B[1] + 0.4 or nd.P.X + r > B[3] - 0.4 or nd.P.Y - r < B[2] + 0.4 or nd.P.Y + r > B[4] then
+			fault(nd.Key .. nd.Level .. " past the edge")
+		end
 	end
-	for _, s in medals do
-		cover(s.P, U.Tile + 0.6, U.Tile + 1.4)
-	end
-	x1 = math.max(x1, -x0) -- the heart stays in the middle
-	L.Box = { -x1 - U.Margin, y0 - U.Margin, x1 + U.Margin, y1 + U.Margin + U.Foot }
-	local B = L.Box
 
 	-- a name plate under its medallion, else beside it, else over it
 	local plates = {}
@@ -241,13 +196,13 @@ local function place(branches, k, quick)
 				break
 			end
 		end
-		if not free and fault("name " .. key) then
-			return L
+		if not free then
+			fault("name " .. key)
 		end
 		L.Plates[key] = free or box(p + V(0, 1.5), w, U.PlateH)
 		table.insert(plates, L.Plates[key])
-		-- the big name of the zoomed out tree stands over the medallion
-		L.Names[key] = { P = p, A = V(0, 0) }
+		-- the big name of the zoomed out tree stands over the medallion, a side one's further out: three of them stand in a row
+		L.Names[key] = { P = p, A = V(if math.abs(p.X) < 1 then 0 else side * 0.4, 0) }
 	end
 
 	-- a price bubble for every level: straight over it first, then round it, clear of the level as big as it stands while it is
@@ -309,26 +264,50 @@ local function place(branches, k, quick)
 	for n = #nodes, 1, -1 do
 		local nd = nodes[n]
 		local spot = free(nd, true) or free(nd, false)
-		if not spot and fault("price " .. nd.Key .. nd.Level) then
-			return L
+		if not spot then
+			fault("price " .. nd.Key .. nd.Level)
 		end
 		nd.Pill = if spot then V(spot.X, spot.Y) else nd.P + V(0, (nd.S + U.PillH) / 2)
 	end
 	return L
 end
 
--- branches: { { Key, Label, Group = "Pens" | "Wings" | "Pets", Ladder = { Costs } } ... } (SkyTreeScreen's branchesOf).
--- Returns { K, Tiles[key], Plates[key] = box, Nodes[key][level] = { P, S, Big, Pill (its price's middle), I (its point of the bough), Dir, Out },
--- Boughs[key] = { P = points every DS from the heart to the tip, D = the direction at each, Head = the medallion's point,
--- Side }, Names[key] = { P, A }, Box = { x0, y0, x1, y1 }, Faults }
-function Layout.Layout(branches)
-	for i = 0, 50 do
-		local k = 1 + 0.04 * i
-		if #place(branches, k, true).Faults == 0 then
-			return place(branches, k, false)
+-- the leaves of an upgrade: heaps round its medallion and every level, { X, Y (its middle), W (how wide once it is full), Small (its share of
+-- that from the start), At (the level that fills it), I (its point of the bough), Shape (0 .. 2, its picture), Flip, Turn (degrees), Z (1 the deep
+-- crown behind the boughs, 2 on it behind the wood, 3 before the wood) }
+function Layout.Crown(L, key)
+	local out, nodes, bough = {}, L.Nodes[key], L.Boughs[key]
+	local n, last = #nodes, #bough.P
+	local function heap(p, w, small, at, i, z)
+		local k = #out + #key
+		table.insert(out, { X = p.X, Y = p.Y, W = w, Small = small, At = at, I = i, Shape = k * 2 % 3, Flip = k % 2 == 1, Turn = k * 37 % 13 - 6, Z = z })
+	end
+	heap(L.Tiles[key] + V(0, 0.2), 6, 0.62, 1, bough.Head, 2)
+	for l, nd in nodes do
+		local far = nd.I / last -- the further out the richer
+		if nd.Big then
+			heap(nd.P + V(0, 0.1), 5.2 + 1.4 * far, 0.5, l, nd.I, 3)
+		else
+			heap(nd.P + nd.Out * 0.5, 4.5 + 1.8 * far, 0.45, l, nd.I, 2)
+		end
+		if l % 2 == 1 then
+			heap(bough.P[nd.I] + V(0, -0.7), 7 + 1.8 * far, 0.5, l, nd.I, 1)
 		end
 	end
-	return place(branches, 1.4, false) -- (never seen in the tried trees: the Faults say what does not fit)
+	for i = nodes[n].I + 14, last, 14 do -- bare wood past the last level
+		heap(bough.P[i], 6.4, 0.5, n, i, 2)
+		heap(bough.P[i] + V(0, -0.8), 7.4, 0.5, n, i, 1)
+	end
+	return out
+end
+
+-- the shape that stands bigger in a window of that width / height
+function Layout.Shape(aspect)
+	local function fit(shape)
+		local b = SHAPES[shape].Box
+		return math.min(aspect / (b[3] - b[1]), 1 / (b[4] - b[2]))
+	end
+	return if fit("wide") >= fit("tall") then "wide" else "tall"
 end
 
 return Layout

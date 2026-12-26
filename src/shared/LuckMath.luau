@@ -261,7 +261,7 @@ end
 -- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
 -- Day 17 (owner: "The default for commons should be 1in5 ... Secret should be 1in 5mil", "It should be exponential"):
 -- shown N = the rarity's Shown N (a range climbs from the first to the last section that has the rarity, so Uncommon
--- reads 1 in 10 in section 1 and 1 in 20 in section 8), times the size's and the mutation's Shown multipliers (2x-20x).
+-- reads 1 in 10 in section 1 and 1 in 20 in section 2), times the size's and the mutation's Shown multipliers (2x-20x).
 -- pet = { Rarity or SpeciesId, SizeTier, MutMod }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
 -- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
 -- Roblox's paid random items rule. A paid egg must print true odds.
@@ -315,20 +315,25 @@ end
 
 -- 2026-12-22 (owner: "Have a slow / count up reveal(integers only) for the 1 in x counter for the pets"): the whole number
 -- with commas that a reveal counts in: 5, 2,500, 5,000,000
+local MOST = 9e15 -- the last whole numbers a double holds; the rarest pet at its best is 1 in 2,000,000,000,000,000
 function LuckMath.WholeOneIn(n: number): string
-	local s = string.format("%.0f", if n == n then math.clamp(math.floor(n + 0.5), 1, 1e15) else 1)
+	local s = string.format("%.0f", if n == n then math.clamp(math.floor(n + 0.5), 1, MOST) else 1)
 	local more
 	repeat
 		s, more = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2")
 	until more == 0
 	return s
 end
+-- the same where there is little room (cards, lists): from ten billion on 10B, 2.5T
+function LuckMath.CardOneIn(n: number): string
+	return if n < 1e10 then LuckMath.WholeOneIn(n) else LuckMath.FormatOneIn(n)
+end
 
 -- that count: every number it shows and the second it comes at, and how long it all takes (1 in 5 1.5 s, 1 in 1,000 3.6 s,
 -- millions 6 s). Number by number at first, then in leaps that grow and shrink again, number by number once more up to a place
 -- where it seems to stop; a breath later it races on and lands on n
 function LuckMath.CountSteps(n: number): ({ { At: number, N: number } }, number)
-	n = if n == n then math.clamp(math.floor(n + 0.5), 1, 1e15) else 1
+	n = if n == n then math.clamp(math.floor(n + 0.5), 1, MOST) else 1
 	if n == 1 then
 		return { { At = 0, N = 1 } }, 0
 	end

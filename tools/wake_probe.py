@@ -97,16 +97,16 @@ def main():
             check(f"stopped in the {where}", short() + f"task.wait({at}) " + ABORT)
         check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.2, 8.5))
         check("a cloud picked", short() + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) " + result_code(f"wake{RUN}", [2])
-              + until("hub", 60) + "task.wait(2) ", "hub")
+              + until("stick", 60) + "task.wait(6) ", "hub", took("over", "stick", 1, 3))
         # 2026-12-25: a pet he has, no record, nothing rarer lost: its card and home; and one tap in a new pet's film ends it all
         known = start(landing_json(f"wake{RUN + 1}", 5, 50, SMALL).replace('"FinalS": 2000', '"FinalS": 1200'))
         check("a pet he has", known + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:3') task.wait(0.4) "
-              + result_code(f"wake{RUN + 1}", [3], clouds=SMALL).replace('"IsNew": true', '"IsNew": false') + until("hub", 60) + "task.wait(2) ", "hub", took("tap", "home", 1.4, 4.5))
+              + result_code(f"wake{RUN + 1}", [3], clouds=SMALL).replace('"IsNew": true', '"IsNew": false') + until("stick", 60) + "task.wait(6) ", "hub", took("tap", "leave", 1.4, 4.5))
         if not WANT or any(w in "one tap in the reveal" for w in WANT):  # a real click: the reveal's film does not listen to QARescueTap
             client(short(n=5) + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) "
                    + result_code(f"wake{RUN}", [2]) + "task.wait(2) return 1")
             studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
-            check("one tap in the reveal", until("hub", 60) + "task.wait(2) ", "hub", took("tap", "home", 2.5, 14))  # with the click's own way to Studio
+            check("one tap in the reveal", until("stick", 60) + "task.wait(6) ", "hub", took("tap", "leave", 2.5, 14))  # with the click's own way to Studio
         # 2026-12-25 (owner: "Shorten them"): his first Epic and any new Legendary get the whole film, another new Rare the short cut
         for slot, clouds, rarity, length in ((3, CLOUDS, "Epic", "whole"), (2, CLOUDS, "Rare", "short"), (2, LEGEND, "Legendary", "whole")):
             name = f"film length: a new {rarity} gets the {length} one"
@@ -114,13 +114,13 @@ def main():
                 continue
             RUN += 1
             check(name, start(landing_json(f"wake{RUN}", 5, 50, clouds)) + until("pick") + f"task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:{slot}') task.wait(0.4) "
-                  + result_code(f"wake{RUN}", [slot], clouds=clouds) + until("hub", 70) + "task.wait(2) ", "hub")
+                  + result_code(f"wake{RUN}", [slot], clouds=clouds) + until("stick", 70) + "task.wait(6) ", "hub")
             said = re.findall(r"\[RevealFilm\] (\w+) (\w+)[^:]*: .*? = ([\d.]+) s of film", studio.call("get_console_output", {}))
             ok = bool(said) and said[-1][:2] == (rarity, length)
             fails += not ok
             print("PASS" if ok else "FAIL", name, said[-1:], flush=True)
-        check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("hub", 50) + "task.wait(2) ", "hub")
-        check("no pet", old() + until("hub", 50) + "task.wait(2) ", "hub")
+        check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("stick", 50) + "task.wait(6) ", "hub")
+        check("no pet", old() + until("stick", 50) + "task.wait(6) ", "hub")
         check("late data", short(5) + until("film") + "task.wait(1) " + ABORT, "film", lambda m: None if 5 <= m["film"] < 6 else f"the film began at {m['film']}")
         check("data never comes", short(99) + "task.wait(9) " + ABORT, "", lambda m: "a film without data" if "film" in m else None)
         check("replaced in the film", short() + "task.wait(5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")

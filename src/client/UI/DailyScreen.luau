@@ -12,18 +12,21 @@
 -- shop pets do): days 1-6 are stops on a winding trail that climbs across the sky, each on its own cloud, low and high
 -- in turn and a little bigger day by day, the rope a smooth curve between them; today's stop lifts and pulses under
 -- its CLAIM! bubble; a claimed day is stamped with a tilted tick that slams down. Day 7 is the hero at the trail's end:
--- a big gold card whose Golden Robin turns on a cloud and rises out over the card's top edge, ringed in a dark outline
+-- a big gold card whose pet turns on a cloud and rises out over the card's top edge, ringed in a dark outline
 -- (Kit.popOut), with its own CLAIM / countdown / padlock row inside the card.
 -- 2026-12-21 (owner: "The glow escapes the whole UI ... I like the background but the bottom should have the same level of
 -- effort as that"; art from tools/art/ui_rewards_art.py): one painted scene fills the window. The sky runs down into a
 -- marble terrace on the clouds, and on it stand three carved altars (wood, silver, gold) with the winged chests; the
--- name, amount and CLAIM! or countdown are on the altar's panel. A ready chest stands before a turning gold sun with its
+-- name, boosts and CLAIM! or countdown are on the altar's panel. A ready chest stands before a turning gold sun with its
 -- lid up, light rising out of it, sparkles and a hop now and then; a cooling one is shut, in blue shade and still.
 -- Nothing leaves the window: all light and scenery is in one CanvasGroup (RewardFx says why), the claim burst in another.
 -- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): every day tile has a painted sky of its own that drifts
 -- and rays that turn; the altars' panels are woven with winged suns.
 -- 2026-12-22, evening (owner: "keep it more simple and traditional for the animated backgrounds"): the spiked gold suns behind
 -- today's day and the ready chests are broad soft beams.
+-- 2026-12-26 (owner: pets and boosts "instead of money", and a day 2 that "is really good"): from day 2 on a tile shows the
+-- pet it gives in place of the cash, day 2's is the biggest of the six and turns from the first day on; beside a chest stands
+-- the pet that is in it. The boosts are named with their minutes.
 -- Streak rules mirror HubServer: CooldownHours between claims, back to day 1 after GraceHours, round again after day
 -- 7. Amounts grow with the player (EventsConfig.Gift), so a gift is worth opening on day 1 and on day 60.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,9 +55,14 @@ local CHESTS = {
 	{ Key = "24h", Text = "DAILY", Art = "gold", Icon = "icon_chest_gold", Aspect = 512 / 425, Area = 1.02 },
 }
 local WINNINGS = { "rew_bill", "rew_coin", "rew_bill", "vfx_feather", "rew_coin", "vfx_star4" } -- what flies out of a claim
+local PRIZES = { "icon_luck", "vfx_feather", "vfx_star4" } -- and out of a chest
 local RESTING, RESTING_ALTAR = hex("#A9B6DC"), hex("#B9C3E4") -- a cooling chest and its altar stand in blue shade
 local TIER = { { hex("#86D8FF"), hex("#2F86F0") }, { hex("#D7A2FF"), hex("#8F45E8") }, { hex("#FF9FD6"), hex("#E0389F") } } -- days 1-2, 3-4, 5-6
-local CASH = { "icon_cash_fan", "icon_cash_stack", "icon_cash_stacks", "icon_cash_heap", "icon_cash_sack", "icon_cash_hoard" } -- day by day
+local BOOST = { -- the boosts, in PlaytimeScreen's colours
+	Potion = { Icon = "icon_potion", Pair = { hex("#FF7AC8"), hex("#B51FD0") } },
+	Money = { Icon = "icon_cash_sack", Pair = { hex("#FFC83A"), hex("#F2560B") } },
+	Train = { Icon = "icon_wingpower", Pair = { hex("#5FE3FF"), hex("#2450F0") } },
+}
 local GRAND = { hex("#FFE66B"), hex("#F59A0A") }
 local DONE = { hex("#A8F56E"), hex("#2EB43A") }
 local TAG = { hex("#3550A6"), hex("#1A2B66") }
@@ -206,15 +214,16 @@ function DailyScreen.Build(body, _args, api)
 	-- they climb across the sky's band, the top `band` of the window. The stops of days 1-6 (TileH: the base stop's height in
 	-- the band, TileW: the most it may be as a share of the window's width; Ys: centres as shares of the
 	-- band, low and high in turn and climbing; Grow: each day this much bigger than the one before; Lift: how far today's
-	-- stop rises), the text and pill sizes as shares of the base stop's height (one px size on every stop), and day 7's
-	-- card: GTop / GBot in the band, its pieces in its own heights (Pop = how far a tap over its top edge still counts, Feet
-	-- = where the robin stands, Robin = its frame, y and h: the preview keeps room round the pet, so the frame is half as
-	-- tall again as the robin; Name / Amount / State = y, h; Lock = the padlock against its row). The low stops hang between
+	-- stop rises; Day2: how much bigger day 2 is, the pet to come back for), the text and pill sizes as shares of the base stop's
+	-- height (one px size on every stop), and day 7's card: GTop / GBot in the band, its pieces in its own heights (Pop = how
+	-- far a tap over its top edge still counts, Feet = where the pet stands, Pet = its frame, y and h: the preview keeps room
+	-- round the pet, so the frame is half as tall again as the pet; Name / Amount / State = y, h; Lock = the padlock against
+	-- its row). The low stops hang between
 	-- the chests under them, the card over the gold one stops short of its wings.
-	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
-			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Robin = { 0.07, 1.23 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
-		else { TileH = 0.34, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.68, 0.42, 0.65, 0.4, 0.62, 0.385 }, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
-			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Robin = { 0.134, 1 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
+	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Day2 = 1.15, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
+			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { 0.07, 1.23 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
+		else { TileH = 0.38, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.65, 0.47, 0.63, 0.4, 0.61, 0.41 }, Day2 = 1.25, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
+			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Pet = { 0.134, 1 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
 	local band = if phone then 0.64 else 0.655
 	local bh = band * H -- px
 	local th0 = math.min(S.TileH * bh, S.TileW * W) -- the width decides on a tablet and a 16:9 phone, or the six stops touch
@@ -227,10 +236,18 @@ function DailyScreen.Build(body, _args, api)
 	local sun = picture(art, "TodaySun", "ray_soft", { 0.5, 0.5, 0, 0 }, sz + 3, SUN, 0.35)
 	Fx.spin(sun, 48)
 
-	-- the parts every day shares: its tile, the DAY tag, the luck chip, the stamp, the claim payoff. `stop` is the frame
+	-- the parts every day shares: its tile, the DAY tag, the luck and boost chips, the stamp, the claim payoff. `stop` is the frame
 	-- that lifts and pulses (inside col, which takes the hover).
 	local function makeDay(i, X, Y, w, h, grand)
 		local r = rewards[i]
+		local petGift, boostGift = nil, nil
+		for _, g in r.Gifts do
+			if g.Kind == "Pet" then
+				petGift = g
+			else
+				boostGift = g
+			end
+		end
 		local col = Kit.box(scene, "Day" .. i, { X, Y, w / W, h / H }, sz + 2)
 		local z = col.ZIndex
 		local k = h / w -- a square is sized by it
@@ -268,23 +285,15 @@ function DailyScreen.Build(body, _args, api)
 		UITheme.corner(dim, corner)
 		local amountY = if grand then S.Amount7[1] else 1 - chipS / 2 - amountS / 2 - 0.02
 		local amount = Kit.text(face, { Name = "Amount", Rect = { 0.5, amountY, 0.92, if grand then S.Amount7[2] else amountS }, ZIndex = z + 6, Stroke = 0.14 })
-		local picY, view, state7 = nil, nil, nil
+		local picY, petName, state7 = nil, nil, nil
 		if grand then
 			-- the hero: the pet stands on a cloud and rises out over the card's top edge; its name, the amount and a row
 			-- for CLAIM! / the countdown / the padlock under it (a bubble over it would sit on the pet's head)
 			if S.Name7 then
-				local def = PetsConfig.Get(r.PetSpeciesId)
-				local name = Kit.text(face, { Name = "PetName", Text = string.upper(if def then def.Name else "Grand reward"), Rect = { 0.5, S.Name7[1], 0.92, S.Name7[2] }, ZIndex = z + 6, Stroke = 0.14 })
-				UITheme.gradText(name, "White")
+				petName = Kit.text(face, { Name = "PetName", Rect = { 0.5, S.Name7[1], 0.92, S.Name7[2] }, ZIndex = z + 6, Stroke = 0.14 })
+				UITheme.gradText(petName, "White")
 			end
 			picture(face, "Cloud", "ui_cloud_a", { 0.5, S.Feet - 0.01, 0.86, 0.2 }, z + 2)
-			view = Kit.box(stop, "Pet", { 0.5, S.Robin[1], S.Robin[2] * 1.273, S.Robin[2] }, z + 3)
-			local vf = Kit.viewport(view, "View", { 0.5, 0.5, 1, 1 }, z + 5)
-			bag.add(Kit.petPreview(vf, r.PetSpeciesId, "Normal", "None"))
-			if Kit.popOut then -- the 3D-look helper's Day 25 outline and shadow (ScreenKit); without it the pet turns bare
-				Kit.popOut(vf, { Shadow = 0.55, Grow = 0.04 }) -- TSR's thick dark rim
-			end
-			Kit.loop(view, 1.4, { Position = UDim2.fromScale(0.5, S.Robin[1] - 0.015) })
 			picY = S.Feet - 0.12
 			local sy, sh7 = S.State7[1], S.State7[2]
 			state7 = { Claim = nil, Wait = nil, Lock = nil, Time = nil }
@@ -304,22 +313,28 @@ function DailyScreen.Build(body, _args, api)
 			local r = math.min(0.96, 1.96 * picY * k) -- a disc inside the tile, in its widths
 			Fx.spin(picture(face, "Beams", "ray_soft", { 0.5, picY, r, r / k }, z + 2, nil, 0.35), 44 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
-			local cash = CASH[math.min(#CASH, i)]
-			UITheme.icon(face, if UITheme.image(cash) then cash else "icon_cash", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
+			if not petGift then
+				UITheme.icon(face, "icon_cash_fan", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
+			end
 		end
 		local mark = stamp(stop, 0.5, picY, if grand then 0.3 else S.Pic * 0.9, k, z + 12)
 		-- on its edges: the DAY n tag on top and the luck it adds on its foot (day 7's side by side on its foot, so the
-		-- robin's head has the top edge), and a padlock tilted on a locked stop's corner (Day 24: the navy disc round it
+		-- pet's head has the top edge), the 2x boost and its minutes under that, and a padlock tilted on a locked stop's corner (Day 24: the navy disc round it
 		-- read as clutter on six tiles)
 		local tag = pill(stop, "Tag", if grand then { 0.23, 1, 0.46, tagS * 1.15 } else { 0.5, 0, S.TagW, tagS }, TAG, z + 9)
 		tag.Rotation = if grand then -4 else 0
 		Kit.text(tag, { Name = "Label", Text = "DAY " .. i, Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = tag.ZIndex + 2, Stroke = 0.14 })
 		local chipW = if grand then 0.54 else 0.84
-		local chip = pill(stop, "Luck", { if grand then 0.735 else 0.5, 1, chipW, chipS }, CHIP, z + 9)
 		local ck = chipS * k / chipW -- the chip's height as a share of its width
-		UITheme.icon(chip, "icon_luck", { Name = "Icon", Size = UDim2.fromScale(ck * 1.35, 1.35), Position = UDim2.fromScale(ck * 0.42, 0.45), ZIndex = chip.ZIndex + 2 })
-		local cx0 = ck * 0.98
-		Kit.text(chip, { Name = "Value", Text = string.format("+%d%%", math.floor(r.LuckAdd * 100 + 0.5)), Rect = { (cx0 + 0.96) / 2, 0.5, 0.96 - cx0, 0.84 }, ZIndex = chip.ZIndex + 2, Stroke = 0.14 })
+		local function chipAt(name, y, pair, icon, text)
+			local p = pill(stop, name, { if grand then 0.735 else 0.5, y, chipW, chipS }, pair, z + 9)
+			UITheme.icon(p, icon, { Name = "Icon", Size = UDim2.fromScale(ck * 1.35, 1.35), Position = UDim2.fromScale(ck * 0.42, 0.45), ZIndex = p.ZIndex + 2 })
+			local cx0 = ck * 0.98
+			Kit.text(p, { Name = "Value", Text = text, Rect = { (cx0 + 0.96) / 2, 0.5, 0.96 - cx0, 0.84 }, ZIndex = p.ZIndex + 2, Stroke = 0.14 })
+			return p
+		end
+		local boost = chipAt("Boost", 1 + chipS * 1.08, BOOST[boostGift.Kind].Pair, BOOST[boostGift.Kind].Icon, "x2 " .. boostGift.Minutes .. "m")
+		local chip = chipAt("Luck", 1, CHIP, "icon_luck", string.format("+%d%%", math.floor(r.LuckAdd * 100 + 0.5)))
 		local badge = nil
 		if not grand then
 			local bs = S.Badge * th0 * S.Aspect / w -- its side as a share of this tile's width (one size on every tile)
@@ -345,8 +360,38 @@ function DailyScreen.Build(body, _args, api)
 		end
 		local lift = S.Lift * bh / h -- today's rise, in this stop's heights
 		-- Sun: where the light behind it stands while it is today's, and how wide it is (px)
-		local day = { Reward = r, Col = col, Face = face, Stamp = mark, Amount = amount, X = X, Y = Y, Grand = grand, Value = 0, Hold = 0, State = nil, State7 = state7,
+		local day = { Reward = r, Money = if boostGift.Kind == "Money" then boostGift else nil, Boost = boost, Col = col, Face = face, Stamp = mark, Amount = amount, X = X, Y = Y, Grand = grand, Value = 0, Hold = 0, State = nil, State7 = state7,
 			SunY = if grand then Y else Y - lift * h / H, Sun = h * (if grand then 1.5 else 1.75) }
+		local view, species = nil, nil
+		local function fade() -- a claimed pet fades back with its tile
+			for _, v in if view then view:GetChildren() else {} do
+				if v:IsA("ViewportFrame") then
+					v.ImageTransparency = if day.State == "done" then 0.45 else 0
+				end
+			end
+		end
+		-- the pet the server gives that day, with its mutation; made again when it is another one (a new best section). Day 2's
+		-- and day 7's turn all the time
+		function day.Fit(zone)
+			local id = petGift and EventsConfig.GiftPet(petGift, zone)
+			if not id or id == species then
+				return
+			end
+			species = id
+			if view then
+				view:Destroy()
+			end
+			local live = grand or (i == 2 and not phone)
+			local rect = if grand then { 0.5, S.Pet[1], S.Pet[2] * 1.273, S.Pet[2] } elseif live then { 0.5, picY + 0.01, 1.08, S.Pic * 1.4 } else { 0.5, picY, 1.1, S.Pic * 1.15 }
+			view = Fx.pet(stop, id, petGift.Mut, rect, z + 3, if live then "live" elseif phone then nil else "turn")
+			if live then
+				Kit.loop(view, 1.4, { Position = UDim2.fromScale(0.5, rect[2] - 0.015) })
+			end
+			if petName then
+				petName.Text = string.upper(petGift.Size .. " " .. PetsConfig.Get(id).Name)
+			end
+			fade()
+		end
 		function day.Set(state)
 			if day.State == state then
 				return
@@ -368,13 +413,7 @@ function DailyScreen.Build(body, _args, api)
 			if state7 then
 				state7.Claim.Visible, state7.Wait.Visible, state7.Lock.Visible = state == "ready", state == "next", state == "locked"
 			end
-			if view then -- a claimed robin fades back with its card
-				for _, v in view:GetChildren() do
-					if v:IsA("ViewportFrame") then
-						v.ImageTransparency = if state == "done" then 0.45 else 0
-					end
-				end
-			end
+			fade()
 			edge.OutlineLight.Color = if state == "ready" then LIT else C.White
 			edge.OutlineLight.Transparency = if state == "ready" then 0 else 0.55
 			-- today: lifted and pulsing; every other stop rests on its cloud
@@ -394,7 +433,7 @@ function DailyScreen.Build(body, _args, api)
 			end
 		end
 		local top = if grand then -S.Pop else slotY - bubS / 2 - lift
-		local bottom = 1 + chipS / 2
+		local bottom = 1 + chipS * 1.6
 		hitOver(col, { { 0.5, (top + bottom) / 2, 1.1, bottom - top } }, z + 30, function()
 			if readyDay == i then
 				claimDay()
@@ -409,7 +448,7 @@ function DailyScreen.Build(body, _args, api)
 	-- cloud (behind the path)
 	local size = {}
 	for i = 1, n - 1 do
-		local th = th0 * (1 + S.Grow * (i - (n / 2)))
+		local th = th0 * (if i == 2 then S.Day2 else 1 + S.Grow * (i - (n / 2)))
 		size[i] = { th * S.Aspect, th }
 	end
 	local x1 = 0.022 + size[1][1] / 2 / W
@@ -539,10 +578,10 @@ function DailyScreen.Build(body, _args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ island chests
-	-- One shrine per chest: the altar and, standing on it, the chest with its light. The art is in the scene's group; the
+	-- One shrine per chest: the altar and, standing on it, the chest with its light and the pet that is in it beside it. The art is in the scene's group; the
 	-- words and the button lie over it in a frame of the same place and size outside the group (a weak phone draws a group
 	-- at half its size, which would blur them). In px: the altar is ah x aw, its foot just over the window's; its picture's
-	-- empty panel (centre PY, PW x PH in its shares) takes the words on the left and the button on the right.
+	-- empty panel (centre PY, PW x PH in its shares) takes the name over the boosts on the left and the button on the right.
 	local PY, PW, PH = 0.5225, 0.76, 0.575
 	local ah = math.min((if phone then 0.26 else 0.2) * H, W / 3 * 0.97 / 3.45)
 	local aw = ah * 3.45
@@ -560,20 +599,22 @@ function DailyScreen.Build(body, _args, api)
 			return { 0.5 + dx / aw, 1 - up / box, w / aw, h / box }
 		end
 		local z = slab.ZIndex
-		local pool = picture(shrine, "Shade", "vfx_glow", at(0, stand + 0.35 * ch, 1.1 * aw, 2 * ch), 1, hex("#203A8C"), 0.35)
-		local glory = picture(shrine, "Sun", "ray_soft", at(0, stand + 0.55 * ch, 3.6 * ch, 3.6 * ch), 1, SUN, 0.25)
+		-- the chest and its light, behind the altar and before it: both move aside for a pet (e.Fit)
+		local back, front = Kit.box(shrine, "Back", { 0.5, 0.5, 1, 1 }, 1), Kit.box(shrine, "Front", { 0.5, 0.5, 1, 1 }, 5)
+		local pool = picture(back, "Shade", "vfx_glow", at(0, stand + 0.35 * ch, 1.1 * aw, 2 * ch), 1, hex("#203A8C"), 0.35)
+		local glory = picture(back, "Sun", "ray_soft", at(0, stand + 0.55 * ch, 3.6 * ch, 3.6 * ch), 1, SUN, 0.25)
 		local turn = Fx.spin(glory, 44 + 3 * i)
-		local beam = picture(shrine, "Beam", "rew_beam", at(0, stand + 1.35 * ch, 1.35 * ch, 1.5 * ch), 2)
+		local beam = picture(back, "Beam", "rew_beam", at(0, stand + 1.35 * ch, 1.35 * ch, 1.5 * ch), 2)
 		if beam then
 			Kit.loop(beam, 0.7 + i * 0.1, { ImageTransparency = 0.4 })
 		end
 		picture(shrine, "Shadow", "vfx_glow", at(0, 0.1 * ah, 1.12 * aw, 0.5 * ah), 3, hex("#1C2A66"), 0.55)
 		local altar = picture(shrine, "Altar", "rew_altar_" .. c.Art, at(0, ah / 2, aw, ah), 4)
 			or Kit.slab(shrine, { Name = "Altar", Rect = at(0, ah / 2, aw, ah), Pair = TIER[i], Corner = 0.16, ZIndex = 4 })
-		picture(shrine, "Contact", "vfx_glow", at(0, stand + 0.03 * ch, 0.95 * cw, 0.18 * ch), 5, hex("#1B1030"), 0.75)
+		picture(front, "Contact", "vfx_glow", at(0, stand + 0.03 * ch, 0.95 * cw, 0.18 * ch), 5, hex("#1B1030"), 0.75)
 		-- the chest and its lid are one picture cut in two, laid on each other: shut is the lid in its place
 		local rest = at(0, stand + ch / 2, cw, ch)
-		local hop = Kit.box(shrine, "Hop", rest, 6)
+		local hop = Kit.box(front, "Hop", rest, 6)
 		local chest = picture(hop, "Icon", "rew_chest_" .. c.Art, { 0.5, 0.5, 1, 1 }, 1)
 		local lid = if chest then picture(hop, "Lid", "rew_lid_" .. c.Art, { 0.5, 0.5, 1, 1 }, 3) else nil
 		if not chest then
@@ -596,8 +637,7 @@ function DailyScreen.Build(body, _args, api)
 		local pw, ph, mid = PW * aw, PH * ah, (1 - PY) * ah
 		local title = Kit.text(slab, { Name = "Title", Text = c.Text, Rect = at(-0.25 * pw, mid + 0.25 * ph, 0.47 * pw, 0.44 * ph), ZIndex = z + 1, Stroke = 0.13 })
 		UITheme.gradText(title, "White")
-		local amount = Kit.text(slab, { Name = "Amount", Rect = at(-0.25 * pw, mid - 0.25 * ph, 0.47 * pw, 0.44 * ph), ZIndex = z + 1, Stroke = 0.13 })
-		UITheme.gradText(amount, "Gold")
+		local inside = Kit.box(slab, "Boosts", at(-0.25 * pw, mid - 0.25 * ph, 0.49 * pw, 0.44 * ph), z + 1)
 		local btn, holder = Kit.button(slab, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", TSR = true, Corner = 0.3, Rect = at(0.245 * pw, mid, 0.47 * pw, 0.88 * ph), ZIndex = z + 1, OnActivated = function()
 			Kit.HubAction("ClaimChest", { Chest = c.Key })
 		end })
@@ -611,8 +651,52 @@ function DailyScreen.Build(body, _args, api)
 			UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 1.2, 1.2), Position = UDim2.fromScale(wk * 0.55, 0.5), ZIndex = z + 2 })
 		end
 		local time = Kit.text(wait, { Name = "Time", Rect = if roomy then { (1 + wk * 1.1) / 2, 0.5, beside, 0.7 } else { 0.5, 0.5, 0.9, 0.7 }, ZIndex = z + 2, Stroke = 0.12 })
-		local e = { Key = c.Key, Def = EventsConfig.Chests[c.Key], Slab = slab, Shrine = shrine, Amount = amount, Time = time, Value = 0, Hold = 0, Open = nil, NextHop = 0, X = x / W, Y = (foot - stand - 0.55 * ch) / H, Sun = 3.2 * ch }
+		local e = { Key = c.Key, Def = EventsConfig.Chests[c.Key], Slab = slab, Shrine = shrine, Time = time, Hold = 0, Open = nil, NextHop = 0, X = x / W, Y = (foot - stand - 0.55 * ch) / H, Sun = 3.2 * ch }
+		local view, holds, resting = nil, nil, false
+		-- what lies in it now (EventsConfig.ChestGifts): the pet with its mutation, and each boost's picture and minutes. gift = tick's
+		function e.Fit(zone, last, pays, gift)
+			local pet, boosts = nil, {}
+			for _, g in EventsConfig.ChestGifts(c.Key, last) do
+				if g.Kind == "Pet" then
+					pet = g
+				else
+					table.insert(boosts, { BOOST[g.Kind].Icon, if g.Kind == "Money" and pays then "+$" .. UITheme.fmtShort(gift(g, last)) else g.Minutes .. "m" })
+				end
+			end
+			local id = if pet then EventsConfig.GiftPet(pet, zone) else nil
+			local now = tostring(id)
+			for _, b in boosts do
+				now ..= b[2]
+			end
+			if now == holds then
+				return
+			end
+			holds = now
+			if view then
+				view:Destroy()
+				view = nil
+			end
+			local aside = UDim2.fromScale(if id then 0.45 else 0.5, 0.5)
+			back.Position, front.Position = aside, aside
+			if id then
+				local tall = math.min(if phone then 0.85 * ch else ch, 0.36 * aw) -- px
+				view = Fx.pet(slab, id, pet.Mut, at(0.3 * aw, stand + 0.47 * tall, tall, tall), z + 1, if phone then nil else "turn", true)
+				view.View.ImageColor3 = if resting then RESTING else C.White
+			end
+			inside:ClearAllChildren()
+			local share, tall = 1 / #boosts, 0.44 * ph / (0.49 * pw)
+			for j, b in boosts do
+				local x0 = if #boosts == 1 then 0.17 else (j - 1) * share -- one alone stands in the middle
+				local wide = if #boosts == 1 then 0.66 else share
+				UITheme.icon(inside, b[1], { Name = "Icon", Size = UDim2.fromScale(tall * 1.15, 1.15), Position = UDim2.fromScale(x0 + tall * 0.55, 0.5), ZIndex = z + 2 })
+				UITheme.gradText(Kit.text(inside, { Name = "Minutes", Text = b[2], Rect = { x0 + (tall * 1.15 + wide) / 2, 0.5, wide - tall * 1.15 - 0.02, 1 }, ZIndex = z + 2, Stroke = 0.13 }), "Gold")
+			end
+		end
 		local function look(open)
+			resting = not open
+			if view then
+				view.View.ImageColor3 = if open then C.White else RESTING
+			end
 			for _, g in lit do
 				g.Visible = open
 			end
@@ -692,8 +776,8 @@ function DailyScreen.Build(body, _args, api)
 				end)
 			end
 		end
-		-- the altar and the chest take the tap, not the corners beside the chest: the day tiles hang there
-		hitOver(slab, { at(0, stand / 2, aw, stand), at(0, stand + 0.5 * ch, cw, ch) }, z + 30, function()
+		-- the altar and what stands on it take the tap, not the corners beside that: the day tiles hang there
+		hitOver(slab, { at(0, stand / 2, aw, stand), at(0.1 * aw, stand + 0.5 * ch, 0.76 * aw, ch) }, z + 30, function()
 			if e.Open then
 				Kit.HubAction("ClaimChest", { Chest = c.Key })
 			elseif UITheme.shake then -- still cooling
@@ -721,14 +805,17 @@ function DailyScreen.Build(body, _args, api)
 		readyDay = if ready and loaded then nextDay else 0
 		local zone, perSec = Kit.Num("BestZone", 1), Kit.Num("PenPerSec", 0)
 		local m = math.max(1, Kit.Num("GiftMult", 1)) -- the x2 money pass: PenPerSec holds it, the claim applies it once
+		local pays = Fx.passOwner() -- then the 2x Money gifts are money
 		local function gift(def, last)
 			return math.floor(EventsConfig.Gift(def, zone, if last > 0 then perSec / m else 0) * m)
 		end
 		local lastDaily = tonumber(p.LastDailyClaimUnix) or 0
 		for i, day in days do
+			day.Fit(zone)
 			local was = day.State
 			local state = if i <= ticked then "done" elseif not loaded then "locked" elseif i ~= nextDay then "locked" elseif ready then "ready" else "next"
 			day.Set(state)
+			day.Boost.Visible = state ~= "done" and not (day.Money and pays)
 			if was == "ready" and state == "done" then -- claimed with the window open: the payoff, the stamp slams down
 				day.Hold = os.clock() + 1.4
 				UITheme.pop(day.Face, 1.3, 0.45)
@@ -751,7 +838,7 @@ function DailyScreen.Build(body, _args, api)
 				if state == "done" then
 					day.Amount.Text = "CLAIMED"
 				else
-					day.Value = gift(day.Reward, lastDaily)
+					day.Value = gift(day.Reward, lastDaily) + (if day.Money and pays then gift(day.Money, lastDaily) else 0)
 					day.Amount.Text = "+$" .. UITheme.fmtShort(day.Value)
 				end
 				paint(day.Amount, if state == "done" or day.Grand then "White" else "Gold") -- gold on the gold tile did not read
@@ -785,12 +872,10 @@ function DailyScreen.Build(body, _args, api)
 				e.Hold = os.clock() + 1.4
 				UITheme.pop(e.Slab, 1.1, 0.4)
 				UITheme.pop(e.Shrine, 1.1, 0.4)
-				burst({ X = e.X, Y = e.Y, Size = e.Sun, Bits = WINNINGS, Color = LIT, N = 20 })
-				UITheme.countTo(e.Amount, 0, e.Value, 0.7, { Prefix = "+$" })
+				burst({ X = e.X, Y = e.Y, Size = e.Sun, Bits = PRIZES, Color = LIT, N = 20 })
 			end
 			if os.clock() >= e.Hold then
-				e.Value = gift(e.Def, last)
-				e.Amount.Text = "+$" .. UITheme.fmtShort(e.Value)
+				e.Fit(zone, last, pays, gift)
 			end
 			e.Time.Text = if loaded then UITheme.fmtClock(wait) else "..."
 			if e.Open and not reduced() and os.clock() >= e.NextHop then
@@ -800,7 +885,7 @@ function DailyScreen.Build(body, _args, api)
 		end
 		first = false
 	end
-	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims" }, { "BestZone", "DataLoaded", "PenPerSec" }, tick)
+	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims", "MoneyBoostExpiresUnix" }, { "BestZone", "DataLoaded", "PenPerSec", "GiftMult" }, tick)
 	tick()
 	if not reduced() then -- the stops land one after another along the trail
 		if sun then

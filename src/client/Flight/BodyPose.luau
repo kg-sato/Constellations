@@ -101,9 +101,8 @@ for name, p in {
 	point = { Waist = V(4, 20), Neck = V(-6, 25), LArm = V(5, 0, -8), RArm = V(80, 0, 35), RElbow = V(0) },
 	gasp = { Waist = V(6), Neck = V(10), LArm = V(38, 0, 28), RArm = V(38, 0, -28), LElbow = V(140), RElbow = V(140), LKnee = V(-6), RKnee = V(-6) },
 	fistPump = { Waist = V(6, -8), Neck = V(12), LArm = V(15, 0, -10), RArm = V(110, 0, 28), LElbow = V(15), RElbow = V(115), LKnee = V(-8), RKnee = V(-8) },
-	-- the whisk-away: one arm high after the clouds the wind takes; the greeting on one knee
+	-- one arm high; the arms round a small pet, on one knee
 	reachUp = { Waist = V(12), Neck = V(38), LArm = V(30, 0, -32), RArm = V(176, 0, 12), LElbow = V(25), RElbow = V(4), LKnee = V(-2), RKnee = V(-2) },
-	hugLow = { Root = V(-8), RootDrop = V(0.55), Waist = V(-6), Neck = V(10), LArm = V(55, 0, -72), RArm = V(55, 0, 72), LElbow = V(22), RElbow = V(22), LLeg = V(-5, 0, -6), RLeg = V(75, 0, 6), LKnee = V(-100), RKnee = V(-95) },
 	hugClose = { Root = V(-6), RootDrop = V(0.55), Waist = V(-14), Neck = V(-20, 0, 10), LArm = V(70, 0, 28), RArm = V(70, 0, -28), LElbow = V(88), RElbow = V(88), LLeg = V(-5, 0, -6), RLeg = V(75, 0, 6), LKnee = V(-100), RKnee = V(-95) },
 	-- 2026-12-22, the poses of the reactions below. A film usually sees him from his right: where one arm has to rise to the face
 	-- or above it, it is the left one

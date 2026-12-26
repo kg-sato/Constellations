@@ -280,27 +280,32 @@ end
 
 -- run lifecycle ----------------------------------------------------------------------------------------------------
 
+-- the corridor's clouds one sees from the hub; asked for at the landing already, so they stand when he comes home
+local function streamHub(player: Player)
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(WorldConfig.ReturnPoint.Position, 5)
+		end)
+	end)
+end
+
 -- Drops the run and moves the character to WorldConfig.ReturnPoint; ActiveState "Hub" once it is there. A rescue offer
 -- still open is settled first with the fallback's pets (ReturnToHub during the offer is its "Skip"); the run is gone
--- by then, so onRescued does not arm another return.
+-- by then, so onRescued does not arm another return. Nothing here waits (2026-12-26: 3 seconds at most from the reveal to the
+-- hub, the time line is in client Pets/WakeReveal): the island and the plots are Persistent, every client has them.
 local function returnToHub(player: Player)
 	runs[player] = nil
 	call("PetGachaServer", "ResolveOffer", player, "Skip")
-	local token = bump(player)
-	task.spawn(function()
-		local target = WorldConfig.ReturnPoint :: CFrame
-		pcall(function()
-			player:RequestStreamAroundAsync(target.Position, 2)
-		end)
-		if tokens[player] ~= token or player.Parent ~= Players then
-			return
-		end
-		local char = player.Character
-		if char and alive(player) then
-			char:PivotTo(target)
-		end
-		setState(player, "Hub")
-	end)
+	bump(player)
+	if player.Parent ~= Players then
+		return
+	end
+	streamHub(player)
+	local char = player.Character
+	if char and alive(player) then
+		char:PivotTo(WorldConfig.ReturnPoint :: CFrame)
+	end
+	setState(player, "Hub")
 end
 
 -- Ends a run without rewards (death, leave, manual return). Keeps the character where it is. A landing that was
@@ -369,6 +374,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	run.FinalS = finalS
 	run.ZoneId = zoneId
 	run.LandClock = now
+	streamHub(player)
 	local token = bump(player)
 
 	-- landing farm guard: a pet roll only for a plausibly long flight, at most one per 8 s
@@ -530,9 +536,9 @@ local function land(player: Player, run: Run, claimedS: number)
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
 
-	-- the first-time section card plays before the summary; without its seconds here the rewards card of a
-	-- breakthrough landing showed for only about 1 s before the auto-return
-	local milestone = if type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
+	-- the first-time section card plays before the older reveals' summary (Wake: in the hub); without its seconds here the
+	-- rewards card of a breakthrough landing showed for only about 1 s before the auto-return
+	local milestone = if PetsConfig.RevealStyle ~= "Wake" and type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
 	run.Milestone = milestone
 	if offer then
 		-- the return waits for the choice. The offer is settled by a pick, Save All 3, ReturnToHub or this timeout; each
@@ -921,7 +927,7 @@ end
 local function onAutoFly(player: Player, payload: any): (boolean, any)
 	local on = type(payload) == "table" and payload.On == true
 	if on and not hasPass(player, "AutoLaunch") then
-		return false, { Reason = "NoPass" }
+		return false, { reason = "You need the Auto-Launch pass" }
 	end
 	player:SetAttribute("AutoFly", on)
 	return true, { On = on }

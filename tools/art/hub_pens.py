@@ -639,7 +639,8 @@ def hub(fences, gates, gardens=True, folder=None):
             h.put(path + ".glb", out(a, RING, 2.35), a, 36 / 44, c, None if f == "PlotFence" else path + ".png", (142, 118, 60) if f == "PlotFence3" else (80, 126, 142))
         rig = PAD + turn(y=a) @ np.array((-11.75, 0, RING - 29.05))
         if gates[i]:
-            h.put(os.path.join(OUT, gates[i] + ".glb"), rig, a, png=os.path.join(OUT, gates[i] + ".png"), glow=P.LOOKS[gates[i]]["glow"])
+            h.put(os.path.join(OUT, gates[i] + ".glb"), rig, a, png=os.path.join(OUT, gates[i] + ".png"), glow=P.LOOKS[gates[i]]["glow"], skip=("Lids",))
+        h.put(os.path.join(OUT, "PenSign.glb"), PAD + turn(y=a) @ np.array((9.8, 0, RING - 19.8)), a + 14, tint=c, png=os.path.join(OUT, "PenSign.png"))        # WorldConfig.PenSign
         g = np.random.default_rng(20 + i)
         for n, (u, v, size) in enumerate(((-6, -8, 4.5), (5, -5, 5.5), (-3, 3, 7), (7, 6, 5), (0, 8, 4))):
             q = PETS[(i * 3 + n * 7) % len(PETS)]

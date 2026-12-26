@@ -55,11 +55,10 @@ Before you build a film or a version, read this list: nothing in your line may b
 | short 2 Straight up | from high above, the hub a toy | looks down, whips round after him | grows out of the hub past the lens | flight camera |
 | short 3 The run-up | flat from the side | runs along | runs, jumps off the edge, is gone, comes up | flight camera |
 | short 4 The gust | among his feathers, very close | is dragged behind him, no cut | they fold and beat | flight camera |
-| **Homecoming, whole** | he dives out of the evening sun | beside him, then low in the grass | lands on one knee and one fist | his own camera |
-| short 1 | he comes through the gate at the lens | low in the grass | lands on one knee, the new pets come down beside him | his own camera |
-| short 2 Too fast | low over the lawn, turf flying | in his way | brakes with his heels, nose at the lens | his own camera |
-| short 3 Express | a small cloud trots in | walks beside it | is shaken off, the new pets run up to him | his own camera |
-| short 4 There he is | the new pets round his shadow look up | in the grass among them | a shadow grows, he vanishes under them | his own camera |
+| **Homecoming** 1 | he comes through the gate at the lens, out of the evening sun | low in the grass | lands on one knee, the new pets come down after him | his own camera |
+| 2 Too fast | low over the lawn, turf flying | in his way | brakes with his heels, nose at the lens | his own camera |
+| 3 Express | a small cloud trots in | walks beside it | is shaken off, the new pets run up to him | his own camera |
+| 4 There he is | the new pets round his shadow look up | in the grass among them | a shadow grows, he vanishes under them | his own camera |
 | **The fall** opening 1 Evening | gliding in the evening with three pets | behind them | eyes open behind them | the storm's hand |
 | opening 2 The soft bed | night, moon, a small cloud | goes back and back and back | lies down on the giant's nose | the open hand |
 | opening 3 The hunt | in the middle of a chase | before him, races backwards | flies for the light, the way out is a mouth | before the teeth |
@@ -92,16 +91,12 @@ Before you build a film or a version, read this list: nothing in your line may b
 | Frost 2 The sled | he breathes out a small cloud and is proud of it | wide with Boreas over the hub, then high over the lawn | cheeks full of air, blows against Boreas; is thrown onto his folded wings and rides them once round the white lawn | sits and shivers, Boreas throws him a red scarf like his own, it whirls round his neck and both snuggle down into theirs; his own camera |
 | **Olympus Potion** (Frostfall, `Cine/PotionFilm`, 9 s) | right beside a trembling cork, his face small behind it | flies off with the cork; his profile as he drinks; a long lens on his one eye in the bottle; in the grass under his shoes; low and far back under the whole sky | one gulp and nothing; two hiccups: a gold star out of his mouth, his shoes leave the grass; the third turns him gold from the belly out, giant gold wings, the clouds part, "x1,000 LUCK" | hands on his hips, the cork has landed on his head; the last hiccup blows a small gold cloud and the cork away |
 | **Frostfall's opening** (`Cine/FrostIntro`, 8 s, once a season) | his face in the first snow, a flake as big as his hand settles on the bend of his wing beside it | round to his face, then up after the flake; low on the lawn while a light over the valley becomes a sleigh and comes at us, until the snow falls on the lens; before the bow, going in; low under the sheet as it flies over us; flat on the snow in the mammoth's way | flicks the flake back into the sky, ducks under the wave, hops back from the mammoth, knocks on the ice round the frozen pet; the mammoth sneezes him over the lawn on his belly; FROSTFALL slams in over the sleigh, the days left under it | chin on his hands before the lens, giggling; a gust takes the words along; his own camera |
-| **After the reveal** wind 1 The whirl | dark storm, he leans into it, the sun comes up behind the clouds | low before him, opens a little | scoops with both arms and hurls the clouds up out of the picture like a conductor | arms wide in the sun, looks at his pet |
-| wind 2 Tumbleweeds | the clouds thud down round him and roll | low along the ground, goes off to the right with them | one bumps his legs, he hops over it; it stops on the rim, tilts like a wave of the hand and drops over | waves after it |
-| wind 3 The kite | holds on to a cloud over his head with both hands | low before him, looks up after him, level with his face when he lands | hangs from it kicking, one hand slips, he lets go and lands on his seat | blows the last tuft out of his hands |
-| greeting 1 The hug | the pet comes running | close before the two, goes in | a small one leaps into his arms and is rocked, a big one gets his arms round its neck; a new best: the small one is thrown up and caught after a full turn, the big one leaps with him on its neck | cheek to cheek, both faces to the lens |
-| greeting 2 The selfie | sways about until it has him in the picture | at the end of his own arm | the pet looks the wrong way, he turns its head round by hand, a blink of light; a new best: both leap for a second one | the two giggle |
-| greeting 3 Copycat | he marches off, his back to the pet | flat from the side | whatever he does the pet does a moment later: two steps, a look round, a hop, and a heavy one's hop throws him up; a new best: both leap at once, it goes all the way round | laughs at the lens, hands on his knees |
-| greeting 4 The treat | a star biscuit high in his hand, the pet sits up before it | before the two, the pet leaps over it, then low where it lands | throws it far over us | it sits close with the star across its mouth, he cheers behind it; a new best: it rains biscuits |
-| home 1 The orbit | the wind curls round him | round him | crouches and shoots up | closing clouds |
-| home 2 Your hand | he holds his hand out to us | the pet's own eyes, goes up with him | opens his wings, pulls it up with him | he against the sky; closing clouds |
-| home 3 The armchair | both lean back on nothing | stays low on the ground | hands behind his head, carried up out of the top like in a lift | the empty sky; closing clouds |
+| **Leaving the reveal** (0.8 s, no cut: it begins on the reveal's last picture) 1 The arms | the two of them | goes up after them | a small one leaps into his arms and up they shoot | closing clouds |
+| 2 The back | the two of them | goes up after them | he leaps on its back, it ducks and leaps up with him | closing clouds |
+| 3 The lens | the two of them | stays and looks up after them | both jump off side by side, one on each side past the lens | closing clouds |
+| 4 The whirl | the two of them | goes up after them | it races round him and up, its wind takes him along, turning | closing clouds |
+| after a row 1 The flock | the row, by his own eyes | is off after them | they shoot up one after the other | closing clouds |
+| after a row 2 The rush | the row, by his own eyes | is carried off | all of them come at him and over his head | closing clouds |
 
 ## The fifteen worlds
 

@@ -16,7 +16,9 @@
 --   Hit = seconds from the key's start to its big moment, as heard (PlaySfx's Land aims it). Lead (cues) = how many seconds of
 --     build-up lie before From, for Land to use: only the part that is less than 5 dB under the hub's music, or the music dims
 --   Break = a hit: ends a held breath. Over = heard through a held breath.
---   Gain = lifts a quiet recording: every volume of the key is multiplied by it, the ones that calls ask for too.
+--   Gain = lifts a quiet recording or lowers a loud one: every volume of the key is multiplied by it, the ones that calls ask for too.
+--   Most = how many of it sound at once (12 without it), then the oldest fades out: for what comes many times a second.
+--   Season (music) = it takes its turn only while Frostfall's season runs.
 --   Film = ends with the film (loops and risers). Groups Bed and Cue always do.
 --   Lift (cues) = { from, to, times }: a quiet place in the recording, in its seconds. The volume grows to that many times itself by
 --     `to` and is back 0.3 s later, or the music would dim there.
@@ -42,6 +44,8 @@ export type SoundDef = {
 	FadeOut: number?,
 	Layers: { Layer }?,
 	Gain: number?,
+	Most: number?,
+	Season: boolean?,
 	Hit: number?,
 	Break: boolean?,
 	Over: boolean?,
@@ -68,7 +72,9 @@ AudioConfig.Groups = { Score = 1, Music = 0.5, Cue = 0.5, SFX = 0.8, UI = 0.65, 
 -- The makeup is what the loudest moment of any piece loses in it: none is softer than without it (4 dB more than the numbers before it say:
 -- Roblox's compressor takes that much more, measured in Studio's own recording 2026-12-23).
 AudioConfig.Level = { Threshold = -34, Ratio = 2.5, Attack = 0.05, Release = 0.6, GainMakeup = 13.5 }
-AudioConfig.Limiter = { Threshold = -9, Ratio = 20, Attack = 0.0015, Release = 0.12, GainMakeup = 0 } -- on what rings out
+-- on what rings out. The biggest moments come out just over the music's own peaks (assets/audio/LEVELS.md); at -9 they stood 2 dB higher
+AudioConfig.Limiter = { Threshold = -11, Ratio = 20, Attack = 0.0015, Release = 0.12, GainMakeup = 0 }
+AudioConfig.FilmGain = 0.75 -- every effect of the films by as much, so that they keep their places to each other (owner, 2026-12-26: "sfx arent way too loud")
 -- What loads ahead, 16 sounds at a time once the game runs: what a new player's opening film plays, every other short sound, and
 -- the music of the films each run shows. A computer then loads the rest too, the loops and the other cues (26 minutes of sound, some
 -- 60 MB); a phone loads those when a film first plays them, and they join in where they should be by then.
@@ -76,16 +82,18 @@ AudioConfig.Limiter = { Threshold = -9, Ratio = 20, Attack = 0.0015, Release = 0
 AudioConfig.LoadFirst = {
 	"WhooshLow", "RiserShort", "WingUnfurl", "LaunchThump", "LaunchWhoosh", "CueEpic", "RingBody", "HarpGliss", "GlideWind", "WingFlapBig",
 	"SparkleRise", "WhooshBy", "CloudCrackle", "StormGust", "HitThunder1", "FallWind", "BreathIn", "WhooshBig", "HitCrater", "HitBoom",
-	"RockDebris", "FireWings", "CloudHit", "ChoirSwell", "DiveWhoosh", "HitSub", "ChoirHit",
+	"RockDebris", "FireWings", "CloudHit", "ChoirSwell", "DiveWhoosh", "HitSub", "ChoirHit", "FeatherFlutter",
 }
 AudioConfig.LoadMusic = { "CueHome", "CueCalm", "CueDread", "CueChase", "CueHero", "CueAftermath" }
--- Music playlist per state; AudioController pauses one state's track and resumes the other on launch / return. At least two tracks
+-- Music playlist per state; AudioController pauses one state's track and resumes the other on launch / return. Frost: while Boreas is
+-- there, in the hub and in flight. At least two tracks
 -- each: a track near its end crosses into the next one. Every track's Volume is set so that its middle loudness as heard is the same,
 -- -25.5 LUFS (the cues: -26 to -23), and a track must not dim by itself: From skips a quiet start, Till a quiet end.
 -- `python tools/film_mix.py MusicHub` shows both.
 AudioConfig.Playlists = {
-	Hub = { "MusicHub", "MusicHub2" },
+	Hub = { "MusicHub", "MusicHub2", "MusicWinter" },
 	Flight = { "MusicFlight", "MusicFlight2" },
+	Frost = { "MusicFrost1", "MusicFrost2", "MusicFrost3", "MusicFrost4" },
 }
 
 local J = { 0.93, 1.09 }
@@ -96,18 +104,18 @@ end
 
 AudioConfig.Sounds = {
 	-- UI
-	UIClick = { Id = id("15675032796"), Group = "UI", Volume = 0.6, Jitter = J, MaxSeconds = 0.4 },
+	UIClick = { Id = id("15675032796"), Group = "UI", Volume = 0.6, Jitter = J, Most = 3, MaxSeconds = 0.4 },
 	UIOpen = { Id = id("15675059323"), Group = "UI", Volume = 0.5, MaxSeconds = 0.4 },
 	UIClose = { Id = id("15675059323"), Group = "UI", Volume = 0.45, Pitch = 0.82, MaxSeconds = 0.5 },
 	UIError = { Id = id("9119717950"), Group = "UI", Volume = 0.5, Pitch = 0.75, MaxSeconds = 0.45 },
-	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", From = 0.11, MaxSeconds = 1.7 },
-	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, Gain = 4, MaxSeconds = 1.0 },
+	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", From = 0.11, Most = 3, MaxSeconds = 1.7 },
+	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, Gain = 4, Most = 4, MaxSeconds = 1.0 },
 	Notify = { Id = id("17208361335"), Group = "UI", Volume = 0.5, MaxSeconds = 2.0 },
 	-- the luck banner (Day 11): a bright drop, then a hit when the tag slams on
 	BannerDrop = { Id = id("9126072453"), Group = "UI", Volume = 0.55, Pitch = 0.9, From = 0.28, MaxSeconds = 1.6 },
-	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, From = 0.045, MaxSeconds = 2.2 },
+	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, From = 0.045, Gain = 0.8, MaxSeconds = 2.2 },
 	-- launch
-	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, Gain = 1.5, MaxSeconds = 0.45 },
+	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, Gain = 1.5, Most = 3, MaxSeconds = 0.45 },
 	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", From = 0.28, MaxSeconds = 1.5 },
 	TimingGood = { Id = id("9126076030"), Group = "SFX", Volume = 0.6, Pitch = 0.9, MaxSeconds = 1.0 },
 	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, From = 0.23, MaxSeconds = 0.8 },
@@ -115,59 +123,58 @@ AudioConfig.Sounds = {
 	LaunchWhoosh = { Id = id("9125805579"), Group = "SFX", Volume = 0.8, From = 0.07, MaxSeconds = 1.2 },
 	-- flight
 	WindLoop = { Id = id("9119413023"), Group = "Ambience", Volume = 1, Looped = true, MaxSeconds = 18.5 },
-	RingChime = { Id = id("9116394545"), Group = "SFX", Volume = 0.7, Jitter = J, Climb = true, Pair = "RingBody", Gain = 5, MaxSeconds = 2.2 },
-	RingBody = { Id = id("9113042060"), Group = "SFX", Volume = 0.4, Pitch = 1.35, From = 0.05, Gain = 2, MaxSeconds = 0.6 },
-	PickupChime = { Id = id("9126073001"), Group = "SFX", Volume = 0.8, Jitter = J, Climb = true, Pair = "PickupBody", From = 0.11, MaxSeconds = 1.3 },
-	PickupBody = { Id = id("9114458645"), Group = "SFX", Volume = 0.4, Pitch = 1.45, Jitter = J, Gain = 4, MaxSeconds = 0.6 },
+	RingChime = { Id = id("9116394545"), Group = "SFX", Volume = 0.7, Jitter = J, Climb = true, Pair = "RingBody", Gain = 5, Most = 5, MaxSeconds = 2.2 },
+	RingBody = { Id = id("9113042060"), Group = "SFX", Volume = 0.4, Pitch = 1.35, From = 0.05, Gain = 2, Most = 3, MaxSeconds = 0.6 },
+	PickupChime = { Id = id("9126073001"), Group = "SFX", Volume = 0.8, Jitter = J, Climb = true, Pair = "PickupBody", From = 0.11, Most = 4, MaxSeconds = 1.3 },
+	PickupBody = { Id = id("9114458645"), Group = "SFX", Volume = 0.4, Pitch = 1.45, Jitter = J, Gain = 4, Most = 3, MaxSeconds = 0.6 },
 	CloudHit = { Id = id("9114277757"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
-	CloudShatter = { Id = id("9126229255"), Group = "SFX", Volume = 0.7, Jitter = J, From = 0.05, MaxSeconds = 1.3 },
+	CloudShatter = { Id = id("9126229255"), Group = "SFX", Volume = 0.7, Jitter = J, From = 0.05, Gain = 0.7, Most = 4, MaxSeconds = 1.3 },
 	StaminaSputter = { Id = id("9120749311"), Group = "SFX", Volume = 0.6, From = 0.165, MaxSeconds = 2.3 },
-	GateShatter = { Id = id("9119913337"), Group = "SFX", Volume = 0.9, From = 0.028, MaxSeconds = 1.5 },
+	GateShatter = { Id = id("9119913337"), Group = "SFX", Volume = 0.9, From = 0.028, Gain = 0.35, MaxSeconds = 1.5 },
 	DiveWhoosh = { Id = id("9113080773"), Group = "SFX", Volume = 0.8, From = 0.17, MaxSeconds = 2.0 },
 	LandingBoom = { Id = id("9113042060"), Group = "SFX", Volume = 1.0, Pitch = 0.65, Pair = "LandingChime", From = 0.05, MaxSeconds = 1.4, Layers = { { Id = id("9125965053"), Volume = 1.2, From = 0.095, For = 0.4, FadeOut = 0.15 } } },
 	LandingChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.6, From = 0.75, MaxSeconds = 3.4 },
 	-- Day 10: wing beats (Flight/WingMotion, one per downstroke; the tier sets the pitch)
-	WingFlap = { Id = id("9120778936"), Group = "SFX", Volume = 0.32, From = 0.03, Gain = 2.2, MaxSeconds = 0.7 },
-	WingFlapBig = { Id = id("9120779671"), Group = "SFX", Volume = 0.38, From = 0.09, Gain = 2.2, MaxSeconds = 0.9 },
-	WingJet = { Id = id("9113069681"), Group = "SFX", Volume = 0.28, Gain = 2.2, MaxSeconds = 1.0 },
-	WingCrystal = { Id = id("9126073001"), Group = "SFX", Volume = 0.16, From = 0.11, Gain = 2.2, MaxSeconds = 1.3 },
+	WingFlap = { Id = id("9120778936"), Group = "SFX", Volume = 0.32, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.7 },
+	WingFlapBig = { Id = id("9120779671"), Group = "SFX", Volume = 0.38, From = 0.09, Gain = 2.2, Most = 4, MaxSeconds = 0.9 },
+	WingJet = { Id = id("9113069681"), Group = "SFX", Volume = 0.28, Gain = 2.2, Most = 4, MaxSeconds = 1.0 },
+	WingCrystal = { Id = id("9126073001"), Group = "SFX", Volume = 0.16, From = 0.11, Gain = 2.2, Most = 4, MaxSeconds = 1.3 },
 	-- Day 10: the fall and the wake-up
 	FallWind = { Id = id("9119462099"), Group = "SFX", Volume = 0.5, Looped = true, Gain = 3, MaxSeconds = 18.5 },
 	Heartbeat = { Id = id("138232461248150"), Group = "SFX", Volume = 0.6, Pitch = 0.8, Over = true, MaxSeconds = 1.0 }, -- what a held breath leaves
 	BreathIn = { Id = id("9114554949"), Group = "SFX", Volume = 0.45, Pitch = 1.1, Over = true, Gain = 8, MaxSeconds = 2.0 },
 	BodyThud = { Id = id("9114458645"), Group = "SFX", Volume = 0.7, Pitch = 0.85, Gain = 8, MaxSeconds = 1.1 },
-	PetGreet = { Id = id("9114279576"), Group = "SFX", Volume = 0.35, Gain = 3.5, From = 0.035, MaxSeconds = 1.3 },
+	PetGreet = { Id = id("9114279576"), Group = "SFX", Volume = 0.35, Gain = 3.5, From = 0.035, Most = 4, MaxSeconds = 1.3 },
 	WakeChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.4, From = 0.75, Gain = 1.6, MaxSeconds = 3.4 },
 	-- reveal
-	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, Gain = 3.2, MaxSeconds = 1.3 },
-	RevealLegendary = { Id = id("9045294353"), Group = "SFX", Volume = 0.9, From = 0.08, MaxSeconds = 5.0 }, -- measured 4.94 s (stinger, full tail kept)
+	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, Gain = 3.2, Most = 4, MaxSeconds = 1.3 },
+	RevealLegendary = { Id = id("9045294353"), Group = "SFX", Volume = 0.9, From = 0.08, Gain = 0.78, MaxSeconds = 5.0 }, -- measured 4.94 s (stinger, full tail kept)
 	RevealMythic = { Id = id("1839901345"), Group = "SFX", Volume = 0.9, From = 0.27, MaxSeconds = 5.5 },
-	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
+	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, Gain = 0.85, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, MaxSeconds = 1.2 },
 	-- hub / social
 	GlassClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
 	PowerUp = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
-	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, MaxSeconds = 2.7 }, -- measured 2.64 s
+	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, Gain = 0.78, MaxSeconds = 2.7 }, -- measured 2.64 s
 	-- Day 12 cutscenes (Cinematics): licensed ids reused at another pitch (assets/audio/PICKS.md)
-	Fanfare = { Id = id("9040476898"), Group = "SFX", Volume = 0.85, Pitch = 0.994, From = 0.045, MaxSeconds = 2.9 }, -- new wings, a section's index complete; in D, which fits every film cue
+	Fanfare = { Id = id("9040476898"), Group = "SFX", Volume = 0.85, Pitch = 0.994, From = 0.045, Gain = 0.75, MaxSeconds = 2.9 }, -- new wings, a section's index complete; in D, which fits every film cue
 	Charge = { Id = id("9116411685"), Group = "SFX", Volume = 0.6, Pitch = 1.2, From = 0.48, MaxSeconds = 2.1 }, -- the wing cocoon
 	Whirl = { Id = id("9113080773"), Group = "SFX", Volume = 0.6, Pitch = 1.3, From = 0.17, MaxSeconds = 1.6 }, -- the merge pull
 	-- generated by tools/sfx_synth.py for the Aeolus after-fall cutscene
 	StormGust = { Id = id("126714803062529"), Group = "SFX", Volume = 0.6, From = 0.04, MaxSeconds = 2.05 },
-	WindHiss = { Id = id("84516236445575"), Group = "SFX", Volume = 0.4, Looped = true, MaxSeconds = 4.05 },
+	WindHiss = { Id = id("84516236445575"), Group = "SFX", Volume = 0.4, Looped = true, Film = true, MaxSeconds = 4.05 },
 	-- the storm clouds' lightning (storyboards v3, 2026-12-20; pitched 1.0 / 1.2 / 1.4 by tier): it takes over from the
 	-- retired jar sounds JarRattle, CorkPop and CorkSqueak
 	CloudCrackle = { Id = id("96749487900186"), Group = "SFX", Volume = 0.5, MaxSeconds = 0.6 },
 	-- Wing Workshop (boards qa/canvas/9-training/v2-02 .. v2-06): the upgrade beats' new sounds and the glide-out's
-	WorkshopForge = { Id = id("9113133643"), Group = "SFX", Volume = 0.45, Pitch = 0.7, Pair = "ForgeWhoomph", MaxSeconds = 1.1 }, -- a low anvil ring...
 	ForgeWhoomph = { Id = id("9120010349"), Group = "SFX", Volume = 0.3, Pitch = 0.75, From = 0.17, Gain = 2, MaxSeconds = 3.0 }, -- ...over a fire whoomph
 	WingGrow = { Id = id("9125646918"), Group = "SFX", Volume = 0.5, Gain = 3.5, From = 0.09, MaxSeconds = 1.9 },
 	SpeedRush = { Id = id("9126228457"), Group = "SFX", Volume = 0.45, Pitch = 1.15, From = 0.24, MaxSeconds = 1.5 },
 	GlideShimmer = { Id = id("9116395089"), Group = "SFX", Volume = 0.45, Pitch = 1.12, Gain = 3, MaxSeconds = 3.0 },
-	GlideWind = { Id = id("84516236445575"), Group = "SFX", Volume = 0.3, Pitch = 0.75, Looped = true, MaxSeconds = 5.35 }, -- WindHiss's loop, lower
+	GlideWind = { Id = id("84516236445575"), Group = "SFX", Volume = 0.3, Pitch = 0.75, Looped = true, Film = true, MaxSeconds = 5.35 }, -- WindHiss's loop, lower
 	-- the five Workshop effects' moments (Flight/WingMotion), quiet: "Fx" .. the WorkshopConfig.Effects id
 	FxFeatherTrail = { Id = id("9118034980"), Group = "SFX", Volume = 0.18, Pitch = 1.25, From = 0.075, MaxSeconds = 2.4 },
-	FxFlapBurst = { Id = id("9113702955"), Group = "SFX", Volume = 0.25, Pitch = 1.3, Jitter = J, MaxSeconds = 1.0 },
+	FxFlapBurst = { Id = id("9113702955"), Group = "SFX", Volume = 0.25, Pitch = 1.3, Jitter = J, Most = 3, MaxSeconds = 1.0 },
 	FxWingAura = { Id = id("9116394876"), Group = "SFX", Volume = 0.2, Pitch = 0.75, MaxSeconds = 2.7 },
 	FxHaloWake = { Id = id("9116418035"), Group = "SFX", Volume = 0.18, Pitch = 1.35, From = 0.39, MaxSeconds = 3.4 },
 	FxMythicPlumage = { Id = id("9125646705"), Group = "SFX", Volume = 0.2, Pitch = 1.3, From = 0.3, MaxSeconds = 2.0 },
@@ -176,6 +183,12 @@ AudioConfig.Sounds = {
 	MusicHub2 = { Id = id("9043323481"), Group = "Music", Volume = 1.04, From = 5, Till = 108.5, Looped = false, MaxSeconds = 180 },
 	MusicFlight = { Id = id("1837824805"), Group = "Music", Volume = 0.51, Till = 115, Looped = false, MaxSeconds = 180 },
 	MusicFlight2 = { Id = id("1842036004"), Group = "Music", Volume = 0.97, From = 6, Till = 122.5, Looped = false, MaxSeconds = 180 },
+	-- Frostfall: strings, piano, glockenspiel and bells of one album (Kosinus, Christmas Adventure), in the versions without brass and choir.
+	MusicFrost1 = { Id = id("9038460626"), Group = "Music", Volume = 1.4, Till = 73, Looped = false, MaxSeconds = 180 },
+	MusicFrost2 = { Id = id("9038459639"), Group = "Music", Volume = 1.14, Till = 93.5, Looped = false, MaxSeconds = 180 },
+	MusicFrost3 = { Id = id("9038460178"), Group = "Music", Volume = 1.84, Till = 112.5, Looped = false, MaxSeconds = 180 },
+	MusicFrost4 = { Id = id("9038460863"), Group = "Music", Volume = 2.96, Till = 94, Looped = false, MaxSeconds = 180 },
+	MusicWinter = { Id = id("9038462201"), Group = "Music", Volume = 1.63, Till = 73, Season = true, Looped = false, MaxSeconds = 180 },
 	AmbienceHub = { Id = id("9112805592"), Group = "Ambience", Volume = 0.3, Looped = true, MaxSeconds = 51 },
 } :: { [string]: SoundDef }
 
@@ -260,7 +273,7 @@ AudioConfig.Films = {
 		{ Id = id("9114628620"), Volume = 0.75, Pitch = 0.85 },
 		{ Id = id("9113985445"), Volume = 1.3, Pitch = 0.7, From = 0.1 },
 	} },
-	MonsterRoar = { Id = id("9116302511"), Group = "SFX", Volume = 1.05, Pitch = 0.55, From = 0.06, Break = true, MaxSeconds = 7, Layers = {
+	MonsterRoar = { Id = id("9116302511"), Group = "SFX", Volume = 1.05, Gain = 0.8, Pitch = 0.55, From = 0.06, Break = true, MaxSeconds = 7, Layers = {
 		{ Id = id("9113987603"), Volume = 0.95, Pitch = 0.8, From = 0.6, For = 4.5, FadeOut = 1.5 },
 		{ Id = id("9113985604"), Volume = 1.05, Pitch = 0.6, From = 0.06 },
 		{ Id = id("9120030507"), Volume = 1.4, Pitch = 0.8, From = 0.27 },
@@ -446,7 +459,7 @@ AudioConfig.Films = {
 		{ Id = id("9120007971"), Volume = 0.56, From = 0.215, For = 1.4, FadeOut = 0.5 },
 		{ Id = id("9125975411"), Volume = 1.8, From = 0.35, For = 4, FadeOut = 2 },
 	} },
-	SonicBoom = { Id = id("86235382347768"), Group = "SFX", Volume = 0.74, From = 0.06, For = 3.8, FadeOut = 1.8, Break = true, MaxSeconds = 3.8, Layers = {
+	SonicBoom = { Id = id("86235382347768"), Group = "SFX", Volume = 0.74, Gain = 0.8, From = 0.06, For = 3.8, FadeOut = 1.8, Break = true, MaxSeconds = 3.8, Layers = {
 		{ Id = id("9045206973"), Volume = 0.59, From = 0.165, For = 1.6, FadeOut = 0.8 },
 		{ Id = id("9125975400"), Volume = 2.2, From = 0.785, For = 3.8, FadeOut = 1.8 },
 	} },
@@ -644,15 +657,16 @@ AudioConfig.Films = {
 	Gulp = { Id = id("136606399773849"), Group = "SFX", Volume = 0.85, MaxSeconds = 0.5 },
 	CorkSqueak = { Id = id("115471814968217"), Group = "SFX", Volume = 0.3, MaxSeconds = 0.4 },
 	CorkPop = { Id = id("106986702609502"), Group = "SFX", Volume = 0.75, MaxSeconds = 0.3 },
-	Shutter = { Id = id("132567618896230"), Group = "SFX", Volume = 1.4, MaxSeconds = 0.2 },
 	BoyGiggle = { Id = id("86352752113153"), Group = "SFX", Volume = 0.31, MaxSeconds = 0.9 },
-	BiscuitCrunch = { Id = id("71664416793521"), Group = "SFX", Volume = 1.1, MaxSeconds = 0.8 },
 	FlameCatch = { Id = id("87255978517908"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.3 },
 	CandleOut = { Id = id("81605609764796"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.5 },
 	Purr = { Id = id("122512866774817"), Group = "SFX", Volume = 1, MaxSeconds = 1.8 },
 	-- end of the small sounds
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do
+	if def.Group == "SFX" and not def.Looped then
+		def.Gain = (def.Gain or 1) * AudioConfig.FilmGain
+	end
 	AudioConfig.Sounds[key] = def
 end
 

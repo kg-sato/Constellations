@@ -3,7 +3,7 @@
 --   Weight "Scene" | "Pop", Film = the film on its own set (Cine/Sets*), Short(data, seconds since the last one) = its short
 --   cut this time, Seconds(data, full) for the watchdog, SkipAfter, Pet (AutoSkip makes it brief), Reopen (window args after
 --   the scene), Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub,
---   Reveals = the pets in data.Pets are revealed after it (Cinematics; st.reveals while that is so).
+--   Reveals = the pets in data.Pets are revealed after it (Cinematics; st.reveals while that is so), Waits = never dropped.
 -- Stage space of a brief form: feet at the origin, +Z toward the camera, +X the camera's right (st.at).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -16,11 +16,13 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
+local PetCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetCard"))
 
 local Scenes = {}
 local R = FXKit.recipe
 local hex = Color3.fromHex
 local GOLD = hex("#FFC93A")
+local SHOWN = 1.9 -- seconds a pet stands on its card in the brief form
 local UNDER_HUD = UDim2.fromScale(0.5, 0.17) -- a brief form plays in the hub, and the HUD's row of buttons stands at the top
 
 -- a film module of this folder; nil when it does not load, and the scene plays its brief form
@@ -50,38 +52,59 @@ end
 
 ------------------------------------------------------------------------------------------------------------ Unbox
 
--- A pet from a gift is the film Cine/SetsGift: the first of a session whole (not every session: FilmSpeed.Whole), then the short cut; the
--- day 7 reward always whole. The pet's reveal follows it.
-local Unbox = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Reveals = true, Film = film("SetsGift") }
+-- A pet from a gift is the film Cine/SetsGift: the first of a session whole (not every session: FilmSpeed.Whole), then the short cut. It
+-- says itself who the pet is, and nothing follows it (owner, 2026-12-26: "The present reveal shouldnt haew a seperate rarity reveal").
+local Unbox = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Film = film("SetsGift") }
 local giftSeen = false
 
 function Unbox.Seconds(data, full)
-	return if full then 100 + #(data.Pets or {}) else 6.5
+	return if full then 100 + #(data.Pets or {}) else 4 + SHOWN * #(data.Pets or {})
 end
 
-function Unbox.Short(data)
-	local again = data.Skin ~= "Grand" and (giftSeen or not FilmSpeed.Whole())
+function Unbox.Short()
+	local again = giftSeen or not FilmSpeed.Whole()
 	giftSeen = true
 	return again
 end
 
+-- The next gift within half a minute has no film of its own: each pet stands there alive on the card of a rescue (UI/PetCard), one
+-- after the other, the rarest last, and the other rewards pop
 function Unbox.Brief(st)
 	local tiles = table.clone(st.data.Tiles or {})
 	local pets = table.clone(st.data.Pets or {})
-	table.sort(pets, function(a, b) -- rarest first on the tiles
+	table.sort(pets, function(a, b)
 		return (PetsConfig.Rarities[a.Rarity] or { Tier = 0 }).Tier < (PetsConfig.Rarities[b.Rarity] or { Tier = 0 }).Tier
 	end)
-	for _, rp in if st.reveals then {} else pets do
-		local def = PetsConfig.Get(rp.SpeciesId)
-		table.insert(tiles, 1, { Icon = "icon_pets", Color = rarityColor(rp.Rarity), Text = string.upper((def and def.Name) or rp.SpeciesId) })
+	local gui = Players.LocalPlayer.PlayerGui:FindFirstChild("CineUI")
+	if gui and #pets > 0 and not st.reveals then
+		local c, a = PetCard.Make(gui, "GiftPetCard"), gui.AbsoluteSize
+		local high = math.min(0.27, 0.9 * a.X / math.max(a.Y, 1) / PetCard.R)
+		c.Card.Size, c.Card.Position = UDim2.fromScale(high * PetCard.R, high), UDim2.fromScale(0.5, 0.95)
+		st.own(function()
+			PetCard.Clear(c)
+			c.Card:Destroy()
+		end)
+		for i, rp in pets do
+			local p = table.clone(rp)
+			p.OneIn = 1 -- the card works the shown odds out itself (LuckMath.ShownOneIn)
+			PetCard.Fill(c, p, i, #pets)
+			st.sfx(if i == #pets then "PetJoy" else "RevealPop", { Volume = 0.6 })
+			if not st.wait(SHOWN) then
+				return
+			end
+		end
+		c.Card.Visible = false
 	end
 	if #tiles > 0 then
 		st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Calm = st.calm, Alive = st.alive })
 	end
 end
 
+-- Day 7: the same film, always whole. Its pet stays a shape of light, for its own reveal follows
+local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Reveals = true, Film = Unbox.Film, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+
 -- Pets that come without a box (the event shop, a bundle, called back too late for the landing): their reveal alone
-local Reveal = { Weight = "Scene", Pet = true, Reopen = true, Reveals = true, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+local Reveal = { Weight = "Scene", Pet = true, Reopen = true, Waits = true, Reveals = true, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 ------------------------------------------------------------------------------------------------------------ Wings
 
@@ -209,7 +232,7 @@ function Pop.Seconds(data)
 	return 3.4 + 0.7 * math.max(0, math.min(#(data.Tiles or {}), 4) - 1)
 end
 
-for def, name in { [Unbox] = "SetsGift", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+for def, name in { [Unbox] = "SetsGift", [Grand] = "SetsGift", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
 	def.FilmFor = function()
 		return film(name) or def.Film
 	end
@@ -217,6 +240,7 @@ end
 
 function Scenes.Install(cine)
 	cine.Register("Unbox", Unbox)
+	cine.Register("Grand", Grand)
 	cine.Register("Reveal", Reveal)
 	cine.Register("Wings", Wings)
 	cine.Register("Merge", Merge)

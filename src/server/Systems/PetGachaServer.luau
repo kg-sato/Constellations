@@ -53,7 +53,7 @@ type Offer = {
 
 local ZONE_COUNT: number = #ZonesConfig.List
 local MAX_TIER: number = #PetsConfig.RarityOrder
--- Day 17: the rare rung is per section (PetsConfig.RareTier: Legendary in 1-4 up to Celestial in 13-16): at and above
+-- Day 17: the rare rung is per section (PetsConfig.RareTier: its two rarest): at and above
 -- it a roll is broadcast, never auto-deleted, and what pity guarantees
 local MAX_MULTI_PET_TIER = 4
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
@@ -255,7 +255,7 @@ end
 
 local function finish(player: Player, data: any, b: Batch, keys: { string })
 	if b.stardust > 0 then
-		pm.AddStardust(player, b.stardust, "Gameplay", "BagFullPet")
+		pm.AddStardust(player, b.stardust * (callOptional("MonetizationServer", "PassPerk", player, "DoubleStardust", "StardustMult") or 1), "Gameplay", "BagFullPet")
 	end
 	player:SetAttribute("PetCount", b.count)
 	player:SetAttribute("PityCounter", data.PityCounter)

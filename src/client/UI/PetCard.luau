@@ -168,7 +168,7 @@ function PetCard.Fill(c, pet, i, n)
 	put(c.Bonus, TEXT_X + TEXT_W / 2, 16.2, TEXT_W, 5.6)
 	put(c.Name, TEXT_X + TEXT_W / 2, 21.6 + dy, TEXT_W, if special then 9.8 else 11.6)
 	put(c.Tier, TEXT_X + TEXT_W / 2, 32 + dy * 0.6, TEXT_W, 7.2)
-	local odds = w.Gone or (if w.OneIn then string.format('<font color="#%s">1 in %s</font>', ODDS:ToHex(), LuckMath.WholeOneIn(w.OneIn)) else nil)
+	local odds = w.Gone or (if w.OneIn then string.format('<font color="#%s">1 in %s</font>', ODDS:ToHex(), LuckMath.CardOneIn(w.OneIn)) else nil)
 	c.Tier.Text = w.Tier .. (if odds then "   " .. odds else "")
 
 	c.New.Visible = w.New

@@ -1,7 +1,7 @@
 """Records what every sound of the running game really does, frame by frame, and lists the faults a player would hear.
     python tools/studio_lock.py sound -- python tools/sound_trace.py run <part ...> [tag=now] [clip]     plays a session in Play and
                        records it; parts: join (a new save: the opening film, the first flight, the fall, the pick, the reveal, home) or any of
-                       hub flight films fast (one Play on a save past the first flight). clip also records the real output, to compare.
+                       hub flight films fast frost (one Play on a save past the first flight; frost: Boreas comes, a flight, he goes). clip also records the real output, to compare.
                        AudioController and AudioConfig go from the disk into the place first
     python tools/sound_trace.py report <tag_part> ... [--all]                                            offline: the faults of recorded
                        sessions; --all lists every one instead of the worst of each kind
@@ -413,6 +413,22 @@ class Drive:
         self.s.run("local now = os.time() for _, d in game:GetService('ReplicatedStorage'):GetDescendants() do if d.Name == 'WorldEventUpdate' and d:IsA('RemoteEvent') then "
                    f"d:FireAllClients({{ activeEvent = {json.dumps(name) if name else 'nil'}, endsAtUnix = now + 180, surgeEndsAtUnix = 0 }}) end end return 1", "Server")
 
+    def boreas(self, seconds):
+        """his clock on the server: he comes, or goes again, in so many seconds (a visit only told to the client ends with the server's next word)"""
+        self.s.run("local E = require(game:GetService('ReplicatedStorage').Config.EventsConfig) local s = E.FrostState(os.time()) "
+                   f"local move = (if s.Active then s.EndsAt else s.NextAt) - os.time() - {seconds} "
+                   "workspace:SetAttribute('FrostShift', (tonumber(workspace:GetAttribute('FrostShift')) or 0) + move) return 1", "Server")
+
+    def frost(self):
+        self.plaza()
+        self.mark("Boreas comes")
+        self.boreas(3)
+        time.sleep(28)
+        self.fly("6:200000", "1:Perfect", "SkyChick", "a flight while he is there")
+        self.mark("Boreas goes")
+        self.boreas(2)
+        time.sleep(18)
+
     def fast(self):
         self.game("require(S.Cine.FilmSpeed).Set(true)")
         for kind in ("Unbox", "Merge", "Wings"):
@@ -783,10 +799,13 @@ def find(tr):
                 add("cut", t, f"{q.name} falls by 20 dB in {took * 1000:.0f} ms", over)
 
     # late, missing
-    taken = set()
+    taken, before = set(), {}
     for call in tr.calls:
         t, key, o = call
         d = tr.keys.get(key)
+        was, before[key] = before.get(key, -1), t
+        if t - was < 0.04 and not any(x in o for x in ("Land", "At", "Stop")):
+            continue  # the same moment, asked for by two parts of the game: AudioController plays it once
         if not d or o.get("Stop") or d.get("Group") == "Music" or o.get("Volume", 1) < 0.01:
             continue
         for k, dd in [(key, d)] + ([(d["Pair"], tr.keys[d["Pair"]])] if d.get("Pair") else []):
@@ -913,7 +932,10 @@ def music(tr, add):
         add("music gap", (a + first) * hop, f"for {(b - a) * hop:.2f} s", b - a)
     for a, b in stretches((power[first:] >= 1e-3) & (power[first:] < 10 ** -0.5), 60):
         add("music dips", (a + first) * hop, f"set {-10 * np.log10(power[a + first:b + first].min()):.0f} dB under its level, {(b - a) * hop:.2f} s", -10 * np.log10(power[a + first:b + first].min()))
+    frost = [t for t, k, _ in tr.calls if k == "Boreas"]  # into his music and out of it takes 4 s
     for a, b in stretches(heard > 1, 320):
+        if b - a < 430 and any(-0.5 < a * hop - t < 30 for t in frost):
+            continue
         add("two tracks", a * hop, f"for {(b - a) * hop:.1f} s: " + ", ".join(sorted({q.name for q in runs if q.start < b * hop and q.end > a * hop})), (b - a) * hop)
     loud = sm.loudness(tr.music, SR, 1.0)  # what the ear gets, the recordings' own quiet places included
     mid = np.array([np.median(loud[max(0, i - 160):i + 160]) for i in range(len(loud))])
@@ -1036,7 +1058,7 @@ def main(a):
         sys.exit(0 if selftest() else 1)
     if a[:1] == ["report"] and len(a) > 1:
         sys.exit(1 if report([x for x in a[1:] if x != "--all"], "--all" in a) else 0)
-    parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast")]
+    parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast", "frost")]
     if a[:1] != ["run"] or not parts:
         raise SystemExit(__doc__)
     report([play(parts, next((x[4:] for x in a if x.startswith("tag=")), "now"), "clip" in a)])

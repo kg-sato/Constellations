@@ -3,16 +3,48 @@
   {
    "name": "Workshop",
    "centre": [
-    -0.2534,
-    5.7923,
-    -0.4144
+    0.0099,
+    4.1827,
+    -0.3846
    ],
    "size": [
-    13.0932,
-    12.6846,
-    5.4712
+    11.8398,
+    9.6256,
+    5.4303
    ],
-   "tris": 7175,
+   "tris": 7391,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopHead",
+   "centre": [
+    0.0,
+    10.3679,
+    -1.2364
+   ],
+   "size": [
+    5.9793,
+    5.1313,
+    3.9112
+   ],
+   "tris": 4201,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopLids",
+   "centre": [
+    0.0,
+    10.2554,
+    -2.065
+   ],
+   "size": [
+    2.7711,
+    1.4801,
+    1.0182
+   ],
+   "tris": 810,
    "kind": "paint",
    "shadow": true
   },
@@ -37,18 +69,50 @@
    ]
   },
   {
+   "name": "WorkshopWingR",
+   "centre": [
+    5.0583,
+    8.578,
+    0.25
+   ],
+   "size": [
+    4.7722,
+    5.9066,
+    1.3524
+   ],
+   "tris": 1675,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopWingL",
+   "centre": [
+    -5.0583,
+    8.578,
+    0.25
+   ],
+   "size": [
+    4.7722,
+    5.9066,
+    1.3524
+   ],
+   "tris": 1679,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
    "name": "WorkshopSwirl",
    "centre": [
     0.0,
     4.7,
-    0.0
+    0.625
    ],
    "size": [
     5.9,
     5.9,
-    0.44
+    1.35
    ],
-   "tris": 480,
+   "tris": 864,
    "kind": "paint",
    "picture": "WorkshopSwirl"
   }
@@ -58,10 +122,16 @@
    4.7,
    2.9
   ],
-  "Outer": 3.95,
+  "Outer": 4.3,
+  "Crown": 12.944,
+  "Neck": [
+   0.0,
+   8.38,
+   -0.42
+  ],
   "Hinge": [
-   3.057,
-   6.465
+   3.239,
+   6.57
   ]
  }
 }

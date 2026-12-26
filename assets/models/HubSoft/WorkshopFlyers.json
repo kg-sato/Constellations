@@ -1,0 +1,36 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopFlyersPlane",
+   "centre": [
+    0.0,
+    -0.0463,
+    -0.1498
+   ],
+   "size": [
+    1.9114,
+    0.6416,
+    2.0031
+   ],
+   "tris": 32,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopFlyersBird",
+   "centre": [
+    -0.0,
+    0.0975,
+    0.0818
+   ],
+   "size": [
+    3.1126,
+    1.115,
+    1.8635
+   ],
+   "tris": 1045,
+   "kind": "paint",
+   "shadow": false
+  }
+ ]
+}

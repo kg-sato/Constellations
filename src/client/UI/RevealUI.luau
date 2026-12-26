@@ -58,7 +58,7 @@ local tapPulse = nil
 
 local SUM_R = 2.4 -- rewards text block width / height (Day 16: a low strip at the bottom, was a 1.5 showcase)
 local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
-local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
+local BAR_H = 0.06 -- letterbox bar height (share of the full screen)
 
 local barsGui = nil
 local bars = {}
@@ -533,7 +533,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	el.SumBest.Size = UDim2.fromScale(0.9, 0.2)
 	if best > 0 then
 		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		el.SumBest.Text = (if r then string.upper(tostring(bestRarity)) .. "  " else "") .. "1 in " .. LuckMath.WholeOneIn(LuckMath.ShownOneIn(best, bestPet))
+		el.SumBest.Text = (if r then string.upper(tostring(bestRarity)) .. "  " else "") .. "1 in " .. LuckMath.CardOneIn(LuckMath.ShownOneIn(best, bestPet))
 		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
 		task.delay(0.38, function()
 			if summaryToken == tok and inSummary then

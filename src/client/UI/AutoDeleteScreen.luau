@@ -1,7 +1,6 @@
 --!nocheck
--- AutoDeleteScreen (S5, Wave 2; REF-181): rarity checkbox grid, Common .. Epic only (Legendary and rarer are never
--- auto-deleted). Day 17: Common .. Divine (PetsConfig.MaxAutoDeleteTier) in three columns; each section still keeps its
--- rare rung and up (PetsConfig.RareTier). A red trash box = that rarity is auto-deleted on every roll. Tap -> HubAction ToggleAutoDelete
+-- AutoDeleteScreen (S5, Wave 2; REF-181): rarity checkbox grid: every rarity a section he has reached can delete; each section
+-- still keeps its two rarest (PetsConfig.RareTier). A red trash box = that rarity is auto-deleted on every roll. Tap -> HubAction ToggleAutoDelete
 -- { Rarity, On } (optimistic, reconciled by the AutoDeleteRarities snapshot). Locked until AutoDeleteUnlocked
 -- (Thunder Spire breakthrough). DONE returns to the Pets screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,19 +9,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 
 local AutoDeleteScreen = {}
 
 local C = UITheme.Colors
-local RARITIES = {}
-for _, r in PetsConfig.RarityOrder do
-	if PetsConfig.Rarities[r].Tier <= PetsConfig.MaxAutoDeleteTier() then
-		table.insert(RARITIES, r)
-	end
-end
-local COLS = 3
 
 function AutoDeleteScreen.Build(body, _args, api)
 	local d = api.Dims
@@ -32,6 +25,14 @@ function AutoDeleteScreen.Build(body, _args, api)
 	local pending = {} -- rarity -> wanted state until the snapshot confirms
 	local cells = {}
 	local refresh -- assigned below (buttons call it)
+	local RARITIES = {}
+	for _, r in PetsConfig.RarityOrder do
+		if PetsConfig.Rarities[r].Tier < PetsConfig.RareTier(math.max(3, Kit.Num("BestZone", 1))) then
+			table.insert(RARITIES, r)
+		end
+	end
+	local COLS = if #RARITIES > 9 then 4 else 3
+	local cw = 0.96 / COLS
 	local rows = math.ceil(#RARITIES / COLS)
 	local gap = 0.025
 	local rh = math.min(bh, (1 - bh - 0.03 - 0.13 - (rows - 1) * gap) / rows) -- the grid ends above the DONE row
@@ -42,7 +43,7 @@ function AutoDeleteScreen.Build(body, _args, api)
 			Name = r,
 			Text = string.upper(r),
 			Kind = "Slate",
-			Rect = { 0.18 + col * 0.32, y, 0.3, rh },
+			Rect = { 0.02 + (col + 0.5) * cw, y, cw - 0.02, rh },
 			OnActivated = function()
 				local cur = cells[r].On
 				pending[r] = not cur
@@ -63,14 +64,14 @@ function AutoDeleteScreen.Build(body, _args, api)
 		local art = Kit.artLayer(b, 0.26)
 		TierScene.Mount(art, r, { Focus = Vector2.new(0.5, 0.5), Level = 2 })
 		local label = b:FindFirstChild("Label")
-		local aspect = 0.3 * d.A / rh
+		local aspect = (cw - 0.02) * d.A / rh
 		local boxW = 0.7 / aspect
 		local lw = 1 - boxW - 0.16 -- a gap after the box: the label's stroke touched it on phones
 		if label then
 			label.Size = UDim2.fromScale(lw, 0.62)
 			label.Position = UDim2.fromScale(boxW + 0.11 + lw / 2, 0.42)
 		end
-		Kit.text(b, { Name = "Chance", Text = string.format("%.2g%% base", PetsConfig.Rarities[r].Chance * 100), Rect = { boxW + 0.11 + lw / 2, 0.8, lw, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
+		Kit.text(b, { Name = "Chance", Text = "1 in " .. LuckMath.CardOneIn(PetsConfig.Rarities[r].Shown[1]), Rect = { boxW + 0.11 + lw / 2, 0.8, lw, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
 		local box = UITheme.frame(b, { Name = "Box", Color = C.White, Size = UDim2.fromScale(boxW, 0.7), Position = UDim2.fromScale(0.06 + boxW / 2, 0.5), ZIndex = b.ZIndex + 3 })
 		UITheme.corner(box, 0.22)
 		UITheme.stroke(box, 0.08, nil, Enum.ApplyStrokeMode.Border)

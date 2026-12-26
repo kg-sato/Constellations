@@ -70,19 +70,44 @@ local okAll, err = pcall(function()
 	check("Rested: 24 h of a quarter of the pen, as since Day 9", rested.CapSeconds == 24 * 3600 and rested.Rate == 0.25)
 	check("Rested: training and tree stay slight", rested.TrainShare > 0 and rested.TrainShare <= 0.1 and rested.TreeShare > 0 and rested.TreeShare <= 0.5 and rested.TreeLevels <= 2)
 	check("Rested: the window after 10 minutes, standing still counts after 5", rested.WindowSeconds == 600 and rested.AfkSeconds == 300)
-	-- Day 25: every playtime Pet gift names a pet of at least its rarity for every best section (HubServer grants it)
-	local giftOk, giftBad = true, nil
-	for _, def in EventsConfig.Playtime do
-		if def.Kind == "Pet" then
-			for zone = 1, #ZonesConfig.List do
-				local pet = PetsConfig.Get(EventsConfig.GiftPet(def, zone) or "")
-				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier and pet.Id ~= PetsConfig.StarterPet and PetsConfig.NeededForIndexClear(pet)) then
-					giftOk, giftBad = false, def.Rarity .. " in section " .. zone
+	-- Day 25: every Pet gift names a pet of at least its rarity for every best section (HubServer grants it), never a chase or
+	-- the starter pet; 2026-12-26: also those of the days and the chests, and every day's pet is worth more than the day before's
+	local giftBad = {}
+	local function giftPet(name, def, zone)
+		local pet = PetsConfig.Get(EventsConfig.GiftPet(def, zone) or "")
+		if not (pet and PetsConfig.Sizes[def.Size or "Normal"] and PetsConfig.Mutations[def.Mut or "None"] and (not def.Rarity or PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier) and pet.Id ~= PetsConfig.StarterPet and PetsConfig.NeededForIndexClear(pet)) then
+			table.insert(giftBad, name .. " in section " .. zone)
+			return 0
+		end
+		return LuckMath.PedestalIncome({ SpeciesId = pet.Id, SizeTier = def.Size, MutMod = def.Mut })
+	end
+	for zone = 1, #ZonesConfig.List do
+		for i, def in EventsConfig.Playtime do
+			if def.Kind == "Pet" then
+				giftPet("playtime " .. i, def, zone)
+			end
+		end
+		for key, chest in EventsConfig.Chests do
+			for _, def in chest.Gifts do
+				if def.Kind == "Pet" then
+					giftPet("chest " .. key, def, zone)
+				end
+			end
+		end
+		local before = 0
+		for day, r in EventsConfig.Daily.Rewards do
+			for _, def in r.Gifts do
+				if def.Kind == "Pet" then
+					local worth = giftPet("day " .. day, def, zone)
+					if worth <= before then
+						table.insert(giftBad, "day " .. day .. " is no better than the day before in section " .. zone)
+					end
+					before = worth
 				end
 			end
 		end
 	end
-	check("playtime pet gifts resolve in every section", giftOk, giftBad)
+	check("pet gifts resolve in every section, each day's better than the one before", #giftBad == 0, table.concat(giftBad, ", "))
 	local prevEnd = 0
 	for i, z in ZonesConfig.List do
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
@@ -124,7 +149,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 11.3, 12.4, 14.9, 15.3, 16.5, 19.6, 21.4, 22.3, 23, 26.7, 28.1, 31.8, 33.1, 36.9, 47.4, 50.5 }
+	local stam = { 11.3, 12, 14.6, 15.1, 15.6, 19.5, 21.4, 21.9, 22.3, 26.3, 25, 30.5, 30.9, 38.7, 46.2, 50.6 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
 	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
@@ -207,8 +232,8 @@ local okAll, err = pcall(function()
 	local function earns(id, best)
 		return LuckMath.PedestalIncome({ SpeciesId = id }, 0, 0, 1, best)
 	end
-	check("it earns as if from its owner's best section, every other pet as from its own", earns("AngelCapybara") == 185 and earns("AngelCapybara", 0) == 185
-		and earns("AngelCapybara", 12) == 185 * PetsConfig.SectionIncome[12] and earns("ZeusEagle", 1) == earns("ZeusEagle", 12))
+	check("it earns as if from its owner's best section, every other pet as from its own", earns("AngelCapybara") == 260 and earns("AngelCapybara", 0) == 260
+		and earns("AngelCapybara", 12) == 260 * PetsConfig.SectionIncome[12] and earns("ZeusEagle", 1) == earns("ZeusEagle", 12))
 	check("settings refuse wrong values", SettingsConfig.Clean("MusicVolume", 0 / 0) == nil and SettingsConfig.Clean("MusicVolume", 9) == 1
 		and SettingsConfig.Clean("DropAlerts", "x") == nil and SettingsConfig.Clean("ShowMyPet", 1) == nil and SettingsConfig.Clean("Nope", true) == nil)
 	for k, v in SettingsConfig.Defaults do
@@ -254,8 +279,9 @@ local okAll, err = pcall(function()
 	end
 	check("15 rarities, chance falls and income rises with tier", falls, string.format("sum %.4f", rs))
 	local win = PetsConfig.InWindow
-	-- 2026-12-25: a section rolls its own pets and has one rarest, its chase pet: one rung up every two sections
-	local floors, windowsOk, chase, ladder = { "Common", "Uncommon", "Epic", "Legendary" }, true, {}, true
+	-- 2026-12-26 (owner: "First area should only have up to mythic ... have it similar to a ladder and just scale upwards"): every section adds
+	-- the next rarer rarity or drops its lowest one, five or six in a row, with one rarest pet, its chase pet
+	local windowsOk, chase, ladder, lastLo, lastHi = true, {}, true, 1, 5
 	for zone = 1, #ZonesConfig.List do
 		local lo, hi, count, need = 99, 0, {}, 0
 		for _, d in PetsConfig.List do
@@ -269,13 +295,16 @@ local okAll, err = pcall(function()
 		for _, n in count do
 			size += n
 		end
-		local block = math.ceil(zone / 4)
-		windowsOk = windowsOk and lo == PetsConfig.Rarities[floors[block]].Tier and count[hi] == 1 and need == size - 1 and size >= 8 and PetsConfig.RareTier(zone) == math.max(5, lo + 4)
-		ladder = ladder and hi == if zone < 15 then 6 + math.ceil(zone / 2) else zone - 1
-		table.insert(chase, zone .. " " .. PetsConfig.RarityOrder[hi])
+		for t = lo, hi do
+			windowsOk = windowsOk and (count[t] or 0) >= 1
+		end
+		windowsOk = windowsOk and count[hi] == 1 and need == size - 1 and size >= 8 and hi - lo >= 4 and hi - lo <= 5 and PetsConfig.RareTier(zone) == math.max(5, hi - 1)
+		ladder = ladder and lo - lastLo >= 0 and lo - lastLo <= 1 and hi - lastHi >= 0 and hi - lastHi <= 1 and lo + hi > lastLo + lastHi
+		lastLo, lastHi = lo, hi
+		table.insert(chase, string.format("%d %s-%s", zone, PetsConfig.RarityOrder[lo], PetsConfig.RarityOrder[hi]))
 	end
-	check("sections: Common from 1, Uncommon from 5, Epic from 9, Legendary from 13, one chase pet each", windowsOk, table.concat(chase, ", "))
-	check("the rarest pet climbs evenly: Sacred 1-2, Divine 3-4 ... Secret 13-14, Ascended 15, Primordial 16", ladder, table.concat(chase, ", "))
+	check("sections: five or six rarities in a row, one chase pet each", windowsOk, table.concat(chase, ", "))
+	check("the ladder: Mythic in 1, one step up every section, Primordial in 16", ladder and lastHi == 15 and PetsConfig.InWindow(1, "Mythic") and not PetsConfig.InWindow(1, "Sacred"), table.concat(chase, ", "))
 	-- even steps: the rarest rarity's weight against the lowest one's, and the share of pets with a mutation
 	local stepsOk = true
 	for zone = 1, #ZonesConfig.List do
@@ -318,11 +347,11 @@ local okAll, err = pcall(function()
 		commons1 += if d.Section == 1 and d.Rarity == "Common" then 1 else 0
 	end
 	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
-	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "9.9", LuckMath.FormatOneIn(1 / none1))
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and math.abs(1 / none1 - 9.9) < 0.1, LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(LuckMath.GetZoneTable(4, 1), LuckMath.ZonePool(4).Divine, "Colossal", "Cosmic", nil, 4)
 	local w4 = 0
-	for i, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine" } do
-		w4 += PetsConfig.Rarities[rarity].Chance * (1 + 0.6 * (i - 1) / 6)
+	for i, rarity in { "Epic", "Legendary", "Mythic", "Sacred", "Divine" } do
+		w4 += PetsConfig.Rarities[rarity].Chance * (1 + 0.6 * (i - 1) / 4)
 	end
 	check("1 in N: Divine Colossal Cosmic (section 4)", math.abs(best - PetsConfig.Rarities.Divine.Chance * 1.6 / w4 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
@@ -333,9 +362,14 @@ local okAll, err = pcall(function()
 			unc[d.Section] = d.Id
 		end
 	end
-	local u1, u8 = LuckMath.ShownOneIn(nil, { SpeciesId = unc[1] }), LuckMath.ShownOneIn(nil, { SpeciesId = unc[8] })
-	check("shown 1 in N: the owner's table (Common 5, Uncommon 10-20, Secret 5M), size x20 and Midnight x10 on top", shownC == 5 and shownS == 5e6
-		and u1 == 10 and u8 == 20 and shownBig == 5e6 * 20 * 10, string.format("%.0f %.0f %s u%s-%s", shownC, shownS, LuckMath.FormatOneIn(shownBig), tostring(u1), tostring(u8)))
+	local u1, u2 = LuckMath.ShownOneIn(nil, { SpeciesId = unc[1] }), LuckMath.ShownOneIn(nil, { SpeciesId = unc[2] })
+	local tens, was = true, 1000
+	for i = 6, #PetsConfig.RarityOrder do -- Sacred 1 in 100,000, ten times as much every rung
+		local n = LuckMath.ShownOneIn(nil, { Rarity = PetsConfig.RarityOrder[i] })
+		tens, was = tens and n == was * 10, n
+	end
+	check("shown 1 in N: the owner's table (Common 5, Uncommon 10-20, Sacred 100K, x10 a rung), size x20 and Midnight x10 on top", shownC == 5 and shownS == 1e11 and tens
+		and u1 == 10 and u2 == 20 and shownBig == 1e11 * 20 * 10 and LuckMath.WholeOneIn(2e15) == "2,000,000,000,000,000", string.format("%.0f %.0f %s u%s-%s", shownC, shownS, LuckMath.FormatOneIn(shownBig), tostring(u1), tostring(u2)))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil
@@ -528,8 +562,8 @@ local okAll, err = pcall(function()
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
-	-- Owner, 2026-12-21: the Workshop's floor (its steps and the clouds beside them, tools/art/hub_portal.py) and the windmill
-	-- on it (2.9 x 2.9 with its sails) in front of the slab's edge, clear of the gate path
+	-- Owner, 2026-12-21: the Workshop's floor (its steps, its tail and the clouds beside them, tools/art/hub_portal.py), and since
+	-- 2026-12-26 the pen's sign on the other side of the way in, in front of the slab's edge, clear of the gate path
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
 	local rigOk = true
 	local function clear(at, hx, hz)
@@ -538,13 +572,12 @@ local okAll, err = pcall(function()
 			rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph - 0.15 and p.Z > -out
 		end
 	end
-	clear(rigL.Position, 5.8, 3.3)
-	clear(TR.Mill - Vector3.new(0, 0, 0.18), 1.45, 1.45)
-	check("training: the Workshop and its windmill in front of the fence, clear of the gate path", rigOk)
-	local onMill, toRing = TR.Upgrade - TR.Mill, TR.Upgrade - TR.Spot
-	local far = Vector3.new(toRing.X, 0, toRing.Z).Magnitude
-	check("training: the windmill's prompt sits on its coin box, out of reach from the training ring, all of its reach inside the station radius",
-		math.abs(onMill.X) < 1 and math.abs(onMill.Z) < 1.6 and far > TR.Ring + TR.UpgradeReach and far + TR.UpgradeReach <= hubC.StationRadius * 0.95)
+	clear(rigL.Position, 5.95, 3.4)
+	check("training: the Workshop in front of the fence, clear of the gate path", rigOk)
+	local PS = WorldConfig.PenSign
+	clear(PS.At, 3.9, 1)
+	check("pen sign: in front of the fence beside the way in, away from the training, its prompt out of reach from the training ring",
+		rigOk and PS.At.X * TR.Rig.X < 0 and (PS.At - TR.Spot).Magnitude > TR.Ring + PS.Reach and PS.Reach > 10)
 	local behind = TR.Spot - TR.Rig
 	check("training: the trainee hangs just behind the bar, so their wings beat behind the posts", behind.X == 0 and behind.Z >= 1.2 and behind.Z <= 1.6)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
@@ -558,16 +591,17 @@ local okAll, err = pcall(function()
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- What the code holds on to: PenStations' looks (TrainRig: one Model a look of WorldConfig.Train.Stages with
-	-- its <Look>, <Look>Glow and <Look>Swirl, the first shown and the others hidden, and TrainMill; Fence: the same with
-	-- WorldConfig.PenLooks), WorldBillboards' "+N / COIN", the windmill's sign and prompt at TrainPrompt; and that the station is decor
-	-- within the part budget (3 parts a look, 3 of the windmill, TrainRoot and TrainPrompt).
-	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
+	-- its <Look>, <Look>Glow, <Look>Swirl, <Look>Head, <Look>WingL and <Look>WingR, the first shown and the others hidden, and the
+	-- closed eyes, <Look>Lids, hidden in all; Fence: the same with WorldConfig.PenLooks), WorldBillboards' "+N / COIN", and UI/PenBoard's
+	-- sign (PenSign with its see-through Board that a click finds, the prompt at PenSignPrompt); and that the station is decor
+	-- within the part budget (7 parts a look and TrainRoot).
+	-- Owner, 2026-12-21 (asked more than three times): no other signs, boards or plot numbers in a pen or at its station
 	local built, decor, most, signs, fenced = plotsFolder ~= nil, true, 0, {}, plotsFolder ~= nil
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
 		local rig = m and m:FindFirstChild("TrainRig")
-		local root, face = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainPrompt")
-		local pr = face and face:FindFirstChild("Prompt", true)
+		local root, foot, sign = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("PenSignPrompt"), m and m:FindFirstChild("PenSign")
+		local pr, board = foot and foot:FindFirstChild("Prompt"), sign and sign:FindFirstChild("Board")
 		local looks = rig ~= nil
 		for k, stage in TR.Stages do
 			local look = rig and rig:FindFirstChild(stage.Look)
@@ -576,7 +610,14 @@ local okAll, err = pcall(function()
 			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart") and wind ~= nil and wind:IsA("BasePart")
 				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency and wind.Transparency == main.Transparency
 				and ring ~= nil and math.abs(wind.Position.Y - WorldConfig.PLOT_TOP_Y - ring.X) < 0.05
+				and look:GetAttribute("Neck") ~= nil and look:GetAttribute("Hinge") ~= nil
 				and stage.Bar - ring.X > 0 and stage.Bar - ring.X < 0.85 * ring.Y -- the string crosses the ring in its upper half
+		end
+		for k, stage in TR.Stages do
+			for _, name in { "Head", "WingL", "WingR", "Lids" } do
+				local p = looks and rig[stage.Look]:FindFirstChild(stage.Look .. name)
+				looks = p ~= nil and p ~= false and p:IsA("BasePart") and p.Transparency == (if k == 1 and name ~= "Lids" then 0 else 1)
+			end
 		end
 		for k, step in WorldConfig.PenLooks do
 			local look = m and m:FindFirstChild("Fence") and m.Fence:FindFirstChild(step.Look)
@@ -585,8 +626,7 @@ local okAll, err = pcall(function()
 				fenced = fenced and (not d:IsA("BasePart") or not d.CanCollide and d.Transparency == (if k == 1 then 0 else 1))
 			end
 		end
-		local mill = rig and rig:FindFirstChild("TrainMill")
-		local millAt = WorldConfig.PlotCFrame(i) * (TR.Mill + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+		local signAt = WorldConfig.PlotCFrame(i) * (PS.At + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
 		local total = 0
 		for _, d in (if m then m:GetDescendants() else {}) do
 			if d:IsA("SurfaceGui") or string.match(d.Name, "^TrainSign") or d.Name == "BannerVisual" or (d:IsA("TextLabel") and string.match(string.lower(d.Text), "plot")) then
@@ -598,15 +638,14 @@ local okAll, err = pcall(function()
 			end
 		end
 		most = math.max(most, total)
-		built = built and looks and mill ~= nil and mill:IsA("Model") and (mill:GetPivot().Position - millAt).Magnitude < 0.05
-			and mill:FindFirstChild("WorkshopMillSails") ~= nil and mill:FindFirstChild("WorkshopMillCoin") ~= nil
+		built = built and looks and board ~= nil and (sign:GetPivot().Position - signAt).Magnitude < 0.05 and board.Transparency == 1 and board.CanQuery and not board.CanCollide
+			and sign:FindFirstChild("PenSign") ~= nil and sign:FindFirstChild("PenSignTint") ~= nil
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
-			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade" and pr.MaxActivationDistance <= TR.UpgradeReach
-			and face:FindFirstChild("Sign") ~= nil and face.Sign.Enabled == false and face.Sign:GetAttribute("Station") == "TrainUpgrade"
-			and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
+			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "PenIncome" and pr.MaxActivationDistance <= PS.Reach
+			and (foot.Position - signAt).Magnitude < 2
 	end
-	check("world: every pen has its Workshop (every look, the first shown, and the windmill), floating +N, the windmill's prompt and sign off", built)
+	check("world: every pen has its Workshop (every look, the first shown), floating +N, and its sign with the prompt off", built)
 	check("world: every pen has its fence (every look, the first shown), nothing of it collides", fenced)
 	local steps, filled = ShopConfig.LadderByKey.Income.Costs, {}
 	check("fence: its looks come with levels Pen Income has", WorldConfig.PenLooks[1].At == 0 and WorldConfig.PenLooks[#WorldConfig.PenLooks].At <= #steps)
@@ -616,7 +655,7 @@ local okAll, err = pcall(function()
 	check("world: a garden between each two pens, half a one outside of the end pens, a wall behind each (python tools/build_world.py Hub)",
 		filled.PenGarden == 7 and filled.PenGardenL == 1 and filled.PenGardenR == 1 and filled.PenBack == 8)
 	check("world: no signs, boards or plot numbers in any pen or at its station", #signs == 0, signs[1])
-	check("world: the training station is decor (nothing collides), 3 parts a look and 5 more at most", decor and most <= 3 * #TR.Stages + 5, tostring(most))
+	check("world: the training station is decor (nothing collides), 7 parts a look and 1 more at most", decor and most <= 7 * #TR.Stages + 1, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
 	-- need no Play and no cached require can serve an old copy.

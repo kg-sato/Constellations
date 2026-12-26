@@ -1364,11 +1364,10 @@ function WindTunnel.Step(dt, aim)
 	local gx, gy = way(w, there)
 	local pull = HAND
 	w.Aid = aim ~= nil and State.Settings.AimAssist ~= false
-	if aim then
-		gx = aim + help(w, aim, there, gx, dt)
-	else
+	if not aim then
 		w.Aimed, w.Hand, w.Help = nil, 0, 0
 	end
+	gx = Rules.Goal(run, if aim then aim + help(w, aim, there, gx, dt) else nil, gx, dt)
 	gx, gy = lane or gx, math.clamp(gy, -Rules.RISE, Rules.RISE)
 	if w.Through then
 		gx, gy, pull = w.Through.X, 0, 5

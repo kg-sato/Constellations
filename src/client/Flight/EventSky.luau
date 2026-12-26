@@ -327,6 +327,7 @@ function EventSky.Start(State: any)
 		LightingFx.HoldClock(clock, 0)
 		LightingFx.HoldAtmosphere(haze, 0)
 		EventArrival.Boreas.Visit(State, key == "Frost") -- Boreas, the snow, the white lawns
+		State.PlaySfx("Boreas", { Stop = key ~= "Frost" }) -- and his music
 	end
 
 	-- how: "instant" (start-up), "dip" (events, back to the hub: dark, swap, rise) or "flash" (a section gate in flight:

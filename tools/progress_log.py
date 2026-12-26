@@ -6,7 +6,7 @@ Coordinator only.
     python tools/progress_log.py live <minutes> [name]    during Play: writes down what the player of this Studio session does, whoever
         plays (the owner's own test too), and stops when Play stops
     python tools/progress_log.py bot <minutes> [name]     starts Play with a new save and lets the bot play (tools/playtest_bot.py) while live records
-    python tools/progress_log.py full [most minutes=150] [name=full]     the bot plays the whole game, from a new save to the last section and
+    python tools/progress_log.py full [most minutes=240] [name=full]     the bot plays the whole game, from a new save to the last section and
         the last wings, on film: 60 frames a second, a clip of every important moment in qa/progress/<name>/ (tools/clip_recorder.py)
     python tools/progress_log.py page                     builds the page again from the saved recordings
 Writes qa/progress/<name>.json and qa/progress/progress.html (one page with every recording; open it in the browser)."""
@@ -68,6 +68,16 @@ def live(minutes, stop=lambda diary: False, keep=None):
     return [{"diary": diary, "spent": spent, "minutes": (diary[-1]["t"] if diary else 0) / 60}]
 
 
+def rare():
+    """the names of the pets whose first time is worth a clip: the two rarest rungs of each section (PetsConfig.RareTier)"""
+    import econ_local
+    out = econ_local.run("""
+local P, HS, o = require(game:GetService("ReplicatedStorage").Config.PetsConfig), game:GetService("HttpService"), {}
+for _, d in P.List do if P.Rarities[d.Rarity].Tier >= P.RareTier(d.Section) then table.insert(o, d.Name) end end
+return "SIM" .. HS:JSONEncode(o)""")
+    return set(json.loads(out.split("SIM", 1)[1]))
+
+
 def bot(minutes, seed=1, film=None):
     """film = a folder: he plays the whole game and is filmed into it"""
     import playtest_bot as B
@@ -112,8 +122,7 @@ def bot(minutes, seed=1, film=None):
             rec.stop()
             studio.run('game:GetService("StudioDeviceSimulatorService"):SetDeviceAsync("hd_1080") return 1', "Edit")
     if film:
-        rare = [r for r, n in re.findall(r"\n\t(\w+) = \{ Tier = (\d+), Shown", (ROOT / "src" / "shared" / "Config" / "PetsConfig.luau").read_text(encoding="utf-8")) if int(n) >= 5]
-        runs[0]["clips"] = C.cut(rec.raw, late, C.moments(runs[0]["diary"], rare), film)
+        runs[0]["clips"] = C.cut(rec.raw, late, C.moments(runs[0]["diary"], rare()), film)
         print(len(runs[0]["clips"]), "clips,", round(sum(f.stat().st_size for f in film.glob("*.mp4")) / 1e6), "MB; the whole film stays in", rec.raw, flush=True)
     return runs
 
@@ -198,7 +207,7 @@ if __name__ == "__main__":
         minutes, name = float(a[1]), a[2] if len(a) > 2 else a[0]
         save(name, "played live in Studio", minutes, {("The bot" if a[0] == "bot" else name): (bot if a[0] == "bot" else live)(minutes)})
     elif a[:1] == ["full"]:
-        minutes, name = float(a[1]) if len(a) > 1 else 150, a[2] if len(a) > 2 else "full"
+        minutes, name = float(a[1]) if len(a) > 1 else 240, a[2] if len(a) > 2 else "full"
         save(name, "the whole game on film", minutes, {"The bot, start to end": bot(minutes, film=OUT / name)})
     elif a[:1] != ["page"]:
         sys.exit(__doc__)

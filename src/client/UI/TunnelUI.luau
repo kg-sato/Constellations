@@ -181,7 +181,8 @@ local function layout()
 		chatFoot, chatRight = chat(mt)
 	end
 	local from = math.max(0.02, chatFoot + 0.012)
-	local ch = math.clamp(((if mt.Touch then 1 - THUMB / mt.H else 0.83) - from - 2 * gap) / 3, UITheme.TOUCH_PX / mt.H, if phone then 0.175 else 0.1)
+	local least = UITheme.TOUCH_PX / mt.H -- on a low screen (a 16:9 phone) more than the 0.1
+	local ch = math.clamp(((if mt.Touch then 1 - THUMB / mt.H else 0.83) - from - 2 * gap) / 3, least, math.max(least, if phone then 0.175 else 0.1))
 	local cw, tall = 2.5 * ch, 3 * ch + 2 * gap
 	el.Cards.Size, el.Cards.Position = UDim2.fromScale(cw, tall), UDim2.fromScale(UITheme.ux(mt, side), from)
 	local a = cw / ch

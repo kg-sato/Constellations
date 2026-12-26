@@ -87,27 +87,35 @@ EventsConfig.PersonalBoosts = {
 	{ AtSeconds = 660, LuckAdd = 0.75, DurationSeconds = 90, Name = "STARFALL BOOST" },
 }
 
+-- What a gift can hold (Gifts of Daily.Rewards and Chests, and each row of Playtime), opened by HubServer's openGifts:
+--   Potion / Train / Money   the Shop's 2x Luck / 2x Training / 2x Money for Minutes; an owner of the 2x Money pass gets the
+--                            Money gift's BaseStardust / PenMinutes as money instead, the pass already doubles
+--   Pet                      EventsConfig.GiftPet, always of this Size and Mut, the one its card shows
+--   Stardust                 EventsConfig.Gift: BaseStardust or PenMinutes of pen income
+local function money(minutes: number): any
+	return { Kind = "Money", Minutes = minutes, BaseStardust = 200 * minutes, PenMinutes = minutes }
+end
+
 -- Daily Streak: 7 days, claim window resets after GraceHours. Luck starts on CLAIM (never on join).
+-- 2026-12-26 (owner: "increase weekly rewards so that the day 2 one is really good and the rest scales off of that"): day 1
+-- welcomes, day 2 is worth coming back for, every later pet is worth more than the one before, and day 7's comes from the
+-- section after the player's best.
 EventsConfig.Daily = {
 	GraceHours = 48,
 	CooldownHours = 20,
 	Rewards = {
-		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckMinutes = 15 },
-		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.10, LuckMinutes = 15 },
-		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.15, LuckMinutes = 20 },
-		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.15, LuckMinutes = 20 },
-		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.20, LuckMinutes = 25 },
-		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.25, LuckMinutes = 30 },
-		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckMinutes = 30, PetSpeciesId = "GoldenRobin" },
+		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckMinutes = 15, Gifts = { { Kind = "Train", Minutes = 10 } } },
+		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.15, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Ruby" }, money(30) } },
+		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.20, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Diamond" }, money(35) } },
+		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Large", Mut = "Diamond" }, money(40) } },
+		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.30, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Diamond" }, money(45) } },
+		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Rainbow" }, money(50) } },
+		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Ahead = true, Size = "Massive", Mut = "Rainbow" }, money(60) } },
 	},
 }
 
 -- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
 -- At minutes in this server visit; leaving starts the row again (nothing saved, so nothing to farm by rejoining).
--- Kind: Stardust (EventsConfig.Gift: BaseStardust or PenMinutes of pen income), Potion (the Shop's luck potion for
--- Minutes), Money / Train (the Shop's 2x Money / 2x Training boost for Minutes; a 2x Money pass owner gets the gift's
--- BaseStardust / PenMinutes as money instead, the pass already doubles), Pet (EventsConfig.GiftPet: a real pet of the
--- gift's Rarity from the best section, the one its card shows).
 -- Day 25 (owner: the gifts "look too generic, offer actually real pets instead of just the icon aswell as other better
 -- rewards"): four real pets, rarer as the hour goes (they were Rare+ / Epic+ / Legendary+ rolls), fewer and bigger cash
 -- gifts (about the same money in all), 2x Money and 2x Training boosts; the two 2x Luck gifts of Day 22 stay.
@@ -116,38 +124,41 @@ EventsConfig.Playtime = {
 	-- Day 11 roadblock report already calls too fast); the row pays about 13 minutes of pen income in an hour
 	{ At = 1, Kind = "Stardust", BaseStardust = 250, PenMinutes = 1 },
 	{ At = 3, Kind = "Potion", Minutes = 2 },
-	{ At = 5, Kind = "Pet", Rarity = "Legendary" }, -- owner 2026-12-19: Legendary at 5, Mythic at 16, then up a rung each
+	{ At = 5, Kind = "Pet", Rarity = "Legendary", Rung = 0 }, -- owner 2026-12-19: Legendary at 5, Mythic at 16, then up a rung each
 	{ At = 8, Kind = "Money", Minutes = 5, BaseStardust = 1000, PenMinutes = 5 },
 	{ At = 12, Kind = "Stardust", BaseStardust = 3000, PenMinutes = 2.5 },
-	{ At = 16, Kind = "Pet", Rarity = "Mythic" },
+	{ At = 16, Kind = "Pet", Rarity = "Mythic", Rung = 1 },
 	{ At = 20, Kind = "Train", Minutes = 10 },
 	{ At = 25, Kind = "Stardust", BaseStardust = 9000, PenMinutes = 3.5 },
-	{ At = 30, Kind = "Pet", Rarity = "Sacred" },
+	{ At = 30, Kind = "Pet", Rarity = "Sacred", Rung = 2 },
 	{ At = 40, Kind = "Stardust", BaseStardust = 30000, PenMinutes = 6 },
 	{ At = 50, Kind = "Potion", Minutes = 10 },
-	{ At = 60, Kind = "Pet", Rarity = "Divine" },
+	{ At = 60, Kind = "Pet", Rarity = "Divine", Rung = 3 },
 }
 
--- The pet a Pet gift gives: a species of the gift's Rarity from the best section, else the nearest section below it,
--- else the nearest above it; a rarer one only when no section has that rarity. Never a section's chase pet, never the
--- starter pet everyone already has. Sacred and Divine live only in sections 9-12, so an early player's 30 and 60
--- minute gifts come from there. The card shows this pet turning and HubServer grants the same one. nil only if no
--- section has such a pet.
+-- The species a Pet gift gives, worked out from the pets each section has (PetsConfig.List), so the card shows the one
+-- HubServer grants. Its rarity:
+--   Below   so many rungs under the chase pet of the best section, or of the one after it (Ahead; the last has none after it)
+--   Rarity  that one; where the best section only has rarer ones, its lowest and Rung more, so the four gifts of an hour differ
+-- It comes from that section, else the nearest one below, else above, that has the rarity; a rarer one only if none does.
+-- Never a section's chase pet, never the starter pet everyone already has.
 function EventsConfig.GiftPet(def: any, bestZone: number): string?
 	local Pets = require(script.Parent:WaitForChild("PetsConfig")) :: any
-	local want = Pets.Rarities[def.Rarity].Tier
-	local best, top = math.max(1, math.floor(tonumber(bestZone) or 1)), 0
+	local lo: { number }, hi: { number } = {}, {}
 	for _, p in Pets.List do
-		top = math.max(top, p.Section)
+		local t = Pets.Rarities[p.Rarity].Tier
+		lo[p.Section], hi[p.Section] = math.min(lo[p.Section] or t, t), math.max(hi[p.Section] or t, t)
 	end
+	local best = math.clamp(math.floor(tonumber(bestZone) or 1) + (if def.Ahead then 1 else 0), 1, #hi)
+	local want = if def.Below then hi[best] - def.Below else math.max(Pets.Rarities[def.Rarity].Tier, lo[best] + (def.Rung or 0))
 	local order = {}
 	for zone = best, 1, -1 do
 		table.insert(order, zone)
 	end
-	for zone = best + 1, top do
+	for zone = best + 1, #hi do
 		table.insert(order, zone)
 	end
-	for _, exact in { true, false } do -- the gift's own rarity from the nearest section first, a rarer one only if none
+	for _, exact in { true, false } do
 		for _, zone in order do
 			local pick, tier = nil, math.huge
 			for _, p in Pets.List do
@@ -166,20 +177,32 @@ function EventsConfig.GiftPet(def: any, bestZone: number): string?
 end
 
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
--- PotionMinutes: 2x Luck (the Shop's luck potion) on top of the money.
+-- 2026-12-26 (owner: "Increase the rewrads for hourly 6 hour and daily instead of money"): boosts and pets in place of money.
+-- Every = n: the gift lies in one of n chests, the first one among them (ChestGifts). No 2x Money in the 24 hour one: all three
+-- open within a new player's first minutes, and 30 minutes more of it took him to the last wings a tenth sooner (tools/pace.py).
 EventsConfig.Chests = {
-	["1h"] = { CooldownSeconds = 3600, BaseStardust = 60, PenMinutes = 3, PotionMinutes = 1 },
-	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, PotionMinutes = 2 },
-	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, PotionMinutes = 4 },
+	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 }, { Kind = "Pet", Below = 3, Size = "Normal", Mut = "None", Every = 3 } } },
+	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "Pet", Below = 2, Size = "Normal", Mut = "Golden" }, money(15) } },
+	["24h"] = { CooldownSeconds = 24 * 3600, Gifts = { { Kind = "Pet", Below = 1, Size = "Big", Mut = "Emerald" }, { Kind = "Potion", Minutes = 45 }, { Kind = "Train", Minutes = 45 } } },
 }
+-- What lies in a chest now. last = the unix second it was opened last (IslandChestClaims), 0 = never: it decides about an
+-- Every gift, so the window shows before the claim what the server will give.
+function EventsConfig.ChestGifts(key: string, last: number): { any }
+	local list = {}
+	for _, g in EventsConfig.Chests[key].Gifts do
+		if last % (g.Every or 1) == 0 then
+			table.insert(list, g)
+		end
+	end
+	return list
+end
 -- Day 18: a row for every section (10-16 continue x 2.5, about 1.5 x PetsConfig.SectionIncome as 6-9 are): with nine
 -- rows a best section past 9 was paid as section 9
 EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900, 4700, 12000, 29000, 74000, 180000, 460000, 1.1e6 }
 
--- Day 11: what a gift (a Daily.Rewards or Chests entry) pays: its base x the best section's multiplier, or PenMinutes of
--- what the pen earns if that is more. Before, the three chests paid 5,050 in the first minutes (the second wings cost
--- 800) and next to nothing an hour later. penPerSec = the player attribute PenPerSec (HubServer tick), 0 for the first
--- claim ever of a chest or of the daily reward: 30 minutes of pen income in minute 5 would buy the third wings.
+-- Day 11: what the money of a gift (Daily.Rewards, Playtime, a cash pack) pays: its base x the best section's multiplier, or PenMinutes of
+-- what the pen earns if that is more. penPerSec = the player attribute PenPerSec (HubServer tick), 0 for the first
+-- claim ever of the daily reward or a chest: 30 minutes of pen income in minute 5 would buy the third wings.
 function EventsConfig.Gift(def: any, bestZone: number, penPerSec: number): number
 	local mult = EventsConfig.ChestZoneMult[math.clamp(bestZone, 1, #EventsConfig.ChestZoneMult)]
 	return math.floor(math.max(def.BaseStardust * mult, penPerSec * 60 * def.PenMinutes))

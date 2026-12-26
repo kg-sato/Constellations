@@ -223,11 +223,12 @@ return {{
 
 
 def loading():
-    """digits, % and the word Skip in the number paint with their outline, from the sheets: prints the rows for LoadingScreen's DIGITS"""
+    """digits, % and the word Skip in the number paint and the word TIP in gold, with their outline, from the sheets: prints the rows for
+    LoadingScreen's DIGITS"""
     src = (ROOT / "src/shared/UI/SculptFont.luau").read_text(encoding="utf-8")
     G = {m[1]: [float(v) for v in m[2].split(",")] for m in re.finditer(r'\["(.)"\] = \{ ([^}]*) \}', src)}
     em, h = (int(re.search(rf"{k} = (\d+)", src)[1]) for k in ("Em", "CellPx"))
-    back, paint = (Image.open(ROOT / f"assets/ui/{SET}{n}.png").convert("RGBA") for n in ("back", "white"))
+    back, paint, gold = (Image.open(ROOT / f"assets/ui/{SET}{n}.png").convert("RGBA") for n in ("back", "white", "gold"))
     back = Image.merge("RGBA", [Image.new("L", back.size, v) for v in INK] + [back.getchannel("A")])
     o, x = Image.new("RGBA", (1024, 2 * h)), 0
 
@@ -240,12 +241,15 @@ def loading():
         w = cell(ch, x, 0, paint)
         print(f'["{ch}"] = {{ {x}, {w}, {G[ch][4] * em / h:.4f} }},', end=" ")
         x += w
-    for part in (back, paint):
-        x = 0
-        for ch in "Skip":
-            w = cell(ch, round(x), h, part)
-            x += G[ch][4] * em
-    print(f"\nCELL = {h}, Skip = {round(x - G['p'][4] * em + w)} wide, PEN = {-G['0'][3] * em / h:.4f}")
+    print(f"\nCELL = {h}, PEN = {-G['0'][3] * em / h:.4f}", end="")
+    for word, at, face in (("Skip", 0, paint), ("TIP", 256, gold)):
+        for part in (back, face):
+            x = at
+            for ch in word:
+                w = cell(ch, round(x), h, part)
+                x += G[ch][4] * em
+        print(f", {word} = {at}, {round(x - G[word[-1]][4] * em + w) - at} wide", end="")
+    print()
     o.save(ROOT / "assets/ui/load_digits.png", optimize=True)
 
 

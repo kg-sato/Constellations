@@ -48,7 +48,7 @@ local T = FXKit.T -- Day 8 texture ids (nil until uploaded)
 local M = {}
 
 local AHEAD = 450
-local VIEW_SECONDS = 2.5 -- as long as AHEAD gives tier 4's wings (180 studs/s)
+local VIEW_SECONDS = 3.2 -- as long as AHEAD gives tier 3's wings (140 studs/s)
 local BEHIND = 50
 local SWING_SECONDS = 0.4 -- before he is there
 local RING_SEGMENTS = 12

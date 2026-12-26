@@ -40,6 +40,8 @@ STATIONS = ("WingShop", "DailyChest", "SkyTree", "FrostStall", "Airship")  # Wor
 # walk to them: the way into the north-east corner, between pen 8 and Gate_1's column, is 15.1 wide. CHECK 3 wants a clear straight way from the spawn
 LATER = {"Airship": 6.0}
 STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE"), "FrostStall": ((150, 220, 255), "FROSTFALL"), "Airship": ((255, 176, 72), "AIRSHIP")}
+SIGN = (4.0, -0.95, 0.7)     # the pen's sign and the training gate's foot (tools/art/hub_portal.py): half width, front, back
+RIG = (5.95, -3.4, 2.9)
 FLUSH = PINCH[0]           # two stations this close (or closer) stand side by side as one row
 ACCENT = [(255, 95, 95), (255, 165, 60), (255, 215, 60), (120, 220, 90), (70, 190, 255), (125, 125, 255), (200, 110, 255), (255, 120, 200)]
 
@@ -144,6 +146,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
         "plot": vec3(wc, "PLOT_SIZE")[0], "ring": table(wc, "WorldConfig.PenRing"), "gate": table(wc, "WorldConfig.Pen")["Gate"],
         "return_point": vec3(wc, "WorldConfig.ReturnPoint")[::2], "stand": table(hub_txt, "local STAND"),
         "train_spot": vec3(wc, "Spot")[::2], "train_rig": vec3(wc, "Rig")[::2], "train_ring": num(wc, "Ring"),
+        "sign": vec3(wc, "WorldConfig.PenSign = { At")[::2], "sign_turn": math.radians(num(wc, "Turn")),
         "gate_inset": num(CORRIDOR_LUAU.read_text(encoding="utf-8"), "GATE1_EDGE_INSET"),
         "back_wall": bool(re.search(r'Name\s*=\s*"BackWall"', hub_txt)),
     }
@@ -160,7 +163,9 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
             def local(u: float, v: float, c=c, face=face, right=right) -> Pt:  # plot-local (X, Z) to the world
                 return c[0] + right[0] * u - face[0] * v, c[1] + right[1] * u - face[1] * v
 
-            pens.append({"index": 2 * k + j, "c": c, "face": face, "poly": turned_rect(c, face, half, -half, half),
+            t = w["sign_turn"]
+            ahead, at = local(w["sign"][0] - math.sin(t), w["sign"][1] - math.cos(t)), local(*w["sign"])
+            pens.append({"sign": turned_rect(at, sub(ahead, at), *SIGN), "rig_poly": turned_rect(local(*w["train_rig"]), face, *RIG), "index": 2 * k + j, "c": c, "face": face, "poly": turned_rect(c, face, half, -half, half),
                          "gate": local(0, -half), "spot": local(*w["train_spot"]), "rig": local(*w["train_rig"])})
     w["pens"] = sorted(pens, key=lambda p: p["index"])
     stations = []
@@ -319,7 +324,7 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
         results.append(("CHECK 6 [DECOR_COLLIDE]", "PASS", "Training rigs remain non-colliding."))
 
     # CHECK 7: every training spot is clear of the walks and of every other solid, and the spots are far enough apart
-    # for the server's StationRadius to tell them apart
+    # for the server's StationRadius to tell them apart. Every pen's sign is clear of the walks, the pens, the stations and the training gates
     bad: list[str] = []
     r = w["train_ring"]
     for p in w["pens"]:
@@ -329,10 +334,14 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
         for s in solids:
             if s["name"] != f"Plot_{p['index']}" and s["kind"] != "rim" and seg_poly(p["spot"], p["spot"], s["poly"])[0] < r + 2:
                 bad.append(f"Plot_{p['index']}'s spot is at {s['name']}")
+        near = [s["name"] for s in solids if s["kind"] != "rim" and poly_gap(p["sign"], s["poly"])[0] == 0]
+        near += [name + "'s walk" for name, a, b, width in w["walks"] if seg_poly(a, b, p["sign"])[0] < width / 2]
+        near += [f"Plot_{q['index']}'s training gate" for q in w["pens"] if poly_gap(p["sign"], q["rig_poly"])[0] < 1]
+        bad += [f"Plot_{p['index']}'s sign is at {n}" for n in near]
         for q in w["pens"]:
             if q["index"] > p["index"] and math.hypot(*sub(p["spot"], q["spot"])) <= 2 * w["station_r"]:
                 bad.append(f"spots {p['index']} and {q['index']} are within two station radii")
-    results.append(("CHECK 7 [TRAINING]", "FAIL" if bad else "PASS", "; ".join(bad) if bad else "All 8 training spots are clear of the walks and of each other."))
+    results.append(("CHECK 7 [TRAINING]", "FAIL" if bad else "PASS", "; ".join(bad) if bad else "All 8 training spots and pen signs are clear of the walks and of each other."))
     return results, markers
 
 
@@ -403,7 +412,9 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
             line((p["gate"][0] - rt[0] * g, p["gate"][1] - rt[1] * g), (p["gate"][0] + rt[0] * g, p["gate"][1] + rt[1] * g), fill=(255, 242, 122), width=6)
             dr.text(pt(p["c"]), f"PEN {p['index']}", fill=(24, 70, 22), font=f_mid, anchor="mm")
             disc(p["spot"], w["train_ring"], outline=(255, 255, 255), width=2)
+            poly(p["rig_poly"], outline=(255, 205, 70), width=2)
             disc(p["rig"], 1.7, fill=(255, 205, 70))
+            poly(p["sign"], fill=ACCENT[p["index"] - 1], outline=(12, 16, 24), width=2)
         elif s["kind"] == "station":
             poly(s["poly"], fill=STATION_LOOK[s["name"]][0], outline=(12, 16, 24), width=3)
         elif s["kind"] in ("pad", "gate"):
@@ -451,6 +462,8 @@ def selftest() -> int:
         ("the airship's pier on pen 8's walk", (r"Airship = Vector3\.new\([^)]*\)", "Airship = Vector3.new(50, 2, -70)"), "CHECK 3", "FAIL"),
         ("gaps between the pens", (r"Pitch = [\d.]+", "Pitch = 25"), "CHECK 2", "FAIL"),
         ("pens overlapping", (r"Radius = [\d.]+", "Radius = 110"), "CHECK 5", "FAIL"),
+        ("the pen's sign in the way in", (r"PenSign = \{ At = Vector3\.new\([^)]*\)", "PenSign = { At = Vector3.new(4, 0, -19.6)"), "CHECK 7", "FAIL"),
+        ("the pen's sign in the neighbour's gate", (r"PenSign = \{ At = Vector3\.new\([^)]*\)", "PenSign = { At = Vector3.new(16, 0, -30)"), "CHECK 7", "FAIL"),
     ]
     bad = 0
     for label, swap, check, want in cases:

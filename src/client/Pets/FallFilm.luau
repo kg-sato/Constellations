@@ -658,7 +658,7 @@ function M.New(x: Hands): any
 				gust(V(0, 62, 14), V(0, 0, 10), 40, 10, 4, 0.6)
 			end } })
 		else
-			more({ { real - 0.4, "Hush", { For = 0.6, To = 0.06 } }, { real - 0.35, "MonsterBreath", { Volume = 0.9, Over = true } } })
+			more({ { real - 0.4, "Hush", { For = 0.6, To = 0.06 } }, { real - 0.35, "MonsterBreath", { Volume = 1.25, Over = true } } })
 		end
 	end
 

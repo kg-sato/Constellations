@@ -5,7 +5,8 @@
 -- HasPass / PassPerk answer from that cache and never yield (HubServer's 1 Hz tick and RecomputeLuck call them).
 -- Id == 0 = not created on the site yet = not owned. Benefits are re-derived, never stacked: VIP attribute, the VIP
 -- pedestal (ProfileManager.MaxPedestals + HubServer.RefreshPedestals) and VIP luck (RecomputeLuck reads PassPerk).
--- Studio test hook: only in Studio, ServerStorage attribute TestGrantAllPasses = true makes every pass owned.
+-- Studio test hook: only in Studio, ServerStorage attribute TestGrantAllPasses = true makes every pass owned, and a text of
+-- pass keys ("VIP,AutoLaunch") these.
 -- Products: the one ProcessReceipt. Unknown product / absent player / unloaded data / receipt in flight ->
 -- NotProcessedYet. Grant + Receipts[PurchaseId] + ReceiptOrder happen in one non-yielding step, then PurchaseGranted
 -- only after ProfileManager.SaveNow confirms; a failed save returns NotProcessedYet and the in-memory record makes the
@@ -97,12 +98,17 @@ end
 
 -- passes -------------------------------------------------------------------------------------------------------------
 
--- the pass itself: bought, held by a bought bundle, or every pass under the Studio test attribute
+local function testPass(key: string): boolean
+	local v = if IS_STUDIO then ServerStorage:GetAttribute(TEST_ATTRIBUTE) else nil
+	return v == true or (type(v) == "string" and table.find(string.split(v, ","), key) ~= nil)
+end
+
+-- the pass itself: bought, held by a bought bundle, or given by the Studio test attribute
 local function ownsPass(player: Player, key: string): boolean
 	if not PASS_BY_KEY[key] then
 		return false
 	end
-	if IS_STUDIO and ServerStorage:GetAttribute(TEST_ATTRIBUTE) == true then
+	if testPass(key) then
 		return true
 	end
 	local cache = owned[player]
@@ -157,7 +163,12 @@ local function applyPasses(player: Player)
 			table.insert(have, def.Key)
 		end
 	end
+	local had = string.split(player:GetAttribute("PassesOwned") or "", ",")
 	player:SetAttribute("PassesOwned", table.concat(have, ",")) -- the Shop's OWNED
+	if table.find(have, "MultiPet") and not table.find(had, "MultiPet") then
+		-- "every landing": the one he looks at too, and the pets that ran away a moment ago come back, as with the token
+		callOptional("PetGachaServer", "SaveAll", player)
+	end
 	player:SetAttribute("CatchReach", MonetizationServer.PassPerk(player, "SkyMagnet", "Reach") or 0) -- FlightServer and FlightClient add it to a touch
 	if pm and pm.GetData(player) then
 		pm.SyncAttributes(player)
@@ -165,7 +176,7 @@ local function applyPasses(player: Player)
 	end
 	-- trim the VIP pedestal only once VIP ownership is known: a failed Marketplace check must not unseat a VIP's pet
 	local vip, cache = PASS_BY_KEY.VIP, owned[player]
-	if vip == nil or vip.Id == 0 or (cache ~= nil and cache.VIP ~= nil) or (IS_STUDIO and ServerStorage:GetAttribute(TEST_ATTRIBUTE) == true) then
+	if vip == nil or vip.Id == 0 or (cache ~= nil and cache.VIP ~= nil) or testPass("VIP") then
 		callOptional("HubServer", "RefreshPedestals", player)
 	end
 end
@@ -423,7 +434,12 @@ local function afterGrant(player: Player, def: any, keys: { string }, robux: any
 	pm.PushSnapshot(player, keys)
 	local b = ShopConfig.Bundles[def.Key]
 	if b and b.Wings then
-		callOptional("HubServer", "AttachWing", player)
+		task.spawn(function() -- a receipt can come in the middle of a flight, and wings are never changed on a flying character
+			while player.Parent == Players and (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" do
+				task.wait(0.5)
+			end
+			callOptional("HubServer", "AttachWing", player)
+		end)
 	end
 	if b and b.Passes then
 		applyPasses(player)
@@ -562,6 +578,9 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 		readStock(key) -- yields: the last look can be STOCK_EVERY seconds old
 	end
 	local data = pm and pm.GetData(player)
+	if key == "LuckPotion15" and data and data.PotionLuckExpiresUnix <= os.time() and (tonumber(player:GetAttribute("EffectiveLuck")) or 1) >= EventsConfig.LuckCap then
+		return false, { reason = "Your luck is already as high as it can go" }
+	end
 	if b then
 		local bar = if data
 			then ShopConfig.BundleBar(key, {
@@ -587,7 +606,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 		return false, { reason = "The store is not available right now" }
 	end
 	callOptional("AnalyticsManager", "LogCustom", player, "PromptOpened", 1, key) -- beside Purchase_<key>: how many windows end in a purchase
-	if key == "SaveAllThree" then
+	if key == "SaveAllThree" or key == "MultiPet" then
 		-- the purchase window can stay open longer than the rescue lasts: PetGachaServer notes when it was asked for
 		callOptional("PetGachaServer", "SaveAllPrompted", player)
 	end

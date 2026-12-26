@@ -762,7 +762,6 @@ Far[9] = function(k)
 				him.Rim(0.3)
 				k.Lines(0.9, SURE)
 			end },
-			{ At = SHOOT + 0.12, Sfx = "SpeedRush" },
 			home(him, SHOOT + 0.52, 0.2),
 			{ At = SHOOT + 0.56, Sfx = "WingUnfurl", Opts = { Volume = 0.5 } },
 		},

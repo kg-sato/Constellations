@@ -134,7 +134,7 @@ end
 for _, name in loaded do
 	local mod = ctx.Modules[name]
 	if type(mod.Init) == "function" then
-		local ok, err = pcall(mod.Init, ctx)
+		local ok, err = xpcall(mod.Init, debug.traceback, ctx)
 		if not ok then
 			warn("[ClientBootstrap] Init failed " .. name .. ": " .. tostring(err))
 		end

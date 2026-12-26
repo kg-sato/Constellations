@@ -430,6 +430,27 @@ Next best, measured and steady too: A Hero's Tale 1837275510 (86 bpm, the steadi
 
 Measured and left out because they build up or fall away by 8 dB and more: Starlight Dance, Elven Forest 1 and 2, Good Witch, A New Hope, Parade of Champions, Race to the Moon, To the Rescue, Waltz of the Planets, Magical Flight, Enchanted Kingdom, Morning Skies 9046390239, Light Adventure Game Music 85671773621306, Soft Adventure Game Music 105271286761265, Taking Shape 9043323553.
 
+### Everything checked: levels, doubles, Boreas' music (2026-12-26)
+
+The owner: "check through all audio, background tracks, sfx, and noises that are being played, make sure theres no unintentional overlap, music is consitent in the background, it switches to festive music during the event, and sfx arent way too loud aswell". Every key with its file, its loudness as heard and who plays it is in `LEVELS.md` (`python tools/film_mix.py levels` writes it and stops at a key that is over its step). All of this is worked out offline; nobody has listened to it yet.
+
+- Louder than everything else and heard all day: the gate between two sections (-11.4 LUFS; the biggest film hits were at -13). It is at -20.5 now. All effects of the films are 2.5 dB softer (`FilmGain`), so they keep their places to each other, the roar and the sonic boom 4.4 dB; the big tunes of the older keys (Fanfare, EventStart, RevealLegendary, RevealSecret, BannerSlam, CloudShatter) 1.5 to 3.1 dB. The limiter holds at -11 instead of -9: the loudest film moments come out at -15.4 to -18.6 LUFS (they were -14.1 to -16.5), the music's own peaks are -18 to -20.
+- What comes many times a second has a number of voices of its own (`Most`: coins, rings, stars, wing beats, clicks, ticks, pops, pets), at which nothing that is still heard is lost.
+- The same key asked for twice within 0.04 s is one sound. Taken out because two sounds did one job in the same moment: the second whoosh at the short way home, the first way home, a warp to a station, every ring in a film moment, one take-off, three Workshop films, the thunder dash, the far arrival, the cloud launch and the fall's chase; a second landing chime in three reveals and one way home; the second purchase sound of the Sky Tree.
+- WindHiss and GlideWind blew on after the films that started them. They end with the film now.
+- Roblox's own sounds of the body (steps, jump, fall) belonged to no group: the effects slider did not reach them. They are in SFX now, and silent while the body is held in flight.
+- Boreas: while he is there his playlist plays in the hub and in flight, 4 s of crossing in and out; launching and landing do not change the song. MusicWinter joins the hub's playlist for Frostfall's two weeks. The other sky events have no music of their own.
+
+| Key | Asset id | Creator | Name | Length | Why |
+|---|---|---|---|---|---|
+| MusicFrost1 | 9038460626 | APMOfficial | Christmas Journey (Underscore) | 82 s | strings and glockenspiel; measured: Volume 1.5, Till 73.5 |
+| MusicFrost2 | 9038459639 | APMOfficial | Christmas Adventure (Underscore) | 103 s | strings, piano, glockenspiel; wondrous, magical |
+| MusicFrost3 | 9038460178 | APMOfficial | Christmas Frenzy (Underscore) | 118 s | strings, glockenspiel; fast, driving |
+| MusicFrost4 | 9038460863 | APMOfficial | Christmas Knight (Underscore) | 101 s | piano, glockenspiel; fast, delicate, magical |
+| MusicWinter | 9038462201 | APMOfficial | Christmas Tradition (Underscore) | 82 s | glockenspiel, piano, woodwinds, horns |
+
+All five are from one album (Kosinus, Christmas Adventure) in Roblox's licensed library, chosen by title, description and length. Only MusicFrost1 is measured: the samples of the others have to be fetched in Studio (`sound_measure.py fetch`), then `python tools/film_mix.py tune` sets their Volume, From and Till; until then they have the first one's Volume. Next best: Christmas Tale (Underscore) 9038461826, 79 s; Christmas Myth 9038461308, 79 s.
+
 ### In the game
 
 `python tools/audio_check.py` in Play, 2026-12-23: all 56 checks pass; 130 keys (231 sounds) play. It then plays the loudest moments and records what the players hear (Studio's own recording):

@@ -331,9 +331,6 @@ function MomentsFilm.Ring()
 	if now - goldAt > 0.8 then
 		light(GOLD, 1 + 0.25 * chain, 0.45)
 	end
-	if since > 0.35 then
-		State.PlaySfx("WhooshBy", { Volume = 0.22 + 0.04 * chain, Pitch = 1.2 + 0.06 * chain })
-	end
 end
 
 function MomentsFilm.Gold()

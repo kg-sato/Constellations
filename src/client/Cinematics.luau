@@ -1,7 +1,7 @@
 --!nocheck
 -- Cinematics (Day 12, docs/DAY12_PLAN.md B.2): short scenes for rewards in the hub, so the landing reveal stays the only
 -- job of CutsceneClient. Two weights: a Scene (camera, letterbox, the avatar held, 3 to 5 s: Unbox, Wings, Merge, Index)
--- and a Pop (a 2D overlay over any window, about 2.7 s: Stardust / potion gifts, daily days, chests).
+-- and a Pop (a 2D overlay over any window, about 2.7 s: what holds no pet).
 --   Offer(action, info, toast)   HUDController.onHubResult hands every successful HubAction here; true = a scene took it
 --                                and the toast is held for it (a dropped scene shows the toast after all)
 --   Request(kind, data, opts)    queue a scene (opts.Toast shows if it is dropped, opts.Ttl seconds in the queue)
@@ -11,11 +11,12 @@
 -- Brief form (no camera, no bars, the avatar free): Reduced Motion, AutoTest, the same kind under 25 s ago, or no clear spot
 -- round the avatar. A flight, a landing reveal or a death aborts. A watchdog ends a run
 -- at Seconds + 3 whatever happens. Live attribute CineState = the kind while one plays ("" otherwise).
--- Pets that come with a reward (owner, 2026-12-24: "have it so that every rarity gets one for both the game loop aswell as rewards"):
--- a def with Reveals ends in their reveal, the same as after a rescue (Pets/RevealFilm, of several the rarest one's, then
--- Pets/AllOfThem). It starts from inside the cloud the scene's film ended in, or one that closes over the hub, and the window he
--- came from is open again after it. Such a scene is never dropped: it waits until he stands in the hub with no window open, and
--- its toast tells him meanwhile. Only AutoSkip ("Skip Pet Reveals") and AutoTest leave the reveal out; the brief form names the pets then.
+-- Pets that come with a reward: a gift shows them inside its own film (Unbox: a playtime gift, a chest, a day). Day 7 (Grand) and what
+-- comes without a box (Reveal: the event shop, a bundle, called back) have Reveals: they end in the pets' reveal, the same as after a
+-- rescue (Pets/RevealFilm, of several the rarest one's, then Pets/AllOfThem). It starts from inside the cloud the scene's film ended
+-- in, or one that closes over the hub, and the window he came from is open again after it. All three are never dropped (Waits): they
+-- wait until he stands in the hub with no window open, and the toast tells him meanwhile. Only AutoSkip ("Skip Pet Reveals") and
+-- AutoTest leave the reveal out; the brief form shows the pets then.
 -- Films (2026-12-21, docs/FILM_PLAN.md): a def with Film = a film module (Cine/Sets*) plays on its own set far from the hub
 -- with a copy of the character (Cine/Sets.Run), whole or as its short cut: def.Short(data, seconds since the last one), or
 -- data.Short from the QA seam. Under Reduced Motion a film plays with still shots instead of the brief form.
@@ -119,7 +120,7 @@ local function gateOpen(item)
 	if loading and loading:FindFirstChild("Root") then -- a bundle paid for just before he left is given as he comes back
 		return false
 	end
-	if buying and defs[item.kind].Reveals and os.clock() - buying < 120 then
+	if buying and defs[item.kind].Waits and os.clock() - buying < 120 then
 		return false
 	end
 	local hum = humanoid()
@@ -144,7 +145,7 @@ local function pump()
 		while #queue > 0 do
 			for i, item in if run then {} else queue do -- one that has to wait holds nobody up
 				local age = os.clock() - item.born
-				if defs[item.kind].Reveals and age > 1 then
+				if defs[item.kind].Waits and age > 1 then
 					showToast(item)
 					item.toast = nil
 				end
@@ -197,7 +198,7 @@ function Cinematics.Request(kind, data, opts)
 			end
 		end
 	end
-	if #queue >= QUEUE_MAX and not def.Reveals then
+	if #queue >= QUEUE_MAX and not def.Waits then
 		local dropped = false
 		for i, it in queue do
 			if defs[it.kind].Weight == "Pop" then
@@ -211,7 +212,7 @@ function Cinematics.Request(kind, data, opts)
 			return false
 		end
 	end
-	table.insert(queue, { kind = kind, data = data or {}, toast = opts.Toast, born = os.clock(), ttl = if def.Reveals then math.huge else opts.Ttl or TTL })
+	table.insert(queue, { kind = kind, data = data or {}, toast = opts.Toast, born = os.clock(), ttl = if def.Waits then math.huge else opts.Ttl or TTL })
 	pump()
 	return true
 end
@@ -221,10 +222,9 @@ end
 local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's colours)
 	Stardust = { Color3.fromHex("#6BEA6B"), "icon_cash" }, -- Day 20: money green
 	Potion = { Color3.fromHex("#7DF27A"), "icon_potion" },
-	Money = { Color3.fromHex("#FF8C2E"), "icon_cash_sack" }, -- Day 25 playtime boosts (PlaytimeScreen's colours)
+	Money = { Color3.fromHex("#FF8C2E"), "icon_cash_sack" }, -- the boosts (PlaytimeScreen's colours)
 	Train = { Color3.fromHex("#4FA8FF"), "icon_wingpower" },
 	Luck = { Color3.fromHex("#7DF27A"), "icon_luck" },
-	Pet = { Color3.fromHex("#C24BFF"), "icon_pets" },
 }
 
 local function tile(kind, text, count)
@@ -264,7 +264,7 @@ function Cinematics.Offer(action, info, toastText)
 		buying = os.clock()
 		return false
 	end
-	local pet = type(info.Pet) == "table" or type(info.Opened) == "table" and #select(2, giftTiles(info.Opened)) > 0
+	local pet = type(info.Opened) == "table" and #select(2, giftTiles(info.Opened)) > 0
 	if State.FlightState ~= "Hub" and not pet then -- a pet waits for him
 		return false
 	end
@@ -283,29 +283,34 @@ function Cinematics.Offer(action, info, toastText)
 		return Cinematics.Request("Merge", { Uid = info.Uid, SpeciesId = info.SpeciesId, SizeTier = info.SizeTier, From = info.From, MutMod = mut }, { Toast = toastText })
 	elseif action == "ClaimIndexReward" and tonumber(info.ZoneId) then
 		return Cinematics.Request("Index", { ZoneId = tonumber(info.ZoneId), Reward = info.Reward, Stardust = tonumber(info.Stardust) or 0 }, { Toast = toastText })
-	elseif action == "ClaimPlaytime" and type(info.Opened) == "table" then
-		local tiles, pets = giftTiles(info.Opened)
+	end
+	if type(info.Opened) ~= "table" then
+		return false
+	end
+	local tiles, pets = giftTiles(info.Opened)
+	local kind, skin, title, icon = "Unbox", "Grand", nil, nil
+	if action == "ClaimPlaytime" then
 		local first = info.Opened[1]
 		local def = first and EventsConfig.Playtime[tonumber(first.Index) or 0]
-		local title = if #info.Opened > 1 then string.format("x%d GIFTS", #info.Opened) elseif def then def.At .. " MIN GIFT" else "GIFT"
-		if #pets > 0 then
-			return Cinematics.Request("Unbox", { Skin = "Gift", Title = "PLAYTIME GIFT", Pets = pets, Tiles = tiles }, { Toast = toastText })
-		end
-		return Cinematics.Request("Pop", { Title = title, Icon = "icon_gift", Tiles = tiles }, { Toast = toastText })
+		skin, icon = "Gift", "icon_gift"
+		title = if #info.Opened > 1 then string.format("x%d GIFTS", #info.Opened) elseif def then def.At .. " MIN GIFT" else "GIFT"
 	elseif action == "ClaimDaily" then
-		local tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0), tonumber(info.Stardust)) }
 		if tonumber(info.LuckAdd) then
 			table.insert(tiles, tile("Luck", string.format("+%d%% LUCK", math.floor(info.LuckAdd * 100 + 0.5))))
 		end
-		if type(info.Pet) == "table" and type(info.Pet.SpeciesId) == "string" then
-			return Cinematics.Request("Unbox", { Skin = "Grand", Title = "DAY " .. tostring(info.Day or 7) .. " GRAND REWARD", Pets = { info.Pet }, Tiles = tiles }, { Toast = toastText })
-		end
-		return Cinematics.Request("Pop", { Title = "DAY " .. tostring(info.Day or "?"), Icon = "icon_daily", Tiles = tiles }, { Toast = toastText })
+		title, icon = "DAY " .. tostring(info.Day or "?"), "icon_daily"
+		kind = if info.Day == #EventsConfig.Daily.Rewards then "Grand" else "Unbox"
 	elseif action == "ClaimChest" then
 		local names = { ["1h"] = "HOURLY CHEST", ["6h"] = "6 HOUR CHEST", ["24h"] = "DAILY CHEST" }
-		return Cinematics.Request("Pop", { Title = names[tostring(info.Chest)] or "CHEST", Icon = "icon_chest", Tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0), tonumber(info.Stardust)), tile("Potion", string.format("x2 LUCK\n%d MIN", tonumber(info.PotionMinutes) or 0)) } }, { Toast = toastText })
+		title, icon = names[tostring(info.Chest)] or "CHEST", "icon_chest"
+		skin = if info.Chest == "24h" then "Grand" else "Gift"
 	end
-	return false
+	if not title then
+		return false
+	elseif #pets > 0 then
+		return Cinematics.Request(kind, { Skin = skin, Title = title, Pets = pets, Tiles = tiles }, { Toast = toastText })
+	end
+	return Cinematics.Request("Pop", { Title = title, Icon = icon, Tiles = tiles }, { Toast = toastText })
 end
 
 ------------------------------------------------------------------------------------------------------------ stage
@@ -891,7 +896,7 @@ playOne = function(item)
 	if reopen and def.Reopen and how ~= "abort" and SM then
 		local after = nil -- more pets wait: they come at once, and he is back at the window after them
 		for _, it in queue do
-			after = after or defs[it.kind].Reveals and it
+			after = after or defs[it.kind].Waits and it
 		end
 		if after then
 			after.reopen = after.reopen or reopen
@@ -972,7 +977,7 @@ function Cinematics.Start(c)
 	end)
 	local function bought() -- what he has just bought comes at once, and he is back at the Shop after it
 		for _, it in queue do
-			if buying and defs[it.kind].Reveals and it.born > buying then
+			if buying and defs[it.kind].Waits and it.born > buying then
 				it.born = os.clock()
 			end
 		end

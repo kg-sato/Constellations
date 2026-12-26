@@ -36,7 +36,7 @@ local CloudCover = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild(
 
 local Cine = {}
 
-local BAR_H = 0.09 -- RevealUI's letterbox (share of the full screen): the landing reveal's bars take over unseen
+local BAR_H = 0.06 -- RevealUI's letterbox (share of the full screen): the landing reveal's bars take over unseen
 local GOLD = { Color3.fromHex("#FFF27A"), Color3.fromHex("#FFB52E") } -- CineUI's title gold
 local GOLD_HEX = "#FFE033" -- UITheme.Colors.Gold
 local RULE = UDim2.fromScale(0.26, 0.026)

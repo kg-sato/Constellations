@@ -12,9 +12,10 @@
 --   GAMEPASSES   the 2x Bundle as a card two wide (TSR-03's Hatch Bundle), then the passes as bigger tall cards under a
 --                collection bar, each a winged emblem
 -- The card (face): Kit.slab, the shared TSR tile, with its edge in a deep tone of the card's own colour (TSR-02
--- measured: the fill at 55 %), never black. Behind the content, clipped to the rounded face: a drifting feather
--- pattern (TSR's faint tile), a turning sunburst and loose feathers. Pictures sit in a halo ring; passes and the hero
--- emblem wear a pair of beating feather wings.
+-- measured: the fill at 55 %), never black. Behind the content, clipped to the rounded face: on the passes and bundles a
+-- drifting feather pattern, a turning sunburst and loose feathers, their pictures in a halo ring, the passes' with beating
+-- feather wings. Cash, boosts, Save All and events (2026-12-26, owner: "like Tap Simulator REBORN") have only rows of their own
+-- sign (Sign), drifting along the diagonal, and their picture straight on it.
 -- Day 22 fixes (owner): "black borders on each edge" of the hero = the black outer stroke of every page, cut unevenly
 -- by the carousel's square ClipsDescendants. The carousel no longer clips (pages swap with a pop instead of sliding
 -- through a clip) and no edge is black. "Why bubbles?" = the round cloud puffs: gone with the orbit rings and the
@@ -54,28 +55,28 @@ local AUTO_TURN = 5 -- seconds between the hero's pages
 local SHOW_X = 0.72 -- the middle of the hero's showcase, as a share of the page's width
 local BUY = if UITheme.Gradients.LimeTSR then "LimeTSR" else "Lime" -- a price button's colour (TSR-02 / TSR-03 measured)
 
--- face colours (top to bottom), icon, the figure behind it (Figures; the passes' cards wear wings), the stat pill, title,
--- what it does
+-- face colours (top to bottom), icon, the sign in rows behind it (tools/art/figure_bits.py; the passes' cards wear wings) or a
+-- bundle's figure (Figures), the stat pill, title, what it does
 local ART = {
 	-- passes
-	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Figure = "WideHeart", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
+	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+50% LUCK", Title = "VIP", Line = "+50% luck and +1 pen space, forever!" },
-	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Figure = "Eight", Mark = "x2 MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
+	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "x2 MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
 	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "x2 POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
-	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Figure = "Paper", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
+	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
 	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "+100% LUCK", Title = "Lucky Wings", Line = "+100% luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
 	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },
 	-- one-time boosts (the cash packs' pill is their amount, see mark)
-	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash_stack", Figure = "Peacock", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
-	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Figure = "CoinSun", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
-	CashPackHuge = { Face = { hex("#FF9FE6"), hex("#9A2BEA") }, Icon = "icon_cash_hoard", Figure = "CoinSun", Mark = "", Title = "Giant Cash Pack", Line = "Fifteen Cash Packs in one!" },
-	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Figure = "Phoenix", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
-	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Figure = "Pinwheel", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
-	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Figure = "Eight", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
-	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Figure = "Heart", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
-	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Figure = "Crown", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
-	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_bolt", Figure = "Balloons", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
+	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash_stack", Sign = "pat_cash", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
+	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Sign = "pat_sack", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
+	CashPackHuge = { Face = { hex("#FF9FE6"), hex("#9A2BEA") }, Icon = "icon_cash_hoard", Sign = "pat_hoard", Mark = "", Title = "Giant Cash Pack", Line = "Fifteen Cash Packs in one!" },
+	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
+	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sign = "pat_luck", Mark = "15 MIN", Title = "2x Luck", Line = "+100% luck!" },
+	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
+	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
+	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Sign = "pat_sky", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
+	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_bolt", Sign = "pat_party", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Figure = "Balloons", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
 	ExplorerBundle = { Face = { hex("#6BEBCB"), hex("#1470D8") }, Icon = "icon_gift", Figure = "Paper", Mark = "", Title = "Explorer Bundle", Line = "New wings, a bag of money and an hour of 2x Training!" },
 	ReleaseBundle = { Face = { hex("#79D3FF"), hex("#4637EC") }, Icon = "icon_gift", Mark = "", Title = "Release Bundle", Line = "One of only 1,000 Angel Capybaras!" },
@@ -223,13 +224,18 @@ local function plate(m, tone, z)
 	return disc
 end
 
--- a card's emblem in its square holder: wings (winged), plate, the icon bobbing
-local function badge(m, art, winged)
+-- a card's emblem in its square holder: wings (winged), plate, the icon bobbing; bare = only the icon, larger, over its own
+-- soft shadow (the cards with a sign)
+local function badge(m, art, winged, bare)
 	if winged then
 		wings(m, 0.86, 0.3, 1)
 	end
-	plate(m, art.Face[2], 2)
-	local icon = UITheme.icon(m, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), ZIndex = 3 })
+	if bare then
+		UITheme.glow(m, UDim2.fromScale(0.5, 0.58), UDim2.fromScale(1.7, 1.7), deep(art.Face[2]), 0.6, 2)
+	else
+		plate(m, art.Face[2], 2)
+	end
+	local icon = UITheme.icon(m, art.Icon, { Name = "Icon", Size = if bare then UDim2.fromScale(1.08, 1.08) else UDim2.fromScale(0.8, 0.8), ZIndex = 3 })
 	Kit.loop(icon, 1.2, { Position = UDim2.fromScale(0.5, 0.45) })
 	return icon
 end
@@ -383,6 +389,7 @@ function ShopScreen.Build(body, args, api)
 	local bag = Kit.bag()
 	local tapPx = if d.Touch then 46 else 34
 	local W, H = d.W - 8, d.H -- list width and window height in px
+	local TILE = math.max(52, 0.105 * H) -- px of the signs' pattern, the same on every card
 	local narrow = W < 900 -- a phone: the promos go under the hero and rows hold fewer cards
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
 	Kit.list(scroll)
@@ -522,7 +529,7 @@ function ShopScreen.Build(body, args, api)
 			-- shadow (Kit.popOut); the hero in front is bigger still, its feet on its caption and its head through the
 			-- card's top edge
 			-- Day 25 v4: a Legendary-and-up pet stands in its rarity's halo (Kit.halo; the card turns its own rays)
-			local hs = PetsConfig.Get(it.Pet) and Kit.HALO[PetsConfig.Get(it.Pet).Rarity]
+			local hs = not it.Bare and PetsConfig.Get(it.Pet) and Kit.HALO[PetsConfig.Get(it.Pet).Rarity]
 			if hs then
 				local st = table.clone(hs)
 				st.NoRays = true
@@ -557,10 +564,10 @@ function ShopScreen.Build(body, args, api)
 		medal(f, SHOW_X + dx, y, side, z, items[3], tone, 0.08)
 		medal(f, SHOW_X, if narrow then 0.45 else 0.42, if wide then 0.62 else 0.68, z + 1, items[2], tone, nil, true) -- the phone's list cut the ears
 	end
-	-- one big emblem, winged unless a figure stands behind it, over two stat pills
+	-- one big emblem, winged unless signs stand behind it, over two stat pills
 	local function winged(f, art, pills, z)
 		local m = square(f, "Emblem", SHOW_X, 0.37, 0.6, hk, z)
-		badge(m, art, not art.Figure)
+		badge(m, art, not art.Sign, art.Sign)
 		for i, text in pills do
 			tag(f, { SHOW_X + (i - 1.5) * 0.25, 0.77, 0.23, 0.12 }, z + 1, text)
 		end
@@ -569,10 +576,9 @@ function ShopScreen.Build(body, args, api)
 	local function heroPage(key, i)
 		local art = ART[key]
 		local def, kind = defOf(key)
-		local f, layer = face(holder, { 0.5, 0.5, 1, 1 }, art.Face, hw, hh, { SHOW_X, 0.4, 1.9 }, if art.Figure then nil else { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } })
+		local f, layer = face(holder, { 0.5, 0.5, 1, 1 }, art.Face, hw, hh, if art.Sign then nil else { SHOW_X, 0.4, 1.9 }, if art.Figure or art.Sign then nil else { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } }, nil, if art.Sign then TILE else nil, art.Sign)
 		if art.Figure then
-			local one = key == "ServerSkyEvent" -- it stands behind one emblem, the others round three medals
-			Figures.Mount(layer, art.Figure, { W = hw, H = hh, X = SHOW_X, Y = if one then 0.37 else 0.5, Size = if one then 0.62 else 0.5, Words = { "Left", 0.45 }, Tone = art.Face[2] })
+			Figures.Mount(layer, art.Figure, { W = hw, H = hh, X = SHOW_X, Y = 0.5, Size = 0.5, Left = 0.45, Tone = art.Face[2] })
 		end
 		f.Name = "Page_" .. key
 		f.Visible = i == 1
@@ -587,7 +593,7 @@ function ShopScreen.Build(body, args, api)
 			trio(f, { { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) }, { Wing = wing, Text = wingText }, { Icon = "icon_wingpower", Text = "2x, 1 HOUR" } }, z, art.Face[2])
 		elseif key == "MultiPet" then
 			-- three pets one landing in Thunder Spire can offer together
-			trio(f, { { Pet = "ThunderOwl" }, { Pet = "StormDragon" }, { Pet = "LightningGriffin" } }, z, art.Face[2])
+			trio(f, { { Pet = "ThunderOwl" }, { Pet = "StormDragon", Bare = true }, { Pet = "LightningGriffin", Bare = true } }, z, art.Face[2])
 		elseif key == "VIP" then
 			winged(f, art, { art.Mark, "+1 PEN SPACE" }, z)
 		else
@@ -711,19 +717,17 @@ function ShopScreen.Build(body, args, api)
 	local function promo(parent, key, rect, w, h)
 		local art = ART[key]
 		local def, kind = defOf(key)
-		local f, layer = face(parent, rect, art.Face, w, h, { 0.03 + 0.37 * h / w, 0.5, 2.2 })
+		local f = face(parent, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
 		f.Name = "Promo_" .. key
 		local z = f.ZIndex + 2
 		local k = h / w
-		badge(square(f, "Emblem", 0.035 + 0.37 * k, 0.5, 0.7, k, z), art, false)
+		badge(square(f, "Emblem", 0.035 + 0.37 * k, 0.5, 0.7, k, z), art, false, true)
 		local x0 = 0.07 + 0.74 * k
-		Figures.Mount(layer, art.Figure, { W = w, H = h, X = 0.035 + 0.37 * k, Size = 0.84, Words = { "Right", x0 + 0.05 }, Tone = art.Face[2] })
 		local tw = 0.965 - x0
-		local ww = if ShopConfig.CashPacks[key] then 0.88 * tw else tw -- the words': its coins reach in under a long name
 		local roomy = h >= 120
 		local bh = math.max(0.3, tapPx / h)
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, if roomy then 0.2 else (0.93 - bh) / 2 + 0.02, ww, if roomy then 0.27 else 0.9 - bh - 0.1 }, ZIndex = z, Stroke = 0.14 })
-		local line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { x0 + tw / 2, 0.45, ww, 0.2 }, ZIndex = z, Stroke = 0.1 })
+		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, if roomy then 0.2 else (0.93 - bh) / 2 + 0.02, tw, if roomy then 0.27 else 0.9 - bh - 0.1 }, ZIndex = z, Stroke = 0.14 })
+		local line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { x0 + tw / 2, 0.45, tw, 0.2 }, ZIndex = z, Stroke = 0.1 })
 		line.Visible = roomy
 		local e = { Kind = kind, Def = def, Desc = line, Base = art.Line, Narrow = tw * w < 130 }
 		priceButton(f, e, { x0 + tw / 2, 0.95 - bh / 2, tw, bh }, z)
@@ -800,7 +804,7 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	-- A tall card (TSR-03's pass card): the emblem, the title, the stat pill and, when there is room, the line, over the
-	-- price button. winged = the emblem wears wings (the passes).
+	-- price button. winged = the emblem wears wings (the passes); the others have their sign in rows.
 	local function tallCard(r, key, rect, w, h, bh, winged)
 		local art = ART[key]
 		local def, kind = defOf(key)
@@ -810,13 +814,11 @@ function ShopScreen.Build(body, args, api)
 		local roomy = top * h >= 200 -- px above the button: under this the line goes
 		local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } else { 0.54, 0.22, 0.24 }
 		local eh = S[1] * span
-		local f, layer = face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, if winged then { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } } else nil)
-		if not winged then
-			Figures.Mount(layer, art.Figure, { W = w, H = h, Y = a + eh / 2, Size = 1.1 * eh, Words = { "Down", a + eh }, Tone = art.Face[2] })
-		end
+		local f = if winged then face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
+			else face(r, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
 		f.Name = key
 		local z = f.ZIndex + 2
-		badge(square(f, "Emblem", 0.5, a + eh / 2, eh * 0.9, h / w, z), art, winged)
+		badge(square(f, "Emblem", 0.5, a + eh / 2, eh * 0.9, h / w, z), art, winged, not winged)
 		local y = a + eh
 		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.5, y + S[2] * span / 2, 0.92, S[2] * span * 0.92 }, ZIndex = z + 1, Stroke = 0.14 })
 		y += S[2] * span

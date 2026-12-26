@@ -527,7 +527,7 @@ return 'B ' .. Http:JSONEncode({ foot = foot, bar = g.Bar.AbsolutePosition.Y, ri
 
 
 def hands():
-    """who steers: at once whoever touches it, 1.5 s after the last touch he himself, from where he is"""
+    """who steers: at once whoever touches it, 1.5 s after the last touch (5 s after the pointer's last move) he himself, from where he is"""
     srv("S:SetAttribute('TestWing', '5:0') return 1")  # no price in reach: no gate and no film comes in between
     time.sleep(1.5)
     enter(False)
@@ -542,14 +542,14 @@ def hands():
                ("the key A", "vi:SendKey(true, Enum.KeyCode.A)", "task.wait(0.4)", "vi:SendKey(false, Enum.KeyCode.A)"),
                ("the right arrow", "vi:SendKey(true, Enum.KeyCode.Right)", "task.wait(0.4)", "vi:SendKey(false, Enum.KeyCode.Right)")]
     for name, begin, hold, end in how:
-        until("f.Idle", 4)
-        time.sleep(0.8)
+        until("f.Idle", 7)
+        time.sleep(1.6)
         r = grab(LP + f"""local vi, size = game:GetService('UserInputService'):CreateVirtualInput(), workspace.CurrentCamera.ViewportSize
-local function wait(idle) local t = os.clock() while facts().Idle ~= idle and os.clock() - t < 5 do task.wait() end return math.floor((os.clock() - t) * 100 + 0.5) / 100 end
-local a = facts() {begin} local on = wait(false) local b = facts() {hold} local c = facts() {end} local off = wait(true) task.wait(1.4) local d = facts()
+local function wait(idle) local t = os.clock() while facts().Idle ~= idle and os.clock() - t < 7 do task.wait() end return math.floor((os.clock() - t) * 100 + 0.5) / 100 end
+local a = facts() {begin} local on = wait(false) local b = facts() {hold} local c = facts() {end} local off = wait(true) task.wait(1.7) local d = facts()
 return 'R ' .. Http:JSONEncode({{ from = a.X, on = on, at = b.X, held = c.X, still = c.Idle, off = off, back = math.abs(d.X - d.WantX) }})""")
-        r["off"] += 0.4 * (name == "the pointer")  # a pointer that rests has let go: its 1.5 s run from its last move
-        check(f"{name} takes over at once, and 1.5 s after it he flies by himself again", r and r["on"] < 0.35 and abs(r["held"] - r["from"]) > 2 and not r["still"] and 1.2 < r["off"] < 2 and r["back"] < 9, json.dumps(r))
+        rest = 4.6 if name == "the pointer" else 1.5  # a pointer that lies still is obeyed for 5 s from its last move, 0.4 s before
+        check(f"{name} takes over at once, and {rest} s after it he flies by himself again", r and r["on"] < 0.35 and abs(r["held"] - r["from"]) > 2 and not r["still"] and abs(r["off"] - rest) < 0.5 and r["back"] < 9, json.dumps(r))
     rows = rec(False)["Rows"]
     jump = max(abs(b["X"] - a["X"]) / max(b["At"] - a["At"], 0.05) for a, b in zip(rows, rows[1:]) if b["Phase"] == a["Phase"] == "fly")
     check("he never jumps when it changes hands", jump < 150, f"at most {jump:.0f} studs a second to the side")

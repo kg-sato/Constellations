@@ -4,15 +4,47 @@
    "name": "WorkshopMaxed",
    "centre": [
     0.0,
-    7.7069,
-    -0.266
+    6.0972,
+    -0.2653
    ],
    "size": [
-    15.7667,
-    16.5138,
-    6.2079
+    18.9566,
+    13.5326,
+    6.2295
    ],
-   "tris": 12131,
+   "tris": 13620,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedHead",
+   "centre": [
+    0.0,
+    14.6542,
+    -0.7127
+   ],
+   "size": [
+    7.8663,
+    8.2134,
+    5.6976
+   ],
+   "tris": 4772,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedLids",
+   "centre": [
+    0.0,
+    13.6577,
+    -2.5056
+   ],
+   "size": [
+    3.5133,
+    1.8766,
+    1.2909
+   ],
+   "tris": 810,
    "kind": "paint",
    "shadow": true
   },
@@ -37,18 +69,50 @@
    ]
   },
   {
+   "name": "WorkshopMaxedWingR",
+   "centre": [
+    7.2155,
+    12.7746,
+    0.25
+   ],
+   "size": [
+    8.5705,
+    10.6077,
+    2.4288
+   ],
+   "tris": 1675,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedWingL",
+   "centre": [
+    -7.2155,
+    12.7746,
+    0.25
+   ],
+   "size": [
+    8.5705,
+    10.6077,
+    2.4288
+   ],
+   "tris": 1679,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
    "name": "WorkshopMaxedSwirl",
    "centre": [
     0.0,
     6.3,
-    0.0
+    0.625
    ],
    "size": [
     7.7,
     7.7,
-    0.44
+    1.35
    ],
-   "tris": 480,
+   "tris": 864,
    "kind": "paint",
    "picture": "WorkshopSwirl"
   }
@@ -58,14 +122,20 @@
    6.3,
    3.8
   ],
-  "Outer": 5.05,
+  "Outer": 5.6,
+  "Crown": 14.973,
+  "Neck": [
+   0.0,
+   11.28,
+   -0.42
+  ],
   "Hinge": [
-   3.681,
-   8.974
+   3.948,
+   9.168
   ],
   "LowHinge": [
-   4.351,
-   4.97
+   4.714,
+   5.037
   ]
  }
 }

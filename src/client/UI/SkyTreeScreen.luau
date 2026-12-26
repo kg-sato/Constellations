@@ -17,9 +17,12 @@
 --   and right of the curve; every fifth level and the last are milestones, bigger. A light runs along the stretch that is owned.
 --   The heart shows every level owned of every level there is.
 -- v11 (owner, 2026-12-24, on the pair of wings that hung behind it: "it doesnt really match whats happening, maybe change it so
---   something else is in the background instead"): the Sky Tree itself (art tools/art/tree_wood.py): the heart sits on its trunk, which
---   stands in a bank of clouds, and beams of wood lie exactly under the five rows. Every level that is bought grows a heap of leaves
---   in its upgrade's colour there; bare wood and twigs show what is still to come. The leaves breathe, a few sail down.
+--   something else is in the background instead"): the Sky Tree itself stands behind the levels.
+-- v12 (owner, 2026-12-26: "The actual tree for the skill tree doesnt take enough of the UI's width and isnt good enough"): one grand
+--   tree from edge to edge, in two shapes, for a wide window and for a high one. Its art (tools/art/tree_wood.py, SkyTreeArt) is carved
+--   along the layout's curves: a trunk of limbs that twist round the heart, roots that hold islands of cloud, a bough an upgrade. Heaps
+--   of leaves in its colour stand round every level: small from the start, full once it is bought. Wind goes through them, tufts sail
+--   down and fireflies dance round them.
 -- v9 (owner, 2026-12-22: "the icons / look for the skill tree still isnt the best and needs some work" and "Make buying in the
 -- skill tree much easier, something like double clicking should make it work").
 --   The look (art tools/art/tree_nodes.py): every upgrade has a colour, a picture and a shape of its own. A small level is its
@@ -60,14 +63,14 @@
 --   there, its words still readable). Zoomed out further the small words (prices, level numbers, plates, chips) go and
 --   each upgrade's name stands big beside its bough; on touch, where the nodes are under a 44 px tap, a tap zooms in
 --   toward its spot. On a PC the node under the mouse lifts, a small card beside it shows its name, level, cost and
---   change, and the path from the heart lights up (its bough gold, its medallion in its own light). Room for more: every ShopConfig ladder
---   is a branch (ROWS is only the words), a further bough in the layout.
+--   change, and the path from the heart lights up (gold lights along its bough, its medallion in its own light). Room for more: every
+--   ShopConfig ladder is a branch (ROWS is only the words); a new one needs a bough in SkyTreeLayout.
 -- Studio QA seams (tools/sky_tree_shots.py), LocalPlayer attributes: QASkyTreeBuy = a ladder key presses BUY on its next
 -- level; QASkyTreeFocus = "<Key>:<level>" selects that node and glides the view to it ("all": the whole tree, as the fit
 -- button); v4: QASkyTreeHover = "<Key>:<level>" lifts that node as the mouse does; QASkyTreeTap = "x,y" (viewport px) is
 -- a finger's tap on the bare tree; QASkyTreeBench = any text runs about 300 frames of pan and zoom (the Tree's Bench
--- attribute gets the frame rate); QASkyTreeTest (read when the window opens) = "big" draws a made-up tree of 100 levels in
--- place of the real one, "<levels>" the real one with that many levels bought; QACineFresh = true makes the film play, and whole.
+-- attribute gets the frame rate); QASkyTreeTest (read when the window opens) = "<levels>" shows the tree with that many levels
+-- bought; QACineFresh = true makes the film play, and whole.
 -- Read only: the Tree's attributes Layout (sizes, faults),
 -- View (pan, zoom) and Anchor (v4: how far the point under the cursor moved through the last wheel zoom); each node's attribute
 -- State.
@@ -86,6 +89,7 @@ local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Layout = require(script.Parent:WaitForChild("SkyTreeLayout"))
+local Art = require(script.Parent:WaitForChild("SkyTreeArt"))
 local Wings = require(script.Parent:WaitForChild("SkyTreeWings")) -- the film's
 
 local SkyTreeScreen = {}
@@ -117,7 +121,7 @@ local GROUP_ORDER = { "Pens", "Wings", "Pets" } -- the order the opening wakes t
 -- the upgrades' words. The branches come from the data (branchesOf): every ShopConfig ladder is one, in this table's
 -- order first. Art = its colour, Token = the shape of its small levels (none: a small tile with its picture). A ladder the table
 -- does not list still gets a branch (its word from its Name, its group and words from its own Group and Does, else PETS, its
--- colour from the group). SkyTreeLayout gives every branch its bough.
+-- colour from the group), but its bough has to be put into SkyTreeLayout.
 local ROWS = {
 	{ Key = "Space", Label = "SPACE", Group = "Pens", Art = "teal", Does = "One more space in your pen" },
 	{ Key = "Income", Label = "INCOME", Group = "Pens", Art = "green", Token = "bill", Does = "Multiplies everything your pen earns" },
@@ -147,8 +151,6 @@ local function branchesOf(ladders, rows)
 	return out
 end
 local TWIGS = branchesOf(ShopConfig.Ladders, ROWS)
--- Studio test only: the made-up ladders of a test tree (testBranches), never saved or sold
-local TEST_LADDERS = {}
 
 -- the TSR kit (ScreenKit / UITheme, commit 410a47e): tags, text inks, tiles and buttons as on the Pets screen
 local tag = Kit.tsrPill
@@ -192,9 +194,9 @@ local function levels()
 	return if p and type(p.Levels) == "table" then p.Levels else {}
 end
 
--- the level owned (ShopConfig.LadderValue's count, for any ladder of the tree: v4's test trees have made-up ones)
+-- the level owned (ShopConfig.LadderValue's count)
 local function levelOf(key, lv)
-	local l = ShopConfig.LadderByKey[key] or TEST_LADDERS[key]
+	local l = ShopConfig.LadderByKey[key]
 	local n = if type(lv) == "table" then tonumber(lv[key]) or 0 else 0
 	return math.clamp(math.floor(n), 0, if l then #l.Costs else 0)
 end
@@ -239,10 +241,9 @@ local function unband(y, lo, hi, d)
 end
 
 ------------------------------------------------------------------------------------------------------- the layout
--- v6: the boughs (UI/SkyTreeLayout.luau: in units, y down, the heart at (0, 0)); worked out once
+-- v6: the boughs (UI/SkyTreeLayout.luau: in units, y down, the heart at (0, 0)); worked out once, here: it would hold up a window's opening
 local U = Layout.U
-local LAYOUT = Layout.Layout(TWIGS)
-SkyTreeScreen.Layout, SkyTreeScreen.LayoutTree = LAYOUT, Layout.Layout -- Studio QA reads them
+local LAID = { wide = Layout.Layout(TWIGS, "wide"), tall = Layout.Layout(TWIGS, "tall") }
 local function allLevels(branches)
 	local n = 0
 	for _, t in branches do
@@ -250,28 +251,6 @@ local function allLevels(branches)
 	end
 	return n
 end
-
-function SkyTreeScreen.BranchesOf(ladders) -- Studio QA: a tree of these ladders, as the screen would draw it
-	return branchesOf(ladders, ROWS)
-end
-
--- Studio test only (QASkyTreeTest = "big", tools/sky_tree_shots.py): a made-up tree of 100 levels on eight branches,
--- about twice the real one. Its ladders are data only, like a new ShopConfig ladder with no row in ROWS (group and
--- words on the ladder): they go through the same branchesOf and layout and are never saved or sold.
-local function testBranches()
-	local list = {}
-	for i, s in { { "Pens", 15 }, { "Pens", 10 }, { "Pens", 5 }, { "Wings", 20 }, { "Wings", 15 }, { "Pets", 15 }, { "Pets", 12 }, { "Pets", 8 } } do
-		local l = { Key = "Test" .. i, Name = "Branch " .. i, Icon = "icon_star", Group = s[1], Does = "A made-up branch (layout test)", Costs = {}, Values = { 1 } }
-		for n = 1, s[2] do
-			l.Costs[n] = math.floor(150 * 2.4 ^ n)
-			l.Values[n + 1] = n + 1
-		end
-		TEST_LADDERS[l.Key] = l
-		table.insert(list, l)
-	end
-	return branchesOf(list, {})
-end
-SkyTreeScreen.TestBranches = testBranches -- Studio QA reads it
 
 -- how many ladders still have a level to buy, and how many of those the player can buy now (the hut's sign)
 function SkyTreeScreen.Ready(lv, cash)
@@ -334,44 +313,10 @@ local function cell(parent, name, sheet, rect, z)
 	return img
 end
 
--- The Sky Tree itself, behind the levels (tools/art/tree_wood.py, whose cells these are): a trunk that the heart sits on, beams of
--- wood along every bough, a twig at every small level, and for every level bought a heap of leaves in its upgrade's colour. The bark
--- is painted pale: WOOD tints it, GOLD the path of a hover
-local WOOD, GOLD = rgb(214, 148, 104), rgb(255, 206, 84)
-local TRUNK = { Rect = { 0, 0, 1024, 845 }, At = Vector2.new(0, -0.8), W = 16, H = 13.2 } -- of tree_trunk; its middle and size in units
-local PETAL = { 0, 888, 128, 128 } -- of tree_trunk: a loose tuft of leaves, pale
+-- The Sky Tree itself, behind the levels (tools/art/tree_wood.py; SkyTreeArt has where its pieces lie)
 local LEAVES = { green = 0, teal = 204, blue = 408, violet = 612, pink = 816 } -- the rows of tree_leaves
-local LONG = 2.35 -- a beam is painted this many times as long as thick (a cell of 340 x 170 px, the wood in it 118 px thick)
+local ISLES = { { 0, 4.6, 1 }, { -8.6, 2.9, 1.05 }, { 8.8, 3, 1.1 } } -- the islands of cloud its roots hold: { x, y, how big }
 local AWAY = rgb(204, 224, 255) -- the tint of what is far off
-local function layBeam(l, a, b, thick, at, sz)
-	l.Size, l.Position = sz((b - a).Magnitude * 340 / 118 / LONG, thick * 170 / 118), at((a + b) / 2)
-end
-local function beam(parent, name, a, b, thick, shape, at, sz, z)
-	local l, d = cell(parent, name, "tree_bark", nil, z), b - a
-	local up, left = math.deg(math.atan2(-d.Y, math.abs(d.X))), d.X < 0
-	aim(l, { shape % 3 * 340, math.clamp(math.round(up / 18), 0, 5) * 170, 340, 170 }, left) -- (painted at six headings: its light falls from above on every one)
-	l.Rotation, l.ImageColor3 = if left then up else -up, WOOD
-	layBeam(l, a, b, thick, at, sz)
-	return l
-end
--- the beams of a bough, thinner and thinner, each with its end under the one before: { L, A, B (from, to), T (thick), I, J (the
--- points of the curve it reaches from and to), Z }
-local function makeBough(parent, name, lay, at, sz, z)
-	local P, n, out, i = lay.P, #lay.P, {}, 7
-	local root = U.Thick + 0.03 * n * U.DS
-	while true do
-		local thick = root + (U.Thin - root) * ((i - 1) / (n - 1)) ^ 0.8
-		local after = i + math.max(1, math.round((LONG - 0.34) * thick / U.DS))
-		local j = if after > n - 6 then n else math.min(i + math.round(LONG * thick / U.DS), n)
-		local b = { A = P[i], B = P[j], T = thick, I = i, J = j, Z = z - #out }
-		b.L = beam(parent, name .. "Beam" .. i, b.A, b.B, thick, #out * 2 + #name, at, sz, b.Z)
-		table.insert(out, b)
-		if j == n then
-			return out
-		end
-		i = after
-	end
-end
 
 -- the bank of block clouds, n rounds of it side by side. Tiled, a picture wraps from top to bottom too: its solid foot showed as a
 -- dark line along its empty upper edge (the phone, 2026-12-23), so that edge is faded out
@@ -519,7 +464,7 @@ local function play(o, ended)
 	local st, running = Kit.State(), nil
 	o.Colors = { Pens = GROUPS.Pens.Color, Wings = GROUPS.Wings.Color, Pets = GROUPS.Pets.Color }
 	o.Mark = heartAt -- before the window's first opening: measured on it at 16:9 and on a phone (ScreenManager's rule for a small one)
-		or (if UserInputService.TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 600 then Vector2.new(0.5, 0.805) else Vector2.new(0.346, 0.8))
+		or (if UserInputService.TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 600 then Vector2.new(0.5, 0.74) else Vector2.new(0.346, 0.742))
 	o.Done = function(why)
 		if not running then -- it failed as it started
 			return
@@ -544,21 +489,13 @@ function SkyTreeScreen.Build(body, args, api)
 	local lp = Players.LocalPlayer
 	args = if type(args) == "table" then args else {}
 	task.spawn(fetch)
-	-- v4: the tree drawn (TW, its branches; LAY, their layout) and the levels it shows. Studio QA (QASkyTreeTest, read as the
-	-- window opens): "big" draws testBranches' made-up tree of 100 levels instead, a number the real one with that many levels
-	-- bought, the cheapest first. Neither buys anything
-	local TW, LAY, testLv = TWIGS, LAYOUT, nil
-	local test = RunService:IsStudio() and lp:GetAttribute("QASkyTreeTest")
-	if test == "big" then
-		TW = testBranches()
-		LAY = Layout.Layout(TW)
+	-- the tree's branches, and the levels it shows: Studio QA (QASkyTreeTest, read as the window opens) shows it with that many levels
+	-- bought, the cheapest first. It buys nothing
+	local TW, testLv = TWIGS, nil
+	local test = RunService:IsStudio() and tonumber(lp:GetAttribute("QASkyTreeTest"))
+	if test then
 		testLv = {}
-		for i, t in TW do
-			testLv[t.Key] = math.min(({ 7, 10, 2, 12, 0, 15, 4, 1 })[i] or 0, #t.Ladder.Costs)
-		end
-	elseif tonumber(test) then
-		testLv = {}
-		for _ = 1, tonumber(test) do
+		for _ = 1, test do
 			local key, least = nil, math.huge
 			for _, t in TW do
 				local cost = t.Ladder.Costs[(testLv[t.Key] or 0) + 1]
@@ -616,6 +553,8 @@ function SkyTreeScreen.Build(body, args, api)
 	tree.Parent = body
 	local canvas = UITheme.frame(tree, { Name = "Canvas", Transparency = 1, ZIndex = tree.ZIndex + 1 })
 	local zt = canvas.ZIndex
+	local shape = Layout.Shape(Vw / Vh)
+	local LAY = LAID[shape]
 	local Bx = LAY.Box
 	local CW, CH = Bx[3] - Bx[1], Bx[4] - Bx[2]
 	local mid = Vector2.new((Bx[1] + Bx[3]) / 2, (Bx[2] + Bx[4]) / 2)
@@ -625,7 +564,7 @@ function SkyTreeScreen.Build(body, args, api)
 	local function sz(w, h)
 		return UDim2.fromScale(w / CW, (h or w) / CH)
 	end
-	-- px a unit at zoom 1: about 18 units down the panel. On touch every tap is 44 px at least; v3b packs the tree as
+	-- px a unit at zoom 1: the whole tree fills the window. On touch every tap is 44 px at least; v3b packs the tree as
 	-- tight as that allows, so a phone sees more of it: the smallest unit from 36 px at which no two taps overlap by more
 	-- than 4 px both ways (the UI probe's tap-conflict rule)
 	local TAP = 44.5 -- a whole 44 px after the canvas's scale chain rounds it
@@ -648,7 +587,7 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		return true
 	end
-	local u = math.clamp(Vh / 18, 30, 64)
+	local u = math.max(math.min(Vw / CW, Vh / CH), 25) -- (under 25 px its words are too small)
 	if d.Touch then
 		local tight = 44
 		for px = 36, 43 do
@@ -657,11 +596,11 @@ function SkyTreeScreen.Build(body, args, api)
 				break
 			end
 		end
-		u = math.max(tight, Vh / 18)
+		u = math.max(tight, u)
 	end
 	local hitU = if d.Touch then TAP / u else 0
 	local view = { X = Vw / 2, Y = Vh / 2, Z = 1 } -- the canvas's centre in the viewport (px) and the zoom
-	local Z_MAX = 1.6
+	local Z_MAX = math.max(1.6, 70 / u)
 	-- v4: all the way out the whole tree fits, on any screen; a tree smaller than the view is never blown up past 1
 	local function zFit()
 		return math.max(0.05, math.min(1, Vw / (CW * u), Vh / (CH * u)))
@@ -788,9 +727,9 @@ function SkyTreeScreen.Build(body, args, api)
 		for _, nodes in LAY.Nodes do
 			nodeCount += #nodes
 		end
-		tree:SetAttribute("Layout", string.format("view %dx%d px, unit %d px, tree %dx%d units (%dx%d px), zoom %.2f-%.2f, nodes %d, boughs x%.2f, faults %d %s",
+		tree:SetAttribute("Layout", string.format("view %dx%d px, unit %d px, tree %dx%d units (%dx%d px), zoom %.2f-%.2f, nodes %d, shape %s, faults %d %s",
 			math.floor(Vw), math.floor(Vh), math.floor(u), math.floor(CW), math.floor(CH), math.floor(CW * u), math.floor(CH * u), zFit(), Z_MAX,
-			nodeCount, LAY.K, #LAY.Faults, table.concat(LAY.Faults, ",", 1, math.min(#LAY.Faults, 4))))
+			nodeCount, shape, #LAY.Faults, table.concat(LAY.Faults, ",", 1, math.min(#LAY.Faults, 4))))
 	end
 
 	-- soft light may fade past the panel and the screen edge (the UI probe's Bleed rule): nothing read or tapped is there
@@ -894,15 +833,28 @@ function SkyTreeScreen.Build(body, args, api)
 			gui.Position = base + UDim2.fromScale(math.sin(k * 47) * a, math.cos(k * 39) * a * 0.7)
 		end)
 	end
-	-- the Sky Tree: its trunk, with the boughs' beams and leaves (makeTwigs, makeLeaves) round it, stands in a bank of near clouds that
-	-- drifts along its foot. It is all part of the canvas, so it stays under the levels at any zoom
+	-- the Sky Tree: its trunk on its islands, with the boughs and their leaves round it, stands in a bank of near clouds that drifts
+	-- along its foot. It is all part of the canvas, so it stays under the levels at any zoom
 	local wood = bleed(UITheme.frame(canvas, { Name = "Wood", Transparency = 1, ZIndex = Z.Wood }))
-	local trunk = bleed(cell(wood, "Trunk", "tree_trunk", TRUNK.Rect, 10 ^ 6))
-	trunk.ImageColor3, trunk.Size, trunk.Position = WOOD, sz(TRUNK.W, TRUNK.H), at(TRUNK.At)
+	-- a piece of the tree at its place, k times as big about the point p
+	local function setPiece(l, box, p, k)
+		l.Size, l.Position = sz((box[3] - box[1]) * k, (box[4] - box[2]) * k), at(p + (Vector2.new(box[1] + box[3], box[2] + box[4]) / 2 - p) * k)
+	end
+	local function piece(name, art, z)
+		local l = bleed(cell(wood, name, art.Sheet, art.Rect, z))
+		setPiece(l, art.Box, HEART, 1)
+		return l
+	end
+	for i, s in ISLES do
+		local l, b = piece("Isle" .. i, Art.isle, i), Art.isle.Box
+		aim(l, Art.isle.Rect, s[1] > 0)
+		l.Size, l.Position = sz((b[3] - b[1]) * s[3], (b[4] - b[2]) * s[3]), at(Vector2.new(s[1], s[2] + (b[2] + b[4]) / 2 * s[3]))
+	end
+	local trunk = piece("Trunk", Art.trunk, 10 ^ 6)
 	do
-		local HIGH = 6 -- the clouds' height (units); their picture is four times as wide, and wraps
+		local HIGH, LOW = 4.4, 1 -- the clouds' height, how far their middle lies under the tree's foot (units); their picture is four times as wide, and wraps
 		local round = HIGH * 1024 / 256
-		local n, y = math.ceil((CW + fullW / (zFit() * u)) / round) + 1, Bx[4] - 0.2
+		local n, y = math.ceil((CW + fullW / (zFit() * u)) / round) + 1, Bx[4] + LOW
 		local clouds = bleed(cell(canvas, "Clouds", "ui_cloud_bank", nil, Z.Bank))
 		tileBank(clouds, n)
 		clouds.Size, clouds.Position = sz(n * round, HIGH), at(Vector2.new(round / 2, y))
@@ -986,19 +938,17 @@ function SkyTreeScreen.Build(body, args, api)
 		return { Holder = holder, Chip = chip, ChipText = chipText }
 	end
 
-	-- the leaves of a level that is bought: the further out the bigger, behind the bough's wood, a milestone's in front of it and
-	-- straight behind its tile; none reach over the window's top. They breathe, each at its own pace
-	local function makeLeaves(w, lvl)
-		local nd = w.L[lvl]
-		local wide = (3.4 + 1.85 * nd.I / #w.Path.P + (if nd.Big then 0.5 else 0)) * (if nd.Big then 0.92 else 1)
-		local p = if nd.Big then nd.P else nd.P + nd.Out * 0.45
-		local l = bleed(cell(wood, w.Def.Key .. "Leaves" .. lvl, "tree_leaves", nil, w.Z + 100 - lvl + (if nd.Big then 2 * 10 ^ 6 else 0)))
-		aim(l, { (lvl * 2 + #w.Def.Key) % 3 * 340, LEAVES[w.Def.Art], 340, 204 }, lvl % 2 == 1)
-		l.Size, l.Rotation = sz(wide, wide * 0.6), lvl * 37 % 13 - 6
-		l.Position = at(Vector2.new(p.X, math.max(p.Y - 0.05 * wide, Bx[2] + 0.3 * wide - 0.1)))
-		UITheme.pop(l, 0.3, 0.45)
-		Kit.loop(l, 2.4 + 0.2 * (lvl * 7 % 9), { Size = sz(wide * 1.035, wide * 0.6 * 1.035) })
-		return l
+	-- an upgrade's heaps of leaves (Layout.Crown), the deep ones a little darker
+	local heaps = {} -- every upgrade's
+	local function makeCrown(w)
+		w.Crown = Layout.Crown(LAY, w.Def.Key)
+		for i, h in w.Crown do
+			local l = bleed(cell(wood, w.Def.Key .. "Leaves" .. i, "tree_leaves", nil, (if h.Z == 3 then 2 * 10 ^ 6 else h.Z * 1000) - h.At))
+			aim(l, { h.Shape * 340, LEAVES[w.Def.Art], 340, 204 }, h.Flip)
+			l.Position, l.Rotation, l.ImageColor3 = at(Vector2.new(h.X, h.Y)), h.Turn, if h.Z == 1 then rgb(226, 222, 242) else C.White
+			h.L = l
+			table.insert(heaps, h)
+		end
 	end
 
 	local boughs = UITheme.frame(canvas, { Name = "Boughs", Transparency = 1, ZIndex = Z.Bough })
@@ -1011,10 +961,11 @@ function SkyTreeScreen.Build(body, args, api)
 		local lay, tile = LAY.Nodes[key], LAY.Tiles[key]
 		local bough = LAY.Boughs[key]
 		-- Show = the levels the tree shows as bought, Fly = the buys whose light is still on its way to the heart, On = how far the
-		-- bough is lit, Gold = as far lies the path of a hover, Grown = how far it has grown yet (the opening; nil = all of it)
-		local w = { Def = t, Ladder = l, Tone = tone, Max = #l.Costs, L = lay, Nodes = {}, Hits = {}, Twigs = {}, Leaves = {}, Show = 0, Fly = 0, On = 0, Path = bough, Z = order * 100 }
+		-- bough is lit, Grown = how far along it the opening has come (nil = all of it)
+		local w = { Def = t, Ladder = l, Tone = tone, Max = #l.Costs, L = lay, Nodes = {}, Hits = {}, Show = 0, Fly = 0, On = 0, Path = bough }
 		twig[key] = w
-		w.Bough = makeBough(wood, key, bough, at, sz, (w.Max * 100 + order) * 50) -- (a side's boughs share their trunk: the longer one lies over the other)
+		w.Bough = piece(key .. "Bough", Art[shape][key], 10 ^ 5 + order)
+		makeCrown(w)
 		w.Spark = bleed(cell(boughs, "Spark" .. key, "tree_parts", PARTS.light, 10 ^ 7)) -- the light that runs along the owned stretch
 		w.Spark.Size, w.Spark.ImageColor3, w.Spark.Visible = sz(2.2, 0.8), tone.Pair[1]:Lerp(C.White, 0.35), false
 		w.Head = makeHead(w)
@@ -1022,10 +973,6 @@ function SkyTreeScreen.Build(body, args, api)
 		w.Plate = tag(canvas, { Name = "Plate" .. key, Color = tone.Pair[2], Text = t.Label, Size = sz(pb.W, pb.H), Position = at(Vector2.new(pb.X, pb.Y)), ZIndex = Z.Plate })
 		for lvl, nd in lay do
 			w.Nodes[lvl] = makeNode(w, lvl, nd)
-			if not nd.Big then
-				local from = bough.P[math.max(nd.I - 5, 1)]
-				w.Twigs[lvl] = beam(wood, key .. "Twig" .. lvl, from, from + (nd.Out + nd.Dir * 0.55).Unit * 1.75, 0.34, lvl * 2, at, sz, 1)
-			end
 		end
 		-- the next level stands in its colour's light
 		w.Halo = bleed(UITheme.frame(canvas, { Name = "Halo" .. key, Transparency = 1, ZIndex = Z.Halo, Visible = false }))
@@ -1340,24 +1287,27 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 	end
 
-	-- an upgrade's piece of the tree: leaves at the levels that are bought, a bare twig at the others
-	local function paintBough(w)
+	-- an upgrade's leaves: a heap is small until its level is bought, then it springs to its full size
+	local function paintCrown(w)
 		local grown = w.Grown or math.huge
-		for _, b in w.Bough do
-			local k = math.clamp((grown - b.I) / (b.J - b.I), 0, 1)
-			if b.K ~= k then -- it grows out from under the one before it
-				b.K = k
-				b.L.Visible = k > 0
-				layBeam(b.L, b.A, b.A:Lerp(b.B, k), b.T, at, sz)
+		for _, h in w.Crown do
+			local seen, full = h.I <= grown, w.Show >= h.At
+			if h.L.Visible ~= seen then
+				h.L.Visible = seen
+				if seen then
+					UITheme.pop(h.L, 0.3, 0.45)
+				end
 			end
-			local gold = w.Gold ~= nil and (b.I + b.J) / 2 <= w.Gold
-			b.L.ImageColor3, b.L.ZIndex = if gold then GOLD else WOOD, b.Z + (if gold then 10 ^ 5 else 0)
-		end
-		for lvl = 1, if introDone then w.Show else math.min(w.Show, w.Reveal or 0) do
-			w.Leaves[lvl] = w.Leaves[lvl] or makeLeaves(w, lvl)
-		end
-		for lvl, tw in w.Twigs do
-			tw.Visible = w.L[lvl].I <= grown and not w.Leaves[lvl]
+			if h.Full ~= full then
+				local wide = h.W * (if full then 1 else h.Small)
+				local size = sz(wide, wide * 0.6)
+				if h.Full == nil or calm() then
+					h.L.Size = size
+				else
+					TweenService:Create(h.L, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size }):Play()
+				end
+				h.Full = full
+			end
 		end
 	end
 
@@ -1370,7 +1320,7 @@ function SkyTreeScreen.Build(body, args, api)
 		w.Show = show
 		w.Head.ChipText.Text = if show >= w.Max then "MAX" else show .. "/" .. w.Max
 		w.On = if show > 0 then w.L[show].I else 0
-		paintBough(w)
+		paintCrown(w)
 		-- the next level and its price; a maxed upgrade has MAX at its last one
 		local cost = w.Ladder.Costs[show + 1]
 		local full = key == "Space" and penFull(lv)
@@ -1641,12 +1591,11 @@ function SkyTreeScreen.Build(body, args, api)
 			end)
 		end
 
-		-- one buy: in one frame the level fills and blooms, its leaves spring out of the bough, the next one takes over its price, and a
+		-- one buy: in one frame the level fills and blooms, its leaves spring to their full size, the next one takes over its price, and a
 		-- light runs down into the heart, which beats. Nothing waits for that, so the next click buys at once
 		local function playBuy(key, level)
 			local w = twig[key]
 			local nd = w.L[level]
-			once("Purchase", 0.3)
 			if calm() then
 				refresh()
 				flash(nd.P, nd.S * 2.6, C.White)
@@ -1730,7 +1679,7 @@ function SkyTreeScreen.Build(body, args, api)
 		-- lvl: the level that was clicked, nil = the medallion
 		local function buyNext(key, lvl)
 			local w, press = twig[key], asked[key]
-			if testLv then -- (a test tree's ladders or levels are made up)
+			if testLv then -- (its levels are made up)
 				return
 			end
 			if press then -- one at a time: this one goes out once the last one is answered and paid
@@ -1910,7 +1859,7 @@ function SkyTreeScreen.Build(body, args, api)
 	Kit.watch(bag, { "Levels" }, { "Stardust", "MaxPedestals" }, refresh)
 
 	------------------------------------------------------------------------------------------------ what the zoom shows
-	-- v4: zoomed out the small words go (prices, values, plates, level counts and the heart's count: under about 27
+	-- v4: zoomed out the small words go (prices, values, plates, level counts and the heart's count: under 25
 	-- px a unit they are too small to read) and each upgrade's name stands big beside its bough, so the tree still reads
 	local function inside(p) -- a screen point over the tree's viewport
 		local a, s = tree.AbsolutePosition, tree.AbsoluteSize
@@ -1986,7 +1935,7 @@ function SkyTreeScreen.Build(body, args, api)
 
 	------------------------------------------------------------------------------------------------ hover (a mouse)
 	-- v4: the node under the mouse lifts off a soft shadow, a small card beside it shows its name and level, its price
-	-- (or OWNED) and its value now > after, and the path from the heart to it lights up gold: its bough and its
+	-- (or OWNED) and its value now > after, and the path from the heart to it lights up: gold lights along its bough, and its
 	-- medallion. A click still puts it on the 3D card; touch has no hover (a tap selects).
 	local shadow = bleed(UITheme.glow(canvas, at(HEART), sz(1), rgb(8, 22, 96), 0.8, Z.Plate))
 	if shadow then
@@ -2067,6 +2016,24 @@ function SkyTreeScreen.Build(body, args, api)
 		tipValue.Text = valueText(w.Def.Key, w.Ladder.Values[lvl]) .. "  >  " .. valueText(w.Def.Key, w.Ladder.Values[lvl + 1])
 		placeTip()
 	end
+	local trail = {} -- the gold lights of that path
+	local function lightPath(w, last) -- as far as the point `last` of w's bough; w nil: none
+		local n = if w then math.floor((last - 20) / 6) else 0 -- (the first two units lie under the heart)
+		for i = 1, math.max(n, #trail) do
+			local l = trail[i]
+			if not l then
+				l = bleed(cell(boughs, "Path", "tree_parts", PARTS.light, 1))
+				l.ImageColor3 = rgb(255, 228, 110)
+				trail[i] = l
+			end
+			l.Visible = i <= n
+			if i <= n then
+				local j = 20 + 6 * i
+				local d = w.Path.D[j]
+				l.Size, l.Position, l.Rotation = sz(2.6, 1.7), at(w.Path.P[j]), math.deg(math.atan2(d.Y, d.X))
+			end
+		end
+	end
 	local function setHover(w, lvl)
 		if (hov and hov.W == w and hov.L == lvl) or (hov == nil and w == nil) then
 			return
@@ -2083,9 +2050,8 @@ function SkyTreeScreen.Build(body, args, api)
 		hov = if w and lvl then { W = w, L = lvl, Side = was and was.Side } else nil
 		if was then
 			lift(was, 0.5)
-			was.W.Gold = nil
-			paintBough(was.W)
 		end
+		lightPath(w, hov and w.L[lvl].I)
 		tip.Visible = hov ~= nil
 		for _, g in { shadow or false, headGlow or false } do
 			if g then
@@ -2101,8 +2067,6 @@ function SkyTreeScreen.Build(body, args, api)
 			if headGlow then
 				headGlow.Position, headGlow.ImageColor3 = at(LAY.Tiles[w.Def.Key]), w.Tone.Pair[1]
 			end
-			w.Gold = nd.I
-			paintBough(w)
 			paintTip()
 		end
 	end
@@ -2200,7 +2164,7 @@ function SkyTreeScreen.Build(body, args, api)
 	onView = function()
 		skyLean()
 		local ppu = u * view.Z
-		local want = if detail then ppu >= 26 else ppu >= 28
+		local want = ppu >= (if detail then 23.5 else 24.9)
 		if want ~= detail then
 			setDetail(want)
 		end
@@ -2419,34 +2383,44 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		ringF.Position = UDim2.fromScale(0.5, 0.5 - ring / CH)
 	end
-	local petals = {} -- a few loose tufts sail down from the heaps, each again and again
-	for i = 1, 5 do
-		petals[i] = { L = bleed(cell(wood, "Petal" .. i, "tree_trunk", PETAL, 3 * 10 ^ 6)), T = i / 5 }
-		petals[i].L.Size, petals[i].L.Visible = sz(1), false
+	local breeze = 0
+	local function blow() -- a slow wind goes through the crowns from left to right; every other heap a step
+		breeze = 1 - breeze
+		for i = 1 + breeze, #heaps, 2 do
+			local h = heaps[i]
+			local s = math.sin(clock * 1.3 - h.X * 0.35)
+			h.L.Position, h.L.Rotation = at(Vector2.new(h.X + 0.1 * s, h.Y)), h.Turn + 1.3 * s
+		end
 	end
-	local function sail(dt)
-		for i, p in petals do
+	local lives = {} -- small life round the crowns, each again and again: five loose tufts that sail down from full heaps, seven fireflies
+	for i = 1, 12 do
+		local fly = i > 5
+		local l = bleed(cell(wood, if fly then "Firefly" else "Petal", Art.trunk.Sheet, if fly then Art.firefly else Art.petal, 3 * 10 ^ 6))
+		l.Size, l.Visible = sz(if fly then 0.8 else 1), false
+		lives[i] = { L = l, Fly = fly, T = i * 0.37 % 1 }
+	end
+	local function live(dt)
+		for i, p in lives do
 			p.T += dt / 6
-			if p.T >= 1 then -- the next one lets go, from any level that is bought
-				local n = 0
-				for _, w in twig do
-					n += w.Show
-				end
-				n = if introDone and n > 0 then math.random(n) else 0
-				p.T, p.From = 0, nil
-				for _, w in twig do
-					if n > 0 and n <= w.Show then
-						p.From = w.L[n].P + Vector2.new(math.random() * 3 - 1.5, 1)
-						p.L.ImageColor3 = w.Tone.Pair[1]:Lerp(w.Tone.Pair[2], 0.2)
-					end
-					n -= w.Show
-				end
+			if p.T >= 1 then -- its next round, at another heap
+				local w = twig[TW[math.random(#TW)].Key]
+				local h = w.Crown[math.random(#w.Crown)]
+				p.T = 0
+				p.From = if introDone and (p.Fly or h.Full) then Vector2.new(h.X + math.random() * 3 - 1.5, h.Y) else nil
 				p.L.Visible = p.From ~= nil
+				if not p.Fly then
+					p.L.ImageColor3 = w.Tone.Pair[1]:Lerp(w.Tone.Pair[2], 0.2)
+				end
 			end
 			if p.From then
 				local s = p.T * 8 + i
-				p.L.Position, p.L.Rotation = at(p.From + Vector2.new(0.6 * math.sin(s), 4.5 * p.T)), 14 * math.sin(s + 1)
-				p.L.ImageTransparency = 1 - math.min(1, 5 * p.T, 5 - 5 * p.T)
+				local seen = math.min(1, 5 * p.T, 5 - 5 * p.T)
+				if p.Fly then
+					p.L.Position, p.L.ImageTransparency = at(p.From + Vector2.new(1.3 * math.sin(s * 0.7), 0.7 * math.cos(s) - 0.8 * p.T)), 1 - seen * (0.6 + 0.4 * math.sin(3 * s))
+				else
+					p.L.Position, p.L.Rotation = at(p.From + Vector2.new(0.6 * math.sin(s), 1 + 4.5 * p.T)), 14 * math.sin(s + 1)
+					p.L.ImageTransparency = 1 - seen
+				end
 			end
 		end
 	end
@@ -2462,7 +2436,8 @@ function SkyTreeScreen.Build(body, args, api)
 			clock += owed
 			sparks()
 			rise()
-			sail(owed)
+			blow()
+			live(owed)
 			owed = 0
 		end
 	end))
@@ -2640,7 +2615,7 @@ function SkyTreeScreen.Build(body, args, api)
 	select(if twig[args.Key] then args.Key else cheapest(lvNow(), Kit.Num("Stardust", 0)))
 	-- v5: a screen that shows the whole tree with its words readable (a PC) opens on it; a phone does while the boughs grow,
 	-- then glides in to the next levels
-	local whole = zFit() * u >= 28
+	local whole = zFit() * u >= 24.9
 	if whole or not introDone then
 		fitAll()
 	else
@@ -2655,25 +2630,29 @@ function SkyTreeScreen.Build(body, args, api)
 	end)
 
 	if not introDone then
-		-- Part B: only the heart is there, over the clouds: no trunk, no boughs yet
+		-- Part B: only the heart is there, over the islands and the clouds: no trunk, no boughs yet
 		selRing.Visible = false
 		for _, t in TW do
 			local w = twig[t.Key]
 			w.Head.Holder.Visible = false
 			w.Plate.Visible = false
 			w.Reveal, w.Grown = 0, 0
+			w.Bough.Visible = false
 		end
 		refresh()
-		local TRUNK_LOW = 11 -- units: so far down it is under the clouds
-		trunk.Position = at(TRUNK.At + Vector2.new(0, TRUNK_LOW))
+		local trunkAt, down = trunk.Position, 12.4 / CH -- so far down it is under the window's foot
+		trunk.Position = trunkAt + UDim2.fromScale(0, down)
 		card.Holder.Visible = false
-		local function wake(w) -- a bough grows out of the heart; its medallion and then its levels pop as it reaches them
+		local function wake(w) -- a bough springs out of the trunk; its medallion, then its levels and leaves pop along it
 			task.spawn(function()
 				local P, t0, lvl, headOn = w.Path.P, os.clock(), 0, false
-				local secs = 0.35 + 0.0032 * #P
+				local secs = 0.4 + 0.0025 * #P
+				local box = Art[shape][w.Def.Key].Box
+				w.Bough.Visible = true
 				while alive do
 					local k = math.min((os.clock() - t0) / secs, 1)
-					w.Grown = #P * (1 - (1 - k) ^ 2)
+					setPiece(w.Bough, box, P[1], TweenService:GetValue(math.min(k / 0.5, 1), Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+					w.Grown = #P * ease(math.max(k - 0.2, 0) / 0.8)
 					if not headOn and w.Grown >= w.Path.Head then
 						headOn = true
 						w.Head.Holder.Visible = true
@@ -2695,7 +2674,7 @@ function SkyTreeScreen.Build(body, args, api)
 							UITheme.pop(w.Nodes[i].Holder, 0.2, 0.22)
 						end
 					else
-						paintBough(w)
+						paintCrown(w)
 					end
 					if k >= 1 then
 						break
@@ -2703,7 +2682,7 @@ function SkyTreeScreen.Build(body, args, api)
 					RunService.RenderStepped:Wait()
 				end
 				w.Grown = nil
-				paintBough(w)
+				paintCrown(w)
 			end)
 		end
 		task.spawn(function() -- while the trunk rises the levels' words are made, one level a frame from the heart outwards: made as the levels woke, or all at once as a phone's view glides in, they held frames up
@@ -2727,7 +2706,7 @@ function SkyTreeScreen.Build(body, args, api)
 			UITheme.pop(hubF, 0.3, 0.3)
 			sfx("BodyThud", { Volume = 0.25, Pitch = 1.3 })
 			UITheme.animate(trunk, 0.5, function(k)
-				trunk.Position = at(TRUNK.At + Vector2.new(0, TRUNK_LOW * (1 - ease(k))))
+				trunk.Position = trunkAt + UDim2.fromScale(0, down * (1 - ease(k)))
 			end)
 			task.wait(0.4)
 			-- B2 (about 1.4 s): the boughs of PENS, WINGS and PETS grow one after another

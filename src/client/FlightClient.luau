@@ -195,6 +195,7 @@ local autoPress: string? = nil -- AutoTest presses by itself when the marker com
 -- rarest cloud) and he is put back on the pad. Step Off or the switch ends it; a window that opens makes it wait.
 local Auto: any = {
 	Steer = false, -- the autopilot has the stick on this flight
+	Much = 0, -- how much the wings fly by themselves on this flight, 0 .. 1 (FlightAim.Auto)
 	Home = false, -- back from an automatic flight: onto the pad with him
 	Aims = 0, -- how often he has stepped onto the pad
 	Told = false, -- the ring streak's toast of this visit
@@ -993,38 +994,6 @@ function Auto.Stick(): (number, number)
 	return ix, iy
 end
 
-local function steerInput(steerX: number): (number, number)
-	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
-		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
-	end
-	local ix, iy = 0, 0
-	if not modalOn then
-		ix, iy = Auto.Stick()
-	end
-	if Auto.Steer and math.max(math.abs(ix), math.abs(iy)) > 0.3 then
-		Auto.Steer = false -- he flies the rest himself
-	end
-	if autoActive or Auto.Steer or Films.Flown() then
-		-- AutoTest, Auto-Launch, or a film flying him: aim at the first upcoming ring/pickup we can still reach laterally
-		for j = hitIdx, #items do
-			local it = items[j]
-			local ds = it.S - s
-			if ds > 250 then
-				break
-			end
-			if ds > 3 and not collected[it.Id] then
-				local reach = steerX * (ds / math.max(1, speedNow)) * 0.85 + it.Radius * 0.5
-				if math.abs(it.Ox - ox) <= reach and math.abs(it.Oy - oy) <= reach * 0.8 then
-					return math.clamp((it.Ox - ox) / 6, -1, 1), math.clamp((it.Oy - oy) / 6, -1, 1)
-				end
-			end
-		end
-		return 0, 0
-	end
-	local k = tonumber(State.Settings.SteerSpeed) or 1
-	return math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
-end
-
 -- Day 21 (owner: "the game / flying section ends before the stamina is gone"): the flight stops at HardMaxS (and the
 -- corridor end) whatever the stamina says, so rings past that cap left stamina in the bar. The stamina never promises
 -- more than the studs left to there at MaxSpeed: the bar empties exactly when the flight ends.
@@ -1119,6 +1088,28 @@ end
 local aim = FlightAim.New(items, clouds, collected, reachOf, function(c: any): boolean
 	return (State.Run :: any).MaxSpeed < SpawnPlan.WIND_SPEED and not cloudHit[c.Id] and costly(c) and not attr("QAHit")
 end)
+
+-- the stick this frame (`aim` holds where he is): the hand's with its help, or the wings' own (Flight/FlightAim). flown = a film flies him
+local function steerInput(flown: boolean, dt: number): (number, number)
+	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
+		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
+	end
+	local ix, iy = 0, 0
+	if not modalOn then
+		ix, iy = Auto.Stick()
+	end
+	if Auto.Steer and math.max(math.abs(ix), math.abs(iy)) > 0.3 then
+		Auto.Steer = false -- he flies the rest himself
+	end
+	local k = tonumber(State.Settings.SteerSpeed) or 1
+	ix, iy = math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
+	if gliding then -- it takes nothing: there is nothing to fly for
+		return ix, iy
+	elseif flown or autoActive or Auto.Steer then -- a film, AutoTest, the Auto-Launch pass
+		return FlightAim.Fly(aim, 1)
+	end
+	return FlightAim.Steer(aim, ix, iy, k, State.Settings.AimAssist ~= false, Auto.Much, dt)
+end
 
 local function hitCloud(c: any, r: any, now: number)
 	cloudHit[c.Id] = true
@@ -1329,8 +1320,9 @@ local function stepFlight(dt: number, now: number)
 		steerX = math.min(steerX, pace * 0.4)
 		gateGraceUntil = now + GATE_GRACE -- storm clouds burst harmlessly until he has the stick back for a moment
 	end
-	local ix, iy = steerInput(steerX)
-	Auto.Idle = if ix == 0 and iy == 0 then (Auto.Idle or 0) + sdt else 0
+	aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
+	aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX, steerX * 0.7
+	local ix, iy = steerInput(pace ~= nil, sdt)
 	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back
 	local tumbleU = if now < tumbleUntil then (now - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart) else -1
 	local tumbleK = 1
@@ -1339,20 +1331,6 @@ local function stepFlight(dt: number, now: number)
 		tumbleK = 1 - (1 - TUMBLE_PACE) * math.sin(math.pi * tumbleU)
 	elseif tumbleUntil > 0 then
 		stopTumble()
-	end
-	if tumbleU < 0 and not (pace or autoActive or Auto.Steer or gliding) then
-		local safe = Auto.Idle > 0.6 -- 2026-12-25: nobody steers: the wings keep a safe line by themselves
-		if safe or State.Settings.AimAssist ~= false then
-			local k = if safe then 1 else tonumber(State.Settings.SteerSpeed) or 1
-			aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
-			aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX * k, steerX * 0.7 * k
-			if safe then
-				ix, iy = FlightAim.Safe(aim)
-			else
-				ix, iy = FlightAim.Step(aim, ix / k, iy / k, sdt)
-				ix, iy = ix * k, iy * k
-			end
-		end
 	end
 	local fwd = speedNow * tumbleK
 	if gliding then -- Wing Workshop glide-out: MaxSpeed easing to GLIDE_END of it over GlideSeconds of flight time
@@ -1611,6 +1589,9 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	introRun = type(intro) == "table" and intro.Intro == true
 	local warpTo = if type(intro) == "table" and intro.Warp then tonumber(intro.StartS) else nil -- LuckMath.WarpStart
 	Auto.Steer = State.AutoFly == true and not introRun
+	local tier = tonumber(attr("EquippedWingTier")) or 1
+	Auto.Much = if introRun then 0 else FlightAim.Auto(tier, WorkshopConfig.Total(WorkshopConfig.Levels(attr("Workshop")), tier))
+	aim.Free = 2 -- no hand yet: they have him from the first moment
 	local startS = if introRun then math.max(0, tonumber(intro.StartS) or 0) else 0
 	s, ox, oy, vx, vy = startS, if introRun then 0 else math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
 	speedNow, flightClock, telemetryAcc = if introRun then maxSpeed else 0, if introRun then LAUNCH_BLEND else 0, 0
@@ -1626,7 +1607,6 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	landed = false
 	handedOff = false
 	revealPayload = nil
-	Films.Saved = {}
 	startCF = root.CFrame
 	prevPos = CorridorMath.worldPos(s, ox, oy)
 	bestZoneAtLaunch = tonumber(attr("BestZone")) or 0
@@ -1753,11 +1733,6 @@ end
 
 local function onReveal(finalS: any, zoneId: any, rolled: any, newIds: any, breakthrough: any, rewards: any, offer: any)
 	if type(finalS) == "table" then -- Day 20 (Fly & Save Pets): a rescue offer's result (CONTRACTS 13), whatever the phase
-		if type(finalS.Saved) == "table" and type(finalS.Pets) == "table" then -- the pets he flies home with (Cine/HomecomingFilm)
-			for _, slot in finalS.Saved do
-				table.insert(Films.Saved, finalS.Pets[tonumber(slot)])
-			end
-		end
 		local cs = module("CutsceneClient")
 		if cs and type(cs.RescueResult) == "function" then
 			cs.RescueResult(finalS)
@@ -1799,10 +1774,6 @@ local function onActiveState()
 	end
 	if phase == "Flying" or phase == "Diving" or ((phase == "Landed" or phase == "Revealing") and not handedOff) then
 		abortRun("ServerReturn")
-	elseif phase == "Revealing" and revealPayload then
-		-- the wake-up is over and its wind wipe covers the screen: the flight home plays out from under it
-		Films.Run("HomecomingFilm", { Pets = if #Films.Saved > 0 then Films.Saved else revealPayload.RolledPets, Cash = revealPayload.Rewards.Stardust,
-			Snow = revealPayload.Rewards.Snowflakes, Tour = introRun, Now = revealPayload.HomeNow == true })
 	end
 end
 
@@ -1873,6 +1844,13 @@ function M.SetHold(cf: CFrame)
 	end
 end
 
+-- CutsceneClient, behind the closed clouds after the reveal: the flight home. p = the run's payload, due = os.clock() when he has the stick
+function M.FlyHome(p: any, pets: { any }, due: number)
+	local far, best = math.floor(tonumber(p.FinalS) or 0), tonumber(p.Rewards.PrevBest)
+	Films.Run("HomecomingFilm", { Pets = pets, Cash = p.Rewards.Stardust, Snow = p.Rewards.Snowflakes, Tour = introRun, Due = due,
+		Far = far, Best = best ~= nil and far > 0 and p.FinalS > best })
+end
+
 function M.GetHold(): CFrame
 	return stallCF
 end
@@ -1882,7 +1860,6 @@ function M.Init(c: any)
 	State = c.State
 	sessionStart = os.clock()
 	Films.Init(c)
-	Films.Saved = {}
 	Films.Moments = require(script.Parent:WaitForChild("Cine"):WaitForChild("MomentsFilm")) :: any -- the flight's own moments: rings, storm, low stamina
 	Films.Moments.Init(c)
 	Auto.Warp = require(script.Parent:WaitForChild("Flight"):WaitForChild("WarpLaunch")) :: any

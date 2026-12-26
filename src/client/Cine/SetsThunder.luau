@@ -401,7 +401,6 @@ function X.Film(w)
 					return FXKit.layers(sparks(5, 5), R.embers(12, 46))
 				end, CF(chest()), ZAP, 1)
 			end })
-			sound(t, "WhipPan", { Volume = 0.7 })
 			cue(t + GO, { Sfx = "HitMetal", Opts = { Volume = 0.55, Pitch = 0.9 + 0.1 * i }, Shake = { 0.8, 0.25 }, Do = function()
 				local at = if i == 1 then PERCH elseif i == 2 then BAR else TOWER
 				FX.Burst("ThunderStop", function()

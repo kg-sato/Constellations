@@ -336,10 +336,10 @@ local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local SAVED_BOOSTS = {
-	{ Slot = 5, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
-	{ Slot = 6, Key = "MoneyBoostExpiresUnix", World = "Wings", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
-	{ Slot = 7, Key = "PotionLuckExpiresUnix", World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
-	{ Slot = 8, Key = "DailyLuckExpiresUnix", World = "Luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
+	{ Slot = 5, Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
+	{ Slot = 6, Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
+	{ Slot = 7, Key = "PotionLuckExpiresUnix", Sign = "pat_luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
+	{ Slot = 8, Key = "DailyLuckExpiresUnix", Sign = "pat_luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
 }
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
@@ -494,8 +494,8 @@ local function clearTipWorld()
 	if events.TipScene then
 		events.TipScene.Destroy()
 		events.TipScene = nil
-		events.TipWorld:ClearAllChildren()
 	end
+	events.TipWorld:ClearAllChildren()
 end
 
 local function placeTip()
@@ -528,10 +528,14 @@ local function placeTip()
 		events.TipFace.Color = ColorSequence.new(c:Lerp(NIGHT, 0.25), c:Lerp(NIGHT, 0.5))
 		events.TipEdge.Color, events.TipLine.BackgroundColor3 = lit, lit
 		events.TipPuff.ImageColor3 = c
-		-- its world: the sky the event brings, the section that surges, clouds and clovers for luck
+		-- a boost: its own sign in rows, as on its card in the Shop; else its world: the sky the event brings, the section that surges
 		clearTipWorld()
-		events.TipScene = if info.Zone then WindowScene.Section(events.TipWorld, info.Zone, TIP_CORNER) else WindowScene.Mount(events.TipWorld, info.World or "Wings", TIP_CORNER)
-		WindowScene.Veil(events.TipWorld, c:Lerp(NIGHT, 0.82), TIP_CORNER, 90, { 0, 0.62, 0.3, 0.62, 0.5, 0.3, 1, 0.3 })
+		if info.Sign and M.ScreenKit then
+			M.ScreenKit.signs(events.TipWorld, w, h, 0.062, info.Sign, TIP_CORNER)
+		else
+			events.TipScene = if info.Zone then WindowScene.Section(events.TipWorld, info.Zone, TIP_CORNER) else WindowScene.Mount(events.TipWorld, info.World or "Wings", TIP_CORNER)
+			WindowScene.Veil(events.TipWorld, c:Lerp(NIGHT, 0.82), TIP_CORNER, 90, { 0, 0.62, 0.3, 0.62, 0.5, 0.3, 1, 0.3 })
+		end
 		for name, icon in events.TipIcons do
 			icon.Visible = name == info.Icon
 		end
@@ -622,7 +626,7 @@ local function updateEvents(inLayout)
 			elseif st.activeEvent then
 				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
 			else
-				want[2] = { Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
+				want[2] = { Sign = "pat_sky", Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
 			end
 		end
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
@@ -632,7 +636,7 @@ local function updateEvents(inLayout)
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { World = "Luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
+			want[4] = { Sign = "pat_luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
 		end
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
@@ -645,12 +649,12 @@ local function updateEvents(inLayout)
 		local ends = tonumber(profile[b.Key]) or 0
 		if ends > now then
 			local v = if profile[b.Value] then profile[b.Value] else b.Value
-			want[b.Slot] = { World = b.World, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then pct(v) else v, b.Words } } }
+			want[b.Slot] = { Sign = b.Sign, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then pct(v) else v, b.Words } } }
 		end
 	end
 	if (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
 		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
-		want[10] = { World = "Luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
+		want[10] = { Sign = "pat_luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
 	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
@@ -685,7 +689,7 @@ local function updateEvents(inLayout)
 			UITheme.pop(lm.Frame, 0.8, 0.3)
 		end
 	end
-	events.Info[lm.Frame] = { World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "Luck", Icon = lm.IconName, Rows = { { lt, "rarer pets" } } }
+	events.Info[lm.Frame] = { Sign = "pat_luck", Color = Color3.fromRGB(64, 214, 92), Title = "Luck", Icon = lm.IconName, Rows = { { lt, "rarer pets" } } }
 	if events.TipFor then
 		placeTip()
 	end
@@ -817,6 +821,25 @@ local function updateBadges()
 end
 
 ---------------------------------------------------------------------------------------------------------- results
+-- What was in a gift, a chest or a day (HubServer's Opened), in one line
+local function inside(opened)
+	local dust, parts = 0, {}
+	for _, g in if type(opened) == "table" then opened else {} do
+		dust += tonumber(g.Stardust) or 0
+		if g.Kind == "Potion" or g.Kind == "Money" or g.Kind == "Train" then
+			local word = if g.Kind == "Money" then "Money" elseif g.Kind == "Train" then "Training" else "Luck"
+			table.insert(parts, string.format("x2 %s %d min", word, tonumber(g.Minutes) or 0))
+		elseif g.Kind == "Pet" and type(g.Pet) == "table" then
+			local pet = PetsConfig.Get(tostring(g.Pet.SpeciesId or ""))
+			table.insert(parts, if pet then pet.Name else "a pet")
+		end
+	end
+	if dust > 0 then
+		table.insert(parts, 1, "+$" .. UITheme.fmtShort(dust))
+	end
+	return table.concat(parts, ", ")
+end
+
 -- Wave 2 success toasts (info shapes from HubServer; every field is optional)
 local function successText(action, i)
 	if action == "BuyWing" then
@@ -824,26 +847,11 @@ local function successText(action, i)
 		return tostring(i.Name or (def and def.Name) or "New wings") .. " unlocked!"
 	elseif action == "ClaimDaily" then
 		local luck = if tonumber(i.LuckAdd) then string.format(", +%d%% Luck", math.floor(i.LuckAdd * 100 + 0.5)) else ""
-		local pet = PetsConfig.Get(tostring(if type(i.Pet) == "table" then i.Pet.SpeciesId else i.Pet or "")) -- GrantPet result or id
-		return string.format("Day %s: +$%s%s%s", tostring(i.Day or "?"), UITheme.fmtShort(tonumber(i.Stardust) or 0), luck, if pet then " + " .. pet.Name else "")
+		return string.format("Day %s: %s%s!", tostring(i.Day or "?"), inside(i.Opened), luck)
 	elseif action == "ClaimPlaytime" and type(i.Opened) == "table" then
-		local dust, parts = 0, {}
-		for _, g in i.Opened do
-			dust += tonumber(g.Stardust) or 0
-			if g.Kind == "Potion" or g.Kind == "Money" or g.Kind == "Train" then -- Day 25: the 2x Money / Training gifts
-				local word = if g.Kind == "Money" then "Money" elseif g.Kind == "Train" then "Training" else "Luck"
-				table.insert(parts, string.format("x2 %s %d min", word, tonumber(g.Minutes) or 0))
-			elseif g.Kind == "Pet" and type(g.Pet) == "table" then
-				local pet = PetsConfig.Get(tostring(g.Pet.SpeciesId or ""))
-				table.insert(parts, if pet then pet.Name else "a pet")
-			end
-		end
-		if dust > 0 then
-			table.insert(parts, 1, "+$" .. UITheme.fmtShort(dust))
-		end
-		return "Gift: " .. table.concat(parts, ", ") .. "!"
-	elseif action == "ClaimChest" then
-		return string.format("%s chest: +$%s, x2 Luck %d min!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0), tonumber(i.PotionMinutes) or 0)
+		return "Gift: " .. inside(i.Opened) .. "!"
+	elseif action == "ClaimChest" and type(i.Opened) == "table" then
+		return string.format("%s chest: %s!", string.upper(tostring(i.Chest or "")), inside(i.Opened))
 	elseif action == "ClaimIndexReward" then
 		return string.format("Index reward: +$%s, %s!", UITheme.fmtShort(tonumber(i.Stardust) or 0), if i.Reward == "Pedestal" then "+1 Pen Space" else string.format("+%d%% Speed", EventsConfig.IndexReward.SpeedPct))
 	elseif action == "MergePets" then

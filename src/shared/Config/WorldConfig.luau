@@ -125,19 +125,15 @@ WorldConfig.PenLooks = {
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
--- = -22 as authored). Owner, 2026-12-23 ("The models for the training still arent the best, try and rework them"): the
--- station is a gate of wind, a ring of stones with wings on its shoulders and a whirl in it, that grows with the owner's
--- upgrades (tools/art/hub_portal.py; WorldBuilder/Plots stands all of Stages on Rig and TrainingClient shows one). The trainee
+-- = -22 as authored). Owner, 2026-12-26 ("the teleporter doesnt look great and isnt creative enough"): the station is a gate
+-- of wind, a whirl with a dragon round it, the flight coach, who grows up with the owner's upgrades (tools/art/hub_portal.py;
+-- WorldBuilder/Plots stands all of Stages on Rig and Flight/PenStations shows one). The trainee
 -- faces the plaza and is drawn back against a string of wind across the ring like an arrow, then flies into the training: Spot
 -- (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the ring's middle, so his wings
 -- open behind the gate's (every tier at its largest Wing Size was measured). Cam = the camera from the spot (plot axes): out in
 -- the plaza, near enough to straight in front that the whole trainee shows in the gate at every look; Look = the plot-local
--- point it looks at, on the floor (the height is the shown look's Aim). Mill = the windmill on the gate's base that sells the
--- next level of Pen Income (owner, 2026-12-25: in place of the round pad), at the same place in every look (MILL in
--- hub_portal.py); Upgrade = where its prompt hangs, at the foot of its coin box, and UpgradeReach the prompt's reach: it ends
--- before the ring that starts the training, so neither happens by accident, and all of it lies inside the station radius of
--- the spot (AtTrainStation). Stages: the station's looks, the one shown is the last whose At the owner's Workshop levels
--- reach (all three stats, each counted to the cap of the equipped tier, 0-36, as the effects count them); Bar = the height
+-- point it looks at, on the floor (the height is the shown look's Aim). Stages: the station's looks, the one shown is the last
+-- whose At the owner's Workshop levels reach (all three stats, each counted to the cap of the equipped tier, 0-36, as the effects count them); Bar = the height
 -- the string crosses the ring at (inside its Ring attributes); Aim = the height the camera looks at, so that no look is cut
 -- off at the top.
 WorldConfig.Train = {
@@ -146,9 +142,6 @@ WorldConfig.Train = {
 	Ring = 3.2,
 	Cam = Vector3.new(8, 6, -21),
 	Look = Vector3.new(-20, 0, -37.75),
-	Mill = Vector3.new(-18.55, 0, -34.85),
-	Upgrade = Vector3.new(-18.55, 0.1, -35.9),
-	UpgradeReach = 4.7,
 	Stages = {
 		{ Look = "Workshop", At = 0, Bar = 6.9, Aim = 4.5 },
 		{ Look = "WorkshopQuarter", At = 9, Bar = 7.3, Aim = 5.25 },
@@ -160,10 +153,15 @@ WorldConfig.Train = {
 
 do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
 	local dz, tr = 22 - WorldConfig.PLOT_SIZE.X / 2, WorldConfig.Train
-	for _, key in { "Rig", "Spot", "Look", "Mill", "Upgrade" } do
+	for _, key in { "Rig", "Spot", "Look" } do
 		tr[key] += Vector3.new(0, 0, dz)
 	end
 end
+
+-- The pen's own sign (owner, 2026-12-26: "have like have a sign on the pen like normal, and it upgrades it while the training section
+-- is seperate"): it sells the next level of Pen Income. It stands before the front fence beside the way in, on the side away from the
+-- training, turned Turn degrees toward the way in. Reach = its prompt's: from inside the pen too, and it ends before the training ring
+WorldConfig.PenSign = { At = Vector3.new(9.8, 0, -19.8), Turn = 14, Reach = 14 }
 
 -- where the player of this plot trains: behind the gate's string, facing it and the plaza
 function WorldConfig.TrainSpot(plotIndex: number): CFrame

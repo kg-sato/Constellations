@@ -4,9 +4,10 @@
 -- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner is an invisible part that carries the owner's floating face, name
--- and $/s; a fence in the plot colour all round, with a gate gap in the front, that grows with the owner's Pen Income. The
--- Workshop (TrainRig) stands in front of the pen on the hub floor (WorldConfig.Train), on its base the windmill that sells Pen Income.
--- No signs, boards or plot numbers anywhere else (owner, 2026-12-21, after asking more than three times).
+-- and $/s; a fence in the plot colour all round, with a gate gap in the front, that grows with the owner's Pen Income. In front
+-- of the pen on the hub floor stand the Workshop (TrainRig, WorldConfig.Train) and, on the other side of the way in, the sign that
+-- sells Pen Income (PenSign; owner, 2026-12-26). No other signs, boards or plot numbers (owner, 2026-12-21, after asking more than
+-- three times).
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -113,16 +114,12 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	end
 
 	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): flap
-	-- training happens in front of the pen, left of the gate (WorldConfig.Train). Owner, 2026-12-23 ("The models for the
-	-- training still arent the best, try and rework them"): the station is a gate of wind, a ring of stones with wings on its
-	-- shoulders and a whirl in it, that grows with the owner's upgrades. TrainRig holds one Model a look
-	-- (WorldConfig.Train.Stages, from tools/art/hub_portal.py), each with its origin on Rig and its front (-Z) to the plaza:
-	-- the first is built shown, the others hidden (Transparency 1), and Flight/PenStations shows the owner's and turns its
-	-- whirl. TrainMill (Props.WorkshopMill) is the windmill on the gate's base, the same in every look. Owner, 2026-12-25
-	-- ("Remove the upgrade pad next to the wing training machine and have relate to the machine in someway instead"): the
-	-- prompt at its coin box (TrainPrompt) sells the next level of the pen's income and the sign over it says what it gives.
-	-- Both are built off: only the owner's client turns them on and writes them (WorldBillboards). None of it collides (owner: "Too many small objects in the
-	-- hub that you run into"). TrainRoot holds the owner's floating "+N / COIN" (TFA-19's "+137M XP / rep") over the station.
+	-- training happens in front of the pen, left of the gate (WorldConfig.Train): a whirl of wind with a dragon round it who
+	-- grows with the owner's upgrades. TrainRig holds one Model a look (WorldConfig.Train.Stages, from
+	-- tools/art/hub_portal.py), each with its origin on Rig and its front (-Z) to the plaza: the first is built shown, the
+	-- others hidden (Transparency 1, and so are the closed eyes, <Look>Lids, of all), and Flight/PenStations shows the owner's
+	-- and moves it. None of it collides (owner: "Too many small objects in the hub that you run into"). TrainRoot holds the
+	-- owner's floating "+N / COIN" (TFA-19's "+137M XP / rep") over the station.
 	local TR = WC.Train
 	local rig = Util.Asset(ctx, "Props", "Workshop")
 	if rig then
@@ -134,18 +131,12 @@ local function buildPlot(ctx: Ctx, i: number): Model
 			if look then
 				look:PivotTo(at)
 				for _, d in look:GetDescendants() do
-					if k > 1 and d:IsA("BasePart") then
+					if d:IsA("BasePart") and (k > 1 or d.Name == stage.Look .. "Lids") then
 						d.Transparency = 1
 					end
 				end
 				look.Parent = holder
 			end
-		end
-		local mill = Util.Asset(ctx, "Props", "WorkshopMill")
-		if mill then
-			mill.Name = "TrainMill"
-			mill:PivotTo(pcf * CFrame.new(TR.Mill + Vector3.new(0, WC.PLOT_TOP_Y, 0)))
-			mill.Parent = holder
 		end
 		holder.Parent = m
 	end
@@ -153,12 +144,26 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local trainRoot = Util.Anchor("TrainRoot", pcf * Vector3.new(TR.Rig.X, WC.PLOT_TOP_Y + 20, TR.Rig.Z), m)
 	local padSign = Util.Sign(trainRoot, "+1 / COIN", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point
-	local promptAt = Util.Anchor("TrainPrompt", pcf * (TR.Upgrade + Vector3.new(0, WC.PLOT_TOP_Y, 0)), m)
-	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Buy", "Pen Income", { PlotIndex = i })
-	pr.Enabled, pr.MaxActivationDistance = false, TR.UpgradeReach
-	local income = Util.Sign(promptAt, "PEN INCOME", "", 7, 2.4, 0, { Station = "TrainUpgrade", PlotIndex = i })
-	income.Enabled, income.MaxDistance = false, 60
-	income.StudsOffset = Vector3.new(0, 6.4, 3) -- over the sails, and 3 toward the lens: the gate's wing is beside it
+
+	-- the pen's sign: the model (tools/art/hub_portal.py, its posts and frame in the plot colour), over all of its board the
+	-- see-through Board, which UI/PenBoard writes on (BoardBack: the white panel behind, seen from inside the pen), and at its feet the prompt, built off: only the owner's client turns it on
+	local sign = Util.Asset(ctx, "Props", "PenSign")
+	if sign then
+		local at = pcf * CFrame.new(WC.PenSign.At + Vector3.new(0, WC.PLOT_TOP_Y, 0)) * CFrame.Angles(0, math.rad(WC.PenSign.Turn), 0)
+		local face = sign:GetAttribute("Board") :: Vector3 -- width, height, how high its middle is
+		sign:PivotTo(at)
+		for _, d in sign:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
+				d.Color = accent
+			end
+		end
+		local board = Part({ Name = "Board", Size = Vector3.new(face.X + 0.8, face.Y + 0.8, 0.1), CFrame = at * CFrame.new(0, face.Z, -0.68), Color = WHITE, Transparency = 1, Shadow = false, Parent = sign })
+		local back = Part({ Name = "BoardBack", Size = Vector3.new(face.X - 2.1, face.Y, 0.1), CFrame = at * CFrame.new(0, face.Z, 0.58) * CFrame.Angles(0, math.pi, 0), Color = WHITE, Transparency = 1, Shadow = false, Parent = sign })
+		board.CanQuery, back.CanQuery = true, true -- a click finds them
+		sign.Parent = m
+		local pr = Util.Prompt(Util.Anchor("PenSignPrompt", (at * CFrame.new(0, 0.1, -1.2)).Position, m), "PenIncome", "Buy", "Pen Income", { PlotIndex = i })
+		pr.Enabled, pr.MaxActivationDistance = false, WC.PenSign.Reach
+	end
 
 	-- the owner's floating face, name and $/s over the back of the pen (TFA-19, TFA-21); a free plot shows nothing
 	local board = Part({ Name = "Banner", Size = Vector3.one, CFrame = CFrame.new(WC.BannerPosition(i) + Vector3.new(0, 12, 0)), Color = accent, Transparency = 1, Shadow = false, Parent = m })

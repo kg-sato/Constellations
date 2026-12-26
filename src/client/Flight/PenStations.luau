@@ -3,8 +3,8 @@
 --   rig.State, rig.Visit    TrainingClient sets both: ClientState, and a function that returns the own visit or nil
 --   rig.add(plotModel)      once for every pen as it arrives: remember its parts
 --   rig.idle(dt)            Heartbeat: every pen's looks twice a second (the own station's waits while its owner flies)
---   rig.turn(dt, closed)    the same: the whirl of wind in every gate and the windmill on its base turn; the own whirl fills its ring only while `closed`: it opens for the
---                           trainee, who lands behind it, and closes when they have gone
+--   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns and the dragon round it lives; the own whirl fills its ring only while `closed`: it opens
+--                           for the trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            PreSimulation: the wind under every trainee, and the others' bodies flat on it
 --   rig.stage()             the look the own Workshop shows
 --   rig.size()              the string of wind across its ring and the top of its wings, studs over the floor
@@ -14,10 +14,10 @@
 --   rig.prompts(on)         the prompts of the own pen are built switched off (WorldBuilder/Plots): only its owner's client turns them on,
 --                           and they go off while they train. false = the pen is not here yet
 -- What it touches of WorldBuilder/Plots: Plot_<i>.TrainRig, one Model a look (WorldConfig.Train.Stages): every client shows each pen the
--- look its owner's Workshop levels reach (Transparency), a pen without an owner none (owner, 2026-12-24), and TrainMill,
--- the windmill, with every look; and Plot_<i>.Fence, the same with WorldConfig.PenLooks and the owner's Pen Income, the first look without an
--- owner. A look that grows bursts into blocks, with a sound, for everybody near, and a level of Pen Income drops a coin into the mill. It reads the plot attributes PlotIndex, OwnerUserId and
--- PenLevel and the owner's Workshop and EquippedWingTier.
+-- look its owner's Workshop levels reach (Transparency), a pen without an owner none (owner, 2026-12-24); Plot_<i>.Fence, the same with
+-- WorldConfig.PenLooks and the owner's Pen Income, the first look without an owner; and Plot_<i>.PenSign, which stands there with an owner only
+-- (UI/PenBoard writes on it). A look that grows bursts into blocks, with a sound, for everybody near, and at a level of Pen Income the sign hops and
+-- coins fly. It reads the plot attributes PlotIndex, OwnerUserId and PenLevel and the owner's Workshop and EquippedWingTier.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -50,7 +50,7 @@ local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, P
 local whirled = 0 -- radians the wind in the gates has turned
 local warm = nil -- the copies that keep the pictures of all looks loaded
 local blocks = nil -- the burst of a look that grows
-local breeze = nil -- the gust over a pen
+local coins = nil -- the burst of a level of Pen Income
 
 local function penOf(plr)
 	local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
@@ -99,20 +99,17 @@ end
 local function seen(look, on)
 	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Transparency = if on then 0 else 1
+			d.Transparency = if on and not string.find(d.Name, "^Board") and d.Name ~= look.Name .. "Lids" then 0 else 1
 		end
 	end
 end
 
--- shows look k at pen r, and the windmill with every look
+-- shows look k at pen r
 local function show(r, k)
 	for i, look in r.Looks do
 		seen(look, i == k)
 	end
 	r.Stage = k
-	if r.Mill then
-		seen(r.Mill.Model, k > 0)
-	end
 end
 
 -- does what changes at pen r now happen before our eyes, or did it come with an owner who has just arrived?
@@ -135,44 +132,93 @@ local function grew(from, color, size, places)
 	rig.State.PlaySfx("BoxSlam", { At = from })
 end
 
--- the whirl blows over its pen
-local function blowOver(r)
-	local w, cam = r.Whirls[r.Stage], workspace.CurrentCamera
-	if not (w and cam) or (cam.CFrame.Position - w.At.Position).Magnitude > 120 then
+-- the sign's answer to a buy, x seconds after it: the board hops twice, and coins fly up from it and rain into the pen
+local HOP = 0.7
+local function hop(r, x)
+	local y = if x < 0.4 then 1.3 * math.sin(x / 0.4 * math.pi) elseif x < HOP then 0.4 * math.sin((x - 0.4) / 0.3 * math.pi) else 0
+	r.Sign:PivotTo(r.SignAt + V(0, if reduced() then 0 else y, 0))
+end
+local function pay(r)
+	local cam = workspace.CurrentCamera
+	r.Paid = 0
+	if not cam or (cam.CFrame.Position - r.SignAt.Position).Magnitude > 120 then
 		return
 	end
-	if not breeze then
-		local streak, feather = FXKit.tex("vfx_streak"), FXKit.tex("vfx_feather")
-		breeze = FXKit.burst(workspace, "PenGust", FXKit.layers(
-			streak and { n = 26, flash = true, spec = { tex = streak, life = NumberRange.new(0.5, 0.75), size = FXKit.seq({ 0.5, 1.1, 0.3 }, 0.3), alpha = FXKit.fade(0.15),
-				speed = NumberRange.new(42, 62), drag = 0.5, spread = Vector2.new(16, 8), dir = Enum.NormalId.Front, orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0),
-				color = ColorSequence.new(Color3.fromRGB(230, 250, 255)), squash = FXKit.seq({ 1.6 }), shape = Enum.ParticleEmitterShape.Box } } or {},
-			feather and { n = 10, spec = { tex = feather, life = NumberRange.new(1.2, 1.9), size = FXKit.seq({ 0.8, 0.6 }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.75),
-				speed = NumberRange.new(18, 34), drag = 0.8, spread = Vector2.new(18, 10), dir = Enum.NormalId.Front, spin = NumberRange.new(-200, 200), accel = V(0, -2.5, 0), light = 0, influence = 1,
-				shape = Enum.ParticleEmitterShape.Box } } or {}))
-		breeze.part.Size = V(5, 5, 0.2)
+	if not coins then
+		local tex = FXKit.tex("rew_coin")
+		coins = FXKit.burst(workspace, "PenCoins", FXKit.layers(tex and { n = 14, spec = { tex = tex, light = 0, influence = 0, life = NumberRange.new(0.9, 1.3), size = FXKit.seq({ 1.3, 1.3, 0.9 }, 0.2),
+			alpha = FXKit.fade(0, 0.02, 0.85), speed = NumberRange.new(24, 38), spread = Vector2.new(24, 24), accel = V(0, -70, 0), spin = NumberRange.new(-160, 160), shape = Enum.ParticleEmitterShape.Box } }, FXKit.recipe.twinkles(6)))
 	end
-	FXKit.play(breeze, CFrame.lookAt(w.At.Position, WorldConfig.PlotCFrame(r.Plot) * V(0, WorldConfig.PLOT_TOP_Y + 6, 4)), nil, 1, reduced(), FXKit.Global)
-	rig.State.PlaySfx("WhooshBig", { At = w.Main })
+	coins.part.Size = V(5, 1, 0.4)
+	FXKit.play(coins, r.SignAt * CFrame.new(0, 5, -0.8), nil, 1, reduced(), FXKit.Global)
+	task.delay(0.35, function()
+		coins.part.Size = V(20, 1, 20)
+		FXKit.play(coins, WorldConfig.PlotCFrame(r.Plot) * CFrame.new(0, WorldConfig.PLOT_TOP_Y + 1, 0), nil, 1.6, reduced(), FXKit.Global)
+	end)
 end
 
--- the windmill of pen r turns in the wind of its gate. mill.Paid = seconds since its owner bought a level of Pen Income: the coin in the slot
--- hops up and drops in, the mill spins up, the whirl blows over the pen, and the coin comes up again for the next one
-local function grind(r, mill, dt)
-	local calm = reduced()
-	if mill.Paid then
-		local was, t, hop = mill.Paid, mill.Paid + dt, if calm then 0 else 1.5
-		mill.Paid = if t < 2.8 then t else nil
-		local y = if t < 0.35 then hop * math.sin(t / 0.35 * math.pi / 2) elseif t < 0.55 then hop - (hop + 0.9) * ((t - 0.35) / 0.2) ^ 2 else -0.9 * (1 - smooth((t - 2.4) / 0.4))
-		mill.Coin.CFrame = mill.Slot * CFrame.new(0, y, 0) * CFrame.Angles(0, if calm then 0 else 2 * math.pi * smooth((t - 0.12) / 0.3), 0)
-		if was < 0.55 and t >= 0.55 then
-			mill.Push = 15
-			blowOver(r)
+-- the dragon round every gate: he breathes with his wings, looks about, blinks, and turns his head to the player who comes near and beats his wings
+-- twice for him; and what his whirl draws in, one after the other
+local FAR, NEAR, FLIGHT = 150, 26, 3.4 -- studs from the lens he moves within; from the player he greets within; seconds a plane is on its way
+local away = CFrame.new(0, -400, 0)
+local moved, places = {}, {}
+local function live(r, look, dt, greets)
+	local t, near = os.clock() + r.Plot * 1.7, false
+	local yaw, pitch = 0.3 * math.noise(t * 0.35, 3.5), 0.12 * math.noise(t * 0.4, 7.5)
+	local head = greets and lp.Character and lp.Character:FindFirstChild("Head")
+	if head then
+		local d = look.Neck:PointToObjectSpace(head.Position)
+		near = d.Magnitude < NEAR
+		if near and d.Z < 2 then
+			yaw, pitch = math.clamp(math.atan2(-d.X, -d.Z), -0.5, 0.5), math.clamp(math.atan2(d.Y, V(d.X, 0, d.Z).Magnitude) + 0.35, -0.25, 0.15)
 		end
 	end
-	mill.Push *= math.exp(-dt / 1.2)
-	mill.Turned += if calm then 0 else (0.9 + mill.Push) * dt
-	mill.Sails.CFrame = mill.Hub * CFrame.Angles(0, 0, mill.Turned)
+	if near and not r.Near then
+		r.Hello = os.clock()
+	end
+	r.Near = near
+	local ease = 1 - math.exp(-5 * dt)
+	r.Yaw, r.Pitch = r.Yaw + (yaw - r.Yaw) * ease, r.Pitch + (pitch - r.Pitch) * ease
+	local x = os.clock() - r.Hello
+	local flap = if x < 0.9 then math.sin(x / 0.45 * math.pi) ^ 2 else 0
+	local nod = look.Neck * CFrame.Angles(0, r.Yaw, 0) * CFrame.Angles(r.Pitch + 0.1 * flap, 0, 0)
+	for _, p in look.Moving do
+		table.insert(moved, p.Part)
+		table.insert(places, (if p.Side then p.Hinge * CFrame.Angles(0, 0, -p.Side * (0.05 * math.sin(t * 1.6) - 0.22 * flap)) * CFrame.Angles(0, p.Side * (0.07 * math.sin(t * 1.6 + 1) + 0.6 * flap), 0) else nod) * p.Rest)
+	end
+	look.Lids.Transparency = if t % 4.3 < 0.13 then 0 else 1
+end
+local function drawIn(r, look, on)
+	if on and not r.Flyers then
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local src = assets and assets:FindFirstChild("Props") and assets.Props:FindFirstChild("WorkshopFlyers")
+		r.Flyers = {}
+		for i, name in if src then { "Plane", "Bird", "Plane" } else {} do
+			local p = src["WorkshopFlyers" .. name]:Clone()
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Parent = workspace
+			r.Flyers[i] = { Part = p, Size = p.Size }
+		end
+	end
+	if not r.Flyers or not on and r.Empty then
+		return
+	end
+	r.Empty = not on
+	for i, f in r.Flyers do
+		local turn = (os.clock() + r.Plot * 0.9) / FLIGHT + i / #r.Flyers
+		local lap, u = math.floor(turn), turn % 1
+		local function at(v) -- round and round, narrower and faster, and into the wind
+			local w = 1 - v * v
+			local a = lap * 2.1 + i * 2 + 4.6 * v * v
+			return look.Ring * V(5.2 * w * math.sin(a), (3.6 * math.cos(a) + 1.2) * w, 1 - 13 * w)
+		end
+		local p, k = at(u), smooth(u * 6) * smooth((1 - u) * 7)
+		if on then
+			f.Part.Size = f.Size * math.max(k, 0.02)
+		end
+		table.insert(moved, f.Part)
+		table.insert(places, if on then CFrame.lookAt(p, at(u + 0.02)) * CFrame.Angles(0, 0, 0.5 * math.sin(6 * u + i)) else away)
+	end
 end
 
 -- the wind that holds a trainee: streaks and a few feathers that rise from the spot, at every pen where somebody trains
@@ -318,21 +364,35 @@ function rig.turn(dt, closed)
 		return
 	end
 	whirled += if reduced() then 0 else dt * 1.3
-	local mine = penOf(lp)
+	local mine, cam, calm = penOf(lp), workspace.CurrentCamera, reduced()
+	local filmed = lp:GetAttribute("FilmShot") or lp:GetAttribute("FilmName")
+	table.clear(moved)
+	table.clear(places)
 	for _, r in pens do
+		if r.Paid then
+			r.Paid += dt
+			hop(r, r.Paid)
+			r.Paid = if r.Paid < HOP then r.Paid else nil
+		end
 		r.Wide = if r == mine then math.clamp(r.Wide + (if closed then dt else -dt) / 0.35, 0, 1) else 1
 		local w, k = r.Whirls[r.Stage], math.max(smooth(r.Wide), 0.02)
+		local far, look = if cam then (cam.CFrame.Position - r.Spot).Magnitude else math.huge, r.Lives[r.Stage]
+		local whole = look ~= nil and not calm and not (alive and alive.Pen == r)
+		drawIn(r, look, whole and far < 90 and not filmed and not r.Blows and r.Wide == 1)
+		if whole and far < FAR then
+			live(r, look, dt, not filmed)
+		end
 		if not w then
 			continue
-		end
-		if r.Mill then
-			grind(r, r.Mill, dt)
 		end
 		w.Part.CFrame = w.At * CFrame.Angles(0, 0, whirled)
 		w.Part.Transparency = if k > 0.02 then w.Main.Transparency else 1
 		if k ~= w.K then
 			w.K, w.Part.Size = k, w.Size * V(k, k, 1)
 		end
+	end
+	if #moved > 0 then
+		workspace:BulkMoveTo(moved, places, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
@@ -345,8 +405,7 @@ function rig.size(): (number, number)
 	if not r or r.Stage == 0 then
 		return TR.Stages[1].Bar, TR.Stages[1].Bar + 2.4
 	end
-	local cf, size = r.Looks[r.Stage]:GetBoundingBox()
-	return TR.Stages[r.Stage].Bar, cf.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y
+	return TR.Stages[r.Stage].Bar, r.Lives[r.Stage].Top
 end
 
 function rig.add(m)
@@ -355,12 +414,21 @@ function rig.add(m)
 	if not model or pens[m] or not WorldConfig.Plots[plot] then
 		return
 	end
-	local looks, whirls, fences = looksOf(model, TR.Stages), {}, looksOf(m:FindFirstChild("Fence"), WorldConfig.PenLooks)
+	local looks, whirls, lives, fences = looksOf(model, TR.Stages), {}, {}, looksOf(m:FindFirstChild("Fence"), WorldConfig.PenLooks)
 	for k, look in looks do
-		local main, wind = look:FindFirstChild(look.Name), look:FindFirstChild(look.Name .. "Swirl")
-		if not (main and wind) then
+		local main, wind, lids = look:FindFirstChild(look.Name), look:FindFirstChild(look.Name .. "Swirl"), look:FindFirstChild(look.Name .. "Lids")
+		if not (main and wind and lids) then
 			return
 		end
+		local at, box, size = look:GetPivot(), look:GetBoundingBox()
+		local ring, hinge = look:GetAttribute("Ring"), look:GetAttribute("Hinge")
+		local neck = at * CFrame.new(look:GetAttribute("Neck"))
+		local moving = {}
+		for name, side in { Head = 0, Lids = 0, WingL = -1, WingR = 1 } do
+			local p, joint = look[look.Name .. name], if side == 0 then neck else at * CFrame.new(side * hinge.X, hinge.Y, 0)
+			table.insert(moving, { Part = p, Side = if side == 0 then nil else side, Hinge = joint, Rest = joint:ToObjectSpace(p.CFrame) })
+		end
+		lives[k] = { Moving = moving, Lids = lids, Neck = neck, Ring = at * CFrame.new(0, ring.X, 0), Top = box.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y }
 		whirls[k] = { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
 	end
 	if not looks[1] then
@@ -388,16 +456,15 @@ function rig.add(m)
 		end
 		warm.Parent = workspace
 	end
-	local mill = model:FindFirstChild("TrainMill")
-	local sails, coin = mill and mill:FindFirstChild("WorkshopMillSails"), mill and mill:FindFirstChild("WorkshopMillCoin")
-	local r = { Model = m, Looks = looks, Whirls = whirls, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
-		Income = tonumber(m:GetAttribute("PenLevel")) or 0, Mill = if sails and coin then { Model = mill, Sails = sails, Hub = sails.CFrame, Coin = coin, Slot = coin.CFrame, Turned = plot, Push = 0 } else nil }
+	local sign = m:FindFirstChild("PenSign")
+	local r = { Model = m, Looks = looks, Whirls = whirls, Lives = lives, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
+		Yaw = 0, Pitch = 0, Hello = -9, Empty = true, Income = tonumber(m:GetAttribute("PenLevel")) or 0, Sign = sign, SignAt = sign and sign:GetPivot() }
 	pens[m] = r
 	m:GetAttributeChangedSignal("PenLevel"):Connect(function()
 		refresh = 0
 		local level = tonumber(m:GetAttribute("PenLevel")) or 0
-		if r.Mill and level > r.Income and news(r) then
-			r.Mill.Paid = 0
+		if r.Sign and level > r.Income and news(r) then
+			pay(r)
 		end
 		r.Income = level
 	end)
@@ -418,11 +485,17 @@ function rig.idle(dt)
 	for m, r in pens do
 		if not m.Parent then
 			pens[m] = nil
+			for _, f in r.Flyers or {} do
+				f.Part:Destroy()
+			end
 			continue
 		end
 		local owner = tonumber(m:GetAttribute("OwnerUserId")) or 0
 		if owner ~= r.Owner then
 			r.Owner, r.News = owner, os.clock() + 3 -- the looks that come with him are no news
+			if r.Sign then
+				seen(r.Sign, owner ~= 0)
+			end
 		end
 		local pcf, k = WorldConfig.PlotCFrame(r.Plot), fenceOf(r)
 		if k ~= r.Fence then

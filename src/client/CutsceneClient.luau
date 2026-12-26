@@ -15,7 +15,10 @@
 -- Day 9 (owner): with PetsConfig.RevealPlunge > 0 the player plunges to the ground first and the pets walk up to them
 -- (Pets/GroundReveal: the place, the plunge, the walks and the shots; `gnd` in play below). At 0 the aerial reveal plays.
 -- Day 10 (owner): PetsConfig.RevealStyle = "Wake" plays Pets/WakeReveal instead (playWake below): BeginFall starts the fall
--- at stamina 0 without waiting for the run's data, PlayReveal hands the data over. Summary and way home are shared (finish).
+-- at stamina 0 without waiting for the run's data, PlayReveal hands the data over.
+-- 2026-12-26 (owner: 3 seconds at most from the reveal to the hub): every reveal ends in goHome below, which flies him down to the hub
+-- (Cine/HomecomingFilm) and gives him the stick HOME_SECONDS after the reveal's end; the time line is in Pets/WakeReveal's header.
+-- What needs no film waits for him there (inHub): the card of a section reached for the first time, and CALL THEM BACK.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,6 +63,7 @@ local FallStage = require((PetsFolder :: Instance):WaitForChild("FallStage", 10)
 local WakeReveal = require((PetsFolder :: Instance):WaitForChild("WakeReveal", 10) :: ModuleScript) :: any
 local RescueUI = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("RescueUI", 10) :: ModuleScript) :: any
 local CloudCover = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("CloudCover", 10) :: ModuleScript) :: any
+local FilmSpeed = require((script.Parent :: Instance):WaitForChild("Cine"):WaitForChild("FilmSpeed", 10) :: ModuleScript) :: any
 -- Day 20 (Fly & Save Pets): the rescue offers' results by run id (PetDropReveal { Phase = "Result" }), for WakeReveal
 local rescueResults: { [string]: any } = {}
 
@@ -80,7 +84,8 @@ local CONTINUE_CAP = 30 -- never wait forever for a tap (the server auto-returns
 -- slow drift of the hover summary camera (rad/s): at 0.06 it turned about 70 degrees in a 20 s wait for a tap, and the
 -- escort pets swung in front of the hero mount
 local SUMMARY_ORBIT = 0.02
-local HUB_WAIT = 3
+local HUB_WAIT = 2.6 -- from the end of the reveal, the longest wait for the server's answer to ReturnToHub: then the clouds open all the same
+local HOME_SECONDS = 2.95 -- from the end of the reveal until he has the stick
 -- moonlit ambients for the Mythic and Secret falls (Exposure never drops more than 0.35: Day 2 brief, never -1.2)
 local MOONLIT, MOONLIT_OUT = Color3.fromRGB(150, 140, 200), Color3.fromRGB(180, 170, 230)
 local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS
@@ -184,7 +189,7 @@ local function shot(focus: Vector3, distance: number, height: number, lookHeight
 end
 
 -- the space above the rarity card (RevealUI.CardTop: about 0.8 of the screen on PC, 0.68 on a phone), below the
--- letterbox bar (RevealUI BAR_H 0.09): top and bottom as fractions of the screen height
+-- letterbox bar (RevealUI BAR_H): top and bottom as fractions of the screen height
 local function cardBand(): (number, number)
 	local ok, cardTop = pcall(function(): number?
 		return if revealUI and type(revealUI.CardTop) == "function" then revealUI.CardTop() else nil
@@ -735,11 +740,11 @@ local function beside(dist: number, rise: number, reach: number): (number, numbe
 end
 
 -- Studio-only QA seam (tools/reveal_time.py): beat times in seconds since the reveal started, in QARevealMarks
-local function marker(): (string) -> ()
+local function marker(): (string, number?) -> ()
 	local marks, t0 = {}, os.clock()
-	return function(name: string)
+	return function(name: string, at: number?)
 		if RunService:IsStudio() then
-			table.insert(marks, string.format("%s=%.2f", name, os.clock() - t0))
+			table.insert(marks, string.format("%s=%.2f", name, (at or os.clock()) - t0))
 			localPlayer():SetAttribute("QARevealMarks", table.concat(marks, " "))
 		end
 	end
@@ -752,7 +757,114 @@ local function homeOf(direct: boolean?): CFrame?
 	return if not direct then nil elseif activeFall then WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0) elseif r then r.CFrame else nil
 end
 
--- the end every reveal shares: section card, rewards summary, Continue, home. focus / dist / high / look / side = the
+local function askHome()
+	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
+		hubAction:FireServer("ReturnToHub", nil)
+	end
+end
+
+local function buyBack()
+	if hubAction then
+		hubAction:FireServer("PromptPurchase", { Kind = "Product", Key = "SaveAllThree" })
+	end
+end
+
+-- once he has the stick (and the very first time, once the look round the hub is over)
+local function inHub(token: number, payload: Payload, mark: (string) -> ())
+	if not sleep(token, 90, function(): boolean
+		return State.CineBusy == nil
+	end) then
+		return
+	end
+	mark("stick") -- stick - over = the way home (tools/film_lab.py)
+	local busy = os.clock()
+	if not sleep(token, 90, function(): boolean
+		if State.CineBusy ~= nil then
+			busy = os.clock()
+		end
+		return State.FlightState ~= "Hub" or os.clock() - busy > 0.2 -- a film right behind another one leaves a gap of a frame
+	end) then
+		return
+	end
+	local function gone(): boolean -- he flies again, or a film began
+		return State.FlightState ~= "Hub" or State.CineBusy ~= nil
+	end
+	local bt = payload.Breakthrough
+	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 and not gone() then
+		local closed = false
+		uiCall("ShowMilestone", bt)
+		State.PlaySfx("RevealLegendary")
+		local link = if revealUI and revealUI.SkipPressed then revealUI.SkipPressed:Connect(function()
+			closed = true
+		end) else nil
+		sleep(token, 0.4, gone)
+		uiCall("TapSkips", not gone())
+		sleep(token, MILESTONE_SECONDS - 0.4, function(): boolean
+			return closed or gone()
+		end)
+		if link then
+			link:Disconnect()
+		end
+		uiCall("HideMilestone")
+		if cutsceneToken ~= token then
+			return -- the next reveal has the tap now
+		end
+		if State.CineBusy == nil then -- a film that began has it now, and gives it back itself
+			uiCall("TapSkips", false)
+		end
+	end
+	local left = math.min(10, ((payload :: any).BackUntil or 0) - os.clock())
+	if left >= 2 and not gone() then
+		RescueUI.ShowCallBack(left, buyBack, Vector2.new(0.7, 0.46))
+		task.delay(2.5, RescueUI.DockCallBack)
+	end
+end
+
+-- home, once the block clouds are closed: the hub comes back under them and he flies down to it. since = when the reveal ended
+local function goHome(token: number, payload: Payload, f: any, homeCF: CFrame?, landingCF: CFrame, since: number, mark: (string, number?) -> ())
+	mark("over", since)
+	askHome() -- (the server may already have returned us: that reply is ok too)
+	if not sleep(token, math.max(0.3, since + HUB_WAIT - os.clock()), function(): boolean
+		return localPlayer():GetAttribute("ActiveState") == "Hub"
+	end) then
+		return stopFall(f)
+	end
+	stopFall(f) -- W.Stop leaves the clouds closed
+	if activeFall == f then
+		activeFall = nil
+	end
+	State.FallCaught = nil
+	State.FallHover = nil
+	if f.direct then
+		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
+		local r = rootOf()
+		if r and homeCF then
+			r.CFrame = homeCF
+		end
+		if h and h.Health > 0 then
+			h.PlatformStand = false
+		end
+	end
+	local pets = {}
+	for _, msg in rescueResults do -- this run's
+		for _, s in if type(msg.Saved) == "table" and type(msg.Pets) == "table" then msg.Saved else {} do
+			table.insert(pets, msg.Pets[tonumber(s)])
+		end
+	end
+	cleanup(landingCF, true)
+	local fc = flightModule()
+	if fc and type(fc.FlyHome) == "function" then
+		fc.FlyHome(payload, if #pets > 0 then pets else payload.RolledPets, since + HOME_SECONDS)
+	end
+	mark("hub")
+	State.PlaySfx("LandingChime")
+	task.spawn(CloudCover.Open, 0.5 / FilmSpeed.Rate())
+	State.SetFlightState("Hub") -- the film is on by now (State.CineBusy): no other one starts under it
+	State.Signals.RevealFinished:Fire()
+	inHub(token, payload, mark)
+end
+
+-- the end the older reveals share: section card, rewards summary, Continue, home. focus / dist / high / look / side = the
 -- summary's camera, burst = where the section card's light bursts, pets = how many were rolled
 type Ending = {
 	token: number, payload: Payload, f: any, conns: { any }, mark: (string) -> (), homeCF: CFrame?, landingCF: CFrame,
@@ -837,39 +949,14 @@ local function finish(e: Ending)
 		return stopFall(f)
 	end
 	mark("continue")
+	local since = os.clock()
+	askHome()
 	CloudCover.Close() -- the way home lies behind the block clouds
 	if cutsceneToken ~= token then
 		return stopFall(f)
 	end
-	-- back to the hub (the server may already have returned us: that reply is ok too)
-	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
-		hubAction:FireServer("ReturnToHub", nil)
-	end
-	if not sleep(token, HUB_WAIT, function(): boolean
-		return localPlayer():GetAttribute("ActiveState") == "Hub"
-	end) then
-		return stopFall(f)
-	end
-	stopFall(f)
-	if activeFall == f then
-		activeFall = nil
-	end
-	State.FallCaught = nil
-	State.FallHover = nil
-	if f.direct then
-		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
-		local r = rootOf()
-		if r and homeCF then
-			r.CFrame = homeCF
-		end
-		if h and h.Health > 0 then
-			h.PlatformStand = false
-		end
-	end
-	cleanup(landingCF, true)
-	task.spawn(CloudCover.Open)
-	State.SetFlightState("Hub")
-	Signals.RevealFinished:Fire()
+	payload.Breakthrough = nil -- its card has been shown above
+	goHome(token, payload, f, homeCF, landingCF, since, mark)
 end
 
 -- Day 10: the wake-up landing (Pets/WakeReveal has the scene). box.payload may still be nil: the fall starts without it.
@@ -932,11 +1019,7 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 				hubAction:FireServer("ChooseRescue", { RunId = runId, Slots = slots })
 			end
 		end,
-		buy = function()
-			if hubAction then
-				hubAction:FireServer("PromptPurchase", { Kind = "Product", Key = "SaveAllThree" })
-			end
-		end,
+		home = askHome,
 		-- the AutoTest flight picks by itself; the AutoSkip setting does not: the choice is the game, not a cutscene
 		auto = function(): boolean
 			local at = localPlayer():GetAttribute("AutoTest")
@@ -991,46 +1074,8 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 	for _, c in conns do
 		c:Disconnect()
 	end
-	-- 2026-12-19 (the after-fall remake): no summary card and no Continue. The greeting counted the run's money and
-	-- distance, the section card played before the tailwind, and W.Run returns under its full wind wipe: home under
-	-- it, then the wipe unwinds over the hub.
-	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
-		hubAction:FireServer("ReturnToHub", nil)
-	end
-	if not sleep(token, HUB_WAIT, function(): boolean
-		return localPlayer():GetAttribute("ActiveState") == "Hub"
-	end) then
-		return stopFall(f)
-	end
-	stopFall(f) -- W.Stop leaves the wipe up
-	if activeFall == f then
-		activeFall = nil
-	end
-	State.FallCaught = nil
-	State.FallHover = nil
-	if f.direct then
-		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
-		local r = rootOf()
-		if r and homeCF then
-			r.CFrame = homeCF
-		end
-		if h and h.Health > 0 then
-			h.PlatformStand = false
-		end
-	end
-	if cam and type(cam.SetMode) == "function" then
-		cam.SetMode("Default")
-	end
-	setHud(true)
-	mark("hub")
-	State.PlaySfx("LandingChime")
-	task.spawn(CloudCover.Open) -- onto the flight home (HomecomingFilm runs behind the clouds already)
-	if not sleep(token, if reduced then 0.25 else 0.45) then
-		return
-	end
-	cleanup(landingCF, true)
-	State.SetFlightState("Hub")
-	Signals.RevealFinished:Fire()
+	-- 2026-12-19 (the after-fall remake): no summary card and no Continue; W.Run returns behind the closed clouds
+	goHome(token, payload, f, homeCF, landingCF, (payload :: any).Since or os.clock(), mark)
 end
 
 local function play(token: number, payload: Payload, landingCF: CFrame, direct: boolean?)
@@ -2114,7 +2159,7 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 end
 
 -- Day 20 (Fly & Save Pets): PetDropReveal { Phase = "Result" } from FlightClient. A pick's (or the timeout's) result
--- waits here for the running wake-up; the pets of a call-back have a scene at its end, or in the hub if it is over.
+-- waits here for the running wake-up; the pets of a call-back have a scene in the hub.
 function M.RescueResult(msg: any)
 	if type(msg) ~= "table" or type(msg.RunId) ~= "string" then
 		return
@@ -2133,10 +2178,7 @@ function M.RescueResult(msg: any)
 		return
 	end
 	State.Toast("Info", { Text = string.format("Called back! +%d pet%s saved", n, if n == 1 then "" else "s") })
-	local f = activeFall :: any
-	if not (f and f.wake and f.wake.CallBack(back)) then
-		ctx.Get("Cinematics").Request("Reveal", { Title = "CALLED BACK!", Pets = back, Only = true })
-	end
+	ctx.Get("Cinematics").Request("Reveal", { Title = "CALLED BACK!", Pets = back, Only = true })
 end
 
 -- Stops a running reveal without returning (FlightClient abort: death, server forfeit).

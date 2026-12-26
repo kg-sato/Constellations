@@ -3,8 +3,8 @@
 --   Figures.Ground  the quiet ground of every card outside the Shop (owner, evening of 2026-12-22: "keep it more simple and
 --                   traditional for the animated backgrounds, make sure that it doesnt steal from the limelight of the pets but
 --                   its not poor quality aswell"): a pool of light, broad soft beams, one small sign in rows, all of one hue
---   Figures.Mount   the Shop's pale figures, each built out of many of one small thing that belongs to its pack ("the subtleness
---                   of the shop ... was really well made"), and the feathers behind the Workshop's Tailwind
+--   Figures.Mount   the pale figures behind the Shop's bundles, each built out of many of one small thing ("the subtleness of the
+--                   shop ... was really well made"), and the feathers behind the Workshop's Tailwind
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
@@ -15,25 +15,18 @@ local Figures = {}
 
 --[[bits]]
 local BITS = {
-	balloon = { "fig_shop", 4, 176, 88, 112, 1, 1 },
-	bolt = { "fig_shop", 183, 4, 88, 160, 1, 1 },
-	clover = { "fig_shop", 365, 4, 120, 120, 1, 1 },
-	coins = { "fig_shop", 96, 4, 83, 166, 1, 1 },
-	flame = { "fig_shop", 4, 4, 88, 168, 1, 1 },
-	note = { "fig_shop", 275, 4, 86, 159, 1, 1 },
-	paw = { "fig_shop", 365, 128, 112, 112, 1, 1 },
-	plane = { "fig_shop", 299, 244, 152, 104, 1, 1 },
-	star = { "fig_shop", 183, 168, 112, 112, 1, 1 },
+	balloon = { "fig_shop", 128, 4, 88, 112, 1, 1 },
+	clover = { "fig_shop", 4, 4, 120, 120, 1, 1 },
+	plane = { "fig_shop", 4, 128, 152, 104, 1, 1 },
 }
 --[[/bits]]
 for name, a in BITS do
 	TierArt[name] = a
 end
-TierArt.heart = { "vfx_heart", 0, 0, 256, 256, 1, 1 }
 
 local WORLDS = TierScene.Worlds
-local fr, rnd, wave, flash = TierScene.Math.fr, TierScene.Math.rnd, TierScene.Math.wave, TierScene.Math.flash
-local sin, cos, pi, floor, min, max, abs = math.sin, math.cos, math.pi, math.floor, math.min, math.max, math.abs
+local fr, rnd, wave = TierScene.Math.fr, TierScene.Math.rnd, TierScene.Math.wave
+local sin, cos, pi, floor, min, max = math.sin, math.cos, math.pi, math.floor, math.min, math.max
 --[[figures]]
 -- Plain Lua 5.1 between the marks. A figure is a world of TierScene's engine; its unit is about its own radius, from the
 -- middle of the picture it stands behind (x right, y down). Pieces point up: ray() turns them outward.
@@ -49,12 +42,11 @@ end
 local function ray(deg, r) -- a place on the ray at deg (0 = straight up, clockwise), r from the middle, turned outward
 	return r * sin(deg * RAD), -r * cos(deg * RAD), deg
 end
--- the same figure, all but gone where the card's words are: from d units up, down, right or left of its middle
-local function worded(name, side, d)
-	local key = "Fig" .. name .. side .. d
+-- the same figure, all but gone where the card's words are: from d units left of its middle
+local function worded(name, d)
+	local key = "Fig" .. name .. "Left" .. d
 	if not WORLDS[key] then
 		local w, back = WORLDS["Fig" .. name], {}
-		local kx, ky = side == "Right" and 1 or side == "Left" and -1 or 0, side == "Down" and 1 or side == "Up" and -1 or 0
 		for k, l in ipairs(w.back) do
 			local c, move = {}, l.move
 			for f, v in pairs(l) do
@@ -62,7 +54,7 @@ local function worded(name, side, d)
 			end
 			c.move = function(t, i)
 				local x, y, r, a, s, n = move(t, i)
-				return x, y, r, (a or 1) * (1 - 0.92 * ss(d - 0.1, d + 0.16, (x or l.x or 0) * kx + (y or l.y or 0) * ky)), s, n
+				return x, y, r, (a or 1) * (1 - 0.92 * ss(d - 0.1, d + 0.16, -(x or l.x or 0))), s, n
 			end
 			back[k] = c
 		end
@@ -70,133 +62,6 @@ local function worded(name, side, d)
 	end
 	return key
 end
-
--- Cash Pack: banknotes fanned like a peacock's tail, which it opens and closes
-local function tail(n, half, r, late)
-	return function(t, i)
-		local at = (i / (n - 1) * 2 - 1) * half * (0.93 + 0.07 * wave(t, 5.2))
-		return ray(at, r + 0.035 * wave(t, 2.6, -abs(i / (n - 1) - 0.5) - late))
-	end
-end
-figure("Peacock", 1.3, {
-	{ "note", w = 0.34, n = 9, move = tail(9, 108, 0.74, 0) },
-	{ "note", w = 0.29, n = 8, move = tail(8, 96, 0.46, 0.2) },
-})
-
--- Big Cash Pack: beams of coins make the sun, which turns, its beams growing in turn
-figure("CoinSun", 1, {
-	{ "glow", w = 2.6, c = { 255, 250, 200 }, move = function(t)
-		return 0, 0, nil, 0.75 + 0.15 * wave(t, 3.1)
-	end },
-	{ "coins", w = 0.4, n = 10, move = function(t, i)
-		return ray(i * 36 + t * 7, 0.74 + 0.05 * wave(t, 2.2, i / 2))
-	end },
-})
-
--- 2x Training: flames make a phoenix, whose wings beat
-local FLAME = { { 84, 0.8 }, { 64, 1 }, { 44, 1.02 }, { 24, 0.92 }, { 4, 0.72 } } -- a wing's flames: degrees above the horizon, length
-local function burn(side)
-	return function(t, i)
-		local f = FLAME[i + 1]
-		local x, y, turn = ray(side * (90 - f[1] - 9 * wave(t, 2.4, -i * 0.05)), 0.3 + 0.3 * f[2])
-		return x + side * 0.12, y + 0.08, turn, nil, f[2] * (1 + 0.05 * wave(t, 0.7, i * 0.3))
-	end
-end
-figure("Phoenix", 0.6, {
-	{ "flame", w = 0.3, n = 3, move = function(t, i)
-		local x, y, turn = ray(180 + (i - 1) * 24 + 4 * wave(t, 2.4, 0.2), 0.62)
-		return x, y, turn, nil, (i == 1 and 1.1 or 0.9) * (1 + 0.06 * wave(t, 0.8, i * 0.4))
-	end },
-	{ "flame", w = 0.36, n = 5, move = burn(1) },
-	{ "flame", w = 0.36, n = 5, flip = true, move = burn(-1) },
-})
-
--- 2x Luck: clovers make the arms of a pinwheel (five of them: four bent arms make a cross that must not be in a game)
-figure("Pinwheel", 1, {
-	{ "clover", w = 0.38, n = 15, move = function(t, i)
-		local k = i % 3 -- on an arm, from the inside out
-		local x, y = ray(floor(i / 3) * 72 + 15 * k + t * 12, 0.52 + 0.24 * k - 0.03 * k * k)
-		return x, y, t * 12 + i * 40, nil, 1.1 - 0.13 * k
-	end },
-})
-
--- 2x Money: banknotes fly in a figure of eight
-figure("Eight", 1, {
-	{ "note", w = 0.2, n = 14, move = function(t, i)
-		local q = (t / 13 + i / 14) * 2 * pi
-		local x, y = 0.96 * sin(q), 0.92 * sin(q) * cos(q)
-		return x, y, math.atan2(0.92 * cos(2 * q), 0.96 * cos(q)) / RAD + 90
-	end },
-})
-
--- Save All 3: paws walk along a heart, and the heart beats
-local function pulse(t)
-	local q = fr(t / 1.5)
-	return 1 + 0.07 * max(0, sin(min(1, q / 0.22) * pi)) + 0.05 * max(0, sin(min(1, max(0, q - 0.24) / 0.2) * pi))
-end
-local HEART = {}
-do
-	local q, last, sum = {}, nil, 0
-	for k = 0, 240 do
-		local a = k / 240 * 2 * pi
-		local x, y = 16 * sin(a) ^ 3 / 17, -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 17 - 0.12
-		sum = sum + (last and ((x - last[1]) ^ 2 + (y - last[2]) ^ 2) ^ 0.5 or 0)
-		last = { x, y, sum }
-		q[k + 1] = last
-	end
-	local j = 1
-	for k = 0, 95 do -- 96 places at equal steps along it, and which way it goes there
-		while q[j + 1][3] < k / 96 * sum do
-			j = j + 1
-		end
-		local a, b = q[j], q[j + 1]
-		HEART[k + 1] = { a[1], a[2], math.atan2(b[2] - a[2], b[1] - a[1]) / RAD + 90 }
-	end
-end
-local function heart(u) -- the place at the share u of the way round, and which way it goes
-	local q = fr(u) * 96
-	local k = floor(q)
-	local a, b = HEART[k + 1], HEART[(k + 1) % 96 + 1]
-	local d = b[3] - a[3]
-	d = d > 180 and d - 360 or d < -180 and d + 360 or d
-	return a[1] + (b[1] - a[1]) * (q - k), a[2] + (b[2] - a[2]) * (q - k), a[3] + d * (q - k)
-end
-figure("Heart", 1, {
-	{ "heart", w = 1.76, y = 0.09, a = 0.7, c = { 226, 34, 92 }, move = function(t)
-		return nil, nil, nil, nil, pulse(t)
-	end },
-	{ "paw", w = 0.24, n = 14, c = { 255, 246, 238 }, move = function(t, i)
-		local x, y, turn = heart(t / 26 + i / 14)
-		local s = pulse(t)
-		return 0.81 * x * s, 0.07 + 0.81 * y * s, turn, nil, s
-	end },
-})
-
--- Sky Event: bolts make a crown, and lightning runs over it
-local function spike(side, n) -- from the middle one outward
-	return function(t, i)
-		local k = i + (n == 2 and 1 or 0)
-		local hit = flash(t, 2.8, 0.3 + side * k * 0.13)
-		return side * k * 0.45, 0.06 * k - 0.12 - 0.05 * hit, side * (14 * k - 8), nil, (1.2 - 0.1 * k) * (1 + 0.1 * hit)
-	end
-end
-figure("Crown", 0.2, {
-	{ "bolt", w = 0.36, n = 3, move = spike(1, 3) },
-	{ "bolt", w = 0.36, n = 2, flip = true, move = spike(-1, 2) },
-	{ "star", w = 0.2, c = { 255, 240, 150 }, n = 7, move = function(t, i)
-		local k = i - 3
-		return k * 0.25, 0.46 - 0.018 * k * k, 10 * wave(t, 3, i * 0.2), nil, 1 + 0.12 * wave(t, 2, i / 7)
-	end },
-})
-
--- Save All 3 (the hero): the same heart, wide enough for the three pets
-figure("WideHeart", 1, {
-	{ "paw", w = 0.36, n = 16, a = 0.6, c = { 255, 246, 250 }, move = function(t, i)
-		local x, y, turn = heart(t / 30 + i / 16)
-		local s = pulse(t)
-		return 1.66 * x * s, y * s, turn, nil, s
-	end },
-})
 
 -- Starter Bundle (the hero): an arch of balloons over it all
 local PARTY = { { 255, 214, 92 }, { 130, 214, 255 }, { 255, 255, 255 }, { 190, 150, 255 } }
@@ -210,7 +75,7 @@ local function balloons(k)
 end
 figure("Balloons", 1, { balloons(1), balloons(2), balloons(3), balloons(4) })
 
--- Auto Launch (the hero): paper planes, nose to tail
+-- Explorer Bundle (the hero): paper planes, nose to tail
 figure("Paper", 1, {
 	{ "plane", w = 0.44, n = 11, move = function(t, i)
 		local x, y, turn = ray(t * 16 + i * 360 / 11, 1 + 0.05 * wave(t, 2.6, i * 0.27))
@@ -245,11 +110,7 @@ function Figures.Ground(art, o)
 	end
 	if o.Sign then
 		local short = min(o.W, o.H)
-		Kit.featherTile(art, o.W, o.H, if o.T then o.T * short else max(40, (if o.Sign == "vfx_feather" then 0.26 else 0.33) * short), o.Sign)
-		local rows = art:FindFirstChild("Pattern")
-		if rows then
-			rows.ImageTransparency = 0.8 -- (the Shop's 0.86, under its figures)
-		end
+		Kit.featherTile(art, o.W, o.H, if o.T then o.T * short else max(40, (if o.Sign == "vfx_feather" then 0.26 else 0.33) * short), o.Sign, 0.8)
 	end
 	local edge = UITheme.innerShade(art, 0.2)
 	if edge and o.Deep then
@@ -259,9 +120,8 @@ function Figures.Ground(art, o)
 end
 
 -- Stands a figure behind a picture. art = the cut layer it is drawn in (Kit.face's second return); w, h = that layer in px;
--- x, y = the figure's middle and size = its unit in heights of the layer, as shares; words = { side, share }: the card's
--- words lie "Up", "Down", "Right" or "Left" of that share, and the figure is all but gone there; tone = a deeper colour that it lifts
--- off. It is one of TierScene's scenes: it stands still under Reduced Motion and costs nothing while it is off the screen.
+-- x, y = the figure's middle and size = its unit in heights of the layer, as shares; left = the card's
+-- words lie left of that share, and the figure is all but gone there; tone = a deeper colour that it lifts off. It is one of TierScene's scenes: it stands still under Reduced Motion and costs nothing while it is off the screen.
 function Figures.Mount(art, name, o)
 	local w, h = o.W, o.H
 	local unit = o.Size * h
@@ -279,10 +139,8 @@ function Figures.Mount(art, name, o)
 		glow.Parent = art
 	end
 	local key = "Fig" .. name
-	if o.Words then
-		local side, at = o.Words[1], o.Words[2]
-		local px = if side == "Down" then (at - y) * h elseif side == "Up" then (y - at) * h elseif side == "Right" then (at - x) * w else (x - at) * w
-		key = worded(name, side, floor(px / unit * 20 + 0.5) / 20)
+	if o.Left then
+		key = worded(name, floor((x - o.Left) * w / unit * 20 + 0.5) / 20)
 	end
 	return TierScene.Mount(art, key, { Level = 2, Focus = Vector2.new(x, y), ZIndex = z, Scale = unit / (if w > h then max(h, w * 0.8) else w) })
 end

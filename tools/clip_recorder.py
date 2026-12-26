@@ -59,7 +59,7 @@ class Recorder:
 
 
 def moments(diary, top):
-    """[(from, to, title)] in the diary's seconds; top = the rarities whose every new pet is worth a clip"""
+    """[(from, to, title)] in the diary's seconds; top = the names of the pets whose first time is worth a clip; so is the first of each rarity"""
     phases = [(e["t"], e["x"]) for e in diary if e["k"] == "do"]
     ends = [(a[0], b[0], a[1]) for a, b in zip(phases, phases[1:])]
     seen, out = set(), []
@@ -88,7 +88,7 @@ def moments(diary, top):
             if x not in seen and t > 40:  # what is on as he joins is no moment
                 add(t, x, tail=10)
                 seen.add(x)
-        elif k == "pet" and d.get("new") and (d["rarity"] in top or d["rarity"] not in seen):
+        elif k == "pet" and d.get("new") and (x in top or d["rarity"] not in seen):
             add(t, f"{d['rarity']} {x}", lead=1, tail=10)
         elif k in ("free", "tree", "training", "refused"):
             name = re.sub(r"[\d(,].*", "", x).strip() if k != "training" else "Training upgrade"

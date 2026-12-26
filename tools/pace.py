@@ -1,12 +1,13 @@
-"""Coordinator only, Studio open in Edit (no Play): how long players stay in each section (owner, 2026-12-25: "the time it takes for
+"""How long players stay in each section (owner, 2026-12-25: "the time it takes for
 each section is linear until 10, then they get a boost via the new feature and then it scales linearly again").
-    python tools/pace.py [players=20] [minutes=150] [--boost 3] [--skill average] [--set "<luau>"]
+Runs on this PC without Studio, from the files in src (tools/econ_local.py), a second or two.
+    python tools/pace.py [players=60] [minutes=150] [--boost 3] [--skill average] [--set "<luau>"]
 Prints for every section: when the players get there (mean), how long they stay, the target line, the wings they come with, the
 flights they make. The players are those of tools/gates/econ_sim.luau with the training levels; --boost = what the feature of
 section 10 would multiply the money by on top of the pet airship, which is played as it is (1 = the game as it is)."""
-import argparse, json, re, statistics as st, sys, pathlib
+import argparse, json, re, statistics as st, sys, pathlib  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import playtest_sim as P, studio  # noqa: E402
+import econ_local, playtest_sim as P  # noqa: E401,E402
 
 N, FEATURE = 16, 10
 # minutes in sections 1 .. 9, then 10 .. 16 (the last one until the last wings)
@@ -15,15 +16,13 @@ SRC = (P.ROOT / "tools" / "gates" / "econ_sim.luau").read_text(encoding="utf-8")
 
 
 def runs(players, minutes, skill="average", boost=1.0, override="", seed=1000, batch=5):
-    out = []
+    jobs, out = [], []
     for first in range(0, players, batch):
         opt = dict(P.TIMES, minutes=minutes, players=min(batch, players - first), freebies=True, seed=seed + first, curveStep=5, workshop=True,
                    boostAt=FEATURE, boost=boost, skills={skill: P.SKILLS[skill]})
-        r = studio.run(SRC.replace("= OPTIONS --", "= " + P.lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\t" + override + "\n", 1).replace("\tLATE\n", "\n", 1))
-        m = re.search(r"SIM (\{.*\})", r, re.S)
-        if not m:
-            sys.exit("no result: " + r[-900:])
-        out += json.loads(m.group(1))[skill]
+        jobs.append(SRC.replace("= OPTIONS --", "= " + P.lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\t" + override + "\n", 1).replace("\tLATE\n", "\n", 1))
+    for r in econ_local.many(jobs):
+        out += json.loads(re.search(r"SIM (\{.*\})", r, re.S).group(1))[skill]
     return out
 
 
@@ -51,7 +50,7 @@ def show(m):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("players", nargs="?", type=int, default=20)
+    a.add_argument("players", nargs="?", type=int, default=60)
     a.add_argument("minutes", nargs="?", type=float, default=150)
     a.add_argument("--boost", type=float, default=1.0)
     a.add_argument("--skill", default="average")

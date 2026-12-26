@@ -118,7 +118,7 @@ quiet()
 sfx("HitBoom", { Volume = 0.5, Pitch = 1.5 })
 task.wait(0.05)
 local a, b = live("HitBoom"), live("HitBoom#2")
-check("Volume and Pitch are factors on every part", a and b and near(a.Volume, boom.Volume / 2, 0.01) and near(b.Volume, boom.Layers[1].Volume / 2, 0.01)
+check("Volume and Pitch are factors on every part", a and b and near(a.Volume, boom.Volume * boom.Gain / 2, 0.01) and near(b.Volume, boom.Layers[1].Volume * boom.Gain / 2, 0.01)
 	and near(b.PlaybackSpeed, (boom.Layers[1].Pitch or 1) * 1.5, 0.01), b and b.Volume)
 quiet()
 
@@ -202,6 +202,19 @@ if piece then
 	local from = after and Config.Sounds[string.sub(after.Name, 5)].From or 0
 	check("a track near its end crosses into the next one, past its quiet start", low > 0.9 and after and after ~= piece and after.TimePosition >= from, low)
 end
+-- Boreas (Flight/EventSky) brings his music, into the hub and into the flight, and takes it with him
+sfx("Boreas")
+low = lowest(4.5)
+local festive = track("Frost")
+check("Boreas' music crosses in over the hub's", low > 0.9 and festive and not track(), low)
+signals.FlightStateChanged:Fire("Launching")
+low = lowest(1.8)
+check("a launch leaves it alone", low > 0.97 and track("Frost") == festive and not track("Flight"), low)
+sfx("Boreas", { Stop = true })
+low = lowest(4.5)
+check("he goes: the music of where the player is comes back", low > 0.9 and track("Flight") and not track("Frost"), low)
+signals.FlightStateChanged:Fire("Hub")
+lowest(1.8)
 sfx("CueHero")
 low = lowest(0.9)
 check("a cue crosses in over the playlist", low > 0.9 and not track() and live("CueHero"), low)
@@ -360,6 +373,15 @@ for _, v in voices("UIClick") do
 	clicks += if sounds(v) then 1 else 0
 end
 check("a key asked for twice at once is one voice, whatever its Jitter", clicks == 1, clicks)
+sfx("RevealPop", { Volume = 0.3 })
+sfx("RevealPop", { Volume = 0.3 }) -- a frame later, from another part of the game
+local pops, pop = 0, 0
+for _, v in voices("RevealPop") do
+	if sounds(v) then
+		pops, pop = pops + 1, v.Volume
+	end
+end
+check("the same sound twice in one moment is one, no louder", pops == 1 and near(pop, 0.3 * (Config.Sounds.RevealPop.Gain or 1), 0.01), pops)
 check("the next voice of a key waits loaded", ready and #voices("CrystalRing") > 1, #voices("CrystalRing"))
 sfx("TornadoLoop")
 local tornado, turn = begun("TornadoLoop"), Config.Films.TornadoLoop
@@ -372,6 +394,7 @@ quiet()
 me:SetAttribute("FilmShot", 1)
 sfx("BedStorm")
 sfx("RainLoop")
+sfx("WindHiss")
 sfx("RiserLong")
 sfx("CueDread")
 sfx("HitBoom")
@@ -382,7 +405,7 @@ check("a hit rings on after the film", live("HitBoom") ~= nil)
 task.wait(0.75)
 check("its cue waits for the next film's", live("CueDread") and near(live("CueDread").Volume, Config.Films.CueDread.Volume, 0.01))
 task.wait(0.6)
-check("bed, loop and riser end with the film", not (live("BedStorm") or live("RainLoop") or live("RiserLong")))
+check("bed, loop and riser end with the film", not (live("BedStorm") or live("RainLoop") or live("WindHiss") or live("RiserLong")))
 low = lowest(1.6)
 check("then the playlist takes over from the cue", low > 0.9 and track() and not live("CueDread"), low)
 me:SetAttribute("FilmShot", 1)

@@ -41,7 +41,7 @@ opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
 DEV = opts.get("dev", "pc_16x9")
 STEP = float(opts.get("step", 0.25))
 FILM = opts.get("film", "1") != "0"
-SCALE = {"Normal": 1, "Massive": 2.9, "Giant": 2.9, "Colossal": 7}  # as in PetsConfig.Sizes
+SCALE = {"Normal": 1, "Big": 1.35, "Large": 1.75, "Massive": 2.9, "Giant": 2.9, "Colossal": 7}  # as in PetsConfig.Sizes
 
 
 def pet(sp, rar, size="Normal"):
@@ -62,7 +62,7 @@ CASES = {
     "unbox3": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x3 GIFTS", "Pets": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")]}},
     "unbox_all": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x12 GIFTS", "Pets": [pet("CosmicLion", "Legendary"), pet("KaleidoChameleon", "Mythic"), pet("ThunderOwl", "Rare"), pet("SkyChick", "Common")],
         "Tiles": [{"Icon": "icon_cash", "Text": "+$3K"}, {"Icon": "icon_potion", "Text": "x2 LUCK\n12 MIN"}, {"Icon": "icon_cash_sack", "Text": "x2 MONEY\n5 MIN"}, {"Icon": "icon_wingpower", "Text": "x2 TRAINING\n10 MIN"}]}},  # everything at once: four pets, four other rewards
-    "grand": {"Kind": "Unbox", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
+    "grand": {"Kind": "Grand", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
     "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
@@ -77,7 +77,9 @@ GIFTS = [{"Index": 3, "Kind": "Pet", "Pet": pet("CosmicLion", "Legendary")}, {"I
 REWARDS = {
     "giftpet": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS[4:5]}},
     "giftpets": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS}},
-    "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckAdd": 0.1, "Pet": pet("GoldenRobin", "Epic")}},
+    "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckAdd": 0.5, "Opened": [{"Kind": "Pet", "Pet": {**pet("LunarWolf", "Divine", "Massive"), "MutMod": "Rainbow"}}, {"Kind": "Money", "Minutes": 60}]}},
+    "daily2": {"Result": "ClaimDaily", "Info": {"Day": 2, "Stardust": 400, "LuckAdd": 0.15, "Opened": [{"Kind": "Pet", "Pet": {**pet("CloudPuppy", "Rare", "Large"), "MutMod": "Ruby"}}, {"Kind": "Money", "Minutes": 30}]}},
+    "chest24": {"Result": "ClaimChest", "Info": {"Chest": "24h", "Opened": [{"Kind": "Pet", "Pet": {**pet("SunrisePeacock", "Legendary", "Big"), "MutMod": "Emerald"}}, {"Kind": "Potion", "Minutes": 45}, {"Kind": "Train", "Minutes": 45}]}},
     "eventpet": {"Result": "FrostBuy", "Info": {"Id": "Leopard", "Name": "Snow Leopard", "Pet": pet("SnowLeopard", "Sacred")}},
     "freeze": {"Result": "FrostBuy", "Info": {"Id": "Freeze", "Name": "Freeze a Pet", "Pet": {**pet("CloudPuppy", "Rare", "Massive"), "MutMod": "Flurry", "IsNew": False}}},
     "bundle": {"Toast": {"Text": "Starter Bundle!", "Key": "StarterBundle"}},

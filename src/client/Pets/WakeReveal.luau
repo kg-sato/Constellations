@@ -7,10 +7,25 @@
 -- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
 -- and then a fake-out where the cloud swells and its lightning climbs past the true colour while the player shields, then
 -- settles back before the last swipe (never a different final rarity). The freed pet lands in front and its name, odds and
--- size come up one by one. The wind takes the other clouds up and away (CALL THEM BACK beside them), the saved pet runs into
--- a hug while the run's money and distance count up, and the tailwind lifts the player home under a wind wipe.
--- When more than one was saved, all of them stand there together at the end of the first one's film (Pets/AllOfThem); those called
--- back have that scene for themselves, behind the clouds at the end of the way home.
+-- size come up one by one.
+-- When more than one was saved, all of them stand there together at the end of the first one's film (Pets/AllOfThem).
+--
+-- THE WAY HOME (2026-12-26, owner: "the post reveal cutscene like the one in the intro shouldnt be longer than 3 seconds to get back"):
+-- one flowing move, the same at every landing and by turns told in several ways. Seconds by the clock since the end of the reveal, which is
+-- RevealFilm's last beat, the last beat of the row of cards, or the click that skipped either (payload.Since):
+--   0.00   the cards go; the pet jumps to him (Pets/GreetWays); the server is asked for the way home at once (env.home), so its
+--          answer (the trip there and back, 0.1 to 0.3 s, and nothing it waits for itself: FlightServer.returnToHub) hides under the leave
+--   0.38   both shoot up, the lens turns up after them
+--   0.45   the block clouds close over them (RISE, SHUT)
+--   0.83   closed. RevealFilm's set, sky and light go; Run returns; CutsceneClient puts the hub back and starts Cine/HomecomingFilm
+--   0.90   the clouds open on the hub: he comes down out of the evening sun (HomecomingFilm has the time line from here on)
+--   1.8    he lands before the lens
+--   2.95   he has the stick; his pets still come down behind him, the money of the run flies into the HUD
+-- After a click there is no jump: the pet and its card stand until 0.9 s after it, the clouds close in 0.3 s, and the film at the hub begins
+-- that much further in. It makes up for whatever was late, a slow server, a slow device: it ends at 2.95 s and only its last 0.3 s are
+-- always shown. If the server has not answered after 2.6 s (CutsceneClient HUB_WAIT) the clouds open all the same. Fast Cutscenes halve it all.
+-- The clouds he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
+-- a section reached for the first time (both CutsceneClient's).
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
 -- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
 -- hitstop, push or orbit of its own.
@@ -18,9 +33,8 @@
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
 -- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
--- click in the clear ends everything up to the hub; the wind with its CALL BACK is left out then. Pets he knows already, below Epic and
--- of an ordinary size, get the quick clear (RevealFilm Quick) and the straight way home. The pick waits for him, except on
--- Auto-Launch (env.hurry), which takes the rarest cloud.
+-- click in the clear ends everything up to the hub, without CALL THEM BACK. Pets he knows already, below Epic and of an ordinary size,
+-- get the quick clear (RevealFilm Quick). The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest cloud.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -32,6 +46,7 @@ local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
+local FilmSpeed = require(Client:WaitForChild("Cine"):WaitForChild("FilmSpeed") :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") :: ModuleScript) :: any
 local QteUI = require(Client:WaitForChild("UI"):WaitForChild("QteUI") :: ModuleScript) :: any
@@ -56,13 +71,12 @@ end
 
 local M = {}
 
-local PETS = script.Parent :: Instance -- GreetWays is looked up in it at each play
 local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.pi
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
 local QUICK_BELOW = 4 -- a pet he has already gets the quick reveal under this tier (Epic)
-local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (unpaid), the greeting, the tailwind to the full wipe
+local RISE, SHUT = 0.45, 0.38 -- the way home: seconds of the leave before the clouds begin to close, and until they are closed
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
 -- the most of the frame's height a freed pet's burst may fill (PetVFX's cover): 2026-12-20, a Legendary landing 9 studs
@@ -149,8 +163,8 @@ export type Env = {
 	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
 	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
 	-- result = the rescue offer's result once the server has sent it (nil until then); choose sends the pick (slots as
-	-- strings); buy opens the Save All 3 purchase (CALL THEM BACK); auto = the AutoTest flight picks by itself
-	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), buy: () -> (), auto: () -> boolean,
+	-- strings); home asks the server for the way back to the hub; auto = the AutoTest flight picks by itself
+	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), home: () -> (), auto: () -> boolean,
 }
 
 function M.New(env: Env): any
@@ -345,8 +359,8 @@ function M.New(env: Env): any
 	local site: any = nil
 	local J: any = nil -- StormClouds
 	local slots: { any } = {}
-	-- the clouds the wind takes: back out of the way as the player walks to the picked one (total), then up and away (v3-08)
-	local drift: { [number]: { back: number, up: number?, side: number? } } = {}
+	-- the clouds he did not pick: back out of the way as the player walks to the picked one (total)
+	local drift: { [number]: { back: number, side: number? } } = {}
 	local pets: { Pet } = {}
 	local function cloudPlace(i: number): Vector3
 		return if J and J.Place[i] then J.Place[i] else Vector3.new(2.2 + 3.8 * (i - 1), 0, 6)
@@ -492,18 +506,6 @@ function M.New(env: Env): any
 		local cf = CFrame.lookAt(eye, aim)
 		return set * (cf + cf.RightVector * slideFor((aim - eye).Magnitude, fov, x))
 	end
-	-- a world point on screen (0..1), held to the middle of the screen (CALL THEM BACK beside the clouds)
-	local function screenOf(p: Vector3): Vector2
-		local cam = workspace.CurrentCamera
-		if cam then
-			local q, on = cam:WorldToViewportPoint(p)
-			local vp = cam.ViewportSize
-			if on and vp.X > 0 then
-				return Vector2.new(clamp(q.X / vp.X, 0.28, 0.72), clamp(q.Y / vp.Y, 0.3, 0.72))
-			end
-		end
-		return Vector2.new(0.5, 0.6)
-	end
 
 	-- the pick's shot (v3-06) and the clear's (v3-07) --------------------------------------------------------------------------
 	local hovered: number? = nil
@@ -541,54 +543,6 @@ function M.New(env: Env): any
 		local eye, mid = twoEye(i, tall)
 		return function()
 			return framed(eye, mid, zoomFov, 0.42), zoomFov
-		end
-	end
-	-- the greeting's camera side (set space, flat, unit): low in front of the player
-	-- aim = the player's head, raised for a pet taller than them; h = the frame's height there, with head room over the
-	-- pet (a Golden Robin's head touched the top edge in the v5 sheets; 2026-12-20: 10 % of the frame at least)
-	local function greetFrame(p: Pet?, base: Vector3): (Vector3, number, number)
-		local tall = if p then topOf(p) else 0
-		for _, q in pets do -- the others beside them too, a hovering flyer included
-			if q ~= p and q.model and q.model.Parent then
-				tall = math.max(tall, topOf(q))
-			end
-		end
-		local eyeY = if p then clamp(0.6 * tall, 0.7, 2.4) else 1
-		-- standY: a scaled avatar's head stands above a small pet's frame (as in the two-shot)
-		return base + Vector3.new(0.5, math.max(2.0, 0.62 * tall, 0.75 * standY), 0.3), math.max(6.6, 1.4 * tall + 1.6, 1.8 * standY), eyeY
-	end
-	local function greetSide(p: Pet?, base: Vector3): Vector3
-		local aim, h, eyeY = greetFrame(p, base)
-		local eye = aim + Vector3.new(0.35, 0, 1).Unit * (h / VIS / (2 * math.tan(rad(MM[50]) / 2)))
-		eye = Vector3.new(eye.X, eyeY, eye.Z)
-		local e = eye - aim
-		return Vector3.new(e.X, 0, e.Z).Unit
-	end
-	-- a pet from low in front, at its eye level, the player beside it (the greeting), pushing in from 35 to 50 mm
-	local function shotGreet(p: Pet?, base: Vector3, side: Vector3): () -> (CFrame, number)
-		local t0 = t
-		local aim, h, eyeY = greetFrame(p, base)
-		local half = h / VIS / 2
-		local room = (20 - aim.Z) / side.Z -- to the crater's near edge: a tall pet's shot stood in its wall (2026-12-22), so it takes a wider lens
-		return function()
-			local fov = if calm then MM[35] else MM[35] + (MM[50] - MM[35]) * smooth((t - t0 - 0.6) / 1.1)
-			local d = half / math.tan(rad(fov) / 2)
-			if d > room then
-				d, fov = room, 2 * math.deg(math.atan(half / room))
-			end
-			local eye = aim + side * d
-			return framed(Vector3.new(eye.X, eyeY, eye.Z), aim, fov, 0.6), fov
-		end
-	end
-	-- a medium wide orbit round the whole player (the tailwind)
-	local function shotOrbit(base: Vector3): () -> (CFrame, number)
-		local t0 = t
-		local tall = standY + 2.6 -- to the top of the hair
-		local d = math.min(1.5 * tall / VIS / (2 * math.tan(rad(MM[28]) / 2)), 13.5)
-		return function()
-			local a = 0.35 + (if calm then 0 else 0.5 * smooth((t - t0) / 2))
-			local c = base + Vector3.new(0, 0.5 * tall + lift * 0.7, 0)
-			return set * CFrame.lookAt(c + Vector3.new(sin(a), 0.12, cos(a)) * d, c), MM[28]
 		end
 	end
 	-- SizeBeat's grow, close while the copy is small, pulled back as it grows (the old fit)
@@ -631,9 +585,6 @@ function M.New(env: Env): any
 	local wipe, wipeGoal, wipeRate, spin = 0, 0, 4, 0
 	local function wipeTo(goal: number, seconds: number)
 		wipeGoal, wipeRate = goal, 1 / math.max(seconds, 0.01)
-	end
-	function W.Wipe(goal: number, seconds: number) -- CutsceneClient unwinds it on the hub
-		wipeTo(goal, seconds)
 	end
 
 	-- every frame, before the character and the camera are drawn --------------------------------------------------------------
@@ -738,10 +689,7 @@ function M.New(env: Env): any
 				local w = drift[i]
 				if w then
 					local back = smooth((total - w.back) / 0.8)
-					local s = if w.up then total - (w.up :: number) else -1
-					local up = if s > 0 then smooth(s / 0.9) else 0
-					local away = if s > 1.7 then smooth((s - 1.7) / 0.6) ^ 1.5 else 0
-					local p = cloudPlace(i) + Vector3.new((0.5 + (w.side or 0)) * back + 0.6 * up + 22 * away, 1 + 0.4 * back + 3.5 * up + 14 * away, -3.6 * back - 6 * away)
+					local p = cloudPlace(i) + Vector3.new((0.5 + (w.side or 0)) * back, 1 + 0.4 * back, -3.6 * back)
 					J.Air(i, airFace(at(p)) * (if calm then CFrame.new() else CFrame.Angles(0, 0, 0.12 * sin(total * 2.3 + i))))
 				end
 			end
@@ -1178,41 +1126,29 @@ function M.New(env: Env): any
 		return list
 	end
 
-	-- the wind takes the other clouds and the catch (v3-08) ---------------------------------------------------------------------
-	local keep: { [number]: boolean } = {} -- the saved ones: they stand beside him, the wind does not take them
-	local callBackOpen = false
-	local back: { any }? = {} -- the pets he called back; nil: their time in this landing is over
-
-	-- a paid call-back (CutsceneClient.RescueResult, How "CallBack"). false: too late here, the hub shows them
-	function W.CallBack(list: { any }): boolean
-		if dead or not back or not RevealFilm then
-			return false
+	-- the way home begins (the time line in the header). leave = how they go, nil = they are not seen going. It leaves closed clouds behind;
+	-- false = this landing is over
+	local function goHome(payload: any, since: number, leave: (() -> ())?): boolean
+		payload.Since = since
+		W.Phase = "home"
+		env.mark("leave")
+		sfx("WindLoop", { Stop = true })
+		local rate = FilmSpeed.Rate()
+		if leave and not calm then
+			env.clearSkip()
+			env.ui("TapSkips", true) -- a click closes the clouds at once
+			leave()
+			if not env.wait(RISE / rate, env.skipped) then
+				return false
+			end
 		end
-		callBackOpen = false
-		back = list
-		return true
-	end
-
-	-- a film in a place of its own (Pets/RevealFilm). It leaves closed clouds behind; false = this landing is over; the second
-	-- answer: he tapped it away
-	local function film(p: any): (boolean, boolean?)
-		W.Phase, W.RevealOpen = "reveal", true
-		local ok, f = pcall(RevealFilm.Play, p)
-		if not ok then
-			warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(f))
-		end
-		if dead then
-			return false
-		end
-		wipeTo(1, 0.25)
-		if not env.wait(0.3) then
-			return false
-		end
-		if ok and type(f) == "table" and type(f.Close) == "function" then
-			pcall(f.Close)
-		end
-		W.RevealOpen = false
-		return true, ok and type(f) == "table" and f.Skipped == true
+		env.mark("wipe")
+		sfx("Whirl", { Volume = 0.55 })
+		local shut = (if leave and not calm and not env.skipped() then SHUT else 0.3) / rate
+		wipeTo(1, shut)
+		return env.wait(shut + 0.2, function()
+			return wipe >= 0.999
+		end)
 	end
 
 	-- Studio QA seam (CutsceneClient QARescueTap, tools/save_shots.py): "n" taps cloud n, "double:n" double-taps it (picks
@@ -1234,48 +1170,6 @@ function M.New(env: Env): any
 		elseif v == "skip" then
 			qaSkipped = true
 		end
-	end
-
-	-- the scene after the reveal takes turns (2026-12-24, Pets/GreetWays): ways = this landing's, nil = today's pictures below.
-	-- Should it fail on the way it goes, and today's cues of the part that runs (inStead) take over from there
-	local ways: any = nil
-	local inStead: (() -> ())? = nil
-	local function ask(what: any, ...: any): any
-		local w = ways
-		local fn = if w and type(what) == "string" then w[what] else what
-		if not w or not fn then
-			return nil
-		end
-		local ok, out = pcall(fn, ...)
-		if ok then
-			return out
-		end
-		warn("[WakeReveal] GreetWays failed, today's scene goes on: " .. tostring(out))
-		ways = nil
-		pcall(w.Stop)
-		if inStead then
-			inStead()
-		end
-		return nil
-	end
-	local function pictures(part: string, plain: { { any } }, ...: any): { { any } }
-		inStead = nil
-		local mine = ask(part, ...)
-		inStead = function()
-			for _, c in plain do
-				cue(c[1], c[2])
-			end
-		end
-		if type(mine) ~= "table" then
-			return plain
-		end
-		local list = {}
-		for i, c in mine do
-			list[i] = { c[1], function()
-				ask(c[2])
-			end }
-		end
-		return list
 	end
 
 	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
@@ -1345,7 +1239,6 @@ function M.New(env: Env): any
 		W.Phase = "pick"
 		env.mark("pick")
 		look(shotPick, 0) -- the film's last picture
-		local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
 
 		-- 2. the pick (v3-06): never skipped. Up on their feet, one tap picks a cloud and sends the pick (two for a two-pick
 		-- offer); a double tap also swipes it clear by itself. The wind straining the clouds is the fuse, and the server
@@ -1543,16 +1436,9 @@ function M.New(env: Env): any
 			allHits = true -- the wind's own pick: its swipes come by themselves
 		end
 		local heroTier = if hero then tierOf(hero :: number) else 1
-		if hero then
-			keep[hero :: number] = true
-			for _, k in also do
-				keep[k] = true
-			end
-		end
 		if hero and RevealFilm then
-			-- the reveal is a film in its own place; after it the player and the saved ones stand here again
+			-- the reveal is a film in its own place, and it leads home from there
 			local h = hero :: number
-			local spot = clearSpot(h)
 			RescueUI.Caption(nil)
 			J.Show(h, nil, 1)
 			for s = 1, #slots do
@@ -1574,13 +1460,11 @@ function M.New(env: Env): any
 			local with, all = { h }, { d }
 			for s = 1, #slots do
 				if s ~= h and saved(s) and dataOf(s) then
-					keep[s] = true
 					table.insert(with, s)
 					table.insert(all, dataOf(s))
 				end
 			end
-			-- 2026-12-25 (owner: "Shorter films"): pets he has and that are nothing special only show themselves, and he is home;
-			-- one tap in any reveal does the same. A new section, a record or a rarer pet lost to the wind still get their pictures
+			-- 2026-12-25 (owner: "Shorter films"): pets he has and that are nothing special only show themselves
 			local plainOnes, best, find = true, heroTier, false
 			for _, q in all do
 				local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
@@ -1588,49 +1472,38 @@ function M.New(env: Env): any
 				find = find or (tier >= 5 and q.IsNew ~= false)
 				plainOnes = plainOnes and q.IsNew == false and tier < QUICK_BELOW and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < 4
 			end
-			local event = type(payload.Breakthrough) == "table"
-			local record = tonumber(rewards.PrevBest) ~= nil and (tonumber(payload.FinalS) or 0) > (tonumber(rewards.PrevBest) :: number)
-			local regret = false
-			for s = 1, #slots do
-				regret = regret or (offer.SaveAllOffered == true and not table.find(with, s) and tierOf(s) > best)
-			end
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
 			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
-			local shown, tapped = film({ Pet = d, All = all, Zone = payload and payload.ZoneId, God = slots[h].God, Quick = quick })
-			if not shown then
+			W.Phase, W.RevealOpen = "reveal", true
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick })
+			if not ok then
+				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
+				film = {}
+			end
+			if dead then
 				return nil
 			end
-			if canSkip() and not event and (tapped or through or (quick and not record and not regret)) then
-				back = nil
-				payload.HomeNow = tapped or through -- FlightClient: the flight home only shows its end
-				RescueUI.HideFacts()
-				env.mark("home")
-				sfx("LandingChime", { Volume = 0.3 })
-				sfx("WindLoop", { Stop = true })
-				W.Phase = "done"
-				return payload
-			end
-			W.Phase = "clear"
-			if env.stage then
-				env.stage.Open("Pop", calm) -- the film closed the one it used
-			end
-			for _, slot in with do
-				J.Form(slot, 0)
-				local to = cloudPlace(slot) + Vector3.new(-0.9, 0, 2.2)
-				local pet = spawnPet(dataOf(slot), slot, set * CFrame.lookAt(Vector3.new(to.X, 0, to.Z), spot))
-				if slot == h then
-					heroPet = pet
+			-- CALL THEM BACK: the server's window runs from its result; a purchase after it is banked for the next landing. After a tap,
+			-- and after pets he knows with nothing rarer among those he lost, he only wants to be home
+			if #with < #slots and offer.SaveAllOffered == true and offer.Tutorial ~= true and not (film.Skipped or through) then
+				local rarer = false
+				for s = 1, #slots do
+					rarer = rarer or (not table.find(with, s) and tierOf(s) > best)
+				end
+				if rarer or not quick then
+					payload.BackUntil = (resultAt or os.clock()) + PetsConfig.Rescue.CallBack - 0.5
 				end
 			end
-			place(spot, cloudPlace(h))
-			pose("stand", 0.01)
-			State.WakePose = "ride"
-			takeCamera()
-			look(shotTwo(h, if heroPet then topOf(heroPet) else nil), 0)
-			wipeTo(0, 0.3)
-			if #with < #slots and not env.wait(0.35) then -- (no cloud left for the wind: straight onto the greeting)
+			env.home() -- the player himself may go at once: the film has a double of him
+			if not goHome(payload, film.Since or os.clock(), if film.Skipped then nil else film.Leave) then
 				return nil
 			end
+			if film.Close then
+				pcall(film.Close)
+			end
+			W.RevealOpen = false
+			W.Phase = "done" -- Stop leaves the full wipe up: CutsceneClient unwinds it over the hub
+			return payload
 		elseif hero then
 			local h = hero :: number
 			-- the tap (v3-06): the player points, the others drift back on the wind, two hops to the cloud and the camera
@@ -1826,365 +1699,35 @@ function M.New(env: Env): any
 			end
 		end
 
-		-- 4. the wind takes the other clouds (v3-08): up and away, slowly and still in frame, CALL THEM BACK beside them,
-		-- then off the top right. Never skipped.
-		local gone: { number } = {}
-		if offer and J then
-			for s = 1, #slots do
-				if not keep[s] then
-					table.insert(gone, s)
-				end
-			end
-		end
+		-- 4. home, from the crater (without RevealFilm, or without an offer): a crouch, a launch
 		RescueUI.HideFacts()
 		gazeFn = nil
-		do
-			local ok, got = pcall(function(): any
-				local ms = PETS:FindFirstChild("GreetWays")
-				return if ms and ms:IsA("ModuleScript") then (require(ms) :: any).New({
-					W = W, env = env, State = State, calm = calm, set = set, char = char, standY = standY, site = site, J = J, slots = slots, hero = hero, pet = heroPet,
-					pets = pets, drift = drift, cur = cur, add = add, zone = payload.ZoneId, pose = pose, faceDir = faceDir, hop = hop, look = look,
-					framed = framed, aspect = aspect, at = at, sfx = sfx, shake = shake, flash = flash, hitstop = hitstop, shed = shed, cue = cue,
-					feetOf = feetOf, topOf = topOf, cloudPlace = cloudPlace, headPos = headPos,
-					clock = function(): (number, number) -- the part's seconds and the landing's
-						return t, total
-					end,
-					stand = function(to: Vector3?): Vector3 -- where his feet are, put there at once with `to`
-						if to then
-							standAt, hopAt = to, -1
-						end
-						return standAt
-					end,
-					lift = function(to: number)
-						lift = to
-					end,
-					body = function(): CFrame
-						return bodyCF
-					end,
-					gaze = function(fn: (() -> Vector3?)?)
-						gazeFn = fn
-					end,
-				}) else nil
-			end)
-			if not ok then
-				warn("[WakeReveal] GreetWays did not load, today's scene plays: " .. tostring(got))
-			end
-			ways = if ok then got else nil
-			local step = W.Step
-			function W.Step(dt: number)
-				if not dead then
-					ask("Before", dt)
-					step(dt)
-					ask("After", dt)
-				end
-			end
-		end
-		if #gone > 0 then
-			W.Phase = "whisk"
+		if not goHome(payload, os.clock(), function()
 			t = 0
-			cues = {}
-			local c = Vector3.zero -- where they hang now (set space): drifted back out of the way
-			for _, s in gone do
-				c += set:PointToObjectSpace(J.CoreAt(s))
-			end
-			c /= #gone
-			c = Vector3.new(c.X, 0, c.Z)
-			local base = standAt
-			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true
-			env.mark("whisk")
-			local list = pictures("Wind", {
+			run({
 				{ 0, function()
-					for _, s in gone do
-						drift[s] = drift[s] or { back = total, side = if hero then driftSide(s, hero :: number) else 0 }
-					end
-					-- the freed pet's head where it stands and at its spot beside the player (over its hover, if it flies)
-					local hp = heroPet
-					local heads: { Vector3 } = {}
-					if hp and hp.model.Parent then
-						local top, from = topOf(hp) + 0.3, set:PointToObjectSpace(feetOf(hp))
-						heads = { Vector3.new(from.X, top, from.Z), Vector3.new(base.X + 2.4 + 0.5 * hp.len, top, base.Z + 0.4) }
-					end
-					-- wide and low: the clouds lifting away, still in frame; tilted up as far as the freed pet's head needs,
-					-- with the player's feet kept in (2026-12-20: a hovering Golden Robin's head sat on the top edge for
-					-- 0.3 s; backing the camera off for it instead left the player a quarter of the frame high)
-					local room = math.atan(0.9 * VIS * math.tan(rad(MM[24]) / 2))
-					-- (2026-12-20: at knee height the grass filled the lens and the held pet hid the clouds)
-					local eye, mid = base + Vector3.new(-1.5, 2.6, 13.5), (base + c) / 2
-					local flat = Vector3.new(mid.X - eye.X, 0, mid.Z - eye.Z)
-					local dir, run = flat.Unit, flat.Magnitude
-					local function over(p: Vector3): number -- the angle a point stands over the lens
-						return math.atan2(p.Y - eye.Y, (p - eye):Dot(dir))
-					end
-					if heads[2] then -- a giant's head and the player's feet in one picture take a wider lens (2026-12-23)
-						room = math.max(room, (over(heads[2]) - over(base)) / 2)
-					end
-					local fov = 2 * math.deg(math.atan(math.tan(room) / (0.9 * VIS)))
-					look(function(): (CFrame, number)
-						local up = 3.5 * smooth((t - 0.5) / 0.9)
-						local need = -math.pi / 2
-						for _, h in heads do -- each head at most 0.9 of the half frame over the middle
-							need = math.max(need, over(h) - room)
-						end
-						need = math.min(need, over(base) + room)
-						local pitch = math.max(math.atan2(mid.Y + 2.0 + up * 0.6 - eye.Y, run), need)
-						return framed(eye, Vector3.new(mid.X, eye.Y + run * math.tan(pitch), mid.Z), fov, 0.5), fov
-					end, 0)
-					pose("stand", 0.2)
-					faceDir(c.X - base.X, c.Z - base.Z, 0.25)
-					-- the freed pet steps out from in front of the player to their right, clear of the clouds' line
-					-- (2026-12-20: in the v6 whisk it stood between the camera and the player)
-					if hp and hp.model.Parent then
-						local to = at(base + Vector3.new(2.4 + 0.5 * hp.len, 0, 0.4))
-						local face = at(Vector3.new(c.X, 0, c.Z))
-						local walk = env.pvc.RevealWalkTo(hp.model, to, 1.4, face)
-						if walk > 0.5 then
-							env.pvc.RevealWalkTo(hp.model, to, 1.4 * walk / 0.5, face)
-						end
-					end
-					gazeFn = function(): Vector3? -- the eyes go up with the clouds
-						return c + UP * (1.8 + 3.5 * smooth((t - 0.5) / 0.9))
-					end
-					sfx("WindHiss", { Volume = 0.3 })
-					sfx("Whirl", { Volume = 0.45 })
-				end },
-				{ 0.5, function()
-					for _, s in gone do
-						local d = drift[s]
-						if d then
-							d.up = total
-						end
-					end
-					sfx("WindHiss", { Volume = 0.45, Pitch = 1.2 }) -- rising
-				end },
-				{ 0.95, function()
-					sfx("PetGreet", { Volume = 0.25, Pitch = 0.8 }) -- muffled, from inside
-				end },
-				{ 1.2, function()
-					pose("reachUp", 0.2, outCubic)
-				end },
-				{ 2.2, function()
-					sfx("Whirl", { Volume = 0.5, Pitch = 1.3 })
-					sfx("WindHiss", { Stop = true })
-				end },
-				{ WHISK, function()
-					pose("stand", 0.35) -- the hand drops
-					local hp = heroPet
-					if hp then -- a smile down at the saved pet
-						env.pvc.SetRevealPose(hp.model, "nuzzle", 0.3)
-						gazeFn = function(): Vector3?
-							return set:PointToObjectSpace(feetOf(hp)) + UP * (0.6 * hp.ext.Y)
-						end
-					end
-				end },
-			}, gone)
-			for _, own in {
-				{ 0.5, function()
-					env.mark("rise")
-				end },
-				{ 1.4, function()
-					-- the server's window runs from its result; a purchase after it is banked for the next landing
-					local left = math.min(10, (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5)
-					if offerBack and left >= 2 then
-						env.mark("callBack")
-						callBackOpen = true
-						sfx("Notify", { Volume = 0.5 })
-						local q = screenOf(at(c + UP * 5.5))
-						RescueUI.ShowCallBack(left, env.buy, ask("Button") or Vector2.new(clamp(q.X - 0.2, 0.28, 0.72), clamp(q.Y + 0.08, 0.3, 0.72)))
-					end
-				end },
-				{ 2.2, function()
-					env.mark("gone")
-				end },
-				{ WHISK, function()
-					env.mark("whiskEnd")
-					if callBackOpen then
-						RescueUI.DockCallBack()
-					end
-					for _, s in gone do
-						J.Form(s, 0) -- out of sight up there
-					end
-				end },
-			} :: { { any } } do
-				table.insert(list, own)
-			end
-			run(list)
-			if not env.wait(WHISK + 0.3) then
-				return nil
-			end
-		end
-
-		-- 5. the greeting (v3-09): the saved pet runs into a hug while the run's money and distance count up
-		W.Phase = "greet"
-		t = 0
-		cues = {}
-		if not ways then -- (GreetWays has the sun up)
-			env.light(nil, 0.6)
-		end
-		local base = standAt
-		local hp = heroPet
-		local finalS = math.floor(tonumber(payload.FinalS) or 0)
-		local prevBest = tonumber(rewards.PrevBest)
-		local best = prevBest ~= nil and finalS > (prevBest :: number) and finalS > 0
-		env.mark("greet")
-		env.clearSkip() -- a tap while the wind took the clouds (that never skips) is dropped, not carried into the greeting
-		if canSkip() then
-			skipSign(true)
-		end
-		local side = greetSide(hp, base)
-		local left = Vector3.new(-side.Z, 0, side.X) -- the screen's left, seen from the greeting's camera
-		local plain: { { any } } = {
-			{ 0, function()
-				faceDir(left.X + 0.8 * side.X, left.Z + 0.8 * side.Z, 0.3) -- toward the pet, turned a little to the camera
-				pose("hugLow", 0.25, outCubic)
-				State.WakePose = "ride"
-				look(shotGreet(hp, base, side), 0)
-				if hp then
-					-- beside the player on screen (the pet near left, the player right); straight in front of the player it
-					-- hid them, and at 1.1 + 0.35 x its length a 5-stud robin still hid their face (2026-12-19 captures)
-					local spot = base + left * (1.4 + 0.6 * hp.len) + side * 0.7
-					env.pvc.SetRevealPose(hp.model, "stand", 0.1)
-					local walk = env.pvc.RevealWalkTo(hp.model, at(Vector3.new(spot.X, 0, spot.Z)), 1.4, at(Vector3.new(base.X, 0, base.Z)))
-					if walk > 0.6 then
-						env.pvc.RevealWalkTo(hp.model, at(Vector3.new(spot.X, 0, spot.Z)), walk / 0.6, at(Vector3.new(base.X, 0, base.Z)))
-					end
-					sfx("PetGreet", { Volume = 0.35 })
-				end
-			end },
-			{ 0.27, function()
-				sfx("LandingChime", { Volume = 0.35 })
-			end },
-			{ 0.6, function()
-				pose("hugClose", 0.2, outCubic)
-				if hp then
-					env.pvc.SetRevealPose(hp.model, "nuzzle", 0.25)
-					sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
-				end
-			end },
-		}
-		if best then
-			table.insert(plain, { 1.62, function()
-				pose("fistPump", 0.2, outBack)
-			end })
-		end
-		local list = pictures("Greet", plain, best)
-		table.insert(list, { 1.05, function() -- the run's money is Cine/HomecomingFilm's to count
-			env.mark("distance")
-			RescueUI.Run("distance", finalS)
-			for k = 0, 2 do
-				task.delay(0.12 * k, function()
-					if not dead then
-						sfx("TimingTick", { Volume = 0.28, Pitch = 1.1 + 0.1 * k })
-					end
-				end)
-			end
-		end })
-		if best then
-			table.insert(list, { 1.62, function()
-				env.mark("best")
-				RescueUI.Run("best")
-				sfx("BannerSlam", { Volume = 0.5 })
-				sfx("Fanfare", { Volume = 0.45 })
-			end })
-		end
-		run(list)
-		if not env.wait(GREET + (if env.hold > 0 then env.hold else 0), skips) then
-			return nil
-		end
-		local skippedHome = canSkip() and env.skipped()
-		skipSign(false)
-
-		-- the first time in a section: its card, before the way home
-		local bt = payload.Breakthrough
-		if not skippedHome and type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
-			env.mark("milestone")
-			RescueUI.HideRun() -- the card stands alone
-			env.ui("ShowMilestone", bt)
-			sfx("RevealLegendary")
-			pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 3, "Legendary")
-			if not env.wait(0.4) then
-				return nil
-			end
-			skipSign(true) -- a click or key puts it away
-			if not env.wait(ZonesConfig.CARD_SECONDS - 0.4, env.skipped) then
-				return nil
-			end
-			skipSign(false)
-			env.ui("HideMilestone")
-		end
-
-		-- 6. the tailwind (v3-10): the wind curls round the player, the feathers grow back, a crouch and a launch, up and
-		-- away under the wind wipe
-		W.Phase = "home"
-		t = 0
-		cues = {}
-		RescueUI.HideRun()
-		env.mark("tailwind")
-		if skippedHome then -- a tap in the greeting: straight under the wipe
-			sfx("Whirl", { Volume = 0.55 })
-			wipeTo(1, 0.25)
-			if not env.wait(0.3) then
-				return nil
-			end
-		else
-			local list = pictures("Home", {
-				{ 0, function()
-					pose("stand", 0.3)
-					State.WakePose = "idle"
-					faceDir(0, 1, 0.4)
-					look(shotOrbit(standAt), 0)
-					sfx("Whirl", { Volume = 0.4, Pitch = 0.8 }) -- warm
-					sfx("WindLoop", { Volume = 0.3 })
-					UITheme.animate(kLift, 1.6, function(u: number)
-						if not dead then
-							lift = if calm then 0 else 6 * smooth((u * 1.6 - 0.85) / 0.75)
-						end
-					end)
+					pose("crouchPad", 0.12, outCubic)
+					State.WakePose = "charge"
 				end },
 				{ 0.18, function()
-					sfx("WingCrystal", { Volume = 0.45 })
-					pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 1.5, "Rare") -- the feathers grow back in a sparkle
-				end },
-				{ 0.6, function()
-					pose("crouchPad", 0.15, outCubic)
-					State.WakePose = "charge"
-					sfx("WingFlapBig", { Volume = 0.45 })
-				end },
-				{ 0.85, function()
-					pose("flight", 0.2, outCubic)
+					pose("flight", 0.12, outCubic)
 					State.WakePose = "launch"
-					sfx("LaunchWhoosh", { Volume = 0.35 })
-					if env.stage and not calm then
-						env.stage.Dust(at(standAt + UP * 0.2), Color3.fromRGB(212, 191, 255), 8, 3) -- the tailwind's puff under the feet
+					sfx("LaunchWhoosh", { Volume = 0.5 })
+					sfx("WingFlapBig", { Volume = 0.45 })
+					UITheme.animate(kLift, 0.8, function(u: number)
+						if not dead then
+							lift = 24 * u * u
+						end
+					end)
+					if env.stage then
+						env.stage.Dust(at(standAt + UP * 0.2), Color3.fromRGB(212, 191, 255), 8, 3)
 					end
 				end },
 			})
-			table.insert(list, { 0.6, function()
-				env.mark("launch")
-			end })
-			table.insert(list, { 1.1, function()
-				env.mark("wipe")
-				sfx("Whirl", { Volume = 0.55 })
-				wipeTo(1, 0.5) -- whole at 1.6 s, home (v3-10)
-			end })
-			run(list)
-			if not env.wait(HOME + 0.1, function()
-				return wipe >= 0.999
-			end) then
-				return nil
-			end
-		end
-		ask("Leave") -- the clouds are closed: the light goes back before the hub comes
-		local called = back :: { any }
-		back = nil
-		if #called > 0 and not film({ All = called, Only = true, Open = function()
-			wipeTo(0, 0.4)
-		end }) then
+		end) then
 			return nil
 		end
-		env.mark("home")
-		sfx("LandingChime", { Volume = 0.3 })
-		sfx("WindLoop", { Stop = true })
-		W.Phase = "done" -- Stop leaves the full wipe up: CutsceneClient unwinds it over the hub
+		W.Phase = "done"
 		return payload
 	end
 
@@ -2193,9 +1736,6 @@ function M.New(env: Env): any
 			return
 		end
 		dead = true
-		inStead = nil
-		ask("Stop")
-		ways = nil
 		if W.RevealOpen and type(RevealFilm.Close) == "function" then
 			pcall(RevealFilm.Close) -- stopped in the middle of it: its set, sky and camera go with the scene
 		end

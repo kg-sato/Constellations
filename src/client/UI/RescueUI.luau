@@ -8,9 +8,9 @@
 --   Fact(kind, ...)            the reveal's facts (v4-02 / v4-03), 0.75 across: "name" (pet, rarity, colour) the name
 --                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
 --                              slam. HideFacts().
---   Run(kind, ...)             the greeting's facts at the left: "distance" (metres), "best"
---   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! by the raised hand, then a
---                              small gold pill top right until the call-back window ends
+--   Run(kind, ...)             the way home's facts at the left (Cine/HomecomingFilm): "distance" (metres), "best"; HideRun()
+--   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! in the hub, then a small gold
+--                              pill top right until the call-back window ends or he flies again
 --   Wipe(cover, spin)          the wind wipe (UI/CloudCover) over the whole screen, 0 clear .. 1 covered
 --   Hide(now, keepWipe)        everything (CutsceneClient's cleanup); keepWipe leaves the wind wipe up
 local Players = game:GetService("Players")
@@ -23,6 +23,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
 local OddsCount = require((script.Parent :: Instance):WaitForChild("OddsCount") :: ModuleScript) :: any
 local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
+local Kit = require((script.Parent :: Instance):WaitForChild("ScreenKit") :: ModuleScript) :: any
 local CloudCover = require((script.Parent :: Instance):WaitForChild("CloudCover") :: ModuleScript) :: any
 
 local M = {}
@@ -262,7 +263,7 @@ function M.HideFacts()
 	drop("Facts")
 end
 
--- the greeting's facts: distance, NEW BEST --------------------------------------------------------------------------------
+-- the way home's facts: distance, NEW BEST --------------------------------------------------------------------------------
 
 local RUN_X = 0.06
 local function runBox(): Frame
@@ -324,6 +325,7 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?)
 		Size = UDim2.fromScale(if touch then 0.3 else 0.22, if touch then 0.15 else 0.11), Position = UDim2.fromScale(p.X, p.Y), ZIndex = 5,
 		OnActivated = onClick })
 	UITheme.aspect(btn, 3.2)
+	Kit.signs(btn, 3.2, 1, 0.5, "pat_paw", 0.22)
 	UITheme.shine(btn, {})
 	local lbl = btn:FindFirstChild("Label") :: TextLabel?
 	if lbl then
@@ -348,7 +350,7 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?)
 	local clock = 0
 	backConn = RunService.RenderStepped:Connect(function(dt: number)
 		clock += dt
-		if clock >= seconds then
+		if clock >= seconds or Players.LocalPlayer:GetAttribute("ActiveState") ~= "Hub" then
 			M.HideCallBack()
 		end
 	end)
@@ -371,7 +373,7 @@ function M.DockCallBack()
 		price.Visible = false -- a second line has no room at this size; the purchase window names the price again
 	end
 	local touch = phone()
-	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, 0.17), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.14 else 0.07)
+	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.26 else 0.17), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.14 else 0.07)
 	if calm() then
 		btn.Position, btn.Size, btn.Rotation = at, size, 0
 	else
@@ -404,7 +406,7 @@ function M.Wipe(cover: number, spin: number)
 	CloudCover.Set(cover, spin)
 end
 
--- keepWipe: the wind wipe stays up (the wake's way home unwinds it over the hub, then calls Hide again)
+-- keepWipe: the wind wipe stays up (CutsceneClient opens it over the hub)
 function M.Hide(now: boolean?, keepWipe: boolean?)
 	M.HideCallBack(now)
 	for _, k in { "Caption", "Facts", "Run" } do
