@@ -1,6 +1,6 @@
 -- tools/tier_shots.py runs this in the playing client: a stage for what a pet's rarity does to the world (Pets/TierAura).
--- MODE: build (13 pets, one of each rarity, that wander, stand still and hop on a pen's own grass), cam:<n> (the
--- view on group n of four from 40 studs at a player's height, 0 = all of them), fly:<n> (group n in the air, the camera behind it), show (every
+-- MODE: build (a pet of each rarity, that wander, stand still and hop on a pen's own grass), cam:<n> (the
+-- view on group n of five from 40 studs at a player's height, 0 = all of them), fly:<n> (group n in the air, the camera behind it), show (every
 -- flourish now), off. The real pens are tools/gates/pens_stage.luau
 local MODE = "%MODE%"
 local old = workspace:FindFirstChild("QAStage")
@@ -21,9 +21,8 @@ local p = game:GetService("Players").LocalPlayer
 local PetsConfig = require(game:GetService("ReplicatedStorage").Config.PetsConfig)
 local PVC = require(p.PlayerScripts.PetVisualController)
 local TierAura = require(p.PlayerScripts.Pets.TierAura)
--- no species is Eternal, Cosmic or Supreme yet, so three others stand in
 local PETS = { Common = "SkyChick", Uncommon = "WindBunny", Rare = "CloudPuppy", Epic = "MechaDog", Legendary = "CosmicLion", Mythic = "LaserPanther",
-	Sacred = "PolarisBear", Divine = "CapricornSeagoat", Celestial = "AriesRam", Eternal = "EpochMammoth", Cosmic = "NebulaDragon", Supreme = "AuroraStag", Secret = "VoidKitsune" }
+	Sacred = "PolarisBear", Divine = "CapricornSeagoat", Celestial = "AriesRam", Eternal = "VoidKitsune", Cosmic = "MarbleCerberus", Supreme = "CrownQuetzal", Secret = "AuroraStag", Ascended = "RunetailSquirrel", Primordial = "SunScarab" }
 local f = Instance.new("Folder")
 f.Name = "QAStage"
 f:SetAttribute("Mode", "cam:0")
@@ -38,12 +37,12 @@ for _, x in workspace.Plots.Plot_1.Base:GetChildren() do
 end
 base.Size, base.CFrame, base.Anchored = Vector3.new(150, 2, 160), O * CFrame.new(0, -1, 4), true
 base.Parent = f
-local GROUPS = { { 1, 2, 3, 4 }, { 5, 6, 7 }, { 8, 9, 10 }, { 11, 12, 13 } }
+local GROUPS = { { 1, 2, 3, 4 }, { 5, 6, 7 }, { 8, 9, 10 }, { 11, 12, 13 }, { 14, 15 } }
 local acts = {}
 for i, rarity in PetsConfig.RarityOrder do
 	local species = PETS[rarity]
 	local row = if i <= 7 then 0 else 1
-	local spot = O * CFrame.new(((if row == 0 then i - 4 else i - 10.5)) * 12.5, 0, if row == 0 then 28 else -28)
+	local spot = O * CFrame.new(((if row == 0 then i - 4 else i - 11.5)) * 12.5, 0, if row == 0 then 28 else -28)
 	local m = PVC.BuildPetModel(species, 1, "None", true)
 	m:PivotTo(spot)
 	m.Parent = f

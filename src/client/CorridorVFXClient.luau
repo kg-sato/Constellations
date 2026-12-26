@@ -23,6 +23,11 @@
 -- nebula puffs, twinkle flipbooks), a deep layer 230 studs ahead for parallax, a rainbow arc in Z2 and flipbook sheet
 -- lightning in Z3. Every textured path checks its ids and keeps the Day 3-6 effect while one is nil. Per-frame cost
 -- grows by one CFrame write (the deep box); everything else is emitters configured once.
+-- Day 18 (per-section ambience): sections 13-16 have their own look (one signature effect, its own motion), built in
+-- Init after the older rows: layers locked to six slabs welded round the flight lane (above, below, left, right, two
+-- far), so they ride with the camera, stay out of the lane and read at any flight speed, plus riding sky Beams (caustics,
+-- spectrum rays). A section whose Day 18 textures are not uploaded keeps its
+-- older rows. No new per-frame work (the welds carry the slabs).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -81,9 +86,11 @@ local shockPart: BasePart? = nil
 local ribbonEmitters: { ParticleEmitter } = {}
 local ribbonRate = 0
 -- rr: the rate under ReducedMotion (Day 8: the textured motes run at about half, motion layers at 0)
-type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean, rr: number }
+-- pre (Day 18): particles a locked layer emits at once when its section starts, so it is not built up from nothing
+type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean, rr: number, pre: number? }
 local ambFx: { [number]: { AmbFx } } = {}
 local ambBeams: { [number]: { Beam } } = {} -- Day 8: per-zone sky beams (the Z2 rainbow arc)
+local ambBeamSpeed: { [Beam]: number } = {} -- Day 18: a Day 18 beam's own TextureSpeed (the Z2 arc keeps 0.04)
 local ambHolder: BasePart? = nil
 local farHolder: BasePart? = nil
 local deepHolder: BasePart? = nil -- Day 8: big sparse sprites 230 studs ahead, the far parallax layer
@@ -792,6 +799,7 @@ end
 
 -- zone ambience: only the current zone's emitters run; motion-heavy ones stay off under ReducedMotion
 local function setAmbience(zoneId: number)
+	local prev = ambZone
 	ambZone = zoneId
 	local key = zoneId * 2 + (if reduced() then 1 else 0)
 	if key == ambKey then
@@ -799,17 +807,26 @@ local function setAmbience(zoneId: number)
 	end
 	ambKey = key
 	local still = reduced()
+	local cut = prev > 0 and zoneId > 0 and prev ~= zoneId -- one section into the next (not the run's end)
 	for z, list in ambFx do
 		for _, a in list do
 			local rate = if z ~= zoneId then 0 elseif still then a.rr else a.rate
 			a.e.Rate = rate
 			a.e.Enabled = rate > 0
+			-- Day 18: locked layers ride with the camera, so at a gate the old section's are cleared (under the gate's
+			-- flash) and the new section's start part-filled: a section lasts about 3 s at its own wing's speed
+			if z == prev and cut and a.e.LockedToPart then
+				a.e:Clear()
+			end
+			if a.pre and rate > 0 and not still then
+				a.e:Emit(a.pre)
+			end
 		end
 	end
 	for z, list in ambBeams do
 		for _, b in list do
 			b.Enabled = z == zoneId
-			b.TextureSpeed = if still then 0 else 0.04
+			b.TextureSpeed = if still then 0 else ambBeamSpeed[b] or 0.04
 		end
 	end
 end
@@ -1330,14 +1347,27 @@ function M.Init(c: any)
 	local deepBox = holderPart("AmbienceDeep")
 	deepBox.Size = Vector3.new(360, 140, 360)
 	deepHolder = deepBox
-	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any }, host: BasePart?, rr: number?)
+	-- Day 18: the sections whose Day 18 look can be built (every texture it needs is uploaded). The looks are built
+	-- after the older rows (day18Looks below), and `amb` drops the older rows of those sections: a section shows its
+	-- Day 18 look or, while an id is nil, exactly what it showed before
+	local d18: { [number]: boolean } = {
+		[13] = (T.grains and T.gear and T.twinkle) ~= nil,
+		[14] = (T.ember and T.petalFb and T.dust) ~= nil,
+		[15] = (T.bubble and T.twinkle) ~= nil,
+		[16] = (T.shard and T.trail and T.twinkle) ~= nil,
+	}
+	local d18On = false -- true while day18Looks itself builds
+	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any }, host: BasePart?, rr: number?, pre: number?)
+		if d18[zoneId] and not d18On then
+			return
+		end
 		props.Shape = Enum.ParticleEmitterShape.Box
 		props.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 		ambFx[zoneId] = ambFx[zoneId] or {}
 		-- ReducedMotion: motion layers off; the Day 8 textured layers pass a lower rate (fewer particles), the Day 3
 		-- motes keep theirs
 		local still = if rr then rr elseif motion then 0 else rate
-		table.insert(ambFx[zoneId], { e = emitter(host or box, props), rate = rate, motion = motion, rr = still })
+		table.insert(ambFx[zoneId], { e = emitter(host or box, props), rate = rate, motion = motion, rr = still, pre = pre })
 	end
 	local TW = T.twinkle
 	-- Day 8: four-point vfx_twinkle_fb sparkles that bloom and fade on their own loop, sizes varied
@@ -1741,6 +1771,101 @@ function M.Init(c: any)
 	if T.dust then
 		deep(12, 2, T.dust, ColorSequence.new(RGB(40, 150, 160)), 30, 40, 0.88, 4, 0)
 	end
+	-- Day 18: the plain rows of sections 13-16, shown only while a texture of the section's Day 18 look (day18Looks
+	-- below) is missing. The rates are trimmed from the design's seeds (26, 12 / 18, 16 / 20, 30 / 2 / 12) so that no
+	-- new section has more particles alive than the median of sections 7-12 (102)
+	-- Z13 Chrono Sanctum: gold sand rising, a few small turning brass gears, a warm sand haze far ahead
+	motes(13, 24, RGB(255, 214, 140), RGB(255, 240, 200), 0.22, -0.6)
+	if T.gear then
+		amb(13, false, 2, {
+			Texture = T.gear,
+			Color = ColorSequence.new(RGB(214, 160, 80), RGB(255, 206, 120)),
+			LightEmission = 0.3,
+			Size = FXKit.seq({ 2.5, 2.5 }, 0.2),
+			Transparency = FXKit.fade(0.2, 0.2, 0.75),
+			Lifetime = NumberRange.new(3.5, 5),
+			Speed = NumberRange.new(0.4, 1.2),
+			SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-40, 40),
+		}, nil, 1)
+	else
+		motes(13, 2, RGB(214, 160, 80), RGB(255, 206, 120), 0.6, 0)
+	end
+	if T.dust then
+		deep(13, 3, T.dust, ColorSequence.new(RGB(255, 210, 150)), 26, 38, 0.86, 6, 0)
+	end
+	-- Z14 World Tree: glowing leaves drifting down, fireflies, a green canopy haze
+	if T.petal then
+		amb(14, false, 10, {
+			Texture = T.petal,
+			Color = ColorSequence.new(RGB(170, 255, 120), RGB(255, 226, 130)),
+			LightEmission = 0.7,
+			LightInfluence = 0.4,
+			Size = FXKit.seq({ 0.95, 0.95 }, 0.35),
+			Transparency = FXKit.fade(0.05, 0.12, 0.8),
+			Lifetime = NumberRange.new(3.5, 5),
+			Speed = NumberRange.new(0.5, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(1.2, -1.2, 0),
+			Drag = 0.4,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-140, 140),
+		}, nil, 7)
+	end
+	if TW then
+		twinkles(14, 15, ColorSequence.new(RGB(200, 255, 120), RGB(255, 240, 150)), 0.45, 0)
+	else
+		motes(14, 15, RGB(200, 255, 120), RGB(255, 240, 150), 0.3, 0)
+	end
+	if T.dust then
+		deep(14, 3, T.dust, ColorSequence.new(RGB(60, 180, 120)), 26, 38, 0.86, 5, 0)
+	end
+	-- Z15 Starsea Lagoon: bubbles rising, a white to aqua shimmer, a sea-foam haze
+	if T.bubble then
+		amb(15, false, 12, {
+			Texture = T.bubble,
+			Color = ColorSequence.new(RGB(235, 255, 252), RGB(150, 240, 232)),
+			LightEmission = 0.6,
+			Size = FXKit.seq({ 0.85, 0.85 }, 0.4),
+			Transparency = FXKit.fade(0.15, 0.15, 0.75),
+			Lifetime = NumberRange.new(2.6, 4),
+			Speed = NumberRange.new(0.4, 1.4),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, 2, 0),
+			Drag = 0.3,
+		}, nil, 8)
+	else
+		motes(15, 12, RGB(235, 255, 252), RGB(150, 240, 232), 0.3, -2)
+	end
+	if TW then
+		twinkles(15, 16, ColorSequence.new(RGB(255, 255, 255), RGB(150, 240, 232)), 0.5, 0)
+	end
+	if T.dust then
+		deep(15, 3, T.dust, ColorSequence.new(RGB(210, 255, 245)), 26, 38, 0.88, 5, 0)
+	end
+	-- Z16 First Light: pastel spectrum twinkles, white-gold ribbons of light (the Z4 aurora layer), gold-white motes rising,
+	-- a pearl haze
+	if TW then
+		twinkles(16, 22, FXKit.cs(RGB(255, 190, 200), RGB(255, 236, 170), RGB(190, 255, 210), RGB(180, 225, 255), RGB(220, 195, 255)), 0.6, 0)
+	end
+	amb(16, true, 1.5, {
+		Texture = T.wisp or SMOKE,
+		Color = ColorSequence.new(RGB(255, 255, 250), RGB(255, 226, 150)),
+		LightEmission = 1,
+		Size = if T.wisp then FXKit.seq({ 12, 18 }, 0.25) else seq(9, 14),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.78), NumberSequenceKeypoint.new(1, 1) }),
+		Squash = NumberSequence.new(if T.wisp then 1.5 else 5),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Lifetime = NumberRange.new(3.5, 5),
+		Speed = NumberRange.new(5, 8),
+		SpreadAngle = Vector2.new(30, 30),
+		EmissionDirection = Enum.NormalId.Right,
+	})
+	motes(16, 6, RGB(255, 236, 170), RGB(255, 255, 250), 0.2, -0.4)
+	if T.dust then
+		deep(16, 2, T.dust, ColorSequence.new(RGB(255, 248, 236)), 24, 36, 0.9, 5, 0)
+	end
 	-- Day 8: the shooting star is a vfx_speedline (bright head, tapering tail: a square sprite, so no Squash)
 	starEmitter = emitter(far, {
 		Texture = lineTex or SPARK,
@@ -1770,6 +1895,264 @@ function M.Init(c: any)
 		bb.Parent = far
 		flashImg = img
 	end
+
+	-- Sections 13-16: one signature effect no other section has, its own motion, quiet support layers. How they are built:
+	--   slabs     six invisible parts welded to the near box, in the corridor's own frame: above, below, left and right
+	--             of the flight lane and two far ones. The welds carry them, so there is no extra CFrame write a frame.
+	--             Nothing is emitted in the lane itself (36 studs either side of the flyer's line, about 30 above and
+	--             below), so rings, pickups, storm clouds and the flyer stay clear.
+	--   lane()    one layer on some slabs, LockedToPart: the particles ride with the camera and drift toward it, so a
+	--             petal's tumble or a bubble's wobble reads the same at 60 and at 650 studs a second, and none are
+	--             left behind out of sight (the older world-space rows were passed within 0.2 s at tier 12 speed).
+	--             That is why every section runs on fewer particles alive than its older rows.
+	--   skyBeam() a riding Beam between two points given in corridor terms (caustics, spectrum rays): no particles, the texture scroll is the motion.
+	-- A look is built only when d18[zone] is true; otherwise the section's older rows above ran untouched. Layers marked
+	-- motion are off under ReducedMotion, the others run at about half, nothing is emitted at once and the beams stop.
+	local function day18Looks()
+		d18On = true
+		local RT, UPV, FWD = CorridorMath.RIGHT :: Vector3, CorridorMath.UP :: Vector3, CorridorMath.DIR :: Vector3
+		local FRAME = CFrame.lookAt(Vector3.zero, FWD, UPV) -- X right, Y up, -Z ahead along the corridor
+		-- x right, y up, ahead: the slab's centre from the box centre (the box sits 50 studs ahead of the camera, on
+		-- the flyer's line). Faces: Back = toward the camera, Top = corridor up, Right = corridor right
+		local function slab(name: string, x: number, y: number, ahead: number, size: Vector3): BasePart
+			local p = holderPart(name)
+			p.Size = size
+			p.CFrame = box.CFrame * FRAME * CFrame.new(x, y, -ahead)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = box, p
+			w.Parent = p
+			p.Anchored = false -- from here the weld carries it whenever step() moves the box
+			return p
+		end
+		-- the near four reach from 28 to 118 studs from the camera: closer than that they are off the screen's edge
+		local sT = slab("AmbienceT", 0, 45, 23, Vector3.new(208, 30, 90))
+		local sB = slab("AmbienceB", 0, -47, 23, Vector3.new(208, 30, 90))
+		local sL = slab("AmbienceL", -70, -1, 23, Vector3.new(68, 62, 90))
+		local sR = slab("AmbienceR", 70, -1, 23, Vector3.new(68, 62, 90))
+		local fL = slab("AmbienceFarL", -190, 40, 240, Vector3.new(180, 180, 200)) -- 190 to 390 studs from the camera
+		local fR = slab("AmbienceFarR", 190, 40, 240, Vector3.new(180, 180, 200))
+		local ALL, SIDES, UPPER, LOWER, CAPS, FAR = { sT, sB, sL, sR }, { sL, sR }, { sT, sL, sR }, { sB, sL, sR }, { sT, sB }, { fL, fR }
+
+		-- Sizes: nothing here is closer than about 40 studs to the camera, where one stud is 13 px on a 1080p screen
+		-- (7 px at the middle of a near slab), so the shaped sprites run 3 to 6 studs to be read at all.
+		-- one layer: `rate` is the whole layer's, shared between the slabs by volume. calm = the share of the rate kept
+		-- under ReducedMotion (motion layers: none). pre = the share of the steady population emitted at once when the
+		-- section starts (setAmbience), so a layer is there from the gate on instead of fading up for two seconds
+		local function lane(zoneId: number, hosts: { BasePart }, motion: boolean, rate: number, props: { [string]: any }, calm: number?, pre: number?)
+			local total = 0
+			for _, h in hosts do
+				total += h.Size.X * h.Size.Y * h.Size.Z
+			end
+			props.LockedToPart = true
+			if props.LightInfluence == nil then
+				props.LightInfluence = 0
+			end
+			local life = props.Lifetime :: NumberRange
+			for _, h in hosts do
+				local r = rate * h.Size.X * h.Size.Y * h.Size.Z / total
+				amb(zoneId, motion, r, props, h, if motion then 0 else r * (calm or 0.5), if pre then math.floor(r * (life.Min + life.Max) * 0.5 * pre + 0.5) else nil)
+			end
+		end
+
+		local function at(x: number, y: number, ahead: number): Vector3
+			return RT * x + UPV * y + FWD * ahead
+		end
+		-- a Beam from p0 to p1 (offsets from the box centre, from at()), bent by `bow`; TextureSpeed `speed` runs p0 to p1
+		local function skyBeam(zoneId: number, name: string, tx: string, p0: Vector3, p1: Vector3, bow: Vector3, w0: number, w1: number, speed: number, props: { [string]: any })
+			local c0, c1 = (p1 - p0) / 3 + bow, (p1 - p0) / 3 - bow -- the curve is pulled to p0 + c0 and p1 - c1
+			local function point(p: Vector3, c: Vector3): Attachment
+				local a = Instance.new("Attachment")
+				-- a Beam bends along its attachments' X axes: look along c, then turn X onto the look direction
+				a.CFrame = CFrame.lookAt(p, p + c, if math.abs(c.Unit:Dot(UPV)) > 0.9 then RT else UPV) * CFrame.Angles(0, math.rad(90), 0)
+				a.Parent = box
+				return a
+			end
+			local b = Instance.new("Beam")
+			b.Name = name
+			b.Attachment0, b.Attachment1 = point(p0, c0), point(p1, c1)
+			b.Texture = tx
+			b.TextureSpeed = speed
+			b.Width0, b.Width1 = w0, w1
+			b.CurveSize0, b.CurveSize1 = c0.Magnitude, c1.Magnitude
+			b.LightInfluence = 0
+			b.FaceCamera = true
+			b.Enabled = false
+			local B: any = b
+			for k, v in props do
+				B[k] = v
+			end
+			b.Parent = box
+			ambBeams[zoneId] = ambBeams[zoneId] or {}
+			table.insert(ambBeams[zoneId], b)
+			ambBeamSpeed[b] = speed
+		end
+
+		local G4, LOOP = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.Loop
+		local VPAR, WRAP = Enum.ParticleOrientation.VelocityParallel, Enum.TextureMode.Wrap
+		local N = Enum.NormalId
+		local NR, V2, V3 = NumberRange.new, Vector2.new, Vector3.new
+		local seqK, seqT, fade, cs = FXKit.seq, FXKit.seqT, FXKit.fade, FXKit.cs
+
+		-- the support sparkle most sections share: vfx_twinkle_fb blooming as it drifts to the camera
+		local function glints(zoneId: number, hosts: { BasePart }, rate: number, c: ColorSequence, size: number, light: number, accel: Vector3?)
+			lane(zoneId, hosts, false, rate, {
+				Texture = TW, FlipbookLayout = G4, FlipbookMode = LOOP, FlipbookFramerate = NR(10, 16), FlipbookStartRandom = true,
+				Color = c, LightEmission = light,
+				Size = seqK({ 0, size, size * 0.8, 0 }, 0.4),
+				Transparency = fade(0.05, 0.15, 0.75),
+				Lifetime = NR(1.1, 1.7),
+				Speed = NR(5, 10), SpreadAngle = V2(30, 30), EmissionDirection = N.Back,
+				Acceleration = accel or Vector3.zero,
+				Rotation = NR(0, 360), RotSpeed = NR(-30, 30),
+			}, 0.6, 0.4)
+		end
+		-- the far layer most sections share: big faint puffs 190 to 390 studs out, off to both sides
+		local function haze(zoneId: number, rate: number, tx: string, c: ColorSequence, light: number, alpha: number, accel: Vector3?)
+			lane(zoneId, FAR, false, rate, {
+				Texture = tx, Color = c, LightEmission = light,
+				Size = seqK({ 30, 38 }, 0.2),
+				Transparency = fade(alpha, 0.3, 0.7),
+				Lifetime = NR(3.4, 4.2),
+				Speed = NR(3, 7), SpreadAngle = V2(20, 20), EmissionDirection = N.Back,
+				Acceleration = accel or Vector3.zero,
+				Rotation = NR(0, 360), RotSpeed = NR(-6, 6),
+			}, 0.5)
+		end
+		-- vfx_petal_fb turning over as it comes: blossom in 1, laurel in 11, glowing leaves in 14
+		local function petals(zoneId: number, hosts: { BasePart }, rate: number, c: ColorSequence, light: number, size: number, speed: number, accel: Vector3, alpha: number)
+			lane(zoneId, hosts, false, rate, {
+				Texture = T.petalFb, FlipbookLayout = G4, FlipbookMode = LOOP, FlipbookFramerate = NR(7, 13), FlipbookStartRandom = true,
+				Color = c, LightEmission = light,
+				Size = seqK({ size, size }, 0.4),
+				Transparency = fade(alpha, 0.1, 0.8),
+				Lifetime = NR(2, 2.8),
+				Speed = NR(speed * 0.8, speed * 1.2), SpreadAngle = V2(8, 8), EmissionDirection = N.Back,
+				Acceleration = accel,
+				Rotation = NR(0, 360), RotSpeed = NR(-50, 50),
+			}, 0.4, 0.4)
+		end
+
+		if d18[13] then -- Chrono Sanctum: sand streaming upward beside the lane, brass gears turning (dusk sky: dark brass, bright sand)
+			lane(13, SIDES, true, 22, {
+				Texture = T.grains, Color = ColorSequence.new(RGB(255, 236, 176), RGB(255, 200, 116)), LightEmission = 0.45,
+				Size = seqK({ 6.5, 9 }, 0.35),
+				Transparency = seqT({ 0, 1, 0.12, 0.2, 0.7, 0.3, 1, 1 }),
+				Squash = NumberSequence.new(1), Orientation = VPAR, Rotation = NR(0), -- drawn out along the stream
+				Lifetime = NR(1.1, 1.5),
+				Speed = NR(26, 40), SpreadAngle = V2(5, 5), EmissionDirection = N.Top,
+				Acceleration = V3(0, 8, 0),
+			}, nil, 0.35)
+			lane(13, { sB }, false, 8, { -- low under the lane the sand only lifts a dozen studs
+				Texture = T.grains, Color = ColorSequence.new(RGB(255, 236, 176), RGB(255, 200, 116)), LightEmission = 0.45,
+				Size = seqK({ 5.5, 7.5 }, 0.35),
+				Transparency = fade(0.25, 0.15, 0.75),
+				Lifetime = NR(1, 1.4),
+				Speed = NR(8, 13), SpreadAngle = V2(12, 12), EmissionDirection = N.Top,
+				Rotation = NR(0, 360),
+			}, 0.5, 0.4)
+			local function gears(hosts: { BasePart }, rate: number, spin: NumberRange)
+				lane(13, hosts, false, rate, {
+					Texture = T.gear, Color = ColorSequence.new(RGB(196, 140, 70), RGB(150, 100, 48)), LightEmission = 0,
+					Size = seqK({ 6.5, 6.5 }, 0.4),
+					Transparency = fade(0.05, 0.15, 0.8),
+					Lifetime = NR(2.2, 3),
+					Speed = NR(8, 14), SpreadAngle = V2(0, 0), EmissionDirection = N.Back,
+					Rotation = NR(0, 360), RotSpeed = spin,
+				}, 0.6, 0.5)
+			end
+			gears(SIDES, 1, NR(40, 70)) -- beside the lane they turn one way,
+			gears({ sT }, 0.6, NR(-70, -40)) -- above it the other
+			lane(13, FAR, false, 0.9, {
+				Texture = T.gear, Color = ColorSequence.new(RGB(150, 104, 56), RGB(120, 84, 48)), LightEmission = 0,
+				Size = seqK({ 22, 30 }, 0.25),
+				Transparency = fade(0.4, 0.2, 0.8),
+				Lifetime = NR(3, 4),
+				Speed = NR(3, 6), SpreadAngle = V2(0, 0), EmissionDirection = N.Back,
+				Rotation = NR(0, 360), RotSpeed = NR(12, 22),
+			}, 0.6, 0.5)
+			glints(13, CAPS, 7, ColorSequence.new(RGB(64, 224, 200), RGB(190, 255, 240)), 2.4, 0.6) -- the turquoise accent
+			if T.dust then
+				haze(13, 1.2, T.dust, ColorSequence.new(RGB(255, 214, 160)), 0.3, 0.79)
+			end
+		end
+		if d18[14] then -- World Tree: fireflies blinking and wandering, glowing leaves, lantern lights far in the canopy
+			lane(14, ALL, false, 18, {
+				Texture = T.ember, Color = ColorSequence.new(RGB(190, 255, 110), RGB(236, 255, 150)), LightEmission = 1,
+				Size = seqK({ 3.2, 4.4, 3.2, 4.4, 3.2 }, 0.35),
+				-- lit, dark, lit, dark, lit
+				Transparency = seqT({ 0, 1, 0.06, 0.05, 0.22, 0.1, 0.3, 0.9, 0.42, 0.9, 0.5, 0.05, 0.68, 0.15, 0.76, 0.92, 0.86, 0.9, 0.93, 0.1, 1, 1 }),
+				Lifetime = NR(1.8, 2.6),
+				Speed = NR(2, 7), SpreadAngle = V2(180, 180), Drag = 1,
+				Acceleration = V3(0, 0.8, 0),
+			}, 0.5, 0.4)
+			petals(14, UPPER, 8, ColorSequence.new(RGB(170, 255, 120), RGB(255, 226, 130)), 0.7, 4.4, 17, V3(1.5, -4, 0), 0.08)
+			lane(14, FAR, false, 1.5, {
+				Texture = T.glow or T.ember, Color = ColorSequence.new(RGB(255, 214, 110)), LightEmission = 1,
+				Size = seqK({ 16, 24, 18 }, 0.3),
+				Transparency = seqT({ 0, 1, 0.25, 0.35, 0.5, 0.55, 0.75, 0.35, 1, 1 }),
+				Lifetime = NR(3, 3.8),
+				Speed = NR(3, 6), SpreadAngle = V2(20, 20), EmissionDirection = N.Back,
+				Acceleration = V3(0, 0.6, 0),
+			}, 0.6, 0.4)
+			haze(14, 1.2, T.dust, ColorSequence.new(RGB(60, 180, 120)), 0.5, 0.79)
+		end
+		if d18[15] then -- Starsea Lagoon: bubbles wobbling up, a net of light rippling overhead
+			local function bubbles(hosts: { BasePart }, rate: number, s: number, speed: number, lift: number, life: number, alpha: number, pre: number?)
+				lane(15, hosts, false, rate, {
+					Texture = T.bubble, Color = ColorSequence.new(RGB(235, 255, 255), RGB(190, 245, 255)), LightEmission = 0.35,
+					Size = seqK({ s * 0.4, s * 0.75, s }, 0.45), -- swells as it climbs
+					Transparency = seqT({ 0, 1, 0.1, alpha, 0.88, alpha + 0.05, 1, 1 }),
+					Squash = seqT({ 0, 0, 0.12, 0.28, 0.25, -0.24, 0.38, 0.2, 0.5, -0.18, 0.63, 0.14, 0.75, -0.12, 0.88, 0.08, 1, 0 }), -- the wobble
+					Lifetime = NR(life * 0.85, life * 1.15),
+					Speed = NR(speed * 0.7, speed * 1.3), SpreadAngle = V2(14, 14), EmissionDirection = N.Top,
+					Acceleration = V3(0, lift, 0),
+					Rotation = NR(-8, 8),
+				}, 0.5, pre)
+			end
+			bubbles(SIDES, 16, 6.5, 12, 7, 1.8, 0.1, 0.4)
+			bubbles({ sB }, 8, 3.4, 6, 4, 1.3, 0.1, 0.4) -- small ones low under the lane
+			bubbles(FAR, 1.4, 18, 7, 2, 3, 0.5)
+			glints(15, CAPS, 8, ColorSequence.new(RGB(255, 255, 255), RGB(170, 255, 240)), 2.4, 0.6)
+			if T.dust then
+				haze(15, 1.2, T.dust, ColorSequence.new(RGB(210, 255, 245)), 0.5, 0.81)
+			end
+			if T.caustic then -- two nets crossing each other overhead, one coming, one going
+				skyBeam(15, "CausticA", T.caustic, at(0, 60, 320), at(0, 60, -90), Vector3.zero, 250, 250, 0.28, {
+					Color = cs(RGB(170, 255, 240), RGB(255, 255, 255)), Transparency = seqT({ 0, 1, 0.3, 0.94, 0.55, 0.84, 1, 0.78 }), LightEmission = 0.8,
+					TextureMode = WRAP, TextureLength = 250, Segments = 8,
+				})
+				skyBeam(15, "CausticB", T.caustic, at(30, 66, 320), at(30, 66, -90), Vector3.zero, 210, 210, -0.17, {
+					Color = ColorSequence.new(RGB(200, 255, 250)), Transparency = seqT({ 0, 1, 0.3, 0.96, 0.55, 0.9, 1, 0.86 }), LightEmission = 0.8,
+					TextureMode = WRAP, TextureLength = 160, Segments = 8,
+				})
+			end
+		end
+		if d18[16] then -- First Light: the first beam split into seven: spectrum rays fanning out round the lane, prism shards
+			local SPECTRUM = { RGB(255, 90, 100), RGB(255, 160, 60), RGB(245, 215, 60), RGB(90, 215, 120), RGB(70, 190, 255), RGB(110, 120, 250), RGB(185, 105, 250) }
+			for i, c in SPECTRUM do
+				local a = math.rad(38.6 + (i - 1) * 360 / 7) -- none within 25 degrees of straight down (the flyer)
+				-- from an oval round the lane behind the camera to the point of light far ahead: only the near third
+				-- shows. A negative speed runs the pulses toward the camera, bright head first
+				skyBeam(16, "Ray" .. i, T.trail, at(math.cos(a) * 90, math.sin(a) * 62, -70), at(0, 22, 620), Vector3.zero, 5, 0.6, -1.1, {
+					Color = ColorSequence.new(c), Transparency = seqT({ 0, 0.3, 0.2, 0.45, 0.38, 1, 1, 1 }), LightEmission = 0.05, -- white sky: colour, not glow
+					TextureMode = WRAP, TextureLength = 150, Segments = 4,
+				})
+			end
+			lane(16, ALL, false, 14, { -- crystal slivers running through the spectrum as they come
+				Texture = T.shard, Color = cs(RGB(255, 110, 120), RGB(255, 205, 70), RGB(90, 215, 130), RGB(70, 180, 255), RGB(185, 110, 250)), LightEmission = 0.1,
+				Size = seqK({ 3.4, 5, 3.4 }, 0.4),
+				Transparency = fade(0.1, 0.15, 0.8),
+				Lifetime = NR(1.5, 2.1),
+				Speed = NR(18, 26), SpreadAngle = V2(6, 6), EmissionDirection = N.Back,
+				Rotation = NR(0, 360), RotSpeed = NR(-70, 70),
+			}, 0.5, 0.4)
+			glints(16, SIDES, 8, cs(RGB(255, 120, 150), RGB(250, 200, 70), RGB(80, 200, 255)), 2.6, 0.2)
+			if T.dust then
+				haze(16, 1, T.dust, ColorSequence.new(RGB(206, 196, 255)), 0.1, 0.79)
+			end
+		end
+	end
+	day18Looks()
 
 	burstEmitter("Collect", {
 		Texture = SPARKLE,

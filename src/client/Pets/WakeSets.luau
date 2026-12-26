@@ -83,8 +83,25 @@ local DRESS: { { { Row } } } = {
 		{ { "GlassObelisk", 0.9 }, { "StarLantern", 0.5 } },
 		{ { "PantheonDome", 0, 90, -340, 0, 1.6 }, { "SignRing", -100, 100, -220, 25, 1.4 }, { "SignRing", 110, 120, -240, -25, 1.2 }, { "StarChartDisc", -50, 60, -160, 15, 1.3 }, { "StarRing", 70, 140, -150, -40, 1.1 } },
 	},
+	{ -- 13 Chrono Sanctum: a sundial plaza in the dunes
+		{ { "SundialStone", 0.55 }, { "FossilRib", 0.55 }, { "HourglassIsle", 0.45 } },
+		{ { "GrandHourglass", 120, 110, -360, -15, 1.7 }, { "HourglassIsle", -120, 75, -210, 30, 1.4 }, { "CogRing", -60, 110, -190, 20, 1.6 }, { "CogRing", 70, 130, -210, -30, 1.2 } },
+	},
+	{ -- 14 World Tree: a mossy hollow on a branch
+		{ { "LeafIsle", 0.5 }, { "LanternFruit", 0.5 }, { "VoxTree", 1.4 }, { "Hedge", 1 } },
+		{ { "WorldTreeCrown", -140, 120, -400, 20, 1.8 }, { "BranchBridge", 40, 100, -230, 70, 1.6 }, { "BranchBridge", -70, 80, -170, -20, 1.2 }, { "VineHoop", 90, 120, -190, -30, 1.3 }, { "LanternFruit", -30, 60, -110, 0, 1.2, 0.3 }, { "LanternFruit", 50, 75, -130, 0, 1.5, 0.3 } },
+	},
+	{ -- 15 Starsea Lagoon: a sandbar in the lagoon
+		{ { "ShellSpire", 0.65 }, { "ReefIsle", 0.45 }, { "PearlStar", 0.4 } },
+		{ { "GreatPearl", 110, 120, -380, -20, 1.7 }, { "TideRing", -90, 90, -230, 20, 1.3 }, { "ReefIsle", -130, 70, -200, 30, 1.6 }, { "ReefIsle", 60, 60, -140, 50, 1.2, 0.4 }, { "TideRing", 30, 140, -190, 60, 1 } },
+	},
+	{ -- 16 First Light: the first island, the moment before sunrise
+		{ { "DawnShard", 0.75 }, { "LightSeed", 0.45 }, { "FirstIsle", 0.4 } },
+		{ { "NewbornSun", 0, 95, -340, 0, 1.5 }, { "FirstIsle", -130, 80, -210, 30, 1.5 }, { "FirstIsle", 120, 100, -190, -30, 1.2 }, { "HaloRing", 80, 130, -180, 40, 1.1 } },
+	},
 }
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade",
+	"DuneCanyon", "TrunkWall", "ReefWall", "RadiantWall" }
 -- the horizon: degrees from -Z (+ = right), how high the wall's top stands over the ground. The gap left of the middle is
 -- where the storm monster walks away (FallFilm)
 local HORIZON = { { -96, 96 }, { -64, 128 }, { -35, 84 }, { 25, 92 }, { 56, 140 }, { 90, 104 } }
@@ -93,7 +110,7 @@ local FAR, WALL_SCALE = 640, 1.9
 local HILLS = { { -112, 300, 1 }, { -78, 322, 1.25 }, { -44, 300, 1 }, { 32, 312, 1.1 }, { 62, 326, 1.35 }, { 92, 300, 1 }, { 122, 316, 1.2 } }
 -- grass (or stones, where nothing grows) at the feet of the strikes' camera, which stands at (-47, 67) and looks up over the crater
 local FOOT = { { -41.5, 60, 1.25 }, { -38, 66, 1.1 }, { -44.5, 56.5, 1.3 }, { -35, 58, 1.35 }, { -39, 53, 1.2 }, { -30, 63, 1.3 }, { -31, 51, 1.4 }, { -46, 49, 1.3 }, { -25, 56, 1.2 }, { -22, 46, 1.3 }, { -37, 43, 1.4 }, { -16, 52, 1.3 } }
-local GRASS = { [1] = true, [2] = true, [6] = true, [11] = true }
+local GRASS = { [1] = true, [2] = true, [6] = true, [11] = true, [14] = true }
 
 -- particles: texture, rate, box, its middle, colour, size, lifetime, speed (studs/s), drag down (studs/s^2), transparency
 local AMBIENT: { { any } } = {
@@ -109,6 +126,10 @@ local AMBIENT: { { any } } = {
 	{ "vfx_spark", 7, Vector3.new(40, 1, 32), Vector3.new(0, 0.5, -8), RGB(255, 190, 80), 0.4, 4, 2.5, 0.5, 0.15 }, -- 10: amber sparks rising
 	{ "vfx_petal", 4, Vector3.new(44, 1, 34), Vector3.new(-6, 15, -8), RGB(200, 220, 120), 0.55, 7, 2, -0.5, 0.1 }, -- 11: laurel leaves falling
 	{ "vfx_star4", 5, Vector3.new(40, 12, 30), Vector3.new(0, 8, -10), RGB(255, 220, 200), 0.35, 5, 0.4, 0, 0.3 }, -- 12: rose star motes
+	{ "vfx_dust", 5, Vector3.new(40, 1, 30), Vector3.new(0, 0.4, -8), RGB(255, 214, 140), 0.6, 6, 1.2, 0.3, 0.45 }, -- 13: sand rising
+	{ "vfx_petal", 5, Vector3.new(44, 1, 34), Vector3.new(0, 16, -8), RGB(170, 255, 120), 0.55, 8, 1.6, -0.35, 0.1 }, -- 14: glowing leaves falling
+	{ "vfx_star4", 5, Vector3.new(40, 1, 30), Vector3.new(0, 0.5, -8), RGB(210, 255, 245), 0.3, 6, 1, 0.25, 0.3 }, -- 15: pearl sparks rising
+	{ "vfx_twinkle_fb", 6, Vector3.new(38, 14, 30), Vector3.new(0, 8, -10), RGB(255, 244, 200), 0.6, 3, 0.4, 0, 0.2 }, -- 16: dawn twinkles
 }
 
 

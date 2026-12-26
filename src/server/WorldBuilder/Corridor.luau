@@ -108,6 +108,11 @@ local function meshProp(m: Instance, name: string, cf: CFrame, r: number, tint: 
 			if tint then
 				d.Color = tint
 			end
+			if name == "TideRing" and d.Name == name then -- Day 18: its main mesh is only water and foam (the Glow mesh stays solid)
+				d.Transparency = 0.45
+			elseif name == "TideRing" or name == "HaloRing" then -- round the whole tunnel their Glow was a flat white shape as Neon
+				d.Material = Enum.Material.SmoothPlastic
+			end
 		end
 	end
 	a:PivotTo(cf)
@@ -385,7 +390,10 @@ local function buildGate(ctx: Ctx, zone: any): Model
 			Util.SpinBlades(blades, frame.Position, frame.LookVector)
 		end
 	else
-		GATES[(zone.Id - 1) % #GATES + 1](ctx, g, frame, zone)
+		-- Day 18: gate1 is the launch torii, built upright on the hub floor in world space, so a later section whose mesh
+		-- is missing (7 and 13 wrap to it) takes the pillared arch instead of standing a second torii on the hub
+		local k = (zone.Id - 1) % #GATES + 1
+		GATES[if k == 1 and zone.Id > 1 then #GATES else k](ctx, g, frame, zone)
 	end
 	return g
 end
@@ -730,6 +738,45 @@ local signRing = voxProp("SignRing", holoRing, 0.35)
 local glassObelisk = voxProp("GlassObelisk", monolith, 0.08)
 local starLantern = voxProp("StarLantern", beacon, 0.1)
 local pantheonDome = voxProp("PantheonDome", ruinTemple, 0)
+-- Day 18: sections 13-16 (tools/art/sky_props.py; docs/DAY17_SECTIONS_PETS_DESIGN.md 1.6-1.9; their megas stand upright)
+local hourglassIsle = voxProp("HourglassIsle", bigIsland, 0)
+local cogRing = voxProp("CogRing", holoRing, 0.35)
+local fossilRib = voxProp("FossilRib", moonArch, 0.05)
+local sundialStone = voxProp("SundialStone", moonRock, 0.3)
+local grandHourglass = voxProp("GrandHourglass", ruinTemple, 0.15)
+local branchBridge = voxProp("BranchBridge", bigIsland, 0.05)
+local vineHoop = voxProp("VineHoop", holoRing, 0.3)
+local leafIsle = voxProp("LeafIsle", grassIsland, 0)
+local lanternFruit = voxProp("LanternFruit", balloon, 0.1)
+local worldTreeCrown = voxProp("WorldTreeCrown", bigIsland, 0)
+local reefIsle = voxProp("ReefIsle", candyIsle, 0.05)
+local tideRing = voxProp("TideRing", holoRing, 0.3)
+local shellSpire = voxProp("ShellSpire", spire, 0.08)
+local pearlStar = voxProp("PearlStar", comet, 0.4)
+local greatPearl = voxProp("GreatPearl", planet, 0)
+local dawnShard = voxProp("DawnShard", cosmicCrystal, 0.12)
+local haloRing = voxProp("HaloRing", holoRing, 0.35)
+local firstIsle = voxProp("FirstIsle", grassIsland, 0)
+local lightSeed = voxProp("LightSeed", beacon, 0.2)
+-- First Light's mega: the sun mesh and, behind it, a soft glow sprite on one of its parts (a Gui, not a part; as
+-- buildCloud's WarnGlow)
+local newbornSunMesh = voxProp("NewbornSun", planet, 0)
+local function newbornSun(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	newbornSunMesh(m, pos, r, rng, zone, rot)
+	local body = m:FindFirstChildWhichIsA("BasePart", true)
+	local ok, ids = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+	end)
+	if body and ok and ids.vfx_glow then
+		local bb = Instance.new("BillboardGui")
+		bb.Name, bb.Size, bb.LightInfluence, bb.MaxDistance = "SunGlow", UDim2.fromScale(2 * r, 2 * r), 0, 3000
+		local img = Instance.new("ImageLabel")
+		img.Size, img.BackgroundTransparency, img.Image = UDim2.fromScale(1, 1), 1, ids.vfx_glow
+		img.ImageColor3, img.ImageTransparency = RGB(255, 244, 200), 0.35
+		img.Parent = bb
+		bb.Parent = body
+	end
+end
 local function rainbowMega(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
 	if not meshProp(m, "RainbowArch", CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), r) then
 		rainbowArc(m, pos, r, rng, zone, rot)
@@ -810,6 +857,26 @@ local K: { [string]: Kind } = {
 	GlassObelisk = { Name = "GlassObelisk", R = 14, Build = glassObelisk },
 	StarLantern = { Name = "StarLantern", R = 10, Build = starLantern },
 	PantheonDome = { Name = "PantheonDome", R = 60, Build = pantheonDome },
+	HourglassIsle = { Name = "HourglassIsle", R = 24, Build = hourglassIsle },
+	CogRing = { Name = "CogRing", R = 20, Build = cogRing },
+	FossilRib = { Name = "FossilRib", R = 20, Build = fossilRib },
+	SundialStone = { Name = "SundialStone", R = 12, Build = sundialStone },
+	GrandHourglass = { Name = "GrandHourglass", R = 60, Build = grandHourglass },
+	BranchBridge = { Name = "BranchBridge", R = 26, Build = branchBridge },
+	VineHoop = { Name = "VineHoop", R = 24, Build = vineHoop },
+	LeafIsle = { Name = "LeafIsle", R = 20, Build = leafIsle },
+	LanternFruit = { Name = "LanternFruit", R = 12, Build = lanternFruit },
+	WorldTreeCrown = { Name = "WorldTreeCrown", R = 60, Build = worldTreeCrown },
+	ReefIsle = { Name = "ReefIsle", R = 22, Build = reefIsle },
+	TideRing = { Name = "TideRing", R = 24, Build = tideRing },
+	ShellSpire = { Name = "ShellSpire", R = 15, Build = shellSpire },
+	PearlStar = { Name = "PearlStar", R = 9, Build = pearlStar },
+	GreatPearl = { Name = "GreatPearl", R = 60, Build = greatPearl },
+	DawnShard = { Name = "DawnShard", R = 18, Build = dawnShard },
+	HaloRing = { Name = "HaloRing", R = 24, Build = haloRing },
+	FirstIsle = { Name = "FirstIsle", R = 22, Build = firstIsle },
+	LightSeed = { Name = "LightSeed", R = 9, Build = lightSeed },
+	NewbornSun = { Name = "NewbornSun", R = 60, Build = newbornSun },
 }
 
 -- Per-zone cluster sequence (C_Sections refs); each cluster gets 0-2 small ACCENTS props of its zone round it.
@@ -826,8 +893,13 @@ local THEMES: { { Kind } } = {
 	{ K.StretchRock, K.LensRing, K.WreckShard, K.StretchRock, K.PhotonOrb, K.WreckShard, K.LensRing, K.StretchRock, K.WreckShard, K.StretchRock, K.LensRing, K.PhotonOrb },
 	{ K.TempleIsle, K.LaurelCloud, K.ColumnRow, K.BoltPillar, K.LaurelCloud, K.TempleIsle, K.ColumnRow, K.LaurelCloud, K.BoltPillar, K.TempleIsle, K.ColumnRow, K.LaurelCloud },
 	{ K.GlassObelisk, K.StarChartDisc, K.SignRing, K.StarLantern, K.GlassObelisk, K.StarChartDisc, K.StarLantern, K.SignRing, K.GlassObelisk, K.StarChartDisc, K.StarLantern, K.GlassObelisk },
+	{ K.HourglassIsle, K.SundialStone, K.FossilRib, K.CogRing, K.SundialStone, K.HourglassIsle, K.FossilRib, K.SundialStone, K.CogRing, K.HourglassIsle, K.FossilRib, K.SundialStone },
+	{ K.BranchBridge, K.LanternFruit, K.LeafIsle, K.VineHoop, K.LanternFruit, K.BranchBridge, K.LeafIsle, K.LanternFruit, K.VineHoop, K.BranchBridge, K.LeafIsle, K.LanternFruit },
+	{ K.ReefIsle, K.PearlStar, K.ShellSpire, K.TideRing, K.PearlStar, K.ReefIsle, K.ShellSpire, K.PearlStar, K.TideRing, K.ReefIsle, K.ShellSpire, K.PearlStar },
+	{ K.DawnShard, K.LightSeed, K.FirstIsle, K.HaloRing, K.LightSeed, K.DawnShard, K.FirstIsle, K.LightSeed, K.HaloRing, K.DawnShard, K.FirstIsle, K.LightSeed },
 }
-local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet, K.MagmaBoulder, K.FrozenComet, K.UfoSaucer, K.PhotonOrb, K.LaurelCloud, K.StarLantern }
+local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet, K.MagmaBoulder, K.FrozenComet, K.UfoSaucer, K.PhotonOrb, K.LaurelCloud, K.StarLantern,
+	K.SundialStone, K.LanternFruit, K.PearlStar, K.LightSeed }
 -- Two far mega-landmarks per zone (centred 150-300 studs off the corridor line, 2x size): { kind, side }.
 local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
@@ -842,6 +914,10 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.LensRing, "U" }, { K.WreckShard, "L" } },
 	{ { K.TempleIsle, "L" }, { K.BoltPillar, "R" } },
 	{ { K.StarChartDisc, "D" }, { K.GlassObelisk, "R" } },
+	{ { K.HourglassIsle, "L" }, { K.FossilRib, "D" } },
+	{ { K.BranchBridge, "R" }, { K.LeafIsle, "D" } },
+	{ { K.ReefIsle, "D" }, { K.ShellSpire, "L" } },
+	{ { K.FirstIsle, "L" }, { K.DawnShard, "R" } },
 }
 
 -- Day 3 P6: one distant mega silhouette per zone, 250-450 studs off the corridor line at 3x its kind size, for parallax
@@ -859,6 +935,10 @@ local MEGAS: { { any } } = {
 	{ K.BlackHoleMega, "R" },
 	{ K.OlympusPeak, "L" },
 	{ K.PantheonDome, "U" },
+	{ K.GrandHourglass, "R" },
+	{ K.WorldTreeCrown, "L" },
+	{ K.GreatPearl, "R" },
+	{ K.NewbornSun, "U" },
 }
 
 -- World position of a cluster of radius r at corridor (s, ox, oy), pushed sideways if a big radius brought it into
@@ -899,13 +979,22 @@ end
 -- Day 17: the fitted radius (half the largest side) of each tunnel ring, so its inside clears the window corner
 -- (108.5 studs from the axis): the inner radius over the fitted radius, measured on the mesh, sets it
 -- (tools/art/sky_props.py "ring" rows: LensRing inner 0.762 r, SignRing 0.698 r, both 112 studs inside)
-local RING_FIT = { LensRing = 147, SignRing = 161 }
+-- Day 18: sections 13-16, from the same "ring" rows (beat_r): CogRing inner 0.6946 r, VineHoop 0.6174 r, TideRing
+-- 0.7714 r, HaloRing 0.8122 r, each 112 studs or more inside. RING_AXIS is the row's axis, where the hole's middle sits
+-- off the pivot in fitted radii (none = on the pivot): the VineHoop's lanterns hang below its ring
+local RING_FIT = { LensRing = 147, SignRing = 161, CogRing = 162, VineHoop = 182, TideRing = 146, HaloRing = 138 }
+local RING_AXIS: { [string]: Vector3 } = { VineHoop = Vector3.new(0, 0.1556, 0) }
 local SIGNS = { "SignRing", "SignRingBull", "SignRingCrab", "SignRingScorpion" }
+-- 2026-12-25: the wings that open sections 13 to 16 are about twice as fast, so everything beside the lane stands twice as far
+-- apart there: as many go by in a second as before
+local function stride(zone: any): number
+	return if zone.Id > 12 then 1.9 else 1
+end
 local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number): { number }
 	local CM = ctx.CorridorMath
 	local hw, hh = CM.HALF_WIDTH, CM.HALF_HEIGHT
 	local span = zone.EndS - s0
-	local nb = math.max(2, math.floor(span / 100))
+	local nb = math.max(2, math.floor(span / (100 * stride(zone))))
 	local beats: { number } = {}
 	for i = 1, nb do
 		local s = s0 + span * (i - 0.5) / nb
@@ -945,6 +1034,20 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			for _, sx in { -1, 1 } do
 				local p = (frame * CFrame.new(sx * x, y, z + rng:NextNumber(-6, 6))).Position
 				meshProp(m, name, CFrame.lookAt(p, p - sx * frame.RightVector) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0) * CFrame.Angles(-lean, 0, 0), r)
+			end
+		end
+		-- Day 18: a ring prop round the tunnel, fitted to r with its hole on the flight line; spin = it turns about the
+		-- flight line (CorridorVFXClient SpinBlade, as the armillary ring)
+		local function tunnelRing(name: string, r: number, roll: number, spin: boolean)
+			local ring = meshProp(m, name, frame * CFrame.Angles(0, 0, roll) * CFrame.new(-(RING_AXIS[name] or Vector3.zero) * r), r)
+			if ring and spin then
+				local parts: { BasePart } = {}
+				for _, d in ring:GetDescendants() do
+					if d:IsA("BasePart") then
+						table.insert(parts, d)
+					end
+				end
+				Util.SpinBlades(parts, frame.Position, frame.LookVector)
 			end
 		end
 		if zone.Id == 1 then -- REF-057/058: tiered grass isles with their waterfall cliffs facing in, a cloud deck below
@@ -1010,6 +1113,46 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			else
 				pair("GlassObelisk", 24, hw + 20, -6, 0, 0.18)
 			end
+		elseif zone.Id == 13 then -- Day 18, Chrono Sanctum: a brass cog turning round the tunnel (odd), fossil ribs arching in (even)
+			if odd then
+				tunnelRing("CogRing", RING_FIT.CogRing, rng:NextNumber(0, math.pi), true)
+			else
+				pair("FossilRib", 24, hw + 32, -8, 0, 0.1)
+			end
+		elseif zone.Id == 14 then -- Day 18, World Tree: a vine wreath round the tunnel, its lanterns hanging down (odd), a branch reaching in
+			-- from each side (even)
+			if odd then
+				tunnelRing("VineHoop", RING_FIT.VineHoop, rng:NextNumber(-0.15, 0.15), false)
+			else
+				-- the branch's length (the mesh's X) lies across the route: its thin end (-X) 4 studs off the window and a little raised
+				for _, sx in { -1, 1 } do
+					local p = (frame * CFrame.new(sx * (hw + 34), -6, rng:NextNumber(-6, 6))).Position
+					meshProp(m, "BranchBridge", CFrame.lookAt(p, p - sx * Vector3.zAxis) * CFrame.Angles(0, rng:NextNumber(-0.2, 0.2), -0.1), 30)
+				end
+			end
+		elseif zone.Id == 15 then -- Day 18, Starsea Lagoon: a ring of water round the tunnel (odd), shell spires leaning in (even)
+			if odd then
+				tunnelRing("TideRing", RING_FIT.TideRing, rng:NextNumber(-0.15, 0.15), false)
+			else
+				pair("ShellSpire", 24, hw + 22, -6, 0, 0.18)
+			end
+		elseif zone.Id == 16 then -- Day 18, First Light: a gold halo turning round the tunnel (odd), dawn shards leaning in with
+			-- one thin beam of light between their tips, 7 studs over the window (even)
+			if odd then
+				tunnelRing("HaloRing", RING_FIT.HaloRing, rng:NextNumber(0, math.pi), true)
+			else
+				local tips: { Vector3 } = {}
+				for _, sx in { -1, 1 } do
+					local p = (frame * CFrame.new(sx * (hw + 22), 26, rng:NextNumber(-6, 6))).Position
+					local cf = CFrame.lookAt(p, p - sx * frame.RightVector) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0) * CFrame.Angles(-0.2, 0, 0)
+					if meshProp(m, "DawnShard", cf, 26) then
+						table.insert(tips, (cf * CFrame.new(0, 26, 0)).Position) -- the mesh's top: it is fitted by its height
+					end
+				end
+				if #tips == 2 then
+					dp(m, "Beam", Vector3.new(0.9, 0.9, (tips[2] - tips[1]).Magnitude), CFrame.lookAt((tips[1] + tips[2]) / 2, tips[2]), RGB(255, 246, 210), NEON)
+				end
+			end
 		else -- REF-097/099: a golden armillary ring turning round the tunnel every beat up to 2,700, marble ruin pairs
 			-- (odd) and crystal comets (even) just ahead of it
 			local ring = meshProp(m, "ArmillaryRing", frame * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi)), 101)
@@ -1048,6 +1191,10 @@ local SEA: { { any } } = { -- colour, transparency, Neon, variant
 	{ RGB(255, 160, 60), 0.65, true, "WispyRibbon" }, -- Day 17: amber dust lanes
 	{ RGB(255, 232, 190), 0, false, "LayeredDeck" }, -- golden cloud sea
 	{ RGB(40, 170, 170), 0.6, true, "LayeredDeck" }, -- teal mist shelf
+	{ RGB(240, 190, 120), 0, false, "LayeredDeck" }, -- Day 18: a dune sea
+	{ RGB(40, 160, 100), 0.55, true, "LayeredDeck" }, -- canopy mist
+	{ RGB(120, 240, 230), 0.5, true, "LayeredDeck" }, -- lagoon glow
+	{ RGB(255, 246, 226), 0, false, "FlatCumulus" }, -- pearl cloud sea
 }
 local function cloudSea(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number)
 	local CM = ctx.CorridorMath
@@ -1078,7 +1225,8 @@ end
 -- and SpawnPlan are frozen): the walls stand about 170 studs out, well past every prop. They stand upright and step up
 -- with the 20 degree climb, overlap, vary in size and distance, and leave a gap where the section's giant landmark
 -- stands behind them. One Atomic model per section, so a section's walls stream in together.
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade",
+	"DuneCanyon", "TrunkWall", "ReefWall", "RadiantWall" }
 -- Day 5 wider window: the walls stand 40 further out and are 1.2x bigger, so they fill the same share of the view
 local WALL_STEP = 245 -- corridor studs between wall centres (205 until Day 5; a wall is 260 studs x its scale)
 local WALL_OFF = 250 -- a wall centre's distance from the corridor line (210 until Day 5)
@@ -1086,7 +1234,7 @@ local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
 -- Day 4: each section's walls are stretched upward about their centre (top higher, foot lower), so the wedge of sky
 -- left above the valley narrows and the foot meets the valley floor; more on the lower meshes and in the two sections
 -- that measured the least scenery (Thunder Spire, Zodiac Nebula). Parts keep their place across and along the wall.
-local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45, 1.5, 1.35, 1.5 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
+local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45, 1.5, 1.35, 1.5, 1.4, 1.65, 1.45, 1.5 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
 local function stretchUp(a: Model, tall: number)
 	local pivot = a:GetPivot()
 	for _, d in a:GetDescendants() do
@@ -1216,7 +1364,7 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	end
 	-- one cluster per ~24 studs (at least the 12 theme kinds), side picked at random; L / R near a framing beat move
 	-- above or below the tunnel
-	local n = math.max(#theme, math.floor(span / DECOR_SPACING))
+	local n = math.max(#theme, math.floor(span / (DECOR_SPACING * stride(zone))))
 	for j = 1, n do
 		local s = s0 + span * (j - 0.5) / n + rng:NextNumber(-0.2, 0.2) * span / n
 		local roll = rng:NextNumber()
@@ -1230,6 +1378,10 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	end
 	for j, lm in LANDMARKS[(zone.Id - 1) % #LANDMARKS + 1] do
 		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20, true, 0)
+		if zone.Id > 12 then -- twice as long: each landmark once more, on the other side
+			local over = ({ L = "R", R = "L" } :: { [string]: string })[lm[2] :: string]
+			put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.92 else 0.17), over or lm[2] :: string, 30, 20, true, 0)
+		end
 	end
 	local mega = MEGAS[(zone.Id - 1) % #MEGAS + 1]
 	put(mega[1] :: Kind, s0 + span * 0.55, mega[2] :: string, 30, 20, true, 0, true)
@@ -1246,6 +1398,18 @@ end
 
 ---------------------------------------------------------------- storm clouds
 
+-- Day 18 (risk 14 of the Day 17 doc): each section's storm cloud look comes from this table, not from id ranges:
+-- { mesh, tint, glow }. tint multiplies the mesh's vertex colours and colours its debris, glow is its Neon chunk and
+-- its light (PlasmaMine only: brass in the Chrono Sanctum, so the spinning mine reads as a cog, violet-black in the
+-- Starsea Lagoon as a sea urchin). Sections 6-10, 12, 14 and 16 keep the void rift, Mount Olympus the thunderhead.
+local STORMS: { { any } } = {
+	{ "StormAnvil" }, { "StormAnvil" }, { "StormAnvil" }, { "PlasmaMine" }, { "CryoShard" }, { "VoidRift" },
+	{ "VoidRift" }, { "VoidRift" }, { "VoidRift" }, { "VoidRift" }, { "StormAnvil" }, { "VoidRift" },
+	{ "PlasmaMine", RGB(255, 206, 120), RGB(64, 224, 200) },
+	{ "VoidRift" },
+	{ "PlasmaMine", RGB(70, 50, 110), RGB(255, 120, 110) },
+	{ "VoidRift" },
+}
 local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 	local CM = ctx.CorridorMath
 	local m = Util.Model(item.Id)
@@ -1259,8 +1423,8 @@ local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 	-- Z1-3 StormAnvil + blinking branched bolt, Z4 spinning plasma mine + ion debris, Z5 cryo-meteorite with an amber
 	-- warning glow, Z6 spinning void rift facing the flyer. Client: CorridorVFXClient (SpinBlade, StormFlash, HazardPulse).
 	local CS = game:GetService("CollectionService")
-	-- Day 17: Mount Olympus (11) gets the small thunderhead back
-	local kind = if zone.Id == 11 then "StormAnvil" elseif zone.Id >= 6 then "VoidRift" elseif zone.Id == 5 then "CryoShard" elseif zone.Id == 4 then "PlasmaMine" else "StormAnvil"
+	local look = STORMS[zone.Id] or STORMS[#STORMS]
+	local kind: string, dye: Color3?, glow: Color3? = look[1], look[2], look[3]
 	local asset = Util.Asset(ctx, "CorridorProps", kind) or Util.Asset(ctx, "CorridorProps", "StormCloud")
 	if asset then
 		-- the mesh, not the asset's invisible Root part: it carries the lights and is what spins
@@ -1302,9 +1466,12 @@ local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 			for k = 1, 3 do
 				local a = k * 2.1 + spin:NextNumber(0, 0.5)
 				local off = frame.RightVector * math.cos(a) * 1.15 * R + frame.LookVector * math.sin(a) * 1.15 * R
-				table.insert(debris, dp(asset, "IonDebris", Vector3.new(0.22, 0.14, 0.3) * R, CFrame.new(frame.Position + off) * randomTilt(spin, 1), if k == 2 then RGB(120, 240, 255) else RGB(70, 78, 110), if k == 2 then NEON else nil))
+				table.insert(debris, dp(asset, "IonDebris", Vector3.new(0.22, 0.14, 0.3) * R, CFrame.new(frame.Position + off) * randomTilt(spin, 1), if k == 2 then glow or RGB(120, 240, 255) else dye or RGB(70, 78, 110), if k == 2 then NEON else nil))
 			end
-			light(RGB(120, 230, 255), 2, 2.2 * R)
+			if dye then
+				body.Color = dye
+			end
+			light(glow or RGB(120, 230, 255), 2, 2.2 * R)
 			Util.SpinBlades(debris, frame.Position, axis)
 		else
 			Util.Fit(asset, 2 * R)

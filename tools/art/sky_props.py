@@ -1724,14 +1724,14 @@ def SundialStone():
 
 @prop("mega", (255, 206, 110))
 def GrandHourglass():
-    """a colossal hourglass leaning 15 degrees whose sand flows up (see hourglass), and round its waist a tilted orbit:
-    a dark brass ring held out from the three pillars on struts, carrying twelve sandstone numeral stones, each with a
-    turquoise mark. One 3-stud grid (a mega seen far off: 2-stud cells and a 1-stud orbit cost ~6,800 tris)"""
+    """a colossal hourglass whose sand flows up (see hourglass), and round its waist an orbit: a dark brass ring held out
+    from the three pillars on struts, carrying twelve sandstone numeral stones, each with a turquoise mark. Built
+    upright: the game leans it (Corridor.luau), leaned blocks made torn edges"""
     p = P(CHRONO)
-    lean = (0, 15, 0)
+    lean = (0, 0, 0)
     g = p.grid(3.0)
     lean_keys(g, lean, (0, 0, 0), 48, hourglass(13, 30, 3.0, 16.5, 2.5, 6.0, nh=3.0, line=1.5, collar=None))
-    T = Euler((math.radians(24), 0, 0)).to_matrix()  # the orbit plane, tipped toward the front
+    T = Euler((0, 0, 0)).to_matrix()
     Ti, ro = T.transposed(), 27.0
     pil = (math.pi / 2, math.radians(210), math.radians(330))
 
@@ -1755,9 +1755,9 @@ def GrandHourglass():
         def stone(q, rd=rd, td=td):
             u = Ti @ q - ro * rd
             t, w, h = u.dot(td), u.dot(rd), u.z
-            if abs(t) > 4.5 or abs(w) > 3.0 or abs(h) > 4.5:
+            if abs(t) > 4.5 or abs(w) > 3.0 or abs(h) > 3.0:  # low, so the sand in the waist shows over them
                 return None
-            return "Turq" if abs(h) <= 3.0 and abs(t) <= 1.5 else "Stone"
+            return "Turq" if abs(t) <= 1.5 else "Stone"
         lean_keys(g, lean, (0, 0, 0), 8, stone, at=M @ (T @ (ro * rd)))
     p.prune(12)
     return p
@@ -1765,11 +1765,12 @@ def GrandHourglass():
 
 # ------------------------------------------------------------------------------------------------ section 14: World Tree
 
-TREE = {"Bark": (120, 80, 50), "BarkD": (82, 52, 36), "BarkL": (156, 108, 68), "Wood": (222, 180, 120),
-        "WoodD": (176, 128, 78), "Moss": (70, 150, 80), "MossL": (120, 194, 88), "Leaf": (50, 146, 72),
-        "LeafL": (120, 200, 80), "LeafD": (26, 92, 56), "Lime": (186, 232, 96), "Rib": (168, 214, 110),
-        "Vine": (92, 132, 58), "VineD": (62, 96, 46), "Fern": (74, 168, 84), "Petal": (252, 242, 230),
-        "Gold": (255, 204, 92), "GoldD": (206, 144, 56), "Skin": (236, 160, 60), "Star": (255, 252, 244),
+# warm and pale in the file: the section's green light takes the red out (LOOK in section_walls.py)
+TREE = {"Bark": (214, 126, 100), "BarkD": (150, 82, 78), "BarkL": (240, 160, 128), "Wood": (245, 190, 146),
+        "WoodD": (204, 138, 106), "Moss": (160, 190, 116), "MossL": (206, 224, 130), "Leaf": (132, 176, 112),
+        "LeafL": (184, 216, 126), "LeafD": (96, 126, 100), "Lime": (226, 240, 150), "Rib": (222, 236, 150),
+        "Vine": (170, 196, 104), "VineD": (62, 96, 46), "Fern": (120, 190, 110), "Petal": (255, 240, 246),
+        "Gold": (250, 176, 104), "GoldD": (206, 118, 70), "Skin": (240, 124, 84),
         "Stalk": (232, 222, 196), "Mist": (130, 206, 170), "MistD": (86, 164, 136)}
 
 
@@ -1915,20 +1916,11 @@ def LeafIsle():
 @prop(14, (255, 214, 110))
 def LanternFruit():
     """a glowing gold lantern-fruit: a Glow core showing between eight raised amber skin ribs (the glass skin's frame),
-    a tiny two-armed pinwheel galaxy of white star dots on its front and back, a dark green calyx, a curled stem with two
-    leaves on top and a gold drip tip below"""
+    a dark green calyx, a curled stem with two leaves on top and a gold drip tip below"""
     p = P(TREE)
     g = p.grid(0.75)
     rx, rz = 6.0, 7.0
     g.ell("Glow", (0, 0, 0), (rx, rx, rz), flat=True)
-
-    def galaxy(x, z):
-        r, a = math.hypot(x, z), math.atan2(z, x)
-        if r < 1.0:
-            return True
-        arm = min(abs((a - 0.7 * r - math.pi * s + math.pi) % math.tau - math.pi) for s in (0, 1)) * r
-        return 1.2 < r < 5.2 and arm < 0.5 and math.floor(r / 0.75) % 2 == 0
-    g.paint("Star", lambda x, y, z: abs(y) > 3.5 and galaxy(x if y < 0 else -x, z), only=["Glow"])
     g._fill("Skin", (-rx - 1, -rx - 1, -rz - 1), (rx + 1, rx + 1, rz + 1), lambda x, y, z:
             (x / (rx + 0.6)) ** 2 + (y / (rx + 0.6)) ** 2 + (z / (rz + 0.6)) ** 2 <= 1 and
             (abs((math.atan2(y, x) * 8 / math.tau) % 1 - 0.5) < 0.17 or abs(z) > rz * 0.86) and

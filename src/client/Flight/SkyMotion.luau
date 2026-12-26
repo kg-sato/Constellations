@@ -23,6 +23,10 @@ local CLOUDS: { [string]: any } = {
 	ThunderSpire = false,
 	MarsMagmaCore = Color3.fromRGB(226, 118, 86), -- Day 16: ash clouds
 	MountOlympus = Color3.fromRGB(255, 232, 190), -- Day 17: golden cumulus
+	ChronoSanctum = false, -- 2026-12-25: its sky has painted block clouds of its own
+	StarseaLagoon = false,
+	-- no FirstLight row on purpose (twinkles, as WorldTree): pearl clouds would cover the lavender halo that gives
+	-- that sky its contrast
 	Solar = false,
 	Storm = false,
 }

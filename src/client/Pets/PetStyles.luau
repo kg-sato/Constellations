@@ -30,10 +30,10 @@ local PetStyles = {}
 
 -- tuning -------------------------------------------------------------------------------------------------------------
 
--- Day 8: aura particles per second for one pet by rarity tier (Common .. Secret); layers split it by `amount`
-local TIER_RATE = { 1.2, 2, 3, 4.2, 5.5, 7.5, 8, 8.4, 8.8, 9.2, 9.5, 9.8, 10 } -- Day 17: 13 rarities, Secret = 13
+-- Day 8: aura particles per second for one pet by rarity tier (Common .. Primordial); layers split it by `amount`
+local TIER_RATE = { 1.2, 2, 3, 4.2, 5.5, 7.5, 8, 8.4, 8.8, 9.2, 9.5, 9.8, 10, 10.4, 10.8 } -- 2026-12-25: 15 rarities, Primordial = 15
 -- trick burst count multiplier by tier, so a Secret's move is a show and a Common's a puff
-local TIER_BURST = { 0.6, 0.75, 0.9, 1, 1.25, 1.5, 1.6, 1.65, 1.7, 1.8, 1.85, 1.9, 2 }
+local TIER_BURST = { 0.6, 0.75, 0.9, 1, 1.25, 1.5, 1.6, 1.65, 1.7, 1.8, 1.85, 1.9, 2, 2.1, 2.2 }
 local CAP_ALIVE = 450 -- estimated aura particles alive (rate x mean life) over every styled pet
 local CAP_RATE = 240 -- aura particles per second over every styled pet
 local MAX_TRICKS = 3 -- tricks at once near the camera (the own follower and forced tricks do not count)
@@ -1492,6 +1492,8 @@ S.SnowLeopard = { -- its long heavy tail curls and uncurls, an ear flicks; trick
 
 -- Day 17: the newest species live in PetStylesD17 (Source size limit)
 require(script.Parent:WaitForChild("PetStylesD17") :: ModuleScript)({ S = S, MECH_LOOK = MECH_LOOK, NR = NR, OWL_LOOK = OWL_LOOK, PI = PI, PI2 = PI2, RAINBOW = RAINBOW, V = V, WHITE = WHITE, about = about, arc = arc, bell = bell, cs = cs, pulse = pulse, rgb = rgb, seg = seg, smooth = smooth, steps = steps })
+-- Day 18: the wave 3 species live in PetStylesD18 (Source size limit)
+require(script.Parent:WaitForChild("PetStylesD18") :: ModuleScript)({ S = S, NR = NR, OWL_LOOK = OWL_LOOK, PI = PI, PI2 = PI2, RAINBOW = RAINBOW, V = V, WHITE = WHITE, about = about, arc = arc, bell = bell, cs = cs, pulse = pulse, rgb = rgb, seg = seg, smooth = smooth, steps = steps })
 
 -- runtime ------------------------------------------------------------------------------------------------------------
 

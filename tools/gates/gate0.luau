@@ -32,8 +32,8 @@ local okAll, err = pcall(function()
 	require(tmp.Shared.AudioConfig)
 
 	-- Day 16: sections 7-9 brought 12 more pets, 3 wing tiers and a 7,500-stud corridor
-	-- Day 17: wave 1 doubled sections 1-9 to eight pets each; sections 10-12 have none of their own yet (wave 2)
-	check("96 pets", #PetsConfig.List == 96, tostring(#PetsConfig.List))
+	-- 2026-12-25: 16 sections, eight pets each in 1-12, nine in 13-16
+	check("132 pets", #PetsConfig.List == 132, tostring(#PetsConfig.List))
 	local perSection, ids, refs = {}, {}, {}
 	for _, p in PetsConfig.List do
 		perSection[p.Section] = (perSection[p.Section] or 0) + 1
@@ -50,19 +50,20 @@ local okAll, err = pcall(function()
 	end
 	local s8 = true
 	for sec = 1, #ZonesConfig.List do
-		s8 = s8 and perSection[sec] == 8
+		s8 = s8 and perSection[sec] == (if sec > 12 then 9 else 8)
 	end
-	check("8 pets per section x 12", s8 and #ZonesConfig.List == 12)
+	check("8 pets a section, 9 from section 13 on", s8)
 	table.sort(refs)
 	check("pet refs REF-104..151 contiguous", #refs == 48 and refs[1] == 104 and refs[48] == 151)
 	check("one wing tier per section", #WingsConfig.List == #ZonesConfig.List)
 	for i, w in WingsConfig.List do
 		check("wing tier index " .. i, w.Tier == i)
 	end
-	check("12 sections", #ZonesConfig.List == 12)
+	check("16 sections", #ZonesConfig.List == 16) -- Day 18: sections 13-16
 	-- Day 17 (risk 4 of the design doc): per-section tables wrap or clamp silently, so each must have a row per section
 	check("SectionIncome per section", #PetsConfig.SectionIncome == #ZonesConfig.List)
 	check("IndexReward per section", #EventsConfig.IndexReward.Stardust == #ZonesConfig.List)
+	check("ChestZoneMult per section", #EventsConfig.ChestZoneMult == #ZonesConfig.List)
 	-- 2026-12-23: the bonus for time away stays a present (owner: "slightly upgrade the tree aswell as training"); the rules
 	-- themselves are tested by gates/offline_bonus.luau
 	local rested = EventsConfig.Rested
@@ -87,17 +88,19 @@ local okAll, err = pcall(function()
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
 		prevEnd = z.EndS
 	end
-	check("corridor ends at 11850", prevEnd == 11850 and ZonesConfig.CORRIDOR_LENGTH == 11850 and CorridorMath.LENGTH == 11850)
+	check("corridor ends at 31000", prevEnd == 31000 and ZonesConfig.CORRIDOR_LENGTH == 31000 and CorridorMath.LENGTH == 31000)
 	-- Day 3 1.5x stretch: same reward per run. Old (Day 2) ends, rates and pickup amounts; new = 1.5x length, 2/3 rates.
 	local OLD = {
 		{ 300, 0.5, 0.05, 25 }, { 650, 1.5, 0.12, 0.10 }, { 1050, 4, 0.3, 400 },
 		{ 1550, 10, 0.7, 0.15 }, { 2100, 25, 1.6, 12000 }, { 2700, 60, 3.5, 0.25 },
 	}
-	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
-	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18, 18, 18, 18 }
+	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7, 24.5, 27.5, 35.1, 39.9 }
+	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18, 18, 18, 18, 27, 33, 41, 48 }
 	-- sections 7-9 have no Day 2 values: their ends and pickup totals as set on Day 16
 	local NEW = { [7] = { 5100 / 1.5, 0, 0, 90000 }, [8] = { 6250 / 1.5, 0, 0, 0.30 }, [9] = { 7500 / 1.5, 0, 0, 1.2e6 },
-		[10] = { 8850 / 1.5, 0, 0, 0.35 }, [11] = { 10300 / 1.5, 0, 0, 1.2e7 }, [12] = { 11850 / 1.5, 0, 0, 0.40 } }
+		[10] = { 8850 / 1.5, 0, 0, 0.35 }, [11] = { 10300 / 1.5, 0, 0, 1.2e7 }, [12] = { 11850 / 1.5, 0, 0, 0.40 },
+		-- Day 18: sections 13-16 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11; the Stardust pickups are sim seeds)
+		[13] = { 15000 / 1.5, 0, 0, 1.05e8 }, [14] = { 19000 / 1.5, 0, 0, 0.45 }, [15] = { 24300 / 1.5, 0, 0, 9.5e8 }, [16] = { 31000 / 1.5, 0, 0, 0.50 } }
 	for i, z in ZonesConfig.List do
 		local o = OLD[i] or NEW[i]
 		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
@@ -121,8 +124,9 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 8.4, 9.2, 10.7, 12.7, 13.4, 15.6, 16, 18.5, 20, 20.1, 22.4, 22.6 }
-	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490 }
+	local stam = { 8.4, 9.2, 10.9, 12.6, 13.4, 14.2, 16.1, 16.6, 18.9, 20.4, 22.8, 24.1, 24.5, 27.5, 35.1, 39.9 }
+	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
+	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
 		check("wing " .. i .. " stamina and speed", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
 	end
@@ -387,7 +391,7 @@ local okAll, err = pcall(function()
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
-	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18 + 18 * 3, tostring(#SpawnPlan.StormClouds()))
+	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18 + 18 * 3 + 27 + 33 + 41 + 48, tostring(#SpawnPlan.StormClouds()))
 	check("3 pickups per zone", SpawnPlan.PICKUPS_PER_ZONE == 3)
 	local n = 0
 	for _ in Remotes.Manifest do
@@ -400,7 +404,9 @@ local okAll, err = pcall(function()
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
 	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", nil, 0)
 	check("tier9 perfect reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
-	for t = 7, 9 do -- each new tier's own full-power flight ends inside its own section, like tiers 1-6
+	local _, b16 = LuckMath.FlightBudget(16, 1, "Good", { WingSize = 16, TopSpeed = 16, Glide = 0 }, 0)
+	check("the last wings, fully trained, reach the end of the corridor", b16 >= 31000 - 1e-6, string.format("%.1f", b16))
+	for t = 7, #WingsConfig.List do -- each new tier's own full-power flight ends inside its own section, like tiers 1-6
 		local _, bt = LuckMath.FlightBudget(t, 1, "Good", nil, 0)
 		check("tier" .. t .. " good reaches into section " .. t, ZonesConfig.ZoneAt(bt) == t, string.format("%.1f", bt))
 	end
@@ -723,19 +729,19 @@ local okAll, err = pcall(function()
 	-- levels, each capped at the equipped wing tier, and cosmetic effects; the hidden Wing Power reach bonus is gone
 	check("workshop: Wing Power adds no hidden flight time (LuckMath.WingPowerReachMult removed)", LuckMath.WingPowerReachMult == nil)
 	local Workshop = require(tmp.Config.WorkshopConfig)
-	check("workshop: 3 stats (WingSize, TopSpeed, Glide), 12 levels", table.concat(Workshop.Stats, ",") == "WingSize,TopSpeed,Glide" and Workshop.MaxLevel == 12)
+	check("workshop: 3 stats (WingSize, TopSpeed, Glide), a level a wing tier", table.concat(Workshop.Stats, ",") == "WingSize,TopSpeed,Glide" and Workshop.MaxLevel == #WingsConfig.List)
 	local capOk = true
-	for t = 1, 12 do
+	for t = 1, Workshop.MaxLevel do
 		capOk = capOk and Workshop.Cap(t) == t
 	end
-	check("workshop: a stat's level cap is the wing tier (1..12)", capOk)
+	check("workshop: a stat's level cap is the wing tier", capOk)
 	local size12, speed12, glide12 = Workshop.Value("WingSize", 12), Workshop.Value("TopSpeed", 12), Workshop.Value("Glide", 12)
 	check("workshop: level 12 = 1.30x wings and +20% stamina, +20% top speed, a 3 s glide", math.abs(size12.Scale - 1.30) < 1e-9
 		and math.abs(size12.StaminaPct - 20) < 1e-9 and math.abs(speed12.SpeedPct - 20) < 1e-9 and math.abs(glide12.GlideSeconds - 3) < 1e-9,
 		string.format("%.4f, %.4f, %.4f, %.4f", size12.Scale, size12.StaminaPct, speed12.SpeedPct, glide12.GlideSeconds))
 	local rising = true
 	for _, stat in Workshop.Stats do
-		for n = 2, 12 do
+		for n = 2, Workshop.MaxLevel do
 			local was, now = Workshop.Value(stat, n - 1), Workshop.Value(stat, n)
 			rising = rising and next(now) ~= nil and Workshop.Cost(stat, n) > Workshop.Cost(stat, n - 1)
 			for k, v in now do
@@ -743,7 +749,7 @@ local okAll, err = pcall(function()
 			end
 		end
 	end
-	check("workshop: every value and cost rises from level 1 to 12", rising)
+	check("workshop: every value and cost rises from the first level to the last", rising)
 	local at = {}
 	for _, e in Workshop.Effects do
 		table.insert(at, e.At)
@@ -790,7 +796,7 @@ local okAll, err = pcall(function()
 	sanitize(save)
 	PM.AddWingPower(fp, 50)
 	check("workshop: a reload keeps the lifetime and repairs levels to 0..12; AddWingPower raises balance and lifetime", save.WingPowerLifetime == 950
-		and save.WingPower == 50 and save.Workshop.WingSize == 12 and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0)
+		and save.WingPower == 50 and save.Workshop.WingSize == Workshop.MaxLevel and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0)
 	-- Buying levels (HubAction WorkshopBuy / WorkshopFx): HubServer runs from its Source the same way, its last line also
 	-- handing back the action table and a setter for its ProfileManager, and the handlers buy for the test save
 	local hsSrc, hsSwaps = SSS.Systems.HubServer.Source:gsub("\nreturn HubServer%s*$", "\nreturn actions, function(m) pm = m end\n")
@@ -839,7 +845,7 @@ local okAll, err = pcall(function()
 		not fxBad and fxOff and fxOn)
 	-- Wing Workshop task 4: the flight budget takes the saved levels, each counted up to the equipped wing tier's cap,
 	-- and returns the glide-out's seconds; its studs (glideSeconds x maxSpeed x 0.7) come before the corridor cap
-	local w6, w12, L = WingsConfig.List[6], WingsConfig.List[12], ZonesConfig.CORRIDOR_LENGTH
+	local w6, w16, L = WingsConfig.List[6], WingsConfig.List[16], ZonesConfig.CORRIDOR_LENGTH
 	local function near(a, b)
 		return type(a) == "number" and type(b) == "number" and math.abs(a - b) < 1e-6
 	end
@@ -861,11 +867,11 @@ local okAll, err = pcall(function()
 		near(fast, WingsConfig.MAX_SPEED * 1.25) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
 	check("landing pay: the studs' own money, or 60 s of the pen at his best distance, half of it at half the way",
 		LuckMath.LandingPay(434.6, 0, 620, 0) == 434 and LuckMath.LandingPay(434, 100, 620, 500) == 6000 and LuckMath.LandingPay(434, 100, 300, 600) == 3000 and LuckMath.LandingPay(434, 1, 300, 600) == 434)
-	local g6, g12 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 6), 0)), table.pack(LuckMath.FlightBudget(12, 1, "Good", lv(0, 0, 12), 0))
-	check("flight budget: the glide adds glideSeconds x maxSpeed x 0.7 (tier 6 Glide 6: +262.5 studs), up to the corridor cap (tier 12 Glide 12)",
+	local g6, g16 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 6), 0)), table.pack(LuckMath.FlightBudget(16, 1, "Good", lv(16, 16, 16), 0))
+	check("flight budget: the glide adds glideSeconds x maxSpeed x 0.7 (tier 6 Glide 6: +262.5 studs), up to the corridor cap (tier 16, all three at 16)",
 		g6.n == 4 and near(g6[2], fb0[2] + 1.5 * w6.Speed * 0.7) and near(g6[1], fb0[1]) and near(g6[3], fb0[3]) and near(g6[4], 1.5)
-			and w12.Speed * w12.StaminaSeconds < L and w12.Speed * (w12.StaminaSeconds + 3 * 0.7) > L and near(g12[2], L) and near(g12[4], 3),
-		table.concat(g6, ", ") .. " | " .. table.concat(g12, ", "))
+			and w16.Speed * w16.StaminaSeconds < L and near(g16[2], L) and near(g16[4], 4),
+		table.concat(g6, ", ") .. " | " .. table.concat(g16, ", "))
 	-- FlightServer runs from its Source the same way: its last line hands back the launch and landing handlers, the run
 	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with Glide 12 saved
 	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
@@ -1052,6 +1058,20 @@ local okAll, err = pcall(function()
 	iChar:Destroy()
 	flySave.IntroDone = true
 end)
+do -- a set that only tools/film_lab.py has put into its test game is missing for the players (2026-12-25)
+	local sets, missing = game:GetService("ReplicatedStorage").Assets.FilmSets:GetChildren(), {}
+	local src = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Sets", true).Source
+	for name in string.gmatch(string.match(src, "WING_SETS = (%b{})"), '"(%a+)"') do
+		local found = false
+		for _, m in sets do
+			found = found or string.sub(m.Name, 1, #name) == name
+		end
+		if not found then
+			table.insert(missing, name)
+		end
+	end
+	check("every wing film's set is in the place", #missing == 0, table.concat(missing, " "))
+end
 if not okAll then
 	fails += 1
 	table.insert(out, "FAIL exception " .. tostring(err))

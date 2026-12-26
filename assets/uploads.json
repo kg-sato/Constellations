@@ -13979,5 +13979,805 @@
   "assetId": "98109851995742",
   "name": "Constellation_HubProp_HubGroundRail",
   "time": "2026-12-25 09:48"
+ },
+ {
+  "file": "qa\\tmp\\bones\\PrismBones.glb",
+  "type": "Model",
+  "assetId": "84058537928755",
+  "name": "Prism wings bones test",
+  "time": "2026-12-25 18:12"
+ },
+ {
+  "file": "qa\\tmp\\bones\\PrismBones.glb",
+  "type": "Model",
+  "assetId": "78218369566444",
+  "name": "Prism wings bones test",
+  "time": "2026-12-25 18:12"
+ },
+ {
+  "file": "assets\\textures\\vfx\\tier_cinder.png",
+  "type": "Image",
+  "assetId": "89250132441470",
+  "name": "tier_cinder",
+  "time": "2026-12-25 18:24"
+ },
+ {
+  "file": "assets\\textures\\vfx\\tier_ascend.png",
+  "type": "Image",
+  "assetId": "115031584548263",
+  "name": "tier_ascend",
+  "time": "2026-12-25 18:24"
+ },
+ {
+  "file": "assets\\textures\\vfx\\tier_rise.png",
+  "type": "Image",
+  "assetId": "87398186643686",
+  "name": "tier_rise",
+  "time": "2026-12-25 18:24"
+ },
+ {
+  "file": "assets\\textures\\vfx\\tier_magma.png",
+  "type": "Image",
+  "assetId": "95888724916796",
+  "name": "tier_magma",
+  "time": "2026-12-25 18:25"
+ },
+ {
+  "file": "assets\\textures\\vfx\\tier_veins.png",
+  "type": "Image",
+  "assetId": "94640015361700",
+  "name": "tier_veins",
+  "time": "2026-12-25 18:25"
+ },
+ {
+  "file": "assets\\textures\\vfx\\aura_lightwing.png",
+  "type": "Image",
+  "assetId": "120205415578623",
+  "name": "aura_lightwing",
+  "time": "2026-12-25 18:25"
+ },
+ {
+  "file": "assets\\textures\\vfx\\aura_magma.png",
+  "type": "Image",
+  "assetId": "111435058963462",
+  "name": "aura_magma",
+  "time": "2026-12-25 18:25"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\DuneCanyon.glb",
+  "type": "Model",
+  "assetId": "118328701035395",
+  "name": "Constellation_SectionWall_DuneCanyon",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\TrunkWall.glb",
+  "type": "Model",
+  "assetId": "115674297622598",
+  "name": "Constellation_SectionWall_TrunkWall",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\ReefWall.glb",
+  "type": "Model",
+  "assetId": "89575855491500",
+  "name": "Constellation_SectionWall_ReefWall",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\RadiantWall.glb",
+  "type": "Model",
+  "assetId": "138712269168429",
+  "name": "Constellation_SectionWall_RadiantWall",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\CogRing.glb",
+  "type": "Model",
+  "assetId": "122989836525723",
+  "name": "Constellation CogRing",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\DawnShard.glb",
+  "type": "Model",
+  "assetId": "117848356168656",
+  "name": "Constellation DawnShard",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FossilRib.glb",
+  "type": "Model",
+  "assetId": "126547137083030",
+  "name": "Constellation FossilRib",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FirstIsle.glb",
+  "type": "Model",
+  "assetId": "105086539208590",
+  "name": "Constellation FirstIsle",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BranchBridge.glb",
+  "type": "Model",
+  "assetId": "134516191722808",
+  "name": "Constellation BranchBridge",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\GrandHourglass.glb",
+  "type": "Model",
+  "assetId": "114287934103461",
+  "name": "Constellation GrandHourglass",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LanternFruit.glb",
+  "type": "Model",
+  "assetId": "127958528263487",
+  "name": "Constellation LanternFruit",
+  "time": "2026-12-25 18:28"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\GreatPearl.glb",
+  "type": "Model",
+  "assetId": "88344447661621",
+  "name": "Constellation GreatPearl",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\HaloRing.glb",
+  "type": "Model",
+  "assetId": "123367888894130",
+  "name": "Constellation HaloRing",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\HourglassIsle.glb",
+  "type": "Model",
+  "assetId": "113344091813670",
+  "name": "Constellation HourglassIsle",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LeafIsle.glb",
+  "type": "Model",
+  "assetId": "118975686523086",
+  "name": "Constellation LeafIsle",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\PearlStar.glb",
+  "type": "Model",
+  "assetId": "98932251026090",
+  "name": "Constellation PearlStar",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LightSeed.glb",
+  "type": "Model",
+  "assetId": "83130980190825",
+  "name": "Constellation LightSeed",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\NewbornSun.glb",
+  "type": "Model",
+  "assetId": "92623131410733",
+  "name": "Constellation NewbornSun",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\ReefIsle.glb",
+  "type": "Model",
+  "assetId": "100035701466569",
+  "name": "Constellation ReefIsle",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\ShellSpire.glb",
+  "type": "Model",
+  "assetId": "88599496407570",
+  "name": "Constellation ShellSpire",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SundialStone.glb",
+  "type": "Model",
+  "assetId": "115380305994456",
+  "name": "Constellation SundialStone",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TideRing.glb",
+  "type": "Model",
+  "assetId": "124131173241488",
+  "name": "Constellation TideRing",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_13.glb",
+  "type": "Model",
+  "assetId": "79645084222016",
+  "name": "Constellation ArchGate_13",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_14.glb",
+  "type": "Model",
+  "assetId": "89358992605415",
+  "name": "Constellation ArchGate_14",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\VineHoop.glb",
+  "type": "Model",
+  "assetId": "115270016836109",
+  "name": "Constellation VineHoop",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\WorldTreeCrown.glb",
+  "type": "Model",
+  "assetId": "73061654423019",
+  "name": "Constellation WorldTreeCrown",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_15.glb",
+  "type": "Model",
+  "assetId": "90667360131336",
+  "name": "Constellation ArchGate_15",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_16.glb",
+  "type": "Model",
+  "assetId": "112836190165939",
+  "name": "Constellation ArchGate_16",
+  "time": "2026-12-25 18:29"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_13.glb",
+  "type": "Model",
+  "assetId": "111713423648067",
+  "name": "Constellation ArchGate_13",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_14.glb",
+  "type": "Model",
+  "assetId": "140539461492491",
+  "name": "Constellation ArchGate_14",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_15.glb",
+  "type": "Model",
+  "assetId": "108382280872724",
+  "name": "Constellation ArchGate_15",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_16.glb",
+  "type": "Model",
+  "assetId": "77023636973993",
+  "name": "Constellation ArchGate_16",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_SandOfTime.glb",
+  "type": "Model",
+  "assetId": "94256827549485",
+  "name": "Constellation Pickup_SandOfTime",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_WorldSeed.glb",
+  "type": "Model",
+  "assetId": "97263675156446",
+  "name": "Constellation Pickup_WorldSeed",
+  "time": "2026-12-25 18:30"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_StarPearl.glb",
+  "type": "Model",
+  "assetId": "126040967485374",
+  "name": "Constellation Pickup_StarPearl",
+  "time": "2026-12-25 18:31"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_FirstSpark.glb",
+  "type": "Model",
+  "assetId": "86932658173072",
+  "name": "Constellation Pickup_FirstSpark",
+  "time": "2026-12-25 18:31"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_16.glb",
+  "type": "Model",
+  "assetId": "80890199332422",
+  "name": "Constellation ArchGate_16",
+  "time": "2026-12-25 18:31"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\TierBits.glb",
+  "type": "Model",
+  "assetId": "82469899781419",
+  "name": "Constellation_RevealWorld_TierBits",
+  "time": "2026-12-25 18:34"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Ascended.glb",
+  "type": "Model",
+  "assetId": "131457872159149",
+  "name": "Constellation_RevealWorld_Ascended",
+  "time": "2026-12-25 18:36"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Primordial.glb",
+  "type": "Model",
+  "assetId": "73142570486961",
+  "name": "Constellation_RevealWorld_Primordial",
+  "time": "2026-12-25 18:37"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "100226747887149",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "140568752646284",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "121207591531259",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "89172354113014",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "84622048413223",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Zenith_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "109994130482788",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "94203250534455",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "121748809387350",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "104596344510766",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "90011292891170",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "127549623654807",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Unlit_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "72258390376635",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "96886540632774",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "83863165716212",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "90764670647186",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "130926689084381",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "83600407867632",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/FirstFire_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "125695893822282",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPaneL.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "108724308071325",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPaneR.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "84347481063149",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/Solar_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "73449114419600",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeAscended.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "129163676612306",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgePrimordial.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "136142003086720",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114132612666699",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114734785722085",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "82041364659512",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137164213855313",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111958612919502",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/ChronoSanctum_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130166485083095",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111204155310836",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "103127843898011",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "132048960555045",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "100829691904906",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137251354368758",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114088401604451",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135424141163895",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "134778468410291",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "88459012350545",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "97581562030845",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135107462044848",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91027549840416",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120439198623932",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "93232976416876",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "116148785296599",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "134586212348053",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "133439132261740",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets/sky_sections/FirstLight_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131135485142949",
+  "note": "uploaded via Studio upload_image 2026-12-25"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "116506086067270",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-25 20:05"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "111706773625441",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "85220828310215",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "91697031153143",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "123038280818316",
+  "name": "Constellation_VoxelWing_AeroJets",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "111160677148249",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "122530584195020",
+  "name": "Constellation_VoxelWing_GalaxyWings",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\MagmaWings.glb",
+  "type": "Model",
+  "assetId": "75628480981076",
+  "name": "Constellation_VoxelWing_MagmaWings",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\SaturnWings.glb",
+  "type": "Model",
+  "assetId": "121897616784755",
+  "name": "Constellation_VoxelWing_SaturnWings",
+  "time": "2026-12-25 20:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "91744874079549",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\HorizonWings.glb",
+  "type": "Model",
+  "assetId": "90248468370789",
+  "name": "Constellation_VoxelWing_HorizonWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\OlympianWings.glb",
+  "type": "Model",
+  "assetId": "71521035156147",
+  "name": "Constellation_VoxelWing_OlympianWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\AstralWings.glb",
+  "type": "Model",
+  "assetId": "85697317822241",
+  "name": "Constellation_VoxelWing_AstralWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\ChronoWings.glb",
+  "type": "Model",
+  "assetId": "98052495168487",
+  "name": "Constellation_VoxelWing_ChronoWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\CanopyWings.glb",
+  "type": "Model",
+  "assetId": "126653174448704",
+  "name": "Constellation_VoxelWing_CanopyWings",
+  "time": "2026-12-25 20:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\TideWings.glb",
+  "type": "Model",
+  "assetId": "76320306811923",
+  "name": "Constellation_VoxelWing_TideWings",
+  "time": "2026-12-25 20:08"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\boned\\FirstLightWings.glb",
+  "type": "Model",
+  "assetId": "99023771610246",
+  "name": "Constellation_VoxelWing_FirstLightWings",
+  "time": "2026-12-25 20:08"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetTomb.glb",
+  "type": "Model",
+  "assetId": "118378078822503",
+  "name": "Constellation_FilmSet_Tomb",
+  "time": "2026-12-25 20:08"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGrove.glb",
+  "type": "Model",
+  "assetId": "123812398568800",
+  "name": "Constellation_FilmSet_Grove",
+  "time": "2026-12-25 20:10"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetLagoon.glb",
+  "type": "Model",
+  "assetId": "110520090490669",
+  "name": "Constellation_FilmSet_Lagoon",
+  "time": "2026-12-25 20:12"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetDawn.glb",
+  "type": "Model",
+  "assetId": "70627690883463",
+  "name": "Constellation_FilmSet_Dawn",
+  "time": "2026-12-25 20:13"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetTomb.glb",
+  "type": "Model",
+  "assetId": "88597447700379",
+  "name": "Constellation_FilmSet_Tomb",
+  "time": "2026-12-25 20:45"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGrove.glb",
+  "type": "Model",
+  "assetId": "75230378610342",
+  "name": "Constellation_FilmSet_Grove",
+  "time": "2026-12-25 20:46"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetLagoon.glb",
+  "type": "Model",
+  "assetId": "83188767309872",
+  "name": "Constellation_FilmSet_Lagoon",
+  "time": "2026-12-25 20:46"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetDawn.glb",
+  "type": "Model",
+  "assetId": "107025413836858",
+  "name": "Constellation_FilmSet_Dawn",
+  "time": "2026-12-25 20:46"
  }
 ]

@@ -2,7 +2,7 @@
 -- PetPenLife (Day 21, qa/canvas/15-pet-animations boards v1-04 pen life T1-T5 and v1-06 performance): what a near pen pet
 -- does with its rests (PenWalk keeps the server-clock path; everything here is a local detour that returns to it), the
 -- life layer's drives while it walks, its neighbours' answers, and the world effects (dust, sparkles, "!", hearts and
--- z's over the head, wing Trails, the proud outline, the light shaft, the blessing Beam, the Secret's set piece; what a
+-- z's over the head, wing Trails, the proud outline, the light shaft, the blessing Beam, T5's set piece; what a
 -- rarity does to the ground and the air round it is Pets/TierAura's). Caps from the performance board: 25 particles a
 -- burst, T3 at most 2 signature tricks across the hub (in view), T4 one blessing a pen, T5 one set piece across the hub,
 -- once a visit, 2 pooled afterimages. A pen with a
@@ -41,12 +41,19 @@ end
 
 local PetPenLife = {}
 local TIER_OF = { Common = 1, Uncommon = 1, Rare = 2, Epic = 2, Legendary = 3, Mythic = 3, Sacred = 4, Divine = 4,
-	Celestial = 4, Eternal = 4, Cosmic = 4, Supreme = 4, Secret = 5 }
+	Celestial = 4, Eternal = 4, Cosmic = 4, Supreme = 4, Secret = 5, Ascended = 5, Primordial = 5 }
 local MOTIF_COL = { Sacred = Color3.fromRGB(255, 231, 160), Divine = Color3.fromRGB(255, 179, 71), Celestial = Color3.fromRGB(170, 180, 255),
 	Eternal = Color3.fromRGB(255, 122, 136), Cosmic = Color3.fromRGB(240, 90, 255), Supreme = Color3.fromRGB(255, 255, 255) }
 local TEAL = Color3.fromRGB(40, 255, 230)
 local GREEN = Color3.fromRGB(125, 255, 106)
 local DUST = Color3.fromRGB(235, 230, 210)
+-- T5's set piece: the colour of its eyes and of what rises round it, and what the light of the world does (its tint and how
+-- much of it, brightness, saturation, contrast)
+local AWE = {
+	Secret = { col = TEAL, mote = "mote", sfx = "RevealSecret", tint = Color3.fromRGB(120, 220, 210), light = { 0.6, -0.15, -0.3, 0.15 } }, -- the colours drain out of it
+	Ascended = { col = Color3.fromRGB(150, 194, 255), mote = "mote", sfx = "ChoirSwell", tint = Color3.fromRGB(196, 218, 255), light = { 0.7, 0.02, 0.12, -0.08 } }, -- soft and pale, as above the clouds
+	Primordial = { col = Color3.fromRGB(255, 110, 30), mote = "ember", sfx = "Heartbeat", tint = Color3.fromRGB(255, 128, 84), light = { 0.65, -0.2, -0.1, 0.28 }, beats = true }, -- the glow of a fire, in beats of a heart
+}
 
 -- acts (board seconds); a rest slot plays one sequence, then the life layer alone
 local DUR: { [string]: number } = {
@@ -55,6 +62,7 @@ local DUR: { [string]: number } = {
 	torock = 1.4, perch = 1.2, pose = 1.2, windup = 0.8, leap = 1.0, land = 0.8, proud3 = 1.2, sleep3 = 6,
 	bless = 1.4, notice4 = 1.0, levitate = 1.2, show = 1.4, descend = 1.0, regal = 1.2, sleep4 = 6,
 	still = 2.0, far = 1.0, blink = 1.2, slowblink = 1.0, setpiece = 1.6, shadow = 2.0, sleep5 = 6,
+	stomp = 1.4,
 }
 local RESTS: { [number]: { { string } } } = {
 	[1] = { { "sniff" }, { "groom" }, { "sniff", "groom" } },
@@ -62,6 +70,10 @@ local RESTS: { [number]: { { string } } } = {
 	[3] = { { "torock", "perch", "pose", "windup", "leap", "land", "proud3" }, { "pose" }, { "torock", "perch", "pose", "windup", "leap", "land", "proud3" } },
 	[4] = { { "bless" }, { "levitate", "show", "descend" }, { "regal" } },
 	[5] = { { "still" }, { "blink" }, { "still", "slowblink" } },
+}
+local OWN = { -- in place of the Secret's blink-steps
+	Ascended = { { "still" }, { "levitate", "show", "descend" }, { "still", "slowblink" } },
+	Primordial = { { "still" }, { "stomp" }, { "still", "slowblink" } },
 }
 local SLEEP = { "sleep", "nap", "sleep3", "sleep4", "sleep5" }
 -- a pet with more than this many studs from its middle to its nose is a giant (owner, 2026-12-23: sizes up to 7x): too big
@@ -368,8 +380,8 @@ local function start(L: any, list: { string }, now: number)
 	L.act, L.at, L.dur = list[1], now, nil
 end
 
--- the Secret's set piece: the colours drain out of the world, for this client only. Its flourish (TierAura) follows
-local function drain()
+-- T5's set piece: the light of the world changes, for this client only. The pet's flourish (TierAura) follows
+local function drain(awe: any)
 	if draining then
 		return
 	end
@@ -380,8 +392,12 @@ local function drain()
 	table.insert(pieces, { t = 0, life = 3.7, step = function(u)
 		local tt = u * 3.7
 		local k = if tt < 0.4 then tt / 0.4 elseif tt > 3.2 then 1 - (tt - 3.2) / 0.5 else 1
-		cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(120, 220, 210), 0.6 * k)
-		cc.Brightness, cc.Saturation, cc.Contrast = -0.15 * k, -0.3 * k, 0.15 * k
+		if awe.beats then
+			k *= 0.7 + 0.3 * math.exp(-(tt % 0.9) * 4)
+		end
+		local l = awe.light
+		cc.TintColor = Color3.new(1, 1, 1):Lerp(awe.tint, l[1] * k)
+		cc.Brightness, cc.Saturation, cc.Contrast = l[2] * k, l[3] * k, l[4] * k
 	end, done = function()
 		cc:Destroy()
 		draining = false
@@ -561,8 +577,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		L.ox, L.oz = L.ox * 0.9, L.oz * 0.9
 		return L.ox, L.oz, nil
 	end
-	if tier == 4 then
-		V.levitate(a, 0.25 / a.H) -- the Ascended float a quarter stud over the grass; the acts below lift it higher
+	if tier == 4 or L.rarity == "Ascended" then
+		V.levitate(a, 0.25 / a.H) -- they float a quarter stud over the grass; the acts below lift them higher
 	end
 	-- the player, in the pet's board frame and plot-local
 	local hrp: BasePart? = c.hrp
@@ -619,7 +635,12 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		elseif tier == 5 and hrp and pd < 26 and not inside and now - (L.shadowT or -99) > 15 and (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 6 then
 			L.off = fenceSlot(d, c, now, k)
 			L.shadowT = now
-			start(L, { "blink", "shadow", "slowblink" }, now)
+			if L.rarity == "Secret" then
+				start(L, { "blink", "shadow", "slowblink" }, now)
+			else -- the others come all the way on foot
+				L.fx, L.fz, L.travel = d.x, d.z, 1
+				start(L, { "shadow", "slowblink" }, now)
+			end
 		elseif tier == 5 and hrp and pd < 30 and not L.drained and not draining and c.inView then
 			L.drained = true
 			start(L, { "setpiece" }, now)
@@ -629,7 +650,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			if w.home then
 				start(L, { SLEEP[tier] }, now)
 			else
-				local list = RESTS[tier]
+				local list = OWN[L.rarity] or RESTS[tier]
 				local pick = list[1 + math.floor(PenWalk.Rnd(w.seed, w.n, if again then 12 else 11) * #list) % #list]
 				if pick[1] == "torock" then
 					local r = rocks[d.plot]
@@ -1095,6 +1116,25 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 					end
 				end
 			end
+		elseif act == "stomp" then -- Primordial rears and comes down, and the ground answers with its flourish
+			if u < 0.6 then
+				V.roar(a, u / 0.6, t)
+			else
+				dd.sq = lerp(0.78, 1, E.out(span(u, 0.6, 0.85)))
+			end
+			if cross(0.6) then
+				emit("dust", place.Position, 8, DUST, k)
+				sfx(c, "HitCrater", 0.35, root)
+				if c.shake and c.camPos and (c.camPos - place.Position).Magnitude < 40 then
+					c.shake(0.35, 0.35)
+				end
+				for _, m in c.mates or {} do
+					if m.pl then
+						m.pl.brain.flinchT = now
+					end
+				end
+				TierAura.Flourish(d.rig.model)
+			end
 		elseif act == "still" then
 			dd.hy, dd.hp, dd.look = 0, -4, 0.5
 		elseif act == "far" then
@@ -1155,7 +1195,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				V.look(a, px, py, pz, 1)
 			end
 			a.eyesLit = true -- the glows hang on its hidden lids
-			if not L.eyes then -- its eyes glow teal
+			if not L.eyes then -- its eyes glow
 				L.eyes = {}
 				for _, nm in { "LidL", "LidR" } do
 					local lid = d.rig.model:FindFirstChild(nm, true)
@@ -1164,7 +1204,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 						g.Size, g.LightInfluence, g.Adornee = UDim2.fromScale(0.8 * k, 0.8 * k), 0, lid
 						g.StudsOffset = Vector3.new(0, 0, 0.25 * k)
 						local im = Instance.new("ImageLabel")
-						im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3 = 1, UDim2.fromScale(1, 1), tex("vfx_glow"), TEAL
+						im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3 = 1, UDim2.fromScale(1, 1), tex("vfx_glow"), AWE[L.rarity].col
 						im.Parent = g
 						g.Parent = host()
 						table.insert(L.eyes, g)
@@ -1176,8 +1216,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				g.Enabled, im.ImageTransparency = true, 1 - 0.9 * dv
 			end
 			if cross(0.02) then
-				drain()
-				sfx(c, "RevealSecret", 0.2, root)
+				drain(AWE[L.rarity])
+				sfx(c, AWE[L.rarity].sfx, 0.2, root)
 				for _, m in c.mates or {} do
 					if m.pl then
 						m.pl.brain.lookAt, m.pl.brain.lookUntil = place.Position + Vector3.new(0, a.H * k * 0.7, 0), now + 1.6
@@ -1186,7 +1226,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			end
 			if math.random() < dt * 8 then
 				local ang = math.random() * math.pi * 2
-				emit("mote", place.Position + Vector3.new(math.cos(ang) * 3 * k, 0.3 + math.random() * 3 * k, math.sin(ang) * 3 * k), 1, TEAL, k)
+				emit(AWE[L.rarity].mote, place.Position + Vector3.new(math.cos(ang) * 3 * k, 0.3 + math.random() * 3 * k, math.sin(ang) * 3 * k), 1, AWE[L.rarity].col, k)
 			end
 			if cross(0.92) then
 				TierAura.Flourish(d.rig.model)

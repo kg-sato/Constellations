@@ -47,14 +47,14 @@ local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
 -- suits so slim a strip; at least SKY_W of its 1024 px show at once. Later that day ("it looks a little cheaper"): from one
 -- section to the next each painting has its own side (SKY_SIDE of the pill), and a long pill shows more of it; stretched
 -- over the whole pill they were blown up into loose blocks
-local BAND = { 290, 300, 200, 150, 140, 150, 150, 150, 150, 150, 205, 150 }
+local BAND = { 290, 300, 200, 150, 140, 150, 150, 150, 150, 150, 205, 150, 150, 150, 150, 150 }
 local SKY_W, SKY_SIDE = 760, 0.6
 local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }
 
 -- stamina bar: wing span in studs per tier (assets/models/VoxelWings "span"); a table because the model's own extents
 -- change every frame while the wings beat
-local SPAN = { 15.8, 16.3, 16.3, 16.3, 15.7, 16.3, 14.3, 15.6, 15.8, 16.0, 16.2, 16.4 }
+local SPAN = { 15.8, 16.3, 16.3, 16.3, 15.7, 16.3, 14.3, 15.6, 15.8, 16.0, 16.2, 16.4, 18.1, 18.5, 18.7, 19.1 }
 local STAMINA_W, STAMINA_H = 0.046, 0.205 -- layout units (x flight scale)
 local FOLLOW_RATE = 18 -- 1/s: how quickly the bar catches up with the character on screen
 local STAMINA_STEP = "ConstellationStaminaBar"

@@ -1,6 +1,6 @@
 --!strict
 -- WorkshopConfig (Wing Workshop, docs/superpowers/specs/2026-12-19-wing-workshop-design.md): training's Wing Power buys
--- three wing stats of 12 levels each and unlocks cosmetic wing effects. A stat's level cap is the equipped wing tier, so
+-- three wing stats of 16 levels each and unlocks cosmetic wing effects. A stat's level cap is the equipped wing tier, so
 -- buying a wing tier opens the next level of all three. Money buys the Sky Tree; nothing here pays money, luck or pets.
 
 export type StatValue = { Scale: number?, StaminaPct: number?, SpeedPct: number?, GlideSeconds: number? }
@@ -8,16 +8,16 @@ export type StatValue = { Scale: number?, StaminaPct: number?, SpeedPct: number?
 local WorkshopConfig = {}
 
 WorkshopConfig.Stats = { "WingSize", "TopSpeed", "Glide" }
-WorkshopConfig.MaxLevel = 12
+WorkshopConfig.MaxLevel = 16 -- one a wing tier
 
 function WorkshopConfig.Cap(wingTier: number): number
 	return math.clamp(math.floor(wingTier), 1, WorkshopConfig.MaxLevel)
 end
 
--- Linear to the level-12 values: +2.5 % wing scale and +1.67 % stamina, +1.67 % top speed (added to SpeedPct), +0.25 s
--- of glide-out a level.
+-- The same step at every level: +2.5 % wing scale and +1.67 % stamina, +1.67 % top speed (added to SpeedPct), +0.25 s
+-- of glide-out.
 function WorkshopConfig.Value(stat: string, level: number): StatValue
-	local k = math.clamp(level, 0, WorkshopConfig.MaxLevel) / WorkshopConfig.MaxLevel
+	local k = math.clamp(level, 0, WorkshopConfig.MaxLevel) / 12
 	if stat == "WingSize" then
 		return { Scale = 1 + 0.30 * k, StaminaPct = 20 * k }
 	elseif stat == "TopSpeed" then
@@ -30,13 +30,13 @@ end
 
 -- Wing Power price of a stat's next level, the same for all three stats: level n costs about 3 minutes of the Wing Power
 -- an average player earns on wing tier n (fitted by `python tools/playtest_sim.py 60 30 --workshop`, qa/workshop_sim.md)
-local COSTS = { 130, 1000, 7000, 60000, 300000, 700000, 2.5e6, 4.5e6, 15e6, 25e6, 60e6, 300e6 }
+local COSTS = { 130, 1000, 7000, 60000, 300000, 700000, 2.5e6, 4.5e6, 15e6, 25e6, 60e6, 300e6, 450e6, 650e6, 900e6, 1.3e9 }
 
 function WorkshopConfig.Cost(stat: string, nextLevel: number): number
 	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
 end
 
--- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off in the Settings,
+-- cosmetic effects, unlocked by the total of all three stats' levels (0-48); the player can switch each off in the Settings,
 -- which show Name and Hint.
 WorkshopConfig.Effects = {
 	{ Id = "FeatherTrail", At = 3, Name = "Feather Trail", Hint = "A trail when you fly" },
@@ -62,7 +62,7 @@ function WorkshopConfig.Shown(stat: string, level: number): string
 	return ""
 end
 
--- a player's levels from their Workshop attribute ("size,speed,glide", ProfileManager), each 0-12
+-- a player's levels from their Workshop attribute ("size,speed,glide", ProfileManager), each 0-16
 function WorkshopConfig.Levels(attr: any): { [string]: number }
 	local parts, out = string.split(tostring(attr or ""), ","), {}
 	for i, stat in WorkshopConfig.Stats do

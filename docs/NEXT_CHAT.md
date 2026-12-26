@@ -31,6 +31,9 @@ to `139462e` on 2026-12-24; since then every finished commit is pushed at once w
 | "~2-3 minigames tor the first few sections each and then scale up from there but dont make it too exponential" | wing prices and flight times set together (`WingsConfig.luau`, note at the top): 1, 2, 3, 4, 2, 6, 8, 3, 8, 3, 9 flights in sections 1 to 11, section 12 after about an hour (simulator). A bot in the real game, 2026-12-25: section 12 after 81 minutes and 51 flights, section 4 took 9 flights and 11 minutes, films filled about 64 % of the time (it never skips one); cheaper fourth wings did not shorten section 4 in the simulator, so the price stayed | the same page |
 | "detail of the map and quality checking of them is much higher" (2026-12-25) | seven section walls rebuilt, new land around the hub, railing, plants, column feet; `tools/map_check.py` finds flat, black or glowing views, flickering faces and hanging things | `qa/map_after/sections_1.jpg`, `sections_2.jpg`, `sheet.jpg` |
 | "make our wings more animated" (2026-12-25) | every tier has its own life on the ground: a breath from shoulder to hand, small acts, answers to starting, stopping, jumping and landing, light that runs through it (`WingMotion.luau`) | `qa/progress/wings/` (one clip a pair, `tools/wing_film.py`), `tools/wing_motion_check.py` |
+| "create 2-3 more rarities and increase the sections to 16", "secrets arent in every area", "Boost chances for mutations ... increase natural/base pets ... linear" (2026-12-25) | sections 13 Sandglass Tomb to 16 First Light with walls, props, skies, gates, pets, arrival and shop films; Ascended and Primordial above Secret with a reveal world each; Secrets only in 4, 8 and 12; the shown "1 in N" table is untouched. Plan and all numbers: `docs/superpowers/plans/2026-12-25-sixteen-sections.md` | `qa/reveal_film/`, `qa/lab/` |
+| "the time it takes for each section is linear until 10, then they get a boost via the new feature and then it scales linearly again" (2026-12-25) | wing prices and stamina set with `tools/pace.py`; from section 10 on they count on about three times the money, which the feature of section 10 still has to give. **That feature is not built: the owner wants to talk about it first** | `WingsConfig.luau`, note at the top |
+| "Increase how animated our wings look and its quality" (2026-12-25) | seven pairs richer, all 16 with bones: every feather, pane or fin moves by itself, each pair in its own way (`tools/art/wing_bones.py`, `WingMotion.luau`) | `qa/wing_bones/` |
 
 Rules, scenes, lengths, tier identities and budgets of the films: docs/FILM_PLAN.md. Which film has which versions: docs/FILM_VARIETY.md section 10.
 What every film looks like in one line each: docs/FILM_LEDGER.md, to read before a new one is built. The wing films: docs/SET_FILMS.md.
@@ -46,10 +49,10 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   MomentsFilm (TUMBLES); Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
   LastPictures, GreetWays (the scene after a reveal); Flight/TunnelBeats (the ways into the training and out of it); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
-  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 12); events: Cine/EventStorm, EventEclipse, EventFrost; what Frostfall is, once a season: Cine/FrostIntro
+  A section seen the first time: Cine/ArrivalsNear (2 to 6), ArrivalsFar (7 to 16); events: Cine/EventStorm, EventEclipse, EventFrost; what Frostfall is, once a season: Cine/FrostIntro
 - Frostfall, all of it (server, giant, sleigh, potion, mammoth, window, checks): docs/FROSTFALL.md, "Where each part is"
 - films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
-  (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
+  (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass, SetsTomb, SetsGrove, SetsLagoon, SetsDawn; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
   (index), SetsGift (gift), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
   (`real_*` cases press the real button); models with tools/art/film_sets.py and tools/film_sets_swap.py
 - Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
@@ -74,8 +77,8 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - title letters: Shared/UI/Sculpt
 - sound: Shared/AudioConfig (every key, the playlists), AudioController, assets/audio/PICKS.md; tools/film_mix.py works out offline
   how a film or a track is heard (`cuts` finds sounds that would be cut), tools/audio_check.py checks it in Play, tools/sound_trace.py records a session and lists every late, cut, doubled or drowned sound
-- wings: tools/art/motif_wings.py (tiers 1 to 3), motif_wings_b.py (4, 6), motif_lunar.py (5) and motif_wings_c.py (8 to 11) draw them on the tools
-  of wild_wings.py, which holds Magma, Astral and the checks, tools/voxel_wings_swap.py puts them in the place,
+- wings: tools/art/motif_wings.py (tiers 1 to 3), motif_wings_b.py (4, 6), motif_lunar.py (5) motif_wings_c.py (8 to 11), motif_wings_d.py (13, 15) and motif_wings_e.py (14, 16) draw them on the tools
+  of wild_wings.py, which holds Magma, Astral and the checks, tools/art/wing_bones.py gives them their bones (assets/models/VoxelWings/boned; run it again after a wing changes), tools/voxel_wings_swap.py puts them in the place,
   Flight/WingMotion moves them, tools/wing_shots.py films any tier in the hub (`walk`), in flight and at the shop.
   When a wing changes: the films' double keeps both sides apart with the REACH table in Pets/RevealDouble (tools/wing_reach.py prints it), and
   DynamicHUDController's SPAN holds each width, so that the stamina bar stands just past the tip

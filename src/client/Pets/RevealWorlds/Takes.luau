@@ -93,6 +93,10 @@ local PLACES: { any } = {
 	{ Skies = { "Rim" }, Air = RGB(150, 104, 196), Far = { { "BlackHoleMega", -260, 120, -580, 0, 4 }, { "LensRing", 190, 80, -560, 25, 2.6 }, { "WreckShard", 330, 205, -560, 30, 4.4 } } },
 	{ Skies = { "Olympus", "Gold" }, Air = RGB(255, 232, 190), Far = { { "OlympusPeak", -270, 40, -580, 25, 2 }, { "TempleIsle", 180, 90, -560, -30, 2.6 }, { "TempleIsle", 330, 205, -560, -40, 3.4 } } },
 	{ Skies = { "Pantheon" }, Air = RGB(120, 206, 204), Far = { { "PantheonDome", -260, 60, -580, 0, 2.8 }, { "SignRing", 190, 90, -560, -25, 2.8 }, { "SignRing", 330, 205, -560, 25, 3.6 } } },
+	{ Skies = { "Sands" }, Air = RGB(240, 178, 130), Far = { { "GrandHourglass", -260, 60, -580, 20, 2.6 }, { "CogRing", 190, 90, -560, -25, 3.2 }, { "HourglassIsle", 330, 205, -560, 30, 4.4 } } },
+	{ Skies = { "Boughs" }, Air = RGB(96, 190, 140), Far = { { "WorldTreeCrown", -270, 60, -580, 0, 1.8 }, { "VineHoop", 190, 90, -560, -25, 3 }, { "LeafIsle", 330, 205, -560, 30, 4.4 } } },
+	{ Skies = { "Starsea" }, Air = RGB(130, 226, 220), Far = { { "GreatPearl", -260, 60, -580, 20, 2.8 }, { "TideRing", 190, 90, -560, -25, 3 }, { "ReefIsle", 330, 205, -560, 30, 3.8 } } },
+	{ Skies = { "First" }, Air = RGB(255, 240, 220), Far = { { "NewbornSun", -260, 90, -580, 0, 2.6 }, { "HaloRing", 190, 90, -560, -25, 3 }, { "FirstIsle", 330, 205, -560, 30, 3.8 } } },
 }
 
 -- the endings, in beats: Hero = the first picture of the two, Count = the number sets off, Race = it still climbs (a rare pet's

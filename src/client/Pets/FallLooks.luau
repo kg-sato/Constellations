@@ -60,6 +60,22 @@ local LOOKS: { { [string]: any } } = {
 		calm = RGB(200, 236, 236), storm = RGB(36, 98, 116), deep = RGB(14, 50, 70), pale = RGB(255, 196, 172), rift = RGB(255, 190, 160), bolt = RGB(255, 238, 226),
 		throw = { "Shard", 1.35, { RGB(255, 176, 150), RGB(150, 236, 232), RGB(255, 224, 170) } },
 	},
+	{ -- 13 Chrono Sanctum: a sandstorm at dusk with turquoise light in it, blocks of sand and brass
+		calm = RGB(250, 206, 166), storm = RGB(160, 108, 80), deep = RGB(90, 54, 68), pale = RGB(238, 190, 128), rift = RGB(136, 240, 220), bolt = RGB(206, 255, 242),
+		throw = { "CubeGlow", 1.15, { RGB(222, 178, 108), RGB(190, 122, 64), RGB(240, 206, 140) } },
+	},
+	{ -- 14 World Tree: moss green in front of the lanterns' gold, clods of earth and moss
+		calm = RGB(196, 232, 176), storm = RGB(42, 104, 78), deep = RGB(18, 56, 48), pale = RGB(226, 208, 112), rift = RGB(255, 220, 122), bolt = RGB(240, 255, 190),
+		throw = { "Clod1", 1.3, { RGB(150, 104, 66), RGB(104, 150, 74) } },
+	},
+	{ -- 15 Starsea Lagoon: a turquoise water spout with coral light, pearls
+		calm = RGB(190, 246, 238), storm = RGB(28, 134, 154), deep = RGB(16, 74, 108), pale = RGB(140, 238, 226), rift = RGB(255, 178, 160), bolt = RGB(240, 255, 250),
+		throw = { "Moon", 1.4, { RGB(255, 240, 232), RGB(255, 206, 214), RGB(206, 250, 246) }, glow = true },
+	},
+	{ -- 16 First Light: lavender storm clouds before the sunrise, stars in the colours of the sections
+		calm = RGB(255, 240, 226), storm = RGB(138, 126, 186), deep = RGB(84, 74, 136), pale = RGB(250, 226, 244), rift = RGB(255, 236, 190), bolt = RGB(255, 255, 250), night = "Storm",
+		throw = { "Star", 1.25, { RGB(255, 120, 130), RGB(255, 200, 96), RGB(130, 240, 150), RGB(110, 206, 255), RGB(200, 140, 255), RGB(255, 252, 240) }, glow = true },
+	},
 }
 
 function M.Of(zone: number): { [string]: any }

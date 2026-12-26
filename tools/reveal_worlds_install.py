@@ -23,8 +23,8 @@ import studio  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "RevealWorlds"
 LOG = DIR / "installed.json"
-MINE = ("Stage", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret")
-SKIES = ("Dawn", "Trails", "Night", "Hours", "Deep", "Prism", "Void")
+MINE = ("Stage", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial")
+SKIES = ("Dawn", "Trails", "Night", "Hours", "Deep", "Prism", "Void", "Zenith", "Unlit", "FirstFire")
 BORROWED = {"Solar": ROOT / "assets" / "sky_events" / "uploads.json"}  # painted and uploaded for the sky events
 PICTURES = ("RoseGlass", "Galaxy", "Aurora", "Cracks", "StormPaneL", "StormPaneR", "Solar_Dn", "SunSign", *("Edge" + w for w in MINE[1:]))
 
@@ -84,7 +84,7 @@ def pictures():
     images.LOG = ART / "uploads.json"
     log = json.loads(images.LOG.read_text(encoding="utf-8")) if images.LOG.exists() else {}
     files = [f for f in [f"{s}_{f}.png" for s in SKIES for f in images.FACES] + [f"{p}.png" for p in PICTURES] if (ART / f).exists()]
-    images.upload(ART, files, log, "tools/reveal_worlds_art.py, reveal worlds")
+    images.upload(ART, files, log, "tools/reveal_worlds_art.py, reveal worlds", images.LOG)
     ids = {}
     for s, f in BORROWED.items():
         ids |= {k[:-4]: v["id"] for k, v in json.loads(f.read_text(encoding="utf-8")).items() if k.startswith(s + "_")}

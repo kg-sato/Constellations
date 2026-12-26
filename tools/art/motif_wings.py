@@ -1,6 +1,9 @@
 """motif_wings (2026-12-23, the owner: "its too literal, a rainbow wings literally has rainbows when it works with only motifs"):
 a wing first, its theme only in the colours, the material, the cut of the edges and one small accent. No thing you could name
-(no rainbow, cloud, bolt, moon, plane, planet, fan, harp) and no accurate feathers either: few, broad, thick blades.
+(no rainbow, cloud, bolt, moon, plane, planet, fan, harp).
+
+T1 and T2 since 2026-12-25 (the owner: "Make sure all of the wing models are up to standerds too"): every feather is a closed body of its own, rooted on
+the arm, in two or three rows, so that wing_bones.py can move each of them; apart() stops the build when two of them cut each other. T3: few, broad blades.
 
 blender.exe -b --factory-startup -P tools/art/motif_wings.py -- [Id ...] [norender] [quick] [draft]
 
@@ -143,10 +146,81 @@ def lifted(path, d, e=None):
     return [Vector((p.x, p.y, d + ((e if e is not None else d) - d) * i / (len(path) - 1))) for i, p in enumerate(path)]
 
 
-# T2: light through a prism: broad cut blades, the whole wing one run of the spectrum from its leading edge to the hem
+# ---- feathers of their own (2026-12-25): since every feather, flap and shard bends on its own bone, tiers 1, 2, 4 and 5 are no longer fused. Each one
+# is a closed body that is rooted in the arm and lies over the next one like a roof tile; what belongs to it (shaft, hem, light) touches only it.
+# Its pieces are named "#<number>", and apart() stops the build when two of them run through each other at rest.
+ww.PAIR_CAP = 17000
+
+
+def own(W, tag, draw):
+    """runs draw() and gives every piece it drew the name of the feather it belongs to"""
+    n = {k: len(g.p) for k, g in W.geos.items()}
+    draw()
+    for k, g in W.geos.items():
+        g.p[n.get(k, 0):] = [(a, b, "#%s" % tag) for a, b, _ in g.p[n.get(k, 0):]]
+
+
+def skin(W, seg, rings, col, cls=False):
+    """a closed piece over rings of equal corner count, whose colours may break at any edge: col(i, j, r, p) = the (shade, light) of the face between the
+    rings i, i + 1 and the corners j, j + 1, in its corner on ring r at place p (i = -1 and len - 1: the ends, j = 0)"""
+    n, m = len(rings[0]), len(rings)
+    fs = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)]
+    fs += [tuple(reversed(range(n))), tuple(range((m - 1) * n, m * n))]
+    g = W.geo(seg, cls)
+    k0, b = len(g.f), len(g.v)
+    W.put(seg, [p for r in rings for p in r], fs, WHITE, cls=cls)
+    for k in range(len(fs)):
+        i, j = divmod(k, n) if k < n * (m - 1) else ((-1, 0) if k == n * (m - 1) else (m - 1, 0))
+        g.c[k0 + k] = [mixc(*col(i, j, (v - b) // n, (v - b) % n), lit(g.n[k0 + k][0])) for v in g.f[k0 + k]]
+
+
+def tile(path, lean):
+    """places on a feather that leans: a share t along its shaft, x studs to the left of it, z studs off it. Its right edge comes toward the camera and lies
+    over the next feather"""
+    path = [v3(p) for p in path]
+
+    def on(t, x, z=0.0):
+        q = at(path, min(t + 0.03, 1)) - at(path, max(t - 0.03, 0))
+        u = Vector((-q.y, q.x, 0)).normalized()
+        return at(path, t) + u * x + Vector((0, 0, z - lean * x))
+    return on
+
+
+def climb(path, d, e, by=0.55):
+    """the path from depth d at its root up (or down) to e, which it has reached a share `by` along"""
+    n = len(path) - 1
+    return [Vector((p.x, p.y, d + (e - d) * smooth(0, by, i / n))) for i, p in enumerate(path)]
+
+
+def apart(tid, parts, layers, check=ww.check):
+    check(tid, parts, layers)
+    if not any(n[0] == "#" for p in parts for _, _, n in ww.PIECES[p["name"]]):
+        return
+    bad, zero = [], Vector()
+    for name, bits in ww.bodies(parts).items():
+        if name[-1:] == "R":                        # the mirror image
+            continue
+        own_ = {}
+        for x in bits:
+            if x.name[0] == "#":
+                own_.setdefault(x.name, []).append(x)
+        ks = list(own_)
+        for i, x in enumerate(ks):
+            for y in ks[i + 1:]:
+                v = sum(ww.cuts(own_[x], own_[y], None, zero, 0.0).values())
+                if v > 0.05:
+                    bad.append("%s: %s and %s cut %.2f studs through each other" % (name, x, y, v))
+    print("APART", tid, "FAIL" if bad else "PASS", *bad, sep="\n   " if bad else " ")
+    assert ww.DRAFT or not bad, (tid, bad)
+
+
+ww.check = apart
+
+
+# T2: light through a prism: real feathers, the whole wing one run of the spectrum from its leading edge to the hem
 PIVOT["PrismFeathers"] = dict(Top=((0.4, 0.12), (2.3, 2.05)), Bottom=((0.45, -0.75), (1.55, -1.4)))
 PEARL = ((166, 160, 220), (255, 250, 255))
-HUES = [rgb(h) for h in ("#FF4D7E", "#FF8A3C", "#FFD23F", "#5FDB6E", "#2FC6EE", "#5B86FF", "#A063FF", "#F06BE0")]
+HUES = [rgb(h) for h in ("#FF3D74", "#FF7E33", "#FFC928", "#4FD565", "#1FBDEB", "#4C78FF", "#9A55FF", "#EE5ADC")]
 
 
 def spectrum(x):
@@ -166,68 +240,129 @@ def prism_back(W, g, s, top, low):
         loft(W, g, [ring(1.0, -0.36), ring(1.0, 0.06), ring(0.8, 0.22)], PEARL, ramp=True)
 
 
-@ww.tier("PrismFeathers", tint=(120, 60, 190), one=True, extras=ww.mount(prism_back, one=True),
+VANE = [(0.0, 0.14), (0.1, 0.34), (0.3, 0.84), (0.5, 1.0), (0.7, 0.97), (0.84, 0.8), (0.93, 0.56), (1.0, 0.16)]        # half its width along the shaft
+
+
+def plume(W, seg, a, b, x, w, d, e, sag=0.08, h=0.13, lean=0.22, barbs=8, pale=0.0, light=False):
+    """a feather from a to b: d deep at its root, e at its tip; x: its place in the spectrum. A vane in barbs with a painted line between two of them and
+    a lighter rim, nicked twice at its rear edge, on a shaft of pearl"""
+    path = climb(bent(a, b, sag), d, e)
+    on = tile(path, lean)
+    long_ = (Vector(b) - Vector(a)).length
+    ts, line_ = [0.06], [False]                     # rings along the shaft; line_: the strip that starts here is a painted line
+    for i in range(barbs):
+        t = 0.06 + 0.94 * (i + 1) / barbs
+        ts += [t - 0.15 / barbs, t] if i < barbs - 1 else [t]
+        line_ += [True, False] if i < barbs - 1 else [False]
+    ACROSS = [(1, 0.34), (0.74, 0.8), (0.0, 1.0), (-0.74, 0.8), (-1, 0.34), (-1, -0.34), (-0.74, -0.8), (0.0, -1.0), (0.74, -0.8), (1, -0.34)]
+    rings = []
+    for k, t in enumerate(ts):
+        r = []
+        for s, z in ACROSS:
+            q = t + min(0.95 * w / long_, 0.8 * (1 - t)) * abs(s) * smooth(-0.1, 0.25, t)       # the barbs run toward the tip
+            wide = next(p[1] + (o[1] - p[1]) * (q - p[0]) / (o[0] - p[0]) for p, o in zip(VANE, VANE[1:]) if q <= o[0] + 1e-9)
+            wide *= w * (0.8 if s > 0 else 1.0)
+            if s == -1 and line_[k] and k in (2 * barbs - 9, 2 * barbs - 3):
+                wide *= 0.82
+            r.append(on(q, s * wide, z * h * (1 - 0.55 * t ** 3) * (0.6 + 0.4 * smooth(0, 0.3, t))))
+        rings.append(r)
+
+    def col(i, j, r, p):
+        t, s = ts[r], ACROSS[p][0]
+        c = spectrum(x + 0.13 * (t - 0.35) - 0.05 * s)
+        c = mixc(mixc(dark(c, 0.6), (84, 40, 190), 0.3), c, smooth(0.05, 0.5, t))                 # deep under the coverts
+        c = mixc(c, WHITE, pale + 0.3 * smooth(0.6, 1.0, t))
+        c = mixc(c, mixc(dark(c, 0.66), (70, 40, 170), 0.2), 0.55 * smooth(0.1, 1.0, s) * (1 - smooth(0.55, 0.95, t)))        # the shadow of the feather over it
+        if 0 <= i < len(line_) and line_[i]:
+            c = mixc(dark(c, 0.74), (90, 50, 190), 0.1)
+        elif j in (0, 3, 4, 5, 8, 9):
+            c = mixc(c, WHITE, 0.3)
+        return pair(c, 0.66, 0.1)
+    skin(W, seg, rings, col)
+    W.tube(seg, [on(t, 0) for t in (0.0, 0.2, 0.5, 0.97)], lambda t: 0.085 - 0.07 * t, PEARL, lambda t: h * (0.6 + 0.4 * smooth(0, 0.3, t) - 0.5 * t ** 3) + 0.03, BOX, sm=False, ramp=True)
+    if light:
+        W.tube(seg, [on(t, 0) for t in (0.52, 0.62, 0.74, 0.88)], lambda t: 0.012 + 0.034 * sin(pi * min(1.3 * t, 1)), WHITE, lambda t: h * (0.98 - 0.28 * t) + 0.055, BOX, sm=False, cls=True)
+
+
+@ww.tier("PrismFeathers", tint=(120, 60, 190), extras=ww.mount(prism_back, one=True),
          glow={(ly, sg): (255, 250, 240) for ly in ("Top", "Bottom") for sg in ("Inner", "Outer")})
 def prism(W):
     (S, J), top = PIVOT["PrismFeathers"][W.layer], W.layer == "Top"
 
-    def feather(seg, a, b, x, w, d, sag=0.07, fade=0.5, h=0.2, span=0.12, e=None):
-        """x: its place in the spectrum; the colour runs on by `span` toward the tip and pales toward the root"""
-        def col(t, s):
-            return pair(mixc(spectrum(x + span * (t - 0.4) - s * 0.03), WHITE, fade * smooth(0.62, 0.02, t)))
-        slab_(W, seg, lifted(bent(a, b, sag), d, e), [(0, w * 0.5, w * 0.5, h * 0.8), (0.2, w * 0.84, w * 0.84, h), (0.52, w, w, h), (0.74, w * 0.96, w * 0.9, h * 0.92), (0.88, w * 0.8, w * 0.42, h * 0.75), (1.0, w * 0.42, -w * 0.26, h * 0.45)], col)
+    def row(seg, arm, feathers, x0, dx, d, e, dd, tag, **kw):
+        """feathers = [(share along the arm, tip, half width)]: the first one d deep at its root and e at its tip, each next one dd less"""
+        for k, (t, b, w) in enumerate(feathers):
+            own(W, "%s%d" % (tag, k), lambda: plume(W, seg, at(arm, t)[:2], b, x0 + dx * k, w, d - 0.65 * dd * k, e - dd * k, **kw))
     if top:
-        for k, (a, b, w) in enumerate((((3.75, 3.25), (8.5, 6.3), 0.78), ((3.45, 2.95), (8.8, 4.25), 0.86), ((3.15, 2.6), (8.2, 2.2), 0.88), ((2.9, 2.2), (6.9, 0.3), 0.84), ((2.6, 1.9), (5.2, -1.15), 0.76))):
-            feather("Outer", a, b, 0.02 + 0.13 * k, w, 0.06 + 0.036 * k, h=0.2 - 0.012 * k)
-        for k, (a, b, w) in enumerate((((1.98, 1.72), (3.78, -1.68), 0.7), ((1.2, 1.05), (2.0, -1.12), 0.56))):
-            feather("Inner", a, b, 0.7 + 0.13 * k, w, -0.245 + 0.14 * k, h=0.1 + 0.02 * k)
-        for k, (a, b, w) in enumerate((((3.6, 3.4), (6.1, 4.85), 0.52), ((3.2, 2.95), (6.0, 3.35), 0.58), ((2.85, 2.45), (5.4, 1.9), 0.56), ((2.55, 2.05), (4.4, 0.7), 0.5))):
-            feather("Outer", a, b, 0.05 + 0.13 * k, w, 0.38 + 0.03 * k, fade=0.72, h=0.15)
-        for k, (a, b, w) in enumerate((((1.75, 1.75), (2.85, 0.05), 0.46), ((1.15, 1.2), (1.8, -0.35), 0.42))):
-            feather("Inner", a, b, 0.72 + 0.13 * k, w, -0.13 + 0.2 * k, fade=0.72, h=0.09 + 0.02 * k)
-        W.tube("Inner", bez((*S, 0.2), (0.75, 1.0, 0.2), (1.4, 1.75, 0.22), (*J, 0.2), 6), lambda t: 0.3 + 0.06 * t, PEARL, 0.26, SOFT, sm=False, ramp=True)
-        W.tube("Outer", bez((*J, 0.42), (2.75, 2.75, 0.44), (4.0, 4.62, 0.36), (6.1, 6.0, 0.2), 9), lambda t: 0.36 - 0.29 * t, PEARL, lambda t: 0.3 - 0.18 * t, SOFT, sm=False, ramp=True)
-        lathe(W, "Outer", (*J, 0), [(0.3, -0.1), (0.56, 0.06), (0.56, 0.6), (0.46, 0.72)], PEARL, 8, sm=False, ramp=True)
-        gem(W, "Outer", J, 0.4, 0.78, 50, CUT)
+        arm = bez((*S, 0.2), (0.75, 1.0, 0.2), (1.4, 1.75, 0.22), (*J, 0.2), 6)
+        hand = bez((*J, 0.42), (2.75, 2.75, 0.44), (4.0, 4.62, 0.36), (6.1, 6.0, 0.2), 9)
+        row("Outer", hand, ((0.6, (8.5, 6.3), 0.8), (0.42, (8.8, 4.3), 0.9), (0.27, (8.2, 2.25), 0.94), (0.14, (6.95, 0.35), 0.9), (0.03, (5.25, -1.15), 0.82)), 0.02, 0.13, 0.36, 0.58, 0.075, "a", light=True)
+        row("Outer", hand, ((0.52, (6.75, 5.15), 0.5), (0.35, (6.6, 3.75), 0.56), (0.21, (6.05, 2.3), 0.58), (0.09, (5.15, 0.95), 0.56), (0.0, (4.0, 0.0), 0.5)), 0.05, 0.13, 0.61, 1.14, 0.085, "b", pale=0.12, h=0.1, barbs=6)
+        row("Outer", hand, ((0.435, (5.1, 4.35), 0.32), (0.28, (4.75, 3.3), 0.36), (0.15, (4.25, 2.35), 0.38), (0.045, (3.65, 1.45), 0.36)), 0.08, 0.13, 0.69, 1.42, 0.075, "c", pale=0.34, h=0.08, barbs=4)
+        row("Inner", arm, ((0.9, (3.8, -1.7), 0.72), (0.5, (2.05, -1.2), 0.56)), 0.7, 0.13, 0.04, -0.3, -0.14, "a", h=0.09, lean=0.05)
+        row("Inner", arm, ((0.78, (2.75, -0.1), 0.46), (0.4, (1.75, -0.4), 0.42)), 0.72, 0.13, 0.28, 0.08, -0.08, "b", pale=0.2, h=0.07, barbs=5, lean=0.05)
+        W.tube("Inner", arm, lambda t: 0.3 + 0.06 * t, PEARL, 0.26, SOFT, sm=False, ramp=True)
+        W.tube("Outer", hand, lambda t: 0.36 - 0.29 * t, PEARL, lambda t: 0.38 - 0.22 * t ** 1.5, SOFT, sm=False, ramp=True)
+        lathe(W, "Outer", (*J, 0), [(0.3, -0.1), (0.56, 0.06), (0.56, 0.7), (0.46, 0.84)], PEARL, 8, sm=False, ramp=True)
+        gem(W, "Outer", J, 0.4, 0.9, 50, CUT)
         knob(W, "Inner", S, 0.36, PEARL, 8)
     else:
-        for k, (a, b, w) in enumerate((((2.1, -1.3), (5.7, -1.6), 0.62), ((1.95, -1.55), (5.0, -3.2), 0.66), ((1.7, -1.75), (3.4, -4.2), 0.6))):
-            feather("Outer", a, b, 0.5 + 0.15 * k, w, 0.12 + 0.03 * k, h=0.17)
-        feather("Inner", (1.0, -1.1), (1.8, -3.7), 0.96, 0.5, -0.06, h=0.1, e=-0.38)
-        for k, (a, b, w) in enumerate((((1.9, -1.35), (3.7, -1.65), 0.32), ((1.7, -1.55), (3.1, -2.45), 0.32))):
-            feather("Outer", a, b, 0.52 + 0.15 * k, w, 0.4 - 0.04 * k, fade=0.72, h=0.14)
-        W.tube("Inner", bez((*S, 0.2), (0.8, -0.85, 0.2), (1.15, -1.1, 0.2), (*J, 0.2), 4), 0.24, PEARL, 0.22, SOFT, sm=False, ramp=True)
+        arm = bez((*S, 0.2), (0.8, -0.85, 0.2), (1.15, -1.1, 0.2), (*J, 0.2), 4)
+        hand = [Vector((*J, 0.34)), Vector((1.95, -1.3, 0.34)), Vector((2.6, -1.25, 0.32))]
+        row("Outer", hand, ((0.75, (5.7, -1.6), 0.62), (0.4, (5.0, -3.2), 0.68), (0.05, (3.4, -4.2), 0.62)), 0.5, 0.15, 0.37, 0.36, 0.21, "a", light=True, h=0.11)
+        row("Outer", hand, ((0.8, (4.1, -1.7), 0.38), (0.32, (3.6, -2.55), 0.42), (0.0, (2.6, -3.0), 0.38)), 0.52, 0.15, 0.585, 0.84, 0.17, "b", pale=0.2, h=0.08, barbs=5)
+        row("Inner", arm, ((0.55, (1.8, -3.7), 0.52),), 0.96, 0, 0.1, -0.34, 0, "a", h=0.08)
+        W.tube("Inner", arm, 0.24, PEARL, 0.22, SOFT, sm=False, ramp=True)
+        W.tube("Outer", hand, lambda t: 0.24 - 0.12 * t, PEARL, lambda t: 0.28 - 0.08 * t, SOFT, sm=False, ramp=True)
         lathe(W, "Outer", (*J, 0), [(0.22, -0.06), (0.38, 0.06), (0.38, 0.54), (0.3, 0.64)], PEARL, 8, sm=False, ramp=True)
         gem(W, "Outer", J, 0.29, 0.68, -30, CUT)
         knob(W, "Inner", S, 0.32, PEARL, 8)
 
 
-# T1: one sheet folded back and forth: a pleated wing on a folded spar, its hem turned over so that the coloured back shows
+# T1: folded paper: every feather a sheet of its own, folded along its middle and twice more, its hem turned over so that the coloured back shows, with a star
+# printed on it. The small feathers over the shoulder show the coloured side, their hems the white one
 PIVOT["FeatherStarter"] = dict(Top=((0.4, 0.12), (2.3, 2.05)), Bottom=((0.45, -0.75), (1.55, -1.4)))
 SHEET, TURNED = ((138, 152, 206), (255, 252, 242)), ((236, 90, 24), (255, 150, 52))
+PAPER = [(0.0, (180, 176, 226)), (0.22, (240, 236, 246)), (0.45, (255, 249, 234)), (0.7, (255, 228, 180)), (0.9, (255, 186, 106))]
+COLOURED = [(0.0, (214, 74, 40)), (0.35, (246, 116, 44)), (0.7, (255, 160, 62)), (1.0, (255, 196, 92))]
+HEM = [(0.0, (255, 172, 70)), (0.5, (250, 124, 36)), (1.0, (228, 72, 34))]
+WHITE_HEM = [(0.0, (255, 226, 178)), (0.5, (255, 246, 228)), (1.0, (255, 255, 250))]
 
 
-def pleated(W, seg, c, rays, d, th=0.13, hem=0.86, fold=0.05):
-    """a thick sheet folded along rays = [(degrees, length, way out of the plane at the hem)] from c; past `hem` it is turned over: double, in colour"""
-    c = Vector((c[0], c[1], d))
-    way = [Vector((cos(rad(a)), sin(rad(a)), 0)) for a, _, _ in rays]
-    n = len(rays)
-    for (k0, k1, t, col) in ((0.03, hem + 0.03, th, SHEET), (hem, 1.0, th + fold, TURNED)):
-        vs, fs = [], []
-        for z in (1, -1):
-            for k in (k0, k1):
-                vs += [c + u * r * k + Vector((0, 0, q * k + z * t)) for u, (_, r, q) in zip(way, rays)]
-        F = lambda s, k, i: (0 if s > 0 else 2 * n) + k * n + i                                # noqa: E731
-        for i in range(n - 1):
-            fs += [(F(1, 0, i), F(1, 1, i), F(1, 1, i + 1), F(1, 0, i + 1)), (F(-1, 0, i + 1), F(-1, 1, i + 1), F(-1, 1, i), F(-1, 0, i)),
-                   (F(1, 1, i), F(-1, 1, i), F(-1, 1, i + 1), F(1, 1, i + 1)), (F(1, 0, i + 1), F(-1, 0, i + 1), F(-1, 0, i), F(1, 0, i))]
-        fs += [(F(1, 0, 0), F(-1, 0, 0), F(-1, 1, 0), F(1, 1, 0)), (F(1, 1, n - 1), F(-1, 1, n - 1), F(-1, 0, n - 1), F(1, 0, n - 1))]
-        W.put(seg, vs, fs, col, ramp=True)
+def leaf(W, seg, a, b, w0, w1, d, e, stars=(), lean=0.24, back=False, th=0.13, fold=1.0):
+    """a feather of folded paper from a to b, w0 and w1 half as wide at its root and its hem; stars = [(share of the way, size)]"""
+    on = tile(climb([v3(a).lerp(v3(b), i / 10) for i in range(11)], d, e), lean)
+    XS = (1.0, 0.5, 0.0, -0.5, -1.0)
+    UP = {1.0: 0.1, 0.5: 0.0, 0.0: 0.2, -0.5: 0.0, -1.0: 0.1}                                   # how high the sheet stands over its middle plane there
+    PINK = {1.0: 0.9, 0.5: 0.935, 0.0: 1.0, -0.5: 0.935, -1.0: 0.9}                             # and how far it reaches
+    L = (Vector(b) - Vector(a)).length
 
+    def up(t, x):
+        x = max(min(x, 1.0), -1.0)
+        k = next(i for i in range(4) if x >= XS[i + 1])
+        f = (XS[k] - x) / 0.5
+        return fold * (0.25 + 0.75 * t) * (UP[XS[k]] * (1 - f) + UP[XS[k + 1]] * f)
+    wide = lambda t: (w0 + (w1 - w0) * t) * (0.86 + 0.14 * t)                                    # noqa: E731
 
-def folds(a0, a1, n, length, amp):
-    """n pleats between two angles: 2 n + 1 rays, every second one a valley, a little shorter; length = f(share)"""
-    return [(a0 + (a1 - a0) * i / (2 * n), length(i / (2 * n)) * (0.93 if i % 2 else 1.0), amp * (-1 if i % 2 else 1)) for i in range(2 * n + 1)]
+    def sheet(ts, more, grow, col):
+        rings = [[on(t * PINK[x], x * (wide(t) + grow) * (1 - 0.34 * smooth(0.86, 1.06, t) if more else 1), up(t, x) + s * (th / 2 + more)) for s, xs in ((1, XS), (-1, XS[::-1])) for x in xs] for t in ts]
+
+        def c(i, j, r, p):
+            x = (XS + XS[::-1])[p]
+            v = UP[x] * 5 if p < 5 else 1 - UP[x] * 5                                            # 1 on a ridge, 0 in a fold: behind it is the other way round
+            q = along(col, (ts[r] - ts[0]) / (ts[-1] - ts[0]) if more else ts[r])
+            q = mixc(mixc(dark(q, 0.8), (120, 110, 214), 0.0 if back or more else 0.26), q, smooth(0.0, 0.75, v))      # soft shade in the fold
+            return pair(q, 0.74, 0.1, (110, 60, 150))
+        skin(W, seg, rings, c)
+    sheet((0.0, 0.2, 0.45, 0.68, 0.9), 0.0, 0.0, COLOURED if back else PAPER)
+    sheet((0.85, 0.925, 1.0), 0.045, 0.03, WHITE_HEM if back else HEM)
+    ink = (pair((255, 238, 200), 0.8, 0.1) if back else pair((250, 132, 50), 0.8, 0.0))
+    for t0, r in stars:                             # printed on both sides, its middle on the fold
+        pts = [(t0 + q * cos(pi * i / 5) / L, q * sin(pi * i / 5) / wide(t0)) for i, q in ((i, r * (1 if i % 2 == 0 else 0.46)) for i in range(10))]
+        vs = [on(t, x * wide(t0), up(t, x) + s * (th / 2 + 0.022)) for s in (1, -1) for t, x in pts]
+        half = [(0, 1, 2, 3, 4, 5), (5, 6, 7, 8, 9, 0)]
+        fs = half + [tuple(10 + i for i in reversed(f)) for f in half] + [((i + 1) % 10, i, 10 + i, 10 + (i + 1) % 10) for i in range(10)]
+        W.put(seg, vs, fs, ink, ramp=True)
 
 
 def rosette(W, seg, c, r, d, n=9):
@@ -256,27 +391,41 @@ def paper_back(W, g, s, top, low):
         loft(W, g, [sq(1.0, 0.61), sq(1.0, 0.7), sq(0.04, 0.86)], TURNED, ramp=True)
 
 
-@ww.tier("FeatherStarter", tint=(90, 100, 170), one=True, extras=ww.mount(paper_back, one=True), glow={})
+@ww.tier("FeatherStarter", tint=(90, 100, 170), extras=ww.mount(paper_back, one=True), glow={})
 def paper_(W):
     (S, J), top = PIVOT["FeatherStarter"][W.layer], W.layer == "Top"
     SPAR = [(-1, -0.7), (1, -0.7), (0.15, 1)]
+
+    def fan(tag, a0, a1, lengths, r0, grow, d, dd, e, stars, **kw):
+        """feathers round the wrist, from the angle a0 to a1"""
+        n = len(lengths)
+        half = rad(abs(a1 - a0) / n / 2)
+        for k, r in enumerate(lengths):
+            a = rad(a0 + (a1 - a0) * (k + 0.5) / n)
+            u = Vector((cos(a), sin(a)))
+            own(W, "%s%d" % (tag, k), lambda: leaf(W, "Outer", Vector(J) + u * r0, Vector(J) + u * r, 0.8 * r0 * math.tan(half), grow * r * math.tan(half), d - dd * k, e - dd * k,
+                                                   stars[k % len(stars)], **kw))
     if top:
-        ends = [(0, 6.6), (0.18, 6.7), (0.4, 5.9), (0.65, 4.7), (0.85, 3.9), (1, 3.5)]
-        size = lambda t: next(a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]) for a, b in zip(ends, ends[1:]) if t <= b[0])      # noqa: E731
-        pleated(W, "Outer", J, folds(37, -76, 6, size, 0.16), 0.42, 0.12)
-        pleated(W, "Inner", (0.9, 0.75), [(a, r, q - 0.26) for a, r, q in folds(26, -56, 3, lambda t: 1.6 + 1.1 * t, 0.08)], -0.03, 0.08)
+        fan("a", 40, -78, (6.95, 6.45, 5.7, 5.0, 4.35, 3.7), 0.2, 1.12, 0.55, 0.082, 0.68, stars=([(0.68, 0.36)],))
+        fan("b", 30, -72, (3.5, 3.3, 3.05, 2.75, 2.45), 0.2, 1.1, 0.73, 0.09, 1.22, back=True, stars=([(0.62, 0.2)],), th=0.1, fold=0.7)
+        for k, (a, b, w) in enumerate((((1.65, 1.66), (3.05, 0.5), 0.5), ((1.3, 1.42), (2.95, -0.55), 0.52), ((0.98, 1.15), (2.45, -1.35), 0.46))):
+            own(W, "a%d" % k, lambda: leaf(W, "Inner", a, b, 0.12, w, 0.14 - 0.02 * k, -0.24 - 0.055 * k, [(0.6, 0.2)], th=0.1, fold=0.6))
         W.tube("Inner", [(*S, 0.2), (0.95, 1.2, 0.2), (*J, 0.2)], lambda t: 0.32, SHEET, 0.26, SPAR, sm=False, ramp=True)
         W.tube("Outer", [(*J, 0.42), (4.6, 3.95, 0.45), (6.4, 5.2, 0.45), (7.75, 6.2, 0.42)], lambda t: 0.36 - 0.26 * t ** 2, TURNED, lambda t: 0.4 - 0.26 * t, SPAR, sm=False, ramp=True)
         knob(W, "Inner", S, 0.38, SHEET, 6)
-        rosette(W, "Outer", J, 0.62, 0.72)
-        lathe(W, "Outer", (*J, 0), [(0.3, -0.1), (0.34, 0.0), (0.34, 0.6)], TURNED, 8, sm=False, ramp=True)
+        for t in (0.3, 0.52, 0.74):                 # strips of tape round the spar
+            q = [at([Vector((*J, 0.42)), Vector((4.6, 3.95, 0.45)), Vector((6.4, 5.2, 0.45)), Vector((7.75, 6.2, 0.42))], t + k) for k in (-0.022, 0.022)]
+            W.tube("Outer", q, 0.4 - 0.26 * t ** 2, SHEET, 0.44 - 0.26 * t, SPAR, sm=False, ramp=True)
+        rosette(W, "Outer", J, 0.62, 0.92)
+        lathe(W, "Outer", (*J, 0), [(0.4, -0.14), (0.5, -0.04), (0.5, 0.8)], TURNED, 8, sm=False, ramp=True)
     else:
-        pleated(W, "Outer", J, folds(-7, -62, 4, lambda t: 4.2 - 0.6 * t, 0.16), 0.32, 0.12)
+        fan("a", -5, -64, (4.2, 4.05, 3.85, 3.6), 0.16, 1.1, 0.28, 0.085, 0.3, stars=([(0.64, 0.24)],), th=0.11, fold=0.8)
+        fan("b", -8, -60, (2.15, 2.05, 1.9), 0.16, 1.08, 0.46, 0.1, 0.76, back=True, stars=([(0.62, 0.15)],), th=0.09, fold=0.6)
         W.tube("Inner", [(*S, 0.2), (0.85, -0.9, 0.2), (*J, 0.2)], 0.25, SHEET, 0.22, SPAR, sm=False, ramp=True)
         W.tube("Outer", [(*J, 0.36), (3.4, -1.55, 0.4), (5.9, -1.95, 0.36)], lambda t: 0.27 - 0.24 * t, TURNED, lambda t: 0.3 - 0.24 * t, SPAR, sm=False, ramp=True)
         knob(W, "Inner", S, 0.33, SHEET, 6)
         rosette(W, "Outer", J, 0.45, 0.64, 7)
-        lathe(W, "Outer", (*J, 0), [(0.24, -0.06), (0.27, 0.0), (0.27, 0.5)], TURNED, 8, sm=False, ramp=True)
+        lathe(W, "Outer", (*J, 0), [(0.32, -0.12), (0.38, -0.04), (0.38, 0.5)], TURNED, 8, sm=False, ramp=True)
 
 
 # T3: a storm at night: swept blades, dark at the root and electric at the tip, cut with one hard step; the light runs in them as jagged veins

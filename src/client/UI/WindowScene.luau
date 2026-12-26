@@ -242,7 +242,7 @@ WORLDS.WindowAutoDelete = { rank = 50, still = 3, lit = NONE,
 	},
 }
 
--- the twelve sections (owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the game, even if its not
+-- the sections (owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the game, even if its not
 -- clouds"): the sky of blocks one flies through there, taken apart (tools/art/zone_scenes.py). Farthest is the painting with its
 -- light; things float before it, a bank stands on either side, heaps drive by at the foot, single blocks tumble in the air. The
 -- camera glides from side to side, and the nearer a thing is, the faster it passes. AIR: what blows there
@@ -291,6 +291,10 @@ local AIR = {
 	end } },
 	{ falling("feather", 0.17, { 255, 236, 180 }, 4, 9) },
 	{ twinkling("glint", 0.16, { 255, 224, 192 }, 8), shooting({ 255, 236, 214 }, 9) },
+	{ rising("ember", 0.05, { 255, 206, 120 }, 10, 9), twinkling("glint", 0.12, { 140, 255, 232 }, 4) },
+	{ falling("petal", 0.05, { 176, 255, 120 }, 6, 11), rising("glow", 0.08, { 255, 224, 120 }, 8, 10) },
+	{ twinkling("glint", 0.15, { 255, 255, 236 }, 7), rising("glow", 0.06, { 220, 255, 250 }, 6, 9) },
+	{ twinkling("glint", 0.15, { 255, 240, 190 }, 6), falling("feather", 0.16, { 255, 232, 240 }, 3, 9) },
 }
 -- what floats before the sky { piece, { its places: across, down, size }, how much faster than the sky it passes, turned over }
 local isle, shrine, rock = { "isle", { { 0.245, 0.14, 1.15 }, { 0.36, 0.215, 0.36 } }, 0.02 }, { "shrine", { { 0.33, 0.115, 1.3 }, { 0.14, 0.19, 0.8 } }, 0.02 }, { "rock", { { 0.3, 0.17, 1.1 } }, 0.02 }
@@ -307,11 +311,15 @@ local FLOATS = {
 	{ rock, { "rock", { { 0.71, 0.22, 0.9 } }, 0.025, true } },
 	{ shrine, { "shrine", { { 0.68, 0.1, 1 }, { 0.86, 0.2, 1.4 } }, 0.025, true } },
 	{},
+	{ { "gear", { { 0.71, 0.11, 1.9 }, { 0.3, 0.1, 1.5 }, { 0.66, 0.2, 0.8 } }, 0.02 } },
+	{},
+	{ { "pearl", { { 0.68, 0.13, 1.1 }, { 0.33, 0.17, 0.9 }, { 0.36, 0.05, 0.7 } }, 0.025 } },
+	{},
 }
 local STAR_Y = 0.1453 -- where what a sky is about stands, a third of the way down the painting
 -- the light on the single blocks there
-local HEAPS = { { 255, 255, 255 }, { 255, 206, 232 }, { 120, 150, 240 }, { 206, 220, 255 }, { 190, 200, 244 }, { 206, 120, 240 }, { 255, 140, 96 }, { 214, 238, 255 }, { 150, 96, 226 }, { 150, 92, 206 }, { 255, 232, 196 }, { 150, 236, 226 } }
-for n = 1, 12 do
+local HEAPS = { { 255, 255, 255 }, { 255, 206, 232 }, { 120, 150, 240 }, { 206, 220, 255 }, { 190, 200, 244 }, { 206, 120, 240 }, { 255, 140, 96 }, { 214, 238, 255 }, { 150, 96, 226 }, { 150, 92, 206 }, { 255, 232, 196 }, { 150, 236, 226 }, { 255, 196, 128 }, { 128, 216, 130 }, { 196, 250, 244 }, { 255, 212, 224 } }
+for n = 1, #HEAPS do
 	local key = string.format("zone_%02d_", n)
 	local function side(t) -- where the camera is on its way from side to side, -1 .. 1
 		return wave(t, 38, n * 0.17)

@@ -1,6 +1,6 @@
 --!strict
--- RareWorldKit (2026-12-21, docs/FILM_PLAN.md film 2): what the seven rarest reveal worlds share (Sacred, Divine, Celestial,
--- Eternal, Cosmic, Supreme, Secret). The shape of a world and its env are described at the top of Pets/RevealFilm.luau.
+-- RareWorldKit (2026-12-21, docs/FILM_PLAN.md film 2): what the nine rarest reveal worlds share (Sacred, Divine, Celestial,
+-- Eternal, Cosmic, Supreme, Secret, Ascended, Primordial). The shape of a world and its env are described at the top of Pets/RevealFilm.luau.
 --
 -- PLAN: a world is written once, in the seconds of its whole film; the short film is a cut of the same shots.
 --   local PLAN = Kit.Plan({ { "rise", 2.6 }, { "shut", 1.1, 0.8 }, ... })     name, whole seconds, seconds in the short film

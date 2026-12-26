@@ -7,6 +7,7 @@
 -- starter pet, the playtime gifts, the index money and the films' real lengths are played as well (before, a player here was
 -- poorer than a real one). OPT.diary also returns everything that happened to a player, with its second, and his time by what
 -- he does in each section (tools/progress_log.py); OPT.sessions = minutes a visit, a day apart, the next days included.
+-- OPT.boostAt, OPT.boost = the section whose first arrival unlocks a feature, and what it multiplies his money by (tools/pace.py).
 local OPT = OPTIONS -- filled in by playtest_sim.py
 local RS = game:GetService("ReplicatedStorage")
 local old = RS:FindFirstChild("_EconSim")
@@ -130,6 +131,9 @@ local function play(seed, skill)
 			income += list[k]
 		end
 		income *= (1 + pct / 100) * (Shop.LadderValue("Income", levels))
+		if OPT.boostAt and best >= OPT.boostAt then
+			income *= OPT.boost
+		end
 		while income >= nextIncome do
 			note("income", "", { amount = nextIncome })
 			nextIncome *= 10
@@ -203,7 +207,7 @@ local function play(seed, skill)
 				if next(claimedIndex) == nil then
 					peds = math.min(10, peds + 1)
 				else
-					speedPct += 10
+					speedPct += Events.IndexReward.SpeedPct
 				end
 				claimedIndex[z] = true
 				local money = Events.IndexReward.Stardust[z] or 0

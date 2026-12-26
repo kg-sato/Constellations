@@ -264,7 +264,7 @@ function CineUI.WingStats(st, tier)
 		UITheme.corner(card, 0.22)
 		UITheme.gradient(card, { UITheme.shade(c1, -0.45), UITheme.shade(c2, -0.62) }, 100) -- until the picture is there
 		-- the sky these wings are for goes by inside the card (as on their card in the wing shop); the shade keeps the writing clear
-		TierScene.Mount(card, "Section" .. math.clamp(tier, 1, 12), { Group = true, Corner = 0.22, Level = 3, Focus = CENTER, ZIndex = 0 })
+		TierScene.Mount(card, "Section" .. math.clamp(tier, 1, 16), { Group = true, Corner = 0.22, Level = 3, Focus = CENTER, ZIndex = 0 })
 		WindowScene.Veil(card, UITheme.shade(c1, -0.72), 0.22, 0, { 0, 0.9, 0.3, 0.62, 0.45, 0.3, 1, 0.24 })
 		UITheme.stroke(card, 0.05, UITheme.shade(c2, 0.3), Enum.ApplyStrokeMode.Border)
 		local iconId = UITheme.asset(STAT_ICON[i])
@@ -299,7 +299,7 @@ function CineUI.WingStats(st, tier)
 	for i = -1, #STAT_ICON do -- a picture loads only once it is drawn, and a card has a second of its own: a speck of each, now
 		local im = Instance.new("ImageLabel")
 		im.Name, im.BackgroundTransparency, im.ImageTransparency = "Warm", 1, 0.98
-		im.Image = (if i == -1 then UITheme.image(string.format("zone_sky_%02d", math.clamp(tier, 1, 12))) elseif i == 0 then raysId else UITheme.asset(STAT_ICON[i])) or ""
+		im.Image = (if i == -1 then UITheme.image(string.format("zone_sky_%02d", math.clamp(tier, 1, 16))) elseif i == 0 then raysId else UITheme.asset(STAT_ICON[i])) or ""
 		im.AnchorPoint, im.Position, im.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.02, 0.05), UDim2.fromScale(0.004, 0.004)
 		im.Parent = gui
 	end

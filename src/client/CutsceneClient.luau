@@ -1369,7 +1369,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		local side = if fromAbove then -1 else 1
 		local p0 = if swoop then swoopStart(side, 40, 0.85) else Vector3.new(0, -6, 0)
 		hero = spawnPet(heroPet, p0, 0,
-			{ Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN, MinSeat = MOUNT_MIN_SEAT[table.find(RANKS, heroPet.Rarity) or 1],
+			{ Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN, MinSeat = MOUNT_MIN_SEAT[math.min(top.Tier, #MOUNT_MIN_SEAT)],
 				Swoop = if swoop then CATCH_AT else nil, Grow = false, Ridden = true })
 		local entry = if hero then f.pets[#f.pets] else nil
 		if hero and entry then
@@ -1500,8 +1500,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = rate or 3, KeepYaw = keepYaw })
 	end
 
-	-- Day 17: the 13-rarity ladder keeps this (aerial) cutscene's 7 ranks: Sacred..Supreme play as Mythic, Blackout as Secret
-	local rank = if not top then 1 elseif top.Tier <= 6 then top.Tier elseif top.Reveal == "Blackout" then #RANKS else 6
+	-- Day 17: the rarities keep this (aerial) cutscene's 7 ranks: Sacred..Eternal play as Mythic, Blackout and up as Secret
+	local rank = if not top then 1 elseif top.Tier <= 6 then top.Tier elseif top.Reveal == "Blackout" or top.Tier >= PetsConfig.Rarities.Secret.Tier then #RANKS else 6
 	-- the sky and the clouds turn to a tier's set when the ladder reaches it (the fall starts neutral)
 	local shifted = "Pop"
 	local storm, heart, beatHz = false, false, 1.0
@@ -1620,7 +1620,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return false
 			end
 		end
-		uiCall("LadderLock", rank)
+		uiCall("LadderLock", rank, heroPet and heroPet.Rarity)
 		mark("lock")
 		if not skipped then
 			State.PlaySfx(if rank >= 3 then "TimingPerfect" else "TimingGood")
@@ -1953,7 +1953,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end
 			-- the server-wide Secret banner (PetGachaServer RareDrop toast to every player) is named on screen with the hero
 			-- orbit: shown at the catch, the close catch shot put the raised wing tips over it
-			uiCall("Teaser", "SECRET DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
+			uiCall("Teaser", string.upper(heroPet.Rarity) .. " DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
 			-- a full 360 degree orbit, framed below the discovery line (RevealUI Teaser, just under the top letterbox bar;
 			-- its gui starts below the top bar inset, so ask RevealUI where it ends)
 			local okT, teaserBottom = pcall(function(): number?

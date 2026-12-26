@@ -53,6 +53,10 @@ local LOOK = {
 	{ hex("#4A228E"), hex("#1C0C46"), hex("#FFD27A"), hex("#FFD37E"), "vfx_shard", hex("#C9A6FF"), "spiral" },
 	{ hex("#E2A848"), hex("#A8642A"), hex("#FFF2C4"), hex("#FFF6DC"), "vfx_feather", hex("#FFE9A8"), "fall" },
 	{ hex("#177E92"), hex("#0A4058"), hex("#FFE6CC"), hex("#FFD0B4"), "vfx_star4", hex("#FFE0C0"), "twinkle" },
+	{ hex("#A8583E"), hex("#4A2450"), hex("#FFE2A4"), hex("#FFD48C"), "vfx_star4", hex("#7DF2DE"), "rise" },
+	{ hex("#1F8A58"), hex("#0C4634"), hex("#FFF0AE"), hex("#C6F58A"), "vfx_feather", hex("#D8F78E"), "fall" },
+	{ hex("#1FA6BC"), hex("#0E5C86"), hex("#FFE9F2"), hex("#D6FFF6"), "vfx_star5", hex("#FFD9E4"), "twinkle" },
+	{ hex("#9A74DC"), hex("#5C46AE"), hex("#FFF0B4"), hex("#FFE3D2"), "vfx_star5", hex("#FFE07A"), "rise" },
 }
 SectionCard.LOOK = LOOK -- the wing cards take their section's colours from here
 -- a reward's picture and the colours of its tile

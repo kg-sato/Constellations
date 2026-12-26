@@ -1,7 +1,7 @@
 """Coordinator only (starts and stops Play). Measure the reveal beats per rarity tier: plays each reveal through the
 Studio-only QAReveal seam and reads the QARevealMarks attribute (CutsceneClient: seconds since the reveal started; the
 0.45 s stall FlightClient plays before it is not included). Writes qa/reveal_time/<tag>.json.
-    python tools/reveal_time.py [tag=run] [case ...]   (cases: common .. mythic, sacred .. supreme, secret, multi; default all)"""
+    python tools/reveal_time.py [tag=run] [case ...]   (cases: common .. mythic, sacred .. supreme, secret, ascended, primordial, multi; default all)"""
 import json, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -14,7 +14,7 @@ LP = "local p = game:GetService('Players').LocalPlayer "
 
 
 ODDS = {"Common": 0.55, "Uncommon": 0.26, "Rare": 0.12, "Epic": 0.05, "Legendary": 0.016, "Mythic": 0.0035, "Sacred": 1 / 500,
-        "Divine": 1 / 900, "Celestial": 1 / 1600, "Eternal": 1 / 2800, "Cosmic": 1 / 4500, "Supreme": 1 / 7000, "Secret": 1 / 10000}
+        "Divine": 1 / 900, "Celestial": 1 / 1600, "Eternal": 1 / 2800, "Cosmic": 1 / 4500, "Supreme": 1 / 7000, "Secret": 1 / 10000, "Ascended": 1 / 15000, "Primordial": 1 / 25000}
 
 
 def pet(sp, rar):
@@ -36,6 +36,8 @@ CASES = {
     "eternal": [pet("StormDragon", "Eternal")],
     "cosmic": [pet("NebulaDragon", "Cosmic")],
     "supreme": [pet("NebulaDragon", "Supreme")],
+    "ascended": [pet("RelicPlesio", "Ascended")],
+    "primordial": [pet("SunScarab", "Primordial")],
     "multi": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")],
 }
 want = sys.argv[2:] or list(CASES)

@@ -1,10 +1,10 @@
-"""reveal_worlds: the set pieces of the seven rarest pet reveals (docs/FILM_PLAN.md, 2026-12-21; the films are
+"""reveal_worlds: the set pieces of the nine rarest pet reveals (docs/FILM_PLAN.md, 2026-12-21; the films are
 src/client/Pets/RevealWorlds/<Rarity>.luau). Headless Blender.
 
   "<blender.exe>" -b --factory-startup -P tools/art/reveal_worlds.py -- [World ...] [sheet]      (no names = all)
 
 Worlds: Stage (the island every film stands on, its breaking plates, rocks, far peaks and isles: reveal_garden.py), Sacred, Divine, Celestial, Eternal,
-Cosmic, Supreme, Secret. Each writes assets/models/RevealWorlds/<World>.glb + .json; "sheet" also renders
+Cosmic, Supreme, Secret, Ascended, Primordial. Each writes assets/models/RevealWorlds/<World>.glb + .json; "sheet" also renders
 qa/reveal_worlds/<World>.png. tools/reveal_worlds_install.py uploads them and builds ReplicatedStorage.Assets.RevealWorlds.
 Written in Roblox space (tools/art/worldkit.py): X right, Y up, Z toward the camera."""
 import math
@@ -800,6 +800,162 @@ def _fine(poly, step):
         n = max(1, int(math.ceil(math.hypot((x1 - x0) * math.cos(math.radians((y0 + y1) / 2)), y1 - y0) / step)))
         out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
     return out
+
+
+# ------------------------------------------------------------------------------------------------ Ascended: the stair, six wings
+
+PEARL = ramp((128, 156, 220), (184, 206, 246), (232, 240, 255), (255, 255, 255))
+SKYBLUE = ramp((70, 108, 200), (112, 156, 232), (160, 200, 252), (206, 230, 255))
+LAPIS = ramp((14, 26, 84), (20, 40, 116), (28, 56, 150), (38, 74, 178))
+
+
+@world
+def Ascended():
+    # one flight feather, 104 studs from its root at the origin up to its tip, the same from both sides: a wing is seven of them
+    g = Grid(2, (-16, 0, -6), (16, 106, 6), {"a": PEARL, "b": SKYBLUE, "c": ramp((112, 142, 214), (164, 190, 240), (208, 224, 252), (236, 244, 255)), "q": ramp((150, 176, 230), (206, 222, 250), (248, 251, 255), (255, 255, 255))})
+    u = np.clip(g.Y / 104, 0, 1)
+    ax = np.abs(g.X)
+    half = 14 * np.where(u > .78, np.sqrt(np.clip(1 - ((u - .78) / .22) ** 2, 0, 1)), .34 + .66 * np.clip((u - .05) / .5, 0, 1) ** .8)
+    saw = (np.floor(g.Y / 2) - np.floor(ax / 2)) % 9                                          # barbs slant up and outward
+    split = ((np.abs(g.Y - 58 - ax * .9) < 2.2) & (g.X > 5)) | ((np.abs(g.Y - 80 - ax * .9) < 2.2) & (g.X < -5))
+    g.add((ax < half) & (np.abs(g.Z) < 2) & ~split, "a")
+    g.paint((saw < 2) & (ax > 3), "c").paint((ax > half - 3.2) & (u > .3), "b").paint(u + ax / 120 > .93, "b")
+    g.add((ax < np.where(u < .6, 3, 2)) & (u < .9) & (np.abs(g.Z) < 4), "q")
+    piece("Ascended", "Plume", g, pivot=(0, 0, 0))
+
+    # the arm that carries them: along +X from the shoulder at the origin to the wrist, two rows of short round feathers under it
+    g = Grid(2, (-10, -26, -10), (76, 16, 10), {"a": PEARL, "b": SKYBLUE, "c": ramp((112, 142, 214), (164, 190, 240), (208, 224, 252), (236, 244, 255))})
+    for row, (n, y, ry, z, key) in enumerate(((7, -12, 14, 5, "c"), (8, -5, 10, 7, "a"))):
+        for i in range(n):
+            x = 2 + i * (66 / (n - 1)) + (4 if row else 0)
+            tip = g.ell((x, y + 4 * math.sin(i / (n - 1) * math.pi), 0), (6.4, ry, z))
+            g.add(tip, key)
+            g.paint(tip & (g.Y < y - ry * .5 + 4 * math.sin(i / (n - 1) * math.pi)), "b", key)
+    g.add(g.cap((0, 2, 0), (38, 9, 0), 8, 7, (1, 1, 1.1)) | g.cap((38, 9, 0), (68, 3, 0), 7, 5, (1, 1, 1.1)), "a")
+    piece("Ascended", "Covert", g, pivot=(0, 0, 0))
+
+    # a step of the stair: a pearl slab on a pad of block cloud, its top at y 0, and the light that wakes in the joint
+    g = Grid(0.4, (-6, -5, -3.6), (6, 0, 3.6), {"a": PEARL, "b": SKYBLUE, "w": ramp((132, 160, 222), (184, 206, 246), (228, 238, 255), (255, 255, 255))})
+    slab = (np.abs(g.X) < 5) & (np.abs(g.Z) < 2.8) & ~((np.abs(g.X) > 4.4) & (np.abs(g.Z) > 2.2))
+    for c, r in (((-3, -2.6, 0), (2.4, 1.6, 2.4)), ((0.4, -3, .2), (2.8, 1.9, 2.8)), ((3.2, -2.5, -.2), (2.1, 1.4, 2.2)), ((-.8, -2.3, 1.4), (2, 1, 1.6))):
+        g.add(g.ell(c, r), "w")
+    g.cut(g.Y > -1.6).add(slab & (g.Y > -1.2), "a").paint((np.abs(g.X) > 3.8) | (np.abs(g.Z) > 1.8), "b", "a")
+    piece("Ascended", "Step", g, pivot=(0, 0, 0))
+    g = Grid(0.4, (-6, -2, -3.6), (6, 0, 3.6), {"a": ramp(*[(150, 224, 255)] * 4)}, flat=True)
+    g.add((np.abs(g.X) < 5.2) & (np.abs(g.Z) < 3) & (g.Y < -1.2) & (g.Y > -1.6), "a")
+    piece("Ascended", "StepGlow", g, pivot=(0, 0, 0), kind="glow")
+
+    # the terrace above the clouds: a round floor of lapis, dark enough for a white pet, six wings of pearl let into it
+    g = Grid(1, (-43, -4, -43), (43, 0, 43), {"d": LAPIS, "e": ramp((12, 22, 74), (16, 34, 104), (23, 47, 134), (32, 64, 162)), "p": PEARL, "b": SKYBLUE}, ao=0)
+    r, th = np.hypot(g.X, g.Z), np.degrees(np.arctan2(g.X, -g.Z))
+    g.add(r < 42.5, "d").speckle("d", "e", .42, 7, 6)
+    for a in range(6):
+        for k, (lean, r0, r1, wide) in enumerate(((0, 12, 36, 2.6), (13, 13, 32, 2.2), (-13, 13, 32, 2.2), (24, 14, 27, 1.8), (-24, 14, 27, 1.8))):   # five feathers a wing
+            t = math.radians(a * 60 + lean)
+            along, across = g.X * math.sin(t) - g.Z * math.cos(t), np.abs(g.X * math.cos(t) + g.Z * math.sin(t))
+            v = np.clip((along - r0) / (r1 - r0), 0, 1)
+            g.paint((along > r0) & (along < r1) & (across < wide * np.where(v > .7, np.sqrt(np.clip(1 - ((v - .7) / .3) ** 2, 0, 1)), .35 + .65 * v / .7)), "p" if k % 2 == 0 or k == 0 else "b")
+    g.paint((r > 8.6) & (r < 10), "p").paint(r > 38.6, "p").paint((r > 40.2), "b").paint((r > 37) & (r < 37.9), "b")
+    piece("Ascended", "Terrace", g, pivot=(0, 0, 0))
+
+    # the block cloud it lies on, hollow where nobody looks
+    g = Grid(3, (-63, -51, -63), (63, 3, 63), {"a": PEARL, "b": ramp((104, 134, 208), (156, 184, 238), (210, 226, 253), (246, 250, 255))})
+    rng = np.random.default_rng(41)
+    for i in range(17):
+        t, big = math.tau * i / 17, rng.uniform(11, 17)
+        q = rng.uniform(40, 45)
+        g.add(g.ell((q * math.sin(t), -5 - big * .62, q * math.cos(t)), (big, big * .8, big)), "ab"[i % 2])
+    for i in range(12):
+        t, q, big = i * 2.4, 8 + i * 2.2, rng.uniform(13, 19)
+        g.add(g.ell((q * math.sin(t), -20 - big * .5 - (30 - q) * .3, q * math.cos(t)), (big, big * .9, big)), "ab"[i % 2])
+    r = np.hypot(g.X, g.Z)
+    g.add((r < 40) & (g.Y < -3) & (g.Y > -20), "a").cut((g.Y > -3)).cut((r < 30) & (g.Y < -6) & (g.Y > -18))
+    piece("Ascended", "TerraceCloud", g, pivot=(0, 0, 0))
+
+
+# ------------------------------------------------------------------------------------------------ Primordial: the first fire
+
+def hexagon(m, c, r, y0, y1, turn, tone, bevel):
+    """a six-sided block of stone from y0 to y1 with its edges broken off; tone = [bottom, side, edge, top]"""
+    v, f, k = [], [], []
+    for y, q in ((y0, r - bevel), (y0 + bevel, r), (y1 - bevel, r), (y1, r - bevel)):
+        v += [(c[0] + q * math.cos(turn + math.tau * i / 6), y, c[1] + q * math.sin(turn + math.tau * i / 6)) for i in range(6)]
+    for ring in range(3):
+        for i in range(6):
+            j = (i + 1) % 6
+            f.append((ring * 6 + i, ring * 6 + 6 + i, ring * 6 + 6 + j, ring * 6 + j))
+            lit = 0.5 + 0.5 * math.cos(turn + math.tau * (i + .5) / 6 - 2.2)
+            k.append(tone[2] if ring == 2 else tone[0] if ring == 0 else S.clampc(S.mix(tone[0], tone[1], .35 + .65 * lit), hi=255))
+    f += [tuple(18 + i for i in range(5, -1, -1)), tuple(range(6))]
+    k += [tone[3], tone[0]]
+    m.add(v, f, k)
+
+
+@world
+def Primordial():
+    rng = np.random.default_rng(51)
+
+    def basalt(k):
+        t = rng.uniform(.86, 1.12) * k
+        return [S.clampc(tuple(x * t for x in c), hi=255) for c in ((20, 15, 22), (54, 44, 56), (112, 94, 104), (74, 62, 74))]
+
+    # the ground: the heads of black columns, a floor of six-sided stones; level where the two stand, worn uneven further out
+    m = Mesh()
+    R = 6.0
+    for i in range(-9, 10):
+        for j in range(-9, 10):
+            x, z = R * 1.5 * i, R * math.sqrt(3) * (j + (i % 2) / 2)
+            d = math.hypot(x, z)
+            if d < 78:
+                h = 0 if d < 26 else -.7 * rng.integers(0, 4) if z > 0 else .7 * rng.integers(-2, 2 + int(d / 26))
+                hexagon(m, (x, z), R - .22, -9, h, 0, basalt(1), .5)
+    piece("Primordial", "Ground", m, pivot=(0, 0, 0))
+
+    # standing columns in bundles, as basalt breaks: drums on drums, and the fire that shows in the joints between them
+    for name, group in {"ColumnA": ((0, 0, 11, 124), (17, -8, 9.5, 96), (-16, -6, 10, 78), (4, 17, 9, 52), (-13, 13, 8, 30)),
+                        "ColumnB": ((0, 0, 12, 158), (-19, 3, 10, 112), (15, 13, 9, 62), (-6, 19, 8.5, 38)),
+                        "ColumnC": ((0, 0, 10.5, 86), (15, 9, 9, 58), (-14, 9, 9, 40))}.items():
+        m, hot = Mesh(), Mesh()
+        for x, z, r, high in group:
+            y, turn = -6.0, rng.uniform(0, 1)
+            while y < high - 1:
+                top = min(high, y + rng.uniform(17, 27))
+                top = high if high - top < 9 else top
+                dx, dz = rng.uniform(-.5, .5, 2)
+                hexagon(m, (x + dx, z + dz), r * rng.uniform(.95, 1.03), y, top, turn, basalt(1.05), 1.5)
+                if top < high:
+                    hexagon(hot, (x, z), r * .93, top - 1.1, top + 1.1, turn, [(255, 120, 26), (255, 150, 40), (255, 190, 80), (255, 210, 110)], .2)
+                y = top
+            hexagon(hot, (x, z), r * .62, high - 1, high + .5, turn, [(255, 110, 24), (255, 130, 32), (255, 190, 80), (255, 226, 140)], .3)
+        piece("Primordial", name, m, pivot=(0, 0, 0))
+        piece("Primordial", name + "Glow", hot, pivot=(0, 0, 0), kind="glow")
+
+    # the first ember: a coal of small blocks, white hot inside, a crust that has already gone dark in places
+    g = Grid(0.16, (-.9, -.8, -.9), (.9, .8, .9), {"a": ramp(*[(255, 132, 30)] * 4), "b": ramp(*[(255, 220, 120)] * 4), "k": ramp(*[(150, 36, 12)] * 4)}, flat=True)
+    n = noise2(tuple(g.n), 3, 7)
+    g.add(((g.X / .8) ** 2 + (g.Y / .66) ** 2 + (g.Z / .76) ** 2) < .72 + .5 * n, "a")
+    g.paint(n > .56, "b").paint(n < .34, "k")
+    piece("Primordial", "EmberGlow", g, pivot=(0, 0, 0), kind="glow")
+
+    # the first fire, 210 studs: tongues of blocks that wind round each other, so that turning it makes it climb
+    g = Grid(3, (-39, 0, -39), (39, 213, 39), {"w": ramp(*[(255, 244, 196)] * 4), "y": ramp(*[(255, 204, 84)] * 4), "o": ramp(*[(255, 132, 28)] * 4), "r": ramp(*[(224, 58, 16)] * 4), "k": ramp(*[(142, 20, 14)] * 4)}, flat=True)
+    r, th, u = np.hypot(g.X, g.Z), np.arctan2(g.Z, g.X), g.Y / 210
+    n = noise2(tuple(g.n), 5, 9)
+    body = 27 * (.66 + 1.0 * u + .5 * np.exp(-u * 14)) * np.clip(1 - u, 0, 1) ** .75 * (1 + .55 * np.sin(3 * th + g.Y / 15) * np.clip(.4 + u, 0, 1)) + 5 * (n - .5)
+    g.add((r < body) & (u < 1), "o")
+    for i in range(5):                                                                       # shorter tongues lick up round its foot
+        t, high = math.tau * i / 5 + .4, (64, 92, 48, 80, 56)[i]
+        for a, b, q0, q1, ra, rb in ((0, .55, 21, 29, 9, 7), (.55, 1, 29, 25, 7, 1)):
+            p = [(q * math.cos(t + s * .5), high * s, q * math.sin(t + s * .5)) for s, q in ((a, q0), (b, q1))]
+            g.add(g.cap(p[0], p[1], ra, rb), "o")
+    heat = u + .34 * (r / 30) + .5 * (n - .5)
+    g.paint(heat < .3, "w").paint((heat >= .3) & (heat < .5), "y").paint((heat > .8) & (heat <= 1.02), "r").paint(heat > 1.02, "k")
+    for i in range(15):                                                                      # flecks that have torn loose
+        t, y = i * 2.4, 110 + i * 6.4
+        q = 30 * (1 - (y - 90) / 190) + 9
+        g.add(g.ell((q * math.cos(t), y, q * math.sin(t)), (3 + i % 3, 5 + i % 4, 3 + i % 3)), "yor"[i % 3])
+    g.cut(r < np.minimum(body - 9, 14))
+    piece("Primordial", "FireGlow", g, pivot=(0, 0, 0), kind="glow")
 
 
 def main():

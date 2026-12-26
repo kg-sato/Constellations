@@ -958,5 +958,45 @@
   "file": "icon_snowtrail.png",
   "name": "icon_snowtrail",
   "use": "Frostfall: the Snow Trail"
+ },
+ {
+  "file": "zone_13.png",
+  "name": "zone_13",
+  "use": "Section icon, Chrono Sanctum: an hourglass before a brass wheel (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_14.png",
+  "name": "zone_14",
+  "use": "Section icon, World Tree: the world tree with its lights before the moon (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_15.png",
+  "name": "zone_15",
+  "use": "Section icon, Starsea Lagoon: a clam with its pearl (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_16.png",
+  "name": "zone_16",
+  "use": "Section icon, First Light: the newborn sun with its sixteen rays (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_13.png",
+  "name": "zone_sky_13",
+  "use": "Section 13: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
+ },
+ {
+  "file": "zone_sky_14.png",
+  "name": "zone_sky_14",
+  "use": "Section 14: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
+ },
+ {
+  "file": "zone_sky_15.png",
+  "name": "zone_sky_15",
+  "use": "Section 15: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
+ },
+ {
+  "file": "zone_sky_16.png",
+  "name": "zone_sky_16",
+  "use": "Section 16: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  }
 ]

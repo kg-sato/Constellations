@@ -2054,6 +2054,1103 @@ BUILD.ZenithGiraffe = function(m, c)
 	ell(m, "TailTuft", 0.35, 0.45, 0.35, 0, 1.3, 2.05, mane)
 end
 
+-- Section 13 (Chrono Sanctum), Day 18 wave 3: the primitive fallbacks of ClockworkCuckoo, BygoneDodo, PendulumAnkylo,
+-- DialTriceratops, SabreCub, MillenniumCrane, ParadoxPtero, EpochMammoth, RelicPlesio (Fallback.luau's helpers only).
+
+BUILD.ClockworkCuckoo = function(m, c)
+	local wood = Color3.fromRGB(166, 108, 64)
+	local brass = Color3.fromRGB(206, 150, 60)
+	bird(m, c, c.Primary:Lerp(EYE, 0.2), false)
+	-- the cuckoo-clock house on its back: walls, a gable roof (a block on its edge) and the clock face on the back wall
+	box(m, "House", 1.5, 1.4, 1.3, 0, 3.4, 1.3, wood)
+	box(m, "Roof", 1.35, 1.35, 1.7, 0, 4.1, 1.3, Color3.fromRGB(206, 84, 66), nil, 0, 0, 45)
+	ell(m, "Clock", 0.95, 0.95, 0.12, 0, 3.45, 1.98, c.Accent, "Accent").Material = Enum.Material.Neon
+	box(m, "Hand", 0.1, 0.4, 0.06, 0, 3.6, 2.05, wood:Lerp(EYE, 0.4))
+	box(m, "Hand", 0.3, 0.1, 0.06, -0.12, 3.45, 2.05, wood:Lerp(EYE, 0.4))
+	-- the pendulum tail: a rod reaching back and down to a round bob
+	box(m, "Rod", 0.12, 1.9, 0.12, 0, 2.0, 2.45, brass, nil, 40)
+	ell(m, "Bob", 0.85, 0.85, 0.35, 0, 1.25, 3.05, brass, "Accent")
+end
+
+BUILD.BygoneDodo = function(m, c)
+	local brass = Color3.fromRGB(206, 150, 60)
+	local sand = Color3.fromRGB(255, 214, 110)
+	ell(m, "Body", 3.2, 3.0, 3.2, 0, 2.0, 0.2, c.Primary)
+	ell(m, "Belly", 2.2, 2.0, 1.2, 0, 1.8, -0.95, c.Secondary)
+	ell(m, "Head", 2.3, 2.1, 2.1, 0, 4.0, -0.7, c.Primary)
+	ell(m, "Face", 1.6, 1.3, 0.6, 0, 3.85, -1.55, c.Secondary)
+	eyes(m, 4.0, -0.7, 1.15, 1.05, 1.05, 0.52, 0.2, 0.24, nil, true)
+	ell(m, "Beak", 0.9, 0.75, 1.3, 0, 3.7, -2.1, Color3.fromRGB(238, 226, 186))
+	ell(m, "BeakTip", 0.95, 0.95, 0.75, 0, 3.6, -2.75, c.Accent, "Accent")
+	ell(m, "Hook", 0.4, 0.5, 0.35, 0, 3.15, -2.9, c.Accent, "Accent")
+	both(function(s)
+		ell(m, "Wing", 0.45, 0.9, 1.1, s * 1.6, 2.3, 0.2, c.Primary:Lerp(EYE, 0.18))
+		ell(m, "Leg", 0.7, 1.0, 0.7, s * 0.65, 0.5, 0.1, c.Accent, "Accent")
+		ell(m, "Foot", 0.85, 0.28, 1.1, s * 0.65, 0.14, -0.3, c.Accent, "Accent")
+	end)
+	-- the gear crown: a level disc with eight teeth
+	disc(m, "Gear", 0.22, 1.1, 0, 5.2, -0.7, c.Accent, "Accent")
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		box(m, "GearTooth", 0.3, 0.22, 0.26, math.cos(a) * 0.62, 5.2, -0.7 + math.sin(a) * 0.62, c.Accent, "Accent", 0, -math.deg(a), 0)
+	end
+	-- the pocket watch on its chest
+	ell(m, "Watch", 1.0, 1.0, 0.3, 0, 2.2, -1.5, brass)
+	ell(m, "WatchFace", 0.72, 0.72, 0.12, 0, 2.2, -1.64, WHITE)
+	-- the curly tail tuft of glowing sand ({ y, z })
+	for i, p in { { 2.6, 1.75 }, { 3.0, 2.1 }, { 3.5, 2.15 }, { 3.9, 1.85 }, { 3.75, 1.5 } } do
+		local d = 0.62 - i * 0.07
+		ell(m, "TailTuft", d, d, d, 0, p[1], p[2], sand, "Accent").Material = Enum.Material.Neon
+	end
+end
+
+BUILD.PendulumAnkylo = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local horn = Color3.fromRGB(244, 232, 200)
+	ell(m, "Body", 3.4, 1.9, 4.0, 0, 1.6, 0.3, c.Primary)
+	ell(m, "Dome", 3.5, 1.7, 3.9, 0, 2.1, 0.4, c.Primary:Lerp(EYE, 0.3))
+	for ix = -1, 1 do -- brass studs on the armour
+		for iz = 0, 3 do
+			ell(m, "Stud", 0.32, 0.25, 0.32, ix * 0.8, 2.9 - math.abs(ix) * 0.18 - math.abs(iz - 1.5) * 0.08, -0.8 + iz * 0.8, c.Secondary)
+		end
+	end
+	ell(m, "Head", 2.0, 1.5, 1.6, 0, 1.6, -2.2, c.Primary)
+	eyes(m, 1.6, -2.2, 1.0, 0.75, 0.8, 0.45, 0.15, 0.2, c.Primary:Lerp(WHITE, 0.3), true)
+	ell(m, "Beak", 1.0, 0.5, 0.5, 0, 1.2, -2.95, c.Secondary)
+	both(function(s)
+		for _, z in { -0.9, 1.5 } do
+			ell(m, "Leg", 0.95, 1.2, 0.95, s * 1.0, 0.6, z, c.Primary)
+		end
+		for i = 0, 3 do
+			ell(m, "Spike", 0.6, 0.25, 0.3, s * 1.85, 1.75, -0.9 + i * 0.85, horn)
+		end
+	end)
+	-- the tail and its pendulum club
+	ell(m, "Tail", 0.9, 0.8, 1.6, 0, 1.6, 2.7, c.Primary)
+	box(m, "Rod", 0.25, 0.25, 0.9, 0, 1.6, 3.6, c.Secondary)
+	ell(m, "Bob", 1.3, 1.3, 1.0, 0, 1.6, 4.3, c.Secondary)
+	ell(m, "BobGem", 0.5, 0.5, 1.1, 0, 1.6, 4.3, c.Accent, "Accent").Material = Enum.Material.Neon
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.38, 0.12, 0.15, math.cos(a) * 0.7, 3.2, -2.2 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.DialTriceratops = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local horn = Color3.fromRGB(255, 250, 236)
+	local light = Color3.fromRGB(255, 244, 190)
+	local hy = quad(m, c, false, c.Primary)
+	-- the frill: an upright disc behind the head (a cylinder with its axis fore and aft), its dial a step proud
+	local fy, fz = hy + 0.7, -0.3
+	add(m, "Frill", "Cyl", Vector3.new(0.4, 4.2, 4.2), CFrame.new(0, fy, fz) * CFrame.Angles(0, math.pi / 2, 0), c.Primary)
+	add(m, "Dial", "Cyl", Vector3.new(0.5, 3.5, 3.5), CFrame.new(0, fy, fz) * CFrame.Angles(0, math.pi / 2, 0), c.Secondary)
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		ell(m, "Gem", 0.3, 0.3, 0.62, math.sin(a) * 1.5, fy + math.cos(a) * 1.5, fz, c.Accent, "Accent").Material = Enum.Material.Neon
+		local b = (i + 0.5) / 12 * math.pi * 2
+		if fy + math.cos(b) * 2.4 > 2.9 then -- rays of light round the rim, not inside the shoulders
+			box(m, "Ray", 0.2, 0.7, 0.2, math.sin(b) * 2.4, fy + math.cos(b) * 2.4, fz, light, "Accent", 0, 0, -math.deg(b)).Material = Enum.Material.Neon
+		end
+	end
+	for _, z in { fz - 0.28, fz + 0.28 } do -- the two hands, on both faces
+		box(m, "Hand", 0.16, 1.3, 0.08, 0, fy + 0.65, z, Color3.fromRGB(206, 150, 60))
+		box(m, "Hand", 0.16, 0.9, 0.08, 0.38, fy + 0.22, z, Color3.fromRGB(206, 150, 60), nil, 0, 0, -60)
+	end
+	ell(m, "Beak", 1.1, 0.8, 0.7, 0, hy - 0.4, -2.05, c.Secondary)
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.5, 0.25, 0.26, nil, true)
+	ell(m, "NoseHorn", 0.3, 0.7, 0.3, 0, hy + 0.15, -2.15, horn, nil, -20)
+	both(function(s)
+		ell(m, "BrowHorn", 0.3, 1.4, 0.3, s * 0.6, hy + 1.2, -1.9, horn, nil, -50)
+	end)
+	ell(m, "Tail", 0.9, 0.8, 1.6, 0, 1.6, 2.2, c.Primary, nil, -15)
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.38, 0.12, 0.15, math.cos(a) * 0.7, hy + 1.75, -1.3 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.SabreCub = function(m, c)
+	local star = Color3.fromRGB(255, 255, 236)
+	local hy = quad(m, c, false, c.Primary)
+	snout(m, hy, c.Secondary, Color3.fromRGB(130, 74, 74))
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.5, 0.25, 0.26, nil, true)
+	-- a point just outside the body ellipsoid (quad's Body: 2.5 x 2.0 x 3.1 at y 1.6, z 0.3) on the +x flank
+	local function flank(y: number, z: number): number
+		return 1.25 * math.sqrt(math.max(0, 1 - (y - 1.6) ^ 2 - ((z - 0.3) / 1.55) ^ 2)) + 0.02
+	end
+	both(function(s)
+		ell(m, "Ear", 0.8, 0.8, 0.45, s * 0.8, hy + 1.1, -0.9, c.Primary)
+		ell(m, "EarIn", 0.45, 0.45, 0.2, s * 0.8, hy + 1.1, -1.12, Color3.fromRGB(255, 190, 170))
+		ell(m, "Cheek", 0.9, 0.6, 0.5, s * 1.25, hy - 0.4, -1.1, c.Secondary, nil, 0, 0, s * 20)
+		ell(m, "Fang", 0.22, 1.1, 0.22, s * 0.4, hy - 1.05, -2.2, WHITE) -- the long sabre fangs
+		for _, z in { -0.6, 1.15 } do
+			box(m, "Paw", 0.8, 0.3, 0.85, s * 0.75, 0.15, z, c.Secondary)
+		end
+		for _, p in { { 2.0, 0.3 }, { 1.45, -0.5 }, { 1.45, 1.1 } } do -- the hourglass marks on the flank
+			ell(m, "Mark", 0.12, 0.42, 0.3, s * flank(p[1], p[2]), p[1], p[2], c.Accent, "Accent").Material = Enum.Material.Neon
+		end
+	end)
+	ell(m, "BrowMark", 0.3, 0.42, 0.12, 0, hy + 0.65, -2.02, c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "Tail", 0.6, 0.6, 0.6, 0, 2.1, 1.95, c.Primary)
+	ell(m, "OrbitStar", 0.45, 0.45, 0.45, 1.1, 3.9, 0.9, star, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.MillenniumCrane = function(m, c)
+	local leg = Color3.fromRGB(74, 72, 94)
+	ell(m, "Body", 2.0, 1.7, 2.6, 0, 3.0, 0.2, c.Primary)
+	both(function(s)
+		box(m, "Leg", 0.22, 2.3, 0.22, s * 0.42, 1.15, 0.2, leg)
+		ell(m, "Foot", 0.55, 0.2, 0.95, s * 0.42, 0.1, -0.1, leg)
+		ell(m, "Wing", 0.35, 1.2, 2.2, s * 0.95, 3.1, 0.45, c.Primary, nil, -10)
+		ell(m, "WingTip", 0.3, 0.8, 1.0, s * 0.95, 2.85, 1.45, c.Secondary, nil, -25)
+	end)
+	ell(m, "Bustle", 0.9, 1.3, 1.2, 0, 3.0, 1.75, c.Secondary, nil, 30)
+	-- the S-curved neck ({ y, z }), its middle black
+	for _, p in { { 3.6, -0.9 }, { 4.1, -1.3 }, { 4.7, -1.35 }, { 5.3, -1.15 }, { 5.8, -1.1 } } do
+		ell(m, "Neck", 0.75, 0.8, 0.75, 0, p[1], p[2], if p[1] > 4 and p[1] < 5.5 then c.Secondary else c.Primary)
+	end
+	ell(m, "Head", 1.5, 1.3, 1.6, 0, 6.3, -1.3, c.Primary)
+	eyes(m, 6.3, -1.3, 0.75, 0.65, 0.8, 0.36, 0.1, 0.2, nil, true)
+	ell(m, "Beak", 0.3, 0.3, 1.5, 0, 6.15, -2.6, Color3.fromRGB(240, 200, 110))
+	disc(m, "Crown", 0.25, 0.8, 0, 7.05, -1.3, c.Accent, "Accent")
+	-- the endless ribbon of sand round its legs: it rises and falls twice a turn
+	for i = 0, 15 do
+		local a = i / 16 * math.pi * 2
+		box(m, "Sand", 0.85, 0.35, 0.18, math.cos(a) * 2.1, 1.3 + 0.35 * math.sin(2 * a), 0.2 + math.sin(a) * 2.1, c.Accent, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.ParadoxPtero = function(m, c)
+	local space = Color3.fromRGB(14, 12, 40)
+	ell(m, "Body", 2.6, 2.6, 2.6, 0, 2.0, 0.1, c.Primary)
+	ell(m, "Belly", 1.8, 1.8, 1.0, 0, 1.8, -0.85, c.Secondary)
+	ell(m, "Head", 2.3, 2.0, 2.1, 0, 3.9, -0.6, c.Primary)
+	eyes(m, 3.9, -0.6, 1.15, 1.0, 1.05, 0.5, 0.15, 0.24, nil, true)
+	ell(m, "Beak", 0.7, 0.6, 2.2, 0, 3.6, -2.2, c.Secondary, nil, 8)
+	ell(m, "Crest", 0.4, 0.8, 2.4, 0, 5.2, 0.5, c.Primary, nil, 38)
+	ell(m, "CrestTip", 0.35, 0.6, 0.9, 0, 5.8, 1.25, c.Accent, "Accent", 38)
+	both(function(s)
+		ell(m, "Leg", 0.7, 1.0, 0.7, s * 0.6, 0.5, 0.1, c.Primary)
+		ell(m, "WingArm", 2.8, 0.45, 0.45, s * 2.3, 4.2, 0.5, c.Primary, nil, 0, 0, s * 30)
+		box(m, "WingSkin", 2.6, 2.0, 0.15, s * 2.6, 3.1, 0.55, space, nil, 0, 0, s * 12) -- the window to space
+		for _, p in { { 1.9, 3.6 }, { 2.8, 2.9 }, { 3.4, 3.7 }, { 2.3, 2.5 } } do
+			ell(m, "Star", 0.2, 0.2, 0.3, s * p[1], p[2], 0.55, WHITE, "Accent").Material = Enum.Material.Neon
+		end
+	end)
+	ell(m, "Tail", 0.5, 0.45, 1.0, 0, 1.9, 1.6, c.Primary)
+	-- two small planets, one ringed
+	ell(m, "Planet", 0.8, 0.8, 0.8, 2.3, 1.1, 0.1, c.Accent, "Accent")
+	disc(m, "PlanetRing", 0.08, 1.5, 2.3, 1.1, 0.1, Color3.fromRGB(255, 244, 200), "Accent")
+	ell(m, "Planet2", 0.55, 0.55, 0.55, -2.3, 1.1, 0.1, Color3.fromRGB(255, 120, 170))
+end
+
+BUILD.EpochMammoth = function(m, c)
+	local gold = c.Secondary
+	local rainbow = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 200, 40), Color3.fromRGB(80, 230, 90), Color3.fromRGB(40, 200, 255), Color3.fromRGB(150, 90, 255), Color3.fromRGB(255, 80, 220) }
+	local hy = quad(m, c, false, c.Primary)
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.5, 0.25, 0.26, c.Accent, false)
+	for i, p in { { 2.4, -2.0 }, { 1.7, -2.3 }, { 1.0, -2.45 }, { 0.6, -2.85 } } do -- the trunk ({ y, z })
+		local d = 0.95 - i * 0.1
+		ell(m, "Trunk", d, 0.9, d, 0, p[1], p[2], c.Primary)
+	end
+	both(function(s)
+		for i, p in { { 2.2, -2.2 }, { 1.9, -2.9 }, { 2.3, -3.4 }, { 2.9, -3.5 } } do -- a curled gold tusk
+			local d = 0.5 - i * 0.06
+			ell(m, "Tusk", d, d, d + 0.3, s * (0.75 + 0.12 * i), p[1], p[2], gold, "Accent")
+		end
+		ell(m, "Ear", 1.0, 1.2, 0.3, s * 1.6, hy + 0.3, -0.9, c.Primary)
+		for _, z in { -0.6, 1.15 } do
+			box(m, "Foot", 0.85, 0.3, 0.85, s * 0.75, 0.15, z, gold)
+		end
+		for i = 1, 6 do -- thin rainbow lines: the hem of its coat
+			box(m, "Edge", 0.08, 0.1, 0.5, s * 1.2, 1.0, -1.45 + i * 0.5, rainbow[i], "Accent").Material = Enum.Material.Neon
+		end
+		ell(m, "Clock", 0.1, 0.8, 0.8, s * 0.62, 3.7, 0.9, WHITE)
+	end)
+	-- the clock tower on its back: gold blanket, black tower, clock faces, a gold roof and two hands on the spire
+	box(m, "Blanket", 1.9, 0.2, 1.9, 0, 2.65, 0.9, gold)
+	box(m, "Tower", 1.2, 1.7, 1.2, 0, 3.6, 0.9, c.Primary)
+	for i, x in { -0.6, 0.6 } do -- its corners carry the rainbow too
+		for j, z in { 0.3, 1.5 } do
+			box(m, "Edge", 0.1, 1.7, 0.1, x, 3.6, z, rainbow[i * 2 + j - 2], "Accent").Material = Enum.Material.Neon
+		end
+	end
+	ell(m, "Clock", 0.8, 0.8, 0.1, 0, 3.7, 0.28, WHITE)
+	ell(m, "Clock", 0.8, 0.8, 0.1, 0, 3.7, 1.52, WHITE)
+	ell(m, "Roof", 1.5, 0.9, 1.5, 0, 4.75, 0.9, gold)
+	box(m, "Hand", 0.2, 0.1, 1.0, 0, 5.3, 0.55, gold, "Accent")
+	box(m, "Hand", 0.7, 0.1, 0.2, 0.3, 5.3, 0.9, gold, "Accent")
+	-- the Supreme mark: a crown and two halos over the head
+	disc(m, "Crown", 0.5, 1.1, 0, hy + 1.35, -1.0, gold, "Accent")
+	for _, ring in { { hy + 2.0, 0.8 }, { hy + 2.5, 0.55 } } do
+		for i = 0, 7 do
+			local a = (i + 0.5) / 8 * math.pi * 2
+			box(m, "Halo", ring[2] * 0.6, 0.12, 0.15, math.cos(a) * ring[2], ring[1], -1.0 + math.sin(a) * ring[2], gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+		end
+	end
+	ell(m, "Tail", 0.2, 1.2, 0.2, 0, 1.9, 1.85, c.Primary, nil, 20)
+end
+
+BUILD.RelicPlesio = function(m, c)
+	local brass = Color3.fromRGB(206, 150, 60)
+	local sand = Color3.fromRGB(255, 214, 110)
+	ell(m, "Body", 3.0, 2.2, 3.8, 0, 2.0, 0.4, c.Primary)
+	ell(m, "Belly", 2.6, 1.2, 3.4, 0, 1.45, 0.4, c.Secondary)
+	ell(m, "Hump", 1.6, 1.0, 1.2, 0, 3.1, -0.9, c.Primary)
+	ell(m, "Hump", 1.5, 0.9, 1.1, 0, 3.0, 1.7, c.Primary)
+	for _, p in { { 3.0, -1.6 }, { 3.7, -2.2 }, { 4.5, -2.5 }, { 5.3, -2.5 }, { 6.0, -2.4 } } do -- the long neck ({ y, z })
+		ell(m, "Neck", 1.0, 1.0, 1.0, 0, p[1], p[2], c.Primary)
+	end
+	ell(m, "Head", 1.7, 1.4, 1.9, 0, 6.6, -2.7, c.Primary)
+	eyes(m, 6.6, -2.7, 0.85, 0.7, 0.95, 0.4, 0.1, 0.22, nil, true)
+	ell(m, "Snout", 1.1, 0.6, 0.6, 0, 6.3, -3.6, c.Secondary)
+	both(function(s)
+		ell(m, "Flipper", 1.8, 0.3, 1.0, s * 2.0, 1.2, -0.6, c.Secondary, nil, 0, 0, s * -25)
+		ell(m, "Flipper", 1.5, 0.3, 0.85, s * 1.9, 1.2, 1.5, c.Secondary, nil, 0, 0, s * -25)
+		for _, z in { 0.0, 0.9 } do
+			box(m, "Post", 0.12, 2.5, 0.12, s * 0.55, 4.6, z, brass)
+		end
+	end)
+	ell(m, "Tail", 1.1, 0.9, 2.0, 0, 2.0, 2.9, c.Primary)
+	-- the hourglass on its back: the sand sits under the top of each bulb, because it falls upward
+	disc(m, "GlassBase", 0.2, 1.4, 0, 3.35, 0.45, brass)
+	disc(m, "GlassTop", 0.2, 1.4, 0, 5.85, 0.45, brass)
+	ell(m, "BulbLow", 1.0, 1.3, 1.0, 0, 3.95, 0.45, c.Accent)
+	ell(m, "BulbHigh", 1.0, 1.3, 1.0, 0, 5.25, 0.45, c.Accent)
+	ell(m, "Sand", 0.85, 0.6, 0.85, 0, 5.5, 0.45, sand, "Accent").Material = Enum.Material.Neon
+	ell(m, "Sand", 0.45, 0.5, 0.45, 0, 4.4, 0.45, sand, "Accent").Material = Enum.Material.Neon
+end
+
+-- Section 14, World Tree (Day 18 wave 3): paste into src/client/Pets/Fallback.luau after the section 13 builders.
+-- Colours: c.Primary / c.Secondary / c.Accent are the SPEC colours (SapdropGecko blue / cream / amber, DewdropCapybara
+-- tan / cream / dew cyan, FruitbeakToucan blue-black / orange / green, BlossomSloth moss green / cream / pink,
+-- SunfurMonkey gold / sky blue / pale gold, LanternFirefly lime / slate / pale gold, LeafsailAnt red / lime / pale gold,
+-- CrownQuetzal pearl / emerald / gold, RunetailSquirrel orange / cream / comet green). Halos are 8 neon dashes, as in
+-- wave 1; the Eternal ring is 12 neon dashes, the Cosmic window a dark neon patch with star dots, the Supreme rainbow
+-- lines six neon strips in the card colours.
+
+BUILD.SapdropGecko = function(m, c)
+	local spot = c.Primary:Lerp(Color3.new(0, 0, 0), 0.3)
+	ell(m, "Body", 2.4, 1.3, 3.2, 0, 1.0, 0.2, c.Primary)
+	ell(m, "Belly", 1.9, 0.5, 2.6, 0, 0.6, 0.2, c.Secondary)
+	ell(m, "Head", 2.7, 1.5, 2.0, 0, 1.5, -1.6, c.Primary)
+	box(m, "Smile", 1.2, 0.1, 0.1, 0, 1.15, -2.55, EYE)
+	both(function(s)
+		ell(m, "EyeMound", 1.0, 1.0, 1.0, s * 0.75, 2.1, -1.9, c.Primary)
+		ell(m, "Eye", 0.75, 0.8, 0.4, s * 0.8, 2.15, -2.3, EYE)
+		ell(m, "Shine", 0.25, 0.25, 0.15, s * 0.8 + 0.15, 2.3, -2.48, WHITE)
+		ell(m, "Blush", 0.45, 0.22, 0.2, s * 0.95, 1.5, -2.45, BLUSH)
+		ell(m, "Spot", 0.4, 0.12, 0.4, s * 0.55, 1.62, 0.5, spot)
+		for _, z in { -0.8, 1.2 } do -- splayed legs on round cream toe pads
+			ell(m, "Leg", 1.3, 0.45, 0.45, s * 1.3, 0.55, z, c.Primary, nil, 0, 0, s * -35)
+			disc(m, "Pad", 0.15, 0.7, s * 1.85, 0.08, z - 0.2, c.Secondary)
+		end
+	end)
+	for _, p in { { 1.0, 1.9, 0.8 }, { 1.4, 2.6, 0.7 }, { 2.1, 3.0, 0.6 }, { 2.9, 3.1, 0.5 } } do -- the fat tail rises
+		ell(m, "Tail", p[3], p[3], p[3], 0, p[1], p[2], c.Primary)
+	end
+	ell(m, "Sap", 1.2, 1.3, 1.2, 0, 3.7, 3.1, c.Accent, "Accent").Material = Enum.Material.Neon -- the drop of amber sap
+	ell(m, "SapTip", 0.55, 0.9, 0.55, 0, 4.35, 3.1, c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "SapLeaf", 0.15, 0.5, 0.3, 0.55, 3.7, 3.1, Color3.fromRGB(60, 170, 60), nil, 30)
+end
+
+BUILD.DewdropCapybara = function(m, c)
+	local dark = c.Primary:Lerp(Color3.new(0, 0, 0), 0.25)
+	local leaf = Color3.fromRGB(96, 196, 84)
+	local y = quad(m, c, true, c.Primary)
+	box(m, "Belly", 2.0, 0.9, 1.6, 0, 1.35, -0.2, c.Secondary)
+	box(m, "Muzzle", 1.9, 1.2, 1.0, 0, y - 0.35, -2.4, dark)
+	both(function(s)
+		box(m, "Nostril", 0.25, 0.15, 0.1, s * 0.45, y - 0.05, -2.92, EYE)
+		box(m, "Eye", 0.55, 0.3, 0.12, s * 0.62, y + 0.4, -2.12, EYE) -- calm, half-closed eyes
+		box(m, "Ear", 0.45, 0.4, 0.25, s * 0.95, y + 1.15, -0.6, dark)
+	end)
+	box(m, "Moss", 2.0, 0.2, 2.2, 0, 2.5, 0.5, Color3.fromRGB(112, 178, 72))
+	for _, p in { { 0.6, 1.1 }, { -0.5, 0.7 }, { 0.1, 1.4 } } do -- three glowing mushrooms in the moss
+		ell(m, "Stalk", 0.2, 0.5, 0.2, p[1], 2.8, p[2], Color3.fromRGB(250, 240, 214))
+		ell(m, "Cap", 0.55, 0.28, 0.55, p[1], 3.1, p[2], Color3.fromRGB(170, 255, 130), "Accent").Material = Enum.Material.Neon
+	end
+	for i, col in { Color3.fromRGB(110, 176, 250), Color3.fromRGB(255, 214, 96) } do -- two tiny birds ride it
+		local x = if i == 1 then 0.6 else -0.6
+		ell(m, "Bird", 0.45, 0.4, 0.55, x, 2.75, -0.1, col)
+		ell(m, "BirdHead", 0.32, 0.32, 0.32, x, 3.05, -0.3, col)
+		ell(m, "Beak", 0.12, 0.1, 0.18, x, 3.02, -0.5, Color3.fromRGB(255, 150, 60))
+	end
+	for i = 0, 7 do -- the leaf crown and its dewdrop
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Leaf", 0.55, 0.1, 0.25, math.cos(a) * 0.65, y + 1.2, -1.0 + math.sin(a) * 0.65, leaf, nil, 0, -math.deg(a), 25)
+	end
+	ell(m, "Dew", 0.95, 0.95, 0.95, 0, y + 1.65, -1.0, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.FruitbeakToucan = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	ell(m, "Body", 3.0, 3.2, 2.8, 0, 1.9, 0, c.Primary)
+	ell(m, "Bib", 2.0, 1.5, 1.2, 0, 2.6, -0.95, WHITE)
+	eyes(m, 2.9, 0, 1.5, 1.6, 1.4, 0.65, 0.1, 0.26, c.Accent, false)
+	ell(m, "Beak", 0.9, 1.0, 2.4, 0, 2.55, -2.2, c.Secondary, "Accent") -- the huge beak
+	box(m, "BeakStripe", 0.95, 1.05, 0.25, 0, 2.55, -1.9, c.Accent)
+	box(m, "BeakStripe", 0.8, 0.85, 0.2, 0, 2.5, -2.6, c.Accent)
+	ell(m, "BeakTip", 0.5, 0.5, 0.5, 0, 2.35, -3.3, c.Secondary)
+	both(function(s)
+		ell(m, "Wing", 0.5, 1.6, 1.4, s * 1.45, 1.9, 0.2, c.Primary:Lerp(Color3.fromRGB(80, 100, 200), 0.3), nil, 0, 0, s * 15)
+		ell(m, "Foot", 0.6, 0.26, 0.8, s * 0.55, 0.13, -0.3, Color3.fromRGB(92, 132, 230))
+	end)
+	box(m, "Tail", 1.0, 0.3, 1.2, 0, 1.0, 1.6, c.Primary, nil, -30)
+	box(m, "Under", 0.8, 0.2, 0.5, 0, 0.75, 1.3, Color3.fromRGB(240, 92, 50))
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.42, 0.12, 0.16, math.cos(a) * 0.75, 4.1, math.sin(a) * 0.75, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.BlossomSloth = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local bark = Color3.fromRGB(124, 84, 54)
+	box(m, "Branch", 0.5, 0.5, 4.2, 0, 4.2, 0.2, bark) -- its own floating branch, along the pet
+	for _, z in { -1.4, -0.3, 0.8, 1.8 } do
+		ell(m, "Blossom", 0.6, 0.3, 0.6, 0, 4.55, z, c.Accent)
+		ell(m, "Heart", 0.22, 0.15, 0.22, 0, 4.7, z, Color3.fromRGB(255, 226, 120))
+		box(m, "BranchLeaf", 0.5, 0.08, 0.25, 0.4, 4.3, z + 0.4, Color3.fromRGB(80, 172, 70), nil, 0, 30, 0)
+	end
+	ell(m, "Body", 2.0, 1.4, 2.6, 0, 2.6, 0.4, c.Primary) -- hanging under it, back down
+	both(function(s)
+		for _, z in { -0.4, 1.2 } do -- four long arms up to the branch, cream claws over the bark
+			ell(m, "Arm", 0.45, 1.5, 0.45, s * 0.55, 3.45, z, c.Primary, nil, 0, 0, s * 10)
+			box(m, "Claw", 0.5, 0.18, 0.3, s * 0.2, 4.5, z, c.Secondary)
+		end
+	end)
+	ell(m, "Head", 1.8, 1.6, 1.6, 0, 2.5, -1.2, c.Primary)
+	ell(m, "Face", 1.4, 1.1, 0.6, 0, 2.45, -1.82, c.Secondary)
+	both(function(s)
+		ell(m, "Patch", 0.55, 0.35, 0.2, s * 0.35, 2.6, -2.05, Color3.fromRGB(92, 110, 74), nil, 0, 0, s * -15)
+	end)
+	eyes(m, 2.5, -1.2, 0.9, 0.8, 0.8, 0.35, 0.1, 0.15, nil, true)
+	ell(m, "Nose", 0.22, 0.15, 0.12, 0, 2.3, -2.1, Color3.fromRGB(60, 44, 40))
+	for i = 0, 7 do -- the collar of glowing petals round its neck
+		local a = (i + 0.5) / 8 * math.pi * 2
+		ell(m, "Petal", 0.3, 0.65, 0.15, math.cos(a) * 1.0, 2.5 + math.sin(a) * 1.0, -0.6, c.Accent, "Accent", 0, 0, math.deg(a) - 90).Material = Enum.Material.Neon
+	end
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.36, 0.1, 0.14, math.cos(a) * 0.6, 3.55, -1.2 + math.sin(a) * 0.6, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.SunfurMonkey = function(m, c)
+	local fruit = Color3.fromRGB(214, 236, 90)
+	ell(m, "Body", 2.2, 2.3, 1.9, 0, 1.9, 0.1, c.Primary)
+	ell(m, "Belly", 1.5, 1.6, 0.7, 0, 1.8, -0.65, c.Primary:Lerp(WHITE, 0.45))
+	ell(m, "Head", 2.4, 2.1, 2.0, 0, 3.8, -0.1, c.Primary)
+	ell(m, "Face", 1.6, 1.3, 0.6, 0, 3.7, -0.85, c.Secondary)
+	eyes(m, 3.8, -0.1, 1.2, 1.05, 1.0, 0.42, 0.1, 0.24, nil, true)
+	ell(m, "Nose", 0.2, 0.14, 0.12, 0, 3.55, -1.15, Color3.fromRGB(206, 232, 255))
+	both(function(s)
+		ell(m, "Ear", 0.25, 0.95, 0.95, s * 1.35, 3.9, -0.1, c.Primary)
+		ell(m, "EarIn", 0.12, 0.6, 0.6, s * 1.42, 3.9, -0.15, Color3.fromRGB(255, 214, 150))
+		ell(m, "Arm", 0.6, 1.6, 0.6, s * 1.0, 2.1, -0.55, c.Primary, nil, -40, 0, s * 20)
+		ell(m, "Leg", 0.85, 1.0, 0.9, s * 0.55, 0.55, 0.1, c.Primary)
+		ell(m, "Foot", 0.9, 0.35, 1.1, s * 0.55, 0.18, -0.1, c.Primary:Lerp(Color3.new(0, 0, 0), 0.15))
+	end)
+	ell(m, "StarFruit", 0.7, 0.7, 0.45, 0, 1.75, -1.2, fruit) -- the star-fruit it holds
+	for i = 0, 4 do
+		local a = RAD(90 + 72 * i)
+		ell(m, "StarPoint", 0.25, 0.55, 0.4, math.cos(a) * 0.38, 1.75 + math.sin(a) * 0.38, -1.2, fruit, nil, 0, 0, 72 * i)
+	end
+	-- the long tail curls up behind ({ y, z }); star dots glow along it
+	for i, p in { { 0.9, 1.0 }, { 0.8, 1.5 }, { 1.0, 2.0 }, { 1.5, 2.3 }, { 2.1, 2.4 }, { 2.7, 2.2 }, { 3.0, 1.8 }, { 2.8, 1.45 } } do
+		ell(m, "Tail", 0.45, 0.45, 0.45, 0, p[1], p[2], c.Primary)
+		if i % 2 == 0 then
+			ell(m, "TailStar", 0.5, 0.18, 0.18, 0, p[1] + 0.1, p[2], c.Accent, "Accent").Material = Enum.Material.Neon
+		end
+	end
+	ell(m, "Star", 0.45, 0.45, 0.2, 1.1, 5.3, -0.1, c.Accent, "Accent").Material = Enum.Material.Neon -- the orbiting star
+end
+
+BUILD.LanternFirefly = function(m, c)
+	ell(m, "Body", 1.7, 1.5, 1.8, 0, 2.5, 0.3, c.Primary)
+	ell(m, "Head", 2.0, 1.8, 1.8, 0, 2.6, -1.1, c.Primary)
+	eyes(m, 2.6, -1.1, 1.0, 0.9, 0.9, 0.42, 0.1, 0.22, nil, true)
+	both(function(s)
+		ell(m, "WingCase", 0.9, 0.7, 1.9, s * 0.42, 3.05, 0.45, c.Secondary)
+		ell(m, "Wing", 0.1, 1.0, 1.6, s * 1.1, 3.4, 0.6, WHITE:Lerp(c.Primary, 0.15), nil, 0, 0, s * -50)
+		ell(m, "Antenna", 0.15, 1.1, 0.15, s * 0.4, 3.85, -1.5, c.Secondary, nil, -25, 0, s * -15)
+		ell(m, "AntennaTip", 0.3, 0.3, 0.3, s * 0.55, 4.4, -1.75, c.Primary)
+		for _, z in { -0.1, 0.3, 0.7 } do
+			ell(m, "Leg", 0.15, 0.7, 0.15, s * 0.55, 1.6, z, c.Secondary, nil, 0, 0, s * 20)
+		end
+	end)
+	ell(m, "Lantern", 2.2, 2.2, 2.3, 0, 2.2, 2.0, c.Primary:Lerp(WHITE, 0.25), "Accent").Material = Enum.Material.Neon -- the lantern tail
+	for _, z in { 1.6, 2.4 } do
+		ell(m, "Band", 2.3, 2.3, 0.2, 0, 2.2, z, c.Secondary)
+	end
+	for i = 0, 11 do -- the ring of light that never stops turning
+		local a = (i + 0.5) / 12 * math.pi * 2
+		box(m, "Ring", 0.9, 0.18, 0.22, math.cos(a) * 2.6, 1.9 + 0.3 * math.sin(2 * a), 0.4 + math.sin(a) * 2.6, c.Accent, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.LeafsailAnt = function(m, c)
+	local dark = c.Primary:Lerp(Color3.new(0, 0, 0), 0.25)
+	ell(m, "Head", 2.0, 1.8, 1.8, 0, 2.2, -1.4, c.Primary)
+	eyes(m, 2.2, -1.4, 1.0, 0.9, 0.9, 0.42, 0.05, 0.22, nil, true)
+	ell(m, "Thorax", 1.2, 1.1, 1.3, 0, 1.6, -0.2, c.Primary)
+	ell(m, "Waist", 0.6, 0.6, 0.6, 0, 1.5, 0.5, c.Primary)
+	ell(m, "Rear", 2.0, 1.8, 2.2, 0, 1.7, 1.6, c.Primary)
+	for _, z in { 1.2, 1.7, 2.2 } do
+		ell(m, "Band", 2.05, 1.85, 0.15, 0, 1.7, z, dark)
+	end
+	both(function(s)
+		for _, z in { -0.6, -0.15, 0.3 } do -- six legs
+			ell(m, "Leg", 1.6, 0.25, 0.25, s * 1.0, 0.8, z, dark, nil, 0, 0, s * -50)
+		end
+		ell(m, "Antenna", 0.15, 1.0, 0.15, s * 0.45, 3.2, -1.9, dark, nil, -30, 0, s * -20)
+		ell(m, "Pincer", 0.3, 0.2, 0.45, s * 0.2, 1.55, -2.3, dark, nil, 0, s * 30, 0)
+	end)
+	box(m, "Stem", 0.15, 1.8, 0.15, 0, 2.6, -2.4, Color3.fromRGB(110, 190, 70)) -- held up in its pincers
+	ell(m, "Leaf", 0.2, 3.0, 1.8, 0, 4.4, -1.4, c.Secondary, nil, 35) -- the leaf sail
+	ell(m, "Window", 0.26, 2.2, 1.2, 0, 4.4, -1.4, Color3.fromRGB(14, 12, 40), nil, 35).Material = Enum.Material.Neon -- a window to space
+	for _, p in { { 4.9, -1.1 }, { 4.3, -1.6 }, { 3.9, -1.2 }, { 4.6, -1.5 }, { 5.2, -0.8 } } do
+		both(function(s)
+			ell(m, "WindowStar", 0.1, 0.14, 0.14, s * 0.13, p[1], p[2], WHITE, "Accent").Material = Enum.Material.Neon
+		end)
+	end
+	ell(m, "Planet", 0.6, 0.6, 0.6, 2.4, 4.4, -1.4, Color3.fromRGB(176, 124, 64)) -- the seed-planet circling it
+	disc(m, "PlanetRing", 0.08, 1.1, 2.4, 4.4, -1.4, c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "Sprout", 0.3, 0.2, 0.12, 2.4, 4.8, -1.4, Color3.fromRGB(110, 190, 70))
+end
+
+BUILD.CrownQuetzal = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local rainbow = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 200, 40), Color3.fromRGB(80, 230, 90), Color3.fromRGB(40, 200, 255), Color3.fromRGB(150, 90, 255), Color3.fromRGB(255, 80, 220) }
+	ell(m, "Body", 2.8, 2.8, 2.6, 0, 1.9, 0.1, c.Primary)
+	ell(m, "Head", 2.3, 2.0, 2.0, 0, 3.6, -0.6, c.Primary)
+	eyes(m, 3.6, -0.6, 1.15, 1.0, 1.0, 0.5, 0.1, 0.24, nil, true)
+	ell(m, "Beak", 0.5, 0.4, 0.6, 0, 3.3, -1.7, c.Accent, "Accent")
+	ell(m, "Crest", 0.3, 0.9, 1.3, 0, 4.3, 0.35, c.Secondary, nil, 30)
+	both(function(s)
+		ell(m, "Wing", 0.5, 1.8, 2.0, s * 1.45, 2.0, 0.4, c.Secondary, nil, 0, 0, s * 12)
+		for k = 1, 6 do -- thin rainbow lines on the feather edges
+			box(m, "Rainbow", 0.12, 0.28, 0.3, s * 1.62, 1.15 + k * 0.24, 1.3 - k * 0.04, rainbow[k], "Accent").Material = Enum.Material.Neon
+		end
+		ell(m, "Foot", 0.6, 0.26, 0.8, s * 0.55, 0.13, -0.3, c.Accent, "Accent")
+		for i = 0, 13 do -- two emerald streamers that curl into spirals behind it
+			local a = RAD(-90 + i * 40)
+			local r = 1.1 - i * 0.06
+			ell(m, "Streamer", 0.3, 0.45, 0.45, s * 0.35, 1.9 + r * math.sin(a), 2.9 + r * math.cos(a), c.Secondary)
+		end
+	end)
+	box(m, "Crown", 1.1, 0.35, 1.1, 0, 4.75, -0.6, gold, "Accent") -- the gold crown and its two halos
+	for i = 0, 4 do
+		local a = RAD(90 + 72 * i)
+		wedge(m, "CrownPoint", 0.25, 0.4, 0.25, math.cos(a) * 0.4, 5.1, -0.6 - math.sin(a) * 0.4, gold, "Accent")
+		ell(m, "Jewel", 0.16, 0.16, 0.16, math.cos(a) * 0.4, 5.35, -0.6 - math.sin(a) * 0.4, WHITE).Material = Enum.Material.Neon
+	end
+	for _, ring in { { 5.6, 0.8 }, { 5.95, 0.55 } } do
+		for i = 0, 7 do
+			local a = (i + 0.5) / 8 * math.pi * 2
+			box(m, "Halo", 0.38, 0.1, 0.14, math.cos(a) * ring[2], ring[1], -0.6 + math.sin(a) * ring[2], gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+		end
+	end
+end
+
+BUILD.RunetailSquirrel = function(m, c)
+	local comet = Color3.fromRGB(84, 214, 130)
+	local twig = Color3.fromRGB(124, 84, 54)
+	local y = quad(m, c, false, c.Primary)
+	ell(m, "Belly", 1.8, 1.4, 2.2, 0, 1.4, 0.1, c.Secondary)
+	eyes(m, y, -1.0, 1.25, 1.15, 1.1, 0.5, 0.15, 0.26, nil, true)
+	ell(m, "Muzzle", 1.2, 0.8, 0.7, 0, y - 0.45, -1.95, c.Secondary)
+	ell(m, "Nose", 0.3, 0.22, 0.2, 0, y - 0.25, -2.28, Color3.fromRGB(150, 70, 60))
+	pointyEars(m, y, c.Primary, c.Primary:Lerp(Color3.new(0, 0, 0), 0.2))
+	both(function(s)
+		ell(m, "Twig", 0.18, 1.0, 0.18, s * 0.45, y + 1.5, -1.2, twig, nil, 0, 0, s * -20) -- leaf-twig horns
+		ell(m, "TwigLeaf", 0.4, 0.12, 0.25, s * 0.7, y + 2.0, -1.2, Color3.fromRGB(110, 200, 80))
+	end)
+	ell(m, "Acorn", 0.9, 1.0, 0.9, 0, y - 1.15, -2.35, Color3.fromRGB(60, 140, 230)) -- the acorn world in its teeth
+	ell(m, "Land", 0.5, 0.45, 0.3, 0.2, y - 1.1, -2.75, Color3.fromRGB(90, 196, 90))
+	ell(m, "AcornCap", 1.0, 0.4, 1.0, 0, y - 0.7, -2.35, Color3.fromRGB(150, 100, 60))
+	-- the comet tail, bigger than the body, curls up over the back ({ y, z, size })
+	for _, p in { { 1.9, 1.9, 1.2 }, { 2.9, 2.4, 1.4 }, { 4.0, 2.4, 1.5 }, { 4.8, 1.8, 1.4 }, { 5.1, 1.0, 1.2 }, { 4.9, 0.3, 0.9 } } do
+		ell(m, "Tail", p[3], p[3], p[3], 0, p[1], p[2], comet)
+	end
+	ell(m, "Comet", 1.0, 1.0, 1.0, 0, 4.7, -0.1, c.Accent, "Accent").Material = Enum.Material.Neon
+	for _, p in { { 2.9, 2.4 }, { 4.0, 2.5 }, { 4.8, 1.8 } } do -- flames off its edge and runes on its flanks
+		ell(m, "Flame", 0.4, 0.8, 0.4, 0, p[1] + 0.3, p[2] + 0.75, c.Accent, "Accent", -40).Material = Enum.Material.Neon
+		both(function(s)
+			box(m, "Rune", 0.08, 0.45, 0.2, s * 0.72, p[1], p[2], Color3.fromRGB(255, 252, 214), "Accent").Material = Enum.Material.Neon
+		end)
+	end
+end
+
+-- Section 15 (Starsea Lagoon), Day 18 wave 3: paste into src/client/Pets/Fallback.luau after the section 14 builders (or
+-- after the last section's builders). Colours: c.Primary / c.Secondary / c.Accent are the SPEC colours (BubblePuffer aqua
+-- / white / violet, TidepoolPlatypus teal blue / orange / pale gold, DeepjawCroc dark emerald / pale green / cyan,
+-- LanceSwordfish cobalt / silver / pale gold, CoralFlamingo pink / blush white / gold, WishingStarfish pale gold / white /
+-- cyan, HarlequinShrimp lime / orange / white, SunrayLionfish pearl / gold / coral, SirenManatee pale aqua / pink / pale
+-- gold). Halos are 8 neon dashes, as in wave 1; the Supreme fins use the six card colours.
+
+BUILD.BubblePuffer = function(m, c)
+	local cy = 2.9
+	local bubble = Color3.fromRGB(206, 244, 250)
+	ell(m, "Body", 2.9, 2.8, 2.8, 0, cy, 0, c.Primary)
+	ell(m, "Belly", 2.3, 1.5, 2.1, 0, cy - 0.75, -0.15, c.Secondary)
+	eyes(m, cy, 0, 1.45, 1.4, 1.4, 0.6, 0.25, 0.3, nil, true)
+	ell(m, "Mouth", 0.42, 0.42, 0.2, 0, cy - 0.5, frontZ(0, 1.45, 1.4, 1.4, 0, -0.5), Color3.fromRGB(60, 110, 130))
+	for _, e in { -0.45, 0.1, 0.65 } do -- short spikes all over with violet tips; the face stays clear
+		for i = 0, 11 do
+			local a = (i + (if e > 0 then 0.5 else 0)) / 12 * math.pi * 2
+			local d = Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
+			if d.Z > -0.5 or math.abs(d.X) > 0.75 then
+				local p = Vector3.new(0, cy, 0) + d * 1.6
+				ell(m, "Spike", 0.3, 0.3, 0.3, p.X, p.Y, p.Z, c.Accent, "Accent")
+			end
+		end
+	end
+	both(function(s)
+		ell(m, "Fin", 0.25, 0.8, 0.6, s * 1.55, cy - 0.1, 0.1, c.Primary:Lerp(WHITE, 0.4), nil, 0, 0, s * -25)
+	end)
+	ell(m, "Tail", 0.25, 1.2, 0.9, 0, cy, 1.85, c.Primary:Lerp(WHITE, 0.4))
+	ell(m, "TailTip", 0.27, 1.1, 0.3, 0, cy, 2.25, c.Accent, "Accent")
+	-- the bubble it rides in: a hoop facing the front and a side hoop open where the face looks out, a white shine
+	for i = 0, 15 do
+		local a = (i + 0.5) / 16 * math.pi * 2
+		local shine = a > math.rad(105) and a < math.rad(160)
+		local dash = box(m, "Bubble", 0.2, 1.0, 0.2, math.cos(a) * 2.6, cy + math.sin(a) * 2.6, 0.3, if shine then WHITE else bubble, if shine then "Accent" else nil, 0, 0, math.deg(a))
+		if shine then
+			dash.Material = Enum.Material.Neon
+		end
+		if math.cos(a) > -0.45 then
+			box(m, "Bubble", 0.2, 1.0, 0.2, 0, cy + math.sin(a) * 2.6, math.cos(a) * 2.6, bubble, nil, -math.deg(a), 0, 0)
+		end
+	end
+end
+
+BUILD.TidepoolPlatypus = function(m, c)
+	local hy = quad(m, c, false, c.Primary)
+	local coral = Color3.fromRGB(255, 116, 104)
+	local pearl = Color3.fromRGB(255, 248, 238)
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.5, 0.2, 0.26, nil, true)
+	box(m, "Bill", 1.5, 0.35, 1.2, 0, hy - 0.35, -2.45, c.Secondary)
+	both(function(s)
+		box(m, "Nostril", 0.16, 0.06, 0.16, s * 0.25, hy - 0.15, -2.75, Color3.fromRGB(120, 66, 30))
+		for _, z in { -0.6, 1.15 } do -- orange webbed feet
+			box(m, "Foot", 0.95, 0.2, 1.15, s * 0.75, 0.1, z - 0.3, c.Secondary)
+		end
+		for i = 0, 3 do -- the glowing tide lines, a zigzag on each flank
+			box(m, "Tide", 0.1, 0.16, 0.55, s * 1.22, 1.7 + (i % 2) * 0.22, -0.45 + i * 0.45, c.Accent, "Accent", if i % 2 == 0 then 28 else -28, 0, 0).Material = Enum.Material.Neon
+		end
+	end)
+	box(m, "Tail", 1.5, 0.35, 1.8, 0, 1.15, 2.6, c.Primary) -- the flat paddle tail and the pearl it holds
+	ell(m, "Pearl", 0.6, 0.6, 0.6, 0, 1.6, 2.95, pearl, "Accent").Material = Enum.Material.Neon
+	box(m, "Crown", 1.2, 0.22, 0.5, 0, hy + 1.1, -1.0, coral) -- the coral crown round a pearl
+	for _, x in { -0.45, 0, 0.45 } do
+		box(m, "Coral", 0.24, if x == 0 then 0.8 else 0.6, 0.24, x, hy + 1.5, -1.0, coral, "Accent")
+	end
+	ell(m, "CrownPearl", 0.35, 0.35, 0.35, 0, hy + 1.15, -1.3, pearl, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.DeepjawCroc = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	ell(m, "Body", 2.6, 1.6, 3.6, 0, 1.25, 0.3, c.Primary)
+	ell(m, "Belly", 2.1, 0.7, 3.0, 0, 0.75, 0.3, c.Secondary)
+	ell(m, "Head", 2.2, 1.6, 1.8, 0, 1.5, -1.9, c.Primary)
+	eyes(m, 1.75, -1.9, 1.1, 0.8, 0.9, 0.5, 0.15, 0.24, nil, true)
+	box(m, "Snout", 1.35, 0.5, 2.0, 0, 1.2, -3.3, c.Primary)
+	box(m, "Jaw", 1.15, 0.3, 1.8, 0, 0.82, -3.2, c.Secondary)
+	both(function(s)
+		ell(m, "Brow", 0.7, 0.45, 0.7, s * 0.5, 2.3, -1.8, c.Primary)
+		box(m, "Nostril", 0.15, 0.1, 0.15, s * 0.25, 1.48, -4.15, Color3.fromRGB(8, 48, 36))
+		for i = 0, 3 do -- white teeth along the jaw
+			wedge(m, "Tooth", 0.14, 0.2, 0.18, s * 0.62, 0.98, -2.6 - i * 0.42, WHITE, nil, 180, 0, 0)
+		end
+		for _, z in { -0.9, 1.5 } do -- four splayed stumpy legs
+			ell(m, "Leg", 0.75, 0.9, 0.75, s * 1.25, 0.45, z, c.Primary, nil, 0, 0, s * 20)
+		end
+		for i = 0, 4 do -- two rows of glowing cyan dots down the back
+			ell(m, "Dot", 0.25, 0.18, 0.25, s * 0.45, 2.02, -0.9 + i * 0.55, c.Accent, "Accent").Material = Enum.Material.Neon
+		end
+	end)
+	-- the ridged tail curls to one side ({ x, y, z, size })
+	for i, p in { { 0, 1.0, 2.2, 1.1 }, { 0.3, 0.85, 3.0, 0.9 }, { 0.8, 0.7, 3.65, 0.75 }, { 1.45, 0.6, 4.05, 0.6 } } do
+		ell(m, "Tail", p[4], p[4] * 0.8, p[4] * 1.1, p[1], p[2], p[3], c.Primary)
+		ell(m, "TailDot", 0.2, 0.15, 0.2, p[1], p[2] + p[4] * 0.42, p[3], c.Accent, "Accent").Material = Enum.Material.Neon
+	end
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.42, 0.12, 0.16, math.cos(a) * 0.7, 3.2, -1.9 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.LanceSwordfish = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	ell(m, "Body", 2.3, 2.3, 3.6, 0, 2.4, 0.3, c.Primary)
+	ell(m, "Belly", 1.9, 1.0, 3.0, 0, 1.75, 0.2, c.Secondary)
+	eyes(m, 2.55, 0.3, 1.15, 1.15, 1.8, 0.48, 0.15, 0.26, nil, true)
+	box(m, "Bill", 0.28, 0.28, 3.0, 0, 2.45, -2.9, Color3.fromRGB(48, 64, 140))
+	box(m, "Sail", 0.15, 2.0, 2.2, 0, 4.4, 0.4, c.Accent, "Accent").Material = Enum.Material.Neon
+	for i = 0, 3 do -- the dark rays across the glowing sail
+		box(m, "Ray", 0.2, 2.0, 0.12, 0, 4.4, -0.5 + i * 0.6, c.Primary:Lerp(Color3.new(0, 0, 0), 0.3))
+	end
+	both(function(s)
+		ell(m, "Fin", 0.2, 0.6, 1.6, s * 1.45, 1.8, 0.5, c.Accent, "Accent", -30, 0, s * -40).Material = Enum.Material.Neon
+		ell(m, "Tail", 0.25, 1.6, 0.7, 0, 2.4 + s * 0.9, 2.45, c.Primary, nil, s * -35, 0, 0)
+	end)
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.42, 0.12, 0.16, math.cos(a) * 0.7, 4.0, -0.9 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.CoralFlamingo = function(m, c)
+	local coral = Color3.fromRGB(255, 116, 104)
+	local leg = c.Primary:Lerp(WHITE, 0.1)
+	ell(m, "Body", 2.4, 2.0, 2.8, 0, 3.6, 0.3, c.Primary)
+	both(function(s)
+		box(m, "Leg", 0.32, 2.7, 0.32, s * 0.45, 1.35, 0.3, leg)
+		ell(m, "Knee", 0.5, 0.5, 0.5, s * 0.45, 1.4, 0.3, leg)
+		box(m, "Foot", 0.8, 0.15, 0.9, s * 0.45, 0.08, 0.1, leg)
+		ell(m, "Wing", 0.5, 1.4, 2.2, s * 1.2, 3.75, 0.45, c.Primary:Lerp(c.Accent, 0.1))
+		for i, p in { { 3.9, -0.2 }, { 4.15, 0.4 }, { 3.6, 0.8 }, { 3.85, 1.25 } } do -- star dots on the wings
+			ell(m, "WingStar", 0.12, if i == 2 then 0.35 else 0.22, if i == 2 then 0.35 else 0.22, s * 1.47, p[1], p[2], c.Accent, "Accent").Material = Enum.Material.Neon
+		end
+	end)
+	-- the S neck ({ y, z }) up to the head
+	for _, p in { { 4.3, -0.8 }, { 4.9, -1.15 }, { 5.5, -0.95 }, { 6.05, -0.6 }, { 6.5, -0.75 } } do
+		ell(m, "Neck", 0.75, 0.75, 0.75, 0, p[1], p[2], c.Primary)
+	end
+	ell(m, "Head", 1.5, 1.35, 1.4, 0, 7.0, -0.9, c.Primary)
+	eyes(m, 7.05, -0.9, 0.75, 0.68, 0.7, 0.36, 0.1, 0.2, nil, true)
+	ell(m, "Beak", 0.45, 0.45, 0.9, 0, 6.8, -1.85, c.Secondary, nil, 25, 0, 0)
+	ell(m, "BeakTip", 0.36, 0.5, 0.36, 0, 6.45, -2.2, Color3.fromRGB(40, 30, 44))
+	for _, x in { -0.35, 0, 0.35 } do -- the coral crest and the coral tail
+		box(m, "Crest", 0.2, 0.7, 0.2, x, 7.95, -0.85, coral, "Accent", 0, 0, x * -40)
+		box(m, "CoralTail", 0.22, 1.1, 0.22, x, 4.3, 1.9, coral, "Accent", -35, 0, x * -40)
+	end
+	ell(m, "Star", 0.55, 0.55, 0.3, 1.6, 5.4, 0.6, c.Accent, "Accent").Material = Enum.Material.Neon -- the orbiting star
+	for i = 0, 4 do
+		local a = math.rad(90 + 72 * i)
+		ell(m, "StarPoint", 0.22, 0.5, 0.18, 1.6 + math.cos(a) * 0.35, 5.4 + math.sin(a) * 0.35, 0.6, c.Accent, "Accent", 0, 0, 72 * i).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.WishingStarfish = function(m, c)
+	local cy = 2.3
+	local water = Color3.fromRGB(96, 226, 246)
+	ell(m, "Body", 2.6, 2.6, 1.7, 0, cy, 0, c.Primary)
+	for i = 0, 4 do -- five chubby arms, white tips and cyan dots
+		local th = math.rad(72 * i)
+		local d = Vector3.new(math.sin(th), math.cos(th), 0)
+		local p = Vector3.new(0, cy, 0) + d * 1.4
+		ell(m, "Arm", 1.4, 2.4, 1.1, p.X, p.Y, p.Z, c.Primary, nil, 0, 0, -72 * i)
+		local tip = Vector3.new(0, cy, 0) + d * 2.35
+		ell(m, "ArmTip", 0.95, 0.95, 0.9, tip.X, tip.Y, tip.Z, c.Secondary)
+		for _, k in { 1.15, 1.75 } do
+			local q = Vector3.new(0, cy, 0) + d * k
+			ell(m, "Dot", 0.3, 0.3, 0.2, q.X, q.Y, -0.5, c.Accent, "Accent").Material = Enum.Material.Neon
+		end
+	end
+	eyes(m, cy + 0.3, 0, 1.3, 1.3, 0.85, 0.5, 0.0, 0.28, nil, true)
+	box(m, "Smile", 0.95, 0.35, 0.12, 0, cy - 0.4, frontZ(0, 1.3, 1.3, 0.85, 0, -0.4), Color3.fromRGB(150, 70, 60))
+	box(m, "Tongue", 0.55, 0.15, 0.1, 0, cy - 0.5, frontZ(0, 1.3, 1.3, 0.85, 0, -0.5) - 0.04, Color3.fromRGB(255, 130, 140))
+	-- the ribbon of water round its feet that never stops turning, a foam drop over every other dash
+	for i = 0, 17 do
+		local a = (i + 0.5) / 18 * math.pi * 2
+		local y = 0.6 + 0.15 * math.sin(2 * a)
+		box(m, "Ring", 1.0, 0.3, 0.25, math.cos(a) * 2.9, y, math.sin(a) * 2.9, water, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+		if i % 2 == 0 then
+			ell(m, "Drop", 0.35, 0.35, 0.35, math.cos(a) * 2.9, y + 0.3, math.sin(a) * 2.9, Color3.fromRGB(220, 255, 248))
+		end
+	end
+end
+
+BUILD.HarlequinShrimp = function(m, c)
+	local space = Color3.fromRGB(14, 12, 40)
+	local band = c.Primary:Lerp(Color3.new(0, 0, 0), 0.2)
+	ell(m, "Body", 2.3, 1.5, 3.8, 0, 1.5, 0.4, c.Primary)
+	for i = 0, 3 do
+		ell(m, "Band", 2.35, 1.55, 0.2, 0, 1.5, -0.8 + i * 0.75, band)
+	end
+	ell(m, "Head", 2.0, 1.5, 1.6, 0, 1.6, -1.7, c.Primary)
+	box(m, "Smile", 0.6, 0.1, 0.1, 0, 1.3, frontZ(-1.7, 1.0, 0.75, 0.8, 0, -0.3), EYE)
+	both(function(s)
+		ell(m, "Stalk", 0.25, 0.9, 0.25, s * 0.45, 2.55, -1.9, c.Primary)
+		ell(m, "EyeBall", 0.8, 0.8, 0.65, s * 0.5, 3.1, -1.95, c.Primary)
+		ell(m, "Eye", 0.6, 0.65, 0.3, s * 0.5, 3.1, -2.2, EYE)
+		ell(m, "Shine", 0.22, 0.22, 0.12, s * 0.5 + 0.12, 3.25, -2.33, WHITE)
+		ell(m, "Arm", 0.4, 0.9, 0.4, s * 0.65, 1.2, -2.4, c.Secondary, nil, -40, 0, 0)
+		ell(m, "Club", 0.9, 0.9, 0.9, s * 0.7, 1.7, -2.8, c.Secondary)
+		ell(m, "ClubShine", 0.25, 0.25, 0.15, s * 0.7, 1.8, -3.22, c.Accent, "Accent").Material = Enum.Material.Neon
+		for i = 0, 2 do -- three orange legs a side
+			ell(m, "Leg", 1.4, 0.28, 0.28, s * 1.5, 0.7, -0.6 + i * 0.8, c.Secondary, nil, 0, 0, s * -50)
+		end
+	end)
+	for i = -2, 2 do -- the fanned tail, orange tipped
+		local a = math.rad(i * 25)
+		ell(m, "Tail", 0.6, 0.25, 1.1, math.sin(a) * 0.8, 1.3, 2.6 + math.cos(a) * 0.4, c.Primary, nil, 0, i * 25, 0)
+		ell(m, "TailTip", 0.4, 0.27, 0.35, math.sin(a) * 1.25, 1.3, 2.6 + math.cos(a) * 0.85, c.Secondary)
+	end
+	-- the window to space on its back, and the two pearl planets over it
+	ell(m, "Space", 1.4, 0.2, 2.0, 0, 2.2, 0.5, space)
+	for _, p in { { -0.35, 0.0 }, { 0.3, 0.45 }, { -0.1, 0.95 }, { 0.35, -0.2 } } do
+		ell(m, "SkyStar", 0.15, 0.1, 0.15, p[1], 2.3, p[2], c.Accent, "Accent").Material = Enum.Material.Neon
+	end
+	ell(m, "Planet", 0.85, 0.85, 0.85, 1.8, 4.0, 0.4, Color3.fromRGB(250, 246, 238))
+	ell(m, "PlanetRing", 1.5, 0.1, 1.5, 1.8, 4.0, 0.4, WHITE, "Accent", 20, 0, 15).Material = Enum.Material.Neon
+	ell(m, "Planet", 0.6, 0.6, 0.6, -1.8, 4.0, 0.4, Color3.fromRGB(255, 214, 226))
+end
+
+BUILD.SunrayLionfish = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local rainbow = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 200, 40), Color3.fromRGB(80, 230, 90), Color3.fromRGB(40, 200, 255), Color3.fromRGB(150, 90, 255), Color3.fromRGB(255, 80, 220) }
+	ell(m, "Body", 2.4, 2.8, 3.2, 0, 3.0, 0.3, c.Primary)
+	for _, z in { -0.6, 0.2, 1.0 } do -- gold stripes round it
+		ell(m, "Stripe", 2.45, 2.85, 0.3, 0, 3.0, z, c.Secondary)
+	end
+	eyes(m, 3.2, 0.3, 1.2, 1.4, 1.6, 0.5, 0.1, 0.28, nil, true)
+	box(m, "Smile", 0.6, 0.1, 0.1, 0, 2.6, frontZ(0.3, 1.2, 1.4, 1.6, 0, -0.4), Color3.fromRGB(170, 90, 70))
+	for i = 0, 6 do -- the fan of long spines on its back, coral tipped
+		local a = math.rad(6 + 9 * i)
+		local z = -0.3 + i * 0.3
+		local len = 2.3 - 0.12 * i
+		box(m, "Spine", 0.14, len, 0.14, 0, 4.3 + math.cos(a) * len / 2, z + math.sin(a) * len / 2, c.Primary, nil, math.deg(a), 0, 0)
+		ell(m, "SpineTip", 0.3, 0.3, 0.3, 0, 4.3 + math.cos(a) * len, z + math.sin(a) * len, c.Accent, "Accent")
+	end
+	both(function(s)
+		for i = 0, 5 do -- the fans at its sides: rays in the six card colours, coral tipped
+			local a = math.rad(8 + 21 * i)
+			local len = 2.4 - 0.15 * i
+			local dir = Vector3.new(s * math.cos(a) * 0.9, -0.36, math.sin(a) * 0.9).Unit
+			local p = Vector3.new(s * 1.1, 2.6, -0.2) + dir * len / 2
+			local ray = box(m, "Ray", 0.14, 0.14, len, p.X, p.Y, p.Z, rainbow[i + 1], "Accent")
+			ray.CFrame = CFrame.lookAt(p, p + dir)
+			ray.Material = Enum.Material.Neon
+			local q = Vector3.new(s * 1.1, 2.6, -0.2) + dir * len
+			ell(m, "RayTip", 0.3, 0.3, 0.3, q.X, q.Y, q.Z, c.Accent, "Accent")
+		end
+	end)
+	ell(m, "Tail", 0.2, 2.0, 1.4, 0, 3.0, 2.4, c.Primary)
+	ell(m, "TailRim", 0.22, 2.1, 0.3, 0, 3.0, 3.0, rainbow[4], "Accent").Material = Enum.Material.Neon
+	disc(m, "Crown", 0.5, 1.3, 0, 4.65, -0.3, gold) -- the gold crown and two halos
+	for i = 0, 4 do
+		local a = math.rad(90 + 72 * i)
+		wedge(m, "CrownPoint", 0.25, 0.5, 0.25, math.cos(a) * 0.5, 5.1, -0.3 + math.sin(a) * 0.5, gold)
+	end
+	for _, h in { { 5.55, 0.95 }, { 6.05, 0.62 } } do
+		for i = 0, 7 do
+			local a = (i + 0.5) / 8 * math.pi * 2
+			box(m, "Halo", 0.42 * h[2] / 0.75, 0.12, 0.16, math.cos(a) * h[2], h[1], -0.3 + math.sin(a) * h[2], gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+		end
+	end
+end
+
+BUILD.SirenManatee = function(m, c)
+	local gold = Color3.fromRGB(255, 214, 110)
+	local pearl = Color3.fromRGB(255, 250, 240)
+	ell(m, "Body", 3.0, 3.2, 2.8, 0, 2.4, 0.3, c.Primary)
+	ell(m, "Belly", 2.2, 2.4, 1.2, 0, 2.3, -0.7, c.Primary:Lerp(WHITE, 0.45))
+	ell(m, "Head", 2.6, 2.2, 2.2, 0, 4.7, 0, c.Primary)
+	eyes(m, 4.95, 0, 1.3, 1.1, 1.1, 0.55, 0.1, 0.26, nil, true)
+	ell(m, "Muzzle", 1.7, 1.0, 0.8, 0, 4.2, -1.0, c.Primary:Lerp(WHITE, 0.45))
+	both(function(s)
+		box(m, "Nostril", 0.14, 0.14, 0.1, s * 0.3, 4.45, -1.4, Color3.fromRGB(90, 130, 150))
+		ell(m, "Flipper", 0.6, 1.3, 0.7, s * 1.5, 2.6, -0.6, c.Primary, nil, -30, 0, s * 25)
+		for i = 0, 2 do -- the long pink veil off the paddle tail
+			ell(m, "Veil", 0.3, 0.4, 1.6, s * (0.35 + i * 0.3), 1.6 + i * 0.35, 3.6 + i * 0.2, c.Secondary, nil, -20 - i * 15, s * 20, 0)
+		end
+	end)
+	box(m, "Crown", 2.0, 0.2, 1.6, 0, 5.85, 0, gold) -- the shell crown with pearls
+	for _, x in { -0.6, 0, 0.6 } do
+		ell(m, "Shell", if x == 0 then 0.9 else 0.65, if x == 0 then 0.8 else 0.6, 0.25, x, 6.25, -0.55, c.Secondary)
+		ell(m, "CrownPearl", 0.22, 0.22, 0.22, x, 6.05, -0.72, pearl, "Accent").Material = Enum.Material.Neon
+	end
+	for i = 0, 11 do -- the pearl necklace and its glowing pendant
+		local a = (i + 0.5) / 12 * math.pi * 2
+		ell(m, "Necklace", 0.3, 0.3, 0.3, math.cos(a) * 1.35, 3.75, 0.2 + math.sin(a) * 1.2, pearl)
+	end
+	ell(m, "Pendant", 0.45, 0.45, 0.3, 0, 3.45, -1.15, c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "Tail", 1.6, 1.3, 1.8, 0, 1.2, 1.9, c.Primary) -- the tail curls back into a round paddle
+	ell(m, "Paddle", 2.0, 0.3, 1.8, 0, 1.6, 3.1, c.Primary, nil, -30, 0, 0)
+	-- the set piece: an open gold-rimmed clam in its lap holding the great glowing pearl
+	ell(m, "Clam", 2.2, 0.5, 1.8, 0, 1.55, -1.75, Color3.fromRGB(250, 236, 226))
+	disc(m, "ClamRim", 0.12, 2.3, 0, 1.75, -1.75, gold)
+	ell(m, "ClamLid", 2.1, 1.6, 0.35, 0, 2.35, -1.05, Color3.fromRGB(236, 196, 200), nil, -15, 0, 0)
+	ell(m, "GreatPearl", 0.9, 0.9, 0.9, 0, 2.05, -1.85, pearl, "Accent").Material = Enum.Material.Neon
+end
+
+-- Section 16 (First Light), Day 18 wave 3: paste into src/client/Pets/Fallback.luau after the section 15 builders.
+-- Colours: c.Primary / c.Secondary / c.Accent are the SPEC colours (DaybreakSunfish silver blue / white / periwinkle,
+-- EarthdiverBeaver brown / cream / leaf green, LoomSpider indigo / violet / gold, NectarHummingbird emerald / white /
+-- violet, DawnFalcon coral / white / sun gold, StarhopKangaroo mint / cream / gold, SunbaskIguana lime / orange / pale
+-- sun, RadiantLlama pearl / gold / pink, SunScarab gold / dark violet / pale sun). Halos and the kangaroo's endless ring
+-- are 8 neon dashes, as in wave 1; the Supreme llama's rainbow lines are six neon stripes over its wool.
+
+BUILD.DaybreakSunfish = function(m, c)
+	local dawn = Color3.fromRGB(255, 236, 186)
+	local fin = c.Primary:Lerp(c.Accent, 0.3)
+	-- the coin: a fat disc standing on edge (radii 0.8 x 1.65 x 1.65 round y 2.4), its face on the front edge
+	ell(m, "Body", 1.6, 3.3, 3.3, 0, 2.4, 0, c.Primary)
+	ell(m, "Belly", 1.4, 1.2, 2.6, 0, 1.25, 0, c.Secondary)
+	eyes(m, 2.4, 0, 0.8, 1.65, 1.65, 0.36, 0.2, 0.24, nil, true)
+	both(function(s) -- heavy sleepy lids over the top of each eye
+		box(m, "Lid", 0.55, 0.22, 0.2, s * 0.36, 2.82, frontZ(0, 0.8, 1.65, 1.65, 0.36, 0.42) - 0.1, c.Primary:Lerp(c.Accent, 0.2))
+		ell(m, "Fin", 0.2, 0.5, 0.9, s * 0.85, 2.1, -0.2, c.Accent, "Accent", 0, s * 20, 0)
+	end)
+	ell(m, "Mouth", 0.5, 0.12, 0.12, 0, 2.1, frontZ(0, 0.8, 1.65, 1.65, 0, -0.3) + 0.02, Color3.fromRGB(70, 84, 140))
+	-- one tall fin up and one down at the back, periwinkle tips, and the scalloped rudder between them
+	ell(m, "Dorsal", 0.25, 1.5, 0.9, 0, 4.3, 0.9, fin, nil, -20)
+	ell(m, "DorsalTip", 0.27, 0.6, 0.6, 0, 4.95, 1.15, c.Accent, "Accent", -20)
+	ell(m, "Anal", 0.25, 1.2, 0.9, 0, 0.6, 0.9, fin, nil, 20)
+	ell(m, "AnalTip", 0.27, 0.5, 0.6, 0, 0.15, 1.1, c.Accent, "Accent", 20)
+	ell(m, "Rudder", 0.3, 1.8, 0.6, 0, 2.4, 1.65, fin)
+	-- the rim of morning light on the top and bottom of the front edge, with short rays
+	for _, e in { 25, 45, 65, -25, -45, -65 } do
+		local a = RAD(e)
+		ell(m, "Rim", 0.5, 0.3, 0.3, 0, 2.4 + 1.66 * math.sin(a), -1.66 * math.cos(a), dawn, "Accent").Material = Enum.Material.Neon
+		ell(m, "Ray", 0.18, 0.55, 0.18, 0, 2.4 + 1.95 * math.sin(a), -1.95 * math.cos(a), dawn, "Accent", e - 90).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.EarthdiverBeaver = function(m, c)
+	local dark = c.Primary:Lerp(EYE, 0.35)
+	local twig = Color3.fromRGB(130, 88, 52)
+	local hy = quad(m, c, false, dark)
+	ell(m, "Belly", 1.9, 1.5, 1.0, 0, 1.5, -1.1, c.Secondary)
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.5, 0.15, 0.26, nil, true)
+	snout(m, hy, c.Secondary, Color3.fromRGB(60, 38, 34))
+	both(function(s)
+		box(m, "Tooth", 0.22, 0.42, 0.12, s * 0.12, hy - 0.85, -2.3, Color3.fromRGB(255, 250, 236))
+		ell(m, "Ear", 0.55, 0.55, 0.35, s * 0.95, hy + 1.0, -0.9, c.Primary)
+	end)
+	for i = 0, 4 do -- the crown of sprouts on a twig circlet
+		local a = i / 5 * math.pi * 2
+		local x, z = math.cos(a) * 0.6, -1.0 + math.sin(a) * 0.6
+		ell(m, "Twig", 0.35, 0.2, 0.35, x, hy + 1.08, z, twig)
+		ell(m, "Sprout", 0.14, 0.5, 0.14, x, hy + 1.35, z, c.Accent)
+		ell(m, "Leaf", 0.45, 0.14, 0.25, x, hy + 1.6, z, c.Accent, "Accent", 0, -math.deg(a), 0)
+	end
+	-- the flat scaly paddle tail carrying a clump of earth with a glowing seedling
+	box(m, "Tail", 1.3, 0.3, 1.8, 0, 0.7, 2.5, Color3.fromRGB(96, 78, 74), nil, -10)
+	ell(m, "Soil", 0.9, 0.5, 0.9, 0, 1.05, 2.6, Color3.fromRGB(112, 76, 50))
+	ell(m, "Seedling", 0.12, 0.7, 0.12, 0, 1.55, 2.6, c.Accent, "Accent").Material = Enum.Material.Neon
+	both(function(s)
+		ell(m, "SeedLeaf", 0.4, 0.12, 0.22, s * 0.2, 1.9, 2.6, c.Accent, "Accent", 0, 0, s * -25).Material = Enum.Material.Neon
+	end)
+end
+
+BUILD.LoomSpider = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	-- the round striped abdomen (radii 1.4 x 1.3 x 1.4 round y 2.2, z 0.9) with violet bands
+	ell(m, "Body", 2.8, 2.6, 2.8, 0, 2.2, 0.9, c.Primary)
+	for _, d in { -0.55, 0.15, 0.85 } do
+		local k = math.sqrt(1 - (d / 1.4) ^ 2)
+		ell(m, "Band", 2.85 * k, 2.65 * k, 0.3, 0, 2.2, 0.9 + d, c.Secondary)
+	end
+	ell(m, "Head", 2.2, 1.8, 1.8, 0, 1.7, -1.1, c.Primary)
+	eyes(m, 1.7, -1.1, 1.1, 0.9, 0.9, 0.42, 0.1, 0.26, c.Secondary, true)
+	both(function(s)
+		ell(m, "SmallEye", 0.25, 0.25, 0.15, s * 0.25, 2.3, frontZ(-1.1, 1.1, 0.9, 0.9, 0.25, 0.6), EYE)
+		for _, z in { -1.3, -0.5, 0.3, 1.1 } do -- eight thick jointed legs with violet feet
+			ell(m, "Leg", 0.35, 1.4, 0.35, s * 1.45, 2.05, z, c.Primary, nil, 0, 0, s * -55)
+			ell(m, "Leg", 0.35, 2.3, 0.35, s * 2.15, 1.2, z, c.Primary, nil, 0, 0, s * 15)
+			ell(m, "Foot", 0.4, 0.3, 0.4, s * 2.4, 0.15, z, c.Secondary)
+		end
+	end)
+	-- the round web of gold thread held in front, under its face
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		box(m, "Web", 0.1, 0.42, 0.1, math.cos(a) * 0.75, 0.85 + math.sin(a) * 0.75, -2.15, c.Accent, "Accent", 0, 0, math.deg(a)).Material = Enum.Material.Neon
+	end
+	for _, r in { 0, 45, 90, 135 } do
+		box(m, "Web", 0.07, 1.5, 0.07, 0, 0.85, -2.15, c.Accent, "Accent", 0, 0, r).Material = Enum.Material.Neon
+	end
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.42, 0.12, 0.16, math.cos(a) * 0.75, 3.25, -1.1 + math.sin(a) * 0.75, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.NectarHummingbird = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local light = Color3.fromRGB(214, 255, 242)
+	ell(m, "Body", 2.6, 2.8, 2.4, 0, 2.6, 0.2, c.Primary, nil, -15)
+	ell(m, "Belly", 2.0, 1.8, 1.2, 0, 2.1, -0.7, c.Secondary)
+	ell(m, "Head", 2.3, 2.1, 2.1, 0, 4.1, -0.3, c.Primary)
+	ell(m, "Throat", 1.6, 0.8, 0.9, 0, 3.3, -1.0, c.Accent)
+	eyes(m, 4.1, -0.3, 1.15, 1.05, 1.05, 0.45, 0.15, 0.25, nil, true)
+	ell(m, "Beak", 0.18, 0.18, 2.0, 0, 3.95, -2.2, Color3.fromRGB(44, 40, 56))
+	ell(m, "Tail", 0.9, 0.25, 1.2, 0, 1.3, 1.3, c.Primary:Lerp(EYE, 0.2), nil, 40)
+	both(function(s)
+		ell(m, "TailTip", 0.3, 0.2, 0.4, s * 0.3, 0.95, 1.75, c.Secondary)
+		box(m, "Foot", 0.25, 0.2, 0.35, s * 0.35, 1.25, -0.1, Color3.fromRGB(70, 60, 74))
+		ell(m, "Wing", 0.2, 2.4, 1.2, s * 1.5, 4.2, 0.6, light, "Accent", -20, 0, s * -30).Material = Enum.Material.Neon -- wings of light
+	end)
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Halo", 0.38, 0.12, 0.15, math.cos(a) * 0.7, 5.55, -0.3 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.DawnFalcon = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local slate = Color3.fromRGB(86, 90, 116)
+	ell(m, "Body", 2.6, 2.6, 2.4, 0, 2.2, 0.2, c.Primary)
+	ell(m, "Breast", 1.9, 1.9, 1.0, 0, 2.0, -0.75, c.Secondary)
+	ell(m, "Head", 2.4, 2.1, 2.1, 0, 4.0, -0.2, c.Primary)
+	ell(m, "Cheek", 2.0, 1.0, 1.0, 0, 3.55, -0.85, c.Secondary)
+	eyes(m, 4.0, -0.2, 1.2, 1.05, 1.05, 0.48, 0.1, 0.25, nil, false)
+	ell(m, "Beak", 0.55, 0.5, 0.6, 0, 3.75, -1.35, slate)
+	ell(m, "BeakTip", 0.3, 0.4, 0.3, 0, 3.5, -1.55, slate)
+	ell(m, "Cere", 0.5, 0.2, 0.3, 0, 4.0, -1.25, Color3.fromRGB(255, 214, 90))
+	both(function(s)
+		box(m, "Stripe", 0.25, 0.7, 0.2, s * 0.48, 3.45, frontZ(-0.2, 1.2, 1.05, 1.05, 0.48, -0.55), Color3.fromRGB(70, 48, 62))
+		ell(m, "Leg", 0.6, 0.9, 0.6, s * 0.5, 0.75, 0.1, c.Secondary)
+		box(m, "Foot", 0.6, 0.25, 0.8, s * 0.5, 0.12, -0.1, gold)
+	end)
+	featherWings(m, 3.4, 0.5, c.Primary, c.Primary:Lerp(EYE, 0.12), 2.2)
+	ell(m, "Tail", 1.0, 0.3, 1.4, 0, 1.5, 1.5, c.Primary, nil, -30)
+	-- the sun disc on its head (a cylinder turned to face the front) and the star circling it
+	box(m, "SunStem", 0.2, 0.4, 0.2, 0, 5.15, -0.2, gold)
+	add(m, "Sun", "Cyl", Vector3.new(0.25, 1.5, 1.5), cfAt(0, 5.75, -0.2, 0, 90, 0), gold, "Accent")
+	add(m, "SunCore", "Cyl", Vector3.new(0.32, 1.0, 1.0), cfAt(0, 5.75, -0.2, 0, 90, 0), c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "OrbitStar", 0.4, 0.4, 0.4, 1.2, 5.95, -0.2, WHITE, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.StarhopKangaroo = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local star = Color3.fromRGB(255, 236, 150)
+	ell(m, "Body", 2.5, 3.0, 2.3, 0, 2.1, 0.2, c.Primary)
+	ell(m, "Belly", 1.8, 2.2, 1.0, 0, 1.9, -0.75, c.Secondary)
+	ell(m, "Pouch", 1.5, 1.0, 0.8, 0, 1.4, -1.0, c.Secondary:Lerp(EYE, 0.1))
+	-- the joey looking out of the pouch, holding a star
+	ell(m, "Joey", 0.8, 0.7, 0.7, 0, 2.0, -1.2, c.Primary)
+	ell(m, "JoeyStar", 0.35, 0.35, 0.15, 0.45, 1.85, -1.6, star, "Accent").Material = Enum.Material.Neon
+	ell(m, "Head", 2.2, 2.0, 2.0, 0, 4.1, -0.2, c.Primary)
+	eyes(m, 4.1, -0.2, 1.1, 1.0, 1.0, 0.45, 0.15, 0.25, nil, true)
+	ell(m, "Muzzle", 1.0, 0.6, 0.6, 0, 3.7, -1.1, c.Secondary)
+	ell(m, "Nose", 0.35, 0.22, 0.2, 0, 3.85, -1.38, Color3.fromRGB(60, 96, 88))
+	longEars(m, 4.1, c.Primary, Color3.fromRGB(255, 186, 200), 1.3, 0)
+	-- a point just outside the body ellipsoid (radii 1.25 x 1.5 x 1.15 round y 2.1, z 0.2) on the +x flank
+	local function flank(y: number, z: number): number
+		return 1.25 * math.sqrt(math.max(0, 1 - ((y - 2.1) / 1.5) ^ 2 - ((z - 0.2) / 1.15) ^ 2)) + 0.02
+	end
+	both(function(s)
+		ell(m, "JoeyEye", 0.15, 0.18, 0.1, s * 0.17, 2.05, -1.55, EYE)
+		ell(m, "EarTip", 0.5, 0.45, 0.3, s * 0.6, 5.9, -0.6, c.Accent, "Accent")
+		ell(m, "Arm", 0.5, 1.0, 0.5, s * 0.9, 2.9, -0.9, c.Primary, nil, 40, 0, 0)
+		ell(m, "Thigh", 1.0, 1.4, 1.6, s * 0.95, 1.2, 0.4, c.Primary)
+		box(m, "Foot", 0.7, 0.35, 2.0, s * 0.95, 0.18, -0.2, c.Primary:Lerp(WHITE, 0.15))
+		for _, p in { { 2.7, 0.1 }, { 2.2, 0.7 }, { 1.9, -0.2 } } do -- star dots on the flanks
+			ell(m, "Star", 0.12, 0.26, 0.26, s * flank(p[1], p[2]), p[1], p[2], star, "Accent").Material = Enum.Material.Neon
+		end
+	end)
+	-- the thick tail rests on the ground and curls up; its gold tip wears the endless ring of light
+	for _, p in { { 1.2, 1.35, 1.0 }, { 0.8, 2.05, 0.85 }, { 0.6, 2.75, 0.7 }, { 0.85, 3.35, 0.6 } } do
+		ell(m, "Tail", p[3], p[3], p[3], 0, p[1], p[2], c.Primary)
+	end
+	ell(m, "TailTip", 0.5, 0.7, 0.5, 0, 1.4, 3.6, c.Accent, "Accent")
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		box(m, "Ring", 0.38, 0.12, 0.15, math.cos(a) * 0.7, 1.35, 3.6 + math.sin(a) * 0.7, gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+	end
+end
+
+BUILD.SunbaskIguana = function(m, c)
+	local space = Color3.fromRGB(14, 12, 40)
+	quad(m, c, false, c.Primary:Lerp(EYE, 0.15), false, true)
+	ell(m, "Head", 2.2, 1.7, 2.0, 0, 2.2, -1.9, c.Primary)
+	eyes(m, 2.2, -1.9, 1.1, 0.85, 1.0, 0.45, 0.15, 0.24, nil, true)
+	-- the throat flap is a little sun: an orange disc (a cylinder along x) with a glowing heart
+	add(m, "Dewlap", "Cyl", Vector3.new(0.2, 1.0, 1.0), cfAt(0, 1.2, -2.1), c.Secondary)
+	add(m, "Sun", "Cyl", Vector3.new(0.26, 0.6, 0.6), cfAt(0, 1.2, -2.1), c.Accent, "Accent").Material = Enum.Material.Neon
+	for _, p in { { 3.05, -2.0 }, { 2.95, -1.55 }, { 2.7, -0.9 }, { 2.5, 1.55 }, { 2.15, 2.1 } } do -- the orange crest
+		ell(m, "Spine", 0.18, 0.55, 0.35, 0, p[1], p[2], c.Secondary)
+	end
+	-- the window to a starry sky on its back
+	ell(m, "Window", 1.4, 0.3, 1.6, 0, 2.5, 0.3, space)
+	for _, p in { { -0.3, -0.1 }, { 0.25, 0.3 }, { -0.15, 0.7 }, { 0.35, -0.25 } } do
+		ell(m, "SkyStar", 0.14, 0.12, 0.14, p[1], 2.64, p[2], WHITE, "Accent").Material = Enum.Material.Neon
+	end
+	tailChain(m, 1.4, 1.7, c.Primary, c.Primary:Lerp(EYE, 0.2), 4)
+	-- two planets circling over its back, the bigger one ringed
+	ell(m, "Planet", 0.8, 0.8, 0.8, 1.3, 3.7, 0.3, Color3.fromRGB(255, 150, 60))
+	ell(m, "PlanetRing", 1.5, 0.1, 1.5, 1.3, 3.7, 0.3, c.Accent, "Accent", 20, 0, 15).Material = Enum.Material.Neon
+	ell(m, "Planet", 0.55, 0.55, 0.55, -1.2, 3.45, 0.6, Color3.fromRGB(120, 180, 255))
+end
+
+BUILD.RadiantLlama = function(m, c)
+	local gold = Color3.fromRGB(255, 206, 84)
+	local rainbow = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 200, 40), Color3.fromRGB(80, 230, 90), Color3.fromRGB(40, 200, 255), Color3.fromRGB(150, 90, 255), Color3.fromRGB(255, 80, 220) }
+	quad(m, c, false, c.Primary, true, true)
+	for i = 0, 7 do -- the cloud of wool
+		local a = i / 8 * math.pi * 2
+		ell(m, "Wool", 1.1, 1.1, 1.1, math.cos(a) * 1.15, 2.4, 0.3 + math.sin(a) * 1.45, c.Primary)
+	end
+	for _, z in { -0.6, 0.3, 1.2 } do
+		ell(m, "Wool", 1.2, 1.2, 1.2, 0, 3.0, z, c.Primary)
+	end
+	for i, col in rainbow do -- six rainbow lines over the wool
+		ell(m, "Rainbow", 1.3, 0.12, 0.2, 0, 3.55, -0.85 + i * 0.3, col, "Accent").Material = Enum.Material.Neon
+	end
+	both(function(s)
+		for _, z in { -0.6, 1.15 } do
+			box(m, "Hoof", 0.8, 0.3, 0.8, s * 0.75, 0.15, z, c.Secondary)
+		end
+		ell(m, "Ear", 0.35, 1.1, 0.3, s * 0.55, 6.45, -1.3, c.Primary, nil, 0, 0, s * -12)
+		for k, col in rainbow do -- the rainbow ear tassels
+			ell(m, "Tassel", 0.25, 0.2, 0.25, s * 0.85, 6.1 - 0.18 * k, -1.3, col)
+		end
+	end)
+	ell(m, "Neck", 1.1, 3.0, 1.1, 0, 3.9, -1.0, c.Primary, nil, -8)
+	ell(m, "Collar", 1.25, 0.25, 1.25, 0, 4.3, -1.2, c.Accent, nil, -8)
+	ell(m, "Bell", 0.5, 0.55, 0.5, 0, 4.0, -1.85, c.Secondary, "Accent")
+	ell(m, "Head", 1.6, 1.5, 1.8, 0, 5.5, -1.4, c.Primary)
+	eyes(m, 5.5, -1.4, 0.8, 0.75, 0.9, 0.36, 0.1, 0.2, nil, true)
+	ell(m, "Muzzle", 1.0, 0.8, 0.8, 0, 5.1, -2.2, Color3.fromRGB(246, 236, 222))
+	ell(m, "Nose", 0.3, 0.18, 0.18, 0, 5.25, -2.58, Color3.fromRGB(150, 116, 128))
+	ell(m, "Tail", 0.6, 0.6, 0.6, 0, 2.6, 1.95, c.Primary)
+	-- the crown and its two halos
+	disc(m, "CrownBand", 0.25, 1.1, 0, 6.3, -1.4, gold)
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2
+		box(m, "Crown", 0.22, 0.4, 0.22, math.cos(a) * 0.45, 6.55, -1.4 + math.sin(a) * 0.45, gold, "Accent")
+	end
+	for _, h in { { 7.0, 0.75 }, { 7.35, 0.5 } } do
+		for i = 0, 7 do
+			local a = (i + 0.5) / 8 * math.pi * 2
+			box(m, "Halo", 0.36, 0.1, 0.14, math.cos(a) * h[2], h[1], -1.4 + math.sin(a) * h[2], gold, "Accent", 0, -math.deg(a) - 90, 0).Material = Enum.Material.Neon
+		end
+	end
+end
+
+BUILD.SunScarab = function(m, c)
+	local sun = Color3.fromRGB(255, 214, 110)
+	ell(m, "Body", 2.4, 1.6, 2.6, 0, 1.3, 1.0, c.Primary)
+	box(m, "Seam", 0.08, 0.2, 2.2, 0, 2.05, 1.0, c.Primary:Lerp(EYE, 0.25))
+	ell(m, "Shield", 2.0, 1.2, 1.2, 0, 1.2, -0.3, c.Primary:Lerp(WHITE, 0.15))
+	ell(m, "Head", 1.5, 1.0, 0.9, 0, 1.0, -1.0, c.Primary)
+	eyes(m, 1.0, -1.0, 0.75, 0.5, 0.45, 0.3, 0.05, 0.17, nil, true)
+	both(function(s)
+		ell(m, "Antenna", 0.12, 0.7, 0.12, s * 0.35, 1.75, -1.3, c.Secondary, nil, -30, 0, s * -20)
+		ell(m, "Club", 0.25, 0.3, 0.25, s * 0.5, 2.05, -1.5, c.Secondary)
+		for _, z in { -0.4, 0.6, 1.6 } do
+			ell(m, "Leg", 0.25, 1.0, 0.25, s * 1.25, 0.55, z, c.Secondary, nil, 0, 0, s * 30)
+		end
+	end)
+	-- the newborn sun it rolls, twice its height and a little to its right so its face shows, with rays on top
+	local x, y, z = 1.7, 1.6, -2.4
+	ell(m, "Arm", 0.22, 1.2, 0.22, 0.75, 1.2, -1.5, c.Secondary, nil, 60, 0, -40)
+	ell(m, "Sun", 3.2, 3.2, 3.2, x, y, z, sun, "Accent").Material = Enum.Material.Neon
+	for i = 0, 7 do
+		local a = i / 8 * 360
+		local e = 40
+		local d = Vector3.new(math.cos(RAD(e)) * math.cos(RAD(a)), math.sin(RAD(e)), math.cos(RAD(e)) * math.sin(RAD(a)))
+		ell(m, "Ray", 0.3, 0.9, 0.3, x + d.X * 1.75, y + d.Y * 1.75, z + d.Z * 1.75, c.Accent, "Accent", 90 - e, 90 - a, 0).Material = Enum.Material.Neon
+	end
+	ell(m, "Ray", 0.3, 0.9, 0.3, x, y + 1.75, z, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
 local function generic(m: Model, c: Colors)
 	ell(m, "Body", 3.2, 2.6, 3.0, 0, 1.3, 0, c.Primary)
 	eyes(m, 1.3, 0, 1.6, 1.3, 1.5, 0.6, 0.2, 0.3, nil, true)

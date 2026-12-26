@@ -181,7 +181,7 @@ local function giant(w)
 		-- low = where a raised arm hangs again
 		table.insert(g.list, { p = p, y = rel.Position.Y * k, at = p.CFrame, head = head, low = if arm[d.Name] then base * (e.rel.Rotation + e.rel.Position * k) else nil })
 	end
-	local tier = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, 12)
+	local tier = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, 16)
 	g.wings = Sets.Wings(tier, w.Folder)
 	g.gilt = {}
 	for _, e in g.wings.all do

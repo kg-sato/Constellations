@@ -487,12 +487,12 @@
   "zone": "Chrono Sanctum",
   "size": [
    260.0,
-   305.11,
+   300.0,
    80.0
   ],
-  "tris": 5618,
-  "tris_main": 5600,
-  "tris_glow": 18,
+  "tris": 8504,
+  "tris_main": 8468,
+  "tris_glow": 36,
   "objects": [
    "DuneCanyon",
    "DuneCanyonGlow"
@@ -513,14 +513,14 @@
     0.0
    ],
    "DuneCanyonGlow": [
-    -37.5,
-    -12.5552,
-    25.0
+    -32.5,
+    -119.0,
+    -14.5
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.834
+  "corridor_cover": 0.872
  },
  "TrunkWall": {
   "name": "TrunkWall",
@@ -528,12 +528,12 @@
   "zone": "World Tree",
   "size": [
    260.0,
-   290.0,
+   300.0,
    80.0
   ],
-  "tris": 5142,
-  "tris_main": 5018,
-  "tris_glow": 124,
+  "tris": 8438,
+  "tris_main": 8206,
+  "tris_glow": 232,
   "objects": [
    "TrunkWall",
    "TrunkWallGlow"
@@ -554,14 +554,14 @@
     0.0
    ],
    "TrunkWallGlow": [
-    20.0,
-    -12.5,
-    7.5
+    -0.0,
+    -33.35,
+    -2.35
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.846
+  "corridor_cover": 0.929
  },
  "ReefWall": {
   "name": "ReefWall",
@@ -569,12 +569,12 @@
   "zone": "Starsea Lagoon",
   "size": [
    260.0,
-   290.0,
+   302.5,
    80.0
   ],
-  "tris": 3530,
-  "tris_main": 3332,
-  "tris_glow": 198,
+  "tris": 8556,
+  "tris_main": 8388,
+  "tris_glow": 168,
   "objects": [
    "ReefWall",
    "ReefWallGlow"
@@ -595,14 +595,14 @@
     0.0
    ],
    "ReefWallGlow": [
-    10.0,
-    17.5,
-    -5.0
+    -0.25,
+    -40.2,
+    -7.0625
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.811
+  "corridor_cover": 0.888
  },
  "RadiantWall": {
   "name": "RadiantWall",
@@ -610,12 +610,12 @@
   "zone": "First Light",
   "size": [
    260.0,
-   320.801,
-   75.0
+   297.5,
+   80.0
   ],
-  "tris": 2382,
-  "tris_main": 2320,
-  "tris_glow": 62,
+  "tris": 8858,
+  "tris_main": 8814,
+  "tris_glow": 44,
   "objects": [
    "RadiantWall",
    "RadiantWallGlow"
@@ -636,13 +636,13 @@
     0.0
    ],
    "RadiantWallGlow": [
-    -20.0,
-    -37.9003,
-    15.0
+    2.5,
+    -28.75,
+    -11.625
    ]
   },
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
-  "corridor_cover": 0.777
+  "corridor_cover": 0.872
  }
 }

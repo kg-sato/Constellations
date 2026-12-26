@@ -74,7 +74,9 @@ local TILT = {
 	Yaw = { max = math.rad(8), cap = math.rad(10), w = 7, z = 0.6 },
 	Pitch = { max = math.rad(7), cap = math.rad(9), w = 8, z = 0.65 },
 }
-local HIT_WINDOW = 60
+-- Day 18: items this far behind and ahead of s are swept. One frame moves up to MaxSpeed x 0.1 s (stepFlight caps dt
+-- at 0.1): 81 studs at tier 16's 812 studs/s, so a fixed 60 skipped rings and clouds in a slow frame
+local HIT_WINDOW = 86 -- WingsConfig.MAX_SPEED x 1.25 x 0.1 + 4; a number, as this file has no local register left
 local WIND_LEAD, WIND_WIDE = 0.16, 10 -- the wind of fast wings is this many seconds before him, and this much wider than a cloud
 local TELEMETRY_INTERVAL = 0.1 -- 10 Hz
 local LOW_STAMINA = 0.2

@@ -152,7 +152,7 @@ local function wantSky(id) -- its picture and the next two are fetched and stay 
 	end
 end
 
-local DAY = { [1] = true, [2] = true, [11] = true } -- the light skies: a dark shade turned their sun and clouds grey
+local DAY = { [1] = true, [2] = true, [11] = true, [15] = true, [16] = true } -- the light skies: a dark shade turned their sun and clouds grey
 local function skyShade(id) -- the shade under the writing, in the section's own colour
 	return if DAY[id] then UITheme.shade(SectionLook[id][1], -0.15) else UITheme.shade(SectionLook[id][2], -0.35)
 end

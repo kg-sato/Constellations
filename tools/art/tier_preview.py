@@ -17,8 +17,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DLL = "C:/Program Files/obs-studio/bin/64bit/lua51.dll"
-TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret"]
-SHOWN = ["SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "EpochMammoth", "NebulaDragon", "SpectrumGlider", "VoidKitsune"]
+TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial"]
+SHOWN = ["SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "EpochMammoth", "NebulaDragon", "SpectrumGlider", "VoidKitsune", "RelicPlesio", "SunScarab"]
 DUMP = """
 function DUMP(name, t, level, tall)
 	local out, w = {}, WORLDS[name]

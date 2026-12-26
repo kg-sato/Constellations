@@ -82,6 +82,15 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 		Sky = { "139458337823571", "112400740874631", "138097232916803", "79744772439617", "79574932369136", "84046744393215" } },
 	{ Name = "AstralPantheon", Clock = 12.5, Look = { TintColor = Color3.fromRGB(226, 244, 248), Brightness = -0.03, Contrast = 0.12, Saturation = 0.06 },
 		Sky = { "106371105781476", "111366352914967", "125863215081117", "79400512279377", "121793854184569", "117256632217115" } },
+	-- Day 18: sections 13-16 (tools/section_sky.py)
+	{ Name = "ChronoSanctum", Clock = 17, Look = { TintColor = Color3.fromRGB(255, 240, 222), Brightness = 0, Contrast = 0.08, Saturation = 0.06 },
+		Sky = { "114132612666699", "114734785722085", "82041364659512", "137164213855313", "111958612919502", "130166485083095" } },
+	{ Name = "WorldTree", Clock = 13, Look = { TintColor = Color3.fromRGB(230, 250, 236), Brightness = -0.03, Contrast = 0.12, Saturation = 0.1 },
+		Sky = { "111204155310836", "103127843898011", "132048960555045", "100829691904906", "137251354368758", "114088401604451" } },
+	{ Name = "StarseaLagoon", Clock = 11, Look = { TintColor = Color3.fromRGB(236, 255, 250), Brightness = 0.02, Contrast = 0.04, Saturation = 0.1 },
+		Sky = { "135424141163895", "134778468410291", "88459012350545", "97581562030845", "135107462044848", "91027549840416" } },
+	{ Name = "FirstLight", Clock = 8.5, Look = { TintColor = Color3.fromRGB(255, 250, 240), Brightness = 0.04, Contrast = 0.02, Saturation = 0.02 },
+		Sky = { "120439198623932", "93232976416876", "116148785296599", "134586212348053", "133439132261740", "131135485142949" } },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
@@ -260,7 +269,7 @@ function EventSky.Start(State: any)
 
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local function setSky(ids: { string }?)
-		if not sky or not ids then
+		if not sky or not ids or #ids < #FACES then -- Day 18: a section whose faces are not uploaded yet
 			return
 		end
 		for i, f in FACES do

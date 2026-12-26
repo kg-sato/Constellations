@@ -21,11 +21,13 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sculpt = require(Shared.UI:WaitForChild("Sculpt"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+local TierArt = require(script.Parent:WaitForChild("TierArt"))
 local CloudCover = require(script.Parent:WaitForChild("CloudCover"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local WingMotion = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("WingMotion"))
 
 local Kit = {}
 
@@ -904,7 +906,7 @@ function Kit.wingPicture(vf, tier, aspect)
 			model = wrap
 		end
 		if pcall(frameTight, vf, model, 0.3, aspect) then
-			return Kit.flapWings(vf, model)
+			return Kit.flapWings(vf, model, tier)
 		end
 		model:Destroy()
 	end
@@ -915,8 +917,9 @@ end
 -- named <Top|Mid|Bottom><Inner|Outer><L|R>[Glow] round a Root; every wing part turns about its shoulder (a forward axis
 -- through its Inner's Pivot) and the Outer parts bend a little more about their wrist (their own Pivot), at 30 fps,
 -- only while the viewport is on screen. What sits on a wing part (attribute JointParent: a fan, a ring) moves with it, and
--- turns when it has a Spin (rad/s about SpinAxis through Pivot, Root space). Reduced Motion: still. Returns the cleanup.
-function Kit.flapWings(vf, model)
+-- turns when it has a Spin (rad/s about SpinAxis through Pivot, Root space). Its feathers trail behind (WingMotion.Pose). Reduced
+-- Motion: still. Returns the cleanup.
+function Kit.flapWings(vf, model, tier)
 	if UITheme.Motion and UITheme.Motion.reduced then
 		return function() end
 	end
@@ -979,6 +982,7 @@ function Kit.flapWings(vf, model)
 			end
 			e.Part.CFrame = hinge * CFrame.Angles(0, 0, e.Side * shoulder) * hinge:Inverse() * cf
 		end
+		WingMotion.Pose(model, tier, now, "run")
 	end)
 	return function()
 		conn:Disconnect()
@@ -1257,7 +1261,7 @@ function Kit.tsrTone(rarity)
 		Face = ColorSequence.new(face),
 		Card = ColorSequence.new(card),
 		Rim = ColorSequence.new(rim),
-		Edge = if dark then Color3.fromRGB(2, 12, 14) else at(0.5, 0.22),
+		Edge = at(0.5, if dark then 0.055 else 0.22),
 		Deep = at(0.5, if dark then 0.2 else 0.34),
 		Hue = if own then own:Lerp(Color3.new(0, 0, 0), 0.2) else at(0, 0.9),
 	}
@@ -1530,7 +1534,8 @@ end
 -- thin rings rippling outward and feathers that drift out from the middle, turn and fade. Legendary and up only
 -- (Kit.HALO); the rarer, the stronger (Power: brighter, more ripples and feathers, faster rays), each in its own
 -- colours, Cosmic over a nebula, Supreme in a turning rainbow, Secret a dark core in teal ripples and a rune ring with
--- no rays or feathers. It is the base layer under the tier effects of qa/canvas/15-pet-animations (T3 Legends, T4
+-- no rays or feathers; Ascended on two wings of light that open and close while feathers rise, Primordial a black core whose
+-- cracks of fire creep outward and flare with every ripple (both of as few images as Secret). It is the base layer under the tier effects of qa/canvas/15-pet-animations (T3 Legends, T4
 -- Ascended, T5 Secret): Legendary's rays turn 8 degrees a second, as there, and nothing here moves the pet. UI images
 -- only (ParticleEmitters draw neither in a ViewportFrame nor in a ScreenGui).
 -- Cost: a halo makes its images the first time it is on screen; one RenderStepped driver moves the halos on screen 30
@@ -1546,6 +1551,8 @@ Kit.HALO = {
 	Cosmic = { Power = 7, Color = Color3.fromRGB(240, 90, 255), Accent = Color3.fromRGB(150, 136, 255), Twin = true, Nebula = true },
 	Supreme = { Power = 8, Color = Color3.fromRGB(255, 255, 255), Accent = Color3.fromRGB(255, 255, 255), Twin = true, Rainbow = true },
 	Secret = { Power = 9, Color = Color3.fromRGB(40, 255, 230), Accent = Color3.fromRGB(170, 255, 244), Dark = true },
+	Ascended = { Power = 10, Color = Color3.fromRGB(120, 180, 255), Accent = Color3.fromRGB(244, 250, 255), NoRays = true, Wings = true },
+	Primordial = { Power = 11, Color = Color3.fromRGB(255, 92, 20), Accent = Color3.fromRGB(255, 190, 90), Dark = true, Fire = true },
 }
 Kit.HALO_CAP = 16
 local HALO_RUN = {
@@ -1669,7 +1676,7 @@ local function haloDrive(dt)
 end
 
 -- Kit.halo(parent, style, o): style = a rarity (below Legendary: no halo) or a table like Kit.HALO's (Power, Color,
--- Accent, Feather, Twin, Nebula, Rainbow, Dark, NoRays, NoRings, Turn, Bloom). o: Name, Position (UDim2, the middle), Size (1, in the
+-- Accent, Feather, Twin, Nebula, Rainbow, Dark, Wings, Fire, NoRays, NoRings, Turn, Bloom). o: Name, Position (UDim2, the middle), Size (1, in the
 -- parent's height, or width with By = "X"), By, ZIndex, Light (0 .. 1: paler colours and a stronger light, for a fill of
 -- the halo's own hue, where a gold halo on a gold tile vanished), Ring (0.74: the ring's size in the halo, larger round a
 -- big pet). Returns h: h.Set(style) swaps it (returns whether it
@@ -1702,6 +1709,14 @@ function Kit.halo(parent, style, o)
 		im.Parent = box
 		return im
 	end
+	local function piece(name, z, size, color, alpha) -- one of the tier scenes' pictures (TierArt)
+		local a = TierArt[name]
+		local im = img(name, a[1], z, size, color, alpha)
+		if im then
+			im.ImageRectOffset, im.ImageRectSize = Vector2.new(a[2] + 1, a[3] + 1), Vector2.new(a[4] - 2, a[5] - 2)
+		end
+		return im
+	end
 	function h.Build()
 		box:ClearAllChildren()
 		table.clear(L)
@@ -1724,7 +1739,12 @@ function Kit.halo(parent, style, o)
 		end
 		if s.Dark then -- T5: a dark core in a teal rim
 			img("Core", "glow", 2, 0.6, C.Black, 0.8)
-			L.rune = img("Rune", "vfx_rune_ring", 3, 0.84, col, 0.42)
+			if s.Fire then
+				L.creep = { piece("creep", 3, 1.2, C.White, 0), piece("creep", 3, 1.2, C.White, 0) }
+				L.veins = piece("veins", 3, 1.2, C.White, 0)
+			else
+				L.rune = img("Rune", "vfx_rune_ring", 3, 0.84, col, 0.42)
+			end
 		else
 			img("Core", "glow", 2, 0.46, acc, math.min(0.6, 0.3 + 0.03 * p))
 			if not s.NoRays then
@@ -1733,18 +1753,25 @@ function Kit.halo(parent, style, o)
 					L.twin = img("Twin", "ui_rays", 3, 0.78, acc, math.min(0.6, 0.2 + 0.025 * p + 0.25 * light))
 				end
 			end
+			if s.Wings then
+				L.wings = { piece("lightwing", 3, 0.5, C.White, 0.9), piece("lightwing", 3, 0.5, C.White, 0.9) }
+				if L.wings[2] then -- the left one is its mirror image
+					local w = L.wings[2]
+					w.ImageRectOffset, w.ImageRectSize = w.ImageRectOffset + Vector2.new(w.ImageRectSize.X, 0), w.ImageRectSize * Vector2.new(-1, 1)
+				end
+			end
 		end
 		L.ringA = math.min(0.92, 0.5 + 0.04 * p + 0.25 * light)
 		if not s.NoRings then
 			L.ring = img("Ring", "vfx_ring", 4, ringK, col:Lerp(C.White, 0.35), L.ringA)
 		end
-		L.ripA, L.ripP, L.ripples, L.feathers = math.min(0.85, 0.5 + 0.04 * p), 2.8 - 0.1 * p, {}, {}
-		for i = 1, (if s.NoRings then 0 elseif s.Dark then 3 else 1 + (p + 1) // 4) do
+		L.ripA, L.ripP, L.ripples, L.feathers = math.min(0.85, 0.5 + 0.04 * p), if s.Fire then 2.5 else 2.8 - 0.1 * p, {}, {}
+		for i = 1, (if s.NoRings or s.Wings then 0 elseif s.Fire then 1 elseif s.Dark then 3 else 1 + (p + 1) // 4) do
 			table.insert(L.ripples, img("Ripple" .. i, "vfx_ring_hd", 4, 0.5, acc, 0))
 		end
 		if not s.Dark then
-			L.fA, L.fP = math.min(0.9, 0.6 + 0.04 * p), 4.4 - 0.18 * p -- a feather's peak opacity; seconds to drift out
-			for i = 1, 2 + math.ceil(p / 2) do
+			L.fA, L.fP = math.min(0.9, 0.6 + 0.04 * p), if s.Wings then 5 else 4.4 - 0.18 * p -- a feather's peak opacity; seconds to drift out
+			for i = 1, if s.Wings then 2 else 2 + math.ceil(p / 2) do
 				local f = img("Feather" .. i, "vfx_feather", 5, 0.15, fea, 0)
 				if f and i % 2 == 0 then -- every other feather is the mirror image (it points up and to the left)
 					f.ImageRectOffset, f.ImageRectSize = Vector2.new(256, 0), Vector2.new(-256, 256)
@@ -1782,6 +1809,22 @@ function Kit.halo(parent, style, o)
 		if L.nebula then
 			L.nebula.Rotation = (t * 4) % 360
 		end
+		if L.veins then -- every crack flares as the ripple sets out
+			L.veins.ImageTransparency = 1 - 0.85 * math.exp(-(t % L.ripP) * 2.2)
+		end
+		for i, c in L.creep or {} do -- 8 pictures of the fire's way outward: the two take turns, so it glides from one to the next
+			local k = t / 9 % 1 * 8
+			local n = if i == 1 then 2 * ((k + 1) // 2) else 2 * (k // 2) + 1
+			c.ImageTransparency = 0.1 + 0.9 * math.abs(k - n)
+			c.ImageRectOffset = Vector2.new(n % 4 * 256 + 1, n % 8 // 4 * 256 + 1)
+		end
+		for i, w in L.wings or {} do -- they turn about their roots, beside the middle
+			local side, k = if i == 1 then 1 else -1, (1 + math.sin(t * 0.8)) / 2
+			local a = math.rad(24 - 30 * k) * side
+			local x, y = 0.2 * side, -0.15
+			w.Rotation = math.deg(a)
+			w.Position = UDim2.fromScale(0.5 + 0.05 * side + x * math.cos(a) - y * math.sin(a), 0.52 + x * math.sin(a) + y * math.cos(a))
+		end
 		if L.bloom then
 			L.bloom.ImageTransparency = 1 - L.bloomA * (0.85 + 0.15 * b)
 		end
@@ -1805,6 +1848,10 @@ function Kit.halo(parent, style, o)
 			local r = 0.14 + 0.32 * u
 			f.Position = UDim2.fromScale(0.5 + r * math.cos(a), 0.5 + r * math.sin(a))
 			f.Rotation = math.deg(a) + (if i % 2 == 0 then 136 else 44) + u * 50 -- tip outward, turning as it goes
+			if L.wings then -- Ascended's go up
+				f.Position = UDim2.fromScale(0.5 + 0.3 * math.cos(a - u * 0.55) + 0.03 * math.sin(u * 9), 0.86 - 0.72 * u)
+				f.Rotation = 20 * math.sin(u * 7 + i)
+			end
 			f.ImageTransparency = 1 - L.fA * math.sin(math.pi * u) ^ 1.3
 			local q = 0.13 + 0.06 * u
 			f.Size = UDim2.fromScale(q, q)

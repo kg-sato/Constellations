@@ -1,0 +1,95 @@
+{
+ "world": "Ascended",
+ "pieces": [
+  {
+   "name": "Plume",
+   "kind": "part",
+   "tris": 516,
+   "size": [
+    28.0,
+    104.0,
+    8.0
+   ],
+   "pivot": [
+    0.0,
+    -52.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Covert",
+   "kind": "part",
+   "tris": 2192,
+   "size": [
+    84.0,
+    42.0,
+    16.0
+   ],
+   "pivot": [
+    -34.0,
+    5.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Step",
+   "kind": "part",
+   "tris": 1216,
+   "size": [
+    10.4,
+    4.8,
+    5.6
+   ],
+   "pivot": [
+    -0.0,
+    2.4,
+    -0.0
+   ]
+  },
+  {
+   "name": "StepGlow",
+   "kind": "glow",
+   "tris": 12,
+   "size": [
+    10.4,
+    0.4,
+    5.6
+   ],
+   "pivot": [
+    -0.0,
+    1.4,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace",
+   "kind": "part",
+   "tris": 5326,
+   "size": [
+    84.0,
+    4.0,
+    84.0
+   ],
+   "pivot": [
+    0.0,
+    2.0,
+    0.0
+   ]
+  },
+  {
+   "name": "TerraceCloud",
+   "kind": "part",
+   "tris": 5182,
+   "size": [
+    117.0,
+    48.0,
+    117.0
+   ],
+   "pivot": [
+    1.5,
+    27.0,
+    -1.5
+   ]
+  }
+ ]
+}

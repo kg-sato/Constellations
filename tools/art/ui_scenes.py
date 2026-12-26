@@ -123,8 +123,8 @@ def write_art(art, others):
     path.write_text(head + "local SceneArt: { [string]: { any } } = {\n" + "".join(f"\t{n} = {v},\n" for n, v in sorted(rows.items())) + "}\n\nreturn SceneArt\n", encoding="utf-8", newline="\n")
 
 
-# ---------------------------------------------------------------------------------------------------- the twelve sections
-ZONES = ("Breeze", "Rainbow", "Thunder", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon")
+# ---------------------------------------------------------------------------------------------------- the sections
+ZONES = ("Breeze", "Rainbow", "Thunder", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon", "Chrono", "Tree", "Lagoon", "First")
 SHOTS = ROOT / "qa/scenes/zones"
 WIDE, HIGH, LOOK = 1024, 440, (62, 24)  # the painting, and the lens of tools/art/zone_scenes.py
 SHEET_H = 832  # the painting on top, under it what moves in front of it
@@ -312,7 +312,7 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["gifts"]:
         gifts()
     elif sys.argv[1:2] == ["zones"]:
-        zones([int(a) for a in sys.argv[2:]] or range(1, 13))
+        zones([int(a) for a in sys.argv[2:]] or range(1, len(ZONES) + 1))
     else:
         paintings()
         objects()

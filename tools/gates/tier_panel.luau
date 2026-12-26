@@ -1,5 +1,5 @@
 -- tools/tier_shots.py runs this in the playing client: a test panel for the pet-tier worlds (TierScene), built the way
--- PetsScreen builds a tile and a stat card. MODE: sheet (the 13 tiers side by side), still (the sheet under Reduced Motion),
+-- PetsScreen builds a tile and a stat card. MODE: sheet (every tier side by side), still (the sheet under Reduced Motion),
 -- load (40 small tiles, for the cost),
 -- cards:Rarity,Rarity (stat cards at their real size), off
 local MODE = "%MODE%"
@@ -19,9 +19,9 @@ end
 if MODE == "off" then
 	return "PANEL off"
 end
--- a pet for each tier; no species is Eternal, Cosmic or Supreme yet, so three others stand in
+-- a pet for each tier
 local PETS = { Common = "SkyChick", Uncommon = "WindBunny", Rare = "CloudPuppy", Epic = "GalaxyShark", Legendary = "CosmicLion", Mythic = "StormDragon",
-	Sacred = "PolarisBear", Divine = "ZeusEagle", Celestial = "AriesRam", Eternal = "SpiralNautilus", Cosmic = "NebulaDragon", Supreme = "SpectrumGlider", Secret = "VoidKitsune" }
+	Sacred = "PolarisBear", Divine = "ZeusEagle", Celestial = "AriesRam", Eternal = "VoidKitsune", Cosmic = "MarbleCerberus", Supreme = "CrownQuetzal", Secret = "AuroraStag", Ascended = "RelicPlesio", Primordial = "SunScarab" }
 UITheme.Motion = UITheme.Motion or {}
 UITheme.Motion.reduced = MODE == "still" -- this code's own copy, not the game's
 local gui = Instance.new("ScreenGui")
@@ -88,7 +88,7 @@ if MODE == "sheet" or MODE == "still" then
 elseif MODE == "load" then
 	local px = math.min(V.X / 10.4, V.Y / 4.4)
 	for i = 0, 39 do
-		tile(order[i % 13 + 1], V.X / 2 + (i % 10 - 4.5) * px * 1.03, V.Y / 2 + (i // 10 - 1.5) * px * 1.05, px, false)
+		tile(order[i % #order + 1], V.X / 2 + (i % 10 - 4.5) * px * 1.03, V.Y / 2 + (i // 10 - 1.5) * px * 1.05, px, false)
 	end
 else
 	local list = string.split(string.split(MODE, ":")[2], ",")

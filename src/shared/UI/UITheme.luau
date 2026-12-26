@@ -167,7 +167,8 @@ end
 function UITheme.fmt(n)
 	n = tonumber(n) or 0
 	local a = math.abs(n)
-	local units = { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+	-- Day 18: Qi to Dc (the section 16 index reward alone is 3e18 Stardust)
+	local units = { { 1e33, "Dc" }, { 1e30, "No" }, { 1e27, "Oc" }, { 1e24, "Sp" }, { 1e21, "Sx" }, { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
 	for _, u in units do
 		if a >= u[1] then
 			local v = n / u[1]
@@ -997,7 +998,8 @@ function UITheme.readable(c)
 end
 
 -- 950 / 1.2K / 3.4M / 5B (one decimal, trailing .0 dropped)
-local SHORT = { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+-- Qi to Dc: the last sections pay past Qa
+local SHORT = { { 1e33, "Dc" }, { 1e30, "No" }, { 1e27, "Oc" }, { 1e24, "Sp" }, { 1e21, "Sx" }, { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
 function UITheme.fmtShort(n, steady) -- steady: "89.0K" keeps its ".0", so a number does not twitch while it counts
 	n = tonumber(n) or 0
 	if n ~= n or n == math.huge or n == -math.huge then

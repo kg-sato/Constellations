@@ -381,7 +381,7 @@ def blender_side(work, what, nums):
             slab([(-1.7, 0), (1.7, 0), (0, 1.05)], 1.75, (0, 0, 1.42), gold, 8, bev=.07)
             star((0, -.92, 1.78), .34, .2, white, 9)
             view = (6.5, .9, .05)
-        else:  # 12: the star seal over the pearl
+        elif n == 12:  # the star seal over the pearl
             ball((0, .1, 0), 1.5, mat((60, 206, 206), .12, .1), 1)
             torus((0, 0, 0), 2.1, .3, gold, 2, (90, 0, 0), 1.1)
             torus((0, -.1, 0), 1.66, .09, mat((255, 240, 200), .2), 3, (90, 0, 0))
@@ -395,6 +395,66 @@ def blender_side(work, what, nums):
             for x, z in nodes:
                 star((x, -1.5, z), .25, .14, mat((255, 226, 130), .7), 6, inner=.45)
             view = (6.0, .3, 0)
+        elif n == 13:  # an hourglass before a brass wheel
+            brass, glass, sand, jade = mat((214, 122, 50), .05), mat((160, 244, 236), .25, .08), mat((255, 190, 50), .3), mat((40, 220, 196), .5)
+            slab([(r * math.cos((i + k) * math.pi / 12), r * math.sin((i + k) * math.pi / 12)) for i in range(24) for k, r in (((.1, 2.45), (.9, 2.45)) if i % 2 else ((.1, 2.02), (.9, 2.02)))], .5, (0, 1.2, 0), brass, 1)
+            for s in (-1, 1):
+                ball((0, 0, s * .98), 1.05, glass, 2)
+                o = ball((0, 0, s * .98), 1.09, sand, 3)
+                bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+                bpy.ops.object.mode_set(mode="EDIT")
+                bpy.ops.mesh.select_all(action="SELECT")
+                bpy.ops.mesh.bisect(plane_co=(0, 0, 1.08 if s > 0 else -1.2), plane_no=(0, 0, 1), clear_outer=True, use_fill=True)
+                bpy.ops.object.mode_set(mode="OBJECT")
+                for z, r in ((2.05, 1.5), (2.36, 1.2)):
+                    cone((0, 0, s * z), r, r, .36, gold, 4 if r > 1.3 else 5, .1)
+                for x in (-1.24, 1.24):
+                    cone((x, -.2, s * .98), .17, .17, 1.9, gold, 6, .03)
+                ball((0, -1.42, s * 2.05), .27, jade, 7, (1, .6, 1))
+            cone((0, 0, 0), .34, .34, .5, sand, 3, .05)
+            cone((0, 0, -1.05), .62, .1, .62, sand, 3, .04)
+            for x in (-1.24, 1.24):
+                ball((x, -.2, 0), .29, gold, 5)
+            view = (6.4, .9, 0)
+        elif n == 14:  # the world tree with its lights before the moon
+            bark, leaf, light, lamp_ = mat((150, 88, 50), rough=.45), mat((44, 168, 76)), mat((104, 214, 84)), mat((255, 206, 60), .7)
+            ball((.55, 1.6, .75), 1.95, mat((214, 246, 214), .35), 1)
+            cone((0, 0, -1.15), .62, .4, 2.3, bark, 2, .06)
+            for x, a in ((-.62, 38), (.62, -38), (-.2, 14), (.3, -16)):
+                cone((x * 1.15, -.18, -2.02), .34, .12, 1.0, bark, 2, .05, (0, a, 0))
+            for x, a in ((-.62, -48), (.62, 48)):
+                cone((x, -.1, -.1), .26, .18, 1.5, bark, 2, .05, (0, a, 0))
+            for x, y, z, r, m, p in ((0, 0, 1.35, 1.12, leaf, 3), (-1.25, .05, .72, .88, leaf, 4), (1.25, .05, .72, .88, leaf, 5), (-.62, -.5, 1.6, .7, light, 6), (.66, -.52, 1.42, .74, light, 7), (0, -.75, .62, .72, light, 8), (-1.62, -.25, .34, .52, light, 9), (1.62, -.25, .34, .52, light, 10)):
+                ball((x, y, z), r, m, p, (1, .9, .88))
+            for x, y, z in ((-1.1, -1.0, 1.0), (1.05, -1.05, .82), (-.1, -1.35, 1.35), (.72, -1.2, 1.85), (-1.7, -.9, -.12), (1.72, -.9, -.1), (-.45, -1.4, .28), (.5, -1.45, .2)):
+                ball((x, y, z), .21, lamp_, 11)
+            view = (6.2, .5, -.05)
+        elif n == 15:  # a clam with its pearl
+            pink, pale, foam = mat((255, 104, 136)), mat((255, 178, 178)), mat((236, 254, 255))
+            for i, a in enumerate(range(-72, 73, 18)):
+                s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+                long = 1.42 - .2 * abs(s)
+                cone((.98 * long * s, .5 - .1 * (i % 2), -.75 + .98 * long * c), .1, .52, 1.96 * long, pale if i % 2 else pink, 1 + i % 2, .1, (0, a, 0))
+                ball((1.96 * long * s, .42, -.75 + 1.96 * long * c), .5, gold, 3, (1, .8, .62), (0, a, 0))
+            ball((0, -.1, -1.05), 1, pink, 4, (2.15, 1.5, .62))
+            for i, x in enumerate((-1.6, -.8, 0, .8, 1.6)):
+                ball((x, -1.05 + .22 * abs(x), -1.08), 1, pale if i % 2 else pink, 5 + i % 2, (.46, .62, .56 - .08 * abs(x)))
+            torus((0, -.12, -.72), 1.62, .16, gold, 7, (0, 0, 0))
+            ball((0, -.75, -.22), .82, mat((255, 246, 250), .3, .06), 8)
+            cloud((-1.45, -1.1, -1.85), .5, foam, 9)
+            cloud((1.45, -1.1, -1.85), .5, foam, 10)
+            view = (6.4, 1.3, 0)
+        else:  # 16: the newborn sun with its sixteen rays
+            hues = [mat(c, .4) for c in ((255, 150, 70), (255, 120, 170), (255, 190, 60), (176, 130, 255))]
+            for i in range(16):
+                a, big = i * 22.5, i % 2 == 0
+                r = 1.98 if big else 1.72
+                crystal((r * math.sin(math.radians(a)), .1, r * math.cos(math.radians(a)) + .1), 1.25 if big else .8, hues[i % 4], 1 + i % 4, (0, a, 0), .3 if big else .24)
+            ball((0, 0, .1), 1.34, mat((255, 204, 50), .4), 6)
+            ball((-.42, -.86, .56), .5, mat((255, 240, 150), .6), 6, (1, .5, 1))
+            cloud((-1.35, -1.0, -1.45), .74, mat((255, 226, 236)), 7)
+            cloud((1.4, -1.0, -1.5), .7, mat((236, 220, 255)), 8)
+            view = (6.6, .4, -.05)
         half, high, midz = view
         d = 17
         lens = 36 * d / half

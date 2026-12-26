@@ -56,8 +56,8 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 end
 
 local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000) }
-local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass" } -- a film each (Cine/Scenes); their models carry the name as Pack
-local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12 }
+local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass", "Tomb", "Grove", "Lagoon", "Dawn" } -- a film each (Cine/Scenes); their models carry the name as Pack
+local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12, Tomb = 13, Grove = 14, Lagoon = 15, Dawn = 16 }
 for _, n in WING_SETS do
 	SLOTS[n] = SLOTS.Forge -- never more than one of them stands
 end
@@ -83,6 +83,10 @@ local SKIES = {
 	{ "105236091738192", "79540351398457", "93210507481931", "137750507610213", "119343909019257", "120712970254461" },
 	{ "139458337823571", "112400740874631", "138097232916803", "79744772439617", "79574932369136", "84046744393215" },
 	{ "106371105781476", "111366352914967", "125863215081117", "79400512279377", "121793854184569", "117256632217115" },
+	{ "114132612666699", "114734785722085", "82041364659512", "137164213855313", "111958612919502", "130166485083095" },
+	{ "111204155310836", "103127843898011", "132048960555045", "100829691904906", "137251354368758", "114088401604451" },
+	{ "135424141163895", "134778468410291", "88459012350545", "97581562030845", "135107462044848", "91027549840416" },
+	{ "120439198623932", "93232976416876", "116148785296599", "134586212348053", "133439132261740", "131135485142949" },
 }
 
 ------------------------------------------------------------------------------------------------------------ small helpers
@@ -803,7 +807,7 @@ Rig.__index = Rig
 function Sets.Wings(tier, parent)
 	local m = PVC.BuildWingModel(tier)
 	local root = m.PrimaryPart or m:FindFirstChild("Root")
-	local r = setmetatable({ Model = m, Root = root, Attach = m:GetAttribute("AttachCFrame") or CFrame.new(0, 0.35, 0.55), Span = m:GetExtentsSize().X, all = {}, list = {}, cfs = {}, s = 1 }, Rig)
+	local r = setmetatable({ Model = m, tier = tier, Root = root, Attach = m:GetAttribute("AttachCFrame") or CFrame.new(0, 0.35, 0.55), Span = m:GetExtentsSize().X, all = {}, list = {}, cfs = {}, s = 1 }, Rig)
 	local index = {}
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -867,6 +871,7 @@ function Rig:Pose(cf, fi, si, fo, so, scale)
 		self.cfs[i] = cf * (if on then on.turn * rel else rel)
 	end
 	workspace:BulkMoveTo(self.list, self.cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	WingMotion.Pose(self.Model, self.tier, now, "run")
 end
 
 function Rig:Show(on)

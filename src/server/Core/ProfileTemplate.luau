@@ -15,7 +15,7 @@ return {
 	-- wings (deterministic tiers 1..6): WingTier = highest owned, EquippedWingTier = flown with (<= WingTier)
 	WingTier = 1,
 	EquippedWingTier = 1,
-	-- Wing Workshop: levels 0..12 bought with Wing Power; each is capped at the equipped wing tier where it is read
+	-- Wing Workshop: levels 0..16 bought with Wing Power; each is capped at the equipped wing tier where it is read
 	Workshop = { WingSize = 0, TopSpeed = 0, Glide = 0 },
 	WorkshopFxOff = {}, -- [effectId] = true: a WorkshopConfig.Effects effect the player switched off
 

@@ -168,7 +168,7 @@ def page():
     sets = []
     for f in sorted(OUT.glob("*.json"), key=lambda f: ("bot" in f.stem or "live" in f.stem, f.stem)):
         rec = json.loads(f.read_text(encoding="utf-8"))
-        for kind, runs in rec["runs"].items():
+        for kind, runs in rec.get("runs", {}).items():  # running.json, the recording under way, has none
             runs = [compact(r, rec["minutes"]) for r in runs]
             s = summary(runs)
             # the one shown step by step: the player in the middle, by how far he came and when

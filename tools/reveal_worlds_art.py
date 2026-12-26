@@ -1,4 +1,4 @@
-"""Paint the skies and the pictures of the seven rarest reveal worlds (src/client/Pets/RevealWorlds).
+"""Paint the skies and the pictures of the nine rarest reveal worlds (src/client/Pets/RevealWorlds).
 
   python tools/reveal_worlds_art.py [Name ...] [--size 1024]          names = SKIES and PICTURES below (default: all)
 
@@ -224,7 +224,43 @@ def void(d, elev, az):
     return sparkles(col, d, rand_pts(124, 60, el=(5, 85), r=(0.3, 1.0)), (190, 255, 246))
 
 
-SKIES = {"Dawn": dawn, "Trails": trails, "Night": night, "Hours": hours, "Deep": deep, "Prism": prism, "Void": void}
+def zenith(d, elev, az):
+    """Ascended: higher than any weather. A deep blue noon with stars in it, darkest where the pale pet stands; far below, the clouds"""
+    col = ramp(elev, [(-90, (18, 36, 110)), (-14, (54, 98, 190)), (-5, (122, 178, 236)), (-2, (150, 206, 246)), (1, (84, 146, 226)), (6, (40, 88, 194)), (16, (22, 54, 160)), (34, (14, 32, 122)),
+                      (60, (9, 18, 86)), (90, (6, 10, 60))])
+    veil = tones(smooth(.46, .78, wash(d * (1, 2.8, 1), 181, 1.6, .9)), 6, .4) * smooth(10, 28, elev)     # ice so high that it is only a sheen
+    col = screen(col, ramp(veil, [(0, (0, 0, 0)), (.5, (12, 48, 112)), (1, (66, 122, 196))]), .55)
+    s = stars(d, 182, .010, 420) + round_stars(d, 183, .3) + round_stars(d, 184, .2, 110, (.03, .09))
+    col = over(col, (240, 246, 255), np.clip(s, 0, 1) * smooth(9, 34, elev))
+    col = sparkles(col, d, rand_pts(185, 70, el=(20, 86), r=(0.35, 1.3)), (226, 240, 255))
+    return photo(col, d, "Morning", tone=[(0, (24, 44, 122)), (110, (58, 98, 186)), (170, (112, 160, 226)), (215, (186, 214, 248)), (255, (248, 251, 255))])
+
+
+EMBER = [(0, (4, 2, 5)), (60, (26, 7, 10)), (110, (92, 20, 12)), (160, (196, 56, 14)), (205, (255, 132, 36)), (255, (255, 216, 124))]
+
+
+def unlit(d, elev, az):
+    """Primordial before the fire: nothing has been lit yet. Black clouds over black ground, told apart only by a breath of blue"""
+    col = ramp(elev, [(-90, (3, 3, 6)), (-3, (9, 9, 15)), (0, (24, 26, 40)), (5, (14, 15, 26)), (30, (6, 6, 12)), (90, (3, 3, 7))])
+    return photo(col, d, "Storm", el1=90, tone=[(0, (3, 3, 6)), (100, (10, 10, 17)), (180, (22, 24, 37)), (255, (44, 48, 68))])
+
+
+def first_fire(d, elev, az):
+    """Primordial, once it burns: the same clouds with the first light under them, and the first sparks that stayed up as stars"""
+    g = dirv(0, -4)
+    a = ang(d, g)
+    near = np.exp(-(a / 62) ** 2)
+    col = ramp(elev, [(-90, (10, 3, 5)), (-6, (74, 14, 8)), (-1, (232, 84, 22)), (1, (255, 128, 36)), (5, (196, 48, 18)), (14, (96, 18, 18)), (32, (36, 8, 18)), (90, (12, 4, 14))])
+    lit = photo(col, d, "Storm", el1=90, tone=EMBER)
+    dark = photo(col * .35, d, "Storm", el1=90, tone=[(0, (3, 2, 5)), (110, (18, 8, 13)), (190, (66, 20, 17)), (255, (150, 48, 22))])
+    k = np.clip(near * smooth(46, 6, elev) + .22 * smooth(24, 2, elev), 0, 1)[..., None]                    # the light falls off to the sides and upward
+    col = dark + (lit - dark) * k
+    s = round_stars(d, 193, .34) + round_stars(d, 194, .22, 110, (.03, .1))
+    col = over(col, (255, 206, 120), np.clip(s, 0, 1) * smooth(14, 40, elev))
+    return sparkles(col, d, rand_pts(195, 80, el=(20, 86), r=(0.4, 1.5)), (255, 190, 96))
+
+
+SKIES = {"Dawn": dawn, "Trails": trails, "Night": night, "Hours": hours, "Deep": deep, "Prism": prism, "Void": void, "Zenith": zenith, "Unlit": unlit, "FirstFire": first_fire}
 
 
 # ------------------------------------------------------------------------------------------------------------- pictures
@@ -686,9 +722,65 @@ def edge_secret():
     return strip(paint)
 
 
+def edge_ascended():
+    rng = np.random.default_rng(181)
+    tones4 = ((255, 255, 255), (222, 234, 254), (166, 192, 240), (98, 130, 208))
+
+    def paint(poly):
+        def block(x0, y0, x1, y1, c, cut=2.2):
+            poly([(x0 + cut, y0), (x1 - cut, y0), (x1, y0 + cut), (x1, y1), (x0, y1), (x0, y0 + cut)], c)
+        poly([(-2, EH - BASE + 1), (EW + 2, EH - BASE + 1), (EW + 2, EH + 1), (-2, EH + 1)], tones4[2])
+        for i in range(4):                                                                      # a stair goes up behind the clouds, step by step, four times round
+            for s in range(6):
+                x, y = i * 64 + s * 8.6 + 4, EH - BASE - 3 - s * 5.2
+                block(x - 1, y - 4, x + 13, y + 3, (52, 84, 176), .8)
+                block(x, y - 3, x + 12, y + 2, (150, 182, 238), .6)
+                block(x, y - 3, x + 12, y - .4, (255, 255, 255), .6)
+                block(x + 1.5, y + 2, x + 10.5, y + 3, (120, 220, 255), .2)
+        for lane, (n, r, y, k) in enumerate(((19, 8.6, EH - 14, 1), (15, 12, EH - 5, 0))):       # block clouds at its foot, lit from above
+            for i in range(n):
+                x, w = (i + rng.uniform(.3, .7)) * EW / n, r * rng.uniform(.8, 1.25)
+                top = y - w * rng.uniform(.4, 1)
+                block(x - w - 1, top - 1, x + w + 1, EH + 2, tones4[3], 3)
+                block(x - w, top, x + w, EH + 2, tones4[1 + k], 2.6)
+                block(x - w * .82, top, x + w * .5, top + w * .62, tones4[k], 2)
+                block(x + w * .6, top + w * .45, x + w, top + w * 1.2, tones4[2 + k], 1)
+    return strip(paint)
+
+
+def edge_primordial():
+    rng = np.random.default_rng(191)
+
+    def paint(poly):
+        poly([(-2, EH - BASE + 2), (EW + 2, EH - BASE + 2), (EW + 2, EH + 1), (-2, EH + 1)], (20, 12, 14))
+        cols, x = [], 0
+        while x < EW - 5:
+            w = min(rng.uniform(9, 15), EW - x)
+            cols.append((x, w))
+            x += w
+        high = [10 + 24 * abs(math.sin(i * 1.13 + .5)) * rng.uniform(.75, 1.1) for i in range(len(cols))]
+        for (x, w), h in zip(cols, high):                                                       # six-sided columns of black stone: three faces and a cut top each
+            y = EH - BASE - h
+            poly([(x, y + 2), (x + w * .28, y), (x + w * .74, y), (x + w, y + 2), (x + w, EH + 1), (x, EH + 1)], (7, 5, 8))
+            poly([(x + .7, y + 3.4), (x + w * .28, y + 4.6), (x + w * .28, EH + 1), (x + .7, EH + 1)], (66, 42, 42))
+            poly([(x + w * .28, y + 4.6), (x + w * .72, y + 4.6), (x + w * .72, EH + 1), (x + w * .28, EH + 1)], (40, 27, 31))
+            poly([(x + w * .72, y + 4.6), (x + w - .7, y + 3.4), (x + w - .7, EH + 1), (x + w * .72, EH + 1)], (21, 14, 18))
+            poly([(x + .7, y + 3), (x + w * .3, y + 1), (x + w * .72, y + 1), (x + w - .7, y + 3), (x + w * .72, y + 4.6), (x + w * .28, y + 4.6)], (104, 66, 58))
+        for (x, w), h in zip(cols, high):                                                       # the fire stands in the seams between them, brightest at the foot
+            y = EH - BASE - h * .62
+            for wide, up, c in ((2.6, 0, (190, 40, 12)), (1.7, .16, (255, 122, 28)), (.8, .4, (255, 226, 140))):
+                top = y + (EH - y) * up
+                poly([(x - wide * .3, top), (x + wide * .3, top + 3), (x + wide / 2, EH + 1), (x - wide / 2, EH + 1)], c)
+        for i in range(26):
+            cx, cy, q = rng.uniform(0, EW), rng.uniform(1, 26), rng.choice([.6, .8, 1.3])
+            poly([(cx - q, cy), (cx, cy - q), (cx + q, cy), (cx, cy + q)], [(255, 150, 48), (255, 214, 120), (226, 70, 20)][i % 3])
+    return strip(paint)
+
+
 PICTURES = {"RoseGlass": lambda: rose_glass(1024), "Galaxy": lambda: galaxy(1024), "Aurora": lambda: aurora(1024, 512).transpose(Image.ROTATE_90), "Cracks": lambda: cracks(1024),
             "StormPaneL": lambda: storm_pane("L", 1024), "StormPaneR": lambda: storm_pane("R", 1024), "Solar_Dn": lambda: fire_floor(1024), "SunSign": lambda: sun_sign(1024), "EdgeSacred": edge_sacred, "EdgeDivine": edge_divine, "EdgeCelestial": edge_celestial, "EdgeEternal": edge_eternal,
-            "EdgeCosmic": edge_cosmic, "EdgeSupreme": edge_supreme, "EdgeSecret": edge_secret}
+            "EdgeCosmic": edge_cosmic, "EdgeSupreme": edge_supreme, "EdgeSecret": edge_secret,
+            "EdgeAscended": edge_ascended, "EdgePrimordial": edge_primordial}
 
 
 def main():

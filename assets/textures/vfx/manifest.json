@@ -477,5 +477,40 @@
   "file": "vfx_cubefeather.png",
   "name": "vfx_cubefeather",
   "use": "Sprite 256: a feather laid of blocks, quill at the lower left. Feathers of the reveal films. tools/art/reveal_sparks.py"
+ },
+ {
+  "file": "aura_lightwing.png",
+  "name": "aura_lightwing",
+  "use": "Pet tiers above Secret (tier_high.py): wing, wing_far."
+ },
+ {
+  "file": "aura_magma.png",
+  "name": "aura_magma",
+  "use": "Pet tiers above Secret (tier_high.py): magma."
+ },
+ {
+  "file": "tier_ascend.png",
+  "name": "tier_ascend",
+  "use": "Pet tiers above Secret (tier_high.py): sky_ascended, lightwing, sky_primordial, lightwing_low."
+ },
+ {
+  "file": "tier_rise.png",
+  "name": "tier_rise",
+  "use": "Pet tiers above Secret (tier_high.py): rise."
+ },
+ {
+  "file": "tier_magma.png",
+  "name": "tier_magma",
+  "use": "Pet tiers above Secret (tier_high.py): basalt."
+ },
+ {
+  "file": "tier_veins.png",
+  "name": "tier_veins",
+  "use": "Pet tiers above Secret (tier_high.py): creep, veins, veins_sky."
+ },
+ {
+  "file": "tier_cinder.png",
+  "name": "tier_cinder",
+  "use": "Pet tiers above Secret (tier_high.py): cinder."
  }
 ]

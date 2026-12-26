@@ -3,7 +3,7 @@ motif_*.py beside it, in assets/models/VoxelWings), insert each into the open pl
 Inner / Outer rig that HubServer.AttachWing joins and Flight/WingMotion drives. The Day 2 templates move once to
 ServerStorage.QA_Keep.Day2Wings.
 
-  python tools/voxel_wings_swap.py [Id ...]        (no ids = all twelve)   add --no-upload to reuse the last logged asset id
+  python tools/voxel_wings_swap.py [Id ...]        (no ids = all sixteen)   add --no-upload to reuse the last logged asset id
 
 Template: a Root part at the origin (= the wing attach point, AttachCFrame = attach_torso on the template) and one
 MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
@@ -11,14 +11,17 @@ Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space j
 Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); what turns (a fan, a ring)
 has Spin (rad/s) and SpinAxis (Vector3, Root space, through Pivot) and sits on the segment in its JointParent;
 Tip on a Top Outer (Vector3, from the part's centre, as a share of its size) is the wing's widest point: the tip trails start there;
+the bones of tools/art/wing_bones.py (it is run first, so they are never older than the model) go from the import's RootPart into their own piece,
+and the piece gets Feathers (string: a row a feather, see plumesOf in Flight/WingMotion); the last line says how far any bone is off its place;
 "Mount" is the one extra that stands still: the plate on the back that carries the four shoulders, welded to the Root;
 thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso, in the thruster
 glow's colour (T4 cyan, T9 green); T2, T3 and T6 to T12 get an "Aura" sparkle emitter on their outer glow (T2 along its blades; T7 rising embers, T8 frost,
 T9 quick green / violet sparks). Segments and
 extras keep their vertex colours (Color white); glows are Neon in glow_color. KeepLook keeps PetVisualController off them."""
 import json, pathlib, subprocess, sys, time
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent / "art")]
 import studio  # noqa: E402
+import wing_bones  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "VoxelWings"
@@ -26,7 +29,8 @@ DIR = ROOT / "assets" / "models" / "VoxelWings"
 # layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/stud_pets_swap.py)
 STUD = "rbxassetid://85038186601744"
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
-       "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings"]
+       "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings",
+       "TideWings", "FirstLightWings"]
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -68,12 +72,32 @@ root.CFrame = CFrame.new()
 root.Parent = out
 out.PrimaryPart = root
 local rep = {}
+-- each piece's still bone, which carries its chains, and its place in the piece as imported; then the import's own joints go
+local chains = {}
+for _, b in m:GetDescendants() do
+	if b:IsA("Bone") and string.find(b.Name, "_0_1$") then
+		local part = m:FindFirstChild(string.sub(b.Name, 1, -5), true)
+		assert(part and part:IsA("MeshPart"), "no piece for " .. b.Name)
+		chains[part] = { b, part.CFrame:ToObjectSpace(b.WorldCFrame) }
+	end
+end
+for _, j in m:GetDescendants() do
+	if j:IsA("JointInstance") or j:IsA("WeldConstraint") then
+		j:Destroy()
+	end
+end
 for _, p in info.parts do
 	local part = m:FindFirstChild(p.name, true)
 	assert(part and part:IsA("MeshPart"), "no MeshPart " .. p.name)
 	local c, pv = p.bbox_center_torso, p.pivot_torso
 	part.CFrame = CFrame.new(c[1], c[2], c[3])
 	part.Anchored = true
+	local chain = chains[part]
+	if chain then
+		chain[1].Parent = part
+		chain[1].CFrame = chain[2]
+		part:SetAttribute("Feathers", if p.feathers ~= "" then p.feathers else nil)
+	end
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
@@ -159,6 +183,10 @@ for _, p in info.parts do
 		HorizonWings = { Color3.fromRGB(255, 160, 250), Color3.fromRGB(150, 90, 255), 6, 0.8, 1.4, 0.3, 1, 0.3, 0 },
 		OlympianWings = { Color3.fromRGB(255, 255, 240), Color3.fromRGB(255, 210, 80), 6, 1.0, 1.6, 0.2, 0.8, 0.3, -0.3 },
 		AstralWings = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 230, 225), 6, 1.0, 1.6, 0.2, 0.6, 0.3, 0 },
+		ChronoWings = { Color3.fromRGB(255, 226, 160), Color3.fromRGB(240, 150, 50), 6, 0.8, 1.4, 0.2, 0.6, 0.25, -1.5 }, -- falling sand
+		CanopyWings = { Color3.fromRGB(205, 240, 100), Color3.fromRGB(255, 214, 110), 6, 1.2, 2.0, 0.2, 0.6, 0.3, 0.4 },
+		TideWings = { Color3.fromRGB(190, 255, 245), Color3.fromRGB(255, 240, 206), 6, 1.0, 1.6, 0.2, 0.6, 0.3, 0.6 },
+		FirstLightWings = { Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 140, 120), 4, 1.0, 1.6, 0.2, 0.8, 0.3, -0.2 },
 	})["__ID__"]
 	-- T2 shimmers along its blades: its only light is the small stone at the wrist
 	local on = if "__ID__" == "PrismFeathers" then string.find(p.name, "^TopOuter%a$") else p.kind == "glow" and string.find(p.name, "Outer%a*Glow$")
@@ -180,6 +208,14 @@ for _, p in info.parts do
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", p.name, part.Size.X, part.Size.Y, part.Size.Z))
 end
+local far, turned, count = 0, 0, 0
+for _, q in info.bones do -- { name, piece, place, X axis }
+	local b = out[q[2]]:FindFirstChild(q[1], true)
+	assert(b and b:IsA("Bone"), "no bone " .. q[1])
+	count += 1
+	far = math.max(far, (b.WorldPosition - Vector3.new(q[3][1], q[3][2], q[3][3])).Magnitude)
+	turned = math.max(turned, math.deg(math.acos(math.clamp(b.WorldCFrame.RightVector:Dot(Vector3.new(q[4][1], q[4][2], q[4][3])), -1, 1))))
+end
 local a = info.attach_torso
 out:SetAttribute("AttachCFrame", CFrame.new(a[1], a[2], a[3]))
 out:SetAttribute("KeepLook", true)
@@ -187,13 +223,13 @@ out:SetAttribute("Rig", "InnerOuter")
 out:SetAttribute("AssetId", "__AID__")
 out.Parent = wings
 m:Destroy()
-return "OK " .. #rep .. " parts: " .. table.concat(rep, " | ")
+return "OK " .. #rep .. " parts: " .. table.concat(rep, " | ") .. string.format("; %d bones, at most %.3f studs and %.1f degrees off", count, far, turned)
 """
 
 
 def last_id(glb):
     log = json.loads((ROOT / "assets" / "uploads.json").read_text(encoding="utf-8"))
-    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and "VoxelWings" in e.get("file", "")]
+    hits = [e for e in log if ROOT / e.get("file", "") == glb]
     return hits[-1]["assetId"] if hits else None
 
 
@@ -203,8 +239,9 @@ def main():
     print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
                      'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
     for tid in ids:
-        glb = DIR / f"{tid}.glb"
-        info = json.loads((DIR / f"{tid}.json").read_text(encoding="utf-8"))
+        subprocess.run([sys.executable, wing_bones.__file__, tid], check=True)
+        glb = wing_bones.OUT / f"{tid}.glb"
+        info = json.loads(glb.with_suffix(".json").read_text(encoding="utf-8"))
         aid = last_id(glb) if "--no-upload" in args else None
         if not aid:
             res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)),
@@ -221,7 +258,8 @@ def main():
                                            "parentPath": "game.ServerStorage.AssetInbox"})
         print("insert", tid, aid, "->", str(out)[-160:])
         time.sleep(1)
-        slim = {"attach_torso": info["attach_torso"], "parts": info["parts"]}
+        slim = {"attach_torso": info["attach_torso"], "parts": [dict(p, feathers=wing_bones.rows(info, p["name"])) for p in info["parts"]],
+                "bones": [(b["name"], b["piece"], b["head"], b["lift_axis"]) for b in info["bones"]]}
         code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__AID__", str(aid))
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])

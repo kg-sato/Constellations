@@ -798,6 +798,76 @@ Weaker than the rest: a sonic boom is all bass, so on a phone most of SonicBoom 
 
 Our own twelve were saved for measuring in the wrong number format at first, which gave them volumes in the thousands (Roblox stops at 10, so they were far too loud). That stood in the place on 2026-12-23 from 23:27 to 2026-12-24 00:43; what was filmed or measured with sound in that time has to be done again. Since then no volume of these keys is over 10.
 
+## The last four pairs of wings (2026-12-25)
+
+Films 13 to 16 (docs/SET_FILMS.md), done the same way as the ten above: measured and mixed with the films' other sounds offline, heard by nobody yet. No two films share a piece of music or a bed, and no other key uses one of them.
+
+**Sandglass.** "Sahara Express (A)" (APM), drums at 151 beats a minute. From 51 s to 64 s it runs on without its bass: that is the sneaking and the run through the doors. All of it comes back with a crash at 63.96 s, when time goes on.
+
+**World Tree.** "Dance Of The Elves" (APM). It keeps 120 beats a minute to within a few hundredths of a second, which is the beat the film is cut on, so the mushroom drums fall on its beats. The cymbal and the full tune at 71.72 s land with him. It is in C and A minor, the drums play in A minor.
+
+**Starsea.** "All Good Things" (APM, Bruton TV Series): "jolly whistle melodies with bouncy ukulele, playful piano". It thins out for two seconds (a lift fills them) and the whole band is back at 88.50 s, at the leap out of the water.
+
+**First Light.** "Rebirth - Orchestra & Choir Only" (APM): twenty-three hushed seconds, a held breath (a lift keeps it from becoming a hole), and the whole choir and orchestra at 23.50 s, as the sun comes free.
+
+| Key | For what, and why these | As heard: longest, loudest 400 ms, the same on a phone, peak (dBFS) | Attack, big moment | Under 80 Hz / to 250 / to 2000 / above, % |
+|---|---|---|---|---|
+| BedTomb | the tomb: wind that whistles over sand, a low draught in the halls under it | 36 s, middle -32 LUFS, -32.7 on a phone, -15.8 | goes round | 14 / 57 / 28 / 0 |
+| CueTomb | music of the Sandglass film: a desert rush on drums; the bass drops out while he sneaks and runs, and all of it is back when time goes on | 92.2 s, -20.4 LUFS, -22.8 on a phone, -7.1 | big moment 63.96 s into the recording, up to 12 s of build-up | 44 / 25 / 24 / 7 |
+| SandPour | sand runs into the hall: a slide down a dune, falling grains over it | 2.4 s, -21.6 LUFS, -21.7 on a phone, -10.4 | 0 ms, loudest at 0.88 s | 0 / 6 / 46 / 48 |
+| CogTurn | the floor turns on its great cog: a ship's wheel ratchet, a large gear, one deep clunk | 2.2 s, -20.6 LUFS, -21.9 on a phone, -8.9 | 0 ms, loudest at 0.42 s | 6 / 35 / 41 / 17 |
+| BedGrove | the forest at night: drops, crickets, frogs at a creek | 56 s, middle -32 LUFS, -29.1 on a phone, -10.2 | goes round | 3 / 9 / 16 / 72 |
+| CueGrove | music of the World Tree film: a light elf dance at exactly 120 beats a minute, the beat the film is cut on | 17.5 s, -15.7 LUFS, -16.3 on a phone, -4.5 | big moment 71.72 s into the recording, up to 12 s of build-up | 1 / 16 / 81 / 2 |
+| MushroomDrum | the mushrooms as drums: our own ceremony drum tuned to A in two octaves and, soft, our own star note on the same A for phones. No jitter: it plays a tune | 0.7 s, -18.6 LUFS, -23.1 on a phone, -2.7 | 0 ms, loudest at 0.02 s | 1 / 65 / 34 / 0 |
+| LightChirp | the small lights answer: our own chick call, higher and softer, with a tiny bell | 0.8 s, -20.2 LUFS, -20.2 on a phone, -12.9 | 0 ms, loudest at 0.07 s | 0 / 0 / 23 / 77 |
+| LeafRush | he brushes through leaves: palm fronds that swish by and a crunchy rustle | 1.9 s, -18.0 LUFS, -18.0 on a phone, -4.3 | 0 ms, loudest at 0.28 s | 0 / 2 / 33 / 65 |
+| BedLagoon | the lagoon: water that laps at a jetty, surf and gulls far away | 52.7 s, middle -33 LUFS, -26.5 on a phone, -6.5 | goes round | 11 / 12 / 63 / 15 |
+| CueLagoon | music of the Starsea film: whistling, ukulele and piano, lazy and funny, then the whole band | 39.6 s, -17.9 LUFS, -19.7 on a phone, -7.0 | big moment 88.50 s into the recording, up to 14 s of build-up | 19 / 27 / 45 / 9 |
+| RodCreak | the rod bends: a bow that is drawn, a rope that creaks | 2.3 s, -21.0 LUFS, -21.5 on a phone, -4.5 | 1 ms, loudest at 0.78 s | 0 / 7 / 53 / 40 |
+| LineRun | the line runs out: a fishing reel | 1.7 s, -19.9 LUFS, -19.9 on a phone, -9.2 | 0 ms, loudest at 0.13 s | 0 / 0 / 4 / 96 |
+| BubbleRise | bubbles that rise, small ones and a big gurgle | 1.9 s, -18.8 LUFS, -20.4 on a phone, -6.7 | 0 ms, loudest at 0.61 s | 0 / 21 / 78 / 0 |
+| FishCall | the old fish speaks: a contrabass clarinet that plays a whale, a low flutter under it | 2.8 s, -19.4 LUFS, -19.9 on a phone, -8.9 | 0 ms, loudest at 0.76 s | 1 / 4 / 94 / 1 |
+| BedDawn | the dark before the first morning: a soft, slow wind | 21.6 s, middle -30 LUFS, -31.9 on a phone, -14.5 | goes round | 11 / 66 / 22 / 0 |
+| CueDawn | music of the First Light film: hushed voices and strings, a held breath, then the whole choir and orchestra | 57.3 s, -19.1 LUFS, -19.5 on a phone, -8.2 | big moment 23.50 s into the recording, up to 13 s of build-up | 0 / 16 / 77 / 8 |
+| RopePull | he pulls the rope of the sun: a rope that stretches, a creak on it | 1.9 s, -20.5 LUFS, -22.6 on a phone, -7.6 | 1 ms, loudest at 0.23 s | 0 / 32 / 48 / 20 |
+
+Every part of every key:
+
+| Key | Part | Asset id | Creator | Name | Asset length | How it plays |
+|---|---|---|---|---|---|---|
+| BedTomb | 1 | 9118747524 | ProSoundEffects | Rumble Ambience Interior Wind Turbo Shaft 2 (SFX) | 36.0 s | volume 1.3, fades in over 0.25 s |
+| BedTomb | 2 | 9114057104 | ProSoundEffects | Desert Wind Whistley Light Gusts 1 (SFX) | 37.4 s | volume 10, from 3.73 s, goes back at 30.21 s, fades in over 0.25 s |
+| CueTomb | 1 | 1840486625 | APMOfficial | Sahara Express (A) | 156.1 s | volume 1.2, from 63.86 s, to 147.5 s, fades in over 0.05 s |
+| SandPour | 1 | 9118770932 | ProSoundEffects | Sand Slide 4 (SFX) | 13.3 s | volume 1.9, from 0.38 s, 2.4 s long, fades out over 1.7 s |
+| SandPour | 2 | 9118029577 | ProSoundEffects | Raining Sand 2 (SFX) | 5.4 s | volume 3.6, from 1 s, 2.4 s long, fades out over 1.7 s |
+| CogTurn | 1 | 9119077661 | ProSoundEffects | Ships Wheel 2 (SFX) | 4.5 s | volume 0.35, from 0.34 s, 2.2 s long, fades out over 0.8 s |
+| CogTurn | 2 | 9116221175 | ProSoundEffects | Large Gear Ratchet Short Turns Whir 1 (SFX) | 7.3 s | volume 1.3, from 2.78 s, 2.2 s long, fades out over 0.8 s |
+| CogTurn | 3 | 9114577367 | ProSoundEffects | Giant Mechanical Clunks Heavy 3 (SFX) | 11.4 s | volume 3, pitch 1.3, from 4.4 s, 2.2 s long, fades out over 1 s |
+| BedGrove | 1 | 9112810704 | ProSoundEffects | Jungle Night 2 (SFX) | 56.0 s | volume 9, fades in over 0.25 s |
+| BedGrove | 2 | 9113996155 | ProSoundEffects | Creek Night Water Flowing Softly 1 (SFX) | 41.9 s | volume 1.1, from 2 s, goes back at 24 s, fades in over 0.25 s |
+| CueGrove | 1 | 1840218247 | APMOfficial | Dance Of The Elves | 89.1 s | volume 1.7, from 71.62 s, to 83.6 s, fades in over 0.05 s |
+| MushroomDrum | 1 | 126941153454766 | our own (tools/film_synth.py) | the sound of CeremonyDrum | 0.6 s | volume 0.7, pitch 1.25 |
+| MushroomDrum | 2 | 126941153454766 | our own (tools/film_synth.py) | the sound of CeremonyDrum | 0.6 s | volume 0.45, pitch 2.5 |
+| MushroomDrum | 3 | 97308967610273 | our own (tools/film_synth.py) | the sound of StarPing | 2.4 s | volume 0.2, pitch 0.63, 0.7 s long, fades out over 0.6 s |
+| LightChirp | 1 | 139670743092849 | our own (tools/film_synth.py) | the sound of PhoenixChirp | 1.1 s | volume 0.3, pitch 1.33 |
+| LightChirp | 2 | 97308967610273 | our own (tools/film_synth.py) | the sound of StarPing | 2.4 s | volume 0.2, pitch 2.52, 0.8 s long, fades out over 0.6 s |
+| LeafRush | 1 | 9120957949 | ProSoundEffects | Wood Scrape Dried Palm Fronds Swishing By 3 (SFX) | 2.3 s | volume 1.2, from 0.42 s |
+| LeafRush | 2 | 9114576499 | ProSoundEffects | Giant Leaves 7 (SFX) | 2.2 s | volume 1.6, from 1.22 s |
+| BedLagoon | 1 | 9120571364 | ProSoundEffects | Water Lap Deep Glugs 2 (SFX) | 57.8 s | volume 1.7, from 5.05 s, goes back at 48.34 s, fades in over 0.25 s |
+| BedLagoon | 2 | 9113592145 | ProSoundEffects | British Surf Birds 6 (SFX) | 36.0 s | volume 0.5, fades in over 0.25 s |
+| CueLagoon | 1 | 9039987814 | APMOfficial | All Good Things | 128.0 s | volume 1, from 88.4 s, to 119.5 s, lifted from 85 s to 87.5 s up to 4 times, fades in over 0.05 s |
+| RodCreak | 1 | 9125405388 | ProSoundEffects | Bow Stretches Wood Creaking Ripping Tearing  (SFX) | 2.4 s | volume 1, from 0.14 s |
+| RodCreak | 2 | 9118709336 | ProSoundEffects | Rope 3 (SFX) | 2.5 s | volume 1.5, from 0.4 s |
+| LineRun | 1 | 9114451373 | ProSoundEffects | Fishing Reel 14 (SFX) | 3.3 s | volume 0.85, from 0.55 s, 1.7 s long, fades out over 0.7 s |
+| BubbleRise | 1 | 9125409816 | ProSoundEffects | Bubbles Small Underwater Above Water Quality (SFX) | 4.3 s | volume 1.2, from 0.42 s, 1.9 s long, fades out over 1 s |
+| BubbleRise | 2 | 9125408740 | ProSoundEffects | Bubble Magic Many Gurgly Floating By Very We (SFX) | 2.7 s | volume 0.6, from 0.36 s, 1.9 s long, fades out over 1 s |
+| FishCall | 1 | 9125456190 | ProSoundEffects | Contrabass Clarinet Simulated Whale Sounds 1 (SFX) | 2.3 s | volume 0.9, pitch 0.75, from 0.18 s |
+| FishCall | 2 | 9113906939 | ProSoundEffects | Contrabass Clarinet Simulated Whale Sounds 1 (SFX) | 4.9 s | volume 2, pitch 0.9, from 0.6 s, 2.6 s long, fades out over 1.2 s |
+| BedDawn | 1 | 9114574159 | ProSoundEffects | Ghost Wind Slow Build And Decay Swirling 2 (SFX) | 21.6 s | volume 3.4, fades in over 0.25 s |
+| CueDawn | 1 | 1845206779 | APMOfficial | Rebirth - Orchestra & Choir Only | 80.7 s | volume 0.95, from 23.4 s, to 43.2 s, lifted from 20 s to 23.2 s up to 4.5 times, fades in over 0.05 s |
+| RopePull | 1 | 9118720191 | ProSoundEffects | Rope Stretch 1 (SFX) | 2.6 s | volume 0.8, from 0.7 s |
+| RopePull | 2 | 9118709226 | ProSoundEffects | Rope 1 (SFX) | 1.9 s | volume 1.3, from 0.04 s |
+
 ## The small sounds of the new cutscenes (2026-12-24)
 
 Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-seven are our own (tools/film_synth.py: soft edges, nothing shrill, each checked there), eight come from five recordings of Pro Sound Effects. Nobody here can hear: they were chosen by description, measured (tools/film_mix.py) and set beside the finished small sounds: bodies and small things at -20 to -25 LUFS (FeatherFlutter, SwordTouch, GlassStep), the few that are the joke of their picture up to -16.

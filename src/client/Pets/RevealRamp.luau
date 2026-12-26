@@ -26,7 +26,7 @@ local WHITE = Color3.new(1, 1, 1)
 local STAND = V(-3.6, 0, 1.2) -- a hand away from the cloud
 M.STAND = STAND
 local LAMP = V(-0.5, 2.9, 1.6) -- the light the cloud throws, before it
-local NOTE = { 1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8, 2, 9 / 4, 5 / 2, 8 / 3, 3, 10 / 3 } -- the knocks go up a scale
+local NOTE = { 1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8, 2, 9 / 4, 5 / 2, 8 / 3, 3, 10 / 3, 15 / 4, 4 } -- the knocks go up a scale
 
 local colorOf: { [number]: Color3 } = {}
 for _, r in PetsConfig.Rarities do

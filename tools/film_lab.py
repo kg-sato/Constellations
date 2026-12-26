@@ -15,7 +15,7 @@ Take-off and homecoming (Cine/TakeoffFilm, HomecomingFilm): up0 home0 = the whol
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level (_v1 to _v3), ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and the giant's farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 to visit3 its short versions. All with _r or _k.
-known2 .. known12 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
+known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
 greet = what follows every pet reveal (Pets/WakeReveal): the wind takes the other clouds, the saved pet's greeting, the way home; from the reveal's
 last pictures on. With _v<n>, _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _r, _k (a click in the greeting); _all = he saved all three,
 who stand in a row after the reveal (Pets/AllOfThem), _back = he buys the other two back in the greeting: their row comes on the way home.
@@ -58,7 +58,8 @@ QUEUE = ROOT / "qa" / ".studio_queue"
 PACKS = OUT / "packs.json"  # pack -> [md5 of the uploaded file, its asset id]
 CINE = ROOT / "src" / "client" / "Cine"
 LP = C.LP
-FILMS = {2: "Rainbow", 3: "Thunder", 4: "Jets", 5: "Moon", 6: "Stars", 7: "Forge", 8: "Phoenix", 9: "Arcade", 10: "Ravens", 11: "Olympus", 12: "Glass"}
+FILMS = {2: "Rainbow", 3: "Thunder", 4: "Jets", 5: "Moon", 6: "Stars", 7: "Forge", 8: "Phoenix", 9: "Arcade", 10: "Ravens", 11: "Olympus", 12: "Glass",
+         13: "Tomb", 14: "Grove", 15: "Lagoon", 16: "Dawn"}
 HOT = LP + """local cine = p.PlayerScripts
 for _, n in string.split('__BOX__', '/') do cine = cine:WaitForChild(n) end
 local old = cine:FindFirstChild('__NAME__')
@@ -106,8 +107,8 @@ end
 return 'NOT loaded'"""
 
 
-GATES = {2: 450, 3: 975, 4: 1575, 5: 2325, 6: 3150, 7: 4050, 8: 5100, 9: 6250, 10: 7500, 11: 8850, 12: 10300}  # ZonesConfig StartS
-SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 400, 11: 470, 12: 560}  # about what a player has who gets there first
+GATES = {int(z): int(s) for z, s in re.findall(r"\bId = (\d+), Name = .*?StartS = (\d+)", (ROOT / "src/shared/Config/ZonesConfig.luau").read_text(encoding="utf-8")) if z != "1"}
+SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 400, 11: 470, 12: 560, 13: 520, 14: 550, 15: 580, 16: 610}  # about what a player has who gets there first
 
 
 def land_of(name):
@@ -129,7 +130,7 @@ def fall_of(name):
     return f
 
 
-RARITIES = "Common Uncommon Rare Epic Legendary Mythic Sacred Divine Celestial Eternal Cosmic Supreme Secret".split()
+RARITIES = "Common Uncommon Rare Epic Legendary Mythic Sacred Divine Celestial Eternal Cosmic Supreme Secret Ascended Primordial".split()
 SIZES = "Normal Big Large Huge Massive Gigantic Gargantuan Titan Colossal".split()
 SCALES = dict(zip(SIZES, (1, 1.35, 1.75, 2.25, 2.9, 3.6, 4.5, 5.6, 7)))  # PetsConfig.Sizes
 
@@ -278,7 +279,7 @@ def play_land(name, st):
     known = hit or name.startswith("known")  # known = he has been there: no film
     speed = 120 if hit else SPEEDS[z]
     at = 3909 - 400 if hit else GATES[z] - int(1.3 * speed)  # 3909: a storm cloud that hangs in the middle of the way (SpawnPlan.StormClouds)
-    been = z if hit else 12 if known else z - 1
+    been = z if hit else max(GATES) if known else z - 1
     studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {been}) p:SetAttribute('SeenZone', {been}) "
                "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
                f"{at} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")

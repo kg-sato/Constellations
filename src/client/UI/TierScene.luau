@@ -1,5 +1,5 @@
 --!nocheck
--- TierScene: the moving world behind a pet, one for each of the 13 rarities (docs/FILM_PLAN.md, "Moving card background").
+-- TierScene: the moving world behind a pet, one for each of the 15 rarities (docs/FILM_PLAN.md, "Moving card background").
 -- It fills a grid tile, a stat card or a whole window from the same description: a small tile shows the shapes that name
 -- the tier, a card shows every layer. The rarer the tier, the more there is, and from Legendary up the pet's own colours
 -- tint the light. All pictures come from tools/art/tier_props.py, tier_paint.py and tier_pack.py (TierArt).
@@ -31,7 +31,7 @@ local TierArt = require(script.Parent:WaitForChild("TierArt"))
 local TierScene = {}
 local CENTER = Vector2.new(0.5, 0.5)
 
--------------------------------------------------------------------------------------------------------- the 13 worlds
+-------------------------------------------------------------------------------------------------------- the 15 worlds
 -- Plain Lua 5.1 between the two marks: tools/art/tier_preview.py runs this block outside Studio to draw the worlds.
 -- Places and sizes are in units of the frame's short side, from the pet's middle (x right, y down). A layer is
 --   { art, w = width, x, y, r, a = alpha, c = { r, g, b }, tint = share of the pet's colour, of = which of its colours,
@@ -567,6 +567,56 @@ WORLDS.Secret = { sky = "sky_secret", still = 1.4, lit = { 26, 146, 138, 0.68 },
 	},
 	front = {},
 }
+
+-- Ascended and Primordial (2026-12-25) stand on as few pictures as Secret: whole flocks of feathers and embers are one tile
+local function open(late, side, lo, hi) -- a wing of light: it unfolds, holds its breath wide open and folds up slowly
+	return function(t)
+		local q = fr(t / 10 - late)
+		local k = q < 0.24 and ss(0, 0.24, q) or 1 - ss(0.5, 1, q)
+		return nil, nil, side * (lo + (hi - lo) * k), 0.72 + 0.28 * k, 0.9 + 0.1 * k
+	end
+end
+WORLDS.Ascended = { sky = "sky_ascended", still = 3, lit = { 116, 172, 246, 0.55 },
+	back = {
+		{ "lightwing_low", w = 0.56, x = 0.1, y = 0.06, lv = 2, pv = { 0.22, 0.17 }, move = open(0.05, 1, -16, 6) },
+		{ "lightwing_low", w = 0.56, x = -0.1, y = 0.06, lv = 2, flip = true, pv = { -0.22, 0.17 }, move = open(0.05, -1, -16, 6) },
+		{ "lightwing", w = 0.78, x = 0.08, y = 0.05, pv = { 0.31, -0.23 }, move = open(0, 1, 20, -4) },
+		{ "lightwing", w = 0.78, x = -0.08, y = 0.05, flip = true, pv = { -0.31, -0.23 }, move = open(0, -1, 20, -4) },
+		{ tile = "rise", p = 1.1, move = function(t) -- the feathers go up
+			return 0.03 * wave(t, 11), -t / 16
+		end },
+	},
+	front = {},
+}
+
+local function heart(t) -- two beats, then a rest, 0 .. 1
+	local u = fr(t / 5) * 5
+	local a, b = u < 0.12 and u / 0.12 or math.exp((0.12 - u) * 5), u < 0.6 and 0 or u < 0.74 and (u - 0.6) / 0.14 or math.exp((0.74 - u) * 1.7)
+	return max(0.7 * a, b)
+end
+local function creep(odd) -- the fire's way along the cracks is 8 pictures: two layers take turns, so it glides from one to the next
+	return function(t)
+		local k = fr(t / 9) * 8
+		local n = odd and 2 * floor(k / 2) + 1 or 2 * floor((k + 1) / 2)
+		return nil, nil, nil, 1 - abs(k - n), 1 + 0.02 * heart(t), n % 8
+	end
+end
+WORLDS.Primordial = { sky = "sky_primordial", still = 0.74, lit = { 196, 58, 14, 0.62 },
+	back = {
+		{ "basalt", w = 2.3, move = function(t) -- the rock heaves with the beat
+			return nil, nil, nil, nil, 1 + 0.02 * heart(t)
+		end },
+		{ "creep", w = 2.3, move = creep(false) },
+		{ "creep", w = 2.3, lv = 2, move = creep(true) },
+		{ "veins", w = 2.3, move = function(t) -- and every crack flares up with it
+			return nil, nil, nil, heart(t), 1 + 0.02 * heart(t)
+		end },
+		{ tile = "cinder", p = 0.95, move = function(t)
+			return 0.04 * wave(t, 7), -t / 9
+		end },
+	},
+	front = {},
+}
 --[[/worlds]]
 
 -------------------------------------------------------------------------------------------------------- the light on the bezel
@@ -602,6 +652,13 @@ local RIM = {
 	Secret = { { 160, 255, 246 }, function(t) -- it strikes somewhere and dies away
 		return 360 * rnd(floor(t / 4)), 1 - fr(t / 4) * 1.3
 	end },
+	Ascended = { { 255, 255, 255 }, function(t) -- it climbs from the foot to the top, left and right by turns
+		local q = fr(t / 3.2)
+		return 180 + (floor(t / 3.2) % 2 == 0 and 180 or -180) * ss(0, 1, q), ends(q, 0.14)
+	end },
+	Primordial = { { 255, 122, 24 }, function(t) -- two fires eat their way round, now fast, now slow, and flare with the heart
+		return t * 30 + 26 * wave(t, 3.7), 0.6 + 0.4 * heart(t)
+	end, two = true },
 }
 local function seq(k) -- { place, transparency, ... }
 	local q = {}

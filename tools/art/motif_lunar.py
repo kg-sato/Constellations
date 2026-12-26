@@ -1,6 +1,8 @@
 """motif_lunar (2026-12-23, the owner of References/B_Hub_Wings_Props/REF-046: "The far left design for Lunar crystal looks soo good, try
 to actually make that"): Lunar Crystal as that picture draws it, traced point by point: a bent arm of cut silver and a fan of ice shards
-that hang free round it. Points and colours are read off the picture (its pixels, the mirror line at x 221), nothing is added.
+that hang free round it. Points and colours are read off the picture (its pixels, the mirror line at x 221). Since 2026-12-25 (the owner: "Make sure all of
+the wing models are up to standerds too") every shard is cut twice, round a light core, its rim is a cool light blue, the ice stays as pale as it was, and small
+crystals grow at its root and on the arm. Nothing is fused: every shard is a body of its own and bends on its own bone.
 
 blender.exe -b --factory-startup -P tools/art/motif_lunar.py -- LunarShards [norender] [quick] [draft]
 
@@ -10,7 +12,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wild_wings as ww  # noqa: E402
 from wild_wings import *  # noqa: E402,F403
-from mathutils.geometry import delaunay_2d_cdt  # noqa: E402
+from motif_wings import own, pair  # noqa: E402  (its apart() also checks that no two shards touch)
 
 K = 0.0465                                          # studs to one of the picture's pixels
 EDGE = (158, 212, 232)                              # dimmer than the picture's: the hub's sun makes it white
@@ -80,40 +82,73 @@ def grown(poly, r):
     return out
 
 
+ICE, CORE = (118, 184, 230), (214, 249, 255)
+# how much of the cool blue is in a shard, and how light its core is: only a breath apart, it stays the pale milky ice the owner picked
+TONE = {"1": (0.0, 1.0), "2": (0.16, 0.9), "3": (0.02, 1.0), "4": (0.16, 0.9), "5": (0.04, 1.0), "a": (0.24, 0.8), "b": (0.12, 0.8), "c": (0.24, 0.8)}
+
+
 def shard(W, seg, name, d, h, e):
-    """one cut stone, the same on both sides: e its half rim, h its half height; thin light along the edge of both faces"""
+    """one cut stone, the same on both sides: e its half rim, h the half height of the picture's face. That face is a crown of facets up to a table round a
+    light core; thin light along its edge and in the core, and two small crystals at its inner end"""
     o, f, corner, bevel, inner = SHARDS[name]
     corner, bevel = [rgb(c) for c in corner.split()], [[rgb(c) for c in b.split(">")] for b in bevel.split()]
-    inner = [q.split(",") for q in inner.split()]
-    n, o, f = 6, [P(p) for p in o], [P(p) for p in f]
-    mid, tone = [P((float(x), float(y))) for x, y, _ in inner], corner + [rgb(c) for *_, c in inner]
-    flat = delaunay_2d_cdt([Vector(p) for p in f + mid], [], [list(range(n))], 1, 1e-6)
-    assert len(flat[0]) == n + len(mid), name
+    seen = [(Vector(P((float(x), float(y)))), rgb(c)) for x, y, c in (q.split(",") for q in inner.split())]
+    n, o, f, (deep, light) = 6, [Vector(P(p)) for p in o], [Vector(P(p)) for p in f], TONE[name]
+    seen += list(zip(f, corner))
+    small = name in "abc"
+    p0, p1 = f[0].lerp(f[1], 0.5).lerp(f[0], 0.6), f[3]                                        # its long way: from the outer tip in
+    spine = [p0.lerp(p1, 0.3), p0.lerp(p1, 0.68)]
+    near = lambda p: min((spine[0].lerp(spine[1], i / 12) for i in range(13)), key=lambda q: (q - p).length)     # noqa: E731
+    k_, up = (0.5, 0.05) if small else (0.46, 0.11)
+    g = [p.lerp(near(p), k_) for p in f]                                                       # the table
+    mid = spine[0].lerp(spine[1], 0.5)
+
+    def tone(p, k=0.0):
+        """the picture's colour there, with the shard's own share of the cool blue"""
+        ws = [(1 / ((p - q).length ** 2 + 0.01), c) for q, c in seen]
+        c = [sum(w * c[i] for w, c in ws) / sum(w for w, _ in ws) for i in range(3)]
+        return mixc(c, ICE, min(deep + k, 1))
     vs, fs, cs = [], [], []
     for k in (1, -1):
-        vs += [(*p, d + k * e) for p in o] + [(*p, d + k * h) for p in f + mid]
+        vs += [(*p, d + k * e) for p in o] + [(*p, d + k * h) for p in f] + [(*p, d + k * (h + up)) for p in g] + [(*mid, d + k * (h + up + 0.03))]
     m = len(vs) // 2
     for k in (0, m):
         for i in range(n):
             j = (i + 1) % n
-            fs.append((k + i, k + j, k + n + j, k + n + i))
-            cs.append({k + i: bevel[i][0], k + n + i: bevel[i][0], k + j: bevel[i][1], k + n + j: bevel[i][1]})
-        for t in flat[2]:
-            fs.append(tuple(k + n + i for i in t))
-            cs.append({k + n + i: tone[i] for i in t})
-        if k:
-            fs[-n - len(flat[2]):] = [q[::-1] for q in fs[-n - len(flat[2]):]]
+            A, B = k + i, k + j
+            rim = [mixc(c, ICE, 0.5 + deep) for c in bevel[i]]
+            cut = (0.0, 0.3, 0.08, 0.4, 0.16, 0.04)[i]                                          # each facet of the crown takes the light another way
+            quad, tri = [(A, B, n + B, n + A), (n + A, n + B, 2 * n + B, 2 * n + A)], (2 * n + A, 2 * n + B, k + 3 * n)
+            for q in (*quad, tri):
+                fs.append(q[::-1] if k else q)
+            cs.append({A: rim[0], n + A: mixc(rim[0], WHITE, 0.12), B: rim[1], n + B: mixc(rim[1], WHITE, 0.12)})
+            cs.append({n + A: tone(f[i], cut + 0.18), n + B: tone(f[j], cut + 0.18), 2 * n + A: mixc(tone(g[i], cut), WHITE, 0.12), 2 * n + B: mixc(tone(g[j], cut), WHITE, 0.12)})
+            cs.append({2 * n + A: mixc(tone(g[i], 0.05), CORE, 0.4 * light), 2 * n + B: mixc(tone(g[j], 0.05), CORE, 0.4 * light), k + 3 * n: mixc(tone(mid), CORE, light)})
     for i in range(n):
         j = (i + 1) % n
         fs.append((j, i, m + i, m + j))
-        cs.append({i: bevel[i][0], m + i: bevel[i][0], j: bevel[i][1], m + j: bevel[i][1]})
+        cs.append(mixc(mixc(bevel[i][0], bevel[i][1], 0.5), ICE, 0.6))
     paint(W, seg, vs, fs, cs)
-    w = 0.015 if name in "abc" else 0.024
-    a, b = grown(f, w), grown(f, -w)
+    w = 0.015 if small else 0.024
+    a, b = grown([tuple(p) for p in f], w), grown([tuple(p) for p in f], -w)
     for k in (1, -1):
-        lo, hi = d + k * (h - 0.05), d + k * (h + 0.012)
+        lo, hi = d + k * (h - 0.05), d + k * (h + 0.02)
         ring = [(*p, z) for q, z in ((a, lo), (a, hi), (b, hi), (b, lo)) for p in q]
         W.put(seg, ring, [(n * s + i, n * s + (i + 1) % n, n * ((s + 1) % 4) + (i + 1) % n, n * ((s + 1) % 4) + i) for s in range(4) for i in range(n)], WHITE, cls=True)
+    if not small:                                       # the core: a sliver of light through the stone, seen on both tables
+        u = (p1 - p0).normalized()
+        v, L = Vector((-u.y, u.x)), (p1 - p0).length
+        W.plate(seg, [mid - u * 0.2 * L, mid + v * 0.085, mid + u * 0.17 * L, mid - v * 0.085], d - h - up - 0.045, d + h + up + 0.045, WHITE, 0, cls=True)
+        for q, z, long_ in ((o[2], 0.05, 0.86), (o[4], -0.04, 0.7)):                            # at its inner end, out to either side
+            side = (q - o[3].lerp(o[0], (q - o[3]).dot(o[0] - o[3]) / (o[0] - o[3]).length_squared)).normalized()
+            root = q.lerp(o[3], 0.45) - side * 0.12
+            bud(W, seg, (*root, d + z), (*(root + (side * 0.8 - u * 0.75).normalized() * long_), d + z), 0.16, deep)
+
+
+def bud(W, seg, a, b, r, deep):
+    """a small crystal from a to b, cooler at its foot"""
+    a, b = v3(a), v3(b)
+    W.gem(seg, a, b, r, lambda p: pair(mixc(ICE, mixc((212, 246, 255), ICE, deep), smooth(0.1, 0.9, (Vector(p) - a).length / (b - a).length)), 0.8, 0.12, (90, 160, 225)), 6, 0.12, 0.62, 0.9, ramp=True)
 
 
 def silver(pts, d, faces, rim, flip=True):
@@ -156,16 +191,20 @@ def point_back(W, g, s, top, low):
     paint(W, g, vs, fs, cs + [RIM] * (n + 1))
 
 
-@ww.tier("LunarShards", tint=(64, 84, 182), one=True, floats=True, extras=ww.mount(point_back, one=True), glow={(ly, "Outer"): EDGE for ly in ("Top", "Bottom")})
+@ww.tier("LunarShards", tint=(64, 84, 182), floats=True, extras=ww.mount(point_back, one=True), glow={(ly, "Outer"): EDGE for ly in ("Top", "Bottom")})
 def lunar(W):
     S, J = PIVOT["LunarShards"][W.layer]
     if W.layer == "Bottom":
         lathe(W, "Inner", (*S, 0.2), [(0.1, -0.2), (0.2, -0.1), (0.2, 0.0), (0.1, 0.06)], (rgb("8390a0"), rgb("b2bcc8")), 8, sm=False, ramp=True)
         for name, d, h, e in (("4", 0.16, 0.24, 0.09), ("5", 0.18, 0.22, 0.09), ("c", 0.18, 0.13, 0.05)):
-            shard(W, "Outer", name, d, h, e)
+            own(W, name, lambda: shard(W, "Outer", name, d, h, e))
         return
     for name, d, h, e in (("1", -0.12, 0.32, 0.12), ("2", 0.12, 0.28, 0.1), ("3", 0.16, 0.25, 0.09), ("a", 0.1, 0.14, 0.05), ("b", 0.16, 0.12, 0.05)):
-        shard(W, "Outer", name, d, h, e)
+        own(W, name, lambda: shard(W, "Outer", name, d, h, e))
+    for a, b, r in (((164.0, 180.0, 0.34), (134.0, 176.0, 0.88), 0.27), ((161.0, 171.0, 0.34), (148.0, 163.0, 0.62), 0.14), ((163.0, 188.0, 0.34), (148.5, 194.5, 0.7), 0.18)):    # crystals on the arm, over the ends of the shards
+        bud(W, "Outer", (*P(a), a[2]), (*P(b), b[2]), r, 0.3)
+    for a, b, r in (((170.0, 196.5, 0.36), (158.5, 200.0, 0.74), 0.18), ((183.0, 210.0, 0.34), (179.5, 220.5, 0.6), 0.13)):
+        bud(W, "Inner", (*P(a), a[2]), (*P(b), b[2]), r, 0.3)
     paint(W, "Outer", *silver(BLADE, 0.2, [
         ("A0 A1 B1 B0", "dfe7ee f9fdff fdfdfd eef7fe"), ("A0 B0 R0", "a1a6a9 9fa4a9 91979c"), ("B0 B1 R1 R0", "999fa5 d8d8d9 bdc1c5 9b9fa5"), ("R0 R1 L1", "57585a 696b6d 55575a"),
         ("B1 A1 R1", "d6e0ea dae7f0 c4d0dc"), ("A1 A2 R1", "dae7f0 b2bcc8 c4d0dc"), ("A2 B2 R1", "969ca2 a5aab0 9fa6ac"), ("B2 R2 R1", "a5aab0 a2a8ad 9fa6ac"), ("L1 R1 R2 L2", "757779 6d6f70 7a7c7e 818385"),

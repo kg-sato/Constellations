@@ -2,13 +2,13 @@
 
 blender.exe -b --factory-startup -P tools/art/motif_wings_b.py -- [Id ...] [norender] [quick] [draft]
 
-T4 Aero Jet: white armour in swept slats, cyan light in the seams. T6 Galaxy: night-sky blades with flecks of light on a gold arm.
+T4 Aero Jet: a little jet, every slat a hull with three hinged flaps behind a gap of cyan light. T6 Galaxy: night-sky blades with flecks of light on a gold arm.
 T8 to T11 are in motif_wings_c.py.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from motif_wings import *  # noqa: E402,F403
-from motif_wings import ww, along, blade, slab_, bent, lifted, knob, cups  # noqa: E402
+from motif_wings import ww, along, blade, slab_, bent, lifted, knob, cups, own, skin, pair, dark  # noqa: E402
 
 BOTH = [(ly, sg) for ly in ("Top", "Bottom") for sg in ("Inner", "Outer")]
 OCT = [(cos(pi / 8 + pi * i / 4), sin(pi / 8 + pi * i / 4)) for i in range(8)]
@@ -35,8 +35,12 @@ def line(W, seg, a, b, w, h, w1=None):
 
 
 # T4 ------------------------------------------------------------------------------------------------------------------------------------
+# A fast little jet. Every slat is a wing of its own: a hull with panel lines and a painted livery, behind a gap with light in it three flaps on hinges, each
+# a little longer toward the tip, like feathers. A steel spar carries it from the wrist.
 PIVOT["AeroJets"] = dict(Top=((0.4, 0.12), (2.35, 2.0)), Bottom=((0.45, -0.75), (1.6, -1.45)))
 HULL, STEEL = ((132, 148, 204), (250, 252, 255)), ((44, 56, 104), (122, 144, 208))
+LIVERY = [(0.0, (206, 222, 250)), (0.14, (248, 251, 255)), (0.4, (255, 255, 255)), (0.62, (132, 204, 255)), (0.8, (40, 126, 252)), (1.0, (26, 62, 208))]
+CORAL, SEAM, NAVY = (255, 92, 62), (66, 82, 140), (40, 56, 128)
 
 
 def cores(cfg, rmps, extras):
@@ -52,35 +56,105 @@ def cores(cfg, rmps, extras):
     return dirs
 
 
-@ww.tier("AeroJets", tint=(46, 66, 120), one=True, glow={k: (70, 230, 255) for k in BOTH}, extras=None)
+@ww.tier("AeroJets", tint=(46, 66, 120), glow={k: (70, 230, 255) for k in BOTH}, extras=None)
 def aero(W):
     (S, J), top = PIVOT["AeroJets"][W.layer], W.layer == "Top"
 
-    def slat(seg, pts, d, th, tip=None, lean=0.0):
-        """a thick plate with another let into it; lean: how much nearer to the camera it lies a stud further out (d is at x = 2)"""
-        def pose(v):
-            return W.pose((v[0], v[1], v[2] + lean * (v[0] - 2)))
-        W.plate(seg, pts, d - th / 2, d + th / 2, HULL, min(0.13, th * 0.4), ramp=True, pose=pose)
-        c = sum((Vector(p) for p in pts), Vector((0, 0))) / len(pts)
-        W.plate(seg, [Vector(p).lerp(c, 0.3) for p in pts], d - th / 2 - 0.05, d + th / 2 + 0.05, STEEL if tip else HULL, 0.06, ramp=True, pose=pose)
+    def slat(tag, seg, lead, trail, d, th, spar=None, lean=0.0, flaps=3, split=0.6, lines=(0.24, 0.42), stripe=(0.5, 0.58), light=True, tail=None):
+        """lead, trail: its front and its rear edge from the root out; d: its depth at x = 2, lean: how much nearer to the camera it lies a stud further out;
+        split: where the hull ends and the flaps begin"""
+        lead, trail = [v3(p) for p in lead], [v3(p) for p in trail]
+        chord = lambda t: (at(lead, t) - at(trail, t)).length                                     # noqa: E731
+
+        def on(t, s, z):                            # t along the slat, s from the front edge (0) to the rear one (1), z off its middle
+            p = at(lead, t).lerp(at(trail, t), s)
+            return p + Vector((0, 0, d + z + lean * (p.x - 2)))
+
+        def board(ts, s0, s1, thick, col, drop=0.0):
+            """a plate with bevelled edges over the shares ts; the narrow strips of ts are sunk lines"""
+            rings = []
+            for t, sunk in ts:
+                a, b = s0(t) if callable(s0) else s0, s1(t) if callable(s1) else s1
+                e = min(0.13 / max(chord(t), 0.2), 0.3 * (b - a))
+                q = [(a, 0.35), (a + e, 1.0), ((a + b) / 2, 1.06), (b - e, 1.0), (b, 0.35)]
+                h = thick(t)
+                r = [on(t, s, z * (h - (0.035 if sunk and z >= 1.0 else 0)) - drop * (s - a)) for s, z in q]
+                r += [on(t, s, -z * (h - (0.035 if sunk and z >= 1.0 else 0)) - drop * (s - a)) for s, z in reversed(q)]
+                across = [s for s, _ in q] + [s for s, _ in reversed(q)]
+                rings.append(r)
+            w = len(across) // 2
+
+            def paint(i, j, r, p):
+                k = j if j < w else 2 * w - 2 - j                       # the strip across, the same on both faces
+                return col(ts[r][0], (ts[max(i, 0)][0] + ts[min(i + 1, len(ts) - 1)][0]) / 2, (across[p] - across[0]) / (across[w - 1] - across[0]), 0 <= i < len(ts) - 1 and ts[i][1] and ts[i + 1][1], k if 0 <= k < w - 1 else -1)
+            skin(W, seg, rings, paint)
+
+        def hull(t, tm, s, line_, k):                   # tm: the middle of the face, for what has a sharp edge
+            c = along(LIVERY, t)
+            c = mixc(c, NAVY, 0.16 * smooth(0.35, 1.0, s))                                        # darker toward the gap
+            if stripe and stripe[0] < tm < stripe[1]:
+                c = mixc(CORAL, (255, 142, 78), 1 - s)
+            if k == 0:                                                                            # the front edge
+                c = CORAL if tm < (stripe or (0.6,))[0] else mixc(NAVY, c, 0.3)
+            return pair(mixc(dark(c, 0.5), SEAM, 0.6) if line_ else c, 0.72, 0.12, (40, 60, 170))
+
+        def flap(t, tm, s, line_, k):
+            c = mixc(along(LIVERY, min(t + 0.16, 1)), (190, 210, 246), 0.3 * (1 - smooth(0.0, 0.5, s)))
+            return pair(mixc(c, along([(0, (90, 170, 255)), (1, (30, 80, 220))], t), 0.7 * smooth(0.6, 1.0, s)), 0.7, 0.1, (40, 60, 170))
+
+        def draw():
+            ts = [(0.0, False), (0.12, False)]
+            for q in sorted([*lines, *(stripe or ())]):
+                ts += [(q, False)] if q in (stripe or ()) else [(q - 0.012, False), (q - 0.006, True), (q + 0.006, True), (q + 0.012, False)]
+            ts = sorted(ts + [(0.8, False), (0.93, False), (1.0, False)])
+            thick = lambda t: th / 2 * (1 - 0.45 * t ** 2)                                        # noqa: E731
+            board(ts, 0.0, split, thick, hull)
+            gap_ = lambda t: 0.065 / max(chord(t), 0.3)                                           # noqa: E731
+            n, a0, a1 = flaps, 0.05, 0.99
+            for i in range(n):
+                a, b = a0 + (a1 - a0) * i / n + 0.012, a0 + (a1 - a0) * (i + 1) / n - 0.012
+                end = lambda t, a=a, b=b: 0.94 + 0.16 * smooth(a, b, t)                            # noqa: E731
+                board([(a, False), ((a + b) / 2, False), (b, False)], lambda t: split + gap_(t), end, lambda t: 0.68 * thick(t), flap, drop=0.1)
+                t = (a + b) / 2                                                                   # its hinge
+                k = 0.2 / max(chord(t), 0.4)
+                W.tube(seg, [on(t, split - 0.6 * k, 0), on(t, split + gap_(t) + k, -0.01)], 0.1, STEEL, thick(t) * 0.8 + 0.04, CUT, sm=False, ramp=True)
+            if light:                                                                             # the light in the gap
+                W.tube(seg, [on(t, split + gap_(t) / 2, 0) for t in (0.08, 0.3, 0.55, 0.8, 0.96)], 0.05, WHITE, lambda t: 0.4 * thick(t), BOX, sm=False, cls=True)
+            if spar:
+                m = on(0.2, 0.36, 0)
+                W.tube(seg, [spar, m.lerp(v3(spar), 0.5), m], lambda t: 0.15 + 0.03 * sin(pi * t), STEEL, lambda t: 0.72 * th / 2, CUT, sm=False, ramp=True)
+        own(W, tag, draw)
+        return on
+
+    def pod(seg, on, t, s0, s1, r, d):
+        """a small engine on a slat: coral lip, dark mouth, light in the nozzle"""
+        a, b = on(t, s0, d), on(t, s1, d)
+        u, c, L = (b - a).normalized(), (a + b) / 2, (b - a).length / 2
+        col = lambda x: pair(x, 0.6, 0.12, (40, 60, 170))                                         # noqa: E731
+        prof = [(0.5 * r, -0.62 * L, NAVY), (0.72 * r, -0.98 * L, NAVY), (0.86 * r, -1.0 * L, CORAL), (1.0 * r, -0.8 * L, CORAL), (1.04 * r, -0.62 * L, (250, 252, 255)), (1.0 * r, 0.2 * L, (236, 244, 255)),
+                (0.82 * r, 0.7 * L, (96, 170, 255)), (0.7 * r, 0.72 * L, NAVY), (0.66 * r, 1.0 * L, NAVY), (0.5 * r, 0.98 * L, NAVY), (0.46 * r, 0.8 * L, NAVY)]
+        lathe(W, seg, c, [(x, y) for x, y, _ in prof], [col(q) for *_, q in prof], 8, axis=u, sm=False, ramp=True)
+        lathe(W, seg, c, [(0.44 * r, 0.7 * L), (0.44 * r, 0.92 * L), (0.2 * r, 1.12 * L)], WHITE, 8, axis=u, sm=False, cls=True)
+        m = on(t, (s0 + s1) / 2, d - 0.75 * r)
+        W.tube(seg, [m - u * 0.55 * L, m + u * 0.4 * L], 0.4 * r, STEEL, 0.5 * r, CUT, sm=False, ramp=True)       # its foot
     if top:
-        slat("Outer", [(2.7, 2.75), (3.7, 3.85), (8.6, 7.1), (9.2, 6.7), (7.5, 4.95), (4.7, 2.95), (3.2, 2.05)], 0.36, 0.5)
-        slat("Outer", [(3.0, 1.75), (4.8, 2.7), (8.0, 4.85), (8.6, 4.4), (6.8, 2.6), (4.8, 1.3), (3.1, 0.95)], 0.37, 0.44)
-        slat("Outer", [(2.7, 0.65), (4.7, 1.05), (6.9, 2.25), (7.3, 1.75), (5.6, 0.1), (4.2, -0.65), (2.9, -0.35)], 0.38, 0.38)
-        W.tube("Outer", [(*J, 0.42), (2.85, 0.75, 0.42), (3.5, 0.2, 0.42)], lambda t: 0.36 - 0.14 * t, STEEL, 0.25, CUT, sm=False, ramp=True)
-        line(W, "Outer", (3.1, 1.87, 0.37), (7.7, 4.92, 0.37), 0.1, 0.2)
-        line(W, "Outer", (2.9, 0.8, 0.4), (6.75, 2.46, 0.4), 0.1, 0.17)
-        slat("Inner", [(0.75, 0.55), (1.1, 1.6), (2.0, 2.3), (2.7, 1.7), (2.3, 0.6), (1.4, -0.1)], -0.04, 0.3, tip=1)
-        slat("Inner", [(1.4, -0.1), (1.75, 0.35), (2.6, 0.3), (3.0, -0.9), (2.4, -1.9), (2.0, -1.45)], -0.02, 0.24, lean=-0.08)
-        line(W, "Inner", (1.3, -0.12, 0.02), (2.6, 0.45, 0.0), 0.09, 0.14)
+        w = lambda a, r=0.5, d=0.4: (J[0] + r * cos(rad(a)), J[1] + r * sin(rad(a)), d)            # noqa: E731
+        on = slat("a0", "Outer", [(2.75, 2.75), (3.7, 3.85), (8.6, 7.1)], [(3.2, 2.05), (4.7, 2.95), (7.5, 4.95), (9.2, 6.7)], 0.36, 0.5, w(48))
+        own(W, "a0", lambda: pod("Outer", on, 0.27, 0.0, 0.92, 0.3, 0.46))
+        slat("a1", "Outer", [(3.0, 1.75), (4.8, 2.7), (8.0, 4.85)], [(3.1, 0.95), (4.8, 1.3), (6.8, 2.6), (8.6, 4.4)], 0.37, 0.44, w(-10))
+        slat("a2", "Outer", [(2.7, 0.65), (4.7, 1.05), (6.9, 2.25)], [(2.9, -0.35), (4.2, -0.65), (5.6, 0.1), (7.3, 1.75)], 0.38, 0.38, w(-72))
+        slat("a0", "Inner", [(0.75, 0.55), (1.1, 1.6), (2.0, 2.3)], [(1.4, -0.1), (2.3, 0.6), (2.7, 1.7)], -0.04, 0.28, flaps=2, stripe=None, light=False)
+        slat("a1", "Inner", [(2.6, 0.3), (3.0, -0.9), (2.5, -1.85)], [(1.8, 0.05), (2.15, -1.1), (2.4, -1.85)], -0.02, 0.24, lean=-0.08, flaps=2, stripe=None)
+        W.tube("Inner", [(1.6, 1.4, -0.06), (2.0, 0.4, -0.04), (2.25, -0.5, -0.04)], lambda t: 0.26 - 0.08 * t, STEEL, 0.17, CUT, sm=False, ramp=True)
         W.tube("Inner", [(*S, 0.2), (1.0, 1.25, 0.1), (1.6, 1.585, -0.1), (*J, 0.0)], 0.36, STEEL, 0.24, CUT, sm=False, ramp=True)
         lathe(W, "Inner", (*J, 0), [(0.34, -0.36), (0.46, -0.26), (0.46, 0.3)], STEEL, 6, sm=False, ramp=True)       # the pin the wrist turns on
         knob(W, "Inner", S, 0.38, STEEL, 8)
         lathe(W, "Outer", (*J, 0), [(0.36, 0.18), (0.88, 0.54), (0.88, 0.62), (0.78, 0.7)], HULL, 6, sm=False, ramp=True)
     else:
-        slat("Outer", [(1.7, -0.95), (3.2, -0.8), (6.1, -1.25), (6.5, -1.7), (4.6, -2.5), (2.6, -2.4), (1.8, -1.9)], 0.3, 0.4)
-        slat("Outer", [(1.55, -1.75), (2.7, -2.6), (4.9, -3.1), (5.1, -3.6), (3.6, -4.1), (2.2, -3.5), (1.5, -2.6)], 0.32, 0.34)
-        line(W, "Outer", (1.9, -2.05, 0.31), (4.9, -2.72, 0.31), 0.085, 0.15)
+        w = lambda a, r=0.36, d=0.33: (J[0] + r * cos(rad(a)), J[1] + r * sin(rad(a)), d)          # noqa: E731
+        on = slat("a0", "Outer", [(1.95, -0.95), (3.2, -0.8), (6.1, -1.25)], [(1.95, -1.9), (2.6, -2.4), (4.6, -2.5), (6.5, -1.7)], 0.3, 0.4, w(5))
+        own(W, "a0", lambda: pod("Outer", on, 0.34, 0.02, 0.9, 0.22, 0.34))
+        slat("a1", "Outer", [(1.75, -2.0), (2.7, -2.6), (4.9, -3.1)], [(1.5, -2.6), (2.2, -3.5), (3.6, -4.1), (5.1, -3.6)], 0.32, 0.34, w(-80))
         W.tube("Inner", [(*S, 0.2), (0.95, -0.85, 0.0), (*J, 0.02)], 0.28, STEEL, 0.18, CUT, sm=False, ramp=True)
         lathe(W, "Inner", (*J, 0), [(0.26, -0.18), (0.34, -0.12), (0.34, 0.24)], STEEL, 6, sm=False, ramp=True)
         knob(W, "Inner", S, 0.32, STEEL, 8)

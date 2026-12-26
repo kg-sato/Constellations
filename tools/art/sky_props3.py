@@ -36,39 +36,40 @@ box, octa, ring, isle, path, clip, merge, disc, spire = P.box, P.octa, P.ring, P
 P.REG.clear()
 prop = P.prop
 
-RAINBOW = ((255, 110, 200), (255, 215, 80), (110, 230, 160), (100, 190, 255))  # Corridor.luau RAINBOW
-ACCENTS = ((120, 230, 70), (255, 120, 210), (60, 220, 255), (70, 200, 255), (170, 210, 255), (255, 90, 220),
-           (255, 110, 40), (120, 225, 255), (90, 255, 150), (150, 90, 255), (190, 220, 90), (255, 170, 140),
-           (64, 224, 200), (255, 214, 110), (255, 120, 110), (255, 255, 250))  # ZonesConfig 1-12, doc 1.6-1.9 for 13-16
+RAINBOW = ((157, 47, 121), (167, 131, 51), (23, 133, 82), (13, 96, 172))  # show as Corridor.luau RAINBOW in section 16's light
+ACCENTS = ((33, 139, 47), (157, 47, 126), (13, 132, 177), (13, 96, 172), (80, 122, 179), (149, 35, 127),
+           (153, 42, 41), (35, 136, 178), (13, 160, 80), (51, 35, 157), (99, 132, 51), (161, 87, 72),
+           (13, 138, 120), (166, 131, 56), (155, 46, 52), (187, 185, 184))  # show as ZonesConfig's accents of sections 1-16
 
 
 def flat(c):
     return [c, c, c, c]
 
 
-LAGOON = {"Sand": (250, 236, 200), "SandL": (255, 246, 222), "Stone": (222, 188, 150), "StoneD": (198, 160, 128),
-          "Reef": (180, 134, 168), "ReefD": (146, 102, 146), "Coral": (255, 120, 110), "CoralL": (255, 184, 164),
-          "Lilac": (182, 136, 236), "LilacL": (224, 198, 255), "Yellow": (255, 206, 70), "YellowL": (255, 236, 150),
-          "Anem": (214, 66, 156), "AnemL": (255, 176, 222), "AnemD": (150, 40, 120),
-          "Shell": (250, 240, 232), "ShellB": (250, 206, 184), "ShellD": (192, 128, 128),
-          "Nacre": (240, 196, 228), "NacreD": (204, 118, 158), "Clam": (248, 126, 118), "ClamD": (210, 88, 102),
-          "Gold": (255, 212, 96), "Water": (64, 196, 222), "WaterD": (36, 150, 200), "WaterL": (150, 236, 238),
-          "Foam": (240, 252, 250), "Pearl": [(150, 136, 186), (200, 188, 222), (250, 244, 240), (255, 253, 250)],
-          "Bubble": (196, 244, 244), "Glint": flat((255, 255, 255))}
+# sections 15 and 16 are the brightest of the sky (LOOK in section_walls.py): colours are deep in the file, or they wash out white
+LAGOON = {"Sand": (236, 160, 136), "SandL": (245, 178, 156), "Stone": (206, 122, 110), "StoneD": (160, 94, 98),
+          "Reef": (144, 88, 122), "ReefD": (104, 66, 98), "Coral": (245, 90, 84), "CoralL": (245, 134, 120),
+          "Lilac": (178, 94, 166), "LilacL": (240, 145, 195), "Yellow": (245, 143, 77), "YellowL": (245, 172, 118),
+          "Anem": (206, 60, 107), "AnemL": (245, 127, 167), "AnemD": (144, 52, 80),
+          "Shell": (245, 178, 172), "ShellB": (240, 130, 128), "ShellD": (176, 76, 88),
+          "Nacre": (245, 148, 178), "NacreD": (198, 88, 120), "Clam": (240, 92, 88), "ClamD": (186, 64, 70),
+          "Gold": (245, 150, 82), "Water": (89, 142, 170), "WaterD": (66, 98, 142), "WaterL": (170, 184, 196),
+          "Foam": (240, 200, 210), "Pearl": [(128, 82, 118), (176, 118, 150), (240, 164, 184), (245, 196, 204)],
+          "Bubble": (196, 180, 200), "Glint": flat((255, 240, 240))}
 LAGOON_ISLE = {"GrassA": "Sand", "GrassB": "SandL", "DirtA": "Stone", "DirtB": "Stone", "DirtC": "StoneD",
                "RockA": "Reef", "RockB": "ReefD"}
-# section 16: pearl tones on a strong lavender shadow ramp (dark, underside, sides, top), deep gold, spectrum, accents
-FIRST = {"Pearl": [(140, 128, 176), (184, 172, 214), (242, 238, 246), (252, 250, 250)],
-         "PearlD": [(120, 110, 160), (164, 152, 198), (212, 204, 232), (236, 232, 246)],
-         "Stone": [(140, 130, 170), (176, 166, 202), (238, 232, 224), (250, 246, 238)],
-         "StoneM": [(128, 118, 160), (164, 154, 190), (222, 214, 214), (242, 236, 230)],
-         "StoneD": [(110, 100, 146), (146, 136, 178), (200, 192, 208), (226, 220, 228)],
-         "Gold": [(170, 110, 30), (212, 148, 40), (255, 200, 64), (255, 228, 124)],
-         "GoldD": [(150, 96, 28), (186, 124, 34), (226, 162, 46), (252, 204, 92)],
-         "Bark": (146, 100, 64),
-         "Leaf": [(190, 130, 20), (218, 156, 36), (255, 204, 60), (255, 234, 136)],
-         "LeafD": [(170, 110, 20), (198, 136, 28), (234, 174, 44), (255, 214, 100)],
-         "LeafL": [(214, 160, 40), (236, 184, 60), (255, 226, 110), (255, 244, 170)],
+# section 16: pearl tones on a lavender shadow ramp (dark, underside, sides, top), deep gold, spectrum, accents
+FIRST = {"Pearl": [(66, 54, 112), (100, 86, 138), (154, 148, 156), (172, 168, 168)],
+         "PearlD": [(56, 44, 100), (84, 72, 126), (118, 104, 146), (150, 142, 160)],
+         "Stone": [(70, 58, 104), (104, 86, 128), (156, 138, 144), (172, 164, 162)],
+         "StoneM": [(60, 48, 98), (90, 74, 118), (134, 112, 132), (158, 146, 154)],
+         "StoneD": [(50, 40, 88), (74, 60, 108), (100, 84, 124), (134, 122, 146)],
+         "Gold": [(92, 56, 30), (124, 78, 40), (166, 122, 48), (186, 146, 66)],
+         "GoldD": [(80, 46, 28), (106, 62, 36), (136, 88, 42), (160, 112, 50)],
+         "Bark": (64, 44, 46),
+         "Leaf": [(100, 60, 26), (128, 82, 36), (166, 124, 46), (190, 154, 66)],
+         "LeafD": [(88, 50, 26), (112, 68, 34), (142, 94, 42), (166, 120, 52)],
+         "LeafL": [(116, 80, 36), (144, 104, 48), (180, 148, 66), (196, 172, 92)],
          **{"R%d" % n: flat(c) for n, c in enumerate(RAINBOW)},
          **{"A%d" % (n + 1): flat(c) for n, c in enumerate(ACCENTS)}}
 PEARL = (255, 240, 220)
@@ -274,9 +275,12 @@ def GreatPearl():
         f = (x / A) ** 2 + (z / H) ** 2  # the upright upper valve (planar slabs: a dome cost ~1,500 tris)
         if z <= 0 or not B - 4 <= y <= B + 2 or f > 1:
             return None
+        rib = math.floor(math.atan2(z, x) * 5 / math.pi) % 2 == 0
         if y < B - 2:
-            return None if f > 0.86 else "Nacre" if math.floor(math.atan2(z, x) * 8 / math.pi) % 2 == 0 else "NacreD"
-        return "Gold" if f > 0.86 else "Clam"
+            return None if f > 0.86 else "Nacre" if rib else "NacreD"
+        if f > 0.86:
+            return "Gold"
+        return ("Clam" if rib else "ClamD") if y < B else "Clam" if rib else None  # the back is a fan of raised ribs too
     for i in range(-15, 15):
         for j in range(-12, 13):
             for k in range(-6, 22):
@@ -332,7 +336,7 @@ def DawnShard():
     return p
 
 
-@prop(16, (255, 248, 228), ring=True)
+@prop(16, (255, 200, 96), ring=True)
 def HaloRing():
     """a thin perfect gold ring round the front / back axis (a thin spectrum line on its inner edge, the RAINBOW colours
     in turn) crossed by a fainter white ring of light (the Glow mesh) tilted 28 degrees about the cross axis, a little
@@ -352,7 +356,7 @@ def HaloRing():
     return p
 
 
-@prop(16, (255, 242, 196))
+@prop(16, (255, 214, 120))
 def FirstIsle():
     """a smooth pale islet of rounded pearl stones (a flat-topped cap stone over four hanging stones, gold seams where
     they meet, lavender shadows underneath) with a thin spectrum line round the rim of its top, one tiny tree in gold leaf
@@ -387,7 +391,7 @@ def FirstIsle():
     return p
 
 
-@prop(16, (255, 236, 170))
+@prop(16, (255, 208, 110))
 def LightSeed():
     """a baby star: a small white-gold orb of light (the Glow mesh) with three short tapered gold rays (one up, two down
     and apart in depth so it reads from any side), each tipped with a spectrum colour, and a thin dark-gold ring round

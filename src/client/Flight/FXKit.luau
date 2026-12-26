@@ -85,6 +85,10 @@ FXKit.T = {
 	cubes = tex("vfx_cubes_fb"), -- 2x2 sheet of shaded voxel cubes (book "pick", grid 2), light 0
 	ringHd = tex("vfx_ring_hd"), -- sharp ring sprite, grown by Size
 	star5 = tex("vfx_star5"), -- shaded gold-ready five-point star, light 0
+	-- Day 18 (section ambience, tools/art/vfx_textures.py --day18)
+	petalFb = tex("vfx_petal_fb"), -- 4x4 flipbook blossom petal turning over (Loop)
+	grains = tex("vfx_grains"), -- a loose clump of fine grains (sand, ice dust)
+	caustic = tex("vfx_caustic"), -- Beam strip, tiles in U: water light net
 }
 
 -- sequences ----------------------------------------------------------------------------------------------------------

@@ -234,7 +234,7 @@ the lens travels along; Mm 20 to 28 wide, 35 action, 65 to 85 faces, 80 to 135 f
 
 ## 6. The films
 
-Eleven pairs, eleven kinds of film. The times are real seconds, a guide and no law; the genre, the place, the camera rule, the way the stats
+Fifteen pairs, fifteen kinds of film. The times are real seconds, a guide and no law; the genre, the place, the camera rule, the way the stats
 come and the last picture are the film's own and stay. He always comes in the pair before (named below).
 
 | Tier | Wings | Film | Kind | Module, pack, script |
@@ -250,6 +250,10 @@ come and the last picture are the film's own and stay. He always comes in the pa
 | 10 | Void Raven | The haunting | dark and strange | SetsRavens, Ravens, wing_sets_ravens.py |
 | 11 | Olympian | The knighting | a ceremony | SetsOlympus, Olympus, wing_sets_olympus.py |
 | 12 | Astral Glass | The frozen second | time stands still | SetsGlass, Glass, wing_sets_glass.py |
+| 13 | Sandglass | The tomb | a treasure hunter's narrow escape | SetsTomb, Tomb, wing_sets_tomb.py |
+| 14 | World Tree | The dance | a night of music in the wood | SetsGrove, Grove, wing_sets_grove.py |
+| 15 | Starsea | The catch | a silly fishing trip | SetsLagoon, Lagoon, wing_sets_lagoon.py |
+| 16 | First Light | The last night | he pulls the sun up himself, all his wings help | SetsDawn, Dawn, wing_sets_dawn.py |
 
 ### 2 Rainbow: the ride
 Place: a green valley of block hills, 900 studs long, with waterfalls at its sides and a round pool with stepping stones at its low end. It begins almost
@@ -376,3 +380,55 @@ Camera: time stands still and the lens goes round the hanging pieces.
 - 16 to 17.5: time goes on: the rest falls as glitter behind him while he lands softly.
 - 17.5 to 20.5: last picture: behind him the empty round window full of stars like a halo; he stands left of the middle, the cards hang at the right like three panes, each at another height and tilt; the name above.
 Sounds: BedGlass, CueGlass, GlassCrash, TimeStop, GlassStep, GlassGather, TimeResume, CrystalRing.
+
+### 13 Sandglass: the tomb
+Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light in which dust hangs; steps down, four falcon statues as high as houses, huge cog wheels in the walls, in the middle a sandglass
+40 studs high whose sand has stopped; at the end above ground a red desert at sundown. Sky 13.
+Camera: an old adventure film: slow dolly while he creeps, hand-held at his heels while he runs, one shot through the glass.
+- 0 to 2.4: a stone in the ceiling moves, a rope drops, he slides down it into the light shaft, lands in a crouch, blows the dust off his hands and looks round.
+- 2.4 to 5: on tiptoe between the statues; a floor plate sinks under his foot, he stands on one leg like a stork, arms out, and waits. Nothing. He breathes out. Behind him the statues' eyes light up turquoise.
+- 5 to 7: in the glass lies a feather of amber. He reaches in through a gap, he has it, he grins at it. All cogs turn, the great glass turns over.
+- 7 to 11.5: the hall fills with sand; he runs up the steps that slide backwards under him, past closing doors, a cog wheel rolls after him. At three doors he slips through sideways and at each a stat is stamped into the closing stone (Bottom).
+- 11.5 to 13.4: the last door shuts before his nose. The sand is at his chest. He looks at the feather and turns it upside down like a sandglass. Silence: everything stops, then runs backwards: the sand flows up, the wheel rolls away, the door opens.
+- 13.4 to 15.6: the backward sand streams onto his back and hardens blade by blade into the falcon wings; he shoots up through the shaft into the evening.
+- 15.6 to 18.4: he hangs in the red sky before the low sun, the light falls through the amber blades; he looks through one blade like through coloured glass and his face turns gold.
+- 18.4 to 21: last picture: he sits on the head of the highest statue, which looks out of the dunes, one knee up, and lets sand run from one hand into the other. The cards stand slanted in the sand at the left like signposts, the name low at the right.
+Sounds: BedTomb, CueTomb, StoneRise, SandPour, CogTurn, TimeStop, TimeResume, RockDebris.
+
+### 14 World Tree: the dance
+Place: a round clearing under roots as thick as houses, at night: moss, mushrooms as tall as he is (caps that light up when struck), hanging blossoms, a still pond, some hundred small lights. Sky 14.
+Camera: a music film: every cut falls on the beat of the cue (120 beats a minute, a cut each 2 to 4 beats), many views from above and straight through between leaves; it turns with him.
+- 0 to 2.6: he comes home tired, his old wings hang. He drops onto a mushroom. It sounds: a deep soft drum, and lights up. He starts. He pokes it once more.
+- 2.6 to 6: he tries the next one, it is higher. One light after another comes out of the leaves and bobs with him. He finds a beat: stamp, clap, both hands on the caps.
+- 6 to 9: now the whole clearing plays: blossoms open and shut in time, roots lift him from cap to cap; he spins, slides on his knees through the moss, claps.
+- 9 to 11.4: from above: the lights circle him in three rings, one against the other; the rings are the pattern of a moth's wing. The music holds its breath.
+- 11.4 to 13: they land on his back, all at once, on the beat: the long pale green wings open like a cloak that falls; the pond shows them from below (Twin).
+- 13 to 17.6: he dances with them: a turn in which the long tails fly round him, a dip to one side, a jump with a stroke that blows the petals off all branches. At the end of each figure he freezes for a beat and a stat swings down on a vine (Drop).
+- 17.6 to 21: last picture: he takes a bow to the lens, deep, one wing before his chest; the lights clap (they blink). Cards hang from the branch over him at different heights, the name is low in the middle.
+Sounds: BedGrove, CueGrove, MushroomDrum (Pitch: five steps), LightChirp, LeafRush, FeatherFlutter.
+
+### 15 Starsea: the catch
+Place: a small round boat on a lagoon that is as clear as air, bright noon; under it reefs, far down stars instead of a ground; a little island with one bent palm; white towers of cloud. Sky 15.
+Camera: a comedy: still wide pictures, he is small in them and things happen beside him; the lens stands half in the water (above and below in one picture) and hardly moves until the pull.
+- 0 to 2.8: he sits in the boat with a rod, wings folded, and is bored: chin on his hand. Behind his back something large and dark goes by under water. He does not see it.
+- 2.8 to 5: a tug. He sits up. Nothing. He leans over the edge, his nose almost at the water; from below two friendly eyes as large as plates look back. He nods politely and slowly leans back.
+- 5 to 9: the pull: the rod bends, the boat shoots off, he is dragged along behind it on his seat, on his belly, on his feet like a water-skier; he runs over the water, round the palm, through a flock of small fish that all look at him.
+- 9 to 11: the line goes slack. Quiet. He stands in the middle of the lagoon on the water, looks down, understands, and falls in.
+- 11 to 13.4: under water, no sound but bubbles: a huge round old fish with long veil fins comes up in the starlight from below, holds still before him and gives him his rod and a pearl (no manta: the arrival film of section 15 has one).
+- 13.4 to 17: he bites his lip, takes the pearl; the fish folds its veil fins round him; when they open, they are his wings. Three strokes under water: each pushes a ring of bubbles and out of each a stat floats up (Float).
+- 17 to 18.4: he bursts out of the sea with a curtain of drops, a rainbow in it, his arms wide.
+- 18.4 to 21: last picture: he sits in the boat again with the rod, soaked, the new wings hang over both sides into the water; a tiny fish jumps into his lap, he looks into the lens. The cards bob on the water at the right like floats, the name is above in the sky.
+Sounds: BedLagoon, CueLagoon, RodCreak, LineRun, WaterSplash, BubbleRise, FishCall.
+
+### 16 First Light: the last night
+It is the last pair, so this is the largest film: it holds his whole way. Not a copy of any other: every place is seen for a moment only.
+Place: a black plain of cloud before the first morning, no star; far off under the edge of the world the sun as a dull red ember; a golden rope as thick as his arm that runs over the edge. Sky 16, from night to full dawn within the film.
+Camera: an epic: one straight line towards the light, from very near to very far; the horizon stays level through the whole film.
+- 0 to 2.4: dark. A match-like spark: his face. He holds a small flame in his hands and walks. All around only cold blue cloud.
+- 2.4 to 4.6: he finds the rope, follows it with his eyes to the edge, puts it over his shoulder and pulls. It does not move. He digs his feet in. He pulls again; far off the ember lifts by a finger's breadth and sinks.
+- 4.6 to 9: he falls on his knees. Then a light lands beside him: a pair of wings of paper, empty, that takes hold of the rope. Then the rainbow pair, the thunder pair, the jets, the crystals, all fifteen, one after another, each with its own sound, in a long row along the rope (`Sets.Wings(1..15)`, the far ones as simple pieces: mind the triangles).
+- 9 to 12: they pull together, once, twice; at each pull a stat rises with the light over the edge (Bottom, far off and large) and the colours of the clouds change: violet, rose, gold.
+- 12 to 14: the third pull: the sun comes over the edge of the world. White. Silence. All fifteen pairs dissolve into light and stream into his back.
+- 14 to 17.6: the dawn runs over the plain; he stands with the largest wings of all, the long tips stream in the first wind; he turns slowly, sees them left, sees them right, and sees his own shadow, a hundred studs long, with wings.
+- 17.6 to 21.5: last picture: from behind and far, he hovers before the whole sun with his wings wide, the light rays go out between his feathers; he looks back over his shoulder at us. Cards at the left in a rising line, the name above in gold.
+Sounds: BedDawn, CueDawn, RopePull, HitBraam, ChoirSwell, SparkleRise, HitMagic, and one short sound of each old pair.

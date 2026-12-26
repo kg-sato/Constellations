@@ -1,0 +1,674 @@
+{
+ "pack": "Lagoon",
+ "models": {
+  "LagoonDeep": {
+   "parts": {
+    "LagoonDeep": {
+     "tris": 3854,
+     "centre": [
+      0.0,
+      -36.5,
+      0.0
+     ],
+     "size": [
+      332.0,
+      79.0,
+      332.0
+     ],
+     "glow": false
+    },
+    "LagoonDeep_GlowStar": {
+     "tris": 1200,
+     "centre": [
+      0.4881,
+      -55.2913,
+      1.7359
+     ],
+     "size": [
+      146.8216,
+      29.1934,
+      139.4483
+     ],
+     "glow": true
+    }
+   },
+   "tris": 5054
+  },
+  "LagoonReef": {
+   "parts": {
+    "LagoonReef": {
+     "tris": 2126,
+     "centre": [
+      -1.443,
+      -14.0644,
+      0.0
+     ],
+     "size": [
+      25.6126,
+      43.8712,
+      18.8152
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2126
+  },
+  "LagoonIsle": {
+   "parts": {
+    "LagoonIsle": {
+     "tris": 2595,
+     "centre": [
+      3.5871,
+      -2.5832,
+      0.6287
+     ],
+     "size": [
+      36.8806,
+      58.8335,
+      26.2573
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2595
+  },
+  "LagoonRim": {
+   "parts": {
+    "LagoonRim": {
+     "tris": 3240,
+     "centre": [
+      -1.8651,
+      1.2084,
+      1.1289
+     ],
+     "size": [
+      356.5812,
+      26.5409,
+      347.5978
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3240
+  },
+  "LagoonTower": {
+   "parts": {
+    "LagoonTower": {
+     "tris": 1793,
+     "centre": [
+      -5.6078,
+      45.7317,
+      6.9892
+     ],
+     "size": [
+      107.0215,
+      121.1504,
+      79.1583
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1793
+  },
+  "LagoonWater": {
+   "parts": {
+    "LagoonWater_TintWater": {
+     "tris": 144,
+     "centre": [
+      0.0,
+      -0.2,
+      0.0
+     ],
+     "size": [
+      312.0,
+      0.4,
+      312.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 144
+  },
+  "LagoonRipples": {
+   "parts": {
+    "LagoonRipples": {
+     "tris": 1848,
+     "centre": [
+      5.9517,
+      0.12,
+      -59.6557
+     ],
+     "size": [
+      272.238,
+      0.16,
+      144.1456
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1848
+  },
+  "LagoonBoat": {
+   "parts": {
+    "LagoonBoat": {
+     "tris": 1492,
+     "centre": [
+      0.0,
+      2.25,
+      0.0
+     ],
+     "size": [
+      9.5796,
+      7.5,
+      9.7274
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1492
+  },
+  "LagoonRod": {
+   "parts": {
+    "LagoonRod_Seg1": {
+     "tris": 148,
+     "centre": [
+      0.775,
+      -0.25,
+      0.0
+     ],
+     "size": [
+      3.35,
+      1.02,
+      0.52
+     ],
+     "glow": false
+    },
+    "LagoonRod_Seg2": {
+     "tris": 44,
+     "centre": [
+      0.95,
+      0.0,
+      0.0
+     ],
+     "size": [
+      2.0,
+      0.2698,
+      0.2698
+     ],
+     "glow": false
+    },
+    "LagoonRod_Seg3": {
+     "tris": 44,
+     "centre": [
+      0.85,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.8,
+      0.216,
+      0.216
+     ],
+     "glow": false
+    },
+    "LagoonRod_Seg4": {
+     "tris": 44,
+     "centre": [
+      0.75,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.6,
+      0.173,
+      0.173
+     ],
+     "glow": false
+    },
+    "LagoonRod_Seg5": {
+     "tris": 44,
+     "centre": [
+      0.65,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.4,
+      0.1384,
+      0.1384
+     ],
+     "glow": false
+    }
+   },
+   "tris": 324
+  },
+  "LagoonHat": {
+   "parts": {
+    "LagoonHat": {
+     "tris": 276,
+     "centre": [
+      0.0,
+      0.69,
+      0.0
+     ],
+     "size": [
+      4.1,
+      1.62,
+      4.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 276
+  },
+  "LagoonFloat": {
+   "parts": {
+    "LagoonFloat": {
+     "tris": 160,
+     "centre": [
+      0.0,
+      0.25,
+      0.0
+     ],
+     "size": [
+      1.1794,
+      1.9,
+      1.24
+     ],
+     "glow": false
+    }
+   },
+   "tris": 160
+  },
+  "LagoonPearl": {
+   "parts": {
+    "LagoonPearl": {
+     "tris": 168,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "glow": false
+    },
+    "LagoonPearl_GlowSpark": {
+     "tris": 32,
+     "centre": [
+      -0.36,
+      0.4,
+      -0.52
+     ],
+     "size": [
+      0.3118,
+      0.3,
+      0.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 200
+  },
+  "LagoonElder": {
+   "parts": {
+    "LagoonElder_Body": {
+     "tris": 2210,
+     "centre": [
+      0.0,
+      0.3734,
+      2.9708
+     ],
+     "size": [
+      16.7542,
+      31.809,
+      27.9416
+     ],
+     "glow": false
+    },
+    "LagoonElder_LookL": {
+     "tris": 331,
+     "centre": [
+      -5.068,
+      2.554,
+      -10.3768
+     ],
+     "size": [
+      3.7114,
+      3.8,
+      1.9464
+     ],
+     "glow": false
+    },
+    "LagoonElder_LidL": {
+     "tris": 204,
+     "centre": [
+      -4.7,
+      4.075,
+      -7.9
+     ],
+     "size": [
+      5.752,
+      2.95,
+      5.9
+     ],
+     "glow": false
+    },
+    "LagoonElder_BrowL": {
+     "tris": 140,
+     "centre": [
+      -4.8,
+      7.2,
+      -8.0
+     ],
+     "size": [
+      4.4486,
+      1.873,
+      1.91
+     ],
+     "glow": false
+    },
+    "LagoonElder_Whisk1L": {
+     "tris": 44,
+     "centre": [
+      -5.0102,
+      -3.2684,
+      -11.1615
+     ],
+     "size": [
+      7.636,
+      2.136,
+      3.498
+     ],
+     "glow": false
+    },
+    "LagoonElder_Whisk2L": {
+     "tris": 44,
+     "centre": [
+      -10.6022,
+      -4.7255,
+      -13.4975
+     ],
+     "size": [
+      4.9834,
+      2.2631,
+      2.4106
+     ],
+     "glow": false
+    },
+    "LagoonElder_InL": {
+     "tris": 220,
+     "centre": [
+      -14.6904,
+      -1.9643,
+      -3.0
+     ],
+     "size": [
+      17.5181,
+      20.0633,
+      1.8
+     ],
+     "glow": false
+    },
+    "LagoonElder_OutL": {
+     "tris": 444,
+     "centre": [
+      -28.2786,
+      -3.1152,
+      -3.0
+     ],
+     "size": [
+      16.0734,
+      30.0807,
+      1.75
+     ],
+     "glow": false
+    },
+    "LagoonElder_LookR": {
+     "tris": 320,
+     "centre": [
+      5.068,
+      2.554,
+      -10.3768
+     ],
+     "size": [
+      3.7114,
+      3.8,
+      1.9464
+     ],
+     "glow": false
+    },
+    "LagoonElder_LidR": {
+     "tris": 204,
+     "centre": [
+      4.7,
+      4.075,
+      -7.9
+     ],
+     "size": [
+      5.752,
+      2.95,
+      5.9
+     ],
+     "glow": false
+    },
+    "LagoonElder_BrowR": {
+     "tris": 140,
+     "centre": [
+      4.8,
+      7.2,
+      -8.0
+     ],
+     "size": [
+      4.4486,
+      1.873,
+      1.91
+     ],
+     "glow": false
+    },
+    "LagoonElder_Whisk1R": {
+     "tris": 44,
+     "centre": [
+      5.0102,
+      -3.2684,
+      -11.1615
+     ],
+     "size": [
+      7.636,
+      2.136,
+      3.498
+     ],
+     "glow": false
+    },
+    "LagoonElder_Whisk2R": {
+     "tris": 44,
+     "centre": [
+      10.6022,
+      -4.7255,
+      -13.4975
+     ],
+     "size": [
+      4.9834,
+      2.2631,
+      2.4106
+     ],
+     "glow": false
+    },
+    "LagoonElder_InR": {
+     "tris": 220,
+     "centre": [
+      14.6904,
+      -1.9643,
+      -3.0
+     ],
+     "size": [
+      17.5181,
+      20.0633,
+      1.8
+     ],
+     "glow": false
+    },
+    "LagoonElder_OutR": {
+     "tris": 444,
+     "centre": [
+      28.2786,
+      -3.1152,
+      -3.0
+     ],
+     "size": [
+      16.0734,
+      30.0807,
+      1.75
+     ],
+     "glow": false
+    },
+    "LagoonElder_Tail1": {
+     "tris": 269,
+     "centre": [
+      0.0,
+      0.053,
+      15.4252
+     ],
+     "size": [
+      4.0294,
+      20.316,
+      15.272
+     ],
+     "glow": false
+    },
+    "LagoonElder_Tail2": {
+     "tris": 346,
+     "centre": [
+      0.0,
+      -2.0204,
+      28.0761
+     ],
+     "size": [
+      1.65,
+      33.017,
+      17.7466
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5668
+  },
+  "LagoonFry": {
+   "parts": {
+    "LagoonFry": {
+     "tris": 318,
+     "centre": [
+      0.0,
+      0.275,
+      0.6352
+     ],
+     "size": [
+      1.8828,
+      2.55,
+      4.0704
+     ],
+     "glow": false
+    }
+   },
+   "tris": 318
+  },
+  "LagoonCrown": {
+   "parts": {
+    "LagoonCrown": {
+     "tris": 4091,
+     "centre": [
+      -0.4423,
+      2.7883,
+      -0.5768
+     ],
+     "size": [
+      13.1996,
+      7.9975,
+      12.5203
+     ],
+     "glow": false
+    }
+   },
+   "tris": 4091
+  },
+  "LagoonRing": {
+   "parts": {
+    "LagoonRing": {
+     "tris": 1398,
+     "centre": [
+      -0.0268,
+      -0.0685,
+      0.1518
+     ],
+     "size": [
+      11.381,
+      2.3265,
+      11.5484
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1398
+  },
+  "LagoonWake": {
+   "parts": {
+    "LagoonWake": {
+     "tris": 1360,
+     "centre": [
+      -0.1482,
+      0.06,
+      11.9096
+     ],
+     "size": [
+      20.8195,
+      0.8416,
+      24.1568
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1360
+  },
+  "LagoonLip": {
+   "parts": {
+    "LagoonLip": {
+     "tris": 1084,
+     "centre": [
+      0.0012,
+      0.0605,
+      -0.003
+     ],
+     "size": [
+      60.2988,
+      0.58,
+      0.8133
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1084
+  },
+  "LagoonBow": {
+   "parts": {
+    "LagoonBow_Band": {
+     "tris": 1464,
+     "centre": [
+      0.0,
+      24.1275,
+      0.0
+     ],
+     "size": [
+      99.939,
+      51.745,
+      1.2
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1464
+  }
+ }
+}

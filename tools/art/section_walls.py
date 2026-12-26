@@ -15,7 +15,7 @@ toward Blender -Y (up to 80 deep). Back-plane faces (+Y at Y = 0) and bottom fac
 seen. Build and contract follow tools/art/sky_props.py: voxlib grids (big 10-stud cells for the rock / cloud mass, 5-stud
 cells for detail) plus a few convex solids (beams, crystals, sparkles) as raw faces; every face takes a tone of its
 key's ramp by its direction (lit top, base front darkened with recess depth for parallax, cooler sides, lo underside).
-Sections 3, 5, 7, 8, 9, 10 and 12 were rebuilt on 2026-12-25 on a 2.5-stud grid (put / cut / ink / vein ...): three sizes of
+Sections 3, 5, 7 to 10 and 12 to 16 were rebuilt on 2026-12-25 on a 2.5-stud grid (put / cut / ink / vein ...): three sizes of
 shape, light only in windows, lamps, cracks and stars, colours chosen for the light of their section (LOOK).
 Faces keyed "Glow" leave as the one <Name>Glow mesh (white vertex colour, Neon colour in the JSON). Pivot = bbox centre
 of both objects (vox_models.finish_multi), exported with vox_models.export_multi.
@@ -39,7 +39,7 @@ OUT = os.environ.get("WALLS_OUT") or os.path.join(ROOT, "assets", "models", "Sec
 QA = os.path.join(ROOT, "qa", "day4_walls")
 MAX_TRIS = 9000  # main + glow of the finished file, soft light baked in
 REG = {}
-WASHED = {3, 5, 7, 8, 9, 10, 12}  # sections whose light also gets the slow waves of washed()
+WASHED = {3, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16}  # sections whose light also gets the slow waves of washed()
 
 
 def wall(section, zone, glow):
@@ -376,6 +376,12 @@ def put(v, key, x0, x1, z0, z1, d1, d0=0.0):
         for k in span(z0, z1):
             for j in span(-d1, -d0):
                 v.cells[(i, j, k)] = key
+
+
+def pad(v, key, x, d, r, z0, z1, c=2.5):
+    """a square block 2 r wide round (x, d), its corners cut by c"""
+    put(v, key, x - r + c, x + r - c, z0, z1, min(80, d + r), max(0, d - r))
+    put(v, key, x - r, x + r, z0, z1, min(80, d + r - c), max(0, d - r + c))
 
 
 def cut(v, x0, x1, z0, z1, d1, d0):
@@ -1495,136 +1501,131 @@ def PantheonColonnade():
 
 @wall(13, "Chrono Sanctum", (255, 224, 150))
 def DuneCanyon():
-    """REF-208 canyon of time at dusk: a sandstone wall in eleven warm level bands (layers of time, each jutting out or
-    stepping back by its own lumpy depth; the dark bands keep the pale wall readable) under a sandy mesa rim with two
-    capped hoodoos; a giant ammonite with its spiral groove in the face and a buried beast on the rim (rib arches, spine,
-    horned skull); two brass gears half sunk in the rock (one face-on, one edge-on sticking out at the corridor;
-    verdigris patches, turquoise hub jewels); two sand-falls glowing down dark gullies onto sand fans; one clock face
-    carved high up (dark surround, copper bezel, turquoise hour marks, blued-steel hands at ten past ten), drawn 1/1.4
-    as tall so WALL_TALL 1.4 stretches it round"""
-    w = Wall({"Cream": (240, 214, 164), "Sand": (226, 186, 120), "Ochre": (212, 150, 84), "Rust": (190, 112, 70),
-              "Brown": (146, 86, 62), "Plum": (112, 70, 76), "Bone": (244, 232, 206), "BoneD": (188, 160, 122),
-              "Brass": (222, 170, 76), "Copper": (190, 120, 60), "Verd": (64, 224, 200), "Face": (244, 230, 196),
-              "Steel": (52, 62, 92)})
-    g = w.grid(5.0)
-    bands = ((0, "Rust", 72), (30, "Brown", 58), (45, "Sand", 66), (85, "Plum", 46), (100, "Cream", 58),
-             (140, "Rust", 44), (155, "Ochre", 52), (195, "Brown", 34), (210, "Sand", 44), (250, "Rust", 30),
-             (262, "Cream", 36))  # (floor z, key, mean depth)
-    falls = (-25.0, 100.0)  # sand-fall gullies, 20 wide
-    cx, cz, R, SQ = -70.0, 227.5, 27.0, 1 / 1.4  # the clock
-    ax, az, AR = 52.5, 107.5, 32.0  # the ammonite
-    rim = (-15, 92)  # the flat stretch of rim the beast lies on
+    """four sand-worn mesas of different height in front of a dark cleft, the same bands of rock running through all of them: thick
+    soft bands worn back, thin hard ones standing out as ledges; a natural bridge between two of them, balanced stones on top, a
+    great sundial with turquoise hours carved into the tallest, a small one, a temple front with columns at the foot, sand that runs
+    from the ledges onto the dunes, one fossil and one gear half in the sand. Light only in the temple's lamps"""
+    w = Wall({"Sand": (202, 160, 140), "SandL": (218, 198, 166), "Ochre": (166, 122, 106), "Rust": (124, 86, 88), "RustD": (92, 66, 80), "Plum": (48, 50, 78), "Bone": (222, 220, 204), "BoneD": (176, 158, 152),
+              "Verd": (30, 216, 208), "Copper": (150, 100, 78), "Brass": (206, 168, 104)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+    put(v, "Plum", -130, 130, 0, 200, 10)
+    bands = ((25, "Rust", 5), (7.5, "Ochre", 10), (35, "Ochre", 0), (7.5, "SandL", 7.5), (35, "Sand", 0), (7.5, "Rust", 5), (32.5, "Ochre", -2.5), (10, "SandL", 5), (35, "Sand", -2.5), (7.5, "Rust", 2.5),
+             (35, "Ochre", -5), (7.5, "SandL", 2.5), (30, "Sand", -7.5), (7.5, "SandL", 0))
 
-    def band(z):
-        return max(i for i, b in enumerate(bands) if z >= b[0])
+    def mesa(n, cx, hw, top, d):
+        """a mesa: the bands from the bottom up, each a block with cut corners and worn steps, a gully down its front"""
+        z = 0.0
+        for m, (h, key, out) in enumerate(bands):
+            z0, z = z, z + h
+            if z0 >= top:
+                break
+            t, z1 = z0 / 300, min(z, top)
+            dx = 5 * hsh(n, m, 161) - 2.5
+            x0, x1 = q5(cx - hw * (1.08 - 0.35 * t) - out + dx), q5(cx + hw * (1.08 - 0.35 * t) + out + dx)
+            dd = q5(d * (1.05 - 0.35 * t) + out)
+            soft = h > 12
+            put(v, key, max(-130, x0), min(130, x1), z0, z1, dd - (10 if soft else 5))
+            put(v, key, max(-130, x0 + (7.5 if soft else 5)), min(130, x1 - (7.5 if soft else 5)), z0, z1, dd)
+            if soft:  # the lower half worn less than the upper half, blocks left standing
+                a = q5(x0 + 7.5 + (x1 - x0 - 35) * hsh(n, m, 162))
+                put(v, key, max(-130, a), min(130, a + 20), z0, q5(z0 + (z1 - z0) * 0.6), dd + 5)
+                g = q5(x0 + 12.5 + (x1 - x0 - 30) * hsh(n, m, 163))
+                cut(v, g, g + 5, z0, z1, 80, dd - 7.5)
+                put(v, "RustD", g, g + 5, z0, z1, dd - 7.5, 10)
+        return q5(cx), min(z, top)
+    mesa(0, -98, 34, 245, 50)
+    mesa(1, -34, 27, 150, 66)
+    mesa(2, 32, 37, 282.5, 47)
+    mesa(3, 100, 31, 210, 58)
+    # the natural bridge, thinner in the middle
+    for k, (x0, x1, z0, z1) in enumerate(((-80, -57.5, 177.5, 210), (-57.5, -40, 187.5, 212.5), (-40, -17.5, 192.5, 212.5), (-17.5, 0, 187.5, 210), (0, 12.5, 175, 207.5))):
+        put(v, "Ochre", x0, x1, z0, z1 - 7.5, 37.5, 15)
+        put(v, "SandL", x0, x1, z1 - 7.5, z1, 40, 12.5)
 
-    def gully(x, z):
-        return z >= 30 and any(abs(x - fx) < 10 for fx in falls)
+    def stones(x, d, z, sizes):
+        """stones balanced on one another, a wide flat one on top"""
+        for q, (r, h, key) in enumerate(sizes):
+            pad(v, key, x + (2.5 if q % 2 else 0), d, r, z, z + h)
+            z += h
+    stones(-110, 25, 245, ((7.5, 12.5, "Ochre"), (5, 10, "Sand"), (12.5, 10, "SandL")))
+    stones(-80, 30, 245, ((5, 10, "Rust"), (10, 7.5, "SandL")))
+    stones(-50, 40, 150, ((7.5, 10, "Rust"), (5, 12.5, "Ochre"), (10, 7.5, "SandL")))
+    stones(97.5, 30, 210, ((12.5, 17.5, "Ochre"), (7.5, 15, "Sand"), (5, 7.5, "Rust"), (15, 10, "SandL")))
+    stones(122.5, 27.5, 210, ((5, 12.5, "Rust"), (7.5, 7.5, "SandL")))
+    stones(40, 22.5, 282.5, ((7.5, 10, "Rust"), (12.5, 7.5, "SandL")))
 
-    def clock(x, z):
-        return ((x - cx) / R) ** 2 + ((z - cz) / (R * SQ)) ** 2
+    def sundial(cx, cz, r, d, d0):
+        """a round face with a copper rim, twelve turquoise hours and a hand of steps that stands out"""
+        for k in range(int(-r / 2.5), int(r / 2.5)):
+            zz = 2.5 * k + 1.25
+            a = q5(math.sqrt(r * r - zz * zz))
+            put(v, "Copper", cx - a, cx + a, cz + zz - 1.25, cz + zz + 1.25, d, d0)
+            if abs(zz) < r - 5:
+                b = q5(math.sqrt((r - 5) ** 2 - zz * zz))
+                cut(v, cx - b, cx + b, cz + zz - 1.25, cz + zz + 1.25, 80, d - 5)
+                ink(v, "Bone", cx - b, cx + b, cz + zz - 1.25, cz + zz + 1.25, d - 5)
+        s = 5 if r > 20 else 2.5
+        for h in range(12):
+            a = math.tau * h / 12
+            x, z = q5(cx + (r - 6 - s / 2) * math.sin(a) - s / 2), q5(cz + (r - 6 - s / 2) * math.cos(a) - s / 2)
+            put(v, "Verd", x, x + s, z, z + s, d - 2.5, d - 7.5)
+        for q in range(int(r * 0.6 // 5)):
+            put(v, "Copper", cx - 2.5, cx + 2.5, cz - 2.5 + 5 * q, cz + 2.5 + 5 * q, d + 10 - 2.5 * q, d - 7.5)
+        pad(v, "Brass", cx, d - 2.5, 5, cz - 5, cz)
+    sundial(30, 205, 32.5, 55, 15)
+    sundial(-97.5, 135, 20, 62.5, 20)
 
-    def shell(x, z):
-        """distance from the ammonite's centre and whether (x, z) lies on its spiral groove (r = 3.5 * 2.4 ** turns)"""
-        r = math.hypot(x - ax, z - az)
-        t = math.atan2(z - az, x - ax) % math.tau / math.tau
-        return r, r < 4 or any(abs(r - 3.5 * 2.4 ** (n + t)) < 3.2 for n in range(4))
-
-    def top(x):
-        if rim[0] <= x <= rim[1]:
-            return 270
-        t = math.floor((266 + 12 * (n1(q10(x), 131, 40) - 0.5)) / 10) * 10 - (15 if gully(x, 99) else 0)
-        e = abs(x) - 106
-        return t - 40 * math.ceil(e / 10) if e > 0 else t
-
-    def depth(x, z):
-        if gully(x, z):
-            return 20
-        e = clock(x, z)
-        if e <= 1.45:
-            return 40 if e <= 0.64 else 55 if e <= 1 else 46  # face, bezel, dark surround
-        r, groove = shell(x, z)
-        if r <= AR + 5:
-            return 50 if r > AR else 60 + 10 * (1 - (r / AR) ** 2) - (5 if groove else 0)  # domed; groove a cell deep
-        if z >= 250 and rim[0] <= x <= rim[1]:
-            return 50
-        b = band(z)
-        return max(15, min(75, bands[b][2] + 24 * (n1(q10(x), 132 + b, 60) - 0.5)))
-
-    def key(x, y, z):
-        if gully(x, z):
-            return "Plum"
-        e = clock(x, z)
-        if e <= 1.45:
-            return "Face" if e <= 0.64 else "Copper" if e <= 1 else "Brown"
-        r, groove = shell(x, z)
-        if r <= AR + 5:
-            return "Plum" if r > AR else "BoneD" if groove else "Bone"
-        return bands[band(z)][1]
-    relief(g, top, depth, key)
-    for c in tops(g):
-        if (c[2] >= 50 or c[2] == 5) and g.cells[c] != "Plum":
-            g.cells[c] = "Sand"  # sand on the mesa rim and the foot ledge
-    # sand-falls: a glowing strip a cell proud of each dark gully, a glowing lip at the rim notch, a sand fan at the foot
-    for fx in falls:
-        T = top(fx + 2.5)
-        box(g, "Glow", (fx - 5, -25, 30), (fx + 5, -20, T))
-        g.paint("Glow", lambda x, y, z, fx=fx, T=T: abs(x - fx) < 5 and z > T - 5 and y < -5, only=["Plum"])
-        puff(g, "Sand", (fx, -42, 30), (17, 24, 12), keep=True)
-
-    def gear(cu, cw, R, teeth, cells, n, skip=lambda i, k: False):
-        """solid gear in its own plane (u, w) round (cu, cw): square teeth 6 deep on a brass rim, a copper disc with a dark
-        groove ring and verdigris patches, a brass hub round a turquoise jewel (cut holes break up at 5-stud cells);
-        cells(i, k) -> the grid cells of plane cell (i, k)"""
-        for i in range(math.floor((cu - R) / 5), math.ceil((cu + R) / 5)):
-            for k in range(math.floor((cw - R) / 5), math.ceil((cw + R) / 5)):
-                u, v = (i + 0.5) * 5 - cu, (k + 0.5) * 5 - cw
-                r, a = math.hypot(u, v), math.atan2(v, u) % math.tau
-                if r > R or (r > R - 6 and a * teeth / math.tau % 1 > 0.5) or skip(i, k):
-                    continue
-                kk = ("Verd" if r < 5 else "Brass" if r < 10 or r > R - 11 else "Brown" if abs(r - 0.55 * R) < 3 else
-                      "Verd" if hsh(math.floor(u / 10), math.floor(v / 10), n, 133) < 0.15 else "Copper")
-                for c in cells(i, k):
-                    g.cells[c] = kk
-    gear(-75, 42.5, 36, 14, lambda i, k: [(i, -15, k), (i, -14, k)], 1, lambda i, k: k < 6)  # face-on, sunk in the foot ledge
-    gear(-42.5, 167.5, 36, 12, lambda j, k: [(0, j, k), (1, j, k)], 2)  # edge-on in (y, z): sticks out at the corridor
-    # the clock: turquoise hour marks and blued-steel hands a little in front of the carved face, a copper centre pin
-    fy = -40.0
-
-    def cp(a, r, y):
-        return (cx + r * math.sin(a), y, cz + r * math.cos(a) * SQ)
-    for m in range(12):
-        a = math.tau * m / 12
-        w.add("Verd", beam(cp(a, 15, fy - 1.2), cp(a, 21, fy - 1.2), 4.5 if m % 3 == 0 else 2.8, 2))
-    w.add("Steel", beam(cp(0, 0, fy - 1.5), cp(-math.tau / 6, 12, fy - 1.5), 4, 2))  # hour hand at ten
-    w.add("Steel", beam(cp(0, 0, fy - 3.5), cp(math.tau / 6, 18, fy - 3.5), 3, 2))  # minute hand at two
-    w.add("Copper", beam((cx, fy - 0.8, cz), (cx, fy - 5.5, cz), 5))  # its back clear of the hour hand's
-    # two capped hoodoos on the rim
-    for hx, ht in ((-97.5, 300), (-47.5, 292)):
-        T = column_top(g, hx)[0]
-        box(g, "Ochre", (hx - 5, -30, T), (hx + 5, -15, ht - 10))
-        box(g, "Brown", (hx - 10, -35, ht - 10), (hx + 10, -10, ht))
-    # the buried beast: rib arches across the rim, a spine of vertebrae along their crowns, a horned skull at the head
-    za_prev = None
-    for n, xr in enumerate((17.5, 32.5, 47.5, 62.5, 77.5)):
-        rz = 30 - 3 * abs(n - 1.5)
-        i = math.floor(xr / 5)
-        for j in range(-10, 0):
-            for k in range(54, 54 + int(rz // 5) + 2):
-                y, z = (j + 0.5) * 5, (k + 0.5) * 5
-                if abs(math.hypot((y + 27.5) / 17.5, (z - 270) / rz) - 1) * 17.5 < 3:
-                    g.cells[(i, j, k)] = "Bone"
-        za = math.floor((270 + rz) / 5) * 5 + 2.5
-        box(g, "Bone", (xr - 5, -32.5, za - 2.5), (xr + 5, -22.5, za + 2.5))
-        if za_prev is not None:
-            box(g, "BoneD", (xr - 10, -27.5, min(za, za_prev)), (xr - 5, -27.5, min(za, za_prev)))
-        za_prev = za
-    box(g, "Bone", (-2.5, -42.5, 270), (12.5, -17.5, 285))  # cranium
-    box(g, "Bone", (-12.5, -37.5, 270), (-2.5, -22.5, 280))  # snout
-    g.cells[(1, -9, 55)] = "Plum"  # eye socket
-    w.add("Bone", crystal((5, -35, 284), (-0.45, -0.3, 1), 3.5, 24, sides=5))
-    w.add("Bone", crystal((5, -22, 284), (-0.45, 0.2, 1), 3.5, 20, sides=5))
-    SkyP.prune(w)
+    # the temple at the foot of the tallest mesa: steps, four columns, a dark door, two lamps
+    cut(v, 2.5, 62.5, 0, 75, 80, 25)
+    put(v, "Plum", 2.5, 62.5, 0, 75, 25)
+    put(v, "RustD", 2.5, 62.5, 0, 75, 30)
+    cut(v, 25, 40, 0, 47.5, 80, 15)
+    put(v, "Plum", 25, 40, 0, 47.5, 15)
+    for q in range(3):
+        put(v, "SandL" if q % 2 else "Sand", -2.5 + 2.5 * q, 67.5 - 2.5 * q, 5 * q, 5 * q + 5, 75 - 5 * q)
+    for x in (5, 17.5, 40, 52.5):
+        put(v, "Sand", x, x + 7.5, 15, 57.5, 57.5, 50)
+        put(v, "SandL", x - 2.5, x + 10, 15, 20, 60, 47.5)
+        put(v, "SandL", x - 2.5, x + 10, 55, 60, 60, 47.5)
+    put(v, "Sand", 0, 65, 60, 67.5, 62.5)
+    put(v, "Verd", 5, 60, 62.5, 65, 65, 62.5)
+    for q in range(4):
+        put(v, "SandL" if q == 0 else "Ochre", 0 + 7.5 * q, 65 - 7.5 * q, 67.5 + 5 * q, 72.5 + 5 * q, 65 - 2.5 * q)
+    w.add("Glow", beam((32.5, -36, 25), (32.5, -36, 37), 7, 7))
+    put(v, "Copper", 30, 35, 37.5, 47.5, 37.5, 35)
+    for x in (-7.5, 72.5):  # a fire bowl on each side of the steps
+        pad(v, "Rust", x, 72.5, 5, 0, 20)
+        pad(v, "Copper", x, 72.5, 7.5, 20, 25)
+        w.add("Glow", beam((x, -72.5, 25.3), (x, -72.5, 33), 8, 8))
+    # one gear half in the sand, one fossil in the rock
+    for k in range(-2, 10):
+        zz = 2.5 * k + 1.25
+        a = q5(math.sqrt(max(0, 25 ** 2 - zz * zz)))
+        b = q5(math.sqrt(max(0, 11 ** 2 - zz * zz)))
+        for lo, hi in ((-a, -b), (b, a)):
+            put(v, "Brass", -102.5 + lo, -102.5 + hi, 12.5 + 2.5 * k, 15 + 2.5 * k, 72.5, 62.5)
+    for q in range(7):
+        a = math.pi * (q + 0.5) / 7
+        x, z = q5(-102.5 + 26 * math.cos(a) - 3.75), q5(12.5 + 26 * math.sin(a) - 3.75)
+        put(v, "Brass", x, x + 7.5, z, z + 7.5, 70, 65)
+    for k in range(-8, 8):
+        zz = 2.5 * k + 1.25
+        a = q5(math.sqrt(20 ** 2 - zz * zz))
+        put(v, "Bone", 100 - a, 100 + a, 92.5 + 2.5 * k, 95 + 2.5 * k, 65 if abs(k + 0.5) < 6 else 62.5, 45)
+    for q in range(120):  # the groove winds in
+        rr = 17 - 0.115 * q
+        x, z = 2.5 * math.floor((100 + rr * math.cos(0.13 * q)) / 2.5), 2.5 * math.floor((92.5 + rr * math.sin(0.13 * q)) / 2.5)
+        cut(v, x, x + 2.5, z, z + 2.5, 80, 62.5)
+        put(v, "BoneD", x, x + 2.5, z, z + 2.5, 62.5, 45)
+    # sand that runs down: from a ledge onto a heap
+    for x, z0, z1, d, wide in ((-62.5, 10, 140, 62.5, 5), (75, 10, 70, 62.5, 5), (-125, 10, 110, 52.5, 5), (62.5, 72.5, 240, 45, 5), (-20, 10, 65, 75, 5)):
+        put(v, "SandL", x, x + wide, z0, z1, d, d - 5)
+        put(v, "SandL", x + 2.5, x + 7.5, z0, q5(z0 + 0.5 * (z1 - z0)), d - 2.5, d - 5)
+    for n, (cx, r, h, d) in enumerate(((-122.5, 25, 17.5, 80), (-60, 32.5, 25, 77.5), (-20, 22.5, 15, 80), (82.5, 27.5, 22.5, 77.5), (120, 25, 15, 80))):
+        for q in range(int(h // 5)):
+            t = q / (h // 5)
+            put(v, "SandL" if q % 2 else "Sand", max(-130, q5(cx - r * (1 - t) - 2.5)), min(130, q5(cx + r * (1 - 0.8 * t) + 2.5)), 5 * q, 5 * q + 5, q5(d - 12 * t))
     return w
 
 
@@ -1632,136 +1633,139 @@ def DuneCanyon():
 
 @wall(14, "World Tree", (214, 245, 120))
 def TrunkWall():
-    """the World Tree's trunk: tall ridged bark plates between deep 5-stud furrows, each split into staggered segments
-    by dark cracks with moss on every step and on the crest; glowing gold-green sap veins wandering up the plate fronts;
-    staircases of cream shelf fungus with orange-brown rims; two moss ledges trailing hanging roots and leafy vines;
-    two knot-holes with raised burl lips and lantern light glowing inside"""
-    w = Wall({"Bark": (120, 80, 50), "BarkD": (78, 50, 38), "BarkL": (150, 102, 66), "BarkG": (108, 90, 74),
-              "Moss": (70, 150, 80), "MossL": (112, 186, 86), "Fungus": (236, 208, 150), "FungusR": (204, 124, 62),
-              "Root": (92, 62, 44), "Vine": (56, 128, 66), "Leaf": (98, 184, 82), "Knot": (56, 36, 28)})
-    g = w.grid(5.0)
-    plates, x0, n = [], -130.0, 0
-    while x0 < 130:  # (x0, x1, id, depth, top, segment floors): tall plates between 5-stud furrows
-        x1 = min(130.0, x0 + (10, 15, 20, 15, 20)[int(hsh(n, 141) * 5)])
-        cuts = [0.0]
-        while cuts[-1] < 300:
-            cuts.append(cuts[-1] + 35 + 10 * int(hsh(n, len(cuts), 142) * 5))
-        plates.append((x0, x1, n, 40 + 5 * int(hsh(n, 143) * 6), 250 + 10 * int(hsh(n, 144) * 4), cuts))
-        x0, n = x1 + 5, n + 1
-    knots = ((-62.5, 157.5, 12.0, 16.0), (77.5, 232.5, 11.0, 15.0))
+    """three giant living trunks, each a bundle of long bark ridges round a dark core, wide roots at the foot and boughs that fork
+    into heaps of leaves at the top; in front of them moss shelves with ragged edges, mint mushrooms of three sizes with light under
+    their caps, vines with leaves, steps of shelf fungus and one hollow with a lantern in it. Light only in the mushrooms, the
+    lanterns and two thin veins of sap"""
+    w = Wall({"Bark": (214, 128, 104), "BarkL": (240, 160, 128), "BarkD": (164, 92, 86), "Dark": (108, 66, 78), "Heart": (245, 190, 140), "Moss": (176, 200, 128),
+              "MossL": (232, 240, 150), "MossD": (120, 150, 104), "Leaf": (150, 178, 132), "LeafL": (206, 226, 150), "LeafD": (112, 124, 110),
+              "Vine": (134, 160, 104), "Stem": (245, 236, 214), "Cap": (190, 226, 238), "CapD": (132, 176, 206), "Shelf": (245, 196, 150)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+    put(v, "Dark", -130, 130, 0, 200, 7.5)
+    for n, (x0, x1, top, d) in enumerate(((-52.5, -42.5, 225, 15), (55, 65, 215, 15))):
+        put(v, "BarkD" if n % 2 else "Dark", x0, x1, 0, top, d)  # thin trunks far behind
+    trunks = ((-87, 34, 50, 222, 0.6), (6, 41, 62.5, 235, 2.2), (97, 29, 47.5, 212, 4.0))  # middle, half width, depth, top, sway
 
-    def plate(x):
-        return next((p for p in plates if p[0] <= x < p[1]), None)
+    def trunk(n, z):
+        """middle, half width and depth of trunk n at height z: wide at the roots and where it forks"""
+        c, r, d, top, ph = trunks[n]
+        wide = 0.8 + 0.8 * math.exp(-z / 22) + 0.22 * max(0, (z - top + 50) / 50)
+        return c + 4 * math.sin(z / 52 + ph), r * wide, min(72.5, d * (0.92 + 0.42 * math.exp(-z / 26)))
+    for n, (_, r, _, top, _) in enumerate(trunks):
+        cutsu = [-1.0]  # where one ridge ends and the next begins, -1 to 1 across the trunk
+        while cutsu[-1] < 0.99:
+            cutsu.append(min(1.0, cutsu[-1] + (8.5 + 3 * int(3 * hsh(n, len(cutsu), 141))) / r))
+        steps = [0, 12.5, 35, 110, 190, top]
+        for z0, z1 in zip(steps, steps[1:]):
+            c, hw, dd = trunk(n, (z0 + z1) / 2)
+            for a in (0.55, 0.95):  # the dark core, seen in the grooves
+                put(v, "Dark", max(-130, q5(c - hw * a)), min(130, q5(c + hw * a)), z0, z1, max(10, q5(dd * math.sqrt(1 - a * a) - 7.5)))
+            for q, (a, b) in enumerate(zip(cutsu, cutsu[1:])):
+                x0, x1 = q5(c + hw * a), q5(c + hw * b)
+                d = q5(dd * math.sqrt(max(0.05, 1 - ((a + b) / 2) ** 2)))
+                piece = math.floor((z0 + 75 * hsh(n, q, 142)) / 80)  # a ridge is broken now and then
+                d += 2.5 * int(3 * hsh(n, q, piece, 143)) - (0 if q % 2 else 2.5)
+                key = (("Bark", "BarkL", "Bark"), ("BarkL", "Bark", "BarkL"), ("BarkD", "Bark", "BarkD"))[n][int(3 * hsh(n, q, piece, 144))]
+                put(v, key, max(-130, x0 + 2.5), min(130, x1), z0, z1, min(77.5, d))
+    solidf = lambda x, z: -front_y(v, x, z, 0)  # noqa: E731
+    # roots: they leave the trunks low down and creep out over the ground, step by step
+    for n, sx, x, z, d, k in ((0, -1, -110, 42.5, 40, 4), (0, 1, -60, 47.5, 45, 6), (1, -1, -24, 50, 55, 5), (1, 1, 40, 55, 52.5, 6), (2, -1, 72, 45, 40, 5), (2, 1, 116, 37.5, 45, 3)):
+        for m in range(k):
+            x0 = q5(x + sx * 8.5 * m)
+            put(v, "Bark" if (m + n) % 3 else "BarkL", max(-130, x0 - 5), min(130, x0 + 7.5), 0, max(7.5, z - 7.5 * m), min(80, d + 5 * m))
+            put(v, "Moss", max(-130, x0 - 5), min(130, x0 + 7.5), max(7.5, z - 7.5 * m), max(7.5, z - 7.5 * m) + 2.5, min(80, d + 5 * m), min(80, d + 5 * m) - 12.5)
+    # the ground between the roots
+    x, n = -130.0, 0
+    while x < 130:
+        x1 = min(130, x + 12.5 + 2.5 * int(5 * hsh(n, 145)))
+        h, d = 5 + 2.5 * int(4 * hsh(n, 146)), 62.5 + 2.5 * int(6 * hsh(n, 147))
+        put(v, "MossD", x, x1, 0, h, d)
+        put(v, ("Moss", "MossL")[n % 2], x, x1, h, h + 2.5, d)
+        x, n = x1, n + 1
+    # moss shelves: half round plates that stand out from a trunk, with a ragged edge and moss hanging down
+    shelves = ((-90, 120, 35, 70), (5, 82.5, 35, 77.5), (25, 170, 25, 72.5), (100, 130, 30, 67.5))
+    for n, (cx, z, r, d) in enumerate(shelves):
+        for x in range(int(cx - r), int(cx + r), 5):
+            i = x // 5
+            if x < -130 or x > 125:
+                continue
+            e = math.sqrt(max(0, 1 - ((x + 2.5 - cx) / r) ** 2))
+            f = q5(10 + (d - 10) * e ** 0.6 - 2.5 * (hsh(i, n, 148) < 0.4))
+            put(v, "BarkD", x, x + 5, z - 7.5, z - 2.5, f - 7.5)
+            put(v, "Moss", x, x + 5, z - 2.5, z + 2.5, f)
+            put(v, "MossL", x, x + 5, z + 2.5, z + 5, f - 2.5)
+            if hsh(i, n, 149) < 0.6:
+                put(v, "Moss" if i % 2 else "MossD", x, x + (5 if i % 3 else 2.5), z - 5 - 2.5 * int(6 * hsh(i, n, 150)), z - 2.5, f, f - 2.5)
 
-    def knot(x, z):
-        return min(((x - kx) / rx) ** 2 + ((z - kz) / rz) ** 2 for kx, kz, rx, rz in knots)
+    def lamp(x0, x1, z0, z1, d1, d0):  # a block of light, a solid of its own
+        w.add("Glow", beam(((x0 + x1) / 2, -(d0 + d1) / 2, z0 + 0.3), ((x0 + x1) / 2, -(d0 + d1) / 2, z1 - 0.3), x1 - x0 - 0.6, d1 - d0 - 0.6))
 
-    def seg(p, z):
-        s = max(i for i, c in enumerate(p[5]) if z >= c)
-        return s, s > 0 and z < p[5][s] + 5  # segment, crack row
-
-    def top(x):
-        p = plate(x)
-        t = p[4] if p else 240
-        e = abs(x) - 106
-        return t - 40 * math.ceil(e / 10) if e > 0 else t
-
-    def depth(x, z):
-        e = knot(x, z)
-        if e <= 1.9:
-            return 10 if e <= 1 else 70  # the hole (lantern at its back), the burl lip
-        p = plate(x)
-        if p is None:
-            return 15  # furrow
-        s, crack = seg(p, z)
-        return p[3] - 15 if crack else p[3] + 5 * round(2 * (hsh(p[2], s, 145) - 0.5))
-
-    def key(x, y, z):
-        e = knot(x, z)
-        if e <= 1.9:
-            return "Knot" if e <= 1.3 else "BarkL"
-        p = plate(x)
-        if p is None:
-            return "BarkD"
-        s, crack = seg(p, z)
-        return "BarkD" if crack else ("Bark", "Bark", "BarkL", "BarkG")[int(hsh(p[2], s, 146) * 4)]
-    relief(g, top, depth, key)
-    for c in list(g.cells):
-        if c[1] == -2 and knot((c[0] + 0.5) * 5, (c[2] + 0.5) * 5) <= 0.6:
-            g.cells[c] = "Glow"  # lantern light at the back of each knot-hole
-    # sap veins: up the middle of some plates, stepping a column aside now and then, one short branch each
-    f = fronts(g)
-    for p in plates:
-        if p[1] - p[0] < 15 or hsh(p[2], 147) > 0.55:
-            continue
-        ia, ib = math.floor(p[0] / 5), math.floor(p[1] / 5)
-        i = (ia + ib) // 2
-        k0 = int((10 + 60 * hsh(p[2], 148)) // 5)
-        k1 = int(min(k0 * 5 + 100 + 90 * hsh(p[2], 149), top(p[0] + 2.5) - 20) // 5)
-        lit, kb = [], (k0 + k1) // 2
-        for k in range(k0, k1):
-            if k % 4 == 0 and hsh(p[2], k, 150) < 0.5:
-                lit.append((i, k))
-                i = min(ib - 1, max(ia, i + (1 if hsh(p[2], k, 151) < 0.5 else -1)))
-            lit.append((i, k))
-            if k == kb:
-                side = 1 if i - ia < ib - 1 - i else -1
-                lit += [(i + side * s, k + s) for s in range(1, 3) if ia <= i + side * s < ib]
-        for ii, kk in lit:
-            j = f.get((ii, kk))
-            if j is not None and j < -1 and knot((ii + 0.5) * 5, (kk + 0.5) * 5) > 2.2:
-                g.cells[(ii, j, kk)] = "Glow"
-
-    def shelf(cx, z, rx, ry):
-        """one shelf fungus at height z: a cream half-disc out of the bark with an orange-brown rim, thicker at the root"""
-        k = int(z // 5)
-        xs = [(i, (i + 0.5) * 5) for i in range(math.floor((cx - rx) / 5), math.ceil((cx + rx) / 5))
-              if abs((i + 0.5) * 5 - cx) <= rx]
-        fy = min(front_y(g, x, z + 2.5) for _, x in xs)
-        ry = min(ry, 78 + fy)
-        for i, x in xs:
-            ex = ((x - cx) / rx) ** 2
-            for j in range(-16, 0):
-                e = ex + (max(0.0, fy - (j + 0.5) * 5) / ry) ** 2
-                if e <= 1:
-                    g.cells.setdefault((i, j, k), "FungusR" if e > 0.55 else "Fungus")
-                if e <= 0.3:
-                    g.cells.setdefault((i, j, k - 1), "FungusR")
-    for x, z, m, dx, dz in ((-102.5, 40, 3, 11, 17), (32.5, 115, 3, -11, 16), (102.5, 140, 2, -10, 16),
-                            (-17.5, 205, 3, 10, 15)):
-        for s in range(m):
-            shelf(x + dx * s, z + dz * s, 14 - 2 * s, 16 - 2 * s)
-    # moss ledges (two cells proud of the bark) trailing roots and leafy vines
-    f = fronts(g)
-    hangs = []
-    for xa, xb, z in ((-125, -25, 100), (10, 125, 185)):
-        k = int(z // 5)
-        for i in range(math.floor(xa / 5), math.floor(xb / 5)):
-            jf = min(f.get((i, k), 0), f.get((i, k + 1), 0))
-            for j in range(max(-16, jf - 2), jf):
-                g.cells.setdefault((i, j, k), "Moss")
-                g.cells.setdefault((i, j, k + 1), "MossL")
-            if i % 5 == 2:
-                hangs.append(((i + 0.5) * 5, (max(-16, jf - 2) + 0.5) * 5, z, len(hangs)))
-    for x, y, z, n in hangs:
-        L = 28 + 30 * hsh(n, 153)
-        s = 3 if n % 2 else -3
-        pts = [(x, y, z + 1), (x + s, y - 1.5, z - L * 0.5), (x - s * 0.6, y - 0.5, z - L)]
-        if n % 3 == 1:
-            w.add("Vine", zig(pts, 2.5, 2.5))
-            for t in (0.3, 0.65, 1.0):
-                px, pz = x + s * (1.6 * t if t <= 0.5 else 1.6 * (1 - t) - 0.6 * (2 * t - 1)), z - L * t
-                w.add("Leaf", beam((px, y - 1, pz), (px + 3, y - 3, pz + 2), 4, 2))
-        else:
-            w.add("Root", zig(pts, 3, 3))
-    # moss on every step and the crest, leaf clumps on a few plate tops
-    for c in tops(g):
-        if g.cells[c] in ("Bark", "BarkL", "BarkG", "BarkD"):
-            g.cells[c] = "MossL" if hsh(*c, 152) < 0.3 else "Moss"
-    for n, x in enumerate((-112.5, -67.5, -2.5, 52.5, 97.5)):
-        T, yc = column_top(g, x)
-        puff(g, "Leaf", (x, min(yc, -12.5), T + 3), (10, 8, 6), keep=True)
-    SkyP.prune(w)
+    def mushroom(x, d, z, r, h):
+        s = 2.5 if r < 9 else 5
+        put(v, "Stem", x - s, x + s, z, z + h, d + s, d - s)
+        lamp(x - r + 5, x + r - 5, z + h - 2, z + h + 0.5, d + r - 5, d - r + 5)
+        pad(v, "CapD", x, d, r, z + h, z + h + 2.5)
+        pad(v, "Cap", x, d, r, z + h + 2.5, z + h + 5)
+        if r > 9:
+            pad(v, "Cap", x, d, r - 2.5 if r < 12 else r - 5, z + h + 5, z + h + (7.5 if r < 12 else 10))
+    for x, d, z, r, h in ((-105, 50, 122.5, 17.5, 30), (-82.5, 60, 122.5, 7.5, 12.5), (-15, 60, 87.5, 12.5, 20), (32.5, 57.5, 175, 15, 25), (15, 67.5, 175, 7.5, 10),
+                          (110, 50, 132.5, 12.5, 20), (-42.5, 62.5, 15, 20, 35), (-17.5, 70, 12.5, 7.5, 12.5), (62.5, 67.5, 15, 10, 15)):
+        mushroom(x, d, z, r, h)
+    # the hollow in the middle trunk: a thick lip, light wood inside, a lantern
+    c, z = 5, 125
+    d = 47.5
+    for k in span(-20, 22.5):
+        half = 2.5 * round(15 * math.sqrt(max(0, 1 - ((2.5 * k + 1.25) / 21.5) ** 2)) / 2.5)
+        zz = z + 2.5 * k
+        put(v, "BarkL", c - half - 7.5, c + half + 7.5, zz, zz + 2.5, 65)
+        if half:
+            cut(v, c - half, c + half, zz, zz + 2.5, 80, 20)
+            put(v, "Heart", c - half, c + half, zz, zz + 2.5, 20)
+    put(v, "Vine", c, c + 2.5, z + 7.5, z + 22.5, 45, 42.5)
+    pad(v, "Shelf", c, 42.5, 7.5, z + 5, z + 7.5)
+    lamp(c - 7, c + 7, z - 7.7, z + 5.3, 49.5, 35.5)
+    pad(v, "Shelf", c, 42.5, 5, z - 10, z - 7.5)
+    # shelf fungus: steps of half plates up the bark
+    for x, z, m, dx in ((-107.5, 62.5, 3, 7.5), (82.5, 165, 3, 7.5), (-70, 155, 3, -5)):
+        for q in range(m):
+            xx, zz, r = q5(x + dx * q), z + 12.5 * q, 12.5 - 2.5 * (q % 2)
+            d = q5(max(solidf(xx - 5, zz), solidf(xx + 5, zz), 10))
+            pad(v, "Shelf", xx, d, r, zz, zz + 5)
+    # boughs and leaves
+    for n, (x, d, z, r) in enumerate(((-108, 36, 246, 28), (-74, 46, 260, 34), (-38, 32, 244, 25), (8, 50, 272, 38), (48, 38, 250, 28), (96, 46, 254, 34), (-96, 62, 230, 14), (32, 66, 240, 14))):
+        for q in range(5):  # a heap of blocks: one big, six round it, the light on their tops
+            a, far = 1.05 * q + n, 0.62 * (q > 0)
+            rr = 2.5 * round(r * ((0.72, 0.44, 0.52, 0.4, 0.5, 0.42, 0.46)[q]) / 2.5)
+            xx, dd, zz = q5(x + r * far * math.cos(a)), q5(d + 0.55 * r * far * math.sin(2 * a + n)), q5(z + r * 0.75 * far * math.sin(a))
+            hh = 2.5 * round(rr * 0.8 / 2.5)
+            for key, za, zb in (("LeafD" if zz < z - 5 else "Leaf", zz - hh, zz + hh - 2.5), ("LeafL", zz + hh - 2.5, min(300, zz + hh))):
+                x0, x1, d1 = max(-130, xx - rr), min(130, xx + rr), min(80, dd + rr)
+                put(v, key, x0, x1, za, zb, d1 - 5 * (q == 0), max(0, dd - rr + 5))
+                if q == 0:
+                    put(v, key, x0 + 5, x1 - 5, za, zb, d1, max(0, dd - rr))
+    for n, (_, _, d, top, _) in enumerate(trunks):  # the boughs carry the leaves
+        c = trunk(n, top)[0]
+        for sx in (-1, 0, 1):
+            for m in range(4):
+                x0 = q5(c + sx * (12 + 8 * m) - 5)
+                put(v, "Bark" if sx else "BarkL", max(-130, x0), min(130, x0 + 10), top - 20 + 10 * m, top - 7.5 + 10 * m, d - 7.5 * abs(sx) - 5, 12.5)
+    # lanterns under the leaves
+    for x, d, z, h in ((-105, 60, 222.5, 20), (-45, 40, 225, 27.5), (30, 65, 235, 22.5), (62.5, 45, 227.5, 30), (112.5, 57.5, 230, 17.5), (-20, 52.5, 237.5, 32.5)):
+        x = q5(x)
+        put(v, "Vine", x, x + 2.5, z - h, z + 5, d, d - 2.5)
+        put(v, "Shelf", x - 2.5, x + 5, z - h - 2.5, z - h, d + 2.5, d - 5)
+        lamp(x - 2, x + 4.5, z - h - 10, z - h - 2.2, d + 2, d - 4.5)
+    # vines: from the shelves and the boughs, a leaf on one side and then on the other
+    for n, (x, d, z, h) in enumerate(((-65, 47.5, 117.5, 60), (32.5, 57.5, 80, 50), (47.5, 47.5, 170, 65), (77.5, 45, 127.5, 55), (122.5, 40, 127.5, 70), (-47.5, 25, 232.5, 110), (60, 25, 225, 80))):
+        x = q5(x)
+        put(v, "Vine", x, x + 2.5, z - h, z, d + 2.5, d)
+        for q in range(int(h // 15)):
+            s = 2.5 if (q + n) % 2 else -5
+            put(v, "Leaf" if q % 3 else "LeafL", x + s, x + s + 5, z - h + 15 * q, z - h + 15 * q + 5, d + 5, d + 2.5)
+    # sap: two thin veins up the bark
+    vein(v, "Glow", ((-92.5, 25), (-92.5, 62.5), (-85, 62.5), (-85, 100)))
+    vein(v, "Glow", ((107.5, 45), (107.5, 80), (100, 80), (100, 110)))
     return w
 
 
@@ -1769,108 +1773,142 @@ def TrunkWall():
 
 @wall(15, "Starsea Lagoon", (184, 255, 240))
 def ReefWall():
-    """a reef cliff in the sky lagoon: pale reef rock in rose and mauve strata stepping back in four terraces with
-    pearl-sand ledges, pocked with dark holes; table corals (coral pink, lilac, yellow plates on stalks) standing on the
-    ledges, tube sponge clusters, two giant clams (fluted cream shells with a zigzag rim, blue mantles) holding glowing
-    pearls, kelp ribbons swaying up the face, and two waterfalls running upward (aqua-white Neon channels from glowing
-    pools on the first ledge to foam crowns over the crest); round coral heads on the skyline"""
-    w = Wall({"Rock": (216, 194, 170), "RockR": (206, 156, 150), "RockD": (150, 116, 140), "Sand": (250, 236, 200),
-              "Coral": (255, 120, 110), "Lilac": (188, 148, 232), "Yellow": (255, 208, 86), "Sponge": (160, 84, 196),
-              "SpongeO": (255, 146, 64), "Shell": (242, 230, 210), "ShellD": (204, 184, 166), "Mantle": (60, 92, 204),
-              "Kelp": (112, 158, 62), "Foam": (248, 252, 255)})
-    g = w.grid(5.0)
-    floors, deep = (60, 130, 200), (80, 56, 36, 22)
-    falls = (-40.0, 70.0)  # upward falls, 10 wide
+    """a drowned coast: two towers of lilac rock, between them one great coral arch with a dark grotto, a second small arch at the foot
+    of the right tower; shell terraces, each a basin with a ribbed rim and water in it, spill into one another all the way down;
+    staghorn corals make the outline, a fan shell with a pearl sits in the grotto. Light only in the pearls"""
+    w = Wall({"Rock": (150, 98, 128), "RockL": (190, 128, 150), "RockD": (102, 74, 106), "Deep": (62, 58, 78), "Sand": (240, 186, 168), "Shell": (245, 170, 160), "ShellD": (222, 122, 128),
+              "Coral": (245, 98, 92), "CoralL": (245, 142, 118), "CoralD": (200, 66, 78), "Sun": (245, 122, 54), "SunL": (245, 160, 96), "Violet": (168, 80, 168), "VioletL": (206, 120, 190),
+              "Water": (92, 156, 170), "WaterL": (214, 206, 208)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+    put(v, "Deep", -130, 130, 0, 205, 7.5)
+    x, n = -130.0, 0
+    while x < 130:  # far rock, in columns
+        x1 = min(130, x + 12.5 + 2.5 * int(4 * hsh(n, 201)))
+        put(v, "RockD", x, x1, 0, 190 + 2.5 * int(14 * hsh(n, 202)), 12.5 + 2.5 * (n % 3))
+        x, n = x1, n + 1
 
-    def tier(z):
-        return sum(z >= fl for fl in floors)
+    def tower(n, cx, hw, top, d):
+        """layers of rock, wide and narrow in turn, sand on every ledge"""
+        z, m = 0.0, 0
+        while z < top:
+            z1 = min(top, z + 22.5 + 2.5 * int(7 * hsh(n, m, 203)))
+            out = 1 if m % 2 else 0
+            dx = 5 * hsh(n, m, 204) - 2.5
+            a, b = max(-130, q5(cx - hw * (1.08 if out else 0.9) + dx)), min(130, q5(cx + hw * (1.08 if out else 0.9) + dx))
+            dd = q5(d * (1.1 - 0.3 * z / top) + 7.5 * out)
+            put(v, ("Rock", "RockL", "RockD", "RockL")[m % 4], a, b, z, z1, dd)
+            xb = q5(a + (b - a - 25) * hsh(n, m, 205))  # a block that stands out of the layer
+            put(v, "RockL" if out else "Rock", xb, xb + 25, z + 5, z1, dd + 5)
+            if m % 4 == 1:
+                put(v, "Sand", a, b, z1 - 2.5, z1, dd)
+            z, m = z1, m + 1
+    tower(0, -95, 33, 232, 35)
+    tower(1, 95, 34, 262, 40)
+    tower(2, -5, 50, 200, 22)
 
-    def top(x):
-        t = math.floor((248 + 24 * n1(q10(x), 151, 36)) / 10) * 10
-        e = abs(x) - 106
-        return t - 40 * math.ceil(e / 10) if e > 0 else t
+    def coral_arch(cx, r, t, z0, d1, d0, cols):
+        """a round arch of coral on two legs: rows of blocks, the outer edge knobbly"""
+        for k in range(0, int(z0 + r + t), 5):
+            dz = max(0, k + 2.5 - z0)
+            ro, ri = r + t, r
+            a = q5(math.sqrt(max(0, ro * ro - dz * dz)))
+            b = q5(math.sqrt(max(0, ri * ri - dz * dz)))
+            key = cols[(k // 15) % 2]
+            for s in (-1, 1):
+                bump = 2.5 * (hsh(k // 15, s, int(cx), 206) < 0.5)
+                lo, hi = sorted((cx + s * b, cx + s * (a + bump)))
+                put(v, key, max(-130, lo), min(130, hi), k, k + 5, d1 - (5 if (k // 15) % 2 else 0), d0)
+    cut(v, -42.5, 32.5, 0, 125, 80, 7.5)
+    put(v, "Deep", -42.5, 32.5, 0, 130, 10)
+    coral_arch(-5, 40, 17.5, 85, 62.5, 27.5, ("Coral", "CoralD"))
+    cut(v, 67.5, 107.5, 0, 60, 80, 7.5)
+    put(v, "Deep", 65, 110, 0, 62.5, 10)
+    coral_arch(87.5, 20, 12.5, 35, 67.5, 30, ("Sun", "Sun"))
 
-    def depth(x, z):
-        t = tier(z)
-        d = deep[t]
-        if z < (floors + (999,))[t] - 10:  # lumpy terrace faces; their top 10 studs stay whole (ledge edges)
-            d += 10 * round(2 * (n1(q10(x), 152 + t, 34) - 0.5))
-        return max(10, min(80, d))
+    def basin(cx, z, r, d):
+        """a half round shell full of water: ribs round the rim, two steps under it"""
+        n = 2 * int(r // 5)
+        for i in range(n):
+            x0, x1 = (min(130, max(-130, q5(cx - r + 2 * r * q / n))) for q in (i, i + 1))
+            e = math.sin(math.pi * (i + 0.5) / n) ** 0.7
+            f = q5(12.5 + (d - 12.5) * e)
+            put(v, "ShellD", x0, x1, z - 17.5, z - 7.5, max(10, f - 12.5))
+            put(v, "ShellD" if i % 2 else "Shell", x0, x1, z - 7.5, z, max(10, f - 5))
+            put(v, "Shell" if i % 2 else "Sand", x0, x1, z, z + 5 + 2.5 * (i % 2), f - 2.5 * (i % 2))
+            cut(v, x0, x1, z + 5, z + 7.5, max(10, f - 7.5), 10)
+            put(v, "Water", x0, x1, z, z + 5, max(10, f - 7.5))
 
-    def key(x, y, z):
-        return ("Rock", "RockR", "Rock", "RockR", "RockD")[int((z + 6 * n1(q10(x), 153, 50)) // 24) % 5]
-    relief(g, top, depth, key)
-    for c in tops(g):
-        g.cells[c] = "Sand"
-    f = fronts(g)
-    for (i, k), j in list(f.items()):  # pock holes in patches
-        if (hsh(i // 2, k // 2, 154) < 0.25 and hsh(i, k, 155) < 0.35 and j + 1 < -1 and (i, j, k + 1) in g.cells
-                and (i, j, k - 1) in g.cells and g.cells[(i, j, k)] != "Sand"):
-            del g.cells[(i, j, k)]
-            g.cells[(i, j + 1, k)] = "RockD"
-    # upward falls: every exposed cell of two columns from the first ledge up glows, a glowing pool round the foot
-    for fx in falls:
-        cols = (math.floor(fx / 5) - 1, math.floor(fx / 5))
-        for c in list(g.cells):
-            if (c[0] in cols and c[2] >= 12 and c[1] < -1
-                    and ((c[0], c[1] - 1, c[2]) not in g.cells or (c[0], c[1], c[2] + 1) not in g.cells)):
-                g.cells[c] = "Glow"
-        for c in tops(g):
-            if c[2] == 11 and abs((c[0] + 0.5) * 5 - fx) < 12 and c[1] < -1:
-                g.cells[c] = "Glow"
+    def fall(x, wide, z0, z1, d):
+        """water over a rim in three strands, straight down, foam where it lands"""
+        h = z1 - z0
+        put(v, "Water", x - wide / 2, x + wide / 2, z0, z1, d, d - 5)
+        put(v, "Water", x - wide / 2 - 5, x - wide / 2, q5(z0 + 0.45 * h), z1, d - 2.5, d - 5)
+        put(v, "Water", x + wide / 2, x + wide / 2 + 5, q5(z0 + 0.7 * h), z1, d - 2.5, d - 5)
+        ink(v, "WaterL", x - wide / 2, x - wide / 2 + 2.5, z0, q5(z0 + 0.6 * h), d, ("Water",))
+        ink(v, "WaterL", x + wide / 2 - 5, x + wide / 2 - 2.5, q5(z0 + 0.3 * h), z1, d, ("Water",))
+        put(v, "WaterL", x - wide / 2 - 5, x + wide / 2 + 2.5, z0, z0 + 5, d + 2.5, d - 7.5)
+        put(v, "WaterL", x - wide / 2 + 2.5, x + wide / 2 + 5, z0, z0 + 2.5, min(80, d + 5), d - 7.5)
+    basins = ((-90, 65, 40, 80), (-97.5, 147.5, 32.5, 67.5), (0, 162.5, 40, 70), (92.5, 97.5, 37.5, 80), (97.5, 187.5, 32.5, 70))
+    for b in basins:
+        basin(*b)
+    fall(-85, 10, 70, 152.5, 67.5)
+    fall(20, 10, 5, 167.5, 67.5)
+    fall(107.5, 10, 5, 102.5, 77.5)
+    fall(87.5, 10, 102.5, 192.5, 70)
 
-    def table(x, z, rx, ry, h, kk, yc):
-        """a table coral standing on a ledge: a one-cell stalk under a flat oval plate"""
-        box(g, kk, (x - 2.5, yc - 2.5, z), (x + 2.5, yc + 2.5, z + h))
-        for i in range(math.floor((x - rx) / 5), math.ceil((x + rx) / 5)):
-            for j in range(max(-16, math.floor((yc - ry) / 5)), 0):
-                if (((i + 0.5) * 5 - x) / rx) ** 2 + (((j + 0.5) * 5 - yc) / ry) ** 2 <= 1:
-                    g.cells.setdefault((i, j, int((z + h) // 5)), kk)
-    for x, z, rx, ry, h, kk, yc in ((-102.5, 60, 16, 12, 14, "Coral", -67.5), (-72.5, 60, 14, 12, 28, "Yellow", -67.5),
-                                    (97.5, 60, 16, 12, 12, "Lilac", -67.5), (-17.5, 130, 14, 14, 12, "Coral", -47.5),
-                                    (42.5, 130, 16, 14, 18, "Yellow", -47.5), (-102.5, 200, 12, 11, 10, "Lilac", -27.5),
-                                    (2.5, 200, 12, 11, 12, "Coral", -27.5), (102.5, 200, 10, 10, 8, "Yellow", -27.5)):
-        table(x, z, rx, ry, h, kk, yc)
-    for x, yc, z, hs, kk in ((42.5, -67.5, 60, (30, 18), "Sponge"), (-62.5, -47.5, 130, (22,), "SpongeO"),
-                             (92.5, -47.5, 130, (26, 14), "Sponge"), (-67.5, -27.5, 200, (18,), "Sponge"),
-                             (37.5, -27.5, 200, (14,), "SpongeO")):
-        for q, h in enumerate(hs):
-            octa(g, kk, (x + 15 * q, yc), 7, z, z + h, k=0.6, hole=3)  # tube sponges, open at the top
+    # the sea bed: sand in steps, a pool under each fall
+    x, n = -130.0, 0
+    while x < 130:
+        x1 = min(130, x + 12.5 + 2.5 * int(5 * hsh(n, 207)))
+        put(v, "Sand" if n % 2 else "Shell", x, x1, 0, 5 + 2.5 * (n % 2), 65 + 2.5 * int(7 * hsh(n, 208)))
+        x, n = x1, n + 1
 
-    def clam(x, y, z, rx, ry, rz):
-        """giant clam: a fluted lower valve with a zigzag rim, the upper valve opened 70 degrees back about the hinge,
-        blue mantle lining both, a glowing pearl"""
-        A, hy = math.radians(70), y + ry
-        for i in range(math.floor((x - rx) / 5), math.ceil((x + rx) / 5)):
-            for j in range(max(-16, math.floor((y - ry) / 5)), 0):
-                for k in range(math.floor((z - rz) / 5), math.ceil((z + 2 * ry) / 5)):
-                    px, py, pz = (i + 0.5) * 5, (j + 0.5) * 5, (k + 0.5) * 5
-                    fl = "ShellD" if i % 2 else "Shell"
-                    if ((px - x) / rx) ** 2 + ((py - y) / ry) ** 2 + ((pz - z) / rz) ** 2 <= 1 and pz <= z + (5 if i % 2 == 0 else 0):
-                        g.cells[(i, j, k)] = fl
-                    qy = hy + (py - hy) * math.cos(A) - (pz - z) * math.sin(A)
-                    qz = z + (py - hy) * math.sin(A) + (pz - z) * math.cos(A)
-                    if ((px - x) / rx) ** 2 + ((qy - y) / ry) ** 2 + ((qz - z) / rz) ** 2 <= 1 and qz >= z:
-                        g.cells[(i, j, k)] = "Mantle" if qz < z + 4 else fl
-        for c in tops(g):
-            px, py = (c[0] + 0.5) * 5, (c[1] + 0.5) * 5
-            if g.cells[c] in ("Shell", "ShellD") and ((px - x) / (rx - 5)) ** 2 + ((py - y) / (ry - 4)) ** 2 <= 1 and abs((c[2] + 0.5) * 5 - z) < 8:
-                g.cells[c] = "Mantle"
-        puff(g, "Glow", (x, y - 2.5, z + 7.5), (7.6, 7.6, 7.6))
-    clam(12.5, -66.0, 62.5, 22, 13, 10)
-    clam(-92.5, -47.5, 132.5, 18, 10, 8)
-    for n, (x, z0, y0, h) in enumerate(((-117.5, 60, -66, 90), (-57.5, 60, -64, 110), (117.5, 60, -64, 80),
-                                         (22.5, 130, -44, 70), (-27.5, 130, -42, 60))):
-        pts = [(x + 5 * math.sin(n * 1.7 + q * 1.1) * (q > 0), y0 - 2 * math.sin(n + q), z0 - 2 + h * q / 5) for q in range(6)]
-        w.add("Kelp", zig(pts, 4.5, 1.5))
-    for fx in falls:  # foam crowns where the falls spill over the crest
-        T, yc = column_top(g, fx)
-        puff(g, "Foam", (fx, yc, T + 4), (13, 10, 9), keep=True)
-        puff(g, "Foam", (fx + 5, yc - 2, T + 13), (8, 7, 6), keep=True)
-    for n, x in enumerate((-112.5, -82.5, -7.5, 22.5, 107.5)):  # coral heads on the skyline
-        T, yc = column_top(g, x)
-        puff(g, ("Yellow", "Coral", "Lilac")[n % 3], (x, yc - 2, T + 2), (11, 9, 8), keep=True)
-    SkyP.prune(w)
+    def staghorn(x, d, z, h, key, tip, s=1):
+        """a branching coral: arms that spread from one foot in steps, pale tips"""
+        x, d, z = q5(x), q5(d), q5(z)
+        put(v, key, x - 7.5, x + 7.5, z, z + 7.5, d + 5, d - 5)
+        for q, (lean, far) in enumerate(((-0.95, 0.62), (-0.35, 0.95), (0.25, 0.75), (0.8, 0.9), (1.5, 0.5))):
+            m, dd = max(2, round(h * far / 12.5)), d + 2.5 * (q % 2)
+            for k in range(m):
+                xx = q5(x + s * lean * 10 * (k + 0.4))
+                put(v, tip if k == m - 1 else key, xx - 2.5, xx + (5 if k < m - 1 else 2.5), z + 5 + 12.5 * k, z + 17.5 + 12.5 * k + (2.5 if k < m - 1 else 0), dd + 2.5, dd - 5)
+    for a in ((-112.5, 22.5, 230, 45, "Violet", "VioletL"), (-75, 30, 230, 60, "Coral", "CoralL", -1), (-5, 27.5, 197.5, 55, "Sun", "SunL"), (65, 25, 230, 50, "Violet", "VioletL", -1), (102.5, 30, 260, 40, "Coral", "CoralL"),
+              (-60, 67.5, 5, 50, "Violet", "VioletL"), (50, 65, 7.5, 60, "Violet", "VioletL", -1), (-40, 35, 165, 35, "Coral", "CoralL")):
+        staghorn(*a)
+
+    def tubes(x, d, z, key):
+        for q, (dx, dd, h) in enumerate(((0, 0, 27.5), (12.5, 5, 17.5), (-10, 7.5, 12.5))):
+            pad(v, key, x + dx, d + dd, 5, z, z + h)
+            put(v, "Deep", x + dx - 2.5, x + dx + 2.5, z + h - 2.5, z + h, d + dd + 2.5, d + dd - 2.5)
+    tubes(-105, 47.5, 70, "Sun")
+
+    def brain(x, d, z, r, key, top):
+        pad(v, key, x, d, r, z, z + r, 5)
+        pad(v, top, x, d, r - 5, z + r, z + r + 5, 2.5)
+    for a in ((-25, 67.5, 5, 12.5, "Coral", "CoralL"), (75, 55, 102.5, 12.5, "Coral", "CoralL"), (122.5, 70, 5, 10, "Coral", "CoralL"), (-120, 70, 5, 10, "Violet", "VioletL"), (87.5, 45, 7.5, 12.5, "Violet", "VioletL")):
+        brain(*a)
+
+    def pearl(x, d, z, s):
+        """two blocks through each other, solids of their own"""
+        w.add("Glow", beam((x, -d, z + 0.18 * s), (x, -d, z + 0.82 * s), s, s))
+        w.add("Glow", beam((x, -d, z), (x, -d, z + s), 0.68 * s, 0.68 * s))
+
+    def scallop(x, d, z, r, d0):
+        """a fan shell that stands up, seven ribs, open to the front, a pearl at its foot"""
+        for m in range(int(r * 1.3 // 7.5) + 1):
+            zz = z + 7.5 * m
+            t = (zz + 3.75 - z) / (r * 1.3)
+            hw = r * (0.3 + 1.25 * t if t < 0.56 else math.sqrt(max(0, 1 - ((t - 0.56) / 0.5) ** 2)))
+            for q in range(7):
+                a, b = q5(x + hw * (2 * q / 7 - 1)), q5(x + hw * (2 * q / 7 + 2 / 7 - 1))
+                put(v, "ShellD" if q % 2 else "Sand", a, b, zz, zz + 7.5, d - 5 * (q % 2) + (2.5 if t > 0.7 else 0), d0)
+        put(v, "Shell", x - 10, x + 10, z - 5, z + 5, d + 15, d0)
+        pearl(x, d + 6, z + 5.3, 0.5 * r)
+    scallop(-17.5, 30, 15, 27.5, 10)
+    scallop(-15, 35, 172.5, 17.5, 20)
+    for x, d, z, s in ((-112, 47, 152.8, 9), (27, 47, 167.8, 9), (112, 47, 192.8, 9), (-68, 60, 70.3, 10), (112, 57, 102.8, 10)):
+        pearl(x, d, z, s)
     return w
 
 
@@ -1878,49 +1916,76 @@ def ReefWall():
 
 @wall(16, "First Light", (255, 232, 160))
 def RadiantWall():
-    """First Light: immense pearl crystal columns of different heights packed like basalt (a tall back row of octagonal
-    pearl and half-clear lavender columns, a middle and a front row stepping down toward the corridor like a
-    causeway), gold seams round every column, gold caps on the skyline and crystal tips on the tallest three; three wide
-    shafts of white-gold Neon rising out of dark lavender recesses between the columns; four-colour spectrum lines up
-    five column fronts. Risk 10 (white on white): the half-clear columns are mid lavender, pearl keeps deep lavender
-    shadow tones, the back-row columns stand a cell apart on a dark lavender back wall (dark joints) and every column is
-    gold-capped, so the wall reads against a pale sky"""
-    w = Wall({"Pearl": [(110, 100, 160), (164, 154, 206), (246, 242, 236), (255, 253, 248)],
-              "Clear": [(92, 84, 156), (128, 122, 192), (176, 174, 228), (214, 214, 248)],
-              "Shade": (124, 108, 166), "Gold": (236, 170, 56),
-              "SpecP": [(255, 110, 200)] * 4, "SpecY": [(255, 215, 80)] * 4, "SpecG": [(110, 230, 160)] * 4,
-              "SpecB": [(100, 190, 255)] * 4})
-    g = w.grid(5.0)
-    cols = ((-130, 5, 185, "Clear", 0), (-105, 6, 250, "Pearl", 0), (-75, 5, 222, "Clear", 0), (-35, 7, 296, "Pearl", 0),
-            (0, 5, 262, "Clear", 0), (45, 6, 280, "Pearl", 0), (90, 4, 232, "Clear", 0), (110, 4, 172, "Pearl", 0),
-            (-125, 5, 120, "Pearl", -25), (-100, 5, 160, "Clear", -30), (-30, 5, 190, "Clear", -35),
-            (5, 4, 130, "Pearl", -25), (50, 5, 170, "Clear", -30), (95, 4, 125, "Pearl", -20),
-            (-120, 4, 50, "Clear", -50), (-95, 4, 85, "Pearl", -55), (-25, 4, 105, "Pearl", -60),
-            (55, 4, 95, "Pearl", -55), (100, 3, 60, "Clear", -40))  # (x0, cells wide and deep, top, key, back y)
-    cols = [(x0, m - 1, top, kk, 0) if y0 == 0 else (x0, m, top, kk, y0 + 5) for x0, m, top, kk, y0 in cols]
-    back = [c for c in cols if c[4] == 0]  # back row one cell narrower: a dark joint on its right
-    for (x0, m, top, kk, y0), nxt in zip(back, back[1:] + [(130, 0, 9999, "", 0)]):
-        box(g, "Shade", (x0 + 5 * m, -15, 0), (x0 + 5 * m + 5, 0, min(top, nxt[2]) - 15))
-    for n, (x0, m, top, kk, y0) in enumerate(cols):
-        c, r = (x0 + 2.5 * m, y0 - 2.5 * m), 2.5 * m - 0.5
-        octa(g, kk, c, r, 0, top, k=0.5)
-        for q in range(1 + (top > 150)):  # gold seams round the column
-            zs = 5 * round(top * (0.22 + 0.25 * q + 0.2 * hsh(n, q, 161)) / 5)
-            octa(g, "Gold", c, r, zs, zs + 4, k=0.5)
-        octa(g, "Gold", c, r, top - 4, top, k=0.5)  # gold cap
-    for xa, xb, zt in ((-50, -35, 205), (25, 45, 245), (75, 90, 210)):  # light shafts on dark lavender recesses
-        box(g, "Shade", (xa, -15, 0), (xb, 0, zt + 15))
-        box(g, "Glow", (xa, -30, 0), (xb, -15, zt - 10))
-        box(g, "Glow", (xa + 5, -30, zt - 10), (xb - 5, -15, zt))
-    for x0, m, top, kk, y0 in (cols[1], cols[3], cols[5], cols[10], cols[12]):  # spectrum lines up the column fronts
-        cx, fy = x0 + 2.5 * m, y0 - 5 * m
-        xl = cx - {4: 5, 5: 7.5, 6: 10, 7: 12.5}[m] + 1.2
-        for q, kk2 in enumerate(("SpecP", "SpecY", "SpecG", "SpecB")):
-            x = xl + 1.6 * q + 0.7
-            w.add(kk2, beam((x, fy - 0.7, 12), (x, fy - 0.7, top - 12), 1.4, 1.2))
-    for x0, m, top, kk, y0 in (cols[1], cols[3], cols[5]):  # crystal tips on the tallest
-        w.add("Clear", crystal((x0 + 2.5 * m, y0 - 2.5 * m, top - 3), (0, -0.12, 1), 2.5 * m * 0.55, 28, sides=6, roll=0.3))
-    SkyP.prune(w)
+    """towers of crystal like the pipes of an organ, tall and low by turns, on terraces of pearl: lilac in their folds, rose and pearl
+    where the sun meets them, a gold band round each and a cut point on top; two gates with gold arches lead into the dark behind,
+    a sun of gold rays stands over the middle, clouds lie on the terraces. Light only in thin seams and in the heart of the sun"""
+    w = Wall({"Pearl": (150, 146, 152), "PearlL": (172, 168, 166), "Rose": (150, 108, 124), "RoseD": (116, 66, 96), "Lilac": (98, 84, 136), "LilacD": (62, 50, 108), "Deep": (30, 34, 80),
+              "Gold": (166, 122, 48), "GoldD": (122, 78, 44), "Cloud": (170, 164, 170)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+    put(v, "Deep", -130, 130, 0, 200, 7.5)
+
+    def tower(cx, d, r, top, tone, z0=0):
+        """a crystal: a square block with cut corners, darker facets, a gold band, a point in three steps"""
+        face, side, cap = {"p": ("Pearl", "Lilac", "PearlL"), "r": ("Rose", "RoseD", "Pearl"), "l": ("Lilac", "LilacD", "Rose")}[tone]
+        c = max(2.5, q5(r * 0.4))
+        x0, x1, b = max(-130, cx - r), min(130, cx + r), max(0, d - r)
+        put(v, side, x0, x1, z0, top, min(80, d + r - c), b)
+        put(v, face, max(-130, cx - r + c), min(130, cx + r - c), z0, top, min(80, d + r), b)
+        band = q5(z0 + (top - z0) * (0.62 + 0.16 * hsh(int(cx), int(d), 221)))
+        put(v, "Gold", max(-130, x0 - 2.5), min(130, x1 + 2.5), band, band + 7.5, min(80, d + r - c + 2.5), b)
+        put(v, "Gold", max(-130, cx - r + c), min(130, cx + r - c), band, band + 7.5, min(80, d + r + 2.5), b)
+        z, q = top, 0
+        put(v, "GoldD", x0, x1, z, z + 2.5, min(80, d + r - c), b)
+        put(v, "GoldD", max(-130, cx - r + c), min(130, cx + r - c), z, z + 2.5, min(80, d + r), b)
+        z, rr = z + 2.5, r - 2.5
+        while rr >= 2.5:
+            h = 7.5 + 2.5 * (rr < 6)
+            put(v, cap if q % 2 == 0 else face, max(-130, cx - rr), min(130, cx + rr), z, z + h, min(80, d + rr), max(0, d - rr))
+            z, rr, q = z + h, rr - max(2.5, q5(r * 0.35)), q + 1
+        return band
+    for a in ((-120, 17.5, 12.5, 235, "l"), (-90, 17.5, 15, 255, "l"), (-55, 15, 12.5, 215, "l"), (-25, 17.5, 15, 245, "l"), (25, 17.5, 15, 240, "l"), (55, 15, 12.5, 220, "l"), (85, 17.5, 15, 270, "l"), (117.5, 17.5, 12.5, 230, "l"),
+              (-105, 35, 17.5, 205, "p"), (-70, 32.5, 15, 175, "r"), (-40, 32.5, 12.5, 190, "p"), (37.5, 32.5, 12.5, 180, "r"), (67.5, 35, 15, 200, "p"), (102.5, 37.5, 20, 220, "p"),
+              (-122.5, 52.5, 10, 120, "r"), (-85, 55, 12.5, 140, "p"), (80, 57.5, 12.5, 130, "r"), (120, 57.5, 10, 150, "p")):
+        tower(*a)
+    # terraces of pearl, a gold lip on each
+    for x0, x1, z, d in ((-130, -72.5, 45, 72.5), (70, 130, 50, 75), (-75, -15, 85, 52.5), (15, 75, 90, 55), (-130, 130, 15, 77.5)):
+        put(v, "Lilac", x0, x1, max(0, z - 25), z - 12.5, d - 10)
+        put(v, "Rose", x0, x1, z - 12.5, z - 2.5, d - 5)
+        put(v, "Gold", x0, x1, z - 2.5, z, d)
+        put(v, "Pearl", x0, x1, z, z + 5, d - 2.5)
+    # two gates
+    for cx in (-45, 45):
+        cut(v, cx - 17.5, cx + 17.5, 20, 72.5, 80, 7.5)
+        put(v, "Deep", cx - 17.5, cx + 17.5, 20, 75, 10)
+        for k in range(0, 30):
+            zz = 20 + 2.5 * k
+            dz = max(0, zz + 1.25 - 50)
+            a, b = (q5(math.sqrt(max(0, rr * rr - dz * dz))) for rr in (25, 17.5))
+            for lo, hi in ((cx - a, cx - b), (cx + b, cx + a)):
+                put(v, "Gold" if k % 6 else "GoldD", lo, hi, zz, zz + 2.5, 60, 20)
+    # the sun over the middle
+    for q in range(12):
+        a = math.tau * q / 12
+        far = 47.5 if q % 2 == 0 else 37.5
+        w.add("Gold" if q % 2 == 0 else "Rose", beam((18 * math.sin(a), -40, 165 + 18 * math.cos(a)), (far * math.sin(a), -40, 165 + far * math.cos(a)), 7 if q % 2 == 0 else 5, 7 if q % 2 == 0 else 5))
+    for k in range(-9, 9):
+        zz = 2.5 * k + 1.25
+        a = q5(math.sqrt(22.5 ** 2 - zz * zz))
+        put(v, "Gold", -a, a, 165 + 2.5 * k, 167.5 + 2.5 * k, 50, 20)
+        if abs(zz) < 16:
+            b = q5(math.sqrt(16.5 ** 2 - zz * zz))
+            put(v, "PearlL", -b, b, 165 + 2.5 * k, 167.5 + 2.5 * k, 52.5, 20)
+    for half, tall, deep in ((10, 5, 4.5), (7.5, 7.5, 5), (5, 10, 5.5)):  # a round heart of three blocks
+        w.add("Glow", beam((0, -55.5, 165 - tall), (0, -55.5, 165 + tall), 2 * half, deep))
+    # clouds on the terraces
+    for x, d, z, r in ((-107.5, 62.5, 20, 17.5), (-72.5, 65, 20, 12.5), (0, 60, 20, 20), (70, 65, 20, 12.5), (105, 62.5, 20, 17.5), (-112.5, 57.5, 50, 12.5), (110, 60, 55, 15), (0, 30, 90, 17.5)):
+        pad(v, "Cloud", x, d, r, z, z + 7.5, 5)
+        pad(v, "Cloud", q5(x + 0.7 * r), d - 5, q5(0.7 * r), z, z + 12.5, 2.5)
+        pad(v, "Cloud", q5(x - 0.3 * r), d - 5, q5(0.6 * r), z + 7.5, z + 17.5, 2.5)
+    # seams of light
+    for x, d, z0, z1 in ((-105, 52.5, 65, 120), (102.5, 57.5, 70, 135), (-40, 45, 100, 125), (67.5, 50, 105, 135)):
+        put(v, "Glow", x - 1.25 - 1.25, x, z0, z1, d, d - 2.5)
     return w
 
 
@@ -2154,13 +2219,14 @@ def views(name, glow):
 
 # --- the flight view: the walls and floor pieces where Corridor.luau puts them, from the flight camera, in the game's light
 
-WALL_TALL = (1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45, 1.5, 1.35, 1.5)  # Corridor.luau
-MEGA_SIDE = "RLRRLLRLURLU"  # Corridor.luau MEGAS: no wall in front of the section's landmark
+WALL_TALL = (1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45, 1.5, 1.35, 1.5, 1.4, 1.65, 1.45, 1.5)  # Corridor.luau
+MEGA_SIDE = "RLRRLLRLURLURLRU"  # Corridor.luau MEGAS: no wall in front of the section's landmark
 CLIMB = math.radians(20)
 ALONG, ABOVE = Vector((0, math.sin(CLIMB), -math.cos(CLIMB))), Vector((0, math.cos(CLIMB), math.sin(CLIMB)))
 # the light of each section, fitted on 2026-12-25 to the game's pictures in qa/day4_coverage/map_before_pc_16x9 (mean error
 # 4 to 8 of 255; section 1 is only rough): log light on a face looking -x, +x, -y, +y, down, up in the Blender view (r, g, b
-# each), then contrast, brightness, saturation, haze (r, g, b)
+# each), then contrast, brightness, saturation, haze (r, g, b). 13 to 16 have no pictures of the game yet: the row of a section with the
+# sun in the same place (7, 12, 8, 11), turned until a mid grey shows about the section's OutdoorAmbient, as it does in the other twelve
 LOOK = {
     1: (-1.55, -1.05, -0.98, -1.81, -1.21, -1.31, -1.71, -1.15, -1.18, -0.5, -0.5, -0.5, -0.5, -0.31, 0.63, -1.49, -0.94, -1.06, 0.54, 0.32, 1.26, -0.01, -0.01, 0.12),
     2: (-0.38, -0.61, -0.34, -0.84, -1.13, -0.85, -0.68, -1.01, -0.72, -0.5, -0.5, -0.5, -0.82, -1.15, -0.81, -0.15, -0.38, -0.19, 0.92, 0.31, 1.28, -0.01, -0.03, -0.01),
@@ -2174,6 +2240,10 @@ LOOK = {
     10: (-0.17, -0.4, 0.31, -0.97, -1.67, -0.24, -0.5, -0.92, 0.13, -0.5, -0.5, -0.5, -0.87, -1.39, -0.12, -0.05, -0.47, 0.58, 0.94, -0.26, 1.14, 0.02, 0, -0.01),
     11: (1.61, 1.42, 0.98, 2.07, 1.9, 1.55, 1.83, 1.63, 1.22, -0.5, -0.5, -0.5, 1.74, 1.52, 1.04, 2.28, 2.11, 1.68, 0.36, 0.01, 1.23, -0.01, -0.1, -0.16),
     12: (-1.23, -0.31, -0.13, -1.65, -0.5, -0.28, -0.78, -0.1, 0.03, -0.5, -0.5, -0.5, -1.08, -0.3, -0.09, 0.13, 0.52, 0.67, 0.99, -0.1, 1.14, -0.02, -0.02, -0.03),
+    13: (-1.39, -1.42, -1.79, -2.11, -2.57, -3.05, -1.92, -2.32, -2.74, -0.4, 0.24, 0.11, -2.12, -3.06, -3.65, -1.73, -2.03, -2.51, 2.36, 0.77, 1.21, 0.01, 0, 0),
+    14: (-1.74, -0.52, -1.0, -2.16, -0.71, -1.15, -1.29, -0.31, -0.84, -1.01, -0.71, -1.37, -1.59, -0.51, -0.96, -0.38, 0.31, -0.2, 0.99, 0.02, 1.14, -0.02, -0.02, -0.03),
+    15: (-0.8, 0.09, 0.11, -0.56, 0.24, 0.18, -0.35, 0.43, 0.31, -0.55, 0.25, 0.13, -0.51, 0.31, 0.24, 0.67, 1.08, 0.77, 0.88, 0.1, 1.36, -0.03, -0.04, -0.02),
+    16: (1.74, 1.66, 1.58, 2.2, 2.14, 2.15, 1.96, 1.87, 1.82, -0.37, -0.26, 0.1, 1.87, 1.76, 1.64, 2.41, 2.35, 2.28, 0.36, 0.07, 1.23, -0.01, -0.1, -0.16),
 }
 
 
@@ -2272,12 +2342,11 @@ def pixels(im):
 
 def corridor(name, glow):
     """<Name>_corridor.png: the two views tools/coverage_probe.py takes of the section in the game (30% above, 72% below, the
-    next section behind), walls and floor only, over the game's own sky. Sections after 12 are not in the game yet: they borrow
-    12's places and 11's light. Prints what tools/map_check.py views measures."""
+    next section behind), walls and floor only, over the game's own sky (sections 13 to 16: over the painted one). Prints what
+    tools/map_check.py views measures."""
     import numpy as np
-    z = REG[name]["section"]
-    zone, W, H, B = min(z, 12), 1280, 720, 16
-    look = LOOK[z if z <= 12 else 11]
+    zone, W, H, B = REG[name]["section"], 1280, 720, 16
+    look = LOOK[zone]
     order = {v["section"]: k for k, v in REG.items()}
     st, en = spans()[zone - 1]
     shots, seen = [], []
@@ -2301,7 +2370,7 @@ def corridor(name, glow):
                 t.links.new(t.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], h.inputs[0])
                 t.links.new(h.outputs[0], e.inputs[0])
         shine = {}
-        for q in ((zone, zone + 1) if zone < 12 else (zone,)):
+        for q in ((zone, zone + 1) if zone < 16 else (zone,)):
             wn = name if q == zone else order[q]
             m = shine[q] = bpy.data.materials.new("shine%d" % q)
             m.use_nodes = m.use_backface_culling = True
@@ -2344,6 +2413,8 @@ def corridor(name, glow):
         c, n, there = got["col"][..., :3], got["nor"][..., :3] * 2 - 1, got["col"][..., 3] > .5
         out = np.zeros((2 * H, 2 * W, 3))
         path = os.path.join(ROOT, "qa", "day4_coverage", "map_before_pc_16x9", "z%d_%s_sky.png" % (zone, tag))
+        if zone > 12:
+            path = os.path.join(ROOT, "qa", "day4_sky", REG[name]["zone"].replace(" ", "") + "_view_pc.png")
         if os.path.exists(path):
             im = bpy.data.images.load(path)
             im.colorspace_settings.name = "Non-Color"

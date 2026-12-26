@@ -23,7 +23,9 @@ local GuiService = game:GetService("GuiService")
 local PetLife = require(script.Parent:WaitForChild("PetLife"))
 local V, E = PetLife.V, PetLife.E
 local UITheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
+local ART = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TierArt") :: ModuleScript) :: any
 local clamp, lerp, span, sm, bump, hold = E.clamp, E.lerp, E.span, E.sm, E.bump, E.hold
+local WING, WING_L = { "aura_lightwing", 0, 0, 512, 512 }, { "aura_lightwing", 512, 0, 512, 512 } -- the root is a tenth in from the inner edge, a fifth up
 
 local FXKit: any = nil
 do
@@ -40,7 +42,7 @@ end
 
 local PetMenuLife = {}
 local TIER_OF = { Common = 1, Uncommon = 1, Rare = 2, Epic = 2, Legendary = 3, Mythic = 3, Sacred = 4, Divine = 4,
-	Celestial = 4, Eternal = 4, Cosmic = 4, Supreme = 4, Secret = 5 }
+	Celestial = 4, Eternal = 4, Cosmic = 4, Supreme = 4, Secret = 5, Ascended = 5, Primordial = 5 }
 function PetMenuLife.TierOf(rarity: string): number
 	return TIER_OF[rarity] or 1
 end
@@ -56,11 +58,19 @@ do
 		end
 	end
 end
+local WHITE = Color3.new(1, 1, 1)
 local MOTIF_COL = { Sacred = Color3.fromRGB(255, 231, 160), Divine = Color3.fromRGB(255, 179, 71), Celestial = Color3.fromRGB(170, 180, 255),
 	Eternal = Color3.fromRGB(255, 122, 136), Cosmic = Color3.fromRGB(240, 90, 255), Supreme = Color3.fromRGB(255, 255, 255) }
 local TEAL = Color3.fromRGB(40, 255, 230)
+local EMBER = Color3.fromRGB(255, 120, 30)
+local FEATHER = Color3.fromRGB(214, 230, 255)
+-- T5: the colour of its motes, its vignette and how much of it, its lines on the glass
+local LOOK = {
+	Secret = { mote = Color3.fromRGB(20, 120, 110), vig = Color3.fromRGB(0, 30, 30), dark = 0.35, line = Color3.fromRGB(160, 255, 240) },
+	Ascended = { mote = Color3.fromRGB(130, 176, 255), vig = Color3.fromRGB(64, 112, 200), dark = 0.2, line = WHITE },
+	Primordial = { mote = EMBER, vig = Color3.fromRGB(44, 6, 0), dark = 0.45, line = EMBER },
+}
 local GREEN = Color3.fromRGB(125, 255, 106)
-local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 local AMBIENT = Color3.fromRGB(220, 220, 230) -- the previews' light (PetVisualController)
 local GROW = 1.9
@@ -75,6 +85,7 @@ local DUR: { [string]: number } = {
 	smoulder = 1.8, eye = 0.9, windup = 0.8, roar = 1.2, land = 0.6, proud = 1.4, settle = 1.4,
 	hallowed = 1.8, tilt = 1.0, rise = 1.0, acc = 1.4, bless = 1.2, descend = 1.0,
 	watch = 2.0, slowblink = 1.0, step = 1.0, tap = 1.2, vanish = 0.6, reappear = 1.2, back = 1.2,
+	unfurl = 3.4, stomp = 1.4, glow = 2.2,
 	enter = 0.5, select = 0.7, leave = 0.3, hello = 1.1, place = 1.2, lock = 0.6, smug = 0.5,
 	visit = PetLife.BIRD_GONE + 0.2,
 }
@@ -85,6 +96,7 @@ local SIGNATURE: { [number]: { string } } = {
 	[4] = { "tilt", "rise", "acc", "bless", "descend", "settle" },
 	[5] = { "slowblink", "step", "tap", "vanish", "reappear", "back" },
 }
+local OWN = { Ascended = { "slowblink", "unfurl", "back" }, Primordial = { "slowblink", "step", "stomp", "glow", "back" } } -- in place of the T5 signature, which is the Secret's
 local VISIT = { "visit", "settle" } -- the Angel Capybara's own (PetLife), in turn with its tier's
 -- the T1 board's loop, one after another with a breath between; every tier up to T4 has it ("everything T1 has, plus")
 local SMALL = { "blink", "glance", "idle", "rest" }
@@ -107,7 +119,7 @@ function PetMenuLife.New(p: any): any
 		H = size.Y, W = math.max(size.X, size.Z), t = 0, R = Random.new(),
 		beat = BASE[tier], bt = 0, queue = {}, nextSmall = 0, small = math.random(0, #SMALL - 1), nextIdle = 4 + math.random() * 3, nextSig = 6 + math.random() * 3, visits = false,
 		v = { zoom = 1, tx = 0, ty = 0, yaw = 0, pitch = 0, sx = 0, sy = 0, shk = 0, rayK = 1, vig = 0, rim = 0, shaft = 0, crack = 0,
-			sun = 0, nebula = 0, rainbow = 0, clink = 0, coreDim = 0 },
+			sun = 0, nebula = 0, rainbow = 0, clock = 0, clink = 0, coreDim = 0, wing = 0, flap = 0 },
 		ct = {}, fx = {} :: { Fx }, pool = {} :: { ImageLabel }, lastMouse = Vector2.zero, mouseT = -10, hoverT = 0, patT = 0,
 		heartT = 0, react = nil :: string?, reactT = 0, cower = 0, basePos = vf.Position, mirror = nil :: any, tipPrev = nil :: Vector3?,
 		extras = {} :: { Instance }, cursorPt = nil :: Vector3?, tile = p.tile == true, hover = false, core = nil :: BasePart?,
@@ -331,7 +343,7 @@ function Menu.Schedule(self: any, live: boolean)
 	if SIGNATURE[tier] and t >= self.nextSig then
 		self.nextSig = t + 12 + math.random() * 8
 		self.nextIdle = math.max(self.nextIdle, t + 9)
-		list = if self.visits then VISIT else SIGNATURE[tier]
+		list = if self.visits then VISIT else OWN[self.rarity] or SIGNATURE[tier]
 		if self.rig.birds then
 			self.visits = not self.visits
 		end
@@ -660,7 +672,16 @@ local function beatT4(self: any, k: string, u: number, bt: number, s: number, cr
 	return true
 end
 
--- T5 Secret: aware of the viewer and of the glass between you
+-- what goes up from an Ascended pet (feathers) and from a Primordial one (embers)
+local function rising(self: any, texName: string, x: number, y: number, n: number, col: Color3, s: number)
+	local R = self.R
+	for _ = 1, n do
+		self:Fx(texName, x + (R:NextNumber() - 0.5) * 130 * PX, y + (R:NextNumber() - 0.5) * 24 * PX, { vx = (R:NextNumber() - 0.5) * 40 * PX, vy = (-40 - R:NextNumber() * 60) * PX,
+			ay = -50 * PX, drag = 0.6, rot = (R:NextNumber() - 0.5) * 80, vr = (R:NextNumber() - 0.5) * 90, s = s * (0.8 + R:NextNumber() * 0.5) * PX, life = 1.3 + R:NextNumber() * 0.4, col = col })
+	end
+end
+
+-- T5: aware of the viewer; the Secret also of the glass between you
 local function beatT5(self: any, k: string, u: number, bt: number, s: number, cross: (number) -> boolean): boolean
 	local a, d, v = self.a, self.a.d, self.v
 	local lx, ly, lz = self:Lens()
@@ -668,6 +689,51 @@ local function beatT5(self: any, k: string, u: number, bt: number, s: number, cr
 		d.lid = 0.12
 	elseif k == "slowblink" then
 		v.coreDim = V.slowBlink(a, span(u, 0.05, 0.95))
+	elseif k == "unfurl" then -- Ascended: it lifts off, two wings of light open behind it and beat twice, feathers go up
+		local h = hold(u, 0.02, 0.98, 0.2)
+		V.levitate(a, 0.24 * h)
+		V.look(a, lx, ly, lz, 0.8, nil, 8)
+		d.lid, v.glow = 0.5 * h, 0.35 * h
+		v.wing, v.flap = E.out(span(u, 0.08, 0.3)) * (1 - E.inn(span(u, 0.8, 0.95))), bump(span(u, 0.34, 0.5)) + bump(span(u, 0.54, 0.7))
+		self.ct.ty = 0.5 * h
+		if cross(0.08) then
+			self.sfx("WingUnfurl", { Volume = 0.3 })
+		end
+		for _, at in { 0.4, 0.6 } do
+			if cross(at) then
+				local x, y = self:Feet()
+				rising(self, "vfx_feather", x, y, 7, FEATHER, 15)
+			end
+		end
+	elseif k == "stomp" then -- Primordial: it rears, comes down on the glass's edge, and fire runs out from its feet
+		a:MoveTo(0, 1.9, false)
+		if u < 0.6 then
+			V.roar(a, u / 0.6, bt)
+		else
+			d.sq = lerp(0.78, 1, E.out(span(u, 0.6, 0.85)))
+			V.look(a, lx, ly, lz, 1.4)
+			v.crack = 5 * E.out(span(u, 0.6, 0.75))
+		end
+		if cross(0.6) then
+			local x, y = self:Feet()
+			v.shk, v.crackAt = 1.5, Vector2.new(x, y)
+			self:Dust(x, y, 6)
+			rising(self, "vfx_ember", x, y, 12, EMBER, 11)
+			self.sfx("HitCrater", { Volume = 0.3 })
+		end
+	elseif k == "glow" then -- and burns there for two beats of its heart
+		local beat = bump(span(u, 0.05, 0.3)) + bump(span(u, 0.4, 0.65))
+		a:MoveTo(0, 1.9, false)
+		V.look(a, lx, ly, lz, 1.4)
+		d.lid, d.sq = 0.12, 1 + 0.04 * beat
+		v.vig, v.crack = LOOK.Primordial.dark + 0.35 * beat, (5 + beat) * (1 - span(u, 0.7, 1))
+		for _, at in { 0.05, 0.4 } do
+			if cross(at) then
+				local x, y = self:Feet()
+				rising(self, "vfx_ember", x, y, 6, EMBER, 11)
+				self.sfx("Heartbeat", { Volume = 0.35 })
+			end
+		end
 	elseif k == "step" then
 		local e = E.io(u)
 		a:MoveTo(0, 1.9 * e, false)
@@ -739,7 +805,10 @@ local BEATS = { beatT1, beatT2, beatT3, beatT4, beatT5 }
 -- the tier's constant drives under every beat
 local function baseDrives(self: any, k: string)
 	local a, d, v, tier = self.a, self.a.d, self.v, self.tier
-	v.rayK, v.vig, v.glow, v.rim, v.shaft, v.coreDim = 1, if tier == 5 then 0.35 else 0, 0, 0, 0, 0
+	v.rayK, v.vig, v.glow, v.rim, v.shaft, v.coreDim, v.wing, v.flap = 1, if tier == 5 then LOOK[self.rarity].dark else 0, 0, 0, 0, 0, 0, 0
+	if self.rarity == "Primordial" then
+		v.crack = 0 -- its own beats draw it
+	end
 	if tier == 1 then
 		d.tp = 8
 		V.wag(a, 5, 0.45)
@@ -855,6 +924,25 @@ local function reactBeat(self: any, k: string, u: number, bt: number, s: number,
 				self:Sparkles(x, y, 7, Color3.fromRGB(255, 231, 160))
 				self.sfx("RingChime", { Volume = 0.3 })
 			end
+		elseif self.rarity == "Ascended" then -- it lifts off and its wings of light open to you
+			local h = hold(w, 0, 1, 0.25)
+			V.levitate(a, 0.2 * h)
+			v.wing, v.flap = E.out(span(w, 0, 0.4)) * (1 - E.inn(span(w, 0.75, 1))), bump(span(w, 0.4, 0.75))
+			if at(0.1) then
+				self.sfx("WingUnfurl", { Volume = 0.3 })
+			elseif at(0.55) then
+				local x, y = self:Feet()
+				rising(self, "vfx_feather", x, y, 8, FEATHER, 15)
+			end
+		elseif self.rarity == "Primordial" then -- it roars, and the card burns at its edges
+			V.roar(a, w, bt)
+			v.vig = LOOK.Primordial.dark + 0.4 * hold(w, 0.2, 0.9, 0.15)
+			if at(0.24) then
+				v.shk = 1.4
+				local x, y = self:Feet()
+				rising(self, "vfx_ember", x, y, 14, EMBER, 11)
+				self.sfx("HitCrater", { Volume = 0.3 })
+			end
 		else
 			V.slowBlink(a, w)
 			d.tails = 1
@@ -929,6 +1017,8 @@ function Menu.MotifBurst(self: any, m: string?, col: Color3)
 		for _ = 1, 8 do
 			self:Fx("vfx_star4", x + (R:NextNumber() - 0.5) * 170 * PX, y + (R:NextNumber() - 0.7) * 150 * PX, { s = (10 + R:NextNumber() * 8) * PX, grow = 0.3, life = 0.9, col = Color3.fromRGB(190, 200, 255) })
 		end
+	elseif m == "Eternal" then
+		v.clock = 1
 	elseif m == "Cosmic" then
 		v.nebula = 1
 	elseif m == "Supreme" then
@@ -1096,7 +1186,7 @@ function Menu.Step(self: any, dt: number, live: boolean)
 		d.hrAdd += 2.2 * math.sin(self.t * 41)
 		d.lid, d.blink = 0, 0
 	elseif self.beat ~= "step" and self.beat ~= "tap" and self.beat ~= "vanish" and self.beat ~= "reappear"
-		and self.beat ~= "roar" and self.beat ~= "land" and self.beat ~= "trick" and self.beat ~= "hello" and self.hoverT <= 0 then
+		and self.beat ~= "stomp" and self.beat ~= "glow" and self.beat ~= "roar" and self.beat ~= "land" and self.beat ~= "trick" and self.beat ~= "hello" and self.hoverT <= 0 then
 		a:MoveTo(a.x * math.exp(-dt * 6), a.z * math.exp(-dt * 6), false) -- back to its spot
 	end
 	if self.hoverT > 0.15 then
@@ -1105,7 +1195,7 @@ function Menu.Step(self: any, dt: number, live: boolean)
 	-- continuous layers
 	if self.tier >= 2 and self.R:NextNumber() < dt * 5 then -- motes, about one every 0.2 s
 		local asp = self.aspect
-		local c = if self.tier == 5 then Color3.fromRGB(20, 120, 110) else self.col
+		local c = if self.tier == 5 then LOOK[self.rarity].mote else self.col
 		self:Fx("vfx_glow", asp * (0.2 + self.R:NextNumber() * 0.6), 0.75, { back = true, vy = (-14 - self.R:NextNumber() * 10) * PX, vx = (self.R:NextNumber() - 0.5) * 6 * PX, s = (5 + self.R:NextNumber() * 4) * PX, life = 2.2, a = if self.tier == 5 then 0.6 else 0.8, col = c })
 	end
 	a:Update(dt)
@@ -1247,7 +1337,7 @@ function Menu.After(self: any, dt: number)
 	if self.tile then
 		return
 	end
-	-- the Secret's core dims with its slow blink
+	-- a T5's core dims with its slow blink
 	if self.core then
 		self.core.Color = self.coreCol:Lerp(Color3.new(0, 0, 0), 0.7 * clamp(v.coreDim))
 	end
@@ -1308,14 +1398,24 @@ function Menu.Effects(self: any, dt: number)
 			f.img.ImageTransparency = 1 - f.a * k * (if f.fade then 1 - u * u else 1)
 		end
 	end
-	-- the light shaft (T4), the Divine sunburst, the Cosmic nebula, the Supreme rainbow rings: one image each, made on first use
-	for _, key in { "sun", "nebula", "rainbow", "clink" } do
+	-- the light shaft (T4), the Divine sunburst, Eternal's clock, the Cosmic nebula, the Supreme rainbow rings: one image each, made on first use
+	for _, key in { "sun", "nebula", "rainbow", "clock", "clink" } do
 		v[key] = math.max(0, v[key] - dt * (if key == "clink" then 4 else 0.9))
 	end
 	self:Layer("Shaft", "vfx_godray", v.shaft * 0.45, Color3.fromRGB(255, 250, 220), 0.5, 0.45, 0.55, 1.1, true, 0)
 	self:Layer("Sun", "ui_rays", v.sun * 0.7, Color3.fromRGB(255, 190, 90), 0.5, 0.5, 1.15, 1.15, true, self.t * 46)
 	self:Layer("Nebula", "vfx_nebula", v.nebula * 0.35, Color3.fromRGB(240, 90, 255), 0.5, 0.55, 1.1, 1.1, true, self.t * 20)
 	self:Layer("Rainbow", "vfx_ring_hd", v.rainbow * 0.6, Color3.fromHSV((self.t * 0.5) % 1, 0.6, 1), 0.5, 0.55, 0.4 + (1 - v.rainbow) * 1.2, 0.4 + (1 - v.rainbow) * 1.2, false, 0)
+	self:Layer("Clock", ART.clock, math.min(1, v.clock * 2.5) * 0.7, MOTIF_COL.Eternal, 0.5, 0.5, 0.8, 0.8, true, -220 * v.clock * v.clock) -- it runs back and comes to a stop
+	if self.rarity == "Ascended" then -- its wings of light, by their roots at its back; they fold down along its sides
+		local x, y = self:PartAt("Body")
+		local s = 0.58 * (0.45 + 0.55 * v.wing)
+		for side, pic in { [1] = WING, [-1] = WING_L } do
+			local g = math.rad(side * (62 * (1 - v.wing) + 26 * v.flap - 4))
+			local ox, oy = side * 0.40 * s, -0.30 * s
+			self:Layer("Wing" .. side, pic, math.min(1, v.wing * 2), WHITE, (x + ox * math.cos(g) - oy * math.sin(g)) / asp, y + ox * math.sin(g) + oy * math.cos(g), s, s, true, math.deg(g))
+		end
+	end
 	if self.tier == 3 then -- the roar flares the rays behind a Legend (over the card's own halo, which stays as it is)
 		self:Layer("Rays", "ui_rays", clamp((v.rayK - 1) / 2.4) * 0.8, self.col:Lerp(WHITE, 0.4), 0.5, 0.5, 1.15, 1.15, true, self.t * 8)
 	end
@@ -1327,15 +1427,15 @@ function Menu.Effects(self: any, dt: number)
 		end
 	end
 	self:Paw(dt, x0, y0, S)
-	self:Vignette(v.vig, if self.tier == 5 then Color3.fromRGB(0, 30, 30) else Color3.new(0, 0, 0))
-	-- the hairline crack on the glass (T5 tap): five lines from the tap point, longer with each tap
+	self:Vignette(v.vig, if self.tier == 5 then LOOK[self.rarity].vig else BLACK)
+	-- the hairline crack (T5): five lines from where it tapped the glass, longer with each tap, or from where it stamped
 	if v.crack > 0 and v.crackAt then
 		for i = 1, 5 do
 			local name = "PetLifeCrack" .. i
 			local line = self.extras[name] :: Frame?
 			if not line then
 				local l = Instance.new("Frame")
-				l.Name, l.BorderSizePixel, l.BackgroundColor3, l.AnchorPoint = name, 0, Color3.fromRGB(160, 255, 240), Vector2.new(0.5, 0.5)
+				l.Name, l.BorderSizePixel, l.BackgroundColor3, l.AnchorPoint = name, 0, LOOK[self.rarity].line, Vector2.new(0.5, 0.5)
 				l.Parent = vf.Parent
 				self.extras[name] = l
 				line = l
@@ -1389,8 +1489,9 @@ function Menu.Effects(self: any, dt: number)
 	end
 end
 
--- one full-size image over (front) or under (back) the viewport: x, y its centre and w, h its size in viewport shares
-function Menu.Layer(self: any, name: string, texName: string, alpha: number, col: Color3, x: number, y: number, w: number, h: number, back: boolean, rot: number)
+-- one full-size image (or a cut of a sheet, a row of TierArt) over (front) or under (back) the viewport: x, y its centre
+-- and w, h its size in viewport shares
+function Menu.Layer(self: any, name: string, pic: any, alpha: number, col: Color3, x: number, y: number, w: number, h: number, back: boolean, rot: number)
 	local img = self.extras["PetLife" .. name] :: ImageLabel?
 	if alpha <= 0.01 then
 		if img then
@@ -1402,7 +1503,11 @@ function Menu.Layer(self: any, name: string, texName: string, alpha: number, col
 	if not img then
 		local l = Instance.new("ImageLabel")
 		l.Name, l.BackgroundTransparency, l.AnchorPoint = "PetLife" .. name, 1, Vector2.new(0.5, 0.5)
-		l.Image = tex(texName)
+		if type(pic) == "table" then
+			l.Image, l.ImageRectOffset, l.ImageRectSize = UITheme.image(pic[1]) or "", Vector2.new(pic[2], pic[3]), Vector2.new(pic[4], pic[5])
+		else
+			l.Image = tex(pic)
+		end
 		l.Parent = vf.Parent
 		self.extras["PetLife" .. name] = l
 		img = l

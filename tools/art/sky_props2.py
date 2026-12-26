@@ -473,8 +473,8 @@ def Pickup_SandOfTime():
 @prop(14, None)
 def Pickup_WorldSeed():
     """a glowing gold-green acorn under a banded bark cap, a short stem and one oak leaf with a pale vein"""
-    p = P.P({"Nut": [(150, 196, 60), (186, 224, 78), (212, 240, 108), (240, 255, 160)], "Cap": (122, 80, 46), "CapL": (170, 118, 62),
-             "Leaf": (62, 156, 66), "Vein": (150, 230, 110), "Stem": (96, 62, 36)})
+    p = P.P({"Nut": [(200, 160, 84), (228, 190, 100), (250, 220, 130), (255, 240, 176)], "Cap": (190, 106, 86), "CapL": (240, 158, 122),
+             "Leaf": (132, 180, 108), "Vein": (214, 236, 140), "Stem": (170, 96, 80)})  # colours for the section's green light
     s = 0.4
     g = p.grid(s)
     g.ell("Nut", (0, 0, -0.8), (1.8, 1.8, 2.0), flat=True)
@@ -500,8 +500,8 @@ def Pickup_WorldSeed():
 def Pickup_StarPearl():
     """a glowing pearl in an open scallop: a ribbed coral-pink lower valve cupping it, the upper valve standing open behind
     it as a fan, both with a gold rim"""
-    p = P.P({"Shell": (250, 150, 150), "ShellD": (214, 104, 118), "In": (255, 214, 214), "Gold": (255, 206, 80),
-             "Pearl": [(226, 214, 236), (242, 236, 250), (252, 250, 255), (255, 255, 255)]})
+    p = P.P({"Shell": (245, 118, 108), "ShellD": (196, 70, 80), "In": (245, 158, 168), "Gold": (245, 150, 82),
+             "Pearl": [(196, 130, 166), (230, 160, 188), (250, 190, 202), (255, 214, 216)]})  # deep: the section's light is bright
     s = 0.4
     g = p.grid(s)
     hy = 2.2  # hinge line at the back
@@ -523,18 +523,18 @@ def Pickup_StarPearl():
     g.paint("Gold", lambda x, y, z: (y <= hy - 0.8 and q(x, y, z) > 0.72 and z > -0.8) or (y > hy - 0.8 and math.hypot(x, z + 0.6) > 2.7),
             only=["Shell", "ShellD"])
     box(g, "ShellD", (-1.2, hy - 0.6, -1.4), (1.2, hy + 0.2, -0.6))  # the hinge ears
-    g.ell("Pearl", (0, -0.1, 0.35), (1.45, 1.45, 1.45), flat=True)
+    g.ell("Pearl", (0, 0, 0.4), (1.5, 1.5, 1.5), flat=True)
     return p
 
 
-SPECTRUM = ((255, 76, 90), (255, 150, 50), (255, 220, 60), (90, 210, 110), (70, 150, 255), (160, 100, 240))
+SPECTRUM = ((151, 32, 49), (158, 71, 43), (168, 142, 49), (13, 121, 56), (13, 69, 170), (67, 38, 149))  # bright in section 16's light
 
 
 @prop(16, None)
 def Pickup_FirstSpark():
     """a white-gold four-point star, thick at the heart and stepped thin toward its points, with a deep-gold outline (it
     sits in a white sky), joined at its four tips to a thin ring in six spectrum colours"""
-    p = P.P({"Core": [(236, 232, 214), (250, 248, 236), (255, 255, 248), (255, 255, 255)], "Gold": (255, 204, 70), "GoldD": (214, 140, 36),
+    p = P.P({"Core": [(170, 158, 140), (200, 192, 176), (220, 214, 200), (236, 232, 224)], "Gold": (172, 126, 48), "GoldD": (128, 78, 38),
              **{"S%d" % i: c for i, c in enumerate(SPECTRUM)}})
     s = 0.4
     g = p.grid(s)
@@ -1082,9 +1082,9 @@ def ArchGate_14():
     sixteen crossings; leaves with glowing lime tips round its rim, pink and white flowers, and three large lantern-fruits
     (gold glow, bark cap and leaves, a short line of white stars) hanging from its top above the window. Flat 2.5D on
     5-stud cells, like ArchGate_12"""
-    p = P.P({"Bark": (112, 72, 44), "BarkL": (170, 116, 70), "Leaf": (50, 134, 64),
-             "LeafL": [(110, 200, 80), (140, 228, 96), (170, 255, 120), (210, 255, 170)], "Pink": (255, 136, 186), "White": (255, 246, 226),
-             "Vine": (44, 104, 54), "Cap": (104, 66, 38), "Lamp": [(240, 166, 48), (255, 196, 76), (255, 220, 118), (255, 242, 176)],
+    p = P.P({"Bark": (176, 98, 86), "BarkL": (240, 156, 120), "Leaf": (132, 176, 112),
+             "LeafL": [(170, 206, 110), (196, 226, 124), (216, 240, 140), (236, 250, 180)], "Pink": (255, 136, 186), "White": (255, 246, 226),
+             "Vine": (120, 164, 90), "Cap": (190, 106, 86), "Lamp": [(250, 180, 90), (255, 206, 120), (255, 232, 160), (255, 246, 200)],
              "Dot": [(240, 240, 230)] + [(255, 255, 250)] * 3})
     s, Rc, W, k = 5.0, 129, 13, 8
     g = p.grid(s)
@@ -1107,8 +1107,8 @@ def ArchGate_14():
 
         def leaf(x, y, z, cx=cx, cz=cz, ca=ca, sa=sa):
             t, rr = (x - cx) * -sa + (z - cz) * ca, (x - cx) * ca + (z - cz) * sa  # along the rim, outward
-            return abs(y) < 13 and (t / 10) ** 2 + (rr / 6) ** 2 <= 1
-        g._fill("Leaf", (cx - 12, -13, cz - 12), (cx + 12, 13, cz + 12), leaf, None)
+            return abs(y) < 13 and (t / 15) ** 2 + (rr / 8) ** 2 <= 1
+        g._fill("Leaf", (cx - 17, -13, cz - 17), (cx + 17, 13, cz + 17), leaf, None)
         g.paint("LeafL", lambda x, y, z, cx=cx, cz=cz, ca=ca, sa=sa: (x - cx) * -sa + (z - cz) * ca > 3, only=["Leaf"])
         if i % 2 == 0:
             fx, fz = cx - 6 * sa - 4 * ca, cz + 6 * ca - 4 * sa
@@ -1134,10 +1134,10 @@ def ArchGate_15():
     white foam crest on top, four pearls raised on both faces, branching coral (coral-pink, lilac, yellow) over its top,
     and two giant ribbed clam shells, gold-rimmed, hinged at its lower corners with the ring's rim held between their
     valves. Flat 2.5D on 5-stud cells"""
-    p = P.P({"Water": (36, 140, 200), "WaterL": [(90, 196, 218), (120, 222, 228), (150, 238, 234), (196, 252, 246)],
-             "Foam": [(214, 236, 240), (236, 248, 250), (248, 255, 255), (255, 255, 255)],
-             "Pearl": [(214, 200, 222), (236, 226, 242), (248, 244, 252), (255, 255, 255)], "Shell": (252, 218, 206), "ShellD": (222, 144, 146),
-             "Rim": (255, 206, 90), "C0": (255, 118, 108), "C1": (186, 134, 230), "C2": (255, 206, 84)})
+    p = P.P({"Water": (72, 110, 152), "WaterL": [(110, 150, 170), (130, 166, 184), (150, 180, 194), (180, 196, 204)],
+             "Foam": [(196, 176, 190), (220, 190, 200), (240, 204, 212), (250, 220, 224)],
+             "Pearl": [(196, 130, 166), (230, 160, 188), (250, 190, 202), (255, 214, 216)], "Shell": (245, 160, 156), "ShellD": (190, 78, 90),
+             "Rim": (245, 150, 82), "C0": (245, 90, 84), "C1": (178, 94, 166), "C2": (245, 143, 77)})  # deep: the section's light is bright
     s = 5.0
     g = p.grid(s)
     g._fill("Water", (-145, -8, -145), (145, 8, 145), lambda x, y, z: abs(y) < 8 and 116 <= math.hypot(x, z) <= 140, None)
@@ -1168,9 +1168,9 @@ def ArchGate_15():
     return p
 
 
-SECTION_ACCENTS = ((120, 230, 70), (255, 120, 210), (60, 220, 255), (70, 200, 255), (170, 210, 255), (255, 90, 220), (255, 110, 40),
-                   (120, 225, 255), (90, 255, 150), (150, 90, 255), (190, 220, 90), (255, 170, 140), (64, 224, 200), (255, 214, 110),
-                   (255, 120, 110), (255, 255, 250))  # ZonesConfig accents of sections 1-16 (13-16: the Day 17 design)
+SECTION_ACCENTS = ((33, 139, 47), (157, 47, 126), (13, 132, 177), (13, 96, 172), (80, 122, 179), (149, 35, 127), (153, 42, 41),
+                   (35, 136, 178), (13, 160, 80), (51, 35, 157), (99, 132, 51), (161, 87, 72), (13, 138, 120), (166, 131, 56),
+                   (155, 46, 52), (187, 185, 184))  # show as ZonesConfig's accents of sections 1-16 in section 16's bright light
 
 
 @prop(16, None)
@@ -1179,8 +1179,8 @@ def ArchGate_16():
     pearl-crystal rays, long and short in turn, each a two-tone blade with a gold collar and a tip in one section's accent:
     section 1's green just right of the top running clockwise to section 16's white on top. Lilac shadow halves and
     deep gold keep it readable on the white sky (risk 10). Flat 2.5D on 5-stud cells"""
-    p = P.P({"Gold": (255, 204, 84), "GoldD": (204, 136, 44), "Pearl": [(206, 196, 228), (226, 220, 240), (242, 238, 250), (252, 250, 255)],
-             "PearlD": (176, 160, 214), **{"T%d" % i: c for i, c in enumerate(SECTION_ACCENTS)}})
+    p = P.P({"Gold": (166, 122, 48), "GoldD": (124, 78, 40), "Pearl": [(76, 64, 118), (110, 98, 146), (154, 148, 160), (172, 168, 170)],
+             "PearlD": (84, 70, 134), **{"T%d" % i: c for i, c in enumerate(SECTION_ACCENTS)}})
     s = 5.0
     g = p.grid(s)
     g._fill("Gold", (-135, -8, -135), (135, 8, 135), lambda x, y, z: abs(y) < 8 and 116 <= math.hypot(x, z) <= 128, None)
@@ -1188,18 +1188,18 @@ def ArchGate_16():
     for k in range(16):
         a = math.radians(90 - 22.5 * (k + 1))
         ca, sa = math.cos(a), math.sin(a)
-        L = 164 if k % 2 else 150  # even sections long
+        L = 162 if k % 2 else 150  # even sections long
 
         def uv(x, z, ca=ca, sa=sa):
             return x * ca + z * sa, -x * sa + z * ca
 
         def ray(x, y, z, L=L, uv=uv):
             u, v = uv(x, z)
-            return abs(y) < 5 and 129 <= u <= L and abs(v) <= 1.5 + 8.5 * min(1, (L - u) / (L - 136)) * min(1, (u - 126) / 8)
-        g._fill("Pearl", (146 * ca - 40, -5, 146 * sa - 40), (146 * ca + 40, 5, 146 * sa + 40), ray, None)
+            return abs(y) < 10 and 126 <= u <= L and abs(v) <= 2 + 15 * (L - u) / (L - 126)
+        g._fill("Pearl", (146 * ca - 40, -10, 146 * sa - 40), (146 * ca + 40, 10, 146 * sa + 40), ray, None)
         g.paint("PearlD", lambda x, y, z, uv=uv: uv(x, z)[1] > 0, only=["Pearl"])
-        g.paint("Gold", lambda x, y, z, uv=uv, L=L: L - 17 <= uv(x, z)[0] < L - 12, only=["Pearl", "PearlD"])
-        g.paint("T%d" % k, lambda x, y, z, uv=uv, L=L: uv(x, z)[0] >= L - 12, only=["Pearl", "PearlD"])
+        g.paint("Gold", lambda x, y, z, uv=uv, L=L: L - 23 <= uv(x, z)[0] < L - 18, only=["Pearl", "PearlD"])
+        g.paint("T%d" % k, lambda x, y, z, uv=uv, L=L: uv(x, z)[0] >= L - 18, only=["Pearl", "PearlD"])
     return p
 
 

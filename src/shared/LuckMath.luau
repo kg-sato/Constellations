@@ -291,6 +291,7 @@ function LuckMath.ShownOneIn(n: number?, pet: any?): number
 end
 
 -- N of "1 in N": 2.1, 45, 3.21K, 133M
+local ONE_IN_UNITS = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" } -- Day 18: past T, as UITheme.fmtShort
 function LuckMath.FormatOneIn(n: number): string
 	if n ~= n or n < 1 then
 		n = 1
@@ -300,9 +301,9 @@ function LuckMath.FormatOneIn(n: number): string
 	elseif n < 999.5 then
 		return string.format("%.0f", n)
 	end
-	for i, unit in { "K", "M", "B", "T" } do
+	for i, unit in ONE_IN_UNITS do
 		local v = n / 1000 ^ i
-		if v < 999.5 or i == 4 then
+		if v < 999.5 or i == #ONE_IN_UNITS then
 			local s = string.format(if v < 9.995 then "%.2f" elseif v < 99.95 then "%.1f" else "%.0f", v)
 			if string.find(s, ".", 1, true) then
 				s = string.gsub(string.gsub(s, "0+$", ""), "%.$", "")

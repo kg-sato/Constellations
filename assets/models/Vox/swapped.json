@@ -323,5 +323,45 @@
   "assetId": "124583401709395",
   "kind": "CorridorProp",
   "time": "2026-12-23 02:35"
+ },
+ "ArchGate_13": {
+  "assetId": "111713423648067",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:30"
+ },
+ "ArchGate_14": {
+  "assetId": "140539461492491",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:30"
+ },
+ "ArchGate_15": {
+  "assetId": "108382280872724",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:30"
+ },
+ "ArchGate_16": {
+  "assetId": "80890199332422",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:31"
+ },
+ "Pickup_SandOfTime": {
+  "assetId": "94256827549485",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:30"
+ },
+ "Pickup_WorldSeed": {
+  "assetId": "97263675156446",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:31"
+ },
+ "Pickup_StarPearl": {
+  "assetId": "126040967485374",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:31"
+ },
+ "Pickup_FirstSpark": {
+  "assetId": "86932658173072",
+  "kind": "CorridorProp",
+  "time": "2026-12-25 18:31"
  }
 }

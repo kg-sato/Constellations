@@ -1,6 +1,6 @@
 -- tools/tier_shots.py runs this in the playing client: Pets/TierAura on the pens' real pets and UI/TierMoments on the real
 -- windows. The game's own are used through its seam (QATierGame, UI/TierMoments); a game that has none wired in yet gets
--- copies of both. MODE: watch (before the pens are filled, so the stand-ins below get their tier), cam:<plot>:<near|far|hub|above|eye>,
+-- copies of both. MODE: watch (before the pens are filled), cam:<plot>:<near|far|hub|above|eye>,
 -- names:<on|off> (a name of each rarity side by side, moving as over the pens' pets), arrive:<Rarity>, income:<Rarity>,
 -- window:<Rarity>:<Species> (the Pets window must be open), off
 local MODE = "%MODE%"
@@ -16,18 +16,16 @@ local TierMoments = require(p.PlayerScripts.UI.TierMoments)
 local WindowScene = require(p.PlayerScripts.UI.WindowScene)
 local UITheme = require(game:GetService("ReplicatedStorage").Shared.UI.UITheme)
 local PetsConfig = require(game:GetService("ReplicatedStorage").Config.PetsConfig)
-local NAMES = { "SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "SpiralNautilus", "NebulaDragon", "AuroraStag", "VoidKitsune" }
+local NAMES = { "SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "VoidKitsune", "MarbleCerberus", "CrownQuetzal", "AuroraStag", "RelicPlesio", "SunScarab" }
 local wired = p:GetAttribute("QATierGame") ~= nil
 local turn = 0
 local function game_(cmd) -- the same command twice is still a change
 	turn += 1
 	p:SetAttribute("QATierGame", cmd .. ":" .. turn)
 end
-local STAND = { SpiralNautilus = "Eternal", NebulaDragon = "Cosmic", AuroraStag = "Supreme" } -- no species has these tiers yet
 local pens, fly = workspace.PetVisuals.Pedestals, workspace.PetVisuals.Followers
 for _, f in { pens, fly } do
 	local function mark(m)
-		m:SetAttribute("TierAura", STAND[m.Name] or m:GetAttribute("TierAura"))
 		task.defer(function() -- the wiring takes these out: the tier's own things stand in their place
 			local old = m:FindFirstChild("RaritySparkle", true)
 			if old then
@@ -87,9 +85,9 @@ local function run(cmd)
 			WindowScene.Mount(back, "Pets", 0)
 			for i, n in NAMES do
 				local def = PetsConfig.Get(n)
-				local rarity = STAND[n] or def.Rarity
+				local rarity = def.Rarity
 				local x, y = (i - 1) % 3, (i - 1) // 3
-				local l = UITheme.label(back, { Name = rarity, Text = def.Name, Color = UITheme.Rarity[rarity], Size = UDim2.fromScale(0.28, 0.115), Position = UDim2.fromScale(if i == 13 then 0.5 else 0.19 + 0.31 * x, 0.13 + 0.185 * y), ZIndex = 5, Stroke = 0.13, MaxText = 110 })
+				local l = UITheme.label(back, { Name = rarity, Text = def.Name, Color = UITheme.Rarity[rarity], Size = UDim2.fromScale(0.28, 0.115), Position = UDim2.fromScale(0.19 + 0.31 * x, 0.13 + 0.185 * y), ZIndex = 5, Stroke = 0.13, MaxText = 110 })
 				l:SetAttribute("Rarity", rarity)
 				if not wired then
 					TierMoments.Word(l, rarity)

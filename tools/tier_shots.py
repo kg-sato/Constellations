@@ -1,10 +1,10 @@
 """One worker at a time (starts and stops Play): the pet-tier worlds on a test panel (tools/gates/tier_panel.luau) and
 the pet-tier auras on a stage (tools/gates/aura_stage.luau).
     python tools/tier_shots.py <tag> [sheet] [cards] [load] [still] [aura] [fly] [pens] [moments] [real] [flight] [beside] [phone] [film] [only=<regex>] [run=<file.luau>:<seconds> ...] [probe=<file.luau>]     default: sheet load
-aura = a pet of every rarity walking, resting and hopping, seen from 40 studs in four groups, with every flourish; fly = in the air;
+aura = a pet of every rarity walking, resting and hopping, seen from 40 studs in five groups, with every flourish; fly = in the air;
 pens = the auras on 80 real pets in the eight pens and what they cost, moments = the bonus places (tools/gates/pens_stage.luau);
 real = the wired game itself: the Pets window and the Index with real clicks on their tiles, and three flights with a pet; flight = a flight with a pet of every rarity; beside = a pet of every rarity at the player's side in the hub, from his own camera: he stands, runs, stands;
-sheet = the 13 tiles, cards = stat cards at their real size, load = 40 moving tiles and what a frame costs, still = the sheet under Reduced Motion, twice, and how much changed between, phone = the
+sheet = a tile of every tier, cards = stat cards at their real size, load = 40 moving tiles and what a frame costs, still = the sheet under Reduced Motion, twice, and how much changed between, phone = the
 same on a 20:9 phone, film = also an MP4 of each, only = take just the pictures and films whose whole name fits, run = that Luau in the playing client, then a picture named after it, probe = that Luau at the start of each flight's film; what it puts into the player's attribute QAProbe is printed. Writes qa/tiers/<tag>_*.png, .mp4 and <tag>.json (costs, errors)."""
 import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -17,7 +17,7 @@ PANEL = (ROOT / "tools" / "gates" / "tier_panel.luau").read_text(encoding="utf-8
 PENS = (ROOT / "tools" / "gates" / "pens_stage.luau").read_text(encoding="utf-8")
 STAGE = (ROOT / "tools" / "gates" / "aura_stage.luau").read_text(encoding="utf-8")
 LP = "local p = game:GetService('Players').LocalPlayer "
-CARDS = ["Common,Uncommon,Rare,Epic", "Legendary,Mythic,Sacred,Divine", "Celestial,Eternal,Cosmic,Supreme,Secret"]
+CARDS = ["Common,Uncommon,Rare,Epic", "Legendary,Mythic,Sacred,Divine", "Celestial,Eternal,Cosmic,Supreme", "Secret,Ascended,Primordial"]
 FRAMES = LP + """local RS = game:GetService('RunService') local n, t0, worst, last = 0, os.clock(), 0, os.clock()
 while os.clock() - t0 < 4 do RS.RenderStepped:Wait() local now = os.clock() worst = math.max(worst, now - last) last = now n += 1 end
 return string.format('FRAMES fps=%.1f worst=%.1fms tierUs=%s scenes=%s tileHz=%s', n / (os.clock() - t0), worst * 1000, tostring(p:GetAttribute('QATierCostUs')), tostring(p:GetAttribute('QATierScenes')), tostring(p:GetAttribute('QATierHz')))"""
@@ -89,7 +89,7 @@ def auras():
         shot("aura0")
         rep["aura_all"] = cli(FRAMES) + " " + stage("cam:0")
         print(rep["aura_all"], flush=True)
-        for g in "1234":
+        for g in "12345":
             stage("cam:" + g, 6)  # by then each has walked a while
             shot(f"aura{g}a")
             if "film" in want:
@@ -100,7 +100,7 @@ def auras():
                     time.sleep(0.5)
                     shot(f"aura{g}{k}")
     if "fly" in want:
-        for g in "1234":
+        for g in "12345":
             stage("fly:" + g, 2)
             if "film" in want:
                 film(f"fly{g}", 8)
@@ -115,9 +115,9 @@ local P = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
 local lp = game:GetService('Players'):GetPlayers()[1]
 local mine = lp:GetAttribute('AssignedPlotIndex') or 1
 local SETS = { { 'SkyChick:Common', 'WindBunny:Uncommon', 'CloudPuppy:Rare', 'MechaDog:Epic', 'CosmicLion:Legendary', 'LaserPanther:Mythic' },
-	{ 'PolarisBear:Sacred', 'CapricornSeagoat:Divine', 'AriesRam:Celestial', 'ZeusEagle:Divine' }, { 'SpiralNautilus:Eternal', 'HopliteBoar:Sacred', 'CosmicLion:Legendary' },
-	{ 'NebulaDragon:Cosmic', 'BeamCow:Celestial' }, { 'AuroraStag:Supreme', 'WindBunny:Uncommon' }, { 'VoidKitsune:Secret', 'CloudPuppy:Rare' },
-	{ 'WindBunny:Uncommon', 'CloudPuppy:Rare', 'MechaDog:Epic', 'CosmicLion:Legendary', 'StormDragon:Mythic', 'PolarisBear:Sacred', 'AriesRam:Celestial', 'SpiralNautilus:Eternal', 'AuroraStag:Supreme', 'VoidKitsune:Secret' } }
+	{ 'PolarisBear:Sacred', 'CapricornSeagoat:Divine', 'AriesRam:Celestial', 'ZeusEagle:Divine' }, { 'VoidKitsune:Eternal', 'HopliteBoar:Sacred', 'CosmicLion:Legendary' },
+	{ 'MarbleCerberus:Cosmic', 'RunetailSquirrel:Ascended' }, { 'CrownQuetzal:Supreme', 'SunScarab:Primordial' }, { 'AuroraStag:Secret', 'CloudPuppy:Rare' },
+	{ 'MechaDog:Epic', 'CosmicLion:Legendary', 'StormDragon:Mythic', 'PolarisBear:Sacred', 'AriesRam:Celestial', 'VoidKitsune:Eternal', 'CrownQuetzal:Supreme', 'AuroraStag:Secret', 'RunetailSquirrel:Ascended', 'SunScarab:Primordial' } }
 local n, list = 0, P.List
 for j = 1, 8 do
 	local pl = (mine + j - 1) % 8 + 1
@@ -138,7 +138,7 @@ for j = 1, 8 do
 	end
 end
 return 'filled, my pen ' .. mine"""
-BAG = ["CosmicLion:Normal", "StormDragon:Normal", "PolarisBear:Normal", "ZeusEagle:Normal", "AriesRam:Normal", "VoidKitsune:Normal", "SkyChick:Normal", "CloudPuppy:Normal", "WindBunny:Normal",
+BAG = ["CosmicLion:Normal", "StormDragon:Normal", "PolarisBear:Normal", "ZeusEagle:Normal", "AriesRam:Normal", "VoidKitsune:Normal", "AuroraStag:Normal", "RelicPlesio:Normal", "SunScarab:Normal", "SkyChick:Normal", "CloudPuppy:Normal", "WindBunny:Normal",
        "GalaxyShark:Normal", "LaserPanther:Normal", "NebulaDragon:Normal"]
 
 
@@ -170,7 +170,7 @@ def yard():
                 film(f"pen{j}", 9)
             pens(f"cam:{pl}:far", 1)
             shot(f"pen{j}far")
-        for v in ("above", "eye"):  # a full pen, every tier from Uncommon up
+        for v in ("above", "eye"):  # a full pen of the higher tiers
             pens(f"cam:{(mine + 6) % 8 + 1}:{v}", 4)
             shot("full_" + v)
             if "film" in want:
@@ -191,7 +191,7 @@ def yard():
         if "film" in want:
             film("names", 10)
         pens("names:off")
-        for j, r in ((4, "Cosmic"), (5, "Supreme"), (6, "Secret")):  # the pen that pet lives in: its world goes into it
+        for j, r in ((4, "Cosmic"), (5, "Supreme"), (6, "Secret"), (4, "Ascended"), (5, "Primordial")):  # the pen that pet lives in: its world goes into it
             pl = (mine + j - 1) % 8 + 1
             pens(f"cam:{pl}:hub", 1)
             if "film" in want:
@@ -208,7 +208,7 @@ def yard():
             shot(f"land_{r}")
         pens("cam:0:off", 1)
         hud(True)
-        paid = [f"income:{r}:{s}" for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Celestial", "AriesRam"), ("Secret", "VoidKitsune"))]
+        paid = [f"income:{r}:{s}" for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Celestial", "AriesRam"), ("Secret", "AuroraStag"), ("Ascended", "RelicPlesio"), ("Primordial", "SunScarab"))]
         for m in paid:
             pens(m, 0.9)
             shot("_".join(m.split(":")[:2]))
@@ -218,7 +218,7 @@ def yard():
         grant()
         attr("QAOpenScreen", "Pets")
         time.sleep(3)
-        for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Divine", "ZeusEagle"), ("Celestial", "AriesRam"), ("Secret", "VoidKitsune")):
+        for r, s in (("Legendary", "CosmicLion"), ("Mythic", "StormDragon"), ("Divine", "ZeusEagle"), ("Celestial", "AriesRam"), ("Secret", "AuroraStag"), ("Ascended", "RelicPlesio"), ("Primordial", "SunScarab")):
             if "film" in want:  # the first pick alone changes the window: the same pet again would not
                 film(f"window_{r}", 3.4, lambda: pens(f"window:{r}:{s}"))
             else:
@@ -270,7 +270,7 @@ def pick(species, seam, touch):
 
 def real(label):
     touch = label != "pc_16x9"
-    for scr, seam, list_ in (("Pets", "QAPetSelect", ("SkyChick", "CosmicLion", "AriesRam", "VoidKitsune")), ("Index", "QAIndexSelect", ("SkyChick", "AriesRam", "PolarisBear"))):  # the ram's section scrolls into view with it, so the bear beside it is a real click
+    for scr, seam, list_ in (("Pets", "QAPetSelect", ("SkyChick", "CosmicLion", "AriesRam", "AuroraStag", "RelicPlesio", "SunScarab")), ("Index", "QAIndexSelect", ("SkyChick", "AriesRam", "PolarisBear"))):  # the ram's section scrolls into view with it, so the bear beside it is a real click
         attr("QAOpenScreen", scr)
         time.sleep(3.5)
         shot(f"real_{scr}_{label}")
@@ -298,11 +298,10 @@ def real(label):
 def flights():
     """the pet beside a flying player: a real launch for each (every tier with `flight`, three of them with `real`)"""
     m1 = (ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8")
-    stand_ins()
     for tier, sp in BESIDE.items():
         if not re.fullmatch(ONLY, f"flight_{sp}") or "flight" not in want and tier not in ("Legendary", "Celestial", "Secret"):
             continue
-        cli(LP + f"p:SetAttribute('QAAs', '{tier}') p:SetAttribute('QATierGame', 'off') return 1")
+        cli(LP + "p:SetAttribute('QATierGame', 'off') return 1")
         srv(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('EquippedPetSpecies', '{sp}') p:SetAttribute('EquippedPetScale', 1) return 1")
         time.sleep(2)
         for _ in range(3):  # a launch right after a landing may be refused
@@ -322,7 +321,7 @@ def flights():
 
 
 BESIDE = dict(Common="SkyChick", Uncommon="WindBunny", Rare="CloudPuppy", Epic="MechaDog", Legendary="CosmicLion", Mythic="StormDragon", Sacred="PolarisBear", Divine="ZeusEagle",
-              Celestial="AriesRam", Eternal="SpiralNautilus", Cosmic="NebulaDragon", Supreme="AuroraStag", Secret="VoidKitsune")
+              Celestial="AriesRam", Eternal="VoidKitsune", Cosmic="MarbleCerberus", Supreme="CrownQuetzal", Secret="AuroraStag", Ascended="RunetailSquirrel", Primordial="SunScarab")
 RUN = LP + """task.spawn(function()
 	local h = p.Character.Humanoid
 	local c = workspace.CurrentCamera -- it follows him as the player's own does, so what stays in the air comes past it
@@ -339,21 +338,13 @@ RUN = LP + """task.spawn(function()
 end) return 1"""
 
 
-def stand_ins():
-    """Eternal, Cosmic and Supreme have no species yet: the pet that stands in for one gets its rarity by the attribute QAAs"""
-    cli(LP + "if not p:GetAttribute('QAFollow') then p:SetAttribute('QAFollow', true) workspace:FindFirstChild('Followers', true).ChildAdded:Connect(function(m) m:SetAttribute('TierAura', p:GetAttribute('QAAs')) end) end return 1")
-
-
 def beside():
-    stand_ins()
     for tier, sp in BESIDE.items():
         if not re.fullmatch(ONLY, f"beside_{tier}"):
             continue
-        cli(LP + f"p:SetAttribute('QAAs', '{tier}') return 1")
         srv(f"local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.new(0, 5, -22)) p:SetAttribute('EquippedPetSpecies', '{sp}') p:SetAttribute('EquippedPetScale', 1) return 1")
         time.sleep(2)
         film(f"beside_{tier}", 8, lambda: cli(RUN))
-    cli(LP + "p:SetAttribute('QAAs', nil) return 1")
 
 
 def seed(save):

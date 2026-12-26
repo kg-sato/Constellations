@@ -6,6 +6,8 @@
 --   Sacred bits of church window hop up      Divine a small sun, burning wheel tracks     Celestial moons, flowers of the night
 --   Eternal after-images, a clock's hands    Cosmic stones float by, a tail of stars       Supreme prism shards, crystal in the grass
 --   Secret the ground cracks under its feet, and the pet itself flickers out for an instant
+--   Ascended feathers leave the grass where it trod and go up, two ribbons of light behind its shoulders
+--   Primordial its steps break the ground into black plates with fire between them, basalt stands up behind it
 -- and now and then a short flourish (`show`). In the air the same things trail behind it, and only there Cosmic wears a ring.
 -- The owner, 2026-12-22: a pen is free to roam. So in a pen nothing closes round a pet, on the grass or in the air, and
 -- nothing has a place of its own on the ground. What touches the ground comes up where the pet has just walked, in an uneven
@@ -15,7 +17,7 @@
 --   TierAura.Watch(folder)                pets whose models come and go under `folder` get their aura by themselves
 --   TierAura.Add(model, rarity?) -> aura  one pet; the model's pivot is at its feet. It ends when the model is destroyed
 --   TierAura.Flourish(model)              starts the pet's flourish now
---   TierAura.Arrive(plot, rarity)         a Cosmic, Supreme or Secret pet comes to a pen: its world opens in the sky over it,
+--   TierAura.Arrive(plot, rarity)         a Cosmic pet or a rarer one comes to a pen: its world opens in the sky over it,
 --                                         for everybody in the hub, and goes into the pet (Watch calls it)
 -- The pet is only read (where it is, how it moves), so nothing here has to be told about steps, hops or rests; only its own
 -- white lamps are turned down (LAMP). One loop on RenderStepped, after the pets' own Heartbeat. Only the FULL nearest pets in
@@ -174,6 +176,19 @@ local SPEC = {
 	seam = function(k) -- and in the air where a Secret pet has just walked, standing
 		return { tex = tex("aura_rift"), book = "once", light = 0, life = NR(0.9, 1.3), size = seq({ 1.4 * k, 1.75 * k }), alpha = seq({ 0, 0 }), orient = UPRIGHT, speed = NR(0.001), spread = Vector2.zero, rot = NR(-38, 38) }
 	end,
+	rise = function(k) -- a feather that lets go of the grass and goes up; pale blue, or the white lawn would swallow it
+		return { tex = tex("aura_feather_fb"), book = "loop", fps = NR(7, 10), light = 0.05, influence = 0, color = cs(rgb(176, 206, 255), rgb(232, 242, 255)), life = NR(2.2, 3), size = seq({ 0.3 * k, 1.15 * k, 0.7 * k }, 0.25), alpha = fade(0, 0.15, 0.6),
+			rot = NR(-60, 60), spin = NR(-34, 34), speed = NR(0.2 * k, 0.7 * k), drag = 0.5, spread = Vector2.new(20, 20), accel = V3(0, 1.5 * k, 0) }
+	end,
+	cinder = function(k) -- a glowing crumb that rock spits out (Mythic's `ember` is a tongue of flame)
+		return { tex = tex("vfx_ember"), light = 0.1, color = cs(rgb(255, 206, 110), rgb(255, 110, 24), rgb(150, 26, 6)), life = NR(1, 1.7), size = seq({ 0.4 * k, 0.32 * k, 0 }, 0.4), alpha = seq({ 0, 0, 0.2 }), rot = NR(0, 360), spin = NR(-140, 140), speed = NR(1.5 * k, 3.6 * k), drag = 1.2, spread = Vector2.new(46, 46), accel = V3(0, 1.8 * k, 0) }
+	end,
+	scorch = function(k) -- black plates break up under a step, burn, cool and sink away (k = 1: a pet 5 studs long)
+		return { tex = tex("aura_magma"), book = "once", light = 0, influence = 0, life = NR(1.5, 2), size = seq({ 2 * k }), alpha = seq({ 0, 0 }), orient = FLAT, speed = NR(0.001), spread = Vector2.zero, rot = NR(-26, 26) }
+	end,
+	maw = function(k) -- and under all of it where it stands or comes down
+		return { tex = tex("aura_magma"), book = "once", light = 0, influence = 0, life = NR(2, 2.4), size = seq({ 2.7 * k }), alpha = seq({ 0, 0 }), orient = FLAT, speed = NR(0.001), spread = Vector2.zero, rot = NR(-20, 20) }
+	end,
 	slit = function(k) -- across the air, before an eye opens in it
 		return { tex = tex("aura_rift"), book = "once", light = 0, life = NR(0.32), size = seq({ 2.9 * k }), alpha = seq({ 0, 0 }), orient = UPRIGHT, speed = NR(0.001), spread = Vector2.zero, rot = NR(87, 93), zoff = -0.6 }
 	end,
@@ -194,15 +209,15 @@ local books = {}
 local GLOW = { dust = true, haze = true, star = true, sand = true, fall = true, glint = true, spark = true, slip = true }
 local whose, skip = nil, false -- the pet whose turn it is
 local lens = Vector3.zero -- where the camera is. A player's own pet stands right before it: nothing of an aura may fill the picture
-local FLOATS = { dust = true, haze = true, star = true, fall = true, glint = true, ember = true, feather = true, sand = true } -- what stays in the air: a player who runs would meet it with the camera
-local THIN = { rift = true, chasm = true, paw = true, puddle = true, slip = true, slit = true } -- flat on the ground, or a line
+local FLOATS = { dust = true, haze = true, star = true, fall = true, glint = true, ember = true, cinder = true, feather = true, rise = true, sand = true } -- what stays in the air: a player who runs would meet it with the camera
+local THIN = { rift = true, chasm = true, scorch = true, maw = true, paw = true, puddle = true, slip = true, slit = true } -- flat on the ground, or a line
 local function emit(kind, k, cf, n)
 	local by = whose and whose.by
 	if by and FLOATS[kind] then
 		if whose.sp > 3 then
 			return
 		end
-		k *= if kind == "glint" or kind == "ember" then 0.6 else 1
+		k *= if kind == "glint" or kind == "ember" or kind == "cinder" then 0.6 else 1
 	end
 	if whose and not whose.low and (whose.sp or 0) > 40 then -- a flight leaves it behind at once: a streak past the camera (`wake` flies along)
 		return
@@ -435,6 +450,9 @@ local MAKE = {
 	ray = function()
 		return beam({ tex = "aura_ray", light = 0.35 })
 	end,
+	vane = function() -- the light an Ascended pet draws behind its shoulders
+		return trail({ tex = "aura_ribbon", color = cs(WHITE, rgb(150, 196, 255), rgb(196, 176, 255)), life = 0.9, face = true, len = 6, light = 0.1, alpha = { 0, 0.05, 0.5, 0.35, 1, 1 }, taper = { 0, 1, 1, 0.1 } })
+	end,
 	hue = function() -- a ray that keeps its colour before the bright sky
 		return beam({ tex = "aura_ray", seg = 5, light = 0.05 })
 	end,
@@ -488,8 +506,9 @@ end
 local TILE, STONE = { s = 1.4, life = 1.6, up = 0.62, down = 0.7, high = 1.2, lean = 0.3, spin = 2.6, tumble = 3.4 }, { s = 1.05, life = 2.2, up = 0.9, down = 0.26, high = 0.9, lean = 0.1, spin = 0.9, tumble = 0.5 }
 local BLOOM, COG = { s = 1.05, life = 3.6, up = 0.5, down = 0.7, high = 0, lean = 0.22, sway = 0.06 }, { s = 1, life = 3.2, up = 0.45, down = 0.55, high = 0.12, lean = 0.2, tick = true }
 local SPLINT, SLIVER = { s = 1.3, life = 2.8, up = 0.13, down = 0.5, high = 0, lean = 0.2 }, { s = 1.1, life = 1.2, up = 0.08, down = 0.1, high = 0, lean = 0.34, slips = true }
+local COAL = { s = 1.15, life = 2.6, up = 0.16, down = 0.9, high = 0, lean = 0.2 }
 local CROPS = { TileA = TILE, TileB = TILE, TileC = TILE, StoneA = STONE, StoneB = STONE, StoneC = STONE, BloomA = BLOOM, BloomB = BLOOM, CogA = COG, CogB = COG,
-	SplintA = SPLINT, SplintB = SPLINT, SplintC = SPLINT, SliverA = SLIVER, SliverB = SLIVER }
+	SplintA = SPLINT, SplintB = SPLINT, SplintC = SPLINT, SliverA = SLIVER, SliverB = SLIVER, CoalA = COAL, CoalB = COAL }
 local CROP = if TOUCH then 24 else 90
 local crop = {}
 local function sprout(kind, at, k) -- kind = the name of a piece, or several to choose from
@@ -946,6 +965,16 @@ TIER.Legendary = {
 	end,
 }
 
+-- a wing on a board. The picture grows from its left edge, a fifth up from its foot: that corner stands at `at`, between the
+-- shoulders, the wing sweeps out, up and a little back; roll = its beat about the spine, lean = back from upright. Turned half
+-- round for the left side, a board has its right edge outward again and its foot down
+local function board(q, at, g, side, roll, lean, s, root, alpha)
+	local cf = CF(at) * ANG(0, g, 0) * ANG(0, -0.42 * side, 0) * ANG(0, 0, side * roll) * ANG(math.pi / 2 + lean, 0, 0)
+	if side < 0 then
+		cf *= ANG(0, 0, math.pi)
+	end
+	lay(q, cf * CF(root * s, 0, -0.30 * s), s, alpha)
+end
 local function lick(a, at, k) -- a flame standing on the ground: half of it is 1.17 high for every whole step of size
 	k = clamp(floor(k * a.k * 2 + 0.5), 1, 6) / 2
 	emit("flame", k, CF(at + V3(0, 1.15 * k, 0)), 1)
@@ -983,19 +1012,12 @@ TIER.Mythic = {
 		local s = (1.7 * a.r + 0.9 * a.k) * (if a.by then 0.48 elseif a.packed then 0.58 elseif a.pen then 0.72 else 1) * (0.35 + 0.65 * o) * (1 + 0.30 * math.abs(beat))
 		for i, q in it.wing do
 			local side = if i == 1 then 1 else -1
-			-- the picture grows from its left edge, a fifth up from its foot: that corner sits between the shoulders, the wing
-			-- sweeps out, up and a little back, and beats about the spine. Turned half round for the left side, a board has
-			-- its right edge outward again and its foot down
 			local at, g = a.cf * V3(0.12 * side * a.r, (if a.low then 0.62 else 0.70) * a.h, if a.low then 0.35 * a.l else -0.02 * a.r), a.yaw
 			if a.by then -- so close, a wing seen along its edge is only a line: this pair keeps its face to the camera
 				g = a.turn + math.pi
 				at = a.cf * V3(0, 0.62 * a.h, 0.2 * a.l) + ANG(0, g, 0) * V3(0.12 * side * a.r, 0, 0)
 			end
-			local cf = CF(at) * ANG(0, g, 0) * ANG(0, -0.42 * side, 0) * ANG(0, 0, side * (0.10 + flap)) * ANG(math.pi / 2 + (if a.low then 0.6 else 0), 0, 0)
-			if side < 0 then
-				cf *= ANG(0, 0, math.pi)
-			end
-			lay(q, cf * CF(0.45 * s, 0, -0.30 * s), s, 0.96 * o * a.see)
+			board(q, at, g, side, 0.10 + flap, if a.low then 0.6 else 0, s, 0.45, 0.96 * o * a.see)
 		end
 		if full and a.gy and it.open > 0.6 and every(a, "t1", 0.16, dt) then
 			local side = if rng:NextNumber() < 0.5 then -1 else 1
@@ -1521,23 +1543,30 @@ TIER.Supreme = {
 	end,
 }
 
-local EYE = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TierArt")).eye -- Secret's eye is a book of frames in the menus' picture
-local function eye()
-	local q = quad("tier_secret", true)
-	for _, d in q.d do
-		d.UVScale = Vector2.new(EYE[4] / 1024, EYE[5] / 1024)
-	end
-	return q
-end
-local function gaze(q, see) -- 0 shut .. 1 wide open
-	local n = EYE[6] * EYE[7]
-	local i = clamp(floor(see * (n - 1) + 0.5), 0, n - 1)
+local ART = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TierArt"))
+local EYE = ART.eye -- Secret's eye is a book of frames in the menus' picture
+local function page(q, r, i) -- frame i of r, a row of TierArt
 	if i ~= q.i then
 		q.i = i
 		for _, d in q.d do
-			d.UVOffset = Vector2.new((EYE[2] + i % EYE[6] * EYE[4]) / 1024, (EYE[3] + floor(i / EYE[6]) * EYE[5]) / 1024)
+			d.UVOffset = Vector2.new((r[2] + i % r[6] * r[4]) / 1024, (r[3] + floor(i / r[6]) * r[5]) / 1024)
 		end
 	end
+end
+local function cut(r)
+	local q = quad(r[1], true)
+	for _, d in q.d do
+		d.UVScale = Vector2.new(r[4] / 1024, r[5] / 1024)
+	end
+	page(q, r, 0)
+	return q
+end
+local function eye()
+	return cut(EYE)
+end
+local function gaze(q, see) -- 0 shut .. 1 wide open
+	local n = EYE[6] * EYE[7]
+	page(q, EYE, clamp(floor(see * (n - 1) + 0.5), 0, n - 1))
 end
 
 local BLACK = { "SliverA", "SliverB" }
@@ -1674,9 +1703,175 @@ TIER.Secret = {
 		end
 	end,
 }
+
+local function lightwings() -- two pairs: the great ones, then the small ones
+	local list = {}
+	for i = 1, 4 do
+		local q = quad("aura_lightwing", true)
+		for j, d in q.d do -- the far face shows the mirror image, as with Mythic's
+			d.UVScale, d.UVOffset = Vector2.new(0.5, 1), Vector2.new(0.5 * (j - 1), 0)
+		end
+		list[i] = q
+	end
+	return list
+end
+TIER.Ascended = {
+	make = function(a)
+		a.it.vane = { take("vane"), take("vane") }
+		a.it.pair = lightwings()
+	end,
+	foot = function(a) -- what it trod on goes up
+		emit("rise", a.k, CF(behind(a) + V3(0, 0.3 * a.k, 0)), 1)
+	end,
+	land = function(a, at)
+		scatter("rise", a.k, at + V3(0, 0.3 * a.k, 0), 4, a.r, 0.3)
+	end,
+	each = function(a, dt, _, full)
+		local on = full and a.sp > (if a.low then 1 else 3) and not a.by
+		for i, r in a.it.vane do
+			local side = if i == 1 then 1 else -1
+			draw(r, a.cf * CF(0.75 * side * a.wide, 0.62 * a.h, 0.5 * a.l), (if a.low then 0.45 else 0.8) * a.k, on, a.sp, (if a.low then 3.5 else 10) * a.k)
+		end
+		if full and a.gy and a.rest > 0.5 and every(a, "t1", 1.1, dt) then
+			emit("rise", a.k * 0.8, CF(orbit(a, rng:NextNumber() * TAU, 0.3, 0.1)), 1)
+		end
+	end,
+	fly = function(a, _, dt)
+		if every(a, "t2", 0.16, dt) then
+			wake(a, "plume", a.k, rng:NextNumber(-0.8, 0.8), rng:NextNumber(0.2, 0.9), 0.8, 1)
+		end
+	end,
+	show = function(a) -- light comes down on it and opens behind it as two pairs of wings, one after the other; they beat once and everything it trod on rises
+		a.hold = 3.2
+		local ray, let = take("ray"), false
+		ray.q.Color = cs(WHITE, rgb(170, 208, 255))
+		act(a, 3.2, function(u)
+			local sky = hump(u, 0.2, 0.75) * (if a.packed then 0.6 else 1) * a.see
+			local mid = a.cf * V3(0, 0.6 * a.h, 0)
+			shine(ray, mid + V3(-2, 15, 2) * a.k, mid, 1.6 * a.k, 2.4 * a.k, 0.35 * sky, 0.75 * sky)
+			local size = (1.7 * a.r + 0.9 * a.k) * (if a.by then 0.6 elseif a.packed then 0.7 elseif a.pen then 0.95 else 1.25)
+			local stroke = if u < 0.42 then -0.25 * ease(clamp((u - 0.3) / 0.12, 0, 1)) elseif u < 0.5 then -0.25 + 0.6 * ease((u - 0.42) / 0.08) else 0.35 * (1 - ease(clamp((u - 0.5) / 0.25, 0, 1)))
+			for i, q in a.it.pair do
+				local side, small = if i % 2 == 1 then 1 else -1, i > 2
+				local late = if small then 0.07 else 0
+				local open = out(clamp((u - late) / 0.2, 0, 1)) * (1 - ease(clamp((u - 0.76 + late) / 0.22, 0, 1)))
+				-- on the ground they lie back and spread flat like Mythic's, so the name stands free over them
+				local at, g = a.cf * V3(0.12 * side * a.r, 0.62 * a.h, if a.low then 0.35 * a.l else 0), a.yaw
+				if a.by then
+					g = a.turn + math.pi
+					at = a.cf * V3(0, 0.62 * a.h, 0.2 * a.l) + ANG(0, g, 0) * V3(0.12 * side * a.r, 0, 0)
+				end
+				local roll = (if a.by then -0.35 elseif a.low then -0.6 else -0.35) - (if small then 0.8 else 0) - 0.7 * (1 - open) + stroke * (if small then 0.6 else 1)
+				board(q, at, g, side, roll, if a.low then 0.6 else 0, size * (if small then 0.68 else 1) * (0.3 + 0.7 * open), 0.40, 0.94 * min(1, open * 2) * a.see)
+			end
+			if u > 0.46 and not let and a.gy then
+				let = true
+				scatter("rise", a.k * 1.2, V3(a.pos.X, a.gy + 0.3 * a.k, a.pos.Z), 4, a.r, 0.3)
+				along(a, 0.8, false, function(at)
+					emit("rise", a.k * 1.2, CF(at + V3(0, 0.3 * a.k, 0)), 1)
+				end)
+			end
+		end, function()
+			for _, q in a.it.pair or {} do
+				lay(q, PARK, 1, 0)
+			end
+			shine(ray, a.pos, a.pos, 0, 0, 0, 0)
+			give("ray", ray)
+		end)
+	end,
+}
+
+local BASALT = { "CoalA", "CoalB" }
+local function burn(a, at, wide) -- the ground breaks under the pet, never longer than the pet, burns and grows over behind it
+	local k = a.l / 2.5
+	emit(if wide then "maw" else "scorch", k, CF(keep(a, at, (if wide then 1.4 else 1) * k) + V3(0, 0.07, 0)) * ANG(0, a.yaw, 0), 1)
+end
+TIER.Primordial = {
+	foot = function(a, at)
+		if every(a, "t4", 2, 1) then -- a burn is two steps long
+			burn(a, at - ANG(0, a.yaw, 0) * V3(0, 0, 0.45 * a.l))
+			if rng:NextNumber() < 0.5 then
+				sprout(BASALT, behind(a, 0.8), a.k)
+			end
+		else
+			emit("cinder", a.k, CF(at + V3(0, 0.3, 0)), 1)
+		end
+	end,
+	land = function(a, at)
+		burn(a, at, true)
+		for i = 1, 3 do
+			sprout(BASALT, behind(a, if i % 2 == 0 then -0.9 else 0.9), a.k)
+		end
+		scatter("cinder", a.k, at, 3, a.r * 0.6, 0.6)
+	end,
+	each = function(a, dt, _, full)
+		if full and a.gy and a.rest > 0.5 then -- it stands on its own fire, and that breathes
+			if every(a, "t1", 2.6, dt) then
+				burn(a, V3(a.pos.X, a.gy, a.pos.Z), true)
+				if rng:NextNumber() < 0.5 then
+					sprout(BASALT, behind(a, if rng:NextNumber() < 0.5 then 1 else -1), a.k * 0.8)
+				end
+			end
+			if every(a, "t5", 0.45, dt) then
+				emit("cinder", a.k, CF(orbit(a, rng:NextNumber() * TAU, 0.2, 0.15)), 1)
+			end
+		end
+	end,
+	fly = function(a, _, dt)
+		if every(a, "t2", 0.3, dt) then
+			wake(a, "cinder", a.k * 1.2, rng:NextNumber(-0.7, 0.7), rng:NextNumber(0.2, 0.8), 0.9, 1)
+		end
+		if every(a, "t3", 0.6, dt) then -- the sky burns through where it flew
+			wake(a, "scorch", a.k * 0.9, rng:NextNumber(-0.7, 0.7), rng:NextNumber(0, 0.9), 0.9, 1)
+		end
+	end,
+	show = function(a) -- the ground under it heaves twice, then fire breaks out behind it in three jets, and basalt stands up in all its steps
+		local jets, blown, beats = {}, false, 0
+		for i = 1, 3 do
+			jets[i] = take("hue")
+			jets[i].q.Color = cs(rgb(255, 246, 196), rgb(255, 150, 30), rgb(226, 40, 10))
+			jets[i].q.ZOffset = if a.by then 3.5 else 0 -- as with Supreme's fan
+		end
+		act(a, 3, function(u)
+			local n = if u > 0.17 then 2 else 1
+			if n > beats and a.gy then
+				beats = n
+				burn(a, V3(a.pos.X, a.gy, a.pos.Z), true)
+				scatter("cinder", a.k * (0.7 + 0.3 * n), a.cf.Position, 1, a.r * 0.7, 0.6)
+			end
+			local cam = workspace.CurrentCamera.CFrame
+			local foot = a.cf * V3(0, if a.gy then 0 else 0.5 * a.h, 0)
+			local far = if a.by then a.back.LookVector * (0.6 * a.bl) else ((foot - cam.Position) * V3(1, 0, 1) + V3(0, 0, 0.001)).Unit * (a.r + 0.3 * a.k) -- beyond the pet, so the pet and its name are before it
+			for i, b in jets do
+				local q = hump(clamp((u - 0.33 - 0.05 * i) / 0.5, 0, 1), 0.12, 0.45)
+				local lean = (i - 2) * 0.34 + 0.05 * sin(u * 40 + i * 2)
+				local p0 = foot + far + cam.RightVector * ((i - 2) * 0.55 * a.r * a.near)
+				local dir = Vector3.yAxis * cos(lean) + cam.RightVector * sin(lean)
+				shine(b, p0, p0 + dir * (a.r + (if i == 2 then 5 else 3.6) * a.k) * out(q) * a.near, 0.9 * a.k, 2.3 * a.k * a.near, 0.95 * q * a.see, 0, 0.6, 0.85 * q * a.see)
+			end
+			if u > 0.36 and not blown then
+				blown = true
+				scatter("cinder", a.k * 1.4, foot + far * 0.8, 3, a.r, 0.7)
+				along(a, 1.2, false, function(at)
+					if rng:NextNumber() < 0.6 then
+						burn(a, at)
+					else
+						sprout(BASALT, at, a.k * 1.15)
+					end
+				end)
+			end
+		end, function()
+			for _, b in jets do
+				shine(b, a.pos, a.pos, 0, 0, 0, 0)
+				b.q.ZOffset = 0
+				give("hue", b)
+			end
+		end)
+	end,
+}
 TierAura.TIER = TIER
 
--- a new pet of the three rarest tiers: what opens over its pen --------------------------------------------------------
+-- a new pet of the five rarest tiers: what opens over its pen --------------------------------------------------------
 -- o: sky (the pen's middle, on its grass), at (the pet that has come, wherever it walks meanwhile), face (toward the pad), a
 -- (the pet, for `act`). Each returns its length and a step(u, t, dt), and what to tidy up. What it lets go it lets go into the pet
 
@@ -1817,8 +2012,104 @@ ARRIVE.Secret = function(o) -- the sky over the pen cracks in three blows, and s
 	end
 end
 
+ARRIVE.Ascended = function(o) -- a star comes out over the pen and opens four wings; the feathers of the lawn go up to it, then it folds them round the pet
+	local star, pair, down, hit = quad("vfx_glow", true), lightwings(), take("ray"), false
+	for _, d in star.d do
+		d.Color3 = rgb(196, 222, 255)
+	end
+	down.q.Color = cs(WHITE, rgb(170, 208, 255))
+	local yaw = math.atan2(-o.face.X, -o.face.Z)
+	return 5.8, function(_, t, dt)
+		local fall = ease(clamp((t - 4.4) / 0.7, 0, 1))
+		local mid = (o.sky + V3(0, 27 + 0.8 * sin(t * 1.6), 0)):Lerp(o.at, fall)
+		local gone = clamp((5.2 - t) / 0.2, 0, 1)
+		lay(star, CFrame.lookAt(mid, mid + o.face) * ANG(-math.pi / 2, 0, 0) * CF(0, -0.5, 0), (6 + 26 * out(clamp(t / 1.2, 0, 1))) * (1 - 0.8 * fall), 0.8 * min(1, t * 3) * gone)
+		for i, q in pair do
+			local side, small = if i % 2 == 1 then 1 else -1, i > 2
+			local open = out(clamp((t - (if small then 0.95 else 0.45)) / 0.8, 0, 1)) * (1 - 0.9 * fall)
+			local roll = -0.4 - (if small then 0.85 else 0) - 0.8 * (1 - open) + 0.13 * sin(t * 2.1 - (if small then 0.7 else 0)) * open
+			board(q, mid, yaw, side, roll, 0, (if small then 24 else 36) * (0.12 + 0.88 * open), 0.40, 0.96 * min(1, open * 3) * gone)
+		end
+		local q = hump(clamp((t - 0.8) / 4, 0, 1), 0.15, 0.85)
+		shine(down, mid, o.at, 3, 9, 0.7 * q, 0.35 * q)
+		if t > 1.2 and t < 4 and every(o, "t1", 0.3, dt) then
+			emit("rise", 3, CF(o.sky + V3(rng:NextNumber(-INSIDE, INSIDE) * 0.8, 0.5, rng:NextNumber(-INSIDE, INSIDE) * 0.8)), 1)
+		end
+		if t > 5.05 and not hit then
+			hit = true
+			scatter("glint", 3, o.at, 3, 5, 1.1)
+			o.land(nil)
+		end
+	end, function()
+		star.p:Destroy()
+		for _, q in pair do
+			q.p:Destroy()
+		end
+		shine(down, o.at, o.at, 0, 0, 0, 0)
+		give("ray", down)
+	end
+end
+
+ARRIVE.Primordial = function(o) -- the sky over the pen turns to black rock; with every beat of a heart the fire in its cracks runs further out. Then a piece of it breaks loose, falls on the pet, and the ground answers in jets of fire
+	local dark, veins, rock = quad("vfx_glow", true), cut(ART.veins_sky), bit("CoalC")
+	for _, d in dark.d do
+		d.Color3 = rgb(14, 5, 4)
+	end
+	local tail, jets = take("blaze"), {}
+	for i = 1, 3 do
+		jets[i] = take("hue")
+		jets[i].q.Color = cs(rgb(255, 246, 196), rgb(255, 150, 30), rgb(226, 40, 10))
+	end
+	local BEAT, beats, hit = { 0.2, 1.1, 2.0 }, 0, false
+	return 6.2, function(_, t)
+		local mid = o.sky + V3(0, 36, 0)
+		local cf = CFrame.lookAt(mid, mid + o.face * 2 - Vector3.yAxis) * ANG(-math.pi / 2, 0, 0)
+		local n = if t > BEAT[3] then 3 elseif t > BEAT[2] then 2 elseif t > BEAT[1] then 1 else 0
+		local since = if n > 0 then t - BEAT[n] else 0
+		if n > beats then
+			beats = n
+			FXKit.pulse(mid, rgb(255, 96, 20), 60, 0.35)
+		end
+		local heal = ease(clamp((t - 3.4) / 0.6, 0, 1)) -- the sky closes over the hole while its piece falls
+		local size = if n == 0 then 0 else (10 + 18 * (n - 1 + out(min(1, since / 0.35)))) * (1 - 0.5 * heal)
+		local there = if n > 0 then 1 - heal else 0
+		lay(dark, cf * CF(0, -0.6, 0), size * 1.5, 0.94 * there)
+		lay(veins, cf * CF(0, 0.2, 0), size, there * (0.5 + 0.5 * math.exp(-since * 2.5)))
+		-- the piece: it works its way out from the third beat on, hangs, and falls faster and faster
+		local grow, fall = out(clamp((t - 2.0) / 0.9, 0, 1)), clamp((t - 3.4) / 0.6, 0, 1) ^ 2
+		local at = (mid + cf.UpVector * (5 * grow)):Lerp(o.at, fall)
+		put(rock, CF(at) * ANG(t * 1.7, t * 2.3, 0), 8 * grow * (1 - 0.6 * fall), if t < 4 then min(1, grow * 3) else 0)
+		draw(tail, CF(at), 7 * (1 - 0.5 * fall), t > 3.45 and t < 4)
+		if t > 4 and not hit then
+			hit = true
+			FXKit.pulse(o.at, rgb(255, 120, 30), 60, 0.4)
+			scatter("cinder", 3, o.at, 3, 5, 1.1)
+			emit("maw", 3, CF(keep(o.a, V3(o.at.X, o.sky.Y + 0.1, o.at.Z), 4)), 1)
+			o.land(BASALT)
+		end
+		for i, b in jets do
+			local q = hump(clamp((t - 4 - 0.09 * i) / 1.6, 0, 1), 0.10, 0.4)
+			local side = V3(-o.face.Z, 0, o.face.X) * (i - 2)
+			local p0 = V3(o.at.X, o.sky.Y, o.at.Z) - o.face * 5 + side * 6 -- behind the pet
+			shine(b, p0, p0 + (Vector3.yAxis + side * 0.3) * (if i == 2 then 30 else 22) * out(q), 2.2, 7, 0.95 * q, 0, 0.6, 0.8 * q)
+		end
+	end, function()
+		for _, q in { dark, veins, rock } do
+			q.p:Destroy()
+		end
+		draw(tail, PARK, 0, false)
+		give("blaze", tail)
+		for _, b in jets do
+			shine(b, o.at, o.at, 0, 0, 0, 0)
+			give("hue", b)
+		end
+	end
+end
+
 local ARRIVE_SFX = { Cosmic = { { 0, "WhooshBig", 0.7 }, { 1.0, "HarpGliss", 0.6 }, { 3.7, "HitMagic", 0.7 } }, Supreme = { { 0.1, "CrystalRing", 0.8 }, { 0.7, "ChoirHit", 0.6 }, { 4.1, "SparkleRise", 0.7 } },
-	Secret = { { 0.1, "HitGlass", 0.5 }, { 0.7, "HitGlass", 0.7 }, { 1.35, "HitGlass", 1 }, { 4.0, "TimeStop", 0.5 } } }
+	Secret = { { 0.1, "HitGlass", 0.5 }, { 0.7, "HitGlass", 0.7 }, { 1.35, "HitGlass", 1 }, { 4.0, "TimeStop", 0.5 } },
+	Ascended = { { 0.4, "WingUnfurl", 0.8 }, { 0.9, "ChoirSwell", 0.6 }, { 5.0, "SparkleRise", 0.7 } },
+	Primordial = { { 0.15, "Heartbeat", 1 }, { 1.05, "Heartbeat", 1 }, { 1.95, "HitCrater", 0.7 }, { 3.4, "WhooshBig", 0.8 }, { 4.0, "HitBoom", 0.9 }, { 4.15, "RockDebris", 0.7 } } }
 local start
 local list = {}
 function TierAura.Arrive(plot, rarity)
@@ -1834,10 +2125,15 @@ function TierAura.Arrive(plot, rarity)
 	end
 	local sky = pen.Position + V3(0, WorldConfig.PLOT_TOP_Y + 0.4, 0)
 	local o = { sky = sky, at = sky, face = pen.LookVector, a = who }
-	function o.land(kinds) -- it goes into the pet, and the grass at its feet answers
+	function o.land(kinds) -- it goes into the pet, and the grass at its feet answers (kinds: nil = with feathers)
 		if who.pos and who.gy then
 			for i = 1, 8 do
-				sprout(kinds, behind(who, if i % 2 == 0 then 1 else -1), who.k * 1.3)
+				local at = behind(who, if i % 2 == 0 then 1 else -1)
+				if kinds then
+					sprout(kinds, at, who.k * 1.3)
+				else
+					emit("rise", who.k * 1.3, CF(at + V3(0, 0.3, 0)), 1)
+				end
 			end
 			who.nextShow = 0
 		end
@@ -1932,7 +2228,7 @@ function start()
 	end
 end
 
--- a pet of the three rarest tiers that comes after the pens' first pets were built is news to everyone, once
+-- a pet of the five rarest tiers that comes after the pens' first pets were built is news to everyone, once
 local born, told = os.clock(), {}
 local function news(a)
 	local key, now = a.pen .. ":" .. tostring(a.model:GetAttribute("SpeciesId")), os.clock()

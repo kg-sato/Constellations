@@ -116,6 +116,7 @@ local OTHER_STEP = 1 / 30
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
 local TOUCH = game:GetService("UserInputService").TouchEnabled
+local KEEN = { Secret = true, Ascended = true, Primordial = true } -- aware of the player: posed out to PEN_MID
 local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets go first (PEN_LIFE)
 local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
 local PEN_LIFE = if TOUCH then 4 else 8 -- Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
@@ -2224,7 +2225,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		if d.lifeOn and not d.seen then
 			handBack(d)
 		end
-		if d.seen and not d.plain and (d.dist < PEN_NEAR or (d.rarity == "Secret" and d.dist < PEN_MID)) then -- a Secret notices you from afar
+		if d.seen and not d.plain and (d.dist < PEN_NEAR or (KEEN[d.rarity] and d.dist < PEN_MID)) then -- they notice you from afar
 			table.insert(nearList, d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
@@ -2233,11 +2234,11 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 	table.sort(nearList, function(x, y)
 		return x.dist < y.dist
 	end)
-	local far = if TOUCH then 1 else 2 -- Secrets posed beyond the nearest ones
+	local far = if TOUCH then 1 else 2 -- KEEN ones posed beyond the nearest ones
 	penTick = 1 - penTick
 	for i, d in nearList do
 		if i > PEN_NEAR_MAX then
-			if d.rarity ~= "Secret" or far <= 0 then
+			if not KEEN[d.rarity] or far <= 0 then
 				continue
 			end
 			far -= 1

@@ -732,7 +732,7 @@ function RevealUI.LadderTry(i)
 	end)
 end
 
-function RevealUI.LadderLock(i)
+function RevealUI.LadderLock(i, rarity)
 	local g = ladGem(i, true)
 	if not g then
 		return
@@ -741,8 +741,9 @@ function RevealUI.LadderLock(i)
 	for j = i + 1, #LADDER do
 		ladGem(j, false)
 	end
-	el.LadName.Text = string.upper(LADDER[i]) .. "!"
-	el.LadName.TextColor3 = UITheme.shade(g.Color, 0.25)
+	local own = PetsConfig.Rarities[rarity or ""] -- the last two gems stand for every rarity above them: the word is the pet's own
+	el.LadName.Text = string.upper(if own then rarity else LADDER[i]) .. "!"
+	el.LadName.TextColor3 = UITheme.shade(if own then own.Color else g.Color, 0.25)
 	UITheme.pop(g.Slot, 0.2, 0.4)
 	UITheme.pop(el.LadName, 0.55, 0.32)
 end

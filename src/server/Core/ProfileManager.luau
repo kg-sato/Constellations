@@ -287,7 +287,7 @@ local function sanitize(data: any): number
 		data.Levels[l.Key] = math.min(n, #l.Costs)
 	end
 	data.BagCapacity = math.max(data.BagCapacity, (ShopConfig.LadderValue("Bag", data.Levels)))
-	-- Wing Workshop: whole levels 0..12 (a level over the wing tier's cap stays; its readers clamp it). Everything ever
+	-- Wing Workshop: whole levels 0..16 (a level over the wing tier's cap stays; its readers clamp it). Everything ever
 	-- earned is at least the balance, so a save from before the lifetime total starts it at its balance.
 	for _, stat in WorkshopConfig.Stats do
 		data.Workshop[stat] = math.min(math.floor(finiteNonNeg(data.Workshop[stat], 0)), WorkshopConfig.MaxLevel)

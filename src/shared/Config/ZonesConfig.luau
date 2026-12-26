@@ -44,7 +44,7 @@ export type ZoneDef = {
 
 local ZonesConfig = {}
 
-ZonesConfig.CORRIDOR_LENGTH = 11850 -- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11)
+ZonesConfig.CORRIDOR_LENGTH = 31000 -- 2026-12-25: sections 13-16 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11), made 3,150 to 6,700 long: at 1,650 to 1,950 a player with wings 10 was through all four in ten minutes; 11850 with twelve
 -- 2026-12-25 (owner: no long AFK sessions): a landing as far as his best one pays at least this many seconds of his pen, so a
 -- flight brings more than the same time spent waiting, in every section (LuckMath.LandingPay)
 ZonesConfig.LANDING_PEN_SECONDS = 60
@@ -164,6 +164,43 @@ ZonesConfig.List = {
 		Colors = { Accent = c(255, 170, 140), GroundTop = c(200, 236, 236), GroundTrim = c(255, 214, 150), Sky = c(8, 40, 60), Fog = c(18, 84, 104) },
 		Lighting = { ClockTime = 21.5, Ambient = c(90, 130, 140), OutdoorAmbient = c(100, 150, 160), FogEnd = 2000, Brightness = 1.6, AtmosphereDensity = 0.2, AtmosphereColor = c(40, 140, 150), AtmosphereDecay = c(8, 40, 60) },
 		Breakthrough = { LuckAdd = 0.35, SpeedPct = 5 }, BadgeId = 0,
+	},
+	-- Day 18: sections 13-16 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.6-1.9, rows 1.11; lengths, clouds and rewards 2026-12-25)
+	{
+		Id = 13, Name = "Chrono Sanctum", ShortName = "CHRONO SANCTUM", StartS = 11850, EndS = 15000,
+		RefSpeed = 520, RefFlightTime = 24.5, StormClouds = 27, RingGapMult = 1.7, StardustPerStud = 43000, WingPowerPerStud = 3.3,
+		Pickup = { Id = "SandOfTime", Name = "Sand of Time", Ref = "", Effect = "Stardust", Amount = 1.05e8 * 2 / 3 },
+		GateRef = "", ShatterRef = "", GroundRef = "",
+		Colors = { Accent = c(64, 224, 200), GroundTop = c(226, 186, 120), GroundTrim = c(190, 120, 60), Sky = c(120, 84, 110), Fog = c(214, 150, 110) },
+		Lighting = { ClockTime = 18.4, Ambient = c(150, 120, 110), OutdoorAmbient = c(190, 150, 125), FogEnd = 2100, Brightness = 2.2, AtmosphereDensity = 0.28, AtmosphereColor = c(255, 190, 130), AtmosphereDecay = c(150, 90, 90) },
+		Breakthrough = { LuckAdd = 0.35 }, BadgeId = 0,
+	},
+	{
+		Id = 14, Name = "World Tree", ShortName = "WORLD TREE", StartS = 15000, EndS = 19000,
+		RefSpeed = 550, RefFlightTime = 27.5, StormClouds = 33, RingGapMult = 1.85, StardustPerStud = 115000, WingPowerPerStud = 4.5,
+		Pickup = { Id = "WorldSeed", Name = "World Seed", Ref = "", Effect = "RunLuck", Amount = 0.45 * 2 / 3 },
+		GateRef = "", ShatterRef = "", GroundRef = "",
+		Colors = { Accent = c(255, 214, 110), GroundTop = c(70, 150, 80), GroundTrim = c(120, 80, 50), Sky = c(10, 52, 40), Fog = c(24, 110, 80) },
+		Lighting = { ClockTime = 22.5, Ambient = c(90, 140, 110), OutdoorAmbient = c(100, 160, 120), FogEnd = 2100, Brightness = 1.8, AtmosphereDensity = 0.26, AtmosphereColor = c(60, 180, 120), AtmosphereDecay = c(10, 60, 40) },
+		Breakthrough = { LuckAdd = 0.4, SpeedPct = 5 }, BadgeId = 0,
+	},
+	{
+		Id = 15, Name = "Starsea Lagoon", ShortName = "STARSEA LAGOON", StartS = 19000, EndS = 24300,
+		RefSpeed = 580, RefFlightTime = 35.1, StormClouds = 41, RingGapMult = 2.0, StardustPerStud = 310000, WingPowerPerStud = 6.2,
+		Pickup = { Id = "StarPearl", Name = "Star Pearl", Ref = "", Effect = "Stardust", Amount = 9.5e8 * 2 / 3 },
+		GateRef = "", ShatterRef = "", GroundRef = "",
+		Colors = { Accent = c(255, 120, 110), GroundTop = c(250, 236, 200), GroundTrim = c(255, 232, 150), Sky = c(40, 170, 200), Fog = c(90, 220, 215) },
+		Lighting = { ClockTime = 11, Ambient = c(120, 180, 180), OutdoorAmbient = c(150, 215, 210), FogEnd = 2200, Brightness = 2.5, AtmosphereDensity = 0.3, AtmosphereColor = c(140, 240, 230), AtmosphereDecay = c(30, 140, 170) },
+		Breakthrough = { LuckAdd = 0.4 }, BadgeId = 0,
+	},
+	{
+		Id = 16, Name = "First Light", ShortName = "FIRST LIGHT", StartS = 24300, EndS = 31000,
+		RefSpeed = 610, RefFlightTime = 39.9, StormClouds = 48, RingGapMult = 2.1, StardustPerStud = 840000, WingPowerPerStud = 8.6,
+		Pickup = { Id = "FirstSpark", Name = "First Spark", Ref = "", Effect = "RunLuck", Amount = 0.50 * 2 / 3 },
+		GateRef = "", ShatterRef = "", GroundRef = "",
+		Colors = { Accent = c(255, 255, 250), GroundTop = c(250, 246, 236), GroundTrim = c(255, 214, 110), Sky = c(214, 206, 255), Fog = c(255, 244, 224) },
+		Lighting = { ClockTime = 6.3, Ambient = c(190, 185, 200), OutdoorAmbient = c(235, 228, 235), FogEnd = 2300, Brightness = 3.0, AtmosphereDensity = 0.3, AtmosphereColor = c(255, 246, 226), AtmosphereDecay = c(255, 214, 170) },
+		Breakthrough = { LuckAdd = 0.5 }, BadgeId = 0,
 	},
 } :: { ZoneDef }
 

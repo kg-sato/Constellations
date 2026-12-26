@@ -70,8 +70,8 @@
   "staged": true
  },
  "TierBits": {
-  "assetId": "105686665240679",
-  "md5": "73b933bd973bc21dd09471d2d577571d",
+  "assetId": "82469899781419",
+  "md5": "a6d046488dd36c4cce307135f4740aa7",
   "staged": true
  },
  "Floors": {
@@ -82,6 +82,16 @@
  "Storm": {
   "assetId": "81165153672560",
   "md5": "d6eeccebe6bf322518306634ca3ec5ec",
+  "staged": true
+ },
+ "Ascended": {
+  "assetId": "131457872159149",
+  "md5": "4730841689a8b2143c1649402f9cee87",
+  "staged": true
+ },
+ "Primordial": {
+  "assetId": "73142570486961",
+  "md5": "562faef961e23ea1626a45700ae1a48d",
   "staged": true
  }
 }

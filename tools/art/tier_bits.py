@@ -1,6 +1,6 @@
 """tier_bits: the small solid things of the pet tiers in the world (src/client/Pets/TierAura.luau): what a pet wears (moons, a
 sun, a chariot wheel, a bell, belts of floating rock, prism shards, clock hands) and what comes up out of the grass where it
-has walked (window glass, night flowers, cogs, stones, crystal, black glass). Voxels like the pets. Headless Blender.
+has walked (window glass, night flowers, cogs, stones, crystal, black glass, basalt). Voxels like the pets. Headless Blender.
 
   "<blender.exe>" -b --factory-startup -P tools/art/tier_bits.py -- [sheet <png>]
 
@@ -285,10 +285,41 @@ def slivers():
     piece(W, "SliverB", pane(pane(Mesh(), b, .10, edge, dark, inset=.78, bulge=.75), c, .09, edge, dark[1:] + dark[:1], inset=.76, bulge=.75, at=(.20, 0, .16), turn=.9), pivot=(0, 0, 0))
 
 
+def coals():
+    """Primordial: black basalt that breaks out of the grass, a few columns from one root with fire between them, and a chunk of it"""
+    rock, fire = [(20, 14, 18), (38, 28, 34), (58, 46, 54), (12, 8, 12)], [(255, 96, 14), (255, 168, 44)]
+    for name, cols in (("CoalA", ((0, 0, 1.25, .24, .05), (.40, .06, .82, .20, .16), (-.34, .12, .62, .19, -.18), (.08, -.36, .48, .18, .06))),
+                       ("CoalB", ((0, 0, .86, .25, -.08), (.38, -.10, .54, .20, .18), (-.26, -.26, .40, .18, -.12)))):
+        m = Mesh()
+        for j, (x, z, h, r, lean) in enumerate(cols):
+            ring = lambda y, q: [(x + lean * max(y, 0) + r * q * math.cos(j + math.tau * i / 6), y, z + r * q * math.sin(j + math.tau * i / 6)) for i in range(6)]  # noqa: B023
+            top = h - .09
+            for y0, y1, q, tones in ((-.30, h * .34, 1.0, rock), (h * .34, h * .42, .90, fire), (h * .42, top, .97, rock)):  # a seam of fire runs through every column
+                f = [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)]
+                solid(m, ring(y0, q) + ring(y1, q), f, [tones[0], tones[-1]] + [tones[(i + j) % len(tones)] for i in range(6)])
+            f = [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)]
+            solid(m, ring(top, .97) + ring(h, .72), f, [rock[0], rock[2]] + [fire[i % 2] for i in range(6)])  # and round its top
+        piece(W, name, m, pivot=(0, 0, 0))
+    rng = np.random.default_rng(15)
+    g = Grid(.06, (-.7, -.7, -.7), (.7, .7, .7), {"a": rock[1], "b": rock[0], "c": rock[2], "m": fire[0], "n": fire[1]})
+    m = g.ell((0, 0, 0), (.62, .54, .58))
+    for _ in range(9):
+        v = rng.normal(size=3)
+        v /= np.linalg.norm(v)
+        m = m & (g.X * v[0] + g.Y * v[1] + g.Z * v[2] < rng.uniform(.38, .52))
+    g.add(m, "a")
+    g.speckle("a", "b", .42, 5, 2)
+    g.speckle("a", "c", .34, 9, 2)
+    for v, at, k in (((.5, .8, .3), .02, "m"), ((-.7, .3, .6), -.06, "m"), ((.2, -.5, .85), .08, "n")):  # cracks of fire right round it
+        v = np.array(v) / np.linalg.norm(v)
+        g.paint(m & (np.abs(g.X * v[0] + g.Y * v[1] + g.Z * v[2] - at + .05 * np.sin(g.X * 9 + g.Y * 7)) < .034), k)
+    piece(W, "CoalC", g, pivot=(0, 0, 0))
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     S.new_scene()
-    for fn in (moons, sun, wheel, bell, pebbles, shards, tiles, blooms, clockwork, stones, splinters, slivers):
+    for fn in (moons, sun, wheel, bell, pebbles, shards, tiles, blooms, clockwork, stones, splinters, slivers, coals):
         fn()
     K.export(W)
     for o in list(K.bpy.context.scene.objects):

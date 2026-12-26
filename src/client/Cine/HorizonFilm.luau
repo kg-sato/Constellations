@@ -9,7 +9,7 @@
 -- flies, and it plays only when FlightServer's landing clock has room for it (fits). A section's film comes once in a save: when he
 -- reaches it for the first time, and one film a flight (FlightClient.enterZone). In every other section only the gate sounds.
 -- Since 2026-12-23 (owner: "Some of our animations / cutscenes are repetitive / isnt different enough") a land has a film of its own in
--- Cine/ArrivalsNear (2 to 6) or Cine/ArrivalsFar (7 to 12): what only this land can do to him (docs/FILM_VARIETY.md section 3). The one
+-- Cine/ArrivalsNear (2 to 6) or Cine/ArrivalsFar (7 to 16): what only this land can do to him (docs/FILM_VARIETY.md section 3). The one
 -- above is what a land without one gets, and what Reduced Motion's two still pictures come from. How such a film is written: OWN below.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -38,7 +38,7 @@ local LEAD = 25 -- studs the lens follows him at
 local SLACK, CEILING = 8, 2 -- FlightServer WATCHDOG_SLACK, WATCHDOG_CEILING
 local DIR, UP, RIGHT = CorridorMath.DIR, CorridorMath.UP, CorridorMath.RIGHT
 local WHITE = Color3.new(1, 1, 1)
-local DIM = { [2] = -0.3, [8] = -0.3, [9] = -0.1, [10] = -0.1, [11] = -0.3, [12] = -0.2 } -- white cloud, ice, marble and walls of neon: the film holds their light down, or their shapes burn out
+local DIM = { [2] = -0.3, [8] = -0.3, [9] = -0.1, [10] = -0.1, [11] = -0.3, [12] = -0.2, [13] = -0.15, [15] = -0.3, [16] = -0.45 } -- white cloud, ice, marble, sand, coral, pearl and walls of neon: the film holds their light down, or their shapes burn out
 
 -- the ways home SectionRoutes' Ways name by their number: { degrees to the right, degrees up, studs out in the land he turns home }
 local WAYS = {}
@@ -95,6 +95,10 @@ local LANDS = {
 		shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, inward = true }), fx(T.vortex, 2, { 60, 95, 20 }, 1.3, 0, FXKit.cs(C(200, 130, 255)), { spin = NumberRange.new(260) }) } end, Span = 200 },
 	[11] = { Sfx = "BellToll", At = 0.35, Bolt = true, Fx = function() return { fx(T.star4, 1, { 70, 110, 30 }, 1.4, 0, FXKit.cs(WHITE, C(255, 214, 110))), fx(T.star5, 14, { 4, 6, 1 }, 1.6, 90, FXKit.cs(C(255, 226, 120)), { light = 0.2 }), fx(T.petal, 16, { 4, 4, 2 }, 2, 60, FXKit.cs(C(255, 246, 214))) } end },
 	[12] = { Sfx = "ChoirSwell", At = 0.2, Fx = function() return { fx(T.rune, 2, { 40, 90, 100 }, 1.6, 0, FXKit.cs(C(255, 226, 170), C(120, 240, 230)), { spin = NumberRange.new(50) }), fx(T.star4, 24, { 5, 14, 1 }, 1.8, 90, FXKit.cs(WHITE, C(255, 214, 150))) } end },
+	[13] = { Sfx = "BellToll", At = 0.35, Up = true, Fx = function() return { fx(T.smoke, 12, { 16, 38, 60 }, 1.9, 70, FXKit.cs(C(255, 222, 160), C(206, 140, 86)), ONCE), fx(T.grains or T.dust, 26, { 5, 8, 2 }, 1.9, 150, FXKit.cs(C(255, 236, 180), C(226, 164, 84)), { accel = Vector3.new(0, 50, 0) }), fx(T.gear, 3, { 24, 44, 40 }, 1.6, 30, FXKit.cs(C(150, 255, 232), C(64, 224, 200)), { spin = NumberRange.new(90) }) } end },
+	[14] = { Sfx = "HarpGliss", At = 0.3, Up = true, Fx = function() return { fx(T.star4, 1, { 60, 100, 40 }, 1.5, 0, FXKit.cs(WHITE, C(255, 214, 110))), fx(T.petal, 26, { 6, 8, 3 }, 2.2, 90, FXKit.cs(C(150, 240, 110), C(52, 160, 84)), { light = 0.1 }), fx(T.glow, 22, { 4, 8, 1 }, 2, 60, FXKit.cs(C(255, 240, 170), C(255, 190, 70))) } end },
+	[15] = { Sfx = "SurfRide", At = 0.3, Up = true, Fx = function() return { fx(T.smoke, 12, { 14, 32, 48 }, 1.7, 80, FXKit.cs(WHITE, C(140, 240, 235)), ONCE), fx(T.bubble, 24, { 5, 9, 9 }, 2, 80, FXKit.cs(WHITE, C(150, 245, 240))), fx(T.twinkle, 22, { 4, 11, 1 }, 1.8, 90, FXKit.cs(WHITE, C(255, 232, 150)), LOOP) } end },
+	[16] = { Sfx = "ChoirSwell", At = 0.2, Fx = function() return { fx(T.star4, 1, { 80, 130, 40 }, 1.6, 0, FXKit.cs(WHITE, C(255, 226, 150))), fx(T.rainbow, 1, { 60, 150, 190 }, 1.6, 0, FXKit.cs(WHITE), { alpha = FXKit.fade(0.35, 0.2, 0.5) }), fx(T.star4, 24, { 4, 11, 1 }, 1.8, 100, FXKit.cs(WHITE, C(255, 226, 170))) } end },
 }
 
 local function land(z, at, share)

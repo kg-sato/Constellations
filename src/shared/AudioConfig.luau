@@ -551,6 +551,54 @@ AudioConfig.Films = {
 		{ Id = id("9114610597"), Volume = 2.9, From = 0.087 },
 	} },
 	GlassGather = { Id = id("73107199211205"), Group = "SFX", Volume = 0.9, Hit = 2.25, MaxSeconds = 3.6 },
+	-- Sandglass
+	BedTomb = { Id = id("9118747524"), Group = "Bed", Volume = 1.3, FadeIn = 0.25, Looped = true, MaxSeconds = 36.1, Layers = {
+		{ Id = id("9114057104"), Volume = 10, From = 3.73, Till = 30.21, FadeIn = 0.25 },
+	} },
+	CueTomb = { Id = id("1840486625"), Group = "Cue", Volume = 1.2, From = 63.86, Lead = 12, Till = 147.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 92.3 },
+	SandPour = { Id = id("9118770932"), Group = "SFX", Volume = 1.9, Jitter = J, From = 0.38, For = 2.4, FadeOut = 1.7, MaxSeconds = 2.4, Layers = {
+		{ Id = id("9118029577"), Volume = 3.6, From = 1, For = 2.4, FadeOut = 1.7 },
+	} },
+	CogTurn = { Id = id("9119077661"), Group = "SFX", Volume = 0.35, From = 0.34, For = 2.2, FadeOut = 0.8, MaxSeconds = 2.2, Layers = {
+		{ Id = id("9116221175"), Volume = 1.3, From = 2.78, For = 2.2, FadeOut = 0.8 },
+		{ Id = id("9114577367"), Volume = 3, Pitch = 1.3, From = 4.4, For = 2.2, FadeOut = 1 },
+	} },
+	-- World Tree
+	BedGrove = { Id = id("9112810704"), Group = "Bed", Volume = 9, FadeIn = 0.25, Looped = true, MaxSeconds = 56.1, Layers = {
+		{ Id = id("9113996155"), Volume = 1.1, From = 2, Till = 24, FadeIn = 0.25 },
+	} },
+	CueGrove = { Id = id("1840218247"), Group = "Cue", Volume = 1.7, From = 71.62, Lead = 12, Till = 83.6, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 17.5 },
+	MushroomDrum = { Id = id("126941153454766"), Group = "SFX", Volume = 0.7, Pitch = 1.25, MaxSeconds = 0.7, Layers = {
+		{ Id = id("126941153454766"), Volume = 0.45, Pitch = 2.5 },
+		{ Id = id("97308967610273"), Volume = 0.2, Pitch = 0.63, For = 0.7, FadeOut = 0.6 },
+	} },
+	LightChirp = { Id = id("139670743092849"), Group = "SFX", Volume = 0.3, Pitch = 1.33, MaxSeconds = 0.9, Layers = {
+		{ Id = id("97308967610273"), Volume = 0.2, Pitch = 2.52, For = 0.8, FadeOut = 0.6 },
+	} },
+	LeafRush = { Id = id("9120957949"), Group = "SFX", Volume = 1.2, Jitter = J, From = 0.42, MaxSeconds = 1.9, Layers = {
+		{ Id = id("9114576499"), Volume = 1.6, From = 1.22 },
+	} },
+	-- Starsea
+	BedLagoon = { Id = id("9120571364"), Group = "Bed", Volume = 1.7, From = 5.05, Till = 48.34, FadeIn = 0.25, Looped = true, MaxSeconds = 52.8, Layers = {
+		{ Id = id("9113592145"), Volume = 0.5, FadeIn = 0.25 },
+	} },
+	CueLagoon = { Id = id("9039987814"), Group = "Cue", Volume = 1, From = 88.4, Lead = 14, Lift = { 85, 87.5, 4 }, Till = 119.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 39.7 },
+	RodCreak = { Id = id("9125405388"), Group = "SFX", Volume = 1, Jitter = J, From = 0.14, MaxSeconds = 2.3, Layers = {
+		{ Id = id("9118709336"), Volume = 1.5, From = 0.4 },
+	} },
+	LineRun = { Id = id("9114451373"), Group = "SFX", Volume = 0.85, From = 0.55, For = 1.7, FadeOut = 0.7, MaxSeconds = 1.7 },
+	BubbleRise = { Id = id("9125409816"), Group = "SFX", Volume = 1.2, Jitter = J, From = 0.42, For = 1.9, FadeOut = 1, MaxSeconds = 1.9, Layers = {
+		{ Id = id("9125408740"), Volume = 0.6, From = 0.36, For = 1.9, FadeOut = 1 },
+	} },
+	FishCall = { Id = id("9125456190"), Group = "SFX", Volume = 0.9, Pitch = 0.75, From = 0.18, MaxSeconds = 2.9, Layers = {
+		{ Id = id("9113906939"), Volume = 2, Pitch = 0.9, From = 0.6, For = 2.6, FadeOut = 1.2 },
+	} },
+	-- First Light
+	BedDawn = { Id = id("9114574159"), Group = "Bed", Volume = 3.4, FadeIn = 0.25, Looped = true, MaxSeconds = 21.7 },
+	CueDawn = { Id = id("1845206779"), Group = "Cue", Volume = 0.95, From = 23.4, Lead = 13, Lift = { 20, 23.2, 4.5 }, Till = 43.2, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 57.4 },
+	RopePull = { Id = id("9118720191"), Group = "SFX", Volume = 0.8, From = 0.7, MaxSeconds = 1.9, Layers = {
+		{ Id = id("9118709226"), Volume = 1.3, From = 0.04 },
+	} },
 	-- end of the wing films
 	-- the small sounds of the new cutscenes (assets/audio/PICKS.md, its last section): the most of them our own, tools/film_synth.py
 	HueSplat = { Id = id("80945482981816"), Group = "SFX", Volume = 0.65, Jitter = J, MaxSeconds = 0.4 },

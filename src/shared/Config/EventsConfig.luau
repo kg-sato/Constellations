@@ -172,7 +172,9 @@ EventsConfig.Chests = {
 	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, PotionMinutes = 2 },
 	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, PotionMinutes = 4 },
 }
-EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900 }
+-- Day 18: a row for every section (10-16 continue x 2.5, about 1.5 x PetsConfig.SectionIncome as 6-9 are): with nine
+-- rows a best section past 9 was paid as section 9
+EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900, 4700, 12000, 29000, 74000, 180000, 460000, 1.1e6 }
 
 -- Day 11: what a gift (a Daily.Rewards or Chests entry) pays: its base x the best section's multiplier, or PenMinutes of
 -- what the pen earns if that is more. Before, the three chests paid 5,050 in the first minutes (the second wings cost
@@ -185,7 +187,7 @@ end
 
 -- Index section cleared (HubAction "ClaimIndexReward"): the first one claimed +1 pen space, later ones +SpeedPct speed;
 -- every one also Stardust[zoneId] (2026-12-25: 9-12 lowered, or section 11's alone paid for the last wings).
-EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 3e10, 1e11, 4e11, 1.5e12 } }
+EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 3e10, 1e11, 4e11, 1.5e12, 5e12, 1.6e13, 5e13, 1.6e14 } }
 
 -- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).

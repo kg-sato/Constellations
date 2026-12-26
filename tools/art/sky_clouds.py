@@ -28,8 +28,8 @@ VIEW = {"StormPane": (118, -9, 78, 1678), "Storm": (180, -62, 90, 4096)}   # rea
 ROUND = (180, -62, 48, 4096)
 WHOLE = (180, -90, 90, 4096)            # down to the floor under the lens
 NADIR = ((-84, 26),)
-FULL = {"SolarSky", "StormSky", "EclipseSky", "Breeze", "Rainbow", "Thunder", "ThunderEye", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon"}      # these are WHOLE
-MATT = {"Orbit", "Lunar", "Mars", "Horizon", "Olympus", "Pantheon"}               # no shine on ground seen against the light
+FULL = {"Chrono", "Tree", "Lagoon", "First", "SolarSky", "StormSky", "EclipseSky", "Breeze", "Rainbow", "Thunder", "ThunderEye", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon"}      # these are WHOLE
+MATT = {"Orbit", "Lunar", "Mars", "Horizon", "Olympus", "Pantheon", "Chrono", "Tree", "First"}               # no shine on ground seen against the light
 
 
 def at(az, el, r):
@@ -1028,6 +1028,485 @@ def EclipseSky():
     sea(s, under=NADIR)
     p.glow, f.glow, m.glow = .16, .32, .28
     return [p, f, m, s], [("SUN", at(0, 25, 100), 3.4, (1, .62, .9), .05), ("POINT", at(0, 26, 1000), 9e7, (1, .56, .86), 60), ("SUN", at(180, 46, 100), .6, (.86, .66, 1), .1)], (.56, .32, .92), .34
+
+
+def limb(p, a, b, c, w0, w1, tone=None, thick=1):
+    """blocks in a row along the bend from a to c that b pulls at, `w0` thick at its start, `w1` at its end; tone: colours, or a function of how
+    far along; thick: how much thicker away from the lens than across"""
+    a, b, c, u = np.array(a, float), np.array(b, float), np.array(c, float), 0
+    long = np.linalg.norm(b - a) + np.linalg.norm(c - b)
+    while u <= 1:
+        s = w0 + (w1 - w0) * u
+        T = Vector((1 - u) * (b - a) + u * (c - b)).to_track_quat("Z", "Y").to_matrix() @ Euler([math.radians(q) for q in p.r.uniform(-7, 7, 3)]).to_matrix()
+        p.h.add((1 - u) ** 2 * a + 2 * u * (1 - u) * b + u * u * c, [s * q * p.r.uniform(.94, 1.08) for q in (1, thick, 1.12)], turned(T), tone(u) if callable(tone) else tone)
+        u += .78 * s / long
+
+
+def land(p, height, tone, depth=130, far=4200):
+    """ground in columns of blocks on rings round the lens, out to the horizon: height(x, y) over its lowest, tone(x, y, h) a column's colours"""
+    p.h.add((0, 0, -depth - 20), (76, 76, 60), (0, 0, 20), tone(0, 0, 0))
+    r = 34
+    while r < far:
+        n = max(6, round(360 / (2.1 + 1500 / r)))
+        s, off = math.tau * r / n, p.r.uniform(0, 1)
+        for k in range(n):
+            a = (k + off + p.r.uniform(-.12, .12)) / n * math.tau
+            x, y = r * math.sin(a), r * math.cos(a)
+            h = height(x, y)
+            p.h.add((x, y, h - depth - .9 * s), (1.1 * s, 1.1 * s, 1.8 * s), (*p.r.uniform(-4, 4, 2), p.r.uniform(-7, 7) - math.degrees(a)), tone(x, y, h))
+        r += .93 * s
+
+
+def even(x, y):
+    """a place on the ground drawn together with its distance, so that waves are as wide near the horizon as close by"""
+    d = math.hypot(x, y) + 1e-6
+    return x * math.log(1 + d / 60) / d, y * math.log(1 + d / 60) / d
+
+
+def blend(a, b, k):
+    k = min(max(k, 0), 1)
+    return [[u * (1 - k) + v * k for u, v in zip(s, t)] for s, t in zip(a, b)]
+
+
+BRASS, JADE = ((166, 92, 46), (255, 206, 112)), ((36, 176, 164), (150, 255, 232))
+BONE = ((178, 142, 142), (255, 238, 212))
+
+
+def gear(p, gem, az, el, wide, teeth=12, roll=0, tip=0, r=1500):
+    """a brass wheel that faces the lens, `wide` degrees from its middle to its teeth; turquoise studs between them and one in its hub"""
+    R, M, c0 = r * math.tan(math.radians(wide)), frame(az, el) @ Matrix.Rotation(math.radians(tip), 3, "Z") @ Matrix.Rotation(math.radians(roll), 3, "Y"), at(az, el, r)
+
+    def put(q, a, far, y, size, tone):
+        T = M @ Matrix.Rotation(-a, 3, "Y")
+        q.h.add(c0 + np.array(T @ Vector((far, y, 0))) * R, [s * R for s in size], turned(T), tone)
+    for i in range(2 * teeth):
+        a, wd = i / teeth * math.pi, math.pi / teeth
+        put(p, a, *((.88, 0, (.3, .26, .92 * wd)) if i % 2 else (.8, 0, (.2, .22, .92 * wd))), BRASS)
+        put(p, a, .66, .02, (.14, .16, .72 * wd), ((104, 58, 44), (190, 124, 66)))
+        if i % 2 == 0:
+            put(gem, a, .8, -.12, (.1, .08, .1), JADE)
+    for i in range(6):
+        for far in (.22, .4, .56):
+            put(p, i / 3 * math.pi + .26, far, 0, (.2, .15, .15), BRASS)
+    for i in range(8):
+        put(p, i / 4 * math.pi, .15, -.03, (.16, .24, .16), ((160, 96, 46), (255, 206, 112)))
+    put(gem, .78, 0, -.17, (.17, .12, .17), JADE)
+
+
+def mesa(p, az, top, wide, r=1500):
+    """a table of rock `top` degrees high: courses of blocks in bands of colour that run through at one height everywhere, worn back in some"""
+    H, W, q = r * math.tan(math.radians(top)) + 70, r * math.tan(math.radians(wide / 2)), .052 * r
+    side, to, n, turn = at(az + 90, 0, 1), -at(az, 0, 1), max(4, round(H / q)), p.r.uniform(0, 6)
+    for i in range(n):
+        u = i / (n - 1)
+        w = W * (1 - .4 * min(1, 1.3 * u) ** .8 + .06 * (i == n - 1))
+        m = max(6, round(3.4 * w / q))
+        for k in range(m):
+            t = math.radians(-105 + 210 * (k + .5) / m)
+            j = 1 + .11 * math.sin(6 * t + turn) + .07 * math.sin(11 * t + 2 * turn) + p.r.uniform(-.03, .03)      # buttresses from foot to top
+            p.h.add(at(az, 0, r) + (side * math.sin(t) + to * .62 * math.cos(t)) * w * j + np.array((0, 0, (i + .5) * q - 70)), (3.7 * w / m * 1.12, .9 * q, q * p.r.uniform(1.0, 1.1)),
+                    (*p.r.uniform(-3, 3, 2), math.degrees(t) - az + p.r.uniform(-6, 6)), STRATA[(i + 1) % 5])
+        if i == n - 1:
+            p.h.add(at(az, 0, r) + np.array((0, 0, (i + .5) * q - 70)), (1.7 * w, 1.1 * w, .96 * q), (0, 0, -az), STRATA[(i + 1) % 5])
+    for t in p.r.uniform(-80, 80, 7):                                                   # what has fallen off it
+        z = q * p.r.uniform(.45, .95)
+        p.put(*(at(az, 0, r) + (side * math.sin(math.radians(t)) + to * .7 * math.cos(math.radians(t))) * W * p.r.uniform(1.08, 1.3) + np.array((0, 0, .3 * z - 60))), z, tone=STRATA[int(p.r.integers(5))])
+
+
+STRATA = ((118, 58, 74), (182, 96, 86)), ((186, 104, 78), (236, 158, 100)), ((222, 158, 108), (255, 216, 150)), ((160, 82, 78), (216, 130, 92)), ((206, 136, 96), (248, 190, 126))
+
+
+def beast(p, az, wide, r=900, turn=1):
+    """the bones of something long gone, half in the sand: a bent spine, ribs down to the ground, a horned skull at its end"""
+    u, M = r * math.tan(math.radians(wide / 2)), frame(az, 0)
+    v = lambda x, y, z: at(az, 0, r) + np.array(M @ Vector((turn * x, y, z))) * u - np.array((0, 0, 60))  # noqa: E731
+    a, b, c = np.array((-1.25, .1, -.1)), np.array((-.2, .3, 2.0)), np.array((.95, -.2, .5))
+    limb(p, v(*a), v(*b), v(*c), .1 * u, .2 * u)
+    for k in np.linspace(.2, .86, 7):
+        x, y, z = (1 - k) ** 2 * a + 2 * k * (1 - k) * b + k * k * c
+        for way in (-1, 1):
+            limb(p, v(x, y, z), v(x + .1, y + .72 * way, z * .95), v(x + .16, y + .5 * way, -.1), .15 * u, .08 * u)
+    for x, y, z, s in ((1.16, -.24, .46, (.5, .46, .42)), (1.5, -.26, .34, (.4, .32, .26)), (1.74, -.26, .28, (.2, .28, .2))):
+        p.h.add(v(x, y, z), [q * u for q in s], turned(M), BONE)
+    p.h.add(v(1.24, -.48, .52), (.14 * u, .06 * u, .13 * u), turned(M), ((70, 34, 60), (110, 60, 76)))
+    for way in (-1, 1):
+        limb(p, v(1.08, -.24 + .2 * way, .66), v(.9, -.24 + .4 * way, 1.0), v(1.2, -.24 + .5 * way, 1.22), .13 * u, .05 * u)
+
+
+def Chrono():
+    """flight section 13, the desert of time: a great hourglass in a bronze frame up the flight path (azimuth 0, 34 up) over the setting sun, twelve
+    hour stones round its waist, brass wheels in the sand and in the sky, banded tables of rock, the bones of a beast, whirls of sand that run upwards"""
+    def waves(x, y):                                                                    # 0 in a hollow .. 1 on a crest; gentle to windward, steep behind
+        a, b = even(x, y)
+        k = (.52 * (a + .55 * math.sin(1.5 * b + 1)) + .74 * b) % 1
+        return (k / .74 if k < .74 else (1 - k) / .26) ** 1.15
+    great = [(at(az, 0, r), high, wide) for az, r, high, wide in ((-21, 2500, 440, 760), (24, 2900, 430, 820), (-8, 3400, 330, 700), (48, 2300, 330, 800), (-64, 2300, 420, 800), (92, 2500, 520, 900), (-104, 2700, 470, 900), (138, 2400, 420, 800), (-148, 2300, 480, 800), (178, 2800, 500, 900))]
+
+    def height(x, y):
+        k = waves(x, y)
+        return (12 + .075 * math.hypot(x, y)) * k + max(h * max(0, 1 - math.hypot(x - c[0], (y - c[1])) / w) for c, h, w in great) * (.86 + .14 * k)
+    s = Pile(None, 231, tilt=5, bevel=.17)
+    land(s, height, lambda x, y, h: blend(((112, 58, 76), (178, 100, 88)), ((214, 138, 84), (255, 214, 140)), .1 + .9 * waves(x, y) + .1 * s.r.uniform(-1, 1)))
+    m, b, g, jade = Pile(None, 232, tilt=5, bevel=.16), Pile(BONE, 233, tilt=8, bevel=.18), Pile(None, 234, bevel=.16), Pile(JADE, 235, bevel=.2)
+    for az, top, wide in ((-40, 19, 22), (-57, 33, 27), (44, 14, 17), (60, 29, 30), (-86, 20, 28), (90, 38, 26), (112, 18, 30), (-116, 34, 30), (141, 28, 24), (-146, 17, 30), (168, 22, 22), (-172, 32, 24)):
+        mesa(m, az, top, wide)
+    beast(b, -28, 14, 760)
+    beast(b, 118, 20, 700, -1)
+    for q in ((27, 3, 9.5, 14, 6, 14), (-68, 2, 9, 12, 0, -20), (-31, 45, 6.6, 12, 4, 24), (33, 47, 7.6, 14, 9, -22), (24.4, 38.6, 3.4, 9, 12, -22), (-60, 58, 8, 14, 0, 20), (74, 60, 9, 16, 0, -18), (104, 46, 6, 12, 5, -14),
+              (-104, 55, 9, 16, 3, 18), (-127, 5, 11, 14, 0, 10), (150, 50, 8, 14, 0, 0), (-150, 47, 6, 11, 7, 14), (180, 42, 9.5, 16, 2, 0), (142, 3, 8, 12, 3, -14)):
+        gear(g, jade, *q)
+    f, sand, glass = Pile(None, 236, bevel=.17), Pile(((222, 124, 36), (255, 214, 104)), 237, bevel=.16), Pile(None, 238, bevel=.16)
+    r = 1500
+    c0, u, M = at(0, 33.5, r), r * math.tan(math.radians(15)), frame(0, 33.5) @ Matrix.Rotation(math.radians(9), 3, "Y") @ Matrix.Rotation(math.radians(8), 3, "X")
+
+    def put(p, x, y, z, size, tone=None, T=M):
+        p.h.add(c0 + np.array(M @ Vector((x, y, z))) * u, [q * u for q in size], turned(T), tone)
+    e = .083
+
+    def out(z):                                                                         # how wide the glass is at a height, -1 .. 1
+        return .085 + .47 * math.sin(.8 * math.pi * abs(z) ** .8)
+    for i, j, k in np.ndindex(15, 15, 23):
+        x, y, z = (i - 7) * e, (j - 7) * e, (k - 11) * e
+        far = math.hypot(x, y)
+        if abs(z) < .93 and y < .2 and out(z) - 1.45 * e < far <= out(z) + .3 * e:
+            low = z < 0
+            full = z < -.86 + .56 * (1 - far / .6) or (low and abs(x) < .6 * e) if low else z < .44 - .12 * (1 - far / .55)
+            shine = -.34 < x + .02 < -.2 and not .2 < abs(z) < .34
+            put(sand if full else glass, x, y, z, (1.05 * e,) * 3, None if full else ((196, 250, 242), (250, 255, 252)) if shine else ((48, 180, 198), (146, 250, 238)))
+    for way in (-1, 1):                                                                 # its frame: plates, posts, knobs
+        for far, z, high, tone in ((.7, .98, .13, BRASS), (.6, 1.1, .12, ((104, 58, 44), (196, 126, 66))), (.44, 1.2, .1, BRASS)):
+            n = max(10, round(math.tau * far / .17))
+            for i in range(n):
+                T = M @ Matrix.Rotation(i / n * math.tau, 3, "Z")
+                q = T @ Vector((far - .1, 0, way * z))
+                f.h.add(c0 + np.array(q) * u, [v * u for v in (.22, math.tau * far / n * 1.04, high)], turned(T), tone)
+            put(f, 0, 0, way * z, (1.3 * far, 1.3 * far, .9 * high), tone)
+        for a in (24, 156, 204, 336):
+            for z in (.08, .24, .4, .56, .72, .87):
+                w = .13 if z in (.4,) else .1 if z != .08 else .15
+                put(f, .6 * math.cos(math.radians(a)), .6 * math.sin(math.radians(a)), way * z, (w, w, .17), ((236, 170, 78), (255, 224, 140)) if w > .1 else BRASS)
+    for i in range(12):                                                                 # the hours, on a slanting circle round the waist
+        a = i / 12 * math.tau
+        T = M @ Matrix.Rotation(math.radians(-16), 3, "Y") @ Matrix.Rotation(math.radians(20), 3, "X") @ Matrix.Rotation(a, 3, "Z")
+        big = i % 3 == 0
+        v = 1.3 if big else 1
+        f.h.add(c0 + np.array(T @ Vector((1.02, 0, 0))) * u, [v * u * q for q in (.15, .15, .13)], turned(T), BRASS)
+        jade.h.add(c0 + np.array(T @ Vector((1.02 + .06 * v, 0, .05 * v))) * u, [v * u * .1] * 3, turned(T), JADE)
+    for az, top, far in ((14.5, 11, 2700), (-73, 36, 1900), (75, 40, 1900), (105, 50, 1900), (-132, 48, 1900), (156, 42, 1900), (-159, 44, 1900)):      # sand on its way up: whirls, wide at the top
+        z, u = 0, far * math.radians(1)
+        while z < top:
+            k = z / top
+            wide, c = top * (.035 + .13 * k ** 1.4), at(az, 0, far) + at(az + 90, 0, 1) * top * .07 * math.sin(5 * k + az) * u + np.array((0, 0, z * u - 60))
+            n = max(4, round(6.3 * wide / (.05 * top)))
+            for i in range(n):
+                a = i / n * math.tau + 3 * z
+                sand.put(*(c + np.array((math.sin(a), math.cos(a), .5 * math.sin(a + 9 * k) * k)) * wide * sand.r.uniform(.9, 1.16) * u), .088 * top * (1 - .3 * k) * sand.r.uniform(.75, 1.15) * u)
+            z += .058 * top
+    p = pile(((112, 58, 100), (190, 98, 108), (222, 130, 108), (255, 206, 140)), 1500, 100, 1.1, 239)
+    for az, el, wide, crowd in ((-19, 14, 17, WISP), (17, 19, 13, WISP), (-49, 45, 24, BANK), (52, 40, 22, WISP), (-84, 32, 28, BANK), (88, 50, 28, WISP), (122, 34, 30, BANK), (-126, 28, 26, WISP), (156, 26, 26, BANK), (-160, 36, 28, WISP)):
+        cloud(p, az, el, wide, crowd, 2600)
+    s.glow, m.glow, b.glow, g.glow, jade.glow, f.glow, sand.glow, glass.glow, p.glow = .14, .2, .3, .32, .9, .4, .5, .5, .3
+    return [s, m, b, g, jade, f, sand, glass, p], [("SUN", at(0, 20, 100), 2.0, (1, .78, .46), .06), ("SUN", at(158, 40, 100), 1.7, (1, .82, .7), .1), ("SUN", at(-84, 14, 100), .7, (.36, 1, .9), .1)], (.8, .5, .62), .36
+
+
+BOLE, MOSS = ((70, 42, 58), (176, 118, 88)), ((40, 116, 74), (150, 214, 98))
+FURROW = ((44, 26, 52), (118, 76, 74))
+FRUIT, SAP = ((255, 176, 60), (255, 238, 150)), ((120, 220, 110), (226, 255, 150))
+
+
+def bole(p, moss, sap, az, wide, r, low=-24, high=66, sway=0):
+    """a trunk as wide as a tower: ridges of bark that wind round it, broad at its foot, ledges of moss and fungus, a vein of sap that glows"""
+    w, z, turn = r * math.tan(math.radians(wide / 2)), r * math.tan(math.radians(low)), p.r.uniform(0, 6)
+    top, side, to = r * math.tan(math.radians(high)), at(az + 90, 0, 1), -at(az, 0, 1)
+    tall = 1.15 * w
+    stagger = p.r.uniform(-.5, .5, 11)
+    while z < top:
+        u = (z - r * math.tan(math.radians(low))) / (top - r * math.tan(math.radians(low)))
+        v = w * (1 + .7 * max(0, .3 - u) ** 1.3 * 3 + .25 * max(0, u - .7))
+        mid = at(az, 0, r) + side * sway * w * math.sin(2.2 * u + .4) + np.array((0, 0, z))
+        for k in range(11):
+            t = math.radians(-100 + 20 * k + 9 * math.sin(2.4 * u * 3 + turn))
+            ridge = 1.1 if k % 2 else .92
+            c = mid + (side * math.sin(t) + to * math.cos(t)) * v * ridge * p.r.uniform(.97, 1.03) + np.array((0, 0, stagger[k] * tall))
+            p.h.add(c, ((.46 if k % 2 else .3) * v, .5 * v, 1.12 * tall * p.r.uniform(.9, 1.05)), (*p.r.uniform(-4, 4, 2), math.degrees(t) - az), BOLE if k % 2 else FURROW)
+            if p.r.random() < .17:                                                      # a ledge
+                head(moss, c + (side * math.sin(t) + to * math.cos(t)) * .24 * v + np.array((0, 0, .5 * tall)), .36 * v, to + np.array((0, 0, .9)), (5, 0), (.42, .6), sq=(1.3, 1.1, .5))
+        for j in np.arange(0, 1, .14):
+            t = math.radians(turn * 9 - 27 + 24 * math.sin((z + j * tall) / w * .9 + turn) + 9 * math.sin((z + j * tall) / w * 2.3))
+            sap.h.add(mid + (side * math.sin(t) + to * math.cos(t)) * 1.33 * v + np.array((0, 0, j * tall)), (.1 * v, .12 * v, .2 * tall), (0, 14 * math.cos((z + j * tall) / w * .9 + turn), math.degrees(t) - az))
+        z += tall
+
+
+def bead(p, c, k, tone=None, turn=0):
+    """something round, of four blocks in one another"""
+    for one in ((1.36, .84, .84), (.84, 1.36, .84), (.84, .84, 1.4), (1.12, 1.12, 1.0)):
+        p.h.add(c, [q * k for q in one], (0, 0, turn), tone)
+
+
+def fruit(p, wood, leaf, az, el, size, hang, r=1000):
+    """a glowing fruit on a vine, `hang` degrees under where it grows"""
+    k, c = math.radians(size) * r, at(az, el, r)
+    limb(wood, c + np.array((0, 0, math.radians(hang) * r)), c + np.array((.8 * k, 0, 1.6 * k)), c + np.array((0, 0, .5 * k)), .2 * k, .16 * k, BOLE)
+    bead(p, c, k, None, 24 - az)
+    for x in (-.36, .36):
+        leaf.h.add(c + np.array((x * k, -.2 * k, .74 * k)), (.8 * k, .56 * k, .2 * k), (0, 50 * x, 24 - az), MOSS)
+
+
+def Tree():
+    """flight section 14, a night in the crown of the world tree: the tree itself up the flight path (azimuth 0, 30 up) before a great pale moon, lights in its
+    leaves; trunks like towers on either side, their boughs with heaps of leaves and glowing fruit reaching over the way, treetops down below"""
+    night = ((18, 78, 76), (44, 146, 94), (70, 176, 98), (196, 246, 130))
+    wood, moss, sap, lamp = Pile(BOLE, 241, tilt=5, bevel=.17), Pile(MOSS, 242, bevel=.18), Pile(SAP, 243, bevel=.2), Pile(FRUIT, 244, tilt=20, bevel=.2)
+    g = lamp.r
+    w = Pile(None, 245, bevel=.16)
+    ball(w, 8, 41, 25, 21, moon(((168, 214, 190), (246, 255, 226)), ((130, 184, 168), (206, 238, 200)), (((-.5, -.8, .5), 15), ((.5, -.8, .1), 19), ((.1, -.9, .55), 11), ((-.2, -.9, -.4), 13), ((.75, -.6, .5), 10))), (8, 14, 6), 2900)
+    r, k = 1900, 1900 * math.radians(1)
+    crown = Pile(air(night, 760, r * math.tan(math.radians(20)), 1.1), 246, tilt=12, bevel=.17)
+    M, c0 = frame(0, 29), at(0, 29, r)
+    leaves = []
+    for i in range(58):                                                                 # the crown: a dome of heaps, flatter below
+        a, q = i * 2.399963, math.sqrt((i + .5) / 58)
+        x, z = 21 * q * math.cos(a), q * math.sin(a)
+        z *= 10 if z > 0 else 5.5
+        c = c0 + np.array(M @ Vector((x, -13 * math.sqrt(1 - q * q), z))) * k
+        size = (6.6 - 1.8 * q) * k * g.uniform(.85, 1.15)
+        head(crown, c, size, np.array(M @ Vector((x / 14, -1, z / 9 + .4))), (7, 0), (.42, .6))
+        leaves.append((c, size))
+    for c, size in leaves:                                                              # its lights
+        for _ in range(2):
+            d = np.array(M @ Vector((g.uniform(-1, 1), -1.1, g.uniform(-.8, 1))))
+            lamp.put(*(c + d / np.linalg.norm(d) * .92 * size), g.uniform(.5, 1.0) * k)
+    foot = at(0, -3, r)
+    for i in range(11):                                                                 # its trunk
+        u = i / 10
+        v = 6.4 * (1 - .42 * u) + 9 * max(0, .32 - u)
+        mid = foot + np.array(((1.4 * math.sin(3 * u)) * k, 0, 26 * u * k))
+        for t in (-72, -36, 0, 36, 72):
+            q = math.radians(t + 16 * u)
+            wood.h.add(mid + np.array((math.sin(q), -math.cos(q), 0)) * v * .5 * k, (.42 * v * k, .42 * v * k, 3.2 * k), (0, 0, t), FURROW if t % 72 else BOLE)
+        sap.h.add(mid + np.array((.16 * v * math.sin(4 * u) * k, -.76 * v * k, 0)), (.4 * k, .4 * k, 2.8 * k), (0, 0, 0))
+    for x, z, bx in ((-15, 26, -8), (15, 27, 8), (-8, 29, -4), (7, 30, 5), (-19, 28, -7), (20, 29, 9)):
+        limb(wood, foot + np.array((0, -2 * k, 16 * k)), foot + np.array((bx * k, -3 * k, 19 * k)), foot + np.array((x * k, -4 * k, z * k)), 3.0 * k, 1.5 * k)
+    for x, bx in ((-15, -7), (15, 6), (-9, -4), (8, 4)):                                 # its roots go down into the mist
+        limb(wood, foot + np.array((0, -2.5 * k, 6 * k)), foot + np.array((bx * k, -4 * k, 2.6 * k)), foot + np.array((x * k, -5 * k, -4 * k)), 3.4 * k, 1.9 * k)
+    for x, z, hang in ((-12, 18.6, 4), (-6, 17.4, 5), (7, 18, 5), (13.5, 19.6, 4), (18.5, 22.6, 3), (-17.6, 22, 3)):
+        fruit(lamp, wood, moss, x, z, 1.5, hang, r - 160)
+    near = Pile(air(night, 1000, -100, 1.1), 247, tilt=12, bevel=.17)
+    for az, wide, far, sway in ((-51, 14, 760, .5), (56, 15.5, 700, -.6), (92, 12, 1300, .4), (-88, 13, 1200, -.4), (118, 16, 760, .5), (-124, 17, 800, -.5), (150, 11, 1400, .3), (-158, 13, 1200, .5), (180, 12, 1500, -.4)):
+        bole(wood, moss, sap, az, wide, far, sway=sway)
+
+    def bough(az0, el0, r0, az1, el1, r1, thick, size):
+        """out of a trunk to where its leaves hang"""
+        a, c = at(az0, el0, r0), at(az1, el1, r1)
+        b = (a + c) / 2 + np.array((0, 0, .16 * np.linalg.norm(c - a)))
+        limb(wood, a, b, c, thick, .5 * thick)
+        limb(moss, a + np.array((0, 0, .46 * thick)), b + np.array((0, 0, .4 * thick)), c, .62 * thick, .34 * thick)
+        for x, y, z, s in ((0, 0, .1, 1), (-.8, .2, .1, .74), (.82, -.1, .16, .78), (.3, .3, .62, .72), (-.34, .1, .56, .68), (.1, -.4, -.3, .6)):
+            q = c + (at(az1 + 90, 0, 1) * x - at(az1, 0, 1) * y + np.array((0, 0, z))) * size
+            head(near, q, .72 * s * size, -at(az1, 0, 1) + np.array((0, 0, .5)), (6, 1) if s > .73 else (6, 0), (.42, .6))
+            for _ in range(2):
+                lamp.put(*(q - at(az1 + g.uniform(-60, 60), g.uniform(-30, 40), 1) * .62 * s * size), .1 * size * g.uniform(.8, 1.3))
+    for q in ((-49, 38, 700, -31, 50, 820, 60, 130), (-46, 14, 720, -30, 19, 900, 44, 84), (-54, 30, 640, -72, 40, 700, 56, 130), (53, 33, 640, 33, 45, 800, 62, 140), (52, 10, 640, 36, 12, 860, 40, 74), (60, 36, 620, 78, 44, 700, 56, 130),
+              (118, 30, 700, 100, 42, 760, 56, 130), (120, 34, 700, 138, 44, 760, 56, 130), (-124, 32, 740, -104, 40, 800, 58, 130), (-126, 30, 740, -144, 44, 800, 58, 140), (180, 34, 1400, 166, 42, 1300, 70, 200), (180, 30, 1400, -168, 40, 1300, 70, 200)):
+        bough(*q)
+    for az, el, size, hang, far in ((-30.5, 37, 3.4, 8, 800), (-24.5, 43, 2.2, 6, 860), (-37, 40, 2.6, 7, 760), (32, 32, 3.6, 8, 780), (39.5, 35, 2.5, 6, 760), (26, 40, 2.1, 5, 840), (-30, 12, 2.3, 4, 880), (36, 5.6, 2.3, 4, 840), (-72, 27, 4, 9, 680),
+                                    (78, 31, 4, 9, 680), (100, 29, 4, 9, 740), (140, 31, 4, 9, 740), (-105, 28, 4, 8, 780), (-146, 30, 4, 9, 780), (166, 30, 3.6, 8, 1250), (-168, 28, 3.6, 8, 1250)):
+        fruit(lamp, wood, moss, az, el, size, hang, far)
+    roof = Pile(air(night, 900, 500, .8), 248, tilt=12, bevel=.17)
+    for i, az in enumerate(np.arange(-164, 176, 20)):                                   # leaves overhead, open over the way and in the middle
+        el = 64 + 7 * math.sin(i * 2.4)
+        if abs(az) > 24:
+            c, size = at(az, el, 900), 175 * roof.r.uniform(.85, 1.15)
+            head(roof, c, size, -at(az, el, 1), (6, 1), (.42, .62))
+            for _ in range(3):
+                lamp.put(*(c - at(az + g.uniform(-70, 70), el + g.uniform(-60, 30), 1) * .66 * size), g.uniform(12, 20))
+    s, s2 = (Pile(air(pal, 150, -230, 1.15), 249, tilt=11, bevel=.17) for pal in (((14, 58, 66), (24, 98, 82), (44, 136, 88), (150, 226, 118)), ((16, 74, 88), (30, 122, 104), (50, 156, 116), (150, 240, 168))))
+    for el, wide in ((-2, 3.4), (-4.6, 4.4), (-8, 5.8), (-12.6, 7.6), (-19, 10), (-28, 13), (-40, 17), (-57, 22), (-80, 26)):      # treetops, round and apart
+        far = 150 / math.sin(math.radians(-el))
+        n = max(4, int(360 * math.cos(math.radians(el)) / (wide * 1.35)))
+        off = s.r.uniform(0, 360)
+        for i in range(n):
+            q = at(off + i * 360 / n + s.r.uniform(-.2, .2) * wide, el + s.r.uniform(-.12, .12) * wide, far)
+            size = 2 * far * math.radians(wide) * s.r.uniform(.56, .88)
+            head(s2 if s.r.random() < .3 else s, q - np.array((0, 0, .3 * size)), size, (*(-.6 * q[:2] / np.linalg.norm(q[:2])), 1), (7, 0) if wide < 5 else (7, 1), (.4, .54))
+            if s.r.random() < .5:
+                lamp.put(*(q + np.array((*s.r.uniform(-.4, .4, 2), .42)) * size), .085 * size)
+    s.h.add((0, 0, -330), (9000, 9000, 40), (0, 0, 0), ((8, 34, 54), (10, 44, 58)), 0)
+    m = Pile(((60, 156, 128), (178, 244, 190)), 250, bevel=.17)
+    for az, wide, crowd in ((-17, 18, BANK), (15, 20, WISP), (-34, 20, WISP), (35, 18, BANK), (74, 24, WISP), (-68, 24, BANK), (104, 26, BANK), (-106, 24, WISP), (134, 24, WISP), (-140, 26, BANK), (166, 24, BANK), (-172, 22, WISP)):
+        cloud(m, az, -3.4, wide, crowd, 1500)
+    wood.glow, moss.glow, sap.glow, lamp.glow, w.glow, crown.glow, near.glow, roof.glow, s.glow, s2.glow, m.glow = .22, .26, .6, 1.15, .62, .26, .26, .24, .2, .2, .34
+    return [wood, moss, sap, lamp, w, crown, near, roof, s, s2, m], [("SUN", at(8, 50, 100), 1.8, (.86, 1, .78), .06), ("SUN", at(-140, 40, 100), 1.6, (.78, 1, .86), .1), ("SUN", at(118, 16, 100), .9, (1, .84, .5), .1)], (.36, .8, .66), .42
+
+
+CORAL = (((214, 62, 104), (255, 150, 156)), ((232, 112, 62), (255, 204, 132)), ((146, 84, 204), (220, 174, 255)), ((226, 160, 52), (255, 234, 146)), ((216, 78, 156), (255, 178, 218)))
+PEARL = ((214, 190, 226), (255, 250, 246))
+
+
+def coral(p, c, size, tone):
+    """a branching coral on the ground at c, `size` high, a round tip on every branch"""
+    turn = p.r.uniform(0, 6)
+    for i in range(7):
+        a, out, high = turn + i * 2.4, (0, .3, .34, .42, .44, .5, .52)[i], (1, .86, .74, .7, .56, .5, .4)[i] * p.r.uniform(.9, 1.1)
+        d = np.array((math.cos(a), math.sin(a), 0))
+        end = c + (d * out + np.array((0, 0, high))) * size
+        limb(p, c + np.array((0, 0, -.1 * size)), c + (d * out * 1.1 + np.array((0, 0, .35 * high))) * size, end, .24 * size, .13 * size, tone)
+        bead(p, end, .2 * size, (tone[1], [min(255, q + 40) for q in tone[1]]))
+
+
+def breaker(p, foam, az, high, way, r):
+    """a wave that stands and curls over, its lip `high` degrees up, towards the right (way 1) or the left (-1): stripes of blocks, foam along its back"""
+    u, M = r * math.tan(math.radians(high)), frame(az, 0)
+    back = ((-1.7, -.2), (-1.12, .16), (-.68, .6), (-.2, .93), (.3, 1.0), (.68, .82), (.82, .5))
+    face = ((.42, -.2), (.02, .06), (-.16, .32), (-.1, .58), (.16, .7), (.44, .62), (.66, .44))
+    rows = 25
+    for deep in range(3):
+        k, y0 = 1 - .09 * deep, .3 * deep
+
+        def v(x, y, z):
+            return at(az, 0, r) + np.array(M @ Vector((way * (k * x - .1 * deep), y0 + y, k * z))) * u - np.array((0, 0, 60))
+        for i in range(rows):
+            t = i / (rows - 1) * 6
+            b, f = (np.array([np.interp(t, range(7), [q[n] for q in side]) for n in (0, 1)]) for side in (back, face))
+            b2, f2 = (np.array([np.interp(min(t + .25, 6), range(7), [q[n] for q in side]) for n in (0, 1)]) for side in (back, face))
+            broad = np.linalg.norm(b - f)
+            n = max(2, round(broad / .125))
+            for j in range(n):
+                w = (j + .5) / n
+                c, c2 = f + (b - f) * w, f2 + (b2 - f2) * w
+                go = c2 - c if t < 6 else np.array((.05, -.2))
+                T = M @ Matrix.Rotation(math.atan2(way * go[0], go[1]), 3, "Y") @ Euler([math.radians(q) for q in p.r.uniform(-5, 5, 3)]).to_matrix()
+                p.h.add(v(c[0], .03 * p.r.uniform(-1, 1), c[1]), [q * u * k for q in (broad / n * 1.12, .36, max(.13, 1.25 * np.linalg.norm(go)))], turned(T),
+                        ((20, 104, 168), (62, 172, 220)) if j % 2 else blend(((74, 204, 208), (166, 246, 230)), ((34, 150, 190), (92, 212, 222)), w))
+            if t > 1.5 and i % 2 == 0:                                                  # the foam along its back and over its lip
+                q = b + (b - f) / broad * .03
+                head(foam, v(q[0], -.06, q[1]), (.09 + .024 * t) * u * k * foam.r.uniform(.85, 1.15), np.array(M @ Vector((way * (b - f)[0], -.6 * broad, (b - f)[1]))), (5, 0), (.42, .6))
+        for x, z, s in ((.86, .36, .15), (.74, .3, .12), (.92, .22, .1), (.7, .16, .07), (.84, .08, .07), (.62, .3, .09)):
+            foam.put(*v(x + foam.r.uniform(-.03, .03), foam.r.uniform(-.1, .1), z), s * u)
+    for x, s in ((-1.6, .2), (-1.2, .16), (-.8, .2), (-.36, .15), (.06, .2), (.4, .17), (.76, .14)):
+        head(foam, at(az, 0, r) + np.array(M @ Vector((way * x, -.3, 0))) * u - np.array((0, 0, 84)), s * u, np.array(M @ Vector((0, -1, .7))), (6, 0), (.42, .6), sq=(1.2, 1, .8))
+
+
+def shell(p, rim, c0, u, M, long=1.0):
+    """one half of a clam, its hollow side to the lens: ribs of blocks that spread from the hinge at c0 and swell towards a gold lip"""
+    for i in range(13):
+        a = math.radians(-78 + 13 * i)
+        far = long * (1 - .16 * abs(a / 1.36) ** 2)
+        for j in range(9):
+            s = (j + .5) / 9
+            y = .42 * math.sin(math.pi * min(1, s * 1.02) ** .8) - (.05 if i % 2 else 0)
+            T = M @ Matrix.Rotation(a, 3, "Y") @ Matrix.Rotation(-math.atan(1.1 * math.cos(math.pi * s ** .8)), 3, "X")
+            c = c0 + np.array(M @ Vector((far * s * math.sin(a), y, far * s * math.cos(a)))) * u
+            tone = blend(((226, 150, 186), (255, 226, 226)), ((214, 76, 124), (255, 142, 152)), 1.6 * s - .2 - (.5 if i % 2 else 0) + (.2 if j % 3 == 2 else 0))
+            p.h.add(c, [q * u for q in (max(.12, far * s * .227 * 1.12), .17, far / 9 * 1.5)], turned(T), tone)
+        head(rim, c0 + np.array(M @ Vector((1.02 * far * math.sin(a), .03, 1.02 * far * math.cos(a)))) * u, .135 * u, np.array(M @ Vector((math.sin(a), -.6, math.cos(a)))), (3, 0), (.5, .66))
+
+
+def Lagoon():
+    """flight section 15, a lagoon under a day sky with a net of water-light: an open clam with a glowing pearl on a bank of foam up the flight path
+    (azimuth 0, 34 up), waves that stand and curl over on either side, sandbars and coral gardens in shallow water, pearls adrift"""
+    def bars(x, y):                                                                     # over .42 a sandbar, under it water, the deeper the less
+        a, b = even(x, y)
+        return patches(1.5 * a + .4, 1.5 * b + 2.2) + .12 * math.sin(5 * a) * math.sin(4 * b)
+
+    def height(x, y):
+        d, k = math.hypot(x, y), bars(x, y)
+        return (1 + d / 500) * (10 + 26 * min(k - .42, .5) if k > .42 else 6 * (math.sin(5 * even(x, y)[0] + 4) * math.sin(6 * even(x, y)[1])))
+
+    def tone(x, y, h):
+        k = bars(x, y) + s.r.uniform(-.05, .05)
+        return ((222, 186, 160), (255, 240, 206)) if k > .46 else ((150, 226, 220), (240, 255, 248)) if k > .36 else blend(((18, 118, 158), (52, 176, 202)), ((78, 208, 202), (158, 248, 230)), .5 + 1.2 * k + s.r.uniform(-.14, .14))
+    s = Pile(None, 251, tilt=5, bevel=.17)
+    land(s, height, tone)
+    c = Pile(None, 252, tilt=8, bevel=.2)
+    for az, far, size, n in ((-20, 1050, 80, 0), (-26, 820, 88, 2), (-15, 700, 46, 3), (22, 940, 84, 1), (29, 760, 92, 4), (17, 620, 40, 2), (-38, 560, 74, 1), (41, 520, 70, 0), (-9, 480, 26, 4), (10, 440, 24, 1), (-6, 1500, 50, 0), (8, 1500, 54, 2),
+                             (-80, 700, 190, 0), (-90, 560, 110, 3), (-72, 520, 90, 2), (84, 720, 210, 2), (94, 560, 120, 1), (74, 500, 84, 4), (140, 760, 230, 4), (150, 560, 120, 0), (130, 540, 100, 3), (-142, 760, 220, 1), (-152, 560, 110, 2), (-132, 540, 96, 0),
+                             (178, 640, 100, 3), (-172, 520, 70, 4), (-50, 200, 22, 0), (62, 190, 20, 2), (-140, 210, 24, 4), (120, 200, 22, 1), (178, 190, 20, 0), (-96, 190, 22, 2), (20, 200, 13, 3)):
+        x, y = at(az, 0, far)[:2]
+        coral(c, np.array((x, y, height(x, y) - 132)), size, CORAL[n])
+        for i in range(4):                                                              # round corals at its foot
+            a, q = c.r.uniform(0, 6.28), .24 * size * c.r.uniform(.7, 1.3)
+            bead(c, np.array((x + .62 * size * math.cos(a), y + .62 * size * math.sin(a), height(x, y) - 132 + .2 * q)), q, CORAL[(n + 1 + i) % 5])
+    f = Pile(air(((116, 204, 226), (186, 236, 240), (226, 252, 250), (255, 255, 250)), 760, -60, 1.7), 253, tilt=11, bevel=.17)
+    w = Pile(None, 254, bevel=.17)
+    for az, high, way, r in ((-43, 21, 1, 1300), (45, 18, -1, 1350), (-76, 33, 1, 1700), (78, 30, -1, 1700), (-124, 24, -1, 1300), (122, 28, 1, 1300), (172, 20, 1, 1500), (-162, 27, 1, 1500)):
+        breaker(w, f, az, high, way, r)
+    for az, el, wide, crowd in ((0, 13, 27, BANK), (-15, 14, 11, WISP), (15, 13.5, 12, WISP), (-34, 42, 18, BANK), (37, 44, 20, WISP), (-70, 46, 30, DOME), (78, 44, 28, BANK), (-96, 34, 22, WISP), (98, 52, 18, WISP), (142, 40, 30, DOME), (-138, 48, 26, BANK), (180, 42, 24, BANK)):
+        cloud(f, az, el, wide, crowd)
+    far = pile(((104, 200, 220), (170, 232, 236), (200, 246, 244), (248, 255, 250)), 500, -100, 1.5, 255)
+    for az, wide, crowd in ((-14, 15, BANK), (12, 13, WISP), (-30, 20, DOME), (31, 22, BANK), (-86, 28, DOME), (86, 26, STACK), (136, 26, BANK), (-136, 28, DOME), (152, 22, DOME), (-176, 24, BANK)):
+        cloud(far, az, -2.6, wide, crowd, 2600)
+    clam, lip, pearl = Pile(None, 256, bevel=.2), Pile(((236, 160, 70), (255, 232, 150)), 257, bevel=.2), Pile(PEARL, 258, bevel=.2)
+    r = 1420
+    u, M, c0 = r * math.tan(math.radians(17.5)), frame(0, 27), at(0, 25.5, r)
+    shell(clam, lip, c0, u, M @ Matrix.Rotation(math.radians(-6), 3, "X"), 1.12)
+    shell(clam, lip, c0, u, M @ Matrix.Rotation(math.radians(128), 3, "X"), .9)
+    ball(pearl, 0, 32.5, 11.4, 13, lambda x, y, z: (blend(((206, 150, 214), (246, 200, 232)), ((196, 226, 236), (255, 252, 240)), .5 + .7 * z - .6 * x), False), (14, 0, 24), .74 * r)
+    for az, el, size, n in ((-23, 30, 1.6, 0), (24, 34, 1.9, 1), (-19, 48, 1.3, 2), (17, 51, 1.5, 2), (-46, 54, 2.0, 0), (52, 58, 1.8, 1), (-84, 58, 2.4, 1), (90, 34, 2.0, 0), (124, 52, 2.2, 2), (-120, 40, 2.0, 0), (158, 56, 1.8, 1), (-164, 52, 2.2, 2)):
+        bead(pearl, at(az, el, 1200), 1200 * math.radians(1.7 * size), (PEARL, ((236, 160, 190), (255, 228, 232)), ((150, 214, 220), (240, 255, 250)))[n], 20 * n)
+    s.glow, c.glow, f.glow, w.glow, far.glow, clam.glow, lip.glow, pearl.glow = .16, .26, .22, .24, .3, .3, .34, .46
+    return [s, c, f, w, far, clam, lip, pearl], [("SUN", at(-24, 62, 100), 1.6, (1, .95, .8), .05), ("SUN", at(118, 36, 100), 1.0, (1, .96, .88), .1), ("SUN", at(-126, 36, 100), 1.0, (1, .9, .84), .1), ("SUN", at(180, 26, 100), .5, (1, .94, .86), .1)], (.42, .82, .96), .38
+
+
+PRISM = (((226, 104, 164), (255, 190, 210)), ((236, 142, 92), (255, 216, 160)), ((226, 176, 76), (255, 240, 160)), ((108, 190, 180), (206, 255, 230)), ((104, 150, 236), (196, 224, 255)))
+
+
+def prisms(p, tip, az, top, wide, n, r=1300, low=-7):
+    """a stand of tall crystals out of the clouds, the middle one up to elevation `top`: six-sided, points on top in a colour of the first light"""
+    u, foot = r * math.tan(math.radians(wide / 2)), at(az, 0, r) + np.array((0, 0, r * math.tan(math.radians(low))))
+    H, M = r * (math.tan(math.radians(top)) - math.tan(math.radians(low))), frame(az, 0)
+    for i in range(n):
+        k = (i + 1) // 2 * (1 if i % 2 else -1) / max(1, n // 2)                          # 0 in the middle, then out to either side
+        high, w = H * (1 - .62 * abs(k) ** .8) * p.r.uniform(.9, 1.06), .46 * u * (1 - .4 * abs(k))
+        T = M @ Matrix.Rotation(math.radians(15 * k + p.r.uniform(-3, 3)), 3, "Y") @ Matrix.Rotation(math.radians(p.r.uniform(-6, 10)), 3, "X") @ Matrix.Rotation(p.r.uniform(0, 1.5), 3, "Z")
+        c = foot + np.array(M @ Vector((.62 * k * u, (.24 if i % 2 else -.24) * u, 0)))
+        hue, point = PRISM[(i + int(abs(az))) % 5], 1.5 * w
+        for turn in (0, math.pi / 3, -math.pi / 3):                                      # three blocks through one another have six sides
+            Q = T @ Matrix.Rotation(turn, 3, "Z")
+            for z0, z1, f, tone in ((0, .62, 1, (((112, 88, 196), (178, 150, 236)))), (.6, 1, .93, ((178, 150, 236), blend(((255, 246, 250),), (hue[1],), .45)[0]))):
+                p.h.add(c + np.array(T @ Vector((0, 0, (z0 + z1) / 2 * (high - point)))), (1.15 * w * f, .664 * w * f, (z1 - z0) * (high - point)), turned(Q), tone, taper=(.93, .93))
+            tip.h.add(c + np.array(T @ Vector((0, 0, high - .5 * point))), (.99 * w, .572 * w, 1.04 * point), turned(Q), hue[::-1], taper=(.1, .1))
+
+
+def First():
+    """flight section 16, the first dawn: the newborn sun (azimuth 0, 27 up) with sixteen rays of crystal, long and short in turn, gold to lavender,
+    in a cradle of clouds; stands of tall crystals out of cloud on every side, a road of gold over a lavender sea of cloud"""
+    r, k = 2300, 2300 * math.radians(1)
+    sun = Pile(None, 261, bevel=.18)
+    ball(sun, 0, 27, 19, 15, lambda x, y, z: (blend(((250, 150, 44), (255, 204, 92)), ((255, 190, 70), (255, 240, 150)), .5 + .9 * patches(2 * x, 2 * y, 2 * z)), False), (16, 24, 8), r)
+    ray, M, c0 = Pile(None, 262, bevel=.16), frame(0, 27), at(0, 27, r)
+    for i in range(16):
+        T = M @ Matrix.Rotation(i / 16 * math.tau, 3, "Y")
+        long, wide = (12.5, 2.9) if i % 2 == 0 else (7, 2.3)
+        for j, tone in enumerate((((240, 150, 50), (255, 222, 116)), ((244, 132, 96), (255, 196, 146)), ((226, 110, 168), (255, 178, 210)), ((150, 116, 226), (214, 190, 255)))):
+            w = wide * (1 - .2 * j)
+            for Q in (T, T @ Matrix.Rotation(math.pi / 4, 3, "Z")):
+                ray.h.add(c0 + np.array(T @ Vector((0, 0, 11.6 + long * (j + .5) / 4))) * k, (w * k, w * k, long / 4 * k * 1.02), turned(Q), tone, taper=(.8, .8) if j < 3 else (.1, .1))
+    p, tip = Pile(None, 263, tilt=0, bevel=.12), Pile(None, 264, tilt=0, bevel=.12)
+    for one in ((-41, 25, 13, 5, 1500), (-56, 42, 19, 7, 1250), (43, 21, 12, 5, 1500), (57, 36, 18, 7, 1250), (-27, 9, 7, 3, 2000), (28, 8, 7, 3, 2000), (-84, 30, 18, 5, 1300), (83, 46, 20, 7, 1250), (108, 26, 16, 5, 1400), (-112, 44, 20, 7, 1250),
+                (136, 40, 19, 7, 1250), (-140, 26, 16, 5, 1400), (164, 24, 15, 5, 1500), (-168, 38, 18, 7, 1300)):
+        prisms(p, tip, *one)
+    dawn = ((150, 112, 214), (236, 168, 204), (246, 190, 196), (255, 236, 196))
+    q = Pile(air(dawn, 760, -90, 1.7), 265, tilt=10, bevel=.17)
+    for az, el, wide, crowd in ((-46, -5, 26, BANK), (-64, -5, 32, DOME), (48, -5, 25, BANK), (66, -5, 32, DOME), (-88, -5, 34, STACK), (90, -5, 34, BANK), (114, -5, 34, DOME), (-114, -5, 34, BANK), (140, -5, 36, STACK), (-140, -5, 34, DOME), (166, -5, 30, BANK), (-168, -5, 32, BANK),
+                                (-36, 46, 20, WISP), (39, 48, 22, WISP), (-76, 52, 26, BANK), (74, 54, 24, WISP), (108, 44, 26, BANK), (-138, 48, 28, WISP), (160, 46, 26, BANK), (-98, 20, 18, WISP), (98, 18, 18, WISP)):
+        cloud(q, az, el, wide, crowd)
+    far = Pile(air(((188, 126, 206), (250, 178, 178), (255, 196, 162), (255, 238, 176)), 420, -90, 1.8), 266, tilt=9, bevel=.17)
+    for az, el, wide, crowd in ((0, 1.5, 24, BANK), (-14, 5, 16, WISP), (14, 5.6, 15, WISP), (-9, -2, 17, BANK), (12, -2, 18, BANK), (-26, -2, 20, DOME), (28, -2, 22, DOME), (-40, -2, 22, BANK), (74, -2, 26, STACK), (-76, -2, 26, DOME), (126, -2, 26, BANK), (-128, -2, 26, STACK), (152, -2, 22, DOME), (-154, -2, 22, BANK), (180, -2, 24, DOME)):
+        cloud(far, az, el, wide, crowd, 2200)
+    lilac = air(((112, 88, 200), (160, 130, 224), (188, 154, 234), (246, 206, 228)), 160, -190, 1.2)
+
+    s = Pile(lilac, 267, tilt=11, bevel=.17)
+    sea(s, under=NADIR)
+    y = 60
+    while y < 3400:                                                                     # the road the sun's light makes to the lens
+        size = 26 + .07 * y
+        for x in np.arange(-1, 1.01, .5):
+            if s.r.random() < 1.15 - .5 * abs(x):
+                s.put((x * (1.3 + .5 * math.sin(y / 260)) + s.r.uniform(-.2, .2)) * size, y + s.r.uniform(-.3, .3) * size, -72 + .012 * y + s.r.uniform(-.1, .1) * size, size, (1.15, 1.15, .7), blend(((232, 142, 92), (255, 222, 146)), ((226, 138, 150), (255, 206, 190)), .8 * abs(x)))
+        y += .8 * size
+    sun.glow, ray.glow, p.glow, tip.glow, q.glow, far.glow, s.glow = .8, .55, .3, .6, .26, .42, .22
+    return [sun, ray, p, tip, q, far, s], [("SUN", at(0, 27, 100), 1.6, (1, .82, .5), .08), ("SUN", at(128, 40, 100), 1.35, (1, .86, .84), .1), ("SUN", at(-124, 34, 100), 1.35, (1, .84, .74), .1), ("SUN", at(180, 60, 100), .5, (.8, .8, 1), .1)], (.74, .62, 1), .42
 
 
 def show(name):

@@ -2,7 +2,7 @@
 -- RevealBeats (Day 17, owner: "higher rarity pets should have a unique cutscene (Up to Eternal they should be per rarity
 -- above legendary) after eternal each pet should have their own unique cutscene"): the rarest pet's set piece in the
 -- wake reveal, as data. One row a rarity from Mythic to Eternal; above Eternal one row a species (Species, keyed by the
--- pet's Id) and a Cosmic, Supreme and Secret row for a species without one of its own. A new pet = one row in Species.
+-- pet's Id) and a row for each rarity from Cosmic up for a species without one of its own. A new pet = one row in Species.
 -- A row: Name; Build = seconds it builds up before the "1 in N" lands (MAX_BUILD at most: the shortest Mythic climb
 -- leaves that much after the greeting); Cam = camera keys; Steps = { seconds from the landing, recipe, options } with
 -- `every` / `times` to repeat one. WakeReveal puts the steps on its own cue clock (Cues), frames the camera with Cam
@@ -213,6 +213,30 @@ local KIND: { [string]: (any, Color3) -> any } = {
 		return { tex = tx, light = 0.8, life = NumberRange.new(0.8, 1.4), size = FXKit.seq({ 0.5 * k.s, 0.4 * k.s, 0 }, 0.3),
 			alpha = FXKit.fade(0, 0.03, 0.7), color = FXKit.hot(c), speed = NumberRange.new(4, 10), drag = 1.5,
 			accel = Vector3.new(0, -14, 0), spin = NumberRange.new(-200, 200) }
+	end,
+	sand = function(k: any, c: Color3): any -- grains that pour down
+		local tx = T.ember
+		if not tx then
+			return nil
+		end
+		return { tex = tx, life = NumberRange.new(1.4, 2.2), size = FXKit.seq({ 0.24 * k.s, 0.18 * k.s, 0 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.7),
+			color = FXKit.hot(c), speed = NumberRange.new(0.2, 1.2), drag = 0.4, accel = Vector3.new(0, -7, 0) }
+	end,
+	petal = function(k: any, c: Color3): any -- a leaf or a petal, by its colour
+		local tx = T.petal
+		if not tx then
+			return nil
+		end
+		return { tex = tx, light = 0.5, influence = 0.2, life = NumberRange.new(2.2, 3.2), size = FXKit.seq({ 0.5 * k.s }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.75),
+			color = ColorSequence.new(c:Lerp(WHITE, 0.25), c), speed = NumberRange.new(0.5, 1.6), drag = 1.6, accel = Vector3.new(0, -1.8, 0), spin = NumberRange.new(-90, 90) }
+	end,
+	heart = function(k: any, c: Color3): any -- hearts that float up, upright
+		local tx = T.heart
+		if not tx then
+			return nil
+		end
+		return { tex = tx, light = 0.6, life = NumberRange.new(1.6, 2.4), size = FXKit.seq({ 0.2 * k.s, 0.5 * k.s, 0.42 * k.s }, 0.3), alpha = FXKit.fade(0.05, 0.15, 0.7),
+			color = ColorSequence.new(WHITE:Lerp(c, 0.6), c), speed = NumberRange.new(0.6, 1.6), drag = 1.2, accel = Vector3.new(0, 2, 0), rot = NumberRange.new(-15, 15) }
 	end,
 }
 
@@ -895,6 +919,48 @@ Rarity.Supreme = { Name = "Crowned twice", Build = 2.4,
 -- a Secret without its own row: Cosmic's window, in the Secret colour
 Rarity.Secret = Rarity.Cosmic
 
+-- Ascended (pearl white, pale blue): light climbs out of the ground, and three pairs of wings of light open behind it, the last on the landing
+Rarity.Ascended = { Name = "Six wings", Build = 2.4,
+	Cam = { { -2.4, 24, -6, 1.2, 48 }, { 0, 0, 8, 1.9, 50 }, { 5, -12, 12, 2, 50 } },
+	Steps = {
+		{ -2.4, "grade", { c = rgb(214, 230, 255), sat = -0.1, con = 0.08, bri = -0.05, secs = 1.4 } },
+		{ -2.4, "sfx", { "ChoirSwell", v = 0.6 } },
+		{ -2.3, "column", { w = 1.6, top = 60, c = "W", c2 = "R", grow = 1.4, alpha = 0.6, life = 7.2 } },
+		{ -2.2, "emit", { kind = "twinkle", rate = 18, at = { 0, 0.1, 0 }, area = { 2.6, 0.2, 2.6 }, c = "R", dur = 6 } },
+		{ -1.5, "rays", { n = 6, mirror = true, at = { 0, 0.6, -0.3 }, a0 = 52, arc = 30, len = 2.1, w = 0.3, c = "W", c2 = "R", grow = 0.5, flap = 4, rate = 0.4, life = 7.4 } },
+		{ -1.5, "sfx", { "HarpGliss", v = 0.5, p = 0.9 } },
+		{ -0.75, "rays", { n = 6, mirror = true, at = { 0, 0.6, -0.36 }, a0 = 4, arc = 32, len = 2.3, w = 0.3, c = "W", c2 = "R", grow = 0.5, flap = 4, rate = 0.4, life = 6.6 } },
+		{ -0.75, "sfx", { "HarpGliss", v = 0.55, p = 1.05 } },
+		{ 0, "rays", { n = 6, mirror = true, at = { 0, 0.6, -0.42 }, a0 = -46, arc = 32, len = 1.9, w = 0.3, c = "W", c2 = "R", grow = 0.5, flap = 4, rate = 0.4, life = 5.8 } },
+		{ 0, "sfx", { "ChoirHit", v = 0.7 } },
+		{ 0, "flash", { c = "R", a = 0.22 } },
+		{ 0, "shock", { r = 14, secs = 0.9, c = "R" } },
+		{ 0, "burst", { kinds = { "stars", "twinkles" }, n = 36, speed = 26, at = { 0, 0.8, 0 }, c = "W" } },
+		{ 0.1, "light", { at = { 0, 1.2, 0.5 }, c = "W", b = 2.5, range = 5, life = 5 } },
+		{ 0.1, "pose", { "perk" } },
+	} }
+
+-- Primordial (black, ember): everything goes dark, sparks strike round it, and the first fire stands up on the landing
+Rarity.Primordial = { Name = "First fire", Build = 2.5,
+	Cam = { { -2.5, -26, -4, 0.8, 44 }, { 0, 0, 6, 1.6, 52, 0, 0.1 }, { 5, 14, 10, 1.4, 48, 0, 0.05 } },
+	Steps = {
+		{ -2.5, "grade", { c = rgb(255, 214, 190), sat = -0.45, con = 0.2, bri = -0.2, secs = 1 } },
+		{ -2.5, "sfx", { "CandleOut", v = 0.8, p = 0.8 } },
+		{ -2, "sfx", { "HitMetal", v = 0.4, p = 1.4 }, every = 0.6, times = 3 },
+		{ -2, "burst", { kinds = { "embers" }, n = 10, speed = 14, at = { 0, 0.3, 0.6 }, c = "R" }, every = 0.6, times = 3 },
+		{ -1.8, "emit", { kind = "ember", rate = 26, at = { 0, 0.1, 0 }, area = { 2.6, 0.2, 2.6 }, c = "R", dur = 6 } },
+		{ -0.6, "sfx", { "FlameCatch", v = 0.7 } },
+		{ 0, "grade", { c = rgb(255, 226, 200), sat = 0.15, con = 0.15, bri = -0.02, secs = 0.3 } },
+		{ 0, "column", { w = 2, top = 60, c = "G", c2 = "R", grow = 0.4, alpha = 0.4, life = 5.6 } },
+		{ 0, "sfx", { "ForgeWhoomph", v = 0.8 } },
+		{ 0, "flash", { c = "R", a = 0.25 } },
+		{ 0, "firering", { r = 1.4, c = "R", secs = 3 } },
+		{ 0, "burst", { kinds = { "impact", "embers", "smoke" }, n = 32, speed = 26, at = { 0, 0.5, 0 }, c = "R" } },
+		{ 0, "kick", { p = 0.6, secs = 0.5, c = "R" } },
+		{ 0.1, "light", { at = { 0, 0.9, 0.6 }, c = "R", b = 3.5, range = 5, life = 5 } },
+		{ 0.1, "pose", { "hop" } },
+	} }
+
 -- the Secrets (docs/DAY17_SECTIONS_PETS_DESIGN.md, the twelve sections), each from its own look ---------------------------
 
 -- 1 Sunrise Peacock (sunrise tail fan, cyan eye-spots): pre-dawn blue, then the sun-fan opens behind it
@@ -1151,6 +1217,352 @@ Species.ZenithGiraffe = { Name = "Zenith", Build = 2.6,
 		{ 0, "shock", { at = { 0, 1.08, 0 }, r = 10, secs = 0.8, c = "A" } },
 		{ 0.1, "light", { at = { 0, 1.1, 0.4 }, c = "A", b = 2.5, range = 5, life = 5 } },
 		{ 0.1, "pose", { "perk" } },
+	} }
+
+-- sections 13 to 16 (Day 18): above Eternal every pet has a row of its own, so each of these sections brings three,
+-- its Cosmic, its Supreme and its Secret, each from its own look and its section's theme. (The player stands 1.5 to
+-- 1.75 U from the pet, on its left in the picture and a little nearer the camera: nothing in these rows orbits through
+-- that spot, and what comes in from the left passes behind or above it.) ------------------------------------------------
+
+-- 13 Paradox Ptero (Cosmic; wing skins that are windows to the stars, two planets): a star falls behind it and hits;
+-- time stalls and the star un-falls, and the camera, which had been circling, rewinds with it. Then the sky cracks, a
+-- window to the stars opens either side of it and its two planets orbit opposite ways
+Species.ParadoxPtero = { Name = "Paradox", Build = 2.6,
+	Cam = { { -2.6, -8, 12, 1.7, 50 }, { -0.4, 40, 16, 1.6, 50 }, { -0.05, -6, 8, 1.3, 58 }, { 0.35, -4, 8, 1.3, 46 }, { 5, 6, 10, 1.25, 44 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(255, 196, 150), sat = -0.05, con = 0.15, bri = -0.12, secs = 1.2 } },
+		{ -2.6, "sfx", { "WakeChime", v = 0.45, p = 0.6 } },
+		{ -2.45, "comet", { p0 = { -5, 5, -4 }, p1 = { -1.5, 3.6, -3.4 }, p2 = { 2, 0.2, -2.4 }, c = "P", secs = 1.05 } },
+		{ -2.45, "sfx", { "DiveWhoosh", v = 0.5, p = 1.1 } },
+		{ -1.4, "burst", { kinds = { "impact", "embers", "smoke" }, n = 20, speed = 30, at = { 2, 0.2, -2.4 }, c = "P" } },
+		{ -1.4, "sfx", { "LandingBoom", v = 0.6, p = 0.7 } },
+		{ -1.4, "hit", { p = 0.4, c = "P" } },
+		{ -1.4, "light", { at = { 2, 0.4, -2.2 }, c = "P", b = 3, range = 4, life = 1.3, fout = 1 } },
+		{ -1.3, "grade", { c = rgb(190, 170, 255), sat = -0.2, con = 0.2, bri = -0.16, secs = 0.8 } },
+		{ -1.15, "sfx", { "TimingTick", v = 0.3, p = 1 } },
+		{ -0.9, "sfx", { "TimingTick", v = 0.3, p = 0.85 } },
+		{ -0.55, "sfx", { "TimingTick", v = 0.3, p = 0.7 } },
+		{ -0.4, "sfx", { "Whirl", v = 0.6, p = 1.7 } },
+		{ -0.4, "comet", { p0 = { 2, 0.2, -2.4 }, p1 = { -1.5, 3.6, -3.4 }, p2 = { -5, 5, -4 }, c = "P", secs = 0.4 } },
+		{ 0, "fissures", { reach = 13 } },
+		{ 0, "sfx", { "CloudShatter", v = 0.7, p = 0.75 } },
+		{ 0, "sfx", { "EventStart", v = 0.6, p = 1.1 } },
+		{ 0, "flash", { c = "A", a = 0.22 } },
+		{ 0, "ring", { r = 0.72, w = 99, at = { -1.3, 0.85, -1.2 }, face = "cam", free = true, c = "K", a = 0.08, grow = 0.6, r0 = 0.05, life = 5.8 } },
+		{ 0, "ring", { r = 0.78, w = 0.07, at = { -1.3, 0.85, -1.18 }, face = "cam", free = true, c = "A", a = 0.05, grow = 0.6, r0 = 0.05, life = 5.8 } },
+		{ 0, "ring", { r = 0.72, w = 99, at = { 1.3, 0.85, -1.2 }, face = "cam", free = true, c = "K", a = 0.08, grow = 0.6, r0 = 0.05, life = 5.8 } },
+		{ 0, "ring", { r = 0.78, w = 0.07, at = { 1.3, 0.85, -1.18 }, face = "cam", free = true, c = "P", a = 0.05, grow = 0.6, r0 = 0.05, life = 5.8 } },
+		{ 0, "pieces", { n = 1, at = { 0, 0.92, 0 }, r = 1.1, size = 0.3, c = "A", spin = 62, tilt = 10, grow = 0.4, light = true, trail = true, life = 5.8 } },
+		{ 0, "pieces", { n = 1, at = { 0, 0.22, 0 }, r = 0.85, a0 = 180, size = 0.24, c = "S", spin = -50, tilt = -8, grow = 0.4, trail = true, life = 5.8 } },
+		{ 0, "burst", { kinds = { "twinkles", "stars" }, n = 22, speed = 22, at = { 0, 0.7, 0 }, c = "A" } },
+		{ 0.1, "emit", { kind = "twinkle", rate = 22, at = { 0, 0.85, -1.1 }, area = { 4.2, 1.3, 0.2 }, c = "W", dur = 5 } },
+		{ 0.1, "pose", { "hop" } },
+		{ 0.1, "light", { at = { 0, 0.9, 0.5 }, c = "A", b = 2.5, range = 4, life = 5 } },
+		{ 0.3, "grade", { c = rgb(255, 216, 184), sat = 0.12, con = 0.1, secs = 0.8 } },
+	} }
+
+-- 13 Epoch Mammoth (Supreme; obsidian, gold tusks like clock hands, a clock tower on its back): seen from straight
+-- above it is the hub of a sundial, with twelve hour stones, a gold hand sweeping round and the ticks quickening, while
+-- the camera turns over it like a second hand. Then the camera drops to its feet as a brass ring slams down round
+-- them and the hour strikes: the stones turn to gold
+Species.EpochMammoth = { Name = "The twelfth hour", Build = 2.6,
+	Cam = { { -2.6, 96, 74, 1.3, 46 }, { -0.75, 24, 70, 1.25, 46 }, { 0, 6, 3, 1.3, 50, 0, 0.05 }, { 5, -8, 8, 1.4, 46, 0, 0.1 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(255, 214, 170), sat = -0.15, con = 0.18, bri = -0.1, secs = 1.2 } },
+		{ -2.6, "sfx", { "LandingChime", v = 0.4, p = 0.5 } },
+		{ -2.5, "pieces", { n = 12, at = { 0, 0.05, 0 }, r = 1.28, a0 = 15, size = 0.22, c = "A", grow = 0.3, stagger = 0.04, glint = true, life = 2.48, fout = 0.1 } },
+		{ -2.5, "ring", { r = 1.4, w = 0.05, at = { 0, 0.03, 0 }, c = "S", a = 0.2, grow = 1.6, r0 = 0.3, life = 8.3 } },
+		{ -2.4, "ring", { r = 1.25, w = 1.05, h = 0.03, at = { 0, 0.035, 0 }, arc = 8, rot = { 0, 100, 0 }, turn = { 0, -150, 0 }, c = "S", a = 0.15, life = 2.4, fout = 0.15 } },
+		{ -2.4, "emit", { kind = "ember", rate = 10, at = { 0, 0.05, 0 }, area = { 2.8, 0.1, 2.8 }, c = "S", dur = 7 } },
+		{ -2.3, "sfx", { "TimingTick", v = 0.3, p = 0.8, rise = 0.03 }, every = 0.4, times = 4 },
+		{ -0.8, "sfx", { "TimingTick", v = 0.32, p = 0.95, rise = 0.05 }, every = 0.2, times = 4 },
+		{ -0.32, "ring", { r = 1.42, w = 0.16, h = 0.12, at = { 0, 0.05, 0 }, y0 = 3.2, move = 0.32, c = "S", a = 0.05, fin = 0.1, life = 6.1 } },
+		{ 0, "pieces", { n = 12, at = { 0, 0.05, 0 }, r = 1.28, a0 = 15, size = 0.3, c = "S", grow = 0.3, glint = true, light = true, life = 5.8 } },
+		{ 0, "sfx", { "LandingBoom", v = 0.85, p = 0.6 } },
+		{ 0, "sfx", { "LandingChime", v = 0.7, p = 0.45 } },
+		{ 0, "hit", { p = 0.8, c = "S" } },
+		{ 0, "flash", { c = "S", a = 0.25 } },
+		{ 0, "shock", { r = 17, secs = 1, c = "S" } },
+		{ 0, "burst", { kinds = { "smoke", "embers" }, n = 30, speed = 26, at = { 0, 0.1, 0 }, c = "S" } },
+		{ 0, "ring", { r = 1.52, w = 0.03, at = { 0, 0.05, 0 }, hue = 0.3, a = 0.15, grow = 0.8, r0 = 0.5, life = 5.8 } },
+		{ 0.1, "pose", { "hop" } },
+		{ 0.25, "grade", { c = rgb(255, 232, 200), sat = 0.1, con = 0.12, secs = 0.9 } },
+	} }
+
+-- 13 Relic Plesio (Secret; an hourglass whose sand falls upward): a great hourglass of light stands behind it and its
+-- sand runs up, out of the lower bulb into the upper, while the whole picture turns over once as an hourglass is
+-- turned. It comes upright as the number lands, and the sand pours back down. (The bulbs are rings of radius 0.8 U,
+-- one on the other: `keep` puts their middles 0.8 and 2.4 U up and the waist 1.6, whatever the pet's height.)
+Species.RelicPlesio = { Name = "Sand falls up", Build = 2.6,
+	Cam = { { -2.6, 6, 3, 1.95, 48, 0, 0.6 }, { 0, 0, 4, 1.9, 46, 360, 0.6 }, { 5, -8, 6, 1.85, 46, 360, 0.55 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(200, 240, 235), sat = -0.1, con = 0.12, bri = -0.12, secs = 1.2 } },
+		{ -2.6, "sfx", { "WakeChime", v = 0.5, p = 0.75 } },
+		{ -2.6, "ring", { r = 0.8, w = 0.05, at = { 0, 0, -1.2 }, face = "cam", keep = 0.941, c = "P", a = 0.1, grow = 1.2, r0 = 0.1, life = 8.4 } },
+		{ -2.6, "ring", { r = 0.8, w = 0.05, at = { 0, 0, -1.2 }, face = "cam", keep = 2.824, c = "P", a = 0.1, grow = 1.2, r0 = 0.1, life = 8.4 } },
+		{ -2.5, "ring", { r = 0.1, r0 = 0.72, w = 99, at = { 0, 0, -1.24 }, face = "cam", keep = 0.941, c = "S", a = 0.15, grow = 5, fin = 0.3, life = 2.49, fout = 0.08 } },
+		{ -2.5, "ring", { r = 0.72, r0 = 0.1, w = 99, at = { 0, 0, -1.24 }, face = "cam", keep = 2.824, c = "S", a = 0.15, grow = 5, fin = 0.3, life = 2.49, fout = 0.08 } },
+		{ -2.5, "emit", { kind = "ember", rate = 30, at = { 0, 0.5, -1.1 }, area = { 0.9, 0.8, 0.2 }, c = "S", dur = 2.45 } },
+		{ -2.4, "rays", { n = 1, at = { 0, 0, -1.22 }, a0 = 90, len = 3.2, w = 0.1, c = "S", c2 = "W", tex = "beamSoft", grow = 1.6, alpha = 0.3, life = 8.2 } },
+		{ -2.4, "sfx", { "Whirl", v = 0.35, p = 0.6 } },
+		{ -1.3, "sfx", { "DiveWhoosh", v = 0.4, p = 0.8 } },
+		{ 0, "ring", { r = 0.72, r0 = 0.1, w = 99, at = { 0, 0, -1.24 }, face = "cam", keep = 0.941, c = "S", a = 0.15, grow = 7, life = 5.8 } },
+		{ 0, "ring", { r = 0.1, r0 = 0.72, w = 99, at = { 0, 0, -1.24 }, face = "cam", keep = 2.824, c = "S", a = 0.15, grow = 7, life = 5.8 } },
+		{ 0, "ring", { r = 2.6, r0 = 0.2, w = 0.05, at = { 0, 0, -1.15 }, face = "cam", keep = 1.882, c = "A", a = 0.3, grow = 1.6, life = 0.9, fout = 0.5 } },
+		{ 0, "emit", { kind = "sand", rate = 34, at = { 0, 1.6, -1.1 }, area = { 0.9, 0.8, 0.2 }, c = "S", dur = 4.2 } },
+		{ 0, "sfx", { "OverdriveStart", v = 0.65, p = 1.1 } },
+		{ 0, "sfx", { "LandingChime", v = 0.6, p = 0.9 } },
+		{ 0, "flash", { c = "P", a = 0.22 } },
+		{ 0, "kick", { p = 0.5, secs = 0.5, c = "P" } },
+		{ 0, "burst", { kinds = { "twinkles" }, n = 30, at = { 0, 1.1, -1 }, c = "S" } },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.1, "light", { at = { 0, 1, 0.5 }, c = "S", b = 2.5, range = 5, life = 5 } },
+		{ 0.2, "grade", { c = rgb(225, 250, 240), sat = 0.12, con = 0.08, secs = 0.8 } },
+	} }
+
+-- 14 Leafsail Ant (Cosmic; a leaf that is a window to the stars, a seed-planet): the camera looks up into the canopy,
+-- where a seed-world is coming down through the falling leaves, and tilts down with it to the ant, which takes it on
+-- its leaf and holds it up: the world's ring jumps, the leaves fly and a moon starts round it
+Species.LeafsailAnt = { Name = "Fifty times its weight", Build = 2.6,
+	Cam = { { -2.6, 14, -22, 1.45, 52, 0, 2.9 }, { 0, 2, 3, 1.4, 48, 0, 0.4 }, { 5, -10, 8, 1.4, 46, 0, 0.4 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(170, 235, 190), sat = 0.05, con = 0.15, bri = -0.14, secs = 1.2 } },
+		{ -2.6, "sfx", { "Charge", v = 0.5, p = 0.5 } },
+		{ -2.6, "pieces", { n = 1, r = 0, at = { 0, 1.36, 0 }, from = { 0, 2.6, 0 }, size = 1.3, c = "A", grow = 2.6, light = true, life = 8.4 } },
+		{ -2.6, "ring", { r = 1, r0 = 0.08, w = 0.09, at = { 0, 1.36, 0 }, y0 = 3.96, move = 2.6, grow = 2.6, rot = { 16, 0, 10 }, turn = { 0, 50, 0 }, c = "S", a = 0.15, life = 8.4 } },
+		{ -2.5, "emit", { kind = "petal", rate = 9, at = { 0, 2.6, -0.4 }, area = { 5, 0.2, 3 }, c = "S", dur = 6.5 } },
+		{ -2.4, "ring", { r = 1.5, r0 = 0.3, w = 99, at = { 0, 0.02, 0 }, c = "K", a = 0.6, grow = 4.8, fin = 0.6, life = 8.2 } },
+		{ -1.2, "sfx", { "DiveWhoosh", v = 0.35, p = 0.6 } },
+		{ 0, "sfx", { "LandingBoom", v = 0.8, p = 0.8 } },
+		{ 0, "sfx", { "BodyThud", v = 0.6, p = 0.8 } },
+		{ 0, "sfx", { "PickupChime", v = 0.5, p = 0.8 } },
+		{ 0, "hit", { p = 0.7, c = "S" } },
+		{ 0, "flash", { c = "S", a = 0.22 } },
+		{ 0, "ring", { r = 2.4, r0 = 1, w = 0.06, at = { 0, 1.36, 0 }, rot = { 16, 0, 10 }, c = "A", a = 0.25, grow = 1.4, life = 0.9, fout = 0.5 } },
+		{ 0, "burst", { kinds = { "petal" }, n = 36, speed = 22, at = { 0, 0.2, 0 }, c = "S" } },
+		{ 0, "pieces", { n = 1, at = { 0, 1.36, 0 }, r = 1.25, size = 0.2, c = "W", spin = 90, tilt = 16, grow = 0.3, glint = true, trail = true, life = 5.8 } },
+		{ 0.1, "emit", { kind = "twinkle", rate = 14, at = { 0, 1.36, 0 }, area = { 2.4, 1.4, 2.4 }, c = "W", dur = 5 } },
+		{ 0.1, "pose", { "hop" } },
+		{ 0.1, "light", { at = { 0, 0.9, 0.6 }, c = "A", b = 2.5, range = 5, life = 5 } },
+		{ 0.3, "grade", { c = rgb(215, 255, 210), sat = 0.15, con = 0.1, secs = 0.9 } },
+	} }
+
+-- 14 Crown Quetzal (Supreme; pearl, an emerald crest and long tail streamers, a gold crown): a tree of light grows
+-- behind it, trunk and then boughs, shedding leaves, while the lens opens from long to wide and low so that the tree
+-- towers over it. Its crown bursts into leaf, and a ring of lantern-fruits lights in the canopy and turns
+Species.CrownQuetzal = { Name = "Crown of the World Tree", Build = 2.6,
+	Cam = { { -2.6, 10, 2, 1.7, 36, 0, 0.3 }, { 0, 0, -9, 1.7, 72, 0, 0.5 }, { 5, -8, -5, 1.65, 64, 0, 0.5 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(160, 235, 205), sat = 0.05, con = 0.15, bri = -0.15, secs = 1.2 } },
+		{ -2.6, "sfx", { "WingCrystal", v = 0.5, p = 0.6 } },
+		{ -2.5, "rays", { n = 1, at = { 0, 0, -0.8 }, a0 = 90, len = 2.6, w = 0.42, c = "A", c2 = "S", tex = "beamSoft", grow = 1.1, alpha = 0.25, life = 8.3 } },
+		{ -2.4, "emit", { kind = "twinkle", rate = 8, at = { 0, 1, -0.6 }, area = { 5, 2, 1.5 }, c = "A", dur = 2.4 } },
+		{ -1.7, "rays", { n = 5, at = { 0, 1.25, -0.8 }, a0 = 22, arc = 136, len = 2.1, w = 0.3, c = "A", c2 = "S", grow = 1.2, flap = 3, rate = 0.25, alpha = 0.2, life = 7.5 } },
+		{ -1.7, "sfx", { "Charge", v = 0.45, p = 0.9 } },
+		{ -1.4, "emit", { kind = "petal", rate = 14, at = { 0, 1.9, -0.7 }, area = { 4.4, 0.7, 1.2 }, c = "S", dur = 6 } },
+		{ 0, "pieces", { n = 7, at = { 0, 1.7, -0.3 }, r = 1.45, size = 0.24, c = "A", spin = 18, tilt = 10, grow = 0.35, stagger = 0.05, glint = true, light = true, life = 5.8 } },
+		{ 0, "ring", { r = 1.45, w = 0.03, at = { 0, 1.7, -0.3 }, rot = { 10, 0, 0 }, hue = 0.3, a = 0.2, grow = 0.8, r0 = 0.2, life = 5.8 } },
+		{ 0, "burst", { kinds = { "petal" }, n = 40, speed = 20, at = { 0, 1.7, -0.5 }, c = "S" } },
+		{ 0, "burst", { kinds = { "twinkles" }, n = 24, at = { 0, 1.7, -0.5 }, c = "A" } },
+		{ 0, "sfx", { "Fanfare", v = 0.7, p = 1.06 } },
+		{ 0, "sfx", { "WingFlapBig", v = 0.6, p = 0.85 } },
+		{ 0, "flash", { c = "S", a = 0.22 } },
+		{ 0, "kick", { p = 0.5, secs = 0.5, c = "A" } },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.2, "grade", { c = rgb(215, 255, 225), sat = 0.15, con = 0.08, secs = 0.9 } },
+	} }
+
+-- 14 Runetail Squirrel (Secret; a tail that burns like a green comet full of runes, an acorn that is a tiny world): a
+-- rune circle opens under it and the camera lifts off the forest floor to look down on it, while a green comet spirals
+-- in round it. The comet lands in its tail, which goes up in a plume, and a second, wider circle answers
+Species.RunetailSquirrel = { Name = "Rune comet", Build = 2.6,
+	Cam = { { -2.6, 6, 3, 1.35, 48 }, { 0, 0, 40, 1.75, 46, 0, 0.05 }, { 1.2, 0, 38, 1.75, 46, 0, 0.05 }, { 5, 8, 16, 1.4, 46, 0, 0.1 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(150, 225, 200), sat = 0.1, con = 0.18, bri = -0.2, secs = 1.2 } },
+		{ -2.6, "summon", { r = 6, c = "A", secs = 3.6 } },
+		{ -2.6, "sfx", { "Charge", v = 0.5, p = 0.7 } },
+		{ -2.4, "pieces", { n = 1, at = { 0, 1.05, 0 }, r = 0.5, fly = 5, a0 = 322, size = 0.34, c = "A", spin = 330, grow = 2.4, glint = true, light = true, trail = true, life = 2.42, fout = 0.08 } },
+		{ -2.4, "emit", { kind = "petal", rate = 7, at = { 0, 2.4, 0 }, area = { 5, 0.2, 5 }, c = rgb(170, 255, 120), dur = 6 } },
+		{ -2.2, "emit", { kind = "spark", rate = 16, at = { 0, 0.05, 0 }, area = { 3.4, 0.1, 3.4 }, c = "A", dur = 2.2 } },
+		{ -1, "sfx", { "Whirl", v = 0.5, p = 0.9 } },
+		{ 0, "rays", { n = 5, at = { 0.2, 0.9, -0.2 }, a0 = 70, arc = 30, len = 2.2, w = 0.45, c = "W", c2 = "A", grow = 0.3, flap = 5, rate = 1.6, alpha = 0.12, life = 5.8 } },
+		{ 0, "summon", { r = 8, c = "A", secs = 4.6 } },
+		{ 0, "nova", { at = { 0.2, 0.9, -0.6 }, r = 14, c = "A" } },
+		{ 0, "burst", { kinds = { "embers", "twinkles" }, n = 30, speed = 26, at = { 0.2, 0.9, -0.2 }, c = "A" } },
+		{ 0, "sfx", { "OverdriveStart", v = 0.7, p = 1.2 } },
+		{ 0, "sfx", { "LandingBoom", v = 0.6, p = 1.2 } },
+		{ 0, "flash", { c = "A", a = 0.25 } },
+		{ 0.1, "pose", { "hop" } },
+		{ 0.1, "light", { at = { 0.2, 1, 0.4 }, c = "A", b = 3, range = 5, life = 5 } },
+		{ 0.2, "emit", { kind = "spark", rate = 14, at = { 0.2, 0.95, -0.2 }, area = { 0.6, 0.2, 0.6 }, c = "A", dur = 4.5 } },
+		{ 0.2, "grade", { c = rgb(200, 255, 220), sat = 0.2, con = 0.12, secs = 0.8 } },
+	} }
+
+-- 15 Harlequin Shrimp (Cosmic; a mantis shrimp with two club arms, a starry patch, two pearl-planets): it winds up
+-- inside a swelling bubble and jabs, the camera jolting a step closer with the blows. Then the one real punch: the
+-- bubble bursts, a ring of pressure stands off it, the camera is knocked aside and two pearls are flung into orbit
+Species.HarlequinShrimp = { Name = "Bubble punch", Build = 2.5,
+	Cam = { { -2.5, 10, 5, 1.7, 48 }, { -1.52, 10, 5, 1.7, 48 }, { -1.44, 8, 5, 1.55, 48 }, { -1.08, 8, 5, 1.55, 48 }, { -1, 5, 6, 1.4, 48 }, { -0.64, 5, 6, 1.4, 48 },
+		{ -0.56, 2, 6, 1.25, 46 }, { -0.06, 2, 6, 1.2, 46 }, { 0.07, 15, 8, 1.35, 52, 10 }, { 0.5, 6, 8, 1.4, 46, -3 }, { 1.1, 3, 8, 1.45, 46, 0 }, { 5, -8, 9, 1.4, 44 } },
+	Steps = {
+		{ -2.5, "grade", { c = rgb(150, 225, 245), sat = 0.1, con = 0.15, bri = -0.12, secs = 1.2 } },
+		{ -2.5, "sfx", { "Charge", v = 0.55, p = 0.8 } },
+		{ -2.4, "ring", { r = 1.15, r0 = 0.2, w = 0.05, at = { 0, 0.5, 0.05 }, face = "cam", c = "W", a = 0.3, grow = 4.6, life = 2.42, fout = 0.05 } },
+		{ -2.4, "emit", { kind = "bubble", rate = 14, at = { 0, 0.1, 0 }, area = { 2.6, 0.2, 2.6 }, c = rgb(150, 235, 255), dur = 2.3 } },
+		{ -1.5, "sfx", { "BodyThud", v = 0.4, p = 1.4, rise = 0.08 }, every = 0.22, times = 5 },
+		{ -1.5, "burst", { kinds = { "impact" }, at = { -0.55, 0.5, 0.45 }, c = "S" }, every = 0.22, times = 5 },
+		{ -0.55, "sfx", { "Whirl", v = 0.4, p = 0.7 } },
+		{ 0, "sfx", { "LandingBoom", v = 0.9, p = 1.3 } },
+		{ 0, "sfx", { "RevealPop", v = 0.6, p = 0.7 } },
+		{ 0, "hit", { p = 0.9, c = "A" } },
+		{ 0, "flash", { c = "W", a = 0.3 } },
+		{ 0, "shock", { at = { -0.3, 0.55, 0 }, r = 16, secs = 0.6, c = "W", up = true } },
+		{ 0, "burst", { kinds = { "bubble", "impact" }, n = 40, speed = 12, at = { 0, 0.6, 0 }, c = rgb(150, 235, 255) } },
+		{ 0, "burst", { kinds = { "stars" }, n = 16, speed = 28, at = { -0.55, 0.5, 0.45 }, c = "S" } },
+		{ 0, "pieces", { n = 2, at = { 0, 0.55, 0 }, r = 1.2, fly = 0.15, size = 0.28, c = "W", spin = 75, tilt = 14, grow = 0.5, glint = true, life = 5.7 } },
+		{ 0.1, "emit", { kind = "bubble", rate = 12, at = { 0, 0.1, 0 }, area = { 3, 0.2, 3 }, c = rgb(150, 235, 255), dur = 4 } },
+		{ 0.1, "pose", { "hop" } },
+		{ 0.1, "light", { at = { -0.4, 0.7, 0.6 }, c = "A", b = 3, range = 5, life = 4.5 } },
+		{ 0.3, "grade", { c = rgb(215, 250, 255), sat = 0.15, con = 0.1, secs = 0.8 } },
+	} }
+
+-- 15 Sunray Lionfish (Supreme; pearl, gold stripes, a fan of coral-tipped spines all round it): sunbeams fall through
+-- the water and its short fins ripple, while the lens breathes wide and back with the swell. Then every spine flares
+-- out at once, to three times the length
+Species.SunrayLionfish = { Name = "Flare", Build = 2.5,
+	Cam = { { -2.5, 12, 6, 1.8, 40 }, { -1.65, 9, 6, 1.8, 58 }, { -1.2, 7, 6, 1.8, 42 }, { -0.4, 3, 6, 1.8, 58 }, { -0.12, 1, 5, 1.8, 44 }, { 0.06, 0, 5, 1.85, 66 },
+		{ 0.9, -2, 6, 1.8, 46 }, { 5, -10, 8, 1.75, 46 } },
+	Steps = {
+		{ -2.5, "grade", { c = rgb(150, 235, 240), sat = 0.1, con = 0.1, bri = -0.1, secs = 1.2 } },
+		{ -2.5, "sfx", { "WakeChime", v = 0.45, p = 0.9 } },
+		{ -2.4, "godrays", { c = rgb(170, 255, 240), secs = 2 } },
+		{ -2.4, "emit", { kind = "bubble", rate = 12, at = { 0, 0.1, 0 }, area = { 3.2, 0.2, 3.2 }, c = rgb(170, 240, 255), dur = 7 } },
+		{ -2.3, "rays", { n = 12, at = { 0, 0.55, -0.2 }, a0 = 0, arc = 330, len = 0.75, w = 0.14, c = "P", c2 = "S", grow = 1.2, flap = 12, rate = 0.9, alpha = 0.3, life = 2.28, fout = 0.12 } },
+		{ -1.65, "sfx", { "WingFlap", v = 0.35, p = 0.7 } },
+		{ -0.4, "sfx", { "WingFlap", v = 0.4, p = 0.8 } },
+		{ 0, "rays", { n = 14, at = { 0, 0.55, -0.2 }, a0 = 0, arc = 334, len = 2.2, w = 0.2, c = "P", c2 = "A", grow = 0.22, flap = 5, rate = 0.5, alpha = 0.08, life = 5.7 } },
+		{ 0, "ring", { r = 2.2, r0 = 0.3, w = 0.03, at = { 0, 0.55, -0.22 }, face = "cam", free = true, hue = 0.3, a = 0.25, grow = 0.6, life = 5.7 } },
+		{ 0, "sfx", { "WingFlapBig", v = 0.7, p = 0.7 } },
+		{ 0, "sfx", { "LandingChime", v = 0.6, p = 1.3 } },
+		{ 0, "sfx", { "Fanfare", v = 0.6, p = 1.15 } },
+		{ 0, "flash", { c = "A", a = 0.22 } },
+		{ 0, "kick", { p = 0.6, secs = 0.5, c = "A" } },
+		{ 0, "burst", { kinds = { "twinkles", "stars" }, n = 26, speed = 24, at = { 0, 0.55, 0 }, c = "S" } },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.1, "light", { at = { 0, 0.8, 0.6 }, c = "S", b = 2.5, range = 5, life = 5 } },
+		{ 0.2, "grade", { c = rgb(215, 255, 248), sat = 0.15, con = 0.05, bri = 0.02, secs = 0.8 } },
+	} }
+
+-- 15 Siren Manatee (Secret; a mermaid with a shell crown, a pearl necklace, a long pink veil tail): she sings a rising
+-- scale and the camera rocks as if lulled; hearts drift up and pearls sink out of the sky one by one into a circle
+-- round her. On the last note a ring of water closes through the pearls
+Species.SirenManatee = { Name = "Siren song", Build = 2.6,
+	Cam = { { -2.6, 10, 6, 1.85, 48, -7, 0.2 }, { -1.95, 8, 6, 1.78, 48, 7, 0.2 }, { -1.3, 6, 6, 1.7, 48, -6, 0.2 }, { -0.65, 3, 6, 1.62, 48, 5, 0.2 },
+		{ 0, 0, 6, 1.55, 46, 0, 0.2 }, { 2.5, -5, 7, 1.55, 46, 3, 0.2 }, { 5, -10, 8, 1.55, 46, -2, 0.2 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(255, 215, 240), sat = 0.12, con = -0.06, bri = 0.02, secs = 1.4 } },
+		{ -2.5, "sfx", { "WakeChime", v = 0.35, p = 0.75, rise = 0.125 }, every = 0.5, times = 5 },
+		{ -2.4, "emit", { kind = "heart", rate = 7, at = { -0.3, 0.6, 0.2 }, area = { 2.4, 0.6, 1.2 }, c = "S", dur = 6.5 } },
+		{ -2.3, "emit", { kind = "twinkle", rate = 10, at = { 0, 1.4, -0.6 }, area = { 5, 2, 1 }, c = "A", dur = 2.3 } },
+		{ -2.2, "pieces", { n = 8, plane = "cam", at = { 0, 0.62, -0.5 }, keep = 1.65, r = 1.3, a0 = 90, size = 0.2, c = "W", from = { 0, 2.4, 0 }, grow = 1, stagger = 0.15, glint = true, life = 8 } },
+		{ 0, "ring", { r = 1.36, r0 = 0.3, w = 0.12, at = { 0, 0.62, -0.5 }, face = "cam", keep = 1.65, c = rgb(120, 235, 240), a = 0.4, grow = 1, life = 5.8 } },
+		{ 0, "sfx", { "WakeChime", v = 0.55, p = 1.5 } },
+		{ 0, "sfx", { "PickupChime", v = 0.5, p = 1.5 } },
+		{ 0, "sfx", { "WingCrystal", v = 0.5, p = 1.3 } },
+		{ 0, "flash", { c = "S", a = 0.2 } },
+		{ 0, "burst", { kinds = { "heart", "bubble" }, n = 22, speed = 10, at = { 0, 0.7, 0 }, c = "S" } },
+		{ 0, "burst", { kinds = { "twinkles" }, n = 24, at = { 0, 0.7, -0.4 }, c = "A" } },
+		{ 0, "ring", { r = 2.6, r0 = 0.3, w = 0.05, at = { 0, 0.03, 0 }, c = "P", a = 0.35, grow = 2.4, fin = 0.1, life = 1.4, fout = 0.7 }, every = 0.4, times = 2 },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.1, "light", { at = { 0, 0.9, 0.5 }, c = "S", b = 2.2, range = 5, life = 5 } },
+		{ 0.2, "grade", { c = rgb(235, 250, 255), sat = 0.18, con = 0.02, bri = 0.03, secs = 1 } },
+	} }
+
+-- 16 Sunbask Iguana (Cosmic; a throat flap that is a little sun, a starry patch, two planets): the moon slides down
+-- over the sun behind it, the day goes dark and the stars come out, while the camera drifts back. At totality the
+-- corona flares, the camera snaps in on it and its two planets circle the black sun; then first light comes back.
+-- (The sun is a ball well behind the moon's disc, and the corona rings start outside the disc, so nothing here
+-- depends on the order two rings are drawn in.)
+Species.SunbaskIguana = { Name = "Totality", Build = 2.6,
+	Cam = { { -2.6, 8, 4, 1.2, 46, 0, 0.3 }, { -0.3, 2, 2, 1.95, 46, 0, 0.6 }, { 0, 0, 1, 1.5, 40, 0, 0.55 }, { 5, -8, 4, 1.5, 44, 0, 0.5 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(255, 244, 214), sat = 0.05, bri = 0.03, secs = 0.4 } },
+		{ -2.6, "pieces", { n = 1, r = 0, at = { 0, 1.3, -2.7 }, size = 2.5, c = "A", grow = 0.6, life = 8.4 } },
+		{ -2.6, "ring", { r = 1.2, w = 99, at = { 0, 1.23, -1.3 }, face = "cam", free = true, y0 = 4.1, move = 2.6, c = "K", a = 0, life = 3.9, fout = 1.1 } },
+		{ -2.6, "sfx", { "WakeChime", v = 0.4, p = 0.5 } },
+		{ -2, "grade", { c = rgb(150, 140, 200), sat = -0.25, con = 0.2, bri = -0.22, secs = 1.8 } },
+		{ -1.9, "sfx", { "Charge", v = 0.45, p = 0.45 } },
+		{ -1.2, "emit", { kind = "twinkle", rate = 16, at = { 0, 2, -1.6 }, area = { 7, 2.4, 0.5 }, c = "W", dur = 2.6 } },
+		{ 0, "ring", { r = 1.4, r0 = 1.36, w = 0.13, at = { 0, 1.23, -1.32 }, face = "cam", free = true, c = "W", a = 0.02, grow = 0.5, life = 1.6, fout = 1.1 } },
+		{ 0, "ring", { r = 2, r0 = 1.85, w = 0.6, at = { 0, 1.23, -1.34 }, face = "cam", free = true, c = "S", a = 0.7, grow = 0.8, life = 5.8 } },
+		{ 0, "pieces", { n = 2, plane = "cam", at = { 0, 1.23, -1.1 }, keep = 0.1, r = 1.75, a0 = 20, size = 0.26, cs = { "S", "P" }, spin = 30, grow = 0.5, life = 5.8 } },
+		{ 0, "light", { at = { -0.5, 0.45, 0.3 }, c = "S", b = 4, range = 4, life = 5.5 } },
+		{ 0, "sfx", { "LandingChime", v = 0.6, p = 0.7 } },
+		{ 0, "sfx", { "EventStart", v = 0.6, p = 1.25 } },
+		{ 0, "flash", { c = "A", a = 0.28 } },
+		{ 0, "kick", { p = 0.8, secs = 0.6, c = "A" } },
+		{ 0, "burst", { kinds = { "twinkles", "stars" }, n = 24, speed = 22, at = { 0, 0.7, 0 }, c = "A" } },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.5, "grade", { c = rgb(255, 240, 205), sat = 0.15, con = 0.08, bri = 0.04, secs = 1.6 } },
+		{ 0.9, "godrays", { c = "A", secs = 3 } },
+	} }
+
+-- 16 Radiant Llama (Supreme; pearl, cloud wool, rainbow ear tassels, a gold bell): in the dark before dawn a baby star
+-- lights high up and far off and its bell answers, the camera swinging like the bell. One white beam comes down to it
+-- (over the player's head: the player stands at its left), and as the number lands the beam splits for the first time,
+-- into six straight colours
+Species.RadiantLlama = { Name = "The first colours", Build = 2.6,
+	Cam = { { -2.6, -15, 5, 2, 48, 3 }, { -1.95, 15, 5, 2, 48, -3 }, { -1.3, -11, 5, 2, 48, 2 }, { -0.65, 8, 5, 2, 48, -1.5 }, { 0, 0, 5, 2, 46, 0, 0.1 }, { 5, -6, 7, 1.95, 46, 0, 0.1 } },
+	Steps = {
+		{ -2.6, "grade", { c = rgb(190, 185, 235), sat = -0.2, con = 0.15, bri = -0.2, secs = 1 } },
+		{ -2.6, "sfx", { "PickupChime", v = 0.4, p = 0.9, rise = 0.1 }, every = 0.65, times = 4 },
+		{ -2.5, "pieces", { n = 1, r = 0, at = { -3.8, 1.6, -0.15 }, size = 0.3, c = "W", grow = 1.2, glint = true, light = true, life = 8.3 } },
+		{ -1.25, "rays", { n = 1, at = { -3.8, 1.6, -0.15 }, a0 = -25.3, len = 3.98, w = 0.2, c = "W", c2 = "W", tex = "beamSoft", grow = 1.25, alpha = 0.1, life = 7 } },
+		{ -1.25, "sfx", { "WingCrystal", v = 0.45, p = 0.8 } },
+		{ -1.2, "light", { at = { -0.2, 0.78, 0.3 }, c = "W", b = 2, range = 4, fin = 1.1, fout = 0.1, life = 1.25 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = 22.5, len = 4.2, w = 0.34, c = "W", c2 = rgb(255, 70, 70), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = 14.3, len = 4.2, w = 0.34, c = "W", c2 = rgb(255, 200, 40), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = 6.1, len = 4.2, w = 0.34, c = "W", c2 = rgb(80, 230, 90), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = -2.1, len = 4.2, w = 0.34, c = "W", c2 = rgb(40, 200, 255), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = -10.3, len = 4.2, w = 0.34, c = "W", c2 = rgb(150, 90, 255), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "rays", { n = 1, at = { 0.1, 0.74, -0.15 }, a0 = -18.5, len = 4.2, w = 0.34, c = "W", c2 = rgb(255, 80, 220), grow = 0.45, alpha = 0.1, life = 5.8 } },
+		{ 0, "sfx", { "Fanfare", v = 0.7, p = 1.2 } },
+		{ 0, "sfx", { "PickupChime", v = 0.55, p = 1.35 } },
+		{ 0, "flash", { c = "W", a = 0.28 } },
+		{ 0, "kick", { p = 0.7, secs = 0.5, c = "W" } },
+		{ 0, "burst", { kinds = { "twinkles", "stars" }, n = 26, speed = 22, at = { 0, 0.74, 0 }, c = "S" } },
+		{ 0.1, "emit", { kind = "twinkle", rate = 14, at = { 2.2, 0.8, -0.15 }, area = { 3.6, 1.8, 0.2 }, c = "W", dur = 4.5 } },
+		{ 0.1, "pose", { "perk" } },
+		{ 0.1, "light", { at = { 0, 0.9, 0.6 }, c = "W", b = 2.5, range = 5, life = 5 } },
+		{ 0.2, "grade", { c = rgb(255, 246, 232), sat = 0.2, con = 0.05, bri = 0.02, secs = 1 } },
+	} }
+
+-- 16 Sun Scarab (Secret; a scarab rolling the first sun): night, on a long lens that hardly moves. A line of light
+-- opens along the horizon and a spark on it swells into the sun as it climbs to stand over the scarab. There it
+-- catches: its sixteen rays light, one in each section's colour from the first to the last, and begin to turn, and it
+-- is day. (`keep` puts the sun, its rays and its ring 2 U up whatever the pet's height.)
+local LADDER = { rgb(120, 230, 70), rgb(255, 120, 210), rgb(60, 220, 255), rgb(70, 200, 255), rgb(170, 210, 255), rgb(255, 90, 220), rgb(255, 110, 40), rgb(120, 225, 255),
+	rgb(90, 255, 150), rgb(150, 90, 255), rgb(190, 220, 90), rgb(255, 170, 140), rgb(64, 224, 200), rgb(255, 214, 110), rgb(255, 120, 110), rgb(255, 255, 250) }
+Species.SunScarab = { Name = "First light", Build = 2.7,
+	Cam = { { -2.7, 2, 1, 1.9, 30, 0, 0.65 }, { 0, 0, 1.5, 1.9, 30, 0, 0.7 }, { 5, -3, 3, 1.85, 32, 0, 0.7 } },
+	Steps = {
+		{ -2.7, "grade", { c = rgb(130, 120, 190), sat = -0.3, con = 0.2, bri = -0.24, secs = 0.8 } },
+		{ -2.7, "sfx", { "Charge", v = 0.5, p = 0.4 } },
+		{ -2.7, "rays", { n = 1, mirror = true, at = { 0, 0.1, -1.75 }, a0 = 0, len = 4.5, w = 0.12, c = "A", c2 = "P", tex = "beamSoft", grow = 1.2, alpha = 0.3, life = 2.68, fout = 0.4 } },
+		{ -2.6, "pieces", { n = 1, plane = "cam", at = { 0, 0, -1.7 }, keep = 2.355, r = 0, from = { 2.2, -1.6, 0 }, size = 1.3, c = "A", grow = 2.6, light = true, life = 8.4 } },
+		{ -1.3, "grade", { c = rgb(255, 160, 130), sat = 0.05, con = 0.15, bri = -0.1, secs = 1.3 } },
+		{ -1.3, "sfx", { "WakeChime", v = 0.45, p = 0.6 } },
+		{ 0, "pieces", { shape = "shard", n = 16, plane = "cam", at = { 0, 0, -1.7 }, keep = 2.355, r = 1.15, size = 0.38, cs = LADDER, spin = 14, grow = 0.35, stagger = 0.025, life = 5.8 } },
+		{ 0, "ring", { r = 0.85, r0 = 0.3, w = 0.06, at = { 0, 0, -1.72 }, face = "cam", keep = 2.355, c = "W", a = 0.1, grow = 0.6, life = 5.8 } },
+		{ 0, "nova", { at = { 0, 1.8, -1.9 }, r = 18, c = "A" } },
+		{ 0, "grade", { c = rgb(255, 244, 214), sat = 0.2, con = 0.05, bri = 0.05, secs = 0.5 } },
+		{ 0, "sfx", { "Fanfare", v = 0.75, p = 0.85 } },
+		{ 0, "sfx", { "LandingBoom", v = 0.7, p = 0.9 } },
+		{ 0, "sfx", { "LandingChime", v = 0.6, p = 1.5 } },
+		{ 0, "flash", { c = "A", a = 0.3 } },
+		{ 0, "kick", { p = 0.9, secs = 0.6, c = "A" } },
+		{ 0.1, "emit", { kind = "twinkle", rate = 18, at = { 0, 1, -0.8 }, area = { 6, 2.5, 1.5 }, c = "A", dur = 5 } },
+		{ 0.1, "pose", { "hop" } },
 	} }
 
 M.Rarity, M.Species = Rarity, Species

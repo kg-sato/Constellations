@@ -19,7 +19,7 @@ from mathutils import Vector  # noqa: E402
 import sky_clouds as K  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "qa", "scenes", "zones")
-NAMES = ("Breeze", "Rainbow", "Thunder", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon")
+NAMES = ("Breeze", "Rainbow", "Thunder", "Orbit", "Lunar", "Zodiac", "Mars", "Saturn", "Cyber", "Horizon", "Olympus", "Pantheon", "Chrono", "Tree", "Lagoon", "First")
 WIDE, HIGH, LOOK = 1024, 440, (62, 24)           # pixels; the lens: degrees from top to bottom, degrees up
 
 
@@ -130,9 +130,13 @@ CUTS = {
     "Horizon": (("rock", by(-22, 26, 8, 6, 7)), ("gone", heaps(6, 7)), ("near", lambda i, b: i < 4 and abs(turn(b)[0]) > 32 and turn(b)[1] < 16)),
     "Olympus": (("shrine", by(-26, 40, 6, 6)), ("gone", heaps(6)), ("near", heaps(0, out=14))),
     "Pantheon": (("near", heaps(7)),),
+    "Chrono": (("gear", by(24.4, 38.6, 4.2, 3, 4)), ("gone", lambda i, b: any(by(*q, 3, 4)(i, b) for q in ((-31, 45, 8), (33, 47, 9), (-60, 58, 9)))), ("near", heaps(1))),
+    "Tree": (("near", lambda i, b: i in (0, 1, 2, 3, 6, 7) and math.hypot(b[0][0], b[0][1]) < 1000 and (i != 3 or turn(b)[1] > 0)),),
+    "Lagoon": (("pearl", by(24, 34, 4, 7)), ("gone", lambda i, b: i == 7 and not by(0, 32.5, 8, 7)(i, b)), ("near", lambda i, b: i == 3 or i == 2 and abs(turn(b)[0]) > 22 and turn(b)[1] < 34)),
+    "First": (("near", lambda i, b: i in (2, 3) and math.hypot(b[0][0], b[0][1]) < 1800 or i == 4 and turn(b)[1] < 36),),
 }
 # the heap whose colours the lowest clouds have, which drive by in front of all
-DRIVE = {"Orbit": 7, "Lunar": 7, "Zodiac": 6, "Saturn": 6, "Horizon": 2, "Pantheon": 7}
+DRIVE = {"Orbit": 7, "Lunar": 7, "Zodiac": 6, "Saturn": 6, "Horizon": 2, "Pantheon": 7, "Chrono": 8, "Tree": 10, "Lagoon": 2, "First": 4}
 MORE = 1.32                                      # the banks are photographed this much wider and higher, so their cut ends never come into view
 
 

@@ -1074,7 +1074,7 @@ function RevealFilm.Play(p: any): any
 end
 
 -- Studio only: see STUDIO SEAM above. Anything that is not a pet's JSON ends a film that runs
-local ONE_IN = { 2, 5, 14, 62, 420, 3100, 18000, 95000, 410000, 1.6e6, 7.2e6, 3.4e7, 1e9 }
+local ONE_IN = { 2, 5, 14, 62, 420, 3100, 18000, 95000, 410000, 1.6e6, 7.2e6, 3.4e7, 1e9, 3e9, 1e10 }
 local SPECIES = { Common = "SkyChick", Uncommon = "PrismFox", Rare = "ThunderOwl", Epic = "LightningGriffin", Legendary = "CosmicLion", Mythic = "StormDragon",
 	Eternal = "StarlightPhoenix", Cosmic = "AstroCat", Supreme = "KaleidoChameleon" } -- (the last three have no pets of their own yet: borrowed ones)
 function RevealFilm.Seam()

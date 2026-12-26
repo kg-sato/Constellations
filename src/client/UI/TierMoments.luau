@@ -39,12 +39,15 @@ end
 local function rnd(i) -- the same number for the same i, 0 .. 1
 	return (sin(i * 12.9898 + 4.1) * 43758.5453) % 1
 end
+local function out(u)
+	return 1 - (1 - u) ^ 3
+end
 
 -- how a word moves -----------------------------------------------------------------------------------------------------
 -- letter i of n at second t, x = how far it stands from the word's middle. Lengths are letter heights, y points down.
 -- returns dx, dy, turn (degrees), size, width (a share of its size), light (0 .. 1, toward the tier's LIGHT), fade (0 .. 1)
 
-local LIGHT = { Epic = Color3.fromRGB(236, 214, 255), Legendary = Color3.fromRGB(255, 252, 214), Mythic = Color3.fromRGB(255, 208, 96), Divine = Color3.fromRGB(255, 246, 190), Eternal = WHITE, Cosmic = Color3.fromRGB(190, 236, 255), Secret = WHITE }
+local LIGHT = { Epic = Color3.fromRGB(236, 214, 255), Legendary = Color3.fromRGB(255, 252, 214), Mythic = Color3.fromRGB(255, 208, 96), Divine = Color3.fromRGB(255, 246, 190), Eternal = WHITE, Cosmic = Color3.fromRGB(190, 236, 255), Secret = WHITE, Ascended = WHITE, Primordial = Color3.fromRGB(255, 226, 130) }
 local MOVE = {}
 function MOVE.Common(i, _, t) -- it lies on a breeze
 	return 0, 0.055 * sin(t * 1.5 + i * 0.42), 0, 1, 1, 0, 0
@@ -114,6 +117,21 @@ function MOVE.Secret(i, _, t) -- it is not quite here
 		return (rnd(j) - 0.5) * 0.55 * (if i % 2 == 0 then 1 else -1), (rnd(j + i) - 0.5) * 0.1, 0, 1, 1, rnd(j + 9), if cut then 1 else 0
 	end
 	return 0.02 * sin(t * 2 + i), 0, 0, 1, 1, 0, 0
+end
+function MOVE.Ascended(i, _, t) -- letter by letter it is lifted into the light, hangs there and sinks back like a feather
+	local u = (t / 4.4 - i * 0.07) % 1
+	local up = if u < 0.2 then out(u / 0.2) elseif u < 0.4 then 1 else (1 - (u - 0.4) / 0.6) ^ 1.5
+	local fall = max(0, u - 0.4) / 0.6
+	return 0.12 * sin(fall * TAU) * (1 - fall), -0.26 * up, 13 * sin(fall * TAU * 1.5) * (1 - fall), 1 + 0.08 * up, 1, up, 0
+end
+function MOVE.Primordial(i, n, t) -- fire creeps through it from both ends, and where the two meet the whole word heaves
+	local u = t % 3.4
+	local half = (n + 1) / 2
+	local at = half - abs(i - half) -- 1 at the ends, the most in the middle
+	local burn = if u < 2 then max(0, 1 - max(0, at - u / 2 * (half + 1)) * 1.2) * 0.55 else 0
+	local blow = if u < 2 then 0 else exp(-(u - 2) * 3.4)
+	local j = floor(t * 24) + i * 5
+	return (rnd(j) - 0.5) * 0.16 * blow, (rnd(j + 3) - 0.5) * 0.16 * blow - 0.04 * burn, (rnd(j + 5) - 0.5) * 12 * blow, 1 + 0.2 * blow, 1, max(burn, blow), 0
 end
 
 -- the letters Shared/UI/Sculpt drew over a label: its layers (outline, face, shine, glow) hold the same letters in order
@@ -285,9 +303,6 @@ end
 -- The window's (o.Soft) has no edge at all: the world seeps in from the tile to all sides.
 
 local shows = {}
-local function out(u)
-	return 1 - (1 - u) ^ 3
-end
 local function zoomed(p) -- the world comes a little closer to the eye from the place it opens at
 	return 1.14 - 0.14 * out(p)
 end
@@ -340,6 +355,12 @@ local WAY = {
 	end,
 	Secret = function(u) -- in three blows
 		return if u < 0.3 then 0.16 elseif u < 0.6 then 0.42 else 1
+	end,
+	Ascended = function(u) -- in two strokes of a wing
+		return if u < 0.45 then 0.5 * out(u / 0.45) else 0.5 + 0.5 * out((u - 0.45) / 0.55)
+	end,
+	Primordial = function(u) -- it glows and creeps, then it bursts open
+		return if u < 0.6 then 0.3 * u / 0.6 + 0.03 * sin(u * 50) * u else 0.3 + 0.7 * out((u - 0.6) / 0.4)
 	end,
 }
 local TURN = { Supreme = 45, Secret = 28 } -- a gem and a splinter open on the slant, the others to all sides
@@ -439,7 +460,7 @@ local function stepShow(s, dt)
 end
 
 -- heard while a world stands in the window: the game's own sounds, soft, faded out as it closes
-local VOICE = { Legendary = "HarpGliss", Mythic = "FireWings", Sacred = "BellToll", Divine = "ChoirSwell", Celestial = "SparkleRise", Eternal = "TimeStop", Cosmic = "WhooshLow", Supreme = "CrystalRing", Secret = "HitGlass" }
+local VOICE = { Legendary = "HarpGliss", Mythic = "FireWings", Sacred = "BellToll", Divine = "ChoirSwell", Celestial = "SparkleRise", Eternal = "TimeStop", Cosmic = "WhooshLow", Supreme = "CrystalRing", Secret = "HitGlass", Ascended = "WingUnfurl", Primordial = "MoltenPour" }
 local state = nil -- ClientState, once started
 local lastWindow = nil
 function TierMoments.Window(body, rarity, species, from)

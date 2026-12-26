@@ -792,7 +792,9 @@ local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
 	end
 	sample(player, run) -- 10 Hz server-side position sample (clouds, landing cap)
 	local now = os.clock()
-	if s - run.LastTelemetryS > run.MaxSpeed * (now - run.LastTelemetryClock) * REACH_MULT + REACH_SLACK then
+	-- Day 18: the slack is at least 0.112 s of flight (what its 35 studs are at tier 6's 312 studs/s): at 812 studs/s two
+	-- packets that arrive 50 ms closer together than they were sent tripped this on an honest flight
+	if s - run.LastTelemetryS > run.MaxSpeed * (now - run.LastTelemetryClock) * REACH_MULT + math.max(REACH_SLACK, run.MaxSpeed * 0.112) then
 		shadow(player, "UpdateFlightTelemetry", "DistanceJump")
 		return
 	end

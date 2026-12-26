@@ -32,7 +32,7 @@ def view(scene, mask):
 def views(tag):
     bad = 0
     for d in sorted((ROOT / "qa" / "day4_coverage").glob(tag + "_*")):
-        for z in range(1, 13):
+        for z in range(1, 17):
             v = [view(d / f"z{z}_{k}_scene.png", d / f"z{z}_{k}_mask.png") for k in "ab" if (d / f"z{z}_{k}_mask.png").exists()]
             if v:
                 n = {k: sum(x[k] for x in v) / len(v) for k in LIMITS}

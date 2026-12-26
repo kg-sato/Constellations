@@ -16,7 +16,8 @@ SKY = ROOT / "assets" / "sky_sections"
 LOG = SKY / "uploads.json"
 MAIN = ROOT / "assets" / "uploads.json"
 SKIES = ["BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
-         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon"]
+         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon",
+         "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight"]
 FACES = ["Bk", "Dn", "Ft", "Lf", "Rt", "Up"]
 
 

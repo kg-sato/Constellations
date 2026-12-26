@@ -178,5 +178,37 @@
  "LaurelCloud": {
   "sha": "2f5cae1d0eb67bc495c21fe18ce2f2c3ced78096",
   "assetId": "108424220527636"
+ },
+ "ArchGate_13": {
+  "sha": "40961e3f3f0e34ec004d0dbb624954e1540708ae",
+  "assetId": "79645084222016"
+ },
+ "ArchGate_14": {
+  "sha": "2c9a62b8e71213adcaa7367905b96395d07429d7",
+  "assetId": "89358992605415"
+ },
+ "ArchGate_15": {
+  "sha": "927d0d3e457290a610af68867e9273439411d134",
+  "assetId": "90667360131336"
+ },
+ "Pickup_SandOfTime": {
+  "sha": "56406052e76068bfbc918892028a53614678c011",
+  "assetId": "94256827549485"
+ },
+ "Pickup_WorldSeed": {
+  "sha": "f01f588bb1eeb5ed8be67ecfb763e70f21f5f259",
+  "assetId": "97263675156446"
+ },
+ "Pickup_StarPearl": {
+  "sha": "69797407b23371eb76a1bf71e7756ac742b4abb4",
+  "assetId": "126040967485374"
+ },
+ "Pickup_FirstSpark": {
+  "sha": "7b047461554b8f57cdb9ce9816c6ac9567ab0cc9",
+  "assetId": "86932658173072"
+ },
+ "ArchGate_16": {
+  "sha": "7732e9670cd14b7417d6e7c2b6c4da439a376bf2",
+  "assetId": "112836190165939"
  }
 }

@@ -1284,7 +1284,7 @@
   "section": 13
  },
  "GrandHourglass": {
-  "tris": 2464,
+  "tris": 1674,
   "size": [
    60.0,
    84.0,
@@ -1301,7 +1301,7 @@
     0.0
    ],
    "GrandHourglassGlow": [
-    -1.5,
+    0.0,
     7.5,
     0.0
    ]
@@ -1413,7 +1413,7 @@
   "section": 14
  },
  "LanternFruit": {
-  "tris": 1770,
+  "tris": 1718,
   "size": [
    12.0,
    19.5,
@@ -1602,7 +1602,7 @@
   "section": 15
  },
  "GreatPearl": {
-  "tris": 2250,
+  "tris": 2458,
   "size": [
    56.0,
    52.0,
