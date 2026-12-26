@@ -286,8 +286,12 @@ function AllOfThem.New(o: any): any
 		local tall = (if env.Rare and env.Rare.set and env.Rare.set.Edges then HUNG else FOOT) - CARDS
 		local w = math.min(0.95 * across * a.X, 1.9 * tall * a.Y)
 		local h = math.min(tall * a.Y, w / 1.5)
+		local rim = env.Rare and env.Rare.set and env.Rare.set.Rim
 		for _, q in list do
 			if q.At then
+				if rim then
+					rim.Low = true
+				end
 				local u = math.clamp((T - q.At) / RISE, 0, 1) - 1
 				local under = -2.2 * u * u * u - 1.2 * u * u -- 1 .. 0, and a little past it
 				q.Card.Card.Size = UDim2.fromScale(w / a.X, h / a.Y)

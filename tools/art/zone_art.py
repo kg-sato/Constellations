@@ -418,7 +418,7 @@ def blender_side(work, what, nums):
             view = (6.4, .9, 0)
         elif n == 14:  # the world tree with its lights before the moon
             bark, leaf, light, lamp_ = mat((150, 88, 50), rough=.45), mat((44, 168, 76)), mat((104, 214, 84)), mat((255, 206, 60), .7)
-            ball((.55, 1.6, .75), 1.95, mat((214, 246, 214), .35), 1)
+            ball((0, 2.4, .85), 2.1, mat((214, 246, 214), .35), 1)  # right behind the crown: beside it the tree stood off the middle (owner, 2026-12-26)
             cone((0, 0, -1.15), .62, .4, 2.3, bark, 2, .06)
             for x, a in ((-.62, 38), (.62, -38), (-.2, 14), (.3, -16)):
                 cone((x * 1.15, -.18, -2.02), .34, .12, 1.0, bark, 2, .05, (0, a, 0))

@@ -35,9 +35,8 @@
 --   set.Reach = 480        how far from the lens the farthest of them may stand: more than whatever is in front of them
 --   Far = "Team", set.Near.Team = 0.7      a group with a factor of its own
 --
--- EDGES: the film's own black bars join in. A strip of the world (feathers, fire, gear teeth) grows out of both bars.
---   set:Edge("EdgeSacred", round)     once; its picture is a strip that tiles sideways, right side up for the lower bar;
---                                     round = it grows as a whole instead of upwards only, so that a moon stays round
+-- EDGES: the film's own black bars join in. The world (feathers, fire, gears) grows out from behind both bars.
+--   set:Edge("Sacred")                once; the world's pieces and how each of them moves: RareEdges
 --   set:Grow(u, along, color)         every frame: u = how far out (0 not there, 1 all of it, more = a surge), along = how far
 --                                     it has run sideways, in strips; the two bars run against each other
 --   Kit.Ride(w, { { 0, 0.1 }, { 3, -0.5 } })   how far something has come that runs 0.1 a second from 0 and -0.5 from 3
@@ -50,6 +49,7 @@ local Client = script.Parent.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Film = require(Client:WaitForChild("Cine"):WaitForChild("Film")) :: any
 local Art = require(script.Parent:WaitForChild("RareWorldArt")) :: any
+local RareEdges = require(script.Parent:WaitForChild("RareEdges")) :: any
 
 local Kit = {}
 Kit.FX = FXKit
@@ -731,56 +731,23 @@ function Kit.Bezier(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: number): 
 end
 
 -- the edges ---------------------------------------------------------------------------------------------------------------
-local WHITE = Color3.new(1, 1, 1)
-local BAR = 0.09 -- RevealUI's letterbox bars, of the screen's height
-local EDGE, EDGE_ON_BAR, EDGE_SHAPE = 0.078, 9 / 48, 1024 / 192 -- a strip's height, how much of it lies on the bar, its width by its height
-
 local function bars(): Instance?
 	local player = Players.LocalPlayer
 	local gui = player and player:FindFirstChildOfClass("PlayerGui")
 	return gui and gui:FindFirstChild("RevealBars")
 end
 
-function Set.Edge(self: any, picture: string, round: boolean?)
+function Set.Edge(self: any, world: string)
 	local gui = bars()
-	local view = (Workspace.CurrentCamera :: Camera).ViewportSize
-	self.Edges, self.Round = {}, round == true
-	self.Strip = EDGE * EDGE_SHAPE * view.Y / view.X -- one strip's share of the screen's width
-	for i, name in { "Top", "Bottom" } do
-		local bar = gui and gui:FindFirstChild(name)
-		if bar then
-			local im = Instance.new("ImageLabel")
-			im.Name = "WorldEdge"
-			im.BackgroundTransparency = 1
-			im.Image = Art.Picture[picture] or ""
-			im.ScaleType = Enum.ScaleType.Tile
-			im.AnchorPoint = Vector2.new(0.5, if i == 1 then 0 else 1)
-			im:SetAttribute("AnchorReason", "grows out of the letterbox bar's inner edge")
-			im.Rotation = if i == 1 then 180 else 0
-			im.ZIndex = 2
-			im.Visible = false
-			im.Parent = bar
-			self.Edges[i] = im
-		end
+	if gui then
+		self.Rim = RareEdges.New(gui, world, Art.Picture["Rim" .. world] or "", self.Env.Calm, FXKit.DeviceScale < 0.7)
+		self.Edges = self.Rim.Holders
 	end
 end
 
 function Set.Grow(self: any, u: number, along: number, color: Color3?)
-	if self.Env.Calm then
-		u, along = math.min(u, 0.9), 0
-	end
-	local tall, strip = EDGE / BAR * u, self.Strip * (if self.Round then math.max(u, 0.02) else 1)
-	local on = EDGE / BAR * EDGE_ON_BAR * math.min(u, 1) -- a surge grows into the picture only: the bar carries the skip sign
-	for i, im in self.Edges or {} do
-		im.Visible = u > 0.02
-		if im.Visible then
-			-- the strips are laid from the middle of the screen outwards and run on to both its edges
-			local left = 0.5 + strip * ((if i == 1 then -along else along) % 1 - math.ceil(0.5 / strip) - 1)
-			im.Size = UDim2.fromScale(1 + 2 * strip, tall)
-			im.TileSize = UDim2.fromScale(strip / (1 + 2 * strip), 1)
-			im.Position = UDim2.fromScale(left + 0.5 + strip, if i == 1 then 1 - on else on)
-			im.ImageColor3 = color or WHITE
-		end
+	if self.Rim then
+		self.Rim.Grow(u, along, color)
 	end
 end
 

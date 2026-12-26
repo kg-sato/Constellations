@@ -1117,7 +1117,7 @@ local function reachOf(it: any): number
 end
 
 local aim = FlightAim.New(items, clouds, collected, reachOf, function(c: any): boolean
-	return (State.Run :: any).MaxSpeed < SpawnPlan.WIND_SPEED and not cloudHit[c.Id] and costly(c)
+	return (State.Run :: any).MaxSpeed < SpawnPlan.WIND_SPEED and not cloudHit[c.Id] and costly(c) and not attr("QAHit")
 end)
 
 local function hitCloud(c: any, r: any, now: number)

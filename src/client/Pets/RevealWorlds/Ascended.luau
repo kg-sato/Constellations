@@ -115,8 +115,8 @@ function World.Prepare(env: any)
 		spread = Vector2.new(16, 16), spin = NumberRange.new(-50, 50), color = FXKit.cs(PEARL, PALE), light = 0.2 })
 	r.glint = set:Stream("Glint", V(110, 44, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(1.6, 3.2), size = FXKit.seq({ 0, 0.6, 0 }), alpha = FXKit.fade(0.05, 0.2, 0.4), speed = NumberRange.new(0.3, 1.2), accel = V(0, 0.6, 0), color = FXKit.cs(PEARL, BLUE), brightness = 1.8 })
 	r.lamp = set:Lamp(40, RGB(226, 240, 255), 0)
-	Kit.Preload(env, { "Zenith" }, { "EdgeAscended" })
-	set:Edge("EdgeAscended")
+	Kit.Preload(env, { "Zenith" }, { "RimAscended" })
+	set:Edge("Ascended")
 end
 
 -- the top of step i, and the way the stair goes on from there

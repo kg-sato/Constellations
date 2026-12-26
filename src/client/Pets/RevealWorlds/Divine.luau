@@ -139,8 +139,8 @@ function World.Prepare(env: any)
 	end
 	r.veins, r.veinsOn = set:Picture("Cracks", Vector2.new(60, 60), 3)
 	r.veinsOn[1].ImageColor3 = Color3.fromRGB(255, 146, 44)
-	Kit.Preload(env, { "Solar" }, { "Cracks", "SunSign", "EdgeDivine" })
-	set:Edge("EdgeDivine")
+	Kit.Preload(env, { "Solar" }, { "Cracks", "SunSign", "RimDivine" })
+	set:Edge("Divine")
 end
 
 function World.Film(env: any, short: boolean)

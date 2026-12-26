@@ -19,6 +19,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Client = script.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local CorridorMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath"))
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local MomentsFilm = {}
 
@@ -30,6 +31,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 205, 70)
 local AMBER = Color3.fromRGB(255, 170, 20) -- gold that still shows against white clouds
 local STORM, BLOOD = Color3.fromRGB(26, 16, 58), Color3.fromRGB(120, 6, 34)
+local HEAP, FLASHED = Color3.fromRGB(92, 78, 150), Color3.fromRGB(214, 224, 255) -- the storm's clouds, and lit by its lightning
 local V, ANG = Vector3.new, CFrame.Angles
 local BACK = CFrame.Angles(math.rad(90), 0, 0) -- a burst's Top turned back along the way: its rings lie across it
 
@@ -45,7 +47,7 @@ local thrown = math.random(3) -- the last tumble's way
 local comet, sparkS = nil, 0 -- the light that races ahead { part, Trail, Light }; the corridor stud it throws its next sparks at
 local stormAt, stormFor = -10, 1
 local low, beatAt, breath = 0, 0, false -- low = 0..1, how far the edges have closed in
-local gui, sides = nil, {}
+local gui, sides, heaps = nil, {}, {}
 local link = nil
 
 local function calm()
@@ -141,7 +143,38 @@ local function build()
 		f.Parent = gui
 		table.insert(sides, f)
 	end
+	-- 2026-12-26 (owner: "make sure that if anything covers the screen, its animatred and high quality"): a storm rolls in from all sides
+	-- as our block clouds, over that dark
+	for i = 1, 20 do
+		local a = (i - 0.5 + 0.3 * math.sin(i * 5)) / 20 * 2 * math.pi
+		local im = Instance.new("ImageLabel")
+		im.Name, im.BackgroundTransparency, im.Image = "StormCloud", 1, UITheme.asset("cover_mid") or ""
+		im.ImageRectOffset, im.ImageRectSize = Vector2.new(if i % 2 == 0 then 512 else 0, 0), Vector2.new(512, 512)
+		im.AnchorPoint, im.SizeConstraint, im.ZIndex = Vector2.new(0.5, 0.5), Enum.SizeConstraint.RelativeYY, 2 + i % 3
+		im.Visible = false
+		im.Parent = gui
+		heaps[i] = { im = im, x = math.cos(a), y = math.sin(a), size = 0.4 + 0.16 * (i * 0.618 % 1), late = 0.09 * (i * 0.37 % 1), roll = if i % 2 == 0 then 1 else -1 }
+	end
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- e = seconds into the storm, s = 1 .. 0 how much of it is left
+local function storm(e, s)
+	local shape = gui.AbsoluteSize.X / math.max(gui.AbsoluteSize.Y, 1)
+	for i, h in heaps do
+		local k = math.clamp((e - h.late) / 0.16, 0, 1)
+		k = k * (2 - k) * math.min(1, s * 2.2) -- in with a rush, out again over its last part
+		h.im.Visible = k > 0.01
+		if h.im.Visible then
+			local out = h.size * (0.62 - 0.5 * k) + 0.012 * math.sin(e * 9 + i * 2) -- its middle stays outside the picture
+			local m = math.min((0.5 + out / shape) / math.max(math.abs(h.x), 0.01), (0.5 + out) / math.max(math.abs(h.y), 0.01))
+			h.im.Position = UDim2.fromScale(0.5 + h.x * m, 0.5 + h.y * m)
+			h.im.Size = UDim2.fromScale(h.size, h.size)
+			h.im.Rotation = h.roll * (14 + 34 * e) + i * 40
+			local bolt = if e < 0.09 or e > 0.17 and e < 0.26 then 1 else math.exp(-(e - 0.26) * 5) * 0.4 -- the two strokes light them
+			h.im.ImageColor3 = HEAP:Lerp(FLASHED, math.clamp(bolt, 0, 1))
+		end
+	end
 end
 
 local function edge(a, color)
@@ -233,6 +266,7 @@ local function step(dt)
 		end
 	end
 	local s = 1 - (now - stormAt) / stormFor
+	storm(now - stormAt, if film or calm() then 0 else math.max(0, s))
 	if s > 0 then
 		busy = true
 		local w = 0.8 * math.min(1, (now - stormAt) / 0.06) * s * s * (3 - 2 * s)

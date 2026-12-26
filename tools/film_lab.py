@@ -283,7 +283,7 @@ def play_land(name, st):
     studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {been}) p:SetAttribute('SeenZone', {been}) "
                "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
                f"{at} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
-    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('QAHit', %s) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true", "true" if hit else "nil"), "Client")
+    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('QAHit', %s) if p:GetAttribute('QAHit') then p:SetAttribute('EquippedWingTier', 1) end p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true", "true" if hit else "nil"), "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")

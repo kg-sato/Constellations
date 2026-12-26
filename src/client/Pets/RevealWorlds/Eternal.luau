@@ -151,8 +151,8 @@ function World.Prepare(env: any)
 		accel = V(0, 7, 0), color = FXKit.cs(GOLD, HOT), brightness = 1.6, shape = Enum.ParticleEmitterShape.Box })
 	r.near = set:Stream("Near", V(26, 1, 12), { tex = T.spark or T.glow, life = NumberRange.new(1.2, 2.2), size = FXKit.seq({ 0.16, 0.14, 0 }), alpha = FXKit.fade(0, 0.05, 0.3), speed = NumberRange.new(2, 7), spread = Vector2.new(5, 5),
 		color = FXKit.cs(HOT, GOLD), brightness = 1.6, shape = Enum.ParticleEmitterShape.Box })
-	Kit.Preload(env, { "Hours" }, { "EdgeEternal" })
-	set:Edge("EdgeEternal")
+	Kit.Preload(env, { "Hours" }, { "RimEternal" })
+	set:Edge("Eternal")
 end
 
 function World.Film(env: any, short: boolean)

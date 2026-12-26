@@ -14989,5 +14989,59 @@
   "assetId": "105180134019091",
   "name": "HubAirshipDock",
   "time": "2026-12-25 23:27"
+ },
+ {
+  "file": "assets/reveal_worlds/RimSacred.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "117999083713441",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimDivine.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "78748766110285",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimCelestial.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "117827426900371",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimEternal.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "114992540682008",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimCosmic.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "100256608240337",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimSupreme.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "84624269887040",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimSecret.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "117718159869164",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimAscended.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "134790888065361",
+  "note": "uploaded via Studio upload_image 2026-12-26"
+ },
+ {
+  "file": "assets/reveal_worlds/RimPrimordial.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "100785817555472",
+  "note": "uploaded via Studio upload_image 2026-12-26"
  }
 ]

@@ -120,8 +120,8 @@ function World.Prepare(env: any)
 		color = FXKit.cs(PALE, EMBER), brightness = 2.2 })
 	r.key = set:Lamp(48, RGB(255, 214, 172), 0)
 	r.rim = set:Lamp(30, EMBER, 0)
-	Kit.Preload(env, { "Unlit", "FirstFire" }, { "EdgePrimordial" })
-	set:Edge("EdgePrimordial")
+	Kit.Preload(env, { "Unlit", "FirstFire" }, { "RimPrimordial" })
+	set:Edge("Primordial")
 end
 
 -- where the ember is on its way round: up from his hands, then from stone to stone

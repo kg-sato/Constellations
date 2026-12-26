@@ -118,8 +118,8 @@ function World.Prepare(env: any)
 		orient = Enum.ParticleOrientation.VelocityParallel, color = FXKit.cs(ICE, MAGENTA), brightness = 2, shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, inward = true })
 	r.twinkle = set:Stream("Twinkle", V(110, 60, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(2, 4), size = FXKit.seq({ 0, 0.8, 0 }), alpha = FXKit.fade(0.05, 0.2, 0.4), speed = NumberRange.new(0.2, 1), color = FXKit.cs(Color3.new(1, 1, 1), ICE, MAGENTA),
 		shape = Enum.ParticleEmitterShape.Box })
-	Kit.Preload(env, { "Deep" }, { "Galaxy", "EdgeCosmic" })
-	set:Edge("EdgeCosmic", true)
+	Kit.Preload(env, { "Deep" }, { "Galaxy", "RimCosmic" })
+	set:Edge("Cosmic")
 end
 
 function World.Film(env: any, short: boolean)

@@ -173,7 +173,7 @@ function OfferCard.Mount(parent, opts)
 end
 
 -- height in layout units, 0 while hidden
-function OfferCard.Layout(mt, maxW)
+function OfferCard.Layout(mt, maxW, top)
 	if not el or not shown then
 		return 0
 	end
@@ -185,7 +185,7 @@ function OfferCard.Layout(mt, maxW)
 	local h = math.max(P.H * BIG * (if touch then mt.Soft else 1), bh * (if touch then 3.2 else 2.8))
 	local w = math.min(h * (if touch then 2.3 else P.W / P.H), maxW or 0.9)
 	el.Group.Size = UDim2.fromScale(w, h)
-	el.Group.Position = UDim2.fromScale(0.5, 0.025)
+	el.Group.Position = UDim2.fromScale(0.5, top)
 	local pad = h * 0.06
 	local hh = math.max(h * 0.25, if touch then bh * 0.9 else 0)
 	UITheme.placeU(el.Head, w, h, w / 2, hh / 2, w, hh)

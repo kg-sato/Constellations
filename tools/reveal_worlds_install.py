@@ -6,6 +6,7 @@ assets/reveal_worlds) and write the ids into src/client/Pets/RevealWorlds/RareWo
   python tools/reveal_worlds_install.py [World ...]     (none = those of the seven rarest worlds that changed since their last
                                                          upload, and their pictures; the packs of tools/art/reveal_sets.py share
                                                          the folder and are only taken when they are named)
+  python tools/reveal_worlds_install.py pictures        only the skies and pictures that are new or changed (Rim<World> comes from tools/art/edge_pieces.py)
 
 Each piece is a MeshPart with its turning point in the attribute Pivot (studs from the middle of its box) and, for the sky
 panes, At and Dir. A piece of kind glow is Neon and keeps its vertex colours; kind tex takes its picture at run time."""
@@ -26,7 +27,7 @@ LOG = DIR / "installed.json"
 MINE = ("Stage", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial")
 SKIES = ("Dawn", "Trails", "Night", "Hours", "Deep", "Prism", "Void", "Zenith", "Unlit", "FirstFire")
 BORROWED = {"Solar": ROOT / "assets" / "sky_events" / "uploads.json"}  # painted and uploaded for the sky events
-PICTURES = ("RoseGlass", "Galaxy", "Aurora", "Cracks", "StormPaneL", "StormPaneR", "Solar_Dn", "SunSign", *("Edge" + w for w in MINE[1:]))
+PICTURES = ("RoseGlass", "Galaxy", "Aurora", "Cracks", "StormPaneL", "StormPaneR", "Solar_Dn", "SunSign", *("Rim" + w for w in MINE[1:]))
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -109,8 +110,9 @@ def main():
             todo.append((glb, h))
     if studio.playing():
         raise SystemExit("Studio is in Play: someone is testing. Try again later.")
-    studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
-               'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"')
+    if todo:
+        studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
+                   'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"')
     for glb, h in todo:
         world = glb.stem
         cur = log.get(world, {})
@@ -138,7 +140,7 @@ def main():
         print("stage", world, aid, "->", got[-300:], flush=True)
         log[world]["staged"] = "OK " + world in got
         LOG.write_text(json.dumps(log, indent=1))
-    if not names and ART.exists():
+    if names in ([], ["pictures"]) and ART.exists():
         pictures()
 
 

@@ -102,8 +102,8 @@ function World.Prepare(env: any)
 		dir = Enum.NormalId.Back, spread = Vector2.new(3, 3), orient = Enum.ParticleOrientation.VelocityParallel, color = FXKit.cs(SILVER), shape = Enum.ParticleEmitterShape.Box })
 	r.me = set:Copy(env.Avatar.Model)
 	r.pet, r.petOf = set:Copy(env.Pet), env.Pet
-	Kit.Preload(env, { "Trails", "Night" }, { "Aurora", "EdgeCelestial" })
-	set:Edge("EdgeCelestial", true)
+	Kit.Preload(env, { "Trails", "Night" }, { "Aurora", "RimCelestial" })
+	set:Edge("Celestial")
 end
 
 function World.Film(env: any, short: boolean)

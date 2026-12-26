@@ -379,6 +379,7 @@ function RevealUI.Mount(playerGui)
 	barsGui.IgnoreGuiInset = true
 	barsGui.ScreenInsets = Enum.ScreenInsets.None
 	barsGui.DisplayOrder = 49
+	barsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- the lids and the glass lie over the bars and all that grows out of them (RareEdges)
 	barsGui.Enabled = false -- on only while bars slide in or show (SetBars)
 	barsGui:ClearAllChildren()
 	barsGui.Parent = playerGui
@@ -398,6 +399,7 @@ function RevealUI.Mount(playerGui)
 	-- the skip sign, breathing 1 -> 1.07: inside the bottom bar, never on the picture; the catcher in the reveal gui takes the tap
 	el.SkipHint = UITheme.label(bars[2], { Name = "SkipHint", Text = "Tap anywhere to skip", Body = false })
 	el.SkipHint.Visible = false
+	el.SkipHint.ZIndex = 3 -- over a rare world's edge and its lid (RareEdges)
 	local pulse = Instance.new("UIScale")
 	pulse.Parent = el.SkipHint
 	TweenService:Create(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()

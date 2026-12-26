@@ -444,10 +444,9 @@ local function layoutEvents(mt)
 		more += 2 * (slot.Side or 0) * d
 	end
 	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div + more, PILL_H * s
-	-- the offer card has the top centre while it shows; on a phone the luck banner too (2026-12-23, owner: "Move the You found
-	-- really rare pet popup to the top next to the others"): under the pill it hung in the middle of the screen
-	local banner = if mt.Touch and M.LuckBanner then M.LuckBanner.Bottom() else 0
-	local top = if coach.Offer then coach.Top + coach.H + 0.012 elseif banner > 0 then banner else pillTop(mt, w)
+	-- 2026-12-26 (owner: "When there is a popup on the screen, make the pill place above the popup instead of below"): the pill keeps
+	-- its place, the offer card and the luck banner come in right under it (layoutCoach, layout)
+	local top = pillTop(mt, w)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
 	local rim = math.max(0.005, 3 / mt.H) -- the group it fades in clips: room for the pill's edge
 	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
@@ -456,13 +455,7 @@ local function layoutEvents(mt)
 	else
 		g.Size = target
 	end
-	local at = UDim2.fromScale(0.5, top - rim)
-	if banner ~= (events.Under or 0) and events.Inner.Visible and not (UITheme.Motion and UITheme.Motion.reduced) then -- out of the banner's way and back
-		TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = at }):Play()
-	else
-		g.Position = at
-	end
-	events.Under = banner
+	g.Position = UDim2.fromScale(0.5, top - rim)
 	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
 	local x = pad
 	for i, slot in list do
@@ -952,11 +945,12 @@ local function layoutCoach(mt)
 	if not g then
 		return
 	end
-	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.MaxW) else 0
+	local under = math.max(0.025, (events.Bottom or 0) + 0.012)
+	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.MaxW, under) else 0
 	coach.Offer = offerH > 0
-	if coach.Offer then -- the teleport offer takes the pill's place while it shows
+	if coach.Offer then -- the teleport offer takes the line's place while it shows, under the boost pill
 		g.Visible = false
-		coach.Top, coach.H = 0.025, offerH
+		coach.Top, coach.H = under, offerH
 		return
 	end
 	-- Day 16: not over training. UI LOCK: never while a window is open (UIModalOpen); it comes back when the window closes
@@ -1057,14 +1051,14 @@ function layout(mt) -- assigns the forward-declared local
 	local sideEdge = if mt.Touch and cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0
 	local rightEdge = if right.Rect then right.Rect[1] else 1
 	coach.MaxW = 2 * math.max(0.15, math.min(0.5 - sideEdge, rightEdge - 0.5) - 0.012) * mt.W / mt.H
-	layoutCoach(mt)
-	updateEvents(true) -- the boost capsule's discs, then its place under the coach line
+	updateEvents(true) -- the boost capsule's discs, then its place; the coach line and the offer card stand under it
 	layoutEvents(mt)
+	layoutCoach(mt)
 	layoutWelcome(mt)
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
-		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then 0 else capBottom), if mt.Touch then 0.62 else 0.92)
+		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.012 else capBottom), if mt.Touch then 0.62 else 0.92)
 	end
 	if M.Toasts then
 		local maxW = 0.92

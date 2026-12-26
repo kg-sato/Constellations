@@ -159,8 +159,8 @@ function World.Prepare(env: any)
 	set:Burst("Land", FXKit.recipe.impact(8, 0.8))
 	r.pourDust = set:Stream("Pour", V(130, 240, 60), { tex = T.star4, life = NumberRange.new(0.9, 1.6), size = FXKit.seq({ 0, 7, 0 }), alpha = FXKit.fade(0, 0.1, 0.5), speed = NumberRange.new(4, 14), color = FXKit.cs(PALE, TEAL), brightness = 2, shape = Enum.ParticleEmitterShape.Box })
 	r.motes = set:Stream("Motes", V(100, 34, 80), { tex = T.twinkle, book = "loop", life = NumberRange.new(2, 4), size = FXKit.seq({ 0, 0.7, 0 }), alpha = FXKit.fade(0.05, 0.2, 0.4), speed = NumberRange.new(0.2, 1), accel = V(0, 0.8, 0), color = FXKit.cs(PALE, TEAL), shape = Enum.ParticleEmitterShape.Box })
-	Kit.Preload(env, { "Void" }, { "Cracks", "StormPaneL", "StormPaneR", "EdgeSecret" })
-	set:Edge("EdgeSecret")
+	Kit.Preload(env, { "Void" }, { "Cracks", "StormPaneL", "StormPaneR", "RimSecret" })
+	set:Edge("Secret")
 	r.lens = set:Lens("Cracks", LENS, 0.9)
 end
 

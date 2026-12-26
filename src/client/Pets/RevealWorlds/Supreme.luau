@@ -125,8 +125,8 @@ function World.Prepare(env: any)
 	set:Burst("Land", FXKit.recipe.impact(8, 0.7))
 	r.glitter = set:Stream("Glitter", V(110, 40, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(1.6, 3.2), size = FXKit.seq({ 0, 0.9, 0 }), alpha = FXKit.fade(0, 0.2, 0.4), speed = NumberRange.new(0.3, 1.6), accel = V(0, -0.8, 0), shape = Enum.ParticleEmitterShape.Box,
 		color = ColorSequence.new({ ColorSequenceKeypoint.new(0, HUE[1]), ColorSequenceKeypoint.new(0.25, HUE[3]), ColorSequenceKeypoint.new(0.5, HUE[5]), ColorSequenceKeypoint.new(0.75, HUE[6]), ColorSequenceKeypoint.new(1, HUE[8]) }), brightness = 1.6 })
-	Kit.Preload(env, { "Prism" }, { "EdgeSupreme" })
-	set:Edge("EdgeSupreme")
+	Kit.Preload(env, { "Prism" }, { "RimSupreme" })
+	set:Edge("Supreme")
 	r.C = C
 end
 

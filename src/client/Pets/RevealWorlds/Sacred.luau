@@ -118,8 +118,8 @@ function World.Prepare(env: any)
 	r.motes = set:Stream("Motes", V(60, 26, 50), { tex = T.glow, life = NumberRange.new(2.5, 4.5), size = FXKit.seq({ 0, 0.32, 0 }), alpha = FXKit.fade(0.2, 0.2, 0.4), speed = NumberRange.new(0.3, 1.2),
 		color = FXKit.cs(Color3.fromRGB(255, 232, 176)), accel = V(0, 0.5, 0), shape = Enum.ParticleEmitterShape.Box })
 	r.tint = Kit.Tint(env)
-	Kit.Preload(env, { "Dawn" }, { "RoseGlass", "EdgeSacred" })
-	set:Edge("EdgeSacred")
+	Kit.Preload(env, { "Dawn" }, { "RoseGlass", "RimSacred" })
+	set:Edge("Sacred")
 end
 
 local WARM = Color3.fromRGB(255, 226, 160)
@@ -434,7 +434,7 @@ function World.Step(env: any, film: any, dt: number)
 		toll = math.max(toll, if w < t then 0 else math.exp((t - w) * 2.6))
 	end
 	local shut = Kit.into(w, SLAM - 0.4, SLAM, 2.4) * (1 - Kit.out(w, SNAP - 0.1, SNAP + 0.35))
-	local tint = Color3.new(1, 1, 1):Lerp(SHADE:Lerp(WARM, 0.9 * toll), Kit.smooth(w, SLAM - 0.3, SLAM + 0.1) * (1 - Kit.smooth(w, SNAP - 0.15, SNAP + 0.1)))
+	local tint = Color3.new(1, 1, 1):Lerp(SHADE:Lerp(WARM, 0.9 * toll), Kit.smooth(w, SLAM - 0.3, SLAM + 0.1) * (1 - Kit.smooth(w, AT.open + 0.2, SNAP - 0.35)))
 	set:Grow(Kit.back(w, AT.rise + 0.35, AT.rise + 1.3) * (0.92 + 0.05 * math.sin(w * 2.1) + 0.03 * math.sin(w * 3.7)) + 1.1 * shut, 0.05 * math.sin(w * 0.8), tint)
 	set.Reach = if w >= SNAP then 480 else 760 -- until then the bell hangs in front of the feathers
 	set:Flush(film)
