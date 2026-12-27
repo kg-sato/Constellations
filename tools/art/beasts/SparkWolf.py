@@ -1,4 +1,4 @@
-"""SparkWolf (Epic): a lean storm wolf on the hunt. Head below its shoulders, one paw far ahead, a mane like a thundercloud, a scar over its muzzle, a tail bent like a bolt.
+"""SparkWolf (Epic): a lean storm wolf on the hunt. Head below its shoulders, one paw far ahead, a mane like a thundercloud, a scar over its muzzle, a tail that branches like lightning.
 MOVE: 0 to 0.5 s it sinks lower, 0.5 to 0.8 s it throws its head up, 0.8 to 1.8 s it howls with an open jaw while mane and tail ruffle, 1.8 to 2.2 s it goes back to the hunt.
 EFFECT: at 0.8 s a yellow bolt runs down its back from Mane over Back to TailTip and from there into the ground, small bolts under its four paws (PawL, PawR), blue blocky mist from its mouth."""
 import math
@@ -127,29 +127,33 @@ def build():
     b.put("Mane", hair, *fore, studs=False)
     b.put("ManeGlow", glow, studs=False)
 
-    # ---- tail: a bolt of three straight pieces; the locks run along each one and shoot out over its corner
+    # ---- tail: it branches like lightning; one thick trunk of locks, four strands of different length leave it in turns
     b.part("Tail", "Body", "part", "wag", (0, 2.1, 3.05))
-    bend = [np.array(p, float) for p in ((0, 1.90, 2.95), (0, 3.85, 3.62), (0, 3.00, 4.42), (0, 5.05, 5.85))]
-    tones = [[(0, NIGHT), (.5, NAVY), (1, (38, 72, 176))], [(0, NAVY), (.5, (38, 72, 176)), (1, BLUE)], [(0, (38, 72, 176)), (.35, BLUE), (.70, SKY), (1, FROST)]]
-    for i, (p, q) in enumerate(zip(bend, bend[1:])):
-        way, long = (q - p) / np.linalg.norm(q - p), np.linalg.norm(q - p)
-        across = np.cross((1, 0, 0), way)                   # up in the plane of the bolt
-        over = (.85, .85, .70)[i]                           # how far the points stand out past the corner
-        got = [H.volume([p - way * .20, p + way * long * .5, q - way * (.04 if i < 2 else .35)], [(.16, .22), (.19, .26), (.13, .17) if i < 2 else (.05, .07)], tones[i][0][1], 6)]
-        for k, t in enumerate(np.radians((90, 18, 162, 234, 306))):
-            o = np.array((math.cos(t), 0, 0)) + across * math.sin(t)
-            tip = q + way * over * (1, .35, .62, .12, .48)[k]
-            start = p + way * long * (-.12, .04, -.06, .10, 0)[k]
-            path = [start + o * .14, p + way * long * .35 + o * .23, p + way * long * .78 + o * .24, tip + o * .12]
-            got.append(H.sweep(F.curve(path, 8), np.tile(o, (9, 1)), .25, .23, "lock", tones[i], (1.10, .88, 1.0, .82, .94)[k], ridge=(.0, .3, -.3, .25, -.25)[k]))
-        for at, side in ((.30, 1), (.55, -1)):               # two short ones stand off its edges
-            root = p + way * long * at + across * side * .18
-            d = way + across * side * .36
-            got.append(H.sweep([root - d * .1, root + d * .5, root + d * 1.0], np.tile(across * side, (3, 1)), .19, .15, "tuft", tones[i], 1.1))
-        b.put("Tail", *got, studs=False)
-    end = bend[-1] + (0, .45, .32)
+    trunk = F.curve([(0, 1.85, 2.95), (0, 3.00, 3.22), (0, 3.80, 3.95), (0, 4.20, 5.00), (0, 4.55, 6.10)], 12)
+    way = np.gradient(trunk, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    up = np.cross((1, 0, 0), way)
+    fat = np.interp(np.linspace(0, 1, 13), (0, .25, .60, 1), (.17, .27, .20, .06))
+    long_ = [(0, NIGHT), (.35, NAVY), (.60, (38, 72, 176)), (.80, BLUE), (.92, SKY), (1, FROST)]
+    short = [(0, NAVY), (.22, (38, 72, 176)), (.42, BLUE), (.66, SKY), (1, FROST)]
+    got = [H.volume(trunk[:11:2], [f * .9 for f in fat[:11:2]], NAVY, 6)]
+    for k, a in enumerate(np.radians((90, 18, 162, 234, 306))):
+        out, n = np.array((math.cos(a), 0, 0)) + up * math.sin(a), (13, 11, 12, 10, 11)[k]
+        got.append(H.sweep((trunk + out * fat[:, None])[:n], out[:n], .25, .20, "lock", long_, (1.10, .88, 1.0, .84, .94)[k], ridge=(.0, .3, -.3, .25, -.25)[k]))
+    for i, tip, wide in ((3, (.55, 5.00, 3.30), .23), (5, (-.60, 5.35, 4.55), .21), (7, (.35, 3.10, 5.35), .17), (9, (-.25, 5.05, 5.60), .13)):
+        p, q = trunk[i], np.array(tip)
+        d, l = (q - p) / np.linalg.norm(q - p), np.linalg.norm(q - p)
+        s = np.cross(d, (0, 0, 1.0))
+        s /= np.linalg.norm(s)
+        over = np.cross(s, d)
+        for k, (x, z, far) in enumerate(((0, .10, 1.0), (.11, -.05, .78), (-.11, -.05, .62))):         # three locks a strand
+            o = s * x * 6 + over * (z * 6 if k else 1)
+            path = [p - d * .10, p + d * l * .45 + s * x + over * (z + .05), p + d * l * far + s * x * 1.6 + over * z * .6]
+            got.append(H.sweep(F.curve(path, 8), np.tile(o / np.linalg.norm(o), (9, 1)), wide * (1, .8, .7)[k], wide * .75, "lock", short, (1.08, .92, .98)[k]))
+    b.put("Tail", *got, studs=False)
+    end = trunk[-1]
 
-    # ---- three rune stones that circle over its back
+    # ---- three stones with star signs that circle over its back
     b.part("Runes", "Body", "part", "orbit", (0, .45, 4.80))
     wear(b, "Runes", G.runes((0, .45, 4.80), 1.15, 3, .46, ARMOUR, LIGHT, seed=2), light=LIGHT)
     b.spot("Runes", (0, .45, 4.80), "Runes")

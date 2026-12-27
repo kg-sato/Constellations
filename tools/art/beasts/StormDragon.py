@@ -7,8 +7,8 @@ import math
 import numpy as np
 
 import beast_facets as F
-from beast_facets import blob, both, curve, flip, horn, hull, loft, mix, ramp, stroke, window
-from beasts._bolt import G, bolt, wear
+from beast_facets import blob, both, curve, flip, gem, horn, hull, loft, mix, ramp, stroke, window
+from beasts._bolt import G, fork_lay, fork_on, wear
 from beasts._head import Face, row
 
 HIDE, TOP, DEEP = (30, 158, 186), (88, 222, 238), (14, 50, 98)
@@ -67,8 +67,8 @@ def wing(b, tag, s):
         o = grid[0].mean(0) * (s, 1, 1)
         far = np.linalg.norm(grid[-1] - grid[0].mean(0), axis=1).max()
         b.put("Wing" + tag, F.bare([m(shape)]).paint(lambda p, q: ramp(SKY, np.linalg.norm(p - o, axis=1) / far * 1.02)), studs=False)
-        if i < 4:                                           # a vein of lightning in each sail, a little thicker than the skin
-            b.solid("Wing" + tag + "Glow", [m(bolt(grid[1, 2] * .6 + grid[0, 2] * .4, grid[3, 2] * .6 + grid[4, 2] * .4, n, .13, .17, 2, .62, .5))], LIGHT)
+        if i < 3:                                           # forked lightning in the three outer sails, each a root of its own size
+            b.solid("Wing" + tag + "Glow", [m(q) for q in fork_on(grid, n, (.15, .18, .14)[i], (3, 4, 3)[i], (48, 42, 46)[i], .8, (2, 5, 8)[i], ((.26, .86), (.16, .93), (.34, .84))[i])], LIGHT)
     arm = F.skin([m(loft(curve([root, (1.25, .05, 3.95), elbow], 4), [.44, .44, .36, .30, .33], 7, (0, 1, 0))), m(loft([elbow, (2.45, -.15, 5.5), wrist], [.33, .27, .30], 7, (0, 1, 0)))], 120, .05, 1)
     b.put("Wing" + tag, arm.paint(hide))
     for t in tips:
@@ -94,7 +94,7 @@ def build():
     body.mark([window((0, .4, 4.0), look, [(-4, .9), (4, .9), (4, -.92), (-4, -.92)])], DEEP, **F.ROUND)
     for i, y in enumerate((-.45, .30, 1.05)):
         body.mark([window((0, y, 3.10), look, [(-.30, .06), (.30, .06), (.10, -.42 - .18 * (i % 2))])], DEEP, **F.ROUND)
-    b.put("BodyGlow", body.inlay(stroke((0, .10, 2.65), look, [(-.80, .30), (-.16, -.10), (-.06, .20), (.80, -.26)], (.04, .20, .20, .02)), LIGHT, .035))
+    b.solid("BodyGlow", both(*fork_lay(body, (1.1, -.66, 2.86), (1.0, .96, 2.50), (1, 0, 0), .12, 4, 42, .7, 1)), LIGHT)
     b.put("Body", body)
     b.solid("Body", F.scutes([(0, -2.35, 2.75), (0, -2.15, 2.15), (0, -1.70, 1.70), (0, -1.0, 1.50), (0, -.3, 1.52), (0, .4, 1.75), (0, 1.0, 1.98)], [.72, .84, .90, .84, .72, .60, .5], [.24, .22, .14, .10, .10, .10, .10], lambda i: (0, -1, -.35) if i < 1 else (0, -.7, -.75) if i < 2 else (0, -.12, -1), .14), silver)
     spines = G.crest(body, [(.30, -1.25, 3.5), (.34, .2, 3.4), (.30, 2.1, 3.3)], 8, 1.15, BLADE, "plate", side=-22)      # two rows of blades that lean outwards
@@ -152,7 +152,7 @@ def build():
         shape, grid, n = F.web(spines[i], spines[i + 1], .22, .10, 3, .035)
         o = f.at((0, .24, .02))
         b.put("Frill", F.bare(f.h(shape)).paint(lambda c, q: ramp([(.3, SKY[0][1]), (.62, SKY[1][1]), (.88, SKY[2][1]), (1, SKY[3][1])], np.linalg.norm(c - o, axis=1) / 2.55)), studs=False)
-        b.solid("FrillGlow", f.h(bolt(grid[0, 2] * .4 + grid[1, 2] * .6, grid[3, 2] * .8 + grid[2, 2] * .2, n, .060, .07, 1, .7)), LIGHT)
+        b.solid("FrillGlow", f.h(*fork_on(grid, n, .055, 3, 36, .9, i + 1, (.22, .90))) if i in (0, 1, 5, 6) else [], LIGHT)
     b.solid("Frill", f.h(*[horn([*p, 2 * np.array(p[2]) - p[1] - (0, .12, 0)], .085, 4, 4, up=(0, 1, 0), full=.6) for p in spines]), silver)
 
     # ---- tail: over its back like a scorpion's, a morning star at the end
@@ -177,12 +177,12 @@ def build():
     for d in ((0, -1, .35), (0, -.2, 1), (0, .55, .9), (.9, -.3, .5), (-.9, -.3, .5), (.75, -.5, -.6), (-.75, -.5, -.6), (0, -.6, -.9)):
         d = np.array(d, float) / np.linalg.norm(d)
         wear(b, "Tail2", G.fin(e + d * .22, d, np.cross(d, (.3, .5, .8)), 1.0 if abs(d[0]) < .1 else .80, .24, BLADE, "leaf", .7))
-    b.part("Sparks", "Tail2", "part", "orbit", tuple(e))                            # bolts and blades that circle round the star
+    b.part("Sparks", "Tail2", "part", "orbit", tuple(e))                            # star signs and blades that circle round the star
     b.part("SparksGlow", "Sparks", "glow", glow=LIGHT)
     for i, a in enumerate(np.arange(6) * math.pi / 3):
         d, t = np.array((math.sin(a), math.cos(a), 0)), np.array((math.cos(a), -math.sin(a), 0))
         if i % 2:
-            b.solid("SparksGlow", [bolt(e + d * 1.35 - t * .55 - (0, 0, .15), e + d * 1.35 + t * .55 + (0, 0, .15), d, .17, .15, 1, .6)], LIGHT)
+            b.solid("SparksGlow", [gem(e + d * 1.35, d, 4, .42, .11, .10)], LIGHT)
         else:
             wear(b, "Sparks", G.fin(e + d * 1.35 - t * .5, t, (0, 0, 1), 1.05, .20, BLADE, "crescent", .5))
 

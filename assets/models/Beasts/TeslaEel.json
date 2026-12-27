@@ -4,7 +4,7 @@
  "height": 8.0,
  "length": 5.286,
  "width": 5.576,
- "tris": 9317,
+ "tris": 9611,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -239,16 +239,16 @@
     -1.0435
    ],
    "bbox_center_roblox": [
-    1.7795,
-    1.2065,
-    -0.6012
+    1.786,
+    1.246,
+    -0.5939
    ],
    "bbox_size_roblox": [
-    1.3496,
-    1.651,
-    1.3173
+    1.3626,
+    1.73,
+    1.3319
    ],
-   "tris": 54,
+   "tris": 96,
    "motion": "glow",
    "glow_color": [
     90,
@@ -621,16 +621,16 @@
     0.4351
    ],
    "bbox_center_roblox": [
-    -1.0951,
-    4.2275,
-    0.629
+    -1.1509,
+    4.3008,
+    0.6465
    ],
    "bbox_size_roblox": [
-    0.875,
-    1.2198,
-    0.355
+    1.013,
+    1.5884,
+    0.4309
    ],
-   "tris": 66,
+   "tris": 192,
    "motion": "glow",
    "glow_color": [
     90,
@@ -670,16 +670,16 @@
     0.4351
    ],
    "bbox_center_roblox": [
-    0.9438,
-    4.2275,
-    0.629
+    0.9996,
+    4.3008,
+    0.6465
    ],
    "bbox_size_roblox": [
-    0.875,
-    1.2198,
-    0.355
+    1.013,
+    1.5884,
+    0.4309
    ],
-   "tris": 66,
+   "tris": 192,
    "motion": "glow",
    "glow_color": [
     90,

@@ -7,14 +7,16 @@ Mouth. The mane floats and the bell (Bell) swings by itself; the slam makes it r
 import numpy as np
 
 import beast_facets as F
-from beast_facets import blob, both, flip, horn, hull, mix, loft, stroke, window
+from beast_facets import blob, both, flip, gem, horn, hull, mix, loft, window
 from beasts import _face
 from beasts._blocks import block, tone
-from beasts._bolt import bolt
+from beasts._bolt import fork
+from beasts._hair import Comb
 from beasts._trim import band, bell, thorn
 
 BLUE, TOP, DEEP = (104, 152, 232), (150, 196, 255), (44, 70, 146)
 MASK, WHITE, SKY = (58, 42, 58), (255, 255, 255), (150, 192, 244)
+DROP = [(0, .50), (.17, .02), (.14, -.18), (0, -.30), (-.14, -.18), (-.17, .02)]
 LIGHT, BONE, MOUTH, GOLD = (110, 226, 255), (255, 248, 232), (168, 44, 78), (255, 190, 54)
 
 
@@ -22,14 +24,25 @@ def coat(c, n):
     return mix(mix(BLUE, TOP, np.clip(n[:, 2] * 1.1 - .1, 0, 1)), DEEP, np.clip(-n[:, 2] + .05, 0, 1) * .75)
 
 
+def drop(skin, at, q):
+    """a drop of rain that lies on the skin next to `at` (20 triangles)"""
+    p, n = Comb(skin).near(at)
+    y = np.cross((0, 0, 1.0), n)
+    y /= np.linalg.norm(y)
+    z = np.cross(n, y)
+    return hull([p + (y * a + z * c) * q * k + n * h for a, c in DROP for k, h in ((1, -.06), (.8, .035))])
+
+
 def leg(b, tag, hip, knee, hock, foot, r):
-    up, low, claws = F.limb(hip, knee, hock, foot, r, (110, 180), w=1.24, l=1.30, h=.56, toes=3, claw=1.05)
+    drops = []
+    up, low, claws = F.limb(hip, knee, hock, foot, r, (90, 130), w=1.24, l=1.30, h=.56, toes=3, claw=1.05)
     up.paint(coat)
-    if tag[0] == "H":                                       # slashes of rain
-        for i in range(2):
-            up.mark(stroke(np.array(hip) * .6 + np.array(knee) * .4 + (0, .04 + .34 * i, .10 - .12 * i), (-1 if hip[0] > 0 else 1, 0, 0), [(.20, .44), (.0, .04), (-.16, -.40)], (.03, .17, .02)), WHITE, False)
+    if tag[0] == "H":                                       # drops of rain
+        for y, z, q in ((-.10, .16, .92), (.30, -.10, .66), (-.02, -.44, .48)):
+            drops.append((up, np.array(hip) * .6 + np.array(knee) * .4 + (np.sign(hip[0]), y, z), q))
     low.paint(coat).mark(F.below(.62), MASK, **F.ROUND)
     b.leg(tag, hip, knee, up, low)
+    b.solid("Leg" + tag, [drop(*d) for d in drops], WHITE)
     b.solid("Shin" + tag, claws, BONE)
     if tag[0] == "F":                                       # cuffs of an old chain
         k, w = np.array(knee), np.array(hock)
@@ -45,9 +58,9 @@ def build():
     body = F.skin([
         loft([(0, -2.0, 3.0), (0, -1.5, 2.90), (0, -.7, 2.82), (0, .3, 2.85), (0, 1.1, 2.86), (0, 1.7, 2.80), (0, 2.1, 2.76)],
              [(.90, .80, .90), (1.24, .96, 1.20), (1.28, .92, 1.20), (.98, .74, .84), (.84, .66, .62), (.96, .74, .74), (.64, .56, .54)], 8, square=.84),
-        *both(blob((.62, 1.5, 2.88), (.46, .74, .62)))], 250, .06, 2, True).paint(coat)
-    for y, z, q in ((.34, 3.00, .9), (.80, 2.98, .85), (1.24, 2.96, .7)):                 # rain on its flank
-        body.mark(stroke((0, y, z), (-1, 0, 0), [(.16, .46 * q), (.0, .06), (-.14, -.42 * q)], (.03, .17, .02)), WHITE)
+        *both(blob((.62, 1.5, 2.88), (.46, .74, .62)))], 220, .06, 2, True).paint(coat)
+    for y, z, q in ((.42, 2.86, .80), (.84, 3.10, .56), (1.22, 2.90, .66)):                 # rain on its flank
+        b.solid("Body", both(drop(body, (1.4, y, z), q)), WHITE)
     b.put("Body", body)
 
     front, hind = ((.64, .78), .52, .43), ((.58, .84), .48, .33)
@@ -65,7 +78,7 @@ def build():
     brow = hull([(.10, -.64, .46), (.18, -.90, .42), (.70, -.62, .56), (.88, -.18, .74), (.78, -.46, .38), (.16, -.82, .28), (.44, -.14, .68)])
     lip = hull([(.44, -.52, .02), (.56, -.70, -.02), (.50, -1.06, -.02), (.40, -1.12, -.20), (.50, -.98, -.44), (.60, -.66, -.42), (.52, -.44, -.24), (.38, -.8, -.2)])
     cheek = hull([(.52, -.74, .04), (.88, -.30, .12), (.92, .02, -.18), (.74, -.42, -.40), (.44, -.4, -.12)])
-    head = f.skull([skull, muzzle, ridge, *both(brow, cheek, lip)], 330, coat, MOUTH)
+    head = f.skull([skull, muzzle, ridge, *both(brow, cheek, lip)], 280, coat, MOUTH)
     way = F.turn((8, 0, 0)) @ np.array((0, 1.0, 0))
     head.mark([[(f.at((0, -.70, 0)), way), (f.at((0, 0, .52)), np.array((0, 0, 1.0)))]], MASK, **F.ROUND)
     head.mark([window(f.at((0, -.78, -.2)), F.turn((8, 0, 0)) @ np.array((0, 0, 1.0)), [(-.38, .44), (.38, .44), (.40, -.40), (-.40, -.40)], (0, 1, 0), .32)], MOUTH, False, least=.75)
@@ -94,15 +107,15 @@ def build():
         turn_ = (0, 0, 0) if at[0] == 0 else (6 * (i % 3 - 1), -9 * (i % 2), 14 * (i % 3 - 1))
         q = block(at, size, turn_, .52)
         b.put("Mane", F.bare([q] if at[0] < .5 else both(q)).paint(cloud), studs=False)
-    bolts = [bolt((1.52, -.92, 3.30), (1.66, -.66, 1.72), (1, 0, 0), .19, .17, 1, .5), bolt((1.36, -2.16, 3.06), (1.32, -2.36, 1.72), (.5, -1, 0), .15, .13, 1, .5), bolt((1.12, .10, 3.62), (1.06, .52, 2.42), (1, 0, 0), .13, .12, 1, .5)]
-    b.solid("ManeGlow", both(*bolts), LIGHT)
+    forks = [*fork((1.56, -.92, 3.30), (1.72, -.66, 1.66), (1, 0, 0), .15, 4, 46, seed=1), *fork((1.36, -2.16, 3.06), (1.32, -2.36, 1.72), (.5, -1, 0), .11, 3, 40, seed=4), *fork((1.14, .10, 3.62), (1.10, .60, 2.30), (1, 0, 0), .11, 3, 44, seed=6)]
+    b.solid("ManeGlow", both(*forks), LIGHT)
 
     # a thunder bell under its chin
     b.part("Bell", "Mane", "part", "wave", (0, -2.58, 2.44))
     b.part("BellGlow", "Bell", "glow", glow=LIGHT)
     cup, clapper = bell((0, -2.60, 2.40), .48, (-6, 0, 0))
     b.solid("Bell", cup, lambda c, n: mix((206, 112, 20), GOLD, .62 + .5 * n[:, 2] - .25 * n[:, 1]))
-    b.solid("BellGlow", [*clapper, bolt((.08, -2.96, 2.24), (-.06, -3.06, 1.86), (0, 1, 0), .06, .05, 1, .5)], LIGHT)
+    b.solid("BellGlow", [*clapper, gem((0, -3.00, 2.06), (0, -1, .22), 4, .19, .055, .06)], LIGHT)
 
     # ---- tail: a cloud that towers up
     b.part("Tail", "Body", "part", "wag", (0, 1.95, 2.95))
@@ -110,7 +123,7 @@ def build():
     for at, size, turn_ in (((0, 2.12, 3.10), (.46, .44, .40), (12, 0, 0)), ((.06, 2.62, 3.50), (.58, .52, .48), (8, 0, 14)), ((-.08, 3.06, 4.06), (.64, .56, .54), (4, 0, -12)), ((.10, 3.16, 4.74), (.56, .52, .50), (0, 0, 16)),
                              ((-.02, 2.96, 5.34), (.42, .40, .40), (-8, 0, -14)), ((.56, 3.10, 4.44), (.30, .30, .28), (0, 8, 20)), ((-.52, 3.02, 4.70), (.30, .30, .28), (0, 0, 24))):
         b.put("Tail", F.bare([block(at, size, turn_, .52)]).paint(tone(WHITE, SKY, 3.0, 5.6)), studs=False)
-    b.solid("TailGlow", [bolt((.44, 3.20, 3.86), (.62, 3.34, 2.60), (.6, 1, 0), .15, .13, 1, .5), bolt((-.52, 3.30, 4.36), (-.74, 3.40, 3.16), (-.6, 1, 0), .13, .12, 1, .5)], LIGHT)
+    b.solid("TailGlow", [*fork((.44, 3.24, 3.86), (.62, 3.44, 2.60), (.6, 1, 0), .12, 3, 44, seed=3), *fork((-.52, 3.34, 4.36), (-.80, 3.50, 3.30), (-.6, 1, 0), .10, 3, 42, seed=8)], LIGHT)
 
     b.spot("Mouth", f.at((0, -1.2, -.35)), "Jaw")
     b.spot("ManeL", (1.4, -1.2, 3.9), "Mane")

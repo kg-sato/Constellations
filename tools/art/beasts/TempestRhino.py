@@ -6,8 +6,8 @@ import math
 import numpy as np
 
 import beast_facets as F
-from beast_facets import blob, both, curve, flip, horn, hull, loft, mix, ramp, stroke
-from beasts._bolt import G, bolt, wear
+from beast_facets import blob, both, curve, flip, horn, hull, loft, mix, ramp
+from beasts._bolt import G, fork, fork_lay, wear
 from beasts._head import Face, row
 
 STORM, PALE, DEEP = (66, 84, 146), (150, 174, 226), (28, 34, 76)
@@ -68,7 +68,7 @@ def build():
         boxes += [q] if not x else [q, flip(q)]
     b.put("Cloud", F.skin(boxes, 560, .075, 1, True).paint(lambda c, n: mix(mix((196, 212, 246), CLOUD, np.clip(n[:, 2] * 1.4, 0, 1)), GREY, np.clip(.15 - n[:, 2] * 1.2, 0, 1))), studs=False)
     for s in (1, -1):
-        b.solid("CloudGlow", [bolt((1.66 * s, .12, 4.05), (1.72 * s, .02, 1.95), (1, 0, 0), .27, .24, 2, .5)], LIGHT)
+        b.solid("CloudGlow", fork((1.64 * s, .10, 3.90), (1.70 * s, .26, 2.05), (1, 0, 0), .13, 4, 30, seed=5), LIGHT)
 
     front, hind = ((.78, .92), .60, .54), ((.76, .98), .58, .52)
     leg(b, "FL", (1.08, -1.55, 2.75), (1.26, -1.60, 1.55), (1.26, -2.12, .84), (1.28, -2.32), front)
@@ -85,7 +85,7 @@ def build():
     cheek = hull([(.42, -.60, -.06), (.62, -.22, .06), (.66, .16, -.12), (.56, -.26, -.44), (.36, -.4, -.2)])
     head = f.skull([skull, muzzle, boss, *both(brow, cheek)], 360, hide, (70, 40, 92))
     f.eyes(head, (.42, -.60, .15), (-.62, .76, -.16), [(-.40, -.16), (-.26, .16), (.36, .28), (.46, .04), (.05, -.26)], [(-.25, -.08), (-.15, .06), (.26, .17), (.27, .03), (.02, -.12)], (14, 16, 40), DEEP)
-    b.put("HeadGlow", *[head.inlay(c, LIGHT, .03) for c in (stroke(f.at((.6, -.2, -.05)), (-1, .15, 0), [(-.55, .10), (-.12, -.12), (-.02, .08), (.46, -.16)], (.03, .11, .11, .02), deep=.7),)])
+    b.solid("HeadGlow", both(*fork_lay(head, f.at((.62, -.46, .06)), f.at((.70, .22, -.14)), (1, 0, 0), .075, 3, 46, .8, 2)), LIGHT)
     b.put("Head", head)
     # plates of the forehead, nostrils
     b.solid("Head", f.h(hull([(.20, -.44, .46), (.12, -.84, .30), (.30, -.16, .56), (.20, .36, .58), (.10, -.40, .62), (.12, .20, .68)], True)), lambda c, n: mix(STORM, PALE, .5 + .5 * n[:, 2]))
@@ -117,7 +117,7 @@ def build():
     b.part("TailGlow", "Tail", "glow", glow=LIGHT)
     line = curve([(0, 2.2, 3.3), (0, 2.75, 3.35), (0, 3.15, 2.95), (0, 3.35, 2.45)], 5)
     b.put("Tail", F.skin([loft(line, np.linspace(.26, .15, 6), 6, (1, 0, 0))], 70, .05).paint(hide))
-    b.solid("TailGlow", [bolt(line[-1] + (0, -.02, .12), line[-1] + (0, .32, -1.15), (1, 0, 0), .24, .22, 1, .6)], LIGHT)
+    b.solid("TailGlow", fork(line[-1] + (0, -.02, .12), line[-1] + (0, .30, -1.20), (1, 0, 0), .17, 4, 44, seed=1), LIGHT)
 
     # ---- a ring of steel through its nose
     wear(b, "Head", G.place(G.earring(.46, STEEL, gem=LIGHT, light=LIGHT), f.at((0, -1.46, .02)), (0, -1, -.25), (0, -.25, 1)), light=LIGHT)

@@ -8,7 +8,7 @@ import numpy as np
 import beast_facets as F
 from beast_facets import both, curve, flip, gem, horn, hull, loft, mix, ramp, window
 from beasts import _mech
-from beasts._bolt import G, bolt, wear
+from beasts._bolt import G, fork, fork_on, wear
 from beasts._head import Face, row
 
 YELLOW, AMBER, PALE = (255, 220, 44), (240, 150, 26), (255, 246, 186)
@@ -89,7 +89,7 @@ def build():
     e, t = line[0], -way[0]
     for a in (1, -1):
         b.solid("Tail3", [horn([e - t * .1, e + t * .55 + up[0] * a * .38, e + t * 1.35 + up[0] * a * .95], .26, 4, 3, up=side[0], flat=.35, full=.5)], lambda c, n: ramp(SAIL, np.linalg.norm(c - e, axis=1) / 1.6))
-    b.solid("Tail3Glow", [bolt(e, e + t * 1.35, side[0], .20, .17, 1, .5)], LIGHT)
+    b.solid("Tail3Glow", fork(e, e + t * 1.45, side[0], .15, 3, 40, .6, 1), LIGHT)
 
     # ---- tesla rings: they float round the body where it rises
     for k, i in enumerate(RINGS):
@@ -159,7 +159,7 @@ def build():
             shape, grid, n = F.web(a, c, .24, .12, 4, .06)
             mid = o * (s, 1, 1)
             b.put("Fin" + tag, F.bare([m(shape)]).paint(lambda c, q: ramp(SAIL, np.linalg.norm(c - mid, axis=1) / 3.0)), studs=False)
-            b.solid("Fin%sGlow" % tag, [m(bolt(grid[1, 2], grid[3, 2], n, .11, .13, 1, .62, .5))], LIGHT)
+            b.solid("Fin%sGlow" % tag, [m(q) for q in fork_on(grid, n, .085, 3, 36, .8, int(abs(c[2][2]) * 10) + 1, (.26, .86))], LIGHT)
         b.solid("Fin" + tag, [m(horn([*q, 2 * np.array(q[2], float) - q[1] - (.75, .30, .05)], .13, 5, 4, up=(0, 1, 0), full=.6)) for q in tips], YELLOW)
         b.spot("Fin" + tag, (3.0 * s, 1.0, 6.6), "Fin" + tag)
     b.spot("Mouth", f.at((0, -1.5, -.5)), "Jaw")

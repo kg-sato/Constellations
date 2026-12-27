@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _hair as H  # noqa: E402
 import beast_facets as F  # noqa: E402
 from beast_facets import blob, both, flip, horn, hull, loft, mix, window  # noqa: E402
-from beasts._bolt import G, bolt, wear  # noqa: E402
+from beasts._bolt import G, fork, wear  # noqa: E402
 from beasts._head import Face  # noqa: E402
 
 BLUE, SKY, DEEP = (56, 128, 246), (128, 190, 255), (26, 52, 150)
@@ -85,7 +85,7 @@ def build():
     o = np.array((-1.16, -3.30, 2.72))
     b.part("Orb", "ShinFR", "part", "spin", tuple(o))
     b.part("OrbGlow", "Orb", "glow", glow=LIGHT)
-    b.solid("OrbGlow", [blob(o, (.34, .34, .34))] + [bolt(o + (math.sin(a) * .28, math.cos(a) * .28, -.05), o + (math.sin(a) * .95, math.cos(a) * .95, .62), (math.cos(a), -math.sin(a), 0), .12, .13, 1, .6) for a in np.arange(3) * 2.094], LIGHT)
+    b.solid("OrbGlow", [blob(o, (.34, .34, .34))] + [q for i, a in enumerate(np.arange(3) * 2.094) for q in fork(o + (math.sin(a) * .26, math.cos(a) * .26, -.02), o + (math.sin(a) * .98, math.cos(a) * .98, .66), (math.cos(a), -math.sin(a), 0), .09, 3, 48, .7, i + 1)], LIGHT)
     wear(b, "Orb", *(G.fin(o + (math.sin(a) * .36, math.cos(a) * .36, -.22), (math.sin(a) * .5, math.cos(a) * .5, 1), (math.sin(a), math.cos(a), 0), .66, .15, G.GOLD, "crescent", .6) for a in np.arange(3) * 2.094 + 1.05))      # held by three golden claws
     b.spot("Orb", o, "Orb")
 
@@ -127,7 +127,7 @@ def build():
     hair, _, end = H.tail([(0, 2.2, 2.75), (.15, 3.0, 2.55), (.60, 3.7, 2.75), (.95, 4.0, 3.55), (.90, 3.8, 4.5)], .46, [(0, HONEY), (.55, GOLD), (.66, DEEP), (.82, BLUE), (1, SKY)], "tuft", seed=3)
     b.put("Tail", hair, studs=False)
     b.part("TailGlow", "Tail", "glow", glow=LIGHT)
-    b.solid("TailGlow", [bolt(end - (0, 0, .25), end + (.05, -.1, .95), (0, 1, 0), .17, .15, 1, .6)], LIGHT)
+    b.solid("TailGlow", fork(end - (0, 0, .25), end + (.05, -.1, 1.05), (0, 1, 0), .13, 3, 44, .7, 2), LIGHT)
 
     b.spot("Mouth", f.at((0, -1.3, -.3)), "Head")
     b.spot("TalonR", (-1.16, -3.5, 1.7), "ShinFR")

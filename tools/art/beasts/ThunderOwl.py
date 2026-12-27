@@ -1,4 +1,4 @@
-"""ThunderOwl (Epic): a thunder horn-owl that looms like a judge in his cloak. Brows that grow into golden bolts, a stare of gold, wings held open to the ground, talons like hooks.
+"""ThunderOwl (Epic): a thunder horn-owl that looms like a judge in his cloak. Brows that grow into golden lightning, a stare of gold, wings held open to the ground, talons like hooks.
 MOVE: 0 to 0.7 s it turns its head all the way round, 0.7 to 1.0 s it ducks and closes the cloak, 1.0 s it throws the wings open, 1.0 to 1.9 s it stands with spread wings and hoots, 1.9 to 2.2 s they sink.
 EFFECT: at 1.0 s a flat ring of yellow blocky bolts runs outward over the ground from Chest, two bolts come down on HornL and HornR, navy feathers with cyan tips drift down."""
 import math
@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _hair as H  # noqa: E402
 import beast_facets as F  # noqa: E402
 from beast_facets import blob, both, flip, horn, hull, loft, mix, window  # noqa: E402
-from beasts._bolt import G, bolt, wear  # noqa: E402
+from beasts._bolt import G, fork, wear  # noqa: E402
 from beasts._head import Face  # noqa: E402
 
 NAVY, BLUE, NIGHT = (44, 66, 146), (74, 112, 214), (18, 24, 70)
@@ -77,11 +77,11 @@ def build():
     beak = [horn([(0, -.46, .20), (0, -.74, .12), (0, -.88, -.18), (0, -.78, -.50)], .20, 6, 5, up=(1, 0, 0), full=.55)]
     b.solid("Head", f.h(*beak), lambda c, n: np.where((c[:, 2] < f.at((0, -.8, -.24))[2])[:, None], np.array(NIGHT, float), gold(c, n)))
     b.solid("Head", f.h(hull([(.13, -.36, -.18), (.07, -.70, -.26), (.10, -.36, -.42), (.05, -.62, -.38)], True)), BRASS)
-    # brows of gold that grow into horns bent like bolts
+    # brows of gold that grow into horns that branch like lightning
     brow = hull([(.02, -.46, .24), (.04, -.72, .22), (.54, -.60, .54), (.76, -.14, .66), (.66, -.46, .46), (.04, -.64, .12), (.30, -.24, .62)])
     b.solid("Head", f.h(*both(brow)), gold)
-    b.solid("Head", f.h(*both(bolt((.50, -.36, .48), (1.12, .10, 1.72), (.15, -1, .1), .24, .17, 1, .75, 1.0, .5))), gold)
-    b.solid("HeadGlow", f.h(*both(bolt((.56, -.52, .62), (1.05, -.07, 1.46), (.15, -1, .1), .09, .16, 1, .7, 1.0, .5))), LIGHT)
+    b.solid("Head", f.h(*both(*fork((.50, -.36, .46), (.98, .10, 1.86), (.15, -1, .1), .21, 3, 46, .85, 1))), gold)
+    b.solid("HeadGlow", f.h(*both(*fork((.53, -.52, .60), (.96, -.07, 1.72), (.15, -1, .1), .075, 3, 46, .8, 1))), LIGHT)
 
     # ---- the cloak: wings half open, their feathers hang to the ground
     w = H.wing((.98, .05, 4.65), 7.0, FLIGHT, WING, fold=.64, lift=34, pitch=80, size=1, seed=3, lead=EDGE)

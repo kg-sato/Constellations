@@ -447,5 +447,6 @@
   "BackC": "Body"
  },
  "game_height": 5.6,
- "seat_y": 4.1
+ "seat_y": 4.1,
+ "seat_ahead": 1.4
 }
