@@ -114,7 +114,7 @@ SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 40
 
 
 def land_of(name):
-    if re.fullmatch(r"hit(_v\d)?", name):
+    if re.fullmatch(r"hit(_v\d)?(_r)?", name):
         return 6
     m = re.fullmatch(r"(?:land|known)(\d+)(_[kr])?", name)
     return int(m[1]) if m and int(m[1]) in GATES else None

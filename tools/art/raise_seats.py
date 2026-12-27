@@ -18,10 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DIR, FILM = ROOT / "assets/models/Beasts", ROOT / "src/client/Cine/FusionWays.luau"
 CELL = 0.1                                          # studs, in the film
 VOID = -99.0                                       # nothing there
-STANDS_ON = re.compile(r"(Body|Chest|Shell|Roof|Neck|Head|Crown|Arm|Fore)\d?[LR]?$")
+STANDS_ON = re.compile(r"(Body|Chest|Shell|Roof|Neck|Head|Crown|Arm|Fore|Case)\d?[LR]?$")
 COST = {"Head": 0.35, "Crown": 0.35, "Neck": 0.15, "Arm": 0.5, "Fore": 0.8}      # against the back
-PART = {"RelicPlesio": "Roof", "AuroraWyrm": "Neck", "HollyCardinal": "Head", "RunetailSquirrel": "Head"}      # chosen by eye
-OVER = {"ScorpioScorpion": "Tail|Sting"}            # parts that arch over the back so high that he stands under them
+PART = {"RelicPlesio": "Roof", "AuroraWyrm": "Neck", "HollyCardinal": "Head", "RunetailSquirrel": "Head", "ScorpioScorpion": "Tail", "HerculesBeetle": "Wing", "CoralFlamingo": "Wing"}      # chosen by eye
 LENS = np.array([-0.68, 0.12, -0.72])               # from the creature to the last lens
 FEET = {4: 0.64, 14: 1}                             # degrees his legs are apart: how far each foot, a stud wide, is from the middle then
 # he: the boxes of a man with his arms held out (centre, half size), his feet at 0, his front -Z; the first two are his legs
@@ -86,8 +85,6 @@ def measure(pid):
     s = min(5.4 / high, 7.2 / max(wide, long))      # as in FusionWays: begin
     least = 2.1 * s
     b = (least * max(least, min(12 / high, 20 / max(wide, long)))) ** 0.5
-    if pid in OVER:
-        parts = {n: t for n, t in parts.items() if not re.match(OVER[pid], n)}
     names, tris = list(parts), np.concatenate(list(parts.values())) * b
     owner = np.repeat(np.arange(len(names)), [len(t) for t in parts.values()])
     top, who, low = raster(tris[:, :, [0, 2, 1]])
@@ -114,12 +111,12 @@ def measure(pid):
         i, j = int(round((x - low[0]) / CELL)), int(round((z - low[1]) / CELL))
         if ground < 0 or not (0 <= i < top.shape[0] and 0 <= j < top.shape[1]):
             continue
-        near = who[max(i - 9, 0):i + 10, max(j - 4, 0):j + 5]
-        near = owner[near[near >= 0]]
+        near = slice(max(i - 9, 0), i + 10), slice(max(j - 4, 0), j + 5)
+        near = owner[who[near][np.abs(top[near] - ground) < 0.5]]
         if len(near) == 0:
             continue
         part = re.sub("(Glow|Face)$", "", names[np.bincount(near).argmax()])
-        if not STANDS_ON.match(part) or not part.startswith(PART.get(pid, "")):
+        if not (part.startswith(PART[pid]) if pid in PART else STANDS_ON.match(part)):
             continue
         gap = np.clip(ground - feet, 0, 1.5).mean()                                      # what is under his soles is not there
         up = lambda a, over: np.clip(a - ground - over, 0, 3).mean()                      # noqa: E731  what stands up into him
@@ -129,7 +126,7 @@ def measure(pid):
         inside = ((p[:, :2] - corner) / CELL < veil.shape).all(1) & (p[:, :2] >= corner).all(1)
         hidden = (inside & (veil[q[:, 0], q[:, 1]] > p[:, 2] + 0.6)).mean()
         kind = re.sub(r"\d*[LR]?$|\d+$", "", part)
-        cost = 1.2 * gap + 3 * max(0, gap - 0.35) + 4 * through + 1.3 * hidden + COST.get(kind, 0) + 0.12 * abs(x) + (0.15 if x else 0) + 0.05 * abs(z - front - 0.3 * (back - front)) + 1.5 * max(0, 0.4 - ground / (b * high))
+        cost = 1.2 * gap + 3 * max(0, gap - 0.35) + 4 * through + 2.4 * hidden + COST.get(kind, 0) + 0.12 * abs(x) + (0.15 if x else 0) + 0.05 * abs(z - front - 0.3 * (back - front)) + 1.5 * max(0, 0.4 - ground / (b * high))
         if best is None or cost < best[0]:
             best = (cost, np.array([x, ground - 0.4 * gap, z]), part, gap, through, hidden, apart)
     assert best, f"{pid}: no spot"
@@ -179,10 +176,10 @@ def main():
     with ProcessPoolExecutor(6) as pool:
         found = list(pool.map(measure, ids))
     for m in found:
-        if named or m["gap"] > 0.5 or m["through"] > 0.1 or m["hidden"] > 0.5:
+        if named or m["gap"] > 0.5 or m["through"] > 0.1 or m["hidden"] > 0.3:
             print("%-18s on %-6s at %5.2f %5.2f %5.2f  gap %.2f through %.2f hidden %.2f legs %d" % (m["id"], m["part"], *m["at"], m["gap"], m["through"], m["hidden"], m["apart"]))
-    if not named:
-        cells = ["%s=%s,%g,%g,%g,%d" % (m["id"], m["part"], *(round(float(v), 2) + 0.0 for v in m["at"]), m["apart"]) for m in found]
+    if not named:                                   # a beetle's wing cases lie shut on its back: he goes with that, not with their flutter
+        cells = ["%s=%s,%g,%g,%g,%d" % (m["id"], re.sub("^(Case|Wing).", "Body", m["part"]), *(round(float(v), 2) + 0.0 for v in m["at"]), m["apart"]) for m in found]
         rows = ["\t" + " ".join(cells[i:i + 5]) for i in range(0, len(cells), 5)]
         text = FILM.read_bytes().decode("utf-8")
         new, n = re.subn(r"(-- SEATS, written by tools/art/raise_seats\.py\r?\n.*?\[\[\r?\n).*?(\]\])", lambda q: q[1] + "\n".join(rows) + "\n" + q[2], text, flags=re.S)

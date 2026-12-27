@@ -198,7 +198,7 @@ local function noseOf(m, f, tall)
 	end
 	n.Low = n.Feet -- as far ahead as it reaches down to the floor: without legs that is coils, a cloud, claws
 	for _, b in boxes do
-		n.Low = if not legs and b[1].Y - b[2].Y < 3 then math.max(n.Low, b[2].Z - b[1].Z) else n.Low
+		n.Low = if not legs and b[1].Y - b[2].Y < 3 then math.max(n.Low, b[2].Z - b[1].Z + 3.5) else n.Low -- the lens has to be before all that
 	end
 	for _, b in boxes do
 		local c, h = b[1], b[2]
@@ -268,10 +268,10 @@ function Fusion.Film(w)
 	-- a film's pets are larger than life, but keep their true size to each other
 	local real = Sets.PetWidth(w.big)
 	local wide = math.clamp(real * 1.7, 8, 15)
-	local k = wide / real
+	local k = math.min(wide / real, 11.5 / Sets.PetShape(w.big).Y) -- a tall one no higher than in the two shorts: the winged stones keep the last lens near
 	w.big.Scale *= k
 	w.small.Scale *= k
-	w.wide, w.cw = wide, math.max(Sets.PetWidth(w.small), 4)
+	w.wide, w.cw = real * k, math.max(Sets.PetWidth(w.small), 4)
 	w.K, w.pets, w.pet = K, {}, nil
 	w.color, w.sizeColor = Sets.RarityColor(w.big.Rarity), size.Pair[2]
 	w.lit, w.flash, w.quake, w.settled = { 0, 0, 0 }, 0, 0, false
@@ -472,9 +472,10 @@ function Fusion.Film(w)
 	end
 	local d0 = math.clamp(1.4 * (eyeAt(w.bow) + 1.2), 9.5, 13)
 	local d1 = math.clamp(1.4 * (eyeAt(w.up) + 1.6), d0 + 0.5, 15.5)
-	d1 = math.clamp((tall + n.Lift - 1.8) / 0.75 + 0.2 * shape.X, d1, 27) -- farther off for one whose horns or wings go up higher than its eyes
+	local want = (tall + n.Lift - 1.8) / 0.75 + 0.35 * shape.X -- farther off, and wider, for one whose horns or wings go up higher than its eyes
+	d1 = math.clamp(want, d1, 15.5)
 	d0 = math.max(d0, 0.85 * d1)
-	local hero = { Cam = {}, Look = {}, Mm = 18, Ease = "Out", Hand = 0.25, Grade = { Tint = WHITE:Lerp(w.day, 0.2), Contrast = 0.06, Saturation = 0.12, In = 0.5 } }
+	local hero = { Cam = {}, Look = {}, Mm = math.clamp(18 * 15.5 / want, 14, 18), Ease = "Out", Hand = 0.25, Grade = { Tint = WHITE:Lerp(w.day, 0.2), Contrast = 0.06, Saturation = 0.12, In = 0.5 } }
 	for i, c in { { 30, d0 + 3.5, 1.3, 1 }, { 47, d0, 1.3, -1 }, { 64, 0.5 * (d0 + d1), 1.5, -2 }, { 80, d1, 1.8, -2.5 } } do -- degrees off his back, how far, how high, what it looks at
 		local a = math.rad(c[1])
 		hero.Cam[i], hero.Look[i] = V(c[2] * math.sin(a), c[3], HUG + c[2] * math.cos(a)), V(0, 0.18 * c[2], HUG + c[4])
