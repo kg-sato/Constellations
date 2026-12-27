@@ -118,20 +118,26 @@ def build():
         r = foot + (0, .05, -.18)
         b.solid("Talon" + tag, [loft([r, r + (0, -.16, -.30), r + (0, -.44, -.40)], [.16, .16, .12], 6, (1, 0, 0))], gold)
 
-    # ---- the thunderbolt
+    # ---- the thunderbolt as on Greek vases: a golden grip, at each end a cup from which five prongs of light open like a lily. No zigzags (docs/CREATURE_BRIEF.md, signs)
     b.part("Bolt", "Body", "part", "sway", tuple(grip))
     b.part("BoltGlow", "Bolt", "glow", glow=LIGHT)
-    b.solid("Bolt", [loft([grip + (x, 0, 0) for x in (-.62, -.50, -.16, 0, .16, .50, .62)], [.15, .22, .15, .20, .15, .22, .15], 8, (0, 0, 1))], O.GOLD)
+    way = {s: O.unit((1.0 * s, -.10, .16 * s)) for s in (1, -1)}
+    end = lambda s, t: grip + (.55 * s, 0, 0) + way[s] * t                                                       # noqa: E731
+    rod = [(.80, .15), (.66, .24), (.50, .15), (0, .15)]
+    b.solid("Bolt", [loft([end(-1, t) for t, _ in rod] + [grip] + [end(1, t) for t, _ in rod[::-1]], [r for _, r in rod] + [.20] + [r for _, r in rod[::-1]], 8, (0, 0, 1))], O.GOLD)
     for s in (1, -1):
-        root = grip + (.55 * s, 0, 0)
-        way = O.unit((1.0 * s, -.10, .16 * s))
-        b.solid("BoltGlow", [_bolt.bolt(root, root + way * 4.4, (0, -1, 0), .46, .40 * s, 2, .50, .70, .60)], LIGHT)
-        for z in (1, -1):                  # curved prongs beside it, as on the thunderbolts of Greek vases
-            a = root + (.10 * s, 0, 0)
-            line = curve([a, a + (.16 * s, 0, .72 * z), a + (.72 * s, -.05, 1.20 * z + .10), a + (1.70 * s, -.10, 1.12 * z + .28)], 6)
-            b.solid("BoltGlow", [loft(line, [(w_, w_ * .6) for w_ in (.16, .24, .25, .21, .15, .08)] + [0], 5, (0, 1, 0))], LIGHT)
-        b.solid("Bolt", [hull([root + (x * s, y, z) for x, y, z in ((-.10, .24, 0), (-.10, -.24, 0), (-.10, 0, .24), (-.10, 0, -.24), (.22, .14, .14), (.22, -.14, .14), (.22, .14, -.14), (.22, -.14, -.14))])], O.GOLD)
-        b.spot("Spark" + ("L" if s > 0 else "R"), root + way * 3.3, "Bolt")
+        up = O.unit((0, 0, 1) - way[s] * way[s][2])
+        at_ = lambda t, z: end(s, t) + up * z                                                                    # noqa: E731, B023
+        b.solid("Bolt", [loft([at_(t, 0) for t in (.74, .90, 1.12, 1.18)], [.15, .20, .34, .28], 8, (0, 0, 1))], O.GOLD)
+        # the middle one: straight and longest. All five start in one point inside the cup, so that the far twin (beast_far.py) keeps the bundle as one piece
+        prongs = [loft([at_(t, 0) for t in (.95, 1.25, 1.8, 2.6, 3.5, 4.4)], [0, .13, .16, .19, .13, 0], 6, up)]
+        # two on each side open outward, all five in one plane as on the vases: prongs all round would be a cross with bent arms when seen from the end
+        for z, line in ((z, q) for z in (1, -1) for q in (((.95, 0), (1.30, .46), (1.72, .74), (2.12, .90), (2.42, 1.14)), ((.95, 0), (1.75, .26), (2.45, .40), (3.0, .56), (3.40, .84)))):
+            prongs.append(loft(curve([at_(t, z * q) for t, q in line], 6), [0, .14, .17, .16, .13, .08, 0], 6, (0, 1, 0)))
+        for a, e, w_, seed in (((3.0, .10), (3.95, .52), .055, 1), ((3.0, -.10), (3.9, -.50), .05, 2), ((2.0, .88), (2.95, 1.22), .05, 4)):      # small sparks that branch off
+            prongs += _bolt.fork(at_(*a), at_(*e), (0, -1, 0), w_, 3, 46, seed=seed)
+        b.solid("BoltGlow", prongs, LIGHT)
+        b.spot("Spark" + ("L" if s > 0 else "R"), end(s, 3.3), "Bolt")
 
     # ---- tail: a broad fan, white at the edge
     b.part("Tail", "Body", "part", "fan", (0, 1.55, 2.90))

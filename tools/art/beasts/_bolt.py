@@ -69,21 +69,6 @@ def fork_mark(at, look, size, w=.12, turn=0, arms=3, spread=48, seed=1, **k):
     return [q for p, r in root(arms, spread, seed) for q in stroke(at, look, (p - (.5, 0)) * size, np.maximum(r, .12) * w, roll=turn, **k)]
 
 
-def bolt(a, b, look, w=.2, zig=.3, jogs=1, flat=.35, root=.7, thin=.7):
-    """OLD, only until ZeusEagle no longer uses it: take fork(). A zigzag from a to its point at b that shows its broad side to `look`. w = half its width, zig = how far it jumps to the side,
-    jogs = how often, flat = its thickness against its width, root = its width at a, thin = how much of the width is gone before the point"""
-    a, b = np.array(a, float), np.array(b, float)
-    side = np.cross(b - a, look)
-    side = side / np.linalg.norm(side) * zig
-    path, r, total, t = [a], [w * root], jogs + 1 + .3 * jogs, 0
-    for _ in range(jogs):
-        for step, s in ((1, 1), (.3, -1)):
-            t += step / total
-            path.append(a + (b - a) * t + side * s)
-            r.append(w * (1 - thin * t))
-    return loft([*path, b], [(q, q * flat) for q in r] + [0], 4, look, 0)
-
-
 def wear(b, part, *skins, light=None):
     """puts pieces of _gear on a part; what has the colour `light` goes on its glow part, which is made if it is not there yet
     (Glow<part> for a leg, because names that begin with Leg or Shin are legs)"""
