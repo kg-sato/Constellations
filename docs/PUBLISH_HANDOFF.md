@@ -33,9 +33,51 @@ In this order. "Owner" = only the user may do or decide it.
 9. **Badges, optional.** One for each of the 16 sections, `BadgeId = 0` in `src/shared/Config/ZonesConfig.luau`. The game works without them. Each may cost Robux: check first.
 10. **Release day.** Frostfall (two weeks) starts with the first player who is not the owner's friend, a tester too. Ask for the day and put it into `EventsConfig.Frost.StartUnix` (Unix time, UTC).
 
+## Decided by the user (27 December)
+- **Start at 16+, children later.** Opening to 16+ and to Trusted Friends costs nothing. The 1,000 Robux or the two months of Plus/Premium in step 1 are only needed for the step to children. Roblox shows the count of the 100 plays under Publish Settings, Manage Audience.
+- **Frostfall waits for the children**, or its two weeks may be over before they get in. `StartUnix` stays 0 for now: a date in the future also switches Frostfall off in Studio (`EventsConfig.FrostState`), and the test chat needs it there. **It must be set before the first public release**, because with 0 the event starts with the first stranger who plays.
+- **Luck for Robux: a small ODDS button**, as in Throw Food For Animals (`References/H_Lobby_UI_Lock/TFA-07`, `TFA-15`). The test chat builds it (see the notes below). Until it works, no luck item gets a number, so none can be bought.
+
+## Texts and answers for the site (drafts, nothing entered yet)
+**Name:** Fly & Save Pets!
+**Genre:** Simulation, Incremental Simulator.
+**Description:**
+
+> Grow your wings, take off and fly through 16 sections of the sky!
+>
+> The storm has stolen the pets. Fly as far as you can, pick a storm cloud and save the pet inside. The pets in your pen earn money, and money buys better wings.
+>
+> - 16 pairs of wings, from Paper Wings to First Light Wings
+> - More than 100 pets to find
+> - 16 sections, each with its own pets
+> - Train in the Wind Tunnel to fly farther
+
+**Content questionnaire.** For the 16+ start Roblox asks one question: is there age-restricted content? Suggested answer: No. The game then gets "Content May Vary". The full list comes with the step to children, and Roblox fills it in first for the user to check. Suggested answers, the user decides:
+
+| Question | Suggested answer | Why |
+|---|---|---|
+| Kind of app | Game | |
+| Violence | Yes: against non-humans, fantastical world, animated, unrealistic | The storm steals pets, and clouds make the player tumble |
+| Blood, gore | No | |
+| Scary parts | Yes, scary, not horrifying; how often is the user's call | Storm clouds with faces, thunder |
+| Gambling | No | Roblox says random items for Robux do not belong here |
+| Bad language, crude humour, alcohol, drugs | No | Potions with magic powers do not count as drugs |
+| Digital purchases | Yes, with random rewards | Passes, products, luck |
+| Players can talk to each other | Yes | Roblox's own chat counts, although we built none |
+| Block, report, chat moderation | Yes | Roblox has them built in |
+| Limited to invited friends | No, until there are private servers | |
+| Social hangout, free drawing, sensitive issue, content from other games | No | |
+
+To check with the user: statues with swords stand in the film of the Olympian Wings.
+
+**Badges:** five a day are free, each further one on the same day costs 100 Robux. All 16 are free when they are made over four days.
+
+Sources, read on 27 December: https://create.roblox.com/docs/production/promotion/content-ratings and https://create.roblox.com/docs/production/publishing/badges
+
 ## Decisions for the user
-- **Luck for Robux.** Roblox wants the real chance of every pet, in percent and with the player's luck in it, shown before anything that raises luck is bought: Lucky Wings, VIP, Always Save All 3, Save All 3, the luck potion, the Sky Event. The cash packs may count too, because money buys the Lucky Charm. The game has no such page, and the "1 in N" on the cards is rarer than the truth on purpose (the user's own wish). Choices: (a) a page with the real chances, built by the test chat, then everything can be sold; (b) start without these six (`On = false`) and get clear about the cash packs. Source: https://create.roblox.com/docs/production/monetization/paid-random-items
-- **"CALL THEM BACK!"** shows children a button with a running timer that sells Save All 3 for 19 Robux. It may be seen as pressure; keep it, slow it down, or leave it out.
+- **Luck for Robux (decided, see above; kept for the reasons).** Roblox wants the real chance of every pet, in percent and with the player's luck in it, shown before anything that raises luck is bought: Lucky Wings, VIP, Always Save All 3, Save All 3, the luck potion, the Sky Event. The cash packs may count too, because money buys the Lucky Charm. The game has no such page, and the "1 in N" on the cards is rarer than the truth on purpose (the user's own wish). Choices: (a) a page with the real chances, built by the test chat, then everything can be sold; (b) start without these six (`On = false`) and get clear about the cash packs. Source: https://create.roblox.com/docs/production/monetization/paid-random-items
+  - **New on 27 December: luck is shown as a times number that climbs** ("x5"), as the user asked. The real chances did not change. Free boosts show whole numbers that are bigger than what they add (the Lucky Charm says x2 to x20, the daily gift x2 to x5, a flight counts its section). What Robux can buy says only what it adds: VIP 1.5x, Lucky Wings 2x, the potion ("15-Min 2x Luck") 2x, the Sky Event x1.25, x1.4 or x1.6. These luck boosts are added together, not multiplied, so 2x is really double only for a player without other luck. One more reason to show the real chances before luck is sold.
+- **"CALL THEM BACK!"** shows children a button with a running timer that sells Save All 3 for 19 Robux. It may be seen as pressure; keep it, slow it down, or leave it out. With `On = false` for SaveAllThree the button does not come up.
 - **Release Bundle.** Two buyers in the same second can make a No. 1,001 of "only 1,000". Accept it or word it differently.
 - **Private servers.** Only possible once the game is public.
 
@@ -49,4 +91,13 @@ In this order. "Owner" = only the user may do or decide it.
 
 ## Notes between the two chats
 Write here what the other side has to know (newest first).
+- 27 December, publishing chat: **please build the ODDS button** (the user's choice). A small button with the word ODDS (Roblox does not accept a bare "i") by every luck item in the Shop and by Save All 3; it opens a list. What Roblox asks for:
+  - Every pet of the section in percent, from `LuckMath.GetZoneTable`, the table the server rolls with, at the player's true luck (`EffectiveLuck`, not the shown times number). It must follow when luck changes. `GetDropRates` in `PetGachaServer` seems to send these numbers already.
+  - The percentages add up to 100. Very small ones are rounded to four or more digits after the first one that is not zero, with a line that says they are rounded.
+  - Sizes and mutations are rolled too, so their chances belong in the list.
+  - For a luck item, the chances now and with the item, before the purchase.
+  - **Server Sky Event draws its event by chance as well** (`EventsConfig.Major`: Solar Flare 50, Zeus Storm 35, Eclipse 15 percent). That belongs in its list.
+  - **Lucky Charm:** cash packs put Robux behind the money that buys it, so by our reading it needs the list too. Its first level says x2 and really adds 0.1.
+  - Players for whom Roblox forbids random items (`RandomItemsRestricted`) can still buy cash packs and spend that money on the Lucky Charm. Please look at that path.
+- 27 December, publishing chat: **tell me before the final save.** `EventsConfig.Frost.StartUnix` has to be set before it, see "Decided by the user".
 - 27 December, test chat: nothing yet.
