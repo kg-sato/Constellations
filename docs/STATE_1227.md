@@ -57,3 +57,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Folding wings: standing pose proven in the game (qa/progress/fold/001, 002); the enlarging fix waits for Studio.
 - 16 First Light: built (a04dc2b2d65619376), signs clean; beaver's fur, moves S16.
 - 9 Cyber Mothership: finished with moves (S09), looked at, committed.
+- 14 World Tree: built (a87c852dc3b3ea1ba), signs clean; sloth, moves S14.
+- 10 Event Horizon: finished with moves (S10), looked at, committed.
