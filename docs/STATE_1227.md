@@ -100,3 +100,7 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Training, Sky Tree, Sandglass finished (abb77e9e0f74dafa5): gates 17,398 to 22,773 triangles, no flicker, real purchase proven. Everything in src, tools, docs, assets committed 12:45 (without BeastsHybrid, PetsLit).
 - Coordinator's own tools now in the scratchpad folder coord (csheet.py, raw.py, safesave.py): another helper overwrote %TEMP%/sheet.py.
 - Loading screen (12:55): new capybara smaller on its orbit (title free), the leap aims at its face, tips sheet with the new capybara uploaded; seen in the offline preview; real check queued as load2 (qa/loading27b). FlightClient.luau stands at Luau's limit of 200 locals at its top: new code goes into modules, never a new top-level local.
+- ZeusEagle's double zigzag bolt is replaced after all (ae29cc58359e893c7, then installed again by a15d409fab19fc9c3): BLOCKS PUBLISHING until done. Divine's sun fixed and looked at. Clicks in the own pen answer; gate0 0 fails.
+- Save attempt 13:10 REFUSED by the safety check: ServerStorage attribute QALabAt (film_lab) was set. Place still on version 1373 in the cloud.
+- PLACE SAVED 13:20: cloud version 1537 (TeamCreate), test marks cleared; nothing published. Command: python tools/studio_lock.py --next main -- python <scratchpad>/coord/safesave.py
+- Overlaps fixed and seen again on PC and phone (qa/overlap/newworld2).
