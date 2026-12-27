@@ -240,11 +240,12 @@ PetsConfig.RescueOffer = true
 -- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film (18.5 s at most, and
 -- half a second of clouds before it) plays inside it, so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it.
+-- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it; what is left is his to look at the three
+-- in (UI/CallBackCard).
 -- Low, Best (owner, 2026-12-27: the clouds' colours go from cloud to cloud, "the chance for the user to get the lowest one is like
 -- 1/10"): which pet a cloud holds is drawn by the server (PetGachaServer.DrawOrder). Low = how often the lowest of the three is won;
 -- Best = how often it is the best of the other two. One pick: best 54 %, middle 36 %, lowest 10 %.
-PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 72, Low = 0.1, Best = 0.6 }
+PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 120, Low = 0.1, Best = 0.6 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,
@@ -278,30 +279,41 @@ PetsConfig.Footprint = {
 	FrostMammoth = 8.49, SnowLeopard = 8.66,
 } :: { [string]: number }
 
+-- 2026-12-27 (owner: "Increase base size of all the pets to be 2x as large", after a thumbnail test): every pet stands this many
+-- times as big as its model in the world: in the pens, beside its player and in the films. The size a player reads (Normal 1x to
+-- Colossal 7x, Sizes above) does not change.
+PetsConfig.BaseSize = 2
+
 -- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x). Side = the longest a pet gets there in studs, Floor =
 -- the square studs a pen's pets may cover together. A pet that has the room stands there in its true size; past that the
--- steps between the sizes are squeezed (Least = how far at most), never cut, so a bigger size always stands bigger. Worked
--- out only from what everybody can see of the pen, so every player sees the same. pets: any key -> { Species, Scale }.
-PetsConfig.PenRoom = { Side = 26, Floor = 1000, Least = 0.21 }
+-- steps between the sizes are squeezed (Least = how far at most), never cut, so a bigger size always stands bigger; what is
+-- still too much for the floor takes a little off BaseSize for the whole pen. Worked out only from what everybody can see of
+-- the pen, so every player sees the same. pets: any key -> { Species, Scale }.
+PetsConfig.PenRoom = { Side = 30, Floor = 1150, Least = 0.21 }
 function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number } }): { [any]: number }
-	local room, top = PetsConfig.PenRoom, math.log(PetsConfig.Sizes.Colossal.Scale)
-	local side, drawn = room.Side, {}
+	local room, most = PetsConfig.PenRoom, PetsConfig.Sizes.Colossal.Scale
+	local side, base, drawn = room.Side, PetsConfig.BaseSize, {}
 	repeat
 		local floor = 0
 		for key, p in pets do
 			local foot = PetsConfig.Footprint[p.Species] or 5
-			drawn[key] = math.max(1, p.Scale) ^ math.clamp(math.log(side / foot) / top, room.Least, 1)
+			local k = math.min(base, room.Side / (foot * most ^ room.Least)) -- the longest animals: so that their Colossal fits as well
+			drawn[key] = k * math.max(1, p.Scale) ^ math.clamp(math.log(side / (foot * k)) / math.log(most), room.Least, 1)
 			floor += (foot * drawn[key]) ^ 2
 		end
-		side *= 0.93
-	until floor <= room.Floor or side < 3
+		if side > 3 then
+			side *= 0.93
+		else
+			base *= 0.95
+		end
+	until floor <= room.Floor or base < 1
 	return drawn
 end
 
--- How big a pet is beside its player, following him and in the crater after a rescue: 10 studs long at most; the longest
+-- How big a pet is beside its player, following him and in the crater after a rescue: 15 studs long at most; the longest
 -- animals still grow by half (2026-12-23, sizes up to 7x: a true Colossal hid him and stood in the lens)
 function PetsConfig.BesideScale(species: string, scale: number): number
-	return math.min(scale, math.max(1 + (scale - 1) / 12, 10 / (PetsConfig.Footprint[species] or 5)))
+	return math.min(PetsConfig.BaseSize * scale, math.max(1.3 * (1 + (scale - 1) / 12), 15 / (PetsConfig.Footprint[species] or 5)))
 end
 
 local function c(r: number, g: number, b: number): Color3

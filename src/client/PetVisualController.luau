@@ -1637,7 +1637,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		-- there a tall one stands ten studs ahead
 		local mine, cam = f.player == LocalPlayer, workspace.CurrentCamera
 		local aiming = mine and ctx ~= nil and ctx.State.FlightState == "Aiming"
-		local back = 5.1 - f.hz - (if aiming then 10 * f.big else 0)
+		local back = 5.1 - f.hz - (if aiming then 10 else 3) * f.big
 		if aiming or f.snap or f.big == 0 then
 			f.hand = 1
 		elseif mine and cam then -- a tall one takes his other side when this one points at his camera: it swung through the picture at every turn

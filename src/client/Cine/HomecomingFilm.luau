@@ -31,6 +31,7 @@ local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
+local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local HomecomingFilm = {}
@@ -303,7 +304,7 @@ function HomecomingFilm.Play(o)
 		end
 		local where = home * CFrame.new(0, 60, 0) -- out of sight until it comes
 		local data = table.clone(j.data)
-		data.Scale = (tonumber(data.Scale) or 1) ^ 0.47 -- 2026-12-23: sizes run to 7x; this film's pictures are built for 1 to 2.5
+		data.Scale = PetsConfig.BaseSize * (tonumber(data.Scale) or 1) ^ 0.25 -- 2026-12-23: sizes run to 7x; this film's pictures are built for up to 3 times a model's size
 		local ok, m = pcall(pvc.SpawnAerialPet, data, where, 0, { Walk = true, GroundY = floor, MinSpan = 3.6 })
 		if ok and m then
 			j.model, j.born = m, t

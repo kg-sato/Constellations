@@ -27,6 +27,7 @@ FILMS = [
         C("Crash and pick, ending 2", ("Whole", "end2")),
         C("Crash and pick, ending 3", ("Whole", "end3")),
         C("Everyday landing", ("Whole", "fall_s"), ("Phone", "fall_s", "phone_20x9"), text="What players see most of the time."),
+        C("Pick with travelling colours", ("PC", "file:review/pick/pc.mp4"), ("Phone, Reduced Motion", "file:review/pick/phone_calm.mp4"), text="The rarity colours go from cage to cage."),
         C("Into a storm cloud", ("1", "hit_v1"), ("2", "hit_v2"), ("3", "hit_v3"))]),
     ("reveal", "Pet reveals", "One for every rarity.", [
         C(r, ("Whole", f"rv_{r}"), ("Last pictures", f"rv_{r}_end"), ("Reduced Motion", f"rv_{r}_r")) for r in RARITY]),
@@ -39,6 +40,7 @@ FILMS = [
         *[C(f"Way home {i}", ("Whole", f"home{i}")) for i in range(1, 5)],
         C("From the reveal to the hub", ("One pet", "greet"), ("All three", "greet_all"))]),
     ("hub", "Films in the hub", "", [
+        C("CALL THEM BACK!", ("First time", "callback"), ("Later", "callback_s"), ("One pet", "callback1"), ("Reduced Motion", "callback_r"), ("Phone", "callback", "phone_20x9"), text="New: after Save All 3 in the hub."),
         C("Merge three pets", ("First time", "merge_v1"), ("Short 2", "merge_s_v2"), ("Short 3", "merge_s_v3"), ("Reduced Motion", "merge_v1_r")),
         C("Pet gift", ("First time", "unbox_v1"), ("Short 2", "unbox_s_v2"), ("Short 3", "unbox_s_v3")),
         C("Index page full", ("First time", "index_v1"), ("Short 2", "index_s_v2"), ("Short 3", "index_s_v3")),
@@ -80,7 +82,10 @@ STILLS = [
         ("Offer: new wings", two("offer_Wing")), ("Offer: train", two("offer_Train")),
         ("Notices", two("toasts1", ("Moving", "pc_toasts"), ("Moving, phone", "phone_toasts"))), ("Rare pet news", two("toasts3")),
         ("Lucky find", two("luck1", ("Moving", "pc_luck"), ("Moving, phone", "phone_luck"))),
-        ("Section unlocked, 2", two("section_2")), ("Section unlocked, 6", two("section_6")), ("Section unlocked, 10", two("section_10")), ("Pet rescued", two("pet_one"))]),
+        ("Section unlocked, 2", two("section_2")), ("Section unlocked, 6", two("section_6")), ("Section unlocked, 10", two("section_10")), ("Pet rescued", two("pet_one")),
+        ("CALL THEM BACK!, the button", {"PC": "overlap/callback/pc_16x9_back_first_0.png", "Phone": "overlap/callback/phone_20x9_back_first_0.png"}),
+        ("CALL THEM BACK!, the three pets", {"PC": "overlap/callback/pc_16x9_back_first_4.png", "Phone": "overlap/callback/phone_20x9_back_first_4.png",
+                                              "Rare ones": "overlap/callback/pc_16x9_back_rare_4.png", "Rare ones, phone": "overlap/callback/phone_20x9_back_rare_4.png"})]),
     ("odds", "ODDS lists", "Roblox asks for these before luck is sold.", [
         (n, {"PC": O.format("pc_16x9", k), "Phone": O.format("phone_20x9", k)}) for n, k in (
             ("Shop, first page", "Featured"), ("Shop, boosts", "Boosts"), ("Shop, passes", "Passes"), ("Sky Tree, Lucky Charm", "tree_list"), ("CALL THEM BACK!", "back_list"))]),

@@ -216,9 +216,9 @@ local okAll, err = pcall(function()
 			nine[i] = { Species = def.Id, Scale = scale }
 		end
 		local drawn = PetsConfig.PenScales(nine)
-		local ok = foot ~= nil and alone <= 7 and alone * foot <= penRoom.Side + 0.01 and (alone == 7 or alone * foot > penRoom.Side - 0.01) and drawn[1] == 1
+		local ok = foot ~= nil and alone <= 7 * PetsConfig.BaseSize and alone * foot <= penRoom.Side + 0.01 and (alone == 7 * PetsConfig.BaseSize or alone * foot > penRoom.Side - 0.01) and drawn[1] >= 1 and drawn[1] <= PetsConfig.BaseSize
 		for i = 2, #drawn do
-			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i]
+			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i] * PetsConfig.BaseSize
 		end
 		if not ok then
 			table.insert(penBad, def.Id)

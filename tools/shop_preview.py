@@ -44,7 +44,7 @@ SHOTS = {
     "shop_4_save_all": 'open("Shop", 0) RUN(5.2)', "shop_5_sky_event": 'open("Shop", 0) RUN(15.4)',
     "event_shop": 'open("Frost", 1)', "offer_upgrade": 'offer("Level")', "offer_train": 'offer("Train")', "offer_wings": 'offer("Wing")',
     "tip_training": 'boost("TrainBoostExpiresUnix", 5)', "tip_money": 'boost("MoneyBoostExpiresUnix", 6)', "tip_luck": 'boost("PotionLuckExpiresUnix", 7)',
-    "call_back": 'LP:SetAttribute("ActiveState", "Hub") require(LP.PlayerScripts.UI.RescueUI).ShowCallBack(8, function() end) RUN(1.2)',
+    "call_back": 'LP:SetAttribute("ActiveState", "Hub") require(LP.PlayerScripts.UI.RescueUI).ShowCallBack(8, { Pets = {}, Buy = function() end }) RUN(1.2)',
 }
 
 

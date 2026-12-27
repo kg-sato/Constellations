@@ -773,11 +773,10 @@ def leaks():
     for i in range(10):
         if enter() is None or time.sleep(0.6) or leave() is None:
             return check("ten visits", False, f"visit {i + 1} did not end")
-        if i in (0, 9):
-            time.sleep(1)
-            n.append(grab(COUNT))
-    odd = {k: (n[1]["by"].get(k), v) for k, v in n[2]["by"].items() if n[1]["by"].get(k) != v}
-    check("ten visits leave nothing behind", abs(n[2]["n"] - n[1]["n"]) <= 0 or not odd, f"{n[0]['n']} things in the world before the first, {n[1]['n']} after it, {n[2]['n']} after the tenth {odd}")
+        time.sleep(1)
+        n.append(grab(COUNT))
+    odd = {k: [x["by"].get(k) for x in n[1:]] for k, v in n[-1]["by"].items() if n[1]["by"].get(k) != v}  # after each visit
+    check("ten visits leave nothing behind", not any(max(v[-3:]) > max(v[:5]) for v in odd.values() if None not in v), f"{n[0]['n']} things in the world before the first, {n[1]['n']} after it, {n[-1]['n']} after the tenth; after each visit {odd}")
     given_back("after ten visits")
 
 

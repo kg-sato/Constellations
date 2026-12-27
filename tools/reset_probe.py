@@ -10,7 +10,8 @@ OUT = F.OUT = studio.ROOT / "qa" / "reset_probe"
 client, attr, wait, check = F.client, F.attr, F.wait, W.check
 KILL = "p.Character:FindFirstChildOfClass('Humanoid').Health = 0 return 1"
 PAD = "p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0))) return 1"
-TRAIN = "p.Character:PivotTo(require(RS.Config.WorldConfig).TrainSpot(p:GetAttribute('AssignedPlotIndex')) + Vector3.new(0, 3.4, 0)) return 1"
+TRAIN = ("local s = require(RS.Config.WorldConfig).TrainSpot(p:GetAttribute('AssignedPlotIndex')) p.Character:PivotTo(s * CFrame.new(0, 3.4, -20)) task.wait(1.5) "
+         "p.Character:PivotTo(s + Vector3.new(0, 3.4, 0)) return 1")  # training begins on stepping in
 STATE = """
 local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid')
 local root = h and h.RootPart
@@ -28,6 +29,7 @@ end
 return 'STATE ' .. Http:JSONEncode({ State = p:GetAttribute('ActiveState'), Cam = cam.CameraType.Name, Health = h and h.Health or 0, Walk = h and h.WalkSpeed or 0,
 	Lies = h ~= nil and h.PlatformStand, Anchored = root ~= nil and root.Anchored, Y = root and math.floor(root.Position.Y) or -999, Touch = game:GetService('GuiService').TouchControlsEnabled,
 	Hud = hud ~= nil and hud.Enabled, Train = p:GetAttribute('Training') == true, Cine = p:GetAttribute('CineState') or '', Film = p:GetAttribute('FilmName') or '', Cover = cover,
+	Wings = p.Character ~= nil and p.Character:FindFirstChild('ConstellationWings') ~= nil,
 	Far = root and math.floor((cam.CFrame.Position - root.Position).Magnitude) or -1 })"""
 
 
@@ -109,17 +111,20 @@ def main():
             F.shot(name + "_before")
             if name != "island":
                 client(KILL)
+            if name in ("tree", "shop"):  # a window he has open stays open over the reset; he closes it
+                time.sleep(6)
+                F.screen("")
             t0 = time.time()
             good = {}
             while time.time() - t0 < 14:
                 time.sleep(1)
                 good = state()
-                if (time.time() - t0 > 5 and good.get("State") == "Hub" and good.get("Cam") == "Custom" and good.get("Health", 0) > 0 and good.get("Walk", 0) > 0
+                if (time.time() - t0 > 5 and good.get("State") == "Hub" and good.get("Cam") == "Custom" and good.get("Health", 0) > 0 and good.get("Walk", 0) > 0 and good.get("Y", -999) > -20 and good.get("Wings")
                         and good.get("Hud") and good.get("Touch") and not good.get("Cover")):
                     break
             F.shot(name + "_after")
             ok = (good.get("State") == "Hub" and good.get("Cam") == "Custom" and good.get("Health", 0) > 0 and good.get("Walk", 0) > 8 and not good.get("Lies") and not good.get("Anchored")
-                  and good.get("Y", -999) > -20 and good.get("Touch") and good.get("Hud") and not good.get("Train") and not good.get("Cover") and good.get("Far", 999) < 60)
+                  and good.get("Y", -999) > -20 and good.get("Wings") and good.get("Touch") and good.get("Hud") and not good.get("Train") and not good.get("Cover") and good.get("Far", 999) < 60)
             check(f"{name}: he is back in the hub after {time.time() - t0:.0f} s", ok, f"before {before.get('State')} {before.get('Cam')} {before.get('Cine')} {before.get('Film')}; after {json.dumps(good)}")
             F.screen("")
             any(W.idle() for _ in range(3))

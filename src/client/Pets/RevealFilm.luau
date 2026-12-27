@@ -358,7 +358,7 @@ function RevealFilm.Play(p: any): any
 		return size
 	end
 	local size = PetsConfig.Sizes[PetsConfig.SizeAlias[data.SizeTier] or data.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
-	local full = tonumber(data.Scale) or 1
+	local full = PetsConfig.BaseSize * (tonumber(data.Scale) or 1)
 	local beat = SizeBeat.For(data, calm) -- nil below Large
 	local grown = guard("pet", build, full)
 	local pet = if beat and grown then guard("pet", build, full / size.Scale) or grown else grown

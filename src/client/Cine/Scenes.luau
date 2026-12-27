@@ -103,8 +103,24 @@ end
 -- Day 7: the same film, always whole. Its pet stays a shape of light, for its own reveal follows
 local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Reveals = true, Film = Unbox.Film, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
--- Pets that come without a box (the event shop, a bundle, called back too late for the landing): their reveal alone
+-- Pets that come without a box (the event shop, a bundle): their reveal alone
 local Reveal = { Weight = "Scene", Pet = true, Reopen = true, Waits = true, Reveals = true, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+
+-- The pets that ran away after a landing come back to him (owner, 2026-12-27: "For the call them back to save them all, make a
+-- seperate cutscene"): the film Cine/SetsCallBack, whole the first time in a session, then its short cut. data: Pets = those that come
+-- back, With = those he has already
+local CallBack = { Weight = "Scene", SkipAfter = 0.6, Pet = true, Reopen = false, Waits = true, Film = film("SetsCallBack"), Brief = Unbox.Brief }
+local called = false
+
+function CallBack.Seconds(data, full)
+	return if full then 20 else Unbox.Seconds(data, false)
+end
+
+function CallBack.Short()
+	local again = called
+	called = true
+	return again
+end
 
 ------------------------------------------------------------------------------------------------------------ Wings
 
@@ -242,6 +258,7 @@ function Scenes.Install(cine)
 	cine.Register("Unbox", Unbox)
 	cine.Register("Grand", Grand)
 	cine.Register("Reveal", Reveal)
+	cine.Register("CallBack", CallBack)
 	cine.Register("Wings", Wings)
 	cine.Register("Merge", Merge)
 	cine.Register("Index", Index)

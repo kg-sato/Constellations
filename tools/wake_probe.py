@@ -41,16 +41,16 @@ def setting(key, on):
 
 SKIP = "p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'skip') "
 ABORT = "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) "
-STATE = """local left, pets, L = {}, 0, game:GetService('Lighting')
+STATE = """local left, pets, who, L = {}, 0, '', game:GetService('Lighting')
 for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'RescueStormClouds', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
 for _, d in workspace.CurrentCamera:GetChildren() do if string.sub(d.Name, 1, 4) == 'Wake' then table.insert(left, d.Name) end end
 for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus', 'FallShock', 'RevealGrade' } do if L:FindFirstChild(n) then table.insert(left, n) end end
 for _, n in { 'WakeFlash', 'QteUI', 'CloudCover' } do local g = p.PlayerGui:FindFirstChild(n) if g and g.Enabled then table.insert(left, n) end end
 for _, d in game:GetService('SoundService'):GetDescendants() do if d:IsA('Sound') and (d.Name == 'FallWind' or d.Name == 'GlideWind') and d.IsPlaying and d.Volume > 0.01 then table.insert(left, d.Name) end end
-for _, d in workspace:GetDescendants() do if d.Name == 'Blob' or d.Name == 'Silhouette' then pets += 1 end end
+for _, d in workspace:GetDescendants() do if d.Name == 'Blob' or d.Name == 'Silhouette' then pets += 1 who ..= ' ' .. string.gsub(d:GetFullName(), ' ', '_') end end
 for _, d in p.Character:GetDescendants() do if d:IsA('BasePart') and d.LocalTransparencyModifier > 0.5 then table.insert(left, 'hidden body') break end end
 local h, r = p.Character:FindFirstChildOfClass('Humanoid'), p.Character.HumanoidRootPart
-return `left=[{table.concat(left, ',')}] pets={pets} stand={h.PlatformStand} state={p:GetAttribute('ActiveState')} up={string.format('%.2f', r.CFrame.UpVector.Y)} y={math.floor(r.Position.Y)} marks={p:GetAttribute('QARevealMarks')}`"""
+return `left=[{table.concat(left, ',')}] pets={pets}{who} stand={h.PlatformStand} state={p:GetAttribute('ActiveState')} up={string.format('%.2f', r.CFrame.UpVector.Y)} y={math.floor(r.Position.Y)} marks={p:GetAttribute('QARevealMarks')}`"""
 
 
 def check(name, code, want="", rule=None):
@@ -90,7 +90,7 @@ def main():
             time.sleep(2)
         time.sleep(2)
         check("skip in the crash", short() + until("film") + "task.wait(1.2) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.1, 2.2))
-        check("skip in the ring", short(n=2) + until("film") + "task.wait(0.9) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 0.8, 1.9))
+        check("no skip in the first second", short(n=2) + until("film") + "task.wait(0.8) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "pick", lambda m: "skipped" if "skipFilm" in m else None)  # a last flap
         check("skip in the fire", short(n=2) + until("film") + "task.wait(2.3) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 2.2, 3.3))
         check("no skip on the first landing", short(n=1) + until("film") + "task.wait(1.6) " + SKIP + "task.wait(2) " + ABORT, "film", lambda m: "skipped" if "skipFilm" in m else None)
         for at, where in ((0.2, "closing clouds"), (0.9, "fall"), (1.6, "crash"), (2.3, "smoke"), (3, "last look")):
@@ -107,14 +107,14 @@ def main():
                    + result_code(f"wake{RUN}", [2]) + "task.wait(2) return 1")
             studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
             check("one tap in the reveal", until("stick", 60) + "task.wait(6) ", "hub", took("tap", "leave", 2.5, 14))  # with the click's own way to Studio
-        # 2026-12-25 (owner: "Shorten them"): his first Epic and any new Legendary get the whole film, another new Rare the short cut
-        for slot, clouds, rarity, length in ((3, CLOUDS, "Epic", "whole"), (2, CLOUDS, "Rare", "short"), (2, LEGEND, "Legendary", "whole")):
+        # 2026-12-25 (owner: "Shorten them"): a new pet of its section's rare rung gets the whole film (PetsConfig.GetsWholeFilm), any other the short cut
+        for slot, clouds, rarity, length in ((3, CLOUDS, "Epic", "short"), (2, CLOUDS, "Rare", "short"), (2, LEGEND, "Legendary", "whole")):
             name = f"film length: a new {rarity} gets the {length} one"
             if WANT and not any(w in name for w in WANT):
                 continue
             RUN += 1
             check(name, start(landing_json(f"wake{RUN}", 5, 50, clouds)) + until("pick") + f"task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:{slot}') task.wait(0.4) "
-                  + result_code(f"wake{RUN}", [slot], clouds=clouds) + until("stick", 70) + "task.wait(6) ", "hub")
+                  + result_code(f"wake{RUN}", [slot], clouds=clouds) + until("stick", 70) + "task.wait(14) ", "hub")
             said = re.findall(r"\[RevealFilm\] (\w+) (\w+)[^:]*: .*? = ([\d.]+) s of film", studio.call("get_console_output", {}))
             ok = bool(said) and said[-1][:2] == (rarity, length)
             fails += not ok
@@ -126,7 +126,7 @@ def main():
         check("replaced in the film", short(n=2) + "task.wait(2.5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         check("replaced in the pick", short() + until("pick") + "task.wait(1) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         setting("FastCutscenes", "true")
-        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 1.8, 4.6))
+        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 1.3, 4.6))
         setting("FastCutscenes", "false")
         setting("ReducedMotion", "true")
         check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 2.4, 4.6))

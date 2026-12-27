@@ -41,7 +41,7 @@ local BLUR = { { 1.2, 0 }, { 1.42, 22 }, { 1.84, 18 }, { SHARP, 12 }, { 2.36, 0 
 local TAN = 12 / 30 -- half the picture's height, one stud away: a 30 mm lens
 local EYE, FEET = 2.1, 0.585 -- how high his eyes are, for he sits; where in the picture the pets' front feet stand
 local WIDE, TALL = 0.86, 0.41 -- how much of the picture the row may take across, and the tallest pet upward
-local NEAR, FAR = 5.2, 8.6 -- studs from one pet to the next
+local NEAR, FAR = 7.4, 13 -- studs from one pet to the next
 local ROOM = 60 -- no longer row: the smallest floor of the worlds is 70 studs across
 local AT_ONCE = 4
 local CARDS, FOOT, HUNG = 0.607, 0.893, 0.862 -- the cards' upper and lower edge; HUNG where a rare world's border hangs into the picture
@@ -150,7 +150,7 @@ function AllOfThem.New(o: any): any
 		local m = spawn(data)
 		if m then
 			local _, size = m:GetBoundingBox()
-			local k = math.min(1, 0.92 * math.min(FAR, most) / size.X, 9.5 / size.Y)
+			local k = math.min(1, 0.92 * math.min(FAR, most) / size.X, 15 / size.Y)
 			if k < 0.98 then -- a giant still towers over the others, but it leaves its neighbours their places
 				pvc.RemoveRevealPet(m)
 				data.Scale *= k

@@ -136,17 +136,23 @@ function OddsCard.Open(body, key, zone)
 	-- what the numbers mean, the columns' names, the list, the small print
 	local lineH = math.max(0.046 * bh, 15)
 	local y = m + bar + 0.6 * m
-	textRow("What", if ALL3[key] then "All 3 pets of the landing are yours. Each one is rolled with these chances:" else "Every landing has 3 pets. Each one is rolled with these chances:", 2 * m, y, bw - 4 * m, lineH, LEFT)
-	y += lineH + 0.5 * m
+	local what = if ALL3[key] then "All 3 pets of the landing are yours. Each one is rolled with these chances:" else "Every landing has 3 pets. Each one is rolled with these chances:"
+	if not small then
+		textRow("What", what, 2 * m, y, bw - 4 * m, lineH, LEFT)
+		y += lineH + 0.5 * m
+	end
 	local headY = y
 	y += lineH + 0.4 * m
-	local footH = 2 * lineH + 0.3 * m
+	local footH = if small then 0 else 2 * lineH + 0.3 * m -- a phone reads the small print in the list, which needs the room for its pets
 	local lw, lh = bw - 2 * m, bh - y - footH - 1.6 * m
 	local well = Kit.card(box, { Name = "Well", Rect = rect(m, y, lw, lh), Tone = "Well", Corner = 0.03 })
 	local list = Kit.scroll(well, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.97 } })
 	Kit.list(list)
-	local sure = textRow("Sure", "", 2 * m, bh - footH - 0.8 * m, bw - 4 * m, lineH, LEFT)
-	textRow("Rounded", "Percentages are rounded. Luck you catch in the air comes on top.", 2 * m, bh - lineH - 0.6 * m, bw - 4 * m, lineH, LEFT)
+	local ROUNDED = "Percentages are rounded. Luck you catch in the air comes on top."
+	local sure = if small then nil else textRow("Sure", "", 2 * m, bh - footH - 0.8 * m, bw - 4 * m, lineH, LEFT)
+	if not small then
+		textRow("Rounded", ROUNDED, 2 * m, bh - lineH - 0.6 * m, bw - 4 * m, lineH, LEFT)
+	end
 	local status = Kit.text(well, { Name = "Status", Text = "Loading...", Rect = { 0.5, 0.5, 0.8, math.min(0.2, 30 / lh) } })
 
 	local rowW, rowPx = 0.985 * lw - 6, math.max(0.075 * bh, 34)
@@ -194,15 +200,21 @@ function OddsCard.Open(body, key, zone)
 				x0 += 1.15 * pw
 			end
 			local tw = 1 - 0.012 - n * colW - x0 - 0.01
-			Kit.text(bg, { Name = "Name", Text = name, Color = color, XAlign = LEFT, Rect = { x0 + tw / 2, if under then 0.32 else 0.5, tw, if under then 0.5 else 0.6 }, Stroke = 0.12 })
+			Kit.text(bg, { Name = "Name", Text = name, Color = if under then C.White else color, XAlign = LEFT, Rect = { x0 + tw / 2, if under then 0.32 else 0.5, tw, if under then 0.5 else 0.6 }, Stroke = 0.12 })
 			if under then
-				Kit.text(bg, { Name = "Under", Text = under, Color = color, XAlign = LEFT, Rect = { x0 + tw / 2, 0.75, tw, 0.38 }, Stroke = 0.1 })
+				Kit.text(bg, { Name = "Under", Text = under, Color = color:Lerp(C.White, 0.4), XAlign = LEFT, Rect = { x0 + tw / 2, 0.75, tw, 0.38 }, Stroke = 0.1 }) -- lighter: an Epic's violet on a violet row
 			end
 			for c in cols do
 				Kit.text(bg, { Name = "Chance" .. c, Text = LuckMath.FormatChance(values[c]), Color = cols[c].Color, Rect = { colX(c), 0.5, colW * 0.92, 0.5 }, Stroke = 0.12 })
 			end
 		end
 
+		local function note(text)
+			Kit.text(row(1.1 * rowPx), { Name = "Note", Text = text, XAlign = LEFT, Rect = { 0.5, 0.5, 0.976, 0.86 }, Stroke = 0.12 })
+		end
+		if small then
+			note(what)
+		end
 		if key == "ServerSkyEvent" and n > 1 then
 			head("WHICH EVENT COMES")
 			local sum = 0
@@ -270,12 +282,19 @@ function OddsCard.Open(body, key, zone)
 			end
 		end
 		local rung = PetsConfig.RarityOrder[math.max(PetsConfig.RareTier(zone), 1)]
+		local promise
 		if res.sureTier and res.sureTier > 0 then
-			sure.Text = string.format("Your next landing has a pet of rarity %s or better for sure.", PetsConfig.RarityOrder[res.sureTier])
+			promise = string.format("Your next landing has a pet of rarity %s or better for sure.", PetsConfig.RarityOrder[res.sureTier])
 		elseif res.pityRemaining <= 0 then
-			sure.Text = string.format("Your next landing has a pet of rarity %s or better for sure.", rung)
+			promise = string.format("Your next landing has a pet of rarity %s or better for sure.", rung)
 		else
-			sure.Text = string.format("After %d more pets below %s, the next landing has one of rarity %s or better for sure.", res.pityRemaining, rung, rung)
+			promise = string.format("After %d more pets below %s, the next landing has one of rarity %s or better for sure.", res.pityRemaining, rung, rung)
+		end
+		if sure then
+			sure.Text = promise
+		else
+			note(promise)
+			note(ROUNDED)
 		end
 	end
 

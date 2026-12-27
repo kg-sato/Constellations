@@ -21,7 +21,7 @@ game:GetService('StarterGui'):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
 p.Character.HumanoidRootPart.Anchored = true
 p.Character:PivotTo(CFrame.new(0, 860, 90))
 local floor = Instance.new('Part')
-floor.Shape, floor.Anchored, floor.Size, floor.Color, floor.Material = Enum.PartType.Cylinder, true, Vector3.new(1, 260, 260), Color3.fromRGB(196, 214, 244), Enum.Material.SmoothPlastic
+floor.Shape, floor.Anchored, floor.Size, floor.Color, floor.Material = Enum.PartType.Cylinder, true, Vector3.new(1, 260, 260), Color3.fromRGB(112, 150, 214), Enum.Material.SmoothPlastic
 floor.CFrame = CFrame.new(0, 899.5, 0) * CFrame.Angles(0, 0, math.pi / 2)
 floor.Parent = workspace
 local gui = Instance.new('ScreenGui') gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.ScreenInsets = false, true, 1e6, Enum.ScreenInsets.None
@@ -72,7 +72,7 @@ RS:BindToRenderStep('QABook', 3000, function()
 	-- a pet looks along -Z: the camera starts before it
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	workspace.CurrentCamera.FieldOfView = 40
-	local eye = mid + Vector3.new(math.sin(a), 0.32, -math.cos(a)) * far * 1.25
+	local eye = mid + Vector3.new(math.sin(a), 0.32, -math.cos(a)) * far * 1.05
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(eye, mid)
 end)
 p:SetAttribute('QABookIds', game:GetService('HttpService'):JSONEncode(ids))"""
@@ -100,10 +100,10 @@ def pink_end(raw):
 
 def cut(raw, at, pid):
     dst = OUT / f"{pid}.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at + 0.12:.3f}", "-t", f"{SECONDS - 0.2}", "-i", str(raw), "-vf", "crop=ih:ih,scale=480:480,fps=30", "-an", "-c:v", "libx264", "-preset", "medium",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at + 0.5:.3f}", "-t", f"{SECONDS - 0.6}", "-i", str(raw), "-vf", "crop=ih:ih,scale=480:480,fps=30", "-an", "-c:v", "libx264", "-preset", "medium",
                     "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst)], check=True, creationflags=0x4000)
     png = dst.with_suffix(".png")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.1", "-i", str(dst), "-frames:v", "1", str(png)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.6", "-i", str(dst), "-frames:v", "1", str(png)], check=True)
     Image.open(png).convert("RGB").save(dst.with_suffix(".jpg"), quality=80)
     png.unlink()
 

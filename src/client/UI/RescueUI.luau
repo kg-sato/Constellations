@@ -9,8 +9,9 @@
 --                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
 --                              slam. HideFacts().
 --   Run(kind, ...)             the way home's facts at the left (Cine/HomecomingFilm): "distance" (metres), "best"; HideRun()
---   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! in the hub, then a small
---                              pill top right until the call-back window ends or he flies again
+--   ShowCallBack(seconds, offer, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! in the hub, then a small
+--                              pill top right until `seconds` are over or he flies again. A tap opens UI/CallBackCard with the
+--                              three pets; offer = { Pets, Zone, Until, Buy } is that card's; the button's time stands still behind it
 --   Wipe(cover, spin)          the wind wipe (UI/CloudCover) over the whole screen, 0 clear .. 1 covered
 --   Hide(now, keepWipe)        everything (CutsceneClient's cleanup); keepWipe leaves the wind wipe up
 local Players = game:GetService("Players")
@@ -25,6 +26,7 @@ local OddsCount = require((script.Parent :: Instance):WaitForChild("OddsCount") 
 local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("ScreenKit") :: ModuleScript) :: any
 local OddsCard = require((script.Parent :: Instance):WaitForChild("OddsCard") :: ModuleScript) :: any
+local CallBackCard = require((script.Parent :: Instance):WaitForChild("CallBackCard") :: ModuleScript) :: any
 local CloudCover = require((script.Parent :: Instance):WaitForChild("CloudCover") :: ModuleScript) :: any
 local Toasts = require((script.Parent :: Instance):WaitForChild("Toasts") :: ModuleScript) :: any
 
@@ -36,6 +38,7 @@ local INK = RGB(26, 20, 40)
 local guis: { [string]: ScreenGui } = {}
 local el: { [string]: any } = {}
 local backConn: RBXScriptConnection? = nil
+local backCard: any = nil -- the three pets behind the button, while they are open
 
 local function tween(inst: Instance, seconds: number, props: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?): Tween
 	local tw = TweenService:Create(inst, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -328,7 +331,7 @@ end
 
 local BACK_PAIR = { Color3.fromHex("#FFB648"), Color3.fromHex("#FF4F8B") } -- the Shop's Save All 3 card (ShopScreen)
 
-function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?, zone: number?)
+function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 	M.HideCallBack(true)
 	local g = screen()
 	local touch = phone()
@@ -337,7 +340,9 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?, zone: 
 	-- paws, the big paw before turning rays, a green price; the time left runs out along the bottom edge
 	local btn = UITheme.candyButton(g, { Name = "CallBack", Kind = "Gold", TSR = true, Corner = 0.2, Text = "CALL THEM BACK!",
 		Size = UDim2.fromScale(if touch then 0.32 else 0.22, if touch then 0.3 else 0.2), Position = UDim2.fromScale(p.X, p.Y), ZIndex = 5,
-		OnActivated = onClick })
+		OnActivated = function()
+			el.BackOpen()
+		end })
 	UITheme.aspect(btn, 2.5)
 	local grad = btn:FindFirstChildOfClass("UIGradient")
 	if grad then
@@ -367,7 +372,7 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?, zone: 
 	end)
 	OddsCard.Pill(btn, { 0.865, 0.755, 0.19, 0.23 }, 9, function()
 		local host = UITheme.frame(g, { Name = "OddsHost", Transparency = 1, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 20 })
-		OddsCard.Open(host, "SaveAllThree", zone)
+		OddsCard.Open(host, "SaveAllThree", offer.Zone)
 		host.ChildRemoved:Connect(function()
 			host:Destroy()
 		end)
@@ -390,13 +395,23 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?, zone: 
 			end
 		end)
 	end
-	tween(timer, seconds, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
+	local run = tween(timer, seconds, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
 	el.Back = btn
+	function el.BackOpen()
+		if backCard or el.Back ~= btn then
+			return
+		end
+		run:Pause()
+		backCard = CallBackCard.Open({ Pets = offer.Pets, Zone = offer.Zone, Until = offer.Until, Buy = offer.Buy, OnClose = function()
+			backCard = nil
+			run:Play()
+		end })
+	end
 	Players.LocalPlayer:SetAttribute("CallBack", true) -- on a phone the HUD's right column makes room for it (HUDController)
 	local clock = 0
 	backConn = RunService.RenderStepped:Connect(function(dt: number)
-		clock += dt
-		if clock >= seconds or Players.LocalPlayer:GetAttribute("ActiveState") ~= "Hub" then
+		clock += if backCard then 0 else dt
+		if clock >= seconds or os.clock() >= offer.Until or Players.LocalPlayer:GetAttribute("ActiveState") ~= "Hub" then
 			M.HideCallBack()
 		end
 	end)
@@ -419,7 +434,7 @@ function M.DockCallBack()
 		strip.Visible = false -- no room for its words at this size
 	end
 	local touch = phone()
-	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.19), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11)
+	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.42), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11) -- on a PC under the HUD's right column (Away Bonus)
 	if calm() then
 		btn.Position, btn.Size = at, size
 	else
@@ -434,6 +449,9 @@ function M.HideCallBack(now: boolean?)
 	end
 	local b = el.Back
 	el.Back = nil
+	if backCard then
+		backCard.Close()
+	end
 	if not b then
 		return
 	end

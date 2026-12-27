@@ -2,6 +2,7 @@
 video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
 cases: pop popday popchest wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
+callback callback1 callbacklong callbackbig: the pets that ran away come back (Cine/SetsCallBack): two of them, one, a whale and a serpent, a Colossal one.
 giftpet giftpets daily7 eventpet freeze bundle bundle2 backpets: each reward that brings a pet, as the server sends it: its own film if it has one, then his rarity's
 reveal (Pets/RevealFilm), of several the rarest one's and all of them after it (Pets/AllOfThem). The clip holds their first 30 s; with _s he had such pets before.
 A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in (a pop at once) with a mouse click on the picture, _r plays it under Reduced Motion,
@@ -65,6 +66,10 @@ CASES = {
     "grand": {"Kind": "Grand", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
     "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
+    "callback": {"Kind": "CallBack", "Data": {"Pets": [pet("SkyChick", "Common"), pet("GoldenRobin", "Epic")], "With": [pet("CloudPuppy", "Rare")]}},
+    "callback1": {"Kind": "CallBack", "Data": {"Pets": [pet("WindBunny", "Uncommon", "Big")], "With": [pet("CloverLadybug", "Common"), pet("ZeusEagle", "Eternal")]}},
+    "callbacklong": {"Kind": "CallBack", "Data": {"Pets": [pet("CrystalWhale", "Celestial"), pet("SingularitySerpent", "Divine", "Large")], "With": [pet("SkyChick", "Common")]}},
+    "callbackbig": {"Kind": "CallBack", "Data": {"Pets": [pet("NebulaDragon", "Celestial", "Colossal"), pet("CloverLadybug", "Common")], "With": [pet("CloudPuppy", "Rare", "Big")]}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
     **{f"index{z}": {"Kind": "Index", "Data": {"ZoneId": z, "Reward": "Speed", "Stardust": 4e7}} for z in range(2, 13)},
 }

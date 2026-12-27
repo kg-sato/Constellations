@@ -122,7 +122,7 @@ function M.New(x: Hands): any
 	local pvc = env.pvc
 	for i, s in x.slots do
 		local size = tonumber(PetsConfig.Footprint[s.SpeciesId]) or 4.4
-		local d = { SpeciesId = s.SpeciesId, Rarity = (x.rarityOf(tonumber(s.Tier) or 1)), SizeTier = "Normal", Scale = clamp(4.6 / size, 0.4, 1.4) }
+		local d = { SpeciesId = s.SpeciesId, Rarity = (x.rarityOf(tonumber(s.Tier) or 1)), SizeTier = "Normal", Scale = clamp(7 / size, 0.6, 2) }
 		local ok, m = pcall(function()
 			return pvc.SpawnAerialPet(d, SP * CFrame.new(me.P), 0, { Walk = true, GroundY = SP.Y - 900 })
 		end)

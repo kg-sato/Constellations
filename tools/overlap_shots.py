@@ -8,17 +8,18 @@ Devices: labels of tools/ui_sweep.py (default phone_20x9 phone_16x9). Parts, eac
   tips     the boost pill's open card with notices and an offer
   windows  every window with two notices over it
   launch   the launch screen with two notices     train   the wind tunnel with two notices     cards   a section's first-time card, the rewards
+  back     CALL THEM BACK!, its card with the three pets opened, bought from and closed with real clicks
   odds     the ODDS lists of the shop, the Sky Tree's charm and CALL THEM BACK, opened with real clicks
   flight   one whole flight, its landing and the way home, watched all the time (first device only)
 One Play. A picture of each state, report.json and one line a state: the pairs that touch (group x group, px wide x px high), pieces off
 the screen. `now` = as the picture shows it, `ever` = longer than 0.6 s at any time since the state began. Refuses while Studio is in Play."""
-import json, os, pathlib, re, sys, time
+import json, os, pathlib, re, shutil, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "qa" / ".play_lock"
-PARTS = ["join", "hub", "tips", "windows", "launch", "train", "cards", "odds", "flight"]
+PARTS = ["join", "hub", "tips", "windows", "launch", "train", "cards", "back", "odds", "flight", "buyback"]
 DEVICES = {d[0]: d for d in ui_sweep.DEVICES}
 LP = "local p = game:GetService('Players').LocalPlayer "
 PETS = ("StarHamster", "OrbitDrone", "ThunderOwl", "RadarBat")
@@ -182,7 +183,18 @@ return p:GetAttribute('QADid') or 'no answer from inside'"""
 TWO = "UI.Toasts.Push('ClosestUpgrade', { Name = 'Storm Thunder Wings', Affordable = true, Life = 9, Tier = 4 }) task.wait(0.1) UI.Toasts.Push('Reward', { Text = 'Called back! +3 pets saved ' .. math.random(100), Life = 9 })"
 OWN = "UI.LuckBanner.Drop({ UserId = p.UserId, OneIn = 150000, SpeciesId = 'NebulaDragon', SizeTier = 'Colossal', MutMod = 'Rainbow' })"
 GROWN = "UI.OfflineScreen.Claimed({ Id = 'qa' .. os.clock(), Grown = { { Key = 'Training', Level = 7 }, { Key = 'Luck', Level = 5 } } })"
-BACK = "Rescue.ShowCallBack(20, function() end, Vector2.new(0.7, 0.46))"
+BACK = """Rescue.ShowCallBack(40, { Zone = %d, Until = os.clock() + 60, Buy = function() p:SetAttribute('QABought', (p:GetAttribute('QABought') or 0) + 1) end, Pets = { %s } }, Vector2.new(0.7, 0.46))"""
+
+
+def trio(zone, *pets):
+    """CALL THEM BACK! for a landing of three: (species, rarity, size, mutation, 1 in N, saved, new)"""
+    one = "{ SpeciesId = '%s', Rarity = '%s', SizeTier = '%s', MutMod = '%s', OneIn = %d, Saved = %s, IsNew = %s }"
+    return BACK % (zone, ", ".join(one % (*q[:5], str(q[5]).lower(), str(q[6]).lower()) for q in pets))
+
+
+FIRST = trio(1, ("CloudPuppy", "Rare", "Normal", "None", 64, True, False), ("BalloonPiglet", "Legendary", "Big", "None", 2150, False, True), ("WindBunny", "Uncommon", "Normal", "Golden", 48, False, False))
+TRIOS = {"first": FIRST,
+         "rare": trio(8, ("NebulaDragon", "Mythic", "Colossal", "Rainbow", 184000000, False, True), ("CrystalWhale", "Legendary", "Normal", "None", 52000, True, False), ("SingularitySerpent", "Epic", "Huge", "Diamond", 910000, False, True))}
 rep = {}
 
 
@@ -264,7 +276,7 @@ def hub(dev):
     time.sleep(0.8)
     look(f"{dev}_offer_toasts")
     calm_hub()
-    do("UI.OfferCard.Hide(0) " + GROWN + " " + BACK + " " + TWO)  # the game's own offer wants to come as well
+    do("UI.OfferCard.Hide(0) " + GROWN + " " + FIRST + " " + TWO)  # the game's own offer wants to come as well
     time.sleep(1.2)
     fresh()
     time.sleep(1)
@@ -456,14 +468,45 @@ def odds(dev):
     attr("QASkyTreeFocus", None)
     attr("QAOpenScreen", "")
     time.sleep(1)
-    do("Rescue.ShowCallBack(40, function() end, Vector2.new(0.7, 0.46), 4)")
+    do(FIRST)
     time.sleep(1.5)
     look(f"{dev}_odds_back")
     if press("Odds.Hit"):
         time.sleep(2.5)
         look(f"{dev}_odds_back_list")
         press("OddsList.Card.CloseHolder.Close") or press("OddsList.Card.Close")
+    do("Rescue.DockCallBack()")
+    time.sleep(1.2)
+    look(f"{dev}_odds_back_dock")
     do("Rescue.HideCallBack(true)")
+
+
+def back(dev):
+    calm_hub()
+    for name, code in TRIOS.items():
+        do(code)
+        time.sleep(1.2)
+        look(f"{dev}_back_{name}_0")
+        if not press("CallBack"):
+            continue
+        for i, wait in enumerate((0.2, 0.7, 1.2, 2.5)):
+            time.sleep(wait)
+            look(f"{dev}_back_{name}_{i + 1}")
+        attr("QABought", 0)
+        press("BuyHolder.Buy")
+        time.sleep(0.5)
+        print("   bought", run(LP + "return tostring(p:GetAttribute('QABought'))"), flush=True)
+        if name == "first" and press("Odds.Hit"):
+            time.sleep(2)
+            look(f"{dev}_back_{name}_odds")
+            press("OddsList.Card.CloseHolder.Close")
+            time.sleep(0.6)
+        press("CallBackCard.Card.CloseHolder.Close")
+        time.sleep(0.8)
+        print("   closed", run(LP + "return tostring(p.PlayerGui:FindFirstChild('CallBackUI') == nil) .. ' modal ' .. tostring(p:GetAttribute('UIModalOpen'))"), flush=True)
+        look(f"{dev}_back_{name}_after")
+        do("Rescue.HideCallBack(true)")
+        time.sleep(0.6)
 
 
 def flight(dev):
@@ -486,6 +529,50 @@ def flight(dev):
         look(f"{dev}_flight_{i:02d}_{state.split(' ')[0]}")
         i += 1
     studio.run("game:GetService('Players'):GetPlayers()[1]:SetAttribute('AutoTest', nil) return 1", "Server")
+
+
+def buyback(dev):
+    """the whole way with the server's own offer: a flight, its pick, home, the button, the card, Buy, the receipt, the film, two pets more.
+    CALM=1: with Reduced Motion. The film's clip: qa/overlap/<tag>/<dev>_buyback.mp4"""
+    calm = os.environ.get("CALM") == "1"
+    run(LP + f"game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', {{ ReducedMotion = {str(calm).lower()} }}) return 1")
+    start = (ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8")
+    pets = lambda: int(run(LP + "return tostring(p:GetAttribute('PetCount'))"))  # noqa: E731
+    n0 = pets()
+    print("  ", studio.run(start, "Server").strip()[-60:])
+    shown = LP + ("local g = p.PlayerGui:FindFirstChild('RescueUI') return tostring(p:GetAttribute('ActiveState') == 'Hub' and g ~= nil and g:FindFirstChild('CallBack', true) ~= nil) "
+                  ".. ' ' .. tostring(p:GetAttribute('ActiveState'))")
+    t0, up = time.time(), ""
+    while time.time() - t0 < 170 and not up.startswith("true"):
+        time.sleep(1)
+        up = run(shown)
+    studio.run("game:GetService('Players'):GetPlayers()[1]:SetAttribute('AutoTest', nil) return 1", "Server")
+    n1 = pets()
+    print("   button", up, f"after {time.time() - t0:.0f} s, pets {n0} -> {n1}", flush=True)
+    time.sleep(1.5)
+    look(f"{dev}_buyback_button")
+    time.sleep(3)  # it moves to its place at the edge
+    opened = press("CallBack")
+    time.sleep(3)
+    look(f"{dev}_buyback_card")
+    bought = press("BuyHolder.Buy")
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    time.sleep(1)
+    studio.run(f"local s = game:GetService('ServerStorage') s:SetAttribute('TestReceipt', '') s:SetAttribute('TestReceipt', 'SaveAllThree:qa_{dev}_{int(t0)}') return 1", "Server")
+    seen, t1 = set(), time.time()
+    while time.time() - t1 < 16:
+        seen.add(run(LP + "return tostring(p:GetAttribute('CineState')) .. ' ' .. tostring(p:GetAttribute('FilmName'))"))
+        time.sleep(0.4)
+    v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+    if v:
+        shutil.copyfile(v.group(1).replace("\\\\", "\\"), OUT / f"{dev}_buyback{'_calm' if calm else ''}.mp4")
+    look(f"{dev}_buyback_after")
+    n2 = pets()
+    left = run(LP + "local r, c = p.PlayerGui:FindFirstChild('RescueUI'), p.PlayerGui:FindFirstChild('CallBackUI') return tostring(r ~= nil and r:FindFirstChild('CallBack', true) ~= nil) .. ' ' .. tostring(c ~= nil) "
+                    ".. ' ' .. tostring(p:GetAttribute('UIModalOpen')) .. ' ' .. tostring(p:GetAttribute('ActiveState')) .. ' ' .. workspace.CurrentCamera.CameraType.Name")
+    print("   receipt", studio.run("return tostring(game:GetService('ServerStorage'):GetAttribute('TestReceiptResult'))", "Server").strip()[-60:], "| films", sorted(seen))
+    ok = opened and bought and n1 == n0 + 1 and n2 == n1 + 2 and any("CallBack" in s for s in seen) and left == "false false false Hub Custom"
+    print(f"   {'PASS' if ok else 'FAIL'} {dev} the pets are called back: {n0} -> {n1} -> {n2}, left (button, card, window, state, camera) {left}", flush=True)
 
 
 def main():
@@ -533,7 +620,7 @@ def main():
                 device(dev)
                 time.sleep(2)
             for part in parts:
-                if part == "join" or part == "flight" and n:
+                if part == "join" or part == "flight" and n or part == "buyback" and "buyback" not in sys.argv:
                     continue
                 try:
                     globals()[part](dev)

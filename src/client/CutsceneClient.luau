@@ -813,9 +813,11 @@ local function inHub(token: number, payload: Payload, mark: (string) -> ())
 			uiCall("TapSkips", false)
 		end
 	end
-	local left = math.min(10, ((payload :: any).BackUntil or 0) - os.clock())
-	if left >= 2 and not gone() then
-		RescueUI.ShowCallBack(left, buyBack, Vector2.new(0.7, 0.46), tonumber((payload :: any).ZoneId))
+	local till = (payload :: any).BackUntil or 0
+	local left = math.min(10, till - os.clock())
+	local _, result = next(rescueResults) -- this run's
+	if left >= 2 and result and type(result.Pets) == "table" and not gone() then
+		RescueUI.ShowCallBack(left, { Pets = result.Pets, Zone = tonumber((payload :: any).ZoneId), Until = till, Buy = buyBack }, Vector2.new(0.7, 0.46))
 		task.delay(2.5, RescueUI.DockCallBack)
 	end
 end
@@ -2171,16 +2173,16 @@ function M.RescueResult(msg: any)
 		return
 	end
 	RescueUI.HideCallBack()
-	local back = {}
-	for _, s in if type(msg.Saved) == "table" and type(msg.Pets) == "table" then msg.Saved else {} do
-		table.insert(back, msg.Pets[tonumber(s)])
+	local back, with = {}, {} -- those that came back, and those of this landing he had already
+	for s, pet in if type(msg.Saved) == "table" and type(msg.Pets) == "table" then msg.Pets else {} do
+		table.insert(if table.find(msg.Saved, s) then back else with, pet)
 	end
 	local n = #back
 	if n == 0 then
 		return
 	end
 	State.Toast("Info", { Text = string.format("Called back! +%d pet%s saved", n, if n == 1 then "" else "s") })
-	ctx.Get("Cinematics").Request("Reveal", { Title = "CALLED BACK!", Pets = back, Only = true })
+	ctx.Get("Cinematics").Request("CallBack", { Pets = back, With = with }) -- Cine/SetsCallBack
 end
 
 -- Stops a running reveal without returning (FlightClient abort: death, server forfeit).

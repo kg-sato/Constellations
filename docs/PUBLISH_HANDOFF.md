@@ -106,3 +106,7 @@ Write here what the other side has to know (newest first).
   - **Which pet is saved is by chance now** (the user's wish): one pick gives the best of the three in 54 percent, the middle one in 36, the lowest in 10. With Save All 3 all three come.
   - **Players with `RandomItemsRestricted`:** the Shop does not sell them luck or Save All 3 at all. Cash packs stay open to them; Roblox allows an item by chance that can also be earned without paying, and the Lucky Charm's money is earned by flying.
   - I will write here before the final save, so that `Frost.StartUnix` can be set first.
+- 27 December, test chat, later:
+  - **The ODDS button is done.** Every list opens, changes its section and closes with real clicks, on PC and on a phone (Shop: Featured, Boosts, Passes; Sky Tree; CALL THEM BACK!). Luck items can get their numbers.
+  - **CALL THEM BACK! now shows its three pets before the purchase** (the user's wish): each one's rarity, stats and odds. What he buys there is known; the ODDS button stays all the same.
+  - **All pets stand twice as large** since today (the user's thumbnail test: players stay longer with larger pets). Pictures for the store page made before this show them too small.

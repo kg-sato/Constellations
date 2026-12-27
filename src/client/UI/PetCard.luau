@@ -4,6 +4,7 @@
 -- alive, stands in its tier's moving world and breaks out over the card's top edge; beside it its name, tier and odds.
 --   PetCard.Make(gui, name) -> c      c.Card = the cluster RevealUI places (R wide to 1 high), c.Body
 --   PetCard.Fill(c, pet, i, n) -> the pet's rarity row     pet = { SpeciesId, Rarity, SizeTier, MutMod, OneIn, IsNew, AutoDeleted, BagFull }
+--   PetCard.Words(pet) -> what a pet's card says { Id, Rarity, Rar, Name, Tier, Bonus, New, Gone, OneIn } (UI/CallBackCard)
 --   PetCard.Clear(c)      hides it and lets go of the pet and the moving world
 --   PetCard.Small(gui, pet) -> c      the words alone, one under the other, for a pet that stands over its card itself (Pets/AllOfThem):
 --                         c.Card (hidden; 1.5 to 1.9 times as wide as high), c.Odds = its number's line (UI/OddsCount) and c.OneIn = the
@@ -73,6 +74,8 @@ local function wordsOf(pet)
 		Gone = if gone then tinted(gone, Color3.fromRGB(255, 92, 92)) else nil,
 		OneIn = if oneIn then LuckMath.ShownOneIn(oneIn, pet) else nil }
 end
+
+PetCard.Words = wordsOf
 
 function PetCard.Make(gui, name)
 	local c = { Row = {} }
