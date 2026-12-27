@@ -659,7 +659,6 @@ def gear(c):
 
 
 def rune_ring(c):
-    rs = np.random.default_rng(61)
     r, px = c.R, c.px
     def line(d, w, k=1.0):
         return k * smooth(w + px * 0.7, w - px * 0.7, d)
@@ -667,31 +666,26 @@ def rune_ring(c):
     rings = (line(np.abs(r - 0.93), 0.006) + line(np.abs(r - 0.885), 0.0035) + line(np.abs(r - 0.73), 0.005)
              + line(np.abs(r - 0.70), 0.0025, 0.8) + line(np.abs(r - 0.3), 0.003, 0.85) + line(np.abs(r - 0.26), 0.0018, 0.6))
     ringd = np.minimum.reduce([np.abs(r - 0.93), np.abs(r - 0.885), np.abs(r - 0.73), np.abs(r - 0.3)])
-    # glyph band: invented marks built from a few strokes each, upright = pointing outward
-    strokes = [(-1, -1, -1, 1), (1, -1, 1, 1), (0, -1, 0, 1), (-1, -1, 1, -1), (-1, 1, 1, 1), (-1, 0, 1, 0),
-               (-1, -1, 1, 1), (-1, 1, 1, -1), (-1, 1, 0, -1), (0, -1, 1, 1), (-1, 0, 0, -1), (0, 1, 1, 0)]
-    stems = [0, 1, 2, 6, 7]
-    G = 30
-    gsegs, dots, rings_g = [], [], []
-    for k in range(G):
-        th = k * 2 * np.pi / G - np.pi / 2
+    # the band: small constellations, between them a star or a moon in turn (never letters or runes: some are hate symbols), upright = pointing outward
+    figures = [[(-1, .75), (-.55, .5), (-.2, .1), (0, -.35), (.15, -1), (.8, -.8), (.75, -.1), (0, -.35)],  # the dipper
+               [(-1, .5), (-.7, -.3), (-.1, -.7), (.5, -.45), (.85, .15), (.9, .75)],                      # the northern crown
+               [(0, 1), (.3, .35), (-.35, .2), (-.2, -.9), (.45, -.75), (.3, .35)],                          # the lyre
+               [(-1, -.8), (-.35, -.3), (.2, -.1), (.75, .1), (.55, .85), (0, .55), (.2, -.1)],              # the dolphin
+               [(.6, .95), (.05, .8), (-.2, .3), (.05, -.2), (-.75, -.45), (-.95, -.95), (.85, -.7), (.05, -.2)]]  # the lion
+    star4_ = [(0, 1), (.24, .24), (.76, 0), (.24, -.24), (0, -1), (-.24, -.24), (-.76, 0), (-.24, .24), (0, 1)]
+    moon_ = [(.4, .96), (-.28, .68), (-.6, 0), (-.28, -.68), (.4, -.96), (.04, -.48), (-.08, 0), (.04, .48), (.4, .96)]
+    G = 15
+    gsegs, dots = [], []
+    for k in range(2 * G):
+        th = k * np.pi / G - np.pi / 2
         P = np.array([0.808 * np.cos(th), 0.808 * np.sin(th)])
         T = np.array([-np.sin(th), np.cos(th)])
         Nn = np.array([np.cos(th), np.sin(th)])
-        pick = {int(rs.choice(stems))} | set(int(v) for v in rs.choice(len(strokes), int(rs.integers(2, 4)), replace=False))
-        for si in pick:
-            x0, y0, x1, y1 = strokes[si]
-            A = P + 0.028 * x0 * T + 0.042 * y0 * Nn
-            B = P + 0.028 * x1 * T + 0.042 * y1 * Nn
-            gsegs.append((A[0], A[1], B[0], B[1]))
-        kind = rs.random()
-        if kind < 0.3:  # a small ring sitting on the mark
-            Q = P + 0.028 * rs.choice([-1, 1]) * T + 0.042 * rs.choice([-1, 0, 1]) * Nn
-            rings_g.append((Q, 0.013))
-        elif kind < 0.6:
-            dots.append((P + 0.028 * rs.choice([-1, 0, 1]) * T + 0.06 * rs.choice([-1, 1]) * Nn, 0.007))
-        ths = th + np.pi / G  # separator diamond between glyphs
-        dots.append((np.array([0.808 * np.cos(ths), 0.808 * np.sin(ths)]), 0.006))
+        fig, w, h = (figures[k // 2 % 5], .066, .05) if k % 2 == 0 else ((star4_, moon_)[k // 2 % 2], .03, .03)
+        Q = [P + w * x * T + h * y * Nn for x, y in fig]
+        gsegs += [(m[0], m[1], n[0], n[1]) for m, n in zip(Q, Q[1:])]
+        if k % 2 == 0:
+            dots += [(q, 0.0105 if j % 3 == 0 else 0.0075) for j, q in enumerate(Q)]
     dg = c.seg_dist(gsegs, 0.06)
     # inner star: octagram {8/3} with bright star dots on the points, octagon and a small centre star
     V = [(0.66 * np.cos(k * np.pi / 4 - np.pi / 2), 0.66 * np.sin(k * np.pi / 4 - np.pi / 2)) for k in range(8)]
@@ -701,18 +695,16 @@ def rune_ring(c):
     do = c.seg_dist(octa, 0.06)
     cross = c.seg_dist([(-0.13, 0, 0.13, 0), (0, -0.13, 0, 0.13), (-0.06, -0.06, 0.06, 0.06), (-0.06, 0.06, 0.06, -0.06)], 0.05)
     spark = np.exp(-(c.R / 0.035) ** 2)
-    marks = line(dg, 0.0055) + line(ds, 0.0042) + line(do, 0.0022, 0.6) + line(cross, 0.003, 0.9)
+    marks = line(dg, 0.004) + line(ds, 0.0042) + line(do, 0.0022, 0.6) + line(cross, 0.003, 0.9)
     stars_ = np.zeros_like(r)
     for vx, vy in V:
         dd = np.hypot(c.X - vx, c.Y - vy)
         stars_ += line(dd, 0.016) + 0.35 * np.exp(-(dd / 0.04) ** 2)
     for P, rad in dots:
         stars_ += line(np.hypot(c.X - P[0], c.Y - P[1]), rad)
-    for P, rad in rings_g:
-        stars_ += line(np.abs(np.hypot(c.X - P[0], c.Y - P[1]) - rad), 0.0045)
     d = np.minimum.reduce([dg, ds, ringd])
     glow = 0.28 * np.exp(-(d / 0.014) ** 2) + 0.08 * np.exp(-(d / 0.05) ** 2)
-    band = 0.06 * smooth(0.72, 0.75, r) * smooth(0.9, 0.87, r)  # faint fill behind the glyphs
+    band = 0.06 * smooth(0.72, 0.75, r) * smooth(0.9, 0.87, r)  # faint fill behind the figures
     alpha = rings + marks + stars_ + glow + band + spark
     return 1.0, alpha  # flat white: the line / glow contrast is all in alpha, which also keeps the 1024 PNG small
 
@@ -831,7 +823,7 @@ DAY8 = [
     ("vfx_snowflake", "Sprite 256: six-arm ice crystal with side branches, hexagon heart and bright centre. Ice dust, moon rabbit, lunar."),
     ("vfx_heart", "Sprite 256: chunky rounded heart with top-left highlight and soft glow. Cute pets, affection pops."),
     ("vfx_gear", "Sprite 256: nine-tooth cog with a centre hole, hub groove and bevel shading. MechaDog, OrbitDrone."),
-    ("vfx_rune_ring", "Sprite 1024: summoning circle (double rings, band of invented glyphs, octagram with star points), lies flat. Mythic / Secret reveals."),
+    ("vfx_rune_ring", "Sprite 1024: summoning circle (double rings, band of small constellations, octagram with star points), lies flat. Mythic / Secret reveals."),
     ("vfx_vortex", "Sprite 512: four-arm spiral swirl brightening to the centre, spun with Rotation. Implosions, portals."),
     ("vfx_raindrop", "Sprite 64x256: thin vertical rain streak, bright head at the bottom, tail fading upward. Rain, storm pets."),
     ("vfx_trail_soft", "Trail strip 512x128: bright at the left (U 0) fading to nothing at the right, soft in V with a sharp inner bright line and five specks fading along U. Pet and wing trails."),
