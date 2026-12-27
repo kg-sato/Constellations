@@ -1,0 +1,106 @@
+# Audit before publishing (started 2026-12-27)
+
+The owner: "Do a full audit of everything, make sure compatibilities are fine, run for bug tests and full playthroughs, check all cutscenes
+animations, vfx, sfx, etc. What more things do we need to finish before publishing, and make sure you write of list of everything you need
+before beginning so you dont forget".
+
+State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault` (still wrong), `owner` (only the owner can do it), `not tested` (why).
+
+## A. Code, saves, money (no Studio)
+| # | What | How | State |
+|---|---|---|---|
+| A1 | Every message a client can send is checked on the server: kind, limits, owner, state, how often | read all of it; tools/gates/fuzz_remotes.luau in Play | read: every one checked; run open |
+| A2 | Test doors (QA*, Test*) are shut in the real game | read | ok: server all behind IsStudio; the client's change only what the player sees himself |
+| A3 | Saves: loading fails, two servers at once, leaving in the middle of a flight, a film, a purchase; server shutdown; old saves | read; offline_bonus gate | ok: read; old saves tested in Studio; the real store can only be tried after publishing |
+| A4 | Purchases: paid once = granted once, also after a crash; bundles, limits, the 1,000 pets; players who may not buy random things | read; shop_receipts gate; tools/perk_e2e.py | ok: read; the gate passes (paid once = granted once, crash, bundles, limits, regions); 120 of 120 effects work; a real purchase needs the products of G3 |
+| A5 | Nothing piles up: players who leave, connections, parts, sounds, tables | read; tools/leak_probe.py | read: ok; probe open |
+| A6 | Two to eight players in one server: pens, events, films, trades of ownership | read; tools/soak_runs.py | open |
+| A7 | Every picture, sound and model the code names is ours and loads | tools/asset_ids.py; console of the runs | 1,215 ids in the code and 61 skies, 0 problems; console open |
+| A8 | Words: spelling, right numbers, nothing misleading, simple enough for children | list of all texts | ok: read, 20 texts repaired (Found 17) |
+| A9 | Money, luck and time per section still add up | tools/pace.py, playtest_sim | ok after new wing prices: every section within 16 % of the plan |
+
+## B. Every feature, played
+| # | What | How | State |
+|---|---|---|---|
+| B1 | A new player's first minutes, with real clicks | ftue_probe, pick_probe | open |
+| B2 | Every pass, product, bundle and Sky Tree level | perk_e2e | ok: 120 of 120, no errors |
+| B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | open |
+| B4 | Boreas: visit, window, shop, potion | frost_e2e, gates/frostfall | ok, nothing failed |
+| B5 | Warp launch, hands off, airship trips | warp_ship_e2e | open |
+| B6 | Time away, daily, gifts, chests, weekly | offline_shots, rewards_shots, bag_shots | open |
+| B7 | Pets: full bag, placing, equipping, deleting, merging, pens | fullbag_probe, pen_place_probe, pets_ui_shots | open |
+| B8 | Settings: every switch does what it says | read + Play | ok: read, all 14 are used by the game |
+| B9 | Walking the hub: nothing to get stuck in, nothing to fall through, reset and falling off the island | collide_probe, walk_check, own test | open |
+| B10 | Leaving and coming back; resetting the character in every state | own test | open |
+
+## C. Every scene, animation, effect, sound
+| # | What | How | State |
+|---|---|---|---|
+| C1 | Opening, tutorial scenes | film_lab / first_run_shots | open |
+| C2 | The fall and its fights, for every section group and rarity | film_sheet, film_lab | ok: falls and fights of sections 1, 4, 5, 9, 13, 15 filmed and looked at |
+| C3 | Reveals of all rarities, one pet and several, the way home | reveal_film | 8 of 15 rarities filmed and looked at, no errors; the higher ones run now |
+| C4 | New zone | done 2026-12-26, 15 of 15 | ok |
+| C5 | Buying each pair of wings (2 to 16) | film_lab | ok: all 15 pairs filmed whole, 2 and 9 also the short form; no errors, 16.7 ms a frame, worst 25 |
+| C6 | Merge, gifts, chests, Index, Sky Tree, airship | film_lab, tree_film | ok: merge, gifts, chest, Index, Sky Tree filmed (all their versions); airship open |
+| C7 | Training upgrades and the portal growing | done 2026-12-26, 7 of 12 | ok |
+| C8 | Events: storm, eclipse, frost, their arrivals | film_lab | ok: Solar, Storm, Eclipse, Frost, potion, Frostfall's own film |
+| C9 | A skip, Reduced Motion and the phone shape in each kind | film_lab | ok: phone shape and skip for each kind; Reduced Motion plays the calm cut, and no film at all for a sky event |
+| C10 | Wing strokes, pets' walk, run and tricks, the player's poses | wing_motion_check, pet_gait_probe, pet_tricks_probe | open |
+| C11 | Pickups, rings, gates, launch bar, auras of every tier | tier_shots, flight clips | open |
+| C12 | Sounds: levels, cut-offs, overlaps, the event's music | audio_check, sound_trace, film_mix | open |
+
+## D. Phones, tablets, PC, console; speed
+| # | What | How | State |
+|---|---|---|---|
+| D1 | Hub, flight and every window on seven screen shapes | ui_sweep, screens_sweep, flight_probe | open |
+| D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | open |
+| D3 | Performance Mode | performance_mode, performance_scenery | open |
+| D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | open |
+| D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | open |
+
+## E. Whole playthroughs
+| # | What | How | State |
+|---|---|---|---|
+| E1 | New save from the first second to section 16, PC | progress_log bot | open |
+| E2 | The same on a phone shape | progress_log bot | open |
+| E3 | Late game: sections 10 to 16 with the airship | from E1, or a seeded save | open |
+
+## F. The world
+| # | What | How | State |
+|---|---|---|---|
+| F1 | Flicker, hanging things, holes, gate walls | map_check, gate_wall_check | open |
+| F2 | Hub layout | hub_layout_check | ok |
+
+## G. The Roblox site and publishing
+| # | What | State |
+|---|---|---|
+| G1 | Name, description, icon, thumbnails, trailer | open: the four pictures in qa/thumbs are from 2026-12-07 and show the old game (6 worlds). Needed: a square icon, 512 or more, and at least one 16:9 picture, 1920x1080; without one Roblox's front page never shows the game |
+| G2 | Age questionnaire, devices, server size, access | owner. **A new game is open only to players of 16 and more at first.** Younger ones get it after 100 different plays by very active, age-checked players within 60 days and a safety check, or for 50,000 Robux at once, refundable after 90 days (https://create.roblox.com/docs/production/publishing/kids-and-select). The account needs an age check, 2-step verification and 1,000 Robux per game or two months of Plus/Premium (https://create.roblox.com/docs/production/publishing/publish-games-and-places). **Server size: 8; it stands at 60**, and the hub has eight pens (Creator Hub, the place, Access). The name on the site is still "Constellation", the description is empty, there is no icon |
+| G3 | Passes and products made, their numbers in ShopConfig | owner makes them (docs/SHOP_CHOICES.md says where to click); all 21 numbers are 0, so nothing can be bought |
+| G4 | The page with the chances, which Roblox demands before luck is sold | owner decides: the real chance of every pet in percent, with the player's luck in it (https://create.roblox.com/docs/production/monetization/paid-random-items). The "1 in N" on the cards is made ten times rarer a step on purpose, so it may not stand for the real one. Money packs count too, if money buys luck (Lucky Charm): the rule names currency bought with Robux |
+| G5 | Saves on for the live game, and a clean start for everybody | ok: the live game has its own store, so everybody starts new; saving on the real store is untried until the first private publish |
+| G6 | Statistics arrive | ok: read; money, first steps, flights and purchases are logged; the pages on the site fill only after release |
+| G7 | What to do when an update breaks something | ok: Creator Hub, the place, Version History, Restore, then Restart servers. Saves have a number for their form (Schema 1); nothing in an update may lower it |
+
+## Found
+| # | What | State |
+|---|---|---|
+| 1 | tools/gates/flight_aim.luau flew only 24 flights a pair, so chance alone could fail it | fixed: 120 flights, limits that match what a child feels. The game was right |
+| 2 | One of Boreas' four music pieces (MusicFrost3) swells 1.6 dB over the limit in its last 18 seconds | fixed: the next piece takes over before that |
+| 4 | A server that shuts down while somebody still chooses a pet lost that pet | fixed: ProfileManager gives it out before the last save |
+| 5 | Leaving and joining again every five minutes gave a Legendary pet each time (playtime gifts began again) | fixed: the row of gifts is saved and goes on within its hour; after that a new one |
+| 6 | Kick messages said "Constellation" | fixed |
+| 7 | A cheater could open purchase windows without end and use up the statistics of the server | fixed: one in 2 seconds |
+| 8 | Real chances are shown nowhere, but luck items (2 passes, potion, Sky Event, Save All 3) need them | owner: page with the chances, or do not sell these |
+| 9 | Frostfall starts with the first player who is no friend of the owner, a tester too | owner: tell the release day, then it goes into EventsConfig.Frost.StartUnix |
+| 10 | Airship: a cheater can swap in the best crew for the last second of a trip | accepted: speeds up only himself |
+| 11 | A controller could not pick a pet after a landing (50 seconds of waiting each time) | fixed: left, right and A; also hits the cloud with A |
+| 12 | A phone that was in the background during a landing got a dead choice for up to 50 seconds | fixed |
+| 13 | A tap in the last moment could show the reveal of a pet he does not get | fixed: shows the one he gets |
+| 14 | "Camera Shake: off" still shook the fall and the pick | fixed |
+| 15 | A film that breaks could have kept the camera; a reveal had no time limit; training could start over a film | fixed (no case seen) |
+| 16 | The whole world was searched for signs in one frame at every take-off and landing | fixed: the engine's own quick search |
+| 17 | Texts: the tip to equip a pet (gone), rings that lengthen flights (gone), prices typed into two buttons, "JACKPOT", "a EPIC", wrong region message, hard words | fixed, 20 texts |
+| 18 | tools/workshop_e2e.py still had old prices | fixed: reads them from the game |
+| 3 | Sections went by about 15 % quicker than planned | fixed: new wing prices; minutes per section now 0.5 2.6 3.2 3.7 4.3 4.4 5.7 7.0 6.7, then 4.5 5.7 6.6 7.8 8.4 9.5 10.5; the last wings after 91 minutes |
+| 19 | Way home: white pets and faces lost their features in the evening sun | fixed: a darker light; one look at it open |

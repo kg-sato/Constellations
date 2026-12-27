@@ -1,7 +1,7 @@
 """Capture the loading screen in Play: hold it with the QALoadingHold seam, then for each shot set the progress
-(QALoadingAt) or a moment of the rush into the camera at 100% (QALoadingRush, seconds) on the server, wait for it and
+(QALoadingAt) or a moment of the mascot's leap into the lens at 100% (QALoadingRush, seconds) on the server, wait for it and
 capture; then clear the attributes (they must never be saved in the place). Run it under tools/studio_lock.py.
-    python tools/loading_shot.py <out folder> [--phone] [--clip] [shot ...]      shot = 0.4 (progress) or r1.2 (rush seconds)
+    python tools/loading_shot.py <out folder> [--phone] [--clip] [shot ...]      shot = 0.4 (progress) or r1.2 (leap seconds)
 -> <out>/loading_<pc|phone>_<shot>.png; --clip films a load of 7 seconds and the way into the game -> loading_<pc|phone>.mp4"""
 import argparse
 import os

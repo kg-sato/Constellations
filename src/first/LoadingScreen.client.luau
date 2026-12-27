@@ -11,13 +11,16 @@
 -- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
 -- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, its ends in two heaps;
 -- a large card with a tip and its picture (owner, 2026-12-26: "add some tips there"), the next one after TIP_TIME or a tap;
--- pets of the game that fly along with him or peek out from behind the heaps (tools/art/loading_pets.py);
--- and the player's own avatar flying the climb in 3D (owner, 2026-12-21): a copy of their real character with its real wings
--- in the flight pose, coming in from far off, weaving nearer and farther, banking into its turns. At 100% it levels out, turns
--- to the camera and flies into it, and as it fills the lens the clouds rush in from the sides and shut over the screen.
+-- pets of the game that fly along or peek out from behind the heaps (tools/art/loading_pets.py);
+-- and the mascot in 3D (owner, 2026-12-27: "have the capybara be the loading screen mascot instead of the user, make it do a
+-- orbital type of loop around the game title and jump at the player"): the Angel Capybara, the game's own model. It comes in from
+-- far off and circles the name, behind it and in front again, looking at the player as it passes. At 100% it brakes in front,
+-- ducks and leaps into the lens, and as it fills it the clouds rush in from the sides and shut over the screen. Its model lies next
+-- to this script as ReplicatedFirst.LoadingMascot, so it is there first (tools/loading_mascot.luau copies the pet; run it again
+-- when the pet's model changes).
 -- The sky's colours and the name stand from the first frame on; every picture fades in when it arrives and nothing waits
--- for one. Reduced Motion: no heaps, no rush, the pets hold still, the tips only fade. Slow devices: no heaps, no edge round the
--- avatar.
+-- for one. Reduced Motion: no heaps, no leap, the pets hold still, the mascot hovers under the name, the tips only fade. Slow
+-- devices: no heaps, no edge round the mascot.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
 local Players = game:GetService("Players")
@@ -32,7 +35,6 @@ local HARD_TIMEOUT = 30 -- s: the loading waits give up by then, whatever is sti
 local SKIP_AFTER = 8 -- s before SKIP shows
 local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait behind the clouds for a new player's intro flight to take off
-local WINGS_WAIT = 6 -- s after the character to wait for its wings before the flyer is copied without them
 local SHUT, MEET = 0.55, 0.26 -- s the clouds take to shut (CloudCover's own time), and s until they meet in the middle
 local TIP_TIME, TIP_SLIDE = 5, 0.35 -- s a tip stands, and s it slides in or out
 local WHITE = Color3.new(1, 1, 1)
@@ -53,7 +55,7 @@ local ASSETS: { { string } } = {
 local GOLD, BLUE, GREEN = { Color3.fromRGB(255, 200, 62), Color3.fromRGB(236, 112, 24) }, { Color3.fromRGB(72, 190, 255), Color3.fromRGB(34, 84, 226) }, { Color3.fromRGB(104, 222, 92), Color3.fromRGB(12, 142, 96) }
 local PINK, VIOLET = { Color3.fromRGB(255, 138, 190), Color3.fromRGB(206, 44, 140) }, { Color3.fromRGB(176, 124, 255), Color3.fromRGB(88, 44, 206) }
 local TIPS: { { any } } = {
-	{ 0, BLUE, "coin", "Golden rings pay you", "and keep you flying!" }, { 0, BLUE, "coin", "Rings in a row pay", "more money and luck!" },
+	{ 0, BLUE, "coin", "Golden rings pay you", "on every flight!" }, { 0, BLUE, "coin", "Rings in a row pay", "more money and luck!" },
 	{ 1, VIOLET, "feather", "Better wings fly", "faster and farther!" }, { 2, BLUE, "feather", "Your stamina bar shows", "how far you can fly!" },
 	{ 3, VIOLET, "star", "Press Launch on green", "for a perfect start!" }, { 4, VIOLET, "paw", "The farther you fly,", "the rarer the pets!" },
 	{ 5, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
@@ -62,7 +64,7 @@ local TIPS: { { any } } = {
 	{ 10, GREEN, "star", "Grow the Sky Tree", "to earn more money!" }, { 11, GOLD, "feather", "Train your wings", "to fly even farther!" },
 	{ 12, GREEN, "star", "Play longer to open", "more free gifts!" }, { 13, BLUE, "paw", "Come back every day", "for better free pets!" },
 	{ 14, VIOLET, "star", "Sky events can make", "pets extra special!" }, { 15, GOLD, "star", "Each new pet in the", "Index earns you more!" },
-	{ 5, PINK, "paw", "Equip a pet", "and it flies with you!" },
+	{ 5, PINK, "paw", "Put your best pets", "in your pen!" },
 }
 -- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
 -- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. Below them, at { x, width }, are two words
@@ -72,17 +74,17 @@ local DIGITS: { [string]: { number } } = {
 	["0"] = { 0, 87, 0.4527 }, ["1"] = { 87, 67, 0.3030 }, ["2"] = { 154, 88, 0.4534 }, ["3"] = { 242, 87, 0.4527 }, ["4"] = { 329, 86, 0.4408 }, ["5"] = { 415, 79, 0.3946 },
 	["6"] = { 494, 83, 0.4169 }, ["7"] = { 577, 83, 0.4177 }, ["8"] = { 660, 85, 0.4333 }, ["9"] = { 745, 83, 0.4169 }, ["%"] = { 828, 111, 0.6239 },
 }
--- the world, in screen heights. It slides to the left, because he flies to the right: far things hardly, near ones quickly.
+-- the world, in screen heights. It slides to the left, because the pets fly to the right: far things hardly, near ones quickly.
 -- The seas: { picture, width, foot, height / width, speed }; four of a kind stand side by side, for the pictures wrap
 local SEAS = { { "far", 1.25, 0.885, 256 / 1024, 0.01 }, { "sea", 1.5, 1.13, 352 / 1024, 0.035 } }
--- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that he, the bar and
+-- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that the mascot, the bar and
 -- the tips stay free: { which of the two, place, middle, width, speed }
 local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2, 2.35, 1.20, 0.95, 0.17 }, { 1, 3.4, 1.23, 0.87, 0.18 } }
 local BOWL, ROLL = 0.3, 13 -- how much higher they are at the edges, and degrees they lean there
 -- the pets that fly along: { picture, x from the left edge (below 0: from the right one), y, size, wing beats a second, layer }; each
 -- picture holds nine poses of one beat, 3 x 3, POSE px each
 local POSE = 341
-local FLOCK = { { "dragon", 0.27, 0.41, 0.36, 1.2, 9 }, { "pegasus", -0.18, 0.49, 0.28, 1.5, 9 }, { "phoenix", -0.70, 0.49, 0.17, 1.8, 5 } }
+local FLOCK = { { "dragon", 0.17, 0.53, 0.32, 1.2, 9 }, { "pegasus", -0.15, 0.54, 0.26, 1.5, 9 }, { "phoenix", 0.12, 0.14, 0.14, 1.8, 5 } } -- clear of the mascot's orbit
 -- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }, and the pets that take turns behind them: every
 -- PEEK s another of the three (load_peek: eyes open above, shut below) comes up for UP of them
 local NESTS = { { 1, 0.17, 1.11, 0.74 }, { 2, 0.21, 1.11, 0.74 } }
@@ -99,33 +101,24 @@ local LOGO_Z = 0.55 / 1080
 local LOGO_TEXT = { -651, 239, 1302, 609 }
 local LOGO_WING = { 312, 139, 514, 694 }
 local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
--- the flight, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
+-- the mascot, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
 -- (A/2 + x/d, HY - y/d), as if the page were a window
-local HY, DREF, RUSH_T, FIG_K = 0.5, 1.75, 1.7, 0.32
-local LEAN = CFrame.Angles(math.rad(-35), 0, 0) -- the game's flight lean (55 degrees off the corridor, which climbs 20)
-local SUN = -Vector3.new(0.6, 0.7, 0.55).Unit -- his light comes from the clouds' side: the right, above, a little in front
-local FACE = -Vector3.new(0.25, 0.4, 1).Unit -- and comes round to his face as he flies at the camera, or that would be grey
-local function V(x: number, y: number?, z: number?): Vector3
-	return Vector3.new(x, y or 0, z or 0)
-end
--- BodyPose.POSES.flight and its joint names (BodyPose cannot be required before the client scripts arrive)
-local FLIGHT: { [string]: Vector3 } = { LArm = V(-0.45, 0, -0.3), RArm = V(-0.45, 0, 0.3), LElbow = V(0.25), RElbow = V(0.25), LLeg = V(-0.15, 0, -0.08), RLeg = V(-0.15, 0, 0.08), LKnee = V(-0.3), RKnee = V(-0.3), Neck = V(0.55), Waist = V(0.1) }
-local KIND: { [string]: string } = {
-	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
-	LeftElbow = "LElbow", RightElbow = "RElbow", LeftHip = "LLeg", ["Left Hip"] = "LLeg", RightHip = "RLeg",
-	["Right Hip"] = "RLeg", LeftKnee = "LKnee", RightKnee = "RKnee", Neck = "Neck", Waist = "Waist",
-}
--- WingMotion's feather beat in "fly" (posture + beat, per layer), at the board's beat of 0.576 s
-local BEAT_HZ, HALF, DOWN = 1.74, 30, 0.38
-local SET_BEATS, GLIDE, RUSH_BEAT, BOB = 4, 0.8, 1.44, 0.28 -- beats in a set, then a glide (s); the rush beats faster; studs a beat lifts him
-local STROKE = Vector3.new(0, -math.sin(math.rad(55)), math.cos(math.rad(55)))
-local LAYERS: { [string]: { lag: number, amp: number } } = { Top = { lag = 0, amp = 1 }, Mid = { lag = 0.07, amp = 0.85 }, Bottom = { lag = 0.14, amp = 0.75 } }
+local HY = 0.5
+local STUDS = 17 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
+local DEEP, NEARER = 1.75, 0.5 -- the depth of the orbit's middle (the name's), and how much nearer and farther it goes
+local ORBIT_Y, ORBIT_H, TILT = 0.29, 0.185, 0.03 -- its middle, its half height, and how much higher it is on the right
+local ROUND, HURRY = 4.6, 1.9 -- s once round, and how much quicker when the load is done
+local DUCK, LEAP_T = 0.42, 1.3 -- s it brakes and ducks for before the leap, and s until its face is at the lens
+local SUN = -Vector3.new(0.6, 0.7, 0.55).Unit -- its light comes from the clouds' side: the right, above, a little in front
+local FACE = -Vector3.new(0.25, 0.4, 1).Unit -- and comes round to its face as it leaps at the camera, or that would be grey
+local BEAT_HZ, DOWN, SWEEP, BOB = 1.7, 0.4, 34, 0.35 -- wing beats a second, the share of one they go down, degrees they lie back, studs a beat lifts it
 local EDGE_MAX = 4 -- pixels at 1080 lines
+local BEHIND = 10 -- its dark copies stand so many times as far off, and are so many times as big
 local EDGE_DIRS = { Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }
-local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1) }
 
-type Link = { part: number, from: number, mode: number, a: CFrame, b: CFrame, q: CFrame, qi: CFrame, kind: string?, side: number, layer: string, outer: boolean, spin: number?, wing: boolean }
-type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, links: { Link } }
+-- a part of the mascot hangs from another by its joint: where = that one * a * its turn * b
+type Joint = { part: number, from: number, a: CFrame, b: CFrame, name: string, side: number }
+type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, joints: { Joint }, lids: { BasePart }, edges: { { BasePart } } }
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -211,22 +204,17 @@ for i, n in NESTS do
 	nests[i].ImageRectOffset, nests[i].ImageRectSize = Vector2.new((n[1] - 1) * 512, 0), Vector2.new(512, 512)
 	peeks[i].ImageRectSize = Vector2.new(POSE, POSE)
 end
--- the flyer: a ViewportFrame for the avatar; a second one over it, half a pixel aside and half clear, which takes the steps off
--- its edges; and four behind it tinted ink and shifted a little, for its dark edge. They cover him and not the page: in a
--- viewport as wide as the page the engine drew him in double pixels (2026-12-23)
-local FLY_Z, FLY_TOP = 6, 40
-local views: { any } = {}
-for i = 1, 6 do
-	views[i] = make("ViewportFrame", {
-		Name = if i < 5 then "FlyerEdge" elseif i == 5 then "Flyer" else "FlyerSoft", BackgroundTransparency = 1, BorderSizePixel = 0,
-		Ambient = Color3.fromRGB(164, 184, 238), LightColor = Color3.fromRGB(255, 232, 186), LightDirection = SUN, ZIndex = FLY_Z,
-		ImageColor3 = if i < 5 then INK else WHITE, ImageTransparency = if i == 6 then 0.5 else 0, Visible = false,
-	}, root)
-end
-local cam, softCam = make("Camera", {}, views[5]), make("Camera", {}, views[6])
-for i, v in views do
-	v.CurrentCamera = if i == 6 then softCam else cam
-end
+-- the mascot: one ViewportFrame, with four copies of it in ink behind it in the same world, shifted a little, for its dark edge:
+-- the engine makes the pictures of several ViewportFrames in different frames, so an edge in frames of its own trailed behind
+-- the mascot (2026-12-27). It covers the mascot and not the page: in a viewport as wide as the page the engine drew it in double
+-- pixels (2026-12-23). Behind the name, in front of it, over everything
+local FLY_Z, FLY_FRONT, FLY_TOP = 6, 12, 40
+local view = make("ViewportFrame", {
+	Name = "Flyer", BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = FLY_Z,
+	Ambient = Color3.fromRGB(164, 184, 238), LightColor = Color3.fromRGB(255, 232, 186), LightDirection = SUN,
+}, root)
+local cam = make("Camera", {}, view)
+view.CurrentCamera = cam
 -- the logo: the wings behind (the left one is the picture mirrored), the name in front
 local logo = make("Frame", { Name = "Logo", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10 }, root)
 local wings: { { pivot: any, img: any, m: number } } = {}
@@ -375,256 +363,137 @@ for _, a in ASSETS do
 	end)
 end
 
----------------------------------------------------------------------------------------------------------- the flyer
--- a copy of the character to pose by hand: every part anchored and placed each frame from the joints it had, walked out
--- from the HumanoidRootPart (Motor6D / AnimationConstraint: C0 * turn * C1^-1; welds: the offset they held)
-local function copyOf(char: Model): Model
-	local fixed = {}
-	for _, d in char:GetDescendants() do
-		if not d.Archivable then
-			d.Archivable = true
-			table.insert(fixed, d)
-		end
-	end
-	local was = char.Archivable
-	char.Archivable = true
-	local c = char:Clone()
-	char.Archivable = was
-	for _, d in fixed do
-		d.Archivable = false
-	end
-	return c
-end
-
-local function rigOf(c: Model, world: WorldModel): Rig?
-	local hrp = c:FindFirstChild("HumanoidRootPart")
-	if not (hrp and hrp:IsA("BasePart")) then
-		return nil
-	end
-	local index: { [BasePart]: number } = {}
-	local parts: { BasePart } = {}
-	local function add(p: BasePart): number
-		if not index[p] then
-			table.insert(parts, p)
-			index[p] = #parts
-		end
-		return index[p]
-	end
-	add(hrp)
-	-- the joints: { part0, part1, c0, c1, is a motor, instance }
-	local joints: { { any } } = {}
-	for _, d in c:GetDescendants() do
-		local j = d :: any
-		if d:IsA("Motor6D") and j.Part0 and j.Part1 then
-			table.insert(joints, { j.Part0, j.Part1, j.C0, j.C1, true, d })
-		elseif d:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment1.Parent then
-			table.insert(joints, { j.Attachment0.Parent, j.Attachment1.Parent, j.Attachment0.CFrame, j.Attachment1.CFrame, true, d })
-		elseif d:IsA("JointInstance") and j.Part0 and j.Part1 then
-			table.insert(joints, { j.Part0, j.Part1, CFrame.identity, CFrame.identity, false, d })
-		elseif d:IsA("WeldConstraint") and j.Part0 and j.Part1 then
-			table.insert(joints, { j.Part0, j.Part1, CFrame.identity, CFrame.identity, false, d })
-		elseif d:IsA("RigidConstraint") and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment1.Parent then
-			table.insert(joints, { j.Attachment0.Parent, j.Attachment1.Parent, CFrame.identity, CFrame.identity, false, d })
-		end
-	end
-	local links: { Link } = {}
-	local known: { [BasePart]: boolean } = { [hrp] = true }
+---------------------------------------------------------------------------------------------------------- the mascot
+-- a copy of the pet to pose by hand: each part turns about its Joint, on the part JointParent names (tools/stud_pets_swap.py)
+local function rigOf(model: Model, world: WorldModel): Rig
+	local c = model:Clone()
+	local root = c:FindFirstChild("Root") :: BasePart
+	local rig: Rig = { world = world, parts = { root }, cfs = { CFrame.identity }, joints = {}, lids = {}, edges = {} }
+	local index: { [string]: number } = { Root = 1 }
 	local grew = true
-	while grew do -- breadth first from the root: each part hangs from the first known part it is joined to
+	while grew do -- a part comes after the one it hangs from
 		grew = false
-		for _, j in joints do
-			local p0, p1, c0, c1, motor, inst = j[1], j[2], j[3], j[4], j[5], j[6]
-			if p0:IsA("BasePart") and p1:IsA("BasePart") and (known[p0] == true) ~= (known[p1] == true) then
-				local fromP0 = known[p0] == true
-				local from, part = if fromP0 then p0 else p1, if fromP0 then p1 else p0
-				local link: Link = { part = add(part), from = add(from), mode = 0, a = from.CFrame:Inverse() * part.CFrame, b = CFrame.identity, q = CFrame.identity, qi = CFrame.identity, side = 1, layer = "Top", outer = false, wing = false }
-				if motor then
-					link.mode = if fromP0 then 1 else 2
-					link.a, link.b = if fromP0 then c0 else c1, if fromP0 then c1:Inverse() else c0:Inverse()
-					link.kind = KIND[inst.Name]
-					link.q, link.qi = c0.Rotation, c0.Rotation:Inverse()
-					if inst.Name == "Seg" or inst.Name == "Flap" then
-						local side = p1:GetAttribute("Side")
-						local lay = p1:GetAttribute("Layer")
-						link.wing = true
-						link.side = if typeof(side) == "number" then side else (if c0.Position.X >= 0 then 1 else -1)
-						link.layer = if type(lay) == "string" and LAYERS[lay] then lay else "Top"
-						link.outer = p1:GetAttribute("Seg") == "Outer"
-					elseif inst.Name == "Spin" then
-						local sp = p1:GetAttribute("Spin")
-						link.spin = if typeof(sp) == "number" then sp else 1
-					end
+		for _, p in c:GetChildren() do
+			local up = p:GetAttribute("JointParent") or "Root"
+			if p:IsA("BasePart") and not index[p.Name] and index[up] then
+				local from = rig.parts[index[up]]
+				local joint = p:FindFirstChild("Joint") :: Attachment
+				local at = CFrame.new(joint.WorldPosition)
+				table.insert(rig.parts, p)
+				index[p.Name] = #rig.parts
+				table.insert(rig.joints, {
+					part = #rig.parts, from = index[up], a = from.CFrame:Inverse() * at, b = at:Inverse() * p.CFrame,
+					name = p.Name, side = if string.match(p.Name, "L$") then -1 else 1,
+				})
+				if string.match(p.Name, "^Lid") then
+					table.insert(rig.lids, p)
 				end
-				table.insert(links, link)
-				known[part] = true
 				grew = true
 			end
 		end
 	end
-	-- what nothing joins rides on the root as it is
-	for _, d in c:GetDescendants() do
-		if d:IsA("BasePart") and not known[d] then
-			table.insert(links, { part = add(d), from = 1, mode = 0, a = hrp.CFrame:Inverse() * d.CFrame, b = CFrame.identity, q = CFrame.identity, qi = CFrame.identity, side = 1, layer = "Top", outer = false, wing = false })
-		end
-	end
-	for _, d in c:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-		elseif d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") or d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter")
-			or d:IsA("Trail") or d:IsA("Beam") or d:IsA("BillboardGui") or d:IsA("Sound") or d:IsA("Light") or d:IsA("ForceField") then
-			d:Destroy()
-		elseif d:IsA("Humanoid") then
-			d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		end
-	end
 	c.Parent = world
-	return { world = world, parts = parts, cfs = table.create(#parts, CFrame.identity), links = links }
+	for i = 1, #EDGE_DIRS do
+		rig.edges[i] = {}
+		for k, p in rig.parts do
+			local e = p:Clone()
+			e.Size *= BEHIND
+			e.Color, e.Material = INK, Enum.Material.SmoothPlastic
+			if e:IsA("MeshPart") then
+				e.TextureID = "" -- it hides the colour
+			end
+			e.Parent = world
+			rig.edges[i][k] = e
+		end
+	end
+	return rig
 end
 
-local function beatCurve(ph: number): number
-	return if ph < DOWN then math.cos(math.pi * ph / DOWN) else -math.cos(math.pi * (ph - DOWN) / (1 - DOWN))
-end
-local function upBump(ph: number): number
-	return if ph < DOWN then 0 else math.sin(math.pi * (ph - DOWN) / (1 - DOWN))
-end
--- the motion this frame (fly() sets it): where the beat is (in beats), how strongly the wings beat (0 = gliding), and
--- the body's small answer to each beat, added to the flight pose (BodyPose.FlightAdd, in radians)
-local beats, beatW = 0, 1
-local ADD: { [string]: Vector3 } = {}
--- the turn a joint holds this frame: the flight pose on the body, WingMotion's feather beat on the wings
-local function turnOf(l: Link, now: number): CFrame
-	if l.kind and FLIGHT[l.kind] then
-		local a = FLIGHT[l.kind] + (ADD[l.kind] or Vector3.zero)
-		return l.qi * CFrame.Angles(a.X, a.Y, a.Z) * l.q
-	elseif l.wing then
-		local L = LAYERS[l.layer]
-		local ph = (beats - L.lag * BEAT_HZ) % 1
-		local twist = if ph < DOWN then -8 * math.sin(math.pi * ph / DOWN) else 12 * upBump(ph)
-		local gf, gs, fB, sB, tw
-		if l.outer then
-			local phO = (ph - 0.12) % 1
-			gf, gs, fB, sB, tw = 4, 6, 0.55 * HALF * beatCurve(phO) - 22 * upBump(phO), 16 * upBump((ph - 0.08) % 1), twist * 0.5
-		else
-			gf, gs, fB, sB, tw = 8, 22, HALF * beatCurve(ph), 10 * upBump(ph), twist
-		end
-		fB, sB, tw = fB * beatW, sB * beatW, tw * beatW -- a glide holds the wings out in the posture
-		local f, s = math.rad(gf * L.amp), math.rad(gs * L.amp + sB)
-		local cf = CFrame.Angles(0, -l.side * s, 0) * CFrame.Angles(0, 0, l.side * f)
-		return CFrame.fromAxisAngle(STROKE, l.side * math.rad(fB * L.amp)) * cf * CFrame.Angles(math.rad(tw), 0, 0)
-	elseif l.spin then
-		return CFrame.Angles(0, 0, now * l.spin)
+-- the turns of its joints this frame, in degrees (fly() sets them): how far the wings are lifted and swept back; the fore and the hind
+-- legs forward, and how they bend; the head
+local WING, FORE, HIND, KNEE, HEAD = 0, 0, 0, 0, Vector3.zero
+local function turnOf(j: Joint, t: number): CFrame
+	local n, s = j.name, j.side
+	if n == "WingL" or n == "WingR" then
+		return CFrame.Angles(0, 0, s * math.rad(WING)) * CFrame.Angles(0, -s * math.rad(SWEEP), 0)
+	elseif string.match(n, "^Leg") then
+		return CFrame.Angles(math.rad((if string.match(n, "F") then FORE else HIND) + 9 * math.sin(t * 7 + s * 1.3)), 0, 0)
+	elseif string.match(n, "^Shin") then
+		return CFrame.Angles(math.rad(KNEE), 0, 0)
+	elseif n == "Head" then
+		return CFrame.Angles(0, math.rad(HEAD.Y), 0) * CFrame.Angles(math.rad(HEAD.X), 0, math.rad(HEAD.Z))
+	elseif n == "EarL" or n == "EarR" then
+		return CFrame.Angles(math.rad(-14 + 8 * math.sin(t * 9 + s)), 0, 0) -- the wind of its flight
+	elseif n == "Halo" then
+		return CFrame.Angles(0, t * 1.4, 0)
 	end
 	return CFrame.identity
 end
-
--- where every part of the copy is this frame; the copies are alike, so one is reckoned out and all are moved by it
-local function pose(rig: Rig, rootCF: CFrame, now: number)
+-- where every part is this frame, and the dark copies: seen from the camera (the origin) as big as it, e studs aside
+local function pose(rig: Rig, rootCF: CFrame, t: number, e: number)
 	local cfs = rig.cfs
 	cfs[1] = rootCF
-	for _, l in rig.links do
-		local base = cfs[l.from]
-		if l.mode == 0 then
-			cfs[l.part] = base * l.a
-		elseif l.mode == 1 then
-			cfs[l.part] = base * l.a * turnOf(l, now) * l.b
-		else
-			cfs[l.part] = base * l.a * turnOf(l, now):Inverse() * l.b
+	for _, j in rig.joints do
+		cfs[j.part] = cfs[j.from] * j.a * turnOf(j, t) * j.b
+	end
+	rig.world:BulkMoveTo(rig.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	for i, copy in rig.edges do
+		local aside = Vector3.new(EDGE_DIRS[i].X, EDGE_DIRS[i].Y, 0) * e
+		local far = {}
+		for k, cf in cfs do
+			far[k] = cf + cf.Position * (BEHIND - 1) + aside * BEHIND
 		end
+		rig.world:BulkMoveTo(copy, far, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
--- the six copies, the posed body's centre (root space), its height in studs, which sets its size on screen, and how far a wing
--- tip gets from the centre
-local rigs: { Rig } = {}
-local centre, fig, reach = Vector3.zero, 6, 6
-local flyAt: number? = nil -- when the flyer started coming in
-local function buildFlyer(char: Model)
-	local made: { Rig } = {}
-	for i = 1, 6 do
-		local rig = rigOf(copyOf(char), make("WorldModel", {}, views[i]))
-		if not rig then
-			return
-		end
-		made[i] = rig
-	end
-	local r = made[5]
-	local function corners(fn: (Vector3) -> ())
-		pose(r, CFrame.identity, 0)
-		for i, p in r.parts do
-			if p.Transparency < 0.95 then
-				for _, k in CORNERS do
-					fn(r.cfs[i] * (p.Size / 2 * k))
-				end
-			end
-		end
-	end
+-- the mascot, its middle (from its root, between its feet) and how far a wing tip gets from there
+local mascot: Rig? = nil
+local centre, reach = Vector3.zero, 6
+local flyAt: number? = nil -- when it started coming in
+local function buildMascot(model: Model)
+	local rig = rigOf(model, make("WorldModel", {}, view))
+	mascot = rig
 	local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
-	local ylo, yhi = 1e9, -1e9
-	corners(function(w: Vector3)
-		lo, hi = lo:Min(w), hi:Max(w)
-		local y = (LEAN * w).Y -- its height as the board measured it: from the side, in the flight lean
-		ylo, yhi = math.min(ylo, y), math.max(yhi, y)
-	end)
-	centre = (lo + hi) / 2
-	fig = math.clamp(yhi - ylo, 4, 14)
-	reach = 0
-	for _, at in { 0, 0.2, 0.38, 0.7 } do -- the wings up, halfway, down and coming up again
-		beats = at
-		corners(function(w: Vector3)
-			reach = math.max(reach, (w - centre).Magnitude)
-		end)
+	for _, p in rig.parts do
+		lo, hi = lo:Min(p.Position - p.Size / 2), hi:Max(p.Position + p.Size / 2)
 	end
-	beats = 0
-	reach += 2 * BOB
-	rigs = made
+	centre, reach = (lo + hi) / 2, (hi - lo).Magnitude / 2 + 1
 	flyAt = os.clock()
 end
 
----------------------------------------------------------------------------------------------------------- the flight
+-- it comes once its meshes are here, or it would come in piece by piece
+task.spawn(function()
+	local model = ReplicatedFirst:WaitForChild("LoadingMascot", HARD_TIMEOUT)
+	if not model then
+		return
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync({ model })
+	end)
+	safely("mascot", function()
+		buildMascot(model :: Model)
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------- its flight
 local A = 16 / 9
 local function world(sx: number, sy: number, d: number): Vector3
 	return Vector3.new((sx - A / 2) * d, (HY - sy) * d, -d)
 end
-local function bez(a: number, b: number, c: number, d: number, u: number): number
-	local k = 1 - u
-	return a * k * k * k + b * 3 * k * k * u + c * 3 * k * u * u + d * u * u * u
+-- its place at turn (radians since the left end): to the right in front of the name, back to the left behind it
+local function orbit(turn: number): Vector3
+	local side, front = -math.cos(turn), math.sin(turn)
+	local wide = math.clamp(A / 2 - 0.33, 0.56, 0.64) -- clear of the name's wings where it goes from behind to in front
+	return world(A / 2 + wide * side, ORBIT_Y + ORBIT_H * front - TILT * side, DEEP - NEARER * front)
 end
--- the climb at progress u: from the lower left, under the name, up beside it on the right; nearer and farther as he goes
-local function climb(u: number, e: number, wob: number): Vector3
-	local sx = A * bez(0.08, 0.42, 0.86, 0.78, u)
-	local sy = bez(0.5, 0.45, 0.5, 0.33, u) + 0.012 * wob -- between the name and the tip's card
-	local d = DREF + 0.3 * math.sin(6.283 * 1.3 * u + 0.3) + 6 * (1 - e) * (1 - e) -- he comes in from far off
-	return world(sx - 0.3 * (1 - e), sy, d)
-end
--- at 100% he levels out, turns toward the camera and flies into it: a curve that starts along his flight and ends on the
--- line to the lens
-local rushFrom, rushDir = Vector3.new(0, 0, -DREF), Vector3.new(1, 0, 0) -- where he was and how he headed at 100%
-local function rush(s: number): Vector3
-	local p0 = rushFrom
-	local p1 = p0 + Vector3.new(rushDir.X, rushDir.Y * 0.3, rushDir.Z).Unit * 0.5
-	local p3 = world(A / 2 + 0.04, 0.56, 0.035)
-	local p2 = p3 * (1.1 / 0.035)
-	local q = 0.55 * s + 0.45 * s ^ 4
-	local k = 1 - q
-	return p0 * k * k * k + p1 * 3 * k * k * q + p2 * 3 * k * q * q + p3 * q * q * q
-end
-local function level(v: Vector3): Vector3
-	return Vector3.new(v.X, 0, v.Z).Unit
-end
--- where he is on a path at at, and how he faces there (from x, kept off the path's ends); dp = the step for his heading,
--- db = for his bank
-local function frame(path: (number) -> Vector3, at: number, x: number, dp: number, db: number): (Vector3, CFrame)
-	local function head(y: number): Vector3
-		return (path(y + dp) - path(y - dp)).Unit
-	end
-	local h = head(x)
-	local bank = cl(-0.22 * level(head(x - db)):Cross(level(head(x + db))).Y / 0.16, -0.75, 0.75) -- into the turn, as a bird leans
+-- how it faces there: along its way, leaning a little into the turn
+local function facing(turn: number): CFrame
+	local h = (orbit(turn + 0.02) - orbit(turn - 0.02)).Unit
 	local r0 = h:Cross(Vector3.yAxis).Unit
 	local u0 = r0:Cross(h)
-	local right = r0 * math.cos(bank) - u0 * math.sin(bank)
-	local up = u0 * math.cos(bank) + r0 * math.sin(bank)
-	return path(at), CFrame.fromMatrix(Vector3.zero, right, up, -h)
+	local lean = 0.26 -- it always turns left
+	return CFrame.fromMatrix(Vector3.zero, r0 * math.cos(lean) + u0 * math.sin(lean), u0 * math.cos(lean) - r0 * math.sin(lean), -h)
 end
 
 local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps are gone for either of them
@@ -869,52 +738,75 @@ local function moving(name: string, fn: (...any) -> (), ...: any)
 	end
 end
 
-local flyU, flyV = 0, 0 -- where he is along the climb, and how fast he moves along it
-local setT = 0 -- time in the current set of beats and its glide
-local rotS: CFrame? = nil -- the turn he shows: eased toward the path's
+-- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures), at the progress
+-- QALoadingAt while it is set (tools/loading_shot.py moves it, QALoadingTurn (the mascot's place on its orbit, in degrees) and
+-- QALoadingRush (s into its leap) during the hold)
+local held = STUDIO
+local function qa(name: string): number?
+	return if held then tonumber(workspace:GetAttribute(name)) else nil
+end
+local turn, pace = -0.5, 1 -- where it is on its orbit, and how fast it goes round
+local beats = 0 -- how many times the wings have beaten
+local rotS: CFrame? = nil -- the turn it shows: eased toward the way it faces
+local leapFrom, leapWay = Vector3.new(0, 0, -1), Vector3.zero -- where it was at 100%, and how fast it flew
 local function fly(now: number, H: number, F: number, dt: number)
-	if not flyAt then
+	local rig = mascot
+	if not flyAt or not rig then
 		return
 	end
-	-- his pace: a spring toward the load, so a jump in the load is a smooth speed-up, never a jump; he never flies back
-	local k = 2.4
-	flyV = cl(flyV + (k * k * (shown - flyU) - 2 * k * flyV) * dt, 0, 0.3)
-	flyU = math.min(flyU + flyV * dt, 1)
-	-- the beat: sets of SET_BEATS beats, then a glide with the wings held out; in the rush, quick beats without a break
-	setT = (setT + dt) % (SET_BEATS / BEAT_HZ + GLIDE)
-	local beating = F > 0 or setT < SET_BEATS / BEAT_HZ
-	beatW += ((if beating then 1 else 0) - beatW) * (1 - math.exp(-dt * 6))
-	beats += dt * BEAT_HZ * (if F > 0 then RUSH_BEAT else 1) * beatW
-	local f = beatCurve(beats % 1) * beatW -- +1 wings up, -1 wings down
-	local fl, fa = math.sin(now * 9) * 0.06, math.sin(now * 7 + 1) * 0.03 -- the legs flutter, the arms trim
-	ADD.Waist, ADD.Neck = V(math.rad(-3) * f), V(math.rad(1.5) * f)
-	ADD.LArm, ADD.RArm = V(math.rad(4) * f + fa), V(math.rad(4) * f - fa)
-	ADD.LLeg, ADD.RLeg = V(math.rad(3) * f + fl), V(math.rad(3) * f - fl)
+	dt = math.min(dt, 0.05)
+	local t = now - t0
+	beats += dt * BEAT_HZ * (if F > 0 then 1.5 else 1)
+	local ph = beats % 1
+	local f = if ph < DOWN then math.cos(math.pi * ph / DOWN) else -math.cos(math.pi * (ph - DOWN) / (1 - DOWN)) -- +1 wings up, -1 down
+	WING, FORE, HIND, KNEE = -8 + 30 * f, 30, -48, -26
 	local pos, rot
 	if F <= 0 then
-		local e = io(cl((now - (flyAt :: number)) / 0.9))
-		local wob = math.sin((now - t0) * 1.3)
-		pos, rot = frame(function(u: number): Vector3
-			return climb(u, e, wob)
-		end, flyU, cl(flyU, 0.011, 0.989), 0.01, 0.01)
-		rushFrom, rushDir = pos, rot.LookVector
+		pace += ((if doneAt or target >= 1 then HURRY else 1) - pace) * (1 - math.exp(-dt * 4))
+		turn = if calm then math.pi / 2 else math.rad(qa("QALoadingTurn") or math.deg(turn + dt * pace * (1 - 0.25 * math.sin(turn)) * 2 * math.pi / ROUND)) -- a little longer in front
+		local far = 1 - io(cl((now - (flyAt :: number)) / 1.1)) -- it comes in from far off
+		pos, rot = orbit(turn) + (if calm then Vector3.new(0, -0.05, -0.3) else Vector3.new(0, 0, -5 * far * far)), facing(turn)
+		leapFrom, leapWay = pos, rot.LookVector * 0.55
 	else
-		pos, rot = frame(rush, cl(F / RUSH_T), cl(F / RUSH_T, 0.03, 0.97), 0.018, 0.047)
+		-- it brakes and ducks, its hind legs under it and the wings up high; then it leaps: up a little, and into the lens
+		local duck, s = io(cl(F / DUCK)), cl((F - DUCK) / (LEAP_T - DUCK))
+		local from = leapFrom + leapWay * 0.22 * (1 - math.exp(-F / 0.22)) + Vector3.new(0, -0.06, -0.1) * duck
+		local x, y, mid = A / 2 - from.X / from.Z, HY + from.Y / from.Z, io(cl(s / 0.75)) -- on the screen: to its middle, in an arc
+		pos = world(x + (A / 2 - x) * mid, y + (0.64 - y) * mid - 0.4 * s * (1 - s), -from.Z * (0.2 / -from.Z) ^ s ^ 1.5) -- it grows evenly
+		local out = io(cl(s / 0.35))
+		rot = CFrame.lookAt(Vector3.zero, -pos.Unit) * CFrame.Angles(math.rad(16 * duck * (1 - out)), 0, 0)
+		WING = (-8 + 30 * f) * (1 - duck) + duck * (30 - 62 * io(cl(s / 0.4)) + 40 * io(cl((s - 0.45) / 0.5)))
+		FORE, HIND, KNEE = 30 - 20 * duck + 62 * out, -48 + 84 * duck - 100 * out, -26 - 30 * duck + 44 * out
 	end
-	rotS = if rotS then rotS:Lerp(rot, 1 - math.exp(-dt * 7)) else rot
+	rotS = if rotS then rotS:Lerp(rot, 1 - math.exp(-dt * (if F > 0 then 11 else 9))) else rot
 	rot = rotS :: CFrame
 	local d = -pos.Z
-	local gone = F > RUSH_T or d < 0.03
-	local S = fig / (FIG_K * DREF) -- studs a screen height, so he stands FIG_K tall on screen at DREF
-	local rootCF = CFrame.new(pos * S) * rot * LEAN
-	rootCF -= rootCF:VectorToWorldSpace(centre) + rot.UpVector * (BOB * f) -- each downstroke lifts him a little
-	pose(rigs[5], rootCF, now)
-	-- the dark edge: 0.09 studs wide, as on the board, but never over EDGE_MAX pixels: the four ink copies are shifted, not
-	-- grown, so close up a wider shift splits them off as a second, black figure (owner, 2026-12-21)
-	local e = math.clamp(0.09 * H / (d * S), 1.5, math.max(1.5, EDGE_MAX * H / 1080))
-	-- the frame round him: a square in steps of 32 pixels (at every new size the engine makes its picture anew), cut off at the
-	-- screen; the camera looks through its middle, so on the page he is where he would be in a frame as big as the page
-	local W, dist, r = A * H, pos.Magnitude, reach / S
+	-- in front of the name it looks at the player, behind it where it flies
+	local see = rot:VectorToObjectSpace(-pos.Unit)
+	local look = if F > 0 then 1 else io(cl(0.5 + 1.6 * math.sin(turn)))
+	HEAD = Vector3.new(cl(math.deg(math.asin(see.Y)), -20, 25), cl(math.deg(math.atan2(-see.X, -see.Z)), -62, 62), 0) * look
+		+ Vector3.new(4 * math.sin(t * 1.7), 0, 5 * math.sin(t * 1.1))
+	local rootCF = CFrame.new(pos * STUDS) * rot
+	rootCF += rootCF:VectorToWorldSpace(-centre) - Vector3.new(0, BOB * f, 0) -- each downstroke lifts it a little
+	-- the dark edge: 0.09 studs wide, but never over EDGE_MAX pixels: the ink copies are shifted, not grown, so close up a
+	-- wider shift splits them off as a second, black figure (owner, 2026-12-21)
+	local e = math.clamp(0.09 * H / (d * STUDS), 1.5, math.max(1.5, EDGE_MAX * H / 1080))
+	if slow or d < 0.42 then -- this near, the lens stands among the copies
+		for _, copy in rig.edges do
+			for _, p in copy do
+				p:Destroy()
+			end
+		end
+		table.clear(rig.edges)
+	end
+	pose(rig, rootCF, t, e / H * d * STUDS)
+	local shut = t % 3.1 < 0.13
+	for _, l in rig.lids do
+		l.Transparency = if shut then 0 else 1
+	end
+	-- the frame round it: a square in steps of 32 pixels (at every new size the engine makes its picture anew), cut off at the
+	-- screen; the camera looks through its middle, so on the page it is where it would be in a frame as big as the page
+	local W, dist, r = A * H, pos.Magnitude, reach / STUDS
 	local side = math.ceil((2 * r / math.sqrt(math.max(dist * dist - r * r, 1e-4)) * dist / d * H + 8) / 32) * 32
 	local fw, fh = math.min(side, math.ceil(W)), math.min(side, math.ceil(H))
 	local x0 = math.round(math.clamp(W / 2 + pos.X / d * H - fw / 2, 0, math.max(0, W - fw)))
@@ -922,27 +814,13 @@ local function fly(now: number, H: number, F: number, dt: number)
 	local fx, fy = (x0 + fw / 2 - W / 2) / H, (y0 + fh / 2 - H / 2) / H
 	local fov = math.deg(2 * math.atan(fh / H / 2 / math.sqrt(1 + fx * fx + fy * fy)))
 	cam.CFrame, cam.FieldOfView = CFrame.lookAt(Vector3.zero, Vector3.new(fx, -fy, -1)), fov
-	softCam.CFrame, softCam.FieldOfView = CFrame.lookAt(Vector3.zero, Vector3.new(fx + 0.5 / H, -fy - 0.5 / H, -1)), fov
-	local light = SUN:Lerp(FACE, cl(F / 0.8)).Unit
-	for i, v in views do
-		v.Visible, v.LightDirection = not gone and (i == 5 or not slow), light
-		if v.Visible then
-			local o = EDGE_DIRS[i] or Vector2.zero
-			v.Position, v.Size = UDim2.fromOffset(x0 + o.X * e, y0 + o.Y * e), UDim2.fromOffset(fw, fh)
-			v.ZIndex = (if F > 0.2 then FLY_TOP else FLY_Z) + math.max(0, i - 4) -- in the end he flies in front of everything; the avatar over its edge
-			rigs[i].world:BulkMoveTo(rigs[i].parts, rigs[5].cfs, Enum.BulkMoveMode.FireCFrameChanged)
-		end
-	end
+	view.Visible, view.LightDirection = F <= LEAP_T + 0.1, SUN:Lerp(FACE, cl(F / 0.5)).Unit
+	view.Position, view.Size = UDim2.fromOffset(x0, y0), UDim2.fromOffset(fw, fh)
+	view.ZIndex = if F > DUCK then FLY_TOP elseif F > 0 or math.sin(turn) > 0 then FLY_FRONT else FLY_Z
 end
 
 local late = 0 -- the share of the last frames that took over 1/25 s
-local rushes = false -- the way out goes by his flight into the camera
--- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures), at the progress
--- QALoadingAt while it is set (tools/loading_shot.py moves it, and QALoadingRush, during the hold)
-local held = STUDIO
-local function qa(name: string): number?
-	return if held then tonumber(workspace:GetAttribute(name)) else nil
-end
+local rushes = false -- the way out goes by its leap into the lens
 local render = RunService.RenderStepped:Connect(function(dt: number)
 	local goal = if (qa("QALoadingHold") or 0) > 0 then math.min(target, qa("QALoadingAt") or 1) else target
 	shown += (goal - shown) * math.min(1, dt * 5)
@@ -996,23 +874,6 @@ waitUntil(function(): boolean
 	local c = player.Character
 	return c ~= nil and c:FindFirstChild("HumanoidRootPart") ~= nil
 end, HARD_TIMEOUT)
--- the flyer: a copy of the character once its wings are on (or WINGS_WAIT later without them)
-task.spawn(function()
-	local char = player.Character
-	if not char then
-		return
-	end
-	local stop = os.clock() + WINGS_WAIT
-	while not char:FindFirstChild("ConstellationWings") and os.clock() < stop and not doneAt do
-		task.wait(0.1)
-	end
-	if not doneAt then
-		task.wait(0.2) -- the wings' joints arrive with them
-		safely("flyer", function()
-			buildFlyer(char)
-		end)
-	end
-end)
 target = 0.45
 waitUntil(function(): boolean
 	return player:GetAttribute("DataLoaded") == true
@@ -1068,13 +929,17 @@ end
 held = false
 local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingReady: the opening film answers that by clearing it
 player:SetAttribute("LoadingReady", true)
--- the way out: the bar reaches 100%, he flies into the camera, and as he fills the lens the clouds rush in from the sides and
+-- the way out: the bar reaches 100%, the mascot leaps into the lens, and as it fills it the clouds rush in from the sides and
 -- shut over the screen (owner, 2026-12-23: "I really liked that look of the clouds"). After SKIP, in Reduced Motion or without
--- an avatar they shut at once
+-- the mascot they shut at once
 if not skipped then
 	waitUntil(function(): boolean
-		return shown >= 1 and (flyU > 0.98 or not flyAt) -- the bar is full and he has reached the end of his climb
+		return shown >= 1
 	end, 3)
+	local stop = os.clock() + 2.5
+	while flyAt and not calm and not skipped and math.sin(turn) < 0.5 and os.clock() < stop do
+		task.wait() -- it leaps from in front of the name
+	end
 end
 local clouds: any = nil
 if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the require cannot wait
@@ -1085,7 +950,7 @@ end
 rushes = not skipped and not calm and flyAt ~= nil
 doneAt = os.clock()
 if rushes then
-	task.wait(RUSH_T - MEET) -- they meet as he goes through the lens; sooner, and they hid him while he was small
+	task.wait(LEAP_T - MEET) -- they meet as its face fills the lens; sooner, and they hid it while it was small
 end
 if clouds then
 	safely("clouds", function()
