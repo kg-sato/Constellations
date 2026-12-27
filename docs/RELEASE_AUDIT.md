@@ -24,7 +24,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 |---|---|---|---|
 | B1 | A new player's first minutes, with real clicks | ftue_probe, pick_probe | open |
 | B2 | Every pass, product, bundle and Sky Tree level | perk_e2e | ok: 120 of 120, no errors |
-| B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | open |
+| B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | 30 of 30 checks pass for upgrades, popup and two players; filmed training visits on PC and phone open |
 | B4 | Boreas: visit, window, shop, potion | frost_e2e, gates/frostfall | ok, nothing failed |
 | B5 | Warp launch, hands off, airship trips | warp_ship_e2e | ok: 41 of 41 checks pass: warp, hands off, airship trips, PC and phone |
 | B6 | Time away, daily, gifts, chests, weekly | offline_shots, rewards_shots, bag_shots | open |
