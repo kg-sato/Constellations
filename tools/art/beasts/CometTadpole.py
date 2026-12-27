@@ -14,6 +14,7 @@ import _gear as G  # noqa: E402
 import beast_facets as F  # noqa: E402
 from beast_facets import blob, both, curve, flip, hull, loft, mix, window
 from beasts import _fins, _ice as I
+from beasts._bolt import fork_mark
 from beasts._eye import eyes
 from beasts._face import Face
 
@@ -37,9 +38,10 @@ def build():
     look = np.array((-.55, .82, -.12))
     eyes(f, head, (1.02, -2.02, .56), look, [(-.54, -.28), (-.46, .16), (.46, .48), (.62, .06), (.20, -.40)], [(-.30, -.13), (-.24, .06), (.26, .25), (.32, .04), (.06, -.17)], DARK, (24, 78, 184), 1.1)
     head.mark([window(f.at((.22, -2.6, .30)), (0, 1, 0), [(-.13, -.12), (.10, -.16), (.03, .20)], deep=.6)], DARK)                  # the holes of its nose
-    head.mark(I.cracks(f.at((.2, -1.5, 1.7)), (-.1, .45, -1), .95, 3, .10, deep=1.0), I.WHITE)
-    crack = [F.stroke(f.at((1.6, -.9, .1)), (-1, .25, 0), [(-.62, .10), (-.26, -.14), (.06, .12), (.50, -.08)], (.05, .15, .15, .04), deep=.9),
-             F.stroke(f.at((1.3, -.7, 1.3)), (-.8, .2, -.7), [(-.5, .24), (-.05, .0), (.42, .10)], (.04, .15, .04), deep=.9)]
+    # cracks in the ice of its brow: thin branches of different length, on one side only, for two mirrored ones would join to a figure
+    head.mark(fork_mark(f.at((.15, -1.35, 1.7)), (-.1, .45, -1), 1.9, .13, 200, 4, 46, 2, deep=1.0), I.WHITE, False)
+    # a comet drawn over the cheek: a round head and a tail in one curve
+    crack = [F.stroke(f.at((1.6, -.72, .34)), (-1, .25, 0), [(-.62, -.16), (-.46, -.08), (-.18, .02), (.14, .06), (.52, .04)], (.08, .14, .09, .05, .015), deep=.9)]
     b.put("HeadGlow", *[head.inlay(c, LIGHT, .03, slope=0) for c in crack])
     b.put("Head", head)
     # ---- the jaw: wider than the skull, its teeth stand out over the lip

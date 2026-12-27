@@ -4,7 +4,7 @@
  "height": 7.0,
  "length": 6.186,
  "width": 8.191,
- "tris": 9985,
+ "tris": 10356,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -30,7 +30,7 @@
     3.8342,
     5.4847
    ],
-   "tris": 5588,
+   "tris": 5959,
    "motion": "pulse"
   },
   {
@@ -364,5 +364,5 @@
   "Brain": "Body"
  },
  "game_height": 7.4,
- "seat_y": 6.215
+ "seat_y": 6.221
 }

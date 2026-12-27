@@ -4,7 +4,7 @@
  "height": 8.0,
  "length": 5.628,
  "width": 4.931,
- "tris": 12845,
+ "tris": 12828,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -79,7 +79,7 @@
     1.4578,
     1.0439
    ],
-   "tris": 373,
+   "tris": 348,
    "motion": "leg"
   },
   {
@@ -123,7 +123,7 @@
     1.4423,
     1.0548
    ],
-   "tris": 345,
+   "tris": 330,
    "motion": "leg"
   },
   {
@@ -167,7 +167,7 @@
     1.1819,
     1.1845
    ],
-   "tris": 316,
+   "tris": 327,
    "motion": "leg"
   },
   {
@@ -211,7 +211,7 @@
     1.2029,
     1.254
    ],
-   "tris": 321,
+   "tris": 333,
    "motion": "leg"
   },
   {

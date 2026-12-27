@@ -4,7 +4,7 @@
  "height": 6.929,
  "length": 8.0,
  "width": 5.574,
- "tris": 11667,
+ "tris": 11723,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -703,7 +703,7 @@
     3.4088,
     2.1791
    ],
-   "tris": 552,
+   "tris": 608,
    "motion": "glow",
    "glow_color": [
     166,

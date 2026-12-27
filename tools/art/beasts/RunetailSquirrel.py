@@ -186,7 +186,7 @@ def build():
                 p, up = comb(a + math.pi / many, long * .62, .70, .96, 5)
                 b.put(n + "Glow", H.sweep(p, up, r * .070, r * .10, "tuft", [(0, LIGHT), (1, LIGHT)]), studs=False)
     # the stolen signs climb up the front of it and stand on its back
-    for z, signs in ((1, ((13.0, 1.45, "spiral"), (16.6, 1.75, "leaf"), (20.2, 1.60, "moon"), (23.6, 1.40, "star"))), (-1, ((11.5, 1.6, "drop"), (15.2, 1.75, "acorn"), (19.0, 1.60, "eye")))):
+    for z, signs in ((1, ((13.0, 1.45, "spiral"), (16.6, 1.60, "drop"), (20.2, 1.60, "eye"), (23.6, 1.40, "star"))), (-1, ((11.5, 1.6, "drop"), (15.2, 1.60, "star"), (19.6, 1.50, "spiral")))):
         for i, size, name in signs:
             k = int(i)
             c = line[k] * (1 - i + k) + line[k + 1] * (i - k) + front_[k] * z * (fat[k] * .90 + .07)

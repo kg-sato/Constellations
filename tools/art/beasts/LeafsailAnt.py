@@ -147,7 +147,7 @@ def build():
     b.part("Mast", "Body", "part", "sway", (0, .1, 4.3))
     b.part("MastGlow", "Mast", "glow", glow=LIGHT)
     head_ = sail(b, (.10, .05, 5.15), (.02, .16, 1), (.50, -1, .16), 6.1, 2.50, LEAF, 5, 10, 1.0, ((.24, .86), (.60, .80)))
-    # the sign of the tribe on the mainsail: a gold ring, in it a star between two crescents, like a light between two jaws
+    # the sign of the tribe on the mainsail: a gold ring, in it a star in a ring of short dashes
     way, up = H.unit((.02, .16, 1)), H.unit((.50, -1, .16))
     up = H.unit(up - way * (up @ way))
     side = np.cross(way, up)
@@ -156,8 +156,8 @@ def build():
     b.solid("Mast", [M.hoop(c, up, 1.08, .085, .07, 16, bevel=1)], GOLD)
     b.solid("Mast", [M.plate(c - up * .02, up, way, [(math.sin(a) * 1.02, math.cos(a) * 1.02) for a in np.radians(np.arange(0, 360, 36))], .06, .94, .10)], hide)
     sign = [F.gem(P(0, 0, .10), up, 4, .46, .15, .12)]
-    for e in (-1, 1):
-        sign.append(loft([P(e * .70 * math.sin(q), .70 * math.cos(q), .09) for q in np.radians((22, 45, 68, 90, 112, 135, 158))], [(k, .07) for k in (.02, .10, .15, .17, .15, .10, .02)], 4, up))
+    for a in np.radians(np.arange(8) * 45 + 22.5):
+        sign.append(loft([P(.72 * math.sin(a + e), .72 * math.cos(a + e), .09) for e in (-.18, 0, .18)], [(.07, .07)] * 3, 4, up))
     b.solid("MastGlow", sign, LIGHT)
     sail(b, (.40, -1.45, 4.90), (.72, -.22, 1), (.40, -1, -.2), 3.7, 1.15, OLD, 3, 7, .55, ((.40, .8),))
     b.part("SailBack", "Tail", "part", "sway", (0, 3.3, 5.2))

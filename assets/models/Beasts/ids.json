@@ -1,0 +1,873 @@
+{
+ "AlienJelly": {
+  "832e701be55abdf2": "111963639928434"
+ },
+ "AlienJelly.far": {
+  "fca396a1c3518ecd": "125387572897332"
+ },
+ "AmbrosiaBee": {
+  "b0a823c940d8cbea": "100597284425286"
+ },
+ "AmbrosiaBee.far": {
+  "716af6b8bfb0c996": "94615422603691"
+ },
+ "AngelCapybara": {
+  "9d75a7aa77f9c1e6": "137845511327831"
+ },
+ "AngelCapybara.far": {
+  "5e5593ca9a99fb2a": "77664453066915"
+ },
+ "AriesRam": {
+  "194c4aa5177e687c": "89372480768817"
+ },
+ "AriesRam.far": {
+  "8500d5ba525c9e28": "87651750698692"
+ },
+ "AshVulture": {
+  "3da3c98671398110": "136092083309089"
+ },
+ "AshVulture.far": {
+  "ad94cb20978f7427": "112293523695465"
+ },
+ "AstroCat": {
+  "187cb29bfc17d142": "76775919279252"
+ },
+ "AstroCat.far": {
+  "883be6e9d3d55984": "113208749057636"
+ },
+ "AuroraStag": {
+  "5ed297b7f637320f": "128013353654447"
+ },
+ "AuroraStag.far": {
+  "2e189e0dbd8961fd": "118531657126160"
+ },
+ "AuroraWyrm": {
+  "39c4607587d3a8b6": "101744063119934",
+  "b0dcbbd33f518ee6": "104422312854913"
+ },
+ "AuroraWyrm.far": {
+  "ae19d4eaf27b39c9": "118781676094172"
+ },
+ "BalloonPiglet": {
+  "f5fa6c89db0fb528": "119298714785808"
+ },
+ "BalloonPiglet.far": {
+  "7194813af17a4012": "135006658483236"
+ },
+ "BeamCow": {
+  "29f2080f780af288": "107834277881252",
+  "77174f59004e0566": "131161504796173"
+ },
+ "BeamCow.far": {
+  "4d1fd55ff7143ec4": "95196512166091"
+ },
+ "BlazePanda": {
+  "c4b2886397170f87": "136692226102808"
+ },
+ "BlazePanda.far": {
+  "a8e485ac411d2159": "123120016984267"
+ },
+ "BlizzardTitan": {
+  "6a1dd2aa37a32966": "77121774119846",
+  "8bdaffcf0aae72bd": "133705387690497"
+ },
+ "BlizzardTitan.far": {
+  "856ca32c57fe964d": "137226694428819"
+ },
+ "BlossomSloth": {
+  "8ebb1a718f5d74e0": "124058350506785",
+  "fea7a4deed22e727": "81207817755787"
+ },
+ "BlossomSloth.far": {
+  "473f27f4f7a9816e": "107634375862076"
+ },
+ "BubblePuffer": {
+  "3697e4ce01134219": "72759147012660"
+ },
+ "BubblePuffer.far": {
+  "c8d4bbbf498779a7": "97736078880338"
+ },
+ "BygoneDodo": {
+  "61a9f55d582f700f": "98419574976851",
+  "9eaf6cc7b6ff9efe": "134461850108883"
+ },
+ "BygoneDodo.far": {
+  "a371df802e84efdc": "70673348567142"
+ },
+ "CapricornSeagoat": {
+  "f96f118310dfcfc5": "131926792840541"
+ },
+ "CapricornSeagoat.far": {
+  "3fc9fbfe19e5e3fc": "99098517987518"
+ },
+ "CinderSalamander": {
+  "6b178087d70c9e3a": "80968911298268"
+ },
+ "CinderSalamander.far": {
+  "6d5139811582280f": "89654554512404"
+ },
+ "CircuitCobra": {
+  "4a41e8b2cfd5a2b2": "82533194391111",
+  "8149057d22bb153c": "115447451456548"
+ },
+ "CircuitCobra.far": {
+  "0e5d228bffd7f87e": "116641287254124"
+ },
+ "ClockworkCuckoo": {
+  "ecf6b7e9bd06d2c0": "126820804937635"
+ },
+ "ClockworkCuckoo.far": {
+  "47ea4229168cac9a": "103967118605082"
+ },
+ "CloudPuppy": {
+  "c23572176ca930bb": "83272090551018",
+  "d902478de186987c": "117126645142130"
+ },
+ "CloudPuppy.far": {
+  "092e517a5e058e61": "72772747640069"
+ },
+ "CloudSlime": {
+  "8cc43a7ef47bdf6d": "124500174802972"
+ },
+ "CloudSlime.far": {
+  "85c7eb7c252a54d8": "94608308849266"
+ },
+ "CloverLadybug": {
+  "2f5c72b99ae64bc1": "112819311074432"
+ },
+ "CloverLadybug.far": {
+  "22408195f1935063": "140094134956290"
+ },
+ "CoilSnail": {
+  "d1754d5d19d7f0b0": "139230543239527"
+ },
+ "CoilSnail.far": {
+  "f5abf282817b1ba5": "82494639591155"
+ },
+ "CometTadpole": {
+  "180682d3d6d5fdcd": "115569562368335"
+ },
+ "CometTadpole.far": {
+  "f91cc6435ad0a27a": "111363655705863"
+ },
+ "CoralFlamingo": {
+  "07aed791820317a7": "120562278044470",
+  "d46fc27461315243": "134809709967528"
+ },
+ "CoralFlamingo.far": {
+  "43549beed48e83b7": "139795517383272"
+ },
+ "CosmicLion": {
+  "c67fc641e4b63d62": "98429420877743"
+ },
+ "CosmicLion.far": {
+  "977ca7e496d6199a": "126352519323096"
+ },
+ "CraterGolem": {
+  "eab318198baeb406": "140629217601755"
+ },
+ "CraterGolem.far": {
+  "a159df469e34b79c": "103199666145393"
+ },
+ "CrownQuetzal": {
+  "60b6bd42050c82fd": "111694458930753",
+  "f8fc245b4e57cf17": "88248714587914"
+ },
+ "CrownQuetzal.far": {
+  "1ba44aac6aba4b44": "87296295678188"
+ },
+ "CrystalWhale": {
+  "f28e3b047e5747a0": "123443868122845"
+ },
+ "CrystalWhale.far": {
+  "dc4c135f7dc579e1": "94140995811499"
+ },
+ "CyberAlien": {
+  "82b7a32d9a513ed8": "93446486879362",
+  "e92115e13b773c35": "105427251281408"
+ },
+ "CyberAlien.far": {
+  "17422620994f4bdb": "103208482573611"
+ },
+ "DawnFalcon": {
+  "c9524bda86769743": "80351266004172",
+  "f6c5fc0616dbcd80": "75090292272896"
+ },
+ "DawnFalcon.far": {
+  "825476b0e5d7215c": "84648305488943"
+ },
+ "DaybreakSunfish": {
+  "e7afc0336c0a81eb": "120252925734389"
+ },
+ "DaybreakSunfish.far": {
+  "0d3faed5184d26cb": "123802861660356"
+ },
+ "DeepjawCroc": {
+  "4a82843a5e4a8cfa": "130320583850893",
+  "ee8642bc0242aa2e": "111763177587541"
+ },
+ "DeepjawCroc.far": {
+  "20e5562cea2ead26": "117486904568031"
+ },
+ "DewdropCapybara": {
+  "41ae3edf4e8c12de": "130411144561594",
+  "a01ffc1dd24c4ebf": "125236594114184"
+ },
+ "DewdropCapybara.far": {
+  "a8483b479cfef599": "111576560587437"
+ },
+ "DialTriceratops": {
+  "4bcdb4577bf861cb": "102413810991333"
+ },
+ "DialTriceratops.far": {
+  "9385182b77721a23": "138205600607990"
+ },
+ "DipperPelican": {
+  "8a7f9d33f9f0952f": "99211137996567"
+ },
+ "DipperPelican.far": {
+  "ba2e6f823fc11063": "126961107503362"
+ },
+ "DuneCamel": {
+  "ae53ccde00b959e0": "99681428556766"
+ },
+ "DuneCamel.far": {
+  "3fc6a66ae15a638e": "118451548782958"
+ },
+ "DustArmadillo": {
+  "0f7a5849b37eeb76": "103208205761556"
+ },
+ "DustArmadillo.far": {
+  "11f7e2801dc5607b": "103969105954371"
+ },
+ "EarthdiverBeaver": {
+  "48b9393a03f13bf3": "99819767251072"
+ },
+ "EarthdiverBeaver.far": {
+  "b6c0164a380a272d": "108979977510495"
+ },
+ "EmberWyrm": {
+  "d124f4ce1021afe8": "122160619243748"
+ },
+ "EmberWyrm.far": {
+  "a1a9d417b0af0d7b": "86921778498366"
+ },
+ "EpochMammoth": {
+  "8a9c52b6065a3f7c": "105525081707036"
+ },
+ "EpochMammoth.far": {
+  "d78d91be5c5cfaa7": "125631818867805"
+ },
+ "FrostMammoth": {
+  "44678a8d95473174": "139567152686282"
+ },
+ "FrostMammoth.far": {
+  "fb3a567d5e98421a": "130727875963326"
+ },
+ "FrostYeti": {
+  "fe9f6331da8f8f16": "91716471159289"
+ },
+ "FrostYeti.far": {
+  "dc0b154c31194191": "111119489810928"
+ },
+ "FrozenHydra": {
+  "7e21ab36010fc626": "133120662410037"
+ },
+ "FrozenHydra.far": {
+  "e2b6257399179f1f": "122881320504857"
+ },
+ "FruitbeakToucan": {
+  "58c90e3f29aefdea": "98783020713954"
+ },
+ "FruitbeakToucan.far": {
+  "c626862157a2e7a4": "101829249161461"
+ },
+ "GalaxyShark": {
+  "6b2e53815c70e211": "74938483472080"
+ },
+ "GalaxyShark.far": {
+  "1f2e9af8748cc0ae": "137323148490773"
+ },
+ "GlacierOx": {
+  "5e3f9bfb2c6b9795": "131269215560609"
+ },
+ "GlacierOx.far": {
+  "aadeb91bea855145": "117069173310273"
+ },
+ "GoldenRobin": {
+  "82ba8baa1ef216ab": "126178567940583"
+ },
+ "GoldenRobin.far": {
+  "893ad36c7f0058b9": "96833080742420"
+ },
+ "GravitonHippo": {
+  "b48c162503997052": "129522204963393"
+ },
+ "GravitonHippo.far": {
+  "b8671793c864d07c": "140009153795975"
+ },
+ "GumdropFrog": {
+  "e4c56076de4f9541": "96591806290445"
+ },
+ "GumdropFrog.far": {
+  "5b42ef62792c7634": "128888799799938"
+ },
+ "HalcyonKingfisher": {
+  "19678aa704015b65": "83114637552468"
+ },
+ "HalcyonKingfisher.far": {
+  "6227461cc0c8b6b5": "140402227539763"
+ },
+ "HarlequinShrimp": {
+  "6af060aa03bf4082": "132129718034122"
+ },
+ "HarlequinShrimp.far": {
+  "786313f9c330c205": "120112159218390"
+ },
+ "HeraldRooster": {
+  "9138194545d15590": "112404792626530"
+ },
+ "HeraldRooster.far": {
+  "3d72408afe819480": "93419609398319"
+ },
+ "HerculesBeetle": {
+  "d8e073904663ddb1": "97155382318221"
+ },
+ "HerculesBeetle.far": {
+  "adcd06873cc3dd07": "122365908462637"
+ },
+ "HollyCardinal": {
+  "ff3b23cf7fb28884": "100732705834050"
+ },
+ "HollyCardinal.far": {
+  "cbd5c21a5cdb6468": "116955028424877"
+ },
+ "HopliteBoar": {
+  "fd285344b220591b": "88855574817398"
+ },
+ "HopliteBoar.far": {
+  "964b638226f0fe6d": "81943176471382"
+ },
+ "HoverBot": {
+  "ac3f0f1d3d16ee8f": "87323859689819"
+ },
+ "HoverBot.far": {
+  "6e4bc91334ff0050": "94110526966781"
+ },
+ "IcefallKoi": {
+  "5fdc112f08316e35": "109315429695691"
+ },
+ "IcefallKoi.far": {
+  "23e23b1a1e4aeed3": "127130094054846"
+ },
+ "KaleidoChameleon": {
+  "709e2f17eeff42ca": "139357178236581"
+ },
+ "KaleidoChameleon.far": {
+  "0d652958dd303a28": "92051595930124"
+ },
+ "KrampusRam": {
+  "cf593170b7fe5936": "118550714511257"
+ },
+ "KrampusRam.far": {
+  "48a1ef139b1b2cf9": "138740284216215"
+ },
+ "LanceSwordfish": {
+  "90d696d1bc5348a8": "110086464178996"
+ },
+ "LanceSwordfish.far": {
+  "02376f209e31e225": "118807006078170"
+ },
+ "LanternFirefly": {
+  "6b7947a66171a8c8": "100422509838824"
+ },
+ "LanternFirefly.far": {
+  "8abda4fbae5dd6e3": "124166177080066"
+ },
+ "LaserPanther": {
+  "3c9d370a561e5839": "127081857500952"
+ },
+ "LaserPanther.far": {
+  "58ee6de34f047a79": "96825942077025"
+ },
+ "LavaTortoise": {
+  "bcdb88cb18392f27": "118191789137558"
+ },
+ "LavaTortoise.far": {
+  "05b86ba5d97fb3ff": "77012146366477"
+ },
+ "LeafsailAnt": {
+  "d104272af8092350": "130752074528578"
+ },
+ "LeafsailAnt.far": {
+  "1cde9581891f45cc": "74740335647479"
+ },
+ "LightningGriffin": {
+  "898e32f89fc4aedf": "136711249289902",
+  "e60f5b3f915140da": "76033350358940"
+ },
+ "LightningGriffin.far": {
+  "a540bc68a5bc6680": "131433108132233"
+ },
+ "LoomSpider": {
+  "504737733170f5ae": "110331274116800"
+ },
+ "LoomSpider.far": {
+  "60ce911089c4940b": "126303210786067"
+ },
+ "LunaMoth": {
+  "4fef7c1178bc6362": "138340245733186"
+ },
+ "LunaMoth.far": {
+  "d302273ffe6ca850": "114907467395480"
+ },
+ "LunarWolf": {
+  "54573236395c94ef": "95599868754671"
+ },
+ "LunarWolf.far": {
+  "ecdf3a4fdf485d9f": "140094449854298"
+ },
+ "LureAngler": {
+  "ed61c41d79074132": "127399117835211"
+ },
+ "LureAngler.far": {
+  "fd28234210c463cb": "122916079806180"
+ },
+ "MagmaHound": {
+  "ad32014b8ff83719": "89052771576495"
+ },
+ "MagmaHound.far": {
+  "a80d24d0a836e70f": "118805636651152"
+ },
+ "MarbleCerberus": {
+  "58043ba63d9eecf8": "133143064259942"
+ },
+ "MarbleCerberus.far": {
+  "e79b1ad595f1556e": "106937688738193"
+ },
+ "MechaDog": {
+  "ac81284480c2111e": "82455443767059"
+ },
+ "MechaDog.far": {
+  "e2b8f6a2554e93e2": "128480052022103"
+ },
+ "MeteorManta": {
+  "9d12c130b6c7568a": "130493186207744"
+ },
+ "MeteorManta.far": {
+  "46f1d1884bd8efb8": "103950750082071"
+ },
+ "MillenniumCrane": {
+  "597f880dd7f5ec03": "82672643037755"
+ },
+ "MillenniumCrane.far": {
+  "9a78d3a5cc151927": "94776257876724"
+ },
+ "MoonRabbit": {
+  "1f720012683c4292": "75246638404395"
+ },
+ "MoonRabbit.far": {
+  "6473f758bcf93769": "75890827585041"
+ },
+ "NebulaDragon": {
+  "dddc85ac4b156701": "117635672116431"
+ },
+ "NebulaDragon.far": {
+  "17116cb2477f9917": "71700151273991"
+ },
+ "NectarHummingbird": {
+  "25be496e53acb7fa": "115565842334604"
+ },
+ "NectarHummingbird.far": {
+  "ed2a6253791249ef": "135001513804030"
+ },
+ "NeonAxolotl": {
+  "04836c9ab38d6019": "80864479005183"
+ },
+ "NeonAxolotl.far": {
+  "6344c0884679bbf1": "91509455383445"
+ },
+ "NovaCaterpillar": {
+  "6d3a8f870fde6905": "137649601668568"
+ },
+ "NovaCaterpillar.far": {
+  "42d239f119a9b6a9": "110033049060410"
+ },
+ "OracleDolphin": {
+  "85f2e06678377d23": "134810893815761"
+ },
+ "OracleDolphin.far": {
+  "b349641add05dca9": "94084837992093"
+ },
+ "OrbitDrone": {
+  "063dacb050f8a7e4": "103457708254481"
+ },
+ "OrbitDrone.far": {
+  "4fd51f559d15a00d": "102758134178138"
+ },
+ "ParadoxPtero": {
+  "1bfba02ede8a7d54": "139656216307731"
+ },
+ "ParadoxPtero.far": {
+  "bb9d06e0b341b8a5": "92508212943251"
+ },
+ "PendulumAnkylo": {
+  "442dbdb5566a78ec": "131112908071333"
+ },
+ "PendulumAnkylo.far": {
+  "e7e41567d5e48b7f": "103414622640791"
+ },
+ "PhotonMantis": {
+  "44e00e4ae558cb47": "70947489954801"
+ },
+ "PhotonMantis.far": {
+  "1192253308f5da51": "103229555436681"
+ },
+ "PiscesTwins": {
+  "8969202c208e3a24": "70463746179209"
+ },
+ "PiscesTwins.far": {
+  "5e17f3abff6c4b0b": "138385711318810"
+ },
+ "PlanetOtter": {
+  "7ceff79c0b82407d": "94318126558105"
+ },
+ "PlanetOtter.far": {
+  "3c628293a628fd0d": "103989878849001"
+ },
+ "PlasmaRex": {
+  "bd87e9dd5e36c8e5": "106952125812971"
+ },
+ "PlasmaRex.far": {
+  "e69d15a2ffef0b4e": "134202236588161"
+ },
+ "PolarisBear": {
+  "0b20c22244dfe01c": "110566996740725"
+ },
+ "PolarisBear.far": {
+  "86d5a58043a0dfe0": "70993462328551"
+ },
+ "PrismFox": {
+  "838032cca71457c6": "107920509908336"
+ },
+ "PrismFox.far": {
+  "dc7959d8ef5ceb98": "88538499123681"
+ },
+ "QuasarPangolin": {
+  "88cfb90e15719b5e": "84220498999225"
+ },
+ "QuasarPangolin.far": {
+  "f355a39141a3a942": "101908910176227"
+ },
+ "RadarBat": {
+  "02f002a1dc2f1b3e": "108822944799067"
+ },
+ "RadarBat.far": {
+  "5abb3abeb24cc42a": "126925573148460"
+ },
+ "RadiantLlama": {
+  "9e596089d423b3bf": "110395317762614"
+ },
+ "RadiantLlama.far": {
+  "310121314179528b": "115706709827361"
+ },
+ "RainbowPegasus": {
+  "f21f413560c89410": "121267566623791"
+ },
+ "RainbowPegasus.far": {
+  "f28eb14805e3f70f": "95248955800400"
+ },
+ "RelicPlesio": {
+  "9ee75cc71bb10c96": "104131474893083"
+ },
+ "RelicPlesio.far": {
+  "c67d67bf37721982": "80211478622770"
+ },
+ "RimeWolf": {
+  "1f7e651db5e5e54d": "86129151271802"
+ },
+ "RimeWolf.far": {
+  "b0733b54acea088a": "96869159745991"
+ },
+ "RingletSeal": {
+  "3d6a6babd31fc9fd": "127777421044406"
+ },
+ "RingletSeal.far": {
+  "480af6b54d0d51bf": "121808800387128"
+ },
+ "RunetailSquirrel": {
+  "46d5fc407cfaff81": "78917242098541"
+ },
+ "RunetailSquirrel.far": {
+  "c3ea219efc6e94fb": "100100112761939"
+ },
+ "SabreCub": {
+  "c0aa46fdd463e37e": "98523785092975"
+ },
+ "SabreCub.far": {
+  "02681f2feb7a0e0b": "122196634561687"
+ },
+ "SapdropGecko": {
+  "10b5516be9be81f1": "140380595282679"
+ },
+ "SapdropGecko.far": {
+  "7e3b52c936daabd9": "72701703029589"
+ },
+ "SaucerSquid": {
+  "cf02cf4b7e224292": "114843149606067"
+ },
+ "SaucerSquid.far": {
+  "c747b8e8b8ba53c6": "76749122069974"
+ },
+ "ScorpioScorpion": {
+  "7261c61dccb08acc": "111508500215872"
+ },
+ "ScorpioScorpion.far": {
+  "54f36221645f5c36": "109159223757775"
+ },
+ "SeleneSwan": {
+  "66f8861e4645c2a2": "92368640556003"
+ },
+ "SeleneSwan.far": {
+  "084751da5290d6ab": "106057896786498"
+ },
+ "SherbetMacaw": {
+  "f5b8d295da82586d": "131101528334120"
+ },
+ "SherbetMacaw.far": {
+  "d7ad62b323128d1d": "123590114674199"
+ },
+ "SingularitySerpent": {
+  "0b31294150d11faa": "116780960853314"
+ },
+ "SingularitySerpent.far": {
+  "237fb19f08448da8": "129253266723525"
+ },
+ "SirenManatee": {
+  "cfde5f2b814dd5f3": "133264740444576"
+ },
+ "SirenManatee.far": {
+  "76bc6e6d240db791": "89084568928245"
+ },
+ "SkyChick": {
+  "819746600b94f2ed": "101809804134061"
+ },
+ "SkyChick.far": {
+  "c8df8aa9e205990e": "127171566438214"
+ },
+ "SkyUnicorn": {
+  "6904d43a3a71f742": "96857699320205"
+ },
+ "SkyUnicorn.far": {
+  "9c0cce0df5c393fe": "117952868449090"
+ },
+ "SlumberKoala": {
+  "5cfd018d9f2fe2b6": "87311356059044"
+ },
+ "SlumberKoala.far": {
+  "757a937e1298ca99": "105127408700439"
+ },
+ "SnowLeopard": {
+  "5a8c2e129621ca0b": "100643806400835"
+ },
+ "SnowLeopard.far": {
+  "2f7a95717b9b8ad0": "116795115274895"
+ },
+ "SnowOwlKnight": {
+  "859346ab3c98f059": "107342312049298"
+ },
+ "SnowOwlKnight.far": {
+  "fd8669a731a90743": "134416984789601"
+ },
+ "SnowPenguin": {
+  "b9995089626c3a86": "127258136072685"
+ },
+ "SnowPenguin.far": {
+  "8b87e11951cb425b": "74671056886130"
+ },
+ "SparkWolf": {
+  "2f3e4c866119680b": "74210084381672"
+ },
+ "SparkWolf.far": {
+  "543a7b8667079bc6": "131474325004861"
+ },
+ "SpectrumGlider": {
+  "7b4ad6684599259d": "92237669805810"
+ },
+ "SpectrumGlider.far": {
+  "049a412974870a88": "127159013683664"
+ },
+ "SpiralNautilus": {
+  "78faf5947e154b17": "112519501774770"
+ },
+ "SpiralNautilus.far": {
+  "3c6ce14f5e2ded8b": "84758345341405"
+ },
+ "StarHamster": {
+  "fa6df8413fb7bdb3": "103885148497013"
+ },
+ "StarHamster.far": {
+  "5eabd4d63a1e180d": "99249283566514"
+ },
+ "StarclawCrab": {
+  "98f4571e253b9a02": "116069120974754"
+ },
+ "StarclawCrab.far": {
+  "bac56f5b872f3a1b": "112708760161612"
+ },
+ "StarhopKangaroo": {
+  "ccae762b097e6309": "97872647911553"
+ },
+ "StarhopKangaroo.far": {
+  "8729cdc5e5f4196a": "87137260407149"
+ },
+ "StarlightPhoenix": {
+  "d7600134992c1fd1": "93323216824690"
+ },
+ "StarlightPhoenix.far": {
+  "b195ad6cd8d90851": "94306883879811"
+ },
+ "StaticHedgehog": {
+  "5b93bff238ac194e": "80988531698952",
+  "e6633cfff31b4acd": "111481034446055"
+ },
+ "StaticHedgehog.far": {
+  "2051b62cf4a2502c": "134741410506201"
+ },
+ "StormDragon": {
+  "645251fe66fcdf1c": "109696880289318",
+  "8abdcac4d284dc13": "72039944533217"
+ },
+ "StormDragon.far": {
+  "c6e66446977327a4": "139825253778089"
+ },
+ "SunScarab": {
+  "21c8c5858757ff82": "132733270152375"
+ },
+ "SunScarab.far": {
+  "38fa69a641451c16": "92822702606564"
+ },
+ "SunbaskIguana": {
+  "d7f7f6daf5e7efb0": "80134000609537"
+ },
+ "SunbaskIguana.far": {
+  "a6a747aa685d5d32": "115026110636599"
+ },
+ "SunfurMonkey": {
+  "a4abd686d22225c3": "114909309540660"
+ },
+ "SunfurMonkey.far": {
+  "69105ccaac59b3aa": "129228884671082"
+ },
+ "SunrayLionfish": {
+  "94a8fdce70bc7355": "98384851734891"
+ },
+ "SunrayLionfish.far": {
+  "da758e14b89c2d21": "106272026030581"
+ },
+ "SunrisePeacock": {
+  "0c070e8d0decdcce": "101353770403857"
+ },
+ "SunrisePeacock.far": {
+  "2e2a4c9fcad31ea1": "97916505445362"
+ },
+ "TaurusBull": {
+  "bbf3e72f41853598": "98124533733442"
+ },
+ "TaurusBull.far": {
+  "363b32538a6a84ab": "117782035980766"
+ },
+ "TempestRhino": {
+  "cf0f631e73004ae1": "125618059604468",
+  "f46d10947789ce47": "111508836241007"
+ },
+ "TempestRhino.far": {
+  "256923d5f642ffa0": "90792361881021"
+ },
+ "TeslaEel": {
+  "ba1ebd89e3821c8a": "74359471227523",
+  "c1ffcae9e9a0336d": "102463027278555"
+ },
+ "TeslaEel.far": {
+  "167d7637887a903a": "79931302554248"
+ },
+ "ThunderOwl": {
+  "3f8e428935b5ad92": "90054336239642",
+  "ded60b615c217252": "136466921640967"
+ },
+ "ThunderOwl.far": {
+  "39acdd0d46eca21c": "138219002451747"
+ },
+ "TidepoolPlatypus": {
+  "594e651d34028d40": "87449779118203"
+ },
+ "TidepoolPlatypus.far": {
+  "a20c0f6bbccc10a8": "116573153075799"
+ },
+ "TwinkleSeahorse": {
+  "e78a4004f2adac81": "74002645505974"
+ },
+ "TwinkleSeahorse.far": {
+  "752b389fe21f6ed2": "93191313096448"
+ },
+ "UmbraRaven": {
+  "93f1745488b6b670": "74337529985491"
+ },
+ "UmbraRaven.far": {
+  "243d3d64d1ab62e6": "120687719927707"
+ },
+ "VoidKitsune": {
+  "260890968580eb91": "77620695537088"
+ },
+ "VoidKitsune.far": {
+  "b6a239f44701c4bd": "113211257150863"
+ },
+ "VortexOctopus": {
+  "7e49acc5d3124d20": "105375125874898"
+ },
+ "VortexOctopus.far": {
+  "dd4ca0500c2782fb": "87874352408339"
+ },
+ "VoyagerAlbatross": {
+  "0cec0c23eb861112": "129326578228419"
+ },
+ "VoyagerAlbatross.far": {
+  "097653310f0018bc": "88360186971483"
+ },
+ "WindBunny": {
+  "c60cee1dd4d1abe4": "112605260415786"
+ },
+ "WindBunny.far": {
+  "e92768c2bce45589": "103475530525555"
+ },
+ "WinterEgg": {
+  "9f7087575c382109": "103325009071092"
+ },
+ "WinterEggSmall": {
+  "d1cfd5e74f0674ad": "130174223741715"
+ },
+ "WishingStarfish": {
+  "7d7b11d57027267e": "117028289039108"
+ },
+ "WishingStarfish.far": {
+  "054e292cb0a6d7d6": "74381062234552"
+ },
+ "ZenithGiraffe": {
+  "1b9e2a91aa8e5961": "88156777307836"
+ },
+ "ZenithGiraffe.far": {
+  "15528f4d1c188de8": "138923894034150"
+ },
+ "ZephyrDragonfly": {
+  "32c6d787730d86e2": "105359209781640"
+ },
+ "ZephyrDragonfly.far": {
+  "6b60b8bce1e28d47": "138909716465497"
+ },
+ "ZeusEagle": {
+  "b6018be1b3d0cdeb": "137411558317374"
+ },
+ "ZeusEagle.far": {
+  "a002fbcf91048811": "109340918920407"
+ }
+}

@@ -10,6 +10,7 @@ import numpy as np
 import beast_facets as F
 from beast_facets import blob, both, flip, hull, loft, mix, move
 from beasts import _crystal, _gear as G, _moon
+from beasts._bolt import fork_mark
 
 ROCK, PALE, DEEP = (150, 152, 172), (204, 206, 222), (74, 78, 112)
 BLUE, ICE = (48, 132, 255), (150, 224, 255)
@@ -88,8 +89,7 @@ def build():
     b.solid("CoreGlow", [loft([heart + (0, 0, -.78), heart + (0, 0, -.22), heart + (0, 0, .30), heart + (0, 0, .80)], [0, .44, .40, 0], 6, (0, 1, 0))], LIGHT)
     b.solid("Core", [_crystal.crystal(heart + (x * .30, .12, z * .3), (x, -.42, z), .74, .13) for x, z in ((.55, .85), (-.55, .85), (.6, -.8), (-.6, -.8))], _crystal.tint(heart, 1.0, (30, 70, 200), BLUE, ICE))
     # cracks of light over the chest
-    for pts, w in (([(-.62, .42), (-.20, .16), (-.05, .30), (.40, .02)], (.02, .10, .09, .02)), ([(-.12, .20), (.02, -.22), (-.10, -.55)], (.08, .09, .02))):
-        b.put("BodyGlow", skin.inlay(F.stroke((1.18, -1.2, 4.45), (-.16, .98, 0), pts, w, deep=.9), LIGHT, .03, facing=(0, 0, 0), least=-1))
+    b.put("BodyGlow", skin.inlay(fork_mark((1.18, -1.2, 4.45), (-.16, .98, 0), 1.25, .15, 215, 4, 46, 1, deep=.9), LIGHT, .03, facing=(0, 0, 0), least=-1))
     crater(b, "Body", (0, 1.28, 4.50), (0, 1, -.12), .62)
     b.solid("Body", both(hull([(.10, -1.02, 5.10), (.44, -.95, 5.05), (.40, -.6, 5.2), (.14, -1.24, 4.62), (.34, -1.10, 4.72)]), hull([(.08, -.62, 3.16), (.46, -.66, 3.30), (.40, -.3, 3.1), (.12, -1.16, 3.74), (.34, -1.02, 3.66)])), basalt)      # stone teeth that hold the heart
     # crystals grow out of its back
@@ -108,8 +108,8 @@ def build():
         foot = hull([(1.20 * s + x, y + v, z) for x, v, z in ((-.62, -.95, 0), (.62, -.95, 0), (-.66, .62, 0), (.66, .62, 0), (-.70, -.80, .30), (.72, -.80, .34), (-.56, .52, .82), (.56, .52, .86), (-.48, -.42, 1.02), (.50, -.40, 1.06), (-.30, .4, 1.16), (.34, .38, 1.18), (.76, -.1, .5), (-.74, .0, .5))])
         b.part("Crack" + tag, "Shin" + tag, "glow", glow=LIGHT)
         block = F.bare([foot]).paint(basalt)
-        for look, at_, pts, w in (((0, .95, -.3), (1.20 * s, y - .7, .62), [(-.36, .26), (-.10, .06), (.04, .16), (.30, -.18)], (.02, .09, .08, .02)), ((-s, 0, 0), (1.9 * s, y, .55), [(-.42, .20), (-.12, -.04), (.10, .10), (.44, -.24)], (.02, .09, .08, .02))):
-            b.put("Crack" + tag, block.inlay(F.stroke(at_, look, pts, w, deep=.7), LIGHT, .03, False, facing=(0, 0, 0), least=-1), studs=False)
+        for look, at_, turn in (((0, .95, -.3), (1.20 * s, y - .7, .62), 205), ((-s, 0, 0), (1.9 * s, y, .55), 25)):
+            b.put("Crack" + tag, block.inlay(fork_mark(at_, look, .90, .12, turn, 3, 50, 3 + turn % 2, deep=.7), LIGHT, .03, False, facing=(0, 0, 0), least=-1), studs=False)
         b.put("Shin" + tag, block)
         crater(b, "Shin" + tag, (1.20 * s + .10 * s, y - .02, 1.06), (.1 * s, -.35, 1), .26, False)
         b.put("Shin" + tag, F.bare([hull([(1.20 * s + q * .42 + x * .20, y - .86 + v, z) for x in (-1, 1) for v, z in ((0, 0), (-.34, 0), (-.30, .26), (.05, .40))]) for q in (-1, 0, 1)]).paint(dark))

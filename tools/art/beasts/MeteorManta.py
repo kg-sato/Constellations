@@ -172,7 +172,11 @@ def build():
     rough = [np.array(q, float) / np.linalg.norm(q) for q in ((1, 0, .2), (-1, .1, -.1), (0, 1, .1), (.1, -1, .2), (.2, .1, 1), (-.1, -.2, -1), (.7, .7, .7), (-.7, -.6, .6), (.6, -.7, -.6), (-.6, .8, -.5), (-.6, .5, .8), (.8, -.5, .7))]
     ball = F.skin([hull([c + q * (.78 if i % 3 else .92) for i, q in enumerate(rough)]), blob(c, (.66, .70, .66))], 70, .05, 1)
     b.put("Tail2Glow", ball)
-    b.put("Tail2", ball.plates([c + q * .8 for q in rough], rock, .13, .12, .8))
+    # plates in the pattern of a football, where never more than three gaps meet: with others the fire between them makes a cross with bent arms
+    g = (1 + math.sqrt(5)) / 2
+    even = [q for s in (1, -1) for t in (1, -1) for x, y in ((s, t * g), (s * g, t / g)) for q in ((0, x, y), (x, y, 0), (y, 0, x))] + [(s, t, u) for s in (1, -1) for t in (1, -1) for u in (1, -1)]
+    even = [F.A(q, float) / np.linalg.norm(q) for q in even]
+    b.put("Tail2", ball.plates([c + q * .8 for q in even], rock, .085, .11, .8))
     for q, k in ((rough[4], 1.0), (rough[7], .72), (rough[11], .85)):
         b.put("Tail2", G.thorn(c + q * .74, q, 1.0 * k, .22 * k, BLADE, scale=ROCK), studs=False)
 

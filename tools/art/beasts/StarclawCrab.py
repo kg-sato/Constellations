@@ -1,5 +1,5 @@
 """StarclawCrab (Divine): a crab that carries a besieged castle and holds its own shield. Its left claw has grown into a star of five points as large as the
-keep; the stars of Cancer burn on the shell, light stands in every window.
+keep; stars in rings of light burn on the shell, light stands in every window.
 
 MOVE: it lowers its body, the star claw covers its face (0.0 to 0.5 s), it clacks twice, the whole claw jerks (0.6 and 0.9 s), then it throws the claw up and
 rises on its legs (1.1 to 1.4 s), holds it over the towers (to 1.8 s) and sinks back (to 2.3 s).
@@ -53,6 +53,17 @@ def tower(b, x, y, z, r, high, roof=0.0, n=8, turn=0.0, windows=(0,)):
         t = z + high + .30
         b.solid("Body", [loft([(x, y, t), (x, y, t + .08), (x, y, t + roof * .45), (x, y, t + roof)], [r * 1.02, r * 1.08, r * .56, 0], n, (0, 1, 0), 0)], ROOF)
         b.solid("BodyGlow", [gem((x, y, t + roof + .12), (0, -1, 0), 4, .24, .08, .07)], LIGHT)
+
+
+def sign(ground, at, look, size, two):
+    """a four-pointed star in a ring of eight short dashes, laid on the shell; two = also on the other side"""
+    r, u = Z.plane(look)
+    spot = lambda x, y: ground.hit(np.array(at) + (r * x + u * y) * size - Z.unit(look) * 3, look)                 # noqa: E731
+    dashes = [[spot(.80 * math.sin(a + d), .80 * math.cos(a + d)) for d in (-.17, 0, .17)] for a in np.radians(np.arange(8) * 45 + 22.5)]
+    out = [loft([p + n * .035 for p, n in g], [(.045, .035)] * 3, 4, sum(n for _, n in g), 0) for g in dashes if all(g)]
+    p, n = spot(0, 0)
+    out.append(gem(p + n * .035, n * .6 - Z.unit(look) * .4, 4, .54 * size, .18 * size, .12))
+    return both(*out) if two else out
 
 
 def starclaw(b):
@@ -144,10 +155,9 @@ def build():
         b.put("Body", f, G.mirror(f), studs=False)
     rim = [p for p, _, _ in edge]
     b.solid("Body", both(loft([np.array(p) * (1.01, 1.01, 1) for p in rim], [(.13, .11)] * len(rim), 6, (0, 0, 1))), ROCK)
-    # Cancer on both slopes of the shell
-    for at_, look_, q, two in (((1.50, -.62, 2.45), (-.62, .42, -.66), .62, True), ((0, 1.60, 2.20), (0, -.62, -.78), 1.0, False)):
-        lines, stars, _ = Z.sky(ground, at_, look_, [(-.86, -.30, 1.1), (-.46, -.36, .8), (-.16, -.06, 1.2), (.18, -.10, 1.0), (.22, .22, .9), (-.12, .28, 1.2), (.10, .66, 1.1), (.60, -.02, .8), (.90, -.34, 1.2)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 2), (5, 6), (3, 7), (7, 8)], q, .06, .16 * q ** .5, both=two)
-        b.solid("BodyGlow", lines + stars, LIGHT)
+    # a star sign on both slopes of the shell and behind the castle
+    for at_, look_, q, two in (((1.50, -.62, 2.45), (-.62, .42, -.66), .62, True), ((0, 1.60, 2.20), (0, -.62, -.78), .62, False)):
+        b.solid("BodyGlow", sign(ground, at_, look_, q, two), LIGHT)
     b.put("Body", G.barnacles(shell, [(1.95, .75, 2.2), (-1.85, -.35, 2.4), (.95, 1.55, 2.1), (-1.25, 1.45, 2.2)], .20, [(0, SHADE), (1, PALE)], WINE, 4), studs=False)
 
     # ---- the castle: a wall with a gate, four towers, a keep

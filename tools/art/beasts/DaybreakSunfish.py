@@ -44,7 +44,7 @@ def build():
         body.mark(F.stroke(FACE, (-1, 0, 0), [(math.cos(t) * r, math.sin(t) * r) for t in np.radians(np.linspace(-66, 66, 9))], [.03, *[w] * 7, .03], deep=4), col)
     b.put("Body", body)
     gd = Z.Ground(body)
-    lines, stars, _ = Z.sky(gd, (0, 2.4, 5.4), (-1, .0, 0), [(-.10, 1.65, 1.0), (.45, 1.05, .8), (.62, .35, 1.4), (.30, -.35, .8), (.60, -1.0, 1.1), (.0, -1.65, .8)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)], 1.0, .06, .26)
+    lines, stars, _ = Z.sky(gd, (0, 2.4, 5.4), (-1, .0, 0), [(.0, 1.65, 1.0), (.36, 1.05, .8), (.58, .35, 1.4), (.60, -.35, .8), (.44, -1.0, 1.1), (.10, -1.65, .8)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)], 1.0, .06, .26)
     b.solid("BodyGlow", [*lines, *stars], LIGHT)
     b.spot("Night", (1.0, 2.6, 5.7), "Body")
     # three gills: curved plates of gold with light under them

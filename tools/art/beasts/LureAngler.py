@@ -149,7 +149,8 @@ def build():
     rod = [top - (0, 0, .2), top + (0, .10, .85), top + (.05, -.55, 1.85), top + (.12, -1.75, 2.35), top + (.16, -2.75, 1.95), top + (.16, -3.00, 1.45)]
     b.solid("Lure", [X.ringed(rod, .20, 9, 6, 22, (1, 0, 0), upto=.95, deep=.18, cut=.42)], X.tone(rod, [(0, PLUM), (.5, RUST), (1, SUN)]))
     c = top + (.16, -3.00, .72)
-    b.solid("Lure", [M.hoop(c, ax, .62, .045, .055, 14, bevel=1) for ax in ((1, 0, 0), (0, 1, 0))] + [M.hoop(c, (0, 0, 1), .64, .05, .07, 14, bevel=1)]
+    b.solid("Lure", [M.hoop(c, ax, .62, .045, .055, 14, bevel=1) for ax in ((1, 0, 0), (0, 1, 0))] + [M.hoop(c + (0, 0, z), (0, 0, 1), .53, .045, .055, 14, bevel=1) for z in (-.36, .36)]      # two hoops, for one in the middle would make a cross in a ring
+           
             + [loft([c + (0, 0, .56), c + (0, 0, .70), c + (0, 0, .92)], [.24, .20, .09], 8, (0, 1, 0)), loft([c - (0, 0, .56), c - (0, 0, .72), c - (0, 0, 1.0)], [.20, .13, .03], 8, (0, 1, 0))], gold)
     b.solid("LureGlow", [gem(c, (0, -1, 0), 5, .52, .24, .20)], GLOW)
     b.solid("Lure", [M.plate(c + (.27 * np.cos(a), .27 * np.sin(a), .74), (np.cos(a), np.sin(a), .5), (0, 0, 1), [(-.13, .16), (.13, .16), (.10, -.16), (0, -.36), (-.10, -.16)], .05, .7, .04) for a in np.radians((45, 135, 225, 315))], hide)

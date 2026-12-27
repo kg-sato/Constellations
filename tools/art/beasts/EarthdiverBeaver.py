@@ -84,7 +84,7 @@ def build():
         s = D.unit(np.cross((0, -1, 0), u))
         b.put("Body", F.bare([hull([o + s * a * w * k + u * h + A((0, e * w * .55 * k, 0)) for h, k in ((-.2, 1.1), (tall * .8, .92), (tall, .58)) for a in (-1, 1) for e in (-1, 1)])]).paint(stone), studs=False)
         for y in (-1, 1):
-            b.solid("BodyGlow", D.sign(("moon", "drop", "star")[i], o + u * tall * .50 + (0, y * w * .56, 0), (0, y, 0), u, w * 1.75), LIGHT)
+            b.solid("BodyGlow", D.sign(("eye", "drop", "star")[i], o + u * tall * .50 + (0, y * w * .56, 0), (0, y, 0), u, w * 1.75), LIGHT)
     # the first tree, in blossom
     b.part("Tree", "Body", "part", "sway", (.35, 1.05, 5.6))
     trunk = curve([(.35, 1.05, 5.45), (.10, .95, 6.35), (.45, .90, 7.15), (.25, .75, 7.95)], 7)

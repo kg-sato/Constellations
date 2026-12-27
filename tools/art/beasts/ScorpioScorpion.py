@@ -22,8 +22,8 @@ METAL = Z.tone(BRONZE, HONEY, .42, .60)
 PLATE = Z.tone(DARK, HIGH, .52, .62)
 NIGHT = Z.tone(INK, (60, 48, 140), .30, .60)
 BLADE = [(0, DARK), (.45, (112, 84, 226)), (1, (236, 220, 255))]
-# our own star signs (G.SIGNS) and the figure of Scorpius: three stars for the claws, the red heart, the tail that hooks round; never letters of a real alphabet
-FIGURE = [[(-.38, .10), (-.32, .34), (-.10, .48)], [(-.32, .34), (-.10, .16), (.0, -.08), (.02, -.34), (.18, -.48), (.36, -.40), (.36, -.18)]]
+# our own star signs (G.SIGNS) and the figure of Scorpius: three stars for the claws, apart from them the red heart and the tail that hooks round; never letters of a real alphabet
+FIGURE = [[(-.38, .10), (-.32, .34), (-.10, .48)], [(-.10, .16), (.0, -.08), (.02, -.34), (.18, -.48), (.36, -.40), (.36, -.18)]]
 
 
 def sign(at, look, name, size, up=(0, 0, 1), thick=.035):

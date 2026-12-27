@@ -38,7 +38,7 @@ def leg(b, tag, hip, knee, hock, foot, r):
         low.mark([window((hock[0], hock[1], z), at, [(x - .15, -.05), (x + .15, -.05), (x, .55 - abs(x))], deep=1) for x in (-.22, .12)], INDIGO, **F.ROUND)
     mid = np.array(hip, float) * .55 + np.array(knee, float) * .45
     for col, d, w in ((MINT, 0, .10), (VIOLET, -.24, .11)):  # a ribbon of the aurora on shoulder and thigh
-        up.mark(stroke(mid + (0, 0, d), look, [(-.62, .30), (-.25, .02), (.10, .16), (.55, -.18)], (.02, w, w, .01)), col, False)
+        up.mark(stroke(mid + (0, 0, d), look, [(-.60, .22), (-.32, .06), (0, 0), (.32, .06), (.58, .20)], (.02, w, w, w, .02)), col, False)
     b.leg(tag, hip, knee, up, low)
     b.solid("Shin" + tag, feet, crystal)
     w = r[2] * 1.32                                         # a ring of violet crystal over the hoof

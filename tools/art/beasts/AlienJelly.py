@@ -73,15 +73,10 @@ def build():
 
     # ---- the brain: two halves in thick folds, light in the gaps between them; it floats inside the dome
     core = F.skin([*both(blob((.50, .10, 5.42), (.80, 1.22, 1.02), (0, 8, 0))), blob((0, .1, 4.95), (1.0, 1.1, .6))], 170, .07, 3, True)
-    rng = np.random.default_rng(4)
-    seeds = []
-    for s in (1, -1):
-        for y in np.linspace(-1.0, 1.2, 4):
-            for a, z in ((.32, 6.30), (.90, 5.98), (1.25, 5.30)):
-                j = rng.uniform(-.12, .12, 3)
-                seeds.append((s * (a + abs(j[0])), y * (1 - .10 * (a > 1.1)) + j[1], z - .14 * y * y + j[2]))
+    # many small folds, evenly spread: between few large ones the light looks like a letter
+    seeds = [(0, .1, 5.3) + np.array((math.sqrt(1 - z * z) * math.cos(2.4 * i) * 1.25, math.sqrt(1 - z * z) * math.sin(2.4 * i) * 1.25, z * 1.1)) for i, z in enumerate(np.linspace(.97, -.60, 38))]
     fold = lambda i, c, n: mix(mix(BRAIN, FOLD, .75 * (.5 + .5 * math.sin(i * 2.1))), PALE, max(0, n[2]) * .45)      # noqa: E731
-    b.put("Body", core.plates(seeds, fold, .13, .14, .6))
+    b.put("Body", core.plates(seeds, fold, .10, .14, .6))
     b.put("BodyGlow", core)
 
     # ---- the dome of glass: clear panes between thin ribs, a rim, a few hard reflections (the game file knows no see-through parts)

@@ -1,11 +1,11 @@
 """_bolt: lightning that branches like the root of a tree: fork() as solids, fork_on() on a wing or fin, fork_lay() on
-a skin; and wear(), which puts a piece of _gear on a part. No zigzags in the shape of an S: they are a hate symbol (CREATURE_BRIEF.md)."""
+a skin, fork_mark() as windows for a painted or raised marking (cracks in ice, stone and lava); and wear(), which puts a piece of _gear on a part. No zigzags in the shape of an S: they are a hate symbol (CREATURE_BRIEF.md)."""
 import os
 import sys
 
 import numpy as np
 
-from beast_facets import loft
+from beast_facets import loft, stroke
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _gear as G  # noqa: E402
@@ -62,6 +62,11 @@ def fork_lay(skin, a, b, look, w=.1, arms=3, spread=42, flat=.5, seed=1, high=.0
         n = sum(q[1] for q in at)
         out.append(loft([q + m * high for q, m in at], [(w * v, w * v * flat) if v else 0 for v in r], 4, n / np.linalg.norm(n), 0))
     return out
+
+
+def fork_mark(at, look, size, w=.12, turn=0, arms=3, spread=48, seed=1, **k):
+    """the same as windows for Skin.mark and Skin.inlay, seen along `look`. at = its middle, w = its width at the root, turn = degrees from the way to the right"""
+    return [q for p, r in root(arms, spread, seed) for q in stroke(at, look, (p - (.5, 0)) * size, np.maximum(r, .12) * w, roll=turn, **k)]
 
 
 def bolt(a, b, look, w=.2, zig=.3, jogs=1, flat=.35, root=.7, thin=.7):

@@ -94,7 +94,7 @@ def build():
     body.mark([window((0, .4, 4.0), look, [(-4, .9), (4, .9), (4, -.92), (-4, -.92)])], DEEP, **F.ROUND)
     for i, y in enumerate((-.45, .30, 1.05)):
         body.mark([window((0, y, 3.10), look, [(-.30, .06), (.30, .06), (.10, -.42 - .18 * (i % 2))])], DEEP, **F.ROUND)
-    b.solid("BodyGlow", both(*fork_lay(body, (1.1, -.66, 2.86), (1.0, .96, 2.50), (1, 0, 0), .12, 4, 42, .7, 1)), LIGHT)
+    b.solid("BodyGlow", both(*fork_lay(body, (1.1, -.66, 2.86), (1.0, .96, 2.50), (1, 0, 0), .085, 4, 52, .7, 1)), LIGHT)
     b.put("Body", body)
     b.solid("Body", F.scutes([(0, -2.35, 2.75), (0, -2.15, 2.15), (0, -1.70, 1.70), (0, -1.0, 1.50), (0, -.3, 1.52), (0, .4, 1.75), (0, 1.0, 1.98)], [.72, .84, .90, .84, .72, .60, .5], [.24, .22, .14, .10, .10, .10, .10], lambda i: (0, -1, -.35) if i < 1 else (0, -.7, -.75) if i < 2 else (0, -.12, -1), .14), silver)
     spines = G.crest(body, [(.30, -1.25, 3.5), (.34, .2, 3.4), (.30, 2.1, 3.3)], 8, 1.15, BLADE, "plate", side=-22)      # two rows of blades that lean outwards

@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 import _hair as H  # noqa: E402
+from _bolt import fork_mark  # noqa: E402
 import beast_facets as F  # noqa: E402
 from beast_facets import blob, both, curve, flip, hull, horn, loft, mix, move, ramp, stroke, window  # noqa: E402
 
@@ -34,8 +35,7 @@ def leg(b, tag, hip, knee, hock, foot, r):
     low.paint(stone)
     # a crack of glowing magma down the shoulder and the thigh
     look, mid = (-s, 0, 0), h * .5 + k * .5
-    fire = [stroke(mid, look, [(-.5, .52), (-.12, .22), (.10, .30), (.26, -.12), (.50, -.20)], (.05, .15, .12, .16, .03)), stroke(mid, look, [(.10, .26), (.0, -.08), (.12, -.36)], (.12, .12, .02))]
-    glow = [up.inlay(c, LAVA, .03, False) for c in fire]
+    glow = [up.inlay(fork_mark(mid, look, 1.25, .20, -50, 4, 50, 1 if tag[0] == "F" else 2), LAVA, .03, False)]
     b.leg(tag, hip, knee, up, low)
     b.part("Fire" + tag, "Leg" + tag, "glow", glow=LAVA)
     b.put("Fire" + tag, *glow)
@@ -98,8 +98,7 @@ def build():
     b.part("HeadGlow", "Head", "glow", glow=HOT)
     light = head.inlay([window(eye, look, [(-.24, -.07), (-.15, .06), (.24, .17), (.25, .04), (.02, -.11)], deep=.9)], HOT, .035)
     b.put("HeadGlow", light)
-    crack = [stroke(P + np.array((.5, -.9, .1)) * K, (-.9, .42, -.1), [(-.62, .22), (-.32, .06), (-.14, .14), (.12, -.08), (.40, -.02)], (.02, .07, .06, .09, .02), deep=.8),
-             stroke(P + np.array((.7, -.2, 0)) * K, (-.95, .3, 0), [(-.10, .20), (.06, -.06), (.02, -.30)], (.02, .09, .03), deep=.8)]
+    crack = [stroke(P + np.array((.5, -.9, .1)) * K, (-.9, .42, -.1), [(-.62, .20), (-.36, .07), (-.10, .0), (.16, -.02), (.42, .02)], (.02, .07, .09, .07, .02), deep=.8)]
     b.put("HeadGlow", *[head.inlay(c, HOT, .028) for c in crack])
     b.solid("HeadGlow", h(*both(hull([(.10, -1.46, .20), (.20, -1.45, .20), (.12, -1.52, .08), (.22, -1.49, .10), (.15, -1.40, .12)]))), HOT)
     b.put("Head", head)

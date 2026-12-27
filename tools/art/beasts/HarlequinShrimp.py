@@ -68,7 +68,7 @@ def fist(b, tag, s):
     b.put(n, ham)
     spots(b, n, ham, [c + d * f + x * a + y * z for f, a, z in ((.1, s * 1.1, .35), (.45, s * 1.1, -.30), (-.05, s * .9, -.5), (.2, s * .55, 1.1), (.55, -s * .2, 1.1), (.0, -s * .35, 1.0))], .17)
     b.solid(n, [M.hoop(c + d * 1.02, d, .74, .10, .12, 12, bevel=1)], bone)                                     # the ring of the striking face
-    b.solid(n + "Glow", [gem(c + d * 1.16, d, 6, .58, .30, .14)], GLOW)
+    b.solid(n + "Glow", [gem(c + d * 1.16, d, 5, .58, .25, .14)], GLOW)
     b.solid(n, [M.hoop(c - d * .48, d, .62, .10, .13, 10, bevel=1), M.hoop(c - d * .24, d, .80, .07, .08, 10, bevel=1)], X.shade((255, 236, 150), (250, 190, 60), (180, 106, 34)))
     for i, a in enumerate((-50, 0, 50)):                    # knuckles
         o = y * math.cos(math.radians(a)) + x * math.sin(math.radians(a))

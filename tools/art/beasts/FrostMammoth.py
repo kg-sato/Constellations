@@ -128,5 +128,5 @@ def build():
         b.put("Head", G.place(G.earring(.62, G.GOLD, (90, 200, 255)), at(1.10 * s, .52, -.40)), studs=False)
     b.part("Flakes", "Head", "glow", "float", tuple(tip), glow=(214, 246, 255))
     for x, y, z, q in ((.95, -.15, .15, .36), (-1.05, .10, .55, .30), (.35, .30, 1.05, .26), (-.55, -.45, 1.15, .20)):
-        b.solid("Flakes", [F.gem(tip + (x, y, z), (.2 * x, -1, .15), 6, q, q * .34, q * .2)], (214, 246, 255))
+        b.solid("Flakes", [F.gem(tip + (x, y, z), (.2 * x, -1, .15), 4, q, q * .34, q * .2)], (214, 246, 255))
     return b

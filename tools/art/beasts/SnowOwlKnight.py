@@ -55,7 +55,7 @@ def build():
     b.put("Body", G.belt(body, (0, .30, 2.72), (0, -.25, 1), .34, STEEL, SILVER, light=LIGHT, jewels=(90, -90)), studs=False)
     p = front(2.35) + (0, -.10, -.10)                       # short and narrow: the feet pass on both sides of it
     b.put("Body", G.place(G.plaque([(-.32, .62), (.32, .62), (.36, -.46), (.20, -.68), (0, -.48), (-.20, -.68), (-.36, -.46)], SILVER, PLUME, .07, .09, .09, .03, .30), p, (0, -1, .06)), studs=False)
-    b.solid("Body", [F.gem(p + (0, -.14, .06), (0, -1, .06), 6, .28, .09, .08)], steel)      # its sign: a flake of six points
+    b.solid("Body", [F.gem(p + (0, -.14, .06), (0, -1, .06), 4, .30, .10, .08)], steel)      # its sign: the four-pointed star
 
     # ---- legs: feathered trousers, greaves, talons of steel
     for s, tag, dy in ((1, "L", -.22), (-1, "R", .16)):

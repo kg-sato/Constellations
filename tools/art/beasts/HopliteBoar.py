@@ -155,8 +155,8 @@ def build():
             d = O.unit((.10 * s, -1, .34))
             n = O.unit(np.cross(d, (1, 0, 0)))
             e, tip = np.cross(d, n), p + d * 3.0 * k
-            root = tip - d * .95 * k
-            b.solid("Spears" + tag + "Glow", [loft([p, root], [.045, .06], 5, n), hull([root - d * .05, root + d * .28 * k + e * .22 * k, root + d * .28 * k - e * .22 * k, root + d * .30 * k + n * .08, root + d * .30 * k - n * .08, tip])], LIGHT)
+            root = tip - d * 1.25 * k                       # a long narrow blade like a leaf: a broad one looks like an arrow from behind
+            b.solid("Spears" + tag + "Glow", [loft([p, root], [.045, .06], 5, n), hull([root - d * .05, root + d * .55 * k + e * .13 * k, root + d * .55 * k - e * .13 * k, root + d * .55 * k + n * .08, root + d * .55 * k - n * .08, tip])], LIGHT)
             b.solid("Spears" + tag, [loft([root - d * .40, root - d * .30, root - d * .02], [.08, .13, .10], 6, n), loft([p - d * .22, p, p + d * .16], [.02, .11, .08], 5, n)], O.GOLD)
         b.spot("Spears" + tag, (2.0 * s, -1.0, 6.0), "Spears" + tag)
 
