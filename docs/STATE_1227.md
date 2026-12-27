@@ -97,3 +97,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Sound of all moves done (65 of 65 lines, 262 keys play), synced, committed; the last measured run at the end is his (aed4bb2ae39492305).
 - Wings: buy films of 2, 4, 5, 6, 9, 10 looked for pieces of the old pairs: repaired by abd7be5bb69b6c0b6, being filmed. Sandglass hiding the back: decided, stays (a cloak of terraces).
 - Repository: 3.55 GiB packed, 1.8 GB in the tree; GitHub recommends staying under 5 GB: tell the owner (old model versions could move to Drive).
+- Training, Sky Tree, Sandglass finished (abb77e9e0f74dafa5): gates 17,398 to 22,773 triangles, no flicker, real purchase proven. Everything in src, tools, docs, assets committed 12:45 (without BeastsHybrid, PetsLit).
+- Coordinator's own tools now in the scratchpad folder coord (csheet.py, raw.py, safesave.py): another helper overwrote %TEMP%/sheet.py.
+- Loading screen (12:55): new capybara smaller on its orbit (title free), the leap aims at its face, tips sheet with the new capybara uploaded; seen in the offline preview; real check queued as load2 (qa/loading27b). FlightClient.luau stands at Luau's limit of 200 locals at its top: new code goes into modules, never a new top-level local.

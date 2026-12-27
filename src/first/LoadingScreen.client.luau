@@ -44,7 +44,7 @@ local ASSETS: { { string } } = {
 	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },
 	{ "digits", "rbxassetid://115871925601013" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
 	{ "heaps", "rbxassetid://120566574958004" }, { "glow", "rbxassetid://112909023624205" }, { "rays", "rbxassetid://125576184350817" },
-	{ "tips", "rbxassetid://103453079740384" },
+	{ "tips", "rbxassetid://117319181477371" },
 	{ "coin", "rbxassetid://102750784093336" }, { "feather", "rbxassetid://106451520464854" }, { "paw", "rbxassetid://123913850466669" },
 	{ "star", "rbxassetid://135006269925868" },
 }
@@ -96,7 +96,7 @@ local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on t
 -- the mascot, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
 -- (A/2 + x/d, HY - y/d), as if the page were a window
 local HY = 0.5
-local STUDS = 17 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
+local STUDS = 25 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
 local DEEP, NEARER = 1.75, 0.5 -- the depth of the orbit's middle (the name's), and how much nearer and farther it goes
 local ORBIT_Y, ORBIT_H, TILT = 0.29, 0.185, 0.03 -- its middle, its half height, and how much higher it is on the right
 local ROUND, HURRY = 4.6, 1.9 -- s once round, and how much quicker when the load is done
@@ -435,6 +435,7 @@ end
 -- the mascot, its middle (from its root, between its feet) and how far a wing tip gets from there
 local mascot: Rig? = nil
 local centre, reach = Vector3.zero, 6
+local faceAt = Vector3.zero -- from its middle to its head's: what the lens sees at the end of the leap
 local flyAt: number? = nil -- when it started coming in
 local function buildMascot(model: Model)
 	local rig = rigOf(model, make("WorldModel", {}, view))
@@ -444,6 +445,11 @@ local function buildMascot(model: Model)
 		lo, hi = lo:Min(p.Position - p.Size / 2), hi:Max(p.Position + p.Size / 2)
 	end
 	centre, reach = (lo + hi) / 2, (hi - lo).Magnitude / 2 + 1
+	for _, p in rig.parts do
+		if p.Name == "Head" then
+			faceAt = p.Position - centre
+		end
+	end
 	flyAt = os.clock()
 end
 
@@ -723,6 +729,7 @@ local function fly(now: number, H: number, F: number, dt: number)
 	local f = if ph < DOWN then math.cos(math.pi * ph / DOWN) else -math.cos(math.pi * (ph - DOWN) / (1 - DOWN)) -- +1 wings up, -1 down
 	WING, FORE, HIND, KNEE = -8 + 30 * f, 30, -48, -26
 	local pos, rot
+	local aim = 0 -- 0 = its middle stands at pos, 1 = its head
 	if F <= 0 then
 		pace += ((if doneAt or target >= 1 then HURRY else 1) - pace) * (1 - math.exp(-dt * 4))
 		turn = if calm then math.pi / 2 else math.rad(qa("QALoadingTurn") or math.deg(turn + dt * pace * (1 - 0.25 * math.sin(turn)) * 2 * math.pi / ROUND)) -- a little longer in front
@@ -734,7 +741,8 @@ local function fly(now: number, H: number, F: number, dt: number)
 		local duck, s = io(cl(F / DUCK)), cl((F - DUCK) / (LEAP_T - DUCK))
 		local from = leapFrom + leapWay * 0.22 * (1 - math.exp(-F / 0.22)) + Vector3.new(0, -0.06, -0.1) * duck
 		local x, y, mid = A / 2 - from.X / from.Z, HY + from.Y / from.Z, io(cl(s / 0.75)) -- on the screen: to its middle, in an arc
-		pos = world(x + (A / 2 - x) * mid, y + (0.64 - y) * mid - 0.4 * s * (1 - s), -from.Z * (0.2 / -from.Z) ^ s ^ 1.5) -- it grows evenly
+		aim = mid
+		pos = world(x + (A / 2 - x) * mid, y + (0.5 - y) * mid - 0.4 * s * (1 - s), -from.Z * (0.22 / -from.Z) ^ s ^ 1.5) -- it grows evenly
 		local out = io(cl(s / 0.35))
 		rot = CFrame.lookAt(Vector3.zero, -pos.Unit) * CFrame.Angles(math.rad(16 * duck * (1 - out)), 0, 0)
 		WING = (-8 + 30 * f) * (1 - duck) + duck * (30 - 62 * io(cl(s / 0.4)) + 40 * io(cl((s - 0.45) / 0.5)))
@@ -749,7 +757,7 @@ local function fly(now: number, H: number, F: number, dt: number)
 	HEAD = Vector3.new(cl(math.deg(math.asin(see.Y)), -20, 25), cl(math.deg(math.atan2(-see.X, -see.Z)), -62, 62), 0) * look
 		+ Vector3.new(4 * math.sin(t * 1.7), 0, 5 * math.sin(t * 1.1))
 	local rootCF = CFrame.new(pos * STUDS) * rot
-	rootCF += rootCF:VectorToWorldSpace(-centre) - Vector3.new(0, BOB * f, 0) -- each downstroke lifts it a little
+	rootCF += rootCF:VectorToWorldSpace(-centre - faceAt * aim) - Vector3.new(0, BOB * f, 0) -- each downstroke lifts it a little
 	-- the dark edge: 0.09 studs wide, but never over EDGE_MAX pixels: the ink copies are shifted, not grown, so close up a
 	-- wider shift splits them off as a second, black figure (owner, 2026-12-21)
 	local e = math.clamp(0.09 * H / (d * STUDS), 1.5, math.max(1.5, EDGE_MAX * H / 1080))

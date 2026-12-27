@@ -2,7 +2,7 @@
 seconds and paints it at the moments asked for; and says how long the first tip stood and when the clouds were shut.
     python tools/loading_preview.py <out folder> [phone] [calm] [load=6] [tap=1.5] [at=0.6,2.5,5] [art=<folder>]
 at = s since the screen came up; art = where load_<name>.png lie that have no id in the script yet (rbxassetid://0).
-The mascot is drawn here from its own model (assets/models/SculptPets), flat lit; tools/loading_shot.py shows the real one, in Play."""
+The mascot is drawn here from its own model (assets/models/Beasts), flat lit; tools/loading_shot.py shows the real one, in Play."""
 import json
 import math
 import pathlib
@@ -18,7 +18,8 @@ ROOT = ui_paint.ROOT
 SRC = (ROOT / "src/first/LoadingScreen.client.luau").read_text(encoding="utf-8")
 
 
-PET = ROOT / "assets/models/SculptPets/AngelCapybara"
+PET = ROOT / "assets/models/Beasts/AngelCapybara"
+K = (lambda j: j["game_height"] / j["height"])(json.loads(PET.with_suffix(".json").read_text(encoding="utf-8")))  # as large as it stands in the game
 # real places for the mascot, for ui_engine's only survive being asked: r = the three axes, row by row
 REAL = """
 local mt = {} mt.__index = mt mt.T = "CFrame"
@@ -55,7 +56,7 @@ def pet_parts():
     out = ['local pet = MAKE("Model", { Name = "LoadingMascot" }) MAKE("Part", { Name = "Root", CFrame = REALCF.identity, Position = Vector3.zero, Size = Vector3.one }, pet)']
     for p in json.loads(PET.with_suffix(".json").read_text(encoding="utf-8"))["parts"]:
         if not p["name"].startswith("Bird"):
-            at, joint, size = (",".join(map(str, p[k])) for k in ("bbox_center_roblox", "pivot_roblox", "bbox_size_roblox"))
+            at, joint, size = (",".join(str(v * K) for v in p[k]) for k in ("bbox_center_roblox", "pivot_roblox", "bbox_size_roblox"))
             out.append(f'do local p = MAKE("Part", {{ Name = "{p["name"]}", CFrame = REALCF.new({at}), Position = Vector3.new({at}), Size = Vector3.new({size}), Transparency = {1 if p["kind"] == "lid" else 0} }}, pet) '
                        f'p:SetAttribute("JointParent", {json.dumps(p["parent"]) if p["parent"] else "nil"}) MAKE("Attachment", {{ Name = "Joint", WorldPosition = Vector3.new({joint}) }}, p) end')
     return "\n".join(out) + '\npet.Parent = game:GetService("ReplicatedFirst")\n'
@@ -131,6 +132,7 @@ def meshes():
             continue
         m, row = g["meshes"][node["mesh"]]["primitives"][0], rows[node["name"]]
         v = (read(m["attributes"]["POSITION"]) + node.get("translation", [0, 0, 0])) * [-1, 1, -1] - row["bbox_center_roblox"]  # the files look the other way
+        v = v * K
         i = read(m["indices"]).astype(int).reshape(-1, 3)
         c = np.array(row["glow_color"]) / 255 * np.ones((len(v), 3)) if row.get("glow_color") else read(m["attributes"]["COLOR_0"])[:, :3]
         out[node["name"]] = v[i], c[i].mean(1)
