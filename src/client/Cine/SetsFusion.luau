@@ -173,7 +173,7 @@ end
 local function noseOf(m, f, tall)
 	local head = m:FindFirstChild("Head", true) or m:FindFirstChild("Body", true)
 	if not head then
-		return { Y = 0.5 * tall, Z = 0.4 * tall, Feet = 0, Side = 0.4 * tall, Half = 0.2 * tall, Eye = V(0, 0.6 * tall, -0.3 * tall), Lift = 0 }
+		return { Y = 0.5 * tall, Z = 0.4 * tall, Feet = 0, Side = 0.4 * tall, Half = 0.2 * tall, Eye = V(0, 0.6 * tall, -0.3 * tall), Low = 0, Lift = 0 }
 	end
 	local base, boxes, low, legs = m:GetPivot(), {}, {}, false
 	for _, p in m:GetDescendants() do
@@ -196,12 +196,16 @@ local function noseOf(m, f, tall)
 	for _, z in low do
 		n.Feet = math.max(n.Feet, z)
 	end
+	n.Low = n.Feet -- as far ahead as it reaches down to the floor: without legs that is coils, a cloud, claws
+	for _, b in boxes do
+		n.Low = if not legs and b[1].Y - b[2].Y < 3 then math.max(n.Low, b[2].Z - b[1].Z) else n.Low
+	end
 	for _, b in boxes do
 		local c, h = b[1], b[2]
 		if math.abs(c.X) - h.X < 1.2 and c.Y - h.Y < n.Y + 2.5 and c.Y + h.Y > n.Y - 1.5 then
 			n.Z = math.max(n.Z, h.Z - c.Z)
 		end
-		if c.Y - h.Y < 2.4 and math.abs(c.Z + n.Feet - 2.5) < h.Z + 1 then
+		if c.Y - h.Y < 2.4 and math.abs(c.Z + n.Low - 2.5) < h.Z + 1 then
 			n.Side = math.max(n.Side, math.abs(c.X) + h.X)
 		end
 	end
@@ -301,7 +305,7 @@ function Fusion.Film(w)
 	w.tall = tall
 	w.gold = nil
 	-- it lands where its bowed nose just reaches him, whatever it is
-	local n = if w.pets[1] then noseOf(w.pets[1], w.big.Scale / w.small.Scale, tall) else { Y = 0.5 * tall, Z = 0.4 * wide, Feet = 0, Side = 0.4 * wide, Half = 0.2 * wide, Eye = V(0, 0.6 * tall, -0.3 * wide), Lift = 0 }
+	local n = if w.pets[1] then noseOf(w.pets[1], w.big.Scale / w.small.Scale, tall) else { Y = 0.5 * tall, Z = 0.4 * wide, Feet = 0, Side = 0.4 * wide, Half = 0.2 * wide, Eye = V(0, 0.6 * tall, -0.3 * wide), Low = 0, Lift = 0 }
 	w.nose, w.bow = n, bowFor(n, NOSE)
 	local noseY, noseZ, gap = bowed(n, w.bow)
 	w.up = math.min(bowFor(n, noseY + RISE), w.bow)
@@ -460,7 +464,7 @@ function Fusion.Film(w)
 	-- it hangs in the light, whole in the picture; the lens waits at its feet, and it comes down and stands over him
 	local burst = { Pace = 1.1, Cam = { V(5, 31, 2 * tall), V(2, 15, 2.35 * tall + 2) }, Look = { V(0, APEX, 0), V(0, APEX - 0.05 * tall, 0) }, Mm = { 34, 30 }, Ease = "Out", Grade = { Tint = WHITE:Lerp(w.day, 0.3), Contrast = 0.12, Saturation = 0.15, In = 0.1 } }
 	-- the wave has bowled him over; the lens lies beside its front foot, and that comes down between them
-	local side, front = math.max(4.5, n.Side + 1.8), w.landAt.Z + n.Feet
+	local side, front = math.max(4.5, n.Side + 1.8), w.landAt.Z + n.Low
 	local land = { Pace = if w.Short then 1.3 else 1.15, Cam = { V(side, 1.3, front - 2.5), V(side - 0.5, 1.5, front - 1.5) }, Look = V(-1.3, 3, SEAT.Z - 0.5), Mm = 25, Hand = 0.5 }
 	-- low at his back and round to his side, near enough that the pet fills the picture, far enough that both its eyes and his feet are in it
 	local function eyeAt(deg)
@@ -468,6 +472,8 @@ function Fusion.Film(w)
 	end
 	local d0 = math.clamp(1.4 * (eyeAt(w.bow) + 1.2), 9.5, 13)
 	local d1 = math.clamp(1.4 * (eyeAt(w.up) + 1.6), d0 + 0.5, 15.5)
+	d1 = math.clamp((tall + n.Lift - 1.8) / 0.75 + 0.2 * shape.X, d1, 27) -- farther off for one whose horns or wings go up higher than its eyes
+	d0 = math.max(d0, 0.85 * d1)
 	local hero = { Cam = {}, Look = {}, Mm = 18, Ease = "Out", Hand = 0.25, Grade = { Tint = WHITE:Lerp(w.day, 0.2), Contrast = 0.06, Saturation = 0.12, In = 0.5 } }
 	for i, c in { { 30, d0 + 3.5, 1.3, 1 }, { 47, d0, 1.3, -1 }, { 64, 0.5 * (d0 + d1), 1.5, -2 }, { 80, d1, 1.8, -2.5 } } do -- degrees off his back, how far, how high, what it looks at
 		local a = math.rad(c[1])

@@ -26,7 +26,7 @@ return {
 		{ "walk", "Feet", { Color = MARBLE, Size = 0.08 } },
 	},
 	HopliteBoar = { -- blue steam from its snout, the spears on its back hum with light, bronze sparks at the tusks
-		{ "puff", "Nose", { Color = { WHITE, STEAM }, Every = 2.6, N = 7, Size = 0.05 } },
+		{ "puff", "Nose", { Color = { WHITE, STEAM }, Every = 2.6, N = 7, Size = 0.038 } },
 		{ "pulse", { "ShieldGlow", "HeadGlow", "SpearsLGlow", "SpearsRGlow" }, { Color = WHITE, Time = 2.4 } },
 		{ "spit", "Tusk", { Color = { WHITE, GOLD }, Size = 0.022 } },
 	},
@@ -41,7 +41,7 @@ return {
 		{ "rise", "Mouth", { Shape = "bubble", Color = { WHITE, ROSE }, Size = 0.022, Grow = 1.2, Share = 0.7 } },
 	},
 	MarbleCerberus = { -- three throats breathe blue fire, it runs through the cracks from the paws to the heads, marble crumbles off
-		{ "puff", { "MouthL", "Mouth", "MouthR" }, { Shape = "flame", Color = { WHITE, BLUE }, Every = 2.6, N = 12, Size = 0.035, Grow = 1.4 } },
+		{ "puff", { "MouthL", "Mouth", "MouthR" }, { Shape = "flame", Color = { WHITE, BLUE }, Every = 2.6, N = 12, Size = 0.026, Grow = 1.4 } },
 		{ "pulse", { "LegHLGlow", "LegHRGlow", "BodyGlow", "LegFLGlow", "LegFRGlow", "ManeLGlow", "ManeGlow", "ManeRGlow", "HeadLGlow", "HeadGlow", "HeadRGlow" }, { Color = WHITE, Time = 2.2 } },
 		{ "drip", "Heart", { Shape = "block", Color = { WHITE, MARBLE }, Size = 0.022, Fall = 0.5, Cone = 70, Life = 1 } },
 	},

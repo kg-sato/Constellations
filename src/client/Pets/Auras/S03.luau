@@ -29,7 +29,7 @@ return {
 	},
 	StormDragon = { -- bolts from the frill to the wings, a storm on its breath
 		{ "arc", { "WingL", "FrillL", "FrillR", "WingR" }, { Color = { WHITE, YELLOW }, Every = 1.2, Wide = 0.06 } },
-		{ "puff", "Mouth", { Shape = "spark", Color = { WHITE, YELLOW, CYAN }, Every = 3, N = 6, Size = 0.035, Grow = 0.4 } },
+		{ "puff", "Mouth", { Shape = "spark", Color = { WHITE, YELLOW, CYAN }, Every = 3, N = 6, Size = 0.026, Grow = 0.4 } },
 	},
 	TeslaEel = { -- current runs from the tail to the jaw, leaps between its rings and drips off the fins
 		{ "pulse", { "Tail3Glow", "Tail2Glow", "TailGlow", "BodyGlow", "NeckGlow", "HeadGlow" }, { Color = WHITE, Time = 2 } },

@@ -29,12 +29,12 @@ return {
 	},
 	PhotonMantis = { -- light stays behind its scythes, splinters hang at the wings, a charge runs down both arms
 		{ "trail", "Tip", { Color = { WHITE, CYAN }, Wide = 0.06, Life = 0.55 } },
-		{ "hang", "Wing", { Shape = "shard", Color = { WHITE, CYAN }, Size = 0.032 } },
+		{ "hang", "Wing", { Shape = "block", Color = { WHITE, CYAN }, Size = 0.032 } },
 		{ "pulse", { "HaloGlow", "BodyGlow", "ArmLGlow", "ArmRGlow", "ForeLGlow", "ForeRGlow" }, { Color = WHITE, Time = 1.9 } },
 	},
 	BeamCow = { -- the ground under it comes loose and floats up into its ring, green snorts, lights go round it like on a saucer
 		{ "rise", "Ground", { Shape = "block", Color = { MOSS, EARTH }, Size = 0.026, Grow = 0.5, Speed = 1.4, Life = 2.4 } },
-		{ "puff", "Nose", { Color = { WHITE, LIME }, Every = 3, N = 6, Size = 0.04 } },
+		{ "puff", "Nose", { Color = { WHITE, LIME }, Every = 3, N = 6, Size = 0.03 } },
 		{ "pulse", { "CrownGlow", "StarGlow", "HeadGlow", "RingGlow", "BodyGlow", "TailGlow" }, { Color = WHITE, Time = 2.4 } },
 	},
 	SaucerSquid = { -- a light chases round its eight arms, plasma drops from the tips, sparks go up into its hull

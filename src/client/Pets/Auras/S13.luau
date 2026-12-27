@@ -23,8 +23,8 @@ return {
 	},
 	SabreCub = { -- the signs on its flanks burn off in turquoise, amber dust under its paws, breath of the ice age
 		{ "rise", "Sign", { Shape = "wisp", Color = { WHITE, TEAL }, Size = 0.04 } },
-		{ "walk", "Paw", { Shape = "shard", Color = { PALE, AMBER }, Size = 0.032, Grow = 0.6 } },
-		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 3, N = 7, Size = 0.045 } },
+		{ "walk", "Paw", { Shape = "block", Color = { PALE, AMBER }, Size = 0.032, Grow = 0.6 } },
+		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 3, N = 7, Size = 0.034 } },
 	},
 	DialTriceratops = { -- its little sun burns, blue hours go round the frill, light sinks off the dial
 		{ "burn", "Sun", { Color = { WHITE, GOLD, BRASS }, Size = 0.04 } },

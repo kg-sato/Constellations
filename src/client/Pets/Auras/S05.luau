@@ -11,7 +11,7 @@ return {
 		{ "pulse", { "HeadGlow", "BodyGlow", "TailGlow" }, { Color = WHITE, Time = 3.6 } },
 	},
 	SlumberKoala = { -- it breathes out dreams, sleep sinks from its claws
-		{ "puff", "Mouth", { Shape = "bubble", Color = { MOON, LAVENDER }, Every = 3, N = 3, Size = 0.04, Grow = 1.5, Fall = -0.12, Life = 2 } },
+		{ "puff", "Mouth", { Shape = "bubble", Color = { MOON, LAVENDER }, Every = 3, N = 3, Size = 0.03, Grow = 1.5, Life = 2 } },
 		{ "sink", "Hand", { Shape = "twinkle", Color = { MOON, LAVENDER }, Size = 0.04 } },
 	},
 	AlienJelly = { -- acid drips from under its bell, a thought goes through its three eyes

@@ -23,13 +23,13 @@ return {
 		{ "rise", "Sign", { Color = { RED, CRIMSON }, Share = 0.8 } },
 	},
 	TaurusBull = { -- it snorts white, stars rise from the crown between its horns, gold dust under its hooves
-		{ "puff", "Nose", { Color = { WHITE, FROST }, Every = 2.8, N = 7, Size = 0.045 } },
+		{ "puff", "Nose", { Color = { WHITE, FROST }, Every = 2.8, N = 7, Size = 0.034 } },
 		{ "hang", "Star", { Color = { WHITE, BLUE }, Size = 0.045 } },
 		{ "walk", "Feet", { Shape = "twinkle", Color = { WHITE, GOLD }, Size = 0.04, Grow = 0.5 } },
 	},
 	PolarisBear = { -- the pole star burns over it, frost on its breath, snow falls from its paws
 		{ "burn", "Star", { Shape = "star", Color = { WHITE, GOLD }, Size = 0.04, Fall = 0, Cone = 180 } },
-		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 3, N = 7, Size = 0.05 } },
+		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 3, N = 7, Size = 0.038 } },
 		{ "sink", "Paw", { Color = { WHITE, FROST }, Size = 0.026 } },
 	},
 	CapricornSeagoat = { -- the sea runs off its fins and hooves, foam under its belly, violet stars at the horns

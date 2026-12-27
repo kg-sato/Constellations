@@ -22,7 +22,7 @@ return {
 		{ "trail", "Wing", { Color = { WHITE, LILAC }, Wide = 0.05, Life = 0.5 } },
 	},
 	RimeWolf = { -- its breath freezes in the air, rime falls out of its mane
-		{ "puff", "Mouth", { Color = { FROST, CYAN }, Every = 3.2, N = 5, Size = 0.07, Grow = 1.5 } },
+		{ "puff", "Mouth", { Color = { FROST, CYAN }, Every = 3.2, N = 5, Size = 0.053, Grow = 1.5 } },
 		{ "sink", "@Mane", { Color = { WHITE, CYAN }, Size = 0.026, Share = 0.8 } },
 	},
 	SnowOwlKnight = { -- frost glitters on its wings, the light in its helmet wakes and dims
@@ -35,7 +35,7 @@ return {
 	},
 	FrozenHydra = { -- light runs through its cracks from the tail to the heads, all three breathe cold, mist lies on its back
 		{ "pulse", { "Tail2Glow", "BodyGlow", "HeadLGlow", "HeadRGlow", "HeadGlow" }, { Color = MINT, Time = 3.4 } },
-		{ "puff", { "Mouth", "MouthL", "MouthR" }, { Color = { FROST, MINT }, Every = 3.4, N = 4, Size = 0.06, Grow = 1.5 } },
+		{ "puff", { "Mouth", "MouthL", "MouthR" }, { Color = { FROST, MINT }, Every = 3.4, N = 4, Size = 0.045, Grow = 1.5 } },
 		{ "smoke", "Back", { Color = { WHITE, ICE }, Size = 0.07, Share = 0.6 } },
 	},
 	BlizzardTitan = { -- snow whirls up out of the storm it stands on, violet light jumps from its heart to its hands

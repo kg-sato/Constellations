@@ -35,9 +35,9 @@ end
 local M = {}
 
 -- pieces a second for one creature by rarity (Common .. Primordial); its layers share them
-M.RATE = { 2.4, 3.4, 4.5, 5.8, 7.2, 8.6, 9.8, 11.2, 12.4, 13.4, 14.6, 15.6, 16.8, 18.2, 19.6 }
+M.RATE = { 5, 6, 7.5, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 32 }
 local MOST = 2.4 -- studs: no piece is larger, however large the creature
-local LARGE, SOFT = 1.35, 1.15 -- all pieces, and those behind the creature: seen from the gate of a pen in the hub's bright light (2026-12-27)
+local LARGE, SOFT = 1.6, 1.25 -- all pieces, and those behind the creature: seen from the gate of a pen in the hub's bright light (2026-12-27)
 -- how much larger a picture has to be so that what one sees of it has the size asked for: an ember fills an eighth of its picture, a leaf all of it
 local FILL = { ember = 2.8, twinkle = 2, star = 1.7, spark = 2, rain = 2.2, wisp = 1.5, smoke = 1.6, grains = 1.7, flame = 1.4, snow = 1.3, shard = 1.2, nebula = 1.2, glow = 1.6 }
 local GLARE = 0.08 -- light that adds itself is only white on the bright lawn: the pieces keep their own colours
@@ -72,7 +72,7 @@ local KIND: { [string]: Kind } = {
 	drip = { Shape = "rain", Life = { 0.5, 0.8 }, Size = 0.032, Grow = 0.7, Speed = { 0.02, 0.06 }, Fall = 1.1, Drag = 0, Cone = 6, Way = "Bottom" },
 	spit = { Shape = "spark", Life = { 0.4, 0.75 }, Size = 0.035, Grow = 0.2, Speed = { 0.35, 0.65 }, Fall = 1, Drag = 0.5, Cone = 65, Way = "Top" },
 	walk = { Shape = "dust", Life = { 0.6, 1.1 }, Size = 0.07, Grow = 1.6, Speed = { 0.08, 0.2 }, Fall = -0.02, Drag = 1.5, Cone = 70, Way = "Top", back = true },
-	puff = { Shape = "smoke", Life = { 0.8, 1.3 }, Size = 0.05, Grow = 2.2, Speed = { 0.35, 0.55 }, Fall = -0.04, Drag = 1.8, Cone = 9, Way = "Front" },
+	puff = { Shape = "smoke", Life = { 0.6, 1 }, Size = 0.038, Grow = 1.9, Speed = { 0.5, 0.75 }, Fall = 0.22, Drag = 1.6, Cone = 8, Way = "Front" }, -- it leaves the mouth fast and sinks, so the face stays free
 }
 M.KIND = KIND
 M.OTHER = { arc = true, veil = true, trail = true, pulse = true }
@@ -140,7 +140,7 @@ local function emitter(self: any, host: Instance, k: Kind, o: any): ParticleEmit
 		tex = s[1], light = math.min(s[2], GLARE), influence = if s[2] == 0 then 1 else 0, book = s.book, grid = s.grid,
 		life = NumberRange.new(life[1], life[2]),
 		size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * math.min(1, grow) * 0.6), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, math.min(size * grow, MOST * fill)) }),
-		alpha = FXKit.fade(s.thin or 0.08, 0.2, 0.6),
+		alpha = FXKit.fade(if k == KIND.puff then 0.4 else s.thin or 0.08, 0.2, 0.6),
 		color = tone(o.Color),
 		speed = NumberRange.new(k.Speed[1] * h * v, k.Speed[2] * h * v),
 		drag = k.Drag, spread = Vector2.new(o.Cone or k.Cone, o.Cone or k.Cone), dir = (Enum.NormalId :: any)[o.Way or k.Way],
@@ -208,8 +208,8 @@ function M.New(model: Model, species: string): Aura?
 		local at = if kind == "pulse" then {} else places(self, x[2])
 		if k then
 			local mean = if o.Life then o.Life * 0.82 else (k.Life[1] + k.Life[2]) / 2
-			-- what is gone in a moment comes up to 1.7 times as often, so that as much of it is seen
-			local mine = if kind == "puff" then (o.N or 4) / (o.Every or 3.6) else rate * (o.Share or 1) / shares * math.clamp(1.6 / mean, 1, 1.7)
+			-- what is gone in a moment comes up to 1.5 times as often, so that as much of it is seen
+			local mine = if kind == "puff" then (o.N or 4) / (o.Every or 3.6) else rate * (o.Share or 1) / shares * math.clamp(1.6 / mean, 1, 1.5)
 			local es = {}
 			for _, a in at do
 				local e = emitter(self, a, k, o)
@@ -364,7 +364,7 @@ function Aura.Step(self: any, now: number, busy: boolean?)
 			for i, p in x.parts do
 				local k = 0.5 + 0.5 * sin(rad(360) * (now / x.time - 0.7 * (i - 1) / #x.parts))
 				p[2] = p[2] or p[1].Color -- read only now: TierAura turns bright lamps down when the pet comes in
-				p[1].Color = p[2]:Lerp(x.to, 0.75 * k * k)
+				p[1].Color = p[2]:Lerp(x.to, (if string.sub(p[1].Name, 1, 4) == "Head" then 0.15 else 0.55) * k * k) -- its eyes keep their colour
 			end
 		end
 	end

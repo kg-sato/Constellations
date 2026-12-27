@@ -207,13 +207,13 @@ type Style = { kind: string, hz: number, half: number, sink: number, bob: number
 --   twist    how far they open like slats on the way up     most: the furthest a tip may bend     act: in a ruffle, ruffle: seconds a wave of it takes (0.17; slower in one skin, or two ribs side by side crease it)
 --   flap     of a flap or a panel    part: how far two plates part    rustle: { degrees, every so many seconds, for how long, times a second }
 local STYLE: { Style } = {
-	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingPaper", pitch = 1.10, stop = { 54, 16 }, fold = 26, top = 18,
+	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingPaper", pitch = 1.00, stop = { 54, 16 }, fold = 26, top = 18,
 		life = { breath = 2.6, deep = 3.5, wave = 0.16, quick = 1.25, loose = 0.8, flutter = { 1.8, 4.6, 0.15 }, acts = { "Ruffle", "Shake", "Beat", "Stretch" }, pace = 0.8, size = 1, whip = 1.1 },
 		plume = { kind = "soft", w = 19, z = 0.42, lag = 0.8, wave = { 3, 5 }, cyc = 0.9, pace = 1.2, flutter = 5, close = 18, open = 7, twist = 0, most = 24, act = 14, rustle = { 5, 3.7, 0.7, 11 } } }, -- Paper Wings
-	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingSoft", pitch = 1.30, stop = { 54, 28 }, fold = 26, top = 17,
+	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingSoft", pitch = 0.95, stop = { 54, 28 }, fold = 26, top = 17,
 		life = { breath = 3, deep = 4.5, wave = 0.4, quick = 1, loose = 0.85, acts = { "Ruffle", "Beat", "Stretch", "Shake" }, pace = 0.95, size = 1, whip = 1, light = { 3, 0.25 } },
 		plume = { kind = "soft", w = 13, z = 0.5, lag = 1, wave = { 4, 6 }, cyc = 1, pace = 1, flutter = 3, close = 14, open = 12, twist = 10, most = 28, act = 14 } }, -- Rainbow Wings
-	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingMetal", pitch = 0.95, stop = { 54, 28 }, fold = 26, top = 15,
+	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingDry", pitch = 1.15, stop = { 54, 28 }, fold = 26, top = 15,
 		life = { breath = 3.2, deep = 3, wave = 0.12, quick = 1.35, loose = 0.9, twitch = 7, acts = { "Shake", "Stretch", "Beat" }, pace = 0.75, size = 1, whip = 1.15 },
 		plume = { kind = "soft", w = 20, z = 0.3, lag = 0.75, wave = { 2, 3.5 }, cyc = 0.7, pace = 1.3, flutter = 4, close = 12, open = 12, twist = 8, most = 22, act = 11, rustle = { 7, 2.9, 0.35, 14 } } }, -- Thunderbolt Wings
 	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingMetal", pitch = 0.85, stop = { 48, 28 }, fold = 26,
@@ -222,10 +222,10 @@ local STYLE: { Style } = {
 	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingGlass", pitch = 1.00, stop = { 50, 12 }, fold = 26, rise = 16,
 		life = { breath = 5.2, deep = 3.5, wave = 0.45, scatter = 0.35, quick = 0.8, loose = 1.1, acts = { "Stretch", "Beat", "Shake" }, pace = 1.5, size = 0.75, whip = 0.9, light = { 5.2, 0.3 } },
 		plume = { kind = "shard", w = 7, z = 0.45, lag = 0.55, wave = { 4, 5 }, cyc = 1.3, pace = 0.7, flutter = 0, close = 5, open = 9, twist = 0, most = 16, act = 9 } }, -- Lunar Shards
-	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingSoft", pitch = 0.85, stop = { 52, 28 }, fold = 26, rise = 20, top = 18,
+	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingCloth", pitch = 0.85, stop = { 52, 28 }, fold = 26, rise = 20, top = 18,
 		life = { breath = 4.4, deep = 4.5, wave = 0.5, quick = 0.8, loose = 0.9, flutter = { 2, 0.35, 1 }, acts = { "Stretch", "Ruffle", "Beat" }, pace = 1.25, size = 1, whip = 1.2, light = { 4.4, 0.3 } },
 		plume = { kind = "soft", w = 10, z = 0.5, lag = 1.05, wave = { 5, 8 }, cyc = 0.8, pace = 0.7, flutter = 1, close = 13, open = 12, twist = 10, most = 30, act = 13 } }, -- Galaxy Wings
-	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingLeather", pitch = 0.75, stop = { 25, 45 }, back = 4,
+	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingLeather", pitch = 0.85, stop = { 25, 45 }, back = 4,
 		life = { breath = 5.6, deep = 3.5, wave = 0.35, quick = 0.62, loose = 1.25, acts = { "Beat", "Shake", "Stretch" }, pace = 1.6, size = 0.9, whip = 0.9, light = { 4.8, 0.35 } },
 		plume = { kind = "plate", w = 9, z = 0.6, lag = 0.4, wave = { 3.6, 5 }, cyc = 0.8, pace = 0.55, flutter = 0, close = 8, open = 6, twist = 0, most = 11, act = 6, part = 1.4 } }, -- Magma Core Wings (Day 16)
 	{ kind = "feather", hz = 1.30, half = 34, sink = 25, bob = 0.36, sfx = "WingGlass", pitch = 0.80, stop = { 34, 21 }, fold = 32, rise = 16, top = 14,
@@ -234,25 +234,25 @@ local STYLE: { Style } = {
 	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingMetal", pitch = 0.75, stop = { 34, 29 }, fold = 32, back = 4,
 		life = { breath = 3.6, deep = 3, wave = 0.08, hold = 2.4, quick = 1.3, loose = 1.3, acts = { "Shake", "Stretch", "Beat" }, pace = 0.9, size = 0.8, whip = 0.7, light = { 2.2, 0.3 } },
 		plume = { kind = "panel", w = 28, z = 0.55, lag = 0, wave = { 0, 0 }, cyc = 0, pace = 1, flutter = 0, close = 2, open = 6, twist = 0, most = 18, act = 0, flap = 10 } }, -- Cyber Mecha Wings
-	{ kind = "feather", hz = 1.25, half = 33, sink = 25, bob = 0.38, sfx = "WingLeather", pitch = 0.68, stop = { 38, 34 }, fold = 32, rise = 8, top = 14,
+	{ kind = "feather", hz = 1.25, half = 33, sink = 25, bob = 0.38, sfx = "WingLeather", pitch = 0.78, stop = { 38, 34 }, fold = 32, rise = 8, top = 14,
 		life = { breath = 3.8, deep = 4, wave = 0.3, quick = 0.95, loose = 0.95, flutter = { 0.8, 3.2, 0 }, acts = { "Ruffle", "Stretch", "Shake" }, pace = 1.1, size = 1, whip = 1.1, light = { 4, 0.3 } },
 		plume = { kind = "soft", w = 15, z = 0.5, lag = 0.95, wave = { 2.5, 4 }, cyc = 0.9, pace = 1, flutter = 5, close = 16, open = 13, twist = 12, most = 27, act = 14, rustle = { 5, 4.6, 0.6, 9 } } }, -- Void Raven Wings
-	{ kind = "feather", hz = 1.20, half = 36, sink = 26, bob = 0.40, sfx = "WingLeather", pitch = 0.90, stop = { 43, 34 }, fold = 32, rise = 4, top = 10, back = 4,
+	{ kind = "feather", hz = 1.20, half = 36, sink = 26, bob = 0.40, sfx = "WingLeather", pitch = 0.95, stop = { 43, 34 }, fold = 32, rise = 4, top = 10, back = 4,
 		life = { breath = 4.6, deep = 4.5, wave = 0.35, quick = 0.85, loose = 1.05, acts = { "Stretch", "Beat", "Ruffle" }, pace = 1.35, size = 1.1, whip = 1, light = { 4.6, 0.25 } },
 		plume = { kind = "soft", w = 10.5, z = 0.6, lag = 1, wave = { 3, 5 }, cyc = 0.7, pace = 0.7, flutter = 1.5, close = 13, open = 13, twist = 9, most = 26, act = 12 } }, -- Olympian Wings
 	{ kind = "crystal", hz = 1.00, half = 24, sink = 20, bob = 0.28, sfx = "WingGlass", pitch = 1.15, stop = { 28, 55 }, fold = 26, back = 4,
 		life = { breath = 6, deep = 3, wave = 0.4, scatter = 0.5, quick = 0.75, loose = 1.2, acts = { "Stretch", "Beat", "Shake" }, pace = 1.6, size = 0.7, whip = 0.9, light = { 5, 0.25 } },
 		plume = { kind = "plate", w = 10, z = 0.5, lag = 0.35, wave = { 3.2, 4 }, cyc = 1.4, pace = 0.6, flutter = 0, close = 5, open = 4, twist = 0, most = 8, act = 4, part = 0.8 } }, -- Astral Glass Wings
-	{ kind = "feather", hz = 1.20, half = 32, sink = 24, bob = 0.32, sfx = "WingMetal", pitch = 0.82, stop = { 34, 24 }, fold = 30, rise = 8, top = 12,
+	{ kind = "feather", hz = 1.20, half = 32, sink = 24, bob = 0.32, sfx = "WingCloth", pitch = 0.95, stop = { 34, 24 }, fold = 30, rise = 8, top = 12,
 		life = { breath = 4, deep = 3.5, wave = 0.2, quick = 1.1, loose = 1.1, acts = { "Shake", "Stretch", "Beat" }, pace = 1.1, size = 0.9, whip = 0.9, light = { 4, 0.3 } },
 		plume = { kind = "blade", w = 24, z = 0.65, lag = 0.4, wave = { 1.2, 1.6 }, cyc = 1, pace = 1.1, flutter = 1.5, close = 2, open = 18, twist = 6, most = 16, act = 9, rustle = { 3, 3.4, 0.5, 9 } } }, -- Sandglass Wings
-	{ kind = "feather", hz = 1.15, half = 34, sink = 26, bob = 0.42, sfx = "WingLeather", pitch = 0.62, stop = { 36, 28 }, fold = 28, rise = 6, top = 12, back = 4,
+	{ kind = "feather", hz = 1.15, half = 34, sink = 26, bob = 0.42, sfx = "WingLeather", pitch = 0.72, stop = { 36, 28 }, fold = 28, rise = 6, top = 12, back = 4,
 		life = { breath = 5, deep = 4.5, wave = 0.5, quick = 0.8, loose = 0.85, flutter = { 1.4, 2.4, 0.3 }, acts = { "Ruffle", "Stretch", "Beat" }, pace = 1.3, size = 1, whip = 1.2, light = { 5, 0.3 } },
 		plume = { kind = "soft", w = 9, z = 0.45, lag = 1, wave = { 4.5, 7 }, cyc = 0.8, pace = 0.75, flutter = 2, close = 14, open = 8, twist = 0, most = 30, act = 13, ruffle = 0.4, rustle = { 3, 5.2, 1.7, 10 } } }, -- World Tree Wings
-	{ kind = "feather", hz = 0.95, half = 38, sink = 28, bob = 0.45, sfx = "WingLeather", pitch = 0.82, stop = { 34, 26 }, fold = 30, rise = 6, top = 12,
+	{ kind = "feather", hz = 0.95, half = 38, sink = 28, bob = 0.45, sfx = "WingCloth", pitch = 0.72, stop = { 34, 26 }, fold = 30, rise = 6, top = 12,
 		life = { breath = 5.4, deep = 5, wave = 0.6, quick = 0.7, loose = 0.8, acts = { "Stretch", "Beat", "Ruffle" }, pace = 1.4, size = 1.1, whip = 1, light = { 5.4, 0.3 } },
 		plume = { kind = "soft", w = 8, z = 0.6, lag = 0.85, wave = { 7, 11 }, cyc = 1.2, pace = 0.8, flutter = 0, close = 8, open = 6, twist = 0, most = 32, act = 12, ruffle = 0.4 } }, -- Starsea Wings
-	{ kind = "feather", hz = 1.05, half = 36, sink = 28, bob = 0.42, sfx = "WingLeather", pitch = 1.00, stop = { 40, 32 }, fold = 30, rise = 6, top = 10, back = 6,
+	{ kind = "feather", hz = 1.05, half = 36, sink = 28, bob = 0.42, sfx = "WingSoft", pitch = 0.80, stop = { 40, 32 }, fold = 30, rise = 6, top = 10, back = 6,
 		life = { breath = 5, deep = 5, wave = 0.35, quick = 0.8, loose = 1, flutter = { 1, 2, 0.2 }, acts = { "Stretch", "Beat", "Ruffle" }, pace = 1.4, size = 1.15, whip = 1.1, light = { 5, 0.35 } },
 		plume = { kind = "soft", w = 10, z = 0.4, lag = 1.2, wave = { 4.5, 7.5 }, cyc = 1.1, pace = 0.85, flutter = 3, close = 16, open = 15, twist = 12, most = 34, act = 15 } }, -- First Light Wings
 }
@@ -958,7 +958,7 @@ local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, m
 		I.Clear, I.Tip = math.floor(math.clamp(I.High - 0.25, 1.6, 5) * 10 + 0.5) / 10, math.floor(math.clamp(I.Lean, -0.5, 0.8) * 20 + 0.5) / 20
 	end
 	local R = rig.fold
-	if WingRig.Step(R, I, dt, now, full) and mode == "fly" and now - (B.heard or 0) > 0.42 then -- (the fastest beat six times a second: not every one is heard)
+	if WingRig.Step(R, I, dt, now, full) and mode == "fly" and now - (B.heard or 0) > (if st.sfx == "WingPaper" then 2.4 else 0.42) then -- (a hummingbird's: one whirr for a burst of beats)
 		B.heard = now
 		beatSound(plr, me, st, B, 0.7, root, camPos, now)
 	end

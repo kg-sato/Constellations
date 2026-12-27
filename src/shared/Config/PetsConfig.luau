@@ -265,7 +265,7 @@ PetsConfig.Footprint = {
 	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 11.32, DuneCamel = 11.49, RingletSeal = 8.99, HollyCardinal = 8.42,
 	GlacierOx = 11.01, IcefallKoi = 13.62, NeonAxolotl = 12.82, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
 	-- Day 17 wave 2
-	LureAngler = 12.68, GravitonHippo = 11.69, VortexOctopus = 8.21, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.44,
+	LureAngler = 12.65, GravitonHippo = 11.69, VortexOctopus = 8.21, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.44,
 	SpiralNautilus = 13.67, VoidKitsune = 13.32, AmbrosiaBee = 8.62, HeraldRooster = 11.08, HalcyonKingfisher = 12.45, HerculesBeetle = 11.72,
 	HopliteBoar = 12.73, ZeusEagle = 17.41, OracleDolphin = 8.78, MarbleCerberus = 15.10, PiscesTwins = 14.50, StarclawCrab = 10.23,
 	ScorpioScorpion = 12.93, TaurusBull = 11.77, PolarisBear = 8.57, CapricornSeagoat = 7.40, AriesRam = 10.34, ZenithGiraffe = 9.25,

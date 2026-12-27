@@ -266,7 +266,7 @@ function RevealFilm.Play(p: any): any
 		return { Close = function() end }
 	end
 
-	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = 2,
+	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, rise = 0, riseTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = 2,
 		lift = p.Open, liftAt = if p.Only then math.huge else 0,
 		veilFor = 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
@@ -930,6 +930,7 @@ function RevealFilm.Play(p: any): any
 			env.AvatarAt(f.stand)
 		end
 		f.dip += (f.dipTo - f.dip) * (1 - math.exp(-dt * 7))
+		f.rise += (f.riseTo - f.rise) * (1 - math.exp(-dt * 14))
 		f.open += (f.openTo - f.open) * (1 - math.exp(-dt * 7))
 		f.punch *= math.exp(-dt * 8)
 		f.breath += (f.breathTo - f.breath) * (1 - math.exp(-dt * (if f.breathTo > 0 then 1.5 else 10)))
@@ -997,6 +998,15 @@ function RevealFilm.Play(p: any): any
 				end
 				f.dipShot = n
 				cf *= CFrame.Angles(-f.dip, 0, 0)
+				-- in the first picture its own move may carry it out at the top (a leap): the lens looks up after its head
+				local s = pets[env.Pet]
+				s.head = s.head or env.Pet:FindFirstChild("Head") or env.Pet:FindFirstChild("Body")
+				local crown = s.head and cf:PointToObjectSpace(s.head.Position + V(0, 0.6 * s.head.Size.Y, 0))
+				f.riseTo = if crown and seen and n == f.cardShot and not huge and not calm and crown.Z < 0 then math.clamp(math.atan(-crown.Y / crown.Z) - math.atan((if rar.Tier > 6 then 0.33 else 0.37) * h), 0, 0.4) else 0
+				if cut then
+					f.rise = f.riseTo
+				end
+				cf *= CFrame.Angles(f.rise, 0, 0)
 				fov = math.deg(2 * math.atan(h / 2))
 			end
 			f.view, f.fov = cf, fov * (1 - f.punch - f.breath)

@@ -33,6 +33,6 @@ return {
 	},
 	ZephyrDragonfly = { -- lemon streaks behind four wings, splinters of green glass round its lance
 		{ "trail", "Wing", { Color = { LEMON, JADE }, Wide = 0.05, Life = 0.35 } },
-		{ "hang", "TailTip", { Shape = "shard", Color = { LEMON, JADE }, Size = 0.04 } },
+		{ "hang", "TailTip", { Shape = "block", Color = { LEMON, JADE }, Size = 0.04 } },
 	},
 }

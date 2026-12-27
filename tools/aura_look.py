@@ -1,7 +1,8 @@
 """Looks at what goes on round the creatures (Pets/CreatureAura) together with the marks of their rarity (Pets/TierAura), close and three at a time, on
 the stage of tools/beasts_look.py in the hub's daylight (starts and stops Play). They sway a step to and fro, so that dust and ribbons show too.
-    python tools/studio_lock.py <name> -- python tools/aura_look.py <section ... | Id ...> [sync]     section = a number, or 17 for the sold and event ones
-Writes qa/beasts/marks/look_<section>_<a|b|c>.jpg (Ids: look_ids_<a ...>.jpg). sync = first puts the aura scripts of the disk into Studio."""
+    python tools/studio_lock.py <name> -- python tools/aura_look.py <section ... | Id ...> [sync] [sky=<n>]     section = a number, or 17 for the sold and event ones
+Writes qa/beasts/marks/look_<section>_<a|b|c>.jpg (Ids: look_ids_<a ...>.jpg). sync = first puts the aura scripts of the disk into Studio;
+sky = under the sky and on the ground of that section, from low down: look_<section>_<a|b|c>_sky<n>.jpg"""
 import json
 import re
 import string
@@ -14,7 +15,10 @@ import studio
 OUT = B.ROOT / "qa" / "beasts" / "marks"
 ROW = B.STAGE + r"""
 local Styles, Tier, P = require(ps.Pets.PetStyles), require(ps.Pets.TierAura), require(game.ReplicatedStorage.Config.PetsConfig)
+for _, a in _G.QAPets or {} do if a.st then a.st:Destroy() end end -- they give their share of the caps back
+%s
 local x, tall, pets, said = 0, 0, {}, {}
+_G.QAPets = pets
 for _, id in { %s } do
 	if game.ReplicatedStorage.Assets.Pets:FindFirstChild(id) then
 		local cf = base * CFrame.new(-x, 0, 0) * CFrame.Angles(0, -0.5, 0)
@@ -38,7 +42,7 @@ end
 p.Character:PivotTo(base * CFrame.new(-x / 2, 3, 60))
 local mid = (base * CFrame.new(-x / 2, 0.40 * tall, 0)).Position
 local far = math.max(0.5 * x / 0.62, 0.56 * tall / 0.364) * 1.02 + 2
-look(mid + Vector3.new(0, 0.2 * far, -far), mid)
+look(mid + Vector3.new(0, (if NIGHT then 0.02 else 0.2) * far, -far), mid)
 task.spawn(function()
 	while f.Parent do
 		local dt = RS.Heartbeat:Wait()
@@ -51,8 +55,19 @@ end)
 return table.concat(said, ' ')"""
 
 
+def sky(n):
+    """the client's sky and the stage's ground as in section n"""
+    src = B.ROOT / "src"
+    code = (src / "client/Flight/EventSky.luau").read_text(encoding="utf-8")
+    faces = re.findall(r'"(\w\w)"', re.search(r"local FACES[^=]*= \{([^}]*)\}", code)[1])
+    ids = re.findall(r'"(\d+)"', re.findall(r"Sky = \{([^}]*)\}", code[code.index("local SECTIONS"):])[n - 1])
+    ground = re.findall(r"GroundTop = c\((\d+, \d+, \d+)\)", (src / "shared/Config/ZonesConfig.luau").read_text(encoding="utf-8"))[n - 1]
+    return "local NIGHT, s = true, game.Lighting:FindFirstChildOfClass('Sky') s.CelestialBodiesShown = false floor.Color = Color3.fromRGB(%s) " % ground + " ".join(f"s.Skybox{f} = 'rbxassetid://{i}'" for f, i in zip(faces, ids))
+
+
 def main():
-    want = [a for a in sys.argv[1:] if a != "sync"]
+    night = next((int(a[4:]) for a in sys.argv[1:] if a.startswith("sky=")), None)
+    want = [a for a in sys.argv[1:] if a != "sync" and not a.startswith("sky=")]
     if not want:
         sys.exit(__doc__)
     by, n = {}, "0"
@@ -80,9 +95,9 @@ def main():
         time.sleep(4)
         for name, ids in jobs:
             for i in range(0, len(ids), 3):
-                print(name, B.cli(ROW % ", ".join(f"'{k}'" for k in ids[i:i + 3])).strip()[-300:], flush=True)
+                print(name, B.cli(ROW % (sky(night) if night else "local NIGHT = false", ", ".join(f"'{k}'" for k in ids[i:i + 3]))).strip()[-300:], flush=True)
                 time.sleep(4)
-                B.shot(f"look_{name}_{string.ascii_lowercase[i // 3]}")
+                B.shot(f"look_{name}_{string.ascii_lowercase[i // 3]}" + (f"_sky{night}" if night else ""))
         con = studio.call("get_console_output", {})
         for line in dict.fromkeys(x for x in con.splitlines() if re.search(r"CreatureAura|TierAura|Stack Begin|attempt to|infinite yield", x)):
             print("CONSOLE", line[:220], flush=True)

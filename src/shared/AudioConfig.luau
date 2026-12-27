@@ -86,7 +86,7 @@ AudioConfig.Kinds = {
 	Big = { Level = -3, Room = 3, Keys = { "LandingBoom", "LaunchThump", "TimingPerfect", "GateShatter", "ChoirSwell" } }, -- +4: these and every hit (Break)
 	Action = { Level = -3, Room = 2 }, -- +2.5: every effect that is in no other row
 	Small = { Level = -1, Room = 2, Every = 0.12 }, -- 0: what has a Most, and a hit asked for softly
-	Beat = { Level = -1, Room = 2, Every = 0.12, Light = true, Keys = { "TimingTick", "WingFlap", "WingFlapBig", "WingJet", "WingCrystal", "WingLeather", "WingGlass", "WingPaper", "WingMetal", "WingSoft", "FxFeatherTrail", "FxFlapBurst", "FxWingAura", "FxHaloWake", "FxMythicPlumage" } }, -- 0: ticks and wing beats
+	Beat = { Level = -1, Room = 2, Every = 0.12, Light = true, Keys = { "TimingTick", "WingFlap", "WingFlapBig", "WingJet", "WingCrystal", "WingLeather", "WingDry", "WingSoft", "WingCloth", "WingPaper", "WingGlass", "WingMetal", "FxFeatherTrail", "FxFlapBurst", "FxWingAura", "FxHaloWake", "FxMythicPlumage" } }, -- 0: ticks and wing beats
 	Air = { Level = -8, Room = 1, Every = 0.3, Light = true, Keys = { "WhooshFast", "WhooshBig", "WhooshLow", "WhooshBy", "WhipPan", "ClothRush", "FeatherFlutter", "RockDebris", "LeafRush", "StormGust", "SpeedRush", "DiveWhoosh", "Whirl", "GiftFall", "FireWings", "WingSlam", "WingUnfurl", "ShadowStep" } }, -- -2: the wind and the dust of a movement
 	UI = { Level = 0, Every = 0.07 }, -- 0: buttons and money
 	Loop = { Level = -12 }, -- -10: rain, wind, embers
@@ -171,12 +171,15 @@ AudioConfig.Sounds = {
 	WingFlapBig = { Id = id("9120779671"), Group = "SFX", Volume = 0.38, From = 0.09, Gain = 2.2, Most = 4, MaxSeconds = 0.9 },
 	WingJet = { Id = id("9113069681"), Group = "SFX", Volume = 0.28, Gain = 2.2, Most = 4, MaxSeconds = 1.0 },
 	WingCrystal = { Id = id("9126073001"), Group = "SFX", Volume = 0.16, From = 0.11, Gain = 2.2, Most = 4, MaxSeconds = 1.3 },
-	-- 2026-12-27: what a folding pair is made of (Flight/WingMotion); all of them softer than the flight's wind (WindLoop), and all from recordings we had
-	WingLeather = { Id = id("9113716768"), Group = "SFX", Volume = 0.055, Pitch = 0.8, From = 0.3, For = 0.7, FadeOut = 0.3, Gain = 2.2, Most = 4, MaxSeconds = 1 }, -- a cape in the air
+	-- 2026-12-27: the beat of the folding pairs, by what they are made of (Flight/WingMotion); all of them softer than the flight's wind (WindLoop), and all from
+	-- recordings we had. Leather, dry, soft, cloth and the whirr are docs/SOUND_MIX.md's proposal
+	WingLeather = { Id = id("9120772681"), Group = "SFX", Volume = 0.024, Pitch = 0.85, From = 0.1, For = 0.34, FadeOut = 0.15, Gain = 2.2, Most = 4, MaxSeconds = 0.6 }, -- a dragon's: deep
+	WingDry = { Id = id("9120778936"), Group = "SFX", Volume = 0.2, Pitch = 1.15, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.6 }, -- a falcon's: short
+	WingSoft = { Id = id("9114461411"), Group = "SFX", Volume = 0.62, Pitch = 0.8, For = 0.7, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 1.1 }, -- a moth's
+	WingCloth = { Id = id("9113716768"), Group = "SFX", Volume = 0.055, Pitch = 0.8, From = 0.38, For = 0.5, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 0.9 }, -- a cloak in slow wind
+	WingPaper = { Id = id("9114876115"), Group = "SFX", Volume = 0.42, Pitch = 1, From = 0.1, For = 0.5, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 0.7 }, -- a whirr: once for many beats
 	WingGlass = { Id = id("9114619221"), Group = "SFX", Volume = 0.15, Pitch = 0.9, From = 0.1, For = 0.9, FadeOut = 0.5, Gain = 2.2, Most = 4, MaxSeconds = 1.2 }, -- panes that touch
-	WingPaper = { Id = id("9120080336"), Group = "SFX", Volume = 0.09, Pitch = 1.1, From = 0.045, Gain = 2.2, Most = 4, MaxSeconds = 0.7 }, -- a sheet of tissue paper
 	WingMetal = { Id = id("9113069681"), Group = "SFX", Volume = 0.078, Pitch = 0.75, Gain = 2.2, Most = 4, MaxSeconds = 1.3 }, -- a short burst of air, low, as over hard plates
-	WingSoft = { Id = id("9120778936"), Group = "SFX", Volume = 0.2, Pitch = 1.3, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.6 }, -- small and light
 	-- Day 10: the fall and the wake-up
 	FallWind = { Id = id("9119462099"), Group = "SFX", Volume = 0.5, Looped = true, Gain = 3, MaxSeconds = 18.5 },
 	Heartbeat = { Id = id("138232461248150"), Group = "SFX", Volume = 0.6, Pitch = 0.8, Over = true, MaxSeconds = 1.0 }, -- what a held breath leaves

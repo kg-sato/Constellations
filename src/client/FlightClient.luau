@@ -1202,7 +1202,11 @@ local function stopGlide()
 	end
 	gliding, glideU = false, 0
 	for _, f in glideFx do
+		local spot = f.e.Parent
 		f.e:Destroy()
+		if spot and spot.Name == "GlideSpot" then
+			spot:Destroy()
+		end
 	end
 	table.clear(glideFx)
 end
@@ -1227,7 +1231,19 @@ local function startGlide(r: any)
 	end
 	for _, d in wing:GetDescendants() do
 		local p = if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") then d.Part1 else nil
-		if p and (p:GetAttribute("Layer") or "Top") == "Top" then
+		local tip = p and wing:GetAttribute("Skeleton") and p:GetAttribute("Tip")
+		if tip then -- a folding pair: along the arm to the tip, on the bones that carry them there
+			local WingRig = require(FlightFolder:WaitForChild("WingRig", 10) :: ModuleScript) :: any -- (here: this file has as many locals at its top as Luau allows)
+			for i, share in { 0.3, 0.65, 1 } do
+				local a = Instance.new("Attachment")
+				a.Name = "GlideSpot"
+				a.Parent, a.Position = WingRig.Hang(p, tip * p.Size * share)
+				table.insert(glideFx, { at = 0.1 * (i - 1), n = -1, e = FXKit.emitter(a, {
+					tex = FXKit.T.twinkle, book = "loop", life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0, 1.3, 0 }, 0.3),
+					alpha = FXKit.fade(0.15, 0.2, 0.6), color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255)),
+					locked = true, speed = NumberRange.new(0, 1.5), spin = NumberRange.new(-90, 90), zoff = 1, name = "GlideShimmer" }) })
+			end
+		elseif p and (p:GetAttribute("Layer") or "Top") == "Top" then
 			table.insert(glideFx, { at = if p:GetAttribute("Seg") == "Outer" then 0.2 else 0, n = -1, e = FXKit.emitter(p, {
 				tex = FXKit.T.twinkle, book = "loop", life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0, 1.3, 0 }, 0.3),
 				alpha = FXKit.fade(0.15, 0.2, 0.6), color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255)),

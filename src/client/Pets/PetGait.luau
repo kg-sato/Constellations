@@ -72,7 +72,7 @@ local SPECIES: { [string]: { string } } = {
 	MagmaHound = { "ground", "walk", "bound", "gallop" },
 	LavaTortoise = { "ground", "walk", "walk", "float" },
 	PlasmaRex = { "ground", "stomp", "stomp", "gallop" },
-	EmberWyrm = { "both", "walk", "trot", "fly" },
+	EmberWyrm = { "ground", "walk", "trot", "fly" }, -- stands in the coil of its own tail: in the air it looked like a chessman on its base
 	SnowPenguin = { "ground", "waddle", "waddle", "float" },
 	FrostYeti = { "ground", "stomp", "stomp", "gallop" },
 	CrystalWhale = { "hover", "walk", "walk", "swim" },
@@ -140,7 +140,7 @@ local SPECIES: { [string]: { string } } = {
 	ScorpioScorpion = { "ground", "walk", "walk", "float" },
 	TaurusBull = { "ground", "walk", "trot", "gallop" },
 	PolarisBear = { "ground", "stomp", "stomp", "gallop" },
-	CapricornSeagoat = { "hover", "walk", "walk", "swim" },
+	CapricornSeagoat = { "ground", "walk", "walk", "swim" }, -- sits on its coiled tail
 	AriesRam = { "ground", "walk", "trot", "gallop" },
 	ZenithGiraffe = { "ground", "walk", "trot", "gallop" },
 	-- Day 18 wave 3
@@ -199,6 +199,10 @@ export type Limb = {
 	key: string,
 	heel: boolean, -- a flat foot hinged at the heel, on the ground (rabbits, the hamster)
 	out: number, -- a leg that stands out to the side: how far its foot is from its hip; 0 = a leg under the body
+	raised: Vector3?, -- such a leg whose paw is modelled in the air: from its hip to the paw, and where it stands to walk (as its partner)
+	stand: Vector3?,
+	down: number, -- this frame: how far it has come down, 0..1
+	step: number, -- how high its foot is over the ground in this step
 	fwd: number,
 	turn: CFrame?, -- this frame: its turn about the hip, instead of turnUp and turnLo
 	fx: number, -- rest foot point: the bottom centre of the lowest part
@@ -347,7 +351,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			local l: Limb = {
 				up = i, lo = if sj then shin else nil, front = front, side = if hip.X >= 0 then 1 else -1, key = tag,
 				heel = hip.Y - f.Y < 0.14 * h and not sj,
-				out = 0, fwd = 0, turn = nil,
+				out = 0, raised = nil, stand = nil, down = 0, step = 0, fwd = 0, turn = nil,
 				fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, hy = hip.Y, hz = hip.Z,
 				L1 = 1, L2 = 0, up0 = 0, lo0 = 0, bend = 1,
 				ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turnUp = 0, turnLo = 0, move = Vector3.zero,
@@ -422,6 +426,17 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	end
 	for _, l in limbs do
 		l.out = if side then math.max(l.out, 0.5 * sum / n) else 0
+	end
+	for _, l in limbs do
+		if side and l.fy > l.wy + 0.25 * sum / n then
+			for _, o in limbs do
+				if o ~= l and #l.key == 2 and string.sub(o.key, 1, 1) == string.sub(l.key, 1, 1) then
+					local hip, his = joints[l.up].p, joints[o.up].p
+					l.out = o.out
+					l.raised, l.stand = Vector3.new(l.fx - hip.X, l.fy - hip.Y, l.fz - hip.Z), Vector3.new(his.X - o.fx, o.fy - his.Y, o.fz - his.Z)
+				end
+			end
+		end
 	end
 	if n == 2 and walk.legs.FL then -- the body decides: on two legs a four-legged gait would move both feet at once
 		walk, run = GAITS.stomp, GAITS.stomp
@@ -674,7 +689,7 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 			fwd += (if l.front then 0.6 else 0.15) * L * lie
 		end
 		l.ty, l.tz = l.fy + (l.wy - l.fy) * w + lift, l.fz + (l.wz - l.fz) * w - fwd
-		l.free, l.fwd = free, fwd
+		l.free, l.fwd, l.down, l.step = free, fwd, w, lift
 		l.a, l.b = 0, 0
 		if a.g.hop and w > 0 then
 			l.free = 1 -- turns about its own hinge, not aimed at a spot
@@ -730,7 +745,14 @@ function M.Solve(l: Limb, body: CFrame)
 	if l.out > 0 then -- round the hip: its foot goes back as fast as the body goes ahead, and up on its way to the next step; in the air it hangs
 		local k = 1 - l.free
 		l.turnUp, l.turnLo = 0, 0
-		l.turn = CFrame.fromEulerAnglesYXZ(0, l.side * math.asin(clamp(l.fwd / l.out, -0.55, 0.55)) * k, l.side * (atan2(l.ty - l.fy, l.out) * k - 0.25 * l.free))
+		l.turn = CFrame.fromEulerAnglesYXZ(0, l.side * math.asin(clamp(l.fwd / l.out, -0.55, 0.55)) * k, l.side * (atan2(if l.raised then l.step else l.ty - l.fy, l.out) * k - 0.25 * l.free))
+		if l.raised and l.stand then -- a paw held up comes down first
+			local from, to = l.raised.Unit, l.stand.Unit
+			local axis = from:Cross(to)
+			if axis.Magnitude > 0.01 then
+				l.turn = (l.turn :: CFrame) * CFrame.fromAxisAngle(axis.Unit, atan2(axis.Magnitude, from:Dot(to)) * l.down * k)
+			end
+		end
 		return
 	end
 	if l.free >= 1 then

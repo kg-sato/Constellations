@@ -13,7 +13,7 @@ return {
 		{ "hang", { "BackA", "BackB", "BackC" }, { Color = { WHITE, PINK, MINT }, Size = 0.05, Speed = 1.5 } },
 	},
 	PrismFox = { -- its shards break the light: chips that run through the seven colours
-		{ "sink", { "TailTip", "TailMid", "Mane" }, { Shape = "shard", Color = { RED, YELLOW, GREEN, BLUE, VIOLET }, Size = 0.035 } },
+		{ "sink", { "TailTip", "TailMid", "Mane" }, { Shape = "block", Color = { RED, YELLOW, GREEN, BLUE, VIOLET }, Size = 0.035 } },
 	},
 	SkyUnicorn = { -- its mane burns off backwards like a flame of sugar
 		{ "stream", "Mane", { Shape = "flame", Color = { WHITE, PINK, GOLD }, Size = 0.05 } },
@@ -27,7 +27,7 @@ return {
 		{ "walk", "Hoof", { Shape = "star", Color = { YELLOW, PINK, CYAN }, Size = 0.035, Grow = 0.3, Speed = 1.5 } },
 	},
 	KaleidoChameleon = { -- glass tiles leave its sail, the colours on its flank change places
-		{ "rise", { "SailA", "SailB", "SailC" }, { Shape = "shard", Color = { YELLOW, CYAN, GREEN }, Size = 0.035, Grow = 0.5 } },
+		{ "rise", { "SailA", "SailB", "SailC" }, { Shape = "block", Color = { YELLOW, CYAN, GREEN }, Size = 0.035, Grow = 0.5 } },
 		{ "pulse", { "TilesAGlow", "TilesBGlow", "TilesCGlow", "EyeLGlow", "EyeRGlow" }, { Color = CYAN, Time = 2.6 } },
 	},
 	SpectrumGlider = { -- the spectrum runs over its wings from the root to the tip, two ribbons behind its tails

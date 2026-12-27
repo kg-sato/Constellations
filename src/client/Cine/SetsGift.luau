@@ -74,7 +74,7 @@ local SPLAT, PEEPS, WHO, GIVES_IN, CONTENT = down(V(-18), V(150, 0, 24), 2), dow
 local JOINTS = { "Root", "Waist", "Neck", "LArm", "RArm", "LElbow", "RElbow", "LLeg", "RLeg", "LKnee", "RKnee" }
 local LAID = { -46, -30, -12, 4 } -- the bend that lays his wings flat on the grass, on top of how they lie anyway
 -- how high each pair lies then, by tier, measured on the models: on his back, and beside him
-local OVER_HIM, BESIDE = { 3.4, 2.9, 2.9, 3.1, 2.8, 2.8, 2.2, 2.7, 2.7, 2.6, 2.7, 3, 3.6, 3, 3.5, 3.6 }, { 2, 1.8, 1.7, 1.9, 1.9, 1.7, 1.7, 1.7, 1.7, 1.7, 1.9, 1.9, 2.7, 2.8, 3.5, 2.8 }
+local OVER_HIM, BESIDE = { 2.6, 2.9, 2.4, 2.7, 2.7, 2.8, 2.8, 2.5, 3.1, 2.8, 3.3, 3.2, 2.5, 3.3, 2.6, 2.9 }, { 2.5, 3, 2.8, 3.3, 3.1, 3.3, 3.2, 3.5, 3, 3.3, 4.1, 3.4, 2.8, 3.5, 3, 3.2 }
 
 local FRONT = -0.3 -- the front wall falls so long before the burst: it is down when time slows, or it stands before the lens all through it
 local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.6, land = 5.1, grab = 5.8, pull = 6.8, burst = 7.8, snap = 8.1, leap = 8.5, cut = 9.4, arrive = 9.6, hero = 9.6, word = 9.8, won = 10.4, named = 12.1, Length = 14.4 }

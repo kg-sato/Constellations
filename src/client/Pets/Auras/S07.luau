@@ -23,7 +23,7 @@ return {
 		{ "walk", "Feet", { Color = SAND, Size = 0.09 } },
 	},
 	MagmaHound = { -- it breathes fire, lava drips from its chest
-		{ "puff", "Mouth", { Shape = "flame", Color = { HOT, LAVA, CRUST }, Every = 2.8, N = 6, Size = 0.045, Grow = 1.4 } },
+		{ "puff", "Mouth", { Shape = "flame", Color = { HOT, LAVA, CRUST }, Every = 2.8, N = 6, Size = 0.034, Grow = 1.4 } },
 		{ "drip", "Chest", { Shape = "ember", Color = { HOT, LAVA, CRUST }, Size = 0.032, Fall = 0.7, Life = 0.9 } },
 	},
 	LavaTortoise = { -- the crater on its back spits lava and smokes, the ground gives dust under it
@@ -34,11 +34,11 @@ return {
 	PlasmaRex = { -- plasma climbs its spines from the tail to the neck and jumps between them; its throat overflows
 		{ "pulse", { "Tail2SailGlow", "TailSailGlow", "BodySailGlow", "NeckSailGlow", "HeadGlow" }, { Color = LAVA, Time = 2 } },
 		{ "arc", { "Spine1", "Spine2", "Spine3", "Spine4" }, { Color = { WHITE, PLASMA }, Every = 1.2, Wide = 0.06 } },
-		{ "puff", "Mouth", { Shape = "flame", Color = { WHITE, PLASMA, LAVA }, Every = 3.4, N = 7, Size = 0.04, Grow = 1.4 } },
+		{ "puff", "Mouth", { Shape = "flame", Color = { WHITE, PLASMA, LAVA }, Every = 3.4, N = 7, Size = 0.03, Grow = 1.4 } },
 	},
 	EmberWyrm = { -- a storm of embers rises from its heart and wings, a torch on its tail, black smoke from its jaws
 		{ "rise", { "Heart", "WingL", "WingR" }, { Color = { HOT, EMBER, CRUST }, Size = 0.034, Speed = 1.3, Share = 1.6 } },
 		{ "burn", "TailTip", { Color = { HOT, LAVA, CRUST }, Size = 0.06 } },
-		{ "puff", "Mouth", { Color = { LAVA, SOOT }, Every = 3.4, N = 5, Fall = -0.1 } },
+		{ "puff", "Mouth", { Color = { LAVA, SOOT }, Every = 3.4, N = 5 } },
 	},
 }

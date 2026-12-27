@@ -1,15 +1,19 @@
 """Do the pets fit the game at their size (owner, 2026-12-27: "Increase base size of all the pets to be 2x as large")? Pictures of a full pen
 from its gate and from the player's own camera, then for a few pets, short to very long and Normal to Colossal, the player standing in the
 hub, on the launch pad and in the air with that pet beside him; and how much of the screen's middle, where he steers, the pet covers.
-    python tools/studio_lock.py <name> -- python tools/big_pets_probe.py <folder under qa/overlap> [phone_20x9] [pc_16x9] [fly | fly=<Id>]
-fly = one flight for each pet as well, or for that one. Refuses while Studio is in Play."""
-import json, os, sys, time
+    python tools/studio_lock.py <name> -- python tools/big_pets_probe.py <folder under qa/overlap> [phone_20x9] [pc_16x9] [fly | fly=<Id>] [largest]
+fly = one flight for each pet as well, or for that one. largest = instead of these the ten creatures with the most ground, all Colossal. Refuses while Studio is in Play."""
+import json, os, pathlib, sys, time
 sys.argv[1:1] = [] if len(sys.argv) > 1 else ["big"]
 import overlap_shots as o  # noqa: E402
 
 PEN = [("SkyChick", "Common", "Normal"), ("MagmaHound", "Sacred", "Normal"), ("CosmicLion", "Sacred", "Normal"), ("NebulaDragon", "Celestial", "Normal"), ("SkyChick", "Common", "Huge"),
        ("CloudPuppy", "Rare", "Normal"), ("GoldenRobin", "Epic", "Normal"), ("CrystalWhale", "Legendary", "Normal"), ("PrismFox", "Rare", "Normal"), ("MagmaHound", "Sacred", "Colossal")]
 BESIDE = [("SkyChick", 1), ("MagmaHound", 1), ("CosmicLion", 1), ("NebulaDragon", 1), ("NebulaDragon", 7)]
+if "largest" in sys.argv:
+    every = [json.loads(f.read_text(encoding="utf-8")) for f in (pathlib.Path(__file__).resolve().parents[1] / "assets/models/Beasts").glob("*.json")]
+    every = sorted((d for d in every if "parts" in d and not d["id"].startswith("WinterEgg")), key=lambda d: -d["width"] * d["length"] * (d["game_height"] / d["height"]) ** 2)[:10]
+    PEN, BESIDE = [(d["id"], d["rarity"], "Colossal") for d in every], [(d["id"], 7) for d in every]
 # share of a box in the screen's middle (half its width, 0.15 to 0.75 of its height) under the pet's own box, and where the player stands on it
 COVER = o.LP + """local c = workspace.CurrentCamera local v = c.ViewportSize
 local f = workspace.PetVisuals:FindFirstChild('Followers') local m = f and f:FindFirstChildOfClass('Model')

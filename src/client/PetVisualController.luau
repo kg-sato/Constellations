@@ -2296,6 +2296,10 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 			moveParts[n], moveCFs[n] = p, cf * bob * twin.offs[i]
 		end
 		if d.far >= 1 then
+			if rig.root > 0 then -- its rarity's mark lies where the root is
+				local n = #moveParts + 1
+				moveParts[n], moveCFs[n] = rig.parts[rig.root], cf * rig.offsets[rig.root]
+			end
 			return
 		end
 	end
@@ -2350,8 +2354,8 @@ local function fade(d: Display, thin: number, far: number)
 	d.thin, d.far = thin, far
 	if own then
 		local u = math.max(thin, math.clamp(2 * far - 1, 0, 1))
-		for _, p in d.rig.parts do
-			p.LocalTransparencyModifier = u
+		for i, p in d.rig.parts do
+			p.LocalTransparencyModifier = if i == d.rig.root then thin else u -- the root is invisible anyway: its rarity's mark goes by it (TierAura)
 		end
 	end
 	local twin = d.twin

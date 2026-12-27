@@ -1104,15 +1104,16 @@ function Float.Film(w, kit)
 		p.opens, p.goes = K.eyes + ({ 0, 0.12, 0.2 })[#w.pets - i + 1], if p.last then K.rise - 0.24 else K.rise - 0.05
 		p.inside = V(({ 5, -9, 13 })[#w.pets - i + 1], 0, if p.last then 4 else -6)
 		p.eyes = {}
-		for k, l in p.b.lids do
-			local at, h = l[1], l[2]
-			for n = 1, 2 do -- what shines in the dark: the white and the pupil in it
+		local own = p.m and p.m:FindFirstChild("HeadGlow", true)
+		for _, name in { "LidL", "LidR" } do -- what shines in the dark: its own eyes, narrow and in their own colour
+			local lid = p.m and p.m:FindFirstChild(name, true)
+			if lid then
 				local e = mine(w, Instance.new("Part"))
 				e.Name, e.Anchored, e.CanCollide, e.CanQuery, e.CanTouch, e.CastShadow = "Eye", true, false, false, false, false
-				e.Material, e.Color = if n == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic, if n == 1 then Color3.fromRGB(255, 244, 190) else Color3.fromRGB(24, 16, 44)
-				local wide, tall = math.max(2 * h.X, 0.8) * (if n == 1 then 1.15 else 0.45), math.max(2 * h.Y, 0.8) * (if n == 1 then 1.15 else 0.6)
-				p.eyes[#p.eyes + 1] = { e = e, size = V(wide, tall, 0.2), at = CF(at - V(0, 0, h.Z + 0.3 + 0.12 * n)) }
-				e.Size, e.CFrame, e.Parent = V(wide, tall, 0.2), w.Space * GONE, w.Folder
+				e.Material, e.Color = Enum.Material.Neon, if own then own.Color else Color3.fromRGB(255, 244, 190)
+				local size = V(math.max(1.1 * lid.Size.X, 0.7), math.max(0.6 * lid.Size.Y, 0.34), 0.2)
+				table.insert(p.eyes, { e = e, lid = lid, size = size, at = CF(0, 0, -0.5 * lid.Size.Z - 0.1) * ANG(0, 0, rad(if name == "LidL" then -14 else 14)) })
+				e.Size, e.CFrame, e.Parent = size, w.Space * GONE, w.Folder
 			end
 		end
 	end
@@ -1330,7 +1331,7 @@ function Float.Step(w, film, dt)
 			st.pvc.MoveRevealPet(p.m, world * cf, true)
 			local open = if T < p.opens or T > K.stand then 0 else smooth(span(T, p.opens, p.opens + 0.07)) * (1 - math.sin(PI * span(T, p.opens + 0.24, p.opens + 0.34))) * (1 - span(T, K.rise - 0.04, K.rise + 0.02)) -- shut before the light comes
 			for _, e in p.eyes do
-				e.e.CFrame = if open > 0.05 then world * cf * e.at else w.Space * GONE
+				e.e.CFrame = if open > 0.05 then e.lid.CFrame * e.at else w.Space * GONE
 				if open > 0.05 then
 					e.e.Size = V(e.size.X, e.size.Y * open, e.size.Z)
 				end

@@ -1148,8 +1148,8 @@ function Actor:FlyAt(pos, dir, roll, lean)
 end
 
 -- its wings: the WingMotion mode ("idle", "fly", "flare", "hover", "lie", "charge"), and one hard downstroke now
-function Actor:Mode(mode)
-	State.CineWings = mode
+function Actor:Mode(mode) -- in a film about new wings they are to be seen: he stands with them open, not tucked as in the hub
+	State.CineWings = if mode == "idle" and self.Shows then "show" else mode
 end
 function Actor:Flap(amp)
 	State.TrainFlapAt, State.TrainAmp, State.CineWings = os.clock(), amp or 1, "train"
@@ -1818,6 +1818,7 @@ function Sets.Run(st, F, short)
 		return "abort"
 	end
 	w.Me = me
+	me.Shows = w.Data.Tier ~= nil
 	local root = char.HumanoidRootPart
 	local dir = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 	w.Home = CFrame.lookAlong(root.Position - UP * me.StandY, if dir.Magnitude > 0.05 then dir.Unit else -Vector3.zAxis)

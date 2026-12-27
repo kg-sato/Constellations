@@ -127,7 +127,7 @@ return {
 		Fx = {
 			{ 0.32, "burst", "Feet", { Shape = "smoke", Color = { VIOLET, NIGHT }, N = 14, Speed = 0.55, Size = 0.26, Grow = 1.6, Life = 0.8 } },
 			{ 0.98, "burst", "Wing", { Shape = "feather", Color = { LILAC, VIOLET, NIGHT }, N = 24, Speed = 1.3, Size = 0.13, Fall = 0.45, Life = 1.3 } },
-			{ 0.98, "burst", "Heart", { Shape = "nebula", Color = { VIOLET, NIGHT }, N = 8, Speed = 0.8, Size = 0.32, Grow = 1.7, Life = 0.9 } },
+			{ 0.98, "burst", "Heart", { Shape = "nebula", Color = { VIOLET, NIGHT }, N = 5, Speed = 1.1, Size = 0.22, Grow = 1.4, Life = 0.9 } },
 			{ 0.98, "ring", "Feet", { Color = { LILAC, VIOLET, NIGHT }, Reach = 1.3, N = 26 } },
 			{ 1.02, "burst", "Eye", { Shape = "twinkle", Color = { WHITE, LILAC }, N = 3, Speed = 0.05, Size = 0.42, Grow = 0.3, Life = 0.5 } },
 			{ 1.02, "flare", "Eye", { For = 0.8 } },

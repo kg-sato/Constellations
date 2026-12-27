@@ -37,7 +37,7 @@ return {
 	},
 	NebulaDragon = { -- a nebula pours from its wings, stars on its breath, a pink comet line behind the tail
 		{ "smoke", "Wing", { Shape = "nebula", Color = { PINK, NEBULA }, Size = 0.085, Fall = 0.02 } },
-		{ "puff", "Mouth", { Shape = "star", Color = { WHITE, PINK }, Every = 3, N = 7, Size = 0.03, Grow = 0.5 } },
+		{ "puff", "Mouth", { Shape = "star", Color = { WHITE, PINK }, Every = 3, N = 7, Size = 0.022, Grow = 0.5 } },
 		{ "trail", "TailTip", { Color = { WHITE, PINK, NEBULA }, Wide = 0.05, Life = 0.7 } },
 	},
 }

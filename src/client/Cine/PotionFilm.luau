@@ -328,7 +328,8 @@ function PotionFilm.Play(o)
 		end
 	end
 	local shine = gild(giants)
-	local huge = if wings and #big > 0 then math.clamp(26 / math.max(wings:GetExtentsSize().X, 1), 1.3, 2.4) else 1
+	local wide = if wings then (if WingRig.Is(wings) then WingRig.Span(wings).Wide * wings:GetScale() else wings:GetExtentsSize().X) else 1
+	local huge = if #big > 0 then math.clamp(26 / math.max(wide, 1), 1.3, 2.4) else 1
 	local grown = 0 -- 0 = his own are to be seen
 	local function putGiants(me, u)
 		if u <= 0 and grown <= 0 then

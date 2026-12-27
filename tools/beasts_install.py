@@ -3,7 +3,7 @@
 all = every finished creature but those in HOLD. A creature whose files have not changed since the last time is skipped (a hash on its template in the
 place, and in assets/models/Beasts/ids.json for the upload); again = also those. upload = only sends the files to Roblox, four at
 a time; that needs no Studio, so do it before you queue for the lock. Prints INSTALLED, same or FAILED for each and ends with
-exit 1 when one failed. A creature with another shape also needs `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=qa/beasts/hybrid/models (tools/art/beast_hybrid.py);
+exit 1 when one failed. A creature with another shape also needs `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=assets/models/BeastsHybrid (tools/art/beast_hybrid.py);
 both looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and PetsConfig synced.
 
 ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and one MeshPart per JSON part. The template already has its
@@ -176,7 +176,7 @@ def mark(ids):
     sys.path.insert(0, str(ROOT / "tools" / "art"))
     import jsonlock
     now = set()
-    for folder in (IDS.parent, ROOT / "qa" / "beasts" / "hybrid" / "models", FAR):      # the carved look, the one of small cubes, the far twins
+    for folder in (IDS.parent, ROOT / "assets" / "models" / "BeastsHybrid", FAR):      # the carved look, the one of small cubes, the far twins
         for f in folder.glob("*.glb"):
             if f.stem not in HOLD:
                 now.add(ids.get(f.stem + (".far" if folder == FAR else ""), {}).get(hashlib.sha256(f.read_bytes()).hexdigest()[:16]))
@@ -222,7 +222,7 @@ def far(pet, ids, there, again):
     """its far twin, made from the model of today"""
     glb = FAR / (pet + ".glb")
     d, own = json.loads((FAR / (pet + ".json")).read_text(encoding="utf-8")), json.loads((DIR / (pet + ".json")).read_text(encoding="utf-8"))
-    if d["made_from"] != hashlib.sha256((DIR / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
+    if d["made_from"] != hashlib.sha256((IDS.parent / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
         raise RuntimeError("its far twin is out of date: tools/art/beast_far.py " + pet)
     sha = hashlib.sha256(glb.read_bytes()).hexdigest()[:16]
     info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "glow_color": d.get("glow_color")}

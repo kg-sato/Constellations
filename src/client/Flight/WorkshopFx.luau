@@ -146,6 +146,10 @@ function WorkshopFx.Apply(character: Model, wing: Model, fx: { string }, family:
 	if root then
 		local cf, size = wing:GetBoundingBox()
 		mid, span = root.CFrame:PointToObjectSpace(cf.Position), math.max(size.X, size.Y)
+		local open = if WingRig.Is(wing) then WingRig.Span(wing) else nil
+		if open then -- a folding pair's boxes are those of the half open wing
+			mid, span = Vector3.new(0, (open.Low + open.High) / 2 * wing:GetScale(), mid.Z), open.Wide * wing:GetScale()
+		end
 	end
 
 	if on("FeatherTrail") then

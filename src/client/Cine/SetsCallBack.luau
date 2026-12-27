@@ -196,7 +196,7 @@ function CallBack.Film(w)
 	for _, p in w.pets do
 		if not p.come then
 			n += 1
-			p.waits = CF((if n == 1 then -1 else 1) * (4.6 + p.half), 0, (if n == 1 then 9 else 12) + p.front) * ANG(0, if n == 1 then -0.12 else 0.12, 0)
+			p.waits = CF(if n == 1 then -4.4 - 0.3 * p.half else 4.6 + p.half, 0, (if n == 1 then 9 + 0.6 * p.half else 12) + p.front) * ANG(0, if n == 1 then -0.12 else 0.12, 0)
 		end
 	end
 	local lead, last = w.back[1], w.back[2]
@@ -267,7 +267,7 @@ function CallBack.Film(w)
 	shot(0, { Cam = { V(-13, 7.4, -23), V(-9.4, 4.8, -13.6) }, Look = { V(1, 11, 6), V(1.4, 7.2, 2) }, Mm = { 23, 26 }, Hand = 0.2, Ease = "InOut" })
 	-- 2: far out, by the fall, they stop, hear it and turn round
 	local by = BANKS[1][2]
-	shot(K.turn, { Cam = { V(-17 * g, by + 5.4 * g, FAR + 52 * g), V(-12 * g, by + 4.2 * g, FAR + 41 * g) }, Look = { V(1, by + 7.6 * g, FAR), V(0.5, by + 7 * g, FAR) }, Mm = { 34, 36 }, Ease = "Out", Hand = 0.2 })
+	shot(K.turn, { Cam = { V(-17 * g, by + 11.5 * g, FAR + 52 * g), V(-12 * g, by + 10 * g, FAR + 41 * g) }, Look = { V(1, by + 6.4 * g, FAR), V(0.5, by + 5.8 * g, FAR) }, Mm = { 34, 36 }, Ease = "Out", Hand = 0.2 })
 	-- 3: beside them, from isle to isle
 	local function pack() -- the middle of them all
 		local z, low, high = 0, 1e3, -1e3

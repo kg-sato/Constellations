@@ -324,6 +324,8 @@ local function posture(R: any, I: any, st: any, now: number)
 		mix(goal, P.Brake, 1)
 	elseif mode == "hop" then
 		mix(goal, P.Rise, 1)
+	elseif mode == "show" then -- a film about them: open, and still but for his breath
+		mix(goal, P.Proud, 1)
 	end
 end
 

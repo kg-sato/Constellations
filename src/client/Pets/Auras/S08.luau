@@ -15,7 +15,7 @@ return {
 		{ "hang", "Crest", { Shape = "snow", Color = { WHITE, ICE }, Size = 0.035, Share = 0.7 } },
 	},
 	GlacierOx = { -- it snorts frost out of both nostrils, its lanterns swing between warm and cold
-		{ "puff", "Nose", { Color = { WHITE, FROST }, Every = 2.6, N = 6, Size = 0.045 } },
+		{ "puff", "Nose", { Color = { WHITE, FROST }, Every = 2.6, N = 6, Size = 0.034 } },
 		{ "pulse", { "LanternLGlow", "LanternRGlow" }, { Color = AMBER, Time = 3.4 } },
 	},
 	IcefallKoi = { -- water runs off its veil fins, its pearl shines
@@ -28,12 +28,12 @@ return {
 		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 4.2, N = 4 } },
 	},
 	FrostYeti = { -- steam from its jaws, ice crumbs off its fists, snow under its feet
-		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 2.8, N = 6, Size = 0.055 } },
-		{ "sink", "Hand", { Shape = "shard", Color = { WHITE, DEEP }, Size = 0.03, Fall = 0.3 } },
+		{ "puff", "Mouth", { Color = { WHITE, FROST }, Every = 2.8, N = 6, Size = 0.041 } },
+		{ "sink", "Hand", { Shape = "block", Color = { WHITE, DEEP }, Size = 0.03, Fall = 0.3 } },
 		{ "walk", "Feet", { Color = WHITE, Size = 0.085 } },
 	},
 	CrystalWhale = { -- crystals leap out of its blowhole, mist rolls off the fins, gold wanders through its body
-		{ "spit", "Blow", { Shape = "shard", Color = { WHITE, DEEP }, Size = 0.04, Life = 1, Fall = 0.8 } },
+		{ "spit", "Blow", { Shape = "block", Color = { WHITE, DEEP }, Size = 0.04, Life = 1, Fall = 0.8 } },
 		{ "smoke", "Fin", { Color = { WHITE, FROST }, Size = 0.07, Fall = 0.02 } },
 		{ "pulse", { "HeadGlow", "HeadCore", "BodyGlow", "RingGlow", "FinLGlow", "FinRGlow" }, { Color = WHITE, Time = 3.4 } },
 	},

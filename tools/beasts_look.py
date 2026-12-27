@@ -1,6 +1,6 @@
 """Looks at the creatures in the running game, on a stage of its own high over the hub, in the hub's light (starts and stops Play).
     python tools/studio_lock.py <name> -- python tools/beasts_look.py moves|walk|colours|pen <Id ...> [clip]
-    python tools/studio_lock.py <name> -- python tools/beasts_look.py sections|reel|swap <number ...>
+    python tools/studio_lock.py <name> -- python tools/beasts_look.py sections|reel|swap <number ...>      (reel 17 = the nine that are sold or hatched)
     python tools/studio_lock.py <name> -- python tools/beasts_look.py signs
 moves    puts Pets/CreatureMoves and Pets/Moves of the disk into Studio, plays each signature move twice and writes qa/beasts/game/move_<Id>.jpg:
          twelve pictures over its time, from three quarters, the player beside it; clip = also move_<Id>.mp4. Prints what the move could not find
@@ -162,20 +162,12 @@ def where(pet, beside):
 
 def pen(pets):
     studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('EquippedPetSpecies', '{pets[0]}') p:SetAttribute('EquippedPetScale', 1) return 1", "Server")
-    cli(LP + "local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) p.Character:PivotTo(f * CFrame.new(3, 5, -20) * CFrame.Angles(0, math.pi, 0)) task.wait(3) "
-        "local c, RS = workspace.CurrentCamera, game:GetService('RunService') workspace:SetAttribute('QACam', true) RS:BindToRenderStep('QAPen', 3000, function() if not workspace:GetAttribute('QACam') then return end c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 60 c.CFrame = CFrame.lookAt(f * Vector3.new(-5, 14, -34), f * Vector3.new(0, 3, 2)) end) task.wait(1) return 1")
-    shot("pen")
-    cli(LP + """game:GetService('UserInputService').InputBegan:Connect(function(i, used) if i.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
-local over = {} for _, g in p.PlayerGui:GetGuiObjectsAtPosition(i.Position.X, i.Position.Y) do if g.Active or g:IsA('GuiButton') then table.insert(over, g:GetFullName():sub(#p.PlayerGui:GetFullName() + 2)) end end
-p:SetAttribute('QAClick', string.format('%d %d used %s camera %s modal %s under it: %s', i.Position.X, i.Position.Y, tostring(used), workspace.CurrentCamera.CameraType.Name, tostring(p:GetAttribute('UIModalOpen')), table.concat(over, ', '))) end) return 1""")
-    cli("workspace:SetAttribute('QACam', nil) task.wait(0.2) local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Custom c.FieldOfView = 70 "
-        "local p = game:GetService('Players').LocalPlayer for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') and g.Enabled then g.Enabled = false g:SetAttribute('QAOff', true) end end task.wait(1) return 1")   # a popup over a pet takes the click, as it should
-    print("CAMERA", cli(LP + """local C, F = require(p.PlayerScripts.CameraController), require(p.PlayerScripts.Cine.FlightFilm) local r, t0, was = {}, os.clock(), ''
-while os.clock() - t0 < 45 do local s = string.format('%s %s cine=%s film=%s modal=%s training=%s', workspace.CurrentCamera.CameraType.Name, C.GetMode(), tostring(p:GetAttribute('CineState')), tostring((F.Now())), tostring(p:GetAttribute('UIModalOpen')), tostring(p:GetAttribute('Training')))
-if s ~= was then was = s table.insert(r, string.format('%.1f s: ', os.clock() - t0) .. s) end if C.GetMode() == 'Default' and workspace.CurrentCamera.CameraType.Name == 'Custom' and os.clock() - t0 > 3 then break end task.wait(0.2) end return table.concat(r, ' | ')""").strip()[-900:], flush=True)
+    cli(LP + "local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) p.Character:PivotTo(f * CFrame.new(5, 5, -22) * CFrame.Angles(0, math.pi, 0)) task.wait(1) "
+        "local c = workspace.CurrentCamera c.CFrame = CFrame.lookAt(f * Vector3.new(5, 14, -36), f * Vector3.new(0, 4, 0)) task.wait(2) return 1")
+    kind = "local function t() return workspace.CurrentCamera.CameraType.Name end return t()"
     for beside, pet in [(True, pets[0]), *((False, p) for p in pets)]:
-        name, hit = ("the follower " if beside else "in the pen ") + pet, False
-        for _ in range(20):                     # they walk about: click when one is in the picture, clear of the HUD
+        name, hit, w = ("the follower " if beside else "in the pen ") + pet, False, None
+        for _ in range(25):                     # they walk about, and a notice may cover them: click when one is in the picture, clear of the HUD
             w = where(pet, beside)
             if not w or w[3] != "true" or not (250 < int(w[1]) < 1700 and 90 < int(w[2]) < 950):
                 time.sleep(1)
@@ -190,8 +182,8 @@ if s ~= was then was = s table.insert(r, string.format('%.1f s: ', os.clock() - 
                 time.sleep(2)
                 break
             time.sleep(1)
-        print("TAP", name, "answered the click with its move" if hit else "DID NOT ANSWER", w and w[0], "" if hit else "| the click: " + cli(LP + "return tostring(p:GetAttribute('QAClick'))")[:400], flush=True)
-    cli(LP + "for _, g in p.PlayerGui:GetChildren() do if g:GetAttribute('QAOff') then g.Enabled = true end end p:SetAttribute('QAOpenScreen', 'Pets') task.wait(2.5) return 1")
+        print("TAP", name, "answered the click with its move" if hit else "DID NOT ANSWER", w and w[0], "camera", cli(kind).strip()[-12:], flush=True)
+    cli(LP + "p:SetAttribute('QAOpenScreen', 'Pets') task.wait(2.5) return 1")
     shot("window")
     cli(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
 
@@ -308,7 +300,7 @@ for round = 1, 2 do for k = 1, 10 do local ped = plot['Pedestal_' .. k] local si
 		face = t:FindFirstChild('Sculpt') and t.Sculpt.Face
 		local want, i, wrong = C.Get(id).Name, 0, 0
 		for ch in string.gmatch(t.Text, '%S') do i += 1 local c = face and face:GetChildren()[i]
-			local at = if c and c.Visible then tostring(c.Image) .. tostring(c.ImageRectOffset) else 'none'
+			local at = if c and c.Visible then tostring(c.ImageRectOffset) else 'none' if c then ch ..= tostring(c.Image) end
 			if at == 'none' then wrong += 1 elseif not key[ch] then key[ch] = at elseif key[ch] ~= at then wrong += 1 end end
 		local shown = 0 for _, c in if face then face:GetChildren() else {} do if c.Visible then shown += 1 end end
 		if string.lower(t.Text) ~= string.lower(want) or shown ~= i then wrong += 100 end
@@ -363,8 +355,8 @@ game:GetService('RunService'):BindToRenderStep('QASigns', 3000, function() if no
 
 
 def ids(n):
-    return re.findall(r"\w+", re.search(r"IDS ([\w ]*)", studio.run(f"""local r = {{'IDS'}} for _, d in require(game.ReplicatedStorage.Config.PetsConfig).List do
-local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if d.Section == {n} and m and m:GetAttribute('GameHeight') then table.insert(r, d.Id) end end return table.concat(r, ' ')""", "Server"))[1])
+    return re.findall(r"\w+", re.search(r"IDS ([\w ]*)", studio.run(f"""local r = {{'IDS'}} local C = require(game.ReplicatedStorage.Config.PetsConfig) for _, d in if {n} == 17 then C.Exclusives else C.List do
+local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if ({n} == 17 or d.Section == {n}) and m and m:GetAttribute('GameHeight') then table.insert(r, d.Id) end end return table.concat(r, ' ')""", "Server"))[1])
 
 
 def cut(pet, src, back, length):

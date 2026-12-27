@@ -18,7 +18,7 @@ return {
 	DeepjawCroc = { -- light runs down its ridge into the tail, water off its belly, cold mist through its teeth
 		{ "pulse", { "JawGlow", "HeadGlow", "BodyGlow", "TailGlow", "Tail2Glow" }, { Color = WHITE, Time = 2 } },
 		{ "drip", "Belly", { Color = { WHITE, SEA }, Size = 0.05, Cone = 60 } },
-		{ "puff", "Mouth", { Color = { WHITE, SEA }, Every = 3.2, N = 7, Size = 0.07 } },
+		{ "puff", "Mouth", { Color = { WHITE, SEA }, Every = 3.2, N = 7, Size = 0.053 } },
 	},
 	LanceSwordfish = { -- a line of light after its lance, water off its fins, stars at the guard
 		{ "trail", "Tip", { Color = { WHITE, GOLD }, Wide = 0.04, Life = 0.6 } },
@@ -32,7 +32,7 @@ return {
 	},
 	HarlequinShrimp = { -- bubbles boil off its hammer fists, shards of its colours fall from the tail fan, the punch loads up in its arms
 		{ "rise", "Fist", { Shape = "bubble", Color = { WHITE, SEA }, Size = 0.026, Grow = 1.3, Share = 1.3 } },
-		{ "sink", "Tail", { Shape = "shard", Color = { LIME, CORAL, SEA }, Size = 0.028 } },
+		{ "sink", "Tail", { Shape = "block", Color = { LIME, CORAL, SEA }, Size = 0.028 } },
 		{ "pulse", { "TailGlow", "BodyGlow", "EarLGlow", "EarRGlow", "ArmLGlow", "ArmRGlow" }, { Color = SEA, Time = 2 } },
 	},
 	WishingStarfish = { -- the wish in its hand burns, lines of light after its points, a glow that runs out into all five arms

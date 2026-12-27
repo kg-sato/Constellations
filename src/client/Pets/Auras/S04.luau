@@ -10,8 +10,8 @@ return {
 		{ "trail", "Wing", { Color = { LILAC, VIOLET }, Wide = 0.05 } },
 	},
 	CometTadpole = { -- a comet's tail of ice, gold dust on its breath
-		{ "stream", "TailTip", { Shape = "shard", Color = { GOLD, WHITE, ICE }, Size = 0.05, Speed = 1.5 } },
-		{ "puff", "Mouth", { Shape = "star", Color = { WHITE, GOLD }, Every = 3.4, N = 5, Size = 0.035, Grow = 0.4 } },
+		{ "stream", "TailTip", { Shape = "block", Color = { GOLD, WHITE, ICE }, Size = 0.05, Speed = 1.5 } },
+		{ "puff", "Mouth", { Shape = "star", Color = { WHITE, GOLD }, Every = 3.4, N = 5, Size = 0.026, Grow = 0.4 } },
 	},
 	OrbitDrone = { -- a jet holds it up, a spark goes round its four blades
 		{ "burn", "JetDown", { Way = "Bottom", Color = { WHITE, CYAN }, Fall = 0.2, Size = 0.05 } },
