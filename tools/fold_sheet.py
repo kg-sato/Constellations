@@ -1,8 +1,8 @@
 """One contact sheet for each folding pair of wings in the game: standing, walking, running, take-off, flight from behind, a turn to each side, a dive and the stall.
 Also its card in the Wings window and on the offer card. Starts and stops Play.
-    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,sound,crowd,opening,icons]
+    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,sound,crowd,opening,icons,tucked]
 low, calm = a short flight in Performance Mode, under Reduced Motion; sound = how often the pair's own beat is heard in a flight; crowd = six pairs in the air, five of them as Performance Mode draws them;
-icons = each pair in the New Wings popup and the Wings window, on a PC and a phone, and <folder>_icons.jpg, the popup's pictures side by side;
+tucked = <folder>_tucked.jpg, every pair from behind, standing and walking; icons = each pair in the New Wings popup and the Wings window, on a PC and a phone, and <folder>_icons.jpg, the popup's pictures side by side;
 opening = a new player's first film with the first of these pairs on his back. The clips stay beside the sheets."""
 import json, os, pathlib, re, subprocess, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -189,6 +189,16 @@ def main():
                     return dict(at=time.time() - 8.65, began=w)
                 clip(n + " ground", ground)
                 clip(n + " flight", lambda: flight(45))
+            if "tucked" in PARTS:
+                studio.run(fc.HERE % (-21, 6), "Server")
+                studio.run(fc.LENS % "behind", "Client")
+                time.sleep(1.6)
+
+                def still():
+                    w = time.time()
+                    studio.run(fc.PLAN % "{1.4, 'stand'}, {1.8, 'walk', 0.5, 0}, {0.3, 'stand'}", "Client")
+                    return dict(at=time.time() - 3.5, began=w)
+                clip(n + " tucked", still)
             if "card" in PARTS:
                 studio.run(LP + "p:SetAttribute('QAOpenScreen', 'Wings') return 1", "Client")
                 time.sleep(1.8)
@@ -229,6 +239,17 @@ def main():
 
 
 def sheets(t0, marks):
+    k = 0
+    for t in TIERS:                                 # tucked: standing, walking; four pairs a row
+        b = marks.get(f"T{t:02d} tucked")
+        for x in (1.0, 2.7) if b else ():
+            subprocess.run([C.FF, "-y", "-v", "error", "-ss", f"{b['at'] + x - t0:.2f}", "-i", str(OUT / "raw.mkv"), "-frames:v", "1", "-vf", "crop=ih*0.62:ih*0.62:(iw-ih*0.62)/2:ih*0.22,scale=300:300", str(OUT / f"_k{k:02d}.png")], check=True)
+            k += 1
+    if k:
+        subprocess.run([C.FF, "-y", "-v", "error", "-i", str(OUT / "_k%02d.png"), "-vf", "tile=8x4", "-frames:v", "1", "-q:v", "2", str(OUT.with_name(OUT.name + "_tucked.jpg"))], check=True)
+        for p in OUT.glob("_k*.png"):
+            p.unlink()
+        print("PICTURE", OUT.with_name(OUT.name + "_tucked.jpg"), flush=True)
     for t in TIERS:
         n = f"T{t:02d}"
         g, f = marks.get(n + " ground"), marks.get(n + " flight")

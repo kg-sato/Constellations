@@ -124,12 +124,13 @@ def build():
     path = curve([(.10, .45, 1.35), (.75, -.75, .72), (-.35, -1.75, .62), (-1.75, -.85, .62), (-1.75, .95, .66), (-.35, 1.95, .80), (1.15, 2.05, 1.30), (1.95, 2.55, 2.50), (1.55, 3.05, 3.90), (.55, 3.10, 5.00)], 20)
     w = np.interp(np.arange(21), (0, 5, 12, 20), (.86, .74, .56, .24))
     cut = 12
-    b.part("Tail", "Body", "part", "swish", tuple(path[cut]))
-    coil = F.skin([loft(path[:cut + 1], [(q, q * .92) for q in w[:cut + 1]], 8)], 420, .06).paint(scale)
-    rise = F.skin([blob(path[cut], (w[cut] * .97,) * 3), loft(path[cut:], [(q, q * .95) for q in w[cut:]], 8)], 240, .05).paint(scale)
-    b.put("Body", coil)
-    b.put("Tail", rise)
-    b.part("TailGlow", "Tail", "glow", glow=LIGHT)
+    pieces = ((3, "Body"), (8, "Coil"), (12, "Coil2"), (16, "Tail"), (20, "Tail2"))                             # the coil glides over the ground, the tail sways after it
+    of = lambda i: next(n for z, n in pieces if i < z or z == 20)                                                 # noqa: E731
+    for (i0, up), (i1, name) in zip(((0, None), *pieces), pieces):
+        if up:
+            b.part(name, up, "part", "slither" if name[0] == "C" else "swish", tuple(path[i0]))
+            b.part(name + "Glow", name, "glow", glow=LIGHT)
+        b.put(name, F.skin([*([blob(path[i0], (w[i0] * .97,) * 3)] if up else []), loft(path[i0:i1 + 1], [(q, q * .93) for q in w[i0:i1 + 1]], 8)], 36 * (i1 - i0), .055).paint(scale))
     fins = [(0, ABYSS), (.4, DEEP), (.75, (112, 96, 224)), (1, LILAC)]
     for i in range(1, 20):                                  # plates that lap over the back of the coils, a blade on every second one
         p, d, side = F.along(path, i)
@@ -139,7 +140,7 @@ def build():
             o = p - np.array((.2, 1.6, 3.2))
             up = Z.unit(o - d * (o @ d))
             side = np.cross(d, up)
-        part, q = "Body" if i < cut else "Tail", w[i]
+        part, q = of(i), w[i]
         far = np.sign(side @ (p - np.array((-.45, .10, p[2])))) if i < cut else 0      # the outer flank of the coil wears scales too
         for x in (-1, 0, 1, *((2.4 * far, 14 * far) if far else ())):
             out = Z.unit(up + side * x * .95)
@@ -156,19 +157,18 @@ def build():
         out = Z.unit(flat + (0, 0, -.15)) if i < 14 else np.cross(d, flat) * np.sign(np.cross(d, flat)[0] + 1e-6)
         stars.append((p + out * w[i] * (1.12 if i < cut else 1.0), out, i))
     for (p, o, i), (q, o2, j) in zip(stars, stars[1:]):
-        part = "BodyGlow" if j <= cut else "TailGlow"
-        b.solid(part, [loft([p, (p + q) / 2 + (o + o2) * .03, q], [(.035, .035)] * 3, 4, o, 0)], LIGHT)
+        b.solid(of(i) + "Glow", [loft([p, (p + q) / 2 + (o + o2) * .03, q], [(.035, .035)] * 3, 4, o, 0)], LIGHT)
     for p, o, i in stars[::2]:
-        b.solid("BodyGlow" if i <= cut else "TailGlow", [gem(p + o * .03, o, 4, .27 if i % 4 else .20, .08, .09)], LIGHT)
+        b.solid(of(i) + "Glow", [gem(p + o * .03, o, 4, .27 if i % 4 else .20, .08, .09)], LIGHT)
     # the fluke: two great fans and a small one
     e, d, side = F.along(path, 20)
     d = Z.unit(d + (-.25, 0, .25))
     side = Z.unit(np.array((1.0, .10, .45)) - d * (d @ np.array((1.0, .10, .45))))
     for s in (1, -1):
         tips = [e + (d * a + side * s * c) * 2.15 for a, c in ((1.18, .10), (1.12, .55), (.72, .92), (.16, .98), (-.22, .62))]
-        b.put("Tail", G.sail([e + side * s * .04 * i - d * .08 * i for i in range(5)], tips, .10, FIN, [(0, ABYSS), (.5, DEEP), (1, AQUA)], sag=.20), studs=False)
-        b.solid("TailGlow", [gem(np.array(t) + (np.array(t) - e) * .06, np.cross(d, side), 4, .20, .07, .07) for t in tips[1:4]], LIGHT)
-    b.spot("Tail", e + d * 1.8, "Tail")
+        b.put("Tail2", G.sail([e + side * s * .04 * i - d * .08 * i for i in range(5)], tips, .10, FIN, [(0, ABYSS), (.5, DEEP), (1, AQUA)], sag=.20), studs=False)
+        b.solid("Tail2Glow", [gem(np.array(t) + (np.array(t) - e) * .06, np.cross(d, side), 4, .20, .07, .07) for t in tips[1:4]], LIGHT)
+    b.spot("Tail", e + d * 1.8, "Tail2")
 
     b.spot("Belly", (0, -1.4, 1.2), "Body")
 

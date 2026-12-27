@@ -108,9 +108,9 @@ def build():
     # ---- jaw: it juts out below, two pairs of tusks curve up from it
     hinge = np.array((0, -.15, -.35))
     b.part("Jaw", "Head", "part", "snap", tuple(at(*hinge)))
-    open_ = lambda *q: h(*[move(s, rot=(21, 0, 0), about=hinge) for s in q])                                        # noqa: E731
+    open_ = lambda *q: h(*[move(s, rot=(12, 0, 0), about=hinge) for s in q])                                        # noqa: E731
     jaw = F.skin(open_(hull([(1.30, .15, -.42), (1.10, .10, -1.05), (1.26, -1.0, -.42), (1.08, -2.5, -.40), (.90, -2.45, -.92), (.48, -3.32, -.36), (.42, -3.22, -.74), (.80, -1.0, -1.24)], True)), 130, .05, 1, True)
-    a = math.radians(15)
+    a = math.radians(6)
     inside = np.array((0, -math.sin(a), math.cos(a)))
     b.put("Jaw", H.roof(jaw.paint(lambda c, n: np.where((n[:, 2] < -.35)[:, None], ventral(c, n), I.step(.42 + .5 * (I.chance(n) - .5)))), MOUTH, lambda c, n: n @ inside > .8))
     b.solid("Jaw", open_(loft([(0, -.4, -.34), (0, -1.3, -.20), (0, -2.1, -.22), (0, -2.65, -.32)], [(.52, .10), (.50, .13), (.38, .10), (.12, .04)], 6)), (104, 132, 224))

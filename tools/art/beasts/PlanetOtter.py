@@ -111,7 +111,7 @@ def build():
         b.spot("Paw" + tag, paw(b, "Arm" + tag, hand[0], hand[1], (0, .3, 1) if s > 0 else (0, .9, .5), 1.10, m) * (s, 1, 1), "Arm" + tag)
 
     # ---- the ring: a band of stone, a band of light, a band of ice, and the moons
-    o, ax = np.array((0, -.04, 3.14)), np.array((.07, .05, 1.0))
+    o, ax = np.array((0, .02, 2.92)), np.array((0, 0, 1.0))      # upright: it turns about that line, a leaning ring would wobble up into the paws
     b.part("Ring", "Body", "part", "spin", tuple(o))
     b.part("RingGlow", "Ring", "glow", glow=LIGHT)
     for i in range(12):

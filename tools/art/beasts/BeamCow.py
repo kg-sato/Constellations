@@ -65,7 +65,7 @@ def hind(b, tag, hip, knee, hock, foot):
     b.part("Leg" + tag + "Lamp", "Leg" + tag, "glow", glow=LIGHT)
     b.part("Glow" + tag, "Shin" + tag, "glow", glow=LIGHT)
     b.solid("Leg" + tag, [M.drum(h + x * .10, x, .90, .36, 12), loft([h, k], [.34, .30], 6, up), M.drum(k, x, .38, .46), C.rod(h + (0, .66, -.30), k + (0, .30, .16), .11), C.rod(h + (0, .66, -.30) + (k - h) * .45 + (0, -.16, .2), k + (0, .30, .16), .17)], DARK)
-    b.put("Leg" + tag, F.bare([loft([h * .84 + k * .16 + x * .04, h * .60 + k * .40 + x * .05, h * .30 + k * .70, h * .14 + k * .86], [(.40, .74), (.52, .78), (.44, .54), (.32, .38)], 8, up, square=.85)]).paint(WHITE), studs=False)
+    b.put("Leg" + tag, F.bare([loft([h * .84 + k * .16 + x * .04, h * .60 + k * .40 + x * .05, h * .30 + k * .70, h * .14 + k * .86], [(.46, .92), (.58, .94), (.50, .64), (.36, .42)], 8, up, square=.85)]).paint(WHITE), studs=False)
     b.solid("Leg" + tag, [M.hoop(h + x * .48, x, .74, .10, .10, 12, bevel=1), C.lamp(h + x * .56, x, .33, .10, 8)], GOLD)
     b.solid("Leg" + tag, [M.plate(h + x * .50 + A((0, np.cos(a), np.sin(a))) * .52, x, (0, np.cos(a), np.sin(a)), [(-.10, .11), (.10, .11), (.06, -.11), (-.06, -.11)], .06, .8) for a in np.radians(np.arange(4) * 90 + 45)], STEEL)
     b.solid("Leg" + tag + "Lamp", [M.hoop(h + x * .46, x, .54, .10, .05, 12, bevel=1), M.bolt(h + x * .66, x, .15)], LIGHT)
@@ -104,20 +104,20 @@ def build():
         body.mark([window((0, 0, 0), side, pts)], NAVY, two, facing=(1, 0, 0) if False else None, least=-.05)
     b.put("Body", body)
     # ---- the machine behind: a frame, glowing core, shells that overlap down to the rump
-    b.solid("Body", [loft([(0, .55, 3.20), (0, 1.3, 3.16), (0, 2.1, 3.12), (0, 2.65, 3.02)], [(.80, .72), (.78, .70), (.74, .66), (.40, .40)], 8)], DARK)
-    b.solid("BodyGlow", [loft([(0, .95, 3.18), (0, 1.7, 3.14), (0, 2.3, 3.10)], [(.86, .78), (.84, .76), (.72, .64)], 8)], LIGHT)
-    for y, w, z in ((.52, 1.10, 3.24), (.98, 1.02, 3.20), (1.42, .96, 3.18), (1.86, .92, 3.15), (2.28, .80, 3.10)):
+    b.solid("Body", [loft([(0, .55, 3.30), (0, 1.3, 3.32), (0, 2.1, 3.30), (0, 2.80, 3.16)], [(1.00, .92), (1.02, .94), (.94, .86), (.56, .54)], 8)], DARK)
+    b.solid("BodyGlow", [loft([(0, .95, 3.32), (0, 1.7, 3.32), (0, 2.3, 3.28)], [(1.08, 1.00), (1.08, 1.00), (.92, .84)], 8)], LIGHT)
+    for y, w, z in ((.52, 1.20, 3.32), (.98, 1.27, 3.34), (1.42, 1.29, 3.34), (1.86, 1.22, 3.32), (2.30, 1.04, 3.26)):
         b.put("Body", F.bare([loft([(0, y - .18, z), (0, y - .10, z), (0, y + .14, z), (0, y + .20, z)], [(w * .90, w * .82), (w, w * .92), (w * .94, w * .86), (w * .84, w * .78)], 10)]).paint(WHITE if y != .98 else BLUE), studs=False)
-    b.solid("Body", [M.hoop((0, .52, 3.24), (0, 1, 0), 1.06, .10, .09, 12)], GOLD)
+    b.solid("Body", [M.hoop((0, .52, 3.32), (0, 1, 0), 1.17, .10, .09, 12)], GOLD)
     for y, k in ((.98, .80), (1.42, 1.0), (1.86, .74), (2.28, .52)):                # cooling plates along the spine
-        b.solid("Body", [C.fin((x, y, 3.86), (x * 1.5, y + .34 * k, 3.86 + .92 * k), (0, 1, 0), .52 * k, .07, .6) for x in (-.22, .22)], BLUE)
-        b.solid("BodyGlow", [C.fin((0, y, 3.86), (0, y + .30 * k, 3.86 + .70 * k), (0, 1, 0), .40 * k, .06, .6)], LIGHT)
-    b.solid("Body", M.vent((0, 2.66, 3.20), (0, 1, .1), (0, 0, 1), .70, .60, 3), STEEL)
+        b.solid("Body", [C.fin((x, y, 4.28), (x * 1.5, y + .34 * k, 4.28 + .92 * k), (0, 1, 0), .52 * k, .07, .6) for x in (-.22, .22)], BLUE)
+        b.solid("BodyGlow", [C.fin((0, y, 4.28), (0, y + .30 * k, 4.28 + .70 * k), (0, 1, 0), .40 * k, .06, .6)], LIGHT)
+    b.solid("Body", M.vent((0, 2.78, 3.42), (0, 1, .1), (0, 0, 1), .84, .70, 3), STEEL)
 
     front(b, "FL", (1.02, -1.52, 3.10), (1.26, -1.22, 2.02), (1.22, -1.56, 1.10), (1.24, -1.72))
     front(b, "FR", (-1.02, -1.52, 3.10), (-1.26, -2.02, 2.16), (-1.20, -2.72, 1.52), (-1.22, -2.70, .46))
-    hind(b, "HL", (.94, 1.72, 3.00), (1.16, 1.26, 1.86), (1.14, 2.16, 1.14), (1.16, 1.92))
-    hind(b, "HR", (-.94, 1.72, 3.00), (-1.16, 1.60, 1.84), (-1.14, 2.56, 1.16), (-1.16, 2.36))
+    hind(b, "HL", (1.20, 1.72, 3.12), (1.36, 1.26, 1.90), (1.30, 2.16, 1.14), (1.32, 1.92))
+    hind(b, "HR", (-1.20, 1.72, 3.12), (-1.36, 1.60, 1.88), (-1.30, 2.56, 1.16), (-1.32, 2.36))
 
     # ---- a war cloth with a golden seam where the beast ends and the machine begins
     C.wear(b, "Body", G.saddle(body, (0, -.22, 3.40), 1.10, .84, 84, FIELD[1][1], G.GOLD, HAIR, LIGHT, LIGHT, (120, 116, 220), tassels=False), LIGHT)
@@ -188,7 +188,7 @@ def build():
         b.put("Ear" + tag, F.bare(f.h(m(hull([(.52, -.12, .26), (.52, .12, .20), (.52, .0, .06), (1.02, -.08, .20), (1.00, .10, .06), (1.38, .02, -.14), (.96, .04, -.06)])))).paint(C.tone(tuple(A(NAVY) * 1.4), NAVY, DEEP) if s < 0 else STEEL), studs=False)
 
     # ---- the tail: a cable of steel rings, a burning tuft
-    b.part("Tail", "Body", "part", "swish", (0, 2.62, 3.10))
+    b.part("Tail", "Body", "part", "swish", (0, 2.76, 3.10))
     b.part("TailGlow", "Tail", "glow", glow=LIGHT)
     line = curve([(0, 2.55, 3.10), (0, 3.00, 3.34), (.10, 3.42, 3.10), (.22, 3.66, 2.40), (.30, 3.90, 1.80)], 9)
     b.solid("TailGlow", [loft(line, np.linspace(.16, .09, 10), 6, (1, 0, 0))], LIGHT)

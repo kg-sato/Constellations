@@ -261,7 +261,7 @@ local function gate(stat)
 	local g = { Kit = kit(GATE[stat]), Lock = kit("GateLock") }
 	g.Lock.Unit = 7.4 / g.Lock.Box.Y
 	local sheet = ghost(Instance.new("Part"))
-	sheet.Name, sheet.Size, sheet.Transparency = "GateSheet", SHEET, 1
+	sheet.Name, sheet.Size, sheet.Transparency, sheet.CFrame = "GateSheet", SHEET, 1, AWAY -- else it stands in the middle of the island until the first training
 	local a0, a1, veil = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 	a0.Position, a1.Position = V(0, -SHEET.Y / 2, -0.4), V(0, SHEET.Y / 2, -0.4)
 	veil.Attachment0, veil.Attachment1, veil.Width0, veil.Width1, veil.FaceCamera, veil.Segments = a0, a1, SHEET.X, SHEET.X, true, 1

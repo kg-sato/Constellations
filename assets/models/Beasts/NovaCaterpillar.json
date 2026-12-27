@@ -4,7 +4,7 @@
  "height": 7.449,
  "length": 7.6,
  "width": 4.201,
- "tris": 9580,
+ "tris": 9746,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -44,19 +44,63 @@
    ],
    "bbox_center_roblox": [
     0.1161,
-    3.0902,
-    -1.2738
+    2.247,
+    -0.953
    ],
    "bbox_size_roblox": [
-    3.9687,
-    4.0224,
-    4.4166
+    3.8984,
+    2.3325,
+    3.775
    ],
-   "tris": 3006,
+   "tris": 1085,
    "motion": "nod"
   },
   {
-   "name": "Tail",
+   "name": "Neck2",
+   "parent": "Neck",
+   "kind": "part",
+   "pivot_roblox": [
+    0.1161,
+    2.6654,
+    -1.0633
+   ],
+   "bbox_center_roblox": [
+    0.1161,
+    3.2911,
+    -1.049
+   ],
+   "bbox_size_roblox": [
+    3.9687,
+    1.8813,
+    3.8733
+   ],
+   "tris": 1049,
+   "motion": "nod"
+  },
+  {
+   "name": "Neck3",
+   "parent": "Neck2",
+   "kind": "part",
+   "pivot_roblox": [
+    0.1161,
+    3.6211,
+    -1.2248
+   ],
+   "bbox_center_roblox": [
+    0.1161,
+    4.2492,
+    -1.706
+   ],
+   "bbox_size_roblox": [
+    3.9664,
+    1.7043,
+    3.5522
+   ],
+   "tris": 962,
+   "motion": "nod"
+  },
+  {
+   "name": "Coil",
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
@@ -65,26 +109,70 @@
     0.7495
    ],
    "bbox_center_roblox": [
-    -0.5465,
+    -0.2988,
     1.0998,
-    1.9626
+    1.1934
    ],
    "bbox_size_roblox": [
-    3.108,
+    2.6126,
     2.1997,
-    3.6748
+    2.1961
    ],
-   "tris": 1806,
-   "motion": "wag"
+   "tris": 680,
+   "motion": "slither"
+  },
+  {
+   "name": "Coil2",
+   "parent": "Coil",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5435,
+    0.8077,
+    1.6155
+   ],
+   "bbox_center_roblox": [
+    -0.7951,
+    0.8232,
+    1.9897
+   ],
+   "bbox_size_roblox": [
+    1.9055,
+    1.6464,
+    1.7748
+   ],
+   "tris": 470,
+   "motion": "slither"
+  },
+  {
+   "name": "Coil3",
+   "parent": "Coil2",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.0506,
+    0.5833,
+    2.4367
+   ],
+   "bbox_center_roblox": [
+    -1.3212,
+    0.6626,
+    2.9379
+   ],
+   "bbox_size_roblox": [
+    1.5585,
+    1.3252,
+    1.7243
+   ],
+   "tris": 732,
+   "motion": "slither"
   },
   {
    "name": "Heart1",
-   "parent": "Tail",
+   "parent": "Coil3",
    "kind": "glow",
    "pivot_roblox": [
-    -0.1083,
-    0.9961,
-    0.7495
+    -1.0506,
+    0.5833,
+    2.4367
    ],
    "bbox_center_roblox": [
     -1.2425,
@@ -106,12 +194,12 @@
   },
   {
    "name": "Heart2",
-   "parent": "Tail",
+   "parent": "Coil2",
    "kind": "glow",
    "pivot_roblox": [
-    -0.1083,
-    0.9961,
-    0.7495
+    -0.5435,
+    0.8077,
+    1.6155
    ],
    "bbox_center_roblox": [
     -0.7852,
@@ -133,7 +221,7 @@
   },
   {
    "name": "Heart3",
-   "parent": "Tail",
+   "parent": "Coil",
    "kind": "glow",
    "pivot_roblox": [
     -0.1083,
@@ -241,12 +329,12 @@
   },
   {
    "name": "Heart7",
-   "parent": "Neck",
+   "parent": "Neck2",
    "kind": "glow",
    "pivot_roblox": [
     0.1161,
-    1.75,
-    -0.7043
+    2.6654,
+    -1.0633
    ],
    "bbox_center_roblox": [
     0.1161,
@@ -268,12 +356,12 @@
   },
   {
    "name": "Heart8",
-   "parent": "Neck",
+   "parent": "Neck3",
    "kind": "glow",
    "pivot_roblox": [
     0.1161,
-    1.75,
-    -0.7043
+    3.6211,
+    -1.2248
    ],
    "bbox_center_roblox": [
     0.1161,
@@ -295,7 +383,7 @@
   },
   {
    "name": "Head",
-   "parent": "Neck",
+   "parent": "Neck3",
    "kind": "part",
    "pivot_roblox": [
     0.1161,
@@ -739,18 +827,18 @@
   ]
  },
  "emit_on": {
-  "Heart1": "Tail",
-  "Heart2": "Tail",
-  "Heart3": "Tail",
+  "Heart1": "Coil3",
+  "Heart2": "Coil2",
+  "Heart3": "Coil",
   "Heart4": "Body",
   "Heart5": "Body",
   "Heart6": "Neck",
-  "Heart7": "Neck",
-  "Heart8": "Neck",
+  "Heart7": "Neck2",
+  "Heart8": "Neck3",
   "Nova": "Head",
   "Mouth": "Head",
-  "Back": "Neck",
-  "TailTip": "Tail"
+  "Back": "Neck2",
+  "TailTip": "Coil3"
  },
  "game_height": 7.5,
  "seat_y": 2.143

@@ -56,8 +56,7 @@ FACING = """local out = {}
 for _, m in game:GetService('ReplicatedStorage').Assets.Pets:GetChildren() do
 	local face = m:FindFirstChild('HeadFace', true) or m:FindFirstChild('BodyFace', true)
 	local body = m:FindFirstChild('Body', true)
-	if m:GetAttribute('Rig') ~= 'StudBlocky' then table.insert(out, m.Name .. '=NOT_STUD')
-	elseif not face or not body then table.insert(out, m.Name .. '=noface')
+	if not face or not body then table.insert(out, m.Name .. '=noface')
 	else table.insert(out, string.format('%s=%s', m.Name, if face.Position.Z < body.Position.Z then 'front-Z' else 'BACK')) end
 end
 table.sort(out) return table.concat(out, ' ')"""

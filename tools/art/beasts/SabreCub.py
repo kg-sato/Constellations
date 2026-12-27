@@ -1,5 +1,5 @@
 """SabreCub (Eternal): the elder of all sabre-tooths, who walked out of the amber. High in front and low behind like a wall that leans on you, fangs of amber as
-long as its skull, hackles, scars, a broken spear in its shoulder from the first hunters, and hunting signs that glow on its coat. One great paw is raised.
+long as its skull, hackles, scars, a broken spear in its shoulder from the first hunters, and hunting signs that glow on its coat. 
 MOVE: it crouches (0.3 s), leaps forward with its fangs bare (0.58 s), lands heavily on both front paws (0.92 s) and strikes once with its left one (1.3 s);
 it takes up its old stand (2.2 s).
 EFFECT: on landing large splinters of amber (255, 160, 40) with light tips break out of the ground at PawL and PawR and run out in a ring; the strike throws
@@ -30,27 +30,22 @@ BONE = [(0, (160, 132, 104)), (.5, (236, 220, 188)), (1, (255, 252, 240))]
 fur = lambda c, n: F.mix(F.mix(SAND, SUN, np.clip(n[:, 2], 0, 1)), SHADE, np.clip(-n[:, 2] * .9, 0, 1))         # noqa: E731
 
 
-def up_by(skin, z):
-    return F.Skin([q + (0, 0, z) for q in skin.q], list(skin.c))
-
-
-def leg(b, tag, hip, knee, hock, foot, r, lift=0.0, **paw):
-    """a cat's leg; lift = how high the paw hangs above the ground"""
-    d = A((0, 0, lift))
-    up, low, claws = F.limb(A(hip) - d, A(knee) - d, A(hock) - d, foot, r, (170, 260), **paw)
-    up, low = up_by(up, lift).paint(fur), up_by(low, lift).paint(fur)
+def leg(b, tag, hip, knee, hock, foot, r, **paw):
+    """a cat's leg"""
+    up, low, claws = F.limb(hip, knee, hock, foot, r, (170, 260), **paw)
+    up, low = up.paint(fur), low.paint(fur)
     s = 1 if hip[0] > 0 else -1
     h, k, w = (A(q, float) for q in (hip, knee, hock))
     for i in range(3):                                      # stripes round the outside
         up.mark(stroke(h * (.72 - .26 * i) + k * (.28 + .26 * i), (-s, 0, 0), [(-.9, .22), (-.1, .04), (.55, -.16)], (.24, .20, .02)), UMBER, False)
     low.mark(stroke(k * .55 + w * .45, (-s, 0, 0), [(-.8, .16), (0, .0), (.6, -.10)], (.20, .16, .02)), UMBER, False)
-    low.mark([[(A((0, 0, .62 + lift)), A((0, 0, 1.0)))]], CREAM, **F.ROUND)
+    low.mark([[(A((0, 0, .62)), A((0, 0, 1.0)))]], CREAM, **F.ROUND)
     b.leg(tag, hip, knee, up, low)
-    b.solid("Shin" + tag, [(c[0] + d, c[1]) for c in claws], lambda c, n: F.mix((70, 44, 48), (150, 116, 108), np.clip(n[:, 2], 0, 1)))
+    b.solid("Shin" + tag, claws, lambda c, n: F.mix((70, 44, 48), (150, 116, 108), np.clip(n[:, 2], 0, 1)))
     if tag[0] == "F":                                       # long hair behind the elbow
         p = k + (0, .34, .22)
         b.put("Leg" + tag, H.fur(up, [[p + (-.36, 0, -.1), p + (.36, 0, -.1)], [p + (-.32, .02, .35), p + (.32, .02, .35)]], (0, .7, -1), 1.0, 3, MANE, "lock", lift=1.3, curl=.1), studs=False)
-    b.spot("Paw" + tag[1] if tag[0] == "F" else "Heel" + tag[1], A((foot[0], foot[1] - .7, .3)) + d, "Shin" + tag)
+    b.spot("Paw" + tag[1] if tag[0] == "F" else "Heel" + tag[1], (foot[0], foot[1] - .7, .3), "Shin" + tag)
     return up, low
 
 
@@ -78,7 +73,7 @@ def build():
 
     front, hind = ((.68, .90), .54, .44), ((.60, .98), .48, .33)
     big = dict(w=1.55, l=1.75, h=.62, toes=4, claw=1.5)
-    leg(b, "FL", (1.12, -1.55, 3.85), (1.62, -2.45, 3.15), (1.56, -3.20, 2.62), (1.54, -3.72), front, 1.80, **big)
+    leg(b, "FL", (1.12, -1.55, 3.80), (1.46, -1.30, 2.25), (1.42, -2.00, 1.05), (1.44, -2.60), front, **big)
     _, low = leg(b, "FR", (-1.12, -1.40, 3.75), (-1.46, -.86, 2.25), (-1.42, -1.35, 1.05), (-1.44, -1.80), front, **big)
     leg(b, "HL", (.84, 2.05, 3.30), (1.16, 1.35, 1.95), (1.08, 2.62, 1.22), (1.12, 2.36), hind, w=1.20, l=1.45, h=.52, claw=1.1)
     leg(b, "HR", (-.84, 2.05, 3.30), (-1.16, 1.70, 1.95), (-1.08, 3.10, 1.22), (-1.12, 2.86), hind, w=1.20, l=1.45, h=.52, claw=1.1)

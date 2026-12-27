@@ -778,7 +778,7 @@ def main():
             views(pid, os.path.join(QA, "%s.jpg" % pid))
         if "swing" in flags:
             turn_ = {"LegFL": 35, "LegHR": 35, "LegFR": -35, "LegHL": -35, "LegL": 35, "LegR": -35, "Head": 14, "Jaw": 12}      # Mane rolls: the game ruffles it by up to 30 degrees
-            views(pid, os.path.join(QA, "swing_%s.jpg" % pid), {"Mane": (0, 30, 0), **{n: (a, 0, 0) for n, a in turn_.items()}})
+            views(pid, os.path.join(QA, "swing_%s.jpg" % pid), {"Mane": (0, 30, 0), "Coil": (0, 0, 9), "Coil2": (0, 0, -9), "Coil3": (0, 0, 9), "Coil4": (0, 0, -9), "Coil5": (0, 0, 9), **{n: (a, 0, 0) for n, a in turn_.items()}})
     if "test" in flags:
         test()
     for a in flags:

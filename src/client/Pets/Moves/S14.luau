@@ -10,15 +10,15 @@ local FLAME, RED, SHADOW = rgb(255, 160, 40), rgb(232, 52, 44), rgb(40, 14, 30)
 local JADE, MINT, GLOW, DEEP = rgb(22, 176, 112), rgb(126, 240, 178), rgb(120, 255, 170), rgb(20, 120, 92)
 
 return {
-	SapdropGecko = { -- swells up, cracks its leaf tail over its head like a whip so that sap flies, slams its raised hand down and hisses
+	SapdropGecko = { -- lifts its right hand and swells up, cracks its leaf tail over its head like a whip so that sap flies, slams the hand down and hisses
 		Time = 2.3,
 		Pose = {
 			Body = { { 0.35, 7, 0, 0, -0.02 }, { 0.66, 12 }, { 0.92, -9, 0, 0, -0.04 }, { 1.4, -7, 0, 0, -0.03 }, { 1.8, 3 } },
 			Head = { { 0.35, 16 }, { 0.66, 12 }, { 0.92, 4 }, { 1.4, 12 }, { 1.8, 4 } },
 			Jaw = { { 0.76, 0 }, { 0.94, 18 }, { 1.5, 18 } },
 			Dewlap = { { 0.35, -9, 0, 0, -0.01 }, { 0.66, -13, 0, 0, -0.015 }, { 0.94, 12 }, { 1.2, -7 }, { 1.5, 3 } },
-			LegFR = { { 0.35, 8 }, { 0.68, 14 }, { 0.92, -52 }, { 1.4, -48 }, { 1.85, -6 } },
-			ShinFR = { { 0.35, 6 }, { 0.68, 8 }, { 0.92, -36 }, { 1.4, -32 } },
+			LegFR = { { 0.3, 44, 0, 26 }, { 0.68, 62, 0, 34 }, { 0.92, 0 } },
+			ShinFR = { { 0.3, -16 }, { 0.68, -26 }, { 0.92, 0 } },
 			Tail = { { 0.35, 12 }, { 0.6, 17 }, { 0.78, -46 }, { 1.0, -38 }, { 1.45, 7 }, { 1.8, -3 } },
 			Leaf = { { 0.35, 12 }, { 0.64, 22 }, { 0.8, -42 }, { 1.02, -24 }, { 1.4, 12 }, { 1.75, -5 } },
 		},

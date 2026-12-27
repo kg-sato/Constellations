@@ -23,7 +23,7 @@ return {
 		{ "trail", { "Blade", "TailTip" }, { Color = { LILAC, VIOLET }, Wide = 0.03, Life = 0.35 } },
 	},
 	CircuitCobra = { -- current climbs from the plug in its tail to the hood, leaps across it and drips from its fangs
-		{ "pulse", { "TailGlow", "BodyGlow", "NeckGlow", "HoodLGlow", "HoodRGlow", "HeadGlow" }, { Color = WHITE, Time = 2 } },
+		{ "pulse", { "TailGlow", "Coil3Glow", "Coil2Glow", "CoilGlow", "NeckGlow", "HoodLGlow", "HoodRGlow", "HeadGlow" }, { Color = WHITE, Time = 2 } },
 		{ "arc", { "HoodL", "HoodR" }, { Color = { WHITE, LIME }, Every = 1.6, Wide = 0.045 } },
 		{ "drip", "Fang", { Shape = "glow", Color = { WHITE, LIME }, Size = 0.018, Fall = 0.8, Share = 0.6 } },
 	},

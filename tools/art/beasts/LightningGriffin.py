@@ -1,4 +1,4 @@
-"""LightningGriffin (Legendary): a griffin as on a coat of arms. Eagle in front, lion behind, chest out, wings thrown up, one golden talon raised to strike.
+"""LightningGriffin (Legendary): a griffin as on a coat of arms. Eagle in front, lion behind, chest out, wings thrown up, ball lightning before the talon that strikes.
 MOVE: 0 to 0.6 s it draws back on its haunches, 0.6 to 1.0 s it rears with beating wings, 1.0 to 1.2 s it strikes down with LegFR, 1.2 to 2.0 s it folds the wings halfway and shrieks.
 EFFECT: at 1.1 s a claw of three white-blue bolts from TalonR down to the ground, a short flat flash of blocks where it lands, white and blue feathers whirl from WingL and WingR."""
 import math
@@ -37,16 +37,15 @@ def white(c, n):
     return mix(WHITE, MIST, np.clip(.2 - n[:, 2], 0, 1))
 
 
-def foreleg(b, tag, hip, knee, foot, high=0.0):
+def foreleg(b, tag, hip, knee, foot):
     """an eagle's leg: feathered above, golden scales and talons below"""
-    h, k, w = np.array(hip, float), np.array(knee, float), np.array((*foot, high), float)
+    h, k, w = np.array(hip, float), np.array(knee, float), np.array((*foot, 0), float)
     s = 1 if h[0] > 0 else -1
     up = F.skin([loft([h + (-.12 * s, 0, .35), h, h * .45 + k * .55, k, k + (k - h) * .10], [(.42, .56), (.60, .80), (.46, .58), .32, .2], 8, (0, -1, 0))], 130).paint(plume)
     toes, claws = F.talons(foot[0], foot[1], l=2.05, r=.24, h=.40)
-    up_ = lambda q: F.move(q, (0, 0, high), (-34 if high else 0, 0, 0), (foot[0], foot[1], .3))                 # noqa: E731
-    low = F.skin([blob(k, (.30,) * 3), loft([k, k * .45 + w * .55 + (0, .06, .1), w + (0, 0, .30)], [.29, .25, .28], 7, (0, -1, 0)), *map(up_, toes)], 260, .04, 1)
+    low = F.skin([blob(k, (.30,) * 3), loft([k, k * .45 + w * .55 + (0, .06, .1), w + (0, 0, .30)], [.29, .25, .28], 7, (0, -1, 0)), *toes], 260, .04, 1)
     b.leg(tag, hip, knee, up, low.paint(lambda c, n: mix(GOLD, HONEY, np.clip(.4 - n[:, 2], 0, 1))))
-    b.solid("Shin" + tag, [up_(q) for q in claws], DARK)
+    b.solid("Shin" + tag, claws, DARK)
     b.put("Leg" + tag, H.fur(up, [[k + (s * .5, -.35, .25), k + (s * .55, .1, .25), k + (s * .1, .5, .25)], [k + (s * .6, -.45, .75), k + (s * .7, .1, .75), k + (s * .2, .6, .75)]], (0, .15, -1), .85, 4, CHEST, "covert", seed=5, full=1.6), studs=False)
 
 
@@ -74,15 +73,15 @@ def build():
     wear(b, "Body", G.place(G.chest(.72, G.GOLD, ROYAL, gem=LIGHT, light=LIGHT), (0, -2.52, 3.25), (0, -1, -.18)), light=LIGHT)
 
     foreleg(b, "FL", (.92, -1.15, 3.05), (1.12, -1.05, 1.62), (1.14, -1.30))
-    foreleg(b, "FR", (-.92, -1.25, 3.10), (-1.12, -2.05, 2.20), (-1.16, -2.95), 1.75)
+    foreleg(b, "FR", (-.92, -1.20, 3.05), (-1.12, -1.35, 1.62), (-1.14, -1.90))
     hind = ((.56, .84), .44, .29)
     for tag, hip, knee, hock, foot in (("HL", (.74, 1.55, 2.75), (1.00, 1.02, 1.66), (.98, 2.08, .98), (1.0, 1.86)), ("HR", (-.74, 1.55, 2.75), (-1.00, 1.18, 1.66), (-.98, 2.36, .98), (-1.0, 2.14))):
         up, low, claws = F.limb(hip, knee, hock, foot, hind, (130, 210), w=1.06, l=1.22, h=.46, toes=4, claw=1.1)
         b.leg(tag, hip, knee, up.paint(lion), low.paint(lion))
         b.solid("Shin" + tag, claws, DARK)
 
-    # ---- ball lightning over the raised talon
-    o = np.array((-1.16, -3.30, 2.72))
+    # ---- ball lightning before the talon that strikes
+    o = np.array((-1.16, -3.05, 1.55))
     b.part("Orb", "ShinFR", "part", "spin", tuple(o))
     b.part("OrbGlow", "Orb", "glow", glow=LIGHT)
     b.solid("OrbGlow", [blob(o, (.34, .34, .34))] + [q for i, a in enumerate(np.arange(3) * 2.094) for q in fork(o + (math.sin(a) * .26, math.cos(a) * .26, -.02), o + (math.sin(a) * .98, math.cos(a) * .98, .66), (math.cos(a), -math.sin(a), 0), .09, 3, 48, .7, i + 1)], LIGHT)
@@ -130,6 +129,6 @@ def build():
     b.solid("TailGlow", fork(end - (0, 0, .25), end + (.05, -.1, 1.05), (0, 1, 0), .13, 3, 44, .7, 2), LIGHT)
 
     b.spot("Mouth", f.at((0, -1.3, -.3)), "Head")
-    b.spot("TalonR", (-1.16, -3.5, 1.7), "ShinFR")
+    b.spot("TalonR", (-1.14, -2.7, .4), "ShinFR")
     b.spot("TailTip", end + (0, 0, .8), "Tail")
     return b

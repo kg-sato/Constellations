@@ -30,11 +30,13 @@ def build():
     # the middle line: the tail on the ground behind it, then up like a cobra
     line = curve([(1.55, 4.25, .52), (1.05, 3.35, .78), (.42, 2.42, 1.02), (.08, 1.42, 1.20), (0, .50, 1.52), (0, -.10, 2.42), (0, -.10, 3.52), (0, -.46, 4.55)], 7)
     r = np.array([.52, .74, .94, 1.10, 1.22, 1.20, 1.08, .92])
-    home = ["Tail", "Tail", "Tail", "Body", "Body", "Neck", "Neck", "Neck"]
+    home = ["Coil3", "Coil2", "Coil", "Body", "Body", "Neck", "Neck2", "Neck3"]
     b.part("Body", None, "part", "breathe", (0, .8, 1.3))
-    b.part("Neck", "Body", "part", "nod", (0, .30, 1.95))
-    b.part("Tail", "Body", "part", "wag", tuple((line[2] + line[3]) / 2))
-    flesh = {"Tail": [], "Body": [], "Neck": []}
+    for name, up, i in (("Neck", "Body", 5), ("Neck2", "Neck", 6), ("Neck3", "Neck2", 7)):                        # each ring of its body bends for itself
+        b.part(name, up, "part", "nod", (0, .30, 1.95) if i == 5 else tuple((line[i] + line[i - 1]) / 2))
+    for name, up, i in (("Coil", "Body", 2), ("Coil2", "Coil", 1), ("Coil3", "Coil2", 0)):
+        b.part(name, up, "part", "slither", tuple((line[i] + line[i + 1]) / 2))
+    flesh = {n: [] for n in home}
     for i, (p, part) in enumerate(zip(line, home)):
         _, t, side = F.along(line, i)
         up = np.cross(t, side)
@@ -90,11 +92,12 @@ def build():
                 b.solid(part, [blob(elbow, (.27,) * 3)], PLATE)
                 b.put(part, G.claw([wrist - (wrist - elbow) * .1, wrist * .6 + tip * .4 + np.array((s * .16, -.16, .20)), tip], .25, HORN[1:], cuff=G.GOLD), studs=False)
     flesh["Neck"].append(blob((0, .24, 2.0), (1.0, .85, .80)))
-    flesh["Tail"].append(blob(tuple((line[2] + line[3]) / 2), (.86, .7, .78)))
-    for part, n in (("Tail", 170), ("Body", 160), ("Neck", 210)):
+    for i in (0, 1, 2, 5, 6):                               # a ball in every joint
+        flesh[home[i]].append(blob(tuple((line[i] + line[i + 1]) / 2), (min(r[i], r[i + 1]) * .78,) * 3))
+    for part, n in (("Coil", 80), ("Coil2", 80), ("Coil3", 70), ("Body", 160), ("Neck", 100), ("Neck2", 80), ("Neck3", 80)):
         b.put(part, F.skin(flesh[part], n, .06, 1).paint(hide))
     p, t = line[0], (line[0] - line[1]) / np.linalg.norm(line[0] - line[1])                                     # a fork at its end
-    b.put("Tail", *[G.horn([p + t * .15 + (s * .16, 0, .05), p + t * .75 + (s * .38, 0, .28), p + t * 1.15 + (s * .30, 0, .90)], .22, HORN, 3, socket=SHELL) for s in (-1, 1)], studs=False)
+    b.put("Coil3", *[G.horn([p + t * .15 + (s * .16, 0, .05), p + t * .75 + (s * .38, 0, .28), p + t * 1.15 + (s * .30, 0, .90)], .22, HORN, 3, socket=SHELL) for s in (-1, 1)], studs=False)
 
     # ---- head: a horned helmet with four eyes, pincers, a fire behind the teeth
     P, K = np.array((0, -.72, 5.20)), 1.34
@@ -102,7 +105,7 @@ def build():
     def h(*shapes):
         return [(move(s, rot=(9, 0, 0))[0] * K + P, s[1]) for s in shapes]
 
-    b.part("Head", "Neck", "part", "nod", tuple(P + (0, .2, -.15)))
+    b.part("Head", "Neck3", "part", "nod", tuple(P + (0, .2, -.15)))
     skull = hull([(.40, .55, .50), (.66, .30, .10), (.44, .45, -.40), (.44, -.45, .68), (.74, -.30, .20), (.64, -.42, -.24), (.28, -.98, .44), (.46, -.92, .10), (.42, -.90, -.18), (.16, -1.12, .12)], True)
     brow = hull([(.10, -.92, .56), (.16, -1.18, .46), (.66, -.66, .62), (.90, -.14, .74), (.78, -.52, .40), (.18, -1.08, .32), (.40, -.10, .80)])
     cheek = hull([(.56, -.62, .0), (.82, -.22, .12), (.86, .20, -.14), (.66, -.35, -.46), (.46, -.55, -.32)])
@@ -163,6 +166,6 @@ def build():
 
     b.spot("Nova", tuple(sun), "Head")
     b.spot("Mouth", h((np.array([(0, -1.3, -.3)]), []))[0][0][0], "Head")
-    b.spot("Back", (0, .9, 3.6), "Neck")
-    b.spot("TailTip", line[0] + (0, .5, .5), "Tail")
+    b.spot("Back", (0, .9, 3.6), "Neck2")
+    b.spot("TailTip", line[0] + (0, .5, .5), "Coil3")
     return b

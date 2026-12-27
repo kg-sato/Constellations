@@ -4,7 +4,7 @@
  "height": 5.72,
  "length": 8.0,
  "width": 4.138,
- "tris": 13371,
+ "tris": 13379,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -66,20 +66,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.8702,
-    3.001,
+    2.9621,
     -0.708
    ],
    "bbox_center_roblox": [
-    -1.0146,
-    2.7589,
-    -0.9132
+    -0.9512,
+    2.4078,
+    -0.666
    ],
    "bbox_size_roblox": [
-    1.2529,
-    1.2447,
-    1.5248
+    1.1182,
+    1.8668,
+    1.359
    ],
-   "tris": 519,
+   "tris": 533,
    "motion": "leg"
   },
   {
@@ -87,21 +87,21 @@
    "parent": "LegFL",
    "kind": "part",
    "pivot_roblox": [
-    -1.2599,
-    2.4554,
-    -1.4095
+    -1.1352,
+    1.754,
+    -0.5132
    ],
    "bbox_center_roblox": [
-    -1.1976,
-    2.1215,
-    -2.2729
+    -1.1202,
+    1.0696,
+    -1.388
    ],
    "bbox_size_roblox": [
-    1.2675,
-    1.437,
-    2.4957
+    1.2667,
+    2.1384,
+    2.5195
    ],
-   "tris": 535,
+   "tris": 529,
    "motion": "shin"
   },
   {
@@ -518,9 +518,9 @@
    -0.5131
   ],
   "PawL": [
-   -1.1975,
-   1.637,
-   -2.9449
+   -1.1196,
+   0.234,
+   -2.0719
   ],
   "PawR": [
    1.1251,

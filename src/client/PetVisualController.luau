@@ -45,7 +45,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/beasts_install.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number, lag: number } -- q = back from p; lag = seconds behind its parent (the pieces of a neck or a tail sway one after the other)
+type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number, lag: number, flat: boolean? } -- flat = the first piece of a body on the ground; q = back from p; lag = seconds behind its parent (the pieces of a neck or a tail sway one after the other)
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -120,9 +120,7 @@ type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, 
 local M = {}
 
 local WHITE = Color3.new(1, 1, 1)
-local OLD = 2 -- a pet that tools/beasts_install.py has not replaced yet: its model is half its size. Goes with the last of them
-local PET_SIZE = 5 -- expected largest dimension (studs) of a pet mesh at scale 1; guards against unit mistakes
-local WING_SIZE = 7
+local WING_SIZE = 7 -- expected largest dimension (studs) of a pair of wings at scale 1; guards against unit mistakes
 local OTHER_STEP, FAR_STEP, FAR = 1 / 30, 1 / 15, 75 -- FAR_STEP: farther than FAR in Performance Mode
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
@@ -482,6 +480,7 @@ local function makeRig(model: Model): Rig
 		end
 		depth[j] = n
 		j.lag = 0.35 * math.max(0, n - 1)
+		j.flat = j.motion == "slither" and (not j.parent or jointOf[j.parent].motion ~= "slither")
 	end
 	table.sort(joints, function(a, b)
 		return depth[a] < depth[b]
@@ -528,6 +527,8 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 		return CFrame.new(0, h * 0.025 * math.sin(t * 1.8 + k), 0)
 	elseif motion == "swish" or motion == "sway" or motion == "stream" or motion == "swim" or motion == "flop" then
 		return CFrame.Angles(0, math.rad(14) * math.sin(t * 2.2 + k * 0.3), 0)
+	elseif motion == "slither" then -- a body in pieces on the ground: each piece turns a third of a wave after the one before it (j.lag)
+		return CFrame.Angles(0, math.rad(9) * math.sin(t * 2.6), 0)
 	elseif motion == "wag" then
 		return CFrame.Angles(0, math.rad(18) * math.sin(t * 7), 0)
 	elseif motion == "twitch" then
@@ -627,6 +628,9 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 			if sig and sig.turn[j.i] then
 				r *= sig.turn[j.i]
 			end
+			if sig and j.flat then -- the body rears up, what lies on the ground stays level
+				r = sig.body.Rotation:Inverse() * r
+			end
 			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
 		end
 	end
@@ -701,6 +705,9 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 			end
 			if add then
 				r *= add
+			end
+			if sig and j.flat then
+				r = sig.body.Rotation:Inverse() * r
 			end
 			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
 		end
@@ -796,14 +803,12 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 	local def = PetsConfig.Get(speciesId)
 	local model: Model? = nil
 	local isAsset = false
-	local norm = 1
 	local src = asset("Pets", speciesId)
 	if src then
 		local ok, res = pcall(prepAsset, src, true)
 		if ok then
 			model = res
 			isAsset = true
-			norm = if src:GetAttribute("GameHeight") then 1 else OLD * unitFix(res, PET_SIZE)
 		else
 			warn("[PetVisualController] asset " .. speciesId .. " failed: " .. tostring(res))
 		end
@@ -814,7 +819,7 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 	if s <= 0 then
 		s = 1
 	end
-	scaleModel(m, s * norm)
+	scaleModel(m, s)
 	applyMutation(m, if type(mutMod) == "string" then mutMod else "None", isAsset, s, not noAura)
 	m:SetAttribute("SpeciesId", speciesId)
 	m:SetAttribute("Flying", if def then def.Flying else false)

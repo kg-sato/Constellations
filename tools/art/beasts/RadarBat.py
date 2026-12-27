@@ -85,7 +85,7 @@ def build():
         b.solid("Leg" + tag, [M.hoop(c, foot - heel, .30, .075, .17, 8, 22.5), M.bolt(c + (.33 * s, 0, .02), (s, 0, 0), .09), M.bolt(c + (0, -.34, .0), (0, -1, 0), .09)], STEEL)
         b.part("Chain" + tag, "Leg" + tag, "part", "wave", tuple(c + (.36 * s, .10, 0)))
         n = 4 if s > 0 else 3
-        b.solid("Chain" + tag, M.chain([c + (.36 * s, .10, 0), c + (.60 * s, .30, -.16), c + (.70 * s, .62, -.44), c + (.78 * s, 1.0, -.52)][:n], .125, n + 1), STEEL)
+        b.solid("Chain" + tag, M.chain([c + (.36 * s, .10, 0), c + (.60 * s, .32, -.12), c + (.70 * s, .66, -.25), c + (.78 * s, 1.06, -.27)][:n], .125, n + 1), STEEL)
 
     # ---- head: broad, a short snout, a nose like a spear
     f = Face(b, (0, -1.10, 4.92), 1.32, LIGHT, 4, gape=30)

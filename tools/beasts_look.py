@@ -10,6 +10,8 @@ pen      no stage: the creatures stand in the player's own pen and the first one
          and whether it made its move; pen.jpg from the gate, window.jpg = the Pets window
 sections every installed creature of a section in the pen next to his (the server writes his own from the save), its rarest beside him, and that one clicked -> section_<n>_pen.jpg, _beside.jpg, _move.jpg
 reel     every creature of a section: four moments of its signature move and two of it walking past the camera -> section_<n>_reel.jpg, a clip of each: reel_<Id>.mp4
+gate     the same for <Id ...>, not on the stage but on the lawn before the gate of his pen, seen from a player's eyes -> gate_reel.jpg, gate_<Id>.mp4
+bird     the Angel Capybara alone in his pen until its bird comes to visit -> bird.jpg
 signs    far from his pen the Pets window by real clicks: Take Out, Place Best, Merge, Delete; back at the pen every name sign is read letter by letter
          -> signs.jpg
 swap     a section in the pen next to his, half of it in rare colours, while the camera comes from 130 studs to 30: do the far twins (Assets.PetsFar)
@@ -73,14 +75,22 @@ end)
 task.wait(1.2)
 return string.format('TIME %%.2f high %%.1f', mv.move.Time, h)"""
 REEL = STAGE + """
-local id = '%s'
+local id, gate = '%s', %s
+local eye = nil
+if gate then
+	local W = require(game.ReplicatedStorage.Config.WorldConfig) base = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) * CFrame.new(-3, 0, -38)
+	local ray = RaycastParams.new() ray.FilterType = Enum.RaycastFilterType.Exclude ray.FilterDescendantsInstances = { p.Character, f, workspace.PetVisuals }
+	local hit = workspace:Raycast((base * CFrame.new(0, 30, 0)).Position, Vector3.new(0, -60, 0), ray) base += Vector3.new(0, hit.Position.Y - base.Y, 0)
+	eye = function(at) return Vector3.new(at.X, base.Y + 5, at.Z) end
+end
 local m, rig, walk = make(id, base)
 local mv = Moves.New(rig, m, id) rig.move = mv
 if not mv then return 'NO MOVE' end
 local h, _, s = rig.h, m:GetBoundingBox()
 beside(base * CFrame.new(-(0.5 * s.X + 3), 0, 1))
 local far = 0.9 * math.max(h * 1.5, s.X, s.Z) + 4
-look((base * CFrame.new(0.55 * far, 0.55 * h + 1, -1.0 * far)).Position, (base * CFrame.new(-1, 0.5 * h, -0.1 * s.Z)).Position)
+local from = (base * CFrame.new(0.55 * far, 0.55 * h + 1, -1.0 * far)).Position
+look(if eye then eye(from) else from, (base * CFrame.new(-1, 0.5 * h, -0.1 * s.Z)).Position)
 local v = Gait.Speed(rig.gait, false)
 workspace:SetAttribute('QABeast', 0)
 task.spawn(function()
@@ -90,7 +100,8 @@ task.spawn(function()
 		local ask = workspace:GetAttribute('QABeast')
 		if ask == 1 and on == 0 then on = 1 mv:Play(true) end
 		if ask == 2 and on == 1 then on = 2 mv:Stop() m:Destroy() m, rig, walk = make(id, base * CFrame.new(0, 0, v))
-			beside(base * CFrame.new(-60, 0, 0)) look((base * CFrame.new(far, 0.45 * h + 0.5, 0)).Position, (base * CFrame.new(0, 0.45 * h, 0)).Position) end
+			beside(base * CFrame.new(-60, 0, 0)) local side = (base * CFrame.new(far, 0.45 * h + 0.5, 0)).Position
+			look(if eye then eye(side) else side, (base * CFrame.new(0, 0.45 * h, 0)).Position) end
 		walk(if on == 2 then v * dt else 0, dt, false)
 	end
 end)
@@ -359,7 +370,7 @@ def ids(n):
 local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if ({n} == 17 or d.Section == {n}) and m and m:GetAttribute('GameHeight') then table.insert(r, d.Id) end end return table.concat(r, ' ')""", "Server"))[1])
 
 
-def cut(pet, src, back, length):
+def cut(pet, src, back, length, kind):
     """the six pictures of a creature out of its film, whose end is `back` seconds after its move began, and the clip"""
     long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True).stdout or 0)
     start, cells = long - back, []
@@ -369,15 +380,15 @@ def cut(pet, src, back, length):
         if png.exists():
             cells.append(Image.open(png).convert("RGB").copy())
             png.unlink()
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, start - .2):.2f}", "-i", src, "-an", "-vf", "scale=960:-2", "-c:v", "libx264", "-crf", "26", str(OUT / f"reel_{pet}.mp4")])
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, start - .2):.2f}", "-i", src, "-an", "-vf", "scale=960:-2", "-c:v", "libx264", "-crf", "26", str(OUT / f"{kind}_{pet}.mp4")])
     return cells
 
 
-def reel(n, pool):
+def reel(pets, pool, kind="reel"):
     studio.run("local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('EquippedPetSpecies', '') return 1", "Server")      # nobody stands before the camera
     films = {}
-    for pet in ids(n):
-        said = cli(REEL % pet)
+    for pet in pets:
+        said = cli(REEL % (pet, "true" if kind == "gate" else "false"))
         m = re.search(r"TIME ([\d.]+)", said)
         if not m:
             print(pet, "FAILED", said[-300:], flush=True)
@@ -387,13 +398,13 @@ def reel(n, pool):
 workspace:SetAttribute('QABeast', 2) task.wait(2) return 'BACK ' .. os.clock() - t0"""))
         v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
         if v:
-            films[pet] = pool.submit(cut, pet, v[1].replace("\\\\", "\\"), float(back[1]), float(m[1]))
+            films[pet] = pool.submit(cut, pet, v[1].replace("\\\\", "\\"), float(back[1]), float(m[1]), kind)
         else:
             print(pet, "NO VIDEO", flush=True)
     return films
 
 
-def sheet(n, films):
+def sheet(name, films):
     W, H = 330, 254
     out = Image.new("RGB", (W * 9 + 20, (2 * H + 26) * -(-len(films) // 3)), (20, 20, 30))
     for k, (pet, job) in enumerate(films.items()):
@@ -401,15 +412,28 @@ def sheet(n, films):
         ImageDraw.Draw(out).text((x + 6, y + 6), pet + "      1-4 its move, 5-6 walking", fill=(255, 255, 255))
         for i, c in enumerate(job.result()):
             out.paste(c.crop((0, 0, W, H)), (x + (i % 2 if i < 4 else 2) * W, y + 24 + (i // 2 if i < 4 else i - 4) * H))
-    out.save(OUT / f"section_{n}_reel.jpg", quality=88)
-    print("PICTURE", OUT / f"section_{n}_reel.jpg", *films, flush=True)
+    out.save(OUT / f"{name}_reel.jpg", quality=88)
+    print("PICTURE", OUT / f"{name}_reel.jpg", *films, flush=True)
+
+
+def bird():
+    said = cli(LP + """local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) p.Character:PivotTo(f * CFrame.new(6, 5, -12) * CFrame.Angles(0, math.pi, 0))
+for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') then g.Enabled = false end end
+game:GetService('RunService'):BindToRenderStep('QABird', 3000, function() local m = workspace.PetVisuals.Pedestals:FindFirstChild('AngelCapybara') if not m then return end local h = m:GetExtentsSize().Y local c, at = workspace.CurrentCamera, m.PrimaryPart.CFrame
+	c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 40 c.CFrame = CFrame.lookAt((at * CFrame.new(0.7 * h, 0.8 * h, -2.2 * h)).Position, (at * CFrame.new(0, 0.6 * h, 0)).Position) end)
+for i = 1, 160 do task.wait(0.5) local m = workspace.PetVisuals.Pedestals:FindFirstChild('AngelCapybara') local b = m and m:FindFirstChild('Bird', true) if b and b.Transparency < 0.1 then task.wait(0.9) return 'BIRD THERE after ' .. i / 2 end end return 'NO BIRD in 80 s'""")
+    print(said.strip()[-60:], flush=True)
+    shot("bird")
+    cli("game:GetService('RunService'):UnbindFromRenderStep('QABird') return 1")
 
 
 def main():
-    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "swap", "signs")]
-    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "swap", "signs", "clip")]
+    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "bird", "swap", "signs")]
+    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "bird", "swap", "signs", "clip")]
     if "signs" in kinds:
         pets = ["NebulaDragon", "MagmaHound", "MarbleCerberus", "ZenithGiraffe"]
+    if "bird" in kinds:
+        pets = ["AngelCapybara"]
     if not kinds or not pets:
         sys.exit(__doc__)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -419,7 +443,7 @@ def main():
     if "moves" in kinds:
         print(studio.sync(["CreatureMoves", "Pets/Moves/"])[-200:], flush=True)
     save = {"WingPower": 42000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 5, "TotalFlights": 12, "IntroDone": True, "TutorialDone": True, "FtueStep": 6, "BestZone": 6}
-    if "pen" in kinds or "signs" in kinds:
+    if {"pen", "signs", "bird"} & set(kinds):
         rarity = {p: json.loads((ROOT / "assets/models/Beasts" / f"{p}.json").read_text())["rarity"] for p in pets}
         save["OwnedPets"] = {f"u{i}": {"SpeciesId": p, "Rarity": rarity[p], "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False} for i, p in enumerate(pets)}
         if "signs" in kinds:                    # three alike for the merging, and better ones than those in the pen
@@ -445,8 +469,12 @@ def main():
             for n in pets:
                 swap(int(n))
         if "reel" in kinds:
-            done = [(n, reel(int(n), pool)) for n in pets]
-        if {"sections", "reel", "swap"} & set(kinds):
+            done = [(f"section_{n}", reel(ids(int(n)), pool)) for n in pets]
+        if "gate" in kinds:
+            done = [("gate", reel(pets, pool, "gate"))]
+        if "bird" in kinds:
+            bird()
+        if {"sections", "reel", "gate", "bird", "swap"} & set(kinds):
             pets = []
         if "pen" in kinds:
             pen(pets)

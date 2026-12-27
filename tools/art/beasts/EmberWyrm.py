@@ -122,19 +122,21 @@ def build():
     leg(b, "R", (-.72, .55, 2.35), (-1.05, -.15, 1.58), (-1.02, .85, .86), (-1.05, .20))
 
     # ---- neck, an S that carries the head forward over the cloak
-    b.part("Neck", "Body", "part", "nod", (0, -.2, 4.95))
-    b.part("NeckGlow", "Neck", "glow", glow=FIRE)
     n_ = curve([(0, -.10, 4.75), (0, -.40, 5.65), (0, -.15, 6.60), (0, -.30, 7.55), (0, -.95, 8.20)], 8)
     t = np.linspace(.80, .50, 9)
-    neck = F.skin([loft(n_, [(q * .95, q) for q in t], 8, (0, 1, 0))], 230, .05).paint(hide)
-    b.put("Neck", neck)
-    b.solid("Neck", E.scales(neck, [[p + (x, y, 0) for p in n_[:8]] for x, y in ((.35, .55), (.62, .15))], (0, .1, -1), (.46, .34), 8), horny)
-    b.solid("NeckGlow", [loft([p + np.array((0, -.62, -.18 * i / 8)) * t[i] for i, p in enumerate(n_)], [(q * .64, q * .52) for q in t], 8, (0, 1, 0))], FIRE)
-    b.solid("Neck", [q for i in range(8) for q in F.scutes([n_[i] + (n_[i + 1] - n_[i]) * .12, n_[i] + (n_[i + 1] - n_[i]) * .72], [t[i] * .60] * 2, [t[i] * 1.10] * 2, lambda j: (0, -1, -.25), .10)], plate)
-    nape = [n_[i] + (0, t[i], 0) for i in range(7, 0, -1)]
-    b.put("Neck", G.crest(neck, nape, 7, 1.50, TIP, "blade", lean=.40, rise=(.7, .85, 1.0), chevron=.3), studs=False)
+    over = F.Skin([], [])
+    for name, up, i0, i1, rise in (("Neck", "Body", 0, 4, (.88, .94, 1.0)), ("Neck2", "Neck", 4, 8, (.7, .78, .85))):       # two pieces, so that it bends
+        b.part(name, up, "part", "nod", tuple(n_[i0] if i0 else (0, -.2, 4.95)))
+        b.part(name + "Glow", name, "glow", glow=FIRE)
+        neck = F.skin([*([blob(n_[i0], (t[i0] * .93,) * 3)] if i0 else []), loft(n_[i0:i1 + 1], [(q * .95, q) for q in t[i0:i1 + 1]], 8, (0, 1, 0))], 130, .05).paint(hide)
+        b.put(name, neck)
+        b.solid(name, E.scales(neck, [[p + (x, y, 0) for p in n_[i0:i1]] for x, y in ((.35, .55), (.62, .15))], (0, .1, -1), (.46, .34), 4), horny)
+        b.solid(name + "Glow", [loft([n_[i] + np.array((0, -.62, -.18 * i / 8)) * t[i] for i in range(i0, i1 + 1)], [(q * .64, q * .52) for q in t[i0:i1 + 1]], 8, (0, 1, 0))], FIRE)
+        bars = [q for i in range(i0, i1) for q in F.scutes([n_[i] + (n_[i + 1] - n_[i]) * .12, n_[i] + (n_[i + 1] - n_[i]) * .72], [t[i] * .60] * 2, [t[i] * 1.10] * 2, lambda j: (0, -1, -.25), .10)]
+        b.solid(name, bars, plate)
+        b.put(name, G.crest(neck, [n_[i] + (0, t[i], 0) for i in range(min(i1, 7), max(i0, 0), -1)], 4 if i0 else 3, 1.50, TIP, "blade", lean=.40, rise=rise, chevron=.3), studs=False)
+        over = over + neck + F.bare(bars)
     # the hoard it wears: heavy gold rings round the neck, bands on the horns
-    over = neck + F.bare([q for i in range(8) for q in F.scutes([n_[i] + (n_[i + 1] - n_[i]) * .12, n_[i] + (n_[i + 1] - n_[i]) * .72], [t[i] * .60] * 2, [t[i] * 1.10] * 2, lambda j: (0, -1, -.25), .10)])
     rings, gem = G.split(G.neck_rings(over, [n_[1], n_[2] * .5 + n_[1] * .5, n_[2]], 3, .24, thick=.13, light=HOT), HOT)
     b.put("Neck", rings, studs=False)
     b.part("NeckGlow2", "Neck", "glow", glow=HOT)
@@ -142,7 +144,7 @@ def build():
 
     # ---- head, looking down on you
     H = E.Frame((0, -1.10, 8.35), 1.42, (13, 0, 0))
-    b.part("Head", "Neck", "part", "nod", tuple(H.at((0, .2, -.05))))
+    b.part("Head", "Neck2", "part", "nod", tuple(H.at((0, .2, -.05))))
     skull = hull([(.36, .48, .46), (.44, -.36, .56), (.62, .02, .20), (.60, -.46, .04), (.42, .42, -.26), (.42, -.55, -.20)], True)
     muzzle = hull([(.30, -.40, .46), (.20, -1.45, .26), (.27, -1.72, .20), (.31, -1.66, -.02), (.29, -1.62, -.15), (.20, -1.80, -.04), (.43, -.5, -.18)], True)
     ridge = hull([(.14, -.36, .68), (.09, -1.20, .42), (.19, -1.1, .22), (.25, -.36, .42)], True)
@@ -179,23 +181,21 @@ def build():
     b.solid("JawGlow", J(loft([(0, -.26, -.15), (0, -.76, -.13), (0, -1.18, -.18), (0, -1.36, -.22)], [(.22, .07), (.20, .07), (.12, .05), (.04, .02)], 6)), HOT)
 
     # ---- the serpent's tail lies round it in a ring and lifts its burning end in front
-    b.part("Tail", "Body", "part", "swish", (0, 1.0, 1.75))
-    b.part("Tail2", "Tail", "part", "swish", (-3.05, -1.55, .42))
-    b.part("Tail2Face", "Tail2", "face")
-    b.part("Tail2Glow", "Tail2", "glow", glow=HOT)
     path = curve([(0, .85, 1.85), (-.15, 2.15, 1.10), (-1.45, 3.25, .58), (-3.05, 2.55, .50), (-3.95, .75, .46), (-3.45, -1.25, .42), (-1.95, -2.75, .40), (-.15, -3.25, .42), (1.35, -3.00, .72), (1.95, -2.95, 1.60)], 18)
     w = np.interp(np.arange(19), [0, 4, 11, 18], [.78, .56, .42, .17])
-    cut = 11
-    near, far = F.skin([loft(path[:cut + 1], [(q, q * .95) for q in w[:cut + 1]], 8)], 250, .06).paint(hide), F.skin([blob(path[cut], (w[cut] * .97,) * 3), loft(path[cut:], [(q, q * .95) for q in w[cut:]], 8)], 180, .05).paint(hide)
-    b.put("Tail", near)
-    b.put("Tail2", far)
     top = path + np.c_[np.zeros((19, 2)), w]
-    b.put("Tail", G.crest(near, top[2:cut + 1], 9, 1.45, TIP, "blade", lean=.45, rise=(1, .9, .8), chevron=.3), studs=False)
-    b.put("Tail2", G.crest(far, top[cut:18], 7, 1.15, TIP, "blade", lean=.45, rise=(1, .8, .55), chevron=.3), studs=False)
+    for i, (i0, i1, n, high) in enumerate(((0, 4, 2, 1.45), (4, 8, 4, 1.38), (8, 12, 4, 1.25), (12, 15, 3, 1.05), (15, 18, 3, .80))):        # five pieces: it goes in waves over the ground
+        name = "Coil%s" % (i + 1 if i else "")
+        b.part(name, "Coil%s" % (i if i > 1 else "") if i else "Body", "part", "slither", tuple(path[i0]) if i else (0, 1.0, 1.75))
+        s = F.skin([*([blob(path[i0], (w[i0] * .97,) * 3)] if i else []), loft(path[i0:i1 + 1], [(q, q * .95) for q in w[i0:i1 + 1]], 8)], 105, .05).paint(hide)
+        b.put(name, s)
+        b.put(name, G.crest(s, top[max(i0, 2):min(i1, 17) + 1], n, high, TIP, "blade", lean=.45, rise=(1, .96, .92), chevron=.3), studs=False)
+    b.part("Coil5Face", "Coil5", "face")
+    b.part("Coil5Glow", "Coil5", "glow", glow=HOT)
     e, d, side = F.along(path, 18)
     shells, hearts = E.flame(e - d * .25, d, side, 2.3, .50, .20, 2)
-    b.solid("Tail2Face", shells, E.tone(e, 2.2))
-    b.solid("Tail2Glow", hearts, HOT)
+    b.solid("Coil5Face", shells, E.tone(e, 2.2))
+    b.solid("Coil5Glow", hearts, HOT)
 
     stone, glow = G.split(G.runes((0, 0, 5.6), 3.8, 4, .78, [(0, (40, 24, 34)), (1, (120, 78, 88))], HOT, up=.35, seed=3), HOT)
     b.part("Runes", "Body", "part", "orbit", (0, 0, 5.6))      # stones with burning runes go round it
@@ -209,5 +209,5 @@ def build():
     b.spot("Heart", (0, -1.15, 4.0), "Body")
     b.spot("WingL", (2.6, -1.2, 3.0), "WingL")
     b.spot("WingR", (-2.6, -1.2, 3.0), "WingR")
-    b.spot("TailTip", e + d * .9, "Tail2")
+    b.spot("TailTip", e + d * .9, "Coil5")
     return b

@@ -151,7 +151,7 @@ def build():
         path_, w = [H.at(q) for q in path_], w * H.k
         b.put("Head", G.horn(path_, w, BASALT, n, socket=HIDE), Hr.mirror(G.horn(path_, w, BASALT, n, socket=HIDE, broken=IVORY if n == 5 else None)), studs=False)       # its R horn broke off long ago
     b.solid("Head", H(hull([(.16, -.70, .50), (.16, -.30, .56), (.06, -.62, .70), (.05, -.22, .92), (.14, .0, .56)], True)), stone)
-    at_ = H.at((-1.03, -1.50, -.56))                        # a pilgrim's lamp swings from its R tusk
+    at_ = H.at((-1.24, .88, .34))                           # a pilgrim's lamp swings from its small R horn, beside its face
     b.part("Lamp", "Head", "part", "sway", tuple(at_))
     b.part("LampGlow", "Lamp", "glow", glow=HOT)
     lamp, fire = G.split(G.place(G.lantern(.95, light=HOT), at_ - (0, 0, .30), (0, -1, 0)), HOT)

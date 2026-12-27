@@ -79,7 +79,7 @@ def build():
         cuff(b, "Leg" + tag, leg, [((1.04 * s, .42 + dy * .9, .98), (0, .02, -1), .62), ((1.0 * s, .22 + dy * .6, 1.52), (0, .02, -1), .72)], 6, .86, 21)
 
     # ---- arms: the left one carries, the right one reaches for you
-    for s, tag, elbow, wrist, down, palm, curl in ((1, "L", (2.85, .10, 3.45), (2.72, -.85, 1.95), (.05, -.25, -1), (0, 1, -.2), .95), (-1, "R", (-3.05, -.35, 3.75), (-3.10, -2.05, 4.55), (.10, -.80, .62), (.12, -.55, -.80), .45)):
+    for s, tag, elbow, wrist, down, palm, curl in ((1, "L", (2.85, .10, 3.60), (2.72, -.85, 2.22), (.05, -.25, -1), (0, 1, -.2), .95), (-1, "R", (-3.05, -.35, 3.75), (-3.10, -2.05, 4.55), (.10, -.80, .62), (.12, -.55, -.80), .45)):
         shoulder = (1.85 * s, -.40, 4.75)
         flesh, claws = B.hand(wrist, down, palm, s, 1.42, 4, curl, .72 if s > 0 else .95)
         up, low = B.arm(shoulder, elbow, wrist, (.86, .62, .82, .56), flesh, (130, 270))

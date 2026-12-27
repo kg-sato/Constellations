@@ -1,5 +1,5 @@
-"""SapdropGecko (Celestial): the amber drake of the great tree. A blue gecko that rears up on its bent hind legs as if a trunk stood before it, one
-padded hand in the air; a sac of glowing sap swells under its jaw, sap runs from the cracks in its back, and its tail is a toothed leaf with veins of light.
+"""SapdropGecko (Celestial): the amber drake of the great tree. A blue gecko, high in front, on four wide
+padded hands; a sac of glowing sap swells under its jaw, sap runs from the cracks in its back, and its tail is a toothed leaf with veins of light.
 MOVE: 2.2 s. 0 to .5 s it swells: Dewlap grows by a fifth, Head goes back 15 degrees, ArmFR spreads its hand; .5 to .8 s Tail and Leaf snap forward over its
 head like a whip (70 degrees); .8 to 1.3 s it slams both hands on the ground and hisses, Jaw open; 1.3 to 2.2 s it climbs back into its stance.
 EFFECT: amber (255, 206, 84). At the snap seven drops of light fly from TailTip in a fan, land round it and stand there as small glowing amber stones
@@ -109,9 +109,9 @@ def build():
         b.put("Body", pet, studs=False)
         b.put("BodyGlow", hot, studs=False)
 
-    # ---- legs: three hold, the right hand reaches for the bark
+    # ---- legs: all four hold, the right hand is lifted by its move
     leg(b, "FL", (.98, -.95, 3.45), (2.20, -1.05, 2.85), (2.30, -1.75, .85), (2.36, -2.0, .24), (.44, .36, .28), (.18, -1, 0))
-    leg(b, "FR", (-.98, -.95, 3.45), (-2.25, -1.15, 3.35), (-2.62, -2.30, 4.35), (-2.66, -2.50, 4.86), (.44, .36, .27), (-.14, -.30, 1), (0, 1, .3))
+    leg(b, "FR", (-.98, -.95, 3.45), (-2.20, -.80, 2.85), (-2.30, -1.35, .85), (-2.38, -1.55, .24), (.44, .36, .28), (-.22, -1, 0))
     leg(b, "HL", (.78, 1.65, 1.95), (2.05, .75, 2.30), (2.25, 1.60, .78), (2.42, 1.35, .24), (.52, .42, .30), (.30, -1, 0), size=1.0)
     leg(b, "HR", (-.78, 1.65, 1.95), (-2.05, 1.05, 2.25), (-2.30, 2.05, .78), (-2.48, 1.85, .24), (.52, .42, .30), (-.42, -1, 0), size=1.0)
 
@@ -207,6 +207,6 @@ def build():
     b.spot("Mouth", f.at((0, -1.1, -.35)), "Jaw")
     b.spot("Dewlap", mids[4] + (0, -1.0, 0), "Dewlap")
     b.spot("TailTip", tip, "Leaf")
-    b.spot("HandR", (-2.66, -2.9, 5.2), "ShinFR")
+    b.spot("HandR", (-2.45, -2.1, .35), "ShinFR")
     b.spot("Ground", (0, -1.0, .05), "Body")
     return b

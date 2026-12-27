@@ -1,10 +1,10 @@
 {
  "id": "ParadoxPtero",
  "rarity": "Cosmic",
- "height": 6.52,
+ "height": 6.526,
  "length": 8.0,
  "width": 8.621,
- "tris": 11990,
+ "tris": 11998,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -17,12 +17,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    2.2873,
+    2.2936,
     0.577
    ],
    "bbox_center_roblox": [
     -0.0,
-    2.3616,
+    2.3679,
     0.5415
    ],
    "bbox_size_roblox": [
@@ -39,12 +39,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    2.2873,
+    2.2936,
     0.577
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.8999,
+    1.9062,
     -0.5807
    ],
    "bbox_size_roblox": [
@@ -66,12 +66,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.2992,
-    1.9133,
+    1.9196,
     1.2314
    ],
    "bbox_center_roblox": [
     -0.3285,
-    1.8341,
+    1.8404,
     1.0448
    ],
    "bbox_size_roblox": [
@@ -88,20 +88,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.4861,
-    1.6329,
+    1.6392,
     0.6393
    ],
    "bbox_center_roblox": [
     -0.536,
-    1.0399,
-    0.1898
+    0.9166,
+    0.1887
    ],
    "bbox_size_roblox": [
     0.8876,
-    1.5492,
-    1.6563
+    1.8082,
+    1.654
    ],
-   "tris": 398,
+   "tris": 400,
    "motion": "shin"
   },
   {
@@ -110,20 +110,20 @@
    "kind": "part",
    "pivot_roblox": [
     0.2992,
-    1.9133,
+    1.9196,
     1.2314
    ],
    "bbox_center_roblox": [
-    0.3469,
-    1.9096,
-    0.9411
+    0.3209,
+    1.8609,
+    0.937
    ],
    "bbox_size_roblox": [
-    0.7739,
-    0.7225,
-    1.2237
+    0.7191,
+    0.7994,
+    1.2362
    ],
-   "tris": 90,
+   "tris": 94,
    "motion": "leg"
   },
   {
@@ -132,20 +132,20 @@
    "kind": "part",
    "pivot_roblox": [
     0.4861,
-    1.8199,
+    1.6392,
     0.4212
    ],
    "bbox_center_roblox": [
     0.536,
-    1.2229,
-    -0.0287
+    0.9107,
+    -0.0277
    ],
    "bbox_size_roblox": [
     0.8876,
-    1.5458,
-    1.6555
+    1.8213,
+    1.6575
    ],
-   "tris": 398,
+   "tris": 400,
    "motion": "shin"
   },
   {
@@ -154,12 +154,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    2.817,
+    2.8233,
     -0.2021
    ],
    "bbox_center_roblox": [
     -0.0,
-    3.236,
+    3.2423,
     -0.4585
    ],
    "bbox_size_roblox": [
@@ -176,12 +176,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    4.1063,
+    4.1126,
     -1.0144
    ],
    "bbox_center_roblox": [
     -0.0,
-    4.7353,
+    4.7416,
     -1.4641
    ],
    "bbox_size_roblox": [
@@ -198,12 +198,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    4.1063,
+    4.1126,
     -1.0144
    ],
    "bbox_center_roblox": [
     0.0009,
-    4.1908,
+    4.1971,
     -1.762
    ],
    "bbox_size_roblox": [
@@ -225,12 +225,12 @@
    "kind": "lid",
    "pivot_roblox": [
     -0.3282,
-    4.3194,
+    4.3257,
     -1.7939
    ],
    "bbox_center_roblox": [
     -0.3282,
-    4.1912,
+    4.1975,
     -1.7939
    ],
    "bbox_size_roblox": [
@@ -247,12 +247,12 @@
    "kind": "lid",
    "pivot_roblox": [
     0.3377,
-    4.3184,
+    4.3247,
     -1.7939
    ],
    "bbox_center_roblox": [
     0.3377,
-    4.1903,
+    4.1966,
     -1.7939
    ],
    "bbox_size_roblox": [
@@ -269,12 +269,12 @@
    "kind": "face",
    "pivot_roblox": [
     -0.0,
-    4.1063,
+    4.1126,
     -1.0144
    ],
    "bbox_center_roblox": [
     -0.0,
-    3.4089,
+    3.4152,
     -2.7152
    ],
    "bbox_size_roblox": [
@@ -291,12 +291,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    3.8781,
+    3.8844,
     -1.4759
    ],
    "bbox_center_roblox": [
     0.0026,
-    3.2504,
+    3.2567,
     -2.3708
    ],
    "bbox_size_roblox": [
@@ -313,12 +313,12 @@
    "kind": "face",
    "pivot_roblox": [
     -0.0,
-    3.8781,
+    3.8844,
     -1.4759
    ],
    "bbox_center_roblox": [
     -0.0,
-    3.2197,
+    3.226,
     -2.5642
    ],
    "bbox_size_roblox": [
@@ -335,12 +335,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    3.8781,
+    3.8844,
     -1.4759
    ],
    "bbox_center_roblox": [
     -0.0,
-    3.5968,
+    3.6031,
     -1.9412
    ],
    "bbox_size_roblox": [
@@ -362,12 +362,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.9009,
+    1.9072,
     1.543
    ],
    "bbox_center_roblox": [
     -0.2731,
-    2.1638,
+    2.1701,
     2.6869
    ],
    "bbox_size_roblox": [
@@ -384,12 +384,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    0.1371,
+    0.1434,
     0.7951
    ],
    "bbox_center_roblox": [
     0.0107,
-    0.1496,
+    0.1559,
     0.7784
    ],
    "bbox_size_roblox": [
@@ -406,18 +406,18 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    0.1371,
+    0.1434,
     0.7951
    ],
    "bbox_center_roblox": [
-    0.0187,
-    0.1386,
-    0.7489
+    0.0059,
+    0.1449,
+    0.7807
    ],
    "bbox_size_roblox": [
-    2.3895,
+    2.4572,
     0.2446,
-    2.3312
+    2.439
    ],
    "tris": 144,
    "motion": "glow",
@@ -433,12 +433,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -2.2306,
-    3.26,
+    3.2663,
     0.7392
    ],
    "bbox_size_roblox": [
@@ -455,12 +455,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -2.1523,
-    3.3355,
+    3.3418,
     0.8454
    ],
    "bbox_size_roblox": [
@@ -482,12 +482,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -1.609,
-    4.1249,
+    4.1312,
     1.3797
    ],
    "bbox_size_roblox": [
@@ -504,12 +504,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -1.5788,
-    4.3882,
+    4.3945,
     0.833
    ],
    "bbox_size_roblox": [
@@ -531,12 +531,12 @@
    "kind": "part",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -1.1406,
-    4.4012,
+    4.4075,
     1.6452
    ],
    "bbox_size_roblox": [
@@ -553,12 +553,12 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     -0.8118,
-    4.5668,
+    4.5731,
     1.1488
    ],
    "bbox_size_roblox": [
@@ -580,12 +580,12 @@
    "kind": "part",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     2.2306,
-    3.26,
+    3.2663,
     0.7392
    ],
    "bbox_size_roblox": [
@@ -602,12 +602,12 @@
    "kind": "glow",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     2.1523,
-    3.3355,
+    3.3418,
     0.8454
    ],
    "bbox_size_roblox": [
@@ -629,12 +629,12 @@
    "kind": "part",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     1.609,
-    4.1249,
+    4.1312,
     1.3797
    ],
    "bbox_size_roblox": [
@@ -651,12 +651,12 @@
    "kind": "glow",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     1.5788,
-    4.3882,
+    4.3945,
     0.833
    ],
    "bbox_size_roblox": [
@@ -678,12 +678,12 @@
    "kind": "part",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     1.1406,
-    4.4012,
+    4.4075,
     1.6452
    ],
    "bbox_size_roblox": [
@@ -700,12 +700,12 @@
    "kind": "glow",
    "pivot_roblox": [
     0.3739,
-    2.5989,
+    2.6052,
     0.1096
    ],
    "bbox_center_roblox": [
     0.8118,
-    4.5668,
+    4.5731,
     1.1488
    ],
    "bbox_size_roblox": [
@@ -725,32 +725,32 @@
  "emit": {
   "FootL": [
    -0.536,
-   0.2929,
+   0.0312,
    -0.0151
   ],
   "FootR": [
    0.536,
-   0.4799,
+   0.0312,
    -0.2332
   ],
   "Dial": [
    -0.0,
-   0.1371,
+   0.1434,
    0.7951
   ],
   "WingL": [
    -4.1131,
-   4.6553,
+   4.6616,
    1.0755
   ],
   "WingR": [
    4.1131,
-   4.6553,
+   4.6616,
    1.0755
   ],
   "Mouth": [
    -0.0,
-   3.2679,
+   3.2742,
    -3.0892
   ]
  },
@@ -763,5 +763,5 @@
   "Mouth": "Head"
  },
  "game_height": 11.0,
- "seat_y": 3.113
+ "seat_y": 3.144
 }

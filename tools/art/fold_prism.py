@@ -156,17 +156,17 @@ PINK, ORANGE, YELLOW, GREEN, CYAN, BLUE, VIOLET = (246, 34, 128), (255, 124, 40)
 PEARL, PEARL2, DEEP = (238, 222, 250), (178, 142, 236), (52, 12, 124)
 
 
-@pair("PrismFeathers", tier=2, style="moth", tune=dict(Hz=2.0, Amp=0.9, Step=3), tint=(90, 30, 170), glow=(255, 236, 252))
+@pair("PrismFeathers", tier=2, style="moth", tune=dict(Hz=2.0, Amp=0.9, Step=2, Act=0.6), tint=(90, 30, 170), glow=(255, 236, 252))
 def prism(K, W):
     """few, large and strong (the owner, on the old pair: "The feathers look to weak ... go for something more abstract"): each lobe is a rainbow, three thick
     shells one on the other, pink outside and violet at the heart, on one strong arm"""
-    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-18, 3, 0), tuck=(6, 72, 0), gain=0.8)
-    B = K.wing("B", (0.42, -0.5, 0.0), spread=(6, 16, -18), tuck=(6, 70, 0), lag=0.08, gain=0.5)
-    K.finger("F1", A, [(68, 27, -14), (48, 13, -22)], (2.5, 2.1), 0.0, d=0.2)
-    K.finger("F2", A, [(29, 1, -27), (22, -5, -31)], (2.7, 2.5), 0.5, d=0.16)
-    K.finger("F3", A, [(-8, -23, -38), (-13, -27, -41)], (1.95, 1.75), 1.0, d=0.12)
-    K.finger("G1", B, [(-22, -27, -31), (-28, -31, -34)], (1.7, 1.5), 0.0, d=-0.02)
-    K.finger("G2", B, [(-68, -54, -40), (-70, -56, -42)], (1.7, 1.5), 1.0, d=-0.04)
+    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-18, 3, 0), tuck=(42, 48, -20), gain=0.8)       # it rests like a butterfly: held up and half open behind his back, so that its colours show in the hub
+    B = K.wing("B", (0.42, -0.5, 0.0), spread=(6, 16, -18), tuck=(16, 44, -20), lag=0.08, gain=0.5)
+    K.finger("F1", A, [(68, 27, 27), (48, 13, 13)], (2.5, 2.1), 0.0, d=0.2)
+    K.finger("F2", A, [(29, 1, 1), (22, -5, -5)], (2.7, 2.5), 0.5, d=0.16)
+    K.finger("F3", A, [(-8, -23, -23), (-13, -27, -27)], (1.95, 1.75), 1.0, d=0.12)
+    K.finger("G1", B, [(-22, -27, -27), (-28, -31, -31)], (1.7, 1.5), 0.0, d=-0.02)
+    K.finger("G2", B, [(-68, -54, -54), (-70, -56, -56)], (1.7, 1.5), 1.0, d=-0.04)
     K.web("WebA1", "F2_1", "F1_1", "F2_1")
     K.web("WebA2", "F2_1", "F2_1", "F3_1")
     K.web("WebB1", "G1_1", "G1_1", "G2_1")

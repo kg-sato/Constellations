@@ -164,7 +164,8 @@ def build():
         u = x * math.sin(a) + y * math.cos(a)
         if k == 5:
             continue
-        b.solid("Helm", [loft([c + u * f for f in (1.06, 1.20, 1.40, 1.62)], [.06, .045, .09, .05], 5, d)], WOODY)
+        if c[2] + u[2] * 1.62 > .35:                        # no handle below its paws: it walks on them and not on the wheel
+            b.solid("Helm", [loft([c + u * f for f in (1.06, 1.20, 1.40, 1.62)], [.06, .045, .09, .05], 5, d)], WOODY)
         b.put("Helm", G.place(G.rivet(.08), c + u * .98 + d * .11, d), G.place(G.rivet(.08), c + u * .98 - d * .11, -d), studs=False)
     b.solid("Helm", [M.hoop(c, d, .84, .035, .125, 14, 30, 330, 1)], (255, 200, 70))
     b.put("Body", G.moss(body, [(.95, -1.35, 2.7), (-.9, .9, 2.5)], .40, KELP), studs=False)

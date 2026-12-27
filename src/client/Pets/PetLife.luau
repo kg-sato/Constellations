@@ -100,7 +100,7 @@ function PetLife.Family(species: string, names: { [string]: boolean }): string
 		return if names.WingL then "flyer" else "four"
 	elseif names.LegL then
 		return if names.WingL then "bird" elseif names.ArmL then "biped" else "bird"
-	elseif names.FinL or names.Tail2 then
+	elseif names.FinL or names.Tail2 and not names.Coil then
 		return "swim"
 	elseif names.ArmL then
 		return "biped"

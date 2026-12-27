@@ -16285,7 +16285,8 @@
   "type": "Model",
   "assetId": "131926792840541",
   "name": "Constellation_Beast_CapricornSeagoat",
-  "time": "2026-12-27 10:10"
+  "time": "2026-12-27 10:10",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\CinderSalamander.glb",
@@ -16367,7 +16368,8 @@
   "type": "Model",
   "assetId": "123443868122845",
   "name": "Constellation_Beast_CrystalWhale",
-  "time": "2026-12-27 10:10"
+  "time": "2026-12-27 10:10",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\CyberAlien.glb",
@@ -16592,7 +16594,8 @@
   "type": "Model",
   "assetId": "108822944799067",
   "name": "Constellation_Beast_RadarBat",
-  "time": "2026-12-27 10:12"
+  "time": "2026-12-27 10:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\OrbitDrone.glb",
@@ -16613,7 +16616,8 @@
   "type": "Model",
   "assetId": "94318126558105",
   "name": "Constellation_Beast_PlanetOtter",
-  "time": "2026-12-27 10:12"
+  "time": "2026-12-27 10:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\MechaDog.glb",
@@ -16683,14 +16687,16 @@
   "type": "Model",
   "assetId": "137649601668568",
   "name": "Constellation_Beast_NovaCaterpillar",
-  "time": "2026-12-27 10:12"
+  "time": "2026-12-27 10:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\LavaTortoise.glb",
   "type": "Model",
   "assetId": "118191789137558",
   "name": "Constellation_Beast_LavaTortoise",
-  "time": "2026-12-27 10:12"
+  "time": "2026-12-27 10:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\StarlightPhoenix.glb",
@@ -16739,7 +16745,8 @@
   "type": "Model",
   "assetId": "91716471159289",
   "name": "Constellation_Beast_FrostYeti",
-  "time": "2026-12-27 10:12"
+  "time": "2026-12-27 10:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\SnowPenguin.glb",
@@ -16854,7 +16861,8 @@
   "type": "Model",
   "assetId": "76033350358940",
   "name": "Constellation_Beast_LightningGriffin",
-  "time": "2026-12-27 10:36"
+  "time": "2026-12-27 10:36",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\StaticHedgehog.glb",
@@ -16891,7 +16899,8 @@
   "type": "Model",
   "assetId": "122160619243748",
   "name": "Constellation_Beast_EmberWyrm",
-  "time": "2026-12-27 10:36"
+  "time": "2026-12-27 10:36",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\AuroraStag.glb",
@@ -16927,7 +16936,8 @@
   "type": "Model",
   "assetId": "115447451456548",
   "name": "Constellation_Beast_CircuitCobra",
-  "time": "2026-12-27 10:36"
+  "time": "2026-12-27 10:36",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\LaserPanther.glb",
@@ -16941,7 +16951,8 @@
   "type": "Model",
   "assetId": "131161504796173",
   "name": "Constellation_Beast_BeamCow",
-  "time": "2026-12-27 10:36"
+  "time": "2026-12-27 10:36",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\PhotonMantis.glb",
@@ -17063,7 +17074,8 @@
   "type": "Model",
   "assetId": "140380595282679",
   "name": "Constellation_Beast_SapdropGecko",
-  "time": "2026-12-27 10:39"
+  "time": "2026-12-27 10:39",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\DewdropCapybara.glb",
@@ -17215,7 +17227,8 @@
   "type": "Model",
   "assetId": "110395317762614",
   "name": "Constellation_Beast_RadiantLlama",
-  "time": "2026-12-27 10:44"
+  "time": "2026-12-27 10:44",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\SunScarab.glb",
@@ -17264,14 +17277,16 @@
   "type": "Model",
   "assetId": "98523785092975",
   "name": "Constellation_Beast_SabreCub",
-  "time": "2026-12-27 10:54"
+  "time": "2026-12-27 10:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\ParadoxPtero.glb",
   "type": "Model",
   "assetId": "139656216307731",
   "name": "Constellation_Beast_ParadoxPtero",
-  "time": "2026-12-27 10:54"
+  "time": "2026-12-27 10:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\HubSoft\\Workshop.glb",
@@ -17313,7 +17328,8 @@
   "type": "Model",
   "assetId": "105525081707036",
   "name": "Constellation_Beast_EpochMammoth",
-  "time": "2026-12-27 10:54"
+  "time": "2026-12-27 10:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\RelicPlesio.glb",
@@ -17327,7 +17343,8 @@
   "type": "Model",
   "assetId": "130320583850893",
   "name": "Constellation_Beast_DeepjawCroc",
-  "time": "2026-12-27 10:54"
+  "time": "2026-12-27 10:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\HubSoft\\WorkshopHalfwayFilm.glb",
@@ -17623,7 +17640,8 @@
   "type": "Model",
   "assetId": "131433108132233",
   "name": "Constellation_BeastFar_LightningGriffin",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\TempestRhino.glb",
@@ -17651,7 +17669,8 @@
   "type": "Model",
   "assetId": "126925573148460",
   "name": "Constellation_BeastFar_RadarBat",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\CometTadpole.glb",
@@ -17687,7 +17706,8 @@
   "type": "Model",
   "assetId": "103989878849001",
   "name": "Constellation_BeastFar_PlanetOtter",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\AstroCat.glb",
@@ -17780,7 +17800,8 @@
   "type": "Model",
   "assetId": "110033049060410",
   "name": "Constellation_BeastFar_NovaCaterpillar",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\MeteorManta.glb",
@@ -17866,7 +17887,8 @@
   "type": "Model",
   "assetId": "77012146366477",
   "name": "Constellation_BeastFar_LavaTortoise",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\RingletSeal.glb",
@@ -17880,7 +17902,8 @@
   "type": "Model",
   "assetId": "86921778498366",
   "name": "Constellation_BeastFar_EmberWyrm",
-  "time": "2026-12-27 11:11"
+  "time": "2026-12-27 11:11",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\HollyCardinal.glb",
@@ -17923,14 +17946,16 @@
   "type": "Model",
   "assetId": "111119489810928",
   "name": "Constellation_BeastFar_FrostYeti",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\CrystalWhale.glb",
   "type": "Model",
   "assetId": "94140995811499",
   "name": "Constellation_BeastFar_CrystalWhale",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\HoverBot.glb",
@@ -17965,14 +17990,16 @@
   "type": "Model",
   "assetId": "116641287254124",
   "name": "Constellation_BeastFar_CircuitCobra",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\BeamCow.glb",
   "type": "Model",
   "assetId": "95196512166091",
   "name": "Constellation_BeastFar_BeamCow",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\SaucerSquid.glb",
@@ -18144,7 +18171,8 @@
   "type": "Model",
   "assetId": "99098517987518",
   "name": "Constellation_BeastFar_CapricornSeagoat",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\AriesRam.glb",
@@ -18200,14 +18228,16 @@
   "type": "Model",
   "assetId": "122196634561687",
   "name": "Constellation_BeastFar_SabreCub",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\ParadoxPtero.glb",
   "type": "Model",
   "assetId": "92508212943251",
   "name": "Constellation_BeastFar_ParadoxPtero",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\RelicPlesio.glb",
@@ -18221,14 +18251,16 @@
   "type": "Model",
   "assetId": "72701703029589",
   "name": "Constellation_BeastFar_SapdropGecko",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\EpochMammoth.glb",
   "type": "Model",
   "assetId": "125631818867805",
   "name": "Constellation_BeastFar_EpochMammoth",
-  "time": "2026-12-27 11:12"
+  "time": "2026-12-27 11:12",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\DewdropCapybara.glb",
@@ -18305,7 +18337,8 @@
   "type": "Model",
   "assetId": "117486904568031",
   "name": "Constellation_BeastFar_DeepjawCroc",
-  "time": "2026-12-27 11:13"
+  "time": "2026-12-27 11:13",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\CoralFlamingo.glb",
@@ -18412,7 +18445,8 @@
   "type": "Model",
   "assetId": "115706709827361",
   "name": "Constellation_BeastFar_RadiantLlama",
-  "time": "2026-12-27 11:13"
+  "time": "2026-12-27 11:13",
+  "superseded": true
  },
  {
   "file": "assets\\models\\Beasts\\far\\AngelCapybara.glb",
@@ -18814,5 +18848,259 @@
   "assetId": "80570328873856",
   "name": "Constellation_BeastFar_ZeusEagle",
   "time": "2026-12-27 13:20"
+ },
+ {
+  "file": "assets\\models\\Beasts\\NovaCaterpillar.glb",
+  "type": "Model",
+  "assetId": "100433735492157",
+  "name": "Constellation_Beast_NovaCaterpillar",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\CircuitCobra.glb",
+  "type": "Model",
+  "assetId": "128372063332560",
+  "name": "Constellation_Beast_CircuitCobra",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\CapricornSeagoat.glb",
+  "type": "Model",
+  "assetId": "113066070323369",
+  "name": "Constellation_Beast_CapricornSeagoat",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\EmberWyrm.glb",
+  "type": "Model",
+  "assetId": "75323144169461",
+  "name": "Constellation_Beast_EmberWyrm",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\CircuitCobra.glb",
+  "type": "Model",
+  "assetId": "137988665802920",
+  "name": "Constellation_BeastFar_CircuitCobra",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\CapricornSeagoat.glb",
+  "type": "Model",
+  "assetId": "109534195170711",
+  "name": "Constellation_BeastFar_CapricornSeagoat",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\NovaCaterpillar.glb",
+  "type": "Model",
+  "assetId": "104399607813772",
+  "name": "Constellation_BeastFar_NovaCaterpillar",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\EmberWyrm.glb",
+  "type": "Model",
+  "assetId": "138655277603565",
+  "name": "Constellation_BeastFar_EmberWyrm",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\DeepjawCroc.glb",
+  "type": "Model",
+  "assetId": "134569056010863",
+  "name": "Constellation_Beast_DeepjawCroc",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\ParadoxPtero.glb",
+  "type": "Model",
+  "assetId": "127826879016096",
+  "name": "Constellation_Beast_ParadoxPtero",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "102517751709761",
+  "name": "Constellation_Beast_EpochMammoth",
+  "time": "2026-12-27 14:10",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\ParadoxPtero.glb",
+  "type": "Model",
+  "assetId": "113161023997177",
+  "name": "Constellation_BeastFar_ParadoxPtero",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "129690033541809",
+  "name": "Constellation_BeastFar_EpochMammoth",
+  "time": "2026-12-27 14:10",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\DeepjawCroc.glb",
+  "type": "Model",
+  "assetId": "121786565550400",
+  "name": "Constellation_BeastFar_DeepjawCroc",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\FrostYeti.glb",
+  "type": "Model",
+  "assetId": "128518190862574",
+  "name": "Constellation_Beast_FrostYeti",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\RadarBat.glb",
+  "type": "Model",
+  "assetId": "70505270467398",
+  "name": "Constellation_Beast_RadarBat",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\PlanetOtter.glb",
+  "type": "Model",
+  "assetId": "127213993067478",
+  "name": "Constellation_Beast_PlanetOtter",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\LavaTortoise.glb",
+  "type": "Model",
+  "assetId": "101480077531537",
+  "name": "Constellation_Beast_LavaTortoise",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\FrostYeti.glb",
+  "type": "Model",
+  "assetId": "132038773485244",
+  "name": "Constellation_BeastFar_FrostYeti",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\RadarBat.glb",
+  "type": "Model",
+  "assetId": "134633155795647",
+  "name": "Constellation_BeastFar_RadarBat",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\LavaTortoise.glb",
+  "type": "Model",
+  "assetId": "76668661534843",
+  "name": "Constellation_BeastFar_LavaTortoise",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\PlanetOtter.glb",
+  "type": "Model",
+  "assetId": "109815023874700",
+  "name": "Constellation_BeastFar_PlanetOtter",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\CrystalWhale.glb",
+  "type": "Model",
+  "assetId": "86438005606665",
+  "name": "Constellation_Beast_CrystalWhale",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\BeamCow.glb",
+  "type": "Model",
+  "assetId": "130724943169217",
+  "name": "Constellation_Beast_BeamCow",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\SapdropGecko.glb",
+  "type": "Model",
+  "assetId": "111521969929393",
+  "name": "Constellation_Beast_SapdropGecko",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "118012952233659",
+  "name": "Constellation_Beast_SabreCub",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\CrystalWhale.glb",
+  "type": "Model",
+  "assetId": "82141199070744",
+  "name": "Constellation_BeastFar_CrystalWhale",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\BeamCow.glb",
+  "type": "Model",
+  "assetId": "124545566533911",
+  "name": "Constellation_BeastFar_BeamCow",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "87680861300531",
+  "name": "Constellation_BeastFar_SabreCub",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\SapdropGecko.glb",
+  "type": "Model",
+  "assetId": "95788282228868",
+  "name": "Constellation_BeastFar_SapdropGecko",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\RadiantLlama.glb",
+  "type": "Model",
+  "assetId": "122357888214513",
+  "name": "Constellation_Beast_RadiantLlama",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\RadiantLlama.glb",
+  "type": "Model",
+  "assetId": "108358565207908",
+  "name": "Constellation_BeastFar_RadiantLlama",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\LightningGriffin.glb",
+  "type": "Model",
+  "assetId": "71038886025510",
+  "name": "Constellation_Beast_LightningGriffin",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\LightningGriffin.glb",
+  "type": "Model",
+  "assetId": "107396709477018",
+  "name": "Constellation_BeastFar_LightningGriffin",
+  "time": "2026-12-27 14:10"
+ },
+ {
+  "file": "assets\\models\\Beasts\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "113248105988035",
+  "name": "Constellation_Beast_EpochMammoth",
+  "time": "2026-12-27 15:47"
+ },
+ {
+  "file": "assets\\models\\Beasts\\far\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "93351238549336",
+  "name": "Constellation_BeastFar_EpochMammoth",
+  "time": "2026-12-27 15:47"
  }
 ]

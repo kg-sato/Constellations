@@ -112,6 +112,12 @@ if __name__ == "__main__":
                 ob.hide_render = True
         st.put(fc.skin(P, fc.still(P, 0)))
         rows = [[st.shot(((0.34, -0.1, 0.94), (0, 1, 0)), 1.2 * max(k["Wide"], k["High"] - k["Low"]), (0, (k["Low"] + k["High"]) / 2, 0.4))]]
+    if a[2] == "tucked":                            # standing and half way through a step, as the game's camera sees him
+        got = fc.play(P, 'play(nil, 60, 3, some("stand", "walk"))')
+        rows = [[]]
+        for name, i in (("stand", 20), ("walk", 30)):
+            st.put(fc.skin(P, got[name][1]), i)
+            rows[0].append(st.shot(((0, 0.27, 1), (0, 1, 0)), 11, (0, 0, 0.4)))
     if a[2] == "whole":
         rows = [[], [], []]
         for p in np.linspace(0, 1, 8):

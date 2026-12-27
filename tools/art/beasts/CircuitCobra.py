@@ -70,7 +70,6 @@ def hood(b, s, tag, neck):
 def build():
     b = F.Beast("CircuitCobra", "Divine", 7.8, 8.5)
     b.part("Body", None, "part", "breathe", (0, .8, 1.0))
-    b.part("BodyGlow", "Body", "glow", glow=LIGHT)
     # ---- the coils: three rounds, each on the one below; the neck is a column that rises out of their middle
     turns = np.radians(np.linspace(-60, 960, 42))
     t = np.linspace(0, 1020 / 360, 42)
@@ -78,7 +77,15 @@ def build():
     coil = np.c_[mid[0] + np.cos(turns) * rad, mid[1] + np.sin(turns) * rad, up]
     thick = np.interp(t, [0, .3, 1, 2.9], [.62, .74, .78, .70])
     column = np.array([(0, 1.34, 1.50), (0, 1.42, 2.40), (0, 1.40, 2.95), (0, 1.30, 3.40)])
-    b.put("Body", F.skin([loft(coil, [(q, q * .92) for q in thick], 8), loft(column, [1.16, 1.02, .92, .86], 8, (0, 1, 0)), blob(column[-1], (.86,) * 3)], 1150, .06, 1).paint(hide))
+    b.put("Body", F.skin([loft(column, [1.16, 1.02, .92, .86], 8, (0, 1, 0)), blob(column[-1], (.86,) * 3)], 170, .06, 1).paint(hide))
+    pieces = ((28, 41, "Coil", "Body"), (14, 28, "Coil2", "Coil"), (0, 14, "Coil3", "Coil2"))      # each round glides along itself, the wave runs from the neck down to the plug
+    of = lambda i: next(n for z, _, n, _ in pieces if i >= z)                                                     # noqa: E731
+    for i0, i1, name, up in pieces:
+        b.part(name, up, "part", "slither", (0, 1.30, coil[(i0 + i1) // 2][2]))
+        b.part(name + "Glow", name, "glow", glow=LIGHT)
+        j0, j1 = max(i0 - 1, 0), min(i1 + 1, 41)              # its ends reach one step into the next round, a little thinner there
+        k = [.86 if i < i0 or i > i1 else 1 for i in range(j0, j1 + 1)]
+        b.put(name, F.skin([loft(coil[j0:j1 + 1], [(q * a, q * .92 * a) for q, a in zip(thick[j0:j1 + 1], k)], 8)], 28 * (i1 - i0), .06, 1).paint(hide))
 
     # conductor paths that run round the coils with right-angled steps, chips between them
     def lane(i0, i1, high, step, r=.06):
@@ -90,17 +97,19 @@ def build():
         p = np.array(p)
         fine = np.vstack([a * (1 - k) + c * k for a, c in zip(p, p[1:]) for k in (.12, .88)])
         return loft(fine, [r] * len(fine), 4)
-    b.solid("BodyGlow", [lane(2, 15, .06, .17), lane(3, 13, -.24, -.13, .045), lane(16, 29, .20, .15), lane(30, 40, .24, .13)], LIGHT)
+    b.solid("Coil3Glow", [lane(2, 14, .06, .17), lane(3, 13, -.24, -.13, .045)], LIGHT)
+    b.solid("Coil2Glow", [lane(16, 28, .20, .15)], LIGHT)
+    b.solid("CoilGlow", [lane(30, 40, .24, .13)], LIGHT)
     for i in range(3, 38, 4):
         o = np.array((np.cos(turns[i]), np.sin(turns[i]), .55))
         o /= np.linalg.norm(o)
         d = coil[i + 1] - coil[i - 1]
         p = coil[i] + o * thick[i] * .92
         k = 1.25 if i % 8 == 3 else .92
-        b.solid("Body", [M.plate(p, o, np.cross(o, d), [(-.34 * k, .22 * k), (.34 * k, .22 * k), (.34 * k, -.22 * k), (-.34 * k, -.22 * k)], .13, .82, .14)], DARK)
-        b.solid("Body", [M.plate(p + o * .12, o, np.cross(o, d), [(-.16 * k, .12 * k), (.16 * k, .12 * k), (.16 * k, -.12 * k), (-.16 * k, -.12 * k)], .06, .8, .02)], VIOLET)
+        b.solid(of(i), [M.plate(p, o, np.cross(o, d), [(-.34 * k, .22 * k), (.34 * k, .22 * k), (.34 * k, -.22 * k), (-.34 * k, -.22 * k)], .13, .82, .14)], DARK)
+        b.solid(of(i), [M.plate(p + o * .12, o, np.cross(o, d), [(-.16 * k, .12 * k), (.16 * k, .12 * k), (.16 * k, -.12 * k), (-.16 * k, -.12 * k)], .06, .8, .02)], VIOLET)
     # ---- the tail ends in a plug
-    b.part("Tail", "Body", "part", "wag", tuple(coil[0]))
+    b.part("Tail", "Coil3", "part", "slither", tuple(coil[0]))
     b.part("TailGlow", "Tail", "glow", glow=LIGHT)
     tail = curve([coil[1], coil[0], (.45, -2.26, .60), (-1.10, -2.62, .54), (-2.55, -2.36, .62), (-3.30, -2.00, 1.24), (-3.52, -1.84, 2.02)], 9)
     r = np.linspace(.64, .27, 10)

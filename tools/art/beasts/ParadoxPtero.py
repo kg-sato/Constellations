@@ -102,12 +102,12 @@ def build():
     T.wear(b, "Body", G.place(G.chest(.86, BRASS, PLUM, light=LIGHT), at + out * .10 + (0, -.05, .35), out + A((0, -.25, .10))), LIGHT)
 
     # ---- legs stretched forward, talons open
-    for tag, s, dy, dz in (("L", 1, 0, 0), ("R", -1, -.35, .30)):
+    for tag, s, dy, dz in (("L", 1, 0, 0), ("R", -1, -.35, 0)):
         hip = A((.48 * s, 1.25, 4.00))
-        knee, heel, foot = hip + (.30 * s, -.95 + dy, -.45 + dz), hip + (.34 * s, -.55 + dy, -1.50 + dz), (.86 * s, -.25 + dy)
-        up, low = T.birdleg(b, tag, hip, knee, heel, foot, ((.54, .74), .32, .22, .19), hide, T.coat(SUN, (196, 88, 44), RUST), BONE, 2.0, .20, tris=(90, 230), lift=1.35 + dz)
+        knee, heel, foot = hip + (.30 * s, -.95 + dy, -.45 + dz), hip + (.34 * s, -.55 + dy, -1.50 + dz), (.86 * s, -.25 + dy)      # the talons touch the ground
+        up, low = T.birdleg(b, tag, hip, knee, heel, foot, ((.54, .74), .32, .22, .19), hide, T.coat(SUN, (196, 88, 44), RUST), BONE, 2.0, .20, tris=(90, 230), lift=.92 + dz)
         T.wear(b, "Shin" + tag, G.strap(low, knee * .35 + heel * .65, heel - knee, .22, BRASS, None, .08, 10, round_=True))
-        b.spot("Foot" + tag, (foot[0], foot[1] - .5, 1.4 + dz), "Shin" + tag)
+        b.spot("Foot" + tag, (foot[0], foot[1] - .5, .97 + dz), "Shin" + tag)
 
     # ---- neck
     b.part("Neck", "Body", "part", "nod", (0, -1.05, 5.45))
@@ -180,10 +180,10 @@ def build():
     for i in range(12):
         a = math.radians(30 * i + 11)
         d = A((math.sin(a), math.cos(a), 0))
-        q = c + d * (1.62 + .16 * math.sin(i * 2.3)) + (0, 0, .16 * math.sin(i * 1.7))
+        q = c + d * (1.76 + .05 * math.sin(i * 2.3)) + (0, 0, .16 * math.sin(i * 1.7))
         b.solid("PlanetGlow", [hull([q + d * x + np.cross(d, (0, 0, 1)) * y + (0, 0, z) for x in (-.20 - .08 * (i % 3 == 0), .20) for y in (-.05, .05) for z in (-.04, .04)])], LIGHT)
     d = A((math.sin(math.radians(40)), math.cos(math.radians(40)), .10))
-    T.wear(b, "Planet", T.hand(c - d * .4, d, np.cross(d, (0, 0, 1)), 1.85, .24, BRASS, "spade", .4))
+    T.wear(b, "Planet", T.hand(c - d * .4, d, np.cross(d, (0, 0, 1)), 1.35, .24, BRASS, "spade", .4))
     b.spot("Dial", c, "Planet")
 
     wing(b, "L", 1)
