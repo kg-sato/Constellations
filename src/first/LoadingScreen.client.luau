@@ -755,7 +755,7 @@ local function fly(now: number, H: number, F: number, dt: number)
 	local see = rot:VectorToObjectSpace(-pos.Unit)
 	local look = if F > 0 then 1 else io(cl(0.5 + 1.6 * math.sin(turn)))
 	HEAD = Vector3.new(cl(math.deg(math.asin(see.Y)), -20, 25), cl(math.deg(math.atan2(-see.X, -see.Z)), -62, 62), 0) * look
-		+ Vector3.new(4 * math.sin(t * 1.7), 0, 5 * math.sin(t * 1.1))
+		+ Vector3.new(4 * math.sin(t * 1.7), if F > 0 then 30 * io(cl((F - 0.1) / 0.5)) else 0, 5 * math.sin(t * 1.1)) -- its eyes sit at the sides: turned a little, one looks at him in the leap
 	local rootCF = CFrame.new(pos * STUDS) * rot
 	rootCF += rootCF:VectorToWorldSpace(-centre - faceAt * aim) - Vector3.new(0, BOB * f, 0) -- each downstroke lifts it a little
 	-- the dark edge: 0.09 studs wide, but never over EDGE_MAX pixels: the ink copies are shifted, not grown, so close up a
