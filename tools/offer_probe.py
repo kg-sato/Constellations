@@ -84,7 +84,7 @@ return 'TILE ' .. table.concat(all, ' ')
 def tile_is(look):
     """the TRAIN tile draws this look and nothing else, and so does the copy behind it that inks its outline
     (Kit.popOut); the wing offer's viewport is off"""
-    parts = ",".join(sorted([look, look + "Glow", look + "Swirl", look + "Head", look + "WingL", look + "WingR"]))
+    parts = ",".join(sorted([look, look + "Glow", look + "Swirl", look + "SpinA", look + "SpinB", look + "WingL", look + "WingR"]))
     got = out(TILE)
     return got.endswith(f"TILE Station={parts} StationInk={parts}"), got[-160:]
 
@@ -181,7 +181,7 @@ def look_of(info):
 def grow(info, look):
     lk = look_of(info)
     check(f"the own Workshop shows {look} only, the pen's sign and its prompt in their place ({lk.get('ws')}, tier {lk.get('tier')})",
-          lk.get("shown") in ([f"{look}:6"], [f"{look}:5"]) and flat(lk.get("sign", [1e9, 1e9]), info["sign"]) < 0.05 and flat(lk.get("prompt", [1e9, 1e9]), info["prompt"]) < 0.05,
+          lk.get("shown") == [f"{look}:7"] and flat(lk.get("sign", [1e9, 1e9]), info["sign"]) < 0.05 and flat(lk.get("prompt", [1e9, 1e9]), info["prompt"]) < 0.05,
           json.dumps(lk))
 
 

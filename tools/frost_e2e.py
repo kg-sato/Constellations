@@ -211,6 +211,7 @@ def play():
     W.idle()
     screen("Frost")
     n = attr("QAFrostN")
+    scroll("Olympus")
     at = press(".olympus.")
     wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
     a = attr("QAFrost")

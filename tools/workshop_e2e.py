@@ -521,7 +521,7 @@ def solo():
         c = grab("CARDS", run(CARDS))
         s2 = grab("SNAP", run(SNAP))
         rep["cards"] = {"run": c, "snap": s2}
-        st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash", "GlideShimmer")
+        st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash")  # the glide's shimmer gives way to them since the quiet mix (docs/SOUND_MIX.md)
         spent = round((s2.get("WingPowerLifetime") or 0) - (s1.get("WingPowerLifetime") or 0) - (s2.get("WingPower") or 0) + (s1.get("WingPower") or 0))
         check("the training's cards sell the first level of each stat: Cost(1) = 130 paid for each, neither the lifetime nor luck ever lower (the training itself raises both)",
               s2.get("Workshop") == [1, 1, 1] and spent == 3 * COSTS[0] and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
@@ -576,7 +576,7 @@ def solo():
         rep["fly_t4"] = f
         print("home", home(), flush=True)
         fly_checks("flight tier 4, Glide 3", f, 3)
-        check("take-off sounds: Flap Burst puff and Feather Trail swish (2D)", has(f, "FxFlapBurst") and has(f, "FxFeatherTrail"),
+        check("take-off sounds: Flap Burst puff (2D; the swish may give way to the whoosh)", has(f, "FxFlapBurst"),
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on

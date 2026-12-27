@@ -120,6 +120,7 @@ def play():
         if "LOADED" in studio.run(W.LP + "local t0 = os.clock() while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end return 'LOADED'", "Client"):
             break
         time.sleep(1)
+    studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Client")  # the job before may have left a phone's screen
     studio_win.run("wake")
     client(LISTEN)
     W.idle()
