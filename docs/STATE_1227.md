@@ -25,3 +25,8 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 1 Breeze Valley: done. Installer's agent: PetGait lists CloverLadybug and ZephyrDragonfly as "hover", they have legs now; the ladybug's Clover hangs on Head; GoldenRobin is 10.4 studs wide (pens).
 - 4 Starlight Orbit: done. Installer's agent: PetGait StarHamster and PlanetOtter stand on two legs now ("stomp" instead of "walk"); AstroCat has no wings, its Ring is Collar (StarHamster's too).
 - Films take-offs, way home 4, Solar, Storm, Boreas: done and synced (not saved). Open: PetVisualController line 628 "attempt to index nil with number" once (told to the installer's agent); Boreas' scarf model is the old soft one.
+- 3 Thunder Spire: finished with moves (S03.luau), pushed 37c5c261.
+- 6 Zodiac Nebula and 8 Saturnian Ice Rings: built. NebulaDragon (and CosmicLion, MagmaHound, SkyChick) MOVE lines: the installer's agent wrote those four himself. CometTadpole to be rebuilt (_ice.py crystals changed).
+- 5 Lunar Crater: built, koala's fur, wolf's mane, jelly's dome being fixed, then moves. 1, 2, 4, 6, 8: last fixes and moves being written (S01, S02, S04, S06, S08, S17). Open: section 7's report, 9 to 16, winter.
+- Free helper with full knowledge of the kit and moves: ae29cc58359e893c7 (section 3, finished).
+- 7 Mars Magma Core: built; camel's last fix, then moves (S07).

@@ -9,7 +9,7 @@ The move plays now and then in the pen, beside its player while he stands, when 
 ```lua
 SkyChick = {
 	Time = 2.1,                                  -- seconds, 1.5 to 2.8
-	Pose = { <part> = { { second, pitch, yaw, roll, up, ahead }, ... } },
+	Pose = { <part> = { { second, pitch, yaw, roll, up, ahead, aside }, ... } },
 	Shake = { { from, to, <part>, degrees, times a second } },
 	Fx = { { second, <kind>, <spot>, { options } } },
 	Sound = { { second, <key of AudioConfig>, volume } },   -- two or three, 0.2 to 0.6
@@ -17,7 +17,7 @@ SkyChick = {
 ```
 
 **Pose.** The part turns about its own joint, on top of what the pet does anyway. Between two keys it moves softly; before the first and after the last key it is at rest. Leave out zeros at the end. A part that has to wait needs a key of rest: `{ 0.7, 0 }, { 0.95, 20 }` starts at 0.7.
-- Angles in degrees. `pitch` + = nose up, a leg forward; `yaw` + = to its left; `roll` + = its right side up. `up` and `ahead` = shares of the pet's height.
+- Angles in degrees. `pitch` + = nose up, a leg forward; `yaw` + = to its left; `roll` + = its right side up. `up`, `ahead` and `aside` (+ = to its left; for a pair: outward) = shares of the pet's height.
 - `Body` = the whole creature over its planted feet: pitch + rears up about the hips, pitch - bows about the shoulders, `up` - crouches (0.03 to 0.08), `up` + leaves the ground (its legs then go along). Up to 26 degrees looks like a rear on four legs, 16 on two.
 - `Jaw`: pitch + opens it (16 to 26).
 - One name for a pair: `Wing` = `WingL` and `WingR`, `LegF` = both front legs, also `ShinF`, `Ear`, `Arm`. For a pair, roll + raises both and yaw + swings both forward. `LegFL` alone is one leg.
