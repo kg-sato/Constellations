@@ -63,7 +63,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | LunaMoth | Legendary | insect | moon moth queen: fur collar, comb antlers, wings with staring eye marks and long tails | opens her wings / the marks glow, silver dust |
 | MoonRabbit | Mythic | brute | moon warrior hare: tall, armoured, long ears like swords, a mortar hammer as its fist | hammer blow / a crescent wave |
 | CraterGolem | Sacred | brute | golem of floating moon rock round a blue core, giant hands | throws its arms wide, the rocks circle / core beam |
-| LunarWolf | Divine | dog | moon fenrir: silver mane, crescent horn over its head, violet runes | howls / a full moon rises behind it |
+| LunarWolf | Divine | dog | moon fenrir: silver mane, crescent horn over its head, violet star signs | howls / a full moon rises behind it |
 | SeleneSwan | Celestial | bird | swan queen dragon: long armoured neck, crown, four wings | bows and spreads all four / a lake of moonlight |
 
 ## 6 Zodiac Nebula
@@ -143,7 +143,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 |---|---|---|---|---|
 | PiscesTwins | Divine | fish | two dragon fish bound by a cord of light, circling each other | change places / a ring of water and stars |
 | StarclawCrab | Divine | crab | fortress crab: one giant star-shaped claw, castle shell | clacks / a star shoots out |
-| ScorpioScorpion | Celestial | spider | scorpion king: two tails, red heart star, rune plates | strikes with both tails / red star venom light |
+| ScorpioScorpion | Celestial | spider | scorpion king: two tails, red heart star, plates with star signs | strikes with both tails / red star venom light |
 | TaurusBull | Celestial | hoof | astral bull: gold horns, constellation lines on dark flanks, muscles | tosses its head / the ground lights up |
 | PolarisBear | Eternal | heavy | polar star bear: midnight fur, a star on its brow, ice armour | stands up under its star / the sky turns round it |
 | CapricornSeagoat | Eternal | serpent | sea goat: horned goat front, dragon fish tail, waves for a mane | surges up / a wave carries it |
@@ -161,7 +161,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | MillenniumCrane | Eternal | bird | thousand-year crane: long blade beak, wings like folded screens | one slow dance step / paper cranes of light |
 | ParadoxPtero | Cosmic | wyvern | pterosaur with two time-shifted shadows, blade crest | shows itself twice / its double flies apart |
 | EpochMammoth | Supreme | heavy | war mammoth of time: hourglass armour, four gold tusks | tramples / sand rises instead of falls |
-| RelicPlesio | Secret | whale | relic sea titan: long neck, coral ruins on its back, lit runes | surfaces / a temple of water light |
+| RelicPlesio | Secret | whale | relic sea titan: long neck, coral ruins on its back, lit star signs | surfaces / a temple of water light |
 
 ## 14 World Tree
 | Id | Rarity | Plan | Creature | Move / effect |
@@ -174,7 +174,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | LanternFirefly | Cosmic | insect | lantern warden: beetle knight with a great lantern abdomen, blade wings | raises its lantern / a hundred lights |
 | LeafsailAnt | Supreme | insect | leaf-sail warlord: giant ant with leaf banners, spear jaws | plants its banners / shadows of an army |
 | CrownQuetzal | Supreme | serpent | quetzalcoatl: feathered serpent, crown, long green tail | spirals upward / feathers of light |
-| RunetailSquirrel | Secret | dog | Ratatoskr: a wild runner beast with a tail as large as a tree, runes, horns | whirls its tail / runes fly and burn in |
+| RunetailSquirrel | Secret | dog | Ratatoskr: a wild runner beast with a tail as large as a tree, star signs, horns | whirls its tail / star signs fly and burn in |
 
 ## 15 Starsea Lagoon
 | Id | Rarity | Plan | Creature | Move / effect |

@@ -471,7 +471,7 @@ def fan(at, way, long, count, colours, spread=70, up=(0, 0, 1), cover=None, bend
         root = A(at, float) + side * q * half * .35 - n * abs(q) * half * .13
         lean = -10 * np.sign(q) if q else 0
         out.append(feather(root, w, ln, half, colours, n, bend, 0, lean, rnd.uniform(.95, 1.05)))
-        out.append(feather(root + n * half * .18, w, ln * .46, half * 1.1, cover or colours, n, -.04, 0, lean, rnd.uniform(.95, 1.05), shape="covert"))
+        out.append(feather(root + n * half * .18 - w * half * .12, w, ln * .46, half * 1.1, cover or colours, n, -.04, 0, lean, rnd.uniform(.95, 1.05), shape="covert"))
     return join(out)
 
 

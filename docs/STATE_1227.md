@@ -48,3 +48,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 9 Cyber Mothership: built, fine; cobra larger, moves S09 under way (af9985b97d7559c32).
 - Wings: guide docs/WING_RIG.md, outlines, folds and flight styles of all pairs in docs/WING_TYPES.md (last section). Five new helpers since 10:45, three pairs each: W1 = 1, 5, 13; W2 = 2, 6, 12; W3 = 3, 8, 11; W4 = 10, 14, 16; W5 = 4, 9, 15. They work offline; installing is mine (voxel_wings_swap.py), after abd7be5bb69b6c0b6 has closed the two open points (standing pose, enlarging).
 - Wing helpers: W1 a5f8173694f8cbc6b, W2 a14278604546f6b14, W3 ae10b7d2cd7bc1f51, W4 aae047ca092ceda9f, W5 ab664236608505fac.
+- 10 Event Horizon: built (a14a05b04436615f6); pangolin's last fix, moves S10.
+- 11 Mount Olympus: built (a102acc3aaedf38f0); boar larger, beetle's back, moves S11.
+- 12 Astral Pantheon: finished with moves (S12), signs clean, committed. It can come off the installer's HOLD list (ScorpioScorpion).
