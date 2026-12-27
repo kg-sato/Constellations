@@ -30,3 +30,4 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 5 Lunar Crater: built, koala's fur, wolf's mane, jelly's dome being fixed, then moves. 1, 2, 4, 6, 8: last fixes and moves being written (S01, S02, S04, S06, S08, S17). Open: section 7's report, 9 to 16, winter.
 - Free helper with full knowledge of the kit and moves: ae29cc58359e893c7 (section 3, finished).
 - 7 Mars Magma Core: built; camel's last fix, then moves (S07).
+- 2 Rainbow Cloudlands: finished with moves (S02), pushed. Open: GumdropFrog's rider seat needs 1.4 studs ahead (code places riders only by height).
