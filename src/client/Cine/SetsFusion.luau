@@ -745,9 +745,6 @@ function Fusion.Clean(w)
 		w.pet = nil
 	end
 	table.clear(w.pets)
-	if w.Way then
-		w.Way.Clean(w)
-	end
 end
 
 Fusion.Kit = { own = own, sky = sky, strikes = strikes, bolt = bolt, breaks = knotBreaks, blow = blow, words = Fusion.Words, Gale = GALE, Gems = GEMS, Beat = BEAT } -- what FusionWays plays with

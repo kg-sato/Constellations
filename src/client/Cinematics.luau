@@ -4,15 +4,16 @@
 -- and a Pop (a 2D overlay over any window, about 2.7 s: what holds no pet).
 --   Offer(action, info, toast)   HUDController.onHubResult hands every successful HubAction here; true = a scene took it
 --                                and the toast is held for it (a dropped scene shows the toast after all)
---   Request(kind, data, opts)    queue a scene (opts.Toast shows if it is dropped, opts.Ttl seconds in the queue)
+--   Request(kind, data, opts)    queue a scene (opts.Toast shows if it is dropped, opts.Ttl seconds in the queue, opts.First = today's
+--                                present: nothing else plays while State.DailyDue, HUDController's order of a join)
 --   IsPlaying / Skip / Abort / Finished (Signal kind, how: "end" | "skip" | "abort" | "drop") / Register(kind, def)
 -- Rules: a scene starts only in the hub on the ground (FlightState "Hub"), one at a time, at most 3 wait, 20 s each.
 -- A tap skips from def.SkipAfter: Settle() shows the end state at once (a skip never hides what the player got).
 -- Brief form (no camera, no bars, the avatar free): Reduced Motion, AutoTest, the same kind under 25 s ago, or no clear spot
 -- round the avatar. A flight, a landing reveal or a death aborts. A watchdog ends a run
 -- at Seconds + 3 whatever happens. Live attribute CineState = the kind while one plays ("" otherwise).
--- Pets that come with a reward: a gift shows them inside its own film (Unbox: a playtime gift, a chest, a day). Day 7 (Grand) and what
--- comes without a box (Reveal: the event shop, a bundle, called back) have Reveals: they end in the pets' reveal, the same as after a
+-- Pets that come with a reward: a gift shows them inside its own film (Unbox: a playtime gift, a chest, a day), a bundle in its own (Bundle). Day 7 (Grand) and what
+-- comes without a box (Reveal: the event shop, called back) have Reveals: they end in the pets' reveal, the same as after a
 -- rescue (Pets/RevealFilm, of several the rarest one's, then Pets/AllOfThem). It starts from inside the cloud the scene's film ended
 -- in, or one that closes over the hub, and the window he came from is open again after it. All three are never dropped (Waits): they
 -- wait until he stands in the hub with no window open, and the toast tells him meanwhile. Only AutoSkip ("Skip Pet Reveals") and
@@ -112,6 +113,9 @@ end
 -- a waiting scene can start: hub, on the ground, alive, no landing reveal; a Scene that waited never closes a window
 local function gateOpen(item)
 	if not State or State.FlightState ~= "Hub" or (lp():GetAttribute("ActiveState") or "Hub") ~= "Hub" or lp():GetAttribute("Training") == true then
+		return false
+	end
+	if State.DailyDue and not item.first then
 		return false
 	end
 	if State.CineBusy ~= nil then -- a film of another module (Cine/FlightFilm) has the avatar, the camera and the HUD
@@ -214,7 +218,7 @@ function Cinematics.Request(kind, data, opts)
 			return false
 		end
 	end
-	table.insert(queue, { kind = kind, data = data or {}, toast = opts.Toast, born = os.clock(), ttl = if def.Waits then math.huge else opts.Ttl or TTL })
+	table.insert(queue, { kind = kind, data = data or {}, toast = opts.Toast, first = opts.First, born = os.clock(), ttl = if def.Waits then math.huge else opts.Ttl or TTL })
 	pump()
 	return true
 end
@@ -234,8 +238,9 @@ local function tile(kind, text, count)
 	return { Color = look[1], Icon = look[2], Text = text, Count = count }
 end
 
-local function giftTiles(opened)
-	local tiles, pets, dust, kinds, minutes = {}, {}, 0, {}, {}
+-- money = what the claim pays beside its gifts (a day of the calendar)
+local function giftTiles(opened, money)
+	local tiles, pets, dust, kinds, minutes = {}, {}, tonumber(money) or 0, {}, {}
 	for _, g in opened do
 		if g.Kind == "Stardust" then
 			dust += tonumber(g.Stardust) or 0
@@ -289,7 +294,7 @@ function Cinematics.Offer(action, info, toastText)
 	if type(info.Opened) ~= "table" then
 		return false
 	end
-	local tiles, pets = giftTiles(info.Opened)
+	local tiles, pets = giftTiles(info.Opened, info.Stardust)
 	local kind, skin, title, icon = "Unbox", "Grand", nil, nil
 	if action == "ClaimPlaytime" then
 		local first = info.Opened[1]
@@ -309,10 +314,12 @@ function Cinematics.Offer(action, info, toastText)
 	end
 	if not title then
 		return false
-	elseif #pets > 0 then
-		return Cinematics.Request(kind, { Skin = skin, Title = title, Pets = pets, Tiles = tiles }, { Toast = toastText })
 	end
-	return Cinematics.Request("Pop", { Title = title, Icon = icon, Tiles = tiles }, { Toast = toastText })
+	local opts = { Toast = toastText, First = action == "ClaimDaily" }
+	if #pets > 0 then
+		return Cinematics.Request(kind, { Skin = skin, Title = title, Pets = pets, Tiles = tiles }, opts)
+	end
+	return Cinematics.Request("Pop", { Title = title, Icon = icon, Tiles = tiles }, opts)
 end
 
 ------------------------------------------------------------------------------------------------------------ stage
@@ -598,6 +605,30 @@ end
 
 playOne = function(item)
 	local def = defs[item.kind]
+	if def.Fly then -- Cine/FlightFilm runs it: it takes the camera, the HUD and the avatar itself and gives them back
+		run = { kind = item.kind }
+		local window = item.reopen or SM and SM.IsOpen() and SM.Current()
+		if window then
+			SM.Close(true)
+			task.wait()
+		end
+		local over = false
+		if testing() or State.Settings.AutoSkip == true or not def.Fly(item.data, function()
+			over = true
+		end) then
+			over = true
+			showToast(item)
+		end
+		while not over do
+			task.wait()
+		end
+		run = nil
+		if window and State.FlightState == "Hub" then
+			task.defer(SM.Open, window)
+		end
+		Cinematics.Finished:Fire(item.kind, "end")
+		return
+	end
 	local quick, shows = brief(item, def), reveals(item, def)
 	local full = shows or not quick
 	local st = makeStage(item, def, full)
@@ -989,10 +1020,35 @@ function Cinematics.Start(c)
 	end
 	MarketplaceService.PromptProductPurchaseFinished:Connect(bought)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(bought)
-	State.Signals.Toast:Connect(function(kind, data) -- a bundle's pet
+	State.Signals.Toast:Connect(function(kind, data) -- what hatched out of Winter Eggs; a bundle's pet
+		if kind == "Reward" and type(data.Hatched) == "table" then
+			local names, count = {}, {}
+			for _, id in data.Hatched do
+				if not count[id] then
+					table.insert(names, id)
+				end
+				count[id] = (count[id] or 0) + 1
+			end
+			for i, id in names do
+				names[i] = (if count[id] > 1 then count[id] .. "x " else "") .. PetsConfig.ById[id].Name
+			end
+			Cinematics.Request("Eggs", { Eggs = data.Hatched }, { Toast = table.concat(names, ", ") .. "!" })
+			return
+		end
 		local b = kind == "Reward" and ShopConfig.Bundles[data.Key]
 		if b and b.Pet then
-			Cinematics.Request("Reveal", { Title = string.upper(data.Text), Pets = { { SpeciesId = b.Pet, Rarity = PetsConfig.ById[b.Pet].Rarity, SizeTier = "Normal", Scale = 1, MutMod = "None" } } })
+			local tiles = {} -- what else is in it; the cash as the Shop shows it and MonetizationServer pays it
+			if b.Wings then
+				table.insert(tiles, { Color = Color3.fromHex("#8FDCFF"), Icon = "icon_wings", Text = "NEW WINGS" })
+			end
+			if b.Cash then
+				local cash = EventsConfig.Gift(ShopConfig.CashPacks[b.Cash], tonumber(lp():GetAttribute("BestZone")) or 1, tonumber(lp():GetAttribute("PenPerSec")) or 0)
+				table.insert(tiles, tile("Stardust", "+$" .. UITheme.fmtShort(cash), cash))
+			end
+			if b.TrainSeconds then
+				table.insert(tiles, tile("Train", string.format("x2 TRAINING\n%d MIN", b.TrainSeconds / 60)))
+			end
+			Cinematics.Request("Bundle", { Title = string.upper(data.Text), Tiles = tiles, Pets = { { SpeciesId = b.Pet, Rarity = PetsConfig.ById[b.Pet].Rarity, SizeTier = "Normal", Scale = 1, MutMod = "None", IsNew = true } } })
 		end
 	end)
 	if IS_STUDIO then

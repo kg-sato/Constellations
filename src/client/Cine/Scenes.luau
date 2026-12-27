@@ -2,7 +2,7 @@
 -- Cine/Scenes (Day 12, films since 2026-12-21): what Cinematics plays for a reward in the hub. Each def:
 --   Weight "Scene" | "Pop", Film = the film on its own set (Cine/Sets*), Short(data, seconds since the last one) = its short
 --   cut this time, Seconds(data, full) for the watchdog, SkipAfter, Pet (AutoSkip makes it brief), Reopen (window args after
---   the scene), Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub,
+--   the scene), Fly(data, done) = instead of all this a film in the hub that Cine/FlightFilm runs, Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub,
 --   Reveals = the pets in data.Pets are revealed after it (Cinematics; st.reveals while that is so), Waits = never dropped.
 -- Stage space of a brief form: feet at the origin, +Z toward the camera, +X the camera's right (st.at).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -103,7 +103,18 @@ end
 -- Day 7: the same film, always whole. Its pet stays a shape of light, for its own reveal follows
 local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Reveals = true, Film = Unbox.Film, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
--- Pets that come without a box (the event shop, a bundle): their reveal alone
+-- The pet of a bundle: the film Cine/SetsBundle in a hall of its own (owner, 2026-12-27), whole for the first of a session. data.Tiles =
+-- what else is in the bundle. The film shows who the pet is; no reveal follows it
+local BundleDef = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Film = film("SetsBundle"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+local bought = false
+
+function BundleDef.Short()
+	local again = bought
+	bought = true
+	return again
+end
+
+-- Pets that come without a box (the event shop): their reveal alone
 local Reveal = { Weight = "Scene", Pet = true, Reopen = true, Waits = true, Reveals = true, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 -- The pets that ran away after a landing come back to him (owner, 2026-12-27: "For the call them back to save them all, make a
@@ -120,6 +131,14 @@ function CallBack.Short()
 	local again = called
 	called = true
 	return again
+end
+
+-- The Winter Eggs (docs/WINTER_EGG.md): the film Cine/EggFilm where he plays, in the hub. data.Eggs = the species that hatched, as the server
+-- has rolled and saved them
+local Eggs = { Weight = "Scene", Reopen = true, Waits = true }
+
+function Eggs.Fly(data, done)
+	return require(script.Parent:WaitForChild("FlightFilm")).Run("EggFilm", { Eggs = data.Eggs, Done = done }) ~= nil
 end
 
 ------------------------------------------------------------------------------------------------------------ Wings
@@ -248,7 +267,7 @@ function Pop.Seconds(data)
 	return 3.4 + 0.7 * math.max(0, math.min(#(data.Tiles or {}), 4) - 1)
 end
 
-for def, name in { [Unbox] = "SetsGift", [Grand] = "SetsGift", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+for def, name in { [Unbox] = "SetsGift", [Grand] = "SetsGift", [CallBack] = "SetsCallBack", [BundleDef] = "SetsBundle", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
 	def.FilmFor = function()
 		return film(name) or def.Film
 	end
@@ -257,8 +276,10 @@ end
 function Scenes.Install(cine)
 	cine.Register("Unbox", Unbox)
 	cine.Register("Grand", Grand)
+	cine.Register("Bundle", BundleDef)
 	cine.Register("Reveal", Reveal)
 	cine.Register("CallBack", CallBack)
+	cine.Register("Eggs", Eggs)
 	cine.Register("Wings", Wings)
 	cine.Register("Merge", Merge)
 	cine.Register("Index", Index)

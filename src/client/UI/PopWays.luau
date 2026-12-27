@@ -7,7 +7,7 @@
 --   Off, Land, Ticks   the second the lid is off; it stands there (title, thud); its small knocks
 --   Box(t, c)          its foot beside the middle and below the line it stands on (screen heights), how far it is stretched, how
 --                      big it is, its turn
---   Lid(t, name, c)    a lid, a bow, the calendar's page, the star: how far it is up (screen heights), its own turn about the
+--   Lid(t, name, c)    a lid, a bow, the calendar's page, what looks out: how far it is up (screen heights), its own turn about the
 --                      point x, y of the box, how far it is folded up: up, turn, fold, x, y
 --   Pieces, Throw      what the box has besides (by its picture), and how each piece flies off: to the right, down, its fall, its spin
 --   Out(i), Home(i, c), Card(q, i, c, to, lean)   a reward leaves, is home so long after, and where it is q seconds out: beside the
@@ -160,7 +160,7 @@ function Roll.Beats(say)
 end
 
 ------------------------------------------------------------------ 4: somebody is in there
--- shoved up from below the picture in two heaves; the lid opens a crack by itself, light and a small star look out, it slams
+-- shoved up from below the picture in two heaves; the lid opens a crack by itself, light and the first reward look out, it slams
 -- shut, once more and further, shut again, it shakes, and then it cannot hold it
 local SHOVE_FOOT = { { 0, 0.65, -5 }, { 0.085, 0.33, 0 }, { 0.13, 0.35, 0 }, { 0.245, -0.045, 0 }, { 0.3, 0.004, 1 }, { 0.32, 0.012, 0 }, { 0.38, 0, 0 }, { 0.88, 0, 0 }, { 0.985, -0.075, 0 }, { 1.09, 0.004, 0 }, { 1.17, 0, 0 } }
 local SHOVE_TALL = { { 0, 1.12, 0 }, { 0.085, 0.97, 0 }, { 0.13, 0.9, 0 }, { 0.19, 1.18, 0 }, { 0.255, 1.02, 0 }, { 0.315, 0.8, 0 }, { 0.38, 1.04, 0 }, { 0.44, 1.05, 0 }, { 0.505, 0.87, 0 }, { 0.565, 1.02, 0 }, { 0.65, 1.07, 0 }, { 0.735, 0.83, 0 }, { 0.8, 0.94, 0 }, { 0.875, 0.8, 0 }, { 0.955, 1.18, 0 }, { 1.06, 0.95, 0 }, { 1.16, 1, 0 } }
@@ -177,13 +177,14 @@ local SIDE_TURN = { { 0, 0.2, 9 }, { 0.12, 1, 0 }, { 0.36, -0.12, 0 }, { 0.5, 0,
 local SWERVE = { { 0, 0, -1.4 }, { 0.13, -0.13, 0 }, { 0.36, 0.012, 0 }, { 0.48, 0, 0 } } -- one alone comes out at the left and slides under the title into its place
 
 local Shove = { Off = 0.9, Land = 0.3, Ticks = {}, Pieces = {
-	icon_gift = { { Name = "Star", Image = "icon_star", At = { 0.02, 0.1 }, Size = 0.105, Z = 14, Rim = 0.07 } },
-	icon_chest = { { Name = "Star", Image = "icon_star", At = { 0.18, 0.05 }, Size = 0.105, Z = 14, Rim = -0.057 } },
-	icon_daily = { PAGE, { Name = "Star", Image = "icon_star", At = { 0.09, 0.15 }, Size = 0.105, Z = 14 } },
+	-- no Image = the first reward's own picture (CineUI): what looks out is what he gets
+	icon_gift = { { Name = "Peek", At = { 0.02, 0.1 }, Size = 0.105, Z = 14, Rim = 0.07 } },
+	icon_chest = { { Name = "Peek", At = { 0.18, 0.05 }, Size = 0.105, Z = 14, Rim = -0.057 } },
+	icon_daily = { PAGE, { Name = "Peek", At = { 0.09, 0.15 }, Size = 0.105, Z = 14 } },
 }, Throw = {
-	icon_gift = { Lid = { 0.14, -3.4, 0.8, 420 }, Bow = { -0.5, -1.9, 3.8, -330 }, Star = { 0.62, -1.75, 4, 300 } },
-	icon_chest = { Lid = { -0.3, -2.7, 1, -300 }, Star = { 0.62, -1.75, 4, 300 } },
-	icon_daily = { Star = { 0.62, -1.75, 4, 300 } },
+	icon_gift = { Lid = { 0.14, -3.4, 0.8, 420 }, Bow = { -0.5, -1.9, 3.8, -330 }, Peek = { 0.62, -1.75, 4, 300 } },
+	icon_chest = { Lid = { -0.3, -2.7, 1, -300 }, Peek = { 0.62, -1.75, 4, 300 } },
+	icon_daily = { Peek = { 0.62, -1.75, 4, 300 } },
 } }
 function Shove.Box(t, c)
 	local f = c.curve
@@ -193,7 +194,7 @@ function Shove.Lid(t, name, c)
 	local open, out = c.curve(SHOVE_OPEN, t), c.curve(SHOVE_PEEK, t)
 	if name == "Page" then
 		return 0, 0, 0.62 * open, 0, 0
-	elseif name == "Star" then
+	elseif name == "Peek" then
 		if c.icon == "icon_daily" then
 			return -0.03 * out, -8, 0, 0.09, 0.15
 		elseif c.icon == "icon_chest" then
@@ -223,7 +224,7 @@ function Shove.Rays(t, c)
 	return c.curve(SHOVE_BEAMS, t), c.curve(SHOVE_CLEAR, t)
 end
 function Shove.Beats(say)
-	local function crack(at, light, pitch) -- it opens: light and the star
+	local function crack(at, light, pitch) -- it opens: light, and something looks out
 		return { at, function(fast)
 			say.light(light)
 			if not fast then

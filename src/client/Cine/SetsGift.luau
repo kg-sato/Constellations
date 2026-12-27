@@ -42,9 +42,13 @@ local CLOTH = FXKit.tex("vfx_ribbon_strip") or TX.beamSoft
 -- the rest hangs loose from it
 local STRANDS, SPANS = 4, 6
 local HELD = (SPANS - 1) / SPANS
--- until it opens a ribbon lies on the lid for its first RIM and hangs over an edge of it, the first one over the edge on his side
+-- until it opens a ribbon comes out of the bow's knot, lies on the lid for its first RIM and hangs over an edge of it: the first one over
+-- the edge on his side, the others over the one behind, clear of the bow's loops (they lie along X). WIDE = as broad as the bow's tails; in his
+-- fist it is gathered to GATHERED
 local RIM = 2 / SPANS
-local OVER = { V(0, 0, 1), V(1, 0, 0), V(0, 0, -1), V(-1, 0, 0) }
+local OVER = { V(0, 0, 1), V(0, 0, -1), V(-0.36, 0, -1), V(0.36, 0, -1) }
+local KNOT, EDGE = 6, V(0, 8.3, 0) -- how far from the middle it leaves the knot, and how high it goes over the edge, in the lid's space
+local WIDE, GATHERED = 6.4, 1.5
 local TURF = { Color3.fromRGB(96, 200, 84), Color3.fromRGB(62, 150, 70), Color3.fromRGB(150, 104, 70), Color3.fromRGB(255, 180, 220) }
 local DUST, PETAL = Color3.fromRGB(240, 246, 236), Color3.fromRGB(255, 186, 222)
 local COIN = FXKit.tex("rew_coin")
@@ -91,11 +95,16 @@ function Gift.Build(w)
 	end
 	w.Prop("GiftIsle", CF())
 	S.low = { w.Prop("GiftFlowers", CF()) } -- with the horizon: too small to be seen from over the decks
+	local function tied(name, band, scale) -- with its piece of the ribbon, which goes where it goes
+		local m = w.Prop(name, CF(), scale)
+		w.Prop(band, CF(), scale, m)
+		return skin(m)
+	end
 	for i = 1, 4 do
-		S.walls[i] = skin(w.Prop("GiftWall", CF()))
+		S.walls[i] = tied("GiftWall", "GiftBandWall")
 	end
 	-- the lid is a hair wider than the walls it closes over: in one plane their faces flicker
-	S.floor, S.lid, S.bow = skin(w.Prop("GiftFloor", CF())), skin(w.Prop("GiftLid", CF(), 1.006)), skin(w.Prop("GiftBow", CF()))
+	S.floor, S.lid, S.bow = skin(w.Prop("GiftFloor", CF())), tied("GiftLid", "GiftBandLid", 1.006), skin(w.Prop("GiftBow", CF()))
 	S.star = Sets.Parts(S.floor, "GlowStar") -- in the seal under it
 	for i = 1, 4 do
 		local m = skin(w.Prop("GiftChute", CF()))
@@ -226,13 +235,13 @@ end
 -- point s (0..1) of ribbon j, set space: from the bow over the lid and down its sides, the first one into his hand
 local function laid(w, T, j, s, lid)
 	local K, g, q, way = w.K, w.tug, s, OVER[j]
-	local edge, rest = lid * (way * 26.9 + V(0, 8.7, 0)), nil
+	local edge, rest = lid * (way * 27.8 + EDGE), nil
 	if q <= RIM then
 		local u = q / RIM
-		rest = lid * (way * (26.9 * u) + V(0, 14 - 5.3 * math.min(1, 2.4 * u), 0))
+		rest = lid * (way * (KNOT + (27.8 - KNOT) * u) + EDGE + V(0, 2.2 * math.max(0, 1 - 2 * u) ^ 2, 0))
 	elseif j > 1 then
 		local u = (q - RIM) / (1 - RIM)
-		rest = edge + way * (0.8 + 1.5 * u * (1 + math.sin(T * 2.2 + j + 3 * u))) - V(0, 20 * u, 0)
+		rest = edge + way * (0.6 + 1.2 * u * (1 + math.sin(T * 2.2 + j + 3 * u))) - V(0, 20 * u, 0)
 	end
 	if j == 1 then
 		local hand = w.hand or (STAND + V(1, 3.4, -1.2))
@@ -291,7 +300,8 @@ local function drape(w, T, j, box, lid)
 		flat -= way * flat:Dot(way)
 		flat = if flat.Magnitude > 0.05 then flat.Unit else way:Cross(V(0, 0, 1)).Unit
 		local held = if j == 1 then 1 else 0 -- the one he pulls narrows to his fist and hangs quieter; the harder he pulls, the thinner it gets
-		local wide = (3 - 1.8 * held * math.min(s / HELD, 1) ^ 2) * (1 - 0.3 * held * tight * w.tug.k)
+		local grasp = held * smooth(span(T, K.land, K.grab)) * smooth(span(s, 0.1, HELD))
+		local wide = (WIDE + (GATHERED - WIDE) * grasp) * (1 - 0.25 * held * tight * w.tug.k)
 		-- pulled tight it turns its flat side to the lens beside him
 		local turn = ((0.9 - 0.6 * held) * math.sin(4.2 * s + 1.7 * T + 1.6 * j) + 1.3 * held * tight) * (1 - lies * (1 - span(s, RIM - 0.05, RIM + 0.2))) + (1 - held) * free * (4 * s + 3 * (T - K.burst))
 		local cf = CFrame.fromMatrix(at, way, flat) * CFrame.Angles(turn, 0, 0)
@@ -610,7 +620,7 @@ function Gift.Film(w)
 	Sets.Paint(S.wrap, skin[1])
 	Sets.Paint(S.rib, skin[2])
 	Sets.Paint(S.star, skin[2]:Lerp(WHITE, 0.2))
-	local cloth = ColorSequence.new(skin[2]:Lerp(WHITE, 0.08))
+	local cloth = ColorSequence.new(Color3.new(skin[2].R, 0.93 * skin[2].G, 0.75 * skin[2].B):Lerp(WHITE, 0.08)) -- as warm as the band on the box, which has the scene's light
 	for _, b in S.cloth do
 		b.Color = cloth
 	end
@@ -1165,6 +1175,6 @@ function Gift.Clean(w)
 	table.clear(w.pets)
 end
 
-Gift.Kit = { own = own, veil = veil, who = who, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with
+Gift.Kit = { own = own, veil = veil, who = who, leave = leave, measure = measure, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with, and SetsBundle its card
 
 return Gift

@@ -74,3 +74,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Winter Egg code: chances, products, roll and receipts proven (gate0 PASS, shop_receipts PASS, real receipts in Play); film, ODDS list, Frostfall window, phone wait for Studio.
 - Wings W3 (ae10b7d2cd7bc1f51): ThunderWings final, SaturnWings fan larger, OlympianWings being redrawn. abd7be5bb69b6c0b6: styles per pair, installs the pairs, wing sounds.
 - Sound (agent aed4bb2ae39492305): done, 64 of 64 lines pass, docs/SOUND_MIX.md, committed; nobody has listened. Next for him: sounds of the 141 moves, way home 2 s, purchase popup, Uncommon's quiet music, one last run at the end.
+- Wings looked at: final design = ThunderWings, PrismFeathers, AstralWings, HorizonWings, FirstLightWings; one more round = SaturnWings, OlympianWings (W3), GalaxyWings (W2), CanopyWings (W4); still first round = FeatherStarter, LunarShards, ChronoWings (W1), AeroJets, CyberWings, TideWings (W5).
+- Hub films (agent a722929cb3ac2f94d): notes 19 to 22 and 26 to 28 done, looked at, committed (shared files like Sets, film_lab, light.json, uploads.json come with the training group).

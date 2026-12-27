@@ -22,16 +22,16 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 16 | Take-off and way home: Take-off, short 2 | too long | done: 3.55 s to 2.43 s |
 | 17 | Take-off and way home: Take-off, short 3 | Dont like the tripping and chasing part | done: new: one stroke, no running, no tripping |
 | 18 | Take-off and way home: Way home 4 | fell a little wierd. you landed then did the fall | done: one movement: the pet lands on his back in the air, both go down |
-| 19 | Films in the hub: CALL THEM BACK! | The map should be better and the speed is too fast. Either shorten the cutscene or prolong what they are doing, it feels sped up | open |
-| 20 | Films in the hub: Merge three pets | Short 3 isnt that well made, too goofy | open |
-| 21 | Films in the hub: Pet gift | The strip / ribbon looks a bit off. The icon / resource it shows is wrong too in the reveal | open |
-| 22 | Films in the hub: Index page full | Make sure this is dynamic and make sure that the pets change with the index. if thats true its fine. The short index animations arent really short, just have the main one and nothing else | open |
+| 19 | Films in the hub: CALL THEM BACK! | The map should be better and the speed is too fast. Either shorten the cutscene or prolong what they are doing, it feels sped up | done: new place (bell shrine over evening clouds), fewer beats at natural speed, 8.8 s, short 5.1 s |
+| 20 | Films in the hub: Merge three pets | Short 3 isnt that well made, too goofy | done: new short "The raising" instead of the scuffle, 8.4 s |
+| 21 | Films in the hub: Pet gift | The strip / ribbon looks a bit off. The icon / resource it shows is wrong too in the reveal | done: solid ribbon with a closed bow that opens from the knot; the wrong picture was old sample data of the test tool, two real faults in the game fixed too |
+| 22 | Films in the hub: Index page full | Make sure this is dynamic and make sure that the pets change with the index. if thats true its fine. The short index animations arent really short, just have the main one and nothing else | done: the statues are the pets of the filled page (checked with pages 1, 6, 12, 16); only the main film is left |
 | 23 | Films in the hub: Sky Tree | The 3d model for the wings on the tree dont look the best. Just have a 1 really simple short animation and the first visit one | done: new 3D wings in the tree's colours; first visit 5.0 s, later visits one short film of 1.3 s |
 | 24 | Films in the hub: Training: all three upgraded | Have instead just 1 singular one that displays all 3 were upgraded instead of 3 seperate short snippet cutscenes. ~3 Secs | done: one film of 3.0 s, the three names stamped one after the other |
 | 25 | Films in the hub: Training gate grows | Models for these look wierd, especially the ground, worm and cracks. Model themselves look too generic and not as well made as the map | done: worm and cracks gone, ground of real slabs with grass and earth, all five gates remade |
-| 26 | Films in the hub: Presents | Resources for the gifts are wrong for the currency part, we dont have the stars anymore | open |
-| 27 | Films in the hub: Day 7 | Make it so that the dailies is the first cutscene the player sees when they login on each day. | open |
-| 28 | Films in the hub: Bundle | Bundle should have a unique section / setting where its different from the other areas or atleast the lighting is different | open |
+| 26 | Films in the hub: Presents | Resources for the gifts are wrong for the currency part, we dont have the stars anymore | done: money shows as cash, no stars left |
+| 27 | Films in the hub: Day 7 | Make it so that the dailies is the first cutscene the player sees when they login on each day. | done: the daily is the first film after login on a new day (starts at 3.4 s) |
+| 28 | Films in the hub: Bundle | Bundle should have a unique section / setting where its different from the other areas or atleast the lighting is different | done: its own golden hall with its own light, 11.3 s, later 6.4 s |
 | 29 | Sky events and the potion: Solar | Make it a big shorter | done: 8.98 s to 6.75 s |
 | 30 | Sky events and the potion: Storm | Shorter | done: 8.98 s to 6.05 s |
 | 31 | Sky events and the potion: Boreas | Change the mascot to match the artstyle of the pets | done: remade as a bearded wind spirit in the pets' cube style |

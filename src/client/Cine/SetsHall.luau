@@ -5,10 +5,9 @@
 -- from the feet to the crown, the wings open, and the reward is his. He stands as it stood, arms and wings wide, and the lens leaves
 -- him, up over its shoulder to beside its golden head: from there he is tiny, the lights of the hall go on away from him, bay by bay,
 -- and the giant nods to him.
--- This is way 1. Ways 2 and 3 (Cine/HallWays) tell another story in the same hall: the page's number chooses, in Studio QAFilmWay = 1, 2, 3.
-local Players = game:GetService("Players")
+-- The statues are the pets of the page he has filled (pets(), by PetsConfig.List), so the film of every section is another one. It is the
+-- only film of an index page (owner, 2026-12-27: "just have the main one and nothing else").
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
@@ -331,14 +330,6 @@ function Hall.Film(w)
 			AtmosphereDensity = 0.24, AtmosphereColor = Color3.fromRGB(120, 124, 180):Lerp(Color3.fromRGB(255, 236, 206), k), AtmosphereDecay = Color3.fromRGB(50, 48, 92):Lerp(Color3.fromRGB(220, 176, 140), k) }
 	end
 
-	-- another way through the same hall; the still pictures of Reduced Motion are this one's
-	local ways = script.Parent:FindFirstChild("HallWays")
-	local way = tonumber(RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay")) or ((d.ZoneId or 1) - 1) % 3 + 1
-	w.ways = if ways and way > 1 and not w.Calm then require(ways) else nil
-	if w.ways then
-		return w.ways.Film(w, way, { light = light, own = own, Words = Hall.Words, bayZ = bayZ, ROUND = ROUND, TALL = TALL })
-	end
-
 	sound(0, "BedTemple")
 	sound(0, "CueWonder", { Land = K.open })
 	sound(0.15, "WhooshBy", { Land = 0.45 })
@@ -507,9 +498,6 @@ function Hall.Film(w)
 end
 
 function Hall.Step(w, film, dt)
-	if w.ways then
-		return w.ways.Step(w, film, dt)
-	end
 	local T, S, me = film.T, w.Set, w.Me
 	w.flash = math.max(0, w.flash - dt * 2.6)
 	Sets.Paint(S.sun, NIGHT:Lerp(w.accent, if w.gateLit or T > K.gate then 1 else 0):Lerp(WHITE, 0.25 + 0.4 * w.flash))

@@ -691,7 +691,7 @@ local function tileCard(parent, t, i, n, z)
 	local shine = UITheme.frame(card, { Name = "Shine", Color = WHITE, Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.94, 0.22), Transparency = 0.72, ZIndex = z })
 	UITheme.corner(shine, 0.5)
 	-- the picture is bigger than the tile and breaks out of it on the left
-	local ic = UITheme.icon(card, t.Icon or "icon_star", { Name = "Icon", Size = UDim2.fromScale(0.3, 0.8), Position = UDim2.fromScale(0.13, 0.46), ZIndex = z + 1 })
+	local ic = UITheme.icon(card, t.Icon or "icon_gift", { Name = "Icon", Size = UDim2.fromScale(0.3, 0.8), Position = UDim2.fromScale(0.13, 0.46), ZIndex = z + 1 })
 	if ic then
 		ic.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		ic.Size = UDim2.fromScale(1.25, 1.25)
@@ -931,7 +931,7 @@ local function pop(data, opts)
 	local pieces = {}
 	for i, p in specs do
 		local im = Instance.new("ImageLabel")
-		im.Name, im.BackgroundTransparency, im.Image = p.Name, 1, UITheme.asset(p.Image) or ""
+		im.Name, im.BackgroundTransparency, im.Image = p.Name, 1, UITheme.asset(p.Image or tiles[1] and tiles[1].Icon) or ""
 		im.AnchorPoint, im.SizeConstraint, im.ZIndex = CENTER, Enum.SizeConstraint.RelativeYY, p.Z or if i == 1 then 13 else 15 -- over the burst's light and clouds
 		local q = { im = im, name = p.Name, way = throw[p.Name] or p.Way, x = 0, y = 0, w = 1, h = 1 }
 		if p.Rect then -- round its own middle, or it would swing about the box's
@@ -1022,7 +1022,7 @@ local function pop(data, opts)
 		sfx(LAND_SOUND[t.Icon or ""] or "PickupChime", { Volume = 0.5, Pitch = 0.95 + 0.07 * i })
 		if not calm then
 			sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
-			spray(o.at.X.Scale, o.at.Y.Scale - 0.05, t.Icon or "icon_star", 5, 1, 12)
+			spray(o.at.X.Scale, o.at.Y.Scale - 0.05, t.Icon or "icon_gift", 5, 1, 12)
 		end
 		local text = card:FindFirstChild("Text")
 		if t.Count and text and not calm then -- the money counts up
@@ -1045,7 +1045,7 @@ local function pop(data, opts)
 		name()
 		sfx("BodyThud", { Volume = 0.8 })
 		sfx("HitSub", { Volume = 0.35 })
-		spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_star", 4, 0.8, 11)
+		spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_gift", 4, 0.8, 11)
 		Impact.Hit(0.3, color)
 		if not fast then
 			sfx("RiserShort", { Land = OFF - way.Land, Volume = 0.6 })
@@ -1064,7 +1064,7 @@ local function pop(data, opts)
 		CineUI.Burst(UDim2.fromScale(0.5, MID), color, 14, root)
 		Impact.Hit(0.7, color)
 		for i = 1, math.min(#tiles, 3) do
-			spray(0.5, MID, tiles[i].Icon or "icon_star", if i == 1 then 12 else 6, 1.5, 12)
+			spray(0.5, MID, tiles[i].Icon or "icon_gift", if i == 1 then 12 else 6, 1.5, 12)
 		end
 		sfx("HitMagic", { Volume = 0.55 })
 		sfx("RevealPop", { Volume = 0.6 })

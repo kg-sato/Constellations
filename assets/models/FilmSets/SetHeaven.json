@@ -1,0 +1,114 @@
+{
+ "pack": "Heaven",
+ "models": {
+  "HeavenFloor": {
+   "parts": {
+    "HeavenFloor": {
+     "tris": 9642,
+     "centre": [
+      -1.2747,
+      -4.8136,
+      -0.3423
+     ],
+     "size": [
+      115.3497,
+      11.7695,
+      111.9819
+     ],
+     "glow": false
+    }
+   },
+   "tris": 9642
+  },
+  "HeavenArches": {
+   "parts": {
+    "HeavenArches": {
+     "tris": 14400,
+     "centre": [
+      0.0,
+      21.95,
+      0.0
+     ],
+     "size": [
+      85.1124,
+      43.9,
+      87.4
+     ],
+     "glow": false
+    }
+   },
+   "tris": 14400
+  },
+  "HeavenDome": {
+   "parts": {
+    "HeavenDome": {
+     "tris": 5475,
+     "centre": [
+      0.0651,
+      60.5872,
+      -0.118
+     ],
+     "size": [
+      92.8405,
+      37.5261,
+      92.2572
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5475
+  },
+  "HeavenHalo": {
+   "parts": {
+    "HeavenHalo": {
+     "tris": 1680,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      11.24,
+      11.24,
+      1.24
+     ],
+     "glow": false
+    },
+    "HeavenHalo_GlowRim": {
+     "tris": 480,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      9.16,
+      9.16,
+      0.2772
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2160
+  },
+  "HeavenPerch": {
+   "parts": {
+    "HeavenPerch": {
+     "tris": 1476,
+     "centre": [
+      0.0,
+      0.6,
+      0.0
+     ],
+     "size": [
+      21.6,
+      2.0,
+      21.6
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1476
+  }
+ }
+}

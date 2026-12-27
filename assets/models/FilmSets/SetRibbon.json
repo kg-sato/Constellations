@@ -1,0 +1,132 @@
+{
+ "pack": "Ribbon",
+ "models": {
+  "GiftBandWall": {
+   "parts": {
+    "GiftBandWall_TintRib": {
+     "tris": 1084,
+     "centre": [
+      0.0,
+      18.0,
+      -2.3
+     ],
+     "size": [
+      11.0,
+      35.8,
+      1.6
+     ],
+     "glow": false
+    },
+    "GiftBandWall_TintRibHem": {
+     "tris": 1784,
+     "centre": [
+      0.0,
+      18.0,
+      -2.3
+     ],
+     "size": [
+      9.94,
+      35.8,
+      1.8
+     ],
+     "glow": false
+    },
+    "GiftBandWall_TintRibMid": {
+     "tris": 892,
+     "centre": [
+      0.0,
+      18.0,
+      -2.3
+     ],
+     "size": [
+      3.4,
+      35.8,
+      1.84
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3760
+  },
+  "GiftBandLid": {
+   "parts": {
+    "GiftBandLid_TintRib": {
+     "tris": 1736,
+     "centre": [
+      0.0,
+      1.515,
+      0.0
+     ],
+     "size": [
+      55.2,
+      11.83,
+      55.2
+     ],
+     "glow": false
+    },
+    "GiftBandLid_TintRibHem": {
+     "tris": 2784,
+     "centre": [
+      0.0,
+      1.565,
+      0.0
+     ],
+     "size": [
+      55.4,
+      11.93,
+      55.4
+     ],
+     "glow": false
+    },
+    "GiftBandLid_TintRibMid": {
+     "tris": 1648,
+     "centre": [
+      0.0,
+      1.575,
+      0.0
+     ],
+     "size": [
+      55.44,
+      11.95,
+      55.44
+     ],
+     "glow": false
+    }
+   },
+   "tris": 6168
+  },
+  "GiftBow": {
+   "parts": {
+    "GiftBow_TintRib": {
+     "tris": 3986,
+     "centre": [
+      0.0,
+      9.8676,
+      0.0
+     ],
+     "size": [
+      50.2252,
+      17.0797,
+      35.8236
+     ],
+     "glow": false
+    },
+    "GiftBow_TintKnot": {
+     "tris": 992,
+     "centre": [
+      0.0,
+      5.6,
+      0.0
+     ],
+     "size": [
+      10.0,
+      9.8,
+      13.4
+     ],
+     "glow": false
+    }
+   },
+   "tris": 4978
+  }
+ }
+}

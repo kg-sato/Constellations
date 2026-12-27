@@ -4,9 +4,10 @@
 -- 2 "The totem": the three pets jump onto each other's backs, the tower tips over on him, he holds it up with his hands and his
 -- shoulder. At his press it goes together like an accordion, the grown pet shoots up out of the light and comes down over him; he hides
 -- in his wings, looks out between its paws, and leans back on it as in an armchair. The lens only goes up and down.
--- 3 "The scuffle": the three race into one ball of cloud, it rolls at him and he walks backwards before it. At his press it pulls him
--- in and bursts, and he lies flat on the grown pet's head, his wings hanging, and does not know how he got there. One take, and it
--- ends low beside the pet.
+-- 3 "The raising" (owner, 2026-12-27, of the scuffle that was here: "Short 3 isnt that well made, too goofy"): he stands in the middle, a
+-- pet before each of the three winged stones. He lifts his hands, slowly, as if the air had a weight, stones float up round him, and one pet
+-- after the other turns to light and runs into the ring under his feet. At his press he throws both arms up and what he has called rises
+-- out of the ring under him: he goes up on it, stands there with his wings wide open over the broken storm, and sends it on with one arm.
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
@@ -99,6 +100,10 @@ local function shine(w, m, a)
 	h.FillTransparency, h.OutlineTransparency = 1 - a, 1 - a
 end
 
+local function plain() -- the burst without its feathers: where the lens is near, one of them filled half the picture
+	return FXKit.layers(Sets.Core(44, 26), R.embers(46, 90), R.twinkles(24))
+end
+
 -- what the two films have in common: how big the pets are, the ring, the storm's sounds, the grown pet out of the burst, the words.
 -- at = where the grown pet comes into the world (set space; nil = where it stands in the end), heart = the middle of the burst, high = how high the three stand on one
 -- another, if they do, at scale 1
@@ -143,7 +148,7 @@ local function begin(w, kit, K, at, heart, high)
 		local p, c, hot = w.power, w.Space * heart, w.hot
 		w.Shake(1.8 + 0.5 * p, 0.7)
 		w.Flash(hot:Lerp(WHITE, 0.5), 0.26 + 0.04 * p)
-		FX.Burst("FusionBurst", kit.breaks, c, w.sizeColor, 1 + 0.25 * p)
+		FX.Burst(if w.plain then "FusionPlain" else "FusionBurst", if w.plain then plain else kit.breaks, c, w.sizeColor, 1 + 0.25 * p)
 		FX.Ring({ At = w.P(heart.X, 0, heart.Z), R0 = 5, R1 = 170 + 40 * p, Sec = 0.95, H = 13 + 5 * p, Color = hot, Stones = { WHITE, MARBLE, GOLD } })
 		if p >= 1 then -- struck right on the beat: the storm strikes with him
 			w.Sfx("HitThunder2")
@@ -195,12 +200,6 @@ local function lights(w, T, at) -- the set's two lights: the one of the storm go
 	S.lamp.Brightness = if T < K.hold then 0 else (if T < K.burst then 0.4 else 1.7) * (1.2 + w.tall / 22) * (1 - 0.82 * smooth(span(T, K.burst + 0.22, K.burst + 0.36))) -- the storm still shades the pet in the slow motion; then the sun comes
 end
 
-local function clean(w)
-	if w.bits then
-		w.bits:Destroy()
-		w.bits = nil
-	end
-end
 
 ------------------------------------------------------------------------------------------------------------ 2: the totem
 
@@ -424,7 +423,7 @@ local function totemStep(w, film, dt)
 	end
 end
 
------------------------------------------------------------------------------------------------------------- 3: the scuffle
+------------------------------------------------------------------------------------------------------------ 3: the raising
 
 -- where he sits on a pet's head, at scale 1: how high and how far along it, for the pets whose head's box says something else, because it
 -- goes up to the tips of their ears or horns (measured on assets/models/SculptPets with a ray down on every spot of the head)
@@ -442,70 +441,42 @@ for id, y, z in string.gmatch([[
 	SEATS[id] = V(0, tonumber(y), tonumber(z))
 end
 
--- his own poses, degrees: he calls them, wards them off, stands with his back to the stone, pokes it, is pulled in, hangs in
--- the air, falls flat on its head, looks round, looks down, and does not know
-local CALLS = { Root = V(-6), Waist = V(-16), Neck = V(12), LArm = V(66, 0, -30), RArm = V(66, 0, 30), LElbow = V(28), RElbow = V(28), LLeg = V(46, 0, -16), RLeg = V(38, 0, 16), LKnee = V(-70), RKnee = V(-62) }
-local WHOA = { Root = V(4), Waist = V(10), Neck = V(-4), LArm = V(62, 0, -34), RArm = V(62, 0, 34), LElbow = V(30), RElbow = V(30), LLeg = V(8, 0, -8), RLeg = V(-8, 0, 8), LKnee = V(-14), RKnee = V(-14) }
-local FLAT = { Root = V(4), Waist = V(8), Neck = V(6, 40, 6), LArm = V(14, 0, -76), RArm = V(14, 0, 76), LElbow = V(12), RElbow = V(12), LLeg = V(-2, 0, -10), RLeg = V(4, 0, 10), LKnee = V(-4), RKnee = V(-8) }
-local POKES = { Root = V(-4), Waist = V(-4, -14), Neck = V(4, 58, 12), LArm = V(8, 0, -70), RArm = V(88, 0, 10), LElbow = V(10), RElbow = V(4), LLeg = V(20, 0, -14), RLeg = V(14, 0, 16), LKnee = V(-34), RKnee = V(-22) }
-local PULLED = { Root = V(-66), Waist = V(-6), Neck = V(30), LArm = V(150, 0, -24), RArm = V(172, 0, 6), LElbow = V(20), RElbow = V(4), LLeg = V(-12, 0, -16), RLeg = V(14, 0, 14), LKnee = V(-50), RKnee = V(-20) }
-local FLUNG = { Waist = V(-6), Neck = V(-4), LArm = V(30, 0, -118), RArm = V(24, 0, 134), LElbow = V(24), RElbow = V(10), LLeg = V(74, 0, -38), RLeg = V(34, 0, 34), LKnee = V(-24), RKnee = V(-60) }
--- the last four lie on his belly: 90 and more lifts an arm off what he lies on
-local SPLAT = { Neck = V(-6), LArm = V(96, 0, -74), RArm = V(100, 0, 66), LElbow = V(40), RElbow = V(64), LLeg = V(-4, 0, -20), RLeg = V(-4, 0, 16), LKnee = V(-8), RKnee = V(-14) }
-local DAZED = { Waist = V(8), Neck = V(46, 26, 14), LArm = V(100, 0, -70), RArm = V(104, 0, 62), LElbow = V(46), RElbow = V(70), LLeg = V(-4, 0, -14), RLeg = V(-8, 0, 12), LKnee = V(-12), RKnee = V(-78) }
-local DOWN = { Waist = V(-8), Neck = V(8, 20), LArm = V(96, 0, -58), RArm = V(96, 0, 58), LElbow = V(30), RElbow = V(30), LLeg = V(-4, 0, -14), RLeg = V(-8, 0, 12), LKnee = V(-40), RKnee = V(-60) }
-local WHAT = { Waist = V(16), Neck = V(46, 28, 20), LArm = V(140, 0, -80), RArm = V(140, 0, 80), LElbow = V(88), RElbow = V(88), LLeg = V(-4, 0, -14), RLeg = V(-10, 0, 12), LKnee = V(-70), RKnee = V(-30) }
+-- his own poses, degrees: his head bowed, his hands offered, the weight in them, the throw, going up on it, over all of it, and "go"
+local BOWED = { Waist = V(-10), Neck = V(-24), LArm = V(2, 0, -14), RArm = V(2, 0, 14), LElbow = V(12), RElbow = V(12), LLeg = V(4, 0, -13), RLeg = V(-4, 0, 13), LKnee = V(-6), RKnee = V(-4) }
+local OFFERS = { Waist = V(2), Neck = V(6), LArm = V(24, 0, -34), RArm = V(24, 0, 34), LElbow = V(34), RElbow = V(34), LLeg = V(10, 0, -16), RLeg = V(2, 0, 16), LKnee = V(-18), RKnee = V(-12) }
+local WEIGHS = { RootDrop = V(0.14), Waist = V(-8), Neck = V(14), LArm = V(44, 0, -62), RArm = V(44, 0, 62), LElbow = V(58), RElbow = V(58), LLeg = V(34, 0, -22), RLeg = V(22, 0, 22), LKnee = V(-62), RKnee = V(-50) }
+local THROWS = { Waist = V(16), Neck = V(22), LArm = V(152, 0, -36), RArm = V(152, 0, 36), LElbow = V(6), RElbow = V(6), LLeg = V(-4, 0, -14), RLeg = V(2, 0, 14), LKnee = V(-4), RKnee = V(-4) }
+local BORNE = { RootDrop = V(0.12), Waist = V(-14), Neck = V(16), LArm = V(-10, 0, -66), RArm = V(-10, 0, 66), LElbow = V(20), RElbow = V(20), LLeg = V(36, 0, -20), RLeg = V(28, 0, 20), LKnee = V(-62), RKnee = V(-54) }
+local STANDS = { Waist = V(12), Neck = V(2), LArm = V(-16, 0, -32), RArm = V(-16, 0, 32), LElbow = V(18), RElbow = V(18), LLeg = V(4, 0, -16), RLeg = V(-4, 0, 16), LKnee = V(-4), RKnee = V(-4) }
+local SENDS = { Waist = V(2, 14), Neck = V(4, -10), LArm = V(-40, 0, -30), RArm = V(88, 0, 38), LElbow = V(40), RElbow = V(2), LLeg = V(-12, 0, -14), RLeg = V(26, 0, 12), LKnee = V(-6), RKnee = V(-32) }
 
-local SCUFFLE = { spiral = 0.3, core = 2.4, hold = 2.8, burst = 3.06, land = 3.52, hero = 4.25, Length = 6.4 }
-local CRASH, ROLLS, BUMP = 0.85, 1.2, 2.26 -- they run into each other, it rolls at him, his back meets the stone
-local BALL, MEET, END = 4.4, V(-2, 0, 3.5), V(-3.6, 0, -14.7) -- how big the ball is, where they meet, and where it has him
-local STOOD, WALL = V(1, 0, -9.8), V(0.8, 0, -19.7)
-local RUNS = { V(2.4, 0, 13.4), V(-17, 0, 9), V(14, 0, -4) } -- where the three come from: one from right beside the lens
-local POPS = { -42, 45, -80, 28, -60, 36, -105, -25 } -- which way they look out of the ball: degrees from straight up, + = towards him
+local RAISE = { spiral = 0.3, core = 2.75, hold = 3.1, burst = 3.32, land = 3.8, hero = 4.5, Length = 6.9 }
+local TAKEN = { 1.8, 0.95, 2.15 } -- when each of the three turns to light: the one beside the lens first
+local FROM = 15.5 -- how far from the middle they stand, each before its stone
+local GO = 1.15 -- so long after K.hero his arm sends it on
 
-local function rolled(T)
-	local u = span(T, ROLLS, BUMP)
-	return u * u * (1.8 - 0.8 * u)
-end
-local function ballAt(T) -- the middle of the ball
-	return MEET:Lerp(END, rolled(T)) + V(0, BALL - 0.5 + 0.5 * math.abs(math.sin(T * 11)), 0)
-end
-local function himAt(T)
-	return STOOD:Lerp(WALL, rolled(T + 0.06))
-end
-
-local function scuffleFilm(w, kit)
-	local K, st = SCUFFLE, w.St
-	local cue, sound, cues = begin(w, kit, K, nil, ballAt(K.burst))
-	w.bits = Instance.new("Folder")
-	w.bits.Name = "Scuffle"
-	w.bits.Parent = w.Folder
-	local function bit(name, scale, color)
-		return w.Cloud(name, CF(0, -300, 0), scale, color, w.bits)
-	end
-	w.wads, w.stars, w.dizzy = { { p = bit("Wad1", 0.56, WHITE), d = V() }, { p = bit("Wad2", 0.56, WHITE), d = V() } }, {}, {} -- two in the middle
-	for i = 1, 16 do -- and the rest spread evenly over a ball
-		local y = 1 - 2 * (i - 0.5) / 16
-		local a, r = i * 2.4, math.sqrt(1 - y * y)
-		table.insert(w.wads, { p = bit(if i % 2 == 0 then "Wad1" else "Wad2", 0.31 + 0.05 * (i % 3), WHITE), d = V(r * math.cos(a), y, r * math.sin(a)) })
-	end
-	for i = 1, 6 do
-		w.stars[i] = { p = bit("Star", 0.24 + 0.05 * (i % 3), GOLD) }
-	end
-	for i = 1, 3 do
-		w.dizzy[i] = bit("Star", 0.13, GOLD)
-	end
-	for i, from in RUNS do
-		w.pets[i] = st.pvc.SpawnAerialPet(w.small, w.Space * CFrame.lookAt(from, MEET), 0, { Walk = true, GroundY = w.P(0, 0, 0).Y })
+local function raiseFilm(w, kit)
+	local K, st, FX = RAISE, w.St, w.FX
+	w.plain = true
+	local cue, sound, cues = begin(w, kit, K, nil, V(0, 6, -10)) -- behind him
+	w.at = {}
+	for i, gem in kit.Gems do
+		w.at[i] = (gem * V(1, 0, 1)).Unit * FROM
+		w.pets[i] = st.pvc.SpawnAerialPet(w.small, w.Space * CFrame.lookAt(w.at[i], V()), 0, { Walk = true, GroundY = w.P(0, 0, 0).Y })
 		if w.pets[i] then
-			st.pvc.SetRevealAir(w.pets[i], false) -- they race on their legs
+			st.pvc.SetRevealAir(w.pets[i], false)
 		end
 	end
 	local s, b = w.small.Scale, w.big.Scale
-	w.mid = 0.5 * w.tall * s / b -- half as high as one of the three
 	local boxes = boxesOf(w.pets[1], s)
 	local head = headOf(boxes)
-	local seat = SEATS[w.Data.SpeciesId]
+	-- a creature of the new kind says itself how high whoever rides it stands (SeatY, tools/beasts_install.py): over the middle of its body
+	local high, trunk = w.pets[1]:GetAttribute("GameHeight") and tonumber(w.pets[1]:GetAttribute("SeatY")), nil
+	for _, x in boxes do
+		trunk = if x.Name == "Body" then x else trunk
+	end
+	w.on = if high and trunk then "Body" else "Head"
+	local seat = if w.on == "Body" then V(0, high, (trunk.Lo.Z + trunk.Hi.Z) / 2) else SEATS[w.Data.SpeciesId]
 	if not seat then -- the top of whatever is over the middle of its head
 		local z = (head.Lo.Z + head.Hi.Z) / 2
 		seat = V(0, 0, z)
@@ -516,159 +487,93 @@ local function scuffleFilm(w, kit)
 		end
 	end
 	w.seat = seat * b
-	w.landAt = V(-1.6, 0, math.max(-14.2, -21 + b * reach(boxes, V(0, 0, 1), V(-1, 0, -1) * 99, V(1, 1, 1) * 99))) -- clear of the stone behind it
+	w.landAt = V(0, 0, math.max(w.seat.Z, -21 + b * reach(boxes, V(0, 0, 1), V(-1, 0, -1) * 99, V(1, 1, 1) * 99))) -- clear of the stone behind it
+	w.home = V(0, 0, w.landAt.Z - w.seat.Z) -- he stands where its head will be
 
-	for i = 1, 3 do
-		sound(0.12 * i, "CloudTrot", { Pitch = 0.9 + 0.15 * i })
+	for i, t in TAKEN do
+		sound(t, "SpiritCall", { Volume = 0.45, Pitch = 0.8 + 0.12 * i })
+		cue(t + 0.5, { Sfx = "CrystalRing", Opts = { Pitch = 0.8 + 0.2 * i }, Shake = { 0.4, 0.3 }, Do = function()
+			local from = w.Space * (w.at[i] + V(0, 3 + 0.3 * w.tall * s / b, 0))
+			w.lit[i] = 1
+			if w.pets[i] then
+				st.pvc.RemoveRevealPet(w.pets[i])
+				w.pets[i] = nil
+			end
+			FX.Burst("FusionGem", function()
+				return FXKit.layers(Sets.Core(14), R.embers(16, 30), R.twinkles(12))
+			end, from, w.hot, 1)
+			FX.Stream({ From = function()
+				return from
+			end, To = function()
+				return w.Space * (w.home + V(0, 0.4, 0))
+			end, N = 26, Sec = 0.45, Over = 0.4, Arc = 3, R = 2.2, Size = { 0.4, 1.2 }, Near = 20, Colors = { w.hot, WHITE }, Glow = true })
+		end })
 	end
-	sound(0.1, "WhooshBy", { Land = 0.2, Volume = 0.7 })
-	cue(CRASH, { Sfx = "Whack", Shake = { 0.9, 0.35 }, Do = function()
-		local at = w.Space * MEET + V(0, 3, 0)
-		w.FX.Puffs({ At = at, N = 6, R = 3, Out = 15, S0 = 0.03, S1 = 0.055, Life = 0.4, Color = WHITE, Flat = true })
-		w.FX.Chunks({ At = at, N = 14, R = 1.5, Dir = V(0, 0.8, 0), Spread = 1, Speed = 42, Size = { 0.3, 0.8 }, Life = 0.9, G = 60, Colors = { GOLD, w.hot, WHITE } })
-	end })
-	sound(CRASH, "CloudHit")
-	for i, t in { 1.05, 1.42, 1.8, 2.1, 2.5 } do
-		sound(t, if i % 2 == 0 then "PetYelp" else "Whack", { Volume = 0.5, Pitch = 0.9 + 0.12 * i })
+	for i = 0, 6 do -- what lies on the marble floats up round him, more and more of it
+		cue(1.1 + 0.28 * i, { Do = function()
+			FX.Chunks({ At = w.Space * (w.home + V(0, 0.3, 0)), N = 3 + i, R = 8, Dir = V(0, 1, 0), Spread = 0.25, Speed = 5 + i, G = -10 - 2 * i, Drag = 0.2, Size = { 0.3, 0.8 + 0.08 * i }, Near = 14, Life = 1.1, Colors = { MARBLE, WHITE, w.hot } })
+		end })
 	end
-	sound(ROLLS, "SwellRush", { Volume = 0.7 })
-	cue(BUMP, { Sfx = "BodyThud", Shake = { 0.8, 0.3 }, Do = function()
-		w.FX.Dust({ At = w.Space * (WALL + V(0, 0.5, -1)), N = 8, R = 1.5, Out = 8, S0 = 0.8, S1 = 2.4, Life = 0.7, Color = MARBLE, Alpha = 0.5 })
+	sound(0.9, "Charge", { Volume = 0.6, For = K.hold - 0.9 })
+	sound(K.hold + 0.02, "WhooshBig")
+	sound(K.burst + 0.06, "StoneRise")
+	cue(K.land, { Sfx = "LandingBoom", Shake = { 1.5, 0.6 }, Do = function()
+		local at = w.Space * (w.landAt * V(1, 0, 1))
+		w.quake = 1
+		FX.Ring({ At = at, R0 = 12, R1 = 70, Sec = 0.7, H = 8, Color = w.sizeColor })
+		FX.Dust({ At = at + V(0, 0.6, 0), N = 16, R = 0.4 * w.wide, Out = 34, S0 = 2, S1 = 0.4 * w.tall, Life = 0.9, Color = w.day, Alpha = 0.55, Clear = V(0.2, 0, 1) })
 	end })
-	sound(BUMP + 0.12, "TeethChatter", { Volume = 0.7 })
-	sound(K.hold + 0.02, "FingerFlick")
-	sound(K.hold + 0.06, "WhooshFast")
-	cue(K.burst, { Do = function()
-		local at = w.Space * w.landAt
-		w.FX.Dust({ At = at, N = 14, R = 0.4 * w.wide, Out = 40, S0 = 2, S1 = 0.4 * w.tall, Life = 0.9, Color = w.day, Alpha = 0.55, Clear = V(0.4, 0, 0.9) })
-	end })
-	sound(K.burst + 0.05, "CloudShatter")
-	sound(K.burst + 0.12, "ClothRush")
-	cue(K.land, { Sfx = "BodyThud", Opts = { Pitch = 1.3 }, Shake = { 0.4, 0.2 } })
-	sound(K.land + 0.1, "DizzyStars")
-	sound(K.hero + 0.35, "PetJoy", { Pitch = 0.85 })
-	sound(K.hero + 0.96, "ClothRush", { Volume = 0.6 })
-
-	w.acts = { { 0, "cheer", CALLS, 0.05 }, { CRASH, "gasp", WHOA, 0.12 }, { BUMP - 0.04, "shield", FLAT, 0.1 }, { 2.48, "shield", POKES, 0.28 }, { K.hold + 0.04, "gasp", PULLED, 0.1 },
-		{ K.burst, "gasp", FLUNG, 0.02 }, { K.land - 0.14, "gasp", SPLAT, 0.12 }, { K.hero - 0.25, "gasp", DAZED, 0.22 }, { K.hero + 0.6, "gasp", DOWN, 0.2 }, { K.hero + 1.02, "gasp", WHAT, 0.22 } }
-
-	-- the lens runs along beside the ball and has him before it; the burst blows it back and down, and it swings round low beside the
-	-- grown pet and looks up at them: its face half from the side, and his over its brow
-	local top = w.landAt + V(0, w.seat.Y, -w.seat.Z)
-	local high = math.clamp(w.seat.Y - b * head.Lo.Y, 3.3, 7.5) + 4.2 -- the pet's face and he on it
-	local d = high / 0.6 -- both stand over the words
-	local aim = w.seat.Y + 4.2 - 0.5 * high - 0.15 * d
-	function w.lens(T)
-		local t = math.min(T, K.burst)
-		local c, h = ballAt(t - 0.08), himAt(t)
-		local at = V(10.2 - 3.2 * (1 - smooth(span(T, 0, 0.9))), 2 + 1.2 * smooth(span(T, 0, 2.2)), c.Z + 10 + 6 * (1 - smooth(span(T, 0, 0.95))))
-		local look = V(h.X, 4.6, h.Z):Lerp(V(c.X, 4.6, c.Z), 0.68)
-		if T > K.burst then
-			local u, v, e = 1 - math.exp(-26 * (T - K.burst)), smooth(span(T, K.burst + 0.3, K.hero)), smooth(span(T, K.hero - 0.3, K.Length))
-			local way = math.rad(35 + 9 * e)
-			at = at:Lerp(w.landAt + V(4.5, 2.2, (w.seat.Y + 12) / 1.093), u):Lerp(V(top.X, math.max(1.4, aim - 0.42 * d), top.Z) + d * V(math.sin(way), 0, math.cos(way)), v)
-			look = look:Lerp(w.landAt + V(0, 0.5 * w.seat.Y + 5.6, 0), u):Lerp(V(top.X, aim, top.Z) - 0.2 * d * V(math.cos(way), 0, -math.sin(way)), v)
+	sound(K.land + 0.05, "WingUnfurl")
+	cue(K.hero + GO, { Sfx = "WingFlapBig", Shake = { 1.1, 0.5 }, Do = function()
+		w.Me:Flap(1.6)
+		if w.pet then
+			st.pvc.SetRevealPose(w.pet, "perk")
 		end
-		return at, look
-	end
-	local function cam()
-		return w.Space * (w.lens(w.Film.T))
-	end
-	local function look()
-		local _, at = w.lens(w.Film.T)
-		return w.Space * at
-	end
-	-- one take: the cuts below only change the length of the lens, wide while it is blown back
+		FX.Ring({ At = w.Space * (w.landAt + V(0, 0.7 * w.tall, 0)), R0 = 10, R1 = 90, Sec = 0.8, H = 9, Color = w.day, Floor = false })
+	end })
+	sound(K.hero + GO + 0.05, "PetJoy", { Pitch = 0.62, Volume = 0.9 })
+
+	w.acts = { { 0, "stand", BOWED, 0.01 }, { 0.55, "awe", OFFERS, 0.7 }, { 1.5, "fallBrace", WEIGHS, 1.1 }, { K.hold + 0.02, "cheer", THROWS, 0.1 }, { K.burst + 0.03, "cheer", BORNE, 0.16 },
+		{ K.land + 0.12, "heroRise", STANDS, 0.4 }, { K.hero + GO - 0.12, "heroRise", SENDS, 0.18 } }
+
+	-- how the last picture stands: its face and he on it, over the words
+	local rows = math.clamp(w.seat.Y - b * math.min(head.Lo.Y, high or head.Lo.Y), 3.6, 8) + 9.6 -- with his open wings
+	local d = rows / 0.62
+	local aim = w.seat.Y + 8.6 - 0.5 * rows - 0.12 * d
+	local stormy = { Tint = Color3.fromRGB(222, 214, 255), Contrast = 0.16, Saturation = 0, In = 0.1 }
 	return film(w, kit, K, cues, {
-		{ At = 0, Cam = cam, Look = look, Mm = 26, Hand = 0.35, Ease = "Linear", Grade = { Tint = Color3.fromRGB(226, 220, 255), Contrast = 0.12, Saturation = 0.05, In = 0.1 } },
-		{ At = K.burst, Cam = cam, Look = look, Mm = { 26, 18 }, Hand = 0.35, Ease = "Out", Grade = { Tint = WHITE:Lerp(w.day, 0.25), Contrast = 0.1, Saturation = 0.14, In = 0.1 } },
-		{ At = K.burst + 0.3, Cam = cam, Look = look, Mm = { 18, 20 }, Hand = 0.3, Ease = "InOut" },
-		{ At = K.hero, Cam = cam, Look = look, Mm = 20, Hand = 0.3 },
+		-- 1: low past the shoulder of one of them: he in the middle, the storm round him
+		{ At = 0, Pace = 1.15, Cam = { w.at[2] + V(-2.6, 2.6, 13), w.at[2] + V(-4, 2.3, 10.5) }, Look = { V(2.4, 5.6, 0), V(2, 5, 0) }, Mm = { 23, 25 }, Hand = 0.2, Ease = "InOut", Grade = stormy },
+		-- 2: before him on the ground: the weight in his hands, the light that runs in under him
+		{ At = 1.45, Pace = 1.1, Cam = { w.home + V(10.5, 1.4, 18), w.home + V(6.6, 1.1, 13) }, Look = { w.home + V(-5.4, 5, 0), w.home + V(-2.6, 5.2, 0) }, Mm = 22, Hand = 0.35, Ease = "InOut" },
+		-- 3: the lens is thrown back and looks up as he goes up on it
+		{ At = K.burst, Cam = { w.landAt + V(4, 1.6, 1.5 * w.tall + 8), w.landAt + V(7, 2, 1.8 * w.tall + 10) }, Look = { V(0, 0.45 * w.seat.Y + 3, 0), V(0, 0.62 * w.seat.Y + 4, 0) }, Mm = 21, Hand = 0.4, Ease = "Out",
+			Grade = { Tint = WHITE:Lerp(w.day, 0.25), Contrast = 0.1, Saturation = 0.14, In = 0.1 } },
+		-- 4: up along its side to him: from there its head is not before his face
+		{ At = K.hero, Pace = 1.1, Cam = { V(0.36 * d, math.max(1.6, aim - 0.4 * d), w.home.Z + 0.8 * d), V(0.6 * d, aim, w.home.Z + 0.78 * d), V(0.74 * d, aim + 0.12 * d, w.home.Z + 0.74 * d) }, Look = { V(0, aim - 1.6, w.home.Z), V(0, aim, w.home.Z) }, Mm = 20, Hand = 0.2, Ease = "Out" },
 	})
 end
 
-local function scuffleStep(w, film, dt)
+local function raiseStep(w, film, dt)
 	local T, K, kit, me, pvc = w.kit.strikes(w, film), w.K, w.kit, w.Me, w.St.pvc
 	kit.sky(w, T, dt)
-	local real, parts, cfs = film.Real, {}, {}
-	local function put(p, cf)
-		table.insert(parts, p)
-		table.insert(cfs, cf)
+	lights(w, T, w.home + V(0, -5, 0))
+	for i, m in w.pets do -- each stands and looks at him, then turns to light and leaves the ground
+		local u = span(T, TAKEN[i], TAKEN[i] + 0.5)
+		pvc.MoveRevealPet(m, w.Space * CFrame.lookAt(w.at[i], V()) * CF(0, 3 * u * u, 0) * ANG(0, 1.4 * u * u, 0), true)
+		shine(w, m, smooth(u))
 	end
-	-- the ball rolls and boils; at the press it takes him in, and at the burst it flies apart, to the sides, not over the picture
-	local pull = span(T, K.hold + 0.04, K.burst - 0.02) ^ 2
-	local c, gone = ballAt(math.min(T, K.burst)), math.max(0, T - K.burst)
-	local press = smooth(span(T, BUMP, K.hold))
-	c += V(0.4, 0, -0.5) * (press * math.sin(real * 17)) + (WALL - END) * (0.22 * pull)
-	lights(w, T, c)
-	local eye = w.lens(T)
-	local ahead = (c - eye).Unit
-	local right = ahead:Cross(V(0, 1, 0)).Unit
-	local up = right:Cross(ahead)
-	if T >= CRASH - 0.02 and gone < 1 then
-		local grown = smooth(span(T, CRASH - 0.02, CRASH + 0.12))
-		local turn = ANG(-(MEET - V(c.X, 0, c.Z)).Magnitude / BALL, 0, 0) * ANG(0, 5.5 * real, 0.9 * real)
-		for i, a in w.wads do
-			local dir = turn * a.d
-			local at = c + dir * (grown * (BALL - 1.5 + 0.5 * math.sin(real * 9 + i * 1.7)))
-			if gone > 0 then
-				a.from = a.from or at
-				a.way = a.way or (dir - ahead * (dir:Dot(ahead) - 0.2) + V(0.01, 0.3, 0)).Unit * (13 + 3 * (i % 4))
-				at = a.from + a.way * (1 - math.exp(-11 * gone) + 0.4 * gone)
-				a.p.Transparency = smooth(span(gone, 0.3 + 0.04 * (i % 5), 0.9))
-			end
-			if gone > 0 and i < 3 then -- the two in the middle would stand where the grown pet is
-				at = V(0, -300, 0)
-			end
-			put(a.p, w.Space * CF(at) * turn * ANG(i, 2 * i, 0))
+	local up = 1 - (1 - span(T, K.burst, K.land)) ^ 2.4
+	if w.pet then -- out of the ring, light first
+		if up < 1 or not w.up then
+			w.up = up >= 1
+			pvc.MoveRevealPet(w.pet, w.Space * CF(w.landAt - V(0, 0.92 * w.seat.Y * (1 - up), 0)) * TURNED, true)
 		end
-		for i, a in w.stars do -- gold stars round its top, as after every hard knock
-			local r = real * 5 + i * math.pi / 3
-			local at = c + V((BALL - 0.6) * math.cos(r), 3.6 + 0.6 * math.sin(2 * r + i), (BALL - 0.6) * math.sin(r)) * grown
-			if gone > 0 then
-				a.from = a.from or at
-				at = a.from + (a.from - c).Unit * (22 * (1 - math.exp(-7 * gone))) - V(0, 12 * gone * gone, 0)
-				a.p.Transparency = smooth(span(gone, 0.6, 1))
-			end
-			put(a.p, w.Space * CF(at) * ANG(0, real * 4 + i, 0))
-		end
-	elseif gone >= 1 and w.wads[1] then
-		for _, list in { w.wads, w.stars } do
-			for _, a in list do
-				a.p:Destroy()
-			end
-			table.clear(list)
-		end
-	end
-	for i, m in w.pets do
-		if T < CRASH then
-			local from = RUNS[i]
-			local to = MEET + (from - MEET).Unit * (0.5 * w.wide * w.small.Scale / w.big.Scale)
-			local u = span(T, -0.1, CRASH)
-			local at = from:Lerp(to, u * (0.75 + 0.25 * u))
-			pvc.MoveRevealPet(m, w.Space * CFrame.lookAt(at, MEET), true)
-			pvc.SetRevealGait(m, (at - from).Magnitude, true)
-		else
-			if not w.dizzy[m] then
-				w.dizzy[m] = true
-				pvc.SetRevealAir(m, true) -- its legs kick
-			end
-			-- one after the other looks out of it, head first or feet first, always with its face to the lens
-			local n = real / 0.6 + i / 3
-			local k, u = math.floor(n), n % 1
-			local out, a, feet = smooth(span(u, 0, 0.2)) * (1 - smooth(span(u, 0.66, 0.86))), math.rad(POPS[(k * 3 + i) % #POPS + 1]), (k + i) % 3 == 0
-			local way = up * math.cos(a) + right * math.sin(a)
-			local stands = if feet then -way else way
-			local at = c + way * (BALL - 0.9 - w.mid + (if feet then 1.9 else 3.2) * out)
-			pvc.MoveRevealPet(m, w.Space * CFrame.fromMatrix(at, stands:Cross(ahead), stands, ahead) * ANG(0, 0, 0.17 * math.sin(real * 19 + i)) * CF(0, -w.mid, 0), true)
-			shine(w, m, span(T, K.hold + 0.12, K.burst))
-		end
-	end
-	if w.pet then
-		shine(w, w.pet, 0.7 * (1 - span(T, K.burst + 0.02, K.burst + 0.12)))
-		-- its head gives way when he comes down on it; later it looks up at him
-		pvc.SetRevealPose(w.pet, "lean", 0.05, 8 * math.sin(math.pi * span(T, K.land, K.land + 0.35)) - 6 * smooth(span(T, K.hero + 0.6, K.hero + 0.9)))
-		w.head = w.head or w.pet:FindFirstChild("Head", true) or w.pet:FindFirstChild("Body", true)
+		shine(w, w.pet, 1 - span(T, K.burst + 0.05, K.burst + 0.2))
+		-- it gives a little as it stands, lifts its head to him, and bows forward when he sends it on
+		local go = T - K.hero - GO
+		pvc.SetRevealPose(w.pet, if go > 0 then "perk" else "lean", 0.05, 5 * math.sin(math.pi * span(T, K.land, K.land + 0.4)) - 5 * smooth(span(T, K.land + 0.3, K.hero + 0.4)))
+		w.head = w.head or w.pet:FindFirstChild(w.on, true) or w.pet:FindFirstChild("Body", true)
 		w.sits = w.sits or w.head.CFrame:ToObjectSpace(w.pet:GetPivot() * CF(w.seat))
 	end
 
@@ -676,64 +581,25 @@ local function scuffleStep(w, film, dt)
 	local x = w.extra
 	table.clear(x)
 	me.Extra, me.Look = x, nil
-	local function add(j, v)
-		x[j] = (x[j] or V()) + v * math.rad(1)
+	if T < K.burst or not w.head then
+		me.Feet = w.Space * CF(w.home) * TURNED -- his face to the lens
+	else -- up on it, upright however it holds itself
+		local on = w.head.CFrame * w.sits
+		me.Feet = CF(on.Position) * w.Space.Rotation * TURNED
 	end
-	if T < K.burst then
-		local at = himAt(T)
-		me.Feet = w.Space * CF(at:Lerp(c - V(0, 3, 0), pull)) * ANG(0, math.rad(194 - 55 * pull), 0)
-		me.Grounded = pull == 0
-		kit.own(me, x, w.acts, T)
-		if T < CRASH then
-			add("LArm", V(14 * math.sin(real * 15)))
-			add("RArm", V(14 * math.sin(real * 15)))
-		elseif T > ROLLS - 0.06 and T < BUMP - 0.06 then -- backwards, small quick steps, his hands before him; once he looks where he is going
-			local a = (STOOD - at).Magnitude * math.pi / 1.7
-			add("LLeg", V(30 * math.sin(a)))
-			add("RLeg", V(-30 * math.sin(a)))
-			add("LKnee", V(-24 * math.max(0, math.cos(a))))
-			add("RKnee", V(-24 * math.max(0, -math.cos(a))))
-			add("LArm", V(9 * math.sin(a)))
-			add("RArm", V(-9 * math.sin(a)))
-			add("Neck", V(0, 62 * math.sin(math.pi * span(T, 1.7, 2.15))))
-		elseif T >= BUMP - 0.06 then
-			local t = 1.8 * math.sin(real * 51) * (1 - pull)
-			add("LKnee", V(2 * t))
-			add("RKnee", V(-2 * t))
-			add("Waist", V(0, 0, t))
-			add("RArm", V(14 * span(T, K.hold, K.hold + 0.05) * (1 - pull)))
-		end
-	else -- thrown up with the burst, all arms and legs, and flat down on its head. How did he get here? He looks left, right, down over its brow
-		local u = span(T, K.burst, K.land)
-		local flat = smooth(span(u, 0.4, 1))
-		me.Feet = w.head.CFrame * w.sits * CF(0, 20 * u * (1 - u) + 0.6 * math.sin(math.pi * span(T, K.land, K.land + 0.2)), 0) * ANG(0, math.rad(6 * flat), 0)
-			* ANG(math.rad(-90 * flat - 16 * math.sin(math.pi * u)), 0, math.rad(48) * math.sin(math.pi * u) * math.cos(2.2 * u)) * CF(0, -2.4, 0.55)
-		me.Grounded = false
-		kit.own(me, x, w.acts, T)
-		local d = 1 - span(T, K.hero, K.hero + 0.3)
-		add("Neck", V(6 * math.sin(real * 7) * d, 0, 12 * math.cos(real * 7) * d))
-		add("Neck", V(0, 56 * (smooth(span(T, K.hero + 0.1, K.hero + 0.24)) - 2 * smooth(span(T, K.hero + 0.34, K.hero + 0.5)) + smooth(span(T, K.hero + 0.58, K.hero + 0.7))), 0))
-		for i, p in ipairs(w.dizzy) do -- three stars stay with him till he can think again
-			local r = real * 5 + i * 2.09
-			p.Transparency = smooth(span(T, K.hero + 0.7, K.hero + 0.95))
-			put(p, if T < K.land or p.Transparency >= 1 then CF(0, -300, 0) else CF(me.Head.Position + V(1.6 * math.cos(r), 1.3 + 0.15 * math.sin(2 * r), 1.6 * math.sin(r))) * ANG(0, r, 0))
-		end
+	me.Grounded = true
+	kit.own(me, x, w.acts, T)
+	if not w.Calm and T < K.hold then -- the weight of it goes through him
+		local k = 1.6 * span(T, 1.5, K.hold)
+		local a = V(k * math.sin(film.Real * 47)) * math.rad(1)
+		x.LArm, x.RArm, x.Waist = x.LArm + a, x.RArm - a, x.Waist + 0.5 * a
 	end
-	me:Mode(if T < CRASH then "idle" elseif T < K.land then "flare" else "idle")
-	local limp = smooth(span(T, K.land - 0.1, K.land + 0.15)) -- up there his wings hang down limp over both sides of its head, and jerk with the shrug
-	if limp > 0 then
-		local up = math.sin(math.pi * span(T, K.hero + 1.02, K.hero + 1.6))
-		local b = { limp * (-32 + 18 * up), -2 * limp, (-40 + 12 * up) * limp, -34 * limp }
-		me:Bend(b, b)
-	end
-	if #parts > 0 then
-		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	end
+	me:Mode(if T < 0.8 then "idle" elseif T < K.hold then "charge" elseif T < K.hero + GO then "flare" else "train")
 end
 
 local Ways = {
-	[2] = { Name = "The totem", Film = totemFilm, Step = totemStep, Clean = clean },
-	[3] = { Name = "The scuffle", Film = scuffleFilm, Step = scuffleStep, Clean = clean },
+	[2] = { Name = "The totem", Film = totemFilm, Step = totemStep },
+	[3] = { Name = "The raising", Film = raiseFilm, Step = raiseStep },
 }
 
 return Ways

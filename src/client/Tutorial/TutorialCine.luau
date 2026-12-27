@@ -316,7 +316,7 @@ function Cine.TourReady()
 	if type(cam.GetMode) ~= "function" or type(cam.SetMode) ~= "function" or type(cam.SetCutsceneShot) ~= "function" then
 		return false
 	end
-	if reduced() or State.FlightState ~= "Hub" or State.CineBusy ~= nil or cam.GetMode() ~= "Default" then
+	if reduced() or State.FlightState ~= "Hub" or State.CineBusy ~= nil or State.DailyDue or cam.GetMode() ~= "Default" then
 		return false
 	end
 	if lp:GetAttribute("UIModalOpen") == true or lp:GetAttribute("Training") == true or lp:GetAttribute("IntroPending") == true then

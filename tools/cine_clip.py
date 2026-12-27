@@ -3,9 +3,9 @@ video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
 cases: pop popday popchest wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
 callback callback1 callbacklong callbackbig: the pets that ran away come back (Cine/SetsCallBack): two of them, one, a whale and a serpent, a Colossal one.
-giftpet giftpets daily7 eventpet freeze bundle bundle2 backpets: each reward that brings a pet, as the server sends it: its own film if it has one, then his rarity's
-reveal (Pets/RevealFilm), of several the rarest one's and all of them after it (Pets/AllOfThem). The clip holds their first 30 s; with _s he had such pets before.
-A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in (a pop at once) with a mouse click on the picture, _r plays it under Reduced Motion,
+pop popday popchest and giftpet giftpets daily7 eventpet freeze bundle bundle2 backpets: a present as the server sends it: the picture without a pet, or its own film
+(bundle, bundle2: Cine/SetsBundle) and for some the rarity's reveal (Pets/RevealFilm), of several the rarest one's and all of them after it (Pets/AllOfThem). The clip holds their first 30 s; with _s he had such pets before.
+A name plus _s plays a film's short cut (wings_s merge_s unbox_s; an index page has none; index2 to index16 = the pages of those sections), _k skips it 3 s in (a pop at once) with a mouse click on the picture, _r plays it under Reduced Motion,
 _d plays it without filming: put it first, so that what only a first play loads is over before the camera rolls.
 One more on top, also of a real_ case: _t presses the film's quick-time button (UI/QteUI) with real clicks as a player would, _e with the real
 E key, _x clicks it and then beside it once more, which has to skip the film; without them nobody presses. A case may be named more than once.
@@ -23,7 +23,7 @@ Studio-only QACine seam on the LocalPlayer, standing in the open hub, and the ru
 for CineState to go back to "". A film (docs/FILM_PLAN.md) gets a sheet of every shot at its first, middle and last tenth,
 and its printed line: length, shot lengths, frame time, most particles a second. Clips (*.mp4, local only) and sheets land in
 qa/cine/; marks and errors in qa/cine/<tag>.json."""
-import json, pathlib, re, shutil, subprocess, sys, time
+import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, review_play  # noqa: E402
 import studio_win  # noqa: E402
@@ -49,21 +49,22 @@ def pet(sp, rar, size="Normal"):
     return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True}
 
 
-TILES = [{"Icon": "icon_stardust", "Text": "+1.2K", "Color": None}, {"Icon": "icon_potion", "Text": "x2 LUCK\n3 MIN", "Color": None}]
+def tile(icon, text, count=None):
+    return {"Icon": f"icon_{icon}", "Text": text, **({"Count": count} if count else {})}
+
+
+# what is in them is what the server gives (EventsConfig: Playtime, Daily, Chests), as Cinematics.Offer writes it on the tiles
 CASES = {
-    "pop": {"Kind": "Pop", "Data": {"Title": "5 MIN GIFT", "Icon": "icon_gift", "Tiles": TILES}},
-    "popday": {"Kind": "Pop", "Data": {"Title": "DAY 2", "Icon": "icon_daily", "Tiles": TILES[:1]}},
-    "popchest": {"Kind": "Pop", "Data": {"Title": "SKY CHEST", "Icon": "icon_chest", "Tiles": [{"Icon": "icon_cash", "Text": "+$3K", "Count": 3000}] + TILES + TILES}},
     "wings": {"Kind": "Wings", "Data": {"Tier": 3}},
     "wings6": {"Kind": "Wings", "Data": {"Tier": 6}},
     "wings9": {"Kind": "Wings", "Data": {"Tier": 9}},
     "wings11": {"Kind": "Wings", "Data": {"Tier": 11}},
     "wings12": {"Kind": "Wings", "Data": {"Tier": 12}},
-    "unbox": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": TILES[:1]}},
+    "unbox": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "5 MIN GIFT", "Pets": [pet("BalloonPiglet", "Legendary")]}},
     "unbox3": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x3 GIFTS", "Pets": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")]}},
     "unbox_all": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x12 GIFTS", "Pets": [pet("CosmicLion", "Legendary"), pet("KaleidoChameleon", "Mythic"), pet("ThunderOwl", "Rare"), pet("SkyChick", "Common")],
-        "Tiles": [{"Icon": "icon_cash", "Text": "+$3K"}, {"Icon": "icon_potion", "Text": "x2 LUCK\n12 MIN"}, {"Icon": "icon_cash_sack", "Text": "x2 MONEY\n5 MIN"}, {"Icon": "icon_wingpower", "Text": "x2 TRAINING\n10 MIN"}]}},  # everything at once: four pets, four other rewards
-    "grand": {"Kind": "Grand", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
+        "Tiles": [tile("cash", "+$42K", 42000), tile("potion", "x2 LUCK\n12 MIN"), tile("cash_sack", "x2 MONEY\n5 MIN"), tile("wingpower", "x2 TRAINING\n10 MIN")]}},  # everything at once: four pets, four other rewards
+    "grand": {"Kind": "Grand", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Sacred")], "Tiles": [tile("cash", "+$15K", 15000), tile("cash_sack", "x2 MONEY\n60 MIN"), tile("luck", "x5 LUCK")]}},
     "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "callback": {"Kind": "CallBack", "Data": {"Pets": [pet("SkyChick", "Common"), pet("GoldenRobin", "Epic")], "With": [pet("CloudPuppy", "Rare")]}},
@@ -71,15 +72,15 @@ CASES = {
     "callbacklong": {"Kind": "CallBack", "Data": {"Pets": [pet("CrystalWhale", "Celestial"), pet("SingularitySerpent", "Divine", "Large")], "With": [pet("SkyChick", "Common")]}},
     "callbackbig": {"Kind": "CallBack", "Data": {"Pets": [pet("NebulaDragon", "Celestial", "Colossal"), pet("CloverLadybug", "Common")], "With": [pet("CloudPuppy", "Rare", "Big")]}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
-    **{f"index{z}": {"Kind": "Index", "Data": {"ZoneId": z, "Reward": "Speed", "Stardust": 4e7}} for z in range(2, 13)},
+    **{f"index{z}": {"Kind": "Index", "Data": {"ZoneId": z, "Reward": "Speed", "Stardust": 4e7}} for z in range(2, 17)},
 }
-for c in CASES.values():  # Color None -> leave out (Cinematics picks the kind's colour)
-    for t in c["Data"].get("Tiles", []):
-        t.pop("Color", None)
-# every way a pet comes with a reward: the server's own answer goes in (Cinematics' QACine: Result, Toast)
+# the small presents, and every way a pet comes with a reward: the server's own answer goes in (Cinematics' QACine: Result, Toast)
 GIFTS = [{"Index": 3, "Kind": "Pet", "Pet": pet("CosmicLion", "Legendary")}, {"Index": 4, "Kind": "Money", "Minutes": 5}, {"Index": 5, "Kind": "Stardust", "Stardust": 3000},
          {"Index": 6, "Kind": "Pet", "Pet": pet("StormDragon", "Mythic")}, {"Index": 9, "Kind": "Pet", "Pet": pet("CircuitCobra", "Sacred")}, {"Index": 12, "Kind": "Pet", "Pet": pet("PhotonMantis", "Divine")}]
 REWARDS = {
+    "pop": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS[2:3]}},
+    "popday": {"Result": "ClaimDaily", "Info": {"Day": 1, "Stardust": 150, "LuckX": 2, "Opened": [{"Kind": "Train", "Minutes": 10}]}},
+    "popchest": {"Result": "ClaimChest", "Info": {"Chest": "1h", "Opened": [{"Kind": "Potion", "Minutes": 10}, {"Kind": "Train", "Minutes": 10}]}},
     "giftpet": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS[4:5]}},
     "giftpets": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS}},
     "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckX": 5, "Opened": [{"Kind": "Pet", "Pet": {**pet("LunarWolf", "Divine", "Massive"), "MutMod": "Rainbow"}}, {"Kind": "Money", "Minutes": 60}]}},
@@ -92,7 +93,7 @@ REWARDS = {
     "backpets": {"Kind": "Reveal", "Data": {"Title": "CALLED BACK!", "Only": True, "Pets": [{**pet("SkyChick", "Common"), "OneIn": 9.5}, {**pet("GoldenRobin", "Epic"), "OneIn": 280}]}},
 }
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter
-    for end in ("_k", "_r") if c["Kind"] == "Pop" else ("_s", "_k", "_r"):
+    for end in ("_k", "_r") if c["Kind"] == "Index" else ("_s", "_k", "_r"):
         CASES[n + end] = {"Kind": c["Kind"], "Data": {**c["Data"], "Short": end == "_s"}}
     c["Data"] = {**c["Data"], "Short": False}
     CASES[n + "_d"] = c
@@ -112,6 +113,7 @@ SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e6
         "BestZone": 2, "PetUidCounter": 20, "UnlockedIndexIds": {k: True for k in SPECIES},
         "OwnedPets": {f"p{i}": {"SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1,
                                 "AcquiredUnix": 1765000000, "Locked": False} for i in range(1, 7)}}
+SAVE.update(json.loads(os.environ.get("QA_SAVE", "{}")))  # e.g. QA_SAVE={"WingTier": 7, "EquippedWingTier": 7}: the films with those wings on his back
 if "fast" in args:
     SAVE["Settings"] = {"FastCutscenes": True}
 # what the client does twice a second while a film plays: mean / worst frame, what the frame went on (render CPU, render GPU,

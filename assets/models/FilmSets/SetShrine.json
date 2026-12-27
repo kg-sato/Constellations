@@ -1,0 +1,133 @@
+{
+ "pack": "Shrine",
+ "models": {
+  "ShrineTerrace": {
+   "parts": {
+    "ShrineTerrace": {
+     "tris": 10585,
+     "centre": [
+      0.0633,
+      -19.4874,
+      22.0
+     ],
+     "size": [
+      52.8287,
+      47.362,
+      51.3904
+     ],
+     "glow": false
+    }
+   },
+   "tris": 10585
+  },
+  "ShrineArch": {
+   "parts": {
+    "ShrineArch": {
+     "tris": 6121,
+     "centre": [
+      0.0,
+      26.4924,
+      0.0
+     ],
+     "size": [
+      59.74,
+      53.5847,
+      9.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 6121
+  },
+  "ShrineBell": {
+   "parts": {
+    "ShrineBell": {
+     "tris": 1796,
+     "centre": [
+      0.0,
+      -7.85,
+      0.0
+     ],
+     "size": [
+      14.6494,
+      17.7,
+      14.8
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1796
+  },
+  "ShrineIsle": {
+   "parts": {
+    "ShrineIsle": {
+     "tris": 4274,
+     "centre": [
+      0.462,
+      -11.8103,
+      -0.1364
+     ],
+     "size": [
+      29.4992,
+      29.3751,
+      22.3572
+     ],
+     "glow": false
+    }
+   },
+   "tris": 4274
+  },
+  "ShrineFar": {
+   "parts": {
+    "ShrineFar": {
+     "tris": 9843,
+     "centre": [
+      0.1273,
+      -15.3595,
+      4.7147
+     ],
+     "size": [
+      59.5577,
+      91.281,
+      56.3224
+     ],
+     "glow": false
+    }
+   },
+   "tris": 9843
+  },
+  "ShrineWheel": {
+   "parts": {
+    "ShrineWheel": {
+     "tris": 1258,
+     "centre": [
+      0.0,
+      5.75,
+      0.0
+     ],
+     "size": [
+      2.2,
+      11.7,
+      2.2
+     ],
+     "glow": false
+    },
+    "ShrineWheel_Wheel": {
+     "tris": 1684,
+     "centre": [
+      0.0,
+      10.0,
+      -1.0677
+     ],
+     "size": [
+      6.7214,
+      6.826,
+      1.7645
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2942
+  }
+ }
+}

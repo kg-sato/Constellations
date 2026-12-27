@@ -231,9 +231,9 @@ local function tell(w, cue, cheer)
 end
 
 -- lays ribbon j of the set as cloth through at(s), s = 0..1: wide = its width, flat = the way its width lies at the start, turn(s) = its
--- twist, arm = how far its curves bulge (a third of a chord; 0.39 for quarters of a circle)
+-- twist, arm = how far its curves bulge (a third of a chord; 0.39 for quarters of a circle). wide may be a function of s, too
 local function lay(w, j, at, wide, flat, turn, arm)
-	local r, now = w.Set.strands[j], at(0)
+	local r, now, width = w.Set.strands[j], at(0), wide
 	local before = now
 	for i = 0, SPANS do
 		local after = if i < SPANS then at((i + 1) / SPANS) else now * 2 - before
@@ -241,6 +241,7 @@ local function lay(w, j, at, wide, flat, turn, arm)
 		way = if way.Magnitude > 0.01 then way.Unit else V(0, 1, 0)
 		flat -= way * flat:Dot(way)
 		flat = if flat.Magnitude > 0.05 then flat.Unit else way:Cross(V(0.3, 0.2, 1)).Unit
+		wide = if type(width) == "function" then width(i / SPANS) else width
 		local cf = CFrame.fromMatrix(now, way, flat) * ANG(if turn then turn(i / SPANS) else 0, 0, 0)
 		r.ends[i + 1].CFrame = cf
 		if i > 0 then
@@ -848,28 +849,32 @@ function Run.Late(w, film)
 		ribbons(w, { true, not rides, not rides, false })
 		for j = 2, if rides then 1 else 3 do -- from the bow over the edge and out into the wind
 			local side = if j == 2 then -1 else 1
-			local from, over = lid * V(4 * side, 14, 4), lid * V(17 * side, 9.4, 27)
+			local from, over = lid * V(3.4 * side, 10.6, 6.2), lid * V(15 * side, 9.2, 27.8) -- out of the knot and over the edge between its loops
 			local tail = blown(over, box:VectorToWorldSpace(V(7 * side, 4, 14)), now, 2.4)
 			lay(w, j, function(s)
 				return if s < 0.34 then from:Lerp(over, s / 0.34) + V(0, 1.2 * math.sin(PI * s / 0.34), 0) else tail((s - 0.34) / 0.66)
-			end, 3, box:VectorToWorldSpace(V(1, 0, 0)), function(s)
+			end, 5, box:VectorToWorldSpace(V(1, 0, 0)), function(s)
 				return 0.8 * math.sin(5 * s - 8 * now + j) * s
 			end)
 		end
 		if T < K.pull - 0.05 then -- the one he is after: down over the back, and its end always a hand before his own
-			local top = box * V(0.6 * w.gx, 30, 27.4)
+			local top = box * V(0.6 * w.gx, 31, 28.1)
 			local tip = if T < K.dive then hand + wind * -(1.6 + 0.9 * math.sin(7 * T)) + V(0, 0.5 * math.sin(19 * T), 0) else box * V(0, -4, 44)
 			local low = box * V(0.8 * w.gx, 1, 31)
 			lay(w, 1, function(s)
 				return top * (1 - s) ^ 2 + low * (2 * s * (1 - s)) + tip * s * s + V(1.4 * math.sin(9 * s - 14 * now) * s * (1 - s) * 2, 0, 0)
-			end, 2.4, box:VectorToWorldSpace(V(1, 0, 0)), nil)
+			end, function(s)
+				return 6.4 - 4 * s
+			end, box:VectorToWorldSpace(V(1, 0, 0)), nil)
 		else -- up out of the band on the wall into his fists, and what he has pulled off already flies out behind them
-			local from, mid = box * V(-2.5, 33, 26.4), (hand + fist) / 2
+			local from, mid = box * V(-2.5, 33, 28), (hand + fist) / 2
 			local long = 5 + 26 * g.far + 4 * g.jerk
 			local tail = blown(mid, box:VectorToWorldSpace(V(-1, -0.34 + 0.4 * g.jerk, 0.5)) * long, now, 1.6)
 			lay(w, 1, function(s)
 				return if s <= 1 / 3 then from:Lerp(mid, s * 3) + wind * (0.8 * math.sin(PI * s * 3)) else tail((s - 1 / 3) * 1.5)
-			end, 0.9, box:VectorToWorldSpace(V(1, 0, 0)), function(s)
+			end, function(s) -- broad where it leaves the band, gathered in his fists, broad again where it flies
+				return 1.2 + 4.4 * math.max(0, 1 - 3.4 * s) + 3 * smooth(span(s, 0.45, 0.8))
+			end, box:VectorToWorldSpace(V(1, 0, 0)), function(s)
 				return math.max(0, s - 1 / 3) * 2.2 * math.sin(4 * s - 6 * now)
 			end)
 		end
@@ -1213,6 +1218,7 @@ function Float.Step(w, film, dt)
 	local lid = if q < 0 then lidOf(box, 0) else CF(FALLS + V(-46 * q, 45 + 190 * (1 - math.exp(-0.9 * q)), -30 * q)) * ANG(0.25 * math.sin(3 * q), 0.4 * q, 0.2 * math.sin(2.3 * q))
 	put(w, w.box, if T >= K.slam then GONE else WAY3 * lid)
 	local bunch = lid * CF(0, -36, 0)
+	w.under = WAY3 * bunch -- where the box is, or would be, under its lid: the ribbons go with that
 	for i, b in w.bunch do
 		local n = b.first
 		if b.gone or T >= K.slam then
@@ -1359,23 +1365,25 @@ function Float.Late(w, film)
 		return
 	end
 	local set = w.Space:Inverse()
-	local base = if T < K.burst then w.box else WAY3 * CF(FALLS + V(0, 9, 0))
+	local base = w.under
 	local up = V(0, 1, 0)
 	local held = T >= K.grab - 0.06 and T < K.burst
 	local hand, fist = set * me.Hand.Position, set * (me.Model:FindFirstChild("LeftHand") or me.Model:FindFirstChild("Left Arm") or me.Hand).Position
 	local mid = if held then (hand + fist) / 2 else base * (GRIP + V(0.8 * math.sin(3 * now), 0, 0))
-	local from, top = base * V(0, 57, 5), base * V(0, 94, 0)
+	local from, top = base * V(0, 50, 3), base * V(0, 94, 0)
 	lay(w, 1, function(s) -- from the bow through his fists into the bunch
 		local p = if s < 0.5 then from:Lerp(mid, s * 2) else mid:Lerp(top, s * 2 - 1)
 		return p + base:VectorToWorldSpace(V((0.5 + 0.8 * g.jerk) * math.sin(9 * s - 9 * now), 0, 0)) * math.sin(PI * s)
-	end, 1.1, base:VectorToWorldSpace(V(1, 0, 0)), nil)
+	end, function(s)
+		return 1.2 + 3.6 * math.abs(2 * s - 1) ^ 1.5
+	end, base:VectorToWorldSpace(V(1, 0, 0)), nil)
 	for j = 2, 3 do -- two more stream up from the lid the faster it sinks
 		local side = if j == 2 then -1 else 1
-		local a, over = base * V(4 * side, 50, 4), base * V(24 * side, 45.4, 8)
-		local tail = blown(over, base:VectorToWorldSpace(V(9 * side, -10 + 26 * smooth(g.far * 3), 3)), now, 2.6)
+		local a, over = base * V(3.4 * side, 46.6, 6.2), base * V(15 * side, 45.2, 27.8) -- over the edge between the bow's loops
+		local tail = blown(over, base:VectorToWorldSpace(V(9 * side, -10 + 26 * smooth(g.far * 3), 5)), now, 2.6)
 		lay(w, j, function(s)
 			return if s < 0.34 then a:Lerp(over, s / 0.34) else tail((s - 0.34) / 0.66)
-		end, 3, base:VectorToWorldSpace(V(0, 0, 1)), nil)
+		end, 5, base:VectorToWorldSpace(V(1, 0, 0)), nil)
 	end
 end
 
