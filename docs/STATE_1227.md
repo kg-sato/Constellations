@@ -31,3 +31,4 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Free helper with full knowledge of the kit and moves: ae29cc58359e893c7 (section 3, finished).
 - 7 Mars Magma Core: built; camel's last fix, then moves (S07).
 - 2 Rainbow Cloudlands: finished with moves (S02), pushed. Open: GumdropFrog's rider seat needs 1.4 studs ahead (code places riders only by height).
+- 1 Breeze Valley: finished with moves (S01), pushed. Listen: CloudPuppy's SpiritCall lasts 5.6 s.
