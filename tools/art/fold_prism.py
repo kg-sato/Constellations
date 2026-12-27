@@ -160,8 +160,8 @@ PEARL, PEARL2, DEEP = (238, 222, 250), (178, 142, 236), (52, 12, 124)
 def prism(K, W):
     """few, large and strong (the owner, on the old pair: "The feathers look to weak ... go for something more abstract"): each lobe is a rainbow, three thick
     shells one on the other, pink outside and violet at the heart, on one strong arm"""
-    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-18, 3, 0), tuck=(42, 48, -20), gain=0.8)       # it rests like a butterfly: held up and half open behind his back, so that its colours show in the hub
-    B = K.wing("B", (0.42, -0.5, 0.0), spread=(6, 16, -18), tuck=(16, 44, -20), lag=0.08, gain=0.5)
+    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-18, 3, 0), tuck=(47, 55, -19), gain=0.8)       # it rests like a butterfly: held up and half open behind his back, so that its colours show in the hub
+    B = K.wing("B", (0.42, -0.5, 0.0), spread=(6, 16, -18), tuck=(28, 46, -20), lag=0.08, gain=0.5)
     K.finger("F1", A, [(68, 27, 27), (48, 13, 13)], (2.5, 2.1), 0.0, d=0.2)
     K.finger("F2", A, [(29, 1, 1), (22, -5, -5)], (2.7, 2.5), 0.5, d=0.16)
     K.finger("F3", A, [(-8, -23, -23), (-13, -27, -27)], (1.95, 1.75), 1.0, d=0.12)
