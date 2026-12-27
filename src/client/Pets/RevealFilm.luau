@@ -924,14 +924,14 @@ function RevealFilm.Play(p: any): any
 		set.Step(sdt, f.view)
 		pvc.StepReveal(sdt)
 		SizeBeat.Step(dt)
-		f.pull += (f.pullTo - f.pull) * (1 - math.exp(-dt * 5))
+		f.pull = if calm and f.pullTo - f.pull > 0.15 then f.pullTo else f.pull + (f.pullTo - f.pull) * (1 - math.exp(-dt * 5)) -- (Reduced Motion: a cut in place of the way back)
 		if giveWay > 0 and env.Pet == grown then
 			f.give += (giveWay - f.give) * (1 - math.exp(-dt * 5))
 			env.AvatarAt(f.stand)
 		end
 		f.dip += (f.dipTo - f.dip) * (1 - math.exp(-dt * 7))
 		f.rise += (f.riseTo - f.rise) * (1 - math.exp(-dt * 14))
-		f.open += (f.openTo - f.open) * (1 - math.exp(-dt * 7))
+		f.open = if calm and math.abs(f.openTo - f.open) > 0.12 then f.openTo else f.open + (f.openTo - f.open) * (1 - math.exp(-dt * 7))
 		f.punch *= math.exp(-dt * 8)
 		f.breath += (f.breathTo - f.breath) * (1 - math.exp(-dt * (if f.breathTo > 0 then 1.5 else 10)))
 		if f.veil > 0 then
@@ -1129,6 +1129,7 @@ function RevealFilm.Seam()
 			lp:SetAttribute("RevealFilmState", "")
 			if calm ~= nil then
 				State.Settings.ReducedMotion, calm = calm, nil
+				State.Signals.SettingsChanged:Fire(State.Settings)
 			end
 		end
 		local ok, q = pcall(function()
@@ -1141,6 +1142,7 @@ function RevealFilm.Seam()
 		if q.Calm ~= nil then -- the tool's own commands run beside the game's modules and cannot reach its settings
 			calm = if calm == nil then State.Settings.ReducedMotion == true else calm
 			State.Settings.ReducedMotion = q.Calm == true
+			State.Signals.SettingsChanged:Fire(State.Settings)
 		end
 		if q.Fast ~= nil then
 			FilmSpeed.Set(q.Fast == true)

@@ -143,7 +143,8 @@ local function build(env: any, short: boolean, lead: any?): any
 	end
 
 	-- one knock at second `at`: tier k's colour, wound up over `wind` seconds
-	local function knock(at: number, k: number, wind: number, quick: boolean?)
+	-- dim = it has its colour, its sound and its blow, but only the cloud's own hollow blinks: the lamp, the storm and the ground stay as they were
+	local function knock(at: number, k: number, wind: number, quick: boolean?, dim: boolean?)
 		local p, color = power(k), colorOf[k] or WHITE
 		table.insert(r.beats, { At = at, Wind = wind, K = k, P = p })
 		if not quick then
@@ -170,7 +171,10 @@ local function build(env: any, short: boolean, lead: any?): any
 			sfx(at, "HitBraam", 0.5 + 0.4 * p, 1)
 		end
 		cue(at, { Shake = { 0.25 + 1.5 * p, 0.24 + 0.34 * p }, Do = function()
-			r.color, r.p, r.flash, r.lit = color, p, 1, true
+			r.tone, r.blink = color, 1
+			if not dim then
+				r.color, r.p, r.flash, r.lit = color, p, 1, true
+			end
 			r.wide = not short and (k == 5 or k == 6) -- the two seen from far off: the same flash would burn the plain white
 			env.Cloud.Bolts()
 			env.Cloud.Lift(0.14 * k)
@@ -179,15 +183,17 @@ local function build(env: any, short: boolean, lead: any?): any
 			if way ~= 0 then
 				env.Cloud.Side(way)
 			end
-			env.Punch(0.04 + 0.1 * p)
-			env.Flash(color, 0.03 + 0.2 * p)
+			env.Punch(if dim then 0.03 else 0.04 + 0.1 * p)
+			if not dim then
+				env.Flash(color, 0.03 + 0.2 * p)
+			end
 			S.Pebbles(0.3 + 2.4 * p)
 			local ground = env.At(r.place + V(0, 0.25, 0))
 			RevealStage.Dust(ground, color:Lerp(WHITE, 0.3), if k > 6 then 5 else math.floor(4 + 9 * p), 1.6 + 5 * p, 0.35) -- (never so much that it hides what stands in the cloud)
-			for i = 1, k - 2 do -- the storm answers from further and further round
+			for i = 1, if dim then 0 else k - 2 do -- the storm answers from further and further round
 				S.Strike(color, (k * 67 + i * 74) % 360, 0.35 + 0.65 * p)
 			end
-			if k >= 4 then
+			if k >= 4 and not dim then
 				RevealStage.Shockwave(ground, color, 6 + 26 * p, 0.4 + 0.35 * p)
 				for i = 1, math.min(k - 1, 6) do -- it strikes out at the ground and the stones round it
 					local a = i * 2.4 + k
@@ -195,7 +201,7 @@ local function build(env: any, short: boolean, lead: any?): any
 					RevealStage.Bolt(core(), env.At(r.place + V(d * math.sin(a), 0.2, -d * math.cos(a))), color, 0.5 + 0.9 * p)
 				end
 			end
-			if k >= 5 then
+			if k >= 5 and not dim then
 				S.Wave(color, p, 240 + 80 * p)
 			end
 			-- thrown back toward the place it watches the opening from
@@ -230,6 +236,7 @@ local function build(env: any, short: boolean, lead: any?): any
 			local at = t + 0.55 + step * (k - 7)
 			cue(at, { Shake = { 0.4 + 0.08 * (k - 6), 0.25 }, Do = function()
 				r.color, r.flash, r.p = colorOf[k] or WHITE, 0.5, 0.45
+				r.tone = r.color
 				env.Cloud.Bolts()
 				env.Cloud.Knock(0.3, 1.2)
 				env.Punch(0.02)
@@ -262,12 +269,17 @@ local function build(env: any, short: boolean, lead: any?): any
 	-- the short climb: the knocks one on the other, the fourth in a picture of its own; the second of the hush
 	local function rush(fourth: (at: number) -> ()): number
 		local gap = if n <= 6 then 0.31 else 0.31 - 0.13 * (n - 6) / 7
-		local t = 0.7
+		local t, lit = 0.7, -1
+		local last = t + gap * (n - 1)
 		for k = 1, n do
 			if k == 4 then
 				fourth(t - 0.06)
 			end
-			knock(t, k, math.min(0.2, gap * 0.7), k > 1)
+			-- above Mythic they come up to six a second: only knocks half a second apart (by the clock: this film runs a little faster than it is
+			-- written) light up the picture, or it flickers: two flashes a second, three are the limit (tools/flash_check.py). The last one always does
+			local dim = n > 6 and k < n and (t - lit < 0.6 or last - t < 0.6)
+			knock(t, k, if dim then 0.01 else math.min(0.2, gap * 0.7), k > 1, dim)
+			lit = if dim then lit else t
 			t += gap
 		end
 		r.shakeAt, r.hushAt = t - gap, t + 0.12
@@ -477,6 +489,7 @@ function M.Step(env: any, film: any, dt: number)
 		end
 	end
 	r.flash = if r.flash < 0.004 then 0 else r.flash * math.exp(-dt * 3.8)
+	r.blink = (r.blink or 0) * math.exp(-dt * 3.8)
 	local wind = 0
 	for _, b in r.beats do
 		if T < b.At then
@@ -491,8 +504,8 @@ function M.Step(env: any, film: any, dt: number)
 	local calm = if env.Calm then 0.5 else 1
 	-- the cloud
 	local rest = if r.lit then 0.16 + 0.3 * r.p else 0.2
-	local bright = math.clamp(rest * (1 - 0.75 * wind) + r.flash + 0.85 * shake + 0.6 * far, 0, 1) * (1 - 0.85 * hush) + 0.4 * thread + (r.ember or 0) * hush
-	env.Cloud.Show(r.color, bright)
+	local bright = math.clamp(rest * (1 - 0.75 * wind) + math.max(r.flash, 0.6 * r.blink) + 0.85 * shake + 0.6 * far, 0, 1) * (1 - 0.85 * hush) + 0.4 * thread + (r.ember or 0) * hush
+	env.Cloud.Show(r.tone or r.color, bright)
 	-- the black shape inside shows only in a flash, a blink at a time
 	env.Cloud.Shape(if hush == 0 and (r.flash > 0.3 or shake > 0.1 and math.noise(T * 8.3, 2.7) > 0) then 1 else 0)
 	env.Cloud.Knock(0, 0.7 * wind + 3.2 * shake)

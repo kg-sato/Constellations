@@ -673,7 +673,7 @@ function M.LaunchFlash(hitStop: number, timing: string?, film: boolean?)
 	local col = TIMING_COLOR[timing or ""] or GOLD
 	local hub = workspace:FindFirstChild("HubIsland")
 	local pad = hub and hub:FindFirstChild("LaunchPad")
-	if pad then
+	if pad and not reduced() then
 		local h = Instance.new("Highlight")
 		h.Name = "LaunchFlash"
 		h.FillColor = PALE_GOLD
@@ -1233,7 +1233,7 @@ local function hazardStep(dt: number)
 			inst.Brightness = 1.2 + 1.8 * (0.5 + 0.5 * math.sin(now * 3.2 + f.Seed))
 		else -- StormFlash bolt
 			local t = (now + f.Seed) % f.Period
-			local on = (t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1
+			local on = (t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1 and not reduced()
 			part.Transparency = if on then 0 else 1
 			local l = part:FindFirstChildOfClass("PointLight")
 			if l then

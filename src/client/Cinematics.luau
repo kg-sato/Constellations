@@ -1064,8 +1064,10 @@ function Cinematics.Start(c)
 					if lp():GetAttribute("QAReduced") == true then -- this one under Reduced Motion
 						local was = State.Settings.ReducedMotion
 						State.Settings.ReducedMotion = true
+						State.Signals.SettingsChanged:Fire(State.Settings)
 						Cinematics.Finished:Once(function()
 							State.Settings.ReducedMotion = was
+							State.Signals.SettingsChanged:Fire(State.Settings)
 						end)
 					end
 					if q.Result then

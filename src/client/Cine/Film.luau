@@ -8,7 +8,7 @@
 --     Length = 26,           -- scene seconds
 --     Pace = 1.25,           -- real seconds a scene second takes: the whole film slower, its sounds' Land and For with it
 --     Least = 1.4,           -- no shot shorter than this many real seconds: it is slowed until it lasts that long
---     Calm = boolean,        -- Reduced Motion: one still view a shot, no slow motion, sway, roll, whip, blur or shake
+--     Calm = boolean,        -- Reduced Motion: one still view a shot, that turns slowly at most; no slow motion, sway, roll, whip, blur or shake
 --     Shots = { {
 --       At = 0,              -- scene second it starts (a cut, or a whip with Blend)
 --       Pace = 1.4,          -- this shot's own, instead of the film's
@@ -52,6 +52,7 @@ Film.__index = Film
 
 local FILM_HEIGHT = 24 -- mm, a full-frame picture's height: 35 mm = 37.8 degrees
 local SWAY = { deg = 0.55, studs = 0.35 } -- hand-held at Hand = 1
+local CALM_TURN, CALM_AWAY = 0.4, 0.45 -- Reduced Motion, in picture heights: how fast the lens may turn a second, and how far off its aim may get before it cuts
 local WHIP_FROM, WHIP_FULL, WHIP_BLUR = 110, 420, 14 -- degrees a second the picture starts to smear at, is full at, and BlurEffect's size then
 
 local EASE: { [string]: (number) -> number } = {
@@ -304,6 +305,19 @@ function Film.View(self: any): (CFrame, number)
 	local up = if math.abs(dir.Y) > 0.995 and self.up then self.up else Vector3.yAxis
 	local cf = CFrame.lookAt(pos, look, up)
 	self.up = cf.UpVector
+	if calm and self.view and n == self.lastShot then -- it turns no faster than CALM_TURN after what it follows; what gets away from it is met again with a cut
+		local was = self.view.Rotation
+		local off = math.deg(math.acos(math.clamp(was.LookVector:Dot(cf.LookVector), -1, 1)))
+		if off > CALM_AWAY * fov and self.Real - (self.calmCut or -1) > 0.7 then -- a little ahead of it, so it stays in the picture for longer
+			self.calmCut = self.Real
+			local axis = was.LookVector:Cross(cf.LookVector)
+			if axis.Magnitude > 1e-3 then
+				cf = CFrame.new(pos) * CFrame.fromAxisAngle(axis.Unit, math.rad(0.3 * fov)) * cf.Rotation
+			end
+		elseif off > CALM_TURN * fov * dt then
+			cf = CFrame.new(pos) * was:Lerp(cf.Rotation, CALM_TURN * fov * dt / off)
+		end
+	end
 	if not calm then
 		local h = s.Hand or 0
 		local tilt = math.rad(pair(s.Roll, e, 0))

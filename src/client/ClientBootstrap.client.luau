@@ -3,6 +3,7 @@
 -- Each controller is a ModuleScript sibling returning { Init: (ctx) -> ()?, Start: (ctx) -> ()? }.
 -- Init runs synchronously (create UI, connect signals; no yields); Start runs in its own thread. Missing modules are
 -- skipped (later waves add them). ctx.Get(name) returns another loaded controller or nil.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- Day 2 P9 race fix (owner change; the module contract is unchanged): this LocalScript can start while PlayerScripts
@@ -68,6 +69,17 @@ local ORDER = {
 
 -- server -> client plumbing (before controllers load, so queued events are not lost)
 local S = ClientState.Signals
+-- Roblox's own Reduced Motion counts as ours, until he uses our switch in this session
+local function robloxMotion()
+	if GuiService.ReducedMotionEnabled and not ClientState.MotionChosen then
+		(ClientState.Settings :: any).ReducedMotion = true
+	end
+end
+robloxMotion()
+GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
+	robloxMotion()
+	S.SettingsChanged:Fire(ClientState.Settings)
+end)
 Remotes.Get("ProfileSnapshot").OnClientEvent:Connect(function(snap: { [string]: any }, full: boolean?)
 	if type(snap) ~= "table" then
 		return
@@ -87,6 +99,7 @@ Remotes.Get("ProfileSnapshot").OnClientEvent:Connect(function(snap: { [string]: 
 		if snap.Settings.PerfBy == "Auto" and not FXKit.Phone then -- it came on by itself on this player's phone: not here
 			(ClientState.Settings :: any).LowEffects = false
 		end
+		robloxMotion()
 		S.SettingsChanged:Fire(ClientState.Settings)
 	end
 	S.ProfileChanged:Fire(keys)

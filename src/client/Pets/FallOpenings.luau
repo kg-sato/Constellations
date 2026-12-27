@@ -393,9 +393,13 @@ function M.Add(K: any, which: number, quick: boolean)
 		else
 			spent(1.65)
 		end
-		dive(1.3)
+		if not calm then -- (Reduced Motion: he falls away and is caught; the two shots that rush down with them are left out)
+			dive(1.3)
+		end
 		reach(0.84)
-		through(1.4)
+		if not calm then
+			through(1.4)
+		end
 		ignite(1.45)
 	end
 end

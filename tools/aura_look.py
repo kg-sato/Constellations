@@ -2,7 +2,9 @@
 the stage of tools/beasts_look.py in the hub's daylight (starts and stops Play). They sway a step to and fro, so that dust and ribbons show too.
     python tools/studio_lock.py <name> -- python tools/aura_look.py <section ... | Id ...> [sync] [sky=<n>]     section = a number, or 17 for the sold and event ones
 Writes qa/beasts/marks/look_<section>_<a|b|c>.jpg (Ids: look_ids_<a ...>.jpg). sync = first puts the aura scripts of the disk into Studio;
-sky = under the sky and on the ground of that section, from low down: look_<section>_<a|b|c>_sky<n>.jpg"""
+sky = under the sky and on the ground of that section, from low down: look_<section>_<a|b|c>_sky<n>.jpg
+    python tools/studio_lock.py <name> -- python tools/aura_look.py pen [sync]     ten creatures in a pen, the camera goes away until their far twins
+stand in and comes back, one is taken out and one is another now: does every light lie under a creature? -> pen_<near|far|back|out>.jpg and numbers"""
 import json
 import re
 import string
@@ -55,6 +57,56 @@ end)
 return table.concat(said, ' ')"""
 
 
+TEN = "NectarHummingbird DawnFalcon DaybreakSunfish StarhopKangaroo SunScarab LoomSpider RadiantLlama ZeusEagle NebulaDragon EmberWyrm".split()
+PUT = """local P = require(game.ReplicatedStorage.Config.PetsConfig) local p = game:GetService('Players'):GetPlayers()[1]
+local plot = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex') %% 8 + 1]
+for k, id in game:GetService('HttpService'):JSONDecode('%s') do local ped = plot['Pedestal_' .. k]
+	ped:SetAttribute('Unlocked', true) ped:SetAttribute('PetScale', 1) ped:SetAttribute('PetSize', 'Normal') ped:SetAttribute('PetMut', 'None')
+	ped:SetAttribute('PetRarity', if id ~= '' then P.Get(id).Rarity else 'Common') ped:SetAttribute('PetSpecies', id) end return 1"""
+EYE = B.LP + """local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1)
+for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') then g.Enabled = false end end
+workspace:SetAttribute('QAFar', 30) local far = 30
+game:GetService('RunService'):BindToRenderStep('QAPen', 3000, function(dt) local to = workspace:GetAttribute('QAFar') far += math.clamp(to - far, -15 * dt, 15 * dt)
+local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 55 c.CFrame = CFrame.lookAt(f * Vector3.new(0, 0.6 * far, -0.9 * far), f * Vector3.new(0, 3, 0)) end) task.wait(5) return 1"""
+READ = """workspace:SetAttribute('QAFar', %d)
+local V, fx, out = workspace.PetVisuals, workspace:FindFirstChild('TierAuraFX'), {}
+local function where(m) -- the middle and the foot of what is seen of it
+	local sum, w, foot = Vector3.zero, 0, math.huge
+	for _, q in m:GetChildren() do if q:IsA('BasePart') and q ~= m.PrimaryPart and q.LocalTransparencyModifier < 0.5 and q.Transparency < 0.9 then
+		local v, s, c = q.Size.X * q.Size.Y * q.Size.Z, q.Size, q.CFrame sum += q.Position * v w += v
+		foot = math.min(foot, q.Position.Y - 0.5 * (math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z)) end end
+	return if w > 0 then sum / w else nil, foot end
+local worst, high, twins, alone, who, many, air = 0, 0, 0, 0, '', '', {}
+local t0 = os.clock()
+while os.clock() - t0 < %d do task.wait(0.2)
+	local beasts, lights = {}, {}
+	for _, n in { 'Pedestals', 'PedestalsFar', 'Followers' } do for _, m in V[n]:GetChildren() do local at, foot = where(m) if at then table.insert(beasts, { m.Name, at, foot }) end end end
+	for _, q in fx:GetChildren() do local d = q:FindFirstChildOfClass('Decal') if d and d.Transparency < 0.9 and q.CFrame.UpVector.Y > 0.99 then table.insert(lights, q.Position) end end
+	twins = math.max(twins, #V.PedestalsFar:GetChildren()) many = #lights .. ' lights, ' .. #beasts .. ' creatures seen'
+	for _, l in lights do local best, b = math.huge, nil
+		for _, x in beasts do local d = ((x[2] - l) * Vector3.new(1, 0, 1)).Magnitude if d < best then best, b = d, x end end
+		if best > worst then worst, who = best, if b then b[1] else '-' end
+		if best > 4 then alone += 1 end
+		if b then high = math.max(high, b[3] - l.Y) local a = air[b[1]] or { 0, 0 } air[b[1]] = a a[1] += b[3] - l.Y a[2] += 1 end end end
+local each = {} for n, a in air do table.insert(each, string.format('%%s %%.1f', n, a[1] / a[2])) end table.sort(each)
+return string.format('READ %%s | at most %%d far twins | farthest light from the middle of its creature %%.1f studs (%%s), %%d times over 4 | most air between feet and light %%.1f, on average: %%s', many, twins, worst, who, alone, high, table.concat(each, ', '))"""
+
+
+def pen():
+    ids = list(TEN)
+    studio.run(PUT % json.dumps(ids), "Server")
+    B.cli(EYE)
+    for name, far, secs in (("near", 30, 8), ("going", 95, 8), ("far", 75, 8), ("coming", 30, 6), ("back", 30, 6)):
+        print(name, B.cli(READ % (far, secs)).strip()[-520:], flush=True)
+        if name in ("near", "far", "back"):
+            B.shot("pen_" + name)
+    ids[0], ids[1] = "", "PrismFox"             # one taken out, one another now (sold, merged: the same way out)
+    studio.run(PUT % json.dumps(ids), "Server")
+    time.sleep(1.5)
+    print("out", B.cli(READ % (30, 5)).strip()[-300:], flush=True)
+    B.shot("pen_out")
+
+
 def sky(n):
     """the client's sky and the stage's ground as in section n"""
     src = B.ROOT / "src"
@@ -93,7 +145,9 @@ def main():
                 break
             time.sleep(1)
         time.sleep(4)
-        for name, ids in jobs:
+        if want == ["pen"]:
+            pen()
+        for name, ids in [] if want == ["pen"] else jobs:
             for i in range(0, len(ids), 3):
                 print(name, B.cli(ROW % (sky(night) if night else "local NIGHT = false", ", ".join(f"'{k}'" for k in ids[i:i + 3]))).strip()[-300:], flush=True)
                 time.sleep(4)

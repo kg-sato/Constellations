@@ -5,7 +5,8 @@
 --   * Tween Size / Position with SCALE values only, on centred anchors, so layouts stay resolution-independent.
 --     Day 20: button hover and press scale a UIScale child (PressScale) with a spring and never touch Size.
 --   * Ease out for things responding to input, Back-out for a small overshoot on arrival, Sine for loops.
---   * Reduced motion: every effect applies its end state instantly and loops are not started.
+--   * Reduced motion: every effect applies its end state instantly and loops stand still at their rest. The switch reaches the
+--     loops that already run: the HUD is built before the saved setting arrives.
 --   * Hover only exists where a mouse exists (not on phones or tablets).
 --   * Never tween a text UIStroke's thickness.
 -- Sound: set K.sfx = function(name) ... end later; it is called with "click" on press.
@@ -14,12 +15,31 @@ return function(K)
 	local TweenService = game:GetService("TweenService")
 	local RunService = game:GetService("RunService")
 	local UserInputService = game:GetService("UserInputService")
+	local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 
 	local M = { reduced = false, low = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
 	K.Motion = M
 
+	local loops = {} -- [endless tween] = { inst, rest = how it stands without the loop, held = it waits for the switch }
+	local PLAY = Enum.PlaybackState
 	function K.setReducedMotion(on)
-		M.reduced = on and true or false
+		on = on and true or false
+		if M.reduced == on then
+			return
+		end
+		M.reduced, Sculpt.still = on, on
+		for t, l in loops do
+			if on and (t.PlaybackState == PLAY.Playing or t.PlaybackState == PLAY.Delayed) then -- not one its owner has stopped
+				l.held = true
+				t:Cancel() -- (Pause does not hold one that waits between two rounds)
+				for k, v in l.rest do
+					l.inst[k] = v
+				end
+			elseif not on and l.held then
+				l.held = false
+				t:Play()
+			end
+		end
 	end
 
 	-- keeps Offset too (Day 20: dropping it is what shrank pixel-wide buttons)
@@ -46,8 +66,14 @@ return function(K)
 		if M.reduced then
 			return nil
 		end
+		local rest = {}
+		for k in props do
+			rest[k] = inst[k]
+		end
 		local t = TweenService:Create(inst, info, props)
+		loops[t] = { inst = inst, rest = rest }
 		inst.Destroying:Connect(function()
+			loops[t] = nil
 			t:Cancel()
 		end)
 		t:Play()
@@ -290,8 +316,7 @@ return function(K)
 			sc.Parent = inst
 		end
 		sc.Scale = 1
-		local t = TweenService:Create(sc, TweenInfo.new(o.period or 0.9, SINE, INOUT, -1, true), { Scale = o.scale or 1.06 })
-		t:Play()
+		local t = K.endless(sc, TweenInfo.new(o.period or 0.9, SINE, INOUT, -1, true), { Scale = o.scale or 1.06 })
 		-- callers keep the handle and :Cancel() it; cancelling also settles the scale back to 1
 		return {
 			Tween = t,
@@ -335,7 +360,7 @@ return function(K)
 			end
 			local t = os.clock() * speed
 			for i, img in ipairs(imgs) do
-				local a = 0.5 + 0.5 * math.sin((t - (i - 1) / count) * math.pi * 2) -- the wave runs tail to head
+				local a = if M.reduced then 1 else 0.5 + 0.5 * math.sin((t - (i - 1) / count) * math.pi * 2) -- the wave runs tail to head
 				img.ImageTransparency = 0.9 - 0.9 * a
 			end
 		end)

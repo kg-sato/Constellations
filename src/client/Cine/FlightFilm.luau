@@ -941,6 +941,7 @@ function FlightFilm.Init(c)
 	if STUDIO then -- tools/film_lab.py: QACalm = Reduced Motion; QAFlightFilm = JSON { Film, Args } plays one of these films at once, where he stands
 		player:GetAttributeChangedSignal("QACalm"):Connect(function()
 			State.Settings.ReducedMotion = player:GetAttribute("QACalm") == true
+			State.Signals.SettingsChanged:Fire(State.Settings) -- the words and windows follow too, as with the real switch
 		end)
 		player:GetAttributeChangedSignal("QAFlightFilm"):Connect(function()
 			local ok, q = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("QAFlightFilm"))

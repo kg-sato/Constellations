@@ -402,7 +402,7 @@ function RevealUI.Mount(playerGui)
 	el.SkipHint.ZIndex = 3 -- over a rare world's edge and its lid (RareEdges)
 	local pulse = Instance.new("UIScale")
 	pulse.Parent = el.SkipHint
-	TweenService:Create(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
+	UITheme.endless(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 })
 	local function cover(name, z, at, size)
 		local f = Instance.new("Frame")
 		f.Name = name

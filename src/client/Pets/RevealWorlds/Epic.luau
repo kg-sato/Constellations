@@ -299,7 +299,7 @@ function World.Step(env: any, film: any, dt: number)
 		return if t < 0 then 0 elseif t < 0.07 then 1 elseif t < 0.12 then 0.2 elseif t < 0.2 then 0.9 else math.max(0, 0.6 - (t - 0.2) * 3)
 	end
 	if shot == "inside" then
-		for i, at in FLASHES do
+		for i, at in if env.Calm then {} else FLASHES do -- (Reduced Motion: a dim light in there that stays)
 			local f = flash(w - AT.inside - at)
 			lit = math.max(lit, f)
 			local b = r.bolts[i % 3 + 1]
@@ -314,14 +314,14 @@ function World.Step(env: any, film: any, dt: number)
 		local f = flash(w - (r.boltAt or -9))
 		lit = 0.5 * f
 		for i, b in r.bolts do
-			if f > 0.5 and shot == "tower" then
+			if f > 0.5 and shot == "tower" and not env.Calm then
 				set:Put(b, CFrame.new(EYE + V(46 * i - 88, 20 + 10 * i, 58)) * CFrame.Angles(0, 0.3 * i, 0.12 * i - 0.2))
 			else
 				set:Hide(b)
 			end
 		end
 	end
-	r.lamp.Light.Brightness = (if shot == "inside" then 0.7 + 1.9 * lit else 0) + (if shot == "tear" and torn == 0 then 1.8 * shudder else 0)
+	r.lamp.Light.Brightness = (if shot == "inside" then (if env.Calm then 1.2 else 0.7) + 1.9 * lit else 0) + (if shot == "tear" and torn == 0 then 1.8 * shudder else 0)
 	set:Put(r.lamp, CFrame.new(EYE + (if shot == "inside" then V(0, 40, 0) else V(-6, 30, 40))))
 
 	-- what rides in it: a black shape as big as a house

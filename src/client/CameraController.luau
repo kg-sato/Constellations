@@ -160,7 +160,7 @@ local function flightCFrame(cam: Camera, hrp: BasePart, dt: number): CFrame
 	roll += (rollTarget - roll) * alpha(4, dt)
 
 	local diving = State ~= nil and State.FlightState == "Diving"
-	diveBlend += ((if diving then 1 else 0) - diveBlend) * alpha(5, dt)
+	diveBlend += ((if diving and not reduced() then 1 else 0) - diveBlend) * alpha(5, dt) -- (Reduced Motion: the lens stays behind him, no swing up over his head)
 	local camPos = chasePos
 	local look = chaseLook
 	local up = CorridorMath.UP

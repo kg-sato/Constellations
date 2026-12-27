@@ -31,6 +31,7 @@ local TOUCH = UserInputService.TouchEnabled
 local FULL = if TOUCH then 5 else 12
 local EVENTS, FADE, OUT = 60, 80, 115 -- studs: light and dawns, where the marks begin to fade, where they are gone
 local SWELL = 2.4 -- seconds a mark swells
+local HANG = 1.2 -- studs: a mark is never farther than this under the feet; a creature that flies has it in the air, or it would lie alone on the lawn
 local TAU = 2 * math.pi
 local sin, cos, floor, clamp, max, min = math.sin, math.cos, math.floor, math.clamp, math.max, math.min
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -786,8 +787,24 @@ function TierAura.Add(model, rarity, o)
 	end
 	local root = model.PrimaryPart
 	local _, ext = model:GetBoundingBox()
+	local body = model:FindFirstChild("Body") -- a leap or a dash moves the body, not the root
+	local feet = {} -- its four lowest pieces: how high it is over the ground (rearing up it still stands there)
+	for _, x in model:GetChildren() do
+		if x:IsA("BasePart") and x ~= root and x.Transparency < 0.9 then
+			local c, s = x.CFrame, x.Size
+			local half = 0.5 * (math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z)
+			table.insert(feet, { p = x, half = half, low = c.Y - half })
+		end
+	end
+	table.sort(feet, function(x, y)
+		return x.low < y.low
+	end)
+	local low = if feet[1] then feet[1].low - model:GetPivot().Y else 0 -- some that fly are built in the air
+	for i = #feet, 5, -1 do
+		feet[i] = nil
+	end
 	slots = (slots + 1) % 12
-	local a = { model = model, root = root, po = root.CFrame:ToObjectSpace(model:GetPivot()), rarity = rarity, h = ext.Y, seed = rng:NextNumber() * TAU, see = 0, sp = 0, on = 0, swell = 0, rank = 99, dist = math.huge, ray = 0,
+	local a = { model = model, root = root, po = root.CFrame:ToObjectSpace(model:GetPivot()), body = body, rest = body and model:GetPivot():PointToObjectSpace(body.Position), hang = 0, low = low, feet = feet, rarity = rarity, h = ext.Y, seed = rng:NextNumber() * TAU, see = 0, sp = 0, on = 0, swell = 0, rank = 99, dist = math.huge, ray = 0,
 		wide = clamp(1.25 * math.sqrt(ext.X * ext.Z), 4, 10) * def.Size, -- its ground: long and wide creatures alike, never half a pen
 		off = 0.05 + 0.012 * slots, -- marks that overlap lie on different heights, or they would flicker
 		floor = o and o.Floor, pen = o and o.Pen }
@@ -888,6 +905,14 @@ function frame(dt)
 	for i, a in list do
 		local root, def = a.root, MARK[a.rarity]
 		local cf = root.CFrame * a.po
+		local foot = cf.Y + a.low
+		if a.body and a.body.LocalTransparencyModifier < 0.9 then -- (hidden = its far twin stands in, which goes with the root)
+			cf = cf.Rotation + a.body.Position - cf:VectorToWorldSpace(a.rest)
+			foot = math.huge
+			for _, x in a.feet do
+				foot = min(foot, x.p.Position.Y - x.half)
+			end
+		end
 		local p = cf.Position
 		local off = p - eye
 		local d = off.Magnitude * near
@@ -922,9 +947,11 @@ function frame(dt)
 		local swell = if a.swell > 0 then hump(1 - a.swell / SWELL, 0.25, 0.4) else 0
 		local breath = if calm then 0 else sin(now * 1.1 + a.seed)
 		local many = a.pen and (crowd[a.pen] or 0) > 4 -- a full pen: smaller and thinner, or the marks run into one another
-		local alpha = def.Alpha * (0.93 + 0.07 * breath + 0.3 * swell) * (if many then 0.8 else 1) * a.see * a.on
+		local alpha = def.Alpha * (0.93 + 0.07 * breath + 0.3 * swell) * (if many then 0.8 else 1) * a.see * a.on / (1 + 0.12 * a.hang) -- high in the air it is thinner: there it may cross another creature
 		local _, yaw = cf:ToOrientation()
-		local at = V3(p.X, (a.gy or a.under or p.Y) + a.off, p.Z)
+		local ground = a.gy or a.under or p.Y
+		a.hang += (max(0, foot - ground - HANG) - a.hang) * min(1, step * 5) -- a little late: a short hop leaves it near the ground
+		local at = V3(p.X, ground + a.hang + a.off, p.Z)
 		a.under = a.gy or a.under
 		lay(a.pool, CF(at) * ANG(0, if def.Turn then (if calm then a.seed else now * def.Turn + a.seed) else yaw, 0), a.wide * (if many then 0.78 else 1) * (1 + 0.015 * breath + 0.22 * swell), min(1, alpha))
 		if a.light then

@@ -170,7 +170,6 @@ function SettingsScreen.Build(body, _args, api)
 	local order = 0
 
 	-- the window's face, behind the list
-	local arts = {}
 	do
 		local panel = body.Parent
 		local w, h = d.PW, d.PH + 0.64 * d.HH -- with the strip under the title (ScreenManager's raise)
@@ -196,7 +195,6 @@ function SettingsScreen.Build(body, _args, api)
 		for i, l in LOOSE do
 			Kit.looseFeather(art, l[1], l[2], l[3], l[4], i)
 		end
-		table.insert(arts, art)
 	end
 
 	-- show the change at once (volume, pets, effects follow ClientState.Settings); the server's answer overwrites it
@@ -208,6 +206,8 @@ function SettingsScreen.Build(body, _args, api)
 		local send = { [key] = v }
 		if key == "LowEffects" then -- the player's own choice stays: it never comes on by itself again (PerformanceMode)
 			state.Settings.PerfBy, send.PerfBy = "Player", "Player"
+		elseif key == "ReducedMotion" then
+			state.MotionChosen = true -- from now on his word goes before Roblox's own setting (ClientBootstrap)
 		end
 		preview(key, v)
 		Kit.HubAction("SetSettings", send)
@@ -226,7 +226,6 @@ function SettingsScreen.Build(body, _args, api)
 		local row = Kit.row(scroll, name, d.W / rowPx, order)
 		local card, art = Kit.face(row, { 0.5, 0.5, 0.97, 0.88 }, look.Face, 0.97 * d.W, 0.88 * rowPx, nil, nil, 0.2, rowPx * 0.9)
 		art.Pattern.Image = UITheme.asset(look.Sign) or art.Pattern.Image
-		table.insert(arts, art)
 		local z = card.ZIndex + 2
 		Kit.text(card, { Name = "Name", Text = text, Rect = { 0.225, 0.36, 0.4, 0.42 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z })
 		return card, z, Kit.text(card, { Name = "Hint", Text = hint, Color = C.Silver, Rect = { 0.225, 0.74, 0.4, 0.28 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z, Stroke = 0.08 })
@@ -317,13 +316,6 @@ function SettingsScreen.Build(body, _args, api)
 	bag.add(state.Signals.SettingsChanged:Connect(function(s)
 		for key, set in setters do
 			set(s[key])
-		end
-		if s.ReducedMotion then -- switched on here: the moving art stops where it is (a copy has no tweens)
-			for _, art in arts do
-				art:Clone().Parent = art.Parent
-				art:Destroy()
-			end
-			table.clear(arts)
 		end
 	end))
 	fitCanvas()
