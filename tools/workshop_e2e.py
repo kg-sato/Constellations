@@ -20,10 +20,12 @@ from first_run_shots import ERRORS  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "qa" / ".play_lock"
 LP = "local p = game:GetService('Players').LocalPlayer local RS = game:GetService('ReplicatedStorage') local Http = game:GetService('HttpService') local RunService = game:GetService('RunService') "
+CONFIG = pathlib.Path(__file__).resolve().parents[1] / "src" / "shared" / "Config"
+COSTS = [float(x) for x in re.search(r"local COSTS = \{ (.+?) \}", (CONFIG / "WorkshopConfig.luau").read_text(encoding="utf-8"))[1].split(",")]
+WING4 = float(re.search(r"Tier = 4, .*? Cost = ([\d.e+]+)", (CONFIG / "WingsConfig.luau").read_text(encoding="utf-8"))[1])
 # an old save: Wing Power and Tailwind (the Training ladder) levels from before the Workshop, none of its fields
-OLD = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 400000, "TotalFlights": 12,
+OLD = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": round(1.5 * WING4), "TotalFlights": 12,
        "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "Levels": {"Training": 6}}
-COSTS = [130, 1100, 6300, 45000]  # WorkshopConfig.Cost levels 1-4
 rep = {"checks": []}
 
 # every Sfx_ sound that starts (or restarts) while watched: the pooled 2D voices under SoundService and the 3D ones on
@@ -578,7 +580,7 @@ def solo():
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server")
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server")
         time.sleep(3)
         if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
             print("a scene still played after 135 s: the effect checks below may miss", flush=True)
@@ -694,7 +696,7 @@ def duo():
         first = re.search(r"FIRST (\S+)", run("return 'FIRST ' .. game:GetService('Players'):GetPlayers()[1].Name", "Server", server))
         a = clients[first.group(1)]  # TestWing gives the first player
         b = [sid for n, sid in clients.items() if sid != a][0]
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server", server)
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server", server)
         time.sleep(4)
         r = act("WorkshopBuy", [{"Stat": s} for s in ("WingSize", "TopSpeed", "Glide") for _ in range(12)], 2.0, a)
         rep["duo_buy"] = {k: r.get(k) for k in ("before", "after", "fx")}

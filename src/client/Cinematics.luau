@@ -165,7 +165,8 @@ local function pump()
 							RunService:UnbindFromRenderStep("ConstellationCine")
 							local hum = humanoid()
 							if hum and hum.WalkSpeed == 0 then
-								hum.WalkSpeed = game:GetService("StarterPlayer").CharacterWalkSpeed
+								local born = game:GetService("StarterPlayer")
+								hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = born.CharacterWalkSpeed, born.CharacterJumpPower, born.CharacterJumpHeight
 							end
 							if Cam and State.FlightState == "Hub" then
 								Cam.SetMode("Default")

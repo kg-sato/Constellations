@@ -126,6 +126,7 @@ local STEP, LENS = "RevealFilmStep", "RevealFilmLens"
 local AIR = 1.2 -- studs PetVisualController lifts a pet in its air gait (taken back, so that PetAt is always its feet)
 local BELOW = CFrame.new(0, -260, 0) -- a black twin waits in the world, under the plain: straight from nowhere its body came in a few frames after its eyes
 local SPAN = 3.6 -- a Normal pet's least length in the film, studs
+local ASIDE: { [string]: CFrame } = { SunScarab = CFrame.Angles(0, math.rad(-62), 0) } -- its ball hides it from the front: it stands half in profile
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
 local QUICK = 1.7 -- seconds of the quick reveal's one picture
@@ -413,6 +414,7 @@ function RevealFilm.Play(p: any): any
 	function env.PetAt(cf: CFrame, m: Model?)
 		local q, s = of(m)
 		s.at = cf
+		cf *= ASIDE[data.SpeciesId] or CFrame.identity
 		pvc.MoveRevealPet(q, SPACE * (if s.waits then BELOW elseif s.air then cf * CFrame.new(0, -AIR, 0) else cf), true)
 	end
 	function env.PetAir(on: boolean, m: Model?)
@@ -1051,7 +1053,8 @@ function RevealFilm.Play(p: any): any
 			ui("TapSkips", true)
 		end
 	end)
-	while not f.done and not f.closed do
+	local limit = os.clock() + 120 -- no film is half as long: one that breaks must not keep him
+	while not f.done and not f.closed and os.clock() < limit do
 		task.wait()
 	end
 	ui("TapSkips", false)

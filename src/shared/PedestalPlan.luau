@@ -35,7 +35,7 @@ function PedestalPlan.Place(slots: { any }, owned: { [string]: any }, equippedUi
 		return nil, "You don't own that pet"
 	end
 	if uid == equippedUid then
-		return nil, "Unequip that pet first"
+		return nil, "Take that pet out first"
 	end
 	if slot then
 		return slot, nil

@@ -587,12 +587,7 @@ function FlightFilm.Play(def)
 	film.view, film.fovNow = view.CFrame, view.FieldOfView -- a first shot with Blend moves over from the live picture
 	run = { film = film, def = def, limit = film:Seconds() + SPARE, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = def.Skip ~= nil and def.Skipped == true, freed = false }
 	if def.NoSigns then
-		run.signs = {}
-		for _, d in workspace:GetDescendants() do
-			if d:IsA("BillboardGui") then
-				table.insert(run.signs, d)
-			end
-		end
+		run.signs = workspace:QueryDescendants("BillboardGui")
 	end
 	if def.Still then
 		local h = player.Character:FindFirstChildOfClass("Humanoid")

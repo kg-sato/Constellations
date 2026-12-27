@@ -26,7 +26,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | B2 | Every pass, product, bundle and Sky Tree level | perk_e2e | ok: 120 of 120, no errors |
 | B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | open |
 | B4 | Boreas: visit, window, shop, potion | frost_e2e, gates/frostfall | ok, nothing failed |
-| B5 | Warp launch, hands off, airship trips | warp_ship_e2e | open |
+| B5 | Warp launch, hands off, airship trips | warp_ship_e2e | ok: 41 of 41 checks pass: warp, hands off, airship trips, PC and phone |
 | B6 | Time away, daily, gifts, chests, weekly | offline_shots, rewards_shots, bag_shots | open |
 | B7 | Pets: full bag, placing, equipping, deleting, merging, pens | fullbag_probe, pen_place_probe, pets_ui_shots | open |
 | B8 | Settings: every switch does what it says | read + Play | ok: read, all 14 are used by the game |
@@ -38,7 +38,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 |---|---|---|---|
 | C1 | Opening, tutorial scenes | film_lab / first_run_shots | open |
 | C2 | The fall and its fights, for every section group and rarity | film_sheet, film_lab | ok: falls and fights of sections 1, 4, 5, 9, 13, 15 filmed and looked at |
-| C3 | Reveals of all rarities, one pet and several, the way home | reveal_film | 8 of 15 rarities filmed and looked at, no errors; the higher ones run now |
+| C3 | Reveals of all rarities, one pet and several, the way home | reveal_film | ok: all 15 rarities filmed, their endings too, looked at; the way home 2.9 s for one pet and for three; no errors |
 | C4 | New zone | done 2026-12-26, 15 of 15 | ok |
 | C5 | Buying each pair of wings (2 to 16) | film_lab | ok: all 15 pairs filmed whole, 2 and 9 also the short form; no errors, 16.7 ms a frame, worst 25 |
 | C6 | Merge, gifts, chests, Index, Sky Tree, airship | film_lab, tree_film | ok: merge, gifts, chest, Index, Sky Tree filmed (all their versions); airship open |
@@ -56,7 +56,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | open |
 | D3 | Performance Mode | performance_mode, performance_scenery | open |
 | D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | open |
-| D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | open |
+| D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | loading screen filmed on PC and phone, no warnings; streaming gate open |
 
 ## E. Whole playthroughs
 | # | What | How | State |
@@ -104,3 +104,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | 18 | tools/workshop_e2e.py still had old prices | fixed: reads them from the game |
 | 3 | Sections went by about 15 % quicker than planned | fixed: new wing prices; minutes per section now 0.5 2.6 3.2 3.7 4.3 4.4 5.7 7.0 6.7, then 4.5 5.7 6.6 7.8 8.4 9.5 10.5; the last wings after 91 minutes |
 | 19 | Way home: white pets and faces lost their features in the evening sun | fixed: a darker light; one look at it open |
+| 20 | rewards test: the click area of the friends row was pinned to its left edge, not its middle; the test clicked the day chest while the hour chest's film still ran | fixed: Currency.luau, tools/rewards_shots.py; the day chest's click is still to be seen |
+| 21 | Sun Scarab, the rarest pet: in its reveal it stood hidden behind its own ball | changed: it stands half in profile; a look at it is open |
+| 22 | The offer card (new wings, Sky Tree) showed its price without the dollar sign all other prices have | fixed: OfferCard.luau |
+| 23 | Sun Scarab, reveal: looked at again | ok: the beetle stands beside its ball |

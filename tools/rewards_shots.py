@@ -363,9 +363,12 @@ def daily(rep):
         rep["click chest 1h (pc)"] = tap("Chest1h")
 
     film("daily_chest", 8.5, chest)
+    time.sleep(16)  # the chest's film, 20 s, or it covers the other chests
+    screen("Daily")
     after(rep, "after chest 1h")
     take(rep, "daily_pc_claimed")
     leak(rep, "daily_pc_leak", lambda: rep.__setitem__("click chest 24h (pc)", tap("Chest24h")))
+    time.sleep(16)
     after(rep, "after chest 24h")
     calm(rep, "Daily", "daily_pc_calm")
     for k in rep:

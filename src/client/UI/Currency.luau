@@ -150,7 +150,7 @@ function Currency.Mount(parent, onFriends)
 	trail(ff, fl, TRAIL)
 	local hit = Instance.new("TextButton")
 	hit.Name, hit.Text, hit.BackgroundTransparency, hit.AutoButtonColor = "Hit", "", 1, false
-	hit.AnchorPoint, hit.Position, hit.Size, hit.ZIndex = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 1.15), 9
+	hit.AnchorPoint, hit.Position, hit.Size, hit.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1.15), 9
 	hit.Selectable = false
 	hit.Parent = ff
 	hit.Activated:Connect(function()

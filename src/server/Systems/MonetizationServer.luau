@@ -57,6 +57,7 @@ local MonetizationServer = {}
 local ctx: any = nil
 local pm: any = nil -- ProfileManager
 local notifyRemote: any = nil
+local lastPrompt: { [Player]: number } = {} -- os.clock() of the last purchase window
 local owned: { [Player]: { [string]: boolean } } = {} -- pass key -> true / false (confirmed); missing key = unknown
 local inFlight: { [string]: boolean } = {} -- PurchaseId -> a ProcessReceipt call is running for it
 local stockLeft: { [string]: number? } = {} -- bundle key -> how many are left; nil = not known
@@ -555,7 +556,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 		return false, { reason = "Coming soon" }
 	end
 	if def.RandomLuck and player:GetAttribute("RandomItemsRestricted") ~= false then
-		return false, { reason = "Not available in your region" }
+		return false, { reason = "Not available for you right now" }
 	end
 	if kind == "Pass" and ownsPass(player, key) then
 		return false, { reason = "You already own this pass" }
@@ -572,7 +573,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 		return false, { reason = "Your pass already does this" }
 	end
 	if key == "ServerSkyEvent" and (callOptional("EventServer", "MajorRoom") or 0) < SERVER_EVENT_SECONDS then
-		return false, { reason = "Sky Events are running for hours already" }
+		return false, { reason = "Sky Events are already running. Try later!" }
 	end
 	if b and b.Stock then
 		readStock(key) -- yields: the last look can be STOCK_EVERY seconds old
@@ -594,6 +595,10 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 			return false, { reason = BUNDLE_REASON[bar] }
 		end
 	end
+	if os.clock() - (lastPrompt[player] or -math.huge) < 2 then
+		return false, { reason = "One moment" }
+	end
+	lastPrompt[player] = os.clock()
 	local okPrompt, err = pcall(function()
 		if kind == "Pass" then
 			MarketplaceService:PromptGamePassPurchase(player, def.Id)
@@ -632,7 +637,7 @@ function MonetizationServer.Init(c: any)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onPassPurchaseFinished)
 	Players.PlayerAdded:Connect(onJoin)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		owned[player] = nil
+		owned[player], lastPrompt[player] = nil, nil
 	end)
 	local hub = c.Get("HubServer")
 	if hub and type(hub.RegisterAction) == "function" then

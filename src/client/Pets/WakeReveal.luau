@@ -457,7 +457,7 @@ function M.New(env: Env): any
 		vFov, vT, vDur = lastFov, 0, math.max(seconds, 0.01)
 	end
 	local function shake(amp: number, seconds: number)
-		if not calm then
+		if not calm and State.Settings.CameraShake ~= false then
 			shakeAmp, shakeAt, shakeFor = amp, total, seconds
 		end
 	end
@@ -1461,6 +1461,14 @@ function M.New(env: Env): any
 				return dataOf(h) ~= nil
 			end) then
 				return nil
+			end
+			if not saved(h) then -- he tapped in the last moment and the server had already chosen: the rarest one he does get
+				for s = 1, #slots do
+					if saved(s) and (not saved(h) or tierOf(s) > tierOf(h)) then
+						h = s
+					end
+				end
+				hero, heroTier = h, tierOf(h)
 			end
 			local d = dataOf(h)
 			local with, all = { h }, { d }

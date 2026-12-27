@@ -42,7 +42,7 @@ local ROUND, TURN = K + 0.22, K + 0.3 -- the lens goes up behind him; he turns t
 local HOME = 12.5 -- studs the player's own camera stands behind him
 local SPOT = V(0, 0, 13) -- where he comes down, from WorldConfig.ReturnPoint: the pad and its wings stand clear behind him
 local LOWSUN = { ClockTime = 17.2, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(150, 122, 128), Ambient = Color3.fromRGB(100, 84, 96), AtmosphereDensity = 0.2,
-	AtmosphereDecay = Color3.fromRGB(255, 176, 120), ExposureCompensation = -0.12, Haze = 0, Glare = 0, Bloom = 0.2 } -- haze laid one flat colour over the painted sky
+	AtmosphereDecay = Color3.fromRGB(255, 176, 120), ExposureCompensation = -0.38, Haze = 0, Glare = 0, Bloom = 0.2 } -- darker than the hub: a white pet had no face left in this sun; haze laid one flat colour over the painted sky
 local EVENING_CLOUD = Color3.fromRGB(255, 218, 192)
 local WARM = { Tint = Color3.fromRGB(255, 240, 222), Contrast = 0.07, Saturation = 0.08, In = 0.3 }
 local D = math.rad(1)

@@ -404,6 +404,12 @@ function OfflineScreen.Build(body, _args, api)
 			Kit.HubAction("PromptPurchase", { Kind = "Product", Key = double.Key })
 		end })
 		Kit.signs(twice, 0.36 * W, btnH * H, 0.6 * btnH * H, "pat_cash", 0.3)
+		Kit.ProductPrice(double.Key, function(robux) -- what Roblox really asks from this player
+			local label = twice:FindFirstChild("Label", true)
+			if label then
+				label.Text = "2x " .. utf8.char(0xE002) .. " " .. UITheme.fmt(robux)
+			end
+		end)
 	end
 
 	local function refresh()

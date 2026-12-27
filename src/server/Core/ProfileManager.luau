@@ -42,10 +42,10 @@ local MAX_EQUIPPED = 1 -- V1: 1 Active Equip Slot
 local MAX_MULTI_PET_TIER = 4
 local MAX_PEDESTALS = 10
 
-local MSG_LOCKED = "Your Constellation save is still open on another server. Please wait a moment and rejoin - your progress is safe."
+local MSG_LOCKED = "Your save is still open on another server. Please wait a moment and rejoin - your progress is safe."
 local MSG_FAILED = "Roblox data servers did not answer, so your save could not load. Your progress is safe - please rejoin in a minute."
 local MSG_SESSION_ENDED = "Your save was opened on another server, so this session ended. Please rejoin."
-local MSG_NEWER = "A newer version of Constellation saved your progress. Please rejoin to reach an updated server."
+local MSG_NEWER = "A newer version of the game saved your progress. Please rejoin to reach an updated server."
 
 -- CONTRACTS 6: top-level profile keys the client may see.
 local SNAPSHOT_KEYS = {
@@ -475,6 +475,13 @@ local function loadPlayer(player: Player)
 		local c = os.clock()
 		data.PlaytimeSeconds += math.max(0, c - playMark)
 		playMark = c
+	end)
+	-- the server shuts down or another one takes the save: this fires before the last write, while PlayerRemoving may come after it
+	-- (or never). On a normal leave releasePlayer has done it and cleared profiles[player]
+	profile.OnLastSave:Connect(function()
+		if profiles[player] == profile then
+			ProfileManager.Releasing:Fire(player, data)
+		end
 	end)
 	profile.OnSessionEnd:Connect(function()
 		if profiles[player] ~= profile then

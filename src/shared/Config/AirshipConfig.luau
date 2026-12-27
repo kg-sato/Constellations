@@ -28,7 +28,7 @@ AirshipConfig.Trips = {
 	{ Key = "Power", Zone = 12, Name = "Wing Camp", Words = "Wing Power in every crate", Icon = "icon_wingpower", Money = 0.6, Prize = { Kind = "WingPower", Seconds = 120 } },
 	{ Key = "Pet", Zone = 13, Name = "Pet Rescue", Words = "A pet in every crate", Icon = "icon_pets", Money = 0.5, Prize = { Kind = "Pet" } },
 	{ Key = "Treasure", Zone = 14, Name = "Treasure Hunt", Words = "Many more treasures", Icon = "icon_tre_compass", Money = 0.6, Treasure = 40 },
-	{ Key = "Gold", Zone = 15, Name = "Golden Tide", Words = "3x golden crates", Icon = "icon_crate_gold", Money = 1, Gold = 3 },
+	{ Key = "Gold", Zone = 15, Name = "Golden Tide", Words = "3x more golden crates", Icon = "icon_crate_gold", Money = 1, Gold = 3 },
 	{ Key = "Rainbow", Zone = 16, Name = "Rainbow Voyage", Words = "4x rainbow crates", Icon = "icon_crate_rainbow", Money = 1, Rainbow = 4 },
 } :: { Trip }
 

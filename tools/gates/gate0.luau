@@ -488,7 +488,7 @@ local okAll, err = pcall(function()
 	local four = spaces({ "a" }) -- 4 unlocked spaces, "a" on the first, "eq" equipped
 	check("pen: first free space, the space it stands on, a chosen space, emptying one", P(four, bag, "eq", 4, "b") == 2
 		and P(four, bag, "eq", 4, "a") == 1 and P(four, bag, "eq", 4, "b", 4) == 4 and P(four, bag, "eq", 4, "", 1) == 1)
-	check("pen: refuses the equipped pet, a pet not owned, an unknown species", select(2, P(four, bag, "eq", 4, "eq")) == "Unequip that pet first"
+	check("pen: refuses the equipped pet, a pet not owned, an unknown species", select(2, P(four, bag, "eq", 4, "eq")) == "Take that pet out first"
 		and select(2, P(four, bag, "eq", 4, "zz")) == "You don't own that pet" and select(2, P(four, bag, "eq", 4, "mystery")) == "You don't own that pet")
 	check("pen: refuses locked and malformed spaces", select(2, P(four, bag, "eq", 4, "b", 5)) == "That pen space is locked"
 		and P(four, bag, "eq", 4, "b", 0) == nil and P(four, bag, "eq", 4, "b", 1.5) == nil and P(four, bag, "eq", 4, "b", 0 / 0) == nil

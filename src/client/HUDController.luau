@@ -1009,8 +1009,7 @@ local function showWelcome(secs)
 	if not welcome.Group or welcome.On then
 		return
 	end
-	local rate = math.floor((tonumber(EventsConfig.Rested.Rate) or 0.25) * 100 + 0.5)
-	welcome.Sub.Text = string.format("You rested %s: +%d%% money", UITheme.fmtDuration(secs), rate)
+	welcome.Sub.Text = string.format("Your pets earned money for %s!", UITheme.fmtDuration(secs))
 	welcome.On = true
 	if lastMt then
 		layout(lastMt)

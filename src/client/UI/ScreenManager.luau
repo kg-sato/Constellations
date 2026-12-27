@@ -37,8 +37,8 @@ local RISE = UDim2.fromScale(0, 0.1)
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
 local PLACEHOLDERS = {
-	Shop = { Title = "SHOP", Header = "HeaderGold", Icon = "icon_shop", Text = "Passes, potions and bundles land here soon." },
-	Wings = { Title = "WING SHOP", Header = "HeaderMagenta", Icon = "icon_wings", Text = "Buy and equip all six wing tiers here." },
+	Shop = { Title = "SHOP", Header = "HeaderGold", Icon = "icon_shop", Text = "Loading..." },
+	Wings = { Title = "WING SHOP", Header = "HeaderMagenta", Icon = "icon_wings", Text = "Loading..." },
 	Index = { Title = "PET INDEX", Header = "HeaderMagenta", Icon = "icon_index", Text = "Find every pet of a section to claim its reward." },
 	Pets = { Title = "PETS", Header = "HeaderMagenta", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
 	Daily = { Title = "DAILY REWARD", Header = "HeaderBlue", Icon = "icon_daily", Text = "Claim a gift every day to grow your streak." },

@@ -35,13 +35,13 @@ function UIText.breakthroughParts(reward)
 			if k == "Pedestals" then
 				big, small = "+" .. v, if v == 1 then "Pen Space" else "Pen Spaces"
 			elseif k == "GuaranteedRarityMin" then
-				big, small, text = tostring(v) .. "+", "Next Drop", "Next drop " .. tostring(v) .. "+"
+				big, small, text = tostring(v) .. "+", "Next Pet", "Next pet " .. tostring(v) .. "+"
 			elseif k == "UnlockAutoDelete" then
 				big, small, text = "Auto-Delete", "Unlocked", "Auto-Delete unlocked"
 			elseif k == "SpeedPct" then
 				big, small = string.format("+%d%%", v), "Speed"
 			elseif k == "MultiPetTier" then
-				big, small, text = "Tier " .. tostring(v), "Multi-Pet", "Multi-Pet Tier " .. tostring(v)
+				big, small, text = tostring(v) .. " Pets", "Every Landing", "Save " .. tostring(v) .. " pets every landing"
 			elseif k == "LuckAdd" then
 				big, small = string.match(UIText.luckAdd(v), "^(%S+) (.+)$")
 			elseif k == "PotionMinutes" then

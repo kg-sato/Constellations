@@ -75,6 +75,7 @@ return {
 	LastDailyClaimUnix = 0,
 	DailyLuckExpiresUnix = 0, -- starts on CLAIM, never on join
 	DailyLuckAdd = 0,
+	GiftRow = { Start = 0, Played = 0, Opened = {} }, -- playtime gifts: when the row began (unix), seconds played in it, the numbers of the open ones
 	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
 	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)

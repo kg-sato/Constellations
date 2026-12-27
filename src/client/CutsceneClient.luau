@@ -924,7 +924,7 @@ local function finish(e: Ending)
 	end
 	local auto = autoContinue()
 	if e.pets == 0 and type(payload.Rescue) ~= "table" then
-		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
+		State.Toast("Info", { Text = "No pet this time. Fly farther to find pets!" })
 	end
 	mark("summary")
 	if revealUI then
@@ -997,7 +997,9 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		end))
 	end
 	local started = false
-	table.clear(rescueResults) -- this run's result comes after its offer, which comes after this
+	if direct then
+		table.clear(rescueResults) -- the QA seam plays without a run; else RunStarted does it (M.Start)
+	end
 	local W = WakeReveal.New({
 		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true, reduced = reduced,
 		from = landingCF.Position, spot = WakeSets.Spot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
@@ -2219,6 +2221,11 @@ function M.Start(_c: any)
 	if RunService:IsStudio() then
 		WakeSets.QA(localPlayer())
 	end
+	-- the last run's answers go as the next run starts. Not at the landing: a phone that was away for a while gets offer and answer
+	-- together, before it has landed
+	State.Signals.RunStarted:Connect(function()
+		table.clear(rescueResults)
+	end)
 	-- the fall film's set: its skies load during the flight, the section's crash plain is built while the player stalls
 	local zone = 1
 	State.Signals.ZoneEntered:Connect(function(id: number)

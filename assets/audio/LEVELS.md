@@ -115,8 +115,8 @@ A call can ask for less or more than the key's own volume. The music's middle is
 
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
-| MusicFrost3 | AudioController | while Boreas is there | -15.4 | -24.4 | 119 s | 1, crossing |
 | MusicHub3 | AudioController | hub and training | -17.4 | -23.1 | 165 s | 1, crossing |
+| MusicFrost3 | AudioController | while Boreas is there | -18.1 | -24.9 | 119 s | 1, crossing |
 | MusicWinter | AudioController | hub and training, in Frostfall's two weeks | -18.1 | -22.7 | 83 s | 1, crossing |
 | MusicHub2 | AudioController | hub and training | -18.2 | -23.3 | 112 s | 1, crossing |
 | MusicHub4 | AudioController | hub and training | -18.5 | -23.0 | 99 s | 1, crossing |

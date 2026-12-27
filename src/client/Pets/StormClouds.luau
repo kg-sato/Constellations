@@ -370,6 +370,25 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		awake = on
 		if not on then
 			forced = nil
+		elseif not forced and string.find(UserInputService:GetLastInputType().Name, "Gamepad") then
+			forced = math.ceil(#clouds / 2) -- a gamepad has no pointer: it begins on the middle one
+		end
+	end
+
+	-- a gamepad: left and right go from cloud to cloud (they stand in that order before the lens), A takes the one it is on
+	local PAD: { [Enum.KeyCode]: number } = { [Enum.KeyCode.DPadLeft] = -1, [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.DPadRight] = 1, [Enum.KeyCode.ButtonR1] = 1 }
+	local function padPress(key: Enum.KeyCode)
+		if key == Enum.KeyCode.ButtonA then
+			local j = if forced then clouds[forced] else nil
+			if swiping then
+				if C.OnHit then
+					C.OnHit()
+				end
+			elseif awake and j and j.landed and j.popAt < 0 and C.OnTap then
+				C.OnTap(forced)
+			end
+		elseif awake and PAD[key] then
+			forced = math.clamp((forced or math.ceil(#clouds / 2)) + PAD[key], 1, #clouds)
 		end
 	end
 
@@ -606,6 +625,10 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 
 	local conn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Gamepad1 then -- "processed" or not: other parts of the game listen to these buttons too
+			padPress(input.KeyCode)
+			return
+		end
 		if processed or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
 			return
 		end

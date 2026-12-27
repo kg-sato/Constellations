@@ -1913,7 +1913,35 @@ function Sets.Run(st, F, short)
 	-- a new copy is white for a frame or two, until its clothes are put together: it waits before the lens but under the hub's
 	-- floor, and the real one stands in
 	me.Root.CFrame = CFrame.new(cam0.Position + cam0.LookVector * math.min(400, (math.max(0, cam0.Y - w.Home.Y) + 16) / math.max(0.12, -cam0.LookVector.Y)))
-	st.own(function()
+	local given = false
+	local function back(how) -- everything, whatever happened
+		if given then
+			return
+		end
+		given = true
+		RunService:UnbindFromRenderStep("ConstellationFilm")
+		if how ~= "abort" then
+			cam.CFrame = cam0 -- the game's camera goes on looking where this one looks, and a still view of Reduced Motion may end high above him
+		end
+		if not w.cleaned then
+			pcall(F.Clean, w)
+		end
+		clearFx()
+		hubLook()
+		st.cine.Cloud(0, WHITE, false, 0, WHITE)
+		CloudCover.Look()
+		if CloudCover.Covered() and not (st.reveals and how ~= "abort") then -- a film that was cut off behind its cloud
+			task.spawn(CloudCover.Open, 0.7)
+		end
+		st.ui.FilmSpot(false)
+		me:Gone()
+		w.Folder.Parent, fxFolder.Parent = nil, nil
+		if F.Once then
+			drop(F.Slot)
+		end
+	end
+	st.own(function() -- also of a film that broke on its way
+		back("abort")
 		me:Appear()
 	end)
 	local since, stood = os.clock(), 0
@@ -1943,8 +1971,8 @@ function Sets.Run(st, F, short)
 	local door = doorIn(w, cam0, fov0, veil, cloud)
 	door.Late = F.Door
 	local signs, leave = {}, door.Step -- the hub's names and prices stay out of the picture; WorldBillboards turns its own on again twice a second
-	for _, d in workspace:GetDescendants() do
-		if d.Name == "Sign" and d:IsA("BillboardGui") and d.Enabled then
+	for _, d in workspace:QueryDescendants("BillboardGui") do
+		if d.Name == "Sign" and d.Enabled then
 			table.insert(signs, d)
 		end
 	end
@@ -2021,27 +2049,7 @@ function Sets.Run(st, F, short)
 			how = "abort"
 		end
 	end
-	-- everything back, whatever happened
-	RunService:UnbindFromRenderStep("ConstellationFilm")
-	if how ~= "abort" then
-		cam.CFrame = cam0 -- the game's camera goes on looking where this one looks, and a still view of Reduced Motion may end high above him
-	end
-	if not w.cleaned then
-		pcall(F.Clean, w)
-	end
-	clearFx()
-	hubLook()
-	st.cine.Cloud(0, WHITE, false, 0, WHITE)
-	CloudCover.Look()
-	if CloudCover.Covered() and not (st.reveals and how ~= "abort") then -- a film that was cut off behind its cloud
-		task.spawn(CloudCover.Open, 0.7)
-	end
-	st.ui.FilmSpot(false)
-	me:Gone()
-	w.Folder.Parent, fxFolder.Parent = nil, nil
-	if F.Once then
-		drop(F.Slot)
-	end
+	back(how)
 	return how
 end
 

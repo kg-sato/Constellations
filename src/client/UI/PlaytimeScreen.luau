@@ -3,8 +3,8 @@
 -- Day 22 rebuild (owner's north star, docs/NORTH_STAR.md: Tap Simulator REBORN's UI, layout and look): twelve gifts, six a
 -- row, each with its minute mark on a tilted tag over its corner, a picture and the amount. A gift is ready (a gold rim,
 -- the picture bobs before turning rays, a lime OPEN! key), next (its countdown on a dark pill), later (a padlock) or opened
--- (dark, a tilted tick). The clock counts from the server's GiftStart attribute and restarts when the player leaves, which
--- the hero says. The tiles land one after another (not under Reduced Motion).
+-- (dark, a tilted tick). The clock counts from the server's GiftStart attribute; the row starts again an hour after it
+-- began, when the player joins again, which the hero says. The tiles land one after another (not under Reduced Motion).
 -- Day 25 (owner: the gifts "look too generic, offer actually real pets instead of just the icon aswell as other better
 -- rewards"; and pets that "pop out and become 3D" as TSR-02's shop pets do): a pet gift shows the pet it gives
 -- (EventsConfig.GiftPet, its rarity from the player's best section) as its own model, its head out over the tile's top
@@ -385,7 +385,7 @@ function PlaytimeScreen.Build(body, _args, api)
 	local count = Kit.text(hero, { Name = "Count", Rect = B(x0 + countW / 2, textY, countW, textH), XAlign = Enum.TextXAlignment.Left, ZIndex = hz + 6, Stroke = 0.13 })
 	local infoR = if phone then right else W - 0.012 * W
 	local infoW = (infoR - x0) * (if phone then 0.56 else 0.42)
-	Kit.text(hero, { Name = "Info", Text = if phone then "Restarts when you leave!" else "The clock starts again when you leave!", Rect = B(infoR - infoW / 2, textY, infoW, textH * 0.88), XAlign = Enum.TextXAlignment.Right, ZIndex = hz + 6, Stroke = 0.12 })
+	Kit.text(hero, { Name = "Info", Text = if phone then "New gifts in an hour!" else "Come back after an hour for new gifts!", Rect = B(infoR - infoW / 2, textY, infoW, textH * 0.88), XAlign = Enum.TextXAlignment.Right, ZIndex = hz + 6, Stroke = 0.12 })
 
 	------------------------------------------------------------------------------------------------ the gifts
 	-- a tile is tw x th px, six a row, with `rise` over each row for the pets' heads and the tags. Its pieces as shares of it

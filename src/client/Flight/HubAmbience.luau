@@ -465,6 +465,7 @@ function M.Start(state: any)
 		end)
 	end)
 	local resting = true
+	local parts, cfs = {}, {}
 	game:GetService("RunService").RenderStepped:Connect(function()
 		local fs = State and State.FlightState or "Hub"
 		local aiming = fs == "Aiming" or fs == "Timing"
@@ -472,7 +473,8 @@ function M.Start(state: any)
 		if #moving == 0 or (not live and resting) then
 			return
 		end
-		local parts, cfs = table.create(#moving), table.create(#moving)
+		table.clear(parts)
+		table.clear(cfs)
 		local t = os.clock()
 		for _, m in moving do
 			local cf = m.Rest

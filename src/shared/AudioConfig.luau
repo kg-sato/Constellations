@@ -200,7 +200,7 @@ AudioConfig.Sounds = {
 	-- Frostfall: strings, piano, glockenspiel and bells of one album (Kosinus, Christmas Adventure), in the versions without brass and choir.
 	MusicFrost1 = { Id = id("9038460626"), Group = "Music", Volume = 1.4, Till = 73, Looped = false, MaxSeconds = 180 },
 	MusicFrost2 = { Id = id("9038459639"), Group = "Music", Volume = 1.14, Till = 93.5, Looped = false, MaxSeconds = 180 },
-	MusicFrost3 = { Id = id("9038460178"), Group = "Music", Volume = 1.84, Till = 112.5, Looped = false, MaxSeconds = 180 },
+	MusicFrost3 = { Id = id("9038460178"), Group = "Music", Volume = 1.84, Till = 94, Looped = false, MaxSeconds = 180 },
 	MusicFrost4 = { Id = id("9038460863"), Group = "Music", Volume = 2.96, Till = 94, Looped = false, MaxSeconds = 180 },
 	MusicWinter = { Id = id("9038462201"), Group = "Music", Volume = 1.63, Till = 73, Season = true, Looped = false, MaxSeconds = 180 },
 	AmbienceHub = { Id = id("9112805592"), Group = "Ambience", Volume = 0.3, Looped = true, MaxSeconds = 51 },

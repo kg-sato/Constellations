@@ -427,7 +427,7 @@ function LuckBanner.Event(ev, secondsLeft)
 	LuckBanner.Push({
 		Rank = 1e12, Event = ev.Id, Line2 = ev.Name, Line2Pair = EVENTS[ev.Id].Pair,
 		-- Boreas brings no luck, he brings Snowflakes and his own three modifiers
-		Line3 = if ev.Id == "Frost" then "FLY NOW FOR SNOWFLAKES!" else string.format("+%d%% LUCK  |  x%d PETS", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
+		Line3 = if ev.Id == "Frost" then "FLY NOW FOR SNOWFLAKES!" else string.format("+%d%% LUCK  |  EVENT PETS EARN x%d", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
 		Tag = UITheme.fmtClock(secondsLeft or EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
 		Life = 5.5,
 	})

@@ -30,7 +30,6 @@ local M = {}
 
 local RGB = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
-local PRICE = "R$19" -- ShopConfig SaveAllThree.PriceRobux
 local INK = RGB(26, 20, 40)
 local guis: { [string]: ScreenGui } = {}
 local el: { [string]: any } = {}
@@ -332,8 +331,14 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?)
 		lbl.Size = UDim2.fromScale(0.9, 0.42)
 		lbl.Position = UDim2.fromScale(0.5, 0.32)
 	end
-	local price = UITheme.pill(btn, { Name = "Price", Kind = "Navy", Text = "Save all 3 · " .. PRICE, Size = UDim2.fromScale(0.7, 0.34), Position = UDim2.fromScale(0.5, 0.72), ZIndex = 8, TextStroke = 0.1 })
+	local price = UITheme.pill(btn, { Name = "Price", Kind = "Navy", Text = "Save all 3", Size = UDim2.fromScale(0.7, 0.34), Position = UDim2.fromScale(0.5, 0.72), ZIndex = 8, TextStroke = 0.1 })
 	price.BackgroundTransparency = 0.1
+	Kit.ProductPrice("SaveAllThree", function(robux: number)
+		local text = price:FindFirstChild("Label") :: TextLabel?
+		if text then
+			text.Text = `Save all 3 · {utf8.char(0xE002)} {robux}`
+		end
+	end)
 	local timer = UITheme.frame(btn, { Name = "Left", Color = WHITE, Transparency = 0.15, Size = UDim2.fromScale(0.9, 0.05), Position = UDim2.fromScale(0.5, 0.95), ZIndex = 9 })
 	UITheme.corner(timer, 0.5)
 	btn.Rotation = -3

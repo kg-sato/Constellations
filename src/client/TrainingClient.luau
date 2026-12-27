@@ -846,7 +846,7 @@ local function enter()
 	end
 	local plot, h = myPlot(), humanoid()
 	local root = h and h.RootPart
-	local D = if State and State.FlightState == "Hub" and WorldConfig.Plots[plot] and root and h.Health > 0 then FlightDouble.Take() else nil
+	local D = if State and State.FlightState == "Hub" and not State.CineBusy and WorldConfig.Plots[plot] and root and h.Health > 0 then FlightDouble.Take() else nil
 	if not D then
 		hub("Train", { On = false })
 		return

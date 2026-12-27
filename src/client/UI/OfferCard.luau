@@ -319,14 +319,14 @@ local function fill(kind, id)
 		setIcon(nil)
 		local def = WingsConfig.List[id]
 		el.Name.Text = string.upper(def.Name)
-		el.Price.Text = UITheme.fmtShort(def.Cost)
+		el.Price.Text = "$" .. UITheme.fmtShort(def.Cost)
 		Kit.wingPicture(el.Wing, id, 1)
 	elseif kind == "Level" then
 		local l = ShopConfig.LadderByKey[id]
 		local _, _, cost, nextValue = ShopConfig.LadderValue(id, o.State.Profile.Levels)
 		setIcon(l.Icon)
 		el.Name.Text = string.upper(l.Name) .. " " .. ShopConfig.LadderText(id, nextValue or 0)
-		el.Price.Text = UITheme.fmtShort(cost or 0)
+		el.Price.Text = "$" .. UITheme.fmtShort(cost or 0)
 	else
 		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
 		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/s"

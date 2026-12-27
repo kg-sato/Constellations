@@ -115,7 +115,7 @@ EventsConfig.Daily = {
 }
 
 -- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
--- At minutes in this server visit; leaving starts the row again (nothing saved, so nothing to farm by rejoining).
+-- At minutes of play; the row is saved and starts again an hour after it began (HubServer GIFT_ROW_SECONDS).
 -- Day 25 (owner: the gifts "look too generic, offer actually real pets instead of just the icon aswell as other better
 -- rewards"): four real pets, rarer as the hour goes (they were Rare+ / Epic+ / Legendary+ rolls), fewer and bigger cash
 -- gifts (about the same money in all), 2x Money and 2x Training boosts; the two 2x Luck gifts of Day 22 stay.

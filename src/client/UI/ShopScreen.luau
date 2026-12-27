@@ -30,7 +30,6 @@
 -- (RandomLuck) -> "UNAVAILABLE" while the RandomItemsRestricted attribute is not false (fail-closed like the server).
 -- 2026-12-23: an item whose On is false in ShopConfig has no card. Who may buy a bundle: ShopConfig.BundleBar, the server's rule.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -61,9 +60,9 @@ local ART = {
 	-- passes
 	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+50% LUCK", Title = "VIP", Line = "+50% luck and +1 pen space, forever!" },
-	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "x2 MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
-	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "x2 POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
-	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
+	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
+	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "2x POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
+	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto-Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
 	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "+100% LUCK", Title = "Lucky Wings", Line = "+100% luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
 	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },
@@ -102,31 +101,7 @@ local GOLD_TEXT = { hex("#FFF6A0"), hex("#FFB41F") }
 local LIVE_TEXT = { hex("#E6FFB0"), hex("#6CF03C") }
 local FLAG = { Hot = { hex("#FF74B4"), hex("#E8186E") }, Sky = { hex("#6AD8FF"), hex("#1E78F5") }, Gold = { hex("#FFE45C"), hex("#FF9A1F") } }
 
-local priceCache = {} -- "Pass:<id>" / "Product:<id>" -> live Robux price, kept for the session
-
-local function fetchPrice(kind, id, onPrice)
-	local key = kind .. ":" .. id
-	if priceCache[key] then
-		onPrice(priceCache[key])
-		return
-	end
-	task.spawn(function()
-		local infoType = if kind == "Pass" then Enum.InfoType.GamePass else Enum.InfoType.Product
-		local ok, info = pcall(function()
-			return MarketplaceService:GetProductInfoAsync(id, infoType)
-		end)
-		if not ok then
-			ok, info = pcall(function()
-				return MarketplaceService:GetProductInfo(id, infoType)
-			end)
-		end
-		local price = if ok and type(info) == "table" then tonumber(info.PriceInRobux) else nil
-		if price then
-			priceCache[key] = price
-			onPrice(price)
-		end
-	end)
-end
+local priceCache, fetchPrice = Kit.Prices, Kit.FetchPrice
 
 -- the passes the server knows of (MonetizationServer: bought, or inside the 2x Bundle; it asks Roblox on join and hears every purchase)
 local function owned(key)
@@ -997,7 +972,7 @@ function ShopScreen.Build(body, args, api)
 			elseif COVERED[def.Key] and owned(COVERED[def.Key]) then
 				text, kind, off, note = "ALWAYS ON", "Gold", true, "Your pass already does this!"
 			elseif def.RandomLuck and restricted then
-				text, kind, off, note = "UNAVAILABLE", "Slate", true, "Not available in your region"
+				text, kind, off, note = "UNAVAILABLE", "Slate", true, "Not available for you right now"
 				if e.Narrow then
 					text, note = "N/A", nil
 				end

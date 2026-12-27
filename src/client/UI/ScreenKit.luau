@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -34,6 +35,44 @@ local Kit = {}
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 Kit.CENTER = CENTER
+
+-- Robux prices as Roblox has them for this player (they differ by country), kept for the session
+Kit.Prices = {} -- "Pass:<id>" / "Product:<id>"
+function Kit.FetchPrice(kind, id, onPrice)
+	local key = kind .. ":" .. id
+	if Kit.Prices[key] then
+		onPrice(Kit.Prices[key])
+		return
+	end
+	task.spawn(function()
+		local infoType = if kind == "Pass" then Enum.InfoType.GamePass else Enum.InfoType.Product
+		local ok, info = pcall(function()
+			return MarketplaceService:GetProductInfoAsync(id, infoType)
+		end)
+		if not ok then
+			ok, info = pcall(function()
+				return MarketplaceService:GetProductInfo(id, infoType)
+			end)
+		end
+		local price = if ok and type(info) == "table" then tonumber(info.PriceInRobux) else nil
+		if price then
+			Kit.Prices[key] = price
+			onPrice(price)
+		end
+	end)
+end
+
+-- a product's price on a button outside the Shop: onPrice gets ShopConfig's at once and Roblox's when it has come
+function Kit.ProductPrice(key, onPrice)
+	for _, def in ShopConfig.Products do
+		if def.Key == key then
+			onPrice(def.PriceRobux)
+			if def.Id ~= 0 then
+				Kit.FetchPrice("Product", def.Id, onPrice)
+			end
+		end
+	end
+end
 
 local ctxRef = nil
 local hooks = {}

@@ -71,7 +71,7 @@ local function describe(kind, data)
 		local pet = PetsConfig.Get(tostring(data.SpeciesId or ""))
 		local who = data.PlayerName or data.Player or data.Name or "Someone"
 		local petName = data.PetName or (pet and pet.Name) or "a rare pet"
-		return string.format("%s found a %s %s!", tostring(who), string.upper(tostring(data.Rarity or "")), petName)
+		return string.format("%s found %s %s %s!", tostring(who), if string.find(tostring(data.Rarity), "^[AEIOU]") then "an" else "a", string.upper(tostring(data.Rarity or "")), petName)
 	end
 	return UIText.reason(data) or DEFAULT_TEXT[kind] or DEFAULT_TEXT.Info
 end

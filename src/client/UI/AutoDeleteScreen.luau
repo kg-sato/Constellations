@@ -21,7 +21,7 @@ function AutoDeleteScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local bh = Kit.tap(d, 0.2)
-	Kit.text(body, { Name = "Head", Text = "Red boxes are auto deleted", Color = C.Gold, Rect = { 0.5, 0.07, 0.8, 0.1 } })
+	Kit.text(body, { Name = "Head", Text = "Red pets are deleted for you", Color = C.Gold, Rect = { 0.5, 0.07, 0.8, 0.1 } })
 	local pending = {} -- rarity -> wanted state until the snapshot confirms
 	local cells = {}
 	local refresh -- assigned below (buttons call it)

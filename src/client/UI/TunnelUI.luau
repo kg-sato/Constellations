@@ -597,7 +597,7 @@ function TunnelUI.Burst(jackpot, pay)
 	burstToken += 1
 	local tok = burstToken
 	local pair = if jackpot then JACKPOT_TEXT else MEGA_TEXT
-	el.BurstTitle.Text = if jackpot then "JACKPOT GUST!" else "MEGA GUST!"
+	el.BurstTitle.Text = if jackpot then "SUPER GUST!" else "MEGA GUST!"
 	el.BurstGrad.Color = ColorSequence.new(pair[1], pair[2])
 	el.BurstPay.Text = "+" .. fmtPay(pay) .. " POWER"
 	el.BurstPay.TextColor3 = if jackpot then GOLD else C.Cyan

@@ -913,13 +913,13 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 			return fail("Unlock those pets first")
 		end
 		if data.EquippedPets[1] == uid then
-			return fail("Unequip that pet first")
+			return fail("Take that pet out first")
 		end
 		if aboard(data, uid) then
 			return fail("That pet is on your airship")
 		end
 		if first and (pet.SpeciesId ~= first.SpeciesId or pet.SizeTier ~= first.SizeTier or (pet.MutMod or "None") ~= (first.MutMod or "None")) then
-			return fail("Pets must match in species, size and mutation")
+			return fail("Pick 3 of the same pet, same size and same effect")
 		end
 		first = first or pet
 	end
@@ -1126,7 +1126,40 @@ actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 	return true, { ZoneId = zoneId, Reward = reward, Stardust = amount }
 end
 
--- Day 12 playtime gifts: { Index = n } opens that one, {} every ready one. Opened once a visit, from anywhere.
+-- The row of playtime gifts goes on when he comes back within the hour (2026-12-27: it began again at every join, so leaving
+-- every five minutes gave a pet each time). Saved: when the row began, how long he played in it, which gifts are open.
+local GIFT_ROW_SECONDS = 3600
+local function showGifts(player: Player, st: PlayerState)
+	local claimed = {}
+	for i in st.gifts do
+		table.insert(claimed, i)
+	end
+	table.sort(claimed)
+	player:SetAttribute("GiftsClaimed", table.concat(claimed, ","))
+	return claimed
+end
+
+local function keepGifts(player: Player, data: any)
+	local st = state[player]
+	if st then
+		data.GiftRow.Played, data.GiftRow.Opened = workspace:GetServerTimeNow() - st.giftStart, showGifts(player, st)
+	end
+end
+
+local function takeGifts(data: any, st: PlayerState)
+	local row = data.GiftRow
+	local began = tonumber(row.Start) or 0
+	if type(row.Opened) ~= "table" or os.time() - began >= GIFT_ROW_SECONDS or began > os.time() then
+		data.GiftRow = { Start = os.time(), Played = 0, Opened = {} }
+		return
+	end
+	st.giftStart -= math.clamp(tonumber(row.Played) or 0, 0, GIFT_ROW_SECONDS)
+	for _, i in row.Opened do
+		st.gifts[i] = true
+	end
+end
+
+-- Day 12 playtime gifts: { Index = n } opens that one, {} every ready one. Opened once a row, from anywhere.
 actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	local data, st = pm.GetData(player), state[player]
 	if not (data and st) then
@@ -1150,12 +1183,7 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	if #opened == 0 then
 		return fail(if only and st.gifts[only] then "Already opened" else "Not ready yet")
 	end
-	local claimed = {}
-	for i in st.gifts do
-		table.insert(claimed, i)
-	end
-	table.sort(claimed)
-	player:SetAttribute("GiftsClaimed", table.concat(claimed, ","))
+	keepGifts(player, data)
 	return true, { Opened = opened }
 end
 
@@ -1469,8 +1497,9 @@ local function onLoaded(player: Player, data: any)
 	normalize(data)
 	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainStreak = 0, trainGust = 0, trainMegas = 0, flapNext = 0, flapAt = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
+	takeGifts(data, st)
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
-	player:SetAttribute("GiftsClaimed", "")
+	showGifts(player, st)
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
 	pm.SyncAttributes(player) -- Day 17: the pets stay where the save has them; nothing refills the pen on join
@@ -1490,6 +1519,10 @@ end
 
 local function onLeave(player: Player)
 	local st = state[player]
+	local data = pm.GetData(player)
+	if data then
+		keepGifts(player, data)
+	end
 	if st and st.training then
 		setTraining(player, st, false) -- logs the visit
 	end
@@ -1733,6 +1766,7 @@ function HubServer.Init(c: any)
 	notifyRemote = c.Remotes.Get("Notify")
 	if pm then
 		pm.Loaded:Connect(onLoaded)
+		pm.Releasing:Connect(keepGifts)
 	else
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end

@@ -42,7 +42,7 @@ if sky then
     if c then table.insert(out, n .. ' ' .. tostring(c.AbsoluteSize)) texts(c, n) end
     local shrine = sky.Art:FindFirstChild('Shrine' .. string.sub(n, 6))
     if shrine then
-      table.insert(out, n .. '.art chest ' .. tostring(shrine.Hop.Icon.AbsoluteSize) .. ' altar ' .. tostring(shrine.Altar.AbsoluteSize))
+      table.insert(out, n .. '.art chest ' .. tostring(shrine.Front.Hop.Icon.AbsoluteSize) .. ' altar ' .. tostring(shrine.Altar.AbsoluteSize))
     end
   end
 end

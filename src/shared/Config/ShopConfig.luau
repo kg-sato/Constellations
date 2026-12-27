@@ -38,10 +38,10 @@ ShopConfig.Products = {
 	{ Key = "SaveAllThree", Id = 0, On = true, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
 	-- Day 22 (owner: "more gamepasses that are one time things such as 20k cash, 2x training, 2x Luck"): one-time boosts,
 	-- bought again any time. 2x Luck is LuckPotion15 above. What each pays: CashPacks, TrainBoost and MoneyBoost below.
-	{ Key = "CashPack", Id = 0, On = true, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the further you have flown.", RandomLuck = false },
+	{ Key = "CashPack", Id = 0, On = true, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the farther you have flown.", RandomLuck = false },
 	{ Key = "CashPackBig", Id = 0, On = true, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
 	{ Key = "CashPackHuge", Id = 0, On = true, Name = "Giant Cash Pack", PriceRobux = 249, Desc = "Fifteen Cash Packs in one.", RandomLuck = false },
-	{ Key = "TrainBoost15", Id = 0, On = true, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from Flap Training for 15 minutes.", RandomLuck = false },
+	{ Key = "TrainBoost15", Id = 0, On = true, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from training for 15 minutes.", RandomLuck = false },
 	{ Key = "MoneyBoost15", Id = 0, On = true, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
 	-- 2026-12-23: what each bundle holds and who may buy it: ShopConfig.Bundles below. One of each per player
 	{ Key = "ReleaseBundle", Id = 0, On = true, Name = "Release Bundle", PriceRobux = 499, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. The pet earns more with every section you reach. One per player.", RandomLuck = false },

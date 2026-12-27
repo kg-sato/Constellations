@@ -8,6 +8,7 @@ Coordinator only.
     python tools/progress_log.py bot <minutes> [name]     starts Play with a new save and lets the bot play (tools/playtest_bot.py) while live records
     python tools/progress_log.py full [most minutes=240] [name=full]     the bot plays the whole game, from a new save to the last section and
         the last wings, on film: 60 frames a second, a clip of every important moment in qa/progress/<name>/ (tools/clip_recorder.py)
+    bot and full with dev=phone_20x9 (or any shape of tools/ui_sweep.py): he plays on that screen
     python tools/progress_log.py page                     builds the page again from the saved recordings
 Writes qa/progress/<name>.json and qa/progress/progress.html (one page with every recording; open it in the browser)."""
 import html, json, pathlib, re, statistics as st, sys, time  # noqa: E401
@@ -78,8 +79,8 @@ return "SIM" .. HS:JSONEncode(o)""")
     return set(json.loads(out.split("SIM", 1)[1]))
 
 
-def bot(minutes, seed=1, film=None):
-    """film = a folder: he plays the whole game and is filmed into it"""
+def bot(minutes, seed=1, film=None, dev=None):
+    """film = a folder: he plays the whole game and is filmed into it; dev = a screen shape of tools/ui_sweep.py"""
     import playtest_bot as B
     import studio_win
     if studio.playing():
@@ -89,6 +90,10 @@ def bot(minutes, seed=1, film=None):
         import clip_recorder as C
         rec = C.Recorder(film.with_suffix(".mkv"))
         print("view", studio.run(C.DEVICE, "Edit").strip()[-12:], flush=True)
+    if dev:
+        import ui_sweep
+        d = next(x for x in ui_sweep.DEVICES if x[0] == dev)
+        print("device", dev, ui_sweep.set_device(d[1], d[2], d[3], "Edit"), flush=True)
     print("play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
     try:
         for _ in range(40):
@@ -120,6 +125,7 @@ def bot(minutes, seed=1, film=None):
         print("stop", studio.call("start_stop_play", {"is_start": False})[-20:], flush=True)
         if rec:
             rec.stop()
+        if film or dev:
             studio.run('game:GetService("StudioDeviceSimulatorService"):SetDeviceAsync("hd_1080") return 1', "Edit")
     if film:
         runs[0]["clips"] = C.cut(rec.raw, late, C.moments(runs[0]["diary"], rare()), film)
@@ -196,7 +202,8 @@ def save(name, title, minutes, runs):
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]
+    dev = next((x[4:] for x in sys.argv if x.startswith("dev=")), None)
+    a = [x for x in sys.argv[1:] if not x.startswith("dev=")]
     visit = float(a[a.index("--visit") + 1]) if "--visit" in a else None
     if visit:
         del a[a.index("--visit"):a.index("--visit") + 2]
@@ -205,10 +212,10 @@ if __name__ == "__main__":
         save("sim_days" if visit else "sim", f"{visit:g} minutes a day" if visit else "one long sitting", minutes, sim(minutes, players, visit))
     elif a[:1] in (["live"], ["bot"]):
         minutes, name = float(a[1]), a[2] if len(a) > 2 else a[0]
-        save(name, "played live in Studio", minutes, {("The bot" if a[0] == "bot" else name): (bot if a[0] == "bot" else live)(minutes)})
+        save(name, "played live in Studio", minutes, {("The bot" if a[0] == "bot" else name): bot(minutes, dev=dev) if a[0] == "bot" else live(minutes)})
     elif a[:1] == ["full"]:
         minutes, name = float(a[1]) if len(a) > 1 else 240, a[2] if len(a) > 2 else "full"
-        save(name, "the whole game on film", minutes, {"The bot, start to end": bot(minutes, film=OUT / name)})
+        save(name, "the whole game on film", minutes, {"The bot, start to end": bot(minutes, film=OUT / name, dev=dev)})
     elif a[:1] != ["page"]:
         sys.exit(__doc__)
     page()

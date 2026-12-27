@@ -127,9 +127,11 @@ local okAll, err = pcall(function()
 			onWait(s)
 		end
 	end }, { __index = task })
+	local ahead = 0 -- MonetizationServer's clock: `ask` puts it on, a purchase window may open every 2 seconds
+	local clock = setmetatable({ clock = function() return os.clock() + ahead end }, { __index = os })
 	local function load(name)
 		local chunk = assert(loadstring(SSS.Systems[name].Source, "=" .. name))
-		setfenv(chunk, setmetatable({ game = stage, task = quick, warn = function() end }, { __index = getfenv() }))
+		setfenv(chunk, setmetatable({ game = stage, task = quick, warn = function() end, os = if name == "MonetizationServer" then clock else os }, { __index = getfenv() }))
 		return chunk()
 	end
 	modules.PetGachaServer = load("PetGachaServer")
@@ -147,8 +149,13 @@ local okAll, err = pcall(function()
 	local G, N = "PurchaseGranted", "NotProcessedYet"
 	local function ask(p, key, kind) -- the purchase window: true, or the server's reason for refusing it
 		local n = #prompts
+		ahead += 3
 		local ok, info = actions.PromptPurchase(p, { Kind = kind or "Product", Key = key })
 		return if ok then #prompts == n + 1 else info.reason
+	end
+	do
+		local first, second = ask(player, "CashPack"), select(2, actions.PromptPurchase(player, { Kind = "Product", Key = "CashPack" }))
+		check("prompt: a second window right after the first is refused", first == true and second.reason == "One moment" and ask(player, "CashPack") == true)
 	end
 	-- the stand-in for the limited pet until its own data is there
 	local realPet = PetsConfig.ById.AngelCapybara ~= nil
@@ -186,6 +193,7 @@ local okAll, err = pcall(function()
 	check("money: no pass before", M.HasPass(player, "DoubleStardust") == false and M.HasPass(player, "DoubleWingPower") == false)
 	check("money: 15 minutes from now", receipt("MoneyBoost15", "m1") == G and math.abs(data.MoneyBoostExpiresUnix - (now + 900)) <= 2)
 	check("money: HasPass lends 2x Money and nothing else while it runs", M.HasPass(player, "DoubleStardust") == true and M.HasPass(player, "DoubleWingPower") == false and M.HasPass(player, "VIP") == false)
+	ahead += 3
 	local okPass, info = actions.PromptPurchase(player, { Kind = "Pass", Key = "DoubleStardust" })
 	check("money: the real pass can still be bought while the boost runs", okPass == true and prompts[#prompts] == "pass 8003", info and info.reason)
 	data.MoneyBoostExpiresUnix = now - 1
@@ -193,8 +201,10 @@ local okAll, err = pcall(function()
 	-- never sell what a pass already does
 	allPasses = true
 	local n0 = #prompts
+	ahead += 3
 	local ok1, i1 = actions.PromptPurchase(player, { Kind = "Product", Key = "MoneyBoost15" })
 	local ok2, i2 = actions.PromptPurchase(player, { Kind = "Product", Key = "SaveAllThree" })
+	ahead += 3
 	local ok3 = actions.PromptPurchase(player, { Kind = "Product", Key = "TrainBoost15" })
 	check("prompt: pass owners are not sold 2x Money or Save All 3, and still get 2x Training", ok1 == false and ok2 == false and i1.reason == "Your pass already does this" and i2.reason == i1.reason and ok3 == true and #prompts == n0 + 1)
 	allPasses = false
@@ -279,7 +289,7 @@ local okAll, err = pcall(function()
 	allPasses = false
 	changed.TestGrantAllPasses()
 	third.attrs.RandomItemsRestricted = true
-	check("policy: luck is not sold where paid random items are not allowed; the bundles are", ask(third, "LuckyWings", "Pass") == "Not available in your region" and ask(third, "VIP", "Pass") == "Not available in your region" and ask(third, "CashPackHuge") == true)
+	check("policy: luck is not sold where paid random items are not allowed; the bundles are", ask(third, "LuckyWings", "Pass") == "Not available for you right now" and ask(third, "VIP", "Pass") == "Not available in your region" and ask(third, "CashPackHuge") == true)
 	third.attrs.RandomItemsRestricted = false
 	-- Party Boost: everybody here, once a receipt
 	local t0 = os.time()

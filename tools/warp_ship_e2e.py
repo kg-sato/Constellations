@@ -10,7 +10,7 @@ import studio, studio_win, ui_sweep, frost_e2e as F, workshop_e2e as W  # noqa: 
 OUT = F.OUT = studio.ROOT / "qa" / "warp_ship"
 PETS = (("SkyChick", "Common"), ("WindBunny", "Uncommon"), ("CloudPuppy", "Rare"), ("GoldenRobin", "Epic"), ("BalloonPiglet", "Legendary"),
         ("SkyChick", "Common"), ("GoldenRobin", "Epic"), ("CloudPuppy", "Rare"))
-SAVE = {"WingPower": 90000, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 2e13, "TotalFlights": 60, "Landings": 60, "TutorialDone": True, "IntroDone": True,
+SAVE = {"WingPower": 4000000000, "WingTier": 14, "EquippedWingTier": 14, "Stardust": 2e13, "TotalFlights": 60, "Landings": 60, "TutorialDone": True, "IntroDone": True,
         "FtueStep": 6, "BestZone": 12, "SeenZone": 12, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "BagCapacity": 60,
         "Workshop": {"WingSize": 4, "TopSpeed": 4, "Glide": 4},
         "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False}
