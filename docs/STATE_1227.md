@@ -104,3 +104,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Save attempt 13:10 REFUSED by the safety check: ServerStorage attribute QALabAt (film_lab) was set. Place still on version 1373 in the cloud.
 - PLACE SAVED 13:20: cloud version 1537 (TeamCreate), test marks cleared; nothing published. Command: python tools/studio_lock.py --next main -- python <scratchpad>/coord/safesave.py
 - Overlaps fixed and seen again on PC and phone (qa/overlap/newworld2).
+- WINTER EGG FINISHED (a2755596155fb7abf): gates PASS, 4,000 eggs as shown, real receipts, films looked at. Owner on the site: three products (79 / 199 / 599), their Ids into ShopConfig, "paid random items: yes" in the questionnaire. Differs: full bag takes bought pets directly; Skip Pet Reveals = notice instead of film.
+- Review pages: a2755596155fb7abf prepares them (qa/rp), publishing is mine.
