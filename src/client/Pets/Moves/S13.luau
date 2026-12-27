@@ -28,7 +28,7 @@ return {
 			{ 1.22, "burst", "Gable", { Shape = "gear", Color = { PALE, BRASS }, N = 14, Speed = 1.2, Size = 0.1, Fall = 1.4, Life = 1 } },
 			{ 0.45, "flare", "Breast", { For = 1.3 } },
 		},
-		Sound = { { 0.2, "CogTurn", 0.3 }, { 0.5, "BellToll", 0.2 }, { 1.2, "BellToll", 0.4 } },
+		Sound = { { 0.2, "CogTurn", 0.26 }, { 0.5, "BellToll", 0.28 }, { 1.2, "BellToll", 0.50 } },
 	},
 	BygoneDodo = { -- looks down its beak at you, drives the axe into the ground: it turns to stone; the light in its bones swells, and it grows green again
 		Time = 2.4,
@@ -51,7 +51,7 @@ return {
 			{ 1.12, "ring", "Beak", { Shape = "petal", Color = { GOLD, LEAF }, Reach = 1.35, N = 22, Size = 0.09, Life = 0.9 } },
 			{ 1.7, "burst", "FootR", { Shape = "dust", Color = EARTH, N = 8, Speed = 0.8, Size = 0.15, Grow = 1.3, Life = 0.6 } },
 		},
-		Sound = { { 0.7, "RockDebris", 0.45 }, { 1.12, "LeafRush", 0.35 }, { 1.7, "BodyThud", 0.25 } },
+		Sound = { { 0.7, "RockDebris", 0.91 }, { 1.12, "LeafRush", 0.33 }, { 1.7, "BodyThud", 0.95 } },
 	},
 	PendulumAnkylo = { -- digs in its feet and swings the great pendulum over its back, there and back, slow at the ends, fast in the middle
 		Time = 2.5,
@@ -71,7 +71,7 @@ return {
 			{ 1.22, "ring", "Feet", { Shape = "dust", Color = { PALE, EARTH }, Reach = 1.2, N = 18, Size = 0.15, Grow = 1.3 } },
 			{ 1.22, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.3, "CogTurn", 0.3 }, { 0.6, "WhooshLow", 0.35 }, { 1.18, "HitMetal", 0.35 } },
+		Sound = { { 0.3, "CogTurn", 0.26 }, { 0.6, "WhooshLow", 0.59 }, { 1.18, "HitMetal", 0.47 } },
 	},
 	DialTriceratops = { -- points its horns, scrapes, throws the head up: the frill turns tooth by tooth, the hours light up on the ground round it
 		Time = 2.5,
@@ -97,7 +97,7 @@ return {
 			{ 1.92, "ring", "Feet", { Shape = "dust", Color = { PALE, EARTH }, Reach = 1, N = 14, Size = 0.14, Grow = 1.3 } },
 			{ 1.92, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.28, "BreathPuff", 0.35 }, { 0.96, "StoneTurn", 0.4 }, { 1.34, "SparkleRise", 0.25 } },
+		Sound = { { 0.28, "BreathPuff", 0.52 }, { 0.96, "StoneTurn", 0.21 }, { 1.34, "SparkleRise", 0.86 } },
 	},
 	SabreCub = { -- crouches, leaps with its fangs bare and lands on both paws: amber breaks out of the ground; one slash of the raised paw follows
 		Time = 2.2,
@@ -122,7 +122,7 @@ return {
 			{ 0.94, "flare", "Sign", { For = 0.9 } },
 			{ 1.28, "burst", "PawL", { Shape = "streak", Color = { WHITE, TEAL }, N = 12, Speed = 1.6, Size = 0.17, Life = 0.45 } },
 		},
-		Sound = { { 0.14, "MonsterBreath", 0.3 }, { 0.92, "GlassCrash", 0.3 }, { 1.24, "WhooshFast", 0.35 } },
+		Sound = { { 0.14, "VoiceTiger", 0.51, 1.15 }, { 0.92, "GlassCrash", 0.19 }, { 1.24, "WhooshFast", 0.38 } },
 	},
 	MillenniumCrane = { -- one slow dance step: the screens close before its breast, open, and lift it; it changes its feet in the air and floats down in gold
 		Time = 2.8,
@@ -146,7 +146,7 @@ return {
 			{ 1.04, "burst", "Screen", { Shape = "twinkle", Color = { WHITE, PALE }, N = 14, Speed = 0.8, Size = 0.08, Life = 1.2 } },
 			{ 1.1, "orbit", "Crown", { Shape = "feather", Color = { WHITE, GOLD }, N = 4, For = 1.5, Reach = 0.38, Turns = 0.8, Rise = 0.25, Size = 0.11 } },
 		},
-		Sound = { { 0.12, "ClothRush", 0.3 }, { 0.8, "WingUnfurl", 0.35 }, { 1.02, "HarpGliss", 0.3 } },
+		Sound = { { 0.12, "ClothRush", 0.77 }, { 0.8, "WingUnfurl", 0.54 }, { 1.02, "HarpGliss", 0.66 } },
 	},
 	ParadoxPtero = { -- lifts its wings into their own shadows and stops dead; one beat, a jerk forward, and it slides home as if seen at three moments
 		Time = 2.2,
@@ -170,7 +170,7 @@ return {
 			{ 1.05, "burst", "Wing", { Shape = "wisp", Color = { LIME, FERN }, N = 10, Speed = 0.8, Size = 0.18, Life = 0.7 } },
 			{ 1.31, "burst", "Wing", { Shape = "wisp", Color = { LIME, FERN }, N = 8, Speed = 0.6, Size = 0.14, Life = 0.6 } },
 		},
-		Sound = { { 0.36, "TimeStop", 0.3 }, { 0.76, "WingFlapBig", 0.35 }, { 1.05, "TimeResume", 0.3 } },
+		Sound = { { 0.36, "TimeStop", 0.43 }, { 0.76, "WingFlapBig", 0.47 }, { 1.05, "TimeResume", 0.13 } },
 	},
 	EpochMammoth = { -- trumpets, tramples left and right, and sweeps its four tusks across; the sand of the great glass shoots up instead of down
 		Time = 2.7,
@@ -197,7 +197,7 @@ return {
 			{ 0.98, "breath", "Sand", { Shape = "grains", Color = { WHITE, TEAL }, For = 0.7, N = 34, Size = 0.13, Grow = 0.6, Long = 0.55, Cone = 12, Tilt = 90, Life = 0.8 } },
 			{ 1.45, "burst", "Tusk", { Shape = "spark", Color = { PALE, GOLD }, N = 12, Speed = 1.3, Size = 0.06, Fall = 0.8, Life = 0.6 } },
 		},
-		Sound = { { 0.26, "TrumpetCall", 0.35 }, { 0.95, "RockDebris", 0.45 }, { 1.05, "SandPour", 0.3 } },
+		Sound = { { 0.26, "VoiceElephant", 0.49, 0.9 }, { 0.95, "RockDebris", 0.91 }, { 1.05, "SandPour", 0.28 } },
 	},
 	RelicPlesio = { -- dives until its temple almost goes under, and surfaces with the neck like a tower: a pillar of water light stands on the ruin
 		Time = 2.8,
@@ -222,6 +222,6 @@ return {
 			{ 1.1, "orbit", "Temple", { Shape = "star", Color = { WHITE, AQUA }, N = 7, For = 1.3, Reach = 0.42, Turns = 0.7, Rise = 0.3, Size = 0.11 } },
 			{ 1.94, "ring", "Feet", { Shape = "bubble", Color = { WHITE, AQUA }, Reach = 1.2, N = 16, Size = 0.1, Life = 0.8 } },
 		},
-		Sound = { { 0.3, "SwellRush", 0.35 }, { 0.94, "WaterSplash", 0.45 }, { 1.02, "ChoirSwell", 0.35 } },
+		Sound = { { 0.3, "SwellRush", 0.27 }, { 0.94, "WaterSplash", 0.27 }, { 1.02, "ChoirSwell", 0.74 } },
 	},
 }

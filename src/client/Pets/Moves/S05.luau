@@ -39,7 +39,7 @@ return {
 			{ 1.06, "quake", "Feet", { Strong = 0.45 } },
 			{ 1.08, "flare", "Belly", { For = 0.8, Color = ICE } },
 		},
-		Sound = { { 0.28, "StoneTurn", 0.3 }, { 1.04, "HitCrater", 0.4 }, { 1.14, "RockDebris", 0.25 } },
+		Sound = { { 0.28, "StoneTurn", 0.21 }, { 1.04, "HitCrater", 0.35 }, { 1.14, "RockDebris", 0.91 } },
 	},
 	SlumberKoala = { -- yawns with its arms wide and dreams float out, swats at them left and right without waking, and nods off again
 		Time = 2.7,
@@ -64,7 +64,7 @@ return {
 			{ 1.54, "burst", "HandL", { Shape = "streak", Color = { SILVER, LILAC }, N = 12, Speed = 1.1, Size = 0.12, Life = 0.4 } },
 			{ 1.6, "burst", "HandL", { Shape = "star", Color = { PALE, DUSK }, N = 8, Speed = 0.9, Size = 0.08, Fall = 0.6, Life = 0.7 } },
 		},
-		Sound = { { 0.3, "SighOut", 0.45 }, { 1.06, "WhooshLow", 0.3 }, { 1.48, "WhooshLow", 0.25 } },
+		Sound = { { 0.3, "SighOut", 0.84 }, { 1.06, "WhooshLow", 0.59 }, { 1.48, "WhooshLow", 0.59 } },
 	},
 	AlienJelly = { -- sinks and draws its tentacles in, then one mighty stroke: it shoots up on three rings of acid light and sinks back
 		Time = 2.4,
@@ -88,7 +88,7 @@ return {
 			{ 0.66, "burst", "Under", { Shape = "bubble", Color = { LIME, TEAL }, N = 12, Speed = 0.7, Size = 0.12, Fall = -0.4, Life = 1.0 } },
 			{ 0.72, "burst", "Eye", { Shape = "twinkle", Color = { LIME, ACID }, N = 6, Speed = 0.6, Size = 0.14, Life = 0.5 } },
 		},
-		Sound = { { 0.12, "BubbleRise", 0.3 }, { 0.6, "SwellRush", 0.35 }, { 0.68, "CrystalRing", 0.15 } },
+		Sound = { { 0.12, "BubbleRise", 0.21 }, { 0.6, "SwellRush", 0.42 }, { 0.68, "CrystalRing", 0.57 } },
 	},
 	LunaMoth = { -- hides behind her wings, tears them open, and four burning eyes stare at you while silver dust sinks from her tails
 		Time = 2.5,
@@ -110,7 +110,7 @@ return {
 			{ 1.0, "burst", "Tail", { Shape = "grains", Color = { SILVER, MINT }, N = 14, Speed = 0.5, Size = 0.1, Fall = 0.35, Life = 1.3 } },
 			{ 1.35, "burst", "Tail", { Shape = "star", Color = { SILVER, PINK }, N = 10, Speed = 0.4, Size = 0.07, Fall = 0.3, Life = 1.1 } },
 		},
-		Sound = { { 0.4, "FeatherFlutter", 0.2 }, { 0.88, "WingUnfurl", 0.35 }, { 0.96, "EyeOpen", 0.35 } },
+		Sound = { { 0.4, "FeatherFlutter", 0.73 }, { 0.88, "WingUnfurl", 0.54 }, { 0.96, "EyeOpen", 0.53 } },
 	},
 	MoonRabbit = { -- coils, leaps with the hammer high over its head and pounds the moon: a crescent of gold runs over the ground at you
 		Time = 2.2,
@@ -137,7 +137,7 @@ return {
 			{ 0.96, "burst", "Feet", { Shape = "block", Color = { SILVER, SKY }, N = 10, Speed = 1.2, Size = 0.07, Fall = 1.6, Life = 0.8 } },
 			{ 0.96, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.56, "WhooshBig", 0.3 }, { 0.94, "HitMetal", 0.3 }, { 0.97, "BodyThud", 0.4 } },
+		Sound = { { 0.56, "WhooshBig", 0.32 }, { 0.94, "HitMetal", 0.47 }, { 0.97, "BodyThud", 0.54 } },
 	},
 	CraterGolem = { -- hugs its heart, throws both arms wide, and a ray of cold light breaks out of its open chest while the stones fly round it
 		Time = 2.6,
@@ -162,7 +162,7 @@ return {
 			{ 0.92, "quake", "Feet", { Strong = 0.35 } },
 			{ 2.1, "ring", "Feet", { Shape = "dust", Color = { STONE, SILVER }, Reach = 0.9, N = 18, Size = 0.16, Life = 0.7 } },
 		},
-		Sound = { { 0.2, "StoneRise", 0.3 }, { 0.88, "HitMagic", 0.35 }, { 2.08, "RockDebris", 0.3 } },
+		Sound = { { 0.2, "StoneRise", 0.21 }, { 0.88, "HitMagic", 0.37 }, { 2.08, "RockDebris", 0.91 } },
 	},
 	LunarWolf = { -- lifts the paw with the broken chain and howls; its crescent rises, and the full moon comes up behind its back
 		Time = 2.8,
@@ -186,7 +186,7 @@ return {
 			{ 1.0, "burst", "Back", { Shape = "star", Color = { PALE, MOON }, N = 14, Speed = 0.8, Size = 0.08, Fall = -0.2, Life = 1.2 } },
 			{ 2.05, "burst", "Back", { Shape = "shard", Color = { PALE, MOON, VIOLET }, N = 16, Speed = 0.7, Size = 0.09, Fall = 0.7, Life = 0.7 } },
 		},
-		Sound = { { 0.45, "ChainRattle", 0.25 }, { 0.78, "SpiritCall", 0.45 }, { 0.9, "CrystalRing", 0.15 } },
+		Sound = { { 0.45, "ChainRattle", 0.24 }, { 0.78, "VoiceHowl", 0.50, 0.9 }, { 0.9, "CrystalRing", 0.32 } },
 	},
 	SeleneSwan = { -- bows with all four wings closed like a curtain, then opens them at once: a lake of moonlight spreads under her
 		Time = 2.7,
@@ -210,6 +210,6 @@ return {
 			{ 1.05, "burst", "Wing", { Shape = "feather", Color = { SILVER, SKY }, N = 12, Speed = 1.0, Size = 0.14, Fall = 0.4, Life = 1.4 } },
 			{ 1.05, "burst", "Fin", { Shape = "star", Color = { PALE, MOON }, N = 10, Speed = 0.9, Size = 0.08, Life = 0.9 } },
 		},
-		Sound = { { 0.45, "ClothRush", 0.2 }, { 0.98, "WingUnfurl", 0.35 }, { 1.02, "HarpGliss", 0.3 } },
+		Sound = { { 0.45, "ClothRush", 0.77 }, { 0.98, "WingUnfurl", 0.54 }, { 1.02, "HarpGliss", 0.66 } },
 	},
 }

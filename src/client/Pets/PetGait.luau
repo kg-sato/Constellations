@@ -35,6 +35,9 @@ local GAITS: { [string]: Gait } = {
 	hop2 = { duty = 0.34, reach = 0.5, lift = 0, legs = {}, bob = 0.26, bobN = 1, pitch = 7, roll = 0, cad = 2.6, hop = true },
 	waddle = { duty = 0.62, reach = 0.55, lift = 0.1, legs = { L = 0, R = 0.5 }, bob = 0.03, bobN = 2, pitch = 2, roll = 7, cad = 2.4 },
 	stomp = { duty = 0.72, reach = 0.5, lift = 0.16, legs = { L = 0, R = 0.5 }, bob = 0.04, bobN = 2, pitch = 2, roll = 5, cad = 1.2 },
+	-- insects, crabs, spiders and sprawling lizards: the legs swing round their hips, the body stays level; the legs step in two groups by turns
+	scuttle = { duty = 0.6, reach = 0.5, lift = 0.2, legs = { FL = 0, MR = 0, NL = 0, HR = 0, FR = 0.5, ML = 0.5, NR = 0.5, HL = 0.5 }, bob = 0, bobN = 2, pitch = 0, roll = 0, cad = 2.4 },
+	scuttle6 = { duty = 0.6, reach = 0.5, lift = 0.2, legs = { FL = 0, MR = 0, HL = 0, FR = 0.5, ML = 0.5, HR = 0.5 }, bob = 0, bobN = 2, pitch = 0, roll = 0, cad = 2.4 },
 	bounce = { duty = 0.4, reach = 0.5, lift = 0, legs = {}, bob = 0.3, bobN = 1, pitch = 8, roll = 0, cad = 2, hop = true },
 }
 
@@ -79,7 +82,7 @@ local SPECIES: { [string]: { string } } = {
 	LaserPanther = { "ground", "walk", "bound", "gallop" },
 	SaucerSquid = { "hover", "walk", "walk", "float" },
 	-- Day 17 wave 1 (docs/DAY17_SECTIONS_PETS_DESIGN.md 2.1 body plans)
-	CloverLadybug = { "hover", "walk", "walk", "float" },
+	CloverLadybug = { "ground", "walk", "walk", "float" },
 	BalloonPiglet = { "air", "walk", "walk", "float" },
 	ZephyrDragonfly = { "hover", "walk", "walk", "float" },
 	SunrisePeacock = { "ground", "waddle", "waddle", "gallop" },
@@ -93,7 +96,7 @@ local SPECIES: { [string]: { string } } = {
 	TeslaEel = { "hover", "walk", "walk", "swim" },
 	RadarBat = { "air", "waddle", "waddle", "fly" },
 	CometTadpole = { "hover", "walk", "walk", "swim" },
-	PlanetOtter = { "hover", "walk", "walk", "float" },
+	PlanetOtter = { "ground", "walk", "walk", "float" },
 	VoyagerAlbatross = { "air", "waddle", "waddle", "fly" },
 	DustArmadillo = { "ground", "walk", "walk", "float" },
 	SlumberKoala = { "ground", "walk", "walk", "float" },
@@ -184,6 +187,7 @@ local SPECIES: { [string]: { string } } = {
 	SnowLeopard = { "both", "walk", "bound", "gallop" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
+local LEGLESS = { "hover", "walk", "walk", "swim" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
 local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true, DuneCamel = true, BeamCow = true, TaurusBull = true, ZenithGiraffe = true, RadiantLlama = true }
 
@@ -194,9 +198,14 @@ export type Limb = {
 	side: number,
 	key: string,
 	heel: boolean, -- a flat foot hinged at the heel, on the ground (rabbits, the hamster)
+	out: number, -- a leg that stands out to the side: how far its foot is from its hip; 0 = a leg under the body
+	fwd: number,
+	turn: CFrame?, -- this frame: its turn about the hip, instead of turnUp and turnLo
 	fx: number, -- rest foot point: the bottom centre of the lowest part
 	fy: number,
 	fz: number,
+	wz: number, -- where it steps about while it walks: the middle of the left and the right foot, on the ground, so that a paw set forward or raised at rest does not limp
+	wy: number,
 	hy: number, -- hip
 	hz: number,
 	L1: number,
@@ -221,7 +230,7 @@ export type Actor = {
 	up: { [number]: Limb },
 	lo: { [number]: Limb },
 	L: number, -- mean leg length
-	legs: number, -- 4 two-part legs, 3 four one-part ones, 2 two legs, 0 none
+	legs: number, -- 5 legs out to the sides (four, six or eight), 4 two-part legs, 3 four one-part ones, 2 two legs, 0 none
 	frontZ: number, -- where the front feet stand
 	backZ: number,
 	wide: number, -- from the middle to the feet
@@ -325,9 +334,9 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	local bodyI = byName.Body
 	local midZ = if bodyI then offsets[bodyI].Position.Z else 0
 	local limbs: { Limb }, up: { [number]: Limb }, lo: { [number]: Limb } = {}, {}, {}
-	local sum, frontZ, backZ, wide, toe, two = 0, 0, 0, 0, 0, false
+	local sum, frontZ, backZ, wide, toe, two, splayed = 0, 0, 0, 0, 0, false, 0
 	for name, i in byName do
-		local tag = string.match(name, "^Leg([FH]?[LR])$")
+		local tag = string.match(name, "^Leg([FHMN]?[LR])$")
 		local j = if tag then joints[i] else nil
 		if tag and j then
 			local shin = byName["Shin" .. tag]
@@ -338,7 +347,8 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			local l: Limb = {
 				up = i, lo = if sj then shin else nil, front = front, side = if hip.X >= 0 then 1 else -1, key = tag,
 				heel = hip.Y - f.Y < 0.14 * h and not sj,
-				fx = f.X, fy = f.Y, fz = f.Z, hy = hip.Y, hz = hip.Z,
+				out = 0, fwd = 0, turn = nil,
+				fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, hy = hip.Y, hz = hip.Z,
 				L1 = 1, L2 = 0, up0 = 0, lo0 = 0, bend = 1,
 				ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turnUp = 0, turnLo = 0, move = Vector3.zero,
 			}
@@ -356,6 +366,11 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 				l.L1 = math.max(0.05, sqrt((f.Y - hip.Y) ^ 2 + (f.Z - hip.Z) ^ 2))
 				l.up0 = atan2(hip.Z - f.Z, hip.Y - f.Y)
 			end
+			local foot0 = if sj then shin else i
+			local out = math.abs(offsets[foot0].Position.X) + parts[foot0].Size.X / 2 - math.abs(hip.X)
+			if #tag == 2 and out > 0.8 * (hip.Y - f.Y) then
+				l.out, l.L1, l.L2, splayed = out, out, 0, splayed + 1
+			end
 			table.insert(limbs, l)
 			up[i] = l
 			sum += if l.heel then 0.16 * h else l.L1 + l.L2
@@ -365,9 +380,54 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			toe = math.max(toe, parts[if sj then shin else i].Size.Z / 2 * math.sin(math.rad(12)))
 		end
 	end
-	local s = SPECIES[species] or ANY
-	local walk, run = GAITS[s[2]], GAITS[s[3]]
+	for _, l in limbs do
+		for _, o in limbs do
+			if o ~= l and o.front == l.front and o.side ~= l.side then
+				l.wz = (l.fz + o.fz) / 2
+			end
+		end
+	end
 	local n = #limbs
+	local s = SPECIES[species] or (if n == 0 then LEGLESS else ANY)
+	local frontY, backY = h, h -- the lower front and hind foot at rest: one paw may be raised, a pair in the air hangs
+	for _, l in limbs do
+		if l.front then
+			frontY = math.min(frontY, l.fy)
+		else
+			backY = math.min(backY, l.fy)
+		end
+	end
+	local low = math.min(frontY, backY)
+	for _, l in limbs do
+		l.wy = low
+	end
+	local hangs = (frontY < h and frontY > 0.05 * h) or (backY < h and backY > 0.05 * h)
+	-- the parts decide where it is at home, whatever the table says: without legs it hovers or lies on the ground, with legs and no wings it
+	-- walks, with both it does either
+	local home, wings = s[1], byName.WingL ~= nil or byName.WingFL ~= nil
+	if n == 0 then
+		home = if home == "ground" then "ground" else "hover"
+	elseif hangs and home ~= "ground" then
+		home = "hover" -- modelled in the air: it never stands
+	elseif not wings then
+		home = "ground"
+	elseif home == "hover" then
+		home = "both"
+	end
+	local walk, run = GAITS[s[2]], GAITS[s[3]]
+	local side = n >= 4 and splayed > n / 2
+	if side or n > 4 then
+		walk = if n == 6 then GAITS.scuttle6 else GAITS.scuttle
+		run = walk
+	end
+	for _, l in limbs do
+		l.out = if side then math.max(l.out, 0.5 * sum / n) else 0
+	end
+	if n == 2 and walk.legs.FL then -- the body decides: on two legs a four-legged gait would move both feet at once
+		walk, run = GAITS.stomp, GAITS.stomp
+	elseif n > 2 and walk.legs.L then
+		walk, run = GAITS.walk, GAITS.trot
+	end
 	local L = if n > 0 then sum / n else 0.35 * h
 	local sink: { [Gait]: number } = {}
 	for _, g in { walk, run } do
@@ -378,19 +438,19 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 				local fwd, lift = footAt(g, (i / 48 - (g.legs[l.key] or 0)) % 1)
 				if l.L2 > 0 and not g.hop and lift <= 0 then
 					local hip = CFrame.Angles(pitch, 0, 0) * Vector3.new(0, l.hy, l.hz)
-					local dz = hip.Z - surge * g.reach * L / g.duty - (l.fz - fwd * L)
+					local dz = hip.Z - surge * g.reach * L / g.duty - (l.wz - fwd * L)
 					local full = 0.985 * (l.L1 + l.L2)
-					most = math.max(most, hip.Y + bob * h - l.fy - sqrt(math.max(0, full * full - dz * dz)))
+					most = math.max(most, hip.Y + bob * h - l.wy - sqrt(math.max(0, full * full - dz * dz)))
 				end
 			end
 		end
-		sink[g] = math.min(most, 0.32 * L)
+		sink[g] = if side then 0 else math.min(most, 0.32 * L)
 	end
 	return {
 		species = species, h = h, limbs = limbs, up = up, lo = lo, L = L, sink = sink,
-		legs = if n == 0 then 0 elseif two then 4 elseif n >= 4 then 3 else 2,
+		legs = if n == 0 then 0 elseif side then 5 elseif two then 4 elseif n >= 4 then 3 else 2,
 		frontZ = frontZ, backZ = backZ, wide = wide, toe = toe, belly = if bodyI then math.max(0, offsets[bodyI].Position.Y - parts[bodyI].Size.Y / 2) else 0,
-		home = s[1], walk = walk, run = run, fly = s[4],
+		home = home, walk = walk, run = run, fly = if n == 0 and s[4] ~= "float" then "swim" else s[4],
 		ds = 0, dyaw = 0, fast = false, stride = nil, air = 0, sit = 0, loose = false, calm = false, look = false, lookY = 0, lookP = 0,
 		g = walk, old = walk, mix = 1, ph = 0, seed = math.random() * 10, w = 0, k = 0, turn = 0, v = 0, sitW = 0, lieW = 0, looseW = 0,
 		beat = math.random() * PI2, wing = 0, squash = 1, headY = 0, headP = 0, lastY = 0, vy = 0, tail = 0, tailV = 0, ear = 0, earV = 0,
@@ -497,9 +557,10 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 	local lively = if moving then 1 else 0.35
 	local x, y, z = 0, bob * H * w * lively, if moving then -surge * stride * w else 0
 	pitch *= w * lively
-	roll *= w * lively
+	local calmer = math.min(1, 3 / L) -- the longer the legs, the less it rolls: the sway drags its planted feet sideways
+	roll *= w * lively * calmer
 	y -= (a.sink[a.old] + (a.sink[a.g] - a.sink[a.old]) * a.mix) * w * a.k
-	local yaw = rad(0.6) * sin(PI2 * a.ph) * w -- more would drag the planted feet sideways
+	local yaw = rad(0.6) * sin(PI2 * a.ph) * w * calmer -- more would drag the planted feet sideways
 
 	if a.legs == 2 or a.legs == 3 and a.g.hop then
 		y += a.toe * w -- Day 11: a chunky foot's toe and heel corners dip as the stiff leg swings
@@ -527,7 +588,7 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 
 	-- standing: the weight goes from side to side over planted feet
 	local still = (1 - w) * (1 - sit) * (1 - air)
-	if not a.calm then
+	if not a.calm and a.legs ~= 5 then
 		x += 0.012 * H * sin(PI2 * 0.35 * t) * still
 		roll += rad(1.2) * sin(PI2 * 0.35 * t) * still
 	end
@@ -612,8 +673,8 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 		if lie > 0 then
 			fwd += (if l.front then 0.6 else 0.15) * L * lie
 		end
-		l.ty, l.tz = l.fy + lift, l.fz - fwd
-		l.free = free
+		l.ty, l.tz = l.fy + (l.wy - l.fy) * w + lift, l.fz + (l.wz - l.fz) * w - fwd
+		l.free, l.fwd = free, fwd
 		l.a, l.b = 0, 0
 		if a.g.hop and w > 0 then
 			l.free = 1 -- turns about its own hinge, not aimed at a spot
@@ -666,6 +727,12 @@ end
 -- while the body moves over it
 function M.Solve(l: Limb, body: CFrame)
 	l.move = Vector3.zero
+	if l.out > 0 then -- round the hip: its foot goes back as fast as the body goes ahead, and up on its way to the next step; in the air it hangs
+		local k = 1 - l.free
+		l.turnUp, l.turnLo = 0, 0
+		l.turn = CFrame.fromEulerAnglesYXZ(0, l.side * math.asin(clamp(l.fwd / l.out, -0.55, 0.55)) * k, l.side * (atan2(l.ty - l.fy, l.out) * k - 0.25 * l.free))
+		return
+	end
 	if l.free >= 1 then
 		l.turnUp, l.turnLo = l.a, l.b
 		return

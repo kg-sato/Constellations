@@ -283,6 +283,7 @@ local function layout(st: State)
 	local l = st.label
 	local box = l.AbsoluteSize
 	if box.X < 1 or box.Y < 1 then
+		st.ratio = 0 -- a sign out of sight has no size: when it has one again its letters are laid out anew, or it would show the old words
 		return
 	end
 	if st.text ~= l.Text or not st.runs then

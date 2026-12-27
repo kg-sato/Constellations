@@ -26,7 +26,7 @@ return {
 			{ 0.86, "quake", "Feet", { Strong = 0.3 } },
 			{ 1.0, "burst", "Ring", { Shape = "spark", Color = { SUN, GOLD }, N = 12, Speed = 1.1, Size = 0.06, Fall = 0.8, Life = 0.7 } },
 		},
-		Sound = { { 0.32, "MonsterBreath", 0.3 }, { 0.83, "IceBurst", 0.4 }, { 1.02, "RingBody", 0.2 } },
+		Sound = { { 0.32, "VoiceSeal", 0.50 }, { 0.83, "IceBurst", 0.24 }, { 1.02, "RingBody", 0.39 } },
 	},
 	HollyCardinal = { -- two slashes through the air, one to each side, that cross before you; then it hangs there with its talons out
 		Time = 2.2,
@@ -47,7 +47,7 @@ return {
 			{ 1.18, "ring", "Mouth", { Color = { WHITE, RED }, Reach = 0.8, N = 20, Life = 0.45, Size = 0.11, Up = true } },
 			{ 1.2, "flare", "Crest", { For = 0.6 } },
 		},
-		Sound = { { 0.44, "WhooshFast", 0.3 }, { 0.88, "WhooshFast", 0.35 }, { 1.18, "PhoenixCry", 0.25 } },
+		Sound = { { 0.44, "WhooshFast", 0.60 }, { 0.88, "WhooshFast", 0.60 }, { 1.18, "PhoenixCry", 0.40, 1.3 } },
 	},
 	GlacierOx = { -- snorts, scrapes the ground, lunges and tears its horns up: a wall of ice bursts out of the ground before them
 		Time = 2.4,
@@ -70,7 +70,7 @@ return {
 			{ 1.06, "quake", "Feet", { Strong = 0.4 } },
 			{ 1.1, "flare", "Back", { For = 0.8 } },
 		},
-		Sound = { { 0.18, "BreathPuff", 0.35 }, { 1.0, "CrystalGrow", 0.35 }, { 1.06, "IceBurst", 0.4 } },
+		Sound = { { 0.18, "BreathPuff", 0.52 }, { 1, "CrystalGrow", 0.24 }, { 1.06, "IceBurst", 0.43 } },
 	},
 	IcefallKoi = { -- coils down and leaps over an arc of water that freezes under it; it dives back and its veils settle slowly
 		Time = 2.4,
@@ -91,7 +91,7 @@ return {
 			{ 1.42, "ring", "Feet", { Color = { WHITE, SKY, ORANGE }, Reach = 1.3, N = 22 } },
 			{ 1.42, "burst", "Feet", { Shape = "shard", Color = { WHITE, SKY }, N = 10, Speed = 1.1, Size = 0.1, Fall = 1.4, Life = 0.7 } },
 		},
-		Sound = { { 0.45, "WaterSplash", 0.35 }, { 0.92, "IceCrack", 0.4 }, { 1.42, "GlassCrash", 0.2 } },
+		Sound = { { 0.45, "WaterSplash", 0.17 }, { 0.92, "IceCrack", 0.26 }, { 1.42, "GlassCrash", 0.34 } },
 	},
 	SnowPenguin = { -- crosses both blades before its breastplate, holds still, and throws them open: a blizzard runs out over the ground
 		Time = 2.3,
@@ -113,7 +113,7 @@ return {
 			{ 0.92, "burst", "Chest", { Shape = "snow", Color = WHITE, N = 16, Speed = 1.3, Size = 0.08, Fall = 0.4, Life = 1.2 } },
 			{ 0.9, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.42, "SwordTouch", 0.3 }, { 0.88, "StormGust", 0.4 }, { 0.94, "PhoenixCry", 0.15 } },
+		Sound = { { 0.42, "SwordTouch", 0.33 }, { 0.88, "StormGust", 0.24 }, { 0.94, "SnowBurst", 0.55 } },
 	},
 	FrostYeti = { -- beats its chest, right, left, right, left, throws both fists up and down: an avalanche of blocks rolls away from them
 		Time = 2.4,
@@ -136,7 +136,7 @@ return {
 			{ 1.17, "quake", "Feet", { Strong = 0.45 } },
 			{ 1.3, "breath", "Mouth", { Shape = "smoke", Color = { WHITE, PALE }, For = 0.4, N = 24, Size = 0.12, Grow = 2.2, Long = 0.7, Cone = 16 } },
 		},
-		Sound = { { 0.32, "BodyThud", 0.25 }, { 0.66, "BodyThud", 0.3 }, { 1.16, "RockDebris", 0.45 } },
+		Sound = { { 0.32, "VoiceBear", 0.48, 0.85 }, { 0.66, "BodyThud", 0.54 }, { 1.16, "RockDebris", 0.57 } },
 	},
 	CrystalWhale = { -- dips its head, and breaches: out of the crystals on its shoulders a fountain of ice and gold; it falls back slow as a ship
 		Time = 2.8,
@@ -156,7 +156,7 @@ return {
 			{ 1.84, "ring", "Feet", { Shape = "snow", Color = { WHITE, PALE, SKY }, Reach = 1.6, N = 28, Size = 0.13, Life = 0.8 } },
 			{ 1.84, "quake", "Feet", { Strong = 0.45 } },
 		},
-		Sound = { { 0.45, "FishCall", 0.35 }, { 0.9, "IceBurst", 0.45 }, { 1.84, "WhooshLow", 0.3 } },
+		Sound = { { 0.45, "FishCall", 0.63 }, { 0.9, "IceBurst", 0.24 }, { 1.84, "WhooshLow", 0.37 } },
 	},
 	AuroraStag = { -- lifts its crown, bows before you, and the northern lights pour out between its antlers
 		Time = 2.7,
@@ -174,11 +174,11 @@ return {
 		Fx = {
 			{ 0.5, "flare", "Heart", { For = 1.2, Color = WHITE } },
 			{ 0.84, "ring", "Feet", { Color = { WHITE, MINT, VIOLET }, Reach = 1.3, N = 24 } },
-			{ 0.86, "breath", "Antler", { Shape = "wisp", Color = { MINT, SKY, VIOLET }, For = 0.9, N = 32, Size = 0.3, Grow = 1.8, Long = 0.85, Cone = 34, Life = 0.9 } },
-			{ 0.9, "burst", "Aurora", { Shape = "nebula", Color = { MINT, VIOLET }, N = 9, Speed = 0.6, Size = 0.36, Grow = 1.7, Life = 1.1 } },
+			{ 0.86, "breath", "Antler", { Shape = "wisp", Color = { MINT, SKY, VIOLET }, For = 0.9, N = 20, Size = 0.22, Grow = 1.5, Long = 0.85, Cone = 34, Life = 0.9 } },
+			{ 0.9, "burst", "Aurora", { Shape = "nebula", Color = { MINT, VIOLET }, N = 5, Speed = 0.9, Size = 0.22, Grow = 1.4, Life = 1.1 } },
 			{ 1.0, "burst", "Aurora", { Shape = "twinkle", Color = { WHITE, LILAC }, N = 16, Speed = 0.9, Size = 0.09, Fall = 0.5, Life = 1.4 } },
 			{ 1.0, "orbit", "Runes", { Shape = "snow", Color = { WHITE, MINT }, N = 6, For = 1.3, Reach = 0.4, Turns = 0.8, Rise = 0.35, Size = 0.08 } },
 		},
-		Sound = { { 0.4, "SpiritCall", 0.3 }, { 0.86, "ChoirSwell", 0.3 }, { 0.92, "SparkleRise", 0.25 } },
+		Sound = { { 0.4, "SpiritCall", 0.64 }, { 0.86, "ChoirSwell", 0.42 }, { 0.92, "SparkleRise", 0.23 } },
 	},
 }

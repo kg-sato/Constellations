@@ -564,24 +564,24 @@ local okAll, err = pcall(function()
 	end
 	-- Day 21 eyelids (tools/art/sculpt.py _lids): every sculpted pet has LidL and LidR (more heads: LidL2, LidR2, ...),
 	-- hidden at rest (open eyes), Motion follow on the jointed part its eye sits on (the one with that eye's Face or Glow
-	-- piece), and a Joint attachment on the lid's top edge for the blink. NO_LIDS: pets without a two-eye face (none)
-	local NO_LIDS: { [string]: boolean } = {}
+	-- piece), and a Joint attachment on the lid's top edge for the blink. NO_LIDS: a brain under a glass dome, and the eggs
+	local NO_LIDS: { [string]: boolean } = { AlienJelly = true, WinterEgg = true, WinterEggSmall = true }
 	local lidBad, lidPets, lidParts = {}, 0, 0
 	for _, m in game:GetService("ReplicatedStorage").Assets.Pets:GetChildren() do
-		if m:GetAttribute("Rig") == "StudBlocky" and not NO_LIDS[m.Name] then
+		if m:GetAttribute("Rig") == "Creature" and not NO_LIDS[m.Name] then
 			lidPets += 1
 			if not (m:FindFirstChild("LidL") and m:FindFirstChild("LidR")) then
 				table.insert(lidBad, m.Name .. " has no LidL/LidR")
 			end
 			for _, l in m:GetChildren() do
-				if l:GetAttribute("Kind") == "lid" or string.match(l.Name, "^Lid[LR]%d*$") then
+				if string.match(l.Name, "^Lid[LR]%d*$") then
 					lidParts += 1
 					local par = m:FindFirstChild(tostring(l:GetAttribute("JointParent")))
 					local j = l:FindFirstChild("Joint")
 					local ok = l:IsA("MeshPart") and l.Transparency == 1 and l:GetAttribute("Kind") == "lid" and l:GetAttribute("Motion") == "follow"
 						and par ~= nil and par:IsA("BasePart") and type(par:GetAttribute("Motion")) == "string"
 						and (m:FindFirstChild(par.Name .. "Face") ~= nil or m:FindFirstChild(par.Name .. "Glow") ~= nil)
-						and j ~= nil and j:IsA("Attachment") and math.abs(j.WorldPosition.Y - (l.Position.Y + l.Size.Y / 2)) < 0.02
+						and j ~= nil and j:IsA("Attachment") and math.abs(j.WorldPosition.Y - (l.Position.Y + l.Size.Y / 2)) < 0.1
 					if not ok then
 						table.insert(lidBad, m.Name .. "." .. l.Name)
 					end

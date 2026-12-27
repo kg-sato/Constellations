@@ -35,7 +35,7 @@ return {
 			{ 0.76, "ring", "Knot", { Color = { DAWN, ROSE }, Reach = 1.1, N = 22, Size = 0.14, Life = 0.7, Up = true } },
 			{ 0.92, "burst", "Knot", { Color = { WHITE, STAR }, N = 22, Speed = 1.7, Size = 0.09, Fall = 0.5, Life = 1.1 } },
 		},
-		Sound = { { 0.26, "FishCall", 0.3 }, { 0.62, "WaterSplash", 0.4 }, { 0.92, "RingBody", 0.2 } },
+		Sound = { { 0.26, "FishCall", 0.63 }, { 0.62, "WaterSplash", 0.27 }, { 0.92, "RingBody", 0.39 } },
 	},
 	StarclawCrab = { -- hides its face behind the star claw, clacks twice, and throws the claw up: a star shoots over the towers and falls as sparks
 		Time = 2.4,
@@ -58,7 +58,7 @@ return {
 			{ 1.06, "ring", "Feet", { Color = { WHITE, CORAL }, Reach = 1.1, N = 20 } },
 			{ 1.28, "burst", "Beacon", { Shape = "twinkle", Color = { WHITE, CYAN }, N = 16, Speed = 1.1, Size = 0.11, Fall = 1.1, Life = 1.2 } },
 		},
-		Sound = { { 0.46, "ClampLock", 0.35 }, { 0.7, "ClampLock", 0.4 }, { 1.02, "StarWhistle", 0.3 } },
+		Sound = { { 0.46, "ClampLock", 0.22 }, { 0.7, "ClampLock", 0.22 }, { 1.02, "StarWhistle", 0.86 } },
 	},
 	ScorpioScorpion = { -- opens both claws, draws the tails back, and strikes: left, then right, each sting burns a red star into the air
 		Time = 2.3,
@@ -83,7 +83,7 @@ return {
 			{ 1.08, "ring", "Feet", { Color = { RED, VIOLET }, Reach = 1.2, N = 24 } },
 			{ 1.08, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.72, "WhooshFast", 0.35 }, { 0.98, "WhooshFast", 0.35 }, { 1.06, "HitMagic", 0.35 } },
+		Sound = { { 0.72, "WhooshFast", 0.60 }, { 0.98, "WhooshFast", 0.60 }, { 1.06, "HitMagic", 0.37 } },
 	},
 	TaurusBull = { -- paws the ground twice, sinks its horns, and tosses them: the star between them leaps up and the ground lights up under it
 		Time = 2.3,
@@ -108,7 +108,7 @@ return {
 			{ 1.1, "quake", "Feet", { Strong = 0.4 } },
 			{ 1.72, "breath", "Nose", { Shape = "smoke", Color = WHITE, For = 0.22, N = 34, Size = 0.09, Grow = 2.4, Long = 0.5, Cone = 14 } },
 		},
-		Sound = { { 0.16, "PawStep", 0.35 }, { 0.98, "MonsterBreath", 0.35 }, { 1.08, "HitCrater", 0.35 } },
+		Sound = { { 0.16, "PawStep", 0.20 }, { 0.98, "VoiceBull", 0.50, 0.9 }, { 1.08, "HitCrater", 0.19 } },
 	},
 	PolarisBear = { -- crouches, rises to its full height and roars with both arms wide: its star flares and the small stars wheel round it
 		Time = 2.6,
@@ -136,7 +136,7 @@ return {
 			{ 0.98, "burst", "Star", { Shape = "twinkle", Color = { WHITE, STAR }, N = 18, Speed = 1.2, Size = 0.09, Fall = 0.5, Life = 1.3 } },
 			{ 1.0, "breath", "Mouth", { Shape = "smoke", Color = { WHITE, ICE }, For = 0.5, N = 24, Size = 0.11, Grow = 2.2, Long = 0.8, Cone = 14 } },
 		},
-		Sound = { { 0.3, "GiantInhale", 0.3 }, { 0.9, "MonsterBreath", 0.45 }, { 0.94, "IceBurst", 0.25 } },
+		Sound = { { 0.3, "GiantInhale", 0.22 }, { 0.9, "VoiceBear", 0.50 }, { 0.94, "IceBurst", 0.24 } },
 	},
 	CapricornSeagoat = { -- coils down and surges up on a wave, hooves beating; tosses its horns to both sides and the wave breaks under it
 		Time = 2.5,
@@ -158,7 +158,7 @@ return {
 			{ 1.42, "ring", "Feet", { Color = { WHITE, SEA, TEAL }, Reach = 1.6, N = 26, Size = 0.14, Life = 0.8 } },
 			{ 1.42, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.4, "SwellRush", 0.35 }, { 0.98, "CrystalPing", 0.2 }, { 1.4, "WaterSplash", 0.45 } },
+		Sound = { { 0.4, "SwellRush", 0.27 }, { 0.98, "CrystalPing", 0.50 }, { 1.4, "WaterSplash", 0.27 } },
 	},
 	AriesRam = { -- rises on its hind legs and butts the air with all its weight: it rings like a gong, three circles, and the golden fleece jumps
 		Time = 2.4,
@@ -182,7 +182,7 @@ return {
 			{ 1.1, "ring", "Horns", { Color = { HONEY, FLAME }, Reach = 1.05, N = 20, Life = 0.65, Size = 0.13, Up = true } },
 			{ 1.2, "ring", "Horns", { Color = { WHITE, GOLD }, Reach = 1.4, N = 22, Life = 0.7, Size = 0.13, Up = true } },
 		},
-		Sound = { { 0.5, "MonsterBreath", 0.3 }, { 0.98, "BellToll", 0.5 }, { 1.0, "BodyThud", 0.3 } },
+		Sound = { { 0.5, "VoiceRam", 0.28 }, { 0.98, "BellToll", 0.50 }, { 1, "BodyThud", 0.34 } },
 	},
 	ZenithGiraffe = { -- bows the whole tower down to you, looks at you from close by, and stars rain from its antlers and every roof
 		Time = 2.8,
@@ -205,6 +205,6 @@ return {
 			{ 1.2, "breath", "Mouth", { Shape = "wisp", Color = { WHITE, SKY }, For = 0.45, N = 22, Size = 0.12, Grow = 1.6, Long = 0.6, Cone = 18, Life = 0.7 } },
 			{ 2.1, "beam", "Crown", { Color = SKY, For = 0.6, Long = 0.9, Wide = 0.12, Tilt = 90 } },
 		},
-		Sound = { { 0.3, "SpiritCall", 0.35 }, { 0.6, "HarpGliss", 0.25 }, { 0.94, "SparkleRise", 0.3 } },
+		Sound = { { 0.3, "SpiritCall", 0.64 }, { 0.6, "HarpGliss", 0.37 }, { 0.94, "SparkleRise", 0.23 } },
 	},
 }

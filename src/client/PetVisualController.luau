@@ -12,6 +12,7 @@
 -- flying species hover, ground species walk and run; the local pet trails the player during flight) and the pen pets from
 -- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk).
 -- Day 10: legs, gaits, sitting, flying and the wake-up poses are Pets/PetGait; every rig has an Actor (rig.gait).
+-- 2026-12-27: a creature's signature move (rig.move, Pets/CreatureMoves) plays now and then, when it is tapped and at its reveal.
 -- All pet parts are anchored and moved with one workspace:BulkMoveTo per frame inside a PerfStats-wrapped Heartbeat.
 -- Day 7: StepReveal(dt) lets CutsceneClient step the reveal pets from its render step while a reveal plays (same frame
 -- as the rider and the camera); SpawnAerialPet opts Grow = false and Ridden = true serve the hero mount.
@@ -19,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript)
@@ -30,6 +32,7 @@ local TierAura = require(PetsDir:WaitForChild("TierAura", 10) :: ModuleScript)
 -- Day 8: per-species personality (idle layer, tricks, aura) for followers and pedestal pets; see Pets/PetStyles
 local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 local PetGait = require(PetsDir:WaitForChild("PetGait", 10) :: ModuleScript)
+local CreatureMoves = require(PetsDir:WaitForChild("CreatureMoves", 10) :: ModuleScript) -- each creature's signature move and effect
 local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
 -- Day 21 (qa/canvas/15-pet-animations): the life layer (lids, springs, family verbs) and its menu and pen directors
 local PetLife = require(PetsDir:WaitForChild("PetLife", 10) :: ModuleScript)
@@ -41,8 +44,8 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 -- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
--- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number } -- q = back from p
+-- (tools/beasts_install.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
+type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number, lag: number } -- q = back from p; lag = seconds behind its parent (the pieces of a neck or a tail sway one after the other)
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -55,10 +58,11 @@ type Rig = {
 	gait: PetGait.Actor,
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
+	move: any, -- its signature move (a CreatureMoves handle), nil for a pet without one
 	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
 	-- Day 21: PetLife.Map's joint entries, lids, family and board scale (filled on the first life pose); lidV / lidOn / scaled
 	-- remember what poseLife last wrote, so sizes and transparency are only written when they change
-	life: any, lids: any, fam: any, k: any, LH: any, bodyI: any, size0: any, lidV: any, lidOn: any, scaled: any, sv: any,
+	life: any, lids: any, fam: any, k: any, LH: any, bodyI: any, tail2: any, size0: any, lidV: any, lidOn: any, scaled: any, sv: any,
 }
 type Follower = {
 	player: Player,
@@ -83,6 +87,9 @@ type Follower = {
 	token: number,
 	conns: { RBXScriptConnection },
 }
+-- 2026-12-27: a creature is 20 to 60 parts, and each is a draw call. Where they can no longer be told apart its far twin stands in: one
+-- mesh of 1,500 triangles and one for what glows (Assets.PetsFar, tools/art/beast_far.py)
+type Twin = { model: Model, parts: { BasePart }, offs: { CFrame } }
 type Display = {
 	rig: Rig, plot: number, walk: PenWalk.Walk,
 	frame: CFrame, -- plot-local to world, on the slab
@@ -99,6 +106,8 @@ type Display = {
 	-- Day 21: the life layer (PetPenLife: d.life the actor, d.pl its pen state), made the first time the pet is near
 	species: string, rarity: string, life: any, pl: any, place: CFrame?, seen: boolean?, lifeOn: boolean?, faded: boolean?,
 	thin: number, -- 0..1: how far it is faded out, in a crowded far pen in Performance Mode (low)
+	scale: number, mut: string,
+	twin: Twin?, far: number, -- 0..1: how far its far twin has taken its place
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
@@ -111,6 +120,7 @@ type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, 
 local M = {}
 
 local WHITE = Color3.new(1, 1, 1)
+local OLD = 2 -- a pet that tools/beasts_install.py has not replaced yet: its model is half its size. Goes with the last of them
 local PET_SIZE = 5 -- expected largest dimension (studs) of a pet mesh at scale 1; guards against unit mistakes
 local WING_SIZE = 7
 local OTHER_STEP, FAR_STEP, FAR = 1 / 30, 1 / 15, 75 -- FAR_STEP: farther than FAR in Performance Mode
@@ -133,6 +143,7 @@ local ctx: any = nil
 local LocalPlayer: Player? = nil
 local followFolder: Folder? = nil
 local pedFolder: Folder? = nil
+local farFolder: Folder? = nil
 local revealFolder: Folder? = nil
 
 local followers: { [Player]: Follower } = {}
@@ -267,10 +278,10 @@ end
 -- goes to and fro between these two instead, and in the world only over the fill: the body keeps its tint (Borealis).
 type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number?, hues: NumberRange?, own: boolean? }
 local MUT_STYLE: { [string]: MutStyle } = {
-	Golden = { fill = 0.8, mul = 1, fillColor = Color3.fromRGB(255, 206, 60), tint = Color3.fromRGB(255, 198, 44), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
-	-- Day 13 gems: Glass for the shine
-	Emerald = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(130, 255, 140), tint = Color3.fromRGB(40, 226, 100), outline = Color3.fromRGB(150, 255, 190), material = Enum.Material.Glass },
-	Ruby = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(255, 110, 90), tint = Color3.fromRGB(255, 44, 66), outline = Color3.fromRGB(255, 110, 130), material = Enum.Material.Glass },
+	Golden = { fill = 0.8, mul = 1, fillColor = Color3.fromRGB(255, 206, 60), tint = Color3.fromRGB(255, 182, 28), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
+	-- Day 13 gems. Glass shines only on the pale Diamond: on the large planes of the creatures it washed red and green out
+	Emerald = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(130, 255, 140), tint = Color3.fromRGB(28, 214, 92), outline = Color3.fromRGB(150, 255, 190) },
+	Ruby = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(255, 110, 90), tint = Color3.fromRGB(244, 26, 52), outline = Color3.fromRGB(255, 110, 130) },
 	Diamond = { fill = 0.82, mul = 0.5, outline = Color3.fromRGB(215, 248, 255), material = Enum.Material.Glass, rainbow = 0.2 },
 	Rainbow = { fill = 0.8, mul = 0.8, outline = WHITE, rainbow = 0.7 },
 	Cosmic = { fill = 0.86, mul = 1, fillColor = Color3.fromRGB(150, 120, 255), tint = Color3.fromRGB(92, 76, 206), outline = Color3.fromRGB(140, 225, 255) },
@@ -361,7 +372,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		hl.OutlineColor = st.outline or def.Color
 		hl.OutlineTransparency = 0.3
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		if isAsset and model:FindFirstChild("HeadFace", true) then
+		if isAsset and (grey or model:FindFirstChild("HeadFace", true)) then
 			-- stud pets: the fill covers the body parts only, so the face and glows keep their own colours
 			local group = Instance.new("Model")
 			group.Name = "TintGroup"
@@ -441,7 +452,7 @@ local function makeRig(model: Model): Rig
 			if type(motion) == "string" then
 				local att = d:FindFirstChild("Joint")
 				local p = if att and att:IsA("Attachment") then pivot:PointToObjectSpace(att.WorldPosition) else off.Position
-				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion) }
+				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion), lag = 0 }
 			elseif nm == "WingL" or nm == "WingR" or nm == "Tail" then
 				local p, sz = off.Position, d.Size
 				local side = if p.X >= 0 then 1 else -1
@@ -470,6 +481,7 @@ local function makeRig(model: Model): Rig
 			cur = jointOf[cur.parent]
 		end
 		depth[j] = n
+		j.lag = 0.35 * math.max(0, n - 1)
 	end
 	table.sort(joints, function(a, b)
 		return depth[a] < depth[b]
@@ -486,6 +498,15 @@ local function makeRig(model: Model): Rig
 	end
 	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
 		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes }
+end
+
+local function playMove(rig: Rig): boolean
+	return rig.move ~= nil and rig.move:Play(true)
+end
+local function stopMove(rig: Rig?)
+	if rig and rig.move then
+		rig.move:Stop()
+	end
 end
 
 -- one joint's local pose for its Motion (pivot space, about its hinge); t = rig clock, h = model height
@@ -531,6 +552,15 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 	return IDENT -- part follows its parent (face, glow and unknown motions)
 end
 
+-- how much of a leg's step or stance is left while the pet makes its signature move
+local function grounded(mv: any, i: number): number
+	return if mv then 1 - math.max(mv.loose, mv.own[i] or 0) else 1
+end
+
+local function legTurn(up: PetGait.Limb, k: number): CFrame
+	return if up.turn then IDENT:Lerp(up.turn, k) else CFrame.Angles(up.turnUp * k, 0, 0) + up.move * k
+end
+
 -- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints; plain =
 -- without its Day 8 style (the pens' middle pets: breath and walk)
 local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plain: boolean?)
@@ -545,8 +575,15 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		end
 		return
 	end
+	local sig = rig.move
+	sig = if sig and sig.on then sig else nil
+	if sig then
+		sig:Step(os.clock())
+		body *= sig.body
+		at = cf * body
+	end
 	local gait = rig.gait
-	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true and not sig
 	local t = os.clock() + rig.phase
 	-- wings: a short flutter burst every 4 s over a slight idle lift; tail: a slow sway
 	local cyc = t % 4
@@ -562,7 +599,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 	if not still then
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
-			local r = motionCF(j.motion, t, j.side, j.k, rig.h)
+			local r = motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			if st and st.trickT and (j.motion == "trunk" or j.motion == st.style.aims) then -- a trick aims these parts: their idle swing fades out and back in
 				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
 			end
@@ -579,13 +616,16 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 			local up = gait.up[j.i]
 			if up then
 				PetGait.Solve(up, body * base)
-				local turn = CFrame.Angles(up.turnUp, 0, 0) + up.move
+				local turn = legTurn(up, grounded(sig, j.i))
 				r = if r == IDENT then turn else turn * r
 			else
 				local lo = gait.lo[j.i]
 				if lo then
-					r = CFrame.Angles(lo.turnLo, 0, 0)
+					r = CFrame.Angles(lo.turnLo * grounded(sig, j.i), 0, 0)
 				end
+			end
+			if sig and sig.turn[j.i] then
+				r *= sig.turn[j.i]
 			end
 			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
 		end
@@ -622,6 +662,12 @@ end
 local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: boolean)
 	local parts, offs, deltas, life, mv = rig.parts, rig.offsets, rig.deltas, rig.life, rig.moving
 	local gait = rig.gait
+	local sig = rig.move
+	sig = if sig and sig.on then sig else nil
+	if sig then
+		sig:Step(os.clock())
+		body *= sig.body
+	end
 	local root = body * PetLife.RootCF(a)
 	local at = cf * root
 	local bodyD = PetLife.BodyDelta(a, rig)
@@ -632,10 +678,14 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 		local e = life[j.i]
 		local base = if j.parent then deltas[j.parent] or IDENT else IDENT
 		local kind = if e then e.kind else ""
+		local add = sig and sig.turn[j.i]
 		if kind == "body" then
 			deltas[j.i] = base * bodyD
 		elseif kind ~= "" and kind ~= "lid" and (own or (kind ~= "leg" and kind ~= "shin")) and not (airWings and kind == "wing") then
 			local r = PetLife.JointCF(a, rig, e)
+			if add then
+				r = if r then r * add else add
+			end
 			deltas[j.i] = if r then base * (r * j.q + j.p) else base -- about its joint
 		else
 			local r = IDENT
@@ -643,11 +693,14 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 			local lo = if own then nil else gait.lo[j.i]
 			if up then
 				PetGait.Solve(up, root * base)
-				r = CFrame.Angles(up.turnUp, 0, 0) + up.move
+				r = legTurn(up, grounded(sig, j.i))
 			elseif lo then
-				r = CFrame.Angles(lo.turnLo, 0, 0)
+				r = CFrame.Angles(lo.turnLo * grounded(sig, j.i), 0, 0)
 			elseif kind ~= "lid" then
-				r = if airWings and j.role == 4 and j.motion == "flap" then CFrame.Angles(0, 0, j.side * gait.wing) else motionCF(j.motion, t, j.side, j.k, rig.h)
+				r = if airWings and j.role == 4 and j.motion == "flap" then CFrame.Angles(0, 0, j.side * gait.wing) else motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
+			end
+			if add then
+				r *= add
 			end
 			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
 		end
@@ -750,7 +803,7 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 		if ok then
 			model = res
 			isAsset = true
-			norm = unitFix(res, PET_SIZE)
+			norm = if src:GetAttribute("GameHeight") then 1 else OLD * unitFix(res, PET_SIZE)
 		else
 			warn("[PetVisualController] asset " .. speciesId .. " failed: " .. tostring(res))
 		end
@@ -762,17 +815,6 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 		s = 1
 	end
 	scaleModel(m, s * norm)
-	if speciesId == "VoidKitsune" then -- its orb and gold ring sat in the flame tips of its tails: further forward, and they move with the tails
-		local at, ahead = m:GetPivot(), CFrame.new(0, 0, -0.12 * m:GetExtentsSize().Y)
-		for _, d in m:GetDescendants() do
-			if d:IsA("BasePart") and (d.Name == "Core" or d:GetAttribute("JointParent") == "Core") then
-				d.CFrame = at * ahead * at:ToObjectSpace(d.CFrame)
-				if d.Name == "Core" then
-					d:SetAttribute("JointParent", "Tail")
-				end
-			end
-		end
-	end
 	applyMutation(m, if type(mutMod) == "string" then mutMod else "None", isAsset, s, not noAura)
 	m:SetAttribute("SpeciesId", speciesId)
 	m:SetAttribute("Flying", if def then def.Flying else false)
@@ -951,6 +993,9 @@ local function clearReveal()
 		st:Destroy()
 	end
 	table.clear(popStyles)
+	for _, p in pops do
+		stopMove(p.rig)
+	end
 	for _, m in revealModels do
 		m:Destroy()
 	end
@@ -1243,6 +1288,7 @@ end
 function M.RemoveRevealPet(model: Model)
 	for i, p in pops do
 		if p.model == model then
+			stopMove(p.rig)
 			table.remove(pops, i)
 			local blob = p.blob
 			if blob then
@@ -1417,21 +1463,33 @@ end
 -- Day 8: play a pet's signature trick now (PetStyles): an equipped follower, a pen pet, or a reveal pet once it
 -- has popped in (its handle is made here, opt-in: no aura, no automatic tricks). Not a ridden mount (it carries the
 -- rider). Skips the near-camera cap; false under ReducedMotion or while it already plays one.
+function M.PlayPetMove(model: Model, on: boolean): boolean -- a creature's signature move alone: nothing for a pet without one
+	if on then
+		return CreatureMoves.Has(model.Name) and M.PlayPetTrick(model)
+	end
+	local p = popOf(model)
+	stopMove(if p then p.rig else nil)
+	return false
+end
+
 function M.PlayPetTrick(model: Model): boolean
 	for _, f in followers do
 		if f.rig and f.rig.model == model then
-			return f.rig.style ~= nil and f.rig.style:Trick(true)
+			return playMove(f.rig) or f.rig.style ~= nil and f.rig.style:Trick(true)
 		end
 	end
 	for _, d in displayList do
 		if d.rig.model == model then
-			return d.rig.style ~= nil and d.rig.style:Trick(true)
+			return playMove(d.rig) or d.rig.style ~= nil and d.rig.style:Trick(true)
 		end
 	end
 	for _, p in pops do
 		if p.model == model then
 			if p.ridden or not p.rig then
 				return false
+			elseif CreatureMoves.Has(model.Name) then
+				p.rig.move = p.rig.move or CreatureMoves.New(p.rig, model, model.Name)
+				return playMove(p.rig)
 			end
 			local st = popStyles[model]
 			if not st then
@@ -1497,6 +1555,7 @@ local function rebuildFollower(f: Follower)
 			if f.rig.style then
 				f.rig.style:Destroy()
 			end
+			stopMove(f.rig)
 			f.rig.model:Destroy()
 			f.rig = nil
 		end
@@ -1523,6 +1582,15 @@ local function rebuildFollower(f: Follower)
 		f.snap, f.glass = true, nil
 		local rig = makeRig(model) -- parented on its first pose
 		rig.style = PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
+		rig.move = CreatureMoves.New(rig, model, species)
+		if rig.move then
+			rig.move.mine = function()
+				return f.player == LocalPlayer
+			end
+		end
+		if rig.style and rig.move then
+			rig.style.auto = false -- its move is its trick now; the style keeps its idles and its aura
+		end
 		f.rig = rig
 	end)
 end
@@ -1579,12 +1647,14 @@ local function removeFollower(player: Player)
 		if f.rig.style then
 			f.rig.style:Destroy()
 		end
+		stopMove(f.rig)
 		f.rig.model:Destroy()
 		f.rig = nil
 	end
 end
 
 local function hideFollower(f: Follower)
+	stopMove(f.rig)
 	if f.rig and f.rig.model.Parent then
 		f.rig.model.Parent = nil
 	end
@@ -1687,8 +1757,16 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	if rig.style then
 		local dist = if camPos then (hrp.Position - camPos).Magnitude else 0
 		local lod = if dist < STYLE_NEAR then 0 elseif dist <= OTHER_RANGE then 1 else 2
+		rig.style.busy = rig.move ~= nil and rig.move.on
 		off = rig.style:Step(now, lod, not inFlight and speed <= 1.5, inFlight)
 		a.loose = rig.style.trickT ~= nil
+	end
+	if rig.move then
+		if inFlight then
+			rig.move:Stop()
+		else
+			rig.move:Idle(now, speed <= 1.5 and gap < STYLE_NEAR)
+		end
 	end
 	local body = PetGait.Step(a, dt, now, rig.style)
 	poseRig(rig, CFrame.new(f.pos) * f.rot, body * off)
@@ -1714,10 +1792,14 @@ local function clearDisplay(ped: BasePart)
 		table.remove(displayList, i)
 	end
 	PetPenLife.Detach(d)
+	stopMove(d.rig)
 	if d.rig.style then
 		d.rig.style:Destroy()
 	end
 	d.rig.model:Destroy()
+	if d.twin then
+		d.twin.model:Destroy()
+	end
 	local sign = ped:FindFirstChild("Sign")
 	if sign and sign:IsA("BillboardGui") then
 		sign.Adornee = nil
@@ -1726,7 +1808,7 @@ local function clearDisplay(ped: BasePart)
 end
 
 -- a pen space's pet as its pedestal says; scale = the size its pen has room for. True when a model was built
-local function refreshPedestal(ped: BasePart, scale: number): boolean
+local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) -> ()): boolean
 	local was, species = displays[ped], ped:GetAttribute("PetSpecies")
 	if not ped:IsDescendantOf(workspace) or type(species) ~= "string" or species == "" then
 		clearDisplay(ped)
@@ -1741,6 +1823,7 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	local plot, slot = tonumber(ped:GetAttribute("PlotIndex")), tonumber(ped:GetAttribute("Slot"))
 	local key = string.format("%s %.3f %s %s", species, scale, tostring(mut), rarity)
 	if was and was.key == key then
+		seat(was)
 		return false
 	end
 	clearDisplay(ped)
@@ -1759,6 +1842,12 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	ped:SetAttribute("ShownTop", top - (if model.PrimaryPart then model.PrimaryPart.Position.Y else pos.Y))
 	local signK = math.clamp((top - pos.Y) / 8, 1, 2) -- a giant's name is read from farther away
 	local rig = makeRig(model)
+	rig.move = CreatureMoves.New(rig, model, species) -- PetPenLife plays it: in a rest, or when somebody taps the pet
+	if rig.move then
+		rig.move.mine = function()
+			return LocalPlayer ~= nil and LocalPlayer:GetAttribute("AssignedPlotIndex") == ped:GetAttribute("PlotIndex")
+		end
+	end
 	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
 	if rig.style then
 		rig.style.auto = false -- Day 21: a pen pet's tricks are its tier's acts now (PetPenLife); the style keeps its aura
@@ -1768,17 +1857,21 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 	a.air = if airborne then 1 else 0
 	local pause = if rarity == "Rare" or rarity == "Epic" then 0.7 else 0 -- the Show-offs' shake halfway (PetPenLife)
 	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true), pause)
-	PenWalk.At(walk, workspace:GetServerTimeNow())
 	local d: Display = {
 		rig = rig, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
-		key = key, up = 0, top = top - pos.Y + 0.7 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
+		key = key, up = 0, top = top - pos.Y + 1.4 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
+		scale = scale, mut = if type(mut) == "string" then mut else "None", twin = nil, far = 0,
 	}
-	if was and was.species == species then -- its pen has less or more room now: it stays where it stood
-		d.x, d.z, d.px, d.pz, d.yaw, d.up = was.x, was.z, was.x - walk.x, was.z - walk.z, was.yaw, was.up
+	if was and was.species == species then -- its pen has less or more room now: it walks to its new place from where it stood
+		d.x, d.z, d.yaw, d.up = was.x, was.z, was.yaw, was.up
 		a.air = was.rig.gait.air
+		seat(d)
+	else
+		seat(d)
+		d.x, d.z, d.px, d.pz, d.yaw = walk.x, walk.z, 0, 0, walk.face or 0
 	end
 	displays[ped] = d
 	table.insert(displayList, d)
@@ -1791,6 +1884,38 @@ local function refreshPedestal(ped: BasePart, scale: number): boolean
 		sign.Size = UDim2.fromScale(4.8 * signK, 2.06 * signK) -- ten of them move about: smaller than a nest's own sign
 	end
 	return true
+end
+
+-- how wide, long and high a creature is at size Normal; nil for a pet of the old kind
+local boxes: { [string]: Vector3 } = {}
+local function boxOf(species: string): Vector3?
+	if not boxes[species] then
+		local pets = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Pets")
+		local m = pets and pets:FindFirstChild(species)
+		if not (m and m:IsA("Model") and m:GetAttribute("GameHeight")) then
+			return nil
+		end
+		local _, size = m:GetBoundingBox()
+		boxes[species] = size / m:GetScale()
+	end
+	return boxes[species]
+end
+
+-- free grass for the Legends' rock, as far back as there is any
+local function rockSpot(places: { [any]: PetsConfig.PenPlace }): Vector3?
+	for z = 12, -12, -2 do
+		for _, x in { -4, 4, 0, -8, 8, -12, 12 } do
+			local ok = true
+			for _, p in places do
+				local dx, dz = math.max(0, math.abs(x - p.X) - p.W / 2 - p.JX), math.max(0, math.abs(z - p.Z) - p.L / 2 - p.JZ)
+				ok = ok and dx * dx + dz * dz > 4.4 * 4.4
+			end
+			if ok then
+				return Vector3.new(x, 0, z)
+			end
+		end
+	end
+	return nil
 end
 
 -- The pets of a pen share its room (PetsConfig.PenScales), so whenever one of them changes the whole pen is worked out
@@ -1815,19 +1940,36 @@ local function queuePen(ped: BasePart)
 				table.insert(peds, p)
 				local species = p:GetAttribute("PetSpecies")
 				if type(species) == "string" and species ~= "" then
-					pets[p] = { Species = species, Scale = if small then 1 else tonumber(p:GetAttribute("PetScale")) or 1 }
+					local box = boxOf(species)
+					pets[p] = { Species = species, Scale = if small then 1 else tonumber(p:GetAttribute("PetScale")) or 1,
+						Slot = tonumber(p:GetAttribute("Slot")) or 0, W = box and box.X, L = box and box.Z, H = box and box.Y }
 				end
 			end
 		end
 		table.sort(peds, function(x, y)
 			return (tonumber(x:GetAttribute("Slot")) or 0) < (tonumber(y:GetAttribute("Slot")) or 0)
 		end)
-		local drawn = PetsConfig.PenScales(pets)
+		local drawn, places = PetsConfig.PenScales(pets)
+		local sky, legend = 0, false
+		for p, k in drawn do
+			sky = math.max(sky, (pets[p].H or 5) * k + 1)
+			local rarity = p:GetAttribute("PetRarity")
+			legend = legend or rarity == "Legendary" or rarity == "Mythic"
+		end
+		PetPenLife.Rock(plot, if legend then rockSpot(places) else nil)
+		local function seat(d: Display)
+			local w, place = d.walk, places[d.ped]
+			if place then
+				PenWalk.Seat(w, place, places, if d.rig.gait.home == "ground" then 0 else sky)
+				PenWalk.At(w, workspace:GetServerTimeNow())
+				d.n, d.walked, d.px, d.pz = w.n, w.walked, d.x - w.x, d.z - w.z
+			end
+		end
 		for _, p in peds do
 			if penTurn[plot] ~= turn then
 				return -- it changed again meanwhile: that turn does the rest
 			end
-			if pedestalConns[p] and refreshPedestal(p, drawn[p] or 1) then
+			if pedestalConns[p] and refreshPedestal(p, drawn[p] or 1, seat) then
 				RunService.Heartbeat:Wait()
 			end
 		end
@@ -1955,7 +2097,12 @@ local plotPets: { [number]: { Display } } = {} -- this frame's pets by plot (ste
 -- One crowd (owner, 2026-12-23: sizes up to 7x): a pet in another one's way goes aside, by the other one's weight: a small
 -- pet walks round a giant, a giant hardly moves for a small one, and everybody makes room for a player. Nobody passes the
 -- fence. Local and cosmetic: the schedule itself is the same on every client. tx, tz = where its walk and its act want it
-local CROWD, EDGE, BIG = 0.92, 16, 6 -- how near two may come (share of their half lengths); the fence stands 17 studs out; a giant's half length
+-- 2026-12-27: measured by the ground each really covers as it stands (a long narrow creature is not a circle)
+local CROWD, EDGE, BIG = 0.92, 17, 6 -- how near two may come (share of their sizes); the fence stands 17 studs out; a giant's half length
+local function ground(d: Display): (number, number)
+	local c, s, w = math.abs(math.cos(d.yaw)), math.abs(math.sin(d.yaw)), d.walk
+	return w.hw * c + w.hl * s, w.hl * c + w.hw * s
+end
 local function crowd(d: Display, dt: number, tx: number, tz: number)
 	local w = d.walk
 	local L = if d.lifeOn then d.pl else nil
@@ -1971,19 +2118,21 @@ local function crowd(d: Display, dt: number, tx: number, tz: number)
 	local x0, z0 = x, z
 	local busy = L ~= nil and L.travel > 0 -- off its walk for an act: only a giant or a much bigger one is in its way
 	local g = math.min(1, dt * 16)
+	local wide, long = ground(d)
 	for _, o in plotPets[d.plot] do
 		local half = o.walk.half
 		if o ~= d and (not busy or half > math.min(BIG, 1.5 * w.half)) and d.up < o.up + 0.9 * o.rig.h and o.up < d.up + 0.9 * d.rig.h
 			and not (L and L.play and o.pl and o.pl.play == L.play) then
 			local dx, dz = x - o.x, z - o.z
-			local need, far = CROWD * (w.half + half), math.sqrt(dx * dx + dz * dz)
-			if far < need then
-				if far < 0.05 then
-					dx, dz, far = if w.seed > o.walk.seed then 0.05 else -0.05, 0, 0.05
+			local ow, ol = ground(o)
+			local inX, inZ = CROWD * (wide + ow) - math.abs(dx), CROWD * (long + ol) - math.abs(dz)
+			if inX > 0 and inZ > 0 then -- out by the shorter way
+				local k = g * half * half / (half * half + w.half * w.half)
+				if inX < inZ then
+					x += k * inX * (if dx == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(dx))
+				else
+					z += k * inZ * (if dz == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(dz))
 				end
-				local k = (need - far) / far * g * half * half / (half * half + w.half * w.half)
-				x += dx * k
-				z += dz * k
 			end
 		end
 	end
@@ -2003,8 +2152,8 @@ local function crowd(d: Display, dt: number, tx: number, tz: number)
 	if step > most then
 		x, z = x0 + sx / step * most, z0 + sz / step * most
 	end
-	local lim = math.max(0, EDGE - w.half)
-	d.px, d.pz = math.clamp(x, -lim, lim) - tx, math.clamp(z, -lim, lim) - tz
+	local limX, limZ = math.max(0, EDGE - wide), math.max(0, EDGE - long)
+	d.px, d.pz = math.clamp(x, -limX, limX) - tx, math.clamp(z, -limZ, limZ) - tz
 end
 
 -- what PetPenLife.Step reads about the world (filled once a frame by stepPens, place and mates per pet)
@@ -2021,6 +2170,7 @@ local function handBack(d: Display)
 	glass(d, d.rig, Vector3.zero, 0, 0)
 	restLife(d.rig, CFrame.new(), false)
 	PetPenLife.Rest(d)
+	stopMove(d.rig)
 	if d.faded and not d.ghost then
 		for _, part in d.rig.parts do
 			part.LocalTransparencyModifier = 0
@@ -2052,7 +2202,7 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	local act, ds = "sit", 0
 	local face = w.face or 0
 	if reduced then -- no wandering: everybody sits at home
-		w.x, w.z, w.home = w.homeX, w.homeZ, true
+		w.x, w.z, w.home, w.lift = w.homeX, w.homeZ, true, 0
 		face = 0
 	else
 		PenWalk.At(w, server)
@@ -2097,9 +2247,14 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 		end
 	end
 	d.sp += (ds / dt - d.sp) * math.min(1, dt * 8)
+	if ds == 0 and (away <= 0 or not w.free) then -- it stands: it turns no farther than the room beside it allows
+		face = math.clamp((face + math.pi) % (2 * math.pi) - math.pi, -w.turn, w.turn)
+	end
 	-- in the air or on the ground
 	local want = 0
-	if a.home == "hover" then
+	if w.lift > 0 then
+		want = 1 -- its round over the others
+	elseif a.home == "hover" then
 		want = 1
 	elseif a.home == "air" then
 		want = if reduced or (act == "sit" and w.home) then 0 else 1
@@ -2112,7 +2267,7 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	a.fast, a.calm = if off0 then d.sp > 1.35 * w.speed else w.fast, reduced
 	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, w.fast) + 0.5)) else nil
 	local air = a.air * a.air * (3 - 2 * a.air)
-	local y = d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air
+	local y = d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air + w.lift
 	d.up = y + (if live then d.life.d.y * d.life.k else 0)
 	-- it turns at its own pace, a giant slower
 	local dy = (face - d.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -2123,12 +2278,27 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	a.ds, a.dyaw = ds, dy
 	a.loose = false
 	if st and live then
+		st.busy = rig.move ~= nil and rig.move.on
 		st:Glow(now)
 	elseif st and st.last ~= nil then -- Day 21 (PERF board): the middle and far pets keep their breath and their walk
 		st:Sleep()
 	end
 	local cf = d.frame * CFrame.new(d.x, y, d.z) * CFrame.Angles(0, d.yaw, 0)
 	d.place = cf
+	local twin = d.twin
+	if twin and d.far > 0 then -- all it does out there: it bobs as it walks, and sways as it hovers
+		local h, t = rig.h, now + w.seed
+		local stepped = math.pi * w.walked / PetGait.Stride(a, w.fast)
+		local bob = if reduced then IDENT elseif air > 0.5 then CFrame.new(0, 0.02 * h * math.sin(1.7 * t), 0) elseif ds > 0
+			then CFrame.new(0, 0.03 * h * math.abs(math.sin(stepped)), 0) * CFrame.Angles(0, 0, 0.04 * math.sin(stepped)) else IDENT
+		for i, p in twin.parts do
+			local n = #moveParts + 1
+			moveParts[n], moveCFs[n] = p, cf * bob * twin.offs[i]
+		end
+		if d.far >= 1 then
+			return
+		end
+	end
 	if live then -- the style keeps its aura; the life layer poses the rest
 		poseLife(rig, cf, PetGait.Step(a, dt, now, nil), d.life, false)
 		local al = d.life.d.alpha * glass(d, rig, d.frame * Vector3.new(d.x, d.up, d.z), w.half, dt)
@@ -2173,12 +2343,67 @@ local function inView(eye: CFrame, tx: number, ty: number, p: Vector3, r: number
 	return math.abs(q.X) <= depth * tx + r and math.abs(q.Y) <= depth * ty + r
 end
 
--- a pet in a far pen's crowd fades out, and in again (farther away than the life layer, the glass and the training camera reach)
-local function thinOut(d: Display, u: number)
-	d.thin = u
-	for _, p in d.rig.parts do
-		p.LocalTransparencyModifier = u
+-- how much of a pet far away is drawn: thin = a crowded far pen fades it out (farther away than the life layer, the glass and the training
+-- camera reach), far = its twin comes in over it, then it goes itself
+local function fade(d: Display, thin: number, far: number)
+	local own = d.far > 0 or far > 0 or d.thin ~= thin
+	d.thin, d.far = thin, far
+	if own then
+		local u = math.max(thin, math.clamp(2 * far - 1, 0, 1))
+		for _, p in d.rig.parts do
+			p.LocalTransparencyModifier = u
+		end
 	end
+	local twin = d.twin
+	if twin then
+		local u = math.max(thin, math.clamp(1 - 2 * far, 0, 1))
+		for _, p in twin.parts do
+			p.LocalTransparencyModifier = u
+		end
+		local parent = if far > 0 then farFolder else nil
+		if twin.model.Parent ~= parent then
+			twin.model.Parent = parent
+		end
+	end
+end
+
+local function makeTwin(d: Display): boolean
+	local src = asset("PetsFar", d.species)
+	if not src then
+		return false -- a pet of the old kind
+	end
+	local m = src:Clone() :: Model
+	m.Name = d.species .. "Far" -- its greys go by this name
+	scaleModel(m, d.scale)
+	applyMutation(m, d.mut, true, d.scale, false)
+	local at, twin = m:GetPivot(), { model = m, parts = {}, offs = {} } :: Twin
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p ~= m.PrimaryPart then
+			if p:GetAttribute("Kind") == "glow" then -- as its own lamps shine in the hub (TierAura dims them)
+				for _, q in d.rig.parts do
+					if q:GetAttribute("Kind") == "glow" then
+						p.Color = q.Color
+						break
+					end
+				end
+			end
+			table.insert(twin.parts, p)
+			table.insert(twin.offs, at:ToObjectSpace(p.CFrame))
+		end
+	end
+	if d.place then
+		for i, p in twin.parts do
+			p.CFrame = d.place * twin.offs[i]
+		end
+	end
+	d.twin = twin
+	return true
+end
+local FAR_TWIN, FAR_LOW = 70, 45 -- from how many studs on (d.dist), on a phone and in Performance Mode; in the other players' pens at three quarters of that
+
+-- how many parts it takes to pose it now
+local function cost(d: Display): number
+	return if d.far >= 1 and d.twin then #d.twin.parts else #d.rig.parts
 end
 
 local rrFar = 0
@@ -2214,6 +2439,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 	end
 	local light, home = low(), LocalPlayer and LocalPlayer:GetAttribute("AssignedPlotIndex")
 	local mid = 0 -- parts of the pets in the middle ring
+	local made = false
 	for _, d in displayList do
 		local list = plotPets[d.plot]
 		if not list then
@@ -2226,17 +2452,27 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
 		d.near = false
 		local out = if light and #list > FIRST and d.plot ~= home and d.dist > (if d.thin > 0 then THIN else THIN + 10) then 1 else 0
-		if d.thin ~= out then
-			thinOut(d, d.thin + math.clamp(out - d.thin, -2 * dt, 2 * dt))
+		local from = (if light or TOUCH then FAR_LOW else FAR_TWIN) * (if d.plot == home then 1 else 0.75)
+		local far = if d.dist > (if d.far > 0 then from - 6 else from) then 1 else 0
+		if far == 1 and not d.twin and (made or not d.seen or not makeTwin(d)) then
+			far = 0
+		elseif far == 1 and d.far == 0 then
+			made = true -- one new one a frame
+			if d.lifeOn then
+				handBack(d)
+			end
+		end
+		if d.thin ~= out or d.far ~= far then
+			fade(d, d.thin + math.clamp(out - d.thin, -2 * dt, 2 * dt), if d.seen then d.far + math.clamp(far - d.far, -4 * dt, 4 * dt) else far)
 		end
 		d.seen = d.seen and d.thin < 1
 		if d.seen and d.dist <= PEN_MID then
-			mid += #d.rig.parts
+			mid += cost(d)
 		end
 		if d.lifeOn and not d.seen then
 			handBack(d)
 		end
-		if d.seen and (d.dist < PEN_NEAR or (KEEN[d.rarity] and d.dist < PEN_MID)) then -- they notice you from afar
+		if d.seen and d.far == 0 and (d.dist < PEN_NEAR or (KEEN[d.rarity] and d.dist < PEN_MID)) then -- they notice you from afar
 			table.insert(nearList, d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
@@ -2272,7 +2508,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		rr = rr % n + 1
 		local d = displayList[rr]
 		if not d.near and d.seen and d.dist <= PEN_MID then
-			budget -= #d.rig.parts
+			budget -= cost(d)
 			posePen(d, now, server, 1, reduced)
 		end
 	end
@@ -2284,7 +2520,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		rrFar = rrFar % n + 1
 		local d = displayList[rrFar]
 		if not d.near and d.seen and d.dist > PEN_MID and d.dist <= PEN_RANGE then
-			budget -= #d.rig.parts
+			budget -= cost(d)
 			posePen(d, now, server, 2, reduced)
 		end
 	end
@@ -2538,6 +2774,46 @@ function M.QAGait(model: Model, cf: CFrame): (any, ((number, number, boolean) ->
 	end
 end
 
+-- a tap on a pet: it makes its signature move ------------------------------------------------------------------------
+-- pets take no raycasts, so the ray is held against a ball round each of them
+local TAP = 70 -- studs
+local function tapAt(x: number, y: number)
+	local cam = workspace.CurrentCamera
+	if not cam or cam.CameraType == Enum.CameraType.Scriptable or not LocalPlayer or LocalPlayer:GetAttribute("UIModalOpen") == true then
+		return
+	end
+	local ray = cam:ScreenPointToRay(x, y)
+	local best, act = TAP, nil :: (() -> ())?
+	local function try(rig: Rig, feet: Vector3, half: number, fn: () -> ())
+		local r = math.max(0.5 * rig.h, 0.6 * half)
+		local to = feet + Vector3.new(0, 0.5 * rig.h, 0) - ray.Origin
+		local along = to:Dot(ray.Direction)
+		if rig.move and along > 0 and along - r < best and (to - ray.Direction * along).Magnitude < r then
+			best, act = along - r, fn
+		end
+	end
+	for _, d in displayList do
+		if d.seen and d.lifeOn and d.place then
+			try(d.rig, d.place.Position, d.walk.half or 1, function()
+				PetPenLife.Tap(d, os.clock())
+			end)
+		end
+	end
+	for _, f in followers do
+		if f.rig and f.rig.model.Parent then
+			try(f.rig, f.pos, math.max(f.hx, f.hz), function()
+				playMove(f.rig :: Rig)
+			end)
+		end
+	end
+	local rays = RaycastParams.new() -- his own body and wings stand between the camera and the pen: they do not count, only what is solid does
+	rays.FilterDescendantsInstances, rays.RespectCanCollide = { LocalPlayer.Character :: any }, true
+	local hit = if act then workspace:Raycast(ray.Origin, ray.Direction * math.max(best, 0.1), rays) else nil
+	if act and not (hit and hit.Instance.Transparency < 0.5) then -- not through a wall
+		act()
+	end
+end
+
 -- lifecycle -------------------------------------------------------------------------------------------------------
 
 local function folder(name: string, parent: Instance): Folder
@@ -2557,6 +2833,7 @@ function M.Init(c: any)
 	local rootF = folder("PetVisuals", workspace)
 	followFolder = folder("Followers", rootF)
 	pedFolder = folder("Pedestals", rootF)
+	farFolder = folder("PedestalsFar", rootF)
 	revealFolder = folder("Reveal", rootF)
 	PetVFX.SetFolder(folder("VFX", rootF))
 	TierAura.SetState(c.State)
@@ -2592,6 +2869,21 @@ function M.Init(c: any)
 		end
 	end)
 	RunService.Heartbeat:Connect(c.PerfStats.Wrap("PetVisualController", onHeartbeat))
+	CreatureMoves.Setup({ Low = low, Sfx = petSfx, Calm = function(): boolean
+		return c.State.Settings.ReducedMotion == true
+	end, Shake = function(strength: number, seconds: number)
+		signals.CameraShake:Fire(strength, seconds)
+	end })
+	UserInputService.InputBegan:Connect(function(input: InputObject, used: boolean)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not used then
+			tapAt(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.TouchTap:Connect(function(at: { Vector2 }, used: boolean)
+		if at[1] and not used then
+			tapAt(at[1].X, at[1].Y)
+		end
+	end)
 end
 
 function M.Start(_c: any)

@@ -49,9 +49,6 @@ return function(env)
 			h.headP += 0.2 * e
 			return CFrame.new(0, h.h * 0.35 * e, 0) * about(h.h * 0.5, 0, -loop, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 1, life = NR(1.1, 1.6), size = 0.26, speed = NR(0.2, 0.6), accel = V(0, 0.3, 0), color = cs(rgb(210, 255, 160), rgb(120, 230, 70)) },
-		},
 		burst = {
 			{ tex = "vfx_petal", alt = "vfx_spark", amount = 6, life = NR(0.9, 1.4), size = 0.32, speed = NR(2, 4), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(rgb(150, 240, 90), rgb(90, 200, 60)), light = 0.4 },
 			{ tex = "vfx_star4", amount = 5, life = NR(0.4, 0.7), size = 0.35, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(232, 58, 52)) },
@@ -83,10 +80,6 @@ return function(env)
 			h.headP += 0.3 * up
 			return CFrame.new(0, h.h * (0.5 * up - 0.08 * dip), 0) * CFrame.Angles(0, smooth(seg(u, 0.25, 0.85)) * PI2, 0.12 * math.sin(u * PI * 4) * e)
 		end,
-		aura = {
-			{ tex = "vfx_heart", alt = "vfx_glow", amount = 0.35, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.4), accel = V(0, 0.4, 0), spin = NR(-20, 20), color = cs(rgb(255, 190, 210), rgb(255, 140, 180)), light = 0.5 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.65, life = NR(1, 1.5), size = 0.28, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(90, 200, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_ring", amount = 1, life = NR(0.6, 0.6), size = 1.6, grow = 3, flat = true, at = "feet", color = cs(rgb(255, 200, 220)), alpha = 0.2 },
 			{ tex = "vfx_heart", alt = "vfx_spark", amount = 10, life = NR(0.8, 1.2), size = 0.4, speed = NR(3, 6), drag = 3, accel = V(0, 1, 0), spin = NR(-60, 60), color = cs(rgb(255, 170, 196), rgb(255, 110, 160)), light = 0.5 },
@@ -116,10 +109,6 @@ return function(env)
 			h.spin += 20 * e
 			return CFrame.new(h.h * 0.25 * math.sin(turn) * e, h.h * 0.55 * arc(u), h.h * 0.25 * math.cos(turn) * e) * CFrame.Angles(0, turn, 0.3 * e)
 		end,
-		aura = {
-			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.4, life = NR(1, 1.6), size = 0.5, grow = 1.5, speed = NR(0.4, 0.9), spin = NR(-90, 90), color = cs(rgb(215, 250, 255), rgb(60, 215, 170)), alpha = 0.45 },
-			{ tex = "vfx_spark", amount = 0.6, life = NR(0.5, 0.8), size = 0.22, speed = NR(0.3, 0.8), color = cs(WHITE, rgb(255, 235, 120)) },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.8, 0.8), size = 2.2, grow = 2.5, flat = true, spin = NR(240, 300), at = "feet", color = cs(rgb(215, 250, 255), rgb(60, 215, 170)), alpha = 0.2 },
 			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 8, life = NR(0.6, 1), size = 0.8, grow = 1.6, speed = NR(3, 6), drag = 3, spin = NR(-200, 200), color = cs(WHITE, rgb(60, 215, 170)), alpha = 0.35 },
@@ -147,11 +136,6 @@ return function(env)
 			h.headP += 0.3 * flare - 0.2 * fold
 			return CFrame.new(0, h.h * 0.06 * arc(seg(u, 0.25, 0.45)), 0) * CFrame.Angles(0, smooth(seg(u, 0.4, 0.9)) * PI2, shake * 0.3)
 		end,
-		aura = {
-			{ tex = "vfx_glow", amount = 0.3, life = NR(1.6, 2.4), size = 0.9, grow = 1.6, speed = NR(0.1, 0.3), color = cs(rgb(255, 220, 120), rgb(255, 170, 60)), alpha = 0.6 },
-			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.3, life = NR(1.8, 2.6), size = 0.32, speed = NR(0.2, 0.4), accel = V(0, -0.4, 0), spin = NR(-90, 90), color = cs(rgb(255, 230, 150), rgb(255, 196, 70)), light = 0.5 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.5), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(60, 215, 230)) },
-		},
 		burst = {
 			{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 1, life = NR(0.6, 0.8), size = 2.4, grow = 1.5, color = cs(rgb(255, 240, 170), rgb(255, 170, 50)), alpha = 0.15 },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.55, 0.55), size = 2, grow = 4, flat = true, at = "feet", color = cs(rgb(255, 220, 130)), alpha = 0.15 },
@@ -183,9 +167,6 @@ return function(env)
 			h.headP += 0.3 * bell(seg(u, 0.2, 0.9)) - 0.2 * crouch
 			return CFrame.new(0, h.h * (0.45 * arc(seg(u, 0.18, 0.88)) - 0.06 * crouch), 0) * about(h.h * 0.5, 0, -flip, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_spark", amount = 1, life = NR(0.8, 1.2), size = 0.22, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(rgb(255, 240, 130), rgb(255, 170, 210)) },
-		},
 		burst = {
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 6, life = NR(0.7, 1.1), size = 0.35, grow = 1.3, speed = NR(2, 4), drag = 3, accel = V(0, 1, 0), color = cs(rgb(130, 240, 190), rgb(255, 170, 210)), alpha = 0.3 },
 			{ tex = "vfx_star4", amount = 5, life = NR(0.4, 0.7), size = 0.35, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(255, 240, 130)) },
@@ -215,10 +196,6 @@ return function(env)
 			h.tailY += 0.4 * step * e
 			return CFrame.new(h.h * 0.12 * step * e, h.h * 0.05 * beat * e, 0) * CFrame.Angles(0, spin, -0.1 * step * e)
 		end,
-		aura = {
-			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.35, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(rgb(255, 214, 70), rgb(70, 190, 255)), light = 0.5 },
-			{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.5, life = NR(1, 1.5), size = 0.22, speed = NR(0.2, 0.5), accel = V(0, 0.2, 0), spin = NR(-60, 60), color = cs(rgb(255, 220, 235), rgb(190, 235, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 10, life = NR(0.9, 1.4), size = 0.4, speed = NR(3, 6), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(rgb(255, 96, 84), rgb(70, 190, 255)), light = 0.5 },
 			{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 8, life = NR(0.6, 1), size = 0.35, speed = NR(3, 6), drag = 4, spin = NR(-120, 120), color = cs(WHITE, rgb(255, 190, 220)) },
@@ -248,10 +225,6 @@ return function(env)
 			h.tailY += shake * 3
 			return CFrame.new(0, h.h * 0.08 * puff, 0) * CFrame.Angles(0, shake, shake)
 		end,
-		aura = {
-			{ tex = "vfx_shard", alt = "vfx_star4", amount = 0.45, life = NR(1.2, 1.8), size = 0.28, speed = NR(0.2, 0.5), accel = V(0, 0.4, 0), spin = NR(-90, 90), color = cs(rgb(70, 200, 235), rgb(255, 226, 90)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.6), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = RAINBOW },
-		},
 		burst = {
 			{ tex = "vfx_ring", amount = 1, life = NR(0.7, 0.7), size = 2, grow = 3, flat = true, at = "feet", color = RAINBOW, alpha = 0.2 },
 			{ tex = "vfx_shard", alt = "vfx_star4", amount = 16, life = NR(0.6, 1), size = 0.4, speed = NR(4, 8), drag = 4, spin = NR(-200, 200), color = RAINBOW },
@@ -286,11 +259,6 @@ return function(env)
 			return CFrame.new(h.h * 0.3 * math.sin(turn) * glide, h.h * (0.6 * arc(air) - 0.06 * crouch), h.h * 0.3 * (1 - math.cos(turn)) * glide)
 				* CFrame.Angles(0, turn, -0.35 * glide)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.7, life = NR(1, 1.6), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(rgb(255, 120, 200), rgb(110, 230, 255)) },
-			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.3, life = NR(1.4, 2), size = 0.5, grow = 1.4, speed = NR(0.2, 0.4), spin = NR(-60, 60), color = cs(rgb(255, 160, 220), rgb(150, 230, 255)), alpha = 0.5 },
-			{ tex = "vfx_star4", amount = 0.4, life = NR(0.8, 1.2), size = 0.26, speed = NR(0.1, 0.3), at = "head", color = cs(WHITE, rgb(255, 220, 110)) },
-		},
 		burst = {
 			{ tex = "vfx_ring", amount = 1, life = NR(0.8, 0.8), size = 2.2, grow = 3, flat = true, at = "feet", color = cs(rgb(255, 120, 200), rgb(110, 230, 255)), alpha = 0.2 },
 			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 4, life = NR(0.9, 1.3), size = 1.2, grow = 1.6, speed = NR(1, 2), color = cs(rgb(190, 170, 255), rgb(255, 120, 200)), alpha = 0.45 },
@@ -324,9 +292,6 @@ return function(env)
 			return CFrame.new(0, h.h * (0.3 * arc(seg(u, 0.2, 0.85)) - 0.05 * bell(seg(u, 0, 0.2))), 0)
 				* about(h.h * 0.45, 0, -smooth(seg(u, 0.2, 0.85)) * PI2, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_spark", amount = 1, life = NR(0.3, 0.5), size = 0.2, speed = NR(0.2, 0.6), color = cs(WHITE, rgb(255, 230, 40)) },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 6, life = NR(0.2, 0.35), size = 0.5, speed = NR(1, 3), color = cs(WHITE, rgb(255, 230, 40)) },
 			{ tex = "vfx_star4", amount = 5, life = NR(0.4, 0.7), size = 0.3, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(255, 230, 40)) },
@@ -354,9 +319,6 @@ return function(env)
 			h.tailP += 0.3 * zap
 			return CFrame.new(0, -h.h * 0.04 * tuck + h.h * 0.08 * zap, 0) * CFrame.Angles(0, 0, 0.06 * math.sin(u * 70) * zap)
 		end,
-		aura = {
-			{ tex = "vfx_spark", amount = 1, life = NR(0.3, 0.5), size = 0.2, speed = NR(0.3, 0.8), accel = V(0, 0.8, 0), at = "head", color = cs(WHITE, rgb(60, 230, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 6, life = NR(0.2, 0.35), size = 0.55, speed = NR(1, 3), color = cs(WHITE, rgb(60, 230, 255)) },
 			{ tex = "vfx_ring", amount = 1, life = NR(0.4, 0.4), size = 1, grow = 3, flat = true, at = "feet", color = cs(rgb(60, 230, 255)), alpha = 0.3 },
@@ -386,10 +348,6 @@ return function(env)
 			return CFrame.new(0, h.h * 0.06 * strike, -h.len * 0.25 * charge)
 				* about(0, h.len * 0.3, 0.05 * math.sin(u * 50) * paw - 0.12 * strike, 0, 0.03 * math.sin(u * 80) * charge)
 		end,
-		aura = {
-			{ tex = "vfx_raindrop", alt = "vfx_streak", amount = 0.55, life = NR(0.5, 0.8), size = 0.35, speed = NR(4, 6), spread = Vector2.new(10, 10), accel = V(0, -6, 0), color = cs(rgb(200, 240, 255), rgb(120, 190, 230)), alpha = 0.35 },
-			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 0.45, life = NR(0.2, 0.35), size = 0.5, at = "head", color = cs(WHITE, rgb(70, 230, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 10, life = NR(0.25, 0.45), size = 0.9, speed = NR(2, 4), at = "head", color = cs(WHITE, rgb(70, 230, 255)) },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.55, 0.55), size = 2, grow = 4, flat = true, at = "feet", color = cs(rgb(150, 220, 255)), alpha = 0.15 },
@@ -423,11 +381,6 @@ return function(env)
 			return CFrame.new(0, h.h * 0.7 * up, 0)
 				* about(h.h * 0.5, 0, 0.2 * zap, smooth(seg(u, 0.05, 0.75)) * PI2, 0.45 * bell(seg(u, 0.05, 0.75)) + 0.05 * math.sin(u * 90) * zap)
 		end,
-		aura = {
-			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 0.4, life = NR(0.2, 0.35), size = 0.55, color = cs(WHITE, rgb(90, 240, 255)) },
-			{ tex = "vfx_spark", amount = 0.4, life = NR(0.4, 0.7), size = 0.24, speed = NR(0.2, 0.6), color = cs(rgb(255, 240, 120), rgb(90, 240, 255)) },
-			{ tex = "vfx_wisp", alt = "vfx_spark", amount = 0.2, life = NR(1.2, 1.8), size = 0.6, grow = 0.6, speed = NR(0.4, 0.8), spread = Vector2.new(40, 40), color = cs(rgb(150, 158, 188), rgb(90, 240, 255)), alpha = 0.4 },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 3, flat = true, spin = NR(180, 240), at = "feet", color = cs(rgb(90, 240, 255), rgb(255, 232, 70)), alpha = 0.15 },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, color = cs(rgb(90, 240, 255)), alpha = 0.15 },
@@ -467,9 +420,6 @@ return function(env)
 			h.wingR += (0.6 + 0.4 * math.sin(u * 60)) * e
 			return CFrame.new(0, h.h * 0.25 * arc(seg(u, 0.1, 0.9)), 0) * CFrame.Angles(0, smooth(seg(u, 0.15, 0.85)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 1, life = NR(1, 1.5), size = 0.24, speed = NR(0.2, 0.5), at = "head", color = cs(WHITE, rgb(60, 230, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_ring", amount = 2, life = NR(0.5, 0.7), size = 0.8, grow = 4, at = "head", color = cs(rgb(60, 230, 255)), alpha = 0.3 },
 			{ tex = "vfx_star4", amount = 5, life = NR(0.4, 0.7), size = 0.3, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(176, 160, 255)) },
@@ -495,9 +445,6 @@ return function(env)
 			return CFrame.new(0, h.h * 0.5 * (1 - math.cos(loop)) * 0.5, -h.len * 0.25 * math.sin(loop))
 				* about(h.h * 0.5, 0, -loop, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 1, life = NR(0.9, 1.4), size = 0.24, speed = NR(0.1, 0.4), color = cs(rgb(255, 250, 210), rgb(255, 226, 90)) },
-		},
 		burst = {
 			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 4, life = NR(0.5, 0.8), size = 0.5, speed = NR(3, 5), drag = 4, color = cs(rgb(255, 240, 160), rgb(140, 230, 255)), alpha = 0.3 },
 			{ tex = "vfx_star4", amount = 6, life = NR(0.4, 0.7), size = 0.35, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(255, 226, 90)) },
@@ -527,10 +474,6 @@ return function(env)
 			h.tailY += 0.4 * math.sin(u * 20) * e
 			return CFrame.new(0, h.h * 0.35 * e, 0) * about(h.h * 0.4, 0, 0, 0, smooth(seg(u, 0.1, 0.9)) * PI2)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1.2, 1.8), size = 0.3, speed = NR(0.1, 0.3), color = cs(WHITE, rgb(60, 230, 255)) },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.4, life = NR(1.6, 2.2), size = 0.3, grow = 1.3, speed = NR(0.2, 0.4), accel = V(0, 0.4, 0), color = cs(rgb(240, 232, 214), rgb(60, 230, 255)), alpha = 0.35 },
-		},
 		burst = {
 			{ tex = "vfx_ring", amount = 2, life = NR(0.6, 0.8), size = 1.5, grow = 3, flat = true, color = cs(rgb(255, 214, 120), rgb(60, 230, 255)), alpha = 0.25 },
 			{ tex = "vfx_star4", amount = 16, life = NR(0.5, 0.9), size = 0.4, speed = NR(4, 7), drag = 3, color = cs(WHITE, rgb(60, 230, 255)) },
@@ -564,11 +507,6 @@ return function(env)
 			return CFrame.new(0, h.h * 0.7 * up, -h.len * 0.05 * up)
 				* about(h.h * 0.5, 0, -0.3 * up + 0.2 * flare, smooth(seg(u, 0.1, 0.75)) * PI2, 0.3 * bell(seg(u, 0.1, 0.75)))
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.5, life = NR(1.2, 1.8), size = 0.35, speed = NR(0.2, 0.5), color = cs(WHITE, rgb(255, 204, 84)) },
-			{ tex = "vfx_spark", amount = 0.35, life = NR(0.4, 0.7), size = 0.24, speed = NR(0.2, 0.5), color = cs(WHITE, rgb(60, 200, 255)) },
-			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 0.15, life = NR(1, 1.6), size = 0.6, grow = 0.6, speed = NR(1, 2), spread = Vector2.new(30, 30), color = cs(rgb(250, 250, 255), rgb(60, 200, 255)), alpha = 0.4 },
-		},
 		burst = {
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, at = "head", color = cs(rgb(60, 200, 255)), alpha = 0.15 },
 			{ tex = "vfx_ring", amount = 3, life = NR(0.6, 0.9), size = 1, grow = 5, at = "head", color = cs(WHITE, rgb(60, 200, 255)), alpha = 0.3 },
@@ -597,10 +535,6 @@ return function(env)
 			h.earP -= 0.4 * curl
 			return CFrame.new(0, h.h * 0.25 * arc(seg(u, 0.15, 0.85)), -h.len * 0.12 * curl) * about(h.h * 0.45, 0, -roll, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_dust", alt = "vfx_glow", amount = 0.5, life = NR(1.2, 1.8), size = 0.5, grow = 1.6, speed = NR(0.3, 0.6), spread = Vector2.new(80, 80), drag = 1, at = "feet", color = cs(rgb(235, 215, 190), rgb(170, 160, 170)), alpha = 0.55, light = 0 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.5, life = NR(1, 1.5), size = 0.25, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(140, 230, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 10, life = NR(0.6, 1), size = 0.8, grow = 1.8, speed = NR(3, 6), spread = Vector2.new(85, 85), drag = 5, at = "feet", color = cs(rgb(235, 215, 190), rgb(170, 160, 170)), alpha = 0.35, light = 0 },
 			{ tex = "vfx_star4", amount = 8, life = NR(0.5, 0.8), size = 0.35, speed = NR(3, 5), drag = 4, color = cs(WHITE, rgb(140, 230, 255)) },
@@ -628,10 +562,6 @@ return function(env)
 			h.earR += 0.6 * yawn + 0.3 * math.sin(u * 40) * shake
 			return CFrame.new(0, h.h * 0.06 * yawn, 0) * about(0, 0, 0.12 * yawn, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.4, life = NR(1.6, 2.4), size = 0.45, grow = 1.4, speed = NR(0.2, 0.4), accel = V(0, 0.4, 0), at = "head", color = cs(rgb(220, 205, 255), rgb(176, 160, 214)), alpha = 0.45 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), color = cs(rgb(255, 250, 220), rgb(255, 226, 120)) },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 10, life = NR(0.6, 1), size = 0.4, speed = NR(2, 4), drag = 3, accel = V(0, 1, 0), at = "head", color = cs(WHITE, rgb(255, 226, 120)) },
 			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 4, life = NR(0.8, 1.2), size = 0.6, grow = 1.4, speed = NR(1, 2), at = "head", color = cs(rgb(230, 215, 255)), alpha = 0.35 },
@@ -658,10 +588,6 @@ return function(env)
 			h.earR += 0.4 * e
 			return CFrame.new(h.h * 0.2 * math.sin(turn) * e, h.h * 0.45 * e, h.h * 0.2 * (1 - math.cos(turn)) * e) * CFrame.Angles(0, turn, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), accel = V(0, -0.2, 0), color = cs(rgb(230, 255, 210), rgb(255, 150, 200)) },
-			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.35, life = NR(1.6, 2.4), size = 0.5, grow = 1.4, speed = NR(0.1, 0.3), color = cs(rgb(255, 245, 200), rgb(190, 245, 170)), alpha = 0.5 },
-		},
 		burst = {
 			{ tex = "vfx_spark", amount = 16, life = NR(0.6, 1), size = 0.3, speed = NR(2, 5), drag = 3, accel = V(0, -1, 0), color = cs(rgb(230, 255, 210), rgb(255, 150, 200)) },
 			{ tex = "vfx_ring", amount = 1, life = NR(0.6, 0.6), size = 1.4, grow = 3.5, color = cs(rgb(255, 236, 150)), alpha = 0.25 },
@@ -692,10 +618,6 @@ return function(env)
 			h.spin += 8 * lift
 			return CFrame.new(0, h.h * (0.18 * lift - 0.03 * splash), 0) * CFrame.Angles(0, turn, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.32, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(255, 226, 130)) },
-			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.3, life = NR(1.8, 2.4), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.4, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(200, 225, 255)), light = 0.5 },
-		},
 		burst = {
 			{ tex = "vfx_raindrop", alt = "vfx_spark", amount = 18, life = NR(0.6, 1), size = 0.35, speed = NR(5, 9), spread = Vector2.new(50, 50), drag = 2, accel = V(0, -14, 0), at = "feet", color = cs(rgb(230, 245, 255), rgb(150, 190, 255)) },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, flat = true, at = "feet", color = cs(rgb(200, 225, 255)), alpha = 0.15 },
@@ -723,10 +645,6 @@ return function(env)
 			h.headP += 0.25 * e
 			return CFrame.new(0, h.h * 0.3 * e, 0) * CFrame.Angles(0, smooth(seg(u, 0.1, 0.9)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.5, life = NR(1.4, 2), size = 0.25, grow = 1.3, speed = NR(0.2, 0.5), accel = V(0, 0.7, 0), color = cs(rgb(255, 200, 220), rgb(190, 150, 240)), alpha = 0.3 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(255, 214, 90)) },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 12, life = NR(0.6, 1), size = 0.4, speed = NR(3, 6), drag = 4, color = cs(WHITE, rgb(255, 214, 90)) },
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 8, life = NR(0.6, 1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 3, accel = V(0, 1, 0), color = cs(rgb(255, 200, 220), rgb(190, 150, 240)), alpha = 0.25 },
@@ -752,10 +670,6 @@ return function(env)
 			h.tailP += 0.4 * toss
 			return CFrame.new(0, h.h * (0.15 * arc(seg(u, 0.45, 0.9)) - 0.03 * dip), 0) * about(0, 0, -0.2 * dip + 0.15 * toss, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.65, life = NR(1, 1.5), size = 0.28, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), at = "head", color = cs(rgb(255, 250, 210), rgb(255, 214, 80)) },
-			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.3, life = NR(1.6, 2.2), size = 0.28, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(190, 150, 240)), light = 0.4 },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 14, life = NR(0.7, 1.1), size = 0.45, speed = NR(4, 7), spread = Vector2.new(30, 30), drag = 2, accel = V(0, -4, 0), at = "head", color = cs(WHITE, rgb(255, 214, 80)) },
 			{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 6, life = NR(0.6, 1), size = 0.4, speed = NR(1, 3), at = "head", color = cs(rgb(255, 250, 210), rgb(150, 90, 230)) },
@@ -785,10 +699,6 @@ return function(env)
 			h.tailP += 0.3 * rear
 			return CFrame.new(0, h.h * 0.08 * pop, 0) * about(0, h.len * 0.35, 0.45 * rear, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 0.35, life = NR(1.8, 2.6), size = 0.6, grow = 1.4, speed = NR(0.1, 0.3), spin = NR(-20, 20), color = cs(rgb(255, 90, 190), rgb(255, 150, 80)), alpha = 0.55 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.65, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), at = "head", color = cs(WHITE, rgb(255, 150, 226)) },
-		},
 		burst = {
 			{ tex = "vfx_burst_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 2, grow = 1.5, at = "head", color = cs(rgb(255, 250, 230), rgb(255, 90, 190)), alpha = 0.15 },
 			{ tex = "vfx_star4", amount = 18, life = NR(0.6, 1), size = 0.4, speed = NR(4, 8), drag = 4, at = "head", color = cs(WHITE, rgb(255, 150, 226)) },
@@ -817,10 +727,6 @@ return function(env)
 			h.tailP += 0.5 * e
 			return CFrame.new(0, (h.h * 0.5 + h.len * 0.5) * e, 0) * about(h.h * 0.5, 0, loop, 0, 0) -- lifted half its length so the loop clears the ground
 		end,
-		aura = {
-			{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.6, life = NR(0.5, 0.9), size = 0.22, speed = NR(0.5, 1.2), spread = Vector2.new(25, 25), color = cs(rgb(255, 220, 150), rgb(255, 120, 90)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.6), size = 0.28, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(110, 240, 200)) },
-		},
 		burst = {
 			{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 8, life = NR(0.4, 0.7), size = 0.7, grow = 0.6, speed = NR(4, 7), spread = Vector2.new(30, 30), drag = 3, color = cs(rgb(255, 230, 140), rgb(255, 120, 90)), alpha = 0.2 },
 			{ tex = "vfx_ember", alt = "vfx_spark", amount = 14, life = NR(0.5, 0.9), size = 0.25, speed = NR(4, 8), drag = 3, accel = V(0, -4, 0), color = cs(rgb(255, 240, 180), rgb(255, 120, 90)) },
@@ -854,10 +760,6 @@ return function(env)
 			h.headP += 0.3 * e
 			return CFrame.new(0, h.h * 0.1 * arc(seg(u, 0.3, 0.7)), 0) * CFrame.Angles(0, 0.2 * math.sin(u * PI2) * e, 0)
 		end,
-		aura = {
-			{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.7, life = NR(0.7, 1.1), size = 0.2, speed = NR(0.5, 1), spread = Vector2.new(20, 20), accel = V(0, 1.2, 0), color = cs(rgb(255, 214, 70), rgb(255, 96, 30)) },
-			{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 0.3, life = NR(0.4, 0.7), size = 0.35, grow = 0.4, speed = NR(0.4, 0.8), accel = V(0, 1.4, 0), color = cs(rgb(255, 220, 80), rgb(255, 96, 30)), alpha = 0.25 },
-		},
 		burst = {
 			{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 1, life = NR(0.4, 0.5), size = 1.1, grow = 1.4, color = cs(rgb(255, 220, 80), rgb(255, 96, 30)), alpha = 0.2 },
 			{ tex = "vfx_ember", alt = "vfx_spark", amount = 10, life = NR(0.5, 0.9), size = 0.26, speed = NR(3, 6), drag = 3, accel = V(0, -3, 0), color = cs(rgb(255, 240, 150), rgb(255, 96, 30)) },
@@ -884,10 +786,6 @@ return function(env)
 			h.tailP += 0.4 * open
 			return CFrame.new(0, h.h * 0.18 * arc(seg(u, 0.2, 0.6)), 0)
 		end,
-		aura = {
-			{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.5, life = NR(0.8, 1.3), size = 0.18, speed = NR(0.3, 0.8), accel = V(0, 0.8, 0), color = cs(rgb(255, 160, 90), rgb(255, 90, 50)) },
-			{ tex = "vfx_dust", alt = "vfx_glow", amount = 0.5, life = NR(1.4, 2), size = 0.3, grow = 1.6, speed = NR(0.1, 0.4), accel = V(0, 0.4, 0), color = cs(rgb(190, 180, 176), rgb(120, 110, 110)), alpha = 0.45, light = 0 },
-		},
 		burst = {
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 6, life = NR(0.9, 1.4), size = 0.35, speed = NR(3, 5), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(rgb(206, 196, 190), rgb(70, 56, 60)), light = 0.2 },
 			{ tex = "vfx_ember", alt = "vfx_spark", amount = 10, life = NR(0.5, 0.9), size = 0.25, speed = NR(3, 6), drag = 3, color = cs(rgb(255, 200, 120), rgb(255, 90, 50)) },
@@ -915,10 +813,6 @@ return function(env)
 			h.tailY += 0.3 * math.sin(u * 30) * up
 			return about(0, h.len * 0.3, 0.5 * up, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.7, life = NR(0.8, 1.3), size = 0.22, speed = NR(0.4, 0.9), spread = Vector2.new(25, 25), accel = V(0, 1, 0), color = cs(rgb(255, 230, 120), rgb(255, 120, 40)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.3, life = NR(1, 1.5), size = 0.24, speed = NR(0.1, 0.3), color = cs(WHITE, rgb(255, 214, 80)) },
-		},
 		burst = {
 			{ tex = "vfx_ember", alt = "vfx_spark", amount = 14, life = NR(0.5, 0.9), size = 0.3, speed = NR(4, 7), drag = 3, accel = V(0, -3, 0), color = cs(rgb(255, 240, 150), rgb(255, 110, 40)) },
 			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 6, life = NR(0.6, 1), size = 0.35, speed = NR(2, 4), drag = 3, at = "head", color = cs(WHITE, rgb(255, 214, 80)) },
@@ -946,10 +840,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * e
 			return about(0, h.len * 0.3, 0.1 * stamp, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_dust", alt = "vfx_glow", amount = 0.6, life = NR(1.4, 2), size = 0.4, grow = 1.8, speed = NR(0.3, 0.6), accel = V(0, 0.8, 0), color = cs(rgb(150, 120, 110), rgb(90, 76, 72)), alpha = 0.4, light = 0 },
-			{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.4, life = NR(0.7, 1.1), size = 0.2, speed = NR(0.4, 0.9), accel = V(0, 1.2, 0), color = cs(rgb(255, 200, 110), rgb(255, 130, 40)) },
-		},
 		burst = {
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 8, life = NR(0.9, 1.4), size = 0.7, grow = 2, speed = NR(1.5, 3), drag = 3, accel = V(0, 1.5, 0), color = cs(rgb(160, 130, 120), rgb(90, 76, 72)), alpha = 0.35, light = 0 },
 			{ tex = "vfx_ember", alt = "vfx_spark", amount = 12, life = NR(0.5, 0.9), size = 0.28, speed = NR(3, 6), drag = 3, accel = V(0, 2, 0), color = cs(rgb(255, 220, 140), rgb(255, 130, 40)) },
@@ -983,10 +873,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * e
 			return CFrame.new(0, h.h * 0.15 * arc(seg(u, 0.15, 0.5)), 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.6, life = NR(1, 1.5), size = 0.24, speed = NR(0.1, 0.3), at = "head", color = cs(WHITE, rgb(255, 210, 90)) },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.4, life = NR(1.4, 2), size = 0.22, grow = 1.3, speed = NR(0.2, 0.5), accel = V(0, 0.5, 0), color = cs(rgb(240, 250, 255), rgb(200, 230, 255)), alpha = 0.3 },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 10, life = NR(0.5, 0.8), size = 0.35, speed = NR(3, 5), drag = 4, at = "head", color = cs(WHITE, rgb(255, 210, 90)) },
 			{ tex = "vfx_ring", amount = 1, life = NR(0.5, 0.5), size = 0.8, grow = 3, at = "head", color = cs(rgb(255, 210, 90)), alpha = 0.25 },
@@ -1014,10 +900,6 @@ return function(env)
 			h.tailY += 0.4 * shake
 			return CFrame.new(0, h.h * 0.12 * arc(seg(u, 0.1, 0.45)), 0) * CFrame.Angles(0, smooth(seg(u, 0.45, 0.9)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.6, life = NR(1.6, 2.4), size = 0.24, speed = NR(0.1, 0.3), accel = V(0, -0.3, 0), spin = NR(-40, 40), color = cs(rgb(240, 250, 255), rgb(176, 226, 255)) },
-			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.3, life = NR(1.6, 2.2), size = 0.26, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(rgb(228, 44, 52), rgb(176, 24, 40)), light = 0.2 },
-		},
 		burst = {
 			{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 14, life = NR(0.7, 1.2), size = 0.32, speed = NR(3, 6), spread = Vector2.new(70, 70), drag = 3, accel = V(0, -2, 0), spin = NR(-120, 120), color = cs(rgb(240, 250, 255), rgb(176, 226, 255)) },
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 5, life = NR(0.9, 1.4), size = 0.35, speed = NR(3, 5), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(rgb(228, 44, 52), rgb(176, 24, 40)), light = 0.2 },
@@ -1043,10 +925,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * bell(u)
 			return about(0, h.len * 0.3, 0.18 * rear, 0, 0) * CFrame.Angles(0, 0, 0.04 * math.sin(u * 60) * slam)
 		end,
-		aura = {
-			{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.6, life = NR(1.6, 2.4), size = 0.28, speed = NR(0.1, 0.3), accel = V(0, -0.3, 0), spin = NR(-40, 40), color = cs(rgb(240, 250, 255), rgb(150, 230, 255)) },
-			{ tex = "vfx_shard", alt = "vfx_star4", amount = 0.35, life = NR(0.9, 1.4), size = 0.22, speed = NR(0.1, 0.4), spin = NR(-60, 60), color = cs(WHITE, rgb(150, 230, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_shard", alt = "vfx_star4", amount = 14, life = NR(0.5, 0.9), size = 0.38, speed = NR(4, 7), spread = Vector2.new(70, 70), drag = 3, accel = V(0, -6, 0), spin = NR(-200, 200), at = "feet", color = cs(WHITE, rgb(150, 230, 255)) },
 			{ tex = "vfx_ring", amount = 1, life = NR(0.5, 0.5), size = 1.4, grow = 3.5, flat = true, at = "feet", color = cs(rgb(150, 230, 255)), alpha = 0.25 },
@@ -1071,10 +949,6 @@ return function(env)
 			h.wingR += 0.5 * e
 			return CFrame.new(0, h.h * 0.8 * arc(seg(u, 0.05, 0.95)), 0) * about(h.h * 0.5, 0, 0.5 * math.cos(u * PI) * e, smooth(seg(u, 0.2, 0.8)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.5, life = NR(1.4, 2), size = 0.26, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(220, 248, 255), rgb(150, 220, 255)), alpha = 0.3 },
-			{ tex = "vfx_shard", alt = "vfx_star4", amount = 0.35, life = NR(0.9, 1.4), size = 0.22, speed = NR(0.1, 0.4), spin = NR(-60, 60), color = cs(WHITE, rgb(255, 214, 90)) },
-		},
 		burst = {
 			{ tex = "vfx_raindrop", alt = "vfx_spark", amount = 16, life = NR(0.6, 1), size = 0.32, speed = NR(5, 9), spread = Vector2.new(50, 50), drag = 2, accel = V(0, -14, 0), color = cs(rgb(230, 250, 255), rgb(120, 214, 255)) },
 			{ tex = "vfx_shard", alt = "vfx_star4", amount = 10, life = NR(0.5, 0.9), size = 0.38, speed = NR(4, 7), drag = 3, spin = NR(-200, 200), color = cs(WHITE, rgb(120, 214, 255)) },
@@ -1109,10 +983,6 @@ return function(env)
 			h.headP += 0.25 * hop
 			return CFrame.new(0, h.h * 0.35 * hop, 0) * CFrame.Angles(0, 0.35 * math.sin(u * PI2 * 2) * e, 0.12 * math.sin(u * 30) * e)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.5, life = NR(1.2, 1.8), size = 0.24, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.5, 0), color = cs(WHITE, rgb(120, 255, 170)), alpha = 0.3 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.24, color = cs(WHITE, rgb(255, 150, 200)) },
-		},
 		burst = {
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 14, life = NR(0.6, 1.1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 2, accel = V(0, 3, 0), color = cs(WHITE, rgb(120, 255, 170)), alpha = 0.25 },
 			{ tex = "vfx_ring", amount = 1, life = NR(0.45, 0.45), size = 1.2, grow = 3.5, flat = true, at = "feet", color = cs(rgb(255, 150, 200)), alpha = 0.25 },
@@ -1141,11 +1011,6 @@ return function(env)
 			h.tailY += 0.6 * math.sin(u * 35) * rear
 			return CFrame.new(0, h.h * 0.08 * rear, -h.h * 0.12 * strike) * about(h.h * 0.15, 0, 0.12 * rear - 0.25 * strike, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_spark", amount = 0.5, life = NR(0.3, 0.6), size = 0.24, speed = NR(0, 0.3), color = cs(WHITE, rgb(90, 255, 150)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(176, 96, 255)) },
-			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 0.3, life = NR(0.2, 0.35), size = 0.45, color = cs(rgb(220, 255, 230), rgb(90, 255, 150)) },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 8, life = NR(0.2, 0.4), size = 0.7, speed = NR(1, 3), color = cs(WHITE, rgb(90, 255, 150)) },
 			{ tex = "vfx_spark", amount = 18, life = NR(0.3, 0.6), size = 0.32, speed = NR(6, 9), drag = 5, color = cs(WHITE, rgb(176, 96, 255)) },
@@ -1180,11 +1045,6 @@ return function(env)
 			h.spin += 12 * bell(u)
 			return CFrame.new(0, h.h * 0.25 * hop, -h.h * 0.08 * slash)
 		end,
-		aura = {
-			{ tex = "vfx_spark", amount = 0.5, life = NR(0.3, 0.6), size = 0.24, speed = NR(0, 0.3), color = cs(WHITE, rgb(90, 230, 255)) },
-			{ tex = "vfx_feather", amount = 0.3, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(196, 250, 255)), light = 0.4 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(150, 255, 96)) },
-		},
 		burst = {
 			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 8, life = NR(0.4, 0.7), size = 0.6, grow = 0.5, speed = NR(6, 10), spread = Vector2.new(25, 25), drag = 4, color = cs(rgb(200, 250, 255), rgb(90, 230, 255)), alpha = 0.25 },
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 6, life = NR(0.9, 1.4), size = 0.4, speed = NR(3, 5), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(WHITE, rgb(196, 250, 255)), light = 0.4 },
@@ -1216,11 +1076,6 @@ return function(env)
 			h.earR += 0.4 * up
 			return CFrame.new(0, h.h * 0.4 * up, 0) * CFrame.Angles(0, smooth(seg(u, 0.1, 0.85)) * PI2, 0.06 * math.sin(u * 12) * up)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 236, 160)) },
-			{ tex = "vfx_spark", amount = 0.45, life = NR(0.4, 0.7), size = 0.24, speed = NR(0, 0.4), color = cs(WHITE, rgb(90, 255, 150)) },
-			{ tex = "vfx_glow", amount = 0.2, life = NR(1.2, 1.8), size = 0.5, grow = 1.5, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(90, 255, 150)), alpha = 0.6 },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 2.5, flat = true, spin = NR(200, 260), at = "feet", color = cs(rgb(90, 255, 150), rgb(255, 236, 160)), alpha = 0.15 },
 			{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 14, life = NR(0.6, 1), size = 0.4, speed = NR(2, 4), drag = 2, accel = V(0, 4, 0), color = cs(WHITE, rgb(90, 255, 150)) },
@@ -1260,10 +1115,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * bell(u)
 			return CFrame.new(0, h.h * 0.06 * open, -h.h * 0.15 * chomp) * CFrame.Angles(0.1 * open - 0.12 * chomp, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.5, life = NR(1.2, 1.8), size = 0.24, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.5, 0), color = cs(WHITE, rgb(255, 196, 150)), alpha = 0.3 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.24, color = cs(WHITE, rgb(255, 226, 110)) },
-		},
 		burst = {
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 14, life = NR(0.6, 1.1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 2, accel = V(0, 3, 0), color = cs(WHITE, rgb(255, 196, 150)), alpha = 0.25 },
 			{ tex = "vfx_star4", amount = 8, life = NR(0.5, 0.9), size = 0.35, speed = NR(4, 7), drag = 4, color = cs(WHITE, rgb(255, 226, 110)) },
@@ -1293,10 +1144,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * hop
 			return CFrame.new(0, h.h * (0.35 * hop - 0.05 * crouch), 0) * CFrame.Angles(0.08 * hop, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.24, color = cs(WHITE, rgb(255, 184, 64)) },
-			{ tex = "vfx_glow", amount = 0.2, life = NR(1.2, 1.8), size = 0.45, grow = 1.4, speed = NR(0.1, 0.3), color = cs(rgb(220, 226, 246)), alpha = 0.6 },
-		},
 		burst = {
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.5, grow = 4, flat = true, at = "feet", color = cs(rgb(255, 184, 64)), alpha = 0.15 },
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 8, life = NR(0.5, 0.8), size = 0.6, grow = 1.6, speed = NR(3, 5), spread = Vector2.new(80, 80), drag = 5, at = "feet", color = cs(rgb(230, 234, 246)), alpha = 0.35, light = 0.3 },
@@ -1321,10 +1168,6 @@ return function(env)
 			h.limb += 0.3 * bell(u)
 			return CFrame.new(0, h.h * 0.2 * up, 0) * CFrame.Angles(0, smooth(seg(u, 0.1, 0.85)) * PI2 * 2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(255, 236, 150)) },
-			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 0.3, life = NR(1.8, 2.6), size = 0.7, grow = 1.4, speed = NR(0.1, 0.3), spin = NR(-20, 20), color = cs(rgb(124, 76, 232), rgb(255, 120, 210)), alpha = 0.55 },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 3, flat = true, spin = NR(180, 240), at = "feet", color = cs(rgb(124, 76, 232), rgb(255, 120, 210)), alpha = 0.15 },
 			{ tex = "vfx_star4", amount = 14, life = NR(0.6, 1), size = 0.4, speed = NR(5, 8), drag = 4, color = cs(WHITE, rgb(255, 236, 150)) },
@@ -1352,11 +1195,6 @@ return function(env)
 			h.tailY += 0.6 * math.sin(u * 30) * rear
 			return CFrame.new(0, h.h * 0.15 * rear, 0) * CFrame.Angles(0, smooth(seg(u, 0.25, 0.8)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 0.3, life = NR(1.8, 2.6), size = 0.7, grow = 1.4, speed = NR(0.1, 0.3), spin = NR(-20, 20), color = cs(rgb(150, 90, 255), rgb(60, 40, 120)), alpha = 0.55 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(255, 222, 120)) },
-			{ tex = "vfx_spark", amount = 0.35, life = NR(0.3, 0.6), size = 0.22, speed = NR(0, 0.3), color = cs(WHITE, rgb(150, 90, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 2.5, flat = true, spin = NR(200, 260), at = "feet", color = cs(rgb(150, 90, 255), rgb(255, 222, 120)), alpha = 0.15 },
 			{ tex = "vfx_spark", amount = 18, life = NR(0.3, 0.6), size = 0.32, speed = NR(6, 9), drag = 5, color = cs(WHITE, rgb(150, 90, 255)) },
@@ -1388,11 +1226,6 @@ return function(env)
 			h.spin += 12 * bell(u)
 			return CFrame.new(0, h.h * 0.3 * hop, 0)
 		end,
-		aura = {
-			{ tex = "vfx_shard", alt = "vfx_star4", amount = 0.3, life = NR(1.2, 1.8), size = 0.2, speed = NR(0.2, 0.5), accel = V(0, -0.4, 0), spin = NR(-60, 60), color = cs(rgb(110, 70, 220), rgb(34, 28, 58)) },
-			{ tex = "vfx_feather", amount = 0.25, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(rgb(110, 70, 220), rgb(34, 28, 58)), light = 0.4 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(255, 190, 70)) },
-		},
 		burst = {
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 8, life = NR(0.9, 1.4), size = 0.4, speed = NR(3, 5), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(rgb(110, 70, 220), rgb(34, 28, 58)), light = 0.4 },
 			{ tex = "vfx_shard", alt = "vfx_star4", amount = 12, life = NR(0.5, 0.9), size = 0.3, speed = NR(4, 7), drag = 4, spin = NR(-200, 200), color = cs(rgb(150, 110, 255), rgb(110, 70, 220)) },
@@ -1423,11 +1256,6 @@ return function(env)
 			h.spin += 12 * bell(u)
 			return CFrame.new(0, h.h * 0.12 * curl, 0) * about(h.h * 0.35, 0, -smooth(seg(u, 0.2, 0.75)) * PI2, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(255, 236, 150)) },
-			{ tex = "vfx_feather", amount = 0.3, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(214, 232, 255)), light = 0.4 },
-			{ tex = "vfx_glow", amount = 0.2, life = NR(1.2, 1.8), size = 0.5, grow = 1.5, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(150, 200, 255)), alpha = 0.6 },
-		},
 		burst = {
 			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 8, life = NR(0.4, 0.7), size = 0.6, grow = 0.5, speed = NR(6, 10), spread = Vector2.new(25, 25), drag = 4, color = cs(rgb(255, 250, 220), rgb(255, 236, 150)), alpha = 0.25 },
 			{ tex = "vfx_feather", alt = "vfx_streak", amount = 6, life = NR(0.9, 1.4), size = 0.4, speed = NR(3, 5), drag = 3, accel = V(0, -1.5, 0), spin = NR(-150, 150), color = cs(WHITE, rgb(214, 232, 255)), light = 0.4 },
@@ -1456,11 +1284,6 @@ return function(env)
 			h.headP += 0.2 * squeeze
 			return CFrame.new(0, h.h * (0.2 * jet - 0.03 * squeeze), h.h * 0.35 * jet) * CFrame.Angles(-0.15 * jet, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 226, 120)) },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.4, life = NR(1.2, 1.8), size = 0.24, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.5, 0), color = cs(WHITE, rgb(255, 200, 160)), alpha = 0.3 },
-			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 0.25, life = NR(1.8, 2.6), size = 0.7, grow = 1.4, speed = NR(0.1, 0.3), spin = NR(-20, 20), color = cs(rgb(255, 168, 110), rgb(255, 226, 120)), alpha = 0.55 },
-		},
 		burst = {
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 16, life = NR(0.7, 1.1), size = 0.35, grow = 1.4, speed = NR(3, 6), drag = 4, accel = V(0, 1, 0), color = cs(WHITE, rgb(255, 200, 160)), alpha = 0.25 },
 			{ tex = "vfx_star4", amount = 16, life = NR(0.6, 1), size = 0.45, speed = NR(5, 9), drag = 4, color = cs(WHITE, rgb(255, 226, 120)) },
@@ -1495,11 +1318,6 @@ return function(env)
 			h.spin += 20 * bell(u)
 			return CFrame.new(0, h.h * (0.4 * hop - 0.05 * crouch), 0) * CFrame.Angles(0, smooth(seg(u, 0.2, 0.65)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 0.4, life = NR(0.5, 0.8), size = 0.45, grow = 0.4, speed = NR(0.6, 1.1), accel = V(0, 1.5, 0), color = cs(rgb(220, 190, 255), rgb(150, 90, 255)), alpha = 0.2 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 200, 80)) },
-			{ tex = "vfx_nebula", alt = "vfx_glow", amount = 0.25, life = NR(1.8, 2.6), size = 0.7, grow = 1.4, speed = NR(0.1, 0.3), spin = NR(-20, 20), color = cs(rgb(150, 90, 255), rgb(40, 30, 70)), alpha = 0.55 },
-		},
 		burst = {
 			{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 1, life = NR(0.5, 0.6), size = 1.8, grow = 1.4, color = cs(rgb(220, 190, 255), rgb(150, 90, 255)), alpha = 0.15 },
 			{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 12, life = NR(0.5, 0.9), size = 0.6, grow = 0.4, speed = NR(4, 7), drag = 4, accel = V(0, 2, 0), color = cs(rgb(220, 190, 255), rgb(150, 90, 255)), alpha = 0.2 },
@@ -1536,10 +1354,6 @@ return function(env)
 			h.headP += 0.2 * e
 			return CFrame.new(0, h.h * 0.45 * arc(seg(u, 0.05, 0.95)), 0) * about(h.h * 0.5, 0, -smooth(seg(u, 0.15, 0.8)) * PI2, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_glow", alt = "vfx_spark", amount = 0.35, life = NR(0.8, 1.2), size = 0.18, speed = NR(0, 0.2), accel = V(0, -2, 0), color = cs(rgb(255, 236, 140), rgb(255, 200, 60)), alpha = 0.2, light = 0.6 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.3, life = NR(1, 1.5), size = 0.22, color = cs(WHITE, rgb(255, 214, 90)) },
-		},
 		burst = {
 			{ tex = "vfx_glow", alt = "vfx_spark", amount = 12, life = NR(0.6, 1), size = 0.3, speed = NR(2, 4), drag = 2, accel = V(0, -5, 0), color = cs(rgb(255, 236, 140), rgb(255, 190, 40)), alpha = 0.15, light = 0.6 },
 			{ tex = "vfx_spark", amount = 10, life = NR(0.4, 0.7), size = 0.3, speed = NR(4, 7), drag = 3, color = cs(WHITE, rgb(255, 214, 90)) },
@@ -1567,10 +1381,6 @@ return function(env)
 			h.tailP += 0.3 * rear
 			return CFrame.new(0, h.h * 0.12 * rear, 0) * about(0, 0, -0.25 * rear, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_feather", amount = 0.2, life = NR(1.6, 2.2), size = 0.24, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(rgb(255, 214, 90), rgb(226, 88, 58)), light = 0.3 },
-			{ tex = "vfx_spark", alt = "vfx_star4", amount = 0.3, life = NR(0.8, 1.2), size = 0.2, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(255, 240, 170), rgb(255, 180, 60)) },
-		},
 		burst = {
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.5, grow = 4, at = "head", color = cs(rgb(255, 230, 140)), alpha = 0.15 },
 			{ tex = "vfx_feather", amount = 6, life = NR(0.9, 1.4), size = 0.35, grow = 0.8, speed = NR(2, 4), drag = 3, accel = V(0, -2, 0), spin = NR(-120, 120), color = cs(rgb(255, 214, 90), rgb(250, 250, 245)), light = 0.4 },
@@ -1600,10 +1410,6 @@ return function(env)
 			h.tailP += 0.4 * dive
 			return CFrame.new(0, h.h * (0.5 * up - 0.1 * dive), 0) * about(h.h * 0.5, 0, 0.7 * dive, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_raindrop", alt = "vfx_glow", amount = 0.3, life = NR(0.8, 1.2), size = 0.2, speed = NR(0, 0.3), accel = V(0, -2, 0), color = cs(rgb(200, 250, 255), rgb(40, 196, 230)), alpha = 0.2 },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.3, life = NR(1.4, 2), size = 0.2, grow = 1.3, speed = NR(0.2, 0.5), accel = V(0, 0.5, 0), color = cs(WHITE, rgb(120, 230, 240)), alpha = 0.3 },
-		},
 		burst = {
 			{ tex = "vfx_raindrop", alt = "vfx_glow", amount = 14, life = NR(0.5, 0.9), size = 0.3, speed = NR(4, 7), spread = Vector2.new(50, 50), drag = 2, accel = V(0, -10, 0), at = "feet", color = cs(WHITE, rgb(40, 196, 230)), alpha = 0.15 },
 			{ tex = "vfx_ring", amount = 2, life = NR(0.5, 0.8), size = 1.2, grow = 4, flat = true, at = "feet", color = cs(rgb(150, 240, 255)), alpha = 0.25 },
@@ -1630,10 +1436,6 @@ return function(env)
 			h.headP += 0.45 * rear - 0.3 * slam
 			return CFrame.new(0, h.h * 0.08 * rear, 0) * about(0, h.len * 0.3, -0.45 * rear + 0.08 * slam, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_dust", alt = "vfx_glow", amount = 0.3, life = NR(1.2, 1.8), size = 0.6, grow = 1.5, speed = NR(0.3, 0.6), spread = Vector2.new(80, 80), drag = 1, at = "feet", color = cs(rgb(240, 232, 210), rgb(206, 196, 84)), alpha = 0.6, light = 0 },
-			{ tex = "vfx_spark", alt = "vfx_star4", amount = 0.3, life = NR(0.8, 1.2), size = 0.22, speed = NR(0.2, 0.5), accel = V(0, 0.5, 0), color = cs(rgb(255, 240, 200), rgb(255, 206, 70)) },
-		},
 		burst = {
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.8, grow = 4, flat = true, at = "feet", color = cs(rgb(255, 240, 200)), alpha = 0.15 },
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 8, life = NR(0.5, 0.9), size = 0.7, grow = 1.6, speed = NR(3, 5), spread = Vector2.new(80, 80), drag = 5, at = "feet", color = cs(rgb(240, 232, 210)), alpha = 0.35, light = 0.3 },
@@ -1665,10 +1467,6 @@ return function(env)
 			h.spin += 6 * bell(u)
 			return CFrame.new(0, h.h * 0.02 * math.abs(math.sin(u * 30)) * dash, -h.len * 0.5 * dash) * about(0, 0, 0.1 * low, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_spark", alt = "vfx_star4", amount = 0.4, life = NR(0.8, 1.2), size = 0.22, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(255, 240, 170), rgb(255, 206, 70)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.3, life = NR(1, 1.5), size = 0.25, at = "head", color = cs(WHITE, rgb(70, 160, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 8, life = NR(0.5, 0.8), size = 0.6, grow = 1.6, speed = NR(3, 5), spread = Vector2.new(80, 80), drag = 5, at = "feet", color = cs(rgb(214, 112, 62), rgb(160, 120, 100)), alpha = 0.35, light = 0.3 },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.5, grow = 4, at = "head", color = cs(rgb(255, 214, 120)), alpha = 0.15 },
@@ -1699,10 +1497,6 @@ return function(env)
 			h.spin += 8 * bell(u)
 			return CFrame.new(0, h.h * 0.5 * up, 0) * about(h.h * 0.5, 0, -0.2 * up + 0.35 * hurl, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 0.6, life = NR(0.2, 0.35), size = 0.5, color = cs(rgb(255, 250, 200), rgb(255, 236, 110)) },
-			{ tex = "vfx_feather", amount = 0.25, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(rgb(214, 236, 255), rgb(70, 120, 225)), light = 0.3 },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 10, life = NR(0.2, 0.4), size = 0.9, speed = NR(2, 4), color = cs(WHITE, rgb(255, 236, 110)) },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.55, 0.55), size = 2, grow = 4, flat = true, at = "feet", color = cs(rgb(200, 220, 255)), alpha = 0.15 },
@@ -1730,11 +1524,6 @@ return function(env)
 			h.wingR += 0.6 * e
 			return CFrame.new(0, h.h * 0.7 * arc(seg(u, 0.05, 0.95)), 0) * about(h.h * 0.5, 0, -smooth(seg(u, 0.15, 0.85)) * PI2, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.5, life = NR(1, 1.6), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(255, 214, 90)) },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.35, life = NR(1.4, 2), size = 0.24, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(WHITE, rgb(255, 214, 224)), alpha = 0.3 },
-			{ tex = "vfx_wisp", alt = "vfx_spark", amount = 0.12, life = NR(1.2, 1.8), size = 0.5, grow = 0.6, speed = NR(0.5, 1), spread = Vector2.new(40, 40), accel = V(0, 0.5, 0), color = cs(rgb(255, 236, 160), rgb(255, 180, 210)), alpha = 0.35 },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 20, life = NR(0.6, 1.1), size = 0.45, speed = NR(5, 9), drag = 4, color = cs(WHITE, rgb(255, 214, 90)) },
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 12, life = NR(0.6, 1.1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 2, accel = V(0, 3, 0), color = cs(WHITE, rgb(255, 214, 224)), alpha = 0.25 },
@@ -1764,11 +1553,6 @@ return function(env)
 			h.tailP += 0.4 * rear
 			return CFrame.new(0, h.h * (0.1 * rear + 0.04 * bark), 0) * about(0, h.len * 0.3, -0.35 * rear, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 0.65, life = NR(0.2, 0.35), size = 0.45, at = "head", color = cs(rgb(220, 250, 255), rgb(80, 170, 255)) },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(255, 206, 70)) },
-			{ tex = "vfx_wisp", alt = "vfx_spark", amount = 0.15, life = NR(1.2, 1.8), size = 0.6, grow = 0.6, speed = NR(0.5, 1), spread = Vector2.new(40, 40), accel = V(0, 0.5, 0), color = cs(rgb(200, 236, 255), rgb(80, 170, 255)), alpha = 0.35 },
-		},
 		burst = {
 			{ tex = "vfx_lightning_fb", alt = "vfx_spark", book = "random", amount = 12, life = NR(0.2, 0.4), size = 0.9, speed = NR(2, 4), at = "head", color = cs(WHITE, rgb(80, 170, 255)) },
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, at = "head", color = cs(rgb(150, 210, 255)), alpha = 0.15 },
@@ -1805,10 +1589,6 @@ return function(env)
 			h.wingR += 0.5 * e
 			return CFrame.new(0, h.h * 0.6 * arc(seg(u, 0.05, 0.95)), 0) * CFrame.Angles(0, smooth(seg(u, 0.1, 0.9)) * PI2 * 2, 0.15 * math.sin(u * PI2) * e)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.45, life = NR(1.4, 2), size = 0.26, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(WHITE, rgb(120, 230, 220)), alpha = 0.3 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.24, color = cs(WHITE, rgb(255, 170, 190)) },
-		},
 		burst = {
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 12, life = NR(0.6, 1.1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 2, accel = V(0, 3, 0), color = cs(WHITE, rgb(120, 230, 220)), alpha = 0.25 },
 			{ tex = "vfx_star4", amount = 12, life = NR(0.5, 0.9), size = 0.4, speed = NR(4, 7), drag = 3, color = cs(rgb(255, 240, 170), rgb(255, 170, 190)) },
@@ -1836,10 +1616,6 @@ return function(env)
 			h.earR += 0.4 * up
 			return CFrame.new(h.h * 0.12 * math.sin(u * PI2 * 2) * up, h.h * 0.25 * hop, 0) * CFrame.Angles(0, 0, 0.08 * math.sin(u * PI2 * 2) * up)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(120, 240, 255)) },
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.3, life = NR(1.2, 1.8), size = 0.22, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.5, 0), color = cs(WHITE, rgb(255, 226, 200)), alpha = 0.3 },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 14, life = NR(0.5, 0.9), size = 0.42, speed = NR(5, 8), drag = 4, color = cs(WHITE, rgb(120, 240, 255)) },
 			{ tex = "vfx_spark", amount = 12, life = NR(0.3, 0.6), size = 0.3, speed = NR(6, 9), drag = 5, color = cs(WHITE, rgb(255, 108, 86)) },
@@ -1871,10 +1647,6 @@ return function(env)
 			h.headP += 0.2 * coil - 0.15 * strike
 			return CFrame.new(0, h.h * 0.04 * coil, -h.h * 0.1 * strike) * about(0, 0, 0.1 * coil - 0.12 * strike, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(255, 70, 64)) },
-			{ tex = "vfx_spark", amount = 0.4, life = NR(0.3, 0.6), size = 0.22, speed = NR(0, 0.3), color = cs(WHITE, rgb(150, 130, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 16, life = NR(0.5, 0.9), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(255, 70, 64)) },
 			{ tex = "vfx_spark", amount = 14, life = NR(0.3, 0.6), size = 0.32, speed = NR(6, 9), drag = 5, color = cs(WHITE, rgb(150, 130, 255)) },
@@ -1907,10 +1679,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 30) * bell(u)
 			return CFrame.new(0, h.h * 0.08 * toss, -h.h * 0.1 * toss) * about(0, h.len * 0.3, 0.05 * math.sin(u * 50) * paw + 0.12 * toss, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 206, 80)) },
-			{ tex = "vfx_star4", amount = 0.3, life = NR(1.2, 1.8), size = 0.22, speed = NR(0.1, 0.3), accel = V(0, 0.3, 0), color = cs(rgb(255, 244, 196), rgb(120, 150, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_dust", alt = "vfx_glow", amount = 6, life = NR(0.5, 0.8), size = 0.6, grow = 1.6, speed = NR(3, 5), spread = Vector2.new(80, 80), drag = 5, at = "feet", color = cs(rgb(235, 240, 255)), alpha = 0.35, light = 0.3 },
 			{ tex = "vfx_star4", amount = 18, life = NR(0.6, 1), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(255, 206, 80)) },
@@ -1944,11 +1712,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 25) * reach
 			return CFrame.new(0, h.h * 0.25 * hop, 0) * CFrame.Angles(0, smooth(seg(u, 0.3, 0.75)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 240, 170)) },
-			{ tex = "vfx_star4", amount = 0.3, life = NR(1.4, 2), size = 0.22, speed = NR(0.1, 0.3), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(120, 170, 255)) },
-			{ tex = "vfx_glow", amount = 0.2, life = NR(1.2, 1.8), size = 0.5, grow = 1.5, speed = NR(0.2, 0.5), accel = V(0, 0.4, 0), at = "head", color = cs(rgb(255, 240, 170)), alpha = 0.6 },
-		},
 		burst = {
 			{ tex = "vfx_star4", amount = 20, life = NR(0.6, 1.1), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(255, 240, 170)) },
 			{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 12, life = NR(0.6, 1), size = 0.4, speed = NR(2, 4), drag = 2, accel = V(0, 4, 0), color = cs(WHITE, rgb(120, 170, 255)) },
@@ -1983,11 +1746,6 @@ return function(env)
 			h.headP += 0.3 * e
 			return CFrame.new(0, h.h * 0.55 * arc(seg(u, 0.05, 0.95)), 0) * about(h.h * 0.5, 0, 0.3 * e, smooth(seg(u, 0.15, 0.85)) * PI2, 0)
 		end,
-		aura = {
-			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.4, life = NR(1.4, 2), size = 0.26, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(WHITE, rgb(40, 196, 176)), alpha = 0.3 },
-			{ tex = "vfx_feather", amount = 0.3, life = NR(1.6, 2.2), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.5, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(196, 170, 255)), light = 0.4 },
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(170, 120, 255)) },
-		},
 		burst = {
 			{ tex = "vfx_wisp", alt = "vfx_streak", amount = 8, life = NR(0.4, 0.7), size = 0.6, grow = 0.5, speed = NR(6, 10), spread = Vector2.new(25, 25), drag = 4, color = cs(rgb(220, 210, 255), rgb(170, 120, 255)), alpha = 0.25 },
 			{ tex = "vfx_bubble", alt = "vfx_glow", amount = 12, life = NR(0.6, 1.1), size = 0.35, grow = 1.4, speed = NR(2, 4), drag = 2, accel = V(0, 3, 0), color = cs(WHITE, rgb(40, 196, 176)), alpha = 0.25 },
@@ -2019,11 +1777,6 @@ return function(env)
 			h.earR += 0.4 * butt
 			return CFrame.new(0, h.h * 0.1 * arc(seg(u, 0.4, 0.65)), h.h * 0.1 * back - h.h * 0.15 * butt) * about(0, 0, -0.1 * butt, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.28, color = cs(WHITE, rgb(255, 206, 70)) },
-			{ tex = "vfx_star4", amount = 0.35, life = NR(1.2, 1.8), size = 0.24, speed = NR(0.1, 0.4), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(255, 110, 120)) },
-			{ tex = "vfx_glow", amount = 0.2, life = NR(1.2, 1.8), size = 0.5, grow = 1.5, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(255, 220, 200)), alpha = 0.6 },
-		},
 		burst = {
 			{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.8, grow = 4, flat = true, at = "feet", color = cs(rgb(255, 206, 70)), alpha = 0.15 },
 			{ tex = "vfx_star4", amount = 20, life = NR(0.6, 1), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(255, 110, 120)) },
@@ -2055,11 +1808,6 @@ return function(env)
 			h.tailY += 0.5 * math.sin(u * 25) * up
 			return CFrame.new(0, h.h * 0.05 * up, 0) * about(0, h.len * 0.3, 0.12 * up, 0, 0)
 		end,
-		aura = {
-			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.5, life = NR(1, 1.6), size = 0.3, speed = NR(0.1, 0.4), at = "head", color = cs(WHITE, rgb(120, 230, 255)) },
-			{ tex = "vfx_star4", amount = 0.35, life = NR(1.4, 2), size = 0.24, speed = NR(0.1, 0.3), accel = V(0, 0.3, 0), color = cs(WHITE, rgb(255, 170, 140)) },
-			{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.25, life = NR(1.6, 2.4), size = 0.8, grow = 1.4, speed = NR(0.2, 0.5), accel = V(0, 0.5, 0), at = "head", color = cs(rgb(120, 230, 255), rgb(255, 168, 104)), alpha = 0.4 },
-		},
 		burst = {
 			{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 3, flat = true, spin = NR(180, 240), at = "feet", color = cs(rgb(120, 230, 255), rgb(255, 170, 140)), alpha = 0.15 },
 			{ tex = "vfx_star4", amount = 24, life = NR(0.6, 1.1), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(120, 230, 255)) },

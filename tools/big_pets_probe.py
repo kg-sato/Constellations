@@ -1,15 +1,15 @@
 """Do the pets fit the game at their size (owner, 2026-12-27: "Increase base size of all the pets to be 2x as large")? Pictures of a full pen
 from its gate and from the player's own camera, then for a few pets, short to very long and Normal to Colossal, the player standing in the
 hub, on the launch pad and in the air with that pet beside him; and how much of the screen's middle, where he steers, the pet covers.
-    python tools/studio_lock.py <name> -- python tools/big_pets_probe.py <folder under qa/overlap> [phone_20x9] [pc_16x9] [fly]
-fly = one flight for each pet as well. Refuses while Studio is in Play."""
+    python tools/studio_lock.py <name> -- python tools/big_pets_probe.py <folder under qa/overlap> [phone_20x9] [pc_16x9] [fly | fly=<Id>]
+fly = one flight for each pet as well, or for that one. Refuses while Studio is in Play."""
 import json, os, sys, time
 sys.argv[1:1] = [] if len(sys.argv) > 1 else ["big"]
 import overlap_shots as o  # noqa: E402
 
-PEN = [("SunrisePeacock", "Legendary", "Normal"), ("SkyChick", "Common", "Big"), ("CrystalWhale", "Legendary", "Normal"), ("CloudPuppy", "Rare", "Normal"), ("NebulaDragon", "Mythic", "Colossal"),
-       ("WindBunny", "Uncommon", "Normal"), ("GoldenRobin", "Epic", "Huge"), ("GumdropFrog", "Uncommon", "Normal"), ("ZeusEagle", "Mythic", "Normal"), ("PrismFox", "Rare", "Normal")]
-BESIDE = [("SkyChick", 1), ("CloudPuppy", 1.75), ("ZeusEagle", 1), ("NebulaDragon", 7), ("CrystalWhale", 1)]
+PEN = [("SkyChick", "Common", "Normal"), ("MagmaHound", "Sacred", "Normal"), ("CosmicLion", "Sacred", "Normal"), ("NebulaDragon", "Celestial", "Normal"), ("SkyChick", "Common", "Huge"),
+       ("CloudPuppy", "Rare", "Normal"), ("GoldenRobin", "Epic", "Normal"), ("CrystalWhale", "Legendary", "Normal"), ("PrismFox", "Rare", "Normal"), ("MagmaHound", "Sacred", "Colossal")]
+BESIDE = [("SkyChick", 1), ("MagmaHound", 1), ("CosmicLion", 1), ("NebulaDragon", 1), ("NebulaDragon", 7)]
 # share of a box in the screen's middle (half its width, 0.15 to 0.75 of its height) under the pet's own box, and where the player stands on it
 COVER = o.LP + """local c = workspace.CurrentCamera local v = c.ViewportSize
 local f = workspace.PetVisuals:FindFirstChild('Followers') local m = f and f:FindFirstChildOfClass('Model')
@@ -62,7 +62,7 @@ task.spawn(function() local t = os.clock() while os.clock() - t < 5 do c.CameraT
                 o.run(o.LP + "p.Character.Humanoid:MoveTo(p.Character.HumanoidRootPart.Position + Vector3.new(26, 0, 26)) return 1")
                 time.sleep(1.3)
                 shot(f"{dev}_walk_{sp}{scale}")
-                if "fly" not in sys.argv or n:
+                if not {"fly", "fly=" + sp} & set(sys.argv) or n:
                     continue
                 srv((o.ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8"))
                 t0, k = time.time(), {}

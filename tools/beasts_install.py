@@ -1,0 +1,325 @@
+"""Puts the creatures of tools/art/beasts (assets/models/Beasts/<Id>.glb and .json) into the open place, Edit mode only.
+    python tools/studio_lock.py <name> -- python tools/beasts_install.py <Id ...|all> [again] [from=<folder>] [upload]
+all = every finished creature but those in HOLD. A creature whose files have not changed since the last time is skipped (a hash on its template in the
+place, and in assets/models/Beasts/ids.json for the upload); again = also those. upload = only sends the files to Roblox, four at
+a time; that needs no Studio, so do it before you queue for the lock. Prints INSTALLED, same or FAILED for each and ends with
+exit 1 when one failed. from = the models of another look with the same parts, e.g. from=qa/beasts/hybrid/models (tools/art/beast_hybrid.py);
+both looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and PetsConfig synced.
+
+ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and one MeshPart per JSON part. The template already has its
+size in the game (JSON game_height), so scale 1 is the size Normal. Attributes of the model: Rig "Creature", GameHeight, SeatY (where a
+rider stands), SeatAhead (how far before its middle, if not there), AssetId, Hash. Of a part: Kind (part / face / glow / lid), Motion, JointParent (PetVisualController.motionCF), and an
+Attachment "Joint" at its hinge. An Attachment "Fx_<name>" marks each place an effect comes from (JSON emit), its front the creature's.
+Parts and lids carry the stud tile, a glow is Neon in its colour, a lid is invisible until the blink.
+Assets.PetsGrey.<Id>: the same shapes in greys, for the rare colours (PetVisualController.applyMutation).
+Assets.PetsFar.<Id> and PetsGrey.<Id>Far: its far twin, one mesh and one for what glows (made by tools/art/beast_far.py, run that first)."""
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import studio  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DIR = ROOT / "assets" / "models" / "Beasts"
+FAR = DIR / "far"
+IDS = DIR / "ids.json"                          # Id -> { hash of an uploaded file: its asset id }
+CONFIG = ROOT / "src" / "shared" / "Config" / "PetsConfig.luau"
+HOLD = set("".split())   # Ids here are neither uploaded nor installed: models whose look is not cleared yet (docs/CREATURE_BRIEF.md, last section)
+ONE = threading.Lock()
+STUD = "rbxassetid://85038186601744"            # assets/textures/StudRelief.png
+
+STAGE = r"""
+local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")
+local info = game:GetService("HttpService"):JSONDecode(__INFO__)
+local m = SS.AssetInbox:FindFirstChild("Beast_" .. info.id)
+assert(m, "the upload did not come in")
+local k = info.k
+local function v(p) return Vector3.new(p[1], p[2], p[3]) * k end
+local function plain(part)
+	for _, c in part:GetChildren() do
+		c:Destroy()
+	end
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+end
+local out = Instance.new("Model")
+out.Name = info.id
+local root = Instance.new("Part")
+root.Name, root.Size, root.Transparency, root.CFrame = "Root", Vector3.one * 0.2, 1, CFrame.identity
+plain(root)
+root.CastShadow, root.Parent = false, out
+out.PrimaryPart = root
+for _, p in info.parts do
+	local part = m:FindFirstChild(p.name, true)
+	assert(part and part:IsA("MeshPart"), "no MeshPart " .. p.name)
+	plain(part)
+	part.Size *= k
+	part.CFrame = CFrame.new(v(p.bbox_center_roblox))
+	part.CastShadow = p.kind == "part"
+	part.Material, part.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+	if p.glow_color then
+		part.Material, part.Color = Enum.Material.Neon, Color3.fromRGB(p.glow_color[1], p.glow_color[2], p.glow_color[3])
+	end
+	part.TextureID = if p.kind == "part" or p.kind == "lid" then "__STUD__" else ""
+	part.Transparency = if p.kind == "lid" then 1 else 0
+	part:SetAttribute("Kind", p.kind)
+	part:SetAttribute("Motion", p.motion)
+	part:SetAttribute("JointParent", p.parent)
+	part.Parent = out
+	local a = Instance.new("Attachment")
+	a.Name, a.Parent = "Joint", part
+	a.WorldPosition = v(p.pivot_roblox)
+end
+for name, at in info.emit do
+	local part = out:FindFirstChild(info.emit_on[name])
+	assert(part, "no part " .. info.emit_on[name] .. " for " .. name)
+	local a = Instance.new("Attachment")
+	a.Name, a.Parent = "Fx_" .. name, part
+	a.WorldPosition = v(at)
+end
+for name, value in { Rig = "Creature", GameHeight = info.high, SeatY = info.seat, SeatAhead = info.ahead, AssetId = info.asset, Hash = info.hash } do
+	out:SetAttribute(name, value)
+end
+local grey = Instance.new("Folder")
+grey.Name = info.id
+for _, p in info.parts do
+	local part = m:FindFirstChild("Grey_" .. p.name, true)
+	if part then
+		plain(part)
+		part.Name, part.Parent = p.name, grey
+	end
+end
+local greys = RS.Assets:FindFirstChild("PetsGrey") or Instance.new("Folder")
+greys.Name, greys.Parent = "PetsGrey", RS.Assets
+for _, q in { { RS.Assets.Pets, out }, { greys, grey } } do -- the old one goes when the new one is whole
+	local old = q[1]:FindFirstChild(info.id)
+	if old then
+		old:Destroy()
+	end
+	q[2].Parent = q[1]
+end
+m:Destroy()
+local _, size = out:GetBoundingBox()
+return string.format("OK %d parts %d greys %d spots, %.1f x %.1f x %.1f studs", #info.parts, #grey:GetChildren(), #info.spots, size.X, size.Y, size.Z)
+"""
+
+
+# the far twin: the same place and size in the game as the creature
+STAGE_FAR = r"""
+local RS = game:GetService("ReplicatedStorage")
+local info = game:GetService("HttpService"):JSONDecode(__INFO__)
+local m = game:GetService("ServerStorage").AssetInbox:FindFirstChild("BeastFar_" .. info.id)
+assert(m, "the upload did not come in")
+local out, grey, root = Instance.new("Model"), Instance.new("Folder"), Instance.new("Part")
+out.Name, grey.Name = info.id, info.id .. "Far"
+root.Name, root.Size, root.Transparency, root.CFrame = "Root", Vector3.one * 0.2, 1, CFrame.identity
+root.Anchored, root.CanCollide, root.CanQuery, root.CanTouch, root.CastShadow, root.Parent = true, false, false, false, false, out
+out.PrimaryPart = root
+for name, q in info.meshes do
+	local part = m:FindFirstChild(name, true)
+	assert(part and part:IsA("MeshPart"), "no MeshPart " .. name)
+	for _, c in part:GetChildren() do
+		c:Destroy()
+	end
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.Size *= info.k
+	part.CFrame = CFrame.new(Vector3.new(table.unpack(q.center)) * info.k)
+	part.Material, part.Color, part.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), ""
+	if name == "FarGlow" then
+		part.Material, part.Color = Enum.Material.Neon, Color3.fromRGB(table.unpack(info.glow_color))
+	end
+	part:SetAttribute("Kind", if name == "FarGlow" then "glow" else "part")
+	part.Name = if name == "Grey_Far" then "Far" else name
+	part.Parent = if name == "Grey_Far" then grey else out
+end
+out:SetAttribute("Hash", info.hash)
+for _, q in { { "PetsFar", out }, { "PetsGrey", grey } } do
+	local f = RS.Assets:FindFirstChild(q[1]) or Instance.new("Folder")
+	f.Name, f.Parent = q[1], RS.Assets
+	local old = f:FindFirstChild(q[2].Name)
+	if old then
+		old:Destroy()
+	end
+	q[2].Parent = f
+end
+m:Destroy()
+return "OK far"
+"""
+
+
+def upload(pet, glb, sha, ids):
+    """the asset id of the file as it is now"""
+    if sha in ids.get(pet, {}):
+        return ids[pet][sha]
+    for _ in range(2):                          # Roblox answers "Unknown Error" now and then
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)), "--name", "Constellation_BeastFar_" + pet[:-4] if pet.endswith(".far") else "Constellation_Beast_" + pet, "--desc", "Constellation creature"],
+                           capture_output=True, text=True, cwd=ROOT)
+        line = [s for s in r.stdout.splitlines() if s.startswith("{")]
+        if line:
+            break
+    if r.returncode or not line:
+        raise RuntimeError("upload: " + (r.stdout + r.stderr)[-300:])
+    with ONE:
+        ids.setdefault(pet, {})[sha] = str(json.loads(line[-1])["assetId"])
+        IDS.write_text(json.dumps(ids, indent=1, sort_keys=True), encoding="utf-8")
+    return ids[pet][sha]
+
+
+def mark(ids):
+    """in assets/uploads.json every upload of a creature that is not its model of today says "superseded", so that no tool picks an old one"""
+    sys.path.insert(0, str(ROOT / "tools" / "art"))
+    import jsonlock
+    now = set()
+    for folder in (IDS.parent, ROOT / "qa" / "beasts" / "hybrid" / "models", FAR):      # the carved look, the one of small cubes, the far twins
+        for f in folder.glob("*.glb"):
+            if f.stem not in HOLD:
+                now.add(ids.get(f.stem + (".far" if folder == FAR else ""), {}).get(hashlib.sha256(f.read_bytes()).hexdigest()[:16]))
+    said = []
+
+    def write(rows):
+        for r in rows:
+            if r.get("name", "").startswith(("Constellation_Beast_", "Constellation_BeastFar_")):
+                r.pop("superseded", None)
+                if str(r["assetId"]) not in now:
+                    r["superseded"] = True
+                    said.append(r["name"].split("_")[-1])
+        return rows
+    jsonlock.update(str(ROOT / "assets" / "uploads.json"), write, [])
+    print(len(said), "older uploads marked as superseded in assets/uploads.json:", " ".join(sorted(said)), flush=True)
+
+
+def read(pet):
+    """the file, its hash and its JSON, looked over"""
+    glb, d = DIR / (pet + ".glb"), json.loads((DIR / (pet + ".json")).read_text(encoding="utf-8"))
+    names = {p["name"] for p in d["parts"]}
+    lost = [p["name"] for p in d["parts"] if p["parent"] and p["parent"] not in names] + [s for s, on in d["emit_on"].items() if on not in names]
+    if lost:
+        raise RuntimeError("these hang on a part that is not there, build it again: " + " ".join(lost))
+    return glb, hashlib.sha256(glb.read_bytes()).hexdigest()[:16], d
+
+
+def insert(name, asset, stage):
+    said = ""
+    for wait in (0, 4, 10, 20):                 # a fresh upload is sometimes not ready yet
+        time.sleep(wait)
+        studio.run(f'local o = game.ServerStorage.AssetInbox:FindFirstChild("{name}") if o then o:Destroy() end return 1')
+        studio.call("insert_asset", {"assetId": asset, "assetName": name, "assetType": "Model", "parentPath": "game.ServerStorage.AssetInbox"})
+        said = studio.run(stage)
+        if "OK " in said:
+            return said
+        if "did not come in" not in said:
+            break
+    raise RuntimeError(said[-400:])
+
+
+def far(pet, ids, there, again):
+    """its far twin, made from the model of today"""
+    glb = FAR / (pet + ".glb")
+    d, own = json.loads((FAR / (pet + ".json")).read_text(encoding="utf-8")), json.loads((DIR / (pet + ".json")).read_text(encoding="utf-8"))
+    if d["made_from"] != hashlib.sha256((DIR / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
+        raise RuntimeError("its far twin is out of date: tools/art/beast_far.py " + pet)
+    sha = hashlib.sha256(glb.read_bytes()).hexdigest()[:16]
+    info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "glow_color": d.get("glow_color")}
+    info["hash"] = hashlib.sha256((sha + json.dumps(info, sort_keys=True) + STAGE_FAR).encode()).hexdigest()[:16]
+    if there.get(pet + ".far") == info["hash"] and not again:
+        return "same"
+    insert("BeastFar_" + pet, upload(pet + ".far", glb, sha, ids), STAGE_FAR.replace("__INFO__", studio.lstr(json.dumps(info))))
+    return "INSTALLED"
+
+
+def install(pet, ids, there, again):
+    glb, sha, d = read(pet)
+    mark = hashlib.sha256((sha + json.dumps(d, sort_keys=True) + STAGE).encode()).hexdigest()[:16]
+    if there.get(pet) == mark and not again:
+        return "same"
+    asset = upload(pet, glb, sha, ids)
+    k = d["game_height"] / d["height"]
+    info = {"id": pet, "asset": asset, "hash": mark, "k": k, "high": d["game_height"], "seat": round(d["seat_y"] * k, 3), "ahead": round(d["seat_ahead"] * k, 3) if "seat_ahead" in d else None, "emit": d["emit"], "emit_on": d["emit_on"], "spots": list(d["emit"]),
+            "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox")},
+                       "parent": "Body" if re.fullmatch("Leg[MN][LR]", p["name"]) else p.get("parent")} for p in d["parts"]]}     # the middle legs step by themselves (PetGait)
+    said = insert("Beast_" + pet, asset, STAGE.replace("__STUD__", STUD).replace("__INFO__", studio.lstr(json.dumps(info))))
+    return "INSTALLED " + said[said.index("OK ") + 3:].strip().strip('"')
+
+
+def footprints(pets):
+    """how long or wide each stands at the size Normal, into PetsConfig.Footprint; True when that changed something"""
+    text = old = CONFIG.read_bytes().decode("utf-8")
+    a = text.index("PetsConfig.Footprint = {")
+    z = text.index("} :: { [string]: number }", a)
+    table = text[a:z]
+    for pet in pets:
+        d = json.loads((DIR / (pet + ".json")).read_text(encoding="utf-8"))
+        foot = f"{pet} = {max(d['width'], d['length']) * d['game_height'] / d['height']:.2f}"
+        table, n = re.subn(rf"\b{pet} = [\d.]+", foot, table)
+        if not n:
+            table = table.rstrip("\t") + f"\t{foot},\n"
+    text = text[:a] + table + text[z:]
+    if text != old:
+        CONFIG.write_bytes(text.encode("utf-8"))
+    return text != old
+
+
+def main():
+    global DIR
+    again = "again" in sys.argv
+    DIR = next((ROOT / a[5:] for a in sys.argv[1:] if a.startswith("from=")), DIR)
+    every = sorted(p.stem for p in DIR.glob("*.glb") if p.with_suffix(".json").exists())
+    want = [a for a in sys.argv[1:] if a not in ("again", "upload") and not a.startswith("from=")]
+    if not want:                                # an empty list never means everything: a slip sent unfinished models to Roblox (2026-12-27)
+        sys.exit(__doc__)
+    want = [p for p in every if p not in HOLD] if want == ["all"] else want
+    held = [p for p in want if p in HOLD]
+    if held:
+        sys.exit("on hold, nothing done: " + " ".join(held))
+    ids = json.loads(IDS.read_text(encoding="utf-8")) if IDS.exists() else {}
+    if "upload" in sys.argv:
+        def send(pet):
+            try:
+                glb, sha, _ = read(pet)
+                was = sha in ids.get(pet, {})
+                print(pet, "was there" if was else "UPLOADED", upload(pet, glb, sha, ids), flush=True)
+                twin = FAR / (pet + ".glb")
+                upload(pet + ".far", twin, hashlib.sha256(twin.read_bytes()).hexdigest()[:16], ids)
+                return True
+            except Exception as e:
+                print(pet, "FAILED", str(e).strip()[-300:], flush=True)
+                return False
+        with ThreadPoolExecutor(4) as pool:
+            good = all(list(pool.map(send, want)))
+        mark(ids)
+        sys.exit(0 if good else 1)
+    if studio.playing():
+        sys.exit("Studio is in Play: stop it first")
+    out = studio.run("""local SS = game:GetService("ServerStorage")
+local f = SS:FindFirstChild("AssetInbox") or Instance.new("Folder") f.Name = "AssetInbox" f.Parent = SS
+local t = {} for _, m in game.ReplicatedStorage.Assets.Pets:GetChildren() do if m:GetAttribute("Hash") then table.insert(t, m.Name .. "=" .. m:GetAttribute("Hash")) end end
+local twins = game.ReplicatedStorage.Assets:FindFirstChild("PetsFar") for _, m in if twins then twins:GetChildren() else {} do table.insert(t, m.Name .. ".far=" .. m:GetAttribute("Hash")) end
+return "HAVE " .. table.concat(t, " ")""")
+    if "HAVE" not in out:
+        sys.exit("Studio does not answer: " + out[-300:])
+    there = dict(re.findall(r"([\w.]+)=(\w{16})", out))
+    done, failed = [], []
+    for pet in want:
+        try:
+            if pet not in every:
+                raise RuntimeError("no finished model in assets/models/Beasts")
+            print(pet, install(pet, ids, there, again), "| far twin", far(pet, ids, there, again), flush=True)
+            done.append(pet)
+        except Exception as e:
+            print(pet, "FAILED", str(e).strip()[-400:], flush=True)
+            failed.append(pet)
+    mark(ids)
+    if footprints(done):
+        print("PetsConfig.Footprint written;", studio.sync(["PetsConfig"])[-120:])
+    print(f"{len(done)} creatures in place, {len(failed)} failed", *failed)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

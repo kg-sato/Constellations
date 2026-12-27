@@ -32,7 +32,7 @@ return {
 			{ 1.1, "burst", "Muzzle", { Shape = "spark", Color = { WHITE, GREEN, LEAF }, N = 24, Speed = 1.5, Size = 0.08, Fall = 0.8, Life = 0.6 } },
 			{ 1.12, "ring", "Core", { Color = { WHITE, GREEN }, Reach = 0.9, N = 18, Life = 0.4, Size = 0.1, Up = true } },
 		},
-		Sound = { { 0.4, "ClampLock", 0.35 }, { 0.62, "ZapDash", 0.22 }, { 1.1, "BoltStrike", 0.32 } },
+		Sound = { { 0.4, "ClampLock", 0.14 }, { 0.62, "ZapDash", 0.27 }, { 1.1, "BoltStrike", 0.36 } },
 	},
 	NeonAxolotl = { -- lifts its front, its gill horns snap forward like a fan, and a wave of neon runs down its back and off its tail
 		Time = 2.0,
@@ -54,7 +54,7 @@ return {
 			{ 1.12, "burst", "TailTip", { Shape = "star", Color = { WHITE, MINT, ROSE }, N = 16, Speed = 1.5, Size = 0.1, Life = 0.8 } },
 			{ 1.42, "ring", "Feet", { Color = { MINT, PINK }, Reach = 1.1, N = 20 } },
 		},
-		Sound = { { 0.2, "BreathIn", 0.25 }, { 0.48, "MonsterBreath", 0.35 }, { 0.55, "SparkleRise", 0.25 } },
+		Sound = { { 0.2, "BreathIn", 0.37 }, { 0.48, "ZapDash", 0.49 }, { 0.55, "SparkleRise", 0.42 } },
 	},
 	CyberAlien = { -- crosses both blades of light before its chest and tears them apart with a roar: a shield of shards springs up round it
 		Time = 2.4,
@@ -78,7 +78,7 @@ return {
 			{ 0.96, "orbit", "Core", { Shape = "shard", Color = { TEAL, WHITE, INDIGO }, N = 8, For = 1.0, Reach = 0.72, Turns = 0.5, Rise = 0.3, Size = 0.22 } },
 			{ 1.0, "ring", "Mouth", { Color = { WHITE, TEAL }, Reach = 0.6, N = 14, Life = 0.4, Size = 0.09, Up = true } },
 		},
-		Sound = { { 0.3, "Charge", 0.2 }, { 0.6, "SwordTouch", 0.35 }, { 0.92, "MonsterBreath", 0.4 } },
+		Sound = { { 0.3, "Charge", 0.20 }, { 0.6, "SwordTouch", 0.33 }, { 0.92, "VoiceGrowl", 0.51, 1.15 } },
 	},
 	LaserPanther = { -- flickers left and right as if it were gone, and is there: paw, shoulder blades, tail, three laser cuts in one breath
 		Time = 2.0,
@@ -100,7 +100,7 @@ return {
 			{ 1.06, "burst", "TailTip", { Shape = "streak", Color = { WHITE, LILAC, VIOLET }, N = 14, Speed = 1.9, Size = 0.2, Cone = 40, Life = 0.45 } },
 			{ 1.08, "ring", "Mouth", { Shape = "shard", Color = { WHITE, VIOLET, PURPLE }, Reach = 0.8, N = 14, Life = 0.5, Size = 0.11, Up = true } },
 		},
-		Sound = { { 0.3, "ZapDash", 0.25 }, { 0.74, "WhooshFast", 0.3 }, { 1.05, "SwordTouch", 0.35 } },
+		Sound = { { 0.3, "ZapDash", 0.49 }, { 0.74, "WhooshFast", 0.38 }, { 1.05, "SwordTouch", 0.33 } },
 	},
 	CircuitCobra = { -- current climbs from its plug to the hood, the hood slams open; it sways once and strikes, light drops from both fangs
 		Time = 2.3,
@@ -122,7 +122,7 @@ return {
 			{ 1.16, "ring", "Feet", { Shape = "spark", Color = { WHITE, GREEN, LEAF }, Reach = 1.4, N = 28, Size = 0.11 } },
 			{ 1.16, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.12, "Charge", 0.2 }, { 0.55, "BoltStrike", 0.3 }, { 1.15, "TeethClack", 0.45 } },
+		Sound = { { 0.5, "VoiceHiss", 0.50 }, { 0.55, "BoltStrike", 0.20 }, { 1.15, "TeethClack", 0.22 } },
 	},
 	PhotonMantis = { -- its wings stand up and hum, both scythes rise; two cuts crosswise, and it holds the cross
 		Time = 2.2,
@@ -148,7 +148,7 @@ return {
 			{ 0.92, "ring", "Feet", { Color = { CYAN, LIME }, Reach = 1.2, N = 20 } },
 			{ 1.2, "burst", "Tip", { Shape = "shard", Color = { WHITE, CYAN }, N = 20, Speed = 0.7, Size = 0.09, Fall = 1.5, Life = 0.9 } },
 		},
-		Sound = { { 0.28, "FeatherFlutter", 0.25 }, { 0.71, "SwordTouch", 0.35 }, { 0.89, "WhooshFast", 0.35 } },
+		Sound = { { 0.28, "FeatherFlutter", 0.73 }, { 0.71, "SwordTouch", 0.59 }, { 0.89, "WhooshFast", 0.60 } },
 	},
 	BeamCow = { -- scrapes the ground; the ring drops, and its beam lifts the whole bull off its feet with the stones under it, then lets go
 		Time = 2.5,
@@ -175,7 +175,7 @@ return {
 			{ 1.28, "quake", "Feet", { Strong = 0.45 } },
 			{ 1.5, "breath", "Nose", { Shape = "smoke", Color = { WHITE, GREEN }, For = 0.35, N = 28, Size = 0.09, Grow = 2.2, Long = 0.55, Cone = 12 } },
 		},
-		Sound = { { 0.45, "StoneRise", 0.35 }, { 1.27, "BodyThud", 0.45 }, { 1.32, "BellToll", 0.25 } },
+		Sound = { { 0.45, "StoneRise", 0.21 }, { 1.27, "BodyThud", 0.54 }, { 1.32, "VoiceBull", 0.50 } },
 	},
 	SaucerSquid = { -- draws all eight arms in and opens them one after the other like a flower; beams stand under them while the eye stares
 		Time = 2.8,
@@ -203,6 +203,6 @@ return {
 			{ 1.14, "ring", "Feet", { Color = { WHITE, GREEN, INDIGO }, Reach = 1.3, N = 28, Life = 0.7 } },
 			{ 1.16, "ring", "Eye", { Shape = "shard", Color = { WHITE, GREEN }, Reach = 0.8, N = 16, Life = 0.5, Size = 0.1, Up = true } },
 		},
-		Sound = { { 0.3, "BreathIn", 0.3 }, { 1.1, "HitMagic", 0.35 }, { 1.13, "MonsterBreath", 0.3 } },
+		Sound = { { 0.3, "BreathIn", 0.58 }, { 1.1, "HitMagic", 0.37 }, { 1.13, "BubbleRise", 0.21 } },
 	},
 }

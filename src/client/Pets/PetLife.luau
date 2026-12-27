@@ -132,6 +132,8 @@ function PetLife.Map(rig: any)
 			e.kind = "head"
 		elseif nm == "Jaw" then
 			e.kind = "jaw"
+		elseif nm == "Neck" or nm == "Neck2" or nm == "Neck3" then -- a creature's long neck, piece by piece
+			e.kind, e.n = "neck", tonumber(string.sub(nm, 5)) or 1
 		elseif nm == "EarL" or nm == "EarR" then
 			e.kind = "ear"
 		elseif nm == "Tail" or nm == "Tail2" or nm == "Tail3" or nm == "TailL" or nm == "TailR" then
@@ -170,6 +172,7 @@ function PetLife.Map(rig: any)
 	end
 	local k = math.max(0.3, rig.h / 3)
 	rig.life = map
+	rig.tail2 = names.Tail2 == true
 	rig.lids = lids
 	rig.fam = fam
 	rig.k = k -- model studs per board stud
@@ -791,7 +794,10 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 	local kind = e.kind
 	local sp, d, fam = a.sp, a.d, a.fam
 	local side = e.side
-	if kind == "head" then
+	if kind == "neck" then -- it goes a part of the head's way, and a slow wave runs up it
+		local w = a.t * 1.3 - e.n * 0.9
+		return CFrame.fromEulerAnglesYXZ(0.3 * sp.hp.x + 0.05 * math.sin(w) * d.micro, 0.3 * sp.hy.x + 0.06 * math.sin(0.7 * w) * d.micro, 0)
+	elseif kind == "head" then
 		local lieH = if fam == "four" or fam == "flyer" then sp.lie.x * 12 * DEG else 0
 		return CFrame.fromEulerAnglesYXZ(sp.hp.x - lieH + (a.bodyP or 0) * 0.6, sp.hy.x, -sp.hr.x)
 	elseif kind == "jaw" then
@@ -811,6 +817,9 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		local fan = if e.id == "fan" then side else 0
 		local wave = if fan ~= 0 then math.sin(a.t * 1.6 + fan * 0.6) * 0.12 else 0
 		local swish = if fam == "swim" then math.sin(a.t * (2 + a.speed)) * (0.15 + d.swim * 0.25) else 0
+		if rig.tail2 and fan == 0 and fam ~= "swim" then -- a tail in pieces: a wave runs down it
+			wave = 0.13 * math.sin(a.t * 1.7 - e.n * 1.0)
+		end
 		local pitch = sp.tp.x - (if fam == "four" then sp.sit.x * 0.4 else 0)
 		return CFrame.fromEulerAnglesYXZ(-pitch, sp.ty.x + fan * sp.tails.x * 0.6 + wave + swish, 0)
 	elseif kind == "wing" then

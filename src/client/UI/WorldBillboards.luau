@@ -206,7 +206,7 @@ local function setTags(sign, info, ped)
 		end
 	end
 	-- over the pet's head (the sign hangs on the pet itself, ShownTop is its height over that part), or low over an empty nest
-	local lift = if sign.Adornee ~= nil then (tonumber(ped:GetAttribute("ShownTop")) or 4) + 0.7 + sign.Size.Y.Scale / 2 else 1.9
+	local lift = if sign.Adornee ~= nil then (tonumber(ped:GetAttribute("ShownTop")) or 4) + 1.4 + sign.Size.Y.Scale / 2 else 1.9
 	if math.abs(sign.StudsOffset.Y - lift) > 0.05 then
 		sign.StudsOffset = Vector3.new(0, lift, 0)
 	end

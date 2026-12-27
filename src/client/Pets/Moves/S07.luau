@@ -24,7 +24,7 @@ return {
 			{ 1.22, "ring", "Feet", { Shape = "ember", Color = { HOT, LAVA }, Reach = 1.1, N = 24, Size = 0.1 } },
 			{ 1.2, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.3, "Charge", 0.2 }, { 1.16, "ForgeWhoomph", 0.6 } },
+		Sound = { { 0.3, "Charge", 0.31 }, { 1.16, "ForgeWhoomph", 0.47 } },
 	},
 	CinderSalamander = { -- lies flat, lashes round so that its torch of a tail draws a bow of fire, then spreads its frill and hisses
 		Time = 2.2,
@@ -44,7 +44,7 @@ return {
 			{ 1.06, "burst", "Frill", { Shape = "spark", Color = { HOT, LAVA }, N = 16, Speed = 1.3, Size = 0.08, Fall = 0.7, Life = 0.7 } },
 			{ 1.08, "ring", "Mouth", { Color = { HOT, LAVA }, Reach = 0.6, N = 12, Size = 0.08, Life = 0.4, Up = true } },
 		},
-		Sound = { { 0.42, "WhipPan", 0.3 }, { 0.56, "FlameCatch", 0.35 }, { 1.04, "BreathPuff", 0.4 } },
+		Sound = { { 0.42, "WhipPan", 0.56 }, { 0.56, "FlameCatch", 0.57 }, { 1.04, "BreathPuff", 0.52 } },
 	},
 	AshVulture = { -- sinks its head between its shoulders, throws both wings over it like a tent, screeches from under them and shakes off the ash
 		Time = 2.4,
@@ -66,7 +66,7 @@ return {
 			{ 1.02, "burst", "Collar", { Shape = "spark", Color = { HOT, GLOW }, N = 14, Speed = 1.1, Size = 0.07, Fall = 0.5, Life = 0.8 } },
 			{ 1.72, "burst", "Wing", { Shape = "feather", Color = { ASH, SMOKE }, N = 12, Speed = 1.1, Size = 0.13, Fall = 0.6, Life = 1.1 } },
 		},
-		Sound = { { 0.45, "WingUnfurl", 0.3 }, { 1.0, "RavenCaw", 0.4 }, { 1.68, "FeatherFlutter", 0.25 } },
+		Sound = { { 0.45, "WingUnfurl", 0.54 }, { 1, "RavenCaw", 0.60 }, { 1.68, "FeatherFlutter", 0.73 } },
 	},
 	BlazePanda = { -- rears up, claps its fists into flame, roars with both arms wide and hammers them into the ground
 		Time = 2.6,
@@ -88,7 +88,7 @@ return {
 			{ 1.18, "burst", "Fist", { Shape = "block", Color = { LAVA, EMBER }, N = 12, Speed = 1.3, Size = 0.1, Fall = 2, Life = 0.8 } },
 			{ 1.2, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.57, "ForgeWhoomph", 0.4 }, { 1.17, "BodyThud", 0.5 }, { 1.45, "MonsterBreath", 0.3 } },
+		Sound = { { 0.57, "ForgeWhoomph", 0.26 }, { 1.17, "BodyThud", 0.34 }, { 1.45, "VoiceBear", 0.50 } },
 	},
 	DuneCamel = { -- aims with lowered horns, stamps left, stamps right, and at the second stamp both its volcanoes go off while it bellows
 		Time = 2.4,
@@ -114,7 +114,7 @@ return {
 			{ 1.12, "burst", "Hump2", { Shape = "spark", Color = { HOT, LAVA, EMBER }, N = 18, Speed = 1.4, Size = 0.11, Fall = 1.8, Life = 1 } },
 			{ 1.16, "burst", "Hump2", { Shape = "smoke", Color = { DUST, SMOKE }, N = 6, Speed = 0.5, Size = 0.24, Grow = 1.8, Life = 1 } },
 		},
-		Sound = { { 0.54, "BodyThud", 0.3 }, { 0.93, "RockDebris", 0.4 }, { 1.1, "TrumpetCall", 0.25 } },
+		Sound = { { 0.54, "BodyThud", 0.54 }, { 0.93, "RockDebris", 0.57 }, { 1.1, "VoiceBull", 0.50, 0.8 } },
 	},
 	LavaTortoise = { -- draws in its head and sinks while the mountain trembles; it throws up its head, the crater erupts, and it lands with all its weight
 		Time = 2.6,
@@ -136,7 +136,7 @@ return {
 			{ 1.08, "burst", "Crater", { Shape = "smoke", Color = SMOKE, N = 9, Speed = 0.6, Size = 0.3, Grow = 2, Life = 1.2 } },
 			{ 1.73, "ring", "Feet", { Shape = "dust", Color = DUST, Reach = 1.2, N = 22, Size = 0.18, Life = 0.7 } },
 		},
-		Sound = { { 0.35, "StoneTurn", 0.3 }, { 0.96, "ForgeWhoomph", 0.5 }, { 1.72, "BodyThud", 0.5 } },
+		Sound = { { 0.35, "StoneTurn", 0.21 }, { 0.96, "ForgeWhoomph", 0.47 }, { 1.72, "BodyThud", 0.54 } },
 	},
 	PlasmaRex = { -- light climbs its blades from tail to neck; it tears its head up and roars a pillar of plasma into the sky, then snaps shut and stamps
 		Time = 2.5,
@@ -160,7 +160,7 @@ return {
 			{ 0.93, "ring", "Feet", { Color = { WHITEHOT, PLASMA }, Reach = 1.25, N = 28, Size = 0.13 } },
 			{ 0.93, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.12, "Charge", 0.25 }, { 0.9, "BoltStrike", 0.35 }, { 1.78, "TeethClack", 0.5 } },
+		Sound = { { 0.9, "VoiceDragon", 0.51, 0.85 }, { 0.9, "BoltStrike", 0.20 }, { 1.78, "TeethClack", 0.22 } },
 	},
 	EmberWyrm = { -- bows and shuts its wings before it like a gate while its belly glows, then flings the cloak open: a storm of embers whirls round it
 		Time = 2.8,
@@ -182,6 +182,6 @@ return {
 			{ 1.02, "orbit", "Heart", { Shape = "ember", Color = { HOT, LAVA }, N = 8, For = 1.3, Reach = 0.75, Turns = 1.3, Rise = 0.35, Size = 0.12 } },
 			{ 1.68, "burst", "Wing", { Shape = "ember", Color = { HOT, LAVA }, N = 12, Speed = 1.1, Size = 0.07, Life = 0.9 } },
 		},
-		Sound = { { 0.3, "BreathIn", 0.3 }, { 0.96, "FireWings", 0.35 }, { 1.05, "MonsterBreath", 0.3 } },
+		Sound = { { 0.3, "BreathIn", 0.37 }, { 0.96, "FireWings", 0.49 }, { 1.05, "VoiceDragon", 0.50 } },
 	},
 }

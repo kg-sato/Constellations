@@ -27,7 +27,7 @@ return {
 			{ 1.02, "burst", "Quill", { Shape = "bolt", Color = { PALE, YELLOW }, N = 8, Speed = 0.5, Size = 0.28, Grow = 1.1, Life = 0.3 } },
 			{ 1.16, "burst", "QuillBack", { Shape = "spark", Color = { PALE, YELLOW }, N = 16, Speed = 1.2, Size = 0.08, Fall = 1.1, Life = 0.7 } },
 		},
-		Sound = { { 0.2, "PawStep", 0.3 }, { 0.74, "ZapDash", 0.3 }, { 0.8, "TeethChatter", 0.25 } },
+		Sound = { { 0.2, "PawStep", 0.32 }, { 0.74, "ZapDash", 0.49 }, { 0.8, "TeethChatter", 0.38 } },
 	},
 	CoilSnail = { -- draws in its head while the coil winds up like a spring; it lets go, sparks race up the tower, and the head shoots out
 		Time = 2.2,
@@ -48,7 +48,7 @@ return {
 			{ 1.1, "ring", "Shell1", { Color = { ICE, CYAN, COPPER }, Reach = 1.05, N = 24, Life = 0.55 } },
 			{ 1.14, "burst", "Horn", { Shape = "twinkle", Color = { ICE, CYAN }, N = 10, Speed = 0.7, Size = 0.13, Life = 0.5 } },
 		},
-		Sound = { { 0.12, "TurbineSpool", 0.25 }, { 1.06, "ZapDash", 0.35 }, { 1.12, "MetalNod", 0.25 } },
+		Sound = { { 0.12, "TurbineSpool", 0.47 }, { 1.06, "ZapDash", 0.49 }, { 1.12, "MetalNod", 0.24 } },
 	},
 	SparkWolf = { -- sinks to the hunt, throws up its head and howls; a bolt runs from its mane down its back and tail into the ground
 		Time = 2.5,
@@ -70,7 +70,7 @@ return {
 			{ 1.1, "burst", "Paw", { Shape = "spark", Color = { PALE, YELLOW }, N = 14, Speed = 1.1, Size = 0.08, Fall = 1.2, Life = 0.6 } },
 			{ 1.15, "breath", "Mouth", { Shape = "wisp", Color = { ICE, BLUE }, For = 0.6, N = 14, Size = 0.14, Grow = 1.8, Long = 0.9, Cone = 16 } },
 		},
-		Sound = { { 0.72, "SpiritCall", 0.4 }, { 1.0, "BoltStrike", 0.2 } },
+		Sound = { { 0.72, "VoiceHowl", 0.50, 1.05 }, { 1, "BoltStrike", 0.20 } },
 	},
 	ThunderOwl = { -- looks slowly over its own back, whips round to you, and throws the cloak open with a clap of thunder
 		Time = 2.4,
@@ -90,7 +90,7 @@ return {
 			{ 1.02, "burst", "Wing", { Shape = "feather", Color = { CYAN, NAVY }, N = 14, Speed = 1.2, Size = 0.13, Fall = 0.5, Life = 1.2 } },
 			{ 1.06, "burst", "Chest", { Shape = "spark", Color = { PALE, GOLD }, N = 14, Speed = 1.3, Size = 0.07, Life = 0.6 } },
 		},
-		Sound = { { 0.1, "FeatherFlutter", 0.25 }, { 0.94, "WingUnfurl", 0.35 }, { 1.0, "HitThunder1", 0.3 } },
+		Sound = { { 0.1, "FeatherFlutter", 0.73 }, { 0.94, "WingUnfurl", 0.54 }, { 1, "HitThunder1", 0.36 } },
 	},
 	LightningGriffin = { -- rears on its lion's legs with beating wings and strikes down: three bolts leave its talons like a claw
 		Time = 2.5,
@@ -113,7 +113,7 @@ return {
 			{ 1.14, "ring", "Feet", { Color = { ICE, CYAN, GOLD }, Reach = 1.15, N = 24 } },
 			{ 1.14, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.5, "WingFlapBig", 0.3 }, { 1.1, "BoltStrike", 0.3 }, { 1.3, "PhoenixCry", 0.25 } },
+		Sound = { { 0.5, "WingFlapBig", 0.30 }, { 1.1, "BoltStrike", 0.20 }, { 1.3, "PhoenixCry", 0.43 } },
 	},
 	TempestRhino = { -- rakes the ground twice, lunges horn first and tosses its head: its own cloud thunders at it
 		Time = 2.5,
@@ -137,7 +137,7 @@ return {
 			{ 1.14, "ring", "Feet", { Shape = "dust", Color = { CLOUD, DUST }, Reach = 1.1, N = 20, Size = 0.17, Life = 0.7 } },
 			{ 1.14, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.3, "StoneTurn", 0.25 }, { 1.06, "HitThunder2", 0.35 }, { 1.14, "BodyThud", 0.4 } },
+		Sound = { { 0.3, "StoneTurn", 0.21 }, { 1.06, "HitThunder2", 0.46 }, { 1.14, "BodyThud", 0.54 } },
 	},
 	StormDragon = { -- folds its wings over itself like a tent, then all snaps open at once and it sweeps a ray of storm light from side to side
 		Time = 2.5,
@@ -160,7 +160,7 @@ return {
 			{ 1.0, "quake", "Feet", { Strong = 0.35 } },
 			{ 1.05, "burst", "TailTip", { Shape = "bolt", Color = { PALE, YELLOW }, N = 5, Speed = 0.7, Size = 0.4, Grow = 1.2, Life = 0.35 } },
 		},
-		Sound = { { 0.2, "Charge", 0.25 }, { 0.95, "BoltStrike", 0.35 }, { 1.05, "StormGust", 0.3 } },
+		Sound = { { 0.2, "Charge", 0.20 }, { 0.95, "BoltStrike", 0.20 }, { 1.05, "VoiceDragon", 0.50 } },
 	},
 	TeslaEel = { -- sways in a figure of eight while the arcs climb from ring to ring, then strikes and snaps its jaws shut
 		Time = 2.5,
@@ -183,6 +183,6 @@ return {
 			{ 1.2, "ring", "Mouth", { Color = { ICE, CYAN }, Reach = 0.85, N = 24, Life = 0.5, Up = true } },
 			{ 1.21, "burst", "Mouth", { Shape = "spark", Color = { ICE, CYAN, YELLOW }, N = 22, Speed = 1.6, Size = 0.08, Fall = 0.8, Life = 0.7 } },
 		},
-		Sound = { { 0.3, "ZapDash", 0.25 }, { 1.2, "TeethClack", 0.5 }, { 1.22, "BoltStrike", 0.25 } },
+		Sound = { { 0.3, "ZapDash", 0.17 }, { 1.2, "TeethClack", 0.35 }, { 1.22, "BoltStrike", 0.36 } },
 	},
 }

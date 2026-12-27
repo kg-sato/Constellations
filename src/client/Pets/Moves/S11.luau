@@ -35,7 +35,7 @@ return {
 			{ 1.04, "burst", "Sting", { Shape = "bubble", Color = { SUN, HONEY, AMBER }, N = 12, Speed = 0.9, Size = 0.09, Fall = 1.4, Life = 0.9 } },
 			{ 1.04, "burst", "Wing", { Shape = "grains", Color = { WHITE, SUN }, N = 12, Speed = 1, Size = 0.07, Fall = 0.4, Life = 1 } },
 		},
-		Sound = { { 0.5, "SwordTouch", 0.35 }, { 1.0, "WhooshFast", 0.35 }, { 1.05, "HitMagic", 0.2 } },
+		Sound = { { 0.5, "SwordTouch", 0.33 }, { 1, "WhooshFast", 0.38 }, { 1.05, "HitMagic", 0.37 } },
 	},
 	HeraldRooster = { -- sinks down, stamps once, and crows with its whole body: the sun on its breast rises in broad rays
 		Time = 2.3,
@@ -59,7 +59,7 @@ return {
 			{ 1.0, "ring", "Mouth", { Color = { SUN, FLAME }, Reach = 0.8, N = 18, Life = 0.5, Size = 0.1, Up = true } },
 			{ 1.02, "ring", "Sun", { Color = { SUN, FLAME, RED }, Reach = 1.5, N = 14, Life = 0.85, Size = 0.34, Grow = 1, Up = true } },
 		},
-		Sound = { { 0.45, "BodyThud", 0.25 }, { 0.68, "TrumpetCall", 0.35 }, { 0.74, "SwellRush", 0.2 } },
+		Sound = { { 0.45, "BodyThud", 0.34 }, { 0.68, "TrumpetCall", 0.45 }, { 0.74, "SwellRush", 0.42 } },
 	},
 	HalcyonKingfisher = { -- climbs, lays its wings back and falls behind its beak; where it strikes the sea leaps up, and then grows calm
 		Time = 2.3,
@@ -82,7 +82,7 @@ return {
 			{ 1.42, "ring", "Feet", { Color = { WHITE, CALM }, Reach = 1.3, N = 20, Life = 1.1, Size = 0.07 } },
 			{ 1.44, "burst", "Feet", { Shape = "twinkle", Color = { WHITE, CALM }, N = 8, Speed = 0.6, Size = 0.09, Life = 0.9 } },
 		},
-		Sound = { { 0.3, "WingFlapBig", 0.25 }, { 0.84, "WaterSplash", 0.45 }, { 1.18, "RingChime", 0.2 } },
+		Sound = { { 0.3, "WingFlapBig", 0.47 }, { 0.84, "WaterSplash", 0.49 }, { 1.18, "RingChime", 0.39 } },
 	},
 	HerculesBeetle = { -- sets both horns under a weight nobody sees, trembles, and heaves it: a pillar of dust and light goes up between them
 		Time = 2.5,
@@ -107,7 +107,7 @@ return {
 			{ 1.64, "burst", "Feet", { Shape = "block", Color = { MARBLE, GOLD }, N = 12, Speed = 1.2, Size = 0.1, Fall = 1.8, Life = 0.8 } },
 			{ 1.64, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.4, "StoneTurn", 0.25 }, { 0.94, "PowerUp", 0.3 }, { 1.62, "LandingBoom", 0.35 } },
+		Sound = { { 0.4, "StoneTurn", 0.21 }, { 0.94, "PowerUp", 0.29 }, { 1.62, "LandingBoom", 0.82 } },
 	},
 	HopliteBoar = { -- lowers its tusks behind the shield, scrapes twice, and tears its head up: all six spears of light fly forward and come back
 		Time = 2.5,
@@ -133,7 +133,7 @@ return {
 			{ 1.1, "burst", "Tusk", { Shape = "spark", Color = { WHITE, GOLD, BRONZE }, N = 16, Speed = 1.4, Size = 0.07, Fall = 1.2, Life = 0.8 } },
 			{ 1.1, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.16, "BreathPuff", 0.35 }, { 1.04, "WhooshFast", 0.4 }, { 1.1, "HitMetal", 0.2 } },
+		Sound = { { 0.16, "BreathPuff", 0.33 }, { 1.04, "WhooshFast", 0.60 }, { 1.1, "HitMetal", 0.47 } },
 	},
 	ZeusEagle = { -- hangs still with its wings drawn high while the bolt trembles; one beat, and it hurls the bolt: it strikes before you and flies back
 		Time = 2.7,
@@ -157,7 +157,7 @@ return {
 			{ 0.96, "quake", "Feet", { Strong = 0.45 } },
 			{ 1.8, "burst", "Bolt", { Shape = "twinkle", Color = { WHITE, BOLT }, N = 10, Speed = 0.7, Size = 0.09, Life = 0.6 } },
 		},
-		Sound = { { 0.28, "Charge", 0.3 }, { 0.84, "WingFlapBig", 0.25 }, { 0.93, "BoltStrike", 0.4 } },
+		Sound = { { 0.28, "Charge", 0.20 }, { 0.84, "PhoenixCry", 0.24 }, { 0.93, "BoltStrike", 0.36 } },
 	},
 	OracleDolphin = { -- leans back round its orb with a bowed head, then the whole ring swings the other way: three visions open round the orb
 		Time = 2.6,
@@ -179,7 +179,7 @@ return {
 			{ 0.98, "burst", "TailTip", { Shape = "petal", Color = { PINK, ROSE, GOLD }, N = 10, Speed = 0.8, Size = 0.09, Fall = 0.4, Life = 1.2 } },
 			{ 1.0, "orbit", "Orb", { Shape = "star", Color = { WHITE, SUN }, N = 6, For = 1.3, Reach = 0.6, Turns = 0.7, Rise = 0.15, Size = 0.1 } },
 		},
-		Sound = { { 0.34, "EyeOpen", 0.25 }, { 0.58, "SpiritCall", 0.25 }, { 0.95, "ChoirHit", 0.3 } },
+		Sound = { { 0.34, "EyeOpen", 0.19 }, { 0.58, "FishCall", 0.60, 1.4 }, { 0.95, "ChoirHit", 0.23 } },
 	},
 	MarbleCerberus = { -- the left head roars, the right one howls, both front paws come down, and the middle one roars blue fire over all of it
 		Time = 2.8,
@@ -213,6 +213,6 @@ return {
 			{ 1.12, "burst", "Paw", { Shape = "block", Color = { WHITE, MARBLE }, N = 12, Speed = 1.1, Size = 0.1, Fall = 1.9, Life = 0.8 } },
 			{ 1.12, "quake", "Feet", { Strong = 0.5 } },
 		},
-		Sound = { { 0.22, "MonsterBreath", 0.3 }, { 0.56, "GiantInhale", 0.25 }, { 1.1, "ForgeWhoomph", 0.45 } },
+		Sound = { { 0.22, "VoiceGrowl", 0.28 }, { 0.56, "VoiceHowl", 0.18, 0.85 }, { 1.1, "ForgeWhoomph", 0.47 } },
 	},
 }

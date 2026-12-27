@@ -11,6 +11,7 @@
 --   PetPenLife.Frame(now)                   once a frame, before any Step: the hub-wide caps
 --   PetPenLife.Step(d, dt, now, c) -> (ox, oz, face?)  drives for this frame; ox, oz = detour off the walk (plot-local);
 --       d.pl.travel > 0 while it is off its walk (1 = it stands at d.pl.fx, fz), d.pl.side while it goes round the rock
+--   PetPenLife.Tap(d, now)                  somebody tapped it: it stops where it is and makes its signature move
 --   PetPenLife.Rest(d)                      no life this frame any more: its act and its world effects end
 --   PetPenLife.Detach(d)
 local Lighting = game:GetService("Lighting")
@@ -63,6 +64,7 @@ local DUR: { [string]: number } = {
 	bless = 1.4, notice4 = 1.0, levitate = 1.2, show = 1.4, descend = 1.0, regal = 1.2, sleep4 = 6,
 	still = 2.0, far = 1.0, blink = 1.2, slowblink = 1.0, setpiece = 1.6, shadow = 2.0, sleep5 = 6,
 	stomp = 1.4,
+	move = 2.4, -- its signature move (CreatureMoves), as long as that is
 }
 local RESTS: { [number]: { { string } } } = {
 	[1] = { { "sniff" }, { "groom" }, { "sniff", "groom" } },
@@ -200,19 +202,24 @@ local function overHead(part: BasePart, kind: string, life: number, rise: number
 	end })
 end
 
--- the Legends' rock (the T3 board's rock in steps like the map's, scaled to the pet): one a pen, at its back between the
--- nests, just outside the walk zone, so it hides no nest and nobody walks through it
+-- the Legends' rock (the T3 board's rock in steps like the map's, scaled to the pet): one a pen, where PetVisualController
+-- has found free grass for it (PetPenLife.Rock); a full pen has none
 -- x, z, top = where a pet stands on it; cx, cz, r = what the others walk round; by = the pet that has it
-type Rock = { m: Model, n: number, x: number, z: number, top: number, cx: number, cz: number, r: number, by: any }
+type Rock = { m: Model, x: number, z: number, top: number, cx: number, cz: number, r: number, by: any }
 local rocks: { [number]: Rock } = {}
-local function rockUp(d: any)
-	local r = rocks[d.plot]
-	if r then
-		r.n += 1
-		return
+local rockAt: { [number]: Vector3 } = {}
+function PetPenLife.Rock(plot: number, at: Vector3?)
+	if rockAt[plot] ~= at then
+		rockAt[plot] = at :: any
+		if rocks[plot] then
+			rocks[plot].m:Destroy()
+			rocks[plot] = nil
+		end
 	end
+end
+local function rockUp(d: any)
 	local k = math.min(d.life.k, 2.4)
-	local x, z = -4, PEN.BackZ + 1.35 * k
+	local x, z = rockAt[d.plot].X, rockAt[d.plot].Z
 	local m = Instance.new("Model")
 	m.Name = "LegendRock"
 	local plot = d.ped.Parent
@@ -232,20 +239,7 @@ local function rockUp(d: any)
 		p.Parent = m
 	end
 	m.Parent = host()
-	rocks[d.plot] = { m = m, n = 1, x = x - 0.2 * k, z = z + 0.12 * k, top = 1.5 * k, cx = x, cz = z, r = 1.6 * k, by = nil }
-end
-local function rockDown(d: any)
-	local r = rocks[d.plot]
-	if r then
-		r.n -= 1
-		if r.by == d then
-			r.by = nil
-		end
-		if r.n <= 0 then
-			r.m:Destroy()
-			rocks[d.plot] = nil
-		end
-	end
+	rocks[d.plot] = { m = m, x = x - 0.2 * k, z = z + 0.12 * k, top = 1.5 * k, cx = x, cz = z, r = 1.6 * k, by = nil }
 end
 
 -- hub-wide caps
@@ -288,9 +282,6 @@ function PetPenLife.Attach(d: any, species: string, rarity: string)
 	end)
 	d.pl.head = headOf(d)
 	d.pl.col = MOTIF_COL[rarity] or (if ok and PC.Rarities[rarity] then PC.Rarities[rarity].Color else Color3.new(1, 1, 1))
-	if tier == 3 then
-		rockUp(d)
-	end
 end
 
 -- the accessory's light: dim 0 lit, 1 asleep (40 %). A part's Color multiplies its vertex colours only without the stud
@@ -349,8 +340,8 @@ function PetPenLife.Detach(d: any)
 		return
 	end
 	quiet(L)
-	if L.tier == 3 then
-		rockDown(d)
+	if rocks[d.plot] and rocks[d.plot].by == d then
+		rocks[d.plot].by = nil
 	end
 	for _, g in L.eyes or {} do
 		g:Destroy()
@@ -372,7 +363,19 @@ function PetPenLife.Detach(d: any)
 	d.pl, d.life = nil, nil
 end
 
-local function start(L: any, list: { string }, now: number)
+local start
+
+function PetPenLife.Tap(d: any, now: number)
+	local L = d.pl
+	if not L or not d.lifeOn or d.rig.move.on or L.act == "move" or L.held or L.play or L.travel > 0 and L.act ~= "" then
+		return -- busy, or in the air
+	end
+	L.fx, L.fz, L.travel, L.tapped = d.x, d.z, 1, true
+	start(L, { "move", "back" }, now)
+	L.dur = d.rig.move.move.Time + 0.15
+end
+
+function start(L: any, list: { string }, now: number)
 	table.clear(L.queue)
 	for i = 2, #list do
 		table.insert(L.queue, list[i])
@@ -577,7 +580,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		L.ox, L.oz = L.ox * 0.9, L.oz * 0.9
 		return L.ox, L.oz, nil
 	end
-	if tier == 4 or L.rarity == "Ascended" then
+	if (tier == 4 or L.rarity == "Ascended") and not d.rig.model:GetAttribute("GameHeight") then -- a creature stands on its own feet
 		V.levitate(a, 0.25 / a.H) -- they float a quarter stud over the grass; the acts below lift them higher
 	end
 	-- the player, in the pet's board frame and plot-local
@@ -624,15 +627,20 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		if tier == 1 and hrp and pd < 40 and not inside and now - L.greetT > 20 and (c.inView or false) then
 			L.off = fenceSlot(d, c, now, k)
 			L.greetT = now
-			L.fx, L.fz = fencePoint(rel, w.half or 1, L.off)
-			start(L, { "notice", "run", "greet", "back" }, now) -- fx, fz: where the run goes
+			if w.free then
+				L.fx, L.fz = fencePoint(rel, w.half or 1, L.off)
+				start(L, { "notice", "run", "greet", "back" }, now) -- fx, fz: where the run goes
+			else -- a full pen: it greets from its place
+				L.fx, L.fz = d.x, d.z
+				start(L, { "notice", "greet", "back" }, now)
+			end
 		elseif tier == 4 and hrp and pd < 25 and now - L.noticeT > 15 then
 			L.noticeT = now
 			start(L, { "notice4" }, now)
 		elseif tier == 5 and hrp and pd > 28 and pd < 70 and now - L.farT > 12 then
 			L.farT = now
 			start(L, { "far" }, now)
-		elseif tier == 5 and hrp and pd < 26 and not inside and now - (L.shadowT or -99) > 15 and (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 6 then
+		elseif tier == 5 and w.free and hrp and pd < 26 and not inside and now - (L.shadowT or -99) > 15 and (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 6 then
 			L.off = fenceSlot(d, c, now, k)
 			L.shadowT = now
 			if L.rarity == "Secret" then
@@ -647,16 +655,26 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		elseif resting and w.u > 0.4 and w.u < PenWalk.SLOT - 2.5 and (L.slot ~= w.n or (tier <= 2 and L.again ~= w.n and not w.home and now - L.ended > 0.8)) then
 			local again = L.slot == w.n -- a Pal or a Show-off fits two acts in a rest
 			L.slot, L.again = w.n, if again then w.n else L.again
+			local move = d.rig.move
 			if w.home then
 				start(L, { SLEEP[tier] }, now)
+			elseif move and w.u < PenWalk.SLOT - move.move.Time - 0.4 and PenWalk.Rnd(w.seed, w.n, 14) < 0.4 then
+				start(L, { "move" }, now) -- the same rests for every client
+				L.dur = move.move.Time + 0.15
 			else
 				local list = OWN[L.rarity] or RESTS[tier]
 				local pick = list[1 + math.floor(PenWalk.Rnd(w.seed, w.n, if again then 12 else 11) * #list) % #list]
-				if pick[1] == "torock" then
+				if pick[1] == "blink" and not w.free then
+					pick = { "still", "slowblink" }
+				elseif pick[1] == "torock" then
+					local giant = (w.half or 1) > GIANT
+					if rockAt[d.plot] and not rocks[d.plot] then
+						rockUp(d)
+					end
 					local r = rocks[d.plot]
-					if not r or (r.by and r.by ~= d) or sigCount >= 2 or not c.inView or d.rig.gait.air > 0.1 then
+					if not giant and (not r or not w.free or r.by and r.by ~= d) or sigCount >= 2 or not c.inView or d.rig.gait.air > 0.1 then
 						pick = { "pose" } -- the hub's signature cap: two at a time, in view only; one pet on a rock
-					elseif (w.half or 1) > GIANT then
+					elseif giant then
 						L.from = { x = d.x, z = d.z, top = 0 }
 						pick = { "pose", "windup", "leap", "land", "proud3" }
 					else
@@ -668,8 +686,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 					end
 				elseif pick[1] == "play" then
 					local mate, best = nil, 14
-					for _, m in c.mates or {} do
-						if m.pl and m.lifeOn and m.pl.tier <= 2 and m.pl.act == "" and m.pl.travel <= 0 and not m.walk.home and m.rig.gait.air < 0.1
+					for _, m in if w.free then c.mates or {} else {} do
+						if m.pl and m.walk.free and m.lifeOn and m.pl.tier <= 2 and m.pl.act == "" and m.pl.travel <= 0 and not m.walk.home and m.rig.gait.air < 0.1
 							and math.max(w.half or 1, m.walk.half or 1) <= GIANT then
 							local far = math.sqrt((m.x - d.x) ^ 2 + (m.z - d.z) ^ 2)
 							if far < best then
@@ -686,7 +704,11 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				if pick[1] == "bless" and (blessing[d.plot] or 0) > now then
 					pick = { "regal" }
 				end
+				if pick[1] == "levitate" and move and w.u < PenWalk.SLOT - move.move.Time - 0.4 then
+					pick = { "move" } -- a heavy creature does not rise into a ray of light, it shows what it can do
+				end
 				start(L, pick, now)
+				L.dur = if pick[1] == "move" then move.move.Time + 0.15 else nil
 				if pick[1] == "torock" then
 					L.dur = clamp(math.sqrt((L.gx - L.sx) ^ 2 + (L.gz - L.sz) ^ 2) / (w.runSpeed or 8), 0.6, 2.4)
 				end
@@ -727,7 +749,14 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			act = L.act
 			t, u, prevU = 0, 0, -1
 		end
-		if act == "notice" then
+		if act == "move" then
+			dd.micro, dd.hy, dd.hp = 0, 0, 0
+			if prevU <= 0 then
+				d.rig.move:Play(L.tapped)
+				L.tapped = nil
+			end
+			face = if hrp and pd < 40 then math.atan2(d.x - rel.X, d.z - rel.Z) else L.lastFace
+		elseif act == "notice" then
 			V.notice(a, u, px, py, pz, 0.25)
 			if cross(0.15) and head then
 				overHead(head, "bang", 0.6, 0.3, 1.2 * k, 1.6 * k)
@@ -946,14 +975,14 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 					end
 				end
 			end
-		elseif act == "leap" then -- from the rock (a giant: from where it stands) to the middle of the pen
-			local r, mz = L.from, (PEN.FrontZ + PEN.BackZ) / 2
+		elseif act == "leap" then -- from the rock (a giant: from where it stands) to its own place
+			local r, mx, mz = L.from, w.homeX, w.homeZ
 			if prevU < 0 and r.top == 0 then
 				r.x, r.z = d.x, d.z
 			end
 			L.travel = 1
-			L.fx, L.fz = lerp(r.x, 0, E.io(u)), lerp(r.z, mz, E.io(u))
-			face = math.atan2(r.x, r.z - mz)
+			L.fx, L.fz = lerp(r.x, mx, E.io(u)), lerp(r.z, mz, E.io(u))
+			face = if math.abs(r.x - mx) + math.abs(r.z - mz) > 2 then math.atan2(r.x - mx, r.z - mz) else 0
 			dd.y = lerp(r.top / k, 0, u) + math.min(3.6, 14 / k) * bump(u)
 			dd.flap, dd.flapHz, dd.wing, dd.back, dd.tp, dd.micro = 50, 5, 10, 0.8, 25, 0
 			trails(d, L, true)

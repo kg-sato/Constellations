@@ -29,7 +29,7 @@ return {
 			{ 0.92, "burst", "Face", { Shape = "star", Color = { WHITE, GOLD, ROSE }, N = 16, Speed = 1.5, Size = 0.07, Life = 1 } },
 			{ 0.92, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.5, "WhooshLow", 0.25 }, { 0.88, "ChoirSwell", 0.35 }, { 0.94, "SparkleRise", 0.2 } },
+		Sound = { { 0.5, "WhooshLow", 0.37 }, { 0.88, "ChoirSwell", 0.76 }, { 0.94, "SparkleRise", 0.39 } },
 	},
 	EarthdiverBeaver = { -- its tail of stone comes down with all its weight; the front of it leaves the ground, clods and grass jump up, petals rain
 		Time = 2.3,
@@ -53,7 +53,7 @@ return {
 			{ 0.8, "burst", "Paw", { Shape = "block", Color = { GRASS, EARTH }, N = 16, Speed = 1.1, Size = 0.17, Grow = 0.8, Fall = 1.9, Cone = 34, Life = 1 } },
 			{ 0.8, "burst", "Tree", { Shape = "petal", Color = { BLUSH, ROSE }, N = 18, Speed = 0.8, Size = 0.09, Fall = 0.5, Life = 1.4 } },
 		},
-		Sound = { { 0.4, "WhooshLow", 0.2 }, { 0.7, "HitCrater", 0.4 }, { 0.8, "StoneRise", 0.35 } },
+		Sound = { { 0.4, "WhooshLow", 0.37 }, { 0.7, "HitCrater", 0.35 }, { 0.8, "StoneRise", 0.38 } },
 	},
 	LoomSpider = { -- sinks between its knees and plucks its web, left, right, left; it rises, and the stars stand still above the loom
 		Time = 2.5,
@@ -77,7 +77,7 @@ return {
 			{ 1.12, "ring", "Eyes", { Color = { WHITE, GOLD, VIOLET }, Reach = 1.15, N = 24, Life = 0.6, Size = 0.11, Up = true } },
 			{ 1.14, "orbit", "Knot3", { Shape = "star", Color = { WHITE, GOLD }, N = 8, For = 1.3, Reach = 0.5, Turns = 0.35, Rise = 0.1, Size = 0.11 } },
 		},
-		Sound = { { 0.41, "HarpNote", 0.35 }, { 0.63, "HarpNote", 0.4 }, { 1.08, "HarpGliss", 0.35 } },
+		Sound = { { 0.41, "HarpNote", 0.28 }, { 0.63, "HarpNote", 0.28 }, { 1.08, "HarpGliss", 0.66 } },
 	},
 	NectarHummingbird = { -- salutes with the rapier upright, thrusts left, thrusts right, and once straight at you: a flower opens at each point
 		Time = 2.2,
@@ -97,7 +97,7 @@ return {
 			{ 1.2, "burst", "Wing", { Shape = "shard", Color = { MINT, EMERALD }, N = 16, Speed = 1.3, Size = 0.09, Life = 0.8 } },
 			{ 1.2, "flare", "Heart", { For = 0.8 } },
 		},
-		Sound = { { 0.42, "SwordTouch", 0.3 }, { 0.82, "SwordTouch", 0.35 }, { 1.18, "CrystalRing", 0.3 } },
+		Sound = { { 0.42, "SwordTouch", 0.33 }, { 0.82, "SwordTouch", 0.33 }, { 1.18, "CrystalRing", 0.57 } },
 	},
 	DawnFalcon = { -- shuts its wings before it like the two leaves of a gate, holds still, and throws them open: a beam of morning walks out
 		Time = 2.6,
@@ -118,7 +118,7 @@ return {
 			{ 0.98, "burst", "Wing", { Shape = "feather", Color = { GOLD, AMBER }, N = 14, Speed = 1.1, Size = 0.12, Fall = 0.5, Life = 1.1 } },
 			{ 0.96, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.3, "StoneTurn", 0.3 }, { 0.44, "ClampLock", 0.25 }, { 0.95, "TrumpetCall", 0.35 } },
+		Sound = { { 0.3, "StoneTurn", 0.21 }, { 0.44, "ClampLock", 0.22 }, { 0.95, "PhoenixCry", 0.43 } },
 	},
 	StarhopKangaroo = { -- one bounce, a straight left, a straight right, and a hook from far below that lifts it off its feet
 		Time = 2.3,
@@ -142,7 +142,7 @@ return {
 			{ 1.38, "ring", "Feet", { Shape = "dust", Color = { CREAM, MINT }, Reach = 1.2, N = 18, Size = 0.15, Grow = 1.4 } },
 			{ 1.38, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.35, "Whack", 0.25 }, { 0.61, "Whack", 0.3 }, { 1.02, "HitMagic", 0.4 } },
+		Sound = { { 0.35, "Whack", 0.38 }, { 0.61, "Whack", 0.38 }, { 1.02, "HitMagic", 0.37 } },
 	},
 	SunbaskIguana = { -- presses itself flat while its spines charge from neck to tail; it heaves up with an open mouth, and the sun on its back flares
 		Time = 2.7,
@@ -166,7 +166,7 @@ return {
 			{ 1.1, "breath", "Mouth", { Shape = "flame", Color = { WHITE, GOLD, AMBER }, For = 0.6, N = 34, Size = 0.14, Long = 1.0, Cone = 12 } },
 			{ 1.08, "quake", "Feet", { Strong = 0.45 } },
 		},
-		Sound = { { 0.12, "Charge", 0.35 }, { 1.06, "ForgeWhoomph", 0.45 }, { 1.12, "MonsterBreath", 0.3 } },
+		Sound = { { 0.12, "Charge", 0.20 }, { 1.06, "ForgeWhoomph", 0.26 }, { 1.12, "VoiceDragon", 0.48, 1.25 } },
 	},
 	RadiantLlama = { -- lowers its head and walks up on the air, one step, two steps, light under every hoof; up there it stands with its head high
 		Time = 2.8,
@@ -195,7 +195,7 @@ return {
 			{ 1.12, "ring", "Feet", { Shape = "wisp", Color = { CREAM, LIGHT, VIOLET }, Reach = 1.5, N = 28, Life = 0.9, Size = 0.17 } },
 			{ 1.14, "orbit", "Heart", { Shape = "star", Color = { WHITE, LIGHT }, N = 6, For = 1.2, Reach = 0.5, Turns = 0.6, Rise = 0.3, Size = 0.09 } },
 		},
-		Sound = { { 0.48, "CrystalPing", 0.3 }, { 0.84, "CrystalPing", 0.35 }, { 1.06, "ChoirSwell", 0.35 } },
+		Sound = { { 0.48, "CrystalPing", 0.28 }, { 0.84, "CrystalPing", 0.28 }, { 1.06, "ChoirSwell", 0.74 } },
 	},
 	SunScarab = { -- bends under the weight of the newborn sun with folded wings, then heaves it up over its head: wings and shells fly open, the first dawn
 		Time = 2.8,
@@ -220,6 +220,6 @@ return {
 			{ 1.08, "burst", "Wing", { Shape = "grains", Color = { WHITE, GOLD }, N = 12, Speed = 0.9, Size = 0.09, Fall = 0.3, Life = 1.2 } },
 			{ 1.04, "quake", "Feet", { Strong = 0.5 } },
 		},
-		Sound = { { 0.35, "SwellRush", 0.3 }, { 1.02, "ChoirHit", 0.4 }, { 1.05, "BellToll", 0.3 } },
+		Sound = { { 0.35, "SwellRush", 0.27 }, { 1.02, "ChoirHit", 0.23 }, { 1.05, "BellToll", 0.50 } },
 	},
 }

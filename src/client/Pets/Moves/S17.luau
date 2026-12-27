@@ -28,7 +28,7 @@ return {
 			{ 1.05, "ring", "Heart", { Color = { WHITE, GOLD }, Reach = 0.7, N = 16, Life = 0.6, Size = 0.09, Up = true } },
 			{ 1.1, "orbit", "Halo", { Shape = "star", Color = { SUN, GOLD }, N = 6, For = 1.3, Reach = 0.35, Turns = 0.8, Rise = 0.08, Size = 0.07 } },
 		},
-		Sound = { { 0.9, "WingUnfurl", 0.35 }, { 1.0, "ChoirHit", 0.25 }, { 1.05, "HarpGliss", 0.2 } },
+		Sound = { { 0.9, "WingUnfurl", 0.34 }, { 1, "ChoirHit", 0.41 }, { 1.05, "HarpGliss", 0.37 } },
 	},
 	FrostMammoth = { -- lifts its trunk, trumpets till its whole head trembles, and comes down on both feet; snow whirls round it
 		Time = 2.6,
@@ -52,7 +52,7 @@ return {
 			{ 1.24, "burst", "Feet", { Shape = "smoke", Color = { WHITE, PALE }, N = 9, Speed = 0.9, Size = 0.22, Grow = 1.5, Life = 0.7 } },
 			{ 1.24, "quake", "Feet", { Strong = 0.45 } },
 		},
-		Sound = { { 0.62, "TrumpetCall", 0.4 }, { 1.23, "SnowBurst", 0.4 }, { 1.24, "BodyThud", 0.35 } },
+		Sound = { { 0.62, "VoiceElephant", 0.49 }, { 1.23, "SnowBurst", 0.31 }, { 1.24, "BodyThud", 0.34 } },
 	},
 	SnowLeopard = { -- two silent steps that leave prints of violet frost, a crouch, and a leap with its wings open; it lands and looks back at you
 		Time = 2.5,
@@ -76,7 +76,7 @@ return {
 			{ 1.24, "burst", "PawF", { Shape = "shard", Color = { WHITE, LILAC, VIOLET }, N = 16, Speed = 0.9, Size = 0.12, Fall = 1.2, Life = 0.8 } },
 			{ 1.5, "flare", "TailTip", { For = 0.8, Color = WHITE } },
 		},
-		Sound = { { 0.27, "SnowStep", 0.3 }, { 0.52, "SnowStep", 0.3 }, { 1.22, "IceCrack", 0.3 } },
+		Sound = { { 0.27, "SnowStep", 0.52 }, { 0.52, "SnowStep", 0.52 }, { 1.22, "VoiceTiger", 0.50 } },
 	},
 	RimeWolf = { -- sinks into its crouch, throws its head up and howls; the hackles stand up and needles of ice shoot out of the ground
 		Time = 2.3,
@@ -97,7 +97,7 @@ return {
 			{ 0.8, "burst", "Ground", { Shape = "shard", Color = { WHITE, SKY }, N = 12, Speed = 1.3, Size = 0.13, Fall = 1.1, Cone = 60, Life = 0.9 } },
 			{ 0.8, "flare", "Back", { For = 0.8, Color = WHITE } },
 		},
-		Sound = { { 0.68, "SpiritCall", 0.4 }, { 0.76, "IceCrack", 0.3 } },
+		Sound = { { 0.68, "VoiceHowl", 0.50, 1 }, { 0.76, "IceCrack", 0.26 } },
 	},
 	SnowOwlKnight = { -- hides behind both wings as behind shields, throws them open, and looks slowly from one side to the other
 		Time = 2.4,
@@ -115,7 +115,7 @@ return {
 			{ 0.84, "burst", "Chest", { Shape = "star", Color = { WHITE, AMBER }, N = 12, Speed = 1.2, Size = 0.09, Life = 0.7 } },
 			{ 0.86, "flare", "Visor", { For = 1, Color = AMBER } },
 		},
-		Sound = { { 0.3, "ClothRush", 0.25 }, { 0.8, "WingUnfurl", 0.4 }, { 0.86, "SwordTouch", 0.25 } },
+		Sound = { { 0.3, "ClothRush", 0.77 }, { 0.8, "WingUnfurl", 0.54 }, { 0.86, "SwordTouch", 0.59 } },
 	},
 	KrampusRam = { -- swings its lantern on the chain of ice and brings it down before its hooves; blue fire runs out and the bell tolls
 		Time = 2.6,
@@ -140,7 +140,7 @@ return {
 			{ 1.2, "ring", "Bell", { Color = { SUN, GOLD }, Reach = 0.5, N = 12, Life = 0.6, Size = 0.07, Up = true } },
 			{ 1.2, "flare", "Fist", { For = 0.8, Color = FLAME } },
 		},
-		Sound = { { 0.35, "ChainRattle", 0.35 }, { 1.13, "BodyThud", 0.35 }, { 1.18, "BellToll", 0.3 } },
+		Sound = { { 0.35, "ChainRattle", 0.24 }, { 1.13, "BodyThud", 0.54 }, { 1.18, "BellToll", 0.50 } },
 	},
 	FrozenHydra = { -- its three heads draw back like bows and strike one after another: left, right, and last the crowned one in the middle
 		Time = 2.7,
@@ -167,7 +167,7 @@ return {
 			{ 1.24, "ring", "Feet", { Shape = "shard", Color = { WHITE, MINT, BLUE }, Reach = 1.2, N = 24, Size = 0.13, Life = 0.7 } },
 			{ 1.24, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.48, "IceCrack", 0.25 }, { 0.84, "IceCrack", 0.3 }, { 1.22, "IceBurst", 0.45 } },
+		Sound = { { 0.48, "VoiceGrowl", 0.27, 0.95 }, { 0.84, "IceCrack", 0.17 }, { 1.22, "IceBurst", 0.43 } },
 	},
 	BlizzardTitan = { -- draws both fists to its heart and sinks, then lifts its arms and rises, and the storm turns round it
 		Time = 2.7,
@@ -191,7 +191,7 @@ return {
 			{ 0.95, "ring", "Feet", { Shape = "snow", Color = { WHITE, PALE }, Reach = 1.3, N = 26, Size = 0.13, Life = 0.8 } },
 			{ 0.95, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.3, "BreathIn", 0.3 }, { 0.88, "StormGust", 0.5 }, { 0.96, "CrystalRing", 0.25 } },
+		Sound = { { 0.3, "BreathIn", 0.37 }, { 0.88, "StormGust", 0.38 }, { 0.96, "CrystalRing", 0.57 } },
 	},
 	AuroraWyrm = { -- draws its coils together, then climbs in half a spiral with its veils streaming, and the northern lights rise from its wings
 		Time = 2.8,
@@ -213,6 +213,6 @@ return {
 			{ 1.1, "orbit", "Body", { Shape = "star", Color = { GREEN, ROSE }, N = 8, For = 1.4, Reach = 0.6, Turns = 1.2, Rise = 0.6, Size = 0.08 } },
 			{ 1.1, "ring", "Feet", { Color = { GREEN, TEAL, VIOLET, ROSE }, Reach = 1.2, N = 26, Life = 0.9 } },
 		},
-		Sound = { { 0.45, "GlideShimmer", 0.3 }, { 0.85, "ChoirSwell", 0.35 }, { 1.1, "SparkleRise", 0.25 } },
+		Sound = { { 0.45, "GlideShimmer", 0.40 }, { 0.85, "ChoirSwell", 0.74 }, { 1.1, "SparkleRise", 0.36 } },
 	},
 }

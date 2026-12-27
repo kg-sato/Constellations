@@ -28,7 +28,7 @@ return {
 			{ 1.3, "ring", "Mouth", { Color = { ICE, CYAN }, Reach = 1.3, N = 24, Life = 0.6, Size = 0.11, Up = true } },
 			{ 1.6, "ring", "Ear", { Color = { CYAN, ICE }, Reach = 0.3, N = 16, Life = 0.35, Size = 0.06, Up = true } },
 		},
-		Sound = { { 0.2, "ClothRush", 0.25 }, { 0.92, "WingUnfurl", 0.3 }, { 0.98, "PetGreet", 0.45 } },
+		Sound = { { 0.2, "ClothRush", 0.77 }, { 0.92, "WingUnfurl", 0.54 }, { 0.98, "VoiceScreech", 0.51 } },
 	},
 	CometTadpole = { -- draws back with its jaw wide open and a light in its throat, shoots forward and bites a comet in two
 		Time = 2.0,
@@ -49,7 +49,7 @@ return {
 			{ 0.9, "ring", "Mouth", { Color = { WHITE, BLUE }, Reach = 0.8, N = 18, Life = 0.45, Size = 0.1, Up = true } },
 			{ 0.9, "quake", "Feet", { Strong = 0.2 } },
 		},
-		Sound = { { 0.2, "BreathIn", 0.35 }, { 0.74, "WhooshFast", 0.3 }, { 0.87, "IceCrack", 0.45 } },
+		Sound = { { 0.2, "BreathIn", 0.37 }, { 0.74, "WhooshFast", 0.60 }, { 0.87, "IceCrack", 0.47 } },
 	},
 	OrbitDrone = { -- its ring stops, the four scythes open one after the other, the eye sweeps the ground with a cone of light, and they snap shut
 		Time = 2.4,
@@ -73,7 +73,7 @@ return {
 			{ 1.64, "burst", "TipD", { Shape = "spark", Color = { WHITE, CYAN }, N = 12, Speed = 1.1, Size = 0.07, Fall = 1, Life = 0.5 } },
 			{ 1.66, "burst", "JetDown", { Shape = "wisp", Color = { ICE, CYAN }, N = 10, Speed = 0.9, Size = 0.14, Life = 0.5 } },
 		},
-		Sound = { { 0.1, "RobotArm", 0.25 }, { 0.64, "LightChirp", 0.4 }, { 1.62, "ClampLock", 0.45 } },
+		Sound = { { 0.1, "RobotArm", 0.22 }, { 0.64, "LightChirp", 0.38 }, { 1.62, "ClampLock", 0.40 } },
 	},
 	StarHamster = { -- fires its rockets, hangs over the ground and beats its chest left, right and with both; then it drops and roars
 		Time = 2.5,
@@ -98,7 +98,7 @@ return {
 			{ 1.36, "burst", "Feet", { Shape = "dust", Color = DUST, N = 10, Speed = 1, Size = 0.18, Grow = 1.4, Life = 0.7 } },
 			{ 1.36, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.26, "ForgeWhoomph", 0.45 }, { 1.06, "Whack", 0.3 }, { 1.36, "LandingBoom", 0.3 } },
+		Sound = { { 0.26, "ForgeWhoomph", 0.47 }, { 1.06, "Whack", 0.24 }, { 1.36, "LandingBoom", 0.46 } },
 	},
 	MechaDog = { -- braces, its ribs swing open and the core burns bare; it howls with two waves of light, then everything snaps shut in steam
 		Time = 2.3,
@@ -121,7 +121,7 @@ return {
 			{ 1.05, "ring", "Core", { Color = { ICE, CYAN }, Reach = 1.3, N = 24, Life = 0.6, Up = true } },
 			{ 1.64, "burst", "Pod", { Shape = "smoke", Color = STEAM, N = 10, Speed = 0.9, Size = 0.18, Grow = 1.8, Life = 0.8 } },
 		},
-		Sound = { { 0.2, "RobotArm", 0.3 }, { 0.76, "PowerUp", 0.3 }, { 1.62, "ClampLock", 0.45 } },
+		Sound = { { 0.2, "RobotArm", 0.22 }, { 0.76, "VoiceHowl", 0.51, 0.8 }, { 1.62, "ClampLock", 0.22 } },
 	},
 	PlanetOtter = { -- leans back until it floats on its back like an otter in the river, drums twice on its ring, and swings up again
 		Time = 2.7,
@@ -143,7 +143,7 @@ return {
 			{ 1.2, "orbit", "Ring", { Shape = "star", Color = { ICE, CYAN, STONE }, N = 6, For = 1, Reach = 0.75, Turns = 1.1, Size = 0.1 } },
 			{ 1.2, "flare", "Ring", { For = 0.7, Color = WHITE } },
 		},
-		Sound = { { 0.3, "WaterSplash", 0.2 }, { 0.85, "RingChime", 0.3 }, { 1.17, "RingChime", 0.4 } },
+		Sound = { { 0.3, "WaterSplash", 0.49 }, { 0.85, "RingChime", 0.61 }, { 1.17, "RingChime", 0.61 } },
 	},
 	AstroCat = { -- sinks low, springs, and at the top of its leap time stands still with the stars round it; then all fall and it lands
 		Time = 2.7,
@@ -169,7 +169,7 @@ return {
 			{ 1.86, "ring", "Feet", { Color = { WHITE, CYAN, VIOLET }, Reach = 1.3, N = 28 } },
 			{ 1.86, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.48, "WhooshFast", 0.25 }, { 0.76, "TimeStop", 0.35 }, { 1.84, "BodyThud", 0.25 } },
+		Sound = { { 0.48, "WhooshFast", 0.38 }, { 0.76, "TimeStop", 0.43 }, { 1.84, "BodyThud", 0.54 } },
 	},
 	VoyagerAlbatross = { -- folds all four wings, opens the great pair, then the small one, and the sun behind its head comes up over panels of gold
 		Time = 2.7,
@@ -192,6 +192,6 @@ return {
 			{ 1.24, "ring", "Dish", { Color = { PALE, GOLD }, Reach = 1.4, N = 26, Life = 0.7, Size = 0.13, Up = true } },
 			{ 1.45, "burst", "Tip", { Shape = "ember", Color = { PALE, GOLD }, N = 12, Speed = 0.5, Size = 0.07, Fall = 0.35, Life = 1.2 } },
 		},
-		Sound = { { 0.76, "WingUnfurl", 0.4 }, { 1.0, "WingFlapBig", 0.35 }, { 1.12, "ChoirHit", 0.3 } },
+		Sound = { { 0.76, "WingUnfurl", 0.54 }, { 1, "WingFlapBig", 0.30 }, { 1.12, "ChoirHit", 0.41 } },
 	},
 }

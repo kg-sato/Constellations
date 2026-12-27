@@ -28,7 +28,7 @@ return {
 			{ 0.96, "burst", "Fin", { Shape = "twinkle", Color = { PALE, GOLD }, N = 10, Speed = 0.6, Size = 0.11, Fall = -0.6, Life = 0.9 } },
 			{ 1.02, "burst", "Heart", { Shape = "bubble", Color = { PALE, GOLD }, N = 6, Speed = 0.4, Size = 0.1, Grow = 1.1, Fall = -0.6, Life = 1 } },
 		},
-		Sound = { { 0.2, "BreathIn", 0.25 }, { 0.76, "WhooshFast", 0.35 }, { 0.94, "BubbleRise", 0.3 } },
+		Sound = { { 0.2, "BreathIn", 0.37 }, { 0.76, "WhooshFast", 1.07 }, { 0.94, "BubbleRise", 0.33 } },
 	},
 	DipperPelican = { -- gulps, throws its beak open with raised wings and pours stars out of its throat; the Dipper lights up; snap
 		Time = 2.3,
@@ -51,7 +51,7 @@ return {
 			{ 1.2, "burst", "Star7", { Shape = "twinkle", Color = PALE, N = 3, Speed = 0.2, Size = 0.2, Life = 0.4 } },
 			{ 1.62, "burst", "Mouth", { Shape = "star", Color = { PALE, GOLD }, N = 9, Speed = 1.1, Size = 0.09, Fall = 0.9, Life = 0.7 } },
 		},
-		Sound = { { 0.34, "Gulp", 0.4 }, { 0.76, "SparkleRise", 0.35 }, { 1.6, "TeethClack", 0.35 } },
+		Sound = { { 0.34, "Gulp", 0.33 }, { 0.76, "SparkleRise", 0.25 }, { 1.6, "TeethClack", 0.62 } },
 	},
 	NovaCaterpillar = { -- its hearts light one after another from tail to head, and the little sun between its horns goes nova
 		Time = 2.2,
@@ -74,7 +74,7 @@ return {
 			{ 1.12, "ring", "Nova", { Shape = "spark", Color = { PALE, FIRE, MAGENTA }, Reach = 1.1, N = 32, Size = 0.12, Life = 0.65 } },
 			{ 1.2, "burst", "Back", { Shape = "ember", Color = { PALE, FIRE }, N = 14, Speed = 1, Size = 0.09, Fall = 0.7, Life = 1.1 } },
 		},
-		Sound = { { 0.1, "Charge", 0.3 }, { 1.08, "HitMagic", 0.35 }, { 1.16, "FlameCatch", 0.25 } },
+		Sound = { { 0.1, "Charge", 0.20 }, { 1.08, "HitMagic", 0.37 }, { 1.16, "FlameCatch", 0.32 } },
 	},
 	MeteorManta = { -- dives, pulls up with one hard wing beat, and its tail whips the meteor over its back: burning stones rain down
 		Time = 2.4,
@@ -96,7 +96,7 @@ return {
 			{ 1.18, "burst", "Stone", { Shape = "ember", Color = { PALE, LAVA }, N = 18, Speed = 1.7, Size = 0.09, Fall = 2.2, Life = 1.05 } },
 			{ 1.2, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.45, "WhooshLow", 0.3 }, { 0.84, "WingFlapBig", 0.3 }, { 1.14, "RockDebris", 0.4 } },
+		Sound = { { 0.45, "WhooshLow", 0.59 }, { 0.84, "WingFlapBig", 0.30 }, { 1.14, "RockDebris", 1.62 } },
 	},
 	GalaxyShark = { -- coils back with open jaws while a galaxy gathers in its throat, shoots forward and bites twice, then shakes its prey
 		Time = 2.2,
@@ -117,7 +117,7 @@ return {
 			{ 1.12, "burst", "Mouth", { Shape = "shard", Color = { BLUSH, NEON, VIOLET }, N = 14, Speed = 1.5, Size = 0.11, Fall = 0.9, Life = 0.8 } },
 			{ 1.12, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.15, "MonsterBreath", 0.3 }, { 0.82, "TeethClack", 0.5 }, { 1.1, "TeethClack", 0.4 } },
+		Sound = { { 0.15, "VoiceGrowl", 0.49 }, { 0.82, "TeethClack", 0.35 }, { 1.1, "TeethClack", 0.35 } },
 	},
 	StarlightPhoenix = { -- folds wings and plumes round itself like a bud that glows and trembles, and bursts open in rebirth fire
 		Time = 2.6,
@@ -141,7 +141,7 @@ return {
 			{ 1.1, "burst", "Plume1", { Shape = "ember", Color = { PALE, GOLD }, N = 8, Speed = 0.7, Size = 0.08, Fall = 0.6, Life = 0.9 } },
 			{ 1.25, "burst", "Wing", { Shape = "feather", Color = { CORAL, GOLD }, N = 10, Speed = 0.8, Size = 0.12, Fall = 0.5, Life = 1.2 } },
 		},
-		Sound = { { 0.15, "FeatherFlutter", 0.25 }, { 0.9, "FireWings", 0.35 }, { 0.98, "PhoenixCry", 0.35 } },
+		Sound = { { 0.15, "FeatherFlutter", 0.73 }, { 0.9, "FireWings", 0.49 }, { 0.98, "PhoenixCry", 0.43 } },
 	},
 	CosmicLion = { -- lifts a paw and plants it, throws its head back and roars; its mane shakes stars loose
 		Time = 2.4,
@@ -164,7 +164,7 @@ return {
 			{ 1.45, "burst", "Mane", { Shape = "twinkle", Color = { STAR, ROSE }, N = 14, Speed = 1.2, Size = 0.12, Life = 0.9 } },
 			{ 1.5, "burst", "TailTip", { Shape = "star", Color = STAR, N = 6, Speed = 0.6, Size = 0.14, Life = 0.5 } },
 		},
-		Sound = { { 0.58, "BodyThud", 0.25 }, { 0.92, "StormGust", 0.4 }, { 1.0, "GlideShimmer", 0.2 } },
+		Sound = { { 0.58, "BodyThud", 0.54 }, { 0.92, "VoiceLion", 0.51 }, { 1, "GlideShimmer", 0.40 } },
 	},
 	NebulaDragon = { -- rises on its hind legs with its neck drawn back; one huge beat of its wings, and a nebula rolls out
 		Time = 2.8,
@@ -188,6 +188,6 @@ return {
 			{ 1.68, "beam", "Mouth", { Color = PINK, For = 0.6, Long = 1.3, Wide = 0.11 } },
 			{ 1.68, "breath", "Mouth", { Shape = "star", Color = { rgb(255, 230, 255), PINK }, For = 0.55, N = 34, Size = 0.07, Grow = 0.4, Long = 1.5 } },
 		},
-		Sound = { { 0.45, "WingFlapBig", 0.25 }, { 1.55, "StormGust", 0.45 }, { 1.66, "GlideShimmer", 0.25 } },
+		Sound = { { 0.45, "WingFlapBig", 0.30 }, { 1.55, "StormGust", 0.38 }, { 1.66, "VoiceDragon", 0.53, 0.9 } },
 	},
 }

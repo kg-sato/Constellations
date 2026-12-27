@@ -30,7 +30,7 @@ return {
 			{ 0.9, "quake", "Feet", { Strong = 0.3 } },
 			{ 1.1, "breath", "Mouth", { Shape = "bubble", Color = { WHITE, LILAC, AQUA }, For = 0.6, N = 30, Size = 0.07, Grow = 1.6, Long = 0.7, Cone = 34, Tilt = 35, Life = 0.9 } },
 		},
-		Sound = { { 0.2, "Charge", 0.25 }, { 0.89, "HitMagic", 0.4 }, { 1.1, "BubbleRise", 0.3 } },
+		Sound = { { 0.2, "Charge", 0.20 }, { 0.89, "HitMagic", 0.37 }, { 1.1, "BubbleRise", 0.33 } },
 	},
 	TidepoolPlatypus = { -- presses its bill down, lifts the tail like a hammer and slaps the ground behind it: a wall of water, and the pool slops over
 		Time = 2.3,
@@ -50,7 +50,7 @@ return {
 			{ 1.1, "burst", "Pool", { Shape = "star", Color = { CREAM, SUN }, N = 12, Speed = 1, Size = 0.09, Cone = 180, Fall = 1.5, Life = 1.1 } },
 			{ 1.12, "burst", "Pool", { Shape = "bubble", Color = { WHITE, FOAM }, N = 10, Speed = 0.8, Size = 0.08, Fall = 1.4, Life = 0.9 } },
 		},
-		Sound = { { 0.45, "SwellRush", 0.25 }, { 1.0, "WaterSplash", 0.5 }, { 1.02, "LandingBoom", 0.3 } },
+		Sound = { { 0.45, "SwellRush", 0.27 }, { 1, "WaterSplash", 0.27 }, { 1.02, "LandingBoom", 0.82 } },
 	},
 	DeepjawCroc = { -- lies flat, the jaw shuts without a sound; it snaps, and throws itself from side to side as in a death roll over a whirlpool
 		Time = 2.5,
@@ -72,7 +72,7 @@ return {
 			{ 1.36, "burst", "Belly", { Shape = "rain", Color = { WHITE, FOAM, CYAN }, N = 16, Speed = 1.7, Size = 0.16, Fall = 1.9, Life = 0.8 } },
 			{ 0.92, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.88, "TeethClack", 0.45 }, { 1.0, "Whirl", 0.35 }, { 1.36, "WaterSplash", 0.35 } },
+		Sound = { { 0.88, "TeethClack", 0.35 }, { 1, "VoiceGrowl", 0.48, 0.9 }, { 1.36, "WaterSplash", 0.17 } },
 	},
 	LanceSwordfish = { -- draws back and lowers the lance; one thrust, a line of light goes through everything before it; then it salutes
 		Time = 2.2,
@@ -95,7 +95,7 @@ return {
 			{ 0.8, "breath", "Guard", { Shape = "block", Color = { WHITE, SKY, DEEP }, For = 0.22, N = 80, Size = 0.09, Grow = 0.4, Long = 0.9, Cone = 30, Tilt = 180, Life = 0.6 } },
 			{ 1.45, "burst", "Tip", { Shape = "star", Color = { WHITE, GOLD }, N = 4, Speed = 0.12, Size = 0.34, Grow = 0.3, Life = 0.55 } },
 		},
-		Sound = { { 0.4, "SwordTouch", 0.25 }, { 0.74, "ZapDash", 0.4 }, { 1.45, "CrystalRing", 0.25 } },
+		Sound = { { 0.4, "SwordTouch", 0.21 }, { 0.74, "ZapDash", 0.27 }, { 1.45, "CrystalRing", 0.57 } },
 	},
 	CoralFlamingo = { -- stands on one leg and turns, fans half shut; then both fans spring open, the antlers bow, and a reef blooms round its foot
 		Time = 2.4,
@@ -119,7 +119,7 @@ return {
 			{ 1.16, "burst", "Coral1", { Shape = "twinkle", Color = { WHITE, GOLD }, N = 7, Speed = 0.6, Size = 0.08, Fall = -0.4, Life = 1.1 } },
 			{ 1.16, "burst", "Coral2", { Shape = "twinkle", Color = { WHITE, GOLD }, N = 7, Speed = 0.6, Size = 0.08, Fall = -0.4, Life = 1.1 } },
 		},
-		Sound = { { 0.3, "FeatherFlutter", 0.25 }, { 1.0, "WingUnfurl", 0.35 }, { 1.12, "HarpGliss", 0.25 } },
+		Sound = { { 0.3, "FeatherFlutter", 0.73 }, { 1, "WingUnfurl", 0.54 }, { 1.12, "HarpGliss", 0.67 } },
 	},
 	WishingStarfish = { -- swings to one side like a wheel, and over to the other; lands on both feet, lifts its hand, and the wish star goes up
 		Time = 2.6,
@@ -143,7 +143,7 @@ return {
 			{ 1.18, "breath", "Wish", { Shape = "star", Color = { WHITE, CYAN }, For = 0.5, N = 36, Size = 0.1, Grow = 0.4, Long = 1.2, Cone = 5, Tilt = 90, Life = 0.7 } },
 			{ 1.22, "burst", "Wish", { Shape = "twinkle", Color = { WHITE, CYAN, SKY }, N = 18, Speed = 1.4, Size = 0.11, Fall = 0.6, Life = 1.3 } },
 		},
-		Sound = { { 0.5, "WhooshLow", 0.3 }, { 0.92, "LandingBoom", 0.35 }, { 1.18, "StarWhistle", 0.3 } },
+		Sound = { { 0.5, "WhooshLow", 0.37 }, { 0.92, "LandingBoom", 0.82 }, { 1.18, "StarWhistle", 0.48 } },
 	},
 	HarlequinShrimp = { -- left, right, draws both fists back, and strikes with both at once: the water before it cracks into a white ring
 		Time = 2.3,
@@ -167,7 +167,7 @@ return {
 			{ 1.06, "ring", "Feet", { Color = { WHITE, LIME }, Reach = 1.3, N = 20 } },
 			{ 1.06, "quake", "Feet", { Strong = 0.5 } },
 		},
-		Sound = { { 0.34, "Whack", 0.25 }, { 0.56, "Whack", 0.3 }, { 1.04, "HitCrater", 0.4 } },
+		Sound = { { 0.34, "Whack", 0.38 }, { 0.56, "Whack", 0.38 }, { 1.04, "HitCrater", 0.35 } },
 	},
 	SunrayLionfish = { -- folds every plume back until it is small and dark; then all of them spring open at once, and a second sun stands behind it
 		Time = 2.5,
@@ -192,7 +192,7 @@ return {
 			{ 0.98, "burst", "Ray3", { Shape = "star", Color = { WHITE, GOLD }, N = 7, Speed = 1.1, Size = 0.12, Life = 0.9 } },
 			{ 0.98, "burst", "Ray5", { Shape = "star", Color = { WHITE, GOLD }, N = 5, Speed = 1, Size = 0.1, Life = 0.9 } },
 		},
-		Sound = { { 0.35, "BreathIn", 0.25 }, { 0.95, "ForgeWhoomph", 0.35 }, { 1.0, "ChoirHit", 0.25 } },
+		Sound = { { 0.35, "BreathIn", 0.37 }, { 0.95, "ForgeWhoomph", 0.47 }, { 1, "ChoirHit", 0.23 } },
 	},
 	SirenManatee = { -- draws the pearl to her breast; then wings, hands and head go up, and she sings: ring after ring of light leaves the pearl
 		Time = 2.8,
@@ -216,6 +216,6 @@ return {
 			{ 0.96, "ring", "Feet", { Shape = "rain", Color = { WHITE, FOAM, SKY }, Reach = 1.6, N = 22, Life = 0.9, Size = 0.2 } },
 			{ 1.0, "burst", "Wing", { Shape = "twinkle", Color = { WHITE, SUN, ROSE }, N = 14, Speed = 0.7, Size = 0.09, Fall = -0.3, Life = 1.5 } },
 		},
-		Sound = { { 0.4, "SwellRush", 0.25 }, { 0.92, "SpiritCall", 0.4 }, { 0.96, "ChoirSwell", 0.3 } },
+		Sound = { { 0.4, "SwellRush", 0.27 }, { 0.92, "SpiritCall", 0.64 }, { 0.96, "ChoirSwell", 0.42 } },
 	},
 }

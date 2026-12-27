@@ -34,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "assets", "models", "Beasts")
 QA = os.path.join(ROOT, "qa", "beasts")
 A = np.array
+SEAT = {"GumdropFrog": (4.1, 1.4), "CapricornSeagoat": (5.1, -.4), "ThunderOwl": (5.65, 0)}       # height and way ahead of the middle, studs in the file, where pet_seats would find a crystal, not a back: the flat top of the frog's and the owl's head, the goat's mane
 STUD = .5      # studs from knob to knob in the game, the same on every creature, so that the bricks belong to one world
 
 
@@ -766,8 +767,13 @@ def main():
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             mod.build().finish("raw" not in flags)
-            T.OUT = OUT                                     # where a rider stands
+            T.OUT, T.SEAT = OUT, {p: s[0] for p, s in SEAT.items()}      # where a rider stands
             T.seat(pid)
+            if pid in SEAT:
+                path = os.path.join(OUT, pid + ".json")
+                d = json.load(open(path))
+                d["seat_ahead"] = SEAT[pid][1]
+                json.dump(d, open(path, "w"), indent=1)
         if "noviews" not in flags:
             views(pid, os.path.join(QA, "%s.jpg" % pid))
         if "swing" in flags:

@@ -12,7 +12,7 @@ SkyChick = {
 	Pose = { <part> = { { second, pitch, yaw, roll, up, ahead, aside }, ... } },
 	Shake = { { from, to, <part>, degrees, times a second } },
 	Fx = { { second, <kind>, <spot>, { options } } },
-	Sound = { { second, <key of AudioConfig>, volume } },   -- two or three, 0.2 to 0.6
+	Sound = { { second, <key of AudioConfig>, volume, pitch } },   -- two or three; pitch only for the Voice... keys, 1 = as recorded
 }
 ```
 
@@ -32,11 +32,13 @@ SkyChick = {
 |---|---|---|
 | `burst` | pieces fly off to all sides | N (16), Shape (star), Size (0.09), Speed (1.5), Life (0.8), Fall (0), Cone (180), Grow (0.3) |
 | `ring` | a ring of pieces runs out over the ground; `Up = true`: upright round the spot, as from a roar | N (26), Shape (streak), Reach (1.1), Life (0.6), Size (0.12) |
-| `breath` | a stream straight ahead of the spot; from a mouth: where the head looks | For (0.7 s), N a second (45), Shape (flame), Long (1.3), Size (0.16), Grow (2), Cone (9) |
-| `beam` | a ray straight ahead | For (0.6 s), Long (1.4), Wide (0.13) |
+| `breath` | a stream straight ahead of the spot; from a mouth: where the head looks | For (0.7 s), N a second (45), Shape (flame), Long (1.3), Size (0.16), Grow (2), Cone (9), Tilt (0) |
+| `beam` | a ray straight ahead | For (0.6 s), Long (1.4), Wide (0.13), Tilt (0) |
 | `orbit` | pieces circle the creature at the spot's height | N (6, at most 8), For (1.2 s), Reach (0.7), Turns (1.2), Rise (0), Size (0.12), Shape (star; none of twinkle spark block flame smoke bolt confetti) |
 | `flare` | its own lights flare up, starting at the spot | For (0.8 s), Color (white) |
 | `quake` | the camera trembles when it is near | Strong (0.3) |
+
+`Tilt` = degrees up from straight ahead: 90 is a jet straight up (a volcano, a blowhole), with `Fall` it comes down again.
 
 Shapes: star twinkle spark streak feather shard block flame ember smoke dust nebula wisp bolt snow bubble petal heart gear confetti grains rain.
 
@@ -102,3 +104,7 @@ NebulaDragon = { -- rises on its hind legs with its neck drawn back; one huge be
 	Sound = { { 0.45, "WingFlapBig", 0.25 }, { 1.55, "StormGust", 0.45 }, { 1.66, "GlideShimmer", 0.25 } },
 },
 ```
+
+## Sound
+
+One sound leads: the animal's own voice (`VoiceHowl`, `VoiceElephant`, `VoiceDragon` ...) or the blow the move is about. It is 6 dB under the music's middle, the next one 11 dB, the third 15 dB. Do not guess the volume: the same number is loud for one key and silent for another. The engine does the rest: every sound fades out within 0.6 s after the move, at most two creatures are heard at once (a tapped one, then his own, then the nearest), one that plays by itself is half as loud, and another player's pet is heard only within 35 studs. How it was measured: docs/SOUND_MIX.md.

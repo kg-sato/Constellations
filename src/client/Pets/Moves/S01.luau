@@ -28,7 +28,7 @@ return {
 			{ 1.2, "burst", "Wing", { Shape = "feather", Color = { GOLD, SKY }, N = 12, Speed = 1.3, Size = 0.13, Fall = 0.6, Life = 1.2 } },
 			{ 1.2, "ring", "Mouth", { Color = { CREAM, SKY }, Reach = 0.55, N = 14, Life = 0.4, Size = 0.08, Up = true } },
 		},
-		Sound = { { 0.5, "WingFlapBig", 0.25 }, { 0.95, "BodyThud", 0.2 }, { 1.18, "PetGreet", 0.4 } },
+		Sound = { { 0.5, "WingFlapBig", 0.30 }, { 0.95, "BodyThud", 0.54 }, { 1.18, "PhoenixCry", 0.40, 1.3 } },
 	},
 	CloverLadybug = { -- crosses its sickles, throws its shields open and hangs in the air; it drops, cuts both sickles outward, the shields clap shut
 		Time = 2.2,
@@ -49,7 +49,7 @@ return {
 			{ 1.16, "ring", "Feet", { Shape = "petal", Color = { LIME, LEAF }, Reach = 1.15, N = 22, Life = 0.7 } },
 			{ 1.16, "burst", "Feet", { Shape = "dust", Color = CREAM, N = 7, Speed = 0.8, Size = 0.15, Grow = 1.4, Life = 0.6 } },
 		},
-		Sound = { { 0.48, "FeatherFlutter", 0.25 }, { 1.1, "WhipPan", 0.3 }, { 1.18, "ClampLock", 0.25 } },
+		Sound = { { 0.48, "FeatherFlutter", 0.73 }, { 1.1, "WhipPan", 0.89 }, { 1.18, "ClampLock", 0.40 } },
 	},
 	WindBunny = { -- presses itself to the ground, shoots straight up in a whirl of wind and kicks out with both hind legs at the top
 		Time = 2.1,
@@ -71,7 +71,7 @@ return {
 			{ 0.92, "burst", "Antler", { Shape = "spark", Color = { WHITE, PINK }, N = 14, Speed = 0.9, Size = 0.07, Fall = 0.8, Life = 0.7 } },
 			{ 1.22, "ring", "Feet", { Color = { WHITE, MINT }, Reach = 1.25, N = 24 } },
 		},
-		Sound = { { 0.44, "StormGust", 0.3 }, { 0.9, "Whack", 0.2 }, { 1.22, "PawStep", 0.4 } },
+		Sound = { { 0.44, "StormGust", 0.67 }, { 0.9, "Whack", 0.24 }, { 1.22, "PawStep", 0.32 } },
 	},
 	CloudPuppy = { -- lifts a paw with its head low, slams it down and howls: small thunderclouds roll out of its mane
 		Time = 2.5,
@@ -95,7 +95,7 @@ return {
 			{ 1.0, "burst", "Mane", { Shape = "bolt", Color = { WHITE, ICE }, N = 7, Speed = 0.8, Size = 0.28, Grow = 1.1, Life = 0.3 } },
 			{ 1.2, "burst", "ManeTop", { Shape = "bolt", Color = { WHITE, ICE }, N = 4, Speed = 0.7, Size = 0.28, Grow = 1.1, Life = 0.3 } },
 		},
-		Sound = { { 0.64, "BodyThud", 0.3 }, { 0.82, "SpiritCall", 0.4 }, { 1.0, "CloudCrackle", 0.3 } },
+		Sound = { { 0.64, "BodyThud", 0.54 }, { 0.82, "VoiceHowl", 0.50, 1.3 }, { 1, "CloudCrackle", 0.47 } },
 	},
 	GoldenRobin = { -- shuts its wings round itself, rises in one fast spin and bursts open in a ring of gold blades
 		Time = 2.2,
@@ -117,7 +117,7 @@ return {
 			{ 1.04, "burst", "Chest", { Shape = "star", Color = { CREAM, EMBER }, N = 12, Speed = 1.4, Size = 0.09, Life = 0.6 } },
 			{ 1.68, "burst", "Feet", { Shape = "dust", Color = CREAM, N = 6, Speed = 0.7, Size = 0.14, Grow = 1.4, Life = 0.5 } },
 		},
-		Sound = { { 0.32, "Whirl", 0.3 }, { 0.98, "WingUnfurl", 0.4 }, { 1.04, "PhoenixChirp", 0.25 } },
+		Sound = { { 0.32, "Whirl", 0.43 }, { 0.98, "WingUnfurl", 0.54 }, { 1.04, "PhoenixChirp", 0.60 } },
 	},
 	BalloonPiglet = { -- draws a huge breath, floats up under its sacs with hanging legs, lets the gas go and comes down like an anvil
 		Time = 2.6,
@@ -140,7 +140,7 @@ return {
 			{ 1.22, "burst", "Feet", { Shape = "block", Color = { WHITE, AIR }, N = 12, Speed = 1.3, Size = 0.11, Fall = 1.8, Life = 0.7 } },
 			{ 1.22, "quake", "Feet", { Strong = 0.4 } },
 		},
-		Sound = { { 0.1, "BreathIn", 0.35 }, { 1.02, "Pfff", 0.25 }, { 1.22, "BodyThud", 0.5 } },
+		Sound = { { 0.1, "BreathIn", 0.37 }, { 1.02, "Pfff", 0.53 }, { 1.22, "BodyThud", 0.95 } },
 	},
 	SunrisePeacock = { -- folds its fan shut, snaps it open from the middle outward, and every eye sends out a ray; then the snake's head strikes
 		Time = 2.7,
@@ -164,7 +164,7 @@ return {
 			{ 0.76, "burst", "Eye2", { Shape = "twinkle", Color = { CREAM, DAWN }, N = 20, Speed = 0.8, Size = 0.09, Fall = 0.3, Life = 1.2 } },
 			{ 1.62, "breath", "Mouth", { Shape = "spark", Color = { WHITE, AIR }, For = 0.3, N = 50, Size = 0.08, Grow = 0.4, Long = 0.9, Cone = 16 } },
 		},
-		Sound = { { 0.62, "WingUnfurl", 0.35 }, { 0.76, "GlideShimmer", 0.35 }, { 1.6, "WhipPan", 0.25 } },
+		Sound = { { 0.62, "WingUnfurl", 0.96 }, { 0.76, "GlideShimmer", 0.64 }, { 1.6, "WhipPan", 0.56 } },
 	},
 	ZephyrDragonfly = { -- darts to one side and to the other, each time leaving green light behind, and stabs the lance over its own head
 		Time = 2.4,
@@ -187,6 +187,6 @@ return {
 			{ 1.2, "burst", "TailTip", { Shape = "star", Color = { WHITE, LEMON }, N = 6, Speed = 0.5, Size = 0.26, Life = 0.35 } },
 			{ 1.24, "ring", "Mouth", { Color = { LEMON, JADE }, Reach = 0.8, N = 18, Life = 0.45, Up = true } },
 		},
-		Sound = { { 0.36, "WhipPan", 0.2 }, { 0.66, "WhipPan", 0.2 }, { 1.18, "SwordTouch", 0.3 } },
+		Sound = { { 0.36, "WhipPan", 0.89 }, { 0.66, "WhipPan", 0.89 }, { 1.18, "SwordTouch", 0.59 } },
 	},
 }

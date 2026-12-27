@@ -31,7 +31,7 @@ return {
 			{ 0.92, "burst", "HandR", { Shape = "ember", Color = { HONEY, SAP }, N = 12, Speed = 1.1, Size = 0.08, Fall = 1.2, Life = 0.8 } },
 			{ 0.92, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.2, "BreathIn", 0.3 }, { 0.74, "WhooshFast", 0.35 }, { 0.92, "BodyThud", 0.35 } },
+		Sound = { { 0.2, "BreathIn", 0.37 }, { 0.74, "WhooshFast", 0.60 }, { 0.92, "BodyThud", 0.95 } },
 	},
 	DewdropCapybara = { -- shakes itself from the nose to the tree like a wet dog: the pool flies off in drops, a rainbow opens over it; one stamp
 		Time = 2.4,
@@ -52,7 +52,7 @@ return {
 			{ 1.76, "ring", "Feet", { Color = { WHITE, DEW }, Reach = 1.3, N = 22 } },
 			{ 1.76, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.36, "WetDogShake", 0.4 }, { 0.86, "SparkleRise", 0.2 }, { 1.75, "BodyThud", 0.35 } },
+		Sound = { { 0.36, "WetDogShake", 0.74 }, { 0.86, "SparkleRise", 0.39 }, { 1.75, "BodyThud", 0.34 } },
 	},
 	FruitbeakToucan = { -- drums with its ram of a beak: three quick blows and a hard one, and every fruit on its breast bursts into light
 		Time = 2.3,
@@ -73,7 +73,7 @@ return {
 			{ 1.15, "burst", "Fruit", { Color = { WHITE, SUN, MANGO, CORAL }, N = 28, Speed = 1.6, Size = 0.11, Fall = 0.9, Life = 1.1 } },
 			{ 1.16, "burst", "Wing", { Shape = "petal", Color = { LEAF, MOSS }, N = 12, Speed = 1, Size = 0.12, Grow = 0.8, Fall = 0.5, Life = 1.3 } },
 		},
-		Sound = { { 0.45, "MushroomDrum", 0.3 }, { 0.66, "MushroomDrum", 0.35 }, { 1.13, "CeremonyDrum", 0.45 } },
+		Sound = { { 0.45, "MushroomDrum", 0.32 }, { 0.66, "MushroomDrum", 0.32 }, { 1.13, "CeremonyDrum", 0.70 } },
 	},
 	BlossomSloth = { -- stretches slowly until its tree breaks into flower, then mows once with its long claws, and it rains petals
 		Time = 2.6,
@@ -95,7 +95,7 @@ return {
 			{ 1.12, "ring", "Feet", { Shape = "petal", Color = { PINK, ROSE }, Reach = 1.3, N = 20, Size = 0.11, Life = 0.9 } },
 			{ 1.2, "burst", "Tree", { Shape = "petal", Color = { PINK, ROSE }, N = 16, Speed = 0.8, Size = 0.11, Grow = 0.8, Fall = 0.5, Life = 1.6 } },
 		},
-		Sound = { { 0.12, "SighOut", 0.3 }, { 1.0, "WhooshLow", 0.35 }, { 1.18, "LeafRush", 0.3 } },
+		Sound = { { 0.12, "SighOut", 0.84 }, { 1, "WhooshLow", 0.59 }, { 1.18, "LeafRush", 0.33 } },
 	},
 	SunfurMonkey = { -- leaps with its staff swung over its head, comes down on one fist: a sun opens on the ground; it throws its head up and roars
 		Time = 2.3,
@@ -123,7 +123,7 @@ return {
 			{ 0.96, "flare", "Halo", { For = 0.9 } },
 			{ 1.54, "ring", "Mouth", { Color = { WHITE, SUN }, Reach = 0.8, N = 16, Life = 0.45, Size = 0.1, Up = true } },
 		},
-		Sound = { { 0.34, "WhooshBig", 0.3 }, { 0.93, "LandingBoom", 0.4 }, { 1.52, "MonsterBreath", 0.35 } },
+		Sound = { { 0.34, "WhooshBig", 0.32 }, { 0.93, "LandingBoom", 0.46 }, { 1.52, "VoiceMonkey", 0.51 } },
 	},
 	LanternFirefly = { -- crosses lance and shield, opens up and swings its lantern out before it: a cloud of little lights streams from it
 		Time = 2.4,
@@ -148,7 +148,7 @@ return {
 			{ 0.95, "burst", "Horn", { Color = { WHITE, LIME }, N = 5, Speed = 0.3, Size = 0.14, Life = 0.6 } },
 			{ 1.0, "orbit", "Lantern", { Color = { LIME, SUN }, N = 7, For = 1.2, Reach = 0.75, Turns = 0.8, Rise = 0.3, Size = 0.07 } },
 		},
-		Sound = { { 0.22, "LightChirp", 0.3 }, { 0.78, "HitMagic", 0.35 }, { 1.0, "HarpGliss", 0.2 } },
+		Sound = { { 0.22, "LightChirp", 0.24 }, { 0.78, "HitMagic", 0.37 }, { 1, "HarpGliss", 0.37 } },
 	},
 	LeafsailAnt = { -- rears up under full sail and stamps: leaves fly, the shadow of its army runs out over the ground; twice it clashes its spear jaws
 		Time = 2.5,
@@ -173,7 +173,7 @@ return {
 			{ 1.18, "burst", "Jaw", { Shape = "spark", Color = { WHITE, LIME }, N = 12, Speed = 1, Size = 0.07, Fall = 0.8, Life = 0.6 } },
 			{ 1.53, "burst", "Jaw", { Shape = "spark", Color = { WHITE, LIME }, N = 12, Speed = 1.1, Size = 0.07, Fall = 0.8, Life = 0.6 } },
 		},
-		Sound = { { 0.81, "HitCrater", 0.4 }, { 1.17, "SwordTouch", 0.35 }, { 1.52, "SwordTouch", 0.4 } },
+		Sound = { { 0.81, "HitCrater", 0.35 }, { 1.17, "SwordTouch", 0.33 }, { 1.52, "SwordTouch", 0.33 } },
 	},
 	CrownQuetzal = { -- draws its coils in and screws itself up into the air on two wingbeats; at the top wheel, crown and wings open like a sun
 		Time = 2.6,
@@ -197,7 +197,7 @@ return {
 			{ 1.08, "burst", "Wing", { Shape = "feather", Color = { MINT, JADE }, N = 16, Speed = 1.1, Size = 0.13, Grow = 0.8, Fall = 0.5, Life = 1.4 } },
 			{ 1.08, "burst", "Crown", { Color = { WHITE, AMBER }, N = 14, Speed = 1.3, Size = 0.09, Fall = 0.4, Life = 0.9 } },
 		},
-		Sound = { { 0.28, "SwellRush", 0.3 }, { 0.68, "WingFlapBig", 0.25 }, { 1.04, "ChoirHit", 0.3 } },
+		Sound = { { 0.28, "SwellRush", 0.42 }, { 0.68, "WingFlapBig", 0.30 }, { 1.04, "ChoirHit", 0.41 } },
 	},
 	RunetailSquirrel = { -- ducks, sweeps its tree of a tail to both sides and strikes with it over its own head: the star signs on it burst out in light
 		Time = 2.7,
@@ -222,6 +222,6 @@ return {
 			{ 1.24, "quake", "Feet", { Strong = 0.45 } },
 			{ 1.28, "breath", "Ground", { Shape = "wisp", Color = { WHITE, GLOW, DEEP }, For = 0.35, N = 46, Size = 0.11, Grow = 0.7, Long = 0.9, Cone = 48, Tilt = 90, Life = 0.7 } },
 		},
-		Sound = { { 0.3, "Whirl", 0.35 }, { 1.2, "GiantBlow", 0.4 }, { 1.3, "SpiritCall", 0.2 } },
+		Sound = { { 0.3, "Whirl", 0.43 }, { 1.2, "GiantBlow", 0.40 }, { 1.3, "CrystalRing", 0.32 } },
 	},
 }

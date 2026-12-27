@@ -39,7 +39,7 @@ return {
 			{ 1.1, "quake", "Feet", { Strong = 0.35 } },
 			{ 1.15, "breath", "Mouth", { Shape = "bubble", Color = { CREAM, STAR }, For = 0.5, N = 26, Size = 0.06, Grow = 1.4, Long = 0.5, Cone = 40, Tilt = 60, Life = 0.9 } },
 		},
-		Sound = { { 0.3, "BreathIn", 0.3 }, { 1.08, "TeethClack", 0.45 }, { 1.12, "ChainRattle", 0.25 } },
+		Sound = { { 0.3, "BreathIn", 0.58 }, { 1.08, "TeethClack", 0.62 }, { 1.12, "ChainRattle", 0.24 } },
 	},
 	GravitonHippo = { -- the slabs sink onto its back; it throws its maw open and everything rises; the jaws clap shut and everything falls
 		Time = 2.3,
@@ -61,7 +61,7 @@ return {
 			{ 1.23, "burst", "Feet", { Shape = "dust", Color = SLATE, N = 10, Speed = 1, Size = 0.18, Grow = 1.4, Life = 0.7 } },
 			{ 1.23, "quake", "Feet", { Strong = 0.5 } },
 		},
-		Sound = { { 0.6, "StoneRise", 0.35 }, { 1.21, "TeethClack", 0.35 }, { 1.24, "HitCrater", 0.35 } },
+		Sound = { { 0.6, "StoneRise", 0.21 }, { 1.21, "TeethClack", 0.35 }, { 1.24, "HitCrater", 0.35 } },
 	},
 	VortexOctopus = { -- winds itself up with its arms drawn in, whirls round with all arms flung out, stops, and holds the planet out to you
 		Time = 2.4,
@@ -89,7 +89,7 @@ return {
 			{ 1.32, "flare", "Planet", { For = 0.8 } },
 			{ 1.32, "quake", "Feet", { Strong = 0.3 } },
 		},
-		Sound = { { 0.45, "Whirl", 0.35 }, { 0.68, "WaterSplash", 0.35 }, { 1.3, "MonsterBreath", 0.35 } },
+		Sound = { { 0.45, "Whirl", 0.69 }, { 0.68, "WaterSplash", 0.49 }, { 1.3, "BubbleRise", 0.21 } },
 	},
 	SingularitySerpent = { -- the ring rolls in its own plane, the head comes round and bites the tail: shut, and the hole answers
 		Time = 2.4,
@@ -111,7 +111,7 @@ return {
 			{ 1.02, "quake", "Feet", { Strong = 0.4 } },
 			{ 1.6, "burst", "Mouth", { Shape = "nebula", Color = { LILAC, VIOLET }, N = 7, Speed = 0.8, Size = 0.22, Grow = 1.7, Life = 0.8 } },
 		},
-		Sound = { { 0.3, "ClampLock", 0.2 }, { 0.99, "HitMagic", 0.4 }, { 1.58, "MonsterBreath", 0.4 } },
+		Sound = { { 0.3, "ClampLock", 0.14 }, { 0.99, "HitMagic", 0.21 }, { 1.58, "VoiceGrowl", 0.65, 0.85 } },
 	},
 	UmbraRaven = { -- shuts the cloak, sinks into his own shadow, and stands there with his wings wide open, larger than before
 		Time = 2.4,
@@ -132,7 +132,7 @@ return {
 			{ 1.02, "burst", "Eye", { Shape = "twinkle", Color = { WHITE, LILAC }, N = 3, Speed = 0.05, Size = 0.42, Grow = 0.3, Life = 0.5 } },
 			{ 1.02, "flare", "Eye", { For = 0.8 } },
 		},
-		Sound = { { 0.36, "ShadowStep", 0.4 }, { 0.96, "WingUnfurl", 0.4 }, { 1.06, "RavenCaw", 0.35 } },
+		Sound = { { 0.36, "ShadowStep", 0.33 }, { 0.96, "WingUnfurl", 0.54 }, { 1.06, "RavenCaw", 0.60 } },
 	},
 	QuasarPangolin = { -- crosses its claws and curls up under its scales, trembling with light; springs open, and the quasar fires up and down
 		Time = 2.3,
@@ -155,7 +155,7 @@ return {
 			{ 1.06, "burst", "Claw", { Shape = "spark", Color = { WHITE, SKY }, N = 14, Speed = 1.1, Size = 0.07, Fall = 0.8, Life = 0.6 } },
 			{ 1.06, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.32, "Charge", 0.3 }, { 0.62, "ClampLock", 0.25 }, { 1.05, "HitMagic", 0.4 } },
+		Sound = { { 0.32, "Charge", 0.20 }, { 0.62, "ClampLock", 0.22 }, { 1.05, "HitMagic", 0.37 } },
 	},
 	SpiralNautilus = { -- draws into its shell, the shell rocks back on its jet, and it shoots out with every arm spread and both blades first
 		Time = 2.4,
@@ -180,7 +180,7 @@ return {
 			{ 1.12, "burst", "Blade7", { Shape = "spark", Color = { SUN, EMBER }, N = 10, Speed = 1.1, Size = 0.07, Life = 0.5 } },
 			{ 1.02, "quake", "Feet", { Strong = 0.35 } },
 		},
-		Sound = { { 0.34, "StoneTurn", 0.3 }, { 0.84, "BubbleRise", 0.3 }, { 1.0, "SwordTouch", 0.35 } },
+		Sound = { { 0.34, "StoneTurn", 0.34 }, { 0.84, "BubbleRise", 0.21 }, { 1, "SwordTouch", 0.59 } },
 	},
 	VoidKitsune = { -- bows, nine tails shut to one; they burst open pair by pair, a fire on every tip, and its raised paw comes down
 		Time = 2.6,
@@ -208,6 +208,6 @@ return {
 			{ 1.2, "ring", "Feet", { Shape = "star", Color = { WHITE, LILAC, VIOLET }, Reach = 1.4, N = 26, Size = 0.1, Life = 0.7 } },
 			{ 1.2, "burst", "Bell", { Shape = "spark", Color = { SUN, GOLD }, N = 10, Speed = 0.8, Size = 0.06, Fall = 0.6, Life = 0.7 } },
 		},
-		Sound = { { 0.55, "FlameCatch", 0.35 }, { 0.62, "SpiritCall", 0.3 }, { 1.2, "BellToll", 0.35 } },
+		Sound = { { 0.55, "FlameCatch", 0.20 }, { 0.62, "SpiritCall", 0.64 }, { 1.2, "BellToll", 0.28 } },
 	},
 }

@@ -270,16 +270,16 @@ PetsConfig.Footprint = {
 	HopliteBoar = 12.73, ZeusEagle = 17.41, OracleDolphin = 8.78, MarbleCerberus = 15.10, PiscesTwins = 14.50, StarclawCrab = 10.23,
 	ScorpioScorpion = 12.93, TaurusBull = 11.77, PolarisBear = 8.57, CapricornSeagoat = 7.40, AriesRam = 10.34, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
-	ClockworkCuckoo = 11.6, BygoneDodo = 12.6, PendulumAnkylo = 12.8, DialTriceratops = 13, SabreCub = 13.2, MillenniumCrane = 11.36,
-	ParadoxPtero = 19.74, EpochMammoth = 14, RelicPlesio = 14.8, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.79,
+	ClockworkCuckoo = 9.52, BygoneDodo = 10.36, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.69, MillenniumCrane = 13.23,
+	ParadoxPtero = 14.54, EpochMammoth = 12.95, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.79,
 	BlossomSloth = 12.61, SunfurMonkey = 10.12, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.19, RunetailSquirrel = 10.80,
-	BubblePuffer = 11.08, TidepoolPlatypus = 12.6, DeepjawCroc = 12.8, LanceSwordfish = 13, CoralFlamingo = 8.24, WishingStarfish = 13.4,
-	HarlequinShrimp = 13.6, SunrayLionfish = 15.62, SirenManatee = 14.8, DaybreakSunfish = 7.43, EarthdiverBeaver = 12.12, LoomSpider = 12.35,
+	BubblePuffer = 8.51, TidepoolPlatypus = 12.85, DeepjawCroc = 17.60, LanceSwordfish = 18.39, CoralFlamingo = 8.81, WishingStarfish = 9.80,
+	HarlequinShrimp = 13.67, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.43, EarthdiverBeaver = 12.12, LoomSpider = 12.35,
 	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.35, SunScarab = 21.23,
 	-- the Release Bundle's pet (Exclusives): its spread wings
-	AngelCapybara = 20.58,
+	AngelCapybara = 16.00,
 	-- the pets of Frostfall (Exclusives), their spread wings too
-	FrostMammoth = 16.98, SnowLeopard = 17.32,
+	FrostMammoth = 13.40, SnowLeopard = 14.61,
 	RimeWolf = 11.91,
 	SnowOwlKnight = 9.99,
 	KrampusRam = 7.46,

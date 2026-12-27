@@ -45,8 +45,8 @@ for _, fast in { false, true } do
 		for _, f in feet do
 			local w = f.part.CFrame * f.rest
 			if w ~= w then nan = true end
-			f.low = math.min(f.low, w.Y - ground - f.l.fy)
-			if not a.g.hop and f.l.ty <= f.l.fy + 1e-4 then
+			f.low = math.min(f.low, w.Y - ground - f.l.wy)
+			if not a.g.hop and f.l.ty <= f.l.wy + 1e-4 then
 				f.down += 1
 				f.at = f.at or w
 				f.slide = math.max(f.slide, ((w - f.at) * Vector3.new(1, 0, 1)).Magnitude)

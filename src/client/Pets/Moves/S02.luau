@@ -26,7 +26,7 @@ return {
 			{ 0.76, "ring", "Feet", { Shape = "block", Color = { SUGAR, MINT }, Reach = 0.95, N = 16, Size = 0.08 } },
 			{ 1.28, "ring", "Feet", { Shape = "block", Color = { MINT, LEMON }, Reach = 0.8, N = 14, Size = 0.07 } },
 		},
-		Sound = { { 0.07, "WhooshLow", 0.2 }, { 0.6, "PetGreet", 0.4 }, { 1.26, "PetGreet", 0.22 } },
+		Sound = { { 0.07, "WhooshLow", 0.37 }, { 0.6, "VoiceCroak", 0.50 }, { 1.26, "VoiceCroak", 0.28 } },
 	},
 
 	CloudSlime = { -- heaves both fists over its head, slams them down, and wobbles out while its crown hops
@@ -47,7 +47,7 @@ return {
 			{ 0.75, "quake", "Feet", { Strong = 0.3 } },
 			{ 0.9, "burst", "Crown", { Shape = "smoke", Color = WHITE, N = 6, Speed = 0.5, Size = 0.18, Grow = 1.4, Life = 0.8 } },
 		},
-		Sound = { { 0.2, "WhooshLow", 0.25 }, { 0.74, "BodyThud", 0.45 }, { 0.78, "WaterSplash", 0.25 } },
+		Sound = { { 0.2, "WhooshLow", 0.37 }, { 0.74, "BodyThud", 0.54 }, { 0.78, "WaterSplash", 0.49 } },
 	},
 
 	PrismFox = { -- ducks and shakes its prisms from mane to tail, then stands still while the light breaks at the tip of its brush
@@ -68,7 +68,7 @@ return {
 			-- white light at the tip that runs through the seven colours on its way out
 			{ 1.0, "ring", "TailTip", { Color = { WHITE, RED, ORANGE, SUN, GREEN, CYAN_L, BLUE, VIOLET }, Reach = 1.2, N = 34, Life = 0.85, Size = 0.15, Grow = 1, Up = true } },
 		},
-		Sound = { { 0.34, "GlassTap", 0.25 }, { 0.98, "CrystalRing", 0.35 }, { 1.02, "SparkleRise", 0.2 } },
+		Sound = { { 0.34, "GlassTap", 0.37 }, { 0.98, "CrystalRing", 0.57 }, { 1.02, "SparkleRise", 0.61 } },
 	},
 
 	SkyUnicorn = { -- rears and strikes with its forelegs, its horn draws a bow of light; it drops and stabs forward
@@ -91,7 +91,7 @@ return {
 			{ 1.18, "burst", "Hoof", { Shape = "block", Color = { ROSE, WINE }, N = 14, Speed = 1, Size = 0.07, Fall = 1.8, Grow = 0.7, Life = 0.7 } },
 			{ 1.18, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.3, "WhooshLow", 0.25 }, { 1.15, "BodyThud", 0.35 }, { 1.18, "CrystalRing", 0.3 } },
+		Sound = { { 0.3, "WhooshLow", 0.37 }, { 1.15, "BodyThud", 0.54 }, { 1.18, "CrystalRing", 0.57 } },
 	},
 
 	SherbetMacaw = { -- throws its wings back and claps them together before its beak: a clap of thunder in three colours
@@ -114,7 +114,7 @@ return {
 			{ 0.66, "quake", "Feet", { Strong = 0.3 } },
 			{ 0.7, "burst", "Wing", { Shape = "feather", Color = { RED, SUN, BLUE }, N = 14, Speed = 1.2, Size = 0.12, Fall = 0.6, Life = 1.2 } },
 		},
-		Sound = { { 0.3, "WingFlapBig", 0.25 }, { 0.63, "HitThunder1", 0.2 }, { 0.68, "StormGust", 0.3 } },
+		Sound = { { 0.3, "WingFlapBig", 0.30 }, { 0.63, "HitThunder1", 0.36 }, { 0.68, "StormGust", 0.38 } },
 	},
 
 	RainbowPegasus = { -- three heavy beats of its wings where it stands; each one lays a rainbow under its hooves; then it stamps
@@ -137,7 +137,7 @@ return {
 			{ 1.52, "ring", "Feet", { Color = { RED, ORANGE, SUN, GREEN, BLUE, VIOLET }, Reach = 1, N = 20, Life = 0.7, Size = 0.14, Grow = 0.9 } },
 			{ 1.92, "burst", "HoofR", { Shape = "dust", Color = PALE, N = 6, Speed = 0.7, Size = 0.14, Grow = 1.3, Life = 0.6 } },
 		},
-		Sound = { { 0.5, "WingFlapBig", 0.3 }, { 0.98, "WingFlapBig", 0.35 }, { 1.05, "SparkleRise", 0.22 } },
+		Sound = { { 0.5, "WingFlapBig", 0.47 }, { 0.98, "WingFlapBig", 0.47 }, { 1.05, "SparkleRise", 0.82 } },
 	},
 
 	KaleidoChameleon = { -- both eyes turn to the front, its tongue shoots out, and glass flies up along its sail from head to tail
@@ -161,7 +161,7 @@ return {
 			{ 0.98, "burst", "SailB", { Shape = "shard", Color = { SUN, CYAN_L }, N = 10, Speed = 0.9, Size = 0.1, Life = 0.9 } },
 			{ 1.1, "burst", "SailC", { Shape = "shard", Color = { SUN, BLUE }, N = 10, Speed = 0.9, Size = 0.1, Life = 0.9 } },
 		},
-		Sound = { { 0.62, "WhooshFast", 0.35 }, { 0.77, "RevealPop", 0.2 }, { 0.88, "CrystalPing", 0.25 } },
+		Sound = { { 0.62, "WhooshFast", 0.60 }, { 0.77, "RevealPop", 0.27 }, { 0.88, "CrystalPing", 0.50 } },
 	},
 
 	SpectrumGlider = { -- banks to its left, banks to its right, and one great beat sends the spectrum out from its breast
@@ -186,6 +186,6 @@ return {
 			{ 1.2, "breath", "Mouth", { Shape = "star", Color = { WHITE, CYAN_L }, For = 0.4, N = 40, Long = 1.2, Size = 0.08, Grow = 0.4 } },
 			{ 1.2, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.3, "WhooshBy", 0.25 }, { 1.12, "WingFlapBig", 0.35 }, { 1.2, "GlideShimmer", 0.3 } },
+		Sound = { { 0.3, "WhooshBy", 0.37 }, { 1.12, "WingFlapBig", 0.83 }, { 1.2, "GlideShimmer", 0.64 } },
 	},
 } :: { [string]: any }
