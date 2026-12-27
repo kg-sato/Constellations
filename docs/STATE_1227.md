@@ -34,3 +34,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 1 Breeze Valley: finished with moves (S01), pushed. Listen: CloudPuppy's SpiritCall lasts 5.6 s.
 - 7 Mars Magma Core: finished with moves (S07), pushed.
 - Winter Egg code (server, shop, odds, hatch film): agent a2755596155fb7abf since 10:10. Constant effects (auras): agent a2cd06caadb7774c0. Free: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aa0407cdbec83ba03 (planned for the wings, four pairs each, once the rig report is in).
+- 4 Starlight Orbit and 6 Zodiac Nebula: finished with moves (S04, S06), pushed. Decided: PlanetOtter's home is the ground.
+- Free too: aab97095695437c23, ada72b22e208a9d29.
