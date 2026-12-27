@@ -59,3 +59,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 9 Cyber Mothership: finished with moves (S09), looked at, committed.
 - 14 World Tree: built (a87c852dc3b3ea1ba), signs clean; sloth, moves S14.
 - 10 Event Horizon: finished with moves (S10), looked at, committed.
+- 13 Chrono Sanctum: built (aa822b2d7769a7029), signs clean; ptero, moves S13.
+- 15 Starsea Lagoon: built (a71cf439a6b7b0d26); swordfish, moves S15.
+- 11 Mount Olympus: finished with moves (S11), looked at, committed.
