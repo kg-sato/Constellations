@@ -27,7 +27,7 @@ local FAR = 250 -- studs from the player to the berth
 local OUT, IN, CALM = 4, 3.2, 0.8 -- seconds of a flight away, of one back, of either with Reduced Motion
 local REST = 0.8 -- seconds the ship lies at the pier before it leaves
 local HOP, NEXT_HOP, THROWN = 0.7, 0.25, 3 -- a crate's way to the pile, the time to the next one, how many are thrown at most
-local PET = 0.8 -- a pet on the deck, of its own size
+local PET = 0.4 -- a pet on the deck, of its own size
 local PILE = { -- where the crates lie on the pier (the ones over nine do not show): x, y, z, turned
 	{ -1.72, 0, -1.72, 2 }, { 1.72, 0, -1.72, -3 }, { -1.72, 0, 1.72, -2 }, { 1.72, 0, 1.72, 3 },
 	{ -1.72, 2.95, -1.72, -3 }, { 1.72, 2.95, -1.72, 2 }, { -1.72, 2.95, 1.72, 3 }, { 1.72, 2.95, 1.72, -2 },

@@ -389,6 +389,7 @@ local function film(v, wait, last)
 			hub("Train", { On = false })
 		end
 		task.wait(0.15)
+		WorkshopBeat.Warm(v.Levels, from)
 		if visit ~= v then
 			WorkshopBeat.Hold(false)
 			return
@@ -873,7 +874,9 @@ local function enter()
 	}
 	v.From = V(0, v.Stand, 0)
 	v.Side = if at:PointToObjectSpace(cam.CFrame.Position).X < 0 then -1 else 1 -- the lens goes the short way round
-	v.Rise = math.max(top + 2.2 - v.Stand, 4) -- flat on the wind over the gate's wings: his own pass over them
+	local worn = lp.Character and lp.Character:FindFirstChild("ConstellationWings")
+	local deep = if worn and worn:GetAttribute("Skeleton") then 3.8 * worn:GetScale() else 0 -- a folding pair (Flight/WingRig) beats deeper than the old ones
+	v.Rise = math.max(top + 2.2 + deep - v.Stand, 4) -- flat on the wind over the gate's wings: his own pass over them
 	visits, visit = visits + 1, v
 	token += 1
 	qaCount = { Flaps = 0, Megas = 0, Jackpots = 0, Refused = 0, Gain = 0 }

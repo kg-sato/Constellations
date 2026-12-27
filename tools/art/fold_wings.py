@@ -14,7 +14,7 @@ How a pair folds is only a choice of those angles:
   umbrella  fingers round a wrist close against the forearm (bat, dragon)      fan     blades round one point slide over each other
   petals    whole petals turn up behind the back (butterfly)                   elbow   a long arm folds twice, its blades lie along it (glider)
   lie       plumes on a bare arm lie down along it
-JSON "skeleton": Span = the open wings' size for the shop's picture; Style = the beat it flies with (Flight/WingStyles.luau); Wings = 1 to 3 a side, each { Id, Lag, Gain, Spread, Tuck: flap, sweep, pitch
+JSON "skeleton": Span = the open wings' size for the shop's picture; Style = the beat it flies with (Flight/WingStyles.luau), Tune = the pair's own changes to it (WingStyles S.Vary); "jets" (@pair(jets=[(bone, (x, y, z), size)])) = flames that blow along the bone from that point in its axes, x mirrored on the left; Wings = 1 to 3 a side, each { Id, Lag, Gain, Spread, Tuck: flap, sweep, pitch
 of its shoulder in degrees (Spread's flap is the one that lays the open wing level in the air: about minus the height of its tip over the shoulder) }; Bones, parents first = { Name, Parent, Wing, Ch = which joint moves it (Arm, Elbow, Wrist, Fan, Web, Hem), Spread, Tuck =
 lift, twist, turn in degrees away from the drawn pose, Slide = studs it moves when tucked, Order = 0 .. 1 from the front finger to the last, Link, Links,
 Along = its place from the shoulder to the tip, Soft = how far it gives }. A pair's name for a bone is <Part>_<Name>; "<Part>_0_1" stays with the body.
@@ -219,12 +219,17 @@ def write(tid, cfg, skel, W, mount):
         info["parts"].append(q)
     r3 = lambda v: [round(float(x), 3) for x in v]                                           # noqa: E731
     first = skel.wings[0]["At"]
-    info["skeleton"] = dict(Style=cfg["style"], Span=spread(skel), Wings=[dict(Id=w["Id"], Lag=w["Lag"], Gain=w["Gain"], Spread=w["Spread"], Tuck=w["Tuck"]) for w in skel.wings],
+    if cfg.get("jets"):
+        info["jets"] = [dict(bone=b, at=list(p), size=s) for b, p, s in cfg["jets"]]
+    info["skeleton"] = dict(Style=cfg["style"], Tune=cfg.get("tune", {}), Span=spread(skel), Wings=[dict(Id=w["Id"], Lag=w["Lag"], Gain=w["Gain"], Spread=w["Spread"], Tuck=w["Tuck"]) for w in skel.wings],
                             Bones=[dict(Name=b["Name"], Parent=b["Parent"], Wing=b["Wing"], Ch=b["Ch"], Spread=r3(b["Spread"]), Tuck=r3(b["Tuck"]), Slide=r3(b["Slide"]), Order=round(b["Order"], 3),
                                         Link=b["Link"], Links=b["Links"], Along=round(min((b["Tail"] - first).length / span, 1), 3), Len=round(b["Len"], 3), Soft=b["Soft"]) for b in skel.list])
     info["tris_total"] = sum(p["tris"] for p in info["parts"])
     with open(os.path.join(vw.OUT, tid + ".json"), "w") as fh:
         json.dump(info, fh, indent=1)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import fold_check
+    fold_check.lows(tid, vw.OUT)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(vw.OUT, tid + ".blend"), compress=True)
     print("FOLD", tid, "tris", info["tris_total"], {p["name"]: p["tris"] for p in info["parts"]}, "bones a side", len(skel.list) + 1)

@@ -1,402 +1,834 @@
 {
-  "id": "GalaxyWings",
-  "tier": 6,
-  "origin_note": "Blender origin = the wing Root, the Day 2 attach point CFrame.new(0, 0.45, 0.62) in UpperTorso space (tools/gates/build_wings.luau ATTACH, stored as the template's AttachCFrame), i.e. upper back, 0.12 studs behind the torso's back face. Axis map Blender (x, y, z) -> torso (-x, z, y) (tools/wing_tiers_swap.py, measured on the spike 8 avatar). Every *_torso value is Root-relative in UpperTorso axes (+X right, +Y up, +Z back); add attach_torso for UpperTorso-relative. Objects carry no rotation or scale. Roblox's GLB import centres each MeshPart on its bounding box, so place a part at Root * CFrame.new(bbox_center_torso) and put its Motor6D joint at pivot_torso. Joints: Inner pivot = shoulder root, Outer pivot = the wrist on the leading edge, glows share their parent segment's pivot (weld them), extras pivot at their own centre. Colours are vertex colours: set MeshPart.Color white for segments and extras; glows carry white vertex colour, so set Color = glow_color and Material = Neon.",
-  "attach_torso": [
+ "id": "GalaxyWings",
+ "tier": 6,
+ "rig": "Fold",
+ "attach_torso": [
+  0.0,
+  0.45,
+  0.62
+ ],
+ "parts": [
+  {
+   "name": "WingL",
+   "parent": null,
+   "kind": "segment",
+   "side": "L",
+   "layer": "Top",
+   "pivot_torso": [
+    -0.42,
+    0.12,
+    0.34
+   ],
+   "bbox_center_torso": [
+    -3.295,
+    -0.269,
+    0.423
+   ],
+   "bbox_size_torso": [
+    5.952,
+    6.745,
+    1.498
+   ],
+   "tris": 3498,
+   "seg": "Outer",
+   "tip_torso": [
+    -6.216,
+    -0.474,
+    0.2
+   ]
+  },
+  {
+   "name": "WingLGlow",
+   "parent": "WingL",
+   "kind": "glow",
+   "side": "L",
+   "layer": "Top",
+   "glow_color": [
+    250,
+    230,
+    255
+   ],
+   "pivot_torso": [
+    -0.42,
+    0.12,
+    0.34
+   ],
+   "bbox_center_torso": [
+    -3.44,
+    -0.251,
+    0.105
+   ],
+   "bbox_size_torso": [
+    4.502,
+    4.649,
+    0.504
+   ],
+   "tris": 494
+  },
+  {
+   "name": "WingR",
+   "parent": null,
+   "kind": "segment",
+   "side": "R",
+   "layer": "Top",
+   "pivot_torso": [
+    0.42,
+    0.12,
+    0.34
+   ],
+   "bbox_center_torso": [
+    3.295,
+    -0.269,
+    0.423
+   ],
+   "bbox_size_torso": [
+    5.952,
+    6.745,
+    1.498
+   ],
+   "tris": 3498,
+   "seg": "Outer",
+   "tip_torso": [
+    6.216,
+    -0.474,
+    0.2
+   ]
+  },
+  {
+   "name": "WingRGlow",
+   "parent": "WingR",
+   "kind": "glow",
+   "side": "R",
+   "layer": "Top",
+   "glow_color": [
+    250,
+    230,
+    255
+   ],
+   "pivot_torso": [
+    0.42,
+    0.12,
+    0.34
+   ],
+   "bbox_center_torso": [
+    3.44,
+    -0.251,
+    0.105
+   ],
+   "bbox_size_torso": [
+    4.502,
+    4.649,
+    0.504
+   ],
+   "tris": 494
+  },
+  {
+   "name": "Mount",
+   "parent": null,
+   "kind": "extra",
+   "side": null,
+   "layer": null,
+   "pivot_torso": [
+    -0.0,
     0.0,
-    0.45,
-    0.62
+    0.0
+   ],
+   "bbox_center_torso": [
+    -0.0,
+    -0.18,
+    0.096
+   ],
+   "bbox_size_torso": [
+    1.487,
+    1.365,
+    0.911
+   ],
+   "tris": 280
+  }
+ ],
+ "origin_note": "As voxel_wings.py: every *_torso value is from the Root in UpperTorso axes. The pieces of a side are skinned to the bones named after its part; their places at rest are the drawn, half open wing.",
+ "skeleton": {
+  "Style": "glider",
+  "Tune": {
+   "Step": 3,
+   "Hz": 0.5,
+   "Amp": 1.6,
+   "Wave": [
+    9,
+    0.42
+   ],
+   "Follow": 1.6,
+   "Belly": [
+    0.3,
+    0.7
+   ],
+   "Bob": 0.55
+  },
+  "Span": {
+   "Wide": 15.43,
+   "Low": -3.71,
+   "High": 5.94
+  },
+  "Wings": [
+   {
+    "Id": "A",
+    "Lag": 0.0,
+    "Gain": 0.9,
+    "Spread": [
+     -8,
+     12,
+     -6
+    ],
+    "Tuck": [
+     14,
+     34,
+     -26
+    ],
+    "Big": [
+     6,
+     0,
+     -8,
+     0
+    ]
+   }
   ],
-  "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 8338,
-  "tris_top_pair": 5308,
-  "span": 16.303,
-  "scale_k": 1.0,
-  "parts": [
-    {
-      "name": "TopInnerL",
-      "parent": null,
-      "kind": "segment",
-      "side": "L",
-      "layer": "Top",
-      "pivot_torso": [
-        -0.367,
-        0.085,
-        0.394
-      ],
-      "bbox_center_torso": [
-        -2.017,
-        0.312,
-        0.584
-      ],
-      "bbox_size_torso": [
-        4.026,
-        4.057,
-        1.096
-      ],
-      "tris": 574
-    },
-    {
-      "name": "TopInnerLGlow",
-      "parent": "TopInnerL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Top",
-      "pivot_torso": [
-        -0.367,
-        0.085,
-        0.394
-      ],
-      "bbox_center_torso": [
-        -2.111,
-        0.095,
-        0.526
-      ],
-      "bbox_size_torso": [
-        1.528,
-        1.627,
-        0.496
-      ],
-      "tris": 48,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "TopOuterL",
-      "parent": "TopInnerL",
-      "kind": "segment",
-      "side": "L",
-      "layer": "Top",
-      "pivot_torso": [
-        -2.185,
-        2.034,
-        0.88
-      ],
-      "bbox_center_torso": [
-        -4.834,
-        2.736,
-        1.978
-      ],
-      "bbox_size_torso": [
-        6.635,
-        8.468,
-        2.915
-      ],
-      "tris": 1796,
-      "tip_torso": [
-        -8.152,
-        4.669,
-        3.336
-      ]
-    },
-    {
-      "name": "TopOuterLGlow",
-      "parent": "TopOuterL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Top",
-      "pivot_torso": [
-        -2.185,
-        2.034,
-        0.88
-      ],
-      "bbox_center_torso": [
-        -4.685,
-        2.92,
-        2.176
-      ],
-      "bbox_size_torso": [
-        5.884,
-        7.329,
-        2.065
-      ],
-      "tris": 236,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "TopInnerR",
-      "parent": null,
-      "kind": "segment",
-      "side": "R",
-      "layer": "Top",
-      "pivot_torso": [
-        0.367,
-        0.085,
-        0.394
-      ],
-      "bbox_center_torso": [
-        2.017,
-        0.312,
-        0.584
-      ],
-      "bbox_size_torso": [
-        4.026,
-        4.057,
-        1.096
-      ],
-      "tris": 574
-    },
-    {
-      "name": "TopInnerRGlow",
-      "parent": "TopInnerR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Top",
-      "pivot_torso": [
-        0.367,
-        0.085,
-        0.394
-      ],
-      "bbox_center_torso": [
-        2.111,
-        0.095,
-        0.526
-      ],
-      "bbox_size_torso": [
-        1.528,
-        1.627,
-        0.496
-      ],
-      "tris": 48,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "TopOuterR",
-      "parent": "TopInnerR",
-      "kind": "segment",
-      "side": "R",
-      "layer": "Top",
-      "pivot_torso": [
-        2.185,
-        2.034,
-        0.88
-      ],
-      "bbox_center_torso": [
-        4.834,
-        2.736,
-        1.978
-      ],
-      "bbox_size_torso": [
-        6.635,
-        8.468,
-        2.915
-      ],
-      "tris": 1796,
-      "tip_torso": [
-        8.152,
-        4.669,
-        3.336
-      ]
-    },
-    {
-      "name": "TopOuterRGlow",
-      "parent": "TopOuterR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Top",
-      "pivot_torso": [
-        2.185,
-        2.034,
-        0.88
-      ],
-      "bbox_center_torso": [
-        4.685,
-        2.92,
-        2.176
-      ],
-      "bbox_size_torso": [
-        5.884,
-        7.329,
-        2.065
-      ],
-      "tris": 236,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "BottomInnerL",
-      "parent": null,
-      "kind": "segment",
-      "side": "L",
-      "layer": "Bottom",
-      "pivot_torso": [
-        -0.327,
-        -0.75,
-        0.535
-      ],
-      "bbox_center_torso": [
-        -0.756,
-        -0.982,
-        0.767
-      ],
-      "bbox_size_torso": [
-        1.462,
-        1.089,
-        1.088
-      ],
-      "tris": 174
-    },
-    {
-      "name": "BottomOuterL",
-      "parent": "BottomInnerL",
-      "kind": "segment",
-      "side": "L",
-      "layer": "Bottom",
-      "pivot_torso": [
-        -1.326,
-        -1.337,
-        1.108
-      ],
-      "bbox_center_torso": [
-        -2.807,
-        -1.965,
-        2.157
-      ],
-      "bbox_size_torso": [
-        4.037,
-        3.961,
-        2.781
-      ],
-      "tris": 1040
-    },
-    {
-      "name": "BottomOuterLGlow",
-      "parent": "BottomOuterL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Bottom",
-      "pivot_torso": [
-        -1.326,
-        -1.337,
-        1.108
-      ],
-      "bbox_center_torso": [
-        -2.717,
-        -1.974,
-        2.306
-      ],
-      "bbox_size_torso": [
-        3.663,
-        2.987,
-        2.098
-      ],
-      "tris": 116,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "BottomInnerR",
-      "parent": null,
-      "kind": "segment",
-      "side": "R",
-      "layer": "Bottom",
-      "pivot_torso": [
-        0.327,
-        -0.75,
-        0.535
-      ],
-      "bbox_center_torso": [
-        0.756,
-        -0.982,
-        0.767
-      ],
-      "bbox_size_torso": [
-        1.462,
-        1.089,
-        1.088
-      ],
-      "tris": 174
-    },
-    {
-      "name": "BottomOuterR",
-      "parent": "BottomInnerR",
-      "kind": "segment",
-      "side": "R",
-      "layer": "Bottom",
-      "pivot_torso": [
-        1.326,
-        -1.337,
-        1.108
-      ],
-      "bbox_center_torso": [
-        2.807,
-        -1.965,
-        2.157
-      ],
-      "bbox_size_torso": [
-        4.037,
-        3.961,
-        2.781
-      ],
-      "tris": 1040
-    },
-    {
-      "name": "BottomOuterRGlow",
-      "parent": "BottomOuterR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Bottom",
-      "pivot_torso": [
-        1.326,
-        -1.337,
-        1.108
-      ],
-      "bbox_center_torso": [
-        2.717,
-        -1.974,
-        2.306
-      ],
-      "bbox_size_torso": [
-        3.663,
-        2.987,
-        2.098
-      ],
-      "tris": 116,
-      "glow_color": [
-        125,
-        100,
-        255
-      ]
-    },
-    {
-      "name": "Mount",
-      "parent": null,
-      "kind": "extra",
-      "side": null,
-      "layer": null,
-      "pivot_torso": [
-        -0.0,
-        0.0,
-        0.0
-      ],
-      "bbox_center_torso": [
-        -0.0,
-        -0.3,
-        0.068
-      ],
-      "bbox_size_torso": [
-        1.656,
-        1.84,
-        0.856
-      ],
-      "tris": 370
-    }
+  "Bones": [
+   {
+    "Name": "Arm",
+    "Parent": null,
+    "Wing": "A",
+    "Ch": "Arm",
+    "Spread": [
+     0.0,
+     0.0,
+     22.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     -18.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.5,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.2,
+    "Len": 1.35,
+    "Soft": 1.0,
+    "Low": [
+     0.37,
+     0.12,
+     -0.17
+    ]
+   },
+   {
+    "Name": "Fore",
+    "Parent": "Arm",
+    "Wing": "A",
+    "Ch": "Elbow",
+    "Spread": [
+     0.0,
+     0.0,
+     -40.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     35.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.5,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.437,
+    "Len": 1.95,
+    "Soft": 1.0,
+    "Low": [
+     0.16,
+     -0.15,
+     -0.24
+    ]
+   },
+   {
+    "Name": "Hand",
+    "Parent": "Fore",
+    "Wing": "A",
+    "Ch": "Wrist",
+    "Spread": [
+     0.0,
+     0.0,
+     70.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     -69.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.5,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.446,
+    "Len": 0.45,
+    "Soft": 1.0
+   },
+   {
+    "Name": "F1_1",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -2.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     2.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.0,
+    "Link": 1,
+    "Links": 3,
+    "Along": 0.612,
+    "Len": 2.0,
+    "Soft": 1.0,
+    "Low": [
+     0.18,
+     1.76,
+     0.04
+    ]
+   },
+   {
+    "Name": "F1_2",
+    "Parent": "F1_1",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -12.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     11.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.0,
+    "Link": 2,
+    "Links": 3,
+    "Along": 0.769,
+    "Len": 1.8,
+    "Soft": 1.0,
+    "Low": [
+     0.14,
+     1.56,
+     0.06
+    ]
+   },
+   {
+    "Name": "F1_3",
+    "Parent": "F1_2",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -15.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     16.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.0,
+    "Link": 3,
+    "Links": 3,
+    "Along": 0.863,
+    "Len": 1.6,
+    "Soft": 1.0,
+    "Low": [
+     0.39,
+     1.94,
+     -0.18
+    ]
+   },
+   {
+    "Name": "F2_1",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -25.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     25.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.25,
+    "Link": 1,
+    "Links": 2,
+    "Along": 0.521,
+    "Len": 2.7,
+    "Soft": 1.0,
+    "Low": [
+     -0.09,
+     2.72,
+     0.09
+    ]
+   },
+   {
+    "Name": "F2_2",
+    "Parent": "F2_1",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.25,
+    "Link": 2,
+    "Links": 2,
+    "Along": 0.752,
+    "Len": 2.4,
+    "Soft": 1.0,
+    "Low": [
+     0.89,
+     3.23,
+     -0.21
+    ]
+   },
+   {
+    "Name": "F3_1",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -34.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     34.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.5,
+    "Link": 1,
+    "Links": 2,
+    "Along": 0.406,
+    "Len": 2.7,
+    "Soft": 1.0,
+    "Low": [
+     -0.1,
+     2.67,
+     -0.04
+    ]
+   },
+   {
+    "Name": "F3_2",
+    "Parent": "F3_1",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.5,
+    "Link": 2,
+    "Links": 2,
+    "Along": 0.627,
+    "Len": 2.45,
+    "Soft": 1.0,
+    "Low": [
+     0.76,
+     3.3,
+     -0.16
+    ]
+   },
+   {
+    "Name": "F4_1",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -43.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     43.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.75,
+    "Link": 1,
+    "Links": 2,
+    "Along": 0.291,
+    "Len": 2.55,
+    "Soft": 1.0,
+    "Low": [
+     0.12,
+     2.65,
+     -0.08
+    ]
+   },
+   {
+    "Name": "F4_2",
+    "Parent": "F4_1",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.75,
+    "Link": 2,
+    "Links": 2,
+    "Along": 0.486,
+    "Len": 2.4,
+    "Soft": 1.0,
+    "Low": [
+     -0.51,
+     3.31,
+     -0.16
+    ]
+   },
+   {
+    "Name": "F5_1",
+    "Parent": "Arm",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -20.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     14.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 1.0,
+    "Link": 1,
+    "Links": 2,
+    "Along": 0.303,
+    "Len": 2.0,
+    "Soft": 1.0,
+    "Low": [
+     0.01,
+     1.88,
+     -0.04
+    ]
+   },
+   {
+    "Name": "F5_2",
+    "Parent": "F5_1",
+    "Wing": "A",
+    "Ch": "Fan",
+    "Spread": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 1.0,
+    "Link": 2,
+    "Links": 2,
+    "Along": 0.547,
+    "Len": 1.9,
+    "Soft": 1.0,
+    "Low": [
+     -0.01,
+     2.23,
+     -0.3
+    ]
+   },
+   {
+    "Name": "Hem_1",
+    "Parent": null,
+    "Wing": "A",
+    "Ch": "Hem",
+    "Spread": [
+     0.0,
+     0.0,
+     4.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     -4.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 1.0,
+    "Link": 1,
+    "Links": 2,
+    "Along": 0.223,
+    "Len": 1.5,
+    "Soft": 1.0,
+    "Low": [
+     -0.19,
+     1.46,
+     -0.1
+    ]
+   },
+   {
+    "Name": "Hem_2",
+    "Parent": "Hem_1",
+    "Wing": "A",
+    "Ch": "Hem",
+    "Spread": [
+     0.0,
+     0.0,
+     -4.0
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     4.0
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 1.0,
+    "Link": 2,
+    "Links": 2,
+    "Along": 0.459,
+    "Len": 1.6,
+    "Soft": 1.0,
+    "Low": [
+     -0.21,
+     1.71,
+     -0.11
+    ]
+   },
+   {
+    "Name": "Web1",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Web",
+    "Spread": [
+     0.0,
+     0.0,
+     -13.5
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     13.5
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.125,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.672,
+    "Len": 0.6,
+    "Soft": 1.0,
+    "Low": [
+     1.08,
+     2.43,
+     -0.2
+    ]
+   },
+   {
+    "Name": "Web2",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Web",
+    "Spread": [
+     0.0,
+     0.0,
+     -29.5
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     29.5
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.375,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.52,
+    "Len": 0.6,
+    "Soft": 1.0,
+    "Low": [
+     0.28,
+     2.55,
+     -0.24
+    ]
+   },
+   {
+    "Name": "Web3",
+    "Parent": "Hand",
+    "Wing": "A",
+    "Ch": "Web",
+    "Spread": [
+     0.0,
+     0.0,
+     -38.5
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     38.5
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.625,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.393,
+    "Len": 0.6,
+    "Soft": 1.0,
+    "Low": [
+     0.17,
+     2.6,
+     -0.24
+    ]
+   },
+   {
+    "Name": "Web4",
+    "Parent": "Fore",
+    "Wing": "A",
+    "Ch": "Web",
+    "Spread": [
+     0.0,
+     0.0,
+     23.5
+    ],
+    "Tuck": [
+     0.0,
+     0.0,
+     -23.5
+    ],
+    "Slide": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Order": 0.875,
+    "Link": 1,
+    "Links": 1,
+    "Along": 0.347,
+    "Len": 0.6,
+    "Soft": 1.0,
+    "Low": [
+     0.08,
+     2.31,
+     -0.27
+    ]
+   }
   ]
+ },
+ "tris_total": 8264
 }

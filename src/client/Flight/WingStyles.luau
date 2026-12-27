@@ -29,7 +29,7 @@ S.Poses = {
 	Hover = { 14, -2, 4, 0, 0.05, 0.04, 0, 2, 5, 8, 0, 0.05 },
 	Ride = { 0, 2, 0, 0.94, 0.94, 0.94, 0.94, 0, 0, 2, 0, 0.94 }, -- on a pet's back
 	Lie = { -4, 4, 0, 0.12, 0.2, 0.25, 0.2, 0, -4, -6, 0, 0.1 }, -- limp on the ground, or locked open in the glide-out
-	Tumble = { 10, 26, 0, 0.4, 0.55, 0.5, 0.4, 0, 6, 10, 0, 0.35 }, -- the air has them
+	Tumble = { 14, 12, 0, 0.34, 0.45, 0.4, 0.34, 0, 6, 10, 0, 0.35 }, -- the air has them
 	Blown = { 34, -16, 6, 0.1, 0.15, 0.1, 0.05, 4, 14, 20, 0, 0.1 }, -- on his back in the fall: blown up round him
 }
 
@@ -126,6 +126,14 @@ S.Moves = {
 -- Give    how the fingers hang on the hand: W how stiff (rad/s), Z how soon they are quiet, Lag how far they stay behind, Most degrees
 -- Belly   studs the air pushes the skin out: { in a glide, in a full blow }
 -- Bob     studs the body rises and sinks with a beat; Acts: which small things it does while he stands, Pace how slowly
+-- Not every style has:
+-- Wave    { degrees, share of a beat }: a wave runs out along the wing, this much at the tip, this much later there than at the root
+-- Each    more than one wing a side: every further one beats this share of a beat later (else each has its own Lag from its skeleton)
+-- After   and takes up another posture this many seconds later (they open and shut one after another)
+-- Step    how far each step bends the wing while he walks or runs (1 = 7 degrees at the fingers; soft skins about 3, hard plates under 1)
+-- Act     how large the small acts are: a number for all of them, or { Flick = 0.3 } for some
+-- Poses   postures of its own in place of those above: { Run = { ... } }
+-- A pair can change any of it for itself (tools/art/fold_wings.py: @pair(..., tune={...}), see S.Vary at the end).
 S.Styles = {
 	-- a fruit bat's beat, slowed down to the weight of a dragon: the whole skin takes the air on the way down; on the way up the elbow leads, the
 	-- hand hangs, the wing is half folded, and it opens again at the top
@@ -245,6 +253,92 @@ S.Styles = {
 			{ 0.75, -10, 32, -2, 0.05, 0.2, 0.14, 0.78, 0, -1, -2, -2 },
 			{ 0.88, -9.5, 32, -2, 0.05, 0.2, 0.14, 0.78, 0, -0.4, -1, -1 },
 		} },
+	-- a machine: the wing is cocked and held, one hard thrust, and the panels stay shut behind it while he shoots on (tier 9)
+	thrust = { Hz = 1.5, Work = 0.3, Down = 0.32, Bob = 0.3,
+		Glide = { Beats = { 1, 2 }, Secs = { 1.3, 2.1 }, Pose = { -4, 26, -2, 0.12, 0.22, 0.24, 0.5, 0, 0, 0, 0 } },
+		Dive = { -6, 40, -4, 0.4, 0.5, 0.5, 0.95, 0, 0, 0, 0 }, Fast = 0.45,
+		Lean = { -22, 4, 0, 0.06, 0.08, 0.08, 0.1, 0, -4, -6, -8 }, LeanUp = 0.9,
+		Give = { W = 38, Z = 0.8, Lag = 0.004, Most = 5 }, Belly = { 0.04, 0.12 },
+		Acts = { "Flick", "Resettle", "Stretch" }, Pace = 0.75,
+		Beat = {
+			{ 0, 34, -2, 0, 0, 0.02, 0, -0.02, 0, 0, 0, 0 },
+			{ 0.1, 34, -5, -6, 0, 0, 0, -0.04, 0, 1, 0, -2 },
+			{ 0.2, 2, 2, -14, 0.02, 0.04, 0.02, 0, 0, 3, 2, -6 },
+			{ 0.32, -34, 16, -6, 0.06, 0.12, 0.12, 0.16, 0, 0, 0, -2 },
+			{ 0.44, -34, 24, 0, 0.12, 0.26, 0.28, 0.5, 0, 0, 0, 0 },
+			{ 0.58, -30, 28, 2, 0.14, 0.34, 0.4, 0.8, 0, 0, 0, 0 },
+			{ 0.7, -8, 28, 6, 0.14, 0.34, 0.4, 0.8, 0, -3, 0, 4 },
+			{ 0.82, 20, 16, 5, 0.1, 0.26, 0.24, 0.36, 0, -3, 0, 4 },
+			{ 0.92, 32, 4, 2, 0.03, 0.08, 0.06, 0.06, 0, 0, 0, 1 },
+		} },
+	-- a glider that takes one strong stroke and then rides on it over two low swells (tier 13)
+	third = { Hz = 0.32, Work = 0.6, Down = 0.15, Bob = 0.5,
+		Dive = { -4, 20, -4, 0.2, 0.28, 0.28, 0.3, 0, -2, -2, 0 }, Fast = 0.2,
+		Lean = { -18, 2, 0, 0.02, 0.06, 0.06, 0.06, 0, -3, -4, -3 }, LeanUp = 0.9,
+		Give = { W = 13, Z = 0.55, Lag = 0.04, Most = 14 }, Belly = { 0.16, 0.45 },
+		Acts = { "Shrug", "Resettle", "Stretch" }, Pace = 1.2,
+		Beat = {
+			{ 0, 44, -2, 0, 0, 0.02, 0, -0.04, 3, 4, -2, 0 },
+			{ 0.05, 28, -8, -10, 0, 0, 0, -0.06, 2, 10, 12, -2 },
+			{ 0.1, -14, -10, -8, 0, 0, 0, -0.06, 0, 8, 14, -2 },
+			{ 0.15, -34, -4, 0, 0.03, 0.06, 0.05, 0, -3, -5, -3, 0 },
+			{ 0.22, -14, 7, 8, 0.09, 0.32, 0.28, 0.2, -6, -16, -14, 6 },
+			{ 0.3, 14, 4, 4, 0.02, 0.1, 0.08, 0.04, 0, -5, -8, 2 },
+			{ 0.38, 12, 0, 0, 0, 0, 0, 0, 1, 1, -1, 0 },
+			{ 0.48, 3, 0, -2, 0, 0, 0, 0, -1, 4, 5, 0 },
+			{ 0.57, -1, 1, 0, 0, 0, 0, 0.02, -1, 2, 6, 0 },
+			{ 0.66, 6, 2, 1, 0, 0, 0, 0.03, 1, -3, 0, 0 },
+			{ 0.74, 10, 1, 0, 0, 0, 0, 0.02, 1, -2, -4, 0 },
+			{ 0.82, 4, 1, 0, 0, 0, 0, 0, 0, 2, 2, 0 },
+			{ 0.9, 14, 4, 3, 0.02, 0.06, 0.05, 0.03, 0, -4, -4, 1 },
+		} },
 }
+
+------------------------------------------------------------------------------------------------ small changes
+-- a style with changes of its own, as a new table. In `tune`: Amp = how large the beat is (1 = as it stands), Follow = how far what hangs on the
+-- hand stays behind (1 = as it stands); any field of the style above takes the new value, Glide and Give only what is named in them.
+function S.Vary(base: any, tune: any): any
+	local st = table.clone(base)
+	for key, v in tune do
+		if key == "Amp" then -- round the middle of every channel, but how far it folds on the way stays
+			local mean = table.create(12, 0)
+			for _, row in base.Beat do
+				for i = 2, #row do
+					mean[i] += row[i] / #base.Beat
+				end
+			end
+			st.Beat = {}
+			for n, row in base.Beat do
+				st.Beat[n] = table.clone(row)
+				for i = 2, #row do
+					if i < 5 or i > 8 then
+						st.Beat[n][i] = mean[i] + (row[i] - mean[i]) * v
+					end
+				end
+			end
+		elseif key == "Follow" then
+			local give = table.clone(st.Give)
+			give.Lag, give.Most, give.W = give.Lag * v, give.Most * math.sqrt(v), give.W / math.sqrt(v)
+			st.Give = give
+		elseif key == "Poses" then
+			st.Poses = setmetatable(table.clone(v), { __index = S.Poses })
+		elseif type(v) == "table" and type(st[key]) == "table" and #v == 0 then
+			st[key] = table.clone(st[key])
+			for k, x in v do
+				st[key][k] = x
+			end
+		else
+			st[key] = v
+		end
+	end
+	return st
+end
+
+-- an owl with a phoenix' tail: the slowest beat of all, and the long blades arrive long after the arm (tier 8)
+S.Styles.phoenix = S.Vary(S.Styles.owl, { Hz = 0.66, Bob = 0.5, Follow = 2.4, Pace = 1.6, Glide = { Beats = { 3, 5 }, Secs = { 1.8, 3 } } })
+-- a manta: it does not flap, a wave runs out to its tips (tier 15)
+S.Styles.manta = S.Vary(S.Styles.glider, { Hz = 0.5, Amp = 1.5, Wave = { 11, 0.4 }, Work = 0.6, Bob = 0.7 })
+-- three wings a side, one after another, in the beat and when they open and shut (tier 16)
+S.Styles.seraph = S.Vary(S.Styles.moth, { Hz = 1.15, Amp = 0.85, Each = 0.17, After = 0.11, Bob = 0.4, Pace = 1.3 })
 
 return S

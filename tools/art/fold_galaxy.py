@@ -31,7 +31,7 @@ def bones(K):
 
 
 # a glider whose cloak swings: twice the glider's own swing at the edge, and the wave gets there about a third of a beat after the shoulder
-@pair("GalaxyWings", tier=6, style="glider", tune=dict(Hz=0.5, Amp=1.6, Wave=[9, 0.42], Follow=1.6, Belly=[0.3, 0.7], Bob=0.55), tint=(40, 14, 120), glow=(250, 230, 255))
+@pair("GalaxyWings", tier=6, style="glider", tune=dict(Step=3, Hz=0.5, Amp=1.6, Wave=[9, 0.42], Follow=1.6, Belly=[0.3, 0.7], Bob=0.55), tint=(40, 14, 120), glow=(250, 230, 255))
 def galaxy(K, W):
     sky = bones(K)
     n = sky.n

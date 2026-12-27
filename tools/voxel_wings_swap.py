@@ -13,6 +13,7 @@ has Spin (rad/s) and SpinAxis (Vector3, Root space, through Pivot) and sits on t
 Tip on a Top Outer (Vector3, from the part's centre, as a share of its size) is the wing's widest point: the tip trails start there;
 the bones of tools/art/wing_bones.py (it is run first, so they are never older than the model) go from the import's RootPart into their own piece,
 and the piece gets Feathers (string: a row a feather, see plumesOf in Flight/WingMotion); the last line says how far any bone is off its place;
+jets (JSON "jets": bone, place, size) = the game's blocky flame on a bone of a folding pair, a "Thrust" that Flight/WingMotion lights;
 "Mount" is the one extra that stands still: the plate on the back that carries the four shoulders, welded to the Root;
 A folding pair (tools/art/fold_wings.py, "rig": "Fold" in its JSON) comes from VoxelWings itself, not from boned: one skinned mesh a side (Seg "Outer", so that
 what looks for a tip finds one), its skeleton as the template's attribute Skeleton for Flight/WingRig; the pair it replaces waits in ServerStorage.QA_Keep.BeforeFold.
@@ -30,6 +31,7 @@ DIR = ROOT / "assets" / "models" / "VoxelWings"
 # Day 4: segments and extras carry the shared stud tile (assets/textures/StudRelief.png) through the meshes' StudUV v1
 # layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/beasts_install.py)
 STUD = "rbxassetid://85038186601744"
+FLAME = "rbxassetid://81835533184883"             # vfx_flame_fb (src/shared/UI/UIAssetIds.luau): a lick of blocks, 4 x 4 pictures
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
        "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings",
        "TideWings", "FirstLightWings"]
@@ -179,6 +181,31 @@ for _, p in info.parts do
 		e.Enabled = false
 		e.Parent = a
 	end
+	for _, j in if p.kind == "segment" then info.jets or {} else {} do -- a folding pair's jets: the game's blocky flame, from a point on a bone along it
+		local on = assert(part:FindFirstChild(p.name .. "_" .. j.bone, true), "no bone for the jet " .. j.bone)
+		local a = Instance.new("Attachment")
+		a.Name = "Nozzle"
+		a.Position = Vector3.new(j.at[1] * (if p.side == "R" then 1 else -1), j.at[2], j.at[3])
+		a.Parent = on
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Thrust"
+		e.Texture = "__FLAME__"
+		e.FlipbookLayout, e.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.Loop
+		e.Orientation, e.EmissionDirection = Enum.ParticleOrientation.VelocityParallel, Enum.NormalId.Top
+		local g = info.glow
+		local hot = Color3.fromRGB(g[1], g[2], g[3])
+		e.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(hot, 0.3), hot)
+		e.LightEmission = 0.6
+		e.Rate = 60
+		e.Lifetime = NumberRange.new(0.18, 0.3)
+		e.Speed = NumberRange.new(9)
+		e.SpreadAngle = Vector2.new(5, 5)
+		e.LockedToPart = true
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7 * j.size), NumberSequenceKeypoint.new(0.3, j.size), NumberSequenceKeypoint.new(1, 0.2 * j.size) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		e.Enabled = false
+		e.Parent = a
+	end
 	-- the tier's ambient particles off the outer glow blocks (DAY3 P4): T2 prism shimmer, T3 a spark now and then, T6 drifting
 	-- star sparkles, T7 rising embers, T8 falling frost, T9 quick circuit sparks, T10 pink and violet; built-in sparkle
 	-- texture, nothing to upload
@@ -283,9 +310,9 @@ def main():
         if fold:                                    # where every bone has to be, from the file itself
             _, rest = wing_bones.read(glb)
             info["bones"] = [dict(name=n, piece=n.split("_")[0], head=m[:3, 3].round(4).tolist(), lift_axis=m[:3, 0].round(5).tolist()) for n, m in rest.items()]
-        slim = {"attach_torso": info["attach_torso"], "parts": [dict(p, feathers="" if fold else wing_bones.rows(info, p["name"])) for p in info["parts"]], "skeleton": info.get("skeleton"),
+        slim = {"attach_torso": info["attach_torso"], "parts": [dict(p, feathers="" if fold else wing_bones.rows(info, p["name"])) for p in info["parts"]], "skeleton": info.get("skeleton"), "jets": info.get("jets"), "glow": next((p["glow_color"] for p in info["parts"] if p.get("glow_color")), None),
                 "bones": [(b["name"], b["piece"], b["head"], b["lift_axis"]) for b in info["bones"]]}
-        code = (STAGE.replace("__FOLD__", "true" if fold else "false").replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__AID__", str(aid))
+        code = (STAGE.replace("__FOLD__", "true" if fold else "false").replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__FLAME__", FLAME).replace("__AID__", str(aid))
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])
 

@@ -26,7 +26,7 @@ def inside(p, poly, margin):
     return hit and near > margin
 
 
-@pair("CyberWings", tier=9, style="thrust", tune=dict(Step=0.5), tint=(34, 20, 84), glow=(64, 235, 112))
+@pair("CyberWings", tier=9, style="thrust", tune=dict(Step=0.5), jets=[("Arm", (1.14, 2.08, 0.74), 0.7)], tint=(34, 20, 84), glow=(64, 235, 112))
 def mecha(K, W):
     A = K.wing("A", (0.42, 0.12, 0.2), spread=(-8, -14, 0), tuck=(8, 42, -14), gain=0.86)
     K.bone("Arm", A, "Arm", (28, 24, -5), LA)

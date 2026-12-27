@@ -156,7 +156,7 @@ PINK, ORANGE, YELLOW, GREEN, CYAN, BLUE, VIOLET = (246, 34, 128), (255, 124, 40)
 PEARL, PEARL2, DEEP = (238, 222, 250), (178, 142, 236), (52, 12, 124)
 
 
-@pair("PrismFeathers", tier=2, style="moth", tint=(90, 30, 170), glow=(255, 236, 252))
+@pair("PrismFeathers", tier=2, style="moth", tune=dict(Hz=2.0, Amp=0.9, Step=3), tint=(90, 30, 170), glow=(255, 236, 252))
 def prism(K, W):
     """few, large and strong (the owner, on the old pair: "The feathers look to weak ... go for something more abstract"): each lobe is a rainbow, three thick
     shells one on the other, pink outside and violet at the heart, on one strong arm"""

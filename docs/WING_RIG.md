@@ -54,11 +54,44 @@ Every picture command ends with a line `PICTURE <path>`; if that line is missing
 **What to see.** Tucked from behind: head and arms free, the wings narrow, nothing on the ground. Spread: level from tip to tip, not a V. Half way: no torn or crossed skin. Then lay it beside Magma: `python tools/art/turn.py tools/art/fold_film.py MagmaWings qa/tmp/wings/magma.jpg fold` without `VW_OUT_ROOT`.
 
 ## Flight style
-Seven exist, all as tables of eight or nine poses in `Flight/WingStyles.luau` (picture: `qa/progress/fold/beats_seven_styles.jpg`): dragon heavy, folds on the way up; falcon few deep strokes of a narrow wing, then a glide; hummingbird small and very fast; glider long and still; moth wide and soft; owl slow, big arcs; jet locked, only the tips steer.
-Proposal from the types in WING_TYPES.md, not tried on these pairs: glider 1, 6, 15; moth 2, 12, 16; falcon 3, 13; jet 4, 9; owl 5, 8, 10; dragon 7, 11, 14. Look at your `beats.jpg` and take what suits your outline; two pairs next to each other should not fly alike.
-Tune in your own file, never in the table, which other pairs share:
+Twelve exist, as tables of poses in `Flight/WingStyles.luau`. The first seven: dragon heavy, folds on the way up; falcon few deep strokes of a narrow wing, then a glide; hummingbird small and very fast; glider long and still; moth wide and soft; owl slow, big arcs; jet locked, only the tips steer (picture: `qa/progress/fold/beats_seven_styles.jpg`). New on 27 December, looked at in Blender only: phoenix a slower owl whose long blades arrive late; thrust cocked and held, one hard stroke, then shut while he shoots on; third a glider with one strong stroke and two low swells; manta no beat, a wave runs out to the tips; seraph a moth with three wings a side, one after another.
+
+A pair names its style and its own changes: `@pair("SaturnWings", tier=8, style="phoenix", tune=dict(Hz=0.7, Act=dict(Flick=0.3)), ...)`. Any field of a style can stand in `tune` (the list is at the top of `S.Styles`). The most useful ones:
+| Field | What it does |
+|---|---|
+| `Hz` | beats a second |
+| `Amp` | how large the beat is, 1 = as in the table |
+| `Follow` | how far what hangs on the hand stays behind, 1 = as in the table; not together with `Give` |
+| `Wave=[degrees, share]` | a wave from root to tip: this much at the tip, this share of a beat later there |
+| `Step` | how far each step bends the wing while he walks: about 3 for paper and cloth, 1 for a dragon, 0.5 for glass |
+| `Act` | how large the small acts are while he stands: a number for all, or `dict(Flick=0.3)` for one alone (Resettle, Stretch, Shake, Shrug, Flick) |
+| `Poses=dict(Run=[...])` | a posture of its own in place of the shared one, twelve numbers as in `S.Poses` |
+| `Glide=dict(Secs=[1, 2])` | only what is named in it changes |
+
+| Tier | Style | tune |
+|---|---|---|
+| 1 Paper | hummingbird | Step 3 |
+| 2 Rainbow | moth | Hz 2, Amp 0.9, Step 3 |
+| 3 Thunderbolt | falcon | Step 0.8 |
+| 4 Aero Jet | jet | Step 0.5, a Dive of its own |
+| 5 Lunar Crystal | owl | Step 0.5, a Run of its own |
+| 6 Galaxy | glider | from its builder: Hz 0.5, Amp 1.6, Wave, Follow 1.6; Step 3 |
+| 7 Magma Core | dragon | none |
+| 8 Frost Phoenix | phoenix | Step 0.8 |
+| 9 Cyber Mecha | thrust | Step 0.5 |
+| 10 Void Raven | dragon | Hz 0.8, Follow 1.6, Step 1.5 |
+| 11 Olympian | owl | Hz 0.8, Follow 0.6, Step 0.5 |
+| 12 Astral Glass | moth | Hz 1.4, Follow 1.2, Step 0.5 |
+| 13 Sandglass | third | Step 0.6 |
+| 14 World Tree | dragon | Hz 0.75, Amp 1.1, Step 1.5, Act Flick 0.3 |
+| 15 Starsea | manta | Step 2 |
+| 16 First Light | seraph | Step 0.8 |
+
+Tiers 10, 14 and 16 are proposals until their pair is final.
+
+In the skeleton itself:
 - `spread=(flap, ...)`: the open wing has to lie level in the air. Magma needs -20; first guess: minus the angle at which the tip stands over the shoulder.
-- `gain` = how much of the stroke this wing takes, `lag` = how much later it follows (share of a beat), `soft` on a finger = how far it gives (over 1 softer, under 1 stiffer).
+- `gain` = how much of the stroke this wing takes, `lag` = how much later it follows (share of a beat; seraph sets its own), `soft` on a finger = how far it gives (over 1 softer, under 1 stiffer).
 - A pair without arm, elbow and wrist folds by the average of all four joints, so a falcon with blades only does not stay shut.
 
 ## What has to stay as it is
@@ -82,4 +115,5 @@ The builder and the install tool make all of this; do not rename or add to it by
 - **Glass** is proven offline only; no folding pair with glass has been in the game.
 - **Three wings a side** (tier 16): nothing built yet; two a side only offline.
 - **Parts that turn or burn** (the jets' flames of tier 4, the rose window of tier 12, rings): this builder has none. Leave them out and say so in your report.
+- **Large wings on the ground.** At the end of a build the tool writes two things into the skeleton: for every bone the point of its skin that hangs lowest when tucked (`Low`), and for every wing the smallest change of its shoulder that clears the ground at Wing Size 1.3 (`Big`). The driver lifts by them. Offline, standing and walking at 1.3, no pair goes deeper than 0.11 studs. By hand: `python tools/fold_check.py <Id> lows`.
 - **Cost** with every bone written every frame, on this computer: one pair in flight 0.15 ms a frame, his own and three near 0.44 ms, six players 0.40 ms (worst frame 1.1 ms). Phones not measured.

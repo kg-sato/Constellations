@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local WingRig = require(script.Parent:WaitForChild("WingRig", 10) :: ModuleScript) :: any
 local WorkshopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorkshopConfig", 10) :: ModuleScript) :: any
 
 local T = FXKit.T
@@ -129,7 +130,11 @@ function WorkshopFx.Apply(character: Model, wing: Model, fx: { string }, family:
 	end
 	local function att(parent: Instance, name: string, pos: Vector3): Attachment
 		local a = Instance.new("Attachment")
-		a.Name, a.Position, a.Parent = name, pos, parent
+		local host, at = parent, pos
+		if parent:IsA("MeshPart") then -- on a folding wing it moves with the nearest bone
+			host, at = WingRig.Hang(parent, pos)
+		end
+		a.Name, a.Position, a.Parent = name, at, host
 		table.insert(set.made, a)
 		return a
 	end

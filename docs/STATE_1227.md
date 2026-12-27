@@ -86,3 +86,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 141 creatures and far twins in the place (70 pets: 1,034 to 339 draw calls), pens in rows by real size; open: click on own pen pets (camera Scriptable), sheets 1 to 16, fault list.
 - Wings OlympianWings and SaturnWings final (ae10b7d2cd7bc1f51 done). Free to install: all but 10, 16 (small numbers) and 14 (redrawn). My window check with the new creatures is queued as ui1 (qa/tmp/ui1.txt, qa/overlap/newworld, qa/d22_pets).
 - ALL 16 WINGS DESIGNED: HorizonWings, CanopyWings, FirstLightWings final too (aae047ca092ceda9f done). Known: at Wing Size 1.3 First Light's sabres go 0.6 into the grass (tuck shorter with size, rig owner).
+- Loading tips sheet redrawn with the new capybara (tools/art/loading_pets.py); upload queued (load0, qa/tmp/tips_up.txt), mascot and pictures queued (load1, qa/tmp/load1.txt, qa/loading27).
+- Old measures found: FusionWays SEATS (with a722929cb3ac2f94d), gift short's borrowed feet (same helper).
+- WINGS IN THE GAME (11:50): 1 to 6, 8, 9, 11, 12, 13, 15 and 7; sheets qa/progress/fold1/T01 to T06; 10, 14, 16 in the second job. GitHub has the drawings, the built models assets/models/VoxelWings/* still to commit.

@@ -12,7 +12,7 @@ ROSE, ROSE2, LEAD, LEAD2 = (255, 190, 150), (212, 122, 104), (104, 48, 72), (62,
 PANES = [(20, 206, 206), (24, 130, 248), (66, 70, 244), (148, 52, 244), (244, 52, 176), (255, 104, 92), (255, 184, 50)]
 
 
-@pair("AstralWings", tier=12, style="moth", tint=(40, 40, 150), glow=(255, 248, 232))
+@pair("AstralWings", tier=12, style="moth", tune=dict(Hz=1.4, Follow=1.2, Step=0.5), tint=(40, 40, 150), glow=(255, 248, 232))
 def cathedral(K, W):
     A = K.wing("A", (0.42, 0.12, 0.2), spread=(-14, 9, -7), tuck=(20, 48, -26), gain=0.8)
     B = K.wing("B", (0.42, -0.5, 0.0), spread=(8, 20, -22), tuck=(4, 69, 0), lag=0.08, gain=0.5)

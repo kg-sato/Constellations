@@ -116,9 +116,9 @@ local function spring(x: number, v: number, goal: number, w: number, z: number, 
 end
 
 -------------------------------------------------------------------------------------------------- binding
-type Row = { b: Bone, more: { Bone }, r0: CFrame, inv: CFrame, rest: CFrame, up: number, root: boolean, hem: boolean, web: boolean, ch: number, s: { number }, t: { number }, slide: Vector3, order: number,
-	soft: number, link: number, links: number, share: number, chain: any, a: number, c: number, e: number, z: number, s0: number, len: number, cf: CFrame }
-type Wing = { side: number, k: any, rows: { Row }, elbow: boolean, wrist: boolean, chains: { any }, spin: number, seen: number, turn: number, belly: number, vb: number }
+type Row = { b: Bone, more: { Bone }, r0: CFrame, inv: CFrame, rest: CFrame, up: number, root: boolean, hem: boolean, edge: boolean, web: boolean, ch: number, s: { number }, t: { number }, slide: Vector3, order: number,
+	soft: number, link: number, links: number, share: number, chain: any, a: number, c: number, e: number, z: number, s0: Vector3, len: number, along: number, low: Vector3?, cf: CFrame }
+type Wing = { side: number, k: any, n: number, x: { number }, rows: { Row }, elbow: boolean, wrist: boolean, chains: { any }, spin: number, seen: number, turn: number, belly: number, vb: number }
 
 local rigs: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 local skeletons: { [string]: any } = {}
@@ -132,10 +132,11 @@ local function newRig(model: Model): any
 	local sk = skeletons[text]
 	if not sk then
 		sk = HttpService:JSONDecode(text)
+		sk.Way = Styles.Vary(Styles.Styles[sk.Style] or Styles.Styles.dragon, sk.Tune or {})
 		skeletons[text] = sk
 	end
 	local R: any = { model = model, sk = sk, sides = {}, mode = "", at = 0, born = true, lean = 0, phase = 0, w = 0, sets = 0, beats = 0, glide = 0, f = 0, bob = 0, act = nil, actAt = 0, lastAct = 0, lead = 1, stand = 0,
-		s1 = 0, s2 = 0, s3 = 0, breath = 0, move = nil, moveAt = -10, jump = -10, blow = -10, vy = 0, scale = 0, need = 0, guard = 0, fast = 0 }
+		s1 = 0, s2 = 0, s3 = 0, reach = 0.2, breath = 0, move = nil, moveAt = -10, jump = -10, blow = -10, vy = 0, scale = 0, need = 0, guard = 0, tail = 0, down = 1, fast = 0 }
 	for side = -1, 1, 2 do
 		local name = if side < 0 then "WingL" else "WingR"
 		local part = model:FindFirstChild(name, true) :: BasePart?
@@ -158,7 +159,7 @@ local function newRig(model: Model): any
 			local S = { side = side, x = table.clone(Styles.Poses.Stand), v = table.create(N, 0), goal = table.clone(Styles.Poses.Stand), wait = table.create(N, 0), swing = 0, wings = {} }
 			local wing: { [string]: Wing }, at: { [string]: number }, chains: { [string]: any } = {}, {}, {}
 			for _, k in sk.Wings do
-				local w: Wing = { side = side, k = k, rows = {}, elbow = false, wrist = false, chains = {}, spin = 0, seen = 0, turn = 0, belly = 0, vb = 0 }
+				local w: Wing = { side = side, k = k, n = #S.wings, x = table.clone(Styles.Poses.Stand), rows = {}, elbow = false, wrist = false, chains = {}, spin = 0, seen = 0, turn = 0, belly = 0, vb = 0 }
 				wing[k.Id] = w
 				table.insert(S.wings, w)
 			end
@@ -187,9 +188,9 @@ local function newRig(model: Model): any
 						end
 					end
 					w.elbow, w.wrist = w.elbow or d.Ch == "Elbow", w.wrist or d.Ch == "Wrist"
-					table.insert(w.rows, { b = b, more = more, r0 = rel, inv = rel:Inverse(), rest = b.CFrame, up = if d.Parent then at[d.Parent] else 0, root = d.Parent == nil and d.Ch ~= "Hem", hem = d.Ch == "Hem" and d.Parent == nil,
+					table.insert(w.rows, { b = b, more = more, r0 = rel, inv = rel:Inverse(), rest = b.CFrame, up = if d.Parent then at[d.Parent] else 0, root = d.Parent == nil and d.Ch ~= "Hem", hem = d.Ch == "Hem" and d.Parent == nil, edge = d.Ch == "Hem",
 						web = d.Ch == "Web", ch = JOINT[d.Ch] or FAN, s = d.Spread, t = d.Tuck, slide = Vector3.new(d.Slide[1] * side, d.Slide[2], d.Slide[3]), order = d.Order, soft = d.Soft, link = d.Link, links = d.Links,
-						share = (SHARE[d.Links] or SHARE[4])[d.Link] or 0.3, chain = chain, a = 0, c = 0, e = 0, z = 0, s0 = 0, len = d.Len, cf = CFrame.identity } :: Row)
+						share = (SHARE[d.Links] or SHARE[4])[d.Link] or 0.3, chain = chain, a = 0, c = 0, e = 0, z = 0, s0 = Vector3.zero, len = d.Len, along = d.Along, low = if d.Low then Vector3.new(d.Low[1], d.Low[2], d.Low[3]) else nil, cf = CFrame.identity } :: Row)
 					at[d.Name] = #w.rows
 				end
 			end
@@ -221,18 +222,37 @@ end
 
 -- big wings (Wing Size) on a small body: the tucked ones are carried higher, so that no claw reaches the ground. What a share g of it does to the
 -- arm, the elbow and the lean away from his legs; over 1 they only lean further
-local function lifted(g: number): (number, number, number)
-	local k = math.min(g, 1)
-	return 0.62 * k, 0.1 * k, 6 * k + 30 * math.max(0, g - 1)
+local BIG = { 0, 0, -34, 0.3 }
+local function lifted(g: number, big: { number }?): (number, number, number, number, number, number)
+	local k, more, b = math.min(g, 1), math.max(0, g - 1), big or BIG -- (Big: tools/fold_check.py `larger`, what this wing needs at the largest Wing Size)
+	return 0.62 * k, 0.1 * k, 6 * k * (1 - more) - b[3] * more, b[1] * more, b[2] * more, b[4] * more
 end
 
-local function guardOf(R: any, scale: number, clear: number, tip: number): number
+local function guardOf(R: any, scale: number, clear: number, tip: number): (number, number)
 	local S = R.sides[#R.sides]
 	local up = Vector3.new(0, math.sqrt(1 - tip * tip), tip) -- the world's up as his back sees it: leaning forward, he lifts the tips himself
+	local tail = 0 -- the skin's edge at his body does not fold with the wing: it leans back by itself
+	for _, w in S.wings do
+		local last = CFrame.identity
+		for i, r in w.rows do
+			if r.edge then
+				last = if r.hem then CFrame.new(r.rest.Position) * r.r0 else last * r.rest
+				while r.low and tail < 60 do
+					local at = w.rows[i - r.link + 1].rest.Position
+					local p = at + CFrame.Angles(math.rad(-tail), 0, 0) * (last * (r.low * scale) - at)
+					if p:Dot(up) > -clear then
+						break
+					end
+					tail += 4
+				end
+			end
+		end
+	end
+	local best, high = 0, -math.huge
 	for extra = 0, 2, 0.1 do
-		local arm, bent, back = lifted(extra)
 		local low = 0
 		for _, w in S.wings do
+			local arm, bent, back, out, aside, rise = lifted(extra, w.k.Big)
 			local world = {}
 			for i, r in w.rows do
 				local p = 1 - (if r.ch == ARM and not r.hem then arm elseif r.ch == ELBOW then bent else 0)
@@ -241,20 +261,22 @@ local function guardOf(R: any, scale: number, clear: number, tip: number): numbe
 				local T = CFrame.fromEulerAngles(math.rad(l), math.rad(S.side * t), math.rad(S.side * a), Enum.RotationOrder.ZXY)
 				local tuck = w.k.Tuck
 				if r.root then
-					world[i] = CFrame.new(r.rest.Position) * shoulder(S.side, tuck[1], tuck[2], tuck[3] - back, 0) * r.r0 * T + r.r0 * slide
+					world[i] = CFrame.new(r.rest.Position + Vector3.new(0, rise, 0)) * shoulder(S.side, tuck[1] + out, tuck[2] + aside, tuck[3] - back, 0) * r.r0 * T + r.r0 * slide
 				elseif r.up > 0 then
 					world[i] = world[r.up] * r.rest * (T + slide)
 				else
 					world[i] = CFrame.new(r.rest.Position) * r.r0 * (T + slide)
 				end
-				low = if r.ch ~= FAN or r.web then low else math.min(low, (world[i] * Vector3.new(0, r.len * scale + (if r.link == r.links then 0.55 * scale else 0), 0)):Dot(up))
+				low = if r.edge then low elseif r.low then math.min(low, (world[i] * (r.low * scale)):Dot(up)) elseif r.ch ~= FAN or r.web then low else math.min(low, (world[i] * Vector3.new(0, r.len * scale + (if r.link == r.links then 0.55 * scale else 0), 0)):Dot(up))
 			end
 		end
 		if low > -clear then
-			return extra
+			return extra, tail
+		elseif low > high + 0.02 then
+			best, high = extra, low
 		end
 	end
-	return 1.2 -- deeper down a claw may touch the grass: any higher he would stand there with half open wings
+	return best, tail
 end
 
 -------------------------------------------------------------------------------------------------- what he does -> the posture
@@ -267,7 +289,7 @@ end
 local goal, extra, keys, flown = table.create(N, 0), table.create(N, 0), table.create(N, 0), table.create(N, 0)
 
 local function posture(R: any, I: any, st: any, now: number)
-	local P, mode = Styles.Poses, I.Mode
+	local P, mode = st.Poses or Styles.Poses, I.Mode
 	for i = 1, N do
 		goal[i] = P.Stand[i]
 	end
@@ -335,13 +357,13 @@ local NONE = { 0, 0, 0 }
 
 function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 	local model: Model = R.model
-	local named = model:GetAttribute("Style")
-	local st = Styles.Styles[named or R.sk.Style] or Styles.Styles.dragon
+	local named = model:GetAttribute("Style") or "" -- (a test's; the pair's own is in its skeleton)
+	local st = Styles.Styles[named] or R.sk.Way
 	local mode, calm, hand = I.Mode, I.Calm == true or I.Mode == "still", I.Mode == "hand"
 	local scale, clear, tip = model:GetScale(), I.Clear or CLEAR, I.Tip or 0
 	if scale ~= R.scale or clear ~= R.clear or tip ~= R.tip then
 		R.scale, R.clear, R.tip = scale, clear, tip
-		R.need = guardOf(R, scale, clear, tip)
+		R.need, R.tail = guardOf(R, scale, clear, tip)
 	end
 	R.guard = if R.born then R.need else toward(R.guard, R.need, 0.4, dt)
 	local flying = mode == "fly" or mode == "launch"
@@ -422,7 +444,8 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 
 	-- the weight of his steps: it goes from the shoulder to the wrist to the tips, each a little later
 	local legs, walk = I.Legs or 0, if mode == "hub" and not calm then math.min(I.Go or 0, 1) * (1 - (I.Air or 0)) else 0
-	R.s1 = toward(R.s1, (1 - 2 * math.min(legs * legs * 1.6, 1)) * math.min(walk * 2.2, 1), 0.035, dt)
+	R.reach = math.max(math.abs(legs), toward(R.reach, 0.2, 0.8, dt)) -- measured against his own stride: a walk's is half a run's, and its steps weigh too
+	R.s1 = toward(R.s1, (1 - 2 * math.min((legs / R.reach) ^ 2, 1)) * math.min(walk * 2.2, 1), 0.035, dt)
 	R.s2 = toward(R.s2, R.s1, 0.06, dt)
 	R.s3 = toward(R.s3, R.s2, 0.07, dt)
 	-- a jolt from below (he lands, he leaves the ground) goes into the fingers
@@ -451,12 +474,14 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 		end
 		i = math.min(i, #list)
 		R.act, R.lastAct, R.lead, R.actFrom, R.actOut = Styles.Acts[list[i]], i, if math.random() < 0.5 then -1 else 1, now, 1
+		R.actMuch = if type(st.Act) == "table" then st.Act[list[i]] or 1 else st.Act or 1
 	end
 	if R.act and now - R.actFrom > R.act.Secs * st.Pace + R.act.Late then
 		R.act, R.actAt = nil, now + 3.5 + 4.5 * math.random()
 	end
 
 	local lean = math.rad(LEAN)
+	R.down = toward(R.down, if AIR[mode] then 0 else 1, 0.15, dt)
 	R.lean = toward(R.lean, if AIR[mode] then lean else 0, 0.16, dt)
 	local bank, lag, moveX = if flying or mode == "hover" then I.Bank or 0 else 0, if mode == "hub" then I.Lag or 0 else 0, now - R.moveAt
 	local quick = if R.move or mode == "flare" or mode == "launch" then 1.7 elseif mode == "charge" then 1.2 elseif calm then 0.42 else 1
@@ -498,20 +523,28 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 		S.swing = toward(S.swing, if mode == "hub" then math.clamp(v[WRIST], 0, 3) else 0, 0.05, dt)
 		for _, w in S.wings do
 			local k = w.k
-			for i = 1, N do
-				flown[i] = x[i]
+			local late = if st.Each then st.Each * w.n else k.Lag
+			local after = if st.After and w.n > 0 and not hand and not R.born then st.After * w.n * (if calm then 2 else 1) else 0
+			for i = 1, N do -- the first wing of a side leads, the others take up its posture one after another
+				w.x[i] = if after > 0 then toward(w.x[i], x[i], after, dt) else x[i]
+				flown[i] = w.x[i]
 			end
 			-- the beat of the style, over the posture of its glide
 			if R.w > 0.005 then
-				sample(curveOf(st.Beat, true), R.phase - k.Lag, keys)
+				sample(curveOf(st.Beat, true), R.phase - late, keys)
 				local base = if st.Glide then st.Glide.Pose else Styles.Poses.Glide
+				local shut = 0 -- how much further his posture (a dive, a tumble) has shut the wing than its glide: a shut wing beats less, or its tip goes past his middle
+				for i = ARM, FAN do
+					shut += math.max(0, x[i] - (base[i] or 0)) / 4
+				end
+				local on = R.w * (1 - math.min(1.4 * shut, 1))
 				for i = 1, TWIST do
-					flown[i] += R.w * (keys[i] - (if flying then base[i] or 0 elseif i >= ARM and i <= FAN then 0 else base[i] or 0))
+					flown[i] += on * (keys[i] - (if flying then base[i] or 0 elseif i >= ARM and i <= FAN then 0 else base[i] or 0))
 				end
 			end
 			if R.move then -- a whole move takes the posture's place
 				local m = R.move
-				sample(curveOf(m.Keys, false), math.min(moveX - k.Lag * 0.4, m.Secs), keys)
+				sample(curveOf(m.Keys, false), math.min(moveX - late * 0.4, m.Secs), keys)
 				local on = ease(moveX / 0.09) * (1 - ease((moveX - m.Secs) / m.Out))
 				for i = 1, N do
 					flown[i] += (keys[i] - flown[i]) * on
@@ -523,7 +556,7 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 				local u = (now - R.actFrom - (if first then 0 else a.Late)) / (a.Secs * st.Pace)
 				if u > 0 and u < 1 then
 					sample(curveOf(a.Keys, false), u, extra)
-					local much = R.actOut * (if first then 1 else a.Other)
+					local much = R.actMuch * R.actOut * (if first then 1 else a.Other)
 					for i = 1, N do
 						flown[i] += extra[i] * (if a.Other < 0 and i >= ARM and i <= FAN then math.abs(much) else much)
 					end
@@ -533,10 +566,11 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 			local tilt = side * bank
 			if tilt ~= 0 then
 				local much = if tilt > 0 then tilt else tilt * st.LeanUp
-				local low = 1 - 0.75 * math.clamp(-flown[FLAP] / 36, 0, 1) -- at the bottom of a beat it is as far down as it goes
+				-- at the bottom of a beat the lower wing is as far down as it goes, at the top the other one as far up: any further, and it crosses his middle
+				local low = 1 - math.clamp((if tilt > 0 then 6 - flown[FLAP] else flown[FLAP] - 16) / 24, 0, 1)
 				flown[FLAP] += st.Lean[FLAP] * much * low
 				for i = SWEEP, TWIST do
-					flown[i] += (st.Lean[i] or 0) * (if i >= ARM and i <= FAN then math.max(much, 0) else much)
+					flown[i] += (st.Lean[i] or 0) * (if i >= ARM and i <= FAN then math.max(much, 0) * low else much)
 				end
 			end
 			-- on the ground: a turn swings them out and leaves them behind, a step sinks through them, a breath you hardly see
@@ -547,8 +581,9 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 			flown[ARM] += 0.012 * breath + 0.035 * R.s1
 			flown[WRIST] -= 0.03 * out + 0.03 * R.s2
 			flown[FAN] -= 0.1 * out + 0.03 * R.s3 + 0.008 * breath
-			flown[WLIFT] += 4 * R.s2
-			flown[FLIFT] += 7 * R.s3
+			local soft = st.Step or 1
+			flown[WLIFT] += 4 * soft * R.s2
+			flown[FLIFT] += 7 * soft * R.s3
 			if snap < 0.8 then -- a Star Ring: swept back and thrown open
 				local back, open = ease(snap / 0.1) * (1 - ease((snap - 0.12) / 0.1)), ease((snap - 0.16) / 0.1) * (1 - ease((snap - 0.3) / 0.45))
 				flown[SWEEP] += 20 * back - 8 * open
@@ -562,12 +597,12 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 				flown[FAN] = (flown[ARM] + flown[ELBOW] + flown[WRIST] + flown[FAN]) / 4
 			end
 			local p = math.clamp(flown[SHOULDER], -0.05, 1.05)
-			local up, bent, back = lifted(R.guard * math.max(0, p) ^ 2)
+			local up, bent, back, wide, aside, rise = lifted(R.guard * math.max(0, p) ^ 2, k.Big)
 			flown[ARM] -= up
 			flown[ELBOW] -= bent
 			local a, b = k.Spread, k.Tuck
-			local flap = a[1] + (b[1] - a[1]) * p + flown[FLAP] * k.Gain
-			local sweep = a[2] + (b[2] - a[2]) * p + flown[SWEEP]
+			local flap = a[1] + (b[1] - a[1]) * p + flown[FLAP] * k.Gain + wide
+			local sweep = a[2] + (b[2] - a[2]) * p + flown[SWEEP] + aside
 			local pitch = a[3] + (b[3] - a[3]) * p + flown[PITCH] - back
 			local eL, wL, fL, tw = flown[ELIFT], flown[WLIFT], flown[FLIFT], flown[TWIST]
 			if not w.wrist then
@@ -609,6 +644,7 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 			if I.Hang then
 				whole = I.Hang * whole
 			end
+			local wave = if st.Wave then st.Wave[1] * R.w else 0
 			local little = nil :: CFrame?
 			local least = if full then 0.04 else 0.5
 			for _, r in w.rows do
@@ -634,19 +670,22 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 						l += give.Most * math.tanh(bent / give.Most) * r.share * (0.75 + 0.25 * r.order)
 						z -= 1.1 * turn * r.share
 					end
+					if wave > 0 and not r.root and not r.hem and not r.web then
+						l += wave * r.along * math.sin(2 * math.pi * (R.phase - late - st.Wave[2] * r.along))
+					end
 					local slide = if r.web then Vector3.new(0, 0, w.belly * scale) + r.slide * (math.max(0, 2 * q - 1) * scale) else r.slide * (math.max(0, 2 * q - 1) * scale)
-					local moved = r.root or r.hem or math.abs(l - r.a) + math.abs(z - r.e) + math.abs(t - r.z) > least or r.web and math.abs(slide.Z - r.s0) > 0.004
+					local moved = r.root or r.hem or math.abs(l - r.a) + math.abs(z - r.e) + math.abs(t - r.z) > least or (slide - r.s0).Magnitude > 0.004
 					if moved then
 						r.a, r.e, r.z, r.c = l, z, t, flown[r.ch]
 						local cf = CFrame.fromEulerAngles(math.rad(l), math.rad(side * t), math.rad(side * z), ZXY)
 						if r.root then
-							cf = r.inv * whole * r.r0 * cf
+							cf = r.inv * whole * r.r0 * cf + r.inv * Vector3.new(0, rise, 0)
 						elseif r.hem then
-							little = little or shoulder(side, HEM * flap, HEM * sweep, HEM * pitch, R.lean)
+							little = little or shoulder(side, HEM * flap, HEM * sweep, HEM * pitch - R.tail * R.down, R.lean)
 							cf = r.inv * (little :: CFrame) * r.r0 * cf
 						end
 						if r.web or r.slide ~= Vector3.zero then
-							r.s0 = slide.Z
+							r.s0 = slide
 							cf += slide
 						end
 						r.cf = cf

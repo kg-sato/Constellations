@@ -110,10 +110,11 @@ if __name__ == "__main__":
             for r, v in zip(rows, ("back", "side", "back34")):
                 r.append(st.shot(v, 16, (0, 0.6, 0.4)))
     if a[2] in ("beats", "whole"):
-        for name in [P["skel"]["Style"]] if a[2] == "whole" else a[3:] or ("dragon", "falcon", "hummingbird", "glider", "moth", "owl", "jet"):
-            got = fc.play(P, """local st = modules.WingStyles.Styles["%s"] st.Glide = if st.Glide then { Beats = { 99, 99 }, Secs = { 1, 1 }, Pose = st.Glide.Pose } else nil
+        for name in [P["skel"]["Style"]] if a[2] == "whole" else a[3:] or ("dragon", "falcon", "hummingbird", "glider", "moth", "owl", "jet", "phoenix", "thrust", "third", "manta", "seraph"):
+            got = fc.play(P, """local S = modules.WingStyles local st = S.Vary(S.Styles["%s"], %s and SKELETON.Tune or {}) -- its own style with its own changes, any other as it stands
+st.Glide = if st.Glide then { Beats = { 99, 99 }, Secs = { 1, 1 }, Pose = st.Glide.Pose } else nil S.Styles.film = st
 local at0 = nil
-play("%s", 240, 1, { { "warm", 2.2 + 2 / st.Hz, function() return { Mode = "fly", Fast = 0.3 } end }, { "beat", 1 / (st.Hz * (1 - 0.09 * st.Work)), function() return { Mode = "fly", Fast = 0.3 } end } })""" % (name, name))
+play("film", 240, 1, { { "warm", 2.2 + 2 / st.Hz, function() return { Mode = "fly", Fast = 0.3 } end }, { "beat", 1 / (st.Hz * (1 - 0.09 * st.Work)), function() return { Mode = "fly", Fast = 0.3 } end } })""" % (name, "true" if name == P["skel"]["Style"] else "false"))
             t, T = got["beat"]
             rows.append(row(st, P, T, np.linspace(0, len(t) * 7 / 8, 8).astype(int), *FLIGHT))
     elif a[2] == "play":

@@ -80,6 +80,58 @@ def skin(P, frames):
     return out
 
 
+def larger(P, size=1.3):
+    """for every wing of a side the smallest change of its tucked shoulder [flap, sweep, pitch, studs it rises] that keeps it off the ground and off the other side at the
+    largest Wing Size (WorkshopConfig: 1.3); the driver takes as much of it as the size needs"""
+    S, wing, out = P["sides"][1], {f"{P['sides'][1]['name']}_{b['Name']}": b["Wing"] for b in P["skel"]["Bones"] if b["Ch"] != "Hem"}, []
+    names = [n for n in P["mesh"] if n.startswith(S["name"]) and "J" in P["mesh"][n]]
+    mains = {n: P["mesh"][n]["J"][np.arange(len(P["mesh"][n]["V"])), P["mesh"][n]["W"].argmax(1)] for n in names}
+    for w in P["skel"]["Wings"]:
+        tuck, best = list(w["Tuck"]), None
+        pick = {n: np.array([wing.get(b) == w["Id"] for b in mains[n]]) for n in names}
+        root = next(S["rest"][S["names"].index(f"{S['name']}_{b['Name']}")][:3, 3] for b in P["skel"]["Bones"] if b["Wing"] == w["Id"])
+        for sweep in (0, -12, -24, 12):
+            for flap in (0, 6, 12, 18, 26, -8, -16):
+                for back in (0, 8, 16, 24, 32, 40):
+                    w["Tuck"] = [tuck[0] + flap, tuck[1] + sweep, tuck[2] - back]
+                    Q = skin(P, still(P, 1, ch={"Arm": 0.38, "Elbow": 0.9}))
+                    V = np.concatenate([Q[n][0][pick[n]] for n in names]) * size
+                    V = V[np.linalg.norm(V - root * size, axis=1) > 1]
+                    under, mid = -3.4 - V[:, 1].min(), max(-V[:, 0].min(), 0)
+                    hit = sum(max((np.array(h) - np.abs(V - AT - np.array(c))).min(1).max(), 0) for b in ("body", "legs", "head") for c, h in BODY[b])
+                    for rise in (0, 0.15, 0.3):
+                        cost = 8 * max(under - rise, 0) + 6 * mid + 6 * hit + 0.01 * (abs(flap) + abs(sweep) + abs(back)) + 0.5 * rise
+                        if best is None or cost < best[0]:
+                            best = (cost, [flap, sweep, -back, rise], round(max(under - rise, 0), 2), round(mid, 2), round(hit, 2))
+        w["Tuck"] = tuck
+        print(P["id"], w["Id"], "larger:", best[1], "under, past the middle, in the body:", best[2:])
+        out.append(best[1])
+    return out
+
+
+def lows(tid, src=None):
+    """writes into the pair's JSON, for every bone, the point of its skin that hangs lowest when tucked (in the bone's axes): the driver keeps those off the ground"""
+    P = load(tid, src)
+    S, V, best = P["sides"][1], skin(P, still(P, 1)), {}
+    for n, m in P["mesh"].items():
+        if n.startswith(S["name"]) and "J" in m:
+            main = m["J"][np.arange(len(m["V"])), m["W"].argmax(1)]
+            for b in set(main.tolist()):
+                at = np.where(main == b)[0]
+                i = at[V[n][0, at, 1].argmin()]
+                if b not in best or V[n][0, i, 1] < best[b][0]:
+                    best[b] = (V[n][0, i, 1], np.linalg.inv(S["rest"][S["names"].index(b)]) @ np.r_[m["V"][i], 1])
+    f = (pathlib.Path(src) if src else DIR) / f"{tid}.json"
+    info = json.loads(f.read_text(encoding="utf-8"))
+    for w, big in zip(info["skeleton"]["Wings"], larger(P)):
+        w["Big"] = big
+    for b in info["skeleton"]["Bones"]:
+        low = best.get(f"{S['name']}_{b['Name']}")
+        if low:
+            b["Low"] = [round(float(x), 2) for x in low[1][:3]]
+    f.write_text(json.dumps(info, indent=1), encoding="utf-8")
+
+
 # his body in the Root's frame (the torso's middle is 0.45 lower and 0.62 in front): middle, half its size
 AT = np.array([0, -0.45, -0.62])
 BODY = {"body": [((0, -0.1, 0), (1, 0.9, 0.5))], "legs": [((0, -2.2, 0), (0.99, 1, 0.5))], "head": [((0, 1.4, 0), (0.6, 0.6, 0.6))], "arms": [((1.5, -0.2, 0), (0.5, 1, 0.5)), ((-1.5, -0.2, 0), (0.5, 1, 0.5))]}
@@ -253,6 +305,8 @@ def tuck(P, wing=0):
 
 
 if __name__ == "__main__":
+    if sys.argv[2:3] == ["lows"]:                                                              # python tools/fold_check.py <Id> lows   (the builder does it by itself)
+        sys.exit(lows(sys.argv[1]))
     if sys.argv[2:3] == ["tuck"]:                                                              # python tools/fold_check.py <Id> tuck [which wing of a side, 0 ..]
         for r in tuck(load(sys.argv[1]), int((sys.argv[3:] or ["0"])[0])):
             print(*r)

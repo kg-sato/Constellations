@@ -20,7 +20,7 @@ FEATHERS = (("Arm", "Arm", (-81, -62, -93), (0.45, 1.3), -1.45, 1.95, (0.4, 0.4)
             ("Hand", "Wrist", (-67, -66, -92), (0.36, 1.18, 1.98), -0.85, 1.95, (0.1, 0.6, 1.2), 0.5, (-0.28, -0.355, -0.43)))
 
 
-@pair("AeroJets", tier=4, style="jet", tint=(46, 66, 120), glow=(70, 230, 255))
+@pair("AeroJets", tier=4, style="jet", tune=dict(Step=0.5, Dive=[-2, 30, -2, 0.2, 0.3, 0.26, 0.85, 0, 0, 0, 0]), jets=[("Jet", (0, 1.28, 0.74), 1.1)], tint=(46, 66, 120), glow=(70, 230, 255))
 def aero(K, W):
     A = K.wing("A", (0.42, 0.12, 0.2), spread=(6, -10, 0), tuck=(12, 20, -14))
     K.bone("Arm", A, "Arm", (5, 42, 19), ARM)             # it lifts the elbow while it folds, so that the outer half swings over the ground
