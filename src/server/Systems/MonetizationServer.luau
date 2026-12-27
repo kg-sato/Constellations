@@ -19,6 +19,7 @@
 -- HubServer's trainRate reads the first; the second answers here: HasPass("DoubleStardust") is true while it runs.
 -- 2026-12-23: bundles (ShopConfig.Bundles, one of each per player, kept in the profile's Bundles) and the Release Bundle's
 -- limited stock (the section "limited stock" below).
+-- 2026-12-27: the Winter Egg (EventsConfig.WinterEgg) is rolled inside its grant, in the same step that writes the receipt.
 -- API (CONTRACTS 7): HasPass, PassPerk.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -34,7 +35,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 
 type Info = { [string]: any }
-type Grant = (Player, any, number?) -> { string }
+type Grant = (Player, any, number?) -> ({ string }, { string }?) -- the save's keys it changed; the species that hatched
 
 local IS_STUDIO = RunService:IsStudio()
 local TEST_ATTRIBUTE = "TestGrantAllPasses"
@@ -404,6 +405,17 @@ local function bundle(key: string): Grant
 	end
 end
 
+-- Winter Eggs: rolled here and nowhere before, so a receipt that Roblox sends again finds what hatched and rolls nothing
+local function eggs(key: string): Grant
+	return function(player: Player, _data: any): ({ string }, { string }?)
+		local gacha = ctx.Get("PetGachaServer")
+		assert(gacha and type(gacha.HatchEggs) == "function", "PetGachaServer missing")
+		local hatched = gacha.HatchEggs(player, EventsConfig.WinterEgg.Eggs[key])
+		assert(hatched, "no save to hatch into")
+		return {}, hatched
+	end
+end
+
 -- Each grant runs with loaded data, never yields, and errors (if it must) before it mutates, so a failure leaves the
 -- save untouched and the receipt NotProcessedYet. Returns the snapshot keys it changed.
 local GRANTS: { [string]: Grant } = {
@@ -456,6 +468,9 @@ local GRANTS: { [string]: Grant } = {
 		end
 		return keys
 	end,
+	WinterEgg1 = eggs("WinterEgg1"),
+	WinterEgg3 = eggs("WinterEgg3"),
+	WinterEgg10 = eggs("WinterEgg10"),
 	DoubleOffline = function(player: Player, _data: any): { string }
 		local offline = ctx.Get("OfflineServer")
 		assert(offline and type(offline.Double) == "function", "OfflineServer missing")
@@ -464,7 +479,7 @@ local GRANTS: { [string]: Grant } = {
 }
 
 -- Presentation after a recorded grant; errors here never block the save.
-local function afterGrant(player: Player, def: any, keys: { string }, robux: any)
+local function afterGrant(player: Player, def: any, keys: { string }, robux: any, hatched: { string }?)
 	pm.SyncAttributes(player) -- wing tiers and RecomputeLuck (potion)
 	pm.PushSnapshot(player, keys)
 	local b = ShopConfig.Bundles[def.Key]
@@ -483,7 +498,7 @@ local function afterGrant(player: Player, def: any, keys: { string }, robux: any
 	if def.Key == "SaveAllThree" then
 		callOptional("AnalyticsManager", "LogCustom", player, "SaveAllBought") -- the rescue funnel's name for it
 	end
-	notify(player, "Reward", { Text = def.Name .. "!", Key = def.Key })
+	notify(player, "Reward", { Text = def.Name .. "!", Key = def.Key, Hatched = hatched }) -- Hatched: Cine/EggFilm shows them
 	if def.Key == "ServerSkyEvent" and notifyRemote then
 		notifyRemote:FireAllClients("Info", { Text = player.DisplayName
 			.. (if callOptional("EventServer", "ActiveMajor") == "Frost" then "'s Sky Event starts when Boreas leaves!" else " started a Sky Event for this server!") })
@@ -522,7 +537,7 @@ local function handleReceipt(receipt: any, forcedDef: any?): Enum.ProductPurchas
 				end
 			end
 			-- grant + record in one step with no yield between them
-			local keys = grant(player, data, number)
+			local keys, hatched = grant(player, data, number)
 			data.Receipts[id] = { ProductId = receipt.ProductId, Unix = os.time() }
 			table.insert(data.ReceiptOrder, id)
 			while #data.ReceiptOrder > EventsConfig.ReceiptOrderCap do
@@ -531,7 +546,7 @@ local function handleReceipt(receipt: any, forcedDef: any?): Enum.ProductPurchas
 					data.Receipts[old] = nil -- long since acknowledged; Roblox never re-sends it
 				end
 			end
-			local okAfter, err = pcall(afterGrant, player, def, keys, receipt.CurrencySpent)
+			local okAfter, err = pcall(afterGrant, player, def, keys, receipt.CurrencySpent, hatched)
 			if not okAfter then
 				warn("[MonetizationServer] after-grant step failed: " .. tostring(err))
 			end
@@ -592,6 +607,9 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	end
 	if def.RandomLuck and player:GetAttribute("RandomItemsRestricted") ~= false then
 		return false, { reason = "Not available for you right now" }
+	end
+	if EventsConfig.WinterEgg.Eggs[key] and not EventsConfig.FrostState(os.time()).Live then
+		return false, { reason = "Frostfall is over" }
 	end
 	if kind == "Pass" and ownsPass(player, key) then
 		return false, { reason = "You already own this pass" }

@@ -248,73 +248,191 @@ PetsConfig.RescueOffer = true
 -- Best = how often it is the best of the other two. One pick: best 54 %, middle 36 %, lowest 10 %.
 PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 120, Low = 0.1, Best = 0.6 }
 
+-- How long or wide each pet stands in studs at the size Normal: its own size by design, the rarer the bigger (docs/CREATURES.md).
+-- tools/beasts_install.py writes a creature's number when it installs it.
 PetsConfig.Footprint = {
-	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,
-	CloudPuppy = 4.30, SkyUnicorn = 4.66, ThunderOwl = 3.29, StarHamster = 3.55, AlienJelly = 3.89, GoldenRobin = 4.17,
-	LightningGriffin = 6.94, MechaDog = 5.07, MoonRabbit = 3.11, GalaxyShark = 5.50, RainbowPegasus = 8.02, CraterGolem = 5.40,
-	CosmicLion = 5.94, StormDragon = 9.45, AstroCat = 5.68, LunarWolf = 6.25, StarlightPhoenix = 9.36, NebulaDragon = 11.04,
-	MagmaHound = 5.71, LavaTortoise = 5.5, PlasmaRex = 6.1, EmberWyrm = 11.98, SnowPenguin = 3.93, FrostYeti = 5.05,
-	CrystalWhale = 6.82, AuroraStag = 4.82, HoverBot = 5.02, CyberAlien = 3.11, LaserPanther = 6.68, SaucerSquid = 6.35,
+	SkyChick = 7.34, CloudSlime = 6.33, WindBunny = 5.88, PrismFox = 10.48, SparkWolf = 11.18, OrbitDrone = 6.60,
+	CloudPuppy = 8.54, SkyUnicorn = 11.22, ThunderOwl = 9.36, StarHamster = 6.42, AlienJelly = 8.66, GoldenRobin = 10.37,
+	LightningGriffin = 8.25, MechaDog = 7.38, MoonRabbit = 7.39, GalaxyShark = 13.60, RainbowPegasus = 11.90, CraterGolem = 8.06,
+	CosmicLion = 14.49, StormDragon = 13.42, AstroCat = 12.83, LunarWolf = 13.44, StarlightPhoenix = 11.98, NebulaDragon = 15.03,
+	MagmaHound = 11.56, LavaTortoise = 14.21, PlasmaRex = 12.28, EmberWyrm = 7.36, SnowPenguin = 10.22, FrostYeti = 8.56,
+	CrystalWhale = 17.07, AuroraStag = 8.79, HoverBot = 7.88, CyberAlien = 9.41, LaserPanther = 11.00, SaucerSquid = 9.48,
 	-- Day 17 wave 1
-	CloverLadybug = 4.46, BalloonPiglet = 3.6, ZephyrDragonfly = 7.49, SunrisePeacock = 9.36, GumdropFrog = 2.75, SherbetMacaw = 5.0,
-	KaleidoChameleon = 5.8, SpectrumGlider = 6.7, StaticHedgehog = 3.3, CoilSnail = 3.3, TempestRhino = 4.99, TeslaEel = 6.7,
-	RadarBat = 3.18, CometTadpole = 3.3, PlanetOtter = 5.3, VoyagerAlbatross = 9.13, DustArmadillo = 3.6, SlumberKoala = 3.37,
-	LunaMoth = 5.61, SeleneSwan = 6.57, TwinkleSeahorse = 2.17, DipperPelican = 3.6, NovaCaterpillar = 4.3, MeteorManta = 4.6,
-	CinderSalamander = 3.6, AshVulture = 3.42, BlazePanda = 4.73, DuneCamel = 4.3, RingletSeal = 3.6, HollyCardinal = 2.79,
-	GlacierOx = 4.64, IcefallKoi = 4.3, NeonAxolotl = 5.3, CircuitCobra = 4.75, PhotonMantis = 5.55, BeamCow = 5.38,
+	CloverLadybug = 5.76, BalloonPiglet = 9.12, ZephyrDragonfly = 11.44, SunrisePeacock = 7.36, GumdropFrog = 6.04, SherbetMacaw = 11.65,
+	KaleidoChameleon = 11.67, SpectrumGlider = 11.86, StaticHedgehog = 8.77, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
+	RadarBat = 8.60, CometTadpole = 11.01, PlanetOtter = 9.98, VoyagerAlbatross = 14.74, DustArmadillo = 9.98, SlumberKoala = 5.83,
+	LunaMoth = 8.26, SeleneSwan = 10.30, TwinkleSeahorse = 6.23, DipperPelican = 8.74, NovaCaterpillar = 7.65, MeteorManta = 12.76,
+	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 11.32, DuneCamel = 11.49, RingletSeal = 8.99, HollyCardinal = 8.42,
+	GlacierOx = 11.01, IcefallKoi = 13.62, NeonAxolotl = 12.82, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
 	-- Day 17 wave 2
-	LureAngler = 5.3, GravitonHippo = 5.3, VortexOctopus = 5.82, SingularitySerpent = 6.3, UmbraRaven = 9.63, QuasarPangolin = 6.5,
-	SpiralNautilus = 6.4, VoidKitsune = 7.62, AmbrosiaBee = 4.93, HeraldRooster = 5.3, HalcyonKingfisher = 5.7, HerculesBeetle = 6.3,
-	HopliteBoar = 5.14, ZeusEagle = 11.22, OracleDolphin = 6.6, MarbleCerberus = 8.88, PiscesTwins = 6.39, StarclawCrab = 7.18,
-	ScorpioScorpion = 5.7, TaurusBull = 6.3, PolarisBear = 5.21, CapricornSeagoat = 6.3, AriesRam = 6.6, ZenithGiraffe = 4.33,
+	LureAngler = 12.68, GravitonHippo = 11.69, VortexOctopus = 8.21, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.44,
+	SpiralNautilus = 13.67, VoidKitsune = 13.32, AmbrosiaBee = 8.62, HeraldRooster = 11.08, HalcyonKingfisher = 12.45, HerculesBeetle = 11.72,
+	HopliteBoar = 12.73, ZeusEagle = 17.41, OracleDolphin = 8.78, MarbleCerberus = 15.10, PiscesTwins = 14.50, StarclawCrab = 10.23,
+	ScorpioScorpion = 12.93, TaurusBull = 11.77, PolarisBear = 8.57, CapricornSeagoat = 7.40, AriesRam = 10.34, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
-	ClockworkCuckoo = 5.8, BygoneDodo = 6.3, PendulumAnkylo = 6.4, DialTriceratops = 6.5, SabreCub = 6.6, MillenniumCrane = 5.68,
-	ParadoxPtero = 9.87, EpochMammoth = 7.0, RelicPlesio = 7.4, SapdropGecko = 5.8, DewdropCapybara = 6.3, FruitbeakToucan = 6.4,
-	BlossomSloth = 6.5, SunfurMonkey = 4.7, LanternFirefly = 6.7, LeafsailAnt = 5.22, CrownQuetzal = 6.68, RunetailSquirrel = 7.4,
-	BubblePuffer = 5.54, TidepoolPlatypus = 6.3, DeepjawCroc = 6.4, LanceSwordfish = 6.5, CoralFlamingo = 4.12, WishingStarfish = 6.7,
-	HarlequinShrimp = 6.8, SunrayLionfish = 7.81, SirenManatee = 7.4, DaybreakSunfish = 3.94, EarthdiverBeaver = 6.3, LoomSpider = 6.4,
-	NectarHummingbird = 7.75, DawnFalcon = 8.97, StarhopKangaroo = 6.7, SunbaskIguana = 6.8, RadiantLlama = 4.82, SunScarab = 7.4,
+	ClockworkCuckoo = 11.6, BygoneDodo = 12.6, PendulumAnkylo = 12.8, DialTriceratops = 13, SabreCub = 13.2, MillenniumCrane = 11.36,
+	ParadoxPtero = 19.74, EpochMammoth = 14, RelicPlesio = 14.8, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.79,
+	BlossomSloth = 12.61, SunfurMonkey = 10.12, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.19, RunetailSquirrel = 10.80,
+	BubblePuffer = 11.08, TidepoolPlatypus = 12.6, DeepjawCroc = 12.8, LanceSwordfish = 13, CoralFlamingo = 8.24, WishingStarfish = 13.4,
+	HarlequinShrimp = 13.6, SunrayLionfish = 15.62, SirenManatee = 14.8, DaybreakSunfish = 7.43, EarthdiverBeaver = 12.12, LoomSpider = 12.35,
+	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.35, SunScarab = 21.23,
 	-- the Release Bundle's pet (Exclusives): its spread wings
-	AngelCapybara = 10.29,
+	AngelCapybara = 20.58,
 	-- the pets of Frostfall (Exclusives), their spread wings too
-	FrostMammoth = 8.49, SnowLeopard = 8.66,
+	FrostMammoth = 16.98, SnowLeopard = 17.32,
+	RimeWolf = 11.91,
+	SnowOwlKnight = 9.99,
+	KrampusRam = 7.46,
+	FrozenHydra = 10.12,
+	BlizzardTitan = 10.19,
+	AuroraWyrm = 12.80,
+	WinterEgg = 6.01,
+	WinterEggSmall = 4.11,
 } :: { [string]: number }
 
--- 2026-12-27 (owner: "Increase base size of all the pets to be 2x as large", after a thumbnail test): every pet stands this many
--- times as big as its model in the world: in the pens, beside its player and in the films. The size a player reads (Normal 1x to
--- Colossal 7x, Sizes above) does not change.
-PetsConfig.BaseSize = 2
-
--- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x). Side = the longest a pet gets there in studs, Floor =
--- the square studs a pen's pets may cover together. A pet that has the room stands there in its true size; past that the
--- steps between the sizes are squeezed (Least = how far at most), never cut, so a bigger size always stands bigger; what is
--- still too much for the floor takes a little off BaseSize for the whole pen. Worked out only from what everybody can see of
--- the pen, so every player sees the same. pets: any key -> { Species, Scale }.
-PetsConfig.PenRoom = { Side = 30, Floor = 1150, Least = 0.21 }
-function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number } }): { [any]: number }
-	local room, most = PetsConfig.PenRoom, PetsConfig.Sizes.Colossal.Scale
-	local side, base, drawn = room.Side, PetsConfig.BaseSize, {}
-	repeat
-		local floor = 0
-		for key, p in pets do
-			local foot = PetsConfig.Footprint[p.Species] or 5
-			local k = math.min(base, room.Side / (foot * most ^ room.Least)) -- the longest animals: so that their Colossal fits as well
-			drawn[key] = k * math.max(1, p.Scale) ^ math.clamp(math.log(side / (foot * k)) / math.log(most), room.Least, 1)
-			floor += (foot * drawn[key]) ^ 2
+-- How big a pen draws its pets (owner, 2026-12-23: sizes up to 7x) and where each one stands. Side = the longest a pet gets
+-- there in studs, Wide and Deep = the pen's grass, Gap = the studs between two of them. A pet that has the room stands
+-- there in its true size; past that the steps between the sizes are squeezed (Least = how far at most), never cut, so a
+-- bigger size always stands bigger; when they still do not fit, all of them get smaller by one factor. Worked out only from
+-- what everybody can see of the pen, so every player sees the same.
+-- 2026-12-27 (big creatures: they stood in one heap): every pet has a place of its own in rows across the pen, the tallest
+-- rows at the back, the largest of a row at its sides. pets: any key -> { Species, Scale, Slot?, W?, L?, H? } (studs at
+-- size Normal; without them a square of its Footprint). Returns the drawn scales and the places: X, Z = plot-local studs,
+-- JX, JZ = how far it may step from there, Turn = how far it may turn then (radians), W, L = its own studs across and along.
+PetsConfig.PenRoom = { Side = 30, Wide = 32, Deep = 32, Gap = 1.2, Least = 0.21 }
+export type PenPlace = { X: number, Z: number, JX: number, JZ: number, Turn: number, W: number, L: number }
+local function penRows(list: { any }, room: any): { any }?
+	local rows, deep = {}, 0
+	for _, p in list do -- the longest first, each into the first row with room for it
+		local into = nil
+		for _, r in rows do
+			if r.wide + p.w <= room.Wide then
+				into = r
+				break
+			end
 		end
+		if not into then
+			into = { wide = 0, deep = p.l, high = 0, slot = p.slot }
+			deep += p.l
+			if p.w > room.Wide or deep > room.Deep then
+				return nil
+			end
+			table.insert(rows, into)
+		end
+		table.insert(into, p)
+		into.wide += p.w
+		into.high = math.max(into.high, p.h)
+	end
+	return rows
+end
+
+function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number, Slot: number?, W: number?, L: number?, H: number? } }): ({ [any]: number }, { [any]: PenPlace })
+	local room, most = PetsConfig.PenRoom, PetsConfig.Sizes.Colossal.Scale
+	local side, base, drawn = room.Side, 1, {}
+	local rows: { any }? = nil
+	repeat
+		local list = {}
+		for key, p in pets do
+			local foot = PetsConfig.Footprint[p.Species] or 10
+			local k = math.min(base, room.Side / (foot * most ^ room.Least)) -- the longest animals: so that their Colossal fits as well
+			local d = k * math.max(1, p.Scale) ^ math.clamp(math.log(side / (foot * k)) / math.log(most), room.Least, 1)
+			drawn[key] = d
+			table.insert(list, { key = key, slot = p.Slot or (if type(key) == "number" then key else 0), w = (p.W or foot) * d + room.Gap, l = (p.L or foot) * d + room.Gap, h = (p.H or foot) * d })
+		end
+		table.sort(list, function(x, y)
+			if x.l ~= y.l then
+				return x.l > y.l
+			end
+			return x.slot < y.slot
+		end)
+		rows = penRows(list, room)
 		if side > 3 then
 			side *= 0.93
 		else
-			base *= 0.95
+			base *= 0.97
 		end
-	until floor <= room.Floor or base < 1
-	return drawn
+	until rows or base < 0.1
+	local places: { [any]: PenPlace } = {}
+	local lines, deep = rows or {}, 0
+	table.sort(lines, function(x, y)
+		if x.high ~= y.high then
+			return x.high < y.high
+		end
+		return x.slot < y.slot
+	end)
+	for _, r in lines do
+		deep += r.deep
+	end
+	local many = 0
+	for _ in pets do
+		many += 1
+	end
+	local gapZ = math.min((room.Deep - deep) / (#lines + 1), if many < 6 then 3 else 99) -- in a pen of a few the grass before the gate stays free: they stroll there
+	local z = room.Deep / 2 - deep - (#lines + 1) * gapZ
+	local before: { { number } } = {}
+	for n, r in lines do -- from the gate to the back
+		z += gapZ
+		table.sort(r, function(x, y)
+			if x.w * x.h ~= y.w * y.h then
+				return x.w * x.h > y.w * y.h
+			end
+			return x.slot < y.slot
+		end)
+		local line, left, right = table.create(#r), 1, #r
+		for i, p in ipairs(r) do -- the largest outermost, in every other row on the other side
+			if (i + n) % 2 == 0 then
+				line[left] = p
+				left += 1
+			else
+				line[right] = p
+				right -= 1
+			end
+		end
+		local gapX = (room.Wide - r.wide) / (#r + 1)
+		local least, aside, turned = math.huge, 0, false
+		for _, back in { false, true } do -- nobody stands right behind another of the row before: the row turned round, or half a gap aside
+			for _, s in { 0, -0.5, 0.5 } do
+				local at, hidden = -room.Wide / 2 + s * gapX, 0.01 * math.abs(s)
+				for i = 1, #r do
+					local p = line[if back then #r + 1 - i else i]
+					at += gapX
+					for _, q in before do
+						hidden += math.max(0, math.min(at + p.w, q[2]) - math.max(at, q[1]))
+					end
+					at += p.w
+				end
+				if hidden < least - 0.001 then
+					least, aside, turned = hidden, s * gapX, back
+				end
+			end
+		end
+		table.clear(before)
+		local x = -room.Wide / 2 + aside
+		for i = 1, #r do
+			local p = line[if turned then #r + 1 - i else i]
+			x += gapX
+			table.insert(before, { x, x + p.w })
+			local w, l, sx, sz = p.w - room.Gap, p.l - room.Gap, gapX / 2, (r.deep - p.l + gapZ) / 2 -- sx, sz: what is free on each side
+			local jx, jz, turn = math.min(sx / 2, 3), math.min(sz / 2, 3), 0.06
+			while turn < 1.2 do
+				local c, q = math.cos(turn + 0.05), math.sin(turn + 0.05)
+				if (w * c + l * q - w) / 2 > sx - jx or (l * c + w * q - l) / 2 > sz - jz then
+					break
+				end
+				turn += 0.05
+			end
+			places[p.key] = { X = x + p.w / 2, Z = z + r.deep / 2, JX = jx, JZ = jz, Turn = turn, W = w, L = l }
+			x += p.w
+		end
+		z += r.deep
+	end
+	return drawn, places
 end
 
--- How big a pet is beside its player, following him and in the crater after a rescue: 15 studs long at most; the longest
--- animals still grow by half (2026-12-23, sizes up to 7x: a true Colossal hid him and stood in the lens)
+-- How big a pet is beside its player, following him and in the crater after a rescue: Normal in its own size; a bigger one 15 studs
+-- long at most, or half as big again (2026-12-23, sizes up to 7x: a true Colossal hid him and stood in the lens)
 function PetsConfig.BesideScale(species: string, scale: number): number
-	return math.min(PetsConfig.BaseSize * scale, math.max(1.3 * (1 + (scale - 1) / 12), 15 / (PetsConfig.Footprint[species] or 5)))
+	return math.min(scale, math.max(1 + (scale - 1) / 12, 15 / (PetsConfig.Footprint[species] or 10)))
 end
 
 local function c(r: number, g: number, b: number): Color3
@@ -480,6 +598,13 @@ PetsConfig.Exclusives = {
 	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, each once a season
 	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true },
 	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Sacred", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true },
+	-- the Winter Egg's six (docs/WINTER_EGG.md, 2026-12-27): they hatch from it and nowhere else. Their chances: EventsConfig.WinterEgg
+	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Epic", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true },
+	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Legendary", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true },
+	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Mythic", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true },
+	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true },
+	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Celestial", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true },
+	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Secret", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }

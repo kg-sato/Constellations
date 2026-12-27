@@ -53,6 +53,39 @@ EventsConfig.Frost = {
 	},
 }
 
+-- THE WINTER EGG (docs/WINTER_EGG.md; owner, 2026-12-27: "lets design and add a winter egg"): the one thing in the game that is paid
+-- for with Robux and rolled, for sale while Frostfall runs. Parts of Whole are its chances: the server rolls them (WinterEggAt), its
+-- card and the ODDS list print them (WinterEggPercent), gate0 adds them up. Nothing about luck may touch them, ever: Roblox wants
+-- the true chances shown before the purchase, 100 percent together (docs/production/monetization/paid-random-items).
+EventsConfig.WinterEgg = {
+	Whole = 1000,
+	Hatch = { -- the commonest first
+		{ Id = "RimeWolf", Parts = 450 },
+		{ Id = "SnowOwlKnight", Parts = 280 },
+		{ Id = "KrampusRam", Parts = 160 },
+		{ Id = "FrozenHydra", Parts = 80 },
+		{ Id = "BlizzardTitan", Parts = 27 },
+		{ Id = "AuroraWyrm", Parts = 3 },
+	},
+	Eggs = { WinterEgg1 = 1, WinterEgg3 = 3, WinterEgg10 = 10 }, -- ShopConfig product -> how many eggs it is
+}
+
+-- What hatches at the roll n, a whole number from 1 to Whole
+function EventsConfig.WinterEggAt(n: number): string
+	for _, h in EventsConfig.WinterEgg.Hatch do
+		n -= h.Parts
+		if n <= 0 then
+			return h.Id
+		end
+	end
+	error("a roll over WinterEgg.Whole")
+end
+
+-- 27 -> "2.7%": the chance itself, never rounded
+function EventsConfig.WinterEggPercent(parts: number): string
+	return string.format("%g%%", parts * 100 / EventsConfig.WinterEgg.Whole)
+end
+
 -- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
 -- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). The workspace attribute FrostStart
 -- is the second of the release (FrostServer), nil before it. In Studio the event always runs,
@@ -99,7 +132,7 @@ local function money(minutes: number): any
 	return { Kind = "Money", Minutes = minutes, BaseStardust = 200 * minutes, PenMinutes = minutes }
 end
 
--- Daily Streak: 7 days, claim window resets after GraceHours. Luck starts on CLAIM (never on join).
+-- Daily Streak: 7 days, claim window resets after GraceHours. Luck starts on CLAIM (since 27 December claimed at the first login of the day, the first film he sees).
 -- 2026-12-26 (owner: "increase weekly rewards so that the day 2 one is really good and the rest scales off of that"): day 1
 -- welcomes, day 2 is worth coming back for, every later pet is worth more than the one before, and day 7's comes from the
 -- section after the player's best.

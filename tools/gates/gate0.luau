@@ -216,9 +216,9 @@ local okAll, err = pcall(function()
 			nine[i] = { Species = def.Id, Scale = scale }
 		end
 		local drawn = PetsConfig.PenScales(nine)
-		local ok = foot ~= nil and alone <= 7 * PetsConfig.BaseSize and alone * foot <= penRoom.Side + 0.01 and (alone == 7 * PetsConfig.BaseSize or alone * foot > penRoom.Side - 0.01) and drawn[1] >= 1 and drawn[1] <= PetsConfig.BaseSize
+		local ok = foot ~= nil and alone <= 7 and alone * foot <= penRoom.Side + 0.01 and (alone == 7 or alone * foot > penRoom.Side - 0.01) and drawn[1] >= 0.3 and drawn[1] <= 1 -- since every pet has a place of its own, nine of the widest creature in nine sizes begin at 0.32
 		for i = 2, #drawn do
-			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i] * PetsConfig.BaseSize
+			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i]
 		end
 		if not ok then
 			table.insert(penBad, def.Id)
@@ -245,6 +245,41 @@ local okAll, err = pcall(function()
 		end
 	end
 	check("the limited pet is only sold", sold ~= nil and sold.Exclusive == true and not PetsConfig.NeededForIndexClear(sold) and #leaks == 0, table.concat(leaks, ", "))
+	-- 2026-12-27: the Winter Egg (EventsConfig.WinterEgg): 100 percent exactly, what is shown is what is rolled, and its six come from nowhere else
+	do
+		local egg, sum, counts, faults, shown = EventsConfig.WinterEgg, 0, {}, {}, 0
+		local want = { "Epic", "Legendary", "Mythic", "Divine", "Celestial", "Secret" }
+		for i, h in egg.Hatch do
+			local def = PetsConfig.ById[h.Id]
+			sum += h.Parts
+			shown += tonumber((string.gsub(EventsConfig.WinterEggPercent(h.Parts), "%%", ""))) :: number
+			if h.Parts < 1 or h.Parts % 1 ~= 0 or not def or def.Exclusive ~= true or def.Rarity ~= want[i] or table.find(PetsConfig.List, def) or PetsConfig.NeededForIndexClear(def) then
+				table.insert(faults, h.Id)
+			end
+		end
+		for n = 1, egg.Whole do -- every roll the server can make, once
+			local id = EventsConfig.WinterEggAt(n)
+			counts[id] = (counts[id] or 0) + 1
+		end
+		for _, h in egg.Hatch do
+			if counts[h.Id] ~= h.Parts then
+				table.insert(faults, h.Id .. " rolled " .. tostring(counts[h.Id]))
+			end
+			for _, p in ShopConfig.Products do
+				if egg.Eggs[p.Key] and not string.find(p.Desc, EventsConfig.WinterEggPercent(h.Parts) .. " " .. PetsConfig.ById[h.Id].Name, 1, true) then
+					table.insert(faults, p.Key .. " does not name " .. h.Id)
+				end
+			end
+		end
+		check("winter egg: the chances are 100 percent together, the shown ones are the rolled ones", #egg.Hatch == 6 and sum == egg.Whole and math.abs(shown - 100) < 1e-9 and #faults == 0, table.concat(faults, ", "))
+		local sold_ = {}
+		for _, p in ShopConfig.Products do
+			if egg.Eggs[p.Key] then
+				table.insert(sold_, egg.Eggs[p.Key] .. (if p.RandomLuck == true then "" else " not marked as a paid random item"))
+			end
+		end
+		check("winter egg: 1, 3 and 10 eggs, all marked as paid random items", table.concat(sold_, ",") == "1,3,10", table.concat(sold_, ","))
+	end
 	local function earns(id, best)
 		return LuckMath.PedestalIncome({ SpeciesId = id }, 0, 0, 1, best)
 	end

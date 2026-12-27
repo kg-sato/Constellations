@@ -3,7 +3,7 @@
 -- Id = 0 means "not created on the Roblox site yet": MonetizationServer skips it and the UI shows the button disabled
 -- with the fallback price. Real ids are a Morning Human Check (create passes/products in Creator Hub, paste ids here).
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
--- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
+-- RandomLuck = true marks items that change random pet odds or are rolled themselves (Paid Random Items policy: blocked server-side while
 -- RandomItemsRestricted is true). MultiPet (more random rolls)
 -- counts too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
 -- On = false takes an item out of the shop: no card and no purchase window. A receipt that still comes in is always honoured.
@@ -48,6 +48,10 @@ ShopConfig.Products = {
 	{ Key = "DoubleBundle", Id = 0, On = true, Name = "2x Bundle", PriceRobux = 349, Desc = "2x Money and 2x Wing Power, forever.", RandomLuck = false },
 	-- both timed boosts for everybody in the server, the buyer too
 	{ Key = "PartyBoost", Id = 0, On = true, Name = "Party Boost", PriceRobux = 149, Desc = "2x Money and 2x Training for everyone in this server for 15 minutes.", RandomLuck = false },
+	-- The Winter Egg (EventsConfig.WinterEgg, docs/WINTER_EGG.md): for sale only while Frostfall runs, on its own card (UI/EggCard)
+	{ Key = "WinterEgg1", Id = 0, On = true, Name = "Winter Egg", PriceRobux = 79, Desc = "One Winter Egg: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	{ Key = "WinterEgg3", Id = 0, On = true, Name = "3 Winter Eggs", PriceRobux = 199, Desc = "Three Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	{ Key = "WinterEgg10", Id = 0, On = true, Name = "10 Winter Eggs", PriceRobux = 599, Desc = "Ten Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
 	-- sold only in the window for time away (OfflineServer.Double), not on the Shop's page
 	{ Key = "DoubleOffline", Id = 0, On = true, Name = "2x Time-Away Bonus", PriceRobux = 49, Desc = "Doubles what you earned while you were away.", RandomLuck = false },
 } :: { ProductDef }

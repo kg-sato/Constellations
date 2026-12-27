@@ -42,6 +42,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local EggCard = require(script.Parent:WaitForChild("EggCard"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local ShopScreen = {}
@@ -435,6 +436,11 @@ function ShopScreen.Build(body, args, api)
 
 	-- 2026-12-23 (owner: "make a exclusive bundle on release that only has a limited amount of a certain pet"): the big card on
 	-- top. The pet lives (Kit.petPreview) on a bank of the block clouds, its head through the card's top edge.
+	if EggCard.Shown() then -- the first card of all while Frostfall runs (docs/WINTER_EGG.md)
+		local px = if narrow then math.max(0.82 * H, tapPx * 4.2) else 0.64 * H
+		EggCard.Mount(row("WinterEgg", px), { 0.5, 0.5, 0.97, 0.94 }, 0.97 * W, 0.94 * px, { Bag = bag, IsCurrent = api.IsCurrent, Body = body, TapPx = tapPx })
+		row("WinterEggFoot", 0.05 * H) -- room for the head of the pet under it
+	end
 	local RELEASE = "ReleaseBundle"
 	local inside = ShopConfig.Bundles[RELEASE]
 	if defOf(RELEASE) and PetsConfig.Get(inside.Pet) then

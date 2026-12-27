@@ -9,7 +9,7 @@
 -- saves nothing. The client sees a masked copy (sizes and teasers), the player rescues MaxPicks of them, and only those
 -- go through the save rules above (pity, index, auto-delete, bag, banner); the offer is always settled, by a pick, a
 -- Save All 3 purchase, or the fallback when the player skips, runs out of time or leaves.
--- API (CONTRACTS 7): RollLanding, GetRates, GrantPet; rescue: OfferLanding, Choose, ResolveOffer, SaveAll,
+-- API (CONTRACTS 7): RollLanding, GetRates, GrantPet, HatchEggs (the Winter Egg); rescue: OfferLanding, Choose, ResolveOffer, SaveAll,
 -- SaveAllPrompted, Resolved, and the pure rules gate0 checks (MaxPicks, NewOffer, MaskOffer, CleanPicks, TopPicks, DrawOrder).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -783,6 +783,24 @@ function PetGachaServer.GrantFound(player: Player, zone: number): RolledPet?
 	local luck = math.clamp(pm.RecomputeLuck(player), 1, EventsConfig.LuckCap)
 	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
 	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod, true)
+end
+
+-- The Winter Egg (EventsConfig.WinterEgg; MonetizationServer's grant, so it never yields): n eggs, each rolled by itself, all in size
+-- Normal and without a modifier. No luck, pass, potion, friend or event has a part in it. Bought, so a full bag takes them too. Returns the species
+-- in the order they hatched, or nil when there is no save: then nothing was rolled.
+function PetGachaServer.HatchEggs(player: Player, n: number): { string }?
+	local data = pm and pm.GetData(player)
+	if not data then
+		return nil
+	end
+	local b, ids = newBatch(data), {}
+	b.paid = true
+	for i = 1, n do
+		ids[i] = EventsConfig.WinterEggAt(rng:NextInteger(1, EventsConfig.WinterEgg.Whole))
+		addPet(data, b, ids[i], PetsConfig.ById[ids[i]].Rarity, "Normal", "None", false)
+	end
+	finish(player, data, b, GRANT_KEYS)
+	return ids
 end
 
 function PetGachaServer.Init(c: any)

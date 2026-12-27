@@ -420,6 +420,105 @@ local okAll, err = pcall(function()
 		p.attrs.EffectiveLuck, d.PotionLuckExpiresUnix = EventsConfig.LuckCap - 0.5, 0
 		check("luck potion: sold below the cap", ask(p, "LuckPotion15") == true)
 	end
+	-- 2026-12-27, the Winter Egg: rolled inside the receipt, once; nothing about luck in it
+	local egger, eggData = newPlayer(51)
+	local toasts = {}
+	remote.FireClient = function(_, _, kind, info) -- NotifyClient(kind, info)
+		if kind == "Reward" and info.Hatched then
+			table.insert(toasts, info)
+		end
+	end
+	local function hatched(d)
+		local n, wrong = 0, 0
+		for _, p in d.OwnedPets do
+			local def = PetsConfig.ById[p.SpeciesId]
+			for _, h in EventsConfig.WinterEgg.Hatch do
+				if h.Id == p.SpeciesId then
+					n += 1
+					wrong += if p.SizeTier == "Normal" and p.MutMod == "None" and p.Rarity == def.Rarity then 0 else 1
+				end
+			end
+		end
+		return n, wrong
+	end
+	check("egg: sold in Frostfall", ask(egger, "WinterEgg1") == true and ask(egger, "WinterEgg3") == true and ask(egger, "WinterEgg10") == true)
+	check("egg: one receipt, one pet, and its player is told which", receipt("WinterEgg1", "w_1", 51) == G and hatched(eggData) == 1 and #toasts == 1 and #toasts[1].Hatched == 1 and toasts[1].Key == "WinterEgg1", hatched(eggData))
+	check("egg: the same receipt again hatches nothing more", receipt("WinterEgg1", "w_1", 51) == G and hatched(eggData) == 1 and #toasts == 1, hatched(eggData))
+	saveOk = false
+	local first = receipt("WinterEgg3", "w_3", 51)
+	local after = hatched(eggData)
+	saveOk = true
+	check("egg: a save that fails asks Roblox to come again, and the retry rolls nothing new", first == N and after == 4 and receipt("WinterEgg3", "w_3", 51) == G and hatched(eggData) == 4, hatched(eggData))
+	fillBag(eggData)
+	check("egg: a full bag takes all ten", receipt("WinterEgg10", "w_10", 51) == G and hatched(eggData) == 14, hatched(eggData))
+	saves_[egger] = nil
+	check("egg: he left in the middle: not processed, nothing rolled", receipt("WinterEgg10", "w_11", 51) == N and hatched(eggData) == 14)
+	saves_[egger] = eggData
+	check("egg: his next visit gets it", receipt("WinterEgg10", "w_11", 51) == G and hatched(eggData) == 24)
+	local frostState = EventsConfig.FrostState
+	EventsConfig.FrostState = function() return { Live = false } end
+	check("egg: not sold when Frostfall is over, a late receipt still hatches", ask(egger, "WinterEgg1") == "Frostfall is over" and receipt("WinterEgg1", "w_12", 51) == G and hatched(eggData) == 25)
+	EventsConfig.FrostState = frostState
+	local barred = true
+	for _, v in { true, "?" } do -- "?" = Roblox has not answered yet
+		egger.attrs.RandomItemsRestricted = if v == "?" then nil else v
+		barred = barred and ask(egger, "WinterEgg1") == "Not available for you right now" and ask(egger, "WinterEgg10") == "Not available for you right now"
+	end
+	egger.attrs.RandomItemsRestricted = false
+	check("egg: not sold where paid random items are not allowed, or while that is unknown", barred)
+	egger.attrs.EffectiveLuck, egger.attrs.VIP, eggData.PotionLuckExpiresUnix = EventsConfig.LuckCap, true, os.time() + 9999
+	eggData.OwnedPets = {}
+	for i = 1, 400 do -- 4,000 eggs with all the luck there is
+		eggData.Receipts, eggData.ReceiptOrder = {}, {}
+		receipt("WinterEgg10", "many_" .. i, 51)
+	end
+	local seen, far = {}, {}
+	for _, p in eggData.OwnedPets do
+		seen[p.SpeciesId] = (seen[p.SpeciesId] or 0) + 1
+	end
+	for _, h in EventsConfig.WinterEgg.Hatch do
+		local q = h.Parts / EventsConfig.WinterEgg.Whole
+		if math.abs((seen[h.Id] or 0) - 4000 * q) > 5 * math.sqrt(4000 * q * (1 - q)) then -- five times the usual spread
+			table.insert(far, h.Id)
+		end
+	end
+	local _, wrong = hatched(eggData)
+	check("egg: 4,000 of them with the highest luck fall as the card says, all Normal and plain", #far == 0 and wrong == 0 and hatched(eggData) == 4000,
+		string.format("%s %s %s %s %s %s", seen.RimeWolf or 0, seen.SnowOwlKnight or 0, seen.KrampusRam or 0, seen.FrozenHydra or 0, seen.BlizzardTitan or 0, seen.AuroraWyrm or 0))
+	-- its card (UI/EggCard's real Shown, with stand-ins for the game and the rest of the interface)
+	do
+		local ids, live, says = {}, true, false
+		local env = setmetatable({
+			game = { GetService = function(_, name) return if name == "ReplicatedStorage" then tmp elseif name == "RunService" then { IsStudio = function() return studio end } else game:GetService(name) end },
+			script = { Parent = { WaitForChild = function(_, name) return name end } },
+			require = function(m) return if typeof(m) == "Instance" and m.Name ~= "UITheme" then require(m) else { Attr = function(k) return if k == "RandomItemsRestricted" then says else nil end } end,
+		}, { __index = getfenv() })
+		local chunk = assert(loadstring(game:GetService("StarterPlayer").StarterPlayerScripts.UI.EggCard.Source, "=EggCard"))
+		setfenv(chunk, env)
+		local Card = chunk()
+		local function shown(inStudio, made) -- made: how many of the three have an Id on the site
+			local was, n = studio, 0
+			studio = inStudio
+			for _, p in ShopConfig.Products do
+				if EventsConfig.WinterEgg.Eggs[p.Key] then
+					n += 1
+					ids[p], p.Id = p.Id, if n <= made then p.Id else 0
+				end
+			end
+			EventsConfig.FrostState = function() return { Live = live } end
+			local yes = Card.Shown()
+			EventsConfig.FrostState, studio = frostState, was
+			for p, id_ in ids do p.Id = id_ end
+			return yes
+		end
+		check("egg card: the published game does not show it while a product has no Id", shown(false, 0) == false and shown(false, 1) == false and shown(false, 2) == false and shown(false, 3) == true and shown(true, 0) == true)
+		says = true
+		local barredCard = shown(false, 3) == false
+		says = nil
+		barredCard = barredCard and shown(false, 3) == false
+		says, live = false, false
+		check("egg card: nor to a player who may not buy paid random items, nor after Frostfall", barredCard and shown(false, 3) == false)
+	end
 	-- the flags: an item that is off opens no window, and its receipts are honoured all the same
 	local offPrompt, missing = {}, {}
 	for _, list_ in { ShopConfig.Passes, ShopConfig.Products } do
