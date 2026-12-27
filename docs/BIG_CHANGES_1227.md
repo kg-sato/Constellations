@@ -15,3 +15,13 @@
 ## The bar (qa/beasts/bar.jpg, looked up on 27 December)
 
 Rows: Steal an Egg (twice), Raise Animals (twice), Dragon Adventures, mixed. What the creatures of today's hits share: bodies of large chiselled planes with the stud tile lying on them (not small cube steps), long necks and tails, real anatomy (shoulders, haunches, claws), two or three strong colours plus ONE light (a glowing crest, rings, cracks), a silhouette that is recognised as black on yellow, several heads or wings for the top rarities, and sizes from knee-high to larger than a house. Pet Simulator's cube heads are the older, cute school the owner moves away from.
+
+> (on the four samples) no, the dragon looks fine but you dont have the ability to accurately recreate hair for some reason, look at the lions main, find a alternative to making types of hair look at other games
+>
+> same for bird wings too aswell as tails and fur
+>
+> (on the sheet of the first 32 creatures and the two looks) try doing a hybrid between this version and the pixel / bit style
+>
+> its just that some of these animals have spikes that seem like low quality / lazy generation and could be made better. Make sure the quality is high level too meaning high details and vfx aswell as accessories
+>
+> (on the three looks A carved, B pixel body with carved horns, hair, wings, C pixel skin) how about try like full pixel artstyle but details are carved?

@@ -1,0 +1,20 @@
+# Where the work stands (coordinator's notes, 27 December, 09:45)
+
+Owner's orders: BIG_CHANGES_1227.md (word for word), REVIEW_NOTES.md (33 notes), WING_TYPES.md, CREATURES.md, CREATURE_BRIEF.md, WINTER_EGG.md. The owner is asleep or about to be: no questions, choose the recommended way, one summary at the end. Order: finish creatures, wings, sound, winter egg; then sound effects, UI checks, gameplay and progression scaling.
+
+## Decided
+- Creature look: carved planes (kit `tools/art/beast_facets.py`, builders `tools/art/beasts/`), hair `_hair.py` (style lock), gear `_gear.py`. On top of the finished ones comes the hybrid step `tools/art/beast_hybrid.py`: **B = mode `cubes`** (bodies in pixel cubes, hair, wings, horns, gear carved) unless the owner says D (`full`) or A (none). Asked twice, not answered yet.
+- Every helper begins each text with "meow"; no claim without proof.
+- ODDS menu gone until the winter egg. One Roblox account can open the place only once: no second Studio.
+
+## Helpers at work (agent ids)
+Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab97095695437c23, a29a3621cee3826c4, ada72b22e208a9d29, aa0407cdbec83ba03, a564f35dd3fc51de0 (last round with gear). Sections 9 to 12: af9985b97d7559c32, a14a05b04436615f6, a102acc3aaedf38f0, a2bc85b1baadb9bdb. Sections 13 to 16 started 09:45. Winter creatures and egg: a69292f6fb769b3eb. Gear kit: a2cd06caadb7774c0. Installer, sizes, motion, signature moves (docs/CREATURE_MOVES.md): a15d409fab19fc9c3. Folding wings on Magma Core: abd7be5bb69b6c0b6. Sound (docs/SOUND_MIX.md): aed4bb2ae39492305. Films: reveals aff2ca4f7e472489c, take-offs, events, Boreas a2755596155fb7abf, hub films a722929cb3ac2f94d, training, tree, sandglass abb77e9e0f74dafa5.
+
+## Next steps
+1. Each section's line-up (`qa/beasts/line_s<n>.jpg`): look, send back the weakest, compare with `qa/beasts/bar.jpg`. Sheet of all: `python tools/art/beast_sheet.py qa/beasts/sheet_now.jpg 6`.
+2. All creatures through the hybrid step (integrate it into `Beast.finish` as an option, triangle caps by rarity), then `tools/beasts_install.py` for all; `PetsConfig` colours if they changed; display names that say Chick, Puppy, Piglet, Hamster, Cub: propose monster names to the owner, do not rename.
+3. Signature moves and effects for all: the section builders write them (about 25 lines each) after docs/CREATURE_MOVES.md.
+4. Wings: when Magma Core's rig report is in, brief four helpers with four pairs each (WING_TYPES.md, example picture qa/tmp/wing_example.png); each pair its own outline and flight style.
+5. Winter egg: server roll, receipt, shop card with percents, ODDS list from docs/parked/OddsCard.luau, hatch film.
+6. Check in Studio's Edit that ServerStorage's attribute TestOldSave is empty before every save (a test was cut off at 08:41).
+7. UI checks PC and phone with the new creatures (previews, cards, loading screen: AngelCapybara and `ReplicatedFirst.LoadingMascot`, tip sheet), progression scaling (`tools/pace.py`), Reduced Motion, full playthroughs, new clips on both review pages, `ship.py --save` only after telling the publishing chat about `EventsConfig.Frost.StartUnix`, commit, push.
