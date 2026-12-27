@@ -12,13 +12,13 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 6 | Wings: World Tree Wings | The wings themselves are way too weak / generic, they just look like green fairy wings, make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 7 | Wings: Starsea Wings | The wings themselves are way too weak / generic, they just look like blue fins, make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 8 | Wings: First Light Wings | The wings themselves are way too weak / generic, they just look like the earlier sections wings and get outclasses by magma core wings. make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
-| 9 | Pet reveals: Common | Reduce the length of the cutscene, way too long should be around 3 sec to reach the reveal | open |
-| 10 | Pet reveals: Uncommon | Remove the eye and tribal music make it more magical and less creepy | open |
-| 11 | Pet reveals: Rare | Reduce the length of the cutscene, should be 5-7sec | open |
-| 12 | Pet reveals: Sacred | The wings are a little too rigid / straight and dont bend as much as I want in the animation. They also overlap the terrain a little | open |
-| 13 | Pet reveals: Divine | Remove the eye | open |
-| 14 | Pet reveals: Celestial | Make the auroras actually span across the whole scene so that it feels immersive | open |
-| 15 | Pet reveals: Supreme | Remove the eye | open |
+| 9 | Pet reveals: Common | Reduce the length of the cutscene, way too long should be around 3 sec to reach the reveal | done: the pet stands there after about 3.2 s (before about 14 s), whole film 7.1 s |
+| 10 | Pet reveals: Uncommon | Remove the eye and tribal music make it more magical and less creepy | done: no eye, one bell melody instead of drums, leaves and light |
+| 11 | Pet reveals: Rare | Reduce the length of the cutscene, should be 5-7sec | done: 6.9 s (before about 27 s) |
+| 12 | Pet reveals: Sacred | The wings are a little too rigid / straight and dont bend as much as I want in the animation. They also overlap the terrain a little | done: the wings bend joint by joint and hang clear of the ground |
+| 13 | Pet reveals: Divine | Remove the eye | done: no eye; the sun that still looked like one is being redrawn |
+| 14 | Pet reveals: Celestial | Make the auroras actually span across the whole scene so that it feels immersive | done: aurora from edge to edge in several layers, on phones too |
+| 15 | Pet reveals: Supreme | Remove the eye | done: no eye, a window of lit clouds instead |
 | 16 | Take-off and way home: Take-off, short 2 | too long | done: 3.55 s to 2.43 s |
 | 17 | Take-off and way home: Take-off, short 3 | Dont like the tripping and chasing part | done: new: one stroke, no running, no tripping |
 | 18 | Take-off and way home: Way home 4 | fell a little wierd. you landed then did the fall | done: one movement: the pet lands on his back in the air, both go down |

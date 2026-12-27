@@ -73,7 +73,7 @@ return {
 	OfflineDoubles = 0, -- bought "2x" (ShopConfig DoubleOffline) that wait for the next claim
 	DailyStreak = 0,
 	LastDailyClaimUnix = 0,
-	DailyLuckExpiresUnix = 0, -- starts on CLAIM, never on join
+	DailyLuckExpiresUnix = 0, -- starts on CLAIM (since 27 December the day's gift is claimed at the first login of the day)
 	DailyLuckAdd = 0,
 	GiftRow = { Start = 0, Played = 0, Opened = {} }, -- playtime gifts: when the row began (unix), seconds played in it, the numbers of the open ones
 	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
