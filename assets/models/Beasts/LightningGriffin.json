@@ -1,0 +1,583 @@
+{
+ "id": "LightningGriffin",
+ "rarity": "Legendary",
+ "height": 7.34,
+ "length": 7.6,
+ "width": 8.654,
+ "tris": 9398,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.8603,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.6698,
+    0.1322
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.2497,
+    -0.1887
+   ],
+   "bbox_size_roblox": [
+    2.7961,
+    3.1207,
+    4.5936
+   ],
+   "tris": 2023,
+   "motion": "breathe"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.6698,
+    0.1322
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.7404,
+    -2.419
+   ],
+   "bbox_size_roblox": [
+    0.2253,
+    0.2657,
+    0.1518
+   ],
+   "tris": 32,
+   "motion": "glow",
+   "glow_color": [
+    84,
+    214,
+    255
+   ]
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.7915,
+    2.6268,
+    -1.0292
+   ],
+   "bbox_center_roblox": [
+    -0.8655,
+    2.075,
+    -1.0301
+   ],
+   "bbox_size_roblox": [
+    1.0781,
+    1.9162,
+    1.2619
+   ],
+   "tris": 286,
+   "motion": "leg"
+  },
+  {
+   "name": "ShinFL",
+   "parent": "LegFL",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.9635,
+    1.3966,
+    -0.9431
+   ],
+   "bbox_center_roblox": [
+    -0.9807,
+    0.8314,
+    -1.3566
+   ],
+   "bbox_size_roblox": [
+    1.2673,
+    1.6282,
+    2.2271
+   ],
+   "tris": 348,
+   "motion": "shin"
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.7915,
+    2.6698,
+    -1.1152
+   ],
+   "bbox_center_roblox": [
+    0.8649,
+    2.3222,
+    -1.3082
+   ],
+   "bbox_size_roblox": [
+    1.121,
+    1.5011,
+    1.5118
+   ],
+   "tris": 276,
+   "motion": "leg"
+  },
+  {
+   "name": "ShinFR",
+   "parent": "LegFR",
+   "kind": "part",
+   "pivot_roblox": [
+    0.9635,
+    1.8956,
+    -1.8034
+   ],
+   "bbox_center_roblox": [
+    0.9979,
+    1.7566,
+    -2.6748
+   ],
+   "bbox_size_roblox": [
+    1.2673,
+    1.4031,
+    2.2505
+   ],
+   "tris": 348,
+   "motion": "shin"
+  },
+  {
+   "name": "LegHL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6366,
+    2.3687,
+    1.2936
+   ],
+   "bbox_center_roblox": [
+    -0.6994,
+    1.9983,
+    1.2293
+   ],
+   "bbox_size_roblox": [
+    1.0192,
+    1.5285,
+    1.407
+   ],
+   "tris": 132,
+   "motion": "leg"
+  },
+  {
+   "name": "ShinHL",
+   "parent": "LegHL",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.8603,
+    1.431,
+    0.8377
+   ],
+   "bbox_center_roblox": [
+    -0.8581,
+    0.8879,
+    1.26
+   ],
+   "bbox_size_roblox": [
+    0.9499,
+    1.7757,
+    1.5349
+   ],
+   "tris": 308,
+   "motion": "shin"
+  },
+  {
+   "name": "LegHR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6366,
+    2.3687,
+    1.2936
+   ],
+   "bbox_center_roblox": [
+    0.7005,
+    2.0065,
+    1.2864
+   ],
+   "bbox_size_roblox": [
+    1.0094,
+    1.4976,
+    1.3159
+   ],
+   "tris": 136,
+   "motion": "leg"
+  },
+  {
+   "name": "ShinHR",
+   "parent": "LegHR",
+   "kind": "part",
+   "pivot_roblox": [
+    0.8603,
+    1.431,
+    0.9753
+   ],
+   "bbox_center_roblox": [
+    0.8625,
+    0.888,
+    1.4491
+   ],
+   "bbox_size_roblox": [
+    0.95,
+    1.776,
+    1.6379
+   ],
+   "tris": 308,
+   "motion": "shin"
+  },
+  {
+   "name": "Orb",
+   "parent": "ShinFR",
+   "kind": "part",
+   "pivot_roblox": [
+    0.9979,
+    2.3429,
+    -2.8788
+   ],
+   "bbox_center_roblox": [
+    0.9971,
+    2.3614,
+    -3.0479
+   ],
+   "bbox_size_roblox": [
+    1.1764,
+    0.4848,
+    1.0197
+   ],
+   "tris": 90,
+   "motion": "spin"
+  },
+  {
+   "name": "OrbGlow",
+   "parent": "Orb",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.9979,
+    2.3429,
+    -2.8788
+   ],
+   "bbox_center_roblox": [
+    0.9977,
+    2.4634,
+    -2.6747
+   ],
+   "bbox_size_roblox": [
+    1.4154,
+    0.8259,
+    1.2265
+   ],
+   "tris": 146,
+   "motion": "glow",
+   "glow_color": [
+    84,
+    214,
+    255
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    4.9408,
+    -1.4737
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    5.405,
+    -1.8775
+   ],
+   "bbox_size_roblox": [
+    2.0877,
+    2.6214,
+    3.7213
+   ],
+   "tris": 1219,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadGlow",
+   "parent": "Head",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    4.9408,
+    -1.4737
+   ],
+   "bbox_center_roblox": [
+    0.0019,
+    5.3354,
+    -2.2887
+   ],
+   "bbox_size_roblox": [
+    1.2629,
+    0.6714,
+    0.5531
+   ],
+   "tris": 124,
+   "motion": "glow",
+   "glow_color": [
+    84,
+    214,
+    255
+   ]
+  },
+  {
+   "name": "LidL",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.4631,
+    5.2486,
+    -2.1142
+   ],
+   "bbox_center_roblox": [
+    -0.4631,
+    5.1171,
+    -2.1142
+   ],
+   "bbox_size_roblox": [
+    0.3681,
+    0.2629,
+    0.2979
+   ],
+   "tris": 43,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.4603,
+    5.2512,
+    -2.1631
+   ],
+   "bbox_center_roblox": [
+    0.4603,
+    5.1198,
+    -2.1631
+   ],
+   "bbox_size_roblox": [
+    0.3731,
+    0.2627,
+    0.2974
+   ],
+   "tris": 49,
+   "motion": "follow"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    4.6981,
+    -2.1425
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.4457,
+    -2.587
+   ],
+   "bbox_size_roblox": [
+    0.7085,
+    0.6174,
+    1.0322
+   ],
+   "tris": 48,
+   "motion": "snap"
+  },
+  {
+   "name": "EarL",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5375,
+    5.4807,
+    -1.6339
+   ],
+   "bbox_center_roblox": [
+    -0.6963,
+    5.8729,
+    -1.5165
+   ],
+   "bbox_size_roblox": [
+    0.7085,
+    1.1603,
+    0.6089
+   ],
+   "tris": 18,
+   "motion": "twitch"
+  },
+  {
+   "name": "EarR",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    0.5375,
+    5.4807,
+    -1.6339
+   ],
+   "bbox_center_roblox": [
+    0.6963,
+    5.8729,
+    -1.5165
+   ],
+   "bbox_size_roblox": [
+    0.7085,
+    1.1603,
+    0.6089
+   ],
+   "tris": 18,
+   "motion": "twitch"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6882,
+    3.4871,
+    -0.513
+   ],
+   "bbox_center_roblox": [
+    -2.1611,
+    4.899,
+    0.3852
+   ],
+   "bbox_size_roblox": [
+    4.3321,
+    4.8819,
+    2.5164
+   ],
+   "tris": 1578,
+   "motion": "flap"
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6882,
+    3.4871,
+    -0.513
+   ],
+   "bbox_center_roblox": [
+    2.1611,
+    4.899,
+    0.3852
+   ],
+   "bbox_size_roblox": [
+    4.3321,
+    4.8819,
+    2.5164
+   ],
+   "tris": 1574,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.3687,
+    1.9388
+   ],
+   "bbox_center_roblox": [
+    -0.5695,
+    3.0042,
+    2.8113
+   ],
+   "bbox_size_roblox": [
+    1.3272,
+    1.7436,
+    1.9775
+   ],
+   "tris": 272,
+   "motion": "swish"
+  },
+  {
+   "name": "TailGlow",
+   "parent": "Tail",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.3687,
+    1.9388
+   ],
+   "bbox_center_roblox": [
+    -0.7893,
+    4.1633,
+    3.2091
+   ],
+   "bbox_size_roblox": [
+    0.4472,
+    1.0565,
+    0.1627
+   ],
+   "tris": 22,
+   "motion": "glow",
+   "glow_color": [
+    84,
+    214,
+    255
+   ]
+  }
+ ],
+ "emit": {
+  "Orb": [
+   0.9979,
+   2.343,
+   -2.8788
+  ],
+  "WingL": [
+   -4.392,
+   7.3177,
+   0.8904
+  ],
+  "WingR": [
+   4.392,
+   7.3177,
+   0.8904
+  ],
+  "Mouth": [
+   -0.0,
+   4.4475,
+   -3.2761
+  ],
+  "TalonR": [
+   0.9979,
+   1.4655,
+   -3.0509
+  ],
+  "TailTip": [
+   -0.7743,
+   4.5626,
+   3.2293
+  ]
+ },
+ "emit_on": {
+  "Orb": "Orb",
+  "WingL": "WingL",
+  "WingR": "WingR",
+  "Mouth": "Head",
+  "TalonR": "ShinFR",
+  "TailTip": "Tail"
+ },
+ "game_height": 7.0,
+ "seat_y": 4.503
+}

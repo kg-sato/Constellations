@@ -19,9 +19,9 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 13 | Pet reveals: Divine | Remove the eye | open |
 | 14 | Pet reveals: Celestial | Make the auroras actually span across the whole scene so that it feels immersive | open |
 | 15 | Pet reveals: Supreme | Remove the eye | open |
-| 16 | Take-off and way home: Take-off, short 2 | too long | open |
-| 17 | Take-off and way home: Take-off, short 3 | Dont like the tripping and chasing part | open |
-| 18 | Take-off and way home: Way home 4 | fell a little wierd. you landed then did the fall | open |
+| 16 | Take-off and way home: Take-off, short 2 | too long | done: 3.55 s to 2.43 s |
+| 17 | Take-off and way home: Take-off, short 3 | Dont like the tripping and chasing part | done: new: one stroke, no running, no tripping |
+| 18 | Take-off and way home: Way home 4 | fell a little wierd. you landed then did the fall | done: one movement: the pet lands on his back in the air, both go down |
 | 19 | Films in the hub: CALL THEM BACK! | The map should be better and the speed is too fast. Either shorten the cutscene or prolong what they are doing, it feels sped up | open |
 | 20 | Films in the hub: Merge three pets | Short 3 isnt that well made, too goofy | open |
 | 21 | Films in the hub: Pet gift | The strip / ribbon looks a bit off. The icon / resource it shows is wrong too in the reveal | open |
@@ -32,8 +32,8 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 26 | Films in the hub: Presents | Resources for the gifts are wrong for the currency part, we dont have the stars anymore | open |
 | 27 | Films in the hub: Day 7 | Make it so that the dailies is the first cutscene the player sees when they login on each day. | open |
 | 28 | Films in the hub: Bundle | Bundle should have a unique section / setting where its different from the other areas or atleast the lighting is different | open |
-| 29 | Sky events and the potion: Solar | Make it a big shorter | open |
-| 30 | Sky events and the potion: Storm | Shorter | open |
-| 31 | Sky events and the potion: Boreas | Change the mascot to match the artstyle of the pets | open |
+| 29 | Sky events and the potion: Solar | Make it a big shorter | done: 8.98 s to 6.75 s |
+| 30 | Sky events and the potion: Storm | Shorter | done: 8.98 s to 6.05 s |
+| 31 | Sky events and the potion: Boreas | Change the mascot to match the artstyle of the pets | done: remade as a bearded wind spirit in the pets' cube style |
 | 32 | Sky events and the potion: Olympus Potion | Make the status effect show up on the dynamic island. | done: after its film it pops into the pill and its card opens by itself |
 | 33 | On the screen while playing: CALL THEM BACK!, the three pets | Make it wider make sure the bottom doesnt overlap and remove the odds. Then make it a little taller like the pets menu | done: 865 px instead of 640 wide at 930, as tall as the Pets window, nothing overlaps, ODDS button gone; the 1 in N numbers stay |

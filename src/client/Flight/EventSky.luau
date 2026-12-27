@@ -407,7 +407,7 @@ function EventSky.Start(State: any)
 		local stage = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild("FlightFilm") :: ModuleScript) :: any
 		local film = if stage.State then stage.Run("EventFilm", { Id = id }) else nil
 		EventArrival.Play(id, {
-			State = State, Tint = cc, Look = LOOKS[id], Clock = if film then film.SkyClock else nil,
+			State = State, Tint = cc, Look = LOOKS[id], Clock = if film then film.SkyClock else nil, Leap = if film then film.SkyLeap else 0,
 			Sky = function()
 				setSky(SKYBOX[id])
 			end,

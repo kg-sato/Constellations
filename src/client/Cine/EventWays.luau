@@ -2,14 +2,14 @@
 -- Cine/EventWays (2026-12-24, docs/FILM_VARIETY.md section 10): the second film of each Major Sky Event, so that a player who sees the
 -- same event twice in a session does not see the same film twice. Cine/EventFilm takes turns between today's films (version 1) and
 -- these, hands over what it has measured (c, see there) and plays version 1 when a film here finds no room (nil) or fails. They are as
--- long as the first ones (about 9 s); the sky is Flight/EventArrival's, on the film's own clock.
+-- long as the first ones (Solar 6.7 s, Storm 6 s, the others about 9); the sky is Flight/EventArrival's, on the film's own clock.
 --   Solar, "the last bit of shade": the lawn is hot, he hops from one foot to the other and leaps under a tree. The sun swells and burns
---     its crown away, beat by beat, and the shade shrinks, he with it: arms in, side-on behind the bare trunk, at last on one foot on a coin
+--     its crown away, and the shade shrinks, he with it: arms in, side-on behind the bare trunk, at last on one foot on a coin
 --     of shade. It goes out, the trunk falls to ash, and in the last moment he throws his wings over his head like a parasol: the front
 --     parts round him like water round a rock. His shadow with its wings stays burnt into the lawn, where the tree's was: he backs away from
 --     it, waves at it, it does not wave back.
 --   Storm, "Zeus draws": his hair and his feathers stand on end; he looks up, takes one step aside, and the bolt strikes where he
---     stood. Again. He runs, they are always one step behind him, and all that are left strike round him at once. Then it is quiet, the lens
+--     stood. He runs, they are always one step behind him, and all that are left strike round him at once. Then it is quiet, the lens
 --     goes straight up: the burnt marks are a pair of great wings, he stands in their middle and opens his own to match.
 --   Eclipse, "eyes in the dark": the light goes but for one glowing feather between his hands. Two eyes open behind him, then four, then
 --     twenty; he makes himself small behind his wings, the feather goes out: only eyes. The ring lights up, and they are pets, big and small,
@@ -21,6 +21,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local WingRig = require(Flight:WaitForChild("WingRig"))
 
 local EventWays = {}
 
@@ -172,6 +173,16 @@ local function kit(c)
 	-- his wings by hand, over the game's own motion: w = how much of it, way(joint) = { pitch, sweep, flap } in degrees
 	-- (forward over his head +... see FusionWays: flap + = tip up, sweep + = back). WingMotion writes Transform, this turns C0 so that both make the wanted one.
 	function k.wings(w, way)
+		if pair and WingRig.Is(pair) then -- a folding pair: the same angles as how far it is shut (WingMotion hands them to the driver)
+			local function side(s)
+				local a, b = way({ Side = s, Outer = false, Top = true }, 1), way({ Side = s, Outer = true, Top = true }, 2)
+				local bend = WingRig.Bend(a[3], a[2], b[3], b[2], true)
+				bend[4] = math.min(w, 1)
+				return bend
+			end
+			c.State.WingBend = if w > 0 then { Left = side(-1), Right = side(1) } else nil
+			return
+		end
 		for i, j in joints do
 			if w <= 0 then
 				j.M.C0 = j.C0
@@ -248,7 +259,6 @@ poses({
 	Coin = { Waist = V(3, 0, -2), Neck = V(10, 0, 3), LArm = V(174, 0, 18), LElbow = V(6), RArm = V(174, 0, -18), RElbow = V(6), LLeg = V(74, 0, 5), LKnee = V(-128), RLeg = V(1, 0, -5) },
 	Bare = { Waist = V(2, 0, 4), Neck = V(6), LArm = V(26, 0, -66), LElbow = V(58), RArm = V(26, 0, 66), RElbow = V(58), LLeg = V(4, 0, -9), RLeg = V(4, 0, 9) },
 	Parasol = { Root = V(-6), RootDrop = V(0.3), Waist = V(-22), Neck = V(20), LArm = V(58, 0, 34), LElbow = V(112), RArm = V(58, 0, -34), RElbow = V(112), LLeg = V(74, 0, -10), LKnee = V(-98), RLeg = V(44, 0, 10), RKnee = V(-84) },
-	Look = { Waist = V(-14, 0, 4), Neck = V(-8), LArm = V(-10, 0, -16), LElbow = V(24), RArm = V(6, 0, 14), RElbow = V(28), LLeg = V(6, 0, -4), RLeg = V(-6, 0, 5) },
 	Wave = { Waist = V(-6, 0, 10), Neck = V(-6, 0, -4), LArm = V(-10, 0, -20), LElbow = V(20), RArm = V(164, 0, 16), RElbow = V(16), LLeg = V(2, 0, -5), RLeg = V(-2, 0, 6) },
 	Shrug = { Waist = V(5), Neck = V(4, 0, 12), LArm = V(36, 0, -46), LElbow = V(84), RArm = V(36, 0, 46), RElbow = V(84), LLeg = V(0, 0, -6), RLeg = V(0, 0, 6) },
 })
@@ -271,10 +281,10 @@ local FIGURE = { { -0.54, 1.05, 0.94, 2.2, 3 }, { 0.54, 1.05, 0.94, 2.2, -3 }, {
 function EventWays.Solar(c)
 	local k = kit(c)
 	local at, h, K, F = k.at, k.H, c.K, k.F
-	local L = K + 4.25
-	-- the swells of the sun (Flight/EventArrival), the cuts, the front, the way home
-	local SWELL, TREE, THIN, GONE = { 2.05, 3.05 }, 1.25, 3.3, K - 0.06
-	local BARE, OPEN, FRONT, BURNT, HOME = K + 0.1, K + 0.72, K + 1.3, K + 2, K + 3.45
+	local L = K + 3.6
+	-- the sun swells and the crown burns, from outside in; the cuts, the front, the way home
+	local SWELL, TREE, THIN, GONE = { 1.5, 1.8 }, 0.75, 1.95, K - 0.06
+	local BARE, OPEN, FRONT, BURNT, HOME = K + 0.1, K + 0.72, K + 1.3, K + 1.9, K + 2.95
 
 	-- S = the side the tree stands on: where the lawn is even for the shade, the trunk and his shadow, and the lens has the most room
 	local S, best = nil, 0
@@ -310,7 +320,7 @@ function EventWays.Solar(c)
 					local color = LEAF[if not leafy(x, y, z - 1) then 1 elseif not leafy(x, y, z + 1) then 3 else 2][rnd:NextInteger(1, 2)]
 					local far = math.sqrt(x * x + y * y)
 					table.insert(leaves, { P = k.part(V(CELL, CELL, CELL), color, CFrame.lookAlong(at(TRUNK + x * CELL, (Q + y * CELL) * S, z * CELL - 0.6), F)), Color = color,
-						From = if far > 1.9 or z > 8 then SWELL[1] + 0.05 * (4 - x) + rnd:NextNumber(0, 0.22) else SWELL[2] + rnd:NextNumber(0, 0.3) }) -- from the sun's side on; its heart holds out until the second swell
+						From = if far > 1.9 or z > 8 then SWELL[1] + 0.03 * (4 - x) + rnd:NextNumber(0, 0.14) else SWELL[2] + rnd:NextNumber(0, 0.2) }) -- from the sun's side on; its heart goes last
 				end
 			end
 		end
@@ -324,7 +334,7 @@ function EventWays.Solar(c)
 	end
 	local function shadow(t)
 		local crown = 3.5 * (1 - 0.42 * out((t - SWELL[1] - 0.05) / 0.22) - 0.1 * smooth((t - SWELL[1] - 0.3) / 0.6)) * (1 - out((t - SWELL[2] - 0.05) / 0.25))
-		local far = track(t, { { THIN, 4.7 }, { K - 0.75, 1.5 }, { K - 0.35, 0.62 }, { GONE - 0.02, 0.5 }, { GONE, 0 } }) -- how far behind and before him the strip still reaches
+		local far = track(t, { { SWELL[2], 4.7 }, { K - 0.5, 1.2 }, { K - 0.3, 0.62 }, { GONE - 0.02, 0.5 }, { GONE, 0 } }) -- how far behind and before him the strip still reaches
 		for _, q in shade do
 			local round = math.max(1 - ((q.F + 0.1) / math.max(crown * 0.92, 0.1)) ^ 2, 0) ^ 0.5 * crown
 			local strip = if math.abs(q.F) < far + 0.37 then 0.62 else 0
@@ -430,7 +440,7 @@ function EventWays.Solar(c)
 		end
 	end
 	local carried = {} -- in his root's space, taken while he hops
-	k.go(1, function()
+	k.go(0.6, function()
 		for _, p in big do
 			carried[p] = FlightFilm.Root().CFrame:ToObjectSpace(p.CFrame)
 		end
@@ -488,18 +498,18 @@ function EventWays.Solar(c)
 	local turns = { { 0.04, k.Was }, { 0.42, c.Home }, { TREE, c.Home }, { TREE + 0.01, toLens }, { SWELL[2] - 0.05, toLens }, { SWELL[2] + 0.22, side }, { BARE, side }, { BARE + 0.01, away }, { BURNT - 0.01, away }, { BURNT, toBurnt }, { HOME, toBurnt }, { HOME + 0.01, c.Home } }
 	local HOP = 0.25
 	local function hero(t)
-		local r, up = track(t, { { TREE, 0 }, { TREE + 0.34, Q }, { BURNT + 0.14, Q }, { BURNT + 0.6, 0 } }), 0
+		local r, up = track(t, { { TREE, 0 }, { TREE + 0.34, Q }, { BURNT + 0.04, Q }, { BURNT + 0.5, 0 } }), 0
 		if t < TREE then
 			up = 0.62 * bump(t % HOP, 0, HOP)
 		elseif t < TREE + 0.4 then
 			up = 1.5 * bump(t, TREE - 0.12, TREE + 0.36)
-		elseif t > BURNT + 0.14 and t < BURNT + 0.6 then -- two steps back, off it
-			up = 0.4 * bump((t - BURNT - 0.14) % 0.23, 0, 0.23)
+		elseif t > BURNT + 0.04 and t < BURNT + 0.5 then -- two steps back, off it
+			up = 0.4 * bump((t - BURNT - 0.04) % 0.23, 0, 0.23)
 		end
 		return CF(c.P + (right * r + U * up) * h) * track(t, turns)
 	end
 	local acts = { { 0, "wayHot", 0.01 }, { TREE - 0.1, "wayLeap", 0.12 }, { TREE + 0.3, "wayCool", 0.26 }, { SWELL[1] + 0.02, "wayOh", 0.14 }, { SWELL[2] + 0.05, "wayPost", 0.2 }, { K - 0.66, "wayCoin", 0.16 },
-		{ GONE + 0.02, "wayBare", 0.12 }, { OPEN - 0.06, "wayParasol", 0.26 }, { BURNT + 0.02, "wayBare", 0.16 }, { BURNT + 0.5, "wayLook", 0.22 }, { BURNT + 0.8, if S > 0 then "wayWave" else "wayWave2", 0.18 }, { BURNT + 1.26, "wayShrug", 0.16 }, { HOME + 0.36, "stand", 0.34 } }
+		{ GONE + 0.02, "wayBare", 0.12 }, { OPEN - 0.06, "wayParasol", 0.26 }, { BURNT + 0.02, "wayBare", 0.16 }, { BURNT + 0.3, if S > 0 then "wayWave" else "wayWave2", 0.18 }, { BURNT + 0.9, "wayShrug", 0.16 }, { HOME + 0.24, "stand", 0.3 } }
 	local up = {}
 
 	------------------------------------------------------------------------------------------------ the lens
@@ -510,7 +520,7 @@ function EventWays.Solar(c)
 		{ At = THIN, Cam = { k.seen(1.1, 11 * S, 4.6), k.seen(0.6, 10.2 * S, 4.1) }, Look = { at(0.5, Q * S, 3.2), at(0.1, Q * S, 3.2) }, Mm = { 23, 26 }, Hand = 0.2, Ease = "Linear" },
 		{ At = BARE, Cam = { k.seen(-8.6, 1.4 * S, 1.2), k.seen(-9.6, 1.7 * S, 1.1) }, Look = { at(0, Q * S, 3.4), at(0, Q * S, 3.1) }, Mm = { 27, 23 }, Hand = 0.4, Ease = "Linear" },
 		{ At = BURNT, Cam = { k.seen(-1.4, 13 * S, 7.4), k.seen(-2.2, 12.2 * S, 6.4) }, Look = { at(-2.1, 2 * S, 1.1), at(-1.5, 1.5 * S, 1.9) }, Mm = { 22, 24 }, Hand = 0.2, Ease = "InOut" },
-		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.3, L), Mm = { 26, c.Lens }, Ease = "InOut" },
+		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.2, L), Mm = { 26, c.Lens }, Ease = "InOut" },
 	}
 
 	------------------------------------------------------------------------------------------------ light, effects, sound
@@ -527,13 +537,13 @@ function EventWays.Solar(c)
 	local back = k.light(SUN)
 
 	k.sound(0.02, "CueEpic", { Land = K, FadeIn = 0.4 })
-	k.go(0.05, function() FlightFilm.Light(HOT[1], 0.9) end)
+	k.go(0.05, function() FlightFilm.Light(HOT[1], 0.6) end)
 	k.sound(0.05, "EmbersLoop", { For = THIN, FadeIn = 0.2, FadeOut = 0.4, Volume = 0.5 })
 	local steps = {}
-	for i = 0, 4 do -- a puff of steam under each step, and the lawn glows where he trod
+	for i = 0, 2 do -- a puff of steam under each step, and the lawn glows where he trod
 		steps[i] = k.part(V(1.25, 0.05, 1.5), COAL, CF(at(0, 0, -3)), 1, true)
 		k.go(HOP * i + 0.02, function()
-			steps[i].CFrame = c.Home + (at(0, 0, 0.04 + 0.004 * i) + c.Home.RightVector * (if i % 2 == 0 then -0.55 else 0.55) * h + c.Home.LookVector * (0.34 * (i - 2) * h))
+			steps[i].CFrame = c.Home + (at(0, 0, 0.04 + 0.004 * i) + c.Home.RightVector * (if i % 2 == 0 then -0.55 else 0.55) * h + c.Home.LookVector * (0.34 * (i - 1) * h))
 			steps[i].Transparency = 0.1
 			FlightFilm.Emit("EventPuff", CF(at(0, if i % 2 == 0 then 0.5 else -0.5, 0.2)), nil, 0.7)
 			c.State.PlaySfx("BodyThud", { Volume = 0.35, Pitch = 1.5 + 0.12 * (i % 2) })
@@ -545,7 +555,7 @@ function EventWays.Solar(c)
 	k.sound(TREE + 0.45, "FeatherFlutter", { Volume = 0.6 })
 	for i, t in SWELL do
 		k.cue(t, { Shake = { 0.35, 0.25 }, Do = function()
-			FlightFilm.Light(HOT[i + 1], 0.3)
+			FlightFilm.Light(HOT[i + 1], 0.25)
 			if embers then
 				embers:Emit(math.floor((if i == 1 then 46 else 70) * FXKit.DeviceScale))
 			end
@@ -553,8 +563,7 @@ function EventWays.Solar(c)
 			c.State.PlaySfx("FlameCatch", { Volume = 0.8, Pitch = 1.1 - 0.1 * i })
 		end })
 	end
-	k.sound(THIN + 0.1, "Heartbeat", { Volume = 0.9 })
-	k.sound(K - 0.5, "Heartbeat", { Volume = 1, Pitch = 1.15 })
+	k.sound(THIN + 0.05, "Heartbeat", { Volume = 1, Pitch = 1.1 })
 	k.go(GONE, function()
 		FlightFilm.Emit("EventPuff", CF(at(TRUNK, Q * S, 0.6)), nil, 1.6)
 		c.State.PlaySfx("RockDebris", { Volume = 0.6 })
@@ -565,9 +574,9 @@ function EventWays.Solar(c)
 	k.go(FRONT - 0.02, function() FlightFilm.Light({ Brightness = 3.8, OutdoorAmbient = RGB(220, 164, 100), Ambient = RGB(158, 114, 74) }, 0.08) end)
 	k.go(FRONT + 0.05, burn)
 	k.go(BURNT - 0.05, function() FlightFilm.Light({ Brightness = 2.9, OutdoorAmbient = RGB(190, 156, 122), Ambient = RGB(142, 114, 92) }, 0.5) end)
-	k.sound(BURNT, "EmbersLoop", { For = 1.4, FadeIn = 0.05, FadeOut = 0.5, Volume = 0.6 })
-	k.sound(BURNT + 0.9, "FeatherFlutter", { Volume = 0.4, Pitch = 1.3 })
-	k.sound(BURNT + 1.3, "WingFlap", { Volume = 0.9, Pitch = 0.9 })
+	k.sound(BURNT, "EmbersLoop", { For = 1.1, FadeIn = 0.05, FadeOut = 0.5, Volume = 0.6 })
+	k.sound(BURNT + 0.4, "FeatherFlutter", { Volume = 0.4, Pitch = 1.3 })
+	k.sound(BURNT + 0.92, "WingFlap", { Volume = 0.9, Pitch = 0.9 })
 	k.go(HOME, function() FlightFilm.Day(0, L - HOME) end)
 	k.mode(0, "idle")
 	k.mode(HOME + 0.3, nil)
@@ -575,9 +584,9 @@ function EventWays.Solar(c)
 	local film
 	local function eyes(t)
 		return if t < TREE then at(0, 0, 0) + c.Home.LookVector * (2.4 * h) elseif t < SWELL[1] then film.view.Position elseif t < SWELL[2] then at(8 * math.cos(3 * t), (Q + 9) * S, 0) elseif t < K - 0.9 then at(12, (Q + 5) * S, 9)
-			elseif t < GONE + 0.1 then at(0.3, (Q + 1.5) * S, 0) elseif t < K + 0.38 then at(-2.6, (Q + 0.4) * S, 0) elseif t < BURNT then film.view.Position elseif t < BURNT + 1.28 then at(-4, Q * S, 0.4) else film.view.Position
+			elseif t < GONE + 0.1 then at(0.3, (Q + 1.5) * S, 0) elseif t < K + 0.38 then at(-2.6, (Q + 0.4) * S, 0) elseif t < BURNT then film.view.Position elseif t < BURNT + 0.92 then at(-4, Q * S, 0.4) else film.view.Position
 	end
-	film = k.play(L, shots, { { At = FRONT + 0.02, Speed = 0.3, For = 0.5, In = 0.05, Out = 0.3 } }, function(t)
+	film = k.play(L, shots, { { At = FRONT + 0.02, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 } }, function(t)
 		tree(t)
 		shadow(t)
 		flow(t)
@@ -593,7 +602,7 @@ function EventWays.Solar(c)
 		end
 		back(at(4.6, Q * S, 8.6), 14, if t > OPEN and t < BURNT + 0.3 then 2 * smooth((t - FRONT + 0.4) / 0.3) * (1 - smooth((t - BURNT + 0.2) / 0.4)) else 0)
 		if t > FRONT + 0.05 then
-			local cold = smooth((t - BURNT - 0.1) / 1.6)
+			local cold = smooth((t - BURNT - 0.1) / 1.1)
 			for _, q in burnt do
 				if q.Gone then
 					q.P.Transparency = smooth((t - q.Gone) / 0.14)
@@ -617,8 +626,8 @@ function EventWays.Solar(c)
 			if t > THIN and t < GONE then -- on tiptoe, he trembles
 				up.RootMove = U * (0.16 * h)
 				up.Waist = V(0, 0, 1.6 * math.sin(41 * t) * smooth((t - THIN) / 0.6)) * rad(1)
-			elseif t > BURNT + 0.9 and t < BURNT + 1.26 then
-				up[if S > 0 then "RArm" else "LArm"] = V(0, 0, 22 * math.sin(26 * (t - BURNT - 0.9))) * rad(1)
+			elseif t > BURNT + 0.4 and t < BURNT + 0.9 then
+				up[if S > 0 then "RArm" else "LArm"] = V(0, 0, 22 * math.sin(25 * (t - BURNT - 0.4))) * rad(1)
 			elseif t > FRONT and t < BURNT then
 				up.Waist = V(2 * math.sin(50 * t), 0, 1.5 * math.sin(43 * t)) * rad(1)
 			end
@@ -630,7 +639,7 @@ function EventWays.Solar(c)
 		c.Watch(rig, eyes(t), dt * 14, 40, 34)
 		-- his wings: one fans him in the shade, both go in as it shrinks, over his head like a parasol, and up with his shoulders as he shrugs
 		local fan, thin, over, shrug = smooth((t - TREE - 0.4) / 0.2) * (1 - smooth((t - SWELL[1]) / 0.12)), smooth((t - SWELL[1]) / 0.2) * (1 - smooth((t - OPEN) / 0.1)), out((t - OPEN) / 0.28) * (1 - smooth((t - BURNT - 0.05) / 0.3)),
-			bump(t, BURNT + 1.22, BURNT + 1.92)
+			bump(t, BURNT + 0.86, BURNT + 1.5)
 		local shake = if t > FRONT and t < BURNT then 2.5 * math.sin(47 * t) else 0
 		k.wings(math.max(fan, thin, over, shrug), function(j)
 			if over > 0 then
@@ -643,6 +652,9 @@ function EventWays.Solar(c)
 			return if j.Side * S < 0 then { 0, 30, 6 } elseif j.Outer then { 0, -34 + 22 * math.sin(17 * t), 0 } else { 0, -46 + 12 * math.sin(17 * t + 0.5), 0 }
 		end)
 	end, function() end)
+	if film then
+		film.SkyCut = TREE
+	end
 	return film
 end
 
@@ -650,7 +662,6 @@ end
 
 poses({
 	Buzz = { Waist = V(5), Neck = V(2), LArm = V(8, 0, -40), LElbow = V(26), RArm = V(8, 0, 40), RElbow = V(26), LLeg = V(0, 0, -7), RLeg = V(0, 0, 7) },
-	Feel = { Waist = V(4, 0, -5), Neck = V(6, 0, 8), LArm = V(150, 0, 10), LElbow = V(70), RArm = V(4, 0, 34), RElbow = V(30), LLeg = V(2, 0, -7), RLeg = V(0, 0, 7) },
 	Aside = { Waist = V(2, 0, 12), Neck = V(6), LArm = V(14, 0, -40), LElbow = V(30), RArm = V(24, 0, 78), RElbow = V(24), LLeg = V(18, 0, -10), LKnee = V(-34), RLeg = V(-4, 0, 26), RKnee = V(-8) },
 	Huh = { Waist = V(-8, 0, -6), Neck = V(4, 0, 8), LArm = V(24, 0, -44), LElbow = V(72), RArm = V(24, 0, 44), RElbow = V(72), LLeg = V(8, 0, -8), LKnee = V(-14), RLeg = V(-2, 0, 9) },
 	Run = { Root = V(-10), Waist = V(-18), Neck = V(20), LArm = V(78, 0, -10), LElbow = V(86), RArm = V(-66, 0, 12), RElbow = V(76), LLeg = V(-42, 0, -3), LKnee = V(-62), RLeg = V(82, 0, 3), RKnee = V(-66) },
@@ -668,10 +679,10 @@ local QUILLS = { { 5, 3.2, 38, 10 }, { 5, 3.2, 16, 10.5 }, { 5, 3.2, -6, 10 }, {
 function EventWays.Storm(c)
 	local k = kit(c)
 	local h, K = k.H, c.K
-	local L = K + 4.35
-	local LOOKUP, RUN, STOP, OVER, HOME = 1.15, 2.4, K - 0.1, K + 1.25, K + 3.4
+	local L = K + 3.3
+	local LOOKUP, RUN, STOP, OVER, HOME = 0.7, 1.2, K - 0.1, K + 0.9, K + 2.5 -- the cuts; at RUN he starts to run
 	-- when each strikes: under him, where he has stepped to, one step behind him, and all the others at once
-	local WHEN = { [0] = 1.5, [7] = 2.2, [-7] = 2.46, [8] = 2.62, [4] = 2.86, [6] = 3.06, [-8] = 3.3, [-4] = 3.66, [-6] = 3.86 }
+	local WHEN = { [0] = 0.95, [7] = 1.36, [8] = 1.5, [4] = 1.64, [6] = 1.82, [-4] = 2.18 }
 
 	-- A = up in the last picture. The whole wing has to lie on even ground: turned, and smaller, until it does
 	local A, B, W = nil, nil, 1
@@ -849,7 +860,7 @@ function EventWays.Storm(c)
 		end
 	end
 	local function onEnd(t) -- 0 lies as always, 1 stands straight up; in three jerks, and with a tremble
-		local jerks = 0.4 * out((t - 0.3) / 0.08) + 0.3 * out((t - 0.52) / 0.08) + 0.3 * out((t - 0.72) / 0.08)
+		local jerks = 0.4 * out((t - 0.2) / 0.08) + 0.3 * out((t - 0.36) / 0.08) + 0.3 * out((t - 0.52) / 0.08)
 		return jerks * (1 - 0.45 * smooth((t - K - 0.4) / 0.5)) * (1 - smooth((t - HOME - 0.2) / 0.5)) * (1 + 0.05 * math.sin(60 * t))
 	end
 	local function comb(t)
@@ -880,7 +891,7 @@ function EventWays.Storm(c)
 	local a7, b7 = spotOf(7)
 	local a6, b6 = spotOf(6)
 	local a4, b4 = spotOf(4)
-	local steps = { { 1.28, V(0, 0) }, { 1.46, V(b7, a7) }, { 1.96, V(b7, a7) }, { 2.16, V(-b7, a7) }, { 2.3, V(-b7, a7) }, { 2.72, V(b4, a4) }, { 2.92, V(b6, a6) }, { 3.14, V(0, 0.2) }, { 3.5, V(-b4, a4) }, { 3.7, V(-b6, a6) }, { 4.03, V(0, 0) } }
+	local steps = { { 0.74, V(0, 0) }, { 0.91, V(b7, a7) }, { RUN, V(b7, a7) }, { 1.46, V(b4, a4) }, { 1.64, V(b6, a6) }, { 1.84, V(0, 0.2) }, { 2.06, V(-b4, a4) }, { K - 0.08, V(0, 0) } }
 	local function run(t) -- where he is: to the side, up in the last picture
 		local n = 1
 		while n < #steps and t >= steps[n + 1][1] do
@@ -891,12 +902,12 @@ function EventWays.Storm(c)
 			return a[2]
 		end
 		local u = (t - a[1]) / (b[1] - a[1])
-		if a[1] < 2.3 then
+		if a[1] < RUN then
 			return a[2]:Lerp(b[2], smooth(u))
 		end
 		local z = steps[n + 2] -- a smooth curve through all the places he runs over
 		local p, q = steps[n - 1], if z then z[2] else b[2]
-		local d1, d2 = if a[1] < 2.31 then V() else (b[2] - p[2]) * ((b[1] - a[1]) / (b[1] - p[1])), if z then (q - a[2]) * ((b[1] - a[1]) / (z[1] - a[1])) else (b[2] - a[2]) * 0.6
+		local d1, d2 = if a[1] == RUN then V() else (b[2] - p[2]) * ((b[1] - a[1]) / (b[1] - p[1])), if z then (q - a[2]) * ((b[1] - a[1]) / (z[1] - a[1])) else (b[2] - a[2]) * 0.6
 		local u2, u3 = u * u, u * u * u
 		return a[2] * (2 * u3 - 3 * u2 + 1) + d1 * (u3 - 2 * u2 + u) + b[2] * (3 * u2 - 2 * u3) + d2 * (u3 - u2)
 	end
@@ -906,20 +917,20 @@ function EventWays.Storm(c)
 		local turn = away
 		if t < LOOKUP then
 			turn = k.Was:Lerp(c.Home, smooth((t - 0.04) / 0.36))
-		elseif t > 2.3 and t < STOP then
+		elseif t > RUN and t < STOP then
 			local d = run(t + 0.03) - run(t - 0.03)
 			local way = B * d.X + A * d.Y
 			if way.Magnitude > 0.02 then
-				turn = away:Lerp(CFrame.lookAlong(Vector3.zero, way), smooth((t - 2.3) / 0.12) * (1 - smooth((t - STOP + 0.12) / 0.12)))
+				turn = away:Lerp(CFrame.lookAlong(Vector3.zero, way), smooth((t - RUN) / 0.12) * (1 - smooth((t - STOP + 0.12) / 0.12)))
 			end
 		elseif t > HOME then
 			turn = c.Home
 		end
-		local up = 0.5 * bump(t, 1.28, 1.47) + 0.5 * bump(t, 1.98, 2.17) + 0.7 * bump(t, 1.5, 1.68) + 0.6 * bump(t, 2.2, 2.36) + 0.4 * bump(t, K + 0.02, K + 0.18)
+		local up = 0.5 * bump(t, 0.74, 0.92) + 0.7 * bump(t, 0.95, 1.13) + 0.4 * bump(t, K + 0.02, K + 0.18)
 		return CF(c.P + (B * p.X + A * p.Y + U * up) * h) * turn
 	end
-	local acts = { { 0, "stand", 0.01 }, { 0.3, "wayBuzz", 0.1 }, { 0.72, "wayFeel", 0.22 }, { 1.12, "wayBuzz", 0.12 }, { 1.27, "wayAside", 0.12 }, { 1.5, "wayHuh", 0.12 }, { 1.97, "wayAside2", 0.12 }, { 2.2, "wayHuh2", 0.1 },
-		{ STOP - 0.04, "waySkid", 0.12 }, { K, "wayCower", 0.12 }, { K + 0.5, "wayPant", 0.24 }, { K + 1.62, "stand", 0.3 }, { K + 2.5, "wayProud", 0.3 }, { HOME + 0.25, "stand", 0.4 } }
+	local acts = { { 0, "stand", 0.01 }, { 0.2, "wayBuzz", 0.1 }, { 0.72, "wayAside", 0.12 }, { 0.95, "wayHuh", 0.12 },
+		{ STOP - 0.04, "waySkid", 0.12 }, { K, "wayCower", 0.12 }, { K + 0.42, "wayPant", 0.2 }, { OVER + 0.25, "stand", 0.25 }, { K + 1.8, "wayProud", 0.25 }, { HOME + 0.2, "stand", 0.35 } }
 	local up = {}
 
 	------------------------------------------------------------------------------------------------ the lens
@@ -938,7 +949,7 @@ function EventWays.Storm(c)
 		{ At = RUN, Cam = runEye, Look = runLook, Mm = { 22, 24 }, Roll = { -3, 3 }, Hand = 0.8, Ease = "Linear" },
 		{ At = STOP, Cam = { seen(-8.4, 3.2, 1.1), seen(-6.2, 2.2, 1.7) }, Look = { at(0, 0, 3.2), at(0, 0, 2.7) }, Mm = { 21, 25 }, Hand = 0.4, Ease = "Out" },
 		{ At = OVER, Cam = { at(-1.3, 0, 10), at(-1.5, 0, 23) }, Look = { at(0, 0, 2.6), at(1.5, 0, 0) }, Mm = { 24, 25 }, Hand = 0.12, Ease = "Out" },
-		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.45, L), Mm = { 26, c.Lens }, Ease = "InOut" },
+		{ At = HOME, Cam = { c.Low, c.View.Position }, Look = k.homeLook(HOME + 0.35, L), Mm = { 26, c.Lens }, Ease = "InOut" },
 	}
 
 	------------------------------------------------------------------------------------------------ light, effects, sound
@@ -952,13 +963,12 @@ function EventWays.Storm(c)
 	FlightFilm.Fx("StormPuff", FXKit.layers(FlightFilm.Drum(T.smoke or T.dust, 5, NumberRange.new(5, 11), { 0.8, 1.9, 2.8 }, NumberRange.new(0.4, 0.7), FXKit.cs(RGB(186, 190, 220)), { book = if T.smoke then "once" else nil, light = 0, influence = 0.8, alpha = FXKit.fade(0.45, 0.05, 0.3) })))
 
 	k.sound(0.02, "CueThunder", { Land = K, FadeIn = 0.4 })
-	k.go(0.2, function() FlightFilm.Light(DUSK, 1.2) end)
-	for i, t in { 0.3, 0.52, 0.72 } do
+	k.go(0.2, function() FlightFilm.Light(DUSK, 0.8) end)
+	for i, t in { 0.2, 0.36, 0.52 } do
 		k.sound(t, "CloudCrackle", { Volume = 0.5 + 0.1 * i, Pitch = 1 + 0.16 * i })
 	end
-	k.sound(0.42, "FeatherFlutter", { Volume = 0.7, Pitch = 1.2 })
-	k.sound(1.26, "WhooshFast", { Volume = 0.5 })
-	k.sound(1.97, "WhooshFast", { Volume = 0.5, Pitch = 1.1 })
+	k.sound(0.3, "FeatherFlutter", { Volume = 0.7, Pitch = 1.2 })
+	k.sound(0.72, "WhooshFast", { Volume = 0.5 })
 	for n, t in WHEN do
 		k.cue(t, { Shake = { 0.7, 0.2 }, Do = function()
 			strike(marks[n], FlightFilm.Now().T)
@@ -966,8 +976,8 @@ function EventWays.Storm(c)
 			c.State.PlaySfx("BoltStrike", { Volume = 0.55, Pitch = 1 + 0.03 * n })
 		end })
 	end
-	for i = 0, 6 do
-		k.sound(RUN + 0.02 + 0.23 * i, "BodyThud", { Volume = 0.3, Pitch = 1.3 + 0.1 * (i % 2) })
+	for i = 0, 4 do
+		k.sound(RUN + 0.02 + 0.2 * i, "BodyThud", { Volume = 0.3, Pitch = 1.3 + 0.1 * (i % 2) })
 	end
 	k.sound(STOP - 0.04, "HeelSkid")
 	k.go(K - 0.1, function() FlightFilm.Light(NIGHT, 0.1) end)
@@ -982,12 +992,11 @@ function EventWays.Storm(c)
 		c.State.PlaySfx("RockDebris", { Volume = 0.6 })
 	end })
 	k.sound(K + 0.3, "HairFizz", { Volume = 0.6 }) -- what is left of it in the lawn
-	k.sound(K + 0.5, "Hush", { For = OVER - K - 0.4, To = 0.15 })
-	k.sound(K + 0.62, "BreathIn", { Volume = 0.8, Pitch = 1.3 })
-	k.sound(K + 0.96, "BreathIn", { Volume = 0.6, Pitch = 1.4 })
+	k.sound(K + 0.4, "Hush", { For = OVER - K - 0.3, To = 0.15 })
+	k.sound(K + 0.5, "BreathIn", { Volume = 0.8, Pitch = 1.3 })
 	k.sound(OVER, "WhooshLow", { Volume = 0.8 })
-	k.sound(OVER + 0.35, "ChoirSwell", { For = 1.7, FadeOut = 0.7, Volume = 0.7 })
-	k.sound(K + 2.42, "WingUnfurl")
+	k.sound(OVER + 0.3, "ChoirSwell", { For = 1.4, FadeOut = 0.6, Volume = 0.7 })
+	k.sound(K + 1.74, "WingUnfurl")
 	k.sound(HOME, "WindHiss", { For = 0.8, FadeIn = 0.1, FadeOut = 0.4, Volume = 0.7 })
 	k.go(HOME, function() FlightFilm.Day(0, L - HOME) end)
 	k.mode(0, "idle")
@@ -995,7 +1004,7 @@ function EventWays.Storm(c)
 
 	local dry = nil -- the arrival's rain, held back until the marks have been seen
 	local film
-	film = k.play(L, shots, { { At = K + 0.04, Speed = 0.3, For = 0.5, In = 0.05, Out = 0.3 } }, function(t)
+	film = k.play(L, shots, { { At = K + 0.04, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 } }, function(t)
 		burn(t)
 		comb(t)
 		c.Put(hero(t))
@@ -1012,7 +1021,7 @@ function EventWays.Storm(c)
 		end
 		aura.CFrame = CF(FlightFilm.Root().Position + U * h)
 		if crackle then
-			crackle.Enabled = t > 0.28 and t < RUN
+			crackle.Enabled = t > 0.18 and t < RUN
 		end
 		local sky = workspace:FindFirstChild("EventArrival")
 		local rain = t > OVER - 0.1 and t < HOME and sky and sky:FindFirstChild("Rain", true)
@@ -1025,29 +1034,29 @@ function EventWays.Storm(c)
 		end
 	end, function(t, dt, rig, f)
 		table.clear(up)
-		if t > 0.3 and t < K then
+		if t > 0.2 and t < K then
 			up.Waist = V(0, 0, 1.4 * math.sin(58 * t)) * rad(1) -- it tickles
-		elseif t > K + 0.5 and t < K + 1.7 then -- out of breath
+		elseif t > K + 0.42 and t < OVER + 0.35 then -- out of breath
 			local s = math.sin(15 * (t - K))
 			up.Waist, up.Neck = V(5 * s, 0, 0) * rad(1), V(-4 * s, 0, 0) * rad(1)
 			up.LArm, up.RArm = V(-4 * s, 0, 0) * rad(1), V(-4 * s, 0, 0) * rad(1)
 		end
 		act(rig, t, acts, up)
-		local w = smooth((t - 2.3) / 0.1) * (1 - smooth((t - STOP + 0.02) / 0.1))
+		local w = smooth((t - RUN) / 0.1) * (1 - smooth((t - STOP + 0.02) / 0.1))
 		if w > 0 then
-			local p = (t - 2.3) / 0.36
+			local p = (t - RUN) / 0.36
 			BodyPose.Apply(rig, BodyPose.Get("wayRun", rig), w)
 			BodyPose.Apply(rig, BodyPose.Get("wayRun2", rig), w * (0.5 + 0.5 * math.sin(2 * math.pi * p)))
 		end
 		BodyPose.Ground(rig)
 		local x = t - K
-		local eyes = if t < 1.1 then f.view.Position + U * (3 * smooth((t - 0.75) / 0.2)) elseif t < 1.5 then at(3, 1, 30) elseif t < 1.8 then marks[0].Spot elseif t < 2.2 then at(2, 0, 30) elseif t < RUN then marks[7].Spot
-			elseif t < STOP then FlightFilm.Root().CFrame * V(0, 1.4, -9) elseif x < 0.5 then at(-6, 0, 1) elseif x < 1.6 then f.view.Position elseif x < 1.95 then at(1, -9, 0) elseif x < 2.4 then at(1, 9, 0) else f.view.Position
+		local eyes = if t < LOOKUP then f.view.Position + U * (3 * smooth((t - 0.45) / 0.2)) elseif t < WHEN[0] then at(3, 1, 30) elseif t < RUN then marks[0].Spot
+			elseif t < STOP then FlightFilm.Root().CFrame * V(0, 1.4, -9) elseif x < 0.42 then at(-6, 0, 1) elseif t < OVER + 0.2 then f.view.Position elseif x < 1.4 then at(1, -9, 0) elseif x < 1.75 then at(1, 9, 0) else f.view.Position
 		c.Watch(rig, eyes, dt * 13, 44, 62)
 		-- his feathers: one after the other they snap up; in the run they lie back; under the lens straight over him both open flat, as the marks lie
-		local stand, back, wide = if t < 2.3 then 1 else 1 - smooth((t - 2.3) / 0.15), smooth((t - 2.3) / 0.15) * (1 - smooth((t - K - 1.5) / 0.3)), out((t - K - 2.42) / 0.3) * (1 - smooth((t - HOME) / 0.02))
-		k.wings(if t < 0.3 or t > HOME then 0 else 1, function(j, i)
-			local jerk = out((t - 0.34 - 0.085 * i) / 0.07) * stand
+		local stand, back, wide = 1 - smooth((t - RUN) / 0.15), smooth((t - RUN) / 0.15) * (1 - smooth((t - OVER - 0.2) / 0.3)), out((t - K - 1.74) / 0.3) * (1 - smooth((t - HOME) / 0.02))
+		k.wings(if t < 0.2 or t > HOME then 0 else 1, function(j, i)
+			local jerk = out((t - 0.24 - 0.045 * i) / 0.07) * stand
 			local s = 2.5 * math.sin(55 * t + 2 * i) * stand
 			local a = if j.Outer then { 0, 0, 34 * jerk + s } else { 0, 6, (if j.Top then 30 else 62) * jerk + s }
 			local b = if back <= 0 then a elseif j.Outer then { 0, 26, -10 } else { 0, 64, -10 }
@@ -1067,6 +1076,9 @@ function EventWays.Storm(c)
 			q.Of.LocalTransparencyModifier = 0
 		end
 	end)
+	if film then
+		film.SkyCut = LOOKUP
+	end
 	return film
 end
 
@@ -1131,7 +1143,7 @@ function EventWays.Eclipse(c)
 		if not g then
 			return
 		end
-		local ok, m = pcall(pvc.SpawnAerialPet, { SpeciesId = g.Id, Scale = g.Size, MutMod = "None", Rarity = "Common" }, CF(foot + k.R * 400 - U * 40), 0, { Walk = true, GroundY = foot.Y })
+		local ok, m = pcall(pvc.SpawnAerialPet, { SpeciesId = g.Id, Scale = 0.5 * g.Size, MutMod = "None", Rarity = "Common" }, CF(foot + k.R * 400 - U * 40), 0, { Walk = true, GroundY = foot.Y })
 		if not (ok and m) then
 			return
 		end

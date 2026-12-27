@@ -8,7 +8,7 @@ Owner's orders: BIG_CHANGES_1227.md (word for word), REVIEW_NOTES.md (33 notes),
 - ODDS menu gone until the winter egg. One Roblox account can open the place only once: no second Studio.
 
 ## Helpers at work (agent ids)
-Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab97095695437c23, a29a3621cee3826c4, ada72b22e208a9d29, aa0407cdbec83ba03, a564f35dd3fc51de0 (last round with gear). Sections 9 to 12: af9985b97d7559c32, a14a05b04436615f6, a102acc3aaedf38f0, a2bc85b1baadb9bdb. Sections 13 to 16 started 09:45. Winter creatures and egg: a69292f6fb769b3eb. Gear kit: a2cd06caadb7774c0. Installer, sizes, motion, signature moves (docs/CREATURE_MOVES.md): a15d409fab19fc9c3. Folding wings on Magma Core: abd7be5bb69b6c0b6. Sound (docs/SOUND_MIX.md): aed4bb2ae39492305. Films: reveals aff2ca4f7e472489c, take-offs, events, Boreas a2755596155fb7abf, hub films a722929cb3ac2f94d, training, tree, sandglass abb77e9e0f74dafa5.
+Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab97095695437c23, a29a3621cee3826c4, ada72b22e208a9d29, aa0407cdbec83ba03, a564f35dd3fc51de0 (last round with gear). Sections 9 to 12: af9985b97d7559c32, a14a05b04436615f6, a102acc3aaedf38f0, a2bc85b1baadb9bdb. Sections 13 to 16: aa822b2d7769a7029, a87c852dc3b3ea1ba, a71cf439a6b7b0d26, a04dc2b2d65619376. Winter creatures and egg: a69292f6fb769b3eb. Gear kit: a2cd06caadb7774c0. Installer, sizes, motion, signature moves (docs/CREATURE_MOVES.md): a15d409fab19fc9c3. Folding wings on Magma Core: abd7be5bb69b6c0b6. Sound (docs/SOUND_MIX.md): aed4bb2ae39492305. Films: reveals aff2ca4f7e472489c, take-offs, events, Boreas a2755596155fb7abf, hub films a722929cb3ac2f94d, training, tree, sandglass abb77e9e0f74dafa5.
 
 ## Next steps
 1. Each section's line-up (`qa/beasts/line_s<n>.jpg`): look, send back the weakest, compare with `qa/beasts/bar.jpg`. Sheet of all: `python tools/art/beast_sheet.py qa/beasts/sheet_now.jpg 6`.
@@ -18,3 +18,10 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 5. Winter egg: server roll, receipt, shop card with percents, ODDS list from docs/parked/OddsCard.luau, hatch film.
 6. Check in Studio's Edit that ServerStorage's attribute TestOldSave is empty before every save (a test was cut off at 08:41).
 7. UI checks PC and phone with the new creatures (previews, cards, loading screen: AngelCapybara and `ReplicatedFirst.LoadingMascot`, tip sheet), progression scaling (`tools/pace.py`), Reduced Motion, full playthroughs, new clips on both review pages, `ship.py --save` only after telling the publishing chat about `EventsConfig.Frost.StartUnix`, commit, push.
+
+## Section reports (checked against files and pictures)
+- 3 Thunder Spire: done, superb; SparkWolf gets a last fix; its builder writes the moves.
+- 2 Rainbow Cloudlands: done. To do by the installer's agent: PetGait SpectrumGlider = { "hover", "walk", "walk", "swim" }; SEAT entry for GumdropFrog in tools/art/pet_seats.py (seat_y 5.23 of 6.12 is on the crystals). Rebuild CraterGolem (crystal tips changed 09:34).
+- 1 Breeze Valley: done. Installer's agent: PetGait lists CloverLadybug and ZephyrDragonfly as "hover", they have legs now; the ladybug's Clover hangs on Head; GoldenRobin is 10.4 studs wide (pens).
+- 4 Starlight Orbit: done. Installer's agent: PetGait StarHamster and PlanetOtter stand on two legs now ("stomp" instead of "walk"); AstroCat has no wings, its Ring is Collar (StarHamster's too).
+- Films take-offs, way home 4, Solar, Storm, Boreas: done and synced (not saved). Open: PetVisualController line 628 "attempt to index nil with number" once (told to the installer's agent); Boreas' scarf model is the old soft one.

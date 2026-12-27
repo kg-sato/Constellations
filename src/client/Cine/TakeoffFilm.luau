@@ -6,7 +6,7 @@
 -- arms and wings thrown wide; the lens behind the wall sees him come, he bursts past it into the day and the camera swings in
 -- behind him.
 -- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s: this one's short cut
--- and three others (Cine/TakeoffWays), by turns.
+-- and three others (Cine/TakeoffWays), by turns; the second of them only 2.4 s.
 -- FlightClient plays it at the press (resolveTiming, timing and request unchanged). The server's answer waits for the crack
 -- (HoldsRun); the clock waits for the answer. The studs he is flown (Pace) cost the stamina they always cost.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +24,7 @@ local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChil
 
 local TakeoffFilm = {}
 
-local CRACK = { Whole = 2.1, Short = 0.8 } -- scene second of the crack
+local CRACK = { Whole = 2.1, Short = 0.8, Way = { [2] = 0.7 } } -- scene second of the crack; Way = the short ones that have their own
 local HEEL = 1.7 -- of the cut from his face to the deck behind him
 local TAIL = 2.1 -- from the crack to the end
 -- studs a scene second he is shot up at, the cloud wall and the lens behind it (corridor studs). Slow wings get all three
@@ -322,18 +322,18 @@ function TakeoffFilm.Play(o)
 	if first then
 		last = math.random(WAYS - 1)
 	end
-	local K = if first then CRACK.Whole else CRACK.Short
-	local q = K / CRACK.Whole -- the wings and clouds hurry on a repeat
 	local State = FlightFilm.State
 	local calm = State.Settings.ReducedMotion == true
-	local heel = if first then HEEL else 0
-	local color = COLOR[o.Timing] or COLOR.Good
-	local perfect = o.Timing == "Perfect" and first
 	local n = 1
 	if not first and not calm then
 		n = if cut then cut else last % WAYS + 1
 		last = n
 	end
+	local K = if first then CRACK.Whole else CRACK.Way[n] or CRACK.Short
+	local q = K / CRACK.Whole -- the wings and clouds hurry on a repeat
+	local heel = if first then HEEL else 0
+	local color = COLOR[o.Timing] or COLOR.Good
+	local perfect = o.Timing == "Perfect" and first
 	local pad = WorldConfig.Hub.LaunchPad
 	local P = CFrame.new(pad.X, o.Top, pad.Z)
 	local film = nil
@@ -557,7 +557,7 @@ function TakeoffFilm.Play(o)
 		if ok then
 			own = way
 			shots, slow, cues = own.Shots, own.Slow, own.Cues
-			for _, q in { { At = K, Keep = true, Do = crack }, { At = K + FRONT, Keep = true, Do = through }, { At = K + 1.22, Keep = true, Do = day }, { At = K + TAIL - 0.05, Do = function() FlightFilm.Day(1, 1.2) end } } do
+			for _, q in { { At = K, Keep = true, Do = crack }, { At = K + (own.Go or FRONT), Keep = true, Do = through }, { At = K + (own.Go or 1.22), Keep = true, Do = day }, { At = K + (own.Tail or TAIL) - 0.05, Do = function() FlightFilm.Day(1, 1.2) end } } do
 				table.insert(cues, q)
 			end
 		else
@@ -573,6 +573,7 @@ function TakeoffFilm.Play(o)
 	charge.Parent, lamp.Parent = lamp, FlightFilm.Root()
 
 	local pullAt = 0
+	local tail = own and own.Tail or TAIL
 	State.FilmAlone = not calm or nil -- CorridorVFXClient: the run's rings wait until the lens is past the wall
 	film = FlightFilm.Play({
 		Name = if first then "Takeoff" else "Takeoff short",
@@ -580,9 +581,9 @@ function TakeoffFilm.Play(o)
 		Alone = true,
 		NoSigns = true,
 		Wait = { At = K, Ready = FlightFilm.Answered },
-		Skip = K + 1.45,
-		Free = K + 1.35,
-		Film = { Pace = if first then 1.35 else 1.12, Least = if first then 1.2 else nil, Length = if calm then K + 0.9 else K + TAIL, Shots = shots, Slow = slow, Cues = cues },
+		Skip = K + tail - 0.65,
+		Free = K + tail - 0.75,
+		Film = { Pace = if first then 1.35 else 1.12, Least = if first then 1.2 else nil, Length = if calm then K + 0.9 else K + tail, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)
 			local x = f.T - K
 			if x < 0 then
@@ -590,7 +591,7 @@ function TakeoffFilm.Play(o)
 			end
 			local v = BOOST * share * out(x / 0.3)
 			local r = State.Run
-			return v + ((if r then r.MaxSpeed else v) - v) * smooth((x - 1.25) / (TAIL - 1.25))
+			return v + ((if r then r.MaxSpeed else v) - v) * smooth((x - tail + 0.85) / 0.85)
 		end,
 		Body = own and own.Body,
 		Step = function(f)

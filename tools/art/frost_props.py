@@ -355,9 +355,9 @@ def pictures():
         from mathutils import Matrix, Vector
         import boreas as model
         block((0, 0, 0), (1, 1, 1), (SKY, SKY))                                                                        # inside his head: it brings the material
-        arm, up = Vector((-4.45, -2.9, -1)).normalized(), Vector((-.7, .74, -.55)).normalized()                         # his left arm, and where it waves
-        joint = Matrix.Translation((-4.6, -2.6, -.8))
-        wave = joint @ arm.rotation_difference(up).to_matrix().to_4x4() @ Matrix.Translation((3.9, 3.4, .3))
+        arm, up = Vector((-4.7, -4.2, -1)).normalized(), Vector((-.7, .8, -.2)).normalized()                            # his left arm, and where it waves
+        joint = Matrix.Translation((-6.6, .6, -.8))
+        wave = joint @ arm.rotation_difference(up).to_matrix().to_4x4() @ Matrix.Translation((5.2, .4, .3))
         turn = Matrix.Rotation(math.radians(7), 4, "Y") @ Matrix.Rotation(math.radians(-13), 4, "Z")
         lin = lambda c: np.where(c <= .0404, c / 12.92, ((c + .055) / 1.055) ** 2.4)
         for name, v, f, c, _ in model.T.MODELS["Boreas"]().built():

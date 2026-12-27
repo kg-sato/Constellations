@@ -4,7 +4,7 @@ Asked for by the owner on 2026-12-24: "a 2 week limited event with rewards(1 sep
 
 ## What a player sees
 
-For two weeks **Boreas, the young north wind** (a chubby snow spirit with small wings, a red scarf and a crooked golden wreath), comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
+For two weeks **Boreas, the mighty north wind** (a broad, bearded wind spirit with great wings, a red scarf and a crooked golden wreath, in the pets' blocks; friendly), comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
 
 | Reward | Snowflakes | What it does |
 |---|---|---|

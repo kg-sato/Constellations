@@ -1,14 +1,16 @@
 --!nocheck
--- Cine/EventFilm (2026-12-22, docs/FILM_PLAN.md row 12): a Major Sky Event comes in over the hub, about 9 s. This file asks whether there
+-- Cine/EventFilm (2026-12-22, docs/FILM_PLAN.md row 12): a Major Sky Event comes in over the hub: the Eclipse and Frost in 9 to 10 s, the
+-- Solar Flare in 6.7 s and the Zeus Storm in 6 s (2026-12-27, owner: "Make it a big shorter", "Shorter"). This file asks whether there
 -- is time and room for a film and measures the place; the Zeus Storm and the Eclipse then have films of their own (Cine/EventStorm,
 -- Cine/EventEclipse, 2026-12-23, docs/FILM_VARIETY.md section 4), the Solar Flare's is here: close at his face as the
--- light goes off it; he draws himself together and shoots up past the lens; behind him over the temple gate; then from far away
--- through a long lens: he hangs, small and dark, before the huge sun, a held breath, it hits, and the
+-- light goes off it; he draws himself together and shoots up past the lens; then from far away
+-- through a long lens: he comes up small and dark before the huge sun, a held breath, it hits, and the
 -- lens is torn wide open; from ahead and above him, the island under him: the front throws him head over heels and sweeps on over
 -- the hub, he catches himself and dives; he comes in out of the depth of the picture to where he stood, and the lens is where
 -- the player's own camera was.
 -- Each event has a second film, Cine/EventWays (2026-12-24): within a session the two take turns, event by event.
--- What happens in the sky is Flight/EventArrival's; it runs on this film's clock (film.SkyClock), LEAD seconds behind it.
+-- What happens in the sky is Flight/EventArrival's; it runs on this film's clock (film.SkyClock), LEAD seconds behind it. A short film
+-- leaves out LEAP seconds of its build-up, all at once behind the film's own cut (film.SkyCut): there the sky is simply further on.
 -- Flight/EventSky asks for the film first and plays the arrival alone when there is none: in flight, on the training spot,
 -- with a window or the chat open, in the air, in a corner without room for the lens, and before the first flight.
 -- Measure is also what Cine/FrostIntro starts from.
@@ -29,16 +31,17 @@ local EventFilm = {}
 
 local V = Vector3.new
 local LEAD = 0.35 -- seconds at his face before the sky begins to change
-local JUMP, OVER = 1.5, 1.95 -- he leaps; the cut to behind him
-local FAR, HANG = 1.5, 0.9 -- before the hit: seconds the far lens looks on, seconds he hangs still
+local LEAP = { Solar = 1.5, Storm = 1.8 }
+local BACK, JUMP, OVER = 0.65, 1.05, 1.45 -- the lens backs away from his face; he leaps; the cut to the far lens
+local HANG = 0.7 -- seconds before the hit that he hangs still
 local ZOOM = 0.3 -- after the hit: the far lens is wide open
 -- seconds after the hit: the cut to ahead of him, the front at him, he folds, the cut to the ground, his feet, the end
-local AHEAD, FRONT, FOLD, GROUND, DOWN, LAST = 1, 1.3, 1.95, 2.5, 3.2, 3.85
+local AHEAD, FRONT, FOLD, GROUND, DOWN, LAST = 0.75, 1.3, 1.75, 2.15, 2.8, 3.3
 local HIGH = 126 -- where he hangs: over the gate and its windmill (their top is at 103)
 local WHITE = Color3.new(1, 1, 1)
 
 local RGB = Color3.fromRGB
--- Glow = the light on him; Day = the last daylight on his face; Beats = seconds into the arrival at which the sky lights it up;
+-- Glow = the light on him; Day = the last daylight on his face; Beats = seconds of the film at which the sky lights him up;
 -- Cue = the music. The far lens looks up the valley between the sections' walls, and everything in it stands in one line: Mm, Up =
 -- how many degrees over the light's middle he hangs (the rainbow road reaches up to 6 under it), Mid = the same for the middle of the
 -- picture. Dusk = the land's light until the hit, New = after it, until he is home. Act = what he does as the sky begins to change (one of
@@ -46,7 +49,7 @@ local RGB = Color3.fromRGB
 -- face free. Eyes = how many degrees his head goes back meanwhile: with his hands at his head it stays level, or the sleeves lie
 -- over his eyes
 local LOOK = {
-	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 0.8, 1.7, 2.7 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
+	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 1.15, 1.55 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
 		Dusk = { Brightness = 1.5, OutdoorAmbient = RGB(146, 108, 96), Ambient = RGB(108, 82, 80) }, New = { Brightness = 2.3, OutdoorAmbient = RGB(178, 134, 104), Ambient = RGB(128, 94, 76) } },
 }
 
@@ -117,7 +120,7 @@ end
 local function free(State, char, hum)
 	local lp = Players.LocalPlayer
 	local auto, loading = lp:GetAttribute("AutoTest"), lp.PlayerGui:FindFirstChild("LoadingScreen")
-	return State.FlightState == "Hub" and (lp:GetAttribute("ActiveState") or "Hub") == "Hub" and State.CineBusy == nil and FlightFilm.Now() == nil
+	return State.FlightState == "Hub" and (lp:GetAttribute("ActiveState") or "Hub") == "Hub" and State.CineBusy == nil and State.DailyDue == nil and FlightFilm.Now() == nil
 		and lp:GetAttribute("Training") ~= true and lp:GetAttribute("UIModalOpen") ~= true and lp:GetAttribute("IntroPending") ~= true
 		and not (type(auto) == "string" and auto ~= "") and not (loading and loading:FindFirstChild("Root"))
 		and UserInputService:GetFocusedTextBox() == nil and not GuiService.MenuIsOpen
@@ -187,7 +190,8 @@ function EventFilm.Play(o)
 	local D = EventArrival.DIR[o.Id] -- to where it happens in the sky
 	local F = flat(D, -Vector3.zAxis)
 	local R = F:Cross(Vector3.yAxis)
-	local K = LEAD + EventArrival.HIT[o.Id]
+	local leap = LEAP[o.Id] or 0
+	local K = LEAD + EventArrival.HIT[o.Id] - leap
 	local L = K + LAST
 	local place = EventFilm.Measure(F, K)
 	if not place then
@@ -217,8 +221,9 @@ function EventFilm.Play(o)
 	end
 	local function clocked(film)
 		film.SkyClock = function() -- EventArrival's second; nil once the film is over
-			return if FlightFilm.Now() == film then film.T - LEAD else nil
+			return if FlightFilm.Now() == film then film.T - LEAD + (if film.T >= (film.SkyCut or 0) then leap else 0) else nil
 		end
+		film.SkyLeap = leap
 		return film
 	end
 	local way = if last[o.Id] then 3 - last[o.Id] else math.random(2)
@@ -292,33 +297,24 @@ function EventFilm.Play(o)
 	-- 1: close at his face, low; it backs away as he draws himself together, and turns up after him
 	local function faceEye()
 		local t = film.T
-		local u = smooth((t - 0.95) / 0.5)
+		local u = smooth((t - BACK) / 0.4)
 		local far = 4.7 - 0.35 * math.min(t, 1)
 		return head + side * (far + (room - far) * u) + V(0, -0.55 + (foot.Y + 1.1 - head.Y + 0.55) * u, 0)
 	end
 	local function faceLook()
 		local t = film.T
-		return head:Lerp(P, smooth((t - 1) / 0.4)):Lerp(hero(t), smooth((t - JUMP - 0.03) / 0.2))
+		return head:Lerp(P, smooth((t - BACK - 0.05) / 0.35)):Lerp(hero(t), smooth((t - JUMP - 0.03) / 0.2))
 	end
-	-- 2: under and behind him over the gate
-	local FROM, TO = V(0, -11, 0) - F * 12 + R * 4, -D * 17 + V(0, -0.8, 0) + R * 2.6
-	local function riseEye()
-		return hang(film.T) + FROM:Lerp(TO, smooth((film.T - OVER) / (K - FAR - OVER + 0.3)))
-	end
-	local function riseLook()
-		local p = hang(film.T)
-		return (p + V(0, 1, 0)):Lerp(p + D * 40, smooth((film.T - OVER - 0.3) / (K - FAR - OVER)))
-	end
-	-- 3: far behind and below him, on the line from the light through him; it creeps up on him
+	-- 2: far behind and below him, on the line from the light through him, as he comes up into the picture; it creeps up on him
 	local seat, mid = EventArrival.Aim(D, 0, look.Up), EventArrival.Aim(D, 0, look.Mid)
 	local STAND = H + V(0, 1, 0) - seat * reach(H, -seat, 104)
 	local function farEye()
-		return STAND + D * (7 * (film.T - K + FAR))
+		return STAND + D * (7 * (film.T - OVER))
 	end
 	local function farLook()
 		return farEye() + mid * 100
 	end
-	-- 4: before and above him, the island under him; as the front throws him the lens goes up and back
+	-- 3: before and above him, the island under him; as the front throws him the lens goes up and back
 	local NEAR = hang(K + AHEAD) + F * 9 + V(0, 10, 0) + R * 3.5
 	local function aheadEye()
 		local t = film.T
@@ -328,7 +324,7 @@ function EventFilm.Play(o)
 		local t = film.T
 		return hero(t) - V(0, 1.5, 0) * (1 - smooth((t - K - FRONT) / 0.4))
 	end
-	-- 5: where the player's own camera stands: he comes down out of the new sky
+	-- 4: where the player's own camera stands: he comes down out of the new sky
 	local function homeLook()
 		local t = film.T
 		return (hero(t) + V(0, 1, 0)):Lerp(view.Position + view.LookVector * 12, smooth((t - K - DOWN + 0.1) / (LAST - DOWN)))
@@ -336,10 +332,9 @@ function EventFilm.Play(o)
 
 	local shots = {
 		{ At = 0, Cam = faceEye, Look = faceLook, Mm = { 37, 40 }, Hand = 0.3, Ease = "Linear" },
-		{ At = 0.95, Cam = faceEye, Look = faceLook, Mm = { 40, 21 }, Hand = 0.3, Ease = "InOut" },
+		{ At = BACK, Cam = faceEye, Look = faceLook, Mm = { 40, 21 }, Hand = 0.3, Ease = "InOut" },
 		{ At = JUMP, Cam = faceEye, Look = faceLook, Mm = { 21, 46 }, Hand = 0.3, Ease = "In" },
-		{ At = OVER, Cam = riseEye, Look = riseLook, Mm = { 19, 24 }, Roll = { -7, 0 }, Hand = 0.25, Ease = "Out" },
-		{ At = K - FAR, Cam = farEye, Look = farLook, Mm = { look.Mm * 0.9, look.Mm }, Hand = 0.12, Ease = "Linear" },
+		{ At = OVER, Cam = farEye, Look = farLook, Mm = { look.Mm * 0.9, look.Mm }, Hand = 0.12, Ease = "Linear" },
 		{ At = K, Cam = farEye, Look = farLook, Mm = { look.Mm, 23 }, Hand = 0.5, Ease = "Out" },
 		{ At = K + ZOOM, Cam = farEye, Look = farLook, Mm = { 23, 21 }, Hand = 0.35, Ease = "Linear" },
 		{ At = K + AHEAD, Cam = aheadEye, Look = aheadLook, Mm = { 25, 21 }, Roll = { -5, 4 }, Hand = 0.3, Ease = "Linear" },
@@ -381,8 +376,8 @@ function EventFilm.Play(o)
 	cue(0.02, { Sfx = look.Cue, Opts = { Land = K, FadeIn = 0.4 } })
 	cue(0.3, { Sfx = "ClothRush", Opts = { Volume = 0.45 } })
 	wings(0.3, "flare")
-	wings(0.95, "charge")
-	cue(1, { Sfx = "WingUnfurl", Opts = { Volume = 0.6 } })
+	wings(BACK, "charge")
+	cue(BACK + 0.05, { Sfx = "WingUnfurl", Opts = { Volume = 0.6 } })
 	wings(JUMP, "launch")
 	cue(JUMP, { Shake = { 0.9, 0.3 }, Do = function()
 		jump()
@@ -393,7 +388,7 @@ function EventFilm.Play(o)
 		FlightFilm.Lines(0.7, WHITE)
 	end })
 	cue(OVER - 0.1, { Sfx = "WhooshBig" })
-	cue(OVER, { Sfx = "GlideWind", Opts = { For = K - HANG - OVER, FadeOut = 1 } })
+	cue(OVER + 0.05, { Sfx = "GlideWind", Opts = { For = K - HANG - OVER, FadeOut = 1 } })
 	cue(0.3, { Do = function() FlightFilm.Light(look.Dusk, K - 1) end })
 	cue(K, { Do = function() FlightFilm.Light(look.New, 0.15) end })
 	cue(K + DOWN - 0.15, { Do = function() FlightFilm.Day(0, LAST - DOWN + 0.1) end })
@@ -419,7 +414,7 @@ function EventFilm.Play(o)
 	end })
 	wings(K + DOWN + 0.35, nil)
 	for i, at in look.Beats do
-		cue(LEAD + at, { Do = function() power = 0.7 + 0.2 * i end })
+		cue(at, { Do = function() power = 0.8 + 0.3 * i end })
 	end
 	cue(K, { Do = function() power = 2 end })
 
@@ -449,8 +444,8 @@ function EventFilm.Play(o)
 		Busy = "SkyEvent",
 		Skip = L - 0.02,
 		Film = { Length = L, Shots = shots, Cues = cues, Slow = {
-			{ At = K + 0.04, Speed = 0.3, For = 0.5, In = 0.05, Out = 0.3 },
-			{ At = K + FRONT + 0.02, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.3 },
+			{ At = K + 0.04, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 },
+			{ At = K + FRONT + 0.02, Speed = 0.3, For = 0.3, In = 0.05, Out = 0.25 },
 		} },
 		Step = function(f, dt)
 			local t = f.T
@@ -460,7 +455,7 @@ function EventFilm.Play(o)
 			if t > OVER and t < K + DOWN then
 				power = math.max(power, if t > K then 0.55 else 0) -- never lost in the dark on his way
 			end
-			local day = 2.2 * (1 - smooth((t - 0.5) / 0.9))
+			local day = 2.2 * (1 - smooth((t - 0.4) / 0.7))
 			glow.Color = if day > 0.02 then look.Day else look.Glow
 			glow.Brightness = day + 4.5 * power
 			lamp.CFrame = CFrame.new(hero(t) + (if t < OVER then side * 3.4 else F * 5) + V(0, 2.6, 0))
@@ -479,10 +474,10 @@ function EventFilm.Play(o)
 					up.Neck = V(math.rad(look.Eyes) * smooth((t - 0.15) / 0.3), 0, 0)
 					BodyPose.Apply(rig, mix, 1, up)
 				end
-				go("eventCrouch", smooth((t - JUMP + 0.45) / 0.36))
+				go("eventCrouch", smooth((t - JUMP + 0.4) / 0.34))
 			elseif t < K + FOLD then
 				BodyPose.Apply(rig, BodyPose.Mix(BodyPose.Get("eventCrouch", rig), BodyPose.Get("eventShot", rig), out((t - JUMP) / 0.12), mix), 1)
-				go("eventHang", smooth((t - K + HANG + 0.35) / 0.6))
+				go("eventHang", smooth((t - K + HANG + 0.25) / 0.5))
 				go("eventWide", out((t - K) / 0.16))
 				go("eventBrace", smooth((t - K - FRONT + 0.22) / 0.18) * (1 - smooth((t - K - FOLD + 0.24) / 0.22)))
 				go("eventCrouch", 0.8 * smooth((t - K - FRONT - 0.08) / 0.2) * (1 - smooth((t - K - FOLD + 0.2) / 0.2)))
@@ -509,6 +504,7 @@ function EventFilm.Play(o)
 		return nil
 	end
 	last[o.Id] = 1
+	film.SkyCut = OVER
 	return clocked(film)
 end
 

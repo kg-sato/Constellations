@@ -7,14 +7,14 @@
 --            sky and tears them open, lightning stands in the gap and the front of the rain runs over the land
 --   Eclipse  a black moon slides over a white sun and takes the colours with it; one last bead of light, then the corona
 --            opens and dusk sweeps over the land
---   Frost    Boreas, the north wind, a chubby young snow spirit, tumbles in out of the sky, fills his cheeks with clouds and leaves and
+--   Frost    Boreas, the mighty and friendly north wind, tumbles in out of the sky, fills his cheeks with clouds and leaves and
 --            blows: a white wave runs over the land. He stays for the whole visit (M.Boreas, below), snow falls and the lawns are white
 -- While it draws near, the air takes its colour and thins out, and the sky round it goes dark: against the bright day neither the
 -- light nor the clouds nor the moon could be seen.
 -- Flight/EventSky calls Play(id, o) and hands over: State, Tint (its ColorCorrectionEffect), Look (the event's grade), Sky() (the
 -- painted sky, asked for just before the hit), Swap() (its light and air as well, at the hit, HIT[id] seconds in), Alive() (false = stop now) and Done(swapped). Nothing here is solid or takes the camera: lights ride with it, 1,600 studs out behind all scenery.
 -- In the hub Cine/EventFilm is the camera for it, and Clock() its second: slowed down with the film, on without it once it is over;
--- of what a skip jumps over only the cues marked `true` happen.
+-- of what a skip jumps over only the cues marked `true` happen. A film may leave out Leap seconds of it at one of its cuts: the hit comes that much sooner.
 -- Not under Reduced Motion, during another film, or for someone who joins later: EventSky dips the light for those.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -260,8 +260,8 @@ function PLAN.Solar(r: any)
 		speed = NumberRange.new(1, 5), accel = V(0, -2.4, 0), spin = NumberRange.new(-60, 60), name = "Embers" })
 	return {
 		{ 0, function()
-			dim(r, hit - 0.5, { Brightness = -0.17, Contrast = 0.12, Saturation = -0.1, TintColor = RGB(255, 226, 194) })
-			sfx(r, "RiserReverse", { Land = hit })
+			dim(r, hit - 0.5 - r.leap, { Brightness = -0.17, Contrast = 0.12, Saturation = -0.1, TintColor = RGB(255, 226, 194) })
+			sfx(r, "RiserReverse", { Land = hit - r.leap })
 		end },
 		{ 0.8, function()
 			sfx(r, "HitSub", { Volume = 0.35 })
@@ -415,9 +415,9 @@ function PLAN.Storm(r: any)
 		dir = Enum.NormalId.Bottom, squash = FXKit.seq({ 1.1 }), name = "Rain" })
 	return {
 		{ 0, function()
-			dim(r, 2.2, { Brightness = -0.2, Contrast = 0.16, Saturation = -0.28, TintColor = RGB(214, 214, 255) })
+			dim(r, 2.2 - r.leap, { Brightness = -0.2, Contrast = 0.16, Saturation = -0.28, TintColor = RGB(214, 214, 255) })
 			sfx(r, "StormGust")
-			sfx(r, "RiserLong", { Land = 3, Volume = 0.7 })
+			sfx(r, "RiserLong", { Land = 3 - r.leap, Volume = 0.7 })
 		end },
 		{ 0.95, function()
 			bolt(1, 34, 36, 9, 0.5)
@@ -597,7 +597,7 @@ end
 
 ------------------------------------------------------------------------------------------------ Boreas, the north wind
 
--- A chubby young snow spirit with a red scarf (tools/art/boreas.py -> ReplicatedStorage.Assets.FilmSets.Boreas). In the hub he hovers over the
+-- A broad, bearded wind spirit with a red scarf (tools/art/boreas.py -> ReplicatedStorage.Assets.FilmSets.Boreas). In the hub he hovers over the
 -- left wing of the launch pad; a film sets him down before the player (Boreas.Seat, a place in the world, nil = none). Up the flight path he
 -- overtakes the player and then keeps his place in the sky before the camera. Parts are drawn only so far, 500 studs on the lowest quality
 -- level (measured 2026-12-24), so he stays within that. PLAN.Frost lets him fly in and blow, EventSky keeps him for the visit (Visit, Leave),
@@ -605,14 +605,14 @@ end
 -- studs of his model, which is about 24 high.
 local Boreas: any = { Speed = 1 } -- Speed: a film's slow motion is his as well
 M.Boreas = Boreas
-local HOME = WorldConfig.Hub.LaunchPad + V(-19, 26, -16) -- his middle: clear of the pad's wing, its sign and the sleigh's
+local HOME = WorldConfig.Hub.LaunchPad + V(-19, 22, -16) -- his middle: clear of the pad's wing, its sign and the sleigh's; his face still in the player's own picture
 local SIZE = 0.78 -- studs to one of his model
 local AWAY, FAR_SIZE = 420, 3.4 -- up the flight path: studs from the camera, and his size there
-local NECK, SHOULDER, HIP, WING, KNOT, TAIL = V(0, -2.2, 0.4), V(3.9, -3.4, -0.3), V(2.5, -8.4, -0.4), V(2.4, -3.2, 3.4), V(4.4, -2.1, 1.9), 3.1 -- his joints, as in boreas.py
-local NOSE, MOUTH = V(0, 1.95, -6.3), V(0, 0.4, -6)
+local NECK, SHOULDER, HIP, WING, KNOT, TAIL = V(0, 0.8, 0.2), V(5.2, -0.4, -0.3), V(2.5, -8.4, -0.4), V(3, 0.4, 3.6), V(5.2, 0.7, 2.2), 3.1 -- his joints, as in boreas.py
+local NOSE, MOUTH = V(0, 4.05, -5.6), V(0, 2.6, -5.3)
 -- where an arm points: x away from him, y up, z behind him (ARM = as in the model); longer than 1 = it stretches, his arms are too short for his face
-local ARM = V(4.45, -2.9, -1).Unit
-local WIDE, UP, LIPS, CHEEKS, GIVE, SNUG, TUMMY, FLUNG = V(0.9, 0.25, 0.3), V(0.9, 0.66, -0.45), V(-0.5, 0.53, -1.3), V(0.13, 0.6, -1.17), V(0.25, 0.1, -1.1), V(-0.3, 0.16, -1.25), V(-0.25, -0.45, -0.85), V(0.55, -0.35, 0.75)
+local ARM = V(4.7, -4.2, -1).Unit
+local WIDE, UP, LIPS, CHEEKS, GIVE, SNUG, TUMMY, FLUNG = V(0.9, 0.25, 0.3), V(0.9, 0.66, -0.45), V(-0.57, 0.41, -1.21), V(-0.03, 0.47, -0.9), V(0.25, 0.1, -1.1), V(-0.35, -0.1, -0.95), V(-0.25, -0.45, -0.85), V(0.55, -0.35, 0.75)
 local SNOW = RGB(172, 188, 214) -- the lawns: brighter than this the hub's light burns them out
 local REST = {
 	x = 0, y = 0, z = 0, spin = 0, -- how far off his place; head over heels
@@ -690,7 +690,7 @@ local function splash(h: any, t: number) -- a snowball on his nose; most of it s
 	end
 end
 
-local GIGGLE = { Volume = 0.8, Pitch = 1.25 }
+local GIGGLE = { Volume = 0.8, Pitch = 0.72 } -- a deep one: he is a giant
 -- what he can do: how many seconds, (his pose, the second, him), its sounds { second, key, opts }
 local ACTS: { [string]: any } = {
 	kiss = { 2.6, function(p: any, t: number, h: any) -- he blows a kiss of snow
@@ -712,7 +712,7 @@ local ACTS: { [string]: any } = {
 		p.tilt -= 8 * w
 		p.roll += 4 * math.sin(5.5 * t) * w
 	end, {} },
-	laugh = { 2.3, laugh, { { 0, "BoyGiggle", { Volume = 0.5, Pitch = 1.25 } } } },
+	laugh = { 2.3, laugh, { { 0, "BoyGiggle", { Volume = 0.5, Pitch = 0.72 } } } },
 	tuck = { 3.2, function(p: any, t: number) -- he snuggles down into his scarf
 		local w = smooth(seg(t, 0, 0.4)) * (1 - smooth(seg(t, 2.6, 3.2)))
 		p.tuck = w
@@ -1271,7 +1271,7 @@ function M.Play(id: string, o: any)
 	folder.Parent = workspace
 	local cam = workspace.CurrentCamera
 	local inHub = (Players.LocalPlayer:GetAttribute("ActiveState") or "Hub") == "Hub"
-	local r: any = { o = o, folder = folder, lights = {}, walls = {}, at = cam.CFrame.Position, dt = 0, dark = if inHub then 1 else 0.5, swapped = false }
+	local r: any = { o = o, folder = folder, lights = {}, walls = {}, at = cam.CFrame.Position, dt = 0, dark = if inHub then 1 else 0.5, swapped = false, leap = o.Leap or 0 }
 	local cues, step = PLAN[id](r)
 	local pictures = {}
 	for _, s in r.lights do

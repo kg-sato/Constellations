@@ -7,8 +7,9 @@
 --   2 too fast     he comes in flat over the lawn beside the lens, digs his heels in, turf flying, and stops with his nose at the glass
 --   3 express      a small fat cloud trots in with him on its back, shakes itself like a wet dog and trots off past the lens: there he
 --                  sits among the pets he saved
---   4 there he is  between blades of grass: a winged shadow on the lawn, the pets run together round it and look up, he drops into the
---                  middle and goes down under them, his face at the bottom of the heap
+--   4 there he is  between blades of grass: a winged shadow on the lawn, the pets run together round it and look up; he comes down flat, arms
+--                  wide, they catch him in the air and go down with him in one movement: his face at the bottom of the heap (2026-12-27,
+--                  owner: "you landed then did the fall"; he never stands before they let him up)
 -- HomeWays[n](c) -> { Shots, Cues, Him = fn(t) -> CFrame, Body = fn(rig, t, x), Pets = fn(pets, t, left), Step = fn(film, t, x), Done = fn(pets) }
 --   t = scene second, x = since K, when he stops, sits or lands; Him = his HumanoidRootPart; left = pets still to be built
 --   c: K, L (the end), home (where he stands in the end, facing the pad), stand (its height over the grass), sx, h(x, y, z) (a place seen from
@@ -487,11 +488,14 @@ end
 ------------------------------------------------------------------------------------------------ 4: there he is
 
 -- flat on his belly under them all, his face and both hands out toward the lens (his feet kick by themselves)
+-- flat on the air, arms and legs wide, his face to the lens; and at the bottom of the heap
+POSES.bellyDown = deg({ Waist = V(16), Neck = V(58), LArm = V(118, 0, -62), RArm = V(118, 0, 62), LElbow = V(14), RElbow = V(14), LLeg = V(-16, 0, -20), RLeg = V(-16, 0, 20), LKnee = V(-24), RKnee = V(-24) })
 POSES.heapUnder = deg({ Waist = V(10), Neck = V(66), LArm = V(160, 0, -34), RArm = V(160, 0, 34), LElbow = V(8), RElbow = V(8), LLeg = V(-4, 0, -8), RLeg = V(-4, 0, 8), LKnee = V(-26), RKnee = V(-26) })
 
 HomeWays[4] = function(c)
 	local K, L, h, stand, smooth, State = c.K, c.L, c.h, c.stand, c.smooth, FlightFilm.State
-	local OFF = 0.4 -- after the landing they let him up
+	local OFF = 0.46 -- after the catch they let him up
+	local CAUGHT, DOWN = 3.1, 0.22 -- studs over the lawn they catch him at K, and the seconds they take to go down with him
 	local film, stage, hopAt = nil, 0, 0
 	local order, top, home = nil, nil, false -- all but the smallest, by size; the smallest; it is in its place
 	local mix = {}
@@ -513,9 +517,10 @@ HomeWays[4] = function(c)
 
 	local function him(t)
 		local s, x = math.max(K - t, 0), t - K
-		local flat = smooth((x - 0.08) / 0.16) * (1 - smooth((x - OFF) / 0.2)) -- they push him over
+		local flat = 1 - smooth((x - OFF) / 0.2)
 		local turn = CFrame.Angles(0, -math.pi * c.sx * (1 - smooth((x - OFF - 0.06) / (L - K - 0.12 - OFF))), 0)
-		return CFrame.new((c.home.Position + V(0, 64 * s + 34 * s * s)):Lerp(h(0, 0.7, -0.4), flat)) * c.home.Rotation * turn * CFrame.Angles(-math.pi / 2 * flat, 0, 0)
+		local low = h(0, 0.7 + (CAUGHT - 0.7) * (1 - c.out(x / DOWN)) + 64 * s + 34 * s * s, -0.4)
+		return CFrame.new(low:Lerp(c.home.Position, 1 - flat)) * c.home.Rotation * turn * CFrame.Angles(-math.pi / 2 * flat, 0, 0)
 	end
 	-- where each of them waits, and where it is when they have him: the two largest to both sides, then one at each side of the
 	-- lens with its back to it, the smallest behind, its face to the lens. The largest press close to his face, the others jump on his back
@@ -545,23 +550,29 @@ HomeWays[4] = function(c)
 	local function grass()
 		return h(0.9, 5, 16):Lerp(h(0.7, 2.4, 14.4), smooth(film.T / K))
 	end
-	local HEAP = K + 0.14
-	local a, b = h(-2.2, 1.5, 10.6), h(-1.4, 1.6, 8.6)
-	local function heap()
-		return a:Lerp(b, (film.T - HEAP) / (K + OFF - HEAP))
+	local HEAP = K - 0.14 -- the whole catch is in one picture
+	local round = nil
+	local function wide() -- the larger the pet on his back, the farther off: it is whole in the picture
+		return if top then math.max(0, top.tall - 2.6) else 0
 	end
-	local round = rise(c, K + OFF, { b, h(-3, 3.8, 11.6), c.Behind })
+	local function heap(u)
+		local big = wide()
+		return h(-2.2 - 0.2 * big, 1.5 + 0.1 * big, 10.6 + 1.2 * big):Lerp(h(-1.4 - 0.2 * big, 1.6 + 0.1 * big, 8.6 + 1.2 * big), u or (film.T - HEAP) / (K + OFF - HEAP))
+	end
+	local function heapLook()
+		return h(0, 2.3 + 0.35 * wide(), 0)
+	end
 
 	local cues = {}
 	sfx(cues, 0.62, "PetGreet", { Volume = 0.4 })
 	sfx(cues, 0.8, "PetGreet", { Volume = 0.4, Pitch = 1.2 })
 	sfx(cues, 0.7, "DiveWhoosh", { Volume = 0.8 })
 	sfx(cues, K - 0.34, "Hush", { For = 0.3, To = 0.08 })
-	sfx(cues, K, "LandingBoom", { Volume = 0.7 })
-	sfx(cues, K, "HitSub")
-	table.insert(cues, { At = K, Shake = { 1, 0.3 } })
-	act(cues, K, function() FlightFilm.Emit("HomeDust", c.home * CFrame.new(0, 0.6 - stand, 0), nil, 1) end)
-	sfx(cues, K + 0.14, "PetJoy", { Volume = 0.6 })
+	sfx(cues, K, "PetJoy", { Volume = 0.6 })
+	sfx(cues, K + DOWN - 0.12, "LandingBoom", { Volume = 0.7 })
+	sfx(cues, K + DOWN - 0.12, "HitSub")
+	table.insert(cues, { At = K + DOWN - 0.12, Shake = { 1, 0.3 } })
+	act(cues, K + DOWN - 0.12, function() FlightFilm.Emit("HomeDust", c.home * CFrame.new(0, 0.6 - stand, 0), nil, 1) end)
 	sfx(cues, K + 0.24, "FeatherFlutter", { Volume = 0.7 })
 	sfx(cues, K + OFF + 0.06, "WingUnfurl", { Volume = 0.7 })
 
@@ -569,22 +580,25 @@ HomeWays[4] = function(c)
 		Cues = cues,
 		Shots = {
 			{ At = 0, Cam = grass, Look = function() return h(0.1, 0.9 + 2 * smooth(film.T / K), 0) end, Mm = { 23, 26 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
-			{ At = HEAP, Cam = heap, Look = function() return h(0, 2.3, 0) end, Mm = { 21, 23 }, Hand = 0.3, Ease = "Linear" },
-			{ At = K + OFF, Cam = function() return round(film.T) end, Look = function()
-				return h(0, 2.3, 0):Lerp(c.Ahead, smooth((film.T - K - OFF) / (L - 0.12 - K - OFF)))
+			{ At = HEAP, Cam = function() return heap() end, Look = heapLook, Mm = { 21, 23 }, Hand = 0.3, Ease = "Linear" },
+			{ At = K + OFF, Cam = function()
+				round = round or rise(c, K + OFF, { heap(1), h(-3, 3.8, 11.6 + 0.6 * wide()), c.Behind })
+				return round(film.T)
+			end, Look = function()
+				return heapLook():Lerp(c.Ahead, smooth((film.T - K - OFF) / (L - 0.12 - K - OFF)))
 			end, Mm = { 23, 17.1 }, Ease = "InOut", Grade = { In = 0.8 } },
 		},
 		Him = him,
 		Body = function(rig, _t, x)
-			chain(c, rig, x, { { "landReach" }, { "getUp", 0, 0.07 }, { "heapUnder", 0.08, 0.14 }, { "getUp", OFF, 0.16 }, { "chestOut", OFF + 0.18, 0.15 }, { "stand", OFF + 0.36, 0.22 } }, mix)
-			if x > 0.12 and x < OFF then
-				local kick = 34 * math.sin(x * 34) * smooth((x - 0.16) / 0.06)
+			chain(c, rig, x, { { "bellyDown" }, { "heapUnder", 0.02, DOWN }, { "getUp", OFF, 0.16 }, { "chestOut", OFF + 0.18, 0.15 }, { "stand", OFF + 0.33, 0.2 } }, mix)
+			if x > DOWN and x < OFF then
+				local kick = 34 * math.sin(x * 34) * smooth((x - DOWN) / 0.06)
 				mix.LKnee += V(kick - 34) * D
 				mix.RKnee += V(-kick - 34) * D
 				mix.Neck += V(7 * math.sin(x * 26), 9 * math.sin(x * 17)) * D
 			end
 			BodyPose.Apply(rig, mix, 1)
-			if x > -0.05 and (x < 0.08 or x > OFF + 0.2) then
+			if x > OFF + 0.2 then
 				BodyPose.Ground(rig)
 			end
 		end,
@@ -605,7 +619,7 @@ HomeWays[4] = function(c)
 					c.pvc.SetRevealPose(p.model, "perk", 0.12)
 					c.pvc.SetRevealLook(p.model, h(0, 46, 0))
 				end
-			elseif stage == 1 and x > 0.05 then
+			elseif stage == 1 and x > -0.12 then -- they jump at him as he comes
 				stage = 2
 				for _, p in pets do
 					c.pvc.SetRevealLook(p.model, nil)
@@ -613,7 +627,7 @@ HomeWays[4] = function(c)
 				for _, p in order do
 					if p.Heap then
 						c.pvc.SetRevealPose(p.model, "nuzzle", 0.15)
-						walk(c, p, nil, p.Heap, 0.18, h(0, 0, 1.2))
+						walk(c, p, nil, p.Heap, 0.2, h(0, 0, 1.2))
 					end
 				end
 			elseif stage == 2 and x > OFF - 0.08 then
@@ -636,8 +650,9 @@ HomeWays[4] = function(c)
 				for i, p in pets do
 					if p.On then
 						local late = if p == top then 0 else 0.07
-						local up, off = math.clamp((x - 0.05 - late) / 0.2, 0, 1), math.clamp((x - OFF + 0.08) / 0.3, 0, 1)
-						local at = p.Ring:Lerp(p.On, up):Lerp(p.spot, off) + V(0, 9 * up * (1 - up) + 7 * off * (1 - off) + (if up >= 1 and off <= 0 then (if p == top then 0.4 else 1.5) * math.abs(math.sin(x * 15 + 1.6 * i)) else 0))
+						local up, off = math.clamp((x + 0.14 - late) / 0.2, 0, 1), math.clamp((x - OFF + 0.08) / 0.3, 0, 1)
+						local back = p.On + V(0, him(t).Position.Y - h(0, 0.7, 0).Y) -- his back, wherever it is: they land on it in the air and go down with it
+						local at = p.Ring:Lerp(if off > 0 then p.On else back, up):Lerp(p.spot, off) + V(0, 9 * up * (1 - up) + 7 * off * (1 - off) + (if up >= 1 and off <= 0 then (if p == top then 0.4 else 1.5) * math.abs(math.sin(x * 15 + 1.6 * i)) else 0))
 						local to = (if off > 0 then c.home.Position else h(0, 0, 40)) - at
 						c.pvc.MoveRevealPet(p.model, CFrame.lookAt(at, at + to * V(1, 0, 1)), true)
 						p.down = off >= 1
@@ -658,6 +673,7 @@ HomeWays[4] = function(c)
 			wings.CFrame = CFrame.lookAlong(h(0, 0.06, 0), h(0, 0, -1) - h(0, 0, 0))
 			local blast = 46 * smooth(x / 0.06) * math.exp(-5 * math.max(x, 0)) -- his landing presses them down
 			for _, q in blades do
+				q.Part.Transparency = if t < HEAP then 0 else 1 -- the next picture's lens may stand behind them
 				q.Part.CFrame = q.At * CFrame.Angles((q.Lean + 5 * math.sin(3.4 * t + q.Late)) * D, 0, -blast * D) * CFrame.new(0, q.Tall / 2, 0)
 			end
 		end,

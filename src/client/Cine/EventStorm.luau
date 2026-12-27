@@ -1,8 +1,8 @@
 --!nocheck
--- Cine/EventStorm (2026-12-23, docs/FILM_VARIETY.md section 4): the Zeus Storm comes in over the hub, "hold on!", about 9 s. He never
--- flies of his own will. Low in the grass a whirl of leaves dances round him until a gust tears it apart; from the side: he leans
--- into the wind and is pushed back all the same, ducks under a stone, a lamp post comes whirling in and sticks in the lawn before
--- him, he throws himself at it; his shoes lose the ground; he flies out from the post like a flag and the lightning strikes behind
+-- Cine/EventStorm (2026-12-23, docs/FILM_VARIETY.md section 4): the Zeus Storm comes in over the hub, "hold on!", 6 s (2026-12-27, owner: "Shorter").
+-- He never flies of his own will. Low in the grass a whirl of leaves dances round him until a gust tears it apart; from the side: he
+-- leans into the wind and is pushed back all the same, a lamp post comes whirling in and sticks in the lawn before
+-- him, he throws himself at it and his shoes lose the ground; he flies out from the post like a flag and the lightning strikes behind
 -- him, and one hand slips; close at his face, he reaches for the post again and the front comes over. Then the eye of the storm, a
 -- quite still picture from low on the lawn: quiet at once, one shaft of light on him in the dark land, the leaves hang, the stones drop,
 -- only he still lies in the air; he looks about him, looks at us, and down he goes, on his seat, before the player's own camera.
@@ -18,14 +18,13 @@ local EventStorm = {}
 
 local V, CF, ANG, RGB, rad = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB, math.rad
 local U = Vector3.yAxis
--- seconds of the film: the gust, the cut to the side, the stone over him, the post sticks, he has it, the cut to his shoes, they lose the ground,
--- the cut to the flag
-local TORN, SIDE, STONE, RAM, GRAB, SHOES, LIFT, FLAG = 0.9, 1.5, 1.86, 2.5, 2.9, 3.1, 3.4, 3.75
+-- seconds of the film: the gust, the cut to the side, the post sticks, he has it, his shoes lose the ground, the cut to the flag
+local TORN, SIDE, RAM, GRAB, LIFT, FLAG = 0.45, 0.75, 1.2, 1.5, 1.66, 2
 -- seconds after the hit: one hand slips, close at his face, the front, the eye of the storm, the stones drop, he drops, the player's camera,
 -- his seat, the wind is back, he gets up, the end
-local SLIP, FACE, FRONT, EYE, PLOP, DROP, HOME, SEAT, BACK, UP, LAST = 0.08, 0.75, 1.3, 1.8, 2.25, 2.98, 3.2, 3.31, 3.55, 3.95, 4.35
+local SLIP, FACE, FRONT, EYE, PLOP, DROP, HOME, SEAT, BACK, UP, LAST = 0.08, 0.65, 1.25, 1.42, 1.6, 2.12, 2.32, 2.43, 2.64, 2.9, 3.3
 -- where the lens stands (into the wind, to the side, up), then the post and his shoes as he hangs from it
-local ROOM = { { 6.6, 3.2, 0.7 }, { 3.6, 9.4, 1.6 }, { -6.2, 1.5, 0.5 }, { 4, 8.8, 0.8 }, { 5.6, 4.2, 3.7 }, { 4.6, 7.2, 3.2 }, { 3.8, 0, 1 }, { -5.4, 0, 4.4 } }
+local ROOM = { { 6.6, 3.2, 0.7 }, { 3.6, 9.4, 1.6 }, { 4, 8.8, 0.8 }, { 5.6, 4.2, 3.7 }, { 4.6, 7.2, 3.2 }, { 3.8, 0, 1 }, { -5.4, 0, 4.4 } }
 local POST, SUNK = 3, 0.55 -- how far upwind of him it sticks, and how deep
 local DUSK = { Brightness = 1.7, OutdoorAmbient = RGB(152, 152, 204), Ambient = RGB(120, 120, 164) } -- brighter than it looks: the arrival's own grade takes most of it away
 local NEW = { Brightness = 0.8, OutdoorAmbient = RGB(94, 98, 158), Ambient = RGB(72, 74, 124) }
@@ -37,7 +36,6 @@ local STONES = { RGB(150, 152, 170), RGB(124, 128, 150), RGB(176, 176, 192) }
 -- his poses, drawn with the lens on his right; the other set has left and right changed over
 local SET = {
 	Lean = { Root = V(-20), Waist = V(-16), LArm = V(58, 0, 18), LElbow = V(72), RArm = V(-46, 0, 20), RElbow = V(24), LLeg = V(52, 0, -4), LKnee = V(-46), RLeg = V(-16, 0, 4), RKnee = V(-14), RootDrop = V(0.1) },
-	Duck = { Root = V(-26), Waist = V(-52), LArm = V(30, 0, -14), LElbow = V(60), RArm = V(-70, 0, 16), RElbow = V(30), LLeg = V(96, 0, -8), LKnee = V(-112), RLeg = V(40, 0, 8), RKnee = V(-96), RootDrop = V(0.42) },
 	Hug = { Waist = V(-4), LArm = V(98, 0, 26), RArm = V(90, 0, -26), LElbow = V(26), RElbow = V(30), LLeg = V(-6, 0, -5), RLeg = V(-22, 0, 5), LKnee = V(-22), RKnee = V(-10) },
 	Flag = { Waist = V(12), LArm = V(168, 0, 24), RArm = V(160, 0, -26), LElbow = V(8), RElbow = V(12), LLeg = V(-4, 0, -7), RLeg = V(-10, 0, 7), LKnee = V(-6), RKnee = V(-14) },
 	Slip = { Waist = V(12, 0, -10), LArm = V(166, 0, 22), RArm = V(64, 0, 76), LElbow = V(6), RElbow = V(20), LLeg = V(4, 0, -12), RLeg = V(-22, 0, 12), LKnee = V(-34), RKnee = V(-18) },
@@ -162,11 +160,6 @@ function EventStorm.Play(c)
 		end
 		table.insert(things, g)
 	end
-	local stone = { CF = AWAY }
-	block(stone, V(2, 1.5, 1.7), STONES[1], CFrame.identity)
-	block(stone, V(1.3, 1.2, 1.2), STONES[2], CF(0.9, -0.2, 0.5))
-	block(stone, V(1, 0.9, 1.1), STONES[3], CF(-0.8, 0.3, -0.5))
-	block(stone, V(1.7, 0.3, 1.5), LEAVES[1], CF(0, 0.8, 0)) -- a piece of the lawn is still on it
 	local lamp = { CF = AWAY }
 	local copy = model:Clone()
 	copy:ScaleTo(copy:GetScale() * 1.2 * h)
@@ -187,7 +180,7 @@ function EventStorm.Play(c)
 		if t > K + EYE then
 			return 78 * smooth((t - K - BACK) / 0.2)
 		end
-		return 48 * smooth((t - TORN) / 0.14) + 14 * smooth((t - SHOES) / 1) + 22 * smooth((t - K - FRONT) / 0.2)
+		return 48 * smooth((t - TORN) / 0.14) + 14 * smooth((t - GRAB) / 0.8) + 22 * smooth((t - K - FRONT) / 0.2)
 	end
 	local function lean(deg) -- with the wind
 		return CFrame.fromAxisAngle(N, rad(deg))
@@ -212,7 +205,7 @@ function EventStorm.Play(c)
 	local ends = nil -- where his hands and feet are in his root's space: the last frame's, which is what this one draws
 	local wave, windy = 0, 0
 	local function slide(t) -- the wind pushes him back, then he throws himself at the post
-		return CF(c.P - A * (1.5 * h * smooth((t - SIDE + 0.1) / 1.25))) * UPRIGHT
+		return CF(c.P - A * (1.5 * h * smooth((t - SIDE + 0.1) / 0.9))) * UPRIGHT
 	end
 	local function hang(t) -- his hands on the post, his body in the wind; his shoes scrape over the lawn until it takes them
 		local turn = CFrame.fromAxisAngle(U, rad(7 * math.sin(wave * 0.45) * windy)) * UPRIGHT
@@ -252,7 +245,6 @@ function EventStorm.Play(c)
 	local shots = {
 		{ At = 0, Cam = { seen(6.6, 3.2, 0.7), seen(5.6, 2.9, 0.85) }, Look = { at(0, 0, 3), at(0, 0, 3.4) }, Mm = { 24, 25 }, Hand = 0.3, Ease = "Linear" },
 		{ At = SIDE, Cam = { seen(3.6, 9.4, 1.6), seen(3, 9, 1.3) }, Look = { at(0.9, 0, 3.5), at(1.3, 0, 3.9) }, Mm = { 26, 27 }, Roll = { 3, 6 }, Hand = 0.7, Ease = "Linear" },
-		{ At = SHOES, Cam = { seen(-5, 4.2, 0.6), seen(-5.6, 4.6, 0.7) }, Look = { at(-0.6, 0, 1.4), at(-1, 0, 3.2) }, Mm = 26, Roll = { 5, 9 }, Hand = 0.8, Ease = "In" },
 		{ At = FLAG, Cam = { seen(3, 9.6, 1.5), seen(4, 8.6, 1.5) }, Look = { at(-0.7, 0, 4.8), at(-0.5, 0, 4.9) }, Mm = { 29, 32 }, Roll = { 8, 12 }, Hand = 0.8, Ease = "Linear" },
 		{ At = K + FACE, Cam = { seen(5.6, 4.2, 3.7), seen(5, 3.9, 3.6) }, Look = { at(1, 0.2, 4.6), at(0.9, 0.3, 4.6) }, Mm = { 32, 36 }, Roll = { 7, 3 }, Hand = 0.8, Ease = "Linear" },
 		{ At = K + EYE, Cam = { seen(4.2, 9.2, 1), seen(3.9, 7.4, 1.9) }, Look = { at(0.1, 0, 4.7), at(0.6, 0, 4.7) }, Mm = { 24, 26 }, Hand = 0, Ease = "InOut" },
@@ -369,7 +361,6 @@ function EventStorm.Play(c)
 	wings(TORN, "flare")
 	wings(SIDE, "ride")
 	sound(SIDE, "TornadoLoop", { For = K + EYE - SIDE + 0.45, FadeIn = 0.5, FadeOut = 0.12, Volume = 0.6 })
-	sound(STONE - 0.14, "WhooshLow")
 	sound(RAM - 0.36, "WhooshBig")
 	cue(RAM, { Shake = { 0.9, 0.25 }, Do = function()
 		ram()
@@ -378,9 +369,9 @@ function EventStorm.Play(c)
 		State.PlaySfx("RockDebris", { Volume = 0.5 })
 	end })
 	sound(GRAB - 0.1, "ClothRush")
-	sound(SHOES + 0.04, "HeelSkid", { Pitch = 1.1 })
-	for i = 0, 1 do -- they scrape over the lawn
-		cue(SHOES + 0.04 + 0.12 * i, { Do = function()
+	sound(GRAB + 0.04, "HeelSkid", { Pitch = 1.1 })
+	for i = 0, 1 do -- his shoes scrape over the lawn
+		cue(GRAB + 0.04 + 0.12 * i, { Do = function()
 			FlightFilm.Emit("StormDust", CFrame.lookAt(at(-0.6 - 0.3 * i, -0.4, 0.2), at(-3, -4, 0.8)), nil, 0.2)
 		end })
 	end
@@ -436,17 +427,15 @@ function EventStorm.Play(c)
 		local x = t - K
 		if t < TORN then
 			return things[1].CF.Position
-		elseif t < STONE - 0.3 then
+		elseif t < RAM - 0.38 then
 			return at(12, 5, 3)
-		elseif t < STONE + 0.08 then
-			return stone.CF.Position
-		elseif t < SHOES then
+		elseif t < LIFT then
 			return lampAt(math.max(t, RAM - 0.38)) * V(0, 4 * h, 0)
-		elseif x < EYE + 0.2 then
+		elseif x < EYE + 0.06 then
 			return at(9, 5, 5.5)
-		elseif x < EYE + 0.45 then
+		elseif x < PLOP then
 			return at(3, -8, 5)
-		elseif x < PLOP + 0.36 then
+		elseif x < PLOP + 0.2 then
 			return at(2.5, 3, 0)
 		elseif x < DROP then
 			return film.view.Position
@@ -508,8 +497,6 @@ function EventStorm.Play(c)
 			end
 			g.CF = if t < TORN and g.I > WHIRL then AWAY else CF(at(g.A, g.S, g.U + shift)) * CFrame.fromAxisAngle(g.Axis, g.Turn)
 		end
-		local x = t - STONE
-		stone.CF = if math.abs(x) < 0.4 then CF(at(-1 - 92 * x, -0.3, 7 - 14 * x * x)) * UPRIGHT * ANG(-9 * x, 0.4, 0.3) else AWAY
 		lamp.CF = lampAt(t)
 		for i, g in of do
 			cfs[i] = g.CF * off[i]
@@ -529,7 +516,7 @@ function EventStorm.Play(c)
 		Alone = true,
 		Busy = "SkyEvent",
 		Skip = L - 0.02,
-		Film = { Length = L, Shots = shots, Cues = cues, Slow = { { At = K + 0.04, Speed = 0.3, For = 0.5, In = 0.05, Out = 0.3 } } },
+		Film = { Length = L, Shots = shots, Cues = cues, Slow = { { At = K + 0.04, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 } } },
 		Step = function(f, dt)
 			local t, x = f.T, f.T - K
 			dt *= f.Speed
@@ -550,7 +537,7 @@ function EventStorm.Play(c)
 			end
 			-- he may wear black: in each picture a little light comes from the lens' side, at the strike from the lightning's
 			-- and in the eye of the storm from the bright lawn under him
-			local g = if t < SIDE or x > HOME then nil elseif t < SHOES then { 3.5, 6, 4.5, 16, 0.8 } elseif t < FLAG then { -4.4, 3, 1, 6.5, 7 } elseif x < 0 then { -1, 7, 2.4, 14, 2.4 }
+			local g = if t < SIDE or x > HOME then nil elseif t < FLAG then { 3.5, 6, 4.5, 16, 0.8 } elseif x < 0 then { -1, 7, 2.4, 14, 2.4 }
 				elseif x < FACE then { -7, -6, 6, 26, 0.5 + 0.9 * math.exp(-7 * x) } elseif x < EYE then { 5.5, 6, 5.5, 14, 0.6 } else { 2.4, 5, 1, 12, 1 }
 			glow.Brightness, glow.Color = if g then g[5] else 0, if x > EYE then SUN else BOLT
 			if g then
@@ -579,7 +566,6 @@ function EventStorm.Play(c)
 			go("stand", 1)
 			if t < GRAB - 0.1 then
 				go("Lean", smooth((t - TORN - 0.02) / 0.26))
-				go("Duck", smooth((t - STONE + 0.26) / 0.14) * (1 - smooth((t - STONE - 0.1) / 0.18)))
 			elseif x < DROP then
 				go("Hug", 1)
 				go("Lean", 1 - smooth((t - GRAB + 0.1) / 0.16))
@@ -618,7 +604,9 @@ function EventStorm.Play(c)
 	})
 	if not film then
 		set:Destroy()
+		return nil
 	end
+	film.SkyCut = SIDE
 	return film
 end
 

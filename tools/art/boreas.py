@@ -1,6 +1,7 @@
-"""boreas (2026-12-25): Frostfall's guest Boreas, a chubby young snow spirit with a red scarf, small wings and a crooked wreath (docs/FROSTFALL.md),
-the snow and the scarf of his two films and the clouds of his sky. Soft rounded blocks (softkit) with the light of the rendered block clouds in their
-colours (blockkit.lit). EventArrival.luau moves his parts and has their joints; it swaps Eyes / Happy and Smile / Laugh / Oh.
+"""boreas (2026-12-25): Frostfall's guest Boreas, the snow and the scarf of his two films and the clouds of his sky (docs/FROSTFALL.md). Since
+2026-12-27 he is the mighty north wind in the pets' art style: sculpted out of small cubes with their kit (sculpt.py, studlib.py) and lit as they are
+(petlight.py). The snow and the scarf are soft rounded blocks (softkit) with the light of the rendered block clouds in their colours (blockkit.lit).
+EventArrival.luau moves his parts and has their joints; it swaps Eyes / Happy and Smile / Laugh / Oh.
 
     "<blender.exe>" -b --factory-startup -t 4 -P tools/art/boreas.py -- [only=Boreas,FrostScarf] [views]     the pack Boreas (how: setkit.py)
     "<blender.exe>" -b --factory-startup -t 4 -P tools/art/boreas.py -- sky      assets/sky_events/raw/CloudsFrostSky.webp for tools/section_sky.py Frost
@@ -38,24 +39,9 @@ import setkit as T  # noqa: E402
 
 S, P = T.S, T.paint
 ICE = ((.40, .52, .92), (.72, .84, 1.0))
-P("skin", (84, 164, 248), (146, 212, 255), ICE)
-P("skin2", (64, 140, 236), (112, 188, 255), ICE)
-P("pale", (214, 234, 255), (255, 255, 255), ICE)
 P("white", (236, 244, 255), (255, 255, 255), ICE)
-P("cloud", (206, 226, 255), (255, 255, 255), ICE)
-P("shine", (255, 255, 255), (255, 255, 255), ICE)
-P("ink", (18, 26, 84), (14, 18, 58), ICE)
-P("iris", (92, 190, 255), (40, 96, 220), ICE)
-P("rose", (255, 128, 156), (255, 160, 180), S.ROSE)
-P("puff", (246, 214, 232), (255, 246, 250), ICE)
-P("nose", (246, 104, 134), (255, 146, 164), S.ROSE)
-P("mouth", (120, 24, 66), (84, 14, 54), S.ROSE)
-P("tongue", (255, 112, 132), (255, 146, 160), S.ROSE)
 P("scarf", (206, 24, 46), (240, 52, 64), S.ROSE)
 P("scarf2", (226, 38, 56), (255, 84, 88), S.ROSE)
-P("gold", (238, 150, 18), (255, 204, 56), S.WARM)
-P("gold2", (255, 188, 40), (255, 232, 116), S.WARM)
-P("quill", (150, 204, 255), (255, 255, 255), ICE)
 P("ice", (236, 250, 255), (92, 186, 250), ICE)
 P("snow", (206, 224, 248), (255, 255, 255), ICE)
 P("coal", (30, 32, 58), (60, 64, 98), ICE)
@@ -103,142 +89,187 @@ def made(fn):
     return fn
 
 
-# ------------------------------------------------------------------------------------------------ the snow spirit
+# ------------------------------------------------------------------------------------------------ Boreas
 
-# everything of him in the game's axes, his soles at 0; DOWN puts his middle at 0, 0, 0
-DOWN = 11
-HEAD, FACE = (12.8, 10.6, 10.8), 14.3                             # his head and the height of its middle
+# He is sculpted out of small cubes like the pets (sculpt.py, studlib.py) and gets their light (petlight.py). In their frame he looks toward -Y, +Z is
+# up, +X is his left (the game's -x), his soles are at 0; DOWN puts his middle at 0, 0, 0
+DOWN, CUBE = 11, .7
+SKIN, PALE, CLOUD, FROST = (72, 160, 250), (196, 228, 255), (242, 248, 255), (142, 206, 255)
+RED, RED2, GOLD, GOLD2, ROSE, INK = (226, 38, 56), (184, 20, 44), (255, 196, 40), (238, 152, 20), (255, 130, 156), (22, 26, 66)
 
-
-def fluff(k, part, rows):
-    """cloud: soft blocks that lie into one another, rows = (x, y, z, size[, turn about z])"""
-    for x, y, z, q, *t in rows:
-        k.add(S.rbox((q * 1.06, q * .98, q), q * .36, 2), "cloud", at=(x, y, z), rot=(0, 0, t[0] if t else 0), part=part)
-
-
-def drawn(face, outline, at, lift, dome=.0, deep=.5):
-    """a picture on his face: an outline (x, y) laid round `at`, that lies `lift` above the skin, `dome` more in its middle, and goes `deep` into it"""
-    from mathutils.bvhtree import BVHTree
-    from mathutils import Vector
-    if not hasattr(face, "tree"):
-        face.tree = BVHTree.FromPolygons([tuple(q) for q in face.v], face.f)
-    o, n, v, f = np.array(outline, float), len(outline), [], []
-    if S._area(outline) < 0:
-        o = o[::-1]
-    c = o.mean(0)
-    skin = lambda x, y: face.tree.ray_cast(Vector((x, y, -50)), Vector((0, 0, 1)))[0].z                                             # noqa: E731
-    for k, back in ((1, deep), (1, 0), (.93, 0), (.8, 0), (.6, 0), (.3, 0)):
-        for x, y in c + (o - c) * k + np.array(at):
-            v.append((x, y, skin(x, y) - lift * (k < 1) - dome * (1 - k * k) + back))
-    x, y = c + at
-    v += [(x, y, skin(x, y) - lift - dome)]
-    for a in range(5):
-        for i in range(n):
-            j = (i + 1) % n
-            f.append([a * n + i, (a + 1) * n + i, (a + 1) * n + j, a * n + j])
-    f += [[5 * n + i, len(v) - 1, 5 * n + (i + 1) % n] for i in range(n)] + [list(range(n))]
-    q = S.Solid(v, f, 75)
-    return q if S._volume(q) > 0 else S.Solid(q.v, [r[::-1] for r in q.f], 75)
+# the joints, in the model's own studs from his middle (x to his right, y up, front -Z); EventArrival.luau has the same numbers
+NECK, SHOULDER, HIP, WING, KNOT = (0, .8, .2), (5.2, -.4, -.3), (2.5, -8.4, -.4), (3, .4, 3.6), (5.2, .7, 2.2)
+TAIL = 3.1                                                        # how long a piece of the scarf's end is
 
 
-def egg(w, h, n=20, power=2.2, tilt=0):
-    out = []
-    for i in range(n):
-        a = math.tau * i / n
-        x, y = math.cos(a), math.sin(a)
-        r = (abs(x) ** power + abs(y) ** power) ** (-1 / power)
-        x, y, t = x * r * w / 2, y * r * h / 2, math.radians(tilt)
-        out.append((x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)))
+def pets():
+    import sculpt as V
+    import studlib as L
+    V.BOUND, V.ZLOW = (21, 14, 30.8), 1.4                        # he is larger than a pet's lattice
+    ramp = V.rich_ramp
+    pal = dict(skin=ramp(SKIN), pale=ramp(PALE), cloud=ramp(CLOUD), frost=ramp(FROST), red=ramp(RED), red2=ramp(RED2), gold=ramp(GOLD), gold2=ramp(GOLD2), rose=ROSE, ink=INK,
+               iris=(48, 112, 232), tooth=(252, 253, 255), mouth=(92, 20, 62), tongue=(255, 112, 132))
+
+    def new():
+        p = L.Pet("Boreas", "", 1, pal)
+        p.pitch = p.pitch0 = CUBE
+        p.keep_covered = True                                     # his parts turn against each other
+        return p
+    return V, L, new
+
+
+def carved(p, V):
+    """{part: (corners, triangles, colours, normals)} of a finished pet, from his middle"""
+    V.emit_all(p)
+    out = {}
+    for name, q in p.parts.items():
+        v = np.array([tuple(x) for x in q.verts], float) - (0, 0, DOWN)
+        rows = []
+        for f, c in zip(q.faces, q.cols):
+            t = np.array([(f[0], f[i], f[i + 1]) for i in range(1, len(f) - 1)])
+            n = np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]])
+            n = n / max(np.linalg.norm(n), 1e-9)
+            for x in t.reshape(-1):
+                rows.append((*v[x], *n, *(np.array(c[:3]) / 255)))
+        both, at = np.unique(np.round(np.array(rows), 4), axis=0, return_inverse=True)
+        out[name] = both[:, :3], at.reshape(-1, 3), both[:, 6:], both[:, 3:6]
     return out
 
 
-def line(face, pts, r, lift):
-    """a stroke along his skin"""
-    from mathutils import Vector
-    return S.tube([(x, y, face.tree.ray_cast(Vector((x, y, -50)), Vector((0, 0, 1)))[0].z - lift) for x, y in pts], r, 7)
-
-
-# the joints, in the model's own studs from his middle (x to his right, y up, front -Z); EventArrival.luau has the same numbers
-NECK, SHOULDER, HIP, WING, KNOT = (0, -2.2, .4), (3.9, -3.4, -.3), (2.5, -8.4, -.4), (2.4, -3.2, 3.4), (4.4, -2.1, 1.9)
-TAIL = 3.1                                                        # how long a piece of the scarf's end is
+def shone(meshes, most):
+    """the pets' own light and shade, every form with its own value; meshes = what stands together"""
+    import petlight as G
+    fine = {k: B.split(m, most) for k, m in meshes.items()}
+    return {k: (v, f, np.clip(G.paint(c, how), 0, 1), n) for (k, (v, f, c, n)), how in zip(fine.items(), G.forms(list(fine.values()), [], 22, 1.3))}
 
 
 @made
 def Boreas():
-    k = T.Set("Kit", loose=True)
-    face = S.rbox(HEAD, 3.9, 3, (.97, .97)).at((0, FACE, 0))
-    k.add(face, "skin", part="Head")
-    heart = [(4.75 * math.sin(a) * (1 - .07 * math.cos(2 * a)), 3.55 * math.cos(a) + 1.5 * math.exp(-((abs(math.sin(a)) - .62) / .3) ** 2) * max(math.cos(a), 0)) for a in np.linspace(0, math.tau, 45)[:-1]]
-    k.add(drawn(face, heart, (0, 13.35), .24), "pale", part="Heart", keep=True)
-    k.add(S.ball((1.5, 1.15, 1.2), 12, 8), "nose", at=(0, 12.95, -5.7), part="Heart", keep=True)
-    for s in (1, -1):
-        x, y = s * 3.05, 14.35
-        k.add(drawn(face, egg(3.0, 4.1), (x, y), .42, .22), "ink", part="Eyes", keep=True)
-        k.add(drawn(face, egg(2.4, 2.1, 20, 2), (x, y - .85), .5, .22), "iris", part="Eyes", keep=True)
-        k.add(drawn(face, egg(1.25, 1.45, 14, 2, -12), (x + .42, y + .92), .72, .12), "shine", part="Eyes", keep=True)
-        k.add(drawn(face, egg(.62, .62, 10, 2), (x - .55, y - .72), .78, .08), "shine", part="Eyes", keep=True)
-        k.add(line(face, [(x + 1.45 * math.sin(a), y - .9 + 1.5 * math.cos(a)) for a in np.linspace(-1.3, 1.3, 11)], .27, .3), "ink", part="Happy", keep=True)
-        k.add(drawn(face, egg(2.5, 1.5, 16, 2.2), (s * 4.35, 11.85), .3, .16), "rose", part="Cheeks", keep=True)
-        k.add(S.ball((5.4, 4.4, 4.8), 14, 9), "puff", at=(s * 3.6, 11.55, -4.1), part="Puff", keep=True)      # his cheeks full of air; small they are inside his head
-        k.add(S.ball((2.7, 1.8, 1.4), 12, 7), "rose", at=(s * 4.3, 11.8, -5.95), rot=(0, s * -20, 0), part="Puff", keep=True)
-    k.add(line(face, [(1.25 * u, 12.0 - .85 * (1 - u * u)) for u in np.linspace(-1, 1, 11)], .22, .28), "ink", part="Smile", keep=True)
-    half = [(1.75 * math.cos(a), 1.95 * math.sin(a)) for a in np.linspace(math.pi, math.tau, 13)]
-    k.add(drawn(face, S.rounded(half + [(0, .22)], .25, 2), (0, 11.85), .42), "mouth", part="Laugh", keep=True)
-    k.add(drawn(face, egg(1.8, .9, 14), (0, 11.2), .52, .1), "tongue", part="Laugh", keep=True)
-    k.add(drawn(face, egg(1.6, 1.8, 16, 2), (0, 11.35), .34, .1), "nose", part="Oh", keep=True)
-    k.add(drawn(face, egg(1.0, 1.2, 14, 2), (0, 11.35), .5), "mouth", part="Oh", keep=True)
-    # the laurel, a little too big and a little crooked, round his quiff
-    tilt, top = S.turn(6, 0, -11), np.array((.3, FACE + 4.9, -.3))
-    ring = lambda a: np.array((5.0 * math.sin(a), 0, 4.4 * math.cos(a)))                                                             # noqa: E731
-    k.add(S.tube([ring(a) for a in np.linspace(0, math.tau, 29)[:-1]], .34, 6, up=(0, 1, 0), closed=True), "gold", at=top, rot=tilt, part="Head")
-    leaf = S.plate(S.blade(0, 0, 2.7, 0, 1.35, .05, .3, .3, 3), .62, .26, 1)
-    for i in range(7):
-        for s in (1, -1):
-            a = math.pi + s * (i + .4) * math.pi / 7.2
-            t = np.array((5.0 * math.cos(a), 0, -4.4 * math.sin(a))) * s
-            for side in (1, -1):
-                k.add(leaf, "gold2" if side > 0 else "gold", at=top + tilt @ (ring(a) * 1.04), rot=tilt @ S.turn(0, math.degrees(math.atan2(-t[2], t[0])), 0) @ S.turn(0, 0, side * 33 + 6), part="Head", keep=True)
-    # his body, arms, feet
-    tummy = S.rbox((10.6, 9.4, 9.2), 4.1, 3, (.8, .8)).at((0, 5.2, 0))
-    k.add(tummy, "skin", part="Body")
-    k.add(drawn(tummy, egg(7.0, 6.2, 20, 2.4), (0, 4.4), .22, .1), "pale", part="Body", keep=True)
+    """the mighty north wind (2026-12-27, for the small round one): a broad chest over a whirlwind, a beard and a crest of cloud, a square face with
+    a kind grin, great wings, the gold laurel, red mittens and the red scarf"""
+    V, L, new = pets()
+    out = {}
+
+    # ---- head, body and scarf shade each other
+    p = new()
+    h = V.sculpt(p, p.part("Head", parent=None))
+    h.box((0, -.35, 16.45), (4.9, 4.55, 4.55), "skin", rnd=1.2)
+    h.box((0, -4.6, 15.6), (3.85, .35, 3.4), "pale")                                              # his face
+    for s in p.sides():
+        h.box((2.1, -5.2, 18.9), (1.4, .45, .7), "cloud")                                         # brows, lower at the nose: strong, not angry
+        h.box((4.2, -5.0, 19.6), (.9, .6, .7), "cloud")
+        h.box((4.9, -2.5, 13.9), (.7, 2.0, 1.75), "cloud", rnd=.2)                                # the beard comes down before his ears
+        h.cap((3.1, -4.5, 10.5), (4.0, -6.0, 8.0), 1.8, .7, "cloud")
+        h.cap((2.7, -1.8, 20.3), (4.4, 5.2, 23.0), 1.9, .7, "cloud")                              # the crest, blown back
+        h.cap((3.0, 2.0, 18.4), (4.4, 7.6, 19.6), 2.1, .7, "cloud")
+        h.cap((2.0, 2.8, 14.6), (2.6, 6.8, 13.2), 2.2, .7, "cloud")
+    h.box((0, -3.6, 11.55), (4.9, 1.7, .7), "cloud")
+    h.cap((0, -4.6, 10.3), (0, -6.6, 6.6), 2.1, .7, "cloud")
+    h.cap((0, -2.8, 21.0), (.2, 5.4, 25.2), 2.3, .7, "cloud")
+    h.cap((0, 2.0, 20.0), (0, 8.4, 22.0), 2.4, .7, "cloud")
+    h.paint(V.s_fn((-9, -9.5, 0), (9, 9.5, 28), lambda X, Y, Z: Y > 5), "frost", only="cloud")
+    h.box((0, -5.2, 15.05), (.7, .35, .35), "rose")                                               # his nose
+    with p.at(loc=(.2, -.3, 20.4), rot=(5, 5, 0)):                                               # the laurel, a little crooked
+        q = p.parts["Head"]
+        for i in range(24):
+            t = math.radians(15 * i)
+            q.blk((1.55, .6, .6), (5.35 * math.sin(t), 5.0 * math.cos(t), 0), (0, 0, -15 * i), "gold2", bev=.1)
+        for i in range(6):
+            for s in (1, -1):
+                t = math.radians(180 - s * (15 + 26 * i))
+                for lean, key in ((38, "gold"), (-14, "gold2")):
+                    with p.at(loc=(5.7 * math.sin(t), 5.35 * math.cos(t), .2), rot=(0, 0, 180 - math.degrees(t))):
+                        q.prism([(0, -.3), (.62, .8), (.5, 1.7), (0, 2.7), (-.5, 1.7), (-.62, .8)], .5, (0, -.1 if lean > 0 else -.45, 0), (0, s * lean, 0), key)
+    y = V.sculpt(p, p.part("Body"))
+    y.box((0, .1, 8.2), (4.7, 3.9, 4.55), "skin", rnd=.9, taper=(1.55, 1.2))
+    for s in p.sides():
+        y.box((3.0, -4.2, 9.6), (2.6, .6, 1.5), "skin", rnd=.3)                                   # chest
+        y.box((1.4, -4.0, 6.7), (1.2, .7, .7), "pale", rnd=.2)                                    # belly, two rows
+        y.box((1.3, -3.7, 5.0), (1.1, .7, .7), "pale", rnd=.2)
+    for z, r, x, key in ((3.5, 5.5, 0, "cloud"), (2.1, 4.4, .5, "frost"), (.7, 3.2, -.3, "cloud")):    # below the belt he is a whirlwind
+        y.cyl((x, 0, z), (r, r * .84), 1.4, key)
+    c = V.sculpt(p, p.part("Scarf"))
+    ring = lambda ox, oy, z, t: V.s_fn((-ox, -oy, z - t), (ox, oy, z + t), lambda X, Y, Z: (abs(Z - z) <= t) & ((abs(X) / ox) ** 4 + (abs(Y) / oy) ** 4 <= 1) & ((abs(X) / 4.2) ** 4 + (abs(Y) / 3.5) ** 4 >= 1) & ((Y > -3.5) | (abs(X) > 5)))    # noqa: E731  open in front, where his beard is
+    c.add(ring(7.2, 6.1, 11.9, .7), "red")
+    c.add(ring(7.8, 6.5, 10.5, .7), "red2")
+    c.box((-4.55, -6.0, 8.75), (1.4, .7, 2.1), "red")
+    c.box((-4.55, -6.0, 6.3), (1.4, .7, .35), "cloud")
+    c.box((-4.55, -6.0, 5.6), (1.4, .7, .35), "red")
+    out.update(shone(carved(p, V), 2.2))
+
+    # ---- what moves by itself
     for s, n in ((1, "R"), (-1, "L")):
-        j = np.array(SHOULDER) * (s, 1, 1) + (0, DOWN, 0)
-        k.add(S.tube([j + (0, .2, 0), j + (s * 1.5, -.9, -.3), j + (s * 3, -1.9, -.7)], (1.5, 1.42, 1.3), 10), "skin", part="Arm" + n)
-        e = S.turn(0, 0, s * 56)
-        k.add(S.rbox((3.4, 1.5, 3.3), .7, 2), "cloud", at=j + (s * 2.75, -1.75, -.65), rot=e, part="Arm" + n)
-        k.add(S.rbox((3.4, 3.9, 3.0), 1.4, 2), "scarf2", at=j + (s * 4.45, -2.9, -1), rot=e, part="Arm" + n)
-        k.add(S.rbox((1.5, 2.3, 1.6), .7, 2), "scarf2", at=j + (s * 4.5, -1.35, -1.9), rot=(30, 0, s * 12), part="Arm" + n)
-        f = np.array(HIP) * (s, 1, 1) + (0, DOWN, 0)
-        k.add(S.rbox((3.5, 2.7, 4.6), 1.25, 2), "skin2", at=f + (s * .1, -1.1, -1.0), rot=(-20, s * -12, 0), part="Foot" + n)
-    # the scarf: twice round his neck, one end on his chest, the other one flies in three pieces
-    loop = lambda w, h: [(w * math.copysign(abs(math.cos(a)) ** .62, math.cos(a)), h * math.copysign(abs(math.sin(a)) ** .62, math.sin(a))) for a in np.arange(12) * math.tau / 12]     # noqa: E731
-    for r, z, y, w, h, rot, paint in ((4.75, .93, 8.4, .95, 1.05, (3, 0, 5), "scarf"), (4.55, .93, 9.45, .85, .8, (-4, 0, -5), "scarf2")):
-        k.add(S.hoop([(r + a, b) for a, b in loop(w, h)], 26, 80).at(rot=(90, 0, 0), k=1).at(k=(1, 1, z)), paint, at=(0, y, 0), rot=rot, part="Scarf")
-    k.add(S.rbox((2.5, 2.7, 1.7), .75, 2), "scarf2", at=(2.7, 8.15, -4.45), rot=(0, -26, 12), part="Scarf")
-    k.add(S.rbox((2.5, 3.7, 1.15), .5, 2, (.86, 1)), "scarf", at=(3.0, 6.05, -4.7), rot=(8, -22, 9), part="Scarf")
-    k.add(S.rbox((2.65, .95, 1.3), .42, 2), "white", at=(3.25, 4.65, -4.95), rot=(8, -22, 9), part="Scarf")
-    knot = np.array(KNOT) + (0, DOWN, 0)
-    for i in range(3):
-        w = 2.7 + .25 * i
-        k.add(S.rbox((TAIL + 1.1, w, 1.05 - .1 * i), .45, 2), "scarf" if i % 2 else "scarf2", at=knot + (TAIL * (i + .5), 0, 0), part="Tail%d" % (i + 1))
+        at = lambda j, x, y0, z: (-s * (j[0] + x), j[2] + y0, j[1] + DOWN + z)                    # noqa: E731  from a joint: outward, back, up
+        p = new()
+        a = V.sculpt(p, p.part("Arm" + n, parent=None))
+        a.cap(at(SHOULDER, .6, 0, 0), at(SHOULDER, 3.4, -.5, -2.0), 2.0, 1.75, "skin")
+        a.ell(at(SHOULDER, 1.9, .1, .6), (2.7, 2.8, 2.2), "cloud")                                # a cloud on each shoulder
+        a.cap(at(SHOULDER, 2.6, .6, 1.6), at(SHOULDER, 5.2, 2.2, 3.4), 1.5, .7, "frost")
+        a.box(at(SHOULDER, 4.0, -.8, -2.4), (2.1, 2.1, .7), "cloud", rnd=.3)
+        a.box(at(SHOULDER, 4.7, -1.1, -4.8), (2.1, 2.1, 1.75), "red", rnd=.7)
+        a.box(at(SHOULDER, 2.3, -2.2, -4.5), (.7, 1.4, 1.05), "red2", rnd=.2)
+        for x in (-.7, .7):                                                                       # fingers
+            a.cut(V.s_box(at(SHOULDER, 4.7 + x, -3.2, -6.0), (.2, .5, 1.1)))
+        out.update(shone(carved(p, V), 1.8))
+        p = new()
+        f = V.sculpt(p, p.part("Foot" + n, parent=None))                                          # two small whirls beside the great one
+        f.ell(at(HIP, 2.2, -.4, -.7), (2.3, 1.9, 1.6), "cloud")
+        f.ell(at(HIP, 4.5, -.6, .5), (1.2, 1.2, 1.3), "frost")
+        out.update(shone(carved(p, V), 1.8))
+        p = new()
+        w = p.part("Wing" + n, parent=None)
+
+        def feather(deg, a0, a1, wide, back, key, end=None):                                      # from a0 to a1 studs out of the joint
+            u, z = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+            for lo, hi, k, thick, slim in ((a0, a1 if end is None else a1 - 2.6, key, .8, 1 if end else .6), (a1 - 2.75, a1, end, .64, .5)):
+                if k:
+                    mid = (lo + hi) / 2
+                    w.blk((wide, thick, hi - lo), at(WING, u * mid, back, z * mid), (0, -s * (90 - deg), 0), k, bev=.2, top=(slim, 1))   # noqa: B023
+        for i, (deg, long, wide) in enumerate(((80, 13.6, 2.7), (62, 15.0, 3.0), (44, 14.8, 3.1), (26, 13.2, 3.0), (8, 10.8, 2.9), (-10, 8.2, 2.6))):
+            feather(deg, 1.5, long, wide, .95 - .13 * i, "cloud", "skin")
+        for i, (deg, long) in enumerate(((70, 9.0), (50, 9.2), (30, 8.4), (10, 7.0), (-9, 5.4))):
+            feather(deg, 1.2, long, 2.5, -.05 - .12 * i, "frost")
+        for i, (deg, long) in enumerate(((60, 5.6), (36, 5.4), (12, 4.6))):
+            feather(deg, .6, long, 2.6, -.95 - .12 * i, "cloud")
+        w.blk((2.6, 2.3, 2.6), at(WING, .4, -.2, .4), (0, 45, 0), "cloud", bev=.4)
+        out.update(shone(carved(p, V), 2.4))
+    for i in range(3):                                                                            # the scarf's other end flies in three pieces, like a flag
+        p = new()
+        q, tall, thick = p.part("Tail%d" % (i + 1), parent=None), 3.3 + .35 * i, 1.35 - .12 * i
+        mid = (-(KNOT[0] + TAIL * (i + .5)), KNOT[2], KNOT[1] + DOWN)
+        q.blk((TAIL + 1.1, thick, tall), mid, (0, 0, 0), "red2" if i % 2 else "red", bev=.18)
         if i == 2:
-            for x in (-.9, 1.0):
-                k.add(S.rbox((.8, w + .14, 1.0), .36, 2), "white", at=knot + (TAIL * (i + .5) + x, 0, 0), part="Tail3")
-    y = FACE + 5.2
-    fluff(k, "Head", ((0, y - .2, 0, 5.0), (-2.2, y, .3, 3.9, 10), (2.0, y - .1, .5, 3.8, -8), (-.7, y + 2.3, -.3, 3.9, 14), (1.1, y + 3.9, -.3, 2.9, -20), (2.9, y + 3.9, -.2, 1.9, -46)))
-    for s, n in ((1, "R"), (-1, "L")):
-        at = (np.array(WING) + (0, DOWN, 0)) * (s, 1, 1)
-        k.group(S.wing(10, great=("quill",), arm=None, n=(4, 0), deep=.15, wide=1.7, tilt=9, edge=.06, lean=2, fine=4), at=at, mirror=s < 0, part="Wing" + n)
-        fluff(k, "Wing" + n, [(at[0] + s * a, at[1] + b, at[2], q, s * t) for a, b, q, t in ((.4, .2, 3.0, 0), (.9, 2.4, 3.2, 8), (2.4, 4.4, 3.0, 20), (4.4, 5.6, 2.4, 34), (2.9, 1.6, 2.3, 16))])
-    whole = {name: (v @ TO - (0, 0, DOWN), f, c * 255, n @ TO) for name, v, f, c, n in k.meshes()}
-    solid = ["Head", "Body", "Scarf"]
-    alone = ["ArmL", "ArmR", "FootL", "FootR", "WingL", "WingR", "Tail1", "Tail2", "Tail3"]
-    flat = ["Eyes", "Happy", "Cheeks", "Puff", "Smile", "Laugh", "Oh"]     # light drawn on them would only make them dirty
-    tris = {"Head": 4200, "Body": 1500, "Scarf": 2100, "ArmL": 900, "ArmR": 900, "WingL": 1300, "WingR": 1300, "FootL": 500, "FootR": 500}
-    out = lit("Boreas", whole, [(solid, ())] + [([n], ()) for n in alone], tris, 9) + [["Boreas_" + n, *game(whole[n])] for n in flat]
-    out[0][1:] = B.join(out[0][1:], game(whole["Heart"]))
-    return out
+            for x in (.5, -1.0):
+                q.blk((.7, thick + .16, tall + .16), (mid[0] + x, mid[1], mid[2]), (0, 0, 0), "cloud", bev=.12)
+            for k in range(4):
+                q.blk((1.2, thick - .2, .6), (mid[0] - 2.5, mid[1], mid[2] + (k - 1.5) * .98), (0, 0, 0), "red", bev=.1)
+        out.update(shone(carved(p, V), 1.4))
+
+    # ---- his face: flat pictures that take turns, without light, which would only make them dirty
+    p = new()
+    p.part("Body")
+    FACE = -4.55                                                                                  # a little inside his skin, which is at -4.9
+
+    def mark(name, rows, x, z, cell, proud, key, twice=False):
+        q = p.part(name, parent=None)
+        for s in (1, -1) if twice else (0,):
+            V.pix(p, q, rows, (s * x, FACE, z), cell, key, 4.9 + FACE + proud)
+    PIC = {"#": "ink", "W": "tooth", "b": "iris", "r": "rose", "m": "mouth", "t": "tongue"}
+    mark("Eyes", ["#####", "#WW##", "#WW##", "#####", "#bbb#"], 2.2, 16.55, .54, .26, PIC, True)
+    mark("Happy", [".###.", "##.##", "#...#"], 2.2, 16.5, .54, .26, PIC, True)
+    mark("Cheeks", ["rrr", "rrr"], 3.1, 14.25, .46, .14, PIC, True)
+    mark("Smile", ["#.......#", "##.....##", ".#######."], 0, 13.65, .46, .2, PIC)
+    mark("Laugh", ["#########", "#WWWWWWW#", "#mmmmmmm#", "#mmtttmm#", ".#######."], 0, 13.6, .42, .3, PIC)
+    mark("Oh", [".###.", "#mmm#", "#mmm#", ".###."], 0, 13.6, .44, .3, PIC)
+    f = V.sculpt(p, p.part("Puff", parent=None))
+    for s in p.sides():                                                                           # his cheeks full of air; small they are inside his head
+        f.ell((3.1, -4.2, 13.6), (2.3, 2.2, 1.9), "pale")
+        f.stamp(["rrr", "rrr"], s * 3.3, 13.7, {"r": "rose"})
+    del p.parts["Body"]
+    flat = carved(p, V)
+    out["Puff"] = shone({"Puff": flat.pop("Puff")}, 1.8)["Puff"]
+    out.update(flat)
+    return [["Boreas_" + n, *game((v, f, c * 255, m))] for n, (v, f, c, m) in out.items()]
 
 
 # ------------------------------------------------------------------------------------------------ the snow of his two films, 1:1

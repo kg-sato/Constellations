@@ -3,12 +3,15 @@
 -- ways to tell the short take-off, each known by its first picture. TakeoffFilm plays them by turns with its own short one and keeps for
 -- all four what the run needs: the crack, the clock, the length, the skip and the hand-over into the flight camera.
 --   2 straight up  from high over the pad: its wings open like a flower, he looks up out of the middle, the dust races away over the
---                  grass and he grows out of it, past the lens; it turns over after him, sees him go through a ceiling of clouds, and follows
---   3 the run-up   flat from the side: he sprints to the edge of the island, leaps and is gone below it; a feather; then he comes up
---                  before the lens, one huge stroke of the wings, and away through the clouds with the lens after him
+--                  grass and he grows out of it until he fills the lens; behind his wings the cut to the corridor. The shortest of
+--                  them, 2.4 s (2026-12-27, owner: "too long")
+--   3 one stroke   low before him: he stands, chest out, his wings go up and beat once, and he rises as he stands; in the air the
+--                  lens goes half round him, from his face to his back; the second stroke takes him through the clouds (2026-12-27, for the
+--                  run-up; owner: "Dont like the tripping and chasing part")
 --   4 the gust     without a cut: the lens lies behind him among the feathers of his wings; they fold, everything trembles, and it is
 --                  dragged along behind him through the hole in the clouds
--- TakeoffWays[n](c) -> { Shots, Slow, Cues, Step = fn(film, t, x), Body = fn?, Trail = part?, Done = fn? }   t = scene second, x = since the crack
+-- TakeoffWays[n](c) -> { Shots, Slow, Cues, Step = fn(film, t, x), Body = fn?, Trail = part?, Done = fn?, Go = number?, Tail = number? }
+--   t = scene second, x = since the crack; Go = the cut into the corridor and its day, Tail = the end, both since the crack, if not TakeoffFilm's own
 --   c: K (the crack), P (the pad's frame, on its deck), WallFrame, Fan() MoveFan(wide, lift, slam, t) (the pad's wings), Holo(k) (its light
 --      hoops, 1 = out of sight), Rim(on), me() (where he is), smooth out back
 -- In 2 and 3 the picture has him where the run does not: his body is moved on its own joints (stage), the run never.
@@ -21,7 +24,6 @@ local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local CorridorMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath"))
-local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 
 local TakeoffWays = {}
 
@@ -74,13 +76,41 @@ local function act(list, at, fn, keep)
 	table.insert(list, { At = at, Do = fn, Keep = keep })
 end
 -- the two slow beats every short take-off has, for they are part of its length: the crack itself, and one of the way's own
-local function beats(K, at)
-	return { { At = K + 0.01, Speed = 0.06, For = 0.05, In = 0.01, Out = 0.05 }, { At = K + at, Speed = 0.3, For = 0.3, In = 0.05, Out = 0.08 } }
+local function beats(K, at, long)
+	return { { At = K + 0.01, Speed = 0.06, For = 0.05, In = 0.01, Out = 0.05 }, { At = K + at, Speed = 0.3, For = long or 0.3, In = 0.05, Out = 0.08 } }
 end
 -- the corridor's own camera, `back` studs further off and `low` lower
 local function chase(at, back, low)
 	local eye, look = FlightFilm.Chase(at)
 	return eye - DIR * (back or 0) - UP * (low or 0), look
+end
+
+-- dust, petals and feathers race away over the ground, to all four sides
+local function ringOut(name)
+	local ring = {}
+	for _, dir in { Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Front, Enum.NormalId.Back } do
+		for _, l in FXKit.layers(
+			FlightFilm.Drum(FXKit.T.smoke or FXKit.T.dust, 22, NumberRange.new(88, 104), { 5, 9, 12 }, NumberRange.new(0.8, 1.2), FXKit.cs(RGB(255, 248, 232), RGB(236, 240, 214)), { book = if FXKit.T.smoke then "once" else nil, alpha = FXKit.fade(0.12, 0.05, 0.4), light = 0, influence = 1 }),
+			FlightFilm.Drum(FXKit.T.petal, 12, NumberRange.new(60, 120), { 1.6, 1.5, 0.8 }, NumberRange.new(1, 1.7), FXKit.cs(RGB(126, 208, 96), RGB(255, 196, 228)), { alpha = FXKit.fade(0, 0.05, 0.7), light = 0, influence = 1, spin = NumberRange.new(-260, 260) }),
+			FlightFilm.Drum(FXKit.T.feather, 4, NumberRange.new(50, 90), { 1.8, 2, 1.4 }, NumberRange.new(1, 1.8), FXKit.cs(WHITE), { alpha = FXKit.fade(0, 0.05, 0.7), light = 0.1, influence = 0.8, spin = NumberRange.new(-200, 200) })) do
+			l.spec.dir, l.spec.shape, l.spec.style, l.spec.spread = dir, Enum.ParticleEmitterShape.Box, nil, Vector2.new(45, 45)
+			table.insert(ring, l)
+		end
+	end
+	FlightFilm.Fx(name, ring).part.Size = V(38, 1, 38)
+end
+
+-- the lens stands in the pad's flash: its star, its sparks and its beam filled the picture with white
+local function padDark()
+	for _, name in { "FX_Launch", "FxPillar" } do
+		for _, d in workspace:FindFirstChild(name, true) and workspace:FindFirstChild(name, true):GetDescendants() or {} do
+			if d:IsA("Beam") then
+				d.Enabled = false
+			elseif d:IsA("ParticleEmitter") and d.Orientation ~= Enum.ParticleOrientation.VelocityPerpendicular then -- its rings stay
+				d:Clear()
+			end
+		end
+	end
 end
 
 ------------------------------------------------------------------------------------------------ 2: straight up
@@ -127,19 +157,12 @@ TakeoffWays[2] = function(c)
 	local K, P, State = c.K, c.P, FlightFilm.State
 	local smooth, back = c.smooth, c.back
 	local start = FlightFilm.Root().CFrame
-	local CEIL = 172 -- studs over the pad: the clouds he goes through
-	local MEET, GO = 0.42, 1.12 -- after the crack: he is past the lens; the cut into the corridor, inside the torn cloud
-	local ceiling = CFrame.lookAt(P * V(0, CEIL), P * V(0, CEIL + 1), -Vector3.zAxis)
+	local GO = 0.41 -- after the crack: he fills the lens, and behind him is the cut into the corridor
 	local film = nil
 	local petals = flower(c)
-	local opened = nil
 
 	local function rise(x)
-		if x <= 0 then
-			return 0
-		end
-		local y = 230 * (x - 0.07 * (1 - math.exp(-x / 0.07)))
-		return if y < CEIL then y else CEIL + (y - CEIL) * 0.55 -- the cloud takes some of his speed: the lens stays with him
+		return if x > 0 then 230 * (x - 0.07 * (1 - math.exp(-x / 0.07))) else 0
 	end
 	local function at(t, root)
 		local x = t - K
@@ -148,27 +171,18 @@ TakeoffWays[2] = function(c)
 	local function him()
 		return at(film.T, FlightFilm.Root().CFrame).Position
 	end
-	local function lens() -- it falls toward the flower, and he comes to meet it; then up after him, through the hole
+	local function lens() -- it falls toward the flower, and he comes to meet it
 		local t = film.T
-		local x = t - K
-		local h = 80 + 50 * (1 - smooth(t / (K + 0.15))) + 104 * math.max(0, (x - 0.48) / (GO - 0.48)) ^ 1.8
-		return P * V(2.6, h, -7.2 - 6 * (1 - smooth(t / K)))
+		return P * V(2.6, 80 + 50 * (1 - smooth(t / (K + 0.15))), -7.2 - 6 * (1 - smooth(t / K)))
+	end
+	local function corridor() -- 1: close and low behind him, 0: the flight's own camera
+		return 1 - smooth((film.T - K - GO) / 0.65)
 	end
 	local function toHim()
 		return (P * V(0, 1.4, -0.5)):Lerp(him() + V(0, 1.4), smooth((film.T - K) / 0.12))
 	end
 
-	local ring = {} -- the dust, to all four sides
-	for _, dir in { Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Front, Enum.NormalId.Back } do
-		for _, l in FXKit.layers(
-			FlightFilm.Drum(FXKit.T.smoke or FXKit.T.dust, 22, NumberRange.new(88, 104), { 5, 9, 12 }, NumberRange.new(0.8, 1.2), FXKit.cs(RGB(255, 248, 232), RGB(236, 240, 214)), { book = if FXKit.T.smoke then "once" else nil, alpha = FXKit.fade(0.12, 0.05, 0.4), light = 0, influence = 1 }),
-			FlightFilm.Drum(FXKit.T.petal, 12, NumberRange.new(60, 120), { 1.6, 1.5, 0.8 }, NumberRange.new(1, 1.7), FXKit.cs(RGB(126, 208, 96), RGB(255, 196, 228)), { alpha = FXKit.fade(0, 0.05, 0.7), light = 0, influence = 1, spin = NumberRange.new(-260, 260) }),
-			FlightFilm.Drum(FXKit.T.feather, 4, NumberRange.new(50, 90), { 1.8, 2, 1.4 }, NumberRange.new(1, 1.8), FXKit.cs(WHITE), { alpha = FXKit.fade(0, 0.05, 0.7), light = 0.1, influence = 0.8, spin = NumberRange.new(-200, 200) })) do
-			l.spec.dir, l.spec.shape, l.spec.style, l.spec.spread = dir, Enum.ParticleEmitterShape.Box, nil, Vector2.new(45, 45)
-			table.insert(ring, l)
-		end
-	end
-	FlightFilm.Fx("FlowerRing", ring).part.Size = V(38, 1, 38)
+	ringOut("FlowerRing")
 
 	local cues = {}
 	act(cues, 0, function()
@@ -177,7 +191,7 @@ TakeoffWays[2] = function(c)
 	end)
 	act(cues, K + 0.03, function() FlightFilm.Day(0, 0, -0.3, 0.12) end) -- the run's first section has just asked for its own light
 	act(cues, K, function() FlightFilm.Emit("FlowerRing", P * CFrame.new(0, 0.4, 0), nil, 1) end)
-	act(cues, GO + K, function() FlightFilm.Day(1, 0, -0.3, 0.15) end, true)
+	act(cues, K + GO, function() FlightFilm.Day(1, 0, -0.3, 0.15) end, true)
 	sfx(cues, 0.02, "WhooshLow")
 	sfx(cues, 0.02, "WingUnfurl", { Volume = 0.9 })
 	sfx(cues, 0.05, "HarpGliss", { Volume = 0.35 })
@@ -186,58 +200,46 @@ TakeoffWays[2] = function(c)
 	sfx(cues, K, "HitBoom", { Volume = 0.8 })
 	sfx(cues, K, "WingSlam")
 	table.insert(cues, { At = K, Shake = { 1.6, 0.4 } })
-	sfx(cues, K + MEET - 0.06, "WhooshBy")
+	sfx(cues, K + GO - 0.06, "WhooshBy")
+	sfx(cues, K + GO, "WhooshBig", { Volume = 0.8 })
 
 	return {
 		Trail = torso(),
-		Slow = beats(K, 0.25), -- he grows from a toy to a face in it
+		Go = GO,
+		Tail = 1.2,
+		Slow = beats(K, 0.24, 0.25), -- he grows from a toy to a face in it
 		Cues = cues,
 		Shots = {
 			{ At = 0, Cam = lens, Look = toHim, Mm = { 27, 24 }, Roll = { -7, 3 }, Hand = 0.12, Ease = "Linear", Grade = { Tint = RGB(240, 236, 232), Brightness = -0.03, Contrast = 0.16, Saturation = 0.06, In = 0.1 } },
-			{ At = K + MEET, Blend = 0.15, Cam = lens, Look = function() return him() + V(0, 9) end, Mm = { 21, 24 }, Roll = { 8, -10 }, Hand = 0.25, Ease = "Linear" },
-			{ At = K + GO, Cam = function()
-				return (chase(nil, 12 * (1 - smooth((film.T - K - GO) / 0.75)), 7 * (1 - smooth((film.T - K - GO) / 0.75))))
-			end, Look = function() return select(2, FlightFilm.Chase()) end, Mm = { 19, 14.3 }, Roll = { -10, 0 }, Ease = "InOut", Grade = { In = 0.5 } },
+			{ At = K + GO, Cam = function() return (chase(nil, -7 * corridor(), 6 * corridor())) end, Look = function() return select(2, FlightFilm.Chase()) end, Mm = { 19, 14.3 }, Roll = { -10, 0 }, Ease = "InOut", Grade = { In = 0.5 } },
 		},
 		Body = stage(at, function(t, out)
 			local x = t - K
 			if x < 0 then
-				return BodyPose.Mix(BodyPose.Mix(POSES.padCharge, POSES.flowerLook, smooth(t / 0.3), out), POSES.flowerCoil, smooth((t - 0.52) / 0.24), out)
+				return BodyPose.Mix(BodyPose.Mix(POSES.padCharge, POSES.flowerLook, smooth(t / 0.28), out), POSES.flowerCoil, smooth((t - 0.45) / 0.22), out)
 			end
-			return BodyPose.Mix(POSES.soarUp, POSES.soarOpen, smooth((x - 0.24) / 0.1) * (1 - smooth((x - 0.46) / 0.12)), out)
+			return BodyPose.Mix(POSES.soarUp, POSES.soarOpen, smooth((x - 0.24) / 0.1), out)
 		end),
 		Step = function(f, t, x)
 			film = f
 			c.Holo(1)
 			if f.Skipped or x >= GO then
 				release()
-				CloudWall.Hide()
 				State.CineWings = nil
 				FlightFilm.Lean("soarUp", 1 - smooth((x - GO) / 0.45))
 				return
 			end
 			State.CineWings = if (t > 0.12 and t < K - 0.2) or x > 0.25 then "flare" else nil
 			for _, p in petals do -- a bud, open, drawn up, slammed flat
-				local wide = back((t - p.Late) / 0.55)
+				local wide = back((t - p.Late) / 0.5)
 				local a = (if p.Inner then 26 else 36) * (1 - wide) - (if p.Inner then 40 else 58) * wide
 				if x < 0 then
-					a += 16 * smooth((t - 0.5) / 0.25)
+					a += 16 * smooth((t - 0.44) / 0.22)
 				else
 					a -= (if p.Inner then 26 else 14) * c.out(x / 0.1) * math.exp(-1.5 * x)
 				end
 				p.Part.CFrame = p.Turn * CFrame.fromAxisAngle(p.Axis, a * D) * p.From
 			end
-			if not opened and rise(x) > CEIL - 6 then
-				opened = t
-				local mid = P * V(0, CEIL)
-				FlightFilm.Emit("TakeoffHole", CFrame.new(mid), RGB(255, 236, 190), 1)
-				FXKit.pulse(mid, RGB(96, 70, 34), 60, 0.9)
-				State.PlaySfx("CloudShatter")
-				State.PlaySfx("WhooshBig")
-				State.PlaySfx("HitSub", { Volume = 0.7 })
-				State.Signals.CameraShake:Fire(1.3, 0.45)
-			end
-			CloudWall.Move(ceiling, t, math.clamp((t - 0.1) / (K + 0.45), 0, 1), if opened then t - opened else nil, 0, 0, 1, { lens(), him() })
 		end,
 		Done = function()
 			for _, p in petals do
@@ -249,13 +251,12 @@ TakeoffWays[2] = function(c)
 	}
 end
 
------------------------------------------------------------------------------------------------- 3: the run-up
+------------------------------------------------------------------------------------------------ 3: one stroke
 
--- off the edge, head first; up again, thrown wide; the stroke
-POSES.edgeLeap = deg({ Waist = V(-14), Neck = V(34), LArm = V(118, 0, -26), RArm = V(118, 0, 26), LElbow = V(14), RElbow = V(14), LLeg = V(-34, 0, -6), RLeg = V(44, 0, 6), LKnee = V(-24), RKnee = V(-70) })
-POSES.edgeDive = deg({ Waist = V(6), Neck = V(24), LArm = V(-22, 0, -20), RArm = V(-22, 0, 20), LElbow = V(6), RElbow = V(6), LLeg = V(-10, 0, -4), RLeg = V(-4, 0, 4), LKnee = V(-10), RKnee = V(-18) })
-POSES.edgeRise = deg({ Waist = V(14), Neck = V(6), LArm = V(66, 0, -96), RArm = V(66, 0, 96), LElbow = V(18), RElbow = V(18), LLeg = V(12, 0, -16), RLeg = V(38, 0, 12), LKnee = V(-30), RKnee = V(-78) })
-POSES.edgeStroke = deg({ Waist = V(-18), Neck = V(20), LArm = V(8, 0, -30), RArm = V(8, 0, 30), LElbow = V(30), RElbow = V(30), LLeg = V(52, 0, -10), RLeg = V(60, 0, 10), LKnee = V(-84), RKnee = V(-92) })
+-- chest out, chin up, his arms stay down: the wings do it all; then they beat him off into the corridor
+POSES.strokeProud = deg({ Waist = V(10), Neck = V(12), LArm = V(-16, 0, -18), RArm = V(-16, 0, 18), LElbow = V(14), RElbow = V(14), LLeg = V(2, 0, -9), RLeg = V(2, 0, 9), LKnee = V(-3), RKnee = V(-3) })
+POSES.strokeHang = deg({ Waist = V(8), Neck = V(4), LArm = V(-12, 0, -30), RArm = V(-12, 0, 30), LElbow = V(12), RElbow = V(12), LLeg = V(-4, 0, -3), RLeg = V(20, 0, 3), LKnee = V(-6), RKnee = V(-48) })
+POSES.strokeGo = deg({ Waist = V(-18), Neck = V(20), LArm = V(8, 0, -30), RArm = V(8, 0, 30), LElbow = V(30), RElbow = V(30), LLeg = V(52, 0, -10), RLeg = V(60, 0, 10), LKnee = V(-84), RKnee = V(-92) })
 local MORNING = { Ambient = RGB(128, 104, 112), OutdoorAmbient = RGB(176, 140, 132), Brightness = 2.2, ExposureCompensation = -0.2, AtmosphereDensity = 0.27, AtmosphereColor = RGB(255, 200, 158),
 	AtmosphereDecay = RGB(255, 150, 112), Haze = 1, Glare = 0, Bloom = 0.15 }
 local PEACH = RGB(255, 222, 204)
@@ -264,66 +265,48 @@ TakeoffWays[3] = function(c)
 	local K, P, State = c.K, c.P, FlightFilm.State
 	local smooth, out = c.smooth, c.out
 	local start = FlightFilm.Root().CFrame
-	local stand = start.Position.Y - P.Y
-	local hub = WorldConfig.Hub
-	local EDGE = hub.FloorCenter.Z - hub.FloorSize.Z / 2 + 0.7 -- the middle of the stone rim, 1.1 over the floor
-	local RISE, STROKE, HOME = 0.6, 0.88, 1.5 -- after the crack: he comes up; beats his wings; is where the run has him
-	local film, opened, beaten = nil, nil, false
+	local HIGH = 34 -- studs one stroke lifts him
+	local AIR, GO, HOME = 0.1, 0.98, 1.62 -- after the crack: the cut to him in the air; the second stroke; he is where the run has him
+	local film, opened, beaten = nil, nil, 0
 	local hole = V(0) -- where he comes through the wall, in its frame
 
-	local function floor(z) -- the pad's steps, the grass, the rim
-		local r = math.abs(z - P.Z)
-		return hub.TopY + (if r < 10 then P.Y - hub.TopY elseif r < 14 then 1.1 elseif r < 18 then 0.7 elseif z < EDGE + 1.4 then 1.1 else 0)
-	end
-	local function run(u) -- 0..1: how far along he is, and his stride's turn
-		return 0.2 * u + 0.8 * u * u, 2 * math.pi * (0.8 * u + 2 * u * u)
-	end
-	local far = P.Z - EDGE
-	local leapt = V(P.X, floor(EDGE) + stand, EDGE)
-	local top = V(P.X, hub.TopY + 8.8, EDGE - 8.5) -- where he hangs before the lens
+	local top = start.Position + V(0, HIGH)
 	local function at(t, root)
 		local x = t - K
-		if x < 0 then
-			local u = math.max(t / K, 0)
-			local s, ph = run(u)
-			local z = P.Z - far * s
-			local y = (floor(z - 1) + floor(z) + floor(z + 1)) / 3 + stand + 0.45 * math.abs(math.sin(ph)) * smooth(u * 4)
-			return CFrame.new(P.X, y, z) * CFrame.Angles(-(10 + 16 * u) * D, 0, 0)
-		elseif x < 0.42 then
-			return CFrame.new(leapt + V(0, 17 * x - 150 * x * x, -64 * x)) * CFrame.Angles(-(26 + 96 * smooth(x / 0.34)) * D, 0, 0)
-		elseif x < RISE then
-			return CFrame.new(P.X, -40, EDGE - 8.5) -- under the island's shelf
-		elseif x < STROKE then
-			return CFrame.new(top - V(0, 34 * (1 - out((x - RISE) / (STROKE - RISE))), 0)) * CFrame.Angles(0, math.pi - 0.2, 0)
+		if x < GO then
+			return start + V(0, HIGH * (if x > 0 then out(x / 0.95) else 0))
 		end
-		local u = 1 - (1 - math.min((x - STROKE) / (HOME - STROKE), 1)) ^ 1.7 -- shot away by the stroke
-		return CFrame.new(top:Lerp(root.Position, u)) * (CFrame.Angles(0, math.pi - 0.2, 0):Lerp(root.Rotation, smooth((x - STROKE) / 0.26)))
+		local u = 1 - (1 - math.min((x - GO) / (HOME - GO), 1)) ^ 1.7 -- shot away by the stroke
+		return CFrame.new(top:Lerp(root.Position, u)) * (start.Rotation:Lerp(root.Rotation, smooth((x - GO) / 0.26)))
 	end
-	local function him()
-		return at(film.T, FlightFilm.Root().CFrame).Position
+	local function him(late)
+		return at(film.T - (late or 0), FlightFilm.Root().CFrame).Position
 	end
-	-- beside him, a little slower than he is; it stops at the edge, looks out where he went, and is off after him
+	-- low before him on the pad's rim; then in the air half round him, from his face to his back, where the flight's own camera is. As he goes
+	-- it lets him get away first
+	local function low()
+		return P * V(2.2, 0.9, -13.4 + 1.6 * smooth(film.T / K))
+	end
+	local function round()
+		local x = film.T - K
+		local u = smooth((x - AIR - 0.06) / (GO - AIR - 0.04))
+		local a, far = math.rad(16 + 164 * u), 9 + 7 * u
+		return him(0.05 * smooth((x - GO) / 0.12) * (1 - smooth((x - GO - 0.3) / 0.7))) + DIR * (math.cos(a) * far) + CorridorMath.RIGHT * (math.sin(a) * far) + UP * (7 * u - 2)
+	end
 	local function lens()
-		local t = film.T
-		local x = t - K
-		local eye = V(P.X + 13.4, P.Y + 0.9, P.Z - 4 - 25.5 * run(math.min(t / K, 1)))
-		eye = eye:Lerp(V(P.X + 3.6, hub.TopY + 3.4, EDGE + 3.6), smooth((x - 0.02) / 0.5))
-		return eye:Lerp((FlightFilm.Chase(him())), smooth((x - STROKE - 0.04) / 0.62))
+		return if film.T < K + AIR then low() else round()
 	end
 	local function look()
 		local x = film.T - K
-		local p, out_ = him(), V(P.X, hub.TopY + 8, EDGE - 34)
-		if x < RISE then
-			return (p + V(0, 0.7, -1.2 * math.min(film.T / K, 1))):Lerp(out_, smooth((x - 0.14) / 0.4))
+		local p = him()
+		if x < AIR then
+			return (P * V(0, 3.9)):Lerp(p + V(0, 1), smooth(x / 0.06))
 		end
-		return out_:Lerp(p + V(0, 0.8), smooth((x - RISE - 0.05) / 0.2)):Lerp(select(2, FlightFilm.Chase(p)), smooth((x - STROKE - 0.1) / 0.6))
+		return (p + V(0, 1)):Lerp(select(2, FlightFilm.Chase(p)), smooth((x - 0.62) / 0.4))
 	end
 
-	local feather = FlightFilm.Prop("Pickup_GoldenFeather", 0.2)
 	local dust = FXKit.T.smoke or FXKit.T.dust
-	FlightFilm.Fx("RunDust", FXKit.layers(
-		{ n = 3, spec = { tex = dust, book = if FXKit.T.smoke then "once" else nil, life = NumberRange.new(0.35, 0.6), size = FXKit.seq({ 0.8, 2.2, 3 }, 0.3), alpha = FXKit.fade(0.35, 0.1, 0.4), color = FXKit.cs(RGB(250, 232, 210)), speed = NumberRange.new(3, 8), spread = Vector2.new(40, 40), accel = V(0, 2), light = 0, influence = 1 } },
-		{ n = 3, spec = { tex = FXKit.T.petal, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0.34, 0.32, 0.2 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.7), color = FXKit.cs(RGB(126, 208, 96), RGB(172, 228, 124)), speed = NumberRange.new(9, 20), spread = Vector2.new(34, 34), accel = V(0, -44), light = 0, influence = 1, spin = NumberRange.new(-260, 260) } }))
+	ringOut("StrokeRing")
 	FlightFilm.Fx("StrokeWind", FXKit.layers(
 		FlightFilm.Drum(dust, 12, NumberRange.new(16, 30), { 1.6, 2.8, 3.6 }, NumberRange.new(0.3, 0.55), FXKit.cs(WHITE, PEACH), { book = if FXKit.T.smoke then "once" else nil, alpha = FXKit.fade(0.55, 0.1, 0.4), light = 0, influence = 1 }),
 		FlightFilm.Drum(FXKit.T.feather, 12, NumberRange.new(24, 52), { 0.9, 1, 0.7 }, NumberRange.new(0.8, 1.4), FXKit.cs(WHITE), { alpha = FXKit.fade(0, 0.05, 0.7), light = 0.1, influence = 0.8, spin = NumberRange.new(-200, 200) }),
@@ -336,68 +319,49 @@ TakeoffWays[3] = function(c)
 		FlightFilm.Light(MORNING, 0.12)
 		c.Rim(true)
 	end)
-	act(cues, K + 0.03, function() FlightFilm.Light(MORNING, 0) end)
-	sfx(cues, 0.02, "WhooshFast", { Volume = 0.7 })
-	sfx(cues, 0.02, "RiserShort", { Land = K - 0.04, Volume = 0.6 })
-	for i, u in { 0.24, 0.42, 0.56, 0.68, 0.79, 0.89, 0.97 } do -- his feet
-		sfx(cues, u * K, "BodyThud", { Volume = 0.16 + 0.03 * i, Pitch = 1.5 + 0.06 * i })
-		act(cues, u * K, function()
-			local p = at(film.T, start).Position
-			FlightFilm.Emit("RunDust", CFrame.lookAt(p - V(0, stand - 0.3, -0.6), p + V(0, stand, 3)) * CFrame.Angles(-1, 0, 0), nil, 1)
-		end)
-	end
-	sfx(cues, K, "HitSub", { Volume = 0.8 })
-	sfx(cues, K, "WingSlam", { Volume = 0.6 })
-	table.insert(cues, { At = K, Shake = { 0.8, 0.25 } })
-	sfx(cues, K + 0.12, "WhooshBy", { Volume = 0.7 })
-	sfx(cues, K + 0.22, "Hush", { For = 0.34, To = 0.05 })
-	sfx(cues, K + 0.3, "FeatherFlutter", { Volume = 0.7 })
-	sfx(cues, K + RISE, "WhooshLow")
-	sfx(cues, K + STROKE - 0.02, "WingFlapBig")
-	sfx(cues, K + STROKE, "HitBoom", { Volume = 0.8 })
-	sfx(cues, K + STROKE, "WhooshBig")
-	table.insert(cues, { At = K + STROKE, Shake = { 1.8, 0.4 } })
+	act(cues, K + 0.03, function() FlightFilm.Light(MORNING, 0) end) -- the run's first section has just asked for its own light
+	act(cues, K, function() FlightFilm.Emit("StrokeRing", P * CFrame.new(0, 0.4, 0), nil, 1) end)
+	act(cues, K + 0.001, function() -- what the blow tears loose goes up right before this lens
+		padDark()
+		for _, l in FlightFilm.Fx("TakeoffLoose").layers do
+			l.e:Clear()
+		end
+	end)
+	sfx(cues, 0.04, "ClothRush", { Volume = 0.6 })
+	sfx(cues, 0.16, "WingUnfurl", { Volume = 0.9 })
+	sfx(cues, 0.1, "RiserShort", { Land = K - 0.12, Volume = 0.6 })
+	sfx(cues, K, "HitSub")
+	sfx(cues, K, "HitBoom", { Volume = 0.8 })
+	sfx(cues, K, "WingFlapBig")
+	table.insert(cues, { At = K, Shake = { 1.8, 0.35 } })
+	sfx(cues, K + 0.06, "WhooshFast", { Volume = 0.8 })
+	sfx(cues, K + 0.34, "Hush", { For = 0.4, To = 0.1 })
+	sfx(cues, K + 0.4, "FeatherFlutter", { Volume = 0.6 })
+	sfx(cues, K + GO - 0.02, "WingFlapBig")
+	sfx(cues, K + GO, "HitBoom", { Volume = 0.7 })
+	sfx(cues, K + GO, "WhooshBig")
+	table.insert(cues, { At = K + GO, Shake = { 1.4, 0.35 } })
 
 	return {
 		Trail = torso(),
-		Slow = beats(K, STROKE - 0.15), -- he hangs before the lens, wings wide
+		Slow = beats(K, 0.42), -- he hangs in the air and looks into the lens
 		Cues = cues,
 		Shots = {
-			{ At = 0, Cam = lens, Look = look, Mm = { 26, 28 }, Hand = 0.3, Ease = "Linear", Grade = { Tint = RGB(255, 243, 228), Contrast = 0.1, Saturation = 0.1, In = 0.1 } },
-			{ At = K + 0.14, Cam = lens, Look = look, Mm = { 28, 24 }, Hand = 0.2, Ease = "InOut" },
-			{ At = K + STROKE, Cam = lens, Look = look, Mm = { 24, 14.3 }, Hand = 0.12, Ease = "InOut", Grade = { In = 0.9 } },
+			{ At = 0, Cam = low, Look = look, Mm = { 25, 28 }, Hand = 0.15, Ease = "Linear", Grade = { Tint = RGB(255, 243, 228), Contrast = 0.1, Saturation = 0.1, In = 0.1 } },
+			{ At = K + AIR, Cam = round, Look = look, Mm = { 24, 14.3 }, Roll = { 5, 0 }, Hand = 0.12, Ease = "InOut", Grade = { In = 0.9 } },
 		},
 		Body = stage(at, function(t, mix)
 			local x = t - K
-			if x < 0 then -- a sprint: legs and arms against each other, the knee drawn up on its way forward
-				local u = math.max(t / K, 0)
-				local _, ph = run(u)
-				local w, sn, cn = smooth(t / 0.12), math.sin(ph), math.cos(ph)
-				local swing = 40 + 22 * u
-				mix.Waist, mix.Neck = V(-10, 12 * sn) * D * w, V(26, -10 * sn) * D * w
-				mix.LLeg, mix.RLeg = V(12 + swing * sn, 0, -3) * D * w, V(12 - swing * sn, 0, 3) * D * w
-				mix.LKnee, mix.RKnee = V(-18 - 84 * math.max(0, cn)) * D * w, V(-18 - 84 * math.max(0, -cn)) * D * w
-				mix.LArm, mix.RArm = V(-8 - 56 * sn, 0, -10) * D * w, V(-8 + 56 * sn, 0, 10) * D * w
-				mix.LElbow, mix.RElbow = V(84) * D * w, V(84) * D * w
-				mix.RootDrop, mix.Root, mix.RootMove = nil, nil, nil
-				return mix
-			elseif x < RISE then
-				return BodyPose.Mix(POSES.edgeLeap, POSES.edgeDive, smooth((x - 0.1) / 0.2), mix)
-			elseif x < STROKE + 0.08 then
-				return BodyPose.Mix(POSES.edgeRise, POSES.edgeStroke, smooth((x - STROKE) / 0.08), mix)
+			if x < 0 then
+				return BodyPose.Mix(POSES.padCharge, POSES.strokeProud, 1, mix)
+			elseif x < GO then
+				return BodyPose.Mix(POSES.strokeProud, POSES.strokeHang, smooth((x - 0.05) / 0.3), mix)
 			end
-			return BodyPose.Mix(POSES.edgeStroke, POSES.flight, smooth((x - STROKE - 0.12) / 0.4), mix)
+			return BodyPose.Mix(BodyPose.Mix(POSES.strokeHang, POSES.strokeGo, smooth((x - GO) / 0.08), mix), POSES.flight, smooth((x - GO - 0.12) / 0.4), mix)
 		end),
 		Step = function(f, t, x)
 			film = f
 			c.Holo(1)
-			if feather then
-				local k = (x - 0.24) / 0.6
-				feather.Parent = if k > 0 and k < 1 and not f.Skipped then FlightFilm.Room() else nil
-				if feather.Parent then -- it sways up past the lens in the wind he left
-					feather:PivotTo(CFrame.new(P.X + 2.6 + 1.1 * math.sin(k * 9), hub.TopY + 2.2 + 4.2 * k, EDGE - 5.5 + 2 * k) * CFrame.Angles(0.5 * math.sin(k * 8), k * 3.4, 0.9 * math.cos(k * 9)))
-				end
-			end
 			if f.Skipped or x >= HOME then
 				release()
 				State.CineWings = nil
@@ -405,19 +369,19 @@ TakeoffWays[3] = function(c)
 					CloudWall.Hide()
 				end
 			else
-				State.CineWings = if x < 0.5 then "ride" elseif x < STROKE then "flare" elseif x < STROKE + 0.42 then "train" else nil
+				State.CineWings = if t < 0.14 then "ride" elseif x < GO + 0.42 then "train" else nil
 			end
-			if x >= STROKE and not beaten and not f.Skipped then
-				beaten = true
-				State.TrainFlapAt, State.TrainAmp = os.clock(), 1.3
-				FlightFilm.Emit("StrokeWind", CFrame.new(him() - V(0, 2.5)), nil, 1)
-			end
-			c.MoveFan(smooth(t / 0.25), 0, 0, t)
+			c.MoveFan(smooth(t / 0.35), smooth((t - 0.3) / 0.4) * (if x < 0 then 1 else 0), if x > 0 then out(x / 0.12) else 0, t)
 			if f.Skipped then
 				return
 			end
 			local p = him()
-			if not opened and x > STROKE and (p - c.WallFrame.Position):Dot(DIR) > -4 then
+			if beaten < 2 and x >= (if beaten == 0 then 0 else GO) then
+				beaten += 1
+				State.TrainFlapAt, State.TrainAmp = os.clock(), 1.3
+				FlightFilm.Emit("StrokeWind", CFrame.new(p - V(0, 2.5)), nil, 1)
+			end
+			if not opened and x > GO and (p - c.WallFrame.Position):Dot(DIR) > -4 then
 				opened = t
 				local mid = p + DIR * 4
 				FlightFilm.Emit("TakeoffHole", CFrame.lookAt(mid, mid + DIR) * CFrame.Angles(-math.pi / 2, 0, 0), RGB(255, 206, 140), 1)
@@ -426,14 +390,11 @@ TakeoffWays[3] = function(c)
 				State.PlaySfx("HitSub", { Volume = 0.7 })
 				State.Signals.CameraShake:Fire(1.2, 0.4)
 			end
-			hole = if opened then hole else c.WallFrame:PointToObjectSpace(p) * V(0, if x > STROKE then 1 else 0)
+			hole = if opened then hole else c.WallFrame:PointToObjectSpace(p) * V(1, 1)
 			CloudWall.Move(c.WallFrame, t, math.clamp((t + 0.2) / (K + 0.6), 0, 1), if opened then t - opened else nil, hole.X, hole.Y, 1, { lens(), p })
 		end,
 		Done = function()
 			State.TrainFlapAt, State.TrainAmp = nil, nil
-			if feather then
-				feather:Destroy()
-			end
 		end,
 	}
 end
@@ -496,17 +457,7 @@ TakeoffWays[4] = function(c)
 		c.Rim(true)
 	end)
 	act(cues, K + 0.03, function() FlightFilm.Light(GUST, 0) end)
-	act(cues, K + 0.001, function() -- the lens lies in the middle of the pad's flash: its star, its sparks and its beam filled the picture with white
-		for _, name in { "FX_Launch", "FxPillar" } do
-			for _, d in workspace:FindFirstChild(name, true) and workspace:FindFirstChild(name, true):GetDescendants() or {} do
-				if d:IsA("Beam") then
-					d.Enabled = false
-				elseif d:IsA("ParticleEmitter") and d.Orientation ~= Enum.ParticleOrientation.VelocityPerpendicular then -- its rings stay
-					d:Clear()
-				end
-			end
-		end
-	end)
+	act(cues, K + 0.001, padDark)
 	sfx(cues, 0, "StormGust", { Volume = 0.6 })
 	sfx(cues, 0.02, "WingUnfurl", { Volume = 0.7 })
 	sfx(cues, 0.05, "RiserShort", { Land = K - 0.02, Volume = 0.7 })
