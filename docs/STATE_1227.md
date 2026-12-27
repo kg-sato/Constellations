@@ -55,3 +55,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 5 Lunar Crater: finished with moves (S05), signs clean, committed. HOLD list now: SparkWolf, GravitonHippo, CloudPuppy, TempestRhino, StormDragon (S-shaped bolts become forked: agent ae29cc58359e893c7).
 - vfx_rune_ring.png (reveals, ScreenKit) redrawn: band of constellations instead of rune-like marks; upload and UIAssetIds sync queued (qa/tmp/ring_up.txt), then commit src/shared/UI/UIAssetIds.luau and assets/ui/uploads.json.
 - Folding wings: standing pose proven in the game (qa/progress/fold/001, 002); the enlarging fix waits for Studio.
+- 16 First Light: built (a04dc2b2d65619376), signs clean; beaver's fur, moves S16.
+- 9 Cyber Mothership: finished with moves (S09), looked at, committed.

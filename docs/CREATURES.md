@@ -196,11 +196,11 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | EarthdiverBeaver | Eternal | heavy | earth shaper: giant beaver with stone tail and tusks, an island on its back | slams its tail / land rises |
 | LoomSpider | Cosmic | spider | fate weaver: tall spider with eight blade legs, gold threads, crown of eyes | plucks its threads / a constellation is woven |
 | NectarHummingbird | Cosmic | bird | jewel duelist: rapier beak, blade wings, tiny head and a huge light tail | fences in the air / flower-shaped cuts |
-| DawnFalcon | Supreme | bird | Horus falcon: gold mask, sun disc, wings like temple doors | folds and opens its wings / sunrise beam |
+| DawnFalcon | Supreme | bird | dawn falcon falcon: gold mask, sun disc, wings like temple doors | folds and opens its wings / sunrise beam |
 | StarhopKangaroo | Supreme | brute | star boxer: titan kangaroo with comet gloves, armoured tail | three punches / stars burst |
 | SunbaskIguana | Secret | lizard | sun iguana dragon: sail of solar spines, crown, heavy tail | its spines charge one after another / solar flare |
 | RadiantLlama | Ascended | hoof | radiant qilin: mane of light, jewelled armour, cloud hooves | steps onto the air / paths of light |
-| SunScarab | Primordial | insect | Khepri: giant scarab with spread wings lifting a sun, gold and midnight armour | lifts the sun over its head / the first dawn |
+| SunScarab | Primordial | insect | giant scarab with spread wings lifting a sun, gold and midnight armour | lifts the sun over its head / the first dawn |
 
 ## Sold and event creatures
 | Id | Rarity | Plan | Creature | Move / effect |
