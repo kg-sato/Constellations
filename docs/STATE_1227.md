@@ -80,3 +80,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Winter Egg: secret shown openly, card hidden until all three products have Ids (proven). For PUBLISH_HANDOFF.md at the end: products WinterEgg1/3/10 (79/199/599 suggested, "paid random items" to be declared in the content questionnaire); other Shop products without an Id show "Coming soon" on a click: create all Ids before release or hide them.
 - Reveals (agent aff2ca4f7e472489c): notes 9 to 15 answered, looked at, synced, not committed; Divine's sun being redrawn; then all fifteen reveals once with the new creatures. TELL THE OWNER: the eye also left Sacred and Celestial (unasked); it stays by turns in the eight films he called good.
 - Wings GalaxyWings, PrismFeathers, AstralWings final; builder a14278604546f6b14 done. Free to install: Thunder, Lunar, Chrono, Galaxy, Prism, Astral.
+- Wings AeroJets, CyberWings, TideWings: designs accepted, styles thrust and manta being fitted (ab664236608505fac). Open designs: OlympianWings, SaturnWings (larger fan), CanopyWings.
+- Wings FeatherStarter final (a5f8173694f8cbc6b done). Seven free to install: 1, 2, 3, 5, 6, 12, 13.
