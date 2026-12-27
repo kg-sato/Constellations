@@ -83,3 +83,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Wings AeroJets, CyberWings, TideWings: designs accepted, styles thrust and manta being fitted (ab664236608505fac). Open designs: OlympianWings, SaturnWings (larger fan), CanopyWings.
 - Wings FeatherStarter final (a5f8173694f8cbc6b done). Seven free to install: 1, 2, 3, 5, 6, 12, 13.
 - Wings AeroJets, CyberWings, TideWings final (ab664236608505fac done). Free to install: 1, 2, 3, 4, 5, 6, 9, 12, 13, 15. Flame points for tier 4 and 9 are in the report: bones WingL_Jet/WingR_Jet at (0, 1.28, 0.74) along +Y; WingL_Arm/WingR_Arm at (-1.14/+1.14, 2.08, 0.74).
+- 141 creatures and far twins in the place (70 pets: 1,034 to 339 draw calls), pens in rows by real size; open: click on own pen pets (camera Scriptable), sheets 1 to 16, fault list.
+- Wings OlympianWings and SaturnWings final (ae10b7d2cd7bc1f51 done). Free to install: all but 10, 16 (small numbers) and 14 (redrawn). My window check with the new creatures is queued as ui1 (qa/tmp/ui1.txt, qa/overlap/newworld, qa/d22_pets).
