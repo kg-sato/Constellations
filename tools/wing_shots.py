@@ -190,7 +190,7 @@ def close(dev):
 def still(dev):
     for t in TIERS:
         wear(t)
-        r = studio.run(ts.LP + """local w for _, m in p.Character:GetChildren() do if m:IsA('Model') and m:GetAttribute('Rig') == 'InnerOuter' then w = m end end
+        r = studio.run(ts.LP + """local w for _, m in p.Character:GetChildren() do if m:IsA('Model') and (m:GetAttribute('Rig') == 'InnerOuter' or m:GetAttribute('Rig') == 'Fold') then w = m end end
 if not w then return 'no wings' end
 local n, spin = 0, 0
 for _, d in w:GetDescendants() do if d:IsA('BasePart') then n += 1 if d:GetAttribute('SpinAxis') then spin += 1 end end end

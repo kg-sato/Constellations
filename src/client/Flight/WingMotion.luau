@@ -35,12 +35,16 @@
 -- (with the tip effects), flap (a launch, a training flap) and pass a Star Ring. The tier's own effects stay as they are.
 -- Each effect has a quiet sound at its moment (fxSound): Flap Burst a puff, Feather Trail a swish on take-off, Halo Wake a
 -- shimmer tail, Wing Aura and Mythic Plumage as they come on.
+-- 2026-12-27 (the owner: wings "usually tucked when idle and only fully expand when flying"): the pairs built by tools/art/fold_wings.py
+-- have a skeleton of their own; Flight/WingRig moves them (stepFold), and this file only tells it what the player does. All that is said
+-- above about poses, beats and feathers is for the pairs that are not rebuilt yet.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Audio = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AudioConfig") :: ModuleScript) :: any
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local BodyPose = require(script.Parent:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
 local WorkshopFx = require(script.Parent:WaitForChild("WorkshopFx", 10) :: ModuleScript) :: any
+local WingRig = require(script.Parent:WaitForChild("WingRig", 10) :: ModuleScript) :: any
 local WingsConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"):WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
 
 -- Day 12 (V4): what each tier sheds off its tips (tier 1: bits of paper)
@@ -267,7 +271,7 @@ type Spin = { m: Motor6D, speed: number }
 type Feather = { bones: { Bone }, x: Vector3, z: Vector3, along: number, order: number, w: number, seed: number, floats: boolean, lim: { number },
 	b: number, vb: number, s: number, vs: number, o: number, vo: number, e: number, ve: number }
 type Plume = { part: BasePart, side: number, outer: boolean, slat: number, j: Joint?, up: Joint?, now: CFrame, was: CFrame?, fs: { Feather } }
-type Rig = { joints: { Joint }, spins: { Spin }, body: any, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean,
+type Rig = { fold: any, joints: { Joint }, spins: { Spin }, body: any, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean,
 	-- Wing Workshop: the trail colour, the shown effects (key, next re-read, cleanup) and the last flap / training flap /
 	-- FlightRings seen
 	trail: Color3, fxKey: string?, fxAt: number, fxOff: (() -> ())?, flapAt: number, trainAt: number?, flewAt: number, rings: number,
@@ -360,7 +364,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 	if rig then
 		return rig
 	end
-	rig = { joints = {}, spins = {}, body = BodyPose.Bind(wings.Parent), thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false,
+	rig = { fold = WingRig.Of(wings), joints = {}, spins = {}, body = BodyPose.Bind(wings.Parent), thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false,
 		trail = TIP_DEFAULT, fxAt = 0, flapAt = 0, flewAt = -10, rings = math.huge, lights = {}, litAt = 0, plumes = plumesOf(wings), live = 0, loose = false, wait = 0, G = newWind(),
 		trainAt = State and State.TrainFlapAt } -- a flap from before a re-attach bursts no second time
 	local def = WingsConfig.Get and WingsConfig.Get(tier or 1) or nil
@@ -391,6 +395,10 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 				end
 			end
 			local function hang(a: Attachment, at: Vector3)
+				if rig.fold then
+					a.Parent, a.Position = WingRig.Hang(part, at)
+					return
+				end
 				a.Position = at
 				a.Parent = host
 				if host ~= part then
@@ -503,7 +511,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 		end
 	end
 	for _, d in wings:GetDescendants() do
-		if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") then
+		if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") and not rig.fold then
 			local p = d.Part1
 			local layer = if p then p:GetAttribute("Layer") else nil
 			local side = if p and typeof(p:GetAttribute("Side")) == "number" then p:GetAttribute("Side") :: number
@@ -808,12 +816,15 @@ local function fxSound(B: any, id: string, me: boolean, root: BasePart, camPos: 
 end
 
 -- one frame of a player's beat clock: rate, glides, weight, sound. flySince = seconds in the air
-local function stepBeat(plr: Player, me: boolean, st: Style, B: any, mode: string, dt: number, now: number, root: BasePart, camPos: Vector3)
+local function stepBeat(plr: Player, me: boolean, st: Style, B: any, mode: string, dt: number, now: number, root: BasePart, camPos: Vector3, fold: boolean)
 	if B.mode ~= mode then
 		B.mode, B.at = mode, now
 		if mode == "fly" then
 			B.beats, B.glide = 0, 0
 		end
+	end
+	if fold then -- its beat has a clock of its own (stepFold)
+		return
 	end
 	local age = now - B.at
 	local want = 0
@@ -904,10 +915,53 @@ local function localMode(char: Model, now: number): string
 	return "hub"
 end
 
-local function otherMode(char: Model): string
-	local hrp = char:FindFirstChild("HumanoidRootPart")
-	local v = if hrp and hrp:IsA("BasePart") then hrp.AssemblyLinearVelocity.Magnitude else 0
-	return if v > 60 then "fly" else "hub"
+-- another player's: his state as the server tells it (ActiveState, as Flight/BodyMotion), not his speed: Paper Wings fly at 60 studs a second and were
+-- taken for a runner's
+local function otherMode(plr: Player, char: Model): string
+	local st = plr:GetAttribute("ActiveState")
+	if st == "Flying" then
+		return "fly"
+	elseif st == "Landing" then
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		return if hrp and hrp:IsA("BasePart") and hrp.AssemblyLinearVelocity.Y < -15 then "freefall" else "hub"
+	end
+	return "hub"
+end
+
+-- a folding pair: what this player does, for Flight/WingRig; its beat comes back for the body pose and the sound
+local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, mode: string, bank: number, full: boolean, still: boolean, wings: Model, char: Model, hrp: BasePart?, dt: number, now: number, root: BasePart, camPos: Vector3)
+	-- the others 30 times a second near by, 15 further off
+	rig.wait += dt
+	if not me and rig.wait < (if full then 1 / 31 else 1 / 16) then
+		WingRig.Hold(rig.fold)
+		return
+	end
+	dt, rig.wait = math.min(rig.wait, 0.1), 0
+	local I = rig.G
+	if still then -- Reduced Motion: tucked on the ground, spread in the air, the driver does it calmly
+		mode = if me then localMode(char, now) else otherMode(plr, char)
+	end
+	I.Mode, I.Calm, I.Bank, I.Climb, I.Fast = mode, still, bank, B.climb, math.clamp(B.speed / 300, 0, 1)
+	I.Go, I.Half, I.Air, I.Legs, I.Lag, I.Proud = math.min(B.go / RUN, 1), B.half, B.air, B.legs, B.lag, B.proud
+	I.Vy = if hrp then hrp.AssemblyLinearVelocity.Y else 0
+	I.Hang = if B.hub > 0 and not still then B.hang else nil
+	I.Jump, I.Snap = B.momentAt[JUMP], if still then nil else B.snapAt
+	I.Power = if me and State then tonumber(State.LaunchPower) or 1 else 1
+	I.Blow = if me and State then tonumber(State.TrainFlapAt) else nil
+	local bend = if me and State then State.WingBend else nil -- a film's own bend (Cine/Sets, Cine/EventWays)
+	I.Left, I.Right = if bend then bend.Left else nil, if bend then bend.Right else nil
+	if hrp and now > rig.fxAt - 0.02 or not I.Clear then -- how high his back is over the ground (re-read with the Workshop's effects)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local high = if hum and hrp then root.Position.Y - (hrp.Position.Y - hrp.Size.Y / 2 - (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2)) else 3.65
+		I.High = if I.High then I.High + (high - I.High) * 0.3 else high -- (an idle animation may bob or crouch)
+		I.Lean = (I.Lean or 0) + (root.CFrame.LookVector.Y * -1 - (I.Lean or 0)) * 0.3
+		I.Clear, I.Tip = math.floor(math.clamp(I.High - 0.25, 1.6, 5) * 10 + 0.5) / 10, math.floor(math.clamp(I.Lean, -0.5, 0.8) * 20 + 0.5) / 20
+	end
+	local R = rig.fold
+	if WingRig.Step(R, I, dt, now, full) and mode == "fly" then
+		beatSound(plr, me, st, B, 0.7, root, camPos, now)
+	end
+	B.f, B.w, B.amp, B.phase = R.f, R.w, R.bob, R.phase
 end
 
 -- a damped spring (w rad/s, damping z < 1) after dt seconds, exact for any dt
@@ -1214,6 +1268,9 @@ local posed: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 -- seconds, mood: one of MOODS (stand); the tips trail behind however its pieces are turned. Without feathers and in
 -- Reduced Motion nothing happens
 function M.Pose(model: Model, tier: number, now: number, mood: string?)
+	if WingRig.Is(model) then -- a folding pair: whoever shows it calls WingRig.Pose
+		return
+	end
 	local P = posed[model]
 	if not P then
 		P = { plumes = plumesOf(model), G = newWind(), at = now }
@@ -1279,7 +1336,7 @@ local function step(rawDt: number)
 			if root and far <= RANGE then
 				local tierNum = math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)
 				local rig = rigOf(wings, tierNum, plr == me)
-				local mode = if still then "still" elseif plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(char)
+				local mode = if still then "still" elseif plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(plr, char)
 				local hrp = char:FindFirstChild("HumanoidRootPart")
 				local st = STYLE[tierNum]
 				local B = beats[plr]
@@ -1293,7 +1350,7 @@ local function step(rawDt: number)
 					B.speed, B.climb = hrp.AssemblyLinearVelocity.Magnitude, math.clamp(hrp.AssemblyLinearVelocity.Y / 40, -1, 1)
 				end
 				local was, wasAt = B.mode, B.at -- stepBeat moves them on
-				stepBeat(plr, plr == me, st, B, mode, dt, now, root, camPos)
+				stepBeat(plr, plr == me, st, B, mode, dt, now, root, camPos, rig.fold ~= nil)
 				if plr == me and mode == "fly" then
 					State.Beat = B
 				end
@@ -1426,7 +1483,9 @@ local function step(rawDt: number)
 					j.m.Transform = cf
 					j.cf = cf
 				end
-				if rig.plumes[1] then
+				if rig.fold then
+					stepFold(plr, plr == me, rig, st, B, mode, bank, full, still, wings, char, if hrp and hrp:IsA("BasePart") then hrp else nil, dt, now, root, camPos)
+				elseif rig.plumes[1] then
 					if still then
 						rig.live = 0
 					end

@@ -135,6 +135,7 @@ local BODY = nil -- the joints of his body, set per frame
 local modules = {
 	AudioConfig = { Sounds = {} }, WingsConfig = {}, BodyPose = { Bind = function() return BODY end },
 	FXKit = { T = {}, calm = function() return false end, tex = function() return nil end },
+	WingRig = { Of = function() return nil end, Is = function() return false end }, -- (the folding pairs: tools/fold_check.py)
 	WorkshopFx = { For = function() return {} end, Fly = function() end, Flap = function() end, Ring = function() return false end },
 }
 local function require(m) return modules[m.Name] end
@@ -592,7 +593,7 @@ def main():
         i = args.index("--old")
         old = args[i + 1]
         del args[i:i + 2]
-    tiers = [int(a) for a in args] or list(range(1, len(IDS) + 1))
+    tiers = [t for t in [int(a) for a in args] or range(1, len(IDS) + 1) if json.loads((wb.DIR / f"{IDS[t - 1]}.json").read_text(encoding="utf-8")).get("rig") != "Fold"]     # those: tools/fold_check.py
     srcs = [("new", SRC)] + ([("old", old)] if old else [])
     with ThreadPoolExecutor(6) as ex:
         got = {(k, t): ex.submit(one, s, t, stiff or k == "old") for k, s in srcs for t in tiers}

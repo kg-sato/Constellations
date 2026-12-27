@@ -66,3 +66,5 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Forked lightning on CloudPuppy, TempestRhino, StormDragon, ThunderOwl, SparkWolf, TeslaEel, LightningGriffin: looked at, committed; nothing is on HOLD any more. ZeusEagle keeps its one thunderbolt (one zigzag to each side of the grip, mirrored: the classic form, no pair side by side).
 - Hybrid look (pixel cubes with carved details) for all creatures as a second set: agent ae29cc58359e893c7 since 11:35, into assets/models/BeastsHybrid (not to be committed before the choice).
 - 16 First Light: finished with moves (S16), looked at, committed.
+- Training, Sky Tree, Sandglass (agent abb77e9e0f74dafa5): notes 5, 23, 24, 25 done, looked at, synced, not committed; leftovers: grey first moment of the pit, faces in one plane, gates to at most 24,000 triangles. Folding wings: enlarging proven in Studio.
+- Folding rig finished (agent abd7be5bb69b6c0b6): Magma Core on it, driver committed. To see later: shop card and preview with the new wing, opening film, 7_s and home1 after the standing fix, turns and braking, a second player, wing sound (WingCrystal).

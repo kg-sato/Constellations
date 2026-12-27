@@ -76,7 +76,7 @@ def row(tier):
 
 
 if __name__ == "__main__":
-    tiers = [int(a) for a in sys.argv[1:]] or list(IDS)
+    tiers = [t for t in [int(a) for a in sys.argv[1:]] or IDS if json.loads((FILES / f"{IDS[t]}.json").read_text(encoding="utf-8")).get("rig") != "Fold"]     # a folding pair has a driver of its own
     with ProcessPoolExecutor(4) as pool:
         for _, text in pool.map(row, tiers):
             print(text, flush=True)

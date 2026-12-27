@@ -14,6 +14,8 @@ Tip on a Top Outer (Vector3, from the part's centre, as a share of its size) is 
 the bones of tools/art/wing_bones.py (it is run first, so they are never older than the model) go from the import's RootPart into their own piece,
 and the piece gets Feathers (string: a row a feather, see plumesOf in Flight/WingMotion); the last line says how far any bone is off its place;
 "Mount" is the one extra that stands still: the plate on the back that carries the four shoulders, welded to the Root;
+A folding pair (tools/art/fold_wings.py, "rig": "Fold" in its JSON) comes from VoxelWings itself, not from boned: one skinned mesh a side (Seg "Outer", so that
+what looks for a tip finds one), its skeleton as the template's attribute Skeleton for Flight/WingRig; the pair it replaces waits in ServerStorage.QA_Keep.BeforeFold.
 thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso, in the thruster
 glow's colour (T4 cyan, T9 green); T2, T3 and T6 to T12 get an "Aura" sparkle emitter on their outer glow (T2 along its blades; T7 rising embers, T8 frost,
 T9 quick green / violet sparks). Segments and
@@ -26,7 +28,7 @@ import wing_bones  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "VoxelWings"
 # Day 4: segments and extras carry the shared stud tile (assets/textures/StudRelief.png) through the meshes' StudUV v1
-# layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/stud_pets_swap.py)
+# layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/beasts_install.py)
 STUD = "rbxassetid://85038186601744"
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
        "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings",
@@ -53,7 +55,11 @@ end
 local wings = RS.Assets.Wings
 local cur = wings:FindFirstChild("__ID__")
 if cur then
-	if cur:GetAttribute("Rig") ~= "InnerOuter" and not day2:FindFirstChild("__ID__") then
+	if __FOLD__ and cur:GetAttribute("Skeleton") == nil then
+		local kept = keep:FindFirstChild("BeforeFold") or Instance.new("Folder")
+		kept.Name, kept.Parent = "BeforeFold", keep
+		cur.Parent = kept
+	elseif cur:GetAttribute("Rig") ~= "InnerOuter" and not day2:FindFirstChild("__ID__") then
 		cur.Parent = day2
 	else
 		cur:Destroy()
@@ -61,6 +67,9 @@ if cur then
 end
 local info = HttpService:JSONDecode(__INFO__)
 local out = Instance.new("Model")
+if info.skeleton then
+	out:SetAttribute("Skeleton", HttpService:JSONEncode(info.skeleton))
+end
 out.Name = "__ID__"
 local root = Instance.new("Part")
 root.Name = "Root"
@@ -123,7 +132,7 @@ for _, p in info.parts do
 		part:SetAttribute("Layer", p.layer)
 	end
 	part:SetAttribute("Side", if p.side == "R" then 1 else -1)
-	if string.find(p.name, "Outer") then
+	if p.seg or string.find(p.name, "Outer") then
 		part:SetAttribute("Seg", "Outer")
 	elseif string.find(p.name, "Inner") then
 		part:SetAttribute("Seg", "Inner")
@@ -190,20 +199,31 @@ for _, p in info.parts do
 	})["__ID__"]
 	-- T2 shimmers along its blades: its only light is the small stone at the wrist
 	local on = if "__ID__" == "PrismFeathers" then string.find(p.name, "^TopOuter%a$") else p.kind == "glow" and string.find(p.name, "Outer%a*Glow$")
-	if aura and on and not string.find(p.name, "Bottom") then
+	local spots = {}
+	if info.skeleton and aura and p.kind == "segment" then -- a folding pair: from the last bone of every finger, wherever it is
+		on = true
+		for _, b in info.skeleton.Bones do
+			if b.Ch == "Fan" and b.Link == b.Links then
+				table.insert(spots, part:FindFirstChild(p.name .. "_" .. b.Name, true))
+			end
+		end
+	elseif aura and on and not string.find(p.name, "Bottom") then
+		table.insert(spots, part)
+	end
+	for _, spot in spots do
 		local e = Instance.new("ParticleEmitter")
 		e.Name = "Aura"
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Color = ColorSequence.new(aura[1], aura[2])
 		e.LightEmission = 1
-		e.Rate = aura[3]
+		e.Rate = aura[3] / #spots
 		e.Lifetime = NumberRange.new(aura[4], aura[5])
 		e.Speed = NumberRange.new(aura[6], aura[7])
 		e.SpreadAngle = Vector2.new(180, 180)
 		e.Acceleration = Vector3.new(0, aura[9], 0)
 		e.RotSpeed = NumberRange.new(-90, 90)
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, aura[8]), NumberSequenceKeypoint.new(1, 0) })
-		e.Parent = part
+		e.Parent = spot
 	end
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", p.name, part.Size.X, part.Size.Y, part.Size.Z))
@@ -219,7 +239,7 @@ end
 local a = info.attach_torso
 out:SetAttribute("AttachCFrame", CFrame.new(a[1], a[2], a[3]))
 out:SetAttribute("KeepLook", true)
-out:SetAttribute("Rig", "InnerOuter")
+out:SetAttribute("Rig", if info.skeleton then "Fold" else "InnerOuter")
 out:SetAttribute("AssetId", "__AID__")
 out.Parent = wings
 m:Destroy()
@@ -239,8 +259,10 @@ def main():
     print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
                      'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
     for tid in ids:
-        subprocess.run([sys.executable, wing_bones.__file__, tid], check=True)
-        glb = wing_bones.OUT / f"{tid}.glb"
+        fold = json.loads((DIR / f"{tid}.json").read_text(encoding="utf-8")).get("rig") == "Fold"
+        if not fold:
+            subprocess.run([sys.executable, wing_bones.__file__, tid], check=True)
+        glb = (DIR if fold else wing_bones.OUT) / f"{tid}.glb"
         info = json.loads(glb.with_suffix(".json").read_text(encoding="utf-8"))
         aid = last_id(glb) if "--no-upload" in args else None
         if not aid:
@@ -258,9 +280,12 @@ def main():
                                            "parentPath": "game.ServerStorage.AssetInbox"})
         print("insert", tid, aid, "->", str(out)[-160:])
         time.sleep(1)
-        slim = {"attach_torso": info["attach_torso"], "parts": [dict(p, feathers=wing_bones.rows(info, p["name"])) for p in info["parts"]],
+        if fold:                                    # where every bone has to be, from the file itself
+            _, rest = wing_bones.read(glb)
+            info["bones"] = [dict(name=n, piece=n.split("_")[0], head=m[:3, 3].round(4).tolist(), lift_axis=m[:3, 0].round(5).tolist()) for n, m in rest.items()]
+        slim = {"attach_torso": info["attach_torso"], "parts": [dict(p, feathers="" if fold else wing_bones.rows(info, p["name"])) for p in info["parts"]], "skeleton": info.get("skeleton"),
                 "bones": [(b["name"], b["piece"], b["head"], b["lift_axis"]) for b in info["bones"]]}
-        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__AID__", str(aid))
+        code = (STAGE.replace("__FOLD__", "true" if fold else "false").replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__AID__", str(aid))
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])
 

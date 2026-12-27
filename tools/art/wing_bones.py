@@ -972,6 +972,9 @@ def skinned(tid, name, m):
 
 if __name__ == "__main__":
     for t in [a for a in sys.argv[1:] if a in IDS] or IDS:
+        if json.loads((DIR / f"{t}.json").read_text(encoding="utf-8")).get("rig") == "Fold":        # its bones are its builder's (fold_wings.py)
+            print(f"{t:16s} folds")
+            continue
         src, out = [DIR / f"{t}{e}" for e in (".glb", ".json")], [OUT / f"{t}{e}" for e in (".glb", ".json")]
         if "force" not in sys.argv and all(o.exists() and o.stat().st_mtime > max(s.stat().st_mtime for s in src) for o in out):
             print(f"{t:16s} as it was")

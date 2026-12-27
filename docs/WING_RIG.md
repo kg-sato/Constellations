@@ -76,10 +76,10 @@ The builder and the install tool make all of this; do not rename or add to it by
 - **A small act pushed a finger 0.49 studs into a leg** although the tucked pose was clean. Check the row `stand`, not only the five shares.
 - **I judged from still pictures.** The worst fault (below) showed only in a clip of him standing still for ten seconds.
 
-## Open: do not work around these, I am on them
-- **Standing pose.** In the clips of 09:46 he stands half open instead of tucked. Likely cause: the driver skipped bones that did not move, and the game puts those back to the drawn pose. The driver now writes all of them every frame; not yet seen in the game.
-- **Enlarging.** When a film makes the wings bigger they drift off the back plate (seen in the Magma buy film at 10.6 s and in the potion film). Whether the Wing Size upgrade does it too is not tested.
+## Open and lately closed: do not work around these
+- **Standing pose: closed.** He stands tucked in the game (`qa/progress/fold/001_0-00-02_Ground-from-behind.mp4`, `002_0-00-39_Ground-from-the-side.mp4`). The cause: the game puts every bone that a frame does not write back to the drawn pose. The driver now writes all of them every frame (`WingRig.Hold`); whoever moves bones of a worn pair himself has to do the same.
+- **Enlarging: closed.** A part's `Size` leaves its bones where they were, so the wing tears off the back plate. `Model:ScaleTo` takes them along (the Wing Size upgrade does it that way), and `WingRig.Copy` now does it for loose copies at any `Size`. Both hold together in Studio at 1.8 times the size, in the buy film and in the potion film (`qa/lab/wings_pc_16x9_7.mp4`, `wings_pc_16x9_potion.mp4`). The opening film's large wing uses the same function and has not been filmed.
 - **Glass** is proven offline only; no folding pair with glass has been in the game.
 - **Three wings a side** (tier 16): nothing built yet; two a side only offline.
 - **Parts that turn or burn** (the jets' flames of tier 4, the rose window of tier 12, rings): this builder has none. Leave them out and say so in your report.
-- **Cost:** six players took 0.35 ms a frame on this computer, before the change to write every bone every frame; phones not measured.
+- **Cost** with every bone written every frame, on this computer: one pair in flight 0.15 ms a frame, his own and three near 0.44 ms, six players 0.40 ms (worst frame 1.1 ms). Phones not measured.

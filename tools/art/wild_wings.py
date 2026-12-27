@@ -1424,7 +1424,7 @@ def main():
     vw.build_thrusters = vw.build_ring = lambda *a: {}
     ids = [a for a in argv if a not in ("draft", "quick", "norender")]
     assert set(ids) <= set(TIERS), "not drawn in this file: %s" % (set(ids) - set(TIERS))
-    for tid in ids or list(TIERS):
+    for tid in ids or [t for t in TIERS if t != "MagmaWings"]:         # that one folds since 2026-12-27: fold_wings.py (this drawing of it is the old one)
         cfg = TIERS[tid]
         cfg["id"], cfg["glow"] = tid, Glow(cfg["glow"])
         SPIN.clear()

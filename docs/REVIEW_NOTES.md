@@ -8,7 +8,7 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 2 | Wings: Rainbow Wings | The feathers look to weak / doesnt look like its capable of flying, adding more feathers doesnt do it good either as its too laggy so go for something more abstract | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 3 | Wings: Thunderbolt Wings | I know its supposed to be thunderbolt wings but why did you add actual thunder, change it more so that its just thunderbolt THEMED not actual thunder. | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 4 | Wings: Aero Jet Wings | Make the actual / feather / robotic feathers more wide / look like its able to fly more | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
-| 5 | Wings: Sandglass Wings | Should be 10 - 15 sec max, change the cutscene to be more basic | open |
+| 5 | Wings: Sandglass Wings | Should be 10 - 15 sec max, change the cutscene to be more basic | done: one hall, six clear pictures, 13.9 s with the clouds (was over 16 s) |
 | 6 | Wings: World Tree Wings | The wings themselves are way too weak / generic, they just look like green fairy wings, make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 7 | Wings: Starsea Wings | The wings themselves are way too weak / generic, they just look like blue fins, make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
 | 8 | Wings: First Light Wings | The wings themselves are way too weak / generic, they just look like the earlier sections wings and get outclasses by magma core wings. make something higher quality and complexity | replaced by the big change: all wings anew (BIG_CHANGES_1227.md) |
@@ -26,9 +26,9 @@ Read from the review page (83 looked at). Not looked at yet: all pets, the two w
 | 20 | Films in the hub: Merge three pets | Short 3 isnt that well made, too goofy | open |
 | 21 | Films in the hub: Pet gift | The strip / ribbon looks a bit off. The icon / resource it shows is wrong too in the reveal | open |
 | 22 | Films in the hub: Index page full | Make sure this is dynamic and make sure that the pets change with the index. if thats true its fine. The short index animations arent really short, just have the main one and nothing else | open |
-| 23 | Films in the hub: Sky Tree | The 3d model for the wings on the tree dont look the best. Just have a 1 really simple short animation and the first visit one | open |
-| 24 | Films in the hub: Training: all three upgraded | Have instead just 1 singular one that displays all 3 were upgraded instead of 3 seperate short snippet cutscenes. ~3 Secs | open |
-| 25 | Films in the hub: Training gate grows | Models for these look wierd, especially the ground, worm and cracks. Model themselves look too generic and not as well made as the map | open |
+| 23 | Films in the hub: Sky Tree | The 3d model for the wings on the tree dont look the best. Just have a 1 really simple short animation and the first visit one | done: new 3D wings in the tree's colours; first visit 5.0 s, later visits one short film of 1.3 s |
+| 24 | Films in the hub: Training: all three upgraded | Have instead just 1 singular one that displays all 3 were upgraded instead of 3 seperate short snippet cutscenes. ~3 Secs | done: one film of 3.0 s, the three names stamped one after the other |
+| 25 | Films in the hub: Training gate grows | Models for these look wierd, especially the ground, worm and cracks. Model themselves look too generic and not as well made as the map | done: worm and cracks gone, ground of real slabs with grass and earth, all five gates remade |
 | 26 | Films in the hub: Presents | Resources for the gifts are wrong for the currency part, we dont have the stars anymore | open |
 | 27 | Films in the hub: Day 7 | Make it so that the dailies is the first cutscene the player sees when they login on each day. | open |
 | 28 | Films in the hub: Bundle | Bundle should have a unique section / setting where its different from the other areas or atleast the lighting is different | open |
