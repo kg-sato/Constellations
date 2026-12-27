@@ -18,9 +18,10 @@ function UIText.mult(v)
 	return "x" .. s
 end
 
--- additive luck 0.25 -> "+25% Luck"
-function UIText.luckAdd(v)
-	return string.format("+%d%% Luck", math.floor((tonumber(v) or 0) * 100 + 0.5))
+-- luck: 1.5 -> "x1.5", 24.6 -> "x24", 1234 -> "x1.2K"
+function UIText.luck(v)
+	v = tonumber(v) or 1
+	return if v < 10 then UIText.mult(v) else "x" .. UITheme.fmtShort(math.floor(v))
 end
 
 local ORDER = { "Pedestals", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "PotionMinutes", "Trail" }
@@ -43,7 +44,7 @@ function UIText.breakthroughParts(reward)
 			elseif k == "MultiPetTier" then
 				big, small, text = tostring(v) .. " Pets", "Every Landing", "Save " .. tostring(v) .. " pets every landing"
 			elseif k == "LuckAdd" then
-				big, small = string.match(UIText.luckAdd(v), "^(%S+) (.+)$")
+				big, small = "+1x", "Luck" -- LuckMath.MilestoneX
 			elseif k == "PotionMinutes" then
 				big, small = "2x Luck", v .. " min"
 			elseif k == "Trail" then

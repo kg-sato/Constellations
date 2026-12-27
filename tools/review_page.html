@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fly &amp; Save Pets review</title>
+<meta name="claude:search" content="A review room for a Roblox game: every cutscene, every screen and every animation as a short clip or picture, one at a time in a large player with a list beside it. The viewer marks each one Good or Change and writes a note; a strip of blocks shows how far they are. Also known as a clip gallery, playtest review or approval board.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#2b7de9,#101c48);--sky2:light-dark(#63b1f7,#1c2f73);--ground:light-dark(#fff,#0b1230);--ink:light-dark(#14224d,#eaf0ff);--soft:light-dark(#53618c,#a9b6e0);
+--line:light-dark(#d7e2f5,#26356b);--pick:light-dark(#e6f1ff,#1b2a63);--sun:#ffd23e;--good:light-dark(#158a4c,#3fd488);--change:light-dark(#c74a12,#ff9c5e);--wait:light-dark(#ffffff66,#ffffff2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{background:linear-gradient(var(--sky),var(--sky2));color:#fff;padding:18px max(3vw,16px) 26px}
+.in{max-width:1320px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+h1{font-size:clamp(24px,3vw,34px)}
+#far{margin:0;font-weight:700}
+#strip{display:flex;gap:3px;margin-bottom:16px;height:12px}
+#strip span{display:flex;min-width:0;border-radius:3px;overflow:hidden}
+#strip i{flex:1;min-width:0;background:var(--wait)}
+#strip i.good{background:#7df0ae}#strip i.change{background:#ffb27d}#strip i.now{background:var(--sun)}
+#jump{font:inherit;font-weight:700;color:inherit;background:none;border:2px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;max-width:100%}#jump option{color:#16204a;background:#fff}
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:22px;align-items:start}
+.screen{background:#050a1f;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;box-shadow:0 10px 0 #0002}
+.screen video{width:100%;height:100%;display:block}
+.screen img{max-width:100%;max-height:100%;display:block;cursor:zoom-in}
+.screen.big{aspect-ratio:auto;overflow:auto;place-items:start}.screen.big img{max-width:none;max-height:none;cursor:zoom-out}
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.kinds button{padding:0 16px;border-radius:10px;background:#ffffff2b;color:#fff;font-weight:700}
+.kinds button[aria-pressed=true]{background:#fff;color:#14224d}
+.say{background:var(--ground);color:var(--ink);border-radius:14px;padding:18px}
+.say h2{font-size:26px}.say p{margin:6px 0 0;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px}
+.two button{border-radius:12px;font:600 18px Fredoka,Nunito,sans-serif;min-height:56px;border:2px solid var(--line)}
+#yes{color:var(--good)}#no{color:var(--change)}
+#yes[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--ground)}
+#no[aria-pressed=true]{background:var(--change);border-color:var(--change);color:var(--ground)}
+label{font-weight:700;display:block;margin-bottom:4px}
+textarea{width:100%;min-height:104px;border:2px solid var(--line);border-radius:12px;background:transparent;padding:10px;resize:vertical}
+.step{display:flex;gap:10px;margin-top:12px}.step button{flex:1;border-radius:12px;background:var(--pick);font-weight:700}
+#kept{font-size:14px;min-height:21px}
+main{padding:26px max(3vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.bar button{padding:0 16px;border-radius:10px;border:2px solid var(--line);font-weight:700}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+section{margin-bottom:34px}section h2{font-size:24px}section>p{margin:4px 0 0;color:var(--soft);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-top:14px}
+.card{display:block;width:100%;text-align:left;padding:0;border-radius:12px}
+.card div{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--pick)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card b{display:block;padding:7px 2px 0;font-weight:700;line-height:1.25}
+.card small{display:block;padding:2px 2px 4px;font-size:14px;color:var(--soft);font-weight:600}
+.card.good small{color:var(--good)}.card.change small{color:var(--change)}
+.card.now div{outline:4px solid var(--sun)}
+@media(max-width:860px){.room{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div class="stage" id="top"><div class="in">
+<header><h1>Fly &amp; Save Pets review</h1><p id="far"></p></header>
+<div id="strip" aria-hidden="true"></div>
+<div class="room">
+<div><div class="screen" id="screen"></div><div class="kinds" id="kinds"></div></div>
+<div class="say">
+<h2 id="name"></h2><p id="about"></p>
+<div class="two"><button id="yes" type="button">Good</button><button id="no" type="button">Change</button></div>
+<label for="note">What should change?</label><textarea id="note" maxlength="4000"></textarea>
+<p id="kept" role="status"></p>
+<div class="step"><button id="back" type="button">Back</button><button id="next" type="button">Next</button></div>
+</div></div></div></div>
+<main><div class="in">
+<div class="bar" id="bar"><button type="button" data-f="all" aria-pressed="true">Everything</button><button type="button" data-f="">Not looked at</button><button type="button" data-f="change">To change</button><button type="button" data-f="good">Good</button></div>
+<p><label for="jump">Go to </label><select id="jump"></select></p>
+<div id="all"></div>
+</div></main>
+<script>
+{
+const data = /*DATA*/[];
+const cards = data.flatMap(s => s.c.map(c => ({ ...c, s })));
+const $ = id => document.getElementById(id), KEY = 'fsp-review';
+let notes = {}, store = null, now = 0, kind = 0, filter = 'all', timer = 0;
+try { notes = JSON.parse(localStorage.getItem(KEY)) || {} } catch {}
+const of = c => notes[c.id] || {};
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e };
+const poster = v => v.f.replace(/\.mp4$/, '.jpg');
+const words = { good: 'Good', change: 'Change' };
+
+const blocks = [], tiles = [];
+for (const s of data) {
+  const row = el('span', {}), grid = el('div', { className: 'grid' });
+  for (const c of s.c) {
+    const i = blocks.length, b = el('i', {}), state = el('small', {});
+    const t = el('button', { type: 'button', className: 'card' }, el('div', {}, el('img', { loading: 'lazy', alt: '', src: poster(c.v[0]) })), el('b', { textContent: c.n }), state);
+    t.onclick = () => { show(i, true); $('top').scrollIntoView() };
+    blocks.push(b); tiles.push([t, state]); row.append(b); grid.append(t);
+  }
+  row.style.flex = s.c.length; $('strip').append(row);
+  $('jump').append(el('option', { value: s.id, textContent: `${s.n} (${s.c.length})` }));
+  const box = el('section', { id: s.id }, el('h2', { textContent: s.n }));
+  if (s.t) box.append(el('p', { textContent: s.t }));
+  box.append(grid); $('all').append(box);
+}
+function paint() {
+  let done = 0;
+  cards.forEach((c, i) => {
+    const o = of(c), st = o.s || '';
+    if (st) done++;
+    blocks[i].className = st + (i === now ? ' now' : '');
+    tiles[i][0].className = 'card ' + st + (i === now ? ' now' : '');
+    tiles[i][1].textContent = (words[st] || 'Not looked at') + (o.n ? ', with a note' : '');
+    tiles[i][0].hidden = filter !== 'all' && filter !== st && !(filter === 'change' && o.n);
+  });
+  for (const s of document.querySelectorAll('main section')) s.hidden = !s.querySelector('.card:not([hidden])');
+  $('far').textContent = `${done} of ${cards.length} looked at`;
+  const st = of(cards[now]).s;
+  $('yes').setAttribute('aria-pressed', st === 'good'); $('no').setAttribute('aria-pressed', st === 'change');
+}
+function play(auto) {
+  const v = cards[now].v[kind], box = $('screen');
+  box.className = 'screen'; box.textContent = '';
+  if (v.f.endsWith('.mp4')) {
+    const film = el('video', { controls: true, playsInline: true, preload: 'metadata', poster: poster(v), src: v.f });
+    box.append(film); if (auto) film.play().catch(() => {});
+  } else {
+    const im = el('img', { src: v.f, alt: cards[now].n + ', ' + v.l }); im.onclick = () => box.classList.toggle('big'); box.append(im);
+  }
+  [...$('kinds').children].forEach((b, i) => b.setAttribute('aria-pressed', i === kind));
+}
+function show(i, auto) {
+  flush();
+  now = (i + cards.length) % cards.length; kind = 0;
+  const c = cards[now];
+  $('name').textContent = c.n; $('about').textContent = [c.s.n, c.t].filter(Boolean).join('. ');
+  $('note').value = of(c).n || ''; $('kept').textContent = '';
+  $('kinds').replaceChildren(...(c.v.length > 1 ? c.v.map((v, k) => { const b = el('button', { type: 'button', textContent: v.l }); b.onclick = () => { kind = k; play(true) }; return b }) : []));
+  play(auto); paint();
+}
+async function save(c, change) {
+  const o = notes[c.id] = { ...of(c), ...change, name: c.s.n + ': ' + c.n, at: Date.now() };
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(notes)) } catch { ok = false }
+  paint();
+  if (store) { try { await store.doc('notes/' + c.id).set(o); ok = true } catch { $('kept').textContent = 'Saved on this device only. Claude cannot read it yet.'; return } }
+  $('kept').textContent = ok ? 'Saved' : 'Not saved. Copy your note before you close the page.';
+}
+function flush() {
+  if (!timer) return;
+  clearTimeout(timer); timer = 0; save(cards[now], { n: $('note').value });
+}
+$('note').oninput = () => { clearTimeout(timer); timer = setTimeout(flush, 700) };
+addEventListener('pagehide', flush);
+$('yes').onclick = () => { save(cards[now], { s: of(cards[now]).s === 'good' ? '' : 'good' }); if (of(cards[now]).s) show(now + 1, true) };
+$('no').onclick = () => { save(cards[now], { s: of(cards[now]).s === 'change' ? '' : 'change' }); $('note').focus({ preventScroll: true }) };
+$('back').onclick = () => show(now - 1, true); $('next').onclick = () => show(now + 1, true);
+addEventListener('keydown', e => {
+  if (e.target.closest('textarea,video')) return;
+  if (e.key === 'ArrowRight') show(now + 1, true); else if (e.key === 'ArrowLeft') show(now - 1, true);
+});
+$('bar').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f; for (const x of $('bar').children) x.setAttribute('aria-pressed', x === b); paint();
+};
+$('jump').onchange = e => { filter = 'all'; for (const x of $('bar').children) x.setAttribute('aria-pressed', x.dataset.f === 'all'); show(cards.findIndex(c => c.s.id === e.target.value), false); $(e.target.value).scrollIntoView() };
+show(Math.max(0, cards.findIndex(c => !of(c).s)), false);
+(async () => {
+  const db = window.claude && await window.claude.use('db');
+  if (!db) return;
+  db.collection('notes').onSnapshot(snap => {
+    for (const d of snap.docs) { const o = d.data(); if (!notes[d.id] || (o.at || 0) >= (notes[d.id].at || 0)) notes[d.id] = { ...o } }
+    if (!store && !snap.metadata.fromCache) {
+      store = db; // what was written before the database answered goes up now
+      const there = Object.fromEntries(snap.docs.map(d => [d.id, d.data().at || 0]));
+      for (const c of cards) if (notes[c.id] && (notes[c.id].at || 0) > (there[c.id] ?? -1)) store.doc('notes/' + c.id).set(notes[c.id]).catch(() => {});
+    }
+    if (document.activeElement !== $('note')) $('note').value = of(cards[now]).n || '';
+    paint();
+  });
+})().catch(() => {});
+}
+</script>
+</body>
+</html>

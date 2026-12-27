@@ -585,7 +585,7 @@ function X.Step(w, film, dt)
 	-- light in the ground: a wave runs out from the bud, then it beats with the great one
 	w.beat = 0
 	for _, t in K.beats do
-		w.beat = math.max(w.beat, pulse(T - t, 0.07, 0.42))
+		w.beat = math.max(w.beat, pulse(T - t, 0.07, 0.42) * (if w.Calm then 0.3 else 1))
 	end
 	local front = if T < K.veins then -20 else 124 * span(T, K.veins, K.veins + 1.1) ^ 0.8
 	for i, p in S.veins do

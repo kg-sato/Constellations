@@ -77,8 +77,8 @@ GIFTS = [{"Index": 3, "Kind": "Pet", "Pet": pet("CosmicLion", "Legendary")}, {"I
 REWARDS = {
     "giftpet": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS[4:5]}},
     "giftpets": {"Result": "ClaimPlaytime", "Info": {"Opened": GIFTS}},
-    "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckAdd": 0.5, "Opened": [{"Kind": "Pet", "Pet": {**pet("LunarWolf", "Divine", "Massive"), "MutMod": "Rainbow"}}, {"Kind": "Money", "Minutes": 60}]}},
-    "daily2": {"Result": "ClaimDaily", "Info": {"Day": 2, "Stardust": 400, "LuckAdd": 0.15, "Opened": [{"Kind": "Pet", "Pet": {**pet("CloudPuppy", "Rare", "Large"), "MutMod": "Ruby"}}, {"Kind": "Money", "Minutes": 30}]}},
+    "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckX": 5, "Opened": [{"Kind": "Pet", "Pet": {**pet("LunarWolf", "Divine", "Massive"), "MutMod": "Rainbow"}}, {"Kind": "Money", "Minutes": 60}]}},
+    "daily2": {"Result": "ClaimDaily", "Info": {"Day": 2, "Stardust": 400, "LuckX": 2, "Opened": [{"Kind": "Pet", "Pet": {**pet("CloudPuppy", "Rare", "Large"), "MutMod": "Ruby"}}, {"Kind": "Money", "Minutes": 30}]}},
     "chest24": {"Result": "ClaimChest", "Info": {"Chest": "24h", "Opened": [{"Kind": "Pet", "Pet": {**pet("SunrisePeacock", "Legendary", "Big"), "MutMod": "Emerald"}}, {"Kind": "Potion", "Minutes": 45}, {"Kind": "Train", "Minutes": 45}]}},
     "eventpet": {"Result": "FrostBuy", "Info": {"Id": "Leopard", "Name": "Snow Leopard", "Pet": pet("SnowLeopard", "Sacred")}},
     "freeze": {"Result": "FrostBuy", "Info": {"Id": "Freeze", "Name": "Freeze a Pet", "Pet": {**pet("CloudPuppy", "Rare", "Massive"), "MutMod": "Flurry", "IsNew": False}}},

@@ -42,6 +42,32 @@ function LuckMath.EffectiveLuck(parts: LuckParts): number
 	return math.clamp(total, 1, LuckMath.LUCK_CAP)
 end
 
+-- The luck players see (owner, 2026-12-27: "make a system similar to throw food for animals where its like 2x, 4x, 5x"): the boosts
+-- of EffectiveLuck multiplied, each as its own times number, `whole` where it has one, else 1 + its part. Only shown: every roll
+-- uses EffectiveLuck. In flight the HUD multiplies it by the section and the luck pickups (HUDController).
+function LuckMath.ShownLuck(parts: LuckParts, whole: { [string]: number }): number
+	local total = 1
+	for k, v in parts :: any do
+		if type(v) == "number" and v > 0 then
+			total *= whole[k] or 1 + v
+		end
+	end
+	return total
+end
+
+-- section rewards with luck: each one adds 1 to their times number. sum = the profile's LuckAddBonus
+function LuckMath.MilestoneX(sum: number): number
+	local x = 1
+	for _, zone in ZonesConfig.List do
+		local add = zone.Breakthrough and zone.Breakthrough.LuckAdd
+		if add and sum >= add - 1e-6 then
+			x += 1
+			sum -= add
+		end
+	end
+	return x
+end
+
 -- Flattening: w'_r = w_r * (1 + (L - 1) * rank_r / (n - 1)), then normalised to sum 1. rank / n: the rarity's place
 -- in the section's window (Day 17; 0 = its lowest, Secret last); without them the global tier ladder.
 -- L = 1 returns the base weights; higher L shifts weight from Common toward Secret; result always sums to 1.
@@ -244,6 +270,26 @@ function LuckMath.MutationChance(mut: string, activeEvent: string?, section: num
 	return if mut == "None" then (1 - q) * (1 - variantSum * share) else 0
 end
 
+-- Everything one pet's roll can give, each with its true chance: the species of the section, the sizes and the looks (modifiers).
+-- Each of the three lists adds up to 1. What UI/OddsCard shows before luck is bought.
+function LuckMath.Outcomes(zoneId: number, effectiveLuck: number, activeEvent: string?): ({ Rate }, { { Id: string, Chance: number } }, { { Id: string, Chance: number } })
+	local sizes, looks = {}, {}
+	for _, id in PetsConfig.SizeOrder do
+		table.insert(sizes, { Id = id, Chance = LuckMath.SizeChance(id) })
+	end
+	local ids = { "None" }
+	for _, v in PetsConfig.Variants do
+		table.insert(ids, v.Id)
+	end
+	for _, m in if activeEvent then EVENT_MODS[activeEvent] or {} else {} do
+		table.insert(ids, m.Id)
+	end
+	for _, id in ids do
+		table.insert(looks, { Id = id, Chance = LuckMath.MutationChance(id, activeEvent, zoneId) })
+	end
+	return LuckMath.GetZoneTable(zoneId, effectiveLuck), sizes, looks
+end
+
 -- rates = the zone table the player rolls from, section = that zone. A species outside it (QA lists) uses its rarity's base chance.
 function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: string, mut: string, activeEvent: string?, section: number?): number
 	local def = PetsConfig.ById[speciesId]
@@ -434,7 +480,7 @@ end
 
 -- Server launch budget. speedPct = pet + milestone speed bonuses (percent). workshop = the saved Wing Workshop
 -- levels { WingSize, TopSpeed, Glide }, each counted up to the wing tier's cap: Top Speed adds to speedPct (under the
--- MAX_SPEED x 1.25 cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap. The timing no
+-- TOP_SPEED cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap. The timing no
 -- longer counts (TIMING_BONUS).
 -- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.
 function LuckMath.FlightBudget(wingTier: number, powerPct: number, _timing: string, workshop: { WingSize: number, TopSpeed: number, Glide: number }?, speedPct: number): (number, number, number, number)
@@ -444,7 +490,7 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, _timing: stri
 	local topPct = WorkshopConfig.Value("TopSpeed", workshopLevel(workshop, "TopSpeed", cap)).SpeedPct or 0
 	local sizePct = WorkshopConfig.Value("WingSize", workshopLevel(workshop, "WingSize", cap)).StaminaPct or 0
 	local glideSeconds = WorkshopConfig.Value("Glide", workshopLevel(workshop, "Glide", cap)).GlideSeconds or 0
-	local maxSpeed = math.min(wing.Speed * (1 + (math.max(0, speedPct) + topPct) / 100), WingsConfig.MAX_SPEED * 1.25)
+	local maxSpeed = math.min(wing.Speed * (1 + (math.max(0, speedPct) + topPct) / 100), WingsConfig.TOP_SPEED)
 	local staminaSeconds = wing.StaminaSeconds * p * (1 + sizePct / 100)
 	local baseMaxS = math.min(maxSpeed * (staminaSeconds + glideSeconds * LuckMath.GLIDE_PACE), ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
 	return maxSpeed, baseMaxS, staminaSeconds, glideSeconds

@@ -63,9 +63,9 @@ function RewardFx.pet(parent, speciesId, mut, rect, z, how, stand)
 	return holder
 end
 
--- a 2x Money gift pays money to an owner of the 2x Money pass (HubServer: the pass doubles, no boost is running)
+-- a 2x Money gift pays money to an owner of the 2x Money pass (HubServer)
 function RewardFx.passOwner()
-	return Kit.Num("GiftMult", 1) > 1 and (tonumber(Kit.Profile().MoneyBoostExpiresUnix) or 0) <= workspace:GetServerTimeNow()
+	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", ",DoubleStardust,", 1, true) ~= nil
 end
 
 -- a wide painting stored as image_l and image_r (tools/art/ui_rewards_art.py, halves: 800 of 1584 columns each)

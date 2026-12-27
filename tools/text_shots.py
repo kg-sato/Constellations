@@ -148,7 +148,7 @@ def luck(dev):  # the lucky-find banner: its four looks one after another, the r
 
 def tips(dev):
     me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
-    print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckAdd = 0.25, EndsAtUnix = now + 62 }"))
+    print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckX = 2, EndsAtUnix = now + 62 }"))
     time.sleep(19)  # the sky event arrives (9 s) and its banner passes
     for name in ("Luck", "Disc1", "Disc3", "Disc4"):
         r = studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [

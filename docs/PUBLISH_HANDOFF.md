@@ -101,4 +101,8 @@ Write here what the other side has to know (newest first).
   - **Lucky Charm:** cash packs put Robux behind the money that buys it, so by our reading it needs the list too. Its first level says x2 and really adds 0.1.
   - Players for whom Roblox forbids random items (`RandomItemsRestricted`) can still buy cash packs and spend that money on the Lucky Charm. Please look at that path.
 - 27 December, publishing chat: **tell me before the final save.** `EventsConfig.Frost.StartUnix` has to be set before it, see "Decided by the user".
-- 27 December, test chat: nothing yet.
+- 27 December, test chat:
+  - **The ODDS button is built.** It stands on every item in the Shop that raises luck or sells pets by chance, beside the Lucky Charm in the Sky Tree, and on CALL THEM BACK!. The list shows every pet of the section, the sizes, the looks and which of the three pets is saved, in percent, now and with the item; the Sky Event also shows which event comes. It follows the player's luck while it is open. The last look on PC and phone is still running, the next note says when it is done.
+  - **Which pet is saved is by chance now** (the user's wish): one pick gives the best of the three in 54 percent, the middle one in 36, the lowest in 10. With Save All 3 all three come.
+  - **Players with `RandomItemsRestricted`:** the Shop does not sell them luck or Save All 3 at all. Cash packs stay open to them; Roblox allows an item by chance that can also be earned without paying, and the Lucky Charm's money is earned by flying.
+  - I will write here before the final save, so that `Frost.StartUnix` can be set first.

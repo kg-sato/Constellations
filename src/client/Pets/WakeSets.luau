@@ -102,11 +102,11 @@ local DRESS: { { { Row } } } = {
 }
 local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade",
 	"DuneCanyon", "TrunkWall", "ReefWall", "RadiantWall" }
--- the horizon: degrees from -Z (+ = right), how high the wall's top stands over the ground. The gap left of the middle is
--- where the storm monster walks away (FallFilm)
+-- the horizon: degrees from -Z (+ = right), how high the wall's top stands over the ground. Through the gap left of the
+-- middle the sky comes down to the ground
 local HORIZON = { { -96, 96 }, { -64, 128 }, { -35, 84 }, { 25, 92 }, { 56, 140 }, { 90, 104 } }
 local FAR, WALL_SCALE = 640, 1.9
--- hills of the section's own ground before that horizon, degrees and studs out: none where the monster stands (FallFilm)
+-- hills of the section's own ground before that horizon, degrees and studs out: none in that gap
 local HILLS = { { -112, 300, 1 }, { -78, 322, 1.25 }, { -44, 300, 1 }, { 32, 312, 1.1 }, { 62, 326, 1.35 }, { 92, 300, 1 }, { 122, 316, 1.2 } }
 -- grass (or stones, where nothing grows) at the feet of the strikes' camera, which stands at (-47, 67) and looks up over the crater
 local FOOT = { { -41.5, 60, 1.25 }, { -38, 66, 1.1 }, { -44.5, 56.5, 1.3 }, { -35, 58, 1.35 }, { -39, 53, 1.2 }, { -30, 63, 1.3 }, { -31, 51, 1.4 }, { -46, 49, 1.3 }, { -25, 56, 1.2 }, { -22, 46, 1.3 }, { -37, 43, 1.4 }, { -16, 52, 1.3 } }

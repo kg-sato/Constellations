@@ -6,23 +6,20 @@
 -- Space: x across, y up from the sea's middle height, -Z down the canyon to the thunderhead.
 --   Prepare()                  during the flight: loads the two skies
 --   New(space, calm, look) -> S   builds the set in the section's colours (Pets/FallLooks)
---   S.Layout(name, z?)         "canyon" (the walls close), "arena" (they open round the monster in front of z), "fall" (a second cloud sea 330 studs under the first, no walls),
+--   S.Layout(name, z?)         "canyon" (the walls close), "fall" (a second cloud sea 330 studs under the first, no walls),
 --                              "plain" (the storm's thunderhead on the crash plain's horizon at z, its underside over the plain), "none"
 --   S.Deck(d)                  that underside, d studs on its way off over the horizon
 --   HIGH                       studs from the crash plain (WakeSets) up to this space's origin
---   S.Sky(name?)               "Solar", "Storm"; nil = the crash plain's: the section's own, or its sky in blocks (PLAIN)
+--   S.Sky(name?)               "Solar"; nil = the crash plain's: the section's own, or its sky in blocks (PLAIN)
 --   S.Light(name?, seconds)    a row of acts() below; nil = the section's own light at once
 --   S.Haze(dt)                 its haze comes in when its sky has coloured it; S.Step does it, after the film F.Idle; a big dt = now
 --   S.Heat(k)                  the fire's light over the whole plain, on top of the section's own, 0..1
 --   S.Shock(seconds)           the frame of a blow: no colour, light against dark, for this many real seconds
 --   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm, the far ones paler
---   S.Rift(k)                  light breaks through the thunderhead behind the giant, 0..1: he stands dark against it
+--   S.Rift(k)                  light breaks through the thunderhead, 0..1
 --   S.Dawn(k)                  daylight from below through the storm's sea, 0..1, strongest in the middle (the fall)
---   S.Shade(z?, alpha)         the shadow's own edge at z: a dark sheet over the sea; nil hides it
 --   S.Flash(k)                 lightning, 0..1: the light and the thunderhead, gone in a third of a second
 --   S.Bolt(a, b, width)        a bolt of it from a down to b
---   S.Push(k)                  the roar: the walls pushed apart, 0..1
---   S.Swell(k)                 the thunderhead rises and comes nearer, 0..1
 --   S.Wad(i, cf, size, color?) loose cloud i (1..S.Wads) at a stage CFrame, `size` studs wide;  S.Wads0(from?) hides them (from i on)
 --   S.Puff(i, cf, size, color?)   the same for the long flat ones (1..S.Puffs)
 --   S.Rain(rate), S.Streaks(rate)    0..1: rain round the camera, streaks rushing past it
@@ -44,10 +41,9 @@ local RGB = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local PI = math.pi
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
--- the event skies (Flight/EventSky.luau SKYBOX): the golden hour and the storm
+-- the event skies (Flight/EventSky.luau SKYBOX): the golden hour
 local SKY: { [string]: { string } } = {
 	Solar = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
-	Storm = { "76519367656828", "122401322526615", "78103545226863", "87901393993714", "133084166286673", "81009579959682" },
 	Morning = { "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
 }
 -- over the crash plain: the sky of section 1 has painted round clouds, here the film's blocks stand in it (as Cine/Sets)
@@ -56,10 +52,10 @@ local function mul(c: Color3, k: number): Color3
 	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
 end
 -- the light of each act, out of the section's colours: every act its own (owner's sheet, 2026-12-22: the whole middle was one purple).
--- GeographicLatitude and ClockTime place the sun: in the storm it stands high behind the player, on the giant's face
+-- GeographicLatitude and ClockTime place the sun: in the storm it stands high behind the player
 local WARM_SHADE, HEAT = RGB(100, 72, 124), RGB(255, 150, 74)
 local function acts(look: { [string]: any }): { [string]: { [string]: any } }
-	local c, s, d, p, r = look.calm, look.storm, look.deep, look.pale, look.rift
+	local c, s, d, p = look.calm, look.storm, look.deep, look.pale
 	local function row(sun: { number }, amb: Color3, out: Color3, density: number, air: Color3, decay: Color3): { [string]: any }
 		return { ClockTime = sun[1], GeographicLatitude = sun[2], Brightness = sun[3], Ambient = amb, OutdoorAmbient = out, ExposureCompensation = 0, Density = density, Color = air, Decay = decay }
 	end
@@ -69,14 +65,8 @@ local function acts(look: { [string]: any }): { [string]: { [string]: any } }
 		calm = row(calm, amb, out, 0.22, air, decay),
 		-- without its haze, while a new sky comes in: the haze takes a sky's colour half a second late and in one step
 		clear = row(calm, amb, out, 0, air, decay),
-		-- the shape on his back, the eye: hardly any sun, the haze behind them still light
-		dusk = row({ 12.7, 70, 0.5 }, mul(d, 1.1), mul(s, 0.95), 0.3, s:Lerp(p, 0.4), d),
-		-- the giant shows: dark against the light that breaks through behind him
-		giant = row({ 12.7, 70, 0.75 }, mul(s, 0.62), mul(s, 0.85), 0.28, s:Lerp(r, 0.7), s),
-		-- the fight: bright enough to follow every hand
+		-- the storm: bright enough to follow every hand
 		storm = row({ 12.7, 70, 1.7 }, mul(s, 0.85):Lerp(mul(p, 0.5), 0.25), mul(s, 1.1):Lerp(mul(p, 0.7), 0.3), 0.27, s:Lerp(p, 0.42), d:Lerp(s, 0.5)),
-		-- its slow moment, with hardly any sun: after a cut the sun lights what is near without its shadows for half a second
-		still = row({ 12.7, 70, 0.4 }, mul(s, 0.95):Lerp(mul(p, 0.5), 0.3), mul(s, 1.2):Lerp(mul(p, 0.7), 0.35), 0.27, s:Lerp(p, 0.42), d:Lerp(s, 0.5)),
 	}
 end
 local WADS, PUFFS = 30, 10
@@ -99,7 +89,6 @@ function M.Prepare()
 	loaded = true
 	task.spawn(function()
 		preload(SKY.Solar)
-		preload(SKY.Storm)
 		FXKit.load({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") }) -- the storm in the pick's clouds
 	end)
 end
@@ -151,24 +140,21 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		p.CFrame = space * rest * CFrame.new(it.off)
 		return it
 	end
-	local walls: { { it: Piece, side: number } } = {}
+	local walls = 0
 	local AWAY = CFrame.new(0, 4000, 4000) -- high up behind the lens: no shot of the film looks there
-	-- the walls: five a side, one behind the other; in the arena they stand wide apart round the monster and look at the player
-	local ARENA = { { 150, 60, 0 }, { 250, -130, 14 }, { 345, -340, 34 }, { 480, -570, 48 }, { 600, -820, 62 } }
+	-- the walls: five a side, one behind the other
 	for _, side in { -1, 1 } do
 		for i = 1, 5 do
 			local k = Vector3.new(0.98 + 0.05 * (i % 2), 0.82 + 0.07 * ((i * 2 + side) % 3), 0.92)
 			local yaw = side * PI / 2
 			local z = 150 - 255 * (i - 1) - (if side > 0 then 90 else 0)
-			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(0, -14, z) * CFrame.Angles(0, yaw, 0), "Wall" .. #walls + 1)
+			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(0, -14, z) * CFrame.Angles(0, yaw, 0), "Wall" .. walls + 1)
 			if it then
 				local front = it.p.Size.Z / 2 - it.off.Z -- its foremost block stands on the canyon's edge
 				it.rest = CFrame.new(side * (80 + front), 0, 0) * it.rest
 				it.at.canyon = it.rest
-				local a = ARENA[i]
-				it.at.arena = CFrame.new(side * (a[1] - 40 + front), -14, a[2]) * CFrame.Angles(0, yaw - side * math.rad(a[3]), 0)
 				table.insert(pieces, it)
-				table.insert(walls, { it = it, side = side })
+				walls += 1
 			end
 		end
 	end
@@ -179,7 +165,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		local it = piece(if t[4] > 1 then "SeaFar" else "Sea", Vector3.one * t[4], CFrame.new(t[1], t[2], t[3]), "Sea" .. i)
 		if it then
 			it.sea = true
-			it.at.canyon, it.at.arena = if t[4] == 2 then AWAY else it.rest, it.rest -- in the canyon the walls hide the sides
+			it.at.canyon = if t[4] == 2 then AWAY else it.rest -- in the canyon the walls hide the sides
 			it.at.fall = it.rest + Vector3.new(0, -330, 450)
 			table.insert(pieces, it)
 			if t[4] == 2 then -- upside down over the crash plain, its mounds hanging down to 300 studs over the ground
@@ -199,18 +185,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	local head = piece("Thunderhead", Vector3.one, CFrame.new(0, -20, -1560), "Head1")
 	if head then
 		head.p.Color = HEAD_GOLD
-	end
-	-- the bays under its crown, closed in the arena: beside the giant they looked like windows into the dark (2026-12-23)
-	local bays: { { p: Part, at: CFrame } } = {}
-	for i, b in { { -660, -30, 400, 460 }, { 630, -20, 460, 560 } } do
-		local p = Instance.new("Part")
-		p.Name = "HeadBay"
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material, p.Color = Enum.Material.Neon, BlockFx.Glow(HEAD_STORM) -- its own dark from the start: a new colour shows frames late
-		p.Size = Vector3.new(b[3], b[4], 60)
-		p.CFrame = space * AWAY
-		p.Parent = folder
-		bays[i] = { p = p, at = CFrame.new(b[1], b[2], -90) }
 	end
 	local function pool(names: { string }, n: number): { { p: BasePart, w: number, size: Vector3, off: Vector3, k: number } }
 		local out = {}
@@ -262,31 +236,11 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		end
 	end
 
-	-- the storm's shadow on the sea: a dark sheet with three thinner strips as its edge, hidden once it has passed
-	local shade: { Part } = {}
-	for i = 0, 3 do
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.SmoothPlastic
-		p.Color = mul(look.deep, 0.62)
-		p.Size = if i == 0 then Vector3.new(1000, 1, 1400) else Vector3.new(1000, 1, 34)
-		p.Transparency = 1
-		p.CFrame = space * AWAY
-		p.Parent = folder
-		shade[i + 1] = p
-	end
-
 	-- where everything stands -------------------------------------------------------------------------------------------------
-	local layout, layoutZ, push, swell, deckAt = "none", 0, 0, 0, -1
+	local layout, layoutZ, deckAt = "none", 0, -1
 	local headDark, headRift, flash = 0, 0, 0
 	local function headColor()
-		if head and layout == "arena" then
-			head.p.Color = BlockFx.Glow(HEAD_STORM:Lerp(RIFT:Lerp(WHITE, 0.25), headRift):Lerp(HEAD_FLASH, math.min(1, flash) * 0.85))
-			local c = head.p.Color
-			for _, b in bays do
-				b.p.Color = Color3.new(0.71 * c.R, 0.65 * c.G, 0.96 * c.B) -- the shade painted on the cloud's own blocks beside them
-			end
-		elseif head then
+		if head then
 			head.p.Color = HEAD_GOLD:Lerp(HEAD_STORM, headDark):Lerp(RIFT, 0.85 * headRift):Lerp(HEAD_FLASH, math.min(1, flash) * 0.85)
 		end
 	end
@@ -296,38 +250,22 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		table.clear(moveC)
 		for _, it in pieces do
 			local at = it.at[layout] or AWAY
-			if layout == "arena" and not it.sea then
-				at = CFrame.new(0, 0, layoutZ) * at
-			end
 			table.insert(moveP, it.p)
 			table.insert(moveC, space * at * CFrame.new(it.off))
 		end
 		workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
-		if push > 0 then
-			for _, w in walls do
-				w.it.p.CFrame += space:VectorToWorldSpace(Vector3.new(w.side * 34 * push, 10 * push, 0))
-			end
-		end
 		if head then
-			local at, k = AWAY, 1 + 0.12 * swell
+			local at = AWAY
 			if layout == "plain" then
-				at = CFrame.new(layoutZ * 0.7, -M.HIGH - 60, layoutZ) -- the crash plain's storm: on the left, its slope ends behind the monster
-			elseif layout == "arena" then -- the light he stands dark against, in every section: it glows close behind him (2026-12-23)
-				at, k = CFrame.new(0, -60, -900 + layoutZ), 1.5
+				at = CFrame.new(layoutZ * 0.7, -M.HIGH - 60, layoutZ) -- the crash plain's storm, on the left
 			elseif layout ~= "none" then
-				at = CFrame.new(0, -30 + 70 * swell, -1560 + 260 * swell)
+				at = CFrame.new(0, -30, -1560)
 			end
-			head.p.Material = if layout == "arena" then Enum.Material.Neon else Enum.Material.SmoothPlastic
-			head.p.Size = (head.p.Size / head.k.X) * k
-			head.k = Vector3.one * k
-			head.p.CFrame = space * at * CFrame.new(head.off * k)
-			for _, b in bays do
-				b.p.CFrame = if layout == "arena" then head.p.CFrame * b.at else space * AWAY
-			end
+			head.p.CFrame = space * at * CFrame.new(head.off)
 		end
 	end
 	function S.Layout(name: string, z: number?)
-		layout, layoutZ, push, deckAt = name, z or 0, 0, -1
+		layout, layoutZ, deckAt = name, z or 0, -1
 		arrange()
 		headColor()
 		folder.Parent = workspace
@@ -347,19 +285,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			S.Puff(PUFFS - i, if d > 2600 then AWAY else CFrame.new(880 + 25 * (i % 2), 278 + 5 * i * i - M.HIGH + 0.1 * d, 230 - 210 * i - d) * CFrame.Angles(0, PI / 2 + PI * (i % 2), 0), 390, STORM)
 		end
 	end
-	function S.Push(k: number)
-		if math.abs(k - push) > 0.01 then
-			push = k
-			arrange()
-		end
-	end
-	function S.Swell(k: number)
-		if math.abs(k - swell) > 0.01 then
-			swell = k
-			arrange()
-		end
-	end
-
 	-- light and sky -------------------------------------------------------------------------------------------------------------
 	local shock: ColorCorrectionEffect?, shockLeft = nil, 0
 	function S.Rift(k: number)
@@ -390,13 +315,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			if it.sea then
 				it.p.Color = STORM:Lerp(DAY, k * (if math.abs(it.rest.Position.X) < 1 then 1 else 0.35))
 			end
-		end
-	end
-	-- the sheet: its edge at z, seen until it has gone past `gone`
-	function S.Shade(z: number?, alpha: number)
-		for i, p in shade do
-			p.Transparency = if z then 1 - alpha * ({ 0.62, 0.46, 0.3, 0.15 })[i] else 1
-			p.CFrame = space * (if z then CFrame.new(0, 27, if i == 1 then z - 700 else z + 34 * (i - 2) + 17) else AWAY)
 		end
 	end
 	local worn: string? = nil -- the first face of the film's own sky, while it is up

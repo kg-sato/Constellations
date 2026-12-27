@@ -937,6 +937,13 @@ function PetsScreen.Build(body, args, api)
 		local z = PetsConfig.Sizes[k or "Normal"]
 		return if z then z.Rank else 1
 	end
+	local function penTotal() -- the server's own number, as on the pen's sign: with the Pen Income steps and the 2x in it
+		local sum = Kit.Num("PenPerSec", 0)
+		if S.PenSum ~= sum then
+			UITheme.countTo(penSum, S.PenSum or sum, sum, 0.5, { Format = moneyText })
+			S.PenSum = sum
+		end
+	end
 	function S.RefreshGrid()
 		local list = Kit.ownedPets()
 		local idx = 0
@@ -994,13 +1001,12 @@ function PetsScreen.Build(body, args, api)
 		end
 		table.clear(row)
 		table.clear(order)
-		local placed, sum = 0, 0
+		local placed = 0
 		for i, e in list do
 			order[e.Uid] = i
 			if e.Slot and e.Slot <= maxPed then
 				row[e.Slot] = e
 				placed += 1
-				sum += e.Income
 			end
 			if seen and not seen[e.Uid] then
 				S.Fresh[e.Uid] = true
@@ -1011,10 +1017,7 @@ function PetsScreen.Build(body, args, api)
 			S.Target = nil
 		end
 		penCount.Text = string.format("%d/%d", placed, maxPed)
-		if S.PenSum ~= sum then
-			UITheme.countTo(penSum, S.PenSum or sum, sum, 0.5, { Format = moneyText })
-			S.PenSum = sum
-		end
+		penTotal()
 		for k, p in places do
 			p.Free.Visible = row[k] == nil
 			p.Edge.Color = if S.Target == k then C.Gold else C.Ink
@@ -1295,6 +1298,7 @@ function PetsScreen.Build(body, args, api)
 		end
 	end))
 	Kit.watch(bag, { "OwnedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
+	Kit.watch(bag, nil, { "PenPerSec" }, penTotal)
 	bag.add(function()
 		S.Alive = false
 	end)

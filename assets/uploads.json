@@ -15792,5 +15792,12 @@
   "assetId": "74813831272123",
   "name": "Constellation_SectionWall_GateWall_16",
   "time": "2026-12-26 23:29"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormCloud.glb",
+  "type": "Model",
+  "assetId": "72109907895024",
+  "name": "Constellation StormCloud",
+  "time": "2026-12-27 04:00"
  }
 ]

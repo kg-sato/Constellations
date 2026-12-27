@@ -2,8 +2,9 @@
 player clicks, not the QARescueTap seam) picks a cloud. PASS = the click picked the pet, the server saved it and the player
 is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
     python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]
-                               [landings=5: a save with so many landings behind it, so the short film]"""
-import json, pathlib, re, sys, time
+                               [landings=5: a save with so many landings behind it, so the short film]
+                               [calm: Reduced Motion, with landings=] [film=<mp4>: the pick for 11 s before the click]"""
+import json, pathlib, re, shutil, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep
 
@@ -11,6 +12,7 @@ LOCK = studio.ROOT / "qa" / ".play_lock"
 SLOT = int(next((a for a in sys.argv[1:] if a.isdigit()), 2))
 DEVICE = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), None)
 BEFORE = int(next((a[9:] for a in sys.argv[1:] if a.startswith("landings=")), 0))
+FILM = next((a[5:] for a in sys.argv[1:] if a.startswith("film=")), None)
 LP = "local p = game:GetService('Players').LocalPlayer "
 LISTEN = LP + """local UIS, GS = game:GetService('UserInputService'), game:GetService('GuiService')
 local log = {}
@@ -71,7 +73,7 @@ def main():
     ok = False
     try:
         if BEFORE:
-            seed(json.dumps({"Landings": BEFORE, "ClaimedMilestones": {str(z): True for z in range(1, 13)}}))  # a section's first landing plays the long film
+            seed(json.dumps({"Landings": BEFORE, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "Settings": {"ReducedMotion": "calm" in sys.argv}}))  # a section's first landing plays the long film
         studio.call("start_stop_play", {"is_start": True})
         wide = None
         if DEVICE:
@@ -90,6 +92,12 @@ def main():
             y -= int(re.search(r"bar (\d+)", pos).group(1))  # clicks count from under the top bar, the camera's view from the top
             if wide:  # ... and from the screen's edge, the camera's view from the notch inset
                 x += (wide - int(re.search(r"vp (\d+)", pos).group(1))) // 2
+            if FILM:
+                studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+                time.sleep(11)
+                v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+                if v:
+                    shutil.copyfile(v.group(1).replace("\\\\", "\\"), FILM)
             print(studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
                 {"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200},
                 {"action": "mouseButtonClick", "mouse_button": "left"}]})[-160:], flush=True)

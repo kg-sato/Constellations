@@ -212,11 +212,11 @@ local function layout()
 	local lift = if phone then 0.24 else 0.3
 	el.Chip.Size, el.ChipAt = UDim2.fromScale(math.min(5 * lift * ph / pw, 1), lift), UDim2.fromScale(0.5, 1 - lift / 2)
 	el.Chip.Position = el.ChipAt
-	-- the Tailwind card, when all of this is gone: on a phone beside the island, which is 0.6 wide at most
+	-- the Tailwind card, when all of this is gone: under the island, on a phone at the right, where the hub's own cards make room for it
 	local beside = 0.5 * mt.Aspect - 0.335
 	local uh = if mt.Touch then math.max(0.215 * s, 0.21 * mt.M) else 0.215
 	el.Upgrade.Size = UDim2.fromScale(math.min(if mt.Touch then 2.3 * uh else 0.56, if phone then beside else maxW), uh)
-	el.Upgrade.Position = if phone then UDim2.fromScale(1 - UITheme.ux(mt, beside / 2 + 0.035), 0.03) else UDim2.fromScale(0.5, top)
+	el.Upgrade.Position = if phone then UDim2.fromScale(1 - UITheme.ux(mt, beside / 2 + 0.035), top) else UDim2.fromScale(0.5, top)
 	-- the coin bar and LEAVE are one pair in the middle of the foot, on a phone a little above it: both lower corners stay free for thumbs
 	local lh = if mt.Touch then math.max(0.07 * mt.M, UITheme.TOUCH_PX / mt.H) else 0.085
 	local bh = if mt.Touch then 0.074 * s else 0.08

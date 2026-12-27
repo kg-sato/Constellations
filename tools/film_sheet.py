@@ -1,10 +1,9 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
     python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [open=N] [end=N] [out=<folder>]     (default: pc_16x9 whole short)
-whole = a first landing, 18 s, short = a later landing, 8 s, calm = the whole one under Reduced Motion, skip = a second landing, the
-whole film with a real click that skips it. A case may name its section, its fight and what comes of the
-ring in it: short@3, whole@5:2, whole@11:3:miss, short@7:1:press (good and miss are forced and the ring closes unpressed; press = the key
-E for real, and the ring's own answer is printed). Without a fight the game picks one, by the section and wing= (3).
+whole = a first landing, short = a later landing, calm = the whole one under Reduced Motion, skip = a second landing, the
+whole film with a real click that skips it. A case may name its section and what comes of the
+ring in it: short@3, whole@5:miss, short@7:press (good and miss are forced and the ring closes unpressed; press = the key
 open= / end= force the opening and the ending of every case (Pets/FallOpenings, FallEndings; 1 = FallFilm's own); without them they take turns.
 The landings come through the Studio seam QAReveal, the path every landing takes on the client, out of the section's own sky and light
 (seam QASection) as in a flight; a flight's own landing is tools/pick_probe.py.
@@ -193,8 +192,8 @@ def seed(save):
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(save) if save else 'nil'}) return 1", "Edit")
 
 
-def landing(n, zone, fight="", ring=""):
-    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) p:SetAttribute('QAFallFight', {fight or 'nil'}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
+def landing(n, zone, ring=""):
+    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
     return force + START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
 
 
@@ -232,9 +231,9 @@ def main():
         time.sleep(2)
         for name in CASES:
             case, _, how = name.partition("@")
-            zone, fight, ring = (how.split(":") + ["", ""])[:3]
-            label = DEV[0] + (f"_zone{zone}" if zone else "") + (f"_fight{fight}" if fight else "") + (f"_{ring}" if ring else "")
-            how = (zone or "1", fight, ring)
+            zone, ring = (how.split(":") + [""])[:2]
+            label = DEV[0] + (f"_zone{zone}" if zone else "") + (f"_{ring}" if ring else "")
+            how = (zone or "1", ring)
             if case == "calm":
                 client(REDUCED % "true")
             print(name, flush=True)

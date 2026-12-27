@@ -815,7 +815,7 @@ local function inHub(token: number, payload: Payload, mark: (string) -> ())
 	end
 	local left = math.min(10, ((payload :: any).BackUntil or 0) - os.clock())
 	if left >= 2 and not gone() then
-		RescueUI.ShowCallBack(left, buyBack, Vector2.new(0.7, 0.46))
+		RescueUI.ShowCallBack(left, buyBack, Vector2.new(0.7, 0.46), tonumber((payload :: any).ZoneId))
 		task.delay(2.5, RescueUI.DockCallBack)
 	end
 end

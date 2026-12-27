@@ -1094,6 +1094,11 @@ function UITheme.placeU(gui, cw, ch, x, y, w, h)
 	gui.Size = UDim2.fromScale(w / cw, h / ch)
 end
 
+-- the middle of a thing that is w wide (all shares of the gui's width): the screen's own middle, or as near to it as the lane { from, to } lets it stand
+function UITheme.laneX(lane, w)
+	return if lane then math.clamp(0.5, lane[1] + w / 2, math.max(lane[1] + w / 2, lane[2] - w / 2)) else 0.5
+end
+
 -- run fn(metrics) now and whenever the gui's pixel size changes
 function UITheme.watchLayout(gui, fn)
 	local last = ""

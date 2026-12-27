@@ -576,9 +576,9 @@ local function play(seed, skill)
 			note("event", "drank an Olympus Potion")
 		end
 		local base = Luck.GetZoneTable(z, luck)
-		-- the offer (PetGachaServer.OfferLanding): three rolls, the first landing the starter pet and two plain ones; he sees how
-		-- bright each cloud glows and takes the best `multi` of them (skill.eye = how often he does)
-		local offered, pityNow = {}, pity
+		-- the offer (PetGachaServer.OfferLanding): three rolls, the first landing the starter pet and two plain ones; which `multi`
+		-- of them he wins is a draw (PetGachaServer.DrawOrder): the lowest one time in ten
+		local offered, pityNow, potion = {}, pity, god
 		for i = 1, 3 do
 			local rareTier = Pets.RareTier(z)
 			local want = math.max(if i == 1 then minTier else 0, if pityNow >= Events.PityMax then rareTier else 0)
@@ -594,13 +594,20 @@ local function play(seed, skill)
 			pityNow = if TIER[r.rarity] >= rareTier then 0 else pityNow + 1
 			table.insert(offered, { r = r, tier = TIER[r.rarity], by = rng:NextNumber() })
 		end
-		local sharp = rng:NextNumber() < (skill.eye or 0.85)
 		table.sort(offered, function(a, b)
-			if sharp and a.tier ~= b.tier then
+			if a.tier ~= b.tier then
 				return a.tier > b.tier
 			end
 			return a.by < b.by
 		end)
+		if not potion and multi < 3 then -- the potion's cloud shows itself, and all three are all three
+			if rng:NextNumber() >= Pets.Rescue.Best then
+				offered[1], offered[2] = offered[2], offered[1]
+			end
+			if rng:NextNumber() < Pets.Rescue.Low then
+				table.insert(offered, 1, table.remove(offered))
+			end
+		end
 		local shownPet, shownTier, plain = nil, 0, true
 		for i = 1, multi do
 			local rareTier, r, tier = Pets.RareTier(z), offered[i].r, offered[i].tier

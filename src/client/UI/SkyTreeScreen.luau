@@ -88,6 +88,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local OddsCard = require(script.Parent:WaitForChild("OddsCard"))
 local Layout = require(script.Parent:WaitForChild("SkyTreeLayout"))
 local Art = require(script.Parent:WaitForChild("SkyTreeArt"))
 local Wings = require(script.Parent:WaitForChild("SkyTreeWings")) -- the film's
@@ -1080,6 +1081,13 @@ function SkyTreeScreen.Build(body, args, api)
 	UITheme.glow(tileRow, UDim2.fromScale(0.5, 0.47), UDim2.fromScale(0.96, 0.96), nil, 0.42, 4)
 	local icon = nil
 	local bh = math.max(0.078, (if d.Touch then 46 else 32) / hcPx)
+	-- the Lucky Charm raises the chances of rare pets and its money can come from a cash pack: the ODDS button beside its picture
+	local oddsRow = card.Row("OddsRow", tileY - tileH / 2 + 0.03, 0.06, 0.92)
+	oddsRow.Visible = false
+	local pillW = if body.AbsoluteSize.Y < 480 then 0.4 else 0.27 -- a phone's small card: the word at its least size
+	OddsCard.Pill(oddsRow, { 0.99 - pillW / 2, 0.5, pillW, 1 }, 6, function()
+		OddsCard.Open(body, "Luck")
+	end)
 	local btnY = 0.965 - bh / 2
 	local buy -- forward
 	local btn, btnHolder = Kit.button(card.Row("BuyRow", btnY, bh, 0.9), { Name = "Buy", Text = "BUY", Kind = "Lime", TSR = true, Rect = { 0.5, 0.5, 1, 1 }, OnActivated = function()
@@ -1375,6 +1383,7 @@ function SkyTreeScreen.Build(body, args, api)
 		local key, g, lvl = w.Def.Key, GROUPS[w.Def.Group], sel.Level
 		if cardKey ~= key then
 			cardKey = key
+			oddsRow.Visible = key == "Luck"
 			aim(tile, NODES["tile_" .. w.Def.Art], false)
 			if icon then
 				icon:Destroy()

@@ -9,7 +9,7 @@
 --                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
 --                              slam. HideFacts().
 --   Run(kind, ...)             the way home's facts at the left (Cine/HomecomingFilm): "distance" (metres), "best"; HideRun()
---   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! in the hub, then a small gold
+--   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! in the hub, then a small
 --                              pill top right until the call-back window ends or he flies again
 --   Wipe(cover, spin)          the wind wipe (UI/CloudCover) over the whole screen, 0 clear .. 1 covered
 --   Hide(now, keepWipe)        everything (CutsceneClient's cleanup); keepWipe leaves the wind wipe up
@@ -24,7 +24,9 @@ local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local OddsCount = require((script.Parent :: Instance):WaitForChild("OddsCount") :: ModuleScript) :: any
 local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("ScreenKit") :: ModuleScript) :: any
+local OddsCard = require((script.Parent :: Instance):WaitForChild("OddsCard") :: ModuleScript) :: any
 local CloudCover = require((script.Parent :: Instance):WaitForChild("CloudCover") :: ModuleScript) :: any
+local Toasts = require((script.Parent :: Instance):WaitForChild("Toasts") :: ModuleScript) :: any
 
 local M = {}
 
@@ -264,7 +266,11 @@ end
 
 -- the way home's facts: distance, NEW BEST --------------------------------------------------------------------------------
 
-local RUN_X = 0.06
+-- the hub's own things are back while the facts still stand: they are clear of the menu buttons, on a phone under the money corner too
+local function runAt(): (number, number)
+	return if UserInputService.TouchEnabled then 0.125 else 0.09, if phone() then 0.5 else 0.38
+end
+
 local function runBox(): Frame
 	local f = el.Run
 	if f and f.Parent then
@@ -272,28 +278,33 @@ local function runBox(): Frame
 	end
 	f = UITheme.frame(screen(), { Name = "Run", Transparency = 1, ZIndex = 3 })
 	el.Run = f
+	Toasts.SetHeld(true, "Run") -- the facts outlive their film for a moment, where the hub's notices stand
+	f.Destroying:Connect(function()
+		Toasts.SetHeld(false, "Run")
+	end)
 	return f
 end
 
-local function runRow(name: string, icon: string, y: number, pair: any): (Frame, TextLabel)
+local function runRow(name: string, icon: string, pair: any): (Frame, TextLabel)
 	local touch = phone()
-	local row = UITheme.frame(runBox(), { Name = name, Transparency = 1, Size = UDim2.fromScale(if touch then 0.34 else 0.26, if touch then 0.12 else 0.08), Position = UDim2.fromScale(RUN_X - 0.4, y),
+	local x, y = runAt()
+	local row = UITheme.frame(runBox(), { Name = name, Transparency = 1, Size = UDim2.fromScale(if touch then 0.34 else 0.26, if touch then 0.12 else 0.08), Position = UDim2.fromScale(x - 0.46, y),
 		Anchor = Vector2.new(0, 0.5), AnchorReason = "the facts stand at the left edge beside the player", ZIndex = 4 })
 	UITheme.aspect(row, 5)
 	UITheme.icon(row, icon, { Name = "Icon", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.1, 0.5), ZIndex = 5 })
 	local l = bigText(row, { Name = "Value", Text = "", Size = UDim2.fromScale(0.78, 1), Position = UDim2.fromScale(0.6, 0.5), Pair = pair, ZIndex = 6,
 		XAlign = Enum.TextXAlignment.Left, Stroke = 0.13 })
 	if calm() then
-		row.Position = UDim2.fromScale(RUN_X, y)
+		row.Position = UDim2.fromScale(x, y)
 	else
-		tween(row, 0.32, { Position = UDim2.fromScale(RUN_X, y) }, Enum.EasingStyle.Back)
+		tween(row, 0.32, { Position = UDim2.fromScale(x, y) }, Enum.EasingStyle.Back)
 	end
 	return row, l
 end
 
 function M.Run(kind: string, value: any?)
 	if kind == "distance" then
-		local row, l = runRow("Distance", "icon_wingpower", 0.38, { WHITE, RGB(120, 200, 255) })
+		local row, l = runRow("Distance", "icon_wingpower", { WHITE, RGB(120, 200, 255) })
 		UITheme.countTo(l, 0, tonumber(value) or 0, if calm() then 0 else 0.45, { Suffix = " m", Format = commas })
 		el.Distance = row
 	elseif kind == "best" then
@@ -315,43 +326,73 @@ end
 
 -- CALL THEM BACK ------------------------------------------------------------------------------------------------------------
 
-function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?)
+local BACK_PAIR = { Color3.fromHex("#FFB648"), Color3.fromHex("#FF4F8B") } -- the Shop's Save All 3 card (ShopScreen)
+
+function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?, zone: number?)
 	M.HideCallBack(true)
 	local g = screen()
 	local touch = phone()
 	local p = at or Vector2.new(0.74, 0.5)
-	local btn = UITheme.candyButton(g, { Name = "CallBack", Kind = "Gold", TSR = true, Text = "CALL THEM BACK!",
-		Size = UDim2.fromScale(if touch then 0.3 else 0.22, if touch then 0.15 else 0.11), Position = UDim2.fromScale(p.X, p.Y), ZIndex = 5,
+	-- 2026-12-27 (owner: "make the call back button look nicer"): the Shop's Save All 3 card lying down: its colours, drifting
+	-- paws, the big paw before turning rays, a green price; the time left runs out along the bottom edge
+	local btn = UITheme.candyButton(g, { Name = "CallBack", Kind = "Gold", TSR = true, Corner = 0.2, Text = "CALL THEM BACK!",
+		Size = UDim2.fromScale(if touch then 0.32 else 0.22, if touch then 0.3 else 0.2), Position = UDim2.fromScale(p.X, p.Y), ZIndex = 5,
 		OnActivated = onClick })
-	UITheme.aspect(btn, 3.2)
-	Kit.signs(btn, 3.2, 1, 0.5, "pat_paw", 0.22)
-	UITheme.shine(btn, {})
+	UITheme.aspect(btn, 2.5)
+	local grad = btn:FindFirstChildOfClass("UIGradient")
+	if grad then
+		grad.Color = Kit.slabSeq(BACK_PAIR)
+	end
+	UITheme.outline(btn, { LightAlpha = 0.55 })
+	Kit.ownEdge(btn, BACK_PAIR)
+	local art = Kit.artLayer(btn, 0.2)
+	Kit.featherTile(art, 2.5, 1, 0.34, "pat_paw", 0.76)
+	UITheme.rays(art, { Alpha = 0.34, Size = 1.7, Position = UDim2.fromScale(0.165, 0.46), Spin = 38, ZIndex = art.ZIndex })
+	local paw = UITheme.icon(btn, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.36, 0.9), Position = UDim2.fromScale(0.165, 0.44), ZIndex = 8 })
 	local lbl = btn:FindFirstChild("Label") :: TextLabel?
 	if lbl then
-		lbl.Size = UDim2.fromScale(0.9, 0.42)
-		lbl.Position = UDim2.fromScale(0.5, 0.32)
+		lbl.Size = UDim2.fromScale(0.64, 0.34)
+		lbl.Position = UDim2.fromScale(0.65, 0.235)
 	end
-	local price = UITheme.pill(btn, { Name = "Price", Kind = "Navy", Text = "Save all 3", Size = UDim2.fromScale(0.7, 0.34), Position = UDim2.fromScale(0.5, 0.72), ZIndex = 8, TextStroke = 0.1 })
-	price.BackgroundTransparency = 0.1
+	local strip = UITheme.frame(btn, { Name = "Strip", Color = RGB(40, 12, 40), Transparency = 0.55, Size = UDim2.fromScale(0.6, 0.18), Position = UDim2.fromScale(0.65, 0.49), ZIndex = 7 })
+	UITheme.corner(strip, 0.5)
+	bigText(strip, { Name = "What", Text = "SAVE ALL 3 PETS", Size = UDim2.fromScale(0.92, 0.84), Position = UDim2.fromScale(0.5, 0.5), Pair = "Gold", ZIndex = 8, Stroke = 0.13 })
+	local price = Kit.tsrPill(btn, { Name = "Price", Kind = "Lime", Text = utf8.char(0xE002), Corner = 0.3, Size = UDim2.fromScale(0.4, 0.27), Position = UDim2.fromScale(0.55, 0.755), ZIndex = 8, TextStroke = 0.12 })
+	UITheme.shine(price, { Alpha = 0.4 })
 	Kit.ProductPrice("SaveAllThree", function(robux: number)
 		local text = price:FindFirstChild("Label") :: TextLabel?
 		if text then
-			text.Text = `Save all 3 · {utf8.char(0xE002)} {robux}`
+			text.Text = `{utf8.char(0xE002)} {robux}`
 		end
 	end)
-	local timer = UITheme.frame(btn, { Name = "Left", Color = WHITE, Transparency = 0.15, Size = UDim2.fromScale(0.9, 0.05), Position = UDim2.fromScale(0.5, 0.95), ZIndex = 9 })
+	OddsCard.Pill(btn, { 0.865, 0.755, 0.19, 0.23 }, 9, function()
+		local host = UITheme.frame(g, { Name = "OddsHost", Transparency = 1, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 20 })
+		OddsCard.Open(host, "SaveAllThree", zone)
+		host.ChildRemoved:Connect(function()
+			host:Destroy()
+		end)
+		local away: RBXScriptConnection
+		away = Players.LocalPlayer:GetAttributeChangedSignal("ActiveState"):Connect(function() -- he flies again: the list goes
+			away:Disconnect()
+			host:Destroy()
+		end)
+	end)
+	local track = UITheme.frame(btn, { Name = "Left", Color = RGB(40, 12, 40), Transparency = 0.55, Size = UDim2.fromScale(0.86, 0.045), Position = UDim2.fromScale(0.5, 0.945), ZIndex = 8 })
+	UITheme.corner(track, 0.5)
+	local timer = UITheme.frame(track, { Name = "Fill", Color = WHITE, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 9 })
 	UITheme.corner(timer, 0.5)
-	btn.Rotation = -3
-	slam(btn, 0.3, 0.4)
-	if not calm() then -- a little wiggle once it is up
+	if not calm() then -- it slides in from the right, then the paw waves
+		btn.Position = UDim2.fromScale(1.25, p.Y)
+		tween(btn, 0.4, { Position = UDim2.fromScale(p.X, p.Y) }, Enum.EasingStyle.Back)
 		task.delay(0.4, function()
-			if btn.Parent then
-				TweenService:Create(btn, TweenInfo.new(0.08, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Rotation = 3 }):Play()
+			if paw.Parent then
+				TweenService:Create(paw, TweenInfo.new(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true), { Rotation = 14 }):Play()
 			end
 		end)
 	end
-	tween(timer, seconds, { Size = UDim2.fromScale(0, 0.05) }, Enum.EasingStyle.Linear)
+	tween(timer, seconds, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
 	el.Back = btn
+	Players.LocalPlayer:SetAttribute("CallBack", true) -- on a phone the HUD's right column makes room for it (HUDController)
 	local clock = 0
 	backConn = RunService.RenderStepped:Connect(function(dt: number)
 		clock += dt
@@ -361,7 +402,7 @@ function M.ShowCallBack(seconds: number, onClick: () -> (), at: Vector2?)
 	end)
 end
 
--- the button shrinks into a small gold pill at the top right, where it stays until the window ends
+-- the button shrinks and docks at the top right, where it stays until the window ends
 function M.DockCallBack()
 	local btn = el.Back
 	if not btn or not btn.Parent then
@@ -370,19 +411,19 @@ function M.DockCallBack()
 	local lbl = btn:FindFirstChild("Label") :: TextLabel?
 	if lbl then
 		lbl.Text = "CALL BACK"
-		lbl.Size = UDim2.fromScale(0.86, 0.6)
-		lbl.Position = UDim2.fromScale(0.5, 0.45)
+		lbl.Size = UDim2.fromScale(0.62, 0.44)
+		lbl.Position = UDim2.fromScale(0.65, 0.3)
 	end
-	local price = btn:FindFirstChild("Price") :: GuiObject?
-	if price then
-		price.Visible = false -- a second line has no room at this size; the purchase window names the price again
+	local strip = btn:FindFirstChild("Strip") :: GuiObject?
+	if strip then
+		strip.Visible = false -- no room for its words at this size
 	end
 	local touch = phone()
-	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.26 else 0.17), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.14 else 0.07)
+	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.19), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11)
 	if calm() then
-		btn.Position, btn.Size, btn.Rotation = at, size, 0
+		btn.Position, btn.Size = at, size
 	else
-		tween(btn, 0.35, { Position = at, Size = size, Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		tween(btn, 0.35, { Position = at, Size = size }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	end
 end
 
@@ -396,6 +437,7 @@ function M.HideCallBack(now: boolean?)
 	if not b then
 		return
 	end
+	Players.LocalPlayer:SetAttribute("CallBack", nil)
 	if now or calm() then
 		b:Destroy()
 		return

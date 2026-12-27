@@ -9,11 +9,11 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## A. Code, saves, money (no Studio)
 | # | What | How | State |
 |---|---|---|---|
-| A1 | Every message a client can send is checked on the server: kind, limits, owner, state, how often | read all of it; tools/gates/fuzz_remotes.luau in Play | read: every one checked; run open |
+| A1 | Every message a client can send is checked on the server: kind, limits, owner, state, how often | read all of it; tools/gates/fuzz_remotes.luau in Play | ok |
 | A2 | Test doors (QA*, Test*) are shut in the real game | read | ok: server all behind IsStudio; the client's change only what the player sees himself |
 | A3 | Saves: loading fails, two servers at once, leaving in the middle of a flight, a film, a purchase; server shutdown; old saves | read; offline_bonus gate | ok: read; old saves tested in Studio; the real store can only be tried after publishing |
 | A4 | Purchases: paid once = granted once, also after a crash; bundles, limits, the 1,000 pets; players who may not buy random things | read; shop_receipts gate; tools/perk_e2e.py | ok: read; the gate passes (paid once = granted once, crash, bundles, limits, regions); 120 of 120 effects work; a real purchase needs the products of G3 |
-| A5 | Nothing piles up: players who leave, connections, parts, sounds, tables | read; tools/leak_probe.py | read: ok; probe open |
+| A5 | Nothing piles up: players who leave, connections, parts, sounds, tables | read; tools/leak_probe.py | ok: read; five windows opened and closed, and six flights in a row: nothing grows |
 | A6 | Two to eight players in one server: pens, events, films, trades of ownership | read; tools/soak_runs.py | open |
 | A7 | Every picture, sound and model the code names is ours and loads | tools/asset_ids.py; console of the runs | 1,215 ids in the code and 61 skies, 0 problems; console open |
 | A8 | Words: spelling, right numbers, nothing misleading, simple enough for children | list of all texts | ok: read, 20 texts repaired (Found 17) |
@@ -22,13 +22,13 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## B. Every feature, played
 | # | What | How | State |
 |---|---|---|---|
-| B1 | A new player's first minutes, with real clicks | ftue_probe, pick_probe | open |
+| B1 | A new player's first minutes, with real clicks | first_run_shots (PC, phone), pick_probe | open |
 | B2 | Every pass, product, bundle and Sky Tree level | perk_e2e | ok: 120 of 120, no errors |
 | B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | 30 of 30 checks pass for upgrades, popup and two players; filmed training visits on PC and phone open |
 | B4 | Boreas: visit, window, shop, potion | frost_e2e, gates/frostfall | ok, nothing failed |
 | B5 | Warp launch, hands off, airship trips | warp_ship_e2e | ok: 41 of 41 checks pass: warp, hands off, airship trips, PC and phone |
 | B6 | Time away, daily, gifts, chests, weekly | offline_shots, rewards_shots, bag_shots | open |
-| B7 | Pets: full bag, placing, equipping, deleting, merging, pens | fullbag_probe, pen_place_probe, pets_ui_shots | open |
+| B7 | Pets: full bag, placing, equipping, deleting, merging, pens | fullbag_probe, pen_place_probe, pets_ui_shots | ok: full bag of 50 pets, pens, bag flight and the Pets window, 0 errors, PC and phone |
 | B8 | Settings: every switch does what it says | read + Play | ok: read, all 14 are used by the game |
 | B9 | Walking the hub: nothing to get stuck in, nothing to fall through, reset and falling off the island | collide_probe, walk_check, own test | open |
 | B10 | Leaving and coming back; resetting the character in every state | own test | open |
@@ -54,9 +54,9 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 |---|---|---|---|
 | D1 | Hub, flight and every window on seven screen shapes | ui_sweep, screens_sweep, flight_probe | open |
 | D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | open |
-| D3 | Performance Mode | performance_mode, performance_scenery | open |
+| D3 | Performance Mode | performance_mode, performance_scenery | ok: scenery check passes; hub draws 19 % less at most, flight up to 72 % less, half the particles, all pets and wings still there, no errors |
 | D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | open |
-| D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | loading screen filmed on PC and phone, no warnings; streaming gate open |
+| D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | ok: loading screen filmed on PC and phone, no warnings; the streaming gate passes |
 
 ## E. Whole playthroughs
 | # | What | How | State |
@@ -68,7 +68,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## F. The world
 | # | What | How | State |
 |---|---|---|---|
-| F1 | Flicker, hanging things, holes, gate walls | map_check, gate_wall_check | open |
+| F1 | Flicker, hanging things, holes, gate walls | map_check, gate_wall_check | ok: no flicker, nothing hanging, all 15 gate walls closed; views of the sections open |
 | F2 | Hub layout | hub_layout_check | ok |
 
 ## G. The Roblox site and publishing
@@ -108,3 +108,16 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | 21 | Sun Scarab, the rarest pet: in its reveal it stood hidden behind its own ball | changed: it stands half in profile; a look at it is open |
 | 22 | The offer card (new wings, Sky Tree) showed its price without the dollar sign all other prices have | fixed: OfferCard.luau |
 | 23 | Sun Scarab, reveal: looked at again | ok: the beetle stands beside its ball |
+| 24 | Luck was shown in percent | changed to times numbers that climb; odds unchanged; to be looked at in the game |
+| 25 | See-through haze, beams, hoops and ribbons in the sections (owner: clutter) | removed or made solid in all 16 sections; to be looked at in the game |
+| 26 | CALL THEM BACK! came up although Save All 3 was switched off | fixed: the button needs SaveAllThree On |
+| 27 | Reduced Motion never tested from start to end | open: every film, every window and a whole playthrough with it on |
+| 28 | Things that pop up overlap on phones (owner) | open: a helper is on it |
+| 29 | Cloud giant and his fight in the landing film (owner: never looked refined) | replaced: his pets are swept off, he dives after them and they fall together as a burning comet; to be looked at |
+| 30 | Pick with 3 clouds: the best pet was always the one saved | done: 54/36/10; the whole cage wears the travelling colour (grey model, painted by the game); PC and phone filmed, 0 flashes a second |
+| 31 | Reduced Motion: Sacred's bell and the moon wings' crystals flickered twice a second | fixed; to be filmed again |
+| 32 | Bug hunt: 2x Money gift lost to a pass owner, crate pets lost to a full bag, away money paid without a pass Roblox had not answered for, Save All 3 bought in the Shop spent on the wrong landing, a faked pass purchase | fixed; shop, away and crate tests to be run again |
+| 33 | Bug hunt: Top Speed levels and speed rewards did nothing from wings 14 on | fixed: top speed 976 instead of 762 studs a second; steering test passes at 950, last wings after 90 minutes as before |
+| 34 | Bug hunt: prompts open over films, cloud cover stuck after a reset in the training, a tumble ending a section film, an old event banner, buttons gone after closing a window, wrong pen total, destination without speed rewards | fixed; to be tried in the game |
+| 35 | Asteroid smoke too solid, cuts through pets (owner, 27 Dec) | done: see-through blocks (owner: 'the blocky style for smoke was good, just it looked too solid'), always behind bodies; 11 landings filmed incl. Reduced Motion, at most 2 flashes a second; phone film open |
+| 36 | Paid luck items need their odds shown (Roblox rule) | ODDS button on every such card, the Sky Tree charm and CALL THEM BACK; look and test |

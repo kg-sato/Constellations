@@ -31,7 +31,11 @@ try:
         if studio.run("return tostring(game:GetService('Players').LocalPlayer:GetAttribute('DataLoaded'))", "Client").strip().endswith("true"):
             break
         time.sleep(2)
-    time.sleep(4)
+    for _ in range(40):  # his first minutes hold him still: the loading screen, the opening
+        if float(studio.run(LP + "return h.WalkSpeed", "Client").strip().split()[-1]) > 0:
+            break
+        time.sleep(1)
+    time.sleep(1)
     studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -20)) return 1", "Server")
     time.sleep(1)
     print("WalkSpeed", studio.run(LP + "return h.WalkSpeed", "Client").strip()[-6:])

@@ -41,6 +41,7 @@ local TEST_ATTRIBUTE = "TestGrantAllPasses"
 local PASS_TRIES = 3 -- per UserOwnsGamePassAsync query, 2 s then 4 s apart
 local PASS_ROUNDS = 5 -- rounds for passes whose query kept failing...
 local PASS_ROUND_GAP = 30 -- ...this many seconds apart
+local PASS_PROOF = { 15, 30, 60, 120 } -- s from one look at Roblox to the next after a pass was bought in here
 local DATA_WAIT = 100 -- s; ProfileManager gives up loading after 90 s
 local SERVER_EVENT_SECONDS = 900 -- "Server Sky Event (15m)"
 local STOCK_STORE = "Constellation_Limited_v1" -- Studio never touches it
@@ -239,13 +240,46 @@ end
 local function onPassPurchaseFinished(player: Player, passId: number, purchased: boolean)
 	local def = PASS_BY_ID[passId]
 	local cache = owned[player]
-	if not purchased or not def or not cache then
+	if not purchased or not def or not cache or cache[def.Key] then
 		return
 	end
-	cache[def.Key] = true
-	applyPasses(player)
-	callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, def.PriceRobux)
-	notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
+	local function give()
+		cache[def.Key] = true
+		applyPasses(player)
+		callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, def.PriceRobux)
+		notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
+	end
+	-- This signal comes from the player's own game, so a cheater can send it without paying. Roblox knows better, but may still
+	-- answer "no" a while after a real purchase (it keeps its answers). So he has the pass at once, and it is taken back only when
+	-- the last look still says no; from then on he has to wait for Roblox's yes.
+	local refused, asking = "Refused" .. def.Key, "Asking" .. def.Key
+	if not cache[refused] then
+		give()
+	end
+	if cache[asking] then
+		return
+	end
+	cache[asking] = true
+	for _, wait in PASS_PROOF do
+		task.wait(wait)
+		if owned[player] ~= cache then
+			return
+		end
+		local res = queryPass(player, passId)
+		if owned[player] ~= cache then
+			return
+		elseif res then
+			if not cache[def.Key] then
+				give()
+			end
+			return
+		elseif res == false and wait == PASS_PROOF[#PASS_PROOF] and cache[def.Key] then
+			cache[def.Key], cache[refused] = false, true
+			applyPasses(player)
+			warn(`[MonetizationServer] {player.Name}: Roblox knows nothing of the pass {def.Key} that his game says he bought`)
+		end
+	end
+	cache[asking] = nil
 end
 
 -- limited stock ------------------------------------------------------------------------------------------------------
@@ -451,7 +485,8 @@ local function afterGrant(player: Player, def: any, keys: { string }, robux: any
 	end
 	notify(player, "Reward", { Text = def.Name .. "!", Key = def.Key })
 	if def.Key == "ServerSkyEvent" and notifyRemote then
-		notifyRemote:FireAllClients("Info", { Text = player.DisplayName .. " started a Sky Event for this server!" })
+		notifyRemote:FireAllClients("Info", { Text = player.DisplayName
+			.. (if callOptional("EventServer", "ActiveMajor") == "Frost" then "'s Sky Event starts when Boreas leaves!" else " started a Sky Event for this server!") })
 	elseif def.Key == "PartyBoost" and notifyRemote then
 		notifyRemote:FireAllClients("Info", { Text = player.DisplayName .. " started a Party Boost: 2x Money and 2x Training for everyone here!" })
 	end
@@ -613,7 +648,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	callOptional("AnalyticsManager", "LogCustom", player, "PromptOpened", 1, key) -- beside Purchase_<key>: how many windows end in a purchase
 	if key == "SaveAllThree" or key == "MultiPet" then
 		-- the purchase window can stay open longer than the rescue lasts: PetGachaServer notes when it was asked for
-		callOptional("PetGachaServer", "SaveAllPrompted", player)
+		callOptional("PetGachaServer", "SaveAllPrompted", player, key == "SaveAllThree" and p.Next == true)
 	end
 	return true, { Kind = kind, Key = key }
 end

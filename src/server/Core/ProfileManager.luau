@@ -69,6 +69,7 @@ local DATA_ATTRIBUTES = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
 	"PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "SeenZone", "FtueStep",
 	"GodLuck", -- every client sees the potion's glow on its drinker
+	"SpeedPctBonus", -- the launch card's "Lands in"
 }
 
 -- Safe defaults set on PlayerAdded (only where still nil, so another system's earlier write is kept). Fail-closed
@@ -76,7 +77,7 @@ local DATA_ATTRIBUTES = {
 local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
-	EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
+	EffectiveLuck = 1, LuckShown = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
 	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
 	EquippedPetScale = 1, EquippedPetMut = "None", Training = false, VIP = false, GodLuck = 0,
 }
@@ -751,20 +752,29 @@ function ProfileManager.RecomputeLuck(player: Player): number
 	local now = os.time()
 	local rt = runtimes[player] or {}
 	local pet = equippedPet(data)
-	local luck = LuckMath.EffectiveLuck({
+	local vip = tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0
+	local wings = tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0
+	local parts = {
 		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod).Luck else 0,
 		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
 		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
-		passLuck = (tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0)
-			+ (tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0),
+		passLuck = vip + wings,
 		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
 		friendLuck = tonumber(callOptional("FriendServer", "LuckFor", player)),
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
 		milestoneLuck = data.LuckAddBonus,
 		charmLuck = (ShopConfig.LadderValue("Luck", data.Levels)),
 		wingPowerLuck = LuckMath.WingPowerLuck(data.WingPowerLifetime), -- Wing Workshop: spending never lowers luck
-	})
+	}
+	local luck = LuckMath.EffectiveLuck(parts)
 	player:SetAttribute("EffectiveLuck", luck)
+	player:SetAttribute("LuckShown", LuckMath.ShownLuck(parts, {
+		dailyLuck = EventsConfig.DailyLuckX(parts.dailyLuck),
+		passLuck = (1 + vip) * (1 + wings),
+		personalBoostLuck = tonumber(rt.PersonalBoostX),
+		milestoneLuck = LuckMath.MilestoneX(data.LuckAddBonus),
+		charmLuck = ShopConfig.CharmX(parts.charmLuck),
+	}))
 	return luck
 end
 

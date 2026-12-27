@@ -6,8 +6,8 @@ job; the film module on disk and its newest models go into the running game, the
     python tools/film_lab.py falls open2 end3 end3_s_z7        the fall film: its opening 2, its ending 3 (whole and short, in section 7)
 case: a wing tier (2 .. 12); _s = the short cut, _r = Reduced Motion, _k = a click 3 s in skips it; or any case of tools/cine_clip.py (giftpet, bundle ... = the
 rewards that bring a pet).
-Falls (Pets/FallOpenings, FallEndings): open<n> = up to the fight's first second, end<n> = from the fight's last one to the pick, fall_s = the whole
-short film (_o<n> _e<n>: its opening and ending); with _z<section> (else 3), _f<fight> (else 1), _r, _k.
+Falls (Pets/FallOpenings, FallEndings): open<n> = up to the ending's first second, end<n> = from the last second before it to the pick, fall_s = the everyday
+landing (_e<n>: its ending); _l = the short film of a lucky landing; with _z<section> (else 3), _r, _k.
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
 pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
@@ -120,10 +120,10 @@ def land_of(name):
 
 
 def fall_of(name):
-    m = re.fullmatch(r"(open|end|fall)(\d?)((?:_(?:[srk]|[zfoe]\d+))*)", name)
+    m = re.fullmatch(r"(open|end|fall)(\d?)((?:_(?:[slrk]|[zoe]\d+))*)", name)
     if not m or (m[1] == "fall") == bool(m[2]):
         return None
-    f = {"part": m[1], "z": 3, "f": 1, "o": 1, "e": 1}
+    f = {"part": m[1], "z": 3, "o": 1, "e": 1}
     for x in m[3].split("_")[1:]:
         f[x[0]] = int(x[1:]) if x[1:] else True
     if m[2]:
@@ -343,16 +343,16 @@ def click(name):
 def play_fall(name, st):
     f = fall_of(name)
     lawn()
-    studio.run(LP + f"p:SetAttribute('QAFallOpening', {f['o']}) p:SetAttribute('QAFallEnding', {f['e']}) p:SetAttribute('QAFallFight', {f['f']}) p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QAFallFrom', "
+    studio.run(LP + f"p:SetAttribute('QAFallOpening', {f['o']}) p:SetAttribute('QAFallEnding', {f['e']}) p:SetAttribute('QAFallQte', 'Good') p:SetAttribute('QAFallFrom', "
                + ("'End'" if f["part"] == "end" else "nil") + f") p:SetAttribute('QACalm', {'true' if f.get('r') else 'nil'}) workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {f['z']}) task.wait(2.5) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
-    offer = landing_json(f"lab{random.randrange(10 ** 6)}", 5 if f.get("s") else 2, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {f["z"]}')
+    offer = landing_json(f"lab{random.randrange(10 ** 6)}", 5 if f.get("s") else 2 if f.get("l") else 1, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {f["z"]}')
     studio.run(LP + SHOTS.replace("__MARK__", "FilmShot") + f"p:SetAttribute('QAFallShots', nil) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') return 1", "Client")
     t0, last, skip, names, raw = time.time(), None, f.get("k"), [], ""
     while time.time() - t0 < 45:
-        raw = C.last(LP + "return tostring(p:GetAttribute('QAFallFightFrom')) .. '|' .. tostring(p:GetAttribute('QAShots')) .. '|' .. tostring(p:GetAttribute('QAFilmShots'))")
+        raw = C.last(LP + "return tostring(p:GetAttribute('QAFallEndsFrom')) .. '|' .. tostring(p:GetAttribute('QAShots')) .. '|' .. tostring(p:GetAttribute('QAFilmShots'))")
         marks = [x.split("=")[0] for x in raw.split("|")[1].split() if "=" in x]
         names = [x.split(":")[0] for x in raw.split("|")[-1].split() if x.count(":") == 2]
         if marks and skip and time.time() - t0 > 4.5:
@@ -360,8 +360,8 @@ def play_fall(name, st):
             click(name)
         if marks and marks[-1] == "end":
             break
-        fight = raw.split("|")[0].strip()
-        if f["part"] == "open" and marks and marks[-1].isdigit() and fight.isdigit() and int(marks[-1]) > int(fight):
+        ends = raw.split("|")[0].strip()
+        if f["part"] == "open" and marks and marks[-1].isdigit() and ends.isdigit() and int(marks[-1]) > int(ends):
             break
         time.sleep(0.25)
     time.sleep(1.2)

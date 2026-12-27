@@ -414,7 +414,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
 	end
 	if run.Timing == "Perfect" then
-		table.insert(boosts, { Text = "Perfect +" .. math.floor(LuckMath.TIMING_BONUS.Perfect * 100 + 0.5) .. "%", Kind = "Gold", Icon = "icon_luck" })
+		table.insert(boosts, { Text = "Perfect x" .. 1 + LuckMath.TIMING_BONUS.Perfect, Kind = "Gold", Icon = "icon_luck" })
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]

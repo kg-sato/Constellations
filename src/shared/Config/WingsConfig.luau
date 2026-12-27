@@ -28,8 +28,10 @@ export type WingDef = {
 
 local WingsConfig = {}
 
--- hard cap (studs/sec), before pet speed bonuses are clamped; Day 16: 370 with the section 7-9 wings (was 250)
+-- the fastest pair's own speed (studs/sec), and the most a flight can have with every bonus on it. 2026-12-27: 976 (was 762), or Top Speed
+-- levels and Index rewards changed nothing on the last three pairs
 WingsConfig.MAX_SPEED = 610 -- tier 16
+WingsConfig.TOP_SPEED = WingsConfig.MAX_SPEED * 1.6
 
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -51,7 +53,7 @@ WingsConfig.List = {
 	{ Tier = 11, Id = "OlympianWings", Name = "Olympian Wings", Speed = 450, StaminaSeconds = 17.9, Cost = 1.8e13, WingPowerMult = 31, Refs = { Front = "REF-211", Back = "REF-211", Trail = "REF-210" }, Colors = { Primary = c(248, 244, 236), Secondary = c(255, 206, 70), Trail = c(255, 236, 150) } },
 	{ Tier = 12, Id = "AstralWings", Name = "Astral Glass Wings", Speed = 490, StaminaSeconds = 19.7, Cost = 8.3e13, WingPowerMult = 42, Refs = { Front = "REF-214", Back = "REF-214", Trail = "REF-213" }, Colors = { Primary = c(190, 236, 236), Secondary = c(255, 170, 140), Trail = c(255, 236, 220) } },
 	-- 2026-12-25: tiers 13-16 for the last four sections
-	{ Tier = 13, Id = "ChronoWings", Name = "Sandglass Wings", Speed = 520, StaminaSeconds = 24.2, Cost = 3.9e14, WingPowerMult = 57, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 150, 40), Secondary = c(64, 224, 200), Trail = c(255, 214, 140) } },
+	{ Tier = 13, Id = "ChronoWings", Name = "Sandglass Wings", Speed = 520, StaminaSeconds = 23.4, Cost = 3.9e14, WingPowerMult = 57, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 150, 40), Secondary = c(64, 224, 200), Trail = c(255, 214, 140) } },
 	{ Tier = 14, Id = "CanopyWings", Name = "World Tree Wings", Speed = 550, StaminaSeconds = 30.8, Cost = 4.4e15, WingPowerMult = 78, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(40, 172, 84), Secondary = c(255, 226, 104), Trail = c(196, 232, 76) } },
 	{ Tier = 15, Id = "TideWings", Name = "Starsea Wings", Speed = 580, StaminaSeconds = 46.2, Cost = 5.5e15, WingPowerMult = 106, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(20, 180, 210), Secondary = c(255, 232, 150), Trail = c(190, 255, 245) } },
 	{ Tier = 16, Id = "FirstLightWings", Name = "First Light Wings", Speed = 610, StaminaSeconds = 50.6, Cost = 2.2e16, WingPowerMult = 144, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 60, 116), Secondary = c(255, 180, 72), Trail = c(255, 214, 160) } },

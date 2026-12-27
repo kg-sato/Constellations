@@ -6,7 +6,7 @@
 --
 -- HOW THE LANDING CALLS IT (WakeReveal, after the pick, in place of its swipes and its card; Cinematics does the same for the pets of a reward):
 --   local RevealFilm = require(script.Parent:WaitForChild("RevealFilm"))
---   RevealFilm.Prepare(speciesId, rarity)       -- optional, as soon as the pick is known: builds the set early
+--   RevealFilm.Prepare(speciesId, rarity)       -- optional, builds the set early: at the pick without a rarity, then with it
 --   local film = RevealFilm.Play({ Pet = rolledPet })
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
 --              the rarest of All
@@ -185,23 +185,22 @@ local function settings(): (boolean, boolean)
 end
 
 function RevealFilm.Prepare(_speciesId: string?, rarity: string?)
-	if stood then
-		return
+	local list: { Instance } = {}
+	if not stood then
+		local calm, phone = settings()
+		local set = RevealSet.New(SPACE, calm, phone)
+		stood = set
+		list = { set.Folder }
+		table.move(set.Plain.Far, 1, #set.Plain.Far, #list + 1, list) -- it is not in the folder until the storm opens, and then it must be there at once
+		task.spawn(set.Preload, { "Storm" })
 	end
-	local calm, phone = settings()
-	local set = RevealSet.New(SPACE, calm, phone)
-	stood = set
-	local world = worldOf(rarity or "Common")
 	task.spawn(function()
-		set.Preload({ "Storm" })
-		local list: { Instance } = { set.Folder }
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local dir = assets and assets:FindFirstChild("RevealWorlds")
 		local own = dir and dir:FindFirstChild(rarity or "")
-		if own and world ~= BARE then
+		if own and worldOf(rarity :: string) ~= BARE then
 			table.insert(list, own)
 		end
-		table.move(set.Plain.Far, 1, #set.Plain.Far, #list + 1, list) -- it is not in the folder until the storm opens, and then it must be there at once
 		pcall(function()
 			ContentProvider:PreloadAsync(list)
 		end)

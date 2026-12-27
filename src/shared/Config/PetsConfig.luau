@@ -232,7 +232,7 @@ PetsConfig.RevealStyle = "Wake"
 PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, Row = 4, RowPet = 0.8, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9 }, SecretBlack = 0.8 }
 
 -- Fly & Save Pets (owner, 2026-12-18): a landing no longer hands its pets out. The server rolls three, shows them as
--- masked storm clouds (the pet's species, size and rarity tier, no odds or variant) and saves only the ones the player
+-- masked storm clouds (the pets' species, sizes and rarity tiers, no odds or variant, nor which cloud holds which) and saves only the ones the player
 -- rescues: PetGachaServer.OfferLanding, HubAction "ChooseRescue", docs/CONTRACTS.md section 13. false = a landing rolls
 -- and saves its pets as before.
 PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
@@ -241,7 +241,10 @@ PetsConfig.RescueOffer = true
 -- half a second of clouds before it) plays inside it, so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
 -- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it.
-PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 72 }
+-- Low, Best (owner, 2026-12-27: the clouds' colours go from cloud to cloud, "the chance for the user to get the lowest one is like
+-- 1/10"): which pet a cloud holds is drawn by the server (PetGachaServer.DrawOrder). Low = how often the lowest of the three is won;
+-- Best = how often it is the best of the other two. One pick: best 54 %, middle 36 %, lowest 10 %.
+PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 72, Low = 0.1, Best = 0.6 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,

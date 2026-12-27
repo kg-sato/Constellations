@@ -1019,9 +1019,9 @@ local function openGifts(player: Player, data: any, defs: { any }, last: number,
 	local opened, keys = {}, {}
 	for _, def in defs do
 		local got: Info = { Kind = def.Kind }
-		-- Day 25: a 2x Money gift to an owner of the 2x Money pass (HasPass without a running boost) pays money
+		-- Day 25: a 2x Money gift to an owner of the 2x Money pass pays money, also while a boost runs (somebody's Party Boost)
 		local field = if def.Kind == "Potion" then "PotionLuckExpiresUnix" elseif def.Kind == "Train" then "TrainBoostExpiresUnix"
-			elseif def.Kind == "Money" and not (hasPass(player, ShopConfig.MoneyBoost.Pass) and data.MoneyBoostExpiresUnix <= os.time()) then "MoneyBoostExpiresUnix"
+			elseif def.Kind == "Money" and not ctx.Get("MonetizationServer").OwnsPass(player, ShopConfig.MoneyBoost.Pass) then "MoneyBoostExpiresUnix"
 			else nil
 		if field then -- a timed boost: pushed Minutes on, as a second bought one is
 			data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
@@ -1067,7 +1067,7 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	pm.AddStardust(player, amount, "TimedReward", "Daily" .. day)
 	commit(player, data, { "DailyStreak", "LastDailyClaimUnix", "DailyLuckExpiresUnix", "DailyLuckAdd" })
 	local opened = openGifts(player, data, r.Gifts, last, "Daily" .. day)
-	return true, { Day = day, Stardust = amount, LuckAdd = r.LuckAdd, LuckMinutes = r.LuckMinutes, Opened = opened, NextUnix = now + cooldown }
+	return true, { Day = day, Stardust = amount, LuckX = r.LuckX, LuckMinutes = r.LuckMinutes, Opened = opened, NextUnix = now + cooldown }
 end
 
 actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)

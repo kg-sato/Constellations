@@ -115,7 +115,7 @@ function OfflineServer.Offer(player: Player): Info?
 end
 
 function OfflineServer.Claim(player: Player): (boolean, Info)
-	if shop and shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) then -- its owner would be paid half for good; the time stays banked
+	if shop and (shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) or shop.PassUnknown(player, "DoubleWingPower") or shop.PassUnknown(player, "VIP")) then -- its owner would be paid half for good; the time stays banked
 		return false, { reason = "Try again in a moment" }
 	end
 	local data = pm.GetData(player)

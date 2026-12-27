@@ -1,5 +1,5 @@
 """Coordinator only (starts and stops Play, about 6 min). The landing's odd endings (Pets/WakeReveal, Pets/FallFilm; written anew 2026-12-22
-for the film): skipped early and in the fight, stopped in every part of it, a cloud picked and the way home, no offer, no pet, late data,
+for the film): skipped early and late, stopped in every part of it, a cloud picked and the way home, no offer, no pet, late data,
 data that never comes, replaced by a newer landing, Fast Cutscenes, and Reduced Motion. After each one the film's set, the section's plain,
 the clouds, the colours and lens of the film, the ring and the closing clouds must be gone, the wind silent, the body drawn and free in
 the hub.
@@ -19,7 +19,7 @@ def start(pl, late=0):
 
 
 def short(late=0, n=5):
-    """a landing with three clouds to pick from: from the 4th on the short film"""
+    """a landing with three clouds to pick from: the 1st plays whole, the 2nd short, from the 3rd on the crash alone"""
     global RUN
     RUN += 1
     return start(landing_json(f"wake{RUN}", n, 50, CLOUDS), late)
@@ -42,7 +42,7 @@ def setting(key, on):
 SKIP = "p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'skip') "
 ABORT = "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) "
 STATE = """local left, pets, L = {}, 0, game:GetService('Lighting')
-for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'CutsceneStormMonster', 'CutsceneStormHand', 'RescueStormClouds', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
+for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'RescueStormClouds', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
 for _, d in workspace.CurrentCamera:GetChildren() do if string.sub(d.Name, 1, 4) == 'Wake' then table.insert(left, d.Name) end end
 for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus', 'FallShock', 'RevealGrade' } do if L:FindFirstChild(n) then table.insert(left, n) end end
 for _, n in { 'WakeFlash', 'QteUI', 'CloudCover' } do local g = p.PlayerGui:FindFirstChild(n) if g and g.Enabled then table.insert(left, n) end end
@@ -89,13 +89,13 @@ def main():
                 break
             time.sleep(2)
         time.sleep(2)
-        check("skip in the film", short() + until("film") + "task.wait(1.6) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.5, 2.6))
-        check("skip in the fight", short() + until("film") + "task.wait(3.8) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 3.7, 4.8))
-        check("skip on the second landing", short(n=2) + until("film") + "task.wait(1.6) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.5, 2.6))
+        check("skip in the crash", short() + until("film") + "task.wait(1.2) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.1, 2.2))
+        check("skip in the ring", short(n=2) + until("film") + "task.wait(0.9) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 0.8, 1.9))
+        check("skip in the fire", short(n=2) + until("film") + "task.wait(2.3) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 2.2, 3.3))
         check("no skip on the first landing", short(n=1) + until("film") + "task.wait(1.6) " + SKIP + "task.wait(2) " + ABORT, "film", lambda m: "skipped" if "skipFilm" in m else None)
-        for at, where in ((0.2, "closing clouds"), (1.6, "giant"), (2.8, "ring"), (4.3, "blow"), (5.2, "fall"), (6.2, "crash"), (7.6, "silence")):
-            check(f"stopped in the {where}", short() + f"task.wait({at}) " + ABORT)
-        check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.2, 8.5))
+        for at, where in ((0.2, "closing clouds"), (0.9, "fall"), (1.6, "crash"), (2.3, "smoke"), (3, "last look")):
+            check(f"stopped in the {where}", short(n=2) + f"task.wait({at}) " + ABORT)
+        check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 2.7, 4.6))  # 2026-12-27: the comet, 3.2 s, a lucky one 4 s
         check("a cloud picked", short() + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) " + result_code(f"wake{RUN}", [2])
               + until("stick", 60) + "task.wait(6) ", "hub", took("over", "stick", 1, 3))
         # 2026-12-25: a pet he has, no record, nothing rarer lost: its card and home; and one tap in a new pet's film ends it all
@@ -123,13 +123,13 @@ def main():
         check("no pet", old() + until("stick", 50) + "task.wait(6) ", "hub")
         check("late data", short(5) + until("film") + "task.wait(1) " + ABORT, "film", lambda m: None if 5 <= m["film"] < 6 else f"the film began at {m['film']}")
         check("data never comes", short(99) + "task.wait(9) " + ABORT, "", lambda m: "a film without data" if "film" in m else None)
-        check("replaced in the film", short() + "task.wait(5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
+        check("replaced in the film", short(n=2) + "task.wait(2.5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         check("replaced in the pick", short() + until("pick") + "task.wait(1) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
         setting("FastCutscenes", "true")
-        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 4, 5.3))  # the ring keeps its own time
+        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 1.8, 4.6))
         setting("FastCutscenes", "false")
         setting("ReducedMotion", "true")
-        check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 7.1, 8.3))
+        check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 2.4, 4.6))
         setting("ReducedMotion", "false")
         con = studio.call("get_console_output", {})
         errs = [x for x in con.splitlines() if re.search(r"error|Stack Begin|attempt to|reveal failed|did not spawn", x, re.I) and "TeamCreate" not in x]

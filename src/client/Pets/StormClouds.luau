@@ -2,8 +2,9 @@
 -- StormClouds (2026-12-20, storyboards v3: qa/canvas/10-motion-storyboards/v3-01 to v3-11; it replaces WindJars): the
 -- three little storm clouds the storm makes round the three stolen pets, one per rescue slot. They form round the
 -- pets in the sky, fall with the player, thud down round the crash and hover a stud up, and are the pick: in each one's
--- lit hollow sits its pet's black silhouette, and its lightning and glow show the pet's real rarity colour (the server
--- sends the tier, nothing more), faint at rest and bright under the hover. The pick's timer is the wind: the clouds
+-- lit hollow sits a pet's black silhouette, and its lightning and glow show that pet's rarity colour, faint at rest and
+-- bright under the hover. In the pick colours and shapes go slowly from cloud to cloud (owner, 2026-12-27: "so all of them
+-- have the color at a certain point"); which one he gets is the server's draw. The pick's timer is the wind: the clouds
 -- strain, wind hisses round them (15 s the hiss, 25 s they hop). A tap picks a cloud, a second tap within DOUBLE seconds
 -- picks it and clears it at once. Then the swipes: each tap or swipe anywhere is one hit (OnHit); the last one blows the
 -- cloud apart and frees the pet. The others never open: the wind takes them.
@@ -14,6 +15,7 @@
 --   C.Air(i, cf?)       holds cloud i at a world CFrame (the theft, the fall, the wind); nil puts it back on its place
 --   C.Form(i, k)        how much of cloud i is there, 0..1 (the storm gathers it round the pet; 0 = none)
 --   C.Bounce(i)         the landing: a squash, one bounce, then it settles hovering a stud up;  C.Settle(i) at once
+--   C.Wander(on)        the three colours and shapes go round the clouds, one place every STEP seconds; off: they go out
 --   C.Awake(on)         input for the pick (a cloud answers once it has landed);  C.OnHover(i?), C.OnTap(i),
 --                       C.OnDouble(i);  C.ForceHover(i?) (QA)
 --   C.Swipes(on)        input for the clear: every tap or swipe calls C.OnHit()
@@ -40,14 +42,19 @@ local M = {}
 
 local RGB = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
+local VIOLET = RGB(200, 164, 255) -- the storm cloud's own colour, laid over its grey blocks
 local HOLE = RGB(72, 50, 128) -- the air in the hollow, the board's dark violet: paler, the cloud was an eye
 local MIST = RGB(47, 42, 66) -- the dark banks in the hollow
 local FULL = 0.8 -- how much of the hollow's mouth the pet's shape fills
+local PLAIN = RGB(206, 216, 236) -- a cloud that tells nothing: RevealRamp's first light, from which the reveal climbs
 local TRAY = RGB(140, 102, 230) -- slab Tray: the cloud's smoke
 local GOLD = RGB(255, 205, 90)
 local DOUBLE = 0.38 -- seconds between two taps on one cloud that pick and clear it at once (Day 22's double click)
 local HOVER = 1 -- studs a landed cloud hovers over the ground
 local BOLTS = 6 -- lightning slots per cloud (the board shows 2 + 4 x brightness of them)
+-- a colour stays with a cloud, then fades over to the next one: slow, a third of the pace at which light counts as flashing even
+-- without the fade (WCAG 2.3.1: three times a second); slower still under Reduced Motion
+local STEP, FADE, STEP_CALM, FADE_CALM = 1.5, 0.7, 2.8, 1.3
 local LEAKS = 14 -- light beams out of an opening cloud (v4-02/03: 2 a knock, 14 as it shakes apart)
 local sin, cos, clamp, PI = math.sin, math.cos, math.clamp, math.pi
 
@@ -176,6 +183,9 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 	local forced: number? = nil
 	local pressure = 0
 	local hissOn = false
+	local wander: number?, turned = nil, 0 -- the seconds it has gone on, how many places round the shapes are
+	local quiet, out = false, 0 -- the colours and shapes go out: how far they are
+	local tinted = 0 -- how far the clouds wear them
 	local big = if pick then pick.Size else 1
 
 	for i, slot in slots do
@@ -310,7 +320,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			sil = sil, silOff = silOff, form = 1, bounceAt = -10, hopAt = -10, tapAt = -10, strain = 0, lift = 0, liftNow = 0,
 			shape = 1, knock = 0, rattle = 0, boltAt = -10, leaks = nil :: any,
 			picked = false, popAt = -1, popPower = 1, dentAt = -10, dentDir = 1, phase = (i - 1) * 2.1, crackleAt = 0.5 * i,
-			hoverK = 0, fade = 0, landed = false, pitch = ({ 1, 1, 1.2, 1.2, 1.4, 1.4 })[math.min(tier, 6)] or 1.4,
+			paint = nil :: Color3?, golden = slot.God == true, hoverK = 0, fade = 0, landed = false, pitch = ({ 1, 1, 1.2, 1.2, 1.4, 1.4 })[math.min(tier, 6)] or 1.4,
 		}
 	end
 	folder.Parent = workspace
@@ -364,6 +374,11 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		if j then
 			j.air, j.landed, j.form = nil, true, 1
 		end
+	end
+
+	function C.Wander(on: boolean)
+		wander = if on and #clouds > 1 then 0 else nil
+		quiet = not on
 	end
 
 	function C.Awake(on: boolean)
@@ -432,7 +447,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 	function C.Show(i: number, color: Color3?, bright: number?)
 		local j = clouds[i]
 		if j then
-			j.shown = color or j.color
+			j.shown = color or (if wander or quiet then j.shown else j.color)
 			j.bright = bright or -1
 		end
 	end
@@ -737,6 +752,33 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			hissOn = false
 			sfx("WindHiss", { Stop = true })
 		end
+		out = clamp(out + (if quiet then dt else -dt) / 0.3, 0, 1)
+		local over, n = 0, #clouds -- how far the colours are over to the next cloud
+		if wander then
+			local step, fade = if calm then STEP_CALM else STEP, if calm then FADE_CALM else FADE
+			wander += dt
+			local at = (wander :: number) / step
+			over = smooth((at % 1 * step - (step - fade)) / fade)
+			local places = math.floor(at) + (if over >= 0.5 then 1 else 0)
+			while turned < places do -- the shapes move on while they are out: the one of cloud i to cloud i + 1
+				turned += 1
+				local last = clouds[n]
+				local sil, off, pitch = last.sil, last.silOff, last.pitch
+				for i = n, 2, -1 do
+					clouds[i].sil, clouds[i].silOff, clouds[i].pitch = clouds[i - 1].sil, clouds[i - 1].silOff, clouds[i - 1].pitch
+				end
+				clouds[1].sil, clouds[1].silOff, clouds[1].pitch = sil, off, pitch
+				for _, j in clouds do
+					j.silShown = nil
+				end
+			end
+			local base = math.floor(at)
+			for i, j in clouds do
+				j.shown = clouds[(i - 1 - base) % n + 1].color:Lerp(clouds[(i - 2 - base) % n + 1].color, over)
+			end
+		end
+		local seen = math.abs(2 * over - 1) * (1 - out) -- of the shapes
+		tinted = clamp(tinted + (if wander then dt else -dt) / 0.4, 0, 1)
 		for i, j in clouds do
 			if not j.model.Parent then
 				continue
@@ -788,7 +830,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			-- the hollow's glow: honest colour, dim at rest, bright under the hover; gone with the clear
 			local g = if j.bright >= 0 then j.bright else (0.25 + 0.75 * j.hoverK)
 			g = clamp(g + 0.4 * j.strain, 0, 1)
-			local col = j.shown
+			local col = if out > 0 then j.shown:Lerp(PLAIN, out) else j.shown
 			local corePos = pv * Vector3.new(j.art.anchors.Core.X * sx, j.art.anchors.Core.Y * sy, j.art.anchors.Core.Z * sx)
 			j.board.CFrame = pv.Rotation + corePos
 			if resize then
@@ -821,6 +863,13 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			j.spark.ImageTransparency = if calm or hit > 0.24 or (hit > 0.08 and hit < 0.13) then 1 else gone
 			j.core.CFrame = CFrame.new(corePos)
 			j.hit.CFrame = pv * CFrame.new(0, mid * sy, 0) -- the tap box rides with its cloud (it stayed at the origin: no real tap ever hit)
+			local paint = VIOLET:Lerp(col, tinted * (1 - gone)) -- the blocks are grey: the storm's violet, or the colour that is with them
+			if paint ~= j.paint and not j.golden then
+				j.paint = paint
+				for _, e in j.art.puffs do
+					e.p.Color = paint
+				end
+			end
 			j.light.Color = col
 			j.light.Brightness = (0.3 + 1.8 * g) * (1 - clear) * form
 			j.light.Range = (5 + 4 * j.hoverK + 3 * j.strain) * big
@@ -830,7 +879,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 				local wig = if calm then 0 else 0.06
 				local seat = pv * CFrame.new(s.X * sx + sin(clock * 3.1 + j.phase) * wig, s.Y * sy + math.abs(sin(clock * 4.3 + j.phase)) * wig, s.Z * sx)
 				j.sil:PivotTo(seat * j.silOff)
-				local show = if form > 0.7 and (j.camFade or 0) < 0.5 then math.floor(j.shape * 20 + 0.5) / 20 else 0
+				local show = if form > 0.7 and (j.camFade or 0) < 0.5 then math.floor(j.shape * seen * 20 + 0.5) / 20 else 0
 				if j.silShown ~= show then
 					j.silShown = show
 					for _, dd in j.sil:GetDescendants() do

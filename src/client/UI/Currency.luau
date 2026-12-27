@@ -143,7 +143,7 @@ function Currency.Mount(parent, onFriends)
 	local lf, li, ll = UITheme.iconLabel(cluster, "icon_luck", { Name = "Luck", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "x1", Glow = true, Stroke = 0.16, ZIndex = 3 })
 	luck = { Frame = lf, Icon = li, Label = ll }
 	trail(lf, ll, TRAIL)
-	local ff, fi, fl = UITheme.iconLabel(cluster, "icon_friends", { Name = "Friends", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "Friends +0%", Glow = true, Stroke = 0.16, ZIndex = 3 })
+	local ff, fi, fl = UITheme.iconLabel(cluster, "icon_friends", { Name = "Friends", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "Friends x1", Glow = true, Stroke = 0.16, ZIndex = 3 })
 	local plus = UITheme.pill(ff, { Name = "Invite", Kind = "LimeTSR", Size = UDim2.fromScale(ROW_H / ROW_W * 0.72, 0.72), Text = "+", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 1.1), TextStroke = 0.12, ZIndex = 4 })
 	plus:SetAttribute("Trail", true)
 	friends = { Frame = ff, Icon = fi, Label = fl }
@@ -210,6 +210,19 @@ function Currency.Frame()
 	return cluster
 end
 
+-- where its longest row ends, in layout units from its left edge: a tag after the words can stand out of the row
+function Currency.Wide()
+	local far = 1
+	for _, r in { luck, friends, table.unpack(rows) } do
+		for _, c in if r.Frame.Visible then r.Frame:GetChildren() else {} do
+			if c:IsA("GuiObject") and c.Visible and c:GetAttribute("Trail") then
+				far = math.max(far, c.Position.X.Scale + c.Size.X.Scale / 2)
+			end
+		end
+	end
+	return far * cluster.Size.X.Scale
+end
+
 -- Day 16: the Luck row's value label, HUDController writes it
 function Currency.Luck()
 	return luck and luck.Label
@@ -217,7 +230,7 @@ end
 
 -- the friend boost, a share (0.15 = one friend)
 function Currency.Friends(share)
-	local text = string.format("Friends +%d%%", math.floor(share * 100 + 0.5))
+	local text = string.format("Friends x%g", 1 + share)
 	if friends and friends.Label.Text ~= text then
 		friends.Label.Text = text
 		UITheme.pop(friends.Icon, 0.78, 0.3)

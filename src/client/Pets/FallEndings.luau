@@ -1,13 +1,14 @@
 --!strict
--- FallEndings (2026-12-23, owner: "Some of our animations / cutscenes are repetitive / isnt different enough"): what comes after the fight of
--- the fall film: how he and the three clouds that hold his pets come down. They take turns, never the same twice running.
---   1 Backwards         FallFilm's own: on his back, reaching up for what he lost; the first landing of all gets it
---   2 Head first        he dives after the clouds, one hand on the first; wings out as a brake, over the plain like a flat stone
+-- FallEndings (2026-12-23, owner: "Some of our animations / cutscenes are repetitive / isnt different enough"): the way out of the fall film:
+-- how he and the three clouds that hold his pets come down. They take turns, never the same twice running.
+--   1 Backwards         FallFilm's own: four burning stars seen from the ground; the first landing of all gets it
+--   2 Head first        he dives after the clouds, one hand on the first; wings out as a brake, over the plain like a flat stone.
+--                     Not after FallOpenings: there he is a burning star already
 --   3 The falling star  from a quiet meadow: a star falls, swells, breaks into four; a hand comes over the crater's edge
 --                      (Pets/FallEndingsStar)
 -- The stories: docs/FILM_VARIETY.md section 1. At the end he, the crater and the clouds are where FallFilm's own `after` leaves them, and the
 -- last picture is the pick's (site.Pick, site.PickAim, site.Fov).
---   Pick(landing) -> number
+--   Pick(landing, burning) -> number     burning = FallOpenings came before it
 --   Add(K, G, which, quick) -> slow     lays its beats: 5.5 to 6 s, quick 3 s; slow = Film's list of slow moments, or nil.
 --                                       K = FallFilm's helpers, G = those of its fall and its plain
 local Players = game:GetService("Players")
@@ -23,7 +24,7 @@ local M = {}
 local COUNT = 3 -- how many of them are built
 local rng = Random.new()
 local before = 0
-function M.Pick(landing: number): number
+function M.Pick(landing: number, burning: boolean): number
 	local force = if RunService:IsStudio() then tonumber(Players.LocalPlayer:GetAttribute("QAFallEnding")) else nil
 	if force then
 		return force
@@ -33,6 +34,9 @@ function M.Pick(landing: number): number
 	else
 		local i = rng:NextInteger(1, if before > 0 then COUNT - 1 else COUNT)
 		before = if before > 0 and i >= before then i + 1 else i
+		if burning and before == 2 then
+			before = if rng:NextNumber() < 0.5 then 1 else 3
+		end
 	end
 	return before
 end
@@ -150,8 +154,8 @@ local function common(K: any, G: any): any
 		G.crash()
 		x.land = land
 	end
-	function C.Burn(dt: number, k: number) -- after it: smoke, embers (k = how much of them is left), the giant on his way
-		G.goAway(dt)
+	function C.Burn(dt: number, k: number) -- after it: smoke, embers (k = how much of them is left), the clouds on their way
+		G.drift(dt)
 		G.embers(k)
 		G.smoulder(dt)
 		local hot = fire.Glowing()
@@ -264,7 +268,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			F.Wind = 190
 			K.light(0.45)
 		end, function(s, u, dt)
-			G.goAway(dt)
+			G.drift(dt)
 			me.P = from + DOWN * SPEED * s
 			local off = math.max(s - HIT, 0)
 			back = 34 * off -- the blow: the lens falls behind him, he is seen turning over
@@ -371,7 +375,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			x.wings(if quick then "flare" else "ride")
 			F.Flail = if quick then 0.35 else 0.2
 		end, function(s, u, dt)
-			G.goAway(dt)
+			G.drift(dt)
 			local t = s + from
 			local d, h = course(t)
 			me.P = at(d, 0, stand + h)
@@ -528,7 +532,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 		})
 	end
 
-	G.looksBack(if quick then 1.3 else 3.8)
+	G.opensAt(if quick then 1.3 else 3.8)
 	if quick then
 		skip(CUT - 1)
 	else

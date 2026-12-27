@@ -7,7 +7,7 @@ local EventsConfig = {}
 
 -- Reachable Surge: every CycleSeconds the server picks a zone players can reach (1..min(best zone of players)+1, at most the last zone)
 -- and boosts it for ActiveSeconds: landings in that zone get +LuckAdd additive luck and x StardustMult flight Stardust.
-EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, StardustMult = 2, Ref = "REF-171" }
+EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, LuckX = 2, StardustMult = 2, Ref = "REF-171" }
 
 -- Major Sky Events: one every 15..30 min, lasting DurationSeconds. While active: +LuckAdd luck for everyone and each rolled
 -- pet has ModifierRollChance to get the event mutation (PetsConfig.Mutations[Id]; Frost: one of its Mods, by Share).
@@ -81,10 +81,13 @@ function EventsConfig.FrostHad(reward: any, bought: any, state: any): boolean
 		or (reward.Once == "Ever" and at > 0)
 end
 
+-- LuckX (2026-12-27, owner: luck "like 2x, 4x, 5x" that "ramps up without changing the core rng numbers"): the times number players
+-- read for a free boost (LuckMath.ShownLuck). The odds use LuckAdd. A boost that Robux can buy has no LuckX: it shows 1 + LuckAdd.
+
 -- Creator Rewards curve: personal "Lucky Gust" boosts at these session seconds (GDD 6A: minute 7-8 and minute 11).
 EventsConfig.PersonalBoosts = {
-	{ AtSeconds = 480, LuckAdd = 0.5, DurationSeconds = 90, Name = "LUCKY GUST" },
-	{ AtSeconds = 660, LuckAdd = 0.75, DurationSeconds = 90, Name = "STARFALL BOOST" },
+	{ AtSeconds = 480, LuckAdd = 0.5, LuckX = 2, DurationSeconds = 90, Name = "LUCKY GUST" },
+	{ AtSeconds = 660, LuckAdd = 0.75, LuckX = 3, DurationSeconds = 90, Name = "STARFALL BOOST" },
 }
 
 -- What a gift can hold (Gifts of Daily.Rewards and Chests, and each row of Playtime), opened by HubServer's openGifts:
@@ -104,15 +107,25 @@ EventsConfig.Daily = {
 	GraceHours = 48,
 	CooldownHours = 20,
 	Rewards = {
-		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckMinutes = 15, Gifts = { { Kind = "Train", Minutes = 10 } } },
-		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.15, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Ruby" }, money(30) } },
-		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.20, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Diamond" }, money(35) } },
-		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Large", Mut = "Diamond" }, money(40) } },
-		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.30, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Diamond" }, money(45) } },
-		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Rainbow" }, money(50) } },
-		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Ahead = true, Size = "Massive", Mut = "Rainbow" }, money(60) } },
+		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckX = 2, LuckMinutes = 15, Gifts = { { Kind = "Train", Minutes = 10 } } },
+		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.15, LuckX = 2, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Ruby" }, money(30) } },
+		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.20, LuckX = 3, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Diamond" }, money(35) } },
+		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckX = 3, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Large", Mut = "Diamond" }, money(40) } },
+		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.30, LuckX = 4, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Diamond" }, money(45) } },
+		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckX = 4, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Rainbow" }, money(50) } },
+		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckX = 5, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Ahead = true, Size = "Massive", Mut = "Rainbow" }, money(60) } },
 	},
 }
+
+-- the times number of the daily luck saved on a profile (DailyLuckAdd)
+function EventsConfig.DailyLuckX(add: number): number
+	for _, r in EventsConfig.Daily.Rewards do
+		if math.abs(r.LuckAdd - add) < 1e-6 then
+			return r.LuckX
+		end
+	end
+	return 1 + add
+end
 
 -- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
 -- At minutes of play; the row is saved and starts again an hour after it began (HubServer GIFT_ROW_SECONDS).

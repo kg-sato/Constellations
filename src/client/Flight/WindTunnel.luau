@@ -313,7 +313,7 @@ local function build()
 	room = Instance.new("Folder")
 	room.Name = "WindTunnel"
 	room.Parent = workspace -- for good, far from the hub: shapes and pictures of parts that come into the world again take two seconds to show (filmed 2026-12-23)
-	local p = { Banks = {}, Floor = {}, Isles = {}, Rings = {}, Clouds = {}, Gust = {}, Gates = {}, Streaks = {}, Shards = {}, Ties = {}, Free = { Coin = {}, StormPuff = {} } }
+	local p = { Banks = {}, Floor = {}, Isles = {}, Rings = {}, Clouds = {}, Gust = {}, Gates = {}, Streaks = {}, Shards = {}, ShardSize = {}, Ties = {}, Free = { Coin = {}, StormPuff = {} } }
 	local step = 56
 	local rows = math.ceil((BACK + FAR + 40) / step)
 	for i = 1, 2 * rows do -- the banks, left and right in turn
@@ -344,7 +344,7 @@ local function build()
 	for i = 1, 15 do -- a sheet of light in pieces
 		local s = ghost(Instance.new("Part"))
 		s.Name, s.Size, s.Material, s.CFrame, s.Transparency = "Shard", V(rng:NextNumber(2.4, 4.2), rng:NextNumber(2.4, 4), 0.2), Enum.Material.Neon, AWAY, 1
-		p.Shards[i] = s
+		p.Shards[i], p.ShardSize[i] = s, s.Size
 	end
 	local wire = ghost(Instance.new("Part"))
 	wire.Name, wire.Size, wire.Transparency, wire.CFrame = "Wind", Vector3.one, 1, CFrame.new(ORIGIN)
@@ -352,8 +352,8 @@ local function build()
 	for i = 1, math.floor(74 * FXKit.DeviceScale) do
 		local a0, a1, b = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments, b.LightEmission, b.LightInfluence = a0, a1, true, 1, 0.5, 0
-		b.Width0, b.Width1, b.Enabled = 0.34, 0.34, false
-		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.42), NumberSequenceKeypoint.new(1, 1) })
+		b.Width0, b.Width1, b.Enabled = 0.2, 0.2, false -- thin and solid in the middle
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
 		a0.Parent, a1.Parent, b.Parent = wire, wire, wire
 		p.Streaks[i] = { A = a0, B = a1, Beam = b, S = -1e9 }
 	end
@@ -592,8 +592,8 @@ local function bind(a, b)
 	if not t then
 		t = { A = Instance.new("Attachment"), B = Instance.new("Attachment"), Beam = Instance.new("Beam") }
 		local r = t.Beam
-		r.Attachment0, r.Attachment1, r.FaceCamera, r.Segments, r.Width0, r.Width1 = t.A, t.B, true, 1, 1.5, 1.5
-		r.Color, r.LightEmission, r.LightInfluence, r.Transparency, r.ZOffset = ColorSequence.new(RGB(255, 232, 150)), 0.5, 0, NumberSequence.new(0.5), -1
+		r.Attachment0, r.Attachment1, r.FaceCamera, r.Segments, r.Width0, r.Width1 = t.A, t.B, true, 1, 0.7, 0.7
+		r.Color, r.LightEmission, r.LightInfluence, r.Transparency, r.ZOffset = ColorSequence.new(RGB(255, 232, 150)), 0.5, 0, NumberSequence.new(0), -1
 		t.A.Parent, t.B.Parent, r.Parent = place.Wire, place.Wire, place.Wire
 	end
 	t.From, t.To, b.Tie = a, b, t
@@ -946,7 +946,8 @@ local function shards(w, dt)
 			local q = s.List[i]
 			q.V += V(0, -50 * dt, 0)
 			q.At += q.V * dt
-			p.Transparency = if over then 1 else 0.25 + 0.75 * smooth((s.T - 0.3) / 0.55)
+			p.Transparency = if over then 1 else 0 -- solid: they shrink away, nothing see-through hangs in the air (owner, 2026-12-27)
+			p.Size = place.ShardSize[i] * math.max(0.02, 1 - smooth((s.T - 0.3) / 0.55))
 			move(p, if over then AWAY else CFrame.new(q.At) * CFrame.Angles(q.Turn.X * s.T, q.Turn.Y * s.T, q.Turn.Z * s.T))
 		end
 		if over then

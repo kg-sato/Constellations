@@ -4,8 +4,7 @@
 -- with the fallback price. Real ids are a Morning Human Check (create passes/products in Creator Hub, paste ids here).
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
 -- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
--- RandomItemsRestricted is true; the worded "Odds" button and the Drop Odds page were removed on Day 18 at the owner's
--- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls)
+-- RandomItemsRestricted is true; their cards carry the ODDS button, UI/OddsCard, 2026-12-27). MultiPet (more random rolls)
 -- counts too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
 -- On = false takes an item out of the shop: no card and no purchase window. A receipt that still comes in is always honoured.
 -- docs/SHOP_CHOICES.md is the owner's list of these items: what each is for and how to create it on the site.
@@ -20,17 +19,17 @@ ShopConfig.Passes = {
 	-- Fly & Save Pets: the pass saves all 3 pets of every landing's rescue offer (PassPerks.MultiPet.MaxPicks). While
 	-- PetsConfig.RescueOffer is false it still adds its old 2 rolls a landing (PassPerks.MultiPet.ExtraPets).
 	{ Key = "MultiPet", Id = 0, On = true, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
-	{ Key = "VIP", Id = 0, On = true, Name = "VIP", PriceRobux = 299, Desc = "+50% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
+	{ Key = "VIP", Id = 0, On = true, Name = "VIP", PriceRobux = 299, Desc = "1.5x Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
 	{ Key = "DoubleStardust", Id = 0, On = true, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, On = true, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
-	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch", PriceRobux = 149, Desc = "Flies for you: launches, steers, picks the rarest pet and starts again. The switch is on the launch screen.", RandomLuck = false },
+	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch", PriceRobux = 149, Desc = "Flies for you: launches, steers, picks a pet and starts again. The switch is on the launch screen.", RandomLuck = false },
 	-- 2026-12-23 (owner: "Upgrade / add more gamepasses, purchases, or bundles that you think will be successful in the game")
-	{ Key = "LuckyWings", Id = 0, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "+100% Luck on every flight, forever.", RandomLuck = true },
+	{ Key = "LuckyWings", Id = 0, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "2x Luck on every flight, forever.", RandomLuck = true },
 	{ Key = "SkyMagnet", Id = 0, On = true, Name = "Sky Magnet", PriceRobux = 199, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
 } :: { PassDef }
 
 ShopConfig.Products = {
-	{ Key = "LuckPotion15", Id = 0, On = true, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
+	{ Key = "LuckPotion15", Id = 0, On = true, Name = "15-Min 2x Luck", PriceRobux = 49, Desc = "2x Luck for 15 minutes.", RandomLuck = true },
 	{ Key = "StarterBundle", Id = 0, On = true, Name = "Starter Bundle", PriceRobux = 79, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },
 	{ Key = "ServerSkyEvent", Id = 0, On = true, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
 	-- Fly & Save Pets: bought on the landing's choice bar (or just after, to call back the pets that ran away). A
@@ -126,7 +125,7 @@ end
 --   Bag       pets the bag holds
 --   Space     pen spaces on top of the section rewards
 -- tools/playtest_sim.py plays these numbers; run it after every change.
-export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number } }
+export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number }, Shown: { number }? }
 ShopConfig.Ladders = {
 	-- Wing Workshop (design 2026-12-19): the key stays "Training" in saves and remotes; players read the ladder as Tailwind
 	{ Key = "Training", Name = "Tailwind", Icon = "icon_wingpower",
@@ -137,6 +136,7 @@ ShopConfig.Ladders = {
 		Costs = { 400, 1600, 6500, 28000, 120000, 500000, 2.2e6, 9e6, 40e6, 170e6, 750e6, 3.2e9, 14e9, 60e9, 250e9 } },
 	{ Key = "Luck", Name = "Lucky Charm", Icon = "icon_luck",
 		Values = { 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 2.5 },
+		Shown = { 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20 }, -- the times number players read (LuckMath.ShownLuck); the odds use Values
 		Costs = { 1000, 5000, 25000, 120000, 600000, 3e6, 15e6, 75e6, 375e6, 1.8e9, 9e9, 45e9, 220e9 } },
 	{ Key = "Bag", Name = "Bag Size", Icon = "icon_pets",
 		Values = { 50, 75, 100, 150, 200, 300 },
@@ -158,10 +158,21 @@ function ShopConfig.LadderValue(key: string, levels: any): (number, number, numb
 	return l.Values[n + 1], n, l.Costs[n + 1], l.Values[n + 2]
 end
 
--- a ladder value as the player reads it: "x8", "x1.45", "+35%", "150", "+1"
+-- the Lucky Charm's times number for a value of its ladder; between two levels (a count-up) the lower one's
+function ShopConfig.CharmX(v: number): number
+	local l, x = ShopConfig.LadderByKey.Luck, 1
+	for i, at in l.Values do
+		if v >= at - 1e-6 then
+			x = (l.Shown :: { number })[i]
+		end
+	end
+	return x
+end
+
+-- a ladder value as the player reads it: "x8", "x1.45", "150", "+1"
 function ShopConfig.LadderText(key: string, v: number): string
 	if key == "Luck" then
-		return string.format("+%d%%", math.floor(v * 100 + 0.5))
+		return "x" .. ShopConfig.CharmX(v)
 	elseif key == "Bag" then
 		return tostring(v)
 	elseif key == "Space" then

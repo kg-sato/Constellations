@@ -53,7 +53,8 @@ local okAll, err = pcall(function()
 	function fakePlayers:GetPlayers() return list end
 	function fakePlayers:GetPlayerByUserId(id) return list[id] end
 	local prompts, bought, mute = {}, {}, {} -- mute: a user Roblox gives no answer about
-	local market = { PromptGamePassPurchaseFinished = sig }
+	local passDone = nil -- the handler of "he bought a pass", which his own game sends
+	local market = { PromptGamePassPurchaseFinished = { Connect = function(_, fn) passDone = fn end } }
 	function market:UserOwnsGamePassAsync(userId, passId)
 		if mute[userId] then error("503") end
 		return bought[userId .. ":" .. passId] == true
@@ -269,6 +270,34 @@ local okAll, err = pcall(function()
 	local fourth, fourthData = newPlayer(4)
 	joined(fourth)
 	check("2x bundle: the owner of one of its passes is not sold it", fourth.attrs.PassesOwned == "DoubleWingPower" and ask(fourth, "DoubleBundle") == "You already own a part of this bundle", fourth.attrs.PassesOwned)
+	-- a pass bought in the game: his own game says so, Roblox has the last word (its "no" may be an old answer)
+	local buyer, faker = newPlayer(41), newPlayer(42)
+	joined(buyer)
+	joined(faker)
+	local looks, atOnce = 0, nil
+	onWait = function()
+		looks += 1
+		atOnce = if looks == 1 then M.OwnsPass(buyer, "VIP") else atOnce
+		if looks == 2 then bought["41:8002"] = true end
+	end
+	passDone(buyer, 8002, true)
+	check("pass: his at once, and it stays when Roblox says yes a little later", atOnce == true and looks == 2 and M.OwnsPass(buyer, "VIP") and buyer.attrs.VIP == true, looks)
+	looks = 0
+	onWait = function() looks += 1 end
+	passDone(faker, 8002, true)
+	local taken = looks == 4 and not M.OwnsPass(faker, "VIP") and faker.attrs.VIP == false
+	local again = false
+	onWait = function() again = again or M.OwnsPass(faker, "VIP") end
+	passDone(faker, 8002, true)
+	check("pass: one that Roblox knows nothing of is taken back, and does not come again", taken and not again and not M.OwnsPass(faker, "VIP"), looks)
+	bought["42:8002"] = true
+	passDone(faker, 8002, true)
+	check("pass: his after all when he really buys it", M.OwnsPass(faker, "VIP"))
+	mute[41], onWait = true, nil
+	passDone(buyer, 8007, true)
+	check("pass: Roblox gives no answer = he keeps it", M.OwnsPass(buyer, "SkyMagnet"))
+	passDone(buyer, 8001, false)
+	check("pass: a closed window gives nothing", not M.OwnsPass(buyer, "MultiPet"))
 	local unsure, unsureData = newPlayer(7)
 	mute[7] = true
 	joined(unsure)
@@ -289,7 +318,7 @@ local okAll, err = pcall(function()
 	allPasses = false
 	changed.TestGrantAllPasses()
 	third.attrs.RandomItemsRestricted = true
-	check("policy: luck is not sold where paid random items are not allowed; the bundles are", ask(third, "LuckyWings", "Pass") == "Not available for you right now" and ask(third, "VIP", "Pass") == "Not available in your region" and ask(third, "CashPackHuge") == true)
+	check("policy: luck is not sold where paid random items are not allowed; the bundles are", ask(third, "LuckyWings", "Pass") == "Not available for you right now" and ask(third, "VIP", "Pass") == "Not available for you right now" and ask(third, "CashPackHuge") == true)
 	third.attrs.RandomItemsRestricted = false
 	-- Party Boost: everybody here, once a receipt
 	local t0 = os.time()

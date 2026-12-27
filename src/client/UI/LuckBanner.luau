@@ -22,6 +22,7 @@ local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
 local TierArt = require(script.Parent:WaitForChild("TierArt"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
@@ -68,7 +69,7 @@ local EVENTS = {
 }
 
 local gui, root = nil, nil
-local top, maxW = 0.125, 0.92 -- under the hint pill: the luck tag stuck up into it at 0.1
+local top, maxW, lane = 0.125, 0.92, nil -- under the hint pill: the luck tag stuck up into it at 0.1
 local lastMt = nil
 local queue = {}
 local showing = nil -- { K, H, Rest, Token }
@@ -83,11 +84,11 @@ local function calm()
 	return UITheme.Motion and UITheme.Motion.reduced
 end
 
--- an offer card (the HUD's, or the training's own: TunnelUI) has the top edge
+-- an offer card (the HUD's, or the training's own: TunnelUI) has the top edge, or a new section's card the whole screen
 local function offerUp()
 	local hud = gui.Parent and gui.Parent:FindFirstChild("HUD")
 	local card = hud and hud:FindFirstChild("OfferCard")
-	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true
+	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true or SectionCard.Shown()
 end
 
 local function tween(inst, time, style, dir, goal)
@@ -129,7 +130,7 @@ local function place(mt)
 	if showing then
 		local moved = showing.Rest
 		showing.H = h
-		showing.Rest = UDim2.fromScale(0.5, top + h / 2)
+		showing.Rest = UDim2.fromScale(UITheme.laneX(lane, w * mt.H / mt.W), top + h / 2)
 		if moved and not calm() then
 			tween(root, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = showing.Rest }) -- also turns a banner that is still dropping in
 		else
@@ -138,12 +139,13 @@ local function place(mt)
 	end
 end
 
--- y = the banner's top edge (gui height scale), width = the widest it may get (gui width scale)
-function LuckBanner.SetTop(y, width)
-	if math.abs(y - top) < 0.001 and math.abs((width or maxW) - maxW) < 0.001 then
+-- y = the banner's top edge (gui height scale), width = the widest it may get (gui width scale), at = the lane it stands in (UITheme.laneX)
+function LuckBanner.SetTop(y, width, at)
+	local same = lane == at or (lane ~= nil and at ~= nil and math.abs(lane[1] - at[1]) + math.abs(lane[2] - at[2]) < 0.001)
+	if same and math.abs(y - top) < 0.001 and math.abs((width or maxW) - maxW) < 0.001 then
 		return
 	end
-	top, maxW = y, width or maxW
+	top, maxW, lane = y, width or maxW, at
 	if lastMt then
 		place(lastMt)
 	end
@@ -254,7 +256,7 @@ local function build(b)
 		return
 	end
 
-	root.Position = UDim2.fromScale(0.5, -showing.H)
+	root.Position = UDim2.fromScale(showing.Rest.X.Scale, -showing.H)
 	tween(root, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Position = showing.Rest })
 	local cloverScale, oddsScale = scaleOf(spot, 0.2), scaleOf(odds, 0.01)
 	task.delay(0.28, function()
@@ -302,7 +304,7 @@ local function leave()
 	if not calm() then
 		tween(root, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = cur.Rest + UDim2.fromScale(0, 0.02) })
 		task.wait(0.18)
-		tween(root, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = UDim2.fromScale(0.5, -cur.H) })
+		tween(root, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = UDim2.fromScale(cur.Rest.X.Scale, -cur.H) })
 		task.wait(0.23)
 	end
 	showing = nil
@@ -333,6 +335,17 @@ pump = function()
 		return
 	end
 	local b = table.remove(queue, 1)
+	while b and b.Left do -- a sky event that waited behind a flight or the training: is it still on, and for how long
+		local s = b.Left()
+		if s > 0 then
+			b.Tag = UITheme.fmtClock(s) .. " LEFT!"
+			break
+		end
+		b = table.remove(queue, 1)
+	end
+	if not b then
+		return
+	end
 	showing = { K = b.K or 1, H = 0, Token = b }
 	root.Visible = true
 	place(lastMt or UITheme.metrics(gui))
@@ -422,13 +435,13 @@ function LuckBanner.Drop(data)
 	})
 end
 
--- a Major Sky Event begins: the same panel over the sky it brings. ev = EventsConfig.Major entry
-function LuckBanner.Event(ev, secondsLeft)
+-- a Major Sky Event begins: the same panel over the sky it brings. ev = EventsConfig.Major entry, left = fn() -> its seconds left
+function LuckBanner.Event(ev, left)
 	LuckBanner.Push({
 		Rank = 1e12, Event = ev.Id, Line2 = ev.Name, Line2Pair = EVENTS[ev.Id].Pair,
 		-- Boreas brings no luck, he brings Snowflakes and his own three modifiers
-		Line3 = if ev.Id == "Frost" then "FLY NOW FOR SNOWFLAKES!" else string.format("+%d%% LUCK  |  EVENT PETS EARN x%d", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
-		Tag = UITheme.fmtClock(secondsLeft or EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
+		Line3 = if ev.Id == "Frost" then "FLY NOW FOR SNOWFLAKES!" else "x" .. 1 + ev.LuckAdd .. " LUCK  |  EVENT PETS EARN x" .. ev.Mult,
+		Left = left, Tag = UITheme.fmtClock(EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
 		Life = 5.5,
 	})
 end

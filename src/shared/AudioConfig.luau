@@ -283,15 +283,6 @@ AudioConfig.Films = {
 		{ Id = id("9120704522"), Volume = 2.54, From = 0.02 },
 	} },
 	-- voices
-	MonsterGrowl = { Id = id("9125470377"), Group = "SFX", Volume = 0.8, Gain = 1.4, Pitch = 0.75, Jitter = J, From = 0.02, MaxSeconds = 3.8, Layers = {
-		{ Id = id("9114628620"), Volume = 0.75, Pitch = 0.85 },
-		{ Id = id("9113985445"), Volume = 1.3, Pitch = 0.7, From = 0.1 },
-	} },
-	MonsterRoar = { Id = id("9116302511"), Group = "SFX", Volume = 1.05, Gain = 0.8, Pitch = 0.55, From = 0.06, Break = true, MaxSeconds = 7, Layers = {
-		{ Id = id("9113987603"), Volume = 0.95, Pitch = 0.8, From = 0.6, For = 4.5, FadeOut = 1.5 },
-		{ Id = id("9113985604"), Volume = 1.05, Pitch = 0.6, From = 0.06 },
-		{ Id = id("9120030507"), Volume = 1.4, Pitch = 0.8, From = 0.27 },
-	} },
 	MonsterBreath = { Id = id("9113984056"), Group = "SFX", Volume = 4.5, Gain = 1.3, Pitch = 0.8, From = 0.15, MaxSeconds = 6.6, Layers = {
 		{ Id = id("9125357316"), Volume = 1.5, From = 0.3, FadeIn = 0.1 },
 	} },

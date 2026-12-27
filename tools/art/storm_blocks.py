@@ -211,8 +211,10 @@ def hand():
 def cloud():
     """the storm cloud that holds a pet: a room open to the front in a heap of blocks, paler ones round its mouth. Body and
     Puff2..14 are the pieces it flies apart into; they fit together without a gap or an overlap"""
-    T = storm(-.4, 3.0)
-    pale = lambda c, a, b: tuple(mix(v, w, .42) for v, w in zip(T(c, a, b), ((126, 96, 232), (196, 172, 255))))     # noqa: E731
+    def T(c, a, b):                                             # greys: StormClouds.luau gives the violet or a rarity's colour
+        k = (c[2] + .4) / 3.4
+        return mix((104,) * 3, (140,) * 3, k), mix((186,) * 3, (246,) * 3, k)
+    pale = lambda c, a, b: tuple(mix(v, w, .42) for v, w in zip(T(c, a, b), ((196,) * 3, (255,) * 3)))     # noqa: E731
     bev = .15
     #        middle            size              turn          the billows that grow out of it: (x, y, z, size, turn)
     lumps = [((-.1, .02, 2.32), (1.72, 1.5, 1.0), (2, -3, 3), ((-.54, .12, 2.78, .7, 8), (.36, -.06, 2.82, .56, -7), (.1, .62, 2.6, .78, 5))),
@@ -238,7 +240,7 @@ def cloud():
             q.add((x, y, z), (s * 1.1, s, s), (4, -4, r), tone=pale if i > 10 else None)
         if i < 11:                                              # the room, its corners cut
             deep = 1.6
-            q.cut(room + Vector((0, .1 - deep / 2, 0)), (w, deep, h), tone=((44, 24, 112), (74, 46, 160)), bevel=.26)
+            q.cut(room + Vector((0, .1 - deep / 2, 0)), (w, deep, h), tone=((78,) * 3, (112,) * 3), bevel=.26)
         heaps.append(q)
     order = [11, 12, 13] + list(range(11))                      # the lumps before the mouth stay whole
     made = dict(zip(order, shards([heaps[i] for i in order])))

@@ -76,7 +76,7 @@ local TILT = {
 }
 -- Day 18: items this far behind and ahead of s are swept. One frame moves up to MaxSpeed x 0.1 s (stepFlight caps dt
 -- at 0.1): 81 studs at tier 16's 812 studs/s, so a fixed 60 skipped rings and clouds in a slow frame
-local HIT_WINDOW = 86 -- WingsConfig.MAX_SPEED x 1.25 x 0.1 + 4; a number, as this file has no local register left
+local HIT_WINDOW = 102 -- WingsConfig.TOP_SPEED x 0.1 + 4; a number, as this file has no local register left
 local WIND_LEAD, WIND_WIDE = 0.16, 10 -- the wind of fast wings is this many seconds before him, and this much wider than a cloud
 local TELEMETRY_INTERVAL = 0.1 -- 10 Hz
 local LOW_STAMINA = 0.2
@@ -477,7 +477,7 @@ end
 
 local function updateDestination()
 	local tier = tonumber(attr("EquippedWingTier")) or 1
-	local pct = 0
+	local pct = tonumber(attr("SpeedPctBonus")) or 0
 	local species = attr("EquippedPetSpecies")
 	if type(species) == "string" and species ~= "" then
 		local ok, st = pcall(PetsConfig.EquipStatsFor, species, attr("EquippedPetScale"), attr("EquippedPetMut"))
@@ -1021,7 +1021,7 @@ local function stopTumble()
 	if tumbleCam then
 		tumbleCam = false
 		local cam = module("CameraController")
-		if cam and cam.GetMode() == "Cutscene" then
+		if cam and cam.GetMode() == "Cutscene" and not Films.Now() then -- a new section's film took it over at the gate
 			cam.SetMode("Flight")
 		end
 	end
@@ -1719,6 +1719,9 @@ local function onPickupResult(runId: any, pickupId: any, ok: any, effect: any)
 		local gain = if got.Kind == "Stardust" then tonumber(got.Amount) or 0 else money
 		local luck = if got.Kind == "RunLuck" then tonumber(got.Amount) else nil
 		local hud = if gain > 0 or luck then module("DynamicHUDController") else nil
+		if luck and State.Run then
+			State.Run.LuckPicks = (State.Run.LuckPicks or 0) + 1 -- HUDController: each is +1x on the luck he sees
+		end
 		if hud and type(hud.RingPay) == "function" then
 			hud.RingPay(gain, got.Streak, luck)
 		end
@@ -1895,7 +1898,7 @@ function M.Init(c: any)
 			local row = if revealPayload then tonumber(revealPayload.Rewards.Streak) or 0 else 0
 			if row >= 3 and not Auto.Told then -- once a visit: what the row was good for
 				Auto.Told = true
-				State.Toast("Info", { Text = string.format("%d rings in a row! +%d%% money and luck", row, math.floor(SpawnPlan.StreakBonus(row) * 100 + 0.5)) })
+				State.Toast("Info", { Text = string.format("%d rings in a row! x%g money and luck", row, 1 + SpawnPlan.StreakBonus(row)) })
 			end
 			Auto.Home = State.AutoFly == true
 			revealPayload = nil

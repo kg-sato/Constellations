@@ -104,7 +104,7 @@ local function personalBoost(player: Player): Info?
 	if not rt or ends <= os.time() then
 		return nil
 	end
-	return { Name = tostring(rt.PersonalBoostName or ""), LuckAdd = tonumber(rt.PersonalBoostLuck) or 0, EndsAtUnix = ends }
+	return { Name = tostring(rt.PersonalBoostName or ""), LuckAdd = tonumber(rt.PersonalBoostLuck) or 0, LuckX = rt.PersonalBoostX, EndsAtUnix = ends }
 end
 
 -- CONTRACTS 4 WorldEventUpdate shape; personalBoost only for that player.
@@ -146,13 +146,14 @@ local function giveBoost(player: Player, b: any)
 	local rt = pm.Runtime(player)
 	local ends = os.time() + b.DurationSeconds
 	rt.PersonalBoostLuck = b.LuckAdd
+	rt.PersonalBoostX = b.LuckX
 	rt.PersonalBoostUntil = ends
 	rt.PersonalBoostName = b.Name
 	pm.RecomputeLuck(player)
 	boostLive[player] = true
 	if notifyRemote then
 		notifyRemote:FireClient(player, "Reward", {
-			Text = `{b.Name}! +{math.floor(b.LuckAdd * 100 + 0.5)}% Luck for {b.DurationSeconds}s`,
+			Text = `{b.Name}! x{b.LuckX} Luck for {b.DurationSeconds}s`,
 			Name = b.Name, LuckAdd = b.LuckAdd, Seconds = b.DurationSeconds, EndsAtUnix = ends,
 		})
 	end

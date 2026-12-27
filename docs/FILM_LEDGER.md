@@ -59,10 +59,8 @@ Before you build a film or a version, read this list: nothing in your line may b
 | 2 Too fast | low over the lawn, turf flying | in his way | brakes with his heels, nose at the lens | his own camera |
 | 3 Express | a small cloud trots in | walks beside it | is shaken off, the new pets run up to him | his own camera |
 | 4 There he is | the new pets round his shadow look up | in the grass among them | a shadow grows, he vanishes under them | his own camera |
-| **The fall** opening 1 Evening | gliding in the evening with three pets | behind them | eyes open behind them | the storm's hand |
-| opening 2 The soft bed | night, moon, a small cloud | goes back and back and back | lies down on the giant's nose | the open hand |
-| opening 3 The hunt | in the middle of a chase | before him, races backwards | flies for the light, the way out is a mouth | before the teeth |
-| fight 1, 2, 3 | see Pets/FallFights | | one ring to press | thrown out of the sky |
+| **The fall** way 1 Out of breath | over the clouds of the evening, he and his three pets | the lens cranes down to him | the wings cough smoke, he hangs in the air, looks at the lens and drops out of the picture; the pets dive after him, his hand to the first one (one ring), all four catch fire | they outrun the lens |
+| way 2 The shower | the same evening, shooting stars come down round him | before him, falling back | one clips his wing; then as way 1, seen from the other side | the same |
 | ending 1 Backwards | he falls on his back | beside him, then on the plain | reaches up, burning pile | the three clouds before him |
 | ending 2 Head first | he dives | close over his shoulder | skips over the plain like a flat stone | the same pick |
 | ending 3 The falling star | a quiet meadow, a flower close | does not move until the blow throws it | a star falls; a hand over the crater's edge | the same pick |

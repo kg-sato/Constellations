@@ -1,8 +1,8 @@
 --!strict
 -- Meteors (owner, 2026-12-22: "The asteroids / explosions look better but there is room for improvement", and before that "Remake the
 -- asteroid falling animation during the pet cutscene to be of higher quality"): what burns and what blows up in the fall film.
--- A burning body wears a mantle of glowing blocks that leaps in steps, and leaves blocks behind it that slow down in the air, go from
--- white over yellow and orange to dark smoke, swell and break up: the tail is made by the flight itself. A blow on the ground has its
+-- A burning body wears a mantle of flames that leaps in steps, and leaves puffs behind it that slow down in the air, go from
+-- white over yellow and orange to thin smoke, swell and drift apart: the tail is made by the flight itself. A blow on the ground has its
 -- layers one after the other: a body of light, a ball of fire that turns to smoke, a ring of light and then of dust that rolls over
 -- the ground, clods that fall back, bounce and lie, sparks, a column of smoke that stands for seconds, cracks that glow and cool.
 -- The player burns gold, the pets' clouds violet. A soft light stands behind each of them, sparks stream off it.
@@ -42,7 +42,7 @@ end
 local HOT = { G(255, 252, 232), G(255, 236, 140), G(255, 188, 56), G(250, 118, 34), G(196, 56, 34) }
 local FIRE = { hot = HOT, cold = { RGB(120, 72, 84), RGB(92, 76, 108), RGB(112, 102, 136) }, glow = 0.46 }
 local TAIL = { hot = { HOT[2], HOT[3], HOT[4], HOT[5] }, cold = { RGB(124, 74, 82), RGB(98, 82, 114), RGB(128, 116, 150) }, glow = 0.4 }
-local SMOKE = { cold = { RGB(104, 72, 92), RGB(92, 80, 116), RGB(126, 116, 150) } }
+local SMOKE = { cold = { RGB(150, 122, 146), RGB(140, 128, 166), RGB(168, 160, 194) }, thin = 0.35 }
 local SPARK = { hot = { HOT[1], HOT[2], HOT[3], HOT[4] }, glow = 1 }
 local LIGHT = { hot = { HOT[1], HOT[1], HOT[2] }, glow = 1 }
 -- one family of fire: its colours, what flies off it, what it leaves behind, the soft light round it and its sparks
@@ -59,7 +59,7 @@ local MANTLE = { { 1.6, 0, 5.2, 1 }, { 4.2, 1.5, 4.7, 2 }, { 4.8, -1.6, 4.3, 3 }
 
 M.FIRE, M.SPARK, M.VIOLET = FIRE, SPARK, VIOLET
 
-type Fire = { puffs: { { p: BasePart, w: number, size: Vector3 } }, on: boolean, v: Vector3, last: Vector3?, dir: Vector3, size: number, k: number, owed: number, rate: number, shell: { any }, of: Family,
+type Fire = { puffs: { any }, on: boolean, v: Vector3, last: Vector3?, dir: Vector3, size: number, k: number, owed: number, rate: number, shell: { any }, of: Family,
 	host: Part?, glow: BillboardGui?, sparks: ParticleEmitter? }
 
 function M.New(space: CFrame, n: number, calm: boolean, B: any): any
@@ -80,20 +80,16 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		p.Parent = folder
 		return { p = p, w = src.Size.X, size = src.Size, off = off }
 	end
-	local function fire(count: number, name: string, rate: number, of: Family): Fire
+	local function fire(count: number, rate: number, of: Family): Fire
 		local f: Fire = { puffs = {}, on = false, v = Vector3.zero, last = nil, dir = -Vector3.yAxis, size = 1, k = 1, owed = 0, rate = if calm then 0.5 * rate else rate, shell = {}, of = of, host = nil, glow = nil, sparks = nil }
 		for i = 1, count do
-			local q = piece(name .. (if name == "Boom" then i % 3 + 1 else i % 2 + 1), true)
-			if q then
-				q.p.Color = of.hot[MANTLE[i][4]]
-				table.insert(f.puffs, q)
-			end
+			table.insert(f.puffs, B.Wisp())
 		end
 		return f
 	end
 	local bodies: { [number]: Fire } = {}
 	for i = 0, n do
-		local f = fire(4, "Boom", if i == 0 then 24 else 17, if i == 0 then GOLD else VIOLET)
+		local f = fire(3, if i == 0 then 20 else 14, if i == 0 then GOLD else VIOLET)
 		local host = Instance.new("Part")
 		host.Anchored, host.CanCollide, host.CanTouch, host.CanQuery, host.CastShadow = true, false, false, false, false
 		host.Name, host.Size, host.Transparency, host.CFrame, host.Parent = "Heart" .. i, Vector3.new(3, 1, 3), 1, space * AWAY, folder
@@ -114,7 +110,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 	end
 	local rocks: { Fire } = {}
 	for j = 1, ROCKS do
-		local f = fire(3, "Lump", 11, GOLD)
+		local f = fire(2, 6, GOLD)
 		f.shell = { piece("Rock" .. (j % 2 + 1), false), piece("Magma" .. (j % 2 + 1), true) }
 		rocks[j] = f
 	end
@@ -134,8 +130,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 			local m = MANTLE[i]
 			local a, b, c = rnd(step * 3.1 + i + seed), rnd(step * 1.7 + 5 * i + seed), rnd(step * 2.3 + 9 * i)
 			local out = (side * (m[2] + 1.4 * (a - 0.5)) + other * 1.6 * (b - 0.5)) * size
-			q.p.Size = q.size * (m[3] * size * (0.82 + 0.36 * c) * math.clamp(1.15 * k, 0.02, 1.1) / q.w)
-			q.p.CFrame = space * CFrame.new(v + up * m[1] * size * (0.7 + 0.3 * k) + out) * CFrame.Angles(6 * a, 6 * b, 6 * c)
+			q.Set(v + up * m[1] * size * (0.7 + 0.3 * k) + out, m[3] * size * (0.82 + 0.36 * c) * math.clamp(1.15 * k, 0.02, 1.1), f.of.hot[m[4]], 2 + 6 * a, 0.8 * math.clamp(2 * k, 0, 1))
 		end
 		local host, g, e = f.host, f.glow, f.sparks
 		if host and g and e then
@@ -174,7 +169,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		local floor = v.Y
 		local few = if calm then 0.5 else 1
 		local soil = ground[2]:Lerp(ground[1], 0.2)
-		local DUST = { cold = { soil:Lerp(RGB(255, 214, 150), 0.35), soil, soil:Lerp(RGB(170, 160, 180), 0.4) } }
+		local DUST = { cold = { soil:Lerp(RGB(255, 214, 150), 0.35), soil, soil:Lerp(RGB(170, 160, 180), 0.4) }, thin = 0.4 }
 		lightT, lightK = 0, if full then 1 else math.max(lightK, 0.6)
 		-- a body of light, and rays of it
 		B.Add("Core", { v = v + Vector3.new(0, 4 * s, 0), size = { 3 * s, 11 * s, 1 }, grow = 0.45, life = 0.2, tone = of.light, spin = 1 })
@@ -189,7 +184,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		end
 		-- a ring of light over the ground, the dust behind it
 		for i = 1, math.ceil((if full then 26 else 12) * few) do
-			B.Add("Bit", { v = v + around(i, if full then 26 else 12, 0) * 5 * s + Vector3.new(0, 1.2, 0), vel = around(i, if full then 26 else 12, 0) * 150 * math.sqrt(s), drag = 3.2, floor = floor, size = { 1.6 * s, 2.6 * s, 0.1 }, grow = 0.4, life = 0.42, tone = of.spark, spin = 0.5 })
+			B.Add("Bit", { v = v + around(i, if full then 26 else 12, 0) * 5 * s + Vector3.new(0, 1.2, 0), vel = around(i, if full then 26 else 12, 0) * 150 * math.sqrt(s), drag = 3.2, floor = floor, size = { 0.8 * s, 1 * s, 0.1 }, grow = 0.4, life = 0.42, tone = of.spark, spin = 0.5 })
 		end
 		for i = 1, math.ceil((if full then 20 else 9) * few) do
 			local d = around(i, if full then 20 else 9, 0.7)
@@ -224,7 +219,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		if f.on then
 			f.on, f.last = false, nil
 			for _, q in f.puffs do
-				q.p.CFrame = space * AWAY
+				q.Hide()
 			end
 			for _, q in f.shell do
 				q.p.CFrame = space * AWAY

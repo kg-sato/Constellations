@@ -39,7 +39,7 @@ shorter"); its lengths are the ones the code adds up.
 
 | # | Film | Whole / short | Set | What nobody forgets |
 |---|---|---|---|---|
-| 1 | Stolen: the fall, up to the pick | 18 s / 8 s | the section's evening, its storm, its crash plain (colours: Pets/FallLooks) | a shape as big as the sky opens its eyes behind him; one of three fights (Pets/FallFights) with one ring to press; three openings and three landings take turns |
+| 1 | The fall, up to the pick | 13 s / about 6 s lucky / 3 s everyday | the section's evening, its clouds, its crash plain (colours: Pets/FallLooks) | he and his three pets catch fire one after another and come down as four shooting stars (owner, 2026-12-27; the storm giant and his fights are gone); one ring to press; two ways in and three landings take turns |
 | 2 | Break the storm: the pet reveal | seconds in the tier table below; short (about 45 %) from the second pet of a species | the crash plain, and from Epic a world of its own | each of the 13 tiers changes the whole sky in its own way, and he acts differently in every world; four ways up to the cloud, four hushes, eight endings and six last pictures are drawn separately; two pets or more end in a row before his rubbed eyes (`Pets/AllOfThem`, 4 s and 0.8 a pet) |
 | 3 | New wings: a film of its own for every pair | 20.6 to 21.5 s (every tier is new once) / about 7.7 s | a set and a story of its own for each (`docs/SET_FILMS.md`); the Sky Forge is Magma Core's alone | he looks at himself and round his new wings in every one, the three numbers come one by one, and no two are told alike |
 | 4 | Fusion: a merge | 14.6 s / 7.3 s | Fusion sky | three comets of the same pet spiral into one; three short versions |

@@ -216,12 +216,12 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Shed", C, nil, 1.8)
 				env.Cloud.Knock(0.8, 1)
 			end },
-			{ "toll", 0.12, Light = { LIT, 0.07 } }, -- the metal flashes with the stroke and goes dark again
-			{ "toll", 0.24, Light = { DARK, 0.6 } },
+			{ "toll", 0.12, Light = { LIT, 0.07 } }, -- the metal flashes with the stroke and goes dark again (Reduced Motion: it lights up once and stays)
+			{ "toll", 0.24, Light = { if env.Calm then LIT else DARK, 0.6 } },
 			{ "toll", 0.92, Light = { LIT, 0.07 } },
-			{ "toll", 1.04, Light = { DARK, 0.6 } },
+			{ "toll", 1.04, Light = { if env.Calm then LIT else DARK, 0.6 } },
 			{ "toll", 1.72, Light = { LIT, 0.07 } },
-			{ "toll", 1.84, Light = { DARK, 0.6 } },
+			{ "toll", 1.84, Light = { if env.Calm then LIT else DARK, 0.6 } },
 			{ "toll", 0.9, Sfx = "RiserLong", Land = { "open", 1.22 } },
 			{ "open", 0, Sky = "Dawn" }, -- not before: the morning would shine in between the feet of the shut feathers
 			{ "open", 0, Sfx = "BellToll", Only = "Short" },
@@ -334,7 +334,7 @@ function World.Step(env: any, film: any, dt: number)
 				for _, t in TOLLS do
 					local d = w - t - v * 0.42 - (if s.roof then 0.12 else 0)
 					if d > 0 then
-						glow = math.max(glow, math.exp(-d * 2.5))
+						glow = math.max(glow, math.exp(-d * (if env.Calm then 0.15 else 2.5)))
 					end
 				end
 				glow = 0.02 + glow * (if s.roof then 0.45 else 0.74) -- more than this and the feathers burn out to one white sheet

@@ -385,7 +385,7 @@ function PlaytimeScreen.Build(body, _args, api)
 	local count = Kit.text(hero, { Name = "Count", Rect = B(x0 + countW / 2, textY, countW, textH), XAlign = Enum.TextXAlignment.Left, ZIndex = hz + 6, Stroke = 0.13 })
 	local infoR = if phone then right else W - 0.012 * W
 	local infoW = (infoR - x0) * (if phone then 0.56 else 0.42)
-	Kit.text(hero, { Name = "Info", Text = if phone then "New gifts in an hour!" else "Come back after an hour for new gifts!", Rect = B(infoR - infoW / 2, textY, infoW, textH * 0.88), XAlign = Enum.TextXAlignment.Right, ZIndex = hz + 6, Stroke = 0.12 })
+	Kit.text(hero, { Name = "Info", Text = if phone then "Come back in an hour!" else "Come back after an hour for new gifts!", Rect = B(infoR - infoW / 2, textY, infoW, textH * 0.88), XAlign = Enum.TextXAlignment.Right, ZIndex = hz + 6, Stroke = 0.12 })
 
 	------------------------------------------------------------------------------------------------ the gifts
 	-- a tile is tw x th px, six a row, with `rise` over each row for the pets' heads and the tags. Its pieces as shares of it
@@ -670,7 +670,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		end
 		Kit.setButton(all, if can > 1 then "OPEN ALL (" .. can .. ")" else "OPEN ALL", if can > 0 then "Lime" else "Slate", can == 0)
 	end
-	Kit.watch(bag, { "MoneyBoostExpiresUnix" }, { "GiftStart", "GiftsClaimed", "BestZone", "DataLoaded", "PenPerSec", "GiftMult" }, tick)
+	Kit.watch(bag, { "MoneyBoostExpiresUnix" }, { "GiftStart", "GiftsClaimed", "BestZone", "DataLoaded", "PenPerSec", "GiftMult", "PassesOwned" }, tick)
 	tick()
 	if not reduced() then
 		for i, c in cards do

@@ -8,7 +8,7 @@ Coordinator only.
     python tools/progress_log.py bot <minutes> [name]     starts Play with a new save and lets the bot play (tools/playtest_bot.py) while live records
     python tools/progress_log.py full [most minutes=240] [name=full]     the bot plays the whole game, from a new save to the last section and
         the last wings, on film: 60 frames a second, a clip of every important moment in qa/progress/<name>/ (tools/clip_recorder.py)
-    bot and full with dev=phone_20x9 (or any shape of tools/ui_sweep.py): he plays on that screen
+    bot and full with dev=phone_20x9 (or any shape of tools/ui_sweep.py): he plays on that screen; with calm: Reduced Motion is on
     python tools/progress_log.py page                     builds the page again from the saved recordings
 Writes qa/progress/<name>.json and qa/progress/progress.html (one page with every recording; open it in the browser)."""
 import html, json, pathlib, re, statistics as st, sys, time  # noqa: E401
@@ -79,7 +79,7 @@ return "SIM" .. HS:JSONEncode(o)""")
     return set(json.loads(out.split("SIM", 1)[1]))
 
 
-def bot(minutes, seed=1, film=None, dev=None):
+def bot(minutes, seed=1, film=None, dev=None, calm=False):
     """film = a folder: he plays the whole game and is filmed into it; dev = a screen shape of tools/ui_sweep.py"""
     import playtest_bot as B
     import studio_win
@@ -100,6 +100,8 @@ def bot(minutes, seed=1, film=None, dev=None):
             if studio.run("return tostring(game:GetService('Players').LocalPlayer:GetAttribute('DataLoaded'))", "Client").strip().endswith("true"):
                 break
             time.sleep(1)
+        if calm:
+            studio.run("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = true }) return 1", "Client")
         sk = P.SKILLS["average"]
         if film:
             began = rec.start()
@@ -203,7 +205,8 @@ def save(name, title, minutes, runs):
 
 if __name__ == "__main__":
     dev = next((x[4:] for x in sys.argv if x.startswith("dev=")), None)
-    a = [x for x in sys.argv[1:] if not x.startswith("dev=")]
+    calm = "calm" in sys.argv
+    a = [x for x in sys.argv[1:] if not x.startswith("dev=") and x != "calm"]
     visit = float(a[a.index("--visit") + 1]) if "--visit" in a else None
     if visit:
         del a[a.index("--visit"):a.index("--visit") + 2]
@@ -212,10 +215,10 @@ if __name__ == "__main__":
         save("sim_days" if visit else "sim", f"{visit:g} minutes a day" if visit else "one long sitting", minutes, sim(minutes, players, visit))
     elif a[:1] in (["live"], ["bot"]):
         minutes, name = float(a[1]), a[2] if len(a) > 2 else a[0]
-        save(name, "played live in Studio", minutes, {("The bot" if a[0] == "bot" else name): bot(minutes, dev=dev) if a[0] == "bot" else live(minutes)})
+        save(name, "played live in Studio", minutes, {("The bot" if a[0] == "bot" else name): bot(minutes, dev=dev, calm=calm) if a[0] == "bot" else live(minutes)})
     elif a[:1] == ["full"]:
         minutes, name = float(a[1]) if len(a) > 1 else 240, a[2] if len(a) > 2 else "full"
-        save(name, "the whole game on film", minutes, {"The bot, start to end": bot(minutes, film=OUT / name, dev=dev)})
+        save(name, "the whole game on film", minutes, {"The bot, start to end": bot(minutes, film=OUT / name, dev=dev, calm=calm)})
     elif a[:1] != ["page"]:
         sys.exit(__doc__)
     page()

@@ -55,7 +55,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
   `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
 - versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, EventWays, WorkshopFilm,
-  MomentsFilm (TUMBLES); Pets/FallOpenings, FallOpeningsHunt, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
+  MomentsFilm (TUMBLES); Pets/FallOpenings, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
   LastPictures, GreetWays (how they leave the reveal's picture; the whole way home, 3 s at most: header of Pets/WakeReveal); Flight/TunnelBeats (the ways into the training and out of it); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
   A section seen the first time: Cine/HorizonFilm, 2.6 s for every section, a row each in its table LANDS (its title: UI/CineUI.ZoneTitle); events: Cine/EventStorm, EventEclipse, EventFrost; what Frostfall is, once a season: Cine/FrostIntro
@@ -66,8 +66,8 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   (`real_*` cases press the real button); models with tools/art/film_sets.py and tools/film_sets_swap.py
 - Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
   TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
-- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallFights (the three fights), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the
-  models); tools/film_sheet.py. 18 s whole, 8 s short; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
+- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the
+  models); tools/film_lab.py (open<n>, end<n>, fall_s). 13 s whole, 3 s every day; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
   Pets/RevealWorlds; tools/reveal_film.py. Two or more pets: after the first one's film he rubs his eyes, and all of them stand in a row, each with its
   card (Pets/AllOfThem, UI/PetCard.Small; cases `:row-3`, `:only`)
 - a pet in a present (playtime gift, chest, days 2 to 6) is shown inside the gift film by its own card and nothing follows (2026-12-26: `who` in Cine/SetsGift; a repeat within 25 s: its card
@@ -175,7 +175,7 @@ Small questions of the round before (2026-12-22), each with what was chosen for 
   the wing forge.
 
 Older:
-- The canvas review; the eight sounds to listen to first: PetYelp, PetJoy, SpiritCall, CrowdPets, MonsterGrowl, CueForge, CueGift, CueHome.
+- The canvas review; the eight sounds to listen to first: PetYelp, PetJoy, SpiritCall, CrowdPets, CueForge, CueGift, CueHome.
 - Sky Tree: gating between branches, its name, its place in the hub.
 - The films make a run longer, so money comes in slower per minute; prices are frozen until the balance pass.
 - The OpenRouter image key is at the owner's spending limit; Figma AI credits ran out until 2026-12-23.

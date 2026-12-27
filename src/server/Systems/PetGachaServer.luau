@@ -10,7 +10,7 @@
 -- go through the save rules above (pity, index, auto-delete, bag, banner); the offer is always settled, by a pick, a
 -- Save All 3 purchase, or the fallback when the player skips, runs out of time or leaves.
 -- API (CONTRACTS 7): RollLanding, GetRates, GrantPet; rescue: OfferLanding, Choose, ResolveOffer, SaveAll,
--- SaveAllPrompted, Resolved, and the pure rules gate0 checks (MaxPicks, NewOffer, MaskOffer, CleanPicks, TopPicks).
+-- SaveAllPrompted, Resolved, and the pure rules gate0 checks (MaxPicks, NewOffer, MaskOffer, CleanPicks, TopPicks, DrawOrder).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -48,7 +48,8 @@ type Candidate = {
 -- All 3 prompt while it still counted for this offer (SaveAllPrompted). Expires / ResolvedAt are os.clock() times.
 type Offer = {
 	RunId: string, Zone: number, Candidates: { Candidate }, MaxPicks: number, Tutorial: boolean, SaveAllOffered: boolean,
-	Credit: boolean, Asked: boolean, Expires: number, Resolved: boolean, ResolvedAt: number,
+	Credit: boolean, Asked: boolean, Next: boolean?, Expires: number, Resolved: boolean, ResolvedAt: number,
+	Draw: { number }?, -- the order in which its pets are won (DrawOrder); nil = every cloud holds the pet it shows
 }
 
 local ZONE_COUNT: number = #ZonesConfig.List
@@ -56,6 +57,14 @@ local MAX_TIER: number = #PetsConfig.RarityOrder
 -- Day 17: the rare rung is per section (PetsConfig.RareTier: its two rarest): at and above
 -- it a roll is broadcast, never auto-deleted, and what pity guarantees
 local MAX_MULTI_PET_TIER = 4
+local SAVE_ALL = (function(): any
+	for _, p in ShopConfig.Products do
+		if p.Key == "SaveAllThree" then
+			return p
+		end
+	end
+	error("ShopConfig has no SaveAllThree")
+end)()
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
 local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
@@ -135,7 +144,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 		Uid = "", SpeciesId = speciesId, Rarity = rarity, SizeTier = sizeTier, Scale = scale, MutMod = mutMod,
 		IsNew = isNew, AutoDeleted = false, BagFull = false,
 	}
-	if canAutoDelete and zone and not isNew and autoDeletes(data, rarity, zone) then
+	if canAutoDelete and not b.paid and zone and not isNew and autoDeletes(data, rarity, zone) then -- what was bought is kept
 		pet.AutoDeleted = true
 	elseif b.count >= data.BagCapacity and not b.paid then
 		pet.BagFull = true
@@ -355,9 +364,8 @@ end
 function PetGachaServer.MaskOffer(offer: Offer): Info
 	local slots = {}
 	for i, c in offer.Candidates do
-		-- 2026-12-19 (the after-fall remake's "honest glow"; storm clouds since 2026-12-20): each cloud's lightning and
-		-- glow show its pet's real rarity colour, so the tier rides along; the "1 in N" teaser is gone. Day 21's species
-		-- stays for the pet's black shape inside the cloud.
+		-- the clouds' lightning and glow show these three tiers and their hollows these three shapes. Since 2026-12-27 both
+		-- wander from cloud to cloud: which cloud holds which is decided by the draw when he picks, and is not in here
 		local rar = PetsConfig.Rarities[c.Rarity] or PetsConfig.Rarities.Common
 		-- God (2026-12-24): the one the Olympus Potion rolled, so that the player can see which it is
 		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, Tier = rar.Tier, God = c.God or nil }
@@ -411,6 +419,19 @@ function PetGachaServer.TopPicks(candidates: { any }, n: number): { number }
 		return a < b
 	end)
 	return table.move(order, 1, math.min(n, #order), 1, {})
+end
+
+-- The order in which an offer's pets are won, from two numbers 0..1. The clouds' colours wander, so no pick is a sure one: the
+-- lowest pet comes first one time in ten (RESCUE.Low) and else last, and of the other two the better one is first more often.
+function PetGachaServer.DrawOrder(candidates: { any }, low: number, best: number): { number }
+	local order = PetGachaServer.TopPicks(candidates, SLOTS)
+	if best >= RESCUE.Best then
+		order[1], order[2] = order[2], order[1]
+	end
+	if low < RESCUE.Low then
+		table.insert(order, 1, table.remove(order) :: number)
+	end
+	return order
 end
 
 -- A Normal pet with no variant, as the first landing's offer stages it. Chance is what such a pet has in a roll of
@@ -484,7 +505,7 @@ local function sendResult(player: Player, data: any, offer: Offer, saved: { numb
 	PetGachaServer.Resolved:Fire(player, msg)
 end
 
--- Settles an open offer: saves the picked slots, or without picks the fallback's (TopPicks). Never yields.
+-- Settles an open offer: saves the picked slots, or without picks as many by the same draw. Never yields.
 local function resolve(player: Player, offer: Offer, picks: { number }?, how: string)
 	if offer.Resolved then
 		return
@@ -495,8 +516,23 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 	local saved: { number } = {}
 	local newIds: { string } = {}
 	if data then -- without save data (the session was lost) nothing can be saved; the run still goes on
-		-- a banked Save All 3 saves all three whatever was picked
-		saved = if picks and not offer.Credit then table.clone(picks) else PetGachaServer.TopPicks(offer.Candidates, offer.MaxPicks)
+		local draw = offer.Draw
+		if draw and picks then -- the pets he has won go into the clouds he took, in the order he took them
+			local slots, list = table.clone(picks), table.clone(offer.Candidates)
+			for i = 1, SLOTS do
+				if not table.find(slots, i) then
+					table.insert(slots, i)
+				end
+			end
+			for n, slot in slots do
+				list[slot] = offer.Candidates[draw[n]]
+			end
+			offer.Candidates = list
+		end
+		-- a banked Save All 3 saves all three whatever was picked; waiting the timer out is no way to a sure best one
+		saved = if picks and not offer.Credit then table.clone(picks)
+			elseif draw and not picks then table.move(draw, 1, offer.MaxPicks, 1, {})
+			else PetGachaServer.TopPicks(offer.Candidates, offer.MaxPicks)
 		table.sort(saved) -- slot order, so pity counts the saved pets one after the other as it counted a landing's rolls
 		if offer.Credit then
 			-- taken here, in the step that saves the pets, so a crash between the landing and the choice cannot cost it
@@ -567,10 +603,20 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 		maxPicks, credit = PetGachaServer.MaxPicks(data.MultiPetTier, multiPet, data.SaveAllCredits)
 	end
 	-- Save All 3 sells hidden pets, a paid random item: not offered where the policy restricts those (fail-closed, as
-	-- MonetizationServer's prompt), nor in the tutorial, nor when the landing saves all three already
-	local saveAll = not tutorial and maxPicks < SLOTS and player:GetAttribute("RandomItemsRestricted") == false
+	-- MonetizationServer's prompt), nor while it is not for sale, nor in the tutorial, nor when the landing saves all three already
+	local saveAll = not tutorial and maxPicks < SLOTS and player:GetAttribute("RandomItemsRestricted") == false and SAVE_ALL.On
 	local offer = PetGachaServer.NewOffer(runId, zone, list, maxPicks, tutorial, saveAll)
 	offer.Credit = credit
+	-- the potion's pet is his, so its golden cloud shows itself and nothing wanders; a tool's list (forced) stays as it is too. Where all
+	-- three are saved the cloud he takes holds the best one: its reveal is the one he sees
+	local god = false
+	for _, c in offer.Candidates do
+		god = god or (c :: any).God == true
+	end
+	if not god and not forced then
+		offer.Draw = if maxPicks >= SLOTS then PetGachaServer.TopPicks(offer.Candidates, SLOTS)
+			else PetGachaServer.DrawOrder(offer.Candidates, rng:NextNumber(), rng:NextNumber())
+	end
 	offers[player] = offer
 	callOptional("AnalyticsManager", "LogCustom", player, "RescueOfferShown", if saveAll then 1 else 0) -- 1: Save All 3 was for sale
 	-- 2026-12-19: the saved count of landings: the client plays the first three whole and knows from it what a click may skip
@@ -596,7 +642,7 @@ function PetGachaServer.Choose(player: Player, payload: any): (boolean, Info?)
 end
 
 -- The fallback, when a run ends with its offer still open: FlightServer's timeout ("Timeout"), ReturnToHub or a
--- respawn ("Skip"), and leaving ("Leave", below). Saves the best MaxPicks pets, so no run loses its reward.
+-- respawn ("Skip"), and leaving ("Leave", below). Saves MaxPicks pets by the offer's draw, so no run loses its reward.
 function PetGachaServer.ResolveOffer(player: Player, how: string?)
 	local offer = offers[player]
 	if pm and offer and not offer.Resolved then
@@ -621,7 +667,7 @@ function PetGachaServer.SaveAll(player: Player): string?
 		resolve(player, offer, ALL_SLOTS, "SaveAll")
 		return "Saved"
 	end
-	if not offer.Asked and os.clock() - offer.ResolvedAt >= RESCUE.CallBack then
+	if offer.Next or (not offer.Asked and os.clock() - offer.ResolvedAt >= RESCUE.CallBack) then
 		return nil
 	end
 	local back: { number } = {}
@@ -642,15 +688,19 @@ end
 -- MonetizationServer, each time it opens the Save All 3 prompt. Roblox's purchase window can stay open far longer
 -- than the call-back window, so what counts is when the player asked: the newest prompt decides whether its receipt
 -- belongs to this offer (asked while it was open or within Rescue.CallBack seconds of its result) or is a credit.
-function PetGachaServer.SaveAllPrompted(player: Player)
+-- forNext: the Shop's card, which promises the next landing.
+function PetGachaServer.SaveAllPrompted(player: Player, forNext: boolean?)
 	local offer = offers[player]
 	if offer then
+		offer.Next = forNext == true
 		offer.Asked = not offer.Tutorial and (not offer.Resolved or os.clock() - offer.ResolvedAt < RESCUE.CallBack)
 	end
 end
 
 -- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone). Same GetZoneTable as
 -- the rolls; base (non-pity) odds plus the pity state. An unknown key returns empty rates.
+-- event = the sky event that is on, picks = how many pets of a landing he saves, sureTier = the rarity tier his next landing is
+-- promised (0 = none): UI/OddsCard, the list behind every ODDS button.
 function PetGachaServer.GetRates(player: Player, key: string): Info
 	local kind, num = string.match(if type(key) == "string" then key else "", "^(%a+)(%d+)$")
 	local n = tonumber(num)
@@ -663,6 +713,7 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 		luck += positive(callOptional("EventServer", "LuckFor", player, zone))
 	end
 	luck = math.clamp(luck, 1, EventsConfig.LuckCap)
+	local multiPet = callOptional("MonetizationServer", "HasPass", player, "MultiPet") == true
 	local data = pm and pm.GetData(player)
 	return {
 		rates = if zone then LuckMath.GetZoneTable(zone, luck) else {},
@@ -670,6 +721,9 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 		pityMax = EventsConfig.PityMax,
 		luck = luck,
 		rollHistory = if data then table.clone(data.RollHistory) else {},
+		event = activeEvent(),
+		picks = if data then (PetGachaServer.MaxPicks(data.MultiPetTier, multiPet, data.SaveAllCredits)) else 1,
+		sureTier = if data then data.GuaranteedMinTier else 0,
 	}
 end
 
@@ -728,7 +782,7 @@ end
 function PetGachaServer.GrantFound(player: Player, zone: number): RolledPet?
 	local luck = math.clamp(pm.RecomputeLuck(player), 1, EventsConfig.LuckCap)
 	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
-	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod)
+	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod, true)
 end
 
 function PetGachaServer.Init(c: any)

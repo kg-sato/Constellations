@@ -31,24 +31,6 @@ import sound_measure as sm  # noqa: E402
 
 # name: (seconds, the hits in it that must land, (second, key, options of PlaySfx) ...), as the films play them (2026-12-21)
 MOMENTS = {
-    # FallFilm, the whole one: he rises, his roar, his hand
-    "monster": (6, [0.48, 0.95, 1.82], [(0, "BedStorm"), (0, "CueDread"), (0.02, "HitThunder1", {"Volume": 0.9, "For": 2.0, "FadeOut": 1.5}), (0.05, "RockDebris", {"Volume": 0.6}),
-                (0.05, "RainLoop", {"Volume": 0.4}), (0.1, "WhooshBig", {"Volume": 0.8, "Pitch": 0.7}), (0.2, "RiserShort", {"Volume": 0.6, "Land": 0.75}),
-                (0.48, "HitBraam", {"Volume": 0.8, "For": 2.0, "FadeOut": 1.5}), (0.5, "HitThunder2", {"Volume": 1, "For": 2.0, "FadeOut": 1.5}), (0.61, "Hush", {"For": 0.6, "To": 0.06}),
-                (0.61, "MonsterBreath", {"Volume": 0.8, "Over": True}), (0.95, "MonsterRoar", {"Volume": 1.5, "For": 3.6, "FadeOut": 1.5}),
-                (0.95, "HitBoom", {"Volume": 0.8, "For": 2.0, "FadeOut": 1.2}), (1.05, "PetYelp", {"Volume": 0.4, "Pitch": 1.02}), (1.25, "FeatherFlutter", {"Volume": 0.6}),
-                (1.3, "WhooshBig", {"Volume": 0.8}), (1.52, "WhooshBig", {"Volume": 0.9, "Pitch": 0.8, "Land": 0.3}), (1.82, "HitBoom", {"Volume": 1.4}), (1.82, "HitSub", {"Volume": 1.2}), (1.82, "Whack", {"Volume": 1.5}),
-                (1.82, "PetYelp", {"Volume": 0.6, "Pitch": 1.22}), (2.4, "CueChase"), (2.58, "Whack", {"Volume": 1.2}), (2.85, "PetYelp", {"Volume": 0.5, "Pitch": 1.32}),
-                (2.95, "HitThunder2", {"Volume": 0.6, "Pitch": 1.1, "For": 2.0, "FadeOut": 1.5}), (3, "ClothRush", {"Volume": 0.4}), (3.72, "Hush", {"For": 1.9, "To": 0.3}),
-                (3.75, "WhooshLow", {"Volume": 0.7, "Pitch": 0.55}), (3.82, "Heartbeat", {"Volume": 0.8}), (4.5, "Heartbeat", {"Volume": 0.9})]),
-    # FallFilm, the short one: the held breath, the blow, the crash
-    "crash": (7, [1.85, 3.42], [(0, "BedStorm"), (0, "CueDread"), (0, "RainLoop", {"Volume": 0.4}), (0.02, "Hush", {"For": 1.48, "To": 0.3}), (0.05, "WhooshLow", {"Volume": 0.7, "Pitch": 0.55}),
-                (0.12, "Heartbeat", {"Volume": 0.8}), (0.8, "Heartbeat", {"Volume": 0.9}), (1.4, "Heartbeat", {"Volume": 1}), (1.45, "WhooshBig", {"Volume": 1, "Land": 0.4}),
-                (1.85, "HitBoom", {"Volume": 1}), (1.85, "Whack", {"Volume": 0.9}), (1.85, "FeatherFlutter", {"Volume": 0.8}), (1.85, "CloudCrackle", {"Volume": 0.6}),
-                (1.85, "HitThunder1", {"Volume": 0.7, "Pitch": 1.05, "For": 2, "FadeOut": 1.5}), (2.18, "WhooshLow", {"Volume": 0.7}), (2.38, "WhooshFast", {"Volume": 0.8, "Pitch": 0.9}),
-                (2.62, "WhooshBig", {"Volume": 0.9, "Land": 0.8}), (2.9, "HitBoom", {"Volume": 0.75, "Pitch": 1.13}), (3.07, "HitBoom", {"Volume": 0.75, "Pitch": 1.06}),
-                (3.24, "HitBoom", {"Volume": 0.75, "Pitch": 0.99}), (3.42, "HitCrater", {"Volume": 1.15}), (3.42, "LandingBoom", {"Volume": 0.6}), (3.62, "RockDebris", {"Volume": 0.8}),
-                (4.1, "Hush", {"For": 0.75, "To": 0.05}), (4.12, "WhooshBig", {"Volume": 0.6, "Pitch": 0.75}), (4.82, "CueAftermath")]),
     # RevealRamp: the last knock of a rare storm cloud
     "knock": (8, [5.0], [(0, "BedStorm"), (0, "RainLoop"), (0, "CueDread", {"Volume": 0.9, "FadeIn": 1.2}), (1, "RiserLong", {"Volume": 0.95, "Land": 4}), (5, "LaunchThump", {"Volume": 0.62, "Pitch": 0.8}),
                          (5, "CrystalRing", {"Volume": 0.55}), (5, "HitSub", {"Pitch": 0.92}), (5, "HitBoom", {"Volume": 0.9, "Pitch": 0.96}), (5, "HitBraam", {"Volume": 0.9}),

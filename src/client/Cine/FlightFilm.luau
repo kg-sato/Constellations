@@ -66,6 +66,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 
 local Film = require(script.Parent:WaitForChild("Film"))
@@ -246,6 +247,9 @@ local function guis()
 end
 
 local function hide(r)
+	if ProximityPromptService.Enabled then -- a station's sign stood in the picture, and E opened its window over the film
+		ProximityPromptService.Enabled, r.prompts = false, true
+	end
 	for _, g in { guis() } do
 		if g.Enabled then
 			g.Enabled = false
@@ -276,6 +280,9 @@ local function hide(r)
 end
 
 local function show(r)
+	if r.prompts then
+		ProximityPromptService.Enabled = true
+	end
 	for _, g in { guis() } do
 		g.Enabled = true
 	end

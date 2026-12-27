@@ -221,7 +221,7 @@ function DailyScreen.Build(body, _args, api)
 	-- its row). The low stops hang between
 	-- the chests under them, the card over the gold one stops short of its wings.
 	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Day2 = 1.15, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
-			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { 0.07, 1.23 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
+			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { 0.01, 1.17 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
 		else { TileH = 0.38, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.65, 0.47, 0.63, 0.4, 0.61, 0.41 }, Day2 = 1.25, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
 			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Pet = { 0.134, 1 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
 	local band = if phone then 0.64 else 0.655
@@ -334,7 +334,7 @@ function DailyScreen.Build(body, _args, api)
 			return p
 		end
 		local boost = chipAt("Boost", 1 + chipS * 1.08, BOOST[boostGift.Kind].Pair, BOOST[boostGift.Kind].Icon, "x2 " .. boostGift.Minutes .. "m")
-		local chip = chipAt("Luck", 1, CHIP, "icon_luck", string.format("+%d%%", math.floor(r.LuckAdd * 100 + 0.5)))
+		local chip = chipAt("Luck", 1, CHIP, "icon_luck", "x" .. r.LuckX)
 		local badge = nil
 		if not grand then
 			local bs = S.Badge * th0 * S.Aspect / w -- its side as a share of this tile's width (one size on every tile)
@@ -685,11 +685,12 @@ function DailyScreen.Build(body, _args, api)
 			end
 			inside:ClearAllChildren()
 			local share, tall = 1 / #boosts, 0.44 * ph / (0.49 * pw)
+			local s = if phone and #boosts > 1 then 0.78 else 1.15 -- the icon: at full size two of them left a phone no room for "10m"
 			for j, b in boosts do
 				local x0 = if #boosts == 1 then 0.17 else (j - 1) * share -- one alone stands in the middle
 				local wide = if #boosts == 1 then 0.66 else share
-				UITheme.icon(inside, b[1], { Name = "Icon", Size = UDim2.fromScale(tall * 1.15, 1.15), Position = UDim2.fromScale(x0 + tall * 0.55, 0.5), ZIndex = z + 2 })
-				UITheme.gradText(Kit.text(inside, { Name = "Minutes", Text = b[2], Rect = { x0 + (tall * 1.15 + wide) / 2, 0.5, wide - tall * 1.15 - 0.02, 1 }, ZIndex = z + 2, Stroke = 0.13 }), "Gold")
+				UITheme.icon(inside, b[1], { Name = "Icon", Size = UDim2.fromScale(tall * s, s), Position = UDim2.fromScale(x0 + tall * 0.48 * s, 0.5), ZIndex = z + 2 })
+				UITheme.gradText(Kit.text(inside, { Name = "Minutes", Text = b[2], Rect = { x0 + (tall * s + wide) / 2, 0.5, wide - tall * s - 0.02, 1 }, ZIndex = z + 2, Stroke = 0.13 }), "Gold")
 			end
 		end
 		local function look(open)
@@ -885,7 +886,7 @@ function DailyScreen.Build(body, _args, api)
 		end
 		first = false
 	end
-	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims", "MoneyBoostExpiresUnix" }, { "BestZone", "DataLoaded", "PenPerSec", "GiftMult" }, tick)
+	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims", "MoneyBoostExpiresUnix" }, { "BestZone", "DataLoaded", "PenPerSec", "GiftMult", "PassesOwned" }, tick)
 	tick()
 	if not reduced() then -- the stops land one after another along the trail
 		if sun then

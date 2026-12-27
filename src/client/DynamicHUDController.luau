@@ -31,6 +31,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
 local SectionCard = require(script.Parent:WaitForChild("UI"):WaitForChild("SectionCard")) -- the sections' colours
+local Toasts = require(script.Parent:WaitForChild("UI"):WaitForChild("Toasts"))
 
 local DynamicHUD = {}
 
@@ -423,7 +424,10 @@ local function followCharacter(dt)
 	end
 	el.Stamina.Position = UDim2.fromScale(barX, barY)
 	local payY = barY - (el.Stamina.Size.Y.Scale + el.Pays.Size.Y.Scale) / 2
-	if el.Arrival.Visible then -- the newest pay stays in sight below the section pill, the older ones pass behind it
+	if mt.Touch then
+		payY = math.max(payY, Toasts.Foot() + el.Pays.Size.Y.Scale / 2)
+	end
+	if el.Arrival.Visible then -- the newest pay stays in sight below the section pill (and a phone's notice), the older ones pass behind it
 		local pill = el.ArrivalBody
 		payY = math.max(payY, (pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y + el.Pays.Size.Y.Scale / 2)
 	end
@@ -707,6 +711,16 @@ function DynamicHUD.Init(ctx)
 		end
 	end)
 
+	-- what a press under an open window or in the training faded away comes back after it
+	for _, mark in { "UIModalOpen", "Training" } do
+		lp:GetAttributeChangedSignal(mark):Connect(function()
+			if lp:GetAttribute(mark) ~= true and chromeShown then
+				calm, lastWake = false, os.clock()
+				applyChrome(0.12)
+			end
+		end)
+	end
+
 	lastWake = os.clock()
 	onSettings()
 	onFlightState(State.FlightState)
@@ -715,7 +729,7 @@ end
 
 -- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): "+$N" rises from the top of
 -- the stamina bar and fades (fade only with ReducedMotion); FlightClient calls it with the Money FlightServer paid.
--- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = the share a luck pickup adds, in place of the money ("+10% LUCK").
+-- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = a luck pickup, in place of the money ("+1x LUCK").
 local LUCK = Color3.fromRGB(214, 178, 255)
 function DynamicHUD.RingPay(amount, streak, luck)
 	local pay = el.Pay
@@ -726,7 +740,7 @@ function DynamicHUD.RingPay(amount, streak, luck)
 	local p = pay[n]
 	el.PayNext = n % #pay + 1
 	local g, from = p.Group, UDim2.fromScale(0.5, 0.5)
-	p.Label.Text = if luck then string.format("+%d%% LUCK", math.floor(luck * 100 + 0.5))
+	p.Label.Text = if luck then "+1x LUCK"
 		else (if (streak or 0) >= 2 then "x" .. streak .. "  " else "") .. "+$" .. UITheme.fmtShort(amount)
 	p.Label.TextColor3 = if luck then LUCK elseif (streak or 0) >= 2 then C.Gold else C.EquippedLime
 	g.Position = from

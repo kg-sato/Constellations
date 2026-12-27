@@ -1,7 +1,8 @@
 --!strict
--- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
--- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 18 s, whole only on
--- the first landing and in a section reached for the first time, else an 8 s cut) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
+-- WakeReveal: the landing told as one story. Out of power, the player sees the fall film (Pets/FallFilm: his
+-- three pets dive after him, all four burn, the crash; 13 s, whole only on the first landing and in a section reached for the first time)
+-- and stands in the crater before three storm clouds (Pets/StormClouds). The three rarity colours go slowly from cloud
+-- to cloud, and which pet he gets is the server's draw (owner, 2026-12-27; PetGachaServer.DrawOrder). One tap picks
 -- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
 -- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
@@ -34,8 +35,8 @@
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
 -- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
 -- click in the clear ends everything up to the hub, without CALL THEM BACK.
--- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): from the 3rd landing on the storm giant and his fight
--- come only when a section is new or its rarest pet is in one of the clouds; else the film is the crash alone. Pets he knows already get the
+-- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): from the 3rd landing on the way into the fire
+-- comes only when a section is new or its rarest pet is in one of the clouds; else the film is the crash alone. Pets he knows already get the
 -- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest cloud.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1248,7 +1249,7 @@ function M.New(env: Env): any
 
 		-- 2. the pick (v3-06): never skipped. Up on their feet, one tap picks a cloud and sends the pick (two for a two-pick
 		-- offer); a double tap also swipes it clear by itself. The wind straining the clouds is the fuse, and the server
-		-- settles a pick that never came (its top cloud). With the pass or a banked Save All, the tapped cloud is the one
+		-- settles a pick that never came. With the pass or a banked Save All, the tapped cloud is the one
 		-- cleared and all three are sent.
 		local result: any = nil
 		local resultAt: number? = nil -- when it came: the CALL BACK window runs from there
@@ -1262,6 +1263,13 @@ function M.New(env: Env): any
 			local pickStart = os.clock()
 			local life = tonumber(offer.Expires) or 30
 			local deadline = if tonumber(payload.OfferAt) then (tonumber(payload.OfferAt) :: number) + life else pickStart + life
+			local open = false -- the Olympus Potion's pet is his: its golden cloud shows itself, and the others show theirs
+			for _, s in slots do
+				open = open or s.God == true
+			end
+			if not open then
+				J.Wander(true)
+			end
 			pressureFn = function(): number
 				return clamp((os.clock() - pickStart) / math.max(deadline - pickStart, 1), 0, 1)
 			end
@@ -1301,6 +1309,9 @@ function M.New(env: Env): any
 					end
 				end
 				env.choose(offer.RunId, list)
+				if not open then
+					J.Wander(false) -- the colours go out: the reveal tells what it is
+				end
 				env.mark("choiceSend")
 				env.mark("tap")
 				sfx("UIClick", { Volume = 0.5 })
@@ -1358,7 +1369,7 @@ function M.New(env: Env): any
 					beatAt = now + 0.75 - 0.25 * pr
 					sfx("Heartbeat", { Volume = 0.35 + 0.3 * pr })
 				end
-				if not sent and now >= autoAt then -- QA / AutoTest: the first cloud after a look, its swipes by themselves; Auto-Launch: the rarest
+				if not sent and now >= autoAt then -- QA / AutoTest and Auto-Launch: a cloud after a look, its swipes by themselves
 					local order = {}
 					for i = 1, #slots do
 						order[i] = i
@@ -1454,22 +1465,26 @@ function M.New(env: Env): any
 			end
 			pose("point", 0.15, outCubic)
 			W.RevealOpen = true
-			if type(RevealFilm.Prepare) == "function" then
-				pcall(RevealFilm.Prepare, slots[h].SpeciesId, (rarityOf(heroTier)))
-			end
+			pcall(RevealFilm.Prepare) -- the set, while the server answers
 			if not env.wait(40, function()
 				return dataOf(h) ~= nil
 			end) then
 				return nil
 			end
-			if not saved(h) then -- he tapped in the last moment and the server had already chosen: the rarest one he does get
-				for s = 1, #slots do
-					if saved(s) and (not saved(h) or tierOf(s) > tierOf(h)) then
-						h = s
-					end
+			for s = 1, #slots do -- what was in them
+				local p = dataOf(s)
+				if p then
+					slots[s] = { Slot = s, SpeciesId = p.SpeciesId, SizeTier = p.SizeTier, Scale = p.Scale, Tier = (PetsConfig.Rarities[p.Rarity] or PetsConfig.Rarities.Common).Tier,
+						God = slots[s].God }
 				end
-				hero, heroTier = h, tierOf(h)
 			end
+			for s = 1, #slots do -- the rarest one he gets (of two; or he tapped in the last moment and the server had already chosen)
+				if saved(s) and (not saved(h) or tierOf(s) > tierOf(h)) then
+					h = s
+				end
+			end
+			hero, heroTier = h, tierOf(h)
+			pcall(RevealFilm.Prepare, slots[h].SpeciesId, (rarityOf(heroTier)))
 			local d = dataOf(h)
 			local with, all = { h }, { d }
 			for s = 1, #slots do

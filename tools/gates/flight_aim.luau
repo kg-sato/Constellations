@@ -104,7 +104,7 @@ local function to(v, t, x, y)
 	return x / g, y / (g * 0.7)
 end
 local function held(x, y) return function() return x, y end end
-local SPEEDS = { 60, 100, 180, 250, 370, 490, 612 }
+local SPEEDS = { 60, 100, 180, 250, 370, 490, 950 } -- the last one: the fastest pair with every bonus (WingsConfig.TOP_SPEED)
 local function touch(v) return SpawnPlan.HitRadius({ Kind = "Ring", Radius = 12 }, v) end
 
 local function normal() return math.sqrt(-2 * math.log(1 - math.random())) * math.cos(2 * math.pi * math.random()) end

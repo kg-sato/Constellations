@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local GuiService = game:GetService("GuiService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -296,8 +297,8 @@ function Cinematics.Offer(action, info, toastText)
 		skin, icon = "Gift", "icon_gift"
 		title = if #info.Opened > 1 then string.format("x%d GIFTS", #info.Opened) elseif def then def.At .. " MIN GIFT" else "GIFT"
 	elseif action == "ClaimDaily" then
-		if tonumber(info.LuckAdd) then
-			table.insert(tiles, tile("Luck", string.format("+%d%% LUCK", math.floor(info.LuckAdd * 100 + 0.5))))
+		if tonumber(info.LuckX) then
+			table.insert(tiles, tile("Luck", "x" .. info.LuckX .. " LUCK"))
 		end
 		title, icon = "DAY " .. tostring(info.Day or "?"), "icon_daily"
 		kind = if info.Day == #EventsConfig.Daily.Rewards then "Grand" else "Unbox"
@@ -670,6 +671,7 @@ playOne = function(item)
 		end
 		saved = holdAvatar(true)
 		setHud(false)
+		ProximityPromptService.Enabled = false
 		if not away then
 			st.face(st.origin.Position - st.origin.LookVector * 10)
 		end
@@ -887,6 +889,7 @@ playOne = function(item)
 			Cam.SetMode("Default")
 		end
 		setHud(true)
+		ProximityPromptService.Enabled = true
 		holdAvatar(false, saved)
 	end
 	State.CineWings = nil

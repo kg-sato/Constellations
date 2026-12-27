@@ -468,7 +468,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 				gl.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.3) })
 				gl.Lifetime = 0.45
 				gl.MinLength = 0.2
-				gl.MaxLength = 30
+				gl.MaxLength = 16 -- as TipTrail: at 30 it swept past the lens as a wide see-through veil
 				gl.LightEmission = 1
 				gl.LightInfluence = 0
 				gl.FaceCamera = true

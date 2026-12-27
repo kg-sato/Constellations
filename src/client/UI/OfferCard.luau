@@ -152,9 +152,6 @@ function OfferCard.Mount(parent, opts)
 	el = { Group = g, Body = body, Head = head, VeilFill = veil.UIGradient }
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
 	el.HeadFill = UITheme.gradient(el.Title, LOOK.Wing.Head, 90)
-	el.Accent = UITheme.frame(body, { Name = "Accent", ZIndex = 9, Color = C.White })
-	UITheme.corner(el.Accent, 0.5)
-	el.AccentFill = UITheme.gradient(el.Accent, LOOK.Wing.Head, 0)
 	local tile = UITheme.frame(body, { Name = "Tile", ZIndex = 9 })
 	UITheme.corner(tile, 0.16)
 	UITheme.outline(tile, { LightAlpha = 0.6 })
@@ -179,7 +176,7 @@ function OfferCard.Mount(parent, opts)
 end
 
 -- height in layout units, 0 while hidden
-function OfferCard.Layout(mt, maxW, top)
+function OfferCard.Layout(mt, maxW, top, lane)
 	if not el or not shown then
 		return 0
 	end
@@ -191,11 +188,18 @@ function OfferCard.Layout(mt, maxW, top)
 	local h = math.max(P.H * BIG * (if touch then mt.Soft else 1), bh * (if touch then 3.2 else 2.8))
 	local w = math.min(h * (if touch then 2.3 else P.W / P.H), maxW or 0.9)
 	el.Group.Size = UDim2.fromScale(w, h)
-	el.Group.Position = UDim2.fromScale(0.5, top)
+	local rest = UDim2.fromScale(UITheme.laneX(lane, w * mt.H / mt.W), top)
+	if rest ~= el.Rest then
+		if touch and el.Rest and not (UITheme.Motion and UITheme.Motion.reduced) then -- a phone's card steps aside for the open boost tip
+			TweenService:Create(el.Group, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = rest }):Play()
+		else
+			el.Group.Position = rest
+		end
+		el.Rest = rest
+	end
 	local pad = h * 0.06
 	local hh = math.max(h * 0.25, if touch then bh * 0.9 else 0)
 	UITheme.placeU(el.Head, w, h, w / 2, hh / 2, w, hh)
-	UITheme.placeU(el.Accent, w, h, w / 2, h * 0.012 + pad * 0.2, w * 0.5, h * 0.024)
 	local xs = if touch then bh else hh * 0.82
 	UITheme.placeU(el.X, w, h, w - xs / 2 - pad * 0.4, hh / 2, xs, xs)
 	local tx1 = w - xs - pad * 1.5
@@ -303,7 +307,6 @@ local function fill(kind, id)
 	local veil = if kind == "Wing" then SectionLook[id] else look.Veil
 	el.VeilFill.Color = ColorSequence.new(veil[1], veil[2])
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
-	el.AccentFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
 	el.TileFill.Color = ColorSequence.new(tile[1], tile[2])
 	el.Title.Text = look.Title
 	Kit.setButton(el.Go, look.Go)
@@ -357,8 +360,9 @@ local function show(kind, id)
 	fill(kind, id)
 	el.Group.Visible = true
 	o.OnChange()
-	local rest = el.Group.Position
+	local rest = el.Rest
 	local calm = UITheme.Motion and UITheme.Motion.reduced
+	el.Group.Position = rest
 	if not calm then
 		el.Group.Position = rest - UDim2.fromScale(0, el.Group.Size.Y.Scale + 0.08)
 		TweenService:Create(el.Group, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()

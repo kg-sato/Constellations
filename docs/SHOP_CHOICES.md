@@ -7,7 +7,7 @@ Tick what you want to keep. Everything below already works in the game, but noth
 ## New (23 December 2026)
 
 - [ ] **Release Bundle, 499 Robux, product.** The Angel Capybara, only 1,000 in the whole game and each with its own number, a Big Cash Pack and 2 hours of 2x Training. Why: the only way to get this pet, ever. For collectors and first-week fans; on top of the Shop from day one until the last one is gone. Click: Monetization > Developer Products > Create.
-- [ ] **Lucky Wings, 349 Robux, pass.** +100% luck on every flight. Why: luck is on sale in nearly every game like ours, often at several prices. For everybody who hunts rare pets; always in Gamepasses. Click: Monetization > Passes > Create.
+- [ ] **Lucky Wings, 349 Robux, pass.** 2x luck on every flight. Why: luck is on sale in nearly every game like ours, often at several prices. For everybody who hunts rare pets; always in Gamepasses. Click: Monetization > Passes > Create.
 - [ ] **Sky Magnet, 199 Robux, pass.** Rings and pickups count from farther away: worked out over 150 flights, about a quarter more rings and 60% more coins. Why: you feel it on the very next flight. Up to the fifth wings a flight pays 10 to 80% more with it, after that only 3 to 5%. For players who keep just missing rings; always in Gamepasses. Click: Monetization > Passes > Create.
 - [ ] **2x Bundle, 349 Robux, product.** 2x Money and 2x Wing Power for ever, 448 when bought one by one. Why: a real saving of 22% on the two passes that help every minute. For players who own neither; first card in Gamepasses, and it goes away for someone who owns one of them. Click: Monetization > Developer Products > Create.
 - [ ] **Explorer Bundle, 199 Robux, product.** The next pair of wings, a Big Cash Pack and 1 hour of 2x Training. Why: on the second day a player knows what new wings are worth. Offered from the second visit on, in the big turning picture. Click: Monetization > Developer Products > Create.
@@ -17,7 +17,7 @@ Tick what you want to keep. Everything below already works in the game, but noth
 
 ## Changed (same price as before)
 
-- [ ] **VIP, 299 Robux, pass.** +50% luck (was +25%) and one more pen space. Why changed: it gave less than passes that cost less. Click: Monetization > Passes > Create.
+- [ ] **VIP, 299 Robux, pass.** 1.5x luck and one more pen space. Why changed: it gave less than passes that cost less. Click: Monetization > Passes > Create.
 - [ ] **Starter Bundle, 79 Robux, product.** A Mythic pet, the next pair of wings and a Cash Pack, until the player has the fourth wings (was a Rare pet, the second wings and a luck potion, and gone after about two minutes of play). Why: the cheapest big step in the game. For new players; first in the big turning picture. Click: Monetization > Developer Products > Create.
 - [ ] **Cash Pack, 29 Robux, product.** 20K, more in later sections, and now never less than 5 minutes of what the pen earns. Why changed: after half an hour of play it was worth less than a second. Click: Monetization > Developer Products > Create.
 - [ ] **Big Cash Pack, 99 Robux, product.** Five Cash Packs, never less than 25 minutes of the pen. Why: cheaper money than the small one. Click: Monetization > Developer Products > Create.
@@ -27,11 +27,11 @@ Tick what you want to keep. Everything below already works in the game, but noth
 - [ ] **Always Save All 3, 399 Robux, pass.** All 3 pets on every landing. Why: every landing shows two pets the player could not keep. Click: Monetization > Passes > Create.
 - [ ] **2x Money, 249 Robux, pass.** Doubles all money earned. Why: easy to understand, and useful from the first minute to the last. Click: Monetization > Passes > Create.
 - [ ] **2x Wing Power, 199 Robux, pass.** Doubles Wing Power from flying and training. Why: the quickest way to longer flights. Click: Monetization > Passes > Create.
-- [ ] **Auto-Launch, 149 Robux, pass.** Built on 25 December 2026. A switch on the launch screen: it launches, steers, picks the rarest pet and starts again until the player switches it off. It earns no ring streaks and never a perfect start, so flying by hand still pays more. Click: Monetization > Passes > Create.
+- [ ] **Auto-Launch, 149 Robux, pass.** Built on 25 December 2026. A switch on the launch screen: it launches, steers, picks a pet and starts again until the player switches it off. It earns no ring streaks and never a perfect start, so flying by hand still pays more. Click: Monetization > Passes > Create.
 - [ ] **Save All 3, 19 Robux, product.** All 3 pets of this one landing. Why: a small price at the most exciting moment. Click: Monetization > Developer Products > Create.
 - [ ] **15-Min 2x Training, 49 Robux, product.** Double Wing Power from training for 15 minutes. Why: a cheap try of the pass. Click: Monetization > Developer Products > Create.
 - [ ] **15-Min 2x Money, 49 Robux, product.** Double money for 15 minutes. Why: a cheap try of the pass. Click: Monetization > Developer Products > Create.
-- [ ] **15-Min +100% Luck Potion, 49 Robux, product.** Twice the luck for 15 minutes. Why: for a last good try before leaving. Click: Monetization > Developer Products > Create.
+- [ ] **15-Min 2x Luck, 49 Robux, product.** Twice the luck for 15 minutes. Why: for a last good try before leaving. Click: Monetization > Developer Products > Create.
 - [ ] **Server Sky Event, 99 Robux, product.** Event pets and luck for the whole server for 15 minutes. Why: the buyer is the hero of the server. Click: Monetization > Developer Products > Create.
 
 ## Do not make these yet

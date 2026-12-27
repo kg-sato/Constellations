@@ -5,7 +5,7 @@ import studio  # noqa: E402
 
 LP = "local p = game:GetService('Players').LocalPlayer "
 M1 = (pathlib.Path(__file__).resolve().parent / "gates" / "m1_start.luau").read_text(encoding="utf-8")
-POWER = {1: 0, 2: 600, 3: 4200, 4: 9000, 5: 30000, 6: 90000, 12: 900000}
+POWER = {1: 0, 2: 600, 3: 4200, 4: 9000, 5: 30000, 6: 90000, 7: 180000, 8: 300000, 9: 400000, 10: 550000, 11: 700000, 12: 900000, 13: 1200000, 14: 1600000, 15: 2000000, 16: 2500000}
 # on the server: a pet on every place of every pen (attributes only, no game data); SIZES = false: Normal ones, true: all nine sizes
 FILL = """
 local P = require(game:GetService('ReplicatedStorage').Config.PetsConfig)

@@ -1,6 +1,6 @@
 --!strict
 -- FallEndingsStar (2026-12-23): the fall film's third ending, "The falling star" (Pets/FallEndings has the other one and what both need).
--- From the ground: a quiet meadow of the section, one flower close to the lens. A star falls out of the storm, swells, breaks into four.
+-- From the ground: a quiet meadow of the section, one flower close to the lens. A star falls out of the clouds, swells, breaks into four.
 -- The lens does not move until the blow throws it over. Then smoke and embers, the same flower with half its petals, and a hand that
 -- comes over the crater's edge (the short cut: he gets up in the middle of it).
 --   Add(K, G, C, quick) -> slow      K, G = FallFilm's, C = FallEndings' common()
@@ -83,7 +83,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 	-- a. the meadow -------------------------------------------------------------------------------------------------------------------
 	local EYE = V(-2.5, TOP + 1.05, 41)
 	local BLOOM = V(-0.95, TOP, 37.4)
-	local HIGH = V(-172, 178, -430) -- where the star leaves the storm
+	local HIGH = V(-172, 178, -430) -- where the star leaves the clouds
 	local HOME = site.Player + V(0, TOP + 2.5, 0)
 	local star = C.New("Star", V(5, 5, 3), C.GOLD, true)
 	local FAN = { [0] = V(0, 6, 0), V(-44, 12, 0), V(34, 26, 0), V(84, 4, 0) } -- how the four of them open out on the way
@@ -405,7 +405,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		})
 	end
 
-	G.looksBack(if quick then 1.95 else 2.6)
+	G.opensAt(if quick then 1.95 else 2.6)
 	meadow(if quick then 1.1 else 1.6)
 	local slow = K.now()
 	tumble(if quick then 0.85 else 1)

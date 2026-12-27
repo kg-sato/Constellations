@@ -26,6 +26,7 @@ local TW, TH, GAP = 0.8, 0.064, 0.012 -- toast size and gap in layout units (x S
 local TAPPABLE = { ClosestUpgrade = true }
 local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
 local hitH = HIT_H
+local wide = 1 -- the stack's own width over the one it has now: in a narrow lane a notice takes more of it, so its letters keep their size
 
 Toasts.OnTap = nil -- fn(kind, data)
 
@@ -77,6 +78,12 @@ local function describe(kind, data)
 end
 
 local flip = false -- Day 20: while a window is open the stack sits over it at the bottom centre and grows upward
+local alone, most = false, MAX -- a phone that has no room for a stack shows one notice at a time (SetFrame); how many may stand
+local LATER = { ClosestUpgrade = true, RareDrop = true } -- then news that answers nothing he did waits until there is room
+
+local function waits(kind)
+	return held or (alone and LATER[kind] == true)
+end
 
 local function relayout()
 	local slot = TH + GAP
@@ -119,7 +126,7 @@ function Toasts.Push(kind, data)
 		return
 	end
 	data = if type(data) == "table" then data else {}
-	if held then
+	if waits(kind) then
 		table.insert(pending, { kind, data })
 		if #pending > MAX then
 			local out = 1 -- the oldest goes, but not what he got or bought while there is another
@@ -154,7 +161,7 @@ function Toasts.Push(kind, data)
 	-- Day 14 (owner: the top pop-ups look bad): the pill hugs its text like Snipe for Baddies' notices instead of a
 	-- fixed 0.6-wide bar ("Hello" sat in a bar wider than the offer card). Text height = 0.66 x 0.9 of the toast.
 	local pw = math.clamp((UITheme.wide(text, 0.594 * TH) + 0.8 * TH) / TW, 0.18, 0.985)
-	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(pw, 0.9), ZIndex = 1 })
+	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(math.min(pw * wide, 0.985), 0.9), ZIndex = 1 })
 	local look, tier = STYLE[kind] or STYLE.Info, if kind == "RareDrop" then PetsConfig.Rarities[data.Rarity] else nil
 	local edge = if tier then UITheme.shade(tier.Color, -0.72) else look[3]
 	UITheme.gradient(pill, if tier then { UITheme.shade(tier.Color, 0.25), UITheme.shade(tier.Color, -0.15) } else UITheme.Gradients[look[1]], 90)
@@ -166,7 +173,7 @@ function Toasts.Push(kind, data)
 	UITheme.chipEdge(rim, edge)
 	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 0.75 * TH / (pw * TW), 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = 6, Glow = true })
 
-	local it = { Group = g, Kind = kind, Data = data }
+	local it = { Group = g, Kind = kind, Data = data, Pill = pill, Wide = pw }
 	if TAPPABLE[kind] then -- beside the notice, not in it: the group it fades in clips
 		local hit = Instance.new("TextButton")
 		hit.Name = "Tap"
@@ -187,7 +194,7 @@ function Toasts.Push(kind, data)
 		it.Hit = hit
 	end
 	table.insert(items, 1, it)
-	while #items > MAX do
+	while #items > most do
 		remove(items[#items])
 	end
 	relayout()
@@ -195,6 +202,18 @@ function Toasts.Push(kind, data)
 	task.delay(math.clamp(tonumber(data.Life) or LIFE, 1, 10), function()
 		remove(it)
 	end)
+end
+
+local function flush()
+	local q, done = pending, {}
+	pending = {}
+	for _, entry in q do
+		local ok, text = pcall(describe, entry[1], entry[2])
+		if ok and not done[text] then
+			done[text], seen[text] = true, nil -- replays are not spam, the same words twice are
+		end
+		Toasts.Push(entry[1], entry[2])
+	end
 end
 
 -- HUDController holds toasts while the landing reveal runs so the stack never covers the revealed pet; visible
@@ -215,48 +234,62 @@ function Toasts.SetHeld(on, who: string)
 		return
 	end
 	held = false
-	local q = pending
-	pending = {}
-	for _, entry in q do
-		local ok, text = pcall(describe, entry[1], entry[2])
-		if ok then
-			seen[text] = nil -- replays are not spam
-		end
-		Toasts.Push(entry[1], entry[2])
-	end
+	flush()
 end
 
-local frameTop, frameMaxW = 0.115, 0.92 -- stack top (gui height scale) and max width (gui width scale)
+local frameTop, frameMaxW, frameLane = 0.115, 0.92, nil -- stack top (gui height scale), max width (gui width scale), the lane it stands in (UITheme.laneX)
 
 local function place(mt)
 	local k = mt.Soft
 	local w = math.min(TW * k, frameMaxW * mt.W / mt.H)
 	stack.Size = UDim2.fromScale(w, (MAX * TH + (MAX - 1) * GAP) * k)
 	stack.AnchorPoint = Vector2.new(0.5, if flip then 1 else 0)
-	stack.Position = UDim2.fromScale(0.5, if flip then 0.985 else frameTop)
+	stack.Position = UDim2.fromScale(UITheme.laneX(frameLane, w * mt.H / mt.W), if flip then 0.985 else frameTop)
+	most = if alone then 1 elseif mt.Touch then math.clamp(math.floor((0.985 - frameTop + GAP * k) / ((TH + GAP) * k)), 1, MAX) else MAX -- none under the screen's edge
 	hitH = math.max(HIT_H, 46 / (k * mt.H))
+	wide = TW * k / w
 	local total = MAX * TH + (MAX - 1) * GAP
 	for _, it in items do
+		it.Pill.Size = UDim2.fromScale(math.min(it.Wide * wide, 0.985), 0.9)
 		if it.Hit then
 			it.Hit.Size = UDim2.fromScale(1, hitH / total)
 		end
 	end
 end
 
--- HUDController keeps the stack clear of its clusters: top = gui height scale, maxW = gui width scale
-function Toasts.SetFrame(top, maxW)
-	frameTop, frameMaxW = top or frameTop, maxW or frameMaxW
+-- HUDController keeps the stack clear of its clusters: top = gui height scale, maxW = gui width scale, lane and single: phones only
+function Toasts.SetFrame(top, maxW, lane, single)
+	frameTop, frameMaxW, frameLane = top or frameTop, maxW or frameMaxW, lane
+	local more = alone and not single
+	alone = single == true
 	if gui and stack then
 		place(UITheme.metrics(gui))
+		for i = #items, 1, -1 do -- oldest first
+			local it = items[i]
+			if waits(it.Kind) then
+				table.insert(pending, { it.Kind, it.Data })
+				remove(it)
+			elseif i > most then
+				remove(it)
+			end
+		end
 	end
+	if more then
+		flush()
+	end
+end
+
+-- where the notices on screen end, share of the gui's height; 0 = there is none (the ring pays of a phone stay below it)
+function Toasts.Foot()
+	return if #items > 0 then stack.Position.Y.Scale + stack.Size.Y.Scale * #items / MAX else 0
 end
 
 -- Day 20 (owner: banners drew over open windows, between the title and the X): with a window open the toasts rise
 -- above it (a purchase result still shows) and stack from the bottom edge, clear of the title bar and tabs
 function Toasts.SetModal(on)
-	flip = on == true
+	flip = on == true and not (gui and UITheme.metrics(gui).Touch) -- a phone's window has its buttons there: the notice goes over it, in the top bar row (HUDController)
 	if gui then
-		gui.DisplayOrder = if flip then 45 else 30
+		gui.DisplayOrder = if on then 45 else 30
 	end
 	if gui and stack then
 		place(UITheme.metrics(gui))

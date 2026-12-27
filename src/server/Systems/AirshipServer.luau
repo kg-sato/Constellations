@@ -24,6 +24,7 @@ local AirshipServer = {}
 local pm: any = nil
 local hub: any = nil
 local gacha: any = nil
+local shop: any = nil
 local notifyRemote: any = nil
 local rng = Random.new()
 local knownZone: { [Player]: number } = {} -- the section up to which he has heard of the trips
@@ -262,6 +263,9 @@ local function open(player: Player, p: any): (boolean, Info)
 	if #hold < 1 then
 		return fail("No crates yet")
 	end
+	if shop and (shop.PassUnknown(player, "DoubleStardust") or shop.PassUnknown(player, "DoubleWingPower")) then -- as OfflineServer.Claim: never half for good
+		return fail("Try again in a moment")
+	end
 	local got = {}
 	for i = 1, if type(p) == "table" and p.All == true then #hold else 1 do
 		got[i] = openOne(player, data)
@@ -323,7 +327,7 @@ local function look(player: Player)
 end
 
 function AirshipServer.Init(c: any)
-	pm, hub, gacha = c.Get("ProfileManager"), c.Get("HubServer"), c.Get("PetGachaServer")
+	pm, hub, gacha, shop = c.Get("ProfileManager"), c.Get("HubServer"), c.Get("PetGachaServer"), c.Get("MonetizationServer")
 	notifyRemote = c.Remotes.Get("Notify")
 	hub.RegisterAction("AirshipCrew", setCrew)
 	hub.RegisterAction("AirshipTrip", setTrip)

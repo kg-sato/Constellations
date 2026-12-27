@@ -110,9 +110,7 @@ local function meshProp(m: Instance, name: string, cf: CFrame, r: number, tint: 
 			if tint then
 				d.Color = tint
 			end
-			if name == "TideRing" and d.Name == name then -- Day 18: its main mesh is only water and foam (the Glow mesh stays solid)
-				d.Transparency = 0.45
-			elseif name == "TideRing" or name == "HaloRing" then -- round the whole tunnel their Glow was a flat white shape as Neon
+			if (name == "TideRing" and d.Name ~= name) or name == "HaloRing" then -- round the whole tunnel their Glow was a flat white shape as Neon
 				d.Material = Enum.Material.SmoothPlastic
 			end
 		end
@@ -264,7 +262,7 @@ local function prism(m: Model, pos: Vector3, r: number, rng: Random, _zone: any,
 	local cols = { RGB(255, 170, 225), RGB(170, 220, 255), RGB(200, 255, 230) }
 	for k = 1, 3 do
 		local off = Vector3.new(rng:NextNumber(-0.35, 0.35) * r, 0, rng:NextNumber(-0.35, 0.35) * r)
-		dp(m, "Prism", Vector3.new(0.32 * r, r * (1.3 - 0.3 * k), 0.32 * r), CFrame.new(pos + off) * randomTilt(rng, 0.4), cols[k], nil, nil, 0.1)
+		dp(m, "Prism", Vector3.new(0.32 * r, r * (1.3 - 0.3 * k), 0.32 * r), CFrame.new(pos + off) * randomTilt(rng, 0.4), cols[k])
 	end
 end
 
@@ -627,7 +625,7 @@ end
 local function iceCrystal(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	for k = 1, 3 do
 		local off = Vector3.new(rng:NextNumber(-0.3, 0.3) * r, -0.1 * r * k, rng:NextNumber(-0.3, 0.3) * r)
-		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), if k == 1 then RGB(70, 150, 220) else RGB(190, 232, 255), if k == 1 then NEON else nil, nil, if k == 1 then 0 else 0.15)
+		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), if k == 1 then RGB(70, 150, 220) else RGB(190, 232, 255), if k == 1 then NEON else nil)
 	end
 end
 
@@ -682,7 +680,7 @@ local function asteroid(m: Model, pos: Vector3, r: number, rng: Random, _zone: a
 end
 
 local function nebula(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	puff(m, yaw(pos, rng), 1.3 * r, RGB(200, 120, 255), RGB(255, 130, 220), 0.35, "WispyRibbon")
+	puff(m, yaw(pos, rng), 1.3 * r, RGB(200, 120, 255), RGB(255, 130, 220), nil, "WispyRibbon")
 end
 
 -- Landmark (REF-097): neon star core inside three gold / neon rings of different radii (never coplanar).

@@ -43,6 +43,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
+local OddsCard = require(script.Parent:WaitForChild("OddsCard"))
 
 local ShopScreen = {}
 ShopScreen.Window = { Layout = "Full", Look = "TSR" } -- ScreenManager's TSR bar: the gradient title, the turned X
@@ -59,11 +60,11 @@ local BUY = if UITheme.Gradients.LimeTSR then "LimeTSR" else "Lime" -- a price b
 local ART = {
 	-- passes
 	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
-	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "+50% LUCK", Title = "VIP", Line = "+50% luck and +1 pen space, forever!" },
+	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "1.5x LUCK", Title = "VIP", Line = "1.5x luck and +1 pen space, forever!" },
 	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
 	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "2x POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
-	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto-Launch", Line = "Flies for you, picks the rarest pet and goes again!" },
-	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "+100% LUCK", Title = "Lucky Wings", Line = "+100% luck on every flight, forever!" },
+	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto-Launch", Line = "Flies for you, picks a pet and goes again!" },
+	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "2x LUCK", Title = "Lucky Wings", Line = "2x luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
 	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },
 	-- one-time boosts (the cash packs' pill is their amount, see mark)
@@ -71,7 +72,7 @@ local ART = {
 	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Sign = "pat_sack", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
 	CashPackHuge = { Face = { hex("#FF9FE6"), hex("#9A2BEA") }, Icon = "icon_cash_hoard", Sign = "pat_hoard", Mark = "", Title = "Giant Cash Pack", Line = "Fifteen Cash Packs in one!" },
 	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
-	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sign = "pat_luck", Mark = "15 MIN", Title = "2x Luck", Line = "+100% luck!" },
+	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sign = "pat_luck", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
 	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
 	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Sign = "pat_sky", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
@@ -392,7 +393,7 @@ function ShopScreen.Build(body, args, api)
 				local c, o, s = e.Card.AbsolutePosition + e.Card.AbsoluteSize / 2, body.AbsolutePosition, body.AbsoluteSize
 				Kit.feathers(body, UDim2.fromScale((c.X - o.X) / s.X, (c.Y - o.Y) / s.Y), C.White, 8)
 			end
-			Kit.HubAction("PromptPurchase", { Kind = e.Kind, Key = e.Def.Key })
+			Kit.HubAction("PromptPurchase", { Kind = e.Kind, Key = e.Def.Key, Next = true }) -- Next: Save All 3 from here is for the next landing
 		end
 	end
 
@@ -404,6 +405,18 @@ function ShopScreen.Build(body, args, api)
 		e.Button.Selectable = false -- a gamepad selects the card (its Hit), not the price inside it
 		UITheme.shine(e.Button, { Alpha = 0.4, Every = 3.2 + (#entries % 3) * 0.7 })
 		table.insert(entries, e)
+	end
+
+	-- the ODDS button of an item that raises luck or sells hidden pets, in the card's top corner (px of the card: w, h)
+	local function odds(f, def, w, h, right)
+		if def and def.RandomLuck then
+			local ph = math.clamp(0.1 * h, 18, 32)
+			local pw = 2.5 * ph
+			local x = (0.035 * w + pw / 2) / w
+			OddsCard.Pill(f, { if right then 1 - x else x, (0.035 * w + ph / 2) / h, pw / w, ph / h }, f.ZIndex + 42, function()
+				OddsCard.Open(body, def.Key)
+			end)
+		end
 	end
 
 	-- TSR-03: a section opens with its icon, its name big and a line of what it is; the right end carries `right`
@@ -586,6 +599,7 @@ function ShopScreen.Build(body, args, api)
 		if def then
 			local bh = math.max(0.22, tapPx / hh)
 			priceButton(f, e, { 0.17, 0.93 - bh / 2, 0.28, bh }, z + 2)
+			odds(f, def, hw, hh, true)
 			local hit = tapCard(f, function(input)
 				-- a drag across the hero turns it; only a tap buys
 				local dragged = downX and input and typeof(input.Position) == "Vector3" and math.abs(input.Position.X - downX) > 0.12 * holder.AbsoluteSize.X
@@ -813,6 +827,7 @@ function ShopScreen.Build(body, args, api)
 		if ShopConfig.CashPacks[key] then
 			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
 		end
+		odds(f, def, w, h)
 		tapCard(f, function()
 			buy(e)
 		end)

@@ -5,6 +5,16 @@
   "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): a ball of light that swells and burns out, bright blocks thrown out of it. Nova core. tools/art/block_puffs.py"
  },
  {
+  "file": "vfx_haze_fb.png",
+  "name": "vfx_haze_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, one life): a see-through puff of soft blocks that part and waste away, white. Fire and smoke of the fall film (Pets/BlockFx). tools/art/smoke_blocks.py"
+ },
+ {
+  "file": "vfx_haze2_fb.png",
+  "name": "vfx_haze2_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, one life): a see-through puff of soft blocks that part and waste away, white. Fire and smoke of the fall film (Pets/BlockFx). tools/art/smoke_blocks.py"
+ },
+ {
   "file": "vfx_smoke_fb.png",
   "name": "vfx_smoke_fb",
   "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): a puff of block cloud that rises and wastes away. Nova and catch smoke. tools/art/block_puffs.py"

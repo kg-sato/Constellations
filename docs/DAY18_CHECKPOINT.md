@@ -34,7 +34,7 @@ workers, and how to put sections 13-16 into the game.
 5. Smaller open items: section 11 (Mount Olympus) is very bright and low in contrast; `Breakthrough = {}` for
    sections 13-16 (the owner decides the rewards); in the simulation an average player reaches section 12 in about
    20 minutes and runs out of new things at about 34; saves that were partway through the old six-step tutorial keep
-   their step number; `tools/ftue_probe.py` and `ftue_time.py` still test the old first-minute flow.
+   their step number; `tools/ftue_time.py` still tests the old first-minute flow (`ftue_probe.py` was removed on 2026-12-27).
 
 ## 3. Workers (started in the old chat on 2026-12-17)
 

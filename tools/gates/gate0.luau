@@ -149,7 +149,7 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 11.3, 12, 14.6, 15.1, 15.6, 17.9, 17.1, 16.4, 16.3, 16.2, 17.9, 19.7, 24.2, 30.8, 46.2, 50.6 }
+	local stam = { 11.3, 12, 14.6, 15.1, 15.6, 17.9, 17.1, 16.4, 16.3, 16.2, 17.9, 19.7, 23.4, 30.8, 46.2, 50.6 }
 	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490, 520, 550, 580, 610 }
 	check("MAX_SPEED is the fastest wing's", WingsConfig.MAX_SPEED == speed[#speed], tostring(WingsConfig.MAX_SPEED))
 	for i, w in WingsConfig.List do
@@ -167,6 +167,22 @@ local okAll, err = pcall(function()
 		local top, m, none = ShopConfig.LadderValue(l.Key, { [l.Key] = 999 })
 		check("ladder " .. l.Key .. " stops at the top", top == l.Values[#l.Values] and m == #l.Costs and none == nil)
 	end
+	-- 2026-12-27: the luck players see: whole numbers that climb; the odds never read them
+	local charm = ShopConfig.LadderByKey.Luck
+	check("shown luck: one number for each Lucky Charm level", #charm.Shown == #charm.Values and charm.Shown[1] == 1)
+	for n = 2, #charm.Shown do
+		check("shown luck: charm " .. n .. " goes up", charm.Shown[n] > charm.Shown[n - 1] and ShopConfig.CharmX(charm.Values[n]) == charm.Shown[n])
+	end
+	local sum, count = 0, 1
+	for _, z in ZonesConfig.List do
+		if z.Breakthrough and z.Breakthrough.LuckAdd then
+			sum += z.Breakthrough.LuckAdd
+			count += 1
+			check("shown luck: section " .. z.Id .. "'s reward adds 1", LuckMath.MilestoneX(sum) == count)
+		end
+	end
+	check("shown luck: boosts multiply, what Robux can buy shows what it adds",
+		LuckMath.ShownLuck({ dailyLuck = 0.5, passLuck = 1.5, potionLuck = 1, friendLuck = 0 }, { dailyLuck = EventsConfig.DailyLuckX(0.5), passLuck = 3 }) == 5 * 3 * 2)
 	local mergeOk, chanceSum = PetsConfig.MergeSize("Colossal") == nil, 0
 	for i, k in PetsConfig.SizeOrder do
 		local s, into = PetsConfig.Sizes[k], PetsConfig.MergeSize(k)
@@ -731,14 +747,14 @@ local okAll, err = pcall(function()
 					valuesOk = valuesOk and type(v) ~= "table" and (k == "SpeciesId" or v ~= c.SpeciesId) and v ~= c.Rarity and v ~= c.MutMod and v ~= c.OneIn and v ~= c.Chance
 				end
 				sizeOk = sizeOk and slot.SizeTier == c.SizeTier and slot.Scale == PetsConfig.Sizes[c.SizeTier].Scale
-				tierOk = tierOk and slot.Tier == PetsConfig.Rarities[c.Rarity].Tier -- the cloud's honest lightning
+				tierOk = tierOk and slot.Tier == PetsConfig.Rarities[c.Rarity].Tier
 			end
 		end
 	end
 	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SpeciesId, SizeTier, Scale, Tier", keysOk, made .. " pets")
 	check("rescue: a masked offer carries no rarity name, variant, odds or table of the pets (the species only as its own key)", valuesOk)
 	check("rescue: a masked slot shows the pet's real size", sizeOk)
-	check("rescue: a masked slot's Tier is its pet's real rarity tier (the cloud's honest lightning)", tierOk)
+	check("rescue: a masked slot's Tier is its pet's real rarity tier", tierOk)
 	local tiny = Gacha.NewOffer("t", 1, { { SpeciesId = "?", Rarity = "?", SizeTier = "Normal", MutMod = "None", OneIn = 1.01, Chance = 0.99 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "Normal", MutMod = "None", OneIn = 2, Chance = 0.5 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "?", MutMod = "?", OneIn = 0 / 0, Chance = 0 } }, 1, false, false)
@@ -774,6 +790,18 @@ local okAll, err = pcall(function()
 	local even = { { Rarity = "Rare", OneIn = 5 }, { Rarity = "Rare", OneIn = 5 }, { Rarity = "Rare", OneIn = 5 } }
 	check("rescue: the fallback takes the best by rarity, then by odds, then the lower slot", table.concat(Gacha.TopPicks(three, 1), ",") == "2"
 		and table.concat(Gacha.TopPicks(three, 2), ",") == "2,1" and table.concat(Gacha.TopPicks(three, 3), ",") == "2,1,3" and table.concat(Gacha.TopPicks(even, 2), ",") == "1,2")
+	local first, two, whole, n = { 0, 0, 0 }, 0, true, 0
+	for a = 0.5, 99.5 do -- a hundred by a hundred even draws of three (slot 2 the best, slot 1 the middle one)
+		for b = 0.5, 99.5 do
+			local d = Gacha.DrawOrder(three, a / 100, b / 100)
+			n += 1
+			first[d[1]] += 1
+			two += if d[3] == 3 then 0 else 1
+			whole = whole and #d == 3 and d[1] ~= d[2] and d[2] ~= d[3] and d[1] ~= d[3]
+		end
+	end
+	check("rescue: the draw wins the lowest pet 1 time in 10, with one pick and with two, and the best one more often than the middle one",
+		whole and first[3] == 0.1 * n and two == 0.1 * n and first[2] == 0.54 * n and first[1] == 0.36 * n, table.concat(first, ",") .. " of " .. n)
 	-- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): Wing Power buys three wing stats of 12
 	-- levels, each capped at the equipped wing tier, and cosmetic effects; the hidden Wing Power reach bonus is gone
 	check("workshop: Wing Power adds no hidden flight time (LuckMath.WingPowerReachMult removed)", LuckMath.WingPowerReachMult == nil)
@@ -910,10 +938,13 @@ local okAll, err = pcall(function()
 	check("flight budget: levels past the tier's cap count as the cap ({12,12,12} at tier 6 = {6,6,6}: +10 % speed, +10 % stamina, a 1.5 s glide)",
 		fb12.n == 4 and table.concat(fb12, ",") == table.concat(fb6, ",") and near(fb6[1], sp6) and near(fb6[3], st6) and near(fb6[4], 1.5)
 			and near(fb6[2], sp6 * (st6 + 1.5 * 0.7)), table.concat(fb12, ", "))
-	local fast = LuckMath.FlightBudget(12, 1, "Good", lv(0, 12, 0), 100)
+	local fast = LuckMath.FlightBudget(12, 1, "Good", lv(0, 12, 0), 200)
+	local last = #WingsConfig.List
+	check("every Top Speed level still makes the last wings faster, with every section's speed reward on them",
+		(LuckMath.FlightBudget(last, 1, "Good", lv(0, last, 0), 30)) > (LuckMath.FlightBudget(last, 1, "Good", lv(0, last - 1, 0), 30)) + 1)
 	local junk = table.pack(LuckMath.FlightBudget(6, 1, "Good", { WingSize = 0 / 0, TopSpeed = -3 }, 0))
-	check("flight budget: Top Speed adds to SpeedPct under the MAX_SPEED x 1.25 cap; NaN, negative and missing levels count as 0",
-		near(fast, WingsConfig.MAX_SPEED * 1.25) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
+	check("flight budget: Top Speed adds to SpeedPct under the TOP_SPEED cap; NaN, negative and missing levels count as 0",
+		near(fast, WingsConfig.TOP_SPEED) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
 	check("landing pay: the studs' own money, or 60 s of the pen at his best distance, half of it at half the way",
 		LuckMath.LandingPay(434.6, 0, 620, 0) == 434 and LuckMath.LandingPay(434, 100, 620, 500) == 6000 and LuckMath.LandingPay(434, 100, 300, 600) == 3000 and LuckMath.LandingPay(434, 1, 300, 600) == 434)
 	local g6, g16 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 6), 0)), table.pack(LuckMath.FlightBudget(16, 1, "Good", lv(16, 16, 16), 0))
@@ -1188,6 +1219,30 @@ do -- a set that only tools/film_lab.py has put into its test game is missing fo
 		end
 	end
 	check("every wing film's set is in the place", #missing == 0, table.concat(missing, " "))
+end
+do -- the odds a player reads (UI/OddsCard) are the ones that are rolled
+	local L = require(tmp.Shared.LuckMath) -- the copy of this run: Studio keeps the first version it has read
+	local bad = {}
+	for zone = 1, 16 do
+		for _, luck in { 1, 10 } do
+			for _, event in { "none", "Solar", "Storm", "Eclipse", "Frost" } do
+				local on = if event == "none" then nil else event
+				local pets, sizes, looks = L.Outcomes(zone, luck, on)
+				local sum = { 0, 0, 0 }
+				for i, list in { pets, sizes, looks } do
+					for _, e in list :: any do
+						sum[i] += e.Chance or e.chance
+					end
+				end
+				local same = L.RollChance(pets, pets[1].speciesId, sizes[1].Id, looks[1].Id, on, zone)
+				local mine = pets[1].chance * sizes[1].Chance * looks[1].Chance
+				if math.abs(sum[1] - 1) > 1e-6 or math.abs(sum[2] - 1) > 1e-6 or math.abs(sum[3] - 1) > 1e-6 or math.abs(same - mine) > 1e-9 then
+					table.insert(bad, string.format("%d/%d/%s %.4f %.4f %.4f %.2g %.2g", zone, luck, event, sum[1], sum[2], sum[3], same, mine))
+				end
+			end
+		end
+	end
+	check("the odds list sums to 100% and matches the roll", #bad == 0, table.concat(bad, ", ", 1, math.min(#bad, 6)))
 end
 if not okAll then
 	fails += 1

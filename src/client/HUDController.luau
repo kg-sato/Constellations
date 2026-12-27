@@ -80,6 +80,16 @@ local hubRemote = nil
 local hudMode = "Hub" -- "Hub" | "Launch" | "Flight" (DynamicHUDController, from FlightState)
 local coach = { H = 0, Top = 0.025 } -- tutorial pill: Group, Body, Label, Icon, IconName, Text, Top and H (layout units, H 0 = hidden), Offer (the offer card has its place), MaxW
 local welcome = {} -- Rested welcome card: Group, Body, Sub, On
+-- 2026-12-27 (owner: on phones popups lie on other parts of the UI): a phone's zones. The money corner has the left, the thumbs have the
+-- lower corners; between them, under the boost pill, is the stage: the offer card or the luck banner, one at a time, as near to the
+-- middle as it fits. While one stands there, or CALL THEM BACK or an open boost tip does, the right column slides away. Notices go under
+-- all of it; where there is no room for a stack (flight, launch, training, a window) one at a time.
+local stageFrom, STAGE_TO, ASIDE = 0, 0.985, { 1.15, 3 } -- the stage's edges, shares of the width; ASIDE = off the screen at the right
+
+-- on a phone these come first; the offers and the banners after them
+local function phoneBusy()
+	return lastMt ~= nil and lastMt.Touch and (welcome.Past ~= true or welcome.On == true or (right.Grown ~= nil and right.Grown.Visible) or Players.LocalPlayer:GetAttribute("CallBack") == true)
+end
 
 local function loadUI(name)
 	local folder = script.Parent:FindFirstChild("UI")
@@ -183,7 +193,6 @@ local function layoutRight(mt)
 	local x1 = 1 - UITheme.ux(mt, EDGE - rim)
 	local xr = rw - rim
 	g.Size = UDim2.fromScale(rw, rh)
-	g.Position = UDim2.fromScale(x1, top)
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
 	if grown then
 		UITheme.placeU(grown, rw, rh, xr - gw / 2, y4 + gh / 2, gw, gh)
@@ -192,6 +201,24 @@ local function layoutRight(mt)
 	local x0 = x1 - rw * mt.H / mt.W
 	right.Rect = { x0, top, x1, top + rh }
 	right.Inner = { x0 - UITheme.ux(mt, gap), x1 - UITheme.ux(mt, rim + restW + gap), top + y3 + restH / 2, restH } -- for the welcome card
+end
+
+-- at its place, or slid off the screen while a phone needs the room (layout says when); it comes back by itself
+local function placeRight(mt, away)
+	local r = right.Rect
+	if not r then
+		return
+	end
+	local to = UDim2.fromScale(if away then 2 * r[3] - r[1] + 0.1 else r[3], r[2])
+	if to == right.To then
+		return
+	end
+	if mt.Touch and right.To and not (UITheme.Motion and UITheme.Motion.reduced) then
+		TweenService:Create(right.Group, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
+	else
+		right.Group.Position = to
+	end
+	right.To = to
 end
 
 -- after the coach line and the boost pill have their places (2026-12-23: it took the ones they had before, and on a phone
@@ -203,7 +230,7 @@ local function layoutWelcome(mt)
 	local wg = welcome.Group
 	if wg and right.Inner then
 		local rightX, besideX, midY, restH = table.unpack(right.Inner)
-		local on = welcome.On == true and right.Rested.Visible and hudMode == "Hub"
+		local on = welcome.On == true and right.Rested.Visible and hudMode == "Hub" and not (t and events.Tip.Visible)
 		welcome.Bottom = 0
 		if not on then
 			wg.Visible = false
@@ -214,9 +241,7 @@ local function layoutWelcome(mt)
 			local ww = math.max(0.36 * s, 14 * 0.6 * chars / 0.72 / mt.H) -- the sub line fits at ~14 px
 			if t then
 				local topY = math.max(if coach.H > 0 then coach.Top + coach.H + 0.012 else 0.025, events.Bottom + 0.012) -- Day 17: under the boost capsule
-				local cf = M.Currency and M.Currency.Frame()
-				local leftX = if cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0.26
-				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - leftX - 0.01) * mt.W / mt.H)) -- the money stack stays free
+				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - stageFrom) * mt.W / mt.H)) -- the money stack stays free
 				wg.AnchorPoint = Vector2.new(1, 0)
 				wg.Position = UDim2.fromScale(rightX, topY)
 				welcome.Bottom = topY + wh
@@ -233,13 +258,26 @@ local function layoutWelcome(mt)
 	end
 end
 
+-- the luck he sees (LuckMath.ShownLuck). In flight it climbs: times the section he is in, one more for every luck pickup, and
+-- the Surge while he is in its section
+local function luckText()
+	local v = tonumber(Players.LocalPlayer:GetAttribute("LuckShown")) or 1
+	local run = ctxRef and ctxRef.State and ctxRef.State.Run
+	if run then
+		v *= (tonumber(run.ZoneId) or 1) + (run.LuckPicks or 0)
+		local st = worldEvent
+		if type(st) == "table" and st.surgeZoneId and tonumber(st.surgeZoneId) == run.ZoneId and (tonumber(st.surgeEndsAtUnix) or 0) > workspace:GetServerTimeNow() then
+			v *= EventsConfig.Surge.LuckX
+		end
+	end
+	return M.UIText.luck(v)
+end
+
 local function updateLuck()
 	if not right.LuckLabel then
 		return
 	end
-	local v = tonumber(Players.LocalPlayer:GetAttribute("EffectiveLuck")) or 1
-	local txt = if M.UIText then M.UIText.mult(v) else string.format("x%.2f", v)
-	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
+	right.LuckLabel.Text = luckText() -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
 -- the friend boost in the money stack: the luck of the friends in this server (attribute FriendsHere, FriendServer)
@@ -338,7 +376,7 @@ local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_
 local SAVED_BOOSTS = {
 	{ Slot = 5, Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
 	{ Slot = 6, Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
-	{ Slot = 7, Key = "PotionLuckExpiresUnix", Sign = "pat_luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
+	{ Slot = 7, Key = "PotionLuckExpiresUnix", Sign = "pat_luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = "x" .. 1 + ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
 	{ Slot = 8, Key = "DailyLuckExpiresUnix", Sign = "pat_luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
 }
 
@@ -455,7 +493,8 @@ local function layoutEvents(mt)
 	else
 		g.Size = target
 	end
-	g.Position = UDim2.fromScale(0.5, top - rim)
+	local cx = UITheme.laneX(if mt.Touch then { stageFrom + 0.035, 1 } else nil, UITheme.ux(mt, w)) -- a phone's long pill stays off the money and the "+$" beside it
+	g.Position = UDim2.fromScale(cx, top - rim)
 	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
 	local x = pad
 	for i, slot in list do
@@ -469,10 +508,9 @@ local function layoutEvents(mt)
 		x += d + gap + 2 * side
 	end
 	local r = right.Rect
-	if mt.Touch and r and right.Rested.Visible and 0.5 + UITheme.ux(mt, w / 2 + gap) > r[1] then -- a phone's long pill reaches the Rested card, which goes under it
+	if mt.Touch and r and right.Rested.Visible and cx + UITheme.ux(mt, w / 2 + gap) > r[1] then -- a phone's long pill reaches the Rested card, which goes under it
 		local drop = math.max(0, top + h - r[2])
 		r[2], r[4] = r[2] + drop, r[4] + drop
-		right.Group.Position = UDim2.fromScale(r[3], r[2])
 	end
 	events.S, events.W = s, w
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
@@ -568,10 +606,19 @@ local function placeTip()
 	-- under the boost, kept on the screen
 	local fa, fs = frame.AbsolutePosition, frame.AbsoluteSize
 	local half = w * s * pa.Y / pa.X / 2
-	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + 0.01, 1 - half - 0.01)
+	local from = if lastMt and lastMt.Touch then math.min(stageFrom, 0.98 - 2 * half) else 0.01 -- not over a phone's money corner
+	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + from, 1 - half - 0.01)
 	tip.Size = UDim2.fromScale(w * s, h * s)
 	tip.Position = UDim2.fromScale(cx, (events.Top or ISLAND_TOP) + (events.Height or 0.08) + 0.014)
 	tip.Visible = true
+end
+
+local function showTip(frame)
+	events.TipFor = frame
+	placeTip()
+	if lastMt and lastMt.Touch then
+		layout(lastMt) -- a phone's cards step aside for it, and back
+	end
 end
 
 local function hookTip(frame)
@@ -579,27 +626,23 @@ local function hookTip(frame)
 	grow.Name = "HoverScale"
 	grow.Parent = frame.Icon
 	frame.MouseEnter:Connect(function()
-		events.TipFor = frame
 		UITheme.spring.set(grow, 1.14, 2)
-		placeTip()
+		showTip(frame)
 	end)
 	frame.MouseLeave:Connect(function()
 		UITheme.spring.set(grow, 1, 0)
 		if events.TipFor == frame then
-			events.TipFor = nil
-			placeTip()
+			showTip(nil)
 		end
 	end)
 	frame.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.Touch then
-			events.TipFor = frame
-			placeTip()
+			showTip(frame)
 			local token = {}
 			events.TipToken = token
 			task.delay(2.5, function()
 				if events.TipToken == token and events.TipFor == frame then
-					events.TipFor = nil
-					placeTip()
+					showTip(nil)
 				end
 			end)
 		end
@@ -614,9 +657,6 @@ local function updateEvents(inLayout)
 	local st = worldEvent
 	local now = workspace:GetServerTimeNow()
 	local want = {} -- slot index -> { Color, Ends, Title, Rows, Soon } (events.Info)
-	local function pct(v)
-		return string.format("+%d%%", math.floor((tonumber(v) or 0) * 100 + 0.5))
-	end
 	if type(st) == "table" then
 		local ends = tonumber(st.endsAtUnix) or 0
 		if ends > now then
@@ -624,7 +664,7 @@ local function updateEvents(inLayout)
 			if st.activeEvent == "Frost" then
 				-- his own disc, below
 			elseif st.activeEvent then
-				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
+				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { "x" .. 1 + (if ev then ev.LuckAdd else 0), "luck for everyone" } } }
 			else
 				want[2] = { Sign = "pat_sky", Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
 			end
@@ -632,11 +672,11 @@ local function updateEvents(inLayout)
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			want[3] = { Zone = z and z.Id, Color = if z then z.Colors.Accent else C.Cash, Ends = surgeEnds, Title = "Surge", Rows = { { if z then tostring(z.Name) else "", "" }, { "x" .. tostring(EventsConfig.Surge.StardustMult), "money" }, { pct(EventsConfig.Surge.LuckAdd), "luck" } } }
+			want[3] = { Zone = z and z.Id, Color = if z then z.Colors.Accent else C.Cash, Ends = surgeEnds, Title = "Surge", Rows = { { if z then tostring(z.Name) else "", "" }, { "x" .. tostring(EventsConfig.Surge.StardustMult), "money" }, { "x" .. EventsConfig.Surge.LuckX, "luck" } } }
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { Sign = "pat_luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
+			want[4] = { Sign = "pat_luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { "x" .. (tonumber(pb.LuckX) or 1), "luck" } } }
 		end
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
@@ -649,7 +689,7 @@ local function updateEvents(inLayout)
 		local ends = tonumber(profile[b.Key]) or 0
 		if ends > now then
 			local v = if profile[b.Value] then profile[b.Value] else b.Value
-			want[b.Slot] = { Sign = b.Sign, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then pct(v) else v, b.Words } } }
+			want[b.Slot] = { Sign = b.Sign, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then "x" .. EventsConfig.DailyLuckX(v) else v, b.Words } } }
 		end
 	end
 	if (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
@@ -679,10 +719,9 @@ local function updateEvents(inLayout)
 		end
 	end
 	events.Shown = shown
-	-- the modifiers that are always on: Luck (+n %)
-	local luck = tonumber(Players.LocalPlayer:GetAttribute("EffectiveLuck")) or 1
+	-- the modifiers that are always on: Luck
 	local lm = events.Mods[1]
-	local lt = string.format("+%d%%", math.floor((luck - 1) * 100 + 0.5))
+	local lt = luckText()
 	if lm.Label.Text ~= lt then
 		lm.Label.Text = lt
 		if lm.Frame.Visible and UITheme.pop then
@@ -846,7 +885,7 @@ local function successText(action, i)
 		local def = WingsConfig.List[tonumber(i.Tier) or 0]
 		return tostring(i.Name or (def and def.Name) or "New wings") .. " unlocked!"
 	elseif action == "ClaimDaily" then
-		local luck = if tonumber(i.LuckAdd) then string.format(", +%d%% Luck", math.floor(i.LuckAdd * 100 + 0.5)) else ""
+		local luck = if tonumber(i.LuckX) then ", x" .. i.LuckX .. " Luck" else ""
 		return string.format("Day %s: %s%s!", tostring(i.Day or "?"), inside(i.Opened), luck)
 	elseif action == "ClaimPlaytime" and type(i.Opened) == "table" then
 		return "Gift: " .. inside(i.Opened) .. "!"
@@ -954,7 +993,7 @@ local function layoutCoach(mt)
 		return
 	end
 	local under = math.max(0.025, (events.Bottom or 0) + 0.012)
-	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.MaxW, under) else 0
+	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.OfferW or coach.MaxW, under, coach.Lane) else 0
 	coach.Offer = offerH > 0
 	if coach.Offer then -- the teleport offer takes the line's place while it shows, under the boost pill
 		g.Visible = false
@@ -1055,28 +1094,49 @@ function layout(mt) -- assigns the forward-declared local
 	end
 	layoutRight(mt)
 	-- coach pill: centred, kept between the left block (touch: the money stack beside the column) and the right column
-	local sideEdge = if mt.Touch and cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0
+	local sideEdge = if mt.Touch and cf and cf.Visible then cf.Position.X.Scale + M.Currency.Wide() * mt.H / mt.W else 0
+	stageFrom = sideEdge + 0.012
 	local rightEdge = if right.Rect then right.Rect[1] else 1
 	coach.MaxW = 2 * math.max(0.15, math.min(0.5 - sideEdge, rightEdge - 0.5) - 0.012) * mt.W / mt.H
 	updateEvents(true) -- the boost capsule's discs, then its place; the coach line and the offer card stand under it
 	layoutEvents(mt)
+	local lp = Players.LocalPlayer
+	local training, window, callBack = lp:GetAttribute("Training") == true, lp:GetAttribute("UIModalOpen") == true, lp:GetAttribute("CallBack") == true
+	local tip = mt.Touch and events.Tip.Visible
+	local room = STAGE_TO - stageFrom
+	coach.Lane = if tip then ASIDE elseif mt.Touch then { stageFrom, STAGE_TO } else nil
+	coach.OfferW = if mt.Touch then room * mt.W / mt.H else nil
 	layoutCoach(mt)
 	layoutWelcome(mt)
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
-		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.012 else capBottom), if mt.Touch then 0.62 else 0.92)
+		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.035 else capBottom), if mt.Touch then math.min(0.62, room - 0.045) else 0.92,
+			if tip then ASIDE elseif mt.Touch then { stageFrom + 0.03, STAGE_TO - 0.015 } else nil) -- the clover and the tag stand out of it
 	end
+	local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
+	local away = mt.Touch and (coach.Offer or banner > 0 or tip or callBack or lp:GetAttribute("TunnelCard") == true)
+	placeRight(mt, away)
 	if M.Toasts then
-		local maxW = 0.92
-		if mt.Touch then -- centred stack kept clear of the left block on both sides
-			local edge = if cf and not flight then sideEdge else 0.19
-			maxW = math.clamp(1 - 2 * (edge + 0.01), 0.36, 0.62)
+		M.Toasts.SetHeld(lp:GetAttribute("TunnelCard") == true, "TunnelCard") -- it stands where they do
+		local topY = math.max(banner, capBottom, if mt.Touch then (if flight then 0.165 else 0.2) else math.max(0.115, 0.04 + pushTop)) -- in flight between the section pill and the ring pays
+		local lane, alone = nil, false
+		if mt.Touch then
+			local r = right.Rect
+			local column = r and not away and hudMode == "Hub" and (right.Rested.Visible or (right.Grown and right.Grown.Visible))
+			local foot = math.max(banner, if coach.H > 0 then coach.Top + coach.H else 0, if tip then events.Tip.Position.Y.Scale + events.Tip.Size.Y.Scale else 0, if column then r[4] else 0)
+			topY = math.max(topY, foot + 0.034) -- a notice's tap box is taller than the notice
+			alone = hudMode ~= "Hub" or training or window or callBack
+			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, if callBack then 0.73 else 1 - 100 / mt.W } -- they reach down beside the jump button, 95 px from the edge
+			local free = if hudMode == "Launch" and M.LaunchUI then M.LaunchUI.Free() else nil
+			if window then
+				topY = (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H -- over the window, in the top bar row
+			elseif free then
+				lane, topY = free, free[3]
+			end
 		end
-		local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
-		local topY = math.max(banner, capBottom, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop))
 		-- while training its counter owns the top: toasts start under it (it hangs lower on a screen that is not wide)
-		M.Toasts.SetFrame(if Players.LocalPlayer:GetAttribute("Training") == true then math.max(topY, if mt.W / mt.H > 1.7 then 0.3 else 0.39) else topY, maxW)
+		M.Toasts.SetFrame(if training and not window then math.max(topY, if mt.W / mt.H > 1.7 then 0.3 else 0.39) else topY, if lane then math.min(0.62, lane[2] - lane[1]) else 0.92, lane, alone)
 	end
 end
 
@@ -1261,7 +1321,7 @@ function HUDController.Init(ctx)
 				local cine = ctx.Get("Cinematics")
 				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen()) and not (cine and cine.IsPlaying())
 					and me:GetAttribute("Training") ~= true -- Day 14: not over the training minigame
-					and not filming()
+					and not filming() and not phoneBusy()
 			end,
 			Sfx = ctx.State.PlaySfx,
 			OnChange = function()
@@ -1338,6 +1398,13 @@ function HUDController.Init(ctx)
 			layout(lastMt) -- coach line off / back, toasts under the training counter
 		end
 	end)
+	for _, mark in { "CallBack", "TunnelCard" } do
+		lp:GetAttributeChangedSignal(mark):Connect(function()
+			if lastMt then
+				layout(lastMt)
+			end
+		end)
+	end
 	syncTop()
 	-- the right column and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
 	-- covered the sidebar's right column and cut its labels ("Wing", "Dail"). Day 16: the top bar minis too.
@@ -1381,7 +1448,7 @@ function HUDController.Init(ctx)
 			local cine = ctx.Get("Cinematics")
 			return hudMode ~= "Hub" or luckDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 				or Players.LocalPlayer:GetAttribute("Training") == true or Players.LocalPlayer:GetAttribute("TunnelCard") == true -- its card stands at the same place
-				or (lastMt ~= nil and lastMt.Touch and (welcome.Past ~= true or welcome.On == true)) -- on a phone both want the top centre: the welcome card first
+				or phoneBusy()
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)
@@ -1422,7 +1489,9 @@ function HUDController.Init(ctx)
 				task.delay((EventArrival.HIT[id] or 0) + 0.8, function() -- the sky has its moment first (Flight/EventArrival)
 					luckDue = false
 					if type(worldEvent) == "table" and worldEvent.activeEvent == id then
-						M.LuckBanner.Event(ev, (tonumber(state.endsAtUnix) or 0) - workspace:GetServerTimeNow())
+						M.LuckBanner.Event(ev, function() -- a bought one can make it longer meanwhile
+							return if type(worldEvent) == "table" and worldEvent.activeEvent == id then (tonumber(worldEvent.endsAtUnix) or 0) - workspace:GetServerTimeNow() else 0
+						end)
 					end
 				end)
 			end
@@ -1441,7 +1510,7 @@ function HUDController.Init(ctx)
 		updateEvents() -- a boost shows the moment it is given
 	end)
 
-	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
+	lp:GetAttributeChangedSignal("LuckShown"):Connect(updateLuck)
 	lp:GetAttributeChangedSignal("FriendsHere"):Connect(updateFriends)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
@@ -1489,6 +1558,7 @@ function HUDController.Start(ctx)
 		task.wait(1)
 		local ok, err = pcall(function()
 			updateEvents()
+			updateLuck() -- a flight's section and luck pickups come and go without a signal
 			updateBadges()
 		end)
 		if not ok then

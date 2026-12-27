@@ -10,7 +10,7 @@ each section a little shorter" (they stay as short as they are), "Use the salute
 1. A film must be known by its first picture and by its last. No two films (or versions of one) share the first picture, the way the hero is shown at
    the peak, or the closing picture: another side, height, distance, lens, another thing he does.
 2. Versions of a film that comes again and again (falls, reveals, take-offs, landings) take turns and never come twice in a row. A test attribute picks
-   one (as `QAFallFight` does).
+   one (as `QAFallOpening` does).
 3. No shared body move in more than three films. Used far too often until now: handsOnHead (17 files), mouthCovered (12), shieldFace (11), startleJump (11),
    openArms (10), gustHit (10), leanCurious (9), fistPull (8), backAway (8), jumpForJoy (7), peekFingers (7). Section 9 says who keeps which. The new moves
    are there too: use them, or build your own out of poses.
@@ -20,7 +20,11 @@ each section a little shorter" (they stay as short as they are), "Use the salute
 6. Look at everything on the PC and on the phone (three pictures a shot), whole and short, and with the eyes of a child who has seen the other versions ten
    times: is this one really another film?
 
-## 1. The falls (`Pets/FallFilm`, `FallFights`, `FallPoses`, `FallStage`)
+## 1. The falls (`Pets/FallFilm`, `FallPoses`, `FallStage`)
+
+**Since 2026-12-27 without the storm giant, his fights and opening 3 (owner: "Can we remove the boss part and replace it with something
+else that makes us land like asteroids with pets?"): `FallOpenings` has the two ways into the fire, `FallEndings` the three landings. The rest
+of this section is how it was.**
 
 Three fights exist; what comes before and after them is the same in all. New: three openings and three endings, put together so that no landing repeats the last
 one's opening, fight or ending. The first landing of all keeps today's opening ("Evening") and ending ("Backwards"). The pets are taken in the opening; the

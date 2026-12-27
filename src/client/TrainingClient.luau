@@ -372,7 +372,9 @@ local function film(v, wait, last)
 	task.spawn(function()
 		if not last then
 			task.wait(wait)
-			CloudCover.Close(0.4)
+			if visit == v then -- a reset meanwhile has closed and opened them itself
+				CloudCover.Close(0.4)
+			end
 		end
 		if visit ~= v then
 			WorkshopBeat.Hold(false)

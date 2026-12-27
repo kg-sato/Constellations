@@ -1,14 +1,12 @@
 """Edit mode: upload the storm scenes' models (assets/models/Cutscene, from tools/art/storm_blocks.py and film_clouds.py), insert each
 into the open place and build ReplicatedStorage.Assets.Cutscene.<Name> for src/client/Pets/CutsceneArt.luau:
 
-  StormGiant   the villain; anchors (Core, Face, Mouth, Top, FistL, FistR) on Root
-  StormHand    his open hand with finger joints; PalmTorn, TornRim = the palm with a hole through it
   StormCloud   the little storm cloud that holds a pet; attribute "Cloud" = its hollow's window
   FilmClouds   the clouds every film flies through, each piece with its own origin at the model's; W01.. = the wall he breaks
   FilmProps    fire and smoke in blocks, rock and its embers, thrown ground, what the storm throws in each section, the crash plain's
                hills and grass (tools/art/film_props.py)
 
-  python tools/cutscene_swap.py [StormGiant ...]   (none = all)   --no-upload reuses the last logged asset id,
+  python tools/cutscene_swap.py [StormCloud ...]   (none = all)   --no-upload reuses the last logged asset id,
                                                    --upload-only uploads and logs without touching Studio
 
 Same contract as the pets (tools/stud_pets_swap.py): an invisible 0.05 stud Root (PrimaryPart), one anchored MeshPart per JSON part at
@@ -21,7 +19,7 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "Cutscene"
-ORDER = ["StormGiant", "StormHand", "StormCloud", "FilmClouds", "FilmProps"]
+ORDER = ["StormCloud", "FilmClouds", "FilmProps"]
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")

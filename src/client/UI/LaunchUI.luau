@@ -94,11 +94,10 @@ end
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 
--- "+15%" / "+5%" / "+0%" readouts per band: the luck and money the launch adds (LuckMath.TIMING_BONUS)
+-- "x1.15" / "x1.05" / "x1" readouts per band: the luck and money the launch adds (LuckMath.TIMING_BONUS)
 local READOUT_TEXT = {}
 for i = 1, 5 do
-	local p = math.floor((TIMING_BONUS[LaunchUI.BandTiming[i]] or 0) * 100 + 0.5)
-	READOUT_TEXT[i] = "+" .. tostring(p) .. "%"
+	READOUT_TEXT[i] = "x" .. 1 + (TIMING_BONUS[LaunchUI.BandTiming[i]] or 0)
 end
 
 local gui = nil
@@ -749,6 +748,7 @@ local function layout(mt)
 	el.Timing.Size = UDim2.fromScale(barH / TALL, barH)
 	local w = barH / TALL * mt.H
 	el.Shadow.Offset, el.Shadow.BlurRadius = UDim2.fromOffset(0, 0.06 * w), UDim.new(0, 0.05 * w)
+	el.Free = if mt.Touch then { 0.21, barAt.X.Scale - UITheme.ux(mt, barH / TALL / 2) - 0.015, 0.03 + ch + 0.015 } else nil
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
 	el.Tap.Position = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, tapY)
 	el.Result.Size = UDim2.fromScale(0.8 * s, 0.19 * s)
@@ -939,6 +939,11 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 	show = { T0 = os.clock(), Timing = timing, Band = bandIndex(markerT), Y = markY(math.max(markerT, 0)) }
 	paint(show.Band)
 	updateVisibility()
+end
+
+-- a phone's free strip under the power card, for the notices: { from, to, top } in gui scale
+function LaunchUI.Free()
+	return el.Free
 end
 
 function LaunchUI.GetPower()
