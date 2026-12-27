@@ -2,10 +2,10 @@
 -- FallFilm (2026-12-21, docs/FILM_PLAN.md film 1; remade 2026-12-27, owner: "The boss/ big cloud cutscene just has never really looked refined
 -- but the asteroid to reveal part all is fine. Can we remove the boss part and replace it with something else that makes us land like
 -- asteroids with pets?"): what a player sees from the end of the wings' power to the pick. Two halves:
---   the way in   he falls, his three pets dive after him, one press, all four catch fire (Pets/FallOpenings, two ways that take turns)
+--   the way in   he falls, his three pets dive after him, all four catch fire (Pets/FallOpenings, two ways that take turns)
 --   the way out  down to the section's plain as burning stars, the crash in blocks and layers (Pets/Meteors), the quiet: he gets up, and
 --                three clouds lie round him (three endings: the one below and Pets/FallEndings)
--- Whole about 13 s; short 6 s (the 2nd landing, a chase pet); every other landing the way out alone, 3 s. Colours: Pets/FallLooks.
+-- Whole about 11 s; short 5 s (the 2nd landing, a chase pet); every other landing the way out alone, 3 s. Colours: Pets/FallLooks.
 -- Reduced Motion always has the first of each. F.Opening, F.Ending = which ones it is.
 -- Each beat owns one shot (Cine/Film): its camera, its sounds and shakes, and a Step that places everybody from the scene's own clock, so
 -- slow motion slows them all. WakeReveal owns the character, the poses, the screen and the pick.
@@ -49,7 +49,6 @@ export type Hands = {
 	hitstop: (number) -> (), flash: (number) -> (), shed: (number) -> (), gaze: ((() -> Vector3?)?) -> (), limb: (string) -> BasePart?,
 	land: () -> (), -- the character is on the ground at the site's Player spot from here on (WakeReveal's ground mode)
 	face: (Vector3, number) -> (), -- it turns to a set point
-	qte: (number, UDim2) -> any?, -- a ring closes in this many real seconds at this place of the screen (UI/QteUI): its Grade is set once it is done
 }
 
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
@@ -323,7 +322,7 @@ function M.New(x: Hands): any
 		local len = real / (shot.Pace or 1)
 		shot.At = T0
 		table.insert(shots, shot)
-		table.insert(beats, { name = name, at = T0, len = len, enter = enter, step = step, press = shot.Press })
+		table.insert(beats, { name = name, at = T0, len = len, enter = enter, step = step })
 		lay(T0, list)
 		T0 += len
 	end
@@ -337,17 +336,6 @@ function M.New(x: Hands): any
 		return function()
 			sfx("PetYelp", { Volume = volume, Pitch = pitch + 0.12 * k })
 		end
-	end
-
-	-- the press: a ring closes in `seconds`; both answers take the same time and lead to the same landing
-	local asked: any = nil
-	local function ask(seconds: number, at: UDim2)
-		asked = x.qte(seconds, at)
-	end
-	local function won(): boolean
-		local force = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFallQte") else nil
-		local grade = force or (asked and asked.Grade)
-		return grade == "Perfect" or grade == "Good"
 	end
 
 	-- the pets are in the clouds of the pick from here on
@@ -368,7 +356,7 @@ function M.New(x: Hands): any
 	F.Opening, F.Ending = opening, ending
 	local K: any = { x = x, S = S, B = B, J = J, F = F, me = me, n = n, calm = calm, look = look, SP = SP, petOf = petOf, CLOUD = CLOUD, DARK = DARK, WIDE = WIDE, BLOWN = BLOWN, fire = fire, blaze = blaze, blazeLight = blazeLight,
 		V = V, smooth = smooth, out3 = out3, rnd = rnd, span = span, rel = rel, lean = lean, handAt = handAt, pet = pet, hidePets = hidePets, cloud = cloud, grip = grip, beat = beat, more = more, clock = clock, petCry = petCry,
-		ask = ask, won = won, loose = loose, strike = strike, sweat = sweat, throw = throw, shatter = shatter, glow = BlockFx.Glow, lamp = lamp, light = function(k: number)
+		loose = loose, strike = strike, sweat = sweat, throw = throw, shatter = shatter, glow = BlockFx.Glow, lamp = lamp, light = function(k: number)
 			lampHold = k
 		end, now = function(): number
 			return T0
@@ -649,7 +637,6 @@ function M.New(x: Hands): any
 			at = i
 			throws0()
 			beats[i].enter()
-			film.Hold = if beats[i].press then 1 else nil -- "Fast Cutscenes" never makes a press faster
 		end
 		local b = beats[i]
 		local s = film.T - b.at
@@ -701,9 +688,6 @@ function M.New(x: Hands): any
 	end
 	function F.Leave()
 		film:Stop()
-		if asked and asked.Stop then
-			asked:Stop()
-		end
 		S.Wads0()
 		S.Bolts0()
 		S.Heat(0)

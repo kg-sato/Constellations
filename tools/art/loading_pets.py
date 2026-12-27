@@ -1,11 +1,10 @@
-"""loading_pets (owner, 2026-12-26: "Rework the loading screen"): the pets that fly along with the player on the loading screen, and those that
-peek out of its clouds: the game's own models in the light of tools/art/loading_scene.py (the golden sun on the right), with the dark edge
-the player's figure has there.
-    blender -b --factory-startup -t 4 -P tools/art/loading_pets.py -- <work folder> [name ...]      one picture a pose
-    python tools/art/loading_pets.py <work folder> [out folder]                                      the pictures of assets/ui
-load_dragon, load_pegasus, load_phoenix: nine poses of one wing beat, 3 x 3, as far apart in time each; load_peek: a puppy, a bunny and a chick,
-eyes open and shut, 3 x 2; load_tips: the pictures of the tips, 4 x 4 (TIPS below is their order in src/first/LoadingScreen.client.luau).
-Then python tools/ui_upload.py load_dragon load_pegasus load_phoenix load_peek load_tips, and their ids go into the loading screen."""
+"""loading_pets (owner, 2026-12-26: "Rework the loading screen"; 2026-12-27: "remove all other pets except caybara"): the pictures of the tips on the
+loading screen: the Angel Capybara, the Sky Tree and a golden ring as the game's own models in the light of tools/art/loading_scene.py (the
+golden sun on the right), with the dark edge the player's figure has there, and icons of the game.
+    blender -b --factory-startup -t 4 -P tools/art/loading_pets.py -- <work folder> [name ...]
+    python tools/art/loading_pets.py <work folder> [out folder]
+load_tips: 4 x 4 (TIPS below is their order in src/first/LoadingScreen.client.luau).
+Then python tools/ui_upload.py load_tips, and its id goes into the loading screen."""
 import json
 import math
 import os
@@ -13,19 +12,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PETS = os.path.join(ROOT, "assets", "models", "SculptPets")
-FRAMES, DOWN = 9, .4  # poses of a beat, and the share of it the wings go down
-# model, picture, how far the wings go up and down (degrees), how far the body leans back, how far the legs trail,
-# the lens round it (0 = from its side, 90 = into its face)
-FLYERS = (("NebulaDragon", "load_dragon", 34, -34, 14, 38, 34), ("RainbowPegasus", "load_pegasus", 36, -34, 12, 38, 34), ("StarlightPhoenix", "load_phoenix", 36, -36, -14, 50, 34))
-PEEKS = ("CloudPuppy", "WindBunny", "SkyChick")
-STILLS = ("StormDragon",)  # for the tips, from the front
-CELL, BIG = 341, 512  # a pose in its picture, and as it is rendered
-
-
-def wings_at(i):
-    """1 = up, -1 = down, with the start of a beat at the top"""
-    p = i / FRAMES
-    return math.cos(math.pi * p / DOWN) if p < DOWN else -math.cos(math.pi * (p - DOWN) / (1 - DOWN))
+PET = "AngelCapybara"
+BIG = 512  # as it is rendered
 
 
 def render(folder, names):
@@ -136,50 +124,14 @@ def render(folder, names):
         sc.render.filepath = os.path.join(folder, name + ".png")
         bpy.ops.render.render(write_still=True)
 
-    def lids(by, shut):
+    if not names or PET in names:
+        by, pose = load(PET)
         for n, o in by.items():
-            if n.startswith("Lid"):
-                o.hide_render = not shut
-
-    def legs(by, k):
-        """k = degrees the hind ones trail; the fore ones less"""
-        return {n: (k * (1 if "H" in n or n in ("LegL", "LegR") else .62) if n.startswith("Leg") else k * .58, 0, 0) for n in by if n.startswith(("Leg", "Shin"))}
-    for pid, pic, up, down, pitch, trail, yaw in FLYERS:
-        if names and pid not in names:
-            continue
-        by, pose = load(pid)
-        lids(by, False)
-        way, seen = aim(yaw, 8), []
-        poses = []
-        for i in range(FRAMES):
-            w = wings_at(i)
-            a = down + (up - down) * (w + 1) / 2
-            t = legs(by, trail)
-            for n, s in (("WingL", 1), ("WingR", -1)):
-                t[n] = (0, -a * s, 0)
-            t["Head"] = (pitch * .7 - 2 * w, 0, 0)
-            t["Tail"] = (4 * w, 0, 0)
-            poses.append((t, (-pitch, 0, 0)))
-            pose(*poses[-1])
-            seen.append(box(by))
-        x0, x1, y0, y1 = min(s[0] for s in seen), max(s[1] for s in seen), min(s[2] for s in seen), max(s[3] for s in seen)
-        wide = max(x1 - x0, y1 - y0) * 1.05
-        for i, p in enumerate(poses):
-            pose(*p)
-            shoot("%s_%d" % (pic, i), ((x0 + x1) / 2, (y0 + y1) / 2), wide, way)
-        print(pid, "studs across a picture", round(wide, 2))
-    for pid in dict.fromkeys(PEEKS + STILLS):
-        if names and pid not in names:
-            continue
-        by, pose = load(pid)
-        front = 66 if pid in PEEKS else 60
-        way = aim(front, 8)
-        wing = {n: (0, -14 * s, 0) for n, s in (("WingL", 1), ("WingR", -1)) if n in by}
-        pose(wing, (0, 0, 0))
-        for shut in (False, True) if pid in PEEKS else (False,):
-            lids(by, shut)
-            x0, x1, y0, y1 = box(by)
-            shoot("%s_%s" % (pid, "shut" if shut else "open"), ((x0 + x1) / 2, (y0 + y1) / 2), max(x1 - x0, y1 - y0) * 1.05, way)
+            o.hide_render = n.startswith(("Lid", "Bird"))  # its eyes are open, and the bird belongs to its trick in the hub
+        way = aim(66, 8)
+        pose({n: (0, -14 * s, 0) for n, s in (("WingL", 1), ("WingR", -1)) if n in by}, (0, 0, 0))
+        x0, x1, y0, y1 = box(by)
+        shoot(PET, ((x0 + x1) / 2, (y0 + y1) / 2), max(x1 - x0, y1 - y0) * 1.05, way)
     # what no icon of the game shows: its Sky Tree and one of the golden rings
     for name, yaw, high in (("HubSkyTree", 90, 6), ("Ring", 28, 14)):
         if names and name not in names:
@@ -298,22 +250,13 @@ def pictures(folder, out):
         o = Image.new("RGBA", (size, size))
         o.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
         return o
-    for _, name, *_ in FLYERS:
-        cells = []
-        for i in range(FRAMES):  # all in one frame, so the body stays where it is
-            im = shot("%s_%d" % (name, i)).resize((CELL - 8, CELL - 8), Image.LANCZOS)
-            o = Image.new("RGBA", (CELL, CELL))
-            o.paste(im, (4, 4))
-            cells.append(rim(o, 3))
-        grid(cells, 3, CELL, name, out)
-    grid([edged(shot("%s_%s" % (p, k)), CELL, 4) for k in ("open", "shut") for p in PEEKS], 3, CELL, "load_peek", out)
-    puppy, bunny, chick = (shot(p + "_open") for p in PEEKS)
-    gold, rainbow = shiny(chick, ((255, 196, 40),)), shiny(chick, ((255, 80, 90), (255, 170, 40), (250, 230, 60), (80, 220, 110), (60, 170, 255), (190, 90, 255)))
+    capy = shot(PET)
+    gold, rainbow = shiny(capy, ((255, 196, 40),)), shiny(capy, ((255, 80, 90), (255, 170, 40), (250, 230, 60), (80, 220, 110), (60, 170, 255), (190, 90, 255)))
     tip = {
         "ring": group((shot("Ring"), 256, 256, 500), (icon("rew_coin"), 262, 262, 230)), "launch": rim(fit(launch(), 512), 6),
-        "dragon": group((shot("StormDragon_open"), 256, 256, 508)), "puppy": group((puppy, 256, 256, 508)),
-        "merge": group((bunny, 138, 200, 262), (bunny, 374, 200, 262), (bunny, 256, 330, 350)),
-        "shiny": group((rainbow, 344, 214, 330), (gold, 176, 300, 380)), "pen": group((chick, 196, 226, 390), (icon("icon_cash_stack"), 366, 370, 270)),
+        "dragon": group((capy, 256, 256, 508)), "puppy": group((capy, 256, 256, 508)),
+        "merge": group((capy, 138, 200, 262), (capy, 374, 200, 262), (capy, 256, 330, 350)),
+        "shiny": group((rainbow, 344, 214, 330), (gold, 176, 300, 380)), "pen": group((capy, 196, 226, 390), (icon("icon_cash_stack"), 366, 370, 270)),
         "away": icon("icon_afk"), "tree": group((shot("HubSkyTree"), 256, 256, 508)), "wings": icon("icon_wings"), "stamina": icon("icon_stamina"),
         "train": icon("icon_wingpower"), "gift": icon("icon_gift"), "daily": icon("icon_daily"), "star": icon("icon_star"), "index": icon("icon_index"),
     }
@@ -325,9 +268,7 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import jsonlock
-        uses = {n: "Loading screen: a pet that flies along, nine poses of a wing beat, 3 x 3 (tools/art/loading_pets.py)." for _, n, *_ in FLYERS}
-        uses["load_peek"] = "Loading screen: the pets that peek out of the clouds, eyes open and shut, 3 x 2."
-        uses["load_tips"] = "Loading screen: the pictures of the tips, 4 x 4."
+        uses = {"load_tips": "Loading screen: the pictures of the tips, 4 x 4."}
 
         def rows(all_):
             return [r for r in all_ if r["name"] not in uses] + [{"file": n + ".png", "name": n, "use": u} for n, u in uses.items()]

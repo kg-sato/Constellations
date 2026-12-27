@@ -123,7 +123,6 @@ local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the othe
 local PEN_LIFE = if TOUCH then 4 else 8 -- Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
 local THIN, FIRST = 100, 4 -- Performance Mode: farther than THIN studs only the FIRST pets of another player's pen are drawn
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
-local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
 local rainbowNext = 0
 local PREVIEW_PITCH = math.rad(-12)
@@ -258,34 +257,38 @@ local function largestPart(model: Model): BasePart?
 	return best
 end
 
--- Per-modifier look. Pet meshes carry vertex colours and Part.Color only multiplies them (a blue pet times gold is
--- olive), so world pets also get a Highlight fill that recolours any base. Highlights do not draw in ViewportFrames
--- (checked 2026-12-07), so previews get the multiply only. fill = Highlight FillTransparency, fillColor = Highlight
--- colour (nil = modifier colour), mul = how far Part.Color moves from white to the modifier colour, tint = Part.Color
--- used instead of mul when a Highlight is on, outline = Highlight edge (nil = modifier colour).
+-- Per-modifier look (2026-12-27, owner: "its all the same color / shade so the 3D look and the facial structure is hard to
+-- view"): a pet with a modifier wears the grey copy of its meshes (Assets.PetsGrey, tools/art/petlight.py), whose greys hold the
+-- light and shade of every form, and Part.Color colours them: any pet becomes clean gold or ruby with its shape kept, in the
+-- world and in ViewportFrames. A thin Highlight fill adds a glow and its line the edge (world only: it does not draw in previews).
+-- tint = Part.Color (nil = the modifier's colour, mul of the way from white), fill = the Highlight's FillTransparency, fillColor
+-- and outline its colours (nil = the modifier's), own = it keeps the pet's own colours.
 -- rainbow = saturation of a hue that cycles over body and fill (Rainbow; Day 13: Diamond's faint fire). hues = that hue
 -- goes to and fro between these two instead, and in the world only over the fill: the body keeps its tint (Borealis).
-type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number?, hues: NumberRange? }
+type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number?, hues: NumberRange?, own: boolean? }
 local MUT_STYLE: { [string]: MutStyle } = {
-	Golden = { fill = 0.3, mul = 1, fillColor = Color3.fromRGB(255, 186, 20), tint = Color3.fromRGB(255, 226, 150), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
-	-- Day 13 gems: Glass for the shine (the Highlight covers most of it in the world, previews show it)
-	Emerald = { fill = 0.35, mul = 0.85, fillColor = Color3.fromRGB(10, 190, 90), tint = Color3.fromRGB(190, 255, 215), outline = Color3.fromRGB(150, 255, 190), material = Enum.Material.Glass },
-	Ruby = { fill = 0.3, mul = 0.85, fillColor = Color3.fromRGB(190, 10, 45), tint = Color3.fromRGB(255, 185, 195), outline = Color3.fromRGB(255, 110, 130), material = Enum.Material.Glass },
-	Diamond = { fill = 0.35, mul = 0.5, outline = Color3.fromRGB(215, 248, 255), material = Enum.Material.Glass, rainbow = 0.2 },
-	Rainbow = { fill = 0.4, mul = 0.8, outline = WHITE, rainbow = 0.7 },
-	Cosmic = { fill = 0.45, mul = 1, fillColor = Color3.fromRGB(24, 14, 60), tint = Color3.fromRGB(70, 60, 150), outline = Color3.fromRGB(140, 225, 255) },
+	Golden = { fill = 0.8, mul = 1, fillColor = Color3.fromRGB(255, 206, 60), tint = Color3.fromRGB(255, 198, 44), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
+	-- Day 13 gems: Glass for the shine
+	Emerald = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(130, 255, 140), tint = Color3.fromRGB(40, 226, 100), outline = Color3.fromRGB(150, 255, 190), material = Enum.Material.Glass },
+	Ruby = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(255, 110, 90), tint = Color3.fromRGB(255, 44, 66), outline = Color3.fromRGB(255, 110, 130), material = Enum.Material.Glass },
+	Diamond = { fill = 0.82, mul = 0.5, outline = Color3.fromRGB(215, 248, 255), material = Enum.Material.Glass, rainbow = 0.2 },
+	Rainbow = { fill = 0.8, mul = 0.8, outline = WHITE, rainbow = 0.7 },
+	Cosmic = { fill = 0.86, mul = 1, fillColor = Color3.fromRGB(150, 120, 255), tint = Color3.fromRGB(92, 76, 206), outline = Color3.fromRGB(140, 225, 255) },
+	Solar = { fill = 0.8, mul = 1, fillColor = Color3.fromRGB(255, 200, 80), tint = Color3.fromRGB(255, 140, 36), outline = Color3.fromRGB(255, 214, 120) },
+	Storm = { fill = 0.82, mul = 1, fillColor = Color3.fromRGB(190, 250, 255), tint = Color3.fromRGB(62, 200, 255) },
+	Eclipse = { fill = 0.84, mul = 1, fillColor = Color3.fromRGB(200, 90, 255), tint = Color3.fromRGB(142, 72, 226) },
 	-- Frostfall's three (2026-12-24): powdered with snow, clear blue ice, the northern lights
-	Flurry = { fill = 0.5, mul = 0.6, fillColor = Color3.fromRGB(214, 229, 255), tint = WHITE, outline = Color3.fromRGB(150, 188, 255), material = Enum.Material.Snow },
-	Blizzard = { fill = 0.42, mul = 0.85, fillColor = Color3.fromRGB(36, 132, 255), tint = Color3.fromRGB(165, 212, 255), outline = Color3.fromRGB(206, 240, 255), material = Enum.Material.Ice },
-	Borealis = { fill = 0.45, mul = 0.6, tint = Color3.fromRGB(180, 255, 224), outline = Color3.fromRGB(150, 255, 214), rainbow = 0.68, hues = NumberRange.new(0.4, 0.78) },
+	Flurry = { fill = 0.6, mul = 0, fillColor = Color3.fromRGB(214, 229, 255), outline = Color3.fromRGB(150, 188, 255), material = Enum.Material.Snow, own = true },
+	Blizzard = { fill = 0.82, mul = 1, fillColor = Color3.fromRGB(170, 220, 255), tint = Color3.fromRGB(92, 172, 255), outline = Color3.fromRGB(206, 240, 255), material = Enum.Material.Ice },
+	Borealis = { fill = 0.7, mul = 0.6, tint = Color3.fromRGB(130, 255, 205), outline = Color3.fromRGB(150, 255, 214), rainbow = 0.68, hues = NumberRange.new(0.4, 0.78) },
 }
-local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
+local MUT_DEFAULT: MutStyle = { fill = 0.8, mul = 0.8 }
 -- Roblox shows 31 Highlights at a time, the switched-off ones counted (CorridorVFX uses some). With the mutation odds of
--- 2026-12-23 a full server has more mutated pets than that: the nearest to the camera wear theirs, the others the tint alone
+-- 2026-12-23 a full server has more mutated pets than that: the nearest to the camera wear theirs, the others the colour alone
 local function glowCap(): number
 	return if low() then 8 else 24
 end
-type Glow = { h: Highlight, model: Model, at: BasePart, parts: { BasePart }, with: Color3, alone: Color3, on: boolean, far: number }
+type Glow = { h: Highlight, model: Model, at: BasePart, on: boolean, far: number }
 local glows: { Glow } = {}
 local glowNext = 0
 type Rainbow = { parts: { BasePart }, h: Highlight?, sat: number, mul: number, hues: NumberRange? }
@@ -315,11 +318,6 @@ local function stepGlows(now: number, eye: Vector3)
 		local on = i <= cap
 		if on ~= g.on then
 			g.on, g.h.Parent = on, if on then g.model else nil
-			if g.with ~= g.alone then
-				for _, part in g.parts do
-					part.Color = if on then g.with else g.alone
-				end
-			end
 		end
 	end
 end
@@ -331,16 +329,19 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 	end
 	local st = MUT_STYLE[mut] or MUT_DEFAULT
 	-- a Highlight for world pets only: it does not draw inside ViewportFrames
-	local alone = WHITE:Lerp(def.Color, st.mul)
-	local with, on = st.tint or alone, aura and #glows < glowCap()
-	local tint = if on then with else alone
+	local tint, on = st.tint or WHITE:Lerp(def.Color, st.mul), aura and #glows < glowCap()
 	local tinted: { BasePart } = {}
+	local grey = if st.own then nil else asset("PetsGrey", model.Name)
 	for _, d in model:GetDescendants() do
 		local kind = d:GetAttribute("Kind")
 		if d:IsA("BasePart") and d.Name ~= "Root" and kind ~= "face" and kind ~= "glow" then -- eyes and Neon trims stay legible
 			if isAsset and d:IsA("MeshPart") then
 				-- Day 4: the stud tile is a TextureID, and a TextureID hides Part.Color: a mutated pet drops the tile so the
 				-- tint multiplies its vertex colours as before (it reads as the polished variant)
+				local shape = grey and grey:FindFirstChild(d.Name)
+				if shape then
+					d:ApplyMesh(shape :: MeshPart)
+				end
 				d.TextureID = ""
 				d.Color = tint
 				if st.material then
@@ -377,7 +378,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		hl.Parent = if on then model else nil
 		local at = tinted[1] or largestPart(model)
 		if at then
-			table.insert(glows, { h = hl, model = model, at = at, parts = tinted, with = with, alone = alone, on = on, far = 0 })
+			table.insert(glows, { h = hl, model = model, at = at, on = on, far = 0 })
 		end
 		h = hl
 	end

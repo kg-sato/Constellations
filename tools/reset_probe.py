@@ -11,7 +11,8 @@ client, attr, wait, check = F.client, F.attr, F.wait, W.check
 KILL = "p.Character:FindFirstChildOfClass('Humanoid').Health = 0 return 1"
 PAD = "p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0))) return 1"
 TRAIN = ("local s = require(RS.Config.WorldConfig).TrainSpot(p:GetAttribute('AssignedPlotIndex')) p.Character:PivotTo(s * CFrame.new(0, 3.4, -20)) task.wait(1.5) "
-         "p.Character:PivotTo(s + Vector3.new(0, 3.4, 0)) return 1")  # training begins on stepping in
+         "p.Character:PivotTo(s + Vector3.new(0, 3.4, 0)) task.wait(4) if p:GetAttribute('Training') ~= true then RS.Remotes.HubAction:FireServer('Train', { On = true }) end return 1")
+# stepping in starts it; Studio's server sees a moved avatar late and may refuse the first time (tunnel_shots.enter)
 STATE = """
 local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid')
 local root = h and h.RootPart

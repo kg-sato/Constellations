@@ -9,7 +9,6 @@ Devices: labels of tools/ui_sweep.py (default phone_20x9 phone_16x9). Parts, eac
   windows  every window with two notices over it
   launch   the launch screen with two notices     train   the wind tunnel with two notices     cards   a section's first-time card, the rewards
   back     CALL THEM BACK!, its card with the three pets opened, bought from and closed with real clicks
-  odds     the ODDS lists of the shop, the Sky Tree's charm and CALL THEM BACK, opened with real clicks
   flight   one whole flight, its landing and the way home, watched all the time (first device only)
 One Play. A picture of each state, report.json and one line a state: the pairs that touch (group x group, px wide x px high), pieces off
 the screen. `now` = as the picture shows it, `ever` = longer than 0.6 s at any time since the state began. Refuses while Studio is in Play."""
@@ -19,7 +18,7 @@ import studio, ui_sweep  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "qa" / ".play_lock"
-PARTS = ["join", "hub", "tips", "windows", "launch", "train", "cards", "back", "odds", "flight", "buyback"]
+PARTS = ["join", "hub", "tips", "windows", "launch", "train", "cards", "back", "flight", "buyback"]
 DEVICES = {d[0]: d for d in ui_sweep.DEVICES}
 LP = "local p = game:GetService('Players').LocalPlayer "
 PETS = ("StarHamster", "OrbitDrone", "ThunderOwl", "RadarBat")
@@ -309,6 +308,13 @@ def hub(dev):
 
 def tips(dev):
     calm_hub()
+    do("State.CineBusy = 'Potion'")  # the Olympus Potion's film ends: it comes into the pill and opens its card
+    time.sleep(1.5)
+    look(f"{dev}_potion_drinks")
+    do("State.CineBusy = nil")
+    time.sleep(2.4)
+    look(f"{dev}_potion_in_pill")
+    time.sleep(3)
     point(dev, "Events.Capsule.Disc2")
     fresh()
     time.sleep(0.8)
@@ -437,50 +443,6 @@ return 'AT ' .. (best.AbsolutePosition.X + best.AbsoluteSize.X / 2) .. ' ' .. (b
     return True
 
 
-def odds(dev):
-    end = LP + "local n = 0 for _, g in p.PlayerGui:GetDescendants() do if g.Name == 'List' and g:IsA('ScrollingFrame') and g:FindFirstAncestor('OddsList') then g.CanvasPosition = Vector2.new(0, 1e5) n += 1 end end return n"
-    attr("QAOpenScreen", "Shop")
-    time.sleep(2)
-    for tab in ("Featured", "Boosts", "Passes"):
-        press(tab)
-        time.sleep(1.5)
-        look(f"{dev}_odds_shop_{tab}")
-        if press("Odds.Hit"):
-            time.sleep(2.5)
-            look(f"{dev}_odds_{tab}")
-            run(end)
-            time.sleep(0.6)
-            look(f"{dev}_odds_{tab}_end")
-            press("OddsList.Card.NextHolder.Next") or press("OddsList.Card.Next")
-            time.sleep(1.5)
-            look(f"{dev}_odds_{tab}_next")
-            press("OddsList.Card.CloseHolder.Close") or press("OddsList.Card.Close")
-            time.sleep(0.8)
-    attr("QAOpenScreen", "SkyTree")
-    time.sleep(2)
-    attr("QASkyTreeFocus", "Luck:5")
-    time.sleep(1.5)
-    look(f"{dev}_odds_tree")
-    if press("Odds.Hit"):
-        time.sleep(2.5)
-        look(f"{dev}_odds_tree_list")
-        press("OddsList.Card.CloseHolder.Close") or press("OddsList.Card.Close")
-    attr("QASkyTreeFocus", None)
-    attr("QAOpenScreen", "")
-    time.sleep(1)
-    do(FIRST)
-    time.sleep(1.5)
-    look(f"{dev}_odds_back")
-    if press("Odds.Hit"):
-        time.sleep(2.5)
-        look(f"{dev}_odds_back_list")
-        press("OddsList.Card.CloseHolder.Close") or press("OddsList.Card.Close")
-    do("Rescue.DockCallBack()")
-    time.sleep(1.2)
-    look(f"{dev}_odds_back_dock")
-    do("Rescue.HideCallBack(true)")
-
-
 def back(dev):
     calm_hub()
     for name, code in TRIOS.items():
@@ -496,11 +458,6 @@ def back(dev):
         press("BuyHolder.Buy")
         time.sleep(0.5)
         print("   bought", run(LP + "return tostring(p:GetAttribute('QABought'))"), flush=True)
-        if name == "first" and press("Odds.Hit"):
-            time.sleep(2)
-            look(f"{dev}_back_{name}_odds")
-            press("OddsList.Card.CloseHolder.Close")
-            time.sleep(0.6)
         press("CallBackCard.Card.CloseHolder.Close")
         time.sleep(0.8)
         print("   closed", run(LP + "return tostring(p.PlayerGui:FindFirstChild('CallBackUI') == nil) .. ' modal ' .. tostring(p:GetAttribute('UIModalOpen'))"), flush=True)

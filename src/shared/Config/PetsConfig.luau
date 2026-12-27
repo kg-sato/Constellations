@@ -41,26 +41,26 @@ end
 -- WakeSeconds: from the offer's result to the way home, the longest case; the server brings a player home by itself 5 s
 -- after it (FlightServer), so too low a number cuts the reveal off. The whole reveal film (Pets/RevealFilm: the knocks before it +
 -- its RevealWorlds length + slow motion) + the 3 s home (Pets/WakeReveal).
--- Shown (Day 17, owner's table): the "1 in N" a plain Normal pet of this rarity shows, lowest to highest section of its
--- window (LuckMath.ShownOneIn); the true chance is Chance. 2026-12-26 (owner: "make the rarities higher in the reveal but not gameplay ...
+-- Shown (Day 17, owner's table): the "1 in N" a plain Normal pet of this rarity shows, its commonest pet to its rarest (owner,
+-- 2026-12-27: "not all rarity pets are the same odds ... so that the final numbers look random"; LuckMath.ShownOneIn); the true chance is Chance. 2026-12-26 (owner: "make the rarities higher in the reveal but not gameplay ...
 -- sacreds ... should be revealing at around 1 in 100k and higher ones is like 10x each level"): x10 a rung from Legendary's 1,000 on. Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Shown = { 5, 5 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
-	Uncommon = { Tier = 2, Shown = { 10, 20 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
-	Rare = { Tier = 3, Shown = { 30, 60 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
-	Epic = { Tier = 4, Shown = { 75, 99 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
-	Legendary = { Tier = 5, Shown = { 1000, 1000 }, Chance = 0.021, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
-	Mythic = { Tier = 6, Shown = { 10000, 10000 }, Chance = 0.0084, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
-	Sacred = { Tier = 7, Shown = { 100000, 100000 }, Chance = 0.0034, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
-	Divine = { Tier = 8, Shown = { 1e6, 1e6 }, Chance = 0.00136, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
-	Celestial = { Tier = 9, Shown = { 1e7, 1e7 }, Chance = 0.00054, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
-	Eternal = { Tier = 10, Shown = { 1e8, 1e8 }, Chance = 0.00022, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
-	Cosmic = { Tier = 11, Shown = { 1e9, 1e9 }, Chance = 0.000088, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
-	Supreme = { Tier = 12, Shown = { 1e10, 1e10 }, Chance = 0.000035, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
+	Common = { Tier = 1, Shown = { 4, 7 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, Shown = { 11, 23 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, Shown = { 28, 64 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, Shown = { 73, 187 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, Shown = { 867, 2419 }, Chance = 0.021, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, Shown = { 8643, 24180 }, Chance = 0.0084, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, Shown = { 87316, 241870 }, Chance = 0.0034, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, Shown = { 912467, 2483911 }, Chance = 0.00136, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, Shown = { 9187342, 24619733 }, Chance = 0.00054, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, Shown = { 88_341_727, 251_906_483 }, Chance = 0.00022, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, Shown = { 936_182_457, 2_387_461_913 }, Chance = 0.000088, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, Shown = { 9_137_284_613, 24_618_273_904 }, Chance = 0.000035, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
 		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
-	Secret = { Tier = 13, Shown = { 1e11, 1e11 }, Chance = 0.000014, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
-	Ascended = { Tier = 14, Shown = { 1e12, 1e12 }, Chance = 0.0000056, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
-	Primordial = { Tier = 15, Shown = { 1e13, 1e13 }, Chance = 0.0000022, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
+	Secret = { Tier = 13, Shown = { 9.26e10, 2.173e11 }, Chance = 0.000014, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
+	Ascended = { Tier = 14, Shown = { 9.41e11, 1.87e12 }, Chance = 0.0000056, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
+	Primordial = { Tier = 15, Shown = { 1.284e13, 1.284e13 }, Chance = 0.0000022, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
 }
 -- Owner, 2026-12-25: "Boost chances for mutations as you go up and increase natural/base pets as you increase too. Make these
 -- linear." What every section after the first adds: to the weight of a rarity, this share x its place in the section (0 = the
@@ -134,21 +134,22 @@ end
 -- Day 11 (the owner asked for stronger modifiers): about 1 roll in 4 is now special in some way, and three merged pets are
 -- worth more than the three alone.
 -- Day 17 (owner: "sizes such as big, large, huge, massive, gigantic, gargantuan, titan, collosal make it up to 20x"):
--- nine sizes. Rank = place on the ladder. Shown = how much it multiplies the shown "1 in N" (LuckMath.ShownOneIn).
+-- nine sizes. Rank = place on the ladder. Shown = how much it multiplies the shown "1 in N" (LuckMath.ShownOneIn); uneven on
+-- purpose, as the mutations' (owner, 2026-12-27: "make the modifiers wierd numbers like 3.4").
 -- Pair = the size word's colours, top to bottom. Massive keeps the old Giant's income and stats (saved Giants load as
 -- Massive). Owner, 2026-12-23: "Make the pet size modifier higher, think max of 5x - 7x the size": Scale runs to 7
 -- (was 2.5); pay, stats, chances and shown odds are untouched. A pen draws what it has room for (PetsConfig.PenScales).
 PetsConfig.SizeOrder = { "Normal", "Big", "Large", "Huge", "Massive", "Gigantic", "Gargantuan", "Titan", "Colossal" }
 PetsConfig.Sizes = {
 	Normal = { Rank = 1, Chance = 0.70, Scale = 1.0, IncomeMult = 1, StatMult = 1, Shown = 1, Pair = { rgb(255, 255, 255), rgb(220, 224, 232) } },
-	Big = { Rank = 2, Chance = 0.12, Scale = 1.35, IncomeMult = 1.5, StatMult = 1.05, Shown = 2, Pair = { rgb(226, 255, 236), rgb(110, 224, 150) } },
-	Large = { Rank = 3, Chance = 0.07, Scale = 1.75, IncomeMult = 2, StatMult = 1.1, Shown = 3, Pair = { rgb(222, 244, 255), rgb(100, 190, 255) } },
-	Huge = { Rank = 4, Chance = 0.045, Scale = 2.25, IncomeMult = 3, StatMult = 1.15, Shown = 4, Pair = { rgb(236, 220, 255), rgb(170, 110, 255) } },
-	Massive = { Rank = 5, Chance = 0.03, Scale = 2.9, IncomeMult = 4, StatMult = 1.25, Shown = 6, Pair = { rgb(255, 243, 168), rgb(244, 185, 63) } },
-	Gigantic = { Rank = 6, Chance = 0.017, Scale = 3.6, IncomeMult = 6, StatMult = 1.32, Shown = 8, Pair = { rgb(255, 218, 170), rgb(255, 150, 60) } },
-	Gargantuan = { Rank = 7, Chance = 0.01, Scale = 4.5, IncomeMult = 8, StatMult = 1.4, Shown = 11, Pair = { rgb(255, 195, 154), rgb(240, 98, 46) } },
-	Titan = { Rank = 8, Chance = 0.005, Scale = 5.6, IncomeMult = 11, StatMult = 1.5, Shown = 15, Pair = { rgb(255, 184, 206), rgb(232, 48, 106) } },
-	Colossal = { Rank = 9, Chance = 0.003, Scale = 7, IncomeMult = 15, StatMult = 1.6, Shown = 20, Pair = { rgb(255, 255, 255), rgb(70, 224, 255) } },
+	Big = { Rank = 2, Chance = 0.12, Scale = 1.35, IncomeMult = 1.5, StatMult = 1.05, Shown = 2.3, Pair = { rgb(226, 255, 236), rgb(110, 224, 150) } },
+	Large = { Rank = 3, Chance = 0.07, Scale = 1.75, IncomeMult = 2, StatMult = 1.1, Shown = 3.4, Pair = { rgb(222, 244, 255), rgb(100, 190, 255) } },
+	Huge = { Rank = 4, Chance = 0.045, Scale = 2.25, IncomeMult = 3, StatMult = 1.15, Shown = 4.6, Pair = { rgb(236, 220, 255), rgb(170, 110, 255) } },
+	Massive = { Rank = 5, Chance = 0.03, Scale = 2.9, IncomeMult = 4, StatMult = 1.25, Shown = 6.2, Pair = { rgb(255, 243, 168), rgb(244, 185, 63) } },
+	Gigantic = { Rank = 6, Chance = 0.017, Scale = 3.6, IncomeMult = 6, StatMult = 1.32, Shown = 8.3, Pair = { rgb(255, 218, 170), rgb(255, 150, 60) } },
+	Gargantuan = { Rank = 7, Chance = 0.01, Scale = 4.5, IncomeMult = 8, StatMult = 1.4, Shown = 11.4, Pair = { rgb(255, 195, 154), rgb(240, 98, 46) } },
+	Titan = { Rank = 8, Chance = 0.005, Scale = 5.6, IncomeMult = 11, StatMult = 1.5, Shown = 15.3, Pair = { rgb(255, 184, 206), rgb(232, 48, 106) } },
+	Colossal = { Rank = 9, Chance = 0.003, Scale = 7, IncomeMult = 15, StatMult = 1.6, Shown = 19.7, Pair = { rgb(255, 255, 255), rgb(70, 224, 255) } },
 }
 PetsConfig.SizeAlias = { Giant = "Massive" } -- saved before Day 17's nine sizes
 
@@ -172,22 +173,22 @@ end
 -- a whole number: the Odds screen prints it with %d.
 PetsConfig.Mutations = {
 	None = { Name = "None", Shown = 1, IncomeMult = 1, StatMult = 1, Color = Color3.fromRGB(255, 255, 255) },
-	Solar = { Shown = 4, Name = "Solar", IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
-	Storm = { Shown = 6, Name = "Storm", IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
-	Eclipse = { Shown = 10, Name = "Eclipse", IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
+	Solar = { Shown = 4.4, Name = "Solar", IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
+	Storm = { Shown = 6.3, Name = "Storm", IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
+	Eclipse = { Shown = 9.7, Name = "Eclipse", IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
 	-- Boreas' three, only while Frostfall runs (EventsConfig.Frost, 2026-12-24)
-	Flurry = { Shown = 4, Name = "Flurry", IncomeMult = 5, StatMult = 1.4, Color = Color3.fromRGB(205, 224, 255) },
-	Blizzard = { Shown = 7, Name = "Blizzard", IncomeMult = 10, StatMult = 1.7, Color = Color3.fromRGB(70, 160, 255) },
-	Borealis = { Shown = 10, Name = "Borealis", IncomeMult = 25, StatMult = 2.1, Color = Color3.fromRGB(80, 255, 190) },
+	Flurry = { Shown = 4.1, Name = "Flurry", IncomeMult = 5, StatMult = 1.4, Color = Color3.fromRGB(205, 224, 255) },
+	Blizzard = { Shown = 7.2, Name = "Blizzard", IncomeMult = 10, StatMult = 1.7, Color = Color3.fromRGB(70, 160, 255) },
+	Borealis = { Shown = 9.6, Name = "Borealis", IncomeMult = 25, StatMult = 2.1, Color = Color3.fromRGB(80, 255, 190) },
 	-- Variants (added 2026-12-07 on the user's request): recolours of the same model, rolled on every hatch.
 	-- Day 13 (owner: more and stronger modifiers): six steps, each clearly stronger. The saved ids Golden / Rainbow /
 	-- Cosmic stay, and none of them got weaker.
-	Golden = { Shown = 2, Name = "Golden", Tier = 1, IncomeMult = 3, StatMult = 1.25, Color = Color3.fromRGB(255, 196, 50) },
-	Emerald = { Shown = 3, Name = "Emerald", Tier = 2, IncomeMult = 4, StatMult = 1.35, Color = Color3.fromRGB(30, 215, 110) },
-	Ruby = { Shown = 4, Name = "Ruby", Tier = 3, IncomeMult = 6, StatMult = 1.45, Color = Color3.fromRGB(225, 30, 70) },
-	Diamond = { Shown = 5, Name = "Diamond", Tier = 4, IncomeMult = 8, StatMult = 1.6, Color = Color3.fromRGB(185, 242, 255) },
-	Rainbow = { Shown = 7, Name = "Rainbow", Tier = 5, IncomeMult = 12, StatMult = 1.8, Color = Color3.fromRGB(255, 90, 200) },
-	Cosmic = { Shown = 10, Name = "Midnight", Tier = 6, IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(40, 36, 110) }, -- Day 17: shown as Midnight (Cosmic is now a rarity); the Id stays for saves
+	Golden = { Shown = 2.1, Name = "Golden", Tier = 1, IncomeMult = 3, StatMult = 1.25, Color = Color3.fromRGB(255, 196, 50) },
+	Emerald = { Shown = 3.2, Name = "Emerald", Tier = 2, IncomeMult = 4, StatMult = 1.35, Color = Color3.fromRGB(30, 215, 110) },
+	Ruby = { Shown = 4.3, Name = "Ruby", Tier = 3, IncomeMult = 6, StatMult = 1.45, Color = Color3.fromRGB(225, 30, 70) },
+	Diamond = { Shown = 5.6, Name = "Diamond", Tier = 4, IncomeMult = 8, StatMult = 1.6, Color = Color3.fromRGB(185, 242, 255) },
+	Rainbow = { Shown = 7.4, Name = "Rainbow", Tier = 5, IncomeMult = 12, StatMult = 1.8, Color = Color3.fromRGB(255, 90, 200) },
+	Cosmic = { Shown = 9.8, Name = "Midnight", Tier = 6, IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(40, 36, 110) }, -- Day 17: shown as Midnight (Cosmic is now a rarity); the Id stays for saves
 }
 
 -- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.

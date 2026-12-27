@@ -4,7 +4,8 @@
 -- pets in the sky, fall with the player, thud down round the crash and hover a stud up, and are the pick: in each one's
 -- lit hollow sits a pet's black silhouette, and its lightning and glow show that pet's rarity colour, faint at rest and
 -- bright under the hover. In the pick colours and shapes go slowly from cloud to cloud (owner, 2026-12-27: "so all of them
--- have the color at a certain point"); which one he gets is the server's draw. The pick's timer is the wind: the clouds
+-- have the color at a certain point"); which one he gets is the server's draw. The rarer ones wear a light of their own round the
+-- cage (AURA), which goes with their colour. The pick's timer is the wind: the clouds
 -- strain, wind hisses round them (15 s the hiss, 25 s they hop). A tap picks a cloud, a second tap within DOUBLE seconds
 -- picks it and clears it at once. Then the swipes: each tap or swipe anywhere is one hit (OnHit); the last one blows the
 -- cloud apart and frees the pet. The others never open: the wind takes them.
@@ -69,6 +70,17 @@ local function rnd(n: number): number
 	return x - math.floor(x)
 end
 
+-- what a rarity from Epic on wears round its cage in the pick (owner, 2026-12-27: "Make the higher level / rarity pets have a special glow or
+-- vfx surrounding the pet cloud / cage"): the light behind it, its rays, the solid things that circle over it (Assets.RevealWorlds.TierBits, the
+-- ones it has in the world, or glowing cubes) and how many, how many cubes circle under it. Every rarity has more than the one below.
+local AURA: { [number]: { any } } = {
+	[4] = { 0.5, 0, {}, 0, 0 }, [5] = { 0.6, 0.4, { "Cube" }, 4, 0 }, [6] = { 0.65, 0.5, { "Cube" }, 6, 0 },
+	[7] = { 0.7, 0.55, { "TileA", "TileB", "TileC" }, 6, 0 }, [8] = { 0.75, 0.6, { "Sun", "Cube" }, 6, 0 }, [9] = { 0.75, 0.65, { "Moon", "Crescent" }, 6, 4 },
+	[10] = { 0.8, 0.7, { "CogA", "CogB" }, 6, 5 }, [11] = { 0.8, 0.75, { "StoneA", "Cube", "StoneB", "Cube" }, 8, 6 },
+	[12] = { 0.85, 0.8, { "ShardA", "ShardB", "ShardC" }, 6, 6 }, [13] = { 0.9, 0.85, { "SliverA", "SliverB" }, 6, 7 },
+	[14] = { 0.95, 0.9, { "Cube" }, 8, 8 }, [15] = { 1, 1, { "CoalA", "CoalB", "CoalC" }, 6, 8 },
+}
+
 -- the rarity a tier stands for (its colour)
 local byTier: { [number]: any } = {}
 for _, r in PetsConfig.Rarities do
@@ -118,10 +130,19 @@ local function silhouette(pvc: any, slot: any, art: any, rim: Color3): (Model?, 
 		return nil, CFrame.new()
 	end
 	local model = m :: Model
+	-- black through and through, not under the Highlight alone: as that faded with the shape, the real pet showed in its colours (owner, 2026-12-27)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			still(d)
 			d.CastShadow = false
+			d.Color, d.Material, d.Reflectance = Color3.new(), Enum.Material.SmoothPlastic, 0
+			if d:IsA("MeshPart") then
+				d.TextureID = "" -- a texture hides the colour
+			end
+		elseif d:IsA("SpecialMesh") then
+			d.TextureId = ""
+		elseif d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("SurfaceGui") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("ParticleEmitter") or d:IsA("Light") then
+			d:Destroy()
 		end
 	end
 	for _, name in { "Body", "Head" } do -- a ball inside each: through the hairline cracks between its cubes the rim's light made specks
@@ -131,6 +152,7 @@ local function silhouette(pvc: any, slot: any, art: any, rim: Color3): (Model?, 
 			ball.Size, ball.CFrame, ball.CastShadow = p.Size * 0.88, p.CFrame, false
 			still(ball)
 			mesh.MeshType, mesh.Parent = Enum.MeshType.Sphere, ball
+			ball.Color = Color3.new()
 			ball.Parent = p.Parent
 		end
 	end
@@ -322,6 +344,92 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			picked = false, popAt = -1, popPower = 1, dentAt = -10, dentDir = 1, phase = (i - 1) * 2.1, crackleAt = 0.5 * i,
 			paint = nil :: Color3?, golden = slot.God == true, hoverK = 0, fade = 0, landed = false, pitch = ({ 1, 1, 1.2, 1.2, 1.4, 1.4 })[math.min(tier, 6)] or 1.4,
 		}
+	end
+	-- the lights and things of the rarer ones (AURA), one set a pet: each goes from cage to cage with its colour
+	local auras: { [number]: any } = {}
+	local bits: any = ReplicatedStorage:FindFirstChild("Assets")
+	bits = bits and bits:FindFirstChild("RevealWorlds")
+	bits = bits and bits:FindFirstChild("TierBits")
+	local function piece(name: string, size: number, color: Color3): any -- `size` studs at its longest
+		local src = if bits and name ~= "Cube" then bits:FindFirstChild(name) else nil
+		local p: BasePart = if src then src:Clone() else Instance.new("Part")
+		if not src then
+			p.Size, p.Material, p.Color = Vector3.one, Enum.Material.Neon, color:Lerp(WHITE, 0.15)
+		end
+		still(p)
+		p.CastShadow, p.Transparency, p.LocalTransparencyModifier = false, 0, 1
+		p.Parent = folder
+		return { p = p, size = p.Size * size / math.max(p.Size.X, p.Size.Y, p.Size.Z), k = 0 }
+	end
+	for i, j in if #clouds > 1 then clouds else {} do
+		local q = AURA[j.tier]
+		if not q then
+			continue
+		end
+		local host, gui = Instance.new("Part"), Instance.new("BillboardGui")
+		host.Name, host.Transparency, host.Size, host.CastShadow = "Aura", 1, Vector3.new(0.2, 0.2, 0.2), false
+		still(host)
+		gui.Size, gui.LightInfluence = UDim2.fromScale(2.2 * j.art.wide, 2.2 * j.art.wide), 0
+		local function light(image: string, k: number): ImageLabel
+			local l = Instance.new("ImageLabel")
+			l.BackgroundTransparency, l.ImageTransparency, l.Image = 1, 1, UITheme.asset(image) or ""
+			l.AnchorPoint, l.Position, l.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(k, k)
+			l.Parent = gui
+			return l
+		end
+		local rays, glow = light("ui_rays", 1), light("vfx_glow", 1)
+		rays.ImageColor3, glow.ImageColor3 = j.color:Lerp(WHITE, 0.3), j.color
+		gui.Parent = host
+		host.Parent = folder
+		local over, under = {}, {}
+		for m = 1, q[4] do
+			over[m] = piece(q[3][(m - 1) % #q[3] + 1], (if q[3][(m - 1) % #q[3] + 1] == "Cube" then 0.3 else 0.62) * big, j.color)
+		end
+		for m = 1, if UITheme.Motion.low then 0 else q[5] do
+			under[m] = piece("Cube", 0.24 * big, j.color)
+		end
+		auras[i] = { host = host, rays = rays, glow = glow, over = over, under = under, q = q }
+	end
+	local auraK, mix = 0, 1 -- how far they are there, and how much of them the change from cage to cage leaves
+	local auraParts: { BasePart }, auraAt: { CFrame } = {}, {}
+	local function stepAuras(dt: number, over: number, cam: Camera?)
+		if not cam or not next(auras) then
+			return
+		end
+		auraK += ((if (wander or awake) and not quiet then 1 else 0) - auraK) * math.min(1, dt * 5)
+		if wander then
+			mix = smooth(math.abs(2 * over - 1))
+		end
+		local turn = clock * (if calm then 0.12 else 0.8)
+		table.clear(auraParts)
+		table.clear(auraAt)
+		for i, a in auras do
+			local j = clouds[(i - 1 + turned) % #clouds + 1] -- the cage its colour is with
+			local s = if j.air or not j.landed or j.popAt >= 0 or not j.model.Parent then 0 else auraK * mix * (1 - (j.camFade or 0))
+			local pv = j.model:GetPivot()
+			local mid = (pv * CFrame.new(0, 0.55 * j.art.tall, 0)).Position
+			a.host.CFrame = CFrame.new(mid + (mid - cam.CFrame.Position).Unit * 1.6 * big)
+			a.glow.ImageTransparency = 1 - 0.9 * a.q[1] * s
+			a.rays.ImageTransparency = 1 - 0.75 * a.q[2] * s
+			a.rays.Rotation = 9 * turn
+			local k = math.floor(12 * s + 0.5) / 12
+			for ring, list in { a.over, a.under } do
+				local way, r = if ring == 1 then 1 else -1, (if ring == 1 then 0.3 else 0.36) * j.art.wide
+				local y = if ring == 1 then j.art.tall + 0.4 * big else -0.45
+				for m, b in list do
+					if b.k ~= k then
+						b.k = k
+						b.p.Size, b.p.LocalTransparencyModifier = b.size * math.max(k, 0.05), if k > 0 then 0 else 1
+					end
+					if k > 0 then
+						local at = 2 * PI * (m - 1) / #list + way * turn
+						table.insert(auraParts, b.p)
+						table.insert(auraAt, pv * CFrame.new(r * cos(at), y + 0.1 * big * sin(2 * at + 1.5 * turn), r * sin(at)) * CFrame.Angles(0.3, 1.6 * turn + m, 0.25))
+					end
+				end
+			end
+		end
+		workspace:BulkMoveTo(auraParts, auraAt, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	folder.Parent = workspace
 
@@ -777,7 +885,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 				j.shown = clouds[(i - 1 - base) % n + 1].color:Lerp(clouds[(i - 2 - base) % n + 1].color, over)
 			end
 		end
-		local seen = math.abs(2 * over - 1) * (1 - out) -- of the shapes
+		local seen = smooth((math.abs(2 * over - 1) - 0.4) / 0.6) * (1 - out) -- of the shapes: gone well before the colours have changed places
 		tinted = clamp(tinted + (if wander then dt else -dt) / 0.4, 0, 1)
 		for i, j in clouds do
 			if not j.model.Parent then
@@ -934,6 +1042,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 				crackle(j, 0.14 + 0.22 * pressure + 0.2 * j.hoverK)
 			end
 		end
+		stepAuras(dt, over, cam)
 	end
 
 	-- a cloud between the camera and whoever it looks at fades out of the way (WakeSets.Clear does the props)

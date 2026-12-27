@@ -25,7 +25,6 @@ local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local OddsCount = require((script.Parent :: Instance):WaitForChild("OddsCount") :: ModuleScript) :: any
 local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("ScreenKit") :: ModuleScript) :: any
-local OddsCard = require((script.Parent :: Instance):WaitForChild("OddsCard") :: ModuleScript) :: any
 local CallBackCard = require((script.Parent :: Instance):WaitForChild("CallBackCard") :: ModuleScript) :: any
 local CloudCover = require((script.Parent :: Instance):WaitForChild("CloudCover") :: ModuleScript) :: any
 local Toasts = require((script.Parent :: Instance):WaitForChild("Toasts") :: ModuleScript) :: any
@@ -362,25 +361,13 @@ function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 	local strip = UITheme.frame(btn, { Name = "Strip", Color = RGB(40, 12, 40), Transparency = 0.55, Size = UDim2.fromScale(0.6, 0.18), Position = UDim2.fromScale(0.65, 0.49), ZIndex = 7 })
 	UITheme.corner(strip, 0.5)
 	bigText(strip, { Name = "What", Text = "SAVE ALL 3 PETS", Size = UDim2.fromScale(0.92, 0.84), Position = UDim2.fromScale(0.5, 0.5), Pair = "Gold", ZIndex = 8, Stroke = 0.13 })
-	local price = Kit.tsrPill(btn, { Name = "Price", Kind = "Lime", Text = utf8.char(0xE002), Corner = 0.3, Size = UDim2.fromScale(0.4, 0.27), Position = UDim2.fromScale(0.55, 0.755), ZIndex = 8, TextStroke = 0.12 })
+	local price = Kit.tsrPill(btn, { Name = "Price", Kind = "Lime", Text = utf8.char(0xE002), Corner = 0.3, Size = UDim2.fromScale(0.48, 0.27), Position = UDim2.fromScale(0.65, 0.755), ZIndex = 8, TextStroke = 0.12 })
 	UITheme.shine(price, { Alpha = 0.4 })
 	Kit.ProductPrice("SaveAllThree", function(robux: number)
 		local text = price:FindFirstChild("Label") :: TextLabel?
 		if text then
 			text.Text = `{utf8.char(0xE002)} {robux}`
 		end
-	end)
-	OddsCard.Pill(btn, { 0.865, 0.755, 0.19, 0.23 }, 9, function()
-		local host = UITheme.frame(g, { Name = "OddsHost", Transparency = 1, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 20 })
-		OddsCard.Open(host, "SaveAllThree", offer.Zone)
-		host.ChildRemoved:Connect(function()
-			host:Destroy()
-		end)
-		local away: RBXScriptConnection
-		away = Players.LocalPlayer:GetAttributeChangedSignal("ActiveState"):Connect(function() -- he flies again: the list goes
-			away:Disconnect()
-			host:Destroy()
-		end)
 	end)
 	local track = UITheme.frame(btn, { Name = "Left", Color = RGB(40, 12, 40), Transparency = 0.55, Size = UDim2.fromScale(0.86, 0.045), Position = UDim2.fromScale(0.5, 0.945), ZIndex = 8 })
 	UITheme.corner(track, 0.5)

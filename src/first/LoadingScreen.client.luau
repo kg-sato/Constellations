@@ -11,15 +11,14 @@
 -- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
 -- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, its ends in two heaps;
 -- a large card with a tip and its picture (owner, 2026-12-26: "add some tips there"), the next one after TIP_TIME or a tap;
--- pets of the game that fly along or peek out from behind the heaps (tools/art/loading_pets.py);
--- and the mascot in 3D (owner, 2026-12-27: "have the capybara be the loading screen mascot instead of the user, make it do a
+-- and the mascot in 3D, the only pet here (owner, 2026-12-27: "remove all other pets except caybara") (owner, 2026-12-27: "have the capybara be the loading screen mascot instead of the user, make it do a
 -- orbital type of loop around the game title and jump at the player"): the Angel Capybara, the game's own model. It comes in from
 -- far off and circles the name, behind it and in front again, looking at the player as it passes. At 100% it brakes in front,
 -- ducks and leaps into the lens, and as it fills it the clouds rush in from the sides and shut over the screen. Its model lies next
 -- to this script as ReplicatedFirst.LoadingMascot, so it is there first (tools/loading_mascot.luau copies the pet; run it again
 -- when the pet's model changes).
 -- The sky's colours and the name stand from the first frame on; every picture fades in when it arrives and nothing waits
--- for one. Reduced Motion: no heaps, no leap, the pets hold still, the mascot hovers under the name, the tips only fade. Slow
+-- for one. Reduced Motion: no heaps, no leap, the mascot hovers under the name, the tips only fade. Slow
 -- devices: no heaps, no edge round the mascot.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
@@ -45,8 +44,7 @@ local ASSETS: { { string } } = {
 	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },
 	{ "digits", "rbxassetid://115871925601013" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
 	{ "heaps", "rbxassetid://120566574958004" }, { "glow", "rbxassetid://112909023624205" }, { "rays", "rbxassetid://125576184350817" },
-	{ "tips", "rbxassetid://115474818718986" }, { "dragon", "rbxassetid://134103870751977" }, { "pegasus", "rbxassetid://90769332317602" },
-	{ "phoenix", "rbxassetid://95663265370567" }, { "peek", "rbxassetid://110196961732362" },
+	{ "tips", "rbxassetid://103453079740384" },
 	{ "coin", "rbxassetid://102750784093336" }, { "feather", "rbxassetid://106451520464854" }, { "paw", "rbxassetid://123913850466669" },
 	{ "star", "rbxassetid://135006269925868" },
 }
@@ -74,21 +72,15 @@ local DIGITS: { [string]: { number } } = {
 	["0"] = { 0, 87, 0.4527 }, ["1"] = { 87, 67, 0.3030 }, ["2"] = { 154, 88, 0.4534 }, ["3"] = { 242, 87, 0.4527 }, ["4"] = { 329, 86, 0.4408 }, ["5"] = { 415, 79, 0.3946 },
 	["6"] = { 494, 83, 0.4169 }, ["7"] = { 577, 83, 0.4177 }, ["8"] = { 660, 85, 0.4333 }, ["9"] = { 745, 83, 0.4169 }, ["%"] = { 828, 111, 0.6239 },
 }
--- the world, in screen heights. It slides to the left, because the pets fly to the right: far things hardly, near ones quickly.
+-- the world, in screen heights. It slides to the left: far things hardly, near ones quickly.
 -- The seas: { picture, width, foot, height / width, speed }; four of a kind stand side by side, for the pictures wrap
 local SEAS = { { "far", 1.25, 0.885, 256 / 1024, 0.01 }, { "sea", 1.5, 1.13, 352 / 1024, 0.035 } }
 -- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that the mascot, the bar and
 -- the tips stay free: { which of the two, place, middle, width, speed }
 local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2, 2.35, 1.20, 0.95, 0.17 }, { 1, 3.4, 1.23, 0.87, 0.18 } }
 local BOWL, ROLL = 0.3, 13 -- how much higher they are at the edges, and degrees they lean there
--- the pets that fly along: { picture, x from the left edge (below 0: from the right one), y, size, wing beats a second, layer }; each
--- picture holds nine poses of one beat, 3 x 3, POSE px each
-local POSE = 341
-local FLOCK = { { "dragon", 0.17, 0.53, 0.32, 1.2, 9 }, { "pegasus", -0.15, 0.54, 0.26, 1.5, 9 }, { "phoenix", 0.12, 0.14, 0.14, 1.8, 5 } } -- clear of the mascot's orbit
--- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }, and the pets that take turns behind them: every
--- PEEK s another of the three (load_peek: eyes open above, shut below) comes up for UP of them
+-- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }
 local NESTS = { { 1, 0.17, 1.11, 0.74 }, { 2, 0.21, 1.11, 0.74 } }
-local PEEK, UP = 5.6, 3.6
 -- the bar is the launch bar's tube (UI/LaunchUI) laid on its side: the same run of colours, lines, light and marker
 local RUN = {
 	{ 0, Color3.fromRGB(255, 84, 92) }, { 0.16, Color3.fromRGB(255, 104, 78) }, { 0.36, Color3.fromRGB(255, 158, 48) }, { 0.56, Color3.fromRGB(255, 212, 48) },
@@ -192,17 +184,10 @@ for i, h in HEAPS do
 	im.ImageRectOffset, im.ImageRectSize = Vector2.new((h[1] - 1) * 512, 0), Vector2.new(512, 512)
 	heaps[i] = im
 end
-local flock: { any } = {}
-for i, p in FLOCK do
-	flock[i] = image(p[1] :: string, p[6] :: number)
-	flock[i].ImageRectSize = Vector2.new(POSE, POSE)
-end
 local nests: { any } = {}
-local peeks: { any } = {}
 for i, n in NESTS do
-	nests[i], peeks[i] = image("heaps", 30), image("peek", 19)
+	nests[i] = image("heaps", 30)
 	nests[i].ImageRectOffset, nests[i].ImageRectSize = Vector2.new((n[1] - 1) * 512, 0), Vector2.new(512, 512)
-	peeks[i].ImageRectSize = Vector2.new(POSE, POSE)
 end
 -- the mascot: one ViewportFrame, with four copies of it in ink behind it in the same world, shifted a little, for its dark edge:
 -- the engine makes the pictures of several ViewportFrames in different frames, so an edge in frames of its own trailed behind
@@ -529,35 +514,12 @@ end
 local function barWide(): number
 	return math.min(0.98, A * 0.56)
 end
--- the pets: those that fly along weave about their places, and in the end they shoot ahead; the others look out from behind the heaps
--- at the bar's ends, one side after the other
-local function placePets(t: number, now: number, F: number)
-	for i, p in FLOCK do
-		local x, y, size = p[2] :: number, p[3] :: number, p[4] :: number
-		local beat = (t * (p[5] :: number) + i * 0.37) % 1
-		local k = if calm then 2 else math.floor(beat * 9)
-		local come = if calm then 1 else 1 - (1 - cl((now - (here[p[1] :: string] or now)) / 1.6)) ^ 3
-		local go = cl(F / 1.1) ^ 2
-		local wave = if calm then 0 else 1
-		local im = flock[i]
-		im.ImageRectOffset = Vector2.new(k % 3 * POSE, k // 3 * POSE)
-		im.Position = UDim2.fromScale(
-			((if x < 0 then A + x else x) - 0.8 * (1 - come) + 2.2 * go + wave * 0.035 * math.sin(t * 0.55 + i * 2.1)) / A,
-			y + 0.12 * (1 - come) - 0.25 * go + wave * (0.022 * math.sin(t * 0.8 + i * 1.7) - 0.05 * size * math.cos(6.283 * beat)))
-		im.Size, im.Rotation = UDim2.fromScale(size / A, size), wave * 4 * math.sin(t * 0.55 + i * 2.1 + 1.2)
-	end
+local function placeNests(t: number, F: number)
 	for i, n in NESTS do
 		local m = if i == 1 then -1 else 1
-		local x, sink = (A / 2 + m * (barWide() / 2 + (n[2] :: number))) / A, 0.3 * io(cl(F / 0.8))
-		nests[i].Position = UDim2.fromScale(x, (n[3] :: number) + sink + (if calm then 0 else 0.006 * math.sin(t * 1.1 + i * 2)))
+		nests[i].Position = UDim2.fromScale((A / 2 + m * (barWide() / 2 + (n[2] :: number))) / A,
+			(n[3] :: number) + 0.3 * io(cl(F / 0.8)) + (if calm then 0 else 0.006 * math.sin(t * 1.1 + i * 2)))
 		nests[i].Size = UDim2.fromScale((n[4] :: number) / A, n[4] :: number)
-		local at = t + (i - 1) * PEEK / 2 - 0.8
-		local turn, s = math.floor(at / PEEK), at % PEEK
-		local up = if calm then 1 elseif at < 0 then 0 elseif s < UP then back(cl(s / 0.45)) else 1 - io(cl((s - UP) / 0.3))
-		local shut = not calm and (math.abs(s - 1.3) < 0.07 or math.abs(s - 2.7) < 0.07)
-		peeks[i].ImageRectOffset = Vector2.new((if calm then i else (turn * 2 + i) % 3) % 3 * POSE, if shut then POSE else 0)
-		peeks[i].Position = UDim2.fromScale(x + (if i == 1 then -0.01 else 0.03) / A, 1.1 + sink - 0.325 * up)
-		peeks[i].Size, peeks[i].Rotation = UDim2.fromScale(0.2 / A, 0.2), if calm then 0 else 3 * math.sin(t * 2.2 + i)
 	end
 end
 
@@ -841,7 +803,7 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	local F = qa("QALoadingRush") or if doneAt and rushes then now - (doneAt :: number) else -1
 	moving("world", placeWorld, t, now, size.Y)
 	moving("logo", placeLogo, t, now)
-	moving("pets", placePets, t, now, F)
+	moving("nests", placeNests, t, F)
 	moving("bar", placeBar, shown, t, size.Y, cl(F / 0.8))
 	moving("tips", placeCard, t, now, size.Y, cl(F / 0.8))
 	moving("flight", fly, now, size.Y, F, dt)

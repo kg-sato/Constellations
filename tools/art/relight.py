@@ -62,6 +62,26 @@ def write(path, j, blob):
         w.write(b"glTF" + struct.pack("<II", 2, 28 + len(text) + len(blob)) + struct.pack("<I", len(text)) + b"JSON" + text + struct.pack("<I", len(blob)) + b"BIN\0" + blob)
 
 
+def pack(j, blob):
+    """the numbers no part uses any more go -> the new blob"""
+    keep = sorted({i for m in j["meshes"] for q in m["primitives"] for i in (*q["attributes"].values(), q["indices"])})
+    new, views, turn = bytearray(), [], {}
+    for i in keep:
+        a = j["accessors"][i]
+        w = j["bufferViews"][a["bufferView"]]
+        long, at = np.dtype(KIND[a["componentType"]]).itemsize * WIDE[a["type"]] * a["count"], w.get("byteOffset", 0) + a.pop("byteOffset", 0)
+        while len(new) % 4:
+            new.append(0)
+        views.append({"buffer": 0, "byteOffset": len(new), "byteLength": long, **({"target": w["target"]} if "target" in w else {})})
+        new += blob[at:at + long]
+        a["bufferView"], turn[i] = len(views) - 1, len(turn)
+    for m in j["meshes"]:
+        for q in m["primitives"]:
+            q["attributes"], q["indices"] = {k: turn[i] for k, i in q["attributes"].items()}, turn[q["indices"]]
+    j["accessors"], j["bufferViews"], j["buffers"] = [j["accessors"][i] for i in keep], views, [{"byteLength": len(new)}]
+    return new
+
+
 def mark(path):
     """for a model whose own script has baked its light"""
     write(path, *read(path))
@@ -126,22 +146,7 @@ def relight(path, out, grow, least=1800, apart=False):
                 at["TEXCOORD_0"] = put(j, blob, c[:, 3:], 5126, "VEC2", 34962)
             q["indices"] = put(j, blob, f.reshape(-1, 1), 5125, "SCALAR", 34963)
         had, now = had + old, now + sum(len(m[1]) for m in fine)
-    keep = sorted({i for m in j["meshes"] for q in m["primitives"] for i in (*q["attributes"].values(), q["indices"])})    # the old numbers go
-    new, views, turn = bytearray(), [], {}
-    for i in keep:
-        a = j["accessors"][i]
-        w = j["bufferViews"][a["bufferView"]]
-        long, at = np.dtype(KIND[a["componentType"]]).itemsize * WIDE[a["type"]] * a["count"], w.get("byteOffset", 0) + a.pop("byteOffset", 0)
-        while len(new) % 4:
-            new.append(0)
-        views.append({"buffer": 0, "byteOffset": len(new), "byteLength": long, **({"target": w["target"]} if "target" in w else {})})
-        new += blob[at:at + long]
-        a["bufferView"], turn[i] = len(views) - 1, len(turn)
-    for m in j["meshes"]:
-        for q in m["primitives"]:
-            q["attributes"], q["indices"] = {k: turn[i] for k, i in q["attributes"].items()}, turn[q["indices"]]
-    j["accessors"], j["bufferViews"], j["buffers"] = [j["accessors"][i] for i in keep], views, [{"byteLength": len(new)}]
-    write(out, j, new)
+    write(out, j, pack(j, blob))
     print(f"lit {os.path.basename(path)[:-4]}: {had} -> {now} triangles, edges up to {most:.1f} of {size:.0f}")
 
 

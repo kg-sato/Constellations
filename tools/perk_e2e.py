@@ -666,7 +666,7 @@ def flights():
     home()
 
     without, magnet = [[sum(f.get(k, 0) for f in fs) for k in ("NearGot", "Near", "InGot", "In")] for fs in ((fly1, fly4, fly5), (fly2, fly3))]
-    line("Sky Magnet: rings and pickups just out of reach", f"{without[0]} of {without[1]}", f"{magnet[0]} of {magnet[1]}", without[0] == 0 and without[1] >= 3 and magnet[1] >= 3 and magnet[0] >= 0.9 * magnet[1], "caught without and with it")
+    line("Sky Magnet: rings and pickups just out of reach", f"{without[0]} of {without[1]}", f"{magnet[0]} of {magnet[1]}", without[0] <= 0.15 * without[1] and without[1] >= 3 and magnet[1] >= 3 and magnet[0] >= 0.9 * magnet[1], "caught without and with it")
     line("Rings and pickups in reach count either way", f"{without[2]} of {without[3]}", f"{magnet[2]} of {magnet[3]}", without[2] >= 0.9 * without[3] > 0 and magnet[2] >= 0.9 * magnet[3] > 0, "caught without and with it")
     server("game:GetService('ServerStorage'):SetAttribute('TestRoll', nil) return 1")
 

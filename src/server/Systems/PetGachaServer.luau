@@ -700,7 +700,7 @@ end
 -- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone). Same GetZoneTable as
 -- the rolls; base (non-pity) odds plus the pity state. An unknown key returns empty rates.
 -- event = the sky event that is on, picks = how many pets of a landing he saves, sureTier = the rarity tier his next landing is
--- promised (0 = none): UI/OddsCard, the list behind every ODDS button.
+-- promised (0 = none): for a list of the true chances (docs/parked/OddsCard.luau).
 function PetGachaServer.GetRates(player: Player, key: string): Info
 	local kind, num = string.match(if type(key) == "string" then key else "", "^(%a+)(%d+)$")
 	local n = tonumber(num)

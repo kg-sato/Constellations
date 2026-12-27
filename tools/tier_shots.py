@@ -360,7 +360,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     try:
         seed({"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6,
-              "BestZone": 6, "ClaimedMilestones": {str(z): True for z in range(2, 7)}})
+              "BestZone": 6, "ClaimedMilestones": {str(z): True for z in range(2, 7)}} | ({"Settings": {"ReducedMotion": True}} if os.environ.get("CALM") == "1" else {}))  # CALM=1 = Reduced Motion
         print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
         review_play.front()
         for _ in range(60):

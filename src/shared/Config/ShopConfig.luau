@@ -4,7 +4,7 @@
 -- with the fallback price. Real ids are a Morning Human Check (create passes/products in Creator Hub, paste ids here).
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
 -- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
--- RandomItemsRestricted is true; their cards carry the ODDS button, UI/OddsCard, 2026-12-27). MultiPet (more random rolls)
+-- RandomItemsRestricted is true). MultiPet (more random rolls)
 -- counts too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
 -- On = false takes an item out of the shop: no card and no purchase window. A receipt that still comes in is always honoured.
 -- docs/SHOP_CHOICES.md is the owner's list of these items: what each is for and how to create it on the site.

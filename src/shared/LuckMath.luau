@@ -271,7 +271,7 @@ function LuckMath.MutationChance(mut: string, activeEvent: string?, section: num
 end
 
 -- Everything one pet's roll can give, each with its true chance: the species of the section, the sizes and the looks (modifiers).
--- Each of the three lists adds up to 1. What UI/OddsCard shows before luck is bought.
+-- Each of the three lists adds up to 1. For a list of the true chances (docs/parked/OddsCard.luau).
 function LuckMath.Outcomes(zoneId: number, effectiveLuck: number, activeEvent: string?): ({ Rate }, { { Id: string, Chance: number } }, { { Id: string, Chance: number } })
 	local sizes, looks = {}, {}
 	for _, id in PetsConfig.SizeOrder do
@@ -306,11 +306,32 @@ end
 -- Day 16 (owner: "just say the odds are different from what they are. Its for added effect, only paid eggs need
 -- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
 -- Day 17 (owner: "The default for commons should be 1in5 ... Secret should be 1in 5mil", "It should be exponential"):
--- shown N = the rarity's Shown N (a range climbs from the first to the last section that has the rarity, so Uncommon
--- reads 1 in 10 in section 1 and 1 in 20 in section 2), times the size's and the mutation's Shown multipliers (2x-20x).
+-- shown N = the pet's own N, times the size's and the mutation's Shown multipliers (2.1x-19.7x), a whole number. 2026-12-27 (owner: "change
+-- it so that not all rarity pets are the same odds"): a rarity's Shown range is shared out among its pets, the later their section the
+-- rarer, in uneven steps, so no two pets read the same.
 -- pet = { Rarity or SpeciesId, SizeTier, MutMod }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
 -- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
 -- Roblox's paid random items rule. A paid egg must print true odds.
+local ownN: { [string]: number } = {}
+for tier, rarity in PetsConfig.RarityOrder do
+	local own = {}
+	for _, d in PetsConfig.List do
+		if d.Rarity == rarity then
+			table.insert(own, d)
+		end
+	end
+	table.sort(own, function(a, b)
+		return if a.Section ~= b.Section then a.Section < b.Section else a.Id < b.Id
+	end)
+	local lo, hi = PetsConfig.Rarities[rarity].Shown[1], PetsConfig.Rarities[rarity].Shown[2]
+	for i, d in own do
+		local step = i - 1
+		if i > 1 and i < #own then
+			step += 0.6 * ((math.sin(127.1 * i + 311.7 * tier) * 43758.5453) % 1 - 0.5) -- repeatable, and never past its neighbour
+		end
+		ownN[d.Id] = math.floor(lo * (hi / lo) ^ (step / math.max(#own - 1, 1)) + 0.5)
+	end
+end
 function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	local def = if type(pet) == "table" and pet.SpeciesId then PetsConfig.ById[pet.SpeciesId] else nil
 	local rar = PetsConfig.Rarities[if type(pet) == "table" and pet.Rarity then pet.Rarity elseif def then def.Rarity else ""]
@@ -320,19 +341,8 @@ function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	end
 	local size = PetsConfig.Sizes[if type(pet.SizeTier) == "string" then PetsConfig.SizeAlias[pet.SizeTier] or pet.SizeTier else ""]
 	local mut = PetsConfig.Mutations[if type(pet.MutMod) == "string" then pet.MutMod else ""]
-	local lo, hi = rar.Shown[1], rar.Shown[2]
-	local base = lo
-	if hi ~= lo and def then
-		local first, last = nil, nil
-		for s = 1, #ZonesConfig.List do
-			if PetsConfig.InWindow(s, def.Rarity) then
-				first, last = first or s, s
-			end
-		end
-		local f = if first and last and last > first then math.clamp((def.Section - first) / (last - first), 0, 1) else 0
-		base = math.floor(lo * (hi / lo) ^ f + 0.5)
-	end
-	return base * (if size then size.Shown else 1) * (if mut then mut.Shown or 1 else 1)
+	local base = def and ownN[def.Id] or rar.Shown[1] -- the pets that are only sold are not in the list
+	return math.floor(base * (if size then size.Shown else 1) * (if mut then mut.Shown or 1 else 1) + 0.5)
 end
 
 -- N of "1 in N": 2.1, 45, 3.21K, 133M
@@ -361,7 +371,7 @@ end
 
 -- 2026-12-22 (owner: "Have a slow / count up reveal(integers only) for the 1 in x counter for the pets"): the whole number
 -- with commas that a reveal counts in: 5, 2,500, 5,000,000
-local MOST = 9e15 -- the last whole numbers a double holds; the rarest pet at its best is 1 in 2,000,000,000,000,000
+local MOST = 9e15 -- the last whole numbers a double holds; the rarest pet at its best is 1 in about 2,500,000,000,000,000
 function LuckMath.WholeOneIn(n: number): string
 	local s = string.format("%.0f", if n == n then math.clamp(math.floor(n + 0.5), 1, MOST) else 1)
 	local more

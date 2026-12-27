@@ -52,7 +52,6 @@ local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") 
 local FilmSpeed = require(Client:WaitForChild("Cine"):WaitForChild("FilmSpeed") :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") :: ModuleScript) :: any
-local QteUI = require(Client:WaitForChild("UI"):WaitForChild("QteUI") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local StormClouds = require((script.Parent :: Instance):WaitForChild("StormClouds", 10) :: ModuleScript) :: any
 local FallFilm = require((script.Parent :: Instance):WaitForChild("FallFilm", 10) :: ModuleScript) :: any
@@ -823,10 +822,6 @@ function M.New(env: Env): any
 			end,
 			face = function(p: Vector3, seconds: number)
 				faceDir(p.X - site.Player.X, p.Z - site.Player.Z, seconds)
-			end,
-			qte = function(seconds: number, at: UDim2): any?
-				local ok, q = pcall(QteUI.Start, { Kind = "Ring", At = at, Beat = seconds })
-				return if ok then q else nil
 			end,
 		})
 	end

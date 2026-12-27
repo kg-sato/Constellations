@@ -6,7 +6,8 @@ used again; kept only for rollback).
   python tools/stud_pets_swap.py [Id ...]        (no ids = all 24)   add --no-upload to reuse the last logged asset id
   python tools/stud_pets_swap.py --sculpt [Id ...]   Day 6: the voxel-sculpted pets (tools/art/sculpt_pets.py output in
                                                      assets/models/SculptPets, same contract). Without --sculpt the Day 4
-                                                     pets go back in (rollback: add --no-upload).
+                                                     pets go back in (rollback: add --no-upload). Since 2026-12-27 it takes
+                                                     the shaded models of assets/models/PetsLit: run tools/art/petlight.py first
 
 Template: an invisible 1x1x1 Root at the origin (= bottom centre, front -Z) and one MeshPart per JSON part at
 CFrame.new(bbox_center_roblox) (the GLB import centres each MeshPart on its box). Attributes per part: Kind (part / face /
@@ -26,6 +27,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCULPT = "--sculpt" in sys.argv
 DIRNAME = "SculptPets" if SCULPT else "StudPets"
 DIR = ROOT / "assets" / "models" / DIRNAME
+LIT = ROOT / "assets" / "models" / "PetsLit"  # 2026-12-27: the sculpted pets with light and shade in their colours (tools/art/petlight.py)
 STUD = "rbxassetid://85038186601744"  # assets/textures/StudRelief.png (tools/section_sky_upload.py; assets/uploads.json)
 IDS = sorted(p.stem for p in DIR.glob("*.json"))
 
@@ -110,6 +112,28 @@ if info.seat_y then -- Day 6: where a rider stands on this pet (tools/art/pet_se
 end
 out:SetAttribute("AssetId", "__AID__")
 out.Parent = pets
+-- the same shapes in greys, for the rare colours (tools/art/petlight.py, PetVisualController.applyMutation)
+local greys = RS.Assets:FindFirstChild("PetsGrey") or Instance.new("Folder")
+greys.Name = "PetsGrey"
+greys.Parent = RS.Assets
+if greys:FindFirstChild("__ID__") then
+	greys["__ID__"]:Destroy()
+end
+local grey = Instance.new("Folder")
+grey.Name = "__ID__"
+for _, p in info.parts do
+	local part = m:FindFirstChild("Grey_" .. p.name, true)
+	if part then
+		part:ClearAllChildren()
+		part.Name = p.name
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		part.Parent = grey
+	end
+end
+if #grey:GetChildren() > 0 then
+	grey.Parent = greys
+end
 m:Destroy()
 local _, size = out:GetBoundingBox()
 return string.format("OK %d parts, box %.1fx%.1fx%.1f: %s", #rep, size.X, size.Y, size.Z, table.concat(rep, " | "))
@@ -117,7 +141,7 @@ return string.format("OK %d parts, box %.1fx%.1fx%.1f: %s", #rep, size.X, size.Y
 
 def last_id(glb):
     log = json.loads((ROOT / "assets" / "uploads.json").read_text(encoding="utf-8"))
-    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and DIRNAME in e.get("file", "")]
+    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and glb.parent.name in e.get("file", "")]
     return hits[-1]["assetId"] if hits else None
 
 
@@ -127,7 +151,7 @@ def main():
     print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
                      'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
     for tid in ids:
-        glb = DIR / f"{tid}.glb"
+        glb = (LIT if SCULPT else DIR) / f"{tid}.glb"
         info = json.loads((DIR / f"{tid}.json").read_text(encoding="utf-8"))
         aid = last_id(glb) if "--no-upload" in args else None
         if not aid:

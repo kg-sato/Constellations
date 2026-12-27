@@ -621,6 +621,17 @@ local function showTip(frame)
 	end
 end
 
+local function peek(frame, sec) -- opens its card for a moment
+	showTip(frame)
+	local token = {}
+	events.TipToken = token
+	task.delay(sec, function()
+		if events.TipToken == token and events.TipFor == frame then
+			showTip(nil)
+		end
+	end)
+end
+
 local function hookTip(frame)
 	local grow = Instance.new("UIScale")
 	grow.Name = "HoverScale"
@@ -637,14 +648,7 @@ local function hookTip(frame)
 	end)
 	frame.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.Touch then
-			showTip(frame)
-			local token = {}
-			events.TipToken = token
-			task.delay(2.5, function()
-				if events.TipToken == token and events.TipFor == frame then
-					showTip(nil)
-				end
-			end)
+			peek(frame, 2.5)
 		end
 	end)
 end
@@ -692,7 +696,10 @@ local function updateEvents(inLayout)
 			want[b.Slot] = { Sign = b.Sign, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then "x" .. EventsConfig.DailyLuckX(v) else v, b.Words } } }
 		end
 	end
-	if (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
+	local drinks = ctxRef and ctxRef.State and ctxRef.State.CineBusy == "Potion" -- his film hides the HUD
+	if drinks then
+		events.Drunk = true
+	elseif (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
 		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
 		want[10] = { Sign = "pat_luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
 	end
@@ -719,6 +726,13 @@ local function updateEvents(inLayout)
 		end
 	end
 	events.Shown = shown
+	if events.Drunk and want[10] then -- the film is over: the potion comes into the pill and says what it does
+		events.Drunk = nil
+		task.delay(0.6, function()
+			UITheme.pop(events.Slots[10].Frame, 0.3, 0.6)
+			peek(events.Slots[10].Frame, 3.5)
+		end)
+	end
 	-- the modifiers that are always on: Luck
 	local lm = events.Mods[1]
 	local lt = luckText()
@@ -860,9 +874,9 @@ local function updateBadges()
 end
 
 ---------------------------------------------------------------------------------------------------------- results
--- What was in a gift, a chest or a day (HubServer's Opened), in one line
-local function inside(opened)
-	local dust, parts = 0, {}
+-- What was in a gift, a chest or a day (HubServer's Opened), in one line. money = what the claim pays beside them (a day)
+local function inside(opened, money)
+	local dust, parts = tonumber(money) or 0, {}
 	for _, g in if type(opened) == "table" then opened else {} do
 		dust += tonumber(g.Stardust) or 0
 		if g.Kind == "Potion" or g.Kind == "Money" or g.Kind == "Train" then
@@ -886,7 +900,7 @@ local function successText(action, i)
 		return tostring(i.Name or (def and def.Name) or "New wings") .. " unlocked!"
 	elseif action == "ClaimDaily" then
 		local luck = if tonumber(i.LuckX) then ", x" .. i.LuckX .. " Luck" else ""
-		return string.format("Day %s: %s%s!", tostring(i.Day or "?"), inside(i.Opened), luck)
+		return string.format("Day %s: %s%s!", tostring(i.Day or "?"), inside(i.Opened, i.Stardust), luck)
 	elseif action == "ClaimPlaytime" and type(i.Opened) == "table" then
 		return "Gift: " .. inside(i.Opened) .. "!"
 	elseif action == "ClaimChest" and type(i.Opened) == "table" then
@@ -1224,6 +1238,7 @@ end
 
 function HUDController.Init(ctx)
 	ctxRef = ctx
+	ctx.State.DailyDue = true -- until Start knows whether a present waits (today)
 	local lp = Players.LocalPlayer
 	local playerGui = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 10)
 	if not playerGui then
@@ -1446,7 +1461,7 @@ function HUDController.Init(ctx)
 	if M.OfferCard then
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
-			return hudMode ~= "Hub" or luckDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
+			return hudMode ~= "Hub" or luckDue or ctx.State.DailyDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 				or Players.LocalPlayer:GetAttribute("Training") == true or Players.LocalPlayer:GetAttribute("TunnelCard") == true -- its card stands at the same place
 				or phoneBusy()
 		end, OnChange = function()
@@ -1487,6 +1502,9 @@ function HUDController.Init(ctx)
 			if ev then
 				luckDue = true
 				task.delay((EventArrival.HIT[id] or 0) + 0.8, function() -- the sky has its moment first (Flight/EventArrival)
+					while ctx.State.DailyDue do
+						task.wait(0.2)
+					end
 					luckDue = false
 					if type(worldEvent) == "table" and worldEvent.activeEvent == id then
 						M.LuckBanner.Event(ev, function() -- a bought one can make it longer meanwhile
@@ -1530,6 +1548,42 @@ function HUDController.Init(ctx)
 	updateEvents()
 end
 
+-- A new day's present is the first film of a join (owner, 2026-12-27: "Make it so that the dailies is the first cutscene the player
+-- sees when they login on each day"). It is claimed for him when he stands in the hub; after its film the calendar opens with the day
+-- stamped, and once he has closed that, all else of a join may come: until then State.DailyDue holds back every other film, window and
+-- card (Cinematics' queue, EventFilm and FrostIntro, the hub tour, the luck card, the offers, the welcome). A first visit has its tutorial.
+local function today(ctx)
+	local lp, cine = Players.LocalPlayer, ctx.Get("Cinematics")
+	local auto = lp:GetAttribute("AutoTest")
+	if not cine or not M.DailyScreen or lp:GetAttribute("DataLoaded") ~= true or lp:GetAttribute("IntroPending") == true
+		or (tonumber(lp:GetAttribute("BestZone")) or 0) < 1 or (type(auto) == "string" and auto ~= "")
+		or game:GetService("RunService"):IsStudio() and workspace:GetAttribute("FrostShift") ~= nil and workspace:GetAttribute("QADaily") ~= true -- the tools' own Plays (tools/studio.py)
+		or not select(2, M.DailyScreen.State(ctx.State.Profile, workspace:GetServerTimeNow())) then
+		return
+	end
+	local how, t0 = nil, os.clock()
+	local ended = cine.Finished:Connect(function(_, h)
+		how = h
+	end)
+	local refused = ctx.State.Signals.HubActionResult:Connect(function(action, ok)
+		if action == "ClaimDaily" and not ok then
+			how = "refused"
+		end
+	end)
+	hubAction("ClaimDaily", nil)
+	while not how and (cine.IsPlaying() or os.clock() - t0 < 15) do -- 15 s: he flew off, or the answer never came
+		task.wait(0.1)
+	end
+	ended:Disconnect()
+	refused:Disconnect()
+	if (how == "end" or how == "skip") and not M.ScreenManager.IsOpen() then
+		openScreen("Daily")
+		repeat
+			task.wait(0.3)
+		until not M.ScreenManager.IsOpen()
+	end
+end
+
 function HUDController.Start(ctx)
 	if M.WorldBillboards then
 		task.spawn(M.WorldBillboards.Run)
@@ -1537,12 +1591,17 @@ function HUDController.Start(ctx)
 	if M.OfferCard then
 		task.spawn(M.OfferCard.Run)
 	end
-	task.spawn(function() -- Rested welcome once per session, after the save has loaded
+	task.spawn(function() -- what a join opens, one after the other, once the save has loaded: today's present, then the Rested welcome
 		local lp = Players.LocalPlayer
 		local t0 = os.clock()
 		-- 2026-12-23: and after the loading screen has gone, which covered most of the card's six seconds
 		while (lp:GetAttribute("DataLoaded") ~= true or lp.PlayerGui:FindFirstChild("LoadingScreen")) and os.clock() - t0 < 30 do
 			task.wait(0.5)
+		end
+		local ok, err = pcall(today, ctx)
+		ctx.State.DailyDue = nil
+		if not ok then
+			warn("[HUDController] the daily present failed: " .. tostring(err))
 		end
 		task.wait(1.5)
 		welcome.Past = true -- the offers may come; while the card stands, On holds them back

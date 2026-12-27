@@ -24,6 +24,23 @@ MAP = [  # (src folder relative to ROOT/src, Studio parent path, folder created 
 SKIP = {"shared": {"Config"}, "server": {"Core", "Systems", "Tests", "WorldBuilder"}}
 
 
+# {"1": studio id, "2": a second Studio's}; STUDIO_LANE says which one a tool talks to. Tried on 2026-12-27: one Roblox account can have a place open only
+# once, so a second Studio on the same place throws the first one out; it needs a local copy of the place, and 4 GB of memory more
+LANES = ROOT / "qa" / "studio_lanes.json"
+if LANES.exists():
+    os.environ["STUDIO_ID"] = json.loads(LANES.read_text(encoding="utf-8")).get(os.environ.get("STUDIO_LANE", "1"), "")  # for studio_live.py
+
+
+def pick(found):
+    """the Studio of this tool's lane: two may be open (2026-12-27); without the list the one that has a place open"""
+    want = json.loads(LANES.read_text(encoding="utf-8")).get(os.environ.get("STUDIO_LANE", "1")) if LANES.exists() else None
+    if want and want not in [s["id"] for s in found]:
+        if os.environ.get("STUDIO_LANE", "1") != "1":
+            raise SystemExit("the second Studio is not open")
+        want = None
+    return want or ([s for s in found if s.get("mode") != "Unavailable"] or found)[0]["id"]
+
+
 _mine = threading.local()  # one open MCP session a thread: a new server for every call cost 0.5 s, an open one answers in 0.08 s
 
 
@@ -42,7 +59,7 @@ def keep(tool, args):
                     if found:
                         break
                     time.sleep(0.5)
-                _mine.id = ([s for s in found if s.get("name") == os.environ["STUDIO_PLACE"]] or found)[0]["id"]
+                _mine.id = pick(found)
             r = _mine.rpc("tools/call", {"name": tool, "arguments": {"studio_id": _mine.id, **args}})
             out = []
             for c in r["result"].get("content", []):

@@ -372,20 +372,25 @@ local okAll, err = pcall(function()
 	check("1 in N: Divine Colossal Cosmic (section 4)", math.abs(best - PetsConfig.Rarities.Divine.Chance * 1.6 / w4 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
 	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
-	local unc = {}
-	for _, d in PetsConfig.List do
-		if d.Rarity == "Uncommon" then
-			unc[d.Section] = d.Id
+	-- 2026-12-27: every pet has a number of its own, whole but not round; any pet reads rarer than all of the rarities below; about ten times as much every rung
+	local odd, seen, tens, top, was = {}, {}, true, 0, nil
+	for i, rarity in PetsConfig.RarityOrder do
+		local lo, hi = math.huge, 0
+		for _, d in PetsConfig.List do
+			if d.Rarity == rarity then
+				local n = LuckMath.ShownOneIn(nil, { SpeciesId = d.Id })
+				if seen[n] or n ~= math.floor(n) or n <= top or (n >= 1000 and n < 1e9 and n % 100 == 0) then
+					table.insert(odd, d.Id .. " " .. n)
+				end
+				seen[n], lo, hi = true, math.min(lo, n), math.max(hi, n)
+			end
 		end
+		tens = tens and (i < 6 or was == nil or (lo / was > 8 and lo / was < 14))
+		top, was = hi, lo
 	end
-	local u1, u2 = LuckMath.ShownOneIn(nil, { SpeciesId = unc[1] }), LuckMath.ShownOneIn(nil, { SpeciesId = unc[2] })
-	local tens, was = true, 1000
-	for i = 6, #PetsConfig.RarityOrder do -- Sacred 1 in 100,000, ten times as much every rung
-		local n = LuckMath.ShownOneIn(nil, { Rarity = PetsConfig.RarityOrder[i] })
-		tens, was = tens and n == was * 10, n
-	end
-	check("shown 1 in N: the owner's table (Common 5, Uncommon 10-20, Sacred 100K, x10 a rung), size x20 and Midnight x10 on top", shownC == 5 and shownS == 1e11 and tens
-		and u1 == 10 and u2 == 20 and shownBig == 1e11 * 20 * 10 and LuckMath.WholeOneIn(2e15) == "2,000,000,000,000,000", string.format("%.0f %.0f %s u%s-%s", shownC, shownS, LuckMath.FormatOneIn(shownBig), tostring(u1), tostring(u2)))
+	check("shown 1 in N: each pet its own", #odd == 0, table.concat(odd, ", "))
+	check("shown 1 in N: the owner's table (Common about 5, Sacred about 100K, about x10 a rung), size x19.7 and Midnight x9.8 on top", shownC >= 3 and shownC <= 7 and shownS > 8e10 and shownS < 1.2e11 and tens
+		and math.abs(shownBig / shownS - 19.7 * 9.8) < 0.01 and LuckMath.WholeOneIn(2e15) == "2,000,000,000,000,000", string.format("%.0f %.0f %s", shownC, shownS, LuckMath.FormatOneIn(shownBig)))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil
@@ -1220,7 +1225,7 @@ do -- a set that only tools/film_lab.py has put into its test game is missing fo
 	end
 	check("every wing film's set is in the place", #missing == 0, table.concat(missing, " "))
 end
-do -- the odds a player reads (UI/OddsCard) are the ones that are rolled
+do -- the list of the true chances (LuckMath.Outcomes) are the ones that are rolled
 	local L = require(tmp.Shared.LuckMath) -- the copy of this run: Studio keeps the first version it has read
 	local bad = {}
 	for zone = 1, 16 do

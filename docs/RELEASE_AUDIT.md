@@ -22,21 +22,21 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## B. Every feature, played
 | # | What | How | State |
 |---|---|---|---|
-| B1 | A new player's first minutes, with real clicks | first_run_shots (PC, phone), pick_probe | open |
+| B1 | A new player's first minutes, with real clicks | first_run_shots (PC, phone), pick_probe | ok: first visit from loading screen to the first pet on PC and phone, no errors |
 | B2 | Every pass, product, bundle and Sky Tree level | perk_e2e | ok: 120 of 120, no errors |
-| B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | ok: 30 of 30 for upgrades and two players; training visits PC 84 of 85, phone 58 of 59 (one check was the test's own race, the count after ten visits is being repeated) |
+| B3 | Training: steering, coins, gates, upgrades, its popup | workshop_e2e, tunnel_shots | ok: training PC 84 of 85, phone 58 of 59 (the two left are the test's own: a race, and a count that rose by 6 of 814 pieces the tunnel keeps for later); ten visits leave nothing behind |
 | B4 | Boreas: visit, window, shop, potion | frost_e2e, gates/frostfall | ok, nothing failed |
 | B5 | Warp launch, hands off, airship trips | warp_ship_e2e | ok: 41 of 41 checks pass: warp, hands off, airship trips, PC and phone |
 | B6 | Time away, daily, gifts, chests, weekly | offline_shots, rewards_shots, bag_shots | ok: away bonus on PC and phone, daily, gifts, weekly, bag, 0 errors |
 | B7 | Pets: full bag, placing, equipping, deleting, merging, pens | fullbag_probe, pen_place_probe, pets_ui_shots | ok: full bag of 50 pets, pens, bag flight and the Pets window, 0 errors, PC and phone |
 | B8 | Settings: every switch does what it says | read + Play | ok: read, all 14 are used by the game |
-| B9 | Walking the hub: nothing to get stuck in, nothing to fall through, reset and falling off the island | collide_probe, walk_check, own test | open |
-| B10 | Leaving and coming back; resetting the character in every state | own test | open |
+| B9 | Walking the hub: nothing to get stuck in, nothing to fall through, reset and falling off the island | collide_probe, walk_check, own test | ok: every plot to the launch pad in 2.1 to 2.7 seconds on its own way, nothing in between; collisions and reset (also off the island) without errors |
+| B10 | Leaving and coming back; resetting the character in every state | own test | ok: reset in 11 states (hub, aiming, take-off, flight, fall, pick, training, wings bought, windows, off the island): he stands in the hub about 6 s later with wings, camera and buttons, the next launch flies, no errors |
 
 ## C. Every scene, animation, effect, sound
 | # | What | How | State |
 |---|---|---|---|
-| C1 | Opening, tutorial scenes | film_lab / first_run_shots | open |
+| C1 | Opening, tutorial scenes | film_lab / first_run_shots | ok: whole first visit on film on PC and phone, one fault found (row 40) |
 | C2 | The fall and its fights, for every section group and rarity | film_sheet, film_lab | ok: falls and fights of sections 1, 4, 5, 9, 13, 15 filmed and looked at |
 | C3 | Reveals of all rarities, one pet and several, the way home | reveal_film | ok: all 15 rarities filmed, their endings too, looked at; the way home 2.9 s for one pet and for three; no errors |
 | C4 | New zone | done 2026-12-26, 15 of 15 | ok |
@@ -122,5 +122,6 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | 35 | Asteroid smoke too solid, cuts through pets (owner, 27 Dec) | done: see-through blocks (owner: 'the blocky style for smoke was good, just it looked too solid'), always behind bodies; 11 landings filmed incl. Reduced Motion, at most 2 flashes a second; phone film open |
 | 36 | Paid luck items need their odds shown (Roblox rule) | done: on every such card, the Sky Tree charm, CALL THEM BACK and its new three-pet card; lists open, change section and close with real clicks on PC and phone |
 | 37 | Pets too small against other games (owner's thumbnail test: larger pets hold players better) | done: PetsConfig.BaseSize 2; pens, beside the player, reveals to Colossal, landing, way home looked at on PC and phone |
-| 38 | CALL THEM BACK sold blind: no look at the pets first, no film of its own | done: the card with the three pets (moving background, stats, odds counting up) opens first, then its own film; whole purchase with the server's own offer on PC: button, card, Buy, receipt, film, two pets more; phone the same but for one click of the test |
+| 38 | CALL THEM BACK sold blind: no look at the pets first, no film of its own | done: a card with the three pets (moving background, stats, odds counting up) opens first, then its own film. Whole purchase with the server's own offer (button, card, Buy, receipt, film, two pets more) passes on PC, phone and phone with Reduced Motion, 1 flash a second at most |
 | 39 | Pet clips and walks: 18 of 135 pets put a foot 0.05 to 0.17 studs into the ground or slide a little; Loom Spider's run 0.36 | tricks 270 of 270 pass; the spider being looked at, the rest too small to see |
+| 40 | Uncommon reveal: a moss cushion hid the closing picture taken from the ground, because the lens stands farther out for the bigger pets (seen in a first visit on the phone) | ok: moss lies lower; filmed again on phone (11 films) and PC (2): face and chest clear in every closing picture. Where the pet bursts out of the ground its heap of earth still covers the legs (left as is) |

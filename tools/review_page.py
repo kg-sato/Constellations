@@ -1,13 +1,17 @@
 """The owner's review page: every film, screen and animation of the game, each with "Good", "Change" and a note (no Studio).
     python tools/review_page.py list      what is missing or older than the newest change of its source
-    python tools/review_page.py build     qa/review/page/: index.html, small copies of the newest clips and pictures
+    python tools/review_page.py build     qa/review/page/: small copies of the newest clips and pictures; qa/rp/: the page as it is published,
+                                          every file under a number that stays its own (qa/review/numbers.json); prints what changed.
+                                          Two pages, because one may hold 256 MiB: qa/rp/page1 (wings, windows, flying, pets) and page2 (PAGE2)
 Films come from qa/lab (tools/film_lab.py): the newest clip of a case; pictures from the folders named in STILLS. The page keeps the
 answers in its database ("notes"), or in the browser when there is none. Nothing in qa/ is ever committed."""
-import concurrent.futures as cf, html, json, pathlib, re, subprocess, sys  # noqa: E401
+import base64, concurrent.futures as cf, hashlib, io, json, pathlib, re, subprocess, sys  # noqa: E401
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LAB, OUT = ROOT / "qa" / "lab", ROOT / "qa" / "review" / "page"
+LAB, OUT, PUB, NUMBERS = ROOT / "qa" / "lab", ROOT / "qa" / "review" / "page", ROOT / "qa" / "rp", ROOT / "qa" / "review" / "numbers.json"
+PAGE2 = ("landing", "reveal", "sections", "hub", "events")  # the sections of page 2
+LINKS = ("https://claude.ai/artifact/8DgpfAop61Us9iGLvCVYta", "https://claude.ai/artifact/UejTfAeepzK7UJLWghcVZs")  # where the two pages are
 WINGS = re.findall(r'Tier = (\d+), Id = "\w+", Name = "([^"]+)"', (ROOT / "src/shared/Config/WingsConfig.luau").read_text(encoding="utf-8"))
 RARITY = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial"]
 PETS = re.findall(r'\{ Id = "(\w+)", Name = "([^"]+)", Rarity = "(\w+)", Section = (\d+)', (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8"))
@@ -20,7 +24,10 @@ def C(name, *variants, text=""):
 
 
 FILMS = [
-    ("landing", "Landing and the pick", "New: the cloud giant is gone. You fall as a burning comet with the pets, then pick one of three clouds.", [
+    ("wings", "Wings", "All 16 pairs as they are now: on the player's back from every side, in flight, and the film when they are bought.", [
+        C(n, ("From every side", f"file:progress/wings/*_Wings-{t}-*.mp4"), ("In flight", f"file:review/flight/{int(t):02d}_flight.mp4"),
+          *([("Bought", t), ("Bought, Reduced Motion", f"{t}_r")] if t != "1" else [])) for t, n in WINGS]),
+    ("landing", "Landing and the pick", "Being changed right now: no button press in the fall, the real pet never shows in the cages, a glow round the rarer ones. These clips are from before.", [
         C("Landing, way in 1", ("Whole", "open1"), ("Phone", "open1", "phone_20x9")),
         C("Landing, way in 2", ("Whole", "open2")),
         C("Crash and pick, ending 1", ("Whole", "end1"), ("Reduced Motion", "end1_r")),
@@ -31,8 +38,6 @@ FILMS = [
         C("Into a storm cloud", ("1", "hit_v1"), ("2", "hit_v2"), ("3", "hit_v3"))]),
     ("reveal", "Pet reveals", "One for every rarity.", [
         C(r, ("Whole", f"rv_{r}"), ("Last pictures", f"rv_{r}_end"), ("Reduced Motion", f"rv_{r}_r")) for r in RARITY]),
-    ("wings", "New wings", "Plays when the pair is bought.", [
-        C(n, ("Whole", t), ("Reduced Motion", f"{t}_r")) for t, n in WINGS if t != "1"]),
     ("sections", "A new section, first time", "Three seconds at most.", [
         C(SECTION[str(i)], ("First time", f"land{i}"), ("Later", f"known{i}")) for i in range(2, 17)]),
     ("fly", "Take-off and way home", "", [
@@ -43,7 +48,7 @@ FILMS = [
         C("CALL THEM BACK!", ("First time", "callback"), ("Later", "callback_s"), ("One pet", "callback1"), ("Reduced Motion", "callback_r"), ("Phone", "callback", "phone_20x9"), text="New: after Save All 3 in the hub."),
         C("Merge three pets", ("First time", "merge_v1"), ("Short 2", "merge_s_v2"), ("Short 3", "merge_s_v3"), ("Reduced Motion", "merge_v1_r")),
         C("Pet gift", ("First time", "unbox_v1"), ("Short 2", "unbox_s_v2"), ("Short 3", "unbox_s_v3")),
-        C("Index page full", ("First time", "index_v1"), ("Short 2", "index_s_v2"), ("Short 3", "index_s_v3")),
+        C("Index page full", ("Section 1", "index"), ("Section 6", "index6"), ("Section 12", "index12"), ("Reduced Motion", "index_r"), text="One film; its statues are the pets of the page he has filled."),
         C("Sky Tree", ("First visit", "visit0"), ("Short 1", "visit1"), ("Short 2", "visit2"), ("Short 3", "visit3")),
         C("Training: all three upgraded", ("1", "ws_set_v1"), ("2", "ws_set_v2"), ("3", "ws_set_v3")),
         C("Training gate grows", *[(f"Look {i}", f"ws_grow{i}") for i in range(2, 6)]),
@@ -86,11 +91,7 @@ STILLS = [
         ("CALL THEM BACK!, the button", {"PC": "overlap/callback/pc_16x9_back_first_0.png", "Phone": "overlap/callback/phone_20x9_back_first_0.png"}),
         ("CALL THEM BACK!, the three pets", {"PC": "overlap/callback/pc_16x9_back_first_4.png", "Phone": "overlap/callback/phone_20x9_back_first_4.png",
                                               "Rare ones": "overlap/callback/pc_16x9_back_rare_4.png", "Rare ones, phone": "overlap/callback/phone_20x9_back_rare_4.png"})]),
-    ("odds", "ODDS lists", "Roblox asks for these before luck is sold.", [
-        (n, {"PC": O.format("pc_16x9", k), "Phone": O.format("phone_20x9", k)}) for n, k in (
-            ("Shop, first page", "Featured"), ("Shop, boosts", "Boosts"), ("Shop, passes", "Passes"), ("Sky Tree, Lucky Charm", "tree_list"), ("CALL THEM BACK!", "back_list"))]),
-    ("flights", "Wings in flight", "", [(n, {"Flying": f"review/flight/{int(t):02d}_flight.mp4"}) for t, n in WINGS]),
-    ("start", "Loading screen", "", [("Loading screen", {"PC": "review/load/pc.mp4", "Phone": "review/load/phone.mp4", "Reduced Motion": "review/load/calm.mp4"})]),
+    ("start", "Loading screen", "Being changed right now: only the capybara stays. This clip is from before.", [("Loading screen", {"PC": "loading_1227/capybara_loading_screen.mp4", "Phone": "review/load/phone.mp4", "Reduced Motion": "review/load/calm.mp4"})]),
 ]
 
 
@@ -115,7 +116,7 @@ def small(job):
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.suffix == ".mp4":
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=-2:480,fps=30", "-c:v", "libx264", "-preset", "medium", "-crf", "30",
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=-2:480,fps=30", "-c:v", "libx264", "-preset", "medium", "-crf", "31",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k", "-ac", "2", "-movflags", "+faststart", str(dst)], capture_output=True, text=True, creationflags=0x4000)  # below Studio
         assert r.returncode == 0, (src, r.stderr[-300:])
         png = dst.with_suffix(".png")
@@ -159,10 +160,39 @@ def main(build):
     for p in [*OUT.glob("v/*"), *OUT.glob("p/*")]:
         if p not in keep:
             p.unlink()  # this tool's own copies only
+    # published: { number: [file, hash] } so that only what changed has to be sent again; the small pictures all in one script
+    PUB.mkdir(exist_ok=True)
+    known = json.loads(NUMBERS.read_text()) if NUMBERS.exists() else {}
+    thumbs, changed, big = {}, [], {}
+    for v in (v for s in page for c in s["c"] for v in c["v"]):
+        src = OUT / v["f"]
+        n, was = known.get(v["f"], [max([k[0] for k in known.values()], default=0) + 1, ""])
+        sha = hashlib.sha1(src.read_bytes()).hexdigest()
+        dst = PUB / f"{n}{src.suffix}"
+        if sha != was or not dst.exists():
+            dst.write_bytes(src.read_bytes())
+            changed.append(dst.name)
+        known[v["f"]] = [n, sha]
+        im, b = Image.open(src.with_suffix(".jpg")).convert("RGB"), io.BytesIO()
+        im.thumbnail((360, 180))
+        im.save(b, "JPEG", quality=66)
+        big[n] = dst.stat().st_size
+        v["f"], thumbs[n] = dst.name, "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+    NUMBERS.write_text(json.dumps(known))
     tpl = (ROOT / "tools" / "review_page.html").read_text(encoding="utf-8")
-    (OUT / "index.html").write_text(tpl.replace("/*DATA*/[]", json.dumps(page, ensure_ascii=False).replace("<", "\\u003c")), encoding="utf-8")
-    total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
-    print(f"{total / 1e6:.0f} MB in {OUT}")
+    order = ["wings", "windows", "signs", "start"]
+    page.sort(key=lambda s: order.index(s["id"]) if s["id"] in order else 9)
+    for k, words in enumerate(("Films: the landing, pet reveals, sections, hub", "Wings, windows, flying, pets")):
+        part = [s for s in page if (s["id"] in PAGE2) == (k == 1)]
+        used = [int(v["f"].split(".")[0]) for s in part for c in s["c"] for v in c["v"]]
+        to = PUB / f"page{k + 1}"
+        to.mkdir(exist_ok=True)
+        (to / "thumbs.js").write_text("window.THUMBS=" + json.dumps({n: thumbs[n] for n in used}), encoding="utf-8")
+        link = f'<a href="{LINKS[1 - k]}" target="_blank" rel="noopener">{words}</a>' if LINKS[1 - k] else ""
+        (to / "index.html").write_text(tpl.replace("/*DATA*/[]", json.dumps(part, ensure_ascii=False).replace("<", "\\u003c")).replace("<!--OTHER-->", link)
+                                       .replace("Fly &amp; Save Pets review", ("Fly &amp; Save Pets review", "Fly &amp; Save Pets films")[k]), encoding="utf-8")
+        print(f"page{k + 1}: {len(used)} files, {sum(big[n] for n in used) / 2**20:.0f} of 256 MiB")
+    print(f"{len(changed)} changed: {' '.join(changed)}")
 
 
 if __name__ == "__main__":

@@ -43,7 +43,6 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
-local OddsCard = require(script.Parent:WaitForChild("OddsCard"))
 
 local ShopScreen = {}
 ShopScreen.Window = { Layout = "Full", Look = "TSR" } -- ScreenManager's TSR bar: the gradient title, the turned X
@@ -407,18 +406,6 @@ function ShopScreen.Build(body, args, api)
 		table.insert(entries, e)
 	end
 
-	-- the ODDS button of an item that raises luck or sells hidden pets, in the card's top corner (px of the card: w, h)
-	local function odds(f, def, w, h, right)
-		if def and def.RandomLuck then
-			local ph = math.clamp(0.1 * h, 18, 32)
-			local pw = 2.5 * ph
-			local x = (0.035 * w + pw / 2) / w
-			OddsCard.Pill(f, { if right then 1 - x else x, (0.035 * w + ph / 2) / h, pw / w, ph / h }, f.ZIndex + 42, function()
-				OddsCard.Open(body, def.Key)
-			end)
-		end
-	end
-
 	-- TSR-03: a section opens with its icon, its name big and a line of what it is; the right end carries `right`
 	local function heading(s, right)
 		if s.NoHead then -- the hero needs no title: only room for the tags that hang over its top edge
@@ -599,7 +586,6 @@ function ShopScreen.Build(body, args, api)
 		if def then
 			local bh = math.max(0.22, tapPx / hh)
 			priceButton(f, e, { 0.17, 0.93 - bh / 2, 0.28, bh }, z + 2)
-			odds(f, def, hw, hh, true)
 			local hit = tapCard(f, function(input)
 				-- a drag across the hero turns it; only a tap buys
 				local dragged = downX and input and typeof(input.Position) == "Vector3" and math.abs(input.Position.X - downX) > 0.12 * holder.AbsoluteSize.X
@@ -827,7 +813,6 @@ function ShopScreen.Build(body, args, api)
 		if ShopConfig.CashPacks[key] then
 			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
 		end
-		odds(f, def, w, h)
 		tapCard(f, function()
 			buy(e)
 		end)

@@ -2,7 +2,7 @@
 -- CallBackCard (owner, 2026-12-27: "make sure theres a popup ui showing the user the pets they would get, make the Ui like a 3 split
 -- showing each pets stats and rarity and odds/ 1 in x. Have animations for both background, pet, aswell as the rampup for odds"):
 -- what the button CALL THEM BACK! opens. One column for each pet of the landing: its rarity's moving world, the pet itself, alive,
--- its name, rarity, what it earns and gives, and its odds counting up. Below: the price, the ODDS list and the time that is left.
+-- its name, rarity, what it earns and gives, and its odds counting up. Below: the price and the time that is left.
 --   CallBackCard.Open({ Pets = the server's three, Zone, Until = os.clock() of the last moment, Buy = fn, OnClose = fn }) -> card
 --   card.Close()
 -- Its own ScreenGui, and UIModalOpen while it stands there, like a window: the HUD, the notices and the hub's films know that.
@@ -19,7 +19,6 @@ local UI = script.Parent
 local Kit = require(UI:WaitForChild("ScreenKit"))
 local TierScene = require(UI:WaitForChild("TierScene"))
 local OddsCount = require(UI:WaitForChild("OddsCount"))
-local OddsCard = require(UI:WaitForChild("OddsCard"))
 local PetCard = require(UI:WaitForChild("PetCard"))
 local ScreenManager = require(UI:WaitForChild("ScreenManager"))
 
@@ -55,8 +54,8 @@ local function column(tile, pet, cw, ch, mine)
 	local z = tile.ZIndex
 	UITheme.shadow(tile, { Alpha = 0.45 })
 	local face = Kit.tsrTile(tile, w.Rarity, { Corner = CORNER, Bezel = 0.03, Rays = 0, Glow = 0, EdgeShare = 0.0034 })
-	local view = math.min(cw * 1.2, ch * 0.8) -- the pet's square, a little wider than its share: the pet stands large
-	local mid = 0.32
+	local view = math.min(cw * 1.2, ch * 0.7) -- the pet's square: its feet stand at 85 % of it, just over its name
+	local mid = 0.345
 	local scene = TierScene.Mount(face.Face, w.Rarity, { Species = w.Id, Group = true, First = false, Corner = CORNER, Level = 2, Focus = Vector2.new(0.5, mid), ZIndex = z + 2 })
 	local veil = UITheme.frame(face.Face, { Name = "Veil", Color = face.Tone.Edge, ZIndex = z + 16 })
 	UITheme.corner(veil, CORNER)
@@ -72,11 +71,11 @@ local function column(tile, pet, cw, ch, mine)
 
 	-- the words, one under the other in the lower part
 	local rows = { { "Name", 1.35 }, { "Tier", 0.95 }, { "Odds", 1.45 }, { "Stats", 1.05 } }
-	local sum, y = 0, 0.58
+	local sum, y = 0, 0.62
 	for _, r in rows do
 		sum += r[2]
 	end
-	local unit = (0.975 - y) / sum
+	local unit = (0.965 - y) / sum
 	local at = {}
 	for _, r in rows do
 		at[r[1]] = { 0.5, y + r[2] * unit / 2, 0.92, r[2] * unit * 0.94 }
@@ -122,11 +121,11 @@ local function column(tile, pet, cw, ch, mine)
 	end
 	local own = { SpeciesId = pet.SpeciesId, SizeTier = pet.SizeTier, MutMod = pet.MutMod }
 	local earns = LuckMath.PedestalIncome(own, 0, found, 1, Kit.Num("BestZone", 1))
-	local money = chip(0.22, 0.4, "icon_cash", "$" .. UITheme.fmtShort(earns) .. "/s", MONEY)
+	local money = chip(0.245, 0.41, "icon_cash", "$" .. UITheme.fmtShort(earns) .. "/s", MONEY)
 	local gives = def and GIVES[def.Role]
 	if gives then
 		local v = PetsConfig.EquipStatsFor(def.Id, pet.SizeTier, pet.MutMod)[gives[2]]
-		chip(0.705, 0.55, gives[1], if gives[2] == "Luck" then string.format("+%s Luck", tostring(math.round(v * 100) / 100)) else string.format("+%d%% %s", math.round(v), gives[3]), C.White)
+		chip(0.72, 0.48, gives[1], if gives[2] == "Luck" then string.format("+%s Luck", tostring(math.round(v * 100) / 100)) else string.format("+%d%% %s", math.round(v), gives[3]), C.White)
 	end
 
 	local tag = nil
@@ -185,8 +184,9 @@ function CallBackCard.Open(o)
 	local body = UITheme.frame(gui, { Name = "Body", Transparency = 1 })
 	local W, H = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
 	local small = H < 480
-	local h = if small then 0.95 * H else math.min(0.8 * H, 0.62 * W)
-	local wide = math.min((if small then 0.97 else 0.9) * W, (if small then 2.5 else 1.62) * h)
+	-- as large as the Pets window (owner, 2026-12-27: "Make it wider make sure the bottom doesnt overlap", "a little taller like the pets menu")
+	local h = if small then 0.97 * H else math.min(0.9 * H, 0.66 * W)
+	local wide = math.min((if small then 0.97 else 0.93) * W, (if small then 2.9 else 1.95) * h)
 	local box = Kit.overlay(body, { Name = "CallBackCard", W = wide / W / 1.04, H = h / H / 1.04 })
 	local function rect(x, y, w, hh)
 		return { (x + w / 2) / wide, (y + hh / 2) / h, w / wide, hh / h }
@@ -220,8 +220,8 @@ function CallBackCard.Open(o)
 
 	-- the head: what this is, and the X
 	local m = (if small then 0.026 else 0.024) * h
-	local bar = math.max((if small then 0.14 else 0.1) * h, 38)
-	local foot = math.max((if small then 0.18 else 0.12) * h, 46)
+	local bar = math.max((if small then 0.13 else 0.1) * h, 38)
+	local foot = math.max((if small then 0.16 else 0.12) * h, 46)
 	Kit.text(box, { Name = "Title", Text = "CALL THEM BACK!", Rect = rect(2 * m + bar, m + 0.04 * bar, wide - 4 * m - 2 * bar, 0.92 * bar), Stroke = 0.13 }):SetAttribute("SculptGlow", true)
 	local x = Kit.button(box, { Name = "Close", Text = "X", Kind = "Red", TSR = true, Rect = rect(wide - m - bar, m, bar, bar), OnActivated = card.Close })
 	local least = Instance.new("UISizeConstraint")
@@ -244,10 +244,12 @@ function CallBackCard.Open(o)
 		end
 	end
 
-	-- the foot: the ODDS list, the price, the time left
+	-- the foot: the price, the time left
 	local fy = h - m - foot
 	local bw = math.min(0.44 * wide, 5.2 * foot)
-	local buy = Kit.button(box, { Name = "Buy", Text = "SAVE ALL 3  " .. utf8.char(0xE002), Kind = "LimeTSR", TSR = true, Rect = rect((wide - bw) / 2, fy, bw, foot), OnActivated = o.Buy })
+	local pw, ph = 2.4 * foot, 0.72 * foot
+	local x0 = (wide - bw - 2 * m - pw) / 2
+	local buy = Kit.button(box, { Name = "Buy", Text = "SAVE ALL 3  " .. utf8.char(0xE002), Kind = "LimeTSR", TSR = true, Rect = rect(x0, fy, bw, foot), OnActivated = o.Buy })
 	UITheme.shine(buy, { Alpha = 0.4 })
 	Kit.ProductPrice("SaveAllThree", function(robux)
 		local l = buy:FindFirstChild("Label")
@@ -255,13 +257,8 @@ function CallBackCard.Open(o)
 			l.Text = `SAVE ALL 3  {utf8.char(0xE002)} {robux}`
 		end
 	end)
-	local side = (wide - bw) / 2
-	local pw, ph = math.min(0.62 * side, 2.4 * foot), 0.72 * foot
-	OddsCard.Pill(box, rect(side / 2 - pw / 2 + m / 2, fy + (foot - ph) / 2, pw, ph), box.ZIndex + 5, function()
-		OddsCard.Open(body, "SaveAllThree", o.Zone)
-	end)
 	local clock = UITheme.frame(box, { Name = "Time", Color = INK, Transparency = 0.45, ZIndex = box.ZIndex + 4 })
-	Kit.place(clock, table.unpack(rect(wide - side / 2 - pw / 2 - m / 2, fy + (foot - ph) / 2, pw, ph)))
+	Kit.place(clock, table.unpack(rect(x0 + bw + 2 * m, fy + (foot - ph) / 2, pw, ph)))
 	UITheme.corner(clock, 0.5)
 	UITheme.icon(clock, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(1.1 * ph / pw, 1.1), Position = UDim2.fromScale(0.04 + 0.55 * ph / pw, 0.5), ZIndex = clock.ZIndex + 2 })
 	local left = UITheme.label(clock, { Name = "Left", Text = "", ZIndex = clock.ZIndex + 2, Stroke = 0.12 })

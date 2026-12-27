@@ -4,10 +4,11 @@
 -- pets become the four burning stars that FallEndings brings down. Full films take turns, never the same twice running:
 --   1 Spent     the wings run out of power in the evening; he hangs in the air for a moment, then he drops
 --   2 Shower    shooting stars and what the section throws come down the canyon; one clips his wing
--- From there on: the pets dive after him, he reaches for the first one (the press), they go through the sea of cloud together, it rolls
+-- From there on: the pets dive after him, he reaches for the first one and has it (no press any more, owner, 2026-12-27: "remove the QTE to
+-- make it go faster and have more autonomy"), they go through the sea of cloud together, it rolls
 -- round each pet like snow round a ball, and under it the air begins to burn.
 --   Pick(landing) -> number
---   Add(K, which, quick)     lays its beats: about 9 s; quick 2.8 s, the press and the fire. K = FallFilm's helpers
+--   Add(K, which, quick)     lays its beats: about 8 s; quick 2 s, the hand and the fire. K = FallFilm's helpers
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -213,11 +214,10 @@ function M.Add(K: any, which: number, quick: boolean)
 		})
 	end
 
-	-- 4. slow, beside them: the first pet's paws and his hand; the ring
-	local good = false
-	local function reach(real: number, ring: number)
-		local PACE = 3.4
-		beat("reach", real, { Press = true, Pace = PACE, Mm = { 28, 33 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Cam = { rel(16 * SIDE, 1.5, 5), rel(13.5 * SIDE, 3.2, 3.5) }, Look = { rel(0, 4.4, 0), rel(0, 3.6, 0) }, Grade = WARM }, function()
+	-- 4. a breath slower, beside them: the first pet's paws and his hand
+	local function reach(real: number)
+		local PACE = 1.5
+		beat("reach", real, { Pace = PACE, Mm = { 28, 33 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Cam = { rel(16 * SIDE, 1.5, 5), rel(13.5 * SIDE, 3.2, 3.5) }, Look = { rel(0, 4.4, 0), rel(0, 3.6, 0) }, Grade = WARM }, function()
 			evening()
 			K.turn(CFrame.identity)
 			x.pose(FallPoses.lost, 0.03)
@@ -238,17 +238,15 @@ function M.Add(K: any, which: number, quick: boolean)
 				pet(i, me.P + LINE[i] - UP * (if i == 1 then 2.4 * smooth(u) else 1.4 * u) + V(0, 0.3 * sin(7 * s + i), 0), CFrame.Angles(0, 0.3 * i, 0) * NOSE_DOWN * CFrame.Angles(0.1 * sin(9 * s + i), 0, 0))
 			end
 		end, {
-			{ 0.02, function()
-				K.ask(ring, UDim2.fromScale(0.5 - 0.27 * SIDE, 0.47))
-			end }, { 0, "Hush", { For = real / PACE, To = 0.3 } }, { 0.03, "WhooshLow", { Volume = 0.6, Pitch = 0.6 } }, { 0.05, "Heartbeat", { Volume = 0.8 } }, { 0.25, "Heartbeat", { Volume = 0.9 } }, { 0.12, K.petCry(1, 0.3, 0.9) },
+			{ 0, "Hush", { For = real / PACE, To = 0.3 } }, { 0.03, "WhooshLow", { Volume = 0.6, Pitch = 0.6 } }, { 0.05, "Heartbeat", { Volume = 0.8 } }, { 0.25, "Heartbeat", { Volume = 0.9 } }, { 0.12, K.petCry(1, 0.3, 0.9) },
 		})
 		if quick then
 			more({ { 0, "BedSky", { FadeIn = 0.2 } }, { 0, "CueChase" } })
 		end
 	end
 
-	-- 5. from over them, the sea of cloud coming up. Pressed: he has it, and all four turn as a star, holding on. Not pressed: they miss each
-	-- other and tumble. Either way the cloud rolls round the pets and they go through
+	-- 5. from over them, the sea of cloud coming up. He has it, and all four turn as a star, holding on. The cloud rolls round the pets and
+	-- they go through
 	local function through(real: number)
 		local IN = real - 0.42
 		local FLOOR = 34
@@ -263,26 +261,21 @@ function M.Add(K: any, which: number, quick: boolean)
 		end
 		local function spot(i: number, s: number): (Vector3, CFrame)
 			local a = i * 2 * PI / 3 + still * 2.3 * s
-			if good then
-				local r = 5.6 + 1.6 * (1 - out3(s / 0.35))
-				return V(0, height(s), 0) + V(cos(a) * r, 0.4 * sin(4 * s + i), sin(a) * r), CFrame.Angles(0, PI / 2 - a, 0) * CFrame.Angles(-0.25, 0, 0.12 * sin(8 * s + i)) -- their noses to him
-			end
-			local r = 6 + 6 * out3(s / 0.7)
-			return V(0, height(s) + 2.5 * sin(2 * s + 2 * i), 0) + V(cos(a) * r, 0, sin(a) * r), CFrame.Angles(still * 4 * s + i, still * 3 * s, i)
+			local r = 5.6 + 1.6 * (1 - out3(s / 0.35))
+			return V(0, height(s), 0) + V(cos(a) * r, 0.4 * sin(4 * s + i), sin(a) * r), CFrame.Angles(0, PI / 2 - a, 0) * CFrame.Angles(-0.25, 0, 0.12 * sin(8 * s + i)) -- their noses to him
 		end
 		beat("through", real, { Mm = { 24, 22 }, Hand = 0.7, Roll = { -6 * SIDE, 8 * SIDE }, Cam = { over(9 * SIDE, 19, 12), over(4 * SIDE, 21, 8) }, Look = function(): Vector3
 			return SP * V(0, math.min(height(clock(t0)), 60) - 4, 0)
 		end, Grade = WARM }, function()
-			good = K.won()
 			evening()
 			x.gaze(nil)
-			x.pose(if good then "belly" else "flail", 0.1, out3)
-			x.wings(if good then "flare" else nil)
-			F.Flail, F.Wind = if good then 0.15 else 1, 110
+			x.pose("belly", 0.1, out3)
+			x.wings("flare")
+			F.Flail, F.Wind = 0.15, 110
 			K.light(0.4)
 		end, function(s, u, dt)
 			me.P = V(0, height(s), 0)
-			me.R = if good then CFrame.Angles(0, -still * 2.3 * s, 0) * lean(86) else CFrame.Angles(0, still * 2 * s, 0) * CFrame.Angles(rad(70) + still * 3 * s, 0, 0.3 * sin(6 * s))
+			me.R = CFrame.Angles(0, -still * 2.3 * s, 0) * lean(86)
 			K.lamp.CFrame = SP * CFrame.new(me.P + V(3, 9, 3))
 			for i = 1, n do
 				local v, turn = spot(i, s)
@@ -294,13 +287,9 @@ function M.Add(K: any, which: number, quick: boolean)
 			end
 		end, {
 			{ 0, function()
-				if good then
-					K.ring(me.P, 12, 0.45, CFrame.identity, look.bolt)
-					B.Star(me.P + V(0, 3, 0), 12, 0.22)
-					x.sfx("PetJoy", { Volume = 0.6 })
-				else
-					K.petCry(2, 0.5, 1.2)()
-				end
+				K.ring(me.P, 12, 0.45, CFrame.identity, look.bolt)
+				B.Star(me.P + V(0, 3, 0), 12, 0.22)
+				x.sfx("PetJoy", { Volume = 0.6 })
 			end }, { 0, "ClothRush", { Volume = 0.6 } }, { 0.05, "WhooshBig", { Volume = 0.8, Land = IN - 0.05 } }, { 0.45 * real, "CloudCrackle", { Volume = 0.4 } }, { IN, "CloudHit", { Volume = 0.9 } }, { IN + 0.05, "HitSub", { Volume = 0.6 } }, { IN, { 1.1, 0.35 } }, { IN, function()
 				burst(V(0, 12, 0), SNOW, 18, 5.5, 78)
 			end },
@@ -395,18 +384,18 @@ function M.Add(K: any, which: number, quick: boolean)
 	end
 
 	if quick then
-		reach(1.5, 0.9)
+		reach(0.66)
 		ignite(1.3)
 	else
-		crane(1.8)
+		crane(1.4)
 		if which == 2 then
 			shower(1.7)
 		else
 			spent(1.65)
 		end
 		dive(1.3)
-		reach(1.9, 1.27)
-		through(1.6)
+		reach(0.84)
+		through(1.4)
 		ignite(1.45)
 	end
 end
