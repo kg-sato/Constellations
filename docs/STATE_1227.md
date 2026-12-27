@@ -106,3 +106,8 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Overlaps fixed and seen again on PC and phone (qa/overlap/newworld2).
 - WINTER EGG FINISHED (a2755596155fb7abf): gates PASS, 4,000 eggs as shown, real receipts, films looked at. Owner on the site: three products (79 / 199 / 599), their Ids into ShopConfig, "paid random items: yes" in the questionnaire. Differs: full bag takes bought pets directly; Skip Pet Reveals = notice instead of film.
 - Review pages: a2755596155fb7abf prepares them (qa/rp), publishing is mine.
+- 27 Dec about 19:30: all 141 creatures installed (a15d…, commit 401055e5), 70 pets 60 fps here. a15d… now repairs the faults on its list (sliding paws, stiff gliders, ground contact, parts, two weak moves, white board near the pens).
+- Loading screen: the capybara turns its head in the leap (eyes seen); last film = job load3.
+- Pace with the new film lengths (econ_sim FILM): last wings average 92, casual 102, keen 73, trainer 104 min; sections stay close to the target line. NO CHANGE NEEDED.
+- Review pages built by a2755… (190 + 84 cards); both databases empty, his answers are in qa/rp/owner_notes.json. PUBLISH LAST, once all films are final: `python tools/review_page.py build`, page 1 has more than 256 files (two uploads), old files must go.
+- Test round on the new models: jobs testsA/B/C, logs qa/tmp/t1/<test>.txt, summary qa/tmp/t1/A.txt B.txt C.txt.
