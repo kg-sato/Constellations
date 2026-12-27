@@ -208,3 +208,13 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | AngelCapybara | Divine | heavy | guardian capybara: broad and calm like a mountain, gold laurel and halo, great armoured angel wings (it stays the friendly face of the loading screen) | opens its wings / halo light and feathers |
 | FrostMammoth | Divine | heavy | frost mammoth: ice tusks, fur of icicles, wings of frost | trumpets / snow storm |
 | SnowLeopard | Sacred | cat | snow leopard spirit: long tail, frost armour, wings of ice | prowls and leaps / paw prints of frost |
+
+## Winter egg (docs/WINTER_EGG.md)
+| Id | Rarity | Plan | Creature | Move / effect |
+|---|---|---|---|---|
+| RimeWolf | Epic | dog | frost wolf with a mane of icicles, blue breath, a scarred brow | howls / ice needles rise round it |
+| SnowOwlKnight | Legendary | bird | armoured snow owl, wings like shields of ice, spear beak | mantles, throws its wings open / ring of snow |
+| KrampusRam | Mythic | brute | horned winter ram on two legs, chains of ice, a bell on its belt | swings its chain / bells of blue fire |
+| FrozenHydra | Divine | saur | three-headed ice hydra, cracked panes from deep blue to white | the heads breathe one after another / three frost beams |
+| BlizzardTitan | Celestial | brute | giant of glacier blocks floating round a storm heart | lifts both arms, a storm turns round it / blizzard |
+| AuroraWyrm | Secret | serpent | long dragon of clear ice with the northern lights burning inside, antlers, wing veils | spirals up / the aurora fills the sky |

@@ -5,6 +5,9 @@ local rgb = Color3.fromRGB
 local WHITE, PALE, SKY, BLUE = rgb(248, 254, 255), rgb(184, 234, 255), rgb(92, 192, 252), rgb(28, 112, 222)
 local VIOLET, LILAC = rgb(140, 104, 255), rgb(226, 214, 255)
 local GOLD, SUN = rgb(255, 204, 70), rgb(255, 238, 176)
+local CYAN, AMBER, RED = rgb(110, 236, 255), rgb(255, 190, 60), rgb(222, 38, 56)
+local FLAME, MINT, STORM = rgb(62, 132, 255), rgb(140, 255, 222), rgb(118, 66, 255)
+local GREEN, TEAL, ROSE = rgb(110, 255, 150), rgb(60, 244, 226), rgb(255, 92, 212)
 
 return {
 	AngelCapybara = { -- bows its head with its wings laid down, then opens them to their full width; the halo rises and warm light goes out
@@ -74,5 +77,142 @@ return {
 			{ 1.5, "flare", "TailTip", { For = 0.8, Color = WHITE } },
 		},
 		Sound = { { 0.27, "SnowStep", 0.3 }, { 0.52, "SnowStep", 0.3 }, { 1.22, "IceCrack", 0.3 } },
+	},
+	RimeWolf = { -- sinks into its crouch, throws its head up and howls; the hackles stand up and needles of ice shoot out of the ground
+		Time = 2.3,
+		Pose = {
+			Body = { { 0.35, -6, 0, 0, -0.04 }, { 0.7, 9 }, { 1.5, 9 }, { 1.8, -5, 0, 0, -0.03 } },
+			Head = { { 0.35, -14 }, { 0.7, 36 }, { 1.5, 40 }, { 1.8, -10 }, { 2.05, -6 } },
+			Jaw = { { 0.5, 0 }, { 0.72, 24 }, { 1.5, 24 }, { 1.68, 0 } },
+			Mane = { { 0.35, -8 }, { 0.75, 14 }, { 1.5, 12 }, { 1.8, -4 } },
+			Ear = { { 0.35, -16 }, { 0.7, 14 }, { 1.5, 10 }, { 1.8, -12 } },
+			Needles = { { 0.35, 0, 0, 0, -0.03 }, { 0.78, 0, 35, 0, 0.09 }, { 1.5, 0, 50, 0, 0.07 } },
+			Tail = { { 0.35, -12 }, { 0.75, 18 }, { 1.5, 14 }, { 1.85, -8 } },
+		},
+		Shake = { { 0.75, 1.5, "Head", 2, 11 }, { 0.75, 1.5, "Mane", 3, 10 } },
+		Fx = {
+			{ 0.72, "ring", "Mouth", { Color = { WHITE, CYAN }, Reach = 0.6, N = 14, Life = 0.5, Size = 0.09, Up = true } },
+			{ 0.74, "breath", "Mouth", { Shape = "snow", Color = { WHITE, CYAN }, For = 0.6, N = 34, Size = 0.09, Grow = 1.4, Long = 0.8, Cone = 16 } },
+			{ 0.78, "ring", "Feet", { Shape = "shard", Color = { WHITE, CYAN, BLUE }, Reach = 0.9, N = 20, Size = 0.16, Life = 0.7 } },
+			{ 0.8, "burst", "Ground", { Shape = "shard", Color = { WHITE, SKY }, N = 12, Speed = 1.3, Size = 0.13, Fall = 1.1, Cone = 60, Life = 0.9 } },
+			{ 0.8, "flare", "Back", { For = 0.8, Color = WHITE } },
+		},
+		Sound = { { 0.68, "SpiritCall", 0.4 }, { 0.76, "IceCrack", 0.3 } },
+	},
+	SnowOwlKnight = { -- hides behind both wings as behind shields, throws them open, and looks slowly from one side to the other
+		Time = 2.4,
+		Pose = {
+			Body = { { 0.4, -9, 0, 0, -0.05 }, { 0.62, -9, 0, 0, -0.05 }, { 0.84, 12 }, { 1.7, 10 }, { 2.0, -3 } },
+			Head = { { 0.4, -12 }, { 0.62, -12 }, { 0.84, 10 }, { 1.15, 8, 28 }, { 1.65, 8, -28 }, { 2.0, 3 } },
+			Wing = { { 0.4, 0, 26, -20 }, { 0.62, 0, 28, -22 }, { 0.84, 0, -14, 30 }, { 1.7, 0, -10, 24 }, { 2.0, 0, 14, -10 } },
+			Plume = { { 0.4, -10 }, { 0.62, -10 }, { 0.86, 18 }, { 1.7, 10 } },
+			Flakes = { { 0.62, 0, 0, 0, -0.02 }, { 0.95, 0, 40, 0, 0.07 }, { 1.7, 0, 50, 0, 0.05 } },
+			Tail = { { 0.4, 10 }, { 0.84, -16 }, { 1.7, -10 } },
+		},
+		Fx = {
+			{ 0.82, "ring", "Feet", { Shape = "snow", Color = { WHITE, PALE }, Reach = 1.3, N = 26, Size = 0.11, Life = 0.7 } },
+			{ 0.84, "burst", "Wing", { Shape = "feather", Color = { WHITE, PALE }, N = 18, Speed = 1.1, Size = 0.12, Fall = 0.5, Life = 1.3 } },
+			{ 0.84, "burst", "Chest", { Shape = "star", Color = { WHITE, AMBER }, N = 12, Speed = 1.2, Size = 0.09, Life = 0.7 } },
+			{ 0.86, "flare", "Visor", { For = 1, Color = AMBER } },
+		},
+		Sound = { { 0.3, "ClothRush", 0.25 }, { 0.8, "WingUnfurl", 0.4 }, { 0.86, "SwordTouch", 0.25 } },
+	},
+	KrampusRam = { -- swings its lantern on the chain of ice and brings it down before its hooves; blue fire runs out and the bell tolls
+		Time = 2.6,
+		Pose = {
+			Body = { { 0.4, 10 }, { 0.95, 12 }, { 1.15, -12, 0, 0, -0.04 }, { 1.75, -6, 0, 0, -0.02 } },
+			ArmR = { { 0.4, 28 }, { 0.7, 20, 16 }, { 0.95, 34 }, { 1.15, -60 }, { 1.75, -48 }, { 2.25, -8 } },
+			ForeR = { { 0.4, 14 }, { 0.95, 18 }, { 1.15, -16 }, { 1.75, -10 } },
+			Chain = { { 0.4, -24, 0, 26 }, { 0.65, 34, 0, -28 }, { 0.92, -44, 0, 18 }, { 1.15, 40 }, { 1.4, 12 }, { 1.75, 20 }, { 2.2, -8 } },
+			ArmL = { { 0.4, -14 }, { 0.95, -18 }, { 1.15, 22 }, { 1.75, 12 } },
+			Head = { { 0.4, 12 }, { 0.95, 14 }, { 1.15, -14 }, { 1.4, 10 }, { 1.95, 8 } },
+			Jaw = { { 0.95, 0 }, { 1.15, 20 }, { 1.9, 20 }, { 2.15, 0 } },
+			LegL = { { 0.65, 0 }, { 0.95, 34 }, { 1.14, 0 } },
+			ShinL = { { 0.65, 0 }, { 0.95, -42 }, { 1.14, 0 } },
+			Bell = { { 0.4, 10 }, { 0.95, -16 }, { 1.2, 24 }, { 1.45, -20 }, { 1.7, 14 }, { 2.0, -8 } },
+			Tail = { { 0.5, 12, 14 }, { 1.15, -14 }, { 1.7, 6, -10 } },
+		},
+		Fx = {
+			{ 0.42, "breath", "Lantern", { Shape = "flame", Color = { WHITE, FLAME }, For = 0.65, N = 30, Size = 0.09, Long = 0.25, Cone = 40, Life = 0.5 } },
+			{ 1.15, "ring", "Feet", { Shape = "flame", Color = { WHITE, FLAME, BLUE }, Reach = 1.25, N = 26, Size = 0.17, Life = 0.7 } },
+			{ 1.15, "burst", "Lantern", { Shape = "ember", Color = { WHITE, FLAME }, N = 14, Speed = 1.3, Size = 0.07, Fall = 0.9, Life = 0.8 } },
+			{ 1.15, "quake", "Feet", { Strong = 0.4 } },
+			{ 1.2, "ring", "Bell", { Color = { SUN, GOLD }, Reach = 0.5, N = 12, Life = 0.6, Size = 0.07, Up = true } },
+			{ 1.2, "flare", "Fist", { For = 0.8, Color = FLAME } },
+		},
+		Sound = { { 0.35, "ChainRattle", 0.35 }, { 1.13, "BodyThud", 0.35 }, { 1.18, "BellToll", 0.3 } },
+	},
+	FrozenHydra = { -- its three heads draw back like bows and strike one after another: left, right, and last the crowned one in the middle
+		Time = 2.7,
+		Pose = {
+			Body = { { 0.3, -3, 0, 0, -0.02 }, { 0.98, 9 }, { 1.24, -6, 0, 0, 0, 0.04 }, { 1.9, -3 } },
+			NeckL = { { 0.25, 14 }, { 0.5, -20, -6 }, { 0.82, -14, -4 }, { 1.2, 6 }, { 1.9, 3 } },
+			HeadL = { { 0.25, -8 }, { 0.5, 12 }, { 0.82, 8 }, { 1.2, -4 } },
+			JawL = { { 0.3, 0 }, { 0.48, 22 }, { 0.84, 20 }, { 1.05, 0 } },
+			NeckR = { { 0.3, 6 }, { 0.6, 14 }, { 0.86, -20, 6 }, { 1.15, -14, 4 }, { 1.55, 5 } },
+			HeadR = { { 0.6, -8 }, { 0.86, 12 }, { 1.15, 8 }, { 1.55, -4 } },
+			JawR = { { 0.66, 0 }, { 0.84, 22 }, { 1.18, 20 }, { 1.4, 0 } },
+			Neck = { { 0.5, 8 }, { 0.98, 20 }, { 1.24, -20 }, { 1.85, -14 }, { 2.35, 3 } },
+			Head = { { 0.5, -4 }, { 0.98, -14 }, { 1.24, 14 }, { 1.85, 9 } },
+			Jaw = { { 1.04, 0 }, { 1.22, 24 }, { 1.88, 22 }, { 2.15, 0 } },
+			Tail = { { 0.5, 8, 12 }, { 0.98, 12, -14 }, { 1.24, -8, 8 }, { 1.9, 4, -6 } },
+		},
+		Shake = { { 1.24, 1.85, "Head", 2, 11 } },
+		Fx = {
+			{ 0.15, "flare", "TailTip", { For = 1.3, Color = MINT } },
+			{ 0.5, "beam", "MouthL", { Color = MINT, For = 0.32, Long = 0.9, Wide = 0.08 } },
+			{ 0.86, "beam", "MouthR", { Color = MINT, For = 0.32, Long = 1.1, Wide = 0.08 } },
+			{ 1.24, "beam", "Mouth", { Color = MINT, For = 0.6, Long = 1.5, Wide = 0.13 } },
+			{ 1.26, "breath", "Mouth", { Shape = "shard", Color = { WHITE, MINT, SKY }, For = 0.55, N = 50, Size = 0.09, Grow = 1.1, Long = 1.5, Cone = 8 } },
+			{ 1.24, "ring", "Feet", { Shape = "shard", Color = { WHITE, MINT, BLUE }, Reach = 1.2, N = 24, Size = 0.13, Life = 0.7 } },
+			{ 1.24, "quake", "Feet", { Strong = 0.4 } },
+		},
+		Sound = { { 0.48, "IceCrack", 0.25 }, { 0.84, "IceCrack", 0.3 }, { 1.22, "IceBurst", 0.45 } },
+	},
+	BlizzardTitan = { -- draws both fists to its heart and sinks, then lifts its arms and rises, and the storm turns round it
+		Time = 2.7,
+		Pose = {
+			Body = { { 0.4, -5, 0, 0, -0.04 }, { 0.6, -5, 0, 0, -0.04 }, { 0.92, 5, 0, 0, 0.1 }, { 1.75, 4, 0, 0, 0.08 }, { 2.1, -3, 0, 0, -0.02 } },
+			Arm = { { 0.4, 0, 28, -32 }, { 0.6, 0, 30, -36 }, { 0.92, 0, -10, 16 }, { 1.75, 0, -8, 12 }, { 2.1, 0, 6, -8 } },
+			Fore = { { 0.4, -20 }, { 0.6, -22 }, { 0.92, 10 }, { 1.75, 6 } },
+			Head = { { 0.4, -14 }, { 0.6, -14 }, { 0.92, 14 }, { 1.75, 10 }, { 2.1, -4 } },
+			Jaw = { { 0.7, 0 }, { 0.92, 18 }, { 1.7, 18 }, { 2.0, 0 } },
+			Blocks = { { 0.4, 0, -20, 0, -0.02 }, { 0.6, 0, -20, 0, -0.02 }, { 0.98, 0, 60, 0, 0.08 }, { 1.75, 0, 110, 0, 0.07 }, { 2.2, 0, 24 } },
+			StormA = { { 0.6, 0, -20 }, { 1.0, 0, 60 }, { 1.75, 0, 110 }, { 2.2, 0, 24 } },
+			StormB = { { 0.6, 0, -16 }, { 1.0, 0, 76 }, { 1.75, 0, 130 }, { 2.2, 0, 28 } },
+		},
+		Shake = { { 0.92, 1.7, "Arm", 2, 10 } },
+		Fx = {
+			{ 0.55, "flare", "Core", { For = 1.2, Color = STORM } },
+			{ 0.92, "burst", "Hand", { Shape = "snow", Color = { WHITE, LILAC }, N = 16, Speed = 1.2, Size = 0.11, Fall = 0.3, Life = 1.1 } },
+			{ 0.92, "burst", "Core", { Shape = "star", Color = { LILAC, STORM }, N = 12, Speed = 1.3, Size = 0.09, Life = 0.7 } },
+			{ 0.95, "orbit", "Core", { Shape = "snow", Color = { WHITE, LILAC }, N = 8, For = 1.3, Reach = 0.75, Turns = 1.4, Rise = 0.2, Size = 0.12 } },
+			{ 0.95, "orbit", "Storm", { Shape = "snow", Color = { WHITE, PALE }, N = 8, For = 1.3, Reach = 0.5, Turns = 1.6, Rise = 0.25, Size = 0.1 } },
+			{ 0.95, "ring", "Feet", { Shape = "snow", Color = { WHITE, PALE }, Reach = 1.3, N = 26, Size = 0.13, Life = 0.8 } },
+			{ 0.95, "quake", "Feet", { Strong = 0.4 } },
+		},
+		Sound = { { 0.3, "BreathIn", 0.3 }, { 0.88, "StormGust", 0.5 }, { 0.96, "CrystalRing", 0.25 } },
+	},
+	AuroraWyrm = { -- draws its coils together, then climbs in half a spiral with its veils streaming, and the northern lights rise from its wings
+		Time = 2.8,
+		Pose = {
+			Body = { { 0.4, -4, -8, 0, -0.03 }, { 0.62, -4, -10, 0, -0.03 }, { 1.12, 8, 60, 0, 0.26 }, { 1.75, 6, 90, 0, 0.3 }, { 2.35, 0, 26, 0, 0.07 } },
+			Chest = { { 0.4, -8 }, { 1.12, 9, 16 }, { 1.75, 7, -14 }, { 2.35, 0 } },
+			Neck = { { 0.4, -14 }, { 0.62, -14 }, { 1.12, 14, -14 }, { 1.75, 11, 14 }, { 2.35, -4 } },
+			Head = { { 0.4, -10 }, { 1.12, 13 }, { 1.75, 14 }, { 2.35, -5 } },
+			Jaw = { { 0.8, 0 }, { 1.1, 18 }, { 1.75, 16 }, { 2.05, 0 } },
+			Wing = { { 0.4, 0, 12, -20 }, { 0.62, 0, 14, -24 }, { 1.05, 0, -14, 26 }, { 1.4, 0, -4, 4 }, { 1.75, 0, -12, 24 }, { 2.25, 0, 2, -6 } },
+			Fin = { { 0.45, 0, 8, -14 }, { 1.12, 0, -10, 20 }, { 1.5, 0, 0, 2 }, { 1.85, 0, -8, 16 } },
+			Tail = { { 0.4, 8 }, { 1.12, -20, -18 }, { 1.75, -24, 18 }, { 2.35, -5 } },
+		},
+		Fx = {
+			{ 0.15, "flare", "TailTip", { For = 1.6, Color = WHITE } },
+			{ 0.95, "breath", "WingTip", { Shape = "nebula", Color = { GREEN, TEAL, VIOLET, ROSE }, For = 0.7, N = 20, Size = 0.26, Grow = 2.2, Long = 1.1, Cone = 14, Tilt = 90, Life = 1.3 } },
+			{ 1.05, "breath", "Crown", { Shape = "nebula", Color = { GREEN, TEAL, ROSE }, For = 0.6, N = 18, Size = 0.24, Grow = 2.2, Long = 0.9, Cone = 12, Tilt = 90, Life = 1.3 } },
+			{ 1.1, "burst", "WingTip", { Shape = "star", Color = { WHITE, TEAL, VIOLET }, N = 16, Speed = 1.2, Size = 0.07, Life = 1.1 } },
+			{ 1.1, "orbit", "Body", { Shape = "star", Color = { GREEN, ROSE }, N = 8, For = 1.4, Reach = 0.6, Turns = 1.2, Rise = 0.6, Size = 0.08 } },
+			{ 1.1, "ring", "Feet", { Color = { GREEN, TEAL, VIOLET, ROSE }, Reach = 1.2, N = 26, Life = 0.9 } },
+		},
+		Sound = { { 0.45, "GlideShimmer", 0.3 }, { 0.85, "ChoirSwell", 0.35 }, { 1.1, "SparkleRise", 0.25 } },
 	},
 }

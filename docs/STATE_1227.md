@@ -51,3 +51,4 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 10 Event Horizon: built (a14a05b04436615f6); pangolin's last fix, moves S10.
 - 11 Mount Olympus: built (a102acc3aaedf38f0); boar larger, beetle's back, moves S11.
 - 12 Astral Pantheon: finished with moves (S12), signs clean, committed. It can come off the installer's HOLD list (ScorpioScorpion).
+- Winter: six creatures, WinterEgg and WinterEggSmall finished with moves and auras (S17), looked at, committed.
