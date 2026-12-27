@@ -6,7 +6,8 @@
 --   3 the camp fire RevealWayFire    his chin on the cloud, at night by the wall; he knocks, something knocks back: a secret, close and low
 --   4 the rope      RevealWayRope    a thread of lightning, a tug of war through the rain: a struggle, from the side, far, then at his heels
 -- and three more held breaths before the world opens: 2 his hands, 3 the cloud alone in the dark and his breath, 4 an eye that looks
--- for him. Any of them fits after any way: a way ends with the player back at his place, the cloud at its own and the storm's light.
+-- for him (in the films of GLOW 5 in its place, a window full of light). Any of them fits after any way: a way ends with the player back
+-- at his place, the cloud at its own and the storm's light.
 --   Ways.Turn(env) -> way, hush    Ways.Build(way, K) -> the length    Ways.Hush(env, hush, at, len, shots, cue, sfx)
 -- A way is a function(K) -> { Open() -> 4.3, Fast(t), Shot(k, t), Dark(t, hardest), Shake(t, len), Short() -> function(at4), Hit(second, k,
 -- quick), Move(T, dt), Back() }: its pictures at those seconds, what he does on a knock, both of them each frame, and all of it put back.
@@ -201,17 +202,22 @@ local function breath(env: any, at: number, len: number, shots: { any }, cue: an
 	end
 end
 
--- 4: an eye in the crack. It looks one way, the other, finds him, and shuts
 local SKIN = RGB(92, 60, 214) -- the cloud's own violet
-local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
-	local r = env.Ramp
-	local face = turn(0, -0.2915, 0) -- where its window looks
+local face = turn(0, -0.2915, 0) -- where its window looks
+-- close before the window
+local function window(env: any, at: number, shots: { any })
 	local function from(x: number, y: number, z: number): () -> Vector3 -- it hangs higher the harder it was knocked at
 		return function()
 			return env.At(env.Cloud.Core() + face * V(x, y, z))
 		end
 	end
 	table.insert(shots, { At = at, Mm = 85, Hand = 0.1, Soft = 0.3, Cam = { from(0.9, 0.3, 7.9), from(0.6, 0.25, 7.1) }, Look = from(0, 0.02, 0.5) })
+end
+
+-- 4: an eye in the crack. It looks one way, the other, finds him, and shuts
+local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
+	local r = env.Ramp
+	window(env, at, shots)
 	local parts: { [string]: BasePart } = {}
 	cue(math.max(at - 0.6, 0.05), { Do = function()
 		local ball, plastic = Enum.PartType.Ball, Enum.Material.SmoothPlastic
@@ -257,8 +263,88 @@ local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
 	end
 end
 
-local HUSH: { [number]: any } = { [2] = hands, [3] = breath, [4] = eye }
+-- 5: light, where the others have the eye (owner, 2026-12-27, of Uncommon, Divine and Supreme: "Remove the eye"). The window is heaped
+-- full of small clouds in the light of what is behind them (the second colour); they draw apart, and sparks of it float out
+local GLOW: { [string]: { Color3 } } = {
+	Uncommon = { RGB(176, 236, 120), RGB(255, 232, 140), RGB(140, 226, 176) },
+	Sacred = { RGB(255, 226, 170), RGB(255, 240, 200), RGB(222, 224, 250) },
+	Divine = { RGB(255, 196, 96), RGB(255, 226, 150), RGB(255, 158, 92) },
+	Celestial = { RGB(140, 190, 255), RGB(206, 232, 255), RGB(140, 236, 216) },
+	Supreme = { RGB(255, 150, 196), RGB(255, 222, 126), RGB(140, 236, 186), RGB(132, 196, 255), RGB(196, 156, 255) },
+}
+local HEAP: { Vector3 } = { V(-0.98, 0.52, 0), V(-0.3, 0.62, 0.12), V(0.42, 0.58, 0), V(1.02, 0.42, 0.1), V(-0.7, -0.04, 0.24), V(-0.27, 0.06, 0.32), V(0.31, 0, 0.3), V(0.78, -0.08, 0.26), V(-0.95, -0.56, 0.12), V(-0.24, -0.6, 0.26), V(0.46, -0.6, 0.16), V(1.04, -0.5, 0.06) }
+local function light5(env: any, at: number, len: number, shots: { any }, cue: any, sfx: any)
+	local r = env.Ramp
+	window(env, at, shots)
+	local colors = GLOW[env.Rarity]
+	local heap: { any }, sparks: { BasePart } = {}, {}
+	local back: BasePart?, lamp: BasePart? = nil, nil
+	cue(math.max(at - 0.6, 0.05), { Do = function()
+		local b, l = piece(env, Enum.PartType.Block, 1, colors[2], Enum.Material.Neon), piece(env, Enum.PartType.Block, 0.2, WHITE, Enum.Material.SmoothPlastic)
+		b.Size, l.Transparency = V(3.3, 2.5, 0.1), 1 -- it closes the window behind them: no hole shows between two
+		light(env, l, 0, 7)
+		back, lamp = b, l
+		for i, place in HEAP do -- in front in the colours, and a paler row in the gaps behind
+			for row = 0, if env.Phone then 0 else 1 do
+				local p = puff(env, if (i + row) % 2 == 0 then "Shared/PuffA" else "Shared/PuffB", colors[i % #colors + 1]:Lerp(WHITE, 0.25 + 0.4 * row))
+				if p then
+					p.Size = V(0.96, 0.78, 0.5) * (0.92 + 0.08 * (i % 3))
+					table.insert(heap, { p = p, at = place + (if row == 0 then V(0, 0, 0.24) else V(0.3, 0.24, 0)), i = i, go = 1 - 0.8 * row })
+				end
+			end
+		end
+		for i = 1, if env.Phone then 6 else 12 do
+			sparks[i] = piece(env, Enum.PartType.Block, 0.028 + 0.012 * (i % 3), colors[i % #colors + 1]:Lerp(Color3.new(), 0.3), Enum.Material.Neon) -- (neon is brighter than its colour)
+		end
+	end })
+	sfx(at + 0.12 * len, "SparkleRise", 0.6, 1, { Over = true })
+	r.hold = function()
+		local l = lamp and lamp:FindFirstChildWhichIsA("PointLight")
+		if l then
+			l.Brightness = 1.7
+		end
+	end
+	r.still = function(u: number)
+		if not back or not lamp then
+			return
+		end
+		local k = u / len
+		local mid = CFrame.new(env.Cloud.Core()) * face
+		local open = smooth(seg(k, 0.1, 1))
+		back.CFrame = env.AtCF(mid * CFrame.new(0, 0, 0.06))
+		back.Color = colors[2]:Lerp(Color3.new(), 0.6 - 0.3 * open)
+		lamp.CFrame = env.AtCF(mid * CFrame.new(-0.6, 1.1, 3))
+		for _, h in heap do
+			local own = h.go * smooth(seg(k, 0.06 * (h.i % 4), 1))
+			local bob = V(0, 0.03 * math.sin(u * 3 + h.i * 1.7), 0)
+			local aside = if math.abs(h.at.X) < 0.5 and math.abs(h.at.Y) < 0.1 then 0.34 * own * math.sign(h.at.X) else 0 -- the two in the middle open like a curtain
+			h.p.CFrame = env.AtCF(mid * CFrame.new(h.at * V(1 + 0.2 * own, 1 + 0.26 * own, 1) + bob + V(aside, 0, 0)) * turn(0, 0, 0.12 * math.sin(h.i * 2.1) * (1 + own)))
+		end
+		for i, p in sparks do
+			local v = (0.37 * i + 0.8 * k) % 1
+			p.CFrame = env.AtCF(mid * CFrame.new(0.95 * math.sin(i * 2.4) + 0.1 * math.sin(u * 4 + i), -0.85 + 1.75 * v, 0.72 + 0.9 * v * (i % 3) / 2) * turn(u * 2 + i, i, u * 3))
+			p.Transparency = 1 - math.sin(PI * v) * smooth(seg(k, 0.05, 0.3))
+		end
+	end
+	r.after = function()
+		for _, h in heap do
+			h.p:Destroy()
+		end
+		for _, p in sparks do
+			p:Destroy()
+		end
+		if back and lamp then
+			back:Destroy()
+			lamp:Destroy()
+		end
+	end
+end
+
+local HUSH: { [number]: any } = { [2] = hands, [3] = breath, [4] = eye, [5] = light5 }
 function M.Hush(env: any, hush: number, at: number, len: number, shots: { any }, cue: any, sfx: any)
+	if hush == 4 and GLOW[env.Rarity] or hush == 3 and env.Rarity == "Uncommon" then -- (and the green film never goes black)
+		hush = 5
+	end
 	(HUSH[hush] or hands)(env, at, len, shots, cue, sfx)
 	cue(at - 0.04, { Do = function()
 		env.Wings("fold", true)
@@ -268,7 +354,9 @@ function M.Hush(env: any, hush: number, at: number, len: number, shots: { any },
 		env.Tremble(0.25)
 		env.Plain.Rain(0.35)
 	end })
-	sfx(at + math.min(0.3, len * 0.4), "Heartbeat", 0.8, 0.7, { Over = true })
+	if hush ~= 5 then
+		sfx(at + math.min(0.3, len * 0.4), "Heartbeat", 0.8, 0.7, { Over = true })
+	end
 end
 
 return M

@@ -9,7 +9,7 @@ higher"). Three parts, each prints PASS or FAIL lines:
     python tools/studio_lock.py main -- python tools/map_check.py place      Edit: flickering part faces, and decoration that hangs in the
         air over the hub's floor or sinks into it
 The limits come from sections 1 and 11, which looked right on 2026-12-25 while 9 and 10 did not."""
-import collections, glob, multiprocessing, pathlib, sys  # noqa: E401
+import collections, glob, json, multiprocessing, pathlib, sys  # noqa: E401
 import numpy as np
 from PIL import Image
 
@@ -42,8 +42,8 @@ def views(tag):
     return bad
 
 
-def triangles(path):
-    """every triangle of a .glb in the model's own space, n x 3 x 3"""
+def triangles(path, only=None):
+    """every triangle of a .glb in the model's own space, n x 3 x 3; only = the number of one of its nodes"""
     from audit_models import read_glb
     doc, binc = read_glb(path)[:2]
     kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -58,8 +58,8 @@ def triangles(path):
         idx = np.arange(a["count"])[:, None] * step + np.arange(w * t().itemsize)
         return raw[idx].copy().view(t).reshape(a["count"], w)
     out = []
-    for node in doc.get("nodes", []):
-        if "mesh" not in node:
+    for i, node in enumerate(doc.get("nodes", [])):
+        if "mesh" not in node or only not in (None, i):
             continue
         for p in doc["meshes"][node["mesh"]]["primitives"]:
             pos = acc(p["attributes"]["POSITION"]).astype(float) * node.get("scale", [1, 1, 1]) + node.get("translation", [0, 0, 0])
@@ -180,7 +180,14 @@ def mend(f):
 def mesh(f):
     t = triangles(f)
     size = np.ptp(t.reshape(-1, 3), axis=0).max()
-    z, (lone, n) = flicker(t), crumbs(t)
+    side = pathlib.Path(f).with_suffix(".json")
+    info = json.loads(side.read_text(encoding="utf-8")) if side.exists() else {}
+    if isinstance(info, dict) and info.get("apart"):  # loose parts that all stand on one origin and never stand there together: each alone
+        from audit_models import read_glb
+        z = max(flicker(p) for p in (triangles(f, i) for i in range(len(read_glb(f)[0]["nodes"]))) if len(p))
+    else:
+        z = flicker(t)
+    lone, n = crumbs(t)
     fail = z > max(0.5, size * size * 1e-5) * 4
     return fail, f"{'FAIL' if fail else 'PASS'} {pathlib.Path(f).stem} {len(t)} triangles, {n} pieces, {lone} touch nothing, {z:.1f} square studs lie double"
 

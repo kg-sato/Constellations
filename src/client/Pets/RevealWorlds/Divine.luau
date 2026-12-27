@@ -2,7 +2,8 @@
 -- Divine: the sun's chariot. The sun itself comes down through the storm and stops behind the plain; four horses with manes of
 -- fire gallop out of it, split round the player, and the two wheels of the chariot, 200 studs tall and burning, roll past the
 -- lens on both sides. From above they are seen to draw a sun on the plain with their tracks. Its light burns the storm cloud
--- away, and the pet stands against the disc with the wheels at its sides.
+-- away, and the pet stands before the rising half of it with the wheels at its sides. It is a sun of bands from pale to deep gold, half
+-- behind the horizon, with straight rays (2026-12-27: a whole ball with a pale middle and curled plumes looked like an eye).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
@@ -23,13 +24,19 @@ local AT = PLAN.At
 local LAND = AT.fall + 2.05 -- the sun reaches the edge of the world
 local PASS = AT.wheels + 0.95 -- the wheels are level with the player
 local SNAP = AT.burn + 1.15
-local SUN = V(0, 330, -1120)
+local SUN, DISC = V(0, 40, -1120), 410 -- its middle lies on the horizon; its radius
+local SKY = CFrame.Angles(math.rad(-17), 0, 0) -- the sky picture has a sun of its own, 25 degrees up: turned down it stands behind this one, and its painted rays come out of it
 local TRACK = 138 -- the ring the team runs round the plain
 local AXLE = 46 -- how far each wheel is from that line: the ruts in the picture "SunSign" lie there
 local SIGN = 500 -- studs across that picture
 
 local GOLD, FIRE, WHITE = Color3.fromRGB(255, 206, 96), Color3.fromRGB(255, 122, 40), Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(120, 34, 12)
+-- the sun's own colours: pale, for neon comes out about three times as bright and far more saturated than its colour
+local TOP, FOOT = Color3.fromRGB(150, 134, 84), Color3.fromRGB(148, 80, 48)
+local RAY = { Color3.fromRGB(150, 114, 66), Color3.fromRGB(150, 92, 58), Color3.fromRGB(146, 66, 52) }
+-- its two crowns: how far behind the disc, and the blocks of a ray from the disc out: how wide, how long
+local CROWNS = { { Back = 40, Turn = -0.05, { 96, 170 }, { 64, 120 }, { 34, 100 } }, { Back = 74, Turn = 0.035, { 88, 140 }, { 46, 110 } } }
 local EARTH = Color3.fromRGB(218, 137, 82) -- the ground under the sun
 local DAY = { Brightness = 1.6, Ambient = Color3.fromRGB(132, 84, 74), OutdoorAmbient = Color3.fromRGB(168, 110, 86), AtmosphereDensity = 0.1 }
 local DUSK = { Brightness = 0.7, Ambient = Color3.fromRGB(88, 44, 46), OutdoorAmbient = Color3.fromRGB(112, 58, 52), AtmosphereDensity = 0.03 } -- seen from above, so that the burning sign outshines the plain
@@ -66,8 +73,27 @@ function World.Prepare(env: any)
 	Kit.NoFar(env)
 	local r: any = { set = set }
 	env.Rare = r
-	r.sun = set:Piece("Sun", { Far = true, Scale = 1.55, Color = Color3.fromRGB(134, 124, 110) }) -- neon burns about three times as bright as its colour: at full white the blocks of the disc are lost
-	r.coronaA, r.coronaB = set:Piece("Corona", { Far = true, Scale = 1.6, Color = Color3.fromRGB(172, 156, 140) }), set:Piece("Corona", { Far = true, Scale = 1.95, Color = Color3.fromRGB(168, 118, 96), Alpha = 0.25 })
+	local function block(size: Vector3, color: Color3): any
+		return set:MarkFar({ Part = set:Part("Sun", size, nil, { Material = Enum.Material.Neon, Color = color }), K = 1, Pivot = Vector3.zero, Size = size, Hidden = true }, true)
+	end
+	r.bands, r.rays = {}, {}
+	local bands, rays = 15, if env.Phone then 12 else 18
+	for i = 1, bands do
+		local high = 2 * DISC / bands
+		local y = (i - 0.5) * high - DISC
+		local wide = 2 * math.sqrt(DISC * DISC - math.max(0, math.abs(y) - high / 2) ^ 2)
+		r.bands[i] = { y = y, p = block(V(24 * math.floor(wide / 24), high, 60), FOOT:Lerp(TOP, i / bands)) }
+	end
+	for c, crown in CROWNS do
+		for i = 1, rays do
+			local d = DISC - 24 -- the first block comes out from behind the disc
+			for n, b in ipairs(crown) do
+				local long = b[2] * (if i % 2 == 0 then 1 else 0.72)
+				table.insert(r.rays, { c = c, a = 2 * math.pi * (i + 0.5 * (c - 1)) / rays, d = d + long / 2, n = n, i = i, p = block(V(b[1], long + 8, 30), RAY[math.min(n + c - 1, 3)]) })
+				d += long - 4
+			end
+		end
+	end
 	r.wheels = {}
 	for i = 1, 2 do
 		r.wheels[i] = { w = set:Piece("Wheel", { Far = "Team", Shadow = true }), f = set:Piece("WheelFire", { Far = "Team", Color = Color3.fromRGB(150, 126, 106) }) }
@@ -304,30 +330,32 @@ function World.Step(env: any, film: any, dt: number)
 	local settle = if w > LAND then math.exp(-(w - LAND) * 2.4) * math.cos((w - LAND) * 7) * 26 else 0
 	local sunAt = SUN + V(0, (1 - drop) * 1250 - settle, 0)
 	if shot == "burn" or shot == "breath" then
-		sunAt = V(P.X * 0.6, 292, -1120)
+		sunAt = SUN + V(P.X * 0.6, 0, 0)
 	end
-	-- the last two pictures: the whole disc behind the pet's head as that lens sees it, wheels and team beside it
+	-- the last two pictures: it rises behind the pet as that lens sees it, wheels and team beside it
 	local stage: CFrame? = r.behind[shot]
-	local sun = if stage then stage * CFrame.new(0, 410, -1700) else CFrame.new(sunAt)
+	local sun = if stage then stage * CFrame.new(0, 60, -1500) else CFrame.new(sunAt)
 	local guard = stage or CFrame.new(P.X * 0.6, 0, 0)
 	r.sunAt = sun.Position
-	set:Put(r.sun, sun * CFrame.Angles(0, 0, w * 0.05))
-	if shot == "sigil" then -- seen from above, the plain itself is a sun: the tips of two crowns of flame turn round its edge, over a whirl of burning cloud
-		set:Hide(r.sun)
-		local down = CFrame.new(0, -230, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
-		set:Put(r.coronaA, down * CFrame.Angles(0, 0, -w * 0.5))
-		set:Size(r.coronaB, 1.6) -- out to the corners of a wide picture
-		set:Put(r.coronaB, down * CFrame.new(0, 0, -170) * CFrame.Angles(0, 0, w * 0.3))
+	local above = shot == "sigil" -- seen from above, the plain itself is a sun: the two crowns stand round its edge, over burning cloud
+	if above then
+		sun = CFrame.new(0, -230, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
 		Kit.TurnSky(CFrame.Angles(0, (w - AT.sigil) * 0.16, 0))
-		r.turned = true
 	else
-		set:Put(r.coronaA, sun * CFrame.new(0, 0, -30) * CFrame.Angles(0, 0, -w * 0.16))
-		set:Put(r.coronaB, sun * CFrame.new(0, 0, -60) * CFrame.Angles(0, 0, w * 0.1))
-		if r.turned then
-			r.turned = nil
-			set:Size(r.coronaB, 1)
-			Kit.TurnSky(CFrame.new())
+		Kit.TurnSky(if stage then stage.Rotation * SKY else SKY)
+	end
+	for _, b in r.bands do
+		if above then
+			set:Hide(b.p)
+		else
+			set:Put(b.p, sun * CFrame.new(0, b.y, 0))
 		end
+	end
+	for _, q in r.rays do
+		local crown = CROWNS[q.c]
+		local lick = if env.Calm then 0 else (6 + 7 * q.n) * math.sin(3.1 * w + 1.9 * q.i + 0.7 * q.n) -- they flicker by sliding out and in
+		local far = q.d + lick + (if above and q.c == 2 then 210 else 0) -- from above the second one stands out to the corners of a wide picture
+		set:Put(q.p, sun * CFrame.Angles(0, 0, q.a + crown.Turn * w * (if above then 4 else 1)) * CFrame.new(0, far, -crown.Back - 5 * q.n))
 	end
 
 	-- the team: out of the sun, past the player on both sides, then once round the plain, then standing guard
@@ -350,7 +378,8 @@ function World.Step(env: any, film: any, dt: number)
 				h.struck = false
 			end
 			if i == 1 then
-				set:Put(r.car, CFrame.new(0, 34 + math.max(0, z + 60) * 0.9, z - 118))
+				local high = 34 + 1.5 * math.max(0, z + 90)
+				set:Put(r.car, CFrame.new(0, high, z - 118) * CFrame.Angles(math.atan2(high - 34, math.max(130 - z, 1)), 0, 0)) -- it leaps over him and shows him its front: its dark underside closed over the sun like a lid
 			end
 		end
 		for i, wh in r.wheels do
@@ -448,6 +477,7 @@ function World.Step(env: any, film: any, dt: number)
 end
 
 function World.Clean(env: any)
+	Kit.TurnSky(CFrame.new())
 	Kit.Clean(env)
 	env.Rare = nil
 end

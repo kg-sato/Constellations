@@ -19,6 +19,8 @@ local Players = game:GetService("Players")
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
 
+local WingRig = require(Client:WaitForChild("Flight"):WaitForChild("WingRig") :: ModuleScript) :: any
+
 local M = {}
 
 local V = Vector3.new
@@ -233,9 +235,11 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 	-- wings
 	local joints: { { m: Motor6D, side: number, lag: number, outer: boolean, f: number, s: number } } = {}
 	local wings = model:FindFirstChild("ConstellationWings")
+	local fold = if wings and wings:IsA("Model") then WingRig.Of(wings) else nil -- a folding pair: the shared driver has it
+	local does = { Mode = "ride", Calm = calm }
 	if wings then
 		for _, x in wings:GetDescendants() do
-			if x:IsA("Motor6D") and (x.Name == "Seg" or x.Name == "Flap") then
+			if not fold and x:IsA("Motor6D") and (x.Name == "Seg" or x.Name == "Flap") then
 				local p = x.Part1
 				local side = p and p:GetAttribute("Side")
 				local layer = p and p:GetAttribute("Layer")
@@ -386,7 +390,14 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 		end
 		BodyPose.Apply(rig, cur, 1, extra)
 
-		if #joints > 0 then
+		if fold then
+			-- beating he flies when his body lies in the air, and hovers when he stands in it
+			does.Mode = if mode == "open" then "flare" elseif mode ~= "beat" then "ride" elseif model:GetPivot().UpVector.Y < 0.75 then "fly" else "hover"
+			if snap then
+				fold.born, snap = true, false
+			end
+			WingRig.Step(fold, does, dt, os.clock(), true)
+		elseif #joints > 0 then
 			beatT += dt
 			local w = poses[mode] or poses.fold
 			local k = if snap then 1 else 1 - math.exp(-dt * (if mode == "open" then 13 else 7))

@@ -5,78 +5,78 @@
    "centre": [
     0.0,
     5.7021,
-    -0.2027
+    -0.2417
    ],
    "size": [
-    12.4707,
+    12.4884,
     12.7223,
-    5.8947
+    6.0565
    ],
-   "tris": 5898,
+   "tris": 11614,
    "kind": "paint",
    "shadow": true
   },
   {
    "name": "WorkshopThreeQuarterWingR",
    "centre": [
-    4.6479,
-    9.1645,
+    4.5436,
+    9.1355,
     -0.0198
    ],
    "size": [
-    8.2309,
-    15.6257,
-    1.977
+    8.2064,
+    15.6788,
+    1.9997
    ],
-   "tris": 5826,
+   "tris": 3356,
    "kind": "paint",
    "shadow": true
   },
   {
    "name": "WorkshopThreeQuarterWingL",
    "centre": [
-    -4.6479,
-    9.1645,
+    -4.5436,
+    9.1355,
     -0.0198
    ],
    "size": [
-    8.2309,
-    15.6257,
-    1.977
+    8.2064,
+    15.6788,
+    1.9997
    ],
-   "tris": 5817,
+   "tris": 3359,
    "kind": "paint",
    "shadow": true
   },
   {
    "name": "WorkshopThreeQuarterSpinA",
    "centre": [
-    -0.0124,
-    5.9522,
-    -0.641
+    -0.0113,
+    5.9478,
+    -0.6416
    ],
    "size": [
-    9.2808,
-    9.1148,
-    1.2606
+    9.3015,
+    9.126,
+    1.2925
    ],
-   "tris": 2444,
+   "tris": 1039,
    "kind": "paint",
    "shadow": true
   },
   {
    "name": "WorkshopThreeQuarterSpinB",
    "centre": [
-    -0.0005,
-    5.9321,
-    0.6596
+    -0.0047,
+    5.9227,
+    0.6583
    ],
    "size": [
-    9.1461,
-    9.3479,
-    1.2652
+    9.1669,
+    9.3823,
+    1.2985
    ],
-   "tris": 2411,
+   "tris": 1039,
    "kind": "paint",
    "shadow": true
   },
@@ -92,7 +92,7 @@
     7.32,
     0.6
    ],
-   "tris": 384,
+   "tris": 320,
    "kind": "glow",
    "color": [
     142,
@@ -112,7 +112,7 @@
     7.26,
     1.35
    ],
-   "tris": 864,
+   "tris": 648,
    "kind": "paint",
    "picture": "WorkshopThreeQuarterSwirl"
   }

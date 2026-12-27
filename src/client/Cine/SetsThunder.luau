@@ -302,7 +302,6 @@ function X.Film(w)
 
 	------------------------------------------------ sound and what happens
 	sound(0, "BedStorm")
-	sound(0, "RainLoop", { Volume = 0.35 })
 	sound(0, "CueThunder", { Land = K.clap })
 	strike(K.flash[1], RODS[4].Position + V(-70, 330, 60), RODS[4].Position, { Power = 1.2, Far = 600, Fat = 2.2, Loud = 0.55, Pitch = 0.8, Blink = true })
 	strike(K.flash[2], RODS[2].Position + V(60, 300, -30), RODS[2].Position, { Power = 1, Far = 420, Fat = 1.5, Loud = 0.7 })

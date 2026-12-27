@@ -11,7 +11,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PETS = os.path.join(ROOT, "assets", "models", "SculptPets")
+PETS = os.path.join(ROOT, "assets", "models", "Beasts")
 PET = "AngelCapybara"
 BIG = 512  # as it is rendered
 
@@ -72,6 +72,8 @@ def render(folder, names):
         for o in [o for o in sc.objects if o.type in ("MESH", "EMPTY")]:
             bpy.data.objects.remove(o)
         bpy.ops.import_scene.gltf(filepath=os.path.join(PETS, pid + ".glb"))
+        for o in [o for o in sc.objects if o.name.startswith("Grey_")]:  # its twins for the rare colours
+            bpy.data.objects.remove(o)
         bpy.context.view_layer.update()
         rows = json.load(open(os.path.join(PETS, pid + ".json"), encoding="utf-8"))["parts"]
         by = {o.name.split(".")[0]: o for o in sc.objects if o.type == "MESH"}

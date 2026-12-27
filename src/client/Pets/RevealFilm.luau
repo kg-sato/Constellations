@@ -43,6 +43,9 @@
 --     Step = function(env, film, dt) every frame before the camera; dt is scene time, so slow motion slows it. Place things
 --                                    from film.T, not from sums, so that a skip lands in the right state
 --     Clean = function(env)          whatever is not in env.Folder
+--     Lead = function(K) -> seconds  its own quick way in, in place of the knocks and the hush (RevealRamp); such a film is brisk: no slower
+--                                    than it is written, its shots as short as they are, the odds counted as fast as in a short film
+--     Wait = function(env, film, dt)  every frame of the way in, once Prepare is through
 --   }
 --   Second 0: the hush has just ended. The plain lies in its storm light, the cloud hovers closed at Marks.Cloud, lit in
 --   env.Color, the player stands at Marks.Avatar with the arms up before the face, the pet is hidden.
@@ -64,6 +67,7 @@
 --     PetShow(on, model?)  PetAt(cf, model?) its feet and its facing (LookVector), every frame if it flies
 --     PetAir(on, model?)   legs in the air, no shadow    PetPose(name, seconds?, model?) stand lean perk hop nuzzle sit
 --     PetLook(point?, model?)   PetBlack(on, rim?, model?) the silhouette   PetTrick(model?)
+--     PetMove(on, model?)  its signature move and effect (Pets/CreatureMoves), or an end to it; nothing for a pet without one
 --     Twin(times, black?) -> Model   a second, living copy at `times` the pet's size, hidden until PetShow (a shadow as
 --                          tall as a tower, a spirit); every pet function above takes it as its last argument
 --   the player: Avatar = { Model, Rig, Root, Height }
@@ -262,9 +266,9 @@ function RevealFilm.Play(p: any): any
 		return { Close = function() end }
 	end
 
-	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = if short then 1.6 else 2,
+	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = 2,
 		lift = p.Open, liftAt = if p.Only then math.huge else 0,
-		veilFor = if short then 0.32 else 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = if short then 0.17 else 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
+		veilFor = 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
 	local handle = { Skipped = false, Close = function()
 		if current == f then
@@ -301,6 +305,11 @@ function RevealFilm.Play(p: any): any
 		LightingFx.Restore(light, 0)
 	end
 
+	local world = worldOf(rarity)
+	local brisk = short or world.Lead ~= nil
+	if brisk then
+		f.veil, f.veilFor, f.storm = 1.6, 0.32, 0.17
+	end
 	set.Take()
 	set.Sky("Storm")
 	set.Light(RevealSet.STORM_LIGHT, 0)
@@ -308,7 +317,7 @@ function RevealFilm.Play(p: any): any
 
 	------------------------------------------------------------------------------------------------ env: the place
 	-- the whole film is played slower than it is written (owner, 2026-12-22: "slow down some of the cutscenes"), and no shot under 1.4 s
-	local env: any = { Pace = if short then (if rar.Tier <= 5 then 1 else 0.85) elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if short then nil else 1.4,
+	local env: any = { Pace = if brisk then (if rar.Tier <= 5 then 1 else 0.85) elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if brisk then nil else 1.4,
 		Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
 		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage, Rate = FilmSpeed.Rate() }
 	function env.At(v: Vector3): Vector3
@@ -358,7 +367,7 @@ function RevealFilm.Play(p: any): any
 		return size
 	end
 	local size = PetsConfig.Sizes[PetsConfig.SizeAlias[data.SizeTier] or data.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
-	local full = PetsConfig.BaseSize * (tonumber(data.Scale) or 1)
+	local full = tonumber(data.Scale) or 1
 	local beat = SizeBeat.For(data, calm) -- nil below Large
 	local grown = guard("pet", build, full)
 	local pet = if beat and grown then guard("pet", build, full / size.Scale) or grown else grown
@@ -435,6 +444,9 @@ function RevealFilm.Play(p: any): any
 	end
 	function env.PetTrick(m: Model?)
 		pvc.PlayPetTrick((of(m)))
+	end
+	function env.PetMove(on: boolean, m: Model?)
+		pvc.PlayPetMove((of(m)), on)
 	end
 	function env.Twin(times: number, black: boolean?): Model?
 		local m = build(full / (if beat then size.Scale else 1) * times)
@@ -606,7 +618,7 @@ function RevealFilm.Play(p: any): any
 				return
 			end
 			local _, secs = LuckMath.CountSteps(LuckMath.ShownOneIn(n, data))
-			secs = if short then math.clamp(0.35 * secs, 1, 2) else secs -- the short film stays short
+			secs = if brisk then math.clamp(0.35 * secs, 1, 2) else secs -- the short film stays short
 			local function landed()
 				f.landBy = 0
 				tell("Land")
@@ -664,7 +676,6 @@ function RevealFilm.Play(p: any): any
 	end
 
 	------------------------------------------------------------------------------------------------ the two films
-	local world = worldOf(rarity)
 	task.spawn(function()
 		guard("world Prepare", world.Prepare, env)
 		f.ready = true
@@ -683,7 +694,7 @@ function RevealFilm.Play(p: any): any
 			Players.LocalPlayer:SetAttribute("RevealFilmShot", shot)
 		end
 	end
-	local ramp = RevealRamp.New(env, short)
+	local ramp = RevealRamp.New(env, short, world.Lead)
 	f.film = filmOf(ramp, ramp.Length)
 	f.rampLength = ramp.Length
 
@@ -712,7 +723,7 @@ function RevealFilm.Play(p: any): any
 	-- the world goes on moving behind them, but the two it was made for are out of its hands -> what they were led by
 	function f.take(): any
 		local own = table.clone(env)
-		for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAt", "PetShow", "PetAir", "PetPose", "PetLook", "PetBlack", "PetTrick" } do
+		for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAt", "PetShow", "PetAir", "PetPose", "PetLook", "PetBlack", "PetTrick", "PetMove" } do
 			env[name] = function() end
 		end
 		return own
@@ -865,6 +876,9 @@ function RevealFilm.Play(p: any): any
 		end
 		if f.phase == "ramp" then
 			guard("ramp", RevealRamp.Step, env, film, sdt)
+			if f.ready then
+				guard("world Wait", world.Wait, env, film, sdt)
+			end
 		else
 			guard("world Step", world.Step, env, film, sdt)
 			if not f.row then
@@ -954,7 +968,11 @@ function RevealFilm.Play(p: any): any
 				local p = cf:PointToObjectSpace(at.Position)
 				local h = 2 * math.tan(math.rad(fov / 2))
 				local stand = plate - (if huge then 0.08 else 0.02) -- where the feet belong
-				local fill = plate - (if not huge then 0.11 elseif rar.Tier > 6 then 0.25 else 0.19) -- how much of the picture's height the pet may fill: the rarest tiers' border hangs into it
+				local n = f.film:Shot()
+				f.cardShot = f.cardShot or n
+				-- how much of the picture's height the pet may fill: the rarest tiers' border hangs into it, and in the first picture with the card it hops
+				-- and stretches (a creature of today is tall enough to lose its head by that)
+				local fill = plate - (if not huge and n ~= f.cardShot then 0.11 elseif rar.Tier > 6 then 0.25 else 0.19)
 				local high, need = 0, 0 -- how much of it it does fill, and from how far it would fit
 				for _, c in if huge then tops else { at:PointToObjectSpace(at.Position + V(0, box.Y, 0.4 * box.Z)) } do -- the head is nearer to the lens than the middle
 					local q = cf:PointToObjectSpace(at * c)
@@ -962,8 +980,6 @@ function RevealFilm.Play(p: any): any
 					need = math.max(need, q.Z - p.Z + (q.Y - p.Y - p.Y / p.Z * (q.Z - p.Z)) / (1.5 * fill * h))
 				end
 				local seen = p.Z < 0 and math.abs(p.Y / p.Z) < 0.6 * h
-				local n = f.film:Shot()
-				f.cardShot = f.cardShot or n
 				if huge and seen then
 					f.pullTo = far * math.clamp(need * f.pull / -p.Z / far, 1, 1.5)
 				end
@@ -1084,8 +1100,6 @@ end
 
 -- Studio only: see STUDIO SEAM above. Anything that is not a pet's JSON ends a film that runs
 local ONE_IN = { 2, 5, 14, 62, 420, 3100, 18000, 95000, 410000, 1.6e6, 7.2e6, 3.4e7, 1e9, 3e9, 1e10 }
-local SPECIES = { Common = "SkyChick", Uncommon = "PrismFox", Rare = "ThunderOwl", Epic = "LightningGriffin", Legendary = "CosmicLion", Mythic = "StormDragon",
-	Eternal = "StarlightPhoenix", Cosmic = "AstroCat", Supreme = "KaleidoChameleon" } -- (the last three have no pets of their own yet: borrowed ones)
 function RevealFilm.Seam()
 	if not STUDIO then
 		return
@@ -1128,7 +1142,7 @@ function RevealFilm.Seam()
 		local all = {}
 		for i, o in { q, table.unpack(q.All or {}) } do
 			local size = o.Size or "Normal"
-			local species = o.SpeciesId or SPECIES[o.Rarity]
+			local species = o.SpeciesId -- else the first of that rarity
 			for _, def in PetsConfig.List do
 				if not species and def.Rarity == o.Rarity then
 					species = def.Id

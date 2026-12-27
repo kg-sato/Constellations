@@ -54,7 +54,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   tools/first_run_shots.py
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
   `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
-- versions that take turns: Cine/TakeoffWays, HomeWays, TreeWays, FusionWays, GiftWays, HallWays, EventWays, WorkshopFilm,
+- versions that take turns: Cine/TakeoffWays, HomeWays, FusionWays, GiftWays, EventWays, WorkshopFilm,
   MomentsFilm (TUMBLES); Pets/FallOpenings, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
   LastPictures, GreetWays (how they leave the reveal's picture; the whole way home, 3 s at most: header of Pets/WakeReveal); Flight/TunnelBeats (the ways into the training and out of it); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
@@ -62,8 +62,9 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - Frostfall, all of it (server, giant, sleigh, potion, mammoth, window, checks): docs/FROSTFALL.md, "Where each part is"
 - films on sets far from the map: Cine/Sets (runner, slots, the hero's double), one module and one pack of models per pair of wings
   (SetsRainbow, SetsThunder, SetsJets, SetsMoon, SetsStars, SetsForge, SetsPhoenix, SetsArcade, SetsRavens, SetsOlympus, SetsGlass, SetsTomb, SetsGrove, SetsLagoon, SetsDawn; tools/art/wing_sets_*.py), SetsFusion (merge), SetsHall
-  (index), SetsGift (gift), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
-  (`real_*` cases press the real button); models with tools/art/film_sets.py and tools/film_sets_swap.py
+  (index), SetsGift (gift), SetsCallBack (CALL THEM BACK!), SetsBundle (the pet of a bundle), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
+  (`real_*` cases press the real button); models with tools/art/film_sets.py, hub_sets.py (shrine, golden hall, the gift's ribbon) and tools/film_sets_swap.py
+- what a join opens, one after the other: HUDController.Start; the present of a new day first (`today`, State.DailyDue holds all else back), then the welcome and the offers
 - Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
   TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
 - the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the

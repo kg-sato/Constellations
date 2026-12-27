@@ -1044,7 +1044,6 @@ local function pop(data, opts)
 	table.insert(beats, { way.Land, function(fast)
 		name()
 		sfx("BodyThud", { Volume = 0.8 })
-		sfx("HitSub", { Volume = 0.35 })
 		spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_gift", 4, 0.8, 11)
 		Impact.Hit(0.3, color)
 		if not fast then
@@ -1066,7 +1065,7 @@ local function pop(data, opts)
 		for i = 1, math.min(#tiles, 3) do
 			spray(0.5, MID, tiles[i].Icon or "icon_gift", if i == 1 then 12 else 6, 1.5, 12)
 		end
-		sfx("HitMagic", { Volume = 0.55 })
+		sfx("HitMagic", { Volume = 0.31 }) -- (it rings for three seconds: louder, it covers the music)
 		sfx("RevealPop", { Volume = 0.6 })
 	end })
 	local done = way.Out(1) + way.Home(1) -- the last one is in its place

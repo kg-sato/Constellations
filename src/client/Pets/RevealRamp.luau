@@ -4,7 +4,9 @@
 -- player leaning in to the cloud, a hand on its crackle; then the knocks from inside, one for every rarity up to the true
 -- one and never past it, each with its own shot, its own colour, one note higher and harder than the last; then the cloud
 -- shakes itself apart, and the hush: the player's face, one heartbeat, nothing else.
---   Ramp.New(env, short) -> Film.new options (Shots, Cues, Slow, Length)    Ramp.Step(env, film, dt)    Ramp.End(env)
+--   Ramp.New(env, short, lead?) -> Film.new options (Shots, Cues, Slow, Length)    Ramp.Step(env, film, dt)    Ramp.End(env)
+-- lead = the world's own way in (World.Lead, Common and Rare: owner, 2026-12-27, their films were "way too long"): one picture in
+-- place of all this. lead(K) puts in its shots and cues and returns its length; K as RevealWays gets it.
 -- A knock is wind-up (the light dies, the crackle climbs), hit (dent, light, sound, stones, the player thrown back) and what
 -- is left of it. From Sacred on the first four come fast and the last ones climb in the dark, a shudder a colour.
 -- No two ramps in a row are alike: the film's number (env.Take.N) picks what the player does on a knock and after it, which side the
@@ -62,7 +64,40 @@ M.LEN, M.HIT = { 1.35, 1.15, 1.2, 1.35, 1.55, 1.7 }, { 0.55, 0.42, 0.45, 0.5, 0.
 local LOWER = { LArm = V(math.rad(-28), 0, 0), RArm = V(math.rad(-28), 0, 0), LElbow = V(math.rad(-12), 0, 0), RElbow = V(math.rad(-12), 0, 0) }
 local LOW: { [string]: any } = { flinch = LOWER, startleJump = LOWER, startled = LOWER, recoil = LOWER }
 
-function M.New(env: any, short: boolean): any
+-- the green film is light and magical (owner, 2026-12-27: "Remove the eye and tribal music make it more magical and less creepy"): on its way
+-- in one music plays whichever way it is, a harp plays the beats, and the drums, the thunder and the chains are left out. What a sound
+-- becomes: { key, times its volume }, false = nothing
+local MAGIC: { [string]: any } = { BedStorm = { "BedSky", 0.7 }, CloudCrackle = { "CloudCrackle", 0.4 }, Heartbeat = { "HarpNote", 0.9 }, LaunchThump = { "HarpNote", 1.1 },
+	RiserLong = { "ChoirSwell", 0.7 }, RiserShort = { "SparkleRise", 0.8 }, HitSub = false, HitThunder1 = false, HitThunder2 = false, BoltStrike = { "CrystalRing", 0.7 }, BoltHold = false, ZapDash = false, ChainRattle = false, RockDebris = false, Whack = false }
+local HARP = { 1, 1.122, 1.335, 1.498, 1.782, 1.498, 1.335, 1.122 } -- A B D E G and back: they lie in the music's key
+local function soften(cues: { any }): { any }
+	local out, plucked = {}, 0
+	table.sort(cues, function(a: any, b: any)
+		return a.At < b.At
+	end)
+	for _, c in cues do
+		local to = MAGIC[c.Sfx]
+		if string.sub(c.Sfx or "", 1, 3) == "Cue" then
+			to = { "CueMagic", 1 }
+			c.Opts = { FadeIn = 0.5 } -- from its beginning: only bells, the rest of the orchestra joins them as the leaves come
+		end
+		if to then
+			local o = table.clone(c.Opts or {})
+			o.Volume = (o.Volume or 1) * to[2]
+			if to[1] == "HarpNote" then
+				plucked += 1
+				o.Volume, o.Pitch = math.clamp(o.Volume, 0.25, 0.75), HARP[(plucked - 1) % #HARP + 1]
+			end
+			c.Sfx, c.Opts = to[1], o
+		elseif to == false then
+			c.Sfx = nil
+		end
+		table.insert(out, c)
+	end
+	return out
+end
+
+local function build(env: any, short: boolean, lead: any?): any
 	local S, n = env.Set, env.Tier
 	local shots, cues, slow = {}, {}, {}
 	local r: any = { beats = {}, flash = 0, p = 0, color = Color3.fromRGB(206, 216, 236), from = STAND, to = STAND, slide = 1, slideFor = 0.3, at = STAND, sky = 0, air = 0,
@@ -120,15 +155,11 @@ function M.New(env: any, short: boolean): any
 				end })
 			end
 		end
-		sfx(at, "LaunchThump", 0.32 + 0.3 * p, 1.3 - 0.5 * p)
+		-- one blow and its note up the scale, no more at once (owner, 2026-12-27: "sfx clutter"); only the true colour's has a horn under it
 		sfx(at, "CrystalRing", 0.3 + 0.25 * p, NOTE[k])
-		if k >= 2 then
-			sfx(at, "HitSub", 0.25 + 0.75 * p, 1.12 - 0.2 * p)
-		end
-		if k >= 3 then
-			sfx(at + 0.05, if k % 2 == 1 then "HitThunder1" else "HitThunder2", 0.3 + 0.6 * p, 1.1 - 0.15 * p)
-		end
-		if k >= 4 then
+		if k < 4 then
+			sfx(at, "LaunchThump", 0.45 + 0.5 * p, 1.3 - 0.5 * p)
+		else
 			sfx(at, "HitBoom", 0.3 + 0.6 * p, 1.08 - 0.12 * p)
 			sfx(at + 0.12, "RockDebris", 0.3 + 0.4 * p)
 			if not short then -- the frame of the blow holds for an instant
@@ -168,10 +199,13 @@ function M.New(env: any, short: boolean): any
 				S.Wave(color, p, 240 + 80 * p)
 			end
 			-- thrown back toward the place it watches the opening from
-			r.from, r.to, r.slide = r.at, STAND:Lerp(env.Marks.Avatar, (math.min(k, n) / n) ^ 1.4), 0
+			r.from, r.to, r.slide = r.at, if lead then env.Marks.Avatar else STAND:Lerp(env.Marks.Avatar, (math.min(k, n) / n) ^ 1.4), 0
 			r.slideFor = 0.2 + 0.25 * p
 			env.Tremble(0.25 + 0.6 * p)
 		end })
+		if lead then
+			return
+		end
 		if r.way then
 			r.way.Hit(at, k, quick)
 			return
@@ -241,6 +275,12 @@ function M.New(env: any, short: boolean): any
 		return r.hushAt
 	end
 
+	if lead then
+		r.shakeAt, r.hushAt = 1e6, 1e6
+		r.from, r.to, r.at = env.Marks.Avatar, env.Marks.Avatar, env.Marks.Avatar -- he stands where the world finds him
+		return { Shots = shots, Cues = cues, Slow = slow, Length = lead({ env = env, r = r, n = n, short = short, shots = shots, cue = cue, sfx = sfx, act = act, knock = knock, head = head, core = core }) }
+	end
+
 	-- another way in, and another held breath
 	local found = not env.Calm and (script.Parent :: Instance):FindFirstChild("RevealWays")
 	local Ways = if found then require(found :: ModuleScript) :: any else nil
@@ -268,7 +308,6 @@ function M.New(env: any, short: boolean): any
 			Grade = { Tint = Color3.fromRGB(226, 234, 255), Contrast = 0.12, Saturation = -0.08 } })
 		act(0, "leanIn", 0.01)
 		sfx(0, "BedStorm", 1)
-		sfx(0, "RainLoop", 1)
 		local hushAt = rush(function(at: number) -- from Epic on the camera drops to the ground for the hard ones
 			table.insert(shots, { At = at, Mm = 28, Hand = 0.5, Cam = if env.Calm then { V(4, 0.7, 8.6) } else { V(2.4, 0.5, 6.4), V(1.2, 0.45, 4.7) }, Look = { V(-1.2, 3.4, -0.4) } })
 		end)
@@ -282,7 +321,6 @@ function M.New(env: any, short: boolean): any
 	table.insert(shots, { At = 0, Mm = { 20, 23 }, Cam = { V(60 * way, 118, 214), V(38 * way, 78, 158), V(28 * way, 50, 114) }, Look = { V(0, 16, -34), V(0, 4, 0) },
 		Grade = { Tint = Color3.fromRGB(222, 230, 255), Contrast = 0.12, Saturation = -0.12, In = 0.05 } })
 	sfx(0, "BedStorm", 1)
-	sfx(0, "RainLoop", 1)
 	sfx(0, "CueDread", 0.9, 1, { FadeIn = 1.2 })
 	sfx(0.35, "WhooshLow", 0.5)
 	r.air = 2.1
@@ -383,6 +421,15 @@ function M.New(env: any, short: boolean): any
 	return { Shots = shots, Cues = cues, Slow = slow, Length = t + 1.05 }
 end
 
+function M.New(env: any, short: boolean, lead: any?): any
+	local o = build(env, short, lead)
+	if env.Rarity == "Uncommon" then
+		env.Ramp.glad = 0.22
+		o.Cues = soften(o.Cues)
+	end
+	return o
+end
+
 -- the held breath: the face alone, one heartbeat, and at the very end a thread of light
 function M.hush(env: any, shots: { any }, cues: { any }, at: number, len: number, near: any, head: () -> Vector3)
 	table.insert(shots, { At = at, Mm = 85, Hand = 0.12, Soft = 0.3, Cam = { near(8.6, 4.9, 4.4), near(7.7, 4.9, 3.7) }, Look = function()
@@ -460,7 +507,7 @@ function M.Step(env: any, film: any, dt: number)
 	S.Still = hush > 0.02 or wind > 0.35 -- the sky goes dark with everything else before a blow and in the hush
 	-- the picture itself breathes: dark before a blow, and nearly night in the hush
 	r.sky *= math.exp(-dt * 7)
-	Lighting.ExposureCompensation = calm * (1.1 * r.sky - 0.45 * wind + 0.35 * r.flash * r.p - 0.35 * hush + 0.2 * shake) + r.dim
+	Lighting.ExposureCompensation = calm * (1.1 * r.sky - 0.45 * wind + 0.35 * r.flash * r.p - 0.35 * hush + 0.2 * shake) + r.dim + (r.glad or 0)
 	r.clock = T
 	if r.way and T < r.hushAt then -- another way in moves him and the cloud itself
 		r.way.Move(T, dt)

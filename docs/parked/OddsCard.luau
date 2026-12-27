@@ -1,6 +1,7 @@
 --!nocheck
--- PARKED 2026-12-27 (owner: "Nothing in our game needs that menu currently"): not in the game. For the day an exclusive egg is sold for
--- Robux: move it back to src/client/UI and open it from the egg's card.
+-- PARKED 2026-12-27 (owner: "Nothing in our game needs that menu currently"): not in the game. The Winter Egg has its own short list since
+-- the same day (src/client/UI/OddsCard.luau, made from this one). This one, with every section and the player's luck, is for the day luck
+-- itself is sold for Robux (docs/SHOP_CHOICES.md, "Do not make these yet").
 -- OddsCard (owner, 2026-12-27: "Make it higher quality like the rest of our UI", and no ODDS button on every card): the one list
 -- of the real chances, behind the one ODDS button in the Shop's top bar. Roblox asks for it where luck is sold for Robux
 -- (create.roblox.com/docs/production/monetization/paid-random-items): every outcome in percent, 100 together, rounded to four or

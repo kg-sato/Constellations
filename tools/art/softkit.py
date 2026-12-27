@@ -460,7 +460,7 @@ class Model:
     def objects(self, uv=True, margin=.005):
         """one Blender object with all of it: UVs, the paint in vertex colours, its number in `id`; remembers which triangle is whose"""
         V, F, N, C, I, P = [], [], [], [], [], []
-        parts = []
+        parts, whose = [], []
         names = list(PAINT)
         base = 0
         for v, t, n, it in self.tris():
@@ -478,6 +478,7 @@ class Model:
             if it["part"] not in parts:
                 parts.append(it["part"])
             P += [parts.index(it["part"])] * len(t)
+            whose += [it] * len(t)
             base += len(v)
         V, F, N, C = np.concatenate(V), np.concatenate(F), np.concatenate(N), np.concatenate(C)
         me = bpy.data.meshes.new(self.name)
@@ -491,7 +492,7 @@ class Model:
         me.normals_split_custom_set([tuple(q) for q in N])
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
-        self.ob, self.part_of, self.parts = ob, np.array(P), parts
+        self.ob, self.part_of, self.parts, self.item_of = ob, np.array(P), parts, whose
         if uv:
             bpy.ops.object.select_all(action="DESELECT")
             ob.select_set(True)

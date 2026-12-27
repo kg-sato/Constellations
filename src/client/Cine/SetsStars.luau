@@ -47,22 +47,22 @@ end
 
 local K, VIEW, MID = 36, V(0, 54, 700), V(0, 54, 0) -- how many times his own pair it is, where it is seen from, what is looked at there
 -- the heart and one wing: out, up, back (studs of his own pair, from its Root), how far along its ray in the first wing and in the
--- second, the piece it rides on; the small ones are the notches between the feathers
+-- second, the bone of the wing it rides on, small = on the skin between two fingers, and its place in that bone's axes
 local STARS = {
 	{ 0, -0.1, 0.2, 1, 1 },
-	{ 2.25, 2.05, 0.6, 0.95, 1.10, "TopOuter" },
-	{ 3.5, 4.1, 1.1, 1.06, 0.88, "TopOuter" },
-	{ 7.75, 7.1, 2.9, 0.84, 1.25, "TopOuter" },
-	{ 5.2, 4.0, 1.8, 1.02, 0.95, "TopOuter", true },
-	{ 8.3, 4.7, 3.1, 1.30, 0.70, "TopOuter" },
-	{ 5.1, 2.65, 1.9, 1.0, 1.0, "TopOuter", true },
-	{ 7.95, 2.3, 2.8, 0.72, 1.30, "TopOuter" },
-	{ 4.6, 1.25, 1.7, 0.95, 0.96, "TopOuter", true },
-	{ 6.75, 0.0, 2.2, 1.28, 0.74, "TopOuter" },
-	{ 3.4, -0.55, 1.0, 1.0, 1.02, "TopInner", true },
-	{ 4.65, -2.85, 3.0, 0.74, 1.30, "BottomOuter" },
-	{ 2.75, -2.3, 1.9, 0.98, 1.0, "BottomOuter", true },
-	{ 3.35, -4.1, 2.1, 1.26, 0.76, "BottomOuter" },
+	{ 1.39, 1.06, 0.3, 0.95, 1.10, "Arm", false, V(0, 1.35, 0.1) },
+	{ 2.71, 2.97, 1.21, 1.06, 0.88, "Fore", false, V(-0.25, 2.36, 0.79) },
+	{ 3.77, 3.07, 0.55, 0.84, 1.25, "F1_1", false, V(-0.15, 1.19, 0.1) },
+	{ 3.88, 2.71, 0.43, 1.02, 0.95, "F1_1", true, V(0.19, 1.11, -0.09) },
+	{ 6.11, 3.21, 0.99, 1.30, 0.70, "F1_2", false, V(-0.05, 1.6, 0.1) },
+	{ 5.73, 1.99, 0.89, 1.0, 1.0, "Web1", true, V(0.81, 0.25, -0.07) },
+	{ 7.42, 1.64, 1.25, 0.72, 1.30, "F1_3", false, V(0.08, 1.87, -0.1) },
+	{ 6.40, 0.88, 1.11, 0.95, 0.96, "F2_2", true, V(-0.71, 1.14, -0.12) },
+	{ 7.52, -0.09, 1.46, 1.28, 0.74, "F2_2", false, V(-0.65, 2.67, -0.12) },
+	{ 5.70, -0.87, 1.24, 1.0, 1.02, "F3_2", true, V(-0.99, 1.56, -0.06) },
+	{ 6.40, -1.92, 1.41, 0.74, 1.30, "F3_2", false, V(-1.18, 2.82, -0.16) },
+	{ 3.80, -2.48, 0.98, 0.98, 1.0, "F4_2", true, V(-0.7, 2.38, -0.13) },
+	{ 3.17, -2.90, 0.92, 1.26, 0.76, "F4_2", false, V(-0.05, 2.76, -0.12) },
 }
 local N = #STARS
 local stars, stroke = {}, {} -- 27 of them; the order he touches them in: the heart, one wing, the heart, the other wing, the heart
@@ -74,7 +74,7 @@ do
 		local s = STARS[i]
 		local flat = V(-side * s[1], s[2], -s[3]) * K
 		table.insert(stars, { i = i, side = side, home = along(flat, s[if side > 0 then 4 else 5]), flat = along(flat, 0.965), k = s[if side > 0 then 4 else 5], at = V(side * s[1], s[2], s[3]),
-			piece = s[6] and s[6] .. (if side > 0 then "R" else "L"), small = s[7], step = i - 1 })
+			bone = s[6] and (if side > 0 then "WingR_" else "WingL_") .. s[6], small = s[7], on = s[8] and V(side * s[8].X, s[8].Y, s[8].Z), step = i - 1 })
 	end
 	for i = 1, N do
 		add(i, 1)
@@ -281,14 +281,10 @@ function X.Film(w)
 	w.old = Sets.Wings(old.Tier, w.Folder)
 	w.pair = Sets.Wings(tier, w.Folder) -- the giant one behind the lines, and the one on his back until it has lit up
 	w.pair:Show(false)
-	w.piece = {}
 	for _, rig in { w.old, w.pair } do
 		for _, e in rig.all do
 			e.tile = if e.p:IsA("MeshPart") then e.p.TextureID else nil
 		end
-	end
-	for _, e in w.pair.all do
-		w.piece[e.p.Name] = e
 	end
 	w.first = {} -- when each star is touched
 	for i = #stroke, 1, -1 do
@@ -719,16 +715,7 @@ end
 
 -- the two wings of a loose pair, each its own way: { inner flap, inner sweep, outer flap, outer sweep }
 local function apart(rig, cf, l, r, scale)
-	rig:Pose(cf, l[1], l[2], l[3], l[4], scale)
-	local parts, cfs = {}, {}
-	for i, e in rig.all do
-		if e.p.Name:find("L$") or e.p.Name:find("LGlow") then
-			table.insert(parts, e.p)
-			table.insert(cfs, rig.cfs[i])
-		end
-	end
-	rig:Pose(cf, r[1], r[2], r[3], r[4], scale)
-	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	rig:Pose(cf, l[1], l[2], l[3], l[4], scale, r)
 end
 
 -- a pair with its colours out, all of it in this one; nil = as it is
@@ -856,9 +843,8 @@ function X.Late(w, film)
 		end
 		for i, o in stars do
 			local at = (o.at + V(0, 0, if again then 0.7 else -0.6)) * scale -- before the feathers, on the side the lens is
-			local e = o.piece and not last and w.piece[o.piece]
-			local p = e and (if real then real:FindFirstChild(o.piece, true) else e.p)
-			where[i] = space:PointToObjectSpace(if p then p.CFrame * (if real then e.rel0 else e.rel):PointToObjectSpace(at) else root * at)
+			local spot = if o.bone and not last then Sets.OnBone(real or w.pair.Model, o.bone, o.on + V(0, 0, if again then 0.7 else -0.6), scale) else nil
+			where[i] = space:PointToObjectSpace(spot or root * at)
 			size[i] = scale * (if last then (if o.small then 0.13 else 0.2) elseif o.small then 0.22 * ink else 0.17 + 0.13 * ink)
 		end
 	end

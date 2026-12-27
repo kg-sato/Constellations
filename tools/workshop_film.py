@@ -3,8 +3,8 @@ at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a
 starts and stops it itself.
     python tools/workshop_film.py [case ...] [out=<folder>] [nocut]     (default: every case, qa/workshop_film)
     python tools/workshop_film.py cut [case ...] [out=<folder>]         the sheets of the last run: no Studio, so outside the lock
-  set1 set2 set3            all three upgrades have come to their next level: the three versions that take turns
-  w_set1 w_set2 w_set3      with the widest wings      t1_set2   with the white ones
+  set  p_set                all three upgrades have come to their next level, on the PC and on the phone
+  w_set   with the widest wings      t1_set   with the white ones
   grow2 grow3 grow4 grow5   and the Workshop comes to its next look: two versions, by turns
   p_...                     on the phone (20:9)
   skip                      one with a real click on the picture after a second
@@ -28,24 +28,18 @@ FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 PC, PHONE = "pc_16x9", "phone_20x9"
 CASES = {  # device, wing tier (the save's 36 levels count up to it: all three have come to that level), the pen's look, the look it grows into, the version (None = the film's own choice), how
-    "t1_set2": (PC, 1, 1, None, 2, ""),  # white wings: does the light bleach them?
-    "set1": (PC, 2, 1, None, 1, ""),
+    "t1_set": (PC, 1, 1, None, None, ""),  # white wings: does the light bleach them?
+    "set": (PC, 2, 1, None, None, ""),
     "grow2": (PC, 3, 1, 2, None, ""),
-    "calm_set": (PC, 4, 2, None, 2, "Calm"),
-    "set2": (PC, 5, 2, None, 2, ""),
-    "skip": (PC, 5, 2, None, 3, "Tap"),
+    "calm_set": (PC, 4, 2, None, None, "Calm"),
+    "skip": (PC, 5, 2, None, None, "Tap"),
     "grow3": (PC, 6, 2, 3, None, ""),
     "p_grow3": (PHONE, 6, 2, 3, None, ""),
-    "p_set1": (PHONE, 7, 3, None, 1, ""),
-    "p_set2": (PHONE, 7, 3, None, 2, ""),
-    "p_set3": (PHONE, 7, 3, None, 3, ""),
-    "set3": (PC, 8, 3, None, 3, ""),
+    "p_set": (PHONE, 7, 3, None, None, ""),
     "grow4": (PC, 9, 3, 4, None, ""),
-    "w_set1": (PC, 12, 5, None, 1, ""),
-    "w_set2": (PC, 12, 5, None, 2, ""),
-    "w_set3": (PC, 12, 5, None, 3, ""),
+    "w_set": (PC, 12, 5, None, None, ""),
     "grow5": (PC, 12, 4, 5, None, ""),
-    "bare": (PC, 12, 5, None, 1, "Bare"),
+    "bare": (PC, 12, 5, None, None, "Bare"),
     "calm_grow": (PC, 12, 4, 5, None, "Calm"),
     "p_grow5": (PHONE, 12, 4, 5, 1, ""),
 }

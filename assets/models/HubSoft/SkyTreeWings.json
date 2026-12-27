@@ -1,0 +1,340 @@
+{
+ "parts": [
+  {
+   "name": "SkyTreeWingsRRib1",
+   "centre": [
+    11.3924,
+    16.0634,
+    -0.5649
+   ],
+   "size": [
+    10.4682,
+    13.2358,
+    1.6298
+   ],
+   "tris": 1072,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 6.8,
+    "RootY": 9.6,
+    "Way": 68
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib1",
+   "centre": [
+    -11.3924,
+    16.0634,
+    -0.5649
+   ],
+   "size": [
+    10.4682,
+    13.2358,
+    1.6298
+   ],
+   "tris": 1072,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -6.8,
+    "RootY": 9.6,
+    "Way": 68
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib2",
+   "centre": [
+    13.1107,
+    15.2651,
+    -0.6099
+   ],
+   "size": [
+    13.7087,
+    12.0785,
+    1.6299
+   ],
+   "tris": 1067,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 6.8,
+    "RootY": 9.6,
+    "Way": 47
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib2",
+   "centre": [
+    -13.1107,
+    15.2651,
+    -0.6099
+   ],
+   "size": [
+    13.7087,
+    12.0785,
+    1.6299
+   ],
+   "tris": 1071,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -6.8,
+    "RootY": 9.6,
+    "Way": 47
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib3",
+   "centre": [
+    14.0391,
+    12.8331,
+    -0.6549
+   ],
+   "size": [
+    15.2251,
+    7.5546,
+    1.6299
+   ],
+   "tris": 1090,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 6.8,
+    "RootY": 9.6,
+    "Way": 26
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib3",
+   "centre": [
+    -14.0391,
+    12.8331,
+    -0.6549
+   ],
+   "size": [
+    15.2251,
+    7.5546,
+    1.6299
+   ],
+   "tris": 1090,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -6.8,
+    "RootY": 9.6,
+    "Way": 26
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib4",
+   "centre": [
+    13.831,
+    7.9244,
+    -0.6999
+   ],
+   "size": [
+    16.4453,
+    6.5928,
+    1.6298
+   ],
+   "tris": 1176,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 6.689,
+    "RootY": 9.536,
+    "Way": 4
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib4",
+   "centre": [
+    -13.831,
+    7.9244,
+    -0.6999
+   ],
+   "size": [
+    16.4453,
+    6.5928,
+    1.6298
+   ],
+   "tris": 1175,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -6.689,
+    "RootY": 9.536,
+    "Way": 4
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib5",
+   "centre": [
+    11.6793,
+    4.4406,
+    -0.7449
+   ],
+   "size": [
+    15.336,
+    9.6403,
+    1.6298
+   ],
+   "tris": 1145,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 5.344,
+    "RootY": 8.61,
+    "Way": -18
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib5",
+   "centre": [
+    -11.6793,
+    4.4406,
+    -0.7449
+   ],
+   "size": [
+    15.336,
+    9.6403,
+    1.6298
+   ],
+   "tris": 1145,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -5.344,
+    "RootY": 8.61,
+    "Way": -18
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib6",
+   "centre": [
+    8.3904,
+    1.8212,
+    -0.7899
+   ],
+   "size": [
+    11.6897,
+    11.6155,
+    1.6298
+   ],
+   "tris": 1126,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 3.8,
+    "RootY": 7.06,
+    "Way": -39
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib6",
+   "centre": [
+    -8.3904,
+    1.8212,
+    -0.7899
+   ],
+   "size": [
+    11.6897,
+    11.6155,
+    1.6298
+   ],
+   "tris": 1126,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -3.8,
+    "RootY": 7.06,
+    "Way": -39
+   }
+  },
+  {
+   "name": "SkyTreeWingsRRib7",
+   "centre": [
+    5.017,
+    -0.226,
+    -0.9499
+   ],
+   "size": [
+    6.2393,
+    10.7616,
+    1.3997
+   ],
+   "tris": 366,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 2.414,
+    "RootY": 4.744,
+    "Way": -60
+   }
+  },
+  {
+   "name": "SkyTreeWingsLRib7",
+   "centre": [
+    -5.017,
+    -0.226,
+    -0.9499
+   ],
+   "size": [
+    6.2393,
+    10.7616,
+    1.3997
+   ],
+   "tris": 366,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -2.414,
+    "RootY": 4.744,
+    "Way": -60
+   }
+  },
+  {
+   "name": "SkyTreeWingsRArm",
+   "centre": [
+    4.7792,
+    5.1848,
+    -1.1097
+   ],
+   "size": [
+    10.0462,
+    17.962,
+    3.2806
+   ],
+   "tris": 2852,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": 1.3,
+    "RootY": -1.6,
+    "Way": 0
+   }
+  },
+  {
+   "name": "SkyTreeWingsLArm",
+   "centre": [
+    -4.7792,
+    5.1848,
+    -1.1097
+   ],
+   "size": [
+    10.0462,
+    17.962,
+    3.2806
+   ],
+   "tris": 2872,
+   "kind": "paint",
+   "shadow": false,
+   "attributes": {
+    "RootX": -1.3,
+    "RootY": -1.6,
+    "Way": 0
+   }
+  }
+ ]
+}

@@ -33,6 +33,7 @@ local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WingMotion = require(Flight:WaitForChild("WingMotion"))
+local WingRig = require(Flight:WaitForChild("WingRig"))
 local Film = require(script.Parent:WaitForChild("Film"))
 local CloudCover = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CloudCover"))
 local CutsceneArt = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("CutsceneArt"))
@@ -55,7 +56,7 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 	BodyPose.POSES.filmLand = { Root = D(-20), RootDrop = Vector3.new(0.56, 0, 0), Waist = D(-24, -8), Neck = D(30, 6), LArm = D(-48, 0, -46), RArm = D(66, 0, 4), LElbow = D(16), RElbow = D(6), LLeg = D(-5, 0, -8), RLeg = D(76, 0, 12), LKnee = D(-100), RKnee = D(-95) }
 end
 
-local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), CallBack = Vector3.new(-9000, 3000, 6000) }
+local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), CallBack = Vector3.new(-9000, 3000, 6000), Bundle = Vector3.new(-9000, 3000, 0) }
 local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass", "Tomb", "Grove", "Lagoon", "Dawn" } -- a film each (Cine/Scenes); their models carry the name as Pack
 local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12, Tomb = 13, Grove = 14, Lagoon = 15, Dawn = 16 }
 for _, n in WING_SETS do
@@ -244,7 +245,7 @@ function Sets.Preload()
 		return
 	end
 	local lists = {}
-	for _, n in { 1, 2, 3, 11 } do -- the skies the Fusion and Gift films need; the Forge and the Hall load theirs at the door
+	for _, n in { 1, 2, 3, 11, 16 } do -- the skies the Fusion, Gift, Bundle and CallBack films need; the Forge and the Hall load theirs at the door
 		table.insert(lists, pictures(n))
 	end
 	local function load(all)
@@ -828,6 +829,10 @@ function Sets.Wings(tier, parent)
 			table.insert(r.list, d)
 		end
 	end
+	local wide = WingRig.Span(m)
+	if wide then -- a folding pair: its parts stay together and its bones do the rest (Rig:Pose)
+		r.fold, r.Span, r.whole = true, wide.Wide, m:GetScale()
+	end
 	for _, e in r.all do -- an Outer hangs from its Inner, a glow from its segment, a fan or a ring from the segment it sits on
 		e.parent = if type(e.up) == "string" then index[e.up] else nil
 	end
@@ -835,11 +840,15 @@ function Sets.Wings(tier, parent)
 	return r
 end
 
--- where its Root is, the bend of both sides in degrees (inner flap, inner sweep, outer flap, outer sweep) and its size
-function Rig:Pose(cf, fi, si, fo, so, scale)
+-- where its Root is, the bend of both sides in degrees (inner flap, inner sweep, outer flap, outer sweep) and its size; right = other four for the
+-- right side (folding pairs only)
+function Rig:Pose(cf, fi, si, fo, so, scale, right)
 	scale = scale or 1
 	if scale ~= self.s or not self.posed then
 		self.s, self.posed = scale, true
+		if self.fold then -- its bones have to grow with it
+			self.Model:ScaleTo(self.whole * scale)
+		end
 		for _, e in self.all do
 			e.p.Size = e.size * scale
 			e.rel = e.rel0.Rotation + e.rel0.Position * scale
@@ -849,7 +858,7 @@ function Rig:Pose(cf, fi, si, fo, so, scale)
 	end
 	for _, e in self.all do
 		local turn = CFrame.identity
-		if e.pivot then
+		if e.pivot and not self.fold then
 			local f, s = if e.outer then fo else fi, if e.outer then so else si
 			turn = e.pivot * CFrame.Angles(0, -e.side * math.rad(s), 0) * CFrame.Angles(0, 0, e.side * math.rad(f)) * e.pivot:Inverse()
 			local up = e.parent
@@ -872,6 +881,15 @@ function Rig:Pose(cf, fi, si, fo, so, scale)
 	end
 	workspace:BulkMoveTo(self.list, self.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	WingMotion.Pose(self.Model, self.tier, now, "run")
+	if self.fold then
+		WingRig.Pose(self.Model, now, "hand", WingRig.Bend(fi, si, fo, so, true), if right then WingRig.Bend(right[1], right[2], right[3], right[4], true) else nil)
+	end
+end
+
+-- a place on a bone of a folding pair, in the world: `at` in the bone's axes, scale = how much larger the pair is than its model
+function Sets.OnBone(model, name, at, scale)
+	local b = model:FindFirstChild(name, true)
+	return if b and b:IsA("Bone") then b.TransformedWorldCFrame * (at * scale) else nil
 end
 
 function Rig:Show(on)
@@ -1107,6 +1125,14 @@ function Actor:Mirror()
 			return
 		end
 	end
+	if self.Wings and held and WingRig.Is(self.Wings) and WingRig.Is(held) then -- the bones of a folding pair do what the real one's do
+		for _, b in self.Wings:GetDescendants() do
+			local other = if b:IsA("Bone") then held:FindFirstChild(b.Name, true) else nil
+			if other then
+				self.mirror[b] = other
+			end
+		end
+	end
 	if next(by) then
 		self.Wings.Name, held.Name = HELD, WINGS
 		for _, j in self.joints do
@@ -1165,6 +1191,10 @@ function Actor:Bend(l, r)
 		return
 	end
 	self.bent = l ~= nil or r ~= nil
+	if self.Wings and WingRig.Is(self.Wings) then -- a folding pair: WingMotion hands it to the driver
+		State.WingBend = if self.bent then { Left = if l then WingRig.Bend(l[1], l[2], l[3], l[4]) else nil, Right = if r then WingRig.Bend(r[1], r[2], r[3], r[4]) else nil } else nil
+		return
+	end
 	for _, j in self.joints do
 		local b = if j.left then l else r
 		if b then
@@ -1253,7 +1283,8 @@ function Twin:Wear(from)
 		ghost(p)
 		p.LocalTransparencyModifier = 0
 		p.Parent = self.Model
-		table.insert(self.wings, { p = p, of = d })
+		-- shortcut: a mirrored folding wing shows the pose of the wing whose shape it has; give it the other one's when he moves only one
+		table.insert(self.wings, { p = p, of = d, pose = if WingRig.Is(from) then other else nil })
 	end
 end
 
@@ -1291,6 +1322,9 @@ function Twin:Step(at, normal, turn, wings)
 	end
 	for _, e in self.wings do
 		put(e, wings ~= nil or me.wingsOn ~= false)
+		if e.pose then
+			WingRig.Copy(e.p, e.pose)
+		end
 	end
 	if self.Model.Parent == nil then -- first to its place, then into the world: at the real one's it shoved him aside
 		for i, p in list do
@@ -1370,7 +1404,7 @@ function Actor:Gone()
 	self.late:Disconnect()
 	RunService:UnbindFromRenderStep("ConstellationFilmHide")
 	self.rig = nil
-	State.CineWings, State.TrainFlapAt, State.TrainAmp = nil, nil, nil
+	State.CineWings, State.TrainFlapAt, State.TrainAmp, State.WingBend = nil, nil, nil, nil
 	if self.Wings then
 		self.Wings:Destroy()
 	end

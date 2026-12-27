@@ -1,5 +1,5 @@
 --!strict
--- Sacred: bells and white wings. Two white wings as wide as the plain rise behind it, sweep round the scene and shut: dark. A
+-- Sacred: bells and white wings. Two white wings as wide as the plain sleep behind it, unfold, sweep round the scene and shut: dark. A
 -- bell as tall as a tower tolls three times over the storm cloud and every toll runs through the feathers as light. Then the
 -- wings open like curtains on a white morning, the cloud flies apart in feathers, and the pet stands before them as if they
 -- were its own, a rose window for its halo.
@@ -25,21 +25,36 @@ local SLAM = AT.shut + 0.72 -- the wings close over the plain
 local SNAP = AT.open + 1.25 -- the wings are flung wide
 local UP = 9 -- the cloud is drawn up under the bell, studs
 
--- a wing: an arm that leaves the shoulder and bends round, and three rows of feathers hanging from it. k 1 = spread wide,
--- 0 = bent into half a circle of RING studs round the scene, the feathers a wall to the ground and the coverts a roof.
-local RING, ARM, STEPS = 134, 421, 42
+-- a wing: an arm of STEPS pieces with a shoulder, an elbow, a wrist and a tip, and three rows of feathers hanging from it. Every
+-- piece does what the shoulder did a little earlier (LATE seconds at the tip) and the feathers follow their piece later still, so a
+-- move runs through the wing (owner, 2026-12-27: "too rigid / straight and dont bend as much as I want"). Shut it is half a
+-- circle of RING studs round the scene, the feathers a wall to the ground and the coverts a roof.
+local RING, ARM, OPEN, STEPS = 134, 421, 500, 42
+local SHOULDER, LATE = 215, 0.55
+-- how the arm's three bones and its tip stand against the ground, in degrees: asleep behind the ruin, and stretched
+local ASLEEP, HIGH = { -20, 104, -78, -96 }, { 52, 4, -22, -34 }
 local ROWS = {
 	{ piece = "FeatherLong", n = 19, from = 0.02, to = 1, scale = 1, long = 200, out = 0, fan = 122 },
 	{ piece = "FeatherShort", n = 14, from = 0.03, to = 0.97, scale = 1.25, long = 130, out = 9, fan = 112, roof = true },
 	{ piece = "FeatherShort", n = 14, from = 0.02, to = 0.95, scale = 0.66, long = 69, out = 17, fan = 100, phone = false },
 }
 
--- how wide open the wings are at second w
-local function spread(w: number): number
+-- how far the place v (0 the shoulder, 1 the tip) of the wings is closed round the scene at second w; below 0 = flung wide
+local function shutAt(w: number, v: number): number
 	if w < AT.open then
-		return 1 - Kit.smooth(w, AT.fold + 0.1, AT.shut + 0.95)
+		return Kit.smooth(w - 0.5 * v, AT.fold + 0.05, AT.shut + 0.2)
 	end
-	return 0.34 * Kit.smooth(w, AT.open + 0.1, SNAP) + 0.66 * Kit.back(w, SNAP, SNAP + 0.55, 1.5)
+	local t = w - 0.3 * v
+	return 1 - 0.3 * Kit.smooth(t, AT.open + 0.05, SNAP - 0.05) - 0.7 * Kit.back(t, SNAP - 0.05, SNAP + 0.5, 1.6)
+end
+-- how far they have woken: they unfold as the film begins
+local function awake(t: number): number
+	return Kit.back(t, 0.1, 1.9, 1.2)
+end
+-- the arm's angle at v, its joints rounded
+local function bend(p: { number }, v: number): number
+	local a = Kit.lerp(p[1], p[2], Kit.smooth(v, 0.2, 0.38))
+	return Kit.lerp(Kit.lerp(a, p[3], Kit.smooth(v, 0.52, 0.7)), p[4], Kit.smooth(v, 0.74, 1))
 end
 
 -- his moves in this world: he turns on the spot under the closing vault, folds his hands and listens in the dark, swings as stiff as the clapper,
@@ -63,8 +78,20 @@ local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, Settl
 function World.Prepare(env: any)
 	local set = Kit.Set(env, "Sacred")
 	Kit.NoFar(env)
-	env.Rare = { set = set, k = table.create(STEPS + 1), x = table.create(STEPS + 1), z = table.create(STEPS + 1), th = table.create(STEPS + 1) }
+	env.Rare = { set = set, arm = table.create(STEPS + 1), way = {} }
 	local r = env.Rare
+	for j = 1, STEPS + 1 do
+		local v = (j - 1) / STEPS
+		r.arm[j] = { v = v, asleep = bend(ASLEEP, v), high = bend(HIGH, v), x = 0, y = 0, z = 0, th = 0, c = 0, ph = 0 }
+	end
+	for _, group in { env.Plain.Columns, env.Plain.Rubble } do -- the stones that stand where the wings come round
+		for _, part in group do
+			local at = env.Space:PointToObjectSpace(env.Plain.Home[part].Position)
+			if V(at.X, 0, at.Z).Magnitude + 0.5 * math.max(part.Size.X, part.Size.Z) > 108 then
+				table.insert(r.way, { part = part, x = math.abs(at.X), z = at.Z, gone = 0 })
+			end
+		end
+	end
 	r.rows = {}
 	for _, row in ROWS do
 		if not (env.Phone and row.phone == false) then
@@ -73,7 +100,7 @@ function World.Prepare(env: any)
 				local u = Kit.lerp(row.from, row.to, (i - 1) / (row.n - 1))
 				local grow = row.scale * (if row.roof == nil and row.long > 100 then 1 + 0.3 * math.sin(math.max(0, u - 0.15) / 0.85 * 1.95) else 1)
 				table.insert(list, {
-					u = u, j = math.floor(u * STEPS + 0.5) + 1, long = row.long * grow / row.scale, depth = row.out + (i % 2) * 2.5, dim = 1 + i % 2, glow = -1,
+					u = u, j = math.floor(u * STEPS + 0.5) + 1, i = i, long = row.long * grow / row.scale, wide = (if row.piece == "FeatherLong" then 20 else 22.5) * grow, depth = row.out + (i % 2) * 2.5, dim = 1 + i % 2, glow = -1,
 					L = set:Piece(row.piece, { Far = true, Scale = grow }), R = set:Piece(row.piece, { Far = true, Scale = grow }),
 				})
 			end
@@ -287,44 +314,71 @@ function World.Step(env: any, film: any, dt: number)
 
 	-- the storm gives way to the wings; the cloud rises toward the bell
 	if not r.white then
-		env.Set.Open(0.55 * Kit.smooth(w, 0, 2.4), Color3.fromRGB(255, 222, 196))
+		env.Set.Open(0.7 * Kit.smooth(w, 0, 1.5), Color3.fromRGB(255, 222, 196)) -- the roof of cloud is gone before the wings reach up there
 	end
 	Kit.Raise(env, UP * Kit.smooth(w, AT.toll, AT.toll + 1.6))
 	r.tint.Saturation = if w >= AT.dark and w < SNAP then -0.35 else 0 -- by lamplight the gold quills glow orange, and white wings must stay white wings
 
-	-- the wings: the arm bends step by step from the shoulder, and what the shoulder does the tip does a little later
-	local closed = Kit.smooth(w, AT.fold, AT.shut + 0.7) * (1 - Kit.smooth(w, AT.open + 0.1, SNAP + 0.5))
+	-- the wings: piece by piece from the shoulder out, each at its own, later second
 	local far = if w < AT.shut then Kit.smooth(w, AT.fold, AT.shut + 0.4) else 1 - Kit.smooth(w, AT.open + 0.4, SNAP + 0.9)
-	local baseZ = Kit.lerp(-430, -RING, far)
-	-- for the last two pictures wings and window stand behind the pet as that lens sees it, low enough to be read over the card
+	local baseZ = Kit.lerp(if w < AT.open then -300 else -430, -RING, far)
+	local floor = Kit.lerp(14, 0.6, far) -- no tip hangs lower than this: over the island's rim, and shut just off the flat ground
+	-- only while it is a wall in the dark it stands on the ground without a chink: the round tips let the storm's sky shine in between them
+	local sunk = 12 * Kit.smooth(w, SLAM - 0.3, SLAM) * (1 - Kit.smooth(w, AT.open + 0.1, AT.open + 0.6))
+	-- for the last two pictures wings and window stand behind the pet as that lens sees it, the wings smaller, so that all of them is seen over
+	-- the card and none of it in the ground
 	local stage: CFrame? = r.behind[shot]
 	local hold = stage or CFrame.identity
-	local baseY = if stage then -150 else Kit.lerp(-460, 0, Kit.out(w, 0, 2.3, 2))
-	local x, z, th, ds = 6, 0, 0, ARM / STEPS
-	for j = 1, STEPS + 1 do
-		local v = (j - 1) / STEPS
-		local k = spread(w - 0.22 * v)
-		r.k[j], r.x[j], r.z[j], r.th[j] = k, x, z, th
-		th += Kit.lerp(1 / RING, if v > 0.3 then 0.0011 else -0.0007, k) * ds
-		x += math.cos(th) * ds
-		z += math.sin(th) * ds
+	local alive = if env.Calm then 0.35 else 1
+	local x, y, z, th = 6, SHOULDER, 0, 0
+	for _, a in r.arm do
+		local v = a.v
+		local c = shutAt(w, v)
+		local shut = math.clamp(c, 0, 1)
+		local t = w - LATE * v
+		local woken = if w < AT.open then awake(t) else 1
+		local lift = if w < AT.open then 16 * (Kit.smooth(t, AT.fold - 0.35, AT.fold + 0.2) - Kit.smooth(t, AT.fold + 0.2, AT.fold + 0.9)) else 0 -- they reach up before they come down
+		a.ph = 1.8 * w - 2.1 * v -- the slow beat runs out along the arm and grows
+		local up = math.rad((Kit.lerp(a.asleep, a.high, woken) + alive * ((8 + 20 * v) * math.sin(a.ph) * math.min(woken, 1) + lift)) * (1 - c))
+		a.x, a.y, a.z, a.th, a.c = x, y, z, th, shut
+		local ds = Kit.lerp(OPEN, ARM, shut) / STEPS
+		th += Kit.lerp(if v > 0.3 then 0.0011 else -0.0007, 1 / RING, c) * ds + (1 - shut) * alive * 0.012 * v * math.cos(a.ph)
+		x += math.cos(up) * math.cos(th) * ds
+		z += math.cos(up) * math.sin(th) * ds
+		y += math.sin(up) * ds
 	end
-	local beat = math.sin(w * 1.5) * 3.5
+	if w > AT.fold and w < AT.dark then -- a stone in their way is gone before they touch it: none ever stands in a feather
+		for _, q in r.way do
+			local near = math.huge
+			for j = 1, STEPS + 1, 3 do
+				near = math.min(near, (V(r.arm[j].x, 0, r.arm[j].z + baseZ) - V(q.x, 0, q.z)).Magnitude)
+			end
+			q.gone = math.max(q.gone, 1 - Kit.smooth(near, 30, 50))
+			q.part.Transparency = q.gone
+		end
+	end
+	local size = if stage then 0.36 else 1
 	for _, row in r.rows do
 		local s = row.spec
 		for _, f in row.list do
-			local v, k = f.u, r.k[f.j]
-			local open = math.clamp(k, 0, 1.15)
-			local a = r.th[f.j]
-			local arch = 130 + 215 * math.sin(math.min(1, v / 0.62) * math.pi / 2) ^ 1.2 - 46 * math.max(0, (v - 0.62) / 0.38) ^ 1.5
-			local y = baseY + Kit.lerp(if s.roof then 162 else f.long - 28, arch, open) + (if s.long == 69 then 8 else 0) -- shut, their round tips stand in the ground
-			local phi = math.rad(4 + s.fan * v ^ 1.7 + beat * (0.4 + v)) * open
+			local v, arm = f.u, r.arm[f.j]
+			local a, free = arm.th, 1 - arm.c
+			local fan = if w < AT.open then math.clamp(awake(w - LATE * v - 0.2), 0, 1.1) else 1 -- the feathers spread after the arm
+			local phi = math.rad((Kit.lerp(5 + 9 * v, 4 + s.fan * v ^ 1.7, fan) + alive * (4 + 13 * v) * math.sin(arm.ph - 1) * math.min(fan, 1)) * free)
 			local ct, st = math.cos(a), math.sin(a)
 			local cp, sp = math.cos(phi), math.sin(phi)
+			local small = if s.long == 69 then 8 else 0
+			local high = Kit.lerp(arm.y + small, if s.roof then 162 else f.long + 0.6, arm.c)
+			high = math.max(high, f.long * math.max(cp, 0) + f.wide * math.abs(sp) + floor) - (if s.roof then 0 else sunk)
 			-- right = along the arm, up = the way the quill points, back = the face, toward the scene
 			local right, upv, back = V(ct * cp, sp, st * cp), V(-ct * sp, cp, -st * sp), V(-st, 0, ct)
-			local pos = V(r.x[f.j], y, r.z[f.j] + baseZ) + back * f.depth
-			local lay = if s.roof then math.rad(-84) * closed * (1 - open) else 0
+			local pos = V(arm.x, high, arm.z + baseZ) + back * (f.depth + (1 - math.min(fan, 1)) * 1.6 * f.i) -- folded they lie one on the other
+			if stage then
+				pos = V(52 + size * pos.X, 15 + size * pos.Y, -430 + size * (pos.Z - baseZ))
+			end
+			set:Size(f.L, size)
+			set:Size(f.R, size)
+			local lay = if s.roof then math.rad(-84) * Kit.smooth(w, AT.shut - 0.3, SLAM) * Kit.smooth(arm.c, 0.45, 1) else 0
 			local turn = CFrame.Angles(lay, math.rad(9), 0)
 			set:Put(f.R, hold * CFrame.fromMatrix(pos, right, upv, back) * turn)
 			set:Put(f.L, hold * CFrame.fromMatrix(V(-pos.X, pos.Y, pos.Z), V(right.X, -right.Y, -right.Z), V(-upv.X, upv.Y, upv.Z), V(-back.X, back.Y, back.Z)) * CFrame.Angles(lay, math.rad(-9), 0))

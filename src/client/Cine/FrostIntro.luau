@@ -347,7 +347,7 @@ function FrostIntro.Play()
 	------------------------------------------------------------------------------------------------ the mammoth: a pet like any other, under the sheet until the first pull
 
 	local beast, tricked = nil, false
-	local BIG = 0.6
+	local BIG = 0.3
 	local function guest()
 		pcall(pvc.SpawnRevealPets, {}, CF(c.Foot)) -- a clean table: what an earlier reveal has left is cleared
 		local ok, m = pcall(pvc.SpawnAerialPet, { SpeciesId = "FrostMammoth", Scale = BIG, MutMod = "None", Rarity = "Divine" }, CF(s(0, -60, 0)), 0, { Walk = true, GroundY = s(0, 0.7, 0).Y })

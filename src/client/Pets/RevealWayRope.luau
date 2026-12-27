@@ -233,7 +233,6 @@ return function(K: any): any
 
 	function W.Open(): number
 		sfx(0, "BedStorm", 0.9)
-		sfx(0, "RainLoop", 1.3)
 		sfx(0, "CueForge", 0.9, 1, { Land = 12, FadeIn = 0.8 })
 		cue(0.5, { Do = function() -- a crack, and there it hangs
 			env.Veil(0)
@@ -398,7 +397,6 @@ return function(K: any): any
 		shot({ At = 0, Mm = { 36, 40 }, Hand = 0.3, Cam = { at(-5.8, 3, -16.6), at(-5.4, 2.8, -14.6) }, Look = { at(-6.3, 2.6, 0), at(-5.6, 2.6, 0) },
 			Grade = { Tint = RGB(236, 242, 255), Contrast = 0.14, Saturation = -0.14 } })
 		sfx(0, "BedStorm", 0.9)
-		sfx(0, "RainLoop", 1.3)
 		take(0, PULL, 0.01)
 		cue(0.1, { Do = function()
 			env.Face("wince")

@@ -1,0 +1,168 @@
+{
+ "parts": [
+  {
+   "name": "WorkshopGroundClodA",
+   "centre": [
+    -0.0017,
+    0.155,
+    0.0008
+   ],
+   "size": [
+    2.3563,
+    2.5273,
+    2.0671
+   ],
+   "tris": 2116,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundClodB",
+   "centre": [
+    -0.004,
+    0.1791,
+    -0.0
+   ],
+   "size": [
+    1.9559,
+    2.4112,
+    2.2553
+   ],
+   "tris": 1973,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundClodC",
+   "centre": [
+    0.0021,
+    0.1761,
+    0.0047
+   ],
+   "size": [
+    1.7052,
+    2.4604,
+    1.6027
+   ],
+   "tris": 1722,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundStoneA",
+   "centre": [
+    0.0771,
+    0.0,
+    0.0229
+   ],
+   "size": [
+    1.2017,
+    0.8559,
+    0.9219
+   ],
+   "tris": 192,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundStoneB",
+   "centre": [
+    0.0168,
+    0.0,
+    0.0063
+   ],
+   "size": [
+    1.249,
+    0.9102,
+    1.0051
+   ],
+   "tris": 187,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundPlateA",
+   "centre": [
+    0.001,
+    -0.7689,
+    -0.0284
+   ],
+   "size": [
+    4.882,
+    3.2826,
+    3.4234
+   ],
+   "tris": 3483,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundPlateB",
+   "centre": [
+    -0.0009,
+    -0.8298,
+    -0.0213
+   ],
+   "size": [
+    4.1819,
+    3.4173,
+    3.7034
+   ],
+   "tris": 3567,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundPlateC",
+   "centre": [
+    -0.0006,
+    -0.9016,
+    -0.0351
+   ],
+   "size": [
+    4.4796,
+    3.2281,
+    2.9316
+   ],
+   "tris": 3398,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundBed",
+   "centre": [
+    -0.0861,
+    0.0904,
+    -0.5463
+   ],
+   "size": [
+    17.9557,
+    1.4524,
+    12.6913
+   ],
+   "tris": 6859,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "WorkshopGroundPit",
+   "centre": [
+    -0.0369,
+    1.8503,
+    -0.0009
+   ],
+   "size": [
+    10.6399,
+    5.0102,
+    10.3866
+   ],
+   "tris": 9063,
+   "kind": "paint",
+   "shadow": false
+  }
+ ],
+ "attributes": {
+  "Pit": 3.4
+ },
+ "apart": true
+}

@@ -349,7 +349,7 @@ for _, a in ASSETS do
 end
 
 ---------------------------------------------------------------------------------------------------------- the mascot
--- a copy of the pet to pose by hand: each part turns about its Joint, on the part JointParent names (tools/stud_pets_swap.py)
+-- a copy of the pet to pose by hand: each part turns about its Joint, on the part JointParent names (tools/beasts_install.py)
 local function rigOf(model: Model, world: WorldModel): Rig
 	local c = model:Clone()
 	local root = c:FindFirstChild("Root") :: BasePart

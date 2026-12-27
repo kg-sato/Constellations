@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Client = script.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
+local WingRig = require(Client:WaitForChild("Flight"):WaitForChild("WingRig"))
 local RevealDouble = require(Client:WaitForChild("Pets"):WaitForChild("RevealDouble"))
 
 local FlightDouble = {}
@@ -43,7 +44,6 @@ local function ribbons(model)
 			local tip = if at then at * part.Size else -d.C1.Position * 0.9
 			local across = if math.abs(tip.Unit.Y) < 0.9 then tip.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
 			local a0, a1, t = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
-			a0.Position, a1.Position = tip + across * 0.6, tip - across * 0.6
 			t.Name, t.Attachment0, t.Attachment1 = "FilmRibbon", a0, a1
 			t.Texture, t.TextureMode, t.FaceCamera = FXKit.T.trail or "", Enum.TextureMode.Stretch, true
 			t.Lifetime, t.MinLength, t.MaxLength = 0.6, 0.3, 90
@@ -52,7 +52,9 @@ local function ribbons(model)
 			t.Transparency = FXKit.seqT({ 0, 0.05, 0.5, 0.35, 1, 1 })
 			t.WidthScale = NumberSequence.new(1.2, 0.3)
 			t.Enabled = false
-			a0.Parent, a1.Parent, t.Parent = part, part, part
+			a0.Parent, a0.Position = WingRig.Hang(part, tip + across * 0.6)
+			a1.Parent, a1.Position = WingRig.Hang(part, tip - across * 0.6)
+			t.Parent = part
 			table.insert(list, t)
 		end
 	end

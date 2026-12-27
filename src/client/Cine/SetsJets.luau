@@ -194,9 +194,10 @@ local LOCK = { A = 1, B = 2, C = 3, D = 3 }
 local HAND = { A = V(0, -0.2, 1.5), B = V(2.5, 1.9, 1.9), C = V(4.3, 2.9, 2.9), D = V(2.9, -2.1, 2.8) }
 local FROM = { A = V(0, 0.7, 9), B = V(3.6, 1, 1.2), C = V(8, 5, 4), D = V(8, -0.5, -3) }
 local TURN = { A = 0, B = -14, C = -34, D = 26 }
-local GROUP = { TopInner = "B", CoreTop = "B", BottomInner = "A", CoreBottom = "A", Mount = "A", TopOuter = "C", BottomOuter = "D" }
-local NOZZLE = { { "CoreTop", V(2.08, 1.876, 1.257), V(-0.24, -0.058, 0.969), 1 }, { "CoreBottom", V(1.132, -1.337, 1.457), V(-0.484, 0.087, 0.871), 0.72 } }
-local TIP = V(8.131, 6.365, 3.631)
+local GROUP = { Mount = "A", Wing = "B" } -- (the third lock opens the wings)
+local NOZZLE = V(0, 1.28, 0.74) -- on the bones WingL_Jet and WingR_Jet, which point the way the jet blows
+local EDGE = { V(0.75, 0.66, 0.76), V(4.75, 1.28, 0.87), V(7.8, 3.4, 0) } -- the upper edge of the open wing, and the ends of the last blades, on the bones WingL_Tip_1 and WingR_Tip_1
+local TIP = V(0, 1.5, 0)
 
 local function mirrored(v, side)
 	return V(v.X * side, v.Y, v.Z)
@@ -240,7 +241,8 @@ local function wingsOn(w, T)
 	local shiver = if T >= K.spin and T < K.light then smooth((T - K.spin) / 0.8) elseif T >= K.burn + 0.2 then 1.6 else 0
 	local f = shiver * 1.6 * math.sin(T * 61)
 	local spread = if T >= K.light and T < K.burn then 10 * smooth((T - K.light) / 0.4) else 0
-	g:Pose(cf, f + spread * 0.5, -spread * 0.6, f * 1.6 + spread * 0.4, 0, w.fit)
+	local shut = 1 - over(span(T, K.lock[3], K.lock[3] + 0.3)) -- half folded until the third lock
+	g:Pose(cf, f + spread * 0.5, 8 + 14 * shut - spread * 0.6, f * 1.6 + spread * 0.4, 6 + 9 * shut, w.fit)
 	-- the lots that are on their way, and those that are not there yet
 	local stage = if T >= K.front then 3 elseif T >= K.near then 2 else 1
 	if stage ~= w.stage then
@@ -267,11 +269,8 @@ local function wingsOn(w, T)
 	-- its lights
 	for _, e in g.all do
 		if e.glow then
-			local at = if e.core then K.spin + 0.25 elseif w.Short then K.lock[3] else K.light + (if e.at < 0 then 0.22 else 0.96) + (if e.outer or e.lot == "D" then 0.34 else 0.06)
+			local at = if w.Short then K.lock[3] else K.light + (if e.at < 0 then 0.22 else 0.96) + (if e.outer or e.lot == "D" then 0.34 else 0.06)
 			lit(e, T >= at)
-		end
-		if e.fan then
-			e.speed = if T >= K.spin + 0.1 then 24 else 0
 		end
 	end
 	return cf
@@ -288,9 +287,9 @@ local function spark(w, T)
 	S.sparkLight.Brightness = if on then 2.6 else 0
 	if on then
 		local s = w.fit
-		local a, b, c = V(0.5, 1.2, 0.2), V(2.3, 2.6, 0.7), TIP
+		local a, b, c = EDGE[1], EDGE[2], EDGE[3]
 		local v = smooth(u)
-		local p = if v < 0.28 then a:Lerp(b, v / 0.28) else b:Lerp(c, (v - 0.28) / 0.72) + V(0, 0.9 * math.sin(math.pi * (v - 0.28) / 0.72), 0)
+		local p = if v < 0.28 then a:Lerp(b, v / 0.28) else b:Lerp(c, (v - 0.28) / 0.72)
 		w.lightAt = w.Space * w.back * (mirrored(p, side) * s)
 		S.spark.CFrame = CF(w.lightAt) * ANG(T * 9, T * 7, 0)
 	end
@@ -304,7 +303,8 @@ local function nozzle(j, own, fit)
 	if not p then
 		return nil
 	end
-	return p.CFrame * (j.at * fit), p.CFrame:VectorToWorldSpace(j.way)
+	local cf = p.TransformedWorldCFrame
+	return cf * (NOZZLE * fit), cf.UpVector
 end
 
 local function burners(w, T, power, back) -- power 0 .. 1.3; back = the way the air goes past him (world), it bends the flames
@@ -735,20 +735,10 @@ function Jets.Film(w)
 		local name = e.p.Name:gsub("Glow$", "")
 		e.at = if name:sub(-1) == "L" then -1 else 1
 		e.lot = GROUP[name:gsub("[LR]$", "")] or GROUP[name] or "A"
-		e.core = e.p.Name:find("Core") ~= nil
-		e.fan = e.core and not e.glow
-		if e.fan then
-			e.speed = 0
-		end
-		for n, z in NOZZLE do
-			if e.p.Name == z[1] .. "L" or e.p.Name == z[1] .. "R" then
-				local k = (n - 1) * 2 + (if e.at < 0 then 1 else 2)
-				w.jets[k] = { name = e.p.Name, loose = e.p, at = e.rel0:PointToObjectSpace(mirrored(z[2], e.at)), way = e.rel0:VectorToObjectSpace(mirrored(z[3], e.at)), size = z[4] }
-			end
-		end
-		if e.p.Name == "TopOuterL" or e.p.Name == "TopOuterR" then
-			w["tip" .. e.p.Name:sub(-1)] = { name = e.p.Name, at = e.rel0:PointToObjectSpace(mirrored(TIP, e.at)) }
-		end
+	end
+	for k, s in { "L", "R" } do
+		local name = "Wing" .. s .. "_Jet"
+		w.jets[k], w["tip" .. s] = { name = name, loose = w.new.Model:FindFirstChild(name, true), size = 1 }, {}
 	end
 	w.fires = { FX.Fire(1, { Size = 1.5, Color = RGB(80, 200, 255), Wake = 0.25 }), FX.Fire(2, { Size = 1.5, Color = RGB(80, 200, 255), Wake = 0.25 }) }
 	local keys = armKeys(w)
@@ -1031,7 +1021,7 @@ function Jets.Film(w)
 					j.own = me.Wings:FindFirstChild(j.name, true)
 				end
 				for _, s in { "L", "R" } do
-					w["tip" .. s].own = me.Wings:FindFirstChild("TopOuter" .. s, true)
+					w["tip" .. s].own = me.Wings:FindFirstChild("Wing" .. s .. "_Tip_1", true)
 				end
 			end
 		end,
@@ -1182,7 +1172,7 @@ function Jets.Late(w, film)
 	for i, s in { "L", "R" } do
 		local t = w["tip" .. s]
 		if t.own and T >= K.go then
-			S.tips[i].Position = t.own.CFrame * (t.at * w.fit)
+			S.tips[i].Position = t.own.TransformedWorldCFrame * (TIP * w.fit)
 		end
 		S.tips["t" .. i].Enabled = trails
 	end

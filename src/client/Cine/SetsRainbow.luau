@@ -67,7 +67,7 @@ local GO = { { 0, 0 }, { 0.55, 46 }, { 1.15, 160 }, { 2, 291 }, { 3, 440 }, { 4,
 local NOTE = { 1.3, 1.95, 2.6, 3.25, 3.95, 4.65, 5.3 }
 local FALL, LIP = 1.13, 6.58
 -- which piece of the new wings a note brings
-local PIECE = { Mount = 1, BottomInnerL = 1, BottomInnerR = 1, BottomOuterL = 2, BottomOuterR = 3, TopInnerL = 4, TopInnerR = 5, TopOuterL = 6, TopOuterR = 7 }
+local PIECE = { Mount = 1, WingL = 2, WingR = 3 } -- the last four notes open them, a quarter each
 -- his place across the slide (studs to the right of its middle) and how far his chest is turned to the left
 local CARVE = { { 0, 0, 0 }, { 1.1, 2, 8 }, { 1.35, 9.5, 50 }, { 1.95, 7.5, 74 }, { 2.6, 3.6, 70 }, { 3.25, 0, 52 }, { 3.85, -7.5, 16 }, { 4.2, -9.6, 6 }, { 4.75, -9.6, 8 }, { 5.3, -8, 26 }, { 5.95, -2, 16 }, { 6.5, 0, 0 } }
 -- the lens round him: seconds, degrees (0 = behind him, 90 = at his right), how far, how high over his chest, how far down the slide it looks
@@ -846,7 +846,11 @@ function X.Late(w, film)
 	w.new:Show(grows)
 	if grows then
 		local sway = 5 * math.sin(T * 9)
-		w.new:Pose(back * w.new.Attach, 6 + sway, 26, 4 + sway, 16, w.fit)
+		local shut = 1
+		for i = 4, 7 do
+			shut -= 0.25 * smooth(span(r, NOTE[i], NOTE[i] + 0.22))
+		end
+		w.new:Pose(back * w.new.Attach, 6 + sway, 8 + 34 * shut, 4 + sway, 6 + 14 * shut, w.fit)
 		for _, e in w.new.all do
 			local t = r - NOTE[e.n]
 			local hot = t < 0.13

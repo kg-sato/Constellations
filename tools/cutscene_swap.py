@@ -9,7 +9,7 @@ into the open place and build ReplicatedStorage.Assets.Cutscene.<Name> for src/c
   python tools/cutscene_swap.py [StormCloud ...]   (none = all)   --no-upload reuses the last logged asset id,
                                                    --upload-only uploads and logs without touching Studio
 
-Same contract as the pets (tools/stud_pets_swap.py): an invisible 0.05 stud Root (PrimaryPart), one anchored MeshPart per JSON part at
+Same contract as the pets (tools/beasts_install.py): an invisible 0.05 stud Root (PrimaryPart), one anchored MeshPart per JSON part at
 CFrame.new(bbox_center_roblox) with attributes Kind, Motion, JointParent and a "Joint" Attachment at pivot_roblox. No TextureID
 anywhere, so Part.Color tints the vertex colours. Glow parts are Neon in glow_color. Their meshes keep full detail at any distance.
 Refuses to install while Studio is in Play."""

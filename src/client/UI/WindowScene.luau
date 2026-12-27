@@ -481,6 +481,23 @@ WORLDS.WindowFrost = { rank = 45, still = 3, lit = NONE,
 	},
 }
 
+-- The Winter Egg's card and the list of its chances (UI/EggCard, UI/OddsCard): the same land by night, under green and violet northern lights
+WORLDS.WindowEgg = { rank = 45, still = 3, lit = NONE,
+	back = {
+		{ cover = "sky_rare", at = 1, c = { 84, 92, 206 } },
+		{ "aurora0", w = 1.3, n = 2, a = 0.75, c = { 130, 255, 214 }, move = function(t, i)
+			return 1.3 - 2.6 * fr(t / 60 + i / 2), -0.1 + 0.015 * wave(t, 9)
+		end },
+		{ "aurora1", w = 1.1, n = 2, a = 0.5, c = { 190, 140, 255 }, move = function(t, i)
+			return -1.1 + 2.2 * fr(t / 74 + i / 2), -0.02 + 0.015 * wave(t, 11)
+		end },
+		shelf("cloud_bank", 0.7, 0.95, 90, { 140, 158, 250 }, 0.9),
+		shelf("cloud_mid", 0.52, 0.995, 60, { 112, 128, 236 }),
+		snowing("glow", 0.024, 18, 17, 0),
+		snowing("glint", 0.05, 7, 21, 40, 0.9),
+	},
+}
+
 -- Toasts: a notice is a strip as wide as its words, so its things are measured by its height (3.2 heights to the unit,
 -- WindowScene.Strip) and go on past both ends of the longest one
 local function bank(art, w, y, secs, c, a, r)
@@ -557,7 +574,7 @@ local BASE = {
 	Pets = { "#3DBCF0", "#A7E0E1", "#B6EC91" }, Index = { "#544372", "#715B9C", "#514CA5" }, Wings = { "#3C89EC", "#BAD0F1", "#BED3F0" },
 	Workshop = { "#3F98F4", "#CAE2FA", "#D6EBFF" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
 	Solar = { "#CA5029", "#DC7435", "#EC7B20" }, Storm = { "#352378", "#403472", "#5C3A99" }, Eclipse = { "#782D91", "#7B42AD", "#3B29A2" },
-	Frost = { "#3B7AD0", "#7FC0F2", "#D6EAFB" },
+	Frost = { "#3B7AD0", "#7FC0F2", "#D6EAFB" }, Egg = { "#22307E", "#3F55B4", "#7F8FE2" },
 }
 
 function WindowScene.Mount(frame, name, corner)

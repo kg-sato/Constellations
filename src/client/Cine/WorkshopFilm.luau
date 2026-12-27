@@ -1,35 +1,35 @@
 --!nocheck
--- Cine/WorkshopFilm (2026-12-24, owner: "only cutscenes for when all 3 are upgraded by 1 level in the training ... Dont make this cutscene really
--- long"): the film in the middle of a training visit, at the player's own Workshop with the whole hub as the set. The Workshop is a gate of
--- wind: two great wings whose arms close round it (owner, 2026-12-26). The whirl that fills it in the hub is drawn out
--- to a string of bright wind across the ring. The look the pen shows (WorldConfig.Train.Stages) comes apart into its pieces (tools/art/hub_portal.py).
--- All three upgrades have reached the next level: three quick beats, 5.7 to 5.9 s together: his wings grow, he is fast, he glides. Three
--- versions that take turns, so that no two in a row are alike:
---   1  he holds himself tight and his wings burst open over the lens in the grass; the lens turns after him and out of the depth he is back
---      already, on his heels; his shoes leave the lawn, he paddles and lies back in the air with his hands behind his head
---   2  he looks for his new wings and sneezes them open, which blows the lens away; wherever the lens whips he is already there, on the
---      fence, on the gate, nose to nose with it; beside a feather he sinks through the air, cross-legged, and blows it up once more
---   3  the gate beats its wings and his shadow grows over the lawn and the lens, and from straight above his wings are as wide as it was; on his
---      marks, and past the lens in slow motion; the gate's wind carries him out over the lawn, stretched out flat on it
+-- Cine/WorkshopFilm (2026-12-24, owner: "only cutscenes for when all 3 are upgraded by 1 level in the training"): the film in the middle of a
+-- training visit, at the player's own Workshop with the whole hub as the set. The Workshop is a gate of wind: two great wings whose arms close
+-- round it. The whirl that fills it in the hub is drawn out to a string of bright wind across the ring. The look the pen shows
+-- (WorldConfig.Train.Stages) comes apart into its pieces (tools/art/hub_portal.py).
+-- All three upgrades have reached the next level (owner, 2026-12-27: "just 1 singular one that displays all 3 were upgraded ... ~3 Secs"): one
+-- move of his, seen in one take: his wings burst open larger, one beat of them flings him at the lens, and he glides out over the lawn.
+-- On each of the three beats the name of an upgrade is stamped under him with its new level, and all three stay.
 -- The pen reaches its next look: a film of its own instead, 6.7 to 6.9 s, two that take turns from look to look:
---   Grow1  he looks down into the hole the new gate comes from; it breaks out under his feet and carries him up on its top. Last picture
---          from the hub: the gate in all its size, he small on top
---   Grow2  he sits yawning on the sleeping gate, one of its wings twitches like an ear; it wakes under him, shakes its old feathers off and bucks, he
---          rides it with one arm up; it leaps over the lens. Last picture from the ground up along the new gate, his small face over its edge
--- WorkshopFilm.Play({ Levels, Look, Grow, Plot, Done }): Levels = { WingSize, TopSpeed, Glide } as they are now, Look and Grow = numbers of
--- WorldConfig.Train.Stages (Grow: the look it grows to, or nil). Cine/WorkshopBeat decides and calls it through FlightFilm.Run. Everything that
--- moves is worked out from the film's own second (film.T), so slow motion slows all of it and a skip lands in the right state. Space: the
+--   Grow1  he looks down into the hole the new gate comes from; the lawn breaks open under his feet and it carries him up on its top. Last
+--          picture from the hub: the gate in all its size, he small on top
+--   Grow2  he yawns on top of the old gate; at dusk it wakes under him, shakes itself till its stones fly and bucks like a bull; he rides it over
+--          the lens and hangs over its edge at the end, and pats it
+-- The lawn that breaks is the model WorkshopGround (tools/art/hub_workshop.py).
+--   WorkshopFilm.Load(k)                                                       before it is needed: look k of the pen and the next one
+--   WorkshopFilm.Warm(look, grow)                                              just before it, waits: draws what it brings, so that nothing comes up grey
+--   WorkshopFilm.Gate(k, S, into)                                              the Workshop of the way into the training (Flight/PenStations)
+--   WorkshopFilm.Play({ Plot, Levels, Look, Grow (the next look), Done })      through FlightFilm.Run; Cine/WorkshopBeat decides and calls
+-- Everything that moves is worked out from the film's own second, so a skip lands in the right state. Space of one Workshop, in studs: 0 = the
 -- middle of the Workshop's mat on the floor, -Z = the plaza, +X = his right hand.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Client = script.Parent.Parent
 local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local WingRig = require(Flight:WaitForChild("WingRig"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local Config = ReplicatedStorage:WaitForChild("Config")
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
@@ -43,7 +43,6 @@ local V = Vector3.new
 local ZERO = Vector3.zero
 local C = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
-local GOLD = C(255, 198, 76) -- the loose golden feathers
 local TR = WorldConfig.Train
 local lp = Players.LocalPlayer
 local STAT = {
@@ -55,13 +54,7 @@ local STAT = {
 
 local SOIL = C(214, 196, 158) -- what a blow throws up
 
--- late sun, dusk, and the colour of a dream
-local LATE = { ClockTime = 16.2, Brightness = 2.5, ExposureCompensation = -0.04, OutdoorAmbient = C(206, 160, 138), AtmosphereDecay = C(255, 172, 112) }
-local DUSK = { ClockTime = 16.9, Brightness = 2.3, ExposureCompensation = 0, OutdoorAmbient = C(196, 172, 226), Ambient = C(120, 100, 150), AtmosphereDecay = C(236, 176, 255) }
-local DREAM = { Tint = C(242, 234, 255), Contrast = 0.06, Saturation = 0.06, In = 1.2 }
-
 local set -- the folder of the beat that is being built: all it makes is in it and goes with it
-local gilt -- in it the golden feathers, under one light of their own: without it the shade turns gold to olive
 local lens, lensShot, star = V(0, 500, 0), 0, V(0, 3, 0) -- where the lens is, in S, and he: things that fly keep clear of both
 
 ------------------------------------------------------------------------------------------------ curves
@@ -97,29 +90,11 @@ local function P(t)
 	return out
 end
 local POSE = {
-	-- Wing Size: waiting; what is that on the lawn; held tight, and thrown open; and up at the lens over him
-	wsWait = P({ Root = V(0, 4, 0), Waist = V(2, 0, 3), Neck = V(6, -14, -5), LArm = V(8, 0, -14), RArm = V(-18, 0, 44), LElbow = V(18, 0, 0), RElbow = V(96, 0, 0), LLeg = V(2, 0, -5), RLeg = V(12, 0, 9), LKnee = V(-2, 0, 0), RKnee = V(-22, 0, 0) }),
-	wsWhat = P({ Root = V(-9, 0, 0), RootDrop = V(0.05, 0, 0), Waist = V(-20, 6, 0), Neck = V(-14, -6, 7), LArm = V(-16, 0, -34), RArm = V(-10, 0, 38), LElbow = V(30, 0, 0), RElbow = V(26, 0, 0), LLeg = V(22, 0, -8), RLeg = V(4, 0, 8), LKnee = V(-24, 0, 0), RKnee = V(-14, 0, 0) }),
+	-- All three upgrades: held tight; thrown open; head first through the air, his arms at his sides; and laid on it, arms wide
 	wsTight = P({ Root = V(-10, 0, 0), RootDrop = V(0.3, 0, 0), Waist = V(-18, 0, 0), Neck = V(-8, 0, 0), LArm = V(-46, 0, -20), RArm = V(-46, 0, 20), LElbow = V(74, 0, 0), RElbow = V(74, 0, 0), LLeg = V(58, 0, -8), RLeg = V(52, 0, 8), LKnee = V(-86, 0, 0), RKnee = V(-80, 0, 0) }),
-	wsOpen = P({ Root = V(-20, 0, 0), Waist = V(-6, 0, 0), Neck = V(-14, 0, 0), LArm = V(-10, 0, -112), RArm = V(-10, 0, 112), LElbow = V(10, 0, 0), RElbow = V(10, 0, 0), LLeg = V(-14, 0, -14), RLeg = V(8, 0, 14), LKnee = V(-22, 0, 0), RKnee = V(-46, 0, 0) }),
-	wsSky = P({ Root = V(46, 0, 0), Waist = V(16, 0, 0), Neck = V(20, 0, 0), LArm = V(8, 0, -100), RArm = V(8, 0, 100), LElbow = V(10, 0, 0), RElbow = V(10, 0, 0), LLeg = V(6, 0, -20), RLeg = V(-6, 0, 18), LKnee = V(-10, 0, 0), RKnee = V(-34, 0, 0) }),
-	-- Top Speed: on his marks; the push; two long strides; on his heels, side on, and the sway after it
-	tsSet = P({ Root = V(-34, 0, 0), RootDrop = V(0.4, 0, 0), Waist = V(-26, 0, 0), Neck = V(52, 0, 0), LArm = V(72, 0, -12), RArm = V(72, 0, 12), LElbow = V(6, 0, 0), RElbow = V(6, 0, 0), LLeg = V(98, 0, -6), RLeg = V(38, 0, 6), LKnee = V(-104, 0, 0), RKnee = V(-86, 0, 0) }),
-	tsGo = P({ Root = V(-36, 0, 0), RootDrop = V(0.12, 0, 0), Waist = V(-12, 10, 0), Neck = V(40, -8, 0), LArm = V(-66, 0, -12), RArm = V(56, 0, 10), LElbow = V(70, 0, 0), RElbow = V(50, 0, 0), LLeg = V(92, 0, -4), RLeg = V(-30, 0, 4), LKnee = V(-78, 0, 0), RKnee = V(-8, 0, 0) }),
-	tsDash = P({ Root = V(-24, 0, 0), Waist = V(-8, 14, 0), Neck = V(28, -12, 0), LArm = V(-72, 0, -14), RArm = V(60, 0, 8), LElbow = V(78, 0, 0), RElbow = V(50, 0, 0), LLeg = V(86, 0, -4), RLeg = V(-46, 0, 4), LKnee = V(-34, 0, 0), RKnee = V(-44, 0, 0) }),
-	tsDash2 = P({ Root = V(-24, 0, 0), Waist = V(-8, -14, 0), Neck = V(28, 12, 0), LArm = V(60, 0, -8), RArm = V(-72, 0, 14), LElbow = V(50, 0, 0), RElbow = V(78, 0, 0), LLeg = V(-46, 0, -4), RLeg = V(86, 0, 4), LKnee = V(-44, 0, 0), RKnee = V(-34, 0, 0) }),
-	tsSkid = P({ Root = V(0, 0, 34), Waist = V(-6, -16, 6), Neck = V(-2, -52, -10), LArm = V(14, 0, -104), RArm = V(30, 0, 62), LElbow = V(20, 0, 0), RElbow = V(34, 0, 0), LLeg = V(44, 0, 4), RLeg = V(16, 0, 26), LKnee = V(-70, 0, 0), RKnee = V(-10, 0, 0) }),
-	tsSway = P({ Root = V(6, 0, -5), Waist = V(8, 0, -4), Neck = V(4, 0, 6), LArm = V(8, 0, -58), RArm = V(8, 0, 74), LElbow = V(24, 0, 0), RElbow = V(24, 0, 0), LLeg = V(4, 0, -12), RLeg = V(-6, 0, 12), LKnee = V(-10, 0, 0), RKnee = V(-6, 0, 0) }),
-	-- Glide: up on his toes; he paddles; where is the lawn; oh, this is nice; laid on the air; and on his back in it, hands behind his head, his
-	-- legs crossed, his foot beating time
-	glToes = P({ Root = V(5, 0, 0), Waist = V(8, 0, 0), Neck = V(-24, 0, 0), LArm = V(12, 0, -46), RArm = V(12, 0, 46), LElbow = V(34, 0, 0), RElbow = V(34, 0, 0), LLeg = V(6, 0, -5), RLeg = V(-8, 0, 5), LKnee = V(-8, 0, 0), RKnee = V(-14, 0, 0) }),
-	glPaddle = P({ Root = V(7, 0, 0), Waist = V(6, 10, 0), Neck = V(-16, -8, 6), LArm = V(70, 0, -30), RArm = V(6, 0, 70), LElbow = V(44, 0, 0), RElbow = V(30, 0, 0), LLeg = V(60, 0, -8), RLeg = V(-26, 0, 8), LKnee = V(-66, 0, 0), RKnee = V(-42, 0, 0) }),
-	glPaddle2 = P({ Root = V(7, 0, 0), Waist = V(6, -10, 0), Neck = V(-16, 8, -6), LArm = V(6, 0, -70), RArm = V(70, 0, 30), LElbow = V(30, 0, 0), RElbow = V(44, 0, 0), LLeg = V(-26, 0, -8), RLeg = V(60, 0, 8), LKnee = V(-42, 0, 0), RKnee = V(-66, 0, 0) }),
-	glOops = P({ Root = V(-6, 0, 0), Waist = V(-16, 0, 0), Neck = V(-30, 6, 0), LArm = V(22, 0, -88), RArm = V(22, 0, 88), LElbow = V(30, 0, 0), RElbow = V(30, 0, 0), LLeg = V(38, 0, -10), RLeg = V(14, 0, 10), LKnee = V(-62, 0, 0), RKnee = V(-34, 0, 0) }),
-	glEase = P({ Root = V(12, 0, 0), Waist = V(8, 0, 0), Neck = V(4, -4, 9), LArm = V(-2, 0, -60), RArm = V(-2, 0, 60), LElbow = V(16, 0, 0), RElbow = V(16, 0, 0), LLeg = V(16, 0, -7), RLeg = V(2, 0, 8), LKnee = V(-32, 0, 0), RKnee = V(-16, 0, 0) }),
-	glWide = P({ Root = V(-34, 0, 0), Waist = V(10, 0, 0), Neck = V(34, 0, 0), LArm = V(6, 0, -98), RArm = V(6, 0, 98), LElbow = V(6, 0, 0), RElbow = V(6, 0, 0), LLeg = V(-10, 0, -8), RLeg = V(-4, 0, 9), LKnee = V(-14, 0, 0), RKnee = V(-30, 0, 0) }),
-	glLie = P({ Root = V(64, 0, 0), Waist = V(-6, 0, 0), Neck = V(-28, -34, 0), LArm = V(158, 0, -52), RArm = V(158, 0, 52), LElbow = V(116, 0, 0), RElbow = V(116, 0, 0), LLeg = V(12, 0, 3), RLeg = V(46, 0, -12), LKnee = V(-30, 0, 0), RKnee = V(-70, 0, 0) }),
-	glLie2 = P({ Root = V(64, 0, 0), Waist = V(-6, 0, 0), Neck = V(-26, -42, -6), LArm = V(158, 0, -52), RArm = V(158, 0, 52), LElbow = V(116, 0, 0), RElbow = V(116, 0, 0), LLeg = V(12, 0, 3), RLeg = V(48, 0, -12), LKnee = V(-30, 0, 0), RKnee = V(-44, 0, 0) }),
+	stOpen = P({ Waist = V(-4, 0, 0), Neck = V(4, 0, 0), LArm = V(-10, 0, -112), RArm = V(-10, 0, 112), LElbow = V(10, 0, 0), RElbow = V(10, 0, 0), LLeg = V(-14, 0, -14), RLeg = V(8, 0, 14), LKnee = V(-22, 0, 0), RKnee = V(-46, 0, 0) }),
+	stDash = P({ Waist = V(4, 0, 0), Neck = V(46, 0, 0), LArm = V(-26, 0, -18), RArm = V(-26, 0, 18), LElbow = V(6, 0, 0), RElbow = V(6, 0, 0), LLeg = V(-8, 0, -4), RLeg = V(-2, 0, 4), LKnee = V(-6, 0, 0), RKnee = V(-14, 0, 0) }),
+	stGlide = P({ Waist = V(10, 0, 0), Neck = V(36, 0, 0), LArm = V(8, 0, -98), RArm = V(8, 0, 98), LElbow = V(6, 0, 0), RElbow = V(6, 0, 0), LLeg = V(-10, 0, -8), RLeg = V(-4, 0, 9), LKnee = V(-14, 0, 0), RKnee = V(-30, 0, 0) }),
 	-- A new look out of the lawn: he bends over the hole; his head on one side; the lawn gives way; on one leg, on the other; off his feet; all
 	-- fours; a look over the edge; and yes
 	gwPeer = P({ Root = V(-6, 0, 0), Waist = V(-46, 0, 0), Neck = V(-6, 0, 0), LArm = V(58, 0, -14), RArm = V(58, 0, 14), LElbow = V(12, 0, 0), RElbow = V(12, 0, 0), LLeg = V(16, 0, -9), RLeg = V(16, 0, 9), LKnee = V(-26, 0, 0), RKnee = V(-26, 0, 0) }),
@@ -131,27 +106,6 @@ local POSE = {
 	gwFours = P({ Root = V(-14, 0, 0), RootDrop = V(0.5, 0, 0), Waist = V(-34, 0, 0), Neck = V(34, 0, 0), LArm = V(70, 0, -18), RArm = V(70, 0, 18), LElbow = V(8, 0, 0), RElbow = V(8, 0, 0), LLeg = V(84, 0, -24), RLeg = V(84, 0, 24), LKnee = V(-104, 0, 0), RKnee = V(-104, 0, 0) }),
 	gwLeft = P({ Waist = V(-10, 24, 0), Neck = V(-16, 46, 0), LArm = V(10, 0, -56), RArm = V(10, 0, 40), LElbow = V(24, 0, 0), RElbow = V(40, 0, 0), LLeg = V(12, 0, -10), RLeg = V(4, 0, 10), LKnee = V(-22, 0, 0), RKnee = V(-14, 0, 0) }),
 	gwYes = P({ Root = V(3, 0, 0), Waist = V(6, 0, 0), Neck = V(12, 0, 6), LArm = V(48, 0, -62), RArm = V(48, 0, 62), LElbow = V(108, 0, 0), RElbow = V(108, 0, 0), LLeg = V(10, 0, -14), RLeg = V(10, 0, 14), LKnee = V(-26, 0, 0), RKnee = V(-26, 0, 0) }),
-	-- Wing Size, the sneeze: where are they, under his right arm; no idea; ah; choo; oh; and look at that
-	wzRight = P({ Root = V(0, -12, 0), Waist = V(-8, -26, 0), Neck = V(-12, -38, 0), LArm = V(-16, 0, -26), RArm = V(-6, 0, 118), LElbow = V(30, 0, 0), RElbow = V(64, 0, 0), LLeg = V(-4, 0, -8), RLeg = V(10, 0, 8), LKnee = V(-8, 0, 0), RKnee = V(-22, 0, 0) }),
-	wzWhere = P({ Waist = V(-4, 0, 0), Neck = V(4, 0, 12), LArm = V(22, 0, -36), RArm = V(22, 0, 36), LElbow = V(82, 0, 0), RElbow = V(82, 0, 0), LLeg = V(2, 0, -8), RLeg = V(2, 0, 8), LKnee = V(-6, 0, 0), RKnee = V(-6, 0, 0) }),
-	wzAh = P({ Root = V(6, 0, 0), Waist = V(14, 0, 0), Neck = V(22, 0, 0), LArm = V(24, 0, -44), RArm = V(66, 0, -14), LElbow = V(80, 0, 0), RElbow = V(110, 0, 0), LLeg = V(4, 0, -9), RLeg = V(-8, 0, 9), LKnee = V(-14, 0, 0), RKnee = V(-6, 0, 0) }),
-	wzChoo = P({ Root = V(-16, 0, 0), RootDrop = V(0.12, 0, 0), Waist = V(-44, 0, 0), Neck = V(-22, 0, 0), LArm = V(-64, 0, -36), RArm = V(-64, 0, 36), LElbow = V(12, 0, 0), RElbow = V(12, 0, 0), LLeg = V(32, 0, -10), RLeg = V(20, 0, 10), LKnee = V(-44, 0, 0), RKnee = V(-34, 0, 0) }),
-	wzOh = P({ Root = V(8, 0, 0), Waist = V(6, 0, 0), Neck = V(6, 0, 0), LArm = V(26, 0, -84), RArm = V(26, 0, 84), LElbow = V(36, 0, 0), RElbow = V(36, 0, 0), LLeg = V(46, 0, -14), RLeg = V(20, 0, 14), LKnee = V(-74, 0, 0), RKnee = V(-50, 0, 0) }),
-	wzMine = P({ Root = V(4, 8, 0), Waist = V(8, 12, 0), Neck = V(24, 38, 0), LArm = V(30, 0, -100), RArm = V(12, 0, 62), LElbow = V(20, 0, 0), RElbow = V(34, 0, 0), LLeg = V(10, 0, -9), RLeg = V(24, 0, 9), LKnee = V(-20, 0, 0), RKnee = V(-52, 0, 0) }),
-	-- Top Speed, there already: leaning on the fence, his legs crossed, waving; on the gate, his chin in his hands, his feet swinging; and
-	-- bent over with his hands behind him, nose to nose
-	wyWave = P({ Root = V(0, 0, -14), Waist = V(3, 0, 8), Neck = V(2, 0, 10), LArm = V(16, 0, -132), RArm = V(-8, 0, 46), LElbow = V(20, 0, -24), RElbow = V(8, 0, 0), LLeg = V(16, 0, 18), RLeg = V(0, 0, 11), LKnee = V(-30, 0, 0) }),
-	wyWave2 = P({ Root = V(0, 0, -14), Waist = V(3, 0, 8), Neck = V(2, 0, 4), LArm = V(16, 0, -156), RArm = V(-8, 0, 46), LElbow = V(20, 0, 30), RElbow = V(8, 0, 0), LLeg = V(16, 0, 18), RLeg = V(0, 0, 11), LKnee = V(-30, 0, 0) }),
-	wySit = P({ Root = V(-4, 0, 0), Waist = V(-24, 0, 0), Neck = V(6, 0, 8), LArm = V(46, 0, 6), RArm = V(46, 0, -6), LElbow = V(124, 0, 0), RElbow = V(124, 0, 0), LLeg = V(86, 0, -10), RLeg = V(86, 0, 10), LKnee = V(-50, 0, 0), RKnee = V(-100, 0, 0) }),
-	wySit2 = P({ Root = V(-4, 0, 0), Waist = V(-24, 0, 0), Neck = V(6, 0, -8), LArm = V(46, 0, 6), RArm = V(46, 0, -6), LElbow = V(124, 0, 0), RElbow = V(124, 0, 0), LLeg = V(86, 0, -10), RLeg = V(86, 0, 10), LKnee = V(-100, 0, 0), RKnee = V(-50, 0, 0) }),
-	wyNose = P({ Root = V(-12, 0, 0), Waist = V(-28, 0, 0), Neck = V(32, 0, 12), LArm = V(-46, 0, -4), RArm = V(-46, 0, 4), LElbow = V(10, 0, 30), RElbow = V(10, 0, -30), LLeg = V(26, 0, -7), RLeg = V(22, 0, 7), LKnee = V(-14, 0, 0), RKnee = V(-10, 0, 0) }),
-	wyNose2 = P({ Root = V(-12, 0, 0), Waist = V(-28, 0, 0), Neck = V(32, 0, -12), LArm = V(-46, 0, -4), RArm = V(-46, 0, 4), LElbow = V(10, 0, 30), RElbow = V(10, 0, -30), LLeg = V(26, 0, -7), RLeg = V(22, 0, 7), LKnee = V(-14, 0, 0), RKnee = V(-10, 0, 0) }),
-	-- Glide, with the feather: cross-legged in the air, it is beside him; a deep breath; he blows; there it goes; and down
-	lvLook = P({ Root = V(4, 0, 0), RootDrop = V(1.35, 0, 0), Waist = V(-6, -14, -4), Neck = V(-10, -48, 0), LArm = V(16, 0, -50), RArm = V(16, 0, 50), LElbow = V(16, 0, 0), RElbow = V(16, 0, 0), LLeg = V(143, 22, -78), RLeg = V(153, -27, 83), LKnee = V(-149, 0, 0), RKnee = V(-123, 0, 0) }),
-	lvIn = P({ Root = V(8, 0, 0), RootDrop = V(1.35, 0, 0), Waist = V(12, -18, 0), Neck = V(6, -40, 0), LArm = V(4, 0, -58), RArm = V(4, 0, 58), LElbow = V(44, 0, 0), RElbow = V(44, 0, 0), LLeg = V(143, 22, -78), RLeg = V(153, -27, 83), LKnee = V(-149, 0, 0), RKnee = V(-123, 0, 0) }),
-	lvBlow = P({ Root = V(-2, 0, -6), RootDrop = V(1.35, 0, 0), Waist = V(-24, -26, -8), Neck = V(2, -38, 0), LArm = V(20, 0, -62), RArm = V(-26, 0, 44), LElbow = V(20, 0, 0), RElbow = V(20, 0, 0), LLeg = V(143, 22, -78), RLeg = V(153, -27, 83), LKnee = V(-149, 0, 0), RKnee = V(-123, 0, 0) }),
-	lvUp = P({ Root = V(6, 0, 0), RootDrop = V(1.35, 0, 0), Waist = V(4, -14, 0), Neck = V(20, -36, 8), LArm = V(16, 0, -50), RArm = V(16, 0, 50), LElbow = V(16, 0, 0), RElbow = V(16, 0, 0), LLeg = V(143, 22, -78), RLeg = V(153, -27, 83), LKnee = V(-149, 0, 0), RKnee = V(-123, 0, 0) }),
-	lvDown = P({ Root = V(4, 0, 0), RootDrop = V(1.35, 0, 0), Waist = V(-6, -4, 0), Neck = V(6, -8, 10), LArm = V(28, 0, -24), RArm = V(28, 0, 24), LElbow = V(30, 0, 0), RElbow = V(30, 0, 0), LLeg = V(143, 22, -78), RLeg = V(153, -27, 83), LKnee = V(-149, 0, 0), RKnee = V(-123, 0, 0) }),
 	-- A new look that wakes under him: sitting on the old gate, a yawn; a stretch; was that its ear; hm; he holds fast; shaken from side to side; it bucks; he has
 	-- the hang of it, one arm in the air; and flat on his belly, down over the edge
 	grYawn = P({ Root = V(4, 0, -4), Waist = V(8, 0, -6), Neck = V(10, 0, -4), LArm = V(40, 0, -70), RArm = V(14, 0, 152), LElbow = V(120, 0, 0), RElbow = V(14, 0, 0), LLeg = V(88, 0, -10), RLeg = V(86, 0, 10), LKnee = V(-52, 0, 0), RKnee = V(-70, 0, 0) }),
@@ -363,7 +317,7 @@ local function flock(S, n, make, place, clear, open)
 	local away = S * CFrame.new(0, -90, 0)
 	for i = 1, n do
 		parts[i] = still(make(i))
-		parts[i].CFrame, parts[i].Parent = away, if parts[i]:GetAttribute("Gold") then gilt else set
+		parts[i].CFrame, parts[i].Parent = away, set
 		now[i] = away
 	end
 	return function(t)
@@ -393,25 +347,18 @@ local function flock(S, n, make, place, clear, open)
 	end
 end
 
--- what the films throw about (tools/art/hub_workshop.py, WorkshopBits): a clod out of the hub's lawn, a stud across, and a loose
--- feather, 3 studs long
-local function bit(name, size, color)
+-- the hub's lawn in pieces (tools/art/hub_workshop.py): one part of the model WorkshopGround, standing on its own origin
+local function ground(name)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local props = assets and assets:FindFirstChild("Props")
-	local src = props and props:FindFirstChild("WorkshopBits")
-	src = src and src:FindFirstChild(name)
-	local p = if src then src:Clone() else part("Bit", if name == "WorkshopBits" then V(1, 0.9, 1) else V(3, 0.1, 1), C(112, 186, 78), nil, Enum.Material.Plastic)
-	p.CastShadow, p.Color, p.Size = false, color, p.Size * size
-	return p
+	local src = props and props:FindFirstChild("WorkshopGround")
+	src = src and src:FindFirstChild("WorkshopGround" .. name)
+	return if src then still(src:Clone()) else part(name, V(1, 1, 1), C(134, 92, 62), nil, Enum.Material.SmoothPlastic)
 end
-local function sod(size, dark)
-	return bit("WorkshopBits", size, if dark then C(206, 200, 192) else WHITE)
-end
-local function plume(size, color)
-	local p = bit("WorkshopBitsFeather", size, color)
-	if color == GOLD then
-		p:SetAttribute("Gold", true)
-	end
+local BITS = { "ClodA", "ClodB", "StoneA", "ClodC", "StoneB" }
+local function sod(size, i) -- what is thrown up: clods of the lawn, about two studs across, and stones among them
+	local p = ground(BITS[i % #BITS + 1])
+	p.Size *= size
 	return p
 end
 
@@ -428,49 +375,6 @@ local function thrown(t, t0, from, speed, spin, half, life)
 	return CFrame.new(at - V(0, 2 * half * E(x, life - 0.5, life), 0)) * CFrame.Angles(spin.X * y, spin.Y * y, spin.Z * y)
 end
 
------------------------------------------------------------------------------------------------- the sky behind him
-
--- a place over the hills: az degrees round from the pen's back (0) toward his right, el degrees up, r studs from the Workshop
-local function dome(az, el, r)
-	local a, e = az * D, el * D
-	return V(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)) * r
-end
-local function across(p) -- lying there with its long side across the view
-	return CFrame.lookAt(p, V(0, p.Y, 0))
-end
-
--- the film's own sky, n things in it: make(i) -> its name in Assets.CorridorProps and its size; place(i, t) -> CFrame in S, colour
-local function weather(S, n, make, place)
-	local ids, parts, now, tint = {}, {}, {}, {}
-	for i = 1, n do
-		local what, size = make(i)
-		local m = FlightFilm.Cloud(what, 1, S, WHITE) or FlightFilm.Prop(what)
-		local p = m and (if m:IsA("BasePart") then m else m:FindFirstChildWhichIsA("MeshPart", true))
-		if p then
-			p:ClearAllChildren()
-			p.Name, p.Size, p.Transparency, p.Parent = "Weather", size, 1, set
-			if p ~= m then
-				m:Destroy()
-			end
-			table.insert(ids, i)
-			table.insert(parts, p)
-		end
-	end
-	return function(t)
-		for k, i in ids do
-			local cf, color = place(i, t)
-			now[k] = S * cf
-			if color ~= tint[k] then
-				tint[k], parts[k].Color = color, color
-			end
-			parts[k].Transparency = 0
-		end
-		workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
-	end
-end
-
------------------------------------------------------------------------------------------------- wings of light
-
 local function spanOf(tier) -- studs from tip to tip as they are built
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local src = assets and assets:FindFirstChild("Wings") and assets.Wings:FindFirstChild(WingsConfig.List[tier].Id)
@@ -485,7 +389,7 @@ end
 
 -- his own wings a second time, for the moments they are giants: Set(root CFrame, size, open 0..1.2, shown, beat (how far the tips are
 -- down), shine (1 = all light, 0 = as they are))
-local function lightWings(tier, color, into) -- into = a picture they stand in instead of the hub
+local function lightWings(tier, color)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local wings = assets and assets:FindFirstChild("Wings")
 	local src = wings and wings:FindFirstChild(WingsConfig.List[tier].Id)
@@ -494,24 +398,28 @@ local function lightWings(tier, color, into) -- into = a picture they stand in i
 		return nil
 	end
 	local room = Instance.new("Model")
-	room.Name, room.Parent = "LightWings", into or set
+	room.Name, room.Parent = "LightWings", set
 	local h = Instance.new("Highlight")
 	h.OutlineColor, h.DepthMode, h.Enabled = color:Lerp(WHITE, 0.5), Enum.HighlightDepthMode.Occluded, false
-	h.Adornee, h.Parent = room, if into then nil else room -- (even switched off it would keep the light of what they stand in off them)
+	h.Adornee, h.Parent = room, room
 	local list, parts, now, byName = {}, {}, {}, {}
 	local span, fore = 1, 0
+	local master = if WingRig.Is(src) then src:Clone() else nil -- a folding pair: this one, never seen, folds, and the pieces of light take its pose
 	for _, d in src:GetDescendants() do
 		local kind = d:IsA("BasePart") and d:GetAttribute("Kind")
 		local pivot = kind == "segment" and d:GetAttribute("Pivot")
 		if pivot or kind == "glow" or kind == "extra" then
 			local p = still(d:Clone())
 			p:ClearAllChildren()
+			if master then
+				WingRig.Copy(p, master:FindFirstChild(d.Name, true))
+			end
 			p.Name, p.CastShadow, p.Transparency = "LightWing", false, 0
 			p.Parent = room
 			table.insert(parts, p)
 			now[#parts] = CFrame.new(0, -90, 0)
 			local rest = root.CFrame:ToObjectSpace(d.CFrame)
-			local w = { N = #parts, Rest = rest, Size = d.Size, Pivot = pivot, On = d:GetAttribute("JointParent"), Side = if rest.Position.X > 0 then 1 else -1, Outer = d:GetAttribute("Seg") == "Outer", Low = d:GetAttribute("Layer") ~= "Top" }
+			local w = { N = #parts, Of = master and master:FindFirstChild(d.Name, true), Rest = rest, Size = d.Size, Pivot = pivot, On = d:GetAttribute("JointParent"), Side = if rest.Position.X > 0 then 1 else -1, Outer = d:GetAttribute("Seg") == "Outer", Low = d:GetAttribute("Layer") ~= "Top" }
 			w.Rank = if kind == "glow" then 4 elseif not pivot then 3 elseif w.Outer then 2 else 1
 			byName[d.Name] = w
 			table.insert(list, w)
@@ -524,196 +432,36 @@ local function lightWings(tier, color, into) -- into = a picture they stand in i
 	table.sort(list, function(a, b) -- an inner part before the outer one that hangs on it, then what sits on them, then the glowing strips
 		return a.Rank < b.Rank
 	end)
+	span = if master then WingRig.Span(master).Wide else span
 	local W = { Span = span, Fore = fore } -- Fore: how far what sits between the two stands out toward his back
 	local seen = nil
 	function W.Set(at, size, open, shown, beat, shine)
-		h.Enabled, h.OutlineTransparency = shown and not into, 0.6 - 0.6 * shine
+		h.Enabled, h.OutlineTransparency = shown, 0.6 - 0.6 * shine
 		lit(h, tier, shine)
 		if not shown and seen == false then
 			return
 		end
 		seen = shown
+		if master then
+			WingRig.Pose(master, os.clock(), "hand", { 1 - open, -57 * beat, 0 })
+		end
 		for _, w in list do
 			local on = w.On and byName[w.On]
 			w.Turn = if on then on.Turn else CFrame.identity
-			if w.Pivot then
+			parts[w.N].Size = w.Size * size
+			if master then
+				WingRig.Copy(parts[w.N], w.Of)
+			elseif w.Pivot then
 				local shut = 1 - open
 				local turn = CFrame.Angles(0, 0, -w.Side * (shut * (if w.Outer then 0.9 else 0.75) * (if w.Low then -0.8 else 1) + beat * (if w.Outer then 0.5 else 1))) * CFrame.Angles(0, -w.Side * shut * (if w.Outer then 1.0 else 1.15), 0)
 				w.Turn *= CFrame.new(w.Pivot) * turn * CFrame.new(-w.Pivot)
 			end
 			local cf = w.Turn * w.Rest
 			now[w.N] = if shown then at * (cf.Rotation + cf.Position * size) else CFrame.new(0, -90, 0)
-			parts[w.N].Size = w.Size * size
-			if into then -- a picture is only drawn anew for a part that is moved by itself
-				parts[w.N].CFrame = now[w.N]
-			end
-		end
-		if not into then
-			workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
-		end
-	end
-	return W
-end
-
--- him again: copies of his body and of his wings in `into`, posed as he is now by Set(root CFrame, size, open, beat: his wings')
-local function mimic(tier, into, color)
-	local real, copy = {}, {}
-	for _, d in lp.Character:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 1 and not d:FindFirstAncestor("ConstellationWings") and not d:FindFirstChildWhichIsA("WrapLayer") then
-			local p = still(d:Clone())
-			p:ClearAllChildren()
-			p.Material, p.Color, p.CastShadow, p.Parent = Enum.Material.SmoothPlastic, color, false, into
-			table.insert(real, d)
-			table.insert(copy, p)
-		end
-	end
-	local wings = lightWings(tier, WHITE, into)
-	return function(at, size, open, beat)
-		local from = FlightFilm.Root().CFrame:Inverse()
-		for i, d in real do
-			copy[i].CFrame = at * from * d.CFrame
-		end
-		if wings then
-			wings.Set(at * CFrame.new(0, 0.65, 0.9), size, open, true, beat, 0)
-		end
-	end
-end
-
--- his shadow on the lawn: a picture of dark copies of him and of his wings, seen from behind, that lies on the lawn with its head away from
--- the gate. A real one is no larger than he is, and many phones draw none. Set(p, wide, long, dark, size, open, beat): p = where its feet are
--- in S, wide and long = how far it is stretched (long < 0: its head toward the gate), dark 0..1; size, open and beat are its wings', which know before his own how large they get
-local SHADE = Vector2.new(52, 32.5) -- studs the picture shows
-local function shade(S, tier, stand)
-	local board = still(part("Shade", V(1, 1, 0.05), WHITE))
-	board.Transparency, board.Parent = 1, set
-	local gui = Instance.new("SurfaceGui")
-	gui.Name, gui.Face, gui.SizingMode, gui.CanvasSize, gui.LightInfluence = "WorkshopShade", Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.FixedSize, SHADE * 20, 0
-	gui.ResetOnSpawn, gui.Adornee = false, board
-	local view = Instance.new("ViewportFrame")
-	view.Size, view.BackgroundTransparency, view.Ambient, view.LightColor = UDim2.fromScale(1, 1), 1, C(16, 22, 58), C(0, 0, 0)
-	local cam = Instance.new("Camera")
-	cam.FieldOfView, cam.CFrame, cam.Parent = 2 * math.deg(math.atan(SHADE.Y / 2 / 300)), CFrame.new(0, SHADE.Y / 2, 300), view
-	view.CurrentCamera, view.Parent = cam, gui
-	gui.Parent = lp:FindFirstChildOfClass("PlayerGui") -- not on the board: nothing under workspace shows a ViewportFrame
-	board.Destroying:Connect(function()
-		gui:Destroy()
-	end)
-	local him, at = mimic(tier, view, WHITE), CFrame.new(0, stand, 0)
-	for _, d in view:GetDescendants() do
-		if d:IsA("BasePart") then -- what glows on the wings would be a hole of light in their shadow
-			d.Material, d.Color = Enum.Material.SmoothPlastic, C(0, 0, 0)
-		end
-	end
-	return function(p, wide, long, dark, size, open, beat)
-		view.ImageTransparency = 1 - dark
-		board.Size = V(SHADE.X * wide, SHADE.Y * math.abs(long), 0.05)
-		board.CFrame = S * CFrame.fromMatrix(V(p.X, 0.12, p.Z - SHADE.Y * long / 2), V(-math.sign(long), 0, 0), V(0, 0, -math.sign(long))) -- its front looks up
-		him(at, size, open, beat)
-	end
-end
-
--- him in dust: it hangs in the air where he has just been and crumbles from the top down. Fn(at, gone): at = the place of his root in the
--- world, which takes his pose of now; nil lets it crumble, gone 0..1
-local function dustman(tier)
-	local room = Instance.new("Model")
-	room.Name, room.Parent = "Dustman", set
-	local h = Instance.new("Highlight")
-	h.FillColor, h.FillTransparency, h.OutlineTransparency, h.DepthMode = C(236, 214, 170), 0.35, 1, Enum.HighlightDepthMode.Occluded
-	h.Adornee, h.Parent = room, room
-	local him, kept = mimic(tier, room, C(236, 214, 170)), nil
-	him(CFrame.new(0, -500, 0), 1, 1, 0)
-	return function(at, gone)
-		if at then
-			for _, k in kept or {} do
-				k.Part.Size = k.Size
-			end
-			kept = nil
-			him(at, 1, 1, 0)
-			return
-		end
-		if not kept then
-			kept = {}
-			local top = 0
-			for _, d in room:GetDescendants() do
-				if d:IsA("BasePart") then
-					top = math.max(top, d.Position.Y)
-					table.insert(kept, { Part = d, At = d.CFrame, Size = d.Size })
-				end
-			end
-			for _, k in kept do
-				k.Wait = 0.09 * (top - k.At.Y)
-			end
-		end
-		for i, k in kept do
-			local x = math.clamp(gone * 1.9 - k.Wait, 0, 1)
-			k.Part.Size = k.Size * math.max(1 - x, 0.01)
-			k.Part.CFrame = if x < 1 then (k.At + V(1.6 * (rnd(i, 1) - 0.3), -2.4 * x, 1.6 * (rnd(i, 2) - 0.5)) * x) * CFrame.Angles(x * (rnd(i, 3) - 0.5), 0, x * (rnd(i, 4) - 0.5)) else CFrame.new(0, -500, 0)
-		end
-	end
-end
-
--- two burning tracks on the lawn along way(u) (a point in S), as a car leaves that is faster than time: scorched lines, and blocks of fire
--- that rise out of them. Fn(t): born(u) = the second u is set alight, life = how long it burns
-local function tracks(S, way, n, u0, u1, born, life, thick) -- thick = flames on each piece of a line
-	local list, parts, now = {}, {}, {}
-	local row = 2 + 2 * thick
-	for i = 1, row * n do
-		local k, s, fire = math.ceil(i / row), if i % 2 == 0 then 0.55 else -0.55, (i - 1) % row > 1
-		local a, b = u0 + (u1 - u0) * (k - 1) / n, u0 + (u1 - u0) * k / n
-		local p, q = way(a) * V(1, 0, 1), way(b) * V(1, 0, 1)
-		local go = (q - p).Unit
-		local g = fire and FlightFilm.Cloud("Bit", 1, S * CFrame.new(0, -90, 0), WHITE) or part("Track", V(0.3, 0.1, 1), WHITE)
-		if fire then
-			g.Material = Enum.Material.Neon
-		end
-		parts[i], now[i] = g, S * CFrame.new(0, -90, 0)
-		g.CFrame, g.Parent = now[i], set
-		local at = (if fire then p:Lerp(q, rnd(i, 1)) else (p + q) / 2) + go:Cross(Vector3.yAxis) * s
-		list[i] = { Fire = fire, Born = born(a), Long = (q - p).Magnitude + 0.3, High = 0.8 + 1.1 * rnd(i, 2), Late = rnd(i, 3), At = S * CFrame.lookAlong(at + V(0, 0.05, 0), go) }
-	end
-	return function(t)
-		for i, k in list do
-			local x = (t - k.Born) / life
-			local on = x >= 0 and x < 1
-			local cf = k.At
-			if on and k.Fire then -- it rises, a corner up, burns from yellow to red and is gone; lower and smaller as the line goes out
-				local c = (2.4 * t + k.Late) % 1
-				local size = (0.3 + 0.3 * k.High) * (1 - c) ^ 0.7 * (1 - x) ^ 0.6 + 0.03
-				parts[i].Size = V(size, size, size)
-				parts[i].Color = C(255, 222, 104):Lerp(C(238, 66, 26), c)
-				cf *= CFrame.new(0.2 * math.sin(7 * t + i), k.High * c * (1 - 0.6 * x), 0) * CFrame.Angles(0.62, 4 * t + i, 0.78)
-			elseif on then
-				parts[i].Size = V(0.4 * math.min(1, 6 * (1 - x)), 0.1, k.Long)
-				parts[i].Color = C(255, 160, 60):Lerp(C(58, 45, 37), math.min(8 * x, 1)) -- scorched at once: the light is the fire's
-			end
-			now[i] = if on then cf else S * CFrame.new(0, -90, 0)
 		end
 		workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-end
-
--- his own wings: shine 0..1 fills them with light, gone takes them out of the picture while the giants stand in for them. Looked up again and
--- again: the server puts the grown pair on when it likes
-local function shiner(tier, color)
-	local h = Instance.new("Highlight")
-	h.Name, h.OutlineColor, h.DepthMode = "WingShine", color:Lerp(WHITE, 0.5), Enum.HighlightDepthMode.Occluded
-	h.FillTransparency, h.OutlineTransparency, h.Enabled = 1, 1, false
-	h.Parent = set
-	local was = false
-	return function(shine, gone)
-		local w = lp.Character and lp.Character:FindFirstChild("ConstellationWings")
-		h.Adornee, h.Enabled = w, shine > 0.01 and not gone
-		h.OutlineTransparency = 1 - 0.8 * shine
-		lit(h, tier, shine)
-		if w and (gone or was) then
-			for _, d in w:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = if gone then 1 else 0
-				end
-			end
-		end
-		was = gone
-	end
+	return W
 end
 
 ------------------------------------------------------------------------------------------------ light, words, effects
@@ -737,19 +485,14 @@ local function torch(from, to, bright) -- a soft light on his face, whichever wa
 end
 
 -- what he has reached, in the title's letters
-local function words(text, at, grad)
+local function words(text, at, size, grad)
 	local g = UITheme.screenGui(lp:FindFirstChildOfClass("PlayerGui"), "WorkshopWords", 48) -- under the picture's bars (49): what comes from below rises out from behind them
-	local l = UITheme.label(g, { Name = "Stat", Text = text, Size = UDim2.fromScale(0.62, 0.17), Position = UDim2.fromScale(at[1], at[2]), ZIndex = 5, Stroke = 0.14, Glint = true })
+	local l = UITheme.label(g, { Name = "Stat", Text = text, Size = UDim2.fromScale(size[1], size[2]), Position = UDim2.fromScale(at[1], at[2]), ZIndex = 5, Stroke = 0.14, Glint = true })
 	UITheme.gradText(l, grad)
 	local k = Instance.new("UIScale")
 	k.Name, k.Parent = "PopScale", l
 	return l, k
 end
-local function back(u) -- 0..1, a little too far and home
-	u = math.clamp(u, 0, 1) - 1
-	return 1 + 2.7 * u ^ 3 + 1.7 * u ^ 2
-end
-
 -- the pool keeps the first burst of a name for good, so the stat's colour comes with each Emit (tint)
 local function effects()
 	local T, Rc = FXKit.T, FXKit.recipe
@@ -772,19 +515,13 @@ local function effects()
 		return l
 	end
 	local soil, grass = C(150, 108, 72), C(104, 178, 74) -- brown crumbs round the gate of cloud looked like splinters of wood
-	Fx("WfPound", FXKit.layers(ground(Rc.smoke(5, 2), C(240, 244, 252)), ground(Rc.cubes(6, 20, 0.4), grass), Rc.embers(8, 22)))
 	Fx("WfSpark", FXKit.layers(streaks(9, 34), Rc.embers(12, 26), Rc.twinkles(3)))
-	Fx("WfGather", FXKit.layers(if T.streak then { n = 20, tint = "hot", spec = { tex = T.streak, life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0.2, 0.9, 0.2 }, 0.3), alpha = FXKit.fade(0.15, 0.3, 0.7), speed = NumberRange.new(9, 13), inward = true,
-		shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0) } } else nil)).part.Size = V(13, 13, 13)
 	-- what flies off starts all round him, or the slow motion would hang it on his face
 	Fx("WfBurst", FXKit.layers(streaks(26, 90), feathers(26, 62), Rc.twinkles(14), Rc.embers(20, 46))).part.Size = V(12, 8, 2)
 	Fx("WfFeathers", FXKit.layers(feathers(14, 20))).part.Size = V(14, 5, 4)
 	Fx("WfSettle", FXKit.layers(Rc.twinkles(12), feathers(8, 9))).part.Size = V(15, 7, 3)
 	Fx("WfDust", FXKit.layers(ground(Rc.smoke(10, 4), SOIL), ground(Rc.cubes(12, 26, 0.5), grass)))
 	Fx("WfWake", FXKit.layers(ground(Rc.smoke(3, 3), SOIL), if T.petal then { n = 3, spec = { tex = T.petal, life = NumberRange.new(0.8, 1.5), size = FXKit.seq({ 0.7, 0.4 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(9, 22), drag = 1.6, accel = V(0, -8, 0), spin = NumberRange.new(-240, 240), light = 0.1, influence = 0.8, color = ColorSequence.new(C(255, 196, 226)) } } else nil))
-	Fx("WfLift", FXKit.layers(if T.petal then { n = 14, spec = { tex = T.petal, life = NumberRange.new(2.4, 3.6), size = FXKit.seq({ 0.3, 0.42, 0.3 }, 0.3), alpha = FXKit.fade(0.05, 0.12, 0.8), speed = NumberRange.new(0.6, 2.4), accel = V(0, 1.2, 0), spin = NumberRange.new(-50, 50), light = 0, influence = 0.5,
-		shape = Enum.ParticleEmitterShape.Box, color = ColorSequence.new(C(255, 156, 214)) } } else nil, if T.twinkle then { n = 10, tint = "hot", spec = { tex = T.twinkle, book = "loop", life = NumberRange.new(1.8, 2.8), size = FXKit.seq({ 0.15, 0.5, 0.15 }, 0.3), alpha = FXKit.fade(0.05, 0.2, 0.7), speed = NumberRange.new(0.5, 2), accel = V(0, 1.4, 0),
-		shape = Enum.ParticleEmitterShape.Box } } else nil)).part.Size = V(30, 1, 26)
 	Fx("WfBreak", FXKit.layers(hit(8), ground(Rc.smoke(7, 3.6), SOIL), ground(Rc.cubes(22, 54, 0.8), soil), Rc.embers(26, 50), streaks(16, 70, Vector2.new(40, 40))))
 end
 
@@ -795,793 +532,98 @@ local function puff(name, cf, scale)
 	end
 end
 
------------------------------------------------------------------------------------------------- the beats
--- A set film is three of them, a growth film one. Each: fn(f) -> { Length, Light (as it begins), Name (the second its text comes), Place (where on
--- the screen), Word(label, its UIScale, seconds, Place) = how it comes, Shots, Still (Reduced Motion's shots), Slow, Cues, Pose (list), Wings
--- (list: second, WingMotion's mode), Power(t), Step(t) -> root CFrame in S, does he stand on the ground }, all in its own seconds. f = { S, m (the gate in
--- pieces), n (the grown one), Stand, Calm, Color, Tier, Wide, Pad, Side, Free, Film (T = the beat's second) }. What it builds stays out of sight until its
--- first Step: the beats before it still run
+------------------------------------------------------------------------------------------------ the films
+-- Each: fn(f) -> { Length, Light (as it begins), Words = { { At (the second it comes), Text, Paint, Place (where on the screen), Size, Come(label, its
+-- UIScale, seconds, Place) = how it comes }, ... }, Shots, Still (Reduced Motion's shots), Slow, Cues, Pose (list), Wings (list: second, WingMotion's
+-- mode), NoWings (his own pair stays out of the picture), Step(t) -> root CFrame in S, does he stand on the ground }. f = { S, m (the gate in pieces), n (the grown
+-- one), Stand, Calm, Tier, Levels, Scale (of his wings), Wide, Side, Film (T = the film's second) }
 
 local FILM = {}
 
--- how the name of a stat comes, with its new level
-local function grown(_, size, x) -- it grows, like all else here
-	size.Scale = 0.08 + 0.92 * back(x / 0.5)
-end
-local function blown(l, _, x, at) -- blown in from the side, and it wobbles until it stands
-	local late, y = 1 - O(x, 0, 0.26), math.max(x - 0.2, 0)
-	l.Position = UDim2.fromScale(at[1] + 1.1 * late - 0.05 * bump(x, 0.2, 0.08, 0.2), at[2])
-	l.Rotation = 24 * late - 13 * math.exp(-4.5 * y) * math.sin(19 * y)
-end
-local function floated(l, size, x, at) -- it floats up like a balloon, and stays afloat
-	l.Position = UDim2.fromScale(at[1], at[2] + 0.36 * (1 - O(x, 0, 0.8)) + 0.014 * math.sin(2.1 * x))
-	l.Rotation = 7 * (1 - O(x, 0, 0.9)) + 2.6 * math.sin(1.5 * x)
-	size.Scale = 0.5 + 0.5 * O(x, 0, 0.6)
-end
-
--- the gate beats its wings at each of these seconds: they draw back, the light behind him flares, the lawn jumps
-local function beats(m, t, blows)
-	local flare = 0
-	m.Beat, m.Fan, m.Jolt = 0, 1, 0
-	for i, at in blows do
-		local draw = E(t, at - 0.3, at - 0.05) * (1 - E(t, at - 0.045, at + 0.01))
-		m.Beat += 0.5 * bump(t, at - 0.02, 0.05, 0.4) - (0.4 + 0.1 * i) * draw
-		m.Fan += -0.35 * draw + 0.3 * bump(t, at, 0.04, 0.25)
-		m.Jolt += 0.3 * dying(t, at, 9)
-		flare += dying(t, at, 5)
+-- all three upgrades: a take of three seconds from before him; he comes at the lens, which flies on backwards over the lawn
+FILM.Set = function(f)
+	local m = f.m
+	local BURST, BEAT, OPEN = 0.42, 1.12, 1.84
+	local FAR = if f.Calm then 3 else 25 -- how far over the lawn the beat carries him
+	local W = lightWings(f.Tier, STAT.WingSize.Color)
+	local grown = if W then math.min(f.Scale * 1.35, 27 / W.Span) else 1 -- as wide as the picture takes
+	local q = { Length = 3, Light = { ClockTime = 12, Brightness = 2.4, ExposureCompensation = -0.05 }, NoWings = W ~= nil, Words = {} }
+	local function stamp(_, size, x) -- it comes down on the picture
+		size.Scale = if x < 0.12 then 1.35 - 0.35 * E(x, 0, 0.12) else 1 + 0.1 * bump(x, 0.12, 0.05, 0.16)
 	end
-	m.Heat, m.Lamp = 0.25 + 0.6 * math.min(flare, 1), 0.5 + 1.6 * math.min(flare, 1)
-end
-local function blowCues(f, cues, blows)
-	for i, at in blows do
-		table.insert(cues, { At = at, Shake = { 0.3 + 0.2 * i, 0.25 }, Sfx = "WingSlam", Opts = { Volume = 0.55 + 0.15 * i, Pitch = 1.12 - 0.08 * i }, Do = function()
-			for _, s in { -1, 1 } do
-				FlightFilm.Emit("WfPound", f.S * CFrame.new(s * f.m.Wide / 2, 0.5, -0.4))
-			end
-		end })
-		table.insert(cues, { At = at, Sfx = "HitSub", Opts = { Volume = 0.35 + 0.1 * i } })
+	for i, stat in { "WingSize", "TopSpeed", "Glide" } do
+		table.insert(q.Words, { At = ({ BURST, BEAT, OPEN })[i] + 0.04, Text = string.upper(WorkshopConfig.Names[stat]) .. " " .. f.Levels[stat], Paint = STAT[stat].Grad, Place = { 0.19 + 0.31 * (i - 1), 0.8 }, Size = { 0.29, 0.12 }, Come = stamp })
 	end
-end
-
--- his wings as giants, 40 studs from tip to tip, under real light: a flat fill alone makes paper of them, light from one side shows every feather
-local function giants(f, from, to)
-	local W, own = lightWings(f.Tier, f.Color), WingsConfig.List[f.Tier].Colors
-	local _, beam = torch(f.S * from, f.S * to, 0)
-	beam.Color, beam.Range, beam.Angle = own.Trail:Lerp(WHITE, 0.7), 50, 130
-	local pale = own.Primary.R * 0.21 + own.Primary.G * 0.72 + own.Primary.B * 0.07
-	return W, if W then 40 / W.Span else 1, beam, 1 - 0.8 * math.clamp((pale - 0.6) / 0.38, 0, 1) -- pale wings shine in plain daylight already: the full light bleaches them
-end
--- the feathers they shake off as they open, some of them gold
-local function feathers(f, n, place, clear, open)
-	local own = WingsConfig.List[f.Tier].Colors
-	return flock(f.S, if f.Calm then 0 else n, function(i)
-		return plume(0.38 + 0.38 * rnd(i, 9), if i % 3 == 0 then GOLD elseif i % 3 == 1 then own.Primary:Lerp(WHITE, 0.2) else own.Secondary:Lerp(WHITE, 0.2))
-	end, place, clear, open)
-end
-
-FILM.WingSize1 = function(f)
-	local m, here = f.m, V(0, f.Stand, -7)
-	local BLOW, BURST, FLAP = { 0.1 }, 0.38, 0.9
-	local W, big, beam, dim = giants(f, V(0, 0.6, -13), V(0, 14, -9))
-	local shine = shiner(f.Tier, f.Color)
-	local rain = feathers(f, 20, function(i, t)
-		local x, a = t - BURST, i * 2.4
-		local y, r = 15 + 9 * rnd(i, 2) - (9 + 7 * rnd(i, 3)) * x, (2 + 9 * rnd(i, 1)) * O(x, 0, 0.4)
-		return x > 0 and y > 0.3 and CFrame.new(math.cos(a) * r + 0.8 * math.sin(2.6 * x + i), y, -9 + math.sin(a) * r) * CFrame.Angles(0.9 * math.sin(3 * x + i), a + 1.5 * x, 0.9 * math.cos(2.4 * x + 2 * i)) or nil
-	end, 2, 1.4)
-	local q = { Length = 1.42, Light = { ClockTime = 12, Brightness = 2.4, ExposureCompensation = -0.05 }, Name = 0.42, Place = { 0.5, 0.79 }, Word = grown }
-	-- the lens in the grass under him: what bursts open over it throws it back, far enough to see all of him
+	local function him(t) -- where he is: off the grass as his wings open, down and off with their beat, then he only glides
+		local y = f.Stand + 2.6 * O(t, BURST, BURST + 0.4) + 0.7 * bump(t, BEAT - 0.2, 0.16, 0.14) - 0.9 * bump(t, BEAT, 0.16, 0.4) + 2.6 * E(t, OPEN - 0.1, OPEN + 0.9)
+		local on = math.max(t - BEAT, 0)
+		return V((if f.Calm then 0 else 2.4) * f.Side * math.sin(1.5 * math.max(t - BEAT - 0.3, 0)), y, -7 - FAR * (O(t, BEAT, BEAT + 0.75) + 0.13 * on * R(t, OPEN - 0.2, OPEN + 0.3)))
+	end
 	q.Shots = { { At = 0, Cam = function()
 		local t = f.Film.T
-		local k = O(t, BURST, BURST + 0.5)
-		return f.S * V(0.7 - 1.2 * k, 0.5 + 0.1 * k, -10.4 - 4.2 * k - 0.6 * R(t, BURST + 0.4, q.Length))
+		local p = him(t)
+		local off = 11 + 3.4 * O(t, BURST, BURST + 0.3) - 8.6 * bump(t, BEAT, 0.24, 0.6) + 0.6 * E(t, OPEN - 0.2, OPEN + 0.5) -- the burst throws it back; he comes close; it lets him go by its side
+		return f.S * V(0.55 * p.X + f.Side * (1.6 - 6.4 * E(t, BEAT, OPEN + 0.5)), 1.1 + 0.42 * (p.Y - f.Stand) + 1.1 * E(t, OPEN - 0.2, OPEN + 0.8), p.Z - off * f.Wide)
 	end, Look = function()
-		return f.S * V(0, 5.6, -7.4):Lerp(V(0, 9.4, -7.6), O(f.Film.T, BURST, BURST + 0.5))
-	end, Mm = { 23, 17 }, Ease = "Out", Hand = 0.35, Roll = { -7, 3 } } }
-	q.Still = { { At = 0, Cam = V(-0.4, 0.6, -15), Look = V(0, 9.4, -7.6), Mm = 17 } }
-	q.Pose = { { 0, "wsTight" }, { BURST, "wsOpen", 0.09 } }
-	q.Wings = { { 0, "charge" }, { BURST, "flare" } }
-	q.Power = function(t)
-		return 0.2 + 0.8 * E(t, 0, BURST)
-	end
+		local t = f.Film.T
+		return f.S * (him(t) + V(0, 1 + 1.2 * O(t, BURST, BURST + 0.3) - 2.4 * E(t, BEAT, OPEN), 0))
+	end, Mm = { 22, 19 }, Ease = "Out", Hand = 0.3, Roll = { -4, 4 } } }
+	q.Still = { { At = 0, Cam = V(3 * f.Side, 2.6, -27), Look = V(0, 5.6, -8), Mm = 21 } }
+	q.Pose = { { 0, "wsTight" }, { BURST, "stOpen", 0.09 }, { BEAT - 0.02, "stDash", 0.14 }, { OPEN - 0.04, "stGlide", 0.24 } }
+	q.Wings = { { 0, "flare" } }
 	q.Cues = {
-		{ At = 0, Sfx = "RiserReverse", Opts = { Land = BURST, Volume = 0.6 }, Do = function()
-			FlightFilm.Emit("WfGather", f.S * CFrame.new(here), f.Color)
+		{ At = 0, Sfx = "RiserReverse", Opts = { Land = BURST, Volume = 0.6 } },
+		{ At = BURST, Shake = { 1.3, 0.5 }, Sfx = "HitBoom", Opts = { Volume = 0.7 }, Do = function()
+			FlightFilm.Emit("WfBurst", f.S * CFrame.new(0, 6.5, -5), STAT.WingSize.Color)
+			FlightFilm.Emit("WfRing", f.S * CFrame.new(0, 0.7, -7) * CFrame.Angles(0, math.pi, 0))
 		end },
-		{ At = BURST, Shake = { 1.5, 0.7 }, Sfx = "HitBoom", Opts = { Volume = 0.8 }, Do = function()
-			light({ ClockTime = 12, Brightness = 2.6, ExposureCompensation = -0.05 }, 0.05)
-			FlightFilm.Emit("WfBurst", f.S * CFrame.new(0, 7, -5), f.Color)
-			FlightFilm.Emit("WfRing", f.S * CFrame.new(0, 0.7, here.Z) * CFrame.Angles(0, math.pi, 0)) -- away from the lens in the grass
+		{ At = BURST, Sfx = "WingUnfurl", Opts = { Volume = 1.1, Pitch = 0.75 } }, { At = BURST + 0.04, Sfx = "WingGrow" },
+		{ At = BEAT, Shake = { 1, 0.35 }, Sfx = "WingFlapBig" }, { At = BEAT, Sfx = "ZapDash" }, { At = BEAT + 0.04, Sfx = "SpeedRush", Opts = { Volume = 0.8 }, Do = function()
+			puff("WfWake", f.S * CFrame.new(0, 0.6, -8), 1.4)
 		end },
-		{ At = BURST, Sfx = "WingUnfurl", Opts = { Volume = 1.2, Pitch = 0.75 } },
-		{ At = q.Name, Sfx = "WingGrow" },
-		{ At = BURST + 0.12, Sfx = "FeatherFlutter", Opts = { Volume = 0.8 } },
-		{ At = FLAP, Shake = { 0.8, 0.4 }, Sfx = "WingFlapBig" },
+		{ At = OPEN, Sfx = "WingUnfurl", Opts = { Volume = 0.6, Pitch = 1.1 } }, { At = OPEN + 0.04, Sfx = "HarpGliss", Opts = { Volume = 0.7 } },
+		{ At = OPEN, Do = function()
+			FlightFilm.Emit("WfFeathers", f.S * CFrame.new(him(OPEN) + V(0, 1.5, 2)), STAT.Glide.Color)
+		end },
 	}
-	blowCues(f, q.Cues, BLOW)
+	for i = 1, 3 do -- the draught he drags behind him over the grass
+		table.insert(q.Cues, { At = BEAT + 0.14 * i, Do = function()
+			puff("WfWake", f.S * CFrame.new(him(BEAT + 0.14 * i) * V(1, 0, 1) + V(0, 0.6, 3)), 1.1)
+		end })
+	end
 
 	q.Step = function(t, clock)
-		beats(m, t, BLOW)
-		m.Jolt += 0.3 * dying(t, BURST, 6)
-		m.Whirl, m.Turn = 1, clock * 2
+		-- the gate behind him: its feathers jump with every beat of his
+		m.Whirl, m.Turn = 1, clock * (2 + 5 * dying(t, BEAT, 2))
+		m.Fan, m.Beat, m.Jolt = 1 + 0.2 * bump(t, BURST, 0.05, 0.3) + 0.25 * bump(t, BEAT, 0.05, 0.3), 0.4 * bump(t, BEAT, 0.06, 0.4), 0.25 * dying(t, BURST, 7) + 0.25 * dying(t, BEAT, 7)
+		m.Heat, m.Lamp = 0.2 + 0.6 * dying(t, BURST, 4), 0.5 + 1.4 * dying(t, BURST, 4)
 		m.Draw(clock)
-		rain(t)
-		-- him: on the lawn before the gate; the giants lift him off it
-		local open = t >= BURST
-		local hold, hot = if open then 0 else E(t, 0, BURST), dying(t, BURST, 10)
-		local cf = CFrame.new(here + V(0, 4.6 * O(t, BURST, BURST + 0.55) + 0.8 * bump(t, FLAP, 0.14, 0.4), 0)) * CFrame.Angles(0.02 * math.sin(clock * 38) * hold, 0, 0)
+		-- him: upright, then flat in the air, and he leans into the bow of his glide
+		local dash, glide = E(t, BEAT - 0.04, BEAT + 0.16), E(t, OPEN - 0.05, OPEN + 0.35)
+		local hold = E(t, 0, BURST) * (1 - R(t, BURST, BURST + 0.05))
+		local tip = -(0.3 * O(t, BURST, BURST + 0.2) * (1 - dash) + (if f.Calm then 0.5 else 1.18) * dash - 0.42 * glide)
+		local cf = CFrame.new(him(t)) * CFrame.Angles(0, 0, (if f.Calm then 0 else 0.34) * f.Side * glide * math.sin(2.1 * (t - OPEN) + 0.4)) * CFrame.Angles(tip, 0, 0.02 * math.sin(clock * 38) * hold)
 		if W then
-			local size = 0.8 + (big - 0.8) * O(t, BURST, BURST + 0.24)
+			local open = 0.12 + 0.95 * O(t, BURST, BURST + 0.2) - 0.3 * dash * (1 - glide) -- swept back while he shoots, wide again on the air
+			local size = f.Scale * 0.8 + (grown - f.Scale * 0.8) * O(t, BURST, BURST + 0.24)
 			local clear = W.Fore * size -- what holds the two together stays behind him, however large
-			W.Set(f.S * cf * CFrame.new(0, 0.65 + 0.6 * clear, 0.6 + 1.1 * clear) * CFrame.Angles(-0.5 - 0.62 * O(t, BURST, BURST + 0.5), 0, 0), size, 0.1 + 0.94 * O(t, BURST, BURST + 0.2), open, -- they lean out over the lens
-				0.55 * bump(t, FLAP - 0.03, 0.1, 0.4) - 0.3 * bump(t, FLAP - 0.24, 0.2, 0.06), math.min(0.1 + 0.9 * hot, 1))
+			W.Set(f.S * cf * CFrame.new(0, 0.5 + 0.4 * clear, 0.6 + clear) * CFrame.Angles(-0.3, 0, 0), size, open, true,
+				0.5 * bump(t, BEAT - 0.02, 0.1, 0.3) - 0.45 * bump(t, BEAT - 0.24, 0.2, 0.06) + 0.06 * math.sin(5 * (t - OPEN)) * glide, 0.15 * hold + 0.75 * dying(t, BURST, 7) * R(t, BURST, BURST + 0.02))
 		end
-		shine(0.35 * hold, W ~= nil and open)
-		beam.Brightness = if open then (2.4 + 4 * hot) * dim else 0
-		return cf, not open
+		return cf, t < BURST
 	end
 	return q
 end
 
-FILM.WingSize2 = function(f)
-	local m, stand = f.m, f.Stand
-	local US, AH, CHOO = 0.3, 0.46, 0.72
-	local F = CFrame.new(11.75, 0, -12) * CFrame.Angles(0, math.pi, 0) -- where he stands, his back to the plaza: nothing but sky behind his wings; the lens is on his -Z
-	local W, shine = lightWings(f.Tier, f.Color), shiner(f.Tier, f.Color)
-	local big = if W then 20.5 / W.Span else 1
-	local q = { Length = 1.5, Light = { ClockTime = 14.2, Brightness = 2.3, ExposureCompensation = -0.05 }, Name = 0.04, Place = { 0.5, 0.8 } }
-	q.Word = function(l, size, x, at) -- the sneeze shakes it through
-		local y = math.max(f.Film.T - CHOO, 0)
-		size.Scale = back(x / 0.3)
-		l.Position, l.Rotation = UDim2.fromScale(at[1] + 0.06 * math.exp(-5 * y) * math.sin(15 * y), at[2]), -24 * math.exp(-5 * y) * math.sin(15 * y)
-	end
-	-- one take: close before him, until the gust throws the lens back over the lawn, rolling
-	local function far(t)
-		return O(t, CHOO + 0.02, CHOO + 0.5)
-	end
-	local take = { At = 0, Hand = 0.3, Ease = "Linear", Cam = function()
-		local t = f.Film.T
-		local k, x = far(t), math.max(t - CHOO, 0)
-		local rock = math.exp(-4.5 * x) * k
-		return f.S * (F * (V(0.5, stand + 1.3, -5.6):Lerp(V(1.4, stand - 0.4, -14.6), k) + V(0.7 * math.sin(13 * x), 0.5 * math.sin(19 * x), 0) * rock))
-	end, Look = function()
-		return f.S * (F * V(0, stand + 1.3, 0):Lerp(V(-1, stand + 4.3, 0), far(f.Film.T)))
-	end }
-	q.Shots = { take }
-	q.Still = { { At = 0, Cam = F * V(0.5, stand + 1.3, -5.6), Look = F * V(0, stand + 1.3, 0), Mm = 31 }, { At = CHOO, Cam = F * V(1.4, stand - 0.4, -14.6), Look = F * V(-1, stand + 4.3, 0), Mm = 24 } }
-	q.Pose = { { 0, "wzRight" }, { US, "wzWhere", 0.1 }, { AH, "wzAh", 0.18 }, { CHOO - 0.02, "wzChoo", 0.05 }, { CHOO + 0.16, "wzOh", 0.2 }, { 1.18, "wzMine", 0.16 } }
-	q.Wings = { { 0, "idle" } }
-	local sun = torch(ZERO, Vector3.zAxis, 1.6)
-
-	local spray = flock(f.S, if f.Calm then 0 else 12, function(i) -- what the sneeze is made of
-		return FlightFilm.Cloud("Bit", 0.14 + 0.2 * rnd(i, 1), f.S * CFrame.new(0, -90, 0), WHITE) or part("Bit", V(0.2, 0.2, 0.2), WHITE, nil, Enum.Material.SmoothPlastic)
-	end, function(i, t)
-		local x = t - CHOO
-		if x < 0 or x > 0.55 then
-			return nil
-		end
-		local go = V(1.5 * (rnd(i, 2) - 0.5), 0.9 * (rnd(i, 3) - 0.3), -1).Unit * (5 + 9 * rnd(i, 4))
-		return F * (CFrame.new(V(0, stand + 0.7, -1.6) + go * O(x, 0, 0.5) - V(0, 9 * x * x, 0)) * CFrame.Angles(9 * x, i, 7 * x))
-	end, 1.6)
-	local down = feathers(f, 16, function(i, t)
-		local x = t - CHOO
-		if x < 0 then
-			return nil
-		end
-		local s, r = if i % 2 == 0 then 1 else -1, 2.5 + 8 * rnd(i, 1)
-		local y = stand + 2 + 6 * rnd(i, 2) + 2.5 * O(x, 0, 0.4) - (1.5 + 2.6 * rnd(i, 3)) * x
-		return F * (CFrame.new(s * r * O(x, 0, 0.5) + 0.7 * math.sin(2.6 * x + i), y, -1 - 5 * rnd(i, 4) * O(x, 0, 0.6)) * CFrame.Angles(0.9 * math.sin(3 * x + i), i + 1.4 * x, 0.9 * math.cos(2.4 * x + 2 * i)))
-	end, 2.4, 2.2)
-
-	q.Cues = {
-		{ At = 0, Sfx = "ClothRush", Opts = { Volume = 0.35 } },
-		{ At = US + 0.06, Sfx = "GiantSneeze", Opts = { Land = CHOO - US - 0.06 } },
-		{ At = CHOO, Shake = { 1.2, 0.6 }, Sfx = "HitBoom", Opts = { Volume = 0.5 }, Do = function()
-			light({ ClockTime = 14.2, Brightness = 2.5, ExposureCompensation = 0 }, 0.05)
-			FlightFilm.Emit("WfBurst", f.S * F * CFrame.new(0, stand + 2.4, 1), f.Color)
-			FlightFilm.Emit("WfRing", f.S * F * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.pi, 0))
-		end },
-		{ At = CHOO, Sfx = "WingUnfurl", Opts = { Volume = 1.1, Pitch = 0.8 } },
-		{ At = CHOO + 0.04, Sfx = "WhooshBig", Opts = { Volume = 0.8 } },
-	}
-
-	q.Step = function(t, clock)
-		m.Beat, m.Heat, m.Lamp, m.Whirl, m.Turn = 0.1 * math.sin(clock * 1.6), 0.25, 0.5, 1, clock * 2
-		m.Draw(clock)
-		local x, k = math.max(t - CHOO, 0), far(t)
-		take.Mm = 31 - 7 * k
-		take.Roll = 11 * math.exp(-4.4 * x) * math.sin(14 * x)
-		local cf = F * CFrame.new(0, stand + 1.9 * O(t, CHOO, CHOO + 0.4) + 0.08 * math.sin(4 * x), 0) -- the open wings take him off his feet
-		if W then
-			local size = 0.42 + (big - 0.42) * O(t, CHOO, CHOO + 0.2)
-			W.Set(f.S * cf * CFrame.Angles(0, -44 * D * (1 - E(t, US, US + 0.1)), 0) * CFrame.new(0, 0.65, 0.6 + W.Fore * size) * CFrame.Angles(-0.1, 0, 0), size, 1.04 * O(t, CHOO, CHOO + 0.24), true, -- they turn away with his back as he looks for them
-				if t < CHOO then 0 else 0.3 - 0.75 * dying(t, CHOO, 7) + 0.03 * math.sin(3 * x), 0.8 * dying(t, CHOO, 9))
-		end
-		shine(0, W ~= nil)
-		sun.CFrame = f.S * F * CFrame.lookAt(V(2, stand + 2.5, -6 - 6 * k), V(0, stand + 1.5 + 1.9 * k, 0))
-		spray(t)
-		down(t)
-		return cf, t < CHOO
-	end
-	return q
-end
-
-FILM.WingSize3 = function(f)
-	local m, stand = f.m, f.Stand
-	local BLOW, TOP = { 0.14, 0.56 }, 0.98
-	local here, there = V(0, stand, -7), V(f.Free, stand + 8.5, -22) -- where he stands, and where he hangs in the last picture: over the lawn that his wings cover
-	local W, big, beam, dim = giants(f, there + V(0, 16, -4), there)
-	local shine, shadow = shiner(f.Tier, f.Color), shade(f.S, f.Tier, stand)
-	-- the grass before the lens, which bows in the wind of every beat; the shade runs over it from the far end to the lens
-	local GREEN = { C(122, 196, 82), C(98, 172, 70), C(146, 210, 96) }
-	local grass, blade, now, seen = {}, {}, {}, {}
-	for i = 1, if f.Calm then 0 else 18 do
-		local s, away = if i % 2 == 0 then 1 else -1, (i / 18) ^ 1.3
-		local k = 1.35 - 0.5 * away + 0.3 * rnd(i, 1)
-		local b = FlightFilm.Cloud(if i % 3 == 0 then "Tuft2" else "Tuft1", k, f.S * CFrame.new(0, -90, 0), GREEN[i % 3 + 1]) or part("Tuft", V(1, 2.2, 1) * k, GREEN[i % 3 + 1], nil, Enum.Material.SmoothPlastic)
-		b.Parent = set
-		blade[i] = b
-		grass[i] = { At = V(1.9 - away + f.Free * (0.79 - 0.41 * away) + s * (3 + 0.9 * rnd(i, 3) + 3.4 * away), 0, -22.4 + 8 * away), High = b.Size.Y, Turn = 6.3 * rnd(i, 4), Side = -s * 0.12 * rnd(i, 5), Lag = 0.13 - 0.1 * away }
-	end
-	local rain = feathers(f, 20, function(i, t) -- seen from above: they sail down onto the lawn
-		local x, a, r = t - TOP, i * 2.4, 2 + 9 * rnd(i, 1)
-		if x < 0 then
-			return nil
-		end
-		local y = math.max(10 + 16 * rnd(i, 4) - (4 + 4 * rnd(i, 5)) * x, 0.15)
-		return CFrame.new(there.X + math.cos(a) * (5 + 2 * r) + 0.9 * math.sin(2 * x + i), y, there.Z + math.sin(a) * (3 + 1.1 * r)) * CFrame.Angles(0.6 * math.sin(2.4 * x + i), a + 0.8 * x, 0.6 * math.cos(2 * x + 2 * i))
-	end, 2, 1.4)
-
-	local q = { Length = 1.8, Light = { ClockTime = 12, Brightness = 2.4, ExposureCompensation = -0.05 }, Name = 0.16, Place = { 0.5, 0.82 }, Word = grown }
-	q.Shots = {
-		{ At = 0, Cam = { V(2.3 + f.Free, 1.3, -26.6), V(1.8 + f.Free, 1.2, -25.8) }, Look = { V(-0.6, 5.8, 0), V(-0.4, 4.6, 0) }, Mm = { 25, 28 }, Roll = { -3, 0 }, Hand = 0.2 },
-		{ At = TOP, Cam = { there + V(0.6, 14, -1), there + V(0, 23, 0.6) }, Look = { there + V(0, 0, 1.6), there + V(0, 0, 3.6) }, Mm = 24, Ease = "Out", Hand = 0.12, Roll = { -10, 0 } },
-	}
-	q.Still = { { At = 0, Cam = V(27, 21, -34), Look = V(-1.5, 0.5, -15), Mm = 22 }, { At = TOP, Cam = there + V(0, 23, 0.6), Look = there + V(0, 0, 3.6), Mm = 24 } }
-	q.Pose = { { 0, "wsWait" }, { 0.3, "wsWhat", 0.22 }, { TOP - 0.02, "wsSky", 0.02 } }
-	q.Wings = { { 0, "idle" } }
-	q.Cues = {
-		{ At = q.Name, Sfx = "WingGrow" },
-		{ At = TOP, Shake = { 0.5, 0.3 }, Sfx = "WingUnfurl", Opts = { Volume = 1.1, Pitch = 0.75 }, Do = function()
-			light({ ClockTime = 10, Brightness = 2, ExposureCompensation = -0.1 }, 0.1)
-			FlightFilm.Emit("WfRing", f.S * CFrame.new(there.X, 0.7, there.Z))
-			FlightFilm.Emit("WfSettle", f.S * CFrame.new(there + V(0, 3, 3)), f.Color)
-		end },
-		{ At = TOP, Sfx = "WhooshBig", Opts = { Volume = 0.7 } },
-	}
-	blowCues(f, q.Cues, BLOW)
-	for i, at in BLOW do
-		table.insert(q.Cues, { At = at, Do = function()
-			light({ ClockTime = 12, Brightness = 2.4 - 0.5 * i, ExposureCompensation = -0.05 - 0.16 * i, OutdoorAmbient = C(128, 136, 176) }, 0.16)
-		end })
-	end
-
-	q.Step = function(t, clock)
-		beats(m, t, BLOW)
-		m.Whirl, m.Turn = 1, clock * 2
-		m.Draw(clock)
-		rain(t)
-		-- the shadow: what he will be, before he is. With each beat it leaps farther; from above it lies under the giants, thrown a little to one side
-		local above, sway, reach = t >= TOP, 0.1 * math.sin(2.2 * (t - TOP)), 0
-		for _, at in BLOW do
-			reach += (if f.Calm then (if t < at then 0 else 1) else O(t, at, at + 0.36)) / #BLOW
-		end
-		if above then
-			shadow(V(there.X + 3.4, 0, there.Z - 6), big, -big, 0.5, 1, 1.02, sway)
-		else
-			shadow(V(0, 0, here.Z + 0.4), 1 + 0.5 * reach, 0.4 + 1.35 * reach, 0.3 + 0.25 * reach, 1 + 1.1 * reach, 0.55 + 0.45 * reach, 0)
-		end
-		for i, g in grass do
-			local gust = 0
-			for _, at in BLOW do
-				gust += dying(t, at + g.Lag, 4) * (0.6 + 0.4 * math.cos((t - at) * 14))
-			end
-			local lean = -(0.12 + 0.55 * math.min(gust, 1.3) + 0.03 * math.sin(clock * 2.4 + i))
-			now[i] = f.S * (if above then CFrame.new(0, -90, 0) else CFrame.new(g.At) * CFrame.Angles(lean, 0, g.Side) * CFrame.new(0, 0.44 * g.High, 0) * CFrame.Angles(0, g.Turn, 0))
-			local dark = math.clamp((7 + 27.5 * reach + g.At.Z) / 2, 0, 1) -- the shadow's edge has come as far as this blade
-			if dark ~= seen[i] then
-				seen[i], blade[i].Color = dark, GREEN[i % 3 + 1]:Lerp(C(60, 114, 72), dark)
-			end
-		end
-		if blade[1] then
-			workspace:BulkMoveTo(blade, now, Enum.BulkMoveMode.FireCFrameChanged)
-		end
-		local cf = CFrame.new(if above then there else here)
-		if W then -- he lies back on them over the lawn
-			W.Set(f.S * cf * CFrame.new(0, -1.3 - W.Fore * big, 1.4) * CFrame.Angles(1.36, 0, 0), big, 1.02, above, 1.2 * sway, 0.1)
-		end
-		shine(0, W ~= nil and above)
-		beam.Brightness = if above then 1.6 * dim else 0
-		return cf, not above
-	end
-	return q
-end
-
-FILM.TopSpeed1 = function(f)
-	local m, stand = f.m, f.Stand
-	local GO, TURN, COME, SKID, STOP = 0.2, 0.42, 0.86, 1.24, 1.6
-	local here = V(-1.2, stand, -7) -- where he starts, and his double stays
-	local stop = V(f.Free - 0.6, stand, -27) -- where he comes to rest
-	local pad = f.Pad * V(1, 0, 1)
-	-- his ways over the lawn: off past the lens, and back out of the depth, slantwise at it: his heels before him, his head behind
-	local off = FlightFilm.Path({ here, V(1.6, stand, -12), V(5.4, stand, -20), V(5, stand, -34), V(-2, stand, -48), V(-16, stand, -58) })
-	local home = FlightFilm.Path({ pad + V(4, stand, -44), pad + V(27, stand, -22), pad + V(24, stand, 10), stop + V(15, 0, -19), stop + V(6, 0, -7), stop })
-	local function come(t) -- 0..1 along the way home: flat out, then on his heels
-		return if t < SKID then 0.86 * R(t, COME, SKID) else 0.86 + 0.14 * O(t, SKID, STOP)
-	end
-	local q = { Length = 1.78, Light = LATE, Name = 0.24, Place = { 0.5, 0.79 }, Word = blown }
-	-- one take: he is off, the lens turns after him and finds the tracks, and out of the depth he is back already
-	local L = V(0.8, 2.6, -15.2)
-	q.Shots = { { At = 0, Mm = 27, Hand = 0.5, Ease = "Linear", Cam = function()
-		local t = f.Film.T
-		return f.S * (L + V(0, 0.3, -1.7) * (1 - E(t, GO + 0.1, TURN + 0.3)) + V(0.5, 0.3, -0.7) * dying(t, GO, 5) + V(0, 0, 0.8) * R(t, 0, GO))
-	end, Look = function()
-		local t = f.Film.T
-		local a = math.rad(8 - 177 * E(t, TURN, TURN + 0.46)) -- half round, over the side he went off to
-		return f.S * (L + V(math.sin(-a) * 10, 0.1 - 0.5 * E(t, GO + 0.1, TURN + 0.3), math.cos(a) * 10)):Lerp(stop + V(2.6, 0.2, 0), E(t, SKID - 0.25, STOP + 0.05))
-	end } }
-	q.Still = { { At = 0, Cam = V(0.8, 2.8, -16.6), Look = here - V(0, 0.3, 0), Mm = 27 }, { At = COME, Cam = V(0.8, 2.5, -14.6), Look = stop + V(2.6, 0.2, 0), Mm = 27 } }
-	q.Pose = { { 0, "tsSet" }, { GO - 0.1, "tsGo", 0.1 }, { COME, "tsDash", 0.02 }, { COME + 0.1, "tsDash2", 0.08 }, { COME + 0.22, "tsDash", 0.08 }, { SKID - 0.05, "tsSkid", 0.12 }, { STOP, "tsSway", 0.2 } }
-	q.Wings = { { 0, "ride" }, { SKID - 0.05, "flare" } }
-
-	-- what he leaves behind: his double in dust, burning tracks, sods that jump up either side of his way
-	local dust = dustman(f.Tier)
-	local function offAt(u) -- the second he passed there
-		return GO + 0.3 * u
-	end
-	local fire = tracks(f.S, off, 13, 0.04, 1, offAt, 1.5, 3)
-	local burnt = tracks(f.S, home, 26, 0.2, 0.93, function(u)
-		return COME + (SKID - COME) * u / 0.86
-	end, 1.5, 1)
-	local rows = if f.Calm then 0 else 9
-	local sods = flock(f.S, rows * 2 + 12, function(i)
-		return sod(0.8 + 0.9 * rnd(i, 1), i % 3 == 0)
-	end, function(i, t)
-		local s = if i % 2 == 0 then 1 else -1
-		if i > rows * 2 then -- two furrows before his heels
-			local t0 = SKID + (STOP - SKID) * 0.7 * (i - rows * 2) / 12
-			return thrown(t, t0, home(come(t0)) * V(1, 0, 1) + V(s * 0.8, -0.4, 0.9), V(s * (3 + 5 * rnd(i, 3)), 9 + 8 * rnd(i, 4), 8 + 10 * rnd(i, 5)), V(4 * rnd(i, 6), 2, 4 * rnd(i, 7)), 0.5, 1.6)
-		end
-		local u = 0.08 + 0.84 * math.ceil(i / 2) / rows
-		local p, p2 = off(u), off(u + 0.02)
-		local side = (p2 - p).Unit:Cross(Vector3.yAxis) * s
-		return thrown(t, offAt(u), p * V(1, 0, 1) + side * 1.7 - V(0, 0.6, 0), side * (4 + 5 * rnd(i, 3)) + V(0, 11 + 9 * rnd(i, 4), 0), V(3 * rnd(i, 6), 2, s * -4 * rnd(i, 7)), 0.6, 1.5)
-	end, 2.4)
-	-- the dust he outran rolls in after him, past him and past the lens
-	local roll = flock(f.S, if f.Calm then 0 else 14, function(i)
-		local b = FlightFilm.Cloud(if i % 2 == 0 then "Wad1" else "Wad2", 0.15 + 0.1 * rnd(i, 1), f.S * CFrame.new(0, -90, 0), C(255, 238, 206)) or part("Wad", V(2, 2, 2), SOIL, Enum.PartType.Ball, Enum.Material.SmoothPlastic)
-		b.Transparency = 0.35
-		return b
-	end, function(i, t)
-		local x = t - SKID - 0.02 - 0.24 * rnd(i, 2)
-		if x < 0 or x > 1.15 then
-			return nil
-		end
-		local s = if i % 2 == 0 then 1 else -1
-		local z = -15 + (31 + 9 * rnd(i, 3)) * (1 - (1 - x / 1.15) ^ 1.5)
-		return CFrame.new(stop.X + s * (1.6 + 5 * rnd(i, 4) + 3 * x) - 0.8 * math.min(z - 2, 0), 0.5 + 1.6 * rnd(i, 5) * E(x, 0, 0.5), stop.Z + z) * CFrame.Angles(-4 * x, i * 1.9, s * x)
-	end, 3, 1.7)
-
-	q.Cues = {
-		{ At = 0, Sfx = "RiserReverse", Opts = { Land = GO, Volume = 0.6 } },
-		{ At = GO, Shake = { 1.5, 0.45 }, Sfx = "HitBoom", Opts = { Volume = 0.8 }, Do = function()
-			FlightFilm.Emit("WfRing", f.S * CFrame.new(here.X, 0.7, here.Z) * CFrame.Angles(0, math.pi, 0)) -- away from the lens
-		end },
-		{ At = GO, Sfx = "ZapDash" },
-		{ At = TURN, Sfx = "WhipPan", Opts = { Volume = 0.7 } },
-		{ At = COME, Sfx = "SpeedRush", Opts = { Volume = 0.9 } },
-		{ At = SKID, Sfx = "HeelSkid" }, { At = SKID, Shake = { 0.9, 0.4 }, Sfx = "RockDebris", Opts = { Volume = 0.7 } }, { At = SKID, Sfx = "WingUnfurl", Opts = { Volume = 0.7 } },
-		{ At = SKID + 0.1, Sfx = "WhooshBig", Opts = { Land = 0.2, Volume = 0.7 }, Do = function() puff("WfDust", f.S * CFrame.new(stop.X, 0.4, stop.Z - 5), 0.8) end },
-		{ At = STOP, Sfx = "BodyThud", Opts = { Volume = 0.5 }, Do = function() puff("WfDust", f.S * CFrame.new(stop.X, 0.3, stop.Z), 0.5) end },
-	}
-	for k = 0, 4 do -- his plume, far off and nearer
-		local at = COME + (SKID - COME) * k / 5
-		table.insert(q.Cues, { At = at, Do = function()
-			puff("WfWake", f.S * CFrame.new(home(come(at)) * V(1, 0, 1) + V(0, 0.6, 0)), 1.2)
-		end })
-	end
-
-	local dashed, set0 = false, CFrame.new(here) * CFrame.Angles(0, -0.32, 0)
-	q.Step = function(t, clock)
-		-- the gate only looks on: his wind tears at it
-		local gust = dying(t, GO, 3)
-		m.Whirl, m.Turn, m.Jolt = 1, clock * 2 + 6 * (1 - gust), 0.4 * gust
-		m.Beat, m.Splay, m.Heat, m.Lamp = -0.7 * gust * math.cos(t * 9), 0.2 * gust, 0.3 + 0.6 * gust, 0.4 + gust
-		m.Draw(clock)
-		if dashed then
-			dust(nil, R(t, GO + 0.14, GO + 0.9))
-		elseif t >= GO then -- his double takes his place, posed as he was in the frame before
-			dust(f.S * set0, 0)
-			dashed = true
-		end
-		fire(t)
-		burnt(t)
-		sods(t)
-		roll(t)
-		if t < GO then
-			return set0, true
-		elseif t < COME then
-			return CFrame.new(0, -40, 0)
-		end
-		local u = come(t)
-		local ahead = home(math.min(u + 0.01, 1)) - home(math.max(u - 0.01, 0))
-		local face = math.atan2(-ahead.X, -ahead.Z)
-		return CFrame.new(home(u)) * CFrame.Angles(0, face + ((if face < 0 then -math.pi else math.pi) + 0.25 - face) * E(t, SKID - 0.1, SKID + 0.06), 0), true -- he throws himself across his way
-	end
-	return q
-end
-
-FILM.TopSpeed2 = function(f)
-	local m, stand = f.m, f.Stand
-	local LEFT, RIGHT, BACK, NOSE = 0.02, 0.56, 1.1, 1.2
-	local k = WorldConfig.PLOT_SIZE.X / 44
-	local post = V(7 * k - TR.Rig.X, 0, -TR.Rig.Z - 21 * k) -- the post of the pen's fence at the far side of the way in
-	local eye = V(8.5, 2.9, -8.5) -- where the lens stands
-	local nose = V(9.6, 0, -2.4) -- where he ends, right before it
-	-- his three places: on the lawn beside the post, on the gate's head, before the lens
-	local function facing(p, to)
-		return CFrame.lookAt(p, V(to.X, p.Y, to.Z))
-	end
-	local lean = facing(post, eye) * CFrame.new(-2.3, stand, 0) -- his right hand on it
-	local seat = facing(V(0.3, m.Crown + 1.62, -0.5), V(5, 0, -8.5))
-	local last = facing(nose, eye) * CFrame.new(0, stand, 0)
-	local q = { Length = 1.78, Light = { ClockTime = 13.4, Brightness = 2.4, ExposureCompensation = -0.05 }, Name = 0.1, Place = { 0.5, 0.79 } }
-	q.Word = function(l, size, x, at) -- it hangs behind every whip of the lens and springs back
-		local t = f.Film.T
-		local pull = bump(t, RIGHT, 0.12, 0.3) - bump(t, BACK, 0.1, 0.3)
-		size.Scale = back(x / 0.26)
-		l.Position, l.Rotation = UDim2.fromScale(at[1] - 0.09 * pull, at[2]), 7 * pull
-	end
-	-- one take from one spot: the empty lawn; whipped to the left, there he is; to the right, there too; and back
-	local views = { { V(8.6, 2.7, -9), V(5.4, 1.7, 0), 34 }, { V(9.6, 2.9, -5.6), post + V(-1.1, 2.7, 0), 50 }, { V(7.4, 2.4, -9.4), V(0.4, m.Crown + 0.6, -0.4), 37 }, { V(8.5, 4, -7.2), nose + V(0.35, 3.75, 0), 27 } }
-	local function whip(t) -- which view: 1 to 4, and between them on the way
-		return 1 + E(t, LEFT, LEFT + 0.18) + E(t, RIGHT, RIGHT + 0.2) + E(t, BACK, BACK + 0.14)
-	end
-	local take = { At = 0, Hand = 0.4, Ease = "Linear" }
-	take.Cam = function()
-		local t = f.Film.T
-		local u = whip(t)
-		local n = math.min(math.floor(u), 3)
-		return f.S * (views[n][1]:Lerp(views[n + 1][1], u - n) + (last.LookVector * 1.5 + V(0, 0.25, 0)) * O(t, NOSE, NOSE + 0.22) * (0.75 + 0.25 * math.cos(9 * math.max(t - NOSE, 0))))
-	end
-	take.Look = function() -- the views' own directions are turned from one to the next: a way through the point between two would dip into the lawn
-		local u = whip(f.Film.T)
-		local n = math.min(math.floor(u), 3)
-		local a, b = (views[n][2] - views[n][1]).Unit, (views[n + 1][2] - views[n + 1][1]).Unit
-		take.Mm = views[n][3] + (views[n + 1][3] - views[n][3]) * (u - n)
-		return take.Cam() + f.S:VectorToWorldSpace(a:Lerp(b, u - n)) * 10
-	end
-	q.Shots = { take }
-	q.Still = {}
-	for i, at in { 0, RIGHT, BACK } do
-		local v = views[i + 1]
-		q.Still[i] = { At = at, Cam = if i == 3 then v[1] + last.LookVector * 1.5 else v[1], Look = v[2], Mm = v[3] }
-	end
-	q.Pose = { { 0, "wyWave" }, { 0.16, "wyWave2", 0.1 }, { 0.28, "wyWave", 0.1 }, { 0.4, "wyWave2", 0.1 }, { RIGHT + 0.1, "wySit", 0.02 }, { 0.76, "wySit2", 0.16 }, { 0.94, "wySit", 0.16 }, { NOSE - 0.04, "wyNose", 0.02 }, { 1.48, "wyNose2", 0.14 } }
-	q.Wings = { { 0, "ride" }, { NOSE - 0.04, "flare" } }
-
-	-- what he leaves behind: burning tracks from the lens to the fence and from the fence to the gate, and turf that is still in the air
-	local first = tracks(f.S, FlightFilm.Path({ V(8.6, 0, -4.5), V(11, 0, 2), V(15.6, 0, 11) }), 9, 0, 1, function(u) return -0.12 + 0.08 * u end, 0.8, 1)
-	local second = tracks(f.S, FlightFilm.Path({ V(15.4, 0, 10.6), V(10.6, 0, 2.4), V(5, 0, -2.6), V(1.6, 0, -3.4) }), 12, 0, 1, function(u) return RIGHT - 0.04 + 0.1 * u end, 0.9, 1)
-	local turf = flock(f.S, if f.Calm then 0 else 26, function(i)
-		return sod(0.2 + 0.45 * rnd(i, 1), i % 2 == 0)
-	end, function(i, t)
-		local spin = V(8 * (rnd(i, 5) - 0.5), 6 * rnd(i, 6), 8 * (rnd(i, 7) - 0.5))
-		if i <= 10 then -- where he stood a moment ago
-			return thrown(t, -0.1 - 0.08 * rnd(i, 2), V(8.4 + 2 * rnd(i, 3), 0.2, -3.6 + 2 * rnd(i, 4)), V(5 * (rnd(i, 8) - 0.3), 12 + 9 * rnd(i, 9), 7 * rnd(i, 10)), spin, 0.2, 1)
-		elseif i <= 16 then
-			return thrown(t, RIGHT - 0.06, post + V(-2.4 * rnd(i, 3), 0.2, -1 - 2 * rnd(i, 4)), V(-7 * rnd(i, 8), 10 + 8 * rnd(i, 9), -6 * rnd(i, 10)), spin, 0.2, 1.1)
-		end
-		return thrown(t, NOSE - 0.02, V(nose.X - 1.5 + 3 * rnd(i, 3), 0.2, nose.Z + 0.6 * rnd(i, 4)), V(6 * (rnd(i, 8) + 0.2), 9 + 7 * rnd(i, 9), 3 * rnd(i, 10)), spin, 0.2, 1.2)
-	end, 1.8, 1.6)
-
-	q.Cues = {
-		{ At = 0, Sfx = "ZapDash", Opts = { Volume = 0.6 } },
-		{ At = LEFT, Sfx = "WhipPan", Opts = { Volume = 0.9 } }, -- no dust here: a puff that drifts before his black legs turns them to stone
-		{ At = q.Name, Sfx = "SpeedRush", Opts = { Volume = 0.4 } },
-		{ At = RIGHT - 0.04, Sfx = "ZapDash", Opts = { Volume = 0.8, Pitch = 1.1 }, Do = function() puff("WfDust", f.S * CFrame.new(lean.Position * V(1, 0, 1) + V(0, 0.5, 0)), 1) end },
-		{ At = BACK - 0.02, Sfx = "WhipPan", Opts = { Volume = 1, Pitch = 1.16 } },
-		{ At = NOSE, Shake = { 0.8, 0.35 }, Sfx = "WhooshFast", Opts = { Volume = 0.8 } }, { At = NOSE, Sfx = "HeelSkid" },
-	}
-
-	q.Step = function(t, clock)
-		local there = dying(t, RIGHT + 0.12, 5) -- he has landed on it
-		m.Beat, m.Heat, m.Lamp, m.Whirl, m.Turn, m.Jolt = 0.14 * math.sin(clock * 1.8) + 0.4 * there, 0.4, 0.7, 1, clock * 2, 0.25 * there
-		m.Draw(clock)
-		first(t)
-		second(t)
-		turf(t)
-		if t < RIGHT + 0.1 then
-			return lean, true
-		elseif t < NOSE - 0.04 then
-			return seat * CFrame.Angles(0, 0, 0.03 * math.sin(9 * t)), false
-		end
-		return last * CFrame.new(-2.2 * (1 - O(t, NOSE - 0.04, NOSE + 0.12)), 0, 0), true
-	end
-	return q
-end
-
-FILM.TopSpeed3 = function(f)
-	local m, stand = f.m, f.Stand
-	local OFF, GONE = 0.3, 0.98
-	local function way(x, z) -- (before pen 7 the gift stand is in the way: he goes round on the other side)
-		return V(if f.Side > 0 then 8 - x else x, stand, z)
-	end
-	local wait, pad = way(1.6, -30), f.Pad * V(1, 0, 1)
-	local ready = CFrame.new(wait) * CFrame.Angles(0, 0.1 * f.Side, 0)
-	local q = { Length = 1.12, Light = LATE, Name = 0.36, Place = { 0.5, 0.79 }, Word = blown }
-	q.Shots = { { At = 0, Cam = { way(-6.4, -39.4) - V(0, stand - 0.8, 0), way(-4.4, -41.4) - V(0, stand - 0.7, 0) }, Look = { wait + V(0, -0.2, 1), wait + V(0, 0, -5.4) }, Mm = { 27, 20 }, Hand = 0.4, Roll = { 7, 3 } } }
-	q.Slow = { { At = OFF + 0.02, Speed = 0.16, For = 0.75, In = 0.05, Out = 0.06 } }
-	q.Still = { { At = 0, Cam = way(-5.4, -39.6) - V(0, stand - 0.8, 0), Look = wait + V(0, -0.5, -2), Mm = 22 } }
-	q.Pose = { { 0, "tsSet" }, { OFF - 0.1, "tsGo", 0.12 }, { OFF + 0.1, "tsDash2", 0.12 }, { OFF + 0.26, "tsDash", 0.14 }, { OFF + 0.42, "tsDash2", 0.14 } }
-	q.Wings = { { 0, "ride" } }
-	local dust = dustman(f.Tier)
-	local fire = tracks(f.S, FlightFilm.Path({ wait, way(1.4, -42), way(-4, -53), pad + V(29 * f.Side, stand, 4), pad + V(26 * f.Side, stand, -26) }), 18, 0.02, 0.9, function(u) return OFF + 0.02 + 0.75 * u ^ 0.6 end, 2.6, 2)
-	q.Cues = {
-		{ At = 0, Sfx = "RiserShort", Opts = { Land = OFF, Volume = 0.7 } },
-		{ At = OFF, Shake = { 1.6, 0.5 }, Sfx = "HitBoom", Do = function()
-			FlightFilm.Emit("WfRing", f.S * CFrame.new(wait.X, 0.7, wait.Z) * CFrame.Angles(0, math.pi, 0)) -- it flies off behind him
-			puff("WfDust", f.S * CFrame.new(wait.X, 0.4, wait.Z + 1.5), 0.5)
-		end },
-		{ At = OFF, Sfx = "HitThunder1", Opts = { Volume = 0.5 } },
-		{ At = GONE - 0.1, Sfx = "ZapDash" },
-	}
-
-	local dashed = false
-	q.Step = function(t, clock)
-		m.Whirl, m.Turn, m.Heat, m.Lamp = 1, clock * 2, 0.3, 0.4
-		m.Draw(clock)
-		if dashed then
-			dust(nil, R(t, OFF + 0.14, OFF + 1.1))
-		elseif t >= OFF then -- his double takes his place, posed as he was in the frame before
-			dust(f.S * ready, 0)
-			dashed = true
-		end
-		fire(t)
-		if t < OFF then
-			return ready, true
-		elseif t < GONE then -- slow motion: three long strides past the lens
-			local u = R(t, OFF, GONE)
-			return CFrame.new(wait + V(0.6 * u, 0.5 * math.abs(math.sin(u * 7)), -1.5 * u - 14 * u * u)) * CFrame.Angles(0, -0.04, 0)
-		end
-		return CFrame.new(0, -40, 0)
-	end
-	return q
-end
-
--- all round the horizon isles come up with him, before a sky that turns violet: up(t) = 0..1
-local function isles(f, up)
-	return weather(f.S, 14, function(i)
-		return if i <= 7 then "TieredIsle" elseif i % 2 == 0 then "Puff1" else "Bank", if i <= 7 then V(34, 27, 20) * (0.8 + 0.7 * rnd(i, 1)) elseif i % 2 == 0 then V(82, 36, 39) else V(140, 36, 43)
-	end, function(i, t)
-		local c, u = if f.Calm then 0 else t, if f.Calm then 1 else up(t)
-		if i <= 7 then
-			return across(dome(i * 51.4 + 0.8 * c, -7 + (13 + 6 * rnd(i, 3)) * u + 0.6 * math.sin(0.9 * c + i), 150 + 40 * rnd(i, 2))) * CFrame.Angles(0.08 * math.sin(0.7 * c + i), i, 0.1 * math.sin(0.8 * c + 2 * i)), WHITE
-		end
-		return across(dome(i * 51.4 - 26 + 0.8 * c, 5 + 7 * rnd(i, 4) + 4 * u, 270)), C(236, 238, 250):Lerp(C(206, 166, 255), u)
-	end)
-end
-
-FILM.Glide1 = function(f)
-	local m, stand = f.m, f.Stand
-	local OFF, LIE, REST = 0.08, 0.96, 1.26 -- his shoes leave the lawn; he lies back; the golden feather comes down
-	local here = V(f.Free, 0, -19) -- the lawn under him: a lens that goes all the way round him has room there
-	local q = { Length = 1.9, Light = DUSK, Name = 0.16, Place = { 0.5, 0.79 }, Word = floated }
-	-- how high he is, the lens round him (degrees from the plaza's side toward his right, studs off, studs over the lawn) and what it looks at (from
-	-- his middle): one way without a cut, from his shoes past his face to the open sky, where he turns his feet toward the plaza's side
-	local K = { 0, 0.26, 0.76, 1.34, q.Length }
-	local rise = FlightFilm.Path({ V(0, 0), V(0, 0.3), V(0, 3), V(0, 6.6), V(0, 7.4) }, K)
-	local ring = FlightFilm.Path({ V(-34, 8.6, 1.2), V(-19, 8.4, 1.7), V(12, 8, 5.2), V(84, 9 * f.Wide, 11.4), V(134, 8.2 * f.Wide, 11.4) }, K)
-	local aim = FlightFilm.Path({ V(0, -0.5, 0), V(0, -0.3, 0), V(0, 1, 0), V(0.4, 0, -0.4), V(1.1, 0.2, -1.1) }, K)
-	local function at(t)
-		return here + V(0, stand + rise(t).Y + 0.12 * math.sin(1.9 * t) * R(t, OFF, OFF + 1), 0)
-	end
-	q.Shots = { { At = 0, Mm = 27, Hand = 0.12, Ease = "Linear", Grade = DREAM, Cam = function()
-		local e = ring(f.Film.T)
-		return f.S * (here + V(math.sin(e.X * D) * e.Y, e.Z, -math.cos(e.X * D) * e.Y))
-	end, Look = function()
-		return f.S * (at(f.Film.T) + aim(f.Film.T))
-	end } }
-	local function view(from, t, far) -- Reduced Motion: two stops on the way, wide enough for him to rise in them
-		local e = ring(t)
-		return { At = from, Mm = 23, Grade = DREAM, Cam = here + V(math.sin(e.X * D) * e.Y * far, e.Z, -math.cos(e.X * D) * e.Y * far), Look = at(t) + aim(t) }
-	end
-	q.Still = { view(0, 0.6, 1.4), view(LIE + 0.2, q.Length, 1) }
-	q.Pose = { { 0, "glToes" }, { 0.1, "glPaddle", 0.14 }, { 0.3, "glPaddle2", 0.16 }, { 0.52, "glOops", 0.16 }, { 0.76, "glEase", 0.2 }, { LIE, "glLie", 0.42 }, { 1.56, "glLie2", 0.16 }, { 1.74, "glLie", 0.16 } }
-	q.Wings = { { 0, "ride" }, { OFF + 0.3, "hover" }, { LIE + 0.1, "lie" } }
-
-	-- what the lawn lets go of, the nearest to him first: clods, feathers, and one golden feather that ends where he does
-	local n = if f.Calm then 14 else 40
-	local loose = flock(f.S, n, function(i)
-		return if i % 3 == 0 then plume(0.4 + 0.35 * rnd(i, 9), if i % 6 == 0 then GOLD else C(240, 232, 255)) else sod(0.35 + 1.3 * rnd(i, 1) ^ 2, i % 2 == 0)
-	end, function(i, t)
-		local a, r = i * 2.4, 1.5 + 13 * (i / n) ^ 0.8
-		local x = math.max(t - OFF + 0.15 - 0.025 * r - 0.3 * rnd(i, 2), 0)
-		return CFrame.new(here.X + math.cos(a + 0.05 * x) * (r + 0.25 * x), -0.75 + (3.4 + 1.6 * rnd(i, 3)) * x * R(x, 0, 0.5) + 0.3 * math.sin(1.3 * t + i) * R(x, 0, 1), here.Z + math.sin(a + 0.05 * x) * (r + 0.25 * x))
-			* CFrame.Angles(0.7 * x * (rnd(i, 4) - 0.3), a + 0.5 * x, 0.8 * x * (rnd(i, 5) - 0.4))
-	end, 1.6, 1.6)
-	local lead = flock(f.S, 1, function()
-		return plume(0.5, GOLD)
-	end, function(_, t)
-		local down, a, r = E(t, REST, q.Length - 0.1), 1.9 * t + 2.2, 2.1 - 0.5 * R(t, 0, LIE)
-		local p = V(here.X - 1.5, 0.16, here.Z - 1.2):Lerp(at(t) + V(math.cos(a) * r, 0.7 + 1.1 * math.sin(0.9 * t), math.sin(a) * r), E(t, OFF - 0.2, OFF + 0.7))
-		p = p:Lerp(at(t) + V(2.2, 3 - 1.4 * down, 0.2 + 0.5 * math.sin(5 * down)), E(t, LIE, REST)):Lerp(at(t) + V(0, 0.02, 0.9), down) -- onto his chest, from over his feet: not past his face
-		local air = 1 - down
-		return CFrame.new(p) * CFrame.Angles(0.5 * math.sin(2.6 * t) * air, 1.2 + 1.4 * t * air, 0.6 * math.cos(2.2 * t) * air)
-	end, 0)
-	local sky = isles(f, function(t)
-		return E(t, OFF, q.Length - 0.6)
-	end)
-
-	q.Cues = {
-		{ At = 0, Sfx = "WhooshLow", Opts = { Volume = 0.6, Pitch = 1.2 } },
-		{ At = OFF, Sfx = "GlideShimmer", Opts = { Volume = 0.9 }, Do = function()
-			FlightFilm.Emit("WfLift", f.S * CFrame.new(here + V(0, 0.4, 0)), f.Color)
-		end },
-		{ At = q.Name, Sfx = "SparkleRise", Opts = { Volume = 0.7 } },
-		{ At = LIE - 0.2, Sfx = "WingUnfurl", Opts = { Volume = 0.5, Pitch = 1.2 } },
-		{ At = REST, Sfx = "HarpGliss", Opts = { Volume = 0.6 }, Do = function()
-			FlightFilm.Emit("WfSettle", f.S * CFrame.new(at(REST)), f.Color)
-		end },
-	}
-
-	q.Step = function(t, clock)
-		-- the gate lifts off its clouds a little, far behind him
-		local up, air = E(t, OFF, q.Length), R(t, OFF, OFF + 1)
-		m.Loose, m.Free, m.Up = 0.55 * up, 0.55 * up, 1.6 * up
-		m.Beat, m.Heat, m.Lamp = 0.12 * math.sin(clock * 1.6), 0.3, 0.5
-		m.Whirl, m.Turn = 1 - up, clock * 1.5
-		m.Draw(clock)
-		loose(t)
-		lead(t)
-		sky(t)
-		return CFrame.new(at(t)) * CFrame.Angles(0, -1.2 * E(t, LIE - 0.25, LIE + 0.8), 0) * CFrame.Angles(0.04 * math.sin(1.3 * clock) * air, 0, 0.05 * math.sin(1.1 * clock) * air), t < OFF
-	end
-	return q
-end
-
-FILM.Glide2 = function(f)
-	local m, stand = f.m, f.Stand
-	local BLOW, DOWN = 0.56, 1.36
-	local F = CFrame.new(11.75, 0, -14) * CFrame.Angles(0, 3.6, 0) -- where the two come down, the plaza far behind them; the lens is on his -Z
-	local side = 3.8 -- the feather is on his right, so many studs off
-	local q = { Length = 1.72, Light = { ClockTime = 7.4, Brightness = 2.3, ExposureCompensation = 0 }, Name = 0.08, Place = { 0.5, 0.82 } }
-	q.Word = function(_, size, x)
-		size.Scale = O(x, 0, 0.45)
-	end
-	local function high(t) -- both sink alike, slower and slower
-		return 4.6 * (1 - R(t, 0, DOWN)) ^ 1.25
-	end
-	local function rock(t) -- and rock alike, as a feather does
-		return R(DOWN - t, 0, 0.5)
-	end
-	local function lensAt(t)
-		return F * V(3.2 - 1.6 * R(t, 0, q.Length), 1.5 + 0.96 * high(t), -11.8)
-	end
-	local function lookAt(t)
-		return F * V(1.4, 1.75 + high(t), 0)
-	end
-	q.Shots = { { At = 0, Mm = 30, Hand = 0.15, Ease = "Linear", Cam = function()
-		return f.S * lensAt(f.Film.T)
-	end, Look = function()
-		return f.S * lookAt(f.Film.T)
-	end } }
-	q.Still = { { At = 0, Mm = 24, Cam = lensAt(0.8), Look = lookAt(0.8) } }
-	q.Pose = { { 0, "lvLook" }, { 0.28, "lvIn", 0.2 }, { BLOW, "lvBlow", 0.09 }, { 0.82, "lvUp", 0.2 }, { 1.12, "lvLook", 0.2 }, { DOWN + 0.06, "lvDown", 0.18 } }
-	q.Wings = { { 0, "ride" } }
-
-	local cloud = flock(f.S, 1, function() -- the little cloud they both come out of
-		return FlightFilm.Cloud("Wad1", 1, f.S * CFrame.new(0, -90, 0), WHITE) or part("Wad", V(9, 6, 9), WHITE, Enum.PartType.Ball, Enum.Material.SmoothPlastic)
-	end, function()
-		return F * CFrame.new(1.7, 10.3, 0.4) * CFrame.Angles(0, 0.5, 0)
-	end, 0)
-	local leaf = flock(f.S, 1, function()
-		return plume(1, GOLD)
-	end, function(_, t) -- its place beside him
-		local hop, air = bump(t, BLOW + 0.05, 0.24, DOWN - BLOW - 0.29), rock(t)
-		return F * (CFrame.new(side + 0.5 * math.sin(3.1 * t + 0.6) * air + 0.3 * hop, 0.16 + high(t) + 1.5 * R(DOWN - t, 0, 0.9) + 1.5 * hop, -0.7) * CFrame.Angles(-1 * air - 0.5 * hop, 0.4 + 5 * hop, 0.55 * math.cos(3.1 * t + 0.6) * air))
-	end, 0)
-	local breath = flock(f.S, if f.Calm then 0 else 7, function(i)
-		return FlightFilm.Cloud("Bit", 0.16 + 0.16 * rnd(i, 1), f.S * CFrame.new(0, -90, 0), WHITE) or part("Bit", V(0.2, 0.2, 0.2), WHITE, nil, Enum.Material.SmoothPlastic)
-	end, function(i, t)
-		local x = t - BLOW - 0.04 - 0.02 * i
-		if x < 0 or x > 0.3 then
-			return nil
-		end
-		local a, b = V(1.2, high(BLOW) + 2.5, -0.95), V(side - 0.6, high(BLOW) + 1.5, -0.8)
-		return F * (CFrame.new(a:Lerp(b, O(x, 0, 0.26)) + V(0, 0.5 * (rnd(i, 2) - 0.3), 0.5 * (rnd(i, 3) - 0.5)) * (1 + 4 * x)) * CFrame.Angles(6 * x, i, 5 * x))
-	end, 1)
-	-- small down that hangs in the air, near and far: they sink past it
-	local fluff = flock(f.S, if f.Calm then 0 else 10, function(i)
-		return plume(0.16 + 0.2 * rnd(i, 9), if i % 4 == 0 then C(255, 214, 236) else WHITE)
-	end, function(i, t)
-		local s = if i % 2 == 0 then 1 else -1
-		local at = V(1 + s * (3.4 + 4.5 * rnd(i, 1)) + 0.4 * math.sin(1.7 * t + i), 1.5 + 7 * rnd(i, 2) - 0.7 * t, -5 + 12 * rnd(i, 3))
-		return F * (CFrame.new(at) * CFrame.Angles(0.7 * math.sin(2 * t + i), i + 0.6 * t, 0.7 * math.cos(1.7 * t + 2 * i)))
-	end, 1.5, 1)
-	local sun = torch(V(0, -90, 0), V(0, -90, 1), 1.4)
-
-	q.Cues = {
-		{ At = 0, Sfx = "GlideShimmer", Opts = { Volume = 0.8 } },
-		{ At = q.Name, Sfx = "HarpNote", Opts = { Volume = 0.3 } },
-		{ At = 0.3, Sfx = "BreathIn", Opts = { Volume = 0.6, Pitch = 1.2 } },
-		{ At = BLOW, Sfx = "BreathPuff" }, { At = BLOW + 0.05, Sfx = "FeatherFlutter", Opts = { Volume = 0.6, Pitch = 1.2 } },
-		{ At = DOWN, Sfx = "HarpGliss", Opts = { Volume = 0.55 }, Do = function()
-			FlightFilm.Emit("WfSettle", f.S * F * CFrame.new(0, 0.6, 0.6), f.Color)
-		end },
-		{ At = DOWN, Sfx = "MoonStep", Opts = { Volume = 0.6 } },
-	}
-
-	q.Step = function(t, clock)
-		m.Beat, m.Heat, m.Lamp, m.Whirl, m.Turn = 0.1 * math.sin(clock * 1.4), 0.3, 0.5, 1, clock * 1.5
-		m.Draw(clock)
-		cloud(t)
-		leaf(t)
-		breath(t)
-		fluff(t)
-		local air = rock(t)
-		sun.CFrame = f.S * F * CFrame.lookAt(V(4, 4 + high(t), -9), V(0.4, 2.2 + high(t), 0))
-		return F * CFrame.new(0.4 * math.sin(3.1 * t) * air, stand + high(t), 0) * CFrame.Angles(0, 0, 0.12 * math.cos(3.1 * t) * air), true -- his crossed legs, not his hips, are what sinks to the lawn
-	end
-	return q
-end
-
-FILM.Glide3 = function(f)
-	local m, stand = f.m, f.Stand
-	local BLOW = { 0.04 }
-	local q = { Length = 1.6, Light = DUSK, Name = 0.1, Place = { 0.5, 0.82 }, Word = floated }
-	local function at(t) -- out over the lawn on the gate's wind, a little higher all the way
-		return V(f.Free + 0.5 * math.sin(1.6 * t), stand + 6.6 + 1.6 * t, -11 - 10 * O(t, -0.3, 1.9))
-	end
-	local function eye(t) -- the lens flies on before him and falls back to his side: his face, then all of him, stretched out
-		local a, far = math.rad(-16 + 84 * E(t, 0.05, q.Length + 0.3)), (7.2 + 2.6 * E(t, 0.1, q.Length)) * f.Wide
-		return at(t) + V(math.sin(a) * far, -1.9 + 3 * E(t, 0.1, q.Length), -math.cos(a) * far)
-	end
-	q.Shots = { { At = 0, Mm = { 25, 23 }, Hand = 0.2, Ease = "Linear", Grade = DREAM, Roll = { -6, 3 }, Cam = function()
-		return f.S * eye(f.Film.T)
-	end, Look = function()
-		return f.S * (at(f.Film.T) + V(0, 0.4, 0))
-	end } }
-	q.Still = { { At = 0, Mm = 22, Grade = DREAM, Cam = eye(1), Look = at(0.8) } }
-	q.Pose = { { 0, "glWide" } }
-	q.Wings = { { 0, "hover" } }
-	-- small down that hangs in the air: he and the lens fly past it
-	local fluff = flock(f.S, if f.Calm then 0 else 14, function(i)
-		return plume(0.2 + 0.3 * rnd(i, 9), if i % 3 == 0 then GOLD else C(240, 232, 255))
-	end, function(i, t)
-		local s = if i % 2 == 0 then 1 else -1
-		return CFrame.new(f.Free + s * (2.5 + 7 * rnd(i, 1)), stand + 4 + 8 * rnd(i, 2) + 0.4 * math.sin(1.7 * t + i), -8 - 24 * i / 14) * CFrame.Angles(0.7 * math.sin(2 * t + i), i + 0.6 * t, 0.7 * math.cos(1.7 * t + 2 * i))
-	end, 1.5, 1.6)
-	local sky = isles(f, function(t)
-		return E(t, 0, q.Length - 0.3)
-	end)
-	q.Cues = {
-		{ At = 0, Sfx = "GlideWind", Opts = { Volume = 0.6 } }, { At = 0, Sfx = "GlideShimmer", Opts = { Volume = 0.8 } },
-		{ At = q.Name, Sfx = "SparkleRise", Opts = { Volume = 0.7 } },
-		{ At = 0.9, Sfx = "HarpGliss", Opts = { Volume = 0.6 } },
-	}
-	blowCues(f, q.Cues, BLOW)
-
-	q.Step = function(t, clock)
-		beats(m, t, BLOW)
-		m.Whirl, m.Turn = 1, clock * 3
-		m.Draw(clock)
-		fluff(t)
-		sky(t)
-		return CFrame.new(at(t)) * CFrame.Angles(0.05 * math.sin(2.1 * t), 0, 0.16 * math.sin(2.4 * t + 0.6)), false
-	end
-	return q
-end
-
------------------------------------------------------------------------------------------------- the pen's next look
-
+local DEEP, NARROW, RIM = 0.85, 0.62, 3.4 -- the size of the hole in the film, up and across, and how high its edge stands in the model (tools/art/hub_workshop.py PIT)
+local PLATES = { "PlateA", "PlateB", "PlateC" } -- the slabs of the lawn
 FILM.Grow1 = function(f)
 	local m, n, stand = f.m, f.n, f.Stand
 	local CRACK, BREAK, LIFT, SEAT, FAN, SPARK, LAST = 0.5, 1, 1.86, 2.66, 2.82, 3.36, 3.86
 	local big, deep = n.Top / 9.2, 1.85 * n.Top -- the lens stands farther off for the tall one; so far down, its folded wings are under the lawn too
 	local top = n.Crown + stand -- he, on its top
-	local q = { Length = 5.7, Light = { ClockTime = 17.2, Brightness = 1.8, ExposureCompensation = -0.18, OutdoorAmbient = C(150, 128, 150), Ambient = C(90, 76, 96) }, Name = 4.26, Place = { 0.5, 0.79 } }
-	q.Word = function(l, _, x, at) -- it breaks up out of the ground, in three jolts
+	local q = { Length = 5.7, Light = { ClockTime = 17.2, Brightness = 1.8, ExposureCompensation = -0.18, OutdoorAmbient = C(150, 128, 150), Ambient = C(90, 76, 96) }, Name = 4.26 }
+	local function come(l, _, x, at) -- it breaks up out of the ground, in three jolts
 		local up = 0.42 * O(x, 0, 0.12) + 0.3 * O(x, 0.2, 0.32) + 0.28 * O(x, 0.4, 0.52)
 		l.Position = UDim2.fromScale(at[1] + 0.006 * math.sin(70 * x) * (1 - E(x, 0.4, 0.62)), at[2] + 0.4 * (1 - up) - 0.02 * bump(x, 0.42, 0.08, 0.14))
 		l.Rotation = 2.5 * (1 - O(x, 0, 0.12)) - 5 * bump(x, 0.02, 0.08, 0.2) + 4 * bump(x, 0.22, 0.08, 0.2)
@@ -1589,8 +631,9 @@ FILM.Grow1 = function(f)
 	local function him()
 		return f.At.Position
 	end
+	q.Words = { { At = q.Name, Text = "LEVEL " .. math.min(f.Levels.WingSize, f.Levels.TopSpeed, f.Levels.Glide), Paint = STAT.Grow.Grad, Place = { 0.5, 0.79 }, Size = { 0.62, 0.17 }, Come = come } }
 	q.Shots = {
-		{ At = 0, Cam = { V(0.5, 0.35, -2), V(0.2, 0.5, -1.7) }, Look = { V(0, 5.6, 0.7), V(0, 5.8, 0.4) }, Mm = { 21, 25 }, Hand = 0.3, Roll = { -5, 4 } },
+		{ At = 0, Cam = { V(0.5, 0.35, -2), V(0.2, 0.5, -1.7) }, Look = { V(0, 5.5, 1.3), V(0, 5.9, 1.1) }, Mm = { 17, 19.5 }, Hand = 0.3, Roll = { -5, 4 } },
 		{ At = BREAK - 0.06, Cam = { V(9 * f.Side, 1, -11.4) * big, V(7.8 * f.Side, 3, -11.8) * big }, Look = { V(0, 3, 0), V(0, 0.55 * top, 0) }, Mm = { 23, 21 }, Hand = 0.5, Roll = { 3, -2 } },
 		{ At = LIFT, Cam = function()
 			local t = f.Film.T
@@ -1604,44 +647,36 @@ FILM.Grow1 = function(f)
 	}
 	q.Slow = { { At = BREAK + 0.1, Speed = 0.18, For = 0.7, In = 0.06, Out = 0.16 } }
 	q.Still = {
-		{ At = 0, Cam = V(0.3, 0.4, -1.9), Look = V(0, 5.7, 0.5), Mm = 23 }, { At = BREAK - 0.06, Cam = V(10 * f.Side, 2.4, -14) * big, Look = V(0, 0.4 * top, 0), Mm = 21 },
+		{ At = 0, Cam = V(0.3, 0.4, -1.9), Look = V(0, 5.7, 1.2), Mm = 18 }, { At = BREAK - 0.06, Cam = V(10 * f.Side, 2.4, -14) * big, Look = V(0, 0.4 * top, 0), Mm = 21 },
 		{ At = LIFT, Cam = V(3.4, top + 2.6, -10), Look = V(0, top - 1, 0), Mm = 22 }, { At = LAST, Cam = V(6 * f.Side, 2.8, -28) * big, Look = V(0, 0.84 * n.Top, 0), Mm = 23 },
 	}
 	q.Pose = { { 0, "gwPeer" }, { 0.2, "gwTilt", 0.2 }, { CRACK, "gwOh", 0.14 }, { BREAK - 0.06, "gwWob", 0.02 }, { BREAK + 0.2, "gwWob2", 0.22 }, { BREAK + 0.5, "gwWob", 0.24 }, { LIFT - 0.1, "gwWob2", 0.2 }, { 2.02, "gwWob", 0.18 }, { 2.28, "gwWob2", 0.18 }, { 2.48, "gwWob", 0.16 },
 		{ SEAT - 0.02, "gwHop", 0.1 }, { SEAT + 0.24, "gwFours", 0.12 }, { FAN + 0.26, "gwLeft", 0.18 }, { SPARK, "gwYes", 0.16 }, { LAST + 0.1, "victoryDance" } }
 	q.Wings = { { 0, "ride" }, { BREAK + 0.1, "flare" }, { LIFT + 0.3, "ride" }, { SEAT, "flare" }, { SEAT + 0.5, "idle" }, { LAST + 0.1, "hover" } }
 
-	-- the hole he looks into, from its floor: clods about, the lawn's edge on them
-	local DIRT, hole = { C(118, 82, 56), C(96, 66, 48), C(134, 96, 64) }, {}
-	for i = 1, 11 do
-		local a = i / 11 * 2 * math.pi
-		local clod = FlightFilm.Cloud(if i % 2 == 0 then "Clod1" else "Clod2", 0.62 + 0.16 * rnd(i, 5), f.S * CFrame.new(math.cos(a) * 3.1, 1.15 + 0.5 * rnd(i, 6), -1.2 + math.sin(a) * 3.1) * CFrame.Angles(6.3 * rnd(i, 2), 6.3 * rnd(i, 3), 0), DIRT[i % 3 + 1])
-		local tuft = i % 2 == 0 and FlightFilm.Cloud("Tuft1", 0.32 + 0.14 * rnd(i, 7), f.S * CFrame.new(math.cos(a) * 2.4, 2.75, -1.2 + math.sin(a) * 2.4) * CFrame.Angles(0, i * 2, 0), C(112, 186, 78))
-		for _, p in { clod or tuft, clod and tuft } do
-			if p then
-				p.Parent = set
-				table.insert(hole, p)
-			end
-		end
-	end
+	-- the hole he looks into, from its floor: steps of earth, and the lawn's edge that hangs in over them
+	local hole = ground("Pit")
+	local fit = V(NARROW, DEEP, NARROW)
+	hole.CFrame, hole.Parent = f.S * CFrame.new(hole.Position * fit - V(0, 0, 1.2)), set
+	hole.Size *= fit
 
-	-- the cracks: crooked lines of light that run out over the lawn from under his feet, and rays that stand on them
-	local lines, rays = {}, {}
-	for i = 1, 8 do
-		local a = i / 8 * 2 * math.pi + 0.3 * rnd(i, 1)
-		local p, r = V(math.cos(a) * 1.4, 0, math.sin(a) * 1.2), 0
-		for s = 1, 4 do
-			local a2 = a + (rnd(i * 7 + s, 2) - 0.5) * 1.1
-			local len = 1.5 + 1.5 * rnd(i * 7 + s, 3)
-			local p2 = p + V(math.cos(a2), 0, math.sin(a2)) * len
-			local g, e = part("Crack", V(0.2, 0.1, 0.1), C(255, 226, 150)), part("CrackEdge", V(0.2, 0.1, 0.1), C(84, 58, 40), nil, Enum.Material.SmoothPlastic)
-			g.Transparency, e.Transparency, g.Parent, e.Parent = 1, 1, set, set
-			table.insert(lines, { P = p, Q = p2, At = r, For = len, Wide = 0.62 - 0.11 * s, Part = g, Edge = e })
-			p, r = p2, r + len
-		end
+	-- the lawn breaks open: bare earth round the gate's foot, and round that the lawn in slabs, thrown up, that lean outward and settle
+	local bed, slabs, rays = ground("Bed"), {}, {}
+	local flat = bed.Position
+	bed.Parent = set
+	for i = 1, 13 do
+		local a = (i + 0.24 * (rnd(i, 1) - 0.5)) / 13 * 2 * math.pi
+		local p, front = ground(PLATES[i % 3 + 1]), 0.5 - 0.5 * math.cos(a) -- front: 1 before the steps, where they lie low, 0 behind the gate
+		local foot = V((n.Wide / 2 + 2.3) * math.sin(a), 0, -0.6 + 4.9 * math.cos(a))
+		local size = 0.86 + 0.24 * rnd(i, 2) - 0.2 * front
+		local mid = p.Position * size
+		p.Size *= size
+		p.Parent = set
+		table.insert(slabs, { Part = p, Late = 0.07 * rnd(i, 3), Foot = foot, Size = size, Mid = mid, Face = CFrame.lookAlong(ZERO, -(foot - V(0, 0, -0.6)).Unit) * CFrame.Angles(0, 0.3 * (rnd(i, 4) - 0.5), 0),
+			Lean = (0.62 - 0.42 * front) * (0.8 + 0.4 * rnd(i, 5)), High = (0.95 - 0.62 * front) * (0.8 + 0.4 * rnd(i, 6)), Fly = 1.6 + 2.2 * rnd(i, 7) })
 	end
 	for i = 1, if FXKit.T.godray then 5 else 0 do
-		local h, foot = part("Shaft", V(0.2, 0.2, 0.2), WHITE), lines[i * 5].Q
+		local h, foot = part("Shaft", V(0.2, 0.2, 0.2), WHITE), slabs[2 * i].Foot * 0.72
 		h.Transparency, h.CFrame, h.Parent = 1, f.S * CFrame.new(foot), set
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		b.Position = V(foot.X * 0.35, 9 + 5 * rnd(i, 4), foot.Z * 0.35)
@@ -1658,7 +693,7 @@ FILM.Grow1 = function(f)
 	below.Color, below.Range, below.Shadows, below.Brightness = C(255, 204, 110), 18, false, 0
 	pit.Transparency, pit.CFrame, pit.Parent, below.Parent = 1, f.S * CFrame.new(0, 0.9, -2.2), set, pit
 	local rubble = flock(f.S, if f.Calm then 12 else 34, function(i)
-		return sod(0.7 + 1.5 * rnd(i, 1), i % 2 == 0)
+		return sod(0.4 + 0.75 * rnd(i, 1), i)
 	end, function(i, t)
 		local a, s = i * 2.4, if i % 2 == 0 then 1 else -1
 		local from = if i % 3 == 0 then V(math.cos(a) * 1.6, -0.6, math.sin(a) * 1.6) else V(s * n.Wide / 2 + math.cos(a) * 1.3, -0.8, math.sin(a) * 1.3)
@@ -1707,6 +742,7 @@ FILM.Grow1 = function(f)
 		table.insert(q.Cues, { At = q.Name + 0.16 * i, Sfx = "HitSub", Opts = { Volume = 0.5 + 0.1 * i, Pitch = 1.2 - 0.1 * i }, Shake = { 0.4 + 0.2 * i, 0.15 } })
 	end
 
+	local moved, at = {}, {}
 	q.Step = function(t, clock)
 		if not m.Hidden then -- the old one is gone before the film begins
 			m.Show(false)
@@ -1725,30 +761,25 @@ FILM.Grow1 = function(f)
 		n.Whirl, n.Turn = 0.7 * E(t, SPARK, q.Length), clock * 2
 		n.Draw(clock)
 		local dug = t < BREAK - 0.06 -- the hole goes with the lens
-		for _, p in hole do
-			p.Transparency = if dug then 0 else 1
+		hole.Transparency = if dug then 0 else 1
+		-- the lawn: up with a jerk, a little of it falls back; the gate's landing shakes it, and it settles round its foot
+		local shut = 1 - E(t, SEAT - 0.2, SEAT + 0.5)
+		bed.CFrame = f.S * CFrame.new(flat - V(0, if dug then 9 else 0.5 * (1 - O(t, BREAK - 0.06, BREAK + 0.1)), 0))
+		for i, l in slabs do
+			local x = t - BREAK - l.Late
+			local up = if x < 0 then -4 else l.High * (1.15 - 0.4 * E(t, SEAT, SEAT + 0.5)) * O(x, 0, 0.1) + l.Fly * bump(x, 0, 0.16, 0.4) + 0.5 * bump(t, SEAT, 0.05, 0.2)
+			local lean = l.Lean * (O(x, 0, 0.14) + 0.7 * bump(x, 0, 0.16, 0.45) - 0.35 * E(t, SEAT, SEAT + 0.5))
+			at[i], moved[i] = f.S * CFrame.new(l.Foot + V(0, up, 0)) * l.Face * CFrame.Angles(lean, 0, 0) * CFrame.new(l.Mid), l.Part
 		end
-		-- the cracks run, glow, and close when it stands
-		local far, shut = 11 * E(t, CRACK, BREAK), 1 - E(t, SEAT - 0.2, SEAT + 0.5)
-		for _, l in lines do
-			local len = math.clamp(far - l.At, 0, l.For)
-			for k, p in { l.Part, l.Edge } do -- a line of light in a torn edge of earth
-				p.Transparency = if len <= 0 or shut <= 0 then 1 else 0
-				if len > 0 then
-					local dir = (l.Q - l.P).Unit
-					p.Size = V(math.max(l.Wide * shut * (if k == 1 then 0.42 else 1), 0.03), 0.1, len + 0.1)
-					p.CFrame = f.S * CFrame.lookAlong(l.P + dir * len / 2 + V(0, if k == 1 then 0.05 else 0.02, 0), dir)
-				end
-			end
-		end
+		workspace:BulkMoveTo(moved, at, Enum.BulkMoveMode.FireCFrameChanged)
 		for i, b in rays do
-			b.Transparency = NumberSequence.new(1 - 0.75 * E(t, CRACK, BREAK) * shut * (0.7 + 0.3 * math.sin(clock * 5 + i)), 1)
+			b.Transparency = NumberSequence.new(1 - 0.75 * E(t, BREAK, BREAK + 0.08) * shut * (0.7 + 0.3 * math.sin(clock * 5 + i)), 1)
 		end
 		below.Brightness = if dug then 1.6 + 0.5 * math.sin(clock * 9) + 2 * E(t, CRACK, BREAK) else 0.8 * (1 - E(t, BREAK + 0.3, LIFT)) -- (more of it bleaches the dust of the break)
 		rubble(t)
 		-- him: over the hole; then on its top, all the way up
 		if dug then
-			return CFrame.new(0, stand + 2.2 + 0.05 * math.sin(clock * 40) * E(t, CRACK, CRACK + 0.1), 1.5), true
+			return CFrame.new(0, stand + RIM * DEEP + 0.05 * math.sin(clock * 40) * E(t, CRACK, CRACK + 0.1), 1.5), true
 		end
 		return CFrame.new(0, stand + math.max(n.Crown + n.Up, 0) + 1.3 * bump(t, SEAT - 0.01, 0.13, 0.14), 0) * CFrame.Angles(0, 0.5 * math.sin(3.1 * t) * R(t, BREAK, LIFT) * (1 - E(t, SEAT, FAN)), 0), true
 	end
@@ -1761,8 +792,8 @@ FILM.Grow2 = function(f)
 	local LEAPS = { { 2.58, 2.96, 2.6 }, { 3.04, 3.5, 3.8 }, { 3.58, LAND, 13 } } -- off the lawn, down again, how many studs high
 	local much = if f.Calm then 0.35 else 1 -- how wild it is
 	local evening = { ClockTime = 17.8, Brightness = 2.1, ExposureCompensation = 0, OutdoorAmbient = C(178, 150, 168), Ambient = C(110, 92, 118), AtmosphereDecay = C(255, 172, 104) }
-	local q = { Length = 5.85, Light = evening, Name = 4.76, Place = { 0.5, 0.72 } }
-	q.Word = function(l, size, x, at) -- he lets it fall: small at his face, tumbling, and it hits the lens
+	local q = { Length = 5.85, Light = evening, Name = 4.76 }
+	local function come(l, size, x, at) -- he lets it fall: small at his face, tumbling, and it hits the lens
 		local u, y = R(x, 0, 0.22), math.max(x - 0.22, 0)
 		size.Scale = 0.08 + 0.92 * u * u + 0.12 * bump(x, 0.2, 0.05, 0.16)
 		l.Position = UDim2.fromScale(at[1], at[2] - 0.36 * (1 - u * u))
@@ -1804,6 +835,7 @@ FILM.Grow2 = function(f)
 		return CFrame.new(0, g.Up, 0) * g.Lean * CFrame.new(0, g.Crown, 0)
 	end
 
+	q.Words = { { At = q.Name, Text = "LEVEL " .. math.min(f.Levels.WingSize, f.Levels.TopSpeed, f.Levels.Glide), Paint = STAT.Grow.Grad, Place = { 0.5, 0.72 }, Size = { 0.62, 0.17 }, Come = come } }
 	q.Shots = {
 		{ At = 0, Cam = { V(-5, m.Crown + 2.6, -9.6), V(-4, m.Crown + 2.2, -9.2) }, Look = { V(-0.6, m.Crown + 1.5, 0), V(-0.4, m.Crown + 1.9, 0) }, Mm = 25, Hand = 0.2 },
 		{ At = WAKE, Cam = function()
@@ -1849,7 +881,7 @@ FILM.Grow2 = function(f)
 		return at and at * p.Rotation
 	end, 3, 2.6)
 	local turf = flock(f.S, if f.Calm then 10 else 30, function(i)
-		return sod(0.5 + 1.1 * rnd(i, 1), i % 2 == 0)
+		return sod(0.3 + 0.6 * rnd(i, 1), i)
 	end, function(i, t)
 		local at, a, s = if i <= 12 then BURST else LAND, i * 2.4, if i % 2 == 0 then 1 else -1
 		return thrown(t, at + 0.03 * rnd(i, 4), V(s * n.Wide / 2 + math.cos(a) * 2, 0, math.sin(a) * 2 - 1), V(s * (4 + 11 * rnd(i, 5)), 16 + 13 * rnd(i, 6), math.sin(a) * (4 + 7 * rnd(i, 7)) - 1), V(5 * rnd(i, 8), 3, 4 * rnd(i, 2)), 0.5, 1.5)
@@ -1899,8 +931,8 @@ FILM.Grow2 = function(f)
 			m.Jolt = 0.12 * dying(t, STIR, 6)
 			m.Fan, m.Splay, m.Beat = 0.12 + 0.88 * awake, (1.55 + 0.09 * math.sin(4.4 * t)) * (1 - awake) - 0.25 * bump(t, WAKE + 0.16, 0.14, 0.2), 0.3 * (1 - awake)
 			m.Ears[-1] = -1.1 * bump(t, EAR, 0.08, 0.1) - 0.7 * bump(t, EAR + 0.2, 0.06, 0.1)
-			m.Whirl, m.Turn = E(t, WAKE + 0.02, WAKE + 0.14) - bump(t, WAKE + 0.24, 0.05, 0.06), clock * 3
-			m.Heat, m.Lamp, m.Open = 0.8 * E(t, WAKE, WAKE + 0.2), 1.6 * E(t, WAKE, WAKE + 0.2), 0
+			m.Whirl, m.Turn = math.max(E(t, WAKE + 0.02, WAKE + 0.14) - bump(t, WAKE + 0.24, 0.05, 0.06), 0.03), clock * 3 -- never quite gone: its picture loads only while it is drawn
+			m.Heat, m.Lamp, m.Open = 0.8 * E(t, WAKE, WAKE + 0.2), 0.8 * E(t, WAKE, WAKE + 0.2), 0
 			m.Lean = lean(t)
 			m.Draw(clock)
 		elseif not m.Hidden then
@@ -1920,7 +952,7 @@ FILM.Grow2 = function(f)
 		n.Fan, n.Splay, n.Beat = open, 0.5 * (1 - open) + 0.5 * flap - 0.12, -0.35 * flap
 		n.Ears[-1], n.Ears[1] = 0.3 * glad, 0.3 * glad
 		n.Whirl, n.Turn, n.Open = E(t, BURST, BURST + 0.2), clock * 3, 0
-		n.Heat, n.Lamp = 0.4 + 0.6 * dying(t, BURST, 3), if t < BURST then 0 else 0.6 + 2.4 * dying(t, BURST, 3)
+		n.Heat, n.Lamp = 0.4 + 0.6 * dying(t, BURST, 3), if t < BURST then 0 else 0.4 + 0.9 * dying(t, BURST, 3)
 		n.Draw(clock)
 		-- him
 		local seat = on(t)
@@ -1962,7 +994,16 @@ end
 
 -- loads what a film shows before it is needed: look k of the pen and the next one
 local loaded = {}
+local function lawn()
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local props = assets and assets:FindFirstChild("Props")
+	return props and props:FindFirstChild("WorkshopGround")
+end
 function WorkshopFilm.Load(k)
+	if not loaded.Lawn and TR.Stages[k + 1] then
+		loaded.Lawn = true
+		task.spawn(pcall, ContentProvider.PreloadAsync, ContentProvider, { lawn() })
+	end
 	for _, i in { k, k + 1 } do
 		local src = TR.Stages[i] and loaded[i] == nil and propOf(i)
 		if src then
@@ -1975,12 +1016,71 @@ function WorkshopFilm.Load(k)
 	end
 end
 
+-- A mesh and its picture come up only once they are drawn, however well they are loaded: until then the first pictures show grey models, or none. So
+-- before a film in which the pen grows, one small copy of all it brings (the lawn's pieces, both gates) is drawn at the lower edge of the screen, where the
+-- film's bar lies, and stays until the film is over. Waits until they have been drawn; look = the one the pen shows, grow = the next one
+local dots, dotsStep = nil, nil
+local function cool()
+	if dots then
+		dotsStep:Disconnect()
+		dots:Destroy()
+		dots, dotsStep = nil, nil
+	end
+end
+function WorkshopFilm.Warm(look, grow)
+	cool()
+	if not grow then
+		return
+	end
+	local list, from, there = {}, {}, false
+	for _, src in { lawn() or false, propOf(look) or false, propOf(grow) or false } do
+		if src then
+			table.insert(from, src)
+		end
+	end
+	task.spawn(function()
+		pcall(ContentProvider.PreloadAsync, ContentProvider, from)
+		there = true
+	end)
+	local since = os.clock()
+	while not there and os.clock() - since < 1.5 do -- a slow line does not hold him up for longer
+		task.wait()
+	end
+	local room = Instance.new("Folder")
+	room.Name, room.Parent = "WorkshopDots", workspace
+	for _, src in from do
+		for _, p in src:GetChildren() do
+			if p:IsA("BasePart") then
+				local c = still(p:Clone())
+				c:ClearAllChildren()
+				c.CastShadow, c.Transparency = false, 0
+				c.Size *= 0.03 / p.Size.Magnitude
+				c.Parent = room
+				table.insert(list, c)
+			end
+		end
+	end
+	dots = room
+	dotsStep = RunService.RenderStepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		local v = cam.ViewportSize
+		for i, c in list do
+			local ray = cam:ViewportPointToRay(v.X * (0.3 + 0.4 * i / #list), v.Y * 0.988)
+			c.CFrame = CFrame.new(ray.Origin + ray.Direction * 2)
+		end
+	end)
+	task.wait(0.35)
+	task.delay(12, function() -- no film came of it
+		if dots == room then
+			cool()
+		end
+	end)
+end
+
 -- the Workshop in look k in its pieces, for the way into the training (Flight/PenStations): its wings beat as he comes. nil until they are loaded
 function WorkshopFilm.Gate(k, S, into)
 	return if loaded[k] then pieces(k, S, into) else nil
 end
-
-local last = nil -- the version of the set film that was played last: they take turns (QAFilmWay = 1 to 3, for a look that grows 1 or 2, picks one for a test)
 
 function WorkshopFilm.Play(o)
 	local State = FlightFilm.State
@@ -1997,13 +1097,12 @@ function WorkshopFilm.Play(o)
 	local home = root.CFrame
 	local stand = (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2
 	local tier = math.clamp(tonumber(lp:GetAttribute("EquippedWingTier")) or 1, 1, #WingsConfig.List)
-	local f = { S = S, Calm = calm, Tier = tier, Stand = stand, At = CFrame.new(0, stand, 1.4) }
-	f.Wide = math.clamp(spanOf(tier) * (WorkshopConfig.Value("WingSize", math.min(o.Levels.WingSize, WorkshopConfig.Cap(tier))).Scale or 1) / 12.5, 1, 1.5) -- the lens stands farther off for bigger wings
-	f.Pad = S:PointToObjectSpace(WorldConfig.Hub.LaunchPad) -- its middle from here
+	local scale = WorkshopConfig.Value("WingSize", math.min(o.Levels.WingSize, WorkshopConfig.Cap(tier))).Scale or 1
+	local f = { S = S, Calm = calm, Tier = tier, Levels = o.Levels, Scale = scale, Stand = stand, At = CFrame.new(0, stand, 1.4), Color = STAT.Grow.Color, Film = { T = 0 } }
+	f.Wide = math.clamp(spanOf(tier) * scale / 12.5, 1, 1.5) -- the lens stands farther off for bigger wings
 	-- the lenses that lie out on the plaza stand on his left (-1), but the gift stand is right there before pen 7: all moves away from it
 	local gift = S:PointToObjectSpace(WorldConfig.Hub.DailyChest)
 	f.Side = if math.abs(gift.X) < 12 and gift.Z > -45 then 1 else -1
-	f.Free = if f.Side > 0 then 6 else 0
 	local room = Instance.new("Folder") -- all the film builds is in it and goes with it
 	room.Name, room.Parent = "Workshop", FlightFilm.Room()
 	set, lens, lensShot, star = room, V(0, 500, 0), 0, V(0, stand, 1.4)
@@ -2012,40 +1111,10 @@ function WorkshopFilm.Play(o)
 	effects()
 	FlightFilm.GroundRing("WfRing", if grow then 9 else 6)
 
-	-- the beats, one behind the other on the film's clock
-	local way = lp:GetAttribute("QAFilmWay")
-	if grow then
-		way = if way == 1 or way == 2 then way else 1 + grow % 2
-	else
-		way = if way == 1 or way == 2 or way == 3 then way else (last or math.random(3)) % 3 + 1
-	end
-	local list, length, shots, slow, cues = {}, 0, {}, {}, {}
-	for _, name in if grow then { "Grow" } else WorkshopConfig.Stats do
-		set, gilt = Instance.new("Folder"), Instance.new("Model")
-		set.Name, set.Parent, gilt.Name, gilt.Parent = name, room, "Gilt", set
-		local sheen = Instance.new("Highlight")
-		sheen.FillColor, sheen.FillTransparency, sheen.OutlineTransparency, sheen.DepthMode = GOLD, 0.45, 1, Enum.HighlightDepthMode.Occluded
-		sheen.Adornee, sheen.Parent = gilt, gilt
-		local own = setmetatable({ Film = { T = 0 }, Color = STAT[name].Color }, { __index = f })
-		local b = FILM[name .. way](own)
-		b.Own, b.Room, b.Stat, b.Start = own, set, name, length
-		for all, some in { [shots] = if calm then b.Still else b.Shots, [slow] = b.Slow or {}, [cues] = b.Cues } do
-			for _, x in some do
-				x.At += length
-				table.insert(all, x)
-			end
-		end
-		length += b.Length
-		table.insert(list, b)
-	end
-	table.insert(cues, { At = length - 0.5, Do = function() light({}, 0.6) end })
-	local function beat(T) -- the one that runs at the film's second T
-		local i = #list
-		while T < list[i].Start do
-			i -= 1
-		end
-		return i
-	end
+	local way = lp:GetAttribute("QAFilmWay") -- 1 or 2 picks a growth film for a test
+	way = if not grow then "Set" elseif way == 1 or way == 2 then "Grow" .. way else "Grow" .. 1 + grow % 2
+	local b = FILM[way](f)
+	table.insert(b.Cues, { At = b.Length - 0.5, Do = function() light({}, 0.6) end })
 
 	local hidden, gate = {}, {}
 	for _, d in own:GetDescendants() do
@@ -2106,45 +1175,31 @@ function WorkshopFilm.Play(o)
 		LightingFx.SuspendClockHold(false, 0.3)
 	end
 
-	local on, label, size, said = 0, nil, nil, 0 -- the beat that runs; its text, and for how many seconds that has been there
-	local function clear()
-		if label then
-			label.Parent:Destroy()
-			label = nil
-		end
-	end
-	local function turn(i) -- beat i begins: all that the ones before it built or bent is gone
-		on = i
-		for k = 1, i - 1 do
-			list[k].Room:Destroy()
-		end
-		rest(f.m)
-		out(wingsOf(char), false)
-		clear()
-		light(list[i].Light, 0)
-	end
+	local labels = {} -- the words that have come: { Label, Size, Said (for how many seconds it has been there) }
+	local begun = false
 	local lawn, before = false, workspace.CurrentCamera.CFrame
 	local running = FlightFilm.Play({
-		Name = "Workshop" .. (if grow then "Grow" else "Set") .. way,
+		Name = "Workshop" .. way,
 		Mode = "Default", Hold = true, Still = true, NoSigns = true, Alone = true, Busy = "Workshop",
-		Skip = length - 0.9,
-		Film = { Pace = if grow then 1.06 else 1.15, Space = S, Length = length, Shots = shots, Slow = slow, Cues = cues },
+		Skip = b.Length - 0.9,
+		Film = { Pace = if grow then 1.06 else 1, Space = S, Length = b.Length, Shots = if calm then b.Still else b.Shots, Slow = b.Slow, Cues = b.Cues },
 		Step = function(fl, dt)
-			local i = beat(fl.T)
-			if i ~= on then
-				turn(i)
+			local t = fl.T
+			f.Film.T = t
+			if not begun then
+				begun = true
+				light(b.Light, 0)
 			end
-			local b = list[i]
-			local t = fl.T - b.Start
-			b.Own.Film.T = t
-			if not label and t >= b.Name then
-				local level = if grow then math.min(o.Levels.WingSize, o.Levels.TopSpeed, o.Levels.Glide) else o.Levels[b.Stat]
-				label, size = words(string.format("%s %d", string.upper(if grow then "Level" else WorkshopConfig.Names[b.Stat]), level), b.Place, STAT[b.Stat].Grad)
-				said = 0
-			end
-			if label and not calm then
-				b.Word(label, size, said, b.Place)
-				said += dt -- the words keep their own time: a slow beat does not hold them
+			for i, w in b.Words do
+				if not labels[i] and t >= w.At then
+					local l, k = words(w.Text, w.Place, w.Size, w.Paint)
+					labels[i] = { Label = l, Size = k, Said = 0 }
+				end
+				local l = labels[i]
+				if l and not calm then
+					w.Come(l.Label, l.Size, l.Said, w.Place)
+					l.Said += dt -- the words keep their own time: a slow beat does not hold them
+				end
 			end
 			hum.PlatformStand = true
 			-- the lens for this frame: where it was, or at a cut where the new shot starts
@@ -2157,7 +1212,7 @@ function WorkshopFilm.Play(o)
 			else
 				lens = S:PointToObjectSpace(fl.view.Position)
 			end
-			f.At, lawn = b.Step(t, fl.T)
+			f.At, lawn = b.Step(t, t)
 			star = f.At.Position
 			root.CFrame = S * f.At
 			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = ZERO, ZERO
@@ -2166,8 +1221,8 @@ function WorkshopFilm.Play(o)
 					State.CineWings = w[2]
 				end
 			end
-			if b.Power then
-				State.LaunchPower = b.Power(t)
+			if b.NoWings then -- looked up anew: the server puts the grown pair on when it likes
+				out(wingsOf(char), true)
 			end
 			out(hidden, true)
 			out(gate, true)
@@ -2182,9 +1237,8 @@ function WorkshopFilm.Play(o)
 		end,
 		Body = function(fl, dt, rig)
 			local T = fl.T + dt * fl.Speed -- it is seen a frame later: at a cut he must be in his next pose already
-			local b = list[beat(T)]
 			local pose
-			pose, shift.RootMove = poseAt(b.Pose, T - b.Start, rig, calm)
+			pose, shift.RootMove = poseAt(b.Pose, T, rig, calm)
 			BodyPose.Apply(rig, pose, 1, shift)
 			if lawn then
 				BodyPose.Ground(rig)
@@ -2203,8 +1257,13 @@ function WorkshopFilm.Play(o)
 			if math.abs(workspace.CurrentCamera.CFrame.LookVector.Y) > 0.6 then -- after a last picture from the ground up his own camera would go on looking that way
 				workspace.CurrentCamera.CFrame = before
 			end
-			clear()
+			for _, l in labels do
+				if l.Label.Parent then -- they share one screen: with the first it is gone
+					l.Label.Parent:Destroy()
+				end
+			end
 			room:Destroy()
+			cool()
 			if o.Done then
 				o.Done(why)
 			end
@@ -2212,11 +1271,9 @@ function WorkshopFilm.Play(o)
 	})
 	if not running then
 		room:Destroy()
+		cool()
 		back()
 		return nil
-	end
-	if not grow then
-		last = way
 	end
 	return running
 end

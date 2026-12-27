@@ -90,7 +90,6 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Layout = require(script.Parent:WaitForChild("SkyTreeLayout"))
 local Art = require(script.Parent:WaitForChild("SkyTreeArt"))
-local Wings = require(script.Parent:WaitForChild("SkyTreeWings")) -- the film's
 
 local SkyTreeScreen = {}
 -- the Pets screen's chassis: a TSR panel (the tree) and the tilted 3D card beside it, as tall as the window. v3: the
@@ -285,7 +284,11 @@ end
 
 -- the tree's pictures (tools/art/tree_nodes.py, whose CELLS and ROWS these are): a piece is { left, top, width, height } of its
 -- sheet. cell() makes a picture that fills its parent: one piece of a sheet (rect nil: the whole image)
-local aim = Wings.Aim
+-- one picture's cell { left, top, width, height }, mirrored for the left wing
+local function aim(img, rect, mirror)
+	img.ImageRectOffset = Vector2.new(if mirror then rect[1] + rect[3] else rect[1], rect[2])
+	img.ImageRectSize = Vector2.new(if mirror then -rect[3] else rect[3], rect[4])
+end
 local PARTS = { heart = { 0, 0, 440, 440 }, light = { 444, 0, 192, 192 } } -- tree_parts
 local PX = 100 -- its px a unit
 local NODES = { -- tree_nodes: the tiles, the small levels' tokens, both also locked, and the tail of a price's bubble
@@ -455,7 +458,7 @@ local function stage(o)
 	return if F and not F.Now() then F else nil
 end
 
--- plays the film as o says ({ Look, Short }), then calls ended() in the hub once it has given everything back; false: it may not play
+-- plays the film as o says ({ Short }), then calls ended() in the hub once it has given everything back; false: it may not play
 local function play(o, ended)
 	local F = stage(o)
 	if not F then
@@ -2761,7 +2764,7 @@ function SkyTreeScreen.Arrive(_ctx, open)
 	local FilmSpeed = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild("FilmSpeed"))
 	local short = Players.LocalPlayer:GetAttribute("QATreeVisit") ~= nil -- a test asks for a short one (Cine/TreeFilm)
 		or (arrived or calm() or n > 0 and not FilmSpeed.Whole()) and not fresh() -- whole before his first level, and on some days
-	if play({ Look = Wings.LookAt(n / allLevels(TWIGS)), Short = short }, screen) then
+	if play({ Short = short }, screen) then
 		arrived = true
 	else
 		screen()

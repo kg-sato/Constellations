@@ -1,12 +1,12 @@
 --!nocheck
 -- Cine/TreeFilm (2026-12-22, docs/FILM_PLAN.md row 13): the Sky Tree wakes as the hero walks up to it, with the whole hub as the set.
--- Its lights climb the bark, both boughs lift like wings, painted wings (UI/SkyTreeWings) open behind it against a night sky, and the
--- lens goes in to the rune, whose light stands where the window's heart will. About 4 s, Short 1.9 s. The short one takes turns with two
--- others (Cine/TreeWays); a test asks for one with the player's attribute QATreeVisit = 1, 2 or 3. It is the tree's only film (owner,
--- 2026-12-24: "Just have the opening one and nothing else"): the window itself answers a buy.
--- TreeFilm.Play({ Look (a number of SkyTreeWings.LOOKS), Short, Colors = { Pens, Wings, Pets }, Mark (where the window's heart stands, as
--- shares of the screen: the last picture has its light there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and
--- calls. Everything that moves is worked out from the film's own second, so a skip lands in the right state.
+-- The first visit: its lights climb the bark, both boughs lift like wings, a great pair of wings in the tree's own colours opens behind it
+-- against a night sky (the model SkyTreeWings, tools/art/wing_looks.py), and the lens goes in to the rune, whose light stands where the
+-- window's heart will. Later visits (owner, 2026-12-27: "Just have a 1 really simple short animation and the first visit one"): by day, the
+-- wings open behind the tree with one beat, 1.3 s. It is the tree's only film; the window itself answers a buy.
+-- TreeFilm.Play({ Short, Colors = { Pens, Wings, Pets }, Mark (where the window's heart stands, as shares of the screen: the first visit's last
+-- picture has its light there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and calls. Everything that moves is
+-- worked out from the film's own second, so a skip lands in the right state.
 -- Space: the tree's stand (WorldConfig.StationCFrame("SkyTree")): the floor at y 0, -Z the plaza, +X the pens' boughs, the trunk at z 5.6.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -20,7 +20,6 @@ local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local HubAmbience = require(Flight:WaitForChild("HubAmbience"))
-local Wings = require(Client:WaitForChild("UI"):WaitForChild("SkyTreeWings"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 
 local TreeFilm = {}
@@ -62,21 +61,6 @@ local function thrown(t, a, b) -- 0 to 1, a good way past it and back
 	local x = R(t, a, b) - 1
 	return 1 + 3.2 * x ^ 3 + 2.2 * x ^ 2
 end
-local function rnd(i, k) -- 0..1, the same every time
-	return (math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1
-end
-local function keys(t, list) -- a smooth line through { { second, value }, ... }
-	local n = #list
-	if t <= list[1][1] or t >= list[n][1] then
-		return if t <= list[1][1] then list[1][2] else list[n][2]
-	end
-	local i = 1
-	while list[i + 1][1] < t do
-		i += 1
-	end
-	local a, b = list[i], list[i + 1]
-	return a[2] + (b[2] - a[2]) * E(t, a[1], b[1])
-end
 
 ------------------------------------------------------------------------------------------------ poses
 
@@ -106,7 +90,7 @@ local function poseAt(list, t, rig)
 	return BodyPose.Mix(BodyPose.Get(list[i - 1][2], rig), to, E(t, list[i][1], list[i][1] + (list[i][3] or 0.2)), mixed)
 end
 
------------------------------------------------------------------------------------------------- painted feathers in the world
+------------------------------------------------------------------------------------------------ the wings behind it
 
 local AWAY = CFrame.new(0, -90, 0)
 local function unseen(name, size)
@@ -117,85 +101,64 @@ local function unseen(name, size)
 	p.Parent = set
 	return p
 end
--- one cell of a look's sheet on the front of an unseen part
-local function picture(p, sheet, cell, mirror)
-	local g, l = Instance.new("SurfaceGui"), Instance.new("ImageLabel")
-	g.Face, g.SizingMode, g.CanvasSize, g.ClipsDescendants = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(1000, 1000), false
-	g.LightInfluence = 0
-	l.BackgroundTransparency, l.AnchorPoint, l.Position, l.Size = 1, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-	l.Image = FXKit.tex("tree_wings_" .. sheet) or ""
-	Wings.Aim(l, Wings.Cells[cell], mirror)
-	l.Parent = g
-	g.Parent = p
-	return l, g
-end
-
--- The painted wings as giants. Every piece of Wings.Pose lies on a square panel of its own whose middle is the wing's shoulder, so all
--- the panels of a wing share one middle and stand a hair apart: whatever the lens does, the game draws them in that order. A panel
--- turns about the upright line through the shoulder, the outer ones farther: the wings are hollow, not flat. Behind them a soft
--- light and slow rays.
-local HALF = 25 -- units from the shoulder to beyond any look's farthest tip
-local function giants(n, tints, color)
-	local L = Wings.LOOKS[n]
-	local recs, parts, now = { [-1] = {}, [1] = {} }, {}, {}
-	local out, pose = {}, { Size = 1, Open = 1 }
-	local size = nil
-	local hinge = Wings.ARM[1]
-	local function panel(sheet, cell, mirror)
-		local r = { Part = unseen("Giant", V(1, 1, 0.05)) }
-		r.Label, r.Gui = picture(r.Part, sheet, cell, mirror)
-		table.insert(parts, r.Part)
-		r.N = #parts
-		return r
+-- the pair of wings, in its pieces: each arm turns about its shoulder and carries its seven ribs, which fan out from it. Seen from the plaza
+local FOLDED, LIFT = 58, 22 -- degrees up from straight out to which the shut fan's ribs point; how much steeper the arm stands then
+local function giants()
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local props = assets and assets:FindFirstChild("Props")
+	local src = props and props:FindFirstChild("SkyTreeWings")
+	local list, parts, now, size = {}, {}, {}, 1
+	for _, p in if src then src:GetChildren() else {} do
+		local side, n = string.match(p.Name, "([LR])%u%a+(%d?)$")
+		local c = p:Clone()
+		c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Parent = true, false, false, false, false, set
+		table.insert(parts, c)
+		table.insert(list, { Side = if side == "R" then 1 else -1, Rib = tonumber(n), Root = V(p:GetAttribute("RootX"), p:GetAttribute("RootY"), 0), Way = p:GetAttribute("Way"), At = p.Position, Size = p.Size })
 	end
-	local glow, rays = panel(L.Sheet, "bit", false), panel(L.Sheet, "bit", false)
-	for r, id in { [glow] = "vfx_glow", [rays] = "ui_rays" } do
-		r.Label.Image, r.Label.ImageRectSize, r.Label.ImageRectOffset = FXKit.tex(id) or "", Vector2.zero, Vector2.zero
+	local lamps = {}
+	for s = -1, 1, 2 do -- they are seen at night: a soft light on each of them
+		local h, l = unseen("WingLamp", V(0.2, 0.2, 0.2)), Instance.new("PointLight")
+		l.Range, l.Shadows, l.Color, l.Brightness, l.Parent = 34, false, C(255, 244, 224), 0, h
+		table.insert(lamps, { Part = h, Light = l, Side = s })
 	end
-	rays.Label.ImageColor3, glow.Label.ImageColor3 = color:Lerp(WHITE, 0.45), color
+	local shoulder = { [-1] = ZERO, [1] = ZERO }
+	for _, w in list do
+		if not w.Rib then
+			shoulder[w.Side] = w.Root
+		end
+	end
+	local function about(p, cf)
+		return CFrame.new(p) * cf * CFrame.new(-p)
+	end
 	local G = {}
-	-- o: At (the heart, in S, -Z to the lens), K (studs a unit), Open(s), Beat(out) (degrees lifted), Sweep(out) (radians the tips come
-	-- forward), Front (where the wave of light is, 0 the shoulder .. 1 the outermost feather), Alpha, Bright, Glow, Turn (the rays', degrees)
+	-- o: At (between the shoulders, in S, -Z to the lens), K (its size), Open(side) (0 shut like a fan, 1 open, over 1 = thrown open), Beat(out) (degrees
+	-- lifted; out: 0 the arm, 1 the topmost rib), Sweep (radians the tips come forward), Lamp
 	function G.Set(o)
 		if size ~= o.K then
 			size = o.K
-			for _, p in parts do
-				p.Size = V(2 * HALF * size, 2 * HALF * size, 0.05)
+			for i, w in list do
+				parts[i].Size = w.Size * size
 			end
 		end
-		local heart = S * o.At
-		for s = -1, 1, 2 do
-			pose.Open, pose.Beat = o.Open(s), o.Beat
-			Wings.Pose(L, pose, out)
-			for key, p in out do
-				local r = recs[s][key]
-				if not r then
-					r = panel(L.Sheet, p.Cell, s < 0)
-					r.Part.Size = V(2 * HALF * size, 2 * HALF * size, 0.05)
-					r.Feather = type(key) == "number"
-					r.Layer = if key == "arm" then 42 elseif key == "down" then 41 elseif key == "arm2" then 22 elseif key == "down2" then 21 elseif key <= L.N then 40 - key else 20 - (key - L.N)
-					r.Tint = if r.Feather or key == "down" or key == "down2" then tints[s] else tints[s]:Lerp(WHITE, 0.7)
-					recs[s][key] = r
-				end
-				now[r.N] = heart * CFrame.new(-s * hinge.X * size, -hinge.Y * size, -0.02 * r.Layer * size) * CFrame.Angles(0, -s * o.Sweep(p.Out), 0)
-				local l = r.Label
-				l.Position = UDim2.fromScale(0.5 + s * (p.X - hinge.X) / (2 * HALF), 0.5 + (p.Y - hinge.Y) / (2 * HALF))
-				l.Size, l.Rotation = UDim2.fromScale(p.W / (2 * HALF), p.H / (2 * HALF)), s * p.Turn
-				local lit = if o.Front then math.exp(-((p.Out - o.Front) / 0.2) ^ 2) else 0
-				l.ImageColor3 = (if L.Rainbow and r.Feather then Color3.fromHSV((0.8 + 0.7954 * (1 - p.Out)) % 1, 0.38, 1):Lerp(r.Tint, 0.35) else r.Tint):Lerp(WHITE, 0.75 * lit)
-				l.ImageTransparency = 1 - o.Alpha
-				r.Gui.Brightness = o.Bright * (1 + 0.9 * lit)
+		for i, w in list do
+			local s, shut = w.Side, 1 - o.Open(w.Side)
+			local cf = CFrame.Angles(0, s * o.Sweep, 0) * about(shoulder[s] * size, CFrame.Angles(0, 0, s * (LIFT * shut + o.Beat(0)) * D))
+			if w.Rib then
+				cf *= about(w.Root * size, CFrame.Angles(0, 0, s * ((FOLDED - w.Way) * shut + o.Beat(1 - w.Rib / 7)) * D))
 			end
+			now[i] = S * o.At * cf * CFrame.new(w.At * size)
 		end
-		now[glow.N], now[rays.N] = heart * CFrame.new(0, 3 * size, 0.6 * size), heart * CFrame.new(0, 3 * size, 0.3 * size)
-		glow.Label.ImageTransparency, rays.Label.ImageTransparency = 1 - 0.55 * o.Glow, 1 - 0.4 * o.Glow
-		glow.Gui.Brightness, rays.Gui.Brightness = 1.6, 1.6
-		rays.Label.Rotation = o.Turn
+		for _, l in lamps do
+			l.Part.CFrame, l.Light.Brightness = S * o.At * CFrame.new(l.Side * 11, 9, -13), o.Lamp
+		end
 		workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	function G.Gone()
 		for i in parts do
 			now[i] = S * AWAY
+		end
+		for _, l in lamps do
+			l.Light.Brightness = 0
 		end
 		workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -323,29 +286,12 @@ local function cueing()
 	return list, sfx, act, burst
 end
 
-local played = math.random(3) -- the short one that played last (the whole one looks like the first of the three)
 local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t) -> his root in S }
-	if not f.Short then
-		played = math.random(2)
-	end
-	if f.Short and not f.Calm then
-		played = tonumber(lp:GetAttribute("QATreeVisit")) or played % 3 + 1
-		local ways = script.Parent:FindFirstChild("TreeWays")
-		if ways and played ~= 1 then
-			local ok, film = pcall(function()
-				return require(ways)[played](f, { S = S, Set = set, RUNE = RUNE, GOLD = GOLD, R = R, E = E, O = O, rnd = rnd, keys = keys, Traveller = traveller, Cueing = cueing })
-			end)
-			if ok then
-				return film
-			end
-			warn("[TreeFilm] short visit " .. played .. ": " .. tostring(film))
-		end
-	end
-	local T = if f.Short then { Open = 0.15, End = 1.9 } else { Climb = 0.9, Fork = 1.75, Open = 2.45, End = 4 }
+	local T = if f.Short then { Open = 0.06, End = 1.3 } else { Climb = 0.9, Fork = 1.75, Open = 2.45, End = 4 }
 	local cues, sfx, act, burst = cueing()
 	local out = { Length = T.End, Cues = cues, Wings = { { 0, "ride" } } }
-	local G = giants(f.Look, { [-1] = WHITE:Lerp(f.Colors.Pens, 0.12), [1] = WHITE:Lerp(f.Colors.Pets, 0.12) }, GOLD)
-	local HEART = CFrame.new(0, 8.4, 7.6)
+	local G = giants()
+	local HEART = CFrame.new(0, 7.4, 9.8)
 	-- the three groups' lights climb the trunk side by side and run out into the leaves
 	local lights = {}
 	if not f.Short then
@@ -353,14 +299,14 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 			table.insert(lights, { Go = way(group), Spark = traveller(f.Colors[group]) })
 		end
 	end
-	local at = V(5.6, f.Stand, -6)
+	local at = V(if f.Calm then 12 else 9, f.Stand, -6) -- beside the tree, or his own wings cover the pair behind it
 	-- it ends on the rune's light, where the window's heart will be
 	local LAST, heart = V(0, 7, -5.6), traveller(GOLD)
 	local function last()
 		return framed(LAST, RUNE, 26, f.Mark)
 	end
 	if f.Short then
-		out.Shots = { { At = 0, Cam = { V(-6, 5.2, -23), V(-1.6, 5.8, -14), LAST }, Look = { V(0.6, 10.5, 5), last }, Mm = { 21, 26 }, Roll = { 3, 0 }, Hand = 0.2 } }
+		out.Shots = { { At = 0, Cam = { V(-6, 3.4, -28), V(-5.4, 3.8, -25) }, Look = { V(1.6, 11.8, 5), V(1.4, 12.2, 5) }, Mm = 21, Ease = "Out" } }
 	else
 		out.Shots = {
 			-- behind him, low: the tree wakes as he comes near
@@ -371,7 +317,7 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 			{ At = T.Open - 0.1, Cam = { V(-6.4, 4.6, -31), V(-2.6, 5.8, -20), LAST }, Look = { V(0, 13, 5), V(0, 10, 5.4), last }, Mm = { 19, 26 }, Roll = { -2, 0 }, Ease = "InOut", Hand = 0.2 },
 		}
 	end
-	out.Still = { { At = 0, Cam = V(-3.6, 4.6, -21), Look = V(0, 10.5, 5), Mm = 22 } }
+	out.Still = { { At = 0, Cam = V(-7, 3.8, -28), Look = V(1.8, 12, 5), Mm = 21 } }
 	out.Pose = if f.Short then { { 0, "tfAwe" } } else { { 0, "tfWalk" }, { 0.02, "tfWalk2", 0.28 }, { 0.3, "tfWalk", 0.28 }, { 0.58, "tfWalk2", 0.28 }, { 0.86, "tfAwe", 0.4 } }
 	sfx(0.02, "WhooshLow", { Volume = 0.3 })
 	if not f.Short then
@@ -386,20 +332,20 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 		act(0, function() dusk(0.9) end)
 		act(T.Climb + 0.3, function() FlightFilm.Sky(NIGHT) end) -- behind the bark: its pictures take a moment to come up
 	end
-	act(if f.Short or f.Calm then 0 else T.Open - 0.1, function() night(C(96, 120, 220), 0.45) end, true)
+	if not f.Short then
+		act(if f.Calm then 0 else T.Open - 0.1, function() night(C(96, 120, 220), 0.5) end, true)
+	end
 	sfx(T.Open, "WingUnfurl", { Volume = 0.7 })
 	sfx(T.Open + 0.05, "HitMagic", { Volume = 0.4 })
 	sfx(T.Open + 0.15, "HarpGliss", { Volume = 0.45 })
 	sfx(T.Open + 0.1, "FeatherFlutter", { Volume = 0.5 })
-	burst(T.Open + 0.1, "TfLeaves", HEART.Position, 1.6)
+	burst(T.Open + 0.1, "TfLeaves", HEART.Position + V(0, 4, -3), 1.6)
 
 	local when = 0
-	local o = { At = HEART, K = 2, Alpha = 1, Bright = 1, Glow = 1, Turn = 0, Open = function(s)
-		return if f.Calm then 1 else thrown(when, T.Open + (if s < 0 then 0 else 0.06), T.Open + 0.75)
+	local o = { At = HEART, K = 1, Sweep = 0.16, Lamp = 0, Open = function(s)
+		return if f.Calm then 1 else thrown(when, T.Open + (if s < 0 then 0 else 0.05), T.Open + 0.7)
 	end, Beat = function(q)
-		return if f.Calm then 0 else 3.4 * math.sin((when - T.Open) * 3.2 - 1.2 * q)
-	end, Sweep = function(q)
-		return 0.1 + 0.3 * q
+		return if f.Calm then 0 else 2.6 * math.sin((when - T.Open) * 3.2 - 1.2 * q)
 	end }
 	G.Set(o)
 	G.Gone()
@@ -409,20 +355,16 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 			local a = T.Climb + 0.14 * i
 			l.Spark(l.Go(E(t, a, T.Fork + 0.1 + 0.1 * i)), t > a and t < T.Fork + 0.6, 0.5 * E(t, a, a + 0.2) * (1 - E(t, T.Fork + 0.4, T.Fork + 0.8)))
 		end
-		heart(RUNE, t > T.End - 0.9, 0.9 * E(t, T.End - 0.9, T.End - 0.3))
+		heart(RUNE, not f.Short and t > T.End - 0.9, if f.Short then 0 else 0.9 * E(t, T.End - 0.9, T.End - 0.3))
 		if t < T.Open then
 			G.Gone()
 		else
-			o.K = 2 * (if f.Calm then 1 else 0.35 + 0.65 * O(t, T.Open, T.Open + 0.6))
-			o.Front = -0.2 + 1.5 * R(t, T.Open + 0.3, T.Open + 0.95)
-			o.Bright = 1.05 + 0.6 * dying(t, T.Open, 3)
-			o.Glow = E(t, T.Open, T.Open + 0.2) * (0.8 - 0.6 * E(t, T.Open + 0.2, T.Open + 0.8)) -- it flares and lets the night back in
-			o.Alpha = if f.Calm then E(t, T.Open, T.Open + 0.4) else 1
-			o.Turn = 9 * t
+			o.K = if f.Calm then 1 else 0.3 + 0.7 * O(t, T.Open, T.Open + 0.5)
+			o.Lamp = if f.Short then 0 else 0.45 + 0.6 * dying(t, T.Open, 3)
 			G.Set(o)
 		end
 		HubAmbience.Act.HubSkyTree = if f.Calm then 0 else 13 * thrown(t, (T.Climb or 0) + 0.3, T.Open + 0.4)
-		return CFrame.new(V(7.4, at.Y, -15):Lerp(at, if f.Short then 1 else O(t, -0.4, 1.15))) * CFrame.Angles(0, math.pi + 0.35, 0)
+		return CFrame.new(V(10.4, at.Y, -15):Lerp(at, if f.Short then 1 else O(t, -0.4, 1.15))) * CFrame.Angles(0, math.pi + 0.35, 0)
 	end
 	return out
 end
@@ -449,13 +391,9 @@ function TreeFilm.Load()
 	for _, name in WINDOW do
 		add(FXKit.tex(name))
 	end
-	local ways = script.Parent:FindFirstChild("TreeWays")
-	local ok, pieces = pcall(function()
-		return require(ways).Pieces()
-	end)
-	for _, p in if ok then pieces else {} do
-		table.insert(list, p)
-	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local props = assets and assets:FindFirstChild("Props")
+	table.insert(list, props and props:FindFirstChild("SkyTreeWings"))
 	task.spawn(function()
 		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
 	end)
@@ -474,7 +412,7 @@ function TreeFilm.Play(o)
 	set = Instance.new("Folder")
 	set.Name, set.Parent = "Tree", FlightFilm.Room()
 	local mine = set
-	local f = { Colors = o.Colors, Look = math.clamp(o.Look or 1, 1, #Wings.LOOKS), Short = o.Short == true, Calm = calm, T = 0, Mark = o.Mark or Vector2.new(0.35, 0.82),
+	local f = { Colors = o.Colors, Short = o.Short == true, Calm = calm, T = 0, Mark = o.Mark or Vector2.new(0.35, 0.82),
 		Stand = (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2 }
 	effects()
 	local film = arrive(f)
@@ -536,7 +474,7 @@ function TreeFilm.Play(o)
 		Name = if f.Short then "TreeArriveShort" else "TreeArrive",
 		Mode = "Default", Hold = true, Still = true, NoSigns = true, Alone = true, Busy = "SkyTree",
 		Skip = film.Length - 0.4,
-		Film = { Pace = if f.Short then 1.15 else 1.25, Least = if f.Short then nil else 1.15, Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Cues = film.Cues },
+		Film = { Pace = if f.Short then 1 else 1.25, Least = if f.Short then nil else 1.15, Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Cues = film.Cues },
 		Step = function(fl)
 			local t = fl.T
 			f.T = t

@@ -15,11 +15,6 @@
   "use": "Soft white top sheen for candy buttons and pills (shown at ~20 %)."
  },
  {
-  "file": "icon_stardust.png",
-  "name": "icon_stardust",
-  "use": "Stardust currency icon: gold crescent + cyan star (REF-186)."
- },
- {
   "file": "icon_wingpower.png",
   "name": "icon_wingpower",
   "use": "Wing Power: one full wing of white and blue block feathers (tools/art/tree_icons.py)."
@@ -533,46 +528,6 @@
   "file": "tree_sky.png",
   "name": "tree_sky",
   "use": "Sky Tree: the sky behind the tree (tools/art/tree_nodes.py sky)."
- },
- {
-  "file": "tree_wings_1.png",
-  "name": "tree_wings_1",
-  "use": "Sky Tree v6: look 1 of the wings behind the tree, fledgling: soft round plumes of down (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_2.png",
-  "name": "tree_wings_2",
-  "use": "Sky Tree v6: look 2 of the wings behind the tree, white: white feathers on a gold arm (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_3.png",
-  "name": "tree_wings_3",
-  "use": "Sky Tree v6: look 3 of the wings behind the tree, prism: long pastel blades, tinted a hue each (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_4.png",
-  "name": "tree_wings_4",
-  "use": "Sky Tree v6: look 4 of the wings behind the tree, thunder: jagged storm blades with lit veins and a bolt for an arm (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_5.png",
-  "name": "tree_wings_5",
-  "use": "Sky Tree v6: look 5 of the wings behind the tree, magma: basalt with lava seams and flame tips (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_6.png",
-  "name": "tree_wings_6",
-  "use": "Sky Tree v6: look 6 of the wings behind the tree, crystal: loose ice shards round a silver blade (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_7.png",
-  "name": "tree_wings_7",
-  "use": "Sky Tree v6: look 7 of the wings behind the tree, galaxy: a cloak of night sky on gold filigree (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
- },
- {
-  "file": "tree_wings_8.png",
-  "name": "tree_wings_8",
-  "use": "Sky Tree v6: look 8 of the wings behind the tree, olympian: white and gold with laurel, pearls and a halo (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
  },
  {
   "file": "tree_nodes.png",

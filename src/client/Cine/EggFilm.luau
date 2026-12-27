@@ -258,7 +258,7 @@ function EggFilm.Play(o)
 		q.At = t
 		table.insert(shots, q)
 	end
-	local big = math.max(star.High, 0.62 * (PetsConfig.Footprint[star.Id] or 10) * star.Scale, 5)
+	local big = math.max(if star.Pet then star.Pet:GetExtentsSize().Y else star.High, 0.62 * (PetsConfig.Footprint[star.Id] or 10) * star.Scale, 5)
 	local far = (half + 0.95 * row.Gap + 1.5) / (0.6 * wide) -- so that the whole row and he beside it are in a 20 mm picture
 	local high = 0 -- where the middle of the single creature is: some rise in their move
 	if calm then
@@ -275,7 +275,7 @@ function EggFilm.Play(o)
 		shot(RUN, { Cam = function() return PLACE + ahead() + V(3, 3, back) end, Look = function() return PLACE + ahead() + V(-2.6, 2.7, 3) end, Mm = 24, Roll = { 3, -2 }, Hand = 0.35, Ease = "Linear" })
 	end
 	if n == 1 then
-		shot(FIN, { Cam = { at(-2.8, 1.5, OUTZ + 7 + 1.15 * big), at(-3.4, 2.1, OUTZ + 5.6 + 1.1 * big) }, Look = function() return at(-1.3, math.max(0.42 * big, 0.85 * high), 3) end, Mm = 28, Ease = "Out", Hand = 0.25 })
+		shot(FIN, { Cam = { at(-2.8, 1.5, OUTZ + 7 + 1.15 * big), at(-3.4, 2.1, OUTZ + 5.6 + 1.1 * big) }, Look = function() return at(-1.3, math.max(0.42 * big, 0.95 * high), 3) end, Mm = 28, Ease = "Out", Hand = 0.25 })
 	elseif n > 3 and not calm then -- along the row from its rarest end
 		shot(FIN, { Cam = { at(star.X + 6.6, 3.8, OUTZ + 13.6), at(star.X + 6, 3.2, OUTZ + 12) }, Look = at(star.X - 8.4, 2.6, OUTZ - 1.9), Mm = 22, Hand = 0.2, Ease = "Out" })
 	else

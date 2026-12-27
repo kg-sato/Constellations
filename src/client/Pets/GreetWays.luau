@@ -173,7 +173,7 @@ function GreetWays.New(o: any): any
 	elseif n == 2 then
 		act(0, if rides then "ride" else "leap", 0.12)
 		act(0.2, "ride", 0.12)
-		local on = CFrame.new(0, seat - 0.45 * tall, 0)
+		local on = CFrame.new(0, seat - 0.45 * tall, -(tonumber(o.Pet:GetAttribute("SeatAhead")) or 0) * (tonumber(o.Pet:GetAttribute("RevealScale")) or 1))
 		move = function(t)
 			pet = pet0 + V(0, rise(t - OFF) - 0.08 * size.Y * ramp(0.2, OFF - 0.02, t) * (1 - ramp(OFF, OFF + 0.08, t)), 0)
 			if rides then

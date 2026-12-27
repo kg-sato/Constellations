@@ -136,7 +136,7 @@ function M.Exits(env: any): { string }
 		return { "dig", "peek", "own", "break" }
 	elseif PetsConfig.Get(id) and PetsConfig.Get(id).Flying then
 		return { "burst", "own", "peek" }
-	elseif (PetsConfig.Footprint[id] or 4) >= 6 then
+	elseif (PetsConfig.Footprint[id] or 8) >= 12 then
 		return { "break", "own", "burst" }
 	end
 	return { "peek", "own", "break", "burst" }
@@ -313,6 +313,10 @@ function M.Dress(Kit: any, env: any, o: any)
 	table.insert(o.Cues, { "hero", 0, Do = function()
 		take.Spot = if e.Near or env.Tier <= 6 then spot(env, e.Near or 2.9) else CFrame.lookAt(A, A + V(1, 0, 0.7))
 		play(e.Hero)
+	end })
+	table.insert(o.Cues, { "hero", 0.3, Do = function() -- its signature move, in the picture that is its own: in most last ones he sits on it or it on him
+		env.PetLook(env.Marks.Pet + V(3, env.PetSize.Y * 0.8, 24)) -- to the lens side: a hound breathed its fire over him
+		env.PetMove(true)
 	end })
 	if e.Side == -1 and env.Tier <= 4 then -- (the higher worlds set the sky behind the pet for the lens they have)
 		for _, name in { "hero", "two" } do

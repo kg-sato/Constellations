@@ -27,7 +27,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import softkit as K  # noqa: E402
-from softkit import Model, Solid, ball, blade, hoop, loft, plate, rbox, rounded, tube, turn  # noqa: E402
+from softkit import Model, Solid, ball, blade, hoop, lathe, loft, plate, rbox, rounded, tube, turn, wing  # noqa: E402
 from wind_set import heap, mix  # noqa: E402
 
 OUT = os.path.join(K.ROOT, "assets", "models", "HubSoft")
@@ -54,24 +54,24 @@ K.PAINT["strap"] = {**K.PAINT["bark"], "foot": (104, 58, 40), "head": (146, 88, 
 # back); heap = (x, y, z, size) of the clouds on the right, the left ones mirror them
 WHITE = ((196, 206, 248), (244, 248, 255))
 LOOKS = {
-    "Workshop": dict(c=4.9, inner=2.9, n=6, long=4.5, great=("blue", "azure"), arm="blue", band="down", gem="lens", glow=(80, 126, 142),
+    "Workshop": dict(c=4.9, inner=2.9, n=6, long=4.5, great=("blue", "azure"), arm="blue", band="down", gem="lens", trim="down", scale=("azure", "baby"), glow=(80, 126, 142),
                      cubes=(WHITE, ((112, 186, 255), (170, 222, 255)), WHITE, ((70, 146, 250), (122, 190, 255))),
                      steps=((2.7, .42, -3.2, 1.3), (2.2, .95, -2.35, 1.0)),
                      heap=((3.2, .9, -1.25, 1.9), (4.35, .8, -.3, 2.0), (3.75, 2.05, .25, 1.6), (4.9, .6, 1.2, 1.4), (2.8, .75, 1.4, 1.7))),
-    "WorkshopQuarter": dict(c=5.2, inner=3.12, n=7, long=5.2, great=("mint", "azure"), arm="azure", band="gold2", gem="lens", glow=(92, 142, 128),
+    "WorkshopQuarter": dict(c=5.2, inner=3.12, n=7, long=5.2, great=("mint", "azure"), arm="azure", band="gold2", gem="lens", trim="gold2", scale=("mint", "azure"), glow=(92, 142, 128),
                             cubes=(WHITE, ((92, 222, 196), (164, 246, 222)), WHITE, ((66, 170, 250), (130, 208, 255))),
                             steps=((2.85, .46, -3.25, 1.38), (2.3, 1.02, -2.4, 1.1)),
                             heap=((3.35, .95, -1.3, 2.0), (4.6, .85, -.2, 2.1), (3.95, 2.25, .3, 1.75), (5.1, .6, 1.3, 1.4), (2.9, .8, 1.5, 1.8), (4.75, 2.1, 1.1, 1.2))),
-    "WorkshopHalfway": dict(c=5.55, inner=3.35, n=8, long=5.9, great=("blue", "iris"), arm="gold", band="iris", gem="lens", glow=(142, 126, 84),
+    "WorkshopHalfway": dict(c=5.55, inner=3.35, n=8, long=5.9, great=("blue", "iris"), arm="gold", band="iris", gem="lens", trim="iris", scale=("iris", "azure"), glow=(142, 126, 84),
                             cubes=(WHITE, ((104, 118, 244), (166, 178, 255)), WHITE, ((255, 196, 50), (255, 230, 120))),
                             steps=((3.0, .5, -3.3, 1.45), (2.4, 1.1, -2.45, 1.2)),
                             heap=((3.5, 1.0, -1.35, 2.1), (4.8, .95, -.2, 2.25), (4.2, 2.5, .3, 1.9), (5.3, .65, 1.4, 1.5), (3.05, .9, 1.6, 1.9), (4.95, 2.35, 1.1, 1.35))),
-    "WorkshopThreeQuarter": dict(c=5.95, inner=3.58, n=9, long=6.6, great=("royal", "rose"), arm="royal", band="gold2", gem="rose", gems=True, glow=(142, 112, 100),
+    "WorkshopThreeQuarter": dict(c=5.95, inner=3.58, n=9, long=6.6, great=("royal", "rose"), arm="royal", band="gold2", gem="rose", gems=True, trim="gold2", scale=("rose", "iris"), glow=(142, 112, 100),
                                  cubes=(WHITE, ((176, 122, 255), (216, 180, 255)), ((255, 130, 200), (255, 190, 228)), ((132, 84, 240), (180, 140, 255))),
                                  steps=((3.2, .5, -3.32, 1.52), (2.65, 1.1, -2.5, 1.35)),
                                  heap=((3.7, 1.05, -1.4, 2.2), (5.0, 1.0, -.1, 2.4), (4.35, 2.7, .4, 2.0), (5.5, .7, 1.5, 1.5), (3.2, .95, 1.65, 2.0), (5.2, 2.5, 1.2, 1.45))),
     "WorkshopMaxed": dict(c=6.4, inner=3.8, n=10, long=7.3, great=("red", "flame2", "volt", "mint", "sky", "iris", "royal", "rose", "flame2", "volt"), arm="gold2", band="down",
-                          gem="lens", gems=True, glow=(142, 96, 134),
+                          gem="lens", gems=True, trim="down", scale=("red", "flame2", "mint", "sky", "royal"), glow=(142, 96, 134),
                           cubes=(WHITE, ((255, 120, 160), (255, 184, 206)), ((255, 196, 50), (255, 232, 130)), ((88, 222, 170), (160, 246, 206)), ((84, 176, 255), (150, 214, 255)), ((150, 110, 250), (200, 170, 255))),
                           steps=((3.4, .46, -3.32, 1.6), (2.9, .95, -2.8, 1.45), (2.4, 1.45, -2.15, 1.3)),
                           heap=((3.95, 1.1, -1.4, 2.35), (5.05, 1.05, -.1, 2.5), (4.6, 2.9, .4, 2.1), (5.6, .7, 1.6, 1.5), (3.35, 1.0, 1.7, 2.1), (5.4, 2.7, 1.3, 1.6))),
@@ -125,7 +125,76 @@ def feather(root, way, long, wide, thick_, z, tilt=9, bow=.09, r=.13):
     d = np.array((math.sin(math.radians(way)), math.cos(math.radians(way))))
     tip = root[:2] + long * d
     c = np.append((root[:2] + tip) / 2, 0)
-    return plate(blade(*root[:2], *tip, wide, bow, tip=.42, n=5), thick_, r, 1).at(-c).at(rot=(0, 0, way - 90)).at(rot=(tilt, 0, 0)).at(rot=(0, 0, 90 - way)).at(c + (0, 0, z))
+    return plate(blade(*root[:2], *tip, wide, bow, tip=.42, n=4), thick_, r, 1).at(-c).at(rot=(0, 0, way - 90)).at(rot=(tilt, 0, 0)).at(rot=(0, 0, 90 - way)).at(c + (0, 0, z))
+
+
+def stick(p, q, w, h, z):
+    """a low square bar from p to q (x, y), w wide, h high, its middle at the depth z: the barbs of the feathers"""
+    p, q = np.array(p, float), np.array(q, float)
+    n = np.array((-(q - p)[1], (q - p)[0])) / np.linalg.norm(q - p) * w / 2
+    s = loft([[(*(e + n), z - h / 2), (*(e - n), z - h / 2), (*(e - n), z + h / 2), (*(e + n), z + h / 2)] for e in (p, q)], 20)
+    return s if K._volume(s) > 0 else Solid(s.v, [f[::-1] for f in s.f], 20)
+
+
+def slab(root, way, long, wide, deep, z=0.0):
+    """feather()'s outline as a flat board without round edges: what only looks out a little from behind another"""
+    d = np.array((math.sin(math.radians(way)), math.cos(math.radians(way))))
+    out = blade(*(root[:2] - .14 * d), *(root[:2] + long * d), wide, 0, tip=.42, n=4)      # its foot ends deeper in the arm than the feather's, not in one plane with it
+    s = loft([[(x, y, z + q * deep / 2) for x, y in out] for q in (-1, 1)], 50)
+    return s if K._volume(s) > 0 else Solid(s.v, [f[::-1] for f in s.f], 50)
+
+
+def shaft(root, way, a, b, wide, high, z=0.0, tilt=0.0):
+    """the quill of a feather, a to b along it, that stands out of both of its faces"""
+    d = np.array((math.sin(math.radians(way)), math.cos(math.radians(way))))
+    p, q = root[:2] + a * d, root[:2] + b * d
+    c = np.append((p + q) / 2, 0)
+    s = stick(p, q, wide, high, 0)
+    return s.at(-c).at(rot=(0, 0, way - 90)).at(rot=(tilt, 0, 0)).at(rot=(0, 0, 90 - way)).at(c + (0, 0, z)) if tilt else s.at((0, 0, z))
+
+
+def block(size, r):
+    """a box with one cut along every edge, 44 triangles; its shared light makes the edges round. For what is small or stands behind"""
+    h = np.array(size, float) / 2
+    v, f = [], []
+    for s in ((x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)):
+        for ax in range(3):                                             # on the face that looks along ax
+            v.append([s[k] * (h[k] - (0 if k == ax else r)) for k in range(3)])
+    at = lambda s, ax: 3 * (4 * (s[0] > 0) + 2 * (s[1] > 0) + (s[2] > 0)) + ax
+    for ax in range(3):
+        a, b = (ax + 1) % 3, (ax + 2) % 3
+        for s in (-1, 1):
+            q = []
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                c = [0, 0, 0]
+                c[ax], c[a], c[b] = s, i, j
+                q.append(at(c, ax))
+            f.append(q)
+            for t in (-1, 1):                                           # the cut between this face and the next one round
+                c0, c1 = [0, 0, 0], [0, 0, 0]
+                c0[ax], c0[a], c0[b] = s, t, -1
+                c1[ax], c1[a], c1[b] = s, t, 1
+                f.append([at(c0, ax), at(c1, ax), at(c1, a), at(c0, a)])
+    f += [[at(s, 0), at(s, 1), at(s, 2)] for s in ((x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1))]
+    v = np.array(v)
+    for q in f:                                                         # all of them look outward
+        if np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]) @ v[q].mean(0) < 0:
+            q.reverse()
+    return Solid(v, f, 80)
+
+
+def barbs(root, way, long, wide, lo, hi, n):
+    """the lines of a feather that feather() makes too: from its shaft slanting out to both of its edges, lying a little proud of both faces"""
+    t = math.radians(way)
+    d, e = np.array((math.sin(t), math.cos(t))), np.array((math.cos(t), -math.sin(t)))
+    out = []
+    for i in range(n):
+        u = lo + (hi - lo) * i / max(n - 1, 1)
+        w = .345 * wide * (1 if u < .6 else 1 - .6 * ((u - .6) / .4) ** 2)
+        for s in (1, -1):
+            a, b = root[:2] + d * u * long + e * s * .1, root[:2] + d * min(u * long + .62 * w, .9 * long) + e * s * w
+            out.append((a, b))
+    return out
 
 
 def points(a):
@@ -155,14 +224,26 @@ def look(name):
             x += u
         if grown == 4:
             for s in (1, -1):
-                m.add(rbox((.34, tall + .08, back - front + .12), .12, 2), "gold", (s * (half + .06), top - tall / 2 + .02, (front + back) / 2))
+                m.add(rbox((.34, tall + .08, back - front + .12), .12, 1), "gold", (s * (half + .06), top - tall / 2 + .02, (front + back) / 2))
     # the wings' arms: blocks that grow stouter toward the foot, a ring over some of the joints
     ends = [8, 57, 118, 168]
     for i, (a0, a1) in enumerate(zip(ends, ends[1:])):
-        both(m, stretch(L, a0 + .2, a1 - .2, n=8), L["arm"], "Arms")
+        both(m, stretch(L, a0 + .2, a1 - .2, n=6), L["arm"], "Arms")
         at = min(a0 + (9 if i else 12), a1), a1 - (9 if i < 2 else 7)               # a panel let into the block, a shade deeper, on both of its faces
         tone = tuple(tuple(q * w for q, w in zip(K.PAINT[L["arm"]][t], (.86, .74, .84))) for t in ("foot", "head"))
-        both(m, stretch(L, *at, .1, r=.2, n=8, part=.5), L["arm"], "Arms", tone=tone)
+        both(m, stretch(L, *at, .1, r=.2, n=6, part=.5), L["arm"], "Arms", tone=tone)
+        a = np.linspace(at[0] - 1.5, at[1] + 1.5, 7)                               # a rail of the bands' paint along the back and the inner edge, on both faces
+        for side, wide in ((1, .15), (-1, .1)):
+            for z in (-1, 1):
+                line = [spot(L, t, middle(L, t) + side * .74 * thick(L, t)) + (0, 0, z * (DEEP * (.31 + .25 * thick(L, t)) + .02)) for t in a]
+                both(m, tube(line, wide * k, 5, .8), L["trim"], "Arms")
+        n = max(2, round((at[1] - at[0]) * math.radians(1) * middle(L, a0) / (.68 * k)))   # little feathers that lie over one another in the panel
+        for j in range(n):
+            t = at[0] + 3 + (at[1] - at[0] - 6) * (j + .5) / n
+            w, q, d = thick(L, t), spot(L, t, middle(L, t)), DEEP * (.31 + .25 * thick(L, t)) + .13
+            leaf = plate(rounded([(0, -.7 * k), (.58 * w, -.22 * k), (.5 * w, .5 * k), (-.5 * w, .5 * k), (-.58 * w, -.22 * k)], .24 * k, 1), .2, .08, 1)
+            for z in (-1, 1):                                                       # their tips point down the arm, each over the root of the next
+                both(m, leaf.at(rot=(z * 13, 0, 0)).at(rot=(0, 0, 90 - t)).at(q + (0, 0, z * d)), L["scale"][j % len(L["scale"])], "Arms")
         if i:
             both(m, stretch(L, a0 - 4.4, a0 + 4.4, .13, .16, 1), L["band"], "Arms")
             if L.get("gems"):
@@ -190,14 +271,22 @@ def look(name):
         great = L["great"][i % len(L["great"])]
         soft = tuple(mix(K.PAINT[great][q], K.PAINT["down"][q], .8) for q in ("foot", "head"))
         pale = tuple(mix(K.PAINT[great][q], K.PAINT["down"][q], .36) for q in ("foot", "head"))
-        both(m, feather(root, way, ln + .5, wide, .42, 0, bow=.17), great, part, up=up)
-        both(m, feather(root, way, .82 * ln + .4, .15, .56, 0, bow=.17, r=.05), "cloud", part, tone=((226, 234, 255), (250, 252, 255)))
+        dz = .05 * (i % 3 - 1)                                       # neighbours lie a little apart in depth, never in one plane
+        dark = tuple(tuple(q * .72 for q in K.PAINT[great][t]) for t in ("foot", "head"))
+        both(m, slab(root, way, ln + .5, wide, .26, dz), great, part, up=up, tone=dark)               # its dark edge, and the vane on both faces of it
+        both(m, feather(root, way, ln + .5 - .16 * k, wide - .3 * k, .46, dz, tilt=0, bow=0), great, part, up=up)
+        both(m, shaft(root, way, 0, .86 * ln + .4, .15, .62, dz), "cloud", part, tone=((226, 234, 255), (250, 252, 255)))
+        for p, q in barbs(root, way, ln + .5, wide - .3 * k, .36, .78, max(2, round(ln / 1.4))):
+            both(m, stick(p, q, .11, .54, dz), great, part, up=up, tone=dark)
+            for it in m.items[-2:]:
+                it["thin"] = True
         b = min(a + step / 2, 138)
         way2, near = points(b), spot(L, b, middle(L, b))
-        for z in (-1, 1):
-            both(m, feather(near, way2, .56 * ln + .6, .88 * wide, .4, z * .36, bow=.13), "cloud", part, tone=pale, up=up)
-            if grown > 1:
-                both(m, feather(root, way, .2 * ln + 1.15 * k, .78 * wide, .42, z * .68, bow=.1), "cloud", part, tone=soft, up=up)
+        deep = .04 * (i % 2)                                         # one board each, that shows on both sides: the shorter it is the deeper
+        both(m, feather(near, way2, .56 * ln + .6, .88 * wide, 1.12 + deep, 0, bow=.13), "cloud", part, tone=pale, up=up)
+        both(m, shaft(near, way2, 0, .46 * ln + .5, .12, 1.24 + deep, tilt=9), "cloud", part, tone=((236, 240, 255), (252, 253, 255)))
+        if grown > 1:
+            both(m, feather(root, way, .2 * ln + 1.15 * k, .78 * wide, 1.78 + deep, 0, bow=.1), "cloud", part, tone=soft, up=up)
     # the clouds that run round the whirl
     r = np.random.default_rng(21 + grown)
     rs = L["inner"] + .5
@@ -208,14 +297,55 @@ def look(name):
             a, e = 360 * i / n + (4 if z > 0 else 0), 1.04 * r.uniform(.88, 1.14)
             p = spot({"c": 0}, a, rs + r.uniform(-.06, .06))
             T, t = LAID[part]
-            solid = rbox((1.12 * e, e * r.uniform(.86, 1.04), .92 * e), .25 * e, 1).at(rot=(r.uniform(-12, 12), r.uniform(-12, 12), r.uniform(-9, 9) - a)).at(p + (0, 0, z + r.uniform(-.06, .06)))
+            solid = block((1.12 * e, e * r.uniform(.86, 1.04), .92 * e), .2 * e).at(rot=(r.uniform(-12, 12), r.uniform(-12, 12), r.uniform(-9, 9) - a)).at(p + (0, 0, z + r.uniform(-.06, .06)))
             m.items.append(dict(s=Solid(solid.v @ T.T + t, solid.f, solid.soft), paint="cloud", part=part, up=np.array((0, 1.0, 0)), keep=False, tone=L["cubes"][i % len(L["cubes"])]))
     # the light round the opening
     q = L["inner"]
-    m.add(hoop([(q - .1, -.3), (q + .08, -.3), (q + .08, .3), (q - .1, .3)], 48, 40), "cloud", (0, c, 0), part="Glow", keep=True)
+    m.add(hoop([(q - .1, -.3), (q + .08, -.3), (q + .08, .3), (q - .1, .3)], 40, 40), "cloud", (0, c, 0), part="Glow", keep=True)
     for s, side in ((1, "R"), (-1, "L")):
-        heap(m, 3 if s > 0 else 8, [(s * x, y, z, e) for x, y, z, e in ((min(x, 5.55 - .5 * e), y, z, e) for x, y, z, e in L["heap"])], .4, 2.6, part=side + "Plinth", foot=((172, 176, 240), (208, 213, 252)), head=((204, 210, 250), (240, 243, 255)))
+        heap(m, 3 if s > 0 else 8, [(s * x, y, z, e) for x, y, z, e in ((min(x, 5.55 - .5 * e), y, z, e) for x, y, z, e in L["heap"][1:])], .4, 2.6, part=side + "Plinth", foot=((172, 176, 240), (208, 213, 252)), head=((204, 210, 250), (240, 243, 255)))
+        pier(m, L, grown, s, side + "Plinth")
+        r = np.random.default_rng(40 + grown)
+        for x, z, e in ((5.25, -1.35, .8), (5.4, .2, .62), (5.1, 1.75, .85), (3.2, 2.05, .7)):                                  # the hub's bushes and grass at its foot
+            m.add(block((e, .8 * e, .95 * e), .2 * e), "leaf", (s * x, .3 * e, z), (r.uniform(-8, 8), r.uniform(-30, 30), 0), part=side + "Plinth", tone=((70, 150, 44), (138, 206, 66)))
+        for x, z, h in ((5.5, -1.75, .8), (5.6, -.55, .95), (5.55, 1.0, .75), (4.3, 2.15, .85), (2.4, 2.1, .7)):
+            for a in (-26, 0, 24):
+                m.add(plate([(-.12, -.2), (.12, -.2), (.1, .5 * h), (0, h * (1 if a else 1.25))], .1, .03, 1).at(rot=(0, 0, a)), "leaf", (s * x, 0, z), (0, r.uniform(-40, 40), 0), part=side + "Plinth", tone=((78, 160, 40), (160, 222, 74)))
     return m
+
+
+def pier(m, L, grown, s, part):
+    """a short stone pier beside the steps, built like the posts of the pens' walls: foot, shaft with a panel let into it, gold cap; the higher looks carry a gem"""
+    h, w = 1.75 + .22 * grown, 1.5
+    x, z = min(L["steps"][0][0] + .5 * w + .2, 5.2), -2.35
+    at = lambda y: (s * x, y, z)
+    m.add(rbox((w + .34, .56, w + .34), .14, 1), "stone", at(.2), part=part)
+    m.add(rbox((w, h, w), .16, 1), "stone", at(.4 + h / 2), part=part)
+    for turned in (0, 90):
+        for q in (-1, 1):
+            d = turn(0, turned) @ np.array((0, 0, q * .5 * w))
+            m.add(rbox((.62 * w, .62 * h, .16), .07, 1), L["arm"], np.array(at(.46 + h / 2)) + d, (0, turned, 0), part=part)
+    m.add(rbox((w + .3, .34, w + .3), .1, 1), "gold2", at(.46 + h), part=part)
+    m.add(rbox((w - .1, .3, w - .1), .1, 1), "stone", at(.74 + h), part=part)
+    if grown > 1:
+        m.add(lathe([(0, -.5), (.24, -.5), (.56, .12), (.36, .46), (0, .46)], 8, 12, 22.5), L["gem"], at(1.28 + h), part=part)
+    else:
+        m.add(rbox((.72, .56, .72), .22, 1), "gold2", at(1.05 + h), part=part)
+
+
+def lend(m):
+    """the barbs are too thin for a place of their own in the picture (they took their neighbour's colour): each shows one point of its feather's dark edge"""
+    uv, best = m.ob.data.uv_layers.active.data, {}
+    for i, it in enumerate(m.item_of):
+        if it["tone"] and not it.get("thin"):
+            a, b, c = (np.array(uv[3 * i + k].uv) for k in range(3))
+            size, key = abs(np.cross(b - a, c - a)), (it["part"], it["paint"], it["tone"])
+            if size > best.get(key, (0,))[0]:
+                best[key] = size, (a + b + c) / 3
+    for i, it in enumerate(m.item_of):
+        if it.get("thin"):
+            for k in range(3):
+                uv[3 * i + k].uv = best[it["part"], it["paint"], it["tone"]][1]
 
 
 HINGE = (75, 15)                                                    # where on the ring the middle of a wing's joint is; how its axis leans, degrees
@@ -232,7 +362,7 @@ def quill(L, i):
     return {"RootX": round(float(p[0]), 3), "RootY": round(float(p[1]), 3), "Turn": round(90 - way, 1)}
 
 
-def disc(name, L, n=48):
+def disc(name, L, n=36):
     """the whirl: a funnel that runs away from who comes, thin, the same picture on both of its sides"""
     R, prof = L["inner"] + .05, ((0, 1.25), (.12, 1.2), (.3, .95), (.5, .62), (.75, .28), (1, 0))         # how far out, how deep
     v, f, uv = [], [], []
@@ -405,6 +535,8 @@ def main():
         K.scene()
         m = MADE[n]() if MADE[n] else look(n)
         ob = m.objects(margin=.003)
+        if n in LOOKS:
+            lend(m)
         png = os.path.join(OUT, n + ".png")
         ground = Model("ground").add(rbox((60, 1, 60), .1), "grass", (0, -.5, 0)).objects(uv=False)
         size = 1024 if n in LOOKS or n == "PenSign" else 256

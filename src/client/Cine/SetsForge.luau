@@ -265,7 +265,7 @@ local function giantWings(w, T)
 	if done ~= w.done or (cool > 0 and w.cool ~= 1) then
 		w.done, w.cool = done, cool
 		for _, e in g.all do
-			local need = if e.glow then 3 elseif e.outer then 2 else 1
+			local need = if e.glow then 3 elseif e.outer and not g.fold then 2 else 1
 			e.p.Transparency = if done >= need then e.trans else 1
 			if cool >= 1 then
 				e.p.Color, e.p.Material = e.color, e.mat
@@ -281,6 +281,9 @@ local function giantWings(w, T)
 	local stir = math.sin(T * 26) * 3 * (1 - up) * span(T, K.rise - 0.3, K.rise)
 	local fold = 50 * math.sin(math.pi * up) -- folded forward on the way up, wide open at the top
 	local f = stir + 26 * math.sin(math.pi * math.min(1, beat * 1.6)) - 34 * smooth(beat)
+	if g.fold then -- a folding pair comes out of the forge shut; each blow opens it further
+		fold += 74 - 34 * smooth(span(T, K.blows[2], K.blows[2] + 0.25)) - 40 * smooth(span(T, K.blows[3], K.blows[3] + 0.3))
+	end
 	local dive = span(T, K.slam - 0.42, K.slam)
 	if dive > 0 then
 		local fit = (w.Me.Wings and w.Me.Wings:GetScale() or g.Model:GetScale()) / g.Model:GetScale()

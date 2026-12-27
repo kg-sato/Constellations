@@ -396,15 +396,15 @@ end
 
 local TW, STAR, CUBE = { FXKit.T.twinkle, "loop" }, { FXKit.T.star4 }, { FXKit.T.cubeglow, "pick", 2 }
 local MARK = {
-	Epic = { Tex = "mark_epic", Tint = 0.62, Size = 1, Alpha = 0.72, Turn = 0.22, Ribbon = { rgb(214, 160, 255), rgb(120, 40, 230) } },
-	Legendary = { Tex = "mark_legendary", Size = 1.05, Alpha = 0.66, Turn = 0.1, Light = { TW, 1.6, rgb(255, 250, 214), rgb(255, 196, 40) }, Ribbon = { rgb(255, 240, 160), rgb(240, 150, 20) } },
-	Mythic = { Tex = "mark_mythic", Tint = 0.62, Size = 1.12, Alpha = 0.8, Turn = -0.08, Light = { CUBE, 2, rgb(255, 220, 236), rgb(255, 64, 140) }, Ribbon = { rgb(255, 180, 214), rgb(220, 20, 110) } },
-	Sacred = { Tex = "mark_sacred", Tint = 0.78, Size = 1.18, Alpha = 0.82, Light = { STAR, 2.2, rgb(255, 255, 246), rgb(255, 214, 120) }, Ribbon = { rgb(255, 252, 230), rgb(214, 160, 60) } },
-	Divine = { Tex = "mark_divine", Size = 1.22, Alpha = 0.74, Turn = 0.14, Light = { CUBE, 2.6, rgb(255, 236, 160), rgb(255, 118, 26) }, Ribbon = { rgb(255, 232, 150), rgb(240, 90, 16) } },
-	Celestial = { Tex = "mark_celestial", Tint = 0.72, Size = 1.25, Alpha = 0.78, Turn = 0.2, Light = { TW, 3, rgb(255, 255, 255), rgb(150, 160, 255) }, Ribbon = { rgb(220, 226, 255), rgb(70, 66, 216) } },
-	Eternal = { Tex = "mark_eternal", Tint = 0.66, Size = 1.4, Alpha = 0.86, Light = { CUBE, 3.2, rgb(255, 220, 210), rgb(255, 50, 70) }, Ribbon = { rgb(255, 196, 190), rgb(190, 10, 40) } },
-	Cosmic = { Tex = "aura_galaxy", Size = 1.35, Alpha = 0.84, Turn = 0.26, Light = { STAR, 3.6, rgb(255, 226, 255), rgb(240, 90, 255) }, Ribbon = { rgb(255, 190, 255), rgb(90, 60, 236) } },
-	Supreme = { Tex = "mark_supreme", Size = 1.35, Alpha = 0.7, Turn = 0.18, Light = { CUBE, 4, unpack(RAINBOW) }, Ribbon = RAINBOW },
+	Epic = { Tex = "mark_epic", Size = 1, Alpha = 0.9, Turn = 0.22, Ribbon = { rgb(214, 160, 255), rgb(120, 40, 230) } },
+	Legendary = { Tex = "mark_legendary", Size = 1.05, Alpha = 0.85, Turn = 0.1, Light = { TW, 1.6, rgb(255, 250, 214), rgb(255, 196, 40) }, Ribbon = { rgb(255, 240, 160), rgb(240, 150, 20) } },
+	Mythic = { Tex = "mark_mythic", Size = 1.12, Alpha = 0.92, Turn = -0.08, Light = { CUBE, 2, rgb(255, 220, 236), rgb(255, 64, 140) }, Ribbon = { rgb(255, 180, 214), rgb(220, 20, 110) } },
+	Sacred = { Tex = "mark_sacred", Size = 1.18, Alpha = 0.9, Light = { STAR, 2.2, rgb(255, 255, 246), rgb(255, 214, 120) }, Ribbon = { rgb(255, 252, 230), rgb(214, 160, 60) } },
+	Divine = { Tex = "mark_divine", Size = 1.22, Alpha = 0.88, Turn = 0.14, Light = { CUBE, 2.6, rgb(255, 236, 160), rgb(255, 118, 26) }, Ribbon = { rgb(255, 232, 150), rgb(240, 90, 16) } },
+	Celestial = { Tex = "mark_celestial", Tint = 0.78, Size = 1.25, Alpha = 0.9, Turn = 0.2, Light = { TW, 3, rgb(255, 255, 255), rgb(150, 160, 255) }, Ribbon = { rgb(220, 226, 255), rgb(70, 66, 216) } },
+	Eternal = { Tex = "mark_eternal", Size = 1.4, Alpha = 0.95, Light = { CUBE, 3.2, rgb(255, 220, 210), rgb(255, 50, 70) }, Ribbon = { rgb(255, 196, 190), rgb(190, 10, 40) } },
+	Cosmic = { Tex = "aura_galaxy", Size = 1.35, Alpha = 0.92, Turn = 0.26, Light = { STAR, 3.6, rgb(255, 226, 255), rgb(240, 90, 255) }, Ribbon = { rgb(255, 190, 255), rgb(90, 60, 236) } },
+	Supreme = { Tex = "mark_supreme", Size = 1.35, Alpha = 0.82, Turn = 0.18, Light = { CUBE, 4, unpack(RAINBOW) }, Ribbon = RAINBOW },
 	Secret = { Tex = "mark_secret", Size = 1.45, Alpha = 0.9, Turn = 0.12, Light = { TW, 4.4, rgb(236, 255, 252), rgb(40, 255, 230) }, Ribbon = { rgb(190, 255, 248), rgb(0, 130, 130) } },
 	Ascended = { Tex = "mark_ascended", Size = 1.4, Alpha = 0.86, Turn = 0.07, Light = { STAR, 4.8, rgb(255, 255, 255), rgb(150, 190, 255) }, Dawn = "mark_dawn_ascended", Tall = 0.95, Ribbon = { rgb(255, 255, 255), rgb(130, 170, 250) } },
 	Primordial = { Tex = "mark_primordial", Size = 1.5, Alpha = 0.92, Turn = 0.09, Light = { CUBE, 5.4, rgb(255, 246, 190), rgb(255, 120, 30), rgb(150, 20, 6) }, Dawn = "mark_dawn_primordial", Tall = 1.05, Ribbon = { rgb(255, 236, 150), rgb(255, 90, 20) } },
@@ -418,7 +418,7 @@ local function rim(q, a, light)
 	for i = 3, n do
 		colours[i - 2] = ColorSequenceKeypoint.new((i - 3) / (n - 3), light[i])
 	end
-	local size = min(0.024 * h, 0.4)
+	local size = min(0.05 * h, 0.7) -- a cube or a star fills half of its picture
 	return FXKit.emitter(q.p, {
 		tex = light[1][1], book = light[1][2], grid = light[1][3], light = 0.4, color = ColorSequence.new(colours), life = NR(1.6, 2.6),
 		size = seq({ size * 0.3, size, size * 0.2 }, 0.3), alpha = fade(0.05, 0.2, 0.6), speed = NR(0.05 * h, 0.13 * h), spread = Vector2.new(8, 8), spin = NR(-50, 50),

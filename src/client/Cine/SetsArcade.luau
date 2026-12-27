@@ -186,12 +186,12 @@ local LANES = {
 	{ { V(178, 17, -538), V(6, 17, -538), 58 }, { V(6, 5, -546), V(178, 5, -546), 74 }, { V(178, -6, -541), V(6, -6, -541), 46 } },
 }
 
--- which of the four prizes a piece of the wings belongs to: the arms, the lower pair, the great blades, the glass
+-- which of the four prizes a piece of the wings belongs to: the pack, the left wing, the right one, the light in both
 local function prizeOf(name)
-	return if name:find("Glass") then 4 elseif name:find("Bottom") then 2 elseif name:find("TopOuter") then 3 else 1
+	return if name:find("Glow") then 4 elseif name:find("WingL") then 2 elseif name:find("WingR") then 3 else 1
 end
-local function pane(name) -- the order the glass comes in
-	return if name:find("TopInner") then 1 elseif name:find("Bottom") then 2 else 3
+local function pane(name) -- the order the light comes in
+	return if name:find("WingL") then 1 else 2
 end
 
 ------------------------------------------------------------------------------------------------ the set

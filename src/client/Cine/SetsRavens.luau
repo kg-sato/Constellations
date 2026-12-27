@@ -986,8 +986,9 @@ function X.Late(w, film)
 			end
 		end
 		for _, e in old.all do
-			if e.outer and e.pivot and e.rel0.X > 0 and e.p.Name:find("Top", 1, true) then
-				gem = cf * (if e.parent and e.parent.turn then e.parent.turn else CFrame.identity) * e.pivot * CF(0, 0.1, -0.5)
+			if e.p.Name == "WingR" then -- at the elbow
+				local at = Sets.OnBone(old.Model, "WingR_Fore", V(0, 0, -0.6), 1)
+				gem = at and CF(at)
 			end
 		end
 		if scene == "whirl" then -- piece by piece the ravens carry them off

@@ -172,7 +172,7 @@ local function measure(pet: Model): any
 	local body = boxes.Body or boxes.Head or { Part = pet.PrimaryPart or pet:FindFirstChildWhichIsA("BasePart", true), Rest = CFrame.identity, Lo = least, Hi = most }
 	local scale = tonumber(pet:GetAttribute("RevealScale")) or 1
 	local seat = tonumber(pet:GetAttribute("SeatY"))
-	return { Pts = pts, Head = boxes.Head or body, Body = body, Size = most - least, Scale = scale, Seat = if seat then seat * scale else body.Hi.Y }
+	return { Pts = pts, Head = boxes.Head or body, Body = body, Size = most - least, Scale = scale, Seat = if seat then seat * scale else body.Hi.Y, Ahead = pet:GetAttribute("SeatAhead") and pet:GetAttribute("SeatAhead") * scale }
 end
 
 -- the pet's own space as its head or its body carries it now, set space: breathing, hops, looks. While it swells a still copy stands there
@@ -468,10 +468,10 @@ PICTURES[3] = {
 -- 4: his hips on its back behind the head, and on the level place of its head, in its own space
 local function onBack(S: any, k: number): Vector3
 	local p = S.Pet
-	return V(0, p.Seat * k + 0.72 * S.Tall, math.max((p.Body.Lo.Z + p.Body.Hi.Z) / 2 * k - 0.2, p.Head.Hi.Z * k + 0.45))
+	return V(0, p.Seat * k + 0.72 * S.Tall, if p.Ahead then -p.Ahead * k else math.max((p.Body.Lo.Z + p.Body.Hi.Z) / 2 * k - 0.2, p.Head.Hi.Z * k + 0.45))
 end
 local function onHead(S: any, k: number): Vector3
-	local h, seat = S.Pet.Head, SEAT[S.Env.SpeciesId]
+	local h, seat = S.Pet.Head, if S.Model:GetAttribute("GameHeight") then nil else SEAT[S.Env.SpeciesId] -- SEAT was measured on the old models
 	local at = V((h.Lo.X + h.Hi.X) / 2, h.Hi.Y, (h.Lo.Z + h.Hi.Z) / 2) + (if seat then seat * S.Pet.Scale else V(0, 0, 0.28 * (h.Lo.Z - h.Hi.Z)))
 	return at * k + V(0, 0.66 * S.Tall, 0.55)
 end
@@ -767,6 +767,7 @@ local function begin(S: any)
 	if S.Told then
 		S.LandT = 0
 	end
+	env.PetMove(false)
 	-- the ending goes on telling its beats, but where the two are and what they do is this picture's
 	local mark, petPose = env.Mark, env.PetPose
 	S.Look = env.PetLook

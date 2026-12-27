@@ -37,7 +37,9 @@ local M = {}
 -- pieces a second for one creature by rarity (Common .. Primordial); its layers share them
 M.RATE = { 2.4, 3.4, 4.5, 5.8, 7.2, 8.6, 9.8, 11.2, 12.4, 13.4, 14.6, 15.6, 16.8, 18.2, 19.6 }
 local MOST = 2.4 -- studs: no piece is larger, however large the creature
-local LARGE, SOFT = 1.6, 1.2 -- all pieces, and those behind the creature: seen from the gate of a pen in the hub's bright light (2026-12-27)
+local LARGE, SOFT = 1.35, 1.15 -- all pieces, and those behind the creature: seen from the gate of a pen in the hub's bright light (2026-12-27)
+-- how much larger a picture has to be so that what one sees of it has the size asked for: an ember fills an eighth of its picture, a leaf all of it
+local FILL = { ember = 2.8, twinkle = 2, star = 1.7, spark = 2, rain = 2.2, wisp = 1.5, smoke = 1.6, grains = 1.7, flame = 1.4, snow = 1.3, shard = 1.2, nebula = 1.2, glow = 1.6 }
 local GLARE = 0.08 -- light that adds itself is only white on the bright lawn: the pieces keep their own colours
 local WALKS, RUNS = 0.8, 60 -- studs a second between which its feet raise dust
 local sin, rad = math.sin, math.rad
@@ -131,12 +133,13 @@ local function emitter(self: any, host: Instance, k: Kind, o: any): ParticleEmit
 		return nil
 	end
 	local h: number, v: number = self.h, o.Speed or 1
-	local size, grow = math.min((o.Size or k.Size) * h * (if k.back then SOFT else LARGE), MOST), o.Grow or k.Grow
+	local fill = FILL[o.Shape or k.Shape] or 1
+	local size, grow = math.min((o.Size or k.Size) * h * (if k.back then SOFT else LARGE), MOST) * fill, o.Grow or k.Grow
 	local life = if o.Life then { o.Life * 0.65, o.Life } else k.Life
 	local e = FXKit.emitter(host, {
 		tex = s[1], light = math.min(s[2], GLARE), influence = if s[2] == 0 then 1 else 0, book = s.book, grid = s.grid,
 		life = NumberRange.new(life[1], life[2]),
-		size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * math.min(1, grow) * 0.6), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, math.min(size * grow, MOST)) }),
+		size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * math.min(1, grow) * 0.6), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, math.min(size * grow, MOST * fill)) }),
 		alpha = FXKit.fade(s.thin or 0.08, 0.2, 0.6),
 		color = tone(o.Color),
 		speed = NumberRange.new(k.Speed[1] * h * v, k.Speed[2] * h * v),

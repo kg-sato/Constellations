@@ -33,15 +33,14 @@ STEPS = {
     "vfx": (["vfx_upload.py"], None, "FAILED", True),
     "sync": (["studio.py", "sync"], None, "rror", True),
     "world": (["build_world.py", "Hub", "Plots"], "OK in", "FAILED", True),  # Day 15: rebake the hub and plots in Edit
-    "pets": (["stud_pets_swap.py", "--sculpt"], None, "UPLOAD FAILED", True),
-    "seats": (["pet_seats_apply.py"], None, None, False),
+    "pets": (["beasts_install.py", "all"], None, "FAILED", True),
     "tables": (["gates/section_tables.py"], "SECTION TABLES OK", None, False),  # Day 17: a row per section everywhere
     "ids": (["asset_ids.py"], ", 0 problems", None, False),  # 2026-12-21: every asset ID is logged, every sky is whole
     "gate0": (["studio.py", "luau", "tools/gates/gate0.luau"], "GATE0 PASS", None, False),
     "compile": (["studio.py", "luau", "tools/gates/compile_check.luau"], ", 0 errors", None, False),
     "hud": (["hud_shots.py", TAG, "pc_16x9", "phone_20x9"], None, None, False),
     "reveal": (["reveal_time.py", TAG], "errors 0", None, False),
-    "petcost": (["pets_perf.py", "80"], "after", None, False),
+    "petcost": (["pets_perf.py", "80"], "80 above", None, False),
     "flight": (["flight_full.py"], None, None, False),
     "leak": (["leak_probe.py"], None, None, False),
     "sweep": (["screens_sweep.py"], None, None, False),
@@ -124,7 +123,6 @@ def main():
         step("world")
     if a.pets:
         step("pets")
-        step("seats")
     step("tables")
     step("ids")
     step("gate0")

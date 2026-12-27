@@ -211,7 +211,7 @@ local function kit(c)
 			NoSigns = true,
 			Alone = true,
 			Busy = c.Name or "SkyEvent",
-			Skip = L - 0.02,
+			Skip = c.Skip or L - 0.02,
 			SkipAfter = c.SkipAfter,
 			Film = { Length = L, Shots = shots, Cues = k.Cues, Slow = slow },
 			Step = function(f, dt)

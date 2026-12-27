@@ -136,7 +136,8 @@ local function opened(set: any, x: any, t: number, at: Vector3)
 	for _, q in x.cover do
 		if q.a then
 			local lean = PI / 2 + 0.2 - 1.85 * Kit.back(t, q.late, q.late + 0.32, 2) -- flat in the grass: they must not stand before the pet
-			set:Put(q.p, CFrame.new(at) * CFrame.Angles(0, q.a, 0) * CFrame.new(0, -0.2, q.r) * CFrame.Angles(0, PI, 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0, -10 * q.k))
+			local sunk = 3.4 * q.k * smooth(t, q.late + 0.1, q.late + 0.5) -- a leaf is a bowl, and the bigger the creature the deeper: its rims stood before the legs
+			set:Put(q.p, CFrame.new(at) * CFrame.Angles(0, q.a, 0) * CFrame.new(0, -0.2 - sunk, q.r) * CFrame.Angles(0, PI, 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0, -10 * q.k))
 		elseif t < 0.12 and not q.size then
 			set:Size(q.p, 1 - 0.8 * t / 0.12)
 			set:Put(q.p, CFrame.new(at + q.at * (1 + 5 * t)) * CFrame.Angles(0, q.turn, 0))

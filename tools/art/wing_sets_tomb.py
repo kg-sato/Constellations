@@ -1,8 +1,8 @@
 """The models of the Sandglass Wings' film, "The tomb" (docs/SET_FILMS.md section 6, src/client/Cine/SetsTomb.luau): the buried hall, its falcon
-statues, the great glass between its two posts, the cog wheels, the stairway with its doors, sand that falls and sand that lies, the amber feather,
-and the red desert above. How to build it: setkit.py.
+statues, the great glass between its two posts, the cog wheels, sand that falls and the amber feather. How to build it: setkit.py. The stairway, its
+doors and the desert, which the film left on 2026-12-27, are in git (64740f40).
 
-Statues and doors look toward -Z. The hall: he comes down at +Z, the glass stands at -Z. The stairway climbs toward -Z, one up for two along."""
+Statues look toward -Z. The hall: he comes down at +Z, the glass stands at -Z."""
 import math
 import os
 import sys
@@ -52,31 +52,6 @@ def shell(outline, n, start=0.0, turn=360.0):
     rings = [[(r * math.sin(t), h, r * math.cos(t)) for r, h in outline] for t in (math.radians(start + turn * i / n) for i in range(n if whole else n + 1))]
     s = S.loft(rings, 40, closed=whole)
     return s if S._volume(s) > 0 else S.Solid(s.v, [q[::-1] for q in s.f], 40)
-
-
-def dunes(m, cell, step, w, d, height, foot, **paints):
-    """a field of sand in terraces: height(x, z) in studs"""
-    top = max(height(x, z) for x in np.linspace(-w / 2, w / 2, 40) for z in np.linspace(-d / 2, d / 2, 40))
-    g = m.grid(cell, (-w / 2, foot, -d / 2), (w / 2, top + step, d / 2), **paints)
-    h = np.vectorize(height)(g.X[:, 0, :], g.Z[:, 0, :])
-    h = np.round(h / step) * step
-    keys = list(paints)
-    g.put(keys[0], g.Y < h[:, None, :])
-    for k in keys[1:]:
-        g.put(k, (g.Y < h[:, None, :]) & (g.Y > h[:, None, :] - cell * .9) & ((np.round(h / step) % 2 == 1)[:, None, :]))
-    return g
-
-
-def mounds(m, w, d, n, high, seed, hollow=0.0):
-    """sand that lies: a slab whose top is at 0, and n soft heaps on it; hollow = how much lower it lies along the middle"""
-    r = np.random.default_rng(seed)
-    m.add(brick((w, 7, d), .12), "sand", at=(0, -3.5, 0))
-    for i in range(n):
-        x, z = r.uniform(-.46, .46) * w, ((i + .5) / n - .5) * d * .94
-        side = (abs(x) / (w / 2)) ** 1.5
-        k = r.uniform(.75, 1.25) * (1 - hollow * (1 - side))
-        a = r.uniform(.2, .3) * w
-        m.add(S.ball((2 * a * r.uniform(.9, 1.3), 2 * high * k, 1.7 * a), n=12, m=8, power=2.3), "sand", at=(x, .1, z), rot=(0, r.uniform(-40, 40), 0))
 
 
 # ------------------------------------------------------------------------------------------------ the hall
@@ -137,14 +112,6 @@ def TombHall():
     for z in (52, 16, -20, -56):                                        # a strip of light under every second course
         for s in (-1, 1):
             m.add(brick((1.4, 2.2, 9), .3), "glow", at=(s * 42.6, 29.5, z - 8), part="GlowLamp")
-    return m
-
-
-@T.model
-def TombPlate():
-    m = T.Set("TombPlate", grow=1, least=0)
-    m.add(brick((9, 3, 9), .14), "bronze2", at=(0, -1.5, 0))
-    m.add(brick((5.6, .5, 5.6), .3), "turq", at=(0, .05, 0))
     return m
 
 
@@ -267,103 +234,6 @@ def TombFeather():
     return m
 
 
-# ------------------------------------------------------------------------------------------------ the way out
-
-DOORS, LAND = (-14, -32, -50, -74), 26.0                                # where the doors stand; how high the last room lies
-
-
-def up(z):
-    return -.5 * z
-
-
-@T.model
-def TombRun():
-    r = np.random.default_rng(5)
-    m = T.Set("TombRun", grow=1.6, reach=24)
-    for j in range(10):
-        z = 34 - 9 * j
-        y = up(z)
-        for s in (-1, 1):
-            for k in range(3):
-                m.add(brick((5, 7.4, 8.8), .13), "dark" if (j + k) % 2 else "stone", at=(s * (10 + r.uniform(-.35, .35)), y - 1.6 + 7.4 * k, z))
-        m.add(brick((26, 5, 9.4), .16), "dark" if j % 2 else "stone", at=(0, y + 20, z), part="Roof")
-        if j % 2 == 0:
-            for s in (-1, 1):
-                m.add(brick((1, 3, 1.6), .3), "glow", at=(s * 7.5, y + 8.4, z), part="GlowLamp")
-                m.add(brick((1.8, 1.4, 2.8), .3), "bronze2", at=(s * 7.4, y + 6.2, z))
-    for z in DOORS:                                                     # a frame for each door
-        y = up(z) if z > -51 else LAND
-        for s in (-1, 1):
-            m.add(brick((4, 23, 5), .16, (.9, .9)), "stone2", at=(s * 7.6, y + 8, z))
-            m.add(brick((4.6, 2.6, 5.6), .22), "bronze2", at=(s * 7.6, y + 13, z))
-        m.add(brick((20, 5.4, 5.4), .16), "stone2", at=(0, y + 16.8, z))
-        for s in (-1, 1):
-            m.add(brick((3.4, 3.4, 1.2), .26), "turq", at=(0, y + 16.8, z + 2.6 * s))
-    for i in range(4):                                                  # the last room: wide and level, a shaft over it
-        for x in (-10.4, 0, 10.4):
-            m.add(brick((10.3, 3, 5.9), .1), "floor" if x else "stone2", at=(x, LAND - 1.5, -52.6 - 6 * i))
-    for s in (-1, 1):
-        for k in range(3):
-            y = LAND + 3.4 + 7.4 * k
-            for j in range(3):
-                m.add(brick((5, 7.3, 8.2), .13), "dark" if (j + k) % 2 else "stone", at=(s * (17 + r.uniform(-.35, .35)), y, -54 - 8.3 * j))
-            for z in (-51.5, -75.5):
-                m.add(brick((8.6, 7.3, 4), .13), "stone" if k % 2 else "dark", at=(s * 12.4, y, z + r.uniform(-.2, .2)))
-        for z in (-57.8, -66.6):
-            m.add(brick((1, 3, 1.6), .3), "glow", at=(s * 14.4, LAND + 8.4, z), part="GlowLamp")
-            m.add(brick((1.8, 1.4, 2.8), .3), "bronze2", at=(s * 14.3, LAND + 6.2, z))
-    for x, y, z, size in ((0, 8, -87, (22, 24, 4)), (-9.4, 8, -81, (5, 24, 10)), (9.4, 8, -81, (5, 24, 10)), (0, -1.5, -81, (16, 3, 9)), (0, 19, -81, (16, 4, 9))):
-        m.add(brick(size, .1), "dark", at=(x, LAND + y, z))             # what lies behind the last door
-    for x, z, w, d in ((0, -52.6, 34, 4), (0, -71.6, 34, 6), (-13, -61.6, 8, 14.4), (13, -61.6, 8, 14.4)):
-        m.add(brick((w, 6, d), .16), "stone", at=(x, LAND + 22, z), part="Roof")
-    for k in range(4):
-        y = LAND + 30 + 10 * k
-        for x, z, w, d in ((0, -52.6, 26, 4), (0, -70.6, 26, 4), (-11, -61.6, 4, 14.4), (11, -61.6, 4, 14.4)):
-            m.add(brick((w, 9.9, d), .12), "stone2" if k % 2 else "stone", at=(x, y, z), part="Roof")
-    return m
-
-
-@T.model
-def TombRoller():
-    """the wheel that comes after him: 6 to the ends of its teeth, its axle along x"""
-    m = T.Set("TombRoller", grow=1.6, least=0)
-    m.add(S.lathe([(3.9, -2.7), (4.8, -2.4), (4.8, 2.4), (3.9, 2.7)], n=20), "bronze2", rot=(0, 0, 90))
-    for k in range(10):
-        t = math.radians(36 * k)
-        m.add(brick((4.4, 1.9, 1.7), .2, (.9, .66)), "bronze2", at=(0, 5.1 * math.cos(t), 5.1 * math.sin(t)), rot=(36 * k, 0, 0), up=(1, 0, 0))
-    for s in (-1, 1):
-        m.add(S.lathe([(2.9, 0), (2.9, .5), (2.4, .8)], n=14), "bronze", at=(s * 2.5, 0, 0), rot=(0, 0, -90 * s))
-        m.add(S.ball((1.4, 2.6, 2.6), n=8, m=5, power=2.4), "glow", at=(s * 3.2, 0, 0), part="GlowGem")
-    return m
-
-
-@T.model
-def TombSteps():
-    """the treads: 2.4 deep, 1.2 high, so that a step on they lie where they lay. The first one's edge at 0, 0, 34"""
-    m = T.Set("TombSteps", grow=1, least=0)
-    for k in range(36):
-        m.add(brick((14.4, 2.6, 3), .08), "stone2" if k % 2 else "floor", at=(0, -17 + 1.2 * k - 1.3, 34 - 2.4 * k - 1.2))
-    return m
-
-
-@T.model
-def TombDoor():
-    """two halves that shut in the middle; its foot at 0"""
-    m = T.Set("TombDoor", loose=True, grow=1.8, least=0)
-    for s, part in ((-1, "Left"), (1, "Right")):
-        m.add(brick((6, 15, 2.2), .1), "bronze", at=(s * 3, 7.5, 0), part=part)
-        for y in (1.6, 13.4):
-            m.add(brick((5.6, 1.6, 2.9), .22), "bronze2", at=(s * 3, y, 0), part=part)
-        half = [(.0, -3.6), (1.4, -3.3), (2.6, -2.5), (3.3, -1.4), (3.6, 0), (3.3, 1.4), (2.6, 2.5), (1.4, 3.3), (.0, 3.6)]
-        m.add(S.plate([(s * x, y) for x, y in half], 3.1, .3, 1), "bronze2", at=(0, 7.5, 0), part=part)
-        half = [(x * .56, y * .56) for x, y in half]
-        m.add(S.plate([(s * x, y) for x, y in half], 3.7, .3, 1), "turq", at=(0, 7.5, 0), part=part)
-        for a in (30, 90, 150):
-            t = math.radians(a)
-            m.add(along((s * 3.7 * math.sin(t), 7.5 + 3.7 * math.cos(t), 0), (s * 5.4 * math.sin(t), 7.5 + 5.4 * math.cos(t), 0), (1, 2.8), (.6, 1)), "bronze2", part=part)
-    return m
-
-
 @T.model
 def TombFall():
     """sand that falls: 72 long from 0 down, and 8 further it looks the same"""
@@ -373,47 +243,7 @@ def TombFall():
     return m
 
 
-@T.model
-def TombFlood():
-    """the sand that fills the hall; it is pushed up from below"""
-    m = T.Set("TombFlood", grow=1.4)
-    mounds(m, 90, 165, 20, 7, 4, .72)
-    return m
-
-
-@T.model
-def TombFill():
-    """the sand in the last room, level at 0"""
-    m = T.Set("TombFill", grow=1.6)
-    mounds(m, 29.6, 23.6, 13, 1.5, 9)
-    return m
-
-
 # ------------------------------------------------------------------------------------------------ above
-
-@T.model
-def TombDesert():
-    m = T.Set("TombDesert", grow=1.3, reach=60)
-
-    def h(x, z):
-        d = math.hypot(x, z)
-        a = 9 * math.sin(x * .021 + 1.7 + .9 * math.sin(z * .011)) + 7 * math.sin(z * .034 + x * .012)
-        rim = 46 * T.np.clip((d - 190) / 170, 0, 1) ** 1.3 * (.62 + .38 * math.sin(math.atan2(x, z) * 5 + 1))
-        flat = T.np.clip((d - 20) / 60, 0, 1)
-        return a * flat + rim
-    dunes(m, 14, 4.67, 700, 700, h, -28, Dune=(226, 116, 72), Lit=(250, 156, 92))
-    return m
-
-
-@T.model
-def TombPyramid():
-    m = T.Set("TombPyramid", grow=2, least=0)
-    for k in range(6):
-        w = 60 - 10 * k
-        m.add(brick((w, 8, w), .1, (.94, .94)), "stone" if k % 2 else "stone2", at=(0, 3 + 7.8 * k, 0))
-    m.add(brick((7, 7, 7), .1, (.2, .2)), "bronze2", at=(0, 52, 0))
-    return m
-
 
 if __name__ == "__main__":
     T.run("Tomb")

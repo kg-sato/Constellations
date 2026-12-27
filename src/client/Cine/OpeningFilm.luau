@@ -25,6 +25,7 @@ local Client = script.Parent.Parent
 local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local WingRig = require(Flight:WaitForChild("WingRig"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
 local SkyMotion = require(Flight:WaitForChild("SkyMotion"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
@@ -243,6 +244,7 @@ local function bigWing(model)
 		if p:IsA("BasePart") and p:GetAttribute("Side") == -1 and p:GetAttribute("Layer") == "Top" and p:GetAttribute("Seg") then
 			local big = p:Clone()
 			big:ClearAllChildren()
+			WingRig.Copy(big, p)
 			big.Anchored, big.CastShadow, big.Size = true, false, p.Size * WING
 			table.insert(list, { p, big })
 		end
@@ -263,6 +265,7 @@ local function sweep(list, t, body, eye, look)
 		for _, w in list do
 			local own = body:ToObjectSpace(w[1].CFrame)
 			w[2].CFrame = at * CFrame.new((own.Position - mid) * WING) * own.Rotation
+			WingRig.Copy(w[2], w[1])
 		end
 	end
 end

@@ -2,8 +2,7 @@
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
     python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [open=N] [end=N] [out=<folder>]     (default: pc_16x9 whole short)
 whole = a first landing, short = a later landing, calm = the whole one under Reduced Motion, skip = a second landing, the
-whole film with a real click that skips it. A case may name its section and what comes of the
-ring in it: short@3, whole@5:miss, short@7:press (good and miss are forced and the ring closes unpressed; press = the key
+whole film with a real click that skips it. A case may name its section: short@3.
 open= / end= force the opening and the ending of every case (Pets/FallOpenings, FallEndings; 1 = FallFilm's own); without them they take turns.
 The landings come through the Studio seam QAReveal, the path every landing takes on the client, out of the section's own sky and light
 (seam QASection) as in a flight; a flight's own landing is tools/pick_probe.py.
@@ -74,20 +73,11 @@ local bad = if g then require(game:GetService('ReplicatedStorage').Shared.UI.UIV
 return string.format('clock %.2f bright %.2f ambient %s sky %s | root %.0f,%.1f,%.0f | cam %s %.0f,%.1f,%.0f fov %.0f | still there [%s] | text [%s] | skipped %s', L.ClockTime, L.Brightness, L.OutdoorAmbient:ToHex(),
 	string.match(L:FindFirstChildOfClass('Sky').SkyboxBk, '%d+$') or '?', r.X, r.Y, r.Z, c.CameraType.Name, c.CFrame.X, c.CFrame.Y, c.CFrame.Z, c.FieldOfView, table.concat(left, ' '), table.concat(text, ' | '),
 	tostring(string.find(tostring(p:GetAttribute('QARevealMarks')), 'skipFilm') ~= nil))"""
-RING = "local t, g = os.clock(), nil repeat task.wait() g = p.PlayerGui:FindFirstChild('QteUI') until g and g.Enabled or os.clock() - t > 45 return 1"
 ERRORS = r"error|Stack Begin|attempt to|FallFilm|WakeReveal\]|Film shots"
 
 
-def watch(code="", stop=99, cap=75, press=False):
-    """press = the player's part: E, again and again while the ring is there (one that is too early only wobbles it)"""
-    look = WATCH % (cap, stop)
-    if press:  # the client watches on by itself while the keys are sent
-        client(code + f"p:SetAttribute('QAWatch', nil) task.spawn(function() p:SetAttribute('QAWatch', (function() {look} end)()) end) " + RING)
-        studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [x for _ in range(9) for x in ({"action": "keyPress", "key_code": "E"}, {"action": "wait", "wait_time_ms": 170})]})
-        raw = client("while not p:GetAttribute('QAWatch') do task.wait(0.1) end return p:GetAttribute('QAWatch') .. ' RING ' .. tostring(p:GetAttribute('QAQteLast'))")
-        print("   the ring:", raw.rpartition(" RING ")[2])
-    else:
-        raw = studio.run(LP + code + look, "Client")
+def watch(code="", stop=99, cap=75):
+    raw = studio.run(LP + code + WATCH % (cap, stop), "Client")
     m = re.search(r"WATCH (\{.*\})", raw)
     if not m:
         print("   no answer", raw[-300:])
@@ -192,8 +182,8 @@ def seed(save):
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(save) if save else 'nil'}) return 1", "Edit")
 
 
-def landing(n, zone, ring=""):
-    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
+def landing(n, zone):
+    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) "
     return force + START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
 
 
@@ -230,27 +220,26 @@ def main():
         print("hub", st, flush=True)
         time.sleep(2)
         for name in CASES:
-            case, _, how = name.partition("@")
-            zone, ring = (how.split(":") + [""])[:2]
-            label = DEV[0] + (f"_zone{zone}" if zone else "") + (f"_{ring}" if ring else "")
-            how = (zone or "1", ring)
+            case, _, zone = name.partition("@")
+            label = DEV[0] + (f"_zone{zone}" if zone else "")
+            zone = zone or "1"
             if case == "calm":
                 client(REDUCED % "true")
             print(name, flush=True)
             review_play.front()
-            section(how[0])
+            section(zone)
             report[name + " before"] = client(STATE)
             cells, spans = [], []
             film(True)
             if case == "skip":
-                watch(landing(2, *how), stop=1)
+                watch(landing(2, zone), stop=1)
                 time.sleep(2)  # a click in the film's first second does not count
                 # in the picture on every device; 640, 300 lay on a phone's lower black bar, where RevealUI's button does not reach
                 studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
                 got = watch(cap=20)
                 got = got and {**got, "at": [("1", got["at"][0][1]), got["at"][-1]]}
             else:
-                got = watch(landing(5 if case == "short" else 1, *how), press=ring == "press")
+                got = watch(landing(5 if case == "short" else 1, zone))
             report[name + " pick"] = client("task.wait(1.2) " + STATE)
             clip = keep(case, label, film(False))
             if got:

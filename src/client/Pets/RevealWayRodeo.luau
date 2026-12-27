@@ -210,7 +210,6 @@ return function(K: any): any
 
 	function W.Open(): number
 		sfx(0, "BedStorm", 0.7)
-		sfx(0, "RainLoop", 0.35)
 		sfx(0, "CueGift", 0.9, 1, { Land = 5.2, FadeIn = 0.6 }) -- its tune begins as he lands on it
 		cue(0.42, { Do = function() -- the first hops are only heard
 			env.Veil(0)
@@ -347,7 +346,6 @@ return function(K: any): any
 		end })
 		sfx(0.44, "CloudHit", 0.7, 1)
 		sfx(0, "BedStorm", 0.7)
-		sfx(0, "RainLoop", 0.35)
 		return function(at4: number)
 			shot({ At = at4, Mm = 24, Hand = 0.5, Cam = { at(-5.4, 1.2, 12.4), at(-4.2, 6.5, 14.4) }, Look = watch(0.8) })
 		end

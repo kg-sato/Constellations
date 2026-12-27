@@ -19,6 +19,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local WingRig = require(Flight:WaitForChild("WingRig"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 local EventsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("EventsConfig"))
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath"))
@@ -316,6 +317,7 @@ function PotionFilm.Play(o)
 	for _, d in if wings then wings:GetDescendants() else {} do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			local p = still(d, giants)
+			WingRig.Copy(p, d)
 			p.Color = RGB(255, 206, 92)
 			if p:IsA("MeshPart") then
 				p.TextureID = "" -- a wing's own colours are in its picture
@@ -339,6 +341,7 @@ function PotionFilm.Play(o)
 			bigSpots[i] = if u > 0 then me * (r.Rotation + back + (r.Position - back) * much) else AWAY
 			if u > 0 then
 				big[i].Size = d.Size * much
+				WingRig.Copy(big[i], d)
 			end
 			d.LocalTransparencyModifier = if u > 0 then 1 else 0
 		end

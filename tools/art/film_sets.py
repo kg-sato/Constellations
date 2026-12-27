@@ -679,7 +679,7 @@ def lining(g, face, u, v):
 @model("Gift")
 def GiftFloor():
     """the bottom of the great gift, 52 square: over it the quilted floor its pets stand on (top at y 2, level with the walls once they
-    lie open), under it, for everybody who looks up at the gift, its finest side: the ribbon crossed in pleats, a gold frame with four
+    lie open), under it, for everybody who looks up at the gift, its finest side: the ribbon crossed, a gold frame with four
     feet, and a seal with four gold wings round a star (GlowStar). Under y 0 it goes into the meadow. Origin: as the box's, the
     middle at the height of the hinges."""
     lit = lambda c: [(r := K.S.ramp(c))[3], *r[1:]]  # what hangs under it is as bright as what lies on it: only its underside is ever looked at
@@ -699,11 +699,10 @@ def GiftFloor():
     g.put("GoldL", (ax > 20) & (az > 20) & (q < 22) & (Y > -8) & (Y < -6))
     f = m.grid(1, (-27, -9, -27), (27, -2, 27))
     X, Y, Z = f.X, f.Y, f.Z
-    for a, b in ((X, Z), (Z, X)):  # the crossed ribbon in straight pleats, round the frame and a stud beyond it
-        fold = np.array((1, 0, 0.55, 1, 0, 0.55))[np.minimum(np.floor(abs(a)).astype(int), 5)]
-        band = (abs(a) < 6) & (abs(b) < 27) & (Y > -5 - (fold > 0.9))
+    for a, b in ((X, Z), (Z, X)):  # the crossed ribbon, round the frame and a stud beyond it: one flat band with a hem along each edge, as on the walls
+        band = (abs(a) < 6) & (abs(b) < 27) & (Y > -5)
         f.put("TintRib", band)
-        f.heat(band, 0.45 + 0.55 * fold)
+        f.heat(band, np.where(abs(a) > 5, 0.55, np.where(abs(a) < 2, 1, 0.9)))
     r = np.hypot(X, Z)
     for sx in (-1, 1):  # a wing of three feathers in each field, spread from the seal to the corner
         for sz in (-1, 1):
@@ -720,25 +719,19 @@ def GiftFloor():
 
 @model("Gift")
 def GiftWall():
-    """one side of the great gift: 44 wide, 36 tall, 2 thick, its outside at -Z. TintWrap = paper, TintRib = ribbon.
+    """one side of the great gift: 44 wide, 36 tall, 2 thick, its outside at -Z. TintWrap = paper. Its ribbon is hub_sets.GiftBandWall.
     Origin: the middle of its bottom edge (the hinge)."""
     m = K.Model("GiftWall", GIFT, stud=(2, 2), studs=("", "TintWrap"))
     g = m.grid(2, (-22, 0, -4), (22, 36, 2))
     X, Y, Z = g.X, g.Y, g.Z
     g.put("TintWrap", Z > -2)
     lining(g, (Z > 0) & (abs(X) < 20) & (Y > 2) & (Y < 34), X, Y - 6)
-    g.put("Gold", (abs(X) < 8) & (abs(X) > 6) & (Z > -4) & (Z < -0))
     # its upper edge lies right before the lens once the wall is down: a crenellated gold rim (closed, the lid covers it)
     teeth = np.floor((X + 22) / 4).astype(int) % 2 == 0
     g.put("Gold", (Y > 34) & (Z > -2) & (abs(X) > 6))
     g.put("GoldD", (Y > 34) & (Z > 0) & teeth & (abs(X) > 6))
     g.cut((Y > 34) & (Z > -2) & (Z < 0) & teeth & (abs(X) > 8))
-    # the ribbon hangs in folds with their own light and shade, so it never is one flat band
-    f = m.grid(1, (-6, 0, -5), (6, 36, 0))
-    fold = np.cos((f.X + 0.7 * np.sin(f.Y / 8)) * math.pi / 2.4) * 0.8 + 0.2 * np.sin(f.X * 0.6 - f.Y / 9)
-    f.put("TintRib", f.Z > np.minimum(-2.9, -3.4 - 1.1 * fold))
-    f.heat(f.solid, 0.55 + 0.45 * fold)
-    g.put("Gold", (Y < 2) & (Z > -4) & (Z < 0) & (abs(X) > 8))
+    g.put("Gold", (Y < 2) & (Z > -4) & (Z < 0) & (abs(X) > 6))
     for cx, cy in ((-15, 10), (15, 10), (-15, 26), (15, 26)):  # a small pair of wings on each field of the paper
         for i, (dy, w) in enumerate(((3, 6.4), (1, 5.2), (-1, 3.4))):
             g.put("Gold", (Z < -2) & (abs(X - cx) < w) & (abs(X - cx) > (1 if i else 2)) & (abs(Y - cy - dy) < 1.1))
@@ -748,7 +741,7 @@ def GiftWall():
 
 @model("Gift")
 def GiftLid():
-    """the lid: 50 square, 9 tall. Origin: the middle of its underside."""
+    """the lid: 50 square, 9 tall. Origin: the middle of its underside. Its ribbon is hub_sets.GiftBandLid."""
     m = K.Model("GiftLid", GIFT, stud=(2, 2), studs=("", "TintWrap"))
     g = m.grid(2, (-26, -4, -26), (26, 8, 26))
     X, Y, Z = g.X, g.Y, g.Z
@@ -758,29 +751,6 @@ def GiftLid():
     g.put("Gold", (q < 26) & (q > 22) & (Y > 4) & (Y < 6))
     g.put("Gold", (q < 26) & (q > 24) & (Y > -4) & (Y < -2))
     lining(g, (Y > 0) & (Y < 2) & (q < 22), X, Z)
-    rib = (np.minimum(abs(X), abs(Z)) < 6)
-    g.put("TintRib", rib & (q < 26) & (Y > 4) & (Y < 8))
-    g.put("TintRib", rib & (q < 26) & (q > 24) & (Y < 6))
-    return m
-
-
-@model("Gift")
-def GiftBow():
-    """the bow: 44 wide, 24 tall, four loops and two tails. Origin: the bottom of its knot."""
-    m = K.Model("GiftBow", {"TintRib": K.neutral(), "TintKnot": K.neutral()})
-    g = m.grid(1.5, (-27, 0, -21), (27, 27, 21))
-    X, Y, Z = g.X, g.Y, g.Z
-
-    def loop(yaw, tilt, L, h, w):
-        x, y, z = g.loc((0, 5, 0), (0, yaw, tilt))
-        u = x / L
-        half = h * np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)) * (0.45 + 0.75 * u)
-        return (u > 0) & (u < 1) & (abs(y) < half) & (abs(y) > half - 3.2) & (abs(z) < w * (0.55 + 0.6 * u))
-    for yaw in (0, 180):
-        g.put("TintRib", loop(yaw, 26, 26, 8.5, 6.5))
-    for yaw in (90, 270):
-        g.put("TintRib", loop(yaw, 38, 21, 7, 5.5))
-    g.put("TintKnot", g.rbox((0, 5, 0), (5, 5, 5), rnd=2))
     return m
 
 

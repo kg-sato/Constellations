@@ -130,7 +130,7 @@ for row = 1, 2 do
 		s.ping = math.floor(math.min(math.abs(a), 360 - math.abs(a)) / 45) * 2 + (if math.sin(rad(a)) < 0 then 1 else 2)
 	end
 end
-local PIECES = { "TopInner", "TopOuter", "BottomInner", "BottomOuter" }
+local PIECES = { "Arm", "P1_1", "P4_1", "P7_1" } -- the bones where a wing's four notes sound
 local NOTES = { 1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2 }
 
 -- where he floats, and the three hollow crystals: place, the turn of the front, the way his image looks, both in degrees off +Z
@@ -247,16 +247,11 @@ function X.Film(w)
 	w.K = K
 	w.lat = Lighting.GeographicLatitude
 	w.old, w.new = Sets.Wings(old.Tier, w.Folder), Sets.Wings(tier, w.Folder)
-	w.parts = {} -- the new pair's eight pieces, each with its light, in the order they come
-	for n = 1, 8 do
-		w.parts[n] = {}
-		local name, left = PIECES[(n + 1) // 2], n % 2 == 1
-		for _, e in w.new.all do
-			if e.p.Name:sub(1, #name) == name and (e.rel0.Position.X < 0) == left then
-				table.insert(w.parts[n], e)
-				e.n = n
-			end
-		end
+	for _, e in w.new.all do -- the left wing comes with the first note, the right one with the second; the others open them
+		e.n = if e.p.Name:find("WingR", 1, true) then 2 else 1
+	end
+	w.ping = function(n) -- where a note sounds, in the world
+		return Sets.OnBone(w.new.Model, (if n % 2 == 1 then "WingL_" else "WingR_") .. PIECES[(n + 1) // 2], Vector3.zero, 1) or me.Torso.Position
 	end
 	w.deck = w.St.cine.WingStats(w.St, tier)
 	w.twins = { me:Twin(w.Folder), me:Twin(w.Folder), me:Twin(w.Folder) }
@@ -343,10 +338,7 @@ function X.Film(w)
 	end })
 	for n = 1, 8 do
 		cue(K.ping + K.gap * (n - 1), { Sfx = "CrystalPing", Opts = { Pitch = NOTES[n] }, Shake = { 0.22, 0.1 }, Do = function()
-			local e = w.parts[n][1]
-			if e then
-				FX.Burst("MoonPing", function() return FXKit.layers(R.twinkles(5), Sets.Core(5, 3)) end, CF(e.p.Position), PALE, 0.8)
-			end
+			FX.Burst("MoonPing", function() return FXKit.layers(R.twinkles(5), Sets.Core(5, 3)) end, CF(w.ping(n)), PALE, 0.8)
 		end })
 	end
 	cue(K.ping + K.gap * 7 + 0.06, { Sfx = "WingCrystal" })
@@ -517,8 +509,7 @@ local function scaleAt(w, s, T)
 	if h >= 1 then
 		return nil
 	elseif h > 0 then
-		local e = w.parts[s.ping][1]
-		local to = w.Space:ToObjectSpace(e.p.CFrame).Position
+		local to = w.Space:PointToObjectSpace(w.ping(s.ping))
 		h *= h
 		return CFrame.new(ring.Position:Lerp(to, h)) * ring.Rotation * ANG(0, 3 * h, 0), k - 0.26 * h
 	end
@@ -719,7 +710,11 @@ function X.Late(w, film)
 	if building then
 		local last = K.ping + K.gap * 7
 		local open = over(span(T, last, last + 0.2))
-		w.new:Pose(me.Torso.CFrame * w.new.Attach, -6 + 12 * open, 16 - 16 * open, -4 + 6 * open, 10 - 10 * open)
+		local shut = 1
+		for n = 3, 8 do
+			shut -= over(span(T, K.ping + K.gap * (n - 1), K.ping + K.gap * (n - 1) + 0.2)) / 6
+		end
+		w.new:Pose(me.Torso.CFrame * w.new.Attach, -6 + 12 * open, 8 + 34 * shut, -4 + 6 * open, 6 + 14 * shut)
 		for _, e in w.new.all do
 			e.p.LocalTransparencyModifier = if T >= K.ping + K.gap * ((e.n or 1) - 1) then 0 else 1
 		end

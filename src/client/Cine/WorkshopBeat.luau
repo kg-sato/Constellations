@@ -6,6 +6,7 @@
 --                              grows in the film. done(why) comes once at its end; nil = it did not start
 --   Hold(on)                   the pen keeps the look it has (Flight/PenStations) until the film has begun, which shows the next one
 --   Prepare(levels)            loads what the next film shows
+--   Warm(levels, from)         just before Film, waits: draws it once, so that nothing comes up grey
 -- In Studio (tools/workshop_film.py) the attribute QAWorkshopFilm = the film's arguments as JSON plays it without a buy:
 -- {"Levels":{"WingSize":3,"TopSpeed":3,"Glide":3},"Look":1,"Grow":2}, Grow only for the film of a look that grows.
 local HttpService = game:GetService("HttpService")
@@ -41,6 +42,14 @@ function WorkshopBeat.Prepare(levels)
 	end
 end
 
+-- waits a moment: what the film of a look that grows brings is drawn before it begins (the clouds are closed meanwhile)
+function WorkshopBeat.Warm(levels, from)
+	local now = look(levels)
+	if film then
+		film.Warm(from, if now > from then now else nil)
+	end
+end
+
 function WorkshopBeat.Film(levels, from, done)
 	local now = look(levels)
 	local running = nil
@@ -63,6 +72,10 @@ function WorkshopBeat.Install()
 			local ok, args = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("QAWorkshopFilm"))
 			if ok and type(args) == "table" then
 				args.Plot = tonumber(lp:GetAttribute("AssignedPlotIndex"))
+				local now = FlightFilm.Load("WorkshopFilm") -- film_lab.py puts newer ones in
+				if now and now.Warm then
+					now.Warm(args.Look, args.Grow)
+				end
 				FlightFilm.Run("WorkshopFilm", args)
 			end
 		end)

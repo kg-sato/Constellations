@@ -89,10 +89,34 @@ function World.Prepare(env: any)
 	-- the small leaves between the big ones
 	r.swirl = set:Stream("Swirl", V(20, 60, 20), { tex = T.petal, life = NumberRange.new(1.2, 2), size = FXKit.seq({ 0.9, 1.2, 0.8 }), alpha = FXKit.fade(0, 0.1, 0.7), speed = NumberRange.new(14, 26), accel = V(0, 22, 0), spin = NumberRange.new(-300, 300),
 		color = FXKit.cs(LIME, GREEN, GOLD), light = 0.1, influence = 0.8, shape = Enum.ParticleEmitterShape.Cylinder })
-	r.motes = set:Stream("Motes", V(60, 20, 50), { tex = T.glow, life = NumberRange.new(3, 5), size = FXKit.seq({ 0, 0.3, 0 }), alpha = FXKit.fade(0.1, 0.2, 0.7), speed = NumberRange.new(0.6, 1.8), color = FXKit.cs(LIME, GOLD), brightness = 2, shape = Enum.ParticleEmitterShape.Box })
+	r.motes = set:Stream("Motes", V(60, 20, 50), { tex = T.glow, life = NumberRange.new(3, 5), size = FXKit.seq({ 0, 0.42, 0 }), alpha = FXKit.fade(0.1, 0.2, 0.7), speed = NumberRange.new(0.6, 1.8), color = FXKit.cs(LIME, GOLD), brightness = 2, shape = Enum.ParticleEmitterShape.Box })
 	env.Set.Preload({ "Leaf" })
 	Takes.Far(env)
 	Exits.Prepare(env, set, { Kind = "leaf", Color = LIME, Clod = GREEN, Land = "Land" })
+end
+
+-- while the cloud is still being knocked at (RevealFilm): the storm's dark is a green moonlight, fireflies hang over the whole ruin, and a
+-- few leaves already run round the cloud
+local MOONLIT = { Brightness = 0.8, Ambient = RGB(56, 82, 74), OutdoorAmbient = RGB(88, 126, 112), AtmosphereColor = RGB(88, 138, 120), AtmosphereDecay = RGB(40, 70, 72) }
+function World.Wait(env: any, film: any, _dt: number)
+	local r = env.Rare
+	if not r.moonlit then
+		r.moonlit = true
+		env.Light(MOONLIT, 0.4)
+	end
+	local core, t = env.Cloud.Core(), film.T
+	for i, p in r.tickle do
+		if t >= env.Ramp.hushAt then -- the lens is close: one would cover the picture
+			r.set:Hide(p)
+			continue
+		end
+		local a = i * 1.57 + t * (1.5 + 0.2 * i)
+		local at = core + V(3.4 * math.sin(a), 2 + 0.55 * i + 0.4 * math.sin(2 * t + i), 3.4 * math.cos(a)) -- like a crown over it: before it they hid it from the near lenses
+		r.set:Put(p, CFrame.lookAt(at, at + V(math.cos(a), 0.2, -math.sin(a))) * CFrame.Angles(0.4 * math.sin(3 * t + i), 0, 0.5))
+	end
+	r.set:Put(r.motes, CFrame.new(0, 8, 0))
+	r.set:Rate(r.motes, 45)
+	r.set:Flush()
 end
 
 -- the leaf's way down the wind, u 0..1: out from behind the great tree, between the others and over the grass to the player
@@ -131,7 +155,7 @@ function World.Film(env: any, short: boolean)
 				env.Face("laugh")
 			end },
 			{ "rise", 0.1, Sfx = "BedSky" },
-			{ "rise", 0.2, Sfx = "TornadoLoop", Opts = { Volume = 0.55, FadeIn = 0.8 } },
+			{ "rise", 0.2, Sfx = "TornadoLoop", Opts = { Volume = 0.3, FadeIn = 0.8 } },
 			{ "rise", 0.55, Act = { "leafTug", 0.2 }, Do = function()
 				env.Face("awe")
 				env.Wings("open")
@@ -140,7 +164,7 @@ function World.Film(env: any, short: boolean)
 			{ "spiral", 0, Act = { "leafPedal", 0.2 }, Do = function()
 				env.Plain.Rain(0)
 				env.Face("awe")
-			end, Sfx = "CueWonder" },
+			end, Sfx = "ChoirSwell", Opts = { Volume = 0.7 } }, -- (the music goes on from the way in: RevealRamp)
 			{ "spiral", 0.05, Only = "Whole", Sky = Takes.Sky(env, "Leaf"), Light = { Takes.Light(env, GLADE), 1.6 } },
 			{ "rise", 0.7, Only = "Short", Sky = Takes.Sky(env, "Leaf"), Light = { Takes.Light(env, GLADE), 0.6 } }, -- the new sky needs a second to light the set: before the cut
 			{ "spiral", 0.75, Do = function()
@@ -253,7 +277,9 @@ function World.Step(env: any, film: any, dt: number)
 	S.Paint("Far", Takes.Tone(env, RGB(236, 250, 226)), green)
 	S.Paint("Water", RGB(112, 196, 176), green)
 	Hero.Grow(set, r.grass, Kit.seg(w, AT.grove - 0.5, AT.grove + 0.8) * 136)
-	Hero.Run(env, set, r.moss, w, Kit.smooth(w, AT.grove - 0.4, AT.grove + 0.3))
+	-- the closing pictures from the ground (LastPictures) put the lens 0.9 over it and, before a big pet, 17 to 24 studs out, where a cushion is 1.2
+	-- high: there they lie 0.6 deeper
+	Hero.Run(env, set, r.moss, w, if w >= AT.two and env.Take.Last ~= 1 then 0.65 else Kit.smooth(w, AT.grove - 0.4, AT.grove + 0.3))
 	Hero.Run(env, set, r.caps, w, Kit.smooth(w, AT.grove, AT.grove + 0.8)) -- the mushrooms breathe light, one half after the other
 	for _, t in r.trees do
 		local u = Kit.back(w, t.at, t.at + 0.55, 1.8)

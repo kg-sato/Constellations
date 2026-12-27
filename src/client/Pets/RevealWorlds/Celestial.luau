@@ -1,7 +1,8 @@
 --!strict
 -- Celestial: moon and aurora. The day blows out and the stars wheel into circles; still water floods the plain until it is a
--- mirror; a moon that fills half the sky rises behind the player and stands on its head in the water. Aurora unrolls out of
--- it, and the pet comes down a ribbon of light across the moon's face and lands without a splash.
+-- mirror; a moon that fills half the sky rises behind the player and stands on its head in the water. Aurora hangs round the whole
+-- sky from the moment the storm is off, over him and close by, and the pet comes down a ribbon of light across the moon's face and
+-- lands without a splash.
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
@@ -24,6 +25,34 @@ local POLE = V(0, math.sin(math.rad(34)), -math.cos(math.rad(34))) -- the point 
 local MOON = V(0, 470, -1650)
 local SILVER, TEAL, ROSE = Color3.fromRGB(226, 236, 255), Color3.fromRGB(120, 255, 214), Color3.fromRGB(196, 150, 255)
 local GREEN, VIOLET = Color3.fromRGB(70, 236, 160), Color3.fromRGB(150, 84, 255) -- the aurora's
+-- the aurora (owner, 2026-12-27: "actually span across the whole scene so that it feels immersive"): curtains from horizon to horizon, in
+-- three layers. A row: its four points, how tall at both ends, how bright, the second it comes, how fast its picture runs, how fast
+-- it turns round the scene (degrees a second); then what a phone does without
+local function round(from: number, to: number, y: number): (Vector3, Vector3, Vector3, Vector3) -- along the horizon, in degrees to the right of the moon
+	local a, b, far = math.rad(from), math.rad(to), 1900 -- (farther than the moon: it stands before them)
+	local k = 4 / 3 * math.tan((b - a) / 4) * far
+	local p, q = V(math.sin(a), 0, -math.cos(a)), V(math.sin(b), 0, -math.cos(b))
+	local up = V(0, y, 0)
+	return p * far + up, p * far + V(math.cos(a), 0, math.sin(a)) * k + up, q * far - V(math.cos(b), 0, math.sin(b)) * k + up, q * far + up
+end
+local SKY: { any } = {
+	-- far: all the way round, each a little over the next one's end
+	{ P = { round(-104, 4, 430) }, Wide = { 700, 620 }, Bright = 1.25, At = 0.8, Run = 0.02, Turn = 0.5 },
+	{ P = { round(-6, 100, 520) }, Wide = { 620, 760 }, Bright = 1.15, At = 1.1, Run = -0.018, Turn = 0.5 },
+	{ P = { round(88, 186, 440) }, Wide = { 700, 640 }, Bright = 1.1, At = 1.3, Run = 0.022, Turn = 0.5 },
+	{ P = { round(174, 268, 500) }, Wide = { 640, 720 }, Bright = 1.15, At = 1, Run = -0.02, Turn = 0.5 },
+	-- a second tier over them, before him, against their way
+	{ P = { round(-92, 38, 1010) }, Wide = { 620, 700 }, Bright = 1.05, At = 1.5, Run = -0.03, Turn = -0.9, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 200, 240)) },
+	{ P = { round(24, 128, 900) }, Wide = { 700, 560 }, Bright = 1, At = 1.8, Run = 0.028, Turn = -0.9 },
+	-- high: over his head from one side of the sky to the other
+	{ P = { V(-1900, 700, 400), V(-1300, 1350, -1500), V(1300, 1500, -1500), V(1900, 760, 400) }, Wide = { 520, 640 }, Bright = 0.95, At = 1.9, Run = 0.026, Turn = -0.8, Face = true },
+	{ P = { V(-1750, 420, -1000), V(-800, 1700, -900), V(700, 2100, 300), V(1500, 640, 1500) }, Wide = { 460, 620 }, Bright = 0.85, At = 2.4, Run = -0.03, Turn = 0.9, Face = true, Color = ColorSequence.new(Color3.fromRGB(255, 190, 240), Color3.new(1, 1, 1)) },
+	{ P = { V(1850, 520, -500), V(1500, 1500, 900), V(-1000, 1600, 1500), V(-1900, 480, 700) }, Wide = { 560, 460 }, Bright = 0.85, At = 2.6, Run = 0.024, Turn = -0.7, Face = true, Phone = false },
+	-- near: on both sides of him and behind him, over the water; they come as he conducts
+	{ P = { V(-430, 96, 60), V(-360, 130, -260), V(-190, 150, -330), V(-60, 262, -380) }, Wide = { 150, 120 }, Bright = 1.15, At = AT.aurora - 0.2, Run = 0.05, Turn = 1.1, Near = true },
+	{ P = { V(440, 110, 40), V(380, 140, -240), V(230, 160, -330), V(70, 280, -390) }, Wide = { 170, 120 }, Bright = 1.05, At = AT.aurora + 0.15, Run = -0.045, Turn = -1.1, Near = true },
+	{ P = { V(-420, 120, 130), V(-330, 170, 330), V(60, 190, 430), V(400, 130, 200) }, Wide = { 160, 150 }, Bright = 1, At = AT.face - 0.6, Run = 0.04, Turn = 0.9, Near = true, Phone = false },
+}
 -- how fast the moon goes along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.42 }, { AT.moonrise, 0.1 }, { AT.face, 0.02 } }
 
@@ -71,12 +100,15 @@ function World.Prepare(env: any)
 		set:Trail(p, if i == 1 then 3 else 12, 0.55, ColorSequence.new(SILVER, ROSE))
 		r.stars[i] = p
 	end
-	-- the aurora: three curtains over the whole sky and the road the pet comes down
-	r.curtains = {
-		set:Ribbon(V(-900, 380, -1250), V(-420, 620, -1050), V(-160, 260, -520), V(380, 420, -240), { Far = true, Picture = "Aurora", Width = 330, WidthEnd = 230, Tiles = 3, Speed = 0.03, Bright = 1.4, Glow = 0.35, Segments = 60 }),
-		set:Ribbon(V(980, 460, -1350), V(420, 560, -900), V(520, 330, -420), V(-260, 300, -60), { Far = true, Picture = "Aurora", Width = 300, WidthEnd = 190, Tiles = 2.4, Speed = -0.025, Bright = 1.2, Glow = 0.35, Segments = 60 }),
-		set:Ribbon(V(-1300, 600, -500), V(-700, 700, -700), V(-300, 520, -900), V(620, 700, -1000), { Far = true, Picture = "Aurora", Width = 380, WidthEnd = 260, Tiles = 3.4, Speed = 0.02, Bright = 1, Glow = 0.35, Segments = 50 }),
-	}
+	-- the aurora over the whole sky, and the road the pet comes down
+	r.curtains = {}
+	set.Near.Sky, set.Near.Low = 0.25, 1 -- the far ones are drawn 475 studs off: behind the plain's stones and behind the moon
+	for _, q in SKY do
+		if not (env.Phone and q.Phone == false) then
+			table.insert(r.curtains, { q = q, r = set:Ribbon(q.P[1], q.P[2], q.P[3], q.P[4], { Far = if q.Near then "Low" else "Sky", Picture = "Aurora", Width = q.Wide[1], WidthEnd = q.Wide[2],
+				Tiles = if q.Near then 2.4 else 3, Speed = q.Run, Bright = q.Bright, Glow = 0.35, Segments = if env.Phone then 36 else 60, Face = q.Face, Color = q.Color }) })
+		end
+	end
 	local tall = env.PetSize.Y
 	r.road = set:Ribbon(V(-70, 99, -291), V(-17, 72, -209), V(P.X + 70, tall * 0.4 + 26, P.Z - 120), P + V(0, 0.4, 0), { Texture = Kit.Ray, Width = 80, WidthEnd = math.max(env.PetSize.X, 8) * 1.5, Flat = true, Reach = true,
 		Tiles = 3, Speed = 0.7, Bright = 0.9, Glow = 0.25, Segments = 60, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, VIOLET), ColorSequenceKeypoint.new(0.55, GREEN), ColorSequenceKeypoint.new(1, TEAL) }) })
@@ -116,7 +148,7 @@ function World.Film(env: any, short: boolean)
 		return r.w
 	end, 28, AT.two, function(w: number): (number, number, number, number)
 		local up = Kit.smooth(w, AT.hero + 0.3, AT.hero + 1.7)
-		return Kit.lerp(24, 14, Kit.out(w, AT.hero, AT.two, 2)), 1 - 5 * up, 0.44 + 0.02 * up, -0.9 * env.PetSize.Y * (1 - up)
+		return Kit.lerp(24, 14, Kit.out(w, AT.hero, AT.two, 2)), 1 - 5 * up, 0.44 + 0.02 * up, -0.32 * env.PetSize.Y * (1 - up) -- (both of it: the pet whole over the water and whole in it)
 	end)
 	local face0, faceLook = Kit.Face(env, V(5.4, -1.1, -6), 75, 0.5, V(0, 0.1, 0)) -- from below: the galaxy behind him, not the plain sea
 	local face1 = Kit.Face(env, V(4.4, -1.3, -6.4), 75, 0.57)
@@ -300,8 +332,13 @@ function World.Step(env: any, film: any, dt: number)
 		end
 	end
 
+	local wave = Kit.Surge(w, AT.aurora + 0.9, 0.9, 0.8) -- all of them light up under his baton
 	for i, c in r.curtains do
-		set:Unroll(c, Kit.smooth(w, AT.aurora - 0.5 + i * 0.35, AT.aurora + 1.3 + i * 0.35))
+		local q = c.q
+		set:Unroll(c.r, Kit.smooth(w, q.At, q.At + 1.7))
+		c.r.Beam.Brightness = q.Bright * (1 + 0.5 * wave)
+		local t = if env.Calm then 0 else w
+		c.r.At = CFrame.Angles(0, math.rad(q.Turn * t + 2.2 * math.sin(0.5 * t + 1.9 * i)), 0) * CFrame.new(c.r.a + V(0, (if q.Near then 9 else 45) * math.sin(0.6 * t + 2.3 * i), 0))
 	end
 	set:Unroll(r.road, Kit.smooth(w, AT.breath, AT.descend + 0.5) * (1 - Kit.smooth(w, AT.hero, AT.hero + 1.4)))
 	set:Unroll(r.edge, Kit.smooth(w, AT.breath, AT.descend + 0.5) * (1 - Kit.smooth(w, AT.hero, AT.hero + 1.2)))

@@ -532,5 +532,70 @@
   "file": "vfx_portal_blocks.png",
   "name": "vfx_portal_blocks",
   "use": "Shaded blocks that wind into a training portal, turned over it; white, tinted by the look."
+ },
+ {
+  "file": "mark_epic.png",
+  "name": "mark_epic",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_legendary.png",
+  "name": "mark_legendary",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_mythic.png",
+  "name": "mark_mythic",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_sacred.png",
+  "name": "mark_sacred",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_divine.png",
+  "name": "mark_divine",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_celestial.png",
+  "name": "mark_celestial",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_eternal.png",
+  "name": "mark_eternal",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_supreme.png",
+  "name": "mark_supreme",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_secret.png",
+  "name": "mark_secret",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_ascended.png",
+  "name": "mark_ascended",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_primordial.png",
+  "name": "mark_primordial",
+  "use": "Pets/TierAura: the light on the ground under a creature of this rarity."
+ },
+ {
+  "file": "mark_dawn_ascended.png",
+  "name": "mark_dawn_ascended",
+  "use": "Pets/TierAura: the dawn behind a creature of this rarity."
+ },
+ {
+  "file": "mark_dawn_primordial.png",
+  "name": "mark_dawn_primordial",
+  "use": "Pets/TierAura: the dawn behind a creature of this rarity."
  }
 ]

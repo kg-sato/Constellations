@@ -304,7 +304,7 @@ function HomecomingFilm.Play(o)
 		end
 		local where = home * CFrame.new(0, 60, 0) -- out of sight until it comes
 		local data = table.clone(j.data)
-		data.Scale = PetsConfig.BaseSize * (tonumber(data.Scale) or 1) ^ 0.25 -- 2026-12-23: sizes run to 7x; this film's pictures are built for up to 3 times a model's size
+		data.Scale = (tonumber(data.Scale) or 1) ^ 0.25 -- 2026-12-23: sizes run to 7x; this film's pictures are built for up to 1.6 times
 		local ok, m = pcall(pvc.SpawnAerialPet, data, where, 0, { Walk = true, GroundY = floor, MinSpan = 3.6 })
 		if ok and m then
 			j.model, j.born = m, t
@@ -467,7 +467,7 @@ function HomecomingFilm.Play(o)
 		{ At = if calm then 0.6 else K + 0.4, Keep = true, Do = function()
 			if o.Far and o.Best then
 				RescueUI.Run("best")
-				State.PlaySfx("BannerSlam", { Volume = 0.5 })
+				State.PlaySfx("BannerSlam", { Volume = 0.35 })
 				State.PlaySfx("Fanfare", { Volume = 0.45 })
 			end
 		end },
@@ -489,8 +489,7 @@ function HomecomingFilm.Play(o)
 			FlightFilm.Emit("HomeDust", H * CFrame.new(0, 0.6, 0), nil, 1)
 			FlightFilm.Emit("HomeHit", H * CFrame.new(0, 0.5, 0), Color3.fromRGB(255, 214, 120), 1)
 			State.PlaySfx("LandingBoom")
-			State.PlaySfx("HitCrater")
-			State.PlaySfx("HitSub")
+			State.PlaySfx("HitCrater", { Volume = 0.5 }) -- (one hit and its ground, or they cover the music)
 			State.PlaySfx("RockDebris", { Volume = 0.5 })
 		end })
 		cue({ At = K + 0.12 + late({ i = 1 }), Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him

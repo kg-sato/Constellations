@@ -382,18 +382,15 @@ Camera: time stands still and the lens goes round the hanging pieces.
 Sounds: BedGlass, CueGlass, GlassCrash, TimeStop, GlassStep, GlassGather, TimeResume, CrystalRing.
 
 ### 13 Sandglass: the tomb
-Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light in which dust hangs; steps down, four falcon statues as high as houses, huge cog wheels in the walls, in the middle a sandglass
-40 studs high whose sand has stopped; at the end above ground a red desert at sundown. Sky 13.
-Camera: an old adventure film: slow dolly while he creeps, hand-held at his heels while he runs, one shot through the glass.
-- 0 to 2.4: a stone in the ceiling moves, a rope drops, he slides down it into the light shaft, lands in a crouch, blows the dust off his hands and looks round.
-- 2.4 to 5: on tiptoe between the statues; a floor plate sinks under his foot, he stands on one leg like a stork, arms out, and waits. Nothing. He breathes out. Behind him the statues' eyes light up turquoise.
-- 5 to 7: in the glass lies a feather of amber. He reaches in through a gap, he has it, he grins at it. All cogs turn, the great glass turns over.
-- 7 to 11.5: the hall fills with sand; he runs up the steps that slide backwards under him, past closing doors, a cog wheel rolls after him. At three doors he slips through sideways and at each a stat is stamped into the closing stone (Bottom).
-- 11.5 to 13.4: the last door shuts before his nose. The sand is at his chest. He looks at the feather and turns it upside down like a sandglass. Silence: everything stops, then runs backwards: the sand flows up, the wheel rolls away, the door opens.
-- 13.4 to 15.6: the backward sand streams onto his back and hardens blade by blade into the falcon wings; he shoots up through the shaft into the evening.
-- 15.6 to 18.4: he hangs in the red sky before the low sun, the light falls through the amber blades; he looks through one blade like through coloured glass and his face turns gold.
-- 18.4 to 21: last picture: he sits on the head of the highest statue, which looks out of the dunes, one knee up, and lets sand run from one hand into the other. The cards stand slanted in the sand at the left like signposts, the name low at the right.
-Sounds: BedTomb, CueTomb, StoneRise, SandPour, CogTurn, TimeStop, TimeResume, RockDebris.
+Recut on 2026-12-27 (owner: "Should be 10 - 15 sec max, change the cutscene to be more basic"): one place, six pictures, 11.4 s and the clouds before it; the run up the stairs, the doors, the rising sand and the desert are gone.
+Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light in which dust hangs; four falcon statues as high as houses, huge cog wheels in the walls, at its end a sandglass 40 studs high whose sand has stopped. Sky 13.
+- 0 to 1.5: he slides down a rope with the light through the roof and lands in a crouch.
+- 1.5 to 3.3: on tiptoe between the statues, he small in the whole hall.
+- 3.3 to 4.6: in the glass stands a feather of amber; he reaches in and has it.
+- 4.6 to 6: the statues' eyes light up, all wheels turn, the great glass turns over; he leaps off it onto the floor.
+- 6 to 7.9: its sand streams onto his back and hardens blade by blade into the wings.
+- 7.9 to 11.4: one beat, and he hangs high in the hall before the glass; the cards come one by one at the left, the name low at the right.
+The short cut (6 s) begins at the feather. Sounds: BedTomb, CueTomb (its peak is the beat of the new wings), CogTurn, SandPour, CrystalRing.
 
 ### 14 World Tree: the dance
 Place: a round clearing under roots as thick as houses, at night: moss, mushrooms as tall as he is (caps that light up when struck), hanging blossoms, a still pond, some hundred small lights. Sky 14.

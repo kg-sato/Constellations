@@ -4,6 +4,14 @@ Tick what you want to keep. Everything below already works in the game, but noth
 
 "Pass" = bought once, kept for ever. "Product" = can be bought again, except the bundles, which are one per player.
 
+## New (27 December 2026): the Winter Egg
+
+Three products, for sale only while Frostfall runs, on their own card. They are paid random items by Roblox's rules, and the game does what those rules ask: the true chances stand on the card and behind the ODDS button before the purchase, 100 percent together, and nothing about luck changes them. So they may be made now, and the game's questionnaire on the site must say that it has paid random items.
+
+- [ ] **Winter Egg, 79 Robux, product** (`WinterEgg1`). One egg. Click: Monetization > Developer Products > Create.
+- [ ] **3 Winter Eggs, 199 Robux, product** (`WinterEgg3`). Three for the price of two and a half. Click: Monetization > Developer Products > Create.
+- [ ] **10 Winter Eggs, 599 Robux, product** (`WinterEgg10`). Ten for the price of seven and a half. Click: Monetization > Developer Products > Create.
+
 ## New (23 December 2026)
 
 - [ ] **Release Bundle, 499 Robux, product.** The Angel Capybara, only 1,000 in the whole game and each with its own number, a Big Cash Pack and 2 hours of 2x Training. Why: the only way to get this pet, ever. For collectors and first-week fans; on top of the Shop from day one until the last one is gone. Click: Monetization > Developer Products > Create.

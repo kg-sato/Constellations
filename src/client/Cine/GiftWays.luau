@@ -1,7 +1,7 @@
 --!nocheck
 -- Cine/GiftWays (2026-12-24, docs/FILM_VARIETY.md section 10): the two other short stories of a gift with pets in it. They take turns
 -- with the meteor of Cine/SetsGift on the same set, which hands over its own tools (kit).
--- 2 "The runaway": the gift has the pets' feet under it. It gallops over the lens, he is after its ribbon and always a hand short; he
+-- 2 "The runaway": the gift has the pets' feet under it; with a pet that has none it hops, and that one's tail is out at the back. It gallops over the lens, he is after its ribbon and always a hand short; he
 -- throws himself on it, sits the wrong way round on the rim of its lid and pulls the ribbon off (the presses), and with every pull the
 -- lid jumps and they look out under him. Then the lid flies up like a catapult, the gift trips over its ribbon and falls on its face,
 -- the pets roll out of it head over heels, and he sits there tied up like a present until the rarest unwraps him.
@@ -27,11 +27,11 @@ local GONE = CF(0, -900, 0)
 ------------------------------------------------------------------------------------------------------------ what both need
 
 -- a pet read off its parts as it stands, in its own space (its front is -Z): half its width, its lowest point and its height, its front
--- and its back, its eyelids, its nose, and each part of its legs
+-- and its back, its eyelids, its nose, and every part of it by name
 local function gauge(st, species, scale)
 	local m = st.pvc.BuildPetModel(species, scale, "None", true)
 	local base, boxes = m:GetPivot(), {}
-	local b = { half = 0, low = 99, tall = 0, front = 0, back = 0, hip = 0, lids = {}, legs = {} }
+	local b = { half = 0, low = 99, tall = 0, front = 0, back = 0, lids = {}, parts = {} }
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			local at, h = base:PointToObjectSpace(p.Position), p.Size / 2
@@ -39,11 +39,9 @@ local function gauge(st, species, scale)
 				table.insert(b.lids, { at, h })
 			elseif p.Transparency < 1 then
 				table.insert(boxes, { at, h })
+				b.parts[p.Name] = { at, h }
 				b.half, b.low, b.tall = math.max(b.half, math.abs(at.X) + h.X), math.min(b.low, at.Y - h.Y), math.max(b.tall, at.Y + h.Y)
 				b.front, b.back = math.max(b.front, h.Z - at.Z), math.max(b.back, h.Z + at.Z)
-				if string.find(p.Name, "^Leg[FH]?[LR]$") or string.find(p.Name, "^Shin[FH]?[LR]$") then
-					b.hip, b.legs[p.Name] = math.max(b.hip, at.Y + h.Y), { at, h }
-				end
 			end
 		end
 	end
@@ -366,6 +364,8 @@ end
 local Run = { Clean = clean }
 local K2 = { over = 1.2, dive = 1.9, sits = 2.62, pull = 2.85, burst = 3.27, trip = 3.5, stumble = 3.6, down = 4.18, cut = 4.5, lands = 4.76, bow = 5.02, up = 5.14, word = 4.7, won = 5.05, named = 6.05, Length = 7.75 }
 local LIFT, HIP = 20, 14 -- its middle over the grass while it runs (its underside is at 11), and how high the feet's hips are: in its floor
+local WIDE = 23 -- as far to the side as the feet may stand
+local LOW, BACK = 9, 20.5 -- its underside and the inside of its back wall, from its middle
 local RING, SPEED = 42, 44 -- while he pulls it runs in a circle
 local LENS1 = -48 -- where the lens lies in the grass
 local X0 = 16 -- where it falls
@@ -385,38 +385,36 @@ local PARCEL = { Root = deg(6), RootDrop = V(1), Waist = deg(-6), Neck = deg(8),
 local TOP = { Waist = deg(4), Neck = deg(12), LArm = deg(4, 0, -4), RArm = deg(4, 0, 4), LLeg = deg(2, 0, 2), RLeg = deg(46, 0, 4), RKnee = deg(-92) }
 local DIZZY = { Waist = deg(-4), Neck = deg(6), LArm = deg(14, 0, -74), RArm = deg(22, 0, 66), LElbow = deg(24), RElbow = deg(38), LLeg = deg(8, 0, -18), RLeg = deg(-4, 0, 16), LKnee = deg(-22), RKnee = deg(-14) }
 
--- the feet under it: a pet of the box a second time, so big that its hips are in the floor, and nothing of it to be seen but its legs.
--- which = "F" or "H": only that pair; at = where the middle of those legs is under the box, reach = as far as they may stand out to the side
-local function feet(w, p, which, at, reach)
-	local st, rp, b = w.St, table.clone(p.rp), p.b
-	local function wide(g)
-		local x = 0
-		for _, e in g.legs do
-			x = math.max(x, math.abs(e[1].X) + e[2].X)
+-- which leg a part of a pet belongs to: "F", "M", "H", "1" ... from the front to the back, "" on two legs, nil = it is no leg
+local function legOf(name)
+	name = string.gsub(string.gsub(name, "Glow", ""), "Lamp", "")
+	for _, k in { "Leg", "Shin", "Talon", "Limb", "Low" } do
+		local at = string.match(name, "^" .. k .. "(%w?)[LR]$")
+		if at then
+			return at
 		end
-		return x
 	end
-	if b.hip <= 0 or wide(b) * HIP / b.hip > reach then -- no legs, or too far apart: a puppy's
-		rp.SpeciesId, rp.Scale = "CloudPuppy", 1
-		b = gauge(st, "CloudPuppy", 1)
-	end
-	local k = HIP / b.hip
-	rp.Scale *= k
-	local four = b.legs.LegFL ~= nil
-	local function shows(name)
-		return b.legs[name] and (not four or not which or string.find(name, which .. "[LR]$") ~= nil)
-	end
-	local z0, z1, x = 99, -99, {}
-	for name, e in b.legs do
+	return nil
+end
+
+-- the box round those parts of a pet, at `k` times its size
+local function around(b, shows, k)
+	local lo, hi = V(1, 1, 1) * 99, V(1, 1, 1) * -99
+	for name, e in b.parts do
 		if shows(name) then
-			z0, z1 = math.min(z0, (e[1].Z - e[2].Z) * k), math.max(z1, (e[1].Z + e[2].Z) * k)
-			table.insert(x, { at.X + (e[1].X - e[2].X) * k, at.X + (e[1].X + e[2].X) * k })
+			lo, hi = lo:Min((e[1] - e[2]) * k), hi:Max((e[1] + e[2]) * k)
 		end
 	end
-	local before = {}
+	return lo, hi
+end
+
+-- a pet of the box a second time, k times as large, and nothing of it to be seen but those parts
+local function giant(w, p, shows, k)
+	local st, rp = w.St, table.clone(p.rp)
+	rp.Scale *= k
 	local m = st.pvc.SpawnAerialPet(rp, w.Space, 0, { Walk = true, GroundY = w.P(0, 0, 0).Y })
 	if not m then
-		return
+		return nil
 	end
 	for _, e in m:GetDescendants() do
 		if e:IsA("BasePart") then
@@ -435,7 +433,66 @@ local function feet(w, p, which, at, reach)
 			e.Transparency = 1
 		end
 	end
-	table.insert(w.feet, { m = m, x = x, at = V(at.X, -b.low * k, at.Z - (z0 + z1) / 2) })
+	return m
+end
+
+-- its feet under the box, so big that the hips are in the floor. which = "F" or "H": only the front ones or only the hind ones; at = where
+-- the middle of those legs is under the box. false = it has none
+local function feet(w, p, which, at)
+	local b, legs, pairs2 = p.b, false, false
+	for name in b.parts do
+		local l = legOf(name)
+		legs, pairs2 = legs or l ~= nil, pairs2 or l ~= nil and l ~= ""
+	end
+	if not legs then
+		return false
+	end
+	local function shows(name)
+		local l = legOf(name)
+		return l ~= nil and (not which or not pairs2 or (which == "F") == (l == "F" or l == "M" or l == "1"))
+	end
+	local lo, hi = around(b, shows, 1)
+	local k = math.min(HIP / (hi.Y - lo.Y), WIDE / math.max(hi.X, -lo.X))
+	local m = giant(w, p, shows, k)
+	if m then
+		local x = {}
+		for name, e in b.parts do
+			if shows(name) and (e[1].Y - e[2].Y - lo.Y) * k < 7 then -- what is lower than that has to pass the lens
+				table.insert(x, { at.X + (e[1].X - e[2].X) * k, at.X + (e[1].X + e[2].X) * k })
+			end
+		end
+		table.insert(w.feet, { m = m, x = x, at = V(at.X, -lo.Y * k, at.Z - (lo.Z + hi.Z) / 2 * k) })
+	end
+	return true
+end
+
+-- a pet without legs: its tail out of the back of the box, right over the floor and beside the ribbon; or what it has instead, down out of the floor. Returns how
+-- far that hangs under the box
+local TAILS = { { "^Tail", "^Fluke", "^Plumes" }, { "^Tentacle" }, { "^Storm" }, { "^Thruster", "^Arm", "^Fore" } } -- the first of these it has
+local function tail(w, p)
+	for i, list in TAILS do
+		local function shows(name)
+			for _, k in list do
+				if string.find(name, k) then
+					return true
+				end
+			end
+			return false
+		end
+		local lo, hi = around(p.b, shows, 1)
+		local size = hi - lo
+		if size.X > 0 then
+			local most = if i == 1 then V(20, 26, 34) else V(40, 13, 44)
+			local k = math.min(most.X / size.X, most.Y / size.Y, most.Z / size.Z)
+			local mid = (lo + hi) / 2 * k
+			local m = giant(w, p, shows, k)
+			if m then
+				table.insert(w.feet, { m = m, x = {}, on = true, at = if i == 1 then V(12 - mid.X, 2.5 - lo.Y * k, BACK - lo.Z * k) else V(-mid.X, 1 - LOW - hi.Y * k, -mid.Z) })
+			end
+			return if i == 1 then 0 else size.Y * k - 1
+		end
+	end
+	return 0
 end
 
 -- where it runs: the grass under its middle, -Z is its way; and how far it has come
@@ -453,10 +510,26 @@ local function lane(w, T)
 	return CF(X0, 0, 60 - 66 * (T - K.trip)), 600 + 66 * (T - K.trip)
 end
 
+-- with no feet under it it hops: how high its middle is, how far through this hop it is (0 to 1), and which hop. The first one goes over the lens
+local function hop(w, T, far)
+	local K = w.K
+	local from, long, high = 85.5, 108, 18
+	if T >= K.pull - 0.05 then
+		from, long, high = 0, 36, 6
+	elseif T >= K.dive then
+		from, long, high = 200, 50, 9
+	end
+	local n, u = math.modf((far - from) / long + 1)
+	return LOW + 0.6 + w.hangs + high * 4 * u * (1 - u), u, n
+end
+
 local function runaway(w, T)
 	local K = w.K
 	local base, far = lane(w, T)
-	if T < K.stumble then
+	if w.hangs and T < K.trip then
+		local y, u, n = hop(w, T, far)
+		return base * CF(0, y, 0) * ANG(0.09 * (1 - 2 * u), 0, 0.05 * (n % 2 - 0.5)), base, far
+	elseif T < K.stumble then
 		local a = PI * far / 15
 		return base * CF(0, LIFT + 1.5 * math.abs(math.sin(a)), 0) * ANG(0.045 * math.sin(2 * a), 0, 0.03 * math.sin(a)), base, far
 	end
@@ -470,16 +543,15 @@ end
 function Run.Film(w, kit)
 	pack(w, kit, K2)
 	local K, S, me, FX, st = w.K, w.Set, w.Me, w.FX, w.St
-	w.hold, w.r0, w.feet, w.seen, w.seenAt = K.burst - 0.22, nil, {}, nil, nil
+	w.hold, w.r0, w.feet, w.seen, w.seenAt, w.hangs = K.burst - 0.22, nil, {}, nil, nil, nil
 	w.lain = runaway(w, K.down + 0.36) -- how it lies when it has fallen
 	spawn(w)
 	local star, B, C = w.star, w.pets[#w.pets - 1], w.pets[#w.pets - 2]
 	if star then
-		if B then
-			feet(w, star, "F", V(0, 0, -15), 18)
-			feet(w, B, "H", V(0, 0, 15), 18)
-		else
-			feet(w, star, nil, V(), 18)
+		if not feet(w, star, B and "F", V(0, 0, if B then -15 else 0)) then
+			w.hangs = tail(w, star) -- it hops: whatever the others have for feet stays inside
+		elseif B and not feet(w, B, "H", V(0, 0, 15)) then
+			feet(w, star, "H", V(0, 0, 15))
 		end
 	end
 	-- it runs over the lens: that lies in the widest lane between the feet
@@ -609,7 +681,7 @@ function Run.Film(w, kit)
 		local u = span(w.Film.T, K.dive, K.pull)
 		return w.Space * (lane(w, w.Film.T) * V(-10 + 16 * u, 10 - 3 * u, 112 - 8 * u))
 	end, Look = function()
-		return w.Space * (lane(w, w.Film.T) * V(0, 41, 26))
+		return w.Space * (lane(w, w.Film.T) * V(0, if w.hangs then 34 + w.hangs else 41, 26))
 	end, Mm = 20, Hand = 0.6, Ease = "Linear" })
 	-- 3: behind its lid, as fast as it: he sits the wrong way round on the rim. The further the ribbon is off, the further back the lens:
 	-- and there is somebody under him
@@ -620,7 +692,8 @@ function Run.Film(w, kit)
 		w.seen = (w.seen or 0) + (smooth(g.far) - (w.seen or 0)) * (1 - math.exp(-7.5 * math.max(now - (w.seenAt or now), 0)))
 		w.seenAt = now
 			local u = w.seen
-			return w.Space * (lane(w, w.Film.T) * (a:Lerp(b, u) + V(0, LIFT + 44 + 52 * math.sin(AJAR * (1 + u)), SEAT.Z)))
+			local base, far = lane(w, w.Film.T)
+			return w.Space * (base * (a:Lerp(b, u) + V(0, (if w.hangs then hop(w, w.Film.T, far) else LIFT) + 44 + 52 * math.sin(AJAR * (1 + u)), SEAT.Z)))
 		end
 	end
 	shot(K.pull - 0.05, { Cam = behind(V(0.6, 2.8, 10.5), V(5, -2.5, 28)), Look = behind(V(0.9, 2.5, 0), V(5, -4.5, 0)), Mm = 18, Hand = 0.4 })
@@ -675,7 +748,7 @@ function Run.Step(w, film, dt)
 	local gap = if T < K.burst then 52 * math.sin(g.open) - 4 else 30
 
 	-- the feet
-	local steps = math.floor(far / 15)
+	local steps = if w.hangs and T < K.trip then select(3, hop(w, T, far)) else math.floor(far / 15)
 	if steps ~= w.steps and T < K.stumble then
 		w.steps = steps
 		if T > 0.1 then
@@ -691,8 +764,8 @@ function Run.Step(w, film, dt)
 	end
 	for _, f in w.feet do
 		if T < K.cut then
-			st.pvc.MoveRevealPet(f.m, w.Space * (if T < K.stumble then base else box * CF(0, -LIFT, 0)) * CF(f.at), true)
-			st.pvc.SetRevealGait(f.m, far, true)
+			st.pvc.MoveRevealPet(f.m, w.Space * (if f.on then box elseif T < K.stumble then base else box * CF(0, -LIFT, 0)) * CF(f.at), true)
+			st.pvc.SetRevealGait(f.m, far, not f.on)
 		elseif not f.gone then
 			f.gone = true
 			st.pvc.MoveRevealPet(f.m, w.Space * GONE, true)

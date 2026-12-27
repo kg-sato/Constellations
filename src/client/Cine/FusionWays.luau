@@ -425,20 +425,42 @@ end
 
 ------------------------------------------------------------------------------------------------------------ 3: the raising
 
--- where he sits on a pet's head, at scale 1: how high and how far along it, for the pets whose head's box says something else, because it
--- goes up to the tips of their ears or horns (measured on assets/models/SculptPets with a ray down on every spot of the head)
+-- where he stands on each creature: the part, how far to its right, how high and how far back (its front is -Z), at the size Normal, and
+-- how many degrees his legs are apart there
 local SEATS = {}
-for id, y, z in string.gmatch([[
-	AuroraStag=4.59,-1.41 BalloonPiglet=3.5,-0.9 BeamCow=4.63,-1.64 BubblePuffer=5.67,-0.78 BygoneDodo=5.97,-0.95 ClockworkCuckoo=5.41,-1.48 CoilSnail=1.86,-1.1 CoralFlamingo=6.08,-1.08 CrystalWhale=2.92,-1.75
-	DawnFalcon=5.11,-1.65 DialTriceratops=4.35,-1.38 DipperPelican=2.6,-0.27 EarthdiverBeaver=4.27,-2.08 EpochMammoth=6.01,-0.88 FrostYeti=5.38,-0.59 FruitbeakToucan=4,-1.24 GoldenRobin=4.69,-0.78
-	GumdropFrog=3.21,-0.5 HalcyonKingfisher=3.77,-1.23 HeraldRooster=4.68,-1.89 HerculesBeetle=3.48,-1.79 HoverBot=4.32,-0.56 IcefallKoi=1.91,-0.9 KaleidoChameleon=4.24,-1.78 LanceSwordfish=2.65,-1.04
-	LanternFirefly=2.53,-1.83 LeafsailAnt=3.4,-1.21 LightningGriffin=4.29,-1.38 LunaMoth=3.74,-1.61 LunarWolf=5.19,-1.77 LureAngler=2.35,0.6 MarbleCerberus=5.51,-2.22 NebulaDragon=6.62,-2.21
-	OracleDolphin=3.3,-1.9 ParadoxPtero=5.33,-0.92 RadarBat=2.24,-0.28 RainbowPegasus=4.55,-0.52 RunetailSquirrel=4.64,-2.49 SabreCub=5.53,-1.53 SapdropGecko=2.44,-1.93 SingularitySerpent=4.58,-2.19
-	SkyChick=2.97,-0.67 SkyUnicorn=4.19,-1.08 SparkWolf=3.45,-0.93 SpiralNautilus=5.15,-1.16 StarHamster=3.83,-0.51 StarlightPhoenix=4.92,-1.92 StaticHedgehog=2.15,-1.18 SunrayLionfish=5.29,-1.85
-	SunrisePeacock=4.93,-1.43 TaurusBull=5.09,-1.49 TempestRhino=3.43,-0.5 TeslaEel=2.23,-2.55 ThunderOwl=3.65,-0.55 TidepoolPlatypus=3.09,-1.66 TwinkleSeahorse=3.15,-0.19 ZenithGiraffe=6.6,-1.53
-	ZephyrDragonfly=3.63,-1.93
-]], "(%w+)=([%d.]+),([-%d.]+)") do
-	SEATS[id] = V(0, tonumber(y), tonumber(z))
+-- SEATS, written by tools/art/raise_seats.py
+for id, on, x, y, z, apart in string.gmatch([[
+	AlienJelly=Body,0,6.84,-0.16,4 AmbrosiaBee=Body,0,5.57,0.22,4 AngelCapybara=Body,0,5.49,1.48,4 AriesRam=Head,0,9.59,-2.86,14 AshVulture=Head,0,6.13,-1.77,4
+	AstroCat=Body,0,5.11,-1.83,14 AuroraStag=Body,0,4.8,2.57,4 AuroraWyrm=Neck,-0.56,5.11,2.11,4 BalloonPiglet=Head,0,3.89,-2.7,14 BeamCow=Body,0,6.76,-0.35,14
+	BlazePanda=Body,0,5.77,-0.77,4 BlizzardTitan=Body,0,6.54,0.71,4 BlossomSloth=Head,1.8,8.06,-1.73,4 BubblePuffer=Body,0,6.85,-1,4 BygoneDodo=Body,0,5.53,1.6,14
+	CapricornSeagoat=Head,0,9.4,-1.09,14 CinderSalamander=Head,0,4.1,-3.89,14 CircuitCobra=Head,0,7.41,-0.4,14 ClockworkCuckoo=Head,0,5.94,-0.99,4 CloudPuppy=Body,0,3.61,1.73,4
+	CloudSlime=Crown,0,5.04,-0.69,14 CloverLadybug=Body,0,2.76,-0.26,14 CoilSnail=Head,0,4.21,-2.11,4 CometTadpole=Head,0,3.63,-3.67,4 CoralFlamingo=Body,0,5.44,-0.04,14
+	CosmicLion=Body,0,5.76,2.84,4 CraterGolem=Head,0,6.7,-0.93,4 CrownQuetzal=Body,-0.51,6.48,1.55,4 CrystalWhale=Body,0,3.68,1.18,4 CyberAlien=Head,-0.34,7.05,-1.21,4
+	DawnFalcon=Head,0,8.09,-1.01,4 DaybreakSunfish=Head,0,6.12,-2.36,4 DeepjawCroc=Head,0,5.36,-3.03,14 DewdropCapybara=Body,0,5.27,-0.91,4 DialTriceratops=Body,0,5.11,2.82,14
+	DipperPelican=Body,0,3.65,2.32,4 DuneCamel=Body,0,6.84,1.18,4 DustArmadillo=Body,0,4.83,-0.9,14 EarthdiverBeaver=Head,0,5.54,-3.81,4 EmberWyrm=Head,-0.51,9.18,-0.88,4
+	EpochMammoth=Head,0,7.31,-0.4,4 FrostMammoth=Body,0,6.29,1.96,14 FrostYeti=Body,0,6.14,0.97,4 FrozenHydra=Body,0,2.85,1.13,14 FruitbeakToucan=Head,0,7.59,-1.35,4
+	GalaxyShark=Body,0,3.99,-2.19,14 GlacierOx=Head,0,4.85,-2.84,4 GoldenRobin=Head,0,5.54,-1.24,4 GravitonHippo=Head,0,5.75,-3.19,4 GumdropFrog=Head,0,3.77,-1.34,4
+	HalcyonKingfisher=Body,0,4.6,-0.04,4 HarlequinShrimp=Body,0,4.63,1.91,4 HeraldRooster=Body,0,3.21,0.66,4 HerculesBeetle=Body,0,3.33,4.74,14 HollyCardinal=Head,0,4.57,-2.12,4
+	HopliteBoar=Body,0,6.02,3.72,4 HoverBot=Body,0,5.07,-0.02,4 IcefallKoi=Head,0,5.47,-4.23,4 KaleidoChameleon=Head,0,5.1,-2.61,4 KrampusRam=Body,0,6.19,1.31,4
+	LanceSwordfish=Head,0,8.68,-1.54,14 LanternFirefly=Body,0,6.72,0.87,14 LaserPanther=Body,0,4.14,-2.37,4 LavaTortoise=Head,0,5.95,-4.04,14 LeafsailAnt=Head,1.03,4.99,-1.89,4
+	LightningGriffin=Head,0,5.31,-2,4 LoomSpider=Body,0,5.71,-1.93,14 LunaMoth=Body,0,4.81,0.54,4 LunarWolf=Body,0,5.18,0.71,4 LureAngler=Body,0,6.05,-0.33,14
+	MagmaHound=Body,0,4.68,2.57,14 MarbleCerberus=Head,0,10.02,-4.57,14 MechaDog=Body,0,4.87,0.1,14 MeteorManta=Body,0,2.59,-1.32,14 MillenniumCrane=Body,0,5.61,0.64,4
+	MoonRabbit=Head,-0.79,6,-1.19,4 NebulaDragon=Body,0,4.42,0.87,4 NectarHummingbird=Head,0,8.3,1.15,4 NeonAxolotl=Body,0,2.65,0.89,4 NovaCaterpillar=Head,0,5.88,-1.58,14
+	OracleDolphin=Head,-0.47,7.59,-1.21,4 OrbitDrone=Body,0,5.22,-1.08,14 ParadoxPtero=Head,0,7.56,-2.88,4 PendulumAnkylo=Body,0,4.23,-2.65,14 PhotonMantis=Head,-1.22,7.32,-2.09,14
+	PiscesTwins=Body,-1.73,7.72,-1.8,4 PlanetOtter=Head,0,7.11,-2.35,4 PlasmaRex=Head,0,8.4,-3.26,4 PolarisBear=Head,0.45,7.65,0.09,4 PrismFox=Body,0,3.3,0.73,4
+	QuasarPangolin=Body,0,7.8,0,4 RadarBat=Body,0,4.16,-0.17,4 RadiantLlama=Head,0,11.76,-3.15,4 RainbowPegasus=Body,0,3.85,0.5,4 RelicPlesio=Roof,0,7.63,0.82,14
+	RimeWolf=Body,0,3.86,1.78,4 RingletSeal=Body,0,4.24,-0.7,14 RunetailSquirrel=Head,0,3.43,-3.73,4 SabreCub=Head,0,8.76,-3.38,4 SapdropGecko=Head,0,7.02,-3.94,14
+	SaucerSquid=Crown,0,8.42,-1.63,14 ScorpioScorpion=Body,0,3.27,0.2,4 SeleneSwan=Body,0,3.79,0.97,4 SherbetMacaw=Head,0,6.41,-3.22,4 SingularitySerpent=Head,0,7.53,-0.71,4
+	SirenManatee=Crown,0,10.19,-2.97,14 SkyChick=Body,0,2.81,0.54,4 SkyUnicorn=Head,0,4.55,-2.71,4 SlumberKoala=Body,0.6,3.85,0.65,14 SnowLeopard=Body,0,5.1,-2.82,14
+	SnowOwlKnight=Head,0,5.94,-1,14 SnowPenguin=Head,0,7.55,-0.66,4 SparkWolf=Body,0,3.75,1.16,4 SpectrumGlider=Body,0,3.3,-0.92,14 SpiralNautilus=Body,0,9.8,2.51,4
+	StarHamster=Head,0,6.33,-0.45,4 StarclawCrab=Body,2.19,2.54,-0.66,14 StarhopKangaroo=Body,0,7.3,-1.14,4 StarlightPhoenix=Head,0,8.24,-1.56,4 StaticHedgehog=Body,0,2.86,-1.86,14
+	StormDragon=Body,0,4.26,0.16,14 SunScarab=Body,0,6.61,2.19,14 SunbaskIguana=Head,1.11,9.03,-5.79,4 SunfurMonkey=Head,0.47,7.17,-2.61,4 SunrayLionfish=Head,0,5.82,-4.27,4
+	SunrisePeacock=Body,0,3.05,0.49,4 TaurusBull=Body,0,4.61,2.34,14 TempestRhino=Body,0,5.05,-1.3,4 TeslaEel=Head,0,6.2,-0.4,14 ThunderOwl=Head,0,4.82,0.27,4
+	TidepoolPlatypus=Body,0,5.65,-0.6,4 TwinkleSeahorse=Head,0,6.32,0.21,4 UmbraRaven=Head,0,8.98,-1.43,4 VoidKitsune=Neck,0,7.6,-1.39,4 VortexOctopus=Head,0,7.32,0.56,4
+	VoyagerAlbatross=Head,0,5.47,-1.76,4 WindBunny=Body,0,4.96,-0.55,14 WishingStarfish=ArmL,-1.89,7.34,0.04,4 ZenithGiraffe=Head,0,9.53,-1.89,4 ZephyrDragonfly=Head,0,5.18,-3.73,4
+	ZeusEagle=Head,0,7.86,-2.06,4
+]], "(%w+)=(%w+),([-%d.]+),([-%d.]+),([-%d.]+),(%d+)") do
+	SEATS[id] = { On = on, At = V(tonumber(x), tonumber(y), tonumber(z)), Apart = tonumber(apart) }
 end
 
 -- his own poses, degrees: his head bowed, his hands offered, the weight in them, the throw, going up on it, over all of it, and "go"
@@ -469,26 +491,10 @@ local function raiseFilm(w, kit)
 	end
 	local s, b = w.small.Scale, w.big.Scale
 	local boxes = boxesOf(w.pets[1], s)
-	local head = headOf(boxes)
-	-- a creature of the new kind says itself how high whoever rides it stands (SeatY, tools/beasts_install.py): over the middle of its body
-	local high, trunk = w.pets[1]:GetAttribute("GameHeight") and tonumber(w.pets[1]:GetAttribute("SeatY")), nil
-	for _, x in boxes do
-		trunk = if x.Name == "Body" then x else trunk
-	end
-	w.on = if high and trunk then "Body" else "Head"
-	local seat = if w.on == "Body" then V(0, high, (trunk.Lo.Z + trunk.Hi.Z) / 2) else SEATS[w.Data.SpeciesId]
-	if not seat then -- the top of whatever is over the middle of its head
-		local z = (head.Lo.Z + head.Hi.Z) / 2
-		seat = V(0, 0, z)
-		for _, x in boxes do
-			if x.Lo.X < 0.15 and x.Hi.X > -0.15 and x.Lo.Z < z + 0.1 and x.Hi.Z > z - 0.1 then
-				seat = V(0, math.max(seat.Y, x.Hi.Y), z)
-			end
-		end
-	end
-	w.seat = seat * b
-	w.landAt = V(0, 0, math.max(w.seat.Z, -21 + b * reach(boxes, V(0, 0, 1), V(-1, 0, -1) * 99, V(1, 1, 1) * 99))) -- clear of the stone behind it
-	w.home = V(0, 0, w.landAt.Z - w.seat.Z) -- he stands where its head will be
+	w.spot = SEATS[w.Data.SpeciesId] or { On = "Body", At = V(0, tonumber(w.pets[1]:GetAttribute("SeatY")) or 0, 0), Apart = 14 } -- newer than the table
+	w.seat = w.spot.At * b
+	w.landAt = V(w.seat.X, 0, math.max(w.seat.Z, -21 + b * reach(boxes, V(0, 0, 1), V(-1, 0, -1) * 99, V(1, 1, 1) * 99))) -- clear of the stone behind it
+	w.home = V(0, 0, w.landAt.Z - w.seat.Z) -- he stands where that spot will be
 
 	for i, t in TAKEN do
 		sound(t, "SpiritCall", { Volume = 0.45, Pitch = 0.8 + 0.12 * i })
@@ -537,9 +543,10 @@ local function raiseFilm(w, kit)
 		{ K.land + 0.12, "heroRise", STANDS, 0.4 }, { K.hero + GO - 0.12, "heroRise", SENDS, 0.18 } }
 
 	-- how the last picture stands: its face and he on it, over the words
-	local rows = math.clamp(w.seat.Y - b * math.min(head.Lo.Y, high or head.Lo.Y), 3.6, 8) + 9.6 -- with his open wings
+	local top = math.max(w.seat.Y + 8.6, w.tall + 0.6) -- his open wings, or its horns if they are higher
+	local rows = top + 1 - w.seat.Y + math.clamp(w.seat.Y - b * headOf(boxes).Lo.Y, 3.6, 8)
 	local d = rows / 0.62
-	local aim = w.seat.Y + 8.6 - 0.5 * rows - 0.12 * d
+	local aim = top - 0.5 * rows - 0.12 * d
 	local stormy = { Tint = Color3.fromRGB(222, 214, 255), Contrast = 0.16, Saturation = 0, In = 0.1 }
 	return film(w, kit, K, cues, {
 		-- 1: low past the shoulder of one of them: he in the middle, the storm round him
@@ -573,7 +580,7 @@ local function raiseStep(w, film, dt)
 		-- it gives a little as it stands, lifts its head to him, and bows forward when he sends it on
 		local go = T - K.hero - GO
 		pvc.SetRevealPose(w.pet, if go > 0 then "perk" else "lean", 0.05, 5 * math.sin(math.pi * span(T, K.land, K.land + 0.4)) - 5 * smooth(span(T, K.land + 0.3, K.hero + 0.4)))
-		w.head = w.head or w.pet:FindFirstChild(w.on, true) or w.pet:FindFirstChild("Body", true)
+		w.head = w.head or w.pet:FindFirstChild(w.spot.On, true) or w.pet:FindFirstChild("Body", true)
 		w.sits = w.sits or w.head.CFrame:ToObjectSpace(w.pet:GetPivot() * CF(w.seat))
 	end
 
@@ -594,6 +601,8 @@ local function raiseStep(w, film, dt)
 		local a = V(k * math.sin(film.Real * 47)) * math.rad(1)
 		x.LArm, x.RArm, x.Waist = x.LArm + a, x.RArm - a, x.Waist + 0.5 * a
 	end
+	local close = V(0, 0, 15 - w.spot.Apart) * math.rad(1) * smooth(span(T, K.land, K.hero)) -- his feet as near each other as its back wants them
+	x.LLeg, x.RLeg = (x.LLeg or V()) + close, (x.RLeg or V()) - close
 	me:Mode(if T < 0.8 then "idle" elseif T < K.hold then "charge" elseif T < K.hero + GO then "flare" else "train")
 end
 

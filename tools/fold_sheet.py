@@ -1,7 +1,7 @@
 """One contact sheet for each folding pair of wings in the game: standing, walking, running, take-off, flight from behind, a turn to each side, a dive and the stall.
 Also its card in the Wings window and on the offer card. Starts and stops Play.
-    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,crowd,opening]
-low, calm = a short flight in Performance Mode, under Reduced Motion; crowd = six pairs in the air, five of them as Performance Mode draws them;
+    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,sound,crowd,opening]
+low, calm = a short flight in Performance Mode, under Reduced Motion; sound = how often the pair's own beat is heard in a flight; crowd = six pairs in the air, five of them as Performance Mode draws them;
 opening = a new player's first film with the first of these pairs on his back. The clips stay beside the sheets."""
 import json, os, pathlib, re, subprocess, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -42,6 +42,25 @@ p:SetAttribute('QASteerX', nil) p:SetAttribute('QASteerY', nil)
 table.insert(out, 'end ' .. tostring({NOW}))
 task.wait(1.2)
 return 'FLY up ' .. tostring(up) .. ' ' .. table.concat(out, ' ')"""
+
+
+# counts the wing sounds that begin (by their recording) from now on
+HEAR = """local A, ids, on, n = require(game:GetService('ReplicatedStorage'):FindFirstChild('AudioConfig', true)).Sounds, {}, {}, {}
+for _, k in { 'WingLeather', 'WingGlass', 'WingPaper', 'WingMetal', 'WingSoft' } do ids[A[k].Id] = k n[k] = 0 end
+local list = {}
+for _, d in game:GetDescendants() do local ok, s = pcall(function() return d:IsA('Sound') and ids[d.SoundId] and d end) if ok and s then table.insert(list, s) end end
+game:GetService('SoundService').DescendantAdded:Connect(function(d) if d:IsA('Sound') then table.insert(list, d) end end)
+game:GetService('RunService').Heartbeat:Connect(function()
+  for _, s in list do
+    local k = ids[s.SoundId]
+    if k then
+      if s.IsPlaying and not on[s] then n[k] += 1 end
+      on[s] = s.IsPlaying
+    end
+  end
+  local out = {} for k, c in n do if c > 0 then table.insert(out, k .. ' ' .. c) end end
+  p:SetAttribute('QAHeard', table.concat(out, ', '))
+end) return 1"""
 
 
 def last(code, dm="Client"):
@@ -132,9 +151,15 @@ def main():
                     settings(**{key: True})
                     clip(f"{n} {part}", lambda: flight(7))
                     settings(**{key: False})
+            if "sound" in PARTS:
+                studio.run(LP + HEAR, "Client")
+                w = flight(8)
+                print(n, "beats heard in %.0f s of flight:" % (w["end"] - w["up"]), last(LP + "return tostring(p:GetAttribute('QAHeard'))"), flush=True)
         if "crowd" in PARTS:
             studio.run(fc.HERE % (-21, 6), "Server")
             time.sleep(1)
+            studio.run(LP + "local r, cam = p.Character.HumanoidRootPart, workspace.CurrentCamera local at = r.CFrame * CFrame.new(8, 10, -40) "
+                       "game:GetService('RunService'):BindToRenderStep('FoldLens', 3000, function() cam.CFrame = CFrame.lookAt((at * CFrame.new(0, 8, 46)).Position, at.Position) end) return 1", "Client")
             clip("crowd", lambda: print("cost", studio.run((ROOT / "tools" / "gates" / "wing_cost.luau").read_text(encoding="utf-8"), "Client")[-900:], flush=True))
         print("errors", [x[:220] for x in studio.call("get_console_output", {}).splitlines() if re.search(r"error|attempt to|Infinite yield", x)][:10], flush=True)
     finally:
