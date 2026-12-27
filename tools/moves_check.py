@@ -18,11 +18,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 PETS = ROOT / "src" / "client" / "Pets"
 # just enough of Roblox for the engine to run
 MOCK = r"""
+game={GetService=function() return {IsStudio=function() return false end} end}
 local V={} V.__index=function(t,k) if k=="Magnitude" then return math.sqrt(t.X^2+t.Y^2+t.Z^2) elseif k=="Unit" then local m=t.Magnitude return Vector3.new(t.X/m,t.Y/m,t.Z/m) end return V[k] end
 Vector3={new=function(x,y,z) return setmetatable({X=x or 0,Y=y or 0,Z=z or 0},V) end}
 V.__add=function(a,b) return Vector3.new(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end V.__sub=function(a,b) return Vector3.new(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end V.__unm=function(a) return Vector3.new(-a.X,-a.Y,-a.Z) end
 V.__mul=function(a,b) if type(a)=="number" then return b*a elseif type(b)=="number" then return Vector3.new(a.X*b,a.Y*b,a.Z*b) end return Vector3.new(a.X*b.X,a.Y*b.Y,a.Z*b.Z) end V.__div=function(a,b) return Vector3.new(a.X/b,a.Y/b,a.Z/b) end
-Vector3.zero,Vector3.one=Vector3.new(),Vector3.new(1,1,1)
+Vector3.zero,Vector3.one=Vector3.new(),Vector3.new(1,1,1) Vector3.xAxis,Vector3.yAxis,Vector3.zAxis=Vector3.new(1,0,0),Vector3.new(0,1,0),Vector3.new(0,0,1)
 Vector2={new=function(x,y) return {X=x,Y=y} end}
 local C={} local function mk(p,r) return setmetatable({p=p,r=r},C) end
 local function mm(a,b) local o={} for i=0,2 do for j=0,2 do o[i*3+j+1]=a[i*3+1]*b[j+1]+a[i*3+2]*b[j+4]+a[i*3+3]*b[j+7] end end return o end

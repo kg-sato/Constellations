@@ -65,3 +65,4 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - 14 World Tree: finished with moves (S14), looked at, committed.
 - Forked lightning on CloudPuppy, TempestRhino, StormDragon, ThunderOwl, SparkWolf, TeslaEel, LightningGriffin: looked at, committed; nothing is on HOLD any more. ZeusEagle keeps its one thunderbolt (one zigzag to each side of the grip, mirrored: the classic form, no pair side by side).
 - Hybrid look (pixel cubes with carved details) for all creatures as a second set: agent ae29cc58359e893c7 since 11:35, into assets/models/BeastsHybrid (not to be committed before the choice).
+- 16 First Light: finished with moves (S16), looked at, committed.
