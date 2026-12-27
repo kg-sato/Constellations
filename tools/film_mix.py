@@ -16,7 +16,8 @@ its cache: every layer at its volume, pitch, start and fades, times its SoundGro
     python tools/film_mix.py tune [Music key ...]            sets Volume, From and Till of tracks in AudioConfig, for one middle loudness and
                                                              no quiet start or end; no key = the festive ones
 Columns as in sound_measure.py; a key is measured before the limiter (AudioConfig.Limiter), a moment after it, with how hard it worked.
-The limiter is on what rings out and the buttons: the music, the loops and the beds go around it, as in the game."""
+The limiter is on what rings out and the buttons: the music, the loops and the beds go around it, as in the game.
+AudioConfig.Kinds is applied as in the game: every kind's Level, and what finds no Room does not start."""
 import pathlib
 import re
 import subprocess
@@ -128,20 +129,55 @@ def table(text, at):
         i = v.end()
 
 
+def number(text, name):
+    return float(re.search(rf"AudioConfig\.{name} = (-?[\d.]+)", text).group(1))
+
+
 def config():
+    """(the films' keys, the SoundGroups' volumes, all keys), as the end of AudioConfig leaves them"""
     text = CONFIG.read_text(encoding="utf-8")
     pick = lambda name: table(text, text.index("{", text.index("AudioConfig." + name + " = ")))[0]
-    films, gain = pick("Films"), float(re.search(r"AudioConfig\.FilmGain = ([\d.]+)", text).group(1))
+    films, groups, kinds, loud = pick("Films"), pick("Groups"), pick("Kinds"), number(text, "Loudness")
     for d in films.values():
         if d["Group"] == "SFX" and not d.get("Looped"):
-            d["Gain"] = d.get("Gain", 1) * gain
-    return films, pick("Groups")
+            d["Gain"] = d.get("Gain", 1) * number(text, "FilmGain")
+    keys = {**pick("Sounds"), **films}
+    for k, d in keys.items():
+        d["Kind"] = d["Group"] if d["Group"] != "SFX" else "Loop" if d.get("Looped") else "Big" if d.get("Break") else "Small" if d.get("Most") else "Action"
+        if d["Group"] == "SFX" and not d.get("Looped"):
+            d["Kind"] = next((name for name, kind in kinds.items() if k in kind.get("Keys", {}).values()), d["Kind"])
+            d["Gain"] = d.get("Gain", 1) * 10 ** (kinds[d["Kind"]]["Level"] / 20)
+    return films, {g: v * (1 if g == "Score" else 10 ** ((loud + kinds.get(g, {}).get("Level", 0)) / 20)) for g, v in groups.items()}, keys
 
 
 def every():
     """Every key the game has, the ones from before the films too"""
-    text = CONFIG.read_text(encoding="utf-8")
-    return {**table(text, text.index("{", text.index("AudioConfig.Sounds = ")))[0], **config()[0]}
+    return config()[2]
+
+
+def crowded(calls):
+    """The places in a list of (second, key, how loud against the key's own volume, its options) whose sound does not start, because of
+    its kind's Room or Every (AudioController's play and takeRoom)"""
+    text, keys = CONFIG.read_text(encoding="utf-8"), every()
+    kinds, new, fresh, last, out = table(text, text.index("{", text.index("AudioConfig.Kinds = ")))[0], number(text, "Fresh"), [], {}, set()
+    for i, (t, key, loud, o) in enumerate(calls):
+        d = keys.get(key, {})
+        if not d or o.get("Stop") or d.get("Looped") or d["Group"] in ("Bed", "Cue", "Music", "Ambience"):
+            continue
+        kind = d.get("Kind", "Action")
+        kind = "Small" if kind == "Big" and loud < FULL_HIT else kind
+        own = "At" in o or "Land" in o
+        at = t + max((o["Land"] if isinstance(o.get("Land"), float | int) else 0) - d.get("Hit", 0), 0)
+        busy = len({k for a, k, light in fresh if abs(at - a) < new and t - a <= new and k != key and (kinds[kind].get("Light") or not light)})
+        far = float((re.search(r"@(\d+)$", str(o.get("At", ""))) or [0, 0])[1]) > 40  # (as sound_trace.py writes a part down: its name and how far off)
+        if not own and t - last.get(key, -9) < kinds[kind].get("Every", 0) or not far and busy >= kinds[kind].get("Room", 99):
+            out.add(i)
+            continue
+        if "Room" in kinds[kind] and not far:
+            fresh = [f for f in fresh if t - f[0] <= new] + [(at, key, kinds[kind].get("Light"))]
+        if not own:
+            last[key] = t
+    return out
 
 
 def parts(d):
@@ -176,7 +212,7 @@ def lifted(d, start, speed, n):
 
 def heard(d, groups, limit=30.0, speed=1.0):
     """A whole key as it comes out of the speakers with the Settings sliders at their default (speed = PlaySfx's Pitch)"""
-    g = groups["Over" if d.get("Over") else d["Group"]] * d.get("Gain", 1)
+    g = groups["Over" if d.get("Over") else "Loop" if d["Kind"] == "Loop" else d["Group"]] * d.get("Gain", 1)
     voices = []
     if d.get("Till"):
         limit = min(limit, (d["Till"] - d.get("From", 0)) / d.get("Pitch", 1))
@@ -196,9 +232,12 @@ def heard(d, groups, limit=30.0, speed=1.0):
 
 def moment(name, only=None):
     """One of MOMENTS worked out offline, with the held breath: [the effects, the loops, the music]; only = what starts with the hit at that second, alone"""
-    films, groups = config()
-    keys = every()
+    films, groups, keys = config()
     seconds, _, given = MOMENTS[name]
+    given = sorted(given, key=lambda c: c[0])
+    asked = [(at, key, rest[0] if rest else {}) for at, key, *rest in given]
+    out = crowded([(at, key, o.get("Volume", 1) / (1 if key in films or "Volume" not in o else keys[key]["Volume"]), o) for at, key, o in asked])
+    given = [c for i, c in enumerate(given) if i not in out]
     n = int(seconds * SR)
     cues = []  # (second, key, its row, how loud, how fast)
     for at, key, *rest in given:
@@ -425,7 +464,8 @@ def holes():
 
 def compressor(name):
     text = CONFIG.read_text(encoding="utf-8")
-    return table(text, text.index("{", text.index(f"AudioConfig.{name} = ")))[0]
+    how = table(text, text.index("{", text.index(f"AudioConfig.{name} = ")))[0]
+    return {**how, "Threshold": how["Threshold"] + number(text, "Loudness")}
 
 
 LEVEL_LOWER = 4.0  # dB: Roblox's own leveller comes out this much under the sum below, and moves the same (2026-12-23, against Studio's recording:
@@ -481,13 +521,16 @@ def lag(want, got):
     return float((np.argmax(c) - (len(a) - 1)) * 0.005)
 
 
-STEPS = (  # the ladder: what may be how loud (loudest 400 ms as heard, LUFS). The music's middle is -23, its own peaks -18 to -20
-    ("comes many times a second", -22.0, lambda d: d.get("Most")),
-    ("a big hit", -16.0, lambda d: d.get("Break")),
-    ("a loop or a bed", -19.0, lambda d: d.get("Looped") or d["Group"] in ("Bed", "Ambience")),
-    ("music of a film", -15.0, lambda d: d["Group"] == "Cue"),
-    ("the playlist", -17.0, lambda d: d["Group"] == "Music"),
-    ("any other effect", -17.5, lambda d: True),
+MUSIC = -29.0  # LUFS: the music's middle as heard with Loudness -6, the reference
+STEPS = (  # the ladder: how far the loudest 400 ms of a key, as heard, may stand over that. The music's own peaks are 3 to 6 over it
+    ("a big hit, a pet's voice, a prize", 4.5, ("Big", "Star")),
+    ("any other effect", 2.5, ("Action",)),
+    ("comes many times a second", 0.5, ("Small", "Beat")),
+    ("the wind of a movement", -2.0, ("Air",)),
+    ("buttons and money", 1.0, ("UI",)),
+    ("a loop or a bed", -4.0, ("Loop", "Bed", "Ambience")),
+    ("music of a film", 7.5, ("Cue",)),
+    ("the playlist", 6.0, ("Music",)),
 )
 WHEN = {  # the keys from before the films; PICKS.md says it of the others
     "UIClick": "every button", "UIOpen": "a window opens", "UIClose": "a window closes", "UIError": "a refused buy or claim", "Purchase": "something is bought", "CoinGain": "money comes in; the training's pay",
@@ -546,7 +589,7 @@ def levels():
                 files.setdefault(p["Id"], []).append(k)
             elif (k, p["Id"]) not in missing:
                 missing.append((k, p["Id"]))
-        name = next(n for n, _, f in STEPS if f(d))
+        name = next(n for n, _, kinds in STEPS if d["Kind"] in kinds)
         by = who.get(k) or (["AudioController"] if d["Group"] == "Music" else ["FlightClient"] if k.startswith("Timing") else ["WingMotion"] if k.startswith("Fx") else [f"with {paired[k]}"] if k in paired else ["nobody"])
         text = f"{k} | {', '.join(by[:3])}{f' and {len(by) - 3} more' if len(by) > 3 else ''} | {WHEN.get(k) or said.get(k, '')}"
         if any(m[0] == k for m in missing):
@@ -555,20 +598,20 @@ def levels():
         y = heard(d, groups, 600 if d["Group"] in ("Music", "Cue") else 30)
         loud = sm.loudness(levelled(y) if d["Group"] in ("Music", "Cue") else y, SR)
         top, middle = float(loud.max()), float(np.median(loud))
-        limit = next(v for n, v, _ in STEPS if n == name)
+        limit = MUSIC + next(v for n, v, _ in STEPS if n == name)
         if top > limit:
             found.append(f"{k} is heard at {top:.1f} LUFS, {top - limit:.1f} dB over its step ({name})")
         long = d["Group"] in ("Music", "Cue", "Bed", "Ambience") or d.get("Looped")
         rows.append((name, -top, f"| {text} | {top:.1f} | {f'{middle:.1f}' if long else ''} | {f'{sm.load(d['Id'])[2]:.0f} s' if long else f'{len(y) / SR:.1f} s'} | "
-                     f"{'1, crossing' if d['Group'] in ('Music', 'Cue', 'Bed') else 1 if d.get('Looped') else int(d.get('Most', 12))} |"))
+                     f"{'1, crossing' if d['Group'] in ('Music', 'Cue', 'Bed') else 1 if d.get('Looped') else int(d.get('Most', 6))} |"))
     short = []
     lines = ["# How loud every sound is", "",
              "Written by `python tools/film_mix.py levels` from `src/shared/AudioConfig.luau`, the samples Roblox gives of each file and the calls in `src`: change it there, not here.",
              "Loudness is the loudest 400 ms as the player hears it, in LUFS (closer to 0 = louder), every slider at its default: the file times its volume, its Gain and its SoundGroup, for music after the leveller.",
-             "A call can ask for less or more than the key's own volume. The music's middle is about -23 LUFS and its own peaks -18 to -20; the ladder stands on that.", ""]
+             f"A call can ask for less or more than the key's own volume. The music's middle is about {MUSIC:g} LUFS; the ladder (AudioConfig.Kinds) stands on that.", ""]
     for name, limit, _ in STEPS:
         mine = sorted(r for r in rows if r[0] == name)
-        lines += [f"## {name[0].upper() + name[1:]}: at most {limit:g} LUFS", "", "| Key | Who plays it | When | Loudest | Middle | Length | At once |", "|---|---|---|---|---|---|---|", *(r[2] for r in mine), ""]
+        lines += [f"## {name[0].upper() + name[1:]}: at most {MUSIC + limit:g} LUFS", "", "| Key | Who plays it | When | Loudest | Middle | Length | At once |", "|---|---|---|---|---|---|---|", *(r[2] for r in mine), ""]
     lines += ["## The files themselves", "", "By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a stereo file can be up to 3 dB louder than this.", "",
               "| Asset id | Length | Loudness, LUFS | True peak, dBTP | In |", "|---|---|---|---|---|"]
     for aid, used in files.items():
@@ -582,7 +625,7 @@ def levels():
     return found, [k for k in keys if "| nobody |" in next(r[2] for r in rows if r[2].startswith(f"| {k} |"))], missing, len(files)
 
 
-MIDDLE = -25.5  # LUFS before the leveller: the playlists' tracks
+MIDDLE = -25.5  # LUFS before the leveller, with Loudness 0: the playlists' tracks
 
 
 def tune(names):
@@ -597,7 +640,7 @@ def tune(names):
         loud = sm.loudness(play(keys[k]["Id"], groups["Music"]), SR, 1.0)
         up = np.flatnonzero(loud > np.median(loud) - 5)
         a, b = int(np.ceil(up[0] * 0.1)) / 2 if up[0] > 10 else 0, int(up[-1] * 0.1) / 2
-        volume = round(10 ** ((MIDDLE - np.median(loud[up[0]:up[-1]])) / 20), 2)
+        volume = round(10 ** ((MIDDLE + number(text, "Loudness") - np.median(loud[up[0]:up[-1]])) / 20), 2)
         text, n = re.subn(rf'(\t{k} = \{{ Id = id\("\d+"\), Group = "Music", )Volume = [\d.]+,(?: From = [\d.]+,)?(?: Till = [\d.]+,)?',
                           lambda m: f"{m[1]}Volume = {volume:g},{f' From = {a:g},' if a else ''} Till = {b:g},", text)
         assert n == 1, k
@@ -606,7 +649,7 @@ def tune(names):
 
 
 def main(a):
-    films, groups = config()
+    films, groups, _ = config()
     if a[:1] == ["tune"]:
         return tune(a[1:])
     if a[:1] == ["levels"]:

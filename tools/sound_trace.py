@@ -5,6 +5,9 @@
                        AudioController and AudioConfig go from the disk into the place first
     python tools/sound_trace.py report <tag_part> ... [--all]                                            offline: the faults of recorded
                        sessions; --all lists every one instead of the worst of each kind
+    python tools/sound_trace.py table <tag_part> ...                                                     offline: every section of play of
+                       recorded sessions in one line: how loud the whole, the music and the effects are, how many sounds are heard at once,
+                       what repeats fastest, what covers the music (docs/SOUND_MIX.md)
     python tools/sound_trace.py selftest                                                                 known faults, no Studio needed
 Traces are in qa/sound (not committed). A client script writes down, every frame, each Sound that sounds: where in the recording it is,
 its volume with those of its SoundGroups, its speed, its distance; and every PlaySfx call, film shot and state. With the samples
@@ -248,7 +251,7 @@ def pet(species, rarity):
 
 
 FILMS = {  # as tools/cine_clip.py plays them
-    "Unbox": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": [{"Icon": "icon_stardust", "Text": "+1.2K"}], "Short": False},
+    "Unbox": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": [{"Icon": "icon_cash", "Text": "+$1.2K"}], "Short": False},
     "Merge": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None", "Short": False},
     "Wings": {"Tier": 3, "Short": False},
     "Index": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000, "Short": False},
@@ -800,10 +803,14 @@ def find(tr):
 
     # late, missing
     taken, before = set(), {}
-    for call in tr.calls:
+    films = fm.config()[0]
+    full = fm.crowded([(t, k, o.get("Volume", 1) / (1 if k in films or "Volume" not in o else tr.keys.get(k, {}).get("Volume", 1)), o) for t, k, o in tr.calls])
+    for i, call in enumerate(tr.calls):
         t, key, o = call
         d = tr.keys.get(key)
         was, before[key] = before.get(key, -1), t
+        if i in full:
+            continue  # its moment had a sound that leads and one that supports it already
         if t - was < 0.04 and not any(x in o for x in ("Land", "At", "Stop")):
             continue  # the same moment, asked for by two parts of the game: AudioController plays it once
         if not d or o.get("Stop") or d.get("Group") == "Music" or o.get("Volume", 1) < 0.01:
@@ -974,6 +981,72 @@ def report(names, every=False):
     return bad
 
 
+# ---------- how full every section of play is ---------------------------------------------------------------------------------
+HEARD = 15.0  # dB: a sound this much under the whole mix in a tenth of a second is covered: it is not counted as heard
+
+
+def sections(tr):
+    """[(name, from, to)]: a new one at every step of the session, film, state of the flight and step of the rescue"""
+    now, out = {"mark": "start", "film": None, "state": "", "rescue": ""}, []
+    for t, kind, rest in tr.log:
+        what, _, v = rest.partition(" ")
+        if kind == "state":
+            now["state"], now["rescue"] = rest, "" if rest != "Revealing" else "the fall"
+        elif kind != "attr":
+            continue
+        elif what == "SoundMark":
+            now["mark"] = v
+        elif what in ("FilmName", "CineState"):
+            now["film"] = None if v in ("nil", "") else v
+        elif what == "QARevealMarks" and now["state"] == "Revealing":
+            last = v.split()[-1].split("=")[0] if v else ""
+            now["rescue"] = {"pick": "the pick", "tap": "the reveal", "wipe": "the way home"}.get(last, now["rescue"])
+        name = f"{now['mark']}: {now['rescue'] or now['film'] or now['state'] or 'on foot'}"
+        if not out or out[-1][0] != name:
+            out.append([name, t, tr.t[-1]])
+            if len(out) > 1:
+                out[-2][2] = t
+    return [s for s in out if s[2] - s[1] >= 1.5]
+
+
+def crowd(tr, a, b):
+    """(sounds heard at once, tenth by tenth; how often each key is the loudest effect; starts of every key)"""
+    hop = SR // 10
+    whole = np.array([level(tr.out[i:i + hop]) for i in range(int(a * SR), int(b * SR) - hop, hop)])
+    heard, first = [set() for _ in whole], [(-99.0, "")] * len(whole)
+    for q in tr.runs:
+        if q.y is None or q.music or q.end < a or q.start > b:
+            continue
+        cut = tr.cut[q.a:q.a + len(q.y)] if not q.direct else 0
+        y = q.y[:len(cut)] * 10 ** (-cut / 20) if not q.direct else q.y
+        for i in range(max(0, int((q.start - a) * 10)), min(len(whole), int((q.end - a) * 10) + 1)):
+            k = int(a * SR) + i * hop - q.a
+            own = level(y[max(k, 0):max(k + hop, 0)])
+            if own > max(whole[i] - HEARD, -60):
+                heard[i].add(q.key)
+                first[i] = max(first[i], (own, q.key))
+    return [len(h) for h in heard], [k for _, k in first if k], [(t, k) for t, k, o in tr.calls if a <= t < b and k in tr.keys and not o.get("Stop")]
+
+
+def tabled(names):
+    print(f"{'section':58} {'s':>4} | {'whole':>6} {'top':>6} | {'music':>6} {'effects':>7} {'top':>6} | over the music | at once: mean, most | starts/s, most in 1 s | what is loudest most often; what repeats fastest")
+    for name in names:
+        tr = Trace(name).mix()
+        effects = tr.out - tr.music
+        rows = [("ALL OF " + name, 0.5, float(tr.t[-1])), *sections(tr)]
+        for title, a, b in rows:
+            cutout = lambda y: sm.loudness(y[int(a * SR):int(b * SR)], SR)  # noqa: E731
+            whole, music, fx = cutout(tr.out), cutout(tr.music), cutout(effects)
+            gate = whole > max(-70, whole.max() - 25)
+            n, tops, starts = crowd(tr, a, b)
+            most = max((sum(t <= u < t + 1 for u, _ in starts) for t, _ in starts), default=0)
+            fast = {k: max(sum(t <= u < t + 1 for u, j in starts if j == k) for t, i in starts if i == k) for k in {k for _, k in starts}}
+            loud = sorted({(-tops.count(k), k) for k in tops})[:3]
+            print(f"{title[:58]:58} {b - a:4.0f} | {10 * np.log10(np.mean(10 ** (whole[gate] / 10))):6.1f} {whole.max():6.1f} | {np.median(music):6.1f} {np.percentile(fx, 75):7.1f} {fx.max():6.1f} | {np.mean(fx > music) * 100:10.0f} %  | "
+                  f"{np.mean(n) if n else 0:9.1f} {max(n, default=0):8d}  | {len(starts) / (b - a):9.1f} {most:8d}   | "
+                  + ", ".join(f"{k} {-c * 100 // max(len(n), 1)} %" for c, k in loud) + "; " + ", ".join(f"{k} {v}" for k, v in sorted(fast.items(), key=lambda x: -x[1])[:3] if v > 1))
+
+
 # ---------- self-check, no Studio -------------------------------------------------------------------------------------------
 def selftest():
     """Made-up sessions with one known fault each: the fault is found, and a clean session has none"""
@@ -1058,6 +1131,8 @@ def main(a):
         sys.exit(0 if selftest() else 1)
     if a[:1] == ["report"] and len(a) > 1:
         sys.exit(1 if report([x for x in a[1:] if x != "--all"], "--all" in a) else 0)
+    if a[:1] == ["table"] and len(a) > 1:
+        return tabled(a[1:])
     parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast", "frost")]
     if a[:1] != ["run"] or not parts:
         raise SystemExit(__doc__)

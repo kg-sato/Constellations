@@ -17,7 +17,8 @@
 --     build-up lie before From, for Land to use: only the part that is less than 5 dB under the hub's music, or the music dims
 --   Break = a hit: ends a held breath. Over = heard through a held breath.
 --   Gain = lifts a quiet recording or lowers a loud one: every volume of the key is multiplied by it, the ones that calls ask for too.
---   Most = how many of it sound at once (12 without it), then the oldest fades out: for what comes many times a second.
+--   Kind = its row of AudioConfig.Kinds, worked out at the end of this file.
+--   Most = how many of it sound at once, then the oldest fades out: for what comes many times a second (its kind is Small, then).
 --   Season (music) = it takes its turn only while Frostfall's season runs.
 --   Chapter (music) = it takes its turn only while the player is in that one of AudioConfig.Chapters.
 --   Film = ends with the film (loops and risers). Groups Bed and Cue always do.
@@ -45,6 +46,7 @@ export type SoundDef = {
 	FadeOut: number?,
 	Layers: { Layer }?,
 	Gain: number?,
+	Kind: string?,
 	Most: number?,
 	Season: boolean?,
 	Chapter: number?,
@@ -67,6 +69,30 @@ export type Layer = {
 
 local AudioConfig = {}
 
+-- HOW LOUD THE GAME IS, all of it here (owner, 2026-12-27: "way too loud", "alot of volume / sfx clutter in alot of the game sections"; the
+-- reasons, the sources and what was measured are in docs/SOUND_MIX.md).
+-- Loudness turns everything up or down together, in dB. The music's middle is heard at -29 LUFS with -6, and that is the reference.
+AudioConfig.Loudness = -6
+-- A row for every kind of sound. Level = dB, so that the kind keeps its place to the music; behind it how far the loudest of its keys may
+-- stand over the music's middle, as heard (`python tools/film_mix.py levels` checks it).
+--   Room = it does not start when so many other keys have begun within Fresh seconds of it: one sound leads, one supports it.
+--   Light = the others do not count it: a whoosh or a wing beat keeps nothing that matters from sounding.
+--   Every = the least seconds between two plays of one key.
+AudioConfig.Fresh = 0.3
+AudioConfig.Kinds = {
+	Music = { Level = 0 },
+	Cue = { Level = 0 }, -- a film's music: lower, and it would dim where a film begins (owner, 2026-12-22)
+	Star = { Level = -3, Room = 99, Keys = { "PetYelp", "PetJoy", "CrowdPets", "SpiritCall", "MonsterBreath", "Fanfare", "RevealLegendary", "RevealMythic", "RevealSecret", "EventStart" } }, -- +3: a pet's voice, a prize: these always come
+	Big = { Level = -3, Room = 3, Keys = { "LandingBoom", "LaunchThump", "TimingPerfect", "GateShatter", "ChoirSwell" } }, -- +4: these and every hit (Break)
+	Action = { Level = -3, Room = 2 }, -- +2.5: every effect that is in no other row
+	Small = { Level = -1, Room = 2, Every = 0.12 }, -- 0: what has a Most, and a hit asked for softly
+	Beat = { Level = -1, Room = 2, Every = 0.12, Light = true, Keys = { "TimingTick", "WingFlap", "WingFlapBig", "WingJet", "WingCrystal", "FxFeatherTrail", "FxFlapBurst", "FxWingAura", "FxHaloWake", "FxMythicPlumage" } }, -- 0: ticks and wing beats
+	Air = { Level = -8, Room = 1, Every = 0.3, Light = true, Keys = { "WhooshFast", "WhooshBig", "WhooshLow", "WhooshBy", "WhipPan", "ClothRush", "FeatherFlutter", "RockDebris", "LeafRush", "StormGust", "SpeedRush", "DiveWhoosh", "Whirl", "GiftFall", "FireWings", "WingSlam", "WingUnfurl", "ShadowStep" } }, -- -2: the wind and the dust of a movement
+	UI = { Level = 0, Every = 0.07 }, -- 0: buttons and money
+	Loop = { Level = -12 }, -- -10: rain, wind, embers
+	Bed = { Level = -7 }, -- -8: the air of a place
+	Ambience = { Level = -3 }, -- -8: the hub's birds, the flight's wind
+}
 AudioConfig.Groups = { Score = 1, Music = 0.5, Cue = 0.5, SFX = 0.8, UI = 0.65, Over = 0.8, Loop = 0.8, Bed = 0.6, Ambience = 0.5 }
 -- (Score holds Music and Cue and follows the music slider; Loop: the SFX keys that are Looped)
 -- On the music, tracks and cues as one (owner, 2026-12-22: "the music dims at certain points"): it lifts what a piece plays softly, so a
@@ -77,6 +103,7 @@ AudioConfig.Level = { Threshold = -34, Ratio = 2.5, Attack = 0.05, Release = 0.6
 -- on what rings out. The biggest moments come out just over the music's own peaks (assets/audio/LEVELS.md); at -9 they stood 2 dB higher
 AudioConfig.Limiter = { Threshold = -11, Ratio = 20, Attack = 0.0015, Release = 0.12, GainMakeup = 0 }
 AudioConfig.FilmGain = 0.75 -- every effect of the films by as much, so that they keep their places to each other (owner, 2026-12-26: "sfx arent way too loud")
+-- (Groups, the two thresholds and every key's Gain stand here as they were before the Kinds: the end of this file adds Loudness and Level.)
 -- What loads ahead, 16 sounds at a time once the game runs: what a new player's opening film plays, every other short sound, and
 -- the music of the films each run shows. A computer then loads the rest too, the loops and the other cues (26 minutes of sound, some
 -- 60 MB); a phone loads those when a film first plays them, and they join in where they should be by then.
@@ -118,7 +145,7 @@ AudioConfig.Sounds = {
 	Notify = { Id = id("17208361335"), Group = "UI", Volume = 0.5, MaxSeconds = 2.0 },
 	-- the luck banner (Day 11): a bright drop, then a hit when the tag slams on
 	BannerDrop = { Id = id("9126072453"), Group = "UI", Volume = 0.55, Pitch = 0.9, From = 0.28, MaxSeconds = 1.6 },
-	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, From = 0.045, Gain = 0.8, MaxSeconds = 2.2 },
+	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, From = 0.045, Gain = 0.65, MaxSeconds = 2.2 },
 	-- launch
 	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, Gain = 1.5, Most = 3, MaxSeconds = 0.45 },
 	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", From = 0.28, MaxSeconds = 1.5 },
@@ -330,8 +357,6 @@ AudioConfig.Films = {
 	} },
 	-- beds: the air of a place, looping under the whole scene
 	BedStorm = { Id = id("9118748093"), Group = "Bed", Volume = 1.2, FadeIn = 0.25, Looped = true, MaxSeconds = 45.2, Layers = {
-		{ Id = id("9125443951"), Volume = 1, FadeIn = 0.25 },
-		{ Id = id("9119462099"), Volume = 1, Pitch = 0.8, FadeIn = 0.25 },
 		{ Id = id("9113286969"), Volume = 7, Pitch = 0.82, From = 3, Till = 33.254, FadeIn = 0.25 },
 	} },
 	BedSky = { Id = id("9114057128"), Group = "Bed", Volume = 9, From = 8, Till = 91.229, FadeIn = 0.25, Looped = true, MaxSeconds = 92.1, Layers = {
@@ -350,6 +375,7 @@ AudioConfig.Films = {
 		{ Id = id("9125440167"), Volume = 0.8, From = 0.5, Till = 41.064, FadeIn = 0.25 },
 		{ Id = id("9119392620"), Volume = 1.1, FadeIn = 0.25 },
 	} },
+	-- the rain is not for the pets' reveals: on a phone it was 6 dB louder than the music there, and like a hiss (owner, 2026-12-27)
 	RainLoop = { Id = id("9112793875"), Group = "SFX", Volume = 2.2, FadeIn = 0.15, Film = true, Looped = true, MaxSeconds = 67.3, Layers = {
 		{ Id = id("9112855479"), Volume = 1.2, FadeIn = 0.15 },
 	} },
@@ -368,6 +394,7 @@ AudioConfig.Films = {
 	CueForge = { Id = id("91966072704700"), Group = "Cue", Volume = 1.7, Pitch = 0.889, From = 29.96, Lead = 25, Hit = 0.08, MaxSeconds = 156.3 },
 	CueHero = { Id = id("128146142461588"), Group = "Cue", Volume = 0.72, From = 0.8, Till = 27.9, Hit = 0.17, FadeIn = 0.05, MaxSeconds = 29.2 },
 	CueWonder = { Id = id("1835881576"), Group = "Cue", Volume = 0.59, From = 10.65, Till = 29.2, Lead = 10.6, Hit = 0.15, FadeIn = 0.12, MaxSeconds = 23.4 },
+	CueMagic = { Id = id("1842186397"), Group = "Cue", Volume = 1.3, From = 0.05, Till = 96, Hit = 9, FadeIn = 0.5, MaxSeconds = 155 }, -- nine seconds of bells alone, then plucked strings with them; no drum in it
 	CueEpic = { Id = id("1847791599"), Group = "Cue", Volume = 0.66, Pitch = 0.944, From = 105.9, Lead = 40, Lift = { 102, 104.3, 3 }, Hit = 0.26, FadeIn = 0.05, MaxSeconds = 41.5 },
 	CueLegendary = { Id = id("9038841123"), Group = "Cue", Volume = 0.85, From = 20.82, Till = 44, Lead = 20, Hit = 0.08, FadeIn = 0.05, MaxSeconds = 26.4 },
 	CueMythic = { Id = id("1841703872"), Group = "Cue", Volume = 1, From = 31.75, Till = 57.7, Lead = 24, Hit = 0.3, FadeIn = 0.1, MaxSeconds = 29.3 },
@@ -472,7 +499,7 @@ AudioConfig.Films = {
 	BedMoon = { Id = id("9112777512"), Group = "Bed", Volume = 1.1, FadeIn = 0.25, Looped = true, MaxSeconds = 144.1, Layers = {
 		{ Id = id("9125602541"), Volume = 0.45, Pitch = 0.25, FadeIn = 0.25 },
 	} },
-	CueMoon = { Id = id("9044924006"), Group = "Cue", Volume = 3, From = 12.5, Lead = 10, Till = 101.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 98 },
+	CueMoon = { Id = id("9044924006"), Group = "Cue", Volume = 2.9, From = 12.5, Lead = 10, Till = 101.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 98 },
 	MoonStep = { Id = id("9125965076"), Group = "SFX", Volume = 1.1, Jitter = J, From = 0.535, For = 0.6, FadeOut = 0.25, MaxSeconds = 1.1, Layers = {
 		{ Id = id("9113246174"), Volume = 0.95, For = 1.1, FadeOut = 0.5 },
 	} },
@@ -493,7 +520,7 @@ AudioConfig.Films = {
 		{ Id = id("9125635442"), Volume = 0.77, From = 0.1, Wait = 5.6 },
 	} },
 	-- Phoenix
-	BedIce = { Id = id("9113732233"), Group = "Bed", Volume = 1.7, FadeIn = 0.25, Looped = true, MaxSeconds = 43, Layers = {
+	BedIce = { Id = id("9113732233"), Group = "Bed", Volume = 1.6, FadeIn = 0.25, Looped = true, MaxSeconds = 43, Layers = {
 		{ Id = id("9120526768"), Volume = 0.61, From = 1.8, Till = 28.5, FadeIn = 0.25 },
 		{ Id = id("9112903101"), Volume = 0.7, From = 2.8, Till = 19.46, FadeIn = 0.25 },
 	} },
@@ -631,7 +658,6 @@ AudioConfig.Films = {
 	IceSkate = { Id = id("90278378630299"), Group = "SFX", Volume = 0.4, MaxSeconds = 2.4 },
 	FingerFlick = { Id = id("84398010678616"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.2 },
 	WoodCreak = { Id = id("131618385684225"), Group = "SFX", Volume = 0.33, MaxSeconds = 0.5 },
-	LeafGiggle = { Id = id("121315034175927"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.7 },
 	GiantSneeze = { Id = id("77286971264334"), Group = "SFX", Volume = 1.15, Hit = 1.08, MaxSeconds = 2 },
 	TeethClack = { Id = id("89435681533922"), Group = "SFX", Volume = 1.5, MaxSeconds = 0.4 },
 	HeelSkid = { Id = id("106240532686765"), Group = "SFX", Volume = 0.6, MaxSeconds = 0.6 },
@@ -639,7 +665,6 @@ AudioConfig.Films = {
 	GlassTap = { Id = id("9119918673"), Group = "SFX", Volume = 2.6, From = 2.235, MaxSeconds = 1 }, -- one knuckle, once
 	PillowPat = { Id = id("9113384704"), Group = "SFX", Volume = 1.6, Jitter = J, From = 2.035, For = 0.3, FadeOut = 0.08, MaxSeconds = 0.3 },
 	FeatherPat = { Id = id("9113384704"), Group = "SFX", Volume = 1.9, Pitch = 1.3, Jitter = J, From = 2.035, For = 0.2, MaxSeconds = 0.2 },
-	LeafPat = { Id = id("9120080336"), Group = "SFX", Volume = 1.8, Pitch = 1.3, Jitter = J, From = 0.04, For = 0.32, FadeOut = 0.2, MaxSeconds = 0.4 },
 	BreathPuff = { Id = id("9113702955"), Group = "SFX", Volume = 3, MaxSeconds = 1 },
 	Pfff = { Id = id("9113702955"), Group = "SFX", Volume = 3.3, Pitch = 1.35, MaxSeconds = 0.8 },
 	MeadowBed = { Id = id("9113444532"), Group = "Bed", Volume = 8, From = 24.9, FadeIn = 0.15, Looped = true, MaxSeconds = 70.8 },
@@ -672,5 +697,28 @@ for key, def in AudioConfig.Films do
 	end
 	AudioConfig.Sounds[key] = def
 end
+-- every key's kind, and Loudness and Level on top of the numbers above
+local function times(dB: number): number
+	return 10 ^ (dB / 20)
+end
+for key, def in AudioConfig.Sounds :: { [string]: SoundDef } do
+	if def.Group ~= "SFX" then
+		def.Kind = def.Group
+	elseif def.Looped then
+		def.Kind = "Loop"
+	else
+		def.Kind = if def.Break then "Big" elseif def.Most then "Small" else "Action"
+		for name, kind in AudioConfig.Kinds :: { [string]: any } do
+			def.Kind = if kind.Keys and table.find(kind.Keys, key) then name else def.Kind
+		end
+		def.Gain = (def.Gain or 1) * times((AudioConfig.Kinds :: any)[def.Kind].Level)
+	end
+end
+for name, volume in AudioConfig.Groups :: { [string]: number } do
+	local kind = (AudioConfig.Kinds :: any)[name]
+	AudioConfig.Groups[name] = if name == "Score" then volume else volume * times(AudioConfig.Loudness + (if kind then kind.Level else 0))
+end
+AudioConfig.Level.Threshold += AudioConfig.Loudness -- so the leveller and the limiter work on the same moments as before, whatever Loudness is
+AudioConfig.Limiter.Threshold += AudioConfig.Loudness
 
 return AudioConfig

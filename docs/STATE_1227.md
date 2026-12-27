@@ -70,3 +70,7 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Folding rig finished (agent abd7be5bb69b6c0b6): Magma Core on it, driver committed. To see later: shop card and preview with the new wing, opening film, 7_s and home1 after the standing fix, turns and braking, a second player, wing sound (WingCrystal).
 - 15 Starsea Lagoon: finished with moves (S15), looked at, committed.
 - 13 Chrono Sanctum: finished with moves (S13), looked at, committed.
+- ALL 141 creatures finished and pushed (08027553), 120 in the open place since 10:49. Seen in the game: pens overcrowded in the back half, click on a pet in the own pen does nothing (camera Scriptable), 1,034 draw calls for 70 pets, TierAura's old props circle rare ones. Orders: a15d409fab19fc9c3 = pens, clicks, far twins, last 21, sheets and fault list; a2cd06caadb7774c0 = TierAura and look at all effects in the game.
+- Winter Egg code: chances, products, roll and receipts proven (gate0 PASS, shop_receipts PASS, real receipts in Play); film, ODDS list, Frostfall window, phone wait for Studio.
+- Wings W3 (ae10b7d2cd7bc1f51): ThunderWings final, SaturnWings fan larger, OlympianWings being redrawn. abd7be5bb69b6c0b6: styles per pair, installs the pairs, wing sounds.
+- Sound (agent aed4bb2ae39492305): done, 64 of 64 lines pass, docs/SOUND_MIX.md, committed; nobody has listened. Next for him: sounds of the 141 moves, way home 2 s, purchase popup, Uncommon's quiet music, one last run at the end.

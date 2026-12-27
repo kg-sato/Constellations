@@ -146,6 +146,7 @@ How to read the first table. The loudest 400 ms are in LUFS with the Settings sl
 | CueForge | the wing upgrade in the colossal forge | drums at 75 beats a minute, slowed to 66.7: one beat every 0.9 s, which is the time between the hammer's three blows, and the full band enters on the first blow | 156.3 s, -20.1 LUFS, -21.0, -8.4 dBFS | 62 ms, 0.08 s | 34% / 31% / 34% / 1% |
 | CueHero | a hero's entrance; in the fall film, the moment the pets are free | D major; a short pickup, then full level 0.17 s in | 27.1 s, -18.9 LUFS, -22.5, -8.1 dBFS | 143 ms, 0.17 s | 41% / 27% / 29% / 4% |
 | CueWonder | a new pet's world, the Hall of Souls, a new horizon | 6.5 s of single high twinkling notes, then the full range of an orchestra, then the wide chord 10.7 s in, which falls on the moment the picture opens | 18.5 s, -19.8 LUFS, -20.8, -10.3 dBFS | 70 ms, 0.15 s | 3% / 14% / 81% / 2% |
+| CueMagic | the Uncommon reveal, all of it (owner, 2026-12-27: "Remove the ... tribal music make it more magical and less creepy") | nine seconds of celeste bells alone, then plucked low strings under the same tune; E minor, no drum; the hub's MusicStars2 from its beginning. Not listened to; checked by measurement | 96 s, middle -25.6 LUFS as CueWonder (-25.4) | 64 ms, 9 s | 4% / 11% / 83% / 2% |
 | CueEpic | the sun opens, the world tree, the first big flight | a build of 40 s, a sweep and a moment of nothing, then everything at once; lowered a semitone into D minor to agree with the horns and risers | 41.5 s, -18.7 LUFS, -22.4, -7.1 dBFS | 30 ms, 0.26 s | 47% / 27% / 25% / 1% |
 | CueLegendary | Olympus, the star that bursts | choir and no drums, Viking myths and sagas (its description); A major that opens into D major exactly on the payoff | 23.2 s, -18.9 LUFS, -19.8, -8.0 dBFS | 32 ms, 0.08 s | 9% / 17% / 72% / 3% |
 | CueMythic | the eclipse, the clock of ages | 24 s of quiet tension, 12 dB down, then full level in one step; D minor | 26.0 s, -18.3 LUFS, -20.8, -5.1 dBFS | 97 ms, 0.3 s | 48% / 20% / 30% / 2% |
@@ -291,6 +292,7 @@ Every part of every key:
 | CueForge | 1 | 91966072704700 | DistrokidOfficial | Viking War Drums | 168.9 s | volume 1.7, pitch 0.889, from 29.96 s |
 | CueHero | 1 | 128146142461588 | APMOfficial | Brass and Glory (30s Version) | 30.0 s | volume 0.72, from 0.8 s, until 27.9 s |
 | CueWonder | 1 | 1835881576 | APMOfficial | Nebulae | 34.0 s | volume 0.59, from 10.65 s, until 29.2 s |
+| CueMagic | 1 | 1842186397 | APMOfficial | Magical Tale (KPM, Mixed Bag 2) | 153 s | volume 1.3, from 0.05 s, until 96 s |
 | CueEpic | 1 | 1847791599 | APMOfficial | Heroic Epic Build A | 145.1 s | volume 0.66, pitch 0.944, from 105.9 s |
 | CueLegendary | 1 | 9038841123 | APMOfficial | For Honor And Glory E | 47.2 s | volume 0.85, from 20.82 s, until 44 s |
 | CueMythic | 1 | 1841703872 | APMOfficial | War of the Gods b 60 | 61.0 s | volume 1, from 31.75 s, until 57.7 s |

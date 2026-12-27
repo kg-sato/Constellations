@@ -5,7 +5,7 @@
 --   opts.Stop = true   stops a key (it fades out: FlightClient stops WindLoop on touchdown / abort)
 --   opts.Volume / opts.Pitch override the configured volume / PlaybackSpeed for that play (the films' keys: see below)
 --   opts.At = BasePart plays it in 3D: it goes where that part goes, and rings out where it was if the part is destroyed
--- Per key: pooled Sounds, max 12 at once or the key's Most (then the oldest fades out), Jitter / fixed Pitch / Climb (streak pitch steps),
+-- Per key: pooled Sounds, max 6 at once or the key's Most (then the oldest fades out), Jitter / fixed Pitch / Climb (streak pitch steps),
 -- Pair key played with it, as loud and as far away (two-element rule). WindLoop volume and pitch follow the flight speed (State.Run.S).
 -- Music: one playlist per state (Flight = Launching/Flying/Diving, else Hub; PlaySfx("Boreas") = he is there: his festive one, in the
 -- hub and in flight, until PlaySfx("Boreas", { Stop = true })); switching state pauses one state's track and resumes the other's; a track near its end crosses into the next one; the Settings sliders set each
@@ -15,6 +15,8 @@
 -- piece always crosses into the next, and a leveller lifts what a recording itself plays softly (AudioConfig.Level).
 -- What rings out is never cut (owner, 2026-12-22: "certain audios are being cutoff"): a held breath lets it die away like an echo, and
 -- what goes on sounding (the groups Loop, Bed and Ambience) stays out of the limiter, where every hit pulled it down by up to 12 dB.
+-- One sound leads and one supports it (owner, 2026-12-27: "sfx clutter"): what would come on top of them does not start, by the rules of
+-- its kind in AudioConfig.Kinds. A sound that has started is never cut for another one.
 -- Two copies of one recording a few ms apart would phase: one voice plays both, as loud as the two. A key that two parts of the game ask
 -- for in one moment sounds once.
 -- Films (2026-12-21, docs/FILM_PLAN.md): the same PlaySfx with more options. Each is also a field a key can have in
@@ -53,7 +55,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
 local AudioConfig = require(Shared:WaitForChild("AudioConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(ReplicatedStorage:WaitForChild("Config", 10):WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 
-local MAX_VOICES = 12 -- of one key; what comes many times a second has its own number (AudioConfig Most), at which the oldest has rung out
+local MAX_VOICES = 6 -- of one key; what comes many times a second has its own number (AudioConfig Most), at which the oldest has rung out
 local TOP_SPEED = 250 -- WingsConfig.MAX_SPEED: wind volume / pitch scale against it (tier 1 = quieter wind)
 local CLIMB_WINDOW = 1.5 -- s: a repeat inside this window climbs one pitch step
 local CLIMB_STEP = 0.055
@@ -72,6 +74,7 @@ local HUSH = { To = 0.03, Down = 0.6, For = 1, Longest = 15 } -- the held breath
 local HUSHED = { SFX = true, Loop = true, Ambience = true, Bed = true }
 local SLIDER: { [string]: string } = { Bed = "Ambience", Over = "SFX", Loop = "SFX" } -- these groups follow another one's Settings slider
 local GIVE_WAY = 0.2 -- s: how the oldest voice goes when a key sounds more often at once than it may
+local FAR = 40 -- studs: a 3D sound from farther off is 10 dB down: it takes no room from what happens here
 local TWICE = 0.04 -- s: the same key asked for again this soon, no louder, is the same moment seen by two parts of the game
 local SAME = 0.012 -- s: two copies of a recording this close together only phase: one voice plays both, as loud as the two
 local LONG = 10 -- s: a recording longer than this is streamed: it fills its buffer after Play and sounds 40 to 110 ms late (measured 2026-12-22)
@@ -127,6 +130,7 @@ local lastCue: Sound? = nil -- the same one until it has faded out
 local lift = 1 -- how much louder it plays its own quiet place just now
 local drawn: { [string]: { At: number, By: number } } = {} -- per key: its last Jitter
 local lately: { [string]: { At: number, Loud: number, Pitch: any } } = {} -- per key: its last play
+local fresh: { { At: number, Key: string, Light: boolean? } } = {} -- the effects that have just begun, or are about to
 local climbStep: { [string]: number } = {}
 local climbAt: { [string]: number } = {}
 local warned: { [string]: boolean } = {}
@@ -507,6 +511,25 @@ end
 
 local endFilm: (all: boolean?, seconds: number?, newer: number?) -> ()
 
+-- whether one more effect of this kind may begin at that second (AudioConfig.Kinds, Room); if so it takes its place
+local function takeRoom(key: string, kind: any, at: number): boolean
+	local now, busy, counted = os.clock(), 0, {}
+	for i = #fresh, 1, -1 do
+		local f = fresh[i]
+		if now - f.At > AudioConfig.Fresh then
+			table.remove(fresh, i)
+		elseif math.abs(at - f.At) < AudioConfig.Fresh and f.Key ~= key and (kind.Light or not f.Light) and not counted[f.Key] then
+			counted[f.Key] = true
+			busy += 1
+		end
+	end
+	if busy >= kind.Room then
+		return false
+	end
+	table.insert(fresh, { At = at, Key = key, Light = kind.Light })
+	return true
+end
+
 local function play(key: string, opts: any?, isPair: boolean?)
 	local o: any = opts or {}
 	if key == "Hush" then
@@ -534,15 +557,22 @@ local function play(key: string, opts: any?, isPair: boolean?)
 		return
 	end
 	local loud = if type(o.Volume) ~= "number" then 1 elseif AudioConfig.Films[key] then o.Volume else o.Volume / math.max(def.Volume, 1e-3)
-	if not (def.Looped or def.Group == "Bed" or def.Group == "Cue" or o.At or o.Land) then
-		local now, last = os.clock(), lately[key]
-		if last and now - last.At < TWICE and loud <= last.Loud and (o.Pitch or o.Speed) == last.Pitch then
-			return
-		end
-		lately[key] = { At = now, Loud = loud, Pitch = o.Pitch or o.Speed }
-	end
 	if def.Break and loud >= FULL_HIT then
 		hush({ Stop = true })
+	end
+	if not (def.Looped or def.Group == "Bed" or def.Group == "Cue") then
+		local kind = AudioConfig.Kinds[if def.Kind == "Big" and loud < FULL_HIT then "Small" else def.Kind]
+		local now, last = os.clock(), if o.At or o.Land then nil else lately[key]
+		if last and (now - last.At < (kind.Every or 0) or now - last.At < TWICE and loud <= last.Loud and (o.Pitch or o.Speed) == last.Pitch) then
+			return
+		end
+		local far = o.At and (o.At.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > FAR
+		if kind.Room and not isPair and not far and not takeRoom(key, kind, now + math.max((tonumber(o.Land) or 0) - (def.Hit or 0), 0)) then
+			return
+		end
+		if not (o.At or o.Land) then
+			lately[key] = { At = now, Loud = loud, Pitch = o.Pitch or o.Speed }
+		end
 	end
 	if def.Pair and not isPair then
 		play(def.Pair, { Volume = Sounds[def.Pair].Volume * loud, At = o.At }, true) -- as loud and as far away as its partner
