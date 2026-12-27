@@ -919,8 +919,8 @@ end
 local function frameTight(vf, model, yaw, aspect)
 	model:PivotTo(CFrame.new())
 	local cf, size = model:GetBoundingBox()
-	local open = WingRig.Span(model)
-	if open then -- a folding pair is shown spread, wider than the half open wings its parts are made of
+	local open = if WingRig.Is(model) then WingRig.Picture(model) else nil
+	if open then -- a folding pair is shown with raised, open wings: other than the half open ones its parts are made of
 		cf, size = CFrame.new(0, (open.High + open.Low) / 2, 0.8), Vector3.new(open.Wide, open.High - open.Low, 1.5)
 	end
 	model.Parent = vf
@@ -931,7 +931,7 @@ local function frameTight(vf, model, yaw, aspect)
 	local t = math.tan(math.rad(15))
 	local w = math.abs(size.X * math.cos(yaw)) + math.abs(size.Z * math.sin(yaw))
 	local dist = math.max(size.Y / 2 / t, w / 2 / (t * math.max(aspect or 1, 0.2))) * 1.08 + size.Z / 2
-	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(PITCH * 0.5, 0, 0) * CFrame.new(0, 0, dist)
+	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(if open then 0.1 else PITCH * 0.5, 0, 0) * CFrame.new(0, 0, dist)
 end
 
 -- static wing picture from ReplicatedStorage.Assets.Wings.<WingsConfig Id> (Model or MeshPart), framed tight; falls
@@ -964,7 +964,7 @@ end
 -- Motion: still. Returns the cleanup.
 function Kit.flapWings(vf, model, tier)
 	if WingRig.Is(model) then -- a folding pair: its own driver, 30 times a second; Reduced Motion: spread and still
-		WingRig.Pose(model, os.clock(), "hover")
+		WingRig.Pose(model, os.clock(), "picture")
 		if UITheme.Motion and UITheme.Motion.reduced then
 			return function() end
 		end
@@ -975,7 +975,7 @@ function Kit.flapWings(vf, model, tier)
 				link:Disconnect()
 			elseif now - at > 1 / 31 and vf.Visible then
 				at = now
-				WingRig.Pose(model, now, "hover")
+				WingRig.Pose(model, now, "picture")
 			end
 		end)
 		return function()

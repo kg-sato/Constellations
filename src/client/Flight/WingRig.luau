@@ -17,6 +17,7 @@
 --   WingRig.Hang(part, at) -> host, at         where something that sits at `at` of a wing at rest has to hang to move with it: its nearest bone
 --   WingRig.Copy(copy, of)                     a loose copy of a wing's part takes the pose the real one has now, at whatever Size the copy has (first call: before its size is changed)
 --   WingRig.Span(model) -> { Wide, Low, High }?     the spread wings' size, studs round the Root (the parts' own boxes are the half open ones')
+--   WingRig.Picture(model) -> the same as in a shop's picture (mode "picture")
 --   R.f, R.w, R.bob                            the beat for the body pose (as WingMotion.BeatOf)
 -- How it moves, in this order: the posture of what he does (WingStyles.Poses), which each joint takes up a little after the one before it (out:
 -- shoulder, arm, elbow, wrist, fingers; in: the other way round) on a spring of its own weight; the beat of the pair's own style on top; whole
@@ -324,6 +325,11 @@ local function posture(R: any, I: any, st: any, now: number)
 		mix(goal, P.Brake, 1)
 	elseif mode == "hop" then
 		mix(goal, P.Rise, 1)
+	elseif mode == "picture" then -- a shop's picture: open and raised, so that a wide flat pair fills a square frame as well (M.Picture)
+		for i = 1, N do
+			goal[i] = 0
+		end
+		goal[FLAP] = if R.sk.Picture then R.sk.Picture.Flap else 0
 	elseif mode == "show" then -- a film about them: open, and still but for his breath
 		mix(goal, P.Proud, 1)
 	end
@@ -417,6 +423,8 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 		end
 	elseif mode == "hover" then
 		want, hz = 0.45, math.min(st.Hz, 1.1)
+	elseif mode == "picture" then
+		want, hz = 0.14, math.min(st.Hz, 0.9)
 	elseif mode == "freefall" and age > 0.6 and age < 1.6 then
 		want, hz = 0.5 * (1.6 - age), 2.6
 	end
@@ -508,7 +516,7 @@ function M.Step(R: any, I: any, dt: number, now: number, full: boolean): boolean
 			local far = math.abs(g - S.goal[i])
 			if S.wait[i] > 0 then
 				S.wait[i] -= dt
-			elseif not hand and not calm and (i >= ARM and i <= FAN or i == SHOULDER) and far > 0.22 then
+			elseif not hand and not calm and not R.born and (i >= ARM and i <= FAN or i == SHOULDER) and far > 0.22 then
 				S.wait[i] = (if g < S.goal[i] then OPEN[i] else SHUT[i]) / quick
 			else
 				S.goal[i] = g
@@ -793,6 +801,12 @@ function M.Copy(copy: BasePart, of: BasePart)
 	for _, q in ipairs(pairs_) do
 		q[1].Transform = q[2].Transform
 	end
+end
+
+-- the same as the shops show it, with raised wings: { Flap, Wide, Low, High }
+function M.Picture(model: Model): any
+	local R = M.Of(model)
+	return R and (R.sk.Picture or R.sk.Span)
 end
 
 function M.Span(model: Model): any

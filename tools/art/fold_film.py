@@ -103,6 +103,15 @@ if __name__ == "__main__":
             st.put(fc.skin(P, fc.still(P, p)))
             for r, v in zip(rows, ("back", "side", "back34", "front", "top")):
                 r.append(st.shot(v, 17 if p < 0.7 else 10, (0, 0.6 if p < 0.7 else -0.8, 0.4)))
+    if a[2] == "picture":                           # as the shops show it (Kit.wingPicture)
+        k = P["skel"]["Picture"]
+        for w in P["skel"]["Wings"]:
+            w["Spread"][0] += k["Flap"] * w["Gain"]
+        for ob in st.body if isinstance(st.body, (list, tuple)) else [st.body]:
+            if ob:
+                ob.hide_render = True
+        st.put(fc.skin(P, fc.still(P, 0)))
+        rows = [[st.shot(((0.34, -0.1, 0.94), (0, 1, 0)), 1.2 * max(k["Wide"], k["High"] - k["Low"]), (0, (k["Low"] + k["High"]) / 2, 0.4))]]
     if a[2] == "whole":
         rows = [[], [], []]
         for p in np.linspace(0, 1, 8):

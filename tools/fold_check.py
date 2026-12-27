@@ -80,6 +80,25 @@ def skin(P, frames):
     return out
 
 
+def picture(P):
+    """how far the open wings are raised in the shops' pictures, so that a wide flat pair fills a square frame as well; and how large they are then"""
+    W, best = P["skel"]["Wings"], None
+    base = [list(w["Spread"]) for w in W]
+    for flap in range(0, 49, 6):
+        for w, b in zip(W, base):
+            w["Spread"] = [b[0] + flap * w["Gain"], b[1], b[2]]
+        V = skin(P, still(P, 0))
+        A = np.concatenate([V[k][0] for k in P["mesh"] if k.startswith("Wing")] + [V["Mount"][0]])
+        wide, low, high = 2 * abs(A[:, 0]).max(), A[:, 1].min(), A[:, 1].max()
+        if best is None or (high - low) / wide > best[0] + 0.04:
+            best = ((high - low) / wide, dict(Flap=flap, Wide=round(float(wide), 2), Low=round(float(low), 2), High=round(float(high), 2)))
+        if best[0] >= 0.68:
+            break
+    for w, b in zip(W, base):
+        w["Spread"] = b
+    return best[1]
+
+
 def larger(P, size=1.3):
     """for every wing of a side the smallest change of its tucked shoulder [flap, sweep, pitch, studs it rises] that keeps it off the ground and off the other side at the
     largest Wing Size (WorkshopConfig: 1.3); the driver takes as much of it as the size needs"""
@@ -125,6 +144,7 @@ def lows(tid, src=None):
     info = json.loads(f.read_text(encoding="utf-8"))
     for w, big in zip(info["skeleton"]["Wings"], larger(P)):
         w["Big"] = big
+    info["skeleton"]["Picture"] = picture(P)
     for b in info["skeleton"]["Bones"]:
         low = best.get(f"{S['name']}_{b['Name']}")
         if low:

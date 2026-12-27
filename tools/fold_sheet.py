@@ -1,7 +1,8 @@
 """One contact sheet for each folding pair of wings in the game: standing, walking, running, take-off, flight from behind, a turn to each side, a dive and the stall.
 Also its card in the Wings window and on the offer card. Starts and stops Play.
-    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,sound,crowd,opening]
+    python tools/studio_lock.py <name> -- python tools/fold_sheet.py <folder> <tier,tier ...> [parts: sheet,card,low,calm,sound,crowd,opening,icons]
 low, calm = a short flight in Performance Mode, under Reduced Motion; sound = how often the pair's own beat is heard in a flight; crowd = six pairs in the air, five of them as Performance Mode draws them;
+icons = each pair in the New Wings popup and the Wings window, on a PC and a phone, and <folder>_icons.jpg, the popup's pictures side by side;
 opening = a new player's first film with the first of these pairs on his back. The clips stay beside the sheets."""
 import json, os, pathlib, re, subprocess, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -89,6 +90,59 @@ def shot(name):
     studio.call("screen_capture", {"capture_id": name})
 
 
+RECT = LP + """local best = nil
+for _, d in p.PlayerGui:GetDescendants() do
+  if d:IsA('ViewportFrame') and d.Name == 'Wing' and d.CurrentCamera and d.Parent:IsA('GuiObject') and d.AbsoluteSize.X > 20 then
+    local on, q = true, d while q and q:IsA('GuiObject') do on = on and q.Visible q = q.Parent end
+    if on then best = d.Parent end
+  end
+end
+if not best then return 'none' end
+local g, v = best:FindFirstAncestorWhichIsA('ScreenGui'), workspace.CurrentCamera.ViewportSize
+local top = if g.IgnoreGuiInset then 0 else game:GetService('GuiService'):GetGuiInset().Y
+return string.format('RECT %.4f %.4f %.4f %.4f', best.AbsolutePosition.X / v.X, (best.AbsolutePosition.Y + top) / v.Y, best.AbsoluteSize.X / v.X, best.AbsoluteSize.Y / v.Y)"""
+
+
+def icons():
+    import ui_sweep
+    from PIL import Image
+    pics = {}
+    for label, dev, w, h in [d for d in ui_sweep.DEVICES if d[0] in ("pc_16x9", "phone_20x9")]:
+        ui_sweep.set_device(dev, w, h, "Client")
+        time.sleep(2)
+        for t in TIERS:
+            fl.POWER.setdefault(max(t - 1, 1), 900000)
+            fl.wing(max(t - 1, 1))
+            if t > 1:
+                studio.run(LP + "p:SetAttribute('QAOffer', 'Wing') return 1", "Client")
+                time.sleep(1.8)
+                r = last(RECT)
+                shot(f"{label}_T{t:02d}_popup")
+                studio.run(LP + "p:SetAttribute('QAOffer', nil) return 1", "Client")
+                if r.startswith("RECT"):
+                    im = Image.open(OUT / f"{label}_T{t:02d}_popup.png").convert("RGB")
+                    x, y, a_, b_ = (float(v) for v in r.split()[1:])
+                    pics[label, t] = im.crop((int(x * im.width), int(y * im.height), int((x + a_) * im.width), int((y + b_) * im.height))).resize((240, 240))
+                else:
+                    print(label, t, "no popup picture", r, flush=True)
+            if t % 3 == 1:                          # the window shows three pairs side by side
+                fl.wing(t)
+                studio.run(LP + "p:SetAttribute('QAOpenScreen', 'Wings') return 1", "Client")
+                time.sleep(1.8)
+                shot(f"{label}_T{t:02d}_window")
+                studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+                time.sleep(0.5)
+        studio.run(LP + "p:SetAttribute('QAOpenScreen', 'Shop') return 1", "Client")
+        time.sleep(1.8)
+        shot(f"{label}_shop")
+        studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+    page = Image.new("RGB", (8 * 246, 4 * 246), (20, 20, 40))
+    for (label, t), im in pics.items():
+        page.paste(im, (((t - 1) % 8) * 246, ((t - 1) // 8 + 2 * (label != "pc_16x9")) * 246))
+    page.save(OUT.with_name(OUT.name + "_icons.jpg"), quality=92)
+    print("PICTURE", OUT.with_name(OUT.name + "_icons.jpg"), flush=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if studio.playing():
@@ -109,6 +163,9 @@ def main():
         fl.ready()
         time.sleep(6)
         t0 = rec.start()
+
+        if "icons" in PARTS:
+            return icons()
 
         def clip(title, act):
             t1 = time.time() - t0
