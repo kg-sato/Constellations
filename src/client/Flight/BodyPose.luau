@@ -164,6 +164,8 @@ for name, p in {
 	grabUp = { Waist = V(10, 0, -4), Neck = V(36), LArm = V(178, 0, -6), RArm = V(166, 0, 10), LElbow = V(2), RElbow = V(16), LLeg = V(-6, 0, -4), RLeg = V(-10, 0, 5), LKnee = V(-2), RKnee = V(-14) },
 	comeOut = { RootDrop = V(0.05), Waist = V(-14, 10), Neck = V(12, -6), LArm = V(-16, 0, -20), RArm = V(84, 0, 10), LElbow = V(26), RElbow = V(6), LLeg = V(-14, 0, -7), RLeg = V(28, 0, 7), LKnee = V(-10), RKnee = V(-30) },
 	comeIn = { RootDrop = V(0.03), Waist = V(4, 2), Neck = V(12, -2), LArm = V(-16, 0, -20), RArm = V(72, 0, 2), LElbow = V(26), RElbow = V(128), LLeg = V(-10, 0, -7), RLeg = V(22, 0, 7), LKnee = V(-8), RKnee = V(-24) },
+	-- in the air, upright, the arms wide
+	horizonAwe = { Root = V(34), Waist = V(9), Neck = V(24), LArm = V(24, 0, -78), RArm = V(24, 0, 78), LElbow = V(16), RElbow = V(16), LLeg = V(-6, 0, -8), RLeg = V(20, 0, 8), LKnee = V(-14), RKnee = V(-46) },
 	heart = { Waist = V(2), Neck = V(10), LArm = V(20, -34, 34), RArm = V(0, 0, 14), LElbow = V(112), RElbow = V(14), LLeg = V(6, 0, -7), RLeg = V(-6, 0, 7), LKnee = V(-12), RKnee = V(-8) },
 	kneesIn = { RootDrop = V(0.1), Waist = V(-10), Neck = V(4), LArm = V(66, -10, 36), RArm = V(66, 10, -36), LElbow = V(104), RElbow = V(104), LLeg = V(26, 0, 10), RLeg = V(26, 0, -10), LKnee = V(-46), RKnee = V(-46) },
 } :: { [string]: Pose } do

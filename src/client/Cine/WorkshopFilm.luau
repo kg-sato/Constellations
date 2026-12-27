@@ -1,7 +1,7 @@
 --!nocheck
 -- Cine/WorkshopFilm (2026-12-24, owner: "only cutscenes for when all 3 are upgraded by 1 level in the training ... Dont make this cutscene really
 -- long"): the film in the middle of a training visit, at the player's own Workshop with the whole hub as the set. The Workshop is a gate of
--- wind: a dragon who lies round it, with two great wings on his shoulders (owner, 2026-12-26). The whirl that fills it in the hub is drawn out
+-- wind: two great wings whose arms close round it (owner, 2026-12-26). The whirl that fills it in the hub is drawn out
 -- to a string of bright wind across the ring. The look the pen shows (WorldConfig.Train.Stages) comes apart into its pieces (tools/art/hub_portal.py).
 -- All three upgrades have reached the next level: three quick beats, 5.7 to 5.9 s together: his wings grow, he is fast, he glides. Three
 -- versions that take turns, so that no two in a row are alike:
@@ -12,7 +12,7 @@
 --   3  the gate beats its wings and his shadow grows over the lawn and the lens, and from straight above his wings are as wide as it was; on his
 --      marks, and past the lens in slow motion; the gate's wind carries him out over the lawn, stretched out flat on it
 -- The pen reaches its next look: a film of its own instead, 6.7 to 6.9 s, two that take turns from look to look:
---   Grow1  he looks down into the hole the new gate comes from; it breaks out under his feet and carries him up on its head. Last picture
+--   Grow1  he looks down into the hole the new gate comes from; it breaks out under his feet and carries him up on its top. Last picture
 --          from the hub: the gate in all its size, he small on top
 --   Grow2  he sits yawning on the sleeping gate, one of its wings twitches like an ear; it wakes under him, shakes its old feathers off and bucks, he
 --          rides it with one arm up; it leaps over the lens. Last picture from the ground up along the new gate, his small face over its edge
@@ -193,6 +193,7 @@ end
 
 ------------------------------------------------------------------------------------------------ the gate
 
+local SPIN = { SpinA = 0.4, SpinB = -0.3 } -- how fast the rings of cloud run against the whirl (as in Flight/PenStations)
 local BAR = 14 -- the string's pieces while it bends
 local SAG, THICK = 0.3, 0.5 -- as it hangs in the model: its middle under its ends, studs, and how thick it is
 
@@ -219,20 +220,21 @@ local function propOf(k)
 end
 
 -- the Workshop in look k, in pieces, standing at S. What a film sets before Draw:
---   Up (studs the ring stands over its place), Splay (radians the wings tip apart), Beat (radians they swing round
---   their joints on the ring: + toward the plaza), Fan (their great feathers: 0 folded up, 1 as built), Bend (how far the string's middle is
+--   Up (studs the ring stands over its place), Splay (radians its feathers tip apart, each about its own root), Beat (radians
+--   they lean toward the plaza, - away from it), Fan (0 all of them straight up, 1 as built), Bend (how far the string's middle is
 --   pulled), Open (how much of the string is there, from the ring in), Loose (0..1: the clouds at its foot float apart), Free (the same for the
---   string), Asleep (his eyes are closed), Jolt (studs of shaking), Heat (0..1: the string and the light round the opening toward white), Lamp (the light at the string), Whirl (how wide the wind fills the ring: 1 as
+--   string), Jolt (studs of shaking), Heat (0..1: the string and the light round the opening toward white), Lamp (the light at the string), Whirl (how wide the wind fills the ring: 1 as
 --   it does in the hub, 0 not at all), Turn (radians the whirl has turned), Lean (the whole gate turned about its foot), Ears ({ [-1], [1] }:
---   Splay for one wing alone), Tuck (radians its lower pair is still laid back behind the ring; only the last two looks have one)
+--   Splay for one wing alone)
 local function rest(m) -- as it stands in the hub
-	m.Up, m.Splay, m.Beat, m.Fan, m.Bend, m.Open, m.Loose, m.Free, m.Asleep = 0, 0, 0, 1, ZERO, 1, 0, 0, false
-	m.Jolt, m.Heat, m.Lamp, m.Whirl, m.Turn, m.Lean, m.Ears, m.Tuck = 0, 0, 0, 0, 0, CFrame.identity, { [-1] = 0, [1] = 0 }, 0
+	m.Up, m.Splay, m.Beat, m.Fan, m.Bend, m.Open, m.Loose, m.Free = 0, 0, 0, 1, ZERO, 1, 0, 0
+	m.Jolt, m.Heat, m.Lamp, m.Whirl, m.Turn, m.Lean, m.Ears = 0, 0, 0, 0, 0, CFrame.identity, { [-1] = 0, [1] = 0 }
 end
 local function pieces(k, S, into)
 	local src, stage = propOf(k), TR.Stages[k]
 	local prefix = #stage.Look + 5
-	local ring, joint, low = src:GetAttribute("Ring"), src:GetAttribute("Hinge"), src:GetAttribute("LowHinge")
+	local ring, joint = src:GetAttribute("Ring"), src:GetAttribute("Hinge")
+	local mid = CFrame.new(0, ring.X, 0)
 	local m = { Bar = stage.Bar, Hidden = false }
 	rest(m)
 	local parts, now, kit = {}, {}, {}
@@ -243,28 +245,31 @@ local function pieces(k, S, into)
 		now[#parts] = CFrame.identity
 		return piece
 	end
-	local glow, rim, whirl, lids = src[stage.Look .. "FilmGlow"].Color, nil, nil, nil
+	local glow, rim, whirl = src[stage.Look .. "FilmGlow"].Color, nil, nil
 	m.Tie = math.sqrt(ring.Y ^ 2 - (stage.Bar - ring.X) ^ 2) - 0.1 -- from the string's middle to its ends on the ring
 	m.Wide, m.Top = joint.X * 2, ring.X + src:GetAttribute("Outer")
-	m.Crown = src:GetAttribute("Crown") -- the top of its head, where he can stand
+	m.Crown = src:GetAttribute("Crown") -- the flat top of its keystone, where he can stand
 	for i, p in src:GetChildren() do
 		if p:IsA("BasePart") then
 			local name = string.sub(p.Name, prefix)
 			local left, kind = string.match(name, "^([LR])(%u%a+)")
 			local side = if left == "R" then 1 elseif left == "L" then -1 else 0
-			local at = if kind == "Low" then low elseif kind == "Cap" or kind == "Quill" then joint else Vector2.zero
-			local piece = add(still(p:Clone()), { Kind = kind or string.match(name, "^%a+") or "Mat", Side = side, Rest = p.CFrame * CFrame.new(-side * at.X, -at.Y, 0), Id = i })
+			local piece = add(still(p:Clone()), { Kind = kind or string.match(name, "^%a+") or "Mat", Side = side, Rest = p.CFrame, Id = i })
 			if kind == "Quill" then
-				piece.Root = V(side * p:GetAttribute("RootX"), p:GetAttribute("RootY"), 0)
-				piece.Fold = side * math.rad(90 - p:GetAttribute("Turn"))
+				local up = math.rad(p:GetAttribute("Turn"))
+				piece.Root = V(side * (joint.X + p:GetAttribute("RootX")), joint.Y + p:GetAttribute("RootY"), 0)
+				piece.Rest = CFrame.new(-piece.Root) * p.CFrame
+				piece.Fold = side * (math.pi / 2 - up)
+				piece.Axis = V(-math.sin(up), side * math.cos(up), 0) -- round this its tip comes toward the plaza
 			end
 			if piece.Kind == "Glow" then
 				rim = piece
-			elseif piece.Kind == "Lids" then
-				lids = piece
 			elseif piece.Kind == "Swirl" then
 				whirl, piece.Size = piece, p.Size
 			else
+				if SPIN[piece.Kind] then
+					piece.Speed, piece.Rest = SPIN[piece.Kind], mid:Inverse() * p.CFrame
+				end
 				table.insert(kit, piece)
 			end
 		end
@@ -288,33 +293,26 @@ local function pieces(k, S, into)
 		local way = V((rnd(id, 1) - 0.5) * 4.4, 0.5 + 3.2 * rnd(id, 2), (rnd(id, 3) - 0.5) * 4)
 		return (cf + way * w) * CFrame.Angles((rnd(id, 4) - 0.5) * 1.5 * w, (rnd(id, 5) - 0.5) * 1.8 * w, (rnd(id, 6) - 0.5) * 1.5 * w)
 	end
-	local base, under = {}, {}
 	function m.Draw(clock)
 		local j = m.Jolt
 		local shake = if j > 0.004 then V(math.noise(clock * 23, 1.5) * j, math.abs(math.noise(clock * 29, 2.5)) * j, math.noise(clock * 26, 3.5) * j) else ZERO
 		local mat, body = CFrame.new(shake * 0.4 + V(0, math.min(m.Up, 0), 0)), CFrame.new(V(0, m.Up, 0) + shake) * m.Lean
 		local hot = glow:Lerp(WHITE, math.clamp(m.Heat, 0, 1))
-		for _, s in { -1, 1 } do
-			local swing = CFrame.Angles(0, 0, -s * (m.Splay + m.Ears[s])) * CFrame.Angles(0, s * m.Beat, 0)
-			base[s] = body * CFrame.new(s * joint.X, joint.Y, 0) * swing
-			under[s] = low and body * CFrame.new(s * low.X, low.Y, 0) * swing * CFrame.Angles(0, -s * m.Tuck, 0)
-		end
 		for _, k in kit do
 			local cf
 			if k.Kind == "Mat" then
 				cf = mat * k.Rest
 			elseif k.Kind == "Plinth" then
 				cf = drift(body * k.Rest, k.Id, m.Loose)
-			elseif k.Side == 0 then
-				cf = body * k.Rest
 			elseif k.Root then
-				cf = base[k.Side] * CFrame.new(k.Root) * CFrame.Angles(0, 0, k.Fold * (1 - m.Fan)) * CFrame.new(-k.Root) * k.Rest
+				cf = body * CFrame.new(k.Root) * CFrame.Angles(0, 0, k.Fold * (1 - m.Fan) - k.Side * (m.Splay + m.Ears[k.Side])) * CFrame.fromAxisAngle(k.Axis, m.Beat) * k.Rest
+			elseif k.Speed then
+				cf = body * mid * CFrame.Angles(0, 0, k.Speed * m.Turn) * k.Rest
 			else
-				cf = (if k.Kind == "Low" then under else base)[k.Side] * k.Rest
+				cf = body * k.Rest
 			end
 			now[k.N] = S * cf
 		end
-		now[lids.N], parts[lids.N].Transparency = S * body * lids.Rest, if m.Hidden or not m.Asleep then 1 else 0
 		now[rim.N], now[whirl.N] = S * body * rim.Rest, S * body * whirl.Rest * CFrame.Angles(0, 0, m.Turn)
 		parts[rim.N].Color, parts[rim.N].Transparency = hot, if m.Hidden then 1 else 0
 		parts[whirl.N].Transparency = if m.Hidden or m.Whirl <= 0.02 then 1 else 0
@@ -1581,7 +1579,7 @@ FILM.Grow1 = function(f)
 	local m, n, stand = f.m, f.n, f.Stand
 	local CRACK, BREAK, LIFT, SEAT, FAN, SPARK, LAST = 0.5, 1, 1.86, 2.66, 2.82, 3.36, 3.86
 	local big, deep = n.Top / 9.2, 1.85 * n.Top -- the lens stands farther off for the tall one; so far down, its folded wings are under the lawn too
-	local top = n.Crown + stand -- he, on its head
+	local top = n.Crown + stand -- he, on its top
 	local q = { Length = 5.7, Light = { ClockTime = 17.2, Brightness = 1.8, ExposureCompensation = -0.18, OutdoorAmbient = C(150, 128, 150), Ambient = C(90, 76, 96) }, Name = 4.26, Place = { 0.5, 0.79 } }
 	q.Word = function(l, _, x, at) -- it breaks up out of the ground, in three jolts
 		local up = 0.42 * O(x, 0, 0.12) + 0.3 * O(x, 0.2, 0.32) + 0.28 * O(x, 0.4, 0.52)
@@ -1748,7 +1746,7 @@ FILM.Grow1 = function(f)
 		end
 		below.Brightness = if dug then 1.6 + 0.5 * math.sin(clock * 9) + 2 * E(t, CRACK, BREAK) else 0.8 * (1 - E(t, BREAK + 0.3, LIFT)) -- (more of it bleaches the dust of the break)
 		rubble(t)
-		-- him: over the hole; then on its crown, all the way up
+		-- him: over the hole; then on its top, all the way up
 		if dug then
 			return CFrame.new(0, stand + 2.2 + 0.05 * math.sin(clock * 40) * E(t, CRACK, CRACK + 0.1), 1.5), true
 		end
@@ -1801,7 +1799,7 @@ FILM.Grow2 = function(f)
 		end
 		return CFrame.Angles(tip * much, turn * much, 0.4 * turn * much)
 	end
-	local function on(t) -- the top of its head, wherever that is now
+	local function on(t) -- the top of its keystone, wherever that is now
 		local g = if t < BURST then m else n
 		return CFrame.new(0, g.Up, 0) * g.Lean * CFrame.new(0, g.Crown, 0)
 	end
@@ -1832,12 +1830,12 @@ FILM.Grow2 = function(f)
 	q.Wings = { { 0, "ride" } }
 	torch(V(-4, m.Crown + 4.5, -8), V(-0.4, m.Crown + 1.4, 0), 1.2)
 
-	-- its old feathers and clouds, and the egg off its head, thrown off
+	-- its old feathers and clouds, thrown off
 	local husk, from = {}, {}
 	m.Up = 0.5
 	m.Draw(0)
 	for _, p in m.Parts do
-		if string.find(p.Name, "Shell") or string.find(p.Name, "Cap") or string.find(p.Name, "Quill") or string.find(p.Name, "Plinth") then
+		if string.find(p.Name, "Quill") or string.find(p.Name, "Plinth") then
 			table.insert(husk, p)
 			table.insert(from, f.S:ToObjectSpace(p.CFrame))
 		end
@@ -1858,11 +1856,11 @@ FILM.Grow2 = function(f)
 	end, 2.6, 2)
 
 	q.Cues = {
-		{ At = 0, Sfx = "CueCalm", Opts = { For = WAKE, Volume = 0.7 } }, { At = 0, Sfx = "MonsterBreath", Opts = { Volume = 0.22, Pitch = 1.1, For = STIR } }, -- it snores
+		{ At = 0, Sfx = "CueCalm", Opts = { For = WAKE, Volume = 0.7 } }, { At = 0, Sfx = "GlideWind", Opts = { Volume = 0.3, For = STIR } }, -- it breathes
 		{ At = 0.1, Sfx = "SighOut" },
 		{ At = EAR, Sfx = "FeatherFlutter", Opts = { Volume = 0.5, Pitch = 1.3 } },
-		{ At = STIR, Sfx = "MonsterBreath", Opts = { Volume = 0.4, Pitch = 1.3 }, Shake = { 0.6, 0.35 } },
-		{ At = WAKE + 0.04, Sfx = "MonsterGrowl", Opts = { Volume = 0.5, Pitch = 1.2 } },
+		{ At = STIR, Sfx = "FeatherFlutter", Opts = { Volume = 0.6, Pitch = 0.9 }, Shake = { 0.6, 0.35 } },
+		{ At = WAKE + 0.04, Sfx = "WhooshLow", Opts = { Volume = 0.6, Pitch = 0.9 } },
 		{ At = WAKE + 0.16, Sfx = "WingUnfurl", Opts = { Volume = 0.6, Pitch = 0.9 } },
 		{ At = SHAKE, Sfx = "FeatherFlutter", Opts = { Volume = 0.8, Pitch = 0.8 }, Shake = { 0.8, 0.5 } },
 		{ At = BURST, Sfx = "HitBoom" }, { At = BURST, Sfx = "CueHero", Opts = { Volume = 0.85 } }, { At = BURST + 0.02, Sfx = "HitMagic", Opts = { Volume = 0.8 } },
@@ -1873,7 +1871,6 @@ FILM.Grow2 = function(f)
 		end },
 		{ At = BURST + 0.3, Do = function() light(evening, 0.4) end },
 		{ At = BURST + 0.2, Sfx = "WingUnfurl", Opts = { Volume = 1, Pitch = 0.7 } },
-		{ At = UNDER, Sfx = "WingUnfurl", Opts = { Volume = 0.8, Pitch = 1.15 } },
 		{ At = ONE, Sfx = "PetJoy", Opts = { Volume = 0.4, Pitch = 0.6 } },
 		{ At = LAST, Sfx = "WhooshLow", Opts = { Volume = 0.8 } },
 		{ At = LAND, Sfx = "HitBoom", Opts = { Volume = 0.9 }, Shake = { 1.8, 0.6 }, Do = function()
@@ -1898,7 +1895,6 @@ FILM.Grow2 = function(f)
 		-- the old one is asleep: its wings hang down like ears, it breathes; one of them twitches; it heaves, pricks them up and shakes itself
 		local awake = E(t, WAKE + 0.1, WAKE + 0.28)
 		if t < BURST then
-			m.Asleep = t < WAKE + 0.06
 			m.Up = 0.16 * math.sin(4.4 * t) * (1 - awake) + 0.5 * E(t, STIR, STIR + 0.14)
 			m.Jolt = 0.12 * dying(t, STIR, 6)
 			m.Fan, m.Splay, m.Beat = 0.12 + 0.88 * awake, (1.55 + 0.09 * math.sin(4.4 * t)) * (1 - awake) - 0.25 * bump(t, WAKE + 0.16, 0.14, 0.2), 0.3 * (1 - awake)
@@ -1922,7 +1918,6 @@ FILM.Grow2 = function(f)
 		local glad = bump(t, PAT + 0.16, 0.06, 0.07) + bump(t, PAT + 0.3, 0.06, 0.07) + bump(t, PAT + 0.44, 0.06, 0.16) -- he pats it, and it flaps its ears
 		n.Up, n.Lean = if t < BURST then -150 else up(t), lean(t)
 		n.Fan, n.Splay, n.Beat = open, 0.5 * (1 - open) + 0.5 * flap - 0.12, -0.35 * flap
-		n.Tuck = 1.9 * (1 - back((t - UNDER) / 0.22))
 		n.Ears[-1], n.Ears[1] = 0.3 * glad, 0.3 * glad
 		n.Whirl, n.Turn, n.Open = E(t, BURST, BURST + 0.2), clock * 3, 0
 		n.Heat, n.Lamp = 0.4 + 0.6 * dying(t, BURST, 3), if t < BURST then 0 else 0.6 + 2.4 * dying(t, BURST, 3)

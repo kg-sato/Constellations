@@ -17,7 +17,7 @@ TABLES = [
     ("src/client/Flight/EventSky.luau", "SECTIONS", 0, SECTIONS),
     *[(PETS + "WakeSets.luau", t, 0, SECTIONS) for t in ("DRESS", "WALLS", "AMBIENT")],
     (PETS + "FallLooks.luau", "LOOKS", 0, FILMS),
-    (CINE + "SectionRoutes.luau", "return", 1, FILMS), (CINE + "HorizonFilm.luau", "LANDS", 1, FILMS),  # nobody arrives in section 1
+    (CINE + "HorizonFilm.luau", "LANDS", 1, FILMS),  # nobody arrives in section 1
     (HUD, "BAND", 0, FILMS), (UI + "SectionCard.luau", "LOOK", 0, SCREENS),
     *[(UI + "WindowScene.luau", t, 0, SCREENS) for t in ("AIR", "FLOATS", "HEAPS")],
     (PETS + "RevealWorlds/Takes.luau", "PLACES", 0, WORLDS), (CINE + "Sets.luau", "SKIES", 0, "whoever uploads the skies"),
@@ -57,14 +57,12 @@ def rows(src: str, name: str) -> int:
 
 def others(want: int, read) -> list:
     """what is not one table: (what it is, sections it lacks, whose they are)"""
-    films = re.findall(r"(?m)^(?:Near|Far)\[(\d+)\] = function", read(CINE + "ArrivalsNear.luau") + read(CINE + "ArrivalsFar.luau"))
     skies = re.findall(r"\{ Name = \"\w+\", Clock = [^\n]*\n?\s*Sky = \{([^}]*)\}", read("src/client/Flight/EventSky.luau"))
     pictures = re.findall(r"\bzone_sky_(\d+)\b", read("src/shared/UI/UIAssetIds.luau"))
     stardust = re.search(r"IndexReward = .*Stardust = (\{.*?\})", read(CONFIG + "EventsConfig.luau"))[1]
     pets = re.findall(r"\bSection = (\d+)", read(CONFIG + "PetsConfig.luau"))
     every = set(range(1, want + 1))
     return [
-        ("Cine/ArrivalsNear, ArrivalsFar: a film each", every - {1} - set(map(int, films)), FILMS),
         ("Flight/EventSky SECTIONS: six faces of the sky", every - {i for i, s in enumerate(skies, 1) if s.count('"') == 12}, "whoever uploads the skies: tools/section_sky_upload.py"),
         ("shared/UI/UIAssetIds: the painting zone_sky_NN", every - set(map(int, pictures)), SCREENS),
         ("EventsConfig.IndexReward.Stardust", every - set(range(1, rows("t = " + stardust, "t") + 1)), "config"),

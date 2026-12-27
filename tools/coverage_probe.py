@@ -4,6 +4,7 @@ above the flight line, looking 30 studs ahead, FOV 86), with the section's own l
 Two captures per point: the scene, and the same view direction from 40,000 studs higher (the sky alone: nothing else is
 in range). Pixels that differ between the two are scenery; the rest of the frame is sky.
     python tools/coverage_probe.py <tag> [dev=pc_16x9] [zones=13,14]     (a label from tools/ui_sweep.py DEVICES)
+    ... before=300     instead: one point a section, so many studs before the gate to the next (z<zone>_g)
 Writes qa/day4_coverage/<tag>_<dev>/z<zone>_<a|b>_scene.png, _sky.png, sheet.jpg (scene | scenery mask) and report.json."""
 import json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -104,8 +105,9 @@ def main():
             if "zones" in opts and str(zid) not in opts["zones"].split(","):
                 continue
             lo = max(s0, 120)
-            for tag, frac in (("a", 0.3), ("b", 0.72)):
-                s = round(lo + (s1 - lo) * frac)
+            if "before" in opts and zid == zones[-1][0]:
+                continue
+            for tag, s in [("g", s1 - int(opts["before"]))] if "before" in opts else [("a", round(lo + (s1 - lo) * 0.3)), ("b", round(lo + (s1 - lo) * 0.72))]:
                 studio.run(FOCUS.replace("__S__", str(s)), "Server")
                 studio.run(VIEW.replace("__ZONE__", str(zid)).replace("__S__", str(s)).replace("__SKY__", "false"), "Client")
                 print(studio.run(LOADED, "Client").strip()[-40:], flush=True)

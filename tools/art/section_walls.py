@@ -226,7 +226,7 @@ class Wall:
     def add(self, key, faces):
         self.extra += [(f, key) for f in faces]
 
-    def merged(self):
+    def merged(self, reach=130):
         """every grid on the finest cell size, a later grid over an earlier one: one skin, so no two faces lie in one
         plane over each other (grids of 10 and 5 studs meshed apart flickered in the game)"""
         m = X.Vox(min(v.s for v in self.grids), {})
@@ -237,15 +237,15 @@ class Wall:
             for (i, j, k), key in v.cells.items():
                 for d in range(r ** 3):
                     m.cells[(i * r + d % r, j * r + d // r % r, k * r + d // (r * r))] = key
-        for c in [c for c in m.cells if c[1] >= 0 or c[2] < 0 or abs((c[0] + 0.5) * m.s) > 130]:
+        for c in [c for c in m.cells if c[1] >= 0 or c[2] < 0 or abs((c[0] + 0.5) * m.s) > reach]:
             del m.cells[c]  # nothing behind the back plane, under the floor or past the ends
         return m
 
-    def faces(self):
+    def faces(self, reach=130, closed=False):
         """greedy-meshed faces of the merged grid + the raw solids -> (main, glow, bad-normal count). Back-plane (+Y at
-        y = 0) and bottom (-Z at z = 0) main faces are left out."""
+        y = 0) and bottom (-Z at z = 0) main faces are left out unless it is to be closed."""
         out, bad = [], 0
-        v = self.merged()
+        v = self.merged(reach)
         keys = sorted(set(v.cells.values()))
         assert len(keys) < 85
         ids = {k: (3 * (i + 1), 0, 0) for i, k in enumerate(keys)}
@@ -270,9 +270,9 @@ class Wall:
             if k == "Glow":
                 glow.append((co, (255, 255, 255)))
                 continue
-            if n.y > 0.5 and all(abs(p[1]) < 1e-3 for p in co):
+            if not closed and n.y > 0.5 and all(abs(p[1]) < 1e-3 for p in co):
                 continue
-            if n.z < -0.5 and all(abs(p[2]) < 1e-3 for p in co):
+            if not closed and n.z < -0.5 and all(abs(p[2]) < 1e-3 for p in co):
                 continue
             yc = sum(p[1] for p in co) / len(co)
             main.append((co, tone(self.pal[k], n, yc)))
@@ -2335,7 +2335,7 @@ def build(name):
 
 def _load(name):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, name + ".glb"))
+    bpy.ops.import_scene.gltf(filepath=name if name.endswith(".glb") else os.path.join(OUT, name + ".glb"))
     return [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
 
 
@@ -2585,21 +2585,29 @@ def stands(z):
     """where section z's walls and floor pieces stand: buildWalls and buildFloor of Corridor.luau, number for number"""
     out, r, (st, en) = [], Rnd(7600 + z), spans()[z - 1]
     s0, tall = max(st, 120), WALL_TALL[z - 1]
-    n = max(2, math.ceil((en - s0) / 245))
+    n, last = max(2, math.ceil((en - s0) / 245)), {}
     for i in range(1, n + 1):
-        s = s0 + (en - s0) * (i - 0.5) / n
         for sign in (-1, 1):
+            s = s0 + (en - s0) * (i - 0.5) / n
             k = r.num(1.38, 1.8)
             off, dy, turn = 250 + r.num(-15, 25) + (k - 1) * 40, r.num(-30, 25), r.num(-0.1, 0.1)
             if "L R"[sign + 1] == MEGA_SIDE[z - 1] and abs(s - s0 - (en - s0) * 0.55) < 245 * 0.55:
                 continue
+            if z > 1:
+                s = max(s, st + 30 + 138.5 * k)
+            if s - last.get(sign, -999) < 90:
+                continue
+            last[sign] = s
             axis, pos = at(s), at(s, sign * off) + Vector((0, dy, 0))
             to = Vector((axis.x - pos.x, 0, axis.z - pos.z)).normalized()
             out.append(look_at(pos, pos + to) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Diagonal((k, k * tall, k, 1)))
-    r, n = Rnd(7700 + z), max(1, math.ceil((en - s0) / 470))
+    r, n, last = Rnd(7700 + z), max(1, math.ceil((en - s0) / 470)), -999
     for i in range(1, n + 1):
-        ox = r.num(-12, 12)
-        pos = at(s0 + (en - s0) * (i - 0.5) / n, ox, -(240 + r.num(0, 25)))
+        ox, drop = r.num(-12, 12), 240 + r.num(0, 25)
+        if last + 263 >= en:
+            continue
+        s = last = max(s0 + (en - s0) * (i - 0.5) / n, st + 283 if z > 1 else 0)
+        pos = at(s, ox, -drop)
         out.append(look_at(pos, pos + ABOVE, -ALONG) @ Matrix.Rotation(0 if i % 2 else math.pi, 4, "Z") @ Matrix.Diagonal((1.8, 1.8, 1.8, 1)))
     return [TO_BLENDER @ m @ FROM_FILE for m in out]
 
@@ -2633,101 +2641,116 @@ def pixels(im):
     return a.reshape(im.size[1], im.size[0], 4)
 
 
+def shot(put, look, cam_at, sky_png, W=1280, H=720):
+    """the picture the game would show: put = [(.glb, colour of its Glow, [places in Blender])], the light of a section, the camera's
+    place in the game, the sky's picture -> the picture, how much of each pixel is a model, which pixels glow (rows from below)"""
+    import numpy as np
+    sc = new_scene()
+    sc.view_settings.view_transform, sc.eevee.taa_render_samples, sc.render.filter_size = "Raw", 1, 0
+    sc.render.image_settings.file_format, sc.render.image_settings.color_depth = "OPEN_EXR", "32"
+    mats = {}
+    for kind in ("col", "nor"):
+        m = mats[kind] = bpy.data.materials.new(kind)
+        m.use_nodes = m.use_backface_culling = True
+        t = m.node_tree
+        t.nodes.clear()
+        e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
+        t.links.new(e.outputs[0], o.inputs[0])
+        if kind == "col":
+            t.links.new(t.nodes.new("ShaderNodeVertexColor").outputs[0], e.inputs[0])
+        else:  # a negative colour is cut off: normals travel as n / 2 + 1 / 2
+            h = t.nodes.new("ShaderNodeVectorMath")
+            h.operation, h.inputs[1].default_value, h.inputs[2].default_value = "MULTIPLY_ADD", (.5,) * 3, (.5,) * 3
+            t.links.new(t.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], h.inputs[0])
+            t.links.new(h.outputs[0], e.inputs[0])
+    for path, glow, places in put:
+        m = bpy.data.materials.new("shine")
+        m.use_nodes = m.use_backface_culling = True
+        t = m.node_tree
+        t.nodes.clear()
+        e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
+        e.inputs[0].default_value = (*[10 + v for v in neon(glow or (255, 255, 255))], 1)  # 10 and more = glows
+        t.links.new(e.outputs[0], o.inputs[0])
+        obs = _load(path)
+        bpy.context.view_layer.update()
+        for o in obs:
+            me = o.data
+            me.transform(o.matrix_world)
+            me.materials.clear()
+            me.materials.append(m if o.name.split(".")[0].endswith("Glow") else mats["col"])
+            for M in places:
+                c = bpy.data.objects.new("w", me)
+                sc.collection.objects.link(c)
+                c.matrix_world = M
+        for o in obs:
+            bpy.data.objects.remove(o)
+    cd = bpy.data.cameras.new("cam")
+    cd.sensor_fit, cd.angle, cd.clip_start, cd.clip_end = "VERTICAL", math.radians(86), 1, 8000
+    cam = sc.camera = bpy.data.objects.new("cam", cd)
+    sc.collection.objects.link(cam)
+    cam.matrix_world = TO_BLENDER @ cam_at
+    sc.render.resolution_x, sc.render.resolution_y = 2 * W, 2 * H
+    got = {}
+    for kind in ("col", "nor"):
+        for me in bpy.data.meshes:
+            if me.materials and me.materials[0] in (mats["col"], mats["nor"]):
+                me.materials[0] = mats[kind]
+        sc.render.filepath = os.path.join(QA, "shot.tmp.exr")
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(sc.render.filepath)
+        got[kind] = pixels(im)
+        bpy.data.images.remove(im)
+        os.remove(sc.render.filepath)
+    c, n, there = got["col"][..., :3], got["nor"][..., :3] * 2 - 1, got["col"][..., 3] > .5
+    out = np.zeros((2 * H, 2 * W, 3))
+    if os.path.exists(sky_png):
+        im = bpy.data.images.load(sky_png)
+        im.colorspace_settings.name = "Non-Color"
+        sky = pixels(im)[..., :3]
+        out[:] = sky[(np.arange(2 * H) * sky.shape[0] // (2 * H))[:, None], np.arange(2 * W) * sky.shape[1] // (2 * W)]
+    lit = there & (c[..., 0] >= 9.5)
+    out[lit] = c[lit] - 10
+    rock = there & ~lit
+    out[rock] = in_game(look, np.clip(c[rock], 0, 1), n[rock])
+    half = lambda q: q.reshape(H, 2, W, 2, -1).mean((1, 3))  # noqa: E731
+    return half(out), half(there.astype(float))[..., 0], lit
+
+
+def sky_png(zone, tag):
+    """a section's sky as a picture: the game's own, sections 13 to 16 the painted one"""
+    if zone > 12:
+        return os.path.join(ROOT, "qa", "day4_sky", next(v["zone"] for v in REG.values() if v["section"] == zone).replace(" ", "") + "_view_pc.png")
+    return os.path.join(ROOT, "qa", "day4_coverage", "map_before_pc_16x9", "z%d_%s_sky.png" % (zone, tag))
+
+
+def write_png(pic, path):
+    import numpy as np
+    h, w = pic.shape[:2]
+    o = bpy.data.images.new("out", w, h, alpha=False)
+    o.pixels.foreach_set(np.concatenate([pic, np.ones((h, w, 1))], 2).astype(np.float32).ravel())
+    o.filepath_raw, o.file_format = path, "PNG"
+    o.save()
+
+
 def corridor(name, glow):
     """<Name>_corridor.png: the two views tools/coverage_probe.py takes of the section in the game (30% above, 72% below, the
     next section behind), walls and floor only, over the game's own sky (sections 13 to 16: over the painted one). Prints what
     tools/map_check.py views measures."""
     import numpy as np
-    zone, W, H, B = REG[name]["section"], 1280, 720, 16
-    look = LOOK[zone]
+    zone, B = REG[name]["section"], 16
     order = {v["section"]: k for k, v in REG.items()}
     st, en = spans()[zone - 1]
     shots, seen = [], []
     for tag, part in (("a", 0.3), ("b", 0.72)):
-        sc = new_scene()
-        sc.view_settings.view_transform, sc.eevee.taa_render_samples, sc.render.filter_size = "Raw", 1, 0
-        sc.render.image_settings.file_format, sc.render.image_settings.color_depth = "OPEN_EXR", "32"
-        mats = {}
-        for kind in ("col", "nor"):
-            m = mats[kind] = bpy.data.materials.new(kind)
-            m.use_nodes = m.use_backface_culling = True
-            t = m.node_tree
-            t.nodes.clear()
-            e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
-            t.links.new(e.outputs[0], o.inputs[0])
-            if kind == "col":
-                t.links.new(t.nodes.new("ShaderNodeVertexColor").outputs[0], e.inputs[0])
-            else:  # a negative colour is cut off: normals travel as n / 2 + 1 / 2
-                h = t.nodes.new("ShaderNodeVectorMath")
-                h.operation, h.inputs[1].default_value, h.inputs[2].default_value = "MULTIPLY_ADD", (.5,) * 3, (.5,) * 3
-                t.links.new(t.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], h.inputs[0])
-                t.links.new(h.outputs[0], e.inputs[0])
-        shine = {}
-        for q in ((zone, zone + 1) if zone < 16 else (zone,)):
-            wn = name if q == zone else order[q]
-            m = shine[q] = bpy.data.materials.new("shine%d" % q)
-            m.use_nodes = m.use_backface_culling = True
-            t = m.node_tree
-            t.nodes.clear()
-            e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
-            e.inputs[0].default_value = (*[10 + v for v in neon(REG[wn]["glow"])], 1)  # 10 and more = glows
-            t.links.new(e.outputs[0], o.inputs[0])
-            obs = _load(wn)
-            bpy.context.view_layer.update()
-            for o in obs:
-                me = o.data
-                me.transform(o.matrix_world)
-                me.materials.clear()
-                me.materials.append(m if o.name.split(".")[0].endswith("Glow") else mats["col"])
-                for M in stands(q):
-                    c = bpy.data.objects.new("w", me)
-                    sc.collection.objects.link(c)
-                    c.matrix_world = M
-            for o in obs:
-                bpy.data.objects.remove(o)
         s = round(max(st, 120) + (en - max(st, 120)) * part)
-        cd = bpy.data.cameras.new("cam")
-        cd.sensor_fit, cd.angle, cd.clip_start, cd.clip_end = "VERTICAL", math.radians(86), 1, 8000
-        cam = sc.camera = bpy.data.objects.new("cam", cd)
-        sc.collection.objects.link(cam)
-        cam.matrix_world = TO_BLENDER @ look_at(at(s - 21, 0, 6.25), at(s + 30))
-        sc.render.resolution_x, sc.render.resolution_y = 2 * W, 2 * H
-        got = {}
-        for kind in ("col", "nor"):
-            for me in bpy.data.meshes:
-                if me.materials and me.materials[0] in (mats["col"], mats["nor"]):
-                    me.materials[0] = mats[kind]
-            sc.render.filepath = os.path.join(QA, name + ".tmp.exr")
-            bpy.ops.render.render(write_still=True)
-            im = bpy.data.images.load(sc.render.filepath)
-            got[kind] = pixels(im)
-            bpy.data.images.remove(im)
-            os.remove(sc.render.filepath)
-        c, n, there = got["col"][..., :3], got["nor"][..., :3] * 2 - 1, got["col"][..., 3] > .5
-        out = np.zeros((2 * H, 2 * W, 3))
-        path = os.path.join(ROOT, "qa", "day4_coverage", "map_before_pc_16x9", "z%d_%s_sky.png" % (zone, tag))
-        if zone > 12:
-            path = os.path.join(ROOT, "qa", "day4_sky", REG[name]["zone"].replace(" ", "") + "_view_pc.png")
-        if os.path.exists(path):
-            im = bpy.data.images.load(path)
-            im.colorspace_settings.name = "Non-Color"
-            sky = pixels(im)[..., :3]
-            out[:] = sky[(np.arange(2 * H) * sky.shape[0] // (2 * H))[:, None], np.arange(2 * W) * sky.shape[1] // (2 * W)]
-        lit = there & (c[..., 0] >= 9.5)
-        out[lit] = c[lit] - 10
-        rock = there & ~lit
-        out[rock] = in_game(look, np.clip(c[rock], 0, 1), n[rock])
-        half = lambda q: q.reshape(H, 2, W, 2, -1).mean((1, 3))  # noqa: E731
-        pic, own = half(out), half(there.astype(float))[..., 0]
+        put = [(os.path.join(OUT, order[q] + ".glb"), REG[order[q]]["glow"], stands(q)) for q in (zone, zone + 1) if q <= 16]
+        pic, own, lit = shot(put, LOOK[zone], look_at(at(s - 21, 0, 6.25), at(s + 30)), sky_png(zone, tag))
+        H, W = own.shape
         sq = lambda q: q.reshape(H // B, B, W // B, B, -1).swapaxes(1, 2).reshape(H // B, W // B, -1)  # noqa: E731
         light, on = sq(255 * (pic @ np.array((.299, .587, .114)))), sq(own).mean(-1) > .5
         seen.append([100 * v for v in (own.mean(), (on & (light.std(-1) < 1.5)).mean(), (on & (light.mean(-1) < 14)).mean(), lit.mean())])
         shots.append(pic)
-    o = bpy.data.images.new("out", W, 2 * H, alpha=False)
-    o.pixels.foreach_set(np.concatenate([np.concatenate(shots[::-1]), np.ones((2 * H, W, 1))], 2).astype(np.float32).ravel())
-    o.filepath_raw = os.path.join(QA, name + "_corridor.png")
-    o.file_format = "PNG"
-    o.save()
+    write_png(np.concatenate(shots[::-1]), os.path.join(QA, name + "_corridor.png"))
     cover, flat, black, shining = [sum(v) / 2 for v in zip(*seen)]
     print("CORRIDOR %s cover %.0f%% flat %.0f%% black %.0f%% glow %.1f%%" % (name, cover, flat, black, shining))
     return cover / 100

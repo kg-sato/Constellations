@@ -3,7 +3,7 @@
 --   rig.State, rig.Visit    TrainingClient sets both: ClientState, and a function that returns the own visit or nil
 --   rig.add(plotModel)      once for every pen as it arrives: remember its parts
 --   rig.idle(dt)            Heartbeat: every pen's looks twice a second (the own station's waits while its owner flies)
---   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns, faster for who comes near (Flight/PortalFront), and the dragon round it lives; the own whirl fills its ring only while `closed`: it opens
+--   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns, faster for who comes near (Flight/PortalFront), and its wings and its rings of cloud live; the own whirl fills its ring only while `closed`: it opens
 --                           for the trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            PreSimulation: the wind under every trainee, and the others' bodies flat on it
 --   rig.stage()             the look the own Workshop shows
@@ -99,7 +99,7 @@ end
 local function seen(look, on)
 	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Transparency = if on and not string.find(d.Name, "^Board") and d.Name ~= look.Name .. "Lids" then 0 else 1
+			d.Transparency = if on and not string.find(d.Name, "^Board") then 0 else 1
 		end
 	end
 end
@@ -160,36 +160,30 @@ local function pay(r)
 	end)
 end
 
--- the dragon round every gate: he breathes with his wings, looks about, blinks, and turns his head to the player who comes near and beats his wings
--- twice for him; and what his whirl draws in, one after the other
+-- the gate lives: its wings breathe and beat twice for the player who comes near, the rings of cloud run round the whirl, one each way; and
+-- what the whirl draws in, one after the other
+local SPIN = { SpinA = 0.4, SpinB = -0.3 } -- how fast the rings of cloud run against the whirl (as in Cine/WorkshopFilm)
 local FAR, NEAR, FLIGHT = 150, 26, 3.4 -- studs from the lens he moves within; from the player he greets within; seconds a plane is on its way
 local away = CFrame.new(0, -400, 0)
 local moved, places = {}, {}
-local function live(r, look, dt, greets)
-	local t, near = os.clock() + r.Plot * 1.7, false
-	local yaw, pitch = 0.3 * math.noise(t * 0.35, 3.5), 0.12 * math.noise(t * 0.4, 7.5)
+local function live(r, look, greets)
+	local t = os.clock() + r.Plot * 1.7
 	local head = greets and lp.Character and lp.Character:FindFirstChild("Head")
-	if head then
-		local d = look.Neck:PointToObjectSpace(head.Position)
-		near = d.Magnitude < NEAR
-		if near and d.Z < 2 then
-			yaw, pitch = math.clamp(math.atan2(-d.X, -d.Z), -0.5, 0.5), math.clamp(math.atan2(d.Y, V(d.X, 0, d.Z).Magnitude) + 0.35, -0.25, 0.15)
-		end
-	end
+	local near = head ~= nil and head ~= false and (head.Position - look.Ring.Position).Magnitude < NEAR
 	if near and not r.Near then
 		r.Hello = os.clock()
 	end
 	r.Near = near
-	local ease = 1 - math.exp(-5 * dt)
-	r.Yaw, r.Pitch = r.Yaw + (yaw - r.Yaw) * ease, r.Pitch + (pitch - r.Pitch) * ease
 	local x = os.clock() - r.Hello
-	local flap = if x < 0.9 then math.sin(x / 0.45 * math.pi) ^ 2 else 0
-	local nod = look.Neck * CFrame.Angles(0, r.Yaw, 0) * CFrame.Angles(r.Pitch + 0.1 * flap, 0, 0)
+	local flap = if x < 1.1 then math.sin(x / 0.55 * math.pi) ^ 2 else 0
 	for _, p in look.Moving do
 		table.insert(moved, p.Part)
-		table.insert(places, (if p.Side then p.Hinge * CFrame.Angles(0, 0, -p.Side * (0.05 * math.sin(t * 1.6) - 0.22 * flap)) * CFrame.Angles(0, p.Side * (0.07 * math.sin(t * 1.6 + 1) + 0.6 * flap), 0) else nod) * p.Rest)
+		table.insert(places, p.Joint * CFrame.Angles(0, p.Side * (0.05 * math.sin(t * 1.6) + 0.08 * r.Awake + 0.32 * flap), 0) * p.Rest)
 	end
-	look.Lids.Transparency = if t % 4.3 < 0.13 then 0 else 1
+	for _, p in look.Spins do
+		table.insert(moved, p.Part)
+		table.insert(places, look.Ring * CFrame.Angles(0, 0, p.Speed * r.Turned) * p.Rest)
+	end
 end
 local function drawIn(r, look, on)
 	if on and not r.Flyers then
@@ -382,7 +376,7 @@ function rig.turn(dt, closed)
 		local whole = look ~= nil and not calm and not (alive and alive.Pen == r)
 		drawIn(r, look, whole and far < 90 and not filmed and not r.Blows and r.Wide == 1)
 		if whole and far < FAR then
-			live(r, look, dt, not filmed)
+			live(r, look, not filmed)
 		end
 		local bare = w ~= nil and w.Main.Transparency == 0 and w.Main.LocalTransparencyModifier < 0.5 -- the gate stands here whole: no film has it
 		r.Awake += ((if r.Near and not calm then 1 else 0) - r.Awake) * (1 - math.exp(-4 * dt))
@@ -422,19 +416,23 @@ function rig.add(m)
 	end
 	local looks, whirls, lives, fences = looksOf(model, TR.Stages), {}, {}, looksOf(m:FindFirstChild("Fence"), WorldConfig.PenLooks)
 	for k, look in looks do
-		local main, wind, lids = look:FindFirstChild(look.Name), look:FindFirstChild(look.Name .. "Swirl"), look:FindFirstChild(look.Name .. "Lids")
-		if not (main and wind and lids) then
+		local main, wind = look:FindFirstChild(look.Name), look:FindFirstChild(look.Name .. "Swirl")
+		if not (main and wind and look:FindFirstChild(look.Name .. "SpinB")) then
 			return
 		end
 		local at, box, size = look:GetPivot(), look:GetBoundingBox()
 		local ring, hinge = look:GetAttribute("Ring"), look:GetAttribute("Hinge")
-		local neck = at * CFrame.new(look:GetAttribute("Neck"))
-		local moving = {}
-		for name, side in { Head = 0, Lids = 0, WingL = -1, WingR = 1 } do
-			local p, joint = look[look.Name .. name], if side == 0 then neck else at * CFrame.new(side * hinge.X, hinge.Y, 0)
-			table.insert(moving, { Part = p, Side = if side == 0 then nil else side, Hinge = joint, Rest = joint:ToObjectSpace(p.CFrame) })
+		local mid = at * CFrame.new(0, ring.X, 0)
+		local moving, spins = {}, {}
+		for name, side in { WingL = -1, WingR = 1 } do
+			local p, joint = look[look.Name .. name], at * CFrame.new(side * hinge.X, hinge.Y, 0) * CFrame.Angles(0, 0, side * math.rad(hinge.Z))
+			table.insert(moving, { Part = p, Side = side, Joint = joint, Rest = joint:ToObjectSpace(p.CFrame) })
 		end
-		lives[k] = { Moving = moving, Lids = lids, Neck = neck, Ring = at * CFrame.new(0, ring.X, 0), Inner = ring.Y, Top = box.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y }
+		for name, speed in SPIN do
+			local p = look[look.Name .. name]
+			table.insert(spins, { Part = p, Speed = speed, Rest = mid:ToObjectSpace(p.CFrame) })
+		end
+		lives[k] = { Moving = moving, Spins = spins, Ring = mid, Inner = ring.Y, Top = box.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y }
 		whirls[k] = { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
 	end
 	if not looks[1] then
@@ -464,7 +462,7 @@ function rig.add(m)
 	end
 	local sign = m:FindFirstChild("PenSign")
 	local r = { Model = m, Looks = looks, Whirls = whirls, Lives = lives, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
-		Yaw = 0, Pitch = 0, Hello = -9, Awake = 0, Turned = plot, Front = PortalFront.new(lives[1].Ring), Empty = true, Income = tonumber(m:GetAttribute("PenLevel")) or 0, Sign = sign, SignAt = sign and sign:GetPivot() }
+		Hello = -9, Awake = 0, Turned = plot, Front = PortalFront.new(lives[1].Ring), Empty = true, Income = tonumber(m:GetAttribute("PenLevel")) or 0, Sign = sign, SignAt = sign and sign:GetPivot() }
 	pens[m] = r
 	r.Front.Look(1, lives[1].Inner, looks[1]:FindFirstChild(looks[1].Name .. "Glow"))
 	m:GetAttributeChangedSignal("PenLevel"):Connect(function()

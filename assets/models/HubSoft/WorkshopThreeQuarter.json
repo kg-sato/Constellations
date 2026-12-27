@@ -4,47 +4,79 @@
    "name": "WorkshopThreeQuarter",
    "centre": [
     0.0,
-    5.7022,
-    -0.2102
+    5.7021,
+    -0.2027
    ],
    "size": [
-    17.0913,
-    12.7225,
-    5.9098
+    12.4707,
+    12.7223,
+    5.8947
    ],
-   "tris": 11627,
+   "tris": 5898,
    "kind": "paint",
    "shadow": true
   },
   {
-   "name": "WorkshopThreeQuarterHead",
+   "name": "WorkshopThreeQuarterWingR",
    "centre": [
-    0.0,
-    13.2657,
-    -0.6921
+    4.6479,
+    9.1645,
+    -0.0198
    ],
    "size": [
-    7.047,
-    6.9332,
-    5.2963
+    8.2309,
+    15.6257,
+    1.977
    ],
-   "tris": 4652,
+   "tris": 5826,
    "kind": "paint",
    "shadow": true
   },
   {
-   "name": "WorkshopThreeQuarterLids",
+   "name": "WorkshopThreeQuarterWingL",
    "centre": [
-    0.0,
-    12.6902,
-    -2.3587
+    -4.6479,
+    9.1645,
+    -0.0198
    ],
    "size": [
-    3.2659,
-    1.7444,
-    1.2
+    8.2309,
+    15.6257,
+    1.977
    ],
-   "tris": 810,
+   "tris": 5817,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopThreeQuarterSpinA",
+   "centre": [
+    -0.0124,
+    5.9522,
+    -0.641
+   ],
+   "size": [
+    9.2808,
+    9.1148,
+    1.2606
+   ],
+   "tris": 2444,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopThreeQuarterSpinB",
+   "centre": [
+    -0.0005,
+    5.9321,
+    0.6596
+   ],
+   "size": [
+    9.1461,
+    9.3479,
+    1.2652
+   ],
+   "tris": 2411,
    "kind": "paint",
    "shadow": true
   },
@@ -52,7 +84,7 @@
    "name": "WorkshopThreeQuarterGlow",
    "centre": [
     0.0,
-    5.85,
+    5.95,
     0.0
    ],
    "size": [
@@ -69,42 +101,10 @@
    ]
   },
   {
-   "name": "WorkshopThreeQuarterWingR",
-   "centre": [
-    6.6914,
-    11.5349,
-    0.25
-   ],
-   "size": [
-    7.5319,
-    9.2082,
-    2.1252
-   ],
-   "tris": 1675,
-   "kind": "paint",
-   "shadow": true
-  },
-  {
-   "name": "WorkshopThreeQuarterWingL",
-   "centre": [
-    -6.6914,
-    11.5349,
-    0.25
-   ],
-   "size": [
-    7.5319,
-    9.2082,
-    2.1252
-   ],
-   "tris": 1679,
-   "kind": "paint",
-   "shadow": true
-  },
-  {
    "name": "WorkshopThreeQuarterSwirl",
    "centre": [
     0.0,
-    5.85,
+    5.95,
     0.625
    ],
    "size": [
@@ -119,23 +119,15 @@
  ],
  "attributes": {
   "Ring": [
-   5.85,
+   5.95,
    3.58
   ],
-  "Outer": 5.25,
-  "Crown": 13.913,
-  "Neck": [
-   0.0,
-   10.48,
-   -0.42
-  ],
+  "Outer": 5.979,
+  "Crown": 11.962,
   "Hinge": [
-   3.776,
-   8.445
-  ],
-  "LowHinge": [
-   4.446,
-   4.742
+   4.134,
+   7.058,
+   15
   ]
  }
 }

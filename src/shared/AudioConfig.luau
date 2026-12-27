@@ -158,7 +158,6 @@ AudioConfig.Sounds = {
 	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, Gain = 0.85, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, MaxSeconds = 1.2 },
 	-- hub / social
-	GlassClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
 	PowerUp = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
 	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, Gain = 0.78, MaxSeconds = 2.7 }, -- measured 2.64 s
 	-- Day 12 cutscenes (Cinematics): licensed ids reused at another pitch (assets/audio/PICKS.md)
@@ -632,7 +631,6 @@ AudioConfig.Films = {
 	HueSplat = { Id = id("80945482981816"), Group = "SFX", Volume = 0.65, Jitter = J, MaxSeconds = 0.4 },
 	HairFizz = { Id = id("102413072002727"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.9 },
 	MoonBoing = { Id = id("124110131283929"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.8 },
-	CrabSnap = { Id = id("87146081251709"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.3 },
 	TeethChatter = { Id = id("113720482138429"), Group = "SFX", Volume = 1.1, MaxSeconds = 1.4 },
 	StoneSkip = { Id = id("77199330622799"), Group = "SFX", Volume = 1, MaxSeconds = 0.4 },
 	DizzyStars = { Id = id("117708727759216"), Group = "SFX", Volume = 0.4, MaxSeconds = 1.8 },
@@ -640,7 +638,6 @@ AudioConfig.Films = {
 	StarWhistle = { Id = id("134066061377999"), Group = "SFX", Volume = 0.33, Hit = 1.85, MaxSeconds = 2.2 },
 	CeremonyDrum = { Id = id("126941153454766"), Group = "SFX", Volume = 0.65, Jitter = { 0.97, 1.03 }, MaxSeconds = 0.6 },
 	IceSkate = { Id = id("90278378630299"), Group = "SFX", Volume = 0.4, MaxSeconds = 2.4 },
-	ScanSweep = { Id = id("76568601663883"), Group = "SFX", Volume = 0.4, MaxSeconds = 1 },
 	FingerFlick = { Id = id("84398010678616"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.2 },
 	WoodCreak = { Id = id("131618385684225"), Group = "SFX", Volume = 0.33, MaxSeconds = 0.5 },
 	LeafGiggle = { Id = id("121315034175927"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.7 },

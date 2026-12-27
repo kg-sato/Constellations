@@ -3,192 +3,358 @@
   {
    "name": "WorkshopQuarterFilm",
    "centre": [
-    -1.4207,
-    2.2302,
+    0.0284,
+    0.2311,
     -0.8981
    ],
    "size": [
-    8.9787,
-    5.7796,
+    6.0806,
+    1.7814,
     4.6817
    ],
-   "tris": 1415,
+   "tris": 527,
    "kind": "paint",
    "picture": "WorkshopQuarter"
   },
   {
-   "name": "WorkshopQuarterFilmStone1",
-   "centre": [
-    -1.2377,
-    9.3491,
-    -0.2333
-   ],
-   "size": [
-    5.3278,
-    2.5687,
-    2.9167
-   ],
-   "tris": 705,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone2",
-   "centre": [
-    2.6276,
-    8.2446,
-    -0.2353
-   ],
-   "size": [
-    2.8674,
-    3.0091,
-    2.8194
-   ],
-   "tris": 1040,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone3",
-   "centre": [
-    4.0702,
-    5.7591,
-    0.0
-   ],
-   "size": [
-    2.5182,
-    2.8551,
-    2.45
-   ],
-   "tris": 490,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone4",
-   "centre": [
-    3.5984,
-    3.0759,
-    0.0
-   ],
-   "size": [
-    2.932,
-    2.6885,
-    2.3488
-   ],
-   "tris": 389,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone5",
-   "centre": [
-    2.9823,
-    2.5726,
-    -0.9425
-   ],
-   "size": [
-    5.9461,
-    4.5282,
-    4.335
-   ],
-   "tris": 937,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone6",
-   "centre": [
-    -1.3795,
-    1.5161,
-    0.0
-   ],
-   "size": [
-    2.7403,
-    2.0481,
-    2.3488
-   ],
-   "tris": 322,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone7",
-   "centre": [
-    -3.5984,
-    3.0664,
-    0.0
-   ],
-   "size": [
-    2.932,
-    2.7196,
-    2.45
-   ],
-   "tris": 423,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone8",
-   "centre": [
-    -4.0702,
-    5.7619,
-    0.0
-   ],
-   "size": [
-    2.5182,
-    2.8493,
-    2.3488
-   ],
-   "tris": 459,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmStone9",
-   "centre": [
-    -2.6276,
-    8.2446,
-    -0.21
-   ],
-   "size": [
-    2.8674,
-    3.0091,
-    2.87
-   ],
-   "tris": 1060,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmHead",
+   "name": "WorkshopQuarterFilmArms",
    "centre": [
     0.0,
-    10.7929,
-    -1.0746
+    5.2475,
+    0.0
    ],
    "size": [
-    6.1928,
-    4.6826,
-    3.4049
+    10.8748,
+    10.5462,
+    3.4
    ],
-   "tris": 3521,
+   "tris": 3530,
    "kind": "paint",
    "picture": "WorkshopQuarter"
   },
   {
-   "name": "WorkshopQuarterFilmLids",
+   "name": "WorkshopQuarterFilmRQuill1",
    "centre": [
-    0.0,
-    10.9923,
-    -2.1237
+    1.7952,
+    11.4316,
+    -0.0336
    ],
    "size": [
-    2.87,
-    1.533,
-    1.0546
+    2.8019,
+    5.844,
+    1.3461
    ],
-   "tris": 810,
+   "tris": 439,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -2.752,
+    "RootY": 2.771,
+    "Turn": 79.0
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill1",
+   "centre": [
+    -1.7952,
+    11.4316,
+    -0.0336
+   ],
+   "size": [
+    2.8019,
+    5.844,
+    1.3461
+   ],
+   "tris": 440,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -2.752,
+    "RootY": 2.771,
+    "Turn": 79.0
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill2",
+   "centre": [
+    3.3241,
+    10.7346,
+    -0.0338
+   ],
+   "size": [
+    3.1626,
+    5.8777,
+    1.3461
+   ],
+   "tris": 441,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -1.47,
+    "RootY": 2.344,
+    "Turn": 68.4
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill2",
+   "centre": [
+    -3.3241,
+    10.7346,
+    -0.0338
+   ],
+   "size": [
+    3.1626,
+    5.8777,
+    1.3461
+   ],
+   "tris": 441,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -1.47,
+    "RootY": 2.344,
+    "Turn": 68.4
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill3",
+   "centre": [
+    4.72,
+    9.1869,
+    -0.0301
+   ],
+   "size": [
+    3.5183,
+    5.0482,
+    1.3461
+   ],
+   "tris": 444,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -0.35,
+    "RootY": 1.498,
+    "Turn": 55.9
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill3",
+   "centre": [
+    -4.72,
+    9.1869,
+    -0.0301
+   ],
+   "size": [
+    3.5183,
+    5.0482,
+    1.3461
+   ],
+   "tris": 443,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -0.35,
+    "RootY": 1.498,
+    "Turn": 55.9
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill4",
+   "centre": [
+    5.6144,
+    7.2506,
+    -0.0254
+   ],
+   "size": [
+    3.4908,
+    4.0234,
+    1.346
+   ],
+   "tris": 440,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.437,
+    "RootY": 0.273,
+    "Turn": 43.0
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill4",
+   "centre": [
+    -5.6144,
+    7.2506,
+    -0.0254
+   ],
+   "size": [
+    3.4908,
+    4.0234,
+    1.346
+   ],
+   "tris": 439,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.437,
+    "RootY": 0.273,
+    "Turn": 43.0
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill5",
+   "centre": [
+    5.8857,
+    5.2098,
+    -0.0212
+   ],
+   "size": [
+    3.1331,
+    3.2107,
+    1.3459
+   ],
+   "tris": 437,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.769,
+    "RootY": -1.196,
+    "Turn": 30.6
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill5",
+   "centre": [
+    -5.8857,
+    5.2098,
+    -0.0212
+   ],
+   "size": [
+    3.1331,
+    3.2107,
+    1.3459
+   ],
+   "tris": 438,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.769,
+    "RootY": -1.196,
+    "Turn": 30.6
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill6",
+   "centre": [
+    5.2892,
+    3.3637,
+    -0.0172
+   ],
+   "size": [
+    2.8479,
+    2.6392,
+    1.3336
+   ],
+   "tris": 437,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.521,
+    "RootY": -2.718,
+    "Turn": 20.2
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill6",
+   "centre": [
+    -5.2892,
+    3.3637,
+    -0.0172
+   ],
+   "size": [
+    2.8479,
+    2.6392,
+    1.3336
+   ],
+   "tris": 436,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": 0.521,
+    "RootY": -2.718,
+    "Turn": 20.2
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmRQuill7",
+   "centre": [
+    4.1681,
+    2.0136,
+    -0.0132
+   ],
+   "size": [
+    2.236,
+    2.0118,
+    1.3173
+   ],
+   "tris": 435,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -0.268,
+    "RootY": -4.07,
+    "Turn": 10.9
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmLQuill7",
+   "centre": [
+    -4.1681,
+    2.0136,
+    -0.0132
+   ],
+   "size": [
+    2.236,
+    2.0118,
+    1.3173
+   ],
+   "tris": 435,
+   "kind": "paint",
+   "picture": "WorkshopQuarter",
+   "attributes": {
+    "RootX": -0.268,
+    "RootY": -4.07,
+    "Turn": 10.9
+   }
+  },
+  {
+   "name": "WorkshopQuarterFilmSpinA",
+   "centre": [
+    -0.0432,
+    5.1633,
+    -0.6666
+   ],
+   "size": [
+    8.4232,
+    8.2413,
+    1.2587
+   ],
+   "tris": 2077,
+   "kind": "paint",
+   "picture": "WorkshopQuarter"
+  },
+  {
+   "name": "WorkshopQuarterFilmSpinB",
+   "centre": [
+    -0.0204,
+    5.2411,
+    0.6735
+   ],
+   "size": [
+    8.2031,
+    8.2602,
+    1.3185
+   ],
+   "tris": 2111,
    "kind": "paint",
    "picture": "WorkshopQuarter"
   },
@@ -196,7 +362,7 @@
    "name": "WorkshopQuarterFilmGlow",
    "centre": [
     0.0,
-    5.05,
+    5.2,
     0.0
    ],
    "size": [
@@ -208,151 +374,9 @@
    "kind": "glow",
    "color": [
     92,
-    128,
-    142
+    142,
+    128
    ],
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill1",
-   "centre": [
-    5.9723,
-    11.1774,
-    0.2279
-   ],
-   "size": [
-    4.773,
-    3.7364,
-    0.8532
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.394,
-    "RootY": 2.604,
-    "Turn": 35.5
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill2",
-   "centre": [
-    6.1836,
-    9.8921,
-    0.2277
-   ],
-   "size": [
-    4.7267,
-    1.9637,
-    0.8419
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.437,
-    "RootY": 2.253,
-    "Turn": 14.0
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill3",
-   "centre": [
-    5.882,
-    8.6876,
-    0.2308
-   ],
-   "size": [
-    4.2038,
-    1.4229,
-    0.8302
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.436,
-    "RootY": 1.777,
-    "Turn": -2.1
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill4",
-   "centre": [
-    5.3865,
-    7.9342,
-    0.2363
-   ],
-   "size": [
-    3.3858,
-    1.7782,
-    0.8148
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.435,
-    "RootY": 1.302,
-    "Turn": -16.9
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill5",
-   "centre": [
-    4.8368,
-    7.3203,
-    0.2421
-   ],
-   "size": [
-    2.5427,
-    1.9929,
-    0.7996
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.368,
-    "RootY": 0.877,
-    "Turn": -33.1
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRQuill6",
-   "centre": [
-    4.2819,
-    6.9524,
-    0.2463
-   ],
-   "size": [
-    1.7775,
-    1.9247,
-    0.7843
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.228,
-    "RootY": 0.563,
-    "Turn": -49.3
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmRCap",
-   "centre": [
-    4.7515,
-    9.0858,
-    0.25
-   ],
-   "size": [
-    3.9514,
-    4.9829,
-    1.6284
-   ],
-   "tris": 979,
-   "kind": "paint",
    "picture": "WorkshopQuarter"
   },
   {
@@ -368,148 +392,6 @@
     4.8982
    ],
    "tris": 580,
-   "kind": "paint",
-   "picture": "WorkshopQuarter"
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill1",
-   "centre": [
-    -5.9723,
-    11.1774,
-    0.2279
-   ],
-   "size": [
-    4.773,
-    3.7364,
-    0.8532
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.394,
-    "RootY": 2.604,
-    "Turn": 35.5
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill2",
-   "centre": [
-    -6.1836,
-    9.8921,
-    0.2277
-   ],
-   "size": [
-    4.7267,
-    1.9637,
-    0.8419
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.437,
-    "RootY": 2.253,
-    "Turn": 14.0
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill3",
-   "centre": [
-    -5.882,
-    8.6876,
-    0.2308
-   ],
-   "size": [
-    4.2038,
-    1.4229,
-    0.8302
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.436,
-    "RootY": 1.777,
-    "Turn": -2.1
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill4",
-   "centre": [
-    -5.3865,
-    7.9342,
-    0.2363
-   ],
-   "size": [
-    3.3858,
-    1.7782,
-    0.8148
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.435,
-    "RootY": 1.302,
-    "Turn": -16.9
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill5",
-   "centre": [
-    -4.8368,
-    7.3203,
-    0.2421
-   ],
-   "size": [
-    2.5427,
-    1.9929,
-    0.7996
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.368,
-    "RootY": 0.877,
-    "Turn": -33.1
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLQuill6",
-   "centre": [
-    -4.2819,
-    6.9524,
-    0.2463
-   ],
-   "size": [
-    1.7775,
-    1.9247,
-    0.7843
-   ],
-   "tris": 116,
-   "kind": "paint",
-   "picture": "WorkshopQuarter",
-   "attributes": {
-    "RootX": 0.228,
-    "RootY": 0.563,
-    "Turn": -49.3
-   }
-  },
-  {
-   "name": "WorkshopQuarterFilmLCap",
-   "centre": [
-    -4.7515,
-    9.0858,
-    0.25
-   ],
-   "size": [
-    3.9514,
-    4.9829,
-    1.6284
-   ],
-   "tris": 983,
    "kind": "paint",
    "picture": "WorkshopQuarter"
   },
@@ -533,7 +415,7 @@
    "name": "WorkshopQuarterFilmSwirl",
    "centre": [
     0.0,
-    5.05,
+    5.2,
     0.625
    ],
    "size": [
@@ -548,19 +430,15 @@
  ],
  "attributes": {
   "Ring": [
-   5.05,
+   5.2,
    3.12
   ],
-  "Outer": 4.62,
-  "Crown": 12.066,
-  "Neck": [
-   0.0,
-   9.05,
-   -0.42
-  ],
+  "Outer": 5.21,
+  "Crown": 10.439,
   "Hinge": [
-   3.428,
-   7.15
+   3.69,
+   6.189,
+   15
   ]
  }
 }

@@ -8,6 +8,7 @@
 --   Set(fast)       for this session only: the button and the settings window save it
 --   Show(on)        the button, for a film with a clock of its own (a film on Cine/Film shows it by itself: attribute FilmShot)
 --   Free()          he has his controls back before the film is over: the button goes, it would lie under a thumb on a phone
+--   Brief           true while a film plays that is too short for the button (FlightFilm)
 --   Whole()         a film that has a whole and short versions, its first time in a session: whole? In a player's first session
 --                   always, later every other time, or each day would open with the same films (owner, 2026-12-23: "non repetitive
 --                   so that its never boring")
@@ -16,7 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local FilmSpeed = {}
+local FilmSpeed = { Brief = false }
 
 local FAST = 2
 local BAR = 0.09 -- of the screen's height: the film's black bars (UI/RevealUI)
@@ -136,7 +137,7 @@ local function refresh()
 	if film and first == nil then
 		first = isNew()
 	end
-	local want = film and not free and not first
+	local want = film and not free and not first and not FilmSpeed.Brief
 	token += 1
 	local mine = token
 	if want and not shown then

@@ -516,7 +516,7 @@ WHEN = {  # the keys from before the films; PICKS.md says it of the others
     "LandingBoom": "a landing", "LandingChime": "with every LandingBoom; back in the hub", "WingFlap": "every wing beat", "WingFlapBig": "every beat of big wings", "WingJet": "every beat of jet wings",
     "WingCrystal": "every beat of crystal wings", "FallWind": "the fall, the wind tunnel", "Heartbeat": "tired in flight, held breaths", "BreathIn": "tired in flight, before a jump", "BodyThud": "a body or a card lands",
     "PetGreet": "a pet says hello", "WakeChime": "he wakes up", "RevealPop": "a thing pops up", "RevealLegendary": "a legendary pet", "RevealMythic": "a mythic pet", "RevealSecret": "a secret pet", "EggCrack": "an egg cracks",
-    "GlassClink": "glass touches glass", "PowerUp": "a pet's power", "EventStart": "a sky event is there", "Fanfare": "new wings, a finished page, a jackpot", "Charge": "the wing cocoon", "Whirl": "a pull or a spin",
+    "PowerUp": "a pet's power", "EventStart": "a sky event is there", "Fanfare": "new wings, a finished page, a jackpot", "Charge": "the wing cocoon", "Whirl": "a pull or a spin",
     "StormGust": "a gust: the long way into the training", "WindHiss": "wind of a storm, in films", "CloudCrackle": "lightning in a storm cloud", "WorkshopForge": "an upgrade is forged", "ForgeWhoomph": "with every WorkshopForge",
     "WingGrow": "a Workshop upgrade: bigger wings", "SpeedRush": "a Workshop upgrade: speed", "GlideShimmer": "a Workshop upgrade: glide; the glide-out begins", "GlideWind": "the glide-out",
     "FxFeatherTrail": "Workshop effect", "FxFlapBurst": "Workshop effect", "FxWingAura": "Workshop effect", "FxHaloWake": "Workshop effect", "FxMythicPlumage": "Workshop effect",

@@ -186,7 +186,7 @@ def mesh(f):
 
 
 def meshes(globs):
-    files = [f for g in globs or ["HubProps/*.glb", "SectionWalls/*.glb", "CorridorProps/*.glb"] for f in sorted(glob.glob(str(ROOT / "assets" / "models" / g)))]
+    files = [f for g in globs or ["HubProps/*.glb", "SectionWalls/*.glb", "GateWalls/*.glb", "CorridorProps/*.glb"] for f in sorted(glob.glob(str(ROOT / "assets" / "models" / g)))]
     bad = 0
     with multiprocessing.Pool(4) as pool:
         for fail, line in pool.imap(mesh, files):

@@ -4,47 +4,79 @@
    "name": "WorkshopMaxed",
    "centre": [
     0.0,
-    6.0972,
+    6.1116,
     -0.2653
    ],
    "size": [
-    18.9566,
-    13.5326,
+    13.2339,
+    13.5614,
     6.2295
    ],
-   "tris": 13620,
+   "tris": 7265,
    "kind": "paint",
    "shadow": true
   },
   {
-   "name": "WorkshopMaxedHead",
+   "name": "WorkshopMaxedWingR",
    "centre": [
-    0.0,
-    14.6542,
-    -0.7127
+    4.9734,
+    9.9734,
+    -0.0222
    ],
    "size": [
-    7.8663,
-    8.2134,
-    5.6976
+    8.7498,
+    16.7574,
+    1.9758
    ],
-   "tris": 4772,
+   "tris": 6458,
    "kind": "paint",
    "shadow": true
   },
   {
-   "name": "WorkshopMaxedLids",
+   "name": "WorkshopMaxedWingL",
    "centre": [
-    0.0,
-    13.6577,
-    -2.5056
+    -4.9734,
+    9.9734,
+    -0.0222
    ],
    "size": [
-    3.5133,
-    1.8766,
-    1.2909
+    8.7498,
+    16.7574,
+    1.9758
    ],
-   "tris": 810,
+   "tris": 6446,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedSpinA",
+   "centre": [
+    -0.0234,
+    6.3688,
+    -0.6251
+   ],
+   "size": [
+    9.8284,
+    9.5215,
+    1.3001
+   ],
+   "tris": 2557,
+   "kind": "paint",
+   "shadow": true
+  },
+  {
+   "name": "WorkshopMaxedSpinB",
+   "centre": [
+    -0.0104,
+    6.4378,
+    0.6881
+   ],
+   "size": [
+    9.7645,
+    9.7873,
+    1.2447
+   ],
+   "tris": 2513,
    "kind": "paint",
    "shadow": true
   },
@@ -52,7 +84,7 @@
    "name": "WorkshopMaxedGlow",
    "centre": [
     0.0,
-    6.3,
+    6.4,
     0.0
    ],
    "size": [
@@ -69,42 +101,10 @@
    ]
   },
   {
-   "name": "WorkshopMaxedWingR",
-   "centre": [
-    7.2155,
-    12.7746,
-    0.25
-   ],
-   "size": [
-    8.5705,
-    10.6077,
-    2.4288
-   ],
-   "tris": 1675,
-   "kind": "paint",
-   "shadow": true
-  },
-  {
-   "name": "WorkshopMaxedWingL",
-   "centre": [
-    -7.2155,
-    12.7746,
-    0.25
-   ],
-   "size": [
-    8.5705,
-    10.6077,
-    2.4288
-   ],
-   "tris": 1679,
-   "kind": "paint",
-   "shadow": true
-  },
-  {
    "name": "WorkshopMaxedSwirl",
    "centre": [
     0.0,
-    6.3,
+    6.4,
     0.625
    ],
    "size": [
@@ -119,23 +119,15 @@
  ],
  "attributes": {
   "Ring": [
-   6.3,
+   6.4,
    3.8
   ],
-  "Outer": 5.6,
-  "Crown": 14.973,
-  "Neck": [
-   0.0,
-   11.28,
-   -0.42
-  ],
+  "Outer": 6.346,
+  "Crown": 12.781,
   "Hinge": [
-   3.948,
-   9.168
-  ],
-  "LowHinge": [
-   4.714,
-   5.037
+   4.347,
+   7.565,
+   15
   ]
  }
 }

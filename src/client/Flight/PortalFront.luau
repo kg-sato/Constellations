@@ -10,7 +10,7 @@ local FXKit = require(script.Parent:WaitForChild("FXKit"))
 
 local V, C = Vector3.new, Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
--- arms, blocks = the tints of the two pictures; light = what falls on the dragon and the lawn
+-- arms, blocks = the tints of the two pictures; light = what falls on the gate and the lawn
 local LOOKS = {
 	{ Arms = C(196, 244, 255), Blocks = C(168, 232, 255), Light = C(90, 190, 255) },
 	{ Arms = C(190, 255, 214), Blocks = C(255, 222, 84), Light = C(60, 240, 200) },

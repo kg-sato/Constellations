@@ -578,7 +578,7 @@ local okAll, err = pcall(function()
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
-	-- Owner, 2026-12-21: the Workshop's floor (its steps, its tail and the clouds beside them, tools/art/hub_portal.py), and since
+	-- Owner, 2026-12-21: the Workshop's floor (its steps and the clouds beside them, tools/art/hub_portal.py), and since
 	-- 2026-12-26 the pen's sign on the other side of the way in, in front of the slab's edge, clear of the gate path
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
 	local rigOk = true
@@ -607,8 +607,8 @@ local okAll, err = pcall(function()
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- What the code holds on to: PenStations' looks (TrainRig: one Model a look of WorldConfig.Train.Stages with
-	-- its <Look>, <Look>Glow, <Look>Swirl, <Look>Head, <Look>WingL and <Look>WingR, the first shown and the others hidden, and the
-	-- closed eyes, <Look>Lids, hidden in all; Fence: the same with WorldConfig.PenLooks), WorldBillboards' "+N / COIN", and UI/PenBoard's
+	-- its <Look>, <Look>Glow, <Look>Swirl, <Look>SpinA, <Look>SpinB, <Look>WingL and <Look>WingR, the first shown and the others hidden;
+	-- Fence: the same with WorldConfig.PenLooks), WorldBillboards' "+N / COIN", and UI/PenBoard's
 	-- sign (PenSign with its see-through Board that a click finds, the prompt at PenSignPrompt); and that the station is decor
 	-- within the part budget (7 parts a look and TrainRoot).
 	-- Owner, 2026-12-21 (asked more than three times): no other signs, boards or plot numbers in a pen or at its station
@@ -626,13 +626,13 @@ local okAll, err = pcall(function()
 			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart") and wind ~= nil and wind:IsA("BasePart")
 				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency and wind.Transparency == main.Transparency
 				and ring ~= nil and math.abs(wind.Position.Y - WorldConfig.PLOT_TOP_Y - ring.X) < 0.05
-				and look:GetAttribute("Neck") ~= nil and look:GetAttribute("Hinge") ~= nil
+				and typeof(look:GetAttribute("Hinge")) == "Vector3"
 				and stage.Bar - ring.X > 0 and stage.Bar - ring.X < 0.85 * ring.Y -- the string crosses the ring in its upper half
 		end
 		for k, stage in TR.Stages do
-			for _, name in { "Head", "WingL", "WingR", "Lids" } do
+			for _, name in { "SpinA", "SpinB", "WingL", "WingR" } do
 				local p = looks and rig[stage.Look]:FindFirstChild(stage.Look .. name)
-				looks = p ~= nil and p ~= false and p:IsA("BasePart") and p.Transparency == (if k == 1 and name ~= "Lids" then 0 else 1)
+				looks = p ~= nil and p ~= false and p:IsA("BasePart") and p.Transparency == (if k == 1 then 0 else 1)
 			end
 		end
 		for k, step in WorldConfig.PenLooks do

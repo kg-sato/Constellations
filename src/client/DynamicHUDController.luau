@@ -243,7 +243,9 @@ local function onZoneEntered(zoneId, firstTime)
 	local tok = arrivalToken
 	local isNew = firstTime == true and zoneId > 1
 	task.defer(function() -- a new section's film starts right behind this signal
+		local told = false -- it has shown the name in big letters: the pill does not say the same again
 		while arrivalToken == tok and filmBars() do
+			told = told or string.find(Players.LocalPlayer:GetAttribute("FilmName") or "", "^Horizon") ~= nil
 			el.Arrival.Visible = false -- neither under a film's black bars nor half behind one that slides out
 			repeat
 				task.wait()
@@ -254,8 +256,8 @@ local function onZoneEntered(zoneId, firstTime)
 			return
 		end
 		el.Arrival.Visible = flightShown
-		setArrival(if prev >= 1 and zoneId > prev then prev else nil, zoneId, isNew)
-		el.NewHolder.Visible = isNew
+		setArrival(if prev >= 1 and zoneId > prev and not told then prev else nil, zoneId, isNew and not told)
+		el.NewHolder.Visible = isNew and not told
 		if flightShown and not (UITheme.Motion and UITheme.Motion.reduced) then -- down from behind the screen's top edge
 			local at, inset = el.Arrival.Position, game:GetService("GuiService"):GetGuiInset().Y
 			el.Arrival.Position = at - UDim2.fromScale(0, at.Y.Scale + el.Arrival.Size.Y.Scale + inset / math.max(gui.AbsoluteSize.Y, 1))

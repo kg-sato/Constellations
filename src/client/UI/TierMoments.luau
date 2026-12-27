@@ -156,6 +156,7 @@ local function gather(label)
 	end
 	return if #rows > 0 then rows else nil
 end
+TierMoments.Letters = gather
 local function rebase(w) -- where Sculpt set the letters (again): the rest the motion starts from
 	local lo, hi = math.huge, -math.huge
 	for _, r in w.Rows do

@@ -2,7 +2,7 @@
 job; the film module on disk and its newest models go into the running game, the film plays, a clip and contact sheets come out.
     python tools/film_lab.py <worker> <case ...> [dev=pc_16x9|phone_20x9|ipad_4x3|...] [mod=SetsX[,SetsY]] [pack=X[,Y]] [fresh]
     python tools/film_lab.py rainbow 2 2_s                    the whole film of tier 2's wings, then its short cut
-    python tools/film_lab.py near land3 land4_k               the arrival in section 3, and in 4 with a skip (Cine/ArrivalsNear, ArrivalsFar)
+    python tools/film_lab.py near land3 land4_k               the first time in section 3, and in 4 with a skip; _r = Reduced Motion (Cine/HorizonFilm)
     python tools/film_lab.py falls open2 end3 end3_s_z7        the fall film: its opening 2, its ending 3 (whole and short, in section 7)
 case: a wing tier (2 .. 12); _s = the short cut, _r = Reduced Motion, _k = a click 3 s in skips it; or any case of tools/cine_clip.py (giftpet, bundle ... = the
 rewards that bring a pet).
@@ -115,7 +115,7 @@ SPEEDS = {2: 110, 3: 130, 4: 160, 5: 190, 6: 220, 7: 260, 8: 300, 9: 350, 10: 40
 def land_of(name):
     if re.fullmatch(r"hit(_v\d)?", name):
         return 6
-    m = re.fullmatch(r"(?:land|known)(\d+)(_k)?", name)
+    m = re.fullmatch(r"(?:land|known)(\d+)(_[kr])?", name)
     return int(m[1]) if m and int(m[1]) in GATES else None
 
 
@@ -275,7 +275,7 @@ def lawn():
 
 
 def play_land(name, st):
-    """an arrival: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
+    """the first time in a section: a run that sets off in the middle of the sky a second before the section's gate (FlightServer's TestRun seam)"""
     z, hit = land_of(name), name.startswith("hit")
     known = hit or name.startswith("known")  # known = he has been there: no film
     speed = 120 if hit else SPEEDS[z]
@@ -284,7 +284,7 @@ def play_land(name, st):
     studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('BestZone', {been}) p:SetAttribute('SeenZone', {been}) "
                "local R = game:GetService('ReplicatedStorage') local C, W = require(R.Shared.CorridorMath), "
                f"{at} for _, q in {{ {{ -100, 0, 0 }}, {{ 200, 0, 0 }}, {{ 400, -400, 0 }}, {{ 400, 400, 0 }} }} do pcall(function() p:RequestStreamAroundAsync(C.worldPos(W + q[1], q[2], q[3]), 6) end) end return 1", "Server")
-    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('QAHit', %s) if p:GetAttribute('QAHit') then p:SetAttribute('EquippedWingTier', 1) end p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true", "true" if hit else "nil"), "Client")
+    studio.run(LP + "workspace:SetAttribute('QAHorizons', %s) p:SetAttribute('QACalm', %s) p:SetAttribute('QAHit', %s) if p:GetAttribute('QAHit') then p:SetAttribute('EquippedWingTier', 1) end p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) return 1" % ("nil" if known else "true", "true" if name.endswith("_r") else "nil", "true" if hit else "nil"), "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
@@ -296,7 +296,7 @@ def play_land(name, st):
             t1 = time.time()
         elif t1 and not on:
             break
-        if t1 and skip and time.time() - t1 > 0.6:
+        if t1 and skip and time.time() - t1 > 0.3:
             skip = False
             click(name)
         time.sleep(0.2)
@@ -740,7 +740,7 @@ def file_of(mod):
 
 
 def mods():
-    own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["ArrivalsNear" if z < 7 else "ArrivalsFar" for z in map(land_of, ARGS[1:]) if z] + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
+    own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "HallWays SetsHall"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
@@ -808,7 +808,9 @@ ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|potion|frostintro|
 
 
 def cuts(clip):
-    """the second an arrival begins: where the lengths of its shots fit the jumps in the picture best"""
+    """the second a film begins: where the lengths of its shots fit the jumps in the picture best"""
+    if "_land" in clip.name:
+        return 1.5  # one take without a cut; the run sets off 1.3 s before the gate, the recording a moment before that
     import numpy as np
     todo = OUT / f"{clip.name.split('_')[0]}_todo.json"
     line = next((v[1] for v in json.loads(todo.read_text()) if pathlib.Path(v[0]).name == clip.name), "") if todo.exists() else ""
@@ -821,7 +823,7 @@ def cuts(clip):
     if not len(at):  # a film of one shot: the hardest cut before which there is room for it
         return (4 + int(d[3:max(len(d) - int(sum(lengths) * 30), 4)].argmax())) / 30 if lengths and len(d) > 3 else None
     fit = lambda k: sum(max(d[max(int(k + a * 30) - 1, 0):int(k + a * 30) + 2], default=0) for a in at)
-    return max(range(36 if "_land" in clip.name else 3, max(len(d) - int(sum(lengths) * 30), 37) + 15), key=fit) / 30  # the run itself begins 1.3 s before the gate
+    return max(range(3, max(len(d) - int(sum(lengths) * 30), 37) + 15), key=fit) / 30
 
 
 def still(clip, seconds):

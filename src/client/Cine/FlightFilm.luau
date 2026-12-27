@@ -20,6 +20,8 @@
 --     Hold = true                      a hub film: keeps the camera and the hidden HUD even when another script hands them back
 --     Still = true                     he cannot walk or jump while it plays
 --     NoSigns = true                   the world's name signs are hidden
+--     Brief = true                     a moment in the middle of the flight: no black bars and no button for faster films, and his thumb
+--                                      stays on the stick
 --     Alone = true                     his own pet, which goes where he goes, and the plaza's drifting stars are out of the picture:
 --                                      a lens close to him stood in the middle of them
 --     Double = D                       a FlightDouble that acts in the film: posed with the film's clock, gone with the film
@@ -28,7 +30,7 @@
 --   FlightFilm.Stop(why)               ends it at once
 --   FlightFilm.Flown() -> pace?, clock?     studs a scene second and the film clock's speed, or nil when the player flies
 --   FlightFilm.HoldRun(fn, ...) -> boolean  a film with HoldsRun keeps the call for its own beat; false = call it now
---   FlightFilm.BeginRun() / Answered() that beat, and whether the call is there; HeldAt = os.clock() of the last call kept
+--   FlightFilm.BeginRun() / Answered() that beat, and whether the call is there
 --   FlightFilm.Lean(name?, w)          mixes BodyPose `name` into FlightClient's own pose by w (0..1)
 --   FlightFilm.Path(points, times?) -> fn(u), length   a smooth way through world points, evenly fast along it for u = 0..1;
 --                                      with times it is at each point at that second (u = seconds) and stands at both ends
@@ -52,6 +54,7 @@
 --                                      the other; none right at the lens
 --   FlightFilm.Prop(name, scale) -> Model?  a still clone out of ReplicatedStorage.Assets.CorridorProps
 --   FlightFilm.Cloud(name, scale, cf, color) -> MeshPart?   a still piece of the fall film's clouds (CutsceneArt.FilmCloud) in Room()
+--   FlightFilm.Bolt(at, color, wide?, down?, near?)   a branching strike of lightning, gone after a quarter of a second
 --   FlightFilm.Lamp()                  this frame: a soft light on the avatar from the lens' side; gone with the film
 --   FlightFilm.Behind(cf, to) -> 0..1  how far `to` lies behind his back: his wings stand there, and burn out close to a lamp
 --   FlightFilm.Get(name)               another client module (ctx.Get)
@@ -248,11 +251,11 @@ local function hide(r)
 			g.Enabled = false
 		end
 	end
-	local touch = r.freed == true
+	local touch = r.freed or r.def.Brief == true
 	if GuiService.TouchControlsEnabled ~= touch then
 		GuiService.TouchControlsEnabled = touch
 	end
-	RevealUI.SetBars(true)
+	RevealUI.SetBars(not r.def.Brief)
 	if r.pet then
 		if #r.pet.Parts == 0 and r.frames % 15 == 0 then
 			hisPet(r.pet)
@@ -604,6 +607,7 @@ function FlightFilm.Play(def)
 	if def.Busy then
 		State.CineBusy = def.Busy
 	end
+	FilmSpeed.Brief = def.Brief == true
 	player:SetAttribute("FilmName", def.Name)
 	Toasts.SetHeld(true, "FlightFilm")
 	RevealUI.TapSkips(def.Skip ~= nil)
@@ -668,7 +672,6 @@ function FlightFilm.HoldRun(fn, ...)
 		return false
 	end
 	r.begin, r.args = fn, table.pack(...)
-	FlightFilm.HeldAt = os.clock()
 	return true
 end
 
@@ -845,6 +848,59 @@ function FlightFilm.Cloud(name, scale, cf, color)
 	p.Size, p.Color, p.CFrame = src.Size * scale, color, cf
 	p.Parent = FlightFilm.Room()
 	return p
+end
+
+-- A branching strike out of the sky onto `at`: a white core in a wide glow. down = on from there into the depth;
+-- near = for a lens close to it: short steps, longer and thicker the further they are from `at`
+function FlightFilm.Bolt(at, color, wide, down, near)
+	local holder = Instance.new("Part")
+	holder.Name = "FilmBolt"
+	holder.Anchored, holder.CanCollide, holder.CanTouch, holder.CanQuery, holder.CastShadow = true, false, false, false, false
+	holder.Transparency, holder.Size, holder.CFrame = 1, Vector3.one, CFrame.new(at) * CFrame.Angles(if down then math.pi else 0, 0, 0)
+	local rng = Random.new()
+	local function strike(from, lean, up, step, w, forks)
+		local a, y = from, 0
+		while y < up do
+			y += step * rng:NextNumber(0.7, 1.2)
+			local b = from + lean * y + Vector3.new(rng:NextNumber(-0.5, 0.5), 0, rng:NextNumber(-0.5, 0.5)) * step
+			local s = Instance.new("Part")
+			s.Anchored, s.CanCollide, s.CanTouch, s.CanQuery, s.CastShadow = true, false, false, false, false
+			s.Material, s.Color = Enum.Material.Neon, Color3.new(1, 1, 1):Lerp(color, 0.25)
+			s.Size, s.CFrame = Vector3.new(w, w, (b - a).Magnitude + w * 0.7), holder.CFrame * CFrame.lookAt((a + b) / 2, b)
+			s.Parent = holder
+			if forks > 0 and rng:NextNumber() < 0.35 then
+				strike(b, Vector3.new(rng:NextNumber(-1, 1), 1, rng:NextNumber(-1, 1)), step * 3, step * 0.6, w * 0.5, forks - 1)
+			end
+			a = b
+			if near then
+				step, w = step * 1.15, w * 1.15
+			end
+		end
+	end
+	local w = (wide or 14) * 0.4
+	strike(Vector3.zero, Vector3.yAxis, 420, near or 44, w, if not near then 2 elseif down then 0 else 1)
+	if FXKit.T.beamSoft then -- the light round it: one straight shaft, because the ends of many short ones show as squares
+		local s = Instance.new("Beam")
+		for i, y in { 0, 420 } do
+			local p = Instance.new("Attachment")
+			p.Position, p.Parent = Vector3.new(0, y, 0), holder
+			s["Attachment" .. i - 1], s["Width" .. i - 1] = p, w * (if near and i == 2 then 40 else 9)
+		end
+		s.Texture, s.TextureMode, s.TextureSpeed = FXKit.T.beamSoft, Enum.TextureMode.Stretch, 0
+		s.Color, s.Transparency = ColorSequence.new(color), NumberSequence.new(0.5)
+		s.LightEmission, s.LightInfluence, s.FaceCamera, s.Segments = 1, 0, true, 1
+		s.Parent = holder
+	end
+	holder.Parent = FlightFilm.Room()
+	for i, x in { 0.07, 0.13, 0.24 } do
+		task.delay(x, function()
+			if i == 3 then
+				holder:Destroy()
+			else
+				holder.Parent = if i == 2 then FlightFilm.Room() else nil
+			end
+		end)
+	end
 end
 
 function FlightFilm.Lamp()

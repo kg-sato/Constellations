@@ -139,10 +139,10 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	end
 
 	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): flap
-	-- training happens in front of the pen, left of the gate (WorldConfig.Train): a whirl of wind with a dragon round it who
-	-- grows with the owner's upgrades. TrainRig holds one Model a look (WorldConfig.Train.Stages, from
+	-- training happens in front of the pen, left of the gate (WorldConfig.Train): a whirl of wind between two great wings that
+	-- grow with the owner's upgrades. TrainRig holds one Model a look (WorldConfig.Train.Stages, from
 	-- tools/art/hub_portal.py), each with its origin on Rig and its front (-Z) to the plaza: the first is built shown, the
-	-- others hidden (Transparency 1, and so are the closed eyes, <Look>Lids, of all), and Flight/PenStations shows the owner's
+	-- others hidden (Transparency 1), and Flight/PenStations shows the owner's
 	-- and moves it. None of it collides (owner: "Too many small objects in the hub that you run into"). TrainRoot holds the
 	-- owner's floating "+N / COIN" (TFA-19's "+137M XP / rep") over the station.
 	local TR = WC.Train
@@ -156,7 +156,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 			if look then
 				look:PivotTo(at)
 				for _, d in look:GetDescendants() do
-					if d:IsA("BasePart") and (k > 1 or d.Name == stage.Look .. "Lids") then
+					if d:IsA("BasePart") and k > 1 then
 						d.Transparency = 1
 					end
 				end

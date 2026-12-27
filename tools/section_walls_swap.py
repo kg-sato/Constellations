@@ -1,19 +1,25 @@
-"""Coordinator only, Edit mode (Day 4): upload the six section wall meshes (tools/art/section_walls.py output in
-assets/models/SectionWalls + section_walls.json), insert each into the open place and build
+"""Coordinator only, Edit mode (Day 4): upload the section wall meshes (tools/art/section_walls.py output in
+assets/models/SectionWalls + section_walls.json) and the walls round the gates (tools/art/gate_walls.py output in
+assets/models/GateWalls + gate_walls.json), insert each into the open place and build
 ReplicatedStorage.Assets.CorridorProps.<Name> for Corridor.luau (buildWalls), the same way tools/sky_props_swap.py
 installs the corridor props.
 
-  python tools/section_walls_swap.py [Name ...]     (no names = all six)   add --no-upload to reuse the last logged id
+  python tools/section_walls_swap.py [Name ...]     (no names = all)   add --no-upload to reuse the last logged id
 
-Template: no Root part; WorldPivot at the origin = the wall's bounding-box centre; the detailed front faces -Z. The main
+Template: no Root part; WorldPivot at the origin = the wall's bounding-box centre (a gate wall's: the gate's middle); the detailed front faces -Z. The main
 mesh keeps its vertex colours (Color white, SmoothPlastic); <Name>Glow is Neon in glow_color."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DIR = ROOT / "assets" / "models" / "SectionWalls"
-INFO = json.loads((DIR / "section_walls.json").read_text(encoding="utf-8")) if (DIR / "section_walls.json").exists() else {}
+INFO, HOME = {}, {}
+for folder, file in (("SectionWalls", "section_walls.json"), ("GateWalls", "gate_walls.json")):
+    d = ROOT / "assets" / "models" / folder
+    if (d / file).exists():
+        new = json.loads((d / file).read_text(encoding="utf-8"))
+        INFO.update(new)
+        HOME.update(dict.fromkeys(new, d))
 IDS = sorted(INFO)
 
 STAGE = r"""
@@ -46,8 +52,15 @@ for name, c in info.centres do
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", name, part.Size.X, part.Size.Y, part.Size.Z))
 end
-out.WorldPivot = CFrame.new()
-out:SetAttribute("Tris", info.tris)
+out.WorldPivot = if info.at then CFrame.new(-info.at[1], -info.at[2], -info.at[3]) else CFrame.new()
+local tris = info.tris
+if type(tris) == "table" then
+	tris = 0
+	for _, n in info.tris do
+		tris += n
+	end
+end
+out:SetAttribute("Tris", tris)
 out:SetAttribute("AssetId", "__AID__")
 out:SetAttribute("Vox", true)
 out.Parent = folder
@@ -58,7 +71,7 @@ return string.format("OK %d parts, box %.1fx%.1fx%.1f at %.2f,%.2f,%.2f: %s", #r
 
 def last_id(glb):
     log = json.loads((ROOT / "assets" / "uploads.json").read_text(encoding="utf-8"))
-    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and "SectionWalls" in e.get("file", "")]
+    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and glb.parent.name in e.get("file", "")]
     return hits[-1]["assetId"] if hits else None
 
 
@@ -68,7 +81,7 @@ def main():
     print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
                      'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
     for tid in ids:
-        glb = DIR / f"{tid}.glb"
+        glb = HOME[tid] / f"{tid}.glb"
         info = INFO[tid]
         aid = last_id(glb) if "--no-upload" in args else None
         if not aid:

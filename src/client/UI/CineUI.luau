@@ -13,6 +13,7 @@
 --   Burst(at, color, many, into) a UI celebration: a tint and falling paper, a ball of light and clouds in the frame `into`
 --               (Reduced Motion: none)
 --   Cloud(a, color, sink, light, lightColor) the clouds between two places and the light of a hit, under a film's bars (see there)
+--   ZoneTitle(o) the name of a new section, letter by letter (see there)
 --   WingStats(st, tier) the three stat cards of new wings (see there)
 -- Scale-only layout; text sizes come from UITheme.label (MinTextSize 12).
 local Players = game:GetService("Players")
@@ -27,6 +28,7 @@ local Impact = require(script.Parent:WaitForChild("Impact"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local PopScene = require(script.Parent:WaitForChild("PopScene"))
+local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
 
 local CineUI = {}
 
@@ -200,6 +202,70 @@ function CineUI.Title(o)
 			sfx("RevealPop", { Volume = 0.5, Pitch = 0.95 + 0.1 * i })
 		end)
 	end
+end
+
+------------------------------------------------------------------------------------------------------------ a new section's name
+
+-- Cine/HorizonFilm: "New Zone!" and o.Name under it in the paint o.Paint. The letters fly in one after the other from o.From (in
+-- screens), and at the end he flies through them: they part and pass the lens. o.In, o.Out = seconds on the clock At is called with.
+-- o.Calm (Reduced Motion): they only come and go. It lies in the safe area, clear of a phone's camera hole. -> { At(t), Destroy() }
+local LETTER, SPREAD, PASS = 0.26, 0.24, 0.36 -- seconds a letter flies, the last one starts after the first, and all take past the lens
+local AHEAD = 0.42 -- how far down the picture the point lies that he flies to
+
+function CineUI.ZoneTitle(o)
+	local g = Instance.new("ScreenGui")
+	g.Name, g.ResetOnSpawn, g.DisplayOrder = "ZoneTitle", false, 52
+	g.ScreenInsets, g.ClipToDeviceSafeArea, g.ZIndexBehavior = Enum.ScreenInsets.DeviceSafeInsets, false, Enum.ZIndexBehavior.Sibling
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local list = {}
+	for i, w in { { "New Zone!", "white", 0.6, 0.5, 0.11, Vector2.new(-o.From.X, -o.From.Y) }, { o.Name, o.Paint, 0.77, 0.88, 0.24, o.From } } do
+		local l = big(UITheme.label(g, { Name = "Line" .. i, Text = w[1], Position = UDim2.fromScale(0.5, 3), Size = UDim2.fromScale(w[4], w[5]), ZIndex = 5 + i })) -- out of the picture until its letters are there
+		l:SetAttribute("SculptPaint", w[2])
+		l:SetAttribute("SculptGlint", true)
+		list[i] = { Label = l, Y = w[3], W = w[4], H = w[5], From = w[6], Late = if i == 1 then 0.06 else SPREAD }
+	end
+	local function letters(w)
+		w.Rows = TierMoments.Letters(w.Label)
+		for _, r in w.Rows or {} do
+			local c = r.C[1]
+			r.X, r.Y, r.Size, r.Alpha = c.Position.X.Scale - 0.5, c.Position.Y.Scale - 0.5, {}, {}
+			for k, q in r.C do
+				r.Size[k], r.Alpha[k] = Vector2.new(q.Size.X.Scale, q.Size.Y.Scale), 1 - q.ImageTransparency
+			end
+		end
+		w.Label.Position = UDim2.fromScale(0.5, w.Y)
+	end
+	local title = {}
+	function title.At(t)
+		local out = math.clamp((t - o.Out) / PASS, 0, 1)
+		local near = if o.Calm then 1 else 1 / (1 - 0.88 * out * out * (3 - 2 * out)) -- how much nearer to the lens they are
+		local seen = if o.Calm then math.clamp((t - o.In) / 0.2, 0, 1) * (1 - out) else math.clamp((7 - near) / 4, 0, 1)
+		for i, w in list do
+			if not w.Rows then
+				letters(w)
+			end
+			local rows = w.Rows
+			if not rows then -- the letters' picture is not here yet: the engine's own text stands where it belongs
+				w.Label.TextTransparency = if t < o.In or near > 2 then 1 else 1 - seen
+				continue
+			end
+			for n, r in rows do
+				local u = if o.Calm then 1 else math.clamp((t - o.In - w.Late * (n - 1) / math.max(#rows - 1, 1)) / LETTER, 0, 1)
+				local far = -(2.3 * (u - 1) ^ 3 + 1.3 * (u - 1) ^ 2) -- 1 = off the picture; a little past its place, and back
+				local x = r.X * near + w.From.X * far / w.W
+				local y = ((w.Y - AHEAD) * (near - 1) + w.From.Y * far) / w.H + r.Y * near
+				local at, turn = UDim2.fromScale(0.5 + x, 0.5 + y), 50 * far * (if (n + i) % 2 == 0 then 1 else -1)
+				for k, c in r.C do
+					c.Position, c.Rotation = at, turn
+					c.Size, c.ImageTransparency = UDim2.fromScale(r.Size[k].X * near, r.Size[k].Y * near), 1 - r.Alpha[k] * seen
+				end
+			end
+		end
+	end
+	function title.Destroy()
+		g:Destroy()
+	end
+	return title
 end
 
 ------------------------------------------------------------------------------------------------------------ the stats of new wings

@@ -8,6 +8,8 @@
 --   FloatingDecor/Zone_<z> per zone, outside the flight volume (one Model each, Atomic): framing Beats every ~100
 --                          studs (paired side props, rings / arches round the tunnel), 12+ themed clusters with
 --                          small accents, and 2 far mega-landmarks 150-300 studs off the corridor line
+--                          SectionWalls lines both sides, SectionFloor lies below, and the section ends in GateWall_<z + 1>:
+--                          a wall of its own matter across the corridor with the next gate in its middle (2026-12-26)
 --   StormClouds/<Id>       one grey-purple cluster per SpawnPlan.StormClouds() entry (Model, Persistent)
 -- Everything here is decor (no collide / touch / query / shadow) except Gate_1's footings and pillars. Frame space:
 -- CorridorMath.frameAt(s) * CFrame.new(x, y, -d) = worldPos(s + d, x, y); gate parts stay outside |x| <= HALF_WIDTH,
@@ -1279,6 +1281,12 @@ local function stretchUp(a: Model, tall: number)
 	end
 end
 
+-- 2026-12-26 (owner: "you cant see the next section unless its through the portal"): a section ends in a wall across the
+-- corridor (tools/art/gate_walls.py) that holds the next gate, and nothing of a section stands before its own gate.
+local GATE_WALL_DEEP = 90 -- studs before a gate that its wall takes up beside the flight window: no floating decor there
+local WALL_HALF = 138.5 -- half a side wall's length along the corridor, at scale 1
+local FLOOR_HALF = 263 -- half a floor piece's length along the corridor
+
 local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, megaSide: string)
 	local CM = ctx.CorridorMath
 	local name = WALLS[zone.Id]
@@ -1290,9 +1298,10 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 	local m = Util.Model("SectionWalls", folder)
 	Util.Stream(m, Enum.ModelStreamingMode.Atomic)
 	local n = math.max(2, math.ceil((zone.EndS - s0) / WALL_STEP))
+	local last = { [-1] = -math.huge, [1] = -math.huge } -- where the wall before this one stands, on each side
 	for i = 1, n do
-		local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
 		for _, sign in { -1, 1 } do
+			local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
 			local k = rng:NextNumber(1.38, 1.8)
 			local off = WALL_OFF + rng:NextNumber(-15, 25) + (k - 1) * 40
 			local dy = rng:NextNumber(-30, 25)
@@ -1301,6 +1310,13 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 			if (if sign < 0 then "L" else "R") == megaSide and math.abs(s - megaS) < WALL_STEP * 0.55 then
 				continue
 			end
+			if zone.Id > 1 then
+				s = math.max(s, zone.StartS + 30 + WALL_HALF * k) -- a wall is upright: its foot reaches the gate, its head is 180 past it
+			end
+			if s - last[sign] < 90 then -- the first wall, moved on, stands here already
+				continue
+			end
+			last[sign] = s
 			local a = Util.Asset(ctx, "CorridorProps", name)
 			if not a then
 				Util.Warn(ctx, "section wall asset missing: " .. name)
@@ -1318,6 +1334,15 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 			end
 			a:PivotTo(CFrame.lookAt(pos, pos + toAxis) * CFrame.Angles(0, turn, 0)) -- the front (-Z) faces the corridor
 			a.Parent = m
+		end
+	end
+	if zone.Id < #ctx.ZonesConfig.List then
+		local gateWall = Util.Asset(ctx, "CorridorProps", "GateWall_" .. zone.Id + 1)
+		if gateWall then
+			gateWall:PivotTo(CM.frameAt(zone.EndS) * CFrame.Angles(0, math.pi, 0)) -- built at stud scale round the gate's middle
+			gateWall.Parent = m
+		else
+			Util.Warn(ctx, "gate wall asset missing: GateWall_" .. zone.Id + 1)
 		end
 	end
 end
@@ -1342,8 +1367,14 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 	local frame: CFrame = CM.frameAt(s0)
 	local up, fwd = frame.UpVector, frame.LookVector -- the corridor is straight: one frame for the whole zone
 	local n = math.max(1, math.ceil((zone.EndS - s0) / FLOOR_STEP))
+	local last = -math.huge
 	for i = 1, n do
-		local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
+		local ox, drop = rng:NextNumber(-12, 12), FLOOR_DROP + rng:NextNumber(0, 25)
+		if last + FLOOR_HALF >= zone.EndS then -- the first piece, moved on past the gate, covers this one's place
+			continue
+		end
+		local s = math.max(s0 + (zone.EndS - s0) * (i - 0.5) / n, if zone.Id > 1 then zone.StartS + 20 + FLOOR_HALF else 0)
+		last = s
 		local a = Util.Asset(ctx, "CorridorProps", name)
 		if not a then
 			return
@@ -1354,7 +1385,7 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 				d.CastShadow = false
 			end
 		end
-		local pos: Vector3 = CM.worldPos(s, rng:NextNumber(-12, 12), -(FLOOR_DROP + rng:NextNumber(0, 25)))
+		local pos: Vector3 = CM.worldPos(s, ox, -drop)
 		-- front (-Z) looks up at the route, the wall's skyline edge points back down the route
 		a:PivotTo(CFrame.lookAt(pos, pos + up, -fwd) * CFrame.Angles(0, 0, if i % 2 == 0 then math.pi else 0))
 		a.Parent = m
@@ -1371,18 +1402,19 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	local span = zone.EndS - s0
 	local rot = CM.frameAt(s0).Rotation -- the corridor is straight: one cross-plane orientation
 	local beats = buildBeats(ctx, zone, folder, rng, s0)
+	local sEnd = zone.EndS - (if zone.Id < #ctx.ZonesConfig.List then GATE_WALL_DEEP else 0)
 	-- one cluster: `kind` plus `accents` small accent props round it (placeDecor keeps each out of the window); zone 1
 	-- mirrors side clusters to the other side (Day 2 P5: the vista behind Gate_1 is symmetric from spawn)
 	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number, far: boolean, accents: number, mega: boolean?)
 		local r = kind.R * (if mega then 3 elseif far then 2 else rng:NextNumber(0.7, 1.35))
-		-- keep clear of this zone's gate and the next one
-		local lo, hi = math.max(s0, zone.StartS + r + 10), zone.EndS - r - 10
+		-- keep clear of this zone's gate, and of the wall round the next one
+		local lo, hi = math.max(s0, zone.StartS + r + 10), sEnd - r - 10
 		s = if lo < hi then math.clamp(s, lo, hi) else (lo + hi) / 2
 		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread, far, mega)
 		local extra = {}
 		for k = 1, accents do
 			local ar = accent.R * rng:NextNumber(0.35, 0.6)
-			extra[k] = { ar, math.clamp(s + rng:NextNumber(-1.2, 1.2) * r, zone.StartS + 12, zone.EndS - 12), rng:NextNumber(-1.5, 1.5) * r, rng:NextNumber(-1, 1) * r }
+			extra[k] = { ar, math.clamp(s + rng:NextNumber(-1.2, 1.2) * r, zone.StartS + 12, sEnd - 12), rng:NextNumber(-1.5, 1.5) * r, rng:NextNumber(-1, 1) * r }
 		end
 		for _, sign in (if zone.Id == 1 and (slot == "L" or slot == "R") then { 1, -1 } else { 1 }) do
 			local m = Util.Model(kind.Name, folder)

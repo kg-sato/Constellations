@@ -414,7 +414,7 @@ Camera: a comedy: still wide pictures, he is small in them and things happen bes
 - 2.8 to 5: a tug. He sits up. Nothing. He leans over the edge, his nose almost at the water; from below two friendly eyes as large as plates look back. He nods politely and slowly leans back.
 - 5 to 9: the pull: the rod bends, the boat shoots off, he is dragged along behind it on his seat, on his belly, on his feet like a water-skier; he runs over the water, round the palm, through a flock of small fish that all look at him.
 - 9 to 11: the line goes slack. Quiet. He stands in the middle of the lagoon on the water, looks down, understands, and falls in.
-- 11 to 13.4: under water, no sound but bubbles: a huge round old fish with long veil fins comes up in the starlight from below, holds still before him and gives him his rod and a pearl (no manta: the arrival film of section 15 has one).
+- 11 to 13.4: under water, no sound but bubbles: a huge round old fish with long veil fins comes up in the starlight from below, holds still before him and gives him his rod and a pearl.
 - 13.4 to 17: he bites his lip, takes the pearl; the fish folds its veil fins round him; when they open, they are his wings. Three strokes under water: each pushes a ring of bubbles and out of each a stat floats up (Float).
 - 17 to 18.4: he bursts out of the sea with a curtain of drops, a rainbow in it, his arms wide.
 - 18.4 to 21: last picture: he sits in the boat again with the rod, soaked, the new wings hang over both sides into the water; a tiny fish jumps into his lap, he looks into the lens. The cards bob on the water at the right like floats, the name is above in the sky.

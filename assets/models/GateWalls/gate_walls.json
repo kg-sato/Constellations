@@ -1,0 +1,582 @@
+{
+ "GateWall_2": {
+  "tris": {
+   "GateWall_2L": 5406,
+   "GateWall_2R": 7466
+  },
+  "size": [
+   780.0,
+   846.0,
+   120.0
+  ],
+  "at": [
+   -60.0,
+   51.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_2L": [
+    210.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_2R": [
+    -85.0,
+    -30.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "bad_normals": 0
+ },
+ "GateWall_3": {
+  "tris": {
+   "GateWall_3L": 5582,
+   "GateWall_3R": 6454,
+   "GateWall_3Glow": 96
+  },
+  "size": [
+   660.0,
+   816.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   36.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_3L": [
+    140.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_3R": [
+    -67.5,
+    -3.0,
+    0.0
+   ],
+   "GateWall_3Glow": [
+    -98.5,
+    200.4,
+    7.02
+   ]
+  },
+  "glow_color": [
+   255,
+   176,
+   245
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_4": {
+  "tris": {
+   "GateWall_4L": 5592,
+   "GateWall_4R": 6440,
+   "GateWall_4Glow": 128
+  },
+  "size": [
+   660.0,
+   828.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   42.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_4L": [
+    85.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_4R": [
+    -67.5,
+    -24.0,
+    0.0
+   ],
+   "GateWall_4Glow": [
+    -11.9744,
+    54.0839,
+    -4.95
+   ]
+  },
+  "glow_color": [
+   60,
+   190,
+   215
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_5": {
+  "tris": {
+   "GateWall_5L": 5228,
+   "GateWall_5R": 7208,
+   "GateWall_5Glow": 10
+  },
+  "size": [
+   660.0,
+   846.0,
+   123.241
+  ],
+  "at": [
+   -0.0,
+   51.0,
+   -47.6204
+  ],
+  "centres": {
+   "GateWall_5L": [
+    110.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_5R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_5Glow": [
+    -172.5,
+    42.0,
+    3.1204
+   ]
+  },
+  "glow_color": [
+   255,
+   118,
+   60
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_6": {
+  "tris": {
+   "GateWall_6L": 5890,
+   "GateWall_6R": 7024,
+   "GateWall_6Glow": 22
+  },
+  "size": [
+   660.0,
+   771.349,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   13.6747,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_6L": [
+    135.0,
+    -4.6747,
+    0.0
+   ],
+   "GateWall_6R": [
+    -67.5,
+    -0.0,
+    0.0
+   ],
+   "GateWall_6Glow": [
+    1.2667,
+    350.7831,
+    45.7698
+   ]
+  },
+  "glow_color": [
+   120,
+   165,
+   185
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_7": {
+  "tris": {
+   "GateWall_7L": 5798,
+   "GateWall_7R": 7138
+  },
+  "size": [
+   660.0,
+   766.448,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   11.2242,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_7L": [
+    117.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_7R": [
+    -85.0,
+    -2.2242,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "bad_normals": 0
+ },
+ "GateWall_8": {
+  "tris": {
+   "GateWall_8L": 5976,
+   "GateWall_8R": 6154,
+   "GateWall_8Glow": 246
+  },
+  "size": [
+   660.0,
+   852.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   54.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_8L": [
+    127.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_8R": [
+    -85.0,
+    -45.0,
+    0.0
+   ],
+   "GateWall_8Glow": [
+    -12.5,
+    69.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   220,
+   95,
+   40
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_9": {
+  "tris": {
+   "GateWall_9L": 5874,
+   "GateWall_9R": 6706,
+   "GateWall_9Glow": 22
+  },
+  "size": [
+   660.0,
+   797.671,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   26.8357,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_9L": [
+    127.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_9R": [
+    -85.0,
+    -20.8357,
+    0.0
+   ],
+   "GateWall_9Glow": [
+    -187.4212,
+    -62.0443,
+    -14.483
+   ]
+  },
+  "glow_color": [
+   120,
+   180,
+   200
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_10": {
+  "tris": {
+   "GateWall_10L": 6152,
+   "GateWall_10R": 6478,
+   "GateWall_10Glow": 174
+  },
+  "size": [
+   660.0,
+   852.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   54.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_10L": [
+    85.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_10R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_10Glow": [
+    -7.5,
+    48.0,
+    -6.0
+   ]
+  },
+  "glow_color": [
+   95,
+   190,
+   115
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_11": {
+  "tris": {
+   "GateWall_11L": 5690,
+   "GateWall_11R": 6598,
+   "GateWall_11Glow": 50
+  },
+  "size": [
+   660.0,
+   762.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   9.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_11L": [
+    132.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_11R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_11Glow": [
+    7.5,
+    33.0,
+    -6.0
+   ]
+  },
+  "glow_color": [
+   230,
+   120,
+   60
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_12": {
+  "tris": {
+   "GateWall_12L": 5896,
+   "GateWall_12R": 6700,
+   "GateWall_12Glow": 10
+  },
+  "size": [
+   660.0,
+   780.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   18.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_12L": [
+    147.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_12R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_12Glow": [
+    -52.5,
+    153.0,
+    -9.0
+   ]
+  },
+  "glow_color": [
+   255,
+   206,
+   70
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_13": {
+  "tris": {
+   "GateWall_13L": 5746,
+   "GateWall_13R": 6816,
+   "GateWall_13Glow": 144
+  },
+  "size": [
+   660.0,
+   804.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   30.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_13L": [
+    92.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_13R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_13Glow": [
+    10.0,
+    288.48,
+    4.764
+   ]
+  },
+  "glow_color": [
+   170,
+   150,
+   135
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_14": {
+  "tris": {
+   "GateWall_14L": 5930,
+   "GateWall_14R": 6874,
+   "GateWall_14Glow": 12
+  },
+  "size": [
+   660.0,
+   852.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   54.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_14L": [
+    85.0,
+    -27.0,
+    0.0
+   ],
+   "GateWall_14R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_14Glow": [
+    -145.0,
+    -224.04,
+    -27.0
+   ]
+  },
+  "glow_color": [
+   255,
+   224,
+   150
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_15": {
+  "tris": {
+   "GateWall_15L": 5850,
+   "GateWall_15R": 6230,
+   "GateWall_15Glow": 160
+  },
+  "size": [
+   660.0,
+   840.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   48.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_15L": [
+    117.5,
+    -6.0,
+    0.0
+   ],
+   "GateWall_15R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_15Glow": [
+    -0.0,
+    -20.04,
+    -13.8
+   ]
+  },
+  "glow_color": [
+   214,
+   245,
+   120
+  ],
+  "bad_normals": 0
+ },
+ "GateWall_16": {
+  "tris": {
+   "GateWall_16L": 6056,
+   "GateWall_16R": 6268,
+   "GateWall_16Glow": 96
+  },
+  "size": [
+   660.0,
+   852.0,
+   120.0
+  ],
+  "at": [
+   -0.0,
+   54.0,
+   -46.0
+  ],
+  "centres": {
+   "GateWall_16L": [
+    85.0,
+    0.0,
+    0.0
+   ],
+   "GateWall_16R": [
+    -67.5,
+    0.0,
+    0.0
+   ],
+   "GateWall_16Glow": [
+    -0.5,
+    119.52,
+    -14.175
+   ]
+  },
+  "glow_color": [
+   184,
+   255,
+   240
+  ],
+  "bad_normals": 0
+ }
+}

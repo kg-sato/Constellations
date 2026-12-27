@@ -154,14 +154,14 @@ plaza moved; all 7 checks pass.
 - `tools/art/hub_ground.py` can also make stone paths. They are not in the game: the owner took the path to the launch out on Day 20 (4d).
 - Check after every change: `tools/map_check.py meshes` and `place` (faces that flicker, things that hang in the air).
 
-## 4g. 2026-12-26: the pen's own sign, the dragon gate
+## 4g. 2026-12-26: the pen's own sign, the training gate
 
 The owner: "I dont like the pet income upgrade next to the teleporter, it doesnt really make sense and its hard to reach / upgrade, can we
 instead just have it like have a sign on the pen like normal, and it upgrades it while the training section is seperate".
 - The sign (`WorldConfig.PenSign`, plot-local `(9.8, -19.8)`, turned 14 degrees to the way in) stands before the front fence beside the
   opening, on the side away from the training gate. 8 wide; its ends stay 0.1 out of the opening and 7.8 clear of the neighbour's training
   gate. Its prompt reaches 14 studs, into the pen too, and ends before the training ring.
-- The training gate keeps its place and its floor: 5.95 to each side and 3.4 to the front of `Train.Rig`. Wings, neck and head may reach
+- The training gate keeps its place and its floor: 5.95 to each side and 3.4 to the front of `Train.Rig`. Its feathers may reach
   over that from 2 studs up. Looks: `tools/art/hub_portal.py`, which says FAULT when one takes more lawn.
 - Neither collides. `tools/hub_layout_check.py` draws both and keeps the sign clear of the walks, the pens, the stations and the
   neighbours' gates (check 7); all 7 checks pass.

@@ -377,8 +377,12 @@ function MomentsFilm.Storm(seconds)
 	return TUMBLES[thrown] or TUMBLES[1]
 end
 
--- his play for joy, against the line of flight
+-- his play for joy, against the line of flight; or the move of the film he flies in (Cine/HorizonFilm)
 function MomentsFilm.Spin(now)
+	local film, def = FlightFilm.Now()
+	if def and def.Turn then
+		return def.Turn(film.T)
+	end
 	local u = (now - spinAt) / JOY
 	if u >= 1 or calm() then
 		return CFrame.identity

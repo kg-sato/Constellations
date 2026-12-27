@@ -540,7 +540,8 @@ local function stepBow(run: any, at: BasePart?, now: number, dt: number)
 	local calm = reduced()
 	local want = if on then 0.5 + 0.3 * math.clamp((run.MaxSpeed - SpawnPlan.WIND_SPEED) / 210, 0, 1) else 0
 	b.Power += (want - b.Power) * (1 - math.exp(-4 * dt))
-	local show = if want == 0 and b.Power < 0.02 then 0 else b.Power + (1 - b.Power) * (if calm then 0 else math.exp(-5 * math.max(0, now - b.Flare)))
+	-- Cine/HorizonFilm's lens flies through where it stands
+	local show = if State.FilmAlone == "Clear" or want == 0 and b.Power < 0.02 then 0 else b.Power + (1 - b.Power) * (if calm then 0 else math.exp(-5 * math.max(0, now - b.Flare)))
 	if not at or show == 0 then
 		if b.Shown > 0 then
 			b.Shown = 0
@@ -645,25 +646,19 @@ local function gateShatter(zoneId: number, first: boolean?)
 	if State.FilmAlone then -- Cine/TakeoffFilm: the first gate stands beside the pad, and its splinters would fly over the launch
 		return
 	end
-	-- Day 8: the burst sits 45 studs past the gate, because at flight speed the chase camera passes the gate plane under
-	-- 0.1 s after this fires: the player bursts through the shard spray a beat later instead of leaving it behind unseen
-	-- 2026-12-26: at 400 studs a second that was gone in 0.16 s, so the blocks ride before the lens. Not on a first visit: its film
-	-- turns the lens about, and the burst in the world is what it was made with
-	local ride, run = rich.GateRide, State.Run
-	if ride and not first then
+	-- 2026-12-26: blocks that ride before the lens; at 400 studs a second a burst that stands in the world is gone in 0.16 s.
+	-- At a section he has never seen Cine/HorizonFilm starts right behind this signal and throws a ring of its own
+	task.defer(function()
+		local ride, run = rich.GateRide, State.Run
+		if not ride or Players.LocalPlayer:GetAttribute("FilmName") then
+			return
+		end
 		ride.layers[1].e.Color = ColorSequence.new(secondColor(zone))
 		playRich("GateRide", ride.part.CFrame, zone.Colors.Accent)
 		if run then -- a short light where he is a tenth of a second from now
 			FXKit.pulse(CorridorMath.worldPos(zone.StartS + 0.1 * run.MaxSpeed, run.Ox, run.Oy), zone.Colors.Accent, 50, 0.25)
 		end
-	elseif not playRich("Gate", CorridorMath.frameAt(zone.StartS + 45, 0, 0) * CFrame.Angles(math.rad(90), 0, 0), zone.Colors.Accent) then
-		emitAt("Shards", CorridorMath.worldPos(zone.StartS, 0, 0), 20, zone.Colors.Accent)
-	end
-	if first then -- Day 12 (V5): a first visit also lights up and throws paper
-		local at = CorridorMath.worldPos(zone.StartS + 60, 0, 0)
-		FXKit.pulse(at, zone.Colors.Accent, 30, 0.5)
-		playRich("GateConfetti", CFrame.new(at), zone.Colors.Accent)
-	end
+	end)
 	State.PlaySfx("GateShatter")
 	if first then
 		State.Signals.CameraShake:Fire(0.6, 0.3)
@@ -973,6 +968,9 @@ local function onPickup(item: any)
 			end
 		end
 	end
+	if State.FilmAlone == "Clear" then -- Cine/HorizonFilm: the pop would hide his face
+		return
+	end
 	popUntil = os.clock() + 0.9
 	if not playRich(if item.Kind == "Ring" then "CollectRing" else "CollectPickup", CFrame.new(at) * ACROSS, color, scale) then
 		emitAt("Collect", at, if item.Kind == "Ring" then 14 else 18, color)
@@ -1046,7 +1044,7 @@ local function step(dt: number)
 	if runOn and run then
 		local s = run.S
 		local n = #runItems
-		if State.FilmAlone == "Clear" then -- Cine/HorizonFilm: the lens backs through them before his face; they are back when it has turned
+		if State.FilmAlone == "Clear" then -- Cine/HorizonFilm: the lens flies before his face, in their way; they are back when it has turned
 			releaseAll()
 			nextIdx = 1
 		end
@@ -2448,16 +2446,6 @@ function M.Init(c: any)
 		Drag = 4,
 		RotSpeed = NumberRange.new(-200, 200),
 	})
-	burstEmitter("Shards", {
-		Texture = SPARK,
-		Size = seq(1.6, 0.2),
-		Transparency = seq(0, 1),
-		Lifetime = NumberRange.new(0.5, 0.7),
-		Speed = NumberRange.new(30, 60),
-		SpreadAngle = Vector2.new(180, 180),
-		Drag = 2,
-		RotSpeed = NumberRange.new(-300, 300),
-	})
 	burstEmitter("Mist", {
 		Texture = SMOKE,
 		LightEmission = 0.2,
@@ -2536,32 +2524,6 @@ function M.Init(c: any)
 		end
 		if #plane > 0 then
 			rich.RingPlane = FXKit.burst(fxf, "RingPlane", plane)
-		end
-	end
-	if sh and em and T.shard then
-		-- gate shatter (<= 84): tumbling crystal shards, sparks, twinkles, a flare and a few smoke puffs
-		local layers: { any } = {
-			{ n = 26, tint = "soft", spec = { tex = T.shard, life = NumberRange.new(0.8, 1.4), size = FXKit.seq({ 3, 2.4, 0.6 }, 0.35), alpha = FXKit.seq({ 0, 0.1, 1 }), speed = NumberRange.new(40, 90), drag = 1.5, spin = NumberRange.new(-360, 360), accel = Vector3.new(0, -30, 0), light = 0.6 } },
-			{ n = 40, tint = "hot", spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.4, 0.8, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), speed = NumberRange.new(50, 110), drag = 3 } },
-		}
-		if tw then
-			table.insert(layers, { n = 12, tint = "soft", spec = { tex = tw, book = "loop", life = NumberRange.new(1, 1.6), size = FXKit.seq({ 0, 2.4, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), speed = NumberRange.new(6, 20), drag = 1.5 } })
-		end
-		if fl then
-			table.insert(layers, { n = 1, tint = "hot", flash = true, spec = { tex = fl, life = NumberRange.new(0.3), size = FXKit.seq({ 20, 60, 12 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), rot = NumberRange.new(0), zoff = 2 } })
-		end
-		if sk then
-			table.insert(layers, { n = 5, tint = "soft", spec = { tex = sk, book = "once", life = NumberRange.new(1.2, 1.6), size = FXKit.seq({ 18, 30 }, 0.2), alpha = FXKit.seq({ 0.65, 0.78, 1 }), speed = NumberRange.new(8, 16), drag = 2, spin = NumberRange.new(-20, 20), light = 0.3 } })
-		end
-		local gc = FXKit.recipe.cubes(14, 70, 2) -- Day 12 (V5): voxel chunks of the gate
-		if gc then
-			table.insert(layers, gc)
-		end
-		rich.Gate = FXKit.burst(fxf, "Gate", layers)
-		local paper = FXKit.layers(FXKit.recipe.confetti(20, Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 220, 90), 60))
-		if #paper > 0 then
-			paper[1].tint = "flat" -- one tone takes the section's accent
-			rich.GateConfetti = FXKit.burst(fxf, "GateConfetti", paper)
 		end
 	end
 	if T.cubes and hoopTex and em and rider then

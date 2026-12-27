@@ -84,41 +84,20 @@ the same knocks, the same close-up with a blue flame) and its last picture (he l
   both come walking side by side towards the lens, which backs away.
 - In the thirteen worlds the player's first move is another one in each (section 9).
 
-## 3. Arriving in a section (`Cine/HorizonFilm`, `SectionRoutes`)
+## 3. A new section (`Cine/HorizonFilm`)
 
-Eleven lands, one choreography. Now each land does something with him that only this land can do. As long as today (6.0 to 6.2 real seconds, or it does not fit the server's clock), begins at the game's own
-view and ends in it, he is a double, only the free lines of SectionRoutes are used (Race, View, Ways). Order, side, distance, lens, roll and his act are the land's own. A module per land or one table of acts
-(`Cine/HorizonActs`).
-- 2 Rainbow Cloudlands: he bursts through a bank of cloud and comes out in all colours, shakes himself like a wet dog, colour flies at the lens; then he runs his hand along the rainbow.
-- 3 Thunder Spire: lightning is after him. He flies and knows nothing; every strike comes closer and makes him dart away, nearer to us; the last one finds him: hair and wings on end, smoking. He stays lit, the light only sinks a little between the strikes (until 2026-12-24 he was a black shape with two eyes; the owner: "The shadow in the thunder section cutscene is a little wierd, just remove it").
-- 4 Starlight Orbit: weight goes. He turns slowly, upside down, rows with his arms, the lens turns the other way, until down is down again and he drops back into flight.
-- 5 Lunar Crater: he touches down and crosses it in three giant leaps, each landing a ring of dust, with the lens low on the ground.
-- 6 Zodiac Nebula: from far off: stars light up round him and join to a sign as large as the land; he shoots through its heart.
-- 7 Mars Magma Core: the ground behind him blows up; he races towards the lens before a wall of fire that comes nearer; out at the last moment, one wing tip smokes, he pats it out.
-- 8 Saturnian Ice Rings: he sets his feet on the ring and skates: a long curve on one leg, spray of ice at the lens, a spin, off the edge.
-- 9 Cyber Mothership: a beam catches him, hands up; a grid of light goes over him from head to toe, thinks, turns green, and the ship shoots him on like a ball.
-- 10 Event Horizon: he is pulled backwards; the picture stretches (lens in, zoom out); he rows against it with all his strength, hangs still for a breath, breaks free.
-- 11 Mount Olympus: a hand of cloud as large as a house comes down, he lands on its palm, bows to whoever is above; it flicks him on with one finger.
-- 12 Astral Pantheon: time holds its breath: he goes slowly through a pane of stars, and on the other side a huge second self of light opens its wings behind him and becomes one with him.
-- 13 Chrono Sanctum (this and the next three: 2026-12-25): the sand runs upward and builds a clock round him; he swims against its big hand and pushes it to twelve; what is left is a ring of brass, and he flies out through it.
-- 14 World Tree: a leaf as long as a ship lifts him from the roots through hoop and bough to the crown; its tip springs up and throws him on.
-- 15 Starsea Lagoon: a manta as large as a whale comes up under him; he skims its back with one hand, stars light under it, he pats its head, it dives.
-- 16 First Light: the night shuts before him like a curtain; he peeps out through a slit, takes hold of both edges and throws the night open: the first ray crosses the sky, and the dark opens behind him as a fan in the colours of all sixteen sections. (No spark in his hands: that is the Primordial reveal's and the last wings'.)
-
-How it is built (2026-12-23). `Cine/HorizonFilm` is the frame (the double, the clock, the brake, the skip, the light, the hand-over); a land's own film is a function in
-`Cine/ArrivalsNear.luau` (2 to 6) or `Cine/ArrivalsFar.luau` (7 to 16). What it returns and what it is handed: the comment OWN in HorizonFilm. The example: `Near[4]`. A land without a
-function plays the old film, so they can be done one after the other. Reduced Motion keeps the two still pictures for every land.
-- Once in a save, ever (the owner, 2026-12-24: "make suire the new section cutscene only plays the first time you reach it"): the server keeps the farthest section he ever flew into (`SeenZone`), landed or not. Two new ones in one flight: only the first
-  gets its film. In a section he knows nothing happens to him or to the lens: the gate breaks, its sound, the new sky and the name on the screen are all.
-- The film stands in the real, built land. Free of walls are: the race line (`k.Race`, `k.RaceEye`), the lens' way past the landmark (`k.View(u)`, `k.Set(u)`: 25 studs round it, and the line from it
-  to the landmark), and the game's own view (`k.Chase()`). Put him 12 to 20 studs before the lens there, things to touch and stand on round him, the landmark behind him. Never hide it for the whole film.
-- The first shot takes over the game's view (`k.RaceEye`, 18 mm), so that nothing jumps; but the land's idea must show within the first half second. The last one ends on `k.Chase()` at 17.1 mm.
-- The ways back (`k.Out`): only Mars keeps "turn". Neighbours never use the same one: 2 swing, 3 rush, 4 drop, 5 rise, 6 over, 7 turn, 8 swing (other side), 9 rush, 10 over (with a spin), 11 drop, 12 rise, 13 swing (from the right), 14 rise (with a spin), 15 rush, 16 over (with a spin).
-- He wears black in every test (the owner's own avatar) and may wear anything: `k.him.Rim(0.5 to 1)` before a dark land. The wings stay open wherever they can: they are what the game is about.
-- Things out of `k.Part` (blocks, round edges come from the light: no thin plates), `k.Cloud` (names in `Pets/CutsceneArt`), `k.Prop` (names in ReplicatedStorage.Assets.CorridorProps); at most 60 on the PC,
-  25 on the phone (`k.Phone`), moved by `Step(t)` from t alone.
-- Testing: `python tools/film_lab.py <worker> land7 land7_k known7` (whole, skipped after 0.6 s, and a section he has been in before), then `dev=phone_20x9`; about a minute each; the tool puts your module into the running game by itself. The sheet
-  shows three pictures a shot. The line CASE says the real seconds: 6.2 at the most (HorizonFilm warns), 5.4 at the least. PERF: groups of half a second, "median/worst frame"; worst 40 ms after the first one.
+Until 2026-12-26 every section had a film of about six seconds. The owner: "also reduce the cutscene when you enter a new zone for the first time even more, 3 sec max, remake it instead of speeding that one up, no
+need to intro the whole thing just indicate a new zone was reached." Now there is one moment of 2.6 seconds for all of them, and he never stops flying: the real character at his own speed, no double, no set.
+- To 0.3 s: the gate bursts, a slow beat, a ring of the section's blocks flies out past the lens, one hit. To 1.7 s: the lens is before his face, he makes one proud move, and the section's name flies in letter by
+  letter under "New Zone!" (`UI/CineUI.ZoneTitle`). To the end: the lens whips back behind him, he flies through the letters, and the controls are his.
+- What makes the sections different is a table: `LANDS` has a row each (blocks, their colours, sparks, the hit), `WAYS` four ways of the lens and `MOVES` three moves of his, which take turns. A new section needs its row
+  in `LANDS` (`tools/gates/section_tables.py` counts them).
+- The lens stays within 20 studs of his line and passes the gate only through its opening (`OPEN`). While it is before him there are no rings (`State.FilmAlone = "Clear"`).
+- Once in a save, ever: the server keeps the farthest section he ever flew into (`SeenZone`), landed or not. Two new ones in one flight: only the first gets the moment. In a section he knows the gate breaks, with its
+  sound, the new sky and the name on the pill at the top; after the moment the pill does not say "new section unlocked" again.
+- A tap skips it. Reduced Motion: the lens stays behind him; only the name and some of the sparks.
+- Testing: `python tools/film_lab.py <worker> land7 land7_k land7_r known7` (whole, skipped, Reduced Motion, and a section he has been in before), then `dev=phone_20x9`. The line CASE says the real seconds:
+  HorizonFilm warns above 3.
 
 ## 4. The sky events (`Cine/EventFilm`, `Flight/EventArrival`)
 

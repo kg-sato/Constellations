@@ -126,7 +126,7 @@ WorldConfig.PenLooks = {
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
 -- = -22 as authored). Owner, 2026-12-26 ("the teleporter doesnt look great and isnt creative enough"): the station is a gate
--- of wind, a whirl with a dragon round it, the flight coach, who grows up with the owner's upgrades (tools/art/hub_portal.py;
+-- of wind, a whirl between two great wings that grow with the owner's upgrades (tools/art/hub_portal.py;
 -- WorldBuilder/Plots stands all of Stages on Rig and Flight/PenStations shows one). The trainee
 -- faces the plaza and is drawn back against a string of wind across the ring like an arrow, then flies into the training: Spot
 -- (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the ring's middle, so his wings

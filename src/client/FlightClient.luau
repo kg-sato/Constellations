@@ -703,10 +703,7 @@ local function enterAim()
 	if takeoff then
 		takeoff.Prepare()
 	end
-	local horizon = Films.Load("HorizonFilm")
-	if horizon then
-		horizon.Prepare(math.max(tonumber(attr("BestZone")) or 0, tonumber(attr("SeenZone")) or 0) + 1)
-	end
+	Films.Load("HorizonFilm")
 	-- Day 4: no flight yet (BestZone is 0 until the first landing) = the short first-launch scene
 	uiCall("SetFirstRun", (tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
 	uiCall("SetPhase", "Aim")
@@ -1177,7 +1174,7 @@ local function enterZone(z: number, r: any, now: number)
 	local new = z > math.max(bestZoneAtLaunch, tonumber(attr("SeenZone")) or 0) -- the server raises it once it has heard of this gate
 	gateGraceUntil = now + GATE_GRACE
 	State.Signals.ZoneEntered:Fire(z, z > bestZoneAtLaunch)
-	-- New horizon (Cine/HorizonFilm): the film the first time in this save; in a section he knows only the gate sounds
+	-- Cine/HorizonFilm: a moment of 2.6 seconds the first time in this save; in a section he knows only the gate sounds
 	if z >= 2 and Films.Run("HorizonFilm", { Zone = z, First = new, Run = r }) then
 		return
 	end

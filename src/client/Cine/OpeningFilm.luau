@@ -17,7 +17,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
-local HorizonFilm = require(script.Parent:WaitForChild("HorizonFilm"))
 local CloudWall = require(script.Parent:WaitForChild("CloudWall"))
 local FlightDouble = require(script.Parent:WaitForChild("FlightDouble"))
 local Route = require(script.Parent:WaitForChild("OpeningRoute"))
@@ -465,7 +464,7 @@ function OpeningFilm.Play(o)
 			local ahead = cf:VectorToWorldSpace(heading(STRIKE))
 			local at = where(STRIKE) + ahead * 10 + ahead:Cross(Vector3.yAxis).Unit * 9
 			for _, down in { false, true } do
-				HorizonFilm.Bolt(at, Color3.fromRGB(120, 215, 255), 2.2, down, 5)
+				FlightFilm.Bolt(at, Color3.fromRGB(120, 215, 255), 2.2, down, 5)
 			end
 			FlightFilm.Emit("OpenStrike", CFrame.new(at), nil, 1)
 			FXKit.pulse(at, Color3.fromRGB(170, 215, 255), 60, 0.5)
