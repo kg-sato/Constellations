@@ -24,3 +24,28 @@ Why Magma Core works (`tools/art/wild_wings.py`): the skeleton comes first (ever
 | 16 | First Light | seraph dragon | three real wings a side, white-gold armour, skins from white-hot to violet | they open one after another, blades of light beyond the claws |
 
 Growth in power: fingers 3, then 4, then 5; one skin up to tier 13, two at 15, three wings a side at 16; the share that glows rises from about 10 to 30 %. Drafts and measuring script: `qa/tmp/wings_late_drafts/` (keep `limb()`, `claw()`, `plume()` with `inlay()`, First Light's colours; drop the feather fans).
+
+## Outline, fold and flight of each pair (coordinator, 27 December; goes before both tables above where they differ)
+
+One pair, one outline that a child can draw from memory. Material, theme and colours stay as in the table above and in `WingsConfig.luau`; a later tier is always cooler than the one before: larger, more parts, more light, more depth. Magma Core is the quality bar for every single one.
+
+| Tier | Pair (Id) | Outline | Folds like | Flies like |
+|---|---|---|---|---|
+| 1 | Paper (FeatherStarter) | two small folded paper darts, crisp creases, one patch of tape; the smallest pair | pleats that close like a paper fan | hummingbird: small and very fast, he works hard for it |
+| 2 | Rainbow (PrismFeathers) | fairy butterfly, two round lobes a side, soft scalloped hem | petals, two a side | moth |
+| 3 | Thunderbolt (ThunderWings) | four swept-back blades a side with zigzag edges, a skin between their roots only | fan | falcon |
+| 4 | Aero Jet (AeroJets) | long, narrow and level: sailplane with bent-up tips, sailcloth between steel spars | telescope and elbow, flat on the back | jet |
+| 5 | Lunar Crystal (LunarShards) | one large crescent moon a side, horns up and down, made of crystal panes | panes slide over each other to a thin sickle | owl |
+| 6 | Galaxy (GalaxyWings) | round and full as a cloak, one unbroken edge, night sky inside with a spiral of stars | umbrella that wraps the shoulders like a cape | glider |
+| 7 | Magma Core | dragon | umbrella | dragon |
+| 8 | Frost Phoenix (SaturnWings) | bare frosted arm that carries a fan of broad ice blades, the last three very long, like a phoenix' tail | blades lie down one over the other | owl, slower than 5, with long follow-through |
+| 9 | Cyber Mecha (CyberWings) | hard angles: a machine arm with three folding panels of energy cells, like a fighter that transforms | panels fold in steps, one after another | falcon, short thrusts and a long hold |
+| 10 | Void Raven (HorizonWings) | ragged raven cloak: high hooked shoulders above the head, long torn strips down to the calves, holes with violet light | drops shut like a cloak | dragon, silent and heavy |
+| 11 | Olympian (OlympianWings) | tall and upright, a lyre: gold arm curves up and out, ivory skin in three stately folds, gold plates in rows | upper half folds down behind the lower | owl |
+| 12 | Astral Glass (AstralWings) | stained-glass butterfly, two large pointed lobes a side with leads and coloured panes | petals along the leads | moth |
+| 13 | Sandglass (ChronoWings) | stepped like a pyramid turned on its side, three terraces a side, amber skin between dark copper beams | terraces slide into each other | glider with a strong stroke every third beat, or falcon |
+| 14 | World Tree (CanopyWings) | two giant leaves on branches, forked ribs, a few small leaves at the tips; the widest and heaviest | leaf folds along its middle rib | dragon |
+| 15 | Starsea (TideWings) | manta ray: one long scimitar sweep, wave-shaped trailing edge, a second thin violet skin behind it | rolls in from the tip like a wave | glider, a wave that runs from root to tip |
+| 16 | First Light (FirstLightWings) | seraph dragon, three wings a side: large, middle, small; blades of light beyond the claws | the three close over each other like a shield | moth, the three one after another |
+
+Rules for all: no spikes for feathers, no thin sticks, no cones; broad shapes with depth, a dark, a middle and a light tone, light with a cause; closed solids; no letters of real runic alphabets, no crosses with bent arms, no wheel with bent rays (last section of CREATURE_BRIEF.md). Compare with the wings of hit games (Dragon Adventures, Creatures of Sonaria, Blox Fruits, Adopt Me's neon dragons, wing accessories of the Roblox shop) before you draw and again before you report, and say where ours is better and where not.

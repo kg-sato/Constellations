@@ -1,0 +1,85 @@
+# The folding wings: how to make the next pair (27 December)
+
+For helpers who build one of the fifteen other pairs. You work offline: no Studio, no install, no change to the game's code. Magma Core (tier 7) is built and installed this way; everything below was done with it or with the four rough demos unless it stands under "Open".
+What each pair should be: [WING_TYPES.md](WING_TYPES.md). The owner's words: [BIG_CHANGES_1227.md](BIG_CHANGES_1227.md), second paragraph, and his example `qa/tmp/wing_example.png`: one clear outline a pair, different from all others. Feathers: spikes and thin sticks do not read as feathers ([CREATURE_BRIEF.md](CREATURE_BRIEF.md), last section); use skins, panes and broad overlapping blades.
+
+## Read, copy, leave alone
+- Read: `tools/art/fold_wings.py` (the builder; Magma Core is `magma()` in it) and `tools/art/fold_demo.py` (four other ways to fold in 80 lines).
+- Copy: `fold_demo.py` to your own file `tools/art/fold_<name>.py`. Keep its first lines up to `fw.PAIRS.clear()` and its last block, and write your `@pair(...)` between them. From `magma()` copy what you need (`rock`, `hook`, `cord`, the three skins between fingers, the skin between arm and hem); `lava()` and `rock_plate()` can be used as they are.
+- Leave alone: `fold_wings.py`, `wild_wings.py`, `Flight/WingRig.luau`, `Flight/WingStyles.luau`, `voxel_wings_swap.py`. If one of them cannot do what you need, tell the coordinator.
+
+## How a pair is described
+```python
+@pair("SaturnWings", tier=8, style="owl", tint=(40, 60, 120), glow=(150, 236, 255))   # the Id of WingsConfig, the flight style, the shade, the colour of all light
+def frost(K, W):            # K = the skeleton, W = what draws the skin; returns the back plate or None
+```
+**The plane.** You draw the right wing as seen from behind: u = out from the spine, v = up, d = toward the camera. The other side is mirrored by itself. The shoulder is at `(0.42, 0.12, 0.2)`; the skin of his back lies at d = -0.26, so nothing with u under 1 may go below that.
+
+**Three angles.** Every bone gets three angles from "straight out", counter-clockwise: `(spread, drawn, tucked)`. You draw the wing half open; the drawn angle has to be about the middle of the other two, because one smooth curve runs through all three.
+
+**Bones.**
+- `A = K.wing("A", shoulder, spread=(flap, sweep, pitch), tuck=(...))`: one call for each wing of a side. Two a side work offline (`DemoPetals`, with `lag=0.09, gain=0.7` for the lower one).
+- `K.bone("Arm", A, "Arm", angles, length)`, `"Fore"` (joint `"Elbow"`), `"Hand"` (joint `"Wrist"`). A pair may have none of them: `DemoFan` has blades only.
+- `K.finger("F1", "Hand", [angles of each link], (lengths), order, at_=wrist, d=depth)`: order 0 = the front finger, 1 = the last. It returns the path to draw along.
+- `K.web("Web1", "Hand", "F1_1", "F2_1")` = the belly of the skin between two fingers; the air pushes it out. `K.finger("Hem", A, ..., ch="Hem")` = the skin's edge at the body.
+- The joint names Arm, Elbow, Wrist, Fan, Web, Hem are fixed: the driver moves by them. The bones' own names are free, but a chain has to be `<Name>_1, _2, ...` (finger() does it).
+
+**Skin.** Before you draw, say what it hangs on: `W.stiff("Fore")` (a rock, a claw, a plate), `W.chain("F1")` (along a finger), `W.stiff("0_1")` (stays with the body), or `tie=[...]`, one `{bone: weight}` for every corner, mixed with `mix()`, at most four bones a corner. Then `W.tube`, `W.sheet`, `W.plate`, `W.gem`, `boulder`, `lathe` as in `wild_wings.py`.
+- Three materials: the body (its own colours), `cls=True` = light in the pair's one glow colour, `cls="Glass"` = 30 % see-through in its own colours. A pair needs a solid body too; glass alone cannot be hung up.
+- What overlaps when tucked needs its own depth: the demo's blades lie 0.13 apart in d.
+
+**Back plate.** The function returns a `Geo` for the plate on his back (`rock_plate(shoulder)` is Magma's); it stands still and hides the shoulders' roots.
+
+**The five ways to fold** (pictures: `qa/progress/fold/other_four_ways_rough.jpg`): umbrella = Magma; fan = `DemoFan`; petals = `DemoPetals`; elbow = `DemoElbow`; plumes that lie down = `DemoPlumes`.
+
+## Limits
+- Triangles for the whole pair: not more than the pair has today: T1 9,118, T2 16,278, T3 4,192, T4 10,756, T5 4,192, T6 8,338, T8 12,838, T9 19,956, T10 6,766, T11 16,466, T12 9,948, T13 8,256, T14 10,106, T15 9,188, T16 8,308. Magma has 7,400 (before 8,780). Fewer is better.
+- Bones: Magma has 20 a side. Stay near that: only this number has been measured in the game. `DemoElbow` has 26 a side, offline only.
+- Width: Magma reaches 8.1 studs to each side when spread.
+
+## Build and look (Git Bash, in the project folder)
+```bash
+export VW_OUT_ROOT=qa/tmp/wings/<Id>          # your own folder: without it you overwrite the model that is in use
+python tools/art/turn.py tools/art/fold_<name>.py <Id>                                    # builds; waits for a free Blender; prints triangles and bones
+python tools/fold_check.py <Id> tuck                                                      # the ten best shoulder angles for tuck=(...); put the first one in, build again
+python tools/fold_check.py <Id>                                                           # five shares folded, then every state played by the real driver
+python tools/art/turn.py tools/art/fold_film.py <Id> $VW_OUT_ROOT/fold.jpg fold           # spread, half open, tucked, from five sides
+python tools/art/turn.py tools/art/fold_film.py <Id> $VW_OUT_ROOT/whole.jpg whole         # folding in eight steps, then one beat of its own style
+python tools/art/turn.py tools/art/fold_film.py <Id> $VW_OUT_ROOT/beats.jpg beats         # all seven flight styles on your pair, from the player's camera
+python tools/art/turn.py tools/art/fold_film.py <Id> $VW_OUT_ROOT/play.jpg play stand@2-14 walk/back run/side jump land charge fly@0-1.4/chase
+```
+Every picture command ends with a line `PICTURE <path>`; if that line is missing, read the error above it. Glass is shown solid in these pictures.
+
+**What the numbers mean** (studs; his soles are at -3.65). Tucked, standing and walking: `body`, `legs`, `head`, `middle` 0.00 and `lowest` not under -3.6 (Magma: -3.42 tucked). In flight Magma goes up to 0.3 into the body and 0.37 into the legs at the bottom of a beat; do not go deeper. `arms` counts his arms hanging down, so ignore it in flight.
+**What to see.** Tucked from behind: head and arms free, the wings narrow, nothing on the ground. Spread: level from tip to tip, not a V. Half way: no torn or crossed skin. Then lay it beside Magma: `python tools/art/turn.py tools/art/fold_film.py MagmaWings qa/tmp/wings/magma.jpg fold` without `VW_OUT_ROOT`.
+
+## Flight style
+Seven exist, all as tables of eight or nine poses in `Flight/WingStyles.luau` (picture: `qa/progress/fold/beats_seven_styles.jpg`): dragon heavy, folds on the way up; falcon few deep strokes of a narrow wing, then a glide; hummingbird small and very fast; glider long and still; moth wide and soft; owl slow, big arcs; jet locked, only the tips steer.
+Proposal from the types in WING_TYPES.md, not tried on these pairs: glider 1, 6, 15; moth 2, 12, 16; falcon 3, 13; jet 4, 9; owl 5, 8, 10; dragon 7, 11, 14. Look at your `beats.jpg` and take what suits your outline; two pairs next to each other should not fly alike.
+Tune in your own file, never in the table, which other pairs share:
+- `spread=(flap, ...)`: the open wing has to lie level in the air. Magma needs -20; first guess: minus the angle at which the tip stands over the shoulder.
+- `gain` = how much of the stroke this wing takes, `lag` = how much later it follows (share of a beat), `soft` on a finger = how far it gives (over 1 softer, under 1 stiffer).
+- A pair without arm, elbow and wrist folds by the average of all four joints, so a falcon with blades only does not stay shut.
+
+## What has to stay as it is
+The builder and the install tool make all of this; do not rename or add to it by hand.
+- Parts `WingL`, `WingR`, `WingLGlow`, `WingRGlow` (and `...GlowGlass`), `Mount`. Bones `<Part>_<Name>`; `<Part>_0_1` is the still one.
+- The skeleton goes into the game as the model's attribute `Skeleton`. The driver, the shop's cards, the buy films, the reveal's double and the tip trails all read it from there; no script knows a pair by name.
+- The shop card frames the wing by `Span`, the trails start at the longest finger (`tip_torso`), embers and sparkles at the last bone of every finger. All three are worked out from your bones.
+- Installing (coordinator only): build without `VW_OUT_ROOT`, delete `assets/models/VoxelWings/boned/<Id>.*`, then `python tools/studio_lock.py main -- python tools/voxel_wings_swap.py <Id>`. The tool is written to move the old pair to `ServerStorage.QA_Keep.BeforeFold`.
+
+## Mistakes I made, and how to see them
+- **The spread wing stood like a V** and never came under level: the flap in `spread` was 2 instead of -20. See the `beats` picture.
+- **Tucked tips went through each other** by up to 1 stud: leaning the wing back also moves its tips inward. See `middle`; use `tuck` to find the angles.
+- **Too long to hang.** A blade that hangs straight down from the shoulder may be about 3.7 studs long. `DemoFan`'s are 7.8 and reach 3 studs under the ground: it is a demo of folding, not of size. Longer ones need an arm that carries them up first, as Magma's does. See `lowest`.
+- **Fingers curled too far when tucked** and no shoulder angle could help. Keep the tucked angles of a finger's links within about 15 degrees of each other.
+- **A small act pushed a finger 0.49 studs into a leg** although the tucked pose was clean. Check the row `stand`, not only the five shares.
+- **I judged from still pictures.** The worst fault (below) showed only in a clip of him standing still for ten seconds.
+
+## Open: do not work around these, I am on them
+- **Standing pose.** In the clips of 09:46 he stands half open instead of tucked. Likely cause: the driver skipped bones that did not move, and the game puts those back to the drawn pose. The driver now writes all of them every frame; not yet seen in the game.
+- **Enlarging.** When a film makes the wings bigger they drift off the back plate (seen in the Magma buy film at 10.6 s and in the potion film). Whether the Wing Size upgrade does it too is not tested.
+- **Glass** is proven offline only; no folding pair with glass has been in the game.
+- **Three wings a side** (tier 16): nothing built yet; two a side only offline.
+- **Parts that turn or burn** (the jets' flames of tier 4, the rose window of tier 12, rings): this builder has none. Leave them out and say so in your report.
+- **Cost:** six players took 0.35 ms a frame on this computer, before the change to write every bone every frame; phones not measured.

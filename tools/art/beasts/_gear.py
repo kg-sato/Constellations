@@ -920,11 +920,34 @@ def bow(size, colours, knot=None):
     return join(out)
 
 
+# our own star signs as lines through points, all inside -.4 to .4 across and -.5 to .5 up; never letters of a real runic alphabet (some are hate symbols)
+SIGNS = {"star": [[(0, .5), (.12, .12), (.38, 0), (.12, -.12), (0, -.5), (-.12, -.12), (-.38, 0), (-.12, .12), (0, .5)]],
+         "moon": [[(.20, .48), (-.14, .34), (-.30, 0), (-.14, -.34), (.20, -.48)], [(.20, .48), (.02, .24), (-.04, 0), (.02, -.24), (.20, -.48)]],
+         "dipper": [[(-.34, .48), (-.14, .32), (-.04, .08), (.02, -.14)], [(.02, -.14), (-.08, -.42), (.26, -.48), (.34, -.12), (.02, -.14)]],
+         "drop": [[(0, .5), (.24, -.06), (.16, -.36), (0, -.48), (-.16, -.36), (-.24, -.06), (0, .5)]],
+         "eye": [[(-.38, 0), (-.20, .17), (0, .23), (.20, .17), (.38, 0), (.20, -.17), (0, -.23), (-.20, -.17), (-.38, 0)], [(-.07, 0), (.07, 0)]]}      # round: a diamond would be a rune
+
+
+def band(line, w, high, light):
+    """a line of a sign as one closed band with mitred corners, w = half its width, high = (its top, its bottom) along y; first point = last point: a ring"""
+    p = A(line, float)
+    ring = np.linalg.norm(p[0] - p[-1]) < 1e-9
+    p = p[:-1] if ring else p
+    d = np.diff(np.vstack([p, p[:1]]) if ring else p, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n, rows = np.c_[-d[:, 1], d[:, 0]], []
+    for i, q in enumerate(p):
+        a, b = (n[i - 1], n[i]) if ring else (n[max(i - 1, 0)], n[min(i, len(n) - 1)])
+        m = unit(a + b) * w / max(unit(a + b) @ a, .34)     # no corner longer than three times the width
+        rows.append([(q[0] + s * m[0], y, q[1] + s * m[1]) for s, y in ((-1, high[1]), (-1, high[0]), (1, high[0]), (1, high[1]))])
+    return solid(rows, light, loop=ring)
+
+
 def runes(mid, r, count, size, rock, light, up=.0, seed=1, both=False):
-    """standing stones that float in a ring round the creature, each with its glowing sign (about 60 triangles a stone); put them on a "float" part
+    """standing stones that float in a ring round the creature, each with one of our star signs (90 to 110 triangles a stone); put them on a "float" part
         stone, glow = G.split(G.runes((0, 0, 4), 2.6, 5, .5, ROCK, LIGHT), LIGHT)"""
     rnd, out = np.random.default_rng(seed), []
-    signs = (((0, .5, 0, -.5), (0, .5, .26, .2), (0, .05, -.26, -.25)), ((-.2, .5, -.2, -.5), (-.2, .4, .22, .1), (-.2, -.1, .22, -.42)), ((0, .5, .25, .1), (.25, .1, -.25, -.12), (-.25, -.12, 0, -.5)))
+    signs = [[np.multiply(line, (.78, .88)) for line in q] for q in SIGNS.values()]
     for i in range(count):
         a = 2 * math.pi * (i + .5) / count
         d = A((math.sin(a), -math.cos(a), 0))
@@ -932,11 +955,8 @@ def runes(mid, r, count, size, rock, light, up=.0, seed=1, both=False):
         out_ = [(-.36, .62), (.10, .80), (.40, .50), (.42, -.46), (.06, -.78), (-.40, -.52)]
         ring = lambda q, y: [(x * q, y, z * q) for x, z in out_]                                        # noqa: E731
         s = [solid([ring(.80, .20), ring(1, .10), ring(1, -.10), ring(.80, -.22)], lambda j, q: ink(rock, .4 + .12 * j, 1 - .10 * (q % 2)))]
-        for j, (x0, z0, x1, z1) in enumerate(signs[i % 3]):
-            p, q = A((x0, -.215, z0)), A((x1, -.215, z1))
-            w = unit(np.cross(q - p, (0, 1, 0))) * .055
-            e = unit(q - p) * .03
-            s.append(solid([[p - w - e + (0, h, 0), p + w - e + (0, h, 0), q + w + e + (0, h, 0), q - w + e + (0, h, 0)] for h in (.03 + .01 * j, -.04 - .012 * j)], light))
+        for j, line in enumerate(signs[i % len(signs)]):
+            s.append(band(line, .036, (-.255 - .008 * j, -.185 + .006 * j), light))
         out.append(place(join(s), A(mid, float) + d * r + (0, 0, up * (i % 2) + rnd.uniform(-.12, .12) * size), d, (rnd.uniform(-.2, .2), rnd.uniform(-.2, .2), 1), k))
     return join(out)
 
