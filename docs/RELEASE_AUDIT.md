@@ -52,7 +52,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## D. Phones, tablets, PC, console; speed
 | # | What | How | State |
 |---|---|---|---|
-| D1 | Hub, flight and every window on seven screen shapes | ui_sweep, screens_sweep, flight_probe | open |
+| D1 | Hub, flight and every window on seven screen shapes | ui_sweep, screens_sweep, flight_probe | ok: hub, cards, notices and all windows on seven screen shapes with the new creatures and wings, launch, training and a whole flight on a phone (qa/overlap/newworld to newworld4, newflight); 0 script errors |
 | D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | ok on this PC: 70 pets 60 fps, 346 draw calls from above; hub scripts 0.56 ms a frame, six flying players 0.27 ms; five windows and six flights leave nothing behind; 21 resets clean. A phone was never measured |
 | D3 | Performance Mode | performance_mode, performance_scenery | ok: scenery check passes; hub draws 19 % less at most, flight up to 72 % less, half the particles, all pets and wings still there, no errors |
 | D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | touch and mouse: ok (real clicks and taps in every test); keyboard in the training and on the pad ok; gamepad only read |
