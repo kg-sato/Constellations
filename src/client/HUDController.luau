@@ -1134,7 +1134,7 @@ function layout(mt) -- assigns the forward-declared local
 	if M.Toasts then
 		M.Toasts.SetHeld(lp:GetAttribute("TunnelCard") == true, "TunnelCard") -- it stands where they do
 		local topY = math.max(banner, capBottom, if mt.Touch then (if flight then 0.165 else 0.2) else math.max(0.115, 0.04 + pushTop)) -- in flight between the section pill and the ring pays
-		local lane, alone = nil, false
+		local lane, alone = nil, window == true -- with a window open one notice at a time: a stack would reach up over the window's buttons
 		if mt.Touch then
 			local r = right.Rect
 			local column = r and not away and hudMode == "Hub" and (right.Rested.Visible or (right.Grown and right.Grown.Visible))
