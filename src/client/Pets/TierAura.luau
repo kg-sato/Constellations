@@ -804,7 +804,7 @@ function TierAura.Add(model, rarity, o)
 		feet[i] = nil
 	end
 	slots = (slots + 1) % 12
-	local a = { model = model, root = root, po = root.CFrame:ToObjectSpace(model:GetPivot()), body = body, rest = body and model:GetPivot():PointToObjectSpace(body.Position), hang = 0, low = low, feet = feet, rarity = rarity, h = ext.Y, seed = rng:NextNumber() * TAU, see = 0, sp = 0, on = 0, swell = 0, rank = 99, dist = math.huge, ray = 0,
+	local a = { model = model, root = root, po = root.CFrame:ToObjectSpace(model:GetPivot()), body = body, rest = body and model:GetPivot():PointToObjectSpace(body.Position), hang = 0, low = low, feet = feet, wait = slots % 6, shift = Vector3.zero, slid = Vector3.zero, lift = low, rarity = rarity, h = ext.Y, seed = rng:NextNumber() * TAU, see = 0, sp = 0, on = 0, swell = 0, rank = 99, dist = math.huge, ray = 0,
 		wide = clamp(1.25 * math.sqrt(ext.X * ext.Z), 4, 10) * def.Size, -- its ground: long and wide creatures alike, never half a pen
 		off = 0.05 + 0.012 * slots, -- marks that overlap lie on different heights, or they would flicker
 		floor = o and o.Floor, pen = o and o.Pen }
@@ -907,11 +907,18 @@ function frame(dt)
 		local cf = root.CFrame * a.po
 		local foot = cf.Y + a.low
 		if a.body and a.body.LocalTransparencyModifier < 0.9 then -- (hidden = its far twin stands in, which goes with the root)
-			cf = cf.Rotation + a.body.Position - cf:VectorToWorldSpace(a.rest)
-			foot = math.huge
-			for _, x in a.feet do
-				foot = min(foot, x.p.Position.Y - x.half)
+			a.wait -= 1
+			if a.wait < 0 then -- where a joint has carried a part is dear to read: every creature in its turn, ten times a second
+				a.wait = 5
+				local low = math.huge
+				for _, x in a.feet do
+					low = min(low, x.p.Position.Y - x.half)
+				end
+				a.shift, a.lift = a.body.Position - cf * a.rest, low - cf.Y
 			end
+			a.slid += (a.shift - a.slid) * min(1, dt * 12)
+			foot = cf.Y + a.lift
+			cf += a.slid
 		end
 		local p = cf.Position
 		local off = p - eye
