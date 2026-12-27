@@ -62,7 +62,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "GoldenFeather", Name = "Golden Feather", Ref = "REF-060", Effect = "Stardust", Amount = 25 * 2 / 3 },
 		GateRef = "REF-059", ShatterRef = "REF-063", GroundRef = "REF-061",
 		Colors = { Accent = c(120, 230, 70), GroundTop = c(110, 210, 70), GroundTrim = c(240, 240, 235), Sky = c(120, 190, 255), Fog = c(200, 230, 255) },
-		Lighting = { ClockTime = 13.5, Ambient = c(120, 130, 150), OutdoorAmbient = c(170, 180, 200), FogEnd = 1400, Brightness = 2.6, AtmosphereDensity = 0.28, AtmosphereColor = c(200, 228, 255), AtmosphereDecay = c(120, 170, 230) },
+		Lighting = { ClockTime = 13.5, Ambient = c(120, 130, 150), OutdoorAmbient = c(170, 180, 200), FogEnd = 1400, Brightness = 2.6, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.28, AtmosphereColor = c(200, 228, 255), AtmosphereDecay = c(120, 170, 230) },
 		Breakthrough = {}, BadgeId = 0,
 	},
 	{
@@ -71,7 +71,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "PrismStar", Name = "Prism Star", Ref = "REF-068", Effect = "RunLuck", Amount = 0.10 * 2 / 3 },
 		GateRef = "REF-067", ShatterRef = "REF-071", GroundRef = "REF-069",
 		Colors = { Accent = c(255, 120, 210), GroundTop = c(242, 172, 220), GroundTrim = c(255, 170, 225), Sky = c(255, 200, 235), Fog = c(255, 225, 245) },
-		Lighting = { ClockTime = 14.5, Ambient = c(150, 130, 160), OutdoorAmbient = c(200, 180, 210), FogEnd = 1500, Brightness = 2.8, AtmosphereDensity = 0.26, AtmosphereColor = c(255, 215, 240), AtmosphereDecay = c(190, 160, 255) },
+		Lighting = { ClockTime = 14.5, Ambient = c(150, 130, 160), OutdoorAmbient = c(200, 180, 210), FogEnd = 1500, Brightness = 2.8, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.26, AtmosphereColor = c(255, 215, 240), AtmosphereDecay = c(190, 160, 255) },
 		Breakthrough = { Pedestals = 1, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
@@ -80,7 +80,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "SparkOrb", Name = "Lightning Spark Orb", Ref = "REF-076", Effect = "Stardust", Amount = 400 * 2 / 3 },
 		GateRef = "REF-075", ShatterRef = "REF-079", GroundRef = "REF-077",
 		Colors = { Accent = c(60, 220, 255), GroundTop = c(55, 60, 75), GroundTrim = c(60, 220, 255), Sky = c(70, 90, 140), Fog = c(110, 130, 170) },
-		Lighting = { ClockTime = 16.8, Ambient = c(90, 100, 130), OutdoorAmbient = c(110, 125, 160), FogEnd = 1300, Brightness = 2.0, AtmosphereDensity = 0.32, AtmosphereColor = c(130, 150, 190), AtmosphereDecay = c(70, 90, 140) },
+		Lighting = { ClockTime = 16.8, Ambient = c(95, 95, 120), OutdoorAmbient = c(118, 118, 152), FogEnd = 1300, Brightness = 2.9, ColorShift_Top = c(30, 40, 48), AtmosphereDensity = 0.36, AtmosphereColor = c(150, 185, 240), AtmosphereDecay = c(86, 96, 170) },
 		Breakthrough = { GuaranteedRarityMin = "Legendary", UnlockAutoDelete = true }, BadgeId = 0,
 	},
 	{
@@ -89,7 +89,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "SolarCell", Name = "Solar Core Cell", Ref = "REF-084", Effect = "RunLuck", Amount = 0.15 * 2 / 3 },
 		GateRef = "REF-083", ShatterRef = "REF-087", GroundRef = "REF-085",
 		Colors = { Accent = c(70, 200, 255), GroundTop = c(225, 230, 240), GroundTrim = c(60, 160, 255), Sky = c(30, 50, 120), Fog = c(70, 100, 170) },
-		Lighting = { ClockTime = 18.2, Ambient = c(90, 100, 150), OutdoorAmbient = c(100, 115, 170), FogEnd = 1600, Brightness = 1.8, AtmosphereDensity = 0.22, AtmosphereColor = c(90, 120, 200), AtmosphereDecay = c(40, 60, 140) },
+		Lighting = { ClockTime = 18.2, Ambient = c(90, 100, 150), OutdoorAmbient = c(100, 115, 170), FogEnd = 1600, Brightness = 1.8, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.22, AtmosphereColor = c(90, 120, 200), AtmosphereDecay = c(40, 60, 140) },
 		Breakthrough = { Pedestals = 1, SpeedPct = 5 }, BadgeId = 0,
 	},
 	{
@@ -98,7 +98,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "Moonstone", Name = "Moonstone Shard", Ref = "REF-092", Effect = "Stardust", Amount = 12000 * 2 / 3 },
 		GateRef = "REF-091", ShatterRef = "REF-095", GroundRef = "REF-093",
 		Colors = { Accent = c(170, 210, 255), GroundTop = c(185, 188, 200), GroundTrim = c(140, 200, 255), Sky = c(25, 25, 70), Fog = c(60, 65, 120) },
-		Lighting = { ClockTime = 20.5, Ambient = c(100, 105, 150), OutdoorAmbient = c(110, 115, 170), FogEnd = 1600, Brightness = 1.6, AtmosphereDensity = 0.2, AtmosphereColor = c(80, 90, 160), AtmosphereDecay = c(30, 30, 90) },
+		Lighting = { ClockTime = 20.5, Ambient = c(95, 95, 130), OutdoorAmbient = c(112, 114, 158), FogEnd = 1600, Brightness = 2.9, ColorShift_Top = c(36, 30, 10), AtmosphereDensity = 0.27, AtmosphereColor = c(120, 130, 215), AtmosphereDecay = c(50, 50, 130) },
 		Breakthrough = { MultiPetTier = 2 }, BadgeId = 0,
 	},
 	{
@@ -107,7 +107,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "FallenStar", Name = "Fallen Star Shard", Ref = "REF-100", Effect = "RunLuck", Amount = 0.25 * 2 / 3 },
 		GateRef = "REF-099", ShatterRef = "REF-103", GroundRef = "REF-101",
 		Colors = { Accent = c(255, 90, 220), GroundTop = c(90, 50, 160), GroundTrim = c(255, 200, 70), Sky = c(60, 20, 100), Fog = c(110, 50, 150) },
-		Lighting = { ClockTime = 0.5, Ambient = c(130, 90, 170), OutdoorAmbient = c(140, 100, 180), FogEnd = 1700, Brightness = 1.5, AtmosphereDensity = 0.24, AtmosphereColor = c(150, 80, 200), AtmosphereDecay = c(80, 30, 140) },
+		Lighting = { ClockTime = 0.5, Ambient = c(130, 90, 170), OutdoorAmbient = c(140, 100, 180), FogEnd = 1700, Brightness = 1.5, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.24, AtmosphereColor = c(150, 80, 200), AtmosphereDecay = c(80, 30, 140) },
 		Breakthrough = { Pedestals = 1, LuckAdd = 0.25, Trail = "Pioneer" }, BadgeId = 0,
 	},
 	{
@@ -116,7 +116,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "MagmaGem", Name = "Magma Gem", Ref = "REF-198", Effect = "Stardust", Amount = 90000 * 2 / 3 },
 		GateRef = "REF-199", ShatterRef = "REF-199", GroundRef = "REF-198",
 		Colors = { Accent = c(255, 110, 40), GroundTop = c(90, 45, 40), GroundTrim = c(255, 140, 50), Sky = c(120, 40, 30), Fog = c(170, 70, 50) },
-		Lighting = { ClockTime = 17.6, Ambient = c(150, 90, 80), OutdoorAmbient = c(170, 100, 85), FogEnd = 1600, Brightness = 2.0, AtmosphereDensity = 0.3, AtmosphereColor = c(255, 140, 100), AtmosphereDecay = c(140, 40, 30) },
+		Lighting = { ClockTime = 17.6, Ambient = c(110, 70, 95), OutdoorAmbient = c(132, 86, 112), FogEnd = 1600, Brightness = 2.7, ColorShift_Top = c(60, 30, 0), AtmosphereDensity = 0.33, AtmosphereColor = c(255, 160, 100), AtmosphereDecay = c(170, 50, 60) },
 		Breakthrough = { SpeedPct = 5, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
@@ -125,7 +125,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "IceComet", Name = "Ice Comet", Ref = "REF-202", Effect = "RunLuck", Amount = 0.30 * 2 / 3 },
 		GateRef = "REF-202", ShatterRef = "REF-202", GroundRef = "REF-201",
 		Colors = { Accent = c(120, 225, 255), GroundTop = c(200, 235, 255), GroundTrim = c(255, 210, 90), Sky = c(30, 50, 110), Fog = c(90, 140, 200) },
-		Lighting = { ClockTime = 19.5, Ambient = c(110, 130, 170), OutdoorAmbient = c(130, 150, 190), FogEnd = 1700, Brightness = 1.9, AtmosphereDensity = 0.22, AtmosphereColor = c(140, 200, 255), AtmosphereDecay = c(40, 70, 150) },
+		Lighting = { ClockTime = 19.5, Ambient = c(100, 115, 160), OutdoorAmbient = c(118, 138, 190), FogEnd = 1700, Brightness = 3.0, ColorShift_Top = c(44, 30, 10), AtmosphereDensity = 0.27, AtmosphereColor = c(165, 205, 255), AtmosphereDecay = c(70, 90, 190) },
 		Breakthrough = { LuckAdd = 0.25 }, BadgeId = 0,
 	},
 	{
@@ -134,7 +134,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "PowerCell", Name = "Power Cell", Ref = "REF-204", Effect = "Stardust", Amount = 1.2e6 * 2 / 3 },
 		GateRef = "REF-205", ShatterRef = "REF-205", GroundRef = "REF-204",
 		Colors = { Accent = c(90, 255, 150), GroundTop = c(40, 40, 60), GroundTrim = c(160, 90, 255), Sky = c(20, 15, 45), Fog = c(60, 40, 110) },
-		Lighting = { ClockTime = 23.5, Ambient = c(100, 90, 150), OutdoorAmbient = c(110, 100, 170), FogEnd = 1800, Brightness = 1.5, AtmosphereDensity = 0.22, AtmosphereColor = c(120, 90, 220), AtmosphereDecay = c(30, 20, 80) },
+		Lighting = { ClockTime = 23.5, Ambient = c(90, 88, 130), OutdoorAmbient = c(112, 110, 155), FogEnd = 1800, Brightness = 2.6, ColorShift_Top = c(20, 30, 40), AtmosphereDensity = 0.32, AtmosphereColor = c(80, 215, 205), AtmosphereDecay = c(40, 70, 140) },
 		Breakthrough = { LuckAdd = 0.3, SpeedPct = 5 }, BadgeId = 0,
 	},
 	-- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.3-1.5, rows 1.11; economy values are sim seeds)
@@ -144,7 +144,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "GravitonCore", Name = "Graviton Core", Ref = "REF-208", Effect = "RunLuck", Amount = 0.35 * 2 / 3 },
 		GateRef = "REF-208", ShatterRef = "REF-208", GroundRef = "REF-207",
 		Colors = { Accent = c(150, 90, 255), GroundTop = c(24, 18, 40), GroundTrim = c(255, 184, 64), Sky = c(6, 4, 14), Fog = c(34, 20, 60) },
-		Lighting = { ClockTime = 0, Ambient = c(70, 50, 110), OutdoorAmbient = c(80, 60, 125), FogEnd = 1900, Brightness = 1.3, AtmosphereDensity = 0.2, AtmosphereColor = c(120, 70, 190), AtmosphereDecay = c(20, 10, 50) },
+		Lighting = { ClockTime = 0, Ambient = c(80, 62, 115), OutdoorAmbient = c(98, 78, 140), FogEnd = 1900, Brightness = 2.5, ColorShift_Top = c(60, 36, 10), AtmosphereDensity = 0.28, AtmosphereColor = c(255, 150, 90), AtmosphereDecay = c(90, 30, 90) },
 		Breakthrough = { SpeedPct = 5, PotionMinutes = 3 }, BadgeId = 0,
 	},
 	{
@@ -153,7 +153,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "AmbrosiaCup", Name = "Ambrosia Cup", Ref = "REF-210", Effect = "Stardust", Amount = 1.2e7 * 2 / 3 },
 		GateRef = "REF-211", ShatterRef = "REF-211", GroundRef = "REF-210",
 		Colors = { Accent = c(190, 220, 90), GroundTop = c(244, 240, 230), GroundTrim = c(255, 206, 70), Sky = c(240, 206, 160), Fog = c(255, 236, 200) },
-		Lighting = { ClockTime = 9.5, Ambient = c(170, 160, 140), OutdoorAmbient = c(215, 205, 180), FogEnd = 2000, Brightness = 2.9, AtmosphereDensity = 0.27, AtmosphereColor = c(255, 232, 190), AtmosphereDecay = c(255, 200, 120) },
+		Lighting = { ClockTime = 9.5, Ambient = c(170, 160, 140), OutdoorAmbient = c(215, 205, 180), FogEnd = 2000, Brightness = 2.9, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.27, AtmosphereColor = c(255, 232, 190), AtmosphereDecay = c(255, 200, 120) },
 		Breakthrough = { LuckAdd = 0.3 }, BadgeId = 0,
 	},
 	{
@@ -162,7 +162,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "ZodiacSeal", Name = "Zodiac Seal", Ref = "REF-214", Effect = "RunLuck", Amount = 0.40 * 2 / 3 },
 		GateRef = "REF-214", ShatterRef = "REF-214", GroundRef = "REF-213",
 		Colors = { Accent = c(255, 170, 140), GroundTop = c(200, 236, 236), GroundTrim = c(255, 214, 150), Sky = c(8, 40, 60), Fog = c(18, 84, 104) },
-		Lighting = { ClockTime = 21.5, Ambient = c(90, 130, 140), OutdoorAmbient = c(100, 150, 160), FogEnd = 2000, Brightness = 1.6, AtmosphereDensity = 0.2, AtmosphereColor = c(40, 140, 150), AtmosphereDecay = c(8, 40, 60) },
+		Lighting = { ClockTime = 21.5, Ambient = c(85, 115, 130), OutdoorAmbient = c(100, 136, 152), FogEnd = 2000, Brightness = 2.7, ColorShift_Top = c(50, 40, 10), AtmosphereDensity = 0.27, AtmosphereColor = c(80, 190, 200), AtmosphereDecay = c(20, 60, 110) },
 		Breakthrough = { LuckAdd = 0.35, SpeedPct = 5 }, BadgeId = 0,
 	},
 	-- Day 18: sections 13-16 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.6-1.9, rows 1.11; lengths, clouds and rewards 2026-12-25)
@@ -172,7 +172,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "SandOfTime", Name = "Sand of Time", Ref = "", Effect = "Stardust", Amount = 1.05e8 * 2 / 3 },
 		GateRef = "", ShatterRef = "", GroundRef = "",
 		Colors = { Accent = c(64, 224, 200), GroundTop = c(226, 186, 120), GroundTrim = c(190, 120, 60), Sky = c(120, 84, 110), Fog = c(214, 150, 110) },
-		Lighting = { ClockTime = 18.4, Ambient = c(150, 120, 110), OutdoorAmbient = c(190, 150, 125), FogEnd = 2100, Brightness = 2.2, AtmosphereDensity = 0.28, AtmosphereColor = c(255, 190, 130), AtmosphereDecay = c(150, 90, 90) },
+		Lighting = { ClockTime = 18.4, Ambient = c(150, 120, 110), OutdoorAmbient = c(190, 150, 125), FogEnd = 2100, Brightness = 2.2, ColorShift_Top = c(0, 0, 0), AtmosphereDensity = 0.28, AtmosphereColor = c(255, 190, 130), AtmosphereDecay = c(150, 90, 90) },
 		Breakthrough = { LuckAdd = 0.35 }, BadgeId = 0,
 	},
 	{
@@ -181,7 +181,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "WorldSeed", Name = "World Seed", Ref = "", Effect = "RunLuck", Amount = 0.45 * 2 / 3 },
 		GateRef = "", ShatterRef = "", GroundRef = "",
 		Colors = { Accent = c(255, 214, 110), GroundTop = c(70, 150, 80), GroundTrim = c(120, 80, 50), Sky = c(10, 52, 40), Fog = c(24, 110, 80) },
-		Lighting = { ClockTime = 22.5, Ambient = c(90, 140, 110), OutdoorAmbient = c(100, 160, 120), FogEnd = 2100, Brightness = 1.8, AtmosphereDensity = 0.26, AtmosphereColor = c(60, 180, 120), AtmosphereDecay = c(10, 60, 40) },
+		Lighting = { ClockTime = 22.5, Ambient = c(80, 115, 110), OutdoorAmbient = c(90, 132, 124), FogEnd = 2100, Brightness = 2.9, ColorShift_Top = c(60, 56, 0), AtmosphereDensity = 0.32, AtmosphereColor = c(150, 220, 130), AtmosphereDecay = c(30, 100, 80) },
 		Breakthrough = { LuckAdd = 0.4, SpeedPct = 5 }, BadgeId = 0,
 	},
 	{
@@ -190,7 +190,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "StarPearl", Name = "Star Pearl", Ref = "", Effect = "Stardust", Amount = 9.5e8 * 2 / 3 },
 		GateRef = "", ShatterRef = "", GroundRef = "",
 		Colors = { Accent = c(255, 120, 110), GroundTop = c(250, 236, 200), GroundTrim = c(255, 232, 150), Sky = c(40, 170, 200), Fog = c(90, 220, 215) },
-		Lighting = { ClockTime = 11, Ambient = c(120, 180, 180), OutdoorAmbient = c(150, 215, 210), FogEnd = 2200, Brightness = 2.5, AtmosphereDensity = 0.3, AtmosphereColor = c(140, 240, 230), AtmosphereDecay = c(30, 140, 170) },
+		Lighting = { ClockTime = 11, Ambient = c(105, 145, 170), OutdoorAmbient = c(128, 176, 198), FogEnd = 2200, Brightness = 2.9, ColorShift_Top = c(30, 30, 10), AtmosphereDensity = 0.29, AtmosphereColor = c(130, 235, 235), AtmosphereDecay = c(30, 130, 190) },
 		Breakthrough = { LuckAdd = 0.4 }, BadgeId = 0,
 	},
 	{
@@ -199,7 +199,7 @@ ZonesConfig.List = {
 		Pickup = { Id = "FirstSpark", Name = "First Spark", Ref = "", Effect = "RunLuck", Amount = 0.50 * 2 / 3 },
 		GateRef = "", ShatterRef = "", GroundRef = "",
 		Colors = { Accent = c(255, 255, 250), GroundTop = c(250, 246, 236), GroundTrim = c(255, 214, 110), Sky = c(214, 206, 255), Fog = c(255, 244, 224) },
-		Lighting = { ClockTime = 6.3, Ambient = c(190, 185, 200), OutdoorAmbient = c(235, 228, 235), FogEnd = 2300, Brightness = 3.0, AtmosphereDensity = 0.3, AtmosphereColor = c(255, 246, 226), AtmosphereDecay = c(255, 214, 170) },
+		Lighting = { ClockTime = 6.3, Ambient = c(140, 128, 165), OutdoorAmbient = c(172, 158, 196), FogEnd = 2300, Brightness = 3.0, ColorShift_Top = c(56, 40, 0), AtmosphereDensity = 0.27, AtmosphereColor = c(255, 226, 180), AtmosphereDecay = c(255, 170, 150) },
 		Breakthrough = { LuckAdd = 0.5 }, BadgeId = 0,
 	},
 } :: { ZoneDef }

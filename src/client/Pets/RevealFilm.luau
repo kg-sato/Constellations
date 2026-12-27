@@ -10,8 +10,8 @@
 --   local film = RevealFilm.Play({ Pet = rolledPet })
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
 --              the rarest of All
---       First  true = the whole film, false = the short cut; left out = found out here: whole for his first pet of a rarity and
---              for every new one from Legendary up, short for the rest (2026-12-25, owner: "Shorten them")
+--       First  true = the whole film, false = the short cut; left out = PetsConfig.GetsWholeFilm: whole for the rarest pet of its section
+--              every time and for a new one a rung below it, short for the rest (2026-12-26: the length follows the luck)
 --       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
 --   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: its last beat, or the click that ended it
 --   film.Leave()                                -- they leave the picture (Pets/GreetWays), while the caller closes its cover over them
@@ -129,7 +129,6 @@ local SPAN = 3.6 -- a Normal pet's least length in the film, studs
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
 local QUICK = 1.7 -- seconds of the quick reveal's one picture
-local WHOLE_FROM = 5 -- Legendary: every new pet from here up gets its whole film
 
 local current: any = nil -- the film that runs
 local stood: any = nil -- a set that stands ready for the next one
@@ -238,28 +237,6 @@ local function isNew(data: any, State: any): boolean
 	return n <= 1
 end
 
--- all = the pets that came with it: they may stand in his index already
-local function getsWhole(data: any, all: { any }, State: any): boolean
-	if not isNew(data, State) then
-		return false
-	elseif (PetsConfig.Rarities[data.Rarity] or PetsConfig.Rarities.Common).Tier >= WHOLE_FROM then
-		return true
-	end
-	local came = { [data.SpeciesId] = true }
-	for _, pet in all do
-		if pet.IsNew then
-			came[pet.SpeciesId] = true
-		end
-	end
-	for id in State.Profile.UnlockedIndexIds or {} do
-		local def = PetsConfig.ById[id]
-		if def and def.Rarity == data.Rarity and not came[id] then
-			return false
-		end
-	end
-	return true
-end
-
 function RevealFilm.Play(p: any): any
 	local RevealRamp, Takes = need(Pets, "RevealRamp"), need(Pets:WaitForChild("RevealWorlds"), "Takes") -- (looked up for every film: a test puts newer ones in, tools/film_lab.py)
 	local set = stood
@@ -273,7 +250,7 @@ function RevealFilm.Play(p: any): any
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
 	local calm, phone = settings()
-	local short = p.Only == true or not (if p.First == nil then getsWhole(data, p.All or {}, State) else p.First)
+	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State)) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
 	local light = p.Light or LightingFx.Capture()
 	if not set then
@@ -331,7 +308,7 @@ function RevealFilm.Play(p: any): any
 
 	------------------------------------------------------------------------------------------------ env: the place
 	-- the whole film is played slower than it is written (owner, 2026-12-22: "slow down some of the cutscenes"), and no shot under 1.4 s
-	local env: any = { Pace = if short then 1 elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if short then nil else 1.4,
+	local env: any = { Pace = if short then (if rar.Tier <= 5 then 1 else 0.85) elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if short then nil else 1.4,
 		Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
 		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage, Rate = FilmSpeed.Rate() }
 	function env.At(v: Vector3): Vector3
@@ -628,7 +605,7 @@ function RevealFilm.Play(p: any): any
 				return
 			end
 			local _, secs = LuckMath.CountSteps(LuckMath.ShownOneIn(n, data))
-			secs = if short then math.max(0.7 * secs, 1.5) else secs -- the short film stays short
+			secs = if short then math.clamp(0.35 * secs, 1, 2) else secs -- the short film stays short
 			local function landed()
 				f.landBy = 0
 				tell("Land")

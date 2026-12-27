@@ -5,8 +5,8 @@ blowing, looks over its top, flying goggles on his forehead, and waits for his p
 golden horns and fins, a mane of cloud; WorkshopThreeQuarter = four wings, antlers, whiskers, a golden belly; WorkshopMaxed = golden
 all over, violet horns and plates, a gem, a rainbow of feathers. The stone ring before him is in git (665798f7).
     blender -b --factory-startup -t 4 -P tools/art/hub_portal.py -- [Workshop|WorkshopQuarter|WorkshopHalfway|WorkshopThreeQuarter|WorkshopMaxed|WorkshopFlyers|PenSign]
-        [views] [fast] | -- swirl | -- row
-writes assets/models/HubSoft/<Look>.glb, <Look>Film.glb (.json, one picture <Look>.png for both), WorkshopFlyers, PenSign and WorkshopSwirl.png (swirl);
+        [views] [fast] | -- row
+writes assets/models/HubSoft/<Look>.glb, <Look>Film.glb (.json, one picture <Look>.png for both), WorkshopFlyers and PenSign (the pictures of the whirl, <Look>Swirl.png, come from portal_pictures.py);
 `python tools/soft_swap.py Props [Model ...]` installs them, `python tools/build_world.py Plots` puts them into the pens. "views" and "row" render to
 qa/train_1226, "fast" bakes a rough picture.
 
@@ -335,48 +335,6 @@ def disc(name, L, n=48):
     return ob
 
 
-def swirl(png, size=512):
-    """the wind's picture: arms of light that run into the middle, each with a sharp edge before it and a soft one behind it, on a blue that deepens outward"""
-    n = size * 2
-    y, x = np.mgrid[0:n, 0:n]
-    x, y = (x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1
-    r, t = np.hypot(x, y), np.arctan2(y, x)
-
-    def ease(a, b, v):
-        u = np.clip((v - a) / (b - a), 0, 1)
-        return u * u * (3 - 2 * u)
-
-    def mix(a, b, u):
-        return a + (np.array(b, float) - a) * u[..., None]
-    out = np.zeros((n, n, 3)) + (30, 112, 236)
-    out = mix(out, (46, 148, 252), ease(1.0, .62, r))
-    out = mix(out, (92, 190, 255), ease(.62, .1, r))
-    turns = 2.5 * np.log(r + .10)                                   # how far an arm has turned at this radius
-
-    def arms(count, off, sharp, soft, a, b, seed):
-        """how much light: `count` arms, fading in at radius a and out at b, no two alike"""
-        u = (t + turns + off) / math.tau * count
-        i, s = np.floor(u).astype(int) % count, u - np.floor(u)
-        g = np.random.default_rng(seed)
-        long, wide = g.uniform(.82, 1.12, count)[i], g.uniform(.75, 1.2, count)[i]
-        body = np.clip(1 - s / np.clip(soft * wide * (.55 + .6 * (1 - r)), .05, 1), 0, 1) ** 1.5
-        return body * ease(0, sharp, s) * ease(b * long, b * long * .62, r) * ease(a * .3, a, r)
-    out = mix(out, (18, 88, 214), .55 * arms(5, .42, .3, .8, .2, 1.02, 2))                               # the shade beside every arm
-    out = mix(out, (150, 218, 255), .75 * arms(5, .0, .12, .95, .06, 1.02, 3))
-    out = mix(out, (255, 255, 255), .96 * arms(5, .0, .10, .52, .06, .97, 4))
-    out = mix(out, (196, 236, 255), .55 * arms(8, .5, .16, .34, .3, 1.0, 5))
-    out = mix(out, (255, 255, 255), .6 * arms(3, 1.1, .10, .22, .22, .86, 6))
-    out = mix(out, (236, 250, 255), .92 * ease(.15, .02, r))
-    out = mix(out, (120, 214, 255), .8 * ease(.90, 1.0, r))
-    out = out.reshape(size, 2, size, 2, 3).mean((1, 3)) / 255
-    im = bpy.data.images.new("swirl", size, size, alpha=False)
-    im.colorspace_settings.name = "sRGB"
-    im.pixels = np.concatenate([out, np.ones((size, size, 1))], 2).astype(np.float32).ravel()
-    im.filepath_raw, im.file_format = png, "PNG"
-    im.save()
-    print("PICTURE %s %d px, 100 %% of it used" % (os.path.basename(png), size))
-
-
 AWAY = {"Lids": (0, 14, 0)}                                         # what moves is lit beside its place, so that it leaves no still shade on what is under it
 
 
@@ -462,7 +420,7 @@ def stand(name, x=0.0, z=0.0, shut=False):
         if k == "Lids" and not shut:
             bpy.data.objects.remove(o)
             continue
-        m = K.shown(o, os.path.join(OUT, ("WorkshopSwirl" if k == "Swirl" else name) + ".png"))
+        m = K.shown(o, os.path.join(OUT, name.replace("Film", "") + ("Swirl" if k == "Swirl" else "") + ".png"))
         if k in ("Glow", "Swirl"):
             b = m.node_tree.nodes["Principled BSDF"]
             t = [q for q in m.node_tree.nodes if q.type == "TEX_IMAGE"][0]
@@ -504,10 +462,6 @@ def row():
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     os.makedirs(OUT, exist_ok=True)
-    if "swirl" in args:
-        K.scene()
-        swirl(os.path.join(OUT, "WorkshopSwirl.png"))
-        return
     if "row" in args:
         row()
         return
@@ -538,7 +492,7 @@ def main():
             R = (L["inner"] + L["outer"]) / 2 + .1 * (L["outer"] - L["inner"])
             more = {"attributes": {"Ring": [L["c"], L["inner"]], "Outer": L["outer"], "Crown": round(crown(L, n), 3), "Neck": [round(float(q), 3) for q in neck(L)],
                                    "Hinge": [round(float(q), 3) for q in spot(L, a, R)[:2]], **({"LowHinge": [round(float(q), 3) for q in spot(L, L["low"][0], R)[:2]]} if "low" in L else {})}}
-            kind = {"Glow": {"kind": "glow", "color": list(L["glow"])}, "Swirl": {"kind": "paint", "picture": "WorkshopSwirl"}}
+            kind = {"Glow": {"kind": "glow", "color": list(L["glow"])}, "Swirl": {"kind": "paint", "picture": n + "Swirl"}}
             rows = [(n + p, o, kind.get(p, {"kind": "paint", "shadow": True})) for p, o in parts(n, lambda p: p if p in ("Glow", "Head", "Lids") else "Head" if p == "Shell" else "Wing" + p[0] if p[1:4] in ("Qui", "Cap") else "")]
             K.export(os.path.join(OUT, n), rows + [(n + "Swirl", disc(n + "Swirl", L), kind["Swirl"])], **more)
             for _, o, _ in rows:

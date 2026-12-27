@@ -89,6 +89,11 @@ FXKit.T = {
 	petalFb = tex("vfx_petal_fb"), -- 4x4 flipbook blossom petal turning over (Loop)
 	grains = tex("vfx_grains"), -- a loose clump of fine grains (sand, ice dust)
 	caustic = tex("vfx_caustic"), -- Beam strip, tiles in U: water light net
+	-- the block family drawn for the reveal films (tools/art/reveal_sparks.py), in the flight too since 2026-12-26: one blocky style
+	cubeglow = tex("vfx_cubeglow_fb"), -- 2x2 sheet of cubes in a halo (book "pick", grid 2); the cube is a quarter of the picture
+	cubestreak = tex("vfx_cubestreak"), -- a row of blocks getting smaller, head on top (VelocityParallel: rot -90)
+	cubering = tex("vfx_cubering"), -- a flat ring laid of blocks, grown by Size
+	cubefeather = tex("vfx_cubefeather"), -- a feather laid of blocks
 }
 
 -- sequences ----------------------------------------------------------------------------------------------------------
@@ -527,7 +532,8 @@ end
 
 -- tint: nil keeps the spec's colour; "flat" = the burst colour; "hot" = white core to it; "soft" = half-white to it.
 -- flash: a flash / streak layer, skipped under ReducedMotion (every other layer emits half)
-export type Layer = { spec: Spec, n: number, tint: string?, flash: boolean? }
+-- mid: from the holder's middle, where the other layers start on its rim (2026-12-26: a ring round thrown blocks)
+export type Layer = { spec: Spec, n: number, tint: string?, flash: boolean?, mid: boolean? }
 export type Built = { e: ParticleEmitter, n: number, tint: string?, flash: boolean, last: Color3? }
 export type Burst = { part: BasePart, layers: { Built } }
 
@@ -540,7 +546,12 @@ function FXKit.burst(parent: Instance, name: string, layers: { Layer }): Burst
 	p.Parent = parent
 	local built: { Built } = {}
 	for _, l in layers do
-		table.insert(built, { e = FXKit.emitter(p, l.spec), n = l.n, tint = l.tint, flash = l.flash == true, last = nil })
+		local host: Instance = p
+		if l.mid then
+			host = Instance.new("Attachment")
+			host.Parent = p
+		end
+		table.insert(built, { e = FXKit.emitter(host, l.spec), n = l.n, tint = l.tint, flash = l.flash == true, last = nil })
 	end
 	return { part = p, layers = built }
 end

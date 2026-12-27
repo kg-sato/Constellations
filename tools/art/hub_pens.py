@@ -590,7 +590,7 @@ class Hub:
             c["of"] = os.path.basename(path)[:-4]
             c.matrix_world, c.hide_render = M, False
             bpy.context.scene.collection.objects.link(c)
-            pic = os.path.join(OUT, "WorkshopSwirl.png") if n.endswith("Swirl") else png
+            pic = os.path.join(OUT, n.replace("Film", "") + ".png") if n.endswith("Swirl") else png
             c.data.materials.clear()
             c.data.materials.append(paint_of(c, None if n.endswith("Glow") else pic, tint if n.endswith("Tint") else None, glow if n.endswith("Glow") else None))
 

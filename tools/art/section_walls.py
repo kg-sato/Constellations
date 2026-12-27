@@ -15,7 +15,7 @@ toward Blender -Y (up to 80 deep). Back-plane faces (+Y at Y = 0) and bottom fac
 seen. Build and contract follow tools/art/sky_props.py: voxlib grids (big 10-stud cells for the rock / cloud mass, 5-stud
 cells for detail) plus a few convex solids (beams, crystals, sparkles) as raw faces; every face takes a tone of its
 key's ramp by its direction (lit top, base front darkened with recess depth for parallax, cooler sides, lo underside).
-Sections 3, 5, 7 to 10 and 12 to 16 were rebuilt on 2026-12-25 on a 2.5-stud grid (put / cut / ink / vein ...): three sizes of
+Sections 3, 5, 7 to 10 and 12 to 16 were rebuilt on 2026-12-25, 1, 2 and 11 on 2026-12-26, on a 2.5-stud grid (put / cut / ink / vein ...): three sizes of
 shape, light only in windows, lamps, cracks and stars, colours chosen for the light of their section (LOOK).
 Faces keyed "Glow" leave as the one <Name>Glow mesh (white vertex colour, Neon colour in the JSON). Pivot = bbox centre
 of both objects (vox_models.finish_multi), exported with vox_models.export_multi.
@@ -39,7 +39,7 @@ OUT = os.environ.get("WALLS_OUT") or os.path.join(ROOT, "assets", "models", "Sec
 QA = os.path.join(ROOT, "qa", "day4_walls")
 MAX_TRIS = 9000  # main + glow of the finished file, soft light baked in
 REG = {}
-WASHED = {3, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16}  # sections whose light also gets the slow waves of washed()
+WASHED = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}  # sections whose light also gets the slow waves of washed()
 
 
 def wall(section, zone, glow):
@@ -486,85 +486,139 @@ def disc(v, key, cx, cd, r, z0, z1, k=0.55):
 
 @wall(1, "Breeze Valley", (255, 255, 255))
 def ValleyCliff():
-    """grass-topped cliff: brown / sand / grey strata with stepped overhanging ledges, buttresses, a natural arch and a
-    see-through notch, two waterfalls dropping down gullies into a ledge pool, round trees, bushes and flowers on top"""
-    w = Wall({"Grass": (110, 206, 72), "GrassB": (92, 186, 62), "Dirt": (168, 110, 64), "Sand": (214, 176, 120),
-              "RockA": (156, 152, 158), "RockB": (124, 122, 136), "Clay": (190, 128, 82),
-              "Water": (90, 182, 250), "WaterL": (160, 220, 255), "Foam": (240, 248, 255),
-              "Leaf": (78, 176, 66), "LeafL": (128, 214, 82), "LeafD": (60, 146, 70), "Trunk": (118, 78, 50),
-              "FlowerP": (255, 112, 178), "FlowerY": (255, 214, 64), "FlowerW": (250, 250, 238)})
-    g = w.grid(10.0)
-    falls = (-45.0, 65.0)
+    """green terraces on cliffs of warm honey stone: thick grass tops that hang over the edge, a white windmill with coral sails on
+    the right, in the middle a waterfall that comes down in three steps under a white stone bridge, round trees (three of them in
+    blossom), green hills with big daisies at the foot. No light: it is day"""
+    w = Wall({"Grass": (96, 208, 66), "GrassL": (160, 236, 84), "GrassD": (58, 168, 82), "Rock": (252, 198, 116), "RockL": (255, 222, 150),
+              "RockD": (226, 158, 104), "Water": (58, 164, 250), "WaterL": (134, 212, 255), "Foam": (246, 250, 255), "Leaf": (66, 186, 78),
+              "LeafL": (134, 222, 78), "Trunk": (204, 132, 84), "White": (255, 238, 200), "Cream": (255, 218, 156), "Coral": (255, 112, 96), "Pink": (255, 124, 172), "PinkL": (255, 166, 200),
+              "Yellow": (255, 214, 62)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
 
-    def top(x):
-        t = 245 + 45 * n1(x, 1, 38)
-        e = abs(x) - 88
-        if e > 0:
-            t -= e * (2.4 + 1.2 * n1(x, 7, 12))
-        for fx in falls:
-            if abs(x - fx) < 12:
-                t -= 30
-        if -10 < x < 10:
-            t -= 60  # see-through notch in the skyline
-        return t
+    def terrace(n, x0, x1, top, d, z0=0.0, cap=10):
+        """a cliff of two courses of big blocks, the lower one further out, a dark band between them, small green ledges, a thick
+        grass top that hangs over the edge"""
+        band = q5(z0 + (top - z0) * (0.45 + 0.12 * hsh(n, 1, 11)))
+        put(v, "RockD", x0, x1, z0, top - cap, d - 7.5)
+        for c, (lo, hi) in enumerate(((z0, band), (band + 5, top - cap))):
+            a, m = x0, 0
+            while a < x1:
+                b = min(x1, a + 20 + 2.5 * int(7 * hsh(n, m, 12, c)))
+                if x1 - b < 15:
+                    b = x1
+                dd = d - 5 * c + 2.5 * int(3 * hsh(n, m, 13, c)) - 2.5
+                key = "RockL" if hsh(n, m, 14, c) < 0.35 else "Rock"
+                put(v, key, a, b, lo, hi, dd - 2.5, 0)
+                put(v, key, a + 2.5, b - 2.5, lo, hi, dd, 0)
+                if hsh(n, m, 15, c) < 0.45 and hi - lo > 30:  # a green ledge on the joint
+                    f, z = q5(a - 5 + (b - a) * hsh(n, m, 16, c)), q5(lo + (hi - lo) * (0.35 + 0.3 * hsh(n, m, 17, c)))
+                    f = min(max(f, x0), x1 - 17.5)
+                    put(v, "Grass", f, f + 17.5, z, z + 5, dd + 5, d - 10)
+                    put(v, "Grass", f + 5, f + 12.5, z - 5, z, dd + 5, d - 10)
+                a, m = b, m + 1
+        put(v, "Grass", x0, x1, top - cap, top, d + 2.5)
+        put(v, "GrassL", x0, x1, top - (5 if cap > 10 else 2.5), top, d + 2.5, d - 5)
+        a, m = x0, 0
+        while a < x1:  # the grass hangs down in tongues
+            b = min(x1, a + 7.5 + 2.5 * int(3 * hsh(n, m, 18)))
+            h = (2.5, 5, 10, 17.5)[int(4 * hsh(n, m, 19))]
+            if h:
+                put(v, "GrassD" if m % 2 else "Grass", a, b, top - cap - h, top - cap, d if m % 2 else d + 2.5, d - 10)
+            a, m = b, m + 1
 
-    def arch(x, z):
-        return ((x - 12) / 26) ** 2 + ((z - 118) / 40) ** 2 < 1 or ((x + 100) / 10) ** 2 + ((z - 150) / 24) ** 2 < 1
+    def tree(x, d, z, h, r, key="Leaf"):
+        """a round tree: a trunk, a ball of three plates, a smaller ball on its shoulder"""
+        put(v, "Trunk", x - 2.5, x + 2.5, z, z + h + 5, d + 2.5, d - 2.5)
+        for out, up in ((7.5, 0), (2.5, 2.5), (0, 7.5)) if r > 12.5 else ((5, 0), (0, 5)):
+            pad(v, key, x, d, r - out, z + h + up, z + h + 2 * r - up, 2.5 if out else 5)
+        s = (1 if hsh(int(x), int(z), 21) < 0.5 else -1) if abs(x) < 100 else -1 if x > 0 else 1
+        for out, up in ((2.5, 0), (0, 2.5)):
+            pad(v, {"Leaf": "LeafL", "Pink": "PinkL"}.get(key, key), x + s * (r - 2.5), min(d + 5, 72.5), 7.5 - out, z + h + up, z + h + 17.5 - up, 2.5)
 
-    def depth(x, z):
-        d = 30 + 20 * n1(x, 2, 34)
-        if z % 70 > 50:
-            d += 20  # stratum ledge overhanging the band below
-        if n1(x, 3, 26) > 0.6 and z < 180:
-            d += 20  # buttress
-        if z > top(x) - 35:
-            d += 10  # cliff-top overhang
-        for fx in falls:
-            if abs(x - fx) < 12:
-                d = 20 if z > 90 else (60 if z > 75 else d)
-            elif abs(x - fx) < 25 and 75 < z < 90:
-                d = 60  # the pool ledge
-        if arch(x, z):
-            return 0
-        return min(d, 70)
+    def hill(x, d, r, h):
+        """a round green hill in steps, lighter to the top"""
+        n = max(2, round(h / 12.5))
+        for q in range(n):
+            pad(v, ("Grass", "Grass", "Grass", "GrassL")[min(3, q + (4 - n if q else 0))], x, d - r, r - 7.5 * q, q5(h * q / n), q5(h * (q + 1) / n), 7.5)
 
-    def key(x, y, z):
-        if z > top(x) - 28:
-            return "Dirt"
-        return ("RockA", "Sand", "RockB", "Clay", "RockA", "Dirt")[int((z + 10 * n1(x, 5, 50)) // 30) % 6]
-    relief(g, top, depth, key)
-    for c in tops(g):
-        x = (c[0] + 0.5) * g.s
-        pool = any(abs(x - fx) < 25 for fx in falls) and c[2] == 8
-        g.cells[c] = "Water" if pool else ("Grass" if hsh(c[0], c[1], c[2], 3) < 0.7 else "GrassB")
-    # waterfalls: a stream over the notch lip, a striped falling slab in the gully, a foam puff on the pool
-    d = w.grid(5.0)
-    for fx in falls:
-        T = top(fx)
-        tz = math.ceil(T / 10) * 10
-        box(d, "Water", (fx - 10, -20, tz), (fx + 10, 0, tz + 5))
-        box(d, "Water", (fx - 10, -30, 90), (fx + 10, -20, tz + 5))
-        d.paint("WaterL", lambda x, y, z: y < -20 and math.floor((x - fx) / 5) % 2 == 0 and math.floor(z / 25) % 2 == 0,
-                only=["Water"])
-        d.paint("Foam", lambda x, y, z: y < -20 and (z < 100 or math.floor((z + x) / 40) % 4 == 0), only=["Water", "WaterL"])
-        puff(d, "Foam", (fx, -38, 94), (18, 12, 9))
-    # trees on the skyline, bushes on ledges, flowers
-    t = w.grid(5.0)
-    for n, x in enumerate((-118, -78, -22, 22, 40, 92, 116)):
-        zt, yc = column_top(g, x)
-        yc = min(yc, -12)
-        h = 14 + 8 * hsh(n, 1)
-        box(t, "Trunk", (x - 3, yc - 3, zt), (x + 3, yc + 3, zt + h))
-        r = 13 + 6 * hsh(n, 2)
-        puff(t, ("Leaf", "LeafL", "LeafD")[n % 3], (x, yc, zt + h + r * 0.6), (r, min(r, 12), r * 0.85))
-    for n, c in enumerate(sorted(tops(g))):
-        if g.cells[c] == "Water" or c[2] > 26:
-            continue
-        x, y, z = (c[0] + 0.5) * 10, (c[1] + 0.5) * 10, (c[2] + 1) * 10
-        if hsh(*c, 9) < 0.07:
-            puff(t, "LeafL" if n % 2 else "Leaf", (x, y, z + 3), (8, 6, 6), keep=True)
-        elif hsh(*c, 11) < 0.16:
-            box(t, ("FlowerP", "FlowerY", "FlowerW")[n % 3], (x - 2.5, y - 2.5, z), (x + 2.5, y + 2.5, z + 5))
+    def daisy(x, z, d, key):
+        put(v, key, x - 2.5, x + 5, z, z + 2.5, d + 2.5, d)
+        put(v, key, x, x + 2.5, z - 2.5, z + 5, d + 2.5, d)
+        put(v, "Yellow", x, x + 2.5, z, z + 2.5, d + 5, d)
+
+    # the back: a high mountain on the left, a low ridge behind the mill, a pillar at the end
+    terrace(1, -130, -92.5, 200, 22.5)
+    terrace(2, -95, -35, 250, 27.5, cap=12.5)
+    terrace(3, -35, 35, 210, 20)
+    terrace(4, 35, 110, 200, 15)
+    terrace(5, 107.5, 130, 235, 27.5)
+    # the middle steps; the mill stands on the right one
+    terrace(6, -130, -85, 142.5, 42.5)
+    terrace(7, -85, -40, 182.5, 42.5)
+    terrace(8, 37.5, 105, 167.5, 47.5, cap=12.5)
+    terrace(9, 105, 130, 147.5, 47.5)
+    # the low steps; the two in the middle carry the bridge
+    terrace(10, -130, -92.5, 77.5, 62.5)
+    terrace(11, -92.5, -32.5, 107.5, 60)
+    terrace(12, 32.5, 87.5, 107.5, 60)
+    terrace(13, 87.5, 130, 77.5, 65)
+
+    def fall(x0, x1, z0, z1, d, seed):
+        """water in strips of two blues, foam at its foot and on its lip"""
+        for q, a in enumerate(range(round(x0 * 2), round(x1 * 2), 10)):
+            a, dd = a / 2, d + 2.5 * (q % 2)
+            put(v, ("Water", "WaterL")[q % 2], a, a + 5, z0, z1, dd)
+            put(v, "Foam", a, a + 5, z0, z0 + 5 + 2.5 * int(5 * hsh(seed, q, 20)), dd + 2.5, dd - 2.5)
+            put(v, "Foam", a, a + 5, z1 - 2.5 - 2.5 * int(3 * hsh(seed, q, 21)), z1, dd + 2.5, dd - 2.5)
+    fall(-17.5, 17.5, 130, 215, 25, 1)
+    fall(-25, 25, 60, 130, 35, 2)
+    fall(-30, 30, 10, 60, 45, 3)
+    put(v, "Water", -35, 35, 0, 10, 75)
+    for q, (x, d, r) in enumerate(((-22.5, 52.5, 7.5), (-5, 55, 10), (15, 52.5, 7.5), (27.5, 55, 5))):
+        pad(v, "Foam", x, d, r, 10, 15 + 2.5 * (q % 2))
+    fall(110, 125, 77.5, 147.5, 52.5, 4)
+
+    # the bridge: a white arch, a deck, posts with a rail
+    put(v, "White", -35, 35, 70, 107.5, 62.5, 47.5)
+    arch(v, 0, 60, 70, 100, 62.5, 47.5)
+    put(v, "White", -42.5, 42.5, 107.5, 112.5, 65, 45)
+    put(v, "Coral", -42.5, 42.5, 105, 107.5, 65, 62.5)
+    for q in range(6):
+        x = -42.5 + 16 * q - (16 * q) % 2.5
+        put(v, "White", x, x + 5, 112.5, 122.5, 65, 60)
+    put(v, "White", -42.5, 42.5, 120, 125, 62.5, 60)
+
+    # the windmill
+    mx, md, mz = 75, 25, 167.5
+    for r, z0, z1 in ((17.5, 0, 17.5), (15, 17.5, 37.5), (12.5, 37.5, 55)):
+        pad(v, "Cream", mx, md, r, mz + z0, mz + z1, 5)
+    pad(v, "RockD", mx, md, 20, mz, mz + 5, 5)
+    for r, z0, z1 in ((17.5, 55, 60), (12.5, 60, 67.5), (7.5, 67.5, 75), (2.5, 75, 80)):
+        pad(v, "Coral", mx, md, r, mz + z0, mz + z1, 2.5)
+    for r, z in ((17.5, 17.5), (15, 37.5)):
+        pad(v, "Coral", mx, md, r, mz + z, mz + z + 2.5, 5)
+    put(v, "Trunk", mx - 5, mx + 5, mz + 5, mz + 17.5, md + 20, md)
+    put(v, "Yellow", mx - 2.5, mx + 2.5, mz + 25, mz + 32.5, md + 17.5, md)
+    hz, hy = mz + 47.5, -(md + 27.5)
+    w.add("Trunk", beam((mx, -md - 10, hz), (mx, hy - 3, hz), 7, 7))
+    for q in range(4):
+        a = math.radians(24 + 90 * q)
+        u, s = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+        c = Vector((mx, hy, hz))
+        w.add("Trunk", beam(c + u * 3.6, c + u * 54, 2.6, 2.6))
+        for key, r0, r1, more in (("Yellow", 13, 52, 0), ("Coral", 26, 39, 0.6)):  # the cloth, a coral band round it
+            w.add(key, beam(c + u * r0 + s * 8, c + u * r1 + s * 8, 13 + more, 1.4 + more))
+
+    # trees on the steps, three of them in blossom
+    for a in ((-75, 15, 250, 7.5, 17.5), (-47.5, 15, 250, 5, 12.5, "LeafL"), (-112.5, 15, 200, 10, 17.5, "Pink"), (120, 15, 235, 7.5, 12.5), (-110, 32.5, 142.5, 7.5, 15),
+              (-62.5, 30, 182.5, 5, 12.5, "LeafL"), (-112.5, 50, 77.5, 7.5, 15, "Pink"), (-72.5, 50, 107.5, 5, 12.5), (72.5, 55, 107.5, 5, 12.5, "Pink"), (100, 52.5, 77.5, 7.5, 15)):
+        tree(*a)
+    # hills with daisies at the foot
+    for a in ((-107.5, 75, 27.5, 37.5), (-60, 75, 30, 50), (62.5, 75, 32.5, 50), (110, 75, 25, 37.5)):
+        hill(*a)
+    for n, (x, z) in enumerate(((-120, 5), (-102.5, 17.5), (-72.5, 5), (-50, 17.5), (-65, 30), (47.5, 5), (70, 17.5), (57.5, 30), (80, 2.5), (105, 5), (117.5, 17.5))):
+        daisy(x, z, min(-front_y(v, x + 1, z + 1), 75), ("Foam", "Pink", "Foam", "Coral")[n % 4])
     return w
 
 
@@ -572,52 +626,87 @@ def ValleyCliff():
 
 @wall(2, "Rainbow Cloudlands", (255, 176, 245))
 def CumulusWall():
-    """towering pastel cloud bank (white / pink / lavender / cyan / peach stepped puffs, gaps between the towers),
-    three stepped rainbow-banded ledges and a rainbow bridge, glowing prism crystals and sparkles"""
+    """five towers of cloud built from rounded blocks: great lilac ones at the back, blush ones on their shoulders, white ones on top
+    and along the foot; in front of them a whole rainbow that stands on two clouds, a rainbow ribbon that falls over the right
+    tower in three steps, four spiral lollipops. Light only in the few stars"""
     bands = ["R0", "R1", "R2", "R3", "R4", "R5"]
-    w = Wall({"White": (248, 248, 255), "Pink": (255, 192, 224), "Lav": (206, 188, 255), "Cyan": (176, 230, 255),
-              "Peach": (255, 216, 196),
-              "R0": (255, 96, 116), "R1": (255, 164, 74), "R2": (255, 228, 96), "R3": (116, 222, 124),
-              "R4": (92, 178, 255), "R5": (178, 124, 255)})
-    g = w.grid(10.0)
-    cols = ("White", "Pink", "Lav", "Cyan", "White", "Peach", "Lav", "Pink")
-    for n, x in enumerate(range(-120, 131, 40)):  # the bank's base
-        puff(g, cols[(n + 2) % 8], (x + 8 * hsh(n, 1), -22, 30), (36, 46, 40))
-    m = 0
-    for n, (x, h) in enumerate(((-108, 225), (-58, 292), (-2, 190), (52, 268), (104, 205))):
-        z, r = 60.0, 44.0
-        while z < h - r * 0.4:
-            m += 1
-            jx = (hsh(n, m, 1) - 0.5) * 22
-            rr = r * (0.85 + 0.3 * hsh(n, m, 2))
-            puff(g, cols[(n * 3 + m) % 8], (x + jx, -18, z), (rr, min(rr * 0.9, 50), rr * 0.8))
-            z += rr * 0.62
-            r = max(18.0, r * 0.84)
-    # rainbow ledges: six bands, top band juts furthest, each lower band a step shorter (a stepped rainbow shelf)
-    rb = w.grid(5.0)
-    for (x0, x1, zt, jut) in ((-128, -42, 150, 22), (18, 112, 118, 26), (-78, 12, 228, 20)):
-        fy = min(front_y(g, x, zt - 10) for x in range(int(x0), int(x1), 10))
-        for b, k in enumerate(bands):
-            inset = 4 * b
-            box(rb, k, (x0 + inset, fy - jut + 3 * b, zt - 5 * (b + 1)), (x1 - inset, 0, zt - 5 * b))
-    # rainbow bridge across the gap between the two tallest towers (an upright arch, bands outer to inner)
-    cx, cz = -30.0, 196.0
+    w = Wall({"White": (252, 250, 255), "Blush": (255, 200, 226), "Lilac": (204, 184, 255), "R0": (255, 88, 116), "R1": (255, 160, 70), "R2": (255, 226, 92),
+              "R3": (104, 220, 128), "R4": (84, 180, 255), "R5": (176, 122, 255)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+
+    def puff_(key, x, z, d, rx, rz, rd, c):
+        """a rounded block, its corners cut in more steps the bigger it is"""
+        cuts = [(0, c, c), (c, 0, c), (c, c, 0)]
+        if c > 10:  # the ones that stand in front: three plates, each a round outline
+            cuts = [(o + a, o + b, e) for o, e in ((7.5, 0), (2.5, 2.5), (0, 7.5)) for a, b in ((c, 0), (c / 2 - 1.25, 2.5), (2.5, c / 2 - 1.25), (0, c))]
+        elif c == 5:
+            cuts.append((2.5, 2.5, 2.5))
+        elif c >= 7.5:
+            h = q5(c / 3)
+            cuts += [(h, h, c), (h, c, h), (c, h, h)]
+        for a, b, e in cuts:
+            put(v, key, x - rx + a, x + rx - a, max(0, z - rz + b), z + rz - b, min(80, d + rd - e), max(0, d - rd + e))
+    for x, z, rx, rz, key in ((-92.5, 45, 35, 60, "Lilac"), (-97.5, 132.5, 30, 45, "Lilac"), (-102.5, 185, 22.5, 27.5, "White"),
+                              (-50, 60, 45, 70, "Lilac"), (-52.5, 157.5, 40, 50, "Lilac"), (-52.5, 220, 30, 35, "Blush"), (-50, 262.5, 20, 22.5, "White"),
+                              (10, 50, 40, 60, "Lilac"), (12.5, 122.5, 30, 35, "Lilac"), (15, 162.5, 20, 20, "White"),
+                              (62.5, 60, 40, 70, "Lilac"), (62.5, 150, 37.5, 45, "Lilac"), (65, 202.5, 27.5, 32.5, "Blush"), (65, 240, 17.5, 20, "White"),
+                              (97.5, 50, 30, 60, "Lilac"), (102.5, 122.5, 25, 40, "Lilac"), (107.5, 170, 17.5, 25, "White")):
+        puff_(key, x, z, 10, rx, rz, 20 if key == "Lilac" else 22.5, 10 if rx > 25 else 7.5)
+    for x, z, r, key in ((-107.5, 100, 20, "Blush"), (-82.5, 112.5, 25, "Blush"), (-25, 110, 27.5, "Blush"), (-85, 182.5, 17.5, "Blush"), (-25, 192.5, 17.5, "White"),
+                         (35, 105, 22.5, "Blush"), (90, 180, 22.5, "Blush"), (37.5, 172.5, 15, "Blush"), (110, 82.5, 20, "Blush"), (90, 107.5, 25, "Blush"),
+                         (-72.5, 242.5, 12.5, "White"), (-32.5, 245, 10, "Blush"), (82.5, 225, 10, "White"), (-117.5, 160, 12.5, "Blush"), (45, 222.5, 10, "Blush")):
+        puff_(key, x, z, 27.5, r, r, 17.5 if r > 15 else 12.5, 10 if r > 20 else 5)
+    # the rainbow: a grid of 5, so that its steps are as big as those of the gates
+    g = w.grid(5.0)
+    cx, cz = -30.0, 90.0
+    for i in range(-24, 12):
+        for k in range(16, 36):
+            x, z = 5 * i + 2.5, 5 * k + 2.5
+            r = math.hypot(x - cx, max(0, z - cz))
+            b = int((87.5 - r) // 6)
+            if 0 <= b < 6 and r <= 87.5:
+                for j in (-10, -11):
+                    g.cells[(i, j, k)] = bands[b]
+    v = w.grid(2.5)  # what stands in front of it
+    # white clouds: the two the rainbow stands on, the row along the foot, small ones between
+    for x, z, d, r, rz in ((-100, 80, 50, 25, 17.5), (40, 80, 50, 25, 17.5), (-95, 27.5, 45, 35, 35), (-55, 15, 55, 27.5, 25), (-15, 22.5, 47.5, 32.5, 27.5), (32.5, 12.5, 55, 27.5, 25),
+                           (77.5, 25, 47.5, 35, 35), (105, 15, 55, 25, 25)):
+        puff_("White", x, z, d, r, rz, 25, 12.5 if z < 50 else 7.5)
+    for x, z, d, r in ((-115, 90, 57.5, 10), (-80, 90, 60, 10), (60, 90, 57.5, 10), (20, 87.5, 60, 7.5), (-85, 47.5, 60, 12.5), (-35, 45, 62.5, 10), (10, 45, 62.5, 12.5), (62.5, 47.5, 60, 12.5),
+                       (107.5, 50, 57.5, 10), (-112.5, 57.5, 50, 10), (5, 7.5, 70, 12.5), (-85, 7.5, 70, 10), (57.5, 7.5, 70, 10), (102.5, 7.5, 70, 10)):
+        puff_("Blush" if r == 12.5 else "White", x, z, d, r, r, min(r, 80 - d), 2.5 if r < 10 else 5)
+    # the ribbon: over the shoulder of the right tower and down in three steps
     for b, k in enumerate(bands):
-        r1, r0 = 44 - 5 * b, 39 - 5 * b
-        rb._fill(k, (cx - 50, -30, cz), (cx + 50, -14, cz + 50),
-                 lambda x, y, z, r0=r0, r1=r1: z >= cz and r0 <= math.hypot(x - cx, z - cz) < r1, None)
-    # prism crystals on tops and ledges, sparkles in front of the bank
-    for n, (x, z, ln) in enumerate(((-96, 150, 26), (-70, 150, 18), (62, 118, 30), (84, 118, 20), (-40, 228, 22),
-                                     (-58, 292, 24), (52, 268, 28), (104, 205, 22), (-108, 225, 20), (-2, 190, 20))):
-        zt, yc = column_top(g, x) if z in (292, 268, 205, 225, 190) else (z, -12.0)
-        for q in range(3):
-            a = (q - 1) * 0.55 + (hsh(n, q) - 0.5) * 0.3
-            w.add("Glow", crystal((x + (q - 1) * 4, min(yc, -8), zt - 3), (math.sin(a), -0.25, math.cos(a)),
-                                  3.2 if q == 1 else 2.4, ln * (1.0 if q == 1 else 0.65), roll=0.4 * n))
-    for n in range(18):
-        x = -120 + 240 * hsh(n, 21)
-        z = 30 + 230 * hsh(n, 22)
-        w.add("Glow", sparkle((x, front_y(g, x, z, -40) - 6, z), 4 + 4 * hsh(n, 23)))
+        x = 70 + 5 * b
+        put(v, k, x, x + 5, 200, 207.5, 52.5, 15)
+        put(v, k, x, x + 5, 147.5, 200, 52.5, 42.5)
+        put(v, k, x + 5, x + 10, 142.5, 150, 57.5, 42.5)
+        put(v, k, x + 5, x + 10, 97.5, 142.5, 57.5, 47.5)
+        put(v, k, x + 10, x + 15, 90, 97.5, 65, 47.5)
+        put(v, k, x + 10, x + 15, 50, 90, 65, 55)
+    for x, d, r in ((77.5, 65, 10), (95, 67.5, 12.5), (112.5, 65, 7.5)):
+        puff_("White", x, 52.5, d, r, r, 80 - d, 2.5 if r < 10 else 5)
+
+    def lolly(x, z, d, r, key):
+        """a spiral lollipop on a stick, its middle at z"""
+        put(v, "White", x - 2.5, x + 2.5, z - r - 37.5, z - r + 5, d - 2.5, d - 7.5)
+        for i in span(-r, r):
+            for k in span(-r, r):
+                a, b = 2.5 * i + 1.25, 2.5 * k + 1.25
+                rr = math.hypot(a, b)
+                if rr <= r:
+                    c = key if (rr / 10 - math.atan2(b, a) / math.tau) % 1 < 0.5 else "White"  # one line that winds in
+                    put(v, c, x + 2.5 * i, x + 2.5 * i + 2.5, z + 2.5 * k, z + 2.5 * k + 2.5, d, d - 7.5)
+    lolly(-42.5, 95, 72.5, 17.5, "R0")
+    lolly(-10, 72.5, 75, 12.5, "R4")
+    lolly(15, 210, 27.5, 15, "R3")
+    lolly(-102.5, 242.5, 27.5, 15, "R1")
+    # stars
+    for x, z, y, r in ((-50, 291, -15, 9), (65, 265, -15, 8), (107.5, 200, -15, 7)):
+        w.add("Glow", sparkle((x, y, z), r, 0.4))
+    for x, z, r in ((-82.5, 185, 5), (-52.5, 222.5, 7), (62.5, 175, 5), (115, 130, 6), (-105, 137.5, 6)):
+        w.add("Glow", sparkle((x, min(front_y(u, x, z, 0) for u in w.grids) - 0.6, z), r, 0.4))
     return w
 
 
@@ -679,57 +768,135 @@ def StormWall():
 
 # ------------------------------------------------------------------------------------------------ 4: Starlight Orbit
 
-@wall(4, "Starlight Orbit", (70, 236, 255))
+@wall(4, "Starlight Orbit", (255, 118, 60))
 def OrbitHull():
-    """long stepped white-grey station hull (keel, three tiers, ribs, orange bands), an open truss tower, blue solar
-    panel wings on masts, antenna masts, two docking rings; cyan window rows, beacon lights and ring lights glow"""
-    w = Wall({"Hull": [(150, 160, 188), (188, 198, 218), (226, 230, 242), (246, 248, 252)],
-              "HullD": (176, 186, 208), "Silver": (164, 178, 204), "SilverD": (112, 124, 156), "Dark": (66, 74, 102),
-              "Cell": (40, 84, 210), "CellL": (96, 150, 246), "Orange": (255, 138, 44), "Truss": (150, 160, 186)})
-    h = w.grid(5.0)
-    box(h, "HullD", (-105, -40, 0), (95, 0, 20))  # keel
-    box(h, "Hull", (-122, -50, 20), (122, 0, 110))
-    box(h, "SilverD", (-130, -36, 34), (-122, 0, 96))  # stepped end caps
-    box(h, "Silver", (122, -40, 30), (130, 0, 60))
-    box(h, "Hull", (-92, -42, 110), (58, 0, 165))
-    box(h, "Hull", (-64, -32, 165), (16, 0, 205))
-    box(h, "HullD", (-50, -24, 205), (0, 0, 222))
-    for x in range(-110, 121, 40):  # ribs on the base hull, shorter ribs on tier 2
-        box(h, "HullD", (x - 5, -60, 15), (x + 5, -45, 115))
-        if -90 < x < 56:
-            box(h, "HullD", (x - 5, -52, 110), (x + 5, -40, 170))
-    h.paint("Orange", lambda x, y, z: 100 < z < 110 or 160 < z < 165, only=["Hull"])
-    # windows: strips on each tier front, broken by the ribs
-    h.paint("Glow", lambda x, y, z: y < -45 and (40 < z < 45 or 65 < z < 70 or 85 < z < 90), only=["Hull"])
-    h.paint("Glow", lambda x, y, z: y < -37 and (125 < z < 130 or 145 < z < 150), only=["Hull"])
-    h.paint("Glow", lambda x, y, z: y < -27 and (180 < z < 185 or 190 < z < 195), only=["Hull"])
-    # docking rings (octagon frames standing off the hull, a dark hatch inside, a glowing inner lip)
-    for cx, cz, r, yf in ((-68, 62, 26, -50), (22, 136, 20, -42)):
-        octa(h, "Silver", (cx, cz), r, yf - 12, yf, axis="y", hole=r - 8)
-        octa(h, "Glow", (cx, cz), r - 8, yf - 9, yf, axis="y", hole=r - 12)
-        h.paint("Dark", lambda x, y, z: max(abs(x - cx), abs(z - cz)) < r - 12, only=["Hull", "Glow", "Orange"])
-    # truss tower on the right: corner posts, rails every 30, cross braces (see-through)
-    for x in (72, 116):
-        for y in (-34, -4):
-            box(h, "Truss", (x - 3, y - 3, 110), (x + 3, y + 3, 252))
-    for z in range(130, 252, 30):
-        box(h, "Truss", (69, -37, z - 3), (119, -31, z + 3))
-        box(h, "Truss", (69, -7, z - 3), (119, -1, z + 3))
-    for z in range(110, 230, 30):
-        w.add("Truss", beam((72, -36, z), (116, -36, z + 30), 3, 3))
-    box(h, "Silver", (64, -40, 252), (124, 0, 260))
-    # solar wings on masts
-    for (x0, x1, z0, z1, mx) in ((-126, -40, 200, 262, -84), (-4, 92, 222, 292, 40)):
-        box(h, "Silver", (mx - 3, -24, 110 if mx < 0 else 165), (mx + 3, -18, z0))
-        box(h, "Cell", (x0, -26, z0), (x1, -18, z1))
-        h.paint("CellL", lambda x, y, z: (x - x0) % 20 < 5 or (z - z0) % 20 < 5 or x > x1 - 5 or z > z1 - 5,
-                only=["Cell"])
-    # antenna masts with beacons
-    for n, (x, z0, z1) in enumerate(((-56, 205, 292), (-20, 222, 282), (8, 205, 256), (110, 60, 120))):
-        y = -14
-        w.add("SilverD", beam((x, y, z0), (x, y, z1), 3))
-        w.add("SilverD", beam((x - 8, y, z1 - 16), (x + 8, y, z1 - 16), 2))
-        w.add("Glow", sparkle((x, y - 3, z1 + 3), 5))
+    """a friendly space station: a long white living module with two big round windows and a great radar dish on its back, a
+    tower with one huge round window, a glass dome and two solar wings, a docking port, and under them a deck of fuel tanks,
+    a hangar and radiators. White hull, blue cells, orange collars; warm light only in windows and lamps"""
+    w = Wall({"Hull": [(176, 172, 184), (222, 214, 208), (255, 246, 226), (255, 250, 236)], "HullD": (206, 206, 216),
+              "Panel": (150, 160, 194), "Dark": (74, 82, 128), "Cell": (56, 112, 250), "CellL": (128, 190, 255),
+              "Glass": (110, 190, 255), "Orange": [(214, 92, 36), (236, 108, 44), (255, 126, 50), (255, 140, 56)]})
+    v = w.grid(2.5)
+
+    def turned(prof, at, d, n=8):
+        """a closed body turned round the axis d: prof = (place on the axis, radius, key of the part from here to the next)"""
+        at, (d, a, b), long = Vector(at), _frame(Vector(d)), prof
+        prof = [long[0]]
+        for q in long[1:]:  # no part longer than 20, so the baked light lies evenly
+            (t, r, k), m = prof[-1], max(1, math.ceil(abs(q[0] - prof[-1][0]) / 20))
+            prof += [(t + (q[0] - t) * i / m, r + (q[1] - r) * i / m, k) for i in range(1, m)] + [q]
+        rings = [[at + d * t + (a * math.cos(math.tau * (i + 0.5) / n) + b * math.sin(math.tau * (i + 0.5) / n)) * r
+                  for i in range(n)] for t, r, _ in prof]
+        fs = [(rings[0], prof[0][2]), (rings[-1][::-1], prof[-2][2])]
+        fs += [([p[i], q[i], q[(i + 1) % n], p[(i + 1) % n]], k) for p, q, (_, _, k) in zip(rings, rings[1:], prof) for i in range(n)]
+        for f, k in fs:
+            w.add(k, [tuple((round(p.x, 4), round(p.y, 4), round(p.z, 4)) for p in f)])
+
+    def plate(key, c, s, u, wide, high, t):
+        """a box standing on a face with the directions s and u"""
+        s, u = Vector(s).normalized(), Vector(u).normalized()
+        s, u, n = s * wide / 2, u * high / 2, s.cross(u) * t
+        a = [Vector(c) + s * i + u * k for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        b = [p + n for p in a]
+        w.add(key, solid([a, b] + [[a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]] for i in range(4)]))
+
+    def window(x, z, r, d0, d1, bars):
+        """a round window: a white frame with an orange lip, a lit room behind a cross of bars"""
+        turned([(d0, r, "Hull"), (d1 - 2.5, r, "Hull"), (d1, r - 2, "Orange"), (d1, r - 4, "Hull"), (d1 - 5, r - 4.5, "Dark")], (x, 0, z), (0, -1, 0))
+        turned([(d1 - 7, r - 4, "Glow"), (d1 - 4, r - 4, "Glow")], (x, 0, z), (0, -1, 0))
+        y = 2.2 - d1
+        w.add("Hull", beam((x - r + 3.5, y, z), (x + r - 3.5, y, z), 2.6, 2.4))
+        for q in bars:
+            h = math.sqrt((r - 4) ** 2 - q * q)
+            for a, b in ((-h, -1.2), (1.2, h)):
+                w.add("Hull", beam((x + q, y + 0.2, z + a), (x + q, y + 0.2, z + b), 2.6, 2.4))
+    # the hull behind everything, with plate joints
+    put(v, "Panel", -130, 130, 0, 167.5, 15)
+    put(v, "HullD", -130, 130, 167.5, 175, 17.5)
+    for x in range(-105, 130, 25):
+        ink(v, "Dark", x, x + 2.5, 62.5, 167.5, 15)
+    # the deck: tanks, a hangar, radiators between buttresses
+    put(v, "Panel", -130, 130, 0, 57.5, 40)
+    put(v, "Hull", -130, 130, 57.5, 62.5, 65)
+    put(v, "HullD", -130, 130, 52.5, 57.5, 60)
+    for x in (-130, -65, 0, 65, 120):
+        put(v, "Hull", x, x + 10, 0, 52.5, 60)
+        ink(v, "Orange", x, x + 10, 37.5, 42.5, 60)
+    for x in (-103, -80, 87, 108):
+        turned([(0.2, 10.5, "Hull"), (30, 10.5, "Orange"), (36, 10.5, "Hull"), (45, 10.5, "HullD"), (51, 5, "HullD")], (x, -53, 0), (0, 0, 1))
+    cut(v, -50, -5, 0, 47.5, 40, 20)
+    for z in (0, 12.5, 25):
+        put(v, "HullD", -50, -5, z, z + 10, 22.5, 20)
+    put(v, "Orange", -55, 0, 47.5, 52.5, 45)
+    ink(v, "Glow", -47.5, -7.5, 47.5, 50, 45)
+    for x in range(15, 65, 10):
+        put(v, "HullD", x, x + 5, 5, 47.5, 57.5)
+    for x0, x1 in ((-122.5, -85), (-75, -37.5), (85, 122.5)):  # rails
+        put(v, "Hull", x0, x1, 67.5, 70, 65, 62.5)
+        for x in (x0, x1 - 2.5):
+            put(v, "HullD", x, x + 2.5, 62.5, 67.5, 65, 62.5)
+    edge(v, "Orange", (-130, 130), 0, 40, 37.5, 42.5)  # the two ends
+    for d0 in (5, 20):
+        edge(v, "Dark", (-130, 130), d0, d0 + 10, 12.5, 27.5)
+    # the living module on its saddles
+    turned([(-127, 15, "HullD"), (-122, 28, "Hull"), (-114, 38, "Hull"), (-110, 38, "Orange"), (-110, 39.6, "Orange"), (-104, 39.6, "Orange"),
+            (-104, 38, "Hull"), (-33, 38, "Orange"), (-33, 39.6, "Orange"), (-27, 39.6, "Orange"), (-27, 38, "Hull"), (-23, 38, "Hull"),
+            (-15, 28, "Hull"), (-10, 15, "HullD")], (0, -40.4, 106), (1, 0, 0))
+    for x in (-100, -45):
+        put(v, "Panel", x, x + 10, 62.5, 85, 57.5)
+    window(-87.5, 106, 17, 55, 79.8, (0,))
+    window(-49.5, 106, 17, 55, 79.8, (0,))
+    for x, k in ((-94, "Cell"), (-79, "Cell"), (-58, "Panel"), (-43, "Panel")):  # hatches and cells on its slopes
+        plate(k, (x, -40.4 - 24.6, 106 + 24.6), (1, 0, 0), (0, 1, 1), 12, 17, 2)
+        plate("HullD", (x, -40.4 - 24.6, 106 - 24.6), (1, 0, 0), (0, -1, 1), 12, 15, 2)
+    # the dish on its mast
+    turned([(138, 10, "HullD"), (150, 10, "HullD"), (156, 6, "Hull"), (212, 6, "Hull")], (-80, -30, 0), (0, 0, 1))
+    at, d = Vector((-80, -26, 218)), Vector((0, -math.cos(0.4), math.sin(0.4)))
+    turned([(-6, 7, "Panel"), (0, 9, "HullD"), (7, 25, "HullD"), (19, 41, "Orange"), (22.5, 41, "Orange"), (22.5, 37.5, "Hull"), (12, 22, "Hull"),
+            (7, 6, "Hull")], at, d, 12)
+    turned([(6, 3.4, "Orange"), (36, 2.2, "Orange"), (36, 5, "Hull"), (41, 5, "Hull")], at, d)
+    turned([(40.5, 3.4, "Glow"), (43.5, 3.4, "Glow")], at, d)
+    # the tower: collars, the huge window, rows of small ones, the dome
+    turned([(56, 34, "Hull"), (84, 34, "Orange"), (84, 35.8, "Orange"), (91, 35.8, "Orange"), (91, 34, "Hull"), (234, 34, "Orange"), (234, 35.8, "Orange"),
+            (241, 35.8, "Orange"), (241, 31, "HullD"), (247, 31, "HullD"), (247, 26.5, "Glass"), (260, 23.5, "Glass"), (270, 15, "Glass"), (275, 5, "Hull"),
+            (279, 4, "Hull")], (47.5, -39, 0), (0, 0, 1))
+    window(47.5, 191, 30, 45, 79.8, (-9, 9))
+    for f, z in enumerate((106, 124, 142)):
+        for g, (nx, ny) in enumerate(((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0))):
+            n = Vector((nx, ny, 0)).normalized()
+            for q in (-1, 1):
+                c = Vector((47.5, -39, z)) + n * 31 + Vector((-n.y, n.x, 0)) * 6.4 * q
+                plate("Glow" if hsh(f, g, q + 1, 411) < 0.5 else "Cell", c, (-n.y, n.x, 0), (0, 0, 1), 8, 8, 1.4)
+        plate("Dark", Vector((47.5, -39, 227)) + Vector(((f - 1) * 22.2, -31 if f == 1 else -22.2, 0)), ((1, -1, 0), (1, 0, 0), (1, 1, 0))[f], (0, 0, 1), 16, 5, 1.4)
+    plate("Panel", (47.5, -70, 72), (1, 0, 0), (0, 0, 1), 17, 19, 2)
+    plate("Dark", (47.5, -71.9, 71), (1, 0, 0), (0, 0, 1), 11, 15, 1)
+    # the solar wings on their arms: three strips of cells, each further out
+    for side in (-1, 1):
+        for z in (195, 252.5):
+            a, b = sorted((47.5 + side * 25, 47.5 + side * 42.5))
+            put(v, "Panel", a, b, z, z + 5, 25, 20)
+        for q in range(3):
+            a, b = sorted((47.5 + side * (42.5 + 12.5 * q), 47.5 + side * (57.5 + 12.5 * q)))
+            put(v, "Hull", a, b, 177.5, 297.5, 25 + 5 * q, 20 + 5 * q)
+            for k in range(8):
+                ink(v, "CellL" if (k + q) % 5 == 1 else "Cell", a + 2.5, b - 2.5, 180 + 15 * k, 192.5 + 15 * k, 25 + 5 * q)
+    # the docking port
+    put(v, "Hull", 82.5, 130, 62.5, 145, 37.5)
+    put(v, "HullD", 80, 130, 145, 150, 40)
+    turned([(30, 25, "Hull"), (56, 25, "Orange"), (56, 27, "Orange"), (62, 27, "Orange"), (62, 21, "HullD"), (72, 21, "Hull"), (75, 18.5, "Hull"),
+            (75, 15, "Dark"), (66, 13.5, "Dark")], (104, 0, 104), (0, -1, 0))
+    w.add("HullD", beam((91, -68, 104), (117, -68, 104), 4, 3))
+    w.add("HullD", beam((104, -67.6, 91), (104, -67.6, 117), 4, 3))
+    for x, z in ((125, 67.5), (125, 137.5), (85, 137.5)):
+        put(v, "Glow", x, x + 2.5, z, z + 2.5, 40, 37.5)
+    edge(v, "Orange", (82.5, 130), 0, 37.5, 125, 130)
+    for z in (75, 100):
+        for d0 in (5, 20):
+            edge(v, "Glow" if d0 + z == 105 else "Cell", (82.5, 130), d0, d0 + 10, z, z + 12.5)
+    # aerials
+    for x, d, z0, z1 in ((22, 30, 240, 285), (-120, 30, 130, 205), (-22, 30, 128, 160)):
+        w.add("HullD", beam((x, -d, z0), (x, -d, z1), 2.2))
+        w.add("Glow", beam((x, -d, z1), (x, -d, z1 + 4), 3.4))
     return w
 
 
@@ -821,52 +988,104 @@ def CraterRim():
 
 @wall(6, "Zodiac Nebula", (255, 210, 110))
 def NebulaCrag():
-    """deep purple crystal-asteroid crags (lumpy stacked towers on a shared base, floating chunks in the gaps), gold
-    and hot-pink crystal clusters; three constellations of glowing gold star nodes and lines in front of the crags"""
-    w = Wall({"Purple": (100, 64, 172), "PurpleD": (72, 46, 132), "Violet": (138, 94, 214), "Indigo": (60, 50, 128),
-              "Gold": (255, 198, 70), "Pink": (255, 92, 206), "PinkL": (255, 156, 236)})
-    g = w.grid(10.0)
-    keys = ("Purple", "PurpleD", "Violet", "Indigo", "Purple", "Violet")
-    for n, x in enumerate(range(-125, 131, 36)):
-        puff(g, keys[n % 4], (x, -28, 24), (34, 44, 40))
-    m = 0
-    for n, (x, h) in enumerate(((-104, 262), (-46, 196), (20, 292), (84, 230), (122, 150))):
-        z, r = 64.0, 38.0
-        while z < h - r * 0.5:
-            m += 1
-            rr = r * (0.8 + 0.35 * hsh(n, m))
-            puff(g, keys[m % 6], (x + (hsh(n, m, 2) - 0.5) * 26, -26, z), (rr, min(rr, 42), rr * 0.75))
-            z += rr * 0.7
-            r = max(16.0, r * 0.86)
-    chunks = ((-74, 262, 14), (-14, 250, 18), (52, 284, 12), (110, 214, 14), (-12, 160, 12))
-    for n, (x, z, r) in enumerate(chunks):
-        puff(g, keys[n % 4], (x, -30, z), (r, r, r * 0.8))
-    # crystal clusters: gold and pink on tower tops and front bulges
-    sites = [(x, None) for x in (-104, -46, 20, 84, 122)] + [(-80, 120), (50, 100), (-20, 70), (100, 150), (-110, 190)]
-    for n, (x, z) in enumerate(sites):
-        if z is None:
-            zt, yc = column_top(g, x)
-            base, up = (x, min(yc, -12), zt - 4), Vector((0, -0.25, 1))
-        else:
-            base, up = (x, front_y(g, x, z) + 3, z), Vector((0, -1, 0.5))
-        for q in range(3):
-            a = (q - 1) * 0.6 + (hsh(n, q) - 0.5) * 0.3
-            dv = (up.normalized() + Vector((math.sin(a), 0, 0.2 * q))).normalized()
-            key = ("Gold", "Pink", "PinkL")[(n + q) % 3]
-            w.add(key, crystal(Vector(base) + Vector(((q - 1) * 5, 0, 0)), dv, 3 + 2 * hsh(n, q, 2),
-                               (28 if z is None else 20) * (0.6 + 0.5 * hsh(n, q, 3)), roll=n * 0.7))
-    # constellations: star nodes (sparkles) joined by lines, floating just in front of the crags
-    figures = (((-122, 92), (-98, 128), (-70, 116), (-58, 150), (-84, 178), (-110, 160)),
-               ((-30, 210), (-4, 236), (26, 220), (44, 248), (70, 236), (60, 200), (34, 186)),
-               ((40, 60), (66, 84), (96, 74), (112, 104), (88, 126)))
-    for f, pts in enumerate(figures):
-        p3 = [(x, min(-64.0, front_y(g, x, z, -40) - 8), z) for x, z in pts]
-        w.add("Glow", zig(p3, 1.6, 1.0))
-        for n, p in enumerate(p3):
-            w.add("Glow", sparkle(p, 7 if n % 3 == 0 else 5))
-    for n in range(8):  # loose small stars
-        x, z = -120 + 240 * hsh(n, 61), 40 + 240 * hsh(n, 62)
-        w.add("Glow", sparkle((x, front_y(g, x, z, -40) - 4, z), 3 + 2 * hsh(n, 63)))
+    """crags of violet star rock standing in banks of pale nebula cloud, light stone on every ledge and great blue crystals on
+    the tops; between the two highest a temple of the stars: steps, two columns and a round night window with a gold rim, in
+    it the Fishes drawn in stars; the Plough and Cassiopeia stand on the crags beside it"""
+    w = Wall({"Rock": (176, 180, 186), "RockL": (206, 214, 200), "RockD": (142, 140, 168), "Cap": (240, 242, 206), "Cloud": (255, 250, 214),
+              "CloudD": (236, 214, 206), "Night": (96, 92, 150), "NightL": (124, 120, 176), "Gold": (255, 240, 72), "GoldD": (214, 176, 66),
+              "Crys": (70, 236, 214), "CrysL": (150, 255, 226)})
+    v = w.grid(2.5)
+    r25 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
+
+    def crag(x0, x1, top, d, body, t):
+        """a pillar with cut corners: blocks of rock on each other, each set back a little, light stone on its ledges"""
+        z = 0
+        while z < top:
+            z1 = min(top, z + r25(35 + 30 * hsh(t, z, 601)))
+            if top - z1 < 20:
+                z1 = top
+            a, b = x0 + 2.5 * int(3 * hsh(t, z, 602)), x1 - 2.5 * int(3 * hsh(t, z, 603))
+            q = d - 2.5 * int(3 * hsh(t, z, 604))
+            put(v, body, a + 5, b - 5, z, z1, q)
+            put(v, body, a, b, z, z1, q - 5)
+            m = r25(a + (b - a) * (0.3 + 0.4 * hsh(t, z, 605)))  # a rib or a hollow down the front
+            put(v, "RockL" if hsh(t, z, 606) < 0.5 else body, m - 5, m + 5, z, z1 - 7.5, q + 2.5)
+            put(v, "Cap", a + 2.5, b - 2.5, z1 - 5, z1, q + 2.5)
+            put(v, "Cap", a, b, z1 - 5, z1, q - 2.5)
+            z, d = z1, d - 2.5
+
+    def cloud(x, d, z, r, t=0):
+        """blocky cloud: five round-cornered blocks of three sizes, pressed into each other, rosy underneath"""
+        s = -1 if t % 2 else 1
+        for a, b, h, k in ((0, 0, 0, 1), (-1.15 * s, 0.25, 0, 0.72), (1.2 * s, 0.1, 0, 0.62), (0.35 * s, -0.2, 1.15, 0.66), (0.45 * s, 0.75, 0, 0.45)):
+            q = max(5, r25(r * k))
+            x1, d1, z1, up = r25(x + a * r), min(80 - q, r25(d + b * r)), r25(z + h * r), r25(1.75 * q)
+            pad(v, "CloudD", x1, d1, q - 2.5, z1, z1 + 2.5)
+            pad(v, "CloudD", x1, d1, q, z1 + 2.5, z1 + r25(0.55 * q))
+            pad(v, "Cloud", x1, d1, q, z1 + r25(0.55 * q), z1 + up - 2.5)
+            pad(v, "Cloud", x1, d1, q - 2.5, z1 + up - 2.5, z1 + up)
+
+    def stars(pts, x, z, d, k, big=()):
+        """a figure of the sky in front of a face that stands at d"""
+        p3 = [(x + k * a, -d - 1.6, z + k * b) for a, b in pts]
+        w.add("Glow", zig(p3, 1.5, 1.0))
+        for n, p in enumerate(dict.fromkeys(p3)):
+            w.add("Glow", sparkle(p, 7 if n in big else 5))
+    # the crags: the back row high, the front row low
+    for n, (x0, x1, top, d, body) in enumerate((
+            (-130, -97.5, 177.5, 25, "RockD"), (-102.5, -55, 232.5, 32.5, "Rock"), (-60, -25, 205, 20, "RockD"), (-30, 40, 187.5, 12.5, "RockD"),
+            (35, 72.5, 210, 20, "RockD"), (67.5, 112.5, 215, 32.5, "Rock"), (107.5, 130, 165, 25, "RockD"),
+            (-130, -105, 110, 47.5, "Rock"), (-87.5, -62.5, 122.5, 45, "RockD"), (105, 130, 100, 50, "Rock"), (75, 97.5, 115, 45, "RockD"))):
+        crag(x0, x1, top, d, body, n)
+    # the temple: steps, the round night window in its gold rim, a column on each side, a star over it
+    c, h = 5, 132.5
+    for q in range(4):
+        put(v, "RockL" if q % 2 else "Cap", c - 67.5 + 5 * q, c + 67.5 - 5 * q, 10 * q, 10 * q + 10, 77.5 - 7.5 * q)
+    put(v, "RockL", c - 32.5, c + 32.5, 40, 90, 32.5)
+    put(v, "Gold", c - 35, c + 35, 40, 45, 35)
+    arch(v, c, 25, 45, 77.5, 35, 20)
+    octa(v, "Gold", (c, h), 52.5, -40, 0, axis="y", k=0.55)
+    octa(v, "GoldD", (c, h), 47.5, -45, -40, axis="y", k=0.55)
+    octa(v, "Cap", (c, h), 50, -45, -42.5, axis="y", k=0.55, hole=45)
+    for i, j, k in [q for q in v.cells]:  # the window lies 7.5 deep in the rim
+        x, z = abs((i + 0.5) * 2.5 - c), abs((k + 0.5) * 2.5 - h)
+        if x <= 42.5 and z <= 42.5 and x + z <= 42.5 * 1.45:
+            if j < -15:
+                v.cells.pop((i, j, k))
+            elif j == -15:
+                v.cells[(i, j, k)] = "NightL" if (x + z) % 25 < 7.5 else "Night"
+    for q in range(12):  # the twelve signs round the rim
+        a = math.tau * q / 12
+        x, z = r25(c + 47 * math.cos(a)), r25(h + 47 * math.sin(a))
+        put(v, "Night", x - 2.5, x + 2.5, z - 2.5, z + 2.5, 47.5, 45)
+    k = 34
+    p3 = [(c - 2 + k * a, -39.5, h + k * b) for a, b in ((-1, 0), (-0.4, 0.52), (0.25, 0.4), (0.6, 0.1), (1.05, 0.5), (1.05, -0.5), (0.6, -0.1),
+                                                          (0.25, -0.4), (-0.4, -0.52), (-1, 0))]
+    w.add("Glow", zig(p3, 1.8, 1.2))
+    for n, p in enumerate(p3[:-1] + [(c - 2 - 0.5 * k, -39.5, h + 0.12 * k)]):
+        w.add("Glow", sparkle(p, 6.5 if n in (0, 4, 5) else 4.5))
+    for x in (c - 55, c + 55):
+        put(v, "Cap", x - 10, x + 10, 30, 40, 65, 45)
+        drum(w, x, 55, ((39, 7.6, "Cap"), (62, 7.4, "Cap"), (62, 8.6, "Gold"), (67, 8.6, "Gold"), (67, 7.3, "Cap"), (100, 7, "Cap"), (100, 8.2, "Gold"),
+                        (105, 8.2, "Gold"), (105, 6.9, "Cap"), (135, 6.6, "Cap"), (136, 6.6, "Cap")))
+        put(v, "Gold", x - 10, x + 10, 135, 140, 65, 45)
+        put(v, "Cap", x - 7.5, x + 7.5, 140, 145, 62.5, 47.5)
+        w.add("Glow", sparkle((x, -55, 157), 12))
+    w.add("Gold", sparkle((c, -24, 204), 26, 0.36))
+    # figures of the sky on the two crags
+    stars(((-23, 17), (-13, 15), (-4, 8), (4, 1), (5, -12), (20, -14), (23, 1), (7, 1.2)), -78.75, 193, 35, 1.0, (0, 5))
+    stars(((-19, 7), (-10, -8), (0, 3), (10, -9), (19, 8)), 90, 187.5, 35, 1.0, (0, 4))
+    # crystals on the tops and out of the clouds
+    for x, y, z, r, h, lean in ((-80, -17, 226, 13, 73.5, -0.02), (-97, -16, 224, 9, 48, -0.3), (-63, -15, 226, 9, 52, 0.26), (-116, -14, 172, 9, 52, -0.06),
+                                (88, -17, 208, 12.5, 68, 0.04), (105, -15, 206, 8.5, 44, 0.3), (73, -14, 206, 8, 42, -0.24), (119, -14, 160, 8, 46, 0.03),
+                                (-46, -11, 200, 6.5, 36, 0.06), (52, -11, 204, 6.5, 34, -0.04),
+                                (-118, -34, 106, 7, 38, -0.1), (-110, -36, 106, 5, 25, 0.24), (116, -36, 96, 7, 40, 0.08), (108, -38, 96, 5, 26, -0.26),
+                                (-79, -36, 118, 6, 30, -0.08), (88, -36, 111, 6, 30, 0.1)):
+        w.add("CrysL" if r in (9, 8, 5, 6) else "Crys", crystal((x, y, z), (lean, -0.06, 1), r, h, roll=x))
+    # the clouds: a bank along the foot, small ones on the crags
+    for t, (x, d, z, r) in enumerate(((-105, 50, 0, 22.5), (-77.5, 60, 0, 15), (110, 50, 0, 20), (85, 60, 0, 17.5),
+                                      (-117.5, 30, 130, 10), (115, 35, 117.5, 10), (-65, 37.5, 137.5, 10), (72.5, 35, 135, 10))):
+        cloud(x, d, z, r, t)
     return w
 
 
@@ -1275,89 +1494,163 @@ def AccretionWall():
 
 @wall(11, "Mount Olympus", (255, 206, 70))
 def OlympusCliff():
-    """REF-210 Olympus: a white mountain face stepped back in four terraces under a two-peak skyline with a snow cap,
-    colonnades on three ledges (marble columns, gold capitals, an entablature with a gold frieze, shade behind), thin
-    falls of gold light down the face, dark cypress spires and round olive trees on the ledges and crests"""
-    w = Wall({"Rock": (226, 220, 206), "RockW": (238, 230, 212), "RockD": (198, 186, 168), "Marble": (248, 246, 240),
-              "Shade": (168, 156, 150), "Snow": (250, 252, 255), "Gold": (255, 206, 70),
-              "Cypress": (50, 100, 64), "CypressD": (34, 74, 52), "Olive": (150, 172, 98), "OliveD": (118, 142, 80),
-              "Trunk": (124, 98, 72)})
-    g = w.grid(5.0)
-    peaks = ((-55, 300), (70, 278))
-    ledges = (70, 140, 200)  # terrace floors: the face steps back at each
-    deep = (80, 60, 40, 25)  # terrace depths, foot to crest
+    """the mountain of the gods in white marble: in the middle Zeus with the lightning in his fist, in a tall niche with a gold arch;
+    left and right of him halls of columns under a gold frieze, a winged statue on each roof; over him a temple with a stepped gable;
+    a broad stair at the foot, cypresses on the terraces. Light in the lightning and in the falls beside the niche"""
+    w = Wall({"Marble": (184, 178, 172), "MarbleL": (206, 200, 186), "MarbleD": (150, 142, 152), "Shade": (84, 78, 122), "Gold": (200, 140, 38), "GoldD": (150, 96, 34),
+              "Statue": (206, 202, 196), "Rose": (200, 140, 38), "Face": (206, 172, 148), "Rock": (156, 146, 154), "RockD": (126, 116, 142), "Cypress": (52, 124, 66), "CypressD": (32, 92, 60), "Blue": (62, 96, 170)})
+    v = w.grid(2.5)
+    q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
 
-    def top(x):
-        x = q10(x)
-        t = max(max(h - 1.25 * abs(x - px) for px, h in peaks) + 12 * (n1(x, 121, 30) - 0.5), 215)
-        e = abs(x) - 108
-        if e > 0:
-            t -= 40 * math.ceil(e / 10)
-        return math.floor(t / 10) * 10
+    def crag(n, x0, x1, z0, z1, d):
+        """marble rock: courses of big blocks, each course a step further back, a pale top"""
+        z, c = z0, 0
+        while z < z1:
+            t = min(z1, z + 22.5 + 2.5 * int(6 * hsh(n, c, 31)))
+            if z1 - t < 15:
+                t = z1
+            a, m = x0, 0
+            while a < x1:
+                b = min(x1, a + 17.5 + 2.5 * int(7 * hsh(n, c, m, 32)))
+                if x1 - b < 12.5:
+                    b = x1
+                dd = d - 2.5 * c + 2.5 * int(3 * hsh(n, c, m, 33))
+                put(v, "RockD", a, b, z, t, dd - 5)
+                put(v, "Rock", a + 2.5, b - 2.5, z, t - 2.5, dd)
+                put(v, "MarbleL", a, b, t - 5, t, dd + 2.5)
+                a, m = b, m + 1
+            z, c = t, c + 1
 
-    def tier(z):
-        return sum(z >= L for L in ledges)
+    def column(x, d, z0, z1, r):
+        """foot, shaft, gold neck, capital"""
+        k = q5(r + 2)
+        put(v, "MarbleL", x - k, x + k, z0, z0 + 5, d + k, d - k)
+        drum(w, x, d, [(z0 + 4, r, "Marble"), ((z0 + z1) / 2, r * 0.96, "MarbleL"), (z1 - 12, r * 0.88, "Gold"), (z1 - 9.6, r * 0.88, "MarbleL"), (z1 - 4, r * 0.88, "MarbleL")])
+        put(v, "Gold", x - k + 2.5, x + k - 2.5, z1 - 7.5, z1 - 5, d + k - 2.5, d - k + 2.5)
+        put(v, "MarbleL", x - k, x + k, z1 - 5, z1, d + k, d - k)
 
-    runs = ((70, -115, -25), (140, 25, 115), (200, -95, -30))  # colonnades: (ledge, x range)
+    def hall(x0, x1, z0, z1, d, back, cols):
+        """columns before a dark hall; on them a beam, a frieze of gold and blue, a cornice"""
+        cut(v, x0, x1, z0, z1, 80, back)
+        put(v, "Shade", x0, x1, z0, z1, back, 0)
+        for x in cols:
+            column(x, d - 7.5, z0, z1, 5.6)
+        put(v, "MarbleL", x0, x1, z1, z1 + 5, d)
+        put(v, "Blue", x0, x1, z1 + 5, z1 + 12.5, d - 2.5)
+        a = x0
+        while a + 5 <= x1:
+            put(v, "Gold", a, a + 5, z1 + 5, z1 + 12.5, d)
+            a += 10
+        put(v, "MarbleL", x0, x1, z1 + 12.5, z1 + 17.5, d + 2.5)
+        put(v, "Gold", x0, x1, z1 + 17.5, z1 + 20, d, d - 5)
 
-    def depth(x, z):
-        t = tier(z)
-        d = deep[t]
-        lip = z >= (ledges + (999,))[t] - 10  # the top 10 studs of each terrace stay whole: ledge edges, column feet
-        under = any(x0 - 5 <= x <= x1 + 5 and L <= z < L + 40 for L, x0, x1 in runs)
-        if not lip and not under and hsh(math.floor((q10(x) + 130) / 10), t, 126) < 0.3:
-            d -= 10  # recessed bays between rock piers
-        return d
+    def cypress(x, d, z, h):
+        for r, a, b in ((7.5, 0.06, 0.55), (5, 0, 0.8), (2.5, 0, 1)):
+            pad(v, "Cypress", x, d, r, z + q5(a * h), z + q5(b * h), 2.5)
+        pad(v, "CypressD", x, d, 7.5, z + q5(0.06 * h), z + q5(0.22 * h), 2.5)
 
-    def key(x, y, z):
-        if top(x) >= 250 and z > top(x) - 25:
-            return "Snow"
-        return ("Rock", "RockW", "Rock", "RockD", "RockW")[int((z + 8 * n1(q10(x), 123, 40)) // 28) % 5]
-    relief(g, top, depth, key)
-    for c in tops(g):
-        if (c[2] + 1) * 5 >= 240:
-            g.cells[c] = "Snow"
-    # colonnades: columns on the ledge's front edge, an entablature back to the face, the face behind in shade
-    for L, x0, x1 in runs:
-        yf, yb = -deep[tier(L - 1)], -deep[tier(L)]
-        xs = [x for x in range(x0, x1, 5) if top(x) >= L + 45]
-        if not xs:
-            continue
-        x0, x1 = xs[0], xs[-1] + 5
-        g.paint("Shade", lambda x, y, z: x0 < x < x1 and yb < y < yb + 5 and L < z < L + 25)
-        for x in range(x0, x1 - 4, 15):
-            box(g, "Marble", (x, yf, L), (x + 5, yf + 5, L + 20))
-            box(g, "Gold", (x, yf, L + 20), (x + 5, yf + 5, L + 25))
-        box(g, "Marble", (x0, yf, L + 25), (x1, yb, L + 30))
-        box(g, "Gold", (x0, yf, L + 30), (x1, yf + 5, L + 35))
-    # falls of gold light: recessed glowing lines from under the crest down the terraces
-    f = fronts(g)
-    for x, z0, z1 in ((-2.5, 10, 300), (-112.5, 110, 300), (72.5, 180, 300), (102.5, 10, 135), (-62.5, 240, 300)):
-        i = math.floor(x / 5)  # each clear of the colonnades
-        for k in range(z0 // 5, int((min(z1, top(x) - 15)) // 5)):
-            seam(g, f, i, k)
-    # cypress spires and olive trees on ledges (between the colonnades) and on the crests
-    t = X.Vox(5.0, {})
-    sites = [(x, L, -(deep[tier(L - 1)] + deep[tier(L)]) / 2) for L, xs in ((70, (0, 20, 45, 90, 115)), (140, (-110, -60, -15, 0)),
-                                                                             (200, (0, 15, 60, 100))) for x in xs]
-    sites += [(x,) + column_top(g, x) for x in (-80, -40, -25, 55, 85)]
-    for n, (x, z, y) in enumerate(sites):
-        if top(x) < z + 10:
-            continue
-        x, y = math.floor(x / 5) * 5 + 2.5, min(math.floor(y / 5) * 5 + 2.5, -12.5)  # cell centres: odd-width boxes
-        near = (lambda px, x=x: abs(px - x) < 14)
-        if n % 3 != 1:  # cypress: a 15-wide two-tone dark green column (round plus section) under a 5-wide spire
-            h = 40 + 10 * int(hsh(n, 125) * 3)
-            octa(t, "Cypress", (x, y), 7.5, z, z + h - 20, k=0.8)
-            box(t, "Cypress", (x - 2.5, y - 2.5, z + h - 20), (x + 2.5, y + 2.5, z + h))
-            t.paint("CypressD", lambda px, py, pz, x=x: near(px) and px > x, only=["Cypress"])
-        else:  # olive: a short trunk under a wide grey-green crown
-            box(t, "Trunk", (x - 2.5, y - 2.5, z), (x + 2.5, y + 2.5, z + 10))
-            puff(t, "Olive", (x, y, z + 16), (13, 9, 8))
-            t.paint("OliveD", lambda px, py, pz, n=n: near(px) and hsh(math.floor(px / 5), math.floor(pz / 5), n) < 0.3,
-                    only=["Olive"])
-    setcells(g, t)
-    SkyP.prune(w)
+    # the mountain behind
+    crag(1, -130, -62.5, 127.5, 215, 32.5)
+    crag(2, -130, -100, 215, 250, 20)
+    crag(3, 62.5, 130, 160, 225, 30)
+    crag(4, 97.5, 130, 225, 262.5, 20)
+    # the foot: a wall with pilasters and round niches, the stair in the middle
+    put(v, "Marble", -130, 130, 0, 55, 70)
+    put(v, "MarbleD", -130, 130, 0, 7.5, 75)
+    put(v, "Gold", -130, 130, 45, 47.5, 72.5)
+    put(v, "MarbleL", -130, 130, 47.5, 55, 77.5)
+    for s in (-1, 1):
+        for q in range(4):
+            x = s * (47.5 + 25 * q)
+            arch(v, x, 15, 7.5, 40, 80, 60)
+            ink(v, "Shade", x - 7.5, x + 7.5, 7.5, 40, 60)
+            put(v, "MarbleL", *sorted((x + s * 10, x + s * 15)), 0, 47.5, 75)
+    cut(v, -35, 35, 0, 55, 80, 50)
+    for q in range(11):
+        put(v, "MarbleL" if q % 2 else "Marble", -25, 25, 5 * q, 5 * q + 5, 80 - 2.5 * q)
+    for x in (-35, 25):
+        put(v, "Marble", x, x + 10, 0, 55, 77.5)
+        put(v, "MarbleL", x, x + 10, 55, 60, 80, 50)
+    # the two halls
+    crag(5, 42.5, 130, 55, 90, 62.5)
+    put(v, "Marble", -130, -42.5, 55, 127.5, 40)
+    hall(-130, -42.5, 55, 107.5, 75, 42.5, (-117.5, -97.5, -77.5, -57.5))
+    put(v, "Marble", 42.5, 130, 90, 162.5, 30)
+    hall(42.5, 130, 90, 142.5, 62.5, 30, (57.5, 77.5, 97.5, 117.5))
+    # the niche
+    put(v, "Marble", -42.5, 42.5, 55, 212.5, 47.5)
+    arch(v, 0, 65, 55, 200, 80, 20)
+    ink(v, "Shade", -35, 35, 55, 200, 20)
+    for k in range(16):
+        zz = 2.5 * k + 1.25
+        a, b = (q5(math.sqrt(max(0, rr * rr - zz * zz))) for rr in (38.75, 32.5))
+        for lo, hi in ((-a, -b), (b, a)):
+            put(v, "Gold", lo, hi, 167.5 + 2.5 * k, 170 + 2.5 * k, 50, 40)
+    put(v, "MarbleL", -45, 45, 207.5, 212.5, 52.5)
+    octa(v, "Gold", (0, 170), 25, -25, -15, axis="y")
+    octa(v, "GoldD", (0, 170), 17.5, -27.5, -15, axis="y")
+    for x in (-40, 35):  # the falls of light
+        put(v, "Gold", x - 2.5, x + 7.5, 125, 132.5, 57.5, 40)
+        put(v, "GoldD", x - 2.5, x + 7.5, 132.5, 137.5, 52.5, 40)
+        put(v, "Glow", x, x + 5, 62.5, 125, 52.5, 47.5)
+        put(v, "Gold", x - 2.5, x + 7.5, 55, 62.5, 57.5, 40)
+    # Zeus
+    put(v, "Marble", -25, 25, 55, 77.5, 65, 20)
+    put(v, "Gold", -27.5, 27.5, 77.5, 82.5, 67.5, 20)
+    put(v, "Blue", -17.5, 17.5, 60, 72.5, 65, 60)
+    z, d = 82.5, 40
+
+    def b(key, x0, x1, z0, z1, d1, d0=0.0):
+        put(v, key, x0, x1, z + z0, z + z1, d + d1, d + d0)
+    b("Statue", -17.5, 17.5, 5, 40, 12.5, -10)  # the robe in folds
+    for x in (-17.5, -10, -2.5, 5, 12.5):
+        b("Statue", x, x + 5, 0, 37.5, 15, -10)
+    b("Gold", -15, 15, 40, 45, 15, -7.5)
+    b("Statue", -17.5, 17.5, 45, 67.5, 12.5, -7.5)
+    b("Statue", -15, 15, 50, 65, 15, -7.5)
+    for q in range(6):  # the cloth over his shoulder
+        b("Blue", -17.5 + 5 * q, -7.5 + 5 * q, 62.5 - 4 * q - (62.5 - 4 * q) % 2.5, 67.5 - 4 * q - (67.5 - 4 * q) % 2.5, 17.5, 0)
+    b("Statue", -5, 5, 67.5, 72.5, 7.5, -2.5)
+    b("Face", -7.5, 7.5, 72.5, 90, 10, -5)  # head, beard, hair, wreath
+    b("MarbleL", -7.5, 7.5, 67.5, 77.5, 15, 5)
+    b("MarbleL", -5, 5, 62.5, 67.5, 17.5, 5)
+    b("MarbleL", -10, 10, 75, 90, 5, -7.5)
+    b("MarbleL", -10, 10, 90, 95, 10, -7.5)
+    b("Gold", -10, 10, 87.5, 90, 12.5, -7.5)
+    for x in (-5, 2.5):
+        b("Shade", x, x + 2.5, 80, 82.5, 10, 7.5)
+    b("Statue", -27.5, -17.5, 55, 67.5, 10, -5)  # one hand on the staff
+    b("Statue", -27.5, -20, 35, 55, 10, -2.5)
+    b("Gold", -25, -22.5, 0, 82.5, 15, 12.5)
+    b("Gold", -27.5, -20, 82.5, 90, 17.5, 10)
+    b("Statue", 17.5, 30, 57.5, 67.5, 10, -5)  # the other up, with the lightning
+    b("Statue", 22.5, 30, 67.5, 85, 12.5, 2.5)
+    for q in range(5):
+        b("Glow", 25 - 2.5 * q, 35 - 2.5 * q, 115 - 5 * q, 120 - 5 * q, 20, 15)
+        b("Glow", 30 - 2.5 * q, 37.5 - 2.5 * q, 85 - 5 * q, 90 - 5 * q, 20, 15)
+    b("Glow", 15, 37.5, 90, 95, 20, 15)
+    b("Glow", 20, 22.5, 57.5, 65, 20, 15)
+    b("Statue", 22.5, 32.5, 75, 82.5, 22.5, 2.5)  # his fist
+    # the temple on top
+    put(v, "MarbleL", -65, 65, 212.5, 217.5, 40)
+    put(v, "Marble", -60, 60, 217.5, 222.5, 35)
+    put(v, "Shade", -50, 50, 222.5, 257.5, 10)
+    for q in range(6):
+        column(-50 + 20 * q, 25, 222.5, 257.5, 4.2)
+    put(v, "MarbleL", -57.5, 57.5, 257.5, 262.5, 35)
+    put(v, "Gold", -57.5, 57.5, 262.5, 267.5, 32.5)
+    for q in range(6):
+        r = 60 - 10 * q
+        put(v, "Marble", -r, r, 267.5 + 5 * q, 272.5 + 5 * q, 27.5)
+        for lo, hi in ((-r - 2.5, -r + 10), (r - 10, r + 2.5)):
+            put(v, "MarbleL", lo, hi, 267.5 + 5 * q, 275 + 5 * q, 35)
+    octa(v, "Gold", (0, 278.75), 8.75, -32.5, -20, axis="y")
+    # statues on the roofs of the halls, cypresses
+    hero(v, -87.5, 127.5, 52.5, 0)
+    hero(v, 87.5, 162.5, 45, 1)
+    for a in ((-120, 57.5, 127.5, 55), (-55, 60, 127.5, 47.5), (55, 47.5, 162.5, 47.5), (120, 47.5, 162.5, 55), (-117.5, 15, 250, 45), (115, 12.5, 262.5, 37.5), (-80, 20, 215, 50), (80, 17.5, 225, 47.5),
+              (55, 72.5, 55, 50), (120, 72.5, 55, 45)):
+        cypress(*a)
     return w
 
 
@@ -2224,12 +2517,12 @@ MEGA_SIDE = "RLRRLLRLURLURLRU"  # Corridor.luau MEGAS: no wall in front of the s
 CLIMB = math.radians(20)
 ALONG, ABOVE = Vector((0, math.sin(CLIMB), -math.cos(CLIMB))), Vector((0, math.cos(CLIMB), math.sin(CLIMB)))
 # the light of each section, fitted on 2026-12-25 to the game's pictures in qa/day4_coverage/map_before_pc_16x9 (mean error
-# 4 to 8 of 255; section 1 is only rough): log light on a face looking -x, +x, -y, +y, down, up in the Blender view (r, g, b
+# 4 to 8 of 255; sections 1 and 2 again on 2026-12-26, to map before1227): log light on a face looking -x, +x, -y, +y, down, up in the Blender view (r, g, b
 # each), then contrast, brightness, saturation, haze (r, g, b). 13 to 16 have no pictures of the game yet: the row of a section with the
 # sun in the same place (7, 12, 8, 11), turned until a mid grey shows about the section's OutdoorAmbient, as it does in the other twelve
 LOOK = {
-    1: (-1.55, -1.05, -0.98, -1.81, -1.21, -1.31, -1.71, -1.15, -1.18, -0.5, -0.5, -0.5, -0.5, -0.31, 0.63, -1.49, -0.94, -1.06, 0.54, 0.32, 1.26, -0.01, -0.01, 0.12),
-    2: (-0.38, -0.61, -0.34, -0.84, -1.13, -0.85, -0.68, -1.01, -0.72, -0.5, -0.5, -0.5, -0.82, -1.15, -0.81, -0.15, -0.38, -0.19, 0.92, 0.31, 1.28, -0.01, -0.03, -0.01),
+    1: (-2.16, -1.93, -1.79, -2.62, -2.3, -2.08, -2.27, -2.03, -1.85, -0.5, -0.5, -0.5, -2.4, -2.13, -1.91, -1.56, -1.42, -1.37, 0.93, 0.55, 1.15, -0.03, -0.02, -0.02),
+    2: (-1.74, -1.91, -1.68, -2.07, -2.47, -2.06, -1.87, -2.16, -1.81, -0.5, -0.5, -0.5, -2.04, -2.33, -1.99, -1.51, -1.65, -1.54, 0.87, 0.55, 1.23, -0.02, -0.03, -0.02),
     3: (-2.31, -2.04, -1.75, -3.47, -2.97, -2.27, -3.23, -2.73, -2.12, -0.5, -0.5, -0.5, -3.58, -3.1, -2.28, -2.54, -2.17, -1.85, 2.13, 0.58, 1.07, 0, 0, 0.03),
     4: (-3.82, -3.36, -2.45, -3.79, -3.35, -2.44, -2.88, -2.61, -2.07, -0.5, -0.5, -0.5, -3.16, -2.87, -2.2, -1.82, -1.7, -1.56, 2.1, 0.61, 1.33, 0, 0, 0),
     5: (-3.51, -3.38, -2.66, -2.94, -2.85, -2.42, -3.02, -2.91, -2.44, -0.5, -0.5, -0.5, -3.03, -2.93, -2.51, -2.37, -2.33, -2.07, 2.74, 0.89, 1.19, 0, 0, 0),

@@ -19,6 +19,7 @@
 --   Gain = lifts a quiet recording or lowers a loud one: every volume of the key is multiplied by it, the ones that calls ask for too.
 --   Most = how many of it sound at once (12 without it), then the oldest fades out: for what comes many times a second.
 --   Season (music) = it takes its turn only while Frostfall's season runs.
+--   Chapter (music) = it takes its turn only while the player is in that one of AudioConfig.Chapters.
 --   Film = ends with the film (loops and risers). Groups Bed and Cue always do.
 --   Lift (cues) = { from, to, times }: a quiet place in the recording, in its seconds. The volume grows to that many times itself by
 --     `to` and is back 0.3 s later, or the music would dim there.
@@ -46,6 +47,7 @@ export type SoundDef = {
 	Gain: number?,
 	Most: number?,
 	Season: boolean?,
+	Chapter: number?,
 	Hit: number?,
 	Break: boolean?,
 	Over: boolean?,
@@ -91,10 +93,13 @@ AudioConfig.LoadMusic = { "CueHome", "CueCalm", "CueDread", "CueChase", "CueHero
 -- -25.5 LUFS (the cues: -26 to -23), and a track must not dim by itself: From skips a quiet start, Till a quiet end.
 -- `python tools/film_mix.py MusicHub` shows both.
 AudioConfig.Playlists = {
-	Hub = { "MusicHub", "MusicHub2", "MusicWinter" },
-	Flight = { "MusicFlight", "MusicFlight2" },
+	Hub = { "MusicHub", "MusicHub2", "MusicHub3", "MusicHub4", "MusicWinter" },
+	Flight = { "MusicFlight", "MusicFlight2", "MusicStars1", "MusicStars2", "MusicSpace1", "MusicSpace2", "MusicMyth1", "MusicMyth2", "MusicDawn1", "MusicDawn2" },
 	Frost = { "MusicFrost1", "MusicFrost2", "MusicFrost3", "MusicFrost4" },
 }
+-- The flight's music grows with the player (owner, 2026-12-26: the same four pieces for two hours): the first section of each chapter, by the
+-- farthest one he has landed in. Sky adventure, stars, deep space, myth, dawn: two tracks each, and only his chapter's are loaded.
+AudioConfig.Chapters = { 1, 4, 7, 11, 14 }
 
 local J = { 0.93, 1.09 }
 
@@ -181,8 +186,18 @@ AudioConfig.Sounds = {
 	-- music / ambience (music keys are played only by AudioController's playlists)
 	MusicHub = { Id = id("9043322996"), Group = "Music", Volume = 0.9, From = 6, Till = 100.5, Looped = false, MaxSeconds = 180 },
 	MusicHub2 = { Id = id("9043323481"), Group = "Music", Volume = 1.04, From = 5, Till = 108.5, Looped = false, MaxSeconds = 180 },
-	MusicFlight = { Id = id("1837824805"), Group = "Music", Volume = 0.51, Till = 115, Looped = false, MaxSeconds = 180 },
-	MusicFlight2 = { Id = id("1842036004"), Group = "Music", Volume = 0.97, From = 6, Till = 122.5, Looped = false, MaxSeconds = 180 },
+	MusicHub3 = { Id = id("1839924352"), Group = "Music", Volume = 1.25, From = 57.5, Till = 157, Looped = false, MaxSeconds = 180 },
+	MusicHub4 = { Id = id("9042074537"), Group = "Music", Volume = 1.55, Till = 86, Looped = false, MaxSeconds = 180 },
+	MusicFlight = { Id = id("1837824805"), Group = "Music", Volume = 0.51, Till = 115, Chapter = 1, Looped = false, MaxSeconds = 180 },
+	MusicFlight2 = { Id = id("1842036004"), Group = "Music", Volume = 0.97, From = 6, Till = 122.5, Chapter = 1, Looped = false, MaxSeconds = 180 },
+	MusicStars1 = { Id = id("9043541619"), Group = "Music", Volume = 1.28, Till = 164, Chapter = 2, Looped = false, MaxSeconds = 180 },
+	MusicStars2 = { Id = id("1842186397"), Group = "Music", Volume = 1.3, Till = 148, Chapter = 2, Looped = false, MaxSeconds = 180 },
+	MusicSpace1 = { Id = id("9042799548"), Group = "Music", Volume = 0.75, Till = 135, Chapter = 3, Looped = false, MaxSeconds = 180 },
+	MusicSpace2 = { Id = id("9043467624"), Group = "Music", Volume = 0.76, Till = 139.5, Chapter = 3, Looped = false, MaxSeconds = 180 },
+	MusicMyth1 = { Id = id("9042798478"), Group = "Music", Volume = 0.63, From = 1.5, Till = 107, Chapter = 4, Looped = false, MaxSeconds = 180 },
+	MusicMyth2 = { Id = id("9043657042"), Group = "Music", Volume = 0.78, Till = 135, Chapter = 4, Looped = false, MaxSeconds = 180 },
+	MusicDawn1 = { Id = id("9042798921"), Group = "Music", Volume = 0.67, From = 27.5, Till = 113.5, Chapter = 5, Looped = false, MaxSeconds = 180 },
+	MusicDawn2 = { Id = id("9045286084"), Group = "Music", Volume = 1.1, From = 45.5, Till = 141, Chapter = 5, Looped = false, MaxSeconds = 180 },
 	-- Frostfall: strings, piano, glockenspiel and bells of one album (Kosinus, Christmas Adventure), in the versions without brass and choir.
 	MusicFrost1 = { Id = id("9038460626"), Group = "Music", Volume = 1.4, Till = 73, Looped = false, MaxSeconds = 180 },
 	MusicFrost2 = { Id = id("9038459639"), Group = "Music", Volume = 1.14, Till = 93.5, Looped = false, MaxSeconds = 180 },

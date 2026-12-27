@@ -32,9 +32,9 @@ do
 	OVERRIDE
 end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
--- seconds measured in the live game (tools/wake_probe.py, 2026-12-25): the fall up to the pick (whole for the first three
--- landings), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
-local FILM = { FallWhole = 18, Fall = 8, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Wings = 17.7, -- (the wings: on top of shopSeconds)
+-- seconds measured in the live game (tools/wake_probe.py, 2026-12-25; the short fall and the short films 2026-12-26): the fall up to the
+-- pick (whole for the first landing in a section, the crash alone unless the section's rarest pet is in a cloud), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
+local FILM = { FallWhole = 18, Fall = 8, Crash = 3.4, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Wings = 17.7, -- (the wings: on top of shopSeconds)
 	ShortLength = { Common = 5.5, Uncommon = 5.8, Rare = 6.6, Epic = 7.5, Legendary = 8.2 } }
 C.Luck = Luck
 do
@@ -554,6 +554,7 @@ local function play(seed, skill)
 		if z > best and flights > 1 then
 			pass(FILM.Section * skill.watch)
 		end
+		local fresh = z > best
 		best = math.max(best, z)
 		-- pets
 		local luck = math.clamp(luckNow() + runLuck + streak + (if surge then Events.Surge.LuckAdd else 0), 1, Events.LuckCap)
@@ -627,21 +628,21 @@ local function play(seed, skill)
 			end
 			local isNew = not index[r.speciesId]
 			if tier > shownTier then
-				local first = true
-				for id in index do
-					first = first and Pets.ById[id].Rarity ~= r.rarity
-				end
-				shownPet, shownTier = { rarity = r.rarity, whole = isNew and (first or tier >= 5) }, tier
+				shownPet, shownTier = { rarity = r.rarity, whole = Pets.GetsWholeFilm(r.speciesId, isNew) }, tier
 			end
-			plain = plain and not isNew and tier < 4
+			plain = plain and not isNew and not Pets.IsChase(r.speciesId) and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
 			add(r.speciesId, size, mut, nil, n)
 		end
 		refresh()
 		doing = "film"
+		local lucky = flights == 2
+		for _, o in offered do
+			lucky = lucky or Pets.IsChase(o.r.speciesId)
+		end
 		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0)
 			elseif shownPet.whole then Pets.Rarities[shownPet.rarity].RevealSeconds + FILM.Whole
 			else (FILM.ShortLength[shownPet.rarity] or 9) + FILM.Short
-		pass(((if flights <= 3 then FILM.FallWhole else FILM.Fall) + film + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
+		pass(((if flights == 1 or fresh then FILM.FallWhole elseif lucky then FILM.Fall else FILM.Crash) + film + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
 		doing = "hub"
 		pass(OPT.returnSeconds)
 		local m = math.floor(t / 60)

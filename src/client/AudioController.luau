@@ -9,7 +9,8 @@
 -- Pair key played with it, as loud and as far away (two-element rule). WindLoop volume and pitch follow the flight speed (State.Run.S).
 -- Music: one playlist per state (Flight = Launching/Flying/Diving, else Hub; PlaySfx("Boreas") = he is there: his festive one, in the
 -- hub and in flight, until PlaySfx("Boreas", { Stop = true })); switching state pauses one state's track and resumes the other's; a track near its end crosses into the next one; the Settings sliders set each
--- group (MusicVolume 0 stops the music).
+-- group (MusicVolume 0 stops the music). The flight's tracks grow with the player (AudioConfig.Chapters): a new chapter's come in at
+-- the next launch or where a track ends, and only one chapter's are loaded, two while they change.
 -- The music keeps one level (owner, 2026-12-22): nothing turns it down for another sound, the limiter is on the effects alone, one
 -- piece always crosses into the next, and a leveller lifts what a recording itself plays softly (AudioConfig.Level).
 -- What rings out is never cut (owner, 2026-12-22: "certain audios are being cutoff"): a held breath lets it die away like an echo, and
@@ -140,6 +141,8 @@ local musicState = "Hub"
 local ground = "Hub" -- where the player is: Hub or Flight
 local boreas = false -- he is there: his playlist, wherever the player is
 local musicOn = true
+local chapter = 0 -- whose flight tracks play, a number of AudioConfig.Chapters; 0 = none yet
+local opened = 0 -- the player's own, by the farthest section he has landed in: its tracks load first; 0 = his save has not loaded
 local userVolume: { [string]: number } = {} -- SoundGroup name -> the Settings slider (0 to 1)
 
 -- the held breath
@@ -654,12 +657,34 @@ local function stateOfTrack(key: string): string
 	return "Hub"
 end
 
+-- The flight's music becomes that of the player's chapter once a track of it has loaded. Asked only at a launch and where a track ends:
+-- no flight changes its music half way because a section begins. The tracks of the chapter before then go from memory
+local function settleChapter()
+	for key, def in Sounds do
+		local t = def.Chapter == opened and tracks[key]
+		if t and (t.IsLoaded or chapter == 0) then
+			chapter = opened
+		end
+	end
+	for key, t in tracks do
+		if chapter == opened and (Sounds[key].Chapter or chapter) ~= chapter then
+			current.Flight = if current.Flight == t then nil else current.Flight
+			if not t.IsPlaying then -- (one that still fades out goes the next time)
+				tracks[key], keyOf[t], till[t] = nil, nil, nil
+				t:Destroy()
+			end
+		end
+	end
+end
+
 local function startNext(state: string, seconds: number)
+	settleChapter()
 	local list = AudioConfig.Playlists[state] or {}
 	local s: Sound?, place = nil, 0
 	for n = 0, #list - 1 do -- the next one in order, or the first after it that has loaded: music that has to load leaves a hole
 		local i = (nextIndex[state] + n) % #list + 1
-		local out = Sounds[list[i]].Season and not EventsConfig.FrostState(workspace:GetServerTimeNow()).Live
+		local due = Sounds[list[i]]
+		local out = due.Season and not EventsConfig.FrostState(workspace:GetServerTimeNow()).Live or (due.Chapter or chapter) ~= chapter
 		local t = if out then nil else tracks[list[i]]
 		local ready = t and t.IsLoaded and not t.IsPlaying
 		if t and (ready or not s) then
@@ -718,10 +743,10 @@ local function onTrackEnded(state: string, s: Sound)
 	end
 end
 
--- the tracks of Frostfall's two weeks take memory only then
+-- the tracks of Frostfall's two weeks take memory only then, those of a chapter only when the player has come to it
 local function addTracks(season: boolean)
 	for key, def in Sounds do
-		if def.Group == "Music" and def.Id ~= "" and not tracks[key] and (def.Season or stateOfTrack(key) == "Frost") == season then
+		if def.Group == "Music" and def.Id ~= "" and not tracks[key] and (def.Season or stateOfTrack(key) == "Frost") == season and (def.Chapter or opened) == opened then
 			local s = newSound(key, def, "Music")
 			tracks[key] = s
 			keyOf[s] = key
@@ -739,6 +764,18 @@ local function addSeason()
 	end
 end
 
+local function openChapter()
+	local me = Players.LocalPlayer
+	if me and me:GetAttribute("DataLoaded") == true then -- (until then BestZone is 0 for everyone)
+		local best = tonumber(me:GetAttribute("BestZone")) or 0
+		opened = 1
+		for i, first in AudioConfig.Chapters do
+			opened = if best >= first then i else opened
+		end
+		addTracks(false)
+	end
+end
+
 -- the playlist that is due now. One that still loads takes over when it can: until then the one before it plays on
 local function settleMusic()
 	local state = if boreas then "Frost" else ground
@@ -746,6 +783,7 @@ local function settleMusic()
 		return
 	end
 	local old, ready = current[musicState], false
+	settleChapter()
 	for _, key in AudioConfig.Playlists[state] do
 		ready = ready or tracks[key] ~= nil and tracks[key].IsLoaded
 	end
@@ -948,6 +986,7 @@ function AudioController.Init(c: any)
 		end
 	end
 	addTracks(false)
+	openChapter()
 	addSeason()
 	workspace:GetAttributeChangedSignal("FrostStart"):Connect(addSeason) -- (the server may learn the season's first day after this)
 
@@ -1013,6 +1052,8 @@ function AudioController.Init(c: any)
 	local me = Players.LocalPlayer
 	if me then
 		me:GetAttributeChangedSignal("FilmShot"):Connect(onFilmShot)
+		me:GetAttributeChangedSignal("DataLoaded"):Connect(openChapter)
+		me:GetAttributeChangedSignal("BestZone"):Connect(openChapter)
 		-- Roblox's own sounds of his body (steps, jump, fall) belong to no group, so no slider reached them; and what loops goes on in
 		-- flight, where PlatformStand holds the body
 		local body = group("Body", groups.SFX, 1)

@@ -15176,5 +15176,96 @@
   "assetId": "95540193331748",
   "name": "PenSign",
   "time": "2026-12-26 03:31"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\ValleyCliff.glb",
+  "type": "Model",
+  "assetId": "93078525406649",
+  "name": "Constellation_SectionWall_ValleyCliff",
+  "time": "2026-12-26 18:41"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\CumulusWall.glb",
+  "type": "Model",
+  "assetId": "80189957437968",
+  "name": "Constellation_SectionWall_CumulusWall",
+  "time": "2026-12-26 18:41"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\OlympusCliff.glb",
+  "type": "Model",
+  "assetId": "138524902615583",
+  "name": "Constellation_SectionWall_OlympusCliff",
+  "time": "2026-12-26 18:41"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\OrbitHull.glb",
+  "type": "Model",
+  "assetId": "90482963143329",
+  "name": "Constellation_SectionWall_OrbitHull",
+  "time": "2026-12-26 18:42"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\NebulaCrag.glb",
+  "type": "Model",
+  "assetId": "137899450632051",
+  "name": "Constellation_SectionWall_NebulaCrag",
+  "time": "2026-12-26 18:42"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\DragonRibs.glb",
+  "type": "Model",
+  "assetId": "76355008518850",
+  "name": "Constellation_SkyProp_DragonRibs",
+  "time": "2026-12-26 18:43"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\IceBlockRing.glb",
+  "type": "Model",
+  "assetId": "78364169476206",
+  "name": "Constellation_SkyProp_IceBlockRing",
+  "time": "2026-12-26 18:43"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\HullGate.glb",
+  "type": "Model",
+  "assetId": "116019931765417",
+  "name": "Constellation_SkyProp_HullGate",
+  "time": "2026-12-26 18:43"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\WorkshopSwirl.png",
+  "type": "Image",
+  "assetId": "84256620021339",
+  "name": "WorkshopSwirl",
+  "time": "2026-12-26 21:16"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\WorkshopQuarterSwirl.png",
+  "type": "Image",
+  "assetId": "122382516815015",
+  "name": "WorkshopQuarterSwirl",
+  "time": "2026-12-26 21:16"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\WorkshopHalfwaySwirl.png",
+  "type": "Image",
+  "assetId": "106743697045139",
+  "name": "WorkshopHalfwaySwirl",
+  "time": "2026-12-26 21:16"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\WorkshopThreeQuarterSwirl.png",
+  "type": "Image",
+  "assetId": "129596749879599",
+  "name": "WorkshopThreeQuarterSwirl",
+  "time": "2026-12-26 21:16"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\WorkshopMaxedSwirl.png",
+  "type": "Image",
+  "assetId": "127061504356083",
+  "name": "WorkshopMaxedSwirl",
+  "time": "2026-12-26 21:16"
  }
 ]

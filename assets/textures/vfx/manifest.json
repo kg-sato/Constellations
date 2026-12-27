@@ -512,5 +512,15 @@
   "file": "tier_cinder.png",
   "name": "tier_cinder",
   "use": "Pet tiers above Secret (tier_high.py): cinder."
+ },
+ {
+  "file": "vfx_portal_arms.png",
+  "name": "vfx_portal_arms",
+  "use": "Arms of light and the light on the ring's edge, turned over a training portal; white, tinted by the look."
+ },
+ {
+  "file": "vfx_portal_blocks.png",
+  "name": "vfx_portal_blocks",
+  "use": "Shaded blocks that wind into a training portal, turned over it; white, tinted by the look."
  }
 ]

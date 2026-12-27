@@ -22,9 +22,20 @@ local ACCENTS = {
 	RGB(255, 95, 95), RGB(255, 165, 60), RGB(255, 215, 60), RGB(120, 220, 90),
 	RGB(70, 190, 255), RGB(125, 125, 255), RGB(200, 110, 255), RGB(255, 120, 200),
 }
-local BASE = RGB(140, 222, 96)
+local BASE = RGB(126, 212, 84)
 local WHITE = RGB(248, 248, 255)
 local NEST = Vector3.new(3.6, 0.5, 3.6)
+-- the plants in a pen (2026-12-26): kind, plot-local X and Z as shares of the half slab, turned, size. Along the fence, outside the
+-- pets' walk (WorldConfig.Pen) and the gate; none collides. The folder's name is the one Performance Mode draws only from near
+local GREENS: { { any } } = {
+	{ "Bush", -0.78, 0.78, 30, 0.9 },
+	{ "Bush", 0.8, 0.76, 200, 0.8 },
+	{ "Tuft", -0.42, 0.84, 80, 1 },
+	{ "Tuft", 0.84, 0.3, 140, 1.1 },
+	{ "Tuft", -0.84, -0.2, 260, 1 },
+	{ "Tuft", 0.76, -0.8, 20, 0.95 },
+	{ "Tuft", -0.76, -0.8, 310, 1.05 },
+}
 
 -- Heights on the slab (slab top = topY): nest topY - 0.05 .. topY + 0.45, fence posts topY - 0.15 .. topY + 3.05, back rails
 -- centred topY + 1.15 / 2.35, side rails topY + 1.23 / 2.43 (side rails stop 0.45 short of the corner posts' centre
@@ -46,7 +57,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	Util.Stream(m, Enum.ModelStreamingMode.Persistent)
 
 	local base = Part({ Name = "Base", Size = size, CFrame = pcf * CFrame.new(0, topY - half.Y, 0), Color = BASE, Solid = true, Shadow = false, Parent = m }) -- turned with the pen
-	Util.Studs(ctx, base, "StudTile", 4)
+	Util.Studs(ctx, base, "CheckerStud", 12) -- three mown squares to a side of the gate, smaller than the plaza's
 	m.PrimaryPart = base
 
 	for k = 1, WC.PEDESTALS_PER_PLOT do
@@ -97,6 +108,20 @@ local function buildPlot(ctx: Ctx, i: number): Model
 				end
 			end
 			look.Parent = fence
+		end
+	end
+	local plants = Util.Folder("GroundPlants", m)
+	for _, g in GREENS do
+		local plant = Util.Asset(ctx, "Props", "HubGround" .. g[1])
+		if plant then
+			plant:ScaleTo(plant:GetScale() * g[5])
+			plant:PivotTo(pcf * CFrame.new(g[2] * half.X, topY - 0.05, g[3] * half.Z) * CFrame.Angles(0, math.rad(g[4]), 0))
+			for _, d in plant:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CastShadow = false
+				end
+			end
+			plant.Parent = plants
 		end
 	end
 	-- invisible walls carry the collision: back, the sides (they stop short of the back wall), the front left and right of

@@ -115,15 +115,25 @@ A call can ask for less or more than the key's own volume. The music's middle is
 
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
-| MusicFrost3 | AudioController | while Boreas is there | -14.3 | -23.1 | 119 s | 1, crossing |
+| MusicFrost3 | AudioController | while Boreas is there | -15.4 | -24.4 | 119 s | 1, crossing |
+| MusicHub3 | AudioController | hub and training | -17.4 | -23.1 | 165 s | 1, crossing |
 | MusicWinter | AudioController | hub and training, in Frostfall's two weeks | -18.1 | -22.7 | 83 s | 1, crossing |
 | MusicHub2 | AudioController | hub and training | -18.2 | -23.3 | 112 s | 1, crossing |
+| MusicHub4 | AudioController | hub and training | -18.5 | -23.0 | 99 s | 1, crossing |
+| MusicMyth2 | AudioController | flight, sections 11 to 13 | -19.2 | -22.3 | 141 s | 1, crossing |
 | MusicFrost4 | AudioController | while Boreas is there | -19.2 | -22.0 | 101 s | 1, crossing |
 | MusicFrost2 | AudioController | while Boreas is there | -19.3 | -22.8 | 103 s | 1, crossing |
-| MusicFlight2 | AudioController | flight | -19.7 | -22.8 | 127 s | 1, crossing |
+| MusicStars1 | AudioController | flight, sections 4 to 6 | -19.6 | -22.6 | 167 s | 1, crossing |
+| MusicFlight2 | AudioController | flight, sections 1 to 3 | -19.7 | -22.8 | 127 s | 1, crossing |
+| MusicStars2 | AudioController | flight, sections 4 to 6 | -19.8 | -22.8 | 155 s | 1, crossing |
 | MusicFrost1 | AudioController | while Boreas is there | -19.9 | -23.2 | 82 s | 1, crossing |
-| MusicFlight | AudioController | flight | -20.5 | -23.1 | 120 s | 1, crossing |
+| MusicDawn2 | AudioController | flight, sections 14 to 16 | -20.2 | -22.6 | 156 s | 1, crossing |
+| MusicSpace2 | AudioController | flight, sections 7 to 10 | -20.3 | -23.0 | 144 s | 1, crossing |
+| MusicMyth1 | AudioController | flight, sections 11 to 13 | -20.4 | -23.0 | 116 s | 1, crossing |
+| MusicFlight | AudioController | flight, sections 1 to 3 | -20.5 | -23.1 | 120 s | 1, crossing |
 | MusicHub | AudioController | hub and training | -20.5 | -22.8 | 104 s | 1, crossing |
+| MusicSpace1 | AudioController | flight, sections 7 to 10 | -20.9 | -22.9 | 144 s | 1, crossing |
+| MusicDawn1 | AudioController | flight, sections 14 to 16 | -21.0 | -22.9 | 122 s | 1, crossing |
 
 ## Any other effect: at most -17.5 LUFS
 
@@ -246,7 +256,6 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | RibbonUnwrap | GiftWays, SetsGift | the giant gift's ribbon pulled off | -24.9 |  | 2.7 s | 12 |
 | WhipPan | WorkshopFilm, FallEndingsStar, RevealWayRodeo | the camera whipping round, under half a second | -25.0 |  | 0.4 s | 12 |
 | RockDebris | ArrivalsFar, ArrivalsNear, EventStorm and 28 more | rubble raining down after a hit | -25.2 |  | 4.0 s | 12 |
-| BiscuitCrunch | nobody | after a reveal: the pet eats its treat | -25.2 |  | 0.8 s | 12 |
 | Heartbeat | ArrivalsFar, ArrivalsNear, EventWays and 22 more | tired in flight, held breaths | -25.3 |  | 0.7 s | 12 |
 | Charge | ArrivalsFar, SetsRavens, PetMenuLife and 3 more | the wing cocoon | -25.3 |  | 1.6 s | 12 |
 | BreathPuff | EventFrost, HallWays, PotionFilm and 4 more | the fire wings' tree film: he blows on the ember | -25.4 |  | 0.6 s | 12 |
@@ -254,8 +263,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | Pfff | EventFrost, FrostIntro, TreeWays | the pet tree, third film: he blows a leaf away | -25.5 |  | 0.5 s | 12 |
 | GlassStep | SetsGlass, Ascended | he steps on a pane: one small clink with a little body | -25.5 |  | 0.7 s | 12 |
 | HueSplat | ArrivalsNear, EventFrost, EventWays | land 2: a stain of colour hits the lens, twice: a wet smack, a soft plop, three small bubbles | -25.6 |  | 0.3 s | 12 |
-| CloudTrot | FusionWays | coming home on a cloud: it trots in on four woolly feet, thirteen soft pats at the beats its body bounces at in the film, quick and far at first, slower and nearer | -25.6 |  | 0.9 s | 12 |
-| Shutter | nobody | after a reveal: the selfie | -25.7 |  | 0.2 s | 12 |
+| CloudTrot | FusionWays, HomeWays | coming home on a cloud: it trots in on four woolly feet, thirteen soft pats at the beats its body bounces at in the film, quick and far at first, slower and nearer | -25.6 |  | 0.9 s | 12 |
 | StaminaSputter | ArrivalsNear, CorridorVFXClient, FlightClient | the wings tire | -25.9 |  | 2.0 s | 12 |
 | WoodCreak | ArrivalsFar, FrostIntro, FusionWays and 2 more | the pet tree, second film: a bough bends | -26.4 |  | 0.5 s | 12 |
 | GlassTap | FrostIntro, PotionFilm | the workshop's speed film: he knocks on the lens. One tap | -26.4 |  | 1.0 s | 12 |
@@ -276,7 +284,6 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | CloudHit | ArrivalsFar, ArrivalsNear, FusionWays and 13 more | into a storm cloud; block clouds close | -27.8 |  | 1.0 s | 12 |
 | TimingPerfect | AudioController, ArrivalsFar, CutsceneClient and 1 more | a perfect launch | -27.9 |  | 1.1 s | 12 |
 | BodyThud | EventEclipse, EventFrost, EventStorm and 42 more | a body or a card lands | -28.7 |  | 0.8 s | 12 |
-| WorkshopForge | nobody | an upgrade is forged | -28.9 |  | 1.1 s | 12 |
 | ForgeWhoomph | ArrivalsFar, EventWays, RevealBeats and 1 more | with every WorkshopForge | -29.9 |  | 2.8 s | 12 |
 | WakeChime | PetMenuLife, PetPenLife, RevealBeats | he wakes up | -32.3 |  | 2.5 s | 12 |
 | WingGrow | ArrivalsFar, WorkshopFilm, WindTunnel | a Workshop upgrade: bigger wings | -32.5 |  | 1.7 s | 12 |
@@ -343,7 +350,6 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 126714803062529 | 2.0 s | -20.1 | -1.4 | StormGust |
 | 84516236445575 | 4.0 s | -11.5 | -1.3 | WindHiss, GlideWind |
 | 96749487900186 | 0.6 s | -28.3 | -1.4 | CloudCrackle |
-| 9113133643 | 0.8 s | -23.5 | -6.3 | WorkshopForge |
 | 9120010349 | 2.2 s | -26.3 | -8.4 | ForgeWhoomph |
 | 9125646918 | 1.8 s | -38.8 | -24.5 | WingGrow |
 | 9126228457 | 1.4 s | -20.6 | -3.3 | SpeedRush |
@@ -354,8 +360,18 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9125646705 | 1.9 s | -29.1 | -15.4 | FxMythicPlumage |
 | 9043322996 | 104.3 s | -18.4 | -1.6 | MusicHub |
 | 9043323481 | 111.9 s | -19.6 | -2.2 | MusicHub2 |
+| 1839924352 | 165.3 s | -21.9 | -0.9 | MusicHub3 |
+| 9042074537 | 98.6 s | -22.5 | -3.1 | MusicHub4 |
 | 1837824805 | 120.1 s | -13.4 | 0.4 | MusicFlight |
 | 1842036004 | 126.8 s | -18.4 | -1.2 | MusicFlight2 |
+| 9043541619 | 166.7 s | -21.7 | -3.7 | MusicStars1 |
+| 1842186397 | 154.9 s | -21.6 | -4.0 | MusicStars2 |
+| 9042799548 | 143.6 s | -16.6 | -1.4 | MusicSpace1 |
+| 9043467624 | 144.2 s | -16.9 | -1.3 | MusicSpace2 |
+| 9042798478 | 116.4 s | -15.5 | -1.1 | MusicMyth1 |
+| 9043657042 | 140.5 s | -17.0 | -1.4 | MusicMyth2 |
+| 9042798921 | 121.6 s | -16.4 | -1.6 | MusicDawn1 |
+| 9045286084 | 156.3 s | -21.6 | -3.6 | MusicDawn2 |
 | 9038460626 | 82.3 s | -21.6 | -3.3 | MusicFrost1 |
 | 9038459639 | 103.4 s | -19.6 | -1.8 | MusicFrost2 |
 | 9038460178 | 118.5 s | -23.9 | -2.3 | MusicFrost3 |
@@ -672,12 +688,10 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 136606399773849 | 0.5 s | -15.6 | -1.0 | Gulp |
 | 115471814968217 | 0.4 s | - | -1.0 | CorkSqueak |
 | 106986702609502 | 0.3 s | - | -0.9 | CorkPop |
-| 132567618896230 | 0.2 s | - | -2.1 | Shutter |
 | 86352752113153 | 0.8 s | -9.8 | -1.0 | BoyGiggle |
-| 71664416793521 | 0.8 s | -25.3 | -2.1 | BiscuitCrunch |
 | 87255978517908 | 1.3 s | -20.2 | -1.0 | FlameCatch |
 | 81605609764796 | 0.5 s | -18.5 | -1.0 | CandleOut |
 | 122512866774817 | 1.8 s | -22.3 | -1.0 | Purr |
 
 Not measured, because their samples are not here (`sound_measure.py fetch` in Studio, then this again): none.
-Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675032796, 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 121493807525299, 80945482981816, 87146081251709, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502, 132567618896230.
+Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675032796, 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 121493807525299, 80945482981816, 87146081251709, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502.

@@ -47,7 +47,8 @@ local Meteors = here("Meteors")
 local M = {}
 
 export type Hands = {
-	env: any, set: CFrame, calm: boolean, full: boolean, J: any?, slots: { any }, site: any, rarityOf: (number) -> (string, any),
+	env: any, set: CFrame, calm: boolean, full: boolean, crashOnly: boolean?, J: any?, -- crashOnly: no giant and no fight, the last leg alone
+	slots: { any }, site: any, rarityOf: (number) -> (string, any),
 	zone: number, wing: number, landing: number, -- the section he fell in, his wings' tier, how many landings he has had there
 	pose: (any, number, ((number) -> number)?) -> (), -- a name of Flight/BodyPose or a pose
 	wings: (string?) -> (), sfx: (string, any?) -> (), shake: (number, number) -> (),
@@ -454,7 +455,7 @@ function M.New(x: Hands): any
 	local quick = not x.full
 	local fight = FallFights.Pick(x.zone, x.wing, x.landing)
 	F.Fight = fight
-	local opening: number = if calm then 1 else FallOpenings.Pick(x.landing)
+	local opening: number = if calm or x.crashOnly then 1 else FallOpenings.Pick(x.landing)
 	local ending: number = if calm then 1 else FallEndings.Pick(x.landing)
 	F.Opening, F.Ending = opening, ending
 	if opening ~= 1 then
@@ -962,7 +963,9 @@ function M.New(x: Hands): any
 
 	-- the cut --------------------------------------------------------------------------------------------------------------------
 	local slow: { any }? = nil
-	if opening ~= 1 then
+	if x.crashOnly then -- an everyday landing: no giant, he comes down with the clouds that hold his pets
+		loose()
+	elseif opening ~= 1 then
 		FallOpenings.Add(K, opening, quick)
 	elseif quick then
 		giant(1.9)
@@ -972,7 +975,9 @@ function M.New(x: Hands): any
 		giant(2.4)
 	end
 	local fightFrom = #beats
-	FallFights.Add(K, fight, quick)
+	if not x.crashOnly then
+		FallFights.Add(K, fight, quick)
+	end
 	local endsAt = T0
 	if ending ~= 1 then
 		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, goAway = goAway, burning = burning,
@@ -1001,7 +1006,7 @@ function M.New(x: Hands): any
 	local at, lastT = 0, 0
 	if RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFallFrom") == "End" then -- a test of an ending: from the fight's last moment
 		loose()
-		film:Jump(endsAt - 0.8)
+		film:Jump(math.max(endsAt - 0.8, 0))
 		lastT = film.T
 	end
 	function F.Step(dt: number): number

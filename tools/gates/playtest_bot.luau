@@ -196,7 +196,20 @@ local function walk(to, near, why)
 				if (root.Position - lastPos).Magnitude > 0.7 or (p:GetAttribute("CineState") or "") ~= "" then
 					lastPos, moved = root.Position, os.clock()
 				elseif os.clock() - moved > 1.2 then
-					say("fault", string.format("stuck walking to %s at %d, %d", why, root.Position.X, root.Position.Z))
+					local pad = World.Hub.LaunchPad
+					if to ~= pad and Vector2.new(root.Position.X - pad.X, root.Position.Z - pad.Z).Magnitude < 4 then -- he came too near the pad and its launch screen is open: off it, as Step Off does
+						p.Character:PivotTo(World.Hub.Spawn + Vector3.new(0, 3, 0))
+						task.wait(0.5)
+						break
+					end
+					local held = {} -- what holds him
+					for _, x in p.Character:GetDescendants() do
+						if x:IsA("BasePart") and x.Anchored then
+							table.insert(held, x.Name)
+						end
+					end
+					say("fault", string.format("stuck walking to %s at %d, %d | speed %g, platform %s, %s, anchored %s, root %s, y %.1f, film %s, state %s", why, root.Position.X, root.Position.Z,
+						hum.WalkSpeed, tostring(hum.PlatformStand), hum:GetState().Name, table.concat(held, " "), tostring(root.AssemblyRootPart), root.Position.Y, tostring(p:GetAttribute("FilmName")), tostring(p:GetAttribute("CineState"))))
 					hum.Jump = true
 					break
 				end
@@ -207,6 +220,10 @@ local function walk(to, near, why)
 	hum:MoveTo(root.Position)
 	local took = os.clock() - start
 	task.wait(0.35) -- the server sees the character a moment later
+	if p:GetAttribute("Training") == true then -- the ring has let him in: he flies far away by now
+		mode = was
+		return true
+	end
 	if dist() > near then
 		say("fault", string.format("did not reach %s in %.0f s (%.0f studs away)", why, took, dist()))
 	elseif took > 8 then

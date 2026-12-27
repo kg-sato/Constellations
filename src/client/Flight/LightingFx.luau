@@ -9,7 +9,7 @@ local LightingFx = {}
 
 export type Snapshot = { [string]: any }
 
-local LIGHT_PROPS = { "Ambient", "OutdoorAmbient", "FogEnd", "Brightness", "ExposureCompensation" }
+local LIGHT_PROPS = { "Ambient", "OutdoorAmbient", "FogEnd", "Brightness", "ExposureCompensation", "ColorShift_Top" }
 local ATMO_PROPS = { AtmosphereDensity = "Density", AtmosphereColor = "Color", AtmosphereDecay = "Decay" }
 
 local active: { Tween } = {}
@@ -103,7 +103,7 @@ function LightingFx.Fit(values: { [string]: any }): { [string]: any }
 	return out
 end
 
--- target keys: ClockTime, Ambient, OutdoorAmbient, FogEnd, Brightness, ExposureCompensation, AtmosphereDensity,
+-- target keys: ClockTime, Ambient, OutdoorAmbient, FogEnd, Brightness, ExposureCompensation, ColorShift_Top, AtmosphereDensity,
 -- AtmosphereColor, AtmosphereDecay (ZonesConfig zone.Lighting uses the same names). Missing keys are left alone.
 function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
 	LightingFx.Cancel()

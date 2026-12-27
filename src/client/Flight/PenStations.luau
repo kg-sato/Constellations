@@ -3,7 +3,7 @@
 --   rig.State, rig.Visit    TrainingClient sets both: ClientState, and a function that returns the own visit or nil
 --   rig.add(plotModel)      once for every pen as it arrives: remember its parts
 --   rig.idle(dt)            Heartbeat: every pen's looks twice a second (the own station's waits while its owner flies)
---   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns and the dragon round it lives; the own whirl fills its ring only while `closed`: it opens
+--   rig.turn(dt, closed)    the same: the whirl of wind in every gate turns, faster for who comes near (Flight/PortalFront), and the dragon round it lives; the own whirl fills its ring only while `closed`: it opens
 --                           for the trainee, who lands behind it, and closes when they have gone
 --   rig.hang(dt)            PreSimulation: the wind under every trainee, and the others' bodies flat on it
 --   rig.stage()             the look the own Workshop shows
@@ -26,6 +26,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local BodyPose = require(script.Parent:WaitForChild("BodyPose"))
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
+local PortalFront = require(script.Parent:WaitForChild("PortalFront"))
 local FlightFilm = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild("FlightFilm"))
 
 local V, ZERO = Vector3.new, Vector3.zero
@@ -47,7 +48,6 @@ local refresh = 0 -- seconds to the next check of every pen's look
 local shock = nil -- the ring's burst
 local film = nil -- Cine/WorkshopFilm, which has the gates in pieces
 local alive = nil -- the own one while it is in pieces: { Gate, Folder, Whole, Pen }
-local whirled = 0 -- radians the wind in the gates has turned
 local warm = nil -- the copies that keep the pictures of all looks loaded
 local blocks = nil -- the burst of a look that grows
 local coins = nil -- the burst of a level of Pen Income
@@ -110,6 +110,9 @@ local function show(r, k)
 		seen(look, i == k)
 	end
 	r.Stage = k
+	if k > 0 then
+		r.Front.Look(k, r.Lives[k].Inner, r.Looks[k]:FindFirstChild(r.Looks[k].Name .. "Glow"))
+	end
 end
 
 -- does what changes at pen r now happen before our eyes, or did it come with an owner who has just arrived?
@@ -347,7 +350,7 @@ end
 function rig.beat(beat, bend)
 	if alive then
 		alive.Gate.Beat, alive.Gate.Bend = beat, bend
-		alive.Gate.Whirl, alive.Gate.Turn = smooth(alive.Pen.Wide), whirled
+		alive.Gate.Whirl, alive.Gate.Turn = smooth(alive.Pen.Wide), alive.Pen.Turned
 		alive.Gate.Draw(os.clock())
 	end
 end
@@ -363,7 +366,6 @@ function rig.turn(dt, closed)
 	if rig.State.FlightState ~= "Hub" then
 		return
 	end
-	whirled += if reduced() then 0 else dt * 1.3
 	local mine, cam, calm = penOf(lp), workspace.CurrentCamera, reduced()
 	local filmed = lp:GetAttribute("FilmShot") or lp:GetAttribute("FilmName")
 	table.clear(moved)
@@ -382,10 +384,14 @@ function rig.turn(dt, closed)
 		if whole and far < FAR then
 			live(r, look, dt, not filmed)
 		end
+		local bare = w ~= nil and w.Main.Transparency == 0 and w.Main.LocalTransparencyModifier < 0.5 -- the gate stands here whole: no film has it
+		r.Awake += ((if r.Near and not calm then 1 else 0) - r.Awake) * (1 - math.exp(-4 * dt))
+		r.Front.Step(dt, if bare and far < FAR then k else 0, r.Awake, calm)
 		if not w then
 			continue
 		end
-		w.Part.CFrame = w.At * CFrame.Angles(0, 0, whirled)
+		r.Turned += if calm then 0 else dt * (1.3 + 1.7 * r.Awake)
+		w.Part.CFrame = w.At * CFrame.Angles(0, 0, r.Turned)
 		w.Part.Transparency = if k > 0.02 then w.Main.Transparency else 1
 		if k ~= w.K then
 			w.K, w.Part.Size = k, w.Size * V(k, k, 1)
@@ -428,7 +434,7 @@ function rig.add(m)
 			local p, joint = look[look.Name .. name], if side == 0 then neck else at * CFrame.new(side * hinge.X, hinge.Y, 0)
 			table.insert(moving, { Part = p, Side = if side == 0 then nil else side, Hinge = joint, Rest = joint:ToObjectSpace(p.CFrame) })
 		end
-		lives[k] = { Moving = moving, Lids = lids, Neck = neck, Ring = at * CFrame.new(0, ring.X, 0), Top = box.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y }
+		lives[k] = { Moving = moving, Lids = lids, Neck = neck, Ring = at * CFrame.new(0, ring.X, 0), Inner = ring.Y, Top = box.Y + size.Y / 2 - WorldConfig.PLOT_TOP_Y }
 		whirls[k] = { Main = main, Part = wind, At = wind.CFrame, Size = wind.Size, K = 1 }
 	end
 	if not looks[1] then
@@ -458,8 +464,9 @@ function rig.add(m)
 	end
 	local sign = m:FindFirstChild("PenSign")
 	local r = { Model = m, Looks = looks, Whirls = whirls, Lives = lives, Fences = fences, Wide = 1, Stage = 1, Fence = 1, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position, Blows = false,
-		Yaw = 0, Pitch = 0, Hello = -9, Empty = true, Income = tonumber(m:GetAttribute("PenLevel")) or 0, Sign = sign, SignAt = sign and sign:GetPivot() }
+		Yaw = 0, Pitch = 0, Hello = -9, Awake = 0, Turned = plot, Front = PortalFront.new(lives[1].Ring), Empty = true, Income = tonumber(m:GetAttribute("PenLevel")) or 0, Sign = sign, SignAt = sign and sign:GetPivot() }
 	pens[m] = r
+	r.Front.Look(1, lives[1].Inner, looks[1]:FindFirstChild(looks[1].Name .. "Glow"))
 	m:GetAttributeChangedSignal("PenLevel"):Connect(function()
 		refresh = 0
 		local level = tonumber(m:GetAttribute("PenLevel")) or 0
@@ -485,6 +492,7 @@ function rig.idle(dt)
 	for m, r in pens do
 		if not m.Parent then
 			pens[m] = nil
+			r.Front.Destroy()
 			for _, f in r.Flyers or {} do
 				f.Part:Destroy()
 			end

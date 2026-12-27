@@ -104,6 +104,19 @@ end
 function PetsConfig.RareTier(section: number): number
 	return math.max(PetsConfig.Rarities.Legendary.Tier, rungs(math.clamp(section, 1, #PetsConfig.SectionIncome)).Hi - 1)
 end
+-- How long a landing tells a pet (owner, 2026-12-26, after Snipe For Animals: the length follows the luck, not whether he has it): the chase pet
+-- of a section gets the whole film every time, a new one of the rung below it too; any other new one the short film; one he has only its picture.
+function PetsConfig.IsChase(speciesId: string): boolean
+	local def = PetsConfig.ById[speciesId]
+	return def ~= nil and not def.Exclusive and PetsConfig.Rarities[def.Rarity].Tier >= rungs(def.Section).Hi
+end
+function PetsConfig.GetsWholeFilm(speciesId: string, isNew: boolean): boolean
+	local def = PetsConfig.ById[speciesId]
+	if not def or PetsConfig.IsChase(speciesId) then
+		return def ~= nil
+	end
+	return isNew and (def.Exclusive == true or PetsConfig.Rarities[def.Rarity].Tier >= PetsConfig.RareTier(def.Section))
+end
 -- the rarest rarity a player may set to auto-delete (it still only deletes where it is under the section's rare rung)
 function PetsConfig.MaxAutoDeleteTier(): number
 	local hi = 0

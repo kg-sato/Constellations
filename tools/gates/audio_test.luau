@@ -202,6 +202,35 @@ if piece then
 	local from = after and Config.Sounds[string.sub(after.Name, 5)].From or 0
 	check("a track near its end crosses into the next one, past its quiet start", low > 0.9 and after and after ~= piece and after.TimePosition >= from, low)
 end
+-- the flight's music grows with the player: a chapter further on it is another one from the next launch, and the one before is not kept
+local function chapters()
+	local found = {}
+	for _, name in Config.Playlists.Flight do
+		local v = voices(name)[1]
+		if v then
+			found[Config.Sounds[name].Chapter] = (found[Config.Sounds[name].Chapter] or 0) + (if v.IsLoaded then 1 else 0)
+		end
+	end
+	return found
+end
+local best = me:GetAttribute("BestZone")
+local far = if (best or 0) >= Config.Chapters[4] then 1 else 4
+me:SetAttribute("BestZone", Config.Chapters[far]) -- (on this client alone)
+since = os.clock()
+while (chapters()[far] or 0) < 2 and os.clock() - since < 30 do
+	task.wait()
+end
+signals.FlightStateChanged:Fire("Launching")
+low = lowest(1.8)
+local flying = track("Flight")
+local kept = 0
+for _ in chapters() do
+	kept += 1
+end
+check("a new chapter's music begins with the launch, and only its own tracks are kept", low > 0.9 and flying and Config.Sounds[string.sub(flying.Name, 5)].Chapter == far and kept == 1, low .. ", " .. kept .. " chapters")
+me:SetAttribute("BestZone", best)
+signals.FlightStateChanged:Fire("Hub")
+task.wait(1.8)
 -- Boreas (Flight/EventSky) brings his music, into the hub and into the flight, and takes it with him
 sfx("Boreas")
 low = lowest(4.5)

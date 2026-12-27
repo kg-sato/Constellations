@@ -53,6 +53,16 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | MusicHub2 | 9043323481 | APMOfficial | Exploration (The Box, Playful Pizzicato Vol. 2) | 112 | 180 | Same album: playful strings and piano in D major, 112 bpm |
 | MusicFlight | 1837824805 | APMOfficial | Adventure of the Skies (A) (Aaron Sapp, Epic Action & Adventure Vol. 11) | 120 | 180 | Orchestral flying adventure in G major, 120 bpm |
 | MusicFlight2 | 1842036004 | APMOfficial | Sky Fortress (a) (Joseph Michael O'Brien, Action Hero) | 127 | 180 | Orchestral adventure in E major, 117 bpm |
+| MusicHub3 | 1839924352 | APMOfficial | Birds Eye View a (Juice Music, Wildlife) | 165 | 180 | Playful harp and plucked strings; played from 57.5 s, after a stop in the recording. Not listened to; checked by measurement |
+| MusicHub4 | 9042074537 | APMOfficial | Eden (Juice Music, Exotic Landscapes) | 98 | 180 | Peaceful plucked harp with a melody. Not listened to; checked by measurement |
+| MusicStars1 | 9043541619 | APMOfficial | Fantastic Adventures (b) (KPM, Orchestral Blockbusters) | 166 | 180 | Sections 4 to 6: wondrous orchestral adventure, brass theme, strings and woodwind. Not listened to; checked by measurement |
+| MusicStars2 | 1842186397 | APMOfficial | Magical Tale (KPM, Mixed Bag 2) | 153 | 180 | Sections 4 to 6: uplifting childlike celeste melody. Not listened to; checked by measurement |
+| MusicSpace1 | 9042799548 | APMOfficial | Protector Of The Sky (Kosinus, Superheroes 2) | 143 | 180 | Sections 7 to 10: adventurous, optimistic, building orchestra. Not listened to; checked by measurement |
+| MusicSpace2 | 9043467624 | APMOfficial | Infinite Possibility (Michael Picton) | 144 | 180 | Sections 7 to 10: uptempo, inspiring hybrid orchestra with brass, strings and drums. Not listened to; checked by measurement |
+| MusicMyth1 | 9042798478 | APMOfficial | Defender Of Men (Kosinus, Superheroes 2) | 116 | 180 | Sections 11 to 13: magnificent heroic orchestra with strings, choir and piano. Not listened to; checked by measurement |
+| MusicMyth2 | 9043657042 | APMOfficial | Star Chasing - Alternative Mix (Lemoncake, Rise Of Heroes) | 140 | 180 | Sections 11 to 13: soaring strings and choir with bright bells, no percussion. Not listened to; checked by measurement |
+| MusicDawn1 | 9042798921 | APMOfficial | Keys To Freedom (Kosinus, Superheroes 2) | 121 | 180 | Sections 14 to 16: triumphant, grand, building orchestra; played from 27.5 s, after a dip in the recording. Not listened to; checked by measurement |
+| MusicDawn2 | 9045286084 | APMOfficial | Aerial Journey (Bruton TV Series, Rhythmic Strings) | 156 | 180 | Sections 14 to 16: adventurous driving strings, uplifting orchestral melodies; played from 45.5 s, after the quiet opening. Not listened to; checked by measurement |
 | AmbienceHub | 9112805592 | ProSoundEffects | Jungle Birds Ambience 1 | 50.5 | 51 | Bird bed marked "Loop" in its description; low volume 0.3. Listen check: has toucan squawks |
 | Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.994 (0.94 until 2026-12-21) | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
 | Charge | 9116411685 | (same as PowerUp) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |

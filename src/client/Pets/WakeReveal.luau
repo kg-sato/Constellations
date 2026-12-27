@@ -33,8 +33,10 @@
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
 -- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
--- click in the clear ends everything up to the hub, without CALL THEM BACK. Pets he knows already, below Epic and of an ordinary size,
--- get the quick clear (RevealFilm Quick). The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest cloud.
+-- click in the clear ends everything up to the hub, without CALL THEM BACK.
+-- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): from the 3rd landing on the storm giant and his fight
+-- come only when a section is new or its rarest pet is in one of the clouds; else the film is the crash alone. Pets he knows already get the
+-- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest cloud.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -75,7 +77,7 @@ local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
-local QUICK_BELOW = 4 -- a pet he has already gets the quick reveal under this tier (Epic)
+local QUICK_SIZE, QUICK_MUT = 4, 6 -- a pet he has already gets the quick reveal under this size (Huge) and a mutation this rare (Shown)
 local RISE, SHUT = 0.45, 0.38 -- the way home: seconds of the leave before the clouds begin to close, and until they are closed
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
@@ -788,9 +790,13 @@ function M.New(env: Env): any
 		else
 			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
 		end
+		local first, lucky = landing <= 1 or type(data.Breakthrough) == "table", landing == 2 or #slots == 0
+		for _, s in slots do
+			lucky = lucky or PetsConfig.IsChase(s.SpeciesId)
+		end
 		F = FallFilm.New({
 			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
-			full = landing <= 1 or type(data.Breakthrough) == "table",
+			full = first, crashOnly = not first and not lucky,
 			zone = zoneId, wing = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, landing = landing,
 			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed,
 			wings = function(m: string?)
@@ -1470,7 +1476,9 @@ function M.New(env: Env): any
 				local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
 				best = math.max(best, tier)
 				find = find or (tier >= 5 and q.IsNew ~= false)
-				plainOnes = plainOnes and q.IsNew == false and tier < QUICK_BELOW and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < 4
+				local mut = PetsConfig.Mutations[q.MutMod or "None"] or PetsConfig.Mutations.None
+				plainOnes = plainOnes and q.IsNew == false and not PetsConfig.IsChase(q.SpeciesId) and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < QUICK_SIZE
+					and mut.Shown < QUICK_MUT
 			end
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
 			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for

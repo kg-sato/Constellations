@@ -6,8 +6,8 @@
   "png_sha": "16e654d6f66bf728"
  },
  "WorkshopSwirl": {
-  "png": "rbxassetid://93295792676614",
-  "png_sha": "4468b216998006d9"
+  "png": "rbxassetid://84256620021339",
+  "png_sha": "f5a8edb09ff1993c"
  },
  "WorkshopPad": {
   "glb": "91052666677870",
@@ -148,5 +148,21 @@
   "glb_sha": "e8415444ac84d44a",
   "png": "rbxassetid://95540193331748",
   "png_sha": "e12d523aa69c370e"
+ },
+ "WorkshopThreeQuarterSwirl": {
+  "png": "rbxassetid://129596749879599",
+  "png_sha": "554cdb9a828ab411"
+ },
+ "WorkshopMaxedSwirl": {
+  "png": "rbxassetid://127061504356083",
+  "png_sha": "43b2390061087454"
+ },
+ "WorkshopHalfwaySwirl": {
+  "png": "rbxassetid://106743697045139",
+  "png_sha": "bf7741947e8feb1f"
+ },
+ "WorkshopQuarterSwirl": {
+  "png": "rbxassetid://122382516815015",
+  "png_sha": "a846a7b7ce5847d8"
  }
 }

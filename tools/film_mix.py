@@ -520,7 +520,9 @@ WHEN = {  # the keys from before the films; PICKS.md says it of the others
     "StormGust": "a gust: the long way into the training", "WindHiss": "wind of a storm, in films", "CloudCrackle": "lightning in a storm cloud", "WorkshopForge": "an upgrade is forged", "ForgeWhoomph": "with every WorkshopForge",
     "WingGrow": "a Workshop upgrade: bigger wings", "SpeedRush": "a Workshop upgrade: speed", "GlideShimmer": "a Workshop upgrade: glide; the glide-out begins", "GlideWind": "the glide-out",
     "FxFeatherTrail": "Workshop effect", "FxFlapBurst": "Workshop effect", "FxWingAura": "Workshop effect", "FxHaloWake": "Workshop effect", "FxMythicPlumage": "Workshop effect",
-    "MusicHub": "hub and training", "MusicHub2": "hub and training", "MusicWinter": "hub and training, in Frostfall's two weeks", "MusicFlight": "flight", "MusicFlight2": "flight",
+    "MusicHub": "hub and training", "MusicHub2": "hub and training", "MusicHub3": "hub and training", "MusicHub4": "hub and training", "MusicWinter": "hub and training, in Frostfall's two weeks",
+    "MusicFlight": "flight, sections 1 to 3", "MusicFlight2": "flight, sections 1 to 3", "MusicStars1": "flight, sections 4 to 6", "MusicStars2": "flight, sections 4 to 6", "MusicSpace1": "flight, sections 7 to 10",
+    "MusicSpace2": "flight, sections 7 to 10", "MusicMyth1": "flight, sections 11 to 13", "MusicMyth2": "flight, sections 11 to 13", "MusicDawn1": "flight, sections 14 to 16", "MusicDawn2": "flight, sections 14 to 16",
     "MusicFrost1": "while Boreas is there", "MusicFrost2": "while Boreas is there", "MusicFrost3": "while Boreas is there", "MusicFrost4": "while Boreas is there", "AmbienceHub": "the hub's birds",
 }
 

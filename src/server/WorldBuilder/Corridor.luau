@@ -982,8 +982,18 @@ end
 -- Day 18: sections 13-16, from the same "ring" rows (beat_r): CogRing inner 0.6946 r, VineHoop 0.6174 r, TideRing
 -- 0.7714 r, HaloRing 0.8122 r, each 112 studs or more inside. RING_AXIS is the row's axis, where the hole's middle sits
 -- off the pivot in fitted radii (none = on the pivot): the VineHoop's lanterns hang below its ring
-local RING_FIT = { LensRing = 147, SignRing = 161, CogRing = 162, VineHoop = 182, TideRing = 146, HaloRing = 138 }
-local RING_AXIS: { [string]: Vector3 } = { VineHoop = Vector3.new(0, 0.1556, 0) }
+-- 2026-12-26: sections 7-9, from the "ring" rows of tools/art/sky_props4.py: DragonRibs inner 0.6904 r, IceBlockRing
+-- 0.6076 r, HullGate 0.6547 r, each 112 studs inside; the ribs are open below and the gate carries a bridge on top
+local RING_FIT = {
+	LensRing = 147, SignRing = 161, CogRing = 162, VineHoop = 182, TideRing = 146, HaloRing = 138,
+	DragonRibs = 163, IceBlockRing = 185, HullGate = 172,
+}
+local RING_AXIS: { [string]: Vector3 } = {
+	VineHoop = Vector3.new(0, 0.1556, 0),
+	DragonRibs = Vector3.new(0, -0.3065, 0),
+	IceBlockRing = Vector3.new(0, 0.0127, 0),
+	HullGate = Vector3.new(0, -0.1343, 0),
+}
 local SIGNS = { "SignRing", "SignRingBull", "SignRingCrab", "SignRingScorpion" }
 -- 2026-12-25: the wings that open sections 13 to 16 are about twice as fast, so everything beside the lane stands twice as far
 -- apart there: as many go by in a second as before
@@ -1089,6 +1099,27 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 					iceCrystal(m, (frame * CFrame.new(sx * 104, -22, 0)).Position, 13, rng, zone, frame.Rotation)
 				end
 			end
+		elseif zone.Id == 7 then -- 2026-12-26, Mars Magma Core: a stone dragon's ribs arching over the tunnel, open below (odd),
+			-- lava spires leaning in (even)
+			if odd then
+				tunnelRing("DragonRibs", RING_FIT.DragonRibs, rng:NextNumber(-0.08, 0.08), false)
+			else
+				pair("LavaSpire", 30, hw + 32, -10, 0, 0.24)
+			end
+		elseif zone.Id == 8 then -- 2026-12-26, Saturnian Ice Rings: a broken ring of ice blocks round the tunnel (odd), frost isles
+			-- beside it (even)
+			if odd then
+				tunnelRing("IceBlockRing", RING_FIT.IceBlockRing, rng:NextNumber(-0.15, 0.15), false)
+			else
+				pair("FrostIsle", 22, hw + 34, -12, 0, 0.1)
+			end
+		elseif zone.Id == 9 then -- 2026-12-26, Cyber Mothership: a gate of hull plates with teal light strips round the tunnel (odd),
+			-- tech plates leaning in (even)
+			if odd then
+				tunnelRing("HullGate", RING_FIT.HullGate, 0, false)
+			else
+				pair("TechPlate", 20, hw + 34, -6, 0, 0.3)
+			end
 		elseif zone.Id == 10 then -- Day 17, Event Horizon: a lensed gold ring round the tunnel (odd), stretched rocks leaning in (even)
 			if odd then
 				-- fitted so the ring's inside clears the flight window's corner (108.5 from the axis; risk 9 of the Day 17 doc)
@@ -1153,7 +1184,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 					dp(m, "Beam", Vector3.new(0.9, 0.9, (tips[2] - tips[1]).Magnitude), CFrame.lookAt((tips[1] + tips[2]) / 2, tips[2]), RGB(255, 246, 210), NEON)
 				end
 			end
-		else -- REF-097/099: a golden armillary ring turning round the tunnel every beat up to 2,700, marble ruin pairs
+		else -- section 6, REF-097/099: a golden armillary ring turning round the tunnel every beat, marble ruin pairs
 			-- (odd) and crystal comets (even) just ahead of it
 			local ring = meshProp(m, "ArmillaryRing", frame * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi)), 101)
 			local body = ring and ring:FindFirstChildWhichIsA("MeshPart", true)
