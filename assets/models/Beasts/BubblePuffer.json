@@ -1,0 +1,441 @@
+{
+ "id": "BubblePuffer",
+ "rarity": "Celestial",
+ "height": 7.6,
+ "length": 6.421,
+ "width": 6.81,
+ "tris": 13448,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.8437,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    0.0014,
+    3.6387,
+    -0.0973
+   ],
+   "bbox_size_roblox": [
+    4.2864,
+    3.9894,
+    3.1857
+   ],
+   "tris": 4014,
+   "motion": "hover"
+  },
+  {
+   "name": "Spikes",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.5218,
+    0.4601
+   ],
+   "bbox_size_roblox": [
+    5.8492,
+    5.7496,
+    3.8243
+   ],
+   "tris": 2820,
+   "motion": "follow"
+  },
+  {
+   "name": "SpikesGlow",
+   "parent": "Spikes",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.5913,
+    0.6022
+   ],
+   "bbox_size_roblox": [
+    6.1155,
+    6.0174,
+    3.8804
+   ],
+   "tris": 504,
+   "motion": "glow",
+   "glow_color": [
+    118,
+    62,
+    255
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.3382,
+    -2.0295
+   ],
+   "bbox_size_roblox": [
+    4.137,
+    2.2475,
+    1.9758
+   ],
+   "tris": 1758,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadGlow",
+   "parent": "Head",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.0933,
+    -2.4043
+   ],
+   "bbox_size_roblox": [
+    2.3815,
+    0.3446,
+    0.4541
+   ],
+   "tris": 91,
+   "motion": "glow",
+   "glow_color": [
+    118,
+    62,
+    255
+   ]
+  },
+  {
+   "name": "LidL",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.9149,
+    4.2834,
+    -2.3895
+   ],
+   "bbox_center_roblox": [
+    -0.9149,
+    4.0904,
+    -2.3895
+   ],
+   "bbox_size_roblox": [
+    0.6065,
+    0.3859,
+    0.4186
+   ],
+   "tris": 37,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.9348,
+    4.287,
+    -2.4237
+   ],
+   "bbox_center_roblox": [
+    0.9348,
+    4.103,
+    -2.4237
+   ],
+   "bbox_size_roblox": [
+    0.5646,
+    0.368,
+    0.5086
+   ],
+   "tris": 54,
+   "motion": "follow"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.2799,
+    -2.2028
+   ],
+   "bbox_size_roblox": [
+    3.6074,
+    1.3837,
+    1.7442
+   ],
+   "tris": 334,
+   "motion": "follow"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.1365,
+    -1.126
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.1664,
+    -1.89
+   ],
+   "bbox_size_roblox": [
+    3.7597,
+    1.8854,
+    2.2388
+   ],
+   "tris": 862,
+   "motion": "snap"
+  },
+  {
+   "name": "JawFace",
+   "parent": "Jaw",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    3.1365,
+    -1.126
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.6736,
+    -2.2631
+   ],
+   "bbox_size_roblox": [
+    3.3859,
+    0.9837,
+    1.8952
+   ],
+   "tris": 382,
+   "motion": "follow"
+  },
+  {
+   "name": "JawGlow",
+   "parent": "Jaw",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    3.1365,
+    -1.126
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.417,
+    -1.7222
+   ],
+   "bbox_size_roblox": [
+    0.7599,
+    0.8683,
+    0.2672
+   ],
+   "tris": 24,
+   "motion": "glow",
+   "glow_color": [
+    118,
+    62,
+    255
+   ]
+  },
+  {
+   "name": "FinL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.7296,
+    3.1365,
+    -0.8307
+   ],
+   "bbox_center_roblox": [
+    -2.4183,
+    3.07,
+    -0.5225
+   ],
+   "bbox_size_roblox": [
+    1.9737,
+    1.9196,
+    1.6502
+   ],
+   "tris": 574,
+   "motion": "flap"
+  },
+  {
+   "name": "FinR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    1.7296,
+    3.1365,
+    -0.8307
+   ],
+   "bbox_center_roblox": [
+    2.4183,
+    3.07,
+    -0.5225
+   ],
+   "bbox_size_roblox": [
+    1.9737,
+    1.9196,
+    1.6502
+   ],
+   "tris": 574,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    1.2364
+   ],
+   "bbox_center_roblox": [
+    0.0005,
+    3.6768,
+    2.0852
+   ],
+   "bbox_size_roblox": [
+    0.7908,
+    3.0576,
+    2.251
+   ],
+   "tris": 696,
+   "motion": "swish"
+  },
+  {
+   "name": "Chain",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7613,
+    -0.1557
+   ],
+   "bbox_center_roblox": [
+    -0.2009,
+    0.946,
+    -0.0476
+   ],
+   "bbox_size_roblox": [
+    1.1207,
+    1.892,
+    0.9351
+   ],
+   "tris": 372,
+   "motion": "sway"
+  },
+  {
+   "name": "Bubbles",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    3.6005,
+    -0.7463
+   ],
+   "bbox_center_roblox": [
+    0.0283,
+    3.8389,
+    -0.3616
+   ],
+   "bbox_size_roblox": [
+    4.8541,
+    3.4498,
+    4.6714
+   ],
+   "tris": 352,
+   "motion": "orbit",
+   "glow_color": [
+    118,
+    62,
+    255
+   ]
+  }
+ ],
+ "emit": {
+  "Spike1": [
+   -2.6366,
+   6.1272,
+   0.4829
+  ],
+  "Spike2": [
+   2.6366,
+   6.1272,
+   0.4829
+  ],
+  "Spike3": [
+   -2.9246,
+   3.8013,
+   1.4746
+  ],
+  "Spike4": [
+   2.9246,
+   3.8013,
+   1.4746
+  ],
+  "Spike5": [
+   -1.2197,
+   6.53,
+   -1.1843
+  ],
+  "Spike6": [
+   1.2197,
+   6.53,
+   -1.1843
+  ],
+  "Top": [
+   -0.0,
+   7.1441,
+   0.013
+  ],
+  "Mouth": [
+   -0.0,
+   3.0943,
+   -2.9399
+  ]
+ },
+ "emit_on": {
+  "Spike1": "Spikes",
+  "Spike2": "Spikes",
+  "Spike3": "Spikes",
+  "Spike4": "Spikes",
+  "Spike5": "Spikes",
+  "Spike6": "Spikes",
+  "Top": "Spikes",
+  "Mouth": "Head"
+ },
+ "game_height": 9.5,
+ "seat_y": 5.506
+}
