@@ -421,7 +421,7 @@ function M.DockCallBack()
 		strip.Visible = false -- no room for its words at this size
 	end
 	local touch = phone()
-	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.42), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11) -- on a PC under the HUD's right column (Away Bonus)
+	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.36), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11) -- on a PC over the HUD's right column (Away Bonus)
 	if calm() then
 		btn.Position, btn.Size = at, size
 	else

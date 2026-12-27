@@ -817,7 +817,7 @@ local function inHub(token: number, payload: Payload, mark: (string) -> ())
 	local left = math.min(10, till - os.clock())
 	local _, result = next(rescueResults) -- this run's
 	if left >= 2 and result and type(result.Pets) == "table" and not gone() then
-		RescueUI.ShowCallBack(left, { Pets = result.Pets, Zone = tonumber((payload :: any).ZoneId), Until = till, Buy = buyBack }, Vector2.new(0.7, 0.46))
+		RescueUI.ShowCallBack(left, { Pets = result.Pets, Zone = tonumber((payload :: any).ZoneId), Until = till, Buy = buyBack }, Vector2.new(0.69, 0.46))
 		task.delay(2.5, RescueUI.DockCallBack)
 	end
 end

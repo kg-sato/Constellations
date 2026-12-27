@@ -86,7 +86,7 @@ AudioConfig.Kinds = {
 	Big = { Level = -3, Room = 3, Keys = { "LandingBoom", "LaunchThump", "TimingPerfect", "GateShatter", "ChoirSwell" } }, -- +4: these and every hit (Break)
 	Action = { Level = -3, Room = 2 }, -- +2.5: every effect that is in no other row
 	Small = { Level = -1, Room = 2, Every = 0.12 }, -- 0: what has a Most, and a hit asked for softly
-	Beat = { Level = -1, Room = 2, Every = 0.12, Light = true, Keys = { "TimingTick", "WingFlap", "WingFlapBig", "WingJet", "WingCrystal", "FxFeatherTrail", "FxFlapBurst", "FxWingAura", "FxHaloWake", "FxMythicPlumage" } }, -- 0: ticks and wing beats
+	Beat = { Level = -1, Room = 2, Every = 0.12, Light = true, Keys = { "TimingTick", "WingFlap", "WingFlapBig", "WingJet", "WingCrystal", "WingLeather", "WingGlass", "WingPaper", "WingMetal", "WingSoft", "FxFeatherTrail", "FxFlapBurst", "FxWingAura", "FxHaloWake", "FxMythicPlumage" } }, -- 0: ticks and wing beats
 	Air = { Level = -8, Room = 1, Every = 0.3, Light = true, Keys = { "WhooshFast", "WhooshBig", "WhooshLow", "WhooshBy", "WhipPan", "ClothRush", "FeatherFlutter", "RockDebris", "LeafRush", "StormGust", "SpeedRush", "DiveWhoosh", "Whirl", "GiftFall", "FireWings", "WingSlam", "WingUnfurl", "ShadowStep" } }, -- -2: the wind and the dust of a movement
 	UI = { Level = 0, Every = 0.07 }, -- 0: buttons and money
 	Loop = { Level = -12 }, -- -10: rain, wind, embers
@@ -171,6 +171,12 @@ AudioConfig.Sounds = {
 	WingFlapBig = { Id = id("9120779671"), Group = "SFX", Volume = 0.38, From = 0.09, Gain = 2.2, Most = 4, MaxSeconds = 0.9 },
 	WingJet = { Id = id("9113069681"), Group = "SFX", Volume = 0.28, Gain = 2.2, Most = 4, MaxSeconds = 1.0 },
 	WingCrystal = { Id = id("9126073001"), Group = "SFX", Volume = 0.16, From = 0.11, Gain = 2.2, Most = 4, MaxSeconds = 1.3 },
+	-- 2026-12-27: what a folding pair is made of (Flight/WingMotion); all of them softer than the flight's wind (WindLoop), and all from recordings we had
+	WingLeather = { Id = id("9113716768"), Group = "SFX", Volume = 0.055, Pitch = 0.8, From = 0.3, For = 0.7, FadeOut = 0.3, Gain = 2.2, Most = 4, MaxSeconds = 1 }, -- a cape in the air
+	WingGlass = { Id = id("9114619221"), Group = "SFX", Volume = 0.15, Pitch = 0.9, From = 0.1, For = 0.9, FadeOut = 0.5, Gain = 2.2, Most = 4, MaxSeconds = 1.2 }, -- panes that touch
+	WingPaper = { Id = id("9120080336"), Group = "SFX", Volume = 0.09, Pitch = 1.1, From = 0.045, Gain = 2.2, Most = 4, MaxSeconds = 0.7 }, -- a sheet of tissue paper
+	WingMetal = { Id = id("9113069681"), Group = "SFX", Volume = 0.078, Pitch = 0.75, Gain = 2.2, Most = 4, MaxSeconds = 1.3 }, -- a short burst of air, low, as over hard plates
+	WingSoft = { Id = id("9120778936"), Group = "SFX", Volume = 0.2, Pitch = 1.3, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.6 }, -- small and light
 	-- Day 10: the fall and the wake-up
 	FallWind = { Id = id("9119462099"), Group = "SFX", Volume = 0.5, Looped = true, Gain = 3, MaxSeconds = 18.5 },
 	Heartbeat = { Id = id("138232461248150"), Group = "SFX", Volume = 0.6, Pitch = 0.8, Over = true, MaxSeconds = 1.0 }, -- what a held breath leaves
@@ -690,6 +696,21 @@ AudioConfig.Films = {
 	CandleOut = { Id = id("81605609764796"), Group = "SFX", Volume = 0.9, MaxSeconds = 0.5 },
 	Purr = { Id = id("122512866774817"), Group = "SFX", Volume = 1, MaxSeconds = 1.8 },
 	-- end of the small sounds
+	-- the creatures' voices in their signature moves (Pets/Moves): each as loud as the music's middle at Volume 1
+	VoiceHowl = { Id = id("9120790124"), Group = "SFX", Volume = 0.44, From = 0.2, MaxSeconds = 2.4 }, -- a wolf
+	VoiceElephant = { Id = id("9114300941"), Group = "SFX", Volume = 1.2, From = 0.74, MaxSeconds = 2.4 }, -- two blasts of a trunk
+	VoiceLion = { Id = id("9116302323"), Group = "SFX", Volume = 1, MaxSeconds = 1.4 },
+	VoiceTiger = { Id = id("9120039885"), Group = "SFX", Volume = 6.5, From = 0.1, MaxSeconds = 1.3 }, -- a growl
+	VoiceBear = { Id = id("9117733732"), Group = "SFX", Volume = 0.72, From = 0.26, MaxSeconds = 1.9 },
+	VoiceDragon = { Id = id("9113985604"), Group = "SFX", Volume = 1.4, From = 0.03, For = 2.2, FadeOut = 0.5, MaxSeconds = 2.7 }, -- a roar of many animals
+	VoiceGrowl = { Id = id("9116291139"), Group = "SFX", Volume = 1.65, From = 0.3, MaxSeconds = 1.8 },
+	VoiceBull = { Id = id("9113636724"), Group = "SFX", Volume = 6.2, MaxSeconds = 0.9 },
+	VoiceSeal = { Id = id("9118876144"), Group = "SFX", Volume = 2.3, From = 0.58, For = 1.2, FadeOut = 0.5, MaxSeconds = 1.3 },
+	VoiceRam = { Id = id("9119065845"), Group = "SFX", Volume = 0.64, From = 1.5, MaxSeconds = 1.7 },
+	VoiceScreech = { Id = id("9125474870"), Group = "SFX", Volume = 1.2, From = 0.04, MaxSeconds = 1.3 }, -- a flying lizard's
+	VoiceHiss = { Id = id("9125475729"), Group = "SFX", Volume = 3.4, MaxSeconds = 1.5 },
+	VoiceCroak = { Id = id("9114688047"), Group = "SFX", Volume = 6.9, From = 0.45, MaxSeconds = 0.8 },
+	VoiceMonkey = { Id = id("9113718194"), Group = "SFX", Volume = 3.9, From = 0.62, MaxSeconds = 1.4 },
 } :: { [string]: SoundDef }
 for key, def in AudioConfig.Films do
 	if def.Group == "SFX" and not def.Looped then

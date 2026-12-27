@@ -302,6 +302,11 @@ for _, x in workspace.Terrain:GetDescendants() do
 	spot = if x:IsA("Sound") and x.Name == "Sfx_CrystalRing" and x.IsPlaying then x else spot
 end
 check("a 3D sound rings out when its part is gone", spot ~= nil and spot.TimePosition > 0.4, spot and spot.TimePosition)
+sfx("ChoirSwell", { Within = 1.4 }) -- (alone it sounds for over seven seconds)
+task.wait(0.3)
+local swelling = live("ChoirSwell") ~= nil and live("ChoirSwell#2") ~= nil
+task.wait(1.3)
+check("Within ends all parts of a long sound", swelling and not (live("ChoirSwell") or live("ChoirSwell#2")))
 sfx("RainLoop")
 task.wait(0.4)
 local rain = live("RainLoop")

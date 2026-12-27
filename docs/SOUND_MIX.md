@@ -67,6 +67,8 @@ Recorded in the game with `sound_trace.py`, loudness in LUFS. "Over the music" =
 | A short reveal | -18.9 to -26.4 | -16.3 to -23.2 | 51 to 28 % | 3.3 / 8 to 1.9 / 6 |
 | The way home (2 s, new player) | -19.2 to -25.5 | -17.4 to -23.8 | 62 to 62 % | 2.3 / 5 to 1.8 / 5 |
 
+- The way home and the purchase popup were changed once more after that: one hit for each landing. Worked out from the same recordings: 0 to 22 % on the way home, 16 % in the popup. Not recorded yet.
+
 - Traces in `qa/sound`: before `before_join`, `mix0_hub`, `mix0_flight`; after `mix1_join`, `mix1_hub`, `mix2_flight`. The short reveal's "after" is from `mix1_flight`, before the knock got fewer sounds, because the later sessions showed whole reveals (45 and 49 s: 12 and 21 % over the music).
 - Recordings running at once in the flight session: most 99, now 34; 95 % of the time under 47, now under 25.
 - Worked out offline (`film_mix.py worlds` and `moments`), loudest moment: the ten reveals whose files nobody changed meanwhile -15.1 to -17.0, now -22.5 to -23.9; forge film -16.6, now -23.4; fusion -15.4, now -22.9; gift -16.5, now -23.0; sky events about -18, now about -25.
@@ -81,6 +83,26 @@ All of this follows from the note on top: too loud, the rain, the clutter.
 - **One knock on the cloud**: the deep boom under knocks 2 and up, the thunder on knocks 3 and up, the thump on knocks 4 and up. Left: one blow and its note up the scale, and the horn under the last knock of a Legendary or rarer pet.
 - **By the rule of lead and support**: about a third of the calls in the last flight session (290 of 839), a fifth in the new player's (54 of 259), a seventh in the hub (17 of 119). Most of them: ticks of counting numbers (125), crackles (21), falling stones (18), whooshes, cloth, feathers. Now and then also a sparkle, a ring, a wing beat or a second hit.
 - **Softer than the rest**, on top of the 6 dB for everything: loops 12 dB, whooshes 8, beds 7, hits and other effects 3, ambience 3, frequent small sounds 1. The luck banner's slam 1.8.
+
+## The creatures' moves (141 moves, 420 sounds)
+
+- Before: the loudest moment of a move was 14.8 to 3.8 dB under the music's middle; 72 moves rang on for over a second, up to 5.7 s. Now 6.1 to 4.0 dB under it, and nothing is heard later than 0.6 s after the move.
+- Real voices in place of a giant's breath, a brass trumpet and wind: 14 new keys (`VoiceHowl`, `VoiceElephant`, `VoiceLion`, `VoiceDragon` ...; sources in assets/audio/PICKS.md).
+- `CreatureMoves`: at most two creatures are heard at once, a tapped one or the one of a reveal first, then his own, then the nearest. One that plays by itself is half as loud, another player's a third, and only within 35 studs.
+
+## Wing beats: a proposal for each way to fly
+
+Measured offline, not in the game and not heard. Volume is for a film key of the kind Beat, 15 dB under the music's middle, the owl 20.
+
+| Way | Recording | From, for | Pitch | Volume | Why |
+|---|---|---|---|---|---|
+| dragon | 9120772681 | 0.1, 0.34 s | 0.85 | 0.11 | deep: 62 % under 250 Hz |
+| falcon | 9120778936 | 0.03 s | 1.15 | 0.9 | short and dry, 0.3 s |
+| hummingbird | 9114876115 | 0.1, 0.5 s | 1 | 1.85 | a whirr, once for a burst: 6.5 beats a second would be clutter |
+| glider | 9113716768 | 0.38, 0.5 s | 0.8 | 0.25 | cloth in slow wind |
+| moth | 9114461411 | 0, 0.7 s | 0.8 | 2.8 | papery |
+| owl | 9120776674 | 0.15, 0.4 s | 0.8 | 0.17 | dull: 78 % under 250 Hz |
+| jet | 9113069681 | whole | 1 | 0.44 | today's thruster |
 
 ## Not checked
 

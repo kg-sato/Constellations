@@ -3,7 +3,7 @@
 all = every finished creature but those in HOLD. A creature whose files have not changed since the last time is skipped (a hash on its template in the
 place, and in assets/models/Beasts/ids.json for the upload); again = also those. upload = only sends the files to Roblox, four at
 a time; that needs no Studio, so do it before you queue for the lock. Prints INSTALLED, same or FAILED for each and ends with
-exit 1 when one failed. from = the models of another look with the same parts, e.g. from=qa/beasts/hybrid/models (tools/art/beast_hybrid.py);
+exit 1 when one failed. A creature with another shape also needs `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=qa/beasts/hybrid/models (tools/art/beast_hybrid.py);
 both looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and PetsConfig synced.
 
 ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and one MeshPart per JSON part. The template already has its

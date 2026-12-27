@@ -25,6 +25,7 @@
 --                        loud, 0.8 = slower and lower. All of a key's layers follow. opts.Speed is the same as opts.Pitch
 --   opts.From = 2        starts 2 s into the sound
 --   opts.For = 3         sounds for 3 s, the last FadeOut seconds of them fading
+--   opts.Within = 2      all of it is over in 2 s: what is longer fades out over the last 0.9 s before that (Pets/CreatureMoves)
 --   opts.FadeIn = 0.5, opts.FadeOut = 1    seconds. Without FadeOut, For fades over its last 0.5 s and Stop = true over 1.2 s: a
 --                        shorter one sounds cut, unless a hit covers it
 --   opts.Land = 2.5      its big moment (AudioConfig Hit: a riser's top, a whoosh's pass, a cue's payoff) comes 2.5 s from now: it
@@ -66,6 +67,7 @@ local FROST_CROSS = 4 -- s: the same into Boreas' music and out of it: nothing e
 local CUE_IN = 0.8 -- s: how the music before a cue goes: a cue comes in at once, on its big moment
 local CUE_GRACE = 1.2 -- s a cue goes on after its film, for the next film to take over from it
 local FADE_OUT = 1.2 -- s: how a loop, a bed or a riser goes when it is stopped, when its film ends and when another bed takes over
+local WITHIN_FADE = 0.9 -- s: how what is longer than its creature's move dies away (Within)
 local TRIM_FADE = 0.5 -- s: the end of a sound that is let play only in part (For)
 local SKIP_FADE = 0.35 -- s: a skipped film may go quiet fast
 local FULL_HIT = 0.4 -- a hit played softer than this (far thunder, a ticking clock) does not end a held breath
@@ -619,6 +621,9 @@ local function play(key: string, opts: any?, isPair: boolean?)
 			wait = 0
 		end
 		local fadeIn, fadeOut = tonumber(o.FadeIn) or part.FadeIn or 0, tonumber(o.FadeOut) or part.FadeOut or TRIM_FADE
+		if o.Within and (last or math.huge) > o.Within - wait then
+			last, fadeOut = math.max(o.Within - wait, 0.1), WITHIN_FADE
+		end
 		local cross = math.min(lead, MUSIC_CROSS) -- a cue that comes in before its big moment crosses with the music before it
 		local function go()
 			local s: Sound

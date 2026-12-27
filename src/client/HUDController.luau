@@ -1125,7 +1125,7 @@ function layout(mt) -- assigns the forward-declared local
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
-		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.035 else capBottom), if mt.Touch then math.min(0.62, room - 0.045) else 0.92,
+		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.075 else capBottom), if mt.Touch then math.min(0.62, room - 0.06) else 0.92,
 			if tip then ASIDE elseif mt.Touch then { stageFrom + 0.03, STAGE_TO - 0.015 } else nil) -- the clover and the tag stand out of it
 	end
 	local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it

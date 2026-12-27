@@ -221,9 +221,9 @@ function DailyScreen.Build(body, _args, api)
 	-- its row). The low stops hang between
 	-- the chests under them, the card over the gold one stops short of its wings.
 	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Day2 = 1.15, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
-			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { 0.01, 1.17 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
+			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { -0.035, 1.06 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
 		else { TileH = 0.38, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.65, 0.47, 0.63, 0.4, 0.61, 0.41 }, Day2 = 1.25, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
-			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Pet = { 0.134, 1 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
+			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Pet = { 0.095, 0.9 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
 	local band = if phone then 0.64 else 0.655
 	local bh = band * H -- px
 	local th0 = math.min(S.TileH * bh, S.TileW * W) -- the width decides on a tablet and a 16:9 phone, or the six stops touch

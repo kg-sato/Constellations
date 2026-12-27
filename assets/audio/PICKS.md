@@ -1012,3 +1012,24 @@ Thirty-five small, mostly comic sounds the new cutscenes still lacked. Twenty-se
 Checked: film_synth.py's own tests pass for each of ours; mixed offline with what plays beside it in its film, every key but the bed rises 10 dB or more over the rest in its best band (HairFizz, SighOut and TeethClack the least); `film_mix.py holes` finds no hole and `cuts` none of these keys cut off; `check_sound_lengths.py` in Studio: all 223 sounds load, none is longer than its MaxSeconds. Not checked: nobody has listened, and the films have not been played with their new sounds.
 
 Weaker than the rest: whatever has a voice in it (GiantSneeze, SmallCough, LeafGiggle) is synthesised and may sound a little like it; CeremonyDrum keeps little on a phone (-32 LUFS); MeadowBed's birds were recorded very quietly and are lifted a lot, their own hiss with them.
+
+## The creatures' voices (2026-12-27)
+
+For the signature moves (`src/client/Pets/Moves`). Chosen by measuring: where the voice begins, how long it lasts, and that a phone can play it (not nearly all of it under 250 Hz). Not listened to.
+
+| Key | Layer | Asset id | Creator | Name | Length | Set |
+|---|---|---|---|---|---|---|
+| VoiceHowl | 1 | 9120790124 | ProSoundEffects | Wolf Howl Human- Like 5 (SFX) | 2.2 s | volume 0.44, from 0.2 s |
+| VoiceElephant | 1 | 9114300941 | ProSoundEffects | Elephant Trumpets Grunts 1 (SFX) | 2.8 s | volume 1.2, from 0.74 s |
+| VoiceLion | 1 | 9116302323 | ProSoundEffects | Lion Roar Short Blast Attack Angry Sharp 2 (SFX) | 1.5 s | volume 1 |
+| VoiceTiger | 1 | 9120039885 | ProSoundEffects | Tiger Growls 8 (SFX) | 1.3 s | volume 6.5, from 0.1 s |
+| VoiceBear | 1 | 9117733732 | ProSoundEffects | Polar Bear 1 (SFX) | 2.1 s | volume 0.72, from 0.26 s |
+| VoiceDragon | 1 | 9113985604 | ProSoundEffects | Creature Roar Mix Of Animals Gate Creaks 1 (SFX) | 3.3 s | volume 1.4, from 0.03 s, for 2.2 s |
+| VoiceGrowl | 1 | 9116291139 | ProSoundEffects | Lion Growls 10 (SFX) | 1.9 s | volume 1.65, from 0.3 s |
+| VoiceBull | 1 | 9113636724 | ProSoundEffects | Bull Vocals 2 (SFX) | 1.0 s | volume 6.2 |
+| VoiceSeal | 1 | 9118876144 | ProSoundEffects | Seal Bark Human Like Bark Heaving Rhythmic 3 (SFX) | 2.5 s | volume 2.3, from 0.58 s, for 1.2 s |
+| VoiceRam | 1 | 9119065845 | ProSoundEffects | Sheep Blats 6 (SFX) | 3.1 s | volume 0.64, from 1.5 s |
+| VoiceScreech | 1 | 9125474870 | ProSoundEffects | Creature Screech Pterodactyl Vocals Screams  (SFX) | 1.8 s | volume 1.2, from 0.04 s |
+| VoiceHiss | 1 | 9125475729 | ProSoundEffects | Creature Vocal Spider Growl Belch Hiss Snarl (SFX) | 1.6 s | volume 3.4 |
+| VoiceCroak | 1 | 9114688047 | ProSoundEffects | Gulping Water Glottal Croaks Slurp Water 1 (SFX) | 1.2 s | volume 6.9, from 0.45 s |
+| VoiceMonkey | 1 | 9113718194 | ProSoundEffects | Capucine Monkey 23 (SFX) | 2.0 s | volume 3.9, from 0.62 s |
