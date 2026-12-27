@@ -15,7 +15,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | A4 | Purchases: paid once = granted once, also after a crash; bundles, limits, the 1,000 pets; players who may not buy random things | read; shop_receipts gate; tools/perk_e2e.py | ok: read; the gate passes (paid once = granted once, crash, bundles, limits, regions); 120 of 120 effects work; a real purchase needs the products of G3 |
 | A5 | Nothing piles up: players who leave, connections, parts, sounds, tables | read; tools/leak_probe.py | ok: read; five windows opened and closed, and six flights in a row: nothing grows |
 | A6 | Two to eight players in one server: pens, events, films, trades of ownership | read; tools/soak_runs.py | ok: two players at once, 2 runs, 12 of 12 flights, no errors; pens, streaming and save checks pass |
-| A7 | Every picture, sound and model the code names is ours and loads | tools/asset_ids.py; console of the runs | 1,215 ids in the code and 61 skies, 0 problems; console open |
+| A7 | Every picture, sound and model the code names is ours and loads | tools/asset_ids.py; console of the runs | ok: 1,215 ids checked; no missing picture, sound or model in the consoles of 30 test runs on 27 December (new creatures and wings) |
 | A8 | Words: spelling, right numbers, nothing misleading, simple enough for children | list of all texts | ok |
 | A9 | Money, luck and time per section still add up | tools/pace.py, playtest_sim | ok after new wing prices: every section within 16 % of the plan |
 
@@ -41,7 +41,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | C3 | Reveals of all rarities, one pet and several, the way home | reveal_film | ok: all 15 rarities filmed, their endings too, looked at; the way home 2.9 s for one pet and for three; no errors |
 | C4 | New zone | done 2026-12-26, 15 of 15 | ok |
 | C5 | Buying each pair of wings (2 to 16) | film_lab | ok: all 15 pairs filmed whole, 2 and 9 also the short form; no errors, 16.7 ms a frame, worst 25 |
-| C6 | Merge, gifts, chests, Index, Sky Tree, airship | film_lab, tree_film | ok: merge, gifts, chest, Index, Sky Tree filmed (all their versions); airship open |
+| C6 | Merge, gifts, chests, Index, Sky Tree, airship | film_lab, tree_film | ok: merge, gifts, chest, Index, Sky Tree filmed (all their versions); airship: trips, crates, warp ok, crew and upgrade clicks run again (testsA2) |
 | C7 | Training upgrades and the portal growing | done 2026-12-26, 7 of 12 | ok |
 | C8 | Events: storm, eclipse, frost, their arrivals | film_lab | ok: Solar, Storm, Eclipse, Frost, potion, Frostfall's own film |
 | C9 | A skip, Reduced Motion and the phone shape in each kind | film_lab | ok: phone shape and skip for each kind; Reduced Motion plays the calm cut, and no film at all for a sky event |
@@ -53,9 +53,9 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | # | What | How | State |
 |---|---|---|---|
 | D1 | Hub, flight and every window on seven screen shapes | ui_sweep, screens_sweep, flight_probe | open |
-| D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | open |
+| D2 | Frame times and memory: hub, flight, eight pens full, a long session | hub_cost, pets_perf, leak_probe, playthrough | ok on this PC: 70 pets 60 fps, 346 draw calls from above; hub scripts 0.56 ms a frame, six flying players 0.27 ms; five windows and six flights leave nothing behind; 21 resets clean. A phone was never measured |
 | D3 | Performance Mode | performance_mode, performance_scenery | ok: scenery check passes; hub draws 19 % less at most, flight up to 72 % less, half the particles, all pets and wings still there, no errors |
-| D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | open |
+| D4 | Touch, mouse, keyboard, gamepad | pick_probe, read | touch and mouse: ok (real clicks and taps in every test); keyboard in the training and on the pad ok; gamepad only read |
 | D5 | Streaming on a slow line, loading screen | loading_preview, streaming gate | ok: loading screen filmed on PC and phone, no warnings; the streaming gate passes |
 
 ## E. Whole playthroughs
