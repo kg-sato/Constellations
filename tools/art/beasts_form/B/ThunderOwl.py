@@ -50,7 +50,7 @@ def head(b, clay):
     f = b.head
     # a head that is wider than high, in one piece; before it the two halves of the face, each one closed shallow dish with a clean rim, a dark one behind it as an outline
     K.skull(f, DOWN, rows=[(.60, -.26, .40, .44, .36, .14), (.32, -.42, .56, .64, .50, .20), (-.08, -.44, .60, .70, .54, .20), (-.38, -.40, .60, .64, .50, .17), (-.54, -.34, .52, .54, .40, .14)])
-    W.dish(f, (.35, .0), ((.72, -.14), (.90, -.24), (.915, -.33), (.80, -.40)), (NIGHT, NIGHT, NIGHT), top=.60)
+    W.dish(f, (.35, .0), ((.72, -.14), (.90, -.24), (.915, -.33), (.80, -.40)), (NIGHT, NIGHT, NIGHT), top=.60, inner=-.045)
     W.dish(f, (.35, .0), ((.62, -.26), (.765, -.36), (.79, -.43), (.70, -.485), (.30, -.545)), (SAND, SAND, SAND, VEIL), top=.49)
     W.eye(f, sys.modules[__name__], VEIL, IRON, PIT, -14, 1.60)
     # a short hooked beak where the two halves meet

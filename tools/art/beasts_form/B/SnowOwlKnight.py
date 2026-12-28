@@ -41,9 +41,9 @@ def head(b, clay):
     f = b.head
     # a round white head; before it the two halves of the face, each one closed shallow dish with a clean rim, a dark one behind it as an outline
     K.skull(f, MIST, rows=[(.60, -.28, .40, .46, .38, .15), (.32, -.44, .54, .66, .52, .20), (-.08, -.46, .58, .72, .56, .20), (-.38, -.42, .52, .64, .48, .16), (-.52, -.34, .44, .52, .38, .13)])
-    W.dish(f, (.35, .0), ((.70, -.16), (.845, -.26), (.86, -.34), (.76, -.41)), (BAR, BAR, BAR), top=.46)
+    W.dish(f, (.35, .0), ((.70, -.16), (.845, -.26), (.86, -.34), (.76, -.41)), (BAR, BAR, BAR), top=.46, inner=-.045)
     W.dish(f, (.35, .0), ((.60, -.27), (.735, -.37), (.76, -.44), (.67, -.49), (.30, -.545)), (SILVER, SILVER, SILVER, WHITE), top=.40)
-    W.eye(f, sys.modules[__name__], WHITE, BAR, PIT, -13, 1.60)
+    W.eye(f, sys.modules[__name__], WHITE, BAR, PIT, -15.5, 1.60)
     # the beak: a lance of silver in one piece, the short lower half under it
     W.bill(f, ((-.46, .16, .21, .23), (-.80, .13, .185, .195), (-1.16, .01, .120, .125), (-1.46, -.13, .060, .062), (-1.67, -.27, .010, .010)), (SILVER,) * 4, cut=.62)
     clay.tube("Head", [f.at(q) for q in ((0, -.44, -.18), (0, -.72, -.19), (0, -1.02, -.24))], [(.11 * HEAD_K, .13 * HEAD_K), (.075 * HEAD_K, .09 * HEAD_K), (.02 * HEAD_K, .02 * HEAD_K)], (1, 0, 0), STEEL)

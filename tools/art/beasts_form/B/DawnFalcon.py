@@ -110,7 +110,7 @@ def wings(clay):
     fore = A((.05, -1.0, 0))
     for i in range(6):
         t = (i + .5) / 6
-        p = at(t) + (0, .05 * (i % 2), -.05)
+        p = at(t) + (0, .085 * (i % 2), -.05)
         q = A((p[0] + .30 + .62 * t, p[1] - .30, 1.05 + 1.35 * t ** 2))
         bands = ((.34, PEACH), (.40, GOLD), (.62, NIGHT), (.68, GOLD), (.90, PEACH), (1, PALE)) if i % 2 == 0 else ((.40, VIOLET), (.46, GOLD), (.72, PEACH), (.78, GOLD), (.90, VIOLET), (1, PALE))
         W.board(clay, "WingL", p, q, fore, (.46, .60), bands, .085, GOLD, .20, twin=True)
@@ -159,8 +159,7 @@ def gear(b, clay):
         pts = [f.at((0, y0, z0)) + A((u * rx, k * v * ry, .05)) for y0, z0, rx, ry, k in ((.14, .50, 1.12, 1.28, -1), (.20, .78, .92, 1.08, -1), (.26, .98, .44, .56, -1), (.26, .98, .44, .56, 1), (.20, .78, .92, 1.08, 1), (.14, .50, 1.12, 1.28, 1))]
         b.solid("Head", [F.loft(pts, [(.09, .07)] * 6, 4, (0, .02, 1), 0)], m)
     # a sun of gold on the breast, the belt
-    y = min(clay.hit("Body", (x, -.4, z), (0, -1, 0))[1] for x in (-.3, 0, .3) for z in (4.8, 5.1, 5.4)) - .08
-    b.emit["Heart"] = (0, y - .20, 5.10)                    # the light comes from the stone on the new breast
+    y = min(clay.hit("Body", (x, -.4, z), (0, -1, 0))[1] for x in (-.3, 0, .3) for z in (4.8, 5.1, 5.4)) - .18        # it hangs before the collar, near the place where its light starts
     lit("Body", "BodyGlow", G.place(H.join([D.rays((0, 0, 0), (0, -1, 0), .36, 8, .50, D.RAMP, .15, (1, .66), thick=.5), G.jewel(.40, None, G.GOLD, LIGHT, 8)]), (0, y, 5.10), (0, -1, -.05)))
     put("Body", W.band((0, .42, 3.92), 1.30, 1.28, 22, .36, (NIGHT[2], NIGHT[1], VIOLET[1]), "gold", .11, 14))
     # shoulder plates over the hinges, a flower stone in the middle of each beam, greaves

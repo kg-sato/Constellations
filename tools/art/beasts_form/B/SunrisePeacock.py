@@ -104,12 +104,13 @@ def tail(clay):
             W.spike(clay, name, [m + side * e * .46 + d * .16, m + side * e * .80 + d * .02, m + side * e * 1.06 - d * .46], .15, (GILT, BRIGHT), n, (1, .8, .14))
         for r0, r1, h, tone, part in ((.42, .60, .135, ROSE, name), (.24, .38, .185, GLOW, name + "Glow")):       # the eye: a dark heart, a drop of light in it
             clay.tube(part, [m - d * r1 * .9, m - d * r1 * .25, m + d * r1 * .35, m + d * r1], [(r0 * .30, h), (r0, h), (r0 * .92, h), (r0 * .16, h)], n, tone, n=4)
-    # before the spears three clear rows of long slim feathers that spread from the rump, each row shorter, lighter and a step further in front
+    # before the spears three clear rows of long slim feathers that spread from the rump, each row shorter, lighter and a step further in front;
+    # the longest end below the burning eyes, so that one sees all nine
     def quill(a, long):
         d = X.unit((math.sin(math.radians(a)), BACK * .9, math.cos(math.radians(a))))
         o = X.unit(A((0, -1, .30)) - d * (A((0, -1, .30)) @ d))
         return ROOT + d * .15, ROOT + d * long, o
-    for long, side, tones, lift, wide in ((4.05, 5, (TEAL(-.35), SKY), .10, .62), (2.75, 4, (SEA, SEA), .24, .66), (1.55, 3, (SKY, SKY), .38, .70)):
+    for long, side, tones, lift, wide in ((3.10, 5, (TEAL(-.35), SKY), .10, .66), (2.20, 4, (SEA, SEA), .24, .70), (1.35, 3, (SKY, SKY), .38, .74)):
         step = 86 / side
         half = wide * .6 * long * math.radians(step)
         K.plumage(clay, "FinL", [quill(a, long) for a in np.linspace(86, step, side)], side, tones, wide, lift=lift, roll=5)

@@ -24,7 +24,7 @@ ROSE, PIT, MOUTH = ((255, 186, 214), (246, 140, 184), (202, 84, 140)), ((74, 26,
 BONE = ((255, 252, 242), (252, 246, 232), (214, 206, 206))
 HORN = [(0, (18, 50, 76)), (.45, (30, 92, 118)), (.8, (48, 160, 160)), (1, (180, 220, 214))]
 LIGHT, CLOTH, PINK, RED = (255, 128, 190), ((150, 170, 196), (232, 244, 248), (252, 254, 255)), ((176, 60, 110), (255, 140, 186), (255, 206, 226)), ((150, 16, 74), (232, 44, 112), (255, 132, 170))
-P, HEAD_K = A((0, -1.62, 4.62)), 1.36
+P, HEAD_K = A((0, -1.56, 4.62)), 1.36
 LOOK, EYES = X.unit((.58, -.81, .02)), A((.45, -.60, .22))
 SPINE = [(0, 1.60, 1.80), (0, 1.20, 2.10), (0, .65, 2.60), (0, .10, 3.00), (0, -.45, 3.40), (0, -.90, 3.78), (0, -1.20, 4.20), (0, -1.36, 4.55)]
 WIDE = [(.70, .62), (1.06, .94), (1.16, 1.0), (1.06, .90), (1.24, 1.0), (1.04, .88), (.70, .66), (.60, .58)]
@@ -48,12 +48,12 @@ def prepare(b, clay):
 def head(b, clay):
     f, j = b.head, b.jaw
     H.face(f, j, "hare", COAT, SNOW, None)
-    f.form([(-.10, -.27, -.20, .34, .34, .02), (-.80, -.23, -.16, .22, .22, .02), (-1.12, -.21, -.15, .16, .16, .02)], MOUTH)
+    f.form([(-.10, -.31, -.20, .34, .34, .02), (-.80, -.23, -.16, .22, .22, .02), (-1.12, -.21, -.15, .16, .16, .02)], MOUTH)
     j.form([(-.10, -.26, -.20, .30, .30, .02), (-.70, -.275, -.215, .20, .20, .02), (-1.02, -.25, -.195, .13, .13, .02)], MOUTH)
     # a dark front runs from the nose over the brow to the nape; a hare's nose, broad above and narrow below
     clay.tube("Head", [f.at(p) for p in ((0, .40, .53), (0, .0, .63), (0, -.44, .575), (0, -.80, .405), (0, -1.10, .27))], [(.20, .03), (.30, .05), (.20, .06), (.13, .05), (.08, .03)], f.R @ A((0, 0, 1.0)), STORM)
     f.form([(-1.14, .10, .245, .10, .13, .03), (-1.27, .01, .235, .07, .155, .04), (-1.34, .02, .18, .05, .12, .03)], ROSE)
-    f.add((.080, -1.335, .125), (.026, .025, .026), (0, 30, 12), PIT, twin=True, bev=0)
+    f.add((.080, -1.365, .125), (.026, .025, .026), (0, 30, 12), PIT, twin=True, bev=0)
     e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, COAT)
     K.eye_blocks(e, COAT, MINT, DEEP, PIT, fall=-18, slant=-17, s=1.04)
     K.brow(f, STORM, ((.06, -.92, .38), (.20, -.76, .47), (.48, -.50, .62), (.80, -.10, .74)), .140, .105)
@@ -67,12 +67,12 @@ def head(b, clay):
     n = f.R @ X.unit((-.15, -.45, 1.0))
     line = [f.at(p) for p in ((.30, .08, .34), (.74, .80, .48), (1.26, 1.55, .48), (1.62, 2.08, .46), (1.88, 2.50, .42))]
     clay.tube("EarL", line, [(w * HEAD_K, t * HEAD_K) for w, t in ((.20, .09), (.36, .10), (.42, .09), (.30, .08), (.05, .03))], n, [COAT, MINT, STORM, STORM], twin=True)
-    clay.tube("EarL", [q + n * .095 for q in (line[0] * .4 + line[1] * .6, line[1] * .3 + line[2] * .7, line[2] * .4 + line[3] * .6, line[3])], [(.20, .04), (.34, .05), (.28, .05), (.08, .03)], n, ROSE, twin=True)
+    clay.tube("EarL", [q + n * .125 for q in (line[0] * .4 + line[1] * .6, line[1] * .3 + line[2] * .7, line[2] * .4 + line[3] * .6, line[3])], [(.20, .04), (.34, .05), (.28, .05), (.08, .03)], n, ROSE, twin=True)
     for path, r, m in ((BEAM, .20, 5), *((t, .135, 3) for t in TINES)):
         far = [np.linalg.norm(q - ROOT) for q in F.curve(path, m)]
         H.branch(clay, "Head", [f.at(q) for q in path], r * HEAD_K, lambda t: H.fade(HORN, far[min(int(t * m), m - 1)] / 2.4), (1, .84, .66, .46), m=m)       # noqa: B023
         q, d = path[-1], X.unit(path[-1] - path[-2])
-        clay.tube("HeadGlow", [f.at(q + d * k) for k in (-.30, -.10, .22)], [(r * k * HEAD_K,) * 2 for k in (.80, .74, .10)], (0, 1, 0), SNOW, twin=True)
+        clay.tube("HeadGlow", [f.at(q + d * k) for k in (-.38, -.20, .09)], [(r * k * HEAD_K,) * 2 for k in (.80, .74, .10)], (0, 1, 0), SNOW, twin=True)
 
 
 def body(b, clay):
