@@ -9,6 +9,7 @@
 -- coordinator, 2026-12-27: "so that its outline is clear at once on a phone").
 -- Three: the two others stand beside it and open first. Ten: nine in a half circle open one after the other, the rarest last, in a picture
 -- of its own. A click goes to the last picture. Reduced Motion: the same pictures, still. data.Pets = what the server has rolled and saved.
+-- Since 28 December in the look of the icy section, 8 (docs/FILM_KIT.md): studded plates and steps, its own walls round it, its light.
 -- Models: tools/art/film_sets_egg.py. Studio: tools/film_lab.py <worker> egg1 egg1_AuroraWyrm egg3 egg10 pack=Egg
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,9 +32,13 @@ local R, TX = FXKit.recipe, FXKit.T
 local V, CF, ANG, RGB, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB, math.rad, math.pi
 local smooth, span = Sets.Smooth, Sets.Span
 local U, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
-local ICE, MINT, VIOLET, ASLEEP, HAZE, GOLD = RGB(150, 240, 255), RGB(70, 255, 150), RGB(168, 120, 255), RGB(44, 78, 164), RGB(126, 136, 222), RGB(252, 228, 84)
+local ICE, MINT, VIOLET, ASLEEP, GOLD = RGB(150, 240, 255), RGB(70, 255, 150), RGB(168, 120, 255), RGB(44, 78, 164), RGB(252, 228, 84)
 local DULL, NIGHT = RGB(150, 160, 208), RGB(38, 40, 104)
 local GONE = CF(0, -900, 0)
+local AIR = Sets.Section(8, { ClockTime = 15.6, Brightness = 1.25 }) -- the light of section 8, with the sun up: its own low one stood behind every wall
+-- the section's own walls: degrees from -Z toward +X, distance, height of the middle, size. Its road lies in the ground; the far one has two peaks
+-- with a dip between them, and what hatches stands before that dip
+local WALLS = { { -84, 76, 18, 0.42 }, { 84, 76, 18, 0.42 }, { 0, 380, 14, 1 } }
 
 local TOP = 2.9 -- the round stone
 local NEST = V(0, TOP, -4) -- the rarest egg's
@@ -89,7 +94,7 @@ end
 
 function Egg.Build(w)
 	local S = { near = {}, veins = {} }
-	local summit, crown = w.Prop("EggSummit", CF()), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
+	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF()), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
 	S.ice = {}
 	for _, p in crown:GetChildren() do
 		if p:IsA("BasePart") and not string.find(p.Name, "Glow") then
@@ -97,9 +102,9 @@ function Egg.Build(w)
 		end
 	end
 	for i, key in { "GlowV1", "GlowV2", "GlowA", "GlowB", "GlowC", "GlowD", "GlowE" } do -- the way of the light, from the nest outward
-		S.veins[i] = Sets.Parts(if i <= 2 then summit else crown, key)
+		S.veins[i] = Sets.Parts(if i <= 2 then veins else crown, key)
 	end
-	S.heart = Sets.Parts(summit, "GlowV0") -- the first ones, round the nest: in the colour of what is in the egg
+	S.heart = Sets.Parts(veins, "GlowV0") -- the first ones, round the nest: in the colour of what is in the egg
 	table.insert(S.near, w.Prop("EggLedge", CF(-12.5, 0, 29) * ANG(0, rad(12), 0))) -- close to the lens in the first picture, in the way of the others
 	S.ground = {} -- the paving and the rocks
 	for _, p in summit:GetChildren() do
@@ -121,12 +126,12 @@ function Egg.Build(w)
 	for _, c in { { 6, 30, 0, 1 }, { 8.4, 28, 50, 0.8 }, { -5.5, 20, 20, 1.1 }, { -7.6, 21.6, 80, 0.8 }, { 10, 15.5, 130, 1 }, { 19, 15, 200, 1.15 }, { -16, 14, 70, 1 }, { -18, 12.4, 0, 0.8 }, { 21, 17, 30, 0.8 }, { 3.8, 21, 100, 0.8 } } do
 		small("EggFlower", c[1], c[2], c[3], c[4])
 	end
-	-- the peaks far round, under a sea of cloud
-	for _, m in { { -66, 330, 1, 46 }, { -40, 410, 1.25, 70 }, { -15, 470, 1.05, 52 }, { 11, 430, 1.3, 86 }, { 36, 390, 1.05, 48 }, { 63, 330, 1.2, 66 } } do
+	for _, m in WALLS do
 		local a = rad(m[1])
-		w.Prop("EggMount", CF(m[2] * math.sin(a), m[4] - 187 * m[3], -m[2] * math.cos(a)) * ANG(0, -a, 0), m[3])
+		local at = V(m[2] * math.sin(a), m[3], -m[2] * math.cos(a))
+		w.Prop("GlacierRing", CFrame.lookAt(at, V(0, m[3], 0)), m[4])
 	end
-	w.Drift(w.Sea(-78, 4, HAZE, 2), 0.25)
+	w.Drift(w.Sea(-78, 4, AIR.Haze, 2), 0.25)
 	-- the northern lights: two curtains, one behind the other
 	S.lights = {
 		{ w.Band({ At = V(0, 190, 0), R = 640, H = 430, Tex = Sets.CURTAIN, Speed = 16, Glow = 1 }), MINT, 0.16, 0.95 },
@@ -328,7 +333,7 @@ function Egg.Film(w)
 		end
 	end
 	-- 1: from the last step up: the whole place, he small in it, at its end the two wings of ice
-	shot(0, { Cam = { V(6.4, 6.2, 51), V(5.2, 5.6, 46) }, Look = { V(-0.4, 17.5, -14), V(-0.4, 15.5, -14) }, Mm = { 19, 20 }, Hand = 0.12, Ease = "InOut" })
+	shot(0, { Cam = { V(6.4, 6.2, 51), V(5.2, 5.6, 46) }, Look = { V(-0.4, 17.5, -14), V(-0.4, 15.5, -14) }, Mm = { 19, 20 }, Hand = 0.12, Ease = "InOut", Grade = AIR.Grade })
 	-- 2: close: his face, his hand on the ice
 	shot(K.Near, { Cam = { V(3.4, 7, 9), V(2, 6.8, 7.2) }, Look = { V(-2, 6.3, -3.6), V(-1.9, 6.3, -3.8) }, Mm = { 28, 31 }, Hand = 0.12, Ease = "InOut" })
 	-- 3: low and wide: the light runs, the sky wakes
@@ -356,8 +361,7 @@ function Egg.Film(w)
 		Length = K.End, Settle = K.Word + 0.5, Shots = shots, Cues = cues,
 		Track = { { -99, "stand", 0.01 }, { 0, "egWalk", 0.02 }, { K.Near + 0.1, "egHand", 0.4 }, { K.Taps[1] + 0.06, "egOh", 0.14 }, { K.Taps[1] + 0.3, "egHand", 0.16 }, { K.Taps[3] + 0.04, "egOh", 0.14 },
 			{ K.Answer, "egSky", 0.3 }, { K.Star - 0.05, "egStep", 0.16 }, { K.Star + 0.75, "egShow", 0.3 } },
-		Look = { Sky = 5, Turn = 180, Haze = HAZE, Cloud = RGB(196, 206, 246), Light = { ClockTime = 14.4, Brightness = 1.1, ExposureCompensation = 0, FogEnd = 9000, Ambient = RGB(116, 118, 158), OutdoorAmbient = RGB(132, 136, 178),
-			AtmosphereDensity = 0.2, AtmosphereColor = RGB(108, 118, 210), AtmosphereDecay = RGB(44, 44, 120) } },
+		Look = { Sky = 5, Turn = 180, Haze = AIR.Haze, Cloud = RGB(196, 206, 246), Light = AIR.Light },
 		Start = function()
 			FX.Air({ tex = TX.snow or TX.twinkle, Box = V(90, 50, 90), rate = 46, life = NumberRange.new(4, 6), size = FXKit.seq({ 0.34, 0.46, 0.4 }, 0.25), alpha = FXKit.fade(0.05, 0.12, 0.3), speed = NumberRange.new(0.5, 2), accel = V(-0.5, -2, 0.3), light = 0.4,
 				spin = NumberRange.new(-50, 50), spread = Vector2.new(180, 180), color = ColorSequence.new(WHITE) })
@@ -468,7 +472,7 @@ function Egg.Step(w, film, dt)
 	local lit = smooth((T - K.Star) / 0.3)
 	S.light.Parent.Position = w.Space * (if lit > 0 then star.To + V(-2, 7, 9) else star.At + V(-1.5, 4.4, 4.6))
 	S.light.Color = ICE:Lerp(star.Color:Lerp(WHITE, 0.45), crack):Lerp(WHITE, 0.8 * lit):Lerp(RGB(255, 214, 178), dark)
-	S.light.Brightness = 0.25 + 0.4 * crack * (1 - lit) + 0.65 * dark
+	S.light.Brightness = 0.2 + 0.2 * crack * (1 - lit) + 0.65 * dark
 
 	-- him: up the path, to the egg, a step back from the light, and beside what has hatched
 	local x = {}

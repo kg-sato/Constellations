@@ -715,7 +715,8 @@ function ShopScreen.Build(body, args, api)
 			local a = 0.04
 			local span = top - 0.03 - a
 			local roomy = top * h >= 200 -- px above the button: under this the line goes
-			local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } else { 0.5, 0.24, 0.26 }
+			local more = if key == "VIP" and not roomy then "+1 PEN SPACE" else nil -- its line says so where there is room
+			local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } elseif more then { 0.36, 0.21, 0.215 } else { 0.5, 0.24, 0.26 }
 			local eh = S[1] * span
 			local f = if winged then face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
 				else face(r, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
@@ -727,6 +728,9 @@ function ShopScreen.Build(body, args, api)
 			y += S[2] * span
 			local _, mark = tag(f, { 0.5, y + S[3] * span / 2, snug("ON 00:00", S[3] * span * 0.86 * h, w, 0.86), S[3] * span * 0.86 }, z + 1, art.Mark)
 			y += S[3] * span
+			if more then
+				tag(f, { 0.5, y + S[3] * span / 2, 0.9, S[3] * span * 0.86 }, z + 1, more)
+			end
 			local words = nil
 			if roomy then
 				words = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { 0.5, y + S[4] * span / 2, 0.9, S[4] * span * 0.9 }, ZIndex = z + 1, Stroke = 0.1 })

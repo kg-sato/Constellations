@@ -4,91 +4,83 @@
   "EggSummit": {
    "parts": {
     "EggSummit": {
-     "tris": 8817,
+     "tris": 7452,
      "centre": [
       0.0,
-      -30.5506,
+      3.4,
       0.0
      ],
      "size": [
-      134.6158,
-      66.8988,
-      136.0
+      124.0,
+      17.0,
+      124.0
      ],
-     "glow": false
-    },
-    "EggSummit_Rim": {
-     "tris": 19786,
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 7452
+  },
+  "EggVeins": {
+   "parts": {
+    "EggVeins_GlowV2": {
+     "tris": 826,
      "centre": [
-      -5.106,
-      -13.1772,
-      1.0868
+      -0.25,
+      -0.3,
+      0.75
      ],
      "size": [
-      142.6505,
-      100.5912,
-      138.1361
-     ],
-     "glow": false
-    },
-    "EggSummit_GlowV0": {
-     "tris": 216,
-     "centre": [
-      0.0872,
-      2.93,
-      0.92
-     ],
-     "size": [
-      16.6834,
-      0.26,
-      13.7711
+      76.5,
+      0.5,
+      78.5
      ],
      "glow": true
     },
-    "EggSummit_GlowV1": {
-     "tris": 862,
+    "EggVeins_GlowV1": {
+     "tris": 294,
      "centre": [
-      -0.8766,
-      0.03,
-      0.5619
+      0.25,
+      -0.3,
+      -1.25
      ],
      "size": [
-      53.6557,
-      0.34,
-      51.4964
+      43.5,
+      0.5,
+      42.5
      ],
      "glow": true
     },
-    "EggSummit_GlowV2": {
-     "tris": 1180,
+    "EggVeins_GlowV0": {
+     "tris": 196,
      "centre": [
-      -1.9685,
-      0.03,
-      0.1712
+      0.25,
+      2.7,
+      0.25
      ],
      "size": [
-      77.2218,
-      0.24,
-      77.0999
+      17.5,
+      0.5,
+      15.5
      ],
      "glow": true
     }
    },
-   "tris": 30861
+   "tris": 1316
   },
   "EggCrown": {
    "parts": {
     "EggCrown": {
-     "tris": 5637,
+     "tris": 5709,
      "centre": [
       0.3029,
       23.9582,
-      -20.6517
+      -20.8064
      ],
      "size": [
       95.216,
       55.0567,
-      30.7387
+      30.4293
      ],
      "glow": false
     },
@@ -163,64 +155,64 @@
      "glow": true
     }
    },
-   "tris": 7523
+   "tris": 7595
   },
   "EggNest": {
    "parts": {
     "EggNest": {
-     "tris": 1787,
+     "tris": 892,
      "centre": [
-      0.8103,
-      1.3218,
-      -0.7693
+      0.7224,
+      1.0123,
+      -0.9417
      ],
      "size": [
-      13.2038,
-      4.6714,
-      13.0574
+      12.4449,
+      5.1846,
+      13.8833
      ],
      "glow": false
     }
    },
-   "tris": 1787
+   "tris": 892
   },
   "EggCluster": {
    "parts": {
     "EggCluster": {
-     "tris": 1713,
+     "tris": 366,
      "centre": [
       0.1974,
-      3.5817,
+      4.0317,
       -0.0934
      ],
      "size": [
       8.7051,
-      9.9635,
+      9.0635,
       6.8209
      ],
      "glow": false
     },
     "EggCluster_GlowCore": {
-     "tris": 38,
+     "tris": 46,
      "centre": [
       0.5,
-      1.2396,
+      1.4,
       1.1
      ],
      "size": [
       1.5572,
-      1.1208,
+      1.2,
       1.5572
      ],
      "glow": true
     }
    },
-   "tris": 1751
+   "tris": 412
   },
   "EggFlower": {
    "parts": {
     "EggFlower": {
-     "tris": 1782,
+     "tris": 268,
      "centre": [
       0.0,
       1.0503,
@@ -248,45 +240,26 @@
      "glow": true
     }
    },
-   "tris": 1834
+   "tris": 320
   },
   "EggLedge": {
    "parts": {
     "EggLedge": {
-     "tris": 1897,
+     "tris": 1886,
      "centre": [
-      -2.1233,
-      5.969,
-      2.1109
+      -3.4134,
+      7.0,
+      1.5475
      ],
      "size": [
-      22.5935,
-      27.6448,
-      16.106
+      25.1732,
+      26.0,
+      19.0949
      ],
      "glow": false
     }
    },
-   "tris": 1897
-  },
-  "EggMount": {
-   "parts": {
-    "EggMount": {
-     "tris": 5641,
-     "centre": [
-      0.3049,
-      84.0575,
-      7.4992
-     ],
-     "size": [
-      271.5344,
-      206.6391,
-      170.1603
-     ],
-     "glow": false
-    }
-   },
-   "tris": 5641
+   "tris": 1886
   }
  }
 }
