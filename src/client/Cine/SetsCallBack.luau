@@ -32,12 +32,12 @@ local UNLIT, LIT = Color3.fromRGB(122, 84, 58), Color3.fromRGB(255, 206, 96) -- 
 local GLOW, HAZY = Color3.fromRGB(255, 226, 236), Color3.fromRGB(176, 192, 238) -- a bank of cloud the sun lights from below, an isle far off
 local SUN = V(300, 95, 300) -- the low sun of gold blocks, beside the Bell Tree
 -- the light of section 1, later in the afternoon; the horizon goes rose
-local AIR = Sets.Section(1, { ClockTime = 15.6, AtmosphereColor = Color3.fromRGB(255, 214, 224), AtmosphereDecay = Color3.fromRGB(255, 176, 196) })
+local AIR = Sets.Section(1, { ClockTime = 16.5, AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 214, 224), AtmosphereDecay = Color3.fromRGB(255, 176, 196) }) -- thinner air than the section's: the court stood pale in it
 -- the side isles: model, where, turned by degrees, scale; and the plain ones far off (tools/art/home_set.py shows the same rows)
 local SIDES = { { "HomeSideA", 64, -10, -132, -60, 1.3 }, { "HomeSideC", 94, 8, -92, -80, 1.7 }, { "HomeSideB", 60, -16, -56, 200, 1.1 }, { "HomeSideA", 102, 0, -24, -90, 1.8 }, { "HomeSideC", 70, 6, 16, -120, 1.2 },
 	{ "HomeSideB", -62, 14, 88, 150, 1.5 }, { "HomeSideC", 66, 10, 98, 190, 1.4 }, { "HomeSideA", -50, 2, -216, 20, 1.5 }, { "HomeSideB", 46, -10, -224, 0, 1.3 }, { "HomeSideC", 86, -6, -186, -30, 1.2 },
 	{ "HomeSideC", -106, 12, 8, 90, 1.3 }, { "HomeSideA", -98, -12, -82, 70, 1.4 } }
-local HAZE = { { 300, 10, -200, 30, 3.5 }, { 360, -20, 60, 120, 4 }, { 240, 30, 300, 200, 3.5 }, { -60, 40, 400, 80, 4.5 }, { -320, 0, 220, 300, 4 }, { -380, 20, -80, 10, 4 }, { -260, -10, -330, 150, 3.5 }, { 40, 30, -430, 60, 4.5 },
+local HAZE = { { 300, 10, -200, 30, 3.5 }, { 360, -20, 60, 120, 4 }, { 430, 10, 200, 200, 3.5 }, { -60, 40, 400, 80, 4.5 }, { -320, 0, 220, 300, 4 }, { -380, 20, -80, 10, 4 }, { -260, -10, -330, 150, 3.5 }, { 40, 30, -430, 60, 4.5 },
 	{ 220, -20, -380, 250, 3.2 } }
 local SMOKES = 4 -- the side isle whose chimney smokes: the large one beside the stair
 local LINE = { V(-23.4, 9.6, 16.4), V(-21.9, 10.6, 25.8) } -- the washing line
@@ -76,9 +76,6 @@ local LATITUDE = -42 -- the evening sun stands before him and to his left: on hi
 
 function CallBack.Build(w)
 	local S = { hoops = {}, lamps = {}, birds = {} }
-	local function cloud(name, at, turn, scale)
-		return w.Cloud(name, CF(at) * ANG(0, rad(turn), 0), scale, CLOUD)
-	end
 	-- every model of the place has the set's own middle as its origin
 	-- water that runs: a strip of light that falls with each fall, and one that lies on the pond
 	local function runs(from, to, wide, side)
@@ -140,16 +137,14 @@ function CallBack.Build(w)
 	-- the sky round it: clouds that tower between the isles, a temple far off and the hub's wings on the horizon
 	w.Prop("FarTemple", CF(250, 70, 430) * ANG(0, 2.6, 0), 0.8)
 	w.Prop("FarWings", CF(150, SEA + 64, 900) * ANG(0, PI, 0))
-	for _, c in { { "Tower2", 430, 0, -160, 1.1 } } do -- 8,500 triangles each; the sky's own clouds stand behind the others
-		cloud(c[1], V(c[2], c[3] + 60, c[4]), 0, c[5])
-	end
 	local banks = {}
-	for i, c in { { 120, -34, -150 }, { -76, -50, -92 }, { 150, -30, -10 }, { 110, -30, 130 } } do -- banks of cloud, lit from below (4,400 triangles each: no more of them)
-		banks[i] = w.Cloud("Bank", CF(c[1], c[2], c[3]) * ANG(0, rad(34 * i), 0), if i % 2 == 1 then V(1.4, 1.2, 1.4) else V(0.8, 1, 1), GLOW)
+	for i, c in { { 130, -62, -150 }, { -80, -58, -92 }, { 150, -60, -10 } } do -- few banks of cloud, low under the isles, lit from below (4,400 triangles each)
+		banks[i] = w.Cloud("Bank", CF(c[1], c[2], c[3]) * ANG(0, rad(34 * i), 0), V(0.9, 0.8, 0.9), GLOW)
 	end
 	w.Drift(banks, 0.8)
 	w.Sea(SEA, 6, CLOUD, 2, V(0, 0, -60)) -- four wide tiles: nine cost 40,000 triangles
-	w.Band({ At = V(0, 330, 0), R = 1500, H = 460, Lean = ANG(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.5)
+	w.Band({ At = V(0, 40, 0), R = 1500, H = 200, -- low: blue sky over it, and the far isles stand before it
+		 Lean = ANG(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.5)
 	for i, c in { { -70, 26 }, { 60, 40 } } do -- the sun comes in low from beside the Bell Tree
 		w.Flow({ From = SUN, To = V(2.2 * c[1], -30, -60 * i), W0 = c[2], W1 = 4 * c[2], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.8, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
 	end

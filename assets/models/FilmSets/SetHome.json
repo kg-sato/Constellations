@@ -19,7 +19,7 @@
      "stud": "painted"
     },
     "HomeCourt": {
-     "tris": 8268,
+     "tris": 6800,
      "centre": [
       -0.5,
       -27.5,
@@ -32,14 +32,29 @@
      ],
      "glow": false,
      "stud": "painted"
+    },
+    "HomeCourt_Small": {
+     "tris": 1032,
+     "centre": [
+      -3.0,
+      0.75,
+      39.75
+     ],
+     "size": [
+      28.0,
+      2.5,
+      10.5
+     ],
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 8444
+   "tris": 8008
   },
   "HomeTree": {
    "parts": {
     "HomeTree": {
-     "tris": 8286,
+     "tris": 7376,
      "centre": [
       0.75,
       39.75,
@@ -49,6 +64,20 @@
       94.5,
       85.5,
       45.0
+     ],
+     "glow": false
+    },
+    "HomeTree_Small": {
+     "tris": 786,
+     "centre": [
+      0.5,
+      19.75,
+      30.0
+     ],
+     "size": [
+      63.0,
+      40.5,
+      20.0
      ],
      "glow": false
     },
@@ -67,31 +96,31 @@
      "glow": true
     }
    },
-   "tris": 9406
+   "tris": 9282
   },
   "HomeBell": {
    "parts": {
     "HomeBell": {
-     "tris": 1046,
+     "tris": 2700,
      "centre": [
       0.0,
-      -10.125,
+      -8.2,
       0.0
      ],
      "size": [
-      15.0,
-      21.75,
-      15.0
+      16.0,
+      18.8,
+      16.0
      ],
      "glow": false
     }
    },
-   "tris": 1046
+   "tris": 2700
   },
   "HomeFar": {
    "parts": {
     "HomeFar": {
-     "tris": 11994,
+     "tris": 9544,
      "centre": [
       3.5,
       -18.0,
@@ -101,6 +130,21 @@
       67.0,
       90.0,
       54.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HomeFar_Small": {
+     "tris": 3860,
+     "centre": [
+      -0.25,
+      6.75,
+      -154.25
+     ],
+     "size": [
+      57.5,
+      19.5,
+      34.5
      ],
      "glow": false,
      "stud": "painted"
@@ -120,60 +164,90 @@
      "glow": true
     }
    },
-   "tris": 12102
+   "tris": 13512
   },
   "HomeWayA": {
    "parts": {
     "HomeWayA": {
-     "tris": 7658,
+     "tris": 5846,
      "centre": [
       2.5,
       -10.0,
-      -98.5
+      -93.0
      ],
      "size": [
       41.0,
       46.0,
-      73.0
+      62.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HomeWayA_Small": {
+     "tris": 1140,
+     "centre": [
+      0.0,
+      -1.0,
+      -126.5
+     ],
+     "size": [
+      16.0,
+      7.0,
+      16.0
      ],
      "glow": false,
      "stud": "painted"
     }
    },
-   "tris": 7658
+   "tris": 6986
   },
   "HomeWayB": {
    "parts": {
     "HomeWayB": {
-     "tris": 6866,
+     "tris": 5572,
      "centre": [
-      3.0,
+      3.5,
       -11.0,
       -34.5
      ],
      "size": [
-      40.0,
+      39.0,
       44.0,
       67.0
      ],
      "glow": false,
      "stud": "painted"
+    },
+    "HomeWayB_Small": {
+     "tris": 658,
+     "centre": [
+      14.75,
+      4.5,
+      -35.0
+     ],
+     "size": [
+      6.5,
+      11.0,
+      32.0
+     ],
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 6866
+   "tris": 6230
   },
   "HomeLamps": {
    "parts": {
     "HomeLamps": {
-     "tris": 1018,
+     "tris": 1288,
      "centre": [
-      12.75,
-      4.5,
-      -82.5
+      12.8,
+      4.4,
+      -82.6
      ],
      "size": [
-      10.5,
-      17.0,
+      10.4,
+      16.0,
       110.0
      ],
      "glow": false
@@ -249,12 +323,12 @@
      "glow": true
     }
    },
-   "tris": 1558
+   "tris": 1828
   },
   "HomeSideA": {
    "parts": {
     "HomeSideA": {
-     "tris": 1918,
+     "tris": 1788,
      "centre": [
       1.0,
       -14.0,
@@ -264,6 +338,21 @@
       46.0,
       88.0,
       40.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HomeSideA_Small": {
+     "tris": 172,
+     "centre": [
+      9.0,
+      4.5,
+      -4.125
+     ],
+     "size": [
+      9.0,
+      10.5,
+      9.75
      ],
      "glow": false,
      "stud": "painted"
@@ -283,12 +372,12 @@
      "glow": true
     }
    },
-   "tris": 1962
+   "tris": 2004
   },
   "HomeSideB": {
    "parts": {
     "HomeSideB": {
-     "tris": 1720,
+     "tris": 1494,
      "centre": [
       -1.0,
       -13.0,
@@ -301,14 +390,29 @@
      ],
      "glow": false,
      "stud": "painted"
+    },
+    "HomeSideB_Small": {
+     "tris": 262,
+     "centre": [
+      6.75,
+      3.75,
+      7.125
+     ],
+     "size": [
+      7.5,
+      7.5,
+      6.75
+     ],
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 1720
+   "tris": 1756
   },
   "HomeSideC": {
    "parts": {
     "HomeSideC": {
-     "tris": 1836,
+     "tris": 1536,
      "centre": [
       1.0,
       -19.0,
@@ -318,6 +422,21 @@
       46.0,
       78.0,
       40.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HomeSideC_Small": {
+     "tris": 856,
+     "centre": [
+      -6.75,
+      6.0,
+      -0.75
+     ],
+     "size": [
+      13.5,
+      12.0,
+      13.5
      ],
      "glow": false,
      "stud": "painted"
@@ -337,7 +456,7 @@
      "glow": true
     }
    },
-   "tris": 1880
+   "tris": 2436
   },
   "HomeHaze": {
    "parts": {
