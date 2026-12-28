@@ -83,10 +83,23 @@ function WingStage.Settle()
 	table.clear(places)
 end
 
+-- with Reduced Motion the lens turns slowly (Cine/Film): it cannot go up with him, so there is one clean cut as soon as he is on his way
+local function rise(w, K, from, to, a, b)
+	local film = w.Film
+	if not w.Calm then
+		return from:Lerp(to, smooth(span(film.T, a, b)))
+	elseif span(film.T, K.up, K.hero) < 0.35 then
+		return from
+	elseif not film.Risen then
+		film.Risen, film.lastShot = true, nil -- as if a new shot began
+	end
+	return to
+end
+
 -- where the lens of the last picture looks (its Look): up with him in the beat, so that his head is never cut, then it stands still at `to`
 function WingStage.Beat(w, from, to)
-	return if w.Calm then { to } else function()
-		local p = from:Lerp(to, smooth(span(w.Film.T, w.K.up - 0.05, w.K.hero + 0.25)))
+	return function()
+		local p = rise(w, w.K, from, to, w.K.up - 0.05, w.K.hero + 0.25)
 		return w.P(p.X, p.Y, p.Z)
 	end
 end
@@ -94,7 +107,7 @@ end
 -- the look of the last picture, from him on the floor to him up there: it goes up as fast as he does, a list of points would leave him out of the picture
 function WingStage.Up(w, K, from, to)
 	return function()
-		return w.Space * from:Lerp(to, smooth(span(w.Film.T, K.up, K.hero + 0.1)))
+		return w.Space * rise(w, K, from, to, K.up, K.hero + 0.1)
 	end
 end
 
