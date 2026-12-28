@@ -87,9 +87,32 @@ def fill(b, B, colour):
     b.put("Head", X.seat(X.rings([[(c + s * x, y, z) for s, z in ((-1, g["z0"] + .03), (1, g["z0"] + .03), (1, g["top"]), (-1, g["top"]))] for y in (y0, y1)], [colour]), B), studs=False)
 
 
+def face(b, B):
+    """brows of black plate with a gold edge that sweep back to the horns, scales down the bridge, a small horn on the nose, fire in the nostrils"""
+    t = np.radians(13)
+    head = lambda q: A((0, -1.10, 8.35)) + 1.42 * np.stack([q[:, 0], q[:, 1] * np.cos(t) - q[:, 2] * np.sin(t), q[:, 1] * np.sin(t) + q[:, 2] * np.cos(t)], 1)       # noqa: E731
+    pts = A([(.05, -.66, .50), (.10, -1.04, .42), (.66, -.60, .60), (.94, .06, .92), (.76, -.38, .40), (.10, -.94, .28), (.40, -.04, .72)])
+    for k, off, col in ((1.06, (0, 0, .05), CHAR[2]), (.88, (.01, -.05, .11), CHAR[1])):
+        for q in F.both(F.hull(head(pts.mean(0) + (pts - pts.mean(0)) * k + A(off)))):
+            b.put("Head", X.refine(F.bare([q]).paint(lambda c, n, col=col: F.mix(A(col, float) * .7, X.lighter(col, .04), np.clip(.3 + .7 * n[:, 2], 0, 1)))), studs=False)
+    g = B.snout
+    c, long = (g["x0"] + g["x1"]) / 2, g["y1"] - g["y0"]
+    top = lambda y: B.into(B.face(B.back((c, y, g["z0"])), B.R[:, 2]))[2]                                      # noqa: E731
+    for i, u in enumerate((.92, .66, .42)):
+        y = g["y0"] + long * u
+        b.put("Head", X.seat(X.scale((c, y + .16, top(y - .1) + .03), (0, -.22, 1), (0, -1, 0), .46, .24 - .03 * i, CHAR, .07), B), studs=False)
+    y = g["y0"] + .20
+    b.put("Head", X.seat(X.claw([(c, y, top(y) - .06), (c, y + .02, top(y) + .20), (c, y + .20, top(y) + .46)], .13, (116, 50, 44), (1, 0, 0)), B), studs=False)
+    w, h = g["x1"] - g["x0"], g["z1"] - g["z0"]
+    for e in (-1, 1):
+        o, r = A((c + e * .25 * w, g["y0"], g["z1"] - .36 * h)), min(.15 * w, .19 * h) * .62
+        b.put("HeadGlow", X.seat(X.rings([X.ring_of(6, o + (0, d, 0), A((1.0, 0, 0)), A((0, 0, 1.0)), r, r * 1.3) for d in (.03, -.035)], [FIRE]), B), studs=False)
+
+
 def dress(b, M):
     back(b)
     fill(b, M["Head"], (60, 30, 44))
+    face(b, M["Head"])
     for i in range(2, 6):                                   # what lies on the ground shares the height of its cubes with its neighbour: they would flicker
         for v in b.pet.parts["Coil%d" % i].verts:
             v[2] += (.0133, .040)[i % 2]                    # half steps of what the cubes were moved by already
