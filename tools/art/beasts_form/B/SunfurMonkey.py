@@ -67,10 +67,10 @@ def head(b, clay):
     B.fang(j, [(.28, -.90, -.34), (.30, -.96, -.10), (.28, -.90, .10)], .078, "JawFace", slim=(1, .60))
     B.teeth(j, (.075, -.96, -.32), (.175, -.95, -.32), 2, .14, .050, "JawFace")
     j.add((0, -.50, -.255), (.22, .34, .055), (-5, 0, 0), TONGUE, part="JawFace", bev=.045)
-    for y, z, n, tones in ((-.98, -.50, 5, (COAT, BRIGHT)),):        # the beard, short enough for the medal under it
+    for y, z, n, tones in ((-.98, -.50, 5, (COAT, BRIGHT)),):        # the beard, shortest in the middle: there the medal hangs before it
         for i in range(n):
             x = (i - (n - 1) / 2) * .19
-            p, q = j.at((x, y + .3 * x * x, z + .04)), .80 * (1 - .50 * abs(x))
+            p, q = j.at((x, y + .3 * x * x, z + .04)), .46 + .50 * abs(x)
             clay.lock("Jaw", [p, p + (x * .10, -.12, -q * .5), p + (0, -.10, -q)], (.35 * x, -1, 0), .175, .08, tones, slim=(1, .58))
     # ears stand out of the mane
     for y, k, tone in ((-.02, 1.0, SKIN), (-.10, .58, PALE)):
@@ -134,19 +134,19 @@ def gear(b, clay):
     crest, gem = G.split(G.place(G.brow(.60 * f.k, G.GOLD, royal, light=GLOW), f.at((0, -.72, .64)), f.R @ A((0, -.86, .50)), f.R @ A((0, .50, .86))), GLOW)
     put("Head", crest)
     put("HeadGlow", gem)
-    # ---- the medal: eight rays under a stone, on a chain across the breast
+    # ---- the medal: eight rays under a stone, on a chain round the neck; it hangs before the beard
     on = lambda x, z, o=.05: clay.hit("Body", (x, 0, z), (0, -1, 0)) + (0, -o, 0)                                # noqa: E731
-    c = on(0, 2.66, .16)
+    c = A((0, -2.98, 2.92))
     for i in range(8):
         a = np.pi * (i + .5) / 4
         d = A((np.sin(a), -.25 * np.cos(a), np.cos(a)))
-        put("Body", X.scale(c + d * .16, (0, -1, -.2), d, .42 if i % 2 else .34, .13, "gold", .06))
+        put("Body", X.scale(c + d * .16 + (0, -.012 * (i % 4), 0), (0, -1, -.2), d, .42 if i % 2 else .34, .13, "gold", .06))
     set_, stone = X.jewel(c + (0, -.05, 0), (0, -1, -.2), .22, GLOW, "gold", 8)
     put("Body", set_)
     put("BodyGlow", stone)
     X.LEAN[0] = 2
     for s in (1, -1):
-        put("Body", X.chain([c + (.20 * s, 0, .16), on(.50 * s, 3.10), on(.84 * s, 3.56), on(1.04 * s, 4.04)], .40, .24, .05, "gold"))
+        put("Body", X.chain([c + (.20 * s, 0, .16), (.62 * s, -2.62, 3.34), on(.92 * s, 3.70), on(1.04 * s, 4.04)], .40, .24, .05, "gold"))
     X.LEAN[0] = 0
 
 

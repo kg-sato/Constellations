@@ -1,5 +1,5 @@
 """CraterGolem, version B: a piece of a moon that stood up. Every rock of it is one closed boulder with wide cut edges; light holds them together in the joints. A chest of two halves with
-a heart of crystal between them, fists like wrecking balls, a small head under a cliff of a brow. Finely cut are its things: crystals, craters with their light, the heart, the crown
+a heart of crystal between them, fists like wrecking balls, a small head of broken rock over two ridges. Finely cut are its things: crystals, craters with their light, the heart, the crown
 of stones, the flag, an iron band with a torn chain.
     python tools/art/turn.py tools/art/beasts_form/B/CraterGolem.py out=<scratch folder> [grey]"""
 import os
@@ -35,14 +35,37 @@ def prepare(b, clay):
 
 # ------------------------------------------------------------------------------------------------ the creature
 
+def rock(f, c, half, top, lean, spin, tone, foot=.10):
+    """a broken block that grows out of the skull: c = its middle, half = half its size at the foot, top = its height over c, lean = how much its top climbs to x and to y,
+    foot = where it starts, for each rock another height"""
+    r = K.turn((0, 0, spin))
+    ring = lambda k, z, slope: [f.at(r @ A((x, y, 0)) + (*c, z + slope * (lean[0] * x + lean[1] * y))) for x, y, _ in X.square(A((0, 0, 0)), A((1, 0, 0)), A((0, 1, 0)), half[0] * k, half[1] * k, .24 * min(half) * k)]     # noqa: E731
+    f.clay.form(f.part, [ring(1, foot, 0), ring(.90, top - .13, 1), ring(.72, top, 1)], tone)
+
+
+def crater(f, at, r, top, c, lean):
+    """a ring wall with a dark floor on the sloping top of a rock"""
+    n = X.unit((-lean[0], -lean[1], 1))
+    x = X.unit(np.cross((0, 1, 0), n))
+    y, o = np.cross(n, x), A((*at, top + lean[0] * (at[0] - c[0]) + lean[1] * (at[1] - c[1])))
+    ring = lambda q, h: [f.at(o + (x * np.cos(a) + y * np.sin(a)) * q * r + n * h) for a in np.pi / 4 * (np.arange(8) + .5)]                   # noqa: E731
+    f.clay.form(f.part, [ring(1.08, -.05), ring(1.0, .02), ring(.82, .10), ring(.64, .095), ring(.50, .0)], [STONE, STONE, PALE, SHADY], solid=False)
+    f.clay.form(f.part, [ring(.60, -.03), ring(.60, .022)], PIT)
+
+
 def head(b, clay):
     f, j = b.head, b.jaw
     K.skull(f, STONE, rows=B.APE["skull"], wide=.98)
-    K.cheeks(f, STONE, rows=B.APE["cheek"], wide=.98)
+    K.cheeks(f, STONE, rows=B.APE["cheek"], wide=.98, high=1.07)
     K.jaw(j, STONE, rows=B.APE["jaw"], wide=1.02, high=1.04)
-    # a brow like a cliff in one piece from temple to temple, a nose like a wedge
-    B.tube(f, [(-.76, -.40, .46), (-.48, -.74, .42), (0, -.92, .33), (.48, -.74, .42), (.76, -.40, .46)], [(.10, .08), (.16, .13), (.15, .14), (.16, .13), (.10, .08)], (0, -.5, 1), PALE)
-    B.tube(f, [(0, -.52, .52), (0, -.24, .70), (0, .26, .72), (0, .50, .56)], [(.34, .08), (.44, .15), (.42, .15), (.28, .08)], (0, -.1, 1), STONE)
+    # two heavy ridges, each a stone of its own: they fall to the nose, a notch between them, and end at the temples inside the width of the skull
+    B.tube(f, [(.045, -.93, .23), (.18, -.93, .35), (.46, -.76, .50), (.58, -.40, .55)], [(.07, .05), (.17, .145), (.18, .155), (.10, .09)], (0, -.5, 1), PALE, twin=True)
+    # the skull behind them is broken rock of four heights, no block wider than the head
+    rock(f, (-.22, -.02), (.36, .31), .92, (.12, .78), -8, STONE)
+    rock(f, (.31, .04), (.28, .36), .80, (-.18, .12), 10, ROCK(.20), .06)
+    rock(f, (.02, .29), (.46, .21), .88, (.10, -.60), 5, ROCK(-.12), .14)
+    rock(f, (.09, -.46), (.25, .20), .66, (.10, .24), 5, ROCK(.12), .18)
+    crater(f, (-.22, -.03), .205, .92, (-.22, -.02), (.12, .78))
     B.eyes(b, clay, STONE, STONE, DARK, PIT, GLOW, -14, -13, .70)
     B.tube(f, [(0, -.84, .26), (0, -.98, .06), (0, -.98, -.10)], [(.09, .06), (.16, .11), (.15, .07)], (0, -1, .1), BASALT)
     for x, h, w in ((.14, .20, .09), (.40, .34, .10)):      # stone teeth of the under jaw
