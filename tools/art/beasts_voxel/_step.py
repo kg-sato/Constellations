@@ -86,6 +86,30 @@ def cells(shape, R, o, h, power, lo, dims):
     return out
 
 
+def plate_cells(shape, P, R, dims, h, o, lo):
+    """a fin or a flat ear: its whole outline two to three cells thick, also where the blade itself runs out thin; it follows the bend of the blade"""
+    V, T = (shape[0] - o) @ R, fan(shape[1])
+    X_, Y_ = lo[0] + (np.arange(dims[0]) + .5) * h, lo[1] + (np.arange(dims[1]) + .5) * h
+    low, top = np.full(dims[:2], np.inf), np.full(dims[:2], -np.inf)
+    for a, b, c in V[T]:
+        d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        i = np.flatnonzero((X_ >= min(a[0], b[0], c[0])) & (X_ <= max(a[0], b[0], c[0])))
+        j = np.flatnonzero((Y_ >= min(a[1], b[1], c[1])) & (Y_ <= max(a[1], b[1], c[1])))
+        if abs(d) < 1e-9 or not len(i) or not len(j):
+            continue
+        x, y = X_[i][:, None], Y_[j][None]
+        u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d
+        v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+        on = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+        z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+        g = np.ix_(i, j)
+        low[g], top[g] = np.where(on, np.minimum(low[g], z), low[g]), np.where(on, np.maximum(top[g], z), top[g])
+    Z = lo[2] + (np.arange(dims[2]) + .5) * h
+    hit = np.isfinite(low)
+    mid, half = np.where(hit, (low + np.where(hit, top, 0)) / 2, 0), np.where(hit, np.maximum((top - np.where(hit, low, 0)) / 2, 1.05 * h), 0)
+    return hit[:, :, None] & (np.abs(Z[None, None] - mid[:, :, None]) < half[:, :, None])
+
+
 def tidy(solid, way):
     """no ledge and no slit narrower than three cells in the cross sections: what a square of three cells cannot reach goes, what it cannot enter is filled"""
     s = np.moveaxis(solid, way, 0)
@@ -134,9 +158,12 @@ class Grid:
             self.solid[:] = False
             if "rows" in r:
                 q, rows = (P - r["o"]) @ r["R"], r["rows"].copy()
+                rows[:, 1:] += r.get("inset", 0) * A((1, -1, 1, -1))
                 if r["m"]["part"].startswith(LIMB):         # a hair narrower, or its steps would pierce what it wears
                     rows[:, 1:] += h * .22 * A((1, -1, 1, -1))
-                self.solid |= V_.Block.inside(("slab", rows, max(r["rc"], 1.2 * h), 2.0), *q.T).reshape(dims)
+                self.solid |= V_.Block.inside(("slab", rows, float(np.clip(r["rc"], 1.2 * h, (2.0 if r["m"]["part"].startswith(("Head", "Jaw")) else 2.6) * h)), 2.0), *q.T).reshape(dims)
+            elif "plate" in r:
+                self.solid |= plate_cells(r["plate"], P, R, dims, h, self.o, self.lo)
             else:
                 self.solid |= cells(r["shape"], R, self.o, h, r.get("power", 2.0), self.lo, dims)
             self.own[self.solid] = i
@@ -281,7 +308,8 @@ HOW = {}
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .54), ("Jaw", .54), ("Snout", .54), ("Shin", .78), ("Leg", .88), ("Arm", .88), ("Fore", .78), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 LIMB = ("Leg", "Shin", "Arm", "Fore", "Thigh")
-STOUT = 1.15                # so much broader than in version B are trunk, neck and limbs
+WIDER = 1.15                # so much broader than in version B are trunk, neck and limbs
+STOUT = [WIDER]             # 1 for an animal in a coat of long hair: its locks were laid on the slim body and would sink into a broader one
 _form, _tube, _add, _covered, _edges, _ring = (getattr(K.Clay, n) for n in ("form", "tube", "add", "covered", "edges", "ring"))
 _fin = None                 # the fin of the swimmers' file, once it is loaded
 
@@ -295,7 +323,7 @@ def soft(name):
 
     def call(self, *a, **k):
         if name in ("strands", "shingle") and isinstance(a[0], str) and a[0].startswith(("Body", "Neck")):      # hair that grows round the trunk: part, middle, half width, half height
-            a = (a[0], a[1], a[2] * STOUT, a[3] * (1 + (STOUT - 1) * .45), *a[4:])
+            a = (a[0], a[1], a[2] * STOUT[0], a[3] * (1 + (STOUT[0] - 1) * .45), *a[4:])
         self.__dict__["deep"] = self.__dict__.get("deep", 0) + 1
         try:
             return was(self, *a, **k)
@@ -320,9 +348,9 @@ def smooth_(was):
 
 def tube(self, part, line, sizes, up, tones, cut=.32, twin=False, n=8):
     if n == 8 and not self.__dict__.get("deep", 0) and part.startswith((*LIMB, "Neck", "Body")) and max(min(q) for q in sizes) > .16:
-        sizes = [(a * STOUT, b * STOUT) for a, b in sizes]
+        sizes = [(a * STOUT[0], b * STOUT[0]) for a, b in sizes]
         if part.startswith("Body"):                         # what lies on the side of the trunk moves out with it
-            line = [A(q, float) * (STOUT, 1, 1) for q in line]
+            line = [A(q, float) * (STOUT[0], 1, 1) for q in line]
     self.__dict__["now"] = dict(line=[A(q, float) for q in line], sizes=list(sizes), up=A(up, float), n=n)
     try:
         return _tube(self, part, line, sizes, up, tones, cut, twin, n)
@@ -331,7 +359,7 @@ def tube(self, part, line, sizes, up, tones, cut=.32, twin=False, n=8):
 
 
 def ring(self, part, c, rx, rz, *a, **k):
-    k_ = (STOUT, 1 + (STOUT - 1) * .45) if part.startswith(("Body", "Belly", "Chest", "Neck")) else (1, 1)
+    k_ = (STOUT[0], 1 + (STOUT[0] - 1) * .45) if part.startswith(("Body", "Belly", "Chest", "Neck")) else (1, 1)
     return _ring(self, part, c, rx * k_[0], rz * k_[1], *a, **k)
 
 
@@ -348,7 +376,7 @@ def form(self, part, rings, tones, twin=False, solid=True, k=0):
     was = len(self.forms)
     _form(self, part, rings, tones, twin, solid, k)
     for i, m in enumerate(self.forms[was:]):
-        m["soft"] = self.__dict__.get("deep", 0) > 0
+        m["soft"], m["home"] = self.__dict__.get("deep", 0) > 0, self
         t = self.__dict__.get("now")
         if t:
             m["tube"] = {**t, "line": [q @ K.FLIP for q in t["line"]], "up": K.FLIP @ t["up"]} if i else t
@@ -371,6 +399,8 @@ def kind(m):
     if "kind" in m:
         return m["kind"]
     part, rings = m["part"], m["rings"]
+    if part.startswith(("Tusk", "Horn", "Antler", "Spear", "Spike", "Crest", "Crown", "Halo", "Claw", "Beak", "Mandible", "Star", "Whisker")):
+        return "thin"
     if m.get("soft") and part.startswith("Ear") and not m.get("free"):
         return "thin"
     if m.get("soft") or not m["solid"] or re.search(r"(Glow|Face)\d*$", part):
@@ -387,6 +417,9 @@ def kind(m):
     ends = sorted((size[0, 1], size[-1, 1]))
     point = ends[0] < .34 * size[:, 1].max() and ends[1] > .55 * size[:, 1].max() and long > .8 * size[:, 1].max()       # a horn, a splinter, a claw
     m["thick"] = big
+    if part.startswith("Ear") and not m.get("tube") and not any(o["part"] == part and o.get("kind") == "block" for o in m["home"].forms):
+        m["kind"] = "block"                                 # the first piece of a flat ear is the ear
+        return "block"
     if part.startswith("Ear"):                              # the hollow of an ear is cut into it by grids()
         m["kind"] = "gone"
         return "gone"
@@ -429,9 +462,10 @@ def stretches(m):
 def frame_of_plate(rings, up=None):
     """the frame of a flat thing: x and y lie in it, z stands on it"""
     p, c = np.vstack(rings), [r.mean(0) for r in rings]
-    n = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][2]
+    long, _, n = np.linalg.svd(p - p.mean(0), full_matrices=False)[2]
     d = c[-1] - c[0]
-    d = unit(d - n * (d @ n))
+    d = d - n * (d @ n)
+    d = unit(d) if np.linalg.norm(d) > .3 * np.ptp((p - p.mean(0)) @ long) else long        # its rings may lie on one another instead of behind one another
     return np.stack([np.cross(d, n), d, n], 1)
 
 
@@ -460,13 +494,59 @@ def fit(run, R):
     return True
 
 
+def swell(rows, h, first, last):
+    """the ends of a box run off in steps: one long calm face, then `first` and `last` steps at its two ends, more above and at the sides than below"""
+    a, z = rows[0, 0], rows[-1, 0]
+    new, inner = [], rows
+    for n, end, sg in ((first, a, 1), (last, z, -1)):
+        if not n:
+            continue
+        zone = min(n * 1.6 * h, .38 * (z - a))
+        for y in np.linspace(0, zone, 2 * n + 1):
+            t = 1 - y / zone
+            q = A([end + sg * y, *[np.interp(end + sg * y, rows[:, 0], rows[:, i]) for i in (1, 2, 3, 4)]])
+            d = min(n * h, .75 * min(q[2] - q[1], q[4] - q[3]) / 2) * t ** 1.5
+            new.append(q + (0, .8 * d, -.8 * d, .45 * d, -d))
+        inner = inner[(inner[:, 0] - end) * sg > zone]
+    out = np.vstack([inner, *new]) if new else rows
+    return out[np.argsort(out[:, 0])]
+
+
+def relief(q_runs, part, level, h):
+    """trunk: steps at the rump and where the neck begins, the plates of shoulder and hip one step proud of the flank. Leg: steps at its upper end, its muscle a plate one step proud"""
+    big = q_runs[0]
+    if "rows" not in big:
+        return
+    limb_ = part.startswith(("Leg", "Arm", "Thigh"))
+    if not limb_ and not part.startswith(("Body", "Belly", "Chest")):
+        return
+    side = -1 if limb_ and big["c"][0] < 0 else 1
+    for r in q_runs[1:]:
+        if "rows" not in r or r["m"].get("eye") or abs(r["R"][:, 1] @ big["R"][:, 1]) < .9:
+            continue
+        rows, shift = r["rows"], (r["o"] - big["o"]) @ big["R"]
+        flip = np.sign(shift[0]) if not limb_ else np.sign((big["R"][:, 0] * side)[0]) or 1
+        if not limb_ and abs(shift[0]) < .35 * big["rows"][:, 2].max():
+            continue                                        # a hump, a ridge: not a plate on the side
+        y = rows[:, 0] + shift[1]
+        wall = np.interp(y, big["rows"][:, 0], big["rows"][:, 2 if flip > 0 else 1]) - shift[0]
+        rows[:, 2 if flip > 0 else 1] = wall + flip * 1.1 * h
+        inner = 1 if flip > 0 else 2
+        rows[:, inner] = np.where((wall - rows[:, inner]) * flip > h, rows[:, inner], wall - flip * 1.5 * h)
+        r["rows"], r["rc"] = swell(rows, h, 2, 2), 1.3 * h
+    if limb_:
+        big["rows"] = swell(big["rows"], h, 0 if big["bends"][0] else 4, 0)
+    else:
+        big["rows"], big["rc"] = swell(big["rows"], h, 4, 5), max(big["rc"], 2.6 * h)
+
+
 def runs_of(self, part):
     """the few turned boxes that fit the pieces of a part: every straight stretch of a tube, a skull, a trunk is one box whose width and height change along it"""
     out = []
     for m in [m for m in self.forms if m["part"] == part and kind(m) == "block"]:
-        if m.get("fin"):
-            R = frame_of_plate(m["rings"])
-            out.append(dict(m=m, shape=solid_of(m["rings"]), pts=np.vstack(m["rings"]), R=R, c=np.vstack(m["rings"]).mean(0)))
+        if m.get("fin") or part.startswith("Ear") and not m.get("tube"):
+            m["fin"], R = True, frame_of_plate(m["rings"])
+            out.append(dict(m=m, plate=solid_of(m["rings"]), pts=np.vstack(m["rings"]), R=R, c=np.vstack(m["rings"]).mean(0)))
             continue
         parts = stretches(m)
         for k, (rings, R) in enumerate(parts):
@@ -492,7 +572,9 @@ def grids(self, part):
     one = head or part.startswith(("Body", "Belly", "Chest", "Ear"))
     for r in runs_of(self, part):
         best = None
-        for g in groups:
+        for g in groups if not r["m"].get("fin") else ():   # a fin is cut in its own plane, never with the trunk
+            if g["runs"][0]["m"].get("fin"):
+                continue
             turn_ = math.degrees(math.acos(min(1, np.sort(np.abs(g["R"].T @ r["R"]).max(0))[0])))
             near = (r["pts"].min(0) < g["hi"]).all() and (r["pts"].max(0) > g["lo"]).all()
             if near and (turn_ < 13 or r["size"] < (.30 if limb_ else .22) * g["size"]) or one and (r["size"] < .5 * g["size"] or turn_ < 40):
@@ -519,10 +601,14 @@ def grids(self, part):
             o = o + R[:, 2] * thin / 2
         way = int(np.argmax(np.abs(R.T @ big["R"][:, 1])))
         level = R if way == 1 else np.stack([R[:, (way - 1) % 3], R[:, way], R[:, (way + 1) % 3]], 1)              # the same axes, y along the limb
+        if STOUT[0] == 1 and part.startswith(("Body", "Leg", "Shin")):
+            for r in g["runs"]:
+                r["inset"] = .55 * h
         for r in g["runs"]:                                 # what leans only a little is measured along the axes of the grid: its sides stay flat, there are no slanting ones to crumble
             if "rows" in r and abs(r["R"][:, 1] @ level[:, 1]) > .74:
                 fit(r, level * (1, 1, np.sign(np.linalg.det(level)) or 1))
-        q = Grid(g["runs"], R, o, min(h, thin / (2.2 if fin else 3.4)), 1 if fin or thin < 3 * h else 7 if head else 5, way, 1 if fin or part.startswith("Ear") else 2, HOW.get("calm", .5 if head else .7))
+        relief(g["runs"], part, level, min(h, thin / 3.4))
+        q = Grid(g["runs"], R, o, min(h, thin / (2.2 if fin else 3.4)), 1 if fin or thin < 3 * h else 7 if head else 5, way, 2 if head else 1, HOW.get("calm", .5 if head else .7))
         for e in eyes_of(part):                             # nothing stands before a drawn eye, and nothing opens behind it
             i = np.argwhere(np.ones(q.solid.shape, bool))
             v = ((q.lo + (i + .5) * q.h) @ R.T + o - e["o"]) @ e["R"] / e["k"]
@@ -530,11 +616,12 @@ def grids(self, part):
             q.solid[tuple(i[wide & (v[:, 1] < EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] > -.6)].T)] = False
             if any(run["m"].get("eye") for run in g["runs"]):
                 q.solid[tuple(i[wide & (v[:, 1] >= EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] < .30)].T)] = True
-        if part.startswith("Ear"):
-            hollow(q, big)
+        if part.startswith("Ear") and q.solid.any():
+            hollow(self, part, q, big)
             if getattr(q, "inner", None):
                 tufts(self, part, q)
-        out.append(q)
+        if q.solid.any():
+            out.append(q)
     store[key] = out
     return out
 
@@ -549,10 +636,11 @@ def tufts(clay, part, q):
                 m["kind"] = "gone"
 
 
-def hollow(q, run):
+def hollow(clay, part, q, run):
     """an ear is an arch of steps, one cell wide, round a flat inside that lies one cell deeper"""
     t = run["m"].get("tube")
-    up = q.R[:, 2] @ t["up"] if t else q.R[1, 2] * -1       # the side that opens; without a word about it, the one that looks ahead
+    laid = [np.vstack(m["rings"]).mean(0) for m in clay.forms if m["part"] == part and kind(m) == "gone"]                      # the kit had laid the hollow on the open side
+    up = q.R[:, 2] @ (np.mean(laid, 0) - np.vstack(run["m"]["rings"]).mean(0)) if laid else q.R[:, 2] @ t["up"] if t else -q.R[1, 2]
     i = np.nonzero(q.solid.any(2))
     x0, x1, y1, tip = i[0].min(), i[0].max(), i[1].max(), run["rows"][-1] if "rows" in run else None
     if tip is not None and tip[2] - tip[1] > .24 * (run["rows"][:, 2] - run["rows"][:, 1]).max():                  # a blunt ear gets a round top
@@ -592,6 +680,8 @@ def covered(self, pts, part, but=None):
 
 
 def edges(self, part, y0, y1):
+    if STOUT[0] == 1:                                       # a cloth lies on the coat of hair, not on the box under it
+        return _edges(self, part, y0, y1)
     got = []
     for g in grids(self, part):
         q = g.corners()
@@ -662,22 +752,44 @@ def eyes_of(part=None):
     return out
 
 
+def other_eyes(b, lids):
+    """lenses, turrets, one great eye: they get the same drawn eye, before whatever holds them. Its place and its look come from the lid"""
+    parts, out = b.pet.parts, []
+    for name, mid in lids.items():
+        if any(np.linalg.norm(mid - e["o"]) < .6 * e["k"] for e in eyes_of()) or "Eye" + name[3:] not in parts or not parts["Eye" + name[3:]].faces:
+            continue
+        p = parts[name]
+        v, look = A([tuple(q) for q in p.verts]), unit(p.offs[0])
+        x = unit(np.cross((0, 0, 1.0), look))
+        x = x if x[1] > 0 else -x
+        z = np.cross(x, -look)
+        wide = np.ptp(v @ x)
+        near = np.vstack([A([tuple(q.verts[i]) for f in q.faces for i in f]) for n, q in parts.items() if q.kind != "lid" and q.faces and (n == p.parent or n.startswith((p.parent, "Eye" + name[3:])))])
+        d = near - mid
+        flat_ = d - np.outer(d @ look, look)
+        front = max([0.0, *(d @ look)[(np.linalg.norm(flat_, axis=1) < .42 * wide) & (d @ look < .8 * wide)]])
+        out.append(dict(o=mid + look * (front + .02), R=np.stack([x, -look, z if z[2] > 0 else -z], 1), k=.52 * wide / .40, part=p.parent, slant=0, lid=[A(p.cols[0], float)] * 3, plane=0.0, name=name))
+    return out
+
+
 def draw_eyes(b):
     """fills the parts of the eyes: a dark outline that stays, iris, pupil and light that slide with a look, a lid over them"""
     parts = b.pet.parts
     lids = {n: np.mean([tuple(v) for v in p.verts], 0) for n, p in parts.items() if p.kind == "lid" and re.match(r"Lid[LR]\d*$", n) and p.verts}
-    for e in eyes_of():
-        name = min(lids, key=lambda n: np.linalg.norm(lids[n] - e["o"]), default=None)
-        if name is None or np.linalg.norm(lids[name] - e["o"]) > .6 * e["k"]:
-            print("NO LID for the eye at", e["o"].round(2))
-            continue
+    for e in eyes_of() + other_eyes(b, lids):
+        name = e.get("name") or min(lids, key=lambda n: np.linalg.norm(lids[n] - e["o"]), default=None)
+        still = name is None or np.linalg.norm(lids[name] - e["o"]) > max(.6 * e["k"], .5)                     # an eye that has no lid: it is drawn and stays as it is
+        name = "Lid?" if still else name
         eye, glow = "Eye" + name[3:], "Eye" + name[3:] + "Glow"
+        if still:
+            eye = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]
+            glow = e["part"] + "Glow" if e["part"] + "Glow" in parts else eye
         rows = FIERCE if e["slant"] < -8 else MILD
         px, look = (.60 / 14 if rows is FIERCE else .40 / 9), -e["R"][:, 1]
         z0 = .20 if rows is FIERCE else .18
-        light = A(parts[glow].glow if glow in parts and parts[glow].glow is not None else (120, 220, 255), float)
+        light = A(parts[glow].glow if glow in parts and getattr(parts[glow], "glow", None) is not None else (120, 220, 255), float)
         dark = A((20, 14, 24), float)
-        at = lambda x, z, d, e=e: e["o"] + e["R"] @ A(((x - len(rows[0]) / 2) * px + .05, EYE_Y - d, z0 - z * px)) * e["k"]          # noqa: E731, B023
+        at = lambda x, z, d, e=e: e["o"] + e["R"] @ A(((x - len(rows[0]) / 2) * px + (.05 if "name" not in e else 0), e.get("plane", EYE_Y) - d, (z0 if "name" not in e else len(rows) * px / 2) - z * px)) * e["k"]          # noqa: E731, B023
 
         def tiles(which, part, d, colour, sides=True, grow=0.0):
             t = A([[c in which for c in row] for row in rows], int)
@@ -689,7 +801,7 @@ def draw_eyes(b):
                 if sides:
                     polys += [([q[(i + 1) % 4], q[i], q[i] - look * (d + .03) * e["k"], q[(i + 1) % 4] - look * (d + .03) * e["k"]], colour, 0) for i in range(4)]
             write(b, part, polys)
-        for n in (eye, glow, name):
+        for n in () if still else (eye, glow, name):
             if n in parts:
                 K.empty(parts[n])
                 parts[n].uvs = []
@@ -703,6 +815,8 @@ def draw_eyes(b):
         tiles("I", glow, .020, light, False, .0)
         tiles("P", eye, .030, dark, False, .0)
         tiles("W", eye, .034, (255, 255, 255), False, .12)
+        if still:
+            continue
         tone = e["lid"]
         tiles("KDIPW", name, .075, A(tone[1], float), True, .06)
         parts[name].offs = [tuple(look)] * len(parts[name].verts)
@@ -739,7 +853,7 @@ def strokes(clay):
         c, o = A([r.mean(0) for r in m["rings"]]), unit(t["up"])
         if grids(clay, skin) and any(g.full(c - o * d).mean() > .6 for g in grids(clay, skin) for d in (.06, .14)) and covered(clay, c + o * .20, skin).mean() < .3:
             if glow or max(max(q) for q in t["sizes"]) < .45 * grids(clay, skin)[0].h:
-                m["kind"] = "thin"                          # finer than a step: it stays a fine line on the skin, follow() has laid it on the steps
+                m["kind"], m["stroke"] = "thin", True       # finer than a step: it stays a fine line on the skin, follow() has laid it on the steps
                 continue
             m["kind"] = "mark"
             got.setdefault(skin, []).append(dict(line=t["line"], w=[max(q) for q in t["sizes"]], up=o, tone=m["tones"], glow=glow, part=m["part"]))
@@ -825,6 +939,28 @@ def flat(clay, tone, n):
     return clay.colour(tone, 0, n, 0, clay.middle, 1.0)
 
 
+def settle(self, parts):
+    """moves the grids of two parts that touch by a hair, so that no layer of one lies in a layer of the other: there the faces would flicker in the game"""
+    done = []
+    for part in parts:
+        for g in grids(self, part):
+            q = g.corners()
+            lo, hi = q.min(0) - g.h, q.max(0) + g.h
+            planes = []
+            for a in range(3):
+                n, s = g.R[:, a], np.moveaxis(np.pad(g.solid, 1), a, 0)
+                d = g.o @ n + g.lo[a] + np.flatnonzero((s[1:] != s[:-1]).any((1, 2))) * g.h
+                met = [d2 * np.sign(n @ n2) for n2, d2, p2, lo2, hi2 in done if p2 != part and abs(n @ n2) > .9995 and (lo < hi2).all() and (hi > lo2).all()]
+                if met and len(d):
+                    met = np.concatenate(met)
+                    far = lambda e: np.abs((d + e)[:, None] - met[None]).min()                                 # noqa: E731, B023
+                    tries = [e * w * g.h for e in np.arange(0, .34, .03) for w in (1, -1)]
+                    move = next((e for e in tries if far(e) > .05 * g.h), max(tries, key=far))
+                    g.o, d = g.o + n * move, d + move
+                planes.append((n, d, part, lo, hi))
+            done += planes
+
+
 def put(self, b, grey=None):
     """stands for Clay.put: the thick forms as steps, everything else as the kit has it"""
     self.melt()
@@ -838,6 +974,7 @@ def put(self, b, grey=None):
             ids[key] = len(tones)
             tones.append(tone)
         return ids[key]
+    settle(self, sorted({m["part"] for m in self.forms}))
     for part in sorted({m["part"] for m in self.forms}):
         mine = grids(self, part)
         for gi, g in enumerate(mine):
@@ -910,7 +1047,10 @@ def rest(self, b, grey):
         for j, m in enumerate(self.forms):                  # a lock or a plate of which only a corner still looks out goes as a whole
             if m["part"] == part and grids(self, part):
                 v = np.vstack([a * (1 - t) + c * t for a, c in zip(m["rings"], m["rings"][1:]) for t in (0, .5, 1)])
-                if np.any([g.full(v) for g in grids(self, part)], 0).mean() > .62:
+                gs = grids(self, part)
+                in_ = np.any([g.full(v) for g in gs], 0)
+                near = in_ | np.any([g.full(v + d * g.h * .55 * w) for g in gs for d in g.R.T for w in (1, -1)], 0)       # less than about half a step stands out
+                if not m.get("stroke") and (in_.mean() > .55 or near.all() and in_.mean() > .25):
                     sunk.add(-1 - j)
         plan = [q for q in plan if q[5] not in sunk]
         cells_ = [(m, self.sides(m)[1]) for m in self.forms if m["part"] == part and m["solid"]]
@@ -946,8 +1086,22 @@ def light():
     def forms(meshes, others, size, k):
         z = np.concatenate([m[0][:, 2] for m in meshes])
         lo, hi = z.min(), max(np.ptp(z), 1e-6)
-        return [np.clip(k * (.09 * n[:, 2] - .16 * (n[:, 2] < -.5) - .04 * np.abs(n[:, 1]) + .20 * ((v[:, 2] - lo) / hi - .75)), -.5, .15) for v, f, _, n in meshes]
+        out = []
+        for v, _, c, n in meshes:
+            high, low_ = (v[:, 2] - lo) / hi, n[:, 2] < -.5
+            pale = (c[:, :3].min(1) > .58) & (np.ptp(c[:, :3], axis=1) < .24 * c[:, :3].max(1))           # white, silver, ivory: without colour only light and shade show their form
+            soft_ = .09 * n[:, 2] - .16 * low_ - .04 * np.abs(n[:, 1]) + .20 * (high - .75)
+            firm = .12 * n[:, 2] - .30 * low_ - .17 * np.abs(n[:, 0]) - .08 * np.abs(n[:, 1]) + .42 * (high - .80)
+            out.append(np.clip(k * np.where(pale, firm, soft_), -.62, .15))
+        return out
     L.forms = forms
+    was = L.paint
+
+    def paint(c, form):                                     # petlight shades every white with blue; a warm white keeps its warmth
+        out, warm = was(c, form), (c.min(1) > .58) & (np.ptp(c, axis=1) < .24 * c.max(1)) & (c[:, 0] >= c[:, 2])
+        f = np.clip(-form, 0, 1)[:, None]
+        return np.where(warm[:, None] & (f > 0), c * (1 - f * np.array([.34, .37, .34])), out)
+    L.paint = paint
 
 
 def stout_gear(b, clay, own):
@@ -971,7 +1125,7 @@ def stout_gear(b, clay, own):
                         c = a + d * t
                         far = np.linalg.norm(q - c, axis=1)[:, None]
                         best = (c, far) if best is None else (np.where(far < best[1], c, best[0]), np.minimum(far, best[1]))
-                    q2.append(best[0] + (q - best[0]) * STOUT * 1.03)
+                    q2.append(best[0] + (q - best[0]) * STOUT[0] * 1.03)
                 new.append(F.Skin(q2, list(s.c)))
             skins = new
         return was(self, name, *skins, **k)
@@ -1027,6 +1181,7 @@ def run(own, mode, out):
     w = np.vstack([A([tuple(q) for q in p.verts]) for n, p in parts.items() if p.kind == "part" and p.verts and re.match(r"(Body|Belly|Chest|Neck|Head|Jaw|Leg|Shin|Coil)", n)])
     STEP[0] = max(np.ptp(w[:, 1]), np.ptp(w[:, 2])) / HOW.get("count", 36 if b.pet.rarity in ("Common", "Uncommon") else 46)
     clay = K.Clay(own.MIDDLE, getattr(own, "RISE", .24))
+    STOUT[0] = 1 if re.search(r"\bpelt\(", open(os.path.join(FORM, pid + ".py"), encoding="utf-8").read()) else WIDER
     own.prepare(b, clay)
     if grey:
         for p in parts.values():
@@ -1061,13 +1216,11 @@ def run(own, mode, out):
                 q = getattr(parts[n], w)
                 setattr(parts[n], w, q[:a] + q[z:])
         stout_gear(b, clay, own)
-        if EYES:
-            draw_eyes(b)
-        z = min(q[2] for p in parts.values() if p.kind == "part" for q in p.verts)
-        for n, p in parts.items():                          # all soles stand in one plane
-            for q in p.verts if n.startswith(("Shin", "Leg", "Foot")) else ():
-                if q[2] < z + .035:
-                    q[2] = z
+        draw_eyes(b)
+        for n, p in parts.items() if abs(low[2]) < .05 else ():     # all soles stand in one plane, nothing reaches into the ground
+            for q in p.verts if n.startswith(("Shin", "Leg", "Foot", "Talon")) else ():
+                if q[2] < .035:
+                    q[2] = low[2]
         K.draw_in(b, low, top)
         BM.boxed(b, low, top)
     for p in parts.values():

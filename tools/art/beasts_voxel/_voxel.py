@@ -33,11 +33,12 @@ def along(a, b, side=(1, 0, 0)):
 
 
 class Block:
-    def __init__(self, o, R=None, h=.17, sym=False):
-        self.o, self.R, self.h, self.sym, self.ops = A(o), np.eye(3) if R is None else R, h, sym, []
+    def __init__(self, o, R=None, h=.17, sym=False, k=1.0):
+        """o, R = its place and frame, h = its cell, k = how large its own units are (a head is written in the units of the lion's head)"""
+        self.o, self.R, self.k, self.h, self.sym, self.ops = A(o), np.eye(3) if R is None else R, k, h / k, sym, []
 
     def at(self, p):
-        return self.o + self.R @ A(p)
+        return self.o + self.R @ A(p) * self.k
 
     def slab(self, rows, rc=.4, tone="coat", cut=False, power=2.0):
         """rows = (y, x0, x1, z0, z1), or (y, half width, z0, z1) for one that lies in the middle; rc = how far its corners are rounded"""
@@ -70,13 +71,14 @@ class Block:
         return self
 
     @staticmethod
-    def inside(op, X, Y, Z):
+    def inside(op, X, Y, Z, snap=None):
+        """snap = the cell: the outline of a slab then jumps by whole steps, so that its corners do not crumble where it tapers"""
         kind, q, rc, power = op[:4]
         if kind == "egg":
             c, r = q
             return (np.abs((X - c[0]) / r[0]) ** power + np.abs((Y - c[1]) / r[1]) ** power + np.abs((Z - c[2]) / r[2]) ** power) < 1
         if kind == "slab":
-            f = lambda i: np.interp(Y, q[:, 0], q[:, i])                                                       # noqa: E731
+            f = lambda i: np.interp(Y, q[:, 0], q[:, i]) if not snap else np.round(np.interp(Y, q[:, 0], q[:, i]) / snap) * snap      # noqa: E731
             x0, x1, z0, z1 = (f(i) for i in (1, 2, 3, 4))
             ok = (Y >= q[0, 0]) & (Y <= q[-1, 0])
             d = [np.maximum(x0 - X, X - x1), np.maximum(z0 - Z, Z - z1)]
@@ -92,7 +94,7 @@ class Block:
     def holds(self, P):
         """which places lie inside of this block"""
         full, o, _ = self.cells()
-        i = np.floor(((P - self.o) @ self.R - o) / self.h).astype(int)
+        i = np.floor(((P - self.o) @ self.R / self.k - o) / self.h).astype(int)
         ok = ((i >= 0) & (i < full.shape)).all(1)
         out = np.zeros(len(P), bool)
         out[ok] = full[tuple(i[ok].T)] > 0
@@ -122,7 +124,7 @@ class Block:
             tone = op[4]
             if tone not in names:
                 names.append(tone)
-            m = self.inside(op, X, Y, Z)
+            m = self.inside(op, X, Y, Z, h)
             if op[0] == "paint":
                 full[m & (full > 0)] = names.index(tone)
             elif op[5]:
@@ -155,7 +157,7 @@ class Block:
                         n = np.zeros(3)
                         n[ax] = sg
                         F.append(np.arange(4) + 4 * len(F))
-                        V.append(q @ self.R.T + self.o)
+                        V.append(q @ self.R.T * self.k + self.o)
                         U.append(np.c_[q[:, u], q[:, v]] / TILE + ax * .37)
                         C.append((names[t], self.R @ n))
         V = np.vstack(V)
@@ -182,6 +184,8 @@ def pieces(blocks, paint):
             if other is not b:
                 hide |= other.holds(P.reshape(-1, 3)).reshape(len(V), -1).all(1)
         keep = ~hide
+        if not keep.any():                                  # a box that lies wholly inside of its neighbour
+            continue
         out.append(dict(V=V[keep].reshape(-1, 3), F=np.arange(4 * keep.sum()).reshape(-1, 4), C=q["C"].reshape(-1, 4, 3)[keep].reshape(-1, 3), U=q["U"].reshape(-1, 4, 2)[keep].reshape(-1, 2), smooth=False))
     return out
 

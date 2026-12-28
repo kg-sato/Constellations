@@ -62,7 +62,8 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT):
+def save(pid, parts, off, folder=OUT, whole=True):
+    """whole = False: only the parts that are there yet, neither fitted nor complete"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
@@ -70,7 +71,8 @@ def save(pid, parts, off, folder=OUT):
             glow = name.endswith("Glow")
             info[name] = dict(name=name, parent=name[:-4] if glow else "Head", kind="glow" if glow else "face", motion="glow" if glow else "follow")
     missing = [n for n in info if not parts.get(n)]
-    assert not missing, "parts of the carved twin without a surface: %s" % missing
+    assert not whole or not missing, "parts of the carved twin without a surface: %s" % missing
+    info = {n: p for n, p in info.items() if n not in missing}
     geo = {n: [np.concatenate(c) for c in zip(*(corners(q) for q in parts[n]))] for n in info}
     for g in geo.values():
         g[0] = (g[0] - off) * k
@@ -78,9 +80,10 @@ def save(pid, parts, off, folder=OUT):
     lo, hi = body.min(0), body.max(0)
     print("%s: from %s to %s, before it is fitted to its carved twin" % (pid, lo.round(2), hi.round(2)))
     want = np.array([(lo[0], -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, twin["height"])])
-    for g in geo.values():
-        fitted(g[0], (lo, hi), want)
-    lo, hi = want
+    if whole:
+        for g in geo.values():
+            fitted(g[0], (lo, hi), want)
+        lo, hi = want
     tile = .9 * twin["height"]
     lum = np.concatenate([g[2].reshape(-1, 3) @ (.3, .59, .11) for n, g in geo.items() if info[n]["kind"] == "part"])
     dark, pale = np.percentile(lum, [5, 95])
