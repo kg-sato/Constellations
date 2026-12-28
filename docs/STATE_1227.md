@@ -167,3 +167,7 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Place saved as version 1757 (airships, egg worlds, wings before the film, sound; still the carved creatures and the old film figures).
 - 09:10: the owner likes https://vt.tiktok.com/ZSt2G1av3/ better: layered block sculptures with painted skin. Brief qa/tmp/c6/voxel_brief.md, frames qa/refs_voxel/. Samples: CosmicLion (a64d8f3c855d525a8, by hand), SabreCub (ae29cc58359e893c7, automatic step), paint picture times vertex colours (a15d409fab19fc9c3), rules from references, nearest is the game Steal An Egg (af9e3e667563998f4 -> docs/VOXEL_LOOK.md). The 141 smooth creatures are built and stay as a backup.
 - Question for later: the airship makes no sound when it leaves or comes home.
+
+## 28 December, the new chat
+- The lion held, so ALL 141 pets are in the layered look and in the game: `_step.py` (kit notes at the end of docs/VOXEL_KIT.md), GAME in tools/creature_bones.py = BeastsVoxel. Film characters too (tools/art/film_layers.py). Sound pairs in. Place 1774.
+- Lists for the owner: docs/NIGHT_1228.md.

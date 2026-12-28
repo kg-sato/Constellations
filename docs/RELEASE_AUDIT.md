@@ -61,9 +61,9 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 ## E. Whole playthroughs
 | # | What | How | State |
 |---|---|---|---|
-| E1 | New save from the first second to section 16, PC | progress_log bot | open |
+| E1 | New save from the first second to section 16, PC | progress_log bot | ok: 27 December, new save to the last wings in 109 minutes, 87 flights, no errors |
 | E2 | The same on a phone shape | progress_log bot | open |
-| E3 | Late game: sections 10 to 16 with the airship | from E1, or a seeded save | open |
+| E3 | Late game: sections 10 to 16 with the airship | from E1, or a seeded save | ok: part of E1 (sections 10 to 16 with the airship) |
 
 ## F. The world
 | # | What | How | State |
