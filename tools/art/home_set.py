@@ -5,9 +5,10 @@ weak and undetailed." Homecoming Hill: a shepherd's isle at sundown. Dusk green 
   HomeBell   the great bell; its origin is the point it hangs from
   HomeFar    the pasture they ran away to: gate, fence, pond and fall
   HomeWayA, HomeWayB  the four small isles, their bridges and the stair up to the court
-  HomeLamps  the lantern row along the way; each lantern is a part of its own (Glow1 .. Glow6), so the film lights them one by one
-  HomeBackA, HomeBackB, HomeBackC  the isles round it, at three depths
-Every model but the bell has the set's own 0, 0, 0 as its origin: the film puts them all at the same place, and `scene` shows them so.
+  HomeLamps  the lantern row along the way; each lantern is a part of its own (Glow1 .. Glow5), so the film lights them one by one
+  HomeSideA, HomeSideB, HomeSideC  three side isles the film sets several times, turned and scaled (SIDES); HomeHaze  a plain far isle (HAZE)
+  HomeBird   a white bird with two wings that turn
+The court, the tree, the pasture, the way and the lamps have the set's own 0, 0, 0 as their origin; `scene` shows all as the film sets them.
     "<blender.exe>" -b --factory-startup -t 3 -P tools/art/home_set.py -- [only=HomeCourt,...] [views] [scene]
 scene = pictures from the film's own cameras, qa/lab/models/Home_scene_<n>.jpg (reads the last build).
 Game axes and studs: +X right, +Y up, -Z front. The heights of the way are those of BANKS in the film."""
@@ -95,7 +96,8 @@ def isle(m, cx, y, cz, rx, rz, seed, tall, levels=3, lumps=6, rough=.13):
         m.add(brick((w, w * 1.3, w), .22, (1.2, 1.2)), "crag", at=(cx + rx * 1.12 * math.cos(a), y - tall * rnd.uniform(.3, .7), cz + rz * 1.12 * math.sin(a)), rot=(rnd.uniform(-12, 12), rnd.uniform(0, 90), 8))
 
 
-def tufts(m, spots, seed, n=2):
+def tufts(m, spots, seed, n=2, most=2):
+    n = min(n, most)
     rnd = np.random.default_rng(abs(int(seed)))
     for x, y, z in spots:
         for j in range(n):
@@ -119,7 +121,7 @@ def stones(m, spots, seed, paint="crag"):
         m.add(brick((w * .45, w * .36, w * .45), .28), paint, at=(x + w * .7, y + w * .12, z + w * .3), rot=(0, rnd.uniform(0, 90), 0))
 
 
-def tree(m, x, y, z, h, seed, lean=0.0, fine=True):
+def tree(m, x, y, z, h, seed, lean=0.0, fine=False):
     """a trunk with a bend and a crown of blocks in three sizes; h = its height"""
     rnd = np.random.default_rng(abs(int(seed)))
     top = (x + lean, y + h * .66, z + lean * .4)
@@ -187,10 +189,10 @@ def fall(m, x, y, z, turn, wide, drop, seed):
     n = max(2, round(wide / 1.9))
     for i in range(n):
         dx, w = (i - (n - 1) / 2) * wide / n, rnd.uniform(.8, 1.0) * wide / n * .62
-        path = [o + R @ p for p in ((dx, -.25, -4.5), (dx, .25, .2), (dx, -1.2, 2.3), (dx, -6, 3.2), (dx, -drop, 4))]
+        path = [o + R @ p for p in ((dx, -.25, -4.5), (dx, .25, .2), (dx, -1.2, 2.3), (dx, -6, 3.2), (dx, -drop - .3 * i, 4))]
         m.add(S.tube(path, [w * .8, w, w, w * 1.05, w * 1.5], 6, .7, 70, up=tuple(R @ (0, 1, .4))), "foam" if i % 2 else "water")
     for i in range(3):
-        m.add(S.ball((wide * .55, wide * .45, wide * .55), 8, 4, 2.4), "foam", at=o + R @ ((i - 1) * wide * .34, -drop, 4 + (i % 2) * wide * .2))
+        m.add(S.ball((wide * .55, wide * .45, wide * .55), 8, 4, 2.4), "foam", at=o + R @ ((i - 1) * wide * .34, -drop + .4 * i, 4 + (i % 2) * wide * .2))
 
 
 def lantern(m, at, glow, k=1.0):
@@ -220,7 +222,7 @@ def bridge(m, gap, kind, wide=13.0):
     a, b = BANKS[gap - 1], BANKS[gap]
     z0, z1 = a[0] + a[2], b[0] - b[2]
     zs = np.linspace(z0 - 1.2, z1 + 1.2, 13)
-    top = [(z, way(min(max(z, z0), z1))) for z in zs]
+    top = [(z, way(min(max(z, z0), z1)) - (0 if z0 <= z <= z1 else .35)) for z in zs]  # its ends lie under the turf, not in its plane
     low = [(z, min(a[1], b[1]) - 2.6 + (b[3] if len(b) > 3 else HUMP) * .78 * u * (1 - u)) for z, u in ((z, (z - zs[0]) / (zs[-1] - zs[0])) for z in zs)]
     side = lambda pts, deep: S.plate([(-z, y) for z, y in pts], deep, .25, 1).at(rot=(0, 90, 0))  # noqa: E731  an outline (z, y) as a wall across x
     if kind == "plank":
@@ -242,7 +244,7 @@ def bridge(m, gap, kind, wide=13.0):
         for i in range(1, 12, 2):
             z, y = low[i]
             m.add(brick((.7, 1.5, 1.7), .2), "cream" if i == 5 else "sand2", at=(s * (wide / 2 - .25), y + .55, z), rot=(-math.degrees(math.atan((low[i + 1][1] - low[i - 1][1]) / (low[i + 1][0] - low[i - 1][0]))), 0, 0))
-        for z in (z0 - .4, z1 + .4)[:1 if kind == "stair" else 2]:  # none at the head of the stair: they stood before the pets' feet in the last picture
+        for z in (z0 - .4, z1 + .4)[:0 if kind == "stair" else 2]:  # none on the stair: they stood before the pets' feet in the last picture
             m.add(brick((1.7, 2.4, 1.7), .16), "sand", at=(s * (wide / 2 - .5), way(z) + .7, z))
             m.add(brick((2.0, .5, 2.0), .3), "gold", at=(s * (wide / 2 - .5), way(z) + 2.1, z))
     if kind == "stair":
@@ -255,6 +257,7 @@ def bridge(m, gap, kind, wide=13.0):
 # ---------------------------------------------------------------------------------------------------------------- the court
 
 CZ, CR = 22.0, 25.0  # the court's middle and its radius; he stands at 0, 0, 0 on its brink
+LINE = ((-23.4, 9.6, 16.4), (-21.9, 10.6, 25.8))  # the washing line, as in the film
 
 
 def ring(t, r):
@@ -264,7 +267,7 @@ def ring(t, r):
 
 @T.model
 def HomeCourt():
-    m = T.Set("HomeCourt", grow=1.25, reach=22)
+    m = T.Set("HomeCourt", grow=1.06, reach=22)
     rnd = np.random.default_rng(11)
     c = (0, 0, CZ)
     m.add(S.lathe([(0, -5), (24.2, -5), (25, -4.4), (25, -.9), (24.5, -.42), (0, -.42)], n=40), "sand2", at=c)
@@ -288,10 +291,10 @@ def HomeCourt():
                 continue
             pts = [ring(a0 + gap, r0), ring(a1 - gap, r0), ring(a1 - gap * r0 / r1, r1), ring(am, r1), ring(a0 + gap * r0 / r1, r1)]
             m.add(slab(pts, .5, .12, 1, .3), ("sand", "sand", "cream", "sand2", "sand")[(i * 3 + k) % 5], at=(0, -.25 - rnd.uniform(0, .13), 0))
-    m.add(S.lathe([(0, -.4), (5.3, -.4), (5.3, -.05), (5.15, .04), (0, .04)], n=28), "cream", at=c)
-    m.add(S.lathe([(0, -.4), (4.2, -.4), (4.2, .05), (4.05, .1), (0, .1)], n=28), "gold", at=c)
-    m.add(S.lathe([(0, -.4), (3.6, -.4), (3.6, .1), (3.5, .15), (0, .15)], n=28), "sand", at=c)
-    m.add(S.lathe([(0, -.4), (1.3, -.4), (1.3, .16), (1.15, .22), (0, .22)], n=14), "gold2", at=c)
+    m.add(S.lathe([(0, -.5), (5.3, -.5), (5.3, -.05), (5.15, .04), (0, .04)], n=28), "cream", at=c)
+    m.add(S.lathe([(0, -.6), (4.2, -.6), (4.2, .05), (4.05, .1), (0, .1)], n=28), "gold", at=c)
+    m.add(S.lathe([(0, -.7), (3.6, -.7), (3.6, .1), (3.5, .15), (0, .15)], n=28), "sand", at=c)
+    m.add(S.lathe([(0, -.8), (1.3, -.8), (1.3, .16), (1.15, .22), (0, .22)], n=14), "gold2", at=c)
     for i in range(24):  # the parapet behind him, a post every third stone
         t = -103.5 + 9 * i
         x, z = ring(t, 24.1)
@@ -302,7 +305,7 @@ def HomeCourt():
         else:
             m.add(brick((3.5, 1.5 + .12 * (i % 2), 1.3), .14), "sand2" if i % 2 else "sand", at=(x, .6, z), rot=(0, t, 0))
             m.add(brick((3.8, .45, 1.7), .3), "cream", at=(x, 1.58 + .12 * (i % 2), z), rot=(0, t, 0))
-    rocks(m, 0, CZ, 43, 43, 38, 3, -8.6)
+    rocks(m, 0, CZ, 43, 43, 38, 3, -8.6, 3)
     for t, w in ((-140, 6), (150, 5), (-80, 6.5), (75, 6), (20, 7), (-25, 5.5), (118, 4.6)):  # turf hangs over the rim, with flowers
         x, z = ring(t, 25.3)
         m.add(brick((w, 2.2, w * .7), .3), "turf", at=(x, -1.9, z), rot=(4, t, 0))
@@ -317,6 +320,12 @@ def HomeCourt():
     stones(m, [(-21.4, -.3, 11.5, 1.5), (21.8, -.3, 12.5, 1.3), (-17.6, -.4, 4.6, .9)], 4, "sand2")
     tufts(m, [(-20.4, -.3, 9.6), (-22, -.3, 13.6), (20.6, -.3, 10.4), (22.4, -.3, 14.6), (-16, -.3, 3.4), (16.4, -.3, 3.6), (-12.4, -.4, .2), (12.6, -.4, .1)], 6, 3)
     flowers(m, [(-21.6, -.4, 15.4), (21.4, -.4, 8.6)], 2, 2)
+    # a washing line from a parapet post to the trunk; its cloths are a part of their own (Sway), which the film swings about the line
+    m.add(brick((.6, 6.4, .6), .2, (.8, .8)), "timber", at=(LINE[0][0], 6.6, LINE[0][2]))
+    m.add(S.tube([LINE[0], LINE[1]], .12, 4), "cream")
+    for i, (u, w, h, p) in enumerate(((.16, 2.0, 3.0, "cream"), (.36, 1.7, 2.3, "coral"), (.56, 2.2, 3.3, "cream"), (.78, 1.6, 2.5, "gold2"))):
+        at = np.array(LINE[0]) + (np.array(LINE[1]) - LINE[0]) * u
+        m.add(brick((.22, h, w), .2), p, at=at - (0, h / 2 + .05, 0), rot=(0, -8, 0), part="Sway", keep=True)
     # under the tree: a basket for each of the three, a bench, two churns
     for x, z, p in ((-7.2, 40.6, "coral"), (0, 42.6, "cream"), (7.2, 40.6, "coral")):
         m.add(S.lathe([(0, 0), (1.9, 0), (2.4, .5), (2.5, 1.3), (2.2, 1.5), (1.9, 1.0), (0, .8)], n=10), "hay", at=(x, -.05, z))
@@ -338,7 +347,7 @@ TZ = 30.0  # where the tree stands and the bell hangs
 
 @T.model
 def HomeTree():
-    m = T.Set("HomeTree", grow=1.4, reach=30)
+    m = T.Set("HomeTree", grow=1.1, reach=30)
     rnd = np.random.default_rng(23)
     for s in (1, -1):
         path = [S.bezier(((19 * s, -1.5, TZ), (24 * s, 16, TZ + 1), (20 * s, 34, TZ), (2 * s, 44, TZ)), t) for t in np.linspace(0, 1, 9)]
@@ -425,9 +434,9 @@ def HomeBell():
 @T.model
 def HomeFar():
     """the pasture they ran away to: its middle at 0, -3, -150. The gate out, a fence, a great tree, a pond that runs over the near edge"""
-    m = T.Set("HomeFar", grow=1.25, reach=24)
+    m = T.Set("HomeFar", grow=1.06, reach=24)
     y, z0 = -3.0, -150.0
-    isle(m, 0, y, z0, 31, 23.5, 21, 44, 4, 9, .1)
+    isle(m, 0, y, z0, 31, 23.5, 21, 44, 3, 9, .1)
     for s in (1, -1):  # the gate: stone posts, a timber head, both leaves open
         x = 8.5 * s
         m.add(brick((4.6, 1.6, 4.6), .2), "sand2", at=(x, y + .6, z0 - 14))
@@ -449,7 +458,7 @@ def HomeFar():
     for i in range(9):  # the worn path to the gate
         z = z0 + 16 - 3.4 * i
         m.add(slab(blob(rnd.uniform(-1.2, 1.2), z, rnd.uniform(1.6, 2.3), 1.35, i, 6, .1), .5, .15, 1, .5), "sand" if i % 3 else "cream", at=(0, y - .1, 0))
-    tree(m, -19.5, y, z0 - 4, 24, 4, 2.5)
+    tree(m, -19.5, y, z0 - 4, 24, 4, 2.5, True)
     tree(m, 22, y, z0 - 8.5, 13, 9, -1)
     # the pond, stones round it, and the fall over the near edge
     m.add(slab(blob(17.5, z0 + 12, 7.4, 6.2, 2, 9, .1), .6, .2, 1, 1.5), "water", at=(0, y - .12, 0))
@@ -473,7 +482,7 @@ def HomeFar():
 def small(m, n, seed):
     """one of the four small isles of the way: wide to +X, where the lantern stands; low on the lens's side"""
     z, y, _ = BANKS[n]
-    isle(m, 3.5, y, z, 18.5, 12.6, seed, 24, 3, 6, .08)
+    isle(m, 3.5, y, z, 18.5, 12.6, seed, 24, 2, 6, .08)
     rnd = np.random.default_rng(abs(int(seed)))
     for i in range(5):  # stepping slabs let into the turf
         m.add(slab(blob(rnd.uniform(-2.4, 2.4), z - 7.6 + 3.8 * i, rnd.uniform(1.7, 2.4), 1.4, seed + i, 6, .1), .5, .15, 1, .5), "sand" if (i + n) % 3 else "cream", at=(0, y - .12, 0))
@@ -485,7 +494,7 @@ def small(m, n, seed):
 
 @T.model
 def HomeWayA():
-    m = T.Set("HomeWayA", grow=1.25, reach=18)
+    m = T.Set("HomeWayA", grow=1.06, reach=18)
     y, z = small(m, 1, 31)
     tree(m, 16.6, y, z + 6.5, 12, 6, 1.2)
     stones(m, [(18.4, y, z - 6.4, 2.3), (12.6, y, z + 9.6, 1.2)], 2)
@@ -501,7 +510,7 @@ def HomeWayA():
 
 @T.model
 def HomeWayB():
-    m = T.Set("HomeWayB", grow=1.25, reach=18)
+    m = T.Set("HomeWayB", grow=1.06, reach=18)
     y, z = small(m, 3, 33)
     haystack(m, 14.4, y, z + 6.8, 1.0)
     fence(m, [(10.4, z + 10.4), (14.6, z + 11.4), (18.8, z + 9.6), (20.4, z + 5.4)], y)
@@ -519,8 +528,6 @@ def HomeWayB():
     stones(m, [(12.4, y, z - 9, 1.6)], 5)
     bridge(m, 4, "stone")
     bridge(m, 5, "stair", 15.0)
-    m.add(brick((3.2, 2.6, 3.2), .14), "sand", at=(11.6, -.6, -3.4))  # the plinth at the head of the stair, away from the lens; a low lantern stands on it (HomeLamps)
-    m.add(brick((3.7, .6, 3.7), .3), "cream", at=(11.6, .9, -3.4))
     return m
 
 
@@ -529,7 +536,7 @@ LAMPS = [(11.5, -3, -136.5)] + [(17.2, BANKS[i][1], BANKS[i][0] + (2.5 if i % 2 
 
 @T.model
 def HomeLamps():
-    """the lantern row, all on the far side of the way from the lens: five crook posts and a low lantern at the head of the stair"""
+    """the lantern row: five crook posts, all on the far side of the way from the lens"""
     m = T.Set("HomeLamps", loose=True, grow=1.3, reach=8)
     for i, (x, y, z) in enumerate(LAMPS):
         h = 9.5 + .8 * (i % 2)
@@ -537,61 +544,91 @@ def HomeLamps():
         m.add(brick((1.7, .9, 1.7), .25), "sand2", at=(x, y + .25, z))
         m.add(S.hoop([(.38, -.25), (.62, -.25), (.62, .25), (.38, .25)], 8).at(rot=(90, 0, 0)), "gold", at=(x + .15, y + 4.2, z))
         lantern(m, (x - 3.1, y + h - .5, z), f"Glow{i + 1}", 1.15)
-    x, y, z = 11.6, 1.2, -3.4
-    m.add(brick((1.6, .5, 1.6), .3), "gold", at=(x, y + .2, z))
-    m.add(S.rbox((1.5, 1.9, 1.5), .35), "glow", at=(x, y + 1.35, z), part="Glow6")
-    m.add(brick((2.2, .5, 2.2), .3, (.5, .5)), "gold", at=(x, y + 2.5, z))
-    m.add(brick((.5, .5, .5), .3), "gold2", at=(x, y + 3.0, z))
     return m
 
 
 # ---------------------------------------------------------------------------------------------------------------- the isles round it
 
-def side(m, cx, y, cz, r, seed, what):
-    """an isle of the distance with what stands on it: T a great tree, t a tree, r a ruin, h a hut, y hay, f a fall, b stones and bushes"""
-    rnd = np.random.default_rng(abs(int(seed)))
-    isle(m, cx, y, cz, r, r * rnd.uniform(.68, .82), seed, r * 1.7, 3 if r > 19 else 2, 5)
-    spots = [(cx + r * .55 * math.cos(a), cz + r * .42 * math.sin(a)) for a in (rnd.uniform(0, math.tau) + math.tau * i / len(what) for i in range(len(what)))]
-    for (x, z), k in zip(spots, what):
-        if k in "Tt":
-            tree(m, x, y, z, r * (1.0 if k == "T" else .55) * rnd.uniform(.9, 1.1), seed + int(x), rnd.uniform(-2, 2), False)
-        elif k == "r":
-            ruin(m, x, y, z, rnd.uniform(0, 180), r / 16)
-        elif k == "h":
-            hut(m, x, y, z, math.degrees(math.atan2(-x, -z)) + 180, r / 15)
-        elif k == "y":
-            haystack(m, x, y, z, r / 14)
-        elif k == "f":
-            a = math.atan2(x - cx, z - cz)
-            fall(m, cx + r * .8 * math.sin(a), y - .6, cz + r * .62 * math.cos(a), math.degrees(a), r * .26, r * 2.6, seed)
-        else:
-            stones(m, [(x, y, z, r * .12)], seed)
-            bush(m, x + r * .16, y, z, r * .14, seed)
+R0 = 22.0  # a side isle's half width; its fall, if it has one, runs out over the edge at +Z
+FALL = (3.0, -.6, R0 * .6)
 
 
-def back(name, isles):
-    m = T.Set(name, grow=1.12, reach=16)
-    for i, (cx, y, cz, r, what) in enumerate(isles):
-        side(m, cx, y, cz, r, 50 + 7 * i + len(name) + int(abs(cx)), what)
+def side_isle(name, seed):
+    m = T.Set(name, grow=1.05, reach=16)
+    isle(m, 0, 0, 0, R0, R0 * .76, seed, R0 * 1.6, 2, 5)
     return m
 
 
 @T.model
-def HomeBackA():
-    """behind the court and on the lens's side, far enough from the lens"""
-    return back("HomeBackA", [(-64, 17, 86, 22, "Ttf"), (60, 13, 100, 20, "trh"), (104, 30, 150, 27, "Tty"), (-112, 18, 20, 18, "tr"), (-98, -14, -74, 20, "tfb")])
+def HomeSideA():
+    """a side isle: a great tree, a hut with a lit window and a smoking chimney (its top: 10.96, 9.8, -5.4), a fall"""
+    m = side_isle("HomeSideA", 61)
+    tree(m, -7, 0, -1, 25, 3, 1.5)
+    hut(m, 9, 0, -4, 0, 1.4)
+    fall(m, *FALL, 0, 6, 55, 4)
+    bush(m, -14, 0, 6, 3, 2)
+    stones(m, [(12, 0, 8, 2.2), (-3, 0, 10, 1.4)], 3)
+    return m
 
 
 @T.model
-def HomeBackB():
-    """beside the way, behind the pets as the lens sees them"""
-    return back("HomeBackB", [(66, -12, -136, 20, "tfb"), (98, 12, -98, 22, "Thr"), (60, -18, -62, 17, "ty"), (112, 2, -34, 24, "Ttf"), (72, 8, 4, 18, "trb"), (126, -20, -152, 22, "tt")])
+def HomeSideB():
+    """a side isle: a ruin, two trees, hay"""
+    m = side_isle("HomeSideB", 62)
+    ruin(m, -6, 0, 2, 20, 1.3)
+    tree(m, 9, 0, -6, 15, 5, -1)
+    tree(m, -14, 0, -6, 10, 6, .6)
+    haystack(m, 7, 0, 7, 1.3)
+    bush(m, 14, 0, 2, 2.6, 4)
+    return m
 
 
 @T.model
-def HomeBackC():
-    """beyond the pasture"""
-    return back("HomeBackC", [(-52, 4, -214, 22, "Ttr"), (44, -10, -222, 20, "tfh"), (-6, 22, -278, 28, "Ttf"), (84, -4, -190, 20, "tfb")])
+def HomeSideC():
+    """a side isle: a larger hut, a tree, a fence, a fall"""
+    m = side_isle("HomeSideC", 63)
+    hut(m, -7, 0, -1, 20, 1.7)
+    tree(m, 10, 0, -5, 17, 8, -1.4)
+    fall(m, *FALL, 0, 6, 55, 9)
+    fence(m, [(-14, 8), (-9, 10.5), (-4, 11.4)], 0)
+    bush(m, 14, 0, 5, 2.8, 5)
+    stones(m, [(-15, 0, -8, 2)], 6)
+    return m
+
+
+@T.model
+def HomeHaze():
+    """an isle of the far distance, a plain shape whose colour the film sets"""
+    m = T.Set("HomeHaze", grow=1.0, least=200, reach=12)
+    m.add(slab(blob(0, 0, 30, 22, 71), 5, 1.2), "tint", at=(0, -2.5, 0), part="TintHaze")
+    for i, (w, y) in enumerate(((40, -13), (26, -27), (13, -40))):
+        m.add(brick((w, 15, w * .74), .2, (1.3, 1.3)), "tint", at=(1.5 * i, y, 0), rot=(0, 25 * i, 0), part="TintHaze")
+    for x, z, h in ((-12, 3, 20), (9, -5, 13), (16, 6, 9)):
+        m.add(brick((h * .16, h * .7, h * .16), .2), "tint", at=(x, h * .3, z), part="TintHaze")
+        m.add(brick((h * .62, h * .46, h * .62), .28), "tint", at=(x, h * .8, z), rot=(0, 30, 0), part="TintHaze")
+    return m
+
+
+@T.model
+def HomeBird():
+    """a white bird, 5 across: its wings are parts of their own (L, R) and turn about its middle"""
+    m = T.Set("HomeBird", loose=True, grow=1.0, least=40, reach=4)
+    m.add(brick((1.0, .9, 2.0), .3, (.8, .8)), "cream", keep=True)
+    m.add(brick((.8, .75, .8), .3), "cream", at=(0, .45, -1.1), keep=True)
+    m.add(brick((.3, .25, .5), .3), "gold", at=(0, .4, -1.65), keep=True)
+    m.add(brick((.8, .2, 1.1), .3, (.6, .6)), "cream", at=(0, .1, 1.4), keep=True)
+    for s, part in ((1, "L"), (-1, "R")):
+        m.add(brick((2.2, .22, 1.3), .3), "cream", at=(1.4 * s, .2, 0), part=part, keep=True)
+    return m
+
+
+SIDES = [  # the side isles as the film sets them (the same rows are in Cine/SetsCallBack): model, x, y, z, turned by degrees, scale
+    ("HomeSideA", 64, -10, -132, -60, 1.3), ("HomeSideC", 94, 8, -92, -80, 1.7), ("HomeSideB", 60, -16, -56, 200, 1.1), ("HomeSideA", 102, 0, -24, -90, 1.8), ("HomeSideC", 70, 6, 16, -120, 1.2),
+    ("HomeSideB", -62, 14, 88, 150, 1.5), ("HomeSideC", 66, 10, 98, 190, 1.4), ("HomeSideA", -50, 2, -216, 20, 1.5), ("HomeSideB", 46, -10, -224, 0, 1.3), ("HomeSideC", 86, -6, -186, -30, 1.2),
+    ("HomeSideC", -106, 12, 8, 90, 1.3), ("HomeSideA", -98, -12, -82, 70, 1.4),
+]
+HAZE = [(300, 10, -200, 30, 3.5), (360, -20, 60, 120, 4), (240, 30, 300, 200, 3.5), (-60, 40, 400, 80, 4.5), (-320, 0, 220, 300, 4), (-380, 20, -80, 10, 4), (-260, -10, -330, 150, 3.5), (40, 30, -430, 60, 4.5),
+        (220, -20, -380, 250, 3.2)]
 
 
 # ---------------------------------------------------------------------------------------------------------------- pictures
@@ -615,15 +652,19 @@ def scene():
     dolls = T.Set("Dolls")
     for at, size, paint in (((0, 2.6, 0), (2, 5.2, 1.2), "navy"), ((-5, 3.5, 10), (5, 7, 6), "sky"), ((4, 3.7, -64), (5, 7.4, 7), "red"), ((-4, 1.5, -76), (5, 7.4, 7), "violet"), ((4, 0.7, -146), (5, 7.4, 7), "red")):
         dolls.add(S.rbox(size, .6), paint, at=at)
-    for name, meshes in list(done.items()) + [("Dolls", dolls.built())]:
-        for part, v, f, c, n in meshes:
-            hang = np.array((0, 30.6, TZ)) if name == "HomeBell" else 0
+    put = [(n, np.eye(3), 1, np.array((0, 30.6, TZ)) if n == "HomeBell" else np.zeros(3)) for n in done if n[:8] not in ("HomeSide", "HomeHaze", "HomeBird")]
+    put += [(n, S.turn(0, a, 0), k, np.array((x, y, z))) for n, x, y, z, a, k in SIDES] + [("HomeHaze", S.turn(0, a, 0), k, np.array((x, y, z))) for x, y, z, a, k in HAZE]
+    put += [("HomeBird", np.eye(3), 1, np.array((x, 34.5, TZ))) for x in (-16, -12, -9, 9.5, 13, 17)]
+    done["Dolls"] = dolls.built()
+    for name, R, k, hang in put + [("Dolls", np.eye(3), 1, np.zeros(3))]:
+        for part, v, f, c, n in done[name]:
+            v, n = v * k @ R.T + hang, n @ R.T
             me = bpy.data.meshes.new(part)
-            me.from_pydata([(-x, z, y) for x, y, z in v + hang], [], f.tolist())
+            me.from_pydata([(-x, z, y) for x, y, z in v], [], f.tolist())
             me.polygons.foreach_set("use_smooth", [True] * len(f))
             glow = "_Glow" in part
-            if glow:
-                c = c * (np.array((255, 196, 70)) / 255)
+            if glow or "_Tint" in part:
+                c = c * (np.array((255, 196, 70) if glow else (176, 172, 204)) / 255)
             a = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
             a.data.foreach_set("color", np.hstack([np.clip(c[f.reshape(-1)], 0, 1), np.ones((f.size, 1))]).ravel())
             me.normals_split_custom_set([(-n[i][0], n[i][2], n[i][1]) for i in f.reshape(-1)])
@@ -633,7 +674,7 @@ def scene():
                 b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (1, .56, .1, 1), 2.0
             me.materials.append(mat)
             bpy.context.scene.collection.objects.link(bpy.data.objects.new(part, me))
-    K.stage(sky=(1.0, .72, .56), sun=(62, 140), power=2.6)
+    K.stage(sky=(1.0, .70, .46), sun=(62, 140), power=2.6)
     for i, (eye, look, mm) in enumerate(CAMS):
         K.shoot(os.path.join(T.VIEWS, f"Home_scene_{i + 1}.jpg"), eye, look, mm)
         print("VIEW", i + 1, flush=True)

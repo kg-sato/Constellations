@@ -6,9 +6,13 @@
 -- tree come on, and the call goes out as rings of cloud. On the far pasture, by the gate out, they stop, hear it and turn round. They
 -- come home over the bridges from isle to isle, the lens beside them, and each lantern of the row lights as they pass it. He throws his
 -- arms wide and they bowl him over. Last picture: he sits laughing between all three under the bell, "CALLED BACK!" and their names.
+-- The sky is the golden hour of the Solar event, its sun behind the Bell Tree and to its side; round the place stand three side isles set twelve times,
+-- plain hazy isles far off and banks of cloud. Life: white birds leave the bell's beam as it rings, leaves fall from the crown, the
+-- falls and the pond run, one chimney smokes, the washing sways on its line.
 -- Five pictures, three in the short one, and a run at the speed such a body runs (PACE): the owner, 2026-12-27, of the first version with its
 -- seven: "The map should be better and the speed is too fast".
 -- data: Pets = those that come back, With = those he has already; three in all, of any kind and size.
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,8 +27,20 @@ local CallBack = { Slot = "CallBack" }
 local TX = FXKit.T
 local V, CF, ANG, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local smooth, span = Sets.Smooth, Sets.Span
-local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(255, 222, 200), Color3.fromRGB(240, 186, 190)
+local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(255, 220, 182), Color3.fromRGB(250, 190, 160)
 local UNLIT, LIT = Color3.fromRGB(122, 84, 58), Color3.fromRGB(255, 206, 96) -- a lantern asleep and alight
+local GLOW, HAZY = Color3.fromRGB(255, 204, 140), Color3.fromRGB(226, 170, 132) -- a bank of cloud the sun lights from below, an isle far off
+-- the golden hour of the Solar event (Flight/EventSky has the same six pictures: Bk Dn Ft Lf Rt Up)
+local SKY = { Bk = "135113879015412", Dn = "85104697241132", Ft = "85929242430449", Lf = "90495922269016", Rt = "103584616939325", Up = "119579025973269" }
+-- the side isles: model, where, turned by degrees, scale; and the plain ones far off (tools/art/home_set.py shows the same rows)
+local SIDES = { { "HomeSideA", 64, -10, -132, -60, 1.3 }, { "HomeSideC", 94, 8, -92, -80, 1.7 }, { "HomeSideB", 60, -16, -56, 200, 1.1 }, { "HomeSideA", 102, 0, -24, -90, 1.8 }, { "HomeSideC", 70, 6, 16, -120, 1.2 },
+	{ "HomeSideB", -62, 14, 88, 150, 1.5 }, { "HomeSideC", 66, 10, 98, 190, 1.4 }, { "HomeSideA", -50, 2, -216, 20, 1.5 }, { "HomeSideB", 46, -10, -224, 0, 1.3 }, { "HomeSideC", 86, -6, -186, -30, 1.2 },
+	{ "HomeSideC", -106, 12, 8, 90, 1.3 }, { "HomeSideA", -98, -12, -82, 70, 1.4 } }
+local HAZE = { { 300, 10, -200, 30, 3.5 }, { 360, -20, 60, 120, 4 }, { 240, 30, 300, 200, 3.5 }, { -60, 40, 400, 80, 4.5 }, { -320, 0, 220, 300, 4 }, { -380, 20, -80, 10, 4 }, { -260, -10, -330, 150, 3.5 }, { 40, 30, -430, 60, 4.5 },
+	{ 220, -20, -380, 250, 3.2 } }
+local SMOKES = 4 -- the side isle whose chimney smokes: the large one beside the stair
+local LINE = { V(-23.4, 9.6, 16.4), V(-21.9, 10.6, 25.8) } -- the washing line
+local PERCH = { -16, -12, -9, 9.5, 13, 17 } -- where on the bell's beam a bird sits
 local GONE = CF(0, -900, 0)
 
 do -- his poses, in degrees
@@ -48,7 +64,7 @@ local PACE = 46 -- studs a second they run, four of their own lengths: at three 
 -- the isles they come over, the farthest first: where, how high, how far to both sides of its middle a walker's feet are on it, and
 -- how high the bridge to it humps (17 where nothing is said); the bridges of tools/art/home_set.py are built from the same numbers
 local BANKS = { { -150, -3, 17 }, { -111, -1, 9 }, { -83, 2, 9 }, { -55, -1, 9 }, { -27, 1.5, 9 }, { 22, 0, 24, 7 } }
-local LAMPS = { -136.5, -108.5, -84.5, -52.5, -28.5, -3.4 } -- how far along the way each lantern of the row stands (HomeLamps Glow1 ..)
+local LAMPS = { -136.5, -108.5, -84.5, -52.5, -28.5 } -- how far along the way each lantern of the row stands (HomeLamps Glow1 ..)
 local FAR = BANKS[1][1]
 local SEA = -74
 local BELL = V(0, 30.6, 30) -- what the great bell hangs from
@@ -58,14 +74,55 @@ local SEAT = V(0, 0, 7) -- where he sits at the end
 local LATITUDE = -42 -- the evening sun stands before him and to his left: on his face, and on theirs once they are with him; straight behind the lens it glared on them
 
 function CallBack.Build(w)
-	local S = { hoops = {}, lamps = {} }
+	local S = { hoops = {}, lamps = {}, birds = {} }
 	local function cloud(name, at, turn, scale)
 		return w.Cloud(name, CF(at) * ANG(0, rad(turn), 0), scale, CLOUD)
 	end
 	-- every model of the place has the set's own middle as its origin
-	for _, name in { "HomeCourt", "HomeFar", "HomeWayA", "HomeWayB", "HomeBackA", "HomeBackB", "HomeBackC" } do
-		Sets.Paint(Sets.Parts(w.Prop(name, CF()), "Glow"), LIT) -- the gate's lantern and the huts' windows are alight from the first
+	-- water that runs: a strip of light that falls with each fall, and one that lies on the pond
+	local function runs(from, to, wide, side)
+		w.Flow({ From = from, To = to, Side = side, W0 = wide, Tex = Sets.CLOUDS, Tile = 26, Speed = 1.4, Alpha = 0.55 }).Color = ColorSequence.new(Color3.fromRGB(206, 236, 255))
 	end
+	local court = w.Prop("HomeCourt", CF())
+	Sets.Paint(Sets.Parts(w.Prop("HomeFar", CF()), "Glow"), LIT) -- the gate's lantern is alight from the first, and so are the huts' windows
+	w.Prop("HomeWayA", CF())
+	w.Prop("HomeWayB", CF())
+	runs(V(23.2, -5, 9.7), V(24.4, -64, 9), 3.6)
+	runs(V(18, -5.5, -126.8), V(18, -61, -125.4), 8.5)
+	runs(V(17.5, -2.68, -144), V(17.9, -2.68, -131), 9, V(1, 0, 0))
+	for i, s in SIDES do
+		local cf = CF(s[2], s[3], s[4]) * ANG(0, rad(s[5]), 0)
+		Sets.Paint(Sets.Parts(w.Prop(s[1], cf, s[6]), "Glow"), LIT)
+		if s[1] ~= "HomeSideB" then
+			runs(cf * (V(3, -2.2, 15.8) * s[6]), cf * (V(3, -55, 17.2) * s[6]), 6.5 * s[6])
+		end
+		if i == SMOKES then -- smoke stands over its chimney
+			w.Emitter(cf * CF(V(10.96, 10.4, -5.4) * s[6]), V(1, 1, 1), { tex = TX.smoke, book = "once", rate = 4, light = 0.2, influence = 0.3, life = NumberRange.new(3, 4.5), size = FXKit.seq({ 2, 6 }, 0.2), alpha = FXKit.fade(0.45, 0.1, 0.5),
+				speed = NumberRange.new(3, 5), dir = Enum.NormalId.Top, drag = 0.4, accel = V(1.4, 1.2, 0), color = ColorSequence.new(Color3.fromRGB(255, 238, 222)) }).Enabled = true
+		end
+	end
+	for _, h in HAZE do
+		Sets.Paint(Sets.Parts(w.Prop("HomeHaze", CF(h[1], h[2], h[3]) * ANG(0, rad(h[4]), 0), h[5]), "Tint"), HAZY)
+	end
+	-- the washing on its line, and the birds on the beam
+	local hinge = w.Space * CFrame.lookAt(LINE[1], LINE[2])
+	S.wash = { p = Sets.Parts(court, "Sway")[1], hinge = hinge }
+	S.wash.rel = hinge:ToObjectSpace(S.wash.p.CFrame)
+	for i, x in PERCH do
+		local m = w.Prop("HomeBird", CF(x, 34.5, BELL.Z))
+		local at, b = m:GetPivot(), { from = V(x, 34.5, BELL.Z), parts = {} }
+		for _, p in m:GetChildren() do
+			table.insert(b.parts, { p = p, rel = at:ToObjectSpace(p.CFrame), side = if string.sub(p.Name, -2) == "_L" then 1 elseif string.sub(p.Name, -2) == "_R" then -1 else 0 })
+		end
+		S.birds[i] = b
+	end
+	task.spawn(function()
+		local list = {}
+		for _, id in SKY do
+			table.insert(list, "rbxassetid://" .. id)
+		end
+		ContentProvider:PreloadAsync(list)
+	end)
 	S.treeLamps = Sets.Parts(w.Prop("HomeTree", CF()), "GlowLamps")
 	local row = w.Prop("HomeLamps", CF())
 	for i, z in LAMPS do
@@ -75,11 +132,12 @@ function CallBack.Build(w)
 	S.step = w.Cloud("W14", GONE, 1, CLOUD) -- the step of cloud the pet behind him stands on in the last picture
 	S.stepSize = S.step.Size
 	-- life: leaves sail down from the crown, and motes of light rise along the way
-	local leaf = Sets.Flutter(TX.cubefeather or TX.petal, 0, 0.9, 5, Color3.fromRGB(120, 204, 132))
+	-- (they begin anywhere under the crown, so the air is full of them from the first picture)
+	local leaf = Sets.Flutter(TX.cubefeather or TX.petal, 0, 1.5, 3, Color3.fromRGB(120, 204, 132))
 	if leaf then
-		leaf.spec.rate, leaf.spec.life, leaf.spec.accel, leaf.spec.drag, leaf.spec.dir = 7, NumberRange.new(5, 7), V(-0.6, -2.2, -0.8), 0.6, Enum.NormalId.Bottom
-		S.leaves = w.Emitter(CF(0, 50, BELL.Z - 6), V(64, 2, 30), leaf.spec)
-		S.leaves.Enabled = not w.Calm
+		leaf.spec.rate, leaf.spec.life, leaf.spec.accel, leaf.spec.drag, leaf.spec.dir = 16, NumberRange.new(4, 6), V(-0.5, -1.6, -0.9), 0.5, Enum.NormalId.Bottom
+		leaf.spec.color = ColorSequence.new(Color3.fromRGB(120, 204, 132), Color3.fromRGB(240, 214, 110))
+		w.Emitter(CF(0, 24, BELL.Z - 8), V(60, 36, 36), leaf.spec).Enabled = true
 	end
 	S.motes = w.Emitter(CF(4, -1, -74), V(40, 2, 150), { tex = TX.glow, rate = 12, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.5 }, 0.2), alpha = FXKit.fade(0.2, 0.15, 0.7), color = ColorSequence.new(LIT), light = 1,
 		speed = NumberRange.new(1, 3), dir = Enum.NormalId.Top, spread = Vector2.new(20, 20), accel = V(0, 0.4, 0) })
@@ -87,18 +145,18 @@ function CallBack.Build(w)
 	-- the sky round it: clouds that tower between the isles, a temple far off and the hub's wings on the horizon
 	w.Prop("FarTemple", CF(250, 70, 430) * ANG(0, 2.6, 0), 0.8)
 	w.Prop("FarWings", CF(150, SEA + 64, 900) * ANG(0, PI, 0))
-	for _, c in { { "Tower1", -400, 20, 520, 1 }, { "Tower2", 380, 10, 560, 1.1 }, { "Tower2", 430, 0, -160, 1.1 }, { "Tower1", 420, -10, -520, 1.1 }, { "Tower2", -400, 0, -560, 1.2 }, { "Tower1", -430, 0, -60, 1.1 } } do
+	for _, c in { { "Tower1", -400, 20, 520, 1 }, { "Tower2", 380, 10, 560, 1.1 }, { "Tower2", 430, 0, -160, 1.1 } } do -- 8,500 triangles each; the sky's own clouds stand behind the others
 		cloud(c[1], V(c[2], c[3] + 60, c[4]), 0, c[5])
 	end
 	local banks = {}
-	for i, c in { { 70, -52, -140 }, { -76, -50, -92 }, { 84, -48, -10 }, { -70, -46, 20 }, { 60, -46, 96 }, { -40, -48, 120 }, { 10, -58, -70 } } do
-		banks[i] = cloud("Bank", V(c[1], c[2], c[3]), 34 * i, V(0.8, 1, 1))
+	for i, c in { { 120, -34, -150 }, { -76, -50, -92 }, { 150, -30, -10 }, { -70, -46, 20 }, { 110, -30, 130 }, { -40, -48, 120 }, { 10, -58, -70 } } do -- banks of cloud, lit from below (4,400 triangles each: no more of them)
+		banks[i] = w.Cloud("Bank", CF(c[1], c[2], c[3]) * ANG(0, rad(34 * i), 0), if i % 2 == 1 then V(1.4, 1.2, 1.4) else V(0.8, 1, 1), GLOW)
 	end
 	w.Drift(banks, 0.8)
 	w.Sea(SEA, 4, CLOUD, 3, V(0, 0, -60))
 	w.Band({ At = V(0, 330, 0), R = 1500, H = 460, Lean = ANG(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.5)
-	for i, c in { { -70, 26 }, { 60, 40 } } do -- the sun comes in low from behind the far isle
-		w.Flow({ From = V(c[1], 150, -620), To = V(2.2 * c[1], -30, 60 * i), W0 = c[2], W1 = 4 * c[2], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.8, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
+	for i, c in { { -70, 26 }, { 60, 40 } } do -- the sun comes in low from behind the Bell Tree
+		w.Flow({ From = V(c[1], 150, 620), To = V(2.2 * c[1], -30, -60 * i), W0 = c[2], W1 = 4 * c[2], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.8, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
 	end
 	for i = 1, HOOPS do
 		local h = { on = false }
@@ -319,8 +377,8 @@ function CallBack.Film(w)
 	return {
 		Length = K.Length, Settle = K.sit + 0.35, Shots = shots, Cues = cues,
 		Track = track,
-		Look = { Sky = 16, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 15, Brightness = 1.9, ExposureCompensation = -0.08, FogEnd = 9000, Ambient = Color3.fromRGB(124, 96, 112), OutdoorAmbient = Color3.fromRGB(160, 124, 132), ColorShift_Top = Color3.fromRGB(255, 196, 140),
-			AtmosphereDensity = 0.24, AtmosphereColor = Color3.fromRGB(255, 208, 172), AtmosphereDecay = Color3.fromRGB(236, 150, 140) } },
+		Look = { Sky = 16, Turn = 225, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 15, Brightness = 1.9, ExposureCompensation = -0.08, FogEnd = 9000, Ambient = Color3.fromRGB(124, 96, 112), OutdoorAmbient = Color3.fromRGB(160, 124, 132), ColorShift_Top = Color3.fromRGB(255, 196, 140),
+			AtmosphereDensity = 0.22, AtmosphereColor = Color3.fromRGB(255, 198, 132), AtmosphereDecay = Color3.fromRGB(232, 130, 84) } },
 		Start = function()
 			me:Mode("idle")
 			w.lat = Lighting.GeographicLatitude
@@ -369,6 +427,28 @@ function CallBack.Step(w, film, dt)
 	local rung = T - K.call - 0.1
 	S.bell:PivotTo(w.Space * CF(BELL) * ANG(if rung > 0 then 0.34 * math.sin(3.4 * rung) * math.exp(-0.28 * rung) * math.min(1, 4 * rung) else 0, 0, 0))
 	Sets.Paint(S.treeLamps, UNLIT:Lerp(LIT, smooth(span(rung, 0.1, 0.8))))
+	-- the sky's own pictures give way to the golden hour (Sets.Look knows the section skies only); the first frames lie behind the cloud that opens the film
+	local sky = Lighting:FindFirstChild("FilmSky")
+	if sky and sky.SkyboxUp ~= "rbxassetid://" .. SKY.Up then
+		for face, id in SKY do
+			sky["Skybox" .. face] = "rbxassetid://" .. id
+		end
+	end
+	-- the washing sways, and the birds leave the beam as the bell rings: down and out to both sides, towards us
+	S.wash.p.CFrame = S.wash.hinge * ANG(0, 0, 0.16 * math.sin(2.1 * film.Real) + 0.05 * math.sin(5.3 * film.Real)) * S.wash.rel
+	for i, b in S.birds do
+		local t = rung - 0.05 * i
+		local out = if b.from.X < 0 then -1 else 1
+		local cf, flap = CF(b.from), -1.1 -- on the beam, its wings laid down
+		if t > 0 then
+			local way = V(out * (0.35 + 0.06 * i), -0.5, -0.78).Unit -- down into the picture and past the lens
+			cf = CFrame.lookAlong(b.from + way * (16 * t + 5 * t * t) + V(0, 1.2 * math.sin(3 * t + i), 0), V(way.X, -0.2, way.Z))
+			flap = 0.95 * math.sin(15 * t + i)
+		end
+		for _, q in b.parts do
+			q.p.CFrame = w.Space * cf * ANG(0, 0, q.side * flap) * q.rel
+		end
+	end
 	local head = -1e3
 	for _, p in w.back do
 		head = math.max(head, if p.at and T >= K.run then p.at.Z else -1e3)

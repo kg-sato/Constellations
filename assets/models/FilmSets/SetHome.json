@@ -4,26 +4,40 @@
   "HomeCourt": {
    "parts": {
     "HomeCourt": {
-     "tris": 14468,
+     "tris": 11844,
      "centre": [
       -0.267,
-      -30.9575,
+      -27.6326,
       23.0225
      ],
      "size": [
       54.7273,
-      70.015,
+      76.6648,
       52.0969
+     ],
+     "glow": false
+    },
+    "HomeCourt_Sway": {
+     "tris": 176,
+     "centre": [
+      -22.709,
+      8.52,
+      20.7189
+     ],
+     "size": [
+      1.3861,
+      3.62,
+      7.6289
      ],
      "glow": false
     }
    },
-   "tris": 14468
+   "tris": 12020
   },
   "HomeTree": {
    "parts": {
     "HomeTree": {
-     "tris": 9253,
+     "tris": 7515,
      "centre": [
       0.9961,
       39.7212,
@@ -51,7 +65,7 @@
      "glow": true
     }
    },
-   "tris": 10323
+   "tris": 8585
   },
   "HomeBell": {
    "parts": {
@@ -75,14 +89,14 @@
   "HomeFar": {
    "parts": {
     "HomeFar": {
-     "tris": 11064,
+     "tris": 8449,
      "centre": [
-      3.3032,
+      3.3036,
       -18.1154,
       -148.894
      ],
      "size": [
-      66.8099,
+      66.8092,
       90.3692,
       54.588
      ],
@@ -103,59 +117,59 @@
      "glow": true
     }
    },
-   "tris": 11168
+   "tris": 8553
   },
   "HomeWayA": {
    "parts": {
     "HomeWayA": {
-     "tris": 12122,
+     "tris": 9159,
      "centre": [
       2.3548,
-      -9.2148,
+      -10.162,
       -98.425
      ],
      "size": [
       41.7115,
-      46.3703,
+      46.476,
       71.65
      ],
      "glow": false
     }
    },
-   "tris": 12122
+   "tris": 9159
   },
   "HomeWayB": {
    "parts": {
     "HomeWayB": {
-     "tris": 10475,
+     "tris": 7727,
      "centre": [
       2.9104,
-      -10.4878,
-      -34.3819
+      -11.3923,
+      -34.3392
      ],
      "size": [
       39.9686,
-      43.8243,
-      67.1638
+      44.0361,
+      67.0785
      ],
      "glow": false
     }
    },
-   "tris": 10475
+   "tris": 7727
   },
   "HomeLamps": {
    "parts": {
     "HomeLamps": {
-     "tris": 1902,
+     "tris": 1914,
      "centre": [
       12.8326,
       4.5769,
-      -69.9
+      -82.5
      ],
      "size": [
       10.4349,
       16.3826,
-      134.9
+      109.7
      ],
      "glow": false
     },
@@ -228,122 +242,160 @@
       1.3224
      ],
      "glow": true
-    },
-    "HomeLamps_Glow6": {
-     "tris": 108,
-     "centre": [
-      11.6,
-      2.55,
-      -3.4
-     ],
-     "size": [
-      1.5,
-      1.9,
-      1.5
-     ],
-     "glow": true
     }
    },
-   "tris": 2550
+   "tris": 2454
   },
-  "HomeBackA": {
+  "HomeSideA": {
    "parts": {
-    "HomeBackA": {
-     "tris": 10105,
+    "HomeSideA": {
+     "tris": 2050,
      "centre": [
-      2.3524,
-      -2.2559,
-      41.391
+      0.5091,
+      -13.8989,
+      1.2047
      ],
      "size": [
-      266.7172,
-      131.0281,
-      265.1049
+      46.3218,
+      86.1022,
+      37.6906
      ],
      "glow": false
     },
-    "HomeBackA_GlowWin": {
+    "HomeSideA_GlowWin": {
      "tris": 30,
      "centre": [
-      53.3145,
-      15.9333,
-      89.8552
+      10.82,
+      3.08,
+      -7.206
      ],
      "size": [
-      1.6639,
-      1.6,
-      1.1772
+      1.82,
+      1.68,
+      0.448
      ],
      "glow": true
     }
    },
-   "tris": 10135
+   "tris": 2080
   },
-  "HomeBackB": {
+  "HomeSideB": {
    "parts": {
-    "HomeBackB": {
-     "tris": 11513,
+    "HomeSideB": {
+     "tris": 2313,
      "centre": [
-      96.0276,
-      -14.8579,
-      -75.3499
+      -1.7733,
+      -13.7286,
+      0.8764
      ],
      "size": [
-      106.623,
-      102.1177,
-      189.3781
+      49.9766,
+      62.5429,
+      38.1928
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2313
+  },
+  "HomeSideC": {
+   "parts": {
+    "HomeSideC": {
+     "tris": 2143,
+     "centre": [
+      1.4256,
+      -18.4445,
+      0.4565
+     ],
+     "size": [
+      45.4395,
+      77.0109,
+      39.187
      ],
      "glow": false
     },
-    "HomeBackB_GlowWin": {
+    "HomeSideC_GlowWin": {
      "tris": 30,
      "centre": [
-      90.6375,
-      15.2267,
-      -105.5677
+      -6.2315,
+      3.74,
+      -5.3909
      ],
      "size": [
-      1.6624,
-      1.76,
-      1.5359
+      2.2162,
+      2.04,
+      1.2205
      ],
      "glow": true
     }
    },
-   "tris": 11543
+   "tris": 2173
   },
-  "HomeBackC": {
+  "HomeHaze": {
    "parts": {
-    "HomeBackC": {
-     "tris": 8522,
+    "HomeHaze_TintHaze": {
+     "tris": 480,
      "centre": [
-      15.3283,
-      -5.644,
-      -240.1103
+      -0.1737,
+      -13.45,
+      -1.9224
      ],
      "size": [
-      178.4071,
-      116.252,
-      133.0228
+      59.6589,
+      68.1,
+      43.4276
+     ],
+     "glow": false
+    }
+   },
+   "tris": 480
+  },
+  "HomeBird": {
+   "parts": {
+    "HomeBird": {
+     "tris": 176,
+     "centre": [
+      0.0,
+      0.1875,
+      -0.005
+     ],
+     "size": [
+      0.94,
+      1.275,
+      3.79
      ],
      "glow": false
     },
-    "HomeBackC_GlowWin": {
-     "tris": 30,
+    "HomeBird_L": {
+     "tris": 48,
      "centre": [
-      47.0048,
-      -7.0667,
-      -212.0922
+      1.4,
+      0.2,
+      0.0
      ],
      "size": [
-      1.7609,
-      1.6,
-      0.7804
+      2.2,
+      0.22,
+      1.3
      ],
-     "glow": true
+     "glow": false
+    },
+    "HomeBird_R": {
+     "tris": 48,
+     "centre": [
+      -1.4,
+      0.2,
+      0.0
+     ],
+     "size": [
+      2.2,
+      0.22,
+      1.3
+     ],
+     "glow": false
     }
    },
-   "tris": 8552
+   "tris": 272
   }
  }
 }
