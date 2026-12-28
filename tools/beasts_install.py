@@ -38,8 +38,8 @@ CONFIG = ROOT / "src" / "shared" / "Config" / "PetsConfig.luau"
 HOLD = set("".split())   # Ids here are neither uploaded nor installed: models whose look is not cleared yet (docs/CREATURE_BRIEF.md, last section)
 ONE = threading.Lock()
 STUD = "rbxassetid://85038186601744"            # assets/textures/StudRelief.png
-MOTTLE = "rbxassetid://124936630027888"         # tools/art/beasts_voxel/mottle.png
-SKIN = "rbxassetid://133057424518298"           # the same mottling as black with alpha
+MOTTLE = "rbxassetid://107602509792701"         # tools/art/beasts_voxel/mottle.png
+SKIN = "rbxassetid://71310437758452"           # the same mottling as black with alpha
 
 
 def picture(d, plain=STUD):
