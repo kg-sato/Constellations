@@ -583,7 +583,7 @@ function V.sleep(a: any, u: number, side: number?, oneEye: boolean?)
 	d.lid, d.blink = sm((u - 0.2) / 0.3), 0
 	d.breathT, d.breath, d.micro = 5.2, 1 + 0.9 * k, 0.04
 	d.hp, d.hy, d.hr = -16 * k, (side or 24) * k, 10 * k
-	d.ty, d.tp, d.back, d.wing, d.swim = 60 * k, -24 * k, 0.35 * k, -18 * k, 0
+	d.ty, d.tp, d.back, d.wing, d.swim = 60 * k, -24 * k, 0.35 * k, if a.planted then 0 else -18 * k, 0 -- (a creature's wings stay folded: Pets/PetBody)
 	if oneEye then
 		d.lidL, d.lidR = math.min(1, d.lid), 0.45 * k
 	end
@@ -758,7 +758,7 @@ end
 
 function PetLife.BodyDelta(a: any, rig: any): CFrame
 	local sp, d, fam, k = a.sp, a.d, a.fam, a.k
-	local sit, lie, bow, rear = sp.sit.x, sp.lie.x, sp.bow.x, sp.rear.x
+	local sit, lie, bow, rear = if a.planted then 0 else sp.sit.x, if a.planted then 0 else sp.lie.x, sp.bow.x, sp.rear.x
 	local mv, g = walks(a), a.gph * TAU
 	local bodyY = a.br * 0.022 * a.H * d.breath
 	if rig.birds then -- sitting flat or asleep, a smaller breath lifts the body and not its feet (JointCF takes heave out of the legs)
@@ -854,7 +854,7 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		if fam == "four" or fam == "flyer" then
 			local front = string.sub(id, 1, 1) == "F"
 			local off = (if id == "FL" or id == "HR" then 0 else 0.5) * TAU
-			local sit, lie, bow, rear = sp.sit.x, sp.lie.x, sp.bow.x, sp.rear.x
+			local sit, lie, bow, rear = if a.planted then 0 else sp.sit.x, if a.planted then 0 else sp.lie.x, sp.bow.x, sp.rear.x
 			swing = 28 * mv * math.sin(g + off)
 			bend = math.max(0, math.cos(g + off)) * 38 * mv
 			local pose = if rig.birds then SIT_FLAT else SIT
@@ -904,7 +904,7 @@ end
 -- true while the life layer's legs should replace the walk's IK (poses that bend legs: sit, lie, bow, rear, hops)
 function PetLife.OwnsLegs(a: any): boolean
 	local sp = a.sp
-	return sp.sit.x + sp.lie.x + sp.bow.x + sp.rear.x > 0.03 or next(a.d.leg) ~= nil or a.d.y > 0.02 or sp.lev.x > 0.01
+	return (if a.planted then 0 else sp.sit.x + sp.lie.x) + sp.bow.x + sp.rear.x > 0.03 or next(a.d.leg) ~= nil or a.d.y > 0.02 or sp.lev.x > 0.01
 end
 
 return PetLife

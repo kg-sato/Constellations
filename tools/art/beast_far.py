@@ -126,6 +126,14 @@ def make(pid):
     path = os.path.join(DIR, pid + ".glb")
     d = json.load(open(os.path.join(DIR, pid + ".json"), encoding="utf-8"))
     kinds, parts = {p["name"]: p["kind"] for p in d["parts"]}, {p["name"]: p for p in d["parts"]}
+    size = {}
+    for q in d["parts"]:
+        if q["kind"] == "glow":
+            size[tuple(q["glow_color"])] = size.get(tuple(q["glow_color"]), 0) + q["bbox_size_roblox"][1] * max(q["bbox_size_roblox"][0], q["bbox_size_roblox"][2])
+    lamp = max(size, key=size.get) if size else None
+    for q in d["parts"]:                    # the twin has one light: what shines in another colour (dark eyes beside a halo) is painted on
+        if q["kind"] == "glow" and tuple(q["glow_color"]) != lamp:
+            kinds[q["name"]] = "face"
     bones = ["Body"] + [p["name"] for p in d["parts"] if MOVES.match(p["name"])]
     bone = {}
     for n in parts:
@@ -170,11 +178,7 @@ def make(pid):
         j["nodes"].append({"name": "A_" + name, "children": arm})      # Roblox wants a skin's meshes and its first joint under one node
         j["scenes"][0]["nodes"].append(len(j["nodes"]) - 1)
     if s["glow"]:
-        size = {}
-        for q in d["parts"]:
-            if q["kind"] == "glow":
-                size[tuple(q["glow_color"])] = size.get(tuple(q["glow_color"]), 0) + q["bbox_size_roblox"][1] * max(q["bbox_size_roblox"][0], q["bbox_size_roblox"][2])
-        info["glow_color"] = max(size, key=size.get)
+        info["glow_color"] = lamp
     j["buffers"] = [{"byteLength": len(blob)}]
     os.makedirs(OUT, exist_ok=True)
     R.write(os.path.join(OUT, pid + ".glb"), j, blob)

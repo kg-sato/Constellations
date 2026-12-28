@@ -2455,7 +2455,12 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	end
 	a.air += math.clamp(want - a.air, -dt / 0.8, dt / 0.8)
 	local sitting = act == "sit" and (reduced or (w.u > 0.4 and w.u < PenWalk.SLOT - 0.7))
-	a.sit = if sitting and not live then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
+	if live then
+		local L = d.life
+		a.sit = if not L.planted then 0 elseif L.d.lie > 0.5 then 2 elseif L.d.sit > 0.5 then 1 else 0
+	else
+		a.sit = if sitting then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
+	end
 	a.fast, a.calm = off0 and d.sp > 1.35 * w.speed, reduced and not w.moving
 	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, false) + 0.5)) else nil
 	local air = a.air * a.air * (3 - 2 * a.air)

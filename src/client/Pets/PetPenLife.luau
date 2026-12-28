@@ -269,6 +269,8 @@ function PetPenLife.Attach(d: any, species: string, rarity: string)
 	local tier = TIER_OF[rarity] or 1
 	d.life = a
 	a.carried = true -- in a pen Pets/PetGait and Pets/PetBody walk it
+	a.planted = rig.birds == nil and #rig.gait.limbs > 0 -- and PetGait sits and lies down with it, on its feet: the angles of the life layer are those of the old pets, a dragon's
+	-- feet pointed at the sky (the Angel Capybara has a sit of its own)
 	d.pl = {
 		tier = tier, rarity = rarity, col = Color3.new(1, 1, 1), act = "", at = 0, queue = {}, slot = -99,
 		ox = 0, oz = 0, tx = 0, tz = 0, travel = 0, greetT = -99, noticeT = -99, brain = {}, prints = 0, moteT = 0, zT = 0,
