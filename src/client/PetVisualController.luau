@@ -8,6 +8,7 @@
 --       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 70 s.
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
+--   CardPet(vf, every, paint?) -> cleanup()   the pet that stands in vf already lives there as in the world (UI/EggCard)
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
 -- flying species hover, ground species walk and run; the local pet trails the player during flight) and the pen pets from
 -- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk).
@@ -104,6 +105,7 @@ type Display = {
 	x: number, z: number, -- where it is, the push included
 	gx: number, gz: number, -- half the ground it covers across and along the pen, as it is turned
 	px: number, pz: number, -- the push that keeps pets apart
+	over: number, -- until then it walks over to a new place and may turn as it likes
 	key: string, -- what it was built from
 	up: number, top: number, -- how high its feet are now; its height with its name sign, from the grass
 	sp: number, away: number, -- how fast it really goes; how far its act has taken it off its walk (0..1)
@@ -1991,7 +1993,7 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 	local d: Display = {
 		rig = rig, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
-		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, gx = 0, gz = 0, px = 0, pz = 0, yaw = walk.face or 0,
+		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, gx = 0, gz = 0, px = 0, pz = 0, over = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
 		key = key, up = 0, top = top - pos.Y + 1.4 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
 		scale = scale, mut = if type(mut) == "string" then mut else "None", legs = (asset("PetsFar", species) or model):FindFirstChildWhichIsA("Bone", true) ~= nil, twin = nil, far = 0,
@@ -2101,7 +2103,7 @@ local function queuePen(ped: BasePart)
 			if place then
 				PenWalk.Seat(w, place, places, if d.rig.gait.home == "ground" then 0 else sky, packed, rock)
 				PenWalk.At(w, workspace:GetServerTimeNow())
-				d.n, d.walked, d.px, d.pz = w.n, w.walked, d.x - w.x, d.z - w.z
+				d.n, d.walked, d.px, d.pz, d.over = w.n, w.walked, d.x - w.x, d.z - w.z, os.clock() + 4
 			end
 		end
 		for _, p in peds do
@@ -2282,10 +2284,10 @@ local function crowd(d: Display, dt: number, tx: number, tz: number)
 					local c, s = math.cos(yaw), math.sin(yaw)
 					for n = 1, 2 do
 						local ax, az = if n == 1 then c else s, if n == 1 then -s else c
-						local far = dx * ax + dz * az
-						local deep = CROWD * (reach(d, ax, az) + reach(o, ax, az)) - math.abs(far)
+						local side = (tx - o.x + o.px) * ax + (tz - o.z + o.pz) * az -- where the two belong: pushed past each other they find round again
+						local to = if side == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(side)
+						local deep = CROWD * (reach(d, ax, az) + reach(o, ax, az)) - to * (dx * ax + dz * az)
 						if deep < least then
-							local to = if far == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(far)
 							least, ux, uz = deep, ax * to, az * to
 						end
 					end
@@ -2392,8 +2394,9 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	local ds = if w.n == d.n then w.walked - d.walked else 0
 	d.n, d.walked = w.n, w.walked
 	if seen and (wx - w.x) ^ 2 + (wz - w.z) ^ 2 > (2 * w.runSpeed * dt + 0.5) ^ 2 then -- the pen's plan began anew: it walks over to where it is wanted now
-		d.px, d.pz = d.px + wx - w.x, d.pz + wz - w.z
+		d.px, d.pz, d.over = d.px + wx - w.x, d.pz + wz - w.z, now + 4
 	end
+	local flies = w.moving and w.lift > 0 -- on its round over the others; when that is over it comes down as it will stand
 	local lx, lz = 0, 0
 	if live then -- the tier's acts in the rests, its detours (to the fence, a leap, a blink-step) and its turns
 		penCtx.place = d.place or (d.frame * CFrame.new(w.x + d.px, 0, w.z + d.pz) * CFrame.Angles(0, d.yaw, 0))
@@ -2425,12 +2428,14 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 		local mx, mz = d.x - ox, d.z - oz
 		local m = math.sqrt(mx * mx + mz * mz)
 		ds = if m > 0.2 * dt and m < 45 * dt then m else 0
-		if shoved and away <= 0 and ds > 1.2 * dt and not w.back then
+		if shoved and away <= 0 and ds > 1.2 * dt and not w.back and not flies then
 			face = math.atan2(-mx, -mz)
 		end
 	end
 	d.sp += (ds / dt - d.sp) * math.min(1, dt * 8)
-	if w.lift <= 0 and (away <= 0 or not w.free) and d.px * d.px + d.pz * d.pz < 2 then -- it turns no farther than the room beside it allows, or it would push the others about
+	-- it turns no farther than the room beside it allows, or it would push the others about; also while it is pushed: turned aside a large one reaches over the
+	-- fence, which pushes it, and two of them stayed in each other for a minute
+	if not flies and (away <= 0 or not w.free) and (d.px * d.px + d.pz * d.pz < 2 or now > d.over) then
 		local base, room = w.base, w.turn
 		if away > 0 and d.pl.base then -- it was stopped on its way
 			base, room = d.pl.base, d.pl.room
@@ -2925,6 +2930,63 @@ local function stepTiles(dt: number, now: number, reduced: boolean)
 	end
 end
 
+-- creatures on a card that all live at once (UI/EggCard): moved as in the world, breath, wings, mane and eyes, before the camera and in the place
+-- the card gave them. every = seconds between two poses; paint: now and then it makes its own move, whose effects the card paints
+-- (CreatureMoves, Handle.paint). While a card is out of sight they rest.
+local cards: { [ViewportFrame]: any } = {}
+function M.CardPet(vf: ViewportFrame, every: number, paint: any?): () -> ()
+	local model = tileModel(vf)
+	if not model then
+		return function() end
+	end
+	local rig = makeRig(model)
+	rig.open, rig.every = true, every -- its wings spread
+	if paint then
+		rig.move = CreatureMoves.New(rig, model, model.Name)
+		if rig.move then
+			rig.move.paint = paint
+		end
+	end
+	cards[vf] = { rig = rig, at = model:GetPivot(), every = every, owed = math.random() * every, next = os.clock() + 2.5, fly = rig.gait.home == "hover" or rig.gait.home == "air",
+		ink = { vf = vf, model = model, rig = rig, cam = vf.CurrentCamera, size0 = {}, v = { rim = 0 } } } -- what PetMenuLife.Outline asks of a menu
+	return function()
+		stopMove(rig)
+		cards[vf] = nil
+	end
+end
+
+local function stepCard(vf: ViewportFrame, c: any, now: number)
+	local rig: Rig, a, move = c.rig, c.rig.gait, c.rig.move
+	if move and not move.on and now >= c.next then
+		c.next = now + 10 + math.random() * 4
+		move:Play(true)
+	end
+	a.ds, a.dyaw, a.fast, a.air = 0, 0, false, if c.fly then 1 else 0
+	local body = PetGait.Step(a, math.min(c.owed, 0.1), now, nil)
+	local up = (if c.fly then 0.02 * rig.h * math.sin(1.7 * now + rig.phase) else 0) - (if move and move.on then 0.9 * move.body.Position.Y else 0) -- it climbs in its move: not out of its frame
+	local n = #moveParts
+	poseRig(rig, c.at * CFrame.new(0, up, 0), body)
+	for i = n + 1, #moveParts do
+		moveParts[i].CFrame = moveCFs[i]
+		moveParts[i], moveCFs[i] = nil :: any, nil :: any
+	end
+	PetMenuLife.Outline(c.ink, vf.Parent)
+end
+
+local function stepCards(dt: number, now: number)
+	for vf, c in cards do
+		c.owed += dt
+		if c.owed >= c.every and tileSeen(vf) then
+			local ok, err = pcall(stepCard, vf, c, now)
+			c.owed = 0
+			if not ok then -- it stands still from now on; the others live on
+				warn("[PetVisualController] card pet: " .. tostring(err))
+				cards[vf] = nil
+			end
+		end
+	end
+end
+
 -- a pet preview's frame: the director, the pose, then its outline, shadow and effects
 local function stepPreview(p: Preview, dt: number, reduced: boolean)
 	local m = p.menu
@@ -2982,6 +3044,7 @@ local function onHeartbeat(dt: number)
 		end
 	end
 	stepTiles(math.min(dt, 0.1), now, reduced)
+	stepCards(dt, now)
 	stepRainbows(now)
 	stepGlows(now, camPos)
 	if now >= revealDrivenUntil then

@@ -3,7 +3,9 @@
 Packs pens of real creatures (every section, the ten largest, mixed ones, pens of a few), lets them roam for twenty minutes and looks four times a
 second: does a box (PenWalk.TIGHT of it) touch another one or the fence, also when a resting one turns as far as it may, do more than three move at
 once, do two fly through each other. Prints one line a pen: the drawing factor, how many pets have a way, how far it is, how much of the time somebody
-moves, how often each goes. Exit code 1 when something touches. plan = the places as a picture."""
+moves, how often each goes. Exit code 1 when something touches. plan = the places as a picture.
+Then the same pens for ten minutes with what the game does to the plan (posePen's turns and crowd of PetVisualController, cut out of the script): everybody
+turns to the player at the gate, who walks through the pen once a minute. Two boxes may brush for a moment; exit code 1 when they stay in each other."""
 import json
 import pathlib
 import random
@@ -19,7 +21,7 @@ BODIES = (ROOT / "src/client/Pets/Bodies.luau").read_text(encoding="utf-8")
 
 
 def creatures():
-    """Id -> width, length, height at size Normal, and whether it walks (as PetGait.New decides it)"""
+    """Id -> width, length, height at size Normal, whether it walks (as PetGait.New decides it), and where it is at home (ground, air, both, hover)"""
     got = {}
     for f in (ROOT / "assets/models/Beasts").glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
@@ -34,7 +36,7 @@ def creatures():
         home = re.search(r'(?m)^\t%s = \{ "\w+", "(\w+)"' % d["id"], BODIES)
         legs = any(n.startswith("Leg") for n in names)
         ground = home and home[1] == "ground" or legs and not {"WingL", "WingFL"} & names
-        got[d["id"]] = (box[0], box[2], box[1], bool(ground))
+        got[d["id"]] = (box[0], box[2], box[1], bool(ground), "ground" if ground else home[1] if home else "both")
     return got
 
 
@@ -47,7 +49,8 @@ def pens(dims):
     walkers = sorted((i for i in dims if dims[i][3]), key=lambda i: -dims[i][0] * dims[i][1])
     big = sorted(dims, key=lambda i: -dims[i][0] * dims[i][1])
     got.update({"ten largest": big[:10], "ten largest walkers": walkers[:10], "one": ["CosmicLion"], "three": ["NebulaDragon", "SkyChick", "MagmaHound"], "four": ["SkyChick", "CloudSlime", "PrismFox", "CoilSnail"],
-                "the top ones": ["SunScarab", "SirenManatee", "RadiantLlama", "NebulaDragon", "LunarWolf", "MagmaHound", "CosmicLion", "StarHamster", "GoldenRobin", "PrismFox"]})
+                "the top ones": ["SunScarab", "SirenManatee", "RadiantLlama", "NebulaDragon", "LunarWolf", "MagmaHound", "CosmicLion", "StarHamster", "GoldenRobin", "PrismFox"],
+                "both dragons": ["MarbleCerberus", "SaucerSquid", "NebulaDragon", "LunarWolf", "StormDragon", "SkyUnicorn"]})       # 28 December: they stayed in each other for a minute
     random.seed(4)
     for i in range(8):
         got["mixed %d" % i] = random.sample(sorted(dims), 10)
@@ -129,17 +132,100 @@ for _, pen in pens do
 end
 return "SIM\n" .. table.concat(out, "\n")"""
 
+# what PetVisualController makes of the plan; PIECES = its crowd and posePen up to where the pet stands
+LIVE = r"""
+type Display = any
+local PenWalk, plotPets, penCtx, MAN = W, {}, { mates = {} }, nil
+local PetGait = { Stride = function() return 3 end }
+local FRAME = setmetatable({ PointToObjectSpace = function(_, q) return q end }, { __mul = function(_, v) return v end })
+local function nearPlayer(at, range)
+	return if MAN and (MAN - at).Magnitude < range then { Position = MAN } else nil
+end
+local PetPenLife = { Step = function(d) -- a rest shows its front, about to the player at the gate
+	local w = d.walk
+	if w.moving and w.walked < w.dist - 0.01 then
+		d.out = nil
+		return 0, 0, nil
+	end
+	d.out = d.out or math.atan2(d.x - 5, d.z + 21) + (W.Rnd(w.seed, w.n, 13) - 0.5) * 1.5
+	return 0, 0, d.out
+end }
+PIECES
+local function deep(a, b) -- how far two turned boxes are in each other
+	local least = math.huge
+	for _, yaw in { a.yaw, b.yaw } do
+		local c, s = math.cos(yaw), math.sin(yaw)
+		for _, v in { { c, -s }, { s, c } } do
+			least = math.min(least, W.TIGHT * (reach(a, v[1], v[2]) + reach(b, v[1], v[2])) - math.abs((a.x - b.x) * v[1] + (a.z - b.z) * v[2]))
+		end
+	end
+	return least
+end
+local out, DT = {}, 1 / 30
+for _, pen in pens do
+	local pets, sky, ds, ws = {}, 0, {}, {}
+	for i, p in pen do if type(i) == "number" then pets[i] = p end end
+	local drawn, places = PetsConfig.PenScales(pets)
+	for i, p in pets do sky = math.max(sky, p.H * drawn[i] + 1) end
+	for i, p in ipairs(pets) do
+		local w, at = W.New(1, i, p.Species, math.max(places[i].W, places[i].L) / 2, p.Speed, 14, 0), places[i]
+		W.Seat(w, at, places, if p.Ground then 0 else sky, "x")
+		ws[i] = w
+		ds[i] = { rig = { h = p.H * drawn[i], gait = { home = p.Home, air = if p.Home == "air" or p.Home == "hover" then 1 else 0 } }, plot = 1, walk = w, species = p.Species, life = { d = { y = 0 }, k = 1 }, place = true, frame = FRAME,
+			alt = (2.2 + 2.3 * W.Rnd(w.seed, 0, 8)) * math.sqrt(drawn[i]), n = -1, walked = 0, x = at.X, z = at.Z, gx = 0, gz = 0, px = 0, pz = 0, over = 0, yaw = 0, up = 0, sp = 0, away = 0, near = true, lifeOn = true,
+			pl = { travel = 0, side = false, held = false } }
+		ground(ds[i])
+	end
+	local all = W.Pen(1, ws)
+	while not W.Ready(all) do end
+	plotPets[1] = ds
+	local since, worst, longest, who = {}, 0, 0, ""
+	for f = 1, 30 * 600 do
+		local t = f * DT
+		local v = t % 60
+		MAN = if v < 12 then Vector3.new(14 * math.sin(0.9 * v), 2, -14 + 28 * math.abs(math.sin(0.35 * v))) else nil
+		for _, d in ds do step(d, t, 5e8 + t, DT, false, true, true) end
+		for i, a in ds do
+			for j = i + 1, #ds do
+				local b, key = ds[j], i * 100 + j
+				local q = if v > 20 and a.up < b.up + 0.9 * b.rig.h and b.up < a.up + 0.9 * a.rig.h then deep(a, b) else 0
+				since[key] = if q > 0.15 then since[key] or t else nil
+				worst = math.max(worst, q)
+				if since[key] and t - since[key] > longest then
+					longest, who = t - since[key], a.species .. "-" .. b.species
+				end
+			end
+		end
+	end
+	table.insert(out, string.format("%s: in the game two stay in each other for %.1f s at most, up to %.1f studs %s", pen.name, longest, worst, who))
+end
+return "SIM\n" .. table.concat(out, "\n")"""
+
+
+def pieces():
+    """the crowd, and posePen from its walk to where the pet stands, as the function step"""
+    t = (ROOT / "src/client/PetVisualController.luau").read_text(encoding="utf-8")
+    crowd = t[t.index("local CROWD, EDGE, BIG"):]
+    crowd = crowd[:crowd.index("\nend\n", crowd.index("local function crowd(")) + 5]
+    pose = t[t.index("local function posePen("):]
+    pose = pose[pose.index("\tlocal ox, oz = d.x, d.z\n"):pose.index("\tground(d)\n")]
+    return crowd + "local function step(d, now, server, dt, reduced, live, seen)\n\tlocal rig, w = d.rig, d.walk\n\tlocal a, st = rig.gait, rig.style\n" + pose + "\tground(d)\nend\n"
+
 
 def main():
     dims = creatures()
     tops = {"SunScarab", "RadiantLlama", "SirenManatee"}
-    lua = "local pens={" + ",".join("{name=%r,%s}" % (n, ",".join('{Species=%r,Scale=1,Slot=%d,W=%.3f,L=%.3f,H=%.3f,Ground=%s,Top=%s,Speed=%.2f}' % (
-        p, i + 1, *dims[p][:3], str(dims[p][3]).lower(), str(p in tops).lower(), 3 + 0.3 * dims[p][2]) for i, p in enumerate(v))) for n, v in pens(dims).items()) + "}\n"
+    lua = "local pens={" + ",".join("{name=%r,%s}" % (n, ",".join('{Species=%r,Scale=1,Slot=%d,W=%.3f,L=%.3f,H=%.3f,Ground=%s,Home=%r,Top=%s,Speed=%.2f}' % (
+        p, i + 1, *dims[p][:3], str(dims[p][3]).lower(), dims[p][4], str(p in tops).lower(), 3 + 0.3 * dims[p][2]) for i, p in enumerate(v))) for n, v in pens(dims).items()) + "}\n"
     walk = re.sub(r"(?m)^export type ", "type ", (ROOT / "src/client/Pets/PenWalk.luau").read_text(encoding="utf-8").replace("--!strict", ""))
-    said = E.run('local PetsConfig=require(game:GetService("ReplicatedStorage").Config.PetsConfig)\n' + lua + "local W=(function()\n" + walk + "\nend)()\n" + SIM)
+    head = 'local PetsConfig=require(game:GetService("ReplicatedStorage").Config.PetsConfig)\n' + lua + "local W=(function()\n" + walk + "\nend)()\n"
+    said, lived = E.many([head + SIM, head + LIVE.replace("PIECES", pieces())])
     rows = [x.split("|") for x in said.strip().splitlines() if "|" in x]
     for head, _ in rows:
         print(head)
+    stay = re.findall(r"(?m)^(.*?: in the game .* for ([\d.]+) s .*)$", lived)
+    for row, _ in stay:
+        print(row)
     plan = [a[5:] for a in sys.argv[1:] if a.startswith("plan=")]
     if plan:
         from PIL import Image, ImageDraw
@@ -156,7 +242,7 @@ def main():
                 dr.rectangle([x - w * 4, y - q * 4, x + w * 4, y + q * 4], fill=(240, 230, 200), outline=(0, 0, 0))
                 dr.text((x - w * 4 + 2, y - 6), "%s %.0f" % (i[:9], far), fill=(0, 0, 0))
         im.save(plan[0])
-    sys.exit(1 if any(not h.split(", touching ")[1].startswith("0") for h, _ in rows) else 0)
+    sys.exit(1 if any(not h.split(", touching ")[1].startswith("0") for h, _ in rows) or not stay or any(float(s) > 1 for _, s in stay) else 0)
 
 
 if __name__ == "__main__":
