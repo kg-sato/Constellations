@@ -989,7 +989,7 @@ local function newActor(parent)
 	if wings then
 		me:PutOn(wings)
 	end
-	me.late = char.DescendantAdded:Connect(function(d) -- the server hands the pair over again (a late AttachWing): it waits like the first
+	me.late = char.DescendantAdded:Connect(function(d) -- a bought pair comes when the film has begun (HubServer.BuyWing): it waits like the old one did
 		if d.Name == WINGS and d.Parent == char and d ~= me.Wings then
 			d.Name = HELD
 			me.held = d
@@ -1057,26 +1057,18 @@ function Actor:PutOn(wings)
 	wings.Parent = self.Char
 end
 
--- he puts on the pair of this tier. At a purchase the server has handed it over before the film starts, so his copy has it
--- already; when it comes late, or a check plays the film alone, it is built here and jointed as HubServer.AttachWing does it
+-- he puts on the pair of this tier. His copy came wearing the old one, so it is built here and jointed as HubServer.AttachWing does it
 function Actor:Wear(tier)
 	local new = PVC.BuildWingModel(tier)
-	local function mesh(m)
-		for _, d in m:GetDescendants() do
-			if d:IsA("MeshPart") and d:GetAttribute("Kind") == "segment" and d:GetAttribute("Seg") == "Inner" then
-				return d.MeshId
-			end
-		end
-		return nil
-	end
 	local root = new.PrimaryPart or new:FindFirstChild("Root")
-	if not root or (self.Wings and mesh(self.Wings) == mesh(new)) then
+	if not root or (self.Wings and self.Wings:GetAttribute("Tier") == tier) then
 		new:Destroy()
 		return
 	end
 	local scale = if self.held and self.held:IsA("Model") then math.clamp(self.held:GetScale(), 0.8, 1.6) else 1
 	new:ScaleTo(new:GetScale() * scale)
 	new.Name, new.PrimaryPart = WINGS, root
+	new:SetAttribute("Tier", tier)
 	local function weld(a, b)
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1, w.Parent = a, b, b

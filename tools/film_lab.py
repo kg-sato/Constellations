@@ -685,8 +685,8 @@ def play(name, st):
     q = json.dumps(case_of(name))
     lawn()
     wing = re.match(r"\d+", name)
-    if wing:  # as after a purchase: he has the new pair on when its film begins
-        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{wing[0]}:900000') task.wait(1.6) return 1", "Server")
+    if wing:  # as at a purchase: the film finds him with the pair before it on his back
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{max(1, int(wing[0]) - 1)}:900000') task.wait(1.6) return 1", "Server")
     studio.run(LP + "p:SetAttribute('QACineFresh', true) return 1", "Client")
     if name.endswith("_r"):
         studio.run(LP + "p:SetAttribute('QAReduced', true) return 1", "Client")
@@ -695,6 +695,8 @@ def play(name, st):
     t0 = time.time()
     studio.run(C.PERF, "Client")
     studio.run(LP + f"p:SetAttribute('QACineMarks', '') p:SetAttribute('QAFilm', '') p:SetAttribute('QACine', '') task.wait(0.1) p:SetAttribute('QACine', {q!r}) return 1", "Client")
+    if wing:  # ... and the server hands the new one over when it has begun (HubServer.BuyWing)
+        studio.run(f"task.wait(1) game:GetService('ServerStorage'):SetAttribute('TestWing', '{wing[0]}:900000') return 1", "Server")
     began, t1, skip = False, t0, name.endswith("_k")
     while time.time() - t0 < 120:
         s = studio.run(LP + "return '<' .. tostring(p:GetAttribute('CineState')) .. '>'", "Client")

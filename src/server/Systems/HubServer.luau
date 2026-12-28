@@ -43,6 +43,7 @@ type PlayerState = {
 	lastPen: number, -- os.clock() of the last pen change (PEN_COOLDOWN, Day 17)
 	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
+	newWings: { boolean }?, -- the pair he has bought and does not wear yet (BuyWing); each purchase has a table of its own
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
 	giftStart: number, -- server time this visit's playtime gifts count from (GiftStart attribute)
 	gifts: { [number]: boolean }, -- playtime gifts claimed this visit
@@ -483,6 +484,10 @@ end
 -- Puts the EquippedWingTier wings on the character: a clone of Assets.Wings.<Id> (attribute AttachCFrame, else
 -- DEFAULT_ATTACH) or the placeholder. Never yields; a missing character or torso is a no-op (CharacterAdded retries).
 function HubServer.AttachWing(player: Player)
+	local st = state[player]
+	if st then
+		st.newWings = nil
+	end
 	local char = player.Character
 	local torso = if char then torsoOf(char) else nil
 	if not char or not torso then
@@ -517,6 +522,7 @@ function HubServer.AttachWing(player: Player)
 	local root = found :: BasePart
 	model.PrimaryPart = root
 	model.Name = WING_MODEL
+	model:SetAttribute("Tier", tier) -- which pair this is: a bought one is on his back a moment later than EquippedWingTier says (BuyWing)
 	-- Wing Workshop: Wing Size grows the wings about the Root before they are placed and jointed. Model:ScaleTo sizes and
 	-- moves every part; the Pivot / Hinge attributes read below are Root-space positions, so they take the same factor.
 	-- A stored level over the tier's cap (a lower tier equipped later) counts as the cap.
@@ -607,6 +613,14 @@ function HubServer.AttachWing(player: Player)
 	weld.Part1 = root
 	weld.Parent = root
 	model.Parent = char
+end
+
+-- the pair he has just bought, now instead of in a moment (BuyWing): he takes off, or no film shows it
+function HubServer.WearBought(player: Player)
+	local st = state[player]
+	if st and st.newWings then
+		HubServer.AttachWing(player)
+	end
 end
 
 -- breakthroughs ------------------------------------------------------------------------------------------------------
@@ -702,6 +716,10 @@ actions.RequestSnapshot = function(player: Player, _p: any): (boolean, Info?)
 	return true, nil
 end
 
+-- The new pair counts from the payment on, but it is on his back HAND_OVER seconds later (owner, 2026-12-28: "you could see the upgraded
+-- wings before the cutscene begins"): by then his film has begun and hides it (Cine/Sets, the actor's `late`), and he has left for it with
+-- the old pair on. Without a film he has it within two seconds, whatever went wrong. Worn = the pair he had on, for the film.
+local HAND_OVER = 1.8
 actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local tier = int(p and p.Tier, 1, #WingsConfig.List)
@@ -718,12 +736,19 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	if pm.SpendStardust(player, def.Cost, "Shop", "Wing" .. tier) ~= true then
 		return fail("Not enough money", { Cost = def.Cost })
 	end
+	local worn = data.EquippedWingTier
 	data.WingTier = tier
 	data.EquippedWingTier = tier
 	funnel(player, "FirstUpgrade")
 	commit(player, data, { "WingTier", "EquippedWingTier" })
-	HubServer.AttachWing(player)
-	return true, { Tier = tier, Name = def.Name }
+	local st, due = state[player], { true }
+	st.newWings = due
+	task.delay(HAND_OVER, function()
+		if st.newWings == due then
+			HubServer.AttachWing(player)
+		end
+	end)
+	return true, { Tier = tier, Name = def.Name, Worn = worn }
 end
 
 -- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop, facing it, or (Day 15) into the player's own
@@ -773,6 +798,7 @@ actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
 		return fail("You don't own those wings")
 	end
 	if tier == data.EquippedWingTier then
+		HubServer.WearBought(player)
 		return true, { Tier = tier }
 	end
 	if not equipReady(player) then

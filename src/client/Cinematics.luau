@@ -282,7 +282,7 @@ function Cinematics.Offer(action, info, toastText)
 		return false
 	end
 	if action == "BuyWing" and tonumber(info.Tier) then
-		return Cinematics.Request("Wings", { Tier = tonumber(info.Tier), Name = info.Name }, { Toast = toastText })
+		return Cinematics.Request("Wings", { Tier = tonumber(info.Tier), Name = info.Name, Worn = tonumber(info.Worn) }, { Toast = toastText })
 	elseif action == "FrostBuy" and info.Id == "Olympus" then -- Frostfall's Olympus Potion: a film where the player stands (Cine/PotionFilm)
 		local auto = lp():GetAttribute("AutoTest")
 		local film = not run and not (type(auto) == "string" and auto ~= "") and loadIn("Cine", "FlightFilm")

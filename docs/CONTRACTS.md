@@ -81,8 +81,8 @@ Server -> Client:
 | Action | Payload |
 |---|---|
 | `RequestSnapshot` | nil (re-send full ProfileSnapshot) |
-| `BuyWing` | `{ Tier: number }` (must be WingTier + 1, Stardust >= cost) |
-| `EquipWing` | `{ Tier: number }` (<= WingTier) |
+| `BuyWing` | `{ Tier: number }` (above WingTier, tiers may be skipped, Stardust >= cost); answers `{ Tier, Name, Worn }`, Worn = the pair he had on. The new one is on his back 1.8 s later, when his film has begun; at once when he takes off (`HubServer.WearBought`) |
+| `EquipWing` | `{ Tier: number }` (<= WingTier); for a pair just bought: put it on now |
 | `PlaceBest` | nil (Day 20: pets are no longer equipped; the unlocked pen spaces take the best earners by `LuckMath.PedestalIncome(pet, stardustPct, indexCount, incomeMult, bestZone)` (a pet that is only sold, `PetsConfig.Exclusives`, earns as if from `bestZone`), best pets already in the pen keep their space; answers `{ Placed }`. A save's old equipped pet moves into the first free pen space on load, else stays in the bag) |
 | `SetPedestals` | Day 17, manual pen (`Shared/PedestalPlan` rules): `{ Uid }` first free space, `{ Uid, Slot }` that space (its pet goes back to the bag), `{ Slot, Uid = "" }` empties it |
 | `CollectSlot` | `{ Slot: number }` ; `CollectAll`: nil |

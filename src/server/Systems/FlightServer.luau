@@ -726,6 +726,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 	}
 	runs[player] = run
 	local token = bump(player)
+	call("HubServer", "WearBought", player) -- wings are never changed on a flying character
 	setState(player, "Flying")
 	player:SetAttribute("FlightRings", 0)
 	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,

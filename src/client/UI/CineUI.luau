@@ -273,8 +273,8 @@ end
 local STAT_ICON = { "icon_speed", "icon_stamina", "icon_wingpower" }
 local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.fromScale(0.8, 0.75) } -- right of him, under the title
 
-local function statInfo(tier)
-	local a, b, best = WingsConfig.List[tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[#WingsConfig.List]
+local function statInfo(tier, worn)
+	local a, b, best = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[#WingsConfig.List]
 	return {
 		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
 			return string.format("%d", math.round(v))
@@ -306,7 +306,7 @@ function CineUI.WingStats(st, tier)
 	st.own(gui)
 	deck.gui = gui
 	local raysId, ease = UITheme.image("ui_rays"), TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	for i, info in statInfo(tier) do
+	for i, info in statInfo(tier, st.data and st.data.Worn) do
 		local holder = UITheme.frame(gui, { Name = "Stat" .. i, Size = UDim2.fromScale(0.26, 0.17), Transparency = 1, ZIndex = 1, Visible = false })
 		holder.Rotation = if i == 2 then 3 else -4
 		UITheme.aspect(holder, 2.6)

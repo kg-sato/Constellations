@@ -1335,7 +1335,8 @@ local function step(rawDt: number)
 			local root = wings.PrimaryPart
 			local far = if root then (root.Position - camPos).Magnitude else math.huge
 			if root and far <= RANGE then
-				local tierNum = math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)
+				local worn = wings:GetAttribute("Tier") or plr:GetAttribute("EquippedWingTier") -- a bought pair counts a moment before he wears it (HubServer.BuyWing)
+				local tierNum = math.clamp(tonumber(worn) or 1, 1, #STYLE)
 				local rig = rigOf(wings, tierNum, plr == me)
 				local mode = if still then "still" elseif plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(plr, char)
 				local hrp = char:FindFirstChild("HumanoidRootPart")
@@ -1359,7 +1360,6 @@ local function step(rawDt: number)
 					elseif mode == "train" then now - (tonumber(State and State.TrainFlapAt) or -10)
 					else now - B.at
 				-- the proud spread: home from a flight, or another pair on his back; it waits until no film has the wings
-				local worn = plr:GetAttribute("EquippedWingTier")
 				if worn ~= B.worn then
 					B.show, B.worn = B.worn ~= nil, worn
 				end

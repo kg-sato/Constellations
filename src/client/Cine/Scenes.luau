@@ -13,6 +13,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
@@ -163,9 +164,15 @@ end
 -- three cards one by one in their row, counting quickly
 function Wings.Brief(st)
 	local tier = st.data.Tier or 0
-	local def, old = WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[tier - 1] or WingsConfig.List[1]
+	local def, old = WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[st.data.Worn or tier - 1] or WingsConfig.List[1]
 	local char = Players.LocalPlayer.Character
 	local model = char and char:FindFirstChild("ConstellationWings")
+	if st.data.Worn then -- just bought: no clouds close first, so the server puts the pair on him now
+		Remotes.Get("HubAction"):FireServer("EquipWing", { Tier = tier })
+		while not (model and model:GetAttribute("Tier") == tier) and st.t() < 0.8 and st.wait(0.03) do
+			model = char and char:FindFirstChild("ConstellationWings")
+		end
+	end
 	local parts, t0 = {}, os.clock()
 	for _, d in if model then model:GetDescendants() else {} do
 		if d:IsA("BasePart") then

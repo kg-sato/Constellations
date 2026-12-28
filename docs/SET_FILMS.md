@@ -126,10 +126,10 @@ end
 
 function X.Film(w) -- every run: this run's colours, wings, shots and cues
 	local tier = w.Data.Tier or 2
-	local def, old = WingsConfig.List[tier], WingsConfig.List[tier - 1]
+	local def, old = WingsConfig.List[tier], WingsConfig.List[w.Data.Worn or tier - 1] -- tiers may be skipped
 	local K, me, FX = if w.Short then SHORT else WHOLE, w.Me, w.FX
 	w.K, w.def = K, def
-	w.old = Sets.Wings(old.Tier, w.Folder) -- the pair he comes in; his own are the new ones
+	w.old = Sets.Wings(old.Tier, w.Folder) -- the pair he comes in
 	w.deck = w.St.cine.WingStats(w.St, tier)
 	w.twin = me:Twin(w.Folder)
 	local function chest() return me.Feet.Position + V(0, 4, 0) end

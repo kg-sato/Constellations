@@ -156,7 +156,7 @@ function WingStage.New(d)
 
 	function X.Film(w)
 		local tier = w.Data.Tier or d.Tier
-		local def, old = WingsConfig.List[tier], WingsConfig.List[tier - 1]
+		local def, old = WingsConfig.List[tier], WingsConfig.List[w.Data.Worn or tier - 1] -- tiers may be skipped
 		local K, me, FX = if w.Short then WingStage.SHORT else WingStage.WHOLE, w.Me, w.FX
 		w.K, w.def = K, def
 		w.old, w.new = Sets.Wings(old.Tier, w.Folder), Sets.Wings(tier, w.Folder) -- the pair he comes in; the pair that grows on his back
@@ -288,7 +288,7 @@ function WingStage.New(d)
 			Length = K.Length, Settle = K.hero + 1.6, Shots = shots, Cues = cues, Pace = 1, Track = track,
 			Look = { Sky = d.Sky or tier, Turn = d.SkyTurn or 0, Haze = d.Haze, Cloud = d.Cloud, Light = d.Light },
 			Start = function() -- behind the cloud, just before the film
-				me:Wear(tier) -- only a test needs it: after a purchase he has them already
+				me:Wear(tier) -- he came wearing the old pair
 				me:ShowWings(false)
 				me:Mode("idle")
 			end,
