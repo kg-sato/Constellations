@@ -34,6 +34,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local SectionAhead = require(script.Parent:WaitForChild("SectionAhead", 10) :: ModuleScript) :: any
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
 local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
@@ -673,13 +674,7 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	-- the warp launch: over the sections he knows (SeenZone), to just before the one these wings reach
 	local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
 	local from = LuckMath.WarpStart(maxSpeed, baseMaxS, seen)
-	if from > 0 then
-		task.spawn(function()
-			pcall(function()
-				player:RequestStreamAroundAsync(CorridorMath.worldPos(from, 0, 0), 5)
-			end)
-		end)
-	end
+	task.spawn(SectionAhead.Flight, player, from, baseMaxS)
 	beginRun(player, data, root, maxSpeed, baseMaxS, baseMaxS, staminaSeconds, glideSeconds, timingName, power, false, from)
 end
 
@@ -687,7 +682,7 @@ end
 -- INTRO_START_S, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
 -- glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are in baseMaxS): LaunchConfirmed's 8th argument.
 -- from = a start of its own: a warp launch's (LuckMath.WarpStart; the 7th argument is { Warp = true, StartS } then, and the client
--- flies him there in LuckMath.WARP_SECONDS), or the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
+-- brings him there behind clouds in LuckMath.WARP_SECONDS), or the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
 beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
 	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean, from: number?)
 	local now = os.clock()
@@ -747,7 +742,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 			return
 		end
 		local now = os.clock()
-		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed) + (if warp then LuckMath.WARP_SECONDS else 0)
+		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed) + (if warp then LuckMath.WARP_SECONDS + LuckMath.WARP_WAIT else 0)
 		local due = run.StartClock + budget + WATCHDOG_SLACK
 		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and stillFlying(run, now)
 		if now < due or (live and now < run.StartClock + budget * WATCHDOG_CEILING + WATCHDOG_SLACK) then
@@ -1093,6 +1088,16 @@ function FlightServer.Init(c: any)
 	for _, p in Players:GetPlayers() do
 		onPlayerAdded(p)
 	end
+	-- the sections his wings reach load while he stands in the hub: from where his best launch would set him down to where it ends
+	SectionAhead.Start(function(player: Player): (number?, number?)
+		local data = profile(player)
+		if player:GetAttribute("DataLoaded") ~= true or type(data) ~= "table" then
+			return nil, nil
+		end
+		local maxSpeed, baseMaxS = LuckMath.FlightBudget(math.floor(num(data.EquippedWingTier, 1)), 1, "Perfect", data.Workshop, speedPctFor(player, data))
+		local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
+		return LuckMath.WarpStart(maxSpeed, baseMaxS, seen), baseMaxS
+	end)
 	-- Studio-only QA seam (tools/film_lab.py's land cases; IsStudio is false on live servers): ServerStorage attribute TestRun =
 	-- "<studs>:<speed>:<seconds>" sets the first player off in the middle of the sky as the intro flight does, "" brings the player home
 	if RunService:IsStudio() then

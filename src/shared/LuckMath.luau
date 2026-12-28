@@ -510,7 +510,8 @@ end
 -- the corridor distance a flight starts at. WARP_LEAD seconds before the gate of the section it will reach, but never past the
 -- first one he has not flown into yet (seenZone), and never with less than WARP_FLIGHT seconds left to fly. 0 = he flies all of
 -- it, also when a warp would save less than WARP_MIN seconds. WARP_SECONDS = how long the client takes over the way there.
-LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 2.2, 1.5, 9, 4 -- with the takeoff's 3.5 s about 15 s in all
+LuckMath.WARP_WAIT = 5 -- seconds more that its clouds may stay shut while the section behind them loads (Flight/WarpLaunch)
+LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 1.6, 1.5, 9, 4 -- with the takeoff's 3.5 s about 15 s in all
 function LuckMath.WarpStart(maxSpeed: number, baseMaxS: number, seenZone: number): number
 	local zone = ZonesConfig.List[math.min(ZonesConfig.ZoneAt(baseMaxS), seenZone + 1, #ZonesConfig.List)]
 	local s = math.min(zone.StartS - LuckMath.WARP_LEAD * maxSpeed, baseMaxS - LuckMath.WARP_FLIGHT * maxSpeed)

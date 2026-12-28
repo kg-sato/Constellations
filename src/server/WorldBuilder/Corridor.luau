@@ -1011,7 +1011,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 		beats[i] = s
 		local frame = CM.frameAt(s)
 		local m = Util.Model("Beat", folder)
-		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+		Util.Stream(m, Enum.ModelStreamingMode.PersistentPerPlayer)
 		local odd = i % 2 == 1
 		-- two `coil` meshes either side of the ceiling with an orb on top, and a blinking bolt arcing between them
 		local function teslaPair(coil: string, orb: Color3, bolt: Color3, glow: Color3)
@@ -1294,7 +1294,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 	local rng = Random.new(7600 + zone.Id)
 	local s0 = math.max(zone.StartS, WALL_CLEAR_S)
 	local m = Util.Model("SectionWalls", folder)
-	Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+	Util.Stream(m, Enum.ModelStreamingMode.PersistentPerPlayer)
 	local n = math.max(2, math.ceil((zone.EndS - s0) / WALL_STEP))
 	local last = { [-1] = -math.huge, [1] = -math.huge } -- where the wall before this one stands, on each side
 	for i = 1, n do
@@ -1361,7 +1361,7 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 	local rng = Random.new(7700 + zone.Id)
 	local s0 = math.max(zone.StartS, WALL_CLEAR_S)
 	local m = Util.Model("SectionFloor", folder)
-	Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+	Util.Stream(m, Enum.ModelStreamingMode.PersistentPerPlayer)
 	local frame: CFrame = CM.frameAt(s0)
 	local up, fwd = frame.UpVector, frame.LookVector -- the corridor is straight: one frame for the whole zone
 	local n = math.max(1, math.ceil((zone.EndS - s0) / FLOOR_STEP))
@@ -1416,7 +1416,7 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 		end
 		for _, sign in (if zone.Id == 1 and (slot == "L" or slot == "R") then { 1, -1 } else { 1 }) do
 			local m = Util.Model(kind.Name, folder)
-			Util.Stream(m, if mega then Enum.ModelStreamingMode.Persistent else Enum.ModelStreamingMode.Atomic)
+			Util.Stream(m, if mega then Enum.ModelStreamingMode.Persistent else Enum.ModelStreamingMode.PersistentPerPlayer)
 			kind.Build(m, placeDecor(ctx, s, sign * ox, oy, r), r, rng, zone, rot)
 			for _, e in extra do
 				accent.Build(m, placeDecor(ctx, e[2], sign * (ox + e[3]), oy + e[4], e[1]), e[1], rng, zone, rot)
