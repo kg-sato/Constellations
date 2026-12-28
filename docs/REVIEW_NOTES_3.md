@@ -13,7 +13,7 @@ He said: "I added more notes but I remeber that you showed me the new artstyle v
 | Film Galaxy | "Make the clouds our quality version" | old clip; the clouds are gone, a stepped ravine instead (0f006b7a) |
 | Film Aero Jet | "Im not sure if this is testing or an actual error but you could see the upgraded wings before the cutscene begins. This could be that your testing the cutscenes via code and not actual gameplay but verify thats the case" | OPEN: the server puts the pair on at the payment (HubServer BuyWing, AttachWing): a74aa1fdba08afa5a |
 | Windows: Settings, Auto Delete, Airship, Welcome Back, Playtime Gifts, Sky Tree, Index, Pets, Wing Shop | good | stay as they are |
-| Window Daily Rewards | "UI looks good but change the small time increment rewards to not give pets. The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days" | OPEN: the chests of 1, 6 and 24 hours, days 4 and 6 |
+| Window Daily Rewards | "UI looks good but change the small time increment rewards to not give pets. The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days" | DONE (28 Dec, c0051fee): no pets in the chests; days 4 and 6 give Save All 3 and money; checked with real clicks on PC and phone |
 | Winter Egg, card | "make the buttons for purchase look better, and make sure the pets are animated too." | OPEN: a2755596155fb7abf |
 | Winter Egg, one, three, ten eggs | "Have the area transform to how the actual reveals for mingame pets look" | OPEN: aff2ca4f7e472489c |
 | CALL THEM BACK, Sky Tree, Boreas, wings Paper, Lunar, Galaxy, Olympian, First Light, pens | as in the second round | done, docs/REVIEW_NOTES_2.md |
