@@ -1,10 +1,11 @@
 --!nocheck
 -- Cine/SetsCallBack (owner, 2026-12-27: "For the call them back to save them all, make a seperate cutscene"): the pets that ran away
--- after a landing come back to him. A shrine of the winds over the evening clouds: he stands on the brink of its terrace, the great bell and
--- the pets he has behind him. He fills his chest, cups both hands round his mouth and calls; the bell swings with it, and the call goes out
--- as rings of cloud from isle to isle, whose pinwheels whirl as it passes. On the farthest isle, by the fall, they stop, hear it and
--- turn round. They come home from isle to isle, the sun behind them and the lens beside them. He throws his arms wide and they bowl him over.
--- Last picture: he sits laughing between all three under the bell, "CALLED BACK!" and their names.
+-- after a landing come back to him. Homecoming Hill, a shepherd's isle at sundown (owner, 2026-12-28: "The map / setting looks really
+-- weak and undetailed"; models: tools/art/home_set.py): he stands on the brink of its paved court, the Bell Tree with the great bell and
+-- the pets he has behind him. He fills his chest, cups both hands round his mouth and calls; the bell swings with it, the lanterns in the
+-- tree come on, and the call goes out as rings of cloud. On the far pasture, by the gate out, they stop, hear it and turn round. They
+-- come home over the bridges from isle to isle, the lens beside them, and each lantern of the row lights as they pass it. He throws his
+-- arms wide and they bowl him over. Last picture: he sits laughing between all three under the bell, "CALLED BACK!" and their names.
 -- Five pictures, three in the short one, and a run at the speed such a body runs (PACE): the owner, 2026-12-27, of the first version with its
 -- seven: "The map should be better and the speed is too fast".
 -- data: Pets = those that come back, With = those he has already; three in all, of any kind and size.
@@ -22,7 +23,8 @@ local CallBack = { Slot = "CallBack" }
 local TX = FXKit.T
 local V, CF, ANG, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local smooth, span = Sets.Smooth, Sets.Span
-local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(255, 226, 226), Color3.fromRGB(214, 190, 246)
+local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(255, 222, 200), Color3.fromRGB(240, 186, 190)
+local UNLIT, LIT = Color3.fromRGB(122, 84, 58), Color3.fromRGB(255, 206, 96) -- a lantern asleep and alight
 local GONE = CF(0, -900, 0)
 
 do -- his poses, in degrees
@@ -43,8 +45,10 @@ local WHOLE = { fill = 0.1, call = 1.0, turn = 2.35, run = 3.45, race = 3.6, see
 local SHORT = { fill = 0, call = 0.55, turn = -9, run = 1.15, race = -9, see = 1.35, hit = 2.75, sit = 3.1, Length = 5.1 }
 local PACE = 46 -- studs a second they run, four of their own lengths: at three times that it looked like a film run too fast
 
--- the isles they come over, the farthest first: where, how high, how far to both sides of its middle a walker's feet are on it
-local BANKS = { { -150, -3, 17 }, { -111, -1, 9 }, { -83, 2, 9 }, { -55, -1, 9 }, { -27, 1.5, 9 }, { 22, 0, 24 } }
+-- the isles they come over, the farthest first: where, how high, how far to both sides of its middle a walker's feet are on it, and
+-- how high the bridge to it humps (17 where nothing is said); the bridges of tools/art/home_set.py are built from the same numbers
+local BANKS = { { -150, -3, 17 }, { -111, -1, 9 }, { -83, 2, 9 }, { -55, -1, 9 }, { -27, 1.5, 9 }, { 22, 0, 24, 7 } }
+local LAMPS = { -136.5, -108.5, -84.5, -52.5, -28.5, -3.4 } -- how far along the way each lantern of the row stands (HomeLamps Glow1 ..)
 local FAR = BANKS[1][1]
 local SEA = -74
 local BELL = V(0, 30.6, 30) -- what the great bell hangs from
@@ -54,38 +58,33 @@ local SEAT = V(0, 0, 7) -- where he sits at the end
 local LATITUDE = -42 -- the evening sun stands before him and to his left: on his face, and on theirs once they are with him; straight behind the lens it glared on them
 
 function CallBack.Build(w)
-	local S = { hoops = {}, wheels = {} }
+	local S = { hoops = {}, lamps = {} }
 	local function cloud(name, at, turn, scale)
 		return w.Cloud(name, CF(at) * ANG(0, rad(turn), 0), scale, CLOUD)
 	end
-	local function wheel(x, y, z, turn, scale)
-		local m = w.Prop("ShrineWheel", CF(x, y, z) * ANG(0, rad(turn), 0), scale)
-		local p = Sets.Parts(m, "Wheel")[1]
-		local hub = w.Space * CF(x, y, z) * ANG(0, rad(turn), 0) * CF(0, 10 * scale, 0)
-		table.insert(S.wheels, { p = p, hub = hub, rel = hub:ToObjectSpace(p.CFrame), far = V(x, y, z).Magnitude, a = 1.7 * #S.wheels })
+	-- every model of the place has the set's own middle as its origin
+	for _, name in { "HomeCourt", "HomeFar", "HomeWayA", "HomeWayB", "HomeBackA", "HomeBackB", "HomeBackC" } do
+		Sets.Paint(Sets.Parts(w.Prop(name, CF()), "Glow"), LIT) -- the gate's lantern and the huts' windows are alight from the first
 	end
-	w.Prop("ShrineTerrace", CF())
-	w.Prop("ShrineArch", CF(0, 0, BELL.Z))
-	S.bell = w.Prop("ShrineBell", CF(BELL))
+	S.treeLamps = Sets.Parts(w.Prop("HomeTree", CF()), "GlowLamps")
+	local row = w.Prop("HomeLamps", CF())
+	for i, z in LAMPS do
+		S.lamps[i] = { p = Sets.Parts(row, "Glow" .. i)[1], z = z, k = 0 }
+	end
+	S.bell = w.Prop("HomeBell", CF(BELL))
 	S.step = w.Cloud("W14", GONE, 1, CLOUD) -- the step of cloud the pet behind him stands on in the last picture
 	S.stepSize = S.step.Size
-	w.Prop("ShrineFar", CF(0, BANKS[1][2], FAR))
-	for i = 2, #BANKS - 1 do
-		local b = BANKS[i]
-		w.Prop("ShrineIsle", CF(if i % 2 == 0 then 2 else -2, b[2], b[1]) * ANG(0, if i % 2 == 0 then 0 else PI, 0), 1.06)
-		wheel(if i % 2 == 0 then 13.4 else -13.4, b[2], b[1] - 7, 180, 0.9)
+	-- life: leaves sail down from the crown, and motes of light rise along the way
+	local leaf = Sets.Flutter(TX.cubefeather or TX.petal, 0, 0.9, 5, Color3.fromRGB(120, 204, 132))
+	if leaf then
+		leaf.spec.rate, leaf.spec.life, leaf.spec.accel, leaf.spec.drag, leaf.spec.dir = 7, NumberRange.new(5, 7), V(-0.6, -2.2, -0.8), 0.6, Enum.NormalId.Bottom
+		S.leaves = w.Emitter(CF(0, 50, BELL.Z - 6), V(64, 2, 30), leaf.spec)
+		S.leaves.Enabled = not w.Calm
 	end
-	wheel(-20.4, 0, 13, 0, 1)
-	wheel(20.4, 0, 13, 0, 1)
-	wheel(24, BANKS[1][2], FAR + 8, 180, 1.2)
-	-- the sky round it: more isles at all depths, clouds that tower between them, a temple far off and the hub's wings on the horizon
-	for _, c in { { 74, 10, -96, 40, 0.9 }, { -86, -14, -40, 130, 1 }, { -74, 22, -190, 250, 1.1 }, { 96, -8, 60, 300, 1.2 }, { -104, 6, 90, 20, 1 } } do
-		w.Prop("ShrineIsle", CF(c[1], c[2], c[3]) * ANG(0, rad(c[4]), 0), c[5])
-	end
-	w.Prop("ShrineFar", CF(132, 14, -210) * ANG(0, -0.7, 0), 1.2)
-	w.Prop("ShrineFar", CF(-150, -10, 150) * ANG(0, 2.5, 0), 1.3)
-	w.Prop("ShrineFar", CF(118, 26, -26) * ANG(0, -1.6, 0), 0.9)
-	w.Prop("ShrineFar", CF(-126, 30, 66) * ANG(0, 1.9, 0), 0.9)
+	S.motes = w.Emitter(CF(4, -1, -74), V(40, 2, 150), { tex = TX.glow, rate = 12, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.5 }, 0.2), alpha = FXKit.fade(0.2, 0.15, 0.7), color = ColorSequence.new(LIT), light = 1,
+		speed = NumberRange.new(1, 3), dir = Enum.NormalId.Top, spread = Vector2.new(20, 20), accel = V(0, 0.4, 0) })
+	S.motes.Enabled = true
+	-- the sky round it: clouds that tower between the isles, a temple far off and the hub's wings on the horizon
 	w.Prop("FarTemple", CF(250, 70, 430) * ANG(0, 2.6, 0), 0.8)
 	w.Prop("FarWings", CF(150, SEA + 64, 900) * ANG(0, PI, 0))
 	for _, c in { { "Tower1", -400, 20, 520, 1 }, { "Tower2", 380, 10, 560, 1.1 }, { "Tower2", 430, 0, -160, 1.1 }, { "Tower1", 420, -10, -520, 1.1 }, { "Tower2", -400, 0, -560, 1.2 }, { "Tower1", -430, 0, -60, 1.1 } } do
@@ -147,8 +146,8 @@ local function step(z)
 			end
 			local from = last[1] + last[3]
 			local long = b[1] - b[3] - from
-			local u = (z - from) / long
-			return last[2] + (b[2] - last[2]) * u + 17 * u * (1 - u), (b[2] - last[2] + 17 * (1 - 2 * u)) / long, nil
+			local u, hump = (z - from) / long, b[4] or 17
+			return last[2] + (b[2] - last[2]) * u + hump * u * (1 - u), (b[2] - last[2] + hump * (1 - 2 * u)) / long, nil
 		end
 	end
 	return 0, 0, #BANKS
@@ -264,7 +263,7 @@ function CallBack.Film(w)
 		return me.Feet.Position + V(0, 4.2, 0)
 	end
 	-- 1: before him and below, in the air over the drop: him, the bell over him, the rings coming out of his mouth at us
-	shot(0, { Cam = { V(-13, 7.4, -23), V(-9.4, 4.8, -13.6) }, Look = { V(1, 11, 6), V(1.4, 7.2, 2) }, Mm = { 23, 26 }, Hand = 0.2, Ease = "InOut" })
+	shot(0, { Cam = { V(-14.5, 8, -24), V(-11, 5.6, -14.5) }, Look = { V(1, 11.5, 6), V(1.4, 7.4, 2) }, Mm = { 23, 26 }, Hand = 0.2, Ease = "InOut" })
 	-- 2: far out, by the fall, they stop, hear it and turn round
 	local by = BANKS[1][2]
 	shot(K.turn, { Cam = { V(-17 * g, by + 11.5 * g, FAR + 52 * g), V(-12 * g, by + 10 * g, FAR + 41 * g) }, Look = { V(1, by + 6.4 * g, FAR), V(0.5, by + 5.8 * g, FAR) }, Mm = { 34, 36 }, Ease = "Out", Hand = 0.2 })
@@ -320,8 +319,8 @@ function CallBack.Film(w)
 	return {
 		Length = K.Length, Settle = K.sit + 0.35, Shots = shots, Cues = cues,
 		Track = track,
-		Look = { Sky = 16, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 15, Brightness = 1.9, ExposureCompensation = -0.08, FogEnd = 9000, Ambient = Color3.fromRGB(112, 92, 128), OutdoorAmbient = Color3.fromRGB(146, 118, 150),
-			AtmosphereDensity = 0.22, AtmosphereColor = Color3.fromRGB(255, 214, 206), AtmosphereDecay = Color3.fromRGB(190, 128, 196) } },
+		Look = { Sky = 16, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 15, Brightness = 1.9, ExposureCompensation = -0.08, FogEnd = 9000, Ambient = Color3.fromRGB(124, 96, 112), OutdoorAmbient = Color3.fromRGB(160, 124, 132), ColorShift_Top = Color3.fromRGB(255, 196, 140),
+			AtmosphereDensity = 0.24, AtmosphereColor = Color3.fromRGB(255, 208, 172), AtmosphereDecay = Color3.fromRGB(236, 150, 140) } },
 		Start = function()
 			me:Mode("idle")
 			w.lat = Lighting.GeographicLatitude
@@ -366,13 +365,17 @@ function CallBack.Step(w, film, dt)
 			end
 		end
 	end
-	-- the bell swings with it, and the pinwheels whirl as it reaches them, one isle after the other
+	-- the bell swings with it and the lanterns in the tree come on; those of the row light one by one as the first of them passes
 	local rung = T - K.call - 0.1
 	S.bell:PivotTo(w.Space * CF(BELL) * ANG(if rung > 0 then 0.34 * math.sin(3.4 * rung) * math.exp(-0.28 * rung) * math.min(1, 4 * rung) else 0, 0, 0))
-	for _, o in S.wheels do
-		local since = T - K.call - o.far / 95
-		o.a += dt * (1.1 + (if since > 0 and not w.Calm then 15 * math.min(1, 5 * since) * math.exp(-0.9 * since) else 0))
-		o.p.CFrame = o.hub * ANG(0, 0, o.a) * o.rel
+	Sets.Paint(S.treeLamps, UNLIT:Lerp(LIT, smooth(span(rung, 0.1, 0.8))))
+	local head = -1e3
+	for _, p in w.back do
+		head = math.max(head, if p.at and T >= K.run then p.at.Z else -1e3)
+	end
+	for _, o in S.lamps do
+		o.k = if head >= o.z - 3 then math.min(1, o.k + 4 * dt) else 0
+		o.p.Color = UNLIT:Lerp(LIT, smooth(o.k))
 	end
 
 	-- him
@@ -447,7 +450,7 @@ function CallBack.Step(w, film, dt)
 				local z = from + speed * (u - e * (1 - math.exp(-u / e))) + 5 * smooth(over)
 				local y, slope, bank = step(z)
 				if p.flies then
-					y, slope = 3 + 2 * smooth(span(z, FAR, FAR + 40)) - 3 * smooth(span(z, -46, -8)) + 0.8 * math.sin(5 * T + i), 0
+					y, slope = math.max(3 + 2 * smooth(span(z, FAR, FAR + 40)) - 3 * smooth(span(z, -46, -8)) + 0.8 * math.sin(5 * T + i), y + 2.2), 0 -- clear of the bridges' humps
 				elseif bank and bank ~= p.bank and T < K.hit then
 					if p.bank > 0 then -- its feet come down: cloud flies up behind it
 						for j = 1, if w.Calm then 1 else 4 do
