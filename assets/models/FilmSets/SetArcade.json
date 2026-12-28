@@ -4,7 +4,7 @@
   "ArcadeGround": {
    "parts": {
     "ArcadeGround": {
-     "tris": 268,
+     "tris": 266,
      "centre": [
       0.0,
       -6.75,
@@ -33,7 +33,7 @@
      "glow": true
     }
    },
-   "tris": 276
+   "tris": 274
   },
   "ArcadeStep": {
    "parts": {
@@ -86,7 +86,7 @@
   "ArcadeHex": {
    "parts": {
     "ArcadeHex": {
-     "tris": 748,
+     "tris": 816,
      "centre": [
       0.0,
       0.0,
@@ -100,40 +100,40 @@
      "glow": false
     },
     "ArcadeHex_TintPane": {
-     "tris": 32,
+     "tris": 56,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      4.5,
       5.0,
+      5.5,
       0.5
      ],
      "glow": false
     },
     "ArcadeHex_GlowRing": {
-     "tris": 176,
+     "tris": 280,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      7.0,
-      8.0,
+      6.5,
+      7.5,
       2.5
      ],
      "glow": true
     }
    },
-   "tris": 956
+   "tris": 1152
   },
   "ArcadePlaza": {
    "parts": {
     "ArcadePlaza": {
-     "tris": 4842,
+     "tris": 4774,
      "centre": [
       0.0,
       -8.1,
@@ -176,7 +176,7 @@
      "glow": true
     }
    },
-   "tris": 5126
+   "tris": 5058
   },
   "ArcadeTowerA": {
    "parts": {
@@ -228,7 +228,7 @@
   "ArcadeTowerB": {
    "parts": {
     "ArcadeTowerB": {
-     "tris": 1786,
+     "tris": 2052,
      "centre": [
       0.0,
       35.0,
@@ -270,12 +270,12 @@
      "glow": true
     }
    },
-   "tris": 1908
+   "tris": 2174
   },
   "ArcadeTowerC": {
    "parts": {
     "ArcadeTowerC": {
-     "tris": 1500,
+     "tris": 1502,
      "centre": [
       0.0,
       62.0,
@@ -317,7 +317,7 @@
      "glow": true
     }
    },
-   "tris": 1612
+   "tris": 1614
   }
  }
 }

@@ -65,14 +65,15 @@ def ArcadeHex():
     part = np.floor((np.arctan2(g.Y, g.X) / math.tau + .5) * 24).astype(int) % 2
     g.put("Plate", (q > 2.7) & (q < 3.45) & (z < .75))
     g.put("Slate", (q > 2.7) & (q < 3.2) & (z < 1) & (part == 0))
-    g.put("GlowRing", (q > 2.3) & (q < 2.7) & (z < .75))
-    g.put("TintPane", (q < 2.3) & (z < .25))
+    g.put("SlateD", (q > 2.45) & (q < 2.7) & (z < .5))
+    g.put("GlowRing", (q > 2.45) & (q < 2.7) & (z > .5) & (z < .75))    # one cube wide and only on the two fronts: deeper, its inner side was a wall of light
+    g.put("TintPane", (q < 2.45) & (z < .25))
     for i in range(6):
         t = math.radians(60 * i)
         a = np.maximum(np.abs(g.X - 3.62 * math.sin(t)), np.abs(g.Y - 3.62 * math.cos(t)))
         g.put("Violet", (a < .8) & (z < 1))
         g.put("SlateD", (a < .55) & (z < 1.25))
-        g.put("GlowRing", (a < .3) & (z > 1) & (z < 1.25))
+        g.put("GlowRing", (a < .17) & (z > 1) & (z < 1.25))
     return m
 
 

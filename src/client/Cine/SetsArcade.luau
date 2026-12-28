@@ -85,7 +85,7 @@ local function Build(w)
 	S.rings = {}
 	for i, s in { 9, 4.6 } do
 		local k = WingStage.Kit(w, "ArcadeHex")
-		S.rings[i] = { kit = k, size = s, color = if i == 1 then PINK else MINT }
+		S.rings[i] = { kit = k, size = s, color = if i == 1 then rgb(116, 38, 122) else MINT } -- darker than the other lamps: his green wings hang before it
 		k.TintPane.p.Transparency = i - 1
 	end
 	local function hexagon(ring, pane)

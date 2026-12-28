@@ -42,7 +42,7 @@ local WALLS = { { 0, 68, 0.62 }, { 64, 78, 0.62 }, { -64, 78, 0.62 }, { 138, 84,
 local FOOT = -5 -- how deep they stand in the moss
 
 local AIR = Sets.Section(14, { ClockTime = 16, Brightness = 1.4, Ambient = rgb(108, 124, 122), OutdoorAmbient = rgb(118, 138, 134) }) -- the light of section 14, less green in its shade: his face; the sun low from the left
-local GLOW = { Brightness = 1.75, Ambient = rgb(118, 124, 104), OutdoorAmbient = rgb(132, 140, 114), AtmosphereColor = rgb(200, 224, 130) }
+local GLOW = { Brightness = 1.6, Ambient = rgb(162, 150, 108), OutdoorAmbient = rgb(172, 160, 116), AtmosphereColor = rgb(244, 224, 130) }
 
 -- something struck at 0 swings and comes to rest
 local function swing(t)
@@ -63,7 +63,7 @@ local function flower(w, long)
 	function out.Set(at, open, lit)
 		for i, petal in ipairs(out) do
 			WingStage.Put(petal.TintPetal, at * ANG(0, i * math.pi / 3, 0) * CF(0, 0.03 * long * (i % 2), 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
-			petal.TintPetal.p.Color = rgb(186, 226, 150):Lerp(if i % 2 == 0 then rgb(255, 204, 132) else rgb(255, 186, 112), lit)
+			petal.TintPetal.p.Color = rgb(186, 226, 150):Lerp(if i % 2 == 0 then rgb(255, 208, 128) else rgb(255, 186, 98), lit)
 		end
 		WingStage.Put(first.TintFoot, at, k)
 		WingStage.Put(first.TintHeart, at, k)
@@ -113,7 +113,7 @@ local function Build(w)
 	end
 	S.rise = w.Emitter(CF(0, 0.5, -14), V(64, 1, 54), { tex = TX.glow, rate = 44, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.7 }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.7), color = ColorSequence.new(GOLD, LIME), light = 1,
 		speed = NumberRange.new(3, 8), dir = Enum.NormalId.Top, spread = Vector2.new(14, 14), accel = V(0, 0.6, 0) })
-	S.key, S.sun = w.Light(20), w.Light(60)
+	S.key, S.sun = w.Light(20), w.Light(34) -- the second hangs before the blossom and hardly reaches the moss, which is bright enough
 	S.key.Color, S.sun.Color = rgb(255, 232, 176), GOLD
 	S.sun.Parent.Position = w.P(0, 26, -26)
 	return S
@@ -200,7 +200,7 @@ return WingStage.New({
 		local open = smooth(span(wake, 0.2, 1.4)) -- it looked up; now it turns to him
 		S.great.Set(w.Space * CF(BLOSSOM) * ANG(rad(28 + 58 * open), 0, 0), open + 0.05 * swing(wake - 1.4), smooth(span(wake, 0.1, 1.1)))
 		S.key.Parent.Position, S.key.Brightness = w.P(BUD.X - 1.6, BUD.Y + 2.4, BUD.Z - 3), 0.5 + 0.2 * tip
-		S.sun.Brightness = 0.2 * open
+		S.sun.Brightness = 0.9 * open
 		WingStage.Settle()
 	end,
 	Clean = function(w)

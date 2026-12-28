@@ -23,7 +23,7 @@
   "RavensPillar": {
    "parts": {
     "RavensPillar": {
-     "tris": 312,
+     "tris": 444,
      "centre": [
       0.0,
       7.5,
@@ -37,12 +37,12 @@
      "glow": false
     }
    },
-   "tris": 312
+   "tris": 444
   },
   "RavensTreeA": {
    "parts": {
     "RavensTreeA_Tint": {
-     "tris": 2626,
+     "tris": 2614,
      "centre": [
       4.5,
       19.5,
@@ -56,7 +56,7 @@
      "glow": false
     }
    },
-   "tris": 2626
+   "tris": 2614
   },
   "RavensTreeB": {
    "parts": {
@@ -80,7 +80,7 @@
   "RavensGround": {
    "parts": {
     "RavensGround": {
-     "tris": 7584,
+     "tris": 7596,
      "centre": [
       0.0,
       -1.5,
@@ -95,7 +95,7 @@
      "stud": "painted"
     }
    },
-   "tris": 7584
+   "tris": 7596
   },
   "RavensSky": {
    "parts": {

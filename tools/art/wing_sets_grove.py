@@ -97,8 +97,8 @@ def GroveFlower():
     plate = np.where(g.Y < 7, np.abs(g.X) < 2.4 + .56 * g.Y, q < 1) & (np.abs(g.X) < 6)
     g.put("TintPetal", plate & (g.Z > 0) & (g.Z < 1))
     inner = (np.abs(g.X) < 4.2 - .3 * np.maximum(g.Y - 9, 0)) & (g.Y > 1) & (g.Y < 12)
-    g.put("TintPetal", plate & ~inner & (g.Z > -1) & (g.Z < 0))          # a raised rim, a rib in the middle; on the back a second plate
-    g.put("TintPetal", (np.abs(g.X) < 1) & (g.Y < 10) & (g.Z > -1) & (g.Z < 0))
+    g.put("TintPetal", plate & inner & (g.Z > -1) & (g.Z < 0))           # a second plate and a rib on it, none of it sunk in: a pit would lie in brown shade
+    g.put("TintPetal", (np.abs(g.X) < 1) & (g.Y < 10) & (g.Z < -1))
     g.put("TintPetal", inner & (np.abs(g.X) < 2.2) & (g.Y < 11) & (g.Z > 1))
     f = m.cubes(1, (-7, -5, -7), (7, 1, 7))
     x, z = np.abs(f.X), np.abs(f.Z)

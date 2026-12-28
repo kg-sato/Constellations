@@ -43,7 +43,7 @@
   "GroveShroom": {
    "parts": {
     "GroveShroom": {
-     "tris": 212,
+     "tris": 156,
      "centre": [
       0.0,
       1.4,
@@ -70,20 +70,6 @@
      ],
      "glow": false
     },
-    "GroveShroom_GlowSpots": {
-     "tris": 122,
-     "centre": [
-      0.0,
-      2.9,
-      0.0
-     ],
-     "size": [
-      9.0,
-      7.0,
-      9.0
-     ],
-     "glow": true
-    },
     "GroveShroom_GlowGills": {
      "tris": 34,
      "centre": [
@@ -97,23 +83,37 @@
       7.0
      ],
      "glow": true
+    },
+    "GroveShroom_GlowSpots": {
+     "tris": 46,
+     "centre": [
+      0.0,
+      5.4,
+      0.0
+     ],
+     "size": [
+      9.0,
+      2.0,
+      9.0
+     ],
+     "glow": true
     }
    },
-   "tris": 734
+   "tris": 602
   },
   "GroveFlower": {
    "parts": {
     "GroveFlower_TintPetal": {
-     "tris": 192,
+     "tris": 126,
      "centre": [
       0.0,
       7.0,
-      0.5
+      0.0
      ],
      "size": [
       12.0,
       14.0,
-      3.0
+      4.0
      ],
      "glow": false
     },
@@ -146,7 +146,7 @@
      "glow": false
     }
    },
-   "tris": 408
+   "tris": 342
   },
   "GroveVeins": {
    "parts": {
@@ -324,7 +324,7 @@
   "GroveBough": {
    "parts": {
     "GroveBough": {
-     "tris": 994,
+     "tris": 992,
      "centre": [
       0.0,
       1.0,
@@ -338,7 +338,7 @@
      "glow": false
     }
    },
-   "tris": 994
+   "tris": 992
   }
  }
 }
