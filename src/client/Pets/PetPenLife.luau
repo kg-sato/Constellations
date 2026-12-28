@@ -7,6 +7,9 @@
 -- burst, T3 at most 2 signature tricks across the hub (in view), T4 one blessing a pen, T5 one set piece across the hub,
 -- once a visit, 2 pooled afterimages. A pen with a
 -- Legendary or Mythic pet has the T3 board's rock at its back (local to this client).
+-- 2026-12-27 (owner: "maybe special animations for the top 2 rarities"): an Ascended or a Primordial has a show of its own in the pen (rig.show, the data in
+-- Pets/Moves/Top): it rises and calls, the mark under it answers, the others look at it; in its own slot of the pen's plan (PenWalk.Glory), and
+-- once when its player comes near.
 --   PetPenLife.Attach(d, species, rarity)   the actor (d.life) and the pen state (d.pl) for a display
 --   PetPenLife.Frame(now)                   once a frame, before any Step: the hub-wide caps
 --   PetPenLife.Step(d, dt, now, c) -> (ox, oz, face?)  drives for this frame; ox, oz = detour off the walk (plot-local);
@@ -48,13 +51,8 @@ local MOTIF_COL = { Sacred = Color3.fromRGB(255, 231, 160), Divine = Color3.from
 local TEAL = Color3.fromRGB(40, 255, 230)
 local GREEN = Color3.fromRGB(125, 255, 106)
 local DUST = Color3.fromRGB(235, 230, 210)
--- T5's set piece: the colour of its eyes and of what rises round it, and what the light of the world does (its tint and how
--- much of it, brightness, saturation, contrast)
-local AWE = {
-	Secret = { col = TEAL, mote = "mote", sfx = "RevealSecret", tint = Color3.fromRGB(120, 220, 210), light = { 0.6, -0.15, -0.3, 0.15 } }, -- the colours drain out of it
-	Ascended = { col = Color3.fromRGB(150, 194, 255), mote = "mote", sfx = "ChoirSwell", tint = Color3.fromRGB(196, 218, 255), light = { 0.7, 0.02, 0.12, -0.08 } }, -- soft and pale, as above the clouds
-	Primordial = { col = Color3.fromRGB(255, 110, 30), mote = "ember", sfx = "Heartbeat", tint = Color3.fromRGB(255, 128, 84), light = { 0.65, -0.2, -0.1, 0.28 }, beats = true }, -- the glow of a fire, in beats of a heart
-}
+-- the Secret's set piece: what the light of the world does (its tint and how much of it, brightness, saturation, contrast)
+local AWE = { sfx = "RevealSecret", tint = Color3.fromRGB(120, 220, 210), light = { 0.6, -0.15, -0.3, 0.15 } } -- the colours drain out of it
 
 -- acts (board seconds); a rest slot plays one sequence, then the life layer alone
 local DUR: { [string]: number } = {
@@ -63,7 +61,7 @@ local DUR: { [string]: number } = {
 	torock = 1.4, perch = 1.2, pose = 1.2, windup = 0.8, leap = 1.0, land = 0.8, proud3 = 1.2, sleep3 = 6,
 	bless = 1.4, notice4 = 1.0, levitate = 1.2, show = 1.4, descend = 1.0, regal = 1.2, sleep4 = 6,
 	still = 2.0, far = 1.0, blink = 1.2, slowblink = 1.0, setpiece = 1.6, shadow = 2.0, sleep5 = 6,
-	stomp = 1.4,
+	glory = 5, -- a show of its own, as long as that is
 	move = 2.4, -- its signature move (CreatureMoves), as long as that is
 }
 local RESTS: { [number]: { { string } } } = {
@@ -73,10 +71,7 @@ local RESTS: { [number]: { { string } } } = {
 	[4] = { { "bless" }, { "levitate", "show", "descend" }, { "regal" } },
 	[5] = { { "still" }, { "blink" }, { "still", "slowblink" } },
 }
-local OWN = { -- in place of the Secret's blink-steps
-	Ascended = { { "still" }, { "levitate", "show", "descend" }, { "still", "slowblink" } },
-	Primordial = { { "still" }, { "stomp" }, { "still", "slowblink" } },
-}
+local CALM = { { "still" }, { "still", "slowblink" }, { "groom" } } -- the two rarest between their shows, in place of the Secret's blink-steps
 local SLEEP = { "sleep", "nap", "sleep3", "sleep4", "sleep5" }
 -- a pet with more than this many studs from its middle to its nose is a giant (owner, 2026-12-23: sizes up to 7x): too big
 -- for the rock, a chase or a nap heap. It leaps from where it stands, and what comes off it stays of a size to look at
@@ -244,6 +239,7 @@ end
 
 -- hub-wide caps
 local sigCount, sigCountNext = 0, 0
+local gloryUntil: { [number]: number } = {} -- plot -> when the show there is over: one at a time
 local draining = false
 local blessing: { [number]: number } = {} -- plot -> until
 
@@ -320,18 +316,30 @@ local function quiet(L: any)
 	end
 end
 
+-- the show is over (now = at once): its handle gives the place back to the everyday move
+local function showOver(d: any, now: boolean)
+	local rig, L = d.rig, d.pl
+	if L.move and (now or not rig.move.on) then
+		if now then
+			rig.move:Stop()
+		end
+		rig.move, L.move = L.move, nil
+	end
+end
+
 function PetPenLife.Rest(d: any)
 	local L = d.pl
 	if not L then
 		return
 	end
 	quiet(L)
+	showOver(d, true)
 	local r = rocks[d.plot]
 	if r and r.by == d then
 		r.by = nil
 	end
 	table.clear(L.queue)
-	L.act, L.travel, L.ox, L.oz, L.rx, L.rz, L.side, L.held, L.play, L.heap = "", 0, 0, 0, 0, 0, false, false, nil, nil
+	L.act, L.travel, L.ox, L.oz, L.rx, L.rz, L.side, L.held, L.play, L.heap, L.base = "", 0, 0, 0, 0, 0, false, false, nil, nil, nil
 end
 
 function PetPenLife.Detach(d: any)
@@ -340,6 +348,7 @@ function PetPenLife.Detach(d: any)
 		return
 	end
 	quiet(L)
+	showOver(d, true)
 	if rocks[d.plot] and rocks[d.plot].by == d then
 		rocks[d.plot].by = nil
 	end
@@ -363,16 +372,26 @@ function PetPenLife.Detach(d: any)
 	d.pl, d.life = nil, nil
 end
 
-local start
+local start, stay
 
 function PetPenLife.Tap(d: any, now: number)
 	local L = d.pl
 	if not L or not d.lifeOn or d.rig.move.on or L.act == "move" or L.held or L.play or L.travel > 0 and L.act ~= "" then
 		return -- busy, or in the air
 	end
-	L.fx, L.fz, L.travel, L.tapped = d.x, d.z, 1, true
-	start(L, { "move", "back" }, now)
+	L.tapped = true
+	if d.walk.lift > 0 then
+		start(L, { "move" }, now) -- high over the others: it flies on meanwhile
+	else
+		stay(d, L)
+		start(L, { "move", "back" }, now)
+	end
 	L.dur = d.rig.move.move.Time + 0.15
+end
+
+-- it stops where it is, on its way or not: how it stands there, and how far it may turn
+function stay(d: any, L: any)
+	L.fx, L.fz, L.travel, L.base, L.room = d.x, d.z, 1, d.yaw, if d.walk.moving then 0.2 else d.walk.turn
 end
 
 function start(L: any, list: { string }, now: number)
@@ -383,8 +402,8 @@ function start(L: any, list: { string }, now: number)
 	L.act, L.at, L.dur = list[1], now, nil
 end
 
--- T5's set piece: the light of the world changes, for this client only. The pet's flourish (TierAura) follows
-local function drain(awe: any)
+-- the Secret's set piece: the light of the world changes, for this client only. The pet's flourish (TierAura) follows
+local function drain()
 	if draining then
 		return
 	end
@@ -395,11 +414,8 @@ local function drain(awe: any)
 	table.insert(pieces, { t = 0, life = 3.7, step = function(u)
 		local tt = u * 3.7
 		local k = if tt < 0.4 then tt / 0.4 elseif tt > 3.2 then 1 - (tt - 3.2) / 0.5 else 1
-		if awe.beats then
-			k *= 0.7 + 0.3 * math.exp(-(tt % 0.9) * 4)
-		end
-		local l = awe.light
-		cc.TintColor = Color3.new(1, 1, 1):Lerp(awe.tint, l[1] * k)
+		local l = AWE.light
+		cc.TintColor = Color3.new(1, 1, 1):Lerp(AWE.tint, l[1] * k)
 		cc.Brightness, cc.Saturation, cc.Contrast = l[2] * k, l[3] * k, l[4] * k
 	end, done = function()
 		cc:Destroy()
@@ -649,20 +665,27 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				L.fx, L.fz, L.travel = d.x, d.z, 1
 				start(L, { "shadow", "slowblink" }, now)
 			end
-		elseif tier == 5 and hrp and pd < 30 and not L.drained and not draining and c.inView then
+		elseif tier == 5 and hrp and pd < 30 and not L.drained and not draining and c.inView and not d.rig.show then
 			L.drained = true
 			start(L, { "setpiece" }, now)
+		elseif d.rig.show and not d.rig.move.on and (gloryUntil[d.plot] or 0) < now and not (moving and w.lift > 0)
+			and (hrp and pd < 26 + (w.half or 1) and not L.drained or L.slot ~= w.n and w.u > 0.4 and w.u < 2 and PenWalk.Glory(w)) then
+			L.drained, L.slot = L.drained or pd < 60, w.n
+			gloryUntil[d.plot] = now + d.rig.show.move.Time
+			stay(d, L)
+			start(L, { "glory", "back" }, now)
+			L.dur = d.rig.show.move.Time
 		elseif resting and w.u > 0.4 and w.u < PenWalk.SLOT - 2.5 and (L.slot ~= w.n or (tier <= 2 and L.again ~= w.n and not w.home and now - L.ended > 0.8)) then
 			local again = L.slot == w.n -- a Pal or a Show-off fits two acts in a rest
 			L.slot, L.again = w.n, if again then w.n else L.again
 			local move = d.rig.move
-			if w.home then
+			if w.home and not d.rig.show then
 				start(L, { SLEEP[tier] }, now)
 			elseif move and w.u < PenWalk.SLOT - move.move.Time - 0.4 and PenWalk.Rnd(w.seed, w.n, 14) < 0.4 then
 				start(L, { "move" }, now) -- the same rests for every client
 				L.dur = move.move.Time + 0.15
 			else
-				local list = OWN[L.rarity] or RESTS[tier]
+				local list = if d.rig.show then CALM else RESTS[tier]
 				local pick = list[1 + math.floor(PenWalk.Rnd(w.seed, w.n, if again then 12 else 11) * #list) % #list]
 				if pick[1] == "blink" and not w.free then
 					pick = { "still", "slowblink" }
@@ -718,6 +741,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 	if hrp and pd > 60 then
 		L.drained = false -- a new visit
 	end
+	showOver(d, false)
 	-- the act
 	local act = L.act
 	local face: number? = nil
@@ -732,11 +756,15 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		local function cross(x: number): boolean
 			return prevU < x and u >= x
 		end
-		if u >= 1 or (moving and not AWAY[act] and L.travel <= 0) then
+		if u >= 1 or (moving and not AWAY[act] and L.travel <= 0 and not (act == "move" and w.lift > 0)) then
 			local nxt = table.remove(L.queue, 1)
 			L.dur = nil
 			if nxt and u >= 1 then
 				L.act, L.at = nxt, now
+				if nxt == "back" then -- its walk went on meanwhile
+					L.base = nil
+					L.dur = math.max(DUR.back, math.sqrt((w.x - (L.fx or w.x)) ^ 2 + (w.z - (L.fz or w.z)) ^ 2) / (1.2 * (w.speed or 4)))
+				end
 			else
 				L.act, L.ended, L.play, L.heap = "", now, nil, nil
 				table.clear(L.queue)
@@ -756,6 +784,25 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				L.tapped = nil
 			end
 			face = if hrp and pd < 40 then math.atan2(d.x - rel.X, d.z - rel.Z) else L.lastFace
+		elseif act == "glory" then
+			local show = d.rig.show
+			dd.micro, dd.hy, dd.hp, dd.lid = 0, 0, 0, 0
+			if prevU <= 0 then
+				L.move, d.rig.move = d.rig.move, show
+				show:Play()
+			end
+			face = if hrp and pd < 60 then math.atan2(d.x - rel.X, d.z - rel.Z) else 0
+			for _, at in show.move.Answers do -- the light under it, and all the others of the pen
+				if t >= at and t - dt < at then
+					TierAura.Flourish(d.rig.model)
+				end
+			end
+			for _, m in c.mates or {} do
+				local b = m.pl and m.pl.brain
+				if b then
+					b.lookAt, b.lookUntil, b.lookSpeed = place.Position + Vector3.new(0, a.H * k * 0.7, 0), now + 0.3, 1.2
+				end
+			end
 		elseif act == "notice" then
 			V.notice(a, u, px, py, pz, 0.25)
 			if cross(0.15) and head then
@@ -813,7 +860,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			elseif act == "nap" then -- a friend sleeps near: it lies down against it
 				if not L.heap then
 					for _, m in c.mates or {} do
-						if m.pl and m.lifeOn and m.pl.tier <= 2 and (m.pl.act == "sleep" or m.pl.act == "nap") and not (m.pl.heap and m.pl.heap.m)
+						if w.free and m.pl and m.lifeOn and m.pl.tier <= 2 and (m.pl.act == "sleep" or m.pl.act == "nap") and not (m.pl.heap and m.pl.heap.m)
 							and (w.half or 1) <= GIANT and (m.x - d.x) ^ 2 + (m.z - d.z) ^ 2 < 200 and m.walk.u < PenWalk.SLOT - 3 then
 							L.heap = { m = m }
 							L.fx, L.fz = m.x - math.sign(m.x) * 0.75 * ((w.half or 1) + (m.walk.half or 1)), m.z + 0.6 * k
@@ -975,8 +1022,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 					end
 				end
 			end
-		elseif act == "leap" then -- from the rock (a giant: from where it stands) to its own place
-			local r, mx, mz = L.from, w.homeX, w.homeZ
+		elseif act == "leap" then -- from the rock (a giant: up from where it stands) to its place
+			local r, mx, mz = L.from, w.x, w.z
 			if prevU < 0 and r.top == 0 then
 				r.x, r.z = d.x, d.z
 			end
@@ -1145,25 +1192,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 					end
 				end
 			end
-		elseif act == "stomp" then -- Primordial rears and comes down, and the ground answers with its flourish
-			if u < 0.6 then
-				V.roar(a, u / 0.6, t)
-			else
-				dd.sq = lerp(0.78, 1, E.out(span(u, 0.6, 0.85)))
-			end
-			if cross(0.6) then
-				emit("dust", place.Position, 8, DUST, k)
-				sfx(c, "HitCrater", 0.35, root)
-				if c.shake and c.camPos and (c.camPos - place.Position).Magnitude < 40 then
-					c.shake(0.35, 0.35)
-				end
-				for _, m in c.mates or {} do
-					if m.pl then
-						m.pl.brain.flinchT = now
-					end
-				end
-				TierAura.Flourish(d.rig.model)
-			end
 		elseif act == "still" then
 			dd.hy, dd.hp, dd.look = 0, -4, 0.5
 		elseif act == "far" then
@@ -1233,7 +1261,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 						g.Size, g.LightInfluence, g.Adornee = UDim2.fromScale(0.8 * k, 0.8 * k), 0, lid
 						g.StudsOffset = Vector3.new(0, 0, 0.25 * k)
 						local im = Instance.new("ImageLabel")
-						im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3 = 1, UDim2.fromScale(1, 1), tex("vfx_glow"), AWE[L.rarity].col
+						im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3 = 1, UDim2.fromScale(1, 1), tex("vfx_glow"), TEAL
 						im.Parent = g
 						g.Parent = host()
 						table.insert(L.eyes, g)
@@ -1245,8 +1273,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				g.Enabled, im.ImageTransparency = true, 1 - 0.9 * dv
 			end
 			if cross(0.02) then
-				drain(AWE[L.rarity])
-				sfx(c, AWE[L.rarity].sfx, 0.2, root)
+				drain()
+				sfx(c, AWE.sfx, 0.2, root)
 				for _, m in c.mates or {} do
 					if m.pl then
 						m.pl.brain.lookAt, m.pl.brain.lookUntil = place.Position + Vector3.new(0, a.H * k * 0.7, 0), now + 1.6
@@ -1255,7 +1283,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			end
 			if math.random() < dt * 8 then
 				local ang = math.random() * math.pi * 2
-				emit(AWE[L.rarity].mote, place.Position + Vector3.new(math.cos(ang) * 3 * k, 0.3 + math.random() * 3 * k, math.sin(ang) * 3 * k), 1, AWE[L.rarity].col, k)
+				emit("mote", place.Position + Vector3.new(math.cos(ang) * 3 * k, 0.3 + math.random() * 3 * k, math.sin(ang) * 3 * k), 1, TEAL, k)
 			end
 			if cross(0.92) then
 				TierAura.Flourish(d.rig.model)

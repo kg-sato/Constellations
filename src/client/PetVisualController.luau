@@ -59,6 +59,7 @@ type Rig = {
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	move: any, -- its signature move (a CreatureMoves handle), nil for a pet without one
+	show: any, -- the two rarest in a pen: a longer and larger one of their own (PetPenLife's act "glory")
 	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
 	-- Day 21: PetLife.Map's joint entries, lids, family and board scale (filled on the first life pose); lidV / lidOn / scaled
 	-- remember what poseLife last wrote, so sizes and transparency are only written when they change
@@ -96,6 +97,7 @@ type Display = {
 	alt: number, -- flying height
 	last: number, n: number, walked: number,
 	x: number, z: number, -- where it is, the push included
+	gx: number, gz: number, -- half the ground it covers across and along the pen, as it is turned
 	px: number, pz: number, -- the push that keeps pets apart
 	key: string, -- what it was built from
 	up: number, top: number, -- how high its feet are now; its height with its name sign, from the grass
@@ -1860,12 +1862,14 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 	local a = rig.gait
 	local airborne = a.home == "air" or a.home == "hover"
 	a.air = if airborne then 1 else 0
+	rig.show = CreatureMoves.New(rig, model, rarity) -- the two rarest have a show of their own in the pen
 	local pause = if rarity == "Rare" or rarity == "Epic" then 0.7 else 0 -- the Show-offs' shake halfway (PetPenLife)
 	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true), pause)
+	walk.top = if rig.show then 0 else nil
 	local d: Display = {
 		rig = rig, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
-		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
+		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, gx = 0, gz = 0, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
 		key = key, up = 0, top = top - pos.Y + 1.4 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
 		scale = scale, mut = if type(mut) == "string" then mut else "None", twin = nil, far = 0,
@@ -1927,6 +1931,7 @@ end
 -- again; a pet whose size stays is not touched. One model a frame. PenTop (client-local, on the plot): how high its pets
 -- reach with their name signs; WorldBillboards hangs the owner's face and name over it.
 local penTurn: { [number]: number } = {}
+local pens: { [number]: PenWalk.Pen } = {} -- plot -> how its pets go about
 local function queuePen(ped: BasePart)
 	local plot, plotModel = tonumber(ped:GetAttribute("PlotIndex")), ped.Parent
 	if not plot then
@@ -1961,11 +1966,18 @@ local function queuePen(ped: BasePart)
 			local rarity = p:GetAttribute("PetRarity")
 			legend = legend or rarity == "Legendary" or rarity == "Mythic"
 		end
-		PetPenLife.Rock(plot, if legend then rockSpot(places) else nil)
+		local rock = if legend then rockSpot(places) else nil
+		PetPenLife.Rock(plot, rock)
+		local key = {}
+		for _, p in peds do
+			local at = places[p]
+			table.insert(key, if at then string.format("%s %.2f %.2f %.2f", pets[p].Species, drawn[p], at.X, at.Z) else "-")
+		end
+		local packed = table.concat(key, " ")
 		local function seat(d: Display)
 			local w, place = d.walk, places[d.ped]
 			if place then
-				PenWalk.Seat(w, place, places, if d.rig.gait.home == "ground" then 0 else sky)
+				PenWalk.Seat(w, place, places, if d.rig.gait.home == "ground" then 0 else sky, packed, rock)
 				PenWalk.At(w, workspace:GetServerTimeNow())
 				d.n, d.walked, d.px, d.pz = w.n, w.walked, d.x - w.x, d.z - w.z
 			end
@@ -1978,6 +1990,14 @@ local function queuePen(ped: BasePart)
 				RunService.Heartbeat:Wait()
 			end
 		end
+		local walks = {}
+		for _, p in peds do
+			local d = displays[p]
+			if d and places[p] then
+				table.insert(walks, d.walk)
+			end
+		end
+		pens[plot] = PenWalk.Pen(plot, walks)
 		local top = 0
 		for _, d in displayList do
 			if d.plot == plot then
@@ -2102,11 +2122,15 @@ local plotPets: { [number]: { Display } } = {} -- this frame's pets by plot (ste
 -- One crowd (owner, 2026-12-23: sizes up to 7x): a pet in another one's way goes aside, by the other one's weight: a small
 -- pet walks round a giant, a giant hardly moves for a small one, and everybody makes room for a player. Nobody passes the
 -- fence. Local and cosmetic: the schedule itself is the same on every client. tx, tz = where its walk and its act want it
--- 2026-12-27: measured by the ground each really covers as it stands (a long narrow creature is not a circle)
-local CROWD, EDGE, BIG = 0.92, 17, 6 -- how near two may come (share of their sizes); the fence stands 17 studs out; a giant's half length
-local function ground(d: Display): (number, number)
+-- 2026-12-27: measured by the ground each really covers as it stands (a long narrow creature is not a circle), turned as it is
+local CROWD, EDGE, BIG = PenWalk.TIGHT, 17, 6 -- how near two may come (share of their sizes); the fence stands 17 studs out; a giant's half length
+local function ground(d: Display)
 	local c, s, w = math.abs(math.cos(d.yaw)), math.abs(math.sin(d.yaw)), d.walk
-	return w.hw * c + w.hl * s, w.hl * c + w.hw * s
+	d.gx, d.gz = w.hw * c + w.hl * s, w.hl * c + w.hw * s
+end
+local function reach(d: Display, ax: number, az: number): number -- half of it along the way ax, az
+	local c, s = math.cos(d.yaw), math.sin(d.yaw)
+	return d.walk.hw * math.abs(ax * c - az * s) + d.walk.hl * math.abs(ax * s + az * c)
 end
 local function crowd(d: Display, dt: number, tx: number, tz: number)
 	local w = d.walk
@@ -2121,22 +2145,33 @@ local function crowd(d: Display, dt: number, tx: number, tz: number)
 	end
 	local x, z = tx + d.px, tz + d.pz
 	local x0, z0 = x, z
-	local busy = L ~= nil and L.travel > 0 -- off its walk for an act: only a giant or a much bigger one is in its way
+	local busy = L ~= nil and L.travel > 0 and w.free -- off its walk for an act: only a giant or a much bigger one is in its way
 	local g = math.min(1, dt * 16)
-	local wide, long = ground(d)
+	local wide, long = d.gx, d.gz
 	for _, o in plotPets[d.plot] do
 		local half = o.walk.half
 		if o ~= d and (not busy or half > math.min(BIG, 1.5 * w.half)) and d.up < o.up + 0.9 * o.rig.h and o.up < d.up + 0.9 * d.rig.h
 			and not (L and L.play and o.pl and o.pl.play == L.play) then
 			local dx, dz = x - o.x, z - o.z
-			local ow, ol = ground(o)
-			local inX, inZ = CROWD * (wide + ow) - math.abs(dx), CROWD * (long + ol) - math.abs(dz)
-			if inX > 0 and inZ > 0 then -- out by the shorter way
-				local k = g * half * half / (half * half + w.half * w.half)
-				if inX < inZ then
-					x += k * inX * (if dx == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(dx))
-				else
-					z += k * inZ * (if dz == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(dz))
+			local inX, inZ = CROWD * (wide + o.gx) - math.abs(dx), CROWD * (long + o.gz) - math.abs(dz)
+			if inX > 0 and inZ > 0 then -- out by the shortest way: across or along one of the two
+				local least, ux, uz = math.huge, 0, 0
+				for _, yaw in { d.yaw, o.yaw } do
+					local c, s = math.cos(yaw), math.sin(yaw)
+					for n = 1, 2 do
+						local ax, az = if n == 1 then c else s, if n == 1 then -s else c
+						local far = dx * ax + dz * az
+						local deep = CROWD * (reach(d, ax, az) + reach(o, ax, az)) - math.abs(far)
+						if deep < least then
+							local to = if far == 0 then (if w.seed > o.walk.seed then 1 else -1) else math.sign(far)
+							least, ux, uz = deep, ax * to, az * to
+						end
+					end
+				end
+				if least > 0 then
+					local k = g * half * half / (half * half + w.half * w.half)
+					x += k * least * ux
+					z += k * least * uz
 				end
 			end
 		end
@@ -2188,6 +2223,7 @@ end
 -- Day 21 (PERF board v1-06): life 1 = the full life layer (PetPenLife), 2 = its cheap layer, nil = none (as before)
 local function posePen(d: Display, now: number, server: number, lod: number, reduced: boolean, life: number?)
 	local dt = math.clamp(now - d.last, 1 / 240, 0.35)
+	local seen = now - d.last < 0.5
 	d.last = now
 	local rig, w = d.rig, d.walk
 	local a, st = rig.gait, rig.style
@@ -2204,17 +2240,14 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	end
 	d.lifeOn = live
 	local ox, oz = d.x, d.z
-	local act, ds = "sit", 0
+	local wx, wz = w.x, w.z
+	PenWalk.At(w, server)
+	local act = if reduced and not w.moving then "sit" else w.act
 	local face = w.face or 0
-	if reduced then -- no wandering: everybody sits at home
-		w.x, w.z, w.home, w.lift = w.homeX, w.homeZ, true, 0
-		face = 0
-	else
-		PenWalk.At(w, server)
-		act = w.act
-		face = w.face or 0
-		ds = if w.n == d.n then w.walked - d.walked else 0
-		d.n, d.walked = w.n, w.walked
+	local ds = if w.n == d.n then w.walked - d.walked else 0
+	d.n, d.walked = w.n, w.walked
+	if seen and (wx - w.x) ^ 2 + (wz - w.z) ^ 2 > (2 * w.runSpeed * dt + 0.5) ^ 2 then -- the pen's plan began anew: it walks over to where it is wanted now
+		d.px, d.pz = d.px + wx - w.x, d.pz + wz - w.z
 	end
 	local lx, lz = 0, 0
 	if live then -- the tier's acts in the rests, its detours (to the fence, a leap, a blink-step) and its turns
@@ -2247,13 +2280,17 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 		local mx, mz = d.x - ox, d.z - oz
 		local m = math.sqrt(mx * mx + mz * mz)
 		ds = if m > 0.2 * dt and m < 45 * dt then m else 0
-		if shoved and away <= 0 and ds > 1.2 * dt then
+		if shoved and away <= 0 and ds > 1.2 * dt and not w.back then
 			face = math.atan2(-mx, -mz)
 		end
 	end
 	d.sp += (ds / dt - d.sp) * math.min(1, dt * 8)
-	if ds == 0 and (away <= 0 or not w.free) then -- it stands: it turns no farther than the room beside it allows
-		face = math.clamp((face + math.pi) % (2 * math.pi) - math.pi, -w.turn, w.turn)
+	if w.lift <= 0 and (away <= 0 or not w.free) and d.px * d.px + d.pz * d.pz < 2 then -- it turns no farther than the room beside it allows, or it would push the others about
+		local base, room = w.base, w.turn
+		if away > 0 and d.pl.base then -- it was stopped on its way
+			base, room = d.pl.base, d.pl.room
+		end
+		face = base + math.clamp((face - base + math.pi) % (2 * math.pi) - math.pi, -room, room)
 	end
 	-- in the air or on the ground
 	local want = 0
@@ -2269,18 +2306,19 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	a.air += math.clamp(want - a.air, -dt / 0.8, dt / 0.8)
 	local sitting = act == "sit" and (reduced or (w.u > 0.4 and w.u < PenWalk.SLOT - 0.7))
 	a.sit = if sitting and not live then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
-	a.fast, a.calm = if off0 then d.sp > 1.35 * w.speed else w.fast, reduced
-	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, w.fast) + 0.5)) else nil
+	a.fast, a.calm = off0 and d.sp > 1.35 * w.speed, reduced and not w.moving
+	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, false) + 0.5)) else nil
 	local air = a.air * a.air * (3 - 2 * a.air)
 	local y = d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air + w.lift
 	d.up = y + (if live then d.life.d.y * d.life.k else 0)
 	-- it turns at its own pace, a giant slower
 	local dy = (face - d.yaw + math.pi) % (2 * math.pi) - math.pi
-	local slow = math.sqrt(math.max(1, rig.h / 8))
+	local slow = if w.walked > 0 and w.moving then 1 else math.sqrt(math.max(1, rig.h / 8)) -- on its way it keeps to the way
 	local turn, most = (if away > 0 then 12 else 7) / slow, (if away > 0 then 9 else 5) / slow
 	dy = math.clamp(dy * (1 - math.exp(-dt * turn)), -most * dt, most * dt)
 	d.yaw += dy
-	a.ds, a.dyaw = ds, dy
+	ground(d)
+	a.ds, a.dyaw = if w.back and not off0 then -ds else ds, dy
 	a.loose = false
 	if st and live then
 		st.busy = rig.move ~= nil and rig.move.on
@@ -2293,7 +2331,7 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	local twin = d.twin
 	if twin and d.far > 0 then -- all it does out there: it bobs as it walks, and sways as it hovers
 		local h, t = rig.h, now + w.seed
-		local stepped = math.pi * w.walked / PetGait.Stride(a, w.fast)
+		local stepped = math.pi * w.walked / PetGait.Stride(a, false)
 		local bob = if reduced then IDENT elseif air > 0.5 then CFrame.new(0, 0.02 * h * math.sin(1.7 * t), 0) elseif ds > 0
 			then CFrame.new(0, 0.03 * h * math.abs(math.sin(stepped)), 0) * CFrame.Angles(0, 0, 0.04 * math.sin(stepped)) else IDENT
 		for i, p in twin.parts do
@@ -2449,6 +2487,12 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 	local light, home = low(), LocalPlayer and LocalPlayer:GetAttribute("AssignedPlotIndex")
 	local mid = 0 -- parts of the pets in the middle ring
 	local made = false
+	for plot, pen in pens do
+		pen.still = light and plot ~= home -- Performance Mode: only his own go about
+		if pen.calm ~= reduced then
+			pen.calm, pen.n = reduced, -1
+		end
+	end
 	for _, d in displayList do
 		local list = plotPets[d.plot]
 		if not list then
@@ -2460,6 +2504,11 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		d.dist = (at - camPos).Magnitude / math.clamp(d.rig.h / 8, 1, 3) -- a giant is seen, and posed, from farther away
 		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
 		d.near = false
+		local pen = d.walk.pen
+		if pen and not pen.ready and not made and d.seen and d.dist <= PEN_MID then
+			PenWalk.Ready(pen) -- the ways of one pet a frame; a pen nobody comes near stands
+			made = true
+		end
 		local out = if light and #list > FIRST and d.plot ~= home and d.dist > (if d.thin > 0 then THIN else THIN + 10) then 1 else 0
 		local from = (if light or TOUCH then FAR_LOW else FAR_TWIN) * (if d.plot == home then 1 else 0.75)
 		local far = if d.dist > (if d.far > 0 then from - 6 else from) then 1 else 0

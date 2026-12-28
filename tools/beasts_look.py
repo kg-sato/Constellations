@@ -11,6 +11,8 @@ pen      no stage: the creatures stand in the player's own pen and the first one
 sections every installed creature of a section in the pen next to his (the server writes his own from the save), its rarest beside him, and that one clicked -> section_<n>_pen.jpg, _beside.jpg, _move.jpg
 reel     every creature of a section: four moments of its signature move and two of it walking past the camera -> section_<n>_reel.jpg, a clip of each: reel_<Id>.mp4
 gate     the same for <Id ...>, not on the stage but on the lawn before the gate of his pen, seen from a player's eyes -> gate_reel.jpg, gate_<Id>.mp4
+roam     up to ten <Id ...> in the pen next to his for 25 s, on a PC and on a phone, he walks up to it: who goes where, do two touch, a real click on one that
+         walks; then the same under Reduced Motion and in Performance Mode -> roam_<how many>_<screen>.mp4 and .jpg, tap_walking.jpg (up to five: only the film on the PC)
 bird     the Angel Capybara alone in his pen until its bird comes to visit -> bird.jpg
 signs    far from his pen the Pets window by real clicks: Take Out, Place Best, Merge, Delete; back at the pen every name sign is read letter by letter
          -> signs.jpg
@@ -161,14 +163,14 @@ def shot(name):
 WHERE = LP + """local m = workspace.PetVisuals[if %s then 'Followers' else 'Pedestals']:FindFirstChild('%s')
 if not m then return 'NOT THERE' end
 local cam, h = workspace.CurrentCamera, m:GetExtentsSize().Y
-local q, on = cam:WorldToScreenPoint(m.PrimaryPart.Position + Vector3.new(0, 0.45 * h, 0))
-for _, g in p.PlayerGui:GetGuiObjectsAtPosition(q.X, q.Y) do if g.Active or g:IsA('GuiButton') then on = false end end -- a sign or a button takes the click
-if cam.CameraType == Enum.CameraType.Scriptable then on = false end -- a film runs
-return string.format('AT %%d %%d %%s TAPS %%d', q.X, q.Y, tostring(on), m:GetAttribute('QATaps') or 0)"""
+local why = 'clear' local q, on = cam:WorldToScreenPoint(m.PrimaryPart.Position + Vector3.new(0, 0.45 * h, 0))
+for _, g in p.PlayerGui:GetGuiObjectsAtPosition(q.X, q.Y) do if g.Active or g:IsA('GuiButton') then on, why = false, g:GetFullName() end end -- a sign or a button takes the click
+if cam.CameraType == Enum.CameraType.Scriptable then on, why = false, 'the camera is held' end -- a film runs
+return string.format('AT %%d %%d %%s TAPS %%d %%s', q.X, q.Y, tostring(on), m:GetAttribute('QATaps') or 0, why)"""
 
 
 def where(pet, beside):
-    return re.search(r"AT (-?\d+) (-?\d+) (\w+) TAPS (\d+)", cli(WHERE % ("true" if beside else "false", pet)))
+    return re.search(r"AT (-?\d+) (-?\d+) (\w+) TAPS (\d+)[^\n\"]*", cli(WHERE % ("true" if beside else "false", pet)))
 
 
 def pen(pets):
@@ -199,11 +201,12 @@ def pen(pets):
     cli(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
 
 
-def fill(n, muts=("None",) * 10):
-    """the section's installed creatures into the pen next to his, the rarest beside him"""
+def fill(n, muts=("None",) * 10, only=()):
+    """the section's installed creatures (or only these) into the pen next to his, the rarest beside him"""
+    which = "table.find(only, d.Id)" if only else f"d.Section == {n}"
     return json.loads(re.search(r"\[.*\]", studio.run(f"""local P = require(game.ReplicatedStorage.Config.PetsConfig) local p = game:GetService('Players'):GetPlayers()[1]
-local plot, list = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex') % 8 + 1], {{}}
-for _, d in P.List do local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if d.Section == {n} and m and m:GetAttribute('GameHeight') then table.insert(list, d) end end
+local plot, list, only = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex') % 8 + 1], {{}}, game:GetService('HttpService'):JSONDecode('{json.dumps(list(only))}')
+for _, d in P.List do local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if {which} and m and m:GetAttribute('GameHeight') then table.insert(list, d) end end
 table.sort(list, function(a, b) return P.Rarities[a.Rarity].Tier > P.Rarities[b.Rarity].Tier end)
 local ids, muts = {{}}, game:GetService('HttpService'):JSONDecode('{json.dumps(muts)}')
 for k = 1, 10 do local ped, d = plot['Pedestal_' .. k], list[k]
@@ -211,6 +214,108 @@ for k = 1, 10 do local ped, d = plot['Pedestal_' .. k], list[k]
 	if d then table.insert(ids, d.Id) end end
 if list[1] then p:SetAttribute('EquippedPetSpecies', list[1].Id) p:SetAttribute('EquippedPetScale', 1) end
 return game:GetService('HttpService'):JSONEncode(ids)""", "Server"))[0])
+
+
+ROAM = LP + r"""local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1)
+local K, long, go = 0.92, SECONDS, p.Character.HumanoidRootPart
+local pets = {}
+for _, m in workspace.PetVisuals.Pedestals:GetChildren() do
+	if (f:PointToObjectSpace(m.PrimaryPart.Position) * Vector3.new(1, 0, 1)).Magnitude < 25 then
+		local _, s = game.ReplicatedStorage.Assets.Pets[m.Name]:GetBoundingBox()
+		table.insert(pets, { m = m, s = s * m:GetScale() / game.ReplicatedStorage.Assets.Pets[m.Name]:GetScale(), way = 0, far = 0 })
+	end
+end
+local function deep(a, b) -- how far two turned boxes are in each other
+	local least = math.huge
+	for _, q in { a, b } do for _, v in { q.r, q.l } do
+		local r = 0
+		for _, o in { a, b } do r += K * o.s.X / 2 * math.abs(v:Dot(o.r)) + K * o.s.Z / 2 * math.abs(v:Dot(o.l)) end
+		least = math.min(least, r - math.abs((a.at - b.at):Dot(v)))
+	end end
+	return least
+end
+local t0, most, some, n, touch, worst, shows, came = os.clock(), 0, 0, 0, 0, 0, {}, false
+while os.clock() - t0 < long do
+	local dt = task.wait(0.25) n += 1
+	if not came and os.clock() - t0 > 2 then came = true p.Character:PivotTo(f * CFrame.new(5, 5, -21) * CFrame.Angles(0, math.pi, 0)) end
+	local moving = 0
+	for _, q in pets do
+		local c = f:ToObjectSpace(q.m.PrimaryPart.CFrame)
+		local at = c.Position * Vector3.new(1, 0, 1)
+		q.v = if q.at then (at - q.at).Magnitude / dt else 0
+		q.way += q.v * dt q.first = q.first or at q.far = math.max(q.far, (at - q.first).Magnitude)
+		q.at, q.y, q.r, q.l = at, c.Position.Y, c.RightVector, c.LookVector
+		moving += if q.v > 0.7 then 1 else 0
+	end
+	most, some = math.max(most, moving), some + if moving > 0 then 1 else 0
+	for i, a in pets do for j = i + 1, #pets do local b = pets[j]
+		if a.y < b.y + 0.9 * b.s.Y and b.y < a.y + 0.9 * a.s.Y then local d = deep(a, b)
+			if d > 0.15 then touch += 1 if d > worst then worst = d shows[1] = a.m.Name .. '-' .. b.m.Name end end end
+	end end
+end
+local r = {} for _, q in pets do table.insert(r, string.format('%s %.0f/%.0f', q.m.Name, q.way, q.far)) end
+return string.format('ROAM %d pets, somebody moves %.0f%%, at most %d at once, touching %d of %d looks, deepest %.1f studs %s | way/farthest: %s', #pets, 100 * some / n, most, touch, n, worst, shows[1] or '', table.concat(r, ', '))"""
+WALKER = LP + """local W = require(game.ReplicatedStorage.Config.WorldConfig) local f, was = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1), {}
+for _, m in workspace.PetVisuals.Pedestals:GetChildren() do was[m] = m.PrimaryPart.Position end task.wait(0.2)
+local best, name = 0.2, 'NONE' for m, at in was do local d = ((m.PrimaryPart.Position - at) * Vector3.new(1, 0, 1)).Magnitude if d > best and d < 5 and (f:PointToObjectSpace(at) * Vector3.new(1, 0, 1)).Magnitude < 25 then best, name = d, m.Name end end
+return 'WALKS ' .. name"""
+
+
+def tap_walking():
+    cli("workspace:SetAttribute('QACam', true) task.wait(0.1) workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1")     # a call cannot unbind what another one bound
+    cli(LP + "local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1) p.Character:PivotTo(f * CFrame.new(5, 5, -22) * CFrame.Angles(0, math.pi, 0)) task.wait(1) "
+        "local c = workspace.CurrentCamera c.CFrame = CFrame.lookAt(f * Vector3.new(5, 17, -40), f * Vector3.new(0, 3, 0)) task.wait(1) return 1")
+    missed = []
+    for _ in range(60):
+        pet = re.search(r"WALKS (\w+)", cli(WALKER))[1]
+        w = where(pet, False) if pet != "NONE" else None
+        if not w or w[3] != "true" or not (100 < int(w[1]) < 1800 and 90 < int(w[2]) < 950):
+            missed.append(f"{pet} {w and w[0]}")
+            continue
+        studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(w[1]), "y": int(w[2])}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+        time.sleep(0.4)
+        after = where(pet, False)
+        missed.append(f"{pet} clicked {w[0]}, then {after and after[0]}")
+        if after and int(after[4]) > int(w[4]):
+            still = cli(WALKER)
+            shot("tap_walking")
+            print("TAP on", pet, "while it walked: it made its move;", "it stands" if pet not in still else "IT WALKS ON", flush=True)
+            break
+    else:
+        print("TAP: NO WALKING ONE ANSWERED", *dict.fromkeys(missed), sep=" | ", flush=True)
+
+
+def roam(pets):
+    import overlap_shots as O
+    print("ROAM", *fill(0, only=pets), flush=True)
+    studio.run("game:GetService('Players'):GetPlayers()[1]:SetAttribute('EquippedPetSpecies', '') return 1", "Server")
+    full = len(pets) > 5
+    if full:                                    # before the films hold the camera
+        time.sleep(8)
+        tap_walking()
+    away = LP + "local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1) p.Character:PivotTo(f * CFrame.new(0, 5, -85)) return 1"
+    cli(away)
+    cli(LP + """local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex') % 8 + 1)
+workspace:SetAttribute('QACam', nil) game:GetService('RunService'):BindToRenderStep('QARoam', 3000, function() if workspace:GetAttribute('QACam') then return end local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 62 c.CFrame = CFrame.lookAt(f * Vector3.new(2, 13, -33), f * Vector3.new(0, 3, 0)) end) return 1""")
+    time.sleep(9)
+    for screen in ("pc_16x9", "phone_20x9")[:2 if full else 1]:
+        O.device(screen)
+        cli(away)
+        time.sleep(4)
+        studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+        print(screen, cli(ROAM.replace("SECONDS", "25")).strip()[-900:], flush=True)
+        v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+        if v:
+            src = v[1].replace("\\\\", "\\")
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-an", "-vf", "scale=1280:-2", "-c:v", "libx264", "-crf", "23", str(OUT / f"roam_{len(pets)}_{screen}.mp4")])
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vf", "fps=0.64,scale=640:-2,tile=4x4", "-frames:v", "1", str(OUT / f"roam_{len(pets)}_{screen}.jpg")])
+            print("PICTURE", OUT / f"roam_{len(pets)}_{screen}.jpg", flush=True)
+    if not full:
+        return
+    for setting in ("ReducedMotion", "LowEffects"):
+        cli("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { %s = true }) task.wait(2) return 1" % setting)
+        print(setting, cli(ROAM.replace("SECONDS", "40")).strip()[-900:], flush=True)
+        cli("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { %s = false }) task.wait(1) return 1" % setting)
 
 
 def section(n):
@@ -428,8 +533,8 @@ for i = 1, 160 do task.wait(0.5) local m = workspace.PetVisuals.Pedestals:FindFi
 
 
 def main():
-    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "bird", "swap", "signs")]
-    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "bird", "swap", "signs", "clip")]
+    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "roam", "bird", "swap", "signs")]
+    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "roam", "bird", "swap", "signs", "clip")]
     if "signs" in kinds:
         pets = ["NebulaDragon", "MagmaHound", "MarbleCerberus", "ZenithGiraffe"]
     if "bird" in kinds:
@@ -472,9 +577,14 @@ def main():
             done = [(f"section_{n}", reel(ids(int(n)), pool)) for n in pets]
         if "gate" in kinds:
             done = [("gate", reel(pets, pool, "gate"))]
+        if "roam" in kinds:
+            try:
+                roam(pets)
+            finally:
+                cli('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1')
         if "bird" in kinds:
             bird()
-        if {"sections", "reel", "gate", "bird", "swap"} & set(kinds):
+        if {"sections", "reel", "gate", "roam", "bird", "swap"} & set(kinds):
             pets = []
         if "pen" in kinds:
             pen(pets)

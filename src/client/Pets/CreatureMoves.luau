@@ -40,6 +40,8 @@ type Move = {
 	Shake: { { any } }?,
 	Fx: { { any } }?,
 	Sound: { { any } }?,
+	Any: boolean?, -- for any creature (Moves/Top, a rarity's own show): what it does not have is left out
+	Answers: { number }?,
 }
 type Track = { i: number, keys: { Key }, side: number, pair: boolean, lag: number, leg: boolean, jaw: boolean }
 
@@ -398,7 +400,7 @@ function M.New(rig: any, model: Model, species: string): Handle?
 				j = by[start .. n]
 			end
 		end
-		if #got == 0 then
+		if #got == 0 and not move.Any then
 			warn("[CreatureMoves] " .. species .. " has no part " .. name)
 		end
 		jointOf[name] = got

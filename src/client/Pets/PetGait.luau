@@ -522,11 +522,11 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 	dt = math.max(dt, 1e-3)
 	local H, L, t = a.h, a.L, now + a.seed
 	local air = smooth(clamp(a.air, 0, 1))
-	local ds = if a.calm then 0 else a.ds
+	local ds = if a.calm then 0 else a.ds -- < 0: it goes backwards
 	a.turn += (clamp(a.dyaw / dt, -6, 6) - a.turn) * math.min(1, dt * 8)
-	local moving = ds > 1e-5
+	local moving = math.abs(ds) > 1e-5
 	local spins = not moving and not a.calm and math.abs(a.turn) > 0.4
-	local speed = ds / dt
+	local speed = math.abs(ds) / dt
 	a.v += ((if moving then math.min(1, speed / 6) else 0) - a.v) * math.min(1, dt * 5)
 
 	-- the step cycle
