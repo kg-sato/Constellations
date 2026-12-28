@@ -1,340 +1,416 @@
 {
  "parts": [
   {
-   "name": "SkyTreeWingsRRib1",
+   "name": "SkyTreeWingsUpperR",
    "centre": [
-    11.3924,
-    16.0634,
-    -0.5649
+    3.5557,
+    0.0,
+    -0.3617
    ],
    "size": [
-    10.4682,
-    13.2358,
-    1.6298
+    9.6138,
+    3.3938,
+    3.9036
    ],
-   "tris": 1072,
+   "tris": 3447,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 6.8,
-    "RootY": 9.6,
-    "Way": 68
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib1",
+   "name": "SkyTreeWingsUpperL",
    "centre": [
-    -11.3924,
-    16.0634,
-    -0.5649
+    3.5557,
+    0.0,
+    -0.3617
    ],
    "size": [
-    10.4682,
-    13.2358,
-    1.6298
+    9.6138,
+    3.3938,
+    3.9036
    ],
-   "tris": 1072,
+   "tris": 3447,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -6.8,
-    "RootY": 9.6,
-    "Way": 68
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib2",
+   "name": "SkyTreeWingsForeR",
    "centre": [
-    13.1107,
-    15.2651,
-    -0.6099
+    2.8463,
+    0.0,
+    -0.375
    ],
    "size": [
-    13.7087,
-    12.0785,
-    1.6299
+    7.7599,
+    3.125,
+    3.377
    ],
-   "tris": 1067,
+   "tris": 3071,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 6.8,
-    "RootY": 9.6,
-    "Way": 47
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib2",
+   "name": "SkyTreeWingsForeL",
    "centre": [
-    -13.1107,
-    15.2651,
-    -0.6099
+    2.8463,
+    0.0,
+    -0.375
    ],
    "size": [
-    13.7087,
-    12.0785,
-    1.6299
+    7.7599,
+    3.125,
+    3.377
    ],
-   "tris": 1071,
+   "tris": 3071,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -6.8,
-    "RootY": 9.6,
-    "Way": 47
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib3",
+   "name": "SkyTreeWingsHandR",
    "centre": [
-    14.0391,
-    12.8331,
-    -0.6549
+    2.6857,
+    0.0832,
+    -0.4952
    ],
    "size": [
-    15.2251,
-    7.5546,
-    1.6299
+    6.9817,
+    3.0091,
+    3.0367
    ],
-   "tris": 1090,
+   "tris": 3167,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 6.8,
-    "RootY": 9.6,
-    "Way": 26
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib3",
+   "name": "SkyTreeWingsHandL",
    "centre": [
-    -14.0391,
-    12.8331,
-    -0.6549
+    2.6857,
+    -0.0832,
+    -0.4952
    ],
    "size": [
-    15.2251,
-    7.5546,
-    1.6299
+    6.9817,
+    3.0091,
+    3.0367
    ],
-   "tris": 1090,
+   "tris": 3167,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -6.8,
-    "RootY": 9.6,
-    "Way": 26
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib4",
+   "name": "SkyTreeWingsLeafA",
    "centre": [
-    13.831,
-    7.9244,
-    -0.6999
+    5.2928,
+    0.3635,
+    0.0
    ],
    "size": [
-    16.4453,
-    6.5928,
-    1.6298
+    10.6303,
+    3.8628,
+    0.5971
    ],
-   "tris": 1176,
+   "tris": 567,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 6.689,
-    "RootY": 9.536,
-    "Way": 4
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib4",
+   "name": "SkyTreeWingsLeafAGlow1",
    "centre": [
-    -13.831,
-    7.9244,
-    -0.6999
+    2.5849,
+    0.3191,
+    0.034
    ],
    "size": [
-    16.4453,
-    6.5928,
-    1.6298
+    2.3189,
+    2.2414,
+    0.4039
    ],
-   "tris": 1175,
-   "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -6.689,
-    "RootY": 9.536,
-    "Way": 4
-   }
+   "tris": 48,
+   "kind": "glow",
+   "color": [
+    212,
+    255,
+    150
+   ],
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib5",
+   "name": "SkyTreeWingsLeafAGlow2",
    "centre": [
-    11.6793,
-    4.4406,
-    -0.7449
+    5.3574,
+    0.3527,
+    0.0318
    ],
    "size": [
-    15.336,
-    9.6403,
-    1.6298
+    2.3201,
+    2.2872,
+    0.3927
    ],
-   "tris": 1145,
-   "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 5.344,
-    "RootY": 8.61,
-    "Way": -18
-   }
+   "tris": 48,
+   "kind": "glow",
+   "color": [
+    212,
+    255,
+    150
+   ],
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib5",
+   "name": "SkyTreeWingsLeafAGlow3",
    "centre": [
-    -11.6793,
-    4.4406,
-    -0.7449
+    8.1315,
+    0.2416,
+    0.0226
    ],
    "size": [
-    15.336,
-    9.6403,
-    1.6298
+    2.3159,
+    1.7945,
+    0.3782
    ],
-   "tris": 1145,
-   "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -5.344,
-    "RootY": 8.61,
-    "Way": -18
-   }
+   "tris": 48,
+   "kind": "glow",
+   "color": [
+    212,
+    255,
+    150
+   ],
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib6",
+   "name": "SkyTreeWingsLeafB",
    "centre": [
-    8.3904,
-    1.8212,
-    -0.7899
+    3.9678,
+    0.2618,
+    0.0
    ],
    "size": [
-    11.6897,
-    11.6155,
-    1.6298
+    7.9765,
+    3.441,
+    0.5476
    ],
-   "tris": 1126,
+   "tris": 511,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 3.8,
-    "RootY": 7.06,
-    "Way": -39
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib6",
+   "name": "SkyTreeWingsLeafBGlow1",
    "centre": [
-    -8.3904,
-    1.8212,
-    -0.7899
+    2.2173,
+    0.2524,
+    0.0304
    ],
    "size": [
-    11.6897,
-    11.6155,
-    1.6298
+    2.0884,
+    2.0392,
+    0.3951
    ],
-   "tris": 1126,
-   "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -3.8,
-    "RootY": 7.06,
-    "Way": -39
-   }
+   "tris": 48,
+   "kind": "glow",
+   "color": [
+    170,
+    250,
+    255
+   ],
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRRib7",
+   "name": "SkyTreeWingsLeafBGlow2",
    "centre": [
-    5.017,
-    -0.226,
-    -0.9499
+    5.3364,
+    0.2531,
+    0.0251
    ],
    "size": [
-    6.2393,
-    10.7616,
-    1.3997
+    3.3354,
+    1.9826,
+    0.385
+   ],
+   "tris": 72,
+   "kind": "glow",
+   "color": [
+    170,
+    250,
+    255
+   ],
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsLeafC",
+   "centre": [
+    2.3371,
+    0.1609,
+    0.0
+   ],
+   "size": [
+    4.7097,
+    2.8278,
+    0.4735
+   ],
+   "tris": 433,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsLeafCGlow1",
+   "centre": [
+    2.4721,
+    0.15,
+    0.0244
+   ],
+   "size": [
+    3.3856,
+    1.6801,
+    0.38
+   ],
+   "tris": 96,
+   "kind": "glow",
+   "color": [
+    255,
+    206,
+    255
+   ],
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsLeafD",
+   "centre": [
+    1.405,
+    0.0895,
+    0.0
+   ],
+   "size": [
+    2.902,
+    1.8958,
+    0.3747
    ],
    "tris": 366,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 2.414,
-    "RootY": 4.744,
-    "Way": -60
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLRib7",
+   "name": "SkyTreeWingsLeafDGlow1",
    "centre": [
-    -5.017,
-    -0.226,
-    -0.9499
+    1.5692,
+    0.0789,
+    0.0158
    ],
    "size": [
-    6.2393,
-    10.7616,
-    1.3997
+    1.9999,
+    1.1422,
+    0.3615
    ],
-   "tris": 366,
-   "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -2.414,
-    "RootY": 4.744,
-    "Way": -60
-   }
+   "tris": 72,
+   "kind": "glow",
+   "color": [
+    226,
+    255,
+    170
+   ],
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsRArm",
+   "name": "SkyTreeWingsLantern",
    "centre": [
-    4.7792,
-    5.1848,
-    -1.1097
+    0.0,
+    -1.7012,
+    0.0
    ],
    "size": [
-    10.0462,
-    17.962,
-    3.2806
+    1.72,
+    3.5024,
+    1.4896
    ],
-   "tris": 2852,
+   "tris": 844,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": 1.3,
-    "RootY": -1.6,
-    "Way": 0
-   }
+   "shadow": false
   },
   {
-   "name": "SkyTreeWingsLArm",
+   "name": "SkyTreeWingsLanternGlow",
    "centre": [
-    -4.7792,
-    5.1848,
-    -1.1097
+    0.0,
+    -1.63,
+    0.0
    ],
    "size": [
-    10.0462,
-    17.962,
-    3.2806
+    1.06,
+    1.26,
+    1.06
    ],
-   "tris": 2872,
+   "tris": 64,
+   "kind": "glow",
+   "color": [
+    255,
+    226,
+    150
+   ],
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsLink",
+   "centre": [
+    0.0,
+    -0.4372,
+    -0.0
+   ],
+   "size": [
+    0.6981,
+    0.9544,
+    0.17
+   ],
+   "tris": 156,
    "kind": "paint",
-   "shadow": false,
-   "attributes": {
-    "RootX": -1.3,
-    "RootY": -1.6,
-    "Way": 0
-   }
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsBlossom",
+   "centre": [
+    0.0,
+    0.0013,
+    -0.1944
+   ],
+   "size": [
+    2.1068,
+    2.0372,
+    0.7579
+   ],
+   "tris": 838,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsFlit",
+   "centre": [
+    0.575,
+    0.085,
+    0.025
+   ],
+   "size": [
+    1.09,
+    1.73,
+    0.25
+   ],
+   "tris": 162,
+   "kind": "paint",
+   "shadow": false
+  },
+  {
+   "name": "SkyTreeWingsFlitBody",
+   "centre": [
+    -0.0017,
+    0.1921,
+    0.0
+   ],
+   "size": [
+    0.6551,
+    1.4842,
+    0.2252
+   ],
+   "tris": 96,
+   "kind": "paint",
+   "shadow": false
   }
- ]
+ ],
+ "attributes": {
+  "Layout": "{\"Root\":[1.3,-1.6],\"Bones\":[[8.2,92,58,0,0.5],[6.6,96,30,0.1,0.62],[4.6,100,24,0.22,0.78]],\"Leaves\":[[\"LeafA\",2,4.5,0.1,0.4,-33.0,42,16,1.0,0.58],[\"LeafA\",2,4.1,0.1,0.71,-33.8,28,16,0.983,0.523],[\"LeafA\",2,3.5,0.1,1.02,-34.7,15,16,0.967,0.467],[\"LeafA\",2,2.8,0.1,1.33,-35.5,2,16,0.95,0.41],[\"LeafA\",2,2.0,0.1,1.64,-36.3,-11,16,0.933,0.353],[\"LeafA\",2,1.2,0.1,1.95,-37.2,-23,16,0.917,0.297],[\"LeafA\",2,0.3,0.1,2.26,-38.0,-34,16,0.9,0.24],[\"LeafB\",1,6.0,-0.1,2.6,-29.0,-50,15,1.06,0.54],[\"LeafB\",1,5.0,-0.1,2.77,-29.6,-59,15,1.02,0.498],[\"LeafB\",1,4.0,-0.1,2.94,-30.2,-68,15,0.98,0.455],[\"LeafB\",1,2.9,-0.1,3.11,-30.9,-77,15,0.94,0.413],[\"LeafB\",1,1.8,-0.1,3.28,-31.5,-86,15,0.9,0.37],[\"LeafB\",1,0.7,-0.1,3.45,-32.1,-95,15,0.86,0.328],[\"LeafB\",0,6.9,-0.1,3.62,-28.8,-131,15,0.82,0.285],[\"LeafB\",0,5.2,-0.1,3.79,-29.4,-138,15,0.78,0.243],[\"LeafB\",0,3.5,-0.1,3.96,-30.0,-144,15,0.74,0.2],[\"LeafC\",2,3.9,0,-1.0,-33.0,32,20,0.92,0.64],[\"LeafC\",2,2.8,0,-0.86,-33.5,10,20,0.932,0.606],[\"LeafC\",2,1.7,0,-0.72,-34.0,-12,20,0.944,0.572],[\"LeafC\",2,0.6,0,-0.58,-34.5,-32,20,0.956,0.538],[\"LeafC\",1,5.2,0,-0.44,-31.0,-54,20,0.968,0.504],[\"LeafC\",1,3.9,0,-0.3,-31.5,-66,20,0.98,0.47],[\"LeafC\",1,2.6,0,-0.16,-32.0,-78,20,0.992,0.436],[\"LeafC\",1,1.3,0,-0.02,-32.5,-90,20,1.004,0.402],[\"LeafC\",0,6.4,0,0.12,-29.0,-130,20,1.016,0.368],[\"LeafC\",0,4.8,0,0.26,-29.5,-137,20,1.028,0.334],[\"LeafC\",0,3.2,0,0.4,-30.0,-144,20,1.04,0.3],[\"LeafD\",1,6.2,-0.1,-1.72,-29.0,-48,18,0.86,0.72],[\"LeafD\",1,5.0,-0.1,-1.66,-29.7,-58,18,0.894,0.671],[\"LeafD\",1,3.8,-0.1,-1.6,-30.4,-70,18,0.929,0.623],[\"LeafD\",1,2.6,-0.1,-1.54,-31.1,-80,18,0.963,0.574],[\"LeafD\",0,7.4,-0.1,-1.48,-27.9,-118,18,0.997,0.526],[\"LeafD\",0,6.1,-0.1,-1.42,-28.6,-126,18,1.031,0.477],[\"LeafD\",0,4.8,-0.1,-1.36,-29.3,-134,18,1.066,0.429],[\"LeafD\",0,3.5,-0.1,-1.3,-30.0,-142,18,1.1,0.38]],\"Hang\":[[2,1.6,-2.9000000000000004,3,\"Lantern\",0.5],[1,3.3,-2.95,5,\"Lantern\",0.42],[1,5.6,-2.8,4,\"\",0.46],[0,5.6,-3.0,4,\"\",0.36],[0,2.9,-3.2,3,\"Lantern\",0.32]],\"Bloom\":[[1,0.85],[3,0.95],[5,0.85],[7,0.85],[9,0.95],[11,0.82],[13,0.88]],\"Fly\":[[2,3.6,0.55,5.0],[2,1.0,0.72,1.8],[1,4.4,0.6,3.2],[1,1.6,0.8,-1.2],[0,5.4,0.68,1.4]],\"Long\":{\"LeafA\":10.4,\"LeafB\":7.8,\"LeafC\":4.6,\"LeafD\":2.8}}"
+ },
+ "apart": true
 }
