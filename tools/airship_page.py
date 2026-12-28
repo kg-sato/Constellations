@@ -115,7 +115,7 @@ def main():
     steps = [("section_card", "Reach section 10", "file:airship_card/land_card.png|airship_card/card_pc_16x9.png"), ("trip", "Choose a trip", "file:airship_page/pc_trips.png"), ("crew", "Put pets on board", "file:airship_page/pc_crew.png"),
              ("sail", "It sails for five minutes", "file:airship/game_pc*_1_out.png"), ("open", "Open the crates", "file:airship_page/pc_open_many.png"), ("up", "Make it better", "file:airship_page/pc_upgrade.png"), ("tre", "Find treasures", "file:airship_page/pc_treasures.png")]
     parts = [
-        ("ship", "The ship", "Built again in the block style of the rest of the game.", [
+        ("ship", "The ship", "Built again in the block style of the rest of the game. The animal heads and the wings are getting the smooth look of the new pets right now, so judge the shapes and the colors.", [
             C("The three ships, before and now", *[(f"Size {n}", f"file:airship_page/new_size{n}.jpg") for n in (1, 2, 3)]), C("The crate and the pier, before and now", ("Crate", "file:airship_page/new_crate.jpg"), ("Pier", "file:airship_page/new_pier.jpg")), C("The new ship at its pier", *[(f"Size {n}", f"file:airship/game_pc*_{n}_walk.png") for n in (1, 2, 3)], ("From the air", "file:airship/game_pc*_3_out.png"), ("Phone", "file:airship/game_phone*_1_walk.png")),
             C("It leaves and comes home with crates", *[(f"Size {n}", f"file:airship/sail_{n}.mp4") for n in (1, 2, 3)]), C("On deck, with your pets", ("Size 1", "file:airship/game_pc*_1_deck.png"), ("Size 3", "file:airship/game_pc*_3_deck.png"))]),
         ("question", "A question for you", "", [T("question", "Does the ship earn too much?")]),
