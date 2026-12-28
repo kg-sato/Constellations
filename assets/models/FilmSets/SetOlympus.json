@@ -57,7 +57,7 @@
   "OlympusColumn": {
    "parts": {
     "OlympusColumn": {
-     "tris": 446,
+     "tris": 550,
      "centre": [
       0.0,
       -48.0,
@@ -71,7 +71,7 @@
      "glow": false
     }
    },
-   "tris": 446
+   "tris": 550
   },
   "OlympusBeam": {
    "parts": {
@@ -95,7 +95,7 @@
   "OlympusDoor": {
    "parts": {
     "OlympusDoor": {
-     "tris": 1786,
+     "tris": 1812,
      "centre": [
       0.0,
       63.0,
@@ -109,7 +109,7 @@
      "glow": false
     }
    },
-   "tris": 1786
+   "tris": 1812
   },
   "OlympusPlinth": {
    "parts": {
@@ -186,7 +186,7 @@
   "OlympusRobeB": {
    "parts": {
     "OlympusRobeB": {
-     "tris": 1140,
+     "tris": 1128,
      "centre": [
       0.0,
       10.5,
@@ -200,12 +200,12 @@
      "glow": false
     }
    },
-   "tris": 1140
+   "tris": 1128
   },
   "OlympusTorsoA": {
    "parts": {
     "OlympusTorsoA": {
-     "tris": 898,
+     "tris": 904,
      "centre": [
       0.0,
       8.5,
@@ -219,12 +219,12 @@
      "glow": false
     }
    },
-   "tris": 898
+   "tris": 904
   },
   "OlympusTorsoB": {
    "parts": {
     "OlympusTorsoB": {
-     "tris": 1418,
+     "tris": 1414,
      "centre": [
       0.0,
       9.0,
@@ -238,12 +238,12 @@
      "glow": false
     }
    },
-   "tris": 1418
+   "tris": 1414
   },
   "OlympusHeadA": {
    "parts": {
     "OlympusHeadA": {
-     "tris": 1748,
+     "tris": 1744,
      "centre": [
       0.0,
       8.7,
@@ -271,7 +271,7 @@
      "glow": false
     },
     "OlympusHeadA_Eyes": {
-     "tris": 344,
+     "tris": 348,
      "centre": [
       0.0,
       5.25,
@@ -290,7 +290,7 @@
   "OlympusHeadB": {
    "parts": {
     "OlympusHeadB": {
-     "tris": 2142,
+     "tris": 2178,
      "centre": [
       0.0,
       8.1,
@@ -332,7 +332,7 @@
      "glow": false
     }
    },
-   "tris": 2682
+   "tris": 2718
   },
   "OlympusUpper": {
    "parts": {
@@ -375,7 +375,7 @@
   "OlympusSword": {
    "parts": {
     "OlympusSword": {
-     "tris": 282,
+     "tris": 284,
      "centre": [
       0.0,
       10.875,
@@ -389,116 +389,116 @@
      "glow": false
     }
    },
-   "tris": 282
+   "tris": 284
   },
   "OlympusKingTorso": {
    "parts": {
     "OlympusKingTorso": {
-     "tris": 2722,
+     "tris": 5346,
      "centre": [
       0.0,
-      8.25,
-      -0.75
+      8.7155,
+      -0.3041
      ],
      "size": [
-      54.0,
-      70.5,
-      22.5
+      52.3188,
+      71.4902,
+      25.7919
      ],
      "glow": false
     }
    },
-   "tris": 2722
+   "tris": 5346
   },
   "OlympusKingHead": {
    "parts": {
-    "OlympusKingHead": {
-     "tris": 906,
-     "centre": [
-      0.0,
-      9.0,
-      0.0
-     ],
-     "size": [
-      20.0,
-      34.0,
-      20.0
-     ],
-     "glow": false
-    },
     "OlympusKingHead_Eyes": {
-     "tris": 60,
+     "tris": 248,
      "centre": [
       0.0,
-      11.0,
-      -7.25
+      10.8733,
+      -7.2359
      ],
      "size": [
-      12.0,
-      3.0,
-      1.5
+      12.8536,
+      3.3144,
+      1.753
      ],
      "glow": false
     },
     "OlympusKingHead_Lids": {
-     "tris": 44,
+     "tris": 88,
      "centre": [
       0.0,
-      11.0,
-      -7.25
+      10.7527,
+      -8.0395
      ],
      "size": [
-      12.0,
-      3.0,
-      1.5
+      13.0243,
+      2.4856,
+      1.6616
+     ],
+     "glow": false
+    },
+    "OlympusKingHead": {
+     "tris": 8938,
+     "centre": [
+      0.0,
+      6.2008,
+      -0.812
+     ],
+     "size": [
+      20.6874,
+      41.1184,
+      23.874
      ],
      "glow": false
     }
    },
-   "tris": 1010
+   "tris": 9274
   },
   "OlympusKingUpper": {
    "parts": {
     "OlympusKingUpper": {
-     "tris": 32,
+     "tris": 2370,
      "centre": [
-      0.0,
-      -8.5,
+      0.207,
+      -8.3109,
       0.0
      ],
      "size": [
-      12.0,
-      21.0,
-      12.0
+      14.4136,
+      24.9422,
+      13.9996
      ],
      "glow": false
     }
    },
-   "tris": 32
+   "tris": 2370
   },
   "OlympusKingFore": {
    "parts": {
     "OlympusKingFore": {
-     "tris": 82,
+     "tris": 3758,
      "centre": [
       0.0,
-      -10.0,
+      -9.715,
       0.0
      ],
      "size": [
-      12.0,
-      24.0,
-      12.0
+      13.0228,
+      26.7036,
+      13.4278
      ],
      "glow": false
     }
    },
-   "tris": 82
+   "tris": 3758
   },
   "OlympusKingSword": {
    "parts": {
     "OlympusKingSword": {
-     "tris": 1612,
+     "tris": 1642,
      "centre": [
       0.0,
       19.25,
@@ -512,7 +512,7 @@
      "glow": false
     }
    },
-   "tris": 1612
+   "tris": 1642
   }
  }
 }

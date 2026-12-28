@@ -32,7 +32,7 @@ import studlib as L  # noqa: E402
 A = np.array
 TO = A(((-1, 0, 0), (0, 0, 1), (0, 1, 0)), float)                       # the game's axes <-> these: the same both ways
 FIGURES = {}
-MOST = 15950                                                            # triangles a mesh may have
+MOST = 19500                                                            # triangles a mesh may have (Roblox takes 20,000)
 
 
 def turn(rx=0, ry=0, rz=0):

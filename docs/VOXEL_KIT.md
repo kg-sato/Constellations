@@ -58,3 +58,15 @@ Faces that lie inside of another box of the same part are left out by themselves
 - Snakes' bodies, fish, slimes and shells have no function here; `_step.py` does them.
 - `head` puts one head on the parts Head and Jaw; for more heads give `part`, `jaw` and `tags`. That has not been tried yet.
 - Seen in Blender only; what the trial in the game teaches belongs here.
+
+## The automatic step (28 December, evening of the lion)
+All pets but the ones with a file of their own here (CosmicLion, LunarWolf) come from `_step.py`, which reads the drawings of version B (`tools/art/beasts_form/B`).
+- `python tools/art/beasts_voxel/_all.py [build] [check] [sheets] workers=8 [Id ...]`: all in about four minutes, no usage. Models lie in `assets/models/BeastsVoxel` (not in git, 450 MB with joints and far models: this command makes them again).
+- Heads: layers four cells long, then no ledge and no slit narrower than three cells, no patch under 24 cells (`grids`). The plates of brow and cheek have one even face (`emboss(flat_=True)`). A dark line runs along the lip (`lined`).
+- Eyes come forward until no more than a seventh of them is covered (`buried`). Heads that are drawn apart and then set into the animal take their eyes and their smooth pieces with them (`carried`, `lean`).
+- Beaks, dishes of owls, long horns, tails, tentacles stay smooth (`SMOOTH`, `kind`).
+- `unflicker` moves faces of two parts out of one plane.
+- What one animal needs otherwise stands in `OWN` (bowls, tidy, slab, lean).
+- Limits: 30,000 triangles an animal, under 20,000 a part.
+- Film characters: `tools/art/film_layers.py` cuts the figures of `film_smooth_*.py` the same way; `film_figures.py` calls it by itself.
+- Into the game: `python tools/creature_shapes.py <Id ...|all> game` (joints, folded wings, far models, seats, walk check, upload, install).

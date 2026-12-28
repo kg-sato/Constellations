@@ -43,87 +43,87 @@
   "StarsStar": {
    "parts": {
     "StarsStar": {
-     "tris": 436,
+     "tris": 236,
      "centre": [
       0.0,
-      0.087,
+      0.0537,
       0.0
      ],
      "size": [
-      1.9112,
-      1.8176,
-      0.92
+      1.9696,
+      1.8732,
+      0.95
      ],
      "glow": false
     }
    },
-   "tris": 436
+   "tris": 236
   },
   "StarsStarDim": {
    "parts": {
     "StarsStarDim": {
-     "tris": 436,
+     "tris": 236,
      "centre": [
       0.0,
-      0.087,
+      0.0537,
       0.0
      ],
      "size": [
-      1.9112,
-      1.8176,
-      0.92
+      1.9696,
+      1.8732,
+      0.95
      ],
      "glow": false
     }
    },
-   "tris": 436
+   "tris": 236
   },
   "StarsGuide": {
    "parts": {
-    "StarsGuide": {
-     "tris": 1772,
+    "StarsGuide_Eyes": {
+     "tris": 1200,
      "centre": [
       0.0,
-      0.0905,
-      -0.0125
+      0.115,
+      -0.4844
      ],
      "size": [
-      1.9143,
-      1.8212,
-      0.945
+      0.6932,
+      0.35,
+      0.0437
      ],
      "glow": false
     },
-    "StarsGuide_Eyes": {
-     "tris": 464,
+    "StarsGuide": {
+     "tris": 1240,
      "centre": [
       0.0,
-      0.085,
-      -0.4912
+      0.059,
+      -0.025
      ],
      "size": [
-      0.6615,
-      0.3188,
-      0.0625
+      1.9633,
+      1.8672,
+      0.98
      ],
      "glow": false
     },
     "StarsGuide_Shut": {
-     "tris": 496,
+     "tris": 116,
      "centre": [
       0.0,
-      0.1009,
-      -0.4806
+      0.1046,
+      -0.48
      ],
      "size": [
-      0.6503,
-      0.0996,
-      0.0338
+      0.6776,
+      0.1207,
+      0.04
      ],
      "glow": false
     }
    },
-   "tris": 2732
+   "tris": 2556
   }
  }
 }

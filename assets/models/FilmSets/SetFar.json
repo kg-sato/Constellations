@@ -99,39 +99,6 @@
     }
    },
    "tris": 2484
-  },
-  "FarForge": {
-   "parts": {
-    "FarForge": {
-     "tris": 1442,
-     "centre": [
-      -0.0,
-      246.0,
-      6.0
-     ],
-     "size": [
-      432.0,
-      612.0,
-      324.0
-     ],
-     "glow": false
-    },
-    "FarForge_GlowFire": {
-     "tris": 222,
-     "centre": [
-      6.0,
-      252.0,
-      -48.0
-     ],
-     "size": [
-      300.0,
-      624.0,
-      216.0
-     ],
-     "glow": true
-    }
-   },
-   "tris": 1664
   }
  }
 }

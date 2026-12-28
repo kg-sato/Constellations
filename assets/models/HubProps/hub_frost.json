@@ -95,13 +95,13 @@
   }
  },
  "HubFrostSleigh": {
-  "tris": 15998,
+  "tris": 18152,
   "tris_per_object": {
-   "HubFrostSleigh": 14142,
+   "HubFrostSleigh": 16302,
    "HubFrostSleighGlow": 140,
    "HubFrostSleighWingL": 592,
    "HubFrostSleighWingR": 592,
-   "HubFrostSleighArm": 340,
+   "HubFrostSleighArm": 334,
    "HubFrostSleighGlassGlow": 164,
    "HubFrostSleighIceGlow": 28
   },
@@ -141,9 +141,9 @@
     5.15
    ],
    "HubFrostSleighArm": [
-    -4.0681,
-    7.0686,
-    3.12
+    -4.1455,
+    7.0283,
+    3.1018
    ],
    "HubFrostSleighGlassGlow": [
     0.35,
