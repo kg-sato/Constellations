@@ -10,6 +10,8 @@ pen      no stage: the creatures stand in the player's own pen and the first one
          and whether it made its move; pen.jpg from the gate, window.jpg = the Pets window
 sections every installed creature of a section in the pen next to his (the server writes his own from the save), its rarest beside him, and that one clicked -> section_<n>_pen.jpg, _beside.jpg, _move.jpg
 reel     every creature of a section: four moments of its signature move and two of it walking past the camera -> section_<n>_reel.jpg, a clip of each: reel_<Id>.mp4
+gait     <Id ...>, close, once from the side and once from the front quarter: it stands, sets out, walks, turns, stops; one that flies then takes off,
+         flies a bend and lands -> gait_<as>_<Id>_side.mp4 and _front.mp4 (as=<word>, else now), gait_<as>.jpg = twelve pictures of each view
 gate     the same for <Id ...>, not on the stage but on the lawn before the gate of his pen, seen from a player's eyes -> gate_reel.jpg, gate_<Id>.mp4
 roam     up to ten <Id ...> in the pen next to his for 25 s, on a PC and on a phone, he walks up to it: who goes where, do two touch, a real click on one that
          walks; then the same under Reduced Motion and in Performance Mode -> roam_<how many>_<screen>.mp4 and .jpg, tap_walking.jpg (up to five: only the film on the PC)
@@ -109,6 +111,40 @@ task.spawn(function()
 end)
 task.wait(1)
 return string.format('TIME %%.2f', mv.move.Time)"""
+GAIT = STAGE + """
+local id, front = '%s', %s
+for i = -30, 30 do local s = floor:Clone() s.Size, s.CFrame, s.Color = Vector3.new(400, 0.1, 1), base * CFrame.new(0, 0, i * 2), Color3.fromRGB(150, 220, 112) s.Parent = f end -- stripes, to see a foot slide
+local m, rig, walk = make(id, base * CFrame.new(0, 0, 14))
+local a, h, _, s = rig.gait, rig.h, m:GetBoundingBox()
+beside(base * CFrame.new(-80, 0, 0))
+local air = if a.home == 'ground' then 0 elseif a.home == 'hover' then 1 else 0
+local flies, v = a.home ~= 'ground' and a.home ~= 'hover', Gait.Speed(a, false)
+local long = if flies then 15 else 8.5
+local far = 0.72 * math.max(h * 1.55, s.X * 0.8, s.Z) + 3
+local at, eye = base * CFrame.new(0, 0, 14), nil
+RS:BindToRenderStep('QABeasts', 3000, function() cam.CameraType = Enum.CameraType.Scriptable cam.FieldOfView = 46
+	local p = at.Position eye = if eye then eye:Lerp(p, 0.15) else p
+	cam.CFrame = CFrame.lookAt(eye + (if front then Vector3.new(0.6 * far, 0.42 * h + 1, -far) else Vector3.new(1.1 * far, 0.3 * h + 0.5, 0)), eye + Vector3.new(0, 0.42 * h, 0)) end)
+workspace:SetAttribute('QABeast', 0)
+local function ramp(t, x, y) return math.clamp((t - x) / (y - x), 0, 1) end
+task.spawn(function()
+	local t = 0
+	while m.Parent do
+		local dt = RS.RenderStepped:Wait()
+		if workspace:GetAttribute('QABeast') == 1 then t += dt end
+		local go = ramp(t, 1.4, 1.75) - ramp(t, 6.6, 7)
+		local turn = -(ramp(t, 4.4, 4.7) - ramp(t, 5.9, 6.2)) * math.rad(60) * dt
+		if flies then
+			air = ramp(t, 8.4, 9.2) - ramp(t, 13, 13.8)
+			go += (ramp(t, 9, 9.8) - ramp(t, 12.4, 13.2)) * 1.6
+			turn += (ramp(t, 10.4, 10.8) - ramp(t, 11.8, 12.2)) * math.rad(60) * dt
+		end
+		at = walk(go * v * dt, dt, false, turn, air) + Vector3.new(0, air * (if flies then 0.6 * h else 0), 0)
+		if air > 0 and flies then for _, d in m:GetDescendants() do if d:IsA('BasePart') then d.CFrame += Vector3.new(0, air * 0.6 * h, 0) end end end
+	end
+end)
+task.wait(1)
+return string.format('LONG %%.1f', long)"""
 WALK = STAGE + """
 local id, big, list = '%s', 1, {}
 for i, how in { 'stand', 'walk 0', 'walk 0.25', 'walk 0.5', 'run 0', 'run 0.5' } do
@@ -475,6 +511,43 @@ def ids(n):
 local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if ({n} == 17 or d.Section == {n}) and m and m:GetAttribute('GameHeight') then table.insert(r, d.Id) end end return table.concat(r, ' ')""", "Server"))[1])
 
 
+def gait(pets, name, pool):
+    """both views of each -> a strip of twelve pictures a view"""
+    def strip(pet, src, long, view):
+        out = OUT / f"gait_{name}_{pet}_{view}.mp4"
+        had = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True).stdout or 0)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, had - long):.2f}", "-i", src, "-an", "-vf", "crop=ih*1.35:ih,scale=720:-2", "-c:v", "libx264", "-crf", "22", str(out)])
+        png = OUT / f"_{pet}_{view}.png"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-vf", f"fps={12 / long:.4f},scale=300:-2,tile=12x1", "-frames:v", "1", str(png)])
+        im = Image.open(png).convert("RGB").copy() if png.exists() else None
+        png.unlink(missing_ok=True)
+        return im
+    jobs = []
+    for pet in pets:
+        for view in ("side", "front"):
+            m = re.search(r"LONG ([\d.]+)", cli(GAIT % (pet, "true" if view == "front" else "false")))
+            if not m:
+                print(pet, "FAILED", flush=True)
+                break
+            studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+            cli(f"workspace:SetAttribute('QABeast', 1) task.wait({m[1]}) return 1")
+            v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+            if v:
+                jobs.append((pet, view, pool.submit(strip, pet, v[1].replace("\\\\", "\\"), float(m[1]), view)))
+        print("GAIT", pet, flush=True)
+    rows = [(p, v, j.result()) for p, v, j in jobs]
+    rows = [r for r in rows if r[2]]
+    W, H = rows[0][2].size
+    for n in range(0, len(rows), 12):
+        part = rows[n:n + 12]
+        sheet = Image.new("RGB", (W, (H + 18) * len(part)), (20, 20, 30))
+        for i, (p, v, im) in enumerate(part):
+            ImageDraw.Draw(sheet).text((4, i * (H + 18) + 3), f"{p}, {v}: stands, sets out, walks, turns, stops", fill=(255, 255, 255))
+            sheet.paste(im.crop((0, 0, W, H)), (0, i * (H + 18) + 18))
+        sheet.save(OUT / f"gait_{name}_{n // 12 + 1}.jpg", quality=86)
+        print("PICTURE", OUT / f"gait_{name}_{n // 12 + 1}.jpg", flush=True)
+
+
 def cut(pet, src, back, length, kind):
     """the six pictures of a creature out of its film, whose end is `back` seconds after its move began, and the clip"""
     long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True).stdout or 0)
@@ -533,8 +606,8 @@ for i = 1, 160 do task.wait(0.5) local m = workspace.PetVisuals.Pedestals:FindFi
 
 
 def main():
-    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "roam", "bird", "swap", "signs")]
-    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "roam", "bird", "swap", "signs", "clip")]
+    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "roam", "bird", "swap", "signs")]
+    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "roam", "bird", "swap", "signs", "clip") and not a.startswith("as=")]
     if "signs" in kinds:
         pets = ["NebulaDragon", "MagmaHound", "MarbleCerberus", "ZenithGiraffe"]
     if "bird" in kinds:
@@ -577,6 +650,8 @@ def main():
             done = [(f"section_{n}", reel(ids(int(n)), pool)) for n in pets]
         if "gate" in kinds:
             done = [("gate", reel(pets, pool, "gate"))]
+        if "gait" in kinds:
+            gait(pets, next((a[3:] for a in sys.argv if a.startswith("as=")), "now"), pool)
         if "roam" in kinds:
             try:
                 roam(pets)
@@ -584,7 +659,7 @@ def main():
                 cli('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1')
         if "bird" in kinds:
             bird()
-        if {"sections", "reel", "gate", "roam", "bird", "swap"} & set(kinds):
+        if {"sections", "reel", "gate", "gait", "roam", "bird", "swap"} & set(kinds):
             pets = []
         if "pen" in kinds:
             pen(pets)

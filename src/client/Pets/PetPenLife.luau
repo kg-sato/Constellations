@@ -268,6 +268,7 @@ function PetPenLife.Attach(d: any, species: string, rarity: string)
 	local a = PetLife.New(rig, species, rarity, d.walk.seed)
 	local tier = TIER_OF[rarity] or 1
 	d.life = a
+	a.carried = true -- in a pen Pets/PetGait and Pets/PetBody walk it
 	d.pl = {
 		tier = tier, rarity = rarity, col = Color3.new(1, 1, 1), act = "", at = 0, queue = {}, slot = -99,
 		ox = 0, oz = 0, tx = 0, tz = 0, travel = 0, greetT = -99, noticeT = -99, brain = {}, prints = 0, moteT = 0, zT = 0,

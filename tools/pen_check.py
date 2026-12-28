@@ -15,7 +15,7 @@ import econ_local as E  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
-GAIT = (ROOT / "src/client/Pets/PetGait.luau").read_text(encoding="utf-8")
+BODIES = (ROOT / "src/client/Pets/Bodies.luau").read_text(encoding="utf-8")
 
 
 def creatures():
@@ -31,7 +31,7 @@ def creatures():
             hi = max(p["bbox_center_roblox"][i] + p["bbox_size_roblox"][i] / 2 for p in d["parts"])
             box.append((hi - lo) * k)
         names = {p["name"] for p in d["parts"]}
-        home = re.search(r'(?m)^\t%s = \{ "(\w+)"' % d["id"], GAIT)
+        home = re.search(r'(?m)^\t%s = \{ "\w+", "(\w+)"' % d["id"], BODIES)
         legs = any(n.startswith("Leg") for n in names)
         ground = home and home[1] == "ground" or legs and not {"WingL", "WingFL"} & names
         got[d["id"]] = (box[0], box[2], box[1], bool(ground))

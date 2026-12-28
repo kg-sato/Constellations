@@ -96,6 +96,7 @@ type Data = {
 	burstN: { number },
 	made: { Instance },
 	dead: boolean,
+	quiet: boolean?, -- no idle of its own: only tricks, bursts and the aura
 	-- joint accent channels (radians), cleared every Step, read by Accent
 	headP: number, -- + looks up
 	headY: number,
@@ -1585,7 +1586,7 @@ function Handle.Step(self: Handle, now: number, lod: number, idle: boolean, flig
 	end
 	local st = self.style
 	self.t = now + self.phase
-	local target = (if lod == 0 then 1 else 0.5) * (if reduced then 0.3 else 1) * (if idle then 1 else 0.45) * (if flight then 0.6 else 1)
+	local target = if self.quiet then 0 else (if lod == 0 then 1 else 0.5) * (if reduced then 0.3 else 1) * (if idle then 1 else 0.45) * (if flight then 0.6 else 1)
 	self.amp = if first then target else self.amp + (target - self.amp) * math.min(1, dt * 4)
 	local a = self.amp
 	if self.trickT and (lod > 0 or reduced or flight) then

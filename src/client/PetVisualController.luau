@@ -32,6 +32,7 @@ local TierAura = require(PetsDir:WaitForChild("TierAura", 10) :: ModuleScript)
 -- Day 8: per-species personality (idle layer, tricks, aura) for followers and pedestal pets; see Pets/PetStyles
 local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 local PetGait = require(PetsDir:WaitForChild("PetGait", 10) :: ModuleScript)
+local PetBody = require(PetsDir:WaitForChild("PetBody", 10) :: ModuleScript)
 local CreatureMoves = require(PetsDir:WaitForChild("CreatureMoves", 10) :: ModuleScript) -- each creature's signature move and effect
 local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
 -- Day 21 (qa/canvas/15-pet-animations): the life layer (lids, springs, family verbs) and its menu and pen directors
@@ -56,6 +57,7 @@ type Rig = {
 	deltas: { [number]: CFrame },
 	h: number,
 	gait: PetGait.Actor,
+	body: any, bodyAt: number, open: boolean?, -- its Pets/PetBody and when that was last asked; open = shown with its wings spread
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	move: any, -- its signature move (a CreatureMoves handle), nil for a pet without one
@@ -497,8 +499,10 @@ local function makeRig(model: Model): Rig
 			(sizes :: { Vector3 })[i] = p.Size
 		end
 	end
-	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
-		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes }
+	local rig = { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
+		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes, body = nil :: any, bodyAt = 0 }
+	rig.body = PetBody.New(gait.species, rig, math.random(1, 1e6))
+	return rig
 end
 
 local function playMove(rig: Rig): boolean
@@ -561,7 +565,18 @@ local function grounded(mv: any, i: number): number
 end
 
 local function legTurn(up: PetGait.Limb, k: number): CFrame
-	return if up.turn then IDENT:Lerp(up.turn, k) else CFrame.Angles(up.turnUp * k, 0, 0) + up.move * k
+	return if k >= 1 then up.turn else IDENT:Lerp(up.turn, k)
+end
+
+-- how its head, wings, tail and all that is loose go with its walk and its flight (Pets/PetBody); open = its wings are wanted, tame = its head
+-- and tail belong to a move or to the life layer
+local how = { open = false, tame = false, far = false }
+local function bodyTurns(rig: Rig, open: boolean, tame: boolean, far: boolean): { [number]: CFrame }
+	local now = os.clock()
+	how.open, how.tame, how.far = open or rig.open == true, tame, far
+	local turns = PetBody.Step(rig.body, now - rig.bodyAt, now, how)
+	rig.bodyAt = now
+	return turns
 end
 
 -- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints; plain =
@@ -600,9 +615,10 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		sway += st.tailY
 	end
 	if not still then
+		local turns = bodyTurns(rig, sig ~= nil or (st ~= nil and st.trickT ~= nil), sig ~= nil, plain == true)
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
-			local r = motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
+			local r = turns[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			if st and st.trickT and (j.motion == "trunk" or j.motion == st.style.aims) then -- a trick aims these parts: their idle swing fades out and back in
 				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
 			end
@@ -612,9 +628,6 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 				if acc then
 					r = if r == IDENT then acc else r * acc
 				end
-			end
-			if j.role == 4 and gait.air > 0.5 and j.motion == "flap" then
-				r = if st then PetStyles.Accent(st, 4, j.side, j.k) or IDENT else CFrame.Angles(0, 0, j.side * gait.wing) -- the beat alone, no idle flutter
 			end
 			local up = gait.up[j.i]
 			if up then
@@ -678,8 +691,12 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 	local at = cf * root
 	local bodyD = PetLife.BodyDelta(a, rig)
 	local own = direct or PetLife.OwnsLegs(a)
-	local airWings = not direct and gait.air > 0.5 -- flying in the pen: the walk's wing beat
 	local t = os.clock() + rig.phase
+	local turns: { [number]: CFrame }? = nil
+	if not direct then
+		local d = a.d
+		turns = bodyTurns(rig, sig ~= nil or math.abs(d.wing) + math.abs(d.wl) + math.abs(d.wr) + d.flap > 14, true, false)
+	end
 	for _, j in rig.joints do
 		local e = life[j.i]
 		local base = if j.parent then deltas[j.parent] or IDENT else IDENT
@@ -687,8 +704,12 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 		local add = sig and sig.turn[j.i]
 		if kind == "body" then
 			deltas[j.i] = base * bodyD
-		elseif kind ~= "" and kind ~= "lid" and (own or (kind ~= "leg" and kind ~= "shin")) and not (airWings and kind == "wing") then
-			local r = PetLife.JointCF(a, rig, e)
+		elseif kind ~= "" and kind ~= "lid" and (own or (kind ~= "leg" and kind ~= "shin")) then
+			local walks = turns and turns[j.i]
+			local r = if walks and kind == "acc" then nil else PetLife.JointCF(a, rig, e)
+			if walks and not (rig.birds and kind == "wing") then -- the Angel Capybara folds its own
+				r = if r then walks * r else walks
+			end
 			if add then
 				r = if r then r * add else add
 			end
@@ -703,7 +724,7 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 			elseif lo then
 				r = CFrame.Angles(lo.turnLo * grounded(sig, j.i), 0, 0)
 			elseif kind ~= "lid" then
-				r = if airWings and j.role == 4 and j.motion == "flap" then CFrame.Angles(0, 0, j.side * gait.wing) else motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
+				r = turns and turns[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			end
 			if add then
 				r *= add
@@ -1173,6 +1194,7 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 	if walk then
 		local p = pops[#pops]
 		p.rig = makeRig(model)
+		p.rig.open = true -- shown with its wings spread
 		p.vfx = true -- RevealArrive plays it
 		local a = (p.rig :: Rig).gait
 		a.air = if model:GetAttribute("Flying") == true then 1 else 0
@@ -1439,6 +1461,7 @@ local function stepPops(dt: number, now: number)
 				end
 				if u >= 1 then
 					p.rig = makeRig(p.model)
+					p.rig.open = true -- shown with its wings spread
 				end
 			end
 		end
@@ -1589,6 +1612,9 @@ local function rebuildFollower(f: Follower)
 		f.snap, f.glass = true, nil
 		local rig = makeRig(model) -- parented on its first pose
 		rig.style = PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
+		if rig.style then
+			rig.style.quiet = true -- Pets/PetBody moves it; the style keeps its tricks and its aura
+		end
 		rig.move = CreatureMoves.New(rig, model, species)
 		if rig.move then
 			rig.move.mine = function()
@@ -1753,7 +1779,8 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	a.ds = if speed > 0.8 then speed * dt else 0
 	a.dyaw = (yawNow - f.yaw + math.pi) % (2 * math.pi) - math.pi
 	f.yaw = yawNow
-	a.air = if inFlight or f.flying then 1 else math.max(0, a.air - dt * 4)
+	a.air = if inFlight or f.flying then math.min(1, a.air + dt * 2.5) else math.max(0, a.air - dt * 2)
+	a.flown = if inFlight then 1 else 0
 	a.fast = speed > (if a.fast then 1.1 else 1.35) * PetGait.Speed(a, false)
 	a.calm = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
 	if not rig.model.Parent then
@@ -2812,18 +2839,18 @@ local function onHeartbeat(dt: number)
 	end
 end
 
--- Studio only (tools/pet_gait_probe.py): a pet walked by hand. Returns its rig and walk(ds, dt, fast), which moves it ds
--- studs forward from `cf` and poses it.
-function M.QAGait(model: Model, cf: CFrame): (any, ((number, number, boolean) -> CFrame)?)
+-- Studio only (tools/pet_gait_probe.py, tools/beasts_look.py): a pet walked by hand. Returns its rig and walk(ds, dt, fast, turn?, air?),
+-- which moves it ds studs forward from `cf`, turns it (radians, + = left), says how much it flies (0..1) and poses it.
+function M.QAGait(model: Model, cf: CFrame): (any, ((number, number, boolean, number?, number?) -> CFrame)?)
 	if not RunService:IsStudio() then
 		return nil, nil
 	end
 	local rig, now = makeRig(model), 0
-	return rig, function(ds: number, dt: number, fast: boolean): CFrame
+	return rig, function(ds: number, dt: number, fast: boolean, turn: number?, air: number?): CFrame
 		now += dt
-		cf *= CFrame.new(0, 0, -ds)
+		cf *= CFrame.Angles(0, turn or 0, 0) * CFrame.new(0, 0, -ds)
 		local a = rig.gait
-		a.ds, a.dyaw, a.fast = ds, 0, fast
+		a.ds, a.dyaw, a.fast, a.air = ds, turn or 0, fast, air or a.air
 		table.clear(moveParts)
 		table.clear(moveCFs)
 		poseRig(rig, cf, PetGait.Step(a, dt, now, nil))

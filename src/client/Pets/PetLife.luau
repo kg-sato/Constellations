@@ -751,10 +751,15 @@ local function moving(a: any): number
 	return clamp(a.speed / (a.stride * 1.6))
 end
 
+-- how much the life layer itself walks: not at all in a pen, where Pets/PetGait and Pets/PetBody do it (a.carried)
+local function walks(a: any): number
+	return if a.carried then 0 else moving(a)
+end
+
 function PetLife.BodyDelta(a: any, rig: any): CFrame
 	local sp, d, fam, k = a.sp, a.d, a.fam, a.k
 	local sit, lie, bow, rear = sp.sit.x, sp.lie.x, sp.bow.x, sp.rear.x
-	local mv, g = moving(a), a.gph * TAU
+	local mv, g = walks(a), a.gph * TAU
 	local bodyY = a.br * 0.022 * a.H * d.breath
 	if rig.birds then -- sitting flat or asleep, a smaller breath lifts the body and not its feet (JointCF takes heave out of the legs)
 		local down = clamp(sit + lie)
@@ -817,7 +822,9 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		local fan = if e.id == "fan" then side else 0
 		local wave = if fan ~= 0 then math.sin(a.t * 1.6 + fan * 0.6) * 0.12 else 0
 		local swish = if fam == "swim" then math.sin(a.t * (2 + a.speed)) * (0.15 + d.swim * 0.25) else 0
-		if rig.tail2 and fan == 0 and fam ~= "swim" then -- a tail in pieces: a wave runs down it
+		if a.carried then
+			wave, swish = 0, 0
+		elseif rig.tail2 and fan == 0 and fam ~= "swim" then -- a tail in pieces: a wave runs down it
 			wave = 0.13 * math.sin(a.t * 1.7 - e.n * 1.0)
 		end
 		local pitch = sp.tp.x - (if fam == "four" then sp.sit.x * 0.4 else 0)
@@ -835,10 +842,10 @@ function PetLife.JointCF(a: any, rig: any, e: Entry): CFrame?
 		end
 		return CFrame.Angles(0, 0, lift)
 	elseif kind == "fin" then
-		return CFrame.Angles(0, 0, side * (math.sin(a.t * 2.6 - side) * 0.18 + sp.wing.x + d.flap * math.sin(a.fph) * DEG))
+		return CFrame.Angles(0, 0, side * (math.sin(a.t * 2.6 - side) * (if a.carried then 0 else 0.18) + sp.wing.x + d.flap * math.sin(a.fph) * DEG))
 	elseif kind == "arm" then
 		local key = if side < 0 then "L" else "R"
-		local walk = 16 * moving(a) * math.sin(a.gph * TAU + (if side < 0 then math.pi else 0))
+		local walk = 16 * walks(a) * math.sin(a.gph * TAU + (if side < 0 then math.pi else 0))
 		return CFrame.fromEulerAnglesYXZ((walk + (d.leg["Arm" .. key] or 0)) * DEG, 0, side * (d.leg["ArmOut" .. key] or 4) * DEG)
 	elseif kind == "leg" or kind == "shin" then
 		local id = e.id
