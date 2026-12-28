@@ -1,5 +1,5 @@
 """Tries the signature moves (src/client/Pets/Moves, docs/CREATURE_MOVES.md) on this PC, without Studio, with the game's own engine
-(Pets/CreatureMoves) and the parts and spots of assets/models/Beasts/<Id>.json.
+(Pets/CreatureMoves) and the parts and spots of <Id>.json of the look in the game (or the one after from=).
     python tools/moves_check.py [Id ...]        no Ids = every creature that has a move; the shows of Moves/Top go with the creatures of their rarity
 One line each: OK, or what is wrong: a part or a spot the creature does not have, a kind or shape the engine does not know, a time outside
 1.5 to 2.8 s, keys out of order, more than 7 effects or about 150 pieces, a broken number. Exit code 1 when one is wrong. How it looks only
@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import creature_bones  # noqa: E402
 import econ_local as E  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -82,7 +83,7 @@ def module(path):
 def main():
     engine = module(PETS / "CreatureMoves.luau")
     files = sorted((PETS / "Moves").glob("*.luau"))
-    ids = sys.argv[1:] or [m for f in files for m in re.findall(r"(?m)^\t(\w+) = \{", f.read_text(encoding="utf-8"))]
+    ids = [a for a in sys.argv[1:] if not a.startswith("from=")] or [m for f in files for m in re.findall(r"(?m)^\t(\w+) = \{", f.read_text(encoding="utf-8"))]
     kinds, shapes = re.findall(r"function KIND\.(\w+)", engine), re.findall(r"(\w+) = \{ T\.", engine)
     code = MOCK + "SAID={} warn=function(...) table.insert(SAID,(...)) end KINDS={%s} KNOWN={%s}\n" % (",".join(k + "=true" for k in kinds), ",".join(s + "=true" for s in shapes))
     for f in files:
@@ -92,7 +93,7 @@ def main():
     shows = {"Ascended": 0, "Primordial": 0}         # Moves/Top: each is tried on every creature of its rarity, by its name of move
     ids = [i for i in ids if i not in shows]
     for pet in ids:
-        p = ROOT / "assets" / "models" / "Beasts" / (pet + ".json")
+        p = creature_bones.look() / (pet + ".json")
         if not p.exists():
             lost.append(pet)
             continue
@@ -106,7 +107,7 @@ def main():
         r = subprocess.run([str(E.LUAU), str(f)], capture_output=True, text=True, encoding="utf-8")
     print(r.stdout.strip())
     for pet in lost:
-        print(pet, "has no finished model in assets/models/Beasts")
+        print(pet, "has no finished model")
     if r.returncode:
         print("STOPPED", r.stderr.strip()[:600])
     sys.exit(1 if r.returncode or lost or "WRONG" in r.stdout or "NO MOVE" in r.stdout else 0)

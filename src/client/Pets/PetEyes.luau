@@ -4,7 +4,7 @@
 -- closed lid Lid<L|R><n> covers, and carry how far they can slide in it (LookRight, LookUp; tools/creature_bones.py gaze, written by the installer). They are
 -- where the head is about to turn before it follows, look about a little of their own, grow in its own move and its show, and the lids sink halfway while it
 -- rests. All eyes of a creature blink together, each creature in its own time. One of the carved look has only lids: it blinks.
---   New(rig, seed) -> Eyes, or nil for one without lids
+--   New(rig, seed) -> Eyes, or nil for one with neither lids nor such eyes
 --   Step(E, now, toY, toP, wide, still, lying)     toY, toP = how much farther the head is about to turn (radians, to its left, up); still = it stands
 --   Rest(E)                                        all back in place, for one that nobody sees from near
 -- E.turn[i] = the slide of part i, E.big[i] = its size against the built one, E.lid = how far the lids are shut (0..1): PetVisualController draws them.
@@ -29,7 +29,7 @@ function M.New(rig: any, seed: number): any
 			end
 		end
 	end
-	if not next(lids) then
+	if not next(lids) and #balls == 0 then
 		return nil
 	end
 	local R = Random.new(seed)

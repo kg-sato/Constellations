@@ -29,6 +29,19 @@ python tools/beasts_look.py eyes <Id ...>                                       
 - EmberWyrm keeps its wings round itself like a cloak. That is its design; its wings do not fold up.
 - HerculesBeetle is drawn with its wing cases shut, so they stay.
 
+### After a whole new look: what to look at
+Read off the code and the files on 28 December with 116 creatures of the FORM look; none of it has been seen in the game with them.
+| Where | What happens there | Look at |
+|---|---|---|
+| Rare colours | The grey twin of every part is tinted; faces and glows keep their colours. | Do forms still show? The new greys are 11 of 100 lighter than the carved ones and have a third less contrast. Do eyes and teeth stay clear? Golden (Foil), Diamond (Glass), Blizzard (Ice) and the far twins in the same colours. |
+| Sizes up to Colossal (7 times) | Boxes and footprints are the same as before, so pens, cameras and signs do not change. The slide of the eyes grows with the model. | A Colossal from near: seams, flat large planes, the lid on its frame. The far twin of a Colossal stands in only from 150 studs on a PC (114 on a phone and in Performance Mode). |
+| Performance Mode | Far twins from 38 studs (others' pens 28), others' pets still walk but do not blink or look round, half as many with the full life layer, 8 outlines for rare colours. | The far twin at 28 studs beside a near one: no jump in colour, eyes not brighter than before. |
+| Reduced Motion | A follower stands in its built pose, eyes in the middle, lids open. In the pen: breath and blinks only, nobody walks but the coming home; far twins do not swing. | Wings of the follower (spread, as built), lids that stay half shut when the setting is switched on. |
+| Hall (`film_lab.py <worker> index index6`) | A sleeping statue: its lids are shut to 78 %, faces and eyes are dark, no eye shines. | A dark line under each lid, no bright disc; the close shot aims between LidL and LidR. |
+| Day 7 (`tools/daily_shots.py`) | The window builds the creature from the installed model and fits it by its box: turning on a PC, a still on a phone. | Its place in the card, wings inside the frame. |
+| Merge film | `tools/art/raise_seats.py` finds the seats by itself. | qa/beasts/raise_1.jpg to _4.jpg: HollyCardinal, CoralFlamingo, ParadoxPtero, StarclawCrab, AuroraWyrm. |
+| Last picture of a reveal | He sits on the head at a place chosen by eye (`SEAT` in RevealWorlds/LastPictures.luau). | More than .35 studs higher or lower now: PiscesTwins, StarclawCrab, MeteorManta, WindBunny, DialTriceratops, EpochMammoth, SnowOwlKnight, HerculesBeetle, AuroraWyrm, CosmicLion, SapdropGecko, ScorpioScorpion. |
+
 ## What the films of before showed (qa/beasts/game/gait_before_1.jpg to _4.jpg)
 | Plan | Stiff, cheap or wrong |
 |---|---|

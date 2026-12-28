@@ -277,7 +277,7 @@ def gaze(pid, parts):
         shine = E[light > .97 * light.max()]                                                             # its points of light lie on top
         n *= np.sign((shine.mean(0) - E.mean(0)) @ n)
         lids = [q for q in ("Lid" + name[3:], *(["Lid" + other] if "Eye" + other not in node else [])) if q in node]
-        L = np.concatenate([corners(q) for q in lids])
+        L = np.concatenate([corners(q) for q in lids]) if lids else E                                    # one without lids: the little slide that every eye has
         ways = []
         for t in (A((-n[2], 0, n[0])), A((0, 1, 0)) - n * n[1]):                                        # as it turns to its right, as it turns up
             t /= np.linalg.norm(t)

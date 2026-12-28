@@ -269,6 +269,15 @@ def read(pet):
     lost = [p["name"] for p in d["parts"] if p["parent"] and p["parent"] not in names] + [s for s, on in d["emit_on"].items() if on not in names]
     if lost:
         raise RuntimeError("these hang on a part that is not there, build it again: " + " ".join(lost))
+    j, _ = creature_bones.read(glb)
+    place = {}                                      # a build that was stopped leaves a new .glb beside an old .json: its parts would stand in the wrong places
+    for n in j["nodes"]:
+        if "mesh" in n:
+            box = [j["accessors"][q["attributes"]["POSITION"]] for q in j["meshes"][n["mesh"]]["primitives"]]
+            place[n["name"]] = [(min(a["min"][i] for a in box) + max(a["max"][i] for a in box)) / 2 + n.get("translation", (0, 0, 0))[i] for i in range(3)]
+    off = [p["name"] for p in d["parts"] if p["name"] not in place or max(abs(place[p["name"]][i] * (-1, 1, -1)[i] - p["bbox_center_roblox"][i]) for i in range(3)) > .02]
+    if off:
+        raise RuntimeError("the .json is not of this .glb, build it again: " + " ".join(off))
     boned = DIR / "boned" / (pet + ".glb")          # the same with joints inside its wings and tail (tools/creature_bones.py)
     if boned.exists():
         more = json.loads(boned.with_suffix(".json").read_text(encoding="utf-8"))

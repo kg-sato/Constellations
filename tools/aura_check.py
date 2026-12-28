@@ -1,5 +1,5 @@
 """Tries what goes on round every creature (src/client/Pets/Auras, how to write one: the head of Pets/CreatureAura.luau) on this PC, without
-Studio, with the game's own engine and the parts and spots of assets/models/Beasts/<Id>.json.
+Studio, with the game's own engine and the parts and spots of <Id>.json of the look in the game (or the one after from=).
     python tools/aura_check.py [Id ...]        no Ids = all 135 creatures and the sold ones
 One line each: OK with its pieces a second and alive, or what is wrong: a place or glow part it does not have, an unknown kind, shape or
 option, more layers than its rarity may have, a light that changes faster than once in 1.6 s, the same mixture twice in one section.
@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+import creature_bones
 import moves_check as C
 
 ROOT, PETS = C.ROOT, C.PETS
@@ -55,14 +56,14 @@ def main():
         code += f"do local s=inst('ModuleScript','{f.stem}') s.Parent=af MODS.{f.stem}=(function()\n{C.module(f)}\nend)() table.insert(SECTION,MODS.{f.stem}) end\n"
     code += "Moves=(function()\n" + C.module(PETS / "CreatureMoves.luau") + "\nend)() MODS.CreatureMoves=Moves\n"
     code += "M=(function()\n" + C.module(PETS / "CreatureAura.luau") + "\nend)()\n"
-    section, lost, tries = "0", [], []
+    section, lost, tries, only = "0", [], [], [a for a in sys.argv[1:] if not a.startswith("from=")]
     for line in (ROOT / "docs" / "CREATURES.md").read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             section = line[3:].split()[0]
         got = re.match(r"\| (\w+) \| (\w+) \| \w+ \|", line)
-        if not got or got[2] not in RARITY or (sys.argv[1:] and got[1] not in sys.argv[1:]):
+        if not got or got[2] not in RARITY or (only and got[1] not in only):
             continue
-        p = ROOT / "assets" / "models" / "Beasts" / (got[1] + ".json")
+        p = creature_bones.look() / (got[1] + ".json")
         if not p.exists():
             lost.append(got[1])
             continue

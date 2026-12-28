@@ -13,6 +13,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import creature_bones  # noqa: E402
 import econ_local as E  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ BODIES = (ROOT / "src/client/Pets/Bodies.luau").read_text(encoding="utf-8")
 def creatures():
     """Id -> width, length, height at size Normal, whether it walks (as PetGait.New decides it), and where it is at home (ground, air, both, hover)"""
     got = {}
-    for f in (ROOT / "assets/models/Beasts").glob("*.json"):
+    for f in creature_bones.GAME.glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
         if "parts" not in d:
             continue

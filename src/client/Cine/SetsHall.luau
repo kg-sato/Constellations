@@ -275,7 +275,7 @@ function Hall.Film(w)
 					if lid then
 						p.Transparency, p.CFrame, p.Size = 0, p.CFrame * CF(0, 0.11 * p.Size.Y, 0), p.Size * V(1, 0.78, 1)
 						cold = NIGHT:Lerp(ASLEEP, 0.82)
-					elseif string.find(p.Name, "Face") then
+					elseif string.find(p.Name, "Face") or string.find(p.Name, "^Eye") then
 						cold = NIGHT:Lerp(ASLEEP, 0.16)
 					end
 					cold = cold:Lerp(Color3.new(0, 0, 0), 0.36) -- its lamp burns for the pet, not for the stone
