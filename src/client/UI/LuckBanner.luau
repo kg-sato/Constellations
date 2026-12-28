@@ -23,6 +23,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
+local AirshipCard = require(script.Parent:WaitForChild("AirshipCard"))
 local TierArt = require(script.Parent:WaitForChild("TierArt"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
@@ -84,11 +85,11 @@ local function calm()
 	return UITheme.Motion and UITheme.Motion.reduced
 end
 
--- an offer card (the HUD's, or the training's own: TunnelUI) has the top edge, or a new section's card the whole screen
+-- an offer card (the HUD's, or the training's own: TunnelUI) has the top edge, or a new section's card or the airship's the whole screen
 local function offerUp()
 	local hud = gui.Parent and gui.Parent:FindFirstChild("HUD")
 	local card = hud and hud:FindFirstChild("OfferCard")
-	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true or SectionCard.Shown()
+	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true or SectionCard.Shown() or AirshipCard.Shown()
 end
 
 local function tween(inst, time, style, dir, goal)

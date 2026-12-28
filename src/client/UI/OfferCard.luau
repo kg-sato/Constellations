@@ -22,6 +22,7 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
+local AirshipCard = require(script.Parent:WaitForChild("AirshipCard"))
 local SectionLook = SectionCard.LOOK
 
 local OfferCard = {}
@@ -81,7 +82,7 @@ local function wanted()
 			return qa, if qa == "Wing" then math.min(num("WingTier") + 1, #WingsConfig.List) else if qa == "Level" then nextLevel() else 0
 		end
 	end
-	if SectionCard.Shown() then
+	if SectionCard.Shown() or AirshipCard.Shown() then
 		sleepUntil = math.max(sleepUntil, os.clock() + SETTLE_SECONDS)
 	end
 	if o.Busy() or o.State.FlightState ~= "Hub" or lp:GetAttribute("DataLoaded") ~= true or os.clock() < sleepUntil then

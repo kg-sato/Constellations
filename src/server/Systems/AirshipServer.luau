@@ -1,7 +1,7 @@
 --!strict
 -- AirshipServer (owner, 2026-12-25: "Something similar to pet trips"; 2026-12-26: "Remake the ship to have a better UI and features"): the
 -- pet airship of section 10 (AirshipConfig). data.Airship = { Trip, Crew = { uid }, Since, Hold = { { T, C } }, Speed, Cargo, Cabin,
--- Treasures = { [Id] = true } }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
+-- Treasures = { [Id] = true }, Seen }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
 -- Seconds, also while its owner is offline: Settle() works out from the clock what came in since the last look, so nothing runs for it.
 -- A crate in the hold remembers its trip (T) and what its crew carried (C, 0 .. 1.25), so taking the crew off or sailing elsewhere never
 -- changes it. What is in it is rolled when it is opened, by the pen's income of that moment. A pet aboard is off limits for the pen, the
@@ -106,6 +106,7 @@ function AirshipServer.Offer(player: Player): Info?
 		Cargo = ship.Cargo,
 		Cabin = ship.Cabin,
 		Treasures = table.clone(ship.Treasures),
+		New = if unlocked(data) and ship.Seen ~= true then true else nil, -- its card is still to come (UI/AirshipCard)
 	}
 end
 
@@ -299,6 +300,16 @@ local function upgrade(player: Player, p: any): (boolean, Info)
 	return true, { Key = key, Level = ship[key] }
 end
 
+-- its card stands before him (UI/AirshipCard): once in a save
+local function seen(player: Player, _: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	if unlocked(data) then
+		data.Airship.Seen = true
+		pm.PushSnapshot(player, { "Airship" })
+	end
+	return true, nil
+end
+
 -- once a second for each player: crates that came in, his first look at the ship, a new trip's news
 local function look(player: Player)
 	local data = pm.GetData(player)
@@ -316,8 +327,8 @@ local function look(player: Player)
 			end
 			if best > knownZone[player] then
 				for _, trip in AirshipConfig.Trips do
-					if trip.Zone > knownZone[player] and trip.Zone <= best then
-						notifyRemote:FireClient(player, "Reward", { Text = if trip.Zone == AirshipConfig.UnlockZone then "Your pet airship is at the dock!" else `New airship trip: {trip.Name}!` })
+					if trip.Zone > math.max(knownZone[player], AirshipConfig.UnlockZone) and trip.Zone <= best then -- the first one comes with the ship's own card
+						notifyRemote:FireClient(player, "Reward", { Text = `New airship trip: {trip.Name}!` })
 					end
 				end
 				knownZone[player] = best
@@ -333,6 +344,7 @@ function AirshipServer.Init(c: any)
 	hub.RegisterAction("AirshipTrip", setTrip)
 	hub.RegisterAction("AirshipOpen", open)
 	hub.RegisterAction("AirshipUpgrade", upgrade)
+	hub.RegisterAction("AirshipSeen", seen)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		knownZone[player] = nil
 	end)

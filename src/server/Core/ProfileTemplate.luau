@@ -91,8 +91,9 @@ return {
 	FrostSeen = 0, -- the visit (FrostState.Cycle) in which the season's film played for him
 
 	-- the pet airship (AirshipConfig, AirshipServer): where it sails, the pets aboard, when the trip under way began (unix), the crates in
-	-- its hold ({ T = their trip, C = what the crew carried }), its three levels, [Id] = true for a treasure found
-	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {} },
+	-- its hold ({ T = their trip, C = what the crew carried }), its three levels, [Id] = true for a treasure found, whether its card has
+	-- stood before him (UI/AirshipCard)
+	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Seen = false },
 
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)

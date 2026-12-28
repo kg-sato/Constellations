@@ -288,6 +288,8 @@ local function shipView(parent, rect, aspect, bag)
 	return v
 end
 
+AirshipScreen.ShipView = shipView -- the card that first shows him his ship (AirshipCard) uses it too
+
 ---------------------------------------------------------------------------------------------------------- the window
 function AirshipScreen.Build(body, _args, api)
 	local d, bag = api.Dims, Kit.bag()

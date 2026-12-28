@@ -7,7 +7,8 @@
 --                                             behind an upgrade's card; Solar, Storm or Eclipse: the
 --                                             strip of sky behind a sky event's banner (Frost: Boreas', and the
 --                                             Frostfall window's too); Luck: clouds and clovers over a
---                                             lucky find's own colours; nil for a name it does not know
+--                                             lucky find's own colours; Ship and ShipSea: the airship's card;
+--                                             nil for a name it does not know
 --   WindowScene.Section(frame, id, corner, view)   a section of the sky seen from the air: wing cards, the index's places, the
 --                                             arrival card, the launch card (view "Low")
 --   WindowScene.Strip(frame, name, corner, shape)   ToastSky, ToastGreen, ToastGold, ToastRed or a pet's rarity: weather
@@ -28,6 +29,7 @@ for name, a in SceneArt do
 	PLACE[name] = { a[8], a[9], a[10], a[10] and a[10] * a[5] / a[4] }
 end
 
+TierArt.ship_bank = { "ui_cloud_bank", 0, 0, 1024, 256, 1, 1 }
 TierArt.clover = { "icon_luck", 0, 0, 256, 256, 1, 1 }
 
 local WORLDS = TierScene.Worlds
@@ -495,6 +497,34 @@ WORLDS.WindowEgg = { rank = 45, still = 3, lit = NONE,
 		shelf("cloud_mid", 0.52, 0.995, 60, { 112, 128, 236 }),
 		snowing("glow", 0.024, 18, 17, 0),
 		snowing("glint", 0.05, 7, 21, 40, 0.9),
+	},
+}
+
+-- The airship's card (UI/AirshipCard): the clouds it sails through. Ship: far ones racing by behind it; ShipSea: the sea of clouds before
+-- its keel, which goes on, darker, under the words
+local function racing(w, y, secs, from, n, c, a)
+	return { "cloud_mid", w = w, c = c, a = a, n = n, move = function(t, i)
+		return 0.8 - 1.6 * fr(t / secs + from + i / n), y + 0.008 * wave(t, 5, from + i * 0.4)
+	end }
+end
+local function swell(y, secs, c) -- a row of it, two pictures long
+	return { "ship_bank", w = 1.3, c = c, n = 2, move = function(t, i)
+		return 1.3 - 2.6 * fr(t / secs + i / 2), y + 0.007 * wave(t, 6 + y * 9, y)
+	end }
+end
+WORLDS.WindowShip = { rank = 45, still = 3, lit = NONE,
+	back = {
+		racing(0.24, -0.22, 26, 0.1, 2, { 120, 130, 255 }, 0.75),
+		racing(0.34, -0.12, 17, 0.4, 2, { 134, 160, 255 }, 0.85),
+		swell(0.0, 30, { 126, 150, 255 }),
+	},
+}
+WORLDS.WindowShipSea = { rank = 45, still = 3, lit = NONE,
+	back = {
+		swell(0.09, 15, { 214, 226, 255 }),
+		swell(0.17, 21, { 122, 158, 255 }),
+		swell(0.25, 28, { 92, 116, 246 }),
+		swell(0.33, 36, { 78, 82, 226 }),
 	},
 }
 

@@ -104,13 +104,15 @@ local function fade(parent, name, z, rotation)
 	return f, g
 end
 
--- Impact's speed lines (51) would run across the black bars
+-- Impact's speed lines (51) would run across the black bars (and across UI/AirshipCard)
 local function linesUnder(on)
 	local g = el.Veil.Parent and el.Veil.Parent:FindFirstChild("ImpactFX")
 	if g then
 		g.DisplayOrder = if on then ORDER else 51
 	end
 end
+
+SectionCard.LinesUnder = linesUnder
 
 function SectionCard.Mount(gui)
 	-- to the edges of the glass, as the bars: RevealUI's own gui is cut off at a phone's safe insets
