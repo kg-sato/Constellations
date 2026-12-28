@@ -155,3 +155,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 - Daily rewards: pets only on days 2, 3, 5, 7; Save All 3 in chests and on days 4 and 6 (c0051fee).
 - Airship banner: 33d405a8; its order before "Upgrade Ready!" still to be proven (AirshipCard, HUDController, airship_card_test uncommitted).
 - Creature form: version B (all blocks, kit tools/art/beasts_form/B/_blocks.py, eyes, fur tones and light taken from A) shown to the owner with capybara, wolf, robin; dragon in work. He has NOT chosen yet; the 141 start only on his yes.
+- 05:30: the owner is away, so version B (his own second option) goes on: wave 1 = two creatures a family, brief qa/tmp/c6/form_wave.md; the other 119 only after a look at these, at the usage (12 % of the week at the start) and at what he says.
+- Helpers of wave 1: birds af9e3e667563998f4, walking birds/wyverns/drakes ab08fc7d92205deef, dogs/cats a746288952f669a64, heavy/saurians a1f3034a7150f48dc, hoofs/hoppers a9c9656f6badd5f21, brutes/machines a118c401a161f3a14, lizards/serpents ac917083f06f8ce27, insects/spiders/crabs acdab1f6497b5a493, fish/whales a57bc7d918758c895, soft/shelled a64d8f3c855d525a8.
+- Pens: two pets no longer stand in each other (dca859ff).
