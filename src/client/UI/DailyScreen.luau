@@ -240,10 +240,13 @@ function DailyScreen.Build(body, _args, api)
 	-- that lifts and pulses (inside col, which takes the hover).
 	local function makeDay(i, X, Y, w, h, grand)
 		local r = rewards[i]
-		local petGift, boostGift = nil, nil
-		for _, g in r.Gifts do
+		local petGift, boostGift, saveGift = nil, nil, nil
+		for _, d in r.Gifts do
+			local g = EventsConfig.GiftFor(d, Fx.alwaysSaves())
 			if g.Kind == "Pet" then
 				petGift = g
+			elseif d.Kind == "SaveAll" then
+				saveGift = g -- the picture of a day without a pet (2x Luck for one whose pass always saves all three)
 			else
 				boostGift = g
 			end
@@ -313,7 +316,11 @@ function DailyScreen.Build(body, _args, api)
 			local r = math.min(0.96, 1.96 * picY * k) -- a disc inside the tile, in its widths
 			Fx.spin(picture(face, "Beams", "ray_soft", { 0.5, picY, r, r / k }, z + 2, nil, 0.35), 44 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
-			if not petGift then
+			if saveGift and saveGift.Kind == "SaveAll" then
+				Fx.saveAll(face, saveGift.Count, { 0.5, picY, 0.94, S.Pic }, z + 3)
+			elseif saveGift then
+				UITheme.icon(face, "icon_potion", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
+			elseif not petGift then
 				UITheme.icon(face, "icon_cash_fan", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
 			end
 		end
@@ -655,16 +662,24 @@ function DailyScreen.Build(body, _args, api)
 		local view, holds, resting = nil, nil, false
 		-- what lies in it now (EventsConfig.ChestGifts): the pet with its mutation, and each boost's picture and minutes. gift = tick's
 		function e.Fit(zone, last, pays, gift)
-			local pet, boosts = nil, {}
-			for _, g in EventsConfig.ChestGifts(c.Key, last) do
+			local pet, save, boosts, luck = nil, nil, {}, 0
+			for _, d in EventsConfig.ChestGifts(c.Key, last) do
+				local g = EventsConfig.GiftFor(d, Fx.alwaysSaves())
+				luck += if g.Kind == "Potion" then g.Minutes else 0
 				if g.Kind == "Pet" then
 					pet = g
+				elseif g.Kind == "SaveAll" then
+					save = g
+				elseif g.Kind == "Potion" and luck > g.Minutes then -- the second one runs on after the first: one picture, both minutes
+					for _, b in boosts do
+						b[2] = if b[1] == BOOST.Potion.Icon then luck .. "m" else b[2]
+					end
 				else
 					table.insert(boosts, { BOOST[g.Kind].Icon, if g.Kind == "Money" and pays then "+$" .. UITheme.fmtShort(gift(g, last)) else g.Minutes .. "m" })
 				end
 			end
 			local id = if pet then EventsConfig.GiftPet(pet, zone) else nil
-			local now = tostring(id)
+			local now = tostring(id) .. (if save then "save" .. save.Count else "")
 			for _, b in boosts do
 				now ..= b[2]
 			end
@@ -676,12 +691,16 @@ function DailyScreen.Build(body, _args, api)
 				view:Destroy()
 				view = nil
 			end
-			local aside = UDim2.fromScale(if id then 0.45 else 0.5, 0.5)
+			local aside = UDim2.fromScale(if id or save then 0.45 else 0.5, 0.5)
 			back.Position, front.Position = aside, aside
 			if id then
 				local tall = math.min(if phone then 0.85 * ch else ch, 0.36 * aw) -- px
 				view = Fx.pet(slab, id, pet.Mut, at(0.3 * aw, stand + 0.47 * tall, tall, tall), z + 1, if phone then nil else "turn", true)
 				view.View.ImageColor3 = if resting then RESTING else C.White
+			elseif save then
+				local tall = math.min(0.62 * ch, 0.3 * aw) -- px
+				view = Fx.saveAll(slab, save.Count, at(0.33 * aw, stand + 0.55 * tall, tall, tall), z + 1)
+				Fx.tint(view, if resting then RESTING else C.White)
 			end
 			inside:ClearAllChildren()
 			local share, tall = 1 / #boosts, 0.44 * ph / (0.49 * pw)
@@ -696,7 +715,7 @@ function DailyScreen.Build(body, _args, api)
 		local function look(open)
 			resting = not open
 			if view then
-				view.View.ImageColor3 = if open then C.White else RESTING
+				Fx.tint(view, if open then C.White else RESTING)
 			end
 			for _, g in lit do
 				g.Visible = open

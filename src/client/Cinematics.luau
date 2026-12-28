@@ -231,6 +231,7 @@ local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's c
 	Money = { Color3.fromHex("#FF8C2E"), "icon_cash_sack" }, -- the boosts (PlaytimeScreen's colours)
 	Train = { Color3.fromHex("#4FA8FF"), "icon_wingpower" },
 	Luck = { Color3.fromHex("#7DF27A"), "icon_luck" },
+	SaveAll = { Color3.fromHex("#FF6FA8"), "icon_pets" },
 }
 
 local function tile(kind, text, count)
@@ -240,7 +241,7 @@ end
 
 -- money = what the claim pays beside its gifts (a day of the calendar)
 local function giftTiles(opened, money)
-	local tiles, pets, dust, kinds, minutes = {}, {}, tonumber(money) or 0, {}, {}
+	local tiles, pets, dust, kinds, minutes, saves = {}, {}, tonumber(money) or 0, {}, {}, 0
 	for _, g in opened do
 		if g.Kind == "Stardust" then
 			dust += tonumber(g.Stardust) or 0
@@ -251,10 +252,15 @@ local function giftTiles(opened, money)
 			minutes[g.Kind] = (minutes[g.Kind] or 0) + (tonumber(g.Minutes) or 0) -- two of a kind run one after the other
 		elseif g.Kind == "Pet" and type(g.Pet) == "table" then
 			table.insert(pets, g.Pet)
+		elseif g.Kind == "SaveAll" then
+			saves += tonumber(g.Count) or 0
 		end
 	end
 	if dust > 0 then
 		table.insert(tiles, tile("Stardust", "+$" .. UITheme.fmtShort(dust), dust))
+	end
+	if saves > 0 then
+		table.insert(tiles, tile("SaveAll", "SAVE ALL 3\nx" .. saves))
 	end
 	for _, kind in kinds do
 		local word = if kind == "Money" then "MONEY" elseif kind == "Train" then "TRAINING" else "LUCK"

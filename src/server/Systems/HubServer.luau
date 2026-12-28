@@ -1017,7 +1017,9 @@ end
 -- the money in the economy events. Returns what each one gave: { Kind, Minutes | Stardust | Pet }.
 local function openGifts(player: Player, data: any, defs: { any }, last: number, source: string): { Info }
 	local opened, keys = {}, {}
-	for _, def in defs do
+	local alwaysSaves = ctx.Get("MonetizationServer").OwnsPass(player, "MultiPet")
+	for _, d in defs do
+		local def = EventsConfig.GiftFor(d, alwaysSaves)
 		local got: Info = { Kind = def.Kind }
 		-- Day 25: a 2x Money gift to an owner of the 2x Money pass pays money, also while a boost runs (somebody's Party Boost)
 		local field = if def.Kind == "Potion" then "PotionLuckExpiresUnix" elseif def.Kind == "Train" then "TrainBoostExpiresUnix"
@@ -1027,6 +1029,10 @@ local function openGifts(player: Player, data: any, defs: { any }, last: number,
 			data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
 			got.Minutes = def.Minutes
 			table.insert(keys, field)
+		elseif def.Kind == "SaveAll" then
+			data.SaveAllCredits += def.Count
+			got.Count = def.Count
+			table.insert(keys, "SaveAllCredits")
 		elseif def.Kind == "Pet" then
 			local gacha = ctx.Get("PetGachaServer")
 			local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), def.Size, def.Mut, true) -- true: also into a full bag

@@ -107,6 +107,20 @@ local okAll, err = pcall(function()
 			end
 		end
 	end
+	local petDays, petChests = {}, 0
+	for day, r in EventsConfig.Daily.Rewards do
+		for _, def in r.Gifts do
+			if def.Kind == "Pet" then
+				table.insert(petDays, day)
+			end
+		end
+	end
+	for _, chest in EventsConfig.Chests do
+		for _, def in chest.Gifts do
+			petChests += if def.Kind == "Pet" then 1 else 0
+		end
+	end
+	check("daily: pets on days 2, 3, 5 and 7 only, none in a chest", table.concat(petDays, ",") == "2,3,5,7" and petChests == 0, table.concat(petDays, ",") .. " / " .. petChests)
 	check("pet gifts resolve in every section, each day's better than the one before", #giftBad == 0, table.concat(giftBad, ", "))
 	local prevEnd = 0
 	for i, z in ZonesConfig.List do

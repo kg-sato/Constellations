@@ -929,6 +929,8 @@ local function inside(opened, money)
 		elseif g.Kind == "Pet" and type(g.Pet) == "table" then
 			local pet = PetsConfig.Get(tostring(g.Pet.SpeciesId or ""))
 			table.insert(parts, if pet then pet.Name else "a pet")
+		elseif g.Kind == "SaveAll" then
+			table.insert(parts, "Save All 3 x" .. (tonumber(g.Count) or 1))
 		end
 	end
 	if dust > 0 then
@@ -1294,7 +1296,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "PetToBag" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "AirshipCard", "PetToBag" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -1519,6 +1521,26 @@ function HUDController.Init(ctx)
 			end
 		end })
 	end
+	local function free() -- no film, no training, no other window, no other card on its way
+		local cine = ctx.Get("Cinematics")
+		return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and not luckDue
+			and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true
+			and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
+			and not (M.AirshipCard and M.AirshipCard.Shown())
+	end
+	if M.AirshipCard then
+		M.AirshipCard.Mount(playerGui, { State = ctx.State, Open = openScreen, HubAction = hubAction, Ready = function()
+			return free() and not coach.Offer and not phoneBusy() and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true
+		end, OnChange = function() -- one popup at a time: the notices wait for it, and a banner looks again when it has gone
+			local on = M.AirshipCard.Shown()
+			if M.Toasts then
+				M.Toasts.SetHeld(on, "AirshipCard")
+			end
+			if M.LuckBanner and not on then
+				task.delay(0.2, M.LuckBanner.Wake)
+			end
+		end })
+	end
 	if M.OfflineScreen then
 		M.OfflineScreen.Mount({ State = ctx.State, Open = openScreen, Rows = function()
 			return if M.Currency then M.Currency.Rows() else {}
@@ -1526,12 +1548,7 @@ function HUDController.Init(ctx)
 			if lastMt then
 				layout(lastMt)
 			end
-		end, Ready = function() -- not over a film, the training, another window or a card on its way
-			local cine = ctx.Get("Cinematics")
-			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and not luckDue
-				and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true
-				and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
-		end })
+		end, Ready = free })
 	end
 	UITheme.watchLayout(hud, layout)
 
@@ -1639,6 +1656,9 @@ function HUDController.Start(ctx)
 	end
 	if M.OfferCard then
 		task.spawn(M.OfferCard.Run)
+	end
+	if M.AirshipCard then
+		task.spawn(M.AirshipCard.Run)
 	end
 	task.spawn(function() -- what a join opens, one after the other, once the save has loaded: today's present, then the Rested welcome
 		local lp = Players.LocalPlayer

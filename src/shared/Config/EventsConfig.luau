@@ -129,14 +129,22 @@ EventsConfig.PersonalBoosts = {
 --                            Money gift's BaseStardust / PenMinutes as money instead, the pass already doubles
 --   Pet                      EventsConfig.GiftPet, always of this Size and Mut, the one its card shows
 --   Stardust                 EventsConfig.Gift: BaseStardust or PenMinutes of pen income
+--   SaveAll                  Count landings on which all three pets are saved, as the Shop's Save All 3 (the save's SaveAllCredits);
+--                            for an owner of the pass that always does it, 2x Luck instead (GiftFor)
 local function money(minutes: number): any
 	return { Kind = "Money", Minutes = minutes, BaseStardust = 200 * minutes, PenMinutes = minutes }
+end
+
+-- a gift as this player gets it. alwaysSaves = he owns the Always Save All 3 pass
+function EventsConfig.GiftFor(def: any, alwaysSaves: boolean): any
+	return if def.Kind == "SaveAll" and alwaysSaves then { Kind = "Potion", Minutes = 10 * def.Count } else def
 end
 
 -- Daily Streak: 7 days, claim window resets after GraceHours. Luck starts on CLAIM (since 27 December claimed at the first login of the day, the first film he sees).
 -- 2026-12-26 (owner: "increase weekly rewards so that the day 2 one is really good and the rest scales off of that"): day 1
 -- welcomes, day 2 is worth coming back for, every later pet is worth more than the one before, and day 7's comes from the
 -- section after the player's best.
+-- 2026-12-28 (owner: "The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days").
 EventsConfig.Daily = {
 	GraceHours = 48,
 	CooldownHours = 20,
@@ -144,9 +152,9 @@ EventsConfig.Daily = {
 		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckX = 2, LuckMinutes = 15, Gifts = { { Kind = "Train", Minutes = 10 } } },
 		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.15, LuckX = 2, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Ruby" }, money(30) } },
 		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.20, LuckX = 3, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Diamond" }, money(35) } },
-		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckX = 3, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Large", Mut = "Diamond" }, money(40) } },
+		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckX = 3, LuckMinutes = 25, Gifts = { { Kind = "SaveAll", Count = 2 }, money(40) } },
 		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.30, LuckX = 4, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Diamond" }, money(45) } },
-		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckX = 4, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Rainbow" }, money(50) } },
+		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckX = 4, LuckMinutes = 30, Gifts = { { Kind = "SaveAll", Count = 3 }, money(50) } },
 		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckX = 5, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Ahead = true, Size = "Massive", Mut = "Rainbow" }, money(60) } },
 	},
 }
@@ -225,12 +233,13 @@ end
 
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 -- 2026-12-26 (owner: "Increase the rewrads for hourly 6 hour and daily instead of money"): boosts and pets in place of money.
+-- 2026-12-28 (owner: "change the small time increment rewards to not give pets"): Save All 3 in place of the pets.
 -- Every = n: the gift lies in one of n chests, the first one among them (ChestGifts). No 2x Money in the 24 hour one: all three
 -- open within a new player's first minutes, and 30 minutes more of it took him to the last wings a tenth sooner (tools/pace.py).
 EventsConfig.Chests = {
-	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 }, { Kind = "Pet", Below = 3, Size = "Normal", Mut = "None", Every = 3 } } },
-	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "Pet", Below = 2, Size = "Normal", Mut = "Golden" }, money(15) } },
-	["24h"] = { CooldownSeconds = 24 * 3600, Gifts = { { Kind = "Pet", Below = 1, Size = "Big", Mut = "Emerald" }, { Kind = "Potion", Minutes = 45 }, { Kind = "Train", Minutes = 45 } } },
+	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 }, { Kind = "SaveAll", Count = 1, Every = 3 } } },
+	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "SaveAll", Count = 1 }, { Kind = "Potion", Minutes = 20 }, money(15) } },
+	["24h"] = { CooldownSeconds = 24 * 3600, Gifts = { { Kind = "SaveAll", Count = 3 }, { Kind = "Potion", Minutes = 45 }, { Kind = "Train", Minutes = 45 } } },
 }
 -- What lies in a chest now. last = the unix second it was opened last (IslandChestClaims), 0 = never: it decides about an
 -- Every gift, so the window shows before the claim what the server will give.

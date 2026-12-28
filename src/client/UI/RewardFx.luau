@@ -68,6 +68,32 @@ function RewardFx.passOwner()
 	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", ",DoubleStardust,", 1, true) ~= nil
 end
 
+-- ... that saves all three pets of every landing: he gets 2x Luck where others get Save All 3 (EventsConfig.GiftFor)
+function RewardFx.alwaysSaves()
+	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", ",MultiPet,", 1, true) ~= nil
+end
+
+-- the light on what a gift shows: a pet (its picture View) or Save All 3 (its paws)
+function RewardFx.tint(view, color)
+	for _, d in view:GetDescendants() do
+		if d.Name == "Image" and d:IsA("ImageLabel") or d.Name == "View" and d.Parent == view then
+			d.ImageColor3 = color
+		end
+	end
+end
+
+-- Save All 3 as a gift: three of the Shop's paws (one alone reads as a pet), and how many times
+function RewardFx.saveAll(parent, count, rect, z)
+	local box = Kit.box(parent, "SaveAll", rect, z)
+	for i, p in { { 0.24, 0.6, -16 }, { 0.76, 0.6, 16 }, { 0.5, 0.36, 0 } } do
+		local paw = UITheme.icon(box, "icon_pets", { Name = "Paw" .. i, Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(p[1], p[2]), ZIndex = z })
+		paw.Rotation = p[3]
+	end
+	local label = Kit.text(box, { Name = "Times", Text = "x" .. count, Rect = { 0.8, 0.88, 0.56, 0.42 }, ZIndex = z + 4, Stroke = 0.16 })
+	UITheme.gradText(label, "Gold")
+	return box
+end
+
 -- a wide painting stored as image_l and image_r (tools/art/ui_rewards_art.py, halves: 800 of 1584 columns each)
 function RewardFx.halves(parent, name, image, rect, z)
 	local w = rect[3] * 800 / 1584

@@ -344,8 +344,14 @@ local function play(seed, skill)
 			end
 		end
 	end
+	local saves = 0 -- landings on which all three are saved (the save's SaveAllCredits)
 	local function openGift(g, from) -- HubServer's openGifts
 		local money = nil
+		if g.Kind == "SaveAll" then
+			saves += g.Count
+			note("free", from, { what = "Save All 3 x" .. g.Count })
+			return
+		end
 		if g.Kind == "Stardust" then
 			money = Events.Gift(g, best, income)
 			dust += money
@@ -577,6 +583,10 @@ local function play(seed, skill)
 			note("event", "drank an Olympus Potion")
 		end
 		local base = Luck.GetZoneTable(z, luck)
+		local multi = multi
+		if saves > 0 and multi < 3 then
+			saves, multi = saves - 1, 3
+		end
 		-- the offer (PetGachaServer.OfferLanding): three rolls, the first landing the starter pet and two plain ones; which `multi`
 		-- of them he wins is a draw (PetGachaServer.DrawOrder): the lowest one time in ten
 		local offered, pityNow, potion = {}, pity, god
