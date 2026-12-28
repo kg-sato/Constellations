@@ -35,6 +35,8 @@ TIP = ((255, 226, 122), (255, 206, 74), (228, 160, 50))
 WHITE, GOLD, PALE, LIGHT, IRIS = (255, 255, 255), (255, 200, 62), (255, 232, 138), (255, 226, 130), (94, 55, 30)
 METAL = ((226, 150, 36), GOLD, PALE)
 HEAD, NOD = (0, -2.30, 4.30), (3, 0, 0)
+LEGS = {"FL": ((1.02, -1.30, 2.45), (1.12, -1.38, 1.45), (1.14, -1.46, .84), (1.15, -1.62)), "FR": ((-1.02, -1.30, 2.45), (-1.12, -1.22, 1.45), (-1.14, -1.22, .84), (-1.15, -1.38)),
+        "HL": ((.98, 1.60, 2.40), (1.12, 1.30, 1.45), (1.12, 1.86, .85), (1.15, 1.60)), "HR": ((-.98, 1.60, 2.40), (-1.12, 1.18, 1.45), (-1.12, 1.67, .85), (-1.15, 1.41))}
 SIGHT, EYES = X.unit((.68, -.73, .05)), A((.93, -.92, .29))   # the way it looks, the place of the L eye in the head
 
 
@@ -66,20 +68,15 @@ def head(b, clay):
     f = b.head
     one = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: f.add(c, h, rot, tone, twin=False, **k)                   # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: f.add(c, h, rot, tone, twin=True, **k)                    # noqa: E731
-    # masses: skull, the long deep muzzle in two steps, jaw
-    one((0, -.08, .02), (.92, .78, .60))
-    one((0, -.02, .63), (.68, .68, .11), (-2, 0, 0), BACK)
-    one((0, -1.08, -.10), (.60, .50, .58))
-    two((.60, -1.20, -.30), (.18, .40, .36), (0, 0, -4))
-    one((0, -1.74, .14), (.66, .46, .27))
-    one((0, -.95, -.74), (.58, .72, .12), (5, 0, 0), DEEP)
-    # the flat line from the nose to the crown, broken towards the sides
-    one((0, -.98, .55), (.50, .62, .10), (4, 0, 0), BACK)
-    one((0, -1.62, .47), (.42, .52, .09), (7, 0, 0), SADDLE)
-    two((.72, -.02, .55), (.20, .62, .13), (0, 34, 0), BACK)
-    two((.58, -1.02, .44), (.19, .56, .12), (4, 34, -5))
-    two((.50, -1.64, .33), (.16, .46, .11), (7, 36, -7), SADDLE)
-    one((0, -.52, .72), (.44, .16, .07), (10, 0, 0), BACK)
+    # four calls: skull with its snout, cheeks, lips, jaw; the head is a heavy one: deep, blunt, a flat line from the crown to the nose
+    h = Frame(clay, "Head", HEAD, NOD, k=1.52)
+    K.skull(h, COAT, "heavy")
+    K.cheeks(h, COAT, "heavy")
+    K.lips(h, CREAM, "heavy", long=1.10)
+    K.jaw(h, LIP, "heavy", long=1.09)
+    one((0, -1.20, -.455), (.49, .86, .030), (0, 0, 0), LINE, bev=0)        # the dark between the lips: the thin line of a smile, and the cleft
+    one((0, -2.17, -.22), (.05, .10, .17), (0, 0, 0), LINE, bev=0)
+    one((0, -1.62, .500), (.40, .46, .055), (7, 0, 0), SADDLE, bev=.045)
     # the nose: one broad flat pad of leather that wraps over the edge of the muzzle, two small notches in it, far apart, each under the ledge
     one((0, -2.16, .21), (.47, .13, .20), (0, 0, 0), NOSE)
     one((0, -2.08, .43), (.40, .23, .065), (9, 0, 0), NOSE)
@@ -89,43 +86,16 @@ def head(b, clay):
     one((0, -2.24, .045), (.42, .105, .055), (-6, 0, 0), NOSE)
     two((.33, -2.25, .19), (.10, .05, .10), (0, 0, 0), LINE, bev=0)
     one((0, -2.27, .0), (.07, .08, .07), (0, 45, 0), NOSE)
-    # the mouth: a cream muzzle; the upper lip swells in two soft halves with a short cleft under the nose and steps up at the corners, the lower lip follows it,
-    # and the thin line of the smile is the gap between them
-    one((0, -1.70, -.26), (.69, .50, .22), (0, 0, 0), CREAM)
-    two((.325, -1.99, -.250), (.305, .32, .200), (0, 0, 5), CREAM, bev=.080)
-    two((.625, -1.86, -.215), (.13, .29, .175), (0, 0, 34), CREAM, bev=.050)
-    two((.700, -1.42, -.23), (.050, .44, .170), (5, 0, -5), CREAM)
-    one((0, -2.20, -.25), (.05, .05, .17), (0, 0, 0), LINE, bev=0)
-    one((0, -1.72, -.48), (.46, .50, .07), (0, 0, 0), LINE, bev=0)
-    one((0, -1.80, -.565), (.50, .44, .100), (0, 0, 0), LIP, bev=.030)
-    two((.575, -1.78, -.500), (.15, .43, .100), (0, -26, 14), LIP, bev=.035)
-    two((.665, -1.40, -.45), (.050, .43, .07), (5, -20, -5), LIP)
-    one((0, -1.66, -.72), (.44, .44, .09), (-4, 0, 0), LIP)
-    for x, z in ((.24, -.20), (.42, -.21), (.33, -.32)):    # where the whiskers sit
-        two((x, -2.306 + .088 * (x - .325), z), (.020, .02, .020), (0, 45, 5), SADDLE, bev=0)
-    two((.60, -1.34, .12), (.13, .24, .15), (0, 0, -8))    # it closes the step before the eye
-    two((.665, -1.80, .20), (.045, .28, .17), (6, 0, -3))   # the side of the muzzle: the wing of the nose, a hollow, the root of the cheek
-    two((.60, -1.12, -.69), (.17, .46, .11), (9, 22, -5))
-    two((.735, -.84, -.38), (.09, .12, .12), (28, 0, -8), BACK)
-    # cheek bone from the muzzle to under the eye, the heavy muscle of the cheek, the corner of the jaw
-    two((.84, -1.02, -.07), (.13, .60, .12), (9, 8, -8), BACK)
-    two((.80, -1.02, -.24), (.08, .46, .18), (6, 0, -6))
-    two((.95, -.24, -.24), (.18, .50, .34), (6, 0, 2), bev=.060)
-    two((.86, -.34, -.57), (.22, .48, .13), (9, 26, 2), DEEP)
-    two((.80, .22, -.48), (.24, .24, .20), (34, 0, 0), DEEP)
-    two((.93, .22, .26), (.11, .50, .25), (0, 10, 2))
-    one((0, .66, .20), (.72, .16, .40), (-10, 0, 0))
-    two((.46, -.92, .47), (.22, .56, .11), (4, 22, -5), BACK)
-    two((.70, -.42, .50), (.23, .34, .13), (4, 28, -4), BACK)
-    hair = lambda p, out, flow, cols, rows, wide, long, tones, **k: clay.coat("Head", f.at(p), f.R @ A(out, float), f.R @ A(flow, float), cols, rows, wide, long, tones, **k)    # noqa: E731
-    hair((1.13, -.26, -.20), (1, .02, .0), (0, 1, -.36), 4, 2, .17, .46, (BACK, COAT, DEEP))
-    hair((.0, .12, .745), (0, 0, 1), (0, 1, -.02), 5, 1, .20, .50, (BACK,), twin=False, lift=5)
+    for x, z in ((.20, -.17), (.38, -.18), (.29, -.29)):    # where the whiskers sit
+        two((x, -2.318, z), (.020, .02, .020), (0, 45, 0), SADDLE, bev=0)
+    # one row of hair where the cheek ends
+    f.coat((1.09, .06, -.22), (1, .10, .0), (0, 1, -.36), 3, 1, .25, .56, (COAT,))
     # the eye in its socket; the brow falls a little to the outside, that makes it kind
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ SIGHT, COAT), COAT, BACK, LIDS, LINE)
     # small round ears far back: a cup of eight blocks with a rim
     out = X.unit((.50, -.84, .18))
     x = X.unit(np.cross((0, 0, 1.0), out)) * -1
-    g = Frame(clay, "EarL", (.92, -1.94, 5.07), R=np.stack([x, -out, X.unit(np.cross(x, -out))], 1), twin=True)
+    g = Frame(clay, "EarL", (.90, -1.93, 4.98), R=np.stack([x, -out, X.unit(np.cross(x, -out))], 1), twin=True)
     if g.R[2, 2] < 0:
         g.R = g.R @ np.diag((1.0, 1, -1))
     g.add((0, .02, -.10), (.12, .09, .16), tone=COAT)
@@ -141,83 +111,29 @@ def head(b, clay):
 def body(b, clay):
     one = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: clay.add("Body", c, h, rot, tone, **k)                     # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: clay.add("Body", c, h, rot, tone, twin=True, **k)          # noqa: E731
-    # the masses, inside: nothing of them shows but what lies between the hoops
-    one((0, -.95, 2.96), (1.12, .95, .88), (0, 0, 0), DEEP)
-    one((0, .75, 2.96), (1.24, 1.10, .92), (0, 0, 0), DEEP)
-    one((0, 1.95, 2.80), (.92, .60, .76), (0, 0, 0), DEEP)
-    one((0, -1.80, 3.66), (.74, .55, .60), (-26, 0, 0), DEEP)
-    # the barrel: hoops of turned blocks, each a little wider or narrower than the last, light along the back, pale below
-    round_ = (BACK, BACK, COAT, COAT, DEEP, BELLY)
-    for y, z, rx, rz, long, tilt, under in ((-1.26, 2.94, 1.36, 1.13, .40, -3, ()), (-.56, 3.00, 1.53, 1.19, .42, 0, (0, 1, 2)), (.30, 2.98, 1.50, 1.17, .48, 0, (0, 1, 2)), (1.12, 2.96, 1.55, 1.19, .40, 0, ()),
-                                            (1.78, 2.88, 1.43, 1.12, .34, -6, ())):
-        clay.ring("Body", (0, y, z), rx, rz, long, round_, tilt, under=under)
-    # neck: hoops that turn step by step from the line of the back to the line of the head, the nape a step higher
-    for y, z, rx, rz, long, tilt in ((-1.66, 3.20, 1.22, 1.02, .30, -13), (-1.90, 3.52, 1.06, .89, .28, -23), (-2.10, 3.82, .93, .75, .26, -28)):
-        clay.ring("Body", (0, y, z), rx, rz, long, (BACK, BACK, COAT, COAT, DEEP, DEEP), tilt, under=(2, 3))
-    two((.90, -1.98, 3.66), (.16, .40, .50), (-26, 0, 8), bev=.070)     # its sides are two calm rolls, not many small pieces
-    two((1.10, -1.60, 3.30), (.18, .42, .52), (-15, 0, 5), bev=.080)
-    one((0, -1.66, 4.30), (.32, .50, .09), (-22, 0, 0), BACK)
-    # chest: a full breast in front of the neck, the breast bone that carries the shield, a muscle on each side, the lower edge turned in
-    one((0, -1.50, 2.58), (1.10, .56, .66))
-    two((1.13, -1.62, 2.56), (.15, .38, .58), (0, 0, 15))
-    one((0, -2.06, 2.56), (.42, .22, .58), (0, 0, 0), BACK)
-    two((.62, -2.09, 2.50), (.42, .20, .48), (4, 0, 14), bev=.050)
-    two((.60, -2.10, 3.02), (.44, .18, .12), (-6, -8, 13), BACK)
-    one((0, -1.76, 1.98), (.74, .34, .13), (-24, 0, 0), DEEP)
-    # the hind quarters: a croup that falls to the tail, two full round halves with a dark seam between them
-    one((0, 2.16, 3.58), (.74, .46, .20), (-20, 0, 0), BACK, bev=.085)
-    two((.88, 2.02, 3.32), (.34, .50, .20), (-13, 42, 0), BACK, bev=.070)
-    one((0, 2.40, 3.17), (.54, .36, .26), (-31, 0, 0), BACK, bev=.085)
-    one((0, 2.36, 2.60), (.24, .34, .64), (0, 0, 0), DEEP)
-    two((.55, 2.40, 2.72), (.42, .40, .50), (-6, 0, -16), bev=.120)
-    two((.56, 2.38, 2.22), (.37, .32, .22), (18, 0, -15), DEEP, bev=.060)
-    two((1.12, 2.08, 2.90), (.24, .36, .56), (-6, 0, -26), bev=.070)
-    # the fold before the thigh, the hair along the belly
-    two((1.36, 1.16, 2.30), (.15, .20, .40), (-26, 0, 0), DEEP)
-    for i in range(6):
-        clay.hair("Body", (1.12, -.66 + .30 * i, 2.10), (.75, 0, -.65), (0, .75, -.7), .20, .38 + .06 * (i % 2), DEEP if i % 2 else COAT, 6)
-    # hair in bunches where it is long: down the nape, on the breast beside the shield, over the croup, on the hind quarters
-    clay.coat("Body", (0, -1.80, 4.41), (0, .42, 1), (0, 1, -.42), 4, 3, .19, .50, (BACK, COAT, COAT), twin=False)
-    clay.coat("Body", (.69, -2.27, 2.34), (.24, -1, 0), (0, .16, -1), 3, 1, .20, .50, (COAT, BACK))
-    clay.coat("Body", (0, 1.70, 4.03), (0, .20, 1), (0, 1, -.30), 5, 2, .20, .52, (BACK, COAT), twin=False)
-    clay.coat("Body", (.66, 2.76, 2.50), (.28, 1, 0), (0, .06, -1), 3, 1, .20, .46, (COAT, BACK))
-    clay.add("Tail", (0, 2.86, 2.84), (.19, .20, .17), (-32, 0, 0), COAT)
-    clay.add("Tail", (0, 3.02, 2.66), (.13, .13, .13), (-52, 0, 0), DEEP)
-    clay.add("Tail", (0, 3.02, 2.80), (.09, .16, .045), (-44, 0, 0), BACK)
+    # one closed piece from the throat over the barrel to the rump, light along the back, pale below
+    round_, neck = (BACK, BACK, COAT, COAT, DEEP, BELLY), (BACK, BACK, COAT, COAT, COAT, COAT)
+    for y, z, rx, rz, long, tilt, tones in ((-2.12, 3.84, .90, .73, .24, -28, neck), (-1.90, 3.52, 1.05, .89, .28, -22, neck), (-1.60, 3.18, 1.24, 1.03, .30, -11, neck), (-1.20, 2.95, 1.38, 1.13, .36, -3, round_),
+                                            (-.50, 3.00, 1.52, 1.19, .42, 0, round_), (.30, 2.98, 1.52, 1.18, .48, 0, round_), (1.12, 2.96, 1.54, 1.19, .40, 0, round_), (1.78, 2.88, 1.42, 1.11, .34, -6, round_),
+                                            (2.24, 2.76, 1.18, .97, .26, -12, round_), (2.52, 2.68, .92, .80, .18, -18, round_)):
+        clay.ring("Body", (0, y, z), rx, rz, long, tones, tilt)
+    # what stands out of it: a breast in two full halves with the bone between them that carries the shield, two round hind quarters
+    clay.tube("Body", [(0, -1.96, 3.36), (0, -2.24, 2.90), (0, -2.24, 2.36), (0, -1.86, 1.96)], [(.30, .14), (.42, .20), (.42, .20), (.36, .14)], (0, -1, 0), BACK)
+    clay.tube("Body", [(.46, -2.08, 3.86), (.60, -2.06, 3.36), (.70, -2.04, 2.84), (.70, -1.98, 2.34), (.62, -1.62, 1.98)], [(.26, .10), (.42, .20), (.48, .25), (.46, .24), (.32, .14)], (.25, -1, 0), COAT, twin=True)
+    clay.tube("Body", [(.66, 1.86, 3.40), (.78, 2.16, 2.94), (.78, 2.14, 2.40), (.68, 1.80, 1.94)], [(.30, .10), (.52, .20), (.54, .20), (.38, .10)], (.55, 1, 0), COAT, twin=True)
+    # hair only where it is long: a round of broad locks down the nape, a fringe under the belly, a few behind
+    clay.strands("Body", (0, -1.62, 3.34), 1.16, 1.02, range(-42, 43, 28), 1.0, .38, ((BACK, BACK),), back=(0, 1, -.42), curl=((.20, .0, .52), (.02, .02, .48)), slim=(1, .66))
+    clay.strands("Body", (0, 1.50, 2.94), 1.38, 1.12, range(-45, 46, 30), .90, .44, ((BACK, BACK),), back=(0, 1, -.30), curl=((.10, .0, .52), (-.06, .02, .48)), slim=(1, .66))
+    for i in range(4):
+        clay.hair("Body", (1.12, -.56 + .46 * i, 2.10), (.75, 0, -.65), (0, .75, -.7), .34, .46 + .06 * (i % 2), COAT, 6)
+    clay.tube("Tail", [(0, 2.62, 3.00), (0, 2.92, 2.84), (0, 3.10, 2.62)], [(.19, .15), (.17, .15), (.10, .10)], (0, .3, 1), COAT)
+
 
 
 def legs(b, clay):
-    # ---- in front: shoulder blade, its cap, the point of the shoulder, upper arm, elbow
-    far = lambda p, dy: (0, dy if p == "Shin" else dy * .35, 0)                                                 # noqa: E731
-    fore = lambda p, c, h, rot=(0, 0, 0), tone=COAT, **k: clay.add(p + "FL", c, h, rot, tone, twin=True, shift=far(p, .24), **k)      # noqa: E731
-    hind = lambda p, c, h, rot=(0, 0, 0), tone=COAT, **k: clay.add(p + "HL", c, h, rot, tone, twin=True, shift=far(p, -.19), **k)     # noqa: E731
-    fore("Leg", (1.29, -1.27, 3.02), (.25, .40, .62), (-6, 0, 0), bev=.080)
-    fore("Leg", (1.42, -1.22, 2.68), (.18, .38, .44), (-8, 0, 0), BACK, bev=.060)
-    fore("Leg", (1.20, -1.62, 2.52), (.34, .24, .30), (14, 0, 10))
-    fore("Leg", (1.16, -1.30, 2.12), (.50, .49, .48), (7, 0, 0))
-    fore("Leg", (1.55, -1.22, 1.84), (.10, .35, .30), (10, 0, 0), BACK, bev=.040)
-    fore("Leg", (1.20, -1.70, 2.02), (.31, .09, .30), (8, 0, 0), BACK)
-    fore("Leg", (1.20, -.92, 1.74), (.29, .17, .20), (40, 0, 0), DEEP)
-    for i in range(2):
-        fore("Leg", (1.32 - .24 * i, -.76, 1.62), (.10, .06, .19), (24, 0, 0), COAT)
-    fore("Shin", (1.14, -1.36, 1.46), (.46, .44, .31), (6, 0, 0))
-    fore("Shin", (1.14, -1.42, 1.02), (.40, .40, .40), (3, 0, 0))
-    fore("Shin", (1.15, -1.46, .60), (.36, .35, .16), (0, 0, 0), DEEP)
-    # ---- behind: haunch with its cap, thigh, knee, calf, hock, the long middle foot
-    hind("Leg", (1.04, 1.72, 2.72), (.42, .72, .66), (-10, 0, 0))
-    hind("Leg", (1.45, 1.66, 2.46), (.14, .52, .48), (4, -4, 0), BACK, bev=.060)
-    hind("Leg", (1.16, 1.46, 2.10), (.42, .54, .46), (18, 0, 0))
-    hind("Leg", (1.52, 1.40, 1.78), (.09, .36, .28), (14, 0, 0), BACK, bev=.040)
-    hind("Leg", (1.18, 1.08, 1.68), (.33, .20, .24), (24, 0, 0), BACK)
-    hind("Leg", (.96, 2.36, 2.40), (.36, .22, .46), (12, 0, 0), DEEP)
-    for i in range(3):
-        hind("Leg", (1.40 - .26 * i, 2.40, 2.02 - .05 * i), (.11, .055, .22), (16, 0, 0), COAT if i % 2 else DEEP)
-    hind("Shin", (1.13, 1.58, 1.34), (.42, .46, .34), (-18, 0, 0))
-    hind("Shin", (1.12, 1.94, .98), (.36, .26, .24), (-18, 0, 0))
-    hind("Shin", (1.12, 2.14, 1.06), (.15, .08, .12), (-18, 0, 0), DEEP)
-    hind("Shin", (1.13, 1.82, .70), (.38, .35, .30), (8, 0, 0), DEEP)
-    for tag, sg, far_ in (("L", 1, 0), ("R", -1, 1)):         # haunch: the hair of its hind edge
-        clay.coat("LegH" + tag, (1.58 * sg, 1.84 - .07 * far_, 2.66), (sg, 0, 0), (0, .72, -.75), 4, 2, .17, .46, (BACK, COAT, DEEP), twin=False)
+    """four pillars: each upper leg one piece with its muscle, each lower leg one piece down to the foot"""
+    for tag, (h, k, w, foot) in LEGS.items():
+        clay.leg(tag, h, k, w, foot, (BACK, COAT, COAT, DEEP, (DEEP, SOLE)), s=1.42, tuft=False)
     clay.paw("ShinFL", 1.15, -1.62, (-.33, -.11, .11, .33), .098, SOLE, CLAW, LINE, twin=True, shift=(0, .24, 0))
     clay.paw("ShinHL", 1.15, 1.60, (-.27, 0, .27), .125, SOLE, CLAW, LINE, twin=True, shift=(0, -.19, 0))
 

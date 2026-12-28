@@ -208,6 +208,7 @@ def wings(clay):
     webs = [(TIPS[0], TIPS[1]), (TIPS[1], TIPS[2]), (TIPS[2], TIPS[3]), (TIPS[3], [WRIST, *INNER]), (INNER, SIDE)]
     for i, (a, c) in enumerate(webs):
         clay.web("WingL", a, c, out, NEBULA if i < 4 else NEBULA[:5] + [NEBULA[4], NEBULA[5]])
+        del clay.all[-4:]                                   # its last band, short steps across the finger ends, looks like torn bits: strips along the fingers stand there
         # stars in the skin: small squares of light that stand on a corner
         for t, u, r in (((.62, .5, .115), (.42, .28, .065)), ((.56, .52, .10), (.74, .22, .060)), ((.40, .5, .070), (.66, .48, .105)), ((.62, .5, .085),), ((.55, .5, .070),))[i]:
             at = lambda line: A([np.interp(t, np.linspace(0, 1, len(line)), A(line, float)[:, q]) for q in range(3)])        # noqa: E731, B023
@@ -226,10 +227,12 @@ def wings(clay):
     clay.add("WingL", WRIST, (.27, .27, .27), (20, 40, 10), TOP, twin=True, bev=.06)
     # fingers: tapering bars with a knuckle in the middle and a claw at the end
     for t in TIPS:
-        c = F.curve(t, 4)
+        c = A(F.curve(t, 4), float)
         for i, (a, z) in enumerate(zip(c, c[1:])):
             r = (.135, .110, .085, .060)[i]
             clay.bar("WingL", a, z, out, r, r * 1.15, TOP if i % 2 else HIDE, twin=True, cut=(-.05, 1.05))
+        for t0, t1, wide in ((.70, .87, .19), (.84, .97, .115)):    # the skin runs out along the finger in two narrowing steps
+            clay.bar("WingL", *(A([np.interp(k, np.linspace(0, 1, 5), c[:, q]) for q in range(3)]) for k in (t0, t1)), out, wide, .026, NEBULA[5], twin=True)
         clay.add("WingL", c[2], (.13, .13, .13), (30, 30, 0), LOW, twin=True, bev=0)
         d = X.unit(c[4] - c[3])
         clay.horn("WingL", [c[4] - d * .08, c[4] + d * .20, c[4] + d * .42 + (0, 0, -.10)], out, .078, (STEEL, BONE), slim=(1, .5), twin=True)

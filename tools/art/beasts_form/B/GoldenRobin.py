@@ -122,7 +122,7 @@ def body(b, clay):
     # ---- the tail: seven long feathers, the middle one on top, short ones over their roots
     for i, (p, q, up, w, shape) in enumerate(b.fan):
         if shape == "feather":
-            clay.feather("Tail", p, q, up, w * .92, .045, (PLUME, WARM, BRIGHT), ((0, .55, .80), (.50, .84, 1), (.80, 1, .60)), AMBER, lift=.05 - .014 * abs(i // 2 - 3))
+            clay.feather("Tail", p, q, up, w * .92, .045, (PLUME, WARM, WARM, BRIGHT), ((0, .55, .80), (.50, .68, 1), (.66, .84, 1), (.80, 1, .60)), AMBER, lift=.05 - .014 * abs(i // 2 - 3))
         else:
             clay.feather("Tail", p, q, up, w * .86, .045, (WARM, GILT), ((0, .72, .9), (.66, 1, .58)), lift=.09 - .012 * abs(i // 2 - 3))
 

@@ -51,48 +51,26 @@ def head(b, clay):
     one = lambda c, h, rot=(0, 0, 0), tone=SILVER, **k: f.add(c, h, rot, tone, twin=False, **k)                 # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=SILVER, **k: f.add(c, h, rot, tone, twin=True, **k)                  # noqa: E731
     bar = lambda a, z, up, w, t, tone=SILVER, **k: f.bar(a, z, up, w, t, tone, **dict(dict(twin=True, bev=.022), **k))      # noqa: E731
-    # masses: skull, the snout in two steps, the roof of the mouth
-    one((0, .02, .22), (.48, .44, .36))
-    one((0, -.98, .15), (.195, .66, .165))
-    one((0, -1.02, -.02), (.265, .56, .10), (0, 0, 0), MID)
-    one((0, -1.50, .05), (.20, .20, .13), (0, 0, 0), SILVER, bev=.05)
-    one((0, -.92, -.125), (.21, .62, .02), (0, 0, 0), GUM, bev=0)
-    # the line from the brow to the nose: forehead, a step between the eyes, the bridge that gets narrower
-    one((0, -.16, .60), (.26, .32, .07), (9, 0, 0), WHITE)
-    one((0, -.52, .50), (.15, .22, .07), (24, 0, 0), INDIGO)
-    one((0, -.86, .355), (.135, .28, .055), (10, 0, 0), WHITE)
-    one((0, -1.32, .25), (.115, .26, .05), (12, 0, 0), WHITE)
-    # the nose: a pad with its own step, two nostrils, the split under it
-    one((0, -1.72, .10), (.135, .07, .095), (0, 0, 0), NIGHT, bev=.035)
+    # four calls: skull with its snout, cheeks, lips, further down the jaw
+    K.skull(f, SILVER)
+    K.cheeks(f, SILVER)
+    K.lips(f, WHITE, gum=GUM)
+    one((0, -.92, -.150), (.21, .60, .02), (0, 0, 0), GUM, bev=0)
+    one((0, -.50, .530), (.105, .24, .045), (26, 0, 0), INDIGO)
+    # the nose: a pad with its own step, two nostrils, the split under it; the soft front of the lip
+    one((0, -1.56, -.015), (.205, .13, .105), (0, 0, 0), WHITE, bev=.08)
+    one((0, -1.72, .10), (.135, .07, .095), (0, 0, 0), NIGHT, bev=.05)
     one((0, -1.66, .20), (.115, .11, .035), (10, 0, 0), NIGHT)
     two((.075, -1.785, .10), (.032, .02, .035), (0, -20, 12), PIT, bev=0)
-    one((0, -1.71, -.03), (.022, .03, .06), (0, 0, 0), NIGHT, bev=0)
-    # the snarl: three wrinkles a side climb from the lip to the bridge, the lip is drawn up over the fang
-    for i in range(3):
-        bar((.215 + .012 * i, -1.36 + .20 * i, .03), (.150, -1.22 + .20 * i, .285 + .02 * i), (1, 0, .3), .045, .035, WHITE if i % 2 == 0 else SILVER, bev=0)
-    bar((.17, -1.66, .03), (.235, -1.36, .06), (1, -.2, 0), .075, .055, WHITE, bev=.03)
-    bar((.235, -1.40, .02), (.300, -.60, -.09), (1, 0, 0), .075, .05, SILVER)
-    bar((.225, -1.50, -.06), (.300, -.50, -.16), (1, 0, 0), .025, .04, GUM, bev=0)
-    # cheek bone under the eye, cheek, the heavy muscle that shuts the jaw
-    bar((.27, -1.04, .06), (.62, -.24, .14), (.8, -.5, .2), .085, .10, WHITE)
-    bar((.31, -.86, -.08), (.62, -.10, -.06), (1, -.3, 0), .12, .11)
-    two((.50, -.10, -.22), (.12, .28, .16), (18, 0, 0), MID)
-    two((.50, -.16, .30), (.12, .30, .20), (0, 0, -6), MID)
-    # the eye: brow and lids fall to the nose, dark skin round it with a stroke to the ear; two heavy brows of the skull lie over it
-    e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, SILVER)
-    K.eye_blocks(e, SILVER, INDIGO, INDIGO, NIGHT, fall=-17, slant=-13, s=.98)
-    e.bar((.36, -.05, .02), (.76, .05, .17), (0, -1, 0), .05, .06, INDIGO)
-    bar((.10, -.98, .34), (.60, -.36, .55), (.1, -.5, 1), .085, .080, WHITE, bev=.03)
-    bar((.17, -.74, .47), (.60, -.14, .62), (.1, -.4, 1), .110, .080)
-    two((.36, -.20, .52), (.20, .28, .10), (6, 16, 0), MID)
-    # the jaw hangs open: two sides, a chin, gums; its hair
+    one((0, -1.705, -.03), (.020, .03, .06), (0, 0, 0), NIGHT, bev=0)
+    # the eye in one closed frame with its lids; a heavy brow of the skull lies over it
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), LOOK, SILVER), SILVER, INDIGO, INDIGO, NIGHT, fall=-17, slant=-16, s=.98)
+    K.brow(f, WHITE, ((.03, -1.06, .31), (.20, -.86, .425), (.46, -.54, .565), (.68, -.18, .64)), .125, .085)
+    # the jaw hangs open; gums, three broad locks under the chin
     j = b.jaw
-    j.add((0, -.82, -.33), (.20, .56, .085), tone=MID)
-    j.add((0, -.36, -.34), (.34, .24, .12), tone=MID)
-    j.add((0, -1.38, -.31), (.155, .13, .10), tone=SILVER, bev=.05)
-    j.add((.215, -.86, -.27), (.05, .48, .07), (0, 0, -7), SILVER, twin=True)
-    j.add((0, -.86, -.235), (.185, .50, .02), tone=GUM, bev=0)
-    j.coat((0, -.98, -.41), (0, 0, -1), (0, 1, -.1), 3, 3, .14, .36, (SILVER, MID, DUSK), twin=False)
+    K.jaw(j, SILVER)
+    j.add((0, -.84, -.228), (.185, .50, .02), tone=GUM, bev=0)
+    j.coat((0, -.62, -.46), (0, 0, -1), (0, 1, -.1), 3, 1, .19, .46, (MID,), twin=False)
     # tongue and teeth: blocks too, the fangs of two pieces
     j.add((0, -.72, -.17), (.125, .36, .035), (-4, 0, 0), TONGUE, part="JawFace")
     j.add((0, -1.14, -.165), (.105, .14, .035), (10, 0, 0), TONGUE, part="JawFace")
@@ -116,48 +94,44 @@ def head(b, clay):
 
 
 def mane(clay):
+    """one storm of broad locks: every round of them grows the same way and lies over the roots of the next, what is under it has nearly its colour"""
     m = lambda y, z: P + (0, y, z)                                                                              # noqa: E731
-    for y, z, rx, rz in ((-.05, -.03, .74, .80), (.42, -.08, .94, 1.04), (.98, -.15, 1.06, 1.18), (1.55, -.28, 1.04, 1.16), (2.10, -.45, .82, .84)):      # what lies under the hair
-        clay.add("Mane", m(y, z), (rx, .33, rz * .66), tone=DUSK, bev=0)
-        clay.add("Mane", m(y, z), (rx * .66, .32, rz), tone=DUSK, bev=0)
-    light, dark = ((MID, SILVER, WHITE), (DUSK, MID, WHITE)), ((INDIGO, MID, SILVER), (DUSK, MID, SILVER))
+    clay.tube("Mane", [m(-.30, -.02), m(.10, -.05), m(.70, -.10), m(1.35, -.22), m(2.00, -.42), m(2.42, -.52)], [(.62, .68), (.86, .94), (1.04, 1.16), (1.08, 1.20), (.90, .92), (.62, .64)], (0, 0, 1), MID)
+    near, far = ((SILVER, SILVER, WHITE), (MID, SILVER, WHITE)), ((MID, MID, SILVER), (MID, SILVER, SILVER))
     ring = lambda n, turn=0: np.arange(n) * 360 / n + turn                                                      # noqa: E731
-    clay.strands("Mane", m(2.10, -.42), .98, 1.00, range(-154, 155, 28), .98, .25, dark)       # short: the cloth behind it must stay in sight
-    clay.strands("Mane", m(1.40, -.20), 1.16, 1.28, ring(15, 12), 1.40, .27, dark)
-    clay.strands("Mane", m(.72, -.10), 1.10, 1.22, ring(15), 1.80, .27, light)
-    clay.strands("Mane", m(.12, -.05), .92, 1.00, [-12, 12, *range(58, 305, 22)], 1.75, .24, light)
+    clay.strands("Mane", m(2.08, -.42), .98, 1.00, range(-150, 151, 30), 1.02, .30, far)       # short: the cloth behind it must stay in sight
+    clay.strands("Mane", m(1.36, -.20), 1.16, 1.28, ring(12, 15), 1.50, .34, far)
+    clay.strands("Mane", m(.68, -.10), 1.10, 1.22, ring(12), 1.75, .34, near)
+    clay.strands("Mane", m(.08, -.05), .92, 1.00, [-14, 14, *range(60, 301, 24)], 1.75, .29, near)
     # the ruff round the face: shorter, laid back along the neck
-    clay.strands("Mane", m(-.22, -.06), .76, .84, [0, *range(64, 300, 21)], 1.15, .15, ((SILVER, WHITE), (MID, SILVER)), curl=((.62, .06, .50), (.10, .16, .50)), slim=(1, .55))
+    clay.strands("Mane", m(-.24, -.06), .76, .84, [0, *range(66, 297, 23)], 1.30, .19, ((SILVER, WHITE),), curl=((.60, .06, .50), (.10, .14, .50)), slim=(1, .60))
 
 
 def body(b, clay):
     one = lambda c, h, rot=(0, 0, 0), tone=SILVER, **k: clay.add("Body", c, h, rot, tone, **k)                   # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=SILVER, **k: clay.add("Body", c, h, rot, tone, twin=True, **k)        # noqa: E731
-    one((0, -1.0, 3.36), (.70, 1.0, .82), tone=DUSK, bev=0)
-    one((0, .9, 3.50), (.62, 1.25, .46), tone=DUSK, bev=0)
     # the trunk: deep at the chest, drawn up at the belly; the night lies on its back
-    fur, night = (SILVER, SILVER, SILVER, MID, DUSK, DUSK), (INDIGO, INDIGO, SILVER, MID, DUSK, MID)
+    fur, night = (SILVER, SILVER, SILVER, MID, MID, MID), (INDIGO, INDIGO, SILVER, SILVER, MID, MID)
     for y, z, rx, rz, long, tilt, tones in ((-1.80, 3.46, .82, 1.00, .34, 0, fur), (-1.20, 3.32, .98, 1.16, .36, 0, fur), (-.55, 3.28, 1.00, 1.12, .38, 4, night), (.10, 3.37, .90, .90, .36, 9, night),
                                             (.74, 3.48, .78, .68, .36, 6, night), (1.36, 3.52, .84, .64, .34, 0, night), (1.92, 3.48, .84, .66, .32, -6, night), (2.32, 3.42, .62, .54, .18, -10, night)):
         clay.ring("Body", (0, y, z), rx, rz, long, tones, tilt, thick=.14)
     for i in range(6):                                      # the torn lower edge of the night
-        clay.hair("Body", (.80 - .02 * i, -.42 + .42 * i, 3.98 - .02 * i), (1, 0, .42), (0, .35, -1), .24, .40 + .20 * (i % 2), INDIGO, 5)
+        clay.hair("Body", (.80 - .02 * i, -.42 + .42 * i, 3.98 - .02 * i), (1, 0, .42), (0, .35, -1), .34, .34 + .16 * (i % 2), INDIGO, 4)
     two((.40, 2.34, 3.20), (.30, .22, .40), (10, 0, -16), MID, bev=.06)
     # long hair: a crest down the spine, a fringe under the chest and before the thigh
-    clay.strands("Body", (0, -.42, 3.34), .94, 1.02, range(-75, 76, 25), .72, .20, ((INDIGO, DUSK, MID), (INDIGO, MID, SILVER)))
+    clay.strands("Body", (0, -.42, 3.34), .94, 1.02, range(-70, 71, 35), .74, .30, ((INDIGO, DUSK, MID), (INDIGO, MID, SILVER)))
     for i in range(6):
         clay.hair("Body", (.52, -1.55 + .34 * i, 2.40 + .05 * max(0, i - 2) ** 2), (.45, 0, -1), (0, .8, -.6), .26, .55 - .04 * i, MID if i % 2 else DUSK, 10)
     ring = lambda n, turn=0: np.arange(n) * 360 / n + turn                                                      # noqa: E731
     # ---- the brush of the tail: a core of four bars, rounds of locks that flow to its end and turn into night
     line = [A(q, float) for q in ((0, 2.10, 3.46), (.10, 3.00, 3.70), (.42, 3.85, 3.44), (.80, 4.70, 3.42), (1.00, 5.30, 3.72))]
-    for a, z, r, tone in zip(line, line[1:], (.26, .36, .36, .22), (MID, DUSK, DUSK, INDIGO)):
-        clay.bar("Tail", a, z, (0, 0, 1), r, r * .9, tone, cut=(-.10, 1.05))
-    flow = ((.62, .0, .40), (.10, .02, .34), (-.10, .0, .26))
-    for i, (r, long, tones) in enumerate(((.30, 1.35, ((MID, SILVER, WHITE), (DUSK, MID, SILVER))), (.42, 1.45, ((MID, SILVER, WHITE), (DUSK, MID, SILVER))), (.46, 1.45, ((MID, SILVER, DUSK), (DUSK, MID, DUSK))),
-                                          (.42, 1.35, ((DUSK, DUSK, INDIGO), (DUSK, INDIGO, NIGHT))), (.26, 1.05, ((DUSK, INDIGO, NIGHT), (INDIGO, INDIGO, NIGHT))))):
+    clay.tube("Tail", line, [(.26, .24), (.36, .33), (.40, .37), (.32, .30), (.14, .13)], (0, 0, 1), [MID, MID, DUSK, INDIGO])
+    flow = ((.58, .0, .40), (.10, .02, .34), (-.10, .0, .26))
+    for i, (r, long, tones) in enumerate(((.30, 1.45, ((MID, SILVER, WHITE),)), (.42, 1.55, ((MID, SILVER, WHITE), (MID, SILVER, SILVER))), (.46, 1.55, ((SILVER, SILVER, DUSK), (MID, SILVER, DUSK))),
+                                          (.42, 1.45, ((DUSK, DUSK, INDIGO), (MID, DUSK, INDIGO))), (.26, 1.10, ((DUSK, INDIGO, NIGHT),)))):
         k = i * .80
         n = min(int(k), 3)
-        clay.strands("Tail", line[n] + (line[n + 1] - line[n]) * (k - n) + (0, .06, 0), r, r, ring(8, 22 * (i % 2)), long, .17, tones, back=line[n + 1] - line[n], curl=flow, thick=.045)
+        clay.strands("Tail", line[n] + (line[n + 1] - line[n]) * (k - n) + (0, .06, 0), r, r, ring(7, 26 * (i % 2)), long, .23, tones, back=line[n + 1] - line[n], curl=flow, thick=.05)
 
 
 def legs(b, clay):

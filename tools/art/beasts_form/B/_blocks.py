@@ -1,6 +1,8 @@
-"""_blocks: the kit of version B of the form brief: an animal modelled from free, turned blocks of many sizes; only its accessories are finely cut. How: docs/FORM_LOOK.md
-Clay    the blocks. add: one block by middle, half sizes, turn. bar: a block along a line, for bones, brows, feathers. lock: a hair or a feather of two or three bars that
-        get narrower. coat: rows of short hair. strands: a round of long locks. ring: a barrel hoop. paw: a paw with toes. put: gives them to the creature without the faces that lie inside other blocks
+"""_blocks: the kit of version B of the form brief: an animal in a blocky look made of FEW CLOSED PIECES with wide cut edges; small blocks stand only for what sticks out, and only its
+accessories are finely cut. How: docs/FORM_LOOK.md
+skull, cheeks, lips, jaw   the four calls of a head, for the usual kinds in HEADS (snout, cat, heavy, beak, flat, mask); brow; eye_blocks: the closed frame of an eye with its lids
+Clay    ring: hoops of a trunk, they melt into one closed piece. tube: a limb, a muscle, a finger, a neck along a line. form: any closed piece from rings. leg, paw, talon, horn.
+        strands, lock, coat, hair, shingle, feather, web: hair, feathers, scales, skin wings. add, bar: single blocks. put: gives all to the creature without hidden faces
 Frame   a place of its own for a head, a jaw, an ear: what is added through it turns (and grows, k) with it. eye_frame: the one of an eye
 main()  takes parts, hinges, effect places and the box from the carved builder, empties the parts and lets the creature's own file fill them
     python tools/art/turn.py tools/art/beasts_form/B/<Id>.py out=<scratch folder>              the model, the grey one, all pictures into the scratch folder, B_<Id>.jpg into qa
@@ -44,13 +46,20 @@ def other(part):
 FLIP = np.diag((-1.0, 1, 1))
 
 
+def calm(part):
+    """how quiet a part is kept: 1 = a face (one closed form, colour by place, wide broken edges), .7 = body, limbs, hair"""
+    return 1.0 if re.match(r"(Head|Jaw|Snout)\d*$", part) else .7
+
+
 class Clay:
     def __init__(self, middle=3.0, rise=.24):
-        self.all, self.middle, self.rise = [], middle, rise
+        self.all, self.forms, self.hoops, self.middle, self.rise = [], [], [], middle, rise
 
     def add(self, part, c, h, rot=(0, 0, 0), tone=None, twin=False, bev=.022, R=None, shift=(0, 0, 0), ghost=False):
         """ghost = it is there for what lies on it (a cloth), but nobody can see it and it is not built. shift = how far the twin stands off the mirrored place (a walking animal is not the same on both sides)"""
         R = turn(rot) if R is None else R
+        if bev == .022 and calm(part) == 1 and min(h) > .06:     # light rolls over the edges of a face
+            bev = max(.031, min(.10, .30 * min(h)))
         k = len(self.all)
         c, h = A(c, float), A(h, float) * (1 + .004 * math.sin(k * 7.3)) + .0016 * (k % 5)        # no two faces in one plane
         self.all.append(dict(part=part, c=c, R=R, h=h, tone=tone, bev=self.edge(bev, h), k=k, ghost=ghost))
@@ -74,10 +83,12 @@ class Clay:
                  R=np.stack([np.cross(d, u), d, u], 1), **k)
 
     def lock(self, part, path, up, wide, thick, tones, slim=(1, .72, .42), **k):
-        """a lock of hair or a feather along a path of two or more places: one bar a piece, each narrower than the last, their ends one in the other"""
-        path = [A(p, float) for p in path]
-        for i, (a, z) in enumerate(zip(path, path[1:])):
-            self.bar(part, a, z, up, wide * slim[min(i, len(slim) - 1)], thick * (1 - .10 * i), tones[min(i, len(tones) - 1)], cut=(-.12 if i else 0, 1), lift=.004 * (i % 2), **k)
+        """a lock of hair, a feather, a brow, a fin along a path of two or more places: ONE closed piece that gets narrower, with a broad back and slanting sides, cut off at its
+        end. tones = one for each stretch, slim = its width there"""
+        n = len(path) - 1
+        w = [slim[min(i, len(slim) - 1)] for i in range(n)]
+        size = [w[0]] + [(w[i] + w[i + 1]) / 2 for i in range(n - 1)] + [w[-1] * .62]
+        self.tube(part, path, [(wide * q, thick * (.55 + .45 * q)) for q in size], up, [tones[min(i, len(tones) - 1)] for i in range(n)], twin=k.get("twin", False), n=4)
 
     def shingle(self, part, c, rx, rz, angles, long, tones, way=(0, 1, 0), lift=5, thick=.045, tip=.70, **k):
         """one calm row of broad feathers, hair or scales round an oval, for breast, back and thighs: the edges of neighbours nearly touch, all point the same way, and the row lies
@@ -108,29 +119,27 @@ class Clay:
         light, coat, shade, joint, sole = tones
         L, S, h, k, w = "Leg" + tag, "Shin" + tag, *(A(q, float) for q in (h, k, w))
         x, front = 1 if tag[1] == "L" else -1, tag[0] == "F"
-        out = A((x, 0, 0))
-        if front:                                           # shoulder blade, upper arm with its muscle, elbow with a tuft
-            self.bar(L, h + (-.10 * x, .30 * s, .72 * s), h + (0, -.10, -.10), out, .42 * s, .20 * s, coat, bev=.06)
-            self.bar(L, h + (.02 * x, -.06, .12), k, out, .40 * s, .28 * s, coat, bev=.05)
-            self.bar(L, h + (.20 * x * s, -.02, .20), k + (.14 * x * s, 0, .20), out, .28 * s, .14 * s, light, bev=.05)
-            self.add(L, k + (0, .04, .0), A((.29, .33, .30)) * s, (20, 0, 0), shade, bev=.05)
+        out, z = A((x, 0, 0)), lambda *q: [(a * s, b * s) for a, b in q]                                         # noqa: E731
+        if front:                                           # one piece from the shoulder blade to the elbow, its muscle on it
+            self.tube(L, [h + A((-.10 * x, .30, .74)) * s, h + A((-.02 * x, .10, .30)) * s, h * .55 + k * .45, k + (0, 0, .10), k - (0, .03, .16)],
+                      z((.26, .12), (.45, .25), (.42, .30), (.34, .28), (.24, .22)), out, coat)
+            self.tube(L, [h + A((.10 * x, .10, .46)) * s, h + A((.16 * x, .02, .10)) * s, h * .40 + k * .60 + (.13 * x * s, 0, 0), k + (.10 * x * s, 0, .08)],
+                      z((.10, .06), (.30, .16), (.26, .15), (.10, .07)), out, light)
             if tuft:
-                self.coat(L, k + (.04 * x, .26 * s, .42), (0, 1, .2), (0, .45, -1), 3, 2, .17, .44, (shade, joint), twin=False)
-        else:                                               # haunch, thigh, knee cap, the hair of the hind edge
-            self.add(L, h + (.04 * x, -.06, -.12), A((.26, .62, .56)) * s, (-10, 0, 0), coat, bev=.08)
-            self.bar(L, h + (.05 * x, -.02, -.10), k, out, .48 * s, .27 * s, coat, bev=.05)
-            self.bar(L, h + (.27 * x * s, .02, .05), k + (.12 * x * s, .06, .34), out, .36 * s, .12 * s, light, bev=.05)
-            self.add(L, k + (0, .02, .02), A((.29, .33, .30)) * s, (30, 0, 0), shade, bev=.05)
+                self.coat(L, k + (.04 * x, .26 * s, .42), (0, 1, .2), (0, .45, -1), 3, 1, .17, .52, (shade,), twin=False)
+        else:                                               # haunch and thigh in one, the big muscle on it, the hair of the hind edge
+            self.tube(L, [h + A((.0, .22, .50)) * s, h + A((.03 * x, .12, .08)) * s, h * .60 + k * .40, k + (0, .02, .14), k - (0, 0, .16)],
+                      z((.34, .14), (.62, .26), (.52, .29), (.35, .28), (.24, .22)), out, coat)
+            self.tube(L, [h + A((.14 * x, .16, .34)) * s, h + A((.18 * x, .10, .02)) * s, h * .45 + k * .55 + (.15 * x * s, .02, 0), k + (.10 * x * s, .02, .16)],
+                      z((.14, .06), (.40, .15), (.32, .15), (.12, .07)), out, light)
             if tuft:
-                self.coat(L, h + (.10 * x, .50 * s, -.22), (.35 * x, 1, .2), (0, .25, -1), 3, 3, .20, .50, (coat, shade, joint), twin=False)
-        # lower leg: a strong upper end, a thin shaft with the sinew behind it, the joint, the way down to the foot
-        e = X.unit(w - k)
-        self.bar(S, k - e * .10, w, out, .235 * s, .20 * s, shade, bev=.04)
-        self.bar(S, k - e * .12, k + (w - k) * .52, out, .31 * s, .26 * s, coat, bev=.05)
-        if not front:
-            self.bar(S, k + (w - k) * .35 + (0, .16 * s, .06), w + (0, .14 * s, .05), out, .09 * s, .10 * s, joint)
-        self.add(S, w, A((.25, .27, .20)) * s, (0, 0, 0), sole[0], bev=.05)
-        self.bar(S, w, (foot[0], foot[1] + .16, .30), out, .24 * s, .22 * s, sole[1], bev=.03)
+                self.coat(L, h + (.10 * x, .50 * s, -.22), (.35 * x, 1, .2), (0, .25, -1), 3, 2, .20, .58, (coat, shade), twin=False)
+        # lower leg in one piece: a strong upper end, the thin shaft, the joint, the way down to the foot
+        e = w - k
+        self.tube(S, [k - X.unit(e) * .16 * s, k + e * .14, k + e * .58, w + (0, 0, .10), w - (0, 0, .10), A((foot[0], foot[1] + .16, .30))],
+                  z((.25, .22), (.32, .27), (.25, .215), (.265, .23), (.26, .23), (.255, .235)), out, [coat, coat, shade, sole[0], sole[1]])
+        if not front:                                       # the sinew behind the shaft
+            self.tube(S, [k + e * .20 + (0, .12 * s, 0), k + e * .60 + (0, .16 * s, .03), w + (0, .15 * s, .02)], z((.07, .06), (.10, .10), (.08, .08)), out, shade)
 
     def web(self, part, one, two, up, tones, thick=.028, billow=.10, twin=True):
         """the skin of a wing between two fingers (lines of places from the hand outwards): overlapping planks in bands across it, each band in two halves that bulge. The outer bands
@@ -176,10 +185,10 @@ class Clay:
         for i, g in enumerate(angles):
             a = math.radians(g)
             o = X.unit(x * math.sin(a) / rx + u * math.cos(a) / rz)
-            p = [c + x * math.sin(a) * rx * .95 + u * math.cos(a) * rz * .95 + back * .10 * math.sin(i * 1.9)]
+            p = [c + x * math.sin(a) * rx * .93 + u * math.cos(a) * rz * .93 + back * .04 * math.sin(i * 1.9)]
             for rise, fall, share in curl:
-                p.append(p[-1] + X.unit(back + o * rise - A((0, 0, fall))) * long * (1 + .18 * math.sin(i * 2.3 + rx * 9)) * share)
-            self.lock(part, p, o, wide * (1 - .30 * (i % 2)), thick, tones[i % len(tones)], slim=slim)
+                p.append(p[-1] + X.unit(back + o * rise - A((0, 0, fall))) * long * (1 + .12 * math.sin(i * 2.3 + rx * 9)) * share)
+            self.lock(part, p, o, wide * (1 - .10 * (i % 2)), thick, tones[i % len(tones)], slim=slim)
 
     def paw(self, part, x, y, xs, w, sole, claw, web=None, wide=.41, long=1.0, high=1.0, hook=1.0, **k):
         """a paw on the ground: back of the hand, knuckles, toes in two steps, webs, claws of two blocks in their beds, a pad behind. xs = where the toes stand, w = half
@@ -213,24 +222,115 @@ class Clay:
                 self.hair(part, q, o, d, wide * (1 - .10 * (k % 3 == 1)), long * (1 + .26 * math.sin(k * 1.7 + 1)), tones[min(r + (k % 3 == 2), len(tones) - 1)], lift, thick, twin)
 
     def ring(self, part, c, rx, rz, long, tones, tilt=0, thick=.17, n=10, bev=.022, under=()):
-        """a barrel hoop of n turned blocks round a line that runs along the body: rx, rz = how wide and high its outside is, long = half its length,
-        tones = from the block on top round to the one below, under = which of them, counted from the top, lie under something else"""
+        """one hoop of a trunk round a line that runs along the body; hoops that stand one behind the other melt into one closed piece. rx, rz = how wide and high its outside
+        is, long = half its length, tones = from the top round to the belly, n = its sides, tilt = degrees it leans"""
         T = turn((tilt, 0, 0))
-        for k in range(n // 2 + 1):
-            a = 2 * math.pi * k / n
-            o = X.unit((math.sin(a) / rx, 0, math.cos(a) / rz))
-            p = A((math.sin(a) * rx, 0, math.cos(a) * rz)) - o * thick
-            w = math.pi / n * math.hypot(rx * math.cos(a), rz * math.sin(a)) * 1.03
-            R = np.stack([A((o[2], 0, -o[0])), A((0, 1.0, 0)), o], 1)
-            self.add(part, A(c, float) + T @ p, (w, long, thick), tone=tones[min(k, len(tones) - 1)], twin=0 < k < n / 2, bev=bev if k < n / 2 - 1 else 0, R=T @ R, ghost=k in under)
+        self.hoops.append(dict(part=part, c=A(c, float), rx=rx, rz=rz, long=long, tones=list(tones), T=T, d=T @ A((0, 1.0, 0)), n=n))
+
+    def form(self, part, rings, tones, twin=False, solid=True, k=0):
+        """one closed piece from rings of places that lie one behind the other (each with the same number of corners): a skull with its snout, a cheek, a jaw. tones = one
+        tone, or one for each span between two rings. solid = what lies inside it is hidden (not for a frame with a window)"""
+        rings = [A(q, float) for q in rings]
+        tones = list(tones) if isinstance(tones, list) else [tones] * (len(rings) - 1)
+        for flip in (False, True) if twin else (False,):
+            q = [r @ FLIP + (.0011, 0, .0007) for r in rings] if flip else rings
+            self.forms.append(dict(part=other(part) if flip else part, rings=q, tones=tones, k=k + len(self.forms), solid=solid))
+
+    @staticmethod
+    def sides(m):
+        """the faces of a form -> [(corners, direction, tone)], and for each stretch the planes that bound it"""
+        q, n, faces, cells = m["rings"], len(m["rings"][0]), [], []
+        for a, z, tone in zip(q, q[1:], m["tones"]):
+            mid, planes = (a.mean(0) + z.mean(0)) / 2, []
+            for i in range(n):
+                t = tone[i] if isinstance(tone, list) else tone
+                p = A([a[i], a[(i + 1) % n], z[(i + 1) % n], z[i]])
+                d = np.cross(p[2] - p[0], p[3] - p[1])
+                if np.linalg.norm(d) < 1e-9:
+                    continue
+                d = X.unit(d)
+                if m["solid"] and d @ (p.mean(0) - mid) < 0:
+                    p, d = p[::-1], -d
+                faces.append((p, d, t))
+                planes.append((d, p.mean(0)))
+            if m["solid"]:
+                w = X.unit(z.mean(0) - a.mean(0))
+                planes += [(-w, a.mean(0) - w * .002), (w, z.mean(0) + w * .002)]
+                cells.append((A([d for d, _ in planes]), A([d @ p for d, p in planes])))
+        if m["solid"]:
+            for p, w, tone in ((q[0], X.unit(q[0].mean(0) - q[1].mean(0)), m["tones"][0]), (q[-1], X.unit(q[-1].mean(0) - q[-2].mean(0)), m["tones"][-1])):
+                d = sum(np.cross(p[i] - p[0], p[i + 1] - p[0]) for i in range(1, len(p) - 1))
+                faces.append((p if d @ w > 0 else p[::-1], w, tone[0] if isinstance(tone, list) else tone))
+        else:                                               # a frame: its first ring tells what is outside
+            v = sum(np.dot(p[0], np.cross(p[i], p[i + 1])) for p, _, _ in faces for i in (1, 2))
+            c = np.vstack(q).mean(0)
+            v = sum(np.dot(p[0] - c, np.cross(p[i] - c, p[i + 1] - c)) for p, _, _ in faces for i in (1, 2))
+            faces = [(p, d, t) if v > 0 else (p[::-1], -d, t) for p, d, t in faces]
+        return faces, cells
+
+    def covered(self, pts, part, but=None):
+        """which of these places lie inside a form of the part"""
+        self.melt()
+        got = np.zeros(len(pts), bool)
+        lo, hi = pts.min(0), pts.max(0)
+        for m in self.forms:
+            if m["part"] == part and m is not but and m["solid"]:
+                if "box" not in m:
+                    q = np.vstack(m["rings"])
+                    m["box"], m["cells"] = (q.min(0), q.max(0)), self.sides(m)[1]
+                if (m["box"][0] < hi).all() and (m["box"][1] > lo).all():
+                    for N, D in m["cells"]:
+                        got |= (pts @ N.T < D - .001).all(1)
+        return got
+
+    def tube(self, part, line, sizes, up, tones, cut=.32, twin=False, n=8):
+        """one closed piece along a line: a limb, a finger, a tail, a muscle. sizes = (half width across, half thickness towards `up`) at every place of the line, tones = one tone
+        or one for each stretch, cut = how far the corners are cut (against the smaller size)"""
+        line, rings = [A(q, float) for q in line], []
+        for i, (q, (w, t)) in enumerate(zip(line, sizes)):
+            d = X.unit(X.unit(line[min(i + 1, len(line) - 1)] - q if i < len(line) - 1 else q - line[i - 1]) + X.unit(q - line[i - 1] if i else line[1] - q))
+            u = X.unit(A(up, float) - d * (A(up, float) @ d))
+            x, c = np.cross(d, u), cut * min(w, t)
+            rings.append(X.square(q, x, u, w, t, c) if n == 8 else [q + x * w * a + u * t * b for a, b in ((-1, -1), (1, -1), (.62, 1), (-.62, 1))])
+        self.form(part, rings, tones, twin=twin, k=len(self.all) + len(self.forms))
+
+    def melt(self):
+        """hoops (ring) of one trunk that stand one behind the other become one closed piece"""
+        if not self.hoops:
+            return
+        chain, chains = [], []
+        for h in self.hoops:
+            if chain:
+                a = chain[-1]
+                if not (a["part"] == h["part"] and a["n"] == h["n"] and np.linalg.norm(h["c"] - a["c"]) < 1.7 * (a["long"] + h["long"]) and a["d"] @ h["d"] > .5):
+                    chains.append(chain)
+                    chain = []
+            chain.append(h)
+        chains.append(chain)
+        self.hoops = []
+        for chain in chains:
+            nodes = [(h["c"], h["T"], h["rx"], h["rz"], h) for h in chain]
+            way = X.unit(chain[-1]["c"] - chain[0]["c"]) if len(chain) > 1 else chain[0]["d"]
+            for h, e in ((chain[0], -1), (chain[-1], 1)):   # both ends close in a cut edge
+                d = h["d"] * (1 if h["d"] @ way > 0 else -1) * e
+                ends = [(h["c"] + d * h["long"] * f, h["T"], h["rx"] * q, h["rz"] * q, h) for f, q in ((.80, 1.0), (1.05, .84))]
+                nodes = ends[::-1] + nodes if e < 0 else nodes + ends
+            n = chain[0]["n"]
+            rings, tones = [], []
+            for c, T, rx, rz, h in nodes:
+                g = 2 * math.pi * (np.arange(n) - .5) / n
+                rings.append([c + T @ A((math.sin(t) * rx, 0, math.cos(t) * rz)) / math.cos(math.pi / n) for t in g])
+                tones.append([h["tones"][min(min(i, n - i), len(h["tones"]) - 1)] for i in range(n)])
+            self.forms.append(dict(part=chain[0]["part"], rings=[A(q) for q in rings], tones=tones[:-1], k=len(self.all), solid=True))
 
     def hit(self, part, p, way):
         """where a line that comes from outside against `way` through p meets the blocks of a part"""
+        self.melt()
         mine = [q for q in self.all if q["part"] == part]
         w = X.unit(way)
         for t in np.arange(6, -6, -.01):
             q = A(p, float) + w * t
-            if any((np.abs((q - m["c"]) @ m["R"]) < m["h"]).all() for m in mine):
+            if any((np.abs((q - m["c"]) @ m["R"]) < m["h"]).all() for m in mine) or self.forms and self.covered(q[None], part)[0]:
                 return q
         return A(p, float)
 
@@ -242,6 +342,11 @@ class Clay:
                 k = A([(x, y, z) for x in (-1, 1) for y in np.linspace(-1, 1, 9) for z in (-1, 1)], float) * m["h"]
                 w = k @ m["R"].T + m["c"]
                 got += [(q[0], q[2]) for q in w if y0 < q[1] < y1]
+        self.melt()
+        for m in self.forms:
+            if m["part"] == part and m["solid"] and np.ptp(np.vstack(m["rings"]), axis=0).min() > .5:
+                for a, z in zip(m["rings"], m["rings"][1:]):
+                    got += [(q[0], q[2]) for t in np.linspace(0, 1, 7) for q in a * (1 - t) + z * t if y0 < q[1] < y1]
         return got
 
     @staticmethod
@@ -292,42 +397,58 @@ class Clay:
     def put(self, b, grey=None):
         """-> triangles per part"""
         count = {}
-        for part in {q["part"] for q in self.all}:
+        self.melt()
+        for part in {q["part"] for q in self.all + self.forms}:
             mine = [q for q in self.all if q["part"] == part and not q["ghost"]]
-            C, H, Rs = A([q["c"] for q in mine]), A([q["h"] - .35 * q["bev"] for q in mine]), A([q["R"] for q in mine])
-            reach = np.linalg.norm(H, axis=1)
-            polys, cols = [], []
+            polys, cols, plan = [], [], []
+            if mine:
+                C, H, Rs = A([q["c"] for q in mine]), A([q["h"] - .35 * q["bev"] for q in mine]), A([q["R"] for q in mine])
+                reach = np.linalg.norm(H, axis=1)
             for i, q in enumerate(mine):
                 near = [j for j in range(len(mine)) if j != i and np.linalg.norm(C[j] - C[i]) < reach[i] + reach[j]]
-                for p, n, edge in self.polys(q):
+                plan += [(p, n, edge, q["tone"], q["k"], near, None) for p, n, edge in self.polys(q)]
+            for m in self.forms:
+                if m["part"] == part:
+                    plan += [(p, n, 0, tone, m["k"], list(range(len(mine))), m) for p, n, tone in self.sides(m)[0]]
+            cells = [c for m in self.forms if m["part"] == part and m["solid"] for c in self.sides(m)[1]]
+            z = np.concatenate([p[:, 2] for p, *_ in plan])
+            self.span = (z.min() + z.max()) / 2, max(1e-6, np.ptp(z) / 2)
+            for p, n, edge, tone, k, near, form in plan:
+                if near or cells:
+                    if len(p) == 4:
+                        t, w = np.linspace(.02, .98, 7), np.linspace(.05, .95, 2 if edge else 7)
+                        pts = A([p[0] * (1 - s) * (1 - r) + p[1] * s * (1 - r) + p[2] * s * r + p[3] * (1 - s) * r for s in t for r in w])
+                    else:
+                        pts = np.vstack([p, p.mean(0)])
+                    pts = pts + n * .003
+                    hid = np.zeros(len(pts), bool)
                     if near:
-                        if len(p) == 4:
-                            m = 2 if edge else 7
-                            t = np.linspace(.02, .98, 7)
-                            w = np.linspace(.05, .95, m)
-                            pts = A([p[0] * (1 - s) * (1 - r) + p[1] * s * (1 - r) + p[2] * s * r + p[3] * (1 - s) * r for s in t for r in w])
-                        else:
-                            pts = np.vstack([p, p.mean(0)])
-                        pts = pts + n * .003
-                        loc = np.einsum("nij,pni->pnj", Rs[near], pts[:, None] - C[near][None])
-                        if (np.abs(loc) < H[near][None]).all(2).any(1).all():
-                            continue
-                    polys.append(p.view(X.Kept))
-                    cols.append(self.colour(q, n, edge, p[:, 2].mean()) if grey is None else A(grey, float))
+                        hid |= (np.abs(np.einsum("nij,pni->pnj", Rs[near], pts[:, None] - C[near][None])) < H[near][None]).all(2).any(1)
+                    if form is None:
+                        for N, D in cells:
+                            hid |= (pts @ N.T < D - .001).all(1)
+                    else:
+                        hid |= self.covered(pts, part, form)
+                    if hid.all():
+                        continue
+                polys.append(p.view(X.Kept))
+                cols.append(self.colour(tone, k, n, edge, p[:, 2].mean(), calm(part)) if grey is None else A(grey, float))
             b.put(part, F.Skin(polys, cols), studs=False)
             count[part] = sum(len(p) - 2 for p in polys)
         return count
 
-    def colour(self, q, n, edge, z):
-        """three tones: light on top, the tone itself on the sides, dark below. fur(): lighter towards the back, darker towards the ground too. Every block a hair of its own"""
-        w = math.sin(q["k"] * 12.9898)
-        if len(q["tone"]) == 5:
-            t = q["tone"][4] + n[2] * (.34 if n[2] > 0 else .45) + self.rise * (z - self.middle) + .07 * w + .10 * edge
-            return F.ramp(list(zip((-1.2, -.6, 0, 1), q["tone"][3::-1])), float(np.clip(t, -1.2, 1)))
-        top, mid, low = (A(c, float) for c in q["tone"])
-        c = mid + (top - mid) * min(1, max(0, n[2]) * 1.25) if n[2] >= 0 else mid + (low - mid) * min(1, -n[2] * 1.25)
+    def colour(self, tone, k, n, edge, z, quiet=0.0):
+        """three tones: light on top, the tone itself on the sides, dark below. fur(): lighter towards the back, darker towards the ground too. quiet = how far the colour
+        follows only the place: then no block has a light and a dark side of its own, and the whole face runs softly from light to shade"""
+        w, side = math.sin(k * 12.9898) * (1 - quiet), 1 - .75 * quiet
+        if len(tone) == 5:
+            t = tone[4] * (1 - .55 * quiet) + n[2] * (.34 if n[2] > 0 else .45) * side + self.rise * (z - self.middle) + .07 * w + .10 * edge * (1 - quiet)
+            t += .24 * quiet * (z - self.span[0]) / self.span[1]
+            return F.ramp(list(zip((-1.2, -.6, 0, 1), tone[3::-1])), float(np.clip(t, -1.2, 1)))
+        top, mid, low = (A(c, float) for c in tone)
+        c = mid + (top - mid) * min(1, max(0, n[2]) * 1.25) * side if n[2] >= 0 else mid + (low - mid) * min(1, -n[2] * 1.25) * side
         c = c * (1 + .035 * w)
-        return np.clip(X.lighter(c, .10) if edge else c, 0, 255)
+        return np.clip(X.lighter(c, .10 * (1 - quiet)) if edge else c, 0, 255)
 
 
 def fur(light, coat, dark, seam):
@@ -349,7 +470,8 @@ def light():
         m.__file__ = L.__file__
         exec(compile(text.replace(was, f"np.minimum(long * {q}, size * .09)"), L.__file__, "exec"), m.__dict__)
         ways.append(m.forms)
-    L.forms = lambda *a: [np.max(k, 0) for k in zip(*[f(*a) for f in ways])]
+    soft = lambda v: np.where(v < 0, v * .55, v)            # shade stays soft: a groove between two blocks is no abyss      # noqa: E731
+    L.forms = lambda *a: [soft(np.max(k, 0)) for k in zip(*[f(*a) for f in ways])]
 
 
 class Frame:
@@ -368,8 +490,95 @@ class Frame:
     def bar(self, a, z, up, wide, thick, tone=None, twin=None, part=None, **q):
         self.clay.bar(a=self.at(a), z=self.at(z), up=self.R @ A(up, float), wide=wide * self.k, thick=thick * self.k, **self._own(tone, twin, part, q))
 
+    def form(self, sections, tones, twin=None, part=None):
+        """a closed form along y. A section of a skull, a snout, a jaw = (y, bottom, top, half width below, half width above, how far the corners are cut); of a cheek
+        = (y, (inside, outside), bottom, top, cut), it comes on both sides"""
+        rings, side = [], isinstance(sections[0][1], tuple)
+        for q in sections:
+            if side:
+                y, (x0, x1), z0, z1, c = q
+                o = [(x1 - c, z0), (x1, z0 + c), (x1, z1 - c), (x1 - 1.3 * c, z1), (x0, z1), (x0, z0)]
+            else:
+                y, z0, z1, w0, w1, c = q
+                o = [(w0 - c, z0), (w0, z0 + c), (w1, z1 - c), (w1 - c, z1), (c - w1, z1), (-w1, z1 - c), (-w0, z0 + c), (c - w0, z0)]
+            rings.append([self.at((x, y, z)) for x, z in o])
+        self.clay.form(part or self.part, rings, tones, twin=side if twin is None else twin)
+
     def coat(self, p, out, flow, cols, rows, wide, long, tones, twin=True, part=None, **q):
         self.clay.coat(part or self.part, self.at(p), self.R @ A(out, float), self.R @ A(flow, float), cols, rows, wide * self.k, long * self.k, tones, twin=twin, **q)
+
+
+# the usual heads, in the measures of a carved head (skull about .5 to each side, y to the front is minus). skull, jaw = (y, bottom, top, half width below, half width above,
+# cut); cheek, lip = (y, (inside, outside), bottom, top, cut)
+HEADS = {
+    "snout": dict(                                          # wolf, fox, dragon, horse
+        skull=[(.44, -.12, .56, .44, .36, .12), (.10, -.20, .635, .52, .40, .14), (-.34, -.20, .61, .50, .34, .12), (-.66, -.17, .45, .37, .20, .09), (-1.08, -.145, .335, .285, .150, .07),
+               (-1.50, -.125, .25, .235, .125, .06), (-1.66, -.06, .215, .19, .115, .05)],
+        cheek=[(-1.04, (.10, .262), -.145, .0, .05), (-.68, (.10, .47), -.20, .10, .07), (-.16, (.10, .64), -.34, .17, .10), (.16, (.10, .66), -.38, .17, .10), (.40, (.10, .52), -.30, .10, .08)],
+        jaw=[(-.06, -.50, -.20, .36, .34, .08), (-.50, -.47, -.235, .31, .27, .07), (-1.05, -.43, -.235, .225, .205, .05), (-1.40, -.43, -.20, .17, .155, .05), (-1.50, -.38, -.24, .12, .12, .03)],
+        lip=[(-1.62, (.05, .165), -.09, .03, .03), (-1.42, (.08, .278), -.105, .045, .05), (-1.02, (.10, .335), -.150, .010, .055), (-.62, (.10, .430), -.215, -.050, .055), (-.40, (.10, .47), -.24, -.11, .04)]),
+    "cat": dict(                                            # lion, leopard, owl-like masks with a short muzzle
+        skull=[(.44, -.22, .54, .46, .38, .14), (.08, -.34, .63, .58, .44, .17), (-.32, -.34, .57, .56, .38, .15), (-.58, -.24, .39, .40, .27, .11), (-.82, -.13, .25, .29, .19, .07),
+               (-1.02, -.09, .19, .23, .15, .06), (-1.12, -.05, .15, .18, .12, .04)],
+        cheek=[(-.84, (.10, .29), -.23, -.01, .06), (-.48, (.10, .54), -.34, .06, .10), (.0, (.10, .70), -.40, .10, .13), (.32, (.10, .60), -.34, .06, .11)],
+        jaw=[(-.02, -.54, -.24, .38, .36, .10), (-.42, -.51, -.26, .33, .29, .08), (-.80, -.47, -.26, .24, .22, .06), (-.98, -.44, -.23, .18, .16, .05), (-1.05, -.39, -.26, .13, .13, .03)],
+        lip=[(-1.13, (.020, .20), -.19, -.01, .05), (-.96, (.020, .315), -.23, .02, .07), (-.72, (.04, .42), -.28, -.03, .08), (-.46, (.08, .52), -.33, -.12, .07)]),
+    "heavy": dict(                                          # capybara, bear, mammoth, rhino, tortoise: deep and blunt, a flat line from crown to nose
+        skull=[(.46, -.34, .38, .50, .42, .11), (.25, -.43, .455, .61, .48, .13), (-.26, -.455, .478, .64, .48, .13), (-.52, -.46, .43, .585, .39, .11), (-.86, -.22, .38, .50, .34, .09),
+               (-1.21, -.11, .335, .45, .30, .08), (-1.40, -.06, .30, .40, .27, .07)],
+        cheek=[(-.84, (.16, .48), -.30, .02, .05), (-.60, (.16, .60), -.34, .065, .07), (-.25, (.16, .73), -.43, .09, .10), (.09, (.16, .735), -.42, .085, .10), (.34, (.16, .60), -.32, .065, .07)],
+        jaw=[(-.10, -.60, -.31, .44, .46, .09), (-.60, -.56, -.31, .41, .44, .08), (-1.12, -.50, -.31, .36, .40, .07), (-1.38, -.45, -.31, .29, .33, .05), (-1.44, -.41, -.34, .22, .25, .03)],
+        lip=[(-1.38, (.022, .34), -.265, .0, .06), (-1.16, (.022, .485), -.280, .02, .08), (-.84, (.12, .55), -.300, -.03, .08), (-.56, (.14, .60), -.38, -.12, .06)]),
+    "beak": dict(                                           # birds: the skull is round, lip = the edge of the upper beak, which is a form of its own
+        skull=[(.54, -.24, .40, .36, .30, .12), (.24, -.36, .56, .50, .38, .16), (-.18, -.36, .56, .50, .36, .16), (-.46, -.27, .44, .36, .25, .12), (-.60, -.17, .35, .26, .18, .08)],
+        cheek=[(-.56, (.08, .26), -.24, .0, .06), (-.24, (.10, .50), -.36, .06, .10), (.14, (.10, .56), -.36, .06, .11), (.40, (.10, .46), -.26, .04, .09)],
+        jaw=[(-.20, -.40, -.17, .28, .26, .07), (-.56, -.34, -.18, .20, .19, .05), (-.92, -.29, -.18, .12, .115, .03), (-1.14, -.25, -.185, .05, .05, .015)],
+        lip=[(-.46, (.0, .25), -.09, .37, .07), (-.80, (.0, .205), -.10, .33, .06), (-1.10, (.0, .150), -.09, .26, .05), (-1.24, (.0, .10), -.06, .19, .035)]),
+    "flat": dict(                                           # frog, fish, shark, snake: low and wide, the mouth runs far back
+        skull=[(.50, -.30, .34, .64, .50, .13), (.08, -.36, .44, .82, .60, .17), (-.44, -.35, .37, .80, .54, .16), (-.86, -.30, .24, .62, .40, .12), (-1.06, -.22, .14, .44, .29, .08)],
+        cheek=[(-.74, (.16, .64), -.32, -.08, .07), (-.28, (.16, .86), -.38, -.04, .09), (.18, (.16, .88), -.38, -.02, .10), (.46, (.16, .72), -.32, -.02, .08)],
+        jaw=[(.04, -.62, -.36, .72, .72, .10), (-.46, -.58, -.37, .70, .72, .09), (-.86, -.53, -.35, .54, .57, .07), (-1.02, -.48, -.36, .38, .41, .05)],
+        lip=[(-1.05, (.0, .41), -.29, -.15, .04), (-.86, (.10, .645), -.34, -.18, .05), (-.44, (.14, .83), -.40, -.22, .05), (.04, (.16, .87), -.42, -.24, .05)]),
+    "mask": dict(                                           # insects: a shield that gets narrow below, no lips
+        skull=[(.30, -.26, .40, .32, .40, .11), (-.06, -.46, .52, .34, .54, .14), (-.40, -.60, .46, .27, .48, .12), (-.60, -.58, .33, .19, .35, .09), (-.68, -.50, .22, .13, .24, .06)],
+        cheek=[(-.50, (.06, .30), -.44, -.10, .06), (-.16, (.08, .50), -.46, .02, .09), (.16, (.08, .46), -.36, .06, .09)],
+        jaw=[(-.10, -.74, -.52, .22, .24, .06), (-.42, -.76, -.56, .17, .19, .05), (-.62, -.72, -.56, .11, .13, .03)],
+        lip=[(-.66, (.0, .14), -.58, -.50, .02), (-.44, (.04, .24), -.60, -.50, .03), (-.10, (.06, .30), -.56, -.46, .03)]),
+}
+
+
+def _sized(rows, wide, high, long):
+    return [(y * (long if y < 0 else 1), *([tuple(x * wide for x in q[0]), q[1] * high, q[2] * high, q[3]] if isinstance(q[0], tuple) else [q[0] * high, q[1] * high, q[2] * wide, q[3] * wide, q[4]]))
+            for y, *q in rows]
+
+
+def skull(f, tone, kind="snout", wide=1.0, high=1.0, long=1.0, rows=None):
+    """call 1 of 4: skull and snout in one closed piece. f = the Frame of the head, kind = one of HEADS, wide, high, long = against it, rows = own sections instead"""
+    f.form(_sized(rows or HEADS[kind]["skull"], wide, high, long), tone)
+
+
+def cheeks(f, tone, kind="snout", wide=1.0, high=1.0, long=1.0, rows=None):
+    """call 2: a cheek on each side, from the lip under the eye to the corner of the jaw"""
+    f.form(_sized(rows or HEADS[kind]["cheek"], wide, high, long), tone)
+
+
+def jaw(j, tone, kind="snout", wide=1.0, high=1.0, long=1.0, rows=None):
+    """call 3: the lower jaw, j = its own Frame (it hangs open)"""
+    j.form(_sized(rows or HEADS[kind]["jaw"], wide, high, long), tone)
+
+
+def lips(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=None):
+    """call 4: the upper lip (or the beak) in one piece a side; it grows out of the snout in front and sinks into the cheek behind. gum = the tone of a thin line below it"""
+    q = _sized(rows or HEADS[kind]["lip"], wide, high, long)
+    f.form(q, tone)
+    if gum:
+        f.form([(y, (x0, x1 - .065), z0 - .035, z0 + .03, .01) for y, (x0, x1), z0, _, _ in q[1:-1]], gum)
+
+
+def brow(f, tone, path, wide=.12, thick=.09):
+    """a heavy brow from the root of the nose over the eye to the temple: it grows out of the bridge and runs out thin, so that no bump stands at its ends"""
+    n = len(path)
+    f.clay.tube(f.part, [f.at(p) for p in path], [(wide * f.k * q, thick * f.k * q) for q in (np.interp(np.linspace(0, 1, n), (0, .35, .7, 1), (.38, 1, .95, .42)))], f.R @ A((.1, -.45, 1.0)), tone, twin=True)
 
 
 def eye_frame(clay, part, mid, n, tone):
@@ -392,22 +601,17 @@ def eye_place(b, mid, n, wide, high, colour):
 
 
 def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
-    """all blocks round one eye (sizes from version A): what holds it, the dark floor, brow, two lids, the bone under it, the sides, and four small corner blocks that make an almond of
-    the window. fall = degrees that the brow falls to the outside: 5 looks kind, -20 fierce; slant = the same for the lids. The opening is .30 * s high"""
-    g = lambda c, h, rot, tone, **k: e.add(A(c) * s, A(h) * s, (0, rot, 0), tone, **k)                           # noqa: E731
-    up = lambda x, a: -x * math.tan(math.radians(a))                                                            # noqa: E731
-    g((.02, .36, 0), (.42, .22, .37), 0, coat)
-    g((0, .12, 0), (.36, .03, .24), 0, dark, bev=0)
-    g((.05, .08, .315), (.43, .22, .075), fall, brow)
-    g((.01, .06, .190), (.32, .16, .055), slant or 3, lid)
-    g((.0, .07, -.210), (.30, .15, .045), slant * .5, lid)
-    if almond:
-        for x in (1, -1):
-            g((.262 * x, .065, .115 + up(.262 * x, slant)), (.10, .15, .05), 34 * x + slant, lid, bev=0)
-            g((.270 * x, .075, -.145 + up(.270 * x, slant * .5)), (.08, .14, .045), -36 * x + slant, lid, bev=0)
-    g((-.06, .11, -.345), (.29, .22, .10), 4, brow)          # it ends inside the side of the head, or it stands out like a bar from the front
-    g((-.355, .15, -.01), (.07, .17, .21), 0, coat)
-    g((.385, .11, -.01), (.08, .17, .22), 0, coat)
+    """what holds an eye: one closed frame with an almond window (outside the coat, its inner rim the lids), the dark floor behind it, one brow. fall = degrees that the brow
+    falls to the outside: 5 looks kind, -20 fierce; slant = the same for the lids. The opening is .30 * s high"""
+    def ring(y, hx, z0, z1, c, tilt=0.0, dx=0.0):
+        m, h = (z0 + z1) / 2, (z1 - z0) / 2
+        o = [(hx, -h + c), (hx, h - c), (hx - c, h), (c - hx, h), (-hx, h - c), (-hx, c - h), (c - hx, -h), (hx - c, -h)]
+        return [e.at(A((x + dx, y, m + z - x * math.tan(math.radians(tilt)))) * s) for x, z in o]
+    c, top = .11 if almond else .03, .075 if slant < -5 else .130      # the upper lid of a fierce eye cuts a fifth of it
+    e.clay.form(e.part, [ring(.72, .46, -.52, .46, .12, 0, -.12), ring(.16, .50, -.47, .42, .11, 0, -.02), ring(.0, .46, -.41, .37, .10), ring(-.085, .39, -.30, .29, .09, slant * .6), ring(-.115, .355, -.215, .205, .11, slant),
+                         ring(-.100, .315, -.155, top, c, slant), ring(.05, .30, -.150, top - .005, c, slant)], [coat, coat, coat, coat, lid, lid], twin=True, solid=False)
+    e.add(A((0, .12, 0)) * s, A((.36, .03, .24)) * s, (0, 0, 0), dark, bev=0)
+    e.add(A((.04, .02, .315)) * s, A((.42, .17, .080)) * s, (0, fall, 0), brow, bev=.05 * s)
 
 
 def spark(b, mid, n, r=.045, pupil=None):
