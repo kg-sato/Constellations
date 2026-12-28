@@ -156,47 +156,20 @@ def models():
                      rot=(0, math.degrees(math.atan2(-d.z, d.x)), 0), pal=pal, bev=.09, uvflat=True)
 
     def snowman(p, x, y, z):
-        """the merchant, his face to the visitor"""
-        m = p.m
-        with p.pet.at((x, y, z)):
-            soft(m, (2.1, 1.95, 1.75), (0, 0, .86), pal="snow", r=.55, seg=3)
-            soft(m, (1.72, 1.6, 1.45), (0, -.02, 2.32), pal="snow", r=.47, seg=3)
-            for s in p.sides():
-                soft(m, (.2, .14, .32), (.35, -.80, 2.42), pal="coal", r=.06, seg=1)
-                soft(m, (.075, .06, .1), (.385, -.875, 2.5), pal="white", r=.02, seg=1)
-                soft(m, (.3, .1, .18), (.56, -.755, 2.13), rot=(0, 0, 14), pal="cheek", r=.045, seg=1)
-                soft(m, (.13, .1, .12), (.17, -.815, 1.93), pal="coal", r=.035, seg=1)
-                soft(m, (.13, .1, .12), (.32, -.79, 2.02), pal="coal", r=.035, seg=1)
-                for i, (ang, L) in enumerate(((60, .95), (32, 1.1), (4, .9))):  # his own small wings, behind him
-                    feather(m, (.86, 1.45 - .08 * i), ang, L, .46, .2, "snow", .98 + .045 * i, yaw=-14)
-            soft(m, (.13, .1, .12), (0, -.82, 1.9), pal="coal", r=.035, seg=1)
-            m.spike((0, -.74, 2.24), (.05, -1.42, 2.18), .3, pal="carrot", sides=6)
-            for k in range(3):
-                soft(m, (.2, .12, .2), (0, -.985 + .0 * k, 1.28 - .36 * k), pal="gold", r=.05, seg=1)
-            # the scarf: a thick ring where the two blocks meet, its ends down his left side
-            soft(m, (1.66, 1.56, .4), (0, -.01, 1.66), rot=(0, 2, 0), pal="rose", r=.15, seg=2)
-            soft(m, (.5, .3, .46), (.5, -.82, 1.6), rot=(0, 10, 0), pal="roseL", r=.1, seg=1)
-            soft(m, (.4, .19, .98), (.56, -1.035, 1.08), rot=(0, -7, 0), pal="rose", r=.06, seg=1)
-            soft(m, (.43, .22, .2), (.605, -1.035, .72), rot=(0, -7, 0), pal="snow", r=.05, seg=1)
-            # the gold laurel: two rows of leaves round the head, open over the brow
-            leaf = [(-.3, 0), (-.08, .15), (.14, .13), (.34, 0), (.14, -.13), (-.08, -.15)]
-            for s in p.sides():
-                for k in range(6):
-                    a = math.radians(-66 + 29 * k)
-                    for up in (-1, 1):
-                        out = 1.035 + .011 * k + .02 * up
-                        m.prism(leaf, .11, at=(.88 * math.cos(a) * out, .82 * math.sin(a) * out, 3.0 + .02 * k + .13 * up), rot=(0, 30 * up, math.degrees(a) - 90),
-                                pal="gold" if up > 0 else "goldD", axis="y", uvflat=True)
-            # the resting arm lies on the goods beside him; the other one waves (an object of its own)
-            m.blk((.86, .17, .17), (-1.3, -.42, 1.05), rot=(0, 24, 8), pal="twig", bev=.05, uvflat=True)
-            soft(m, (.42, .36, .42), (-1.72, -.48, 1.2), pal="rose", r=.12, seg=1)
-            w = p.x["Arm"]
-            w.blk((.17, .17, 1.35), (1.22, -.2, 1.86), rot=(0, 26, 0), pal="twig", bev=.05, uvflat=True)
-            soft(w, (.52, .4, .58), (1.56, -.2, 2.62), rot=(0, 14, 0), pal="rose", r=.15, seg=2, uvflat=False)
-            soft(w, (.2, .24, .3), (1.24, -.22, 2.56), rot=(0, -32, 0), pal="rose", r=.07, seg=1)
-            soft(w, (.42, .34, .2), (1.45, -.2, 2.3), rot=(0, 14, 0), pal="snow", r=.07, seg=1)
+        """the merchant, his face to the visitor, in the creatures' look (film_figures.py)"""
+        import film_figures as FF
+        f = FF.FIGURES["FrostMerchant"]()
+        for name, rows in f.parts.items():
+            part = p.x[name] if name else p.m
+            for v, tris, cols, _ in rows:
+                base = len(part.verts)
+                part.verts += [Vector(q) for q in v * f.k + (x, y, z)]
+                for t in tris:
+                    part.faces.append([base + int(i) for i in t])
+                    part.uvs.append([(0.0, 0.0)] * 3)
+                    part.cols.append(tuple(float(c) * 255 for c in cols[t[0]]))
 
-    @H.prop(12000, (10, 11, 7.5), 0.0, OLYMPUS["nectar"], zones=[((-1.7, -1.5, .8), (2.8, .9, 9.0))], yfront=-1.5, back=True,
+    @H.prop(17000, (10, 11, 7.5), 0.0, OLYMPUS["nectar"], zones=[((-1.7, -1.5, .8), (2.8, .9, 9.0))], yfront=-1.5, back=True,
             extra=("WingL", "WingR", "Arm", "GlassGlow", "IceGlow"), human=(7.6, 0, 0))
     def HubFrostSleigh():
         p = M("HubFrostSleigh", extra=("WingL", "WingR", "Arm", "GlassGlow", "IceGlow"))

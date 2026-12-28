@@ -473,4 +473,5 @@ def main():
     F.views(pid, os.path.join(OUT, "set", pid + ".jpg") if mode == "set" else os.path.join(OUT, f"{pid}_{mode}.jpg"))
 
 
-main()
+if __name__ == "__main__":
+    main()
