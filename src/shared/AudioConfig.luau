@@ -177,7 +177,7 @@ AudioConfig.Sounds = {
 	WingDry = { Id = id("9120778936"), Group = "SFX", Volume = 0.2, Pitch = 1.15, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.6 }, -- a falcon's: short
 	WingSoft = { Id = id("9114461411"), Group = "SFX", Volume = 0.62, Pitch = 0.8, For = 0.7, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 1.1 }, -- a moth's
 	WingCloth = { Id = id("9113716768"), Group = "SFX", Volume = 0.055, Pitch = 0.8, From = 0.38, For = 0.5, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 0.9 }, -- a cloak in slow wind
-	WingPaper = { Id = id("9114876115"), Group = "SFX", Volume = 0.42, Pitch = 1, From = 0.1, For = 0.5, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 0.7 }, -- a whirr: once for many beats
+	WingPaper = { Id = id("9114461411"), Group = "SFX", Volume = 0.5, Pitch = 1.15, For = 0.5, FadeOut = 0.2, Gain = 2.2, Most = 4, MaxSeconds = 0.8 }, -- the moth's, lighter (the whirr went with the hummingbird's beat)
 	WingGlass = { Id = id("9114619221"), Group = "SFX", Volume = 0.15, Pitch = 0.9, From = 0.1, For = 0.9, FadeOut = 0.5, Gain = 2.2, Most = 4, MaxSeconds = 1.2 }, -- panes that touch
 	WingMetal = { Id = id("9113069681"), Group = "SFX", Volume = 0.078, Pitch = 0.75, Gain = 2.2, Most = 4, MaxSeconds = 1.3 }, -- a short burst of air, low, as over hard plates
 	-- Day 10: the fall and the wake-up
@@ -496,14 +496,6 @@ AudioConfig.Films = {
 		{ Id = id("9125772427"), Volume = 0.66, From = 1.6, For = 4, FadeOut = 0.6 },
 	} },
 	CountBeep = { Id = id("90961854725682"), Group = "SFX", Volume = 0.32, MaxSeconds = 0.5 },
-	Afterburner = { Id = id("9114429740"), Group = "SFX", Volume = 0.7, From = 0.265, For = 4, FadeOut = 2.2, MaxSeconds = 4, Layers = {
-		{ Id = id("9120007971"), Volume = 0.56, From = 0.215, For = 1.4, FadeOut = 0.5 },
-		{ Id = id("9125975411"), Volume = 1.8, From = 0.35, For = 4, FadeOut = 2 },
-	} },
-	SonicBoom = { Id = id("86235382347768"), Group = "SFX", Volume = 0.74, Gain = 0.8, From = 0.06, For = 3.8, FadeOut = 1.8, Break = true, MaxSeconds = 3.8, Layers = {
-		{ Id = id("9045206973"), Volume = 0.59, From = 0.165, For = 1.6, FadeOut = 0.8 },
-		{ Id = id("9125975400"), Volume = 2.2, From = 0.785, For = 3.8, FadeOut = 1.8 },
-	} },
 	-- Moon (CrystalPing is an A, the keynote of its music)
 	BedMoon = { Id = id("9112777512"), Group = "Bed", Volume = 1.1, FadeIn = 0.25, Looped = true, MaxSeconds = 144.1, Layers = {
 		{ Id = id("9125602541"), Volume = 0.45, Pitch = 0.25, FadeIn = 0.25 },
@@ -556,8 +548,6 @@ AudioConfig.Films = {
 	ArcadeJump = { Id = id("81164860564229"), Group = "SFX", Volume = 0.57, Jitter = J, MaxSeconds = 0.3 },
 	ArcadeCoin = { Id = id("79396549862108"), Group = "SFX", Volume = 0.34, MaxSeconds = 0.5 },
 	ArcadePower = { Id = id("80767869446522"), Group = "SFX", Volume = 0.63, MaxSeconds = 0.9 },
-	ArcadeCount = { Id = id("121493807525299"), Group = "SFX", Volume = 0.34, MaxSeconds = 0.1 },
-	ArcadeWin = { Id = id("127160824222407"), Group = "SFX", Volume = 0.85, MaxSeconds = 1.9 },
 	-- Ravens
 	BedRavens = { Id = id("9114228774"), Group = "Bed", Volume = 1.3, FadeIn = 0.25, Looped = true, MaxSeconds = 36.1, Layers = {
 		{ Id = id("9125440168"), Volume = 8, From = 0.2, Till = 34.1, FadeIn = 0.25 },
@@ -585,10 +575,6 @@ AudioConfig.Films = {
 	} },
 	SwordTouch = { Id = id("9119747138"), Group = "SFX", Volume = 0.96, Jitter = J, From = 0.055, For = 0.55, FadeOut = 0.2, MaxSeconds = 2.3, Layers = {
 		{ Id = id("9116224192"), Volume = 0.48, From = 0 },
-	} },
-	MarbleCrack = { Id = id("9118585250"), Group = "SFX", Volume = 0.98, Jitter = J, For = 2.4, FadeOut = 0.9, MaxSeconds = 2.4, Layers = {
-		{ Id = id("9118582588"), Volume = 2.7, From = 0.93, For = 2.2, FadeOut = 0.8 },
-		{ Id = id("9117653543"), Volume = 0.98, From = 0.3, For = 1, FadeOut = 0.4 },
 	} },
 	FireBowl = { Id = id("9117984812"), Group = "SFX", Volume = 1.1, From = 0.23, MaxSeconds = 3.6, Layers = {
 		{ Id = id("9114447022"), Volume = 1.1, From = 0.1 },
@@ -637,10 +623,6 @@ AudioConfig.Films = {
 		{ Id = id("9113592145"), Volume = 0.5, FadeIn = 0.25 },
 	} },
 	CueLagoon = { Id = id("9039987814"), Group = "Cue", Volume = 1, From = 88.4, Lead = 14, Lift = { 85, 87.5, 4 }, Till = 119.5, Hit = 0.1, FadeIn = 0.05, MaxSeconds = 39.7 },
-	RodCreak = { Id = id("9125405388"), Group = "SFX", Volume = 1, Jitter = J, From = 0.14, MaxSeconds = 2.3, Layers = {
-		{ Id = id("9118709336"), Volume = 1.5, From = 0.4 },
-	} },
-	LineRun = { Id = id("9114451373"), Group = "SFX", Volume = 0.85, From = 0.55, For = 1.7, FadeOut = 0.7, MaxSeconds = 1.7 },
 	BubbleRise = { Id = id("9125409816"), Group = "SFX", Volume = 1.2, Jitter = J, From = 0.42, For = 1.9, FadeOut = 1, MaxSeconds = 1.9, Layers = {
 		{ Id = id("9125408740"), Volume = 0.6, From = 0.36, For = 1.9, FadeOut = 1 },
 	} },

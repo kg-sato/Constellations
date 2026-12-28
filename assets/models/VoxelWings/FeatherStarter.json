@@ -92,9 +92,54 @@
  ],
  "origin_note": "As voxel_wings.py: every *_torso value is from the Root in UpperTorso axes. The pieces of a side are skinned to the bones named after its part; their places at rest are the drawn, half open wing.",
  "skeleton": {
-  "Style": "hummingbird",
+  "Style": "moth",
   "Tune": {
-   "Step": 3
+   "Step": 3,
+   "Hz": 0.95,
+   "Amp": 0.6,
+   "Work": 0.25,
+   "Bob": 0.35,
+   "Give": {
+    "W": 14,
+    "Z": 0.8,
+    "Lag": 0.012,
+    "Most": 7
+   },
+   "Belly": [
+    0.04,
+    0.1
+   ],
+   "Glide": {
+    "Beats": [
+     2,
+     3
+    ],
+    "Secs": [
+     1.7,
+     2.6
+    ],
+    "Pose": [
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     4,
+     0,
+     0
+    ]
+   },
+   "Acts": [
+    "Shake",
+    "Flick",
+    "Shake",
+    "Resettle"
+   ],
+   "Pace": 0.45
   },
   "Span": {
    "Wide": 10.06,

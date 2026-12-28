@@ -1,4 +1,5 @@
-"""T5 Lunar Crystal Wings (LunarShards) on the folding skeleton: one large crescent a side, a silver bow with crystal panes that swing along it and lie over each other, so that a thin sickle is left.
+"""T5 Lunar Crystal Wings (LunarShards) on the folding skeleton: a silver bow a side that starts at his back and sweeps up and out as the wing's leading edge, with crystal blades
+that fan out of it, the longest at the outside; they swing along it and lie over each other, so that a thin sickle is left. (Until 27 December it was a round moon on a long arm; the owner: "too circlish and too far apart".)
 VW_OUT_ROOT=qa/tmp/wings/LunarShards python tools/art/turn.py tools/art/fold_lunar.py LunarShards          (how: docs/WING_RIG.md)"""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,9 +11,11 @@ fw.PAIRS.clear()
 
 NIGHT, BLUE, ICE, MOON = (36, 40, 122), (92, 128, 232), (170, 210, 255), (240, 250, 255)
 SILVER, STEEL = (206, 216, 234), (108, 118, 156)
-UP, LOW, BULGE = Vector((-1.0, 4.4, 0)), Vector((-0.45, -2.8, 0)), 3.7          # the horns and the crescent's thickness, seen from the wrist
-PANES = 8                                       # they all fold down along the bow, like a hand fan
-LAYER, ORDER = 0.17, (0, 1, 3, 2)               # studs between two panes that come to lie over each other; no more than four ever do
+UP, LOW = Vector((-0.9, 4.4, 0)), Vector((-0.25, -1.75, 0))                     # the bow's horns, seen from the wrist
+LONG = (4.05, 4.15, 3.95, 3.6, 3.1, 2.55, 2.0, 1.45)                              # the crystal blades, from the wing's tip to his back: long outside, short inside
+FAN = (76, -44)                                 # where the first and the last of them point when the bow stands upright
+PANES = len(LONG)                               # they all fold down along the bow, like a hand fan
+LAYER, ORDER = 0.15, (0, 1, 3, 4, 2)            # studs between two panes that come to lie over each other; no more than five ever do
 
 
 def turn(p, a, o=Vector()):
@@ -33,44 +36,56 @@ def arc(a, m, b):
 
 @pair("LunarShards", tier=5, style="owl", tune=dict(Step=0.5, Poses=dict(Run=[14, 0, -14, 0.62, 0.62, 0.7, 0.72, 0, 6, 10, 0, 0.7])), tint=(58, 62, 150), glow=(190, 226, 255))
 def lunar(K, W):
-    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-3, 0, 0), tuck=(18, 60, -24), gain=0.7)
-    K.bone("Arm", A, "Arm", (4, 15, 10), 1.15)       # (that it stands higher when half open is what lifts large wings off the ground: WingRig, `lifted`)
-    K.bone("Fore", "Arm", "Elbow", (4, 15, 10), 1.2, slide=(0, -1.0, 0))          # the arm is a rod in a sleeve: shut, the bow comes close to his back
+    A = K.wing("A", (0.42, 0.12, 0.2), spread=(-3, 0, 0), tuck=(18, 55, -24), gain=0.7)
+    K.bone("Arm", A, "Arm", (4, 15, 10), 1.05)       # (that it stands higher when half open is what lifts large wings off the ground: WingRig, `lifted`)
+    K.bone("Fore", "Arm", "Elbow", (4, 15, 10), 0.85, slide=(0, -0.6, 0))          # the arm is a rod in a sleeve: shut, the bow comes close to his back
     C = K.by["Fore"]["Tail"].copy()
     C.z = 0.3
-    TILT = (-19, -16, -10)                        # how the whole crescent leans: spread, drawn, tucked
+    TILT = (-48, -30, -10)                        # how the bow leans: spread it is the leading edge, up and out; tucked it stands along his back
     K.bone("Hand", "Fore", "Wrist", TILT, 0.6)
-    inner, outer = arc(UP, Vector((0, 0.15, 0)), LOW), arc(UP, Vector((BULGE, 0.3, 0)), LOW)
+    inner = arc(UP, Vector((0, 0.15, 0)), LOW)
     lean = lambda p: C + turn(p, TILT[1])                                                    # noqa: E731
-    mid = 0.57                                  # the bow's place at the wrist, as a share from the upper horn to the lower
+    mid = min((t / 200 for t in range(201)), key=lambda t: inner(t).length)                 # the bow's place at the wrist, as a share from the upper horn to the lower
+    KNEE = (0.49 * mid, mid + 0.51 * (1 - mid))   # each half of the bow is two links
+
+    def away(t):
+        """straight out from the bow, toward the crystals"""
+        d = (inner(t - 0.02) - inner(t + 0.02)).normalized()
+        return Vector((d.y, -d.x, 0))
     bow = {}
-    for n, ts in (("Up", (mid, 0.28, 0.0)), ("Low", (mid, 0.79, 1.0))):
+    for n, ts in (("Up", (mid, KNEE[0], 0.0)), ("Low", (mid, KNEE[1], 1.0))):
         q = [inner(t) for t in ts]
         ang = [math.degrees(math.atan2((b - a).y, (b - a).x)) for a, b in zip(q, q[1:])]
         K.finger(n, "Hand", [tuple(a + t for t in TILT) for a in ang], [(b - a).length for a, b in zip(q, q[1:])], 0.0 if n == "Up" else 1.0, at_=lean(q[0]), d=C.z, soft=0.6)
         bow[n] = K.path(n)
 
-    # the panes: they fill the crescent when it is open. Each turns round its foot on the bow
+    # the panes: a fan of pointed blades when it is open. Each turns round its foot on the bow
     lo, hi, n = 0.1, 0.9, PANES
+
+    def rib(i, share):
+        """a place on the middle line of blade i (or of the one that would come before the first or after the last)"""
+        t, a, k = lo + (hi - lo) * (i + 0.5) / n, rad(FAN[0] + (FAN[1] - FAN[0]) * i / (n - 1)), min(max(i, 0), n - 1)
+        return inner(t) + Vector((cos(a), sin(a), 0)) * (LONG[k] * share)
     for i in range(n):
         a, b = lo + (hi - lo) * i / n, lo + (hi - lo) * (i + 1) / n
-        q = [inner(a), outer(a), outer((a + b) / 2), outer(b), inner(b)]
-        foot, far = (q[0] + q[4]) / 2, q[2]
-        ax = math.degrees(math.atan2((far - foot).y, (far - foot).x))
+        foot, ax = (inner(a) + inner(b)) / 2, FAN[0] + (FAN[1] - FAN[0]) * i / (n - 1)
+        q = [inner(a), rib(i, 0.8 if i else 0.6).lerp(rib(i - 1, 0.8 if i else 0.6), 0.53 if i else 0.36), rib(i, 1), rib(i, 0.74).lerp(rib(i + 1, 0.74), 0.53), inner(b)]       # side by side they close the fan; their points stand free
+        far = q[2]
         t = (a + b) / 2
         along = inner(t + 0.04) - inner(t - 0.04)
         shut = math.degrees(math.atan2(along.y, along.x)) + 9
         fold = shut - ax
         third = fold / 4
-        link = "Up_2" if t < 0.28 else "Up_1" if t < mid else "Low_1" if t < 0.79 else "Low_2"
-        d = C.z - 0.02 - LAYER * ORDER[i % 4]
+        link = "Up_2" if t < KNEE[0] else "Up_1" if t < mid else "Low_1" if t < KNEE[1] else "Low_2"
+        d = C.z - 0.02 - LAYER * ORDER[i % 5]
         P = lean(foot)
         K.finger(f"P{i}", link, [(ax + TILT[0], ax + third + TILT[1], shut + TILT[2])], [(far - foot).length - 0.5], i / (n - 1), at_=Vector((P.x, P.y, d)), d=d, soft=0.7)
+        K.by[f"P{i}_1"]["Slide"] = [0, -max(LONG[i] - 3.7, 0), 0]                            # shut, the long ones draw up behind the bow
         W.stiff(f"P{i}_1")
         q[0], q[4] = foot.lerp(q[0], 0.8), foot.lerp(q[4], 0.8)
         pane(W, [turn(p, third, foot) for p in q], lean, d)
         W.stiff(link)                           # the pin it turns on, through the bow
-        lathe(W, 0, (P.x, P.y, 0), [(0.09, d - 0.13), (0.14, d - 0.08), (0.15, C.z + 0.1), (0.1, C.z + 0.16)], STEEL, 6, sm=False)
+        lathe(W, 0, (P.x, P.y, 0), [(0.06, d - 0.11), (0.1, d - 0.07), (0.1, C.z + 0.1), (0.07, C.z + 0.16)], NIGHT, 5, sm=False)
 
     # the silver bow, thick at the wrist and running out into the horns
     for nme, sgn in (("Up", 1), ("Low", -1)):
@@ -83,8 +98,8 @@ def lunar(K, W):
         """the bow's inner side: a deep dark cheek that hides the pins; the shut panes lie outside it"""
         t = 0.05 + 0.9 * v
         w = max(1 - abs(t - mid) / (mid if t < mid else 1 - mid), 0)
-        o = (outer(t) - inner(t)).normalized()
-        return lean(inner(t) - o * (0.1 + 0.32 * w ** 0.7)) + Vector((0, 0, 0.26 - (0.12 + 0.6 * min(1, 1.6 * w)) * u))
+        o = away(t)
+        return lean(inner(t) - o * (0.1 + 0.32 * w ** 0.7)) + Vector((0, 0, 0.26 - (0.12 + 0.88 * min(1, 1.7 * w)) * u))
     chains = {n: [b for b in K.list if b["Name"].rsplit("_", 1)[0] == n] for n in bow}
 
     def night(u, v):
@@ -92,9 +107,10 @@ def lunar(K, W):
         t = lo - 0.02 + (hi - lo + 0.04) * v
         j = round(v * 2 * n)
         tip = (1.0 if j % 4 == 1 else 0.74) if j % 2 else 0.36
-        o = (outer(t) - inner(t))
-        w = min(1.7, 0.5 * o.length) * tip
-        return lean(inner(t) + o.normalized() * w * u) + Vector((0, 0, (0.17, 0.27, 0.13)[round(u * 2)]))
+        x = min(max((t - lo) / (hi - lo), 0), 1) * (n - 1)
+        w, ax = 1.35 * (1 - 0.045 * x) * tip, rad(FAN[0] + (FAN[1] - FAN[0]) * x / (n - 1))
+        o = (away(t) + 0.7 * Vector((cos(ax), sin(ax), 0))).normalized()
+        return lean(inner(t) + o * w * u) + Vector((0, 0, (0.17, 0.27, 0.13)[round(u * 2)]))
 
     def skin(fn, share, nu, nv, th, col):
         ws, m = [along_chain(chains["Up" if share(j / nv) < mid else "Low"], lean(inner(share(j / nv)))) for i in range(nu + 1) for j in range(nv + 1)], nv + 1
@@ -111,18 +127,18 @@ def lunar(K, W):
     CUT = [(-1, 0), (-0.3, -1), (0.5, -0.8), (1, 0), (0.5, 0.8), (-0.3, 1)]
     W.tube(0, [s + up * 0.4, s.lerp(e, 0.5) + up, e + up], lambda t: 0.36 - 0.04 * t, lambda t, a: mixc(SILVER, STEEL, 0.8 if 0.3 < a < 0.7 else 0.15), 0.25, CUT, sm=False)
     W.tube(0, [e + up - u * 0.16, e + up + u * 0.06], 0.42, STEEL, 0.32, CUT, sm=False)
-    for a, b, ln, z in ((0.25, 0.3, 0.85, 0.16), (0.62, 0.32, 0.6, 0.2)):                           # two dark crystals grow over the sleeve, toward the wrist
+    for a, b, ln, z in ((0.2, 0.3, 0.62, 0.16), (0.55, 0.32, 0.45, 0.2)):                           # two dark crystals grow over the sleeve, toward the wrist
         o = s.lerp(e, a) + up + Vector((0, 0, z))
         W.gem(0, o, o + u * ln + v * b * 0.5, 0.17, lambda p, o=o, ln=ln: mixc(NIGHT, BLUE, min((v3(p) - o).length / ln, 1)), 6, 0.2, 0.6, 0.9)
     W.stiff("Fore")
     W.tube(0, [e + up - u * 0.1, Vector((C.x, C.y, 0.4))], 0.24, STEEL, 0.17, CUT, sm=False)
     W.stiff("Hand")                             # the moonstone in its setting, four claws hold it
-    lathe(W, 0, (C.x, C.y, 0), [(0.3, 0.1), (0.62, 0.3), (0.62, 0.62), (0.5, 0.76)], SILVER, 10, sm=False)
-    lathe(W, 0, (C.x, C.y, 0), [(0.46, 0.7), (0.46, 0.8), (0.36, 0.84)], NIGHT, 10, sm=False)
+    lathe(W, 0, (C.x, C.y, 0), [(0.3, 0.1), (0.56, 0.3), (0.56, 0.62), (0.46, 0.76)], SILVER, 10, sm=False)
+    lathe(W, 0, (C.x, C.y, 0), [(0.42, 0.7), (0.42, 0.8), (0.34, 0.84)], NIGHT, 10, sm=False)
     W.ball(0, (C.x, C.y, 0.8), 0.33, WHITE, (1, 1, 0.7), 4, 8, sm=False, cls=True)
     for i in range(4):
         a = rad(45 + 90 * i + TILT[1])
-        o = Vector((C.x + 0.56 * cos(a), C.y + 0.56 * sin(a), 0.66))
+        o = Vector((C.x + 0.5 * cos(a), C.y + 0.5 * sin(a), 0.66))
         W.tube(0, [o, o + Vector((-0.1 * cos(a), -0.1 * sin(a), 0.26)), o + Vector((-0.34 * cos(a), -0.34 * sin(a), 0.36))], lambda t: 0.1 - 0.06 * t, SILVER, sec=4, sm=False, across=(-sin(a), cos(a), 0))
     return back(K.wings[0]["At"])
 

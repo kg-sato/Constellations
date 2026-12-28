@@ -17,7 +17,10 @@ PARTS = "abcd"                                  # a rib is four bones, each a ch
 SPAR = [(-1, -0.7), (1, -0.7), (0.15, 1)]
 
 
-@pair("FeatherStarter", tier=1, style="hummingbird", tune=dict(Step=3), tint=(96, 96, 178), glow=(255, 190, 90))
+# (the owner, 27 December, about the hummingbird's beat it had: "a little too twitchy". Now two or three slow, soft beats and a long glide on open paper; stiff
+# ribs, so that the tips do not whip. The small acts on the ground are still the hummingbird's)
+@pair("FeatherStarter", tier=1, style="moth", tune=dict(Step=3, Hz=0.95, Amp=0.6, Work=0.25, Bob=0.35, Give=dict(W=14, Z=0.8, Lag=0.012, Most=7), Belly=[0.04, 0.1],
+      Glide=dict(Beats=[2, 3], Secs=[1.7, 2.6], Pose=[6, 0, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0]), Acts=["Shake", "Flick", "Shake", "Resettle"], Pace=0.45), tint=(96, 96, 178), glow=(255, 190, 90))
 def paper(K, W):
     A = K.wing("A", (0.42, 0.12, 0.2), spread=(-6, -7, 0), tuck=(-2, 36, -14), gain=0.75)
     K.bone("Arm", A, "Fan", (16, 38, 80), 1.15)   # "Fan": it opens with the pleats. An "Arm" is what the driver lets down to keep large wings off the ground, and this one would sink

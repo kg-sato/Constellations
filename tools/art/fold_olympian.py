@@ -1,12 +1,12 @@
-"""Olympian (tier 11) on the folding skeleton of fold_wings.py: the wings of a god's war-drake, tall and upright. A thick arm of dark bronze under a row of
-large round-topped gold shields that shift over each other; under it hang three terraces of ivory blades with gold rims, each longer than the one above,
-the longest ones end like spearheads; wine red between them. The light: thin gold veins from the arm into the blades and one sun stone at the wrist.
+"""Olympian (tier 11) on the folding skeleton of fold_wings.py: the wings of a god's war-drake, tall and upright. A thick arm of dark bronze between
+gold rails, with three large cut stones a side, each in a gold setting of its own and clear of the next in every pose (the owner, 27 December); under it hang three terraces of ivory blades with gold rims, each longer than the one above,
+the longest ones end like spearheads; wine red between them. The light: thin gold veins from the arm into the blades and the heart of the sun stone at the wrist.
 Tucked, the upper half folds down behind the arm. How to build and look: docs/WING_RIG.md.
 VW_OUT_ROOT=qa/tmp/wings/OlympianWings python tools/art/turn.py tools/art/fold_olympian.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fold_frost import *  # noqa: E402,F403
-from fold_frost import fw, pair, blade, on, along, between, mixc, smooth, at, lathe, Geo, loft, Wing  # noqa: E402
+from fold_frost import fw, pair, v3, blade, on, along, between, mixc, smooth, at, lathe, Geo, loft, Wing  # noqa: E402
 
 fw.PAIRS.clear()
 
@@ -15,12 +15,12 @@ BRONZE = ((44, 20, 28), (128, 74, 52))
 GILD = ((176, 84, 16), (255, 198, 62))
 WINE = ((78, 10, 30), (186, 36, 56))
 RIM = ((140, 60, 14), (232, 158, 40))
-BRIGHT = ((224, 142, 34), (255, 236, 150))
+RUBY = [(44, 0, 18), (112, 4, 30), (186, 14, 42), (240, 58, 70), (255, 196, 184)]      # a stone's facets, from the darkest to the brightest
+SUN = [(150, 62, 4), (226, 122, 12), (255, 186, 44), (255, 226, 120), (255, 250, 214)]
 HALF = [(-1, 0), (-0.55, -0.9), (0.55, -0.9), (1, 0), (0.55, 0.9), (-0.55, 0.9)]
-# outlines (share, front side, trailing side): a long blade that ends in a spearhead, an enamelled shield, a gold shield with a round top
+# outlines (share, front side, trailing side): a long blade that ends in a spearhead, an enamelled shield
 SPEAR = [(0.0, 0.3, 0.3), (0.12, 0.62, 0.62), (0.34, 0.9, 0.92), (0.56, 1.0, 1.02), (0.68, 0.9, 0.92), (0.715, 0.8, 0.8), (0.76, 1.02, 1.06), (0.87, 0.68, 0.7), (1.0, 0.03, 0.03)]
 ENAMEL = [(0.0, 0.4, 0.4), (0.18, 0.78, 0.8), (0.5, 1.0, 1.02), (0.72, 0.98, 1.02), (0.86, 0.64, 0.68), (1.0, 0.04, 0.04)]
-ROUND = [(0.0, 0.46, 0.46), (0.07, 0.78, 0.78), (0.2, 1.0, 1.0), (0.58, 1.0, 1.0), (0.82, 0.74, 0.74), (0.95, 0.4, 0.4), (1.0, 0.2, 0.2)]
 
 
 @pair("OlympianWings", tier=11, style="owl", tune=dict(Hz=0.8, Follow=0.6, Step=0.5), tint=(96, 30, 40), glow=(255, 172, 40))
@@ -66,33 +66,70 @@ def olympian(K, W):
             W.tube(0, [on(q, pr, a + (b - a) * x, 0.0, 1, crest, th) + Vector((0, 0, 0.012)) for x in (0, 0.5, 1)], lambda t: 0.04 - 0.026 * t, WHITE, 0.022, BOX, sm=False, cls=True)     # noqa: B023
     for i in range(6):                              # the deep tone between the ivory: a wine red skin behind the long blades
         between(W, K, F[i], F[i + 1], f"B{i}", f"B{i + 1}", 0.86, lambda u, v: mixc((40, 8, 24), (112, 22, 42), u), nu=6)
-    # the arm lies over the blades' roots: dark bronze, thick, gold shields in a row, each half under the next
+    # the arm lies over the blades' roots: dark bronze between two gold rails, a gold hinge at the elbow, and three stones a side
     TOP = 0.94
-
-    def shield(c, u, k, w):
-        """one gold shield round c, its round top at the front edge, pointing along u; a drop of red enamel in it"""
-        up = lambda x, z: c + u * (x * k) + Vector((0, 0, z))                               # noqa: E731
-        q = [up(-0.3, -0.05), up(0.0, 0.03), up(0.5, 0.03), up(1.1, -0.06)]
-        blade(W, q, [(x, a * w, b * w) for x, a, b in ROUND], lambda t, rim, side, r: BRONZE if rim else GILD, 0.07, 0.07, 0.84, 0.0, False)
-        q = [up(0.02, 0.15), up(0.4, 0.17), up(0.92, 0.1)]
-        blade(W, q, [(0, 0.1 * w, 0.1 * w), (0.3, 0.46 * w, 0.46 * w), (0.48, 0.5 * w, 0.5 * w), (1, 0.02, 0.02)], lambda t, rim, side, r: BRIGHT if rim else WINE, 0.06, 0.05, 0.7, 0.0, False)
     e, j = E + Vector((0, 0, TOP - 0.3)), J + Vector((0, 0, TOP - 0.2))
     arm, fore = [s, s.lerp(e, 0.45) + Vector((0, -0.06, 0)), e], [e, e.lerp(j, 0.5) + Vector((0.06, 0, 0.04)), j]
-    for name, path, r0, r1, ts in (("Arm", arm, 0.46, 0.44, (0.34, 0.76)), ("Fore", fore, 0.44, 0.4, (0.12, 0.44, 0.76))):
+    flat = lambda a, b: Vector((b.x - a.x, b.y - a.y, 0)).normalized()                      # noqa: E731
+    # (what it sits on, where on the arm, half as long, half as wide, its colours). Each keeps clear of the next in every pose: they lie on different links, away from the joints
+    for name, path, r0, r1, t, a, b in (("Arm", arm, 0.52, 0.54, 0.45, 0.51, 0.47), ("Fore", fore, 0.54, 0.5, 0.45, 0.66, 0.5)):
         W.stiff(name)
-        W.tube(0, [at(path, q / 4) for q in range(5)], lambda t: r0 + (r1 - r0) * t, BRONZE, lambda t: 0.75 * (r0 + (r1 - r0) * t), HALF, sm=False, ramp=True)     # noqa: B023
-        u = (path[-1] - path[0]).normalized()
-        u = Vector((u.x, u.y, 0)).normalized()
-        down = Vector((u.y, -u.x, 0)) * cos(rad(16)) + u * sin(rad(16))                    # toward the blades, leaning to the tip
-        for k, t in enumerate(ts):
-            shield(at(path, t) + Vector((0, 0, 0.27 + 0.05 * k)), down, 1.0, 0.64)
-    W.stiff("Hand")                                 # the last shield turns with the hand
-    shield(J + Vector((0, 0, TOP + 0.27)), (K.by["Hand"]["Tail"] - J).normalized().xy.to_3d(), 1.25, 0.62)
-    W.stiff("Fore")                                 # the sun stone
-    lathe(W, 0, (J.x, J.y, 0), [(0.2, -0.16), (0.36, -0.04), (0.6, TOP - 0.2), (0.62, TOP + 0.48), (0.46, TOP + 0.6)], BRONZE, 10, sm=False, ramp=True)
-    lathe(W, 0, (J.x, J.y, 0), [(0.54, TOP + 0.5), (0.54, TOP + 0.64), (0.4, TOP + 0.68)], GILD, 10, sm=False, ramp=True)
-    W.ball(0, (*J.xy, TOP + 0.64), 0.38, WHITE, (1, 1, 0.6), 4, 8, sm=False, cls=True)
+        r = lambda t: r0 + (r1 - r0) * t                                                    # noqa: E731,B023
+        W.tube(0, [at(path, q / 4) for q in range(5)], r, BRONZE, lambda t: 0.68 * r(t), HALF, sm=False, ramp=True)     # noqa: B023
+        u = flat(path[0], path[-1])
+        v = Vector((-u.y, u.x, 0))
+        for k in (1, -1):                           # the rails
+            W.tube(0, [at(path, q / 4) + v * k * r(q / 4) * 0.72 + Vector((0, 0, 0.5 * r(q / 4))) for q in range(5)], 0.085, GILD, 0.085, BOX, sm=False, ramp=True)
+        c = at(path, t) + Vector((0, 0, 0.68 * 0.9 * r(t)))
+        jewel(W, c, u, a, b, RUBY)
+    W.stiff("Fore")
+    lathe(W, 0, (*E.xy, 0), [(0.4, TOP - 0.4), (0.42, TOP - 0.02), (0.32, TOP + 0.1), (0.18, TOP + 0.13)], GILD, 8, sm=False, ramp=True)
+    # the sun stone at the wrist, in a high setting: the hand turns under it
+    lathe(W, 0, (*J.xy, 0), [(0.2, -0.16), (0.36, -0.04), (0.56, TOP - 0.2), (0.56, TOP + 0.2)], BRONZE, 10, sm=False, ramp=True)
+    jewel(W, Vector((*J.xy, TOP + 0.24)), flat(E, J), 0.6, 0.6, SUN, 10, heart=True)
+    W.stiff("Hand")                                 # no stone on the hand: shut, it lies back along the forearm and would go through the one there
+    u = flat(J, K.by["Hand"]["Tail"])
+    q = [J + u * x + Vector((0, 0, z)) for x, z in ((0.3, TOP - 0.54), (0.8, TOP - 0.48), (1.5, TOP - 0.5), (2.0, TOP - 0.64))]
+    W.tube(0, q, lambda t: 0.44 * (1 - 0.86 * t ** 1.6), lambda t, _: GILD if t > 0.6 else BRONZE, lambda t: 0.25 * (1 - 0.6 * t), HALF, sm=False, ramp=True)
     return gold_plate(s)
+
+
+def jewel(W, c, u, a, b, tones, n=8, heart=False):
+    """a cut stone in a gold setting of its own: c = the middle of its foot, u = its long way, a, b = half as long and as wide with the gold, n corners.
+    A stepped gold frame, the stone with a crown of facets under a flat table, four claws; tones = its colours from the darkest facet to the brightest;
+    heart: the table is light"""
+    u = v3(u)
+    v = Vector((-u.y, u.x, 0))
+    turn = [2 * pi * (k + 0.5) / n for k in range(n)]
+    out = lambda k, h, half=0: [c + u * (a * k * cos(t + half * pi / n)) + v * (b * k * sin(t + half * pi / n)) + Vector((0, 0, h)) for t in turn]     # noqa: E731
+    loft(W, 0, [out(0.9, -0.12), out(1.0, 0.0), out(1.0, 0.07), out(0.9, 0.15), out(0.8, 0.16), out(0.78, 0.1)], GILD, ramp=True)
+    low, mid, top = out(0.775, 0.135), out(0.67, 0.26, 1), out(0.42, 0.35)
+    light = Vector((-0.45, 0.7, 0.55)).normalized()
+
+    def tone(ps, k):
+        """how bright a facet is: by how it stands to the light, and every second one a step darker, as in a cut stone"""
+        d = (ps[1] - ps[0]).cross(ps[2] - ps[0]).normalized()
+        x = min(max(0.5 + 0.62 * d.dot(light) - 0.3 + 0.17 * (-1) ** k, 0), 0.999) * (len(tones) - 1)
+        return mixc(tones[int(x)], tones[int(x) + 1], x % 1)
+    fs, cs = [], []
+    vs = low + mid + top + [p - Vector((0, 0, 0.1)) for p in low]
+    for k in range(n):
+        m = (k + 1) % n
+        for f, dark in (((k, m, n + k), 0), ((m, n + m, n + k), 1), ((n + k, n + m, 2 * n + m), 0), ((n + k, 2 * n + m, 2 * n + k), 1), ((3 * n + k, 3 * n + m, m, k), 0)):
+            fs.append(f)
+            cs.append(tone([vs[i] for i in f], k + dark))
+    fs += [tuple(range(2 * n, 3 * n)), tuple(reversed(range(3 * n, 4 * n)))]
+    cs += [tones[-2], tones[0]]
+    W.put(0, vs, fs, cs, each=True)
+    h = Vector((0, 0, 0.355))
+    if heart:                                       # a light in it, itself cut
+        W.gem(0, c + h - u * 0.3 * a, c + h + u * 0.3 * a, 0.3 * b, WHITE, n, 0.3, 0.7, 1, turn=0, deep=0.3, cls=True)
+    else:                                           # the window's light on the table
+        W.plate(0, [c + u * a * x + v * b * y for x, y in ((-0.3, 0.02), (-0.12, 0.27), (0.12, 0.27), (-0.16, -0.12))], c.z + 0.34, c.z + 0.362, tones[-1], 0)
+    for k in range(4):                              # the claws
+        t = turn[(k * n // 4 + (n // 8)) % n] if n % 4 == 0 else 2 * pi * (k + 0.5) / 4
+        o = lambda x, z, t=t: c + u * (a * x * cos(t)) + v * (b * x * sin(t)) + Vector((0, 0, z))     # noqa: E731
+        W.tube(0, [o(0.96, 0.06), o(0.87, 0.23), o(0.7, 0.29)], lambda q: 0.07 - 0.035 * q, GILD, sec=4, sm=False, ramp=True)
 
 
 def gold_plate(S):

@@ -70,12 +70,12 @@ A pair names its style and its own changes: `@pair("SaturnWings", tier=8, style=
 
 | Tier | Style | tune |
 |---|---|---|
-| 1 Paper | hummingbird | Step 3 |
+| 1 Paper | moth | two or three slow beats and a long glide: Hz 0.95, Amp 0.6, Glide, stiff ribs (Give), the hummingbird's Acts; Step 3 |
 | 2 Rainbow | moth | Hz 2, Amp 0.9, Step 3 |
 | 3 Thunderbolt | falcon | Step 0.8 |
 | 4 Aero Jet | jet | Step 0.5, a Dive of its own |
 | 5 Lunar Crystal | owl | Step 0.5, a Run of its own |
-| 6 Galaxy | glider | from its builder: Hz 0.5, Amp 1.6, Wave, Follow 1.6; Step 3 |
+| 6 Galaxy | glider | from its builder: Hz 0.58, Amp 2.7, Wave, Follow 1.6; Step 0.8 (at 3 the dark fold next to him came through the galaxy at every step; the folds also hang 4 to 8 degrees clear of it when shut) |
 | 7 Magma Core | dragon | none |
 | 8 Frost Phoenix | phoenix | Step 0.8 |
 | 9 Cyber Mecha | thrust | Step 0.5 |

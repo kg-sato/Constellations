@@ -958,7 +958,7 @@ local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, m
 		I.Clear, I.Tip = math.floor(math.clamp(I.High - 0.25, 1.6, 5) * 10 + 0.5) / 10, math.floor(math.clamp(I.Lean, -0.5, 0.8) * 20 + 0.5) / 20
 	end
 	local R = rig.fold
-	if WingRig.Step(R, I, dt, now, full) and mode == "fly" and now - (B.heard or 0) > (if st.sfx == "WingPaper" then 2.4 else 0.42) then -- (a hummingbird's: one whirr for a burst of beats)
+	if WingRig.Step(R, I, dt, now, full) and mode == "fly" and now - (B.heard or 0) > 0.42 then
 		B.heard = now
 		beatSound(plr, me, st, B, 0.7, root, camPos, now)
 	end

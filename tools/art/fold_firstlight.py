@@ -1,5 +1,5 @@
 """First Light (tier 16), the last pair of the game, on the folding skeleton: a seraph dragon with three real wings a side. Each wing is a sweep of
-white-gold armour with a skin that runs from white-hot to violet, and a sabre of light stands beyond every claw. Tucked, the three lie over each other
+white-gold armour with a skin that runs from white-hot to violet, and every finger ends in a carved sabre with a burning edge. Tucked, the three lie over each other
 like a shield; the fingers slide together like the plates of a glove, so that so long a wing can hang.
 python tools/art/turn.py tools/art/fold_firstlight.py FirstLightWings        (docs/WING_RIG.md; always with VW_OUT_ROOT)
 The small tools at the top (pane, streak, lames, shell, horn, back_plate ...) also draw fold_raven.py and fold_canopy.py."""
@@ -10,6 +10,8 @@ from fold_wings import *  # noqa: E402,F403
 from fold_wings import pair, mix, along_chain, mixc, smooth, at, bez, v3, hsh, vnoise, lathe, ww, vw, Geo  # noqa: E402
 
 fw.PAIRS.clear()
+HOT = ((255, 206, 120), (255, 255, 232))         # a claw's bevel; and its flank on the spine's side, from the root to the point: the skin's own colours
+FLANK = [((170, 82, 18), (255, 218, 100)), ((214, 96, 24), (255, 176, 70)), ((196, 28, 60), (255, 92, 96)), ((130, 14, 112), (214, 48, 150)), ((70, 10, 110), (150, 40, 176))]
 DIAMOND = [(-1, 0), (0, -1), (1, 0), (0, 1)]
 SHELL = [(-1, 0), (0, -0.7), (1, 0), (0.62, 0.9), (0, 1.3), (-0.62, 0.9)]
 
@@ -149,6 +151,35 @@ SERAPH = [
 ]
 
 
+def sabre(W, e, t, s, L, k):
+    """a carved claw from e along t, bent to the side s (the owner, 27 December, about the plain cones that were here: "add more details"): a stepped gold root with
+    two prongs, a blade with a bevel, a ridge and a gold spine, a barb where it leaves the root, a burning edge and a vein of light in its broad side"""
+    mid = lambda q: e + t * (L * q) + s * (0.24 * L * q * q)                               # noqa: E731
+    side = lambda q: Vector((-(t + s * 0.48 * q).y, (t + s * 0.48 * q).x, 0)).normalized() * (1 if Vector((-t.y, t.x, 0)).dot(s) < 0 else -1)     # away from the bend: there it cuts      # noqa: E731
+    up = Vector((0, 0, 1))
+    # the way along it, the half width on the edge's side, on the spine's side, the height of the ridge
+    rows = [(0.05, 0.17, 0.15, 0.13), (0.13, 0.22, 0.2, 0.17), (0.18, 0.5, 0.27, 0.19), (0.42, 0.42, 0.28, 0.17), (0.72, 0.29, 0.21, 0.12), (1.0, 0.012, 0.012, 0.012)]
+    vs, fs, cs = [], [], []
+    for q, a, b, h in rows:
+        o, n = mid(q), side(q)
+        vs += [o + n * (x * k) + up * (z * k) for x, z in ((a, 0), (0.42 * a, 0.6 * h), (-0.2 * b, h), (-b, 0.4 * h), (-b, -0.4 * h), (-0.2 * b, -h), (0.42 * a, -0.6 * h))]
+    m = 7
+    for i in range(len(rows) - 1):
+        for j in range(m):
+            fs.append((i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j))
+            cs.append((HOT, PEARL, FLANK[i], ORE, FLANK[i], PEARL, HOT)[j])
+    fs += [tuple(reversed(range(m))), tuple(range(len(vs) - m, len(vs)))]
+    cs += [ORE, HOT]
+    W.put(0, vs, fs, cs, ramp=True, each=True)
+    edge = [(q, a) for q, a, b, h in rows[2:]]
+    W.tube(0, [mid(q) + side(q) * (a * k) for q, a in edge], lambda q: k * 0.06 * (1 - 0.8 * q), WHITE, lambda q: k * 0.05 * (1 - 0.8 * q), DIAMOND, sm=False, cls=True)
+    W.tube(0, [mid(q) + side(q) * ((0.21 * a - 0.1 * b) * k) + up * ((0.82 * h + 0.012) * k) for q, a, b, h in ((0.24, 0.48, 0.27, 0.185), *rows[3:5])], lambda q: k * 0.06 * (1 - 0.8 * q), WHITE, k * 0.03, DIAMOND, sm=False, cls=True)
+    W.tube(0, [e + t * (x * k) for x in (-0.3, -0.06, 0.1, 0.16, 0.34)], lambda q: k * grade([(0, 0.1), (0.37, 0.25), (0.62, 0.27), (0.72, 0.2), (1, 0.22)], q), ORE, None, 6, sm=False, ramp=True)
+    for x in (1, -1) if k == 1 else ():             # the prongs hold the blade at its shoulders (on the great wing: on the others nobody sees them)
+        n = side(0) * x
+        W.gem(0, e + t * (0.04 * k) + n * (0.2 * k), e + t * (0.8 * k) + n * ((0.36 if x > 0 else 0.22) * k), 0.09 * k, ORE, 4, 0.35, 0.6, 0.8, turn=0, deep=1.6, ramp=True)
+
+
 @pair("FirstLightWings", tier=16, style="seraph", tune=dict(Each=0.06, Act=dict(Flick=0.45)), tint=(110, 14, 96), glow=(255, 200, 96))
 def seraph(K, W):
     skin = lambda q, u, v: grade(DAWN, q * 0.9 + 0.1 * u + 0.03)                              # noqa: E731
@@ -179,12 +210,10 @@ def seraph(K, W):
             else:
                 W.chain(f"{wid}{i}")
                 W.tube(0, [at(f[i], t / 4) for t in range(5)], lambda t: r * (1 - 0.5 * t), PEARL, sec=5, sm=False, ramp=True)
-            W.stiff(F[i][-1]["Name"])               # the claw, and the light it holds
+            W.stiff(F[i][-1]["Name"])               # the claw: a carved sabre in a gold root
             e, t = f[i][-1], (f[i][-1] - f[i][-2]).normalized()
             s = Vector((t.y, -t.x, 0))
-            W.tube(0, [e - t * 0.3 * k, e, e + t * 0.2 * k, e + t * 0.5 * k], lambda q: k * grade([(0, 0.1), (0.4, 0.23), (0.65, 0.2), (1, 0.05)], q), ORE, None, 5, sm=False, ramp=True)
-            L = (2.5, 2.1, 1.7)[i] * k
-            W.tube(0, [e + t * L * q + s * L * 0.24 * q * q for q in (0.04, 0.24, 0.6, 1)], lambda q: k * grade([(0, 0.13), (0.2, 0.31), (0.6, 0.25), (1, 0.01)], q), WHITE, lambda q: 0.1 * k * (1 - q) + 0.01, DIAMOND, sm=False, cls=True)
+            sabre(W, e, t, s, (2.5, 2.15, 1.75)[i] * k, k)
         for (ch, a, l), m in zip(arm[:2], count):
             q = K.by[wid + ch]
             lames(W, [q["Head"], q["Tail"]], wid + ch, 0.38 * k, 0.3 * k, m, PEARL, ORE, d=0.1)

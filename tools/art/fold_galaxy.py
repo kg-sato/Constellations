@@ -24,14 +24,16 @@ def bones(K):
     K.finger("F4", "Hand", [(-76, -85, -94), (-79, -87, -95)], (2.55, 2.4), 0.75, at_=J, d=-0.03)
     K.finger("F5", "Arm", [(-84, -86, -90), (-87, -88, -91)], (2.0, 1.9), 1.0, at_=E, d=0.02)
     K.finger("Hem", A, [(-80, -84, -88), (-90, -90, -90)], (1.5, 1.6), 1.0, ch="Hem", d=0.1)
+    for i, a in ((1, 8), (2, 7), (3, 6), (4, 4)):     # shut, the galaxy's folds hang clear of the dark one next to him: at every step it came through them (the owner, 27 December)
+        K.by[f"F{i}_1"]["Tuck"][0] = a
     for i in (1, 2, 3):
         K.web(f"Web{i}", "Hand", f"F{i}_1", f"F{i + 1}_1")
     K.web("Web4", "Fore", "F4_1", "F5_1")
     return Fan(K, ("F1", "F2", "F3", "F4", "F5", "Hem"), ("Web1", "Web2", "Web3", "Web4", None), 0.2, arms=[None, None, None, "Fore", "Arm"])
 
 
-# a glider whose cloak swings: twice the glider's own swing at the edge, and the wave gets there about a third of a beat after the shoulder
-@pair("GalaxyWings", tier=6, style="glider", tune=dict(Step=3, Hz=0.5, Amp=1.6, Wave=[9, 0.42], Follow=1.6, Belly=[0.3, 0.7], Bob=0.55), tint=(40, 14, 120), glow=(250, 230, 255))
+# a glider whose cloak swings: nearly three times the glider's own beat, and the wave gets to the edge about a third of a beat after the shoulder
+@pair("GalaxyWings", tier=6, style="glider", tune=dict(Step=0.8, Hz=0.58, Amp=2.7, Wave=[10, 0.4], Follow=1.6, Belly=[0.3, 0.7], Bob=0.55), tint=(40, 14, 120), glow=(250, 230, 255))
 def galaxy(K, W):
     sky = bones(K)
     n = sky.n

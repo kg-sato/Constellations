@@ -406,7 +406,7 @@ function TakeoffFilm.Play(o)
 	end
 	local function lensEye()
 		local r = State.Run
-		local fixed = CorridorMath.worldPos(LENS_S * share, (if r then r.Ox else 0) - 5.4, (if r then r.Oy else 0) - 2.4)
+		local fixed = CorridorMath.worldPos(LENS_S * share, (if r then r.Ox else 0) - 5.4, (if r then r.Oy else 0) - 4.6) -- so low that the wings of no pair sweep through it as he passes
 		return fixed:Lerp((FlightFilm.Chase()), swing())
 	end
 	local function lensLook()
