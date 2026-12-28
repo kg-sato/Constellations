@@ -1,8 +1,9 @@
 --!nocheck
--- Cine/SetsDawn (2026-12-25; made anew 2026-12-28 on Cine/WingStage; docs/SET_FILMS.md "16 First Light"): "The last night". One place, a sea of cloud
--- in the last night. He sinks down through the black with a small flame between his hands and carries it over the clouds to the sun, which lies dark
--- and cold on the horizon, as large as a hill. He sets the flame to its edge: the sun catches fire and rises, and the morning runs over the clouds
--- towards us, violet, rose, gold. Its rays reach for his back and become his wings.
+-- Cine/SetsDawn (2026-12-25; made anew 2026-12-28 on Cine/WingStage; docs/SET_FILMS.md "16 First Light"): "The last night". One place, the
+-- pearl plain of section 16 between its towers, in the last night. He sinks down with a small flame between his hands and carries it over the plain to
+-- the sun, which lies dark and cold in its slot, as large as a hill. He sets the flame to its face: the sun catches fire and rises, and the morning
+-- runs over the plain towards us, violet, rose, and then the daylight of the section. Its rays reach for his back and become his wings.
+local Lighting = game:GetService("Lighting")
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
@@ -28,12 +29,15 @@ WingStage.Poses({
 
 local SUN, SIZE = V(0, 0, -58), 0.42 -- its middle on the ground plane and its size (the model has a radius of 80)
 local FRONT = SUN.Z + 39 * SIZE -- where its face stands towards him
+local SKY = -12
 local LOW, HIGH = 4, 37 -- how high its middle is while it sleeps, and in the morning
--- night, two steps of dawn, the morning: the clouds of the plain, the sun, the light over all of it
-local PLAIN = { rgb(84, 74, 152), rgb(134, 92, 190), rgb(246, 142, 160), rgb(255, 226, 200) }
-local DISC = { rgb(82, 80, 204), rgb(255, 92, 44), rgb(255, 146, 70), rgb(255, 210, 128) }
-local NIGHT = { ClockTime = 12.5, Brightness = 0, ExposureCompensation = 0.05, FogEnd = 9000, Ambient = rgb(126, 116, 172), OutdoorAmbient = rgb(126, 116, 172), AtmosphereDensity = 0, AtmosphereColor = rgb(40, 46, 100), AtmosphereDecay = rgb(30, 34, 80) }
-local MORNING = { Brightness = 0.65, ExposureCompensation = 0, Ambient = rgb(164, 146, 154), OutdoorAmbient = rgb(164, 146, 154) }
+-- night, two steps of dawn, the morning: what lies over the colours of the plain and its towers, over the sun, over the light in the towers
+local PLAIN = { rgb(116, 108, 206), rgb(168, 118, 214), rgb(255, 164, 180), WHITE }
+local DISC = { rgb(96, 92, 220), rgb(255, 108, 60), rgb(255, 176, 104), WHITE }
+local LAMPS = { rgb(38, 32, 84), rgb(56, 38, 88), rgb(120, 74, 62), rgb(255, 240, 206) }
+local AIR = Sets.Section(16, { ClockTime = 12.5, Brightness = 1.7, Ambient = rgb(196, 182, 216), OutdoorAmbient = rgb(196, 182, 216) }) -- the daylight of section 16; its sun stands higher here, so the shadows do not jump as it goes up, and more light in the shade: the towers turn their backs to it
+local NIGHT = table.clone(AIR.Light)
+NIGHT.Brightness, NIGHT.AtmosphereDensity, NIGHT.Ambient, NIGHT.OutdoorAmbient, NIGHT.ColorShift_Top = 0, 0, rgb(176, 166, 224), rgb(176, 166, 224), Color3.new()
 local LATE = { 3, 2, 1, 0, 1, 2 } -- the six bands of the plain, from its far edge to behind the lens: how far each lies from the sun
 local TIPS = { "A0_3", "A1_3", "B0_3", "C0_2" } -- the bones of a wing that the rays reach for
 
@@ -43,23 +47,29 @@ local function between(list, v) -- v = 0 to 3
 end
 
 local function build(w)
-	local S = { bands = {}, banks = {}, skies = {}, beams = {}, rays = {} }
+	local S = { bands = {}, towers = {}, skies = {}, beams = {}, rays = {}, behind = {} }
 	local function quiet(p) -- a large face takes a quiet skin: neon would bloom
 		p.Material, p.Color = Enum.Material.SmoothPlastic, WHITE
 		return p
 	end
 	local plain = w.Prop("DawnPlain", CF())
-	for i, key in { "TintA", "TintB", "TintC", "TintD", "TintE", "TintF" } do
+	for i, key in { "BandA", "BandB", "BandC", "BandD", "BandE", "BandF" } do
 		S.bands[i] = Sets.Parts(plain, key)[1]
 	end
-	for i, b in { { V(-76, -3, -40), 14, 1, 4 }, { V(82, -3, -50), -20, 1.15, 4 }, { V(-46, -4, 40), 24, 0.7, 5 }, { V(50, -4, 34), -30, 0.8, 5 } } do
-		S.banks[i] = { p = Sets.Parts(w.Prop("DawnBank", CF(b[1]) * ANG(0, rad(b[2]), 0), b[3]))[1], late = LATE[b[4]] }
+	for i, at in { V(-100, 24, -44), V(100, 20, -44), V(0, 0, 158) } do -- the section's towers on both sides, their feet under the plain; the third stands behind him as he comes down
+		local towers = w.Prop("RadiantWall", CFrame.lookAt(at, V(at.X * 0.08, at.Y, -44)), 0.7)
+		for _, p in Sets.Parts(towers) do
+			table.insert(S.towers, { p = p, runs = if p.Name:find("Glow") then LAMPS else PLAIN })
+		end
+		if i == 3 then
+			S.behind[1] = towers
+		end
 	end
-	for i, name in { "DawnNight", "DawnRose", "DawnGold" } do
+	for i, name in { "DawnNight", "DawnRose" } do -- behind them the section's own sky
 		S.skies[i] = quiet(Sets.Parts(w.Prop(name, CF(0, 0, -120)))[1])
 	end
 	S.sun = w.Prop("DawnSun", CF(SUN), SIZE)
-	S.disc, S.crown = quiet(Sets.Parts(S.sun, "GlowSun")[1]), quiet(Sets.Parts(S.sun, "GlowRays")[1])
+	S.disc, S.crown = Sets.Parts(S.sun, "Disc")[1], Sets.Parts(S.sun, "Rays")[1]
 	S.halo = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 190, Speed = 0, Tile = 190, Alpha = 0.3, Tex = TX.glow })
 	for i = 1, 9 do -- long rays from behind the risen sun
 		local a = rad(40 * i + 8 * (i % 3))
@@ -79,7 +89,7 @@ end
 
 return WingStage.New({
 	Slot = "Dawn", Tier = 16, Build = build,
-	Haze = rgb(40, 46, 100), Cloud = PLAIN[1], Dust = rgb(170, 146, 200), Light = NIGHT,
+	Haze = rgb(70, 60, 140), Cloud = PLAIN[1], Dust = rgb(170, 146, 200), Light = NIGHT, Grade = AIR.Grade,
 	Bed = "BedDawn", Cue = "CueDawn", Sound = { land = "MoonStep", grab = "FireBowl", answer = "FireWings", grow = "SparkleRise" },
 	Pose = { arrive = "dwnSink", land = "dwnDown", walkA = "dwnFlameA", walkB = "dwnFlameB", reach = "dwnSet", mine = "dwnWonder", leap = "dwnHang", grow = "dwnFilled", hang = "dwnHang" },
 	WalkStep = 0.26,
@@ -116,7 +126,10 @@ return WingStage.New({
 			FX.Chunks({ At = w.Space * w.spot, N = 12, R = 0.4, Dir = V(0, 0.6, 1), Spread = 0.8, Speed = 9, Size = { 0.08, 0.2 }, Life = 0.6, G = 14, Glow = true, Colors = { FLAME, PALE } })
 		end })
 		cue(K.answer, { Keep = true, Do = function(film)
-			Sets.Look({ Light = MORNING }, if film.T > K.answer + 0.3 then 0 else 1.3)
+			Sets.Look({ Light = AIR.Light }, if film.T > K.answer + 0.3 then 0 else 1.3)
+		end })
+		cue(K.grow, { Keep = true, Do = function()
+			Sets.Look({ Haze = AIR.Haze })
 		end })
 	end,
 	Step = function(w, T, K)
@@ -130,7 +143,7 @@ return WingStage.New({
 		local y = LOW + (HIGH - LOW) * smooth(span(T, K.answer + 0.1, K.answer + 1.4)) + 7 * smooth(span(T, K.up, K.hero + 1.4)) -- and a little on with him
 		S.sun:PivotTo(w.Space * CF(SUN + V(0, y, 0)))
 		S.disc.Color = between(DISC, v)
-		S.crown.Transparency = 1 - 0.55 * smooth(span(v, 2, 3))
+		S.crown.Transparency = 1 - smooth(span(v, 2, 3))
 		S.halo.Attachment0.Position, S.halo.Attachment1.Position = SUN + V(-95, y, -10), SUN + V(95, y, -10)
 		S.halo.Color = ColorSequence.new(rgb(52, 50, 120):Lerp(rgb(255, 176, 96), math.min(v / 2.5, 1)))
 		for _, b in S.beams do
@@ -138,14 +151,15 @@ return WingStage.New({
 		end
 		-- the skies go over into each other; what is covered is not drawn
 		S.skies[1].Transparency = if v >= 2 then 1 else 0
-		S.skies[2].Transparency = if v >= 3 then 1 else 1 - math.clamp(v / 2, 0, 1) ^ 0.8
-		S.skies[3].Transparency = 1 - math.clamp(v - 2, 0, 1)
+		S.skies[2].Transparency = if v >= 2 then v - 2 else 1 - (v / 2) ^ 0.8
 		for i, p in S.bands do
 			p.Color = between(PLAIN, morning(LATE[i]))
 		end
-		for _, b in S.banks do
-			b.p.Color = between(PLAIN, morning(b.late)):Lerp(PLAIN[2], 0.12)
+		for _, q in S.towers do
+			q.p.Color = between(q.runs, morning(1))
 		end
+		w.Show(S.behind, T < K.cross)
+		Lighting.FilmSky.SkyboxOrientation = V(SKY, 0, 0) -- the painted sun of the section stands behind this one, not over it
 		local close = T >= K.touch and T < K.answer - 0.14
 		S.key.Parent.CFrame = me.Feet * (if close then CF(-3, 7, -8) elseif T < K.cross then CF(4, 6, -9) elseif T < K.touch then CF(4, 7, 10) else CF(5, 7, -10))
 		S.key.Color, S.key.Brightness = rgb(150, 170, 255):Lerp(rgb(255, 226, 190), math.min(v / 2, 1)), 0.4 + 0.15 * v

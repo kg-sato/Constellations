@@ -1,6 +1,6 @@
 --!nocheck
--- Cine/SetsStars (2026-12-23; made anew 2026-12-28 on Cine/WingStage; docs/SET_FILMS.md "6 Galaxy Starlight"): "The drawing". One place, open space
--- between pink and violet clouds of stars; at its end, as large as the sky, a drawing of a pair of wings that is out. He floats in head down, turns
+-- Cine/SetsStars (2026-12-23; made anew 2026-12-28 on Cine/WingStage; docs/SET_FILMS.md "6 Galaxy Starlight"): "The drawing". One place, a ravine
+-- between the crags of section 6 under the stars; at its end, as large as the sky, a drawing of a pair of wings that is out. He floats in head down, turns
 -- over, and walks across small star stones that light up under his feet, to a small star: nose to nose. It laughs and flies along the drawing, and line
 -- by line the drawing lights up in gold. A likeness of it comes down onto his back and fills with galaxy: his wings.
 local Lighting = game:GetService("Lighting")
@@ -14,6 +14,7 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
 local GOLD, LIT, SOFT, OUT = rgb(255, 176, 60), rgb(255, 226, 150), rgb(196, 160, 255), rgb(104, 92, 196)
 local CORE = rgb(226, 164, 92) -- the lines: neon shows it half as bright again, a pale gold and no lemon
+local AIR = Sets.Section(6, { ClockTime = 14.6, Brightness = 1.6, Ambient = rgb(148, 104, 206), OutdoorAmbient = rgb(156, 112, 216) }) -- the light of section 6 with a sun, so more violet in the shadows
 local ABOUT, AWAY = ANG(0, math.pi, 0), CF(0, -600, 0)
 
 WingStage.Poses({
@@ -123,14 +124,17 @@ local function build(w)
 	S.guide = w.Prop("StarsGuide", AWAY)
 	S.eyes, S.shut = Sets.Parts(S.guide, "Eyes")[1], Sets.Parts(S.guide, "Shut")[1]
 	S.tail = w.Emitter(CF(), V(1, 1, 1), { tex = TX.twinkle, book = "loop", rate = 40, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.6, 1.1, 0 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new(0.5, 3), color = FXKit.cs(WHITE, LIT, GOLD) })
-	-- clouds of stars round the way, two planets, coloured mist far behind the drawing
-	for _, q in { { "A", -66, -42, -46, 1.4, 20 }, { "B", 58, -46, -30, 1.5, 200 }, { "A", 14, -58, -100, 1.9, 160 }, { "B", -118, -14, -104, 1.7, 60 }, { "A", 122, -24, -112, 1.7, 120 }, { "B", -52, -32, 36, 0.8, 10 }, { "A", 56, -34, 34, 0.7, 80 },
-		{ "A", 96, -8, 92, 1, 40 }, { "B", 44, 34, 110, 1, 0 } } do
-		w.Prop("StarsMist" .. q[1], CF(q[2], q[3], q[4]) * ANG(0, rad(q[6]), 0), q[5])
+	-- the ravine, the section's own crags on both sides of the drawing and behind the lens, a planet, coloured mist far behind the drawing
+	w.Prop("StarsLand", CF())
+	S.behind = {}
+	for i, q in { V(-152, -8, -62), V(152, -12, -62), V(112, 2, 118) } do
+		local crag = w.Prop("NebulaCrag", CFrame.lookAt(q, V(q.X * 0.12, q.Y, if i == 3 then 0 else -50)), 0.7)
+		if i == 3 then -- only the picture nose to nose looks that way
+			S.behind[1] = crag
+		end
 	end
-	S.planet = { w.Prop("StarsPlanet", CF(6, 122, -170) * ANG(0, 0.5, 0.3), 1.7) }
-	w.Prop("StarsPlanet", CF(74, -6, -70) * ANG(0, 2, -0.3), 1.1)
-	for _, o in { { V(-300, -90, -200), V(300, 96, -200), 190, rgb(92, 48, 214), 0.25 }, { V(-300, -120, -210), V(280, -30, -210), 110, rgb(232, 74, 186), 0.45 } } do
+	S.planet = { w.Prop("FacetedPlanet", CF(6, 108, -170) * ANG(rad(80), 0, rad(-16)), 1) }
+	for _, o in { { V(-300, -90, -200), V(300, 96, -200), 190, rgb(92, 48, 214), 0.25 }, { V(-300, -40, -210), V(280, 40, -210), 120, rgb(214, 66, 200), 0.45 } } do
 		for i = 1, 2 do -- from the middle out to nothing: no edge
 			w.Flow({ From = o[1]:Lerp(o[2], 0.5), To = o[i], W0 = o[3], W1 = o[3] * 0.8, Speed = 0, Tile = 400, Alpha = o[5], Fade = 1, Tex = TX.beamSoft }).Color = ColorSequence.new(o[4])
 		end
@@ -163,8 +167,7 @@ end
 
 return WingStage.New({
 	Slot = "Stars", Tier = 6, Build = build,
-	Sky = 4, Haze = rgb(120, 96, 200), Cloud = rgb(120, 104, 214), Dust = SOFT, -- a navy sky with a road of block stars and a ringed planet; the drawing's own sky is full of painted gold lines
-	Light = { ClockTime = 14.6, Brightness = 2, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(118, 104, 168), OutdoorAmbient = rgb(136, 120, 190), AtmosphereDensity = 0, AtmosphereColor = rgb(150, 130, 230), AtmosphereDecay = rgb(90, 70, 160) },
+	Sky = 4, Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = rgb(120, 104, 214), Dust = SOFT, -- a navy sky with a road of block stars and a ringed planet; the drawing's own sky is full of painted gold lines
 	Bed = "BedStars", Cue = "CueStars", Sound = { land = "StarPing", grab = "StarPing", answer = "GlideShimmer" },
 	Pose = { arrive = "starsSleep", land = "starsLand", walkA = "starsStepA", walkB = "starsStepB", reach = "starsNose", mine = "starsJoy", leap = "starsWake", hang = "starsHold" },
 	WalkStep = 0.3,
@@ -220,6 +223,7 @@ return WingStage.New({
 			local on = T >= t and T < t + (if i == #STONES then K.answer - K.touch else 0.6) or i == 7 and T >= K.answer + 0.36
 			q.lit.Transparency, q.dim.Transparency = if on then 0 else 1, if on then 1 else 0
 		end
+		w.Show(S.behind, T >= K.touch and T < K.answer)
 		local last = T >= K.up - 0.05
 		if w.last ~= last then
 			w.last = last

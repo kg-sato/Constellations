@@ -13,7 +13,7 @@ an old set with it, step by step: docs/FILM_KIT.md. Roblox axes and studs, y = 0
         g = m.cubes(2.5, (-60, -10, -60), (60, 40, 60))
         F.cliff(g, (0, 0, -40), (80, 30, 20), ("Moon", "MoonM"), cap="MoonL")
         return m
-Shapes: land crater cliff wall pillar arch ring ball stairs tree isle blocks; filmkit's own masks (box ell cyl cap poly ...) work on the same grid.
+Shapes: land slabs crater cliff wall pillar arch ring ball stairs tree isle blocks; filmkit's own masks (box ell cyl cap poly ...) work on the same grid.
 Glass, crystals, gems, lights (Glow...) and block clouds stay as they were: do not put them through cubed()."""
 import ast
 import math
@@ -89,6 +89,7 @@ class Set(T.Set):
     def cubes(self, cell, lo, hi, part="", at=(0, 0, 0)):
         """a grid of cubes; its keys are names of tones, or Glow... / Tint... for meshes of their own. at moves the whole grid by part of a cube"""
         g = K.Grid(cell, lo, hi)
+        g.once = True
         self.grids.append((_Cubes(g, part, at), {}))
         return g
 
@@ -215,6 +216,22 @@ def land(g, high, key):
         return g.put(key, on)
     for k in np.unique(key):
         g.put(str(k), on & (key == k)[:, None, :])
+
+
+def slabs(x, z, wide, deep, seed=0):
+    """ground out of long blocks as the sections have them: rows of slabs of uneven size. wide, deep = (least, most) studs along x and z.
+    Returns two arrays over the columns: two dice 0..1 per slab [x, z, 2] for its height and its tone, and which cells lie at a slab's own edge"""
+    r = np.random.default_rng(seed)
+    cut_ = lambda lo, hi, s: np.cumsum(np.r_[lo, r.uniform(*s, int((hi - lo) / s[0]) + 2)])      # noqa: E731
+    row = np.digitize(z, cut_(z.min() - 1, z.max(), deep))
+    col = np.zeros(x.shape, int)
+    for i in np.unique(row):
+        col = np.where(row == i, np.digitize(x, cut_(x.min() - r.uniform(1, wide[0]), x.max(), wide)), col)
+    dice = r.uniform(size=(row.max() + 1, col.max() + 1, 2))[row, col]
+    edge = np.zeros(x.shape, bool)
+    edge[:-1] |= (col[:-1] != col[1:]) | (row[:-1] != row[1:])
+    edge[:, :-1] |= (col[:, :-1] != col[:, 1:]) | (row[:, :-1] != row[:, 1:])
+    return dice, edge
 
 
 def crater(high, key, x, z, at, r, deep, tones=("MoonL", "MoonM", "MoonD", "MoonDD"), s=1.25):

@@ -245,7 +245,7 @@
   "MoonPlanet": {
    "parts": {
     "MoonPlanet": {
-     "tris": 3128,
+     "tris": 3144,
      "centre": [
       7.8,
       0.0,
@@ -259,7 +259,7 @@
      "glow": false
     }
    },
-   "tris": 3128
+   "tris": 3144
   }
  }
 }

@@ -58,18 +58,18 @@ def noise(x, y, z, seed=0):
     return out
 
 
-def cover(g, under):
+def cover(g, under, once=False):
     """[(u, v, w, h, code)]: rectangles that cover a layer of faces (0 = no face). Each may run on over the cells `under` other blocks,
-    where nobody sees it; the shorter of two greedy tries, along u first and along v first"""
+    where nobody sees it (once = no two over the same cell); the shorter of two greedy tries, along u first and along v first"""
     best = None
     for flip in (False, True):
         a, free = (g.T, under.T) if flip else (g, under)
-        left, out = a != 0, []
+        left, spare, out = a != 0, free.copy(), []
         for u, v in zip(*np.nonzero(a)):
             if not left[u, v]:
                 continue
             c = a[u, v]
-            fits = lambda i, j: (left[i, j] & (a[i, j] == c)) | free[i, j]
+            fits = lambda i, j: (left[i, j] & (a[i, j] == c)) | spare[i, j]
             line = fits(slice(u, None), v)
             w = len(line) if line.all() else int(np.argmin(line))
             w = int(np.nonzero(a[u:u + w, v])[0].max()) + 1  # it ends on a face, not on a covered cell
@@ -78,6 +78,8 @@ def cover(g, under):
                 h += 1
             h = int(np.nonzero(a[u:u + w, v:v + h].any(axis=0))[0].max()) + 1
             left[u:u + w, v:v + h] = False
+            if once:
+                spare[u:u + w, v:v + h] = False
             out.append((v, u, h, w, c) if flip else (u, v, w, h, c))
         if best is None or len(out) < len(best):
             best = out
@@ -85,6 +87,8 @@ def cover(g, under):
 
 
 class Grid:
+    once = False  # True: its faces never lie double, not even inside the solid (round shapes cost up to a tenth more triangles)
+
     def __init__(self, s, lo, hi):
         self.s = float(s)
         self.i0 = np.floor(np.array(lo, float) / s).astype(int)
@@ -260,7 +264,7 @@ class Grid:
                 under = np.moveaxis((solid & nb)[1:-1, 1:-1, 1:-1], ax, 0)
                 for layer in np.nonzero(code.any(axis=(1, 2)))[0]:
                     pos = (layer + self.i0[ax] + (1 if sg > 0 else 0)) * self.s
-                    for u, v, w, h, c in cover(code[layer], under[layer]):
+                    for u, v, w, h, c in cover(code[layer], under[layer], self.once):
                         key = self.keys[c // 8]
                         u0, v0 = (u + self.i0[u_ax]) * self.s, (v + self.i0[v_ax]) * self.s
                         co = []

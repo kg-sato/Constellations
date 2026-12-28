@@ -70,6 +70,9 @@ local function build(w)
 	S.behind = {} -- the walls behind him: only the close picture looks that way
 	for i, q in WALLS do
 		local wall = w.Prop("CraterRim", CFrame.lookAt(polar(q[1], q[2], q[4]), V(0, q[4], 0)), q[3])
+		if q[1] > 0 and i <= 5 then -- the sun stands on the right ones
+			Sets.Paint(Sets.Parts(wall), rgb(180, 182, 214))
+		end
 		if i > 5 then
 			table.insert(S.behind, wall)
 		end
@@ -102,7 +105,7 @@ end
 
 return WingStage.New({
 	Slot = "Moon", Tier = 5, Build = build,
-	Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = DUST, Dust = DUST,
+	Sky = 4, Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = DUST, Dust = DUST, -- the road of violet block stars, which stands over section 5 in the game too
 	Bed = "BedMoon", Cue = "CueMoon", Sound = { land = "MoonStep", grab = "CrystalRing", answer = false },
 	Pose = { arrive = "moonFloat", land = "moonLand", walkA = "moonBound", walkB = "moonBoundB", reach = "moonReach", mine = "moonWonder", leap = "moonFloat", hang = "moonHang" },
 	WalkStep = 0.9,
@@ -209,7 +212,7 @@ return WingStage.New({
 	end,
 	Late = function(w, T, K)
 		local S, me = w.Set, w.Me
-		Lighting.FilmSky.SkyboxOrientation = V(-70, if T >= K.touch and T < K.answer - 0.14 then 180 else 0, 0) -- the painted sky's dark side stands behind the picture
+		Lighting.FilmSky.SkyboxOrientation = if T < K.cross then V(-45.8, 66, 29.8) elseif T >= K.touch and T < K.answer - 0.14 then V(42.2, -75.8, -73.4) elseif T < K.touch then V(-78.3, 130.4, -67) else V(-74.1, 144.4, -51.1) -- the road low over the walls; in the wide pictures it climbs behind the planet; its own planets never in the picture
 		if T >= K.touch and T < math.max(K.touch, 0) + 0.15 then -- the crystal stands where his hand will come down, however tall he is
 			local torso = me.Torso
 			local shoulder = torso.CFrame * V(torso.Size.X / 2 + 0.4, torso.Size.Y * 0.3, 0)

@@ -182,7 +182,7 @@ def mesh(f):
     size = np.ptp(t.reshape(-1, 3), axis=0).max()
     side = pathlib.Path(f).with_suffix(".json")
     info = json.loads(side.read_text(encoding="utf-8")) if side.exists() else {}
-    if isinstance(info, dict) and info.get("apart"):  # loose parts that all stand on one origin and never stand there together: each alone
+    if isinstance(info, dict) and (info.get("apart") or "models" in info):  # a film pack (setkit), or loose parts that all stand on one origin and never stand there together: each alone
         from audit_models import read_glb
         z = max(flicker(p) for p in (triangles(f, i) for i in range(len(read_glb(f)[0]["nodes"]))) if len(p))
     else:
