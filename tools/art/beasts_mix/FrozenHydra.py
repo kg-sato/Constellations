@@ -74,7 +74,7 @@ def before(b):
         gone = {i for k, (q, z) in enumerate(zip(g, size)) if z < .6 * max(size) and k % 2 for i in q}
         for k in ("faces", "cols", "uvs"):
             setattr(parts[n], k, [q for i, q in enumerate(getattr(parts[n], k)) if i not in gone])
-    for name, k, P, yaw, tilt in HEADS:                     # lids for the side heads, only until their eyes stand (the carved twin has none)
+    for name, k, P, yaw, tilt in HEADS:                     # lids for the side heads, so that they blink with the middle one (the carved twin has none)
         R = F.turn((0, 0, yaw)) @ F.turn((tilt, 0, 0))
         X.drop(b, name, lambda mid, col: (lambda q: abs(q[0]) < .45 and .35 < q[1] < 1.0 and -.3 < q[2] < .45)((mid - A(P)) @ R / 1.14))      # slates that the frill and the horns hide
         g = parts[name + "Glow"]
@@ -102,10 +102,6 @@ def dress(b, M):
     for n, by in (("LegFL", (.013, .010, .012)),):      # a hair aside: some of its faces lay in one plane with those of its neighbour
         for v in b.pet.parts[n].verts:
             v.x, v.y, v.z = v.x + by[0], v.y + by[1], v.z + by[2]
-    for _, k, *_ in HEADS:
-        for side in "LR":
-            del b.pet.parts["Lid" + side + k]
-            b.pet.order.remove("Lid" + side + k)
     for (x, y, z), out, r, long, seed in (((.86, 0, 2.70), (0, -1, 0), .30, 1.35, 3), ((-.74, 0, 2.50), (0, -1, 0), .24, 1.2, 4), ((1, -.10, 3.30), (1, 0, 0), .34, 1.3, 5), ((1, .62, 2.86), (1, 0, 0), .24, 1.2, 6), ((-1, .05, 3.24), (-1, 0, 0), .34, 1.4, 7)):
         p = M["Body"].face((x, y, z), out)
         frame, light = X.panel(p, out, r, MINT, (DEEP, BLUE, SKY), (SKY, PALE, WHITE), seed, long=long)

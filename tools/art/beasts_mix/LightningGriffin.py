@@ -13,13 +13,26 @@ ROYAL, SKY, LIGHT = ((18, 30, 96), (44, 78, 190), (255, 214, 92)), (120, 214, 25
 _tuft = X.tuft
 
 
-def tuft(path, out, wide, high, shape, colours, *a, **k):
-    """the long feathers of its wings end in white"""
-    s = _tuft(path, out, wide, high, shape, colours, *a, **k)
+def blade(path, out, wide, high, cuts, cols, tone):
+    """one broad flat feather: cuts = (share of its length, share of its width), a colour for each piece between two of them"""
+    path, out = A(path, float), A(out, float)
+    s, way, rows = np.linspace(0, 1, len(path)), np.gradient(path, axis=0), []
+    at = lambda t, m: A([np.interp(t, s, m[:, i]) for i in range(3)])                                          # noqa: E731
+    for t, k in cuts:
+        p, d = at(t, path), X.unit(at(t, way))
+        up = X.unit(at(t, out) - d * (at(t, out) @ d))
+        side = np.cross(d, up)
+        rows.append([p + side * x * wide * k + up * y * high for x, y in ((1, -.4), (.86, .85), (-.86, .85), (-1, -.4))])
+    q = X.rings(rows, cols)
+    q.c = [np.clip(X.lighter(c, .12 if i % 4 in (0, 2) else 0) * tone, 0, 255) for i, c in enumerate(q.c)]
+    return q
+
+
+def tuft(path, out, wide, high, shape, colours, tone=1.0, *a, **k):
+    """the long feathers of its wings: broad, deep blue, a bright band, white ends"""
     if shape == "feather" and tuple(colours[-1][1]) == (252, 252, 255):
-        for i in (-6, -5, -4, -3, -1):
-            s.c[i] = A((236, 243, 255), float) * (1 - .05 * (i % 2))
-    return s
+        return blade(path, out, wide * 1.14, high, ((0, .60), (.36, 1.0), (.62, 1.08), (.76, 1.06), (1, .52)), ((30, 60, 164), (58, 128, 244), (132, 194, 255), (238, 245, 255)), tone)
+    return _tuft(path, out, wide, high, shape, colours, tone, *a, **k)
 
 
 X.tuft = tuft

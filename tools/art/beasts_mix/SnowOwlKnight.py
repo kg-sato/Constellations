@@ -1,5 +1,5 @@
-"""SnowOwlKnight in the MIX look: a cuirass of three plates on the square breast with a set stone, a gorget, a belt with a buckle over the red tabard, greaves,
-feathers of cast silver on the helmet; every long feather ends in ice again, six-armed flakes round it"""
+"""SnowOwlKnight in the MIX look: a cuirass of three plates on the square breast with a set stone, a belt with a buckle over the red tabard, greaves,
+feathers of cast silver on the helmet; broad feathers with black bars and tips of ice that close its wings, six-armed flakes round it"""
 import math
 import sys
 
@@ -8,25 +8,38 @@ import numpy as np
 import _fine as X
 
 PUPIL, FIERCE, EYE = "round", 1.0, 1.05
-LEAN, COUNT = 3, 30
+LEAN, COUNT, SIZE = 3, 29, {"Head": .62}
 sys.modules["__main__"].MOST = 11700                        # ten of the Winter Egg stand in one film
 A = np.array
 STEEL, FROST, LIGHT = ((46, 66, 122), (84, 114, 178), (232, 242, 255)), (168, 232, 255), (255, 196, 66)
 _tuft = X.tuft
 
 
-def tuft(path, out, wide, high, shape, colours, *a, **k):
-    """the last cut of a long feather is ice"""
-    s = _tuft(path, out, wide, high, shape, colours, *a, **k)
+def blade(path, out, wide, high, cuts, cols, tone):
+    """one broad flat feather: cuts = (share of its length, share of its width), a colour for each piece between two of them"""
+    path, out = A(path, float), A(out, float)
+    s, way, rows = np.linspace(0, 1, len(path)), np.gradient(path, axis=0), []
+    at = lambda t, m: A([np.interp(t, s, m[:, i]) for i in range(3)])                                          # noqa: E731
+    for t, k in cuts:
+        p, d = at(t, path), X.unit(at(t, way))
+        up = X.unit(at(t, out) - d * (at(t, out) @ d))
+        side = np.cross(d, up)
+        rows.append([p + side * x * wide * k + up * y * high for x, y in ((1, -.4), (.86, .85), (-.86, .85), (-1, -.4))])
+    q = X.rings(rows, cols)
+    q.c = [np.clip(X.lighter(c, .12 if i % 4 in (0, 2) else 0) * tone, 0, 255) for i, c in enumerate(q.c)]
+    return q
+
+
+def tuft(path, out, wide, high, shape, colours, tone=1.0, *a, **k):
+    """the long feathers of wings and tail are broad and overlap to one closed shield: snow, a black bar, a tip of ice"""
     if shape == "feather" and max(colours[-1][1]) == 255 and len(colours) > 5:
-        for i in (-6, -5, -4, -3, -1):
-            s.c[i] = X.lighter(FROST, .12 * (i % 2))
-    return s
+        return blade(path, out, wide * 1.06, high, ((0, .58), (.32, 1.0), (.62, 1.10), (.86, 1.02), (1, .56)), ((196, 212, 240), (232, 241, 255), (58, 66, 100), FROST), tone)
+    return _tuft(path, out, wide, high, shape, colours, tone, *a, **k)
 
 
 X.tuft = tuft
 _refine = X.refine
-X.refine = lambda s, unit_=1.0, most=90: _refine(s, unit_ * 1.4, most)      # noqa: E731   only the larger pieces get bevels
+X.refine = lambda s, unit_=1.0, most=90: _refine(s, unit_ * 2.0, most)      # noqa: E731   only the larger pieces get bevels
 
 
 def lay(B, x, z1, z0, wide):
@@ -56,15 +69,15 @@ def before(b):
 
 
 def dress(b, M):
-    for n in ("EyeLGlow", "EyeRGlow"):                      # a hair forward: its back lay in one plane with the ring round it
+    for n in ("EyeLGlow", "EyeRGlow"):                      # a hair back: it lay in one plane with the ring round it (forward it would cover the star)
         for v in b.pet.parts[n].verts:
-            v.y -= .010
+            v.y += .010
     B, f = M["Body"], b.heads[0]
     for _, mid, way in M["Head"].eyes:                      # one white cube looked out under each eye
         o = mid + way * .07 - A((0, 0, .37))
         b.put("Head", X.seat(X.beam(o - (.19, 0, 0), o + (.19, 0, 0), way, (0, 0, 1), .06, .17, (24, 26, 50)), M["Head"]), studs=False)
     lo, hi = B.box(2.60, 2.95)
-    b.put("Body", X.cuff((lo[0], lo[1], 2.58), (hi[0], hi[1], 2.96), STEEL, "silver", .13, .06), studs=False)
+    b.put("Body", X.cuff((lo[0], lo[1], 2.58), (hi[0], hi[1], 2.96), STEEL, "silver", .13, .06, rivets=False), studs=False)
     flag = lambda mid, col: abs(mid[0]) < .05 and mid[2] < 2.55 and mid[1] < -.9                              # noqa: E731
     q = X.points(b, "Body", flag)
     if q:                                                   # the tabard hangs from the belt
@@ -77,8 +90,6 @@ def dress(b, M):
     b.put("Body", X.plate(p - (0, .12, 0), out, dn, .62, 1.30, STEEL, .10, .24), studs=False)
     b.put("Body", X.scale(p - (0, .24, 0) + dn * .16, out, dn, .86, .38, "silver", .07), studs=False)
     b.put("Body", *X.jewel(p - (0, .34, 0) + dn * .52, out, .20, LIGHT, "gold", 8, long=1.15), studs=False)
-    lo, hi = B.box(4.70, 5.00)
-    b.put("Body", X.cuff((lo[0], lo[1], 4.72), (hi[0], hi[1], 5.0), STEEL, "silver", .10, .05, stitches=False, buckle=False, rivets=False), studs=False)
     for s, tag in ((1, "L"), (-1, "R")):
         y = min(M["Leg" + tag].face((1.04 * s, 0, z), (0, -1, 0))[1] for z in (.8, 1.0, 1.2, 1.4) for _ in (0,))
         y = min([y] + [M["Leg" + tag].face((1.04 * s + e, 0, z), (0, -1, 0))[1] for e in (-.25, .25) for z in (.9, 1.3)])
