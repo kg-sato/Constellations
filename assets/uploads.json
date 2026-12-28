@@ -21083,14 +21083,16 @@
   "type": "Model",
   "assetId": "140635028652660",
   "name": "Constellation_Beast_LunarWolf",
-  "time": "2026-12-28 03:28"
+  "time": "2026-12-28 03:28",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsMixTry\\boned\\NebulaDragon.glb",
   "type": "Model",
   "assetId": "109459042628726",
   "name": "Constellation_Beast_NebulaDragon",
-  "time": "2026-12-28 03:28"
+  "time": "2026-12-28 03:28",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsMixTry\\far\\LunarWolf.glb",
@@ -21113,7 +21115,8 @@
   "type": "Model",
   "assetId": "90712605123686",
   "name": "Constellation_Beast_MarbleCerberus",
-  "time": "2026-12-28 03:28"
+  "time": "2026-12-28 03:28",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsMixTry\\far\\MarbleCerberus.glb",
@@ -21128,7 +21131,8 @@
   "type": "Model",
   "assetId": "121549675451842",
   "name": "Constellation_BeastFar_LunarWolf",
-  "time": "2026-12-28 03:50"
+  "time": "2026-12-28 03:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsMixTry\\far\\MarbleCerberus.glb",
@@ -21143,13 +21147,212 @@
   "type": "Model",
   "assetId": "130646458522102",
   "name": "Constellation_BeastFar_NebulaDragon",
-  "time": "2026-12-28 03:50"
+  "time": "2026-12-28 03:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsMixTry\\far\\MarbleCerberus.glb",
   "type": "Model",
   "assetId": "127349433306507",
   "name": "Constellation_BeastFar_MarbleCerberus",
-  "time": "2026-12-28 03:52"
+  "time": "2026-12-28 03:52",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\HubSoft\\AirshipCrate.glb",
+  "type": "Model",
+  "assetId": "106939424436000",
+  "name": "Constellation_Props_AirshipCrate",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.glb",
+  "type": "Model",
+  "assetId": "72415434107490",
+  "name": "Constellation_Props_Airship1",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.glb",
+  "type": "Model",
+  "assetId": "130926766490619",
+  "name": "Constellation_Props_Airship2",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.glb",
+  "type": "Model",
+  "assetId": "74145389408550",
+  "name": "Constellation_Props_Airship3",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.glb",
+  "type": "Model",
+  "assetId": "140634417578537",
+  "name": "Constellation_Props_HubAirshipDock",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.png",
+  "type": "Image",
+  "assetId": "121215580060756",
+  "name": "Airship1",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.png",
+  "type": "Image",
+  "assetId": "70369046187558",
+  "name": "Airship2",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.png",
+  "type": "Image",
+  "assetId": "79433341448694",
+  "name": "Airship3",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\AirshipCrate.png",
+  "type": "Image",
+  "assetId": "139530339066188",
+  "name": "AirshipCrate",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "88667545241162",
+  "name": "HubAirshipDock",
+  "time": "2026-12-28 05:09"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "71626979765428",
+  "name": "HubAirshipDock",
+  "time": "2026-12-28 06:11"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.glb",
+  "type": "Model",
+  "assetId": "109705919013576",
+  "name": "Constellation_Props_HubAirshipDock",
+  "time": "2026-12-28 06:22"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "77321000814530",
+  "name": "HubAirshipDock",
+  "time": "2026-12-28 06:22"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "77321000814530",
+  "name": "HubAirshipDock",
+  "time": "2026-12-28 06:30"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\HubAirshipDock.png",
+  "type": "Image",
+  "assetId": "86089459234758",
+  "name": "HubAirshipDock",
+  "time": "2026-12-28 06:56"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\GalaxyShark.glb",
+  "type": "Model",
+  "assetId": "139550474554774",
+  "name": "Constellation_Beast_GalaxyShark",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "80391840495745",
+  "name": "Constellation_Beast_LunarWolf",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "85253457946787",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\StormDragon.glb",
+  "type": "Model",
+  "assetId": "98248600473934",
+  "name": "Constellation_Beast_StormDragon",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\GalaxyShark.glb",
+  "type": "Model",
+  "assetId": "127815305665938",
+  "name": "Constellation_BeastFar_GalaxyShark",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "125213376413638",
+  "name": "Constellation_BeastFar_LunarWolf",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "109733913816307",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-28 07:13",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\StormDragon.glb",
+  "type": "Model",
+  "assetId": "100925161967438",
+  "name": "Constellation_BeastFar_StormDragon",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "88035076633626",
+  "name": "Constellation_Beast_PlasmaRex",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\boned\\SunScarab.glb",
+  "type": "Model",
+  "assetId": "114976258798530",
+  "name": "Constellation_Beast_SunScarab",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "110726296735608",
+  "name": "Constellation_BeastFar_PlasmaRex",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\SunScarab.glb",
+  "type": "Model",
+  "assetId": "96862370370943",
+  "name": "Constellation_BeastFar_SunScarab",
+  "time": "2026-12-28 07:13"
+ },
+ {
+  "file": "assets\\models\\BeastsTrial\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "112839145727840",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-28 07:21"
  }
 ]

@@ -1,6 +1,10 @@
 """Edit mode: put models with their light in a picture (tools/art/softkit.py) into the place. Run it in the queue:
 
   python tools/studio_lock.py <name> -- python tools/soft_swap.py WindTunnel|Props [Model ...] [--no-insert | --models-only] [--drop Model ...]
+  python tools/soft_swap.py WindTunnel|Props [Model ...] --wait      (no lock) after a run that uploaded pictures: until Roblox has passed them; then run it again
+
+A run that uploads new pictures stops before it touches the place: a picture that Studio asks for before Roblox has passed it stays black in that Studio until a
+restart (the pier of the airship, 2026-12-28). So: run it, run --wait without the lock, run it again. A picture that did not change is never uploaded again.
 
 WindTunnel = assets/models/WindTunnel -> ReplicatedStorage.Assets.WindTunnel.<Model>, which src/client/Flight/WindTunnel.luau clones;
 Props = assets/models/HubSoft -> ReplicatedStorage.Assets.Props.<Model>, for the hub. <Model>.glb, .json and .png make one model; only files that
@@ -9,7 +13,7 @@ file shows that one. By the kind of a part in the .json:
 paint = the picture as its TextureID, also right in a ViewportFrame; tint = the picture in a SurfaceAppearance, whose Color the game sets;
 glow = Neon in its own colour. --drop takes models out of the place. --models-only uploads the .glb files and touches no Studio (their pictures go
 through Studio): the next run without it does the rest."""
-import concurrent.futures, hashlib, json, pathlib, re, socket, subprocess, sys, time
+import concurrent.futures, hashlib, json, os, pathlib, re, socket, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "art"))
 import jsonlock, studio  # noqa: E402
@@ -116,6 +120,37 @@ def pictures(files):
     return out
 
 
+def ready(got, minutes=12):
+    """waits until Roblox has passed every new picture, asking Roblox itself and not Studio: Studio remembers a picture it could not get. Three minutes were
+    too few for the pier of the airship, which stands in the Edit view and was drawn at once: it stood black twice (2026-12-28). Without the key: five minutes"""
+    import oc_upload
+    key = os.environ.get("ROBLOX_API_KEY")
+    if not key:
+        print("no ROBLOX_API_KEY: waiting 5 minutes for Roblox to have the pictures ready", flush=True)
+        time.sleep(300)
+        return
+    left, t0 = {f.name: i.split("/")[-1] for f, i in got.items()}, time.time()
+    print("waiting until Roblox has passed", len(left), "pictures", flush=True)
+    time.sleep(45)
+    while left and time.time() - t0 < minutes * 60:
+        for name, i in list(left.items()):
+            try:
+                _, body = oc_upload.call(f"https://apis.roblox.com/assets/v1/assets/{i}", key)
+                d = json.loads(body) if isinstance(body, (str, bytes)) else body
+                if d.get("moderationResult", {}).get("moderationState") == "Approved" and d.get("state") == "Active":
+                    del left[name]
+                elif d.get("moderationResult", {}).get("moderationState") == "Rejected":
+                    raise SystemExit(f"Roblox refused the picture {name} ({i})")
+            except (OSError, ValueError, AttributeError) as e:
+                print("  asking about", name, "failed:", str(e)[:80], flush=True)
+        if left:
+            time.sleep(15)
+    if left:
+        raise SystemExit("Roblox has not passed these pictures after %d minutes: %s. Nothing was put into the place; run the tool again later" % (minutes, ", ".join(left)))
+    time.sleep(60)                                                   # passed is not yet served everywhere
+    print("pictures ready after", round(time.time() - t0), "s", flush=True)
+
+
 def main():
     args = sys.argv[1:]
     pack = args[0]
@@ -123,6 +158,10 @@ def main():
     drop = args[args.index("--drop") + 1:] if "--drop" in args else []
     names = [a for a in args[1:len(args) - len(drop)] if not a.startswith("--")] or ([] if drop else [f.stem for f in sorted(folder.glob("*.json")) if f.with_suffix(".glb").exists() and f.name != "ids.json"])
     offline = "--models-only" in args
+    if "--wait" in args:                                             # no Studio: until Roblox has passed the pictures of these models
+        ids = json.loads((folder / "ids.json").read_text(encoding="utf-8"))
+        ready({folder / f"{n}.png": ids[n]["png"] for n in names if ids.get(n, {}).get("png")})
+        return
     if not offline and studio.playing():
         raise SystemExit("Studio is in Play: someone is testing. Try again later.")
     log = folder / "ids.json"
@@ -151,9 +190,8 @@ def main():
     print("uploaded", len(new), "models,", len(got), "pictures", flush=True)
     if offline or "--no-insert" in args:
         return
-    if got:  # Roblox needs a minute or two for a new picture. Asked for earlier, it stays black in this Studio until a restart, and the same file gets the same id again (2026-12-23)
-        print("waiting 3 minutes for Roblox to have the pictures ready", flush=True)
-        time.sleep(180)
+    if got:  # Roblox needs a while for a new picture. Asked for earlier, it stays black in this Studio until a restart, and the same file gets the same id again (2026-12-23)
+        raise SystemExit("new pictures are uploaded and not yet in the place. Wait for Roblox WITHOUT the lock:  python tools/soft_swap.py %s %s --wait\nthen run this again in the queue" % (pack, " ".join(names)))
     studio.run('local s = game:GetService("ServerStorage") local f = s:FindFirstChild("AssetInbox") or Instance.new("Folder") f.Name = "AssetInbox" f.Parent = s return 1')
     bad = 0
     for n in names:
