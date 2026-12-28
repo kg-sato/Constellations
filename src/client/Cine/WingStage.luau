@@ -50,12 +50,53 @@ WingStage.Poses({ -- what a film has no pose of its own for
 	stageHang = { Waist = { 20 }, Neck = { 18 }, LArm = { -8, 0, -108 }, RArm = { -8, 0, 104 }, LElbow = { 12 }, RElbow = { 12 }, LLeg = { 14, 0, -10 }, RLeg = { -20, 0, 10 }, LKnee = { -54 }, RKnee = { -36 } },
 })
 
+-- a model whose parts move on their own: where each one sits in it, by the end of its name ("" = the painted mesh). Put says where the model's own
+-- frame has it (world; made s times as large), Settle moves them all at once: a film calls it at the end of its Step and its Late
+local parts, places = {}, {}
+function WingStage.Kit(w, name)
+	local m = w.Prop(name, CF())
+	local k = { box = { m }, all = {} }
+	for _, p in Sets.Parts(m) do
+		local rel = w.Space:ToObjectSpace(p.CFrame)
+		local e = { p = p, rot = rel.Rotation, pos = rel.Position, size = p.Size, s = 1 }
+		k[p.Name:sub(#name + 2)] = e
+		table.insert(k.all, e)
+	end
+	return k
+end
+function WingStage.Put(e, cf, s)
+	s = s or 1
+	if s ~= e.s then
+		e.s, e.p.Size = s, e.size * s
+	end
+	table.insert(parts, e.p)
+	table.insert(places, cf * (e.rot + e.pos * s))
+end
+function WingStage.PutAll(k, cf, s)
+	for _, e in k.all do
+		WingStage.Put(e, cf, s)
+	end
+end
+function WingStage.Settle()
+	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	table.clear(parts)
+	table.clear(places)
+end
+
+-- where the lens of the last picture looks (its Look): up with him in the beat, so that his head is never cut, then it stands still at `to`
+function WingStage.Beat(w, from, to)
+	return if w.Calm then { to } else function()
+		local p = from:Lerp(to, smooth(span(w.Film.T, w.K.up - 0.05, w.K.hero + 0.25)))
+		return w.P(p.X, p.Y, p.Z)
+	end
+end
+
 --[[ d = what is this film's own:
 	Slot, Tier, Once                 as in every film of Cine/Sets
 	Build(w) -> S                    the set (w.Set)
 	Light, Haze, Cloud, Grade        its light and air, the colour of the clouds at its doors, the grade of the first picture
 	Bed, Cue                         the bed under it; the music, whose peak falls on K.up
-	Dust                             the colour of what flies up under his feet
+	Dust                             the colour of what flies up under his feet; false = nothing does
 	Arrive(u, T) -> CFrame           set space, u = 0 to 1 until he lands at Walk[1]
 	Walk = { from, to }              V, V: how he goes towards the big thing
 	Touch = CFrame                   where he stands when he touches it (he looks at the big thing, -Z)
@@ -64,8 +105,10 @@ WingStage.Poses({ -- what a film has no pose of its own for
 	Pose = { arrive, land, walkA, walkB, reach, mine, hang ... }   names of poses, each else the stage's
 	Shots(w, K, chest) -> { arrive, cross, touch, answer, grow, hero }   each a shot without its At
 	Grow = { From = { V ... }, Colors, Tint, Size, Each(e, u) }    where the stuff of the place comes from, its colours; Each = more to do to a part
+	         Swell(u) }              optional: how large the pair is while it grows, 0.2 to 1. A folding wing is one mesh a side: without this it is there all at once
 	Cues(w, K, cue, sound, pose)     everything else that is heard or flies; the stage does the landing, the grab, the growing, the beat and the cards
 	Step(w, T, K, dt), Late(w, T, K) the set once a frame, before and after he has moved
+	Quake                            false: nothing shakes as the big thing wakes
 	Sound = { land, grab, answer, grow, up }   keys of AudioConfig in place of the stage's; false = none ]]
 function WingStage.New(d)
 	local X = { Slot = d.Slot, Once = d.Once ~= false, Build = d.Build }
@@ -104,7 +147,7 @@ function WingStage.New(d)
 			far = math.max(far, e.far)
 		end
 		for _, e in w.new.all do -- from the shoulders out: when each part is there
-			e.due = 0.62 * (e.far / far) ^ 1.2
+			e.due = if d.Grow.Swell then 0 else 0.62 * (e.far / far) ^ 1.2
 		end
 		w.deck = w.St.cine.WingStats(w.St, tier)
 		local shots, cues, track = {}, {}, {}
@@ -126,6 +169,9 @@ function WingStage.New(d)
 			return me.Feet.Position + V(0, 3.8, 0)
 		end
 		local function puff(at, n, out)
+			if d.Dust == false then
+				return
+			end
 			FX.Dust({ At = w.P(at.X, at.Y + 0.4, at.Z), N = n, R = 2, Out = out, S0 = 1, S1 = 3.4, Life = 0.85, Color = dust, Alpha = 0.45 })
 		end
 
@@ -154,7 +200,7 @@ function WingStage.New(d)
 			puff(d.Walk[1], 14, 18)
 		end })
 		sound(K.grab, snd.grab)
-		cue(K.answer, { Sfx = snd.answer or nil, Shake = { 0.8, 1.1 } })
+		cue(K.answer, { Sfx = snd.answer or nil, Shake = if d.Quake == false then nil else { 0.8, 1.1 } })
 		if leap > 0 then
 			cue(K.answer + 0.38, { Sfx = snd.land or nil, Opts = { Volume = 0.5 }, Shake = { 0.3, 0.2 }, Do = function()
 				puff(d.Floor, 12, 16)
@@ -255,7 +301,7 @@ function WingStage.New(d)
 		w.new:Show(growing)
 		if growing then
 			local open = smooth(span(T, K.grow + 0.1, K.up - 0.15))
-			w.new:Pose(back * w.new.Attach, -4 + 8 * open, 34 - 26 * open, -6 + 10 * open, 26 - 22 * open)
+			w.new:Pose(back * w.new.Attach, -4 + 8 * open, 34 - 26 * open, -6 + 10 * open, 26 - 22 * open, if d.Grow.Swell then d.Grow.Swell(span(T, K.grow, K.up - 0.1)) else nil)
 			for _, e in w.new.all do
 				local u = (T - K.grow) / (K.up - K.grow - 0.1) - e.due
 				e.p.Transparency = if u < 0 then 1 else e.trans or 0

@@ -220,7 +220,7 @@ the lens travels along; Mm 20 to 28 wide, 35 action, 65 to 85 faces, 80 to 135 f
 
 - Models in the place, with their sizes (clone them with `w.Prop`): CorridorProps: RainbowArch 256x133x28, StormCitadel, StormAnvil, TeslaCoil, LightningMonolith, MoonTempleArch, LunarAsteroid, FacetedPlanet,
   SaturnGiant, ArmillaryRing, StarChartDisc, GalaxyMonolith, BlackHoleMega, LensRing, FrostIsle, GlacierRing, CryoShard, CrystalComet, Mothership, TechPlate, TrussRing, BeamRing, OlympusPeak, OlympusCliff,
-  PantheonDome, PantheonColonnade, SkyTemple, TempleIsle, RuinPillar and 68 more; FilmSets: FarPeak FarTemple FarWings FarForge HallBay HallColumn HallGate HallPlinth HallRotunda. All names and sizes: `qa/lab/models.txt`.
+  PantheonDome, PantheonColonnade, SkyTemple, TempleIsle, RuinPillar and 68 more; FilmSets: FarPeak FarTemple FarWings HallBay HallColumn HallGate HallPlinth HallRotunda. All names and sizes: `qa/lab/models.txt`.
   Use them for what stands far off; what the film is about is built new.
 - Test pictures show a player with a white suit-and-tie blocky avatar; real players have any avatar, R6 or R15, big or small. Take places from `me.Torso`, `me.Head`, `me.Hand`, not from numbers.
 - Neon meshes bloom: a large one is a white sheet. Glow in small pieces; for large faces use SmoothPlastic in a bright colour with an `Emitter` or `Flow` over it.
@@ -239,147 +239,142 @@ come and the last picture are the film's own and stay. He always comes in the pa
 
 | Tier | Wings | Film | Kind | Module, pack, script |
 |---|---|---|---|---|
-| 2 | Rainbow | The ride | one long joyful ride | SetsRainbow, Rainbow, wing_sets_rainbow.py |
-| 3 | Thunderbolt | The duel | hunted, then hunter | SetsThunder, Thunder, wing_sets_thunder.py |
-| 4 | Aero Jet | The launch | a machine puts him together | SetsJets, Jets, wing_sets_jets.py |
-| 5 | Lunar Crystal | The seed | a silent discovery | SetsMoon, Moon, wing_sets_moon.py |
-| 6 | Galaxy Starlight | The drawing | he draws the sky | SetsStars, Stars, wing_sets_stars.py |
+| 2 | Rainbow | The lake | the colours come back | SetsRainbow, Rainbow, wing_sets_rainbow.py |
+| 3 | Thunderbolt | The tower | a storm that he wakes | SetsThunder, Thunder, wing_sets_thunder.py |
+| 4 | Aero Jet | The deck | a machine puts him together | SetsJets, Jets, wing_sets_jets.py |
+| 5 | Lunar Crystal | The seed | he wakes a star of crystal | SetsMoon, Moon, wing_sets_moon.py |
+| 6 | Galaxy Starlight | The drawing | a small star lights the sky for him | SetsStars, Stars, wing_sets_stars.py |
 | 7 | Magma Core | The forge | a giant smith | SetsForge (stays as it is) |
 | 8 | Frost Phoenix | The hatching | a friendship | SetsPhoenix, Phoenix, wing_sets_phoenix.py |
-| 9 | Cyber Mecha | The level | an old video game | SetsArcade, Arcade, wing_sets_arcade.py |
-| 10 | Void Raven | The haunting | dark and strange | SetsRavens, Ravens, wing_sets_ravens.py |
+| 9 | Cyber Mecha | The level | a sleeping town of an old video game | SetsArcade, Arcade, wing_sets_arcade.py |
+| 10 | Void Raven | The black sun | dark and strange | SetsRavens, Ravens, wing_sets_ravens.py |
 | 11 | Olympian | The knighting | a ceremony | SetsOlympus, Olympus, wing_sets_olympus.py |
-| 12 | Astral Glass | The frozen second | time stands still | SetsGlass, Glass, wing_sets_glass.py |
+| 12 | Astral Glass | The window | silent, slow, glass | SetsGlass, Glass, wing_sets_glass.py |
 | 13 | Sandglass | The tomb | a treasure hunter's narrow escape | SetsTomb, Tomb, wing_sets_tomb.py |
-| 14 | World Tree | The dance | a night of music in the wood | SetsGrove, Grove, wing_sets_grove.py |
+| 14 | World Tree | The blossom | a wood that wakes under his hand | SetsGrove, Grove, wing_sets_grove.py |
 | 15 | Starsea | The catch | a silly fishing trip | SetsLagoon, Lagoon, wing_sets_lagoon.py |
-| 16 | First Light | The last night | he pulls the sun up himself, all his wings help | SetsDawn, Dawn, wing_sets_dawn.py |
+| 16 | First Light | The last night | he sets the sun on fire | SetsDawn, Dawn, wing_sets_dawn.py |
 
-### 2 Rainbow: the ride
-Place: a green valley of block hills, 900 studs long, with waterfalls at its sides and a round pool with stepping stones at its low end. It begins almost
-without colour (grade Saturation -0.6, rain, slate light) and gets its colours back along the ride; it ends in golden sun after rain. Sky 2.
-Build: the rainbow as a slide of seven thick round-edged bands (each a mesh of its own, about 5 studs wide) that runs out of the clouds 260 studs up, down in a long S with a banked
-bend through a waterfall and ends in a ski jump over the pool; hills, trees, falls, pool, stones.
-Camera: it never stands still: the ride is one long travelling shot (6 to 7 s) that swings from behind him, under the bend, to before his face and back.
-- 0 to 2.2: rain. He sits on a high ledge with his knees up and holds his paper wings over his head like an umbrella; drops run off them. Behind him the grey valley.
-- 2.2 to 4: the cloud tears, a sunbeam walks across the valley to his toes, the drops in it turn to sparks of colour, the slide shoots out under his feet and he rows with his arms.
-- 4 to 11: he rides it standing sideways like a surfer. Seven harp notes: at each one band lights up, its colour floods the hillside beside it, and one more piece of the new wings stands on his back
-  (both lower inner ones, then the other six one by one; the waterfall has washed the paper pair away). He wobbles, laughs, holds a hand into the water he races through.
-- 11 to 13.2: the ski jump. Slow motion at the top, the sun behind him: the wings open whole for the first time, seven ribbons of colour run off their tips.
-- 13.2 to 17.5: he skims over the pool. The water is a mirror (Twin): he looks down at his wings, rolls onto his back to see the real ones; his toe strikes the water three times and out of each splash a stat jumps (Bottom).
-- 17.5 to 20.5: last picture: he stands on the middle stone, wings half open and dripping light, his mirror image under him, the rainbow over the whole picture; the three cards in a row low in the picture, the name above.
-Sounds: RainLoop, CueRainbow, HarpNote (one key, `Pitch` 1, 1.12, 1.26, 1.33, 1.5, 1.68, 1.89), SurfRide, WaterSplash.
+### 2 Rainbow: the lake
+New on 2026-12-28 after the template (WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s; the rain roof, the ride down the valley, the ski jump, the flight over the pool and the mirror image are gone.
+Place: a round lake with stepping stones between two waterfalls, after the rain. All of it is slate and moss; in the water stands an arch of seven bands, 84 studs high (`RainbowBands`: each band in five heights, so that a colour can climb it), that has lost its colours. Sky 1, the grade's saturation -0.4 until the colours are back.
+- 0 to 1.5: he shoots off the end of the slide with both arms up and splashes onto the first stone.
+- 1.5 to 3.3: three hops from stone to stone, a harp note each; the whole grey arch before him.
+- 3.3 to 4.6: a drop that goes through all colours hangs over the middle stone; he pokes it with one finger.
+- 4.6 to 6: it flies apart to both feet of the arch; the seven colours climb it one after the other, each with its note, hills, trees, grass and water get theirs, flowers spring up, the sun comes.
+- 6 to 7.9: seven ribbons leave the bands and run onto his back, the wings grow out of them.
+- 7.9 to 11.4: one beat, and he hangs in the opening of the arch; cards, name.
+The short cut (6 s) begins at the drop. Sounds: BedSky, CueRainbow, SurfRide, WaterSplash, HarpNote.
 
-### 3 Thunderbolt: the duel
-Place: night. A crooked spire of black slate, 300 studs high with a top 40 wide, over a black storm sea; round it six leaning iron rods as tall as towers; thunderheads all round, rain. Sky 3. Nearly black blue, white and cyan light.
-Camera: hand-held, whip pans, cuts on lightning strikes; the quickest film of all. Only the catch is slow and still.
-- 0 to 1.6: black. A flash: the spire, tiny him on top. Black. A flash, nearer: his rainbow wings whip in the wind. Black. A flash on his face.
-- 1.6 to 5: bolts hunt him: the first strikes the rod beside him and throws him sideways (he rolls), the second splits the rock at his feet (he leaps backwards), he turns round and round, out of breath.
-- 5 to 6.4: he stops running. He looks straight up. Silence. He holds up one open hand.
-- 6.4 to 8: slow motion: the third bolt comes down into his fist. He holds it like a spear, it presses him onto one knee, the light goes through everything.
-- 8 to 9.6: he drives it into the rock before him. Thunderclap: the rainbow wings are gone in sparks, the new pair stands open from one frame to the next, and for that moment the lightning in the whole sky has the shape of his wings.
-- 9.6 to 14.5: he is lightning himself: three zigzag dashes from rod to rod; at each stop he freezes in another shape (crouched on the tip, hanging by one hand, standing with folded wings) and looks back over a wing, and a stat strikes in like a bolt (`slam`). His zigzag stays burning in the sky.
-- 14.5 to 16: straight down past the lens, back onto the spire: a landing on one knee that throws sparks and slates.
-- 16 to 20: last picture: low and close he stands up right of the middle; a small spark walks from tooth to tooth along his wing to his finger, he pokes it, gets a shock, jerks back and laughs. Cards in a slanted pile at the left, name slammed in above.
-Sounds: BedStorm, CueThunder, BoltStrike, BoltHold, ZapDash, HitThunder1, HitThunder2.
+### 3 Thunderbolt: the tower
+New on 2026-12-28 after the template: one place, six pictures, 11.4 s; the hunt, the caught bolt, the dashes from rod to rod, the plunge and the last little spark are gone.
+Place: night. A cliff over a black sea (two `ThunderSpire` against each other), at its end a crown of seven iron rods, 86 studs high (`ThunderRod`, six round a higher one), a wreath of storm clouds round its top. Night blue and white-blue. Sky 3.
+- 0 to 1.5: a gust throws him onto the rock, head over heels; one knee, one arm before his face.
+- 1.5 to 3.3: he leans into the wind, the rainbow wings blown back; the dark tower before him.
+- 3.3 to 4.6: a small bolt sticks in the stone and still glows; he touches it and his hand jumps back.
+- 4.6 to 6: it leaps to the first rod, from rod to rod, and out of their heads into the clouds, and stays there: a burning tree. The whole place grows brighter with it, once.
+- 6 to 7.9: lightning draws his wings on his back in three strokes (`ThunderSkyWing`, made small), then the real ones stand there.
+- 7.9 to 11.4: one beat, and he hangs before the burning tower; cards, name.
+Nothing blinks: every light goes on once and stays. The short cut begins at the small bolt. Sounds: BedStorm, CueThunder, StormGust, CloudCrackle, HitThunder1, BoltStrike.
 
-### 4 Aero Jet: the launch
-Place: a flight deck that floats over a sea of cloud in golden evening light: a white and orange runway 240 x 44 studs with rows of lights, a round turntable, a blast shield, a round tower with windows, a wind sock, parked toy jets; four robot arms (foot, upper arm, forearm, gripper as separate meshes, 24 studs reach). Sky 1 or 11.
-Camera: machine eyes: fixed or on rails, exactly straight, exactly from above or the side, no hand-held; it breaks loose only with the start.
-- 0 to 2.2: straight down from above: he stands in the middle of the turntable, rings of lights switch on around him, one, two, three.
-- 2.2 to 5.5: the four arms rise together. Two lift the thunder wings off his back (he peeks left and right), one pushes his chin up and his back straight, two bring the new pair part by part: clank, clank, clank, at each lock another fixed eye and he is pulled up onto his toes.
-- 5.5 to 11.5: the check, three tests, each with its stat sliding in like a gauge: the turbines spin up (from the side, his hair blown flat, SPEED); light runs along the wing's edge from root to tip and his head follows it (FLIGHT TIME); the burners fire while the arms still hold him, he hangs out flat like a flag (WING POWER).
-- 11.5 to 13.5: the arms let go, he drops into a sprinter's start, the blast shield rises behind him, lights run down the deck: red, amber, green. Held breath.
-- 13.5 to 16.3: catapult. The lens rides on the wing, then beside him over the edge; for a heartbeat he falls; then a ring of cloud, a roll round the tower, the wind sock whips.
-- 16.3 to 20.3: last picture: he flies in formation with the lens over the cloud tops in the low sun, banks left and right and looks along each wing, pats a turbine. He banks past on the left, one jet big at the lower right edge; the cards climb like stairs at the right, the name low at the left (all ten closings: the ledger, FILM_LEDGER.md).
-Sounds: BedHangar, CueJets, RobotArm, ClampLock, TurbineSpool, CountBeep, Afterburner, SonicBoom.
+### 4 Aero Jet: the deck
+New on 2026-12-28 after the template: one place, six pictures, 11.4 s; the runway, the tower, the tests, the countdown, the catapult, the fall and the flight with the toy jets are gone.
+Place: a round deck above a sea of cloud in golden evening light (`JetsTable`, 3.2 times as large as it was made), on it four robot arms, one and a half times as large as before (hands 33 to 36 studs up when they stand). Orange, white and navy, one red button. The painted golden sky is set by hand.
+- 0 to 1.5: he rides up through the deck on a round lift, his hands on his hips.
+- 1.5 to 3.3: he marches along a line of lamps that light up before him, the four arms asleep with their hands on the floor.
+- 3.3 to 4.6: he presses the large red button with his flat hand.
+- 4.6 to 6: the rings of lamps light up from the middle to the rim, a light runs round it both ways, the arms stand up like petals and bend over him.
+- 6 to 7.9: they hold out the parts of his wings and bolt them on: the pack, one wing, the other.
+- 7.9 to 11.4: one beat, and he hangs between the open hands, the low sun behind them; cards, name.
+The short cut begins at the button. Sounds: BedHangar, CueJets, RobotArm, ClampLock, CountBeep, TurbineSpool.
 
 ### 5 Lunar Crystal: the seed
-Place: the moon: grey-lilac dust, a crater 300 studs wide with a sharp rim, small boulders, one crystal bud in its middle; a huge blue planet rises behind the rim. Black sky with few stars, one hard cold light, long shadows. Sky 5.
-Camera: slow and long: few shots, some very near, some from very far. No music before the crystal speaks, only a low hum and his breath.
-- 0 to 3: from very far: a tiny figure bounds along the rim in slow low leaps; each landing sends a slow ring of dust out.
-- 3 to 5.4: low and near: he finds the bud, crouches, taps it with one finger. One clear note. Light runs out from it in veins under the dust.
-- 5.4 to 9: crystals grow out of the ground towards him, past the lens, past his face (his eyes in a facet); he backs away, they close over him like a geode. Dark, only a glow inside.
-- 9 to 11: from far: a ball of crystal in the crater beats with light twice. A crack. In slow motion and without a sound it opens, the shards drift apart, behind it the planet stands full in the sky.
-- 11 to 13: the shards stop, turn round all together and come back to his back one by one, ping, ping, ping, up a scale: two wings.
-- 13 to 18: he floats, weightless, and turns slowly. Three tall shards hang around him as mirrors (Twin); each shows him from another side, he cranes his neck to see, and out of each a stat floats up (Float).
-- 18 to 21: last picture, a poster: he small on the crater's rim, the planet huge behind him, light through the wings; the name large under the upper bar, the cards in a row under it. He makes one slow happy leap.
-Sounds: BedMoon, CueMoon, MoonStep, CrystalPing (Pitch climbs), CrystalGrow, CrystalRing.
+Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md) (owner: "Follow that same prototype / timing scheme for the rest"): one place, six pictures, 11.4 s and the clouds before it. The great bud that closed over him, the pane before his face, the likenesses in hollow crystals and the leap on the rim are gone.
+Place: a crater of the moon, violet-blue slabs with a wall of blocks round it; at its end a closed crystal bud 48 studs high, behind that the huge blue planet. Black sky, one low light. Sky 5.
+- 0 to 1.5: he sinks down without weight, turns once and lands.
+- 1.5 to 3.3: two long slow leaps towards the bud, small in the whole crater.
+- 3.3 to 4.6: his hand comes down on the point of a small crystal; it lights up. (Its place is measured from his hand, so it fits every avatar.)
+- 4.6 to 6: light runs from it through the cracks of the ground, crystals rise all round, and the bud opens like a star.
+- 6 to 7.9: eight of its crystals fly to his back, a note each up a scale; with each the wings grow.
+- 7.9 to 11.4: one beat, and he hangs before planet and star; cards left, name low right.
+The short cut (6 s) begins at the small crystal. Sounds: BedMoon, CueMoon (its peak is the beat of the new wings), MoonStep, CrystalRing, CrystalGrow, CrystalPing (Pitch climbs).
 
 ### 6 Galaxy Starlight: the drawing
-Place: open space, no ground at all: coloured mist, slow rocks, a ringed planet far off, and some 24 stars, blocks of light, that hang at all depths and make a pair of wings 600 studs wide only when seen from one place. Sky 6.
-Camera: size is the whole film: from his nose to a picture in which he is one spark. Once from straight above.
-- 0 to 2.4: he drifts asleep, upside down, the crystal wings dim. A small star comes by, circles his head, bumps his nose. He wakes, grabs for it, misses.
-- 2.4 to 4: it darts off, stops, waits, darts off. He goes after it.
-- 4 to 11: from star to star. Each one he touches flares up (a note, up a scale) and a golden line stays behind him; the lens rides behind him, beside him, then every cut stands farther off. He has no idea what he is drawing.
-- 11 to 13: from very far: the lines are a pair of wings across the whole sky and he is a spark at their heart. He looks round. He understands: his arms sink, then open.
-- 13 to 15.4: the sky beats those wings once, all stars stream with them, then they fold and fall into him like a book that shuts. Dark. The wings on his back light up star by star in the same pattern.
-- 15.4 to 18: from straight above, turning slowly: he lies on nothing with his wings wide and looks along one, then the other, and touches a star on it; three stars leave the wings, swell, and are the stats.
-- 18 to 21: last picture: from below, he stands on a tiny round planet, the great constellation faint behind him echoes his wings. Cards in an arc over him (left, top, right), the name low.
-Sounds: BedStars, CueStars, StarPing (Pitch climbs), StarLine.
+Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s and the clouds before it. The chase from star to star, the cord in his hand, the sky's wings that beat and shut over him, the view from above and the small planet are gone.
+Place: open space over a sea of pink and violet clouds of stars; at its end, 190 studs wide, a drawing of a pair of wings: 27 stars and the lines between them, all out. Navy sky; gold only for what is alive. Sky 4.
+- 0 to 1.5: he floats in head down, wakes, turns over and lands on a star stone.
+- 1.5 to 3.3: from stone to stone, his arms out as on a beam; each lights up while he stands on it, one note higher each.
+- 3.3 to 4.6: nose to nose with the small star; it bumps him and laughs at us.
+- 4.6 to 6: it flies to the heart of the drawing and along one wing, a spark along the other: line by line all of it turns to gold.
+- 6 to 7.9: a likeness of the drawing comes down onto his back, star by star, and fills with galaxy.
+- 7.9 to 11.4: one beat, and he hangs before the golden drawing of his own wings, the small star beside him; cards left, name low right.
+The short cut (6 s) begins nose to nose. Sounds: BedStars, CueStars (its peak is the beat), StarPing (Pitch climbs), StarLine, GlideShimmer.
+
+### 7 Magma Core: the one blow
+Recut on 2026-12-28 after the Sandglass film (docs/WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s. The flight in, the giants round the altar, the three blows, the wings as large as a house and the looks over the shoulder are gone. It is also the film of a pair without one of its own.
+Place: a hall of black stone over a lake of lava that also runs down between its piers; in it an anvil as long as a street, behind it the stone smith, 70 studs high from the hips, a furnace in his chest; behind him the fire. Sky 7. Models: `tools/art/wing_sets_forge.py`.
+- 0 to 1.5: he rides down on the hook of a chain, one foot in it, one hand on it.
+- 1.5 to 3.3: along the edge of the anvil, his arms out like on a rope, the smith asleep at its end.
+- 3.3 to 4.6: on one knee before a piece of ore that glows; he touches it, it is hot.
+- 4.6 to 6: the smith's eyes light up, his furnace burns, he lifts the hammer and strikes once; he has leapt away and has both hands on his head.
+- 6 to 7.9: sparks and lava stream onto his back and cool to the wings, the smith takes the hammer onto his shoulder.
+- 7.9 to 11.4: one beat, and he hangs before the smith's face.
+The short cut (6 s) begins at the ore. Sounds: BedForge, CueForge (its peak is the beat of the new wings), ChainRattle, StoneRise, HitMetal, MoltenPour.
 
 ### 8 Frost Phoenix: the hatching
-Place: a cave of blue ice as high as a cathedral with a hole in its roof, dawn and green northern light come in; a nest of ice blocks and frosted boughs as big as a house, in it an egg 26 studs high. Later the glacier above. Sky 8.
-Build: the egg in pieces (`loose`), the nest, the cave in few large parts, the phoenix twice: a chick with too large a head and eyes (6 studs), and grown (body, neck, head with crest, long tail in 4 pieces); its wings are `Sets.Wings(8)` at the size it needs.
-Camera: an animal film: near its eye, long lens, patient; then flying beside it.
-- 0 to 2: he crawls out of a narrow tunnel into the light, shivers, his breath smokes. He sees the nest.
-- 2 to 6: he climbs it, wipes the frost off the shell with his sleeve; behind it an eye opens and looks at him; he falls on his seat. He comes back and lays an ear on it. It is cold and shakes. He folds his arms and his old wings round the egg and warms it.
-- 6 to 8: cracks run under his hands, it bursts, ice falls from the roof.
-- 8 to 9.6: out of the mist comes a chick. It sneezes frost on him. Nose to nose.
-- 9.6 to 14: it beats its wings, once, twice, three times, and is larger each time; it rises through the roof, he runs, jumps, and holds on to its tail; over the glacier under the northern light, beside its eye.
-- 14 to 16: it turns and dives right through him and is snow and light. White. Quiet snowfall. Its wings are on his back and still beat in its own time; one long feather sinks into his hands, he holds it to his cheek.
-- 16 to 18.5: he tries them: three strokes, and at each a flower of ice shoots up from the ground and lifts a stat (Bottom).
-- 18.5 to 21: last picture: he stands at the right and looks up; in the northern light its shape flies on and calls. Cards in a column at the left.
-Sounds: BedIce, CuePhoenix, IceCrack, IceBurst, IceBreath, PhoenixChirp, PhoenixCry, FireWings.
+Recut on 2026-12-28 after the Sandglass film: one place, six pictures, 11.4 s. The chick, the hug with the old wings, the ride, the glacier and the flowers with the stats are gone.
+Place: a hall of blue ice as high as a cathedral, the morning falls through a hole in its roof; a nest of ice blocks and frosted boughs, in it an egg 38 studs high with a round pane. One warm yellow: the light in the egg. Sky 8. Models: `tools/art/wing_sets_phoenix.py`.
+- 0 to 1.5: he shoots out of a tunnel on his seat, his arms in the air.
+- 1.5 to 3.3: cold, his arms round himself, up to the egg.
+- 3.3 to 4.6: beside the pane, his warm hand flat on the ice; behind it an eye opens and looks at him, a warm light goes on.
+- 4.6 to 6: the egg bursts, the grown phoenix stands up out of it with wide wings and cries; the burst throws him down onto the snow.
+- 6 to 7.9: its feathers of ice stream onto his back.
+- 7.9 to 11.4: one beat, and he hangs before the bird, which looks at us.
+The short cut (6 s) begins at the pane. Sounds: BedIce, CuePhoenix, CrystalRing, IceCrack, IceBurst, PhoenixCry.
 
 ### 9 Cyber Mecha: the level
-Place: a level of an old jumping game that floats in a dark violet neon town: block platforms, gaps, moving steps, a crusher, big coins, three layers of town behind it that move at different speeds; at its end a gate. Sky 9.
-Camera: exactly from the side, flat (Mm 110 and far away), it scrolls with him, and he moves in steps, 8 poses a second (blend 0.01), until the great leap: there the lens swings out of the flat picture, round him, and everything has depth.
-- 0 to 1.4: he stands at the left and bounces in place like a figure in a game.
-- 1.4 to 8: he runs, jumps, bumps a block from below: out pops a part of the wings and flies on. Moving steps. Under the crusher: he brakes, looks up, waits, slips through. At each of the four parts the picture stops for a quarter second, he blinks white, the part sits on his back (Sets.Wings(9), its parts shown one group after another).
-- 8 to 10: the last gap is far too wide. He stops at the edge, looks down, looks into the lens, shrugs, takes a run and leaps. At the top of the leap time stops, the lens swings round him, the level is a deep shining town, the wings unfold panel by panel.
-- 10 to 13: at full speed through the streets of that town to the gate, no longer in steps.
-- 13 to 17.5: he stands on a six-sided turntable like in a choose-your-hero screen, it turns him, he looks at his wings from the front, the side, over the shoulder; the stats come one under another at the left (Left), each counted up in ticks.
-- 17.5 to 20.5: last picture: low, the lights of the town run by behind him; the hero's victory hop in three stiff poses, then he shakes it off and pulls his fist in like a human. The cards stay left as in a menu, he stands right of the middle.
-Sounds: BedArcade, CueArcade, ArcadeJump, ArcadeCoin, ArcadePower, ArcadeCount, ArcadeWin.
+Anew on 2026-12-27 after the template (`WING_FILM_TEMPLATE.md`): one place, six pictures, 11.4 s; the flat run from the side in steps of eight a second, the crusher, the great leap, the flight down the avenue, the table that turns and the score bar are gone.
+Place: a town like an old jumping game, asleep at night: dark violet houses, only the edges of the blocks shine in mint and pink. At its end a gate of two rings of six sides, 80 studs high. Sky 9.
+- 0 to 1.5: he jumps out of a pipe of three hexagons and lands on the first block.
+- 1.5 to 3.3: three hops, from block to block, he small, the dark gate before him.
+- 3.3 to 4.6: over him hangs the one hexagon that shines; he jumps and knocks against it with his fist from below.
+- 4.6 to 6: the houses light up row by row, away from him; the gate shines and its two rings begin to turn against each other.
+- 6 to 7.9: plates of six sides fly out of the gate, and his wings click on in four steps, each larger, each with a higher note.
+- 7.9 to 11.4: one beat, and he hangs in the middle of the turning rings; cards at the left, the name low at the right.
+Sounds: BedArcade, CueArcade, ArcadeJump, ArcadeCoin, ArcadePower, CogTurn.
 
-### 10 Void Raven: the haunting
-Place: the ruins of a cloister in a dead wood, ash-violet mist, over the horizon a black sun with a thin burning ring. Nearly one colour, black shapes before pale mist; magenta only in eyes and wing edges. Sky 10.
-Build: dead trees, broken arches, stones, the black sun and its ring, a raven of about 250 triangles whose two wings can beat (three meshes), used 60 to 90 times.
-Camera: long lens, flat black shapes, slow; things stand in the picture before one sees them. Real black frames.
-- 0 to 2.6: he walks through the wood, black before the black sun; his mecha wings hang, spark and go out. On a bough one raven turns its head after him.
-- 2.6 to 4.4: it flies onto his arm. They look at each other. Very near its eye: he is in it, with black wings.
-- 4.4 to 7: what looked like leaves on all the trees flies up. The flock circles him closer and closer, he turns with it, his arms go up, he is gone in it.
-- 7 to 8.4: black. Silence. Two heartbeats. One magenta eye opens, then the other; thin lines of light draw two wings.
-- 8.4 to 9.6: the flock bursts apart; he stands with the new wings wide, black, the burning ring exactly round his head and shoulders.
-- 9.6 to 14.4: he is here and there: he sinks into his own shadow and steps out from behind a pillar, hangs head down under an arch, rises out of the ground close before the lens; at each place a stat comes out of the dark and he does something else with the wings (draws one round him like a cloak, looks over its edge, lets a feather burn to ash between his fingers).
-- 14.4 to 17: he holds out his arms, the ravens come back and settle on his wings, the last one on his head.
-- 17 to 20: last picture: from the ground, the ring behind his head, the ravens' eyes light up one after another. One card upper left, one right, one lower left; the name at the right below the middle.
-Sounds: BedRavens, CueRavens, RavenCaw, RavenFlock, EyeOpen, ShadowStep, Heartbeat.
+### 10 Void Raven: the black sun
+Anew on 2026-12-27 after the template: one place, six pictures, 11.4 s; the raven on his head, the flock that closes over him, the black with the eyes, the giant wings and the places where he is here and there are gone.
+Place: a road of flat stones between dead trees in pale ash-violet mist, at its end a broken arch and behind it a black sun 64 studs wide. Nearly one colour, black shapes before pale mist; magenta only in eyes, feather and ring.
+- 0 to 1.5: he steps out of the mist and stops.
+- 1.5 to 3.3: he goes on towards the sun, small; one raven after another on the boughs turns after him and opens its eyes.
+- 3.3 to 4.6: one with a tuft sits on a stump, bows and holds a black feather with a shining quill out to him; he takes it.
+- 4.6 to 6: all ravens fly up and circle the sun; its ring begins to burn, the mist turns violet.
+- 6 to 7.9: ten of them fly into his back and become his wings.
+- 7.9 to 11.4: one beat, and he hangs before the black sun, the burning ring and the circling ravens round him; cards at the left, the name low at the right.
+Sounds: BedRavens, CueRavens, RavenCaw, RavenFlock, EyeOpen, ShadowStep, FeatherFlutter, FireWings.
 
 ### 11 Olympian: the knighting
-Place: a stair of white marble, 120 studs wide and 60 steps high, on a mountain over the clouds in evening gold; on both sides three gods of marble 120 studs high (two designs, mirrored; head, arms and body separate so that they can move); fire bowls; at the top a golden gate with the sun exactly behind it. Sky 11.
-Camera: always on the middle line, perfectly even left and right, slow cranes. No hand-held, no tilt, few cuts.
-- 0 to 3: from high up: a small figure at the foot of the stair, the giants' shadows lie across the steps. Trumpets. He looks up, swallows, puts his jacket straight and starts to climb.
-- 3 to 6: the lens goes backwards up the stair before him; as he passes, the giants' heads turn after him. He makes himself small, waves shyly, stumbles over a step.
-- 6 to 9: at the top he kneels. The greatest bends down with a golden sword and touches his left shoulder, his right shoulder: each time a ring of light; the raven wings turn to marble and crack, gold light in the cracks.
-- 9 to 11.5: the third touch on his head: the stone bursts, white and golden wings unfold in one slow beat; the light runs down the stair, and all giants kneel.
-- 11.5 to 16.5: he rises and turns round. Three bowls of fire light up with three trumpet calls, left, right and before him: three stats. By their light he looks at the left wing, at the right wing, and over his shoulder at the giant shadow of both on the gate.
-- 16.5 to 20.5: last picture: the lens draws back down the middle line: he on top, wings wide, the giants kneeling at both sides, gold leaves in the air. One card left, one right, one low in the middle, all even; the name above. He bows with dignity, then cannot hold it and jumps.
-Sounds: BedOlympus, CueOlympus, TrumpetCall (Pitch 1, 1.26, 1.5), StoneTurn, SwordTouch, MarbleCrack, FireBowl.
+Recut on 2026-12-27 after WING_FILM_TEMPLATE.md: one place, six pictures, 11.4 s and the clouds before it; the stair, the trip on the last step, the two touches of the sword, the wings of stone and the bow at the end are gone.
+Place: the white and gold hall of the gods over the clouds, a red carpet from an open golden door to the greatest king, three smaller kings on each side. Sky 11.
+- 0 to 1.5: he walks out of the light of the door, looks up and stands still.
+- 1.5 to 3.3: down the carpet between the six kings, he small, the greatest at its end with his sword on its point.
+- 3.3 to 4.6: he kneels and lays his hand on the point of the sword; light runs up the blade.
+- 4.6 to 6: the eyes of all kings light up, four bowls of fire flare, the sun in the floor shines, the greatest bows.
+- 6 to 7.9: he faces us; light and gold leaf stream onto his back and grow into the wings.
+- 7.9 to 11.4: one beat, and he hangs before the face of the king; the cards come one by one at the left, the name low at the right.
+The short cut (6 s) begins with his hand on the sword. Sounds: BedOlympus, CueOlympus (its peak is the beat of the new wings), SwordTouch, StoneTurn, TrumpetCall, FireBowl.
 
-### 12 Astral Glass: the frozen second
-Place: a round hall of glass ribs among the stars with one round window 90 studs wide in pale colours (aqua, coral, cream), the panes in a star pattern; a shining floor. Sky 12.
-Build: the window in about 60 thick panes with bevelled edges that fit together (one mesh per pane or per few, `loose`), the ribs, the frame, the floor.
-Camera: time stands still and the lens goes round the hanging pieces.
-- 0 to 1.6: from outside he shoots like a comet towards the great window; his mirror image comes to meet him.
-- 1.6 to 2.2: he hits it, and in that moment time stops: the panes hang in the air like a wave. No sound at all.
-- 2.2 to 9: only he can move. He opens his guard, looks round, steps onto a pane, from pane to pane as over stones in a brook. The lens circles. He taps one, it rings and turns. He looks through a coral one. In a large one he sees himself (Twin), and there he wears wings that he does not have; he looks at his back, nothing; the image nods. He lays his fingertip on its fingertip.
-- 9 to 11.5: time runs backwards: the panes rush past him to his back and build the wings; the last one clicks in.
-- 11.5 to 16: three tall panes still hang, each shows him from another side; he looks along his wings, light plays over the floor, and out of each pane turns a stat.
-- 16 to 17.5: time goes on: the rest falls as glitter behind him while he lands softly.
-- 17.5 to 20.5: last picture: behind him the empty round window full of stars like a halo; he stands left of the middle, the cards hang at the right like three panes, each at another height and tilt; the name above.
-Sounds: BedGlass, CueGlass, GlassCrash, TimeStop, GlassStep, GlassGather, TimeResume, CrystalRing.
+### 12 Astral Glass: the window
+Recut on 2026-12-27 after WING_FILM_TEMPLATE.md: one place, six pictures, 11.4 s and the clouds before it; the crash, the frozen splinters, the walk over the panes, the time that runs back and the three numbered panes are gone.
+Place: a round hall of glass ribs over the clouds with one round window 90 studs wide at its end, whole and standing on the floor, its light on the glass floor; a few loose panes hang in the hall. Sky 12.
+- 0 to 1.5: he glides in on a ray of coloured light, standing, and lands softly.
+- 1.5 to 3.3: over the glass floor between the hanging panes, he small, the whole window before him.
+- 3.3 to 4.6: before a loose pane, without the pair he came in; his likeness in it has wings and lays its finger to his (Actor:Twin), a ring runs over the glass.
+- 4.6 to 6: without a sound the window comes apart; its 57 panes hang in the air and turn slowly.
+- 6 to 7.9: he faces us; the nine panes from its middle fly to his back, set themselves together one after the other and are his wings.
+- 7.9 to 11.4: one beat, and he hangs before the open window; the cards come one by one at the left, the name low at the right.
+The short cut (6 s) begins at the loose pane. Sounds: BedGlass, CueGlass (its peak is the beat of the new wings), GlassStep, CrystalRing, GlassGather (its last click is the last pane), WingCrystal.
 
 ### 13 Sandglass: the tomb
 Recut on 2026-12-27 (owner: "Should be 10 - 15 sec max, change the cutscene to be more basic"): one place, six pictures, 11.4 s and the clouds before it; the run up the stairs, the doors, the rising sand and the desert are gone.
@@ -392,40 +387,35 @@ Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light 
 - 7.9 to 11.4: one beat, and he hangs high in the hall before the glass; the cards come one by one at the left, the name low at the right.
 The short cut (6 s) begins at the feather. Sounds: BedTomb, CueTomb (its peak is the beat of the new wings), CogTurn, SandPour, CrystalRing.
 
-### 14 World Tree: the dance
-Place: a round clearing under roots as thick as houses, at night: moss, mushrooms as tall as he is (caps that light up when struck), hanging blossoms, a still pond, some hundred small lights. Sky 14.
-Camera: a music film: every cut falls on the beat of the cue (120 beats a minute, a cut each 2 to 4 beats), many views from above and straight through between leaves; it turns with him.
-- 0 to 2.6: he comes home tired, his old wings hang. He drops onto a mushroom. It sounds: a deep soft drum, and lights up. He starts. He pokes it once more.
-- 2.6 to 6: he tries the next one, it is higher. One light after another comes out of the leaves and bobs with him. He finds a beat: stamp, clap, both hands on the caps.
-- 6 to 9: now the whole clearing plays: blossoms open and shut in time, roots lift him from cap to cap; he spins, slides on his knees through the moss, claps.
-- 9 to 11.4: from above: the lights circle him in three rings, one against the other; the rings are the pattern of a moth's wing. The music holds its breath.
-- 11.4 to 13: they land on his back, all at once, on the beat: the long pale green wings open like a cloak that falls; the pond shows them from below (Twin).
-- 13 to 17.6: he dances with them: a turn in which the long tails fly round him, a dip to one side, a jump with a stroke that blows the petals off all branches. At the end of each figure he freezes for a beat and a stat swings down on a vine (Drop).
-- 17.6 to 21: last picture: he takes a bow to the lens, deep, one wing before his chest; the lights clap (they blink). Cards hang from the branch over him at different heights, the name is low in the middle.
-Sounds: BedGrove, CueGrove, MushroomDrum (Pitch: five steps), LightChirp, LeafRush, FeatherFlutter.
+### 14 World Tree: the blossom
+Anew on 2026-12-27 after the template: one place, six pictures, 11.4 s; the dance on the beat, the roots that carried him, the rings of light with the moth, the view from above and the bow are gone.
+Place: a clearing under roots as thick as houses, at night: moss green, bark, warm gold lights; mushrooms round a pond; on the trunk at its end a closed blossom as high as a house. Sky 14.
+- 0 to 1.5: he drops from a root onto a mushroom's cap and bounces once.
+- 1.5 to 3.3: three hops from cap to cap over the pond, a drum under each; each cap lights up. The green bud hangs over the clearing.
+- 3.3 to 4.6: he touches a bud as small as his hand: it nods, turns gold and opens.
+- 4.6 to 6: the great one does the same: gold runs up the veins of the trunk, it bends down to him and opens six petals, all mushrooms light up, lights rise out of the moss.
+- 6 to 7.9: twigs and leaves grow out of his back like a shoot.
+- 7.9 to 11.4: one beat, and he hangs before the heart of the open blossom; cards at the left, the name low at the right.
+Build: the petals of both blossoms are caps of `GroveShroom`, stretched. Sounds: BedGrove, CueGrove, MushroomDrum (Pitch), LightChirp, LeafRush, SparkleRise.
 
-### 15 Starsea: the catch
-Place: a small round boat on a lagoon that is as clear as air, bright noon; under it reefs, far down stars instead of a ground; a little island with one bent palm; white towers of cloud. Sky 15.
-Camera: a comedy: still wide pictures, he is small in them and things happen beside him; the lens stands half in the water (above and below in one picture) and hardly moves until the pull.
-- 0 to 2.8: he sits in the boat with a rod, wings folded, and is bored: chin on his hand. Behind his back something large and dark goes by under water. He does not see it.
-- 2.8 to 5: a tug. He sits up. Nothing. He leans over the edge, his nose almost at the water; from below two friendly eyes as large as plates look back. He nods politely and slowly leans back.
-- 5 to 9: the pull: the rod bends, the boat shoots off, he is dragged along behind it on his seat, on his belly, on his feet like a water-skier; he runs over the water, round the palm, through a flock of small fish that all look at him.
-- 9 to 11: the line goes slack. Quiet. He stands in the middle of the lagoon on the water, looks down, understands, and falls in.
-- 11 to 13.4: under water, no sound but bubbles: a huge round old fish with long veil fins comes up in the starlight from below, holds still before him and gives him his rod and a pearl.
-- 13.4 to 17: he bites his lip, takes the pearl; the fish folds its veil fins round him; when they open, they are his wings. Three strokes under water: each pushes a ring of bubbles and out of each a stat floats up (Float).
-- 17 to 18.4: he bursts out of the sea with a curtain of drops, a rainbow in it, his arms wide.
-- 18.4 to 21: last picture: he sits in the boat again with the rod, soaked, the new wings hang over both sides into the water; a tiny fish jumps into his lap, he looks into the lens. The cards bob on the water at the right like floats, the name is above in the sky.
-Sounds: BedLagoon, CueLagoon, RodCreak, LineRun, WaterSplash, BubbleRise, FishCall.
+### 15 Starsea: the sleeper in the reef
+Recut on 2026-12-28 after the Sandglass film: one place, six pictures, 11.4 s. The boat, the rod, the ride on the rope, the island, the old fish in a hat and the rainbow are gone.
+Place: a blue hall of coral under water, shafts of sun, stars instead of a ground; under an arch of rock lies a giant 80 studs long that has slept so long that corals grow on its back. Sky 15. Models: `tools/art/wing_sets_lagoon.py`.
+- 0 to 1.5: he dives in head first through a ring of bubbles.
+- 1.5 to 3.3: he swims, small, small fish after him, to the arch and the sleeper.
+- 3.3 to 4.6: he touches the tip of its nose; beside him an eye as large as he is opens.
+- 4.6 to 6: the reef and all its stars light up, the giant lifts its fins like wings; the water carries him back.
+- 6 to 7.9: water and small sea stars stream onto his back.
+- 7.9 to 11.4: one beat, and he hangs before the giant, which rises after him.
+The short cut (6 s) begins at the nose. Sounds: BedLagoon, CueLagoon, WaterSplash, BubbleRise, FishCall.
 
 ### 16 First Light: the last night
-It is the last pair, so this is the largest film: it holds his whole way. Not a copy of any other: every place is seen for a moment only.
-Place: a black plain of cloud before the first morning, no star; far off under the edge of the world the sun as a dull red ember; a golden rope as thick as his arm that runs over the edge. Sky 16, from night to full dawn within the film.
-Camera: an epic: one straight line towards the light, from very near to very far; the horizon stays level through the whole film.
-- 0 to 2.4: dark. A match-like spark: his face. He holds a small flame in his hands and walks. All around only cold blue cloud.
-- 2.4 to 4.6: he finds the rope, follows it with his eyes to the edge, puts it over his shoulder and pulls. It does not move. He digs his feet in. He pulls again; far off the ember lifts by a finger's breadth and sinks.
-- 4.6 to 9: he falls on his knees. Then a light lands beside him: a pair of wings of paper, empty, that takes hold of the rope. Then the rainbow pair, the thunder pair, the jets, the crystals, all fifteen, one after another, each with its own sound, in a long row along the rope (`Sets.Wings(1..15)`, the far ones as simple pieces: mind the triangles).
-- 9 to 12: they pull together, once, twice; at each pull a stat rises with the light over the edge (Bottom, far off and large) and the colours of the clouds change: violet, rose, gold.
-- 12 to 14: the third pull: the sun comes over the edge of the world. White. Silence. All fifteen pairs dissolve into light and stream into his back.
-- 14 to 17.6: the dawn runs over the plain; he stands with the largest wings of all, the long tips stream in the first wind; he turns slowly, sees them left, sees them right, and sees his own shadow, a hundred studs long, with wings.
-- 17.6 to 21.5: last picture: from behind and far, he hovers before the whole sun with his wings wide, the light rays go out between his feathers; he looks back over his shoulder at us. Cards at the left in a rising line, the name above in gold.
-Sounds: BedDawn, CueDawn, RopePull, HitBraam, ChoirSwell, SparkleRise, HitMagic, and one short sound of each old pair.
+Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s and the clouds before it. The golden rope, the fifteen old pairs that pull with him, the three hauls, his long shadow and the look over his shoulder are gone.
+Place: a sea of cloud in the last night, black-violet; on its horizon, as large as a hill, the sun, dark and cold. Sky 16, from night to morning within the film.
+- 0 to 1.5: a small flame between his hands lights his face; with it he sinks down through the black.
+- 1.5 to 3.3: he carries it over the clouds, small before the dark sun.
+- 3.3 to 4.6: he sets the flame to the sun's face, half turned to us.
+- 4.6 to 6: the sun catches fire and rises; violet, rose and gold run over the clouds towards us.
+- 6 to 7.9: eight rays reach from the sun for his back and become the wings.
+- 7.9 to 11.4: one beat, and he hangs before the whole sun; cards left, name low right.
+The short cut (6 s) begins with the flame at the sun. Sounds: BedDawn, CueDawn (its peak is the beat), FireBowl, FireWings, SparkleRise.
