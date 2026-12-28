@@ -8,7 +8,7 @@
 --   3 one stroke   low before him: he stands, chest out, his wings go up and beat once, and he rises as he stands; in the air the
 --                  lens goes half round him, from his face to his back; the second stroke takes him through the clouds (2026-12-27, for the
 --                  run-up; owner: "Dont like the tripping and chasing part")
---   4 the gust     without a cut: the lens lies behind him among the feathers of his wings; they fold, everything trembles, and it is
+--   4 the gust     without a cut: the lens lies on the pad behind him, just clear of the deepest pair of wings; they fold, everything trembles, and it is
 --                  dragged along behind him through the hole in the clouds
 -- TakeoffWays[n](c) -> { Shots, Slow, Cues, Step = fn(film, t, x), Body = fn?, Trail = part?, Done = fn?, Go = number?, Tail = number? }
 --   t = scene second, x = since the crack; Go = the cut into the corridor and its day, Tail = the end, both since the crack, if not TakeoffFilm's own
@@ -415,11 +415,11 @@ TakeoffWays[4] = function(c)
 	local OPENS = 0.72 -- after the crack he is at the wall
 	local film, opened, windAt = nil, nil, 0
 	local hx, hy = 0, 0 -- where he comes through the wall
-	local rope = start * V(1.5, 1.3 - stand, 4.4) -- the lens: it lies on the pad behind him, and hangs on him from the crack on
+	local rope = start * V(1.5, 1.3 - stand, 8) -- the lens: it lies on the pad behind him, and hangs on him from the crack on
 	local shot
 
 	local function rest(t)
-		return start * V(1.5 - 0.5 * smooth(t / K), 1.3 - stand + 0.35 * smooth(t / K), 4.4 - 0.8 * smooth(t / K))
+		return start * V(1.5 - 0.5 * smooth(t / K), 1.3 - stand + 0.35 * smooth(t / K), 8 - 0.8 * smooth(t / K)) -- (at 4.4 it stood inside the World Tree's wings for half a second)
 	end
 	local function lens()
 		local x = film.T - K
@@ -483,7 +483,7 @@ TakeoffWays[4] = function(c)
 			if x <= 0 then
 				rope = rest(t)
 			else -- as far behind as the rope is long; it swings as it is dragged
-				local long = 4 + 13 * smooth(x / 0.35) + 5 * math.sin(math.pi * math.clamp(x / 1.1, 0, 1))
+				local long = 7.4 + 9.6 * smooth(x / 0.35) + 5 * math.sin(math.pi * math.clamp(x / 1.1, 0, 1))
 				local off = rope - p
 				if off.Magnitude > long then
 					rope = p + off.Unit * long
