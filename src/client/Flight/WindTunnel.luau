@@ -703,7 +703,7 @@ local function caught(w, it)
 	it.Got = w.Clock
 	it.DX, it.DY = 0.15 * (it.X - w.X), 0.15 * (it.Y - w.Y) -- it was drawn to him already
 	FXKit.play(place.Fx.Catch, CFrame.new(w.At), RGB(255, 226, 120), 1, w.Calm, FXKit.Global)
-	sfx("PickupChime", { Volume = 0.34, Pitch = 0.8 * 2 ^ (SCALE[math.clamp(it.I, 1, #SCALE)] / 12) })
+	sfx("TrainNote", { Pitch = 2 ^ (SCALE[math.clamp(it.I, 1, #SCALE)] / 12) })
 	if w.Puffs and w.Mine and w.Clock - w.PuffAt > 0.25 then -- the Workshop's Flap Burst: a coin is a flap
 		w.PuffAt = w.Clock
 		WorkshopFx.Flap(w.Mine)

@@ -1698,10 +1698,10 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 		if vfx and type(vfx.LaunchFlash) == "function" then
 			vfx.LaunchFlash(HIT_STOP, pendingTiming)
 		end
-		if pendingTiming ~= "Perfect" then
-			State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump
+		if pendingTiming ~= "Perfect" then -- TimingPerfect has its own zoom and flute
+			State.PlaySfx("LaunchThump")
+			State.PlaySfx("LaunchWhoosh")
 		end
-		State.PlaySfx("LaunchWhoosh")
 	end
 	State.PlaySfx("WindLoop") -- looped; AudioController follows the flight speed, stopped on touchdown / abort
 	State.Signals.ZoneEntered:Fire(1, bestZoneAtLaunch < 1)

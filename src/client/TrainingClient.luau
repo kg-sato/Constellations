@@ -731,7 +731,7 @@ local function onFlap(v, ok, info)
 		end
 	else
 		TunnelUI.Gain(pay, v.Heat, WindTunnel.Middle())
-		sfx("CoinGain", { Volume = 0.16 + 0.1 * v.Heat }) -- no Pitch: quick repeats climb the scale (AudioConfig Climb)
+		-- no sound of its own: the caught note is it (TrainNote; until 28 December CoinGain too, Volume = 0.16 + 0.1 * v.Heat)
 		if ShopConfig.TrainLift(v.Streak) > before then -- a step up the Lift: a note that rises with it
 			sfx("TimingGood", { Volume = 0.3, Pitch = 0.85 + 0.65 * v.Heat })
 		end

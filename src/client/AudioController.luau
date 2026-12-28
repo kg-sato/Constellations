@@ -92,11 +92,11 @@ local OK_SOUNDS: { [string]: string } = {
 	BuyLevel = "Purchase",
 	AirshipUpgrade = "Purchase", AirshipTrip = "UIClick",
 	WorkshopBuy = "Purchase",
-	ClaimDaily = "CoinGain",
-	ClaimChest = "CoinGain",
-	ClaimPlaytime = "CoinGain",
-	ClaimRestedBonus = "CoinGain",
-	ClaimIndexReward = "CoinGain",
+	ClaimDaily = "ClaimGift",
+	ClaimChest = "ClaimGift",
+	ClaimPlaytime = "ClaimGift",
+	ClaimRestedBonus = "ClaimGift",
+	ClaimIndexReward = "ClaimGift",
 }
 local NOTIFY_TOASTS = { ClosestUpgrade = true } -- rare drops sound through LuckBanner
 

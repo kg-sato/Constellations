@@ -15,7 +15,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | HitThunder1 | FusionWays, HorizonFilm, MomentsFilm and 10 more | near thunder, the strike itself | -26.0 |  | 6.0 s | 6 |
 | BoltStrike | EventStorm, EventWays, SetsThunder and 5 more | a bolt beside him | -26.0 |  | 1.6 s | 6 |
 | HitMagic | FrostIntro, FusionWays, GiftWays and 33 more | a burst of light | -26.3 |  | 4.5 s | 6 |
-| RevealLegendary | GiftWays, SetsGift, CutsceneClient and 3 more | a legendary pet | -27.0 |  | 4.9 s | 6 |
+| RevealLegendary | GiftWays, SetsGift, CutsceneClient and 3 more | a legendary pet | -27.0 |  | 3.6 s | 6 |
 | RevealSecret | GiftWays, SetsGift, CutsceneClient and 2 more | a secret pet | -27.1 |  | 7.7 s | 6 |
 | EventStart | EventSky, RevealBeats | a sky event is there | -27.1 |  | 2.6 s | 6 |
 | ChoirHit | FusionWays, GiftWays, HorizonFilm and 20 more | the choir's shout on a payoff | -27.2 |  | 5.5 s | 6 |
@@ -26,6 +26,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | HitMetal | EventStorm, SetsForge, SetsJets and 8 more | the colossal hand's hammer | -28.5 |  | 6.9 s | 6 |
 | RevealMythic | GiftWays, SetsGift, CutsceneClient and 1 more | a mythic pet | -28.6 |  | 4.8 s | 6 |
 | HitBoom | Film, FrostIntro, FusionWays and 26 more | the everyday big hit | -28.8 |  | 2.6 s | 6 |
+| TimingPerfect | AudioController, CutsceneClient, QteUI | a perfect launch | -29.0 |  | 1.0 s | 6 |
 | TimeResume | TakeoffFilm, S13, Eternal and 2 more | time slamming forward again | -29.1 |  | 4.3 s | 6 |
 | PetYelp | FusionWays, GiftWays, FallFilm and 4 more | a pet startled or carried off | -29.4 |  | 0.8 s | 6 |
 | GateShatter | CorridorVFXClient, CutsceneClient, RevealBeats | through a section's gate | -29.5 |  | 1.2 s | 6 |
@@ -37,7 +38,6 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | PetJoy | EventWays, FusionWays, GiftWays and 28 more | the pet's happy greeting after a rescue | -32.8 |  | 1.9 s | 6 |
 | CrowdPets | EventWays, GiftWays, HomecomingFilm and 4 more | the pets in the pen running to meet the new one | -33.1 |  | 3.0 s | 6 |
 | LandingBoom | EventFilm, FusionWays, HomecomingFilm and 15 more | a landing | -33.3 |  | 1.1 s | 6 |
-| TimingPerfect | AudioController, CutsceneClient, QteUI | a perfect launch | -36.9 |  | 1.1 s | 6 |
 
 ## Any other effect: at most -26.5 LUFS
 
@@ -117,6 +117,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | ChainRattle | SetsForge, S05, S10 and 2 more | the forge's great chains | -31.8 |  | 3.9 s | 6 |
 | StoneSkip | FallEndings | falling star, second ending: he skips over the grass like a flat stone | -31.8 |  | 0.4 s | 6 |
 | CeremonyDrum | S14 | the Olympus film: every second one of his steps | -31.9 |  | 0.6 s | 6 |
+| EggPick | WakeReveal |  | -32.0 |  | 1.3 s | 6 |
 | RopePull | nobody | he pulls the rope of the sun: a rope that stretches, a creak on it | -32.0 |  | 1.9 s | 6 |
 | SlideWhistleDown | EventStorm, FusionWays, WorkshopFilm | the Storm: he drops out of the still air | -32.0 |  | 0.4 s | 6 |
 | BoyGiggle | EventFrost, FrostIntro, PotionFilm and 2 more | after a reveal and in the event: he giggles | -32.1 |  | 0.8 s | 6 |
@@ -170,15 +171,16 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
 | CloudShatter | SetsCallBack, TakeoffFilm, TakeoffWays and 4 more | a cloud bursts harmlessly | -29.7 |  | 1.0 s | 4 |
+| TrainNote | WindTunnel |  | -34.0 |  | 0.3 s | 4 |
 | RevealPop | HomeWays, Scenes, SetsEgg and 18 more | a thing pops up | -34.7 |  | 0.7 s | 4 |
 | PetGreet | EventWays, FusionWays, GiftWays and 10 more | a pet says hello | -35.1 |  | 1.1 s | 4 |
 | RingChime | SetsBundle, SetsRainbow, SetsTomb and 10 more | a ring, a Mega Gust | -38.9 |  | 1.4 s | 5 |
-| PickupChime | WindTunnel, FlightClient, PetMenuLife and 6 more | a star or coin caught, a prize landing | -39.0 |  | 1.1 s | 4 |
+| PickupChime | FlightClient, PetMenuLife, RevealBeats and 5 more | a star or coin caught, a prize landing | -39.0 |  | 1.1 s | 4 |
 | WingJet | nobody | every beat of jet wings | -41.0 |  | 0.8 s | 4 |
 | WingFlapBig | EventFilm, FusionWays, GiftWays and 28 more | every beat of big wings | -41.8 |  | 0.3 s | 4 |
+| WingFlap | EventWays, GiftWays, WindTunnel and 4 more | every wing beat | -42.0 |  | 0.3 s | 4 |
 | RingBody | OpeningFilm, S08, S12 | with every RingChime | -43.8 |  | 0.5 s | 3 |
 | TimingTick | HomeWays, SetsGift, CutsceneClient and 11 more | ticks: the launch bar, count-ups, sections in a warp | -44.6 |  | 0.2 s | 3 |
-| WingFlap | EventWays, GiftWays, WindTunnel and 4 more | every wing beat | -45.5 |  | 0.3 s | 4 |
 | WingCrystal | SetsGlass, RevealBeats | every beat of crystal wings | -46.1 |  | 1.1 s | 4 |
 | PickupBody | GroundReveal | with every PickupChime | -48.5 |  | 0.5 s | 3 |
 | WingDry | WingMotion |  | -50.1 |  | 0.3 s | 4 |
@@ -222,14 +224,15 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
 | BannerSlam | HomecomingFilm, AllOfThem, RevealBeats and 4 more | its tag slams on | -28.4 |  | 2.2 s | 6 |
+| ClaimGift | AudioController |  | -31.0 |  | 1.2 s | 6 |
+| Purchase | AudioController | something is bought | -32.0 |  | 1.1 s | 3 |
+| CoinGain | AudioController, HomecomingFilm, AirshipScreen and 2 more | money comes in; the training's pay | -33.0 |  | 0.9 s | 4 |
 | Notify | AudioController, ClientBootstrap, TrainingClient and 6 more | an upgrade can be paid now, an offer | -33.7 |  | 1.5 s | 6 |
-| Purchase | AudioController | something is bought | -34.8 |  | 1.5 s | 3 |
-| CoinGain | AudioController, HomecomingFilm, TrainingClient and 3 more | money comes in; the training's pay | -36.5 |  | 0.7 s | 4 |
+| UIClick | AudioController, HUDController, PetMenuLife and 12 more | every button | -36.0 |  | 0.2 s | 3 |
 | BannerDrop | WakeReveal, LuckBanner | the luck banner falls | -39.4 |  | 1.2 s | 6 |
 | UIOpen | ScreenManager | a window opens | -40.3 |  | 0.4 s | 6 |
 | UIClose | ScreenManager | a window closes | -40.5 |  | 0.5 s | 6 |
 | UIError | AudioController, FlightClient, TrainingClient and 3 more | a refused buy or claim | -48.4 |  | 0.4 s | 6 |
-| UIClick | AudioController, HUDController, PetMenuLife and 12 more | every button | -51.5 |  | 0.1 s | 3 |
 
 ## A loop or a bed: at most -33 LUFS
 
@@ -305,6 +308,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | MusicWinter | AudioController | hub and training, while Frostfall runs | -24.1 | -28.7 | 83 s | 1, crossing |
 | MusicHub2 | AudioController | hub and training | -24.2 | -29.3 | 112 s | 1, crossing |
 | MusicHub4 | AudioController | hub and training | -24.5 | -29.0 | 99 s | 1, crossing |
+| MusicHub | AudioController | hub and training | -24.7 | -28.9 | 73 s | 1, crossing |
 | MusicMyth2 | AudioController | flight, sections 11 to 13 | -25.2 | -28.3 | 141 s | 1, crossing |
 | MusicFrost4 | AudioController | while Boreas is there | -25.2 | -28.0 | 101 s | 1, crossing |
 | MusicFrost2 | AudioController | while Boreas is there | -25.3 | -28.8 | 103 s | 1, crossing |
@@ -315,7 +319,6 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | MusicDawn2 | AudioController | flight, sections 14 to 16 | -26.2 | -28.6 | 156 s | 1, crossing |
 | MusicSpace2 | AudioController | flight, sections 7 to 10 | -26.3 | -29.0 | 144 s | 1, crossing |
 | MusicFlight | AudioController | flight, sections 1 to 3 | -26.5 | -29.1 | 120 s | 1, crossing |
-| MusicHub | AudioController | hub and training | -26.5 | -28.8 | 104 s | 1, crossing |
 | MusicMyth1 | AudioController | flight, sections 11 to 13 | -26.6 | -29.0 | 116 s | 1, crossing |
 | MusicSpace1 | AudioController | flight, sections 7 to 10 | -26.9 | -28.6 | 144 s | 1, crossing |
 | MusicDawn1 | AudioController | flight, sections 14 to 16 | -27.0 | -28.9 | 122 s | 1, crossing |
@@ -326,15 +329,18 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 
 | Asset id | Length | Loudness, LUFS | True peak, dBTP | In |
 |---|---|---|---|---|
-| 15675032796 | 0.1 s | - | -5.6 | UIClick |
+| 9112751731 | 0.5 s | -27.1 | -11.3 | UIClick, ClaimGift, RevealLegendary |
 | 15675059323 | 0.4 s | - | -5.9 | UIOpen, UIClose |
 | 9119717950 | 0.3 s | - | -7.1 | UIError |
-| 9126073318 | 1.6 s | -24.5 | -17.8 | Purchase |
-| 9126076030 | 0.9 s | -33.9 | -14.3 | CoinGain, TimingGood |
+| 9113728625 | 1.1 s | -23.0 | -2.2 | Purchase |
+| 9117042092 | 2.4 s | -21.8 | -8.4 | Purchase, CoinGain, ClaimGift, EggPick |
 | 17208361335 | 1.5 s | -22.3 | -5.7 | Notify |
-| 9126072453 | 1.4 s | -23.1 | -11.9 | BannerDrop, TimingPerfect |
+| 9126072453 | 1.4 s | -23.1 | -11.9 | BannerDrop |
 | 9040476898 | 2.6 s | -15.7 | -1.3 | BannerSlam, EventStart, Fanfare |
 | 9119717523 | 0.2 s | - | -2.1 | TimingTick |
+| 9125648137 | 0.8 s | -18.0 | -4.8 | TimingPerfect |
+| 1846545157 | 2.4 s | -10.6 | -1.4 | TimingPerfect |
+| 9126076030 | 0.9 s | -33.9 | -14.3 | TimingGood |
 | 9119718889 | 0.6 s | -29.5 | -7.6 | TimingMiss |
 | 9113551901 | 1.1 s | -28.7 | -11.6 | LaunchThump |
 | 1837829309 | 5.5 s | -21.7 | -1.8 | LaunchThump, HitBoom |
@@ -344,6 +350,7 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113042060 | 0.8 s | -33.5 | -13.5 | RingBody, LandingBoom |
 | 9126073001 | 1.2 s | -30.2 | -20.2 | PickupChime, WingCrystal |
 | 9114458645 | 0.7 s | -42.3 | -23.3 | PickupBody, BodyThud |
+| 9120917813 | 0.5 s | -27.7 | -10.2 | TrainNote |
 | 9114277757 | 1.0 s | -25.5 | -7.6 | CloudHit |
 | 9126229255 | 1.0 s | -15.7 | -5.7 | CloudShatter |
 | 9120749311 | 2.2 s | -23.0 | -1.8 | StaminaSputter |
@@ -351,10 +358,11 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113080773 | 1.9 s | -23.3 | -8.4 | DiveWhoosh, Whirl |
 | 9125965053 | 0.8 s | -25.8 | -5.9 | LandingBoom, HitSub, Whack |
 | 9116418035 | 3.3 s | -28.2 | -15.5 | LandingChime, WakeChime, FxHaloWake |
-| 9120778936 | 0.4 s | - | -11.9 | WingFlap, WingDry |
+| 9119705410 | 0.4 s | -47.5 | -28.4 | WingFlap |
 | 9120779671 | 0.4 s | -31.3 | -4.7 | WingFlapBig |
 | 9113069681 | 0.8 s | -28.9 | -15.8 | WingJet, WingMetal |
 | 9120772681 | 2.4 s | -17.9 | 0.0 | WingLeather |
+| 9120778936 | 0.4 s | - | -11.9 | WingDry |
 | 9114461411 | 0.9 s | -45.0 | -23.4 | WingSoft, WingPaper |
 | 9113716768 | 2.2 s | -27.4 | -6.1 | WingCloth, WingUnfurl |
 | 9114619221 | 2.7 s | -36.4 | -15.3 | WingGlass, CrystalRing |
@@ -363,10 +371,11 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9114554949 | 0.9 s | -43.4 | -29.1 | BreathIn |
 | 9114279576 | 1.1 s | -30.8 | -17.8 | PetGreet |
 | 9120442381 | 0.8 s | -33.9 | -10.5 | RevealPop |
-| 9045294353 | 4.9 s | -16.1 | -1.2 | RevealLegendary |
+| 9045119921 | 3.9 s | -19.6 | -4.5 | RevealLegendary |
 | 1839901345 | 5.0 s | -21.4 | -6.5 | RevealMythic |
 | 1837997313 | 7.7 s | -11.8 | -0.6 | RevealSecret |
 | 9113959343 | 1.0 s | -25.4 | -6.1 | EggCrack |
+| 9112752910 | 0.7 s | -27.3 | -8.3 | EggPick |
 | 9116411685 | 2.4 s | -21.3 | -4.9 | PowerUp, Charge |
 | 126714803062529 | 2.0 s | -20.1 | -1.4 | StormGust |
 | 84516236445575 | 4.0 s | -11.5 | -1.3 | WindHiss, GlideWind |
@@ -379,7 +388,7 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113702955 | 0.6 s | -32.1 | -18.1 | FxFlapBurst, BreathPuff, Pfff, SighOut |
 | 9116394876 | 2.0 s | -33.0 | -21.5 | FxWingAura |
 | 9125646705 | 1.9 s | -29.1 | -15.4 | FxMythicPlumage |
-| 9043322996 | 104.3 s | -18.4 | -1.6 | MusicHub |
+| 108473305806813 | 72.8 s | -19.1 | -3.5 | MusicHub |
 | 9043323481 | 111.9 s | -19.6 | -2.2 | MusicHub2 |
 | 1839924352 | 165.3 s | -21.9 | -0.9 | MusicHub3 |
 | 9042074537 | 98.6 s | -22.5 | -3.1 | MusicHub4 |
@@ -702,4 +711,4 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113718194 | 2.0 s | -33.0 | -11.9 | VoiceMonkey |
 
 Not measured, because their samples are not here (`sound_measure.py fetch` in Studio, then this again): none.
-Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675032796, 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 80945482981816, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502.
+Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 80945482981816, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502.

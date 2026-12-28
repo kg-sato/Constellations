@@ -24,7 +24,8 @@ TABLES = [
     # by pair of wings: there are as many as sections
     (CONFIG + "WingsConfig.luau", "WingsConfig.List", 0, WINGS), ("src/client/Flight/WingMotion.luau", "STYLE", 0, WINGS),
     (HUD, "SPAN", 0, WINGS), (PETS + "RevealDouble.luau", "REACH", 0, WINGS + ": tools/wing_reach.py prints it"),
-    (CINE + "Scenes.luau", "WING_FILMS", 2, WINGS), (CINE + "Sets.luau", "WING_TIER", 2, WINGS),  # 1 is given, 7 has the forge
+    (CINE + "Scenes.luau", "WING_FILMS", 2, WINGS),  # 1 is given, 7 has the forge
+    (CINE + "Sets.luau", "WING_TIER", 0, WINGS),  # 1 is given, and the egg has a row
 ]
 
 

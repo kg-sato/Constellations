@@ -136,19 +136,20 @@ end
 
 AudioConfig.Sounds = {
 	-- UI
-	UIClick = { Id = id("15675032796"), Group = "UI", Volume = 0.6, Jitter = J, Most = 3, MaxSeconds = 0.4 },
+	UIClick = { Id = id("9112751731"), Group = "UI", Volume = 0.6, Gain = 1.84, For = 0.2, FadeOut = 0.06, Jitter = J, Most = 3, MaxSeconds = 0.3 }, -- until 28 December: { 15675032796, Group = "UI", Volume = 0.6, Jitter = J, Most = 3, MaxSeconds = 0.4 }
 	UIOpen = { Id = id("15675059323"), Group = "UI", Volume = 0.5, MaxSeconds = 0.4 },
 	UIClose = { Id = id("15675059323"), Group = "UI", Volume = 0.45, Pitch = 0.82, MaxSeconds = 0.5 },
 	UIError = { Id = id("9119717950"), Group = "UI", Volume = 0.5, Pitch = 0.75, MaxSeconds = 0.45 },
-	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", From = 0.11, Most = 3, MaxSeconds = 1.7 },
-	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, Gain = 4, Most = 4, MaxSeconds = 1.0 },
+	Purchase = { Id = id("9113728625"), Group = "UI", Volume = 0.7, Gain = 0.344, For = 0.3, FadeOut = 0.06, Most = 3, MaxSeconds = 1.3, Layers = { { Id = id("9117042092"), Volume = 1.37, Pitch = 1.26, Wait = 0.12, From = 0.14, For = 0.9, FadeOut = 0.6 }, { Id = id("9117042092"), Volume = 1.38, Pitch = 2, Wait = 0.24, From = 0.14, For = 0.9, FadeOut = 0.6 } } }, -- until 28 December: { 9126073318, Group = "UI", Volume = 0.7, Pair = "CoinGain", From = 0.11, Most = 3, MaxSeconds = 1.7 }
+	CoinGain = { Id = id("9117042092"), Group = "UI", Volume = 0.5, Gain = 1.13, From = 0.14, For = 0.9, FadeOut = 0.6, Climb = true, Most = 4, MaxSeconds = 1 }, -- until 28 December: { 9126076030, Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, Gain = 4, Most = 4, MaxSeconds = 1.0 }
+	ClaimGift = { Id = id("9112751731"), Group = "UI", Volume = 0.5, Gain = 0.709, Pitch = 1.1, For = 0.2, FadeOut = 0.06, MaxSeconds = 1.4, Layers = { { Id = id("9117042092"), Volume = 0.584, Wait = 0.08, From = 0.14, For = 0.9, FadeOut = 0.6 }, { Id = id("9117042092"), Volume = 0.594, Pitch = 1.498, Wait = 0.2, From = 0.14, For = 0.9, FadeOut = 0.6 }, { Id = id("9117042092"), Volume = 0.704, Pitch = 2, Wait = 0.32, From = 0.14, For = 0.9, FadeOut = 0.6 } } }, -- until 28 December: CoinGain
 	Notify = { Id = id("17208361335"), Group = "UI", Volume = 0.5, MaxSeconds = 2.0 },
 	-- the luck banner (Day 11): a bright drop, then a hit when the tag slams on
 	BannerDrop = { Id = id("9126072453"), Group = "UI", Volume = 0.55, Pitch = 0.9, From = 0.28, MaxSeconds = 1.6 },
 	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, From = 0.045, Gain = 0.65, MaxSeconds = 2.2 },
 	-- launch
 	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, Gain = 1.5, Most = 3, MaxSeconds = 0.45 },
-	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", From = 0.28, MaxSeconds = 1.5 },
+	TimingPerfect = { Id = id("9125648137"), Group = "SFX", Volume = 0.8, Gain = 0.771, From = 0.1, For = 0.7, FadeOut = 0.1, MaxSeconds = 1.2, Layers = { { Id = id("1846545157"), Volume = 0.406, Pitch = 1.15, Wait = 0.12, From = 0.45, For = 0.9, FadeOut = 0.2 } } }, -- until 28 December: { 9126072453, Group = "SFX", Volume = 0.8, Pair = "LaunchThump", From = 0.28, MaxSeconds = 1.5 }
 	TimingGood = { Id = id("9126076030"), Group = "SFX", Volume = 0.6, Pitch = 0.9, MaxSeconds = 1.0 },
 	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, From = 0.23, MaxSeconds = 0.8 },
 	LaunchThump = { Id = id("9113551901"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.6, Layers = { { Id = id("1837829309"), Volume = 0.5, For = 1.6, FadeOut = 1 } } },
@@ -159,6 +160,7 @@ AudioConfig.Sounds = {
 	RingBody = { Id = id("9113042060"), Group = "SFX", Volume = 0.4, Pitch = 1.35, From = 0.05, Gain = 2, Most = 3, MaxSeconds = 0.6 },
 	PickupChime = { Id = id("9126073001"), Group = "SFX", Volume = 0.8, Jitter = J, Climb = true, Pair = "PickupBody", From = 0.11, Most = 4, MaxSeconds = 1.3 },
 	PickupBody = { Id = id("9114458645"), Group = "SFX", Volume = 0.4, Pitch = 1.45, Jitter = J, Gain = 4, Most = 3, MaxSeconds = 0.6 },
+	TrainNote = { Id = id("9120917813"), Group = "SFX", Volume = 0.5, Gain = 2.71, For = 0.3, FadeOut = 0.06, Most = 4, MaxSeconds = 0.4 }, -- a wood block that climbs with the notes caught in the Wind Tunnel; until 28 December: PickupChime with CoinGain
 	CloudHit = { Id = id("9114277757"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
 	CloudShatter = { Id = id("9126229255"), Group = "SFX", Volume = 0.7, Jitter = J, From = 0.05, Gain = 0.7, Most = 4, MaxSeconds = 1.3 },
 	StaminaSputter = { Id = id("9120749311"), Group = "SFX", Volume = 0.6, From = 0.165, MaxSeconds = 2.3 },
@@ -167,7 +169,7 @@ AudioConfig.Sounds = {
 	LandingBoom = { Id = id("9113042060"), Group = "SFX", Volume = 1.0, Pitch = 0.65, Pair = "LandingChime", From = 0.05, MaxSeconds = 1.4, Layers = { { Id = id("9125965053"), Volume = 1.2, From = 0.095, For = 0.4, FadeOut = 0.15 } } },
 	LandingChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.6, From = 0.75, MaxSeconds = 3.4 },
 	-- Day 10: wing beats (Flight/WingMotion, one per downstroke; the tier sets the pitch)
-	WingFlap = { Id = id("9120778936"), Group = "SFX", Volume = 0.32, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.7 },
+	WingFlap = { Id = id("9119705410"), Group = "SFX", Volume = 0.32, Gain = 16.6, From = 0.03, For = 0.35, FadeOut = 0.06, Most = 4, MaxSeconds = 0.4 }, -- until 28 December: { 9120778936, Group = "SFX", Volume = 0.32, From = 0.03, Gain = 2.2, Most = 4, MaxSeconds = 0.7 }
 	WingFlapBig = { Id = id("9120779671"), Group = "SFX", Volume = 0.38, From = 0.09, Gain = 2.2, Most = 4, MaxSeconds = 0.9 },
 	WingJet = { Id = id("9113069681"), Group = "SFX", Volume = 0.28, Gain = 2.2, Most = 4, MaxSeconds = 1.0 },
 	WingCrystal = { Id = id("9126073001"), Group = "SFX", Volume = 0.16, From = 0.11, Gain = 2.2, Most = 4, MaxSeconds = 1.3 },
@@ -189,10 +191,11 @@ AudioConfig.Sounds = {
 	WakeChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.4, From = 0.75, Gain = 1.6, MaxSeconds = 3.4 },
 	-- reveal
 	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, Gain = 3.2, Most = 4, MaxSeconds = 1.3 },
-	RevealLegendary = { Id = id("9045294353"), Group = "SFX", Volume = 0.9, From = 0.08, Gain = 0.78, MaxSeconds = 5.0 }, -- measured 4.94 s (stinger, full tail kept)
+	RevealLegendary = { Id = id("9045119921"), Group = "SFX", Volume = 0.9, Gain = 1.32, From = 0.04, For = 3.6, FadeOut = 0.6, MaxSeconds = 3.7, Layers = { { Id = id("9112751731"), Volume = 0.982, Pitch = 0.9, For = 0.2, FadeOut = 0.06 } } }, -- until 28 December: { 9045294353, Group = "SFX", Volume = 0.9, From = 0.08, Gain = 0.78, MaxSeconds = 5.0 }
 	RevealMythic = { Id = id("1839901345"), Group = "SFX", Volume = 0.9, From = 0.27, MaxSeconds = 5.5 },
 	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, Gain = 0.85, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, From = 0.16, MaxSeconds = 1.2 },
+	EggPick = { Id = id("9112752910"), Group = "SFX", Volume = 0.5, Gain = 1.34, Pitch = 1.25, From = 0.03, For = 0.4, FadeOut = 0.06, MaxSeconds = 1.4, Layers = { { Id = id("9117042092"), Volume = 0.421, Pitch = 1.498, Wait = 0.28, From = 0.14, For = 0.9, FadeOut = 0.6 }, { Id = id("9117042092"), Volume = 0.418, Pitch = 2.245, Wait = 0.38, From = 0.14, For = 0.9, FadeOut = 0.6 } } }, -- until 28 December: UIClick with CloudCrackle
 	-- hub / social
 	PowerUp = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, From = 0.48, MaxSeconds = 2.5 },
 	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, From = 0.045, Gain = 0.78, MaxSeconds = 2.7 }, -- measured 2.64 s
@@ -219,7 +222,7 @@ AudioConfig.Sounds = {
 	FxHaloWake = { Id = id("9116418035"), Group = "SFX", Volume = 0.18, Pitch = 1.35, From = 0.39, MaxSeconds = 3.4 },
 	FxMythicPlumage = { Id = id("9125646705"), Group = "SFX", Volume = 0.2, Pitch = 1.3, From = 0.3, MaxSeconds = 2.0 },
 	-- music / ambience (music keys are played only by AudioController's playlists)
-	MusicHub = { Id = id("9043322996"), Group = "Music", Volume = 0.9, From = 6, Till = 100.5, Looped = false, MaxSeconds = 180 },
+	MusicHub = { Id = id("108473305806813"), Group = "Music", Volume = 1.06, Till = 68.5, Looped = false, MaxSeconds = 180 }, -- calm, few drums; until 28 December: 9043322996, Volume = 0.9, From = 6, Till = 100.5
 	MusicHub2 = { Id = id("9043323481"), Group = "Music", Volume = 1.04, From = 5, Till = 108.5, Looped = false, MaxSeconds = 180 },
 	MusicHub3 = { Id = id("1839924352"), Group = "Music", Volume = 1.25, From = 57.5, Till = 157, Looped = false, MaxSeconds = 180 },
 	MusicHub4 = { Id = id("9042074537"), Group = "Music", Volume = 1.55, Till = 86, Looped = false, MaxSeconds = 180 },

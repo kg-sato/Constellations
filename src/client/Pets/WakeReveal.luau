@@ -1321,8 +1321,7 @@ function M.New(env: Env): any
 				table.insert(picks, i)
 				J.SetPicked(i, true)
 				J.Show(i, nil, 1)
-				sfx("UIClick", { Volume = 0.45 })
-				sfx("CloudCrackle", { Volume = 0.5, Pitch = crackPitch(i) + 0.15 }) -- bright
+				sfx("EggPick")
 				env.mark("picked" .. i)
 				hovered = i
 				gazeFn = function(): Vector3?

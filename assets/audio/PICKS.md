@@ -1033,3 +1033,20 @@ For the signature moves (`src/client/Pets/Moves`). Chosen by measuring: where th
 | VoiceHiss | 1 | 9125475729 | ProSoundEffects | Creature Vocal Spider Growl Belch Hiss Snarl (SFX) | 1.6 s | volume 3.4 |
 | VoiceCroak | 1 | 9114688047 | ProSoundEffects | Gulping Water Glottal Croaks Slurp Water 1 (SFX) | 1.2 s | volume 6.9, from 0.45 s |
 | VoiceMonkey | 1 | 9113718194 | ProSoundEffects | Capucine Monkey 23 (SFX) | 2.0 s | volume 3.9, from 0.62 s |
+
+## The game's own effects nearer to other games (28 December 2026)
+
+The owner: "check our game audio compared to other games. whys ours so different". Measured against 9 videos of 6 games: their short effects lead, ours sat under the music. Old against new to hear: `qa/rp/sound/index.html`; the old ids stand in the comments of `src/shared/AudioConfig.luau`.
+
+| Key | Asset id | Creator | Name | Listed s |
+|---|---|---|---|---|
+| UIClick, ClaimGift, RevealLegendary | 9112751731 | ProSoundEffects | Bubble Bloop High Pitched Cute 6 (SFX) | 0.5 |
+| CoinGain, Purchase, ClaimGift, EggPick | 9117042092 | ProSoundEffects | Music Box Swan Lake Single Notes 3 (SFX) | 2.4 |
+| Purchase | 9113728625 | ProSoundEffects | Cash Register 1 (SFX) | 1.1 |
+| TrainNote | 9120917813 | ProSoundEffects | Wood Impacts Soft Impacts On Temple Blocks 6 (SFX) | 0.5 |
+| TimingPerfect | 9125648137 | ProSoundEffects | Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX) | 0.8 |
+| TimingPerfect | 1846545157 | APMOfficial | Flute Gliss Up | 2.4 |
+| WingFlap | 9119705410 | ProSoundEffects | Swish Paddle Swish Various Versions Short 3 (SFX) | 0.4 |
+| EggPick | 9112752910 | ProSoundEffects | Bubble Wobble Comic Bloops Slight Rhythm 4 (SFX) | 0.7 |
+| RevealLegendary | 9045119921 | APMOfficial | Mascot Party - Mnemonic1 | 3.9 |
+| MusicHub | 108473305806813 | DistrokidOfficial | Suncatcher in the Window | 72.8 |
