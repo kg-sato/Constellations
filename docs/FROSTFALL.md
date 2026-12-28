@@ -1,10 +1,10 @@
-# Frostfall, the two-week event
+# Frostfall, the three-week event
 
 Asked for by the owner on 2026-12-24: "a 2 week limited event with rewards(1 sepecific one I want made is something similar to the heavenly potion in sols rng which dramatically boosts the games luck). I also want a event that occurs every 30 min because of the LTM." Earlier, about the same event: "a winter event that occurs every 30min that brings rewards, a merchant, aswell as unique limited modifiers". The look is ours: blocky cartoon, block clouds, soft light, wings and mythology.
 
 ## What a player sees
 
-For two weeks **Boreas, the mighty north wind** (a broad, bearded wind spirit with great wings, a red scarf and a crooked golden wreath, in the pets' blocks; friendly), comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
+For three weeks **Boreas, the mighty north wind** (a broad, bearded wind spirit with great wings, a red scarf and a crooked golden wreath, in the pets' blocks; friendly), comes to every server at every full and half hour and stays five minutes. The sky turns, it snows, and every flight pays **Snowflakes** (10, and 1 more for each ring or coin caught, up to 20; at most 150 a visit). Pets saved then can be **Flurry**, **Blizzard** or **Borealis**. Each visit brings one free gift of 25 Snowflakes. Beside the Daily Gift stands Boreas' winged sleigh with a snowman merchant. Snowflakes buy:
 
 | Reward | Snowflakes | What it does |
 |---|---|---|

@@ -40,6 +40,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
 local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
+local TierArt = require(script.Parent:WaitForChild("UI"):WaitForChild("TierArt"))
 local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("EventArrival"))
 
 local HUDController = {}
@@ -62,7 +63,7 @@ local SCREENS = {
 	{ "Offline", "OfflineScreen", "WELCOME BACK!", "HeaderGreen" }, -- 2026-12-23: what the time away earned; the Rested card opens it too
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
-	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the two-week event: its stand's prompt opens it
+	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the three-week event: its stand's prompt opens it
 	{ "Airship", "AirshipScreen", "AIRSHIP", "HeaderCyan" }, -- the pet airship of section 10: its dock's prompt opens it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
@@ -370,9 +371,12 @@ end
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX = 0.03, 12 -- ISLAND_TOP: on a phone, clear of the small buttons in the top bar
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
-local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus" } -- left to right: the Sky Event, the next one, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion
+local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
+local EVENT_SLOT = { Storm = 1, Frost = 9, Solar = 11, Eclipse = 12 } -- each running event has its own picture, the one its banner shows (UI/LuckBanner)
+-- left to right (owner, 2026-12-27: "Make sure that the events are shone on the left side of the dynamic island"): the running event, the next one, then the boosts
+local SLOT_ORDER = { 9, 11, 1, 12, 2, 3, 4, 5, 6, 7, 8, 10 }
 local SAVED_BOOSTS = {
 	{ Slot = 5, Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
 	{ Slot = 6, Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
@@ -396,6 +400,19 @@ HUDController.ShortTime = shortTime
 -- with our themes"): the bare icon with its value over the icon's foot. A timed one is smaller, inside a ring that runs
 -- down clockwise in the boost's colour. Returns { Frame, Icon, Label, Tint(color), Gauge(share left) }.
 local NIGHT = Color3.fromRGB(20, 11, 52) -- the pill, the card's dark end: our violet at night instead of TSR's black
+local function discIcon(parent, name, o) -- an icon, or a piece of the tiers' art (UI/TierArt)
+	local a = TierArt[name]
+	if not a then
+		return UITheme.icon(parent, name, o)
+	end
+	local f = UITheme.frame(parent, { Name = o.Name, Size = o.Size, Position = o.Position, Transparency = 1, ZIndex = o.ZIndex })
+	UITheme.aspect(f, 1)
+	local im = Instance.new("ImageLabel")
+	im.Name, im.AnchorPoint, im.Position, im.Size, im.BackgroundTransparency = "Image", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.24, 1.24), 1
+	im.Image, im.ImageRectOffset, im.ImageRectSize, im.ZIndex = UITheme.image(a[1]) or "", Vector2.new(a[2], a[3]), Vector2.new(a[4], a[5]), o.ZIndex + 3
+	im.Parent = f
+	return f
+end
 local function boostDisc(parent, iconName, z, timed)
 	local f = UITheme.frame(parent, { Name = "Disc", Transparency = 1, ZIndex = z })
 	local arcs = {}
@@ -422,7 +439,7 @@ local function boostDisc(parent, iconName, z, timed)
 		end
 	end
 	local k = if timed then 0.66 else 1.04
-	local icon = UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(k, k), Position = UDim2.fromScale(0.5, if timed then 0.48 else 0.46), ZIndex = z + 1 })
+	local icon = discIcon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(k, k), Position = UDim2.fromScale(0.5, if timed then 0.48 else 0.46), ZIndex = z + 1 })
 	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.4, 0.452), Position = UDim2.fromScale(0.5, 0.9), ZIndex = z + 5, Glow = true })
 	return {
 		Frame = f,
@@ -578,7 +595,7 @@ local function placeTip()
 			icon.Visible = name == info.Icon
 		end
 		if not events.TipIcons[info.Icon] then
-			events.TipIcons[info.Icon] = UITheme.icon(events.TipPuff, info.Icon, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), ZIndex = 9 })
+			events.TipIcons[info.Icon] = discIcon(events.TipPuff, info.Icon, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), ZIndex = 9 })
 		end
 		UITheme.placeU(events.TipPuff, w, h, pad + CARD.Head / 2, pad + CARD.Head / 2, CARD.Head * 1.12, CARD.Head * 1.12)
 		UITheme.placeU(events.TipTitle, w, h, (tx + w - pad) / 2, pad + CARD.Head / 2, w - pad - tx, 0.058)
@@ -668,7 +685,7 @@ local function updateEvents(inLayout)
 			if st.activeEvent == "Frost" then
 				-- his own disc, below
 			elseif st.activeEvent then
-				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { "x" .. 1 + (if ev then ev.LuckAdd else 0), "luck for everyone" } } }
+				want[EVENT_SLOT[st.activeEvent] or 1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { "x" .. 1 + (if ev then ev.LuckAdd else 0), "luck for everyone" } } }
 			else
 				want[2] = { Sign = "pat_sky", Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
 			end
@@ -704,15 +721,15 @@ local function updateEvents(inLayout)
 		want[10] = { Sign = "pat_luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
 	end
 	local shown, key = {}, ""
-	for i, slot in events.Slots do
-		local data = want[i]
+	for _, i in SLOT_ORDER do
+		local slot, data = events.Slots[i], want[i]
 		if data and not slot.Frame.Visible then
 			UITheme.pop(slot.Frame, 0.3, 0.45) -- a boost that starts pops into the pill
 		end
 		slot.Frame.Visible = data ~= nil
 		if data then
 			table.insert(shown, slot)
-			key ..= i
+			key ..= i .. ","
 			-- the ring runs down from the longest time this boost has shown since it started
 			local left = if data.Ends then data.Ends - now else 1
 			events.Max[i] = math.max(events.Max[i] or 0, left)

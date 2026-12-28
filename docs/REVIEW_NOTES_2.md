@@ -7,7 +7,7 @@ His own words. They go before every older document. 38 things are "good" (all pe
 | 1 | Pens full of the new creatures | "have the roam instead of being still in the pen. A little movement and maybe special animations for the top 2 rarities" | open |
 | 2 | Winter Egg: one, three, ten eggs | "Go to a seperate location to make a whole setting / cutscene location for the eggs" | open |
 | 3 | Winter Egg: the list of the chances | "Odds are already being shown on the shop, no need for a second one" | open |
-| 4 | Winter Egg: the card in the shop | "Like TSR, highlight the rarest pet to make it standout with good UI practices. Also make it so that the limited capybara is on the top. Also add time / when it goes away on the top too (3 Weeks)" | open; what ends after three weeks: asked |
+| 4 | Winter Egg: the card in the shop | "Like TSR, highlight the rarest pet to make it standout with good UI practices. Also make it so that the limited capybara is on the top. Also add time / when it goes away on the top too (3 Weeks)" | open; the event and the egg together end after 3 weeks (his answer: "Event and egg together") |
 | 5 | Look A or B | "Mix": "I like the structural look of B better but some of A's accesories / fine details just dont look the best. is there a way to basically merge the fine details with Bs cube design? Then we have basically vfx or really fine tuned details such as eyes be animated using A?" | open: a few test creatures first, he looks, then all |
 | 6 | Olympian Wings | "Make the jewels on the top higher quality and dont make them clip into eachother." | open |
 | 7 | Galaxy Starlight Wings | "minor clipping / bugs when you walk because some parts of the wings are hitting eachother. Make the wings flap a little more" | open |

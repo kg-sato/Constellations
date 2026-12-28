@@ -778,7 +778,7 @@ local function onTrackEnded(state: string, s: Sound)
 	end
 end
 
--- the tracks of Frostfall's two weeks take memory only then, those of a chapter only when the player has come to it
+-- the tracks of Frostfall's three weeks take memory only then, those of a chapter only when the player has come to it
 local function addTracks(season: boolean)
 	for key, def in Sounds do
 		if def.Group == "Music" and def.Id ~= "" and not tracks[key] and (def.Season or stateOfTrack(key) == "Frost") == season and (def.Chapter or opened) == opened then

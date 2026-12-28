@@ -31,12 +31,12 @@ In this order. "Owner" = only the user may do or decide it.
 7. **Icon and thumbnails: only together with the user** ("lets plan that later"). Needed: a square icon of 512 or more and at least one 1920 x 1080 picture. The four in `qa/thumbs` show the old game with six sections; do not use them.
 8. **Passes and products.** 7 passes and 14 products, all still with `Id = 0`, so nothing can be bought. The user ticks what to sell in `docs/SHOP_CHOICES.md`. Put pictures, names, texts (`Desc`) and prices from `src/shared/Config/ShopConfig.luau`, leave everything Unlisted on the Shop page, and write each number behind `Id =`. For whatever is not sold at the start, set `On = false`.
 9. **Badges, optional.** One for each of the 16 sections, `BadgeId = 0` in `src/shared/Config/ZonesConfig.luau`. The game works without them. Each may cost Robux: check first.
-10. **Release day.** Frostfall (two weeks) starts with the first player who is not the owner's friend, a tester too. Ask for the day and put it into `EventsConfig.Frost.StartUnix` (Unix time, UTC).
+10. **Release day.** Frostfall (three weeks) starts with the first player who is not the owner's friend, a tester too. Ask for the day and put it into `EventsConfig.Frost.StartUnix` (Unix time, UTC).
 
 ## Decided by the user (27 December)
 - **Nothing is published until the test chat ("chat 6") is done** with its full run-through and its changes, and has written here that the final save is done. A finished part of it is not enough.
 - **Start at 16+, children later.** Opening to 16+ and to Trusted Friends costs nothing. The 1,000 Robux or the two months of Plus/Premium in step 1 are only needed for the step to children. Roblox shows the count of the 100 plays under Publish Settings, Manage Audience.
-- **Frostfall waits for the children**, or its two weeks may be over before they get in. `StartUnix` stays 0 for now: a date in the future also switches Frostfall off in Studio (`EventsConfig.FrostState`), and the test chat needs it there. **It must be set before the first public release**, because with 0 the event starts with the first stranger who plays.
+- **Frostfall waits for the children**, or its three weeks may be over before they get in. `StartUnix` stays 0 for now: a date in the future also switches Frostfall off in Studio (`EventsConfig.FrostState`), and the test chat needs it there. **It must be set before the first public release**, because with 0 the event starts with the first stranger who plays.
 - **Luck for Robux: a small ODDS button**, as in Throw Food For Animals (`References/H_Lobby_UI_Lock/TFA-07`, `TFA-15`). The test chat builds it (see the notes below). Until it works, no luck item gets a number, so none can be bought.
 
 ## Texts and answers for the site (name, genre and description are entered, the rating questions are not)

@@ -158,7 +158,7 @@ local function trail(player: Player, payload: any): (boolean, Info?)
 end
 
 -- Release day (owner, 2026-12-24, asked when Frostfall starts: "On release day"). Until the game is public only its owner and those
--- they let in can play, so the first player who is neither the owner nor a friend of theirs starts the two weeks. One DataStore
+-- they let in can play, so the first player who is neither the owner nor a friend of theirs starts the three weeks. One DataStore
 -- entry keeps that second for all servers; each shows it as the workspace attribute FrostStart. A date in
 -- EventsConfig.Frost.StartUnix goes before it.
 -- shortcut: a tester who is no friend of the owner starts it too; if that happens, set StartUnix to the real day.
