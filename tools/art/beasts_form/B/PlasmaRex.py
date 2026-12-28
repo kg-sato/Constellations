@@ -1,6 +1,6 @@
-"""PlasmaRex, version B "all blocks": a tyrant in mid stride. A skull as deep as a chest with a snarl of slanting folds, a jaw as heavy as the skull, a ball of plasma between them; hams and
-calves of large turned blocks, three toes with hooked claws. Broad scales run back along the body, every second row dark like the stripes of a tiger; ribs with light between them; a sail of
-stepped blades from the skull to the tip of the tail, yellow at the root and crimson at the edge. Finely cut are only the irons it broke: collar with thorns, shackles, chains, bands on the horns.
+"""PlasmaRex, version B "all blocks": a tyrant in mid stride. A skull as deep as a chest in one closed piece, one heavy brow a side, a jaw as heavy as the skull, a ball of plasma between them;
+hams, calves and three toes with hooked claws, each one closed piece. Dark bands like the stripes of a tiger run round back and tail, light between the ribs; a sail of bent blades from the
+skull to the tip of the tail, yellow at the root and crimson at the edge. Finely cut are only the irons it broke: collar with thorns, shackles, chains, bands on the horns.
     python tools/art/turn.py tools/art/beasts_form/B/PlasmaRex.py out=<scratch folder> [grey]"""
 import math
 import os
@@ -29,6 +29,7 @@ PIT = ((38, 8, 22), (28, 6, 18), (20, 4, 14))
 FLAME = [H.three(c, .14, -.18) for c in ((255, 208, 74), (255, 150, 44), (234, 74, 38), (150, 24, 46))]
 LIGHT, GOLD = (255, 240, 120), (255, 200, 62)
 SHINE, METAL = (LIGHT,) * 3, ((196, 122, 32), GOLD, (255, 232, 138))
+LONG = .925                                                 # of its snout: with nostrils and teeth it just fills the box of the carved twin
 P, HEAD_K, TILT, HINGE, GAPE = A((0, -2.75, 7.05)), 1.72, 6, A((0, -.24, -.20)), 34
 SIGHT, EYES = X.unit((.57, -.81, .10)), A((.455, -.77, .27))
 LEGS = {"L": ((.86, .45, 4.0), (1.22, -.75, 2.75), (1.20, .30, 1.45), (1.24, -.45)), "R": ((-.86, .45, 4.0), (-1.22, -.05, 2.60), (-1.20, 1.45, 1.55), (-1.24, .95))}
@@ -36,7 +37,7 @@ BACK = F.curve([(0, 2.0, 4.15), (0, 1.1, 4.25), (0, .3, 4.32), (0, -.6, 4.55), (
 ROUND = [(.66, .70, .62), (.88, .84, .80), (.98, .86, .98), (1.04, .84, 1.12), (1.06, .80, 1.14), (1.0, .78, 1.02), (.88, .76, .86), (.76, .72, .74)]      # to the side, up, down
 NECK, THICK = F.curve([(0, -1.35, 5.05), (0, -1.95, 5.65), (0, -2.25, 6.30), (0, -2.65, 6.90)], 5), [.92, .88, .82, .77, .74, .72]
 TAIL, THIN = F.curve([(0, 1.6, 4.18), (.12, 2.9, 4.02), (.50, 4.1, 3.92), (1.10, 5.1, 4.20), (1.55, 5.75, 4.90)], 10), np.linspace(.70, .15, 11)
-GREAT = F.curve([(.48, .06, .56), (.80, .34, .98), (.86, .92, 1.26), (.70, 1.35, 1.62)], 6)
+GREAT = F.curve([(.36, .02, .38), (.80, .34, .98), (.86, .92, 1.26), (.70, 1.35, 1.62)], 6)
 # the blades of the sail: place on the line, height (as the carved ones)
 SAIL = {"Neck": [(.86, .85), (.60, 1.25), (.28, 2.05)], "Body": [(.845, 1.25), (.68, 2.85), (.52, 1.40), (.36, 2.25), (.20, 1.10), (.05, 1.65)],
         "Tail": [(.16, .90), (.34, 1.30), (.52, .75), (.70, 1.10), (.88, .62)], "Tail2": [(.12, .95), (.38, .55), (.62, .80)]}
@@ -57,30 +58,24 @@ def prepare(b, clay):
 
 def head(b, clay):
     f, j = b.head, b.jaw
-    H.tyrant(clay, f, j, EYES, SIGHT, (TOP, HIDE, LOW, NIGHT), GUM, PIT, SHINE)
-    # ---- horns: a great pair with rings of growth, a pair on the cheeks, one over each nostril and each brow, three pairs under the jaw
-    H.horn(f, GREAT, (0, -.4, 1), .205, [HORN[i] for i in (0, 1, 1, 2, 3, 4)], slim=(1, .92, .80, .64, .44, .24))
-    for i in (0, 2, 3, 4):
-        a, z = GREAT[i], GREAT[i] + (GREAT[i + 1] - GREAT[i]) * .18
-        f.bar(a, z, (0, -.4, 1), .235 * (1 - .13 * i), .235 * (1 - .13 * i), LOW if i == 0 else HORN[0], twin=True, bev=.022 if i == 0 else 0)
-    H.horn(f, ((.62, .14, .12), (1.02, .46, .16), (1.16, .98, .42)), (0, 0, 1), .165, (HORN[1], HORN[3]), slim=(1, .60))
-    H.horn(f, ((1.09, .72, .29), (1.16, .98, .42), (1.17, 1.16, .56)), (0, 0, 1), .070, (HORN[4],), slim=(1, .6))
-    H.horn(f, ((.17, -1.46, .36), (.20, -1.36, .64), (.19, -1.14, .84)), (1, 0, 0), .095, (HORN[1], HORN[4]), slim=(1, .55))
-    H.horn(f, ((.42, -.56, .70), (.49, -.44, .92), (.49, -.18, 1.06)), (1, 0, 0), .090, (HORN[1], HORN[4]), slim=(1, .55))
-    for q, r in ((((.33, -.62, -.46), (.42, -.52, -.76), (.44, -.24, -1.00)), .110), (((.26, -1.05, -.46), (.32, -1.00, -.72), (.32, -.78, -.94)), .095), (((.13, -1.44, -.48), (.15, -1.42, -.72), (.14, -1.24, -.90)), .080)):
-        H.horn(j, q, (1, 0, 0), r, (HORN[1], HORN[4]), slim=(1, .55))
-    # ---- teeth: a fang of three pieces in front, behind it long and short ones by turns
-    H.horn(f, ((.235, -1.64, -.06), (.245, -1.69, -.36), (.240, -1.65, -.56)), (0, -1, 0), .085, (BONE,), "HeadFace", slim=(1, .52))
-    f.add((.085, -1.755, -.10), (.048, .032, .085), tone=BONE, twin=True, part="HeadFace", bev=0)
+    H.tyrant(clay, f, j, EYES, SIGHT, (TOP, HIDE, NIGHT), GUM, PIT, SHINE, long=LONG)
+    # ---- horns: a great pair, a pair on the cheeks, one over each nostril and each brow, three pairs under the jaw; every one a single piece
+    H.horn(f, GREAT, (0, -.4, 1), .215, [HORN[i] for i in (0, 1, 1, 2, 3, 4)], slim=(1, .94, .84, .70, .52, .32, .06))
+    H.horn(f, ((.60, .14, .10), (.90, .34, .15), (1.08, .66, .27), (1.17, 1.16, .56)), (0, 0, 1), .165, (HORN[1], HORN[2], HORN[4]), slim=(1, .86, .56, .08))
+    H.horn(f, ((.15, -1.40, .37), (.19, -1.33, .59), (.20, -1.05, .87)), (1, 0, 0), .095, (HORN[1], HORN[4]), slim=(1, .74, .10))
+    H.horn(f, ((.40, -.54, .66), (.48, -.44, .90), (.49, -.14, 1.08)), (1, 0, 0), .095, (HORN[1], HORN[4]), slim=(1, .74, .10))
+    for q, r in ((((.33, -.62, -.50), (.42, -.52, -.78), (.44, -.20, -1.02)), .110), (((.26, -1.05, -.50), (.32, -1.00, -.74), (.32, -.74, -.96)), .095), (((.13, -1.34, -.52), (.15, -1.32, -.74), (.14, -1.10, -.92)), .080)):
+        H.horn(j, q, (1, 0, 0), r, (HORN[1], HORN[4]), slim=(1, .74, .10))
+    # ---- teeth: a fang in front, behind it long and short ones by turns
+    H.horn(f, ((.225, -1.64 * LONG, .01), (.240, -1.70 * LONG, -.30), (.235, -1.64 * LONG, -.58)), (0, -1, 0), .090, (BONE,), "HeadFace", slim=(1, .78, .10), n=4)
+    H.horn(f, ((.080, -1.64 * LONG, -.03), (.082, -1.66 * LONG, -.24)), (0, -1, 0), .060, (BONE,), "HeadFace", slim=(1, .50), n=4)
     for i in range(6):
-        x, y, z = .335 + .018 * i, -1.44 + .165 * i, -.15 - .018 * i
-        if i % 2:
-            H.horn(f, ((x, y, z), (x + .01, y - .02, z - .20), (x, y + .01, z - .32)), (0, -1, 0), .058, (BONE,), "HeadFace", slim=(1, .5))
-        else:
-            f.add((x, y, z - .07), (.032, .050, .095), (0, 0, -6), BONE, twin=True, part="HeadFace", bev=0)
-    H.horn(j, ((.165, -1.56, -.32), (.175, -1.61, -.04), (.170, -1.56, .16)), (0, -1, 0), .075, (BONE,), "JawFace", slim=(1, .5))
+        x, y, z, long = .345 + .022 * i, (-1.44 + .165 * i) * LONG, -.105 - .022 * i, (.205, .365)[i % 2]
+        H.horn(f, ((x, y, z), (x + .008, y - .01, z - long * .55), (x, y + .02, z - long)), (0, -1, 0), .062, (BONE,), "HeadFace", slim=(1, .76, .16), n=4)
+    H.horn(j, ((.170, -1.52 * LONG, -.40), (.185, -1.59 * LONG, -.06), (.178, -1.52 * LONG, .18)), (0, -1, 0), .080, (BONE,), "JawFace", slim=(1, .78, .10), n=4)
     for i in range(5):
-        j.add((.270 + .020 * i, -1.30 + .18 * i, -.235), (.032, .052, .115 - .010 * i - .03 * (i % 2)), (0, 0, -6), BONE, twin=True, part="JawFace", bev=0)
+        x, y, long = .245 + .024 * i, (-1.32 + .18 * i) * LONG, (.17, .25)[i % 2]
+        H.horn(j, ((x, y, -.33), (x + .004, y - .01, -.33 + long * .55), (x, y + .01, -.33 + long)), (0, -1, 0), .054, (BONE,), "JawFace", slim=(1, .76, .16), n=4)
     # ---- the plasma it is about to spit: a ball of turned cubes, three sparks that whirl round it
     o = A(b.emit["Mouth"], float)
     for rot, h in (((0, 0, 0), .27), ((45, 0, 45), .27), ((0, 45, 20), .27)):
@@ -91,20 +86,11 @@ def head(b, clay):
 
 
 def neck_tail(clay):
-    for i, (n, m, d, u, x, r) in enumerate(H.tube(clay, "Neck", NECK, THICK, (HIDE, LOW), ridge=-1, bev=.07)):
-        t = X.unit(d - u * .22)                             # shields down the throat, scales on the sides
-        clay.add(n, m - u * r * .98 + d * .04, (r * .66, .32, .11), tone=SAND, bev=.04, R=np.stack([A((1.0, 0, 0)), t, np.cross((1.0, 0, 0), t)], 1))
-        for g, w in ((44, .25), (86, .27)):
-            o = X.unit(A((math.sin(math.radians(g)), 0, 0)) + u * math.cos(math.radians(g)))
-            clay.hair(n, m + A((o[0] * r * .97, 0, 0)) + u * (o @ u) * r * .97 + d * .26, o, -d, w * 1.75, .56, (STRIPE if i % 2 else TOP) if g < 60 else (LOW if i % 2 else HIDE), 11, .055)
-    names = ["Tail"] * 6 + ["Tail2"] * 4
-    for i, (n, m, d, u, x, r) in enumerate(H.tube(clay, names, TAIL, THIN, (HIDE, LOW), bev=.06)):
-        clay.bar(n, A(TAIL[i]), A(TAIL[i + 1]), u, r * .60, r * .17, SAND, cut=(.03, .95), lift=-r * .98)
-        if i < 8:
-            for s in (1, -1):
-                for g, tone in ((38, STRIPE if i % 2 else TOP), (84, LOW if i % 2 else HIDE))[:2 if i < 6 else 1]:
-                    o = X.unit(x * s * math.sin(math.radians(g)) + u * math.cos(math.radians(g)))
-                    clay.hair(n, m + o * r * .97 - d * .26, o, d, r * .84, .60, tone, 10, .05, twin=False)
+    """each part one closed piece: light along the ridge, sand below, a dark band on every second stretch of the tail"""
+    calm, dark = H.round8(TOP, HIDE, SAND), H.round8(STRIPE, STRIPE, SAND)
+    H.line(clay, [("Neck", 0, 5)], [A(NECK[0]) + (0, .20, -.20), *NECK[1:]], [q * 1.02 for q in THICK], [calm] * 5, up=(0, 1, 1))
+    fine = [A(TAIL[i // 2]) if i % 2 == 0 else A(TAIL[i // 2]) * .42 + A(TAIL[i // 2 + 1]) * .58 for i in range(21)]
+    H.line(clay, [("Tail", 0, 12), ("Tail2", 12, 20)], fine, [float(np.interp(i / 2, range(11), THIN)) for i in range(21)], [dark if i % 2 and i < 17 else calm for i in range(20)])
 
 
 def sail(clay):
@@ -114,14 +100,13 @@ def sail(clay):
         for u, long in SAIL[part]:
             t = X.unit(at(u + .05) - at(u - .05)) * back
             up = np.cross(X.unit(np.cross(t, (0, 0, 1.0))), t)
-            p = at(u) + up * np.interp(u * n, range(n + 1), thick) * .90
-            H.blade(clay, part + "Sail", part + "SailGlow", p, up, t, long, FLAME, SHINE, thick={"Neck": .125, "Body": .075}.get(part, .085),      # neck and body overlap: no two faces in one plane
-                    step=long > .9)
-            if part == "Body" and .2 < u < .8:              # the low row on each side
+            p = at(u) + up * np.interp(u * n, range(n + 1), thick) * .92
+            H.blade(clay, part + "Sail", part + "SailGlow", p, up, t, long, FLAME, SHINE, wide=.23, thick=.14 if part == "Neck" else .095, step=long > 1.2)       # neck and body overlap: not in one plane
+            if part == "Body" and .3 < u < .8:              # the low row on each side
                 s = np.cross(up, t)
                 o = X.unit(up * math.cos(.66) + s * math.sin(.66))
-                q = at(u + .08) + A((o[0] * 1.02, 0, 0)) + up * (o @ up) * .80
-                clay.lock("BodySail", [q - o * .12, q + o * .34 + t * .06, q + o * .60 + t * .26], s, .19, .075, FLAME[1:], slim=(1, .55), twin=True)
+                q = at(u + .08) + A((o[0] * 1.02, 0, 0)) + up * (o @ up) * .84
+                clay.lock("BodySail", [q - o * .12, q + o * .34 + t * .06, q + o * .62 + t * .30], s, .20, .08, FLAME[1:], slim=(1, .50), twin=True)
     e, way = A(TAIL[-1]), X.unit(A(TAIL[-1]) - A(TAIL[-2]))
     up = np.cross((1.0, 0, 0), way)
     for v, w, long in ((way, up, 1.45), (way * .5 + up * .8, way, .85), (way * .5 - up * .8, way, .75)):       # three at the end of the tail
@@ -129,34 +114,14 @@ def sail(clay):
 
 
 def body(clay):
-    two = lambda c, h, rot=(0, 0, 0), tone=HIDE, **k: clay.add("Body", c, h, rot, tone, twin=True, **k)          # noqa: E731
-    hoops = H.barrel(clay, BACK, ROUND, (NIGHT, NIGHT, HIDE, HIDE, LOW, LOW), .36, under=(0, 1, 2))
-    for i in (0, 2, 4, 6):                                  # what lies under the scales
-        a, z = hoops[i], hoops[min(i + 2, 7)]
-        clay.bar("Body", a[0], z[0], a[2], (a[3] + z[3]) * .42, (a[4] + z[4]) * .30, NIGHT, cut=(-.08, 1.08))
-        clay.bar("Body", a[0], z[0], a[2], (a[3] + z[3]) * .28, (a[4] + z[4]) * .43, NIGHT, cut=(-.08, 1.08))
-    # broad scales that point to the tail, every second row a stripe
-    for i, (c, d, u, w, h) in enumerate(hoops):
-        dark = i % 2 == 1
-        clay.shingle("Body", c + d * .20, w * 1.01, h * 1.01, range(-45, 46, 30), .78, (STRIPE, STRIPE) if dark else (TOP, HIDE), way=-d, lift=6, thick=.055, tip=.76)
-        if i not in (4, 5):
-            clay.shingle("Body", c + d * .18, w * 1.01, h * 1.01, (75, 105), .74, (STRIPE, LOW) if dark else (HIDE, HIDE), way=-d, lift=6, thick=.055, tip=.76)
-            clay.shingle("Body", c + d * .18, w * 1.01, h * 1.01, (-105, -75), .74, (STRIPE, LOW) if dark else (HIDE, HIDE), way=-d, lift=6, thick=.055, tip=.76)
-    # shields from the breast to the belly, the front one over the next
-    for i, (c, d, u, w, h) in enumerate(hoops):
-        t = X.unit(d - u * .16)
-        clay.add("Body", c - u * (h + .01), (w * (.60 if i > 1 else .50), .36, .12), tone=SAND, bev=.04, R=np.stack([A((1.0, 0, 0)), t, np.cross((1.0, 0, 0), t)], 1))
-    # breast muscles, shoulder, croup, and the ribs with light between them
-    two((.50, -1.86, 4.86), (.36, .28, .46), (-24, 0, 18), bev=.09)
-    two((.74, -1.36, 5.02), (.32, .52, .30), (-30, 30, 0), TOP, bev=.08)
-    two((.58, 1.72, 4.36), (.30, .52, .34), (-4, 20, -8), HIDE, bev=.08)
-    for i in range(4):
-        y = -1.16 + .30 * i
-        p = [(.86, y - .06, 5.00 - .10 * i), (1.10, y, 4.48 - .06 * i), (.98, y + .16, 3.86 + .02 * i)]
-        clay.lock("Body", p, (1, 0, 0), .095, .13, (TOP, HIDE), slim=(1, .86), twin=True)
-        if i < 3:
-            q = [A(v) + (-.045, .15, -.04) for v in p]
-            clay.lock("BodyGlow", [q[0] * .8 + q[1] * .2, q[1], q[2] * .8 + q[1] * .2], (1, 0, 0), .070, .10, (SHINE,), slim=(1, .8), twin=True)
+    # one closed piece: dark bands over the back and the flanks, a belly of sand
+    H.barrel(clay, BACK, ROUND, (TOP, TOP, HIDE, HIDE, HIDE, SAND), stripe=(STRIPE, STRIPE, STRIPE, STRIPE, HIDE, SAND), broad=.40)
+    clay.tube("Body", [(.44, -2.02, 5.30), (.56, -1.98, 4.92), (.60, -1.76, 4.52), (.56, -1.36, 4.26)], [(.26, .10), (.40, .20), (.42, .20), (.28, .10)], (.35, -1, -.2), HIDE, twin=True)      # the breast
+    # ribs with light between them
+    for i in range(3):
+        y = -1.02 + .30 * i
+        p = [A(q) for q in ((.86, y - .06, 4.96 - .10 * i), (1.04, y, 4.50 - .06 * i), (.94, y + .16, 3.94 + .02 * i))]
+        clay.tube("BodyGlow", p, [(.045, .06), (.085, .09), (.035, .05)], (1, 0, 0), SHINE, twin=True, n=4)
 
 
 def legs(clay):
@@ -166,10 +131,10 @@ def legs(clay):
         s, h, k, w = 1 if tag == "L" else -1, A(h), A(k), A(w)
         n = X.unit(np.cross((1.0, 0, 0), k - h))
         n = n if n[1] > 0 else -n                           # to the back of the thigh
-        for i in range(4):                                  # its stripes run across it, broad behind and pointed in front
-            p = h * (1.0 - .21 * i) + k * .21 * i + (.70 * s, 0, .16)
-            clay.lock("Leg" + tag, [p + n * (.84 - .13 * i) + (-.12 * s, 0, 0), p + n * .26, p - n * (.26 - .04 * i) + (.02 * s, 0, 0)], (s, 0, 0), .115, .075, (STRIPE,), slim=(1, .55))
-        clay.horn("Shin" + tag, [w + (0, .16, .08), w + (0, .52, .18), w + (0, .82, .42), w + (0, .94, .68)], (1, 0, 0), .19, (HORN[1], HORN[2], HORN[4]), slim=(1, .70, .38))
+        for i in range(3):                                  # its stripes run across it, broad behind and pointed in front
+            p = h * (.96 - .25 * i) + k * (.04 + .25 * i) + (.70 * s, 0, .12)
+            clay.lock("Leg" + tag, [p + n * (.80 - .15 * i) + (-.16 * s, 0, 0), p + n * .30 + (.02 * s, 0, 0), p - n * (.24 - .04 * i) + (.03 * s, 0, 0)], (s, 0, 0), .150, .075, (STRIPE,), slim=(1, .30))
+        clay.tube("Shin" + tag, [w + (0, .10, .06), w + (0, .52, .18), w + (0, .82, .42), w + (0, .98, .76)], [(.20, .20), (.17, .17), (.10, .10), (.02, .02)], (1, 0, 0), [HORN[1], HORN[2], HORN[4]])
 
 
 def sculpt(b, clay):
@@ -220,8 +185,8 @@ def gear(b, clay):
         o = w * .60 + (g + (0, .10, .40)) * .40
         way = X.unit(w - g - (0, .10, .40))
         put("Shin" + tag, X.shackle(o, way, .47, .40, "iron"))
-        p = o + (s * .62, .05, 0)
-        put("Shin" + tag, X.chain([p, p + (.20 * s, .08, -.26), p + (.26 * s, .30, -.56), p + (.30 * s, .74, -.74)][:n], .36, .24, .055, "iron", (1, 0, 0)))
+        p = o + (s * .56, .05, 0)
+        put("Shin" + tag, X.chain([p, p + (.13 * s, .10, -.26), p + (.16 * s, .32, -.56), p + (.16 * s, .76, -.74)][:n], .36, .24, .055, "iron", (1, 0, 0)))
     X.LEAN[0] = 0
 
 

@@ -53,7 +53,7 @@ def calm(part):
 
 class Clay:
     def __init__(self, middle=3.0, rise=.24):
-        self.all, self.forms, self.hoops, self.middle, self.rise = [], [], [], middle, rise
+        self.all, self.forms, self.hoops, self.windows, self.middle, self.rise = [], [], [], [], middle, rise
 
     def add(self, part, c, h, rot=(0, 0, 0), tone=None, twin=False, bev=.022, R=None, shift=(0, 0, 0), ghost=False):
         """ghost = it is there for what lies on it (a cloth), but nobody can see it and it is not built. shift = how far the twin stands off the mirrored place (a walking animal is not the same on both sides)"""
@@ -176,6 +176,30 @@ class Clay:
             c = p + (q - p) * t + n * lift
             rings.append([c - x * wide * w, c + n * thick * (1 - .45 * t), c + x * wide * w, c - n * thick * .6 * (1 - .45 * t)])
         self.form(part, rings, [tones[0]] * (5 - len(tones)) + list(tones[1:]), twin=twin, k=len(self.all) + len(self.forms))
+
+    def spike(self, part, path, up, r, tones, slim=(1, .60, .18), twin=False):
+        """a horn, a thorn, a claw, a tooth in one closed piece along a path; r = half as thick as its root, slim = how thick it is from the root to the tip"""
+        w = np.interp(np.linspace(0, 1, len(path)), np.linspace(0, 1, len(slim)), slim) * r
+        self.tube(part, path, [(q, q) for q in w], up, [tones[min(i, len(tones) - 1)] for i in range(len(path) - 1)], twin=twin, n=8 if r > .15 else 4)
+
+    def skin(self, part, one, two, up, tones, sag=.20, billow=.10, thick=.03, twin=True):
+        """the skin of a wing between two fingers (lines of places from the hand outwards) in one closed piece: it bulges, its outer edge is drawn in between the fingers. tones = from
+        the hand to the edge -> at(t, u): the place on it t of the way out and u of the way across, and its direction"""
+        along = lambda line, t: A([np.interp(t, np.linspace(0, 1, len(line)), A(line, float)[:, i]) for i in range(3)])      # noqa: E731
+
+        def at(t, u):
+            a, c = along(one, t), along(two, t)
+            n = X.unit(np.cross(c - a, a - along(one, 0) + c - along(two, 0)))
+            n, arch = n if n @ A(up, float) > 0 else -n, 4 * u * (1 - u)
+            k = t - sag * arch * t ** 3
+            return along(one, k) * (1 - u) + along(two, k) * u + n * billow * np.linalg.norm(c - a) * math.sin(math.pi * min(t, .8)) * arch, n
+        rings, across = [], (0, .25, .5, .75, 1)
+        for t in np.linspace(.05, 1, len(tones) + 1):
+            top = [at(t, u) for u in across]
+            h = thick if t < 1 else 0
+            rings.append([p + n * h for p, n in top] + [p - n * h for p, n in top[::-1]])
+        self.form(part, rings, list(tones), twin=twin, solid=False, k=len(self.all) + len(self.forms))
+        return at
 
     def talon(self, part, x, y, skin, claw, long=1.0, w=.15, high=.30, toes=((-30, .92), (0, 1), (30, .92), (180, .58)), **k):
         """a bird's foot: every toe has two members with a scale over the joint and a claw of three pieces that hooks into the ground"""
@@ -586,7 +610,7 @@ def lips(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=Non
     q = _sized(rows or HEADS[kind]["lip"], wide, high, long)
     f.form(q, tone)
     if gum:
-        f.form([(y, (x0, x1 - .065), z0 - .035, z0 + .03, .01) for y, (x0, x1), z0, _, _ in q[1:-1]], gum)
+        f.form([(y, (x0 + .025, x1 - .065), z0 - .035, z0 + .03, .01) for y, (x0, x1), z0, _, _ in q[1:-1]], gum)
 
 
 def brow(f, tone, path, wide=.12, thick=.09):
@@ -624,8 +648,24 @@ def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     c, top = .11 if almond else .03, .075 if slant < -5 else .130      # the upper lid of a fierce eye cuts a fifth of it
     e.clay.form(e.part, [ring(.72, .46, -.52, .46, .12, 0, -.12), ring(.16, .50, -.47, .42, .11, 0, -.02), ring(.0, .46, -.41, .37, .10), ring(-.085, .39, -.30, .29, .09, slant * .6), ring(-.115, .355, -.215, .205, .11, slant),
                          ring(-.100, .315, -.155, top, c, slant), ring(.05, .30, -.150, top - .005, c, slant)], [coat, coat, coat, coat, lid, lid], twin=True, solid=False)
+    e.clay.windows.append(([ring(-.02, .308, -.152, top - .003, c, slant), ring(-.097, .308, -.152, top - .003, c, slant), ring(-.109, .235, -.110, top - .042, c * .7, slant)], -e.R[:, 1]))
     e.add(A((0, .12, 0)) * s, A((.36, .03, .24)) * s, (0, 0, 0), dark, bev=0)
     e.add(A((.04, .02, .315)) * s, A((.42, .17, .080)) * s, (0, fall, 0), brow, bev=.05 * s)
+
+
+def shut(b, clay):
+    """the shut lids get the size of the window that eye_blocks left open and lie just behind the front edge of its frame; their names, colours and hinges stay"""
+    for rings, n in clay.windows:
+        for flip in (False, True):
+            q, w = [A(r, float) @ FLIP if flip else A(r, float) for r in rings], FLIP @ n if flip else n
+            for name, p in b.pet.parts.items():
+                if re.match(r"Lid[LR]", name) and p.kind == "lid" and p.verts and np.linalg.norm(np.mean([tuple(v) for v in p.verts], 0) - np.vstack(q).mean(0)) < .35:
+                    colour = A(p.cols[0], float)
+                    p.verts, p.faces, p.cols, p.uvs = [], [], [], []
+                    p.__dict__["seen"] = {}
+                    b.put(name, X.rings(q, [colour, X.lighter(colour, .10), X.lighter(colour, .16)]), studs=False)
+                    p.offs = [tuple(w)] * len(p.verts)
+                    break
 
 
 def spark(b, mid, n, r=.045, pupil=None):
@@ -682,6 +722,18 @@ def plumage(clay, part, quills, n, tones, wide=.66, long=1.0, lift=0.0, roll=7, 
         x = X.unit(np.cross(X.unit(q - p), o))
         way = [(mid[j] - mid[i]) @ x * (j - i) for j in (i - 1, i + 1) if 0 <= j < n]
         clay.vane(part, p, q, o, wide * max(abs(w) for w in way), thick, tones, lift, roll * (1 if sum(way) > 0 else -1), twin)
+
+
+def around(c, rx, rz, angles, long, way, lift=6):
+    """a round of feathers on an oval (back, thigh, neck) as plumage wants them. c, rx, rz, angles as in Clay.strands, way = where they point, lift = degrees they stand off"""
+    c, way, g = A(c, float), X.unit(way), math.radians(lift)
+    x = X.unit(np.cross(way, (0, 0, 1.0)))
+    u, got = np.cross(x, way), []
+    for a in np.radians(list(angles)):
+        o = X.unit(x * math.sin(a) / rx + u * math.cos(a) / rz)
+        p = c + x * math.sin(a) * rx + u * math.cos(a) * rz - o * .05
+        got.append((p, p + (way * math.cos(g) + o * math.sin(g)) * long, o))
+    return got
 
 
 def drape(pts, y0, y1, low, peak, thick, inner, border=None, rim=.13):
@@ -788,6 +840,65 @@ def sheet(pics, path):
     F.save(np.vstack([np.hstack(pics[i:i + 2]) for i in range(0, len(pics), 2)][::-1]), path)
 
 
+def twin_light(new, old, over=3, most=2.1, foot=.60):
+    """the last step of a build: gives a finished model the light of its carved twin (new, old = their .glb), which looks right in the light of the game. One curve for the whole
+    creature, c ** power for each colour channel: middle tones get darker and richer, white stays white, and below `foot` the power fades to 1, so that dark colours do not turn to
+    mud. The power is the one with which the mean lands `over` points (of 100) above the twin, `most` is its limit; a creature that is not lighter than that stays as it is"""
+    import pathlib
+    sys.path.insert(0, os.path.dirname(ART))
+    import creature_bones as B
+    luma = A((.299, .587, .114))
+
+    def load(path):
+        path = pathlib.Path(path)
+        j, blob = B.read(path)
+        kind = {p["name"]: p["kind"] for p in json.loads(path.with_suffix(".json").read_text(encoding="utf8"))["parts"]}
+        size, tone, own = [], [], set()
+        for m in j["meshes"]:
+            for q in m["primitives"] if kind.get(m["name"]) in ("part", "lid") else ():
+                own.add(q["attributes"]["COLOR_0"])
+                if kind[m["name"]] == "part":
+                    t = B.get(j, blob, q["indices"]).reshape(-1, 3).astype(int)
+                    v = B.get(j, blob, q["attributes"]["POSITION"]).astype(float)[t]
+                    size.append(np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1))
+                    tone.append(B.get(j, blob, q["attributes"]["COLOR_0"]).astype(float)[t].reshape(-1, 9))
+        size = np.concatenate(size)
+        return path, j, blob, own, size / size.sum(), np.concatenate(tone).reshape(-1, 3, 3)
+    bend = lambda c, power: c ** (1 + (power - 1) * np.minimum(1, c @ luma / foot))[..., None]                    # noqa: E731
+    path, j, blob, own, size, tone = load(new)
+    mean = lambda c, w=size: 100 * float(w @ (c @ luma).mean(1))                                                # noqa: E731
+    *_, w, c = load(old)
+    twin, was, lo, hi = mean(c, w), mean(tone), 1.0, most
+    if was <= twin + over:
+        print("LIGHT %.0f, twin %.0f: stays" % (was, twin))
+        return
+    for _ in range(18):
+        power = (lo + hi) / 2
+        lo, hi = (power, hi) if mean(bend(tone, power)) > twin + over else (lo, power)
+    for i in own:
+        c = B.get(j, blob, i)
+        c[:] = bend(c.astype(float), power)
+    B.write(path, j, blob)
+    print("LIGHT %.0f, twin %.0f: now %.0f, power %.2f%s" % (was, twin, mean(bend(tone, power)), power, " = THE LIMIT" if power > most - .01 else ""))
+
+
+def draw_in(b, low, top, keep=.8):
+    """what reaches past the box of the carved twin (low, top) is drawn in evenly, before BM.boxed would press it flat onto the side of the box: a nose and its nostrils in one plane
+    flicker in the game. Of each side just so long a stretch shrinks to `keep` of its length that its outermost point comes to lie on the box; two depths stay two depths"""
+    parts = list(b.pet.parts.values())
+    used = [(p.kind, p.verts[i]) for p in parts for i in {i for f in p.faces for i in f}]
+    for ax in range(3):
+        for edge, sg in ((low[ax], -1), (top[ax], 1)):
+            over = max(q[ax] * sg for kind, q in used if kind != "lid") - edge * sg
+            if over > 1e-6:
+                start = edge * sg - over * keep / (1 - keep)
+                for _, q in used:
+                    if q[ax] * sg > start:
+                        q[ax] = sg * (start + (q[ax] * sg - start) * keep)
+                if over > .05:
+                    print("DRAWN IN %s%s by %.2f, from a stretch of %.2f" % ("-" if sg < 0 else "+", "xyz"[ax], over, over / (1 - keep)))
+
+
 def run(pid, own, grey, folder):
     """builds one model: own = the module of the creature with prepare(b, clay), sculpt(b, clay), gear(b, clay)"""
     carved = os.path.join(F.ROOT, "assets", "models", "Beasts")
@@ -816,6 +927,8 @@ def run(pid, own, grey, folder):
             if n.startswith("Head") and parts[n].kind in ("part", "glow"):
                 empty(parts[n])
     own.sculpt(b, clay)
+    if not grey:
+        shut(b, clay)
     if grey:
         for p in parts.values():
             if p.kind in ("glow", "face"):
@@ -827,12 +940,14 @@ def run(pid, own, grey, folder):
     w = np.vstack([A([tuple(p.verts[i]) for f in p.faces for i in f]) for p in parts.values() if p.kind != "lid" and p.faces])
     print("BOX carved", low.round(2), top.round(2), "mine", w.min(0).round(2), w.max(0).round(2))
     if not grey:
+        draw_in(b, low, top)
         BM.boxed(b, low, top)
     d = b.finish(grow=1.03, k=own.SHADE)
     if not grey:
         path, twin = os.path.join(F.OUT, pid + ".json"), json.load(open(os.path.join(carved, pid + ".json")))
         d.update({k: twin[k] for k in ("seat_y", "seat_ahead") if k in twin})
         json.dump(d, open(path, "w"), indent=1)
+        twin_light(path[:-4] + "glb", os.path.join(carved, pid + ".glb"))
 
 
 WHOLE = [(0, 6), (38, 12), (90, 6), (180, 12)]

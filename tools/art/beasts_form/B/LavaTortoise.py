@@ -72,7 +72,7 @@ def mountain(clay):
             out = X.unit(np.cross(up, side)) * -1
             out = out if out @ (p - (0, .15, z)) > 0 else -out
             g = .10 * math.sin(i * 2.4 + z)
-            S.scute(clay, "Body", p + out * .06, out, up, wide * (1 + g * .3), high, (coat(-.62), coat(-.10 + g), coat(.42 + g)))
+            S.scute(clay, "Body", p + out * .06, out, up, wide * (1 + g * .3), high, (coat(-.62), coat(-.05 + g * .5), coat(.36 + g * .5)))
     # the broken rim of the crater, lava stands in it
     for i, q in enumerate((1.0, .62, .86, 1.18, .70, .94, .58, 1.10, .76)):
         a = math.radians(i * 40 + 12)
@@ -85,14 +85,12 @@ def mountain(clay):
     for a0, turn, low, w in ((-26, 24, 2.75, .30), (58, 28, 2.8, .28), (150, 24, 2.9, .28), (-104, 28, 2.9, .30)):
         z = A((6.36, *np.linspace(6.02, low, 6)))
         a = a0 + turn * np.sin(np.linspace(0, 2.6, 7))
-        p = [wall(q, h, .34 if j else -.24) for j, (q, h) in enumerate(zip(a, z))]
-        for i in range(6):
-            o = A((math.sin(math.radians(a[i])), -math.cos(math.radians(a[i])), .55))
-            r = w * (.80 + .35 * math.sin(2.1 * i + 1))
-            clay.bar("BodyGlow", p[i], p[i + 1], o, r * .72, .13, FIRE, cut=(-.06, 1.08))
-            if i < 4:
-                clay.bar("BodyGlow2", p[i], p[i + 1], o, r * (.42 - .07 * i), .07, SUN, cut=(-.02, 1.04), lift=.10)
-        clay.bar("BodyGlow", p[-1] + (0, 0, .16), p[-1] - (0, 0, .24), p[-1] - (0, .15, p[-1][2]), w * .85, .19, FIRE)
+        p = [wall(q, h, .30 if j else -.24) for j, (q, h) in enumerate(zip(a, z))]
+        p.append(p[-1] - (0, 0, .30))
+        o = A((math.sin(math.radians(a[3])), -math.cos(math.radians(a[3])), .55))
+        r = [w * k for k in (.62, .74, .86, .72, .60, .74, .86, .40)]
+        clay.tube("BodyGlow", p, [(q, .15) for q in r], o, FIRE)
+        clay.tube("BodyGlow2", [q + o * .10 for q in p[:5]], [(q * k, .10) for q, k in zip(r, (.62, .58, .50, .40, .16))], o, SUN)
     # wedges of rock round the lower rim, the largest over the legs
     for i in range(12):
         a, q = i * 30 + 15, 1.15 if i % 3 else .8
@@ -111,72 +109,47 @@ def pillar(clay, tag, h, k, w, foot):
     """a leg like a tree trunk: a heavy upper part, folds that hang over the knee, a column on a broad foot, slabs of rock on its outside"""
     L, Z, s = "Leg" + tag, "Shin" + tag, 1 if tag[1] == "L" else -1
     h, k, w, out = A(h), A(k), A(w), A((s, 0, 0))
-    clay.add(L, h + (.10 * s, 0, .02), (.62, .80, .50), (0, 0, 0), LOW, bev=.14)
-    clay.bar(L, h + (0, 0, .20), k - (0, 0, .10), out, .62, .48, SKIN, bev=.10)
-    clay.add(Z, k + (0, 0, -.02), (.48, .56, .34), (0, 0, 0), LOW, bev=.10)
-    clay.bar(Z, k, w - (0, 0, .20), out, .52, .46, SKIN)
-    m = h * .35 + k * .65
-    clay.shingle(L, (m[0], m[1], 1.98), .66, .80, np.arange(7) * 360 / 7, .58, (SKIN, TOP), (.02 * s, .05, -1), lift=8, thick=.055, tip=.82)
-    clay.shingle(Z, (w[0], (k[1] + w[1]) / 2, 1.22), .62, .68, np.arange(7) * 360 / 7 + 26, .54, (LOW, SKIN), (0, .05, -1), lift=6, thick=.055, tip=.82)
+    clay.tube(L, [h + (-.06 * s, 0, .52), h + (.06 * s, 0, .10), h * .4 + k * .6, k + (0, 0, .10), k - (0, 0, .06)], [(.60, .46), (.80, .62), (.78, .64), (.80, .66), (.66, .54)], out, [LOW, SKIN, SKIN, TOP], cut=.42)
+    clay.tube(Z, [k + (0, 0, .22), (k + w) / 2, w - (0, 0, .10), A((foot[0], (foot[1] + w[1]) / 2, .26))], [(.60, .50), (.63, .53), (.60, .52), (.66, .58)], out, [LOW, SKIN, LOW], cut=.42)
     clay.paw(Z, *foot, (-.54, -.18, .18, .54), .165, SKIN, IVORY, wide=.70, long=1.15, high=1.12, hook=1.7)
-    for i, (z, q) in enumerate(((.42, .74), (-.04, .64), (-.46, .54))):
-        p = A((k[0] + s * (.72 - .03 * i), k[1] - .10 if i == 0 else (k[1] + w[1]) / 2 - .10, k[2] + z))
-        S.scute(clay, L if i == 0 else Z, p, (s, 0, .16), (0, 0, 1), q * .78, q * .46, (STONE(-.45), STONE(.05), STONE(.45)), ((1, 0, .12), (.72, .10, .10), (.42, .18, .07)))
+    for i, (z, q) in enumerate(((.42, .82), (-.22, .66))):
+        p = A((k[0] + s * (.72 - .03 * i), k[1] - .10 if i == 0 else (k[1] + w[1]) / 2, k[2] + z))
+        S.scute(clay, L if i == 0 else Z, p, (s, 0, .16), (0, 0, 1), q * .78, q * .46, (STONE(-.45), STONE(.0), STONE(.38)), ((1, -.12), (1, .06), (.70, .17), (.40, .22)))
 
 
 def head(b, clay):
     f, j = b.head, b.jaw
     one = lambda c, h, rot=(0, 0, 0), tone=SKIN, **k: f.add(c, h, rot, tone, twin=False, **k)                   # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=SKIN, **k: f.add(c, h, rot, tone, twin=True, **k)                    # noqa: E731
-    bar = lambda a, z, up, w, t, tone=SKIN, **k: f.bar(a, z, up, w, t, tone, **dict(dict(twin=True, bev=.022), **k))        # noqa: E731
-    horn = lambda q, pts, up, r, tones, slim, twin=True, part=None: clay.horn(part or q.part, [q.at(p) for p in pts], q.R @ A(up, float), r * HEAD_K, tones, slim=slim, twin=twin)       # noqa: E731
-    # masses: a broad skull, the snout, a beak of rock with a keel and a hook
-    one((0, .08, .14), (.56, .46, .40), (0, 0, 0), LOW)
-    one((0, .0, .56), (.44, .40, .08), (4, 0, 0), TOP)
-    one((0, -.70, .14), (.37, .36, .30), (0, 0, 0), SKIN, bev=.06)
-    one((0, -.70, -.17), (.33, .44, .02), (0, 0, 0), GUM, bev=0)
-    one((0, -1.02, .11), (.285, .24, .285), (0, 0, 0), STONE(-.15), bev=.07)
-    one((0, -.86, .44), (.24, .28, .07), (14, 0, 0), STONE(.10), bev=.04)
-    f.bar((0, -.62, .54), (0, -1.26, .34), (0, 0, 1), .10, .07, STONE(.45))
-    clay.lock("Head", [f.at(q) for q in ((0, -1.16, .20), (0, -1.38, .08), (0, -1.46, -.18), (0, -1.40, -.42))], f.R @ A((0, -1, .3)), .26, .20, (STONE(.05), STONE(.20), STONE(.45)), slim=(1, .70, .38), bev=.04)
-    two((.13, -1.16, .37), (.045, .06, .03), (16, 0, 0), PIT, bev=0)
-    bar((.37, -.56, -.11), (.22, -1.24, -.13), (1, -.2, 0), .075, .060, STONE(.25))
-    # cheek bones, cheeks, temples
-    bar((.47, -.74, -.12), (.88, -.02, .00), (.8, -.5, .2), .100, .12, TOP, bev=.04)          # low enough not to stick out under the eye
-    bar((.46, -.64, -.17), (.84, .06, -.20), (1, -.3, 0), .13, .13, LOW, bev=.04)
-    two((.70, .02, -.08), (.16, .36, .22), (6, 0, 0), SKIN, bev=.06)
-    two((.62, .02, .32), (.16, .36, .20), (0, 0, -6), LOW, bev=.05)
-    f.coat((.84, .10, -.04), (1, 0, 0), (0, 1, -.2), 3, 2, .20, .34, (TOP, SKIN))
-    # the eye under two heavy brows
+    horn = lambda q, pts, up, r, tones, slim, twin=True, part=None: clay.spike(part or q.part, [q.at(p) for p in pts], q.R @ A(up, float), r * HEAD_K, tones, slim, twin)       # noqa: E731
+    # a broad skull, its cheeks, the lower jaw; the beak of rock is a piece of its own with a hook
+    K.skull(f, SKIN, rows=[(.50, -.26, .46, .50, .42, .12), (.18, -.34, .60, .62, .50, .15), (-.32, -.34, .60, .60, .46, .15), (-.66, -.24, .49, .47, .34, .11), (-1.00, -.17, .43, .36, .27, .09)])
+    K.cheeks(f, SKIN, "heavy", wide=1.08, high=.92)
+    K.jaw(j, HIDE(.22), rows=[(-.06, -.56, -.26, .50, .52, .10), (-.50, -.54, -.27, .43, .45, .09), (-.88, -.50, -.27, .32, .34, .07), (-1.10, -.45, -.27, .21, .23, .05)])
+    clay.tube("Head", [f.at(q) for q in ((0, -.84, .15), (0, -1.12, .12), (0, -1.36, .00), (0, -1.45, -.20), (0, -1.39, -.44))],
+              [(h * HEAD_K, w * HEAD_K) for h, w in ((.34, .37), (.30, .30), (.22, .21), (.14, .13), (.04, .04))], (1, 0, 0), [STONE(-.15), STONE(.05), STONE(.20), STONE(.45)])
+    one((0, -.60, -.20), (.33, .46, .02), (0, 0, 0), GUM, bev=0)
+    two((.16, -1.12, .36), (.045, .06, .03), (16, 0, 0), PIT, bev=0)
+    # the eye in its closed frame under one heavy brow
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, SKIN), SKIN, LOW, LOW, PIT, fall=-14, slant=-10, s=1.16)
-    bar((.12, -1.00, .42), (.76, -.52, .61), (.1, -.5, 1), .110, .100, TOP, bev=.05)
-    bar((.22, -.78, .55), (.92, -.10, .72), (.1, -.4, 1), .125, .085, SKIN, bev=.04)
+    K.brow(f, TOP, ((.06, -1.06, .46), (.32, -.94, .58), (.68, -.58, .69), (1.00, -.04, .80)), .140, .115)
     # horns of basalt; the right one broke off long ago
     great, rock = F.curve([(.44, -.02, .48), (.72, .30, .92), (.76, .86, 1.20), (.62, 1.20, 1.60)], 6), (STONE(-.5), STONE(-.2), STONE(.0), STONE(.25), STONE(.6), STONE(.9))
-    slim = (1, .92, .82, .70, .54, .34)
     left, right = [f.at(q) for q in great], [f.at(A(q) * (-1, 1, 1)) for q in great]
-    clay.horn("Head", left, (0, -1, .4), .185 * HEAD_K, rock, slim=slim)
-    clay.horn("Head", right[:4], (0, -1, .4), .185 * HEAD_K, rock, slim=slim)
+    clay.spike("Head", left, (0, -1, .4), .200 * HEAD_K, rock, (1, .94, .78, .50, .12))
+    clay.spike("Head", right[:4], (0, -1, .4), .200 * HEAD_K, rock, (1, .96, .86))
     d = X.unit(right[3] - right[2])
     clay.bar("Head", right[3] - d * .05, right[3] + d * .07, (0, -1, .4), .15, .15, IVORY)
-    for i in range(1, 5):                                   # growth rings
-        for q in (left, right) if i < 3 else (left,):
-            clay.bar("Head", q[i], q[i] + (q[i + 1] - q[i]) * .20, (0, -1, .4), .185 * HEAD_K * (1.06 - .10 * i), .185 * HEAD_K * (1.06 - .10 * i), STONE(.35))
-    horn(f, ((.68, .10, .16), (.96, .28, .23), (1.16, .56, .34), (1.24, .90, .50)), (0, 0, 1), .135, (STONE(-.3), STONE(.1), STONE(.6)), (1, .72, .38))
+    horn(f, ((.68, .10, .16), (.96, .28, .23), (1.16, .56, .34), (1.24, .90, .50)), (0, 0, 1), .150, (STONE(-.3), STONE(.1), STONE(.6)), (1, .72, .14))
     clay.lock("Head", [f.at(q) for q in ((0, -.62, .50), (0, -.44, .72), (0, -.18, .94))], f.R @ A((1.0, 0, 0)), .20 * HEAD_K, .11 * HEAD_K, (STONE(-.1), STONE(.4)), slim=(1, .52))
     # the tusks of a mammoth in thick sockets
     two((.54, -.66, -.14), (.17, .18, .17), (0, 0, 0), LOW, bev=.06)
-    horn(f, F.curve([(.52, -.66, -.12), (.90, -.98, -.44), (1.02, -1.52, -.46), (.90, -2.02, -.10), (.74, -2.22, .40)], 7), (0, 0, 1), .155, (*TUSK[:2], TUSK[1], *(TUSK[2],) * 4), (1, .95, .88, .78, .66, .50, .30))
-    # the jaw hangs open: two sides, a hook that stands up, thorns below, a tongue of fire
-    j.add((0, -.62, -.42), (.33, .44, .13), tone=LOW, bev=.05)
-    j.add((0, -.26, -.38), (.50, .22, .18), tone=LOW, bev=.05)
-    j.add((.34, -.56, -.36), (.09, .40, .11), (0, 0, -10), SKIN, twin=True)
-    j.add((0, -.58, -.285), (.29, .42, .02), tone=GUM, bev=0)
-    j.bar((.38, -.46, -.25), (.18, -1.06, -.24), (1, -.3, 0), .080, .055, STONE(.2), twin=True)
+    horn(f, F.curve([(.52, -.66, -.12), (.90, -.98, -.44), (1.02, -1.52, -.46), (.90, -2.02, -.10), (.74, -2.22, .40)], 7), (0, 0, 1), .170, (*TUSK[:2], TUSK[1], *(TUSK[2],) * 4), (1, .92, .76, .50, .12))
+    # in the open jaw a tongue of fire; a hook that stands up at its end, thorns below
+    j.add((0, -.58, -.262), (.25, .40, .02), tone=GUM, bev=0)
     clay.lock("Jaw", [j.at(q) for q in ((0, -.90, -.36), (0, -1.17, -.26), (0, -1.25, .0))], j.R @ A((0, -.6, -1)), .24, .15, (STONE(-.05), STONE(.4)), slim=(1, .60), bev=.03)
-    j.add((0, -.46, -.235), (.15, .28, .040), (-4, 0, 0), SUN, part="JawGlow", bev=0)
-    j.add((0, -.76, -.235), (.10, .10, .036), (8, 0, 0), SUN, part="JawGlow", bev=0)
-    horn(j, ((.29, -.60, -.50), (.36, -.50, -.68), (.42, -.50, -.88)), (0, 1, 0), .095, (STONE(-.1), STONE(.5)), (1, .5))
+    clay.tube("JawGlow", [j.at(q) for q in ((0, -.20, -.215), (0, -.55, -.195), (0, -.92, -.235))], [(.16, .04), (.22, .05), (.07, .03)], j.R @ A((0, 0, 1.0)), SUN)
+    horn(j, ((.29, -.60, -.50), (.36, -.50, -.68), (.42, -.50, -.88)), (0, 1, 0), .105, (STONE(-.1), STONE(.5)), (1, .6, .18))
 
 
 def sculpt(b, clay):
@@ -186,23 +159,20 @@ def sculpt(b, clay):
         clay.ring("Body", (0, y, z), rx, rz, .76, (LOW, LOW, SKIN, LOW, SHIELD), 0, thick=.20, n=8, bev=0)
     for tag, q in LEGS.items():
         pillar(clay, tag, *q)
-    # ---- the neck: folds, shields down the throat, three rows of thorns of rock on its ridge
-    r = [.985, .955, .90, .845, .79, .75, .71]
+    # ---- the neck in one piece with its pale throat, thorns of rock on its ridge
+    r = [.985, .955, .90, .845, .78, .68, .50]
     S.trunk(clay, "Neck", NECK, r, HIDE, SHIELD, (0, .5, 1))
     for i, (a, z, d, up, x) in enumerate(S.stretches(NECK, (0, .5, 1))):
         if i:
-            for g, q in ((0, .62 - .03 * i), (50, .46), (-50, .46)) if i % 2 else ((0, .62 - .03 * i),):
-                o = up * math.cos(math.radians(g)) + x * math.sin(math.radians(g))
-                p = (a + z) / 2 + o * r[i] * .92
-                clay.horn("Neck", [p - o * .08, p + o * .26 * q - d * .06, p + o * .66 * q - d * .34 * q], d, .27 * q + .04, (STONE(-.2), STONE(.4)), slim=(1, .52))
+            q, p = .74 - .05 * i, (a + z) / 2 + up * r[i] * .92
+            clay.spike("Neck", [p - up * .10, p + up * .26 * q - d * .06, p + up * .66 * q - d * .34 * q], d, .30 * q + .04, (STONE(-.2), STONE(.4)), (1, .62, .18))
     head(b, clay)
     # ---- a short tail with a club of rock
-    S.trunk(clay, "Tail", TAIL, (.62, .54, .47, .41, .36), HIDE, SHIELD, folds=False)
-    clay.add("Tail", CLUB, (.46, .50, .36), (0, 0, 20), STONE(-.2), bev=.12)
-    clay.add("Tail", CLUB + (0, .02, .02), (.38, .42, .44), (0, 0, -24), STONE(.1), bev=.10)
+    S.trunk(clay, "Tail", TAIL, (.66, .58, .50, .44, .39), HIDE, SHIELD)
+    clay.tube("Tail", [CLUB - (0, .52, 0), CLUB - (0, .26, 0), CLUB + (0, .22, 0), CLUB + (0, .50, 0)], [(.30, .28), (.50, .44), (.50, .44), (.26, .24)], (0, 0, 1), [STONE(-.2), STONE(.05), STONE(.2)], cut=.5)
     for d in ((1, .1, .1), (-1, .1, .1), (.62, .1, .8), (-.62, .1, .8), (0, .95, .4)):
         d = A(d)
-        clay.horn("Tail", [CLUB + d * .30, CLUB + d * .78 + (0, .06, .06), CLUB + d * 1.15 + (0, .22, .14)], (0, .3, 1), .17, (STONE(-.1), STONE(.6)), slim=(1, .5))
+        clay.spike("Tail", [CLUB + d * .30, CLUB + d * .78 + (0, .06, .06), CLUB + d * 1.15 + (0, .22, .14)], (0, .3, 1), .19, (STONE(-.1), STONE(.6)), (1, .62, .18))
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

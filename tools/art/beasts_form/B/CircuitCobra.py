@@ -1,7 +1,7 @@
-"""CircuitCobra, version B "all blocks": a king cobra without legs. Its coils are one line of crossed blocks with rows of broad scales; between the rows runs a groove, and in it lies
-the path of light with the chips. The hood is laid from planks like a roof, night green in front and violet behind, held by five ribs and a rim of beams with hooks; paths of light lie
-on it. The head is a broad wedge under the great shields that a cobra has, its jaw torn open. Finely cut are only its things: the crest with its jewel, the blades, the two eyes of the
-hood, the chips, the rings and the plug of its tail, the crown of chips.
+"""CircuitCobra, version B: a king cobra without legs, few closed pieces with wide edges. Each round of its coils is one piece of broad rings with two rows of large scales; below them runs
+the path of light with the chips. Each half of the hood is one closed skin, night green in front and violet behind, with five ribs, a rim and hooks; paths of light lie on it. The
+head is a broad wedge, its jaw torn open. Finely cut are only its things: the crest with its jewel, the blades, the two eyes of the hood, the chips, the rings and the plug of its tail,
+the crown of chips.
     python tools/art/turn.py tools/art/beasts_form/B/CircuitCobra.py out=<scratch folder> [grey]"""
 import math
 import os
@@ -20,7 +20,7 @@ CLOSE = [("HoodL", 6.4, 4, 0), ("Coil3", 7.4, 16, 40), ("Neck", 5.6, 8, 150), ("
 POSE = {"Neck": (10, 0, 12), "Head": (-10, 0, 14), "Jaw": (-22, 0, 0), "HoodL": (0, 0, -20), "HoodR": (0, 0, 20), "Coil": (0, 0, 6), "Coil2": (0, 0, 6), "Coil3": (0, 0, 6), "Tail": (0, 0, 8)}
 SHADE = .75
 SKIN = K.fur((146, 124, 244), (84, 68, 178), (50, 38, 122), (28, 20, 74))
-TOP, HIDE, LOW, INK = SKIN(.42), SKIN(), SKIN(-.42), SKIN(-.85)
+TOP, HIDE, LOW, INK = SKIN(.38), SKIN(), SKIN(-.38), SKIN(-.85)
 STEEL = ((246, 244, 255), (200, 194, 238), (122, 112, 184))
 BRIGHT = ((255, 255, 255), (232, 230, 252), (160, 152, 212))
 VIOLET = ((214, 150, 255), (164, 92, 236), (96, 48, 172))
@@ -46,7 +46,11 @@ _z, _w = A([3.10, 4.00, 5.00, 6.00, 7.00, 7.90, 8.50]), A([.12, 2.00, 3.60, 4.60
 HOOD = F.curve(np.c_[_w, A([1.30, 1.20, .88, .42, .16, .40, .70]), _z], 60)      # width, depth and height of the hood from below to its top
 EYE_AT = A((2.55, 0, 5.95))
 PATHS = [[(-.90, -.90), (-.62, -.62), (-.62, -.30)], [(-.62, -1.12), (-.30, -.80), (-.30, -.48)], [(-.98, .10), (-.50, .10)], [(-.95, .66), (-.68, .66), (-.40, .40)],
-         [(-.80, 1.06), (-.30, 1.06), (-.02, .80), (-.02, .50)], [(.88, .70), (.62, .70), (.36, .44)], [(1.02, .16), (.50, .16)], [(.62, -.42), (.42, -.28)], [(.14, -.84), (.14, -.48)]]
+         [(-.80, 1.06), (-.30, 1.06), (-.02, .80), (-.02, .50)], [(.88, .70), (.62, .70), (.36, .44)], [(1.02, .16), (.50, .16)], [(.52, -.36), (.38, -.26)], [(.08, -.74), (.08, -.46)]]
+SKULL = [(.66, -.18, .34, .38, .30, .12), (.30, -.25, .46, .64, .44, .17), (-.10, -.24, .48, .64, .42, .16), (-.52, -.18, .40, .50, .33, .12), (-.92, -.14, .30, .385, .27, .09), (-1.22, -.12, .23, .34, .24, .09), (-1.38, -.06, .18, .25, .18, .06)]
+GLAND = [(-.70, (.10, .50), -.20, .02, .06), (-.22, (.10, .78), -.25, .12, .11), (.22, (.10, .87), -.27, .14, .13), (.56, (.10, .64), -.20, .10, .10)]
+LIP = [(-1.37, (.0, .235), -.165, -.02, .04), (-1.12, (.06, .385), -.195, .0, .06), (-.70, (.10, .49), -.215, -.03, .06), (-.30, (.12, .67), -.19, -.01, .06), (.04, (.14, .77), -.12, .03, .05)]
+JAW = [(-.10, -.48, -.24, .44, .52, .11), (-.50, -.47, -.25, .40, .49, .10), (-.90, -.43, -.25, .29, .37, .08), (-1.18, -.40, -.24, .20, .26, .06), (-1.31, -.35, -.27, .13, .17, .03)]
 KEPT = ("Halo", "HaloGlow")                                 # the crown of chips stays as it was cut
 
 
@@ -64,157 +68,99 @@ def prepare(b, clay):
     b.head = Frame(clay, "Head", P, R=R, k=HEAD_K)
     J = K.turn((TILT + GAPE, 0, 0))
     b.jaw = Frame(clay, "Jaw", b.head.at(HINGE) - J @ HINGE * HEAD_K, R=J, k=HEAD_K)
-    K.eye_place(b, b.head.at(EYES), R @ LOOK, .42, .23, (34, 26, 78))
+    S.eye_place(b, b.head, EYES, LOOK, 1.2, EYE, (34, 26, 78))
 
 
 # ------------------------------------------------------------------------------------------------ the animal
 
 def head(b, clay):
     f, j = b.head, b.jaw
-    one = lambda c, h, rot=(0, 0, 0), tone=HIDE, **k: f.add(c, h, rot, tone, twin=False, **k)                   # noqa: E731
-    two = lambda c, h, rot=(0, 0, 0), tone=HIDE, **k: f.add(c, h, rot, tone, twin=True, **k)                    # noqa: E731
-    bar = lambda a, z, up, w, t, tone=HIDE, **k: f.bar(a, z, up, w, t, tone, **dict(dict(twin=True, bev=.022), **k))        # noqa: E731
-    # masses: skull, the glands that make a cobra's head broad behind, the snout in two steps, the nape
-    one((0, .14, .10), (.50, .46, .28))
-    two((.58, .06, -.03), (.25, .42, .20), (4, 0, 7), LOW, bev=.10)
-    one((0, -.70, .07), (.39, .42, .21))
-    one((0, -1.10, .05), (.32, .23, .165), bev=.06)
-    one((0, .56, -.06), (.44, .26, .28), (-14, 0, 0), LOW, bev=.08)
-    # the great shields on its head, the front one under the next
-    one((0, -1.32, .07), (.13, .06, .14), (-12, 0, 0), HIDE, bev=.05)
-    two((.125, -.98, .235), (.120, .20, .045), (17, 9, 0), TOP, bev=.03)
-    two((.155, -.66, .325), (.150, .21, .045), (13, 8, 0), HIDE, bev=.03)
-    one((0, -.24, .40), (.165, .28, .045), (7, 0, 0), TOP, bev=.03)
-    two((.235, .24, .395), (.215, .30, .050), (-5, 8, 5), HIDE, bev=.03)
-    two((.56, .22, .24), (.16, .30, .055), (-6, 34, 6), TOP, bev=.03)
-    # nostrils
-    two((.245, -1.255, .125), (.090, .11, .085), (8, 0, 14), TOP, bev=.04)
-    two((.262, -1.368, .135), (.046, .02, .040), (8, 0, 14), PIT, bev=0)
-    # scales of the lip, gum, the roof of the mouth, the dark throat
-    lip = [(.0, -1.36, -.10), (.24, -1.31, -.10), (.37, -1.04, -.12), (.45, -.76, -.13), (.55, -.48, -.12), (.68, -.18, -.08), (.76, .10, -.04)]
-    S.line(f, lip, (1, -.35, 0), .072, .050, (HIDE, TOP))
-    S.line(f, lip[:6], (1, -.35, 0), .040, .040, (GUM,), shift=(-.03, .03, -.085), bev=0)
-    one((0, -.70, -.135), (.36, .58, .02), tone=GUM, bev=0)
+    K.skull(f, S.under(len(SKULL) - 1, HIDE, GUM), rows=SKULL)
+    K.cheeks(f, HIDE, rows=GLAND)
+    K.lips(f, TOP, rows=LIP, gum=GUM)
+    K.jaw(j, S.under(len(JAW) - 1, HIDE, STEEL, MAW), rows=JAW)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, HIDE, INK, PIT, fall=-17, slant=-16, s=1.2)
+    K.brow(f, TOP, ((.10, -1.12, .24), (.24, -.92, .36), (.52, -.56, .50), (.80, -.16, .52), (.90, .10, .44)), .13, .075)
+    # nostrils: two rims that grow out of the tip of the snout, a dark hole in each
+    f.form([(-1.02, (.10, .26), .08, .20, .03), (-1.22, (.09, .33), .02, .245, .06), (-1.37, (.12, .32), .04, .215, .05)], TOP)
+    S.nostril(f, (.222, -1.375, .128), (.052, .042), PIT)
+    f.add((0, -.24, -.30), (.42, .07, .24), (24, 0, 0), MAW, twin=False, bev=0)
     for i in range(3):
-        one((0, -.44 - .28 * i, -.165), (.28 - .04 * i, .05, .022), tone=((226, 92, 180), (190, 56, 150), (120, 30, 100)), bev=0)
-    one((0, -.22, -.30), (.44, .07, .24), (24, 0, 0), MAW, bev=0)
-    two((.45, -.24, -.26), (.06, .16, .17), (20, 0, -10), GUM, bev=0)
-    # the eye under two heavy brows, the bone below it, scales on the cheek
-    e = K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE)
-    K.eye_blocks(e, HIDE, LOW, INK, PIT, fall=-17, slant=-13, s=1.15)
-    bar((.18, -.96, .245), (.72, -.50, .355), (.1, -.5, 1), .075, .065, TOP, bev=.03)
-    two((.60, -.20, .24), (.18, .30, .13), (4, 8, -10), LOW, bev=.04)
-    bar((.29, -.72, .335), (.78, -.14, .400), (.1, -.35, 1), .095, .060, HIDE, bev=.03)
-    bar((.42, -1.00, .005), (.82, -.16, .030), (.8, -.4, .2), .062, .060, TOP, bev=.03)
-    f.coat((.83, .04, .02), (1, 0, 0), (0, 1, -.1), 3, 3, .150, .25, (TOP, HIDE, LOW), lift=10, thick=.05)
-    # the jaw: floor, rails, a chin, muscles, three plates below
-    j.add((0, -.72, -.345), (.34, .50, .085), tone=LOW)
-    j.add((0, -1.14, -.330), (.24, .15, .080), tone=HIDE, bev=.05)
-    j.add((.47, -.34, -.330), (.11, .24, .140), (0, 0, -8), LOW, twin=True, bev=.06)
-    rim = [(.0, -1.29, -.285), (.21, -1.24, -.285), (.33, -.96, -.275), (.45, -.56, -.270), (.55, -.20, -.260)]
-    S.line(j, rim, (1, -.35, 0), .068, .048, (TOP, HIDE))
-    S.line(j, rim, (1, -.35, 0), .034, .036, (GUM,), shift=(-.03, .03, .075), bev=0)
-    j.add((0, -.76, -.250), (.32, .46, .02), tone=MAW, bev=0)
-    for i, (y, w) in enumerate(((-1.06, .19), (-.76, .27), (-.42, .34))):
-        j.add((0, y, -.435 - .012 * i), (w, .20, .045), (6, 0, 0), STEEL, bev=.03)
-    # its forked tongue of light
-    for a, z, w in (((0, -.36, -.17), (0, -.90, -.07), .100), ((0, -.86, -.07), (0, -1.36, -.10), .080)):
-        j.bar(a, z, (0, 0, 1), w, .032, SHINE, twin=False, part="JawGlow")
-    j.bar((.035, -1.32, -.10), (.11, -1.62, -.02), (0, 0, 1), .046, .028, SHINE, twin=True, part="JawGlow")
-    j.bar((.105, -1.58, -.035), (.23, -1.85, .09), (0, 0, 1), .030, .024, SHINE, twin=True, part="JawGlow")
-    # fangs like sabres with a drop of light, small teeth behind them
-    clay.horn("HeadFace", [f.at(p) for p in F.curve([(.27, -1.16, -.10), (.30, -1.29, -.46), (.28, -1.20, -.97)], 4)], f.R @ A((0, -1.0, 0)), .098 * HEAD_K, (BONE,), slim=(1, .84, .62, .34), twin=True)
-    f.add((.27, -1.155, -.17), (.125, .115, .070), (0, 0, 0), GUM, twin=True, bev=.03)
+        f.add((0, -.46 - .26 * i, -.15), (.25 - .03 * i, .05, .030), tone=((226, 92, 180), (190, 56, 150), (120, 30, 100)), twin=False, bev=0)
+    # its forked tongue of light, in one piece to the fork
+    up = j.R @ A((0, 0, 1.0))
+    S.pod(clay, "JawGlow", [j.at(p) for p in ((0, -.30, -.18), (0, -.80, -.09), (0, -1.38, -.10))], [(.19, .06), (.17, .06), (.12, .05)], up, SHINE)
+    S.pod(clay, "JawGlow", [j.at(p) for p in ((.035, -1.32, -.10), (.11, -1.60, -.03), (.24, -1.88, .10))], [(.085, .05), (.075, .045), (.02, .02)], up, SHINE, "trap", twin=True)
+    # fangs like sabres with a drop of light, small teeth behind them and below
+    S.horn(clay, "HeadFace", [f.at(p) for p in ((.27, -1.13, -.06), (.30, -1.29, -.46), (.28, -1.20, -1.00))], f.R @ A((0, -1.0, 0)), .20, (BONE,), tip=.10, m=5, twin=True)
+    S.pod(clay, "HeadFace", [f.at(p) for p in ((.27, -1.12, -.08), (.275, -1.16, -.18), (.285, -1.20, -.27))], [(.24, .23), (.27, .26), (.225, .21)], f.R @ A((0, -1.0, 0)), GUM, twin=True)
     f.add((.28, -1.19, -1.045), (.045, .045, .075), (0, 0, 45), SHINE, twin=True, part="HeadGlow", bev=0)
-    S.teeth(f, "HeadFace", [(.43, -.88, -.20, .17, .036), (.48, -.70, -.20, .20, .038), (.54, -.52, -.20, .16, .036)], BONE, -1)
-    S.teeth(j, "JawFace", [(.195, -1.20, -.21, .30, .056), (.33, -.96, -.20, .15, .034), (.38, -.79, -.20, .19, .036), (.43, -.62, -.20, .16, .034), (.48, -.45, -.20, .13, .032)], BONE, 1)
+    S.teeth(f, "HeadFace", [(.45, -.84, -.18, .24, .046), (.51, -.62, -.17, .20, .042), (.58, -.42, -.15, .16, .038)], BONE, -1)
+    S.teeth(j, "JawFace", [(.18, -1.18, -.25, .36, .056), (.30, -.92, -.25, .20, .042), (.36, -.70, -.25, .20, .042), (.42, -.48, -.25, .16, .038)], BONE, 1)
 
 
 def coils(clay):
-    for q in S.spine(clay, of, COIL, THICK * .95, THICK * .88, (HIDE, LOW), bev=(0, 0)):
-        i = q.i
-        if i > 38:
-            continue
-        S.scales(clay, q, (24, 56, 124) if i < 14 else (24, 56), (TOP, HIDE, LOW) if i % 2 else (HIDE, TOP, HIDE), wide=.29, long=1.12, thick=.055, lift=7)
-        if i < 1 or i % 4 == 3:                             # in the groove between them lies a chip or the path of light, high and low by turns
-            continue
-        at = lambda t, g: S.skin(q, g)[0] + q.way * q.long * t                                                 # noqa: E731, B023
-        g, w = (82, 98)[i % 4 == 1], .058
-        clay.bar(q.part + "Glow", at(-.50, g), at(.50, g), q.side, w, .070, SHINE)
-        if i % 4 == 1:
-            for e in (-.46, .46):
-                clay.bar(q.part + "Glow", at(e, 80), at(e, 100), q.side, w, .066, SHINE)
+    got = S.spine(clay, [("Coil3", 0, 14), ("Coil2", 14, 28), ("Coil", 28, 41)], COIL, THICK * .97, THICK * .90, (TOP, HIDE, LOW), bands=2, step=.06)
+    for q in got[:39]:                                      # two clear rows of large scales on the outer shoulder of the coil
+        if q.i < 28:
+            S.scales(clay, q, (16, 56), lambda g: TOP if g < 30 else HIDE, wide=.36, long=1.30, thick=.08)
+        elif q.i % 2 == 0 and q.i < 36:
+            S.scales(clay, q, (40,), TOP, wide=.40, long=2.45, thick=.08)
+    for i in range(0, 39, 4):                               # below them the path of light, one closed line from chip to chip with two steps at right angles
+        at = lambda k, t, h: got[k].mid + got[k].way * got[k].long * t + got[k].side * (got[k].wide + .02) + got[k].up * h        # noqa: E731
+        pts = [at(i + k, t, h) for k, t, h in ((0, -.44, .14), (0, .47, .14), (1, -.42, -.14), (1, .42, -.14), (2, -.47, .14), (2, .44, .14)) if i + k < 39 and (i or k)]
+        if len(pts) > 1:
+            S.pod(clay, got[i + 1].part + "Glow", pts, [(.062, .06)] * len(pts), got[i + 1].side, SHINE, "trap")
 
 
 def neck(clay):
     column = [(0, 1.42, 1.90), (0, 1.43, 2.46), (0, 1.40, 3.02), (0, 1.30, 3.60)]
-    for q in S.spine(clay, "Body", column, (1.05, 1.01, .97, .93), (1.0, .95, .90, .86), (LOW, HIDE), (0, 1, 0), bev=(0, 0)):
-        S.scales(clay, q, (38, -38, 78, -78, 116, -116), (TOP, TOP, HIDE, HIDE, HIDE, HIDE) if q.i % 2 else (HIDE, HIDE, TOP, TOP, LOW, LOW), wide=.30, long=.95, thick=.055, way=-1)
-        S.shields(clay, q, (STEEL, BRIGHT), wide=.76, lean=.20, long=.68)
-    for q in S.spine(clay, "Neck", NECK, GIRTH * 1.10, GIRTH, (HIDE, LOW), (0, 1, 0), bev=(0, 0)):
-        i = q.i
-        S.shields(clay, q, (STEEL, BRIGHT), wide=.86 - .012 * i, thick=.10, lean=.24, long=.70)
-        S.scales(clay, q, (32, -32, 66, -66), (TOP, TOP, HIDE, HIDE) if i % 2 else (HIDE, HIDE, TOP, TOP), wide=.32, long=1.15, thick=.055, way=-1)
-        if i:                                               # the cooling fins down its back: three high ones, one low one by turns
-            k = (.70, 1.0)[i % 2]
-            for x in (-.27, 0, .27) if i % 2 else (0,):
-                S.blade(clay, "Neck", q.mid + A((x, 0, 0)) + q.up * q.high * .92, q.up + A((x * .5, 0, 0)), -q.way, .80 * k, .25 * k ** .5, .055, (PLUM, VIOLET, VIOLET) if i % 2 else (INK, LOW, HIDE), lean=-.5)
-        if i % 2:
-            for e in (1, -1):
-                p, o = S.skin(q, 92 * e)
-                clay.bar("NeckGlow", p - q.way * .20 + q.up * .14, p + q.way * .20 + q.up * .14, o, .060, .085, SHINE)
+    low = S.spine(clay, "Body", column, (1.08, 1.02, .97, .93), (1.02, .95, .90, .86), (TOP, HIDE, HIDE), (0, 1, 0), bands=1, step=.05)
+    top = S.spine(clay, "Neck", NECK, GIRTH * 1.12, GIRTH, (TOP, HIDE, HIDE), (0, 1, 0), bands=3, step=.05)
+    for part, got, w in (("Body", low, .74), ("Neck", top, .80)):           # the plates of its throat: one closed flight of steps in each part
+        q = [s.z - s.up * s.high * .97 for s in got[::-1]] + [got[0].a - got[0].up * got[0].high * .97]
+        S.throat(clay, part, q, [-s.up for s in got[::-1]] + [-got[0].up], [s.wide * w for s in got[::-1]] + [got[0].wide * w], (STEEL,), .17)
+    for q in low[1:]:
+        S.scales(clay, q, (44, -44, 92, -92), HIDE, wide=.36, long=1.35, way=-1, thick=.08)
+    for q in top[1::2]:                                     # two rows of large scales on each side of its back, between them the cooling fins, three abreast
+        S.scales(clay, q, (52, -52, 88, -88), HIDE, wide=.34, long=2.3, way=-1, thick=.08)
+        for x in (-.27, 0, .27):
+            S.blade(clay, "Neck", q.mid + A((x, 0, 0)) + q.up * q.high * .95, q.up + A((x * .5, 0, 0)), -q.way, .82, .27, .075, (PLUM, VIOLET, VIOLET), lean=-.5)
+        for s in (1, -1):
+            p, o = S.skin(q, 112 * s)
+            S.pod(clay, "NeckGlow", [p - q.way * .24, p + q.way * .24], [(.06, .06)] * 2, o, SHINE, "trap")
 
 
 def hood(clay):
-    def normal(v, u):
-        a, c = hood_at(v, min(u + .05, 1)) - hood_at(v, u - .05), hood_at(min(v + .1, 6), u) - hood_at(v - .1, u)
-        n = X.unit(np.cross(a, c))
-        return (n if n[1] < 0 else -n), X.unit(c)
-
-    def planks(edge, count, off, thick, sign, tone):
-        """strips that run with the rim from the foot of the hood to its top, each in `count` planks, the upper one with its lower end over the next; every second strip half a plank higher"""
-        for c, (a, z) in enumerate(zip(edge, edge[1:])):
-            cuts = np.linspace(.10, 5.42, count + 1)
-            cuts = cuts if c % 2 == 0 else np.r_[cuts[0], (cuts[1:] + cuts[:-1]) / 2, cuts[-1]]
-            u = (a + z) / 2
-            for r, (v0, v1) in enumerate(zip(cuts, cuts[1:])):
-                v = (v0 + v1) / 2
-                n = normal(v, u)[0] * sign
-                half = np.linalg.norm(hood_at(v, z) - hood_at(v, a)) / 2
-                clay.bar("HoodL", hood_at(v0, u) + n * .05, hood_at(v1, u) - n * .03, n, half * 1.07, thick, tone(v, r + c), twin=True, cut=(-.08, 1.06), lift=off + .018 * (c % 2))
-    green = lambda v, k: tuple(tuple(np.clip(A(q) * (.92 + .075 * v) * (1.09 if k % 2 else .97), 0, 255)) for q in ((44, 158, 138), (28, 118, 108), (16, 76, 80)))         # noqa: E731
-    planks((.10, .34, .57, .79, .985), 9, .02, .060, 1, green)
-    planks((.08, .40, .70, .985), 6, .10, .070, -1, lambda v, k: (HIDE, LOW)[k % 2])
-    for v in (1, 2, 3, 4, 5):                               # five ribs behind it
-        p = [hood_at(v, u) + (0, .24, .06) for u in (.12, .42, .72, .99)]
-        for i in range(3):
-            clay.bar("HoodL", p[i], p[i + 1], (0, 1, 0), (.165, .135, .105)[i], (.17, .14, .11)[i], (PLUM, VIOLET)[i % 2], twin=True, cut=(-.05, 1.05))
-    rim = [hood_at(v, 1) + (0, .05, 0) for v in np.linspace(0, 6, 13)]
-    r = A([.09, .13, .16, .18, .195, .20, .205, .205, .20, .185, .16, .11])
-    for i in range(11):                                     # it ends before the blades of the head
-        clay.bar("HoodL", rim[i], rim[i + 1], (0, -1, 0), r[i], r[i] * 1.12, (VIOLET, PLUM)[i % 2], twin=True, cut=(-.06, 1.06), bev=.03)
-    for i, k in ((3, .62), (5, .84), (7, 1.0), (9, .80), (11, .5)):
-        d = X.unit((1, -.25, .30 + .10 * (i - 6)))
-        clay.add("HoodL", rim[i], A((.24, .24, .24)) * (.5 + .5 * k), (0, -45, 0), PLUM, twin=True, bev=0)
-        clay.horn("HoodL", [rim[i] + d * .08, rim[i] + d * .42 * k, rim[i] + d * .66 * k, rim[i] + d * .86 * k], rim[i + 1] - rim[i - 1], .124 * k ** .4, (STEEL, STEEL, BRIGHT), slim=(1, .66, .34), twin=True)
-    # the paths of light on its front, a square pad where each of them ends
+    # one closed skin a side in four strips that share their edges: green in front, violet behind
+    vs, us = np.linspace(.04, 5.50, 10), (.04, .28, .52, .77, 1.0)
+    grid = [[hood_at(v, u) for u in us] for v in vs]
+    green = lambda i, j: tuple(tuple(np.clip(A(q) * (.92 + .042 * i) * (1.06 if j % 2 else .97), 0, 255)) for q in ((44, 158, 138), (30, 124, 112), (18, 84, 86)))        # noqa: E731
+    S.sheet(clay, "HoodL", grid, (0, -1, 0), green, lambda i, j: (HIDE, LOW)[j % 2], thick=.20, step=.06, twin=True)
+    # the paths of light on its front, each one closed line with a square pad at its end
     on = lambda q: S.lay(clay, "HoodL", EYE_AT + (q[0] * 1.74, 0, q[1] * 1.74), (0, -1, 0))                    # noqa: E731
     for way in PATHS:
         way = [A(q, float) for q in way]
-        for a, z in zip(way, way[1:]):
-            m = max(1, int(round(np.linalg.norm(z - a) * 1.74 / .60)))
-            pts = [on(a + (z - a) * t) for t in np.linspace(0, 1, m + 1)]
-            for (p, n), (q, o) in zip(pts, pts[1:]):
-                clay.bar("HoodLGlow", p, q, n + o, .062, .050, SHINE, twin=True, cut=(-.05, 1.05), lift=.035)
-        p, n = on(way[0])
-        clay.bar("HoodLGlow", p - (0, 0, .12), p + (0, 0, .12), n, .12, .060, SHINE, twin=True, lift=.035)
+        fine = [way[0]] + [a + (z - a) * t for a, z in zip(way, way[1:]) for t in np.linspace(0, 1, 1 + max(1, int(round(np.linalg.norm(z - a) * 1.74 / .70))))[1:]]
+        got = [on(q) for q in fine]
+        S.pod(clay, "HoodLGlow", [p + n * .03 for p, n in got], [(.068, .055)] * len(got), got[0][1] + got[-1][1], SHINE, "trap", twin=True)
+        p, n = got[0]
+        clay.bar("HoodLGlow", p - (0, 0, .13), p + (0, 0, .13), n, .13, .062, SHINE, twin=True, lift=.035)
+    for v in (1, 2, 3, 4, 5):                               # five ribs behind it, each one piece that gets thinner to the rim
+        S.pod(clay, "HoodL", [hood_at(v, u) + (0, .24, .06) for u in (.04, .36, .68, .99)], [(.17, .16), (.16, .15), (.13, .12), (.09, .09)], (0, 1, 0), VIOLET, twin=True)
+    rim = [hood_at(v, 1) + (0, .06, 0) for v in np.linspace(0, 5.50, 12)] + [hood_at(5.52, u) + (0, .10, 0) for u in (.66, .33, .06)]
+    r = A([.07, .15, .18, .20, .21, .215, .215, .21, .205, .19, .18, .17, .15, .13, .12])
+    S.pod(clay, "HoodL", rim, [(q, q * 1.15) for q in r], (0, -1, 0), VIOLET, twin=True)
+    for i, k in ((3, .62), (5, .84), (7, 1.0), (9, .80)):   # hooks of steel
+        d = X.unit((1, -.25, .30 + .10 * (i - 6)))
+        S.pod(clay, "HoodL", [rim[i], rim[i] + d * .30 * k, rim[i] + d * .62 * k, rim[i] + d * .90 * k], [(.20 * k, .17), (.17 * k, .14), (.10 * k, .09), (.02, .02)], (0, -1, 0), STEEL, twin=True)
 
 
 def tail(clay):
-    r = np.linspace(.62, .29, 10)
-    for q in S.spine(clay, "Tail", TAIL, r, r * .94, (HIDE, LOW), bev=(0, 0)):
+    r = np.linspace(.64, .29, 10)
+    for q in S.spine(clay, "Tail", TAIL, r, r * .94, (TOP, HIDE, LOW), bands=2, step=.06):
         if q.i:
-            S.scales(clay, q, (28, -28, 72, -72), (TOP, HIDE, LOW, HIDE) if q.i % 2 else (HIDE, TOP, HIDE, LOW), wide=.31, long=1.12, thick=.05)
+            S.scales(clay, q, (22, -48), TOP, wide=.36, long=1.30, thick=.07)
 
 
 def sculpt(b, clay):
@@ -279,7 +225,7 @@ def gear(b, clay):
         a, z = COIL[i], COIL[i + 1]
         way = X.unit(z - a)
         out = X.unit(np.cross(way, (0, 0, 1.0)))
-        r = (THICK[i] + THICK[i + 1]) / 2 * .95 * .98
+        r = (THICK[i] + THICK[i + 1]) / 2 * .97
         p = (a + z) / 2 + out * (r + .03)
         v = np.cross(out, way)
         box = lambda k, e: [p + out * e + way * x * k + v * y * k for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]          # noqa: E731, B023

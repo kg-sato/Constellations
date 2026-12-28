@@ -61,7 +61,7 @@ def head(b, clay):
     one((0, -1.56, -.015), (.205, .13, .105), (0, 0, 0), WHITE, bev=.08)
     one((0, -1.72, .10), (.135, .07, .095), (0, 0, 0), NIGHT, bev=.05)
     one((0, -1.66, .20), (.115, .11, .035), (10, 0, 0), NIGHT)
-    two((.075, -1.785, .10), (.032, .02, .035), (0, -20, 12), PIT, bev=0)
+    two((.075, -1.800, .10), (.032, .035, .035), (0, -20, 0), PIT, bev=0)
     one((0, -1.705, -.03), (.020, .03, .06), (0, 0, 0), NIGHT, bev=0)
     # the eye in one closed frame with its lids; a heavy brow of the skull lies over it
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), LOOK, SILVER), SILVER, INDIGO, INDIGO, NIGHT, fall=-17, slant=-16, s=.98)
@@ -90,7 +90,7 @@ def head(b, clay):
     for s in (-1, 1):
         f.bar(a + side * .155 * s, a + (z - a) * .80 + side * .055 * s, up, .040, .060, WHITE, twin=True, part="EarL", cut=(0, 1), lift=.05, bev=0)
     f.bar(a, z, up, .125, .03, INDIGO, twin=True, part="EarL", cut=(.05, .55), lift=.035, bev=0)
-    f.bar(a, z, up, .070, .03, INDIGO, twin=True, part="EarL", cut=(.50, .80), lift=.032, bev=0)
+    f.bar(a, z, up, .070, .03, INDIGO, twin=True, part="EarL", cut=(.50, .80), lift=.018, bev=0)
 
 
 def mane(clay):

@@ -1,6 +1,6 @@
-"""LoomSpider, version B "all blocks": the weaver on six scythes. High knees, narrow breast, a great spindle of a belly made of hoops with two rows of petal plates over it, bristles where
-its limbs meet the body; a face of ivory bars under slanting brows, two thick jaws with curved fangs. Two more legs hold up the loom. Finely cut are only its things: the crown, the web
-of light, the girdles of the belly, the plates on the thighs, the stones on the knees, the spools and the woven cloth.
+"""LoomSpider, version B: the weaver on six scythes. High knees, a narrow breast, a great smooth spindle of a belly with two rows of petals over it, bristles where its limbs meet the
+body; one closed mask of ivory with four eyes under heavy brows, two thick jaws with curved fangs. Two more legs hold up the loom. Finely cut are only its things: the crown, the web of
+light, the girdles of the belly, the plates on the thighs, the stones on the knees, the spools and the woven cloth.
     python tools/art/turn.py tools/art/beasts_form/B/LoomSpider.py out=<scratch folder> [grey]"""
 import math
 import os
@@ -23,6 +23,7 @@ SHADE = .75
 SKIN = K.fur((158, 134, 250), (94, 72, 206), (52, 40, 128), (26, 18, 70))
 TOP, HIDE, LOW, NIGHT = SKIN(.42), SKIN(), SKIN(-.42), SKIN(-.88)
 PALE = ((222, 208, 255), (184, 164, 250), (128, 106, 214))
+MASK = K.fur((255, 252, 246), (236, 224, 228), (188, 166, 200), (126, 104, 160))
 IVORY = ((255, 252, 244), (240, 228, 226), (186, 164, 196))
 SHADOW = ((228, 212, 222), (200, 180, 206), (148, 124, 172))
 ROSE = ((255, 150, 184), (244, 92, 142), (176, 44, 104))
@@ -36,7 +37,7 @@ LIGHT = (255, 214, 96)
 SHINE = (LIGHT,) * 3
 VIOLET = ((190, 112, 34), (92, 70, 210), (255, 214, 104))
 P, HEAD_K, TILT = A((0, -2.25, 4.95)), 1.92, 4
-LOOK, EYES = X.unit((.40, -.91, .06)), A((.335, -.70, .115))
+LOOK, EYES = X.unit((.52, -.85, .06)), A((.375, -.71, .115))
 # hip, knee and foot of its L legs, and of the one that holds the loom
 LEGS = {"F": A(((.95, -1.05, 5.05), (3.05, -2.35, 7.35), (4.15, -4.10, 0))), "H": A(((.85, .55, 5.15), (3.15, 2.20, 7.75), (4.35, 4.35, 0))), "M": A(((1.10, -.25, 5.10), (3.85, -.05, 7.95), (5.45, .10, 0)))}
 LOOM = A(((.80, -1.55, 5.15), (3.10, -2.75, 6.55), (3.55, -2.30, 11.2)))
@@ -68,101 +69,66 @@ def prepare(b, clay):
     X.drop(b, "LoomGlow", lambda mid, col: abs(mid[0]) > 3.0 and mid[2] < 6.9)                 # the old stones of the two knees; the web stays
     R = K.turn((TILT, 0, 0))
     b.head = Frame(clay, "Head", P, R=R, k=HEAD_K)
-    K.eye_place(b, b.head.at(EYES), R @ LOOK, .43, .235, SHADOW[1])
+    K.eye_place(b, b.head.at(EYES), R @ LOOK, .45, .245, SHADOW[1])
 
 
 # ------------------------------------------------------------------------------------------------ the animal
 
+HEAD = dict(                                                # a tall mask that runs down to a point between the jaws; the skull behind it is night
+    skull=[(.44, -.30, .38, .40, .34, .11), (.12, -.44, .54, .52, .46, .15), (-.04, -.50, .60, .58, .52, .15), (-.34, -.54, .60, .40, .50, .14), (-.62, -.60, .50, .22, .31, .10), (-.86, -.60, .30, .150, .175, .06),
+           (-.96, -.52, .12, .10, .11, .04)],
+    cheek=[(-.40, (.06, .30), -.58, -.46, .05), (-.22, (.08, .52), -.54, -.06, .10), (.0, (.10, .60), -.46, .08, .11), (.14, (.10, .55), -.36, .06, .09)])
+LOWER, WAY = A((.420, -.60, -.29)), X.unit((.64, -.77, .0))
+
+
 def head(b, clay):
     f = b.head
-    one = lambda c, h, rot=(0, 0, 0), tone=HIDE, **k: f.add(c, h, rot, tone, twin=False, **k)                    # noqa: E731
-    two = lambda c, h, rot=(0, 0, 0), tone=HIDE, **k: f.add(c, h, rot, tone, twin=True, **k)                     # noqa: E731
-    bar = lambda a, z, up, w, t, tone=IVORY, **k: f.bar(a, z, up, w, t, tone, **dict(dict(twin=True, bev=.022), **k))       # noqa: E731
-    # the skull behind the mask
-    one((0, .02, .06), (.50, .38, .42), bev=.08)
-    one((0, .34, -.02), (.36, .20, .34), tone=LOW)
-    one((0, -.10, -.42), (.38, .34, .14), tone=NIGHT)
-    two((.50, .02, .10), (.10, .26, .26), (0, 0, -8), LOW, bev=.05)
-    # the mask: forehead in two halves with a keel, temples
-    two((.20, -.44, .48), (.20, .14, .13), (18, 0, 16), IVORY, bev=.05)
-    one((0, -.58, .46), (.075, .10, .17), (14, 0, 0), IVORY)
-    two((.56, -.26, .34), (.075, .16, .15), (0, 0, 24), SHADOW)
-    two((.545, -.36, .12), (.055, .13, .17), (0, 0, 24), SHADOW, bev=0)
-    # the eye in its socket under two brows that slant to the middle
-    e = K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, SHADOW)
-    K.eye_blocks(e, SHADOW, IVORY, SHADOW, PIT, fall=-17, slant=-13, s=1.20)
-    bar((.055, -.93, .245), (.66, -.50, .50), (.1, -.5, 1), .095, .055, IVORY, bev=.03)
-    bar((.10, -.78, .37), (.64, -.36, .62), (.1, -.4, 1), .085, .045, SHADOW)
-    # nose, cheek bone, cheek, chin
-    f.bar((0, -.90, .30), (0, -.97, -.14), (0, -1, 0), .068, .060, IVORY, bev=.03)
-    one((0, -.955, -.175), (.085, .055, .05), tone=SHADOW)
-    bar((.10, -.92, -.14), (.62, -.54, -.055), (.5, -1, .1), .062, .070, IVORY, bev=.03)
-    bar((.44, -.62, -.24), (.60, -.38, -.20), (1, -.7, 0), .12, .07, SHADOW)
-    bar((.09, -.90, -.36), (.50, -.56, -.44), (.5, -1, -.1), .085, .070, IVORY, bev=.03)
-    one((0, -.84, -.40), (.10, .08, .12), tone=SHADOW)
-    two((.27, -.70, -.26), (.16, .06, .09), (0, 0, 32), PIT, bev=0)
-    bar((.40, -.725, -.285), (.38, -.715, -.53), (.5, -1, 0), .030, .020, ROSE, bev=0)          # a painted tear
-    # jaws: two thick members a side with bristles, then a curved fang
+    K.skull(f, [NIGHT, HIDE, MASK(), MASK(), MASK(), MASK()], rows=HEAD["skull"])
+    K.cheeks(f, MASK(), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-17, slant=-16, s=1.24)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(LOWER), f.R @ WAY, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-10, slant=-8, s=.60)
+    K.brow(f, MASK(.5), ((.035, -.97, .22), (.17, -.86, .38), (.42, -.63, .52), (.66, -.30, .58)), .105, .070)
+    clay.lock("Head", [f.at(p) for p in ((.455, -.60, -.385), (.44, -.565, -.47), (.40, -.54, -.57))], f.R @ WAY, .055, .05, (ROSE,), slim=(1, .8), twin=True)      # a painted tear
+    # jaws: one thick piece a side with a curved fang; feelers with a golden needle
     j = lambda *p: f.at(p)                                                                                       # noqa: E731
-    two((.17, -.48, -.46), (.17, .20, .14), tone=NIGHT, part="Jaw")
-    clay.bar("Jaw", j(.19, -.52, -.36), j(.25, -.80, -.66), (0, -1, .3), .37, .36, HIDE, bev=.08, twin=True)
-    clay.bar("Jaw", j(.21, -.70, -.38), j(.27, -.93, -.62), (0, -1, .3), .24, .14, TOP, bev=.05, twin=True)
-    clay.bar("Jaw", j(.25, -.74, -.58), j(.255, -.86, -.86), (0, -1, .3), .29, .30, LOW, bev=.06, twin=True)
-    clay.coat("Jaw", j(.37, -.66, -.52), (1, -.3, 0), (.2, -.4, -1), 2, 2, .20, .46, (TOP, HIDE), lift=16)
-    fang = [j(.245, -.86, -.80), j(.31, -1.03, -1.06), j(.25, -1.07, -1.32), j(.10, -1.0, -1.52)]
-    clay.horn("Jaw", fang, (0, -1, .2), .20, (BONE,), slim=(1, .74, .42), twin=True)
-    # feelers: two members, a joint, a golden needle
-    for a, z, w, tone in (((.46, -.30, -.32), (.98, -.70, -.12), .22, HIDE), ((.98, -.68, -.12), (.92, -1.16, -.50), .19, LOW)):
-        clay.bar("FeelL", j(*a), j(*z), (0, 0, 1), w, w, tone, bev=.05, twin=True, cut=(-.02, 1.04))
-        clay.bar("FeelL", j(*a), j(*z), (0, 0, 1), w * .62, w * .30, TOP, bev=.03, twin=True, cut=(.18, .86), lift=w)
-    f.add((.98, -.69, -.12), (.125, .125, .125), (30, 20, 20), LOW, twin=True, part="FeelL", bev=.05)
-    clay.horn("FeelL", [j(.92, -1.10, -.45), j(.89, -1.38, -.74), j(.77, -1.50, -.98), j(.60, -1.52, -1.12)], (1, 0, 0), .17, (BRONZE, GOLD, GOLD), slim=(1, .70, .40), twin=True)
+    clay.tube("Jaw", [j(.15, -.36, -.42), j(.19, -.58, -.50), j(.255, -.80, -.62), j(.255, -.88, -.86)], [(.28, .28), (.40, .40), (.38, .38), (.27, .27)], (0, -1, .3), [LOW, HIDE, HIDE], twin=True)
+    M.thorn(clay, "Jaw", [j(.255, -.86, -.80), j(.32, -1.03, -1.06), j(.26, -1.07, -1.32), j(.10, -1.0, -1.54)], (0, -1, .2), .23, (BONE,), slim=(1, .78, .40), twin=True)
+    clay.tube("FeelL", [j(.42, -.24, -.30), j(.72, -.48, -.20), j(.98, -.69, -.12), j(.96, -.90, -.30), j(.92, -1.20, -.54)], [(.20, .20), (.25, .25), (.25, .25), (.24, .24), (.17, .17)], (0, 0, 1), [HIDE, HIDE, TOP, HIDE], twin=True)
+    M.thorn(clay, "FeelL", [j(.93, -1.12, -.48), j(.90, -1.38, -.74), j(.78, -1.50, -.98), j(.58, -1.53, -1.14)], (1, 0, 0), .20, (GOLD,), slim=(1, .72, .36), twin=True)
 
 
 def trunk(clay):
-    # the breast: five hoops, roots of the legs, plates that run from the middle of the back to every leg
-    clay.add("Body", (0, -.40, 5.15), (.86, 1.15, .56), tone=NIGHT, bev=0)
-    for y, z, rx, rz, long, tilt in ((-1.62, 5.03, .80, .60, .28, 4), (-1.12, 5.10, 1.04, .76, .32, 5), (-.52, 5.16, 1.16, .84, .34, 5), (.08, 5.22, 1.08, .80, .32, 7), (.62, 5.34, .82, .62, .28, 12)):
-        clay.ring("Body", (0, y, z), rx, rz, long, (HIDE, HIDE, LOW, LOW, NIGHT, NIGHT), tilt, thick=.15, bev=0)
-    clay.add("Body", (0, 1.02, 5.56), (.34, .40, .30), (28, 0, 0), NIGHT, bev=.05)
-    clay.add("Body", (0, -1.12, 5.88), (.40, .46, .12), (6, 0, 0), TOP, bev=.05)
-    clay.add("Body", (0, -.30, 6.02), (.17, .50, .10), (4, 0, 0), TOP, bev=.04)
-    for (x, y, z), (hx, hy, _) in (((.18, -.72, 6.04), LEGS["F"][0]), ((.20, -.26, 6.06), LEGS["M"][0]), ((.18, .20, 6.06), LEGS["H"][0])):
-        clay.bar("Body", (x, y, z), (hx + .10, hy * 1.12, 5.66), (.4, 0, 1), .21, .09, HIDE, twin=True, bev=.04)
-    for h, k, _ in (*LEGS.values(), LOOM):                  # the sockets of the legs
+    # the breast in one piece, a shield on its back, the roots of the legs, the waist
+    for y, z, rx, rz, long, tilt in ((-1.66, 5.02, .74, .56, .26, 4), (-1.14, 5.10, 1.04, .78, .32, 5), (-.52, 5.16, 1.18, .88, .34, 5), (.10, 5.22, 1.08, .82, .32, 7), (.62, 5.36, .78, .60, .28, 14), (1.04, 5.58, .42, .36, .22, 26)):
+        clay.ring("Body", (0, y, z), rx, rz, long, (HIDE, HIDE, HIDE, LOW, LOW, NIGHT), tilt)
+    clay.tube("Body", [(0, -1.62, 5.52), (0, -1.10, 5.84), (0, -.40, 6.00), (0, .34, 5.96)], [(.30, .08), (.62, .16), (.56, .18), (.20, .08)], (0, 0, 1), TOP)
+    for h, k, _ in (*LEGS.values(), LOOM):
         d = X.unit((k - h) * (1, 1, .3))
-        clay.bar("Body", h - d * .55, h + d * .16, (0, 0, 1), .33, .33, LOW, twin=True, bev=.06)
-    for y, w in ((-1.15, .44), (-.55, .52), (.05, .42)):    # shields below
-        clay.add("Body", (0, y, 4.36 + .05 * (y > 0)), (w, .33, .10), (3, 0, 0), HIDE, bev=.04)
-    # ---- the belly: hoops, a tip, bristles below, two rows of petals above
-    clay.add("Belly", spine(.45)[0], (1.10, 1.25, 1.0), (30, 0, 0), INK, bev=0)
-    for i, t in enumerate((.13, .25, .38, .51, .64, .76, .87)):
+        clay.tube("Body", [h - d * .70, h - d * .25, h + d * .20], [(.26, .24), (.40, .38), (.36, .34)], (0, 0, 1), LOW, twin=True)
+    # the belly: one smooth spindle, bristles below, two rows of petals above
+    for i, t in enumerate((.10, .24, .38, .52, .66, .79, .90)):
         p, tilt, rx, rz = spine(t)
-        clay.ring("Belly", p, rx, rz, (.30, .34, .34, .34, .32, .30, .26)[i], ((INK, INK, INK, NIGHT, NIGHT, NIGHT) if i % 2 else (LOW, LOW, LOW, LOW, NIGHT, NIGHT)), tilt, thick=.20, bev=0 if i < 5 else .05)
-    p, tilt, *_ = spine(.97)
-    clay.add("Belly", p, (.44, .26, .40), (tilt, 0, 0), HIDE, bev=.07)
-    clay.add("Belly", p + (.0, .22, .0), (.30, .16, .28), (tilt, 0, 0), NIGHT, bev=.05)
-    for t, angles, long, tones in ((.58, (-128, -104, 104, 128, 152, -152, 180), .75, (NIGHT, LOW)), (.36, (-118, -142, 118, 142, 166, -166), .80, (LOW, HIDE))):
+        clay.ring("Belly", p, rx, rz, (.28, .34, .34, .34, .32, .28, .22)[i], (HIDE, HIDE, HIDE, LOW, NIGHT, NIGHT), tilt)
+    for t, angles, long in ((.60, (-150, -120, 120, 150, 180), .80), (.40, (-135, 135, -165, 165), .90)):
         for g in angles:
             q, R = M.around(belly, g, t)
-            clay.feather("Belly", q - R[:, 2] * .06, q + R[:, 1] * long + R[:, 2] * .16, R[:, 2], .34, .06, tones, ((0, .76, 1), (.70, 1, .60)))
-    for t, n, step, long, wide, tones, shaft in ((.58, 5, 34, .86, .44, (NIGHT, LOW, HIDE), None), (.40, 5, 34, 1.60, .47, (LOW, HIDE, PALE), GOLD), (.17, 5, 36, 1.40, .42, (HIDE, TOP, POINT), None)):
-        for i in range(n):
-            g = (i - (n - 1) / 2) * step
-            q, R = M.around(belly, g, t)
-            k = 1 - .10 * abs(i - (n - 1) / 2)
-            clay.feather("Belly", q - R[:, 2] * .04, q + R[:, 1] * long * k + R[:, 2] * (.30 - .05 * abs(i - 2)), R[:, 2], wide * k, .085, tones, ((0, .62, 1), (.56, .84, .78), (.80, 1, .42)), shaft)
+            clay.lock("Belly", [q - R[:, 2] * .06, q + R[:, 1] * long * .55 + R[:, 2] * .10, q + R[:, 1] * long + R[:, 2] * .24], R[:, 2], .36, .09, (LOW, HIDE), slim=(1, .72))
+    for t, step, long, wide, tones in ((.50, 36, 1.30, .52, (LOW, HIDE, TOP)), (.15, 36, 1.30, .46, (HIDE, TOP, PALE))):
+        for i in range(-2, 3):
+            q, R = M.around(belly, i * step, t)
+            n, o, k = R[:, 1], R[:, 2], 1 - .08 * abs(i)
+            clay.lock("Belly", [q - o * .10, q + n * long * .36 * k + o * .11, q + n * long * .74 * k + o * .16, q + n * long * k + o * .34], o, wide * k, .13, tones, slim=(1.0, .92, .52))
 
 
 def legs(clay):
-    tones, joint, edge, hair = (HIDE, LOW, NIGHT, NIGHT), (TOP, HIDE, LOW, LOW), (BRONZE, GOLD, PALE), (LOW, HIDE, TOP)
+    tones, edge, hair = (HIDE, LOW, NIGHT, NIGHT), (BRONZE, GOLD, PALE), (HIDE, TOP)
     steps = (INK, NIGHT, LOW, HIDE, TOP, PALE, POINT)
     for tag, (h, k, f) in LEGS.items():
         M.thigh(clay, "Leg" + tag + "L", h, k, R_LEG, tones, twin=True, ridge=False, fringe=hair)
-        M.blade(clay, "Shin" + tag + "L", h, k, f, R_LEG, joint, edge, steps, twin=True)
+        M.blade(clay, "Shin" + tag + "L", h, k, f, R_LEG, steps, edge, HIDE, twin=True)
     h, k, f = LOOM
     M.thigh(clay, "Loom", h, k, R_LEG * .94, tones, twin=True, ridge=False, fringe=hair)
-    M.blade(clay, "Loom", h, k, f, R_LEG * .94, joint, edge, steps, twin=True, wide=.38, teeth=((.40, .7),), spur=1.1)
+    M.blade(clay, "Loom", h, k, f, R_LEG * .94, steps, edge, HIDE, twin=True, wide=.38, teeth=((.40, .7),), spur=1.1)
 
 
 def sculpt(b, clay):
@@ -189,21 +155,21 @@ def gear(b, clay):
         s, g = M.gem(p + X.unit(o) * long * .42 + n * .07, n, .20 if long > 1.2 else .15, LIGHT)
         put("Head", s)
         put("HeadGlow", g)
-    put("Head", X.plate(f.at((0, -.70, .60)), (0, -1, .30), (0, 0, -1), .15, .56, (ROSE[2], ROSE[1], ROSE[0]), .06, .42, rivets=False))
+    put("Head", X.plate(f.at((0, -.70, .60)), (0, -1, .55), (0, -.4, -1), .15, .58, (ROSE[2], ROSE[1], ROSE[0]), .06, .42, rivets=False))
     for s in (1, -1):                                       # the lower pair of eyes
-        put("HeadGlow", K.stone(f.at((.275 * s, -.775, -.255)), f.R @ A((.55 * s, -.85, 0)), .115, LIGHT, X.tones("gold")))
+        put("HeadGlow", K.stone(f.at(LOWER * (s, 1, 1)), f.R @ (WAY * (s, 1, 1)), .125, LIGHT, gold))
     for s in (1, -1):                                       # golden cuffs over the fangs
-        a, z = (f.at(q) * A((s, 1, 1)) for q in ((.25, -.85, -.79), (.275, -.94, -.92)))
-        put("Jaw", K.sleeve(a, z, (0, -1, .2), .21, .21, (gold[2], gold[1], gold[2], gold[0]), ((0, -.05), (.2, .10), (.8, .10), (1, -.05))))
+        a, z = (f.at(q) * A((s, 1, 1)) for q in ((.255, -.865, -.80), (.285, -.95, -.93)))
+        put("Jaw", K.sleeve(a, z, (0, -1, .2), .24, .24, (gold[2], gold[1], gold[2], gold[0]), ((0, -.05), (.2, .10), (.8, .10), (1, -.05))))
     # two girdles round the belly with a stone on each side, the sign of the stars between the petals and the tip
-    for t, w in ((.315, .12), (.80, .12)):
+    for t, w in ((.445, .13), (.86, .12)):
         p, tilt, rx, rz = spine(t)
-        put("Belly", M.hoop(p, rx + .02, rz + .02, tilt, w))
+        put("Belly", M.hoop(p, rx + .05, rz + .05, tilt, w, thick=.14))
         for s in (1, -1):
-            g, stone = M.gem(p + (s * (rx + .13), 0, 0), (s, 0, 0), .20, LIGHT)
+            g, stone = M.gem(p + (s * (rx + .22), 0, 0), (s, 0, 0), .20, LIGHT)
             put("Belly", g)
             put("BellyGlow", stone)
-    sky = [(-74, .60, .24), (-88, .50, .16), (-62, .47, .30), (62, .47, .30), (80, .56, .18), (96, .47, .24)]
+    sky = [(-98, .66, .26), (-112, .54, .17), (-92, .55, .22), (92, .54, .26), (104, .64, .18), (118, .54, .22)]
     dots = [(belly(a, t, .10), M.around(belly, a, t)[1][:, 2], q) for a, t, q in sky]
     b.solid("BellyGlow", [F.gem(p, n, 4, q * 1.2, q * .34, .07) for p, n, q in dots], LIGHT)
     b.solid("BellyGlow", [F.loft([dots[i][0], dots[j][0]], [.035, .035], 4, tuple(dots[i][1])) for i, j in ((0, 1), (0, 2), (3, 4), (4, 5))], LIGHT)

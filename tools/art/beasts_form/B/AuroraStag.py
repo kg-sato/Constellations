@@ -1,5 +1,5 @@
 """AuroraStag, version B "all blocks": the king of the polar night. A tall deer with a chest like a ship's bow; a long narrow face with a hard brow that looks straight at one,
-antlers of square night-blue beams with a knuckle in every fork, a ruff of frost in four rounds of broad locks that hang down to its breast. Finely cut are only its things:
+antlers of square night-blue beams with a knuckle in every fork, a ruff of frost in four rounds of long locks that run from white to blue that hang down to its breast. Finely cut are only its things:
 the northern lights, the plates of ice on its back, icicles, the stars on their chains, the silver rings and the standing stones.
     python tools/art/turn.py tools/art/beasts_form/B/AuroraStag.py out=<scratch folder> [grey]"""
 import math
@@ -19,13 +19,13 @@ CLOSE = [("Head", 11, 6, 20), ("ShinFL", 4.6, 12, 45), ("Body", 7.4, 14, 140), (
 POSE = {"LegFL": (28, 0, 0), "ShinFL": (-24, 0, 0), "LegFR": (-24, 0, 0), "LegHL": (-22, 0, 0), "ShinHL": (18, 0, 0), "LegHR": (22, 0, 0), "Neck": (8, 0, 8), "Head": (8, 0, 12), "Jaw": (-8, 0, 0), "Tail": (0, 0, 20)}
 SHADE = .75
 FUR = K.fur((244, 249, 255), (204, 219, 247), (136, 156, 220), (84, 92, 184))
-WHITE, COAT, MID, DUSK = FUR(.50), FUR(.10), FUR(-.25), FUR(-.62)
+WHITE, COAT, MID = FUR(.50), FUR(.10), FUR(-.25)
 INDIGO = ((92, 72, 186), (62, 44, 146), (38, 26, 100))
 VIOLET = ((190, 134, 255), (146, 84, 236), (88, 46, 168))
-ROOT, FROST, TIP = ((134, 156, 238), (104, 124, 222), (70, 82, 180)), ((198, 218, 255), (164, 188, 247), (118, 140, 222)), ((250, 252, 255), (228, 239, 255), (182, 203, 247))
+ROOT, FROST = H.tint((104, 124, 222)), H.tint((164, 188, 247))
+SNOWFALL = [(0, (240, 246, 255)), (.30, (206, 222, 252)), (.62, (142, 170, 242)), (1, (74, 98, 212))]      # the ruff: white at the throat, blue at its tips
 NOSE = ((104, 74, 190), (68, 46, 146), (40, 26, 96))
 PIT = ((34, 20, 70), (26, 16, 56), (18, 12, 42))
-GUM = ((120, 54, 150), (92, 40, 126), (62, 28, 92))
 LIGHT, SILVER, ICE = (96, 255, 220), ((112, 124, 168), (204, 214, 240), (255, 255, 255)), ((24, 84, 196), (84, 166, 240), (216, 242, 255))
 P, HEAD_K, TILT = A((0, -3.12, 7.55)), 1.72, 24
 LOOK, EYES = X.unit((.60, -.80, .02)), A((.40, -.60, .25))
@@ -56,88 +56,52 @@ def head(b, clay):
     f, j = b.head, b.jaw
     one = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: f.add(c, h, rot, tone, twin=False, **k)                   # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: f.add(c, h, rot, tone, twin=True, **k)                    # noqa: E731
-    bar = lambda a, z, up, w, t, tone=COAT, **k: f.bar(a, z, up, w, t, tone, **dict(dict(twin=True, bev=.022), **k))      # noqa: E731
-    H.longface(f, j, (WHITE, COAT, MID, DUSK), GUM)
-    # the nose: a broad pad with its own step, two nostrils that open to the side, the split under it
-    one((0, -1.655, .035), (.150, .065, .105), (0, 0, 0), NOSE, bev=.035)
-    one((0, -1.59, .150), (.128, .11, .034), (13, 0, 0), NOSE)
-    two((.088, -1.712, .045), (.036, .022, .040), (0, -20, 14), PIT, bev=0)
-    one((0, -1.655, -.085), (.020, .04, .05), (0, 0, 0), NOSE, bev=0)
-    two((.168, -1.52, .03), (.050, .13, .090), (0, 0, 8), bev=.03)
-    # a dark blaze down the bridge, as the carved one has it
-    one((0, -.98, .318), (.055, .40, .035), (12, 0, 0), INDIGO, bev=0)
-    # the eye: brow and lids fall to the nose, a dark stroke runs from it to the ear; the bone of the brow lies over it in two steps
-    e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, COAT)
-    K.eye_blocks(e, COAT, INDIGO, INDIGO, PIT, fall=-13, slant=-10, s=1.12)
-    e.bar((.40, -.03, .02), (.76, .22, .13), (.4, -1, 0), .06, .07, INDIGO)
-    bar((.105, -.86, .35), (.55, -.38, .50), (.1, -.5, 1), .062, .055, WHITE, bev=.03)
-    bar((.17, -.56, .465), (.55, -.10, .55), (.1, -.4, 1), .085, .055)
-    two((.30, -.04, .50), (.18, .28, .09), (6, 14, 0), MID)
-    two((.21, .08, .56), (.145, .15, .10), (0, 0, 0), DUSK, bev=.03)                 # what the antlers grow out of
-    # hair of the jowl that lies back into the ruff
-    f.coat((.50, .06, -.10), (1, 0, 0), (0, 1, -.45), 3, 2, .12, .34, (WHITE, COAT, MID))
-    f.coat((.42, .20, -.36), (1, 0, -.5), (0, 1, -.6), 2, 2, .12, .34, (COAT, MID))
-    f.coat((0, .50, .30), (0, 1, .25), (0, .2, -1), 3, 2, .20, .42, (WHITE, COAT, MID), twin=False)
-    # the ears stand out sideways: a leaf in four steps, a rim on both sides of a dark inside
-    a, z = A((.38, .26, .28)), A((1.40, .78, .60))
-    up = X.unit((.20, -.75, .62))
-    for c, w, t, tone in (((0, .30), .120, .060, COAT), ((.22, .66), .175, .050, COAT), ((.60, .86), .125, .045, WHITE), ((.82, 1.0), .060, .040, WHITE)):
-        f.bar(a, z, up, w, t, tone, twin=True, part="EarL", cut=c, bev=0)
-    side = np.cross(X.unit(z - a), up)
-    for s in (-1, 1):
-        f.bar(a + (z - a) * .24 + side * .150 * s, a + (z - a) * .84 + side * .080 * s, up, .036, .055, WHITE, twin=True, part="EarL", lift=.045, bev=0)
-    f.bar(a, z, up, .105, .03, INDIGO, twin=True, part="EarL", cut=(.12, .66), lift=.050, bev=0)
-    f.bar(a, z, up, .060, .03, INDIGO, twin=True, part="EarL", cut=(.62, .82), lift=.046, bev=0)
+    H.face(f, j, "deer", COAT, WHITE, None)
+    # the nose: a broad pad with its own step, two nostrils that open to the side
+    one((0, -1.655, .035), (.150, .070, .110), (0, 0, 0), NOSE, bev=.045)
+    one((0, -1.59, .155), (.120, .11, .034), (13, 0, 0), NOSE)
+    two((.088, -1.716, .045), (.036, .022, .040), (0, -20, 14), PIT, bev=0)
+    # a dark blaze that lies down the bridge
+    clay.tube("Head", [f.at(p) for p in ((0, -.42, .575), (0, -.72, .435), (0, -1.12, .300), (0, -1.46, .215))], [(.05, .03), (.13, .05), (.10, .05), (.05, .03)], f.R @ A((0, 0, 1.0)), INDIGO)
+    # the eye in its closed frame, dark round the window; a heavy brow that grows out of the bridge
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), LOOK, COAT), COAT, INDIGO, INDIGO, PIT, fall=-14, slant=-13, s=1.12)
+    K.brow(f, WHITE, ((.05, -.98, .335), (.18, -.80, .425), (.40, -.50, .555), (.60, -.14, .605)), .115, .080)
+    two((.21, .06, .56), (.145, .15, .09), (0, 0, 0), INDIGO, bev=.04)              # what the antlers grow out of
+    for x, w in ((0, .17), (.24, .15)):                     # three broad locks down the nape
+        clay.lock("Head", [f.at(p) for p in ((x, .34, .46), (x * 1.1, .56, .22), (x * 1.2, .60, -.16), (x * 1.1, .56, -.52))], f.R @ A((0, 1.0, .3)), w * HEAD_K, .09, (COAT,), slim=(1, 1, .7), twin=x > 0)
+    H.leaf_ear(f, (.36, .24, .26), (1.42, .80, .61), (.20, -.75, .62), .185, (COAT, COAT, WHITE, WHITE), INDIGO)
 
 
 def antlers(b, clay):
     g = b.horns
     root = A(BEAM[0])
-    night = [(0, (54, 38, 138)), (.35, (90, 60, 200)), (.65, (158, 88, 244)), (1, (214, 152, 255))]
-
-    def tone(p):
-        c = F.ramp(night, float(np.linalg.norm(A(p) - root)) / 4.6)
-        c = A(c, float).reshape(-1)[:3]
-        return tuple(np.clip(c * 1.22 + 14, 0, 255)), tuple(c), tuple(c * .66)
-    up = (0, 1, 0)
-    for path, r, slim in [(BEAM, .225, (1, .88, .74, .58)), *((p, r * 1.06, (1, .72)) for p, r in TINES)]:
-        path = [A(q) for q in path]
-        for i, (a, z) in enumerate(zip(path, path[1:])):
-            w = r * slim[i]
-            g.bar(a, z, up, w, w, tone((a + z) / 2), cut=(-.06 if i else 0, .5), bev=.022 if r > .2 else 0)
-            g.bar(a, z, up, w * .84, w * .84, tone(a * .25 + z * .75), cut=(.46, 1), bev=0)
-            if i:
-                g.add(a, (w * 1.12,) * 3, (20, 25, 40), tone(a), bev=0)                # a knuckle covers the bend
-        a, d = path[-1], X.unit(path[-1] - path[-2])        # the end is light
-        w = max(r * slim[len(path) - 2], .062)
-        t = 1 if r > .1 else .4                             # the outermost one ends where the box of the creature ends
-        g.bar(a - d * .30, a + d * .12 * t, up, w * 1.14, w * 1.14, INDIGO, part="AntlerGlow", bev=0)
-        g.bar(a + d * .08 * t, a + d * .30 * t, up, w * .66, w * .66, INDIGO, part="AntlerGlow", bev=0)
+    night = [(0, (58, 40, 144)), (.35, (92, 62, 204)), (.65, (160, 90, 246)), (1, (216, 156, 255))]
+    for path, r, slim in [(BEAM, .235, (1, .92, .80, .66, .46)), *((p, r * 1.12, (1, .84, .56)) for p, r in TINES)]:
+        path = [A(q, float) for q in path]
+        place = F.curve(path, 6 if r > .2 else 3)
+        H.branch(clay, "Head", [g.at(q) for q in path], r * g.k, lambda t: H.fade(night, np.linalg.norm(place[min(int(t * len(place)), len(place) - 1)] - root) / 4.6), slim, m=6 if r > .2 else 3)      # noqa: B023
+        a, d = path[-1], X.unit(path[-1] - path[-2])        # the end is light; the outermost one stops where the box of the creature ends
+        t, w = 1 if r > .1 else .4, r * slim[-1] + .035
+        clay.tube("AntlerGlow", [g.at(a + d * q) for q in (-.34, -.20, .12 * t, .34 * t)], [(w * q * g.k,) * 2 for q in (.9, 1.12, .84, .30)], (0, 1, 0), WHITE, twin=True)
 
 
 def ruff(clay):
-    H.neck(clay, "Neck", [(0, -1.65, 4.45), (0, -2.20, 5.25), (0, -2.38, 6.1), (0, -2.60, 6.85), (0, -3.0, 7.45)], ((1.10, 1.28), (.60, .72)), 2, (COAT, COAT, COAT, MID, MID, DUSK), DUSK, span=(.72, 1))
-    H.mane(clay, "Neck", [((0, -2.26, 4.58), 1.46, 1.24, (0, .10, -1), 12, 1.50, .38), ((0, -2.42, 5.30), 1.36, 1.26, (0, .14, -1), 12, 1.60, .36),
-                          ((0, -2.58, 6.04), 1.08, 1.08, (0, .20, -1), 12, 1.50, .29), ((0, -2.86, 6.84), .70, .78, (0, .34, -1), 11, 1.35, .23)], ((ROOT, FROST, TIP), (FROST, FROST, TIP)), ROOT)
+    H.mane(clay, "Neck", [((0, -2.26, 4.58), 1.46, 1.22, (0, .10, -1), 13, 1.50, .31), ((0, -2.42, 5.30), 1.36, 1.26, (0, .14, -1), 13, 1.75, .31),
+                          ((0, -2.58, 6.04), 1.08, 1.08, (0, .20, -1), 12, 1.75, .27), ((0, -2.88, 6.84), .74, .80, (0, .34, -1), 11, 1.60, .21)], SNOWFALL)
+    clay.tube("Neck", [(0, -2.62, 6.60), (0, -2.84, 7.05), (0, -3.02, 7.50)], [(.70, .82), (.66, .76), (.54, .62)], (0, 1, .3), COAT)
 
 
 def body(b, clay):
-    b.at = H.trunk(clay, SPINE, WIDE, (-1.75, -1.05, -.35, .35, 1.05, 1.75, 2.35), (WHITE, COAT, COAT, COAT, MID, DUSK), DUSK)
-    H.quarters(clay, (1.02, -1.35, 4.35), (.86, 1.90, 4.18), (WHITE, COAT, MID), 1.12)
-    one = lambda c, h, rot=(0, 0, 0), tone=COAT, **k: clay.add("Body", c, h, rot, tone, **k)                     # noqa: E731
-    # the breast: a keel in front, a muscle on each side
-    one((0, -2.20, 3.86), (.40, .34, .66), (12, 0, 0), WHITE, bev=.08)
-    clay.add("Body", (.62, -2.06, 3.72), (.42, .28, .56), (10, 0, 24), COAT, twin=True, bev=.08)
-    one((0, -1.72, 3.10), (.62, .44, .22), (-20, 0, 0), MID, bev=.05)
-    for i in range(5):                                      # hair along the belly
-        z, rx, up, down = b.at(-.8 + .42 * i)
-        clay.hair("Body", (rx * .46, -.8 + .42 * i, z - down * .86), (.5, 0, -1), (0, .8, -.7), .30, .56 + .10 * (i % 2), MID if i % 2 else DUSK, 9)
-    H.brush(clay, "Tail", [(0, 2.45, 4.45), (0, 2.95, 4.55), (0, 3.28, 4.25), (0, 3.44, 3.65)], .22, .62, ((ROOT, FROST, TIP), (FROST, TIP, TIP)), wide=.17, n=6, rounds=2)
+    b.at = H.trunk(clay, SPINE, WIDE, (-1.75, -1.05, -.35, .35, 1.05, 1.75, 2.35), (WHITE, COAT, COAT, COAT, MID, MID))
+    H.ribs(clay, b.at, (-.72, -.30, .12), WHITE)
+    H.muscles(clay, (1.02, -1.35, 4.35), (.86, 1.90, 4.18), (COAT, WHITE), 1.10)
+    clay.tube("Body", [(0, -2.10, 4.55), (0, -2.42, 3.95), (0, -2.20, 3.35), (0, -1.60, 2.95)], [(.34, .14), (.66, .30), (.60, .30), (.26, .12)], (0, -1, 0), WHITE)       # the keel of the breast
+    H.brush(clay, "Tail", [(0, 2.36, 4.60), (0, 2.86, 4.48), (0, 3.18, 4.02), (0, 3.30, 3.56)], (.22, .27, .22, .09), .74, ((COAT, COAT, FROST), (WHITE, COAT, FROST)), wide=.24, n=5, rounds=2, curl=((.30, 0, .40), (.0, .05, .34), (-.05, .02, .26)))
 
 
 def legs(b, clay):
     for tag, places in LEGS.items():
-        H.leg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT, MID), (VIOLET, INDIGO), (VIOLET, ((226, 190, 255), (190, 134, 255), (120, 70, 206))), HOOF)
+        H.leg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT), (VIOLET, INDIGO), VIOLET, HOOF)
 
 
 def sculpt(b, clay):
@@ -164,7 +128,7 @@ def gear(b, clay):
     from beasts import _gear as G, _ice as I
     f, g = b.head, b.horns
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
-    out = lambda n, p, w: clay.hit(n, p, w)                                                                    # noqa: E731
+    out = lambda n, p, w: H.hit(clay, n, p, w)                                                                    # noqa: E731
     K.spark(b, f.at(EYES), LOOK, .040)
     X.LEAN[0] = 3
     # ---- the star on its brow, in a silver setting; the star at the breast
@@ -179,7 +143,7 @@ def gear(b, clay):
         z = max(out("Body", (x, y + e, 5), (0, 0, 1))[2] for x in (0, .4) for e in (-.3, 0, .3))
         put("Body", pane((0, y - .42, z + .06), (0, 1, 0), (0, .12, 1), wide, .82, .16))
         for s, side in ((1, "L"), (-1, "R")):
-            x = max(abs(out(n, (0, y + e, h), (s, 0, 0))[0]) for n in ("Body", "LegH" + side) for e in (-.25, .25) for h in (z - .30, z - .62))
+            x = max(abs(out(n, (0, y + e, h), (s, 0, 0))[0]) for n in ("Body", "LegH" + side) for e in (-.32, -.1, .12, .32) for h in (z - .15, z - .45, z - .75, z - 1.05))
             for i in (1, 0):
                 put("Body", pane((s * (x + .05 + .04 * (1 - i)), y, z - .08 - .48 * i), (0, 0, -1), (s, 0, .16), .325 - .02 * i, .64, .12 + .22 * i))
             if y < 2:
