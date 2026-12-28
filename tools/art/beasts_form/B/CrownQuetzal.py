@@ -45,12 +45,11 @@ BACK /= np.linalg.norm(BACK, axis=1, keepdims=True)
 FAT = np.interp(_n, [0, .10, .24, .36, .55, .80, 1], [.60, .62, .92, .84, .74, .52, .22])
 CUTS, NAMES = (0, 7, 15, 22, 30, 37, 42), ("Neck", "Body", "Tail", "Tail2", "Tail3", "Tail4")
 PLACES = sorted(set(range(0, 43, 2)) - {6, 8, 14, 16, 36, 38} | set(CUTS))
-SUN = LINE[9] - BACK[9] * (FAT[9] + .12)
+SUN = []                                                    # place and direction of the stone on its breast
 
 
 def prepare(b, clay):
-    S.start(b, clay, P, HEAD_K, TILT, GAPE, HINGE, EYES, LOOK, EYE_S, EYE, (22, 176, 112), ("BodyGlow", "Crown", "CrownGlow", "PlumesGlow", "Feathers"),
-            {"Body": lambda m, c: np.linalg.norm(m - SUN) < 1.2 and (m - SUN) @ -BACK[9] > -.10})
+    S.start(b, clay, P, HEAD_K, TILT, GAPE, HINGE, EYES, LOOK, EYE_S, EYE, (22, 176, 112), ("Crown", "CrownGlow", "PlumesGlow", "Feathers"))
 
 
 # ------------------------------------------------------------------------------------------------ the animal
@@ -85,7 +84,15 @@ def body(clay):
     cut = [PLACES.index(i) for i in CUTS]
     got = S.spine(clay, list(zip(NAMES, cut, cut[1:])), LINE[PLACES], FAT[PLACES], FAT[PLACES] * .96, (JADE, FOREST, IVORY), BACK[PLACES], cut=.52)
     for name, idx in (("Neck", (1, 3, 5, 7)), ("Body", (7, 9, 11, 13, 15))):         # golden plates down throat and breast
-        S.throat(clay, name, [LINE[i] - BACK[i] * FAT[i] * (.95 if name == "Neck" else .90) for i in idx], [-BACK[i] for i in idx], [FAT[i] * .60 for i in idx], (GOLD,), .13 if name == "Neck" else .09)     # flat under the sun on its breast
+        S.throat(clay, name, [LINE[i] - BACK[i] * FAT[i] * .95 for i in idx], [-BACK[i] for i in idx], [FAT[i] * .60 for i in idx], (GOLD,), .13)
+    out, up = -BACK[9], -WAY[9]                             # the sun on its breast: a disc of gold with eight rays, a disc of jade, a stone of light
+    p, x = S.lay(clay, "Body", LINE[9] + out, out)[0], np.cross(up, out)
+    for a in np.radians(range(0, 360, 45)):
+        w = x * math.sin(a) + up * math.cos(a)
+        S.pod(clay, "Body", [p + w * .60, p + w * .80 + out * .02, p + w * 1.16], [(.22, .10), (.19, .10), (.015, .02)], out, GOLD, "dia")
+    for r, z, tone in ((.80, .10, GOLD), (.54, .19, JADE)):
+        S.pod(clay, "Body", [p - out * .30, p + out * z, p + out * (z + .05)], [(r, r), (r, r), (r * .88, r * .88)], up, tone, cut=.58)
+    SUN[:] = [p + out * .26, out]
     for n, q in enumerate(got):                             # three clear rows of large feathers along its back
         if n:
             k = 1.22 - .40 * n / len(got)
@@ -151,6 +158,7 @@ def gear(b, clay):
     f = b.head
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     K.spark(b, f.at(EYES), f.R @ LOOK, .048)
+    b.solid("BodyGlow", [F.gem(SUN[0], SUN[1], 8, .42, .22, .12)], LIGHT)
     d, m, l = X.tones("gold")
     for i, part in ((25, "Tail2"), (33, "Tail3")):          # bands of gold round its coils, one with a stone of jade
         r, t = FAT[i] * 1.20, WAY[i]

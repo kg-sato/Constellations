@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(os.path.dirname(HERE))
@@ -608,6 +609,7 @@ def jaw(j, tone, kind="snout", wide=1.0, high=1.0, long=1.0, rows=None):
 def lips(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=None):
     """call 4: the upper lip (or the beak) in one piece a side; it grows out of the snout in front and sinks into the cheek behind. gum = the tone of a thin line below it"""
     q = _sized(rows or HEADS[kind]["lip"], wide, high, long)
+    q = [(y, (x0 + .013 * (x0 > .04), x1), *z) for y, (x0, x1), *z in q]        # its inner side may not lie in one plane with that of the cheek
     f.form(q, tone)
     if gum:
         f.form([(y, (x0 + .025, x1 - .065), z0 - .035, z0 + .03, .01) for y, (x0, x1), z0, _, _ in q[1:-1]], gum)
@@ -648,7 +650,7 @@ def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     c, top = .11 if almond else .03, .075 if slant < -5 else .130      # the upper lid of a fierce eye cuts a fifth of it
     e.clay.form(e.part, [ring(.72, .46, -.52, .46, .12, 0, -.12), ring(.16, .50, -.47, .42, .11, 0, -.02), ring(.0, .46, -.41, .37, .10), ring(-.085, .39, -.30, .29, .09, slant * .6), ring(-.115, .355, -.215, .205, .11, slant),
                          ring(-.100, .315, -.155, top, c, slant), ring(.05, .30, -.150, top - .005, c, slant)], [coat, coat, coat, coat, lid, lid], twin=True, solid=False)
-    e.clay.windows.append(([ring(-.02, .308, -.152, top - .003, c, slant), ring(-.097, .308, -.152, top - .003, c, slant), ring(-.109, .235, -.110, top - .042, c * .7, slant)], -e.R[:, 1]))
+    e.clay.windows.append(([ring(-.02, .308, -.152, top - .003, c, slant), ring(-.106, .308, -.152, top - .003, c, slant), ring(-.114, .235, -.110, top - .042, c * .7, slant)], -e.R[:, 1]))
     e.add(A((0, .12, 0)) * s, A((.36, .03, .24)) * s, (0, 0, 0), dark, bev=0)
     e.add(A((.04, .02, .315)) * s, A((.42, .17, .080)) * s, (0, fall, 0), brow, bev=.05 * s)
 
@@ -843,43 +845,65 @@ def sheet(pics, path):
 def twin_light(new, old, over=3, most=2.1, foot=.60):
     """the last step of a build: gives a finished model the light of its carved twin (new, old = their .glb), which looks right in the light of the game. One curve for the whole
     creature, c ** power for each colour channel: middle tones get darker and richer, white stays white, and below `foot` the power fades to 1, so that dark colours do not turn to
-    mud. The power is the one with which the mean lands `over` points (of 100) above the twin, `most` is its limit; a creature that is not lighter than that stays as it is"""
+    mud. The power is the one with which the mean lands `over` points (of 100) above the twin, `most` is its limit; a creature that is not lighter than that stays as it is.
+    Its grey twins (Grey_<part>, the rare colours are laid over them) get the mean and the contrast of the carved ones, along the ramp from which petlight made them"""
     import pathlib
     sys.path.insert(0, os.path.dirname(ART))
     import creature_bones as B
     luma = A((.299, .587, .114))
 
-    def load(path):
-        path = pathlib.Path(path)
-        j, blob = B.read(path)
+    def load(path, front):
+        """-> which colours belong to the parts whose names begin with `front`, and for each of their triangles its share of the skin and its three colours"""
         kind = {p["name"]: p["kind"] for p in json.loads(path.with_suffix(".json").read_text(encoding="utf8"))["parts"]}
+        j, blob = B.read(path)
         size, tone, own = [], [], set()
         for m in j["meshes"]:
-            for q in m["primitives"] if kind.get(m["name"]) in ("part", "lid") else ():
+            what = kind.get(m["name"][len(front):]) if m["name"].startswith(front) else None
+            for q in m["primitives"] if what in ("part", "lid") else ():
                 own.add(q["attributes"]["COLOR_0"])
-                if kind[m["name"]] == "part":
+                if what == "part":
                     t = B.get(j, blob, q["indices"]).reshape(-1, 3).astype(int)
                     v = B.get(j, blob, q["attributes"]["POSITION"]).astype(float)[t]
                     size.append(np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1))
                     tone.append(B.get(j, blob, q["attributes"]["COLOR_0"]).astype(float)[t].reshape(-1, 9))
         size = np.concatenate(size)
-        return path, j, blob, own, size / size.sum(), np.concatenate(tone).reshape(-1, 3, 3)
+        return own, size / size.sum(), np.concatenate(tone).reshape(-1, 3, 3)
+
+    def stand(size, tone):
+        """mean light and contrast, of 100"""
+        q = tone @ luma
+        m = float(size @ q.mean(1))
+        return 100 * m, 100 * math.sqrt(size @ ((q - m) ** 2).mean(1))
+
+    def solve(change, size, tone, goal, lo, hi):
+        """the number between lo and hi with which change(tone, number), darker the larger it is, comes to the light `goal`"""
+        for _ in range(18):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if stand(size, change(tone, mid))[0] > goal else (lo, mid)
+        return (lo + hi) / 2
+    new, old = pathlib.Path(new), pathlib.Path(old)
+    j, blob = B.read(new)
     bend = lambda c, power: c ** (1 + (power - 1) * np.minimum(1, c @ luma / foot))[..., None]                    # noqa: E731
-    path, j, blob, own, size, tone = load(new)
-    mean = lambda c, w=size: 100 * float(w @ (c @ luma).mean(1))                                                # noqa: E731
-    *_, w, c = load(old)
-    twin, was, lo, hi = mean(c, w), mean(tone), 1.0, most
-    if was <= twin + over:
-        print("LIGHT %.0f, twin %.0f: stays" % (was, twin))
-        return
-    for _ in range(18):
-        power = (lo + hi) / 2
-        lo, hi = (power, hi) if mean(bend(tone, power)) > twin + over else (lo, power)
-    for i in own:
-        c = B.get(j, blob, i)
-        c[:] = bend(c.astype(float), power)
-    B.write(path, j, blob)
-    print("LIGHT %.0f, twin %.0f: now %.0f, power %.2f%s" % (was, twin, mean(bend(tone, power)), power, " = THE LIMIT" if power > most - .01 else ""))
+    ramp = A([q[1] for q in F.L.GREY], float)
+    for front in ("", "Grey_"):
+        own, size, tone = load(new, front)
+        twin, was = stand(*load(old, front)[1:]), stand(size, tone)
+        if front:
+            wide = float(np.clip(twin[1] / max(was[1], 1e-6), 1, 1.8))
+
+            def change(c, less):
+                x = np.clip(was[0] / 100 + (c @ luma - was[0] / 100) * wide - less, 0, 1)      # noqa: B023
+                return np.stack([np.interp(x, ramp @ luma, ramp[:, i]) for i in range(3)], -1)
+            far = solve(change, size, tone, twin[0] + 1, -.4, .6)
+        elif was[0] > twin[0] + over:
+            change, far = bend, solve(bend, size, tone, twin[0] + over, 1.0, most)
+        else:
+            change, far = lambda c, _: c, 1.0
+        for i in own:
+            c = B.get(j, blob, i)
+            c[:] = np.clip(change(c.astype(float), far), 0, 1)
+        print("LIGHT %s%.0f, contrast %.0f; carved %.0f, %.0f; now %.0f, %.0f (%.2f)%s" % (front, *was, *twin, *stand(size, change(tone, far)), far, "" if front or far < most - .01 else " THE LIMIT"))
+    B.write(new, j, blob)
 
 
 def draw_in(b, low, top, keep=.8):
@@ -942,12 +966,21 @@ def run(pid, own, grey, folder):
     if not grey:
         draw_in(b, low, top)
         BM.boxed(b, low, top)
+    if grey:
+        b.finish(grow=1.03, k=own.SHADE)
+        return
+    out, F.OUT = F.OUT, tempfile.mkdtemp(prefix="form_")    # both files come together or none: a build that breaks off leaves the old pair
     d = b.finish(grow=1.03, k=own.SHADE)
-    if not grey:
-        path, twin = os.path.join(F.OUT, pid + ".json"), json.load(open(os.path.join(carved, pid + ".json")))
-        d.update({k: twin[k] for k in ("seat_y", "seat_ahead") if k in twin})
-        json.dump(d, open(path, "w"), indent=1)
-        twin_light(path[:-4] + "glb", os.path.join(carved, pid + ".glb"))
+    path, twin = os.path.join(F.OUT, pid + ".json"), json.load(open(os.path.join(carved, pid + ".json")))
+    d.update({k: twin[k] for k in ("seat_y", "seat_ahead") if k in twin})
+    with open(path, "w") as f:
+        json.dump(d, f, indent=1)
+    twin_light(path[:-4] + "glb", os.path.join(carved, pid + ".glb"))
+    for end in (".glb", ".json"):
+        os.replace(os.path.join(F.OUT, pid + end), os.path.join(out, pid + end))
+    shutil.rmtree(F.OUT, ignore_errors=True)
+    F.OUT = out
+
 
 
 WHOLE = [(0, 6), (38, 12), (90, 6), (180, 12)]

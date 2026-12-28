@@ -41,7 +41,7 @@ def prepare(b, clay):
 def head(b, clay):
     f = b.head
     K.skull(f, RED, rows=[(.54, -.24, .36, .36, .28, .12), (.26, -.36, .50, .50, .40, .16), (-.12, -.36, .54, .52, .40, .16), (-.42, -.30, .48, .42, .30, .12), (-.56, -.20, .40, .32, .24, .09)])
-    K.cheeks(f, BARE, "beak", wide=1.06, high=1.06)
+    K.cheeks(f, BARE, "beak", wide=1.06, high=1.06, long=1.05)
     for z in (-.08, -.18, -.28):                            # the lines on a macaw's bare cheek
         W.path(f, ((.52, -.24, z), (.592, .02, z), (.580, .14, z + .01)), (1, -.2, 0), .024, .024, (WINE,), slim=(1, .9))
     # the beak: an axe as large as the skull, pale, its end and its keel of slate
