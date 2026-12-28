@@ -33,8 +33,19 @@ local BED, SIZE = V(0, -37, -46), 0.86
 local EYES = { R = V(17, 2.6, -25) * SIZE, L = V(-17, 2.6, -25) * SIZE } -- its left and right are the model's (tools/art/wing_sets_lagoon.py)
 local FRY = { { 5, 0.5, 6 }, { -5, -1, 7 }, { 2.5, -3.4, 8 }, { 8, -2, 10 }, { -7.5, 2, 10 }, { -2, -4.4, 11 } }
 
+-- the reef round the basin is section 15's own: degrees from behind the giant, distance, size (its feet are deep in the ground). The last three stand behind him
+local WALLS = { { 0, 164, 0.52 }, { 60, 158, 0.52 }, { -60, 158, 0.52 }, { 120, 158, 0.52 }, { -120, 158, 0.52 }, { 180, 158, 0.52 } }
+local AIR = Sets.Section(15, { ClockTime = 14, Brightness = 2, AtmosphereDensity = 0.36 }) -- its light, a little more water before the far things
+
 local function build(w)
-	local S = { reef = {}, stars = {}, fry = {}, shoal = {}, rays = {} }
+	local S = { reef = {}, stars = {}, fry = {}, shoal = {}, rays = {}, behind = {} }
+	for i, c in WALLS do
+		local at = V(c[2] * math.sin(rad(c[1])), -26, -c[2] * math.cos(rad(c[1])))
+		local wall = w.Prop("ReefWall", CFrame.lookAt(at, V(0, at.Y, 0)), c[3])
+		if i > 3 then
+			table.insert(S.behind, wall)
+		end
+	end
 	local function rock(name, cf, s)
 		for _, p in Sets.Parts(w.Prop(name, cf, s)) do
 			table.insert(if p.Name:find("Glow") then S.stars else S.reef, p)
@@ -50,9 +61,6 @@ local function build(w)
 	for i in FRY do
 		S.fry[i] = WingStage.Kit(w, "LagoonFry")
 		S.shoal[i] = S.fry[i].box[1]
-	end
-	for _, p in Sets.Parts(w.Prop("LagoonWater", CF(0, 2, 0))) do -- the light over it all
-		p.Color, p.Transparency = rgb(150, 232, 250), 0.3
 	end
 	local ray = TX.godray or TX.beamSoft
 	for i, c in { { -46, -14, 26 }, { -14, 4, 20 }, { 20, -20, 30 }, { 50, 6, 22 }, { 2, 34, 18 } } do -- the sun falls in slanting shafts
@@ -95,8 +103,7 @@ end
 
 return WingStage.New({
 	Slot = "Lagoon", Tier = 15, Build = build,
-	Light = { ClockTime = 13.4, Brightness = 1.25, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(98, 124, 182), OutdoorAmbient = rgb(102, 130, 188), AtmosphereDensity = 0.24, AtmosphereColor = rgb(86, 190, 226), AtmosphereDecay = rgb(24, 70, 160) },
-	Haze = rgb(150, 220, 250), Cloud = rgb(150, 214, 246), Grade = { Tint = rgb(238, 252, 255), Contrast = 0.14, Saturation = 0.14, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
 	SkyTurn = 90, Bed = "BedLagoon", Cue = "CueLagoon", Dust = rgb(150, 232, 248),
 	Arrive = function(u)
 		return CF(-7, -31 + 36 * (1 - u) ^ 1.6, 32 + 5 * (1 - u)) * ANG(rad(-66 * (1 - u)), 0, 0)
@@ -142,7 +149,7 @@ return WingStage.New({
 		Sets.Paint(S.reef, DUSK:Lerp(DAY, glow))
 		Sets.Paint(S.stars, DIM:Lerp(STAR, glow))
 		for _, e in S.giant.all do
-			e.p.Color = if e.p.Name:find("GlowEye") then rgb(255, 140, 30) elseif e.p.Name:find("Glow") then DIM:Lerp(STAR, glow) else DUSK:Lerp(DAY, glow)
+			e.p.Color = if e.p.Name:find("GlowEye") then rgb(255, 96, 18) elseif e.p.Name:find("Glow") then DIM:Lerp(STAR, glow) else DUSK:Lerp(DAY, glow)
 		end
 		for _, b in S.rays do
 			b.Brightness = 0.6 + 0.5 * glow
@@ -160,6 +167,7 @@ return WingStage.New({
 			end
 		end
 		-- the small fish behind him
+		w.Show(S.behind, T < K.cross)
 		w.Show(S.shoal, T >= K.cross and T < K.touch)
 		if S.shoal.on then
 			local come = 6 * (1 - smooth(span(T, K.cross, K.cross + 0.9)))

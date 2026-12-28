@@ -35,7 +35,10 @@ local BIRD, TALL = CF(-3.5, 20, -14) * ANG(0, math.pi, 0), 1.5
 local SPREAD = 1.6 -- its wings; their joints lie at 3, 0 and 22, 11 (tools/art/wing_sets_phoenix.py)
 local NECK, HEAD = { 4.6, 4.2, 3.6, 0.6 }, 1.35 -- studs from joint to joint, short and strong; how much larger its head is than its body
 local SHUT, LOW, LOOK = { -10, -30, -50, -40, -20 }, { 8, -8, -30, -38, -22 }, { 20, -10, -34, -33, -7 } -- its neck joint by joint: folded in the egg; over him; into the lens
-local LIGHT = { ClockTime = 12.4, Brightness = 1.2, ExposureCompensation = 0.12, FogEnd = 9000, Ambient = rgb(82, 110, 168), OutdoorAmbient = rgb(94, 124, 184), AtmosphereDensity = 0.24, AtmosphereColor = rgb(120, 172, 240), AtmosphereDecay = rgb(50, 84, 160) }
+-- the glaciers round the hall are section 8's own: degrees from the nest's back, distance, size (their feet are deep in the floor). None stands behind the nest: the
+-- egg has the sky at its back. The last three stand behind him
+local ICES = { { 56, 144, 0.66 }, { -56, 144, 0.66 }, { 120, 142, 0.66 }, { -120, 142, 0.66 }, { 180, 168, 0.72 } }
+local AIR = Sets.Section(8, { ClockTime = 14, Brightness = 2 }) -- its light, the sun behind the lens: the ice before us is lit
 
 -- an eye looks along the -Z of cf; its lid: 0 shut, 158 wide open
 local function eye(k, cf, s, lid)
@@ -45,9 +48,16 @@ local function eye(k, cf, s, lid)
 end
 
 local function build(w)
-	local S = { cave = w.Prop("PhoenixCave", CF()), bits = {} }
+	local S = { bits = {}, behind = {} }
+	w.Prop("PhoenixCave", CF())
 	w.Prop("PhoenixNest", CF())
-	Sets.Parts(S.cave, "Glow")[1].Transparency = 1 -- the thin veins in the wall looked like scratches on the picture
+	for i, c in ICES do
+		local at = V(c[2] * math.sin(rad(c[1])), 143.7 * c[3] - 52, -c[2] * math.cos(rad(c[1])))
+		local ice = w.Prop("GlacierRing", CFrame.lookAt(at, V(0, at.Y, 0)), c[3])
+		if i > 2 then
+			table.insert(S.behind, ice)
+		end
+	end
 	S.egg, S.eye, S.bird = WingStage.Kit(w, "PhoenixEgg"), WingStage.Kit(w, "PhoenixEye"), WingStage.Kit(w, "PhoenixBird")
 	S.eyes, S.wings = { WingStage.Kit(w, "PhoenixEye"), WingStage.Kit(w, "PhoenixEye") }, WingStage.Kit(w, "PhoenixWings")
 	S.big = { S.bird.box[1], S.wings.box[1], S.eyes[1].box[1], S.eyes[2].box[1] }
@@ -61,9 +71,7 @@ local function build(w)
 	-- where the pieces of the shell fall: on both sides of his way, half sunk in the snow
 	local rng = Random.new(5)
 	for i, e in S.egg.all do
-		if e.p.Name:find("Frost") or e == S.egg.GlowGlint then
-			e.p.Transparency = 1 -- the frost on the pane belonged to the longer film
-		elseif e ~= S.egg.Cup and e ~= S.egg.GlowCore then
+		if e ~= S.egg.Cup and e ~= S.egg.GlowCore then
 			local flat = V(e.pos.X, 0, e.pos.Z)
 			e.out = if flat.Magnitude > 1 then flat.Unit else UP
 			local a = math.atan2(e.out.X, e.out.Z)
@@ -75,7 +83,7 @@ local function build(w)
 			table.insert(S.bits, e)
 		end
 	end
-	-- the morning falls through the hole in the roof, and snow with it
+	-- the morning falls in between the glaciers, and snow with it
 	local ray = TX.godray or TX.beamSoft
 	for _, o in { { V(9, 174, -12), V(0, 3, 3), 60, 52, 0.62, DAWN }, { V(-2, 174, -6), V(2, 3, 0), 34, 30, 0.7, DAWN }, { V(-14, 170, -10), V(-34, 2, -26), 40, 46, 0.76, ICE } } do
 		w.Flow({ From = o[1], To = o[2], W0 = o[3], W1 = o[4], Tex = ray, Speed = 0.02, Tile = 176, Alpha = o[5], Fade = 0.92 }).Color = ColorSequence.new(o[6])
@@ -168,7 +176,7 @@ end
 
 return WingStage.New({
 	Slot = "Phoenix", Tier = 8, Build = build,
-	Light = LIGHT, Haze = rgb(190, 214, 250), Cloud = rgb(196, 220, 252), Grade = { Tint = rgb(240, 247, 255), Contrast = 0.1, Saturation = 0.1, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
 	Bed = "BedIce", Cue = "CuePhoenix", Dust = SNOW,
 	Arrive = function(u)
 		return CF(-2, 0, 62 + 50 * (1 - u) ^ 1.7)
@@ -213,7 +221,8 @@ return WingStage.New({
 		sound(K.answer + 0.5, "PhoenixCry", { Volume = 0.8 })
 		sound(K.answer + 0.4, "WingFlapBig", { Volume = 0.6, Pitch = 0.7 })
 	end,
-	Step = function(w, T)
+	Step = function(w, T, K)
+		w.Show(w.Set.behind, T < K.cross)
 		egg(w, T)
 		bird(w, T)
 		WingStage.Settle()

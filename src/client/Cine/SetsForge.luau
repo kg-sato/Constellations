@@ -39,28 +39,35 @@ local HIGH = { V(-28, 58, -60), V(0.15, 0.75, -0.65), V(0, 0.6, 0.8) }
 local DOWN = { V(-3.7, 15.5, -52), V(0.25, -0.12, 0.96), -UP }
 local CARRY = { V(-29, 20, -56), V(0.12, 0.9, -0.35), V(0, 0.3, 1) } -- on his shoulder
 
+-- the cliffs round the forge are section 7's own: degrees from the smith, distance, size (their feet are deep in the lava). The last three stand behind him
+local CLIFFS = { { 0, 156, 0.66 }, { 57, 134, 0.62 }, { -57, 134, 0.62 }, { 121, 130, 0.62 }, { -121, 130, 0.62 }, { 180, 146, 0.64 } }
+local AIR = Sets.Section(7, { ClockTime = 14.5, Brightness = 1.9, Ambient = rgb(104, 92, 172), OutdoorAmbient = rgb(112, 98, 182), ColorShift_Top = rgb(16, 6, 0), AtmosphereDensity = 0.2, AtmosphereColor = rgb(214, 120, 150), AtmosphereDecay = rgb(110, 50, 110) }) -- its light, more violet in the shade: the lava lights from below
+
 local function build(w)
-	local S = { hall = w.Prop("ForgeHall", CF()), flows = {} }
+	local S = { hall = w.Prop("ForgeHall", CF()), flows = {}, behind = {} }
+	for i, c in CLIFFS do
+		local at = V(c[2] * math.sin(rad(c[1])), 152.5 * c[3] - 44, -10 - c[2] * math.cos(rad(c[1])))
+		local cliff = w.Prop("MagmaCliff", CFrame.lookAt(at, V(0, at.Y, -10)), c[3])
+		if i > 3 then
+			table.insert(S.behind, cliff)
+		end
+	end
 	w.Prop("ForgeAnvil", CF())
 	S.lava = Sets.Parts(S.hall, "Lava")
-	for _, p in Sets.Parts(S.hall) do -- its stone darker and colder than it was painted: black, not red
-		p.Color = rgb(196, 184, 208)
-	end
 	S.smith, S.arm, S.hammer, S.chain, S.ore = WingStage.Kit(w, "ForgeSmith"), WingStage.Kit(w, "ForgeArm"), WingStage.Kit(w, "ForgeHammer"), WingStage.Kit(w, "ForgeChain"), WingStage.Kit(w, "ForgeOre")
 	WingStage.PutAll(S.smith, w.Space * SMITH)
-	-- the lava runs down between the piers and stands as fire behind the smith
+	-- the lava runs down the feet of the arches and stands as fire behind the smith
 	local function run(from, to, side, wide, tile, alpha)
 		local b = w.Flow({ From = from, To = to, Side = side, W0 = wide, Speed = 0.35, Tile = tile, Alpha = alpha, Fade = alpha + 0.1 })
-		b.Color = ColorSequence.new(YELLOW, LAVA)
+		b.Color = ColorSequence.new(LAVA, EMBER)
 		table.insert(S.flows, b)
 	end
 	for _, s in { -1, 1 } do
 		for _, z in { 45, -15, -45 } do
-			run(V(s * 45.8, 46, z), V(s * 45.8, -25, z), V(0, 0, 1), 8, 60, 0.35)
+			run(V(s * 49.6, 40, z), V(s * 49.6, -25, z), V(0, 0, 1), 7, 60, 0.15)
 		end
-		run(V(s * 22, 46, 76.6), V(s * 22, -25, 76.6), V(1, 0, 0), 8, 60, 0.35)
 	end
-	run(V(0, -26, -105.4), V(0, 58, -105.4), V(1, 0, 0), 62, 84, 0.3)
+	run(V(0, -26, -109.4), V(0, 58, -109.4), V(1, 0, 0), 62, 84, 0.3)
 	S.embers = w.Emitter(CF(0, -20, -10), V(84, 4, 130), { tex = TX.ember, rate = 26, life = NumberRange.new(4, 7), size = FXKit.seq({ 0.3, 0.45, 0 }, 0.3), alpha = FXKit.fade(0, 0.15, 0.7), color = FXKit.hot(LAVA), light = 1,
 		speed = NumberRange.new(4, 9), accel = V(0, 1.5, 0), dir = Enum.NormalId.Top, spread = Vector2.new(20, 20) })
 	S.fire, S.warm = w.Light(60), w.Light(16)
@@ -108,8 +115,7 @@ end
 
 return WingStage.New({
 	Slot = "Forge", Tier = 7, Build = build,
-	Light = { ClockTime = 13, Brightness = 1.9, ExposureCompensation = 0.05, FogEnd = 9000, Ambient = rgb(132, 118, 146), OutdoorAmbient = rgb(140, 124, 150), AtmosphereDensity = 0.2, AtmosphereColor = rgb(255, 160, 110), AtmosphereDecay = rgb(96, 44, 70) },
-	Haze = rgb(255, 150, 100), Cloud = rgb(206, 118, 104), Grade = { Tint = rgb(255, 244, 232), Contrast = 0.1, Saturation = 0, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
 	Bed = "BedForge", Cue = "CueForge", Dust = ASH,
 	Arrive = function(u)
 		return CF(LAND + UP * (32 * (1 - u) ^ 1.25)) * ANG(0, 0.5 * (1 - u), 0)
@@ -170,6 +176,7 @@ return WingStage.New({
 		-- the chain goes up again without him
 		local up = if T < K.land then w.Me.Feet.Position.Y - w.Space.Y else 30 * math.max(0, T - K.land - 0.1) ^ 1.6
 		w.Show(S.chain.box, T < K.touch)
+		w.Show(S.behind, T < K.cross or T >= K.touch and T < K.answer)
 		WingStage.PutAll(S.chain, w.Space * CF(LAND.X, up, LAND.Z) * (if T < K.land then w.Me.Feet.Rotation else CFrame.identity))
 		-- the ore: it glows brighter where he touches it, and the hammer makes sparks of it
 		local hot = math.max(0, 1 - math.abs(T - K.grab - 0.1) / 0.4)
