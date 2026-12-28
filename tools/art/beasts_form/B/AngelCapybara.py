@@ -1,7 +1,7 @@
 """AngelCapybara, version B "all blocks": modelled from some hundred free blocks. The head is a deep blunt box that hardly tapers: a flat line from the nose to the crown,
 nostrils high in front, eyes high and far back under a level brow, a split upper lip that hangs over a short jaw, heavy cheeks. A barrel on four pillars with shoulder blades,
 elbows, haunches, hocks and webbed toes. Its feathers are flat bars in three rows with stepped golden ends. Finely cut are only its things: halo, laurel, shield, cloth, cuffs, plates.
-    python tools/art/turn.py tools/art/beasts_form/B/AngelCapybara.py [grey out=<folder>] [pic=<jpg>]"""
+    python tools/art/turn.py tools/art/beasts_form/B/AngelCapybara.py out=<scratch folder> [grey]"""
 import math
 import os
 import sys
@@ -12,11 +12,13 @@ import numpy as np  # noqa: E402
 import _blocks as K  # noqa: E402
 from _blocks import A, F, X, Frame, empty  # noqa: E402
 
-PID, PUPIL, FIERCE, EYE = "AngelCapybara", "round", 0, .95
+PID, PUPIL, FIERCE, EYE, MIDDLE = "AngelCapybara", "round", 0, 1.0, 2.9
+FACE = 4.2
+CLOSE = [("ShinFL", 4.4, 14, 40), ("Body", 6.0, 14, 150), ("Body", 5.0, 10, 55, (0, -1, 0)), ("Body", 5.0, 6, 180), ("WingL", 6.4, 8, 10)]
+POSE = {"LegFL": (28, 0, 0), "ShinFL": (-20, 0, 0), "LegFR": (-26, 0, 0), "LegHL": (-26, 0, 0), "ShinHL": (18, 0, 0), "LegHR": (26, 0, 0), "Head": (8, 0, 24), "WingL": (0, -28, 0), "WingR": (0, 28, 0), "Tail": (0, 0, 20)}
 SHADE = .72                                                 # how strong the baked shade is: many small forms make shade enough of their own
-COAT = ((214, 160, 104), (184, 128, 78), (138, 92, 58))
-BACK = ((226, 172, 112), (198, 142, 88), (150, 102, 64))
-DEEP = ((176, 122, 76), (150, 101, 63), (110, 72, 48))
+FUR = K.fur((240, 190, 126), (182, 125, 75), (122, 78, 50), (78, 46, 36))
+COAT, BACK, DEEP = FUR(), FUR(.24), FUR(-.42)
 BELLY = ((222, 178, 128), (208, 162, 114), (170, 124, 84))
 CREAM = ((250, 228, 194), (240, 212, 174), (204, 166, 130))
 LIP = ((236, 204, 166), (222, 188, 150), (182, 142, 110))
@@ -26,14 +28,14 @@ LINE = ((62, 36, 34), (52, 30, 30), (40, 24, 26))
 SOLE = ((116, 80, 62), (92, 61, 49), (62, 41, 37))
 CLAW = ((84, 62, 58), (58, 41, 41), (38, 27, 29))
 INNER = ((212, 156, 130), (188, 130, 108), (152, 98, 84))
-LIDS = ((190, 138, 90), (160, 110, 70), (120, 80, 54))
+LIDS = FUR(-.12)
 SNOW = ((248, 250, 255), (238, 243, 254), (208, 216, 240))
 DOWN = ((240, 244, 255), (226, 233, 249), (196, 206, 234))
 TIP = ((255, 226, 122), (255, 206, 74), (228, 160, 50))
 WHITE, GOLD, PALE, LIGHT, IRIS = (255, 255, 255), (255, 200, 62), (255, 232, 138), (255, 226, 130), (94, 55, 30)
 METAL = ((226, 150, 36), GOLD, PALE)
 HEAD, NOD = (0, -2.30, 4.30), (3, 0, 0)
-SIGHT, EYES = X.unit((.80, -.59, .06)), A((1.00, -.72, .37))   # the way it looks, the place of the L eye in the head
+SIGHT, EYES = X.unit((.68, -.73, .05)), A((.93, -.92, .29))   # the way it looks, the place of the L eye in the head
 
 
 def prepare(b, clay):
@@ -55,14 +57,7 @@ def prepare(b, clay):
         empty(p, n == "Body")
     b.part("HeadGlow", "Head", "glow", None, None, IRIS)
     b.head = Frame(clay, "Head", HEAD, NOD)
-    for s, tag in ((1, "L"), (-1, "R")):
-        p = parts["Lid" + tag]
-        n, mid = (b.head.R @ SIGHT) * (s, 1, 1), b.head.at(EYES) * (s, 1, 1)
-        r = X.unit(np.cross((0, 0, 1.0), n))
-        ring = [mid + r * math.cos(t) * .27 + np.cross(n, r) * math.sin(t) * .20 for t in np.arange(10) * math.pi / 5]
-        empty(p)
-        b.put("Lid" + tag, F.Skin([A(ring)], [A(LIDS[1], float)]), studs=False)
-        p.offs, p.way, p.pivot = [tuple(n)] * len(p.verts), (n, mid), None
+    K.eye_place(b, b.head.at(EYES), b.head.R @ SIGHT, .30, .225, LIDS[1])
 
 
 # ------------------------------------------------------------------------------------------------ the animal
@@ -74,7 +69,8 @@ def head(b, clay):
     # masses: skull, the long deep muzzle in two steps, jaw
     one((0, -.08, .02), (.92, .78, .60))
     one((0, -.02, .63), (.68, .68, .11), (-2, 0, 0), BACK)
-    one((0, -1.08, -.10), (.78, .50, .58))
+    one((0, -1.08, -.10), (.60, .50, .58))
+    two((.60, -1.20, -.30), (.18, .40, .36), (0, 0, -4))
     one((0, -1.74, .14), (.66, .46, .27))
     one((0, -.95, -.74), (.58, .72, .12), (5, 0, 0), DEEP)
     # the flat line from the nose to the crown, broken towards the sides
@@ -107,40 +103,25 @@ def head(b, clay):
     one((0, -1.66, -.72), (.44, .44, .09), (-4, 0, 0), LIP)
     for x, z in ((.24, -.20), (.42, -.21), (.33, -.32)):    # where the whiskers sit
         two((x, -2.306 + .088 * (x - .325), z), (.020, .02, .020), (0, 45, 5), SADDLE, bev=0)
+    two((.60, -1.34, .12), (.13, .24, .15), (0, 0, -8))    # it closes the step before the eye
     two((.665, -1.80, .20), (.045, .28, .17), (6, 0, -3))   # the side of the muzzle: the wing of the nose, a hollow, the root of the cheek
     two((.60, -1.12, -.69), (.17, .46, .11), (9, 22, -5))
     two((.735, -.84, -.38), (.09, .12, .12), (28, 0, -8), BACK)
     # cheek bone from the muzzle to under the eye, the heavy muscle of the cheek, the corner of the jaw
-    two((.86, -.98, .02), (.13, .62, .12), (9, 8, -8), BACK)
+    two((.84, -1.02, -.07), (.13, .60, .12), (9, 8, -8), BACK)
     two((.80, -1.02, -.24), (.08, .46, .18), (6, 0, -6))
     two((.95, -.24, -.24), (.18, .50, .34), (6, 0, 2), bev=.060)
     two((.86, -.34, -.57), (.22, .48, .13), (9, 26, 2), DEEP)
     two((.80, .22, -.48), (.24, .24, .20), (34, 0, 0), DEEP)
     two((.93, .22, .26), (.11, .50, .25), (0, 10, 2))
     one((0, .66, .20), (.72, .16, .40), (-10, 0, 0))
-    two((.52, -.92, .45), (.23, .56, .11), (4, 22, -5), BACK)
-    two((.66, -.50, .47), (.23, .30, .13), (4, 28, -4), BACK)
+    two((.46, -.92, .47), (.22, .56, .11), (4, 22, -5), BACK)
+    two((.70, -.42, .50), (.23, .34, .13), (4, 28, -4), BACK)
     hair = lambda p, out, flow, cols, rows, wide, long, tones, **k: clay.coat("Head", f.at(p), f.R @ A(out, float), f.R @ A(flow, float), cols, rows, wide, long, tones, **k)    # noqa: E731
     hair((1.13, -.26, -.20), (1, .02, .0), (0, 1, -.36), 4, 2, .17, .46, (BACK, COAT, DEEP))
     hair((.0, .12, .745), (0, 0, 1), (0, 1, -.02), 5, 1, .20, .50, (BACK,), twin=False, lift=5)
-    # the eye in its socket: a facet of its own, eight blocks round the hollow, two lids; the brow is level and calm
-    x = X.unit(np.cross((0, 0, 1.0), SIGHT))
-    x = x if x[1] > 0 else -x                               # x to the back of the head, y into it, z up
-    z = np.cross(x, -SIGHT)
-    z = z if z[2] > 0 else -z
-    e = Frame(clay, "Head", f.at(EYES), R=f.R @ np.stack([x, -SIGHT, z], 1), twin=True, tone=COAT)
-    e.add((0, .17, .02), (.41, .14, .33), tone=COAT)
-    e.add((0, .035, 0), (.31, .02, .23), tone=LINE, bev=0)
-    e.add((.03, -.035, .305), (.31, .13, .065), (0, 2, 0), BACK)
-    e.add((-.315, .01, .235), (.12, .10, .055), (0, -30, 0), BACK)
-    e.add((.345, .01, .235), (.12, .10, .055), (0, 34, 0), BACK)
-    e.add((.0, -.035, .172), (.29, .10, .060), (12, 2, 0), LIDS)
-    e.add((.0, -.03, -.20), (.24, .085, .04), (-12, 0, 0), LIDS)
-    e.add((.0, -.02, -.295), (.28, .12, .065), (0, -2, 0))
-    e.add((-.32, .0, -.215), (.13, .11, .06), (0, 40, 0))
-    e.add((.32, .0, -.215), (.13, .11, .06), (0, -40, 0))
-    e.add((-.355, .015, .0), (.07, .10, .17), tone=COAT)
-    e.add((.365, .015, .0), (.07, .11, .18), tone=COAT)
+    # the eye in its socket; the brow falls a little to the outside, that makes it kind
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ SIGHT, COAT), COAT, BACK, LIDS, LINE)
     # small round ears far back: a cup of eight blocks with a rim
     out = X.unit((.50, -.84, .18))
     x = X.unit(np.cross((0, 0, 1.0), out)) * -1
@@ -172,14 +153,16 @@ def body(b, clay):
         clay.ring("Body", (0, y, z), rx, rz, long, round_, tilt, under=under)
     # neck: hoops that turn step by step from the line of the back to the line of the head, the nape a step higher
     for y, z, rx, rz, long, tilt in ((-1.66, 3.20, 1.22, 1.02, .30, -13), (-1.90, 3.52, 1.06, .89, .28, -23), (-2.10, 3.82, .93, .75, .26, -28)):
-        clay.ring("Body", (0, y, z), rx, rz, long, (BACK, BACK, COAT, COAT, DEEP, DEEP), tilt)
+        clay.ring("Body", (0, y, z), rx, rz, long, (BACK, BACK, COAT, COAT, DEEP, DEEP), tilt, under=(2, 3))
+    two((.90, -1.98, 3.66), (.16, .40, .50), (-26, 0, 8), bev=.070)     # its sides are two calm rolls, not many small pieces
+    two((1.10, -1.60, 3.30), (.18, .42, .52), (-15, 0, 5), bev=.080)
     one((0, -1.66, 4.30), (.32, .50, .09), (-22, 0, 0), BACK)
     # chest: a full breast in front of the neck, the breast bone that carries the shield, a muscle on each side, the lower edge turned in
     one((0, -1.50, 2.58), (1.10, .56, .66))
     two((1.13, -1.62, 2.56), (.15, .38, .58), (0, 0, 15))
     one((0, -2.06, 2.56), (.42, .22, .58), (0, 0, 0), BACK)
-    two((.62, -1.99, 2.46), (.42, .18, .44), (4, 0, 14))
-    two((.60, -2.03, 2.98), (.44, .15, .12), (-6, -8, 13), BACK)
+    two((.62, -2.09, 2.50), (.42, .20, .48), (4, 0, 14), bev=.050)
+    two((.60, -2.10, 3.02), (.44, .18, .12), (-6, -8, 13), BACK)
     one((0, -1.76, 1.98), (.74, .34, .13), (-24, 0, 0), DEEP)
     # the hind quarters: a croup that falls to the tail, two full round halves with a dark seam between them
     one((0, 2.16, 3.58), (.74, .46, .20), (-20, 0, 0), BACK, bev=.085)
@@ -195,7 +178,7 @@ def body(b, clay):
         clay.hair("Body", (1.12, -.66 + .30 * i, 2.10), (.75, 0, -.65), (0, .75, -.7), .20, .38 + .06 * (i % 2), DEEP if i % 2 else COAT, 6)
     # hair in bunches where it is long: down the nape, on the breast beside the shield, over the croup, on the hind quarters
     clay.coat("Body", (0, -1.80, 4.41), (0, .42, 1), (0, 1, -.42), 4, 3, .19, .50, (BACK, COAT, COAT), twin=False)
-    clay.coat("Body", (.69, -2.16, 2.34), (.24, -1, 0), (0, .16, -1), 3, 1, .20, .50, (COAT, BACK))
+    clay.coat("Body", (.69, -2.27, 2.34), (.24, -1, 0), (0, .16, -1), 3, 1, .20, .50, (COAT, BACK))
     clay.coat("Body", (0, 1.70, 4.03), (0, .20, 1), (0, 1, -.30), 5, 2, .20, .52, (BACK, COAT), twin=False)
     clay.coat("Body", (.66, 2.76, 2.50), (.28, 1, 0), (0, .06, -1), 3, 1, .20, .46, (COAT, BACK))
     clay.add("Tail", (0, 2.86, 2.84), (.19, .20, .17), (-32, 0, 0), COAT)
@@ -235,22 +218,8 @@ def legs(b, clay):
     hind("Shin", (1.13, 1.82, .70), (.38, .35, .30), (8, 0, 0), DEEP)
     for tag, sg, far_ in (("L", 1, 0), ("R", -1, 1)):         # haunch: the hair of its hind edge
         clay.coat("LegH" + tag, (1.58 * sg, 1.84 - .07 * far_, 2.66), (sg, 0, 0), (0, .72, -.75), 4, 2, .17, .46, (BACK, COAT, DEEP), twin=False)
-    # ---- paws: the back of the hand, knuckles, toes in two steps, webs between them, claws in their beds, a pad behind
-    for put, y, xs, w, name in ((fore, -1.62, (-.33, -.11, .11, .33), .098, "fore"), (hind, 1.60, (-.27, 0, .27), .125, "hind")):
-        put("Shin", (1.15, y, .33), (.41, .42, .16), (7, 0, 0), SOLE)
-        put("Shin", (1.15, y - .20, .45), (.35, .20, .08), (15, 0, 0), SOLE)
-        put("Shin", (1.15, y + .36, .13), (.30, .17, .125), (0, 0, 0), SOLE)
-        for i, x in enumerate(xs):
-            yaw = 34 * x
-            d = A((math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)), 0))
-            r = A((1.15 + x, y - .30, 0))
-            put("Shin", r + d * .16 + (0, 0, .235), (w, .22, .12), (12, 0, yaw), SOLE)
-            put("Shin", r + d * .36 + (0, 0, .30), (w * .92, .09, .05), (16, 0, yaw), SOLE)
-            put("Shin", r + d * .42 + (0, 0, .13), (w * .94, .13, .115), (0, 0, yaw), SOLE)
-            put("Shin", r + d * .56 + (0, 0, .13), (w * .56, .09, .055), (10, 0, yaw), CLAW)
-            put("Shin", r + d * .66 + (0, 0, .085), (w * .36, .055, .035), (24, 0, yaw), CLAW, bev=0)
-            if i:
-                put("Shin", (1.15 + (x + xs[i - 1]) / 2, y - .48, .12), (.05, .17, .05), (6, 0, 34 * (x + xs[i - 1]) / 2), LINE, bev=0)
+    clay.paw("ShinFL", 1.15, -1.62, (-.33, -.11, .11, .33), .098, SOLE, CLAW, LINE, twin=True, shift=(0, .24, 0))
+    clay.paw("ShinHL", 1.15, 1.60, (-.27, 0, .27), .125, SOLE, CLAW, LINE, twin=True, shift=(0, -.19, 0))
 
 
 def wings(b, clay):
@@ -265,12 +234,14 @@ def wings(b, clay):
         p, q, o = (a[j] * (1 - t) + z[j] * t for j in range(3))
         return p, q, X.unit(o), (a[3] * (1 - t) + z[3] * t) * k
 
-    def bar(p, q, o, a, z, wide, thick, tone, lift=0.0, bev=0):
-        d = X.unit(q - p)
-        up = X.unit(o - d * (o @ d))
-        side = np.cross(d, up)
-        long = np.linalg.norm(q - p)
-        clay.add("WingL", p + (q - p) * (a + z) / 2 + up * lift, (wide, long * (z - a) / 2, thick), tone=tone, twin=True, bev=bev, R=np.stack([side, d, up], 1))
+    def bar(p, q, o, a, z, wide, thick, tone, lift=0.0):
+        """a piece of a feather; one that would go through the cloth when the wing is raised is shorter"""
+        for _ in range(20):
+            up = K.turn((0, -34, 0)) @ (q - root) + root
+            if up[0] > 1.90 or up[2] > 4.15:
+                break
+            q = p + (q - p) * .95
+        clay.bar("WingL", p, q, o, wide, thick, tone, twin=True, cut=(a, z), lift=lift)
     # three rows of flat bars, each with stepped ends; a shaft on the long ones
     n = 11
     for i in range(n):
@@ -294,8 +265,8 @@ def wings(b, clay):
         p = a + (z - a) * (t - min(int(t), 2))
         q0, q1, o, _ = quill(0, 16 * (1 - i / (n - 1)))
         d = X.unit(q1 - q0)
-        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, 0, .72, .20 - .005 * i, .035, SNOW if i % 2 else DOWN, .15 + .012 * (i % 2))
-        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, .68, 1.0, .13 - .004 * i, .030, SNOW if i % 2 else DOWN, .15 + .012 * (i % 2))
+        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, 0, .72, .20 - .005 * i, .035, SNOW if i % 2 else DOWN, .12 + .012 * (i % 2))
+        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, .68, 1.0, .13 - .004 * i, .030, SNOW if i % 2 else DOWN, .12 + .012 * (i % 2))
     # the arm: a beam for each bone, a block over each joint
     for a, z, r in ((root - (.18, .02, .10), elbow, .24), (elbow, wrist, .19), (wrist, wrist * .55 + tip * .45, .13)):
         d = X.unit(z - a)
@@ -306,8 +277,6 @@ def wings(b, clay):
 
 
 def sculpt(b, clay):
-    empty(b.pet.parts["Head"])                              # the round rims that the step gives every eye: here blocks hold it
-    empty(b.pet.parts["HeadGlow"])
     head(b, clay)
     body(b, clay)
     legs(b, clay)
@@ -320,13 +289,7 @@ def gear(b, clay):
     parts, f = b.pet.parts, b.head
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     seat = lambda s: F.Skin([(np.asarray(q) @ f.R.T + f.o).view(X.Kept) for q in s.q], list(s.c))               # noqa: E731
-    # ---- a large calm pupil with a clear point of light in each eye
-    for s, tag in ((1, "L"), (-1, "R")):
-        n, o = X.unit(parts["Lid" + tag].offs[0]), f.at(EYES) * (s, 1, 1)
-        r = X.unit(np.cross((0, 0, 1.0), n))
-        u = np.cross(n, r)
-        put("Eye" + tag, X.rings([X.ring_of(10, o + n * d, r, u, w) for d, w in ((.040, .128), (.064, .118))], [(24, 16, 26)]))
-        put("Eye" + tag, X.rings([X.ring_of(6, o + r * .040 + u * .050 + n * d, r, u, .040) for d in (.05, .074)], [WHITE]))
+    K.spark(b, f.at(EYES), f.R @ SIGHT, pupil=.118)
     # ---- the halo: a ring of gold round a ring of light, eight rays
     for n in ("Halo", "HaloGlow"):
         empty(parts[n])
@@ -381,23 +344,15 @@ def gear(b, clay):
     # ---- plates of gold along the front edge of the wings, one over the next, each with a ridge
     rows, elbow, wrist, tip = b.wing
     root = A((1.0, -.35, 3.95))
-    for a, z, n, wide in ((root, elbow, 3, .33), (elbow, wrist, 3, .28), (wrist, wrist * .55 + tip * .45, 2, .22)):
+    for a, z, n, wide, seat_ in ((root * .85 + elbow * .15, elbow, 3, .30, .24), (elbow, wrist, 3, .26, .20), (wrist, wrist * .55 + tip * .45, 2, .21, .15)):
         d = X.unit(z - a)
         out = A((-.15, -1, .40))
         out = X.unit(out - d * (out @ d))
         for i in reversed(range(n)):
-            q = K.leaf(a + (z - a) * (i - .02) / n + out * (.27 - .02 * i), out - d * .14, d, np.linalg.norm(z - a) / n * 1.34, wide * (1 - .05 * i), .13, METAL, ((0, .72), (.30, 1.0), (.68, .86), (1, .12)))
+            q = K.leaf(a + (z - a) * (i + .02) / n + out * seat_, out - d * .10, d, np.linalg.norm(z - a) / n * 1.34, wide * (1 - .05 * i), .13, METAL, ((0, .72), (.30, 1.0), (.68, .86), (1, .12)))
             put("WingL", q)
             put("WingR", X.mirror(q))
 
 
 if __name__ == "__main__":
-    me = sys.modules[__name__]
-    K.run(PID, me)
-    args = sys.argv[sys.argv.index("--") + 1:]
-    pic = next((a[4:] for a in args if a.startswith("pic=")), None)
-    if pic:
-        grey = "grey" in args
-        looks = [(0, 6), (38, 12), (90, 6), (180, 12), ("Head", 4.2, 4, 0), ("Head", 4.2, 8, 38)]
-        extra = [("Head", 4.2, 4, 90), ("ShinFL", 4.4, 14, 40), ("Body", 6.0, 14, 150), ("Body", 5.0, 10, 55, (0, -1, 0)), ("Body", 5.0, 6, 180), ("WingL", 6.4, 8, 10)]
-        K.sheet(K.shots(PID, F.OUT, looks + (extra if "more" in args else []), grey), pic)
+    K.main(sys.modules[__name__])
