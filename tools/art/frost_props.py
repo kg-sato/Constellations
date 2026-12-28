@@ -158,6 +158,7 @@ def models():
     def snowman(p, x, y, z):
         """the merchant, his face to the visitor, in the creatures' look (film_figures.py)"""
         import film_figures as FF
+        FF.smooth()
         f = FF.FIGURES["FrostMerchant"]()
         for name, rows in f.parts.items():
             part = p.x[name] if name else p.m

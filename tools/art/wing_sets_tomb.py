@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 import blockkit as B  # noqa: E402
+import film_figures as FF  # noqa: E402
 import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
@@ -130,48 +131,6 @@ def TombHall():
 
 
 @T.model
-@F.cubed(1)
-def TombFalcon():
-    m = T.Set("TombFalcon", grow=1.3)
-    m.add(brick((15, 4, 18), .16), "bronze", at=(0, 2, 0))
-    m.add(brick((13, 2, 16), .2), "stone2", at=(0, 4.8, 0))
-    m.add(S.ball((11.5, 24, 13), n=12, m=8, power=2.7), "stone", at=(0, 16.6, .8), rot=(8, 0, 0))
-    m.add(brick((8, 14, 5), .3, (.7, .6)), "stone", at=(0, 11, 7.6), rot=(-14, 0, 0))   # its tail on the plinth
-    for s in (-1, 1):
-        m.add(brick((3.6, 5.4, 4), .28), "stone", at=(s * 2.9, 8, -4.4))
-        for k in (-1, 0, 1):
-            m.add(brick((1.25, 1.5, 4), .3), "bronze2", at=(s * 2.9 + k * 1.35, 6.4, -7), rot=(0, -k * 10, 0))
-        # the folded wing: a shoulder, then three rows of long feathers
-        m.add(S.ball((4.4, 9, 10), n=8, m=6, power=2.6), "stone2", at=(s * 6, 22, .4), rot=(6, 0, s * -5))
-        for row, (y0, y1, z0, w, paint) in enumerate(((22, 13.5, -3.4, 3, "turq"), (20, 8.4, -3, 3.1, "stone2"), (16, 5.8, -1.6, 3.2, "bronze2"))):
-            for k in range(4):                                          # cubes: each row stands a step under the one over it, a groove between two feathers
-                z = -3 + 3 * k
-                m.add(brick((.9, y0 - y1 - 2 * (k % 2) - .1, 1.9), .02), paint, at=(s * (8.5 - row), (y0 + y1) / 2 + k % 2, z))
-    for row in range(4):                                                # the breast in scales
-        for k in range(4 - row % 2):
-            x = (k - (3 - row % 2) / 2) * 3
-            m.add(brick((1.9, 1.9, 1.9), .02), "stone2" if row % 2 else "bronze2", at=(x, 21 - 3 * row, -6 + (abs(x) > 4)))
-    m.add(shell([(6.3, -1.2), (7.2, -.9), (7.2, .9), (6.2, 1.3), (5, 0)], 12), "bronze2", at=(0, 25.4, .1), rot=(8, 0, 0))
-    for a in (-52, -26, 0, 26, 52):
-        t = math.radians(a)
-        m.add(brick((1.6, 1.7, 1), .3), "turq", at=(-7.1 * math.sin(t), 25.4 - .95 * math.cos(t) + .9, .1 - 7.1 * math.cos(t)), rot=(0, a, 0))
-    # the head: broad and flat on top
-    m.add(S.ball((10.6, 10.4, 11.4), n=12, m=8, power=3.2), "stone2", at=(0, 30.4, -.6))
-    m.add(brick((10.6, 2.2, 10.6), .24), "bronze2", at=(0, 35.6, -.2))
-    m.add(brick((8.6, 1, 8.6), .3), "stone2", at=(0, 37, -.2))
-    m.add(brick((2.6, 2.6, 1.4), .3), "turq", at=(0, 35.6, -5.6))
-    m.add(S.loft([[(x * w, y * h + dy, z) for x, y in ((-1, -.9), (1, -.9), (1.1, .2), (.55, 1), (-.55, 1), (-1.1, .2))] for z, w, h, dy in ((-10.6, .3, .6, -3.1), (-9.7, .9, 1.35, -1.5), (-7.4, 1.6, 1.9, -.4), (-5, 2, 2.2, 0))], 60), "bronze2", at=(0, 30.2, 0))
-    for s in (-1, 1):
-        m.add(brick((4, 1.3, 2.6), .3), "bronze2", at=(s * 3.1, 32.7, -5.3), rot=(0, s * 24, s * 13))      # the brow
-        m.add(brick((3.3, 3, 1.6), .3), "socket", at=(s * 3.35, 30.6, -5.35), rot=(0, s * 24, 0))
-        m.add(S.ball((2.3, 2.2, 1.1), n=8, m=5, power=2.6), "glow", at=(s * 3.5, 30.6, -6.05), rot=(0, s * 24, 0), part="GlowEye")
-        m.add(along((s * 4.1, 29, -5.7), (s * 4.5, 25.8, -4.9), (1.2, 1), (.5, .8)), "socket")              # the mark under its eye
-        for k in range(5):                                              # the cloth of its headdress
-            m.add(brick((2.6, 2.3, 4.4), .24), "turq" if k % 2 else "bronze2", at=(s * (5.7 + .22 * k), 33 - 2.2 * k, 1.2 - .35 * k), rot=(0, 0, s * 5))
-    return m
-
-
-@T.model
 @F.cubed(.75, keep=("glass", "sand"))
 def TombGlass():
     """its middle is the axle it turns on"""
@@ -261,6 +220,10 @@ def TombFall():
 
 
 # ------------------------------------------------------------------------------------------------ above
+
+# the falcon statues: film_smooth_birds.py
+FF.into(T.MODELS, "TombFalcon")
+
 
 if __name__ == "__main__":
     T.run("Tomb")

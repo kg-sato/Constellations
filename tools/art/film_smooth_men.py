@@ -312,7 +312,7 @@ def happy_eye(f, part, x, z, y, w, h, iris, look=0.0, n=14):
     f_(FF.oval(x, z, w, h, n), y + .03, y - .02, (244, 249, 255), .02, .1)
     f_(FF.oval(cx, cz, w * .78, h * .80, n), y, y - .055, INKY, .02)
     f_(FF.oval(cx, cz, w * .68, h * .70, n), y - .04, y - .085, iris, .02, .3)
-ray = lambda q, big, small: [(cx + w * (big if i % 2 else small) * math.cos(a), q, cz + h * (big if i % 2 else small) * math.sin(a)) for i, a in enumerate(math.pi * np.arange(16) / 8)]      # noqa: E731
+    ray = lambda q, big, small: [(cx + w * (big if i % 2 else small) * math.cos(a), q, cz + h * (big if i % 2 else small) * math.sin(a)) for i, a in enumerate(math.pi * np.arange(16) / 8)]      # noqa: E731
     f.put(part, X.rings([ray(y - .07, .40, .40), ray(y - .075, .65, .43), ray(y - .10, .65, .43), ray(y - .103, .38, .38)], [deep]))        # its ends are round: a star cannot be closed flat
     f_(FF.oval(cx, cz, w * .32, h * .36, 10), y - .09, y - .12, INKY, .01)
     for dx, dz, r in ((-.24, .32, .21), (.26, -.32, .11)):

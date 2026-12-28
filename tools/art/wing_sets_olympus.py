@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 import blockkit as B  # noqa: E402
+import film_figures as FF  # noqa: E402
 import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
@@ -326,88 +327,8 @@ def OlympusSword():
 
 # ------------------------------------------------------------------------------------------------ the greatest of them
 
-@T.model
-@F.cubed(1.5)
-def OlympusKingTorso():
-    """0, 0, 0 is his waist; the shoulders lie at (18, 34), the neck at 39"""
-    m = T.Set("OlympusKingTorso", grow=1.3, least=300, reach=16)
-    m.add(S.rbox((30, 38, 17), 4.4, 2, (1.12, 1.0)), "stone2", at=(0, 18, 0))
-    for i in range(4):                                              # his robe crosses before the chest
-        both(m, S.rbox((6, 41, 3.8), 1.7), "stone", (14.4 - 4.3 * i, 20.5 - .8 * i, -7.4 - .45 * i), (0, 0, -20))
-    for i in range(4):
-        both(m, brick((6, 36, 3.6), .4), "stone", (2 + 4.2 * i, 19, 8), (0, 0, -7 - 3 * i))
-    m.add(S.rbox((32, 6, 19), 1.8), "gold", at=(0, .6, 0))
-    for i in range(7):
-        m.add(brick((4.6, 26, 3.4), .4), "stone", at=(-14.4 + 4.8 * i, -14, -8.2))
-    m.add(brick((30, 26, 16), .1), "fold", at=(0, -14, 0))
-    m.add(disc(4.6, 1.6, 20, .4), "gold2", at=(0, 24, -9.6))        # the sun on his chest
-    for i in range(12):
-        a = math.radians(30 * i)
-        m.add(brick((1.5, 3.4 if i % 2 else 4.6, 1.3), .3, (.3, .6)), "gold", at=(6.6 * math.sin(a), 24 + 6.6 * math.cos(a), -9.9), rot=(0, 0, -30 * i))
-    both(m, S.rbox((14, 12, 16), 4.6, 2), "stone", (19, 34, 0), (0, 0, -12))
-    both(m, S.rbox((14.8, 2.4, 16.8), 1), "gold", (20.2, 28.8, 0), (0, 0, -12))
-    both(m, S.rbox((9, 2, 12), .8), "gold2", (18, 40, 0), (0, 0, -12))
-    m.add(S.lathe([(11, 35.6), (11, 38), (9, 39.4), (0, 39.4)], 20), "gold")
-    m.add(S.lathe([(5, 38), (5, 44)], 14), "stone")
-    return m
-
-
-@T.model
-def OlympusKingHead():
-    """0, 0, 0 is where the neck begins; the eyes lie at 11, the crown ends at 27. A face in blocks, as Zeus has it in the wall of section 11"""
-    m = F.Set("OlympusKingHead", grow=1.5)
-    g = m.cubes(1, (-11, -9, -11), (11, 28, 12))
-    x = np.abs(g.X)
-    twin = lambda lo, hi: g.box(lo, hi) | g.box((-hi[0], lo[1], lo[2]), (-lo[0], hi[1], hi[2]))     # noqa: E731
-    g.put("MarbleD", g.box((-4, -3, -3), (4, 5, 5)))
-    g.put("Marble", g.box((-8, 2, -1), (8, 19, 10)) | g.box((-7, 0, 1), (7, 2, 9)))                    # his hair, longer behind
-    g.put("Statue", twin((7, 3, -4), (9, 17, 2)) & ((np.floor(g.Y / 3) % 2 == 0) | (x < 8)))
-    g.put("Face", g.box((-7, 3, -7), (7, 18, 0)))
-    g.put("Shade", twin((2, 9, -7), (6, 13, -6)))                       # his eyes sit in the dark, so that one sees them light up
-    g.put("Statue", twin((1, 13, -9), (7, 15, -6)) & (g.Y < 14 + (x > 3)))
-    g.put("Face", g.box((-1, 7, -9), (1, 13, -6)))
-    for k in range(7):                                                  # the beard, longest in the middle
-        x0, low = -7 + 2 * k, (-1, -4, -6, -8, -6, -4, -1)[k]
-        g.put("Statue" if k % 2 else "MarbleL", g.box((x0, low, -9 + (abs(k - 3) > 2)), (x0 + 2, 5, -5)))
-    g.put("Statue", twin((0, 5, -10), (5, 7, -6)) | twin((5, 3, -9), (7, 6, -6)))
-    g.put("Shade", g.box((-2, 4, -10), (2, 5, -8)))
-    ring = lambda k: (np.maximum(x, np.abs(g.Z - .5)) < k) & (np.maximum(x, np.abs(g.Z - .5)) > k - 2)  # noqa: E731
-    g.put("GoldD", ring(9) & (g.Y > 17) & (g.Y < 18))
-    g.put("Gold", ring(10) & (g.Y > 18) & (g.Y < 20))
-    a = np.where(np.abs(g.Z - .5) > x, g.X, g.Z - .5)                   # along the side it stands on
-    tooth = np.abs((a + 3) % 6 - 3)
-    g.put("Gold", ring(10) & (g.Y > 19) & (g.Y < 24 - 1.7 * tooth))
-    g.put("Gold", g.box((-1, 19, -10), (1, 26, -8)))
-    for part, white in (("Eyes", "White"), ("Lids", "Face")):
-        e = m.cubes(.5, (-7, 8, -9), (7, 14, -4), part=part)
-        for s in (-1, 1):
-            e.put(white, e.box((s * 4 - 2, 9.5, -7.5), (s * 4 + 2, 12.5, -6.5)))
-            e.put("Shade", e.box((s * 3.5 - .5, 10, -8), (s * 3.5 + .5, 12, -6.5)) if part == "Eyes" else e.box((s * 4 - 2, 9.5, -8), (s * 4 + 2, 10, -6.5)))
-    return m
-
-
-@T.model
-def OlympusKingUpper():
-    """the elbow lies at 0, -18, 0. Few large blocks, as on the statues of section 11"""
-    m = F.Set("OlympusKingUpper", grow=1.3)
-    g = m.cubes(1, (-7, -20, -7), (7, 4, 7))
-    g.put("Marble", g.box((-5, -19, -5), (5, 2, 5)))
-    g.put("Gold", g.box((-6, -13, -6), (6, -10, 6)))
-    return m
-
-
-@T.model
-def OlympusKingFore():
-    """the middle of the fist lies at 0, -18, 0: an arm, a broad gold cuff, a square fist with four fingers"""
-    m = F.Set("OlympusKingFore", grow=1.3)
-    g = m.cubes(1, (-7, -24, -7), (7, 4, 7))
-    g.put("Marble", g.box((-4, -14, -4), (4, 2, 4)))
-    g.put("Gold", g.box((-6, -13, -6), (6, -4, 6)))
-    g.put("GoldD", g.box((-6, -10, -6), (6, -7, 6)))
-    g.put("Statue", g.box((-4, -22, -4), (4, -13, 4)))
-    for k in range(4):
-        g.put("Statue" if k % 2 else "Marble", g.box((-4 + 2 * k, -22, -5), (-2 + 2 * k, -15, -3)))
-    return m
+# the king's torso (waist at 0, shoulders at (18, 34), neck at 39), head (neck at 0, eyes at 11, parts Eyes and Lids) and the two halves of an arm (18 long each): film_smooth_men.py
+FF.into(T.MODELS, "OlympusKingTorso", "OlympusKingHead", "OlympusKingUpper", "OlympusKingFore")
 
 
 @T.model
