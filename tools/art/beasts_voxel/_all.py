@@ -59,8 +59,7 @@ def main():
         lines = []
         for p in ids:
             bad, tris = C.compare(p)
-            if tris and tris[1] > 30000:
-                bad = bad + ["%d triangles" % tris[1]]
+            bad = [q for q in bad if not re.fullmatch(r"\d+ triangles", q)] + (["%d triangles" % tris[1]] if tris and tris[1] > 30000 else [])      # the checker's own limit is the old one
             if bad:
                 lines.append(p + " | " + "; ".join(bad))
         text.write_text("\n".join(lines), encoding="utf-8")

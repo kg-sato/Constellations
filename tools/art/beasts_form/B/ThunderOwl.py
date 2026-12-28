@@ -94,7 +94,7 @@ def body(b, clay):
 
 def legs(b, clay):
     for tag, (s, dy) in HIPS.items():
-        L, hip, foot = "Leg" + tag, A((.66 * s, .02, 2.15)), A((.80 * s, -.30 + dy, 0))
+        L, hip, foot = "Leg" + tag, A((.66 * s, .02, 2.15)), A((.90 * s, -.30 + dy, 0))
         shin = hip * .42 + foot * .58 + (0, .06, .16)
         # trousers of broad feathers above the band, below it a smooth sock down to the toes
         W.thigh(clay, L, s, hip, shin, (.66, .54), DOWN, ((.50, .60, .74, (DOWN, AZURE)), (-.06, .64, .92, (DOWN, DOWN))), n=7)

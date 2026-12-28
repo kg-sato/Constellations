@@ -20,7 +20,7 @@ MOST = {"Common": 10000, "Uncommon": 10000, "Rare": 11000, "Epic": 14000, "Legen
 
 def new(name):
     """parts that only the MIX look has"""
-    return re.match(r"Eye[LR]|Lid[LR]\d|Head\w*(Face|Glow)$", name) is not None
+    return re.match(r"Eye[LR]|Lid[LR]\d|(Head|Ear)\w*(Face|Glow)$", name) is not None
 
 
 def solid(path, skip):

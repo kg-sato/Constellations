@@ -156,7 +156,9 @@ class Figure:
             size = np.ptp(np.vstack([whole[p][0] for p in group]), axis=0).max()
             old, most = sum(len(whole[p][1]) for p in group), size / 30
             while True:
-                fine = [B.split(whole[p], most) for p in group]
+                fine = [B.split(whole[p], most) for p in group] if old < 5000 else [whole[p] for p in group]         # fine layers have corners enough for the light
+                if old >= 5000:
+                    break
                 if sum(len(m[1]) for m in fine) <= old * self.grow and max(len(m[1]) for m in fine) <= MOST or most > size:
                     break
                 most *= 1.1
@@ -182,6 +184,7 @@ def smooth():
     """the smooth figures (docs/FORM_LOOK.md) take the place of the cube ones: film_smooth_birds, _men and _sea.py hold def register(FF), which puts them into
     FF.FIGURES by their old names"""
     me = sys.modules[__name__]
+    __import__("film_layers").start()
     for m in ("birds", "men", "sea"):
         if os.path.exists(os.path.join(HERE, f"film_smooth_{m}.py")):
             __import__(f"film_smooth_{m}").register(me)

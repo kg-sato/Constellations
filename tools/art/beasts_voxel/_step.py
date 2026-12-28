@@ -12,6 +12,7 @@ import os
 import re
 import runpy
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(HERE)
@@ -317,10 +318,12 @@ def rectangles(t, under):
 SOFT = ("lock", "strands", "vane", "spike", "skin", "horn", "web", "hair", "coat", "shingle", "talon", "feather")
 STEP = [.2]                 # the step of the body
 HOW = {}
+FINE_FACE = dict(tidy=0, slab=2)                            # a narrow snout, a brow that carries something: the calm of the heads would eat it
+OWN = dict(SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .42), ("Jaw", .42), ("Snout", .42), ("Shin", .74), ("Leg", .80), ("Arm", .80), ("Fore", .74), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 # helpers of the kits that make beaks, horns, thorns, hair, fire: what comes out of them is never cut into steps
-SMOOTH = dict(_birds="bill streamer plume", _raptors="beak spike plume hackle bolt", _heavy="beak horn spine crystal blade fringe pelt", _hoofs="branch ringhorn lance flame mane brush",
+SMOOTH = dict(_birds="bill streamer plume dish", _raptors="beak dish spike plume hackle bolt", _heavy="beak horn spine crystal blade fringe pelt", _hoofs="branch ringhorn lance flame mane brush",
               _armoured="thorn prong", _scaled="horn blade scute scale scales", _swimmers="spike spark", _brutes="fang claw tuft pelt", _hunters="crystal shard bolt")
 LIMB = ("Leg", "Shin", "Arm", "Fore", "Thigh")
 WIDER = 1.15                # so much broader than in version B are trunk, neck and limbs
@@ -422,14 +425,14 @@ def kind(m):
     part, rings = m["part"], m["rings"]
     if part.startswith(("Tusk", "Horn", "Antler", "Spear", "Spike", "Crest", "Crown", "Halo", "Claw", "Beak", "Mandible", "Star", "Whisker")):
         return "thin"
-    if m.get("soft") and part.startswith("Ear") and not m.get("free"):
+    if part.startswith("Ear") and (m.get("soft") and not m.get("free") or HOW.get("bowls")):                        # bowls: round ears that would become barrels
         return "thin"
     if m.get("soft") or not m["solid"] or re.search(r"(Glow|Face)\d*$", part):
         return "thin"
     size = A([sorted(np.ptp((r - r.mean(0)) @ np.linalg.svd(r - r.mean(0))[2].T, 0))[-2:] for r in rings])          # how thick and how wide it is at each ring
     long = sum(np.linalg.norm(b.mean(0) - a.mean(0)) for a, b in zip(rings, rings[1:]))
     big, h = size[:, 0].max(), STEP[0] * (.42 if part.startswith((*LIMB, "Ear")) else .95 if part.startswith(("Talon", "Fist", "Hand", "Finger", "Claw", "Palm")) else .60 if part.startswith(("Head", "Jaw", "Snout", "Body")) else 1.0)
-    if part.startswith(("Tail", "Coil", "Hood")) and not m.get("fin"):              # a tail, the body of a snake: one smooth taper
+    if part.startswith(("Tail", "Coil", "Hood", "Tentacle")) and not m.get("fin"):              # a tail, a tentacle, the body of a snake: one smooth taper
         m["kind"] = "thin"
         return "thin"
     if m.get("fin") or part.startswith("Ear") and big > .12 and len(rings[0]) > 4:
@@ -438,6 +441,9 @@ def kind(m):
     ends = sorted((size[0, 1], size[-1, 1]))
     point = ends[0] < .34 * size[:, 1].max() and ends[1] > .55 * size[:, 1].max() and long > .8 * size[:, 1].max()       # a horn, a splinter, a claw
     m["thick"] = big
+    if part.startswith("Head") and m.get("tube") and point and len(rings) > 4:                                      # a beak drawn as one long tube
+        m["kind"] = "thin"
+        return "thin"
     if part.startswith("Ear") and not m.get("tube") and not any(o["part"] == part and o.get("kind") == "block" for o in m["home"].forms):
         m["kind"] = "block"                                 # the first piece of a flat ear is the ear
         return "block"
@@ -636,7 +642,12 @@ def grids(self, part):
                 fit(r, level * (1, 1, np.sign(np.linalg.det(level)) or 1))
         fine = min(h, thin / (2.2 if fin else 3.4), max(.45 * h, min(r["m"]["thick"] for r in g["runs"]) / 2.4) if limb_ else h)       # toes decide how fine a foot is cut
         relief(g["runs"], part, level, fine)
-        q = Grid(g["runs"], R, o, fine, 1 if fin or thin < 3 * h else 12 if head else 5, way, 2 if head else 1, HOW.get("calm", .5 if head else .7))
+        q = Grid(g["runs"], R, o, fine, 1 if fin or thin < 3 * h else 12 if head else 5, way, int(HOW.get("slab", 4)) if head else 1, HOW.get("calm", 1.0 if head else .7))
+        if head and not fin and thin >= 3 * h and HOW.get("tidy", 1):              # a face is calm: no ledge and no slit narrower than three cells whichever way one looks, no patch of only a few cells
+            for ax in (way + 1, way + 2, way):
+                q.solid = tidy(q.solid, ax % 3)
+            q.solid = BM.calm(q.solid, int(HOW.get("patch", 24)), 3, True)
+            q.same()
         for e in eyes_of(part):                             # nothing stands before a drawn eye, and nothing opens behind it
             i = np.argwhere(np.ones(q.solid.shape, bool))
             v = ((q.lo + (i + .5) * q.h) @ R.T + o - e["o"]) @ e["R"] / e["k"]
@@ -657,21 +668,32 @@ def grids(self, part):
     return out
 
 
-def emboss(q, mid, half, way, layers, tone=None):
-    """lays a plate on the skin: every column of cells inside the window (middle, half sizes, both in the creature) grows by `layers` cells towards `way`"""
+def emboss(q, mid, half, way, layers, tone=None, flat_=False):
+    """lays a plate on the skin: every column of cells inside the window (middle, half sizes, both in the creature) grows by `layers` cells towards `way`. flat_ = the plate has one even
+    face, `layers` above the middle of the skin under it: on a slope the steps under it do not come through"""
     a = int(np.argmax(np.abs(q.R.T @ way)))
     sg = np.sign((q.R.T @ way)[a])
     u, w = [i for i in range(3) if i != a]
     s, own = (np.moveaxis(m, (a, u, w), (0, 1, 2)) for m in (q.solid, q.own))
     s, own = (s, own) if sg > 0 else (s[::-1], own[::-1])
     c, r = (q.R.T @ (mid - q.o) - q.lo) / q.h - .5, np.maximum(np.abs(q.R.T) @ half / q.h, .5)
+    top = {}
     for i in range(max(0, int(np.ceil(c[u] - r[u]))), min(s.shape[1] - 1, int(np.floor(c[u] + r[u]))) + 1):
         for j in range(max(0, int(np.ceil(c[w] - r[w]))), min(s.shape[2] - 1, int(np.floor(c[w] + r[w]))) + 1):
             k = np.flatnonzero(s[:, i, j])
             if len(k):
-                z = slice(k[-1] + 1, min(k[-1] + 1 + layers, s.shape[0] - 1))
-                s[z, i, j] = True
-                own[z if tone is None else slice(max(0, k[-1] - 1), z.stop), i, j] = own[k[-1], i, j] if tone is None else tone
+                top[i, j] = int(k[-1])
+    if not top:
+        return
+    level = int(np.median(list(top.values()))) + layers
+    for (i, j), k in top.items():
+        if flat_ and abs(k - level) > 9:                    # the skin falls away here: the plate ends
+            continue
+        z = slice(k + 1, min((level if flat_ else k + layers) + 1, s.shape[0] - 1))
+        if flat_ and k > level:
+            s[level + 1:k + 1, i, j] = False
+        s[z, i, j] = True
+        own[z if tone is None else slice(max(0, k - 1), z.stop), i, j] = own[k, i, j] if tone is None else tone
 
 
 def features(q, e):
@@ -684,12 +706,12 @@ def features(q, e):
     rise = .10 if e["slant"] < -8 else 0
     for i in range(3):                                      # the brow, low at the nose
         x = -.20 + .20 * i
-        emboss(q, at(x, 0, .27 + rise * i), size(.105, .5, .055), front, 3)
-        emboss(q, at(x, 0, .38 + rise * i), size(.105, .5, .050), front, 2)
+        emboss(q, at(x, 0, .27 + rise * i), size(.105, .5, .055), front, 3, flat_=True)
+        emboss(q, at(x, 0, .38 + rise * i), size(.105, .5, .050), front, 2, flat_=True)
     for i in range(4):                                      # the stair from the eye to the jaw
-        emboss(q, at(0, .38 + .085 * i, -.02 - .19 * i), size(.6, .055, .115), out, 2 if i % 2 else 1)
+        emboss(q, at(0, .38 + .085 * i, -.02 - .19 * i), size(.6, .055, .115), out, 2 if i % 2 else 1, flat_=True)
     for i in range(3):                                      # upright bars before it
-        emboss(q, at(0, .16 + .11 * i, -.34 - .05 * i), size(.6, .035, .13), out, 1)
+        emboss(q, at(0, .16 + .11 * i, -.34 - .05 * i), size(.6, .035, .13), out, 1, flat_=True)
 
 
 def tufts(clay, part, q):
@@ -840,6 +862,23 @@ def other_eyes(b, lids):
     return out
 
 
+def buried(parts, places, look, most):
+    """how far an eye has to come out so that plates, lenses and brows cover no more than a fifth of it"""
+    v, f = [], []
+    for n, p in parts.items():
+        if p.kind != "lid" and p.faces and not n.startswith(("Eye", "Lid", "Jaw", "Whisker", "Leg", "Arm", "Shin", "Wing")):
+            f += [tuple(i + len(v) for i in q) for q in p.faces]
+            v += [tuple(q) for q in p.verts]
+    if not f:
+        return 0.0
+    tree, deep = BVHTree.FromPolygons(v, f), []
+    for q in places:                                        # from outside towards the eye: the first skin on the way
+        hit = tree.ray_cast(Vector(q + look * most), Vector(-look), most)
+        deep.append(0.0 if hit[0] is None else most - hit[3])
+    far = float(np.quantile(deep, .86))
+    return far + .012 if far > .01 else 0.0
+
+
 def draw_eyes(b):
     """fills the parts of the eyes: a dark outline that stays, iris, pupil and light that slide with a look, a lid over them"""
     parts = b.pet.parts
@@ -859,6 +898,9 @@ def draw_eyes(b):
         dark = A((20, 14, 24), float)
         at = lambda x, z, d, e=e: e["o"] + e["R"] @ A(((x - len(rows[0]) / 2) * px + (.05 if "name" not in e else 0), e.get("plane", EYE_Y) - d, (z0 if "name" not in e else len(rows) * px / 2) - z * px)) * e["k"]          # noqa: E731, B023
 
+        out = buried(parts, [at(x + .5, z + .5, .015) for z, row in enumerate(rows) for x, c in enumerate(row) if c != "."], look, .55 * e["k"])
+        e["o"] = e["o"] + look * out
+
         def tiles(which, part, d, colour, sides=True, grow=0.0):
             t = A([[c in which for c in row] for row in rows], int)
             polys = []
@@ -867,7 +909,7 @@ def draw_eyes(b):
                 q = q if F.normal(A(q)) @ look > 0 else q[::-1]
                 polys.append((q, colour, 0))
                 if sides:
-                    polys += [([q[(i + 1) % 4], q[i], q[i] - look * (d + .03) * e["k"], q[(i + 1) % 4] - look * (d + .03) * e["k"]], colour, 0) for i in range(4)]
+                    polys += [([q[(i + 1) % 4], q[i], q[i] - look * ((d + .03) * e["k"] + out), q[(i + 1) % 4] - look * ((d + .03) * e["k"] + out)], colour, 0) for i in range(4)]
             write(b, part, polys)
         for n in () if still else (eye, glow, name):
             if n in parts:
@@ -893,6 +935,40 @@ def draw_eyes(b):
 
 
 
+def carried(was, ends):
+    """some animals are built in a clay of their own that is then turned and set into the animal's: what this file knows of each form and of each eye goes with them.
+    ends(arguments) -> source, target, turn, place, names of the parts"""
+    def call(*a, **k):
+        src, to, M, at, names = ends(*a, **k)
+        src.melt()
+        n, mine = len(to.forms), list(src.forms)
+        out = was(*a, **k)
+        for q, new in zip(mine, to.forms[n:]):
+            new.update({w: q[w] for w in ("soft", "maker", "kind", "thick", "eye", "fin", "free") if w in q}, home=to, frame=None if q.get("frame") is None else M @ q["frame"])
+            if q.get("tube"):
+                new["tube"] = {**q["tube"], "line": [M @ v + at for v in q["tube"]["line"]], "up": M @ q["tube"]["up"]}
+        move_eyes([q for q in EYES if EYES_OF(q["e"].clay) is src], M, at, to, names)
+        return out
+    return call
+
+
+def move_eyes(eyes, M, at, clay=None, names=lambda p: p):
+    """these eyes are turned by M and set at `at`, both sides"""
+    for q in eyes:
+        EYES.remove(q)
+        for flip in (False, True) if q["e"].twin else (False,):
+            G = K.FLIP if flip else np.eye(3)
+            part = K.other(q["e"].part) if flip else q["e"].part
+            EYES.append(dict(q, e=types.SimpleNamespace(o=M @ (G @ q["e"].o) + at, R=M @ (G @ q["e"].R), k=q["e"].k, part=names(part), clay=clay or q["e"].clay, twin=False)))
+
+
+def K_dark(tone):
+    """the darkest colour of a tone of the kit, or of a list of them"""
+    while isinstance(tone, list):
+        tone = tone[0]
+    return min((A(c, float) for c in tone[:4] if np.ndim(c) == 1), key=lambda c: c.sum(), default=A((40, 30, 60.0)))
+
+
 def listen():
     for n in SOFT:
         setattr(K.Clay, n, soft(n))
@@ -905,10 +981,44 @@ def listen():
     global _fin
     swim = importlib.import_module("_swimmers")
     _fin, swim.fin = swim.fin, fin
+    for c in [c for c in vars(swim).values() if isinstance(c, type) and "set" in vars(c)]:
+        c.set = carried(c.set, lambda self, names=None: (self.clay, self.to, self.m, self.o, lambda p: (names or {}).get(p, p)))
+    sea = importlib.import_module("beasts._s15_sea")
+
+    def lean(b, degrees, about=(0, 0, 0), _was=sea.lean):   # a fish that is turned as a whole when it is finished: its eyes go with it
+        c, s, o = math.cos(math.radians(degrees)), math.sin(math.radians(degrees)), A(about, float)
+        M = A([(1, 0, 0), (0, c, -s), (0, s, c)])
+        move_eyes(list(EYES), M, o - M @ o)
+        return _was(b, degrees, about)
+    sea.lean = lean
+    heavy = importlib.import_module("_heavy")
+    heavy.moved = carried(heavy.moved, lambda clay, small, R, at, names: (small, clay, R, at, lambda p: names[p]))
     for name, fns in SMOOTH.items():
         m = importlib.import_module(name)
         for fn in fns.split():
-            setattr(m, fn, smooth_(getattr(m, fn)))
+            if hasattr(m, fn):
+                setattr(m, fn, smooth_(getattr(m, fn)))
+    lips = K.lips
+
+    def lined(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=None):
+        """the dark line of the mouth, as the animals of the reference have it: along the lower edge of the lip, round the front and up at its corner"""
+        lips(f, tone, kind, gum, wide, high, long, rows)
+        q = K._sized(rows or K.HEADS[kind]["lip"], wide, high, long)
+        q = sorted(q, key=lambda r: r[0])
+        x1, z0 = [r[1][1] for r in q], [r[2] for r in q]
+        way = [(0, q[0][0] - .02, z0[0] + .02), (x1[0] * .62, q[0][0] - .015, z0[0])] + [(x + .012, r[0], z) for x, r, z in zip(x1, q, z0)]
+        way.append((x1[-1] + .02, q[-1][0] + .10, z0[-1] + .10))
+        r_ = [.030, .036] + [.042] * len(q) + [.014]
+        clay = f.clay
+        while hasattr(clay, "clay"):
+            clay = clay.clay
+        dark = tuple(F.mix(A(K_dark(tone), float), (22, 14, 38), .80))
+        softly(clay, "lipline", clay.tube, f.part, [f.at(p) for p in way], [(r * f.k, r * f.k) for r in r_], f.R @ A((0, 0, 1.0)), [dark] * (len(way) - 1), n=6, twin=True)
+
+    K.lips = lined
+    for fn in ("lips", "jaw"):                              # the two halves of a beak
+        was = getattr(K, fn)
+        setattr(K, fn, lambda f, tone, kind="snout", *a, _was=was, _soft=smooth_(was), **k: (_soft if kind == "beak" else _was)(f, tone, kind, *a, **k))
 
 
 # ------------------------------------------------------------------------------------------------ the painted strokes
@@ -967,6 +1077,10 @@ def full(c):
         return c
     if c[2] > c[0] and k < .3:                              # silver, ice and lilac are meant so
         return c * min(1, 205 / v)
+    if c[0] > c[1] > c[2] and k > .28:                      # gold and orange: the game's light makes a middling yellow olive
+        c = c * (1, .92, 1)
+        lo = c.min()
+        k = (v - lo) / v
     want = k * .55 if k < .16 else k + .18 * k * (1 - k) * min(1, (k - .16) / .14)         # a cream becomes a clean white, a sand becomes an orange
     return (v - (v - c) * (want / k)) * (1 - .05 * min(1, k * 2)) * min(1, (205 if k < .16 else 240) / v)
 
@@ -1364,6 +1478,57 @@ def pieces_of(p):
     return out
 
 
+def unflicker(parts, near=.004, off=.012, rounds=4):
+    """faces of two parts that lie in one plane, look the same way and cover each other would flicker in the game: those of the light, or else of the smaller part, come out by a hair"""
+    sys.path.append(os.path.join(F.ROOT, "tools"))
+    from hybrid_check import shared
+    names = [n for n, p in parts.items() if p.kind != "lid" and p.faces]
+    for turn_ in range(rounds):
+        who, tri = [], []
+        for i, n in enumerate(names):
+            p = parts[n]
+            v = A([tuple(q) for q in p.verts])
+            for j, f in enumerate(p.faces):
+                for k in range(1, len(f) - 1):
+                    who.append((i, j))
+                    tri.append(v[[f[0], f[k], f[k + 1]]])
+        tri, who = A(tri), A(who)
+        n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        size = np.linalg.norm(n, axis=1)
+        ok = size > 1e-5
+        tri, who, n = tri[ok], who[ok], n[ok] / size[ok, None]
+        d, groups, move = (n * tri[:, 0]).sum(1), {}, {}
+        for i, key in enumerate(map(tuple, np.round(n + .005 * (turn_ % 2), 2) + 0.0)):        # every second time the bins lie half a bin further
+            groups.setdefault(key, []).append(i)
+        first = {i: (parts[m].kind in ("glow", "face"), -len(parts[m].faces)) for i, m in enumerate(names)}
+        for ids in groups.values():
+            ids = A(ids)[np.argsort(d[ids])]
+            ax = int(np.argmax(np.abs(n[ids[0]])))
+            u, w = [a for a in range(3) if a != ax]
+            f = tri[ids][:, :, [u, w]]
+            e = f[0]
+            if (e[1, 0] - e[0, 0]) * (e[2, 1] - e[0, 1]) - (e[1, 1] - e[0, 1]) * (e[2, 0] - e[0, 0]) < 0:
+                f = f[:, ::-1]
+            lo, hi, far = f.min(1), f.max(1), d[ids]
+            for i in range(len(ids)):
+                js = np.arange(i + 1, np.searchsorted(far, far[i] + near))
+                js = js[(who[ids[js], 0] != who[ids[i], 0]) & (lo[js] < hi[i]).all(1) & (hi[js] > lo[i]).all(1)]
+                for j in js:
+                    if shared(f[i], f[j]) > 1e-4:
+                        a, c = ids[i], ids[j]
+                        one = a if first[who[a, 0]] > first[who[c, 0]] else c
+                        move[tuple(who[one])] = n[one]
+        if not move:
+            continue
+        done = set()
+        for (i, j), way in move.items():
+            p = parts[names[i]]
+            for k in p.faces[j]:
+                if (i, k) not in done:
+                    done.add((i, k))
+                    p.verts[k] = Vector(p.verts[k]) + Vector(way * off)
+
+
 def run(own, mode, out):
     """as run() of the kit: parts, hinges, effect places and the box come from the carved builder, the creature's own file fills them"""
     pid, grey = own.PID, mode != "colour"
@@ -1429,6 +1594,8 @@ def run(own, mode, out):
     for name, p in parts.items():
         if re.match(r"Eye.*Glow$", name) and getattr(p, "glow", None) is not None:
             p.glow = tuple(deeper(p.glow))
+    if not grey:
+        unflicker(parts)
     off = A([(low[0] + top[0]) / 2, (low[1] + top[1]) / 2, low[2]])
     return FI.save(pid, {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}, off, out, not grey, {n: p.parent for n, p in parts.items()})
 
@@ -1527,6 +1694,7 @@ def main_(own):
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if __name__ == "__main__":
     os.makedirs(os.path.join(QA, "tmp"), exist_ok=True)
+    HOW.update(OWN.get(ARGS[0], {}))
     HOW.update({a.split("=")[0]: float(a.split("=")[1]) for a in ARGS if "=" in a})
     listen()
     K.main = main_

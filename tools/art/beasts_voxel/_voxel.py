@@ -384,7 +384,7 @@ def leaf(pts, wide, up, colours, thick=.05, arch=.30, m=6, full=.42, root=.20):
     return sheet(rows, np.clip(cols, 0, 255), True, True, (False, False), uv)
 
 
-BLADE = A([(0, .62), (.10, .84), (.30, 1.0), (.55, .97), (.76, .76), (.90, .42), (1, 0)])                        # how wide a blade is along its length
+BLADE = A([(0, .72), (.34, 1.0), (.72, .74), (1, 0)])  # how wide a blade is along its length
 
 
 def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade=(1.0, .74, .46), run=(.72, 1.0, .90)):
@@ -404,7 +404,7 @@ def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade
     r = 2 * ridge - 1
     rows = np.stack([at(-1, -thick * lift), at(-1, 0 * w), at(r, high * wide * 2 * lift), at(1, 0 * w), at(1, -thick * lift)], 1)
     V, F, C = [], [], []
-    c, k = A(colour, float), np.interp(x, (0, .45, 1), run)
+    c, k = np.asarray(colour, float), np.interp(x, (0, .45, 1), run)
     broad, narrow, wall = shade
     if ridge > .5:                                          # the plane on the side of the ridge is the narrow one
         faces = ((1, 2, broad), (2, 3, narrow), (3, 4, wall), (4, 0, wall * .8), (0, 1, wall))
@@ -419,10 +419,9 @@ def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade
             q = (o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2)
             F.append(q if i < len(x) - 2 else q[:3])
     mid = rows.mean(1)
-    f = F[2]
-    if np.dot(np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]), (V[f[0]] + V[f[2]]) / 2 - mid[2]) < 0:
+    if sum(np.dot(np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]), (V[f[0]] + V[f[2]]) / 2 - mid[i % (len(x) - 1)]) for i, f in enumerate(F)) < 0:       # which way out is, asked of all its faces: one alone may be twisted
         F = [q[::-1] for q in F]
-    return dict(V=A(V), F=F, C=np.clip(C, 0, 255), U=np.zeros((len(V), 2)), smooth=True, shared=True)          # each plane has corners of its own: smooth along it, hard at the ridge
+    return dict(V=A(V), F=F, C=np.clip(C, 0, 255), U=np.zeros((len(V), 2)), smooth=False, shared=True)         # hard flat facets, as the locks of the reference have them
 
 
 def drop(root, tip, wide, thick, up, colour, bend=.25, m=6, n=8, light=1.25):

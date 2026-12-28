@@ -214,10 +214,10 @@ class Animal:
         if m["snout"] == "pads":                            # two soft lips and a nose, as beasts with fur have them
             wf = m["wide"]
             y = lambda v: y_(-.80) + (v + .80)                                                                  # noqa: E731    the front keeps its form, only the length behind it grows
-            q.box((.045, .52 * wf), (y(-.92), y_(-.30)), (-.46 * m["deep"], -.10), .13 * min(1, wf), "pale", both=True)
-            q.box((.045, .42 * wf), (y(-1.01), y_(-.50)), (-.38 * m["deep"], -.08), .09 * min(1, wf), "pale", both=True)
+            q.box((.045, .52 * wf), (y(-.92), y_(-.30)), (-.46 * m["deep"], -.10), .13 * min(1, wf) * m["soft"], "pale", both=True)
+            q.box((.045, .42 * wf), (y(-1.01), y_(-.50)), (-.38 * m["deep"], -.08), .09 * min(1, wf) * m["soft"], "pale", both=True)
             n = m["nose"]
-            q.box((-.27 * n, .27 * n), (y(-1.03), y(-.72)), (.0, .20), .04, "nose")
+            q.box((-.27 * n, .27 * n), (y(-1.03), y(-.72)), (.0, .20), .04 * m["soft"], "nose")
             q.box((-.17 * n, .17 * n), (y(-1.03), y(-.8)), (-.18, .10), 0, "nose")
         elif m["snout"] == "disc":                          # a pig's
             q.box((-.36 * m["wide"], .36 * m["wide"]), (y_(-.80) - .18, y_(-.80) + .1), (-.30, .16), .13, "nose")
@@ -251,7 +251,11 @@ class Animal:
             at = lambda *u: [q.at(A(p) * e) for p in u]                                                         # noqa: E731, B023
             line = [(0, -.97, -.32), (.10, -.98, -.42), (.38, -.94, -.46), (.52, -.76, -.46), (.55, -.30, -.42), (.60, .06, -.44)] if pads else [(0, -.83, -.33), (.18, -.83, -.33), (.36, -.80, -.34), (.47, -.62, -.35), (.52, -.30, -.35), (.58, .06, -.38)]
             line = [(x_(x, y), y_(max(y, -.80)) + min(0, y + .80), z * m["deep"]) for x, y, z in line] + ([] if shut else [(x_(.60, .1), .20, -.72), (x_(.54, .1), .14, -1.06)])
-            self.add(part, tube(at(*line), (A([.035, .045, .05, .05, .05, .055, .055, .04]) * k)[:len(line)], lip, n=6, m=14))
+            if m["corner"]:                                 # the lip runs up over the cheek and tapers to a point there
+                p, r = at(*line[:4]) + [b.at(A(c) * e) for c in m["corner"]], A([.035, .045, .052, .056, .060, .054, .040, .012])[:4 + len(m["corner"])] * k
+                self.add(part, tube(p, r, lip, n=6, m=16))
+            else:
+                self.add(part, tube(at(*line), (A([.035, .045, .05, .05, .05, .055, .055, .04]) * k)[:len(line)], lip, n=6, m=14))
             if m["teeth"] and not shut:
                 big, face = m["teeth"], part + "Face"
                 r_ = lambda v: v * k                                                                            # noqa: E731
@@ -622,10 +626,11 @@ FISH = {
 # front and behind, deep = its height, seat = how high it sits, fall = degrees it looks down, bridge, rise = width and height of the bridge of the nose; snout = "pads", "disc", "bare"; nose = its size;
 # eye = (across, before, high, how far it looks sideways: above 2 it lies at the side), see = the eye's width, calm = round eyes; brow = how many plates; cheek = how far the cheeks stand out (0 =
 # none); stair; bare = a face without fur in the tone "pale"; teeth = size of the fangs (0 = no teeth, -1 = a row without fangs), row = teeth a side; under = depth of the jaw, chin = how far
-# it reaches forward; nape = where the skin under a mane begins (tone "root"); fine = its step against the lion's
+# it reaches forward; nape = where the skin under a mane begins (tone "root"); fine = its step against the lion's;
+# soft = how round the muzzle and the nose are; corner = places on the head where the upper lip tapers off, instead of the lip that hangs down to the jaw
 KIND = {
     "cat": dict(skull=1, high=1, back=1, round=.20, long=1, wide=1, root=1, deep=1, seat=.24, fall=16, bridge=1, rise=.66, snout="pads", nose=1, eye=(.465, -.94, .42, .40), see=.60, calm=False, brow=4, cheek=1, stair=True,
-                bare=False, teeth=1, row=3, under=1, chin=0, nape=-.44, fine=1),
+                bare=False, teeth=1, row=3, under=1, chin=0, nape=-.44, fine=1, soft=1, corner=()),
     "dog": dict(skull=.90, high=.92, long=1.75, wide=.74, root=.86, deep=.92, seat=.16, fall=11, bridge=.86, rise=.62, nose=.86, eye=(.46, -.92, .40, .55), brow=3, cheek=1.04, stair=False, teeth=.9, row=5, under=.82),
     "fox": dict(skull=.92, high=.86, long=1.55, wide=.52, root=.80, deep=.80, seat=.12, fall=12, bridge=.66, rise=.62, nose=.62, eye=(.48, -.92, .36, .60), brow=2, cheek=1.18, stair=False, teeth=.62, row=4, under=.66),
     "bear": dict(skull=1.06, high=1.04, round=.30, long=1.15, wide=.86, root=.92, deep=1.05, seat=.12, fall=8, bridge=1.05, rise=.50, nose=1.05, eye=(.42, -.94, .40, .45), see=.44, brow=3, cheek=1.06, stair=False, teeth=1, row=3),
