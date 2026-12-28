@@ -171,3 +171,6 @@ Sections 1 to 8: aabf6c5f3b988a326, aae6126e60798fe24, ae29cc58359e893c7, aab970
 ## 28 December, the new chat
 - The lion held, so ALL 141 pets are in the layered look and in the game: `_step.py` (kit notes at the end of docs/VOXEL_KIT.md), GAME in tools/creature_bones.py = BeastsVoxel. Film characters too (tools/art/film_layers.py). Sound pairs in. Place 1774.
 - Lists for the owner: docs/NIGHT_1228.md.
+- 14:45: phone playthrough, film round, auras, overlaps, windows, last gate run: all through (RELEASE_AUDIT C11, E2, 28). Place 1793. Review pages renewed: page 1 version 1798486595-577e (341 files), page 2 version 1798486811-0ce4 (181 files). For a change: build, `python qa/tmp/c6/pubplan.py <page> <served.json>` says what to send; one call takes 64 MiB, one page 256 MiB.
+- In the film lab the sections from 9 on show only clouds (no map loaded for a jump); in a real flight they are right. Those clips lie in qa/tmp/c6/cloudclips, the page uses the ones of 27 December.
+- Waiting for the owner: the look of the pets, the ten sounds, the airship's share of the money and its missing sound, the start day of Frostfall.

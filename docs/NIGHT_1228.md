@@ -9,13 +9,17 @@
 - **Reveals, merges, gifts, eggs, call back, day 7** filmed with the new pets: no errors.
 - **Loading screen**: the new capybara, also in the tip pictures. Its fur is a little lighter than before.
 - **Sound**: ten moments nearer to other games (click, coins, buying, training note, perfect launch, wing beat, egg pick, legendary reveal, claims, hub music). Quiet mix kept: every sound on its step, nothing cut, no holes. Page to hear old and new: `qa/rp/sound/index.html`.
-- Checks: `gate0`, compile, play run, every window on PC and phone: passed.
+- **The whole game played on a phone shape** with Reduced Motion: new save to the last wings in 92 minutes, 79 flights, no errors. One fault found and mended: the "Call Back" button stayed on the screen at the start of the wing films.
+- **About 90 films recorded again** on PC and phone with the new pets: no errors, all looked at.
+- **Your notes from last night (04:23 to 04:29)**: all done, the answers stand first on the review page. The Aero Jet fault was real and is mended.
+- **Review pages** renewed, private to you: https://claude.ai/artifact/8DgpfAop61Us9iGLvCVYta (new for you) and https://claude.ai/artifact/UejTfAeepzK7UJLWghcVZs (the rest).
+- Checks at the end: `gate0`, compile, play run, every window on PC and phone: passed. Place saved as version 1793.
 
 ## Not finished
-- (being worked on: phone playthrough with Reduced Motion, whole film round for the review pages, review pages)
+- Nothing of the order is open. Not tested because only the real site can show it: saving in the real store, a real purchase, a real phone.
+- The airship grading page still shows the ships as they were at 07:33.
 
 ## Known small things
-- Mecha Dog (head and jaw) and Daybreak Sunfish (fin and tail) have a spot of about 0.15 square studs that may flicker from very near.
 - Pet cards are small pictures without smoothing, so the fine steps look a little grainy there.
 
 ## Decided for you

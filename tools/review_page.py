@@ -90,7 +90,7 @@ NEW = [
     ("look", "The new look of the creatures", "", [C("All 141 creatures", ("The lion beside your video", "file:progress/show/lion_v3_beside.jpg"), *[(f"Creatures {i}", f"file:progress/show/pets_layered_{i}.jpg") for i in range(1, 4)],
         text="Built after your second TikTok: real animals cut out of fine layers, with painted skin; manes, feathers and claws are smooth. Is this the look? Write which creatures you want changed. Tap a picture to make it large.")], "The new look"),
     ("egg", "The Winter Egg", "For sale with Robux while Frostfall runs. Six creatures hatch only from it.", [
-        C("The card in the shop", ("PC", "file:egg/pc_egg.png"), ("Phone", "file:egg/phone_egg.png"), ("In the Frostfall window", "file:egg/pc_frost.png"), ("Frostfall window, phone", "file:egg/phone_frost.png")),
+        C("The card in the shop", ("PC", "file:egg_card/egg_pc_16x9.mp4"), ("Phone", "file:egg_card/egg_phone_20x9.mp4"), ("In the Frostfall window", "file:review/ui/pc_Frost.png"), ("Frostfall window, phone", "file:review/ui/phone_Frost.png")),
         C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm"), ("Phone", "egg1_BlizzardTitan", "phone_20x9")),
         C("Three eggs", ("PC", "egg3"), ("Phone", "egg3", "phone_20x9")), C("Ten eggs", ("PC", "egg10"), ("Phone", "egg10", "phone_20x9"))], "Winter Egg"),
     ("pens", "The pens", "", [C("Pens full of the new creatures", *[(f"Section {s}", f"file:beasts/*/section_{s}_pen.jpg") for s in range(1, 17)], ("Your own pen", "file:beasts/game/pen.jpg"),
@@ -230,7 +230,10 @@ def pages():
     new, rest = [section(*s) for s in NEW], [section(*s) for s in REST]
     titles = {s[1]: s[0] for s in NEW + REST} | {"Wings": "wings"}
     notes = []
-    for n, what, words, state in re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES_2.md"), re.M):
+    rows = re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES_3.md") + "\n" + read("docs/REVIEW_NOTES_2.md"), re.M)  # the newest first
+    for n, what, words, state in rows:
+        if what in {q["w"] for q in notes}:
+            continue
         if ": " not in what:  # from the chat, no card
             continue
         title, name = what.split(": ", 1)
