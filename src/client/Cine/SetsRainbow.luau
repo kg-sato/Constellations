@@ -15,10 +15,10 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
 
 local HUES = { rgb(255, 72, 104), rgb(255, 140, 56), rgb(255, 212, 62), rgb(92, 216, 108), rgb(46, 194, 240), rgb(92, 130, 255), rgb(170, 104, 255) }
-local SLATE, PEARL, LEAD, MOSS = rgb(118, 126, 150), rgb(178, 186, 212), rgb(96, 108, 136), rgb(118, 142, 134)
-local AFTER_RAIN = { ClockTime = 14.6, Brightness = 1.5, ExposureCompensation = -0.05, FogEnd = 9000, Ambient = rgb(112, 114, 134), OutdoorAmbient = rgb(136, 140, 162), AtmosphereDensity = 0.36, AtmosphereColor = rgb(170, 178, 200), AtmosphereDecay = rgb(112, 120, 146) }
-local SUN = { Brightness = 2.35, ExposureCompensation = 0.03, Ambient = rgb(128, 120, 142), OutdoorAmbient = rgb(156, 150, 174), AtmosphereDensity = 0.22, AtmosphereColor = rgb(226, 230, 255), AtmosphereDecay = rgb(150, 160, 214) }
-local GRADE = { Tint = WHITE, Saturation = -0.4, Contrast = 0.08, In = 0.05 } -- X.Step gives it its colour back with the valley's
+local SLATE, PEARL, LEAD = rgb(150, 156, 178), rgb(186, 194, 218), rgb(104, 116, 144)
+local AIR = Sets.Section(2) -- the light of Rainbow Cloudlands; before the arch wakes less of it, and grey
+local AFTER_RAIN = Sets.Section(2, { Brightness = 1.7, Ambient = rgb(112, 114, 134), OutdoorAmbient = rgb(140, 144, 166), AtmosphereColor = rgb(190, 196, 216), AtmosphereDecay = rgb(130, 138, 166) }).Light
+local GRADE = { Tint = AIR.Grade.Tint, Brightness = AIR.Grade.Brightness, Contrast = 0.08, Saturation = -0.5, In = 0.05 } -- X.Step gives it its colour back with the valley's
 
 WingStage.Poses({
 	-- down the slide on his seat, both arms up; off its end he rows with everything he has
@@ -37,7 +37,7 @@ WingStage.Poses({
 ------------------------------------------------------------------------------------------------------------ the place, in set space
 
 local ARCH, FOOT, TOP = V(0, 0, -38), 68, 84 -- its middle stands on the water; how far out its feet are, how high it is
--- the stepping stones, from where he lands to the great one in the middle (RainbowPool, turned so that they lead away from the lens)
+-- the stepping stones, from where he lands to the great one in the middle (RainbowStones, turned so that they lead away from the lens)
 local TURN = rad(240.2)
 local STONES = { V(8, 0.9, 48.4), V(7.5, 0.9, 33.1), V(4.8, 0.9, 17.7), V(0, 1.2, 4) }
 local DROP = V(1.5, 5.7, -3.2)
@@ -51,13 +51,9 @@ local RIDE = Sets.Curve((function()
 	end
 	return p
 end)())
-local LAND = { -- model, x, y, z, turn, scale, whose colour it has lost
-	{ "Gate", -66, 48, -138, 165, 0.52, 5 }, { "Gate", 86, 38, -160, 200, 0.42, 5 },
-	{ "HillA", -152, 0, -66, 40, 0.85, 3 }, { "HillA", 158, 0, -58, -60, 0.85, 7 }, { "HillB", -128, 4, -226, 0, 1, 1 }, { "HillB", 146, 4, -236, 120, 1.05, 2 },
-	{ "Peak", -310, -20, -560, 14, 1.1, 6 }, { "Peak", 330, -20, -600, -16, 1.15, 7 },
-	{ "HillA", -98, 0, 186, 170, 0.85, 4 }, { "HillB", 112, 0, 184, 0, 0.9, 2 }, { "Peak", -260, -30, 560, 190, 1.1, 6 }, { "Peak", 330, -30, 520, 160, 1.1, 6 },
-}
-local TREES = { { -112, -78, 1.5, 6 }, { -122, -20, 1.8, 2 }, { -40, -128, 1.3, 1 }, { 24, -130, 1.2, 3 }, { 118, -34, 1.6, 1 }, { 104, -96, 1.6, 3 }, { -112, 62, 1.6, 7 }, { 116, 50, 1.6, 3 }, { -58, 126, 1.5, 1 }, { 76, 122, 1.4, 5 } }
+local WALLS = { { -60, 178, 0.75 }, { 63, 180, 0.75 }, { -17, 330, 0.8 }, { 127, 188, 0.75 }, { -148, 188, 0.75 } } -- section 2's own: degrees round the lake (0 = behind the arch), how far, scale
+local FALLS = { { -66, 48, -138, 165, 0.52 }, { 86, 38, -160, 200, 0.42 } } -- x, y, z, turn, scale
+local TREES = { { -112, -78, 1.5, 6 }, { -122, -20, 1.8, 2 }, { -40, -128, 1.3, 1 }, { 24, -130, 1.2, 3 }, { 118, -34, 1.6, 1 }, { 104, -96, 1.6, 3 }, { -112, 62, 1.6, 7 }, { 116, 50, 1.6, 3 }, { -58, 126, 1.5, 1 }, { 76, 122, 1.4, 5 } } -- lollipops: x, z, scale, colour
 
 local function build(w)
 	local S = { bands = {}, land = {}, blooms = {} }
@@ -66,9 +62,6 @@ local function build(w)
 		if #parts > 0 then
 			table.insert(S.land, { parts = parts, late = 0.3 + (V(x, 0, z) - ARCH).Magnitude / 420, from = from, to = to })
 		end
-	end
-	local function deep(c, k)
-		return c:Lerp(rgb(46, 34, 110), k)
 	end
 	local arch = w.Prop("RainbowBands", CF(ARCH))
 	for k = 1, 7 do
@@ -81,18 +74,38 @@ local function build(w)
 	for k = 1, 7 do
 		grey(Sets.Parts(slide, "TintB" .. k), 90 + 10 * k, 0, PEARL, HUES[k])
 	end
-	w.Prop("RainbowPool", ANG(0, TURN, 0))
-	grey(Sets.Parts(w.Prop("RainbowGround", CF())), -60, 0, MOSS, deep(HUES[4], 0.06))
-	for _, q in LAND do
-		local m, c = w.Prop("Rainbow" .. q[1], CF(q[2], q[3], q[4]) * ANG(0, rad(q[5]), 0), q[6]), HUES[q[7]]
-		grey(Sets.Parts(m, "TintA"), q[4], q[2], SLATE, deep(c, 0.1))
-		grey(Sets.Parts(m, "TintB"), q[4], q[2], PEARL, c:Lerp(WHITE, 0.3))
-		grey(Sets.Parts(m, "TintPeak"), -260, 0, SLATE, c:Lerp(WHITE, 0.28))
-		grey(Sets.Parts(m, "TintGrass"), q[4], q[2], MOSS, deep(HUES[4], 0.06))
-		grey(Sets.Parts(m, "TintWater"), q[4], q[2], PEARL, HUES[5]:Lerp(WHITE, 0.2))
+	-- what is painted (all that is no Tint) only grows dark: its colours are in it
+	local function dull(m, z, x)
+		local parts = {}
+		for _, p in Sets.Parts(m) do
+			if not p.Name:find("_Tint", 1, true) then
+				table.insert(parts, p)
+			end
+		end
+		grey(parts, z, x, SLATE, WHITE)
+	end
+	w.Prop("RainbowStones", ANG(0, TURN, 0))
+	dull(w.Prop("RainbowPool", ANG(0, TURN, 0)), 40, 0)
+	dull(w.Prop("RainbowGround", CF()), -110, 0)
+	for _, q in WALLS do
+		local a, y = rad(q[1]), 132 * q[3] - 6
+		local at = V(math.sin(a) * q[2], y, -math.cos(a) * q[2])
+		local cf = CFrame.lookAt(at, V(0, y, 0))
+		dull(w.Prop("CumulusWall", cf, q[3]), at.Z, at.X)
+		local g = S.land[#S.land]
+		g.ash = w.Prop("RainbowAsh", cf, q[3]) -- it has rainbows of its own: until the great one wakes its grey copy stands there
+		Sets.Paint(Sets.Parts(g.ash), SLATE)
+	end
+	for _, q in FALLS do
+		local m = w.Prop("RainbowGate", CF(q[1], q[2], q[3]) * ANG(0, rad(q[4]), 0), q[5])
+		dull(m, q[3], q[1])
+		grey(Sets.Parts(m, "TintWater"), q[3], q[1], PEARL, HUES[5]:Lerp(WHITE, 0.2))
 	end
 	for _, q in TREES do
-		grey(Sets.Parts(w.Prop("RainbowTree", CF(q[1], if q[2] < -127 then 5 else 2.5, q[2]) * ANG(0, q[1], 0), q[3]), "TintCrown"), q[2], q[1], SLATE, HUES[q[4]]:Lerp(WHITE, 0.08))
+		local y = if q[2] < -127 then 5 else 2.5
+		local m = w.Prop("RainbowTree", CFrame.lookAt(V(q[1], y, q[2]), V(0, y, 0)), q[3])
+		dull(m, q[2], q[1])
+		grey(Sets.Parts(m, "TintCrown"), q[2], q[1], SLATE, HUES[q[4]])
 	end
 	for i = 1, 11 do -- flowers on the shore behind the arch: they spring up when their colour is there
 		local a = rad(105 + 150 * i / 11)
@@ -100,9 +113,6 @@ local function build(w)
 		Sets.Paint(Sets.Parts(m, "TintHead"), c:Lerp(WHITE, 0.25))
 		m.Parent = nil
 		S.blooms[i] = { m = m, at = w.Space * CF(112 * math.sin(a), 2.4, 112 * math.cos(a)) * ANG(0, i * 2, 0), k = 1.5 + 0.25 * (i % 3), late = 0.55 + 0.04 * i, s = 0 }
-	end
-	for i, q in { { -420, -20, -470, 20, 4.6 }, { 450, -20, -430, 160, 5 }, { -330, -40, 330, 40, 4.4 }, { 330, -44, 330, 150, 4.6 }, { 20, -44, 420, 0, 5 } } do
-		grey(Sets.Parts(w.Prop("RainbowCloud" .. (if i % 2 == 0 then "A" else "B"), CF(q[1], q[2], q[3]) * ANG(0, rad(q[4]), 0), q[5])), -200, 0, rgb(150, 158, 182), rgb(255, 238, 248))
 	end
 	-- the water: a little see-through, so that what lies upside down under it is its faint mirror image
 	S.pond = Instance.new("Part")
@@ -125,7 +135,7 @@ end
 
 return WingStage.New({
 	Slot = "Rainbow", Tier = 2, Build = build,
-	Sky = 1, Light = AFTER_RAIN, Haze = rgb(190, 198, 220), Cloud = rgb(150, 160, 186), Grade = GRADE,
+	SkyTurn = 90, Light = AFTER_RAIN, Haze = AIR.Haze, Cloud = rgb(226, 214, 246), Grade = GRADE, -- turned: the rainbow that is painted into this sky stands at the side, out of the picture
 	Bed = "BedSky", Cue = "CueRainbow", Dust = rgb(236, 250, 255),
 	Sound = { land = false, grab = "RingChime", answer = false },
 	Pose = { arrive = "rainbowSlide", land = "rainbowTip", walkA = "rainbowHopA", walkB = "rainbowHopB", reach = "rainbowPoke", mine = "rainbowWonder", hang = "rainbowHang" },
@@ -188,7 +198,7 @@ return WingStage.New({
 			sound(K.answer + 0.18 + 0.085 * (k - 1), "HarpNote", { Volume = 0.34, Pitch = ({ 1, 1.12, 1.26, 1.33, 1.5, 1.68, 1.89 })[k] })
 		end
 		cue(K.answer + 0.15, { Keep = true, Do = function()
-			Sets.Look({ Light = SUN }, 1)
+			Sets.Look({ Light = AIR.Light }, 1)
 		end })
 	end,
 
@@ -213,6 +223,12 @@ return WingStage.New({
 			if u ~= g.u then
 				g.u = u
 				Sets.Paint(g.parts, g.from:Lerp(g.to, u))
+				if g.ash then
+					g.ash.Parent = if u > 0 then nil else w.Folder
+					for _, p in g.parts do
+						p.Transparency = if u > 0 then 0 else 1
+					end
+				end
 			end
 		end
 		for _, b in S.blooms do
@@ -226,7 +242,7 @@ return WingStage.New({
 				end
 			end
 		end
-		GRADE.Saturation = -0.4 + 0.46 * smooth(back / 0.9)
+		GRADE.Saturation = -0.5 + 0.6 * smooth(back / 0.9)
 
 		-- the drop: it hangs and turns through all its colours; touched it swells, and flies apart as the picture opens wide
 		local left = 1 - smooth((back + 0.12) / 0.1)
@@ -237,7 +253,7 @@ return WingStage.New({
 			S.drop:PivotTo(w.Space * CF(DROP + UP * (0.18 * math.sin(T * 3))) * ANG(0, T * 1.4, 0))
 			S.dropPart.Color = HUES[1 + math.floor(hue)]:Lerp(HUES[1 + (math.floor(hue) + 1) % 7], hue % 1)
 		end
-		S.shine.Parent.Position, S.shine.Color, S.shine.Brightness = w.P(DROP.X, DROP.Y, DROP.Z + 0.5), S.dropPart.Color, 1.4 * left
+		S.shine.Parent.Position, S.shine.Color, S.shine.Brightness = w.P(DROP.X, DROP.Y, DROP.Z - 1.6), S.dropPart.Color:Lerp(WHITE, 0.4), 2.6 * left
 		S.sun.Enabled = back > 0.4
 		S.sun.Parent.Position = workspace.CurrentCamera.CFrame.Position + V(0.52, 0.56, -0.65).Unit * 700
 	end,

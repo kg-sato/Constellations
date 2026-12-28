@@ -1,10 +1,9 @@
 --!nocheck
 -- Cine/SetsJets (2026-12-23; new on 2026-12-28 after the template, docs/WING_FILM_TEMPLATE.md; docs/SET_FILMS.md "4 Aero Jet"): "The deck". One place: a
--- round deck above the clouds in the golden evening, and on it four robot arms as high as houses, asleep with their hands on the floor. He rides up
+-- round deck of the station in Starlight Orbit (section 4), high over the blue world, and on it four robot arms as high as houses, asleep with their hands on the floor. He rides up
 -- through the deck on a lift, goes along a line of lamps that light up before him, and presses one large red button. The rings of lamps come on from
 -- the middle to the rim, the arms stand up like the petals of a flower and bend over him. They hold out the parts of his wings and bolt them on,
 -- the pack first, then one wing, then the other; one beat, and he hangs between the four open hands. The short cut begins at the button.
-local Lighting = game:GetService("Lighting")
 local Cine = script.Parent
 local FXKit = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Sets = require(Cine:WaitForChild("Sets"))
@@ -14,11 +13,9 @@ local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
-local LAMP, OFF, CYAN, RED = rgb(255, 222, 150), rgb(74, 64, 104), rgb(96, 232, 255), rgb(255, 46, 40)
-local CLOUD, STEAM, SPARKS = rgb(255, 240, 220), rgb(255, 240, 226), { WHITE, rgb(150, 240, 255), rgb(255, 210, 120) }
--- the painted sky of the golden hour; it is not in Sets.SKIES, so its faces go into the films' sky by hand
-local GOLD = { Bk = "124466990131462", Dn = "109795172041738", Ft = "128011750037912", Lf = "105912992470724", Rt = "89453489092793", Up = "131175105331759" }
-local EVENING = { ClockTime = 16.4, Brightness = 2.5, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(148, 124, 128), OutdoorAmbient = rgb(192, 162, 160), AtmosphereDensity = 0.2, AtmosphereColor = rgb(255, 222, 186), AtmosphereDecay = rgb(222, 134, 118) }
+local LAMP, OFF, CYAN, RED = rgb(255, 222, 150), rgb(74, 84, 140), rgb(96, 232, 255), rgb(255, 46, 40)
+local STEAM, SPARKS = rgb(226, 232, 250), { WHITE, rgb(150, 240, 255), rgb(255, 210, 120) }
+local AIR = Sets.Section(4, { Brightness = 2.2, Ambient = rgb(112, 122, 170), OutdoorAmbient = rgb(126, 140, 196), AtmosphereDensity = 0.36 }) -- the light of Starlight Orbit; its haze lies over far longer ways there
 
 WingStage.Poses({
 	-- on the lift, his hands on his hips; it stops, and his knees give a little
@@ -83,47 +80,38 @@ end
 
 ------------------------------------------------------------------------------------------------------------ the place, in set space
 
-local DECK, LIFT = 3.2, V(0, 0.95, 29) -- how much larger the turntable is than it was made; where the lift stops
+local LIFT = V(0, 0.95, 29) -- where the lift stops
+local WALLS = { { 48, 165, 0.8 }, { -52, 165, 0.8 }, { 108, 165, 0.8 }, { -112, 165, 0.8 }, { 172, 175, 0.8 } } -- section 4's own: degrees round the deck (0 = behind the arms), how far, scale
 local BUTTON, RISE = V(1.9, 0, -4.3), 2.6 -- the button's foot, how high it is
 
-local function part(w, shape, size, cf, color, neon)
+local function block(w, size, cf, color, neon)
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Shape, p.Material, p.Color, p.Size = shape, if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic, color, size
+	p.Material, p.Color, p.Size = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic, color, size
 	p.CFrame, p.Parent = w.Space * cf, w.Folder
 	return p
-end
-local function disc(w, r, y0, y1, at, color, neon) -- a round slab from y0 to y1
-	return part(w, Enum.PartType.Cylinder, V(y1 - y0, 2 * r, 2 * r), CF(at.X, (y0 + y1) / 2, at.Z) * ANG(0, 0, rad(90)), color, neon)
 end
 
 local function build(w)
 	local S = { rings = {}, line = {}, arms = {}, limbs = {}, limbParts = {}, places = {}, eyes = {} }
-	task.spawn(function() -- the sky's pictures, before the film needs them
-		local list = {}
-		for _, id in GOLD do
-			table.insert(list, "rbxassetid://" .. id)
-		end
-		FXKit.load(list)
-	end)
-	local deck = w.Prop("JetsTable", ANG(0, math.pi, 0), DECK)
+	local deck = w.Prop("JetsTable", CF())
 	for i = 1, 3 do
 		S.rings[i] = Sets.Parts(deck, "Glow" .. i)
 	end
-	S.lift, S.shaft = w.Prop("JetsTable", CF(), 0.36), disc(w, 5.5, 0.03, 0.66, LIFT, rgb(26, 26, 50))
+	S.lift, S.shaft = w.Prop("JetsLift", CF()), {} -- and the dark hole it comes out of
+	for i, q in { V(11, 0.6, 7.4), V(7.4, 0.62, 11), V(9.4, 0.64, 9.4) } do
+		S.shaft[i] = block(w, q, CF(LIFT.X, q.Y / 2, LIFT.Z), rgb(44, 48, 92))
+	end
 	S.liftGlow = Sets.Parts(S.lift, "Glow")
 	for i, z in { 26, 22.5, 19, 10.5, 7, 3.5 } do -- the line of lamps from the lift to the button; between the third and the fourth lies the inner ring
 		S.line[i] = {}
 		for side = -1, 1, 2 do
-			table.insert(S.line[i], part(w, Enum.PartType.Block, V(1.3, 0.5, 1.3), CF(side * 6, 0.45, z), OFF, true))
+			table.insert(S.line[i], block(w, V(1.25, 0.6, 1.25), CF(side * 6, 0.3, z), OFF, true))
 		end
 	end
-	disc(w, 2.3, -0.2, 0.5, BUTTON, rgb(52, 62, 124))
-	disc(w, 1.75, 0.45, RISE - 0.75, BUTTON, rgb(250, 246, 242))
-	disc(w, 2, RISE - 0.8, RISE - 0.35, BUTTON, rgb(250, 132, 32))
-	S.cap = { disc(w, 1.55, RISE - 0.4, RISE + 0.25, BUTTON, RED), disc(w, 1.25, RISE + 0.2, RISE + 0.5, BUTTON, RED) }
-	S.capAt = { S.cap[1].CFrame, S.cap[2].CFrame }
+	S.cap = Sets.Parts(w.Prop("JetsButton", CF(BUTTON)), "TintCap")[1]
+	S.cap.Color, S.capAt = RED, S.cap.CFrame
 	for i, at in ARMS do
 		local a = { at = at, yaw = V(-at.X, 0, 4 - at.Z), side = math.sign(at.X) }
 		for k, name in { "JetsArmBase", "JetsArmUpper", "JetsArmFore", "JetsArmGrip" } do
@@ -138,15 +126,15 @@ local function build(w)
 		end
 		S.arms[i] = a
 	end
-	w.Sea(-40, 6.8, CLOUD, 1, Vector3.zero, 1)
-	w.Sea(-26, 2, CLOUD, 1, Vector3.zero, 1)
-	for i, c in { { "Bank", -150, -16, -150, 0.9 }, { "Bank", 170, -18, -170, 1 }, { "Bank", -120, -18, 180, 0.9 }, { "Wad1", -58, -14, -30, 3.4 }, { "Wad2", 60, -14, -22, 3.2 }, { "Wad1", 40, -14, -58, 3.4 }, { "Wad2", -34, -14, -62, 3 }, { "Wad1", 62, -14, 40, 3.6 }, { "Wad2", -64, -14, 36, 3.4 } } do
-		w.Cloud(c[1], CF(c[2], c[3], c[4]) * ANG(0, i * 1.9, 0), c[5], CLOUD)
+	for _, q in WALLS do
+		local a = rad(q[1])
+		local at = V(math.sin(a) * q[2], -4, -math.cos(a) * q[2])
+		w.Prop("OrbitHull", CFrame.lookAt(at, V(0, -4, 0)), q[3])
 	end
 	-- the two lights that run round the rim
 	S.runs = {}
 	for i = 1, 2 do
-		local p = part(w, Enum.PartType.Block, V(1.8, 0.9, 1.8), CF(), CYAN, true)
+		local p = block(w, V(1.8, 0.9, 1.8), CF(), CYAN, true)
 		local t = Instance.new("Trail")
 		for k, y in { 0.9, -0.3 } do
 			local a = Instance.new("Attachment")
@@ -159,13 +147,13 @@ local function build(w)
 		S.runs[i] = { p = p, t = t }
 	end
 	S.fill = w.Light(30)
-	S.fill.Color = rgb(255, 226, 196)
+	S.fill.Color = rgb(255, 236, 214)
 	return S
 end
 
 return WingStage.New({
 	Slot = "Jets", Tier = 4, Build = build,
-	Sky = 1, Light = EVENING, Haze = rgb(255, 226, 206), Cloud = rgb(255, 214, 178), Grade = { Saturation = -0.12, Brightness = 0.04, Contrast = -0.04, In = 0.05 }, -- the game's own grading makes the painted gold mustard
+	Light = AIR.Light, Haze = AIR.Haze, Cloud = rgb(170, 184, 232), Grade = AIR.Grade,
 	Bed = "BedHangar", Cue = "CueJets", Dust = STEAM,
 	Sound = { land = "HitMetal", grab = "CountBeep", answer = "RobotArm", grow = false },
 	Pose = { arrive = "jetsLift", land = "jetsStop", walkA = "jetsMarchA", walkB = "jetsMarchB", reach = "jetsPress", mine = "jetsReady", grow = "jetsReady", hang = "jetsHang" },
@@ -189,13 +177,6 @@ return WingStage.New({
 
 	Cues = function(w, K, cue, sound, pose)
 		local FX = w.FX
-		cue(0, { Do = function() -- the low sun stands behind the arms
-			local sky = Lighting:FindFirstChild("FilmSky")
-			for face, id in if sky then GOLD else {} do
-				sky["Skybox" .. face] = "rbxassetid://" .. id
-				sky.SkyboxOrientation = V(0, 180, 0)
-			end
-		end })
 		if not w.Short then
 			sound(0.35, "RobotArm", { Pitch = 0.7, Volume = 0.6 })
 		end
@@ -231,14 +212,12 @@ return WingStage.New({
 		-- the lift, and the dark hole it comes out of
 		local y = if T < K.land then me.Feet.Position.Y - w.Space.Y else LIFT.Y
 		S.lift:PivotTo(w.Space * CF(LIFT.X, y, LIFT.Z) * (if T < K.land then me.Feet.Rotation else CFrame.identity))
-		S.shaft.Transparency = if T < K.land then 0 else 1
+		w.Show(S.shaft, T < K.land)
 		Sets.Paint(S.liftGlow, LAMP)
 		-- the button goes down with his hand and stays there
 		local down = 0.42 * smooth((T - K.grab + 0.05) / 0.08)
-		for i, p in S.cap do
-			p.CFrame = S.capAt[i] - UP * down
-			p.Material = if down > 0.2 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		end
+		S.cap.CFrame = S.capAt - UP * down
+		S.cap.Material = if down > 0.2 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		-- the lamps: a pair just ahead of each of his steps; the rings from the middle to the rim, and a light round it both ways
 		for i, l in S.line do
 			Sets.Paint(l, OFF:Lerp(LAMP, smooth((T - K.cross - 0.2 * (i - 1)) / 0.12)):Lerp(CYAN, smooth((T - K.grab - 0.1) / 0.2)))
@@ -249,14 +228,15 @@ return WingStage.New({
 		local u = (T - K.answer) / 0.9
 		for i, r in S.runs do
 			local a = math.pi * math.clamp(u, 0, 1) * (if i == 1 then 1 else -1)
-			r.p.CFrame = w.Space * ANG(0, a, 0) * CF(0, 0.6, 46.4)
+			r.p.CFrame = w.Space * ANG(0, a, 0) * CF(0, 3, 46.4)
 			r.p.Transparency, r.t.Enabled = if u > 0 and u < 1 then 0 else 1, u > 0 and u < 1 and not w.Calm
 		end
 		for i, e in S.eyes do
 			e.Color = OFF:Lerp(CYAN, smooth((T - K.grab - 0.15 - 0.05 * i) / 0.1))
 		end
-		S.fill.Parent.Position = me.Torso.Position + V(-5, 4, 11)
-		S.fill.Brightness = 0.7
+		local c, eye = me.Torso.Position, workspace.CurrentCamera.CFrame -- a soft light on him from the lens' side
+		local off = if (eye.Position - c).Magnitude > 0.1 then (eye.Position - c).Unit else Vector3.zAxis
+		S.fill.Parent.Position, S.fill.Brightness = c + off * 9 + UP * 4 - eye.RightVector * 4, 1
 	end,
 
 	Late = function(w, T, K)

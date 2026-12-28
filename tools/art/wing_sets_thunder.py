@@ -1,7 +1,8 @@
-"""The set of the Thunderbolt Wings' film (docs/SET_FILMS.md section 6, src/client/Cine/SetsThunder.luau; trimmed 2026-12-28): a crooked spire of slate slabs
-over a black storm sea, an iron rod as tall as a tower, and the lightning of the film (its thunderheads are the films' own block clouds). Build it with
-    "<blender.exe>" -b --factory-startup -t 4 -P tools/art/wing_sets_thunder.py -- [only=ThunderSpire,...] [views]
-The set's 0, 0, 0 is the middle of the spire's top; the sea lies 300 studs under it."""
+"""The set of the Thunderbolt Wings' film (docs/SET_FILMS.md section 6, src/client/Cine/SetsThunder.luau), in the look of section 3 since 2026-12-28
+(docs/FILM_KIT.md): a cliff of studded basalt plates with columns at its rim, a rod of the tower as a stepped pillar with light in its seams, the black
+sea far below, and the lightning. The storm's walls round it are section 3's own (StormWall), which the film clones. Build it with
+    python tools/art/turn.py tools/art/wing_sets_thunder.py [only=ThunderSpire,...] [views]
+The set's 0, 0, 0 is the middle of the cliff's top; the sea lies 320 studs under it."""
 import math
 import os
 import random
@@ -10,22 +11,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-S = T.S
-STONE = ((.34, .34, .66), (.70, .72, .94))
-T.paint("slate", (58, 66, 108), (116, 130, 182), STONE)
-T.paint("slate2", (44, 50, 88), (92, 104, 154), STONE)
-T.paint("slate3", (84, 94, 140), (150, 164, 212), STONE)
-T.paint("iron", (56, 62, 96), (140, 150, 192), STONE)
-T.paint("iron2", (104, 112, 152), (206, 214, 240), STONE)
-T.paint("copper", (150, 82, 66), (236, 156, 112), S.WARM)
-T.paint("brine", (14, 40, 108), (46, 142, 208), STONE)
-T.paint("spray", (150, 188, 238), (236, 248, 255), STONE)
-T.paint("abyss", (10, 16, 48), (16, 28, 74), STONE)
+S, K = T.S, T.K
+F.section(3)
+F.tone("Copper", (206, 132, 122))
 T.paint("zap", (112, 206, 255), (54, 136, 250), ((.42, .56, .98), (.86, .94, 1)))
 T.paint("zap2", (150, 226, 255), (84, 168, 255), ((.42, .56, .98), (.86, .94, 1)))
-SEA = -300
 
 
 def block(size, r, jag=0.0, seed=0, taper=(1, 1)):
@@ -77,14 +70,6 @@ def stick(a, b, wide, deep=None, over=.5, taper=1.0, jag=0.0, seed=0):
     return s, dict(at=(a + b) / 2, rot=np.stack([x, y, np.cross(x, y)], 1))
 
 
-def post(w0, w1, h, cut=.3, r=.3):
-    """an eight-sided post that stands on y = 0, w0 wide at its foot and w1 at its head, its rims cut: 60 triangles"""
-    def ring(w, y):
-        a, c = w / 2, w * cut
-        return [(x, y, -z) for x, z in ((-a + c, -a), (a - c, -a), (a, -a + c), (a, a - c), (a - c, a), (-a + c, a), (-a, a - c), (-a, -a + c))]
-    return S.loft([ring(w0 - 2 * r, 0), ring(w0, r), ring(w1, h - r), ring(w1 - 2 * r, h)], 50)
-
-
 def bar(size):
     """a plain box, 12 triangles: for what glows, which has no shading"""
     x, y, z = np.array(size, float) / 2
@@ -108,111 +93,87 @@ def bolt(m, pts, wide, no="", thin=.4, deep=.85, seed=0):
         m.add(bar((w * .36, np.linalg.norm(d) * (.8 if end else 1) + w * .3, w * deep * 1.2)), "glow", part="GlowCore%s" % no, keep=True, at=a + d * (.4 if end else .5), rot=how["rot"])
 
 
-def cells(outline, seeds, gap):
-    """the outline cut into one stone a seed, with a gap between them"""
-    def cut(poly, p, n):                                              # what lies on the side n of the line through p
-        out = []
-        for a, b in zip(poly, poly[1:] + poly[:1]):
-            da, db = (np.array(a) - p) @ n, (np.array(b) - p) @ n
-            if da >= 0:
-                out.append(tuple(a))
-            if da * db < 0:
-                out.append(tuple(np.array(a) + (np.array(b) - np.array(a)) * da / (da - db)))
-        return out
-    for i, s in enumerate(seeds):
-        s = np.array(s, float)
-        poly = list(outline)
-        for j, o in enumerate(seeds):
-            if i != j:
-                d = s - np.array(o, float)
-                d /= np.linalg.norm(d)
-                poly = cut(poly, (s + np.array(o, float)) / 2 + d * gap / 2, d)
-        yield i, poly
+def ground(g, seeds, way):
+    """plates of basalt: which one is nearest, counted along the cubes; how high each lies (0 where he walks) and the cracks between them"""
+    x, z = g.X[:, 0, :], g.Z[:, 0, :]
+    far = np.stack([.75 * np.maximum(np.abs(x - a), np.abs(z - b)) + .25 * (np.abs(x - a) + np.abs(z - b)) for a, b in seeds])
+    plate = far.argmin(0)
+    crack = np.zeros(x.shape, bool)
+    crack[:-1] |= plate[:-1] != plate[1:]
+    crack[:, :-1] |= plate[:, :-1] != plate[:, 1:]
+    dice = np.array([K.hash3(i, 7, 3, 5) for i in range(len(seeds))]).reshape(-1)[plate]
+    high = np.where(np.abs(np.array(seeds)[plate][..., 0]) < way, 0, g.s * np.floor(dice * 3 - .5))
+    return x, z, plate, crack, high
 
 
-# the spire's trunk: height, where its middle is, half its width and depth
-TRUNK = [(0, 0, 0, 19, 17), (-10, 1, 0, 16.5, 15.5), (-26, 6, 1, 12, 12), (-52, 14, 3, 10.5, 11), (-84, 19, 5, 13.5, 13), (-125, 14, 3, 20, 19), (-170, 2, 0, 28, 27), (-222, -10, -4, 40, 38), (-275, -17, -6, 57, 54), (-320, -20, -7, 74, 70)]
-TOP = [(-19, -10), (-11, -17), (1, -18), (15, -17), (21, -9), (23, 3), (17, 14), (5, 19), (-9, 19), (-19, 13), (-23, 2)]
-
-
-def trunk(y):
-    ys = [t[0] for t in TRUNK][::-1]
-    return [float(np.interp(y, ys, [t[i] for t in TRUNK][::-1])) for i in range(1, 5)]
+def column(g, x, z, w, d, h, key, moss=True):
+    """a basalt column as in the walls of section 3: joints across it, moss on its head and in roots over its edges, a crooked seam of light in its front"""
+    s = g.s
+    on = g.box((x - w / 2, -30, z - d / 2), (x + w / 2, h, z + d / 2))
+    g.put(key, on)
+    for k in range(3):
+        y = h * (.3 + .22 * k)
+        g.put("BasaltD", on & (np.abs(g.Y - y) < s / 2))
+    if moss:
+        g.put("Moss", g.box((x - w / 2 - s, h, z - d / 2 - s), (x + w / 2 + s, h + s, z + d / 2 + s)))
+        hang = 1 + np.floor(3 * K.hash3(g.I[0], 0, g.I[2], int(h)))
+        edge = g.box((x - w / 2 - s, h - 4 * s, z - d / 2 - s), (x + w / 2 + s, h, z + d / 2 + s)) & ~on
+        g.put("MossD", edge & (g.Y > h - hang * s) & (K.hash3(g.I[0], 1, g.I[2], 3) < .5))
+    if h > 12:
+        line = x + s * np.round(np.sin(g.Y / 3.1 + x) * w / 5 / s)
+        g.put("GlowSeam", on & (np.abs(g.X - line) < s * .6) & (np.abs(g.Z - z) > d / 2 - s) & (g.Y > 2) & (g.Y < h - 2 * s))
 
 
 @T.model
 def ThunderSpire():
-    m, rng = T.Set("ThunderSpire", grow=2.3, reach=30), random.Random(4)
-    # the top: ten slabs, and under their joints the light that runs through the rock
-    seeds = [(-3, -4), (8, -9), (-13, -8), (12, 5), (1, 8), (-12, 6), (19, -3), (-2, -14), (7, 16), (-6, 16)]
-    for i, p in cells(TOP, seeds, .75):
-        top = 0 if i < 5 or i == 7 else (-.5, .7, 0, .5, .9)[i - 5]
-        pts = S.rounded([(x, -z) for x, z in p], 1.1, 1)
-        m.add(S.plate(pts, 8, .75, 1), ("slate", "slate3", "slate2")[i % 3], at=(0, top - 4, 0), rot=(-90, 0, 0))
-    m.add(S.plate([(x * .95, -z * .95) for x, z in TOP], .8, .1, 1), "glow", at=(0, -1.25, 0), rot=(-90, 0, 0), part="GlowSeam", keep=True)
-    # the teeth of the rim: splinters in groups, sharp at the top
-    for x, z, h, w, lean in ((-22, 7, 20, 8, 12), (-23, -3, 11, 7, 12), (19, 11, 15, 8, 13), (13, 17, 9, 6, 8)):  # none behind him as the last picture sees him
-        a = math.degrees(math.atan2(x, z))
-        for i, (k, da, dl, dd) in enumerate(((1, 0, 0, 0), (.62, 17, 7, 1.5), (.42, -15, 12, 2.5)) if h > 9 else ((1, 0, 0, 0), (.6, 16, 9, 1))):
-            t, r = math.radians(a + da), math.hypot(x, z) + dd
-            m.add(block((w * (.5 + .5 * k), h * k + 7, w * .72 * (.5 + .5 * k)), .9, .05, int(h * 9 + i), (.3, .34)), "slate3" if h > 12 and i != 1 else "slate",
-                  at=(math.sin(t) * r, h * k / 2 - 3, math.cos(t) * r), rot=S.turn(0, a + da * 1.4, 0) @ S.turn(lean + dl, 0, 0))
-    # the trunk: a crooked pile of slabs with a glowing heart that shows in the joints between them
-    y, k = -8.0, 0
-    while y > SEA - 6:
-        h = 11 + .1 * -y * rng.uniform(.75, 1.25)
-        gap = .9 + .008 * -y
-        mid = y - gap - h / 2
-        cx, cz, a, b = trunk(mid)
-        out = np.array((rng.uniform(-.14, .14) * a, 0, rng.uniform(-.14, .14) * b))
-        tone = ("slate2", "slate", "slate2", "slate3")[k % 4]
-        m.add(block((a * 1.86, h, b * 1.86), 1.6 + .01 * -y, .06, k, (.94, .94)), tone, at=np.array((cx, mid, cz)) + out, rot=(rng.uniform(-6, 6), k * 27 + rng.uniform(-14, 14), rng.uniform(-6, 6)))
-        for j in range(3):                                            # splinters that lean on it, sharp at the top
-            t = math.tau * (j / 3 + rng.uniform(-.12, .12)) + k * 1.1
-            s = rng.uniform(.7, 1.15)
-            m.add(block((a * s, h * rng.uniform(1.1, 2.0), b * .7), 1.4 + .009 * -y, .07, 40 + 9 * k + j, (.62, .55)), ("slate", "slate2", "slate3")[(j + k) % 3],
-                  at=(cx + math.sin(t) * a * .86, mid + h * rng.uniform(-.1, .3), cz + math.cos(t) * b * .86), rot=S.turn(0, math.degrees(t), 0) @ S.turn(rng.uniform(4, 15), 0, rng.uniform(-9, 9)))
-        cx, cz, a, b = trunk(y - gap / 2)
-        m.add(block((a * 1.42, gap + 4, b * 1.42), .4), "glow", at=(cx, y - gap / 2, cz), part="GlowHeart%d" % min(1 + int(-y / 62), 4), keep=True)
-        y, k = mid - h / 2, k + 1
-    for i in range(7):                                                # and the rocks it stands among
-        t = math.tau * (i + rng.uniform(-.2, .2)) / 7
-        L, w = rng.uniform(60, 130), rng.uniform(22, 34)
-        m.add(block((w, L, w * .8), 3.5, .06, 70 + i, (.34, .4)), ("slate2", "slate")[i % 2], at=(-18 + math.sin(t) * rng.uniform(76, 104), SEA + L * .22, -7 + math.cos(t) * rng.uniform(72, 98)), rot=S.turn(0, math.degrees(t), 0) @ S.turn(rng.uniform(6, 20), 0, rng.uniform(-8, 8)))
-    # splinters that stand off under the top, like the claws of a hand that holds it
-    for a, yy, L, w in ((-70, -20, 26, 7), (35, -27, 30, 7.5), (120, -22, 24, 7), (195, -30, 32, 8), (-20, -40, 24, 6), (250, -52, 26, 7), (80, -66, 28, 8)):
-        cx, cz, ha, hb = trunk(yy)
-        t = math.radians(a)
-        m.add(block((w, L, w * .75), 1, .05, a, (.3, .4)), "slate" if a % 2 else "slate3", at=(cx + math.sin(t) * (ha + 3.5), yy, cz + math.cos(t) * (hb + 3.5)), rot=S.turn(0, a, 0) @ S.turn(20, 0, 0))
-    # the sea breaks on its foot
-    for i in range(17):
-        t = math.tau * i / 17 + rng.uniform(-.1, .1)
-        s = rng.uniform(9, 19)
-        m.add(block((s * 1.5, s, s), s * .3, .05, i), "spray", at=(-18 + math.sin(t) * 92, SEA + rng.uniform(-4, 5), -7 + math.cos(t) * 86), rot=(rng.uniform(-20, 20), math.degrees(t) + 90, rng.uniform(-20, 20)))
+    """half of the cliff, 46 x 38: ten plates with studs, under their joints the light that runs through the rock (GlowSeam), columns at the rim. The film
+    stands two of them against each other; he walks down the middle, where all is level"""
+    s = 1.25
+    m = F.Set("ThunderSpire", studs=2.5, grow=1.5)
+    g = m.cubes(s, (-30, -30, -20), (30, 26, 21.25))
+    g.I = [np.floor(v / s).astype(int) for v in (g.X, g.Y, g.Z)]
+    seeds = [(-3, -4), (8, -11), (-14, -9), (13, 4), (1, 8), (-12, 5), (22, -5), (-3, -15), (7, 17), (-7, 17), (-22, 13), (20, 15)]
+    x, z, plate, crack, high = ground(g, seeds, 9)
+    rim = 23 + 1.5 * np.round(np.sin(z / 5) + .5 * np.sin(z / 2.3))
+    high = np.where(np.abs(x) > rim, -99, high)
+    key = np.array(("Basalt", "BasaltL", "Basalt", "StormD"), object)[plate % 4]
+    F.land(g, np.where(crack & (high > -50), -2 * s, high), key)
+    g.put("GlowSeam", (crack & (high > -50))[:, None, :] & (np.abs(g.Y + 2.5 * s) < s / 2))
+    for q in ((-23.75, 7.5, 5, 5, 20, "BasaltL"), (-26.25, 1.25, 5, 5, 10, "Basalt"), (-26.25, 13.75, 5, 5, 12.5, "BasaltD"), (-25, -8.75, 5, 5, 6.25, "BasaltL"),
+              (25, 3.75, 5, 5, 13.75, "Basalt"), (26.25, -2.5, 5, 5, 7.5, "BasaltL"), (26.25, -11.25, 5, 5, 5, "Basalt")):
+        column(g, *q)
     return m
 
 
 @T.model
 def ThunderRod():
-    """an iron rod like a tower, 440 long: 0, 0, 0 = the top of its blunt head, where he can stand; a bar under it to hang from"""
-    m = T.Set("ThunderRod", grow=1, least=0)
-    m.add(post(6.6, 5.6, 2.6, .28, .5), "iron2", at=(0, -2.6, 0))
-    m.add(post(4.8, 4.8, 1.8), "glow", at=(0, -4, 0), part="GlowRing", keep=True)
-    m.add(post(4.6, 4.0, 11), "iron", at=(0, -14.4, 0))
+    """one pillar of the tower, 150 long: 0, 0, 0 = the top of its head; a bar goes through it along x. It grows wider in steps, a ledge with moss and a ring of
+    light (GlowRing) at each, and light runs in a seam down its front and back"""
+    s = 1.0
+    m = F.Set("ThunderRod", grow=1.3)
+    g = m.cubes(s, (-14, -150, -9), (14, 0, 9))
+    x, y, z = np.abs(g.X), g.Y, np.abs(g.Z)
+    sq = lambda r: (np.maximum(x, z) < r) & (x + z < 1.7 * r)              # noqa: E731
+    g.put("StormL", (y > -5) & sq(3) | (y > -4) & (y < -1) & sq(4))
+    g.put("GlowRing", (y < -5) & (y > -6) & sq(3))
     for i in range(4):
-        m.add(post(6.2 + .3 * i, 6.2 + .3 * i, 1.15, .28, .35), "copper", at=(0, -5.8 - 1.7 * i, 0))
-    m.add(block((23, 1.8, 1.8), .4), "iron2", at=(0, -14.4, 0))
-    for s in (-1, 1):
-        m.add(block((3, 3, 3), .7), "iron", at=(s * 11.6, -14.4, 0))
-        b, how = stick((s * 2.4, -23, 0), (s * 8.4, -14.8, 0), 1.3)
-        m.add(b, "iron", **how)
-    y, w = -13.0, 5.6
-    for i in range(5):
-        h = 52 + 18 * i
-        m.add(post(w * 1.27, w, h, .29, .3), "iron", at=(0, y - h, 0))
-        y, w = y - h, w * 1.27
-        m.add(post(w * 1.5, w * 1.36, w * .6, .29, w * .07), "iron2", at=(0, y - w * .3, 0))
-        m.add(post(w * 1.26, w * 1.26, 1.8, .29, .2), "glow", at=(0, y - w * .3 - 1.7, 0), part="GlowRing", keep=True)
+        g.put("Copper", (y < -6 - 2 * i) & (y > -7 - 2 * i) & sq(4))
+        g.put("BasaltD", (y < -7 - 2 * i) & (y > -8 - 2 * i) & sq(3))
+    lo = -14
+    for i, h in enumerate((26, 32, 36, 42)):
+        r = 3 + i
+        on = (y < lo) & (y > lo - h) & sq(r)
+        F.blocks(g, on, ("Basalt", "BasaltL", "Basalt"), 6, i)
+        line = np.round(1.2 * np.sin(g.Y / 3.3 + i))
+        g.put("GlowRing", on & (np.abs(g.X - line) < .7 * s) & (z > r - s) & (y < lo - 4) & (y > lo - h + 3))
+        lo -= h
+        g.put("StormD", (y < lo + 2) & (y > lo) & sq(r + 2))
+        g.put("Moss", (y < lo + 3) & (y > lo + 2) & sq(r + 2) & ~on)
+        g.put("GlowRing", (y < lo) & (y > lo - 1) & sq(r + 1))
+        lo -= 1
+    g.put("StormD", (x < 13) & (np.abs(y + 17) < 1.1) & (z < 1.1))         # the bar, what hangs on its ends, and its struts in steps
+    g.put("StormL", (np.abs(x - 12) < 2.1) & (np.abs(y + 17) < 2.1) & (z < 2.1))
+    g.put("BasaltD", (x > 2) & (x < 10) & (np.abs(y + 28 - x) < 1.1) & (z < 1.1))
     return m
 
 
@@ -246,22 +207,17 @@ def ThunderSkyWing():
 
 @T.model
 def ThunderSea():
-    """a piece of the storm sea, 640 x 640: steep crooked waves that lean the way the wind goes (-Z), torn white where they are highest; those called Swell
-    rise while the others fall"""
-    m, rng = T.Set("ThunderSea", loose=True, grow=1, least=0, reach=40), random.Random(11)
-    wide, n = 640, 7
-    m.add(block((wide + 20, 12, wide + 20), 3), "abyss", at=(0, -36, 0))
-    for i in range(n * n):
-        x, z = ((i % n + .5 + rng.uniform(-.3, .3) + (.5 if (i // n) % 2 else 0)) / n - .5) * wide, ((i // n + .5 + rng.uniform(-.28, .28)) / n - .5) * wide
-        part = "Swell" if (i + i // n) % 2 else ""
-        L, h, d, yaw, lean = rng.uniform(114, 185), rng.uniform(36, 52) if rng.random() < .5 else rng.uniform(60, 88), rng.uniform(96, 126), rng.uniform(-26, 26), rng.uniform(-24, -12)
-        R = S.turn(0, yaw, 0) @ S.turn(lean, 0, rng.uniform(-7, 7))
-        at = np.array((x, -40, z))
-        m.add(block((L, h, d), 6, .06, i, (.3, .12)), "brine", at=at + R @ (0, h / 2, 0), rot=R, part=part)
-        if h > 58:                                                    # the crest breaks: a torn white line
-            for k in range(2):
-                q = rng.uniform(.17, .25) * L
-                m.add(block((q, 6, 9), 2, .1, i + 7 * k), "spray", at=at + R @ ((k - .5) * L * .19 + rng.uniform(-3, 3), h * rng.uniform(.95, 1.0), rng.uniform(-3, 1)), rot=R @ S.turn(0, rng.uniform(-14, 14), rng.uniform(-9, 9)), part=part)
+    """a piece of the storm sea, 624 x 624: steep crooked waves out of large cubes, torn white where they are highest"""
+    s = 26
+    m = F.Set("ThunderSea", grow=1.2, reach=60)
+    F.tone("Brine", (40, 74, 158))
+    F.tone("BrineD", (26, 44, 112))
+    F.tone("Spray", (190, 214, 246))
+    g = m.cubes(s, (-312, -52, -312), (312, 78, 312))
+    x, z = g.X[:, 0, :], g.Z[:, 0, :]
+    turn = lambda a, k: np.sin(math.tau * a * k / 624)                     # noqa: E731    it goes on in the next piece without a seam
+    h = 22 * turn(x + 90 * turn(z, 1), 3) * turn(z + 60 * turn(x, 2), 4) + 14 * turn(x + z, 5) + 10 * turn(z - 2 * x, 2)
+    F.land(g, h, np.where(h > 22, "Spray", np.where(h > 0, "Brine", "BrineD")).astype(object))
     return m
 
 

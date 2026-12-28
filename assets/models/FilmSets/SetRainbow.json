@@ -4,921 +4,795 @@
   "RainbowSlide": {
    "parts": {
     "RainbowSlide_TintB1": {
-     "tris": 572,
+     "tris": 1518,
      "centre": [
-      84.3288,
-      37.3062,
-      -200.1305
+      84.0,
+      37.625,
+      -199.5
      ],
      "size": [
-      120.618,
-      49.4429,
-      259.7689
+      122.5,
+      50.75,
+      262.5
      ],
      "glow": false
     },
     "RainbowSlide_TintB2": {
-     "tris": 572,
+     "tris": 1204,
      "centre": [
-      87.6885,
-      37.1767,
-      -199.8056
+      87.5,
+      36.75,
+      -199.5
      ],
      "size": [
-      121.1879,
-      51.2235,
-      263.0859
+      122.5,
+      52.5,
+      266.0
      ],
      "glow": false
     },
     "RainbowSlide_TintB3": {
-     "tris": 572,
+     "tris": 1020,
      "centre": [
-      91.0099,
-      37.4627,
-      -199.4989
+      91.875,
+      37.625,
+      -199.5
      ],
      "size": [
-      121.586,
-      53.0226,
-      266.0272
+      124.25,
+      54.25,
+      269.5
      ],
      "glow": false
     },
     "RainbowSlide_TintB4": {
-     "tris": 572,
+     "tris": 952,
      "centre": [
-      94.2653,
-      38.2253,
-      -199.2002
+      94.5,
+      38.5,
+      -198.625
      ],
      "size": [
-      121.6847,
-      54.7009,
-      268.5634
+      122.5,
+      56.0,
+      271.25
      ],
      "glow": false
     },
     "RainbowSlide_TintB5": {
-     "tris": 572,
+     "tris": 1004,
      "centre": [
-      97.4392,
-      39.2681,
-      -198.9265
+      98.0,
+      39.375,
+      -199.5
      ],
      "size": [
-      121.3594,
-      56.6318,
-      270.6576
+      122.5,
+      57.75,
+      273.0
      ],
      "glow": false
     },
     "RainbowSlide_TintB6": {
-     "tris": 572,
+     "tris": 1202,
      "centre": [
-      100.5259,
-      40.7934,
-      -198.6782
+      99.75,
+      40.25,
+      -198.625
      ],
      "size": [
-      120.6117,
-      58.4529,
-      272.3115
+      122.5,
+      59.5,
+      274.75
      ],
      "glow": false
     },
     "RainbowSlide_TintB7": {
-     "tris": 572,
+     "tris": 1984,
      "centre": [
-      103.5106,
-      42.815,
-      -198.4553
+      103.25,
+      42.875,
+      -198.625
      ],
      "size": [
-      119.477,
-      60.1936,
-      273.5327
+      122.5,
+      61.25,
+      274.75
      ],
      "glow": false
     }
    },
-   "tris": 4004
+   "tris": 8884
   },
   "RainbowBands": {
    "parts": {
     "RainbowBands_TintB1S1": {
-     "tris": 352,
+     "tris": 24,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      168.5718,
-      57.5466,
-      7.0
+      165.6,
+      55.2,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB1S2": {
-     "tris": 352,
+     "tris": 152,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      161.7534,
-      103.2514,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB1S3": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      139.1012,
-      139.1012,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB1S4": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      103.2514,
-      161.7534,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB1S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      57.5466,
-      168.5718,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB2S1": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      159.3506,
-      54.3538,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB2S2": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      152.8718,
-      97.5394,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB2S3": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      131.429,
-      131.429,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB2S4": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      97.5394,
-      152.8718,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB2S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      54.3538,
-      159.3506,
-      6.1
+      156.4,
+      101.2,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB3S1": {
-     "tris": 352,
+     "tris": 24,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      150.1294,
-      51.1612,
-      7.0
+      147.2,
+      46.0,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB3S2": {
-     "tris": 352,
+     "tris": 112,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      143.9904,
-      91.8272,
-      7.0
+      138.0,
+      82.8,
+      9.2
      ],
      "glow": false
     },
-    "RainbowBands_TintB3S3": {
-     "tris": 352,
+    "RainbowBands_TintB1S3": {
+     "tris": 144,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      123.7568,
-      123.7568,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB3S4": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      91.8272,
-      143.9904,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB3S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      51.1612,
-      150.1294,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB4S1": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      140.908,
-      47.9684,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB4S2": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      135.109,
-      86.1152,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB4S3": {
-     "tris": 352,
-     "centre": [
-      -0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      116.0845,
-      116.0844,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB4S4": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      86.1152,
-      135.109,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB4S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      47.9684,
-      140.908,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB5S1": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      131.6868,
-      44.7758,
-      7.0
+      128.8,
+      128.8,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB5S2": {
-     "tris": 352,
+     "tris": 144,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      126.2276,
-      80.4032,
-      7.0
+      128.8,
+      73.6,
+      9.2
      ],
      "glow": false
     },
-    "RainbowBands_TintB5S3": {
-     "tris": 352,
+    "RainbowBands_TintB5S1": {
+     "tris": 16,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      108.4122,
-      108.4122,
-      7.0
+      128.8,
+      36.8,
+      9.2
      ],
      "glow": false
     },
-    "RainbowBands_TintB5S4": {
-     "tris": 352,
+    "RainbowBands_TintB3S3": {
+     "tris": 192,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      80.4032,
-      126.2276,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB5S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      44.7758,
-      131.6868,
-      7.0
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB6S1": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      122.4656,
-      41.583,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB6S2": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      117.346,
-      74.6912,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB6S3": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      100.74,
-      100.74,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB6S4": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      74.6912,
-      117.346,
-      6.1
-     ],
-     "glow": false
-    },
-    "RainbowBands_TintB6S5": {
-     "tris": 352,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      41.583,
-      122.4656,
-      6.1
+      119.6,
+      119.6,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB7S1": {
-     "tris": 352,
+     "tris": 16,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      113.2442,
-      38.3904,
-      7.0
+      110.4,
+      36.8,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB1S4": {
+     "tris": 152,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      101.2,
+      156.4,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB5S3": {
+     "tris": 176,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      110.4,
+      110.4,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB7S2": {
-     "tris": 352,
+     "tris": 128,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      108.4646,
-      68.9792,
-      7.0
+      110.4,
+      64.4,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB7S3": {
-     "tris": 352,
+     "tris": 128,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      93.0678,
-      93.0678,
-      7.0
+      92.0,
+      92.0,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB3S4": {
+     "tris": 104,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      82.8,
+      138.0,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB5S4": {
+     "tris": 144,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      73.6,
+      128.8,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB7S4": {
-     "tris": 352,
+     "tris": 144,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      68.9792,
-      108.4646,
-      7.0
+      64.4,
+      110.4,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB3S5": {
+     "tris": 24,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      46.0,
+      147.2,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB1S5": {
+     "tris": 24,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      55.2,
+      165.6,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB5S5": {
+     "tris": 16,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      36.8,
+      128.8,
+      9.2
      ],
      "glow": false
     },
     "RainbowBands_TintB7S5": {
-     "tris": 352,
+     "tris": 16,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      38.3904,
-      113.2442,
-      7.0
+      36.8,
+      110.4,
+      9.2
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB2S1": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      156.4,
+      46.0,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB2S2": {
+     "tris": 32,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      147.2,
+      92.0,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB4S1": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      138.0,
+      46.0,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB2S3": {
+     "tris": 64,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      128.8,
+      128.8,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB4S2": {
+     "tris": 24,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      128.8,
+      82.8,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB6S2": {
+     "tris": 40,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      119.6,
+      73.6,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB6S1": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      119.6,
+      36.8,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB4S3": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      110.4,
+      110.4,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB2S4": {
+     "tris": 32,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      92.0,
+      147.2,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB6S3": {
+     "tris": 32,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      92.0,
+      92.0,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB4S4": {
+     "tris": 24,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      82.8,
+      128.8,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB6S4": {
+     "tris": 40,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      73.6,
+      119.6,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB2S5": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      46.0,
+      156.4,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB4S5": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      46.0,
+      138.0,
+      4.6
+     ],
+     "glow": false
+    },
+    "RainbowBands_TintB6S5": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      36.8,
+      119.6,
+      4.6
      ],
      "glow": false
     }
    },
-   "tris": 12320
+   "tris": 2264
   },
   "RainbowDrop": {
    "parts": {
     "RainbowDrop_Tint": {
-     "tris": 270,
+     "tris": 250,
      "centre": [
       0.0,
-      0.35,
-      0.0338
-     ],
-     "size": [
-      2.206,
-      3.2,
-      2.1725
-     ],
-     "glow": false
-    }
-   },
-   "tris": 270
-  },
-  "RainbowGround": {
-   "parts": {
-    "RainbowGround_TintGrass": {
-     "tris": 3671,
-     "centre": [
-      13.519,
-      0.0,
-      -375.1017
-     ],
-     "size": [
-      594.2331,
-      249.4562,
-      1118.2033
-     ],
-     "glow": false
-    }
-   },
-   "tris": 3671
-  },
-  "RainbowHillA": {
-   "parts": {
-    "RainbowHillA_TintA": {
-     "tris": 1128,
-     "centre": [
-      -5.7844,
-      37.1198,
-      1.476
-     ],
-     "size": [
-      190.2705,
-      101.7685,
-      130.3547
-     ],
-     "glow": false
-    },
-    "RainbowHillA_TintB": {
-     "tris": 432,
-     "centre": [
-      -6.8308,
-      53.7746,
-      15.9531
-     ],
-     "size": [
-      175.9959,
-      78.4328,
-      95.1444
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1560
-  },
-  "RainbowHillB": {
-   "parts": {
-    "RainbowHillB_TintA": {
-     "tris": 1285,
-     "centre": [
-      0.1166,
-      42.7246,
-      1.8934
-     ],
-     "size": [
-      126.1989,
-      109.1171,
-      109.5774
-     ],
-     "glow": false
-    },
-    "RainbowHillB_TintB": {
-     "tris": 439,
-     "centre": [
-      -0.2538,
-      59.7372,
-      16.9503
-     ],
-     "size": [
-      116.8269,
-      90.1365,
-      74.2617
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1724
-  },
-  "RainbowTree": {
-   "parts": {
-    "RainbowTree": {
-     "tris": 63,
-     "centre": [
-      0.0,
-      4.5,
-      0.1139
-     ],
-     "size": [
-      4.4846,
-      13.0,
-      4.3722
-     ],
-     "glow": false
-    },
-    "RainbowTree_TintCrown": {
-     "tris": 216,
-     "centre": [
-      0.2851,
-      15.7922,
+      0.28,
       0.0
      ],
      "size": [
-      17.2183,
-      18.1778,
-      13.319
+      2.8,
+      3.36,
+      2.8
      ],
      "glow": false
     }
    },
-   "tris": 279
+   "tris": 250
   },
-  "RainbowBloom": {
+  "RainbowAsh": {
    "parts": {
-    "RainbowBloom": {
-     "tris": 115,
+    "RainbowAsh": {
+     "tris": 8848,
      "centre": [
-      -0.0021,
-      3.3744,
-      0.2802
+      0.0,
+      -7.5,
+      0.0
      ],
      "size": [
-      10.9225,
-      9.2742,
-      6.8262
-     ],
-     "glow": false
-    },
-    "RainbowBloom_TintHead": {
-     "tris": 132,
-     "centre": [
-      0.0322,
-      7.4109,
-      0.442
-     ],
-     "size": [
-      10.2376,
-      6.5192,
-      4.8313
+      260.0,
+      285.0,
+      80.0
      ],
      "glow": false
     }
    },
-   "tris": 247
+   "tris": 8848
   },
-  "RainbowPeak": {
+  "RainbowGround": {
    "parts": {
-    "RainbowPeak_TintPeak": {
-     "tris": 1433,
+    "RainbowGround": {
+     "tris": 17786,
      "centre": [
-      -2.4782,
-      68.8187,
-      8.9857
+      0.0,
+      8.75,
+      0.0
      ],
      "size": [
-      325.8872,
-      209.0827,
-      136.8954
-     ],
-     "glow": false
-    },
-    "RainbowPeak_Snow": {
-     "tris": 305,
-     "centre": [
-      -12.2642,
-      158.9901,
-      -8.2197
-     ],
-     "size": [
-      169.3773,
-      128.0262,
-      81.0219
+      430.0,
+      32.5,
+      430.0
      ],
      "glow": false
     }
    },
-   "tris": 1738
-  },
-  "RainbowCloudA": {
-   "parts": {
-    "RainbowCloudA_TintCloud": {
-     "tris": 591,
-     "centre": [
-      2.0238,
-      3.7969,
-      -0.2582
-     ],
-     "size": [
-      47.5278,
-      19.5633,
-      20.3962
-     ],
-     "glow": false
-    }
-   },
-   "tris": 591
-  },
-  "RainbowCloudB": {
-   "parts": {
-    "RainbowCloudB_TintCloud": {
-     "tris": 474,
-     "centre": [
-      0.4721,
-      2.7207,
-      0.1324
-     ],
-     "size": [
-      28.5091,
-      15.3827,
-      17.0688
-     ],
-     "glow": false
-    }
-   },
-   "tris": 474
-  },
-  "RainbowGate": {
-   "parts": {
-    "RainbowGate": {
-     "tris": 566,
-     "centre": [
-      1.1781,
-      -19.2325,
-      9.6362
-     ],
-     "size": [
-      125.6058,
-      140.9915,
-      40.2577
-     ],
-     "glow": false
-    },
-    "RainbowGate_TintGrass": {
-     "tris": 200,
-     "centre": [
-      0.8846,
-      39.3548,
-      11.7045
-     ],
-     "size": [
-      113.971,
-      34.5415,
-      35.5707
-     ],
-     "glow": false
-    },
-    "RainbowGate_Foam": {
-     "tris": 420,
-     "centre": [
-      -1.0145,
-      -21.6284,
-      -13.3426
-     ],
-     "size": [
-      53.1319,
-      147.2267,
-      30.8664
-     ],
-     "glow": false
-    },
-    "RainbowGate_TintWater": {
-     "tris": 720,
-     "centre": [
-      1.3179,
-      -16.0257,
-      -8.058
-     ],
-     "size": [
-      36.0495,
-      136.0207,
-      20.2805
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1906
+   "tris": 17786
   },
   "RainbowPool": {
    "parts": {
     "RainbowPool": {
-     "tris": 3962,
+     "tris": 5110,
      "centre": [
-      0.5248,
       0.0,
-      -0.1493
+      1.25,
+      0.0
      ],
      "size": [
-      217.9384,
-      8.946,
-      219.5759
+      225.0,
+      12.5,
+      225.0
      ],
      "glow": false
     }
    },
-   "tris": 3962
+   "tris": 5110
+  },
+  "RainbowStones": {
+   "parts": {
+    "RainbowStones": {
+     "tris": 1532,
+     "centre": [
+      24.375,
+      -0.975,
+      -9.0
+     ],
+     "size": [
+      125.25,
+      4.35,
+      85.5
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 1532
+  },
+  "RainbowTree": {
+   "parts": {
+    "RainbowTree": {
+     "tris": 66,
+     "centre": [
+      -0.625,
+      10.0,
+      0.0
+     ],
+     "size": [
+      13.75,
+      25.0,
+      2.5
+     ],
+     "glow": false
+    },
+    "RainbowTree_TintCrown": {
+     "tris": 172,
+     "centre": [
+      0.0,
+      17.5,
+      0.0
+     ],
+     "size": [
+      17.5,
+      17.5,
+      2.5
+     ],
+     "glow": false
+    }
+   },
+   "tris": 238
+  },
+  "RainbowBloom": {
+   "parts": {
+    "RainbowBloom": {
+     "tris": 122,
+     "centre": [
+      0.0,
+      5.2,
+      0.0
+     ],
+     "size": [
+      9.6,
+      10.4,
+      4.8
+     ],
+     "glow": false
+    },
+    "RainbowBloom_TintHead": {
+     "tris": 96,
+     "centre": [
+      0.0,
+      7.6,
+      0.0
+     ],
+     "size": [
+      11.2,
+      7.2,
+      4.8
+     ],
+     "glow": false
+    }
+   },
+   "tris": 218
+  },
+  "RainbowGate": {
+   "parts": {
+    "RainbowGate": {
+     "tris": 1370,
+     "centre": [
+      0.0,
+      -18.75,
+      3.75
+     ],
+     "size": [
+      130.0,
+      142.5,
+      52.5
+     ],
+     "glow": false
+    },
+    "RainbowGate_TintWater": {
+     "tris": 138,
+     "centre": [
+      0.0,
+      -21.25,
+      7.5
+     ],
+     "size": [
+      35.0,
+      137.5,
+      35.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1508
   }
  }
 }

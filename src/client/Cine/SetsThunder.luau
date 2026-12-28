@@ -1,6 +1,6 @@
 --!nocheck
 -- Cine/SetsThunder (2026-12-23; new on 2026-12-28 after the template, docs/WING_FILM_TEMPLATE.md; docs/SET_FILMS.md "3 Thunderbolt"): "The tower". One
--- place: a cliff over a black sea at night, and at its end a crown of iron rods as high as a tower, in the middle of the storm. A gust throws him onto
+-- place: a cliff over a black sea at night, in the look of section 3, and at its end a crown of pillars with iron heads, the middle of the storm. A gust throws him onto
 -- the rock, he goes against the wind, one arm before his face, and touches a small bolt that sticks in the stone and still glows. It leaps to
 -- the tower, from rod to rod and out of its top, and stays there: the tower burns like a tree made of lightning. Then lightning draws his wings on
 -- his back, stroke by stroke, and hardens; one beat, and he hangs before the burning tower. Nothing blinks: every light goes on once and stays. The
@@ -14,9 +14,9 @@ local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
-local ICE, ZAP, DEAD = rgb(206, 238, 255), rgb(64, 164, 255), rgb(26, 30, 62)
-local NIGHT = { ClockTime = 14, Brightness = 1.2, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(108, 112, 154), OutdoorAmbient = rgb(122, 128, 176), AtmosphereDensity = 0.16, AtmosphereColor = rgb(104, 116, 196), AtmosphereDecay = rgb(46, 52, 122) }
-local BURNS = { Brightness = 1.45, Ambient = rgb(124, 132, 174), OutdoorAmbient = rgb(140, 150, 196), AtmosphereColor = rgb(144, 168, 240) }
+local ICE, ZAP, DEAD = rgb(206, 238, 255), rgb(64, 164, 255), rgb(50, 42, 74)
+local AIR = Sets.Section(3, { Brightness = 2.3, Ambient = rgb(142, 122, 152), OutdoorAmbient = rgb(160, 138, 172) }) -- the light of Thunder Spire, mauve also where the sun does not come; before the tower burns there is less of it
+local NIGHT = Sets.Section(3, { Brightness = 1.7, Ambient = rgb(108, 96, 126), OutdoorAmbient = rgb(122, 108, 144), AtmosphereColor = rgb(118, 140, 200) }).Light
 
 WingStage.Poses({
 	-- thrown through the air; then one knee and one hand on the rock, an arm before his face
@@ -43,8 +43,9 @@ for i, h in { 46, 62, 50, 67, 54, 60 } do
 end
 HEADS[7] = MID + V(0, 86, 0)
 local STRIKES = { { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 } } -- from rod to rod, up to the middle one
-local BRANCHES = { { 7, -26, 50 }, { 7, 30, 44 }, { 7, 4, 62 }, { 2, 34, 26 }, { 5, -36, 24 }, { 4, -14, 40 } } -- out of a head: how far aside, how far up
+local BRANCHES = { { 7, -26, 50 }, { 7, 30, 44 }, { 7, 4, 62 }, { 2, 20, 42 }, { 5, -36, 24 }, { 4, -14, 40 } } -- out of a head: how far aside, how far up
 local CLOUDS = { { 48, 112, 34, 5.4 }, { -50, 106, 20, 6 }, { 8, 134, -30, 6.8 }, { -40, 126, -44, 5.8 }, { 66, 100, -26, 5.4 }, { -74, 92, -30, 5 } } -- round its top
+local WALLS = { { 66, 205, 0.85 }, { -40, 200, 0.9 }, { 118, 190, 0.8 }, { -101, 190, 0.8 }, { 156, 200, 0.8 }, { -160, 200, 0.8 } } -- section 3's own: degrees round the cliff (0 = behind the tower), how far, scale
 
 local function rain()
 	return { tex = TX.line or TX.streak, Box = V(110, 64, 90), rate = 150, life = NumberRange.new(0.42, 0.6), size = FXKit.seq({ 4, 6 }, 0.3), alpha = FXKit.fade(0.5, 0.12, 0.8), speed = NumberRange.new(0.5, 1), accel = V(-70, -540, 210),
@@ -77,10 +78,10 @@ local function lay(w, b, from, to, k)
 end
 
 local function build(w)
-	local S = { stone = {}, clouds = {}, rings = {}, seams = {}, bolts = {}, wing = {} }
+	local S = { stone = {}, clouds = {}, rings = {}, seams = {}, bolts = {}, wing = {}, ahead = {}, behind = {} } -- (the last two: walls that only some pictures see)
 	local function stone(m) -- all that does not glow is as dark as the night, until the tower burns
 		for _, p in Sets.Parts(m) do
-			if not p.Name:find("_Glow", 1, true) then
+			if not p.Name:find("Glow", 1, true) then
 				table.insert(S.stone, p)
 			end
 		end
@@ -99,12 +100,25 @@ local function build(w)
 		S.rings[i] = Sets.Parts(stone(w.Prop("ThunderRod", CFrame.fromMatrix(h, (out - up * out:Dot(up)).Unit, up), THICK)), "GlowRing")
 	end
 	for i = 0, 3 do
-		stone(w.Prop("ThunderSea", CF((i % 2 - 0.5) * 1216, SEA, (i // 2 - 0.5) * 1216) * ANG(0, if i == 1 or i == 2 then math.pi else 0, 0), 1.9))
+		stone(w.Prop("ThunderSea", CF((i % 2 - 0.5) * 1184, SEA, (i // 2 - 0.5) * 1184), 1.9))
 	end
-	-- the storm: a tall head at each side of the tower and one behind the lens' back, and a wreath of clouds round its top that goes round
-	for i, q in { { -430, -50, -330, 1.1 }, { 450, -60, -370, 1.15 }, { -160, 0, 440, 1.2 } } do
-		table.insert(S.clouds, w.Cloud("Tower" .. (i % 2 + 1), CFrame.lookAt(V(q[1], q[2], q[3]), V(0, q[2], 0)), q[4]))
+	-- the storm: the spires of section 3 all round, with the light in their seams, and a wreath of clouds round the tower's top that goes round
+	for i, q in WALLS do
+		local a = rad(q[1])
+		local at = V(math.sin(a) * q[2], 36, -20 - math.cos(a) * q[2])
+		local wall = stone(w.Prop("StormWall", CFrame.lookAt(at, V(0, 36, -20)), q[3]))
+		if i < 3 or i > 4 then
+			table.insert(if i < 3 then S.ahead else S.behind, wall)
+		end
+		for _, p in Sets.Parts(wall) do
+			if p.Name:find("Glow", 1, true) then
+				table.insert(S.seams, p)
+			end
+		end
 	end
+	local at = V(118, 46, -196) -- pale behind him at the end, so that his blue wings stand out
+	S.ahead[3] = w.Cloud("Tower1", CFrame.lookAt(at, V(-15, 46, 16)), 0.95)
+	table.insert(S.clouds, S.ahead[3])
 	S.wreath = {}
 	for i, q in CLOUDS do
 		S.wreath[i] = w.Cloud("Wad" .. (i % 2 + 1), CF(), V(q[4], q[4] * 0.8, q[4]))
@@ -131,8 +145,8 @@ end
 
 return WingStage.New({
 	Slot = "Thunder", Tier = 3, Build = build,
-	Light = NIGHT, Haze = rgb(110, 118, 176), Cloud = rgb(120, 126, 180), Grade = { Tint = rgb(230, 234, 255), Contrast = 0.07, Saturation = -0.06, In = 0.05 },
-	Bed = "BedStorm", Cue = "CueThunder", Dust = rgb(150, 162, 214),
+	Light = NIGHT, Haze = AIR.Haze, Cloud = rgb(150, 144, 184), Grade = AIR.Grade,
+	Bed = "BedStorm", Cue = "CueThunder", Dust = rgb(176, 166, 200),
 	Sound = { grab = "CloudCrackle", answer = "HitThunder1" },
 	Pose = { arrive = "thunderThrown", land = "thunderKneel", walkA = "thunderLeanA", walkB = "thunderLeanB", reach = "thunderTouch", mine = "thunderNip", hang = "thunderHang" },
 	Walk = { FROM, V(0, 0, 6) }, WalkStep = 0.26, Touch = CF(TOUCH), Floor = V(0, 0, -6), Hang = V(0, 22, -10),
@@ -177,10 +191,10 @@ return WingStage.New({
 			FX.Burst("ThunderHit", function()
 				return FXKit.layers(sparks(6, 5), R.embers(18, 50))
 			end, CF(w.P(SPEAR.X, 0.6, SPEAR.Z)), ZAP, 1)
-			FX.Chunks({ At = w.P(SPEAR.X, 0.6, SPEAR.Z), N = 12, R = 1, Dir = UP, Spread = 1, Speed = 40, Size = { 0.3, 0.9 }, Life = 1, G = 80, Colors = { rgb(88, 98, 150), rgb(120, 132, 186) } })
+			FX.Chunks({ At = w.P(SPEAR.X, 0.6, SPEAR.Z), N = 12, R = 1, Dir = UP, Spread = 1, Speed = 40, Size = { 0.3, 0.9 }, Life = 1, G = 80, Colors = { rgb(125, 108, 128), rgb(166, 154, 184) } })
 		end })
 		cue(K.answer + 0.1, { Keep = true, Do = function()
-			Sets.Look({ Light = BURNS }, 0.8)
+			Sets.Look({ Light = AIR.Light }, 0.8)
 		end })
 		for n, at in { 0.06, 0.26, 0.46 } do -- three strokes draw the wings
 			cue(K.grow + at * (K.up - K.grow), { Sfx = "CloudCrackle", Opts = { Volume = 0.4, Pitch = 1 + 0.2 * n }, Do = function()
@@ -197,6 +211,9 @@ return WingStage.New({
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
 		me.Look = if T >= K.touch and T < K.grab then w.P(SPEAR.X, 3, SPEAR.Z) else nil
+		local back = T < K.cross or T >= K.touch and T < K.answer - 0.14 -- the lens looks at him from the tower
+		w.Show(S.ahead, not back)
+		w.Show(S.behind, back)
 		-- the small bolt sticks in the rock and trembles; touched it swells, and is gone
 		local nip = math.max(0, 1 - math.abs(T - K.grab - 0.06) / 0.14)
 		local small, leap = S.bolts[1], S.bolts[2]
@@ -235,7 +252,7 @@ return WingStage.New({
 			w.lit = lit
 			local v = 0.72 + 0.24 * lit
 			Sets.Paint(S.stone, Color3.new(v * 0.95, v * 0.98, math.min(v * 1.08, 1)))
-			Sets.Paint(S.clouds, rgb(126, 132, 178):Lerp(rgb(214, 224, 255), lit))
+			Sets.Paint(S.clouds, rgb(128, 118, 148):Lerp(rgb(232, 218, 240), lit))
 			Sets.Paint(S.seams, DEAD:Lerp(ZAP, 0.8 * lit))
 		end
 		for i, p in S.wreath do

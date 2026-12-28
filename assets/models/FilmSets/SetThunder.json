@@ -4,124 +4,69 @@
   "ThunderSpire": {
    "parts": {
     "ThunderSpire": {
-     "tris": 9832,
-     "centre": [
-      -24.6054,
-      -165.2571,
-      -5.0606
-     ],
-     "size": [
-      225.7478,
-      372.6945,
-      202.6758
-     ],
-     "glow": false
-    },
-    "ThunderSpire_GlowSeam": {
-     "tris": 84,
+     "tris": 2240,
      "centre": [
       0.0,
-      -1.25,
-      0.475
+      -4.375,
+      0.625
      ],
      "size": [
-      43.7,
-      0.8,
-      35.15
+      60.0,
+      51.25,
+      41.25
      ],
-     "glow": true
+     "glow": false,
+     "stud": "painted"
     },
-    "ThunderSpire_GlowHeart1": {
-     "tris": 176,
+    "ThunderSpire_GlowSeam": {
+     "tris": 80,
      "centre": [
-      4.9905,
-      -29.6922,
-      0.0
+      0.0,
+      6.875,
+      0.625
      ],
      "size": [
-      32.2535,
-      47.3844,
-      22.3334
-     ],
-     "glow": true
-    },
-    "ThunderSpire_GlowHeart2": {
-     "tris": 132,
-     "centre": [
-      16.5414,
-      -86.1909,
-      3.979
-     ],
-     "size": [
-      24.0695,
-      43.2114,
-      22.8094
-     ],
-     "glow": true
-    },
-    "ThunderSpire_GlowHeart3": {
-     "tris": 132,
-     "centre": [
-      1.8862,
-      -156.919,
-      -1.1906
-     ],
-     "size": [
-      51.7478,
-      63.4914,
-      42.9892
-     ],
-     "glow": true
-    },
-    "ThunderSpire_GlowHeart4": {
-     "tris": 132,
-     "centre": [
-      -17.9149,
-      -251.4311,
-      -6.3049
-     ],
-     "size": [
-      88.3013,
-      81.7799,
-      83.6083
+      55.0,
+      21.25,
+      41.25
      ],
      "glow": true
     }
    },
-   "tris": 10488
+   "tris": 2320
   },
   "ThunderRod": {
    "parts": {
     "ThunderRod": {
-     "tris": 854,
+     "tris": 1396,
      "centre": [
       0.0,
-      -229.2752,
+      -75.0,
       0.0
      ],
      "size": [
-      27.7522,
-      458.5504,
-      27.7522
+      28.0,
+      150.0,
+      14.0
      ],
      "glow": false
     },
     "ThunderRod_GlowRing": {
-     "tris": 360,
+     "tris": 158,
      "centre": [
       0.0,
-      -231.2252,
+      -77.5,
       0.0
      ],
      "size": [
-      23.3118,
-      458.0504,
-      23.3118
+      12.0,
+      145.0,
+      12.0
      ],
      "glow": true
     }
    },
-   "tris": 1214
+   "tris": 1554
   },
   "ThunderSpear": {
    "parts": {
@@ -248,35 +193,21 @@
   "ThunderSea": {
    "parts": {
     "ThunderSea": {
-     "tris": 1933,
+     "tris": 2562,
      "centre": [
-      2.6572,
-      -10.5911,
-      -1.6827
+      0.0,
+      0.0,
+      0.0
      ],
      "size": [
-      789.1883,
-      115.2651,
-      718.6434
-     ],
-     "glow": false
-    },
-    "ThunderSea_Swell": {
-     "tris": 2045,
-     "centre": [
-      38.4278,
-      -10.1741,
-      -0.3967
-     ],
-     "size": [
-      617.8797,
-      113.4935,
-      726.0653
+      624.0,
+      104.0,
+      624.0
      ],
      "glow": false
     }
    },
-   "tris": 3978
+   "tris": 2562
   }
  }
 }

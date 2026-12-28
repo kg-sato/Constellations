@@ -1,138 +1,171 @@
-"""wing_sets_jets (2026-12-23, trimmed 2026-12-28): the set of the Aero Jet film (docs/SET_FILMS.md, Cine/SetsJets.luau): a round turntable with three
-rings of lamps, which is the film's deck and its lift, and a robot arm in pieces.
-The table's 0, 0, 0 is its middle, its rail goes to -Z. Joints: every piece of an arm turns about its own 0, 0, 0 and reaches to -Z
+"""wing_sets_jets (2026-12-23, in the look of section 4 since 2026-12-28, docs/FILM_KIT.md): the set of the Aero Jet film (docs/SET_FILMS.md,
+Cine/SetsJets.luau): the round deck of a station out of hull plates with studs, rings of lamps and blue cells; the lift; the button; a robot arm in pieces.
+The walls of the station round it are section 4's own (OrbitHull), which the film clones.
+The deck's 0, 0, 0 is its middle, its top is y = 0, the way goes to +Z. Joints: every piece of an arm turns about its own 0, 0, 0 and reaches to -Z
 (upper arm UPPER studs, forearm FORE, the gripper's grasp GRASP); the base's shoulder is SHOULDER studs over the deck.
-    "<blender.exe>" -b --factory-startup -t 4 -P tools/art/wing_sets_jets.py -- [only=JetsTable] [views]"""
+    python tools/art/turn.py tools/art/wing_sets_jets.py [only=JetsTable] [views]"""
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np  # noqa: E402
+
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-S = T.S
+S, K = T.S, T.K
 SHOULDER, UPPER, FORE, GRASP = 5.0, 11.0, 10.0, 2.7
-SUN = ((.52, .42, .74), (.86, .80, .92))                                # shade on what is white here: violet, not grey
-T.paint("jwhite", (236, 232, 238), (255, 252, 244), SUN)
-T.paint("jcream", (232, 218, 206), (250, 236, 218), SUN)
-T.paint("jorange", (226, 84, 16), (255, 146, 40), S.WARM)
-T.paint("jnavy", (36, 42, 92), (66, 80, 150), S.SEA)
-T.paint("jdark", (30, 30, 58), (54, 56, 96), S.SEA)
-T.paint("jsteel", (132, 146, 188), (206, 218, 240), S.COOL)
-
-
-def box(w, d, h, r=.16):
-    """a slab w (x) by d (z), h high, its foot at 0: 28 triangles"""
-    return S.plate([(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], h, r, 1).at((0, h / 2, 0), (-90, 0, 0))
-
-
-def flat(pts, h, r=.16, steps=1):
-    """an outline (x, forward) as a slab, its foot at 0"""
-    return S.plate(pts, h, r, steps).at((0, h / 2, 0), (-90, 0, 0))
-
-
-def sector(r0, r1, a, b, n=3):
-    """a piece of a ring from angle a to b (degrees, 0 = forward)"""
-    def at(r, t):
-        return r * math.sin(math.radians(t)), r * math.cos(math.radians(t))
-    ts = [a + (b - a) * i / (n - 1) for i in range(n)]
-    return [at(r1, t) for t in ts[::-1]] + [at(r0, t) for t in ts]
-
-
-def drum(r, w, n=16, edge=.14):
-    """a wheel that turns about the x axis"""
-    return S.lathe([(0, -w / 2), (r - edge, -w / 2), (r, -w / 2 + edge), (r, w / 2 - edge), (r - edge, w / 2), (0, w / 2)], n, 40).at(rot=(0, 0, 90))
-
-
-def cheek(length, r0, r1, thick):
-    """a side plate of a joint: from its foot (half as wide as r0) to a round end r1 about 0, 0; lies in the plane of y and z, its foot at z = +length"""
-    arc = [(r1 * math.cos(math.radians(t)), r1 * math.sin(math.radians(t))) for t in range(0, 181, 30)]
-    return S.plate(arc + [(-r0, -length), (r0, -length)], thick, .12, 1).at(rot=(-90, 0, 90))
+F.section(4, jwhite="Hull", jorange="Orange", jnavy="Dark", jdark="Dark", jsteel="HullD")
 
 
 @T.model
 def JetsTable():
-    m = T.Set("JetsTable", grow=2, reach=14)
-    m.add(S.lathe([(0, -1.6), (14.9, -1.6), (14.9, -.42), (14.75, -.3), (0, -.3)], 40), "jnavy")
-    m.add(S.lathe([(0, -1), (3.5, -1), (3.5, -.14), (3.36, 0), (0, 0)], 20), "jwhite")
-    m.add(S.hoop([(2.3, -.3), (2.9, -.3), (2.9, .06), (2.3, .06)], 20).at(rot=(-90, 0, 0)), "jorange")
-    for i in range(8):
-        a = 45 * i + 22.5
-        m.add(flat(sector(6.1, 8.8, a - 21.4, a + 21.4, 4), 1), "jcream" if i % 2 else "jwhite", at=(0, -1, 0))
-    for i in range(16):
-        a = 22.5 * i + 11.25
-        m.add(flat(sector(10.9, 12.8, a - 10.4, a + 10.4, 3), 1), "jorange" if i % 2 else "jwhite", at=(0, -1, 0))
-    for k, (r, n, w) in enumerate(((4.8, 8, 1.5), (9.85, 16, 1.6), (13.8, 24, 1.6))):
-        for i in range(n):
-            t = 360 * (i + .5) / n
-            x, z = r * math.sin(math.radians(t)), -r * math.cos(math.radians(t))
-            m.add(box(w, .95, .5, .2), "glow", at=(x, -.36, z), rot=(0, -t, 0), part=f"Glow{k + 1}")
-    m.add(box(2.7, 11.2, .5), "jsteel", at=(0, -.4, -9.1))               # its piece of the rail: in line with the deck's when the table has turned
-    m.add(box(1.0, 11.0, .3, .08), "jdark", at=(0, -.13, -9.1))
+    """the deck, 95 across: rings of plates round a white hub, two of them sunk with lamps in them (Glow1, Glow2), blue cells, orange plates, a rim with the
+    outer lamps (Glow3), and the way from the lift to the hub, all level"""
+    s = 1.25
+    m = F.Set("JetsTable", studs=2.5, grow=1.4)
+    g = m.cubes(s, (-50, -15, -50), (50, 3.75, 50))
+    x, y, z = g.X, g.Y, g.Z
+    r, a = np.hypot(x, z), np.degrees(np.arctan2(x, z)) % 360
+    way = (np.abs(x) < 5) & (z > 8) & (z < 40) | (np.maximum(np.abs(x), np.abs(z - 29)) < 7.6)
+    low, up = y < 0, y < s
+    for lo, hi, key in ((0, 11, "Hull"), (11, 13.75, "Orange"), (13.75, 17.5, "Dark"), (17.5, 29.5, "Hull"), (29.5, 34, "Dark"), (34, 41.5, "Hull"), (41.5, 48, "HullD")):
+        on = (r >= lo) & (r < hi)
+        g.put(key, on & (low if key != "Dark" else y < -s))
+    part = np.floor(a / 22.5).astype(int)
+    g.put("HullD", (r >= 17.5) & (r < 29.5) & (part % 2 == 0) & low & (y > -s))
+    out = (r >= 34) & (r < 41.5) & ~way
+    g.put("Orange", out & (part % 2 == 1) & up)
+    g.put("Hull", out & (part % 2 == 0) & up)
+    seam = np.abs((a + 11.25) % 22.5 - 11.25) * math.pi / 180 * r < .7
+    g.put("Dark", seam & (r > 17.5) & (r < 41.5) & ~way & (y > -s) & up)
+    for b in (68, 112, 248, 292, 158, 202):                              # solar cells, let into the plates
+        u = np.abs((a - b + 180) % 360 - 180) * math.pi / 180 * r
+        cell = (r > 19) & (r < 28) & (u < 3.8)
+        g.put("Cell", cell & low & (y > -s))
+        g.put("CellL", cell & low & (y > -s) & ((np.floor(x / s).astype(int) + np.floor(z / s).astype(int)) % 4 == 0))
+    rim = (r >= 45) & (r < 48)
+    g.put("Hull", rim & (y < 2 * s) & ~((np.abs(x) < 9) & (z > 0)))
+    g.put("Orange", rim & (y < 2 * s) & (y > s) & (part % 4 < 2) & ~((np.abs(x) < 9) & (z > 0)))
+    g.put("HullD", way & low)
+    g.put("Dark", way & low & (y > -s) & (np.abs(np.abs(x) - 4.4) < .7) & (np.abs(z - 29) > 7.6))
+    for k, (q, n, w) in enumerate(((15.6, 8, 2.6), (31.8, 16, 2.6), (43.2, 24, 2.6))):    # the lamps
+        b = 360 / n
+        u = np.abs((a + (0 if k == 2 else b / 2)) % b - b / 2) * math.pi / 180 * r
+        g.put("Glow%d" % (k + 1), (np.abs(r - q) < 1.3) & (u < w / 2 + .3) & (y < 0) & (y > -s) & ~(way & (np.abs(x) < 4)))
+    for i in range(4):                                                   # its hull goes in in steps
+        g.cut((y < -5 - 2.5 * i) & (r > 45 - 5 * i))
+    g.put("Orange", (y < -3.75) & (y > -5) & (r > 46) & (r < 48))
     return m
 
 
 @T.model
+def JetsLift():
+    """the plate he comes up on, 10.8 across, its top y = 0"""
+    s = .6
+    m = F.Set("JetsLift", studs=1.2, grow=1.4)
+    g = m.cubes(s, (-6, -1.8, -6), (6, 0, 6))
+    r, a = np.hypot(g.X, g.Z), np.degrees(np.arctan2(g.X, g.Z)) % 45
+    for lo, hi, key in ((0, 2.2, "Orange"), (2.2, 4, "Hull"), (4, 4.7, "Dark"), (4.7, 5.5, "Hull")):
+        g.put(key, (r >= lo) & (r < hi))
+    g.put("Glow", (np.abs(r - 4.35) < .4) & (a > 12) & (a < 33) & (g.Y > -s))
+    return m
+
+
+@T.model
+def JetsButton():
+    """the large red button, 3.1 high, and its foot; TintCap goes down when he presses it"""
+    s = .3
+    m = F.Set("JetsButton", loose=True, grow=1.4)
+    g = m.cubes(s, (-2.4, 0, -2.4), (2.4, 3.3, 2.4))
+    r, y = np.hypot(g.X, g.Z), g.Y
+    for lo, hi, q, key in ((0, .6, 2.35, "Dark"), (.6, 1.8, 1.75, "Hull"), (1.8, 2.25, 2.05, "Orange"), (2.25, 2.85, 1.55, "TintCap"), (2.85, 3.15, 1.2, "TintCap")):
+        g.put(key, (r < q) & (y > lo) & (y < hi))
+    g.put("Dark", (r < 1.75) & (r > 1.5) & (y > .6) & (y < 1.8) & (np.floor(np.degrees(np.arctan2(g.X, g.Z)) / 30) % 3 == 0))
+    return m
+
+
+def disc(g, x0, x1, y, z, r, key):
+    """a joint's plate on both cheeks: a square with cut corners, from x0 to x1 off the middle"""
+    u, v, x = np.abs(g.Y - y), np.abs(g.Z - z), np.abs(g.X)
+    g.put(key, (x > x0) & (x < x1) & (np.maximum(u, v) < r) & (u + v < 1.6 * r))
+
+
+@T.model
 def JetsArmBase():
-    m = T.Set("JetsArmBase", grow=1.6, least=900, reach=8)
-    m.add(S.lathe([(0, 0), (3.5, 0), (3.5, .6), (3.1, 1.0), (2.7, 1.0), (2.5, 1.7), (0, 1.7)], 20), "jnavy")
-    for i in range(6):
-        t = math.radians(60 * i + 30)
-        m.add(S.lathe([(0, 0), (.36, 0), (.36, .32), (.2, .45), (0, .45)], 6), "jsteel", at=(3.05 * math.sin(t), .85, 3.05 * math.cos(t)))
-    m.add(S.lathe([(0, 1.6), (2.35, 1.6), (2.35, 2.5), (1.9, 3.1), (0, 3.1)], 20), "jorange")
-    m.add(S.lathe([(0, 1.62), (2.5, 1.62), (2.5, 2.0), (0, 2.0)], 20), "jwhite")
-    for x in (-1.62, 1.62):
-        m.add(cheek(3.2, 1.9, 1.65, .75), "jorange", at=(x, SHOULDER, 0), rot=(90, 0, 0))
-        m.add(drum(1.0, .5, 14), "jwhite", at=(x * 1.27, SHOULDER, 0))
-        m.add(drum(.45, .4, 8), "jnavy", at=(x * 1.45, SHOULDER, 0))
-    m.add(S.rbox((2.4, 1.6, 1.8), .4), "jnavy", at=(0, 3.4, 1.7))
+    """the foot: a plinth in steps with bolts, a turning head with two cheeks, the shoulder's joint between them"""
+    m = F.Set("JetsArmBase", grow=1.4)
+    g = m.cubes(.5, (-4, 0, -4), (4, 7, 4))
+    x, y, z = np.abs(g.X), g.Y, np.abs(g.Z)
+    sq = lambda r, k=1.5: (np.maximum(x, z) < r) & (x + z < k * r)         # noqa: E731
+    for lo, hi, r, key in ((0, 1, 3.5, "Dark"), (1, 1.5, 3, "HullD"), (1.5, 3, 2.5, "Orange"), (2, 2.5, 3, "Hull")):
+        g.put(key, sq(r) & (y > lo) & (y < hi))
+    g.put("HullD", (np.abs(x - 2.75) < .5) & (np.abs(z - 1) < .5) & (y > 1) & (y < 1.5) | (np.abs(z - 2.75) < .5) & (np.abs(x - 1) < .5) & (y > 1) & (y < 1.5))
+    g.put("Orange", (x > 1.25) & (x < 2.5) & (z < 1.5) & (y > 3) & (y < 6.5) & (z + y < 7.3))
+    g.put("Dark", (x < 1.25) & (g.Z > 1) & (g.Z < 3) & (y > 2.5) & (y < 4.5))                    # what holds the balance
+    disc(g, 2.5, 3, SHOULDER, 0, 1.25, "Hull")
+    disc(g, 3, 3.5, SHOULDER, 0, .75, "Dark")
     return m
 
 
 @T.model
 def JetsArmUpper():
-    m = T.Set("JetsArmUpper", grow=1.6, least=900, reach=8)
-    m.add(drum(1.5, 2.4, 18), "jnavy")
-    end = -(UPPER - 1.9)
-    m.add(S.tube([(0, 0, -.7), (0, .05, -2.2), (0, .05, -5.5), (0, 0, end)], [1.25, 1.2, 1.05, .95], 12, 1.08, 45, (0, 1, 0), power=4), "jorange")
-    m.add(S.tube([(0, .05, -3.6), (0, .05, -5.0)], [1.28, 1.22], 12, 1.08, 45, (0, 1, 0), power=4), "jwhite")
-    m.add(S.tube([(0, .05, -5.35), (0, .04, -5.8)], [1.2, 1.18], 12, 1.08, 45, (0, 1, 0), power=4), "jnavy")
-    m.add(S.tube([(0, 1.75, -.9), (0, 1.62, -4.6)], [.42, .42], 8), "jnavy")       # the piston on its back
-    m.add(S.tube([(0, 1.62, -4.4), (0, 1.36, -8.0)], [.24, .24], 8), "jsteel")
-    m.add(S.rbox((.9, .9, .9), .2), "jnavy", at=(0, 1.2, -8.1))
-    for x in (-1.18, 1.18):
-        m.add(cheek(3.0, .95, 1.28, .56), "jorange", at=(x, 0, -UPPER))
-        m.add(drum(.82, .42, 14), "jwhite", at=(x * 1.27, 0, -UPPER))
-        m.add(drum(.36, .34, 8), "jnavy", at=(x * 1.43, 0, -UPPER))
+    """the upper arm: a beam with a white panel round it, a piston on its back, two cheeks at the elbow"""
+    m = F.Set("JetsArmUpper", grow=1.4)
+    g = m.cubes(.5, (-2.5, -2, -13), (2.5, 2.5, 2))
+    x, y, z = np.abs(g.X), g.Y, g.Z
+    disc(g, 0, 1.25, 0, 0, 1.5, "Dark")
+    beam = lambda a, b, r: (np.maximum(x, np.abs(y)) < r) & (z < a) & (z > b)      # noqa: E731
+    g.put("Orange", beam(-1, -9.5, 1))
+    g.put("Hull", beam(-3, -5.5, 1.5) & (x + np.abs(y) < 2.6))
+    g.put("Dark", beam(-5.5, -6, 1.5) & (x + np.abs(y) < 2.6))
+    g.put("Dark", (x < .5) & (y > 1) & (y < 2) & (z < -1) & (z > -5))
+    g.put("HullD", (x < .5) & (y > 1) & (y < 1.5) & (z < -5) & (z > -8.5))
+    g.put("Orange", (x > 1) & (x < 2) & (np.abs(y) < 1.5) & (z < -8) & (z > -12.5) & (np.abs(y) - z < 13.3))
+    g.put("Orange", beam(-7.5, -9, 1.5))
+    disc(g, 2, 2.5, 0, -UPPER, 1, "Hull")
+    disc(g, 2, 2.5, 0, -UPPER, .5, "Dark")
     return m
 
 
 @T.model
 def JetsArmFore():
-    m = T.Set("JetsArmFore", grow=1.6, least=800, reach=8)
-    m.add(drum(1.14, 1.76, 16), "jnavy")
-    m.add(S.tube([(0, 0, -.6), (0, .1, -2.4), (0, .1, -5), (0, 0, -(FORE - .7))], [1.0, 1.0, .82, .66], 12, 1.0, 45, (0, 1, 0), power=4), "jwhite")
-    m.add(S.tube([(0, .1, -2.2), (0, .1, -3.4)], [1.12, 1.08], 12, 1.0, 45, (0, 1, 0), power=4), "jorange")
-    m.add(S.tube([(0, .02, -7.2), (0, 0, -7.7)], [.82, .8], 12, 1.0, 45, (0, 1, 0), power=4), "jorange")
-    m.add(S.tube([(.1, .9, .5), (.1, 1.9, -1.4), (.1, 1.95, -4), (.1, 1.4, -6.6), (.1, .5, -8.4)], .22, 6), "jdark")      # its cable
-    m.add(drum(.86, 1.5, 14), "jnavy", at=(0, 0, -FORE))
+    """the forearm: white, two orange collars, a cable along its back, the wrist"""
+    m = F.Set("JetsArmFore", grow=1.4)
+    g = m.cubes(.5, (-1.5, -1.5, -11.5), (1.5, 2, 1.5))
+    x, y, z = np.abs(g.X), g.Y, g.Z
+    disc(g, 0, 1, 0, 0, 1.25, "Dark")
+    beam = lambda a, b, r: (np.maximum(x, np.abs(y)) < r) & (z < a) & (z > b)      # noqa: E731
+    g.put("Hull", beam(-1, -9.2, 1))
+    g.put("HullD", beam(-5, -5.5, 1))
+    g.put("Orange", beam(-2, -3.5, 1.5) & (x + np.abs(y) < 2.1))
+    g.put("Orange", beam(-7, -8, 1.5) & (x + np.abs(y) < 2.1))
+    g.put("Dark", (x < .5) & (y > 1) & (y < 2) & (z < -3.5) & (z > -7) | (x < .5) & (y > .9) & (y < 1.5) & (z < -.5) & (z > -9))
+    disc(g, 0, 1, 0, -FORE, 1, "Dark")
     return m
 
 
 @T.model
 def JetsArmGrip():
-    m = T.Set("JetsArmGrip", loose=True, grow=1.5, least=260, reach=6)
-    m.add(S.ball((1.7, 1.7, 1.7), 12, 6, 2.6), "jnavy")
-    m.add(S.lathe([(0, .5), (.72, .5), (.8, .7), (.8, 1.0), (0, 1.0)], 14).at(rot=(-90, 0, 0)), "jsteel")
-    m.add(S.rbox((2.5, 1.6, .95), .32), "jorange", at=(0, 0, -1.3))
-    m.add(S.lathe([(0, 0), (.42, 0), (.42, .2), (0, .2)], 10), "glow", at=(0, .78, -1.3), part="GlowEye")
-    for s, name in ((-1, "FingerL"), (1, "FingerR")):                   # its hinge is at (s * .95, 0, -1.55)
-        p = [(s * .55, 1.35), (s * 1.35, 1.35), (s * 2.0, 2.3), (s * 1.75, 3.3), (s * .95, 4.1), (s * .5, 4.0), (s * .78, 3.2), (s * 1.0, 2.4)]
-        p = S.rounded(p if s < 0 else p[::-1], .16, 1)
-        m.add(flat(p, 1.2, .16).at((0, -.6, 0)), "jorange", part=name)
-        m.add(drum(.42, 1.45, 10).at(rot=(0, 0, 90)), "jnavy", at=(s * .95, 0, -1.55), part=name)
-        q = [(s * .42, 3.95), (s * .86, 2.7), (s * .7, 2.55), (s * .3, 3.75)]
-        m.add(flat(q if s < 0 else q[::-1], .95, .08).at((0, -.475, 0)), "jdark", part=name)
+    """the hand: a palm with an eye (GlowEye) and two fingers, FingerL and FingerR, that turn about (-+.95, 0, -1.55)"""
+    s = .3
+    m = F.Set("JetsArmGrip", loose=True, grow=1.4)
+    g = m.cubes(s, (-1.5, -1.2, -2.4), (1.5, 1.2, 1.2))
+    x, y, z = np.abs(g.X), np.abs(g.Y), g.Z
+    g.put("Dark", (np.maximum(x, y) < .9) & (z < .9) & (z > -.6))
+    g.put("HullD", (np.maximum(x, y) < .6) & (z < -.6) & (z > -.9))
+    g.put("Orange", (x < 1.2) & (y < .9) & (z < -.9) & (z > -1.8))
+    g.put("GlowEye", (x < .45) & (g.Y > .6) & (g.Y < 1.2) & (z < -1) & (z > -1.7))
+    for side, name in ((-1, "FingerL"), (1, "FingerR")):
+        g = m.cubes(s, (-2.4 if side < 0 else 0, -.9, -4.5), (0 if side < 0 else 2.4, .9, -.9), part=name)
+        u, f = g.X * side, -g.Z
+        on = np.zeros(g.n, bool)
+        for a, b, c, d in ((.6, 1.5, 1.2, 2.1), (1.2, 2.1, 1.8, 3.3), (.9, 1.8, 3.0, 3.6), (.6, 1.5, 3.6, 4.2)):
+            on |= (u > a) & (u < b) & (f > c) & (f < d)
+        g.put("Orange", on & (np.abs(g.Y) < .6))
+        g.put("Dark", on & (np.abs(g.Y) < .6) & (np.hypot(u - .95, f - 1.55) < .5) | on & (np.abs(g.Y) < .6) & (f > 2.4) & (u < 1.2))
+        g.put("Hull", (np.abs(g.Y) < .9) & (u > 1.5) & (u < 2.1) & (f > 2.1) & (f < 3))
     return m
 
 
