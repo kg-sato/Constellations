@@ -133,13 +133,9 @@ function CallBack.Short()
 	return again
 end
 
--- The Winter Eggs (docs/WINTER_EGG.md): the film Cine/EggFilm where he plays, in the hub. data.Eggs = the species that hatched, as the server
--- has rolled and saved them
-local Eggs = { Weight = "Scene", Reopen = true, Waits = true }
-
-function Eggs.Fly(data, done)
-	return require(script.Parent:WaitForChild("FlightFilm")).Run("EggFilm", { Eggs = data.Eggs, Done = done }) ~= nil
-end
+-- The Winter Eggs (docs/WINTER_EGG.md): the film Cine/SetsEgg on the highest peak. data.Pets = what hatched, as the server has rolled and
+-- saved it. Whole every time, however soon the next egg is bought: it is what he has paid for
+local Eggs = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Whole = true, Film = film("SetsEgg"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 ------------------------------------------------------------------------------------------------------------ Wings
 
@@ -267,7 +263,7 @@ function Pop.Seconds(data)
 	return 3.4 + 0.7 * math.max(0, math.min(#(data.Tiles or {}), 4) - 1)
 end
 
-for def, name in { [Unbox] = "SetsGift", [Grand] = "SetsGift", [CallBack] = "SetsCallBack", [BundleDef] = "SetsBundle", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
+for def, name in { [Unbox] = "SetsGift", [Grand] = "SetsGift", [CallBack] = "SetsCallBack", [BundleDef] = "SetsBundle", [Eggs] = "SetsEgg", [Merge] = "SetsFusion", [Index] = "SetsHall" } do -- looked up at every play: a test puts a newer one in (tools/film_lab.py)
 	def.FilmFor = function()
 		return film(name) or def.Film
 	end

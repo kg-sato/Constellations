@@ -1,0 +1,292 @@
+{
+ "pack": "Egg",
+ "models": {
+  "EggSummit": {
+   "parts": {
+    "EggSummit": {
+     "tris": 8817,
+     "centre": [
+      0.0,
+      -30.5506,
+      0.0
+     ],
+     "size": [
+      134.6158,
+      66.8988,
+      136.0
+     ],
+     "glow": false
+    },
+    "EggSummit_Rim": {
+     "tris": 19786,
+     "centre": [
+      -5.106,
+      -13.1772,
+      1.0868
+     ],
+     "size": [
+      142.6505,
+      100.5912,
+      138.1361
+     ],
+     "glow": false
+    },
+    "EggSummit_GlowV0": {
+     "tris": 216,
+     "centre": [
+      0.0872,
+      2.93,
+      0.92
+     ],
+     "size": [
+      16.6834,
+      0.26,
+      13.7711
+     ],
+     "glow": true
+    },
+    "EggSummit_GlowV1": {
+     "tris": 862,
+     "centre": [
+      -0.8766,
+      0.03,
+      0.5619
+     ],
+     "size": [
+      53.6557,
+      0.34,
+      51.4964
+     ],
+     "glow": true
+    },
+    "EggSummit_GlowV2": {
+     "tris": 1180,
+     "centre": [
+      -1.9685,
+      0.03,
+      0.1712
+     ],
+     "size": [
+      77.2218,
+      0.24,
+      77.0999
+     ],
+     "glow": true
+    }
+   },
+   "tris": 30861
+  },
+  "EggCrown": {
+   "parts": {
+    "EggCrown": {
+     "tris": 5637,
+     "centre": [
+      0.3029,
+      23.9582,
+      -20.6517
+     ],
+     "size": [
+      95.216,
+      55.0567,
+      30.7387
+     ],
+     "glow": false
+    },
+    "EggCrown_GlowE": {
+     "tris": 607,
+     "centre": [
+      -0.3366,
+      17.6326,
+      -20.2827
+     ],
+     "size": [
+      92.3502,
+      37.2881,
+      10.1566
+     ],
+     "glow": true
+    },
+    "EggCrown_GlowD": {
+     "tris": 345,
+     "centre": [
+      -0.9637,
+      23.4941,
+      -25.6761
+     ],
+     "size": [
+      69.7277,
+      44.9846,
+      7.7841
+     ],
+     "glow": true
+    },
+    "EggCrown_GlowC": {
+     "tris": 353,
+     "centre": [
+      -0.0885,
+      17.0782,
+      -27.9195
+     ],
+     "size": [
+      43.8897,
+      33.2933,
+      6.2278
+     ],
+     "glow": true
+    },
+    "EggCrown_GlowB": {
+     "tris": 388,
+     "centre": [
+      0.0434,
+      10.2588,
+      -29.2439
+     ],
+     "size": [
+      22.0502,
+      21.128,
+      4.5932
+     ],
+     "glow": true
+    },
+    "EggCrown_GlowA": {
+     "tris": 193,
+     "centre": [
+      0.0074,
+      4.4725,
+      -29.657
+     ],
+     "size": [
+      4.6984,
+      10.9991,
+      3.1696
+     ],
+     "glow": true
+    }
+   },
+   "tris": 7523
+  },
+  "EggNest": {
+   "parts": {
+    "EggNest": {
+     "tris": 1787,
+     "centre": [
+      0.8103,
+      1.3218,
+      -0.7693
+     ],
+     "size": [
+      13.2038,
+      4.6714,
+      13.0574
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1787
+  },
+  "EggCluster": {
+   "parts": {
+    "EggCluster": {
+     "tris": 1713,
+     "centre": [
+      0.1974,
+      3.5817,
+      -0.0934
+     ],
+     "size": [
+      8.7051,
+      9.9635,
+      6.8209
+     ],
+     "glow": false
+    },
+    "EggCluster_GlowCore": {
+     "tris": 38,
+     "centre": [
+      0.5,
+      1.2396,
+      1.1
+     ],
+     "size": [
+      1.5572,
+      1.1208,
+      1.5572
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1751
+  },
+  "EggFlower": {
+   "parts": {
+    "EggFlower": {
+     "tris": 1782,
+     "centre": [
+      0.0,
+      1.0503,
+      0.1
+     ],
+     "size": [
+      1.9898,
+      2.7166,
+      2.2976
+     ],
+     "glow": false
+    },
+    "EggFlower_GlowHeart": {
+     "tris": 52,
+     "centre": [
+      0.0,
+      1.75,
+      0.1
+     ],
+     "size": [
+      0.523,
+      0.5,
+      0.523
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1834
+  },
+  "EggLedge": {
+   "parts": {
+    "EggLedge": {
+     "tris": 1897,
+     "centre": [
+      -2.1233,
+      5.969,
+      2.1109
+     ],
+     "size": [
+      22.5935,
+      27.6448,
+      16.106
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1897
+  },
+  "EggMount": {
+   "parts": {
+    "EggMount": {
+     "tris": 5641,
+     "centre": [
+      0.3049,
+      84.0575,
+      7.4992
+     ],
+     "size": [
+      271.5344,
+      206.6391,
+      170.1603
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5641
+  }
+ }
+}

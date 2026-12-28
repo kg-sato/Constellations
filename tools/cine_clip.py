@@ -90,6 +90,9 @@ REWARDS = {
     "freeze": {"Result": "FrostBuy", "Info": {"Id": "Freeze", "Name": "Freeze a Pet", "Pet": {**pet("CloudPuppy", "Rare", "Massive"), "MutMod": "Flurry", "IsNew": False}}},
     "bundle": {"Toast": {"Text": "Starter Bundle!", "Key": "StarterBundle"}},
     "bundle2": {"Toast": {"Text": "Release Bundle!", "Key": "ReleaseBundle"}},
+    "egg1": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic")]}},
+    "egg3": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic"), pet("KrampusRam", "Mythic"), pet("SnowOwlKnight", "Legendary")]}},
+    "egg10": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic")] * 4 + [pet("AuroraWyrm", "Secret"), pet("SnowOwlKnight", "Legendary"), pet("KrampusRam", "Mythic"), pet("SnowOwlKnight", "Legendary"), pet("FrozenHydra", "Divine"), pet("BlizzardTitan", "Celestial")]}},
     "backpets": {"Kind": "Reveal", "Data": {"Title": "CALLED BACK!", "Only": True, "Pets": [{**pet("SkyChick", "Common"), "OneIn": 9.5}, {**pet("GoldenRobin", "Epic"), "OneIn": 280}]}},
 }
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter

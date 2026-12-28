@@ -130,7 +130,7 @@ local okAll, err = pcall(function()
 	end
 	local HOUR = now
 
-	-- release day starts the two weeks
+	-- release day starts the event
 	local function guest(id, friend)
 		return { UserId = id, IsFriendsWithAsync = function(_, other)
 			return friend and other == 7
@@ -149,7 +149,7 @@ local okAll, err = pcall(function()
 	workspace:SetAttribute("FrostStart", HOUR)
 	local before, first = EventsConfig.FrostState(HOUR - 1), EventsConfig.FrostState(HOUR)
 	workspace:SetAttribute("FrostStart", nil)
-	check("release: fourteen days from that second", not before.Live and first.Live and first.SeasonEnds == HOUR + 14 * 86400)
+	check("release: its days from that second", not before.Live and first.Live and first.SeasonEnds == HOUR + EventsConfig.Frost.Days * 86400)
 	now = HOUR
 
 	-- what a flight pays
@@ -294,7 +294,7 @@ local okAll, err = pcall(function()
 	check("snow trail: off and on again", switch(false) and attrs.SnowTrail == false and switch(true) and attrs.SnowTrail == true)
 	check("snow trail: refuses a bad request", not switch(nil) and not switch("on") and not switch(1) and attrs.SnowTrail == true)
 	local save = copy(data)
-	workspace:SetAttribute("FrostStart", now - 20 * 86400)
+	workspace:SetAttribute("FrostStart", now - (F.Days + 6) * 86400)
 	ok, paid = buy("Luck")
 	check("the event is over: nothing is sold, but the trail stays his with its switch", not ok and paid == 0 and switch(false) and data.Trails.Snow == false)
 	check("the event is over: its film is not marked as seen", (actions.FrostSeen(player)) == true and data.FrostSeen == save.FrostSeen)

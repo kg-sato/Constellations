@@ -441,8 +441,8 @@ local okAll, err = pcall(function()
 		return EventsConfig.FrostState(day1 + sec, start or day1)
 	end
 	local first, sixth = at(0), at(5 * 1800 + 299)
-	check("frostfall: 14 days, 5 minutes every half hour, never without a start", not at(-1).Live and first.Active and sixth.Active and sixth.Cycle == first.Cycle + 5
-		and not at(5 * 1800 + 300).Active and at(5 * 1800 + 300).NextAt == day1 + 6 * 1800 and at(14 * 86400 - 1).Live and not at(14 * 86400).Live and not at(0, 0).Live)
+	check("frostfall: its days, 5 minutes every half hour, never without a start", not at(-1).Live and first.Active and sixth.Active and sixth.Cycle == first.Cycle + 5
+		and not at(5 * 1800 + 300).Active and at(5 * 1800 + 300).NextAt == day1 + 6 * 1800 and at(F.Days * 86400 - 1).Live and not at(F.Days * 86400).Live and not at(0, 0).Live)
 	check("frostfall: a visit reward is back next visit, a season one next season", EventsConfig.FrostHad({ Once = "Visit" }, first.Cycle, first) and not EventsConfig.FrostHad({ Once = "Visit" }, first.Cycle, sixth)
 		and EventsConfig.FrostHad({ Once = "Season" }, first.Cycle, sixth) and not EventsConfig.FrostHad({ Once = "Season" }, first.Cycle - 1, sixth) and not EventsConfig.FrostHad({}, first.Cycle, first)
 		and not EventsConfig.FrostHad({ Once = "Season" }, nil, first))
@@ -998,7 +998,7 @@ local okAll, err = pcall(function()
 	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
 		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, onPickup = onPickup, onTelemetry = onTelemetry, stillFlying = stillFlying }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
 	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
-	setfenv(fsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
+	setfenv(fsChunk, setmetatable({ game = stage, script = SSS.Systems.FlightServer }, { __index = getfenv() }))
 	local FS, useCtx = fsChunk()
 	local rejects, confirmed = {}, {}
 	local flySave = { EquippedWingTier = 6, Workshop = lv(0, 0, 12), TutorialDone = true, IntroDone = true, BestZone = 6 }

@@ -1,5 +1,5 @@
 --!nocheck
--- FrostScreen: the window of Frostfall, the two-week event (docs/FROSTFALL.md). The stand's prompt opens it.
+-- FrostScreen: the window of Frostfall, the three-week event (docs/FROSTFALL.md). The stand's prompt opens it.
 --   top bar   the player's Snowflakes and how long the event still runs, on DailyScreen's plaques
 --   and under it a list that scrolls, as the Shop's:
 --   BOREAS    one wide card: when he comes or how long he stays, and at its right end his free gift, once a visit
@@ -266,7 +266,7 @@ function FrostScreen.Build(body, _args, api)
 
 	if EggCard.Shown() then
 		local px = math.max(math.min(0.4 * W, 0.92 * (H - top - gap)), tapPx * 4.6)
-		EggCard.Mount(row("WinterEgg", px + gap), { (EDGE + W / 2) / LW, 0.5 * px / (px + gap), W / LW, px / (px + gap) }, W, px, { Bag = bag, IsCurrent = api.IsCurrent, Body = body, TapPx = tapPx })
+		EggCard.Mount(row("WinterEgg", px + gap), { (EDGE + W / 2) / LW, 0.5 * px / (px + gap), W / LW, px / (px + gap) }, W, px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx })
 	end
 
 	------------------------------------------------------------------------------------------------ Freeze a Pet: which one

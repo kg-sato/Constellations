@@ -451,7 +451,7 @@ local function brief(item, def)
 		return true
 	end
 	local fresh = IS_STUDIO and lp():GetAttribute("QACineFresh") == true -- cine_clip films the same kind back to back
-	if not fresh and os.clock() - (lastEnd[item.kind] or -100) < REPEAT_BRIEF then
+	if not fresh and not def.Whole and os.clock() - (lastEnd[item.kind] or -100) < REPEAT_BRIEF then
 		return true
 	end
 	return def.Pet == true and s.AutoSkip == true
@@ -605,30 +605,6 @@ end
 
 playOne = function(item)
 	local def = defs[item.kind]
-	if def.Fly then -- Cine/FlightFilm runs it: it takes the camera, the HUD and the avatar itself and gives them back
-		run = { kind = item.kind }
-		local window = item.reopen or SM and SM.IsOpen() and SM.Current()
-		if window then
-			SM.Close(true)
-			task.wait()
-		end
-		local over = false
-		if testing() or State.Settings.AutoSkip == true or not def.Fly(item.data, function()
-			over = true
-		end) then
-			over = true
-			showToast(item)
-		end
-		while not over do
-			task.wait()
-		end
-		run = nil
-		if window and State.FlightState == "Hub" then
-			task.defer(SM.Open, window)
-		end
-		Cinematics.Finished:Fire(item.kind, "end")
-		return
-	end
 	local quick, shows = brief(item, def), reveals(item, def)
 	local full = shows or not quick
 	local st = makeStage(item, def, full)
@@ -1022,17 +998,11 @@ function Cinematics.Start(c)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(bought)
 	State.Signals.Toast:Connect(function(kind, data) -- what hatched out of Winter Eggs; a bundle's pet
 		if kind == "Reward" and type(data.Hatched) == "table" then
-			local names, count = {}, {}
-			for _, id in data.Hatched do
-				if not count[id] then
-					table.insert(names, id)
-				end
-				count[id] = (count[id] or 0) + 1
+			local pets = {}
+			for i, id in data.Hatched do
+				pets[i] = { SpeciesId = id, Rarity = PetsConfig.ById[id].Rarity, SizeTier = "Normal", MutMod = "None" }
 			end
-			for i, id in names do
-				names[i] = (if count[id] > 1 then count[id] .. "x " else "") .. PetsConfig.ById[id].Name
-			end
-			Cinematics.Request("Eggs", { Eggs = data.Hatched }, { Toast = table.concat(names, ", ") .. "!" })
+			Cinematics.Request("Eggs", { Title = "WINTER EGG!", Pets = pets })
 			return
 		end
 		local b = kind == "Reward" and ShopConfig.Bundles[data.Key]

@@ -24,7 +24,8 @@ EventsConfig.Major = {
 	{ Id = "Eclipse", Name = "ECLIPSE", Mult = 30, LuckAdd = 0.60, Sky = "REF-024", Shader = "REF-166", Color = Color3.fromRGB(140, 60, 220), Weight = 15 },
 }
 
--- FROSTFALL, the limited event (owner, 2026-12-24: "a 2 week limited event with rewards", one of them "something similar to
+-- FROSTFALL, the limited event (owner, 2026-12-24: "a 2 week limited event with rewards"; since 2026-12-27 three weeks, and the
+-- Winter Egg goes with it: "Event and egg together"). One of the rewards is "something similar to
 -- the heavenly potion in sols rng which dramatically boosts the games luck", and "a event that occurs every 30 min because of
 -- the LTM"; docs/FROSTFALL.md). For Days days from StartUnix, Boreas, the winged god of the north wind, comes to every server at
 -- every full and half hour (UTC) and stays ActiveSeconds. A flight that starts or lands while he is there pays Snowflakes
@@ -34,7 +35,7 @@ EventsConfig.Major = {
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
 	StartUnix = 0, -- 0 = on release day, by itself (owner, 2026-12-24; FrostServer); or a date as Unix time in UTC seconds
-	Days = 14,
+	Days = 21,
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
 	LuckMult = 1000, -- the Olympus Potion: the next rescue holds one pet rolled with this many times the section's true odds
@@ -54,8 +55,8 @@ EventsConfig.Frost = {
 }
 
 -- THE WINTER EGG (docs/WINTER_EGG.md; owner, 2026-12-27: "lets design and add a winter egg"): the one thing in the game that is paid
--- for with Robux and rolled, for sale while Frostfall runs. Parts of Whole are its chances: the server rolls them (WinterEggAt), its
--- card and the ODDS list print them (WinterEggPercent), gate0 adds them up. Nothing about luck may touch them, ever: Roblox wants
+-- for with Robux and rolled, for sale as long as Frostfall runs. Parts of Whole are its chances: the server rolls them (WinterEggAt), its
+-- card prints them (WinterEggPercent), gate0 adds them up. Nothing about luck may touch them, ever: Roblox wants
 -- the true chances shown before the purchase, 100 percent together (docs/production/monetization/paid-random-items).
 EventsConfig.WinterEgg = {
 	Whole = 1000,

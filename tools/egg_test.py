@@ -1,6 +1,7 @@
 """The Winter Egg in Play (docs/WINTER_EGG.md): real receipts through ServerStorage's TestReceipt (one egg, the same receipt again, three, ten into a
-full bag), then pictures of the Shop's first page, the ODDS list and Frostfall's window on PC and phone. Refuses while Studio is in Play.
-    python tools/studio_lock.py <name> -- python tools/egg_test.py <out folder> [pictures]        pictures = without the receipts"""
+full bag), then pictures of the egg's card in the Shop, of the Shop's first page, of Frostfall's window and of the pill with each event in it, on PC
+and phone. Refuses while Studio is in Play.
+    python tools/studio_lock.py <name> -- python tools/egg_test.py <out folder> [pictures | pills]        pictures = without the receipts, pills = the pill alone"""
 import os, pathlib, re, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ def receipt(key, purchase):
                   "for _ = 1, 100 do if s:GetAttribute('TestReceiptResult') then break end task.wait(0.05) end return tostring(s:GetAttribute('TestReceiptResult'))")
     film = ""
     for _ in range(40):
-        film = client("return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'")
+        film = client("return '<' .. tostring(p:GetAttribute('CineState')) .. '>'")
         if "Eggs" in film:
             break
         time.sleep(0.1)
@@ -55,10 +56,34 @@ def click(path):
     C.tap(int(m[1]), int(m[2]))
 
 
+def screens(label):
+    client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Shop') return 1")
+    time.sleep(4)
+    shot(f"{label}_shop")
+    print(label, client("local r = p.PlayerGui.Screens:FindFirstChild('WinterEgg', true) local s = r:FindFirstAncestorWhichIsA('ScrollingFrame') "
+                        "s.CanvasPosition += Vector2.new(0, r.AbsolutePosition.Y - s.AbsolutePosition.Y) return 'card at ' .. tostring(r.AbsolutePosition - s.AbsolutePosition)"), flush=True)
+    time.sleep(1.5)
+    shot(f"{label}_egg")
+    if label == "phone":  # a tap on a small one says its name
+        click("Screens/WinterEgg/KrampusRam/Hit")
+        time.sleep(0.5)
+        shot("phone_name")
+        print("tapped:", client("return tostring(p.PlayerGui.Screens:FindFirstChild('WinterEgg', true):FindFirstChild('Line', true).Text)"), flush=True)
+    click("Screens/WinterEgg/WinterEgg3")
+    time.sleep(1)
+    shot(f"{label}_buy")
+    client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Frost') return 1")
+    time.sleep(4)
+    shot(f"{label}_frost")
+    probe = studio.run(ui_sweep.PROBE, "Client")
+    print(label, "probe", probe.split("UIPROBE ", 1)[-1][:900], flush=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if studio.playing():
         sys.exit("Studio is in Play: stop it first")
+    pills = "pills" in sys.argv  # only the pill
     try:
         C.seed(True)
         print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
@@ -71,47 +96,40 @@ def main():
         server("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(60, 6, -60)) return 1")
         time.sleep(3)
         print("restricted:", client("return tostring(p:GetAttribute('RandomItemsRestricted'))"), "bag:", client("return tostring(p:GetAttribute('BagCapacity'))"), flush=True)
-        if "pictures" not in sys.argv:
+        if "pictures" not in sys.argv and not pills:
             one = receipt("WinterEgg1", "qa1")
-            time.sleep(7)
+            time.sleep(12)
             print("  he stands again:", client("local h = p.Character:FindFirstChildOfClass('Humanoid') return tostring(not h.PlatformStand) .. ' camera ' .. workspace.CurrentCamera.CameraType.Name"))
             again = receipt("WinterEgg1", "qa1")
             time.sleep(1)
             three = receipt("WinterEgg3", "qa3")
-            time.sleep(9)
+            time.sleep(13)
             full = server("local s, p = game:GetService('ServerStorage'), game:GetService('Players'):GetPlayers()[1] local cap = tonumber(p:GetAttribute('BagCapacity')) or 50 "
                           "for _ = 1, 200 do if (p:GetAttribute('PetCount') or 0) >= cap then break end s:SetAttribute('TestPet', '') task.wait() s:SetAttribute('TestPet', 'CloudPuppy:Normal') task.wait() end "
                           "return 'full: ' .. tostring(p:GetAttribute('PetCount')) .. ' of ' .. cap")
             print(full, flush=True)
             ten = receipt("WinterEgg10", "qa10")
-            time.sleep(10)
+            time.sleep(15)
             good = one == (1, True) and again == (0, False) and three == (3, True) and ten == (10, True)
             print("RECEIPTS", "PASS" if good else "FAIL", one, again, three, ten, flush=True)
         for label, dev in DEV.items():
             ui_sweep.set_device(dev, 0, 0, "Client")
             time.sleep(2)
             C.aim()
-            client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Shop') return 1")
-            time.sleep(4)
-            shot(f"{label}_shop")
-            click("Screens/WinterEgg/Odds/Hit")
-            time.sleep(2.5)
-            shot(f"{label}_odds")
-            click("OddsUI/Close")
-            time.sleep(0.6)
-            print(label, "odds closed:", client("return tostring(p.PlayerGui:FindFirstChild('OddsUI') == nil)"), flush=True)
-            click("Screens/WinterEgg/WinterEgg3")
-            time.sleep(1)
-            shot(f"{label}_buy")
-            client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Frost') return 1")
-            time.sleep(4)
-            shot(f"{label}_frost")
-            probe = studio.run(ui_sweep.PROBE, "Client")
-            print(label, "probe", probe.split("UIPROBE ", 1)[-1][:900], flush=True)
-            client("p:SetAttribute('QAOpenScreen', '') return 1")
+            if not pills:
+                screens(label)
+            client("p:SetAttribute('QAOpenScreen', '') p:SetAttribute('QASkyEvent', 'none') return 1")  # none: the events' own films stay away
+            server("local s = game:GetService('ServerStorage') s:SetAttribute('TestReceipt', nil) task.wait(0.1) s:SetAttribute('TestReceipt', 'MoneyBoost15:qaboost' .. math.floor(os.clock())) return 1")
+            for event in ("Solar", "Storm", "Eclipse", "Frost"):
+                server(f"local e = '{event}' workspace:SetAttribute('FrostShift', if e == 'Frost' then 60 - os.time() % 1800 else 700 - os.time() % 1800) "
+                       "task.spawn(function() for _ = 1, 25 do game:GetService('ReplicatedStorage'):FindFirstChild('WorldEventUpdate', true):FireAllClients({ activeEvent = e, endsAtUnix = workspace:GetServerTimeNow() + 287 }) task.wait(0.2) end end) return 1")
+                time.sleep(2.5)  # said again and again: the server's own events speak in between
+                shot(f"{label}_pill_{event}")
+                print(label, event, client("local o = {} for _, d in p.PlayerGui:GetDescendants() do if d.Name:match('^Disc%d') and d.Visible then table.insert(o, d.Name .. '@' .. math.floor(d.AbsolutePosition.X)) end end return 'pill: ' .. table.concat(o, ' ')"), flush=True)
+            client("p:SetAttribute('QASkyEvent', '') return 1")
     finally:
         for line in studio.call("get_console_output", {}).splitlines():
-            if re.search(r"error|attempt to|Stack Begin|\[(EggFilm|FlightFilm|Cinematics|MonetizationServer|EggCard)", line, re.I):
+            if re.search(r"error|attempt to|Stack Begin|\[(Sets|Film|Cinematics|MonetizationServer|EggCard)", line, re.I):
                 print("LOG", line[:240])
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:], flush=True)

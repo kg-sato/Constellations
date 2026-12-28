@@ -481,7 +481,7 @@ WORLDS.WindowFrost = { rank = 45, still = 3, lit = NONE,
 	},
 }
 
--- The Winter Egg's card and the list of its chances (UI/EggCard, UI/OddsCard): the same land by night, under green and violet northern lights
+-- The Winter Egg's card (UI/EggCard): the same land by night, under green and violet northern lights
 WORLDS.WindowEgg = { rank = 45, still = 3, lit = NONE,
 	back = {
 		{ cover = "sky_rare", at = 1, c = { 84, 92, 206 } },
