@@ -11,7 +11,7 @@ from warp_ship_e2e import SAVE  # noqa: E402  (a section 12 player's save: he st
 
 OUT = studio.ROOT / "qa" / "airship"
 LP = "local p = game:GetService('Players').LocalPlayer "
-VIEWS = {"wide": ((74, 20, -72), (105, 9, -122)), "walk": ((84, 11, -82), (103, 7, -114)), "out": (((140, 22, -160)), (104, 4, -114)), "pad": ((38, 16, -100), (106, 9, -122))}  # pad = from the launch pad's side, past the Sky Tree that stands between
+VIEWS = {"walk": ((84, 11, -82), (103, 7, -114)), "out": (((140, 22, -160)), (104, 4, -114)), "pad": ((38, 16, -100), (106, 9, -122)), "wide": ((74, 20, -72), (105, 9, -122))}  # pad = from the launch pad's side, past the Sky Tree that stands between
 CREW = "SkyChick:None,WindBunny:None,CloudPuppy:None,GoldenRobin:None,BalloonPiglet:None"
 CAM = LP + """local cam = workspace.CurrentCamera if _G.QAShipCam then _G.QAShipCam:Disconnect() end
 local cf = CFrame.lookAt(Vector3.new(%s), Vector3.new(%s))
@@ -28,13 +28,13 @@ def look(n, crates=0, sailing=False):
 
 DECK = LP + """local cam = workspace.CurrentCamera if _G.QAShipCam then _G.QAShipCam:Disconnect() end
 local b = workspace.HubIsland.Airship.AirshipBerth.CFrame
-local cf = CFrame.lookAt(b * Vector3.new(-9, 15, 22), b * Vector3.new(0, 1, -5))
+local cf = CFrame.lookAt(b * Vector3.new(%s), b * Vector3.new(%s))
 _G.QAShipCam = game:GetService('RunService').RenderStepped:Connect(function() cam.CameraType = Enum.CameraType.Scriptable cam.CFrame = cf cam.FieldOfView = 70 end) return 1"""
 
 
-def view(name):
-    if name == "deck":
-        studio.run(DECK, "Client")
+def view(name, n=1):
+    if name == "deck":                                                # on the third ship from beside the cabin, which would stand in the way
+        studio.run(DECK % (("-10.5, 12, 10", "-1, 1, -6") if n == 3 else ("-9, 15, 22", "0, 1, -5")), "Client")
         return
     eye, at = VIEWS[name]
     studio.run(CAM % (", ".join(map(str, eye)), ", ".join(map(str, at))), "Client")
@@ -49,7 +49,7 @@ def main():
     if studio.playing():
         raise SystemExit("Studio is in Play: someone is testing. Try again later.")
     OUT.mkdir(parents=True, exist_ok=True)
-    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(dict(SAVE, Stardust=4e14)))}) return 1", "Edit")
     print("play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
     try:
         for _ in range(90):
@@ -57,14 +57,19 @@ def main():
                 break
             time.sleep(1)
         time.sleep(5)
-        for dev, sim in (("pc", "hd_1080"), ("phone", "samsung_galaxy_s25_ultra")):
-            print(dev, ui_sweep.set_device(sim, 0, 0, "Client").strip()[-60:], flush=True)
-            studio_win.run("wake")
-            for n in (1, 2, 3):
+        for n in (1, 2, 3):
+            if n > 1:                                                       # the window shows the save's own ship: buy it up to this stage, as a player does
+                for key in ("Speed", "Cargo", "Speed", "Cargo", "Cabin"):
+                    client(f"game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('AirshipUpgrade', {{ Key = '{key}' }}) return 1")
+                    time.sleep(.5)
+                time.sleep(6)
+            for dev, sim in (("pc", "hd_1080"), ("phone", "samsung_galaxy_s25_ultra")):
+                print(dev, ui_sweep.set_device(sim, 0, 0, "Client").strip()[-60:], flush=True)
+                studio_win.run("wake")
                 look(n)
                 time.sleep(3)
                 for name in (*VIEWS, "deck"):
-                    view(name)
+                    view(name, n)
                     time.sleep(.6)
                     shot(f"game_{dev}_{n}_{name}")
                 client("p:SetAttribute('QAOpenScreen', 'Airship') return 1")                    # the window, which shows the ship too

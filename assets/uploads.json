@@ -21354,5 +21354,47 @@
   "assetId": "112839145727840",
   "name": "Constellation_BeastFar_AngelCapybara",
   "time": "2026-12-28 07:21"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.glb",
+  "type": "Model",
+  "assetId": "70859745537241",
+  "name": "Constellation_Props_Airship2",
+  "time": "2026-12-28 07:57"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.glb",
+  "type": "Model",
+  "assetId": "103539029443936",
+  "name": "Constellation_Props_Airship1",
+  "time": "2026-12-28 07:57"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.glb",
+  "type": "Model",
+  "assetId": "106927506474823",
+  "name": "Constellation_Props_Airship3",
+  "time": "2026-12-28 07:57"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship1.png",
+  "type": "Image",
+  "assetId": "87921527746751",
+  "name": "Airship1",
+  "time": "2026-12-28 07:57"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship2.png",
+  "type": "Image",
+  "assetId": "100170617907726",
+  "name": "Airship2",
+  "time": "2026-12-28 07:57"
+ },
+ {
+  "file": "assets\\models\\HubSoft\\Airship3.png",
+  "type": "Image",
+  "assetId": "72868426680877",
+  "name": "Airship3",
+  "time": "2026-12-28 07:57"
  }
 ]

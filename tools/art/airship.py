@@ -24,6 +24,9 @@ import softkit as K  # noqa: E402
 from hub_pens import cbox, slab  # noqa: E402
 from softkit import Model, lathe, turn  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "beasts_form", "B"))
+import _blocks as B  # noqa: E402  (the creature kit: closed pieces for heads, necks and wings)
+
 OUT, QA = P.OUT, os.path.join(K.ROOT, "qa", "airship")
 
 WOOD = ("bark", ((158, 98, 58), (206, 138, 82)))
@@ -90,17 +93,18 @@ def beam(m, a, b, wide, high, col, part="Hull", out=0.0, more=.08):
     lay(m, (wide, high, L + more), col, tuple((a + b) / 2 + side * out), turn(y=yaw) @ turn(x=pitch), part)
 
 
-def tones(c, n=3):
+def tones(c, n=3, k=(1.0, 1.07, .92)):
     """three tones of a colour for the planks of a course: itself, lighter, darker"""
     foot, head = c[1] or (K.PAINT[c[0]]["foot"], K.PAINT[c[0]]["head"])
-    return [(c[0], (tuple(min(255, v * k) for v in foot), tuple(min(255, v * k) for v in head))) for k in (1.0, 1.07, .92)][:n]
+    return [(c[0], (tuple(min(255, v * k) for v in foot), tuple(min(255, v * k) for v in head))) for k in k][:n]
 
 
 class Ship:
     """a hull of courses. plan = ((z, half width)) of the deck from bow to stern; courses = how many step in to the keel, each `thick` high"""
 
-    def __init__(self, m, plan, courses, thick=1.2):
-        self.m, self.plan, self.n, self.h = m, plan, courses, thick
+    def __init__(self, m, plan, courses, thick=1.2, calm=False):
+        """calm = the planks of a course nearly alike in tone and height: plain wood"""
+        self.m, self.plan, self.n, self.h, self.calm = m, plan, courses, thick, calm
         self.z0, self.z1 = plan[0][0], plan[-1][0]
 
     def w(self, z):
@@ -129,11 +133,11 @@ class Ship:
             q = self.line(i, 1, .3)
             put(m, slab(q + [(-x, z) for x, z in q[::-1]], y1 - self.h, y1 - (.07 if i == 0 else 0), .04), tones(c.get("one", {}).get(i) or (c["low"] if i >= self.n - 2 else c["plank"][i % 2]))[2] if not GREY[0] else ("ivory", ((130, 132, 140), (150, 152, 160))))       # what shows in the seams and at the stepped ends
             mine = c.get("one", {}).get(i) or (c["low"] if i >= self.n - 2 else c["plank"][i % 2])
-            col = tones(mine)
+            col = tones(mine, k=(1.0, 1.03, .97)) if self.calm else tones(mine)
             q = self.line(i)
             for s in (1, -1):
                 for j, (a, b) in enumerate(zip(q, q[1:])):
-                    beam(m, (s * a[0], y1 - self.h / 2, a[1]), (s * b[0], y1 - self.h / 2, b[1]), .7, self.h - .1 - .05 * (j % 2), col[(i + j) % 3], out=s * -.02)
+                    beam(m, (s * a[0], y1 - self.h / 2, a[1]), (s * b[0], y1 - self.h / 2, b[1]), .7, self.h - .1 - (.015 if self.calm else .05) * (j % 2), col[(i + j) % 3], out=s * -.02)
         q = self.line(1, 1.0)
         for s in (1, -1):                                                                      # the wale: a thicker belt over the seam of the two top courses
             for a, b in zip(q, q[1:]):
@@ -254,94 +258,113 @@ def banner(m, at, col, long=5.0):
         lay(m, (.34, 1.8 - .3 * i, long / 4 + .04), col if i % 2 == 0 else GOLD2, (x, y + 2.4 - .2 * i, z + .3 + long / 4 * (i + .5)))
 
 
-def great_wing(m, s, at, span, chord, c, lift=30, sweep=14):
-    """a real wing on a hinge at `at`, as the players' and the creatures' wings: a shoulder, an upper arm, a forearm and a hand, and three closed rows of broad
-    feathers that overlap (coverts over middle feathers over flight feathers), the hand's feathers fanned out. span = how long, chord = how deep at the arm.
-    c: bone, joint, cov, mid, prim (three tones each by tones()), tip"""
-    part = "WingR" if s > 0 else "WingL"
-    R, o = turn(z=s * lift), np.array((s * at[0], at[1], at[2]))
+class Carve(B.Clay):
+    """the creature kit's closed pieces (docs/FORM_LOOK.md) laid into a ship: skull, cheek, jaw, tube and vane come out as one closed solid each. A tone is a colour
+    of this file, (paint, tones); to = where a place of the kit lies in the ship"""
 
-    def add(size, col, q, yaw=0.0, grow=None):
-        sol = (cbox(size, .05, grow) if grow else box(size)).at((0, 0, size[2] / 2 if yaw is not None else 0)).at(rot=(0, s * (yaw or 0), 0)).at((s * q[0], q[1], q[2])).at(tuple(o), R)
-        col = ("ivory", ((168, 170, 178), (196, 198, 206))) if GREY[0] else col
-        m.add(sol, col[0], part=part, tone=col[1])
-    elbow, wrist = span * .3, span * .58
-    add((2.6, 2.0, 3.4), c["joint"], (.6, 0, -1.9))                                            # the shoulder, half in the hull's side
-    for (x0, x1, z0, z1, w, h) in ((.8, elbow, -.6, -2.2, 1.7, 1.3), (elbow, wrist, -2.2, -.9, 1.4, 1.1), (wrist, span * .74, -.9, .6, 1.1, .9)):   # upper arm, forearm, hand
-        a = math.degrees(math.atan2(x1 - x0, z1 - z0))
-        sol = box((w, h, math.hypot(x1 - x0, z1 - z0) + .5)).at(rot=(0, s * a, 0)).at((s * (x0 + x1) / 2, .2, (z0 + z1) / 2)).at(tuple(o), R)
-        col = ("ivory", ((150, 152, 160), (178, 180, 188))) if GREY[0] else c["bone"]
-        m.add(sol, col[0], part=part, tone=col[1])
-    for x, z in ((elbow, -2.2), (wrist, -.9)):
-        add((1.9, 1.6, 1.9), c["joint"], (x, .2, z - .95))
-    cov, mid, prim = tones(c["cov"]), tones(c["mid"]), tones(c["prim"])
-    n = max(8, round(span * .74 / 1.45))
-    for j in range(n):                                                                         # along the arm: one feather of each row, each as wide as its place
-        t = (j + .5) / n
-        x = .9 + t * (span * .74 - .9)
-        lead = float(np.interp(x, (.8, elbow, wrist, span * .74), (-.6, -2.2, -.9, .6)))
-        wide = (span * .74 - .9) / n + .12
-        up = .06 * (j % 2)                                                                     # they lie like shingles: neighbours never in one plane
-        add((wide, .5, chord * (.30 + .08 * t)), cov[j % 3], (x, .5 + up, lead - .2))
-        add((wide, .4, chord * (.58 + .16 * t)), mid[(j + 1) % 3], (x, .12 + up, lead + .2))
-        long = chord * (.86 + .42 * t)
-        add((wide, .32, long), prim[j % 3], (x, -.2 + up, lead + .5))
-        add((wide * .62, .3, 1.5), c["tip"], (x, -.21 + up, lead + .5 + long - .1))
-    for i in range(6):                                                                         # the hand: six long flight feathers that lie closed in the line of the wing,
-        yaw = 8 + 7 * i                                                                        # each over half of the next, a little farther out and round the tip
-        long = chord * (1.3 - .08 * i) + span * .1
-        x, y, z = span * .72 + .8 * i, -.2 - .05 * i, .6 - .25 * i
-        add((1.6, .32, long), prim[i % 3], (x, y, z), yaw)
-        add((1.0, .3, 1.6), c["tip"], (x + math.sin(math.radians(yaw)) * (long - .1), y - .01, z + math.cos(math.radians(yaw)) * (long - .1)), yaw)
-        add((1.6, .42, long * .5), mid[i % 3], (x - .2, y + .33, z - .2), yaw)
-        add((1.6, .5, long * .26), cov[i % 3], (x - .4, y + .7, z - .4), yaw)
-    for i in range(3):                                                                         # the root: a cuff round the shoulder and scapulars that cover the joint
-        add((2.9 - .5 * i, .5, chord * (.5 - .1 * i)), cov[i], (1.6 + .2 * i, .95 + .22 * i, -1.6 + .3 * i))
-    add((.7, 2.4, 3.9), c["tip"], (2.0, 0, -2.2))
+    def __init__(self, m, to):
+        super().__init__()
+        self.m, self.to = m, to
+
+    def form(self, part, rings, tones, twin=False, solid=True, k=0):
+        tones = tones if isinstance(tones, list) else [tones] * (len(rings) - 1)
+        for flip in (False, True) if twin else (False,):
+            q, i = [np.array([self.to(p * (-1, 1, 1) if flip else p) for p in r]) for r in rings], 0
+            while i < len(tones):
+                j = i + 1
+                while j < len(tones) and tones[j] == tones[i]:
+                    j += 1
+                r = q[i:j + 1]
+                if i:                                                                          # a second colour sits as a cap over the end of the first
+                    c = r[0].mean(0)
+                    r[0] = c + (r[0] - c) * 1.06 + (q[i - 1].mean(0) - c) * .08
+                s = K.loft(r, 28)
+                if K._volume(s) < 0:
+                    s = K.loft([p[::-1] for p in r], 28)
+                col = ("ivory", ((168, 170, 178), (196, 198, 206))) if GREY[0] and not part.startswith("Glow") else tones[i]
+                self.m.add(s, col[0], part=part, tone=col[1])
+                i = j
 
 
-def dragon(m, at, k, c):
-    """the figurehead of ship 3: a dragon whose neck grows out of the bow in five blocks, a skull with brow ridges, sockets with glowing eyes, a snout with nostrils,
-    an open jaw with teeth, horns swept back, cheek fins, a crown. at = where the neck leaves the stem. c: scale, belly, horn, fin"""
-    o = np.array(at, float)
+def great_wing(m, s, at, span, chord, c, lift=30):
+    """a real wing on a hinge at `at`, as the creatures' wings (docs/FORM_LOOK.md): the arm one closed piece, three clear rows of broad closed feathers behind it
+    and one row below. span = how long, chord = how deep at the arm. c: bone, cov, mid, prim, tip"""
+    part, R, o = "WingR" if s > 0 else "WingL", turn(z=s * lift), np.array((s * at[0], at[1], at[2]))
+    clay = Carve(m, lambda p: o + R @ (np.asarray(p, float) * (s, 1, 1)))
+    g, up = span / 3.5, np.array((0, 1.0, 0))
+    arm = [np.array(p, float) for p in ((-.6, 0, -1.6), (span * .25, .2 * g, -2.2), (span * .46, .2 * g, -.9), (span * .60, .15 * g, .5))]
+    quills, n = [], round(7 + span / 5)
+    for u in np.linspace(0, 1, 9):                                                             # the long feathers, from the wing's tip to the body
+        x = span * .60 + (1.2 - span * .60) * u
+        root = np.array((x, 0, float(np.interp(x, [p[0] for p in arm], [p[2] for p in arm])) + .2))
+        yaw, long = math.radians(4 + 58 * (1 - u) ** 2.2), chord * (1.45 - .45 * u) + span * .05 * (1 - u)
+        quills.append((root, root + long * np.array((math.sin(yaw), -.03, math.cos(yaw))), up))
+    B.plumage(clay, part, quills, n, (c["prim"], c["tip"]), wide=.95, thick=.05 * g, twin=False)
+    B.plumage(clay, part, quills, n - 2, (c["mid"],), wide=.9, long=.60, lift=.12 * g, thick=.03 * g, twin=False)
+    B.plumage(clay, part, quills, n - 3, (c["cov"],), wide=.9, long=.36, lift=.23 * g, thick=.03 * g, twin=False)
+    B.plumage(clay, part, [(p, q, -w) for p, q, w in quills], n - 2, (c["mid"],), wide=.9, long=.50, lift=.12 * g, thick=.03 * g, twin=False)
+    clay.tube(part, arm + [quills[0][0] * .55 + quills[0][1] * .45 + up * .1 * g], [(.22 * g, .20 * g), (.18 * g, .16 * g), (.14 * g, .12 * g), (.09 * g, .08 * g), (.04 * g, .04 * g)], up, c["bone"])
 
-    def q(x, y, z):
-        return tuple(o + k * np.array((x, y, z)))
+
+def figurehead(m, at, k, c, kind):
+    """a head on a neck that grows out of the stem at `at`, in the creature kit's closed pieces. k = the size of the head (a skull is about 1 wide).
+    "bird": carved wood, a beak, a crest. "griffin": an eagle's head with a hooked beak, brows, open eyes, ears, a crest and a collar of feathers.
+    "dragon": a long neck with a belly and spines, an open jaw with teeth and tongue, glowing eyes, horns, cheek fins, a crown. c: body, beak, crest, more"""
+    swap = lambda p: np.array((p[0], p[2], p[1]))                                              # the kit: x across, minus y to the front, z up  # noqa: E731
+    clay, a = Carve(m, swap), swap(at)
+    long = kind == "dragon"
+    line = ((0, .25, -.3), (0, -.25, .6), (0, -.7, 1.5), (0, -.8, 2.3)) if long else ((0, .25, -.3), (0, -.2, .6), (0, -.45, 1.4), (0, -.5, 1.9))
+    line = [a + k * np.array(p) for p in line]
+    f = B.Frame(clay, "Hull", a + k * np.array((0, -.95, 2.55) if long else (0, -.6, 2.15)), k=k)
+    j = B.Frame(clay, "Hull", f.o, rot=(-24 if long else -7 if kind == "griffin" else 0, 0, 0), k=k)
+    form = "snout" if long else "beak"
 
     def blk(size, col, p, rot=(0, 0, 0), part="Hull", taper=None):
-        lay(m, tuple(k * v for v in size), col, q(*p), rot, part, taper)
-    sc = tones(c["scale"])
-    for i, (y, z, a, w) in enumerate(((.4, .2, -60, 2.5), (1.7, -.9, -44, 2.3), (3.1, -1.6, -24, 2.15), (4.6, -1.9, -8, 2.0), (6.0, -2.0, 8, 1.9))):   # the neck, with a belly plate and a spine each
-        blk((w, 1.9, w), sc[i % 3], (0, y, z), (a, 0, 0))
-        blk((w * .62, 1.5, .5), c["belly"], (0, y - .25, z - w * .5 - .05), (a, 0, 0))
-        blk((.5, 1.0, .9), c["horn"], (0, y + .35, z + w * .5 + .2), (a, 0, 0), taper=(.6, .5))
-    hy, hz = 7.4, -2.6
-    blk((2.7, 2.2, 3.0), sc[0], (0, hy, hz))                                                   # the skull
-    blk((2.1, 1.3, 2.6), sc[1], (0, hy - .2, hz - 2.6))                                        # the snout, in two steps
-    blk((1.7, 1.0, 1.2), sc[2], (0, hy - .3, hz - 4.3))
-    blk((1.9, .5, 1.0), c["belly"], (0, hy + .1, hz - 4.4))                                    # the nose pad
+        lay(m, (size[0] * k, size[2] * k, size[1] * k), col, tuple(swap(f.at(p))), rot, part, taper)
+
+    def vane(p, q, up, wide, col, twin=True):
+        clay.vane("Hull", f.at(p), f.at(q), np.array(up, float), wide * k, .045 * k, (col,), twin=twin)
+    clay.tube("Hull", line, [(.42 * k, .42 * k), (.38 * k, .38 * k), (.34 * k, .34 * k), (.32 * k, .34 * k)], (0, -1, .3), c["body"])
+    B.skull(f, c["body"], form)
+    f.form(B.HEADS[form]["cheek"], c["body"])
+    B.lips(f, c["beak"], form, gum=("red", None) if long else None)
+    B.jaw(j, c["beak"] if form == "beak" else c["body"], form)
+    if kind == "bird":
+        for s in (1, -1):
+            blk((.08, .14, .14), NAVY, (s * .43, -.25, .24))
+        vane((0, .05, .50), (0, .85, .80), (0, -.5, 1), .17, c["crest"], False)
+        return
+    eye = (.44, -.25, .24) if form == "beak" else (.40, -.30, .38)
     for s in (1, -1):
-        blk((.34, .3, .4), NAVY, (s * .6, hy + .2, hz - 4.95))                                 # nostrils
-        blk((1.0, .6, 2.0), sc[2], (s * 1.05, hy + 1.0, hz - .9), (0, s * -10, 0))             # brow ridges
-        blk((.5, 1.0, 1.5), sc[1], (s * 1.45, hy - .5, hz - .4))                               # cheek bones
-        blk((.3, .7, .9), GOLD2, (s * 1.36, hy + .35, hz - 1.0), part="GlowEye")               # eyes that glow in their sockets
-        blk((.36, .7, .3), NAVY, (s * 1.4, hy + .35, hz - 1.15))
-        blk((.5, 2.6, .7), c["horn"], (s * .95, hy + 1.9, hz + 1.5), (-52, 0, s * 8), taper=(.45, .45))   # horns swept back
-        blk((.4, 1.6, .5), c["horn"], (s * 1.4, hy + 1.0, hz + 1.7), (-70, 0, s * 16), taper=(.45, .45))
-        for i in range(3):                                                                     # cheek fins
-            blk((.3, 1.5 - .3 * i, 1.0), c["fin"], (s * 1.7, hy - .3 + .1 * i, hz + .9 + .8 * i), (-20 - 16 * i, s * 24, 0))
-        for i in range(3):                                                                     # teeth above
-            blk((.26, .5, .3), IVORY, (s * .78, hy - 1.05, hz - 2.2 - .85 * i))
-    blk((1.9, .7, 3.6), sc[1], (0, hy - 2.0, hz - 2.2), (16, 0, 0))                            # the lower jaw, open
-    blk((1.3, .5, 1.0), sc[2], (0, hy - 2.55, hz - 4.1), (16, 0, 0))
-    blk((1.2, .3, 2.6), ("red", None), (0, hy - 1.6, hz - 2.2), (16, 0, 0))                    # the tongue
+        blk((.10, .20, .17), c["eye"], (s * eye[0], eye[1], eye[2]), part="GlowEye" if long else "Hull")
+        blk((.07, .08, .10), NAVY, (s * (eye[0] + .035), eye[1] - .02, eye[2]))
+    B.brow(f, c["more"] if long else c["body"], [(.15, eye[1] - .32, eye[2] + .08), (.36, eye[1] - .12, eye[2] + .19), (.47, eye[1] + .16, eye[2] + .19), (.45, eye[1] + .46, eye[2] + .10)], .11, .08)
+    if kind == "griffin":
+        clay.tube("Hull", [f.at(p) for p in ((0, -1.12, .12), (0, -1.33, -.02), (0, -1.37, -.22))], [(.10 * k, .10 * k), (.08 * k, .08 * k), (.03 * k, .04 * k)], (0, 0, 1), c["beak"])   # the hook
+        clay.tube("Hull", [f.at(p) for p in ((.28, .25, .42), (.36, .5, .75), (.38, .7, .95))], [(.10 * k, .07 * k), (.08 * k, .05 * k), (.03 * k, .02 * k)], (1, 0, 0), c["body"], twin=True)   # ears
+        for i in range(3):                                                                     # the crest
+            vane((0, .0 + .16 * i, .50), (0, .8 + .2 * i, .98 - .14 * i), (0, -.5, 1), .17, c["crest"], False)
+        mid = (line[1] - f.o) / k
+        for t in (-120, -60, 0, 60, 120, 180):                                                 # the collar: a round of feathers that lie down the neck
+            out = np.array((math.sin(math.radians(t)), -math.cos(math.radians(t)), 0))
+            vane(mid + out * .30 + (0, 0, .30), mid + out * .64 + (0, .12, -.45), out, .21, c["more"], False)
+        return
+    clay.tube("Hull", [p + k * np.array((0, -.14, -.04)) for p in line], [(.26 * k, .34 * k), (.24 * k, .31 * k), (.21 * k, .28 * k), (.19 * k, .26 * k)], (0, -1, .3), c["belly"])
+    for p, q in zip(line, line[1:]):                                                           # spines along the back of the neck
+        blk((.13, .22, .30), c["horn"], (((p + q) / 2 - f.o) / k + (0, .40, .06)), (-20, 0, 0), taper=(.45, .45))
+    clay.tube("Hull", [j.at(p) for p in ((0, -.2, -.19), (0, -.8, -.19), (0, -1.3, -.17))], [(.14 * k, .05 * k), (.13 * k, .05 * k), (.07 * k, .03 * k)], (0, 0, 1), ("red", None))   # the tongue
+    clay.tube("Hull", [f.at(p) for p in ((.30, .30, .48), (.42, .75, .85), (.50, 1.25, 1.05), (.52, 1.7, 1.10))], [(.13 * k, .13 * k), (.11 * k, .11 * k), (.07 * k, .07 * k), (.03 * k, .03 * k)], (0, 0, 1), c["horn"], twin=True)
+    clay.tube("Hull", [f.at(p) for p in ((.46, .28, .22), (.66, .62, .34), (.74, 1.0, .42))], [(.09 * k, .09 * k), (.06 * k, .06 * k), (.025 * k, .025 * k)], (0, 0, 1), c["horn"], twin=True)
+    for i in range(3):                                                                         # cheek fins
+        vane((.52, .22, -.20 + .2 * i), (.95, .95 + .1 * i, -.42 + .42 * i), (1, -.4, 0), .16, c["more"])
     for s in (1, -1):
-        for i in range(2):
-            blk((.26, .5, .3), IVORY, (s * .7, hy - 1.55 - .28 * i, hz - 3.0 - .8 * i))
-    blk((2.3, .5, 2.1), GOLD2, (0, hy + 1.35, hz + .1))                                        # the crown: a band and five points
-    for x, z, h in ((-.9, -.7, .9), (0, -.8, 1.3), (.9, -.7, .9), (-.9, .9, .8), (.9, .9, .8)):
-        blk((.44, h, .44), GOLD2, (x, hy + 1.6 + h / 2, hz + z), taper=(.4, .4))
-    blk((.4, .4, .4), SKY, (0, hy + 1.45, hz - 1.0), part="GlowKeel")
+        blk((.05, .07, .04), NAVY, (s * .10, -1.60, .20))                                      # nostrils
+        for y, x, z in ((-1.40, .22, -.16), (-1.15, .27, -.20), (-.90, .31, -.25)):             # teeth
+            blk((.05, .06, .13), IVORY, (s * x, y, z), (180, 0, 0), taper=(.4, .4))
+    blk((.62, .56, .10), GOLD2, (0, .08, .66))                                                 # the crown: a band and five points
+    for x, y, h in ((-.24, -.12, .22), (0, -.15, .32), (.24, -.12, .22), (-.24, .28, .20), (.24, .28, .20)):
+        blk((.11, .11, h), GOLD2, (x, y, .70 + h / 2), taper=(.4, .4))
+    blk((.10, .10, .10), SKY, (0, -.22, .68), part="GlowKeel")
 
 
 RAMP_AT = (4.4, 7.6)                                                # where the pier's ramp ends in a ship's own space: x of the gunwale there, and z
@@ -355,34 +378,6 @@ def berthed(m, S, spots):
     move = lambda q: (q[0] + dx, *q[1:])  # noqa: E731
     SPOTS[m.name] = dict(crew=tuple(move(q) for q in spots["crew"]), crates=move(spots["crates"]), hinge=spots["hinge"], dx=dx)
     return m
-
-
-def bird_head(m, at, k, c, kind="bird"):
-    """a carved head on a neck that leaves the stem at `at`. "bird": few strong blocks of wood. "griffin": an eagle's skull with a hooked beak, brow ridges, open
-    eyes, ears, a crest of bars and a collar of feather blocks. c: body, beak, crest, collar"""
-    o = np.array(at, float)
-
-    def blk(size, col, p, rot=(0, 0, 0), part="Hull", taper=None):
-        lay(m, tuple(k * v for v in size), col, tuple(o + k * np.array(p)), rot, part, taper)
-    b = tones(c["body"])
-    for i, (y, z, a, w) in enumerate(((.5, .1, -52, 2.2), (1.9, -.8, -30, 2.0), (3.3, -1.2, -8, 1.9))):             # the neck
-        blk((w, 1.9, w), b[i % 3], (0, y, z), (a, 0, 0))
-        if kind == "griffin":
-            for s in (1, -1):
-                blk((.4, 1.3, 1.4), c["collar"], (s * (w / 2 + .1), y - .1, z + .1), (a, 0, s * 8))
-    hy, hz = 4.9, -1.6
-    blk((2.5, 2.2, 2.8), b[0], (0, hy, hz))                                                    # the skull
-    blk((1.7, 1.2, 1.9), c["beak"], (0, hy - .1, hz - 2.2))                                    # the beak, and its hook
-    blk((1.2, 1.0, 1.0), c["beak"], (0, hy - .5, hz - 3.3))
-    blk((.8, .9, .6), c["beak"], (0, hy - 1.3, hz - 3.5))
-    for s in (1, -1):
-        blk((.9, .6, 1.8), b[2], (s * 1.0, hy + .95, hz - .7), (0, s * -8, 0))                 # brow ridges
-        blk((.3, .7, .8), IVORY if kind == "griffin" else NAVY, (s * 1.28, hy + .3, hz - .8))   # eyes in their sockets
-        if kind == "griffin":
-            blk((.34, .6, .34), NAVY, (s * 1.32, hy + .3, hz - .95))
-            blk((.5, 1.7, .8), b[1], (s * .95, hy + 1.8, hz + .6), (-24, 0, s * 12), taper=(.5, .5))   # ears
-    for i, (h, a) in enumerate(((1.6, -30), (2.0, -48), (1.7, -66)) if kind == "griffin" else ((1.5, -40),)):       # the crest
-        blk((.7, h, .8), c["crest"], (0, hy + 1.4 - .25 * i, hz + .5 + .7 * i), (a, 0, 0), taper=(.6, .6))
 
 
 def lamp(m, at, k=1.0, post=0.0):
@@ -401,8 +396,8 @@ def Airship1():
     m = Model("Airship1", True)
     oak, pale = ("bark", ((150, 92, 56), (196, 130, 78))), ("bark", ((176, 116, 70), (214, 150, 92)))
     canvas = ("ivory", ((214, 196, 160), (240, 226, 194)))
-    S = Ship(m, ((-12.0, .6), (-9.6, 2.8), (-5.2, 4.3), (0, 4.7), (6.0, 4.5), (11.0, 3.8)), 5)
-    S.hull(dict(plank=(oak, pale), low=DARK, wale=DARK, keel=DARK))
+    S = Ship(m, ((-12.0, .6), (-9.6, 2.8), (-5.2, 4.3), (0, 4.7), (6.0, 4.5), (11.0, 3.8)), 5, calm=True)
+    S.hull(dict(plank=(oak, tones(oak)[1]), low=tones(oak, k=(.86,))[0], wale=DARK, keel=DARK))
     S.ribs((-7.6, -4.2, -.8, 2.6, 6.0, 9.2), DARK, 3, 1.9)
     S.floor(-11.0, 10.6, 0, PLANK)
     S.wall(-11.4, 10.9, 0, 1.4, oak)
@@ -420,11 +415,9 @@ def Airship1():
         beam(m, (s * (S.w(7.2) - .5), 4.3, 7.2), (s * (S.w(10.4) - .5), 4.3, 10.4), .5, .4, DARK)
     lay(m, (2 * S.w(10.4) - .8, .4, .5), DARK, (0, 4.3, 10.4))
     for i, (z, y, w, s) in enumerate(((-6.4, -1.0, 1.9, 1), (-1.0, -2.2, 2.3, -1), (3.4, -.8, 1.7, 1), (5.6, -3.2, 2.0, -1), (1.0, -3.3, 1.8, 1))):   # boards nailed over old holes
-        f = S.f(int(-y // S.h))
+        i0 = int(-y // S.h)                                                                    # each lies flush in its course, like a newer plank
         a = math.degrees(math.atan2(S.w(z + .5) - S.w(z - .5), 1))
-        lay(m, (.3, 1.0, w), PLANK[i % 3], (s * (S.w(z) * f + .42), y, z), (0, s * a, s * 4))
-        for dz in (-.3 * w, .3 * w):
-            lay(m, (.2, .22, .22), DARK, (s * (S.w(z) * f + .6), y, z + dz))
+        lay(m, (.16, S.h - .16, w), PLANK[i % 3], (s * (S.w(z) * S.f(i0) + .37), -S.h * (i0 + .5), z), (0, s * a, 0))
     for z in (-5.2, 4.6):                                                                      # the masts, the cloud on them, and the ropes that tie it down
         mast(m, z, 9.0, DARK, oak, ())
     balloon(m, 4, (0, 12.4, -.3), (3.2, 2.0, 7.6), 4.3, ((176, 182, 242), (212, 218, 255)), ((224, 228, 254), (255, 255, 255)))
@@ -433,13 +426,13 @@ def Airship1():
             beam(m, (s * (S.w(z) - .3), 1.8, z), (s * 2.8, 10.2, z2), .3, .3, ROPE)
             lay(m, (.6, .5, .6), DARK, (s * (S.w(z) - .3), 2.0, z))
     lay(m, (1.3, 3.6, 1.5), DARK, (0, .4, -12.1), (22, 0, 0))                                  # the stem, the head on it, the lantern on a post beside it
-    bird_head(m, (0, 1.2, -12.6), .8, dict(body=oak, beak=pale, crest=DARK))
+    figurehead(m, (0, 1.2, -12.6), 2.2, dict(body=oak, beak=pale, crest=DARK), "bird")
     lamp(m, (2.2, 3.4, -9.4), 1.0, 2.2)
     barrel(m, (-2.6, 0, -1.6), .8)
     coil(m, (2.6, 0, 3.6))
     for i in range(3):                                                                         # the rudder
         lay(m, (.6, 2.2, 2.2 - .4 * i), DARK, (0, -1.2 - 2.0 * i, 11.9 - .1 * i))
-    wingc = dict(bone=DARK, joint=oak, cov=oak, mid=canvas, prim=canvas, tip=pale)
+    wingc = dict(bone=DARK, cov=oak, mid=canvas, prim=canvas, tip=pale)
     for s in (1, -1):
         great_wing(m, s, (S.w(-2.0) + .1, .4, -2.0), 13.0, 4.6, wingc, 32)
     return berthed(m, S, dict(crew=((0, 1.2, -8.6), (2.0, 0, -3.2), (-2.0, 0, -.8), (2.0, 0, 2.0), (0, 2.6, 8.9)), crates=(-1.9, 0, 4.0), hinge=(S.w(-2.0) + .1, .4, -2.0)))
@@ -513,10 +506,10 @@ def Airship2():
         for z in (7.6, 13.9):
             beam(m, (s * (S.w(z) - .2), RF + 1.9, z), (s * 2.4, RF + 10.6, (z + 9.6) / 2), .3, .3, ROPE)
     lay(m, (1.6, 4.6, 1.8), GOLD, (0, .2, -15.6), (22, 0, 0))
-    bird_head(m, (0, 1.4, -16.0), 1.15, dict(body=white, beak=("amber", None), crest=GOLD, collar=BLUE), "griffin")
+    figurehead(m, (0, 1.4, -16.0), 2.7, dict(body=white, beak=("amber", None), crest=GOLD, more=BLUE, eye=IVORY), "griffin")
     for i in range(3):
         lay(m, (.7, 2.6, 2.8 - .5 * i), WOOD, (0, -1.4 - 2.4 * i, 15.6 - .1 * i))
-    wingc = dict(bone=GOLD, joint=GOLD2, cov=BLUE, mid=SKY, prim=white, tip=GOLD2)
+    wingc = dict(bone=GOLD, cov=BLUE, mid=SKY, prim=white, tip=GOLD2)
     for s in (1, -1):
         great_wing(m, s, (S.w(-5.0) + .2, .4, -5.0), 21.0, 6.6, wingc, 33)
     return berthed(m, S, dict(crew=((0, 1.5, -11.2), (2.8, 0, -5.4), (-2.8, 0, -2.4), (2.8, 0, 1.4), (0, RF + .3, 10.0 - 2.0)), crates=(-2.6, 0, 4.6), hinge=(S.w(-5.0) + .2, .4, -5.0)))
@@ -634,10 +627,10 @@ def Airship3():
             lay(m, (.22, 1.7, .22), GOLD, (s * 4.6 + dx, QD + 1.85, 20.0 + dz))
         lay(m, (1.7, .4, 1.7), GOLD, (s * 4.6, QD + .85, 20.0))
         window(m, (s * 2.5, QD + 1.6, 18.12), 0, GOLD, 1.6, 1.7)                               # the upper tier of the gallery
-    wingc = dict(bone=GOLD, joint=GOLD2, cov=violet, mid=pearl, prim=ivory, tip=GOLD2)
+    wingc = dict(bone=GOLD, cov=violet, mid=pearl, prim=ivory, tip=GOLD2)
     for s in (1, -1):
         great_wing(m, s, (S.w(-6.0) + .2, .4, -6.0), 30.0, 8.6, wingc, 34)
-    dragon(m, (0, -1.6, -19.2), 1.5, dict(scale=GOLD, belly=pearl, horn=IVORY, fin=violet))
+    figurehead(m, (0, -1.6, -19.2), 3.3, dict(body=GOLD, beak=GOLD, belly=pearl, horn=IVORY, more=violet, eye=GOLD2), "dragon")
     lay(m, (2.0, 5.4, 2.2), GOLD, (0, -.6, -19.9), (24, 0, 0))                                 # the stem under the neck
     return berthed(m, S, dict(crew=((0, 2.6, -15.6), (3.4, 0, -6.6), (-3.4, 0, -3.4), (3.2, 0, 3.6), (0, QD + .3, 11.0)), crates=(-3.4, 0, 5.4), hinge=(S.w(-6.0) + .2, .4, -6.0)))
 
