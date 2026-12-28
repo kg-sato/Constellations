@@ -1,5 +1,5 @@
-"""wing_sets_rainbow (2026-12-23): the set of the Rainbow Wings' film "The ride" (docs/SET_FILMS.md): a rainbow of seven thick bands as a slide, from
-a rock in the clouds down a valley of round blocks to a pool. The film paints every Tint part, first in slate, then in the colour it gets back.
+"""wing_sets_rainbow (2026-12-23, recut 2026-12-28): the set of the Rainbow Wings' film (docs/SET_FILMS.md): a round lake with stepping stones between
+waterfalls, the last piece of a slide, and in the water a rainbow arch of seven bands. The film paints every Tint part, first in slate, then in colour.
 
     "<blender.exe>" -b --factory-startup -t 4 -P tools/art/wing_sets_rainbow.py -- [only=RainbowTree] [views]"""
 import math
@@ -17,8 +17,6 @@ UP = np.array((0, 1.0, 0))
 # the slide: x, y, z, bank (degrees; + = its left edge is the high one). The same list stands in src/client/Cine/SetsRainbow.luau: he rides on it
 PATH = ((50, 250, -885, 0), (36, 212, -815, 0), (-14, 176, -735, -6), (-66, 148, -655, -26), (-66, 122, -565, -32), (0, 100, -480, -24), (92, 82, -405, 6), (150, 62, -320, 30), (140, 38, -232, 30),
         (94, 18, -170, 12), (64, 13, -126, 0), (47, 21, -93, 0), (35, 38, -66, 0))
-GATE, WALL = 150, (545, 725)                                        # studs down the slide: the fall he rides through, the fall that hangs beside him
-HUES = ((255, 72, 104), (255, 140, 56), (255, 212, 62), (92, 216, 108), (46, 194, 240), (92, 130, 255), (170, 104, 255))
 
 
 def curve(p):
@@ -110,39 +108,50 @@ WHITE = dict(foot=((206, 216, 250), (236, 242, 255)), head=((232, 240, 255), (25
 
 @T.model
 def RainbowSlide():
-    """seven bands of blocks, in five stretches that light up one after the other: TintB<band>S<stretch>, stands at the set's 0, 0, 0"""
+    """the last 300 studs of it, down to the jump at its end: seven bands of blocks, TintB<band>; stands where PATH says"""
     m = T.Set("RainbowSlide", loose=True, grow=1, least=100)
     n = 42
-    cuts, one = (0, 6, 15, 26, 36, n), LONG / n
+    one = LONG / n
     for k in range(7):
         x = 3.5 * (3 - k)
-        for j in range(5):
-            for b in range(cuts[j], cuts[j + 1]):
-                rings = []
-                for s, w in ((b * one + .1, .0), (b * one + 1.0, 1), (b * one + one - 1.0, 1), (b * one + one - .1, .0)):
-                    p, d, r, u = deck(s)
-                    if s < 1:                                       # its beginning runs flat into the ledge
-                        p, w = p - np.array((d[0], 0, d[2])) * (0 if w else 7) - UP * (0 if w else .5), 1
-                    a = math.atan(.04 * x)                          # the bands lie in a hollow: he does not fall off
-                    o, e, h = p + r * x + u * (.02 * x * x), r * math.cos(a) + u * math.sin(a), u * math.cos(a) - r * math.sin(a)
-                    half, top, low = 1.86 - .3 * (1 - w), -.42 * (1 - w), -2.1 + .5 * (1 - w)   # wider than their distance: no gap between two bands, a groove
-                    rings.append([o + e * q[0] + h * q[1] for q in ((half, -.5 + top), (half - .55, top), (-half + .55, top), (-half, -.5 + top), (-half + .5, low), (half - .5, low))])
-                s = S.loft(rings, 50)
-                if S._volume(s) < 0:
-                    s = S.Solid(s.v, [q[::-1] for q in s.f], 50)
-                _, d, _, u = deck((b + .5) * one)
-                m.add(s, "tint", part=f"TintB{k + 1}S{j + 1}", up=u + d * .06, tone=((150, 150, 182), (255, 255, 255)))
+        for b in range(29, n):
+            rings = []
+            for s, w in ((b * one + .1, .0), (b * one + 1.0, 1), (b * one + one - 1.0, 1), (b * one + one - .1, .0)):
+                p, d, r, u = deck(s)
+                a = math.atan(.04 * x)                          # the bands lie in a hollow: he does not fall off
+                o, e, h = p + r * x + u * (.02 * x * x), r * math.cos(a) + u * math.sin(a), u * math.cos(a) - r * math.sin(a)
+                half, top, low = 1.86 - .3 * (1 - w), -.42 * (1 - w), -2.1 + .5 * (1 - w)   # wider than their distance: no gap between two bands, a groove
+                rings.append([o + e * q[0] + h * q[1] for q in ((half, -.5 + top), (half - .55, top), (-half + .55, top), (-half, -.5 + top), (-half + .5, low), (half - .5, low))])
+            s = S.loft(rings, 50)
+            if S._volume(s) < 0:
+                s = S.Solid(s.v, [q[::-1] for q in s.f], 50)
+            _, d, _, u = deck((b + .5) * one)
+            m.add(s, "tint", part=f"TintB{k + 1}", up=u + d * .06, tone=((150, 150, 182), (255, 255, 255)))
     return m
 
 
 @T.model
-def RainbowBow():
-    """the great rainbow over the valley, and what the pool shows of it: a whole ring, its middle on the water"""
-    m = T.Set("RainbowBow", loose=True, grow=1)
-    for k, c in enumerate(HUES):
-        r = 196 - 8 * k
-        loop = [(r - 3.9, -3), (r, -5), (r + 3.9, -3), (r + 3.9, 3), (r, 5), (r - 3.9, 3)]
-        m.add(S.hoop(loop, 32, 60), "tint", tone=(tuple(.9 * q for q in c), tuple(q + (255 - q) * .12 for q in c)), part="")
+def RainbowBands():
+    """the arch in the lake, 84 high: seven bands of blocks, red outside. TintB<band>S<stretch>: a stretch is both sides at one height (1 at the water, 5 at
+    the top), so that a colour can climb it from both feet. It is a whole ring, its middle on the water: the lower half is what the lake shows of it"""
+    m = T.Set("RainbowBands", loose=True, grow=1, least=100)
+    n, wide = 40, 4.6
+    for k in range(7):
+        r = 52 + wide * (6.5 - k)
+        for i in range(n):
+            a = 360 / n * (i + .5 * (k % 2) + .25)                     # no joint in line with the next band's
+            u = math.radians(a)
+            high = math.degrees(math.asin(abs(math.sin(u))))           # 0 at the water, 90 at the top
+            m.add(cush((wide - .14, 2 * math.pi * r / n - .1, 7 - .9 * (k % 2)), .17, 60), "tint", (r * math.cos(u), r * math.sin(u), 0), (0, 0, a), part=f"TintB{k + 1}S{1 + min(int(high / 18), 4)}",
+                  tone=((186, 188, 212), (255, 255, 255)))
+    return m
+
+
+@T.model
+def RainbowDrop():
+    """a fat drop, 3.2 high, 0, 0, 0 = its middle; the only thing in the valley that has kept its colour"""
+    m = T.Set("RainbowDrop", loose=True, grow=1.5, least=300)
+    m.add(S.lathe([(0, -1.25), (.62, -1.16), (1.08, -.62), (1.12, -.1), (.84, .56), (.4, 1.3), (0, 1.95)], 9, 60), "tint", part="Tint", tone=((196, 196, 214), (255, 255, 255)))
     return m
 
 
@@ -264,61 +273,6 @@ def RainbowGate():
         for y in (rnd.uniform(24, 40), rnd.uniform(-6, 14)):
             drop(m, np.array((x + rnd.uniform(-.8, .8), y, -13.4 + e + (44 - y) * .02)), (0, 0, -1), rnd.uniform(9, 15), w * rnd.uniform(.5, .72))
     heap(m, "foam", "Foam", [(-14, -84, -16, 14), (-2, -86, -20, 17), (11, -84, -16, 15), (20, -87, -12, 11), (-22, -87, -11, 11)], 67, 10, **WHITE)
-    return m
-
-
-@T.model
-def RainbowWall():
-    """a broad fall that hangs along the slide's left edge, so near that his hand runs through it; stands at the set's 0, 0, 0"""
-    m = T.Set("RainbowWall", grow=1, reach=40)
-    rnd = np.random.default_rng(71)
-    a, b = WALL
-    n = 27
-    for i in range(n):
-        s = a + (b - a) * (i + .5) / n
-        p, d, _, _ = deck(s)
-        left = np.cross(UP, d)
-        left /= np.linalg.norm(left)
-        q = p + left * (15.2 + rnd.uniform(-1.2, 1.2))
-        end = 1 - abs(2 * (i + .5) / n - 1) ** 3                    # lower at both ends
-        w = (b - a) / n * rnd.uniform(.54, .7)
-        foam = i % 5 == 2
-        strand(m, [q + left * 7 + UP * (30 + 16 * end), q + left * 1.5 + UP * (29 + 16 * end), q + UP * (22 + 14 * end), q - UP * 12, (*(q - left * 1.5)[[0]], 2, (q - left * 1.5)[2])], [w * .8, w, w, w * 1.05, w * 1.25], "Foam" if foam else "TintWater", ((176, 208, 250), (230, 242, 255)) if foam else ((150, 168, 206), (216, 228, 250)), -left, sides=9)
-        for y in (rnd.uniform(-8, 19),):
-            drop(m, q + UP * (y + 6 * end) - left * w * .3, -left, rnd.uniform(8, 14), w * rnd.uniform(.45, .7))
-    face = lambda s: (lambda p, d: (p, np.cross(UP, d) / np.linalg.norm(np.cross(UP, d)), math.degrees(math.atan2(d[0], d[2]))))(*deck(s)[:2])     # noqa: E731
-    for i, s in enumerate(np.linspace(a - 4, b + 4, 6)):
-        p, left, turn = face(s)
-        top = p[1] + 22 + 17 * (1 - abs(2 * i / 5 - 1) ** 3)
-        c = p + left * 33
-        m.add(cush((30 + rnd.uniform(0, 5), top + 6, 38), .16, 40), "rock", (c[0], top / 2 - 3, c[2]), (0, turn, 0), tone=((112, 104, 134), (196, 184, 186)))
-        g = p + left * 37
-        m.add(cush((30, 9, 40), .3), "tint", (g[0], top + 3, g[2]), (rnd.uniform(-3, 3), turn, rnd.uniform(-3, 3)), part="TintGrass", tone=((150, 154, 168), (255, 255, 255)))
-    for i, s in enumerate(np.linspace(a + 6, b - 6, 7)):
-        p, left, _ = face(s)
-        q = p + left * 12
-        m.add(cush(tuple(rnd.uniform(13, 18, 3)), .3), "foam", (q[0], 7, q[2]), tuple(rnd.uniform(-10, 10, 3)), part="Foam", tone=((214, 230, 255), (255, 255, 255)))
-    return m
-
-
-@T.model
-def RainbowFall():
-    """a fall at the valley's side, 100 high, 26 wide, it comes toward -z"""
-    m = T.Set("RainbowFall", grow=1.3, least=500)
-    for i, (x, w, e) in enumerate(((-9, 3.6, 0), (-3.6, 3.2, 1.4), (1.6, 3.4, -.4), (6.6, 3, 1), (11, 2.6, .2))):
-        strand(m, [(x, 100, 9), (x, 99.6, 1 - e), (x, 93, -4 - e), (x, 50, -6 - e), (x * 1.1, 0, -8 - e)], [w * .8, w, w, w * 1.1, w * 1.4], "Foam" if i == 1 else "TintWater", up=(0, .3, -1))
-    heap(m, "foam", "Foam", [(-10, 2, -10, 13), (0, 1, -13, 15), (11, 2, -10, 12)], 68, 10, **WHITE)
-    return m
-
-
-@T.model
-def RainbowLedge():
-    """the rock in the clouds he sits on: 0, 0, 0 = where the slide begins, it runs out toward -z; its top is the floor"""
-    m = T.Set("RainbowLedge", grow=1.5, reach=40)
-    heap(m, "rock", "", [(0, -12.5, 23, (38, 19, 40)), (-13, -33, 27, (32, 30, 40)), (13, -36, 25, (32, 34, 38)), (0, -68, 28, (54, 42, 50)), (-16, -108, 30, (44, 48, 54)), (18, -110, 30, (46, 50, 54)), (0, -152, 32, (82, 50, 70)),
-                         (-24, 1, 40, (17, 26, 20)), (25, -3, 36, (16, 18, 22)), (-14, 8, 52, (20, 30, 16)), (12, 3, 54, (22, 20, 16))], 81, 4, r=.17, **ROCK)
-    heap(m, "tint", "TintGrass", [(0, -1.7, 21, (37, 3.4, 37)), (-24, 15, 40, (17, 4, 20)), (25, 7, 36, (16, 4, 21)), (-14, 24, 52, (20, 5, 16)), (12, 14, 54, (22, 4, 16))], 82, 0, r=.4, wide=0)
-    heap(m, "rock", "", [(-13.4, .6, 9, (4.4, 3.4, 4)), (-16, .4, 13, (3, 2.4, 3)), (14.6, .8, 12, (5, 4, 4.4))], 83, 12, r=.24, **ROCK)
     return m
 
 

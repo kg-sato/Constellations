@@ -1,5 +1,5 @@
-"""The set of the Thunderbolt Wings' film, "The duel" (docs/SET_FILMS.md section 6, src/client/Cine/SetsThunder.luau): a crooked spire of slate slabs
-over a black storm sea, iron rods as tall as towers round it, and all the lightning of the film (its thunderheads are the films' own block clouds). Build it with
+"""The set of the Thunderbolt Wings' film (docs/SET_FILMS.md section 6, src/client/Cine/SetsThunder.luau; trimmed 2026-12-28): a crooked spire of slate slabs
+over a black storm sea, an iron rod as tall as a tower, and the lightning of the film (its thunderheads are the films' own block clouds). Build it with
     "<blender.exe>" -b --factory-startup -t 4 -P tools/art/wing_sets_thunder.py -- [only=ThunderSpire,...] [views]
 The set's 0, 0, 0 is the middle of the spire's top; the sea lies 300 studs under it."""
 import math
@@ -193,33 +193,6 @@ def ThunderSpire():
 
 
 @T.model
-def ThunderLedge():
-    """the stone that breaks away under him; 0, 0, 0 = the middle of its root, at the height of the spire's top"""
-    m = T.Set("ThunderLedge", grow=5)
-    rows = [((-6.6, .5), (.2, .6), (.6, -8), (-6.2, -8.6)), ((.9, .6), (6.8, .4), (6.6, -7.4), (1.3, -8)), ((-6.1, -9.3), (.7, -8.7), (.2, -17.5), (-4.6, -15.6)), ((1.3, -8.7), (6.5, -8.1), (4.9, -15), (.9, -17.2))]
-    for i, p in enumerate(rows):
-        m.add(S.plate(S.rounded([(x, -z) for x, z in p], .9, 1), 5 if i > 1 else 7, .7, 1), ("slate3", "slate", "slate", "slate3")[i], at=(0, -2.5 if i > 1 else -3.5, 0), rot=(-90, 0, 0))
-    m.add(S.plate([(-5.8, .2), (5.9, .2), (5.6, 8), (4, 14.4), (0, 16.4), (-4, 14.8), (-5.4, 8)], .8, .1, 1), "glow", at=(0, -1.25, 0), rot=(-90, 0, 0), part="GlowSeam", keep=True)
-    m.add(block((11, 8, 10), 1.4, .06, 3, (1, 1)), "slate2", at=(0, -8, -4), rot=(14, 4, 0))
-    m.add(block((7, 6, 8), 1.2, .06, 5), "slate", at=(.6, -7, -10), rot=(22, -8, 3))
-    return m
-
-
-@T.model
-def ThunderPike():
-    """the short rod on the spire's top: 0, 0, 0 = its foot"""
-    m = T.Set("ThunderPike", grow=6)
-    m.add(block((3.6, 1.6, 3.6), .35), "iron", at=(0, .7, 0))
-    m.add(S.prism(1.7, 13, 1.7, .45, .12, .72), "iron", at=(0, 7.5, 0))
-    for y, w in ((2.4, 2.5), (6.4, 2.2), (10.6, 2.0)):
-        m.add(S.prism(w, .9, w, .55, .14), "iron2", at=(0, y, 0))
-    for i in range(3):
-        m.add(S.prism(2.3 - .2 * i, .55, 2.3 - .2 * i, .6, .16), "copper", at=(0, 12.2 + .85 * i, 0))
-    m.add(block((1.0, 2.4, 1.0), .25, taper=(.55, .55)), "glow", at=(0, 15.6, 0), part="GlowTip")
-    return m
-
-
-@T.model
 def ThunderRod():
     """an iron rod like a tower, 440 long: 0, 0, 0 = the top of its blunt head, where he can stand; a bar under it to hang from"""
     m = T.Set("ThunderRod", grow=1, least=0)
@@ -243,41 +216,6 @@ def ThunderRod():
     return m
 
 
-def fall(seed, side):
-    """the corners of a bolt that falls from (0, 150) to (0, -150): long strokes down and short ones back, small ones at its foot and ever wider ones above,
-    so that it is jagged from near too"""
-    rng, pts, y, step = random.Random(seed), [(0, -150)], -150.0, 6.6
-    while y < 112:
-        y += step * rng.uniform(.92, 1.08)
-        pts.append((side * .36 * step * rng.uniform(.85, 1.15), y))
-        y -= .2 * step
-        pts.append((-side * .3 * step * rng.uniform(.8, 1.15), y))
-        step = min(step * 1.22, 48)
-    return ([*pts, (0, 150)])[::-1]
-
-
-def arm(p, side, L):
-    """a small arm that leaves a corner: down and out, a little back, down and out"""
-    return [p, (p[0] + side * .55 * L, p[1] - .75 * L), (p[0] + side * .3 * L, p[1] - .72 * L), (p[0] + side * .8 * L, p[1] - 1.7 * L)]
-
-
-def strike(i):
-    def build():
-        m, side = T.Set("ThunderBolt%d" % i, grow=1), 1 if i == 1 else -1
-        main = fall(i, side)
-        bolt(m, [(x, y, 0) for x, y in main], 6.4, thin=.26, seed=i)
-        for j, k in enumerate((-3, -6, -9, -14, -19)):                # arms leave corners, and outwards
-            (x, y), far = main[k], (main[k][1] + 150) / 300
-            bolt(m, [(a, b, 0) for a, b in arm((x, y), 1 if x > 0 else -1, 3.4 + 30 * far)], .9 + 3 * far, thin=.5, seed=10 * i + j)
-        return m
-    build.__name__ = "ThunderBolt%d" % i
-    return T.model(build)
-
-
-for _i in (1, 2):
-    strike(_i)
-
-
 @T.model
 def ThunderSpear():
     """the bolt he catches: 0, 0, 0 = where he holds it, its point down"""
@@ -285,31 +223,6 @@ def ThunderSpear():
     bolt(m, [(1.5, 8.4, 0), (-1.0, 3.0, 0), (1.3, 4.3, 0), (-1.2, -2.9, 0), (1.2, -1.6, 0), (0, -8.8, 0)], 1.35, thin=.72)
     bolt(m, [(-1.0, 3.0, 0), (-2.6, 1.2, 0), (-1.9, 1.2, 0), (-3.1, -.8, 0)], .55, thin=.6, seed=3)
     bolt(m, [(1.2, -1.6, 0), (2.5, -3.2, 0), (2.0, -3.2, 0), (2.9, -5.0, 0)], .5, thin=.6, seed=4)
-    return m
-
-
-DASH = [(0, 0, 0), (-9, 5, -24), (7, -4, -33), (-7, 6, -62), (8, -3, -71), (0, 0, -100)]      # SetsThunder.luau flies him along the same corners
-
-
-@T.model
-def ThunderDash():
-    """the way he goes when he is lightning himself, 100 long, from 0, 0, 0 to -Z: one part a stroke, so that it grows behind him"""
-    m = T.Set("ThunderDash", grow=1)
-    for i, (a, b) in enumerate(zip(DASH, DASH[1:])):
-        bolt(m, [a, b], 1.6, str(i + 1), seed=i)
-    return m
-
-
-@T.model
-def ThunderSpark():
-    """what is left of the lightning, as big as a fist: a prickly little star"""
-    m = T.Set("ThunderSpark", grow=1)
-    m.add(block((.8, .8, .8), .2), "glow", part="GlowCore", keep=True, rot=(0, 20, 45))
-    for i in range(7):
-        a = math.tau * i / 7 + .2
-        d = np.array((math.cos(a), math.sin(a), .35 * (-1) ** i))
-        s, how = stick(d * .3, d * (1.15 if i % 2 else .85), .36, .36, 0, .3)
-        m.add(s, "zap2" if i % 2 else "zap", **how)
     return m
 
 
