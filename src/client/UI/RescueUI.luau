@@ -330,18 +330,20 @@ end
 
 local BACK_PAIR = { Color3.fromHex("#FFB648"), Color3.fromHex("#FF4F8B") } -- the Shop's Save All 3 card (ShopScreen)
 
+local BACK_X = 0.988 -- its right edge: at the far right of the screen, large and small (owner, 2026-12-27)
 function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 	M.HideCallBack(true)
 	local g = screen()
 	local touch = phone()
-	local p = at or Vector2.new(0.74, 0.5)
+	local y = if at then at.Y else 0.5
 	-- 2026-12-27 (owner: "make the call back button look nicer"): the Shop's Save All 3 card lying down: its colours, drifting
 	-- paws, the big paw before turning rays, a green price; the time left runs out along the bottom edge
 	local btn = UITheme.candyButton(g, { Name = "CallBack", Kind = "Gold", TSR = true, Corner = 0.2, Text = "CALL THEM BACK!",
-		Size = UDim2.fromScale(if touch then 0.32 else 0.22, if touch then 0.3 else 0.2), Position = UDim2.fromScale(p.X, p.Y), ZIndex = 5,
+		Size = UDim2.fromScale(if touch then 0.32 else 0.22, if touch then 0.3 else 0.2), Position = UDim2.fromScale(BACK_X, y), ZIndex = 5,
 		OnActivated = function()
 			el.BackOpen()
 		end })
+	btn.AnchorPoint = Vector2.new(1, 0.5)
 	UITheme.aspect(btn, 2.5)
 	local grad = btn:FindFirstChildOfClass("UIGradient")
 	if grad then
@@ -374,8 +376,8 @@ function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 	local timer = UITheme.frame(track, { Name = "Fill", Color = WHITE, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 9 })
 	UITheme.corner(timer, 0.5)
 	if not calm() then -- it slides in from the right, then the paw waves
-		btn.Position = UDim2.fromScale(1.25, p.Y)
-		tween(btn, 0.4, { Position = UDim2.fromScale(p.X, p.Y) }, Enum.EasingStyle.Back)
+		btn.Position = UDim2.fromScale(1.4, y)
+		tween(btn, 0.4, { Position = UDim2.fromScale(BACK_X, y) }, Enum.EasingStyle.Back)
 		task.delay(0.4, function()
 			if paw.Parent then
 				TweenService:Create(paw, TweenInfo.new(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true), { Rotation = 14 }):Play()
@@ -423,7 +425,7 @@ function M.DockCallBack()
 		strip.Visible = false -- no room for its words at this size
 	end
 	local touch = phone()
-	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, if touch then 0.27 else 0.36), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11) -- on a PC over the HUD's right column (Away Bonus)
+	local at, size = UDim2.fromScale(BACK_X, if touch then 0.27 else 0.36), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.2 else 0.11) -- on a PC over the HUD's right column (Away Bonus)
 	if calm() then
 		btn.Position, btn.Size = at, size
 	else

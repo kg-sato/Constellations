@@ -123,7 +123,7 @@ local function visibleNames(list)
 	return out
 end
 
--- the top bar row (layout units of the top bar gui = shares of the bar's height): the visible minis left to right from
+-- the top bar row (layout units of the top bar gui = shares of the bar's height): the visible minis left to right, on a PC from
 -- the gui's left edge, where Roblox's own buttons end
 local function layoutMinis(mt)
 	minisMt = mt or minisMt
@@ -143,7 +143,9 @@ local function layoutMinis(mt)
 		end
 	end
 	minis.Size = UDim2.fromScale(cw, MINI_ROW)
-	minis.Position = UDim2.fromScale(0, MINI_Y)
+	-- on a phone at the right end of the row (owner, 2026-12-27: "move the settings and top HUD buttons to the right side for mobile")
+	local x = if minisMt.Touch then 1 else 0
+	minis.AnchorPoint, minis.Position = Vector2.new(x, 0.5), UDim2.fromScale(x, MINI_Y)
 end
 
 -- o: { OnOpen = fn(name), Top = the top bar ScreenGui (minis) }

@@ -90,9 +90,8 @@ NEW = [
     ("look", "Which look for the creatures?", "", [C("A or B", *[(f"Part {i}", f"file:review/ab/{i}.jpg") for i in range(1, 5)], ("All in one", "file:beasts/hybrid/choice.jpg"), ask=["A", "B", "Mix"], look=False,
         text="A (top): smooth, cut like stone, as in the game now. B (below): the bodies are built of small cubes; hair, wings and horns stay smooth. Tap a picture to make it large. If you like a mix, write which creatures should have which look.")], "A or B"),
     ("egg", "The Winter Egg", "For sale with Robux while Frostfall runs. Six creatures hatch only from it.", [
-        C("The card in the shop", ("PC", "file:egg/pc_shop.png"), ("Phone", "file:egg/phone_shop.png"), ("In the Frostfall window", "file:egg/pc_frost.png"), ("Frostfall window, phone", "file:egg/phone_frost.png")),
-        C("The list of the chances", ("PC", "file:egg/pc_odds.png"), ("Phone", "file:egg/phone_odds.png"), text="Roblox wants every chance to be shown before somebody pays."),
-        C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm|egg1AuroraWyrm"), ("Krampus Ram", "egg1KrampusRam"), ("Phone", "egg1BlizzardTitan", "phone_20x9")),
+        C("The card in the shop", ("PC", "file:egg/pc_egg.png"), ("Phone", "file:egg/phone_egg.png"), ("In the Frostfall window", "file:egg/pc_frost.png"), ("Frostfall window, phone", "file:egg/phone_frost.png")),
+        C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm"), ("Phone", "egg1_BlizzardTitan", "phone_20x9")),
         C("Three eggs", ("PC", "egg3"), ("Phone", "egg3", "phone_20x9")), C("Ten eggs", ("PC", "egg10"), ("Phone", "egg10", "phone_20x9"))], "Winter Egg"),
     ("pens", "The pens", "", [C("Pens full of the new creatures", *[(f"Section {s}", f"file:beasts/*/section_{s}_pen.jpg") for s in range(1, 17)], ("Your own pen", "file:beasts/game/pen.jpg"),
         text="They stand in rows, sorted by size.")], "Pens"),
@@ -226,18 +225,20 @@ def pages():
         return {"id": sid, "n": title, "t": text, "g": group, "c": out}
 
     new, rest = [section(*s) for s in NEW], [section(*s) for s in REST]
-    titles = {s[1]: s[0] for s in REST} | {"Wings": "wings"}
+    titles = {s[1]: s[0] for s in NEW + REST} | {"Wings": "wings"}
     notes = []
-    for n, what, words, state in re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES.md"), re.M):
+    for n, what, words, state in re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES_2.md"), re.M):
+        if ": " not in what:  # from the chat, no card
+            continue
         title, name = what.split(": ", 1)
         card = known.get(slug(f"{titles[title]}-{name}"))
         if not card:
             missing.append(f"note {n}: no card for {what}")
             continue
         v = card["v"]
-        about = {"5": "The film when you buy them", "20": "Short 3"}.get(n, "Whole")  # what his note is about comes first
+        about = {"12": "First visit"}.get(n, "Whole")  # what his note is about comes first
         v = sorted(v, key=lambda q: q["l"] != about)
-        notes.append({**card, "v": v, "n": f"{title}: {name}" if title in ("Wings", "Pet reveals") else name, "q": words.strip(), "w": what, "d": DONE.get(int(n), state)})
+        notes.append({**card, "v": v, "n": f"{title}: {name}" if title in ("Wings", "Pet reveals") else name, "q": words.strip(), "w": what, "d": state})
     new.insert(0, {"id": "notes", "n": f"Your {len(notes)} notes", "t": "What you wrote, what was done about it, and how it looks now.", "g": f"Your {len(notes)} notes", "c": notes})
     mine = {c["id"] for c in notes}
     for s in rest:  # a card with a note of his is on the first page

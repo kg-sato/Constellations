@@ -373,7 +373,7 @@ end
 -- its values hung on its rim. Now it is always a lying capsule with the values inside it, on the one edge of every HUD
 -- piece, and it stands where TSR's does: in the top bar row, its top level with Roblox's own buttons.
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
-local ISLAND_TOP, TOUCH_TEXT_PX = 0.03, 12 -- ISLAND_TOP: on a phone, clear of the small buttons in the top bar
+local ISLAND_TOP, TOUCH_TEXT_PX, ROW = 0.03, 12, 4 -- ISLAND_TOP: under the top bar row; ROW = how many stand in one row at most
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
 local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
@@ -472,14 +472,24 @@ local function majorById(id)
 	return nil
 end
 
--- the pill's place, given its width: in the top bar row, unless that is a phone's or the small buttons at its left need the room
+-- the pill's place, given its width: its top, and on a phone its middle when it stands in the top bar row. It stands there wherever it
+-- fits between Roblox's own buttons and ours (at its left on a PC, at its right on a phone; owner, 2026-12-27: "Move the dynamic island
+-- up to the very top of the mobile view if there is space now"), else under the row
 local function pillTop(mt, w)
 	local minis = M.Sidebar and M.Sidebar.Minis()
-	local left = hud.AbsolutePosition.X + (mt.W - w * mt.H) / 2
-	if Players.LocalPlayer:GetAttribute("Training") ~= true and (mt.Touch or (minis and minis.AbsolutePosition.X + minis.AbsoluteSize.X > left - 8)) then
+	local row = (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H
+	if not minis or Players.LocalPlayer:GetAttribute("Training") == true then
+		return row
+	end
+	local x, wide = hud.AbsolutePosition.X, w * mt.H
+	if mt.Touch then
+		local from, to = (minis.Parent :: any).AbsolutePosition.X + 8 - x, minis.AbsolutePosition.X - 8 - x
+		if to - from >= wide then
+			return row, math.clamp(mt.W / 2, from + wide / 2, to - wide / 2) / mt.W
+		end
 		return ISLAND_TOP
 	end
-	return (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H
+	return if minis.AbsolutePosition.X + minis.AbsoluteSize.X > x + (mt.W - wide) / 2 - 8 then ISLAND_TOP else row
 end
 
 local function layoutEvents(mt)
@@ -498,14 +508,22 @@ local function layoutEvents(mt)
 	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
 	local d, gap, pad = DISC * s, DISC_GAP * s, PILL_SIDE * s
 	local div = if nTimed > 0 and n > nTimed then gap * 1.6 else 0 -- a wider gap parts the timed boosts from the steady ones
-	local more = 0 -- "x1,000" is longer than a clock: its disc stands freer
-	for _, slot in list do
-		more += 2 * (slot.Side or 0) * d
+	-- more than ROW of them stand in two rows (owner, 2026-12-27: "if there are too many things going on at once, make it 2 rows instead of
+	-- just 1 really long one"); the running event stays first
+	local rows = if n > ROW then 2 else 1
+	local cols = math.ceil(n / rows)
+	if rows > 1 then
+		div = 0
 	end
-	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div + more, PILL_H * s
+	local wides = {} -- how long each row is; "x1,000" is longer than a clock: its disc stands freer
+	for i, slot in list do
+		local q = math.ceil(i / cols)
+		wides[q] = (wides[q] or -gap) + d + gap + 2 * (slot.Side or 0) * d
+	end
+	local w, h = 2 * pad + math.max(0, wides[1] or 0, wides[2] or 0) + div, PILL_H * s + (rows - 1) * (d + 1.4 * gap)
 	-- 2026-12-26 (owner: "When there is a popup on the screen, make the pill place above the popup instead of below"): the pill keeps
 	-- its place, the offer card and the luck banner come in right under it (layoutCoach, layout)
-	local top = pillTop(mt, w)
+	local top, middle = pillTop(mt, w)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
 	local rim = math.max(0.005, 3 / mt.H) -- the group it fades in clips: room for the pill's edge
 	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
@@ -514,18 +532,23 @@ local function layoutEvents(mt)
 	else
 		g.Size = target
 	end
-	local cx = UITheme.laneX(if mt.Touch then { stageFrom + 0.035, 1 } else nil, UITheme.ux(mt, w)) -- a phone's long pill stays off the money and the "+$" beside it
+	local cx = middle or UITheme.laneX(if mt.Touch then { stageFrom + 0.035, 1 } else nil, UITheme.ux(mt, w)) -- a phone's long pill stays off the money and the "+$" beside it
 	g.Position = UDim2.fromScale(cx, top - rim)
 	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
-	local x = pad
+	events.Round.CornerRadius = UDim.new(0.5 * PILL_H * s / h, 0) -- its ends stay as round as with one row
+	local x, line = pad, 0
 	for i, slot in list do
-		if i == nTimed + 1 then
+		if (i - 1) % cols == 0 then -- each row in the middle
+			line += 1
+			x = (w - (wides[line] or 0) - div) / 2
+		end
+		if rows == 1 and i == nTimed + 1 then
 			x += div
 		end
 		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the icon and the value across its foot
 		-- reach 1.055 d together, and the pair is centred in the pill
 		local side = (slot.Side or 0) * d
-		UITheme.placeU(slot.Frame, w, h, x + side + d / 2, h / 2 - 0.0275 * d, d, d)
+		UITheme.placeU(slot.Frame, w, h, x + side + d / 2, PILL_H * s / 2 + (line - 1) * (d + 1.4 * gap) - 0.0275 * d, d, d)
 		x += d + gap + 2 * side
 	end
 	local r = right.Rect
@@ -784,7 +807,7 @@ local function buildEvents(parent)
 	events.Group = g
 	-- TSR's pill: dark, a little see-through (owner, Day 20 canvas: "Make the background opacity much darker")
 	local inner = UITheme.frame(g, { Name = "Capsule", Color = NIGHT, Transparency = 0.2, ZIndex = 3, Visible = false })
-	UITheme.corner(inner, 0.5)
+	events.Round = UITheme.corner(inner, 0.5)
 	UITheme.outline(inner, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 })
 	events.Inner = inner
 	events.Max = {}
@@ -1054,7 +1077,7 @@ local function layoutCoach(mt)
 	local two = tw > cap * 1.2
 	local w = if two then cap else math.clamp(tw + h * 0.4, h * 5, cap)
 	local ph = if two then h * 1.9 else h
-	coach.Top = math.max(0.025, pillTop(mt, events.W or 0) + PILL_H * (events.S or 1) + 0.01) -- the boost pill keeps its place above it
+	coach.Top = math.max(0.025, (pillTop(mt, events.W or 0)) + (events.Height or PILL_H) + 0.01) -- the boost pill keeps its place above it
 	g.Size = UDim2.fromScale(w, ph)
 	g.Position = UDim2.fromScale(0.5, coach.Top)
 	if coach.Icon then
@@ -1167,7 +1190,7 @@ function layout(mt) -- assigns the forward-declared local
 			local foot = math.max(banner, if coach.H > 0 then coach.Top + coach.H else 0, if tip then events.Tip.Position.Y.Scale + events.Tip.Size.Y.Scale else 0, if column then r[4] else 0)
 			topY = math.max(topY, foot + 0.034) -- a notice's tap box is taller than the notice
 			alone = alone or hudMode ~= "Hub" or training or callBack
-			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, if callBack then 0.73 else 1 - 100 / mt.W } -- they reach down beside the jump button, 95 px from the edge
+			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, if callBack then (if lp:GetAttribute("CallBackDocked") == true then 0.73 else 0.66) else 1 - 100 / mt.W } -- they reach down beside the jump button, 95 px from the edge
 			local free = if hudMode == "Launch" and M.LaunchUI then M.LaunchUI.Free() else nil
 			if window then
 				topY = (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H -- over the window, in the top bar row
