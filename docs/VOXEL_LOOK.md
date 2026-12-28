@@ -1,0 +1,74 @@
+# The voxel look of the pets: rules with numbers (28 December 2026)
+
+The owner chose this look for all pets (brief: qa/tmp/c6/voxel_brief.md). The numbers were measured on 24 animals of his video, enlarged from 1080 x 1920: `qa/refs_voxel/large/<name>.jpg` and `eyes.png`. A name in brackets is that picture.
+Z = the Roblox game Build a Zoo, E = Steal an Egg (`qa/refs_voxel/web/`, addresses in ADDRESSES.txt). Both only help where the video shows nothing: Z has blocks but studs on them, E has studs or facets and no steps at all. Do not copy their surfaces.
+Accuracy: steps, calm share, paint and colours were measured by script; proportions and counts were read off the pictures by hand, about 10 % either way. All animals are seen three quarters from the front, so no back view and no underside is proven.
+**L** = length from nose to rump on the picture, without the tail; the true length is about 1.25 L (estimate). **Step** = the edge of the animal's grid.
+
+## 1. Steps
+1. One grid per animal. Step = 2.2 to 2.5 % of L for cats, mammoth and goat (lion, leopard, sabre, mammoth, goat), 2.2 to 3 % for moose and sharks, 1.5 to 1.7 % for the long crocodile (croc), 4.1 % for small round fish (koi, pink_koi), 5.4 % for the plainest animal (seal).
+2. So build with about 50 steps on the true length of a large animal, 30 on a small round one, 23 on the plainest. A cat's shoulder height is about 33 steps (leopard).
+3. A jump is 1 step, often exactly 2, hardly ever 3 (shark tail 4.5 % = 2 x 2.25; grey_shark 5.0 % = 2 x 2.5).
+4. The flats between jumps are uneven: many of 1 to 2 steps, and one of 15 to 40 % of L on back, crown or flank (leopard 17 and 14 %, mammoth 25 and 18 %, seal 44 %). An even stair over the whole body is wrong.
+5. The rounding lies in the outer 2 to 4 steps of a face. From the level back down to the tail there are 4 or 5 jumps in the last 25 % of L (lion, leopard, sabre), 7 or 8 on heavy animals (mammoth, moose).
+6. Calm faces cover about half of what one sees: 33 to 67 %, middle 49 %. The largest single face is 10 to 45 %, middle 18 %.
+7. Steps stand at rump, shoulder plate, thigh plate, crown, brow, cheek and where the neck meets the chest. Flank, belly side and the middle of the thigh stay one plane each (moose, goat).
+8. Shoulder and thigh are plates of their own, 1 step proud of the flank, with a straight lower edge that shows as a dark line (moose, mammoth, leopard).
+9. Edges are sharp: no bevel wider than a tenth of a step (seal, shark).
+
+## 2. Limbs, paws, claws
+10. Upper leg, lower leg and paw are three boxes, each cut in its own turned grid, 25 to 45 degrees against the next (lion, leopard, sabre). Standing hoofed animals: 5 to 20 degrees (goat, moose).
+11. The lower leg carries 1 or 2 flat plates, 1 step thick, and one long groove down its front (goat, moose, lion).
+12. A cat's paw is 5 steps high (leopard, sabre; 6 on the lion); its front is 1.2 to 1.3 times as wide as the lower leg; it has 4 toes of 1.7 steps, parted by grooves less than half a step wide (lion, leopard, sabre).
+13. Claws are smooth, rounded and one dark or white tone, never stepped: 1.8 to 2 steps wide, 3 to 3.5 long, 55 to 60 % of the paw's height (lion, leopard). Cats 4, bear and crocodile 3 (bear, croc).
+14. Mammoth: 3 or 4 nail blocks a foot, 2 thin layers each, pale (mammoth, lava_mammoth). Hoof: one smooth dark block, wider below (goat); in 2 layers (moose).
+
+## 3. Head and face
+15. The head without mane or horns is 35 to 45 % of L (lion 36, leopard 40, sabre 42, goat 44); a long snout 50 % (croc).
+16. The head's grid is half a step to 1 step. Round crowns show 5 contour rings, each about half a step high (dodo, golden_dodo).
+17. Brow: 2 or 3 stacked plates that overhang the eye by 1 step (lion_head, croc). Cheek: a stair of 4 small plates from the back of the eye down to the jaw (lion_head) or 4 or 5 upright bars side by side (leopard_head).
+18. Nose: one block of 2 layers, dark, half as wide as the muzzle (lion_head, bear). Nostrils: square holes of 1 step (croc).
+19. A cat's ear is an arch of steps 1 step wide in the dark tone round a flat inside in the light tone, 7 steps wide (leopard_head, sabre).
+20. EYE: flat pixel drawing, no ball. One pixel = a quarter of a step. Fierce: 13 to 16 pixels wide, 7 to 9 high, rising to the back (lion, leopard, sabre, kitsune, mammoth). Calm: 8 or 9 wide, 7 to 9 high, square (dodo, moose, shark).
+21. Its parts: black outline 1 pixel wide, thicker at the back corner; iris in one bright tone (amber, yellow, ice blue, red); pupil 2 or 3 x 4 or 5 pixels if fierce, 4 x 5 if calm; white light of 2 x 2 pixels at the pupil's upper edge towards the back.
+22. The plainest animals have a black block with a light of 2 x 2, no iris (seal, grey_shark). A glowing eye has 3 bands of red, orange, red and no pupil (lava_mammoth).
+23. The eye's width is 20 to 28 % of the head's length for cats, fox and fish, 13 to 20 % for hoofed animals, bear and shark.
+24. Open mouth: tongue and throat plain red with 1 or 2 grooves; lips as a dark line of about a third of a step (lion_head) or as a stepped frame of 2 steps (gulper). Closed mouth: a drawn dark line (bear, goat).
+25. Teeth are smooth: 4 fangs and a row of small ones (lion_head), or 5 to 7 blunt pegs a side in each jaw, each 3 steps long (croc). Sabres are 20 % of L long (sabre).
+
+## 4. What is smooth, never in the grid
+26. MANE: 40 to 45 leaves visible from one side, 14 to 30 % of L long, 2.5 to 3 times as long as wide, each with one ridge and a point, in about 6 rows from the face backwards, one paint tone (lion). From Z: 15 to 20 large facets are enough for a small lion (web/02, Krod).
+27. FEATHERS: a fan of 5 to 10 large blades (golden_dodo, peacock), 27 to 40 % of the bird's height long, 2.4 times as long as wide; 3 painted fields: rim, field, dark heart (peacock). A folded wing is a shell of about 12 blades in 3 rows (dodo).
+28. HORNS and TUSKS: one curved tube with 2 or 3 ring grooves (goat) or a plain crescent (mammoth). Antlers: 10 or 11 flat tines cut off blunt (moose).
+29. ROCK: 12 to 15 lumps of 5 to 8 facets on the back, 11 to 23 % of L each, small ones round the forearms (bear). LAVA: dark plates, 12 to 20 % of L on the back, 5 to 7 % on the brow; bright painted cracks between them (lava_mammoth).
+30. SPIKES: one row, falling evenly from front to back: 7 from 12 to 6 % of L (lava_mammoth), 11 on the tail from 7 to 4 % (croc_upright).
+31. METAL and CLOTH: crown with 6 points, chain with real links, diamond stones in a raised rim, straps with a buckle; 1 metal tone, 1 stone tone, no mirror shine (penguin, pegasus).
+
+## 5. Colour and paint
+32. Main tone 55 to 87 % of the skin, second tone 10 to 38 %, third 3 to 10 %; black only for claws, nose, lips and eye outline. Three tones and black are the rule; four or five only on the rare ones (peacock, golden_dodo).
+33. The tones are full but not neon: lion (202, 167, 66), sabre (187, 119, 39), mammoth (138, 60, 38), shark (36, 94, 166), croc (106, 142, 57), dodo (141, 113, 90). White animals are a light grey of about 200.
+34. Patterns are colour, not relief, with square corners on the grid: spots 2 to 4 steps (leopard, sabre), stripes 3 to 4 steps wide (pink_koi), marks 5 x 2 steps (kitsune). Under a pattern the shape stays the same.
+35. The border between two tones is a stair on the grid (penguin, dodo), except on smooth things.
+36. MOTTLING on one flat face: 4 to 7 % up and down, 2 to 4 % on light or yellow coats, in blurred patches of 1.5 to 3 steps (3 to 7 % of L). It is visible close by and gone in the small picture.
+37. LIGHT: the darkest tenth of a coat has 62 to 82 % of its middle brightness, the lightest tenth 109 to 129 %. No corner goes black (eight coats measured).
+
+## 6. By kind
+- **Four legs with fur** (lion, leopard, sabre, bear, kitsune, goat, moose, mammoth): trunk of 3 masses: chest, narrower waist 3 to 5 steps lower at the back, hips. The chest is the highest point on cats. A fan of tails grows together from 6 or 7 smooth wedges, the last quarter in the accent tone (kitsune).
+- **Birds** (dodo, golden_dodo, peacock, penguin, swan): head, neck and breast in steps, the breast like upright planks 1 to 2 steps wide (dodo); wings, tail and crest smooth. Feet stepped, 3 front toes with 2 ridges each, dark smooth claws. Beak: 2 halves; stepped if heavy (dodo), smooth if short (peacock).
+- **Dragons and lizards** (croc, croc_upright; no dragon in the video): belly one light smooth shield with 1 cross groove; spikes in the belly's tone; tail one long smooth taper with a stepped lower rim. Dragon from Z (web/03, 06): stepped body, wing arms as bars, one flat skin with 3 or 4 points, no steps in it.
+- **Snakes** (hydra): only the heads are stepped, in half steps. Body and hood are one smooth tube with a flat belly band, about two thirds of the width one sees, cut by a groove every 1.5 to 2 band widths.
+- **Fish** (shark, grey_shark, koi, pink_koi, gulper): back and tail fins are plates 2 to 3 steps thick with a clean stair outline, front edge 1 forward to 1 up. Side fins hang down turned, 4 or 5 plates like roof tiles. Border of back and belly: a stair. Barbels smooth.
+- **Insects** (none in the video; from Z, web/04): 3 blocks for head, chest and hind body, the hind body with 3 or 4 contour steps; legs thin turned bars with 2 bends, not stepped; wings long flat blades; eyes dark blocks with a square light.
+- **Machines** (none in the video; from Z, web/04): dark flat plates 1 step proud over the light body, square lamps in a frame of 1 step, round joints and barrels smooth, 1 glow tone.
+- **Upright ones** (penguin, croc_upright): the trunk is a barrel with the belly as a plate of its own; arms hang turned, 4 overlapping plates (penguin) or 3 boxes (croc_upright); feet flat and wide, 3 claws.
+
+## 7. Common and rare
+38. Common: 1 or 2 tones, no things, calm eye, the coarse grid, a closed simple outline (seal, goat, dodo, grey_shark). In Z the common dog and the legendary lion are plain boxes, the top rank has mane, chains, spikes and flame (web/03).
+39. The rare sister keeps the whole body and gets a second material over about a quarter to a third of it, 1 glow tone and a taller outline: mammoth to lava_mammoth, dodo to golden_dodo (crest of about 10 leaves, tail of 5 or more, tones that run from red to yellow).
+40. The rarest have 2 or 3 of these: large smooth fan or wings, crown or armour, glow, a thing that tells who it is (penguin, pegasus, peacock). In E the highest ranks do the same with crystals, gold and many large leaves (web/08, 09).
+
+## 8. Never in this look
+Studs. Facets or slanted cuts on the stepped body. Rounded pillow blocks. The same step everywhere. Steps on mane, feathers, horns, teeth or claws. Limbs cut in the trunk's grid. Ball eyes or eyes in relief. Black shadows in corners, flat plastic without mottling, dirt or scratches. Spots or stripes as raised blocks. A black outline round the whole animal (that is E's icon style).
+
+## 9. What stays ours
+Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 15,950 triangles as in the brief. No runes, no religious signs.
