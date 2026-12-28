@@ -14,6 +14,7 @@ local V, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local smooth, span = Sets.Smooth, Sets.Span
 local rgb = Color3.fromRGB
 local PI = math.pi
+local AIR = Sets.Section(12, { ClockTime = 14, Brightness = 1.9 }) -- the light of section 12, from high behind the lens
 local STARLIGHT, PALE, MINT = rgb(255, 246, 214), rgb(226, 244, 255), rgb(128, 210, 204)
 
 WingStage.Poses({
@@ -84,9 +85,13 @@ end
 ------------------------------------------------------------------------------------------------------------ the set
 
 local function build(w)
-	local S = { panes = {}, loose = {} }
-	for _, q in { { "Puff1", V(31, 20, -131), 1 }, { "Puff2", V(-29, 26, -113), 1.1 }, { "Puff1", V(-42, 46, -149), 0.7 }, { "Puff2", V(44, 8, -91), 1.3 }, { "Bank", V(85, -20, -207), 0.9 }, { "Bank", V(-110, -24, -232), 1 },
-		{ "Bank", V(150, -20, 153), 1 }, { "Bank", V(-140, -16, 173), 1.1 } } do
+	local S = { panes = {}, loose = {}, before = {}, behind = {} }
+	for _, a in { 62, -62, 180 } do -- the colonnades of section 12 stand round the hall: as he comes in the one at the door, then those at the window
+		local at = CF(0, 74, 8) * ANG(0, rad(a), 0) * CF(0, 0, -130)
+		local wall = w.Prop("PantheonColonnade", at * ANG(0, PI, 0), 0.7)
+		table.insert(if math.abs(a) > 90 then S.behind else S.before, wall)
+	end
+	for _, q in { { "Puff1", V(31, 20, -131), 1 }, { "Puff2", V(-29, 26, -113), 1.1 }, { "Puff2", V(44, 8, -91), 1.3 }, { "Bank", V(85, -20, -207), 0.9 }, { "Bank", V(-110, -24, -232), 1 } } do
 		w.Cloud(q[1], CF(q[2]), q[3], MINT)
 	end
 	Sets.Paint(Sets.Parts(w.Prop("GlassFrame", CF(C)), "Glow"), STARLIGHT)
@@ -153,8 +158,7 @@ end
 
 return WingStage.New({
 	Slot = "Glass", Tier = 12, Build = build, Quake = false,
-	Light = { ClockTime = 14, Brightness = 1.8, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(90, 92, 132), OutdoorAmbient = rgb(98, 104, 146), AtmosphereDensity = 0, AtmosphereColor = rgb(170, 220, 240), AtmosphereDecay = rgb(60, 90, 150) },
-	SkyTurn = 270, Haze = rgb(110, 206, 204), Cloud = rgb(208, 240, 242), Grade = { Tint = rgb(250, 252, 255), Contrast = 0.08, Saturation = 0.08, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Grade = AIR.Grade, Cloud = rgb(208, 240, 242), SkyTurn = 270,
 	Bed = "BedGlass", Cue = "CueGlass", Dust = PALE,
 	Sound = { land = "GlassStep", grab = "CrystalRing", answer = false, grow = false },
 	Arrive = function(u)
@@ -236,6 +240,8 @@ return WingStage.New({
 		local aside = smooth(t / 1.2)
 		put(w, S.mirror, GLASS:Lerp(CF(-31, 17, -26) * ANG(0, 0.7, 0), aside) * ANG(0, 0.1 * t, 0), 1) -- it makes room for him
 		S.slide.Enabled = T < K.cross
+		w.Show(S.behind, T < K.cross)
+		w.Show(S.before, T >= K.cross)
 		S.halo.Transparency = NumberSequence.new(1 - 0.5 * smooth(t))
 		me.Look = if T >= K.cross and T < K.touch then w.P(-4, 30, -57) elseif T >= K.touch and T < K.answer then w.P(-16, 9.7, -20) else nil
 		-- a light on his face: as he comes, on his likeness, and before the window

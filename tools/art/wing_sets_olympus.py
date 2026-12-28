@@ -1,8 +1,9 @@
-"""The models of the Olympian Wings' film, "The knighting" (docs/SET_FILMS.md section 6, src/client/Cine/SetsOlympus.luau): a stair of marble between
-two rows of giants, the floor with the golden sun on which he kneels, and the greatest of them, who rises behind it with his sword.
-A giant is put together in the film: robe, torso (its 0, 0, 0 is the waist), head (the neck), upper arms (the shoulder) and forearms (the elbow) as a
+"""The models of the Olympian Wings' film, "The knighting" (docs/SET_FILMS.md, src/client/Cine/SetsOlympus.luau), in the look of section 11
+(tools/art/film_kit.py, 28 December 2026): the hall of the gods with the sun in its floor, its columns and doors, six kings of stone and the greatest.
+A king is put together in the film: robe, torso (its 0, 0, 0 is the waist), head (the neck), upper arms (the shoulder) and forearms (the elbow) as a
 chain of two bones to the hilt, and a sword (the middle of its grip, the blade goes up). All of them look toward -Z and are the same left and right, so
-one model serves both rows. How to build it: setkit.py."""
+one model serves both rows. The mountain behind the columns is section 11's own wall (OlympusCliff), which the film clones.
+    python tools/art/turn.py tools/art/wing_sets_olympus.py [only=OlympusColumn,...] [views]"""
 import math
 import os
 import sys
@@ -11,24 +12,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 import blockkit as B  # noqa: E402
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-S, P = T.S, T.paint
-SHADE = ((.44, .34, .52), (.80, .74, .84))
-P("stone", (172, 153, 140), (226, 209, 185), SHADE)
-P("stone2", (146, 129, 122), (198, 180, 163), SHADE)
-P("fold", (128, 111, 110), (180, 162, 149), SHADE)
-P("tile", (196, 178, 160), (206, 189, 170), SHADE)
-P("tile2", (178, 160, 146), (188, 171, 156), SHADE)
-P("step", (150, 134, 128), (218, 200, 178), SHADE)
-P("step2", (142, 126, 121), (206, 188, 167), SHADE)
-P("gold", (192, 124, 38), (248, 200, 98), S.WARM)
-P("gold2", (226, 166, 62), (255, 226, 140), S.WARM)
-P("carpet", (122, 18, 42), (196, 42, 62), S.ROSE)
-P("mat", (100, 14, 32), (140, 26, 42), S.ROSE)                      # the carpet at the foot: in the open light the same red looks pink
-P("dark", (74, 52, 50), (112, 84, 76), S.EARTH)
-P("lid", (176, 158, 146), (206, 189, 170), SHADE)
-P("white", (240, 228, 206), (255, 248, 232), SHADE)
+S = T.S
+F.section(11, stone=("Marble", "Statue"), stone2=("MarbleD", "Marble"), fold=("Shade", "MarbleD"), gold=("GoldD", "Gold"), gold2="Gold", dark="RockD", lid="Marble", white="Statue")
+T.paint("white", (250, 250, 246), (255, 255, 252))
+F.tone("White", (244, 244, 240))
+F.tone("Red", (168, 34, 54))
 
 
 def brick(size, bevel=.2, taper=(1, 1)):
@@ -44,29 +35,6 @@ def both(m, solid, paint, at, rot=(0, 0, 0), **kw):
     m.add(solid.mirror(), paint, at=(-at[0], at[1], at[2]), rot=(rot[0], -rot[1], -rot[2]), **kw)
 
 
-def steps(n, rise, tread, x0, x1, lift=0.0, bevel=.1):
-    """the skin of n steps that go down toward +z from the edge at 0, 0, 0; lift = how far it lies over the stone"""
-    p = []
-    for i in range(n):
-        y, z = lift - rise * i, tread * i + lift
-        p += [(y, z - bevel), (y - bevel, z), (y - rise, z)]
-    p.append((lift - rise * n, tread * n + lift))
-    v = [(x, y, z) for y, z in p for x in (x0, x1)]
-    return S.Solid(v, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(len(p) - 1)], 50)
-
-
-def side(pts, deep, r=.3, turns=2):
-    """an outline (z, y) as a slab that lies across x"""
-    return S.plate(S.rounded(pts, r, turns), deep, r * .8, 1).at(rot=(0, -90, 0))
-
-
-def fluted(prof, n=12, deep=.09):
-    rings = []
-    for r, y in prof:
-        rings.append([(r * (1 - deep * (i % 2)) * math.sin(math.pi * i / n), y, r * (1 - deep * (i % 2)) * math.cos(math.pi * i / n)) for i in range(2 * n)])
-    return S.loft(rings, 30)
-
-
 def disc(r, h, n=20, edge=.12):
     """a round plate that looks toward -Z, its back at z = 0"""
     return S.lathe([(r, 0), (r, h - edge), (r - edge, h), (0, h)], n, 40).at(rot=(-90, 0, 0))
@@ -74,78 +42,64 @@ def disc(r, h, n=20, edge=.12):
 
 # ------------------------------------------------------------------------------------------------ the place
 
-RISE, TREAD, N = .7, 2.2, 32                                       # his steps; four of them are one of the giants'
+CELL = 1.25
 
 
-@T.model
-def OlympusStair():
-    """its 0, 0, 0 is the middle of the upper edge; 32 steps down toward +z, then a landing"""
-    m = T.Set("OlympusStair", grow=1.9, reach=9)
-    m.add(steps(N, RISE, TREAD, -10.4, 10.4, 0, .1), "step", keep=True)
-    m.add(steps(N, RISE, TREAD, -6.2, 6.2, .1, .1), "gold", keep=True)
-    m.add(steps(N, RISE, TREAD, -5.6, 5.6, .18, .1), "carpet", keep=True)
-    L, H = N * TREAD, N * RISE
-    for s in (-1, 1):
-        for k, (a, b) in enumerate(((12.4, 24.1), (24, 36.1), (36, 48.1), (48, 61))):
-            x = sorted((s * a, s * b))
-            m.add(steps(N // 4, RISE * 4, TREAD * 4, x[0], x[1], 0, .4), "step2" if k % 2 else "step", keep=True)
-        m.add(side([(-1, 1.5), (0, 1.5), (L, 1.5 - H), (L, -4.4 - H), (-1, -4.4)], 2, .4).at((s * 11.4, 0, 0)), "stone")
-        a, b = np.array((s * 11.4, 1.62, 0)), np.array((s * 11.4, 1.62 - H, L))
-        d = (b - a) / np.linalg.norm(b - a)
-        R = np.stack([(1, 0, 0), np.cross(d, (1, 0, 0)), d], 1)
-        m.add(brick((1.3, .5, np.linalg.norm(b - a))), "gold", at=tuple((a + b) / 2), rot=R)
-        for i in range(6):                                         # the light that runs down later lies on it in pieces
-            p, q = a + (b - a) * (i + .04) / 6, a + (b - a) * (i + .96) / 6
-            m.add(brick((.55, .5, np.linalg.norm(q - p)), .3), "glow", at=tuple((p + q) / 2 + R[:, 1] * .16), rot=R, part=f"GlowRail{i}", keep=True)
-        for y, z in ((1.2, -.4), (1.2 - H, L + 1)):
-            m.add(brick((4.2, 6, 4.2), .12), "stone", at=(s * 11.4, y, z))
-            m.add(brick((4.8, .9, 4.8), .3), "gold", at=(s * 11.4, y + 3.1, z))
-            m.add(S.ball((3.4, 3.4, 3.4), 10, 6), "gold2", at=(s * 11.4, y + 5, z))
-    m.add(brick((124, 4, 34), .1), "stone2", at=(0, -H - 2, L + 17))
-    m.add(brick((123, 3, 5), .1), "stone2", at=(0, -H - 1.75, L))  # no light through the joint under the last step
-    m.add(brick((12.4, .5, 34), .2), "gold", at=(0, -H - .06, L + 17))
-    m.add(brick((11.2, .5, 34), .2), "mat", at=(0, -H + .02, L + 17))
-    return m
+def sun(g, x, z, key, r=15.6):
+    """the golden sun in the floor: a disc, twelve rays, a ring, in small cubes; key(name, mask of columns)"""
+    q, a = np.hypot(x, z), np.arctan2(x, z)
+    off = np.abs((a + math.pi / 12) % (math.pi / 6) - math.pi / 12) * q  # studs from the middle of the nearest ray
+    key("Shade", q < r)
+    key("Marble", q < 13.2)
+    key("Gold", ((q > 5.4) & (q < 12.6) & (off < .1 + 1.15 * (12.6 - q) / 7.2)) | (q < 4.6) | ((q > 13.2) & (q < 14.8)))
 
 
 @T.model
 def OlympusFloor():
-    """the floor: its middle is the middle of the golden sun; the stair begins at z = 26, the greatest stands behind z = -44"""
-    m = T.Set("OlympusFloor", grow=1.7, reach=9)
-    m.add(brick((124, 12, 69.4), .06), "stone2", at=(0, -6.5, -9.2))
-    for i in range(6):
-        for j in range(4):
-            m.add(brick((19.7, 1, 17.2), .12), "tile2" if (i + j) % 2 else "tile", at=(-50 + 20 * i, -.5, -35.2 + 17.5 * j), tone=None)
-    m.add(brick((123, 1.6, 2.2), .2), "gold", at=(0, -1.6, 25.6))
-    m.add(brick((12.4, .5, 13.4), .2), "gold", at=(0, -.06, 20.2))
-    m.add(brick((11.2, .5, 13.4), .2), "carpet", at=(0, .02, 20.2))
-    m.add(S.lathe([(15.2, -.4), (15.2, .1), (15, .2), (0, .2)], 32), "tile")
-    m.add(S.lathe([(14.6, 0), (14.6, .3), (13.6, .3), (13.6, 0)], 32, 40), "gold")
-    ray = S.plate([(-1.0, 4.4), (1.0, 4.4), (0, 12.8)], .5, .12, 1).at(rot=(-90, 0, 0))
-    ray2 = S.plate([(-.6, 4.4), (.6, 4.4), (0, 9.4)], .5, .12, 1).at(rot=(-90, 0, 0))
-    for i in range(12):
-        m.add(ray, "gold", at=(0, .08, 0), rot=(0, 30 * i, 0))
-        m.add(ray2, "gold", at=(0, .08, 0), rot=(0, 30 * i + 15, 0))
-        m.add(ray.at(k=(.84, 1, .97)), "glow", at=(0, .16, 0), rot=(0, 30 * i, 0), part="GlowSun", keep=True)
-        m.add(ray2.at(k=(.84, 1, .97)), "glow", at=(0, .16, 0), rot=(0, 30 * i + 15, 0), part="GlowSun", keep=True)
-    m.add(S.lathe([(3.6, -.1), (3.6, .28), (3.4, .36), (0, .36)], 24), "gold")
-    m.add(S.lathe([(14.4, 0), (14.4, .4), (13.8, .4), (13.8, 0)], 32, 40), "glow", part="GlowSun", keep=True)
-    m.add(S.lathe([(3.8, .1), (3.8, .42), (3.4, .42), (3.4, .1)], 24, 40), "glow", part="GlowSun", keep=True)
+    """the floor: its middle is the middle of the golden sun; the carpet begins at z = 26, the greatest stands behind z = -44"""
+    m = F.Set("OlympusFloor", studs=2.5, grow=1.5)
+    g = m.cubes(CELL, (-62.5, -7.5, -43.75), (62.5, 0, 26.25))
+    x, z = g.X[:, 0, :], g.Z[:, 0, :]
+    u, v = (x + 60) % 20, (z + 43.75) % 17.5
+    joint = (u < CELL) | (v < CELL)
+    plate = (np.floor((x + 60) / 20) + np.floor((z + 43.75) / 17.5)).astype(int) % 2
+    F.land(g, np.where(joint, -CELL, 0.0), np.where(joint, "Shade", np.where(plate == 0, "Marble", "MarbleD")))
+    g.put("Gold", g.box((-63, -7, 25), (63, -CELL, 27)))
+    # the sun and the carpet lie a quarter of a stud over it
+    for part, only in (("", None), ("GlowSun", "Gold")):
+        up = m.cubes(.5, (-16, 0, -16), (16, .5, 16), at=(0, -.25 if not only else -.17, 0))
+        sun(up, up.X, up.Z, lambda k, on: up.put(part or k, on) if not only or k == only else None)          # noqa: B023
+    c = m.cubes(CELL, (-6.25, 0, 15), (6.25, CELL, 27.5), at=(0, -1, 0))
+    c.put("Gold", c.box((-7, 0, 15.6), (7, 2, 26.3)))
+    c.put("Red", c.box((-5.1, 0, 15.6), (5.1, 2, 26.3)))
+    return m
+
+
+@T.model
+def OlympusCarpet():
+    """15 studs more of the carpet; its 0, 0, 0 is its middle, as high as the floor"""
+    m = F.Set("OlympusCarpet", grow=1.2)
+    g = m.cubes(CELL, (-6.25, 0, -7.5), (6.25, CELL, 7.5), at=(0, -1, 0))
+    g.put("Gold", g.Y > 0)
+    g.put("Red", np.abs(g.X) < 5.1)
     return m
 
 
 @T.model
 def OlympusColumn():
-    """its 0, 0, 0 is the top, it hangs down 96 studs and goes into the steps"""
-    m = T.Set("OlympusColumn", grow=1.5, least=500, reach=14)
-    m.add(fluted([(6.6, -96), (6.5, -60), (6.0, -30), (5.5, -8)]), "stone2")
-    m.add(S.lathe([(5.7, -9.6), (6.3, -9), (6.3, -8), (5.7, -7.4)], 20), "gold")
-    m.add(S.lathe([(5.5, -8), (6, -6), (8, -3.4), (8.2, -2.6), (0, -2.6)], 20), "stone")
-    m.add(brick((18, 3, 18), .14), "stone", at=(0, -1.5, 0))
+    """its 0, 0, 0 is the top, it hangs down 96 studs"""
+    m = F.Set("OlympusColumn", grow=1.5)
+    g = m.cubes(1.5, (-10.5, -96, -10.5), (10.5, 0, 10.5))
+    F.pillar(g, (0, -96, 0), 5.6, 93, "Marble", "MarbleL", bands=3)
+    x, y, z = np.abs(g.X), g.Y, np.abs(g.Z)
+    g.put("MarbleD", (((x > 1.5) & (x < 3)) | ((z > 1.5) & (z < 3))) & (y < -12), ("Marble",))       # the flutes
+    g.put("Gold", (np.maximum(x, z) < 7) & (x + z < 11.6) & (y > -10.5) & (y < -9))
+    g.put("MarbleL", (np.maximum(x, z) < 9) & (y > -3))
     return m
 
 
 @T.model
+@F.cubed(1.25)
 def OlympusBeam():
     """what lies on the columns, 47 studs along z; its 0, 0, 0 is the middle of its under side, its picture side looks along +x"""
     m = T.Set("OlympusBeam", grow=1.5, least=700, reach=12)
@@ -162,6 +116,7 @@ def OlympusBeam():
 
 
 @T.model
+@F.cubed(1.5)
 def OlympusDoor():
     """one wing of the golden gate far behind, 126 studs high"""
     m = T.Set("OlympusDoor", grow=1.2, least=600, reach=12)
@@ -180,6 +135,7 @@ def OlympusDoor():
 
 
 @T.model
+@F.cubed(CELL, studs=2.5)
 def OlympusPlinth():
     """what a giant stands on, and into which he sinks when he kneels: 0, 0, 0 is the middle of its top"""
     m = T.Set("OlympusPlinth", grow=1.5, least=360, reach=10)
@@ -191,6 +147,7 @@ def OlympusPlinth():
 
 
 @T.model
+@F.cubed(.5)
 def OlympusBowl():
     """a fire bowl on a foot, 4 studs high"""
     m = T.Set("OlympusBowl", grow=1.2, least=500, reach=6)
@@ -204,6 +161,7 @@ def OlympusBowl():
 # ------------------------------------------------------------------------------------------------ the giants of the rows, 46 studs high
 
 @T.model
+@F.cubed(1)
 def OlympusRobeA():
     """the guard from his belt down; 0, 0, 0 is between his feet, the waist lies at 21"""
     m = T.Set("OlympusRobeA", grow=1.15, least=300, reach=9)
@@ -226,6 +184,7 @@ def OlympusRobeA():
 
 
 @T.model
+@F.cubed(1)
 def OlympusRobeB():
     """the sage from his belt down: a long robe that falls in folds"""
     m = T.Set("OlympusRobeB", grow=1.2, least=300, reach=9)
@@ -244,6 +203,7 @@ def OlympusRobeB():
 
 
 @T.model
+@F.cubed(1)
 def OlympusTorsoA():
     """0, 0, 0 is his waist; the shoulders lie at 13, the neck at 16"""
     m = T.Set("OlympusTorsoA", grow=1.15, least=300, reach=9)
@@ -262,6 +222,7 @@ def OlympusTorsoA():
 
 
 @T.model
+@F.cubed(1)
 def OlympusTorsoB():
     m = T.Set("OlympusTorsoB", grow=1.15, least=300, reach=9)
     m.add(S.rbox((14, 15.4, 10), 2.4, 1, (1.12, 1.02)), "stone2", at=(0, 7.8, 0))
@@ -287,6 +248,7 @@ def eyes(m, x, y, z, w, h):
 
 
 @T.model
+@F.cubed(.6, fine={"Eyes": .3, "Lids": .3})
 def OlympusHeadA():
     """0, 0, 0 is where the neck begins; a helmet with a golden comb"""
     m = T.Set("OlympusHeadA", grow=1.15, least=300, reach=6)
@@ -306,6 +268,7 @@ def OlympusHeadA():
 
 
 @T.model
+@F.cubed(.6, fine={"Eyes": .3, "Lids": .3})
 def OlympusHeadB():
     """a sage with thick locks and a golden wreath"""
     m = T.Set("OlympusHeadB", grow=1.1, least=300, reach=6)
@@ -328,6 +291,7 @@ def OlympusHeadB():
 
 
 @T.model
+@F.cubed(1)
 def OlympusUpper():
     """an upper arm: 0, 0, 0 is the shoulder, the elbow lies at 0, -9.6, 0"""
     m = T.Set("OlympusUpper", grow=1.1, least=100, reach=5)
@@ -337,6 +301,7 @@ def OlympusUpper():
 
 
 @T.model
+@F.cubed(.75)
 def OlympusFore():
     """a forearm with its fist: 0, 0, 0 is the elbow, the middle of the fist lies at 0, -9.6, 0"""
     m = T.Set("OlympusFore", grow=1.1, least=100, reach=5)
@@ -347,6 +312,7 @@ def OlympusFore():
 
 
 @T.model
+@F.cubed(.75)
 def OlympusSword():
     """0, 0, 0 is the middle of the grip; the point lies at 0, 29, 0, the flat sides look along z"""
     m = T.Set("OlympusSword", grow=1.4, least=300, reach=6)
@@ -361,12 +327,13 @@ def OlympusSword():
 # ------------------------------------------------------------------------------------------------ the greatest of them
 
 @T.model
+@F.cubed(1.5)
 def OlympusKingTorso():
     """0, 0, 0 is his waist; the shoulders lie at (18, 34), the neck at 39"""
     m = T.Set("OlympusKingTorso", grow=1.3, least=300, reach=16)
     m.add(S.rbox((30, 38, 17), 4.4, 2, (1.12, 1.0)), "stone2", at=(0, 18, 0))
     for i in range(4):                                              # his robe crosses before the chest
-        both(m, S.rbox((4.6, 41, 3.8), 1.7), "stone", (14.4 - 4.3 * i, 20.5 - .8 * i, -7.4 - .45 * i), (0, 0, -20))
+        both(m, S.rbox((6, 41, 3.8), 1.7), "stone", (14.4 - 4.3 * i, 20.5 - .8 * i, -7.4 - .45 * i), (0, 0, -20))
     for i in range(4):
         both(m, brick((6, 36, 3.6), .4), "stone", (2 + 4.2 * i, 19, 8), (0, 0, -7 - 3 * i))
     m.add(S.rbox((32, 6, 19), 1.8), "gold", at=(0, .6, 0))
@@ -387,31 +354,40 @@ def OlympusKingTorso():
 
 @T.model
 def OlympusKingHead():
-    """0, 0, 0 is where the neck begins; the eyes lie at 11, the crown ends at 27"""
-    m = T.Set("OlympusKingHead", grow=1.3, least=300, reach=9)
-    m.add(S.rbox((13.4, 14, 12.6), 4, 2), "stone", at=(0, 11, 0))
-    m.add(S.rbox((16, 7.4, 15), 3, 2), "stone2", at=(0, 16.6, 1))
-    m.add(S.rbox((15, 16, 6), 2.6), "stone2", at=(0, 9.6, 6))
-    for i in range(4):                                              # locks at both sides of the face
-        both(m, brick((3.8, 4.8, 4.8), .42), "stone2", (7.2 + .3 * (i % 2), 14.6 - 3.6 * i, 1 - .9 * (i % 2)))
-    for i, (h, y) in enumerate(((12, .8), (10.4, 2.2), (8, 4.2))):  # the beard, longest in the middle
-        both(m, S.rbox((3.7, h, 4.6 - .3 * i), 1.6), "stone2", (1.75 + 3.0 * i, y, -5.8 + 1.1 * i), (0, 0, 5 * i + 3))
-        both(m, brick((3.0, h * .55, 3), .42), "stone", (1.6 + 3.0 * i, y + h * .16, -7.2 + 1.2 * i), (0, 0, 5 * i + 3))
-    both(m, S.rbox((5.4, 2.3, 2.8), 1), "stone", (2.6, 7.2, -7.4), (0, 0, -16))
-    m.add(S.rbox((2.7, 4.8, 3.2), 1.1, 1, (.62, .7)), "stone", at=(0, 10, -7.2))
-    both(m, S.rbox((5.0, 1.7, 2.4), .7), "stone2", (3.5, 14.2, -6.4), (0, 0, -9))
-    eyes(m, 3.5, 11.2, -6.0, 2.7, 3.2)
-    m.add(S.rbox((16.8, 2.6, 15.8), 1.1), "gold", at=(0, 17, 1))
-    for i in range(16):                                             # the rays of his crown
-        a = math.radians(22.5 * i)
-        h = 8.4 if i == 0 else 6.6 if i % 2 == 0 else 4.4
-        c = abs(math.sin(a)) ** 4 + abs(math.cos(a)) ** 4
-        x, z = 8.0 * math.sin(a) * c ** -.25, 1 - 7.5 * math.cos(a) * c ** -.25
-        m.add(brick((2.3, h, 1.3), .3, (.34, .6)), "gold2" if i % 2 == 0 else "gold", at=(x * 1.04, 18 + h / 2, z * 1.04), rot=np.asarray(S.turn(0, -math.degrees(a), 0) @ S.turn(-9, 0, 0)))
+    """0, 0, 0 is where the neck begins; the eyes lie at 11, the crown ends at 27. A face in blocks, as Zeus has it in the wall of section 11"""
+    m = F.Set("OlympusKingHead", grow=1.5)
+    g = m.cubes(1, (-11, -9, -11), (11, 28, 12))
+    x = np.abs(g.X)
+    twin = lambda lo, hi: g.box(lo, hi) | g.box((-hi[0], lo[1], lo[2]), (-lo[0], hi[1], hi[2]))     # noqa: E731
+    g.put("MarbleD", g.box((-4, -3, -3), (4, 5, 5)))
+    g.put("Marble", g.box((-8, 2, -1), (8, 19, 10)) | g.box((-7, 0, 1), (7, 2, 9)))                    # his hair, longer behind
+    g.put("Statue", twin((7, 3, -4), (9, 17, 2)) & ((np.floor(g.Y / 3) % 2 == 0) | (x < 8)))
+    g.put("Face", g.box((-7, 3, -7), (7, 18, 0)))
+    g.put("Shade", twin((2, 9, -7), (6, 13, -6)))                       # his eyes sit in the dark, so that one sees them light up
+    g.put("Statue", twin((1, 13, -9), (7, 15, -6)) & (g.Y < 14 + (x > 3)))
+    g.put("Face", g.box((-1, 7, -9), (1, 13, -6)))
+    for k in range(7):                                                  # the beard, longest in the middle
+        x0, low = -7 + 2 * k, (-1, -4, -6, -8, -6, -4, -1)[k]
+        g.put("Statue" if k % 2 else "MarbleL", g.box((x0, low, -9 + (abs(k - 3) > 2)), (x0 + 2, 5, -5)))
+    g.put("Statue", twin((0, 5, -10), (5, 7, -6)) | twin((5, 3, -9), (7, 6, -6)))
+    g.put("Shade", g.box((-2, 4, -10), (2, 5, -8)))
+    ring = lambda k: (np.maximum(x, np.abs(g.Z - .5)) < k) & (np.maximum(x, np.abs(g.Z - .5)) > k - 2)  # noqa: E731
+    g.put("GoldD", ring(9) & (g.Y > 17) & (g.Y < 18))
+    g.put("Gold", ring(10) & (g.Y > 18) & (g.Y < 20))
+    a = np.where(np.abs(g.Z - .5) > x, g.X, g.Z - .5)                   # along the side it stands on
+    tooth = np.abs((a + 3) % 6 - 3)
+    g.put("Gold", ring(10) & (g.Y > 19) & (g.Y < 24 - 1.7 * tooth))
+    g.put("Gold", g.box((-1, 19, -10), (1, 26, -8)))
+    for part, white in (("Eyes", "White"), ("Lids", "Face")):
+        e = m.cubes(.5, (-7, 8, -9), (7, 14, -4), part=part)
+        for s in (-1, 1):
+            e.put(white, e.box((s * 4 - 2, 9.5, -7.5), (s * 4 + 2, 12.5, -6.5)))
+            e.put("Shade", e.box((s * 3.5 - .5, 10, -8), (s * 3.5 + .5, 12, -6.5)) if part == "Eyes" else e.box((s * 4 - 2, 9.5, -8), (s * 4 + 2, 10, -6.5)))
     return m
 
 
 @T.model
+@F.cubed(1.25)
 def OlympusKingUpper():
     """the elbow lies at 0, -18, 0"""
     m = T.Set("OlympusKingUpper", grow=1.1, least=300, reach=8)
@@ -421,6 +397,7 @@ def OlympusKingUpper():
 
 
 @T.model
+@F.cubed(1)
 def OlympusKingFore():
     """the middle of the fist lies at 0, -18, 0"""
     m = T.Set("OlympusKingFore", grow=1.1, least=300, reach=8)
@@ -435,6 +412,7 @@ def OlympusKingFore():
 
 
 @T.model
+@F.cubed(.7)
 def OlympusKingSword():
     """0, 0, 0 is the middle of the grip; the round point lies at 0, 52, 0, the flat sides look along z"""
     m = T.Set("OlympusKingSword", grow=1.5, least=900, reach=8)

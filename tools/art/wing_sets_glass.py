@@ -1,8 +1,9 @@
-"""wing_sets_glass (2026-12-23): the hall of Astral Glass's film "The frozen second" (docs/SET_FILMS.md section 6, src/client/Cine/SetsGlass.luau): a rose window
-90 studs wide whose 57 panes are loose pieces, its frame, the ribs and the inlaid floor of the hall, the light it throws, splinters, feathers and a drop. The
-leads are the wings' own rose gold (tools/art/wild_wings.py, AstralWings). A pane = its lead (painted) and its glass (TintPane, see-through, coloured by the film);
-its 0, 0, 0 is the middle of its outline, +Y points away from the middle of the window, front and back are the same.
-    "<blender.exe>" -b --factory-startup -t 4 -P tools/art/wing_sets_glass.py -- [only=GlassPetal,...] [views]"""
+"""wing_sets_glass (2026-12-23, floor and ribs in the look of section 12 since 2026-12-28, tools/art/film_kit.py): the hall of Astral Glass's film
+(docs/SET_FILMS.md, src/client/Cine/SetsGlass.luau): a rose window 90 studs wide whose 57 panes are loose pieces, its frame, the ribs and the studded
+floor of the hall, the light it throws. The leads are the wings' own rose gold (tools/art/wild_wings.py, AstralWings). A pane = its lead (painted) and
+its glass (TintPane, see-through, coloured by the film); its 0, 0, 0 is the middle of its outline, +Y points away from the middle of the window, front
+and back are the same. The colonnades round the hall are section 12's own wall (PantheonColonnade), which the film clones.
+    python tools/art/turn.py tools/art/wing_sets_glass.py [only=GlassPetal,...] [views]"""
 import math
 import os
 import sys
@@ -10,15 +11,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
 S = T.S
+F.section(12)
 WHITE = np.array((255, 255, 255.0))
 T.paint("rose", (222, 124, 104), (255, 202, 164), S.ROSE)
 T.paint("opal", (150, 178, 226), (240, 246, 255))
 T.paint("cream", (246, 214, 190), (255, 250, 238), S.ROSE)
-T.paint("quill", (240, 176, 96), (255, 255, 255))
-T.paint("dew", (150, 214, 255), (240, 252, 255))
 AQUA, SKY, PERI, LILAC, PINK, CORAL, GOLD, CREAM = [np.array(c, float) for c in ((96, 232, 226), (84, 190, 255), (122, 134, 255), (190, 118, 255), (255, 124, 212), (255, 150, 136), (255, 214, 120), (255, 242, 220))]
 FALL = (GOLD, CORAL, PINK, LILAC, PERI, SKY, AQUA)                       # from the top of the window down both its sides: a sunrise over the sea
 
@@ -284,38 +285,6 @@ def GlassHeart():
 
 
 @T.model
-def GlassCrack():
-    """what his nose does to it: the middle of the web is 0, 0, 0, which is 1.7 above the pane's own"""
-    m = Cut("GlassCrack")
-    g = np.random.default_rng(5)
-    rays = []
-    for k in range(11):
-        a = 360 / 11 * k + g.uniform(-9, 9)
-        q, r = [np.array(P(.9, a))], .9                                   # round his face, which stays clear
-        while len(q) < 5:
-            r += g.uniform(1.0, 1.7)
-            v = np.array(P(r, a + g.uniform(-9, 9)))
-            far = np.linalg.norm(v + (0, 1.7))
-            if far > 4.5:
-                q.append(q[-1] + (v - q[-1]) * .5)
-                break
-            q.append(v)
-        rays.append(q)
-    lines = [(u, v, .075 * (1 - i / 6), .075 * (1 - (i + 1) / 6)) for q in rays for i, (u, v) in enumerate(zip(q, q[1:]))]
-    for n, skip in ((0, 9), (1, 3), (2, 2)):                              # the ring round his face and two broken ones
-        for k in range(11):
-            u, v = rays[k], rays[(k + 1) % 11]
-            if (n == 0 or k % skip) and len(u) > n and len(v) > n:
-                lines.append((u[n], v[n], .045, .045))
-    for z in (1, -1):
-        for u, v, w0, w1 in lines:
-            d = (v - u) / np.linalg.norm(v - u)
-            n = np.array((-d[1], d[0]))
-            m.face([(*(u - n * w0), z * .6), (*(u + n * w0), z * .6), (*(v + n * w1), z * .6), (*(v - n * w1), z * .6)], (WHITE,) * 4, (0, 0, 0), "GlowCrack")
-    return m
-
-
-@T.model
 def GlassFrame():
     """the round of blocks the window sits in, with a light on every second one"""
     m = T.Set("GlassFrame", grow=1.0, least=0)
@@ -340,35 +309,34 @@ DISC = 58.0
 
 @T.model
 def GlassFloor():
-    """the floor, the window's own pattern laid in stone, its edge a round of blocks. Its 0, 0, 0 is the middle of the hall, on the floor"""
-    m = Cut("GlassFloor", grow=1.5, reach=12)
-    k = DISC / RIM
-    tones = dict(Heart=(255, 244, 232), Petal=(176, 226, 240), Shield=(170, 186, 242), Dart=(240, 200, 234), Arch=(146, 170, 234))
-    flat = lambda q, y: (q[0] * k, y, q[1] * k)                              # noqa: E731
-    for kind, a, p in cells():
-        q = grown(ccw(p), -.2)
-        c, own = q.mean(0), np.array(tones[kind], float)
-        r = np.linalg.norm(c)
-        own = own * (1.04 - .0035 * r)
-        for i in range(len(q)):
-            j = (i + 1) % len(q)
-            u, v = c + (q[i] - c) * .55, c + (q[j] - c) * .55
-            m.face((flat(q[i], 0), flat(q[j], 0), flat(v, 0), flat(u, 0)), (own * .86, own * .86, own, own), (*flat(c, -5),))
-            m.face((flat(u, 0), flat(v, 0), flat(c, 0)), (own, own, mix(own, WHITE, .3)), (*flat(c, -5),))
-        n = len(q)
-        w = grown(q, .24)
-        for i in range(n):                                               # the leads, a little higher than the stones
-            j = (i + 1) % n
-            m.face((flat(q[i], .07), flat(q[j], .07), flat(w[j], .07), flat(w[i], .07)), ((255, 204, 170), (255, 204, 170), (232, 150, 124), (232, 150, 124)), (*flat(c, -5),))
-    m.add(S.lathe([(DISC - 6, -7), (DISC + 1.4, -2), (DISC + 1.4, -.3), (DISC - .4, -.3)], n=48), "opal", tone=((92, 104, 180), (150, 168, 226)))
-    for i in range(44):
-        a = 360 * i / 44
-        x, z = P(DISC + 2.0, a)
-        m.add(chip((8.0, 3.0, 4.6), .6), "opal", at=(x, .1, z), rot=(0, a, 0))
+    """the floor: plates with studs in rings, rose joints, a star in the middle, a stepped rim. Its 0, 0, 0 is the middle of the hall, on the floor"""
+    m = F.Set("GlassFloor", studs=2.5, grow=1.1)
+    s = 1.25
+    g = m.cubes(s, (-61.25, -7.5, -61.25), (61.25, 5, 61.25))
+    x, z = g.X[:, 0, :], g.Z[:, 0, :]
+    q, a = np.hypot(x, z), np.degrees(np.arctan2(x, z)) % 360
+    band = np.digitize(q, (8, 22, 38))                                   # rings of plates, each with its own number of them
+    n = np.array((8, 8, 16, 24))[band]
+    part = 360 / n
+    off = np.minimum(a % part, part - a % part) / 180 * math.pi * q      # studs to the next joint
+    joint = (off < .7) & (band > 0) | (np.min([np.abs(q - r) for r in (8, 22, 38)], axis=0) < .8)
+    key = np.array(("StepD", "MarbleD", "Teal"))[(np.floor(a / part).astype(int) + band) % 3].astype("U8")
+    star = q < 7.4 * (.42 + .58 * np.abs(np.cos(np.radians(2 * a))) ** 3)
+    key[band == 0] = "Teal"
+    key[star] = "RoseD"
+    key[joint] = "RoseD"
+    high = np.zeros_like(q)
+    rim = q > 56.6
+    high[rim], key[rim] = s, "Marble"
+    lift = rim & (np.abs((a + 5.625) % 11.25 - 5.625) < 1.9)
+    high[lift], key[lift] = 2 * s, "Rose"
+    F.land(g, high, key)
+    g.cut((np.hypot(g.X, g.Z) > 61) | (g.Y < -2.5) & (np.hypot(g.X, g.Z) > 58) | (g.Y < -5) & (np.hypot(g.X, g.Z) > 54))
     return m
 
 
 @T.model
+@F.cubed(2, keep=("glow",))
 def GlassRib():
     """one rib of the hall, from its foot at 62 studs from the middle up to the crown, 84 high: pale blocks, rose gold between them, a gem in each. Stands at -Z, bends to +Z"""
     m = T.Set("GlassRib", grow=1.0, least=0)
@@ -385,11 +353,12 @@ def GlassRib():
         d = q - p
         L, lean = np.linalg.norm(d), math.degrees(math.atan2(d[2], d[1]))
         w = 7.6 - 3.6 * i / n
-        m.add(chip((w, L - .6, w * 1.15), .9), "opal", at=(p + q) / 2, rot=(lean, 0, 0), tone=(mix((132, 160, 220), (190, 196, 240), i / n), mix((216, 236, 255), (255, 246, 250), i / n)))
-        m.add(chip((w + 1.5, 2.3, w * 1.15 + 1.5), .5), "rose", at=q - d / L * .2, rot=(lean, 0, 0))
+        m.add(chip((w, L - .6, w * 1.15), .9), "opal", at=(p + q) / 2, rot=(lean, 0, 0), tone=((212, 218, 218), (245, 245, 242)))
+        m.add(chip((w + 2.5, 2.5, w * 1.15 + 2.5), .5), "rose", at=q - d / L * .2, rot=(lean, 0, 0), tone=((238, 164, 142), (245, 200, 172)))
         R = S.turn(lean, 0, 0)
-        m.add(S.ball((w * .5, L * .42, 1.3), 8, 6), "glow", at=(p + q) / 2 + R @ np.array((0, 0, w * .56)), rot=(lean, 0, 0), tone=(gems[i] * .86, mix(gems[i], WHITE, .4)))
-        m.add(S.plate(star(1.15, .36), .5, .1, 1), "glow", at=q + R @ np.array((0, -.2, w * .575 + .75)), rot=(lean, 0, 0), part="GlowStars")
+        m.add(S.ball((w * .5, L * .42, 1.3), 6, 4), "glow", at=(p + q) / 2 + R @ np.array((0, 0, w * .56)), rot=(lean, 0, 0), tone=(gems[i] * .86, mix(gems[i], WHITE, .4)))
+        if i % 2 == 0:
+            m.add(S.plate(star(1.15, .36), .5, .1, 1), "glow", at=q + R @ np.array((0, -.2, w * .575 + .75)), rot=(lean, 0, 0), part="GlowStars")
     return m
 
 
@@ -436,36 +405,6 @@ def GlassDeep():
         s = g.uniform(.16, .5)
         m.face([(v[0] + x * s, v[1] + y * s, -.05) for x, y in star(1, .3)], (WHITE,) * 8, (0, 0, 5))
     return m
-
-
-# ------------------------------------------------------------------------------------------------ what flies about
-
-@T.model
-def GlassSplinterA():
-    m = T.Set("GlassSplinterA", grow=1, least=0)
-    return m.add(S.plate([(-.1, -1.7), (.62, -.2), (.12, 1.9), (-.5, .4)], .34, .13, 1), "tint", part="TintPane", tone=((214, 176, 226), (255, 255, 255)))
-
-
-@T.model
-def GlassSplinterB():
-    m = T.Set("GlassSplinterB", grow=1, least=0)
-    return m.add(S.plate([(-.9, -.6), (.95, -.35), (.1, .95)], .32, .13, 1), "tint", part="TintPane", tone=((214, 176, 226), (255, 255, 255)))
-
-
-@T.model
-def GlassFeather():
-    """of the pair that did not outlive the crash"""
-    m = T.Set("GlassFeather", grow=1, least=0)
-    m.add(S.plate(S.blade(0, 0, .5, 4.2, 1.25, .1, n=3), .2, .07, 1), "ivory", at=(0, -1.9, 0), tone=((255, 226, 170), (255, 255, 255)))
-    return m.add(S.tube([(0, -2.6, 0), (.02, -1.2, 0), (.2, .6, 0)], (.1, .1, .05), 5), "gold", keep=True)
-
-
-@T.model
-def GlassDrop():
-    """of sweat, or of dew"""
-    m = T.Set("GlassDrop", grow=1, least=0)
-    m.add(S.lathe([(0, -.62), (.3, -.52), (.46, -.2), (.42, .1), (.2, .5), (0, .95)], n=10, soft=80), "dew")
-    return m.add(S.ball((.16, .3, .1), 6, 4), "glow", at=(-.16, .02, .36), keep=True)
 
 
 if __name__ == "__main__":

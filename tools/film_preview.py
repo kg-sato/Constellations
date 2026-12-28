@@ -2,7 +2,7 @@
 shot, in the light a section has in the game. For the look of a set, its places and its cuts, in about half a minute; nobody waits for Studio.
     python tools/film_preview.py SetsMoon 5 [s] [sec=5]         -> qa/lab/preview_SetsMoon.jpg and the triangles of every picture
 SetsMoon = the module in src/client/Cine, 5 = the wings' tier, s = its short cut, sec = in the light of which section (else the tier).
-He is a figure of blocks with his wings half open; particles, beams, lamps, sky and poses are not to be seen. A film that is not built on WingStage
+He is a figure of blocks with his wings half open; particles, beams, lamps and poses are not to be seen. A film that is not built on WingStage
 plays as far as the stand-ins go; an error names the line."""
 import json
 import math
@@ -14,6 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 M = ROOT / "assets" / "models"
 LUAU, BLENDER = ROOT.parents[1] / "Vendor" / "luau" / "luau.exe", r"C:\Users\kgsat\Documents\Scheduler\build\tools\blender-4.3.2-windows-x64\blender.exe"
+SKIES = "BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater ZodiacNebula MarsMagmaCore SaturnianIceRings CyberMothership EventHorizon MountOlympus AstralPantheon ChronoSanctum WorldTree StarseaLagoon FirstLight".split()
 IDS = ["FeatherStarter", "PrismFeathers", "StormWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings", "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings", "TideWings", "FirstLightWings"]
 
 
@@ -27,6 +28,10 @@ def models():
     for name, r in json.loads((M / "SectionWalls" / "section_walls.json").read_text(encoding="utf-8")).items():
         kit[name] = [(p, c, None, r["glow_color"] if p.endswith("Glow") else False) for p, c in r["centres"].items()]
         files.update({p: M / "SectionWalls" / (name + ".glb") for p in r["centres"]})
+    for name in ("FilmClouds", "FilmProps"):                             # the block clouds
+        for q in json.loads((M / "Cutscene" / (name + ".json")).read_text(encoding="utf-8"))["parts"]:
+            kit[q["name"]] = [(q["name"], q["bbox_center_roblox"], q["bbox_size_roblox"], False)]
+            files[q["name"]] = M / "Cutscene" / (name + ".glb")
     for f in [*(M / "CorridorProps").glob("*.glb"), *(M / "Vox" / "corridor").glob("*.glb")]:      # the later one is the one in the game
         kit[f.stem] = [(f.stem, None, None, False)]
         files[f.stem] = f
@@ -68,12 +73,22 @@ def play(module, tier, short):
     fs = src("Film")
     fs = re.sub(r"function Film\.fov.*?\nend\n", "", fs[fs.index("local EASE"):fs.index("local function effect")], flags=re.S).replace('type(list) ~= "table"', 'type(list) ~= "table" or getmetatable(list) == V')
     t = (ROOT / "tools" / "film_preview.luau").read_text(encoding="utf-8")
-    for k, v in {"__PACKS__": "{%s}" % ",\n".join(lua), "__FILM__": fs, "__STAGE__": src("WingStage"), "__SETS__": film, "__SHORT__": str(short).lower(), "__TIER__": str(tier)}.items():
+    pets = (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
+    own = src("Sets")
+    own = own[own.index("function Sets.Pet("):own.index("local function assets()")]
+    one = lambda i, r: 'Sets.Pet("%s")' % i                              # noqa: E731,ARG005
+    data = {"SetsGift": '{ Skin = "Gift", Title = "GIFT", Pets = { %s, %s, %s }, Tiles = {} }' % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0)),
+            "SetsBundle": '{ Title = "BUNDLE", Pets = { %s }, Tiles = { { Icon = "icon_cash", Text = "x" }, { Icon = "icon_potion", Text = "x" } } }' % one("CosmicLion", 0),
+            "SetsCallBack": '{ Pets = { %s, %s }, With = { %s } }' % (one("SkyChick", 0), one("GoldenRobin", 0), one("CloudPuppy", 0)),
+            "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0))}.get(module, "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
+    gift = "modules.EventsConfig = (function()\n%s\nend)()\n" % (ROOT / "src/shared/Config/EventsConfig.luau").read_text(encoding="utf-8") if "EventsConfig" in film else ""
+    gift += "modules.SetsGift = (function()\n%s\nend)()" % src("SetsGift") if module in ("SetsBundle", "SetsEgg") else ""
+    for k, v in {"__PETS__": pets, "__SETPETS__": own, "__GIFT__": gift, "__DATA__": data, "__PACKS__": "{%s}" % ",\n".join(lua), "__FILM__": fs, "__STAGE__": src("WingStage"), "__SETS__": film, "__SHORT__": str(short).lower(), "__TIER__": str(tier)}.items():
         t = t.replace(k, v)
     out = ROOT / "qa" / "lab" / f"preview_{module}.luau"
     out.write_text(t, encoding="utf-8")
     r = subprocess.run([str(LUAU), str(out)], capture_output=True, text=True, encoding="utf-8")
-    rows = [x[1:].split("|") for x in r.stdout.splitlines() if x.startswith("@")]
+    rows = [x[1:].split("|") for x in r.stdout.splitlines() if x.startswith("@") and not (x.startswith("@PART") and "nan" in x)]
     if r.stderr or not rows:
         print("the film stopped:", (r.stdout[-300:] if not rows else "") + r.stderr[-900:])
     return rows, {p: str(files[p]) for p in {x[1] for x in rows if x[0] == "PART"} if p in files}
@@ -191,7 +206,32 @@ def inside(job):
             here.append(o)
         return tris.get(name, 0)
 
-    def picture(n):
+    faces = {}
+
+    def sky(shot):
+        """the painted sky behind a picture, turned as the film turns it (rows from below)"""
+        name = SKIES[int(float(shot[5])) - 1]
+        for q in ("Ft", "Bk", "Rt", "Lf", "Up", "Dn"):
+            if (name, q) not in faces:
+                im = bpy.data.images.load(str(ROOT / "assets" / "sky_sections" / f"{name}_{q}.png"))
+                a = W.pixels(im)[..., :3]
+                faces[name, q] = np.rot90(a, 1) if q == "Up" else a          # (rows from below: turned the other way round)
+                bpy.data.images.remove(im)
+        f = frame(shot[3]).to_3x3()
+        k = 12 / float(shot[4])
+        x, y = np.meshgrid(np.linspace(-k * W_ / H_, k * W_ / H_, 2 * W_), np.linspace(-k, k, 2 * H_))
+        a, b, c = (math.radians(-float(v)) for v in shot[6].split())
+        turned = Matrix.Rotation(b, 3, "Y") @ Matrix.Rotation(a, 3, "X") @ Matrix.Rotation(c, 3, "Z") @ f
+        X, Y, Z = np.moveaxis(np.stack([x, y, -np.ones_like(x)], -1) @ np.array(turned).T, -1, 0)
+        m = np.maximum(np.maximum(abs(X), abs(Y)), abs(Z))
+        out = np.zeros((2 * H_, 2 * W_, 3))
+        for q, on, s, t in (("Ft", Z <= -m, X, Y), ("Lf", X >= m, Z, Y), ("Bk", Z >= m, -X, Y), ("Rt", X <= -m, -Z, Y), ("Up", Y >= m, X, Z), ("Dn", Y <= -m, X, -Z)):
+            p = faces[name, q]
+            i, j = (np.clip((v[on] / m[on] + 1) / 2 * len(p), 0, len(p) - 1).astype(int) for v in (t, s))
+            out[on] = p[i, j]
+        return out
+
+    def picture(n, shot):
         got = {}
         for kind in ("col", "nor"):
             for o in here:
@@ -204,7 +244,7 @@ def inside(job):
             got[kind] = W.pixels(im)
             bpy.data.images.remove(im)
         c, nor, there = got["col"][..., :3], got["nor"][..., :3] * 2 - 1, got["col"][..., 3] > .5
-        out = np.zeros((2 * H_, 2 * W_, 3)) + np.array((.05, .05, .2))
+        out = sky(shot) if shot[5] else np.zeros((2 * H_, 2 * W_, 3)) + np.array((.05, .05, .2))
         lit = there & (c[..., 0] + c[..., 1] + c[..., 2] >= 29)
         out[lit] = np.clip(c[lit] - 10, 0, 1)
         rock = there & ~lit
@@ -214,12 +254,12 @@ def inside(job):
     for r in [*job["rows"], ["SHOT"]]:
         if r[0] == "SHOT":
             if n >= 0:
-                picture(n)
+                picture(n, last)
                 for o in here:
                     bpy.data.objects.remove(o)
                 here.clear()
             if len(r) > 1:
-                n += 1
+                n, last = n + 1, r
                 cam.matrix_world = W.TO_BLENDER @ frame(r[3])
                 cd.lens = float(r[4])
                 count.append(0)

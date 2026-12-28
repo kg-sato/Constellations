@@ -4,49 +4,52 @@
   "TombHall": {
    "parts": {
     "TombHall": {
-     "tris": 12397,
+     "tris": 6340,
      "centre": [
-      -0.0089,
-      39.1768,
-      -10.258
+      0.0,
+      40.0,
+      -16.0
      ],
      "size": [
-      103.7385,
-      89.3464,
-      189.2159
+      108.0,
+      88.0,
+      184.0
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     },
     "TombHall_Front": {
-     "tris": 1788,
+     "tris": 1390,
      "centre": [
       0.0,
-      42.0,
-      77.0275
+      43.0,
+      80.0
      ],
      "size": [
-      97.8,
-      83.7,
-      10.1438
+      96.0,
+      86.0,
+      16.0
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     },
     "TombHall_Roof": {
-     "tris": 4495,
+     "tris": 1268,
      "centre": [
       0.0,
-      100.7,
+      101.0,
       -8.0
      ],
      "size": [
-      95.8,
-      50.4,
-      175.8
+      96.0,
+      50.0,
+      176.0
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     },
     "TombHall_GlowLamp": {
-     "tris": 276,
+     "tris": 352,
      "centre": [
       0.0,
       29.5,
@@ -60,59 +63,45 @@
      "glow": true
     }
    },
-   "tris": 18956
+   "tris": 9350
   },
   "TombFalcon": {
    "parts": {
     "TombFalcon": {
-     "tris": 4113,
+     "tris": 3392,
      "centre": [
       0.0,
-      18.75,
-      0.3729
+      19.0,
+      0.5
      ],
      "size": [
-      16.4502,
-      37.5,
-      21.9457
+      18.0,
+      38.0,
+      21.0
      ],
      "glow": false
     },
     "TombFalcon_GlowEye": {
-     "tris": 74,
+     "tris": 128,
      "centre": [
       0.0,
       30.6,
-      -6.1833
+      -6.05
      ],
      "size": [
       9.0592,
       2.2,
-      1.1835
+      1.4502
      ],
      "glow": true
     }
    },
-   "tris": 4187
+   "tris": 3520
   },
   "TombGlass": {
    "parts": {
-    "TombGlass": {
-     "tris": 2484,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      26.8,
-      42.2,
-      26.8
-     ],
-     "glow": false
-    },
     "TombGlass_Glass": {
-     "tris": 1210,
+     "tris": 1392,
      "centre": [
       0.0,
       0.0,
@@ -140,7 +129,7 @@
      "glow": false
     },
     "TombGlass_Stream": {
-     "tris": 44,
+     "tris": 68,
      "centre": [
       0.0,
       -5.6,
@@ -152,28 +141,42 @@
       1.5
      ],
      "glow": false
+    },
+    "TombGlass": {
+     "tris": 5488,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      27.0,
+      42.0,
+      27.0
+     ],
+     "glow": false
     }
    },
-   "tris": 4108
+   "tris": 7318
   },
   "TombPosts": {
    "parts": {
     "TombPosts": {
-     "tris": 1714,
+     "tris": 870,
      "centre": [
       0.0,
-      -10.3,
-      0.0
+      -10.5,
+      0.5
      ],
      "size": [
-      46.2,
-      32.2,
-      36.0
+      46.0,
+      33.0,
+      37.0
      ],
      "glow": false
     },
     "TombPosts_GlowGem": {
-     "tris": 104,
+     "tris": 128,
      "centre": [
       0.0,
       0.0,
@@ -187,40 +190,40 @@
      "glow": true
     }
    },
-   "tris": 1818
+   "tris": 998
   },
   "TombCog": {
    "parts": {
     "TombCog": {
-     "tris": 1028,
+     "tris": 1936,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      32.4,
-      32.4,
-      5.2
+      32.0,
+      32.0,
+      4.8
      ],
      "glow": false
     },
     "TombCog_GlowGem": {
-     "tris": 20,
+     "tris": 64,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      2.905,
-      3.4722,
+      3.8928,
+      4.0,
       6.2286
      ],
      "glow": true
     }
    },
-   "tris": 1048
+   "tris": 2000
   },
   "TombFeather": {
    "parts": {

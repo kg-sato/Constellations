@@ -15,6 +15,7 @@ local smooth, span = Sets.Smooth, Sets.Span
 local rgb = Color3.fromRGB
 local PI = math.pi
 local Kit, put = WingStage.Kit, WingStage.PutAll
+local AIR = Sets.Section(11, { ClockTime = 13.4, Brightness = 2 }) -- the light of section 11, from high in front of the kings
 local GOLD, WARM, MARBLE = rgb(255, 206, 96), rgb(255, 236, 200), rgb(206, 192, 178)
 local GLOW = rgb(200, 116, 46) -- neon shows much brighter: this is warm gold on the screen
 
@@ -59,7 +60,7 @@ local function king(w, cfg, at, pre, kind, size)
 	end
 	g.eyes, g.lids = Sets.Parts(g.head.box[1], "Eyes"), Sets.Parts(g.head.box[1], "Lids")
 	for _, p in g.eyes do
-		p.Material, p.Color, p.Transparency = Enum.Material.Neon, rgb(255, 205, 96), 1
+		p.Material, p.Color, p.Transparency = Enum.Material.Neon, rgb(255, 214, 90), 1
 	end
 	return g
 end
@@ -104,16 +105,10 @@ local function build(w)
 			table.insert(S.suns, p)
 		end
 	end
-	for _, q in { { 67.8, 96 }, { -30, -15.4 } } do -- the red carpet goes on from the door to the first sun, and from the second one to the king
-		for i, wide in { 12.4, 11.2 } do
-			local p = Instance.new("Part")
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-			p.Material, p.Color = Enum.Material.SmoothPlastic, if i == 1 then rgb(226, 170, 74) else rgb(150, 30, 50)
-			p.Size, p.CFrame = V(wide, 0.4, q[2] - q[1]), w.Space * CF(0, 0.07 * i - 0.07, (q[1] + q[2]) / 2)
-			p.Parent = w.Folder
-		end
+	for _, z in { 90.3, 75.3, -23.1 } do -- the red carpet goes on from the door to the first sun, and from the second one to the king
+		w.Prop("OlympusCarpet", CF(0, 0, z))
 	end
-	w.Sea(-29, 3, Color3.new(1, 1, 1))
+	w.Sea(-29, 5, Color3.new(1, 1, 1), 1)
 	w.Prop("OlympusPlinth", CF(0, 3, -44), 1.5)
 	S.king = king(w, GREAT, KING, "King", "", 0.7)
 	for s = -1, 1, 2 do
@@ -124,12 +119,11 @@ local function build(w)
 		for _, z in { -26, 21, 68 } do
 			w.Prop("OlympusBeam", CF(47 * s, 60, z) * turn)
 		end
+		w.Prop("OlympusCliff", CFrame.lookAt(V(120 * s, 78, -4), V(0, 78, -4)), 0.8) -- the mountain of section 11 stands behind the columns
 		w.Prop("OlympusDoor", CF(44 * s, -16, -125) * ANG(0, -rad(14) * s, 0)) -- the golden gate far behind the king
 		w.Prop("OlympusDoor", CF(30.3 * s, -0.2, 91) * ANG(0, rad(30) * s, 0) * CF(-12.4 * s, 0, 0), 0.62) -- the door he comes through stands open
-		for _, q in { { "Bank", 100, -24, 70, 1.1, 90 }, { "Bank", 150, -10, -60, 1.8, 90 }, { "Tower1", 330, 40, 250, 1.2 }, { "Tower2", 300, 30, -330, 1.3 }, { "Puff1", 78, -24, 112, 2.2 }, { "Puff1", 66, -12, -64, 2.6 },
-			{ "Puff2", 26, -15, -84, 2.6 }, { "Puff2", 58, -28, 150, 2 } } do
-			w.Cloud(q[1], CF(q[2] * s, q[3], q[4]) * (if q[6] then ANG(0, rad(q[6]) * s, 0) else turn), q[5])
-		end
+		w.Cloud("Puff2", CF(26 * s, -15, -84) * turn, 2.6)
+		w.Cloud("Puff2", CF(58 * s, -28, 150) * turn, 2)
 		for i, z in { -26, -5 } do
 			local at = V(11.5 * s, 0.24, z)
 			local coal = Sets.Parts(w.Prop("OlympusBowl", CF(at)), "GlowCoal")[1]
@@ -162,8 +156,7 @@ end
 
 return WingStage.New({
 	Slot = "Olympus", Tier = 11, Build = build,
-	Light = { ClockTime = 13.4, Brightness = 1.25, ExposureCompensation = -0.05, FogEnd = 9000, Ambient = rgb(98, 84, 110), OutdoorAmbient = rgb(140, 120, 142), AtmosphereDensity = 0.12, AtmosphereColor = rgb(255, 216, 170), AtmosphereDecay = rgb(160, 116, 130) },
-	Haze = rgb(255, 232, 196), Cloud = rgb(255, 240, 216), Grade = { Tint = Color3.new(1, 1, 1), Contrast = 0.1, Saturation = 0.06, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Grade = AIR.Grade, Cloud = rgb(255, 240, 216),
 	Bed = "BedOlympus", Cue = "CueOlympus", Dust = false,
 	Sound = { land = false, grab = "SwordTouch", answer = "StoneTurn" },
 	Arrive = function(u)

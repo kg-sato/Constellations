@@ -257,18 +257,18 @@ come and the last picture are the film's own and stay. He always comes in the pa
 
 ### 2 Rainbow: the lake
 New on 2026-12-28 after the template (WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s; the rain roof, the ride down the valley, the ski jump, the flight over the pool and the mirror image are gone.
-Place: a round lake with stepping stones between two waterfalls, after the rain. All of it is slate and moss; in the water stands an arch of seven bands, 84 studs high (`RainbowBands`: each band in five heights, so that a colour can climb it), that has lost its colours. Sky 1, the grade's saturation -0.4 until the colours are back.
+Place: a round lake with stepping stones between two waterfalls, after the rain, in the look of section 2 (docs/FILM_KIT.md): shores, falls and lollipops out of cubes, its own walls (`CumulusWall`) all round. All of it is slate at first; in the water stands a stepped rainbow of seven bands, 84 studs high (`RainbowBands`: each band in five heights, so that a colour can climb it), that has lost its colours. Sky 2, turned so that its painted rainbow is out of the picture; the grade's saturation -0.5 until the colours are back.
 - 0 to 1.5: he shoots off the end of the slide with both arms up and splashes onto the first stone.
 - 1.5 to 3.3: three hops from stone to stone, a harp note each; the whole grey arch before him.
 - 3.3 to 4.6: a drop that goes through all colours hangs over the middle stone; he pokes it with one finger.
-- 4.6 to 6: it flies apart to both feet of the arch; the seven colours climb it one after the other, each with its note, hills, trees, grass and water get theirs, flowers spring up, the sun comes.
+- 4.6 to 6: it flies apart to both feet of the arch; the seven colours climb it one after the other, each with its note, walls, shores, lollipops and water get theirs, flowers spring up, the sun comes.
 - 6 to 7.9: seven ribbons leave the bands and run onto his back, the wings grow out of them.
 - 7.9 to 11.4: one beat, and he hangs in the opening of the arch; cards, name.
 The short cut (6 s) begins at the drop. Sounds: BedSky, CueRainbow, SurfRide, WaterSplash, HarpNote.
 
 ### 3 Thunderbolt: the tower
 New on 2026-12-28 after the template: one place, six pictures, 11.4 s; the hunt, the caught bolt, the dashes from rod to rod, the plunge and the last little spark are gone.
-Place: night. A cliff over a black sea (two `ThunderSpire` against each other), at its end a crown of seven iron rods, 86 studs high (`ThunderRod`, six round a higher one), a wreath of storm clouds round its top. Night blue and white-blue. Sky 3.
+Place: a cliff over a black sea in the look of section 3: basalt plates with studs and mossy columns (two `ThunderSpire` against each other), at its end a crown of seven stepped pillars with iron heads, 86 studs high (`ThunderRod`, six round a higher one), a wreath of storm clouds round its top, the section's own spires (`StormWall`) all round. The seams in all of it are dark until the tower burns. Mauve, night blue and white-blue. Sky 3.
 - 0 to 1.5: a gust throws him onto the rock, head over heels; one knee, one arm before his face.
 - 1.5 to 3.3: he leans into the wind, the rainbow wings blown back; the dark tower before him.
 - 3.3 to 4.6: a small bolt sticks in the stone and still glows; he touches it and his hand jumps back.
@@ -279,18 +279,18 @@ Nothing blinks: every light goes on once and stays. The short cut begins at the 
 
 ### 4 Aero Jet: the deck
 New on 2026-12-28 after the template: one place, six pictures, 11.4 s; the runway, the tower, the tests, the countdown, the catapult, the fall and the flight with the toy jets are gone.
-Place: a round deck above a sea of cloud in golden evening light (`JetsTable`, 3.2 times as large as it was made), on it four robot arms, one and a half times as large as before (hands 33 to 36 studs up when they stand). Orange, white and navy, one red button. The painted golden sky is set by hand.
+Place: a round deck of the station in section 4, high over the blue world (`JetsTable`, hull plates with studs, blue cells, rings of lamps), the station's own walls (`OrbitHull`) all round, the ringed planet of sky 4 behind it. On it four robot arms out of cubes and panels (hands 33 to 36 studs up when they stand). Orange, white and navy, one red button.
 - 0 to 1.5: he rides up through the deck on a round lift, his hands on his hips.
 - 1.5 to 3.3: he marches along a line of lamps that light up before him, the four arms asleep with their hands on the floor.
 - 3.3 to 4.6: he presses the large red button with his flat hand.
 - 4.6 to 6: the rings of lamps light up from the middle to the rim, a light runs round it both ways, the arms stand up like petals and bend over him.
 - 6 to 7.9: they hold out the parts of his wings and bolt them on: the pack, one wing, the other.
-- 7.9 to 11.4: one beat, and he hangs between the open hands, the low sun behind them; cards, name.
+- 7.9 to 11.4: one beat, and he hangs between the open hands, the ringed planet behind them; cards, name.
 The short cut begins at the button. Sounds: BedHangar, CueJets, RobotArm, ClampLock, CountBeep, TurbineSpool.
 
 ### 5 Lunar Crystal: the seed
 Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md) (owner: "Follow that same prototype / timing scheme for the rest"): one place, six pictures, 11.4 s and the clouds before it. The great bud that closed over him, the pane before his face, the likenesses in hollow crystals and the leap on the rim are gone.
-Place: a crater of the moon, violet-blue slabs with a wall of blocks round it; at its end a closed crystal bud 48 studs high, behind that the huge blue planet. Black sky, one low light. Sky 5.
+Place: a crater of the moon in the look of section 5: its own crater walls all round, a floor of studded plates with stepped cracks, all out of cubes (docs/FILM_KIT.md); at its end a closed crystal bud 48 studs high, behind that the huge blue planet, a ball of cubes. The light and haze of section 5, sky 5.
 - 0 to 1.5: he sinks down without weight, turns once and lands.
 - 1.5 to 3.3: two long slow leaps towards the bud, small in the whole crater.
 - 3.3 to 4.6: his hand comes down on the point of a small crystal; it lights up. (Its place is measured from his hand, so it fits every avatar.)
@@ -301,7 +301,7 @@ The short cut (6 s) begins at the small crystal. Sounds: BedMoon, CueMoon (its p
 
 ### 6 Galaxy Starlight: the drawing
 Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s and the clouds before it. The chase from star to star, the cord in his hand, the sky's wings that beat and shut over him, the view from above and the small planet are gone.
-Place: open space over a sea of pink and violet clouds of stars; at its end, 190 studs wide, a drawing of a pair of wings: 27 stars and the lines between them, all out. Navy sky; gold only for what is alive. Sky 4.
+Place: a ravine under the stars in the look of section 6 (docs/FILM_KIT.md): terraces of violet star rock with pale ledges and a gold edge (`StarsLand`), the section's crags (`NebulaCrag`) on both sides; over its end, 190 studs wide, a drawing of a pair of wings: 27 stars and the lines between them, all out. Light of section 6, but Sky 4, turned: the section's own is full of painted gold lines that would be read as part of the drawing.
 - 0 to 1.5: he floats in head down, wakes, turns over and lands on a star stone.
 - 1.5 to 3.3: from stone to stone, his arms out as on a beam; each lights up while he stands on it, one note higher each.
 - 3.3 to 4.6: nose to nose with the small star; it bumps him and laughs at us.
@@ -312,7 +312,7 @@ The short cut (6 s) begins nose to nose. Sounds: BedStars, CueStars (its peak is
 
 ### 7 Magma Core: the one blow
 Recut on 2026-12-28 after the Sandglass film (docs/WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s. The flight in, the giants round the altar, the three blows, the wings as large as a house and the looks over the shoulder are gone. It is also the film of a pair without one of its own.
-Place: a hall of black stone over a lake of lava that also runs down between its piers; in it an anvil as long as a street, behind it the stone smith, 70 studs high from the hips, a furnace in his chest; behind him the fire. Sky 7. Models: `tools/art/wing_sets_forge.py`.
+Place: a gorge between the lava cliffs of section 7 (its own wall model, violet in the shade, orange seams), in it a lake of lava with rafts of crust; three stepped arches carry the chain; an anvil as long as a street, behind it the stone smith, 70 studs high from the hips, a furnace in his chest; behind him a stepped gate full of fire. Sky 7, light of section 7. Models: `tools/art/wing_sets_forge.py`, the smith in `film_figures.py`.
 - 0 to 1.5: he rides down on the hook of a chain, one foot in it, one hand on it.
 - 1.5 to 3.3: along the edge of the anvil, his arms out like on a rope, the smith asleep at its end.
 - 3.3 to 4.6: on one knee before a piece of ore that glows; he touches it, it is hot.
@@ -323,7 +323,7 @@ The short cut (6 s) begins at the ore. Sounds: BedForge, CueForge (its peak is t
 
 ### 8 Frost Phoenix: the hatching
 Recut on 2026-12-28 after the Sandglass film: one place, six pictures, 11.4 s. The chick, the hug with the old wings, the ride, the glacier and the flowers with the stats are gone.
-Place: a hall of blue ice as high as a cathedral, the morning falls through a hole in its roof; a nest of ice blocks and frosted boughs, in it an egg 38 studs high with a round pane. One warm yellow: the light in the egg. Sky 8. Models: `tools/art/wing_sets_phoenix.py`.
+Place: a floor of studded floes between the glaciers of section 8 (its own wall model, lamps on their ring road), Saturn and the stars above; a stepped tunnel; a nest of cubes and in it an egg of cubes, 38 studs high, with a round pane, white before the dark sky. One warm yellow: the light in the egg. Sky 8, light of section 8. Models: `tools/art/wing_sets_phoenix.py`, the bird in `film_figures.py`.
 - 0 to 1.5: he shoots out of a tunnel on his seat, his arms in the air.
 - 1.5 to 3.3: cold, his arms round himself, up to the egg.
 - 3.3 to 4.6: beside the pane, his warm hand flat on the ice; behind it an eye opens and looks at him, a warm light goes on.
@@ -334,7 +334,7 @@ The short cut (6 s) begins at the pane. Sounds: BedIce, CuePhoenix, CrystalRing,
 
 ### 9 Cyber Mecha: the level
 Anew on 2026-12-27 after the template (`WING_FILM_TEMPLATE.md`): one place, six pictures, 11.4 s; the flat run from the side in steps of eight a second, the crusher, the great leap, the flight down the avenue, the table that turns and the score bar are gone.
-Place: a town like an old jumping game, asleep at night: dark violet houses, only the edges of the blocks shine in mint and pink. At its end a gate of two rings of six sides, 80 studs high. Sky 9.
+Place: a town like an old jumping game, asleep at night, in the look of section 9: towers of hull with ledges, buttresses and windows, behind them the section's own walls (`MothershipHull`); only the edges of the studded blocks shine in mint and pink. At its end a gate of two rings of six sides in steps of cubes, 80 studs high. Sky and light of section 9, the sun behind the lens that looks at the gate.
 - 0 to 1.5: he jumps out of a pipe of three hexagons and lands on the first block.
 - 1.5 to 3.3: three hops, from block to block, he small, the dark gate before him.
 - 3.3 to 4.6: over him hangs the one hexagon that shines; he jumps and knocks against it with his fist from below.
@@ -345,7 +345,7 @@ Sounds: BedArcade, CueArcade, ArcadeJump, ArcadeCoin, ArcadePower, CogTurn.
 
 ### 10 Void Raven: the black sun
 Anew on 2026-12-27 after the template: one place, six pictures, 11.4 s; the raven on his head, the flock that closes over him, the black with the eyes, the giant wings and the places where he is here and there are gone.
-Place: a road of flat stones between dead trees in pale ash-violet mist, at its end a broken arch and behind it a black sun 64 studs wide. Nearly one colour, black shapes before pale mist; magenta only in eyes, feather and ring.
+Place: a road of studded plates between dead trees of cubes, in the look of section 10: on both sides the section's own walls full of windows (`AccretionWall`), violet haze; at its end a broken cloister in steps and behind it a sun of cubes, nearly black, 64 studs wide. Magenta only in eyes, feather and ring.
 - 0 to 1.5: he steps out of the mist and stops.
 - 1.5 to 3.3: he goes on towards the sun, small; one raven after another on the boughs turns after him and opens its eyes.
 - 3.3 to 4.6: one with a tuft sits on a stump, bows and holds a black feather with a shining quill out to him; he takes it.
@@ -356,7 +356,7 @@ Sounds: BedRavens, CueRavens, RavenCaw, RavenFlock, EyeOpen, ShadowStep, Feather
 
 ### 11 Olympian: the knighting
 Recut on 2026-12-27 after WING_FILM_TEMPLATE.md: one place, six pictures, 11.4 s and the clouds before it; the stair, the trip on the last step, the two touches of the sword, the wings of stone and the bow at the end are gone.
-Place: the white and gold hall of the gods over the clouds, a red carpet from an open golden door to the greatest king, three smaller kings on each side. Sky 11.
+Place: the white and gold hall of the gods over the clouds, a red carpet from an open golden door to the greatest king, three smaller kings on each side. Sky 11. Since 28 December in the look of section 11: cubes, studs, its light and haze, its own mountain (OlympusCliff) behind the columns.
 - 0 to 1.5: he walks out of the light of the door, looks up and stands still.
 - 1.5 to 3.3: down the carpet between the six kings, he small, the greatest at its end with his sword on its point.
 - 3.3 to 4.6: he kneels and lays his hand on the point of the sword; light runs up the blade.
@@ -367,7 +367,7 @@ The short cut (6 s) begins with his hand on the sword. Sounds: BedOlympus, CueOl
 
 ### 12 Astral Glass: the window
 Recut on 2026-12-27 after WING_FILM_TEMPLATE.md: one place, six pictures, 11.4 s and the clouds before it; the crash, the frozen splinters, the walk over the panes, the time that runs back and the three numbered panes are gone.
-Place: a round hall of glass ribs over the clouds with one round window 90 studs wide at its end, whole and standing on the floor, its light on the glass floor; a few loose panes hang in the hall. Sky 12.
+Place: a round hall of glass ribs over the clouds with one round window 90 studs wide at its end, whole and standing on the floor, its light on the glass floor; a few loose panes hang in the hall. Sky 12. Since 28 December the ribs and the floor are cubes with studs and the colonnades of section 12 (PantheonColonnade) stand round the hall, in its light and haze; the window is as it was.
 - 0 to 1.5: he glides in on a ray of coloured light, standing, and lands softly.
 - 1.5 to 3.3: over the glass floor between the hanging panes, he small, the whole window before him.
 - 3.3 to 4.6: before a loose pane, without the pair he came in; his likeness in it has wings and lays its finger to his (Actor:Twin), a ring runs over the glass.
@@ -378,7 +378,7 @@ The short cut (6 s) begins at the loose pane. Sounds: BedGlass, CueGlass (its pe
 
 ### 13 Sandglass: the tomb
 Recut on 2026-12-27 (owner: "Should be 10 - 15 sec max, change the cutscene to be more basic"): one place, six pictures, 11.4 s and the clouds before it; the run up the stairs, the doors, the rising sand and the desert are gone.
-Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light in which dust hangs; four falcon statues as high as houses, huge cog wheels in the walls, at its end a sandglass 40 studs high whose sand has stopped. Sky 13.
+Place: a buried hall of sandstone and dark bronze, lit by shafts of amber light in which dust hangs; four falcon statues as high as houses, huge cog wheels in the walls, at its end a sandglass 40 studs high whose sand has stopped. Sky 13. Since 28 December its stone, statues, wheels and the frame of the glass are cubes, the walls in the layers of section 13; light, glass, sand and feather are as they were.
 - 0 to 1.5: he slides down a rope with the light through the roof and lands in a crouch.
 - 1.5 to 3.3: on tiptoe between the statues, he small in the whole hall.
 - 3.3 to 4.6: in the glass stands a feather of amber; he reaches in and has it.
@@ -389,18 +389,18 @@ The short cut (6 s) begins at the feather. Sounds: BedTomb, CueTomb (its peak is
 
 ### 14 World Tree: the blossom
 Anew on 2026-12-27 after the template: one place, six pictures, 11.4 s; the dance on the beat, the roots that carried him, the rings of light with the moth, the view from above and the bow are gone.
-Place: a clearing under roots as thick as houses, at night: moss green, bark, warm gold lights; mushrooms round a pond; on the trunk at its end a closed blossom as high as a house. Sky 14.
+Place: a clearing between the trunks of section 14 (`TrunkWall`, with their moss, lanterns and blue mushrooms), all in cubes: moss in studded plates, mushrooms in steps round a pond; on the trunk at its end a closed blossom as high as a house. Sky and light of section 14.
 - 0 to 1.5: he drops from a root onto a mushroom's cap and bounces once.
 - 1.5 to 3.3: three hops from cap to cap over the pond, a drum under each; each cap lights up. The green bud hangs over the clearing.
 - 3.3 to 4.6: he touches a bud as small as his hand: it nods, turns gold and opens.
 - 4.6 to 6: the great one does the same: gold runs up the veins of the trunk, it bends down to him and opens six petals, all mushrooms light up, lights rise out of the moss.
 - 6 to 7.9: twigs and leaves grow out of his back like a shoot.
 - 7.9 to 11.4: one beat, and he hangs before the heart of the open blossom; cards at the left, the name low at the right.
-Build: the petals of both blossoms are caps of `GroveShroom`, stretched. Sounds: BedGrove, CueGrove, MushroomDrum (Pitch), LightChirp, LeafRush, SparkleRise.
+Build: both blossoms are `GroveFlower`, six petals of cubes; the gold is `GroveVeins`, steps of light laid onto the front of the wall itself (after a change of `TrunkWall` build it again). Sounds: BedGrove, CueGrove, MushroomDrum (Pitch), LightChirp, LeafRush, SparkleRise.
 
 ### 15 Starsea: the sleeper in the reef
 Recut on 2026-12-28 after the Sandglass film: one place, six pictures, 11.4 s. The boat, the rod, the ride on the rope, the island, the old fish in a hat and the rainbow are gone.
-Place: a blue hall of coral under water, shafts of sun, stars instead of a ground; under an arch of rock lies a giant 80 studs long that has slept so long that corals grow on its back. Sky 15. Models: `tools/art/wing_sets_lagoon.py`.
+Place: a basin under water, lilac rock in steps with sand on the edges, stars instead of a ground, round it the reef walls of section 15 (its own wall model); shafts of sun; reefs with staghorn corals of cubes; under a great arch of red coral lies a giant 80 studs long that has slept so long that corals grow on its back. Sky 15, light of section 15. Models: `tools/art/wing_sets_lagoon.py`, the giant and the fish in `film_figures.py`.
 - 0 to 1.5: he dives in head first through a ring of bubbles.
 - 1.5 to 3.3: he swims, small, small fish after him, to the arch and the sleeper.
 - 3.3 to 4.6: he touches the tip of its nose; beside him an eye as large as he is opens.
@@ -411,11 +411,11 @@ The short cut (6 s) begins at the nose. Sounds: BedLagoon, CueLagoon, WaterSplas
 
 ### 16 First Light: the last night
 Made anew on 2026-12-28 after [WING_FILM_TEMPLATE.md](WING_FILM_TEMPLATE.md): one place, six pictures, 11.4 s and the clouds before it. The golden rope, the fifteen old pairs that pull with him, the three hauls, his long shadow and the look over his shoulder are gone.
-Place: a sea of cloud in the last night, black-violet; on its horizon, as large as a hill, the sun, dark and cold. Sky 16, from night to morning within the film.
-- 0 to 1.5: a small flame between his hands lights his face; with it he sinks down through the black.
-- 1.5 to 3.3: he carries it over the clouds, small before the dark sun.
+Place: the pearl plain of section 16 (docs/FILM_KIT.md) in the last night, long slabs with gold lips between the section's towers (`RadiantWall`); in a slot of the plain, as large as a hill, the sun, a disc out of cubes, dark and cold. The models wear the section's daylight; the film lays the night over them (PLAIN, DISC, LAMPS) and takes it off, so the morning is the section's own look and sky (Sky 16).
+- 0 to 1.5: a small flame between his hands lights his face; with it he sinks down through the night.
+- 1.5 to 3.3: he carries it over the plain, small before the dark sun.
 - 3.3 to 4.6: he sets the flame to the sun's face, half turned to us.
-- 4.6 to 6: the sun catches fire and rises; violet, rose and gold run over the clouds towards us.
+- 4.6 to 6: the sun catches fire and rises; violet, rose and then daylight run over the plain towards us.
 - 6 to 7.9: eight rays reach from the sun for his back and become the wings.
 - 7.9 to 11.4: one beat, and he hangs before the whole sun; cards left, name low right.
 The short cut (6 s) begins with the flame at the sun. Sounds: BedDawn, CueDawn (its peak is the beat), FireBowl, FireWings, SparkleRise.
