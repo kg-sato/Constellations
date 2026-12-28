@@ -67,7 +67,7 @@ def head(b, clay):
     K.brow(f, TOP, ((.05, -.96, .23), (.24, -.88, .33), (.54, -.66, .46), (.84, -.26, .54)), .13, .10)
     B.eyes(b, clay, COAT, DEEP, NOSE, PIT, GLOW, -16, -14, .84)
     one((0, -1.10, .075), (.185, .09, .090), (8, 0, 0), NOSE, bev=.06)
-    f.add((.090, -1.185, .055), (.045, .02, .032), tone=PIT, twin=True, bev=0)
+    B.nostrils(f, .090, .055, .045, .032, PIT)
     # sabres, small teeth between and behind them, tongue
     B.teeth(f, (.065, -1.03, -.17), (.175, -1.01, -.18), 2, -.13, .050, "HeadFace")
     B.teeth(f, (.40, -.72, -.24), (.46, -.50, -.28), 2, -.13, .055, "HeadFace")
@@ -116,7 +116,8 @@ def sculpt(b, clay):
     n = np.cross((1.0, 0, 0), t)
     for x, long, tone in ((0, 1.75, FIN), (1, 1.45, PLATE), (-1, 1.45, PLATE)):
         a = A((x, 0, 0))
-        clay.tube("Tail2", [p - t * .30 + a * .10, p + t * long * .30 + a * .40, p + t * long * .62 + a * .56, p + t * long + a * .74], [(.16, .10), (.27, .11), (.26, .09), (.05, .03)], n, tone)
+        e = 0 if x else .035                                # the middle one is thicker: no two of them end in one plane
+        clay.tube("Tail2", [p - t * .30 + a * .10, p + t * long * .30 + a * .40, p + t * long * .62 + a * .56, p + t * long + a * .74], [(.16, .10 + e), (.27, .11 + e), (.26, .09 + e), (.05, .03 + e / 2)], n, tone)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

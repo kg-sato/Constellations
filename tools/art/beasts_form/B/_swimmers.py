@@ -225,8 +225,10 @@ def spot(clay, part, p, out, r, tone, thick=.03, high=1.0, twin=False, up=(0, 0,
 
 
 def mark(f, path, sizes, out, tone, part=None, twin=True, n=8, lift=.04):
-    """a stripe that lies on the skin of a Frame's part: every place of the path is brought to the surface along `out`, the stripe stands `lift` out of it"""
-    o = X.unit(f.R @ A(out, float))
+    """a stripe that lies on the skin of a Frame's part: every place of the path is brought to the surface along `out`, the stripe stands `lift` out of it; three pieces to a stretch, or it would dip under a bulge"""
+    o, s = X.unit(f.R @ A(out, float)), np.linspace(0, len(path) - 1, 3 * len(path) - 2)
+    path, sizes = (A([np.interp(s, np.arange(len(path)), A(q, float)[:, i]) for i in range(len(q[0]))]).T for q in (path, sizes))
+    tone = [q for q in tone for _ in range(3)] if isinstance(tone, list) else tone
     sizes = [(w * f.k, t * f.k) for w, t in sizes]
     f.clay.tube(part or f.part, [touch(f.clay, f.part, f.at(p), o) + o * (lift - t) for p, (_, t) in zip(path, sizes)], sizes, o, tone, twin=twin, n=n)
 

@@ -69,7 +69,7 @@ def head(b, clay):
     K.cheeks(f, SAND, wide=1.10)
     K.lips(f, CREAM, long=1.12, gum=MAW)
     K.jaw(j, SAND, long=1.10)
-    f.add((0, -1.04, -.150), (.20, .68, .02), tone=MAW, bev=0)
+    f.add((0, -1.04, -.166), (.20, .68, .02), tone=MAW, bev=0)
     j.add((0, -.94, -.226), (.19, .56, .02), tone=MAW, bev=0)
     clay.tube("Head", [A((0, -1.80, 5.16)), A((0, -2.24, 5.26)), f.at((0, .20, .10))], [(.58, .54), (.62, .58), (.66, .62)], (0, -.1, 1), SAND)
     # the helmet: great scales from the snout to the nape, one over the next, brows of the same armour
@@ -78,7 +78,7 @@ def head(b, clay):
     B.tube(f, [(.10, -1.06, .30), (.26, -.90, .42), (.54, -.60, .54), (.84, -.14, .68), (1.00, .22, .80)], [(.06, .05), (.13, .09), (.14, .10), (.09, .07), (.02, .02)], (.1, -.45, 1), PLATE, twin=True)
     B.eyes(b, clay, SAND, CLAY, DEEP, PIT, GLOW, -18, -16, .90)
     f.add((0, -1.82, .055), (.165, .07, .085), tone=DEEP, bev=.04)
-    f.add((.075, -1.892, .06), (.038, .02, .034), tone=PIT, twin=True, bev=0)
+    B.nostrils(f, .075, .06, .038, .034, PIT)
     # a crest of long blades behind the skull
     for x, y, z, d, q in ((0, .40, .54, (0, 1, .62), 1.35), (.34, .40, .44, (.42, 1, .48), 1.15), (.56, .32, .20, (.85, 1, .20), .95), (.60, .28, -.08, (.9, 1, -.25), .72)):
         p, w = f.at((x, y, z)), X.unit(f.R @ A(d, float))

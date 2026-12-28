@@ -84,7 +84,7 @@ def head(b, clay):
     # the ears lie half back: three steps to a point, a rim on both sides of a dark inside
     a, z = A((.43, .14, .46)), A((.78, .74, 1.46))
     up = X.unit((.30, -.80, .45))
-    for c, w, t, tone in (((0, .46), .185, .055, SILVER), ((.40, .76), .135, .050, SILVER), ((.70, .92), .080, .045, WHITE), ((.88, 1.0), .040, .040, WHITE)):
+    for c, w, t, tone in (((0, .46), .185, .055, SILVER), ((.40, .76), .135, .044, SILVER), ((.70, .92), .080, .033, WHITE), ((.88, 1.0), .040, .022, WHITE)):
         f.bar(a, z, up, w, t, tone, twin=True, part="EarL", cut=c, bev=0)
     side = np.cross(X.unit(z - a), up)
     for s in (-1, 1):

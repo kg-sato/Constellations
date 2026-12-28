@@ -62,7 +62,7 @@ def head(b, clay):
     f, j = b.head, b.jaw
     S.face(b, "serpent", YELLOW, LIGHT_Y, GUM, MAW, AMBER, wide=.86, high=.80, long=1.04, crown=NAVY)
     S.eye(b, clay, EYES, LOOK, EYE_S, YELLOW, YELLOW, NIGHT, PIT, ((.08, -1.02, .25), (.22, -.84, .36), (.46, -.52, .46), (.66, -.06, .50)), LIGHT_Y, fall=-17, slant=-16, wide=.115, thick=.07)
-    S.nose(f, -1.72, .115, .10, LIGHT_Y, PIT, .075)
+    S.nose(f, -1.765, .115, .10, LIGHT_Y, PIT, .075)
     up = f.R @ A((0, -.4, 1.0))
     S.horn(clay, "Head", [f.at(p) for p in HORNS[0]], up, .37, (NIGHT, NAVY, NAVY, STEEL, BONE), twin=True)
     S.horn(clay, "Head", [f.at(p) for p in HORNS[1]], up, .25, (NIGHT, NAVY, STEEL), m=5, twin=True)

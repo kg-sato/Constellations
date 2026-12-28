@@ -38,7 +38,8 @@ HEADS = {
 
 def start(b, clay, P, k, tilt, gape, hinge, eyes, look, s, size, colour, kept=(), take={}):
     """empties the carved parts but for the lids and the parts in `kept`; take = {part: which(middle, colour)}: of these parts the finely cut pieces stay for which it holds. It sets the frames of head and jaw (their place P, size k, how far the nose points down, how far the jaw is open) and the eyes"""
-    b.kept = {}
+    v = np.vstack([A([tuple(q) for q in p.verts]) for p in b.pet.parts.values() if p.kind != "lid" and p.verts])
+    b.box, b.kept = (v.min(0), v.max(0)), {}
     for n, p in b.pet.parts.items():
         if n in take:
             for k_ in ("cols", "faces", "uvs"):
@@ -59,6 +60,22 @@ def back(b):
     """the things of the head that start() took aside; the first line of a gear()"""
     for n, s in b.kept.items():
         b.put(n, s, studs=False)
+
+
+def reach(b):
+    """the last line of a gear() whose creature stays short of the box of its carved twin: the outermost stretch grows evenly until it touches the box. Without it BM.boxed pulls single
+    corners there, and a spike stands on a horn or a claw"""
+    parts = list(b.pet.parts.values())
+    used = [(p.kind, p.verts[i]) for p in parts for i in {i for f in p.faces for i in f}]
+    for ax in range(3):
+        for edge, s in ((b.box[0][ax], -1), (b.box[1][ax], 1)):
+            end = max(q[ax] * s for kind, q in used if kind != "lid")
+            short = edge * s - end
+            if short > .02:
+                for _, q in used:
+                    t = (q[ax] * s - end) / (6 * short) + 1  # 0 where the stretch begins, 1 at its end
+                    if t > 0:
+                        q[ax] += s * short * t
 
 
 def face(b, rows, coat, light, gum, maw, chin, wide=1.0, high=1.0, long=1.0, cheek=None, crown=None, below=None):

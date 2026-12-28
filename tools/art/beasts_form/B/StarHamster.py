@@ -53,7 +53,7 @@ def head(b, clay):
     K.brow(f, LIGHT_, ((.10, -.92, .32), (.28, -.86, .43), (.56, -.64, .56), (.86, -.26, .64)), .13, .10)
     B.eyes(b, clay, MASK, SHADY, NOSE, PIT, GLOW, -16, -14, .92)
     one((0, -1.13, .085), (.155, .09, .095), (8, 0, 0), NOSE, bev=.06)
-    f.add((.075, -1.215, .065), (.040, .02, .034), tone=PIT, twin=True, bev=0)
+    B.nostrils(f, .075, .065, .040, .034, PIT)
     # two chisels in front, one of them broken, fangs beside them, square teeth behind
     for x, long in ((.097, .42), (-.097, .26)):
         one((x, -1.06, -.16 - long / 2), (.084, .06, long / 2), tone=B.TOOTH, part="HeadFace", bev=0)
@@ -64,7 +64,7 @@ def head(b, clay):
     # round ears, the right one torn
     for s, part, line, w in ((1, "EarL", ((.58, .34), (.70, .54), (.86, .78), (.95, .95)), (.16, .27, .29, .17)), (-1, "EarR", ((.58, .34), (.70, .54), (.84, .72), (.98, .80)), (.16, .26, .24, .09))):
         for y, k, tone in ((.11, 1.0, COAT), (.03, .64, MASK)):
-            B.tube(f, [(x * s, y, z) for x, z in line[:4 if k == 1 else 3]], [(q * k, .11) for q in w], (0, -1, 0), tone, part=part)
+            B.tube(f, [(x * s, y, z + .05 * (k < 1 and x < .6)) for x, z in line[:4 if k == 1 else 3]], [(q * k, .11) for q in w], (0, -1, 0), tone, part=part)
     # its hair: pale locks behind the cheeks, a ridge from the brow over the skull
     for y, z, long in ((.10, .20, .92), (.14, -.10, 1.0), (.06, -.34, .86)):
         p = f.at((.70, y, z))

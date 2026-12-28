@@ -166,6 +166,7 @@ def gear(b, clay):
         if part == "Tail2":
             set_, stone = X.jewel(LINE[i] + BACK[i] * r * 1.02, BACK[i], .17, (60, 226, 160), "gold", 8, t)
             put(part, set_, stone)
+    S.reach(b)
 
 
 if __name__ == "__main__":

@@ -100,7 +100,7 @@ def head(b, clay):
     for i in range(4, 36, 4):
         t, r = X.unit(c[i + 1] - c[i - 1]), .40 * (1 - .92 * (i / 48) ** 1.25)
         S.pod(clay, "HornGlow", [c[i] - t * .055, c[i] + t * .055], [(r * 1.07, r * .87)] * 2, (1, 0, 0), SHINE, twin=True, cut=.30)
-    for x, long, w in ((0, 1.45, .30), (.17, 1.10, .22), (-.17, 1.10, .22)):      # the beard: three closed locks that go from foam to sea
+    for x, long, w in ((0, .95, .30), (.17, .75, .22), (-.17, .75, .22)):      # the beard: three closed locks that go from foam to sea
         S.pod(clay, "Jaw", [j.at(p) for p in ((x * .6, -1.02, -.36), (x, -1.14, -.62), (x * 1.1, -1.20, -.36 - long * .55), (x * .9, -1.12, -.36 - long * .85))], [(w * .8, .16), (w, .20), (w * .7, .15), (.02, .03)], (0, -1, 0), [WHITE, AQUA, TEAL], "trap")
     S.teeth(f, "HeadFace", [(.08, -1.40, -.12, .14, .046), (.20, -1.10, -.15, .14, .046), (.27, -.86, -.18, .14, .046)], BONE, -1)
     S.teeth(j, "JawFace", [(.07, -1.26, -.24, .16, .046), (.16, -1.06, -.24, .14, .044)], BONE, 1)
@@ -199,6 +199,7 @@ def gear(b, clay):
         b.solid(of(i) + "Glow", [F.gem(p + o * .03, o, 4, .28 if i % 4 == 1 else .21, .08, .09)], LIGHT)
     for s in (1, -1):
         b.solid("Tail2Glow", [F.gem(t + (t - PATH[20]) * .10, np.cross(_d, _s), 4, .20, .07, .07) for t in FLUKE[s][1:4]], LIGHT)
+    S.reach(b)
 
 
 if __name__ == "__main__":

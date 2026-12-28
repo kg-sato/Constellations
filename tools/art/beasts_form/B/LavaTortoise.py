@@ -128,7 +128,7 @@ def head(b, clay):
     K.jaw(j, HIDE(.22), rows=[(-.06, -.56, -.26, .50, .52, .10), (-.50, -.54, -.27, .43, .45, .09), (-.88, -.50, -.27, .32, .34, .07), (-1.10, -.45, -.27, .21, .23, .05)])
     clay.tube("Head", [f.at(q) for q in ((0, -.84, .15), (0, -1.12, .12), (0, -1.36, .00), (0, -1.45, -.20), (0, -1.39, -.44))],
               [(h * HEAD_K, w * HEAD_K) for h, w in ((.34, .37), (.30, .30), (.22, .21), (.14, .13), (.04, .04))], (1, 0, 0), [STONE(-.15), STONE(.05), STONE(.20), STONE(.45)])
-    one((0, -.60, -.20), (.33, .46, .02), (0, 0, 0), GUM, bev=0)
+    one((0, -.58, -.20), (.25, .38, .02), (0, 0, 0), GUM, bev=0)
     two((.16, -1.12, .36), (.045, .06, .03), (16, 0, 0), PIT, bev=0)
     # the eye in its closed frame under one heavy brow
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, SKIN), SKIN, LOW, LOW, PIT, fall=-14, slant=-10, s=1.16)

@@ -199,6 +199,7 @@ def gear(b, clay):
             put(tag, X.rings(rows, [KELP[1], KELP[2], KELP[2], KELP[2], KELP[1], KELP[2], KELP[1], KELP[1], KELP[1]]))
     p, _ = S.lay(clay, "Body", (-.92, -1.15, 2), (0, 0, 1))
     put("Body", Y.tree(p - (0, 0, .06), (-.4, .1, 1), (0, 1, 0), .62, .13, 1, [(0, (170, 40, 80)), (1, (255, 110, 120))], [(0, (255, 214, 190)), (1, (255, 236, 214))], 40, seed=3))
+    S.reach(b)
 
 
 if __name__ == "__main__":

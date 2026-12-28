@@ -1,7 +1,7 @@
 """_brutes: the anatomy that the upright brutes and the machines share, in few closed pieces (docs/FORM_LOOK.md). All take their places from the carved builder.
-Brutes      APE: a head with a flat face and a heavy under jaw, for K.skull, cheeks, lips, jaw (rows=). face, eyes, shed: for prepare() and the head. trunk: hoops up a leaning trunk. breast, belly: its muscles. vein: a line of light. arm, hand, fist: from the
+Brutes      APE: a head with a flat face and a heavy under jaw, for K.skull, cheeks, lips, jaw (rows=). face, eyes, nostrils, shed: for prepare() and the head. trunk: hoops up a leaning trunk. breast, belly: its muscles. vein: a line of light. arm, hand, fist: from the
             deltoid to the claws (places as in beasts/_brute.py). pillar: a short thick leg, limb: one with a knee. foot: a paw. pelt: rows of long broad locks round a limb or a back. fang, teeth
-Machines    drum: an axle. band, line: a clean dark panel line round a trunk or a head. plate: a shield in one piece. walker: a machine's leg down to its claws
+Machines    drum: an axle. band, line: a clean dark panel line round a trunk or a head. arc: a piece of a ring. plate: a shield in one piece. walker: a machine's leg down to its claws
 Things      seat: sets a piece on a Frame. shackle: an iron cuff with a lock, slab: a cut block with broken edges, both finely made"""
 import math
 import os
@@ -36,6 +36,15 @@ def eyes(b, clay, coat, brow, lid, dark, glow=None, fall=-17, slant=-15, s=.94):
     K.eye_blocks(e, coat, brow, lid, dark, fall=fall, slant=slant, s=s)
     if glow:
         e.bar(A((-.18, -.112, -.166)) * s, A((.20, -.112, -.118)) * s, (0, -1, 0), .012, .025, (glow,) * 3, part=b.head.part + "Glow")
+
+
+def nostrils(f, x, z, w, h, tone, turn=0, show=.035):
+    """two dark holes in a nose that is already there: x, z = the middle of the L one, w, h = half its size, turn = degrees. Its front stands `show` studs before the skin at every
+    corner, on a flush one the two colours would flicker"""
+    way = f.R @ A((0, -1.0, 0))
+    skin = [f.clay.hit(f.part, f.at((x + a * w, 0, z + c * h)), way) @ way for a in (-1, 0, 1) for c in (-1, 0, 1)]
+    p, deep = f.at((x, 0, z)), (max(skin) - min(skin) + show + .04) / 2
+    f.clay.add(f.part, p + way * (max(skin) + show - deep - p @ way), (w * f.k, deep, h * f.k), tone=tone, twin=True, bev=0, R=f.R @ K.turn((0, 0, turn)))
 
 
 def shed(b, whole=(), hard=()):
@@ -260,6 +269,16 @@ def line(f, rows, y, tone, thick=.014, out=.012, part=None):
     s = sorted(rows)
     z0, z1, w0, w1, c = (np.interp(y, [q[0] for q in s], [q[i] for q in s]) for i in range(1, 6))
     f.form([(y + e * thick, z0 - out, z1 + out, w0 + out, w1 + out, c) for e in (1, -1)], tone, part=part)
+
+
+def arc(clay, part, o, r, a0, a1, wide, high, tone, m=4):
+    """a piece of a ring that lies flat round o: r = to its middle, from a0 to a1 degrees, wide, high = half its size outward and upward, its ends a little smaller"""
+    o, g = A(o, float), np.radians(np.linspace(a0, a1, m + 1))
+    rows = []
+    for i, a in enumerate(g):
+        d, k = A((math.cos(a), math.sin(a), 0)), .72 if i in (0, m) else 1.0
+        rows.append(X.square(o + d * r, d, A((0, 0, 1.0)), wide * k, high * k, .35 * min(wide, high) * k))
+    clay.form(part, rows, tone)
 
 
 def plate(clay, part, a, z, up, wide, thick, tones, lift=0.0, shape=((0, .62), (.16, 1.0), (.55, .86), (1, .34)), **k):

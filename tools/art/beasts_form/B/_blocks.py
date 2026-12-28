@@ -650,13 +650,13 @@ def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     c, top = .11 if almond else .03, .075 if slant < -5 else .130      # the upper lid of a fierce eye cuts a fifth of it
     e.clay.form(e.part, [ring(.72, .46, -.52, .46, .12, 0, -.12), ring(.16, .50, -.47, .42, .11, 0, -.02), ring(.0, .46, -.41, .37, .10), ring(-.085, .39, -.30, .29, .09, slant * .6), ring(-.115, .355, -.215, .205, .11, slant),
                          ring(-.100, .315, -.155, top, c, slant), ring(.05, .30, -.150, top - .005, c, slant)], [coat, coat, coat, coat, lid, lid], twin=True, solid=False)
-    e.clay.windows.append(([ring(-.02, .308, -.152, top - .003, c, slant), ring(-.106, .308, -.152, top - .003, c, slant), ring(-.114, .235, -.110, top - .042, c * .7, slant)], -e.R[:, 1]))
+    e.clay.windows.append(([ring(-.02, .320, -.160, top + .005, c, slant), ring(-.106, .320, -.160, top + .005, c, slant), ring(-.114, .235, -.110, top - .042, c * .7, slant)], -e.R[:, 1]))
     e.add(A((0, .12, 0)) * s, A((.36, .03, .24)) * s, (0, 0, 0), dark, bev=0)
     e.add(A((.04, .02, .315)) * s, A((.42, .17, .080)) * s, (0, fall, 0), brow, bev=.05 * s)
 
 
 def shut(b, clay):
-    """the shut lids get the size of the window that eye_blocks left open and lie just behind the front edge of its frame; their names, colours and hinges stay"""
+    """the shut lids get the size of the window that eye_blocks left open and lie just behind the front edge of its frame, a hair wider than it, or the iris shines through; their names, colours and hinges stay"""
     for rings, n in clay.windows:
         for flip in (False, True):
             q, w = [A(r, float) @ FLIP if flip else A(r, float) for r in rings], FLIP @ n if flip else n

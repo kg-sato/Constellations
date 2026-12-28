@@ -159,6 +159,7 @@ def gear(b, clay):
         p, q = f.at((1.25 * s, .78, .50)), f.at((1.31 * s, .96, .47))
         put("Head", X.rings(*X.turned(p, q - p, [(-.09, .13), (-.09, .25), (.09, .25), (.09, .13)], [l, m, d, d], 8), loop=True))
         drop("Head", "HeadGlow", p + (0, 0, -.44), .50, .15)
+    S.reach(b)
 
 
 if __name__ == "__main__":

@@ -169,6 +169,7 @@ def gear(b, clay):
             n = X.unit(A((0, -1.0, 0)) + u * u[1])
             set_, stone = X.jewel((a + z) / 2 + n * .37, n, .16, (90, 226, 255), "gold", 6, long=1.1)
             put("Shin" + tag, set_, stone)
+    S.reach(b)
 
 
 if __name__ == "__main__":

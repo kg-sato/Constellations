@@ -51,10 +51,10 @@ def head(b, clay):
     one = lambda c, h, rot=(0, 0, 0), tone=WHITE, **k: f.add(c, h, rot, tone, twin=False, **k)                  # noqa: E731
     two = lambda c, h, rot=(0, 0, 0), tone=WHITE, **k: f.add(c, h, rot, tone, twin=True, **k)                   # noqa: E731
     K.skull(f, WHITE)
-    K.cheeks(f, WHITE)
-    K.lips(f, SHELL)
+    K.cheeks(f, WHITE, wide=1.06)                           # another width than the lips: their inner sides would lie in one plane
+    K.lips(f, SHELL, high=1.08)
     K.jaw(j, WHITE, long=1.04)
-    one((0, -.92, -.150), (.21, .60, .02), (0, 0, 0), PIT, bev=0)
+    one((0, -.92, -.166), (.21, .60, .02), (0, 0, 0), PIT, bev=0)
     j.add((0, -.86, -.228), (.19, .52, .02), tone=PIT, bev=0)
     # three clean lines where its plates meet: behind the nose, before the eyes, round the jaw
     for y in (-1.44, -.80):
@@ -66,7 +66,7 @@ def head(b, clay):
         f.bar((.232 - .36 * z, -.90 + .05 * (z != 0), .085 + z), (.186 - .36 * z, -1.38 - .05 * (z == 0), .062 + z), up, w, h, tone, twin=True, part=part)
     # nose, brows that end in fins behind the eyes, a ridge over the crown
     one((0, -1.65, .10), (.155, .11, .125), (0, 0, 0), BLUE, bev=.05)
-    two((.075, -1.765, .10), (.042, .02, .045), (0, 0, 8), PIT, bev=0)
+    B.nostrils(f, .075, .10, .042, .045, PIT, 8)
     B.tube(f, [(.03, -1.06, .30), (.20, -.86, .42), (.50, -.52, .56), (.70, -.14, .66), (.88, .36, .82)], [(.05, .04), (.12, .08), (.125, .085), (.10, .07), (.03, .03)], (.1, -.45, 1), BLUE, twin=True)
     B.tube(f, [(0, -.62, .46), (0, -.30, .63), (0, .20, .66), (0, .46, .54)], [(.05, .03), (.11, .07), (.11, .07), (.06, .04)], (0, -.1, 1), BLUE)
     e = K.eye_frame(clay, "Head", f.at(EYES), b.look, DARK)

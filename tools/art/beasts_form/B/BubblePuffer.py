@@ -56,7 +56,7 @@ def head(b, clay):
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, AQUA), AQUA, DEEP, SEA, PIT, fall=-15, slant=-14, s=1.76)
     K.brow(f, MINT, ((.12, -2.58, .72), (.86, -2.44, 1.10), (1.72, -1.78, 1.58), (2.36, -.86, 1.92)), .30, .17)
     for s in (1, -1):                                       # nostrils like slits, dark spots on cheek and forehead
-        W.mark(f, [(.12 * s, -2.55, .18), (.22 * s, -2.55, .27), (.36 * s, -2.50, .32)], [(.02, .04), (.05, .05), (.02, .04)], (0, -1, .1), PIT, twin=False)
+        W.mark(f, [(.12 * s, -2.55, .18), (.22 * s, -2.55, .27), (.36 * s, -2.50, .32)], [(.03, .04), (.075, .05), (.03, .04)], (0, -1, .1), PIT, twin=False)
         for p, o, r in (((0, -.62, .30), (1, 0, .05), .25), ((0, -1.02, .02), (1, -.2, 0), .16), ((.62, -.62, 0), (.1, -.1, 1), .28), ((1.14, -.24, 0), (.3, 0, 1), .22)):
             o = A(o, float) * (s, 1, 1)
             q = W.touch(clay, "Head", f.at(A(p) * (s, 1, 1)), o)

@@ -68,7 +68,7 @@ def head(b, clay):
     e.bar((-.17, -.108, -.158), (.19, -.108, -.110), (0, -1, 0), .012, .025, (LIGHT,) * 3, part="HeadGlow")
     # a flat broad nose with two holes
     one((0, -.96, .075), (.215, .15, .105), (12, 0, 0), NOSE, bev=.07)
-    two((.115, -1.095, .035), (.055, .03, .036), (0, 0, 10), PIT, bev=0)
+    B.nostrils(f, .115, .035, .055, .036, PIT, 10)
     # a square chin, tongue, tusks out of the under jaw, fangs, few square teeth
     B.tube(j, [(0, -.98, -.36), (0, -1.10, -.47), (0, -1.02, -.64)], [(.26, .07), (.24, .11), (.16, .06)], (0, -1, 0), PALE)
     j.add((0, -.50, -.255), (.25, .36, .055), (-5, 0, 0), TONGUE, part="JawFace", bev=.045)
