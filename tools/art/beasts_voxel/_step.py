@@ -1,0 +1,1129 @@
+"""_step: the automatic way into the layered look (brief of 28 December: animals as block sculptures with painted skin), for every creature of tools/art/beasts_form/B.
+    python tools/art/turn.py tools/art/beasts_voxel/_step.py <Id> [grey | body | colour] [count=45]
+The creature's own file of version B runs as it is; this file stands in for the last step of its kit (_blocks.py). There an animal is a few closed pieces with broad cut edges, each
+along its own line. Here every thick one of them is laid into thin right-angled layers in its own direction: its sides are flat already, so they stay large and calm, and the cut edges
+run off in small steps. Paws become clear boxes with four toes and round claws; painted strokes become squares of the skin; eyes are drawn flat. Hair, feathers, horns, teeth and gear
+stay smooth. Parts, hinges, effect places and the box are those of the carved twin.
+body = only the animal in grey, without hair -> qa/beasts/voxel/<Id>_body.jpg; grey = with its hair -> <Id>_grey.jpg; colour -> assets/models/BeastsVoxel/<Id>.glb, .json, <Id>.jpg"""
+import importlib
+import json
+import math
+import os
+import re
+import runpy
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ART = os.path.dirname(HERE)
+FORM = os.path.join(ART, "beasts_form", "B")
+sys.path[:0] = [FORM, ART, os.path.join(ART, "beasts"), os.path.join(ART, "beasts_mix"), HERE]
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
+import _blocks as K  # noqa: E402      the kit of version B; beasts_mix has a file with the same name, so it comes first
+import beast_facets as F  # noqa: E402
+import beast_hybrid as Y  # noqa: E402
+import beast_mix as BM  # noqa: E402
+import petlight as L  # noqa: E402
+import studlib as S  # noqa: E402
+import _fine as X  # noqa: E402
+import _voxel as V_  # noqa: E402
+
+A = np.array
+CARVED = os.path.join(F.ROOT, "assets", "models", "Beasts")
+QA = os.path.join(F.ROOT, "qa", "beasts", "voxel")
+TILE = V_.TILE              # so many units of the creature does the painted picture cover
+unit = lambda v: A(v, float) / max(np.linalg.norm(v), 1e-12)                                                    # noqa: E731
+
+
+# ------------------------------------------------------------------------------------------------ cells
+
+def fan(f):
+    return A([(q[0], q[i], q[i + 1]) for q in f for i in range(1, len(q) - 1)])
+
+
+def solid_of(rings):
+    """a closed mesh from rings that lie one behind the other"""
+    n, v = len(rings[0]), np.vstack(rings)
+    f = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(rings) - 1) for k in range(n)]
+    f += [tuple(range(n))[::-1], tuple((len(rings) - 1) * n + k for k in range(n))]
+    return F.closed(v, f)
+
+
+def cells(shape, R, o, h, power, lo, dims):
+    """which cells of the grid (its corner lo, in the space turned by R round o) lie in the shape. power > 2: its cross sections are drawn out towards their corners first, a circle
+    becomes a square with a rounded edge; the box round each section stays"""
+    V, T = (shape[0] - o) @ R, fan(shape[1])
+    a, b = np.floor(V.min(0) / h - 1).astype(int), np.ceil(V.max(0) / h + 1).astype(int)
+    n = b - a
+    if power <= 2:
+        got = Y.winding(V, T, a * h, h, tuple(n)) >= 2
+    else:
+        in_ = Y.winding(V, T, a * h, h / 2, tuple(2 * n)) >= 2
+        ax = int(np.argmax(np.ptp(V, 0) * (1, 1.15, 1)))
+        u, w = [i for i in range(3) if i != ax]
+        f = np.moveaxis(in_, (ax, u, w), (0, 1, 2))
+        got = np.zeros((n[ax], n[u], n[w]), bool)
+        gu, gw = np.meshgrid(2 * np.arange(n[u]) + 1.0, 2 * np.arange(n[w]) + 1.0, indexing="ij")     # the middles of the cells, in fine cells
+        for k in range(n[ax]):
+            s = f[2 * k] if f[2 * k].sum() >= f[2 * k + 1].sum() else f[2 * k + 1]
+            if not s.any():
+                continue
+            i, j = np.nonzero(s)
+            cu, hu, cw, hw = (i.min() + i.max() + 1) / 2, (np.ptp(i) + 1) / 2, (j.min() + j.max() + 1) / 2, (np.ptp(j) + 1) / 2
+            x, y = (gu - cu) / hu, (gw - cw) / hw
+            m = np.hypot(x, y)
+            m = np.where(m > 1e-9, (np.abs(x) ** power + np.abs(y) ** power) ** (1 / power) / np.maximum(m, 1e-9), 1)
+            p, q = np.floor(cu + x * m * hu).astype(int), np.floor(cw + y * m * hw).astype(int)
+            ok = (p >= 0) & (q >= 0) & (p < s.shape[0]) & (q < s.shape[1])
+            got[k][ok] = s[p[ok], q[ok]]
+        got = np.moveaxis(got, (0, 1, 2), (ax, u, w))
+    out = np.zeros(dims, bool)
+    at = a - np.round(lo / h).astype(int)
+    out[tuple(slice(i, i + m) for i, m in zip(at, n))] = got
+    return out
+
+
+def tidy(solid, way):
+    """no ledge and no slit narrower than three cells in the cross sections: what a square of three cells cannot reach goes, what it cannot enter is filled"""
+    s = np.moveaxis(solid, way, 0)
+
+    dil = lambda a: np.any([np.roll(a, (i, j), (1, 2)) for i in (-1, 0, 1) for j in (-1, 0, 1)], 0)            # noqa: E731
+    ero = lambda a: ~dil(~a)                                                                                   # noqa: E731
+    s = np.pad(s, ((0, 0), (2, 2), (2, 2)))
+    a = dil(ero(s))
+    keep = a.sum((1, 2)) > .75 * s.sum((1, 2))              # a thin section stays as it is
+    s = np.where(keep[:, None, None], ero(dil(a)), s)
+    return np.moveaxis(s[:, 2:-2, 2:-2], 0, way)
+
+
+def plates(solid, way, most):
+    """long calm sides instead of an even staircase: from the thickest place outwards a layer keeps the outline of the one before it until it has changed by more than `most` of a
+    step all round; then the outline jumps"""
+    s = np.moveaxis(solid, way, 0).copy()
+    area = s.sum((1, 2))
+    if not area.any():
+        return solid
+    top = int(np.argmax(area))
+    for ways in (range(top + 1, len(s)), range(top - 1, -1, -1)):
+        now = s[top]
+        for k in ways:
+            pad = np.pad(now, 1)
+            rim = sum((now & ~np.roll(pad, d, a)[1:-1, 1:-1]).sum() for a in (0, 1) for d in (1, -1))
+            if area[k] and (now ^ s[k]).sum() <= most * rim:
+                s[k] = now
+            now = s[k]
+    return np.moveaxis(s, 0, way)
+
+
+class Grid:
+    """the cells of one limb or one part: turned by R round o, a corner of the grid lies in o. runs = what is cut into it: turned boxes (rows) or closed meshes (shape)"""
+    def __init__(self, runs, R, o, h, least=4, way=1, slab=1, calm_=.5):
+        self.R, self.o, self.h, self.runs = R, A(o, float), h, runs
+        V = np.vstack([(r["pts"] - self.o) @ R for r in runs])
+        i0, i1 = np.floor(V.min(0) / h).astype(int) - 2, np.ceil(V.max(0) / h).astype(int) + 2
+        self.lo, dims = i0 * h, tuple(i1 - i0)
+        self.solid = np.zeros(dims, bool)
+        P = (self.lo + (np.stack(np.meshgrid(*[np.arange(n) for n in dims], indexing="ij"), -1).reshape(-1, 3) + .5) * h) @ R.T + self.o
+        self.own = np.full(dims, -1)
+        order = sorted(range(len(runs)), key=lambda i: runs[i]["m"]["k"])
+        for i in order:                                     # what was made later lies on what was there: lips on a skull, a mask on a face
+            r, was = runs[i], self.solid.copy()
+            self.solid[:] = False
+            if "rows" in r:
+                q, rows = (P - r["o"]) @ r["R"], r["rows"].copy()
+                if r["m"]["part"].startswith(LIMB):         # a hair narrower, or its steps would pierce what it wears
+                    rows[:, 1:] += h * .22 * A((1, -1, 1, -1))
+                self.solid |= V_.Block.inside(("slab", rows, max(r["rc"], 1.2 * h), 2.0), *q.T).reshape(dims)
+            else:
+                self.solid |= cells(r["shape"], R, self.o, h, r.get("power", 2.0), self.lo, dims)
+            self.own[self.solid] = i
+            self.solid |= was
+        c = -i0[0]
+        w = min(c, dims[0] - c)
+        a = self.solid[max(0, c - w):c + w]
+        self.even = w > 1 and abs(self.o[0]) < 1e-6 and abs(R[0, 0]) > .999 and (a ^ a[::-1]).sum() < .08 * max(1, a.sum())
+        self.mid, self.half = c, w
+        self.same()
+        if slab > 1:                                        # along the limb the outline changes only every second cell
+            i = np.arange(dims[way])
+            i = np.clip((i + i0[way]) // slab * slab + slab // 2 - i0[way], 0, dims[way] - 1)
+            self.solid, self.own = np.take(self.solid, i, way), np.take(self.own, i, way)
+        if least > 1:
+            self.solid = tidy(plates(self.solid, way, calm_), way)
+            self.solid = BM.calm(self.solid, least, 3)
+            self.same()
+
+    def same(self):
+        if self.even:                                       # the middle of the animal: both sides alike
+            a = self.solid[self.mid - self.half:self.mid + self.half]
+            self.solid[self.mid - self.half:self.mid + self.half] = a | a[::-1]
+
+    def full(self, p):
+        """which of these places of the creature lie in a full cell"""
+        i = np.floor(((p - self.o) @ self.R - self.lo) / self.h).astype(int)
+        ok = ((i >= 0) & (i < self.solid.shape)).all(1)
+        out = np.zeros(len(p), bool)
+        out[ok] = self.solid[tuple(i[ok].T)]
+        return out
+
+    def corners(self):
+        i = np.argwhere(self.solid)
+        q = np.vstack([i + d for d in np.ndindex(2, 2, 2)])
+        return (self.lo + np.unique(q, axis=0) * self.h) @ self.R.T + self.o
+
+    def faces(self, tone, others=(), over=None):
+        """-> [(four corners in the creature, direction, tone, axis)]. tone(places, direction) -> a number above 0 for each square; what lies in another grid is left out.
+        over(places, direction, numbers) paints strokes over it"""
+        pad, got = np.pad(self.solid, 1), []
+        h, lo, R = self.h, self.lo, self.R
+        for ax in range(3):
+            u, w = (ax + 1) % 3, (ax + 2) % 3
+            for sg in (1, -1):
+                next_ = np.roll(pad, -sg, ax)[1:-1, 1:-1, 1:-1]
+                open_, deep = (np.moveaxis(m, (ax, u, w), (0, 1, 2)) for m in (self.solid & ~next_, self.solid & next_))
+                n = np.zeros(3)
+                n[ax] = sg
+                for k in np.flatnonzero(open_.any((1, 2))):
+                    seen, under = open_[k], deep[k].copy()
+                    i, j = np.nonzero(seen)
+                    p = np.zeros((len(i), 3))
+                    p[:, u], p[:, w], p[:, ax] = lo[u] + (i + .5) * h, lo[w] + (j + .5) * h, lo[ax] + (k + (sg > 0)) * h
+                    q = p @ R.T + self.o
+                    t = np.zeros(seen.shape, int)
+                    t[i, j] = tone(q, R @ n)
+                    if ax == 2 and getattr(self, "inner", None) and self.inner[1] == sg:
+                        t[self.inner[0] & (t > 0)] = self.light
+                    quiet(t)
+                    if over:
+                        t[i, j] = over(q, R @ n, t[i, j])
+                    for g in others:
+                        hid = g.full(q + R @ n * h * .25)
+                        t[i[hid], j[hid]] = 0
+                        under[i[hid], j[hid]] = True
+                    for a0, b0, a1, b1, c in rectangles(t, under):
+                        r = np.zeros((4, 3))
+                        r[:, ax] = lo[ax] + (k + (sg > 0)) * h
+                        r[:, u] = lo[u] + A([a0, a1, a1, a0]) * h
+                        r[:, w] = lo[w] + A([b0, b0, b1, b1]) * h
+                        got.append(((r if sg > 0 else r[::-1]) @ R.T + self.o, R @ n, c, ax))
+        return got
+
+
+def quiet(t, least=5):
+    """no crumbs of colour: a patch of a few squares takes the colour round it"""
+    tones = np.unique(t[t > 0])
+    if len(tones) < 2:
+        return
+    p = np.pad(t, 1)
+    pair = [np.all([p[1 + i:p.shape[0] - 1 + i or None, 1 + j:p.shape[1] - 1 + j or None][:t.shape[0], :t.shape[1]] == t for i, j in ((a, 0), (0, b), (a, b))], 0) for a in (1, -1) for b in (1, -1)]
+    lone = (t > 0) & ~np.any(pair, 0)                       # a line one cell wide: no square of four cells of its colour
+    new = t.copy()
+    for i, j in np.argwhere(lone):
+        by = [t[x] for x in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)) if 0 <= x[0] < t.shape[0] and 0 <= x[1] < t.shape[1] and t[x] and not lone[x]]
+        if by:
+            new[i, j] = max(set(by), key=by.count)
+    t[:] = new
+    for c in tones:
+        for g in BM.patches(t == c):
+            if len(g) < least:
+                by = [t[x] for i, j in g for x in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)) if 0 <= x[0] < t.shape[0] and 0 <= x[1] < t.shape[1] and t[x] and t[x] != c]
+                if by:
+                    for x in g:
+                        t[x] = max(set(by), key=by.count)
+
+
+def rectangles(t, under):
+    """covers the squares t (a number for each tone, 0 = nothing to see) of one layer with few rectangles. A rectangle may run on below what lies on the layer (under): there
+    nobody sees it, and a ring of steps needs one rectangle instead of four"""
+    left, got = t > 0, []
+    while left.any():
+        i, j = np.argwhere(left)[0]
+        c = t[i, j]
+        free = (left & (t == c)) | under
+        best = None
+        for first in (0, 1):
+            a0, b0, a1, b1 = i, j, i + 1, j + 1
+            moved = True
+            while moved:
+                moved = False
+                for side in ((0, 1, 2, 3), (2, 3, 0, 1))[first]:
+                    while True:
+                        if side == 0 and b1 < t.shape[1] and free[a0:a1, b1].all():
+                            b1 += 1
+                        elif side == 1 and b0 > 0 and free[a0:a1, b0 - 1].all():
+                            b0 -= 1
+                        elif side == 2 and a1 < t.shape[0] and free[a1, b0:b1].all():
+                            a1 += 1
+                        elif side == 3 and a0 > 0 and free[a0 - 1, b0:b1].all():
+                            a0 -= 1
+                        else:
+                            break
+                        moved = True
+            m = left[a0:a1, b0:b1].sum()
+            if best is None or m > best[0]:
+                best = m, a0, b0, a1, b1
+        _, a0, b0, a1, b1 = best
+        x, y = np.nonzero(left[a0:a1, b0:b1])               # no further than something is seen
+        a0, a1, b0, b1 = a0 + x.min(), a0 + x.max() + 1, b0 + y.min(), b0 + y.max() + 1
+        left[a0:a1, b0:b1] = False
+        got.append((a0, b0, a1, b1, c))
+    return got
+
+
+# ------------------------------------------------------------------------------------------------ the kit of version B, listened to
+
+SOFT = ("lock", "strands", "vane", "spike", "skin", "horn", "web", "hair", "coat", "shingle", "talon", "feather")
+STEP = [.2]                 # the step of the body
+HOW = {}
+EYES = []                   # the places of the eyes, as eye_blocks was asked for them
+FINE = (("Head", .54), ("Jaw", .54), ("Snout", .54), ("Shin", .78), ("Leg", .88), ("Arm", .88), ("Fore", .78), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
+LIMB = ("Leg", "Shin", "Arm", "Fore", "Thigh")
+STOUT = 1.15                # so much broader than in version B are trunk, neck and limbs
+_form, _tube, _add, _covered, _edges, _ring = (getattr(K.Clay, n) for n in ("form", "tube", "add", "covered", "edges", "ring"))
+_fin = None                 # the fin of the swimmers' file, once it is loaded
+
+
+def step_of(part):
+    return STEP[0] * next((k for n, k in FINE if part.startswith(n)), 1.0)
+
+
+def soft(name):
+    was = getattr(K.Clay, name)
+
+    def call(self, *a, **k):
+        if name in ("strands", "shingle") and isinstance(a[0], str) and a[0].startswith(("Body", "Neck")):      # hair that grows round the trunk: part, middle, half width, half height
+            a = (a[0], a[1], a[2] * STOUT, a[3] * (1 + (STOUT - 1) * .45), *a[4:])
+        self.__dict__["deep"] = self.__dict__.get("deep", 0) + 1
+        try:
+            return was(self, *a, **k)
+        finally:
+            self.deep -= 1
+    return call
+
+
+def smooth_(was):
+    """what a helper of the kits makes in here stays smooth"""
+    def call(first, *a, **k):
+        clay = first
+        while hasattr(clay, "clay"):
+            clay = clay.clay
+        clay.__dict__["deep"] = clay.__dict__.get("deep", 0) + 1
+        try:
+            return was(first, *a, **k)
+        finally:
+            clay.deep -= 1
+    return call
+
+
+def tube(self, part, line, sizes, up, tones, cut=.32, twin=False, n=8):
+    if n == 8 and not self.__dict__.get("deep", 0) and part.startswith((*LIMB, "Neck", "Body")) and max(min(q) for q in sizes) > .16:
+        sizes = [(a * STOUT, b * STOUT) for a, b in sizes]
+        if part.startswith("Body"):                         # what lies on the side of the trunk moves out with it
+            line = [A(q, float) * (STOUT, 1, 1) for q in line]
+    self.__dict__["now"] = dict(line=[A(q, float) for q in line], sizes=list(sizes), up=A(up, float), n=n)
+    try:
+        return _tube(self, part, line, sizes, up, tones, cut, twin, n)
+    finally:
+        self.now = None
+
+
+def ring(self, part, c, rx, rz, *a, **k):
+    k_ = (STOUT, 1 + (STOUT - 1) * .45) if part.startswith(("Body", "Belly", "Chest", "Neck")) else (1, 1)
+    return _ring(self, part, c, rx * k_[0], rz * k_[1], *a, **k)
+
+
+def fin(clay, *a, **k):
+    n = len(clay.forms)
+    got = _fin(clay, *a, **k)
+    for i, m in enumerate(clay.forms[n:]):
+        if not m["part"].endswith("Glow") and not m.get("tube"):
+            m["fin"] = True
+    return got
+
+
+def form(self, part, rings, tones, twin=False, solid=True, k=0):
+    was = len(self.forms)
+    _form(self, part, rings, tones, twin, solid, k)
+    for i, m in enumerate(self.forms[was:]):
+        m["soft"] = self.__dict__.get("deep", 0) > 0
+        t = self.__dict__.get("now")
+        if t:
+            m["tube"] = {**t, "line": [q @ K.FLIP for q in t["line"]], "up": K.FLIP @ t["up"]} if i else t
+        m["frame"] = self.__dict__.get("turned")
+
+
+def frame_form(was):
+    def call(self, *a, **k):
+        clay = getattr(self.clay, "clay", self.clay)
+        clay.__dict__["turned"] = self.R
+        try:
+            return was(self, *a, **k)
+        finally:
+            clay.turned = None
+    return call
+
+
+def kind(m):
+    """block = it is laid into steps, mark = a stroke painted on the skin, thin = it stays as it is"""
+    if "kind" in m:
+        return m["kind"]
+    part, rings = m["part"], m["rings"]
+    if m.get("soft") and part.startswith("Ear") and not m.get("free"):
+        return "thin"
+    if m.get("soft") or not m["solid"] or re.search(r"(Glow|Face)\d*$", part):
+        return "thin"
+    size = A([sorted(np.ptp((r - r.mean(0)) @ np.linalg.svd(r - r.mean(0))[2].T, 0))[-2:] for r in rings])          # how thick and how wide it is at each ring
+    long = sum(np.linalg.norm(b.mean(0) - a.mean(0)) for a, b in zip(rings, rings[1:]))
+    big, h = size[:, 0].max(), STEP[0] * (.42 if part.startswith((*LIMB, "Ear")) else .95 if part.startswith(("Talon", "Fist", "Hand", "Finger", "Claw", "Palm")) else .60)
+    if part.startswith(("Tail", "Coil", "Hood")) and not m.get("fin"):              # a tail, the body of a snake: one smooth taper
+        m["kind"] = "thin"
+        return "thin"
+    if m.get("fin") or part.startswith("Ear") and big > .12 and len(rings[0]) > 4:
+        m["thick"], m["kind"] = big, "block"
+        return "block"
+    ends = sorted((size[0, 1], size[-1, 1]))
+    point = ends[0] < .34 * size[:, 1].max() and ends[1] > .55 * size[:, 1].max() and long > .8 * size[:, 1].max()       # a horn, a splinter, a claw
+    m["thick"] = big
+    if part.startswith("Ear"):                              # the hollow of an ear is cut into it by grids()
+        m["kind"] = "gone"
+        return "gone"
+    made = m.get("frame") is not None and not m.get("tube")                                                         # a skull, a cheek, a jaw: laid in steps however narrow its nose
+    if part.startswith("Head") and m.get("tube") and m["tube"]["n"] == 8 and not point and big > .9 * STEP[0]:       # a brow: plates that rise with it
+        m["kind"] = "block"
+        return "block"
+    m["kind"] = "thin" if big < 2.4 * h or point and len(rings) < 9 and big < 6 * h and not made else "block"
+    return m["kind"]
+
+
+def stretches(m):
+    """a form that bends is cut at its bends: every stretch of it lies in its own direction -> [(rings, frame)]"""
+    rings, c = m["rings"], [r.mean(0) for r in m["rings"]]
+    ways = [unit(b - a) if np.linalg.norm(b - a) > 1e-6 else None for a, b in zip(c, c[1:])]
+    runs, i = [], 0
+    while i < len(ways):
+        j, d = i + 1, c[i + 1] - c[i]
+        while j < len(ways) and (ways[j] is None or np.linalg.norm(c[j + 1] - c[j]) < .25 * np.linalg.norm(d) or unit(d) @ ways[j] > math.cos(math.radians(26))):
+            d = d + (c[j + 1] - c[j])
+            j += 1
+        runs.append((i, j))
+        i = j
+    out = []
+    for i, j in runs:
+        d = unit(c[j] - c[i]) if np.linalg.norm(c[j] - c[i]) > 1e-6 else A((0, 1.0, 0))
+        if m.get("frame") is not None and m["part"].startswith(("Head", "Jaw", "Snout")):
+            R = m["frame"]
+        else:
+            t = m.get("tube")
+            x = np.cross(d, t["up"]) if t is not None and np.linalg.norm(np.cross(d, t["up"])) > .2 else A((1.0, 0, 0)) - d * d[0]
+            x = unit(x - d * (x @ d)) if np.linalg.norm(x - d * (x @ d)) > .1 else unit(np.cross(d, (0, 0, 1.0)))
+            R = np.stack([x, d, np.cross(x, d)], 1)
+            if R[0, 0] < 0:                                 # the same handedness on both sides
+                R = R * (-1, 1, -1)
+        out.append((rings[i:j + 1], R))
+    return out
+
+
+def frame_of_plate(rings, up=None):
+    """the frame of a flat thing: x and y lie in it, z stands on it"""
+    p, c = np.vstack(rings), [r.mean(0) for r in rings]
+    n = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][2]
+    d = c[-1] - c[0]
+    d = unit(d - n * (d @ n))
+    return np.stack([np.cross(d, n), d, n], 1)
+
+
+def fit(run, R):
+    """a turned box round a stretch: how wide and high it is along it, measured in the frame R. Where no box fits, the piece is cut as it is"""
+    rings, o = run["rings"], run["o"]
+    q = [(g - o) @ R for g in rings]
+    long = q[-1][:, 1].mean() - q[0][:, 1].mean()
+    if long < 0:
+        q, long = q[::-1], -long
+    rows = [[g[:, 1].mean(), g[:, 0].min(), g[:, 0].max(), g[:, 2].min(), g[:, 2].max()] for g in q]
+    rows = [g for i, g in enumerate(rows) if not i or g[0] > max(w[0] for w in rows[:i]) + 1e-4]
+    fill = [abs(sum(g[i - 1][0] * g[i][2] - g[i][0] * g[i - 1][2] for i in range(len(g)))) / 2 / max(np.ptp(g[:, 0]) * np.ptp(g[:, 2]), 1e-9) for g in q]
+    if len(rows) < 2 or np.median(fill) < .60 or max(np.ptp(g[:, 1]) for g in q[1:-1] or q) > .8 * long + .3 * max(np.ptp(q[0][:, 0]), 1e-6):
+        run["shape"] = solid_of(rings)
+        return False
+    rows = A(rows)
+    half = np.minimum(rows[:, 2] - rows[:, 1], rows[:, 4] - rows[:, 3]) / 2
+    for end in (0, -1):                                     # at a bend both boxes reach over the joint
+        if run["bends"][end]:
+            e = rows[end].copy()
+            e[0] += (-1 if end == 0 else 1) * .55 * half[end]
+            rows = np.vstack([e, rows] if end == 0 else [rows, e])
+    run.update(rows=rows, R=R, rc=.40 * float(np.median(half)))
+    run.pop("shape", None)
+    return True
+
+
+def runs_of(self, part):
+    """the few turned boxes that fit the pieces of a part: every straight stretch of a tube, a skull, a trunk is one box whose width and height change along it"""
+    out = []
+    for m in [m for m in self.forms if m["part"] == part and kind(m) == "block"]:
+        if m.get("fin"):
+            R = frame_of_plate(m["rings"])
+            out.append(dict(m=m, shape=solid_of(m["rings"]), pts=np.vstack(m["rings"]), R=R, c=np.vstack(m["rings"]).mean(0)))
+            continue
+        parts = stretches(m)
+        for k, (rings, R) in enumerate(parts):
+            pts = np.vstack(rings)
+            run = dict(m=m, R=R, o=pts.mean(0), c=pts.mean(0), pts=pts, rings=rings, bends=(k > 0, k < len(parts) - 1))
+            fit(run, R)
+            out.append(run)
+    for r in out:
+        r["size"] = float(np.prod(np.ptp((r["pts"] - r["c"]) @ r["R"], 0)))
+    return sorted(out, key=lambda r: -r["size"])
+
+
+def grids(self, part):
+    """the grids of a part, made from the pieces that it has so far: head and trunk are cut on one grid, a limb on one for each stretch in its own direction"""
+    self.melt()
+    mine = [m for m in self.forms if m["part"] == part and kind(m) == "block"]
+    key = (part, len(mine))
+    store = self.__dict__.setdefault("grids_", {})
+    if key in store:
+        return store[key]
+    groups = []
+    head, limb_ = part.startswith(("Head", "Jaw", "Snout")), part.startswith(LIMB)
+    one = head or part.startswith(("Body", "Belly", "Chest", "Ear"))
+    for r in runs_of(self, part):
+        best = None
+        for g in groups:
+            turn_ = math.degrees(math.acos(min(1, np.sort(np.abs(g["R"].T @ r["R"]).max(0))[0])))
+            near = (r["pts"].min(0) < g["hi"]).all() and (r["pts"].max(0) > g["lo"]).all()
+            if near and (turn_ < 13 or r["size"] < (.30 if limb_ else .22) * g["size"]) or one and (r["size"] < .5 * g["size"] or turn_ < 40):
+                best = g if best is None or g["size"] > best["size"] else best
+        if best is None:
+            best = dict(R=r["R"], runs=[], size=r["size"], lo=r["pts"].min(0), hi=r["pts"].max(0))
+            groups.append(best)
+        best["runs"].append(r)
+        best["lo"], best["hi"] = np.minimum(best["lo"], r["pts"].min(0)), np.maximum(best["hi"], r["pts"].max(0))
+    seen_ = self.__dict__.setdefault("seen_", {})
+    own_ = seen_.setdefault(part, len(seen_))
+    h, out = step_of(part) * (1 + .013 * (own_ % 6)), []    # no two parts have their layers in one plane: there the faces would flicker in the game
+    for g in groups:
+        R, big = g["R"], g["runs"][0]
+        o = big["c"].copy()
+        if abs(R[0, 0]) > .999 and abs(big["c"][0]) < .05:  # it stands in the middle of the animal: a border of its grid too
+            R = np.stack([(1.0, 0, 0), unit(R[:, 1] * (0, 1, 1)), unit(R[:, 2] * (0, 1, 1))], 1)
+            if not head and np.abs(R[1]).max() > .82:       # a body that leans a little keeps level layers
+                R = np.eye(3)
+            o[0] = 0
+        fin, thin = big["m"].get("fin"), big["m"]["thick"]
+        o = o + R[:, 1] * h * .11 * (own_ % 5) + R[:, 2] * h * .13 * (own_ % 4)
+        if fin:
+            o = o + R[:, 2] * thin / 2
+        way = int(np.argmax(np.abs(R.T @ big["R"][:, 1])))
+        level = R if way == 1 else np.stack([R[:, (way - 1) % 3], R[:, way], R[:, (way + 1) % 3]], 1)              # the same axes, y along the limb
+        for r in g["runs"]:                                 # what leans only a little is measured along the axes of the grid: its sides stay flat, there are no slanting ones to crumble
+            if "rows" in r and abs(r["R"][:, 1] @ level[:, 1]) > .74:
+                fit(r, level * (1, 1, np.sign(np.linalg.det(level)) or 1))
+        q = Grid(g["runs"], R, o, min(h, thin / (2.2 if fin else 3.4)), 1 if fin or thin < 3 * h else 7 if head else 5, way, 1 if fin or part.startswith("Ear") else 2, HOW.get("calm", .5 if head else .7))
+        for e in eyes_of(part):                             # nothing stands before a drawn eye, and nothing opens behind it
+            i = np.argwhere(np.ones(q.solid.shape, bool))
+            v = ((q.lo + (i + .5) * q.h) @ R.T + o - e["o"]) @ e["R"] / e["k"]
+            wide = (np.abs(v[:, 0]) < .33) & (v[:, 2] > -.21) & (v[:, 2] < .21)
+            q.solid[tuple(i[wide & (v[:, 1] < EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] > -.6)].T)] = False
+            if any(run["m"].get("eye") for run in g["runs"]):
+                q.solid[tuple(i[wide & (v[:, 1] >= EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] < .30)].T)] = True
+        if part.startswith("Ear"):
+            hollow(q, big)
+            if getattr(q, "inner", None):
+                tufts(self, part, q)
+        out.append(q)
+    store[key] = out
+    return out
+
+
+def tufts(clay, part, q):
+    """hair inside an ear goes, the flat inside is drawn; what reaches out of the ear stays"""
+    lo, hi = q.lo, q.lo + A(q.solid.shape) * q.h
+    for m in clay.forms:
+        if m["part"] == part and m.get("soft"):
+            v = (np.vstack(m["rings"]) - q.o) @ q.R
+            if ((v > lo + q.h) & (v < hi - q.h)).all(1).mean() > .75:
+                m["kind"] = "gone"
+
+
+def hollow(q, run):
+    """an ear is an arch of steps, one cell wide, round a flat inside that lies one cell deeper"""
+    t = run["m"].get("tube")
+    up = q.R[:, 2] @ t["up"] if t else q.R[1, 2] * -1       # the side that opens; without a word about it, the one that looks ahead
+    i = np.nonzero(q.solid.any(2))
+    x0, x1, y1, tip = i[0].min(), i[0].max(), i[1].max(), run["rows"][-1] if "rows" in run else None
+    if tip is not None and tip[2] - tip[1] > .24 * (run["rows"][:, 2] - run["rows"][:, 1]).max():                  # a blunt ear gets a round top
+        c, rad = (x0 + x1) / 2, (x1 - x0 + 1) / 2
+        gx, gy = np.meshgrid(np.arange(q.solid.shape[0]), np.arange(q.solid.shape[1]), indexing="ij")
+        q.solid &= ~((gy > y1 - rad) & (np.hypot(gx - c, gy - (y1 - rad)) > rad + .1))[:, :, None]
+    s = np.moveaxis(q.solid, 2, 0)
+    s = s if up > 0 else s[::-1]                            # the last layer is the open side
+    flat = s.any(0)
+    p = np.pad(flat, 1)
+    ways = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    inner = np.all([np.roll(p, d, (0, 1)) for d in ways], 0)[1:-1, 1:-1]
+    if min(np.ptp(np.nonzero(flat)[0]), np.ptp(np.nonzero(flat)[1])) > 8:
+        p = np.pad(inner, 1)
+        inner = np.all([np.roll(p, d, (0, 1)) for d in ways], 0)[1:-1, 1:-1]
+    if inner.sum() < 4 or s.any((1, 2)).sum() < 2:
+        return
+    top = np.where(flat, len(s) - 1 - np.argmax(s[::-1], 0), -1)
+    for i, j in np.argwhere(inner):
+        s[top[i, j], i, j] = False
+    q.inner = inner, (1 if up > 0 else -1)
+
+
+def covered(self, pts, part, but=None):
+    """as the kit's own: which places lie inside the part. Here the steps count, so that things rest on them"""
+    if but is not None:
+        return _covered(self, pts, part, but)
+    got = np.zeros(len(pts), bool)
+    for g in grids(self, part):
+        got |= g.full(pts)
+    old = self.forms
+    self.forms = [m for m in old if m["part"] == part and kind(m) != "block"]
+    try:
+        return got | _covered(self, pts, part)
+    finally:
+        self.forms = old
+
+
+def edges(self, part, y0, y1):
+    got = []
+    for g in grids(self, part):
+        q = g.corners()
+        q = q[(q[:, 1] > y0 - g.h) & (q[:, 1] < y1 + g.h)]
+        got += [(a, c) for a, c in np.unique(np.round(q[:, [0, 2]], 3), axis=0)]
+    old = self.forms
+    self.forms = [m for m in old if kind(m) != "block"]
+    try:
+        return got + _edges(self, part, y0, y1)
+    finally:
+        self.forms = old
+
+
+def paw(self, part, x, y, xs, w, sole, claw, web=None, wide=.41, long=1.0, high=1.0, hook=1.0, **k):
+    """a paw of clear boxes: sole, a step on the back of the hand, four separate toes with a step each, round dark claws that bend to the ground"""
+    h = STEP[0] * .5
+    xs, w = [t * .80 for t in xs], w * .80                 # tight feet: the toes stand close together
+    half = max(abs(t) for t in xs) + w * 1.04
+    back, front, z = y + .36 * long + .14, y - .30 * long - .44, .46 * high
+    knuckle = front + .42 * (back - front)
+    box = lambda x0, x1, y0, y1, z0, z1: _add(self, part, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), ((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2), tone=sole, bev=0, **k)      # noqa: E731
+    box(x - half + .02, x + half - .02, knuckle, back, 0, z)
+    box(x - half + h, x + half - h, knuckle + h * .4, back - h, z - .02, z + h * .9)
+    for i, t in enumerate(sorted(xs)):
+        a = (max(xs) + min(xs)) / 2
+        q = (t - a) / max(half - w, 1e-6)
+        tip = front + h * 1.1 * q * q
+        box(x + t - w * .95, x + t + w * .95, tip, knuckle + h, 0, z * .94)
+        box(x + t - w * .95 + h * .35, x + t + w * .95 - h * .35, tip + h * .8, knuckle + h * .8, z * .9, z * .94 + h * .75)
+        for flip in (False, True) if k.get("twin") else (False,):
+            root, end = A((x + t, tip + w * .15, z * .66)), A((x + t, tip - (.07 + .06 * hook), .02))
+            q_ = V_.drop(root, end, w * .70, w * .60, (0, -1, .35), A(claw[2], float) * .72, bend=.34, m=5, n=8, light=1.35)
+            q_["V"] = np.maximum(q_["V"], (-1e9, -1e9, .004))        # it bends to the ground, not into it
+            self.__dict__.setdefault("claws", []).append((K.other(part), V_.mirror(q_)) if flip else (part, q_))
+
+
+def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
+    """the kit cuts an almond window into a closed frame; here only the bulk of that frame stays, and the eye is drawn on its front"""
+    EYES.append(dict(e=e, coat=coat, brow=brow, lid=lid, dark=dark, fall=fall, slant=slant, s=s))
+    ring = lambda y, x0, x1, z0, z1, c: [e.at(A((x, y, z)) * s) for x, z in ((x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c), (x0 + c, z0), (x1 - c, z0))]      # noqa: E731
+    n = len(EYES_OF(e.clay).forms)
+    if brow:
+        for x, z, w in ((.03, .275, .38), (.06, .345, .32)):
+            e.add(A((x, -.05 + .5 * (z - .275), z)) * s, A((w, .14, .040)) * s, (0, fall, 0), brow, bev=0)
+    e.clay.form(e.part, [ring(.72, -.58, .34, -.52, .46, .12), ring(.16, -.52, .48, -.47, .42, .11), ring(.0, -.46, .46, -.41, .37, .10), ring(EYE_Y, -.40, .40, -.32, .30, .08)], coat, twin=True)
+    for m in EYES_OF(e.clay).forms[n:]:
+        m["kind"], m["thick"], m["eye"] = "block", .5 * s, True
+
+
+EYE_Y = -.05                # where the drawn eye stands in the frame of eye_blocks (its front looks along -y)
+EYES_OF = lambda clay: getattr(clay, "clay", clay)                                                             # noqa: E731
+# a drawn eye, from the nose to the temple: K = outline, D = iris in the shade of the lid, I = iris, P = pupil, W = light
+# the measures: docs/VOXEL_LOOK.md, 20 to 23; the fierce one is the eye of CosmicLion.py
+FIERCE = ("..........KKKK", "......KKKKKIIK", "..KKKKIIIIIIKK", "KKIWWPIIIIIIK.", "KIIWPPIIIIDKK.", "KIDPPPIDDDDK..", "KDDDPPDDDKKK..", "KKKKKKKKKK....")
+MILD = (".KKKKKKK.", "KKIIIIIKK", "KIPPPWWIK", "KIPPPWWIK", "KIPPPPPIK", "KIPPPPPIK", "KDDPPPDDK", ".KKKKKKK.")
+
+
+def eyes_of(part=None):
+    """the places of all eyes: middle, frame (x to the temple, y into the head, z up), size"""
+    out = []
+    for q in EYES:
+        e = q["e"]
+        for flip in (False, True) if e.twin and not hasattr(e.clay, "clay") else (False,):
+            M = K.FLIP if flip else np.eye(3)
+            name = K.other(e.part) if flip else e.part
+            if part is None or name == part:
+                out.append(dict(q, o=M @ e.o, R=M @ e.R, k=e.k * q["s"], part=name))
+    return out
+
+
+def draw_eyes(b):
+    """fills the parts of the eyes: a dark outline that stays, iris, pupil and light that slide with a look, a lid over them"""
+    parts = b.pet.parts
+    lids = {n: np.mean([tuple(v) for v in p.verts], 0) for n, p in parts.items() if p.kind == "lid" and re.match(r"Lid[LR]\d*$", n) and p.verts}
+    for e in eyes_of():
+        name = min(lids, key=lambda n: np.linalg.norm(lids[n] - e["o"]), default=None)
+        if name is None or np.linalg.norm(lids[name] - e["o"]) > .6 * e["k"]:
+            print("NO LID for the eye at", e["o"].round(2))
+            continue
+        eye, glow = "Eye" + name[3:], "Eye" + name[3:] + "Glow"
+        rows = FIERCE if e["slant"] < -8 else MILD
+        px, look = (.60 / 14 if rows is FIERCE else .40 / 9), -e["R"][:, 1]
+        z0 = .20 if rows is FIERCE else .18
+        light = A(parts[glow].glow if glow in parts and parts[glow].glow is not None else (120, 220, 255), float)
+        dark = A((20, 14, 24), float)
+        at = lambda x, z, d, e=e: e["o"] + e["R"] @ A(((x - len(rows[0]) / 2) * px + .05, EYE_Y - d, z0 - z * px)) * e["k"]          # noqa: E731, B023
+
+        def tiles(which, part, d, colour, sides=True, grow=0.0):
+            t = A([[c in which for c in row] for row in rows], int)
+            polys = []
+            for a0, b0, a1, b1, _ in rectangles(t, np.zeros_like(t, bool)):
+                q = [at(b0 - grow, a0 - grow, d), at(b1 + grow, a0 - grow, d), at(b1 + grow, a1 + grow, d), at(b0 - grow, a1 + grow, d)]
+                q = q if F.normal(A(q)) @ look > 0 else q[::-1]
+                polys.append((q, colour, 0))
+                if sides:
+                    polys += [([q[(i + 1) % 4], q[i], q[i] - look * (d + .03) * e["k"], q[(i + 1) % 4] - look * (d + .03) * e["k"]], colour, 0) for i in range(4)]
+            write(b, part, polys)
+        for n in (eye, glow, name):
+            if n in parts:
+                K.empty(parts[n])
+                parts[n].uvs = []
+        if eye not in parts:
+            b.part(eye, e["part"], "face", None, tuple(e["o"]))
+            b.part(glow, eye, "glow", None, tuple(e["o"]), tuple(light))
+        face = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]              # what no rare colour may tint
+        tiles("KDIPW", face, .0, dark)
+        tiles("K", face, .045, dark)
+        tiles("D", eye, .020, F.mix(light, dark, .30), False, .0)
+        tiles("I", glow, .020, light, False, .0)
+        tiles("P", eye, .030, dark, False, .0)
+        tiles("W", eye, .034, (255, 255, 255), False, .12)
+        tone = e["lid"]
+        tiles("KDIPW", name, .075, A(tone[1], float), True, .06)
+        parts[name].offs = [tuple(look)] * len(parts[name].verts)
+        parts[name].way, parts[name].pivot = (look, e["o"]), None
+
+
+
+
+def listen():
+    for n in SOFT:
+        setattr(K.Clay, n, soft(n))
+    K.Clay.form, K.Clay.tube, K.Clay.covered, K.Clay.edges, K.Clay.paw, K.Clay.put, K.Clay.ring = form, tube, covered, edges, paw, put, ring
+    K.Frame.form = frame_form(K.Frame.form)
+    K.eye_blocks = eye_blocks
+    global _fin
+    swim = importlib.import_module("_swimmers")
+    _fin, swim.fin = swim.fin, fin
+    for name, fn in (("_birds", "bill"), ("_raptors", "beak"), ("_heavy", "beak")):         # a beak is smooth, like a horn
+        m = importlib.import_module(name)
+        setattr(m, fn, smooth_(getattr(m, fn)))
+
+
+# ------------------------------------------------------------------------------------------------ the painted strokes
+
+def strokes(clay):
+    """thin strokes that lie on the skin (stripes, scars, lines of light) are taken out of the forms -> {part of the skin: [stroke]}; their squares get the colour later"""
+    got = {}
+    for m in clay.forms:
+        t = m.get("tube")
+        if not t or m.get("soft") or m["part"].startswith("Ear") or t["n"] != 4 or min(min(s) for s in t["sizes"]) > .075 or not m["solid"]:
+            continue
+        glow = m["part"].endswith("Glow")
+        skin = m["part"][:-4] if glow else m["part"]
+        c, o = A([r.mean(0) for r in m["rings"]]), unit(t["up"])
+        if grids(clay, skin) and any(g.full(c - o * d).mean() > .6 for g in grids(clay, skin) for d in (.06, .14)) and covered(clay, c + o * .20, skin).mean() < .3:
+            if glow or max(max(q) for q in t["sizes"]) < .45 * grids(clay, skin)[0].h:
+                m["kind"] = "thin"                          # finer than a step: it stays a fine line on the skin, follow() has laid it on the steps
+                continue
+            m["kind"] = "mark"
+            got.setdefault(skin, []).append(dict(line=t["line"], w=[max(q) for q in t["sizes"]], up=o, tone=m["tones"], glow=glow, part=m["part"]))
+    return got
+
+
+def on_stroke(s, q, n, g):
+    """which squares (places q, direction n) lie under a stroke. On the grid it is one straight bar, never a slanting row of
+    squares and never two bars side by side: those read as letters or signs"""
+    out = np.zeros(len(q), bool)
+    if n @ s["up"] < .25:
+        return out
+    h, line = g.h, (A(s["line"]) - g.o) @ g.R
+    p, m = (q - g.o) @ g.R, int(np.argmax(np.abs(g.R.T @ n)))
+    u, w = [a for a in range(3) if a != m]
+    if np.ptp(line[:, u]) < np.ptp(line[:, w]):
+        u, w = w, u                                         # it runs along u
+    o = np.argsort(line[:, u])
+    lu, lw, wide, deep = line[o, u], line[o, w], A(s["w"], float)[o], line[o, m]
+    a, z = lu[0], lu[-1]
+    if z - a < .8 * h:
+        return out
+    snap = lambda x: np.round(x / h) * h                                                                       # noqa: E731
+    mid = (a + z) / 2
+    cells_ = max(2 if g.h > .55 * STEP[0] else 1, int(round(2 * np.interp(mid, lu, wide) * 1.1 / h)))
+    low = snap(np.interp(mid, lu, lw) - cells_ * h / 2)
+    out |= (p[:, u] > snap(a)) & (p[:, u] < max(snap(z), snap(a) + h)) & (p[:, w] > low) & (p[:, w] < low + cells_ * h) & (np.abs(p[:, m] - np.interp(p[:, u], lu, deep)) < .5)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ from the clay to the creature
+
+class Fixed(list):
+    """picture places that finish() does not write over"""
+    def __setitem__(self, i, v):
+        pass
+
+
+def full(c):
+    """the painted skin is not pale: a middling colour gets fuller, white, grey and full ones stay"""
+    c = A(c, float)
+    v, lo = c.max(), c.min()
+    k = (v - lo) / max(v, 1)
+    if k < 1e-6:
+        return c
+    if c[2] > c[0] and k < .3:                              # silver, ice and lilac are meant so
+        return c * min(1, 236 / v)
+    want = k * .55 if k < .16 else k + .62 * k * (1 - k) * min(1, (k - .16) / .14)         # a cream becomes a clean white, a sand becomes an orange
+    return (v - (v - c) * (want / k)) * (1 - .05 * min(1, k * 2)) * min(1, 240 / v)
+
+
+ROUND = 64.0                # added to the picture place of faces that shall look round (the picture repeats, so it changes nothing): soften() finds them by it
+
+
+def write(b, part, polys, smooth=False):
+    """[(corners, colour, axis)] -> triangles of a part, with their places in the painted picture"""
+    p = b.pet.parts[part]
+    for q, c, ax in polys:
+        k = len(p.verts)
+        p.verts += [Vector(v) for v in q]
+        e1 = unit(q[1] - q[0])
+        n = F.normal(A(q))
+        e2 = np.cross(n, e1)
+        uv = [(float(v @ e1) / TILE + ax * .37 + ROUND * smooth, float(v @ e2) / TILE + ax * .21) for v in q]
+        c = tuple(float(x) for x in np.clip(full(c), 0, 255))
+        for i in range(1, len(q) - 1):
+            t = (0, i, i + 1)
+            p.faces.append(tuple(k + j for j in t))
+            p.cols.append((255.0,) * 3 if p.kind == "glow" else c)
+            p.uvs.append([uv[j] for j in t])
+
+
+def ear_light(clay, part, g):
+    """the tone of the inside of an ear: what the kit had laid into it, lighter; else the coat itself, lighter"""
+    t = [m["tones"][len(m["tones"]) // 2] for m in clay.forms if m["part"] == part and kind(m) == "gone"] or [g.runs[0]["m"]["tones"][0]]
+    t = t[0][0] if isinstance(t[0], list) else t[0]
+    return tuple(tuple(np.asarray(F.mix(A(c, float), (255, 236, 226), .42))) for c in t[:3])
+
+
+def flat(clay, tone, n):
+    """the colour of a stepped face: what the kit would give it at half height; height comes with the light"""
+    clay.span = clay.middle, 1.0
+    return clay.colour(tone, 0, n, 0, clay.middle, 1.0)
+
+
+def put(self, b, grey=None):
+    """stands for Clay.put: the thick forms as steps, everything else as the kit has it"""
+    self.melt()
+    marks = strokes(self)
+    count, tones = {}, [None]
+    ids = {}
+
+    def number(tone):
+        key = json.dumps(tone, default=lambda v: np.asarray(v).tolist())
+        if key not in ids:
+            ids[key] = len(tones)
+            tones.append(tone)
+        return ids[key]
+    for part in sorted({m["part"] for m in self.forms}):
+        mine = grids(self, part)
+        for gi, g in enumerate(mine):
+            trees = []
+            for r in g.runs:                                # the skin of every piece with its tones
+                verts, idx, tone_ = [], [], []
+                for p, _, t in self.sides(dict(r["m"], solid=True))[0]:
+                    idx.append(tuple(range(len(verts), len(verts) + len(p))))
+                    verts += [tuple(v) for v in p]
+                    tone_.append(number(t))
+                trees.append((BVHTree.FromPolygons(verts, idx), tone_))
+
+            def tone(q, n, g=g, trees=trees):
+                out = np.ones(len(q), int)
+                if grey is not None:
+                    return out
+                i = np.clip(np.floor(((q - n * g.h * .5 - g.o) @ g.R - g.lo) / g.h).astype(int), 0, A(g.own.shape) - 1)
+                who = g.own[tuple(i.T)]
+                for k, v in enumerate(q):
+                    if who[k] < 0:                          # filled later: the piece that lies nearest
+                        who[k] = min(range(len(trees)), key=lambda j: (trees[j][0].find_nearest(Vector(v)) or (0, 0, 0, 9e9))[3])
+                    tree, tone_ = trees[who[k]]
+                    if len(set(tone_)) == 1:
+                        out[k] = tone_[0]
+                        continue
+                    by = tree.find_nearest_range(Vector(v), g.h * 2.2)
+                    out[k] = tone_[min(by, key=lambda f: f[3] - .9 * g.h * (f[1] @ Vector(n)))[2] if by else tree.find_nearest(Vector(v))[2]]
+                return out
+
+            def over(q, n, out, g=g, part=part):
+                for s in marks.get(part, []) if grey is None else ():
+                    t = s["tone"][len(s["tone"]) // 2]
+                    out = np.where(on_stroke(s, q, n, g), number(t[0] if isinstance(t, list) else t), out)
+                return out
+            if getattr(g, "inner", None):
+                g.light = number(ear_light(self, part, g))
+            faces = g.faces(tone, [o for j, o in enumerate(mine) if j != gi], over)
+            write(b, part, [(q, flat(self, tones[c], n) if grey is None else grey, ax) for q, n, c, ax in faces])
+            count[part] = count.get(part, 0) + 2 * len(faces)
+    old = self.forms
+    self.forms = [m for m in old if kind(m) == "thin"]
+    for q in self.all:
+        q["bev"] = 0
+    if HOW.get("body"):
+        self.forms = []
+    for part, m in rest(self, b, grey).items():
+        count[part] = count.get(part, 0) + m
+    self.forms = old
+    for part, q in self.__dict__.get("claws", []):
+        c = q["C"].reshape(-1, 3)
+        write(b, part, [(q["V"][list(f)], c[list(f)].mean(0) if grey is None else A(grey, float) * .36, 0) for f in q["F"]], True)
+        count[part] = count.get(part, 0) + V_.count(q)
+    return count
+
+
+def rest(self, b, grey):
+    """the kit's own put for what is thin: hair, feathers, horns, single boxes; without the faces that nobody sees"""
+    count = {}
+    for part in {q["part"] for q in self.all + self.forms}:
+        mine = [q for q in self.all if q["part"] == part and not q["ghost"]]
+        plan = [(p, n, edge, q["tone"], q["k"], i) for i, q in enumerate(mine) for p, n, edge in self.polys(q)]
+        for j, m in enumerate(self.forms):
+            if m["part"] == part:
+                plan += [(p, n, 0, tone, m["k"], -1 - j) for p, n, tone in self.sides(m)[0]]
+        if not plan:
+            continue
+        z = np.concatenate([p[:, 2] for p, *_ in plan])
+        self.span = (z.min() + z.max()) / 2, max(1e-6, np.ptp(z) / 2)
+        sunk = set()
+        for j, m in enumerate(self.forms):                  # a lock or a plate of which only a corner still looks out goes as a whole
+            if m["part"] == part and grids(self, part):
+                v = np.vstack([a * (1 - t) + c * t for a, c in zip(m["rings"], m["rings"][1:]) for t in (0, .5, 1)])
+                if np.any([g.full(v) for g in grids(self, part)], 0).mean() > .62:
+                    sunk.add(-1 - j)
+        plan = [q for q in plan if q[5] not in sunk]
+        cells_ = [(m, self.sides(m)[1]) for m in self.forms if m["part"] == part and m["solid"]]
+        out, round_ = [], []
+        for p, n, edge, tone, k, who in plan:
+            pts = [p.mean(0)] + [p[i] * .96 + p.mean(0) * .04 for i in range(len(p))] + [(p[i] + p[i - 1]) / 2 * .96 + p.mean(0) * .04 for i in range(len(p))]
+            pts = A(pts) + n * .003
+            hid = np.zeros(len(pts), bool)
+            for g in grids(self, part):
+                hid |= g.full(pts)
+            for i, q in enumerate(mine):
+                if i != who:
+                    hid |= (np.abs((pts - q["c"]) @ q["R"]) < q["h"]).all(1)
+            for j, (m, cs) in enumerate(cells_):
+                if m is not (self.forms[-1 - who] if who < 0 else None):
+                    for N, D in cs:
+                        hid |= (pts @ N.T < D - .001).all(1)
+            if hid.all():
+                continue
+            c = self.colour(tone, k, n, edge, p[:, 2].mean(), K.calm(part)) if grey is None else A(grey, float)
+            (out if who >= 0 else round_).append((p, c, int(np.argmax(np.abs(n)))))
+        write(b, part, out)
+        write(b, part, round_, True)
+        out += round_
+        count[part] = sum(len(p) - 2 for p, *_ in out)
+    return count
+
+
+# ------------------------------------------------------------------------------------------------ light, pictures, the run
+
+def light():
+    """our own light instead of petlight's rays: it asks only which way a face looks and how high it stands, so no corner goes black and long faces have no seams"""
+    def forms(meshes, others, size, k):
+        z = np.concatenate([m[0][:, 2] for m in meshes])
+        lo, hi = z.min(), max(np.ptp(z), 1e-6)
+        return [np.clip(k * (.09 * n[:, 2] - .16 * (n[:, 2] < -.5) - .04 * np.abs(n[:, 1]) + .20 * ((v[:, 2] - lo) / hi - .75)), -.5, .15) for v, f, _, n in meshes]
+    L.forms = forms
+
+
+def stout_gear(b, clay, own):
+    """cuffs, greaves and rings were made for the thinner limbs of version B: they grow as the limbs have grown, round the middle line of the limb"""
+    was, lines = F.Beast.put, {}
+    for m in clay.forms:
+        if m["part"].startswith(LIMB) and kind(m) == "block" and (m["part"] not in lines or m["thick"] > lines[m["part"]][0]):
+            lines[m["part"]] = m["thick"], A([q.mean(0) for q in m["rings"]])
+
+    def put_(self, name, *skins, **k):
+        line = next((lines[n][1] for n in (name, re.sub(r"(Glow|Face)$", "", name)) if n in lines), None)
+        if line is not None:
+            new = []
+            for s in skins:
+                q2 = []
+                for q in s.q:
+                    q, best = A(q, float), None
+                    for a, z in zip(line, line[1:]):
+                        d = z - a
+                        t = np.clip((q - a) @ d / max(d @ d, 1e-9), 0, 1)[:, None]
+                        c = a + d * t
+                        far = np.linalg.norm(q - c, axis=1)[:, None]
+                        best = (c, far) if best is None else (np.where(far < best[1], c, best[0]), np.minimum(far, best[1]))
+                    q2.append(best[0] + (q - best[0]) * STOUT * 1.03)
+                new.append(F.Skin(q2, list(s.c)))
+            skins = new
+        return was(self, name, *skins, **k)
+    F.Beast.put = put_
+    try:
+        own.gear(b, clay)
+    finally:
+        F.Beast.put = was
+
+
+def soften(path):
+    """faces with ROUND get the mean direction of their neighbours at every corner"""
+    import relight as R
+    j, blob = R.read(path)
+    for m in j["meshes"]:
+        for q in m["primitives"]:
+            at = q["attributes"]
+            if "TEXCOORD_0" not in at:
+                continue
+            v, n, uv, f = (np.array(R.get(j, blob, i), float) for i in (at["POSITION"], at["NORMAL"], at["TEXCOORD_0"], q["indices"]))
+            on = np.flatnonzero(uv[:, 0] > ROUND / 2)
+            if not len(on):
+                continue
+            f = f.astype(int).reshape(-1, 3)
+            size = np.zeros(len(v))
+            area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+            for k in range(3):
+                np.add.at(size, f[:, k], area)
+            _, same = np.unique(np.round(v[on], 4), axis=0, return_inverse=True)
+            same = same.ravel()
+            new = n.copy()
+            for g in range(same.max() + 1):
+                i = on[same == g]
+                near = n[i] @ n[i].T > .35                  # a sharp edge stays one
+                w = near @ (n[i] * size[i, None])
+                new[i] = w / np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-9)
+            at["NORMAL"] = R.put(j, blob, new, 5126, "VEC3", 34962)
+    R.write(path, j, R.pack(j, blob))
+
+
+def run(own, mode, out):
+    """as run() of the kit: parts, hinges, effect places and the box come from the carved builder, the creature's own file fills them"""
+    pid, grey = own.PID, mode != "colour"
+    S.new_scene()
+    b = BM.load(os.path.join(ART, "beasts", pid + ".py"), pid).build()
+    parts = b.pet.parts
+    v = np.vstack([A([tuple(q) for q in p.verts]) for p in parts.values() if p.kind != "lid" and p.verts])
+    low, top = v.min(0), v.max(0)
+    for p in parts.values():
+        if p.kind == "part" and p.pivot is None and p.verts:
+            w = A([tuple(q) for q in p.verts])
+            p.pivot = Vector((w.min(0) + w.max(0)) / 2)
+    w = np.vstack([A([tuple(q) for q in p.verts]) for n, p in parts.items() if p.kind == "part" and p.verts and re.match(r"(Body|Belly|Chest|Neck|Head|Jaw|Leg|Shin|Coil)", n)])
+    STEP[0] = max(np.ptp(w[:, 1]), np.ptp(w[:, 2])) / HOW.get("count", 36 if b.pet.rarity in ("Common", "Uncommon") else 46)
+    clay = K.Clay(own.MIDDLE, getattr(own, "RISE", .24))
+    own.prepare(b, clay)
+    if grey:
+        for p in parts.values():
+            if p.kind != "lid":
+                K.empty(p)
+    else:
+        X.LEAN[0] = 2
+        had = {n: len(p.faces) for n, p in parts.items()}
+        X.eyes(b, own.EYE, own.PUPIL, own.FIERCE)
+        floor = {n: (had.get(n, 0), len(p.faces)) for n, p in parts.items() if p.kind == "face" and not n.startswith("Eye")}
+        X.LEAN[0] = 0
+        for n in parts:
+            if n.startswith("Head") and parts[n].kind in ("part", "glow"):
+                K.empty(parts[n])
+    own.sculpt(b, clay)
+    if grey:
+        for p in parts.values():
+            if p.kind in ("glow", "face"):
+                K.empty(p)
+    for p in parts.values():                                # pictures of the skin only where write() lays them
+        p.uvs = [[(0.0, 0.0)] * 3 for _ in p.faces]
+    n = clay.put(b, (150, 150, 156) if grey else None)
+    print("STEPS %.3f, triangles %d" % (STEP[0], sum(n.values())), dict(sorted(n.items())), flush=True)
+    if grey:
+        for p in parts.values():
+            if p.kind in ("glow", "face"):
+                K.empty(p)
+                p.uvs = []
+    else:
+        for n, (a, z) in floor.items() if EYES else ():     # the dark floors of the fine eyes: drawn ones have none
+            for w in ("faces", "cols", "uvs"):
+                q = getattr(parts[n], w)
+                setattr(parts[n], w, q[:a] + q[z:])
+        stout_gear(b, clay, own)
+        if EYES:
+            draw_eyes(b)
+        z = min(q[2] for p in parts.values() if p.kind == "part" for q in p.verts)
+        for n, p in parts.items():                          # all soles stand in one plane
+            for q in p.verts if n.startswith(("Shin", "Leg", "Foot")) else ():
+                if q[2] < z + .035:
+                    q[2] = z
+        K.draw_in(b, low, top)
+        BM.boxed(b, low, top)
+    for p in parts.values():
+        p.uvs = Fixed([u if isinstance(u, (list, tuple)) else [(0.0, 0.0)] * 3 for u in p.uvs])
+    F.OUT = out
+    os.makedirs(out, exist_ok=True)
+    d = b.finish(grow=1.0)
+    twin = json.load(open(os.path.join(CARVED, pid + ".json")))
+    d.update({k: twin[k] for k in ("seat_y", "seat_ahead") if k in twin})
+    json.dump(d, open(os.path.join(out, pid + ".json"), "w"), indent=1)
+    soften(os.path.join(out, pid + ".glb"))
+    return d
+
+
+def stage():
+    """the light of the reference: soft and from the front, so that every step shows on a dark ground"""
+    F.stage()
+    sc = bpy.context.scene
+    sun = bpy.data.objects["sun"]
+    sun.data.energy, sun.data.angle = 2.3, math.radians(8)
+    sun.rotation_euler = Vector((-.55, .62, -.72)).to_track_quat("-Z", "Y").to_euler()
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (.93, .95, 1, 1)
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = .62
+
+
+def pictures(pid, out, wide=((38, 12), (90, 6), (0, 6)), near=((0, 4), (38, 10))):
+    S.STUD_TEX = os.path.join(HERE, "mottle.png")
+    F.OUT = out
+    stage()
+    _, obs, d = F.load(pid, None)
+    bpy.context.view_layer.update()
+    at = lambda names: [tuple(o.matrix_world @ v.co) for o in obs if o.name.split(".")[0] in names for v in o.data.vertices]      # noqa: E731
+    head = A(at(("Head", "Jaw")) or at([o.name.split(".")[0] for o in obs]))
+    lo, hi = head.min(0), head.max(0)
+    got = [F.fit(obs, e, y, 1000, 900) for y, e in wide]
+    for yaw, e in near:
+        F.camera((lo + hi) / 2, np.linalg.norm(hi - lo) * .86, e, yaw, 1000, 900, 70)
+        got.append(F.shoot())
+    return got
+
+
+def main_(own):
+    mode = next((a for a in ("body", "grey", "colour") if a in ARGS), "colour")
+    HOW["body"] = mode == "body"
+    light()
+    out = os.path.join(QA, "tmp") if mode != "colour" else os.path.join(F.ROOT, "assets", "models", "BeastsVoxel")
+    run(own, mode, out)
+    g = pictures(own.PID, out)
+    F.save(np.vstack([np.hstack([g[2], g[3]]), np.hstack([g[1], g[4]]), np.hstack([g[0], g[0]])])[900:] if 0 else np.vstack([np.hstack([g[1], g[3]]), np.hstack([g[0], g[4]])]),
+           os.path.join(QA, own.PID + ("" if mode == "colour" else "_" + mode) + ".jpg"))
+
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if __name__ == "__main__":
+    os.makedirs(os.path.join(QA, "tmp"), exist_ok=True)
+    HOW.update({a.split("=")[0]: float(a.split("=")[1]) for a in ARGS if "=" in a})
+    listen()
+    K.main = main_
+    runpy.run_path(os.path.join(FORM, ARGS[0] + ".py"), run_name="__main__")
