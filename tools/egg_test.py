@@ -69,7 +69,7 @@ def screens(label):
         time.sleep(0.5)
         shot("phone_name")
         print("tapped:", client("return tostring(p.PlayerGui.Screens:FindFirstChild('WinterEgg', true):FindFirstChild('Line', true).Text)"), flush=True)
-    click("Screens/WinterEgg/WinterEgg3")
+    click("Screens/WinterEgg/WinterEgg3/Hit")
     time.sleep(1)
     shot(f"{label}_buy")
     client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Frost') return 1")
