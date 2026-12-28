@@ -52,12 +52,12 @@ def run(code, where="Client"):
 
 
 HOLE = LP + """
-local CM = require(game:GetService('ReplicatedStorage').Shared.CorridorMath) local CC = require(p.PlayerScripts.UI.CloudCover)
+local CM = require(game:GetService('ReplicatedStorage').Shared.CorridorMath)
 local D = workspace.SkyCorridor.FloatingDecor local a, b = D.Zone_6, D.Zone_9 local n, m = a:GetAttribute('Pieces'), b:GetAttribute('Pieces')
-a:SetAttribute('Pieces', 999) b:SetAttribute('Pieces', 999) local log, was = {}, false
+a:SetAttribute('Pieces', 999) b:SetAttribute('Pieces', 999)
 task.spawn(function() while p:GetAttribute('ActiveState') ~= 'Flying' do task.wait() end local t0 = os.clock()
 while p:GetAttribute('ActiveState') == 'Flying' do local s = CM.toCorridor(p.Character.HumanoidRootPart.Position)
-if s > 3150 + 325 then a:SetAttribute('Pieces', n) end local on = CC.Covered() if on ~= was then was = on table.insert(log, string.format('%s at %.0f (%.1f s)', if on then 'shut' else 'open', s, os.clock() - t0)) p:SetAttribute('QAHole', table.concat(log, ', ')) end task.wait() end
+if s > 3150 + 325 then a:SetAttribute('Pieces', n) end task.wait() end
 b:SetAttribute('Pieces', m) end)
 return 'HOLE'"""
 
@@ -88,7 +88,7 @@ try:
                 break
         print(run(ROWS).replace(" ## ", "\n  "))
         if "hole" in sys.argv:
-            print("clouds", run(LP + "return tostring(p:GetAttribute('QAHole'))"))
+            print("look at qa/fast/first_*: from about 5 and from about 13 s the clouds have to be shut")
             break
         F.wait("p:GetAttribute('ActiveState') ~= 'Flying'", 60)
         F.client("p:SetAttribute('AutoTest', '1:Perfect') local t = os.clock() while os.clock() - t < 70 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end p:SetAttribute('AutoTest', nil) return 1")

@@ -1178,7 +1178,7 @@ local function enterZone(z: number, r: any, now: number)
 	if z >= 2 and Films.Run("HorizonFilm", { Zone = z, First = new, Run = r }) then
 		return
 	end
-	if new then
+	if new and not Films.Now() then -- (the film of the section before may still run: he is that fast)
 		slowUntil = now + SLOWMO_SECONDS -- kept with ReducedMotion (GDD 6B: it only drops shake, roll and FOV shifts)
 		if z >= 2 then
 			-- Day 2 breakthrough micro-celebration (0.4 s): hit-stop, FOV kick and a jolt as the arch shatters
@@ -1320,6 +1320,9 @@ local function stepFlight(dt: number, now: number)
 			enterZone(ZonesConfig.ZoneAt(s), r, now)
 		end
 		return
+	end
+	if not pace then
+		Auto.Warp.Guard(State, r, s)
 	end
 	local scale = if pace then filmClock elseif now < slowUntil then SLOWMO_SCALE else 1
 	local sdt = math.min(dt, 0.1) * scale
