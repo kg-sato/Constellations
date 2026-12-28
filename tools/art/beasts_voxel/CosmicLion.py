@@ -8,10 +8,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import A, Animal, ball, drop, sheet, star, tube, unit  # noqa: E402
 
-COAT, UNDER, SOCK = (222, 211, 228), (178, 160, 208), (74, 52, 158)
+COAT, UNDER, SOCK = (214, 184, 200), (176, 146, 180), (98, 72, 152)
 GOLD, BRASS, SHINE = (246, 180, 52), (196, 122, 34), (255, 226, 130)
 NIGHT, CLOTH, STAR = (44, 28, 104), (58, 42, 146), (120, 236, 255)
-TONES = dict(coat=COAT, pale=(252, 248, 249), under=UNDER, sock=SOCK, ear=(214, 150, 196), root=(52, 32, 130))
+TONES = dict(coat=COAT, pale=(242, 228, 231), under=UNDER, sock=SOCK, ear=(214, 150, 196), root=(52, 32, 130))
 LEGS = {"FL": ((.88, -1.35, 2.42), (1.12, -1.20, 1.46), (1.10, -1.98, .70), (1.12, -2.52)), "FR": ((-.88, -1.35, 2.42), (-1.12, -.66, 1.42), (-1.08, -.92, .70), (-1.10, -1.36)),
         "HL": ((.74, 1.55, 2.72), (.96, 1.12, 1.62), (.94, 2.12, .96), (.98, 1.84)), "HR": ((-.74, 1.55, 2.72), (-.96, .92, 1.62), (-.94, 1.72, .92), (-.98, 1.38))}
 DEEP, MID, LIGHT = [(46, 28, 120), (78, 42, 172), (108, 54, 204)], [(58, 34, 146), (100, 50, 200), (148, 70, 226)], [(78, 42, 172), (134, 64, 220), (196, 104, 240)]
@@ -60,10 +60,10 @@ def cuffs(a):
 
 def cloth(a):
     """the saddle cloth: it lies on back and flanks, three points a side, a hem of gold"""
-    y0, y1, m = -.42, 1.06, 13
+    y0, y1, m = -.50, .66, 11                               # it ends before the thigh, which swings under it
     ys = np.linspace(y0, y1, m)
     side = [(1.27, 3.02), (1.26, 3.36), (1.10, 3.62), (.72, 3.85), (0, 3.92)]
-    line = lambda y: (2.62 - .36 * abs(np.sin(np.pi * 3 * (y - y0) / (y1 - y0))) ** .75)                         # noqa: E731
+    line = lambda y: (2.78 - .34 * abs(np.sin(np.pi * 3 * (y - y0) / (y1 - y0))) ** .75)                         # noqa: E731
     rows, cols = [], []
     for y in ys:
         half = [(1.29, line(y)), (1.285, (line(y) + 3.02) / 2), *side]
@@ -77,7 +77,7 @@ def cloth(a):
         a.add("Body", tube(hem, [.052] * 19, GOLD, (1, 0, 0), 5, 19))
         for i in range(3):
             y = y0 + (y1 - y0) * (i + .5) / 3
-            a.add("Body", drop((s * 1.31, y, 2.25), (s * 1.32, y, 1.92), .07, .07, (s, 0, 0), SHINE, .0, 4, 6))
+            a.add("Body", drop((s * 1.31, y, 2.46), (s * 1.32, y, 2.14), .07, .07, (s, 0, 0), SHINE, .0, 4, 6))
         a.add("Body", star((s * 1.30, (y0 + y1) / 2, 3.02), (s, 0, 0), (0, 0, 1), .30, .06, SHINE, 4, .30))
     for y in (y0, y1):
         hem = [(1.30, y, line(y)), (1.31, y, 3.0), *[(x + .02, y, z + .02) for x, z in side[1:]]]
@@ -89,7 +89,7 @@ def build():
     a.trunk([(-2.40, .72, 2.20, 3.28), (-2.05, .98, 1.98, 3.52), (-1.30, 1.06, 1.92, 3.64), (-.40, 1.06, 1.96, 3.62), (.25, .96, 2.10, 3.54), (.90, .92, 2.20, 3.56), (1.50, .99, 2.20, 3.64), (2.05, .96, 2.24, 3.60),
              (2.46, .80, 2.42, 3.36)], ((.62, -.10, 2.66), (.60, .92, .74)), ((.60, 1.62, 2.98), (.62, .78, .66)), (-.70, 2.02, .33, 3.80), (.9, .9, 2.18))
     a.legs(LEGS, claw=GOLD)
-    h = a.head("cat", (0, -2.86, 3.32), light=STAR)
+    h = a.head("cat", (0, -2.86, 3.32), light=(28, 148, 240))
     a.ear(h, "L"), a.ear(h, "R")
     mane(a), tail(a), crown(a, h), cuffs(a), cloth(a)
     for s, tag in ((1, "HL"), (-1, "HR")):                  # a star of gold on each haunch

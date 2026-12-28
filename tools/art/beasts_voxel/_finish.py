@@ -62,14 +62,14 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True):
-    """whole = False: only the parts that are there yet, neither fitted nor complete"""
+def save(pid, parts, off, folder=OUT, whole=True, on=None):
+    """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
         if name not in info:
             glow = name.endswith("Glow")
-            info[name] = dict(name=name, parent=name[:-4] if glow else "Head", kind="glow" if glow else "face", motion="glow" if glow else "follow")
+            info[name] = dict(name=name, parent=(on or {}).get(name, name[:-4] if glow else "Head"), kind="glow" if glow else "lid" if name.startswith("Lid") else "face", motion="glow" if glow else "follow")
     missing = [n for n in info if not parts.get(n)]
     assert not whole or not missing, "parts of the carved twin without a surface: %s" % missing
     info = {n: p for n, p in info.items() if n not in missing}

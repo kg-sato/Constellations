@@ -12,7 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import _finish  # noqa: E402
-from _voxel import A, CALM, FIERCE, Block, along, ball, count, curve, drop, eye, leaf, pieces, sheet, tube, turn, unit  # noqa: E402, F401
+from _voxel import A, BUG, CALM, FIERCE, Block, along, ball, count, curve, drop, eye, leaf, pieces, sheet, side_tone, tube, turn, unit  # noqa: E402, F401
 
 PLACES = json.load(open(os.path.join(HERE, "places.json")))
 MOUTH = dict(lip=(34, 22, 58), mouth=(150, 34, 64), throat=(70, 14, 40), tongue=(232, 74, 100), tooth=(255, 251, 238), nose=(62, 40, 104))
@@ -26,16 +26,17 @@ class Animal:
         self.low, self.top, self.hinge, self.box = A(p["low"]), A(p["top"]), {n: A(q) for n, q in p["hinges"].items()}, {n: A(q) for n, q in p["box"].items()}
         body = np.array([self.box[n] for n in ("Body", "Head") if n in self.box])                               # without tail, wings and antlers
         self.step = step or max(np.ptp(body[:, :, 1]), np.ptp(self.box["Body"][:, 2])) / 41
-        self.cells, self.parts = {}, {}
+        self.cells, self.parts, self.on, self.sides, self.reach = {}, {}, {}, [], []
 
     def paint(self, tone, V, N):
-        """light on top, a little deeper and cooler below; the coat runs into its under tone towards the ground"""
+        """bright and a little warm on top, deeper and cooler at the sides and most below: the game's light does not tell the sides of a creature apart, so the paint does. The coat runs into its
+        under tone towards the ground"""
         c = np.tile(A(self.tones[tone]), (len(V), 1))
-        k = 1 + .05 * np.clip(N[:, 2], 0, 1) - .13 * np.clip(-N[:, 2], 0, 1) - .035 * np.abs(N[:, 0])
+        k = side_tone(N)
         if tone == "coat" and "under" in self.tones:
             low = np.clip((self.sink[0] - V[:, 2]) / (self.sink[0] - self.sink[1]), 0, 1)[:, None]
             c = c * (1 - .55 * low) + A(self.tones["under"]) * .55 * low
-        return np.clip(c * k[:, None], 0, 255)
+        return np.clip(c * k, 0, 255)
 
     def block(self, part, o, R=None, fine=1.0, sym=False, k=1.0):
         """a new box of a part, to be filled with slab, box, plate, egg, paint; fine = its step against that of the body"""
@@ -49,13 +50,12 @@ class Animal:
     # -------------------------------------------------------------------------------------------- trunk and limbs
 
     def trunk(self, rows, ribs=(), hips=(), ridge=None, belly=None, rc=2.7, part="Body"):
-        """rows = (y, half width, lowest, highest) from the chest to the rump; ribs, hips = ((middle), (half sizes)) of the masses that stand out on both sides; ridge = (from, to, half
+        """rows = (y, half width, lowest, highest) from the chest to the rump; ribs, hips = ((middle), (half sizes)) of the flat plates on both sides (they keep clearly behind the legs); ridge = (from, to, half
         width, height) of the line of the back; belly = (half width, to y, up to z): the pale underside"""
         b = self.block(part, (0, 0, 0), sym=True)
         b.slab(rows, rc * self.step)
-        for m in (ribs, hips):
-            if len(m):
-                b.egg(*m, both=True, power=4)
+        for m, r in (m for m in (ribs, hips) if len(m)):    # laid on at the end, when it is known how far the legs stand out
+            self.sides.append((b, m, r))
         if ridge:
             y0, y1, w, z = ridge
             b.box((-w, w), (y0, y1), (z - 3 * self.step, z), .95 * self.step)
@@ -76,6 +76,8 @@ class Animal:
         b.slab([(t * L, *side(i, o), -f, k) for t, i, o, f, k in rows], rc * self.step, tone)
         for t0, t1, o, f, k in plates:
             b.plate((.05 * s, o * s), (t0 * L, t1 * L), (-f, k), 2.65 * self.step, tone)
+        if part.startswith("Leg") and len(plates):
+            self.reach.append((a[1], min(abs(a[0]), abs(z[0])) + max(max(q[2] for q in rows), plates[0][2])))
         if sock is not None:
             b.paint((-9, 9), (sock * L, 99), (-9, 9), "sock")
         return b
@@ -124,7 +126,7 @@ class Animal:
                 self.limb(up, h + (.03 * s, .02, .78 * w), k + (0, 0, -.08), v([(0, .34, .36, .52, .58), (.28, .38, .44, .70, .70), (.62, .38, .44, .68, .62), (.88, .35, .40, .54, .52), (1.14, .31, .34, .42, .43)]),
                           v([(-.06, .96, .60, .64, .66), (.06, .74, .74, .46, .50)]), rc=1.18)
                 if foot == "paw":
-                    self.limb(low, k, c, v([(0, .38, .41, .46, .46), (.35, .38, .42, .48, .44), (.75, .34, .37, .40, .37), (1.14, .32, .34, .35, .35)]), v([(-.04, .72, .55, .40, .40)]), .794, .28 * w, sock=sock[0])
+                    self.limb(low, k, c, v([(0, .38, .41, .46, .46), (.35, .38, .42, .48, .44), (.75, .34, .37, .40, .37), (1.14, .32, .34, .35, .35)]), v([(-.04, .50, .55, .40, .40)]), .794, .28 * w, sock=sock[0])
             else:
                 self.limb(up, h + (0, .06, .62 * w), k + (0, 0, -.06), v([(0, .34, .36, .60, .66), (.22, .38, .44, .88, .90), (.55, .38, .44, .92, .80), (.82, .35, .40, .72, .58), (1.14, .31, .34, .46, .42)]),
                           v([(-.12, .98, .60, .84, .84), (-.02, .76, .74, .60, .70)]), rc=1.41)
@@ -200,9 +202,9 @@ class Animal:
             y = m["eye"][1]
             b.box((.5 * sk, .88 * sk + .10), (y - .32, y + .26), (z0 + .02, z0 + .13), 0, both=True)
         if "root" in self.tones:
-            b.paint((-2, 2), (-.44, 2), (-2, .84), "root")
+            b.paint((-2, 2), (m["nape"], 2), (-2, .84), "root")
         if not shut:
-            b.box((-.52 * m["root"], .52 * m["root"]), (-.40, .10), (-1.1, -.2), .1, "throat")
+            b.box((-.52 * m["root"], .52 * m["root"]), (-.40, .06), (-.98, -.2), .1, "throat")
             b.box((-.31 * m["root"], .31 * m["root"]), (-1.0, -.40), (-1.2, -.18), 0, cut=True)
         # ---- the snout is a box of its own that looks down
         q = self.block(part, b.at((0, -.62, m["seat"])), R @ turn(x=m["fall"]), f, True, k)
@@ -226,8 +228,9 @@ class Animal:
                 x = s * .24 * m["wide"]
                 q.box((x - .10, x + .10), (y_(-.80) - .02, y_(-.80) + .30), (0, .19 * m["deep"]), .03, tone)
                 q.box((x - .05, x + .05), (y_(-.80) - .2, y_(-.80) + .06), (.03 * m["deep"], .13 * m["deep"]), 0, cut=True)
-        q.box((-.31 * m["wide"], .31 * m["wide"]), (y_(-.80) + .0, .6), (-1.0, -.34 * m["deep"]), 0, cut=True)
-        q.paint((-.315 * m["wide"], .315 * m["wide"]), (y_(-.80) - .01, .6), (-.36 * m["deep"], -.24 * m["deep"]), "mouth")
+        if not shut:
+            q.box((-.31 * m["wide"], .31 * m["wide"]), (y_(-.80) + .0, .6), (-1.0, -.34 * m["deep"]), 0, cut=True)
+        q.paint((-.31 * m["wide"], .31 * m["wide"]), (y_(-.80) - .01, .6), (-.36 * m["deep"], -.24 * m["deep"]), "mouth")
         # ---- eyes: each is drawn on a plate of its own that looks outwards as far as the kind has it
         ex, ey, ez, out = m["eye"]
         for s, tag in zip((1, -1), tags):
@@ -238,9 +241,7 @@ class Animal:
             x = unit(np.cross(R @ A(0, 0, 1.0), n))
             w = m["see"] * k
             self.block(part, c, np.stack([x, -n, np.cross(x, -n)], 1), .353 * k).box((-.483 * w, .483 * w), (-.05 * k, .24 * k), (-.30 * w, .40 * w), 0)
-            for name, g in eye(c + n * .064 * k + (0, 0, .03 * k), n, s, light, self.tones[m.get("lid", "coat")], w, rows).items():
-                name = part if name == "Head" else name[:-1] + tag if name[-1] in "LR" and tags != "LR" else name
-                self.add(name, *g)
+            self.see(part, tag, eye(c + n * .064 * k + (0, 0, .03 * k), n, s, light, self.tones["coat"], w, rows))
         # ---- lips, teeth
         T, lip = self.tones["tooth"], self.tones["lip"]
         pads = m["snout"] == "pads"
@@ -262,14 +263,23 @@ class Animal:
                     y = -.52 + .40 * i / max(1, m["row"] - 1)
                     self.add(face, drop(*at(p_(.42 + .15 * (y + .52), y, -.40), A(p_(.43 + .15 * (y + .52), y, -.40)) + (0, 0, -.24 + .015 * i)), r_(.05), r_(.08), q.R @ e * (1, 0, 0), T, .03, 4, 5, 1.0))
         # ---- the jaw in its own frame at the hinge
-        j = self.block(jaw, b.at((0, -.40, -.34 + .08 * shut)), R @ turn(x=m["fall"] + gape - 6 * shut), f, True, k)
         jy = lambda y: y if y > 0 else y * (1 + .60 * (long - 1)) - m["chin"] * (y < -.5)                       # noqa: E731    as long as the snout above it
+        if shut:                                            # it lies close under the snout
+            j = self.block(jaw, q.at((0, y_(-.80) - jy(-1.05) + .10, -.34 * m["deep"] + .06)), q.R @ turn(x=gape), f, True, k)
+        else:
+            j = self.block(jaw, b.at((0, -.40, -.34)), R @ turn(x=m["fall"] + gape), f, True, k)
         jx = lambda x, y: x * (m["wide"] + (m["root"] - m["wide"]) * np.clip((y + 1.05) / 1.05, 0, 1))          # noqa: E731
         j.slab([(jy(y), jx(w, y), a * m["under"], c) for y, w, a, c in ((-1.05, .36, -.42, -.05), (-.80, .43, -.48, -.05), (-.30, .52, -.50, -.05), (.12, .56, -.44, -.05))], .12)
         j.box((-.41 * m["wide"], .41 * m["wide"]), (jy(-1.05) - .09, jy(-.60)), (-.52 * m["under"], -.02), .12, tone if not pads else "pale")
         j.box((-.31 * m["wide"], .31 * m["wide"]), (jy(-1.05) - .15, jy(-.72)), (-.42 * m["under"], -.10), .08, tone if not pads else "pale")
-        j.box((-.30 * m["wide"], .30 * m["wide"]), (jy(-1.05) + .10, .3), (-.17, .4), 0, cut=True)
-        j.paint((-.305 * m["wide"], .305 * m["wide"]), (jy(-1.05) + .09, .3), (-.28, -.16), "mouth")
+        if not shut:
+            j.box((-.30 * m["wide"], .30 * m["wide"]), (jy(-1.05) + .10, .3), (-.17, .4), 0, cut=True)
+        j.paint((-.30 * m["wide"], .30 * m["wide"]), (jy(-1.05) + .09, .3), (-.17 - 1.01 * j.h, .0 if shut else -.16), "mouth")
+        if not shut:                                        # the skin of the cheeks behind the teeth, or one looks through the head from the side; it reaches up into the snout
+            up = lambda y: .10 + np.tan(np.radians(gape)) * abs(y) * 1.05                                       # noqa: E731
+            rim = [(.28, -.16), (jy(-.82), -.16), (jy(-.82), -.02), (jy(-.50), up(jy(-.50))), (.28, .10)]
+            for s in (1, -1):                               # a thin sheet beside the grid: in the grid it would lie in one plane with the head's inner wall
+                self.add(jaw, sheet([[j.at((s * x * m["root"], y, z)) for y, z in rim] for x in (.293, .327)], [[self.tones["mouth"]] * 5] * 2, False))
         t = self.tones
         if not shut:
             w = m["wide"]
@@ -308,8 +318,7 @@ class Animal:
             x = unit(np.cross(R @ A(0, 0, 1.0), n))
             w = see * k
             self.block(part, c, np.stack([x, -n, np.cross(x, -n)], 1), .30).box((-.48 * w, .48 * w), (-.045 * k, .24 * k), (-.30 * w, .38 * w), 0)
-            for name, g in eye(c + n * .06 * k + (0, 0, .02 * k), n, s, light, self.tones["coat"], w, rows).items():
-                self.add(part if name == "Head" else name, *g)
+            self.see(part, tag, eye(c + n * .06 * k + (0, 0, .02 * k), n, s, light, self.tones["coat"], w, rows))
         line = A([(0, -.48 + y, .02 + z) for y, z in beak])
         size = np.linspace(1, .06, len(beak))[:, None] ** .8 * A(wide, high) * k
         self.add(part, tube([b.at(p) for p in line], size, [tones[0]] + [tones[1]] * (len(beak) - 2) + [tones[2]], R @ A(0, 0, 1), 10, 10, power=1.7))      # power < 2: a ridge above and an edge at the sides
@@ -320,23 +329,111 @@ class Animal:
         b.jaw = j
         return b
 
-    def mask(self, o, size=(.70, .55, .55), k=1.0, tilt=0, light=(120, 236, 255), rows=CALM, out=.35, see=.42, eye_at=(.36, .08), part="Head", plates=True):
-        """the head of a machine or an insect: one block with a flat face, one step proud plates and drawn eyes. size = its half sizes across, deep, high"""
+    def see(self, part, tag, got):
+        """puts a drawn eye (from eye()) on a head: tag = "L", "R", for further heads "L2", "R2", ..."""
+        for name, g in got.items():
+            name = part if name == "Head" else name[:3] + tag + name[4:]
+            self.add(name, *g)
+            if name != part:
+                self.on[name] = name[:-4] if name.endswith("Glow") else part
+
+    def mask(self, o, size=(.70, .55, .55), k=1.0, tilt=0, light=(120, 236, 255), rows=CALM, out=.35, see=.42, eye_at=(.36, .08), part="Head", tags="LR"):
+        """the head of a machine: one block with a flat face, plates that stand one step proud, drawn eyes. size = its half sizes across, deep, high"""
         R = turn(x=tilt)
         x, y, z = size
         b = self.block(part, o, R, .5, True, k)
+        plate = "plate" if "plate" in self.tones else "coat"
         b.box((-x, x), (-y, y), (-z, z), .14)
-        if plates:
-            b.box((-x * .82, x * .82), (-y * .7, y * .8), (z - .02, z + .07), .06, "plate" if "plate" in self.tones else "coat")
-            b.box((x * .9, x + .07), (-y * .6, y * .6), (-z * .7, z * .6), 0, "plate" if "plate" in self.tones else "coat", both=True)
-        for s, tag in ((1, "L"), (-1, "R")):
-            n = R @ unit(A(out * s, -1, .0))
-            c = b.at((eye_at[0] * s, -y, eye_at[1]))
-            u = unit(np.cross(R @ A(0, 0, 1.0), n))
-            w = see * k
-            self.block(part, c, np.stack([u, -n, np.cross(u, -n)], 1), .30).box((-.5 * w, .5 * w), (-.045 * k, .2 * k), (-.38 * w, .42 * w), 0)
-            for name, g in eye(c + n * .06 * k, n, s, light, self.tones["coat"], w, rows).items():
-                self.add(part if name == "Head" else name, *g)
+        b.box((-x * .82, x * .82), (-y * .7, y * .8), (z - .02, z + .07), .06, plate)
+        b.box((x * .9, x + .07), (-y * .6, y * .6), (-z * .7, z * .6), 0, plate, both=True)
+        self.eyes(b, [((eye_at[0], -y, eye_at[1]), out)], see, light, rows, part, tags)
+        return b
+
+    def eyes(self, b, places, wide, light, rows, part="Head", tags="LR", lid="coat"):
+        """drawn eyes on a head that is there already, one pair for each place ((across, before, high), how far it looks sideways)"""
+        k = b.k
+        for i, (c, out) in enumerate(places):
+            for s, tag in zip((1, -1), tags):
+                n = b.R @ unit(A(out * s, -1, .02))
+                c_ = seat(b, b.at(A(c) * (s, 1, 1)), n, .42 * wide * k, .12 * k)
+                x = unit(np.cross(b.R @ A(0, 0, 1.0), n))
+                w = wide * k
+                self.block(part, c_, np.stack([x, -n, np.cross(x, -n)], 1), .30).box((-.5 * w, .5 * w), (-.045 * k, .24 * k), (-.38 * w, .42 * w), 0)
+                self.see(part, tag, eye(c_ + n * .06 * k, n, s, light, self.tones[lid], w, rows))
+
+    def insect(self, o, k=1.0, tilt=0, light=(120, 236, 255), jaws=1.0, wide=1.0, long=1.0, see=.62, rows=BUG, out=1.0, horn=None, part="Head", jaw="Jaw", tags="LR"):
+        """the mask of an insect: a shield that narrows to the mouth, large round eyes at its corners, two curved mandibles. jaws = their size (0 = none), horn = their colour (light, dark)"""
+        R = turn(x=tilt)
+        b = self.block(part, o, R, .5, True, k)
+        w = wide
+        b.slab([(-.62 * long, .34 * w, -.52, .40), (-.44 * long, .56 * w, -.44, .60), (.0, .74 * w, -.34, .70), (.44, .70 * w, -.30, .66), (.60, .52 * w, -.20, .50)], .26)
+        plate = "plate" if "plate" in self.tones else "coat"
+        b.box((-.30 * w, .30 * w), (-.74 * long, .2), (.20, .74), .10, plate)                                   # the shield of the brow, in two layers, and the lip under it
+        b.box((-.20 * w, .20 * w), (-.82 * long, .1), (.34, .82), .06, plate)
+        b.box((-.24 * w, .24 * w), (-.76 * long, -.3), (-.54, -.10), .05, plate)
+        b.box((-.15 * w, .15 * w), (-.70 * long, -.3), (-.80, -.40), 0, "throat")
+        self.eyes(b, [((.50 * w, -.26 * long, .16), out)], see, light, rows, part, tags)
+        j = self.block(jaw, b.at((0, -.36 * long, -.46)), R, .5, True, k)
+        j.box((-.34 * w, .34 * w), (-.20, .22), (-.16, .10), .05, plate)
+        pale, deep = horn or (self.tones["tooth"], A(self.tones["tooth"]) * .7)
+        for s in (1, -1) if jaws else ():
+            q = lambda *v: j.at(A(v) * (s, 1, 1))                                                               # noqa: E731, B023
+            g = jaws
+            self.add(jaw, tube([q(.30 * w, -.06, -.04), q(.30 * w + .22 * g, -.34 * g, -.12 * g), q(.24 * w + .16 * g, -.72 * g, -.26 * g), q(.06, -.98 * g, -.36 * g)], A([.15, .14, .10, .012]) * k * (.5 + .5 * g), [deep, pale, pale, deep], R @ A(0, 0, 1), 8, 9))
+            self.add(jaw, drop(q(.26 * w + .17 * g, -.52 * g, -.20 * g), q(.12 * w, -.66 * g, -.24 * g), .07 * k * g, .07 * k * g, R @ A(0, 0, 1), pale, .1, 4, 6))
+        b.jaw = j
+        return b
+
+    def fish(self, kind, o, k=1.0, tilt=0, gape=16, light=(120, 236, 255), rows=None, part="Head", jaw="Jaw", tags="LR", back="coat", belly="pale", **own):
+        """a fish's head, in one line with its body: kind = "shark" (a wedge that overhangs the mouth), "round" (a koi: blunt, thick lips), "ray" (flat and wide), "gulper" (a huge mouth).
+        o = the middle of its neck, where the body begins; its widths there are (wide, high) of FISH; own = other measures of FISH"""
+        m = {**FISH[kind], **own}
+        R = turn(x=tilt)
+        w, h, d, L = m["wide"], m["high"], m["deep"], m["long"]
+        b = self.block(part, o, R, .8 * m["fine"], True, k)
+        b.slab([(-L * t, w * x, -d * a, h * c) for t, x, a, c in m["rows"]][::-1], m["round"], back)
+        b.paint((-9, 9), (-9, 9), (-9, m["line"]), belly)
+        for i in range(m["brow"]):
+            b.box((w * .45, w * (.93 - .05 * i)), (-L * (m["eye"][0] + .16) - .03 * i, -L * (m["eye"][0] - .16)), (m["eye"][1] + .24 + .08 * i, m["eye"][1] + .32 + .08 * i), 0, back, both=True)
+        y0, y1, jw, jd = m["jaw"]                           # the lower jaw: from (hinge) and to (tip) along the head, how wide, how deep
+        b.box((-w * jw * .86, w * jw * .86), (-L * y1 + .06, -L * y0 + .25), (-9, m["mouth"]), 0, cut=True)
+        b.paint((-w * jw * .87, w * jw * .87), (-L * y1 + .05, -L * y0 + .33), (m["mouth"] - .01, m["mouth"] + .09), "mouth")
+        b.box((-w * .8, w * .8), (-L * y0 + .1, .1), (-d * .9, m["mouth"]), .1, "throat")
+        j = self.block(jaw, b.at((0, -L * y0, m["mouth"] - .03)), R @ turn(x=gape), .8 * m["fine"], True, k)
+        l = L * (y1 - y0)
+        j.slab([(-l, w * jw * .62, -jd * .55, 0), (-l * .75, w * jw * .84, -jd * .85, 0), (-l * .3, w * jw, -jd, 0), (.25, w * jw * 1.04, -jd, 0)], .14, belly)
+        j.box((-w * jw * .74, w * jw * .74), (-l + .10, .3), (-.13, .3), 0, cut=True)
+        j.paint((-w * jw * .75, w * jw * .75), (-l + .09, .3), (-.25, -.12), "mouth")
+        T, lip = self.tones["tooth"], self.tones["lip"]
+        rim = lambda f, y: w * jw * (.62 + .38 * np.clip((l + y) / (.7 * l), 0, 1) ** .7) * f                      # noqa: E731    half the width of the jaw at a place along it
+        if m["teeth"]:
+            n, long = m["teeth"]
+            for s in (1, -1):
+                for i in range(n):                          # one row round each jaw, triangles that stand close
+                    t = (i + .5) / n
+                    x, y = (rim(.80, -l), -l + .05) if t < .22 else (rim(.88, -l + l * (t - .22) * .95), -l + l * (t - .22) * .95)
+                    x *= t / .22 if t < .22 else 1
+                    out = j.R @ (A(0, -1, 0) if t < .22 else A(s, -.2, 0))
+                    z = long * (1 - .35 * t)
+                    self.add(jaw + "Face", drop(j.at((s * x, y, -.06)), j.at((s * x * .97, y, z)), .085 * k, .045 * k, out, T, .02, 4, 5, 1.0))
+                    a = b.at((s * x, y - L * y0, m["mouth"] + .08))
+                    self.add(part + "Face", drop(a, b.at((s * x * .97, y - L * y0, m["mouth"] - z)), .09 * k, .045 * k, out, T, .02, 4, 5, 1.0))
+        else:                                               # thick lips
+            for f, name, z in ((b, part, m["mouth"] + .02), (j, jaw, -.02)):
+                y_ = -L * y0 if f is b else 0
+                self.add(name, tube([f.at((x, y + y_, z)) for x, y in ((-rim(1, 0), 0), (-rim(1, -l * .7), -l * .7), (0, -l - .05), (rim(1, -l * .7), -l * .7), (rim(1, 0), 0))], [.05 * k, .07 * k, .08 * k, .07 * k, .05 * k], self.tones.get("lips", lip), n=6, m=13))
+        self.add(jaw + "Face", tube([j.at((0, y, z)) for y, z in ((.1, -.10), (-.4 * l, -.04), (-.8 * l, -.06))], A([(.5, .06), (.46, .07), (.2, .04)]) * (w * jw * k, k), self.tones["tongue"], j.R @ A(0, 0, 1), 8, 6))
+        self.eyes(b, [((w * .5, -L * m["eye"][0], m["eye"][1]), m["eye"][2])], m["see"], light, rows or (CALM if m["calm"] else FIERCE), part, tags, back)
+        b.jaw = j
+        return b
+
+    def fin(self, part, o, corners, thick=2.5, R=None, tone="coat", edge=None, fine=1.0):
+        """a fin or a wing as a plate with a clean stair as its outline: corners = [(y, z), ...] round it in its own frame R at o; thick in steps; edge = (tone, corners) painted on it"""
+        b = self.block(part, o, R, fine)
+        t = thick * self.step * fine / 2
+        b.outline((-t, t), corners, tone)
+        if edge:
+            b.ops.append(("outline", ([-9, 9], A(edge[1])), 0, 2, edge[0], None))
         return b
 
     def ear(self, h, tag, at=(.86, -.50, .84), kind="round", k=1.0, rot=(-4, 34, 20), inner="ear"):
@@ -346,8 +443,8 @@ class Animal:
         x, y, z = rot
         e = self.block(name, h.at(A(at) * (s, 1, 1)), h.R @ turn(z=z * s) @ turn(y=y * s) @ turn(x=x), .459, True, h.k * k)
         if kind == "round":                                 # a circle of steps, hollow, with a round back
-            e.slab([(-.14, .39, -.16, .62), (.05, .39, -.16, .62)], .39)
-            e.slab([(.05, .31, -.08, .54), (.16, .31, -.08, .54)], .31)
+            e.slab([(-.14, .39, -.16, .62), (.16, .39, -.16, .62)], .39)
+            e.slab([(.14, .31, -.08, .54), (.30, .31, -.08, .54)], .31)
             e.slab([(-.3, .235, .0, .47), (.0, .235, .0, .47)], .235, inner, cut=True)
             e.paint((-.24, .24), (-.0, .08), (-.0, .48), inner)
             return e
@@ -356,7 +453,7 @@ class Animal:
             t = i / (n - 1)
             w = wide * (1 - .86 * t ** 1.3 if kind == "point" else np.sin(np.pi * (.22 + .72 * t)) ** .7)
             a, c = -.12 + (long + .12) * i / n, -.12 + (long + .12) * (i + 1) / n
-            e.box((-w, w), (-.10, .14), (a, c), 0)
+            e.box((-w, w), (-.10, .22), (a, c), 0)
             if w > .16 and 0 < i < n - 1:
                 e.box((-w + .09, w - .09), (-.3, .0), (a, c), 0, cut=True)
                 e.paint((-w + .08, w - .08), (-.0, .09), (a, c), inner)
@@ -401,14 +498,18 @@ class Animal:
                 self.add(part, leaf(p, wide * r.uniform(.88, 1.12), n_ + A(0, .15, 0), np.clip(A(tones) * r.uniform(.90, 1.12), 0, 255), .06, .32, fine))
 
     def tuft(self, part, axis, rounds, tones, wide=.24, seed=2, after=0):
-        """a brush of leaves round a line: axis(t) = a place on it, rounds = (from t, how many, length, how thick)"""
+        """a brush of leaves round a line: axis(t) = the place after t units of it, rounds = (from t, how many, length, how thick[, colours])"""
         r = np.random.default_rng(seed)
-        for at, n, long, out in rounds:
+        for at, n, long, out, *own in rounds:
+            way = unit(axis(at + .5 * long) - axis(at))
+            side = unit(np.cross(way, (0, 1, 0) if abs(way[1]) < .9 else (0, 0, 1.0)))
+            top = np.cross(way, side)
+            side, top = (A(1.0, 0, 0), A(0, 1.0, 0)) if way[2] > .9 else (side, top)
             for i in range(n):
                 a = 2 * np.pi * i / n + at * 5
-                d = A(np.cos(a), np.sin(a), 0)
+                d = np.cos(a) * side + np.sin(a) * top
                 L = long * r.uniform(.88, 1.12)
-                self.add(part, leaf([axis(at) + d * .05, axis(at + .30 * L) + d * out, axis(at + .66 * L) + d * out, axis(at + L) + d * out * .85], wide, d, tones, .05, .32, 5))
+                self.add(part, leaf([axis(at) + d * .05, axis(at + .30 * L) + d * out, axis(at + .66 * L) + d * out, axis(at + L) + d * out * .85], wide, d, own[0] if own else tones, .05, .32, 5))
 
     def feather(self, part, pts, wide, up, tones, thick=.05, heart=(.70, .40), m=6):
         """one broad blade with painted fields: tones = (rim, field, heart) or (rim, field) or (one,); pts from its root to its tip, wide = half its width"""
@@ -436,10 +537,25 @@ class Animal:
     def star(self, part, c, n, up, r, thick, colour, points=4, inner=.30):
         self.add(part, star(c, n, up, r, thick, colour, points, inner))
 
+    def things(self, hair=(), move=None):
+        """crown, armour, horns, cloth, glowing signs and whole parts from the version B file, laid on this animal; hair = parts whose locks come along too; move = {part: f(corners) -> corners}
+        for things that must sit otherwise on this animal, such as a cloth that has to end before the thigh. Needs Blender (tools/art/turn.py)"""
+        import _step
+        for name, got in _step.things(self.pid, self.cells, hair).items():
+            for q in got:
+                if move and name in move:
+                    q["V"] = move[name](q["V"])
+                q["V"][:, 2] += max(0, -q["V"][:, 2].min())                                                     # a chain lies on the ground, not under it, or it lifts the animal
+            self.add(name, *got)
+
     # -------------------------------------------------------------------------------------------- the end
 
     def all(self):
         """{part: [pieces]}, with the boxes of each part cut free of what lies inside of a neighbour"""
+        for b, m, r in self.sides:                          # two faces that lie nearly in one plane would cut each other into splinters
+            x = min([m[0] + r[0]] + [x - 1.5 * self.step for y, x in self.reach if abs(y - m[1]) < r[1] + 6 * self.step])
+            b.plate((0, x), (m[1] - r[1], m[1] + r[1]), (m[2] - r[2], m[2] + r[2]), .6 * min(r[1], r[2]), both=True)
+        self.sides = []
         out = {n: pieces(bs, self.paint) for n, bs in self.cells.items()}
         for n, q in self.parts.items():
             out[n] = out.get(n, []) + q
@@ -449,7 +565,20 @@ class Animal:
         """-> assets/models/BeastsVoxel/<Id>.glb, .json; whole = False writes what is there yet to qa/beasts/voxel/tmp, so that no finished model is lost"""
         parts = self.all()
         off = A((self.low[0] + self.top[0]) / 2, (self.low[1] + self.top[1]) / 2, self.low[2])
-        return _finish.save(self.pid, parts, off, _finish.OUT if whole else os.path.join(_finish.ROOT, "qa", "beasts", "voxel", "tmp"), whole)
+        return _finish.save(self.pid, parts, off, _finish.OUT if whole else os.path.join(_finish.ROOT, "qa", "beasts", "voxel", "tmp"), whole, self.on)
+
+
+def path(pts):
+    """a smooth line -> f(t) = the place after t units of it; beyond its end it goes straight on"""
+    p = curve(pts, 60)
+    long = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+
+    def at(t):
+        if t > long[-1]:
+            return p[-1] + unit(p[-1] - p[-3]) * (t - long[-1])
+        return p[0] + unit(p[1] - p[0]) * t if t < 0 else A([np.interp(t, long, c) for c in p.T])
+    at.long = long[-1]
+    return at
 
 
 def seat(b, c, n, wide, high):
@@ -475,14 +604,28 @@ def star(c, n, up, r, thick, colour, points=4, inner=.30):
     return dict(V=A(V), F=F, C=np.clip(c_, 0, 255), U=np.zeros((m + 2, 2)), smooth=False, shared=True)
 
 
+# the measures of a fish's head: rows = (share of its length from the neck to the snout, width, depth below, height above) against wide, deep, high; line = below it the belly's colour; mouth = how
+# high it lies; jaw = (hinge, tip) as shares of the length, width, depth; eye = (share of the length, how high, how far it looks sideways); teeth = (how many a side, how long) or None
+FISH = {
+    "shark": dict(wide=.95, high=1.0, deep=.62, long=1.9, rows=((0, 1, 1, 1), (.35, .92, .92, .92), (.65, .74, .60, .72), (.85, .52, .30, .50), (1, .30, .10, .26)), round=.26, line=.02, mouth=-.16, jaw=(.22, .78, .84, .46),
+                  eye=(.42, .20, 2.2), see=.42, calm=False, brow=2, teeth=(7, .20), fine=1),
+    "round": dict(wide=.90, high=.95, deep=.80, long=1.15, rows=((0, 1, 1, 1), (.4, 1, .95, .92), (.75, .84, .75, .66), (1, .60, .50, .34)), round=.34, line=-.30, mouth=-.30, jaw=(.45, .98, .62, .34),
+                  eye=(.48, .14, 2.4), see=.50, calm=True, brow=0, teeth=None, fine=.9),
+    "ray": dict(wide=1.5, high=.50, deep=.36, long=1.2, rows=((0, 1, 1, 1), (.5, .96, .95, .92), (.8, .84, .75, .70), (1, .62, .40, .36)), round=.20, line=-.06, mouth=-.14, jaw=(.35, .90, .56, .26),
+                eye=(.72, .16, 1.1), see=.44, calm=False, brow=1, teeth=(6, .12), fine=.9),
+    "gulper": dict(wide=.95, high=.60, deep=.40, long=1.7, rows=((0, 1, 1, 1), (.5, .96, .9, .85), (.85, .80, .6, .60), (1, .62, .40, .40)), round=.22, line=-.9, mouth=-.10, jaw=(.10, 1.0, .98, .60),
+                   eye=(.70, .20, 1.6), see=.34, calm=False, brow=2, teeth=(8, .30), fine=.9),
+}
+
+
 # the measures of a head against the lion's: skull = width, high = height of the skull, back = how far it reaches back, round = its corners; long = the snout's length, wide, root = its width in
 # front and behind, deep = its height, seat = how high it sits, fall = degrees it looks down, bridge, rise = width and height of the bridge of the nose; snout = "pads", "disc", "bare"; nose = its size;
 # eye = (across, before, high, how far it looks sideways: above 2 it lies at the side), see = the eye's width, calm = round eyes; brow = how many plates; cheek = how far the cheeks stand out (0 =
 # none); stair; bare = a face without fur in the tone "pale"; teeth = size of the fangs (0 = no teeth, -1 = a row without fangs), row = teeth a side; under = depth of the jaw, chin = how far
-# it reaches forward; fine = its step against the lion's
+# it reaches forward; nape = where the skin under a mane begins (tone "root"); fine = its step against the lion's
 KIND = {
     "cat": dict(skull=1, high=1, back=1, round=.20, long=1, wide=1, root=1, deep=1, seat=.24, fall=16, bridge=1, rise=.66, snout="pads", nose=1, eye=(.465, -.94, .42, .40), see=.60, calm=False, brow=4, cheek=1, stair=True,
-                bare=False, teeth=1, row=3, under=1, chin=0, fine=1),
+                bare=False, teeth=1, row=3, under=1, chin=0, nape=-.44, fine=1),
     "dog": dict(skull=.90, high=.92, long=1.75, wide=.74, root=.86, deep=.92, seat=.16, fall=11, bridge=.86, rise=.62, nose=.86, eye=(.46, -.92, .40, .55), brow=3, cheek=1.04, stair=False, teeth=.9, row=5, under=.82),
     "fox": dict(skull=.92, high=.86, long=1.55, wide=.52, root=.80, deep=.80, seat=.12, fall=12, bridge=.66, rise=.62, nose=.62, eye=(.48, -.92, .36, .60), brow=2, cheek=1.18, stair=False, teeth=.62, row=4, under=.66),
     "bear": dict(skull=1.06, high=1.04, round=.30, long=1.15, wide=.86, root=.92, deep=1.05, seat=.12, fall=8, bridge=1.05, rise=.50, nose=1.05, eye=(.42, -.94, .40, .45), see=.44, brow=3, cheek=1.06, stair=False, teeth=1, row=3),

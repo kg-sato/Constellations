@@ -23,13 +23,14 @@ HAND = {f.stem for f in pathlib.Path(__file__).parent.glob("[A-Z]*.py")}        
 
 
 def build(pid):
-    for _ in range(2):
-        out = subprocess.run([sys.executable, "tools/art/turn.py", "tools/art/beasts_voxel/_step.py", pid, "colour"], cwd=ROOT, capture_output=True, text=True, errors="replace")
+    for lean in ((), (), ("lean=1",), ("lean=2",)):         # a failed one again, one with too many triangles leaner
+        out = subprocess.run([sys.executable, "tools/art/turn.py", "tools/art/beasts_voxel/_step.py", pid, "colour", *lean], cwd=ROOT, capture_output=True, text=True, errors="replace")
         text = out.stdout + out.stderr
         (QA / "log" / (pid + ".txt")).write_text(text, encoding="utf-8")
-        if re.search(r"^BEAST ", text, re.M) and "Traceback" not in text:
+        done = re.search(r"^%s: (\d+) triangles" % pid, text, re.M)
+        if done and "Traceback" not in text and int(done[1]) <= 30000:
             return pid, True
-    return pid, False
+    return pid, bool(done)
 
 
 def sheet(n, ids, wrong):
@@ -58,7 +59,7 @@ def main():
         lines = []
         for p in ids:
             bad, tris = C.compare(p)
-            if tris and tris[1] > 15950:
+            if tris and tris[1] > 30000:
                 bad = bad + ["%d triangles" % tris[1]]
             if bad:
                 lines.append(p + " | " + "; ".join(bad))

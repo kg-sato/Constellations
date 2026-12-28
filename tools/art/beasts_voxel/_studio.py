@@ -1,7 +1,8 @@
 """_studio: draws a finished creature from its shipped files on a plain ground in soft light.
-    python tools/art/turn.py tools/art/beasts_voxel/_studio.py <folder/Id.glb> <out.jpg> [grey | twin] [dark] [lid=0..1] [pose=file.json] [size=1100x900] view ...
+    python tools/art/turn.py tools/art/beasts_voxel/_studio.py <folder/Id.glb> <out.jpg> [grey | twin] [game] [dark] [lid=0..1] [pose=file.json] [size=1100x900] view ...
 view = yaw,elevation,width[,x,y,z] in the units of the file (z up, front = -y); several views stand side by side, two in a row (wide=n)
-grey = clay without colours; twin = the grey twins, as the rare colours use them; dark = black behind it as in the reference; lid = how far the lids are shut, moved as the game does;
+game = the light of Roblox (_light.py, measured there; place=hub, Sacred, Common or Epic): no shading in corners, blue
+in the shade, pale paint pressed together; judge steps and colours in this one. grey = clay without colours; twin = the grey twins, as the rare colours use them; dark = black behind it as in the reference; lid = how far the lids are shut, moved as the game does;
 pose = {part: [degrees about x, y, z]} about its hinge, what hangs on it goes along"""
 import math
 import os
@@ -35,8 +36,16 @@ def material(kind):
         return m
     c = n.new("ShaderNodeVertexColor")
     c.layer_name = "paint"
-    if kind == "glow":
-        l.new(c.outputs[0], b.inputs["Emission Color"])
+    if kind == "glow" or "game" in args:
+        if kind == "skin":
+            t, x = n.new("ShaderNodeTexImage"), n.new("ShaderNodeMix")
+            t.image = bpy.data.images.load(os.path.join(HERE, "mottle.png"))
+            x.data_type, x.blend_type = "RGBA", "MULTIPLY"
+            x.inputs[0].default_value = 1
+            l.new(c.outputs[0], x.inputs[6])
+            l.new(t.outputs[0], x.inputs[7])
+            c = x
+        l.new(c.outputs[2 if kind == "skin" else 0], b.inputs["Emission Color"])
         b.inputs["Emission Strength"].default_value = 1.0
         b.inputs["Base Color"].default_value = (0, 0, 0, 1)
         return m
@@ -57,7 +66,9 @@ def material(kind):
 
 skin, glow, bare = material("skin"), material("glow"), material("face")
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
 import creature_bones as B  # noqa: E402
+from _light import seen  # noqa: E402
 import json  # noqa: E402
 import pathlib  # noqa: E402
 
@@ -103,6 +114,8 @@ for m in j["meshes"]:
     me = bpy.data.meshes.new(name)
     me.from_pydata(V.tolist(), [], T.reshape(-1, 3).tolist())
     c = np.clip(C if kind != "glow" else np.tile(np.array(info[name]["glow_color"]) / 255, (len(V), 1)), 0, 1)
+    if "game" in args and kind != "glow":
+        c = seen(N[:, [0, 2, 1]] * (-1, 1, 1), c * 255 * .9, word("place", "hub")) / 255 / .9                  # .9 = the mean of the mottled picture
     c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
     me.color_attributes.new("paint", "FLOAT_COLOR", "CORNER").data.foreach_set("color", np.c_[c, np.ones(len(c))][T].astype("f4").ravel())
     uv = U * (1, -1) + (0, 1)                               # glTF counts a picture from its top

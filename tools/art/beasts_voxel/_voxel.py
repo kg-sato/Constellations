@@ -8,6 +8,7 @@ x = the creature's left, -y = its front, z = up, as in tools/art/beasts."""
 import numpy as np
 
 A = lambda *q: np.array(q if len(q) > 1 else q[0], float)                                                      # noqa: E731
+LAP = .004                                                  # units by which neighbouring faces lap over each other
 TILE = 3.2                                                  # so many units of the creature does the mottled picture cover
 
 
@@ -32,10 +33,32 @@ def along(a, b, side=(1, 0, 0)):
     return np.stack([x, y, np.cross(x, y)], 1)
 
 
+def side_tone(N):
+    """factors (n, 3) for colours by the direction of a face: bright and a little warm on top, deeper and cooler at the sides, most below. The game's light hardly tells the sides apart"""
+    w = np.asarray(N, float) ** 2                           # shares of the six sides, for turned boxes
+    up = N[:, 2] > 0
+    return (w[:, 2] * up)[:, None] * A(1.0, 1.0, .985) + (w[:, 2] * ~up)[:, None] * A(.68, .67, .77) + w[:, :1] * A(.845, .845, .895) + w[:, 1:2] * A(.92, .915, .945)
+
+
+def step_tone(deep, walls, edges=(False,) * 4, above=(0, 0, 0, 0), up=0.0):
+    """factors for the four corners of a face of a step: a soft dark run at each side that touches a higher layer (walls), a light one at each outer edge (edges, only for faces one step wide,
+    else the whole face grows light), a little darker for each layer that it lies deeper. Corners and sides go round: side 0 joins corners 0 and 1, side 1 corners 1 and 2, ...;
+    above = how far each side lies upwards (-1 to 1): a ledge above throws more shade than one below;
+    up = how far the face itself looks upwards: the game's sun presses pale paint together there, so it needs more difference"""
+    dark, light, more = np.zeros(4), np.zeros(4), 1 + .8 * max(0, up)
+    for e in range(4):
+        for k in (e, (e + 1) % 4):
+            if walls[e]:
+                dark[k] = max(dark[k], (.15 + .05 * above[e]) * more)
+            elif edges[e]:
+                light[k] = .07
+    return (1 - .035 * more * min(3, deep)) * (1 - dark) * (1 + light * (dark == 0))
+
+
 class Block:
     def __init__(self, o, R=None, h=.17, sym=False, k=1.0):
         """o, R = its place and frame, h = its cell, k = how large its own units are (a head is written in the units of the lion's head)"""
-        self.o, self.R, self.k, self.h, self.sym, self.ops = A(o), np.eye(3) if R is None else R, k, h / k, sym, []
+        self.o, self.R, self.k, self.h, self.sym, self.ops, self.ledge = A(o), np.eye(3) if R is None else R, k, h / k, sym, [], True
 
     def at(self, p):
         return self.o + self.R @ A(p) * self.k
@@ -59,6 +82,12 @@ class Block:
             self.ops.append(("plate", A([sorted((x[0] * s, x[1] * s)), y, z]), rc, 2.0, tone, False))
         return self
 
+    def outline(self, x, corners, tone="coat", both=False):
+        """a plate of any outline, for fins and wings: x = (from, to), corners = [(y, z), ...] round it"""
+        for s in (1, -1) if both else (1,):
+            self.ops.append(("outline", (sorted((x[0] * s, x[1] * s)), A(corners)), 0, 2.0, tone, False))
+        return self
+
     def egg(self, c, r, tone="coat", cut=False, both=False, power=2.6):
         for s in (1, -1) if both else (1,):
             self.ops.append(("egg", (A(c) * (s, 1, 1), A(r) * np.ones(3)), 0, power, tone, cut))
@@ -77,6 +106,13 @@ class Block:
         if kind == "egg":
             c, r = q
             return (np.abs((X - c[0]) / r[0]) ** power + np.abs((Y - c[1]) / r[1]) ** power + np.abs((Z - c[2]) / r[2]) ** power) < 1
+        if kind == "outline":
+            (a, b), P = q
+            on = np.zeros(np.broadcast(X, Y, Z).shape, bool)
+            for (y0, z0), (y1, z1) in zip(P, np.roll(P, -1, 0)):
+                if z0 != z1:
+                    on ^= ((Z >= z0) != (Z >= z1)) & (Y < y0 + (Z - z0) * (y1 - y0) / (z1 - z0))
+            return on & (X > a) & (X < b)
         if kind == "slab":
             f = lambda i: np.interp(Y, q[:, 0], q[:, i]) if not snap else np.round(np.interp(Y, q[:, 0], q[:, i]) / snap) * snap      # noqa: E731
             x0, x1, z0, z1 = (f(i) for i in (1, 2, 3, 4))
@@ -107,6 +143,8 @@ class Block:
                 continue
             if kind == "egg":
                 a, b = q[0] - q[1], q[0] + q[1]
+            elif kind == "outline":
+                a, b = A(q[0][0], *q[1].min(0)), A(q[0][1], *q[1].max(0))
             elif kind == "slab":
                 a, b = A(q[:, 1].min(), q[0, 0], q[:, 3].min()), A(q[:, 2].max(), q[-1, 0], q[:, 4].max())
             else:
@@ -134,12 +172,14 @@ class Block:
         return full, i0 * h, names
 
     def piece(self, paint):
-        """-> the mesh; paint(tone, places in the creature, directions) -> colours"""
+        """-> the mesh; paint(tone, places in the creature, directions) -> colours. The game shades nothing in corners, so the steps are painted in: a soft dark run on both
+        faces of every inner corner, a light one on the outer edge of every step, and each deeper layer of a side a little darker than the one before it"""
         full, o, names = self.cells()
-        V, F, C, U = [], [], [], []
+        V, C, D = [], [], []
         for ax in range(3):
             u, v = (ax + 1) % 3, (ax + 2) % 3
             f = np.moveaxis(full, (ax, u, v), (0, 1, 2))
+            above = [self.R[2, e] * w for e, w in ((v, -1), (u, 1), (v, 1), (u, -1))]                             # the sides of a face in the order of its corners
             for sg in (1, -1):
                 next_ = np.zeros_like(f)
                 if sg > 0:
@@ -147,28 +187,37 @@ class Block:
                 else:
                     next_[1:] = f[:-1]
                 seen = np.where(next_ == 0, f, 0)
-                for i in np.flatnonzero(seen.any((1, 2))):
-                    for a0, b0, a1, b1, t in rectangles(seen[i]):
-                        q = np.zeros((4, 3))
-                        q[:, ax] = o[ax] + (i + (sg > 0)) * self.h
-                        q[:, u] = o[u] + A([a0, a1, a1, a0]) * self.h
-                        q[:, v] = o[v] + A([b0, b0, b1, b1]) * self.h
-                        q = q if sg > 0 else q[::-1]
-                        n = np.zeros(3)
-                        n[ax] = sg
-                        F.append(np.arange(4) + 4 * len(F))
-                        V.append(q @ self.R.T * self.k + self.o)
-                        U.append(np.c_[q[:, u], q[:, v]] / TILE + ax * .37)
-                        C.append((names[t], self.R @ n))
-        V = np.vstack(V)
+                layers = np.flatnonzero(seen.any((1, 2)))
+                for i in layers:
+                    deep = abs(int(i) - int(layers[-1] if sg > 0 else layers[0]))
+                    over = np.pad(next_[i] > 0, 1)
+                    walls = [over[1:-1, :-2], over[2:, 1:-1], over[1:-1, 2:], over[:-2, 1:-1]] if self.ledge else [np.zeros_like(over[1:-1, 1:-1])] * 4
+                    code = sum((w * 2 ** e for e, w in enumerate(walls)), np.zeros(seen[i].shape, int))
+                    for c in np.unique(code[seen[i] > 0]):
+                        near = [bool(c >> e & 1) for e in range(4)]
+                        for a0, b0, a1, b1, t in rectangles(np.where(code == c, seen[i], 0)):
+                            q = np.zeros((4, 3))
+                            q[:, ax] = o[ax] + (i + (sg > 0)) * self.h
+                            q[:, u] = o[u] + A([a0, a1, a1, a0]) * self.h + A([-1, 1, 1, -1]) * LAP / self.k     # each laps over its neighbours, or light dots shine through where corners do not meet
+                            q[:, v] = o[v] + A([b0, b0, b1, b1]) * self.h + A([-1, -1, 1, 1]) * LAP / self.k
+                            own = np.pad(f[i] > 0, 1)       # an outer edge of a face that is only one step wide: there the light run costs no triangle
+                            thin = b1 - b0 < 2, a1 - a0 < 2, b1 - b0 < 2, a1 - a0 < 2
+                            beyond = own[a0 + 1:a1 + 1, b0], own[a1 + 1, b0 + 1:b1 + 1], own[a0 + 1:a1 + 1, b1 + 1], own[a0, b0 + 1:b1 + 1]
+                            lit = [self.ledge and thin[e] and not beyond[e].any() for e in range(4)]
+                            w = slice(None) if sg > 0 else slice(None, None, -1)
+                            n = np.zeros(3)
+                            n[ax] = sg
+                            V.append(q[w] @ self.R.T * self.k + self.o)
+                            D.append(step_tone(deep, near, lit, above, self.R[2, ax] * sg)[w])
+                            C.append((names[t], self.R @ n))
+        V, D = np.vstack(V), np.concatenate(D)
         c = np.zeros((len(V), 3))
-        tones = np.array([t for t, _ in C])
-        N = np.array([n for _, n in C])
+        tones, N = np.array([t for t, _ in C]), np.array([n for _, n in C])
         for t in set(tones):
             m = np.flatnonzero(tones == t)
             k = (m[:, None] * 4 + np.arange(4)).ravel()
             c[k] = paint(t, V[k], np.repeat(N[m], 4, 0))
-        return dict(V=V, F=np.array(F), C=c, U=np.vstack(U), smooth=False)
+        return dict(V=V, F=np.arange(len(V)).reshape(-1, 4), C=np.clip(c * D[:, None], 0, 255), U=np.zeros((len(V), 2)), smooth=False)
 
 
 def pieces(blocks, paint):
@@ -222,6 +271,7 @@ def rectangles(a):
 
 # from the nose to the temple: K = outline, D = iris in the shade, I = iris, P = pupil, W = light
 FIERCE = ("..........KKKK", "......KKKKKIIK", "..KKKKIIIIIIKK", "KKIWWPIIIIIIK.", "KIIWPPIIIIDKK.", "KIDPPPIDDDDK..", "KDDDPPDDDKKK..", "KKKKKKKKKK....")
+BUG = ("..KKKKKKKK..", ".KIIIIIIIIK.", "KIIIIIIIWWIK", "KIIIIIIIWWIK", "KIIIIIIIIIIK", "KDIIIIIIIIDK", "KDDIIIIIIDDK", ".KDDDDDDDDK.", "..KKKKKKKK..")
 CALM = ("..KKKKKKK..", ".KKIIIIIIK.", "KIIPPPWWIIK", "KIPPPPWWIIK", "KIPPPPPPIIK", "KIPPPPPPIIK", "KDDPPPPDDK.", ".KKKKKKKK..")
 INK = (26, 18, 46)
 
@@ -256,8 +306,9 @@ def eye(at, look, side, light, lid, wide=.60, rows=FIERCE, up=(0, 0, 1)):
     name = "Eye" + "LR"[side < 0]
     glow = tiles("I", .014, light)
     glow["glow"] = True
-    return {"Head": [tiles("KDIPW", 0, INK), tiles("K", .036, INK, .036)], name: [tiles("D", .014, dark), tiles("P", .022, (18, 12, 30)), tiles("W", .026, (255, 255, 255))], name + "Glow": [glow],
-            "Lid" + name[-1]: [tiles("KDIPW", .058, lid, .058, 1.02)]}
+    got = {"Head": [tiles("KDIPW", 0, INK), tiles("K", .036, INK, .036)], name: [tiles("D", .014, dark), tiles("P", .022, (18, 12, 30)), tiles("W", .026, (255, 255, 255))], name + "Glow": [glow],
+            "Lid" + name[-1]: [tiles("KDIPW", .058, lid, .058, 1.10)]}
+    return {k: [q for q in v if len(q["F"])] for k, v in got.items()}                                           # not every drawing has all kinds of pixels
 
 
 # ------------------------------------------------------------------------------------------------ the smooth things
@@ -333,6 +384,47 @@ def leaf(pts, wide, up, colours, thick=.05, arch=.30, m=6, full=.42, root=.20):
     return sheet(rows, np.clip(cols, 0, 255), True, True, (False, False), uv)
 
 
+BLADE = A([(0, .62), (.10, .84), (.30, 1.0), (.55, .97), (.76, .76), (.90, .42), (1, 0)])                        # how wide a blade is along its length
+
+
+def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade=(1.0, .74, .46), run=(.72, 1.0, .90)):
+    """one lock of a mane as a wedge: a broad plane and a narrow one with a sharp ridge between them, thick dark side walls, nearly even width and a one-sided point like a knife's.
+    pts, ups = places along it and the way in which it looks there; wide = half its width; ridge = where across it the ridge runs (0 to 1), high = how high; tip = to which side the point
+    leans (-1 to 1); shade = light of the broad plane, the narrow one, the walls; run = light at root, middle and tip"""
+    x, w = BLADE.T
+    long = np.linspace(0, 1, 41)
+    p, up = (np.stack([np.interp(x, long, c) for c in curve(q, 41).T], 1) for q in (pts, ups))
+    t = unit(np.gradient(p, axis=0))
+    n = unit(up - t * (up * t).sum(1, keepdims=True))
+    s = np.cross(t, n)
+    w = w * wide
+    lean = tip * wide * np.clip((x - .5) / .5, 0, 1) ** 1.6 * .85
+    lift = np.minimum(1, w / wide * 1.4)
+    at = lambda a, h: p + s * (lean + a * w)[:, None] + n * h[:, None]                                          # noqa: E731
+    r = 2 * ridge - 1
+    rows = np.stack([at(-1, -thick * lift), at(-1, 0 * w), at(r, high * wide * 2 * lift), at(1, 0 * w), at(1, -thick * lift)], 1)
+    V, F, C = [], [], []
+    c, k = A(colour, float), np.interp(x, (0, .45, 1), run)
+    broad, narrow, wall = shade
+    if ridge > .5:                                          # the plane on the side of the ridge is the narrow one
+        faces = ((1, 2, broad), (2, 3, narrow), (3, 4, wall), (4, 0, wall * .8), (0, 1, wall))
+    else:
+        faces = ((1, 2, narrow), (2, 3, broad), (3, 4, wall), (4, 0, wall * .8), (0, 1, wall))
+    for a, b, tone in faces:
+        o = len(V)
+        for i in range(len(x)):
+            V += [rows[i, a], rows[i, b]]
+            C += [c * tone * k[i]] * 2
+        for i in range(len(x) - 1):
+            q = (o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2)
+            F.append(q if i < len(x) - 2 else q[:3])
+    mid = rows.mean(1)
+    f = F[2]
+    if np.dot(np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]), (V[f[0]] + V[f[2]]) / 2 - mid[2]) < 0:
+        F = [q[::-1] for q in F]
+    return dict(V=A(V), F=F, C=np.clip(C, 0, 255), U=np.zeros((len(V), 2)), smooth=True, shared=True)          # each plane has corners of its own: smooth along it, hard at the ridge
+
+
 def drop(root, tip, wide, thick, up, colour, bend=.25, m=6, n=8, light=1.25):
     """a claw like a dark drop: full at its root, bent down to a blunt point"""
     root, tip, up = A(root), A(tip), unit(up)
@@ -388,5 +480,5 @@ def mottle(path, size=512):
         return x / x.std()
     patch = lambda s, hard: np.tanh(hard * cloud(s)) / np.tanh(hard)                                            # noqa: E731
     x = .50 * patch(44, 1.2) + .34 * patch(20, 1.4) + .22 * patch(9, 1.3) + .08 * cloud(4)
-    a = np.clip(237 * (1 + x / np.percentile(abs(x), 98) * .07), 0, 255)
+    a = np.clip(229 * (1 + x / np.percentile(abs(x), 98) * .1015), 0, 255)
     Image.fromarray(np.round(a).astype("u1")).convert("RGB").save(path)
