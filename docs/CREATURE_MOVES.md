@@ -109,6 +109,10 @@ NebulaDragon = { -- rises on its hind legs with its neck drawn back; one huge be
 },
 ```
 
+## On a card
+
+A menu's picture draws no particles, so there the card paints the effects itself: it sets `handle.paint = function(kind, spots, o)` and gets every row of `Fx` when it is due (`UI/EggCard.luau`, `painter`). Such a creature makes no sound.
+
 ## Sound
 
 One sound leads: the animal's own voice (`VoiceHowl`, `VoiceElephant`, `VoiceDragon` ...) or the blow the move is about. It is 6 dB under the music's middle, the next one 11 dB, the third 15 dB. Do not guess the volume: the same number is loud for one key and silent for another. The engine does the rest: every sound fades out within 0.6 s after the move, at most two creatures are heard at once (a tapped one, then his own, then the nearest), one that plays by itself is half as loud, and another player's pet is heard only within 35 studs. How it was measured: docs/SOUND_MIX.md.

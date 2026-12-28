@@ -7,6 +7,8 @@
 --   handle:Idle(now, may)                 now and then by itself, while `may` (a follower that stands near)
 --   handle:Step(now)                      once a frame while handle.on, before the pose: fills body, turn, own, loose
 --   handle:Stop()                         at once back to rest, its effects end
+--   handle.paint = function(kind, spots, o)   a creature in a menu: no particles are drawn there and it makes no sound, so the menu paints its
+--                                         effects itself (UI/EggCard)
 --   handle.mine = function() -> boolean   whether it is the player's own pet: its sounds go before those of the others
 --   M.Setup(env)                          env = { Low() , Calm() -> boolean, Sfx(key, opts), Shake(strength, seconds) }
 -- PetVisualController adds the pose to what the pet does anyway: body moves the whole pet over its planted feet, turn[i] turns joint i
@@ -450,7 +452,7 @@ function Handle.Play(self: any, force: boolean?): boolean
 	end
 	playing += if slot then 1 else 0
 	self.slot, self.calm, self.on, self.t, self.at, self.n = slot, calm, true, 0, os.clock(), 1
-	active[self] = true
+	active[self] = if self.paint then nil else true -- (a creature on a card is not heard, and drowns nobody)
 	if STUDIO and force then -- tools/beasts_look.py counts the taps by it
 		self.model:SetAttribute("QATaps", (self.model:GetAttribute("QATaps") or 0) + 1)
 	end
@@ -532,12 +534,14 @@ function Handle.Step(self: any, now: number)
 	while fx[self.n] and fx[self.n][1] <= t do
 		local e, n = fx[self.n], self.n
 		self.n += 1
-		if FXKit and KIND[e[2]] then
+		if self.paint then
+			self.paint(e[2], spots(self, e[3]), e[4] or {})
+		elseif FXKit and KIND[e[2]] then
 			KIND[e[2]](self, n, spots(self, e[3]), e[4] or {})
 		end
 	end
 	for _, s in move.Sound or {} do
-		if s[1] > t - dt and s[1] <= t and heard(self) then
+		if s[1] > t - dt and s[1] <= t and not self.paint and heard(self) then
 			local loud = if not self.slot then 1 elseif self.mine and self.mine() then IDLE else OTHERS
 			env.Sfx(s[2], { Volume = (s[3] or 0.3) * loud, Pitch = s[4], At = rig.parts[rig.root], Within = time - s[1] + RING })
 		end

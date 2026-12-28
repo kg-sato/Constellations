@@ -14,6 +14,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -400,6 +401,41 @@ function Kit.button(parent, o)
 		Kit.buttonIcon(b, o.Icon, o.Fallback)
 	end
 	return b, holder
+end
+
+-- the whole card is the tap target: it lifts on hover and squashes on press (a spring on a UIScale)
+function Kit.tapCard(card, onTap)
+	local sc = Instance.new("UIScale")
+	sc.Name = "HoverScale"
+	sc.Parent = card
+	local hit = Instance.new("TextButton")
+	hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
+	hit.AnchorPoint, hit.Position, hit.Size = CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	hit.ZIndex = card.ZIndex + 40
+	hit.Parent = card
+	local function to(x, kick)
+		if UITheme.spring then
+			UITheme.spring.set(sc, x, kick)
+		else
+			sc.Scale = x
+		end
+	end
+	hit.MouseEnter:Connect(function()
+		if UserInputService.MouseEnabled then
+			to(1.035)
+		end
+	end)
+	hit.MouseLeave:Connect(function()
+		to(1)
+	end)
+	hit.MouseButton1Down:Connect(function()
+		to(0.96, -0.4)
+	end)
+	hit.MouseButton1Up:Connect(function()
+		to(if UserInputService.MouseEnabled then 1.035 else 1)
+	end)
+	hit.Activated:Connect(onTap)
+	return hit
 end
 
 -- put an icon on the left of a candy button (label moves right); IconAspect = button width / height

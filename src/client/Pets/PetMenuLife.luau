@@ -1326,6 +1326,8 @@ function Menu.Outline(self: any, parent: Instance)
 	end
 end
 
+PetMenuLife.Outline = Menu.Outline -- the creatures on a card (PetVisualController.CardPet) take it, too
+
 -- after the pose: the outline copy follows the pet, the shadow follows its feet, the effects move
 function Menu.After(self: any, dt: number)
 	local vf, a, v = self.vf, self.a, self.v

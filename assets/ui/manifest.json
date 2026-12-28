@@ -1148,5 +1148,20 @@
   "file": "load_tips.png",
   "name": "load_tips",
   "use": "Loading screen: the pictures of the tips, 4 x 4."
+ },
+ {
+  "file": "icon_eggs_1.png",
+  "name": "icon_eggs_1",
+  "use": "The Winter Egg's offers (UI/EggCard): one egg (tools/art/egg_icons.py)."
+ },
+ {
+  "file": "icon_eggs_3.png",
+  "name": "icon_eggs_3",
+  "use": "The Winter Egg's offers: three in a nest of straw."
+ },
+ {
+  "file": "icon_eggs_10.png",
+  "name": "icon_eggs_10",
+  "use": "The Winter Egg's offers: ten in a basket with a pink ribbon."
  }
 ]

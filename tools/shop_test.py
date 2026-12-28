@@ -1,8 +1,10 @@
 """The Shop in Play: pictures of the whole list, one window height after the other, and a real click on every card and egg button, compared with what
 the server is then asked to sell (HubAction PromptPurchase). Refuses while Studio is in Play.
-    python tools/studio_lock.py <name> -- python tools/shop_test.py <out folder> [pictures] [device ...]     pictures = no clicks
+    python tools/studio_lock.py <name> -- python tools/shop_test.py <out folder> [pictures | egg] [device ...]     pictures = no clicks
+egg = only the Winter Egg's card: a clip of 16 s with its frames a second, a real click on each of its three offers, and whether its creatures move (they must not
+under Reduced Motion and in Performance Mode).
 Devices as in tools/ui_sweep.py; default: pc_16x9 ipad_4x3 phone_16x9 phone_20x9, clicks on the first and the last."""
-import json, os, pathlib, re, subprocess, sys, time
+import json, os, pathlib, re, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -34,6 +36,64 @@ local m = b.AbsolutePosition + b.AbsoluteSize / 2
 return string.format('AT %%d %%d', m.X, m.Y)"""
 
 
+# how many of the egg card's six creatures move within a second
+ALIVE = FIND + """
+local parts, n, all = {}, 0, 0
+for _, v in list:FindFirstChild('WinterEgg', true):GetDescendants() do
+	if v:IsA('ViewportFrame') and v.Name == 'Pet' then
+		local set = {}
+		for _, d in v:GetDescendants() do if d:IsA('BasePart') then set[d] = d.CFrame end end
+		table.insert(parts, set)
+	end
+end
+task.wait(1)
+for _, set in parts do
+	local moved = false
+	for d, at in set do moved = moved or d.CFrame ~= at end
+	all += 1
+	n += if moved then 1 else 0
+end
+return n .. ' of ' .. all .. ' move'"""
+
+
+def egg(label):
+    """the egg card alone on this device; -> what went wrong"""
+    client(AT % ("WinterEgg3", "WinterEgg3", 1))
+    time.sleep(2)
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    said = client("local n, t, worst = 0, os.clock(), 0 while os.clock() - t < 16 do worst = math.max(worst, game:GetService('RunService').RenderStepped:Wait()) n += 1 end "
+                  "return string.format('%.1f frames a second, the longest %d ms', n / (os.clock() - t), worst * 1000)")
+    r = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+    if r:
+        shutil.copy(r[1].replace("\\\\", "/"), OUT / f"egg_{label}.mp4")
+    shot(f"egg_{label}")
+    live = client(ALIVE)
+    print("==", label, said, "|", live, flush=True)
+    bad = [] if live.startswith("6 of 6") else [f"{label}: {live}"]
+    for key in ("WinterEgg1", "WinterEgg3", "WinterEgg10"):
+        at = re.search(r"AT (-?\d+) (-?\d+)", client(AT % (key, key, 1)))
+        server("game:GetService('ServerStorage'):SetAttribute('QASell', nil) return 1")
+        C.tap(int(at[1]), int(at[2]))
+        time.sleep(1.8)
+        asked = server("return tostring(game:GetService('ServerStorage'):GetAttribute('QASell'))")
+        print("   click", key, "->", asked, flush=True)
+        bad += [] if asked.endswith("Product " + key) else [f"{label}: {key} asked for {asked}"]
+    return bad
+
+
+def calm():
+    """the two settings under which the creatures stand still"""
+    bad = []
+    for name in ("ReducedMotion", "LowEffects"):
+        client(f"p:SetAttribute('QAOpenScreen', 'x') p:SetAttribute('QAOpenScreen', '') game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', {{ {name} = true }}) task.wait(1.5) p:SetAttribute('QAOpenScreen', 'Shop') task.wait(4) return 1")
+        live = client(ALIVE)
+        print("==", name, live, flush=True)
+        bad += [] if live.startswith("0 of 6") else [f"{name}: {live}"]
+        shot(f"egg_{name}")
+        client(f"game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', {{ {name} = false }}) task.wait(1) return 1")
+    return bad
+
+
 def shot(name):
     os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
     studio.call("screen_capture", {"capture_id": name, "datamodel_type": "Client"})
@@ -43,7 +103,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if studio.playing():
         sys.exit("Studio is in Play: stop it first")
-    want = [a for a in sys.argv[2:] if a != "pictures"] or ["pc_16x9", "ipad_4x3", "phone_16x9", "phone_20x9"]
+    want = [a for a in sys.argv[2:] if a not in ("pictures", "egg")] or ["pc_16x9", "ipad_4x3", "phone_16x9", "phone_20x9"]
     bad = 0
     try:
         C.seed(True)
@@ -65,6 +125,11 @@ def main():
             C.aim()
             client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Shop') return 1")
             time.sleep(4)
+            if "egg" in sys.argv:
+                wrong = egg(label)
+                bad += len(wrong)
+                print("  ", "; ".join(wrong) or "right", flush=True)
+                continue
             said = client(LOOK)
             print("==", label, said.rsplit("|", 1)[0], flush=True)
             n = int(client(FIND + "return 'N ' .. math.ceil(list.AbsoluteCanvasSize.Y / list.AbsoluteWindowSize.Y - 0.05)").split()[-1])
@@ -94,10 +159,13 @@ def main():
                     print("   WRONG", name, "asked for", asked, flush=True)
             print("   clicks right:", len(right), ",".join(right), flush=True)
             client("p:SetAttribute('QAOpenScreen', '') return 1")
+        if "egg" in sys.argv:
+            wrong = calm()
+            bad += len(wrong)
         print("SHOP CLICKS", "PASS" if not bad else f"FAIL {bad}", flush=True)
     finally:
         for line in studio.call("get_console_output", {}).splitlines():
-            if re.search(r"ShopScreen|EggCard|attempt to|Stack Begin", line):
+            if re.search(r"ShopScreen|EggCard|PetVisual|CreatureMoves|attempt to|Stack Begin", line):
                 print("LOG", line[:240])
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:], flush=True)

@@ -2970,7 +2970,16 @@ local function stepCard(vf: ViewportFrame, c: any, now: number)
 		moveParts[i].CFrame = moveCFs[i]
 		moveParts[i], moveCFs[i] = nil :: any, nil :: any
 	end
+	local had = c.ink.mirror
 	PetMenuLife.Outline(c.ink, vf.Parent)
+	local ink = c.ink.mirror
+	if ink ~= had then -- the dark copy has no bones: behind a wing that bends it stood out as a black second wing
+		for i, p in ink.src do
+			if p:FindFirstChildWhichIsA("Bone", true) then
+				ink.dst[i].Transparency = 1
+			end
+		end
+	end
 end
 
 local function stepCards(dt: number, now: number)

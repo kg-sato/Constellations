@@ -30,7 +30,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -99,7 +98,7 @@ local GOLD_TEXT = { hex("#FFF6A0"), hex("#FFB41F") }
 local LIVE_TEXT = { hex("#E6FFB0"), hex("#6CF03C") }
 local FLAG = { Hot = { hex("#FF74B4"), hex("#E8186E") }, Sky = { hex("#6AD8FF"), hex("#1E78F5") }, Gold = { hex("#FFE45C"), hex("#FF9A1F") } }
 
-local priceCache, fetchPrice = Kit.Prices, Kit.FetchPrice
+local priceCache, fetchPrice, tapCard = Kit.Prices, Kit.FetchPrice, Kit.tapCard
 
 -- the passes the server knows of (MonetizationServer: bought, or inside the 2x Bundle; it asks Roblox on join and hears every purchase)
 local function owned(key)
@@ -315,41 +314,6 @@ local function contents(f, rect, items, w, h, z, two)
 		end
 	end
 	return out
-end
-
--- the whole card is the tap target: it lifts on hover and squashes on press (a spring on a UIScale)
-local function tapCard(card, onTap)
-	local sc = Instance.new("UIScale")
-	sc.Name = "HoverScale"
-	sc.Parent = card
-	local hit = Instance.new("TextButton")
-	hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
-	hit.AnchorPoint, hit.Position, hit.Size = Kit.CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-	hit.ZIndex = card.ZIndex + 40
-	hit.Parent = card
-	local function to(x, kick)
-		if UITheme.spring then
-			UITheme.spring.set(sc, x, kick)
-		else
-			sc.Scale = x
-		end
-	end
-	hit.MouseEnter:Connect(function()
-		if UserInputService.MouseEnabled then
-			to(1.035)
-		end
-	end)
-	hit.MouseLeave:Connect(function()
-		to(1)
-	end)
-	hit.MouseButton1Down:Connect(function()
-		to(0.96, -0.4)
-	end)
-	hit.MouseButton1Up:Connect(function()
-		to(if UserInputService.MouseEnabled then 1.035 else 1)
-	end)
-	hit.Activated:Connect(onTap)
-	return hit
 end
 
 ------------------------------------------------------------------------------------------------------------ build
