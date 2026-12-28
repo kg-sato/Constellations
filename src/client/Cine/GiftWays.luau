@@ -306,8 +306,7 @@ end
 -- the light and the air of SetsGift
 local function weather(w)
 	local FX = w.FX
-	return { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
-		AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 232, 246), AtmosphereDecay = Color3.fromRGB(170, 160, 220) } }, function()
+	return w.kit.LOOK, function()
 		FX.Air({ tex = TX.petal or TX.feather, Box = V(120, 70, 120), rate = 18, life = NumberRange.new(2.6, 4.4), size = FXKit.seq({ 0.5, 0.7, 0.6 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(2, 7), accel = V(2, -2, 0),
 			spin = NumberRange.new(-90, 90), spread = Vector2.new(180, 180), color = ColorSequence.new(Color3.fromRGB(255, 196, 226)) })
 		w.Me:Mode("idle")
@@ -626,7 +625,7 @@ function Run.Film(w, kit)
 		local at, k = w.Space * V(X0, 2, -28), w.power
 		FX.Dust({ At = at, N = 24, R = 24, Out = 44, S0 = 5, S1 = 16, Life = 1.3, Color = kit.DUST, Alpha = 0.45, Rise = 4, Clear = V(0, 0, -1) })
 		FX.Burst("GiftSpill", function()
-			return FXKit.layers(Sets.Core(50), R.confetti(40, w.skin[1], w.skin[2], 90), R.twinkles(20), Sets.Flutter(TX.petal, 22, 2.4, 80, kit.PETAL))
+			return FXKit.layers(Sets.Core(50), R.confetti(40, w.skin[1], w.skin[2], 90), R.twinkles(20), Sets.Flutter(TX.petal, 22, 1.2, 40, kit.PETAL))
 		end, at + V(0, 20, 6), w.rare, 1 + 0.35 * k)
 		FX.Chunks({ At = at + V(0, 14, 0), N = 26 + math.floor(26 * k), R = 14, Dir = V(0, 0.5, -1), Spread = 0.7, Speed = 90 + 40 * k, Size = { 1, 2.4 }, Near = 16, Life = 1.2, G = 70, Drag = 0.8, Colors = { w.skin[1], w.skin[2], WHITE, w.rare } })
 		if kit.COIN and w.cash then
@@ -734,7 +733,9 @@ function Run.Step(w, film, dt)
 	local box, base, far = runaway(w, T)
 	w.box = box
 	w.Show(S.low, true)
-	w.Show(S.sea, false)
+	w.Show(S.decks, false)
+	w.Show(S.deck, false)
+	w.Show(S.sea, false) -- under the meadow, which hides it
 
 	-- the lid: it jumps with every pull; then it is a catapult
 	local loose = smooth(span(T, K.pull - 0.05, K.pull + 0.1))
@@ -777,7 +778,9 @@ function Run.Step(w, film, dt)
 	for i, p in w.pets do
 		if p.m then
 			local cf
-			if T < p.t0 then
+			if T < K.pull - 0.1 then
+				cf = GONE -- the lid is shut: nothing of them to be seen, nothing to be drawn
+			elseif T < p.t0 then
 				local peep = if gap > 0.6 then 0.5 * math.min(gap, 9) - 1.4 + 0.3 * math.sin(now * 3 + i) * loose else -4
 				cf = CF(p.inside.X, 36 + peep - p.b.eye.Y, p.inside.Z - p.b.front) * ANG(0, PI, 0)
 				if tip > 0 then -- inside it they slide to where they will roll from
@@ -1124,9 +1127,13 @@ function Float.Film(w, kit)
 	for i, at in BUNCH do
 		local color, b = colors[(i * 2 + i // 4) % #colors + 1], { at = at, first = #w.parts }
 		b.color = color
-		for _, e in { { V(9, 10.6, 9), color }, { V(2, 2.8, 1.2), color:Lerp(WHITE, 0.75) }, { V(1.7, 1.3, 1.7), color:Lerp(Color3.new(), 0.15) } } do
-			local q = mine(w, w.Cloud("Bit", GONE, e[1], e[2]))
-			q.CastShadow = false
+		local ball = Sets.Parts(mine(w, w.Prop("GiftBalloon", GONE)))[1]
+		ball.Color, ball.CastShadow = color, false
+		table.insert(w.parts, ball)
+		for _, e in { { V(2, 3, 1), color:Lerp(WHITE, 0.75) }, { V(2, 1.3, 2), color:Lerp(Color3.new(), 0.15) } } do
+			local q = mine(w, Instance.new("Part"))
+			q.Name, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = "Bit", true, false, false, false, false
+			q.Material, q.Color, q.Size, q.CFrame, q.Parent = Enum.Material.SmoothPlastic, e[2], e[1], w.Space * GONE, w.Folder
 			table.insert(w.parts, q)
 		end
 		local cord = mine(w, Instance.new("Part"))
@@ -1286,6 +1293,8 @@ function Float.Step(w, film, dt)
 	local box = boxAt(w, T)
 	w.box = WAY3 * box
 	w.Show(S.low, true)
+	w.Show(S.decks, false)
+	w.Show(S.deck, true)
 	w.Show(S.sea, T < K.burst - 0.1)
 	-- the lid goes up with the last three, and out of the picture
 	local q = T - K.burst
@@ -1316,7 +1325,7 @@ function Float.Step(w, film, dt)
 		if p.m then
 			local cf
 			if T < K.slam then
-				cf = box * CF(p.inside.X, if T < K.burst then 3 - p.b.low else 14 - p.b.eye.Y, p.inside.Z) * ANG(0, if T < K.burst then PI else 0, 0)
+				cf = GONE -- the lid is shut: nothing of them to be seen, nothing to be drawn
 				if T >= K.burst then -- it goes over: they look out of it
 					cf = box * CF(p.inside.X, 30 - p.b.front, p.inside.Z) * ANG(PI / 2, 0, 0) * ANG(0, PI, 0) * CF(0, -p.b.eye.Y, 0)
 				end

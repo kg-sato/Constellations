@@ -19,7 +19,7 @@
      "stud": "painted"
     },
     "FusionDais_Glow1": {
-     "tris": 64,
+     "tris": 38,
      "centre": [
       -0.0,
       6.75,
@@ -33,7 +33,7 @@
      "glow": true
     },
     "FusionDais_Glow2": {
-     "tris": 82,
+     "tris": 64,
      "centre": [
       -21.0,
       6.75,
@@ -47,7 +47,7 @@
      "glow": true
     },
     "FusionDais_Glow3": {
-     "tris": 82,
+     "tris": 64,
      "centre": [
       21.0,
       6.75,
@@ -75,7 +75,7 @@
      "glow": true
     }
    },
-   "tris": 5274
+   "tris": 5212
   },
   "FusionDaisDusk": {
    "parts": {

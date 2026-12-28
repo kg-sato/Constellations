@@ -32,6 +32,8 @@ local R, TX = FXKit.recipe, FXKit.T
 local V, CF, rad = Vector3.new, CFrame.new, math.rad
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, CLOUD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(246, 243, 253), Color3.fromRGB(255, 236, 208)
+local AIR = Sets.Section(1, { ClockTime = 14.2, Brightness = 1.7 }) -- the light of the hub and the valley beside it
+local LOOK = { Sky = 1, Turn = 0, Haze = AIR.Haze, Cloud = CLOUD, Light = AIR.Light, Grade = AIR.Grade }
 local SKINS = { Gift = { Color3.fromHex("#C24BFF"), Color3.fromHex("#FFD34A") }, Grand = { Color3.fromHex("#FFC93A"), Color3.fromHex("#EE4A5E") } }
 local SPOT, STAND = V(0, 0, -20), V(-5, 0, 44) -- where it lands (its walls fall 36 studs out), and where he waits
 local LIE = STAND + V(0, 0, 3) -- and where they bring him down, his head towards the lens
@@ -93,8 +95,14 @@ function Gift.Build(w)
 		end
 		return m
 	end
-	w.Prop("GiftIsle", CF())
-	S.low = { w.Prop("GiftFlowers", CF()) } -- with the horizon: too small to be seen from over the decks
+	local function calm(m) -- without a shadow by the engine, which costs it twice: its shadows are in its colours
+		for _, p in Sets.Parts(m) do
+			p.CastShadow = false
+		end
+		return m
+	end
+	calm(w.Prop("GiftIsle", CF()))
+	S.low = { calm(w.Prop("GiftFlowers", CF())) } -- with the horizon: too small to be seen from over the decks
 	local function tied(name, band, scale) -- with its piece of the ribbon, which goes where it goes
 		local m = w.Prop(name, CF(), scale)
 		w.Prop(band, CF(), scale, m)
@@ -127,18 +135,19 @@ function Gift.Build(w)
 			cloud("Bank", round(90 * i + 25 * d, c[2], c[1] + 13 * ((i * 2 + d) % 3 - 1)), V(c[3], c[3] * (0.9 + 0.22 * ((i + d) % 3)), c[3]))
 		end
 	end
+	S.decks = table.move(clouds, 1, 8, 1, {}) -- the two upper rings of cloud: nobody sees them once the gift is through
+	S.deck = table.move(clouds, 9, 12, 1, {})
 	S.sea = w.Sea(SEA, 6.8, CLOUD, 2, V(-450, 0, -580)) -- more of it on the side the lens looks to
-	-- the sky round the meadow: clouds that tower out of the sea, and between them what stands on the horizon
-	for i, c in { { -58, 1000, 1.5 }, { 9, 1150, 1.25 }, { 62, 1050, 1.7 }, { 122, 1000, 1.4 }, { -138, 1080, 1.6 } } do
-		cloud(if i % 2 == 0 then "Tower2" else "Tower1", round(c[1], c[2], SEA + 4 + 170.2 * c[3]), c[3])
-		table.insert(S.low, clouds[#clouds])
+	-- round the meadow the green cliffs of the hub's valley, the first section's own, and between them what stands on the horizon
+	for _, c in { { -60, 192, 0.84 }, { 74, 194, 0.8 }, { 132, 192, 0.84 }, { -130, 194, 0.8 } } do
+		table.insert(S.low, calm(w.Prop("ValleyCliff", round(c[1], c[2], 146 * c[3] - 60) * CFrame.Angles(0, math.pi, 0), c[3])))
 	end
 	w.Drift(clouds, 0.6)
-	table.insert(S.low, w.Prop("FarPeak", round(-15, 1560, SEA + 58)))
+	table.insert(S.low, calm(w.Prop("FarPeak", round(-15, 1560, SEA + 58))))
 	w.Band({ At = SPOT + V(0, 400, 0), R = 1750, H = 520, Lean = CFrame.Angles(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.7)
-	w.Prop("FarTemple", round(37, 720, 60))
-	w.Prop("FarTemple", round(162, 1000, 104), 1.1) -- over his head, when the lens looks at him from below
-	w.Prop("FarWings", round(-172, 1500, SEA + 62))
+	calm(w.Prop("FarTemple", round(37, 720, 60)))
+	calm(w.Prop("FarTemple", round(162, 1000, 104), 1.1)) -- over his head, when the lens looks at him from below
+	calm(w.Prop("FarWings", round(-172, 1500, SEA + 62)))
 	for i, c in { { 0.42, 210, 24 }, { 0.55, 330, 40 } } do -- the sun comes in slanting between the clouds
 		w.Flow({ From = V(c[1] * 900, 620, -640), To = V(c[1] * 900 - 420, -140, -c[2]), W0 = c[3], W1 = 5 * c[3], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.72, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
 	end
@@ -164,10 +173,10 @@ function Gift.Build(w)
 	end
 	S.tufts = {} -- beds of flowers for the last pictures of GiftWays, close to the lens: without a front the meadow was one flat green
 	for i, k in { 0.5, 0.46, 0.42, 0.45 } do
-		S.tufts[i] = w.Prop("GiftTuft", CF(), k)
+		S.tufts[i] = calm(w.Prop("GiftTuft", CF(), k))
 	end
 	for i, b in { { -36, 78, 0.5 }, { 26, 84, -0.3 }, { 50, 70, -0.8 } } do -- great flowers on the rim behind him, one at each side of his face
-		w.Prop("GiftTuft", CF(b[1], 0, b[2]) * CFrame.Angles(0, b[3] + (if i % 2 == 0 then math.pi else 0), 0), 2)
+		calm(w.Prop("GiftTuft", CF(b[1], 0, b[2]) * CFrame.Angles(0, b[3] + (if i % 2 == 0 then math.pi else 0), 0), 2))
 	end
 	S.glow = w.Light(60)
 	S.shafts = {} -- the light that stands in the box when it opens
@@ -475,6 +484,11 @@ local function veil(st, p, dark)
 	local h = p.m:FindFirstChild("Silhouette")
 	if h then
 		h.FillColor, h.FillTransparency = if dark then Color3.fromRGB(8, 8, 14) else WHITE:Lerp(p.color, 0.35), if dark then 0 else 0.25
+	end
+	for _, d in p.m:GetDescendants() do -- its round shadow on the grass is enough: the engine's costs the pet twice
+		if d:IsA("BasePart") then
+			d.CastShadow = false
+		end
 	end
 end
 
@@ -941,8 +955,7 @@ function Gift.Film(w)
 		Length = length, Settle = length - 1.9, Track = track, Shots = shots, Cues = cues, -- a skip leaves the time to read the card and the tiles
 		Slow = { { At = K.burst + 0.1, Speed = 0.2, For = if w.Short then 0.45 else 1.0, In = 0.06, Out = 0.12 },
 			{ At = K.cut + 0.01, Speed = 0.35, For = 0.25, In = 0.05, Out = 0.06 } }, -- he runs at the lens and they hang over him: time to see it before they land
-		Look = { Sky = 2, Turn = 0, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 14.2, Brightness = 1.6, ExposureCompensation = -0.14, FogEnd = 9000, Ambient = Color3.fromRGB(92, 88, 122), OutdoorAmbient = Color3.fromRGB(116, 110, 146),
-			AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 232, 246), AtmosphereDecay = Color3.fromRGB(170, 160, 220) } },
+		Look = LOOK,
 		Start = function()
 			w.hand, w.stand = nil, STAND
 			FX.Air({ tex = TX.petal or TX.feather, Box = V(120, 70, 120), rate = 18, life = NumberRange.new(2.6, 4.4), size = FXKit.seq({ 0.5, 0.7, 0.6 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(2, 7), accel = V(2, -2, 0), light = 0.2,
@@ -963,6 +976,8 @@ function Gift.Step(w, film, dt)
 	w.box = box
 	S.floor:PivotTo(world)
 	w.Show(S.low, w.Short or T >= K.down)
+	w.Show(S.decks, not w.Short and T < K.look)
+	w.Show(S.deck, not w.Short and T < K.land)
 	w.Show(S.sea, not w.Short and (T < K.look or T >= K.chute - 0.05 and T < K.chute + 0.82)) -- from the meadow its rim hides the sea
 	-- the walls fall open, the front one while he still pulls, the others one a moment after the other
 	for i, m in S.walls do
@@ -1175,6 +1190,6 @@ function Gift.Clean(w)
 	table.clear(w.pets)
 end
 
-Gift.Kit = { own = own, veil = veil, who = who, leave = leave, measure = measure, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with, and SetsBundle its card
+Gift.Kit = { LOOK = LOOK, own = own, veil = veil, who = who, leave = leave, measure = measure, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with, and SetsBundle its card
 
 return Gift

@@ -1,7 +1,7 @@
 --!nocheck
 -- Cine/SetsBundle (owner, 2026-12-27: "Bundle should have a unique section / setting where its different from the other areas or atleast
--- the lighting is different"): the pet of a bundle he has bought. A round hall in the sky, ten arches of white blocks under a dome of
--- cloud, all of it in golden light: it falls in through the round window over the middle, and through every arch. No other film is in here.
+-- the lighting is different"): the pet of a bundle he has bought. A round hall in the sky, ten arches of white blocks under a dome in
+-- steps, the valley's cliffs outside, all of it in golden light: it falls in through the round window over the middle, and through every arch. No other film is in here.
 -- A halo as high as he is falls through the window, lands on its edge and rolls once round him; he turns after it. It runs up
 -- onto the round stone in the middle and settles like a coin, faster and faster, he bent over it with his hands on his knees. It lies: a
 -- held breath, and light stands in it up to the window. Down in that light comes the pet, and lands inside the ring. Last picture: the halo
@@ -51,7 +51,10 @@ local SHORT = { fall = -9, land = -9, off = -0.75, flat = 0.95, light = 1.15, co
 function Bundle.Build(w)
 	local S = { shaft = {} }
 	w.Prop("HeavenFloor", CF())
-	w.Prop("HeavenArches", CF())
+	for i = 0, 9 do -- ten pillars, and between them ten arches
+		w.Prop("HeavenPillar", ANG(0, rad(36 * i), 0) * CF(0, 0.3, 40))
+		w.Prop("HeavenArch", ANG(0, rad(36 * i + 18), 0) * CF(0, 0.3, 40 * math.cos(rad(18))))
+	end
 	w.Prop("HeavenDome", CF())
 	w.Prop("HeavenPerch", CF(STONE.X, 0, STONE.Z))
 	S.halo = {}
@@ -61,10 +64,12 @@ function Bundle.Build(w)
 			p.Color = CREAM
 		end
 	end
-	-- outside: golden clouds as far as one sees
+	-- outside: golden clouds as far as one sees, and the green cliffs of the hub's own valley in them
 	w.Sea(-30, 4, CREAM, 2)
-	for _, c in { { "Tower1", 20, 560, 0.8 }, { "Tower2", 118, 540, 0.7 }, { "Tower1", 200, 580, 0.9 }, { "Tower2", 285, 540, 0.8 } } do
-		w.Cloud(c[1], ANG(0, rad(c[2]), 0) * CF(0, 70, c[3]), c[4], WHITE)
+	for _, c in { { 20, 300, 0.8 }, { 118, 280, 0.7 }, { 200, 310, 0.85 }, { 285, 280, 0.75 } } do
+		for _, p in Sets.Parts(w.Prop("ValleyCliff", ANG(0, rad(c[1]), 0) * CF(0, 50, c[2]), c[3])) do
+			p.CastShadow = false -- its shadows are in its colours
+		end
 	end
 	for i = 0, 9 do -- light falls in through every arch and lies on the floor before it
 		local a = rad(36 * i + 18)

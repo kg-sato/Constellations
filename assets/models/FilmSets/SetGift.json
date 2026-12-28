@@ -184,7 +184,7 @@
   "GiftIsle": {
    "parts": {
     "GiftIsle": {
-     "tris": 4746,
+     "tris": 4962,
      "centre": [
       -12.0,
       10.0,
@@ -199,7 +199,7 @@
      "stud": "painted"
     }
    },
-   "tris": 4746
+   "tris": 4962
   },
   "GiftFlowers": {
    "parts": {

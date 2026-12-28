@@ -25,7 +25,7 @@ local R, TX = FXKit.recipe, FXKit.T
 local V, CF = Vector3.new, CFrame.new
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, GOLD, GILT = Color3.new(1, 1, 1), Color3.fromRGB(244, 170, 44), Color3.fromRGB(255, 190, 72) -- GILT = the wings' gold, which mirrors nothing
-local STONE, NIGHT, ASLEEP = Color3.fromRGB(120, 124, 156), Color3.fromRGB(46, 48, 74), Color3.fromRGB(184, 186, 212) -- they sleep as marble, a shade under the hall's own
+local STONE, NIGHT, ASLEEP = Color3.fromRGB(120, 124, 156), Color3.fromRGB(66, 74, 134), Color3.fromRGB(184, 186, 212) -- they sleep as marble, a shade under the hall's own
 local BAY, FIRST, BAYS = 84, -78, 8
 local ROUND, LAND = V(0, -0.35, -840), V(0, -0.35, -738) -- the temple's middle, and where he lands before its steps
 local ALONE = V(0, -0.35, -630) -- where he stands in the last picture, among the first giants and clear of the words

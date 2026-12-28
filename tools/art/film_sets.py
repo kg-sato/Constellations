@@ -1,9 +1,9 @@
-"""film_sets: the models of the four hub films (docs/FILM_PLAN.md rows 3 to 6): the Sky Forge, the Fusion sky, the Hall of
-Wings, the Gift sky and the landmarks they share. Headless Blender 4.3 only; the builder is filmkit.py (Roblox axes, studs).
+"""film_sets: the models of three hub films (docs/FILM_PLAN.md rows 4 to 6): the Fusion sky, the Hall of Wings, the Gift sky
+and the landmarks they share. (The forge is wing_sets_forge.py.) Headless Blender 4.3 only; the builder is filmkit.py (Roblox axes, studs).
 
   "<blender.exe>" -b --factory-startup -P tools/art/film_sets.py -- <pack ...> [views] [only=<Model>]
 
-Packs: Forge, Fusion, Hall, Gift, Far (what stands in the distance of all four); none = all. The clouds are film_clouds.py's. Writes assets/models/FilmSets/Set<Pack>.glb + .json; "views" also renders
+Packs: Fusion, Hall, Gift, Far (what stands in the distance of all three); none = all. The clouds are film_clouds.py's. Writes assets/models/FilmSets/Set<Pack>.glb + .json; "views" also renders
 qa/film_sets/tmp/<Model>_<0..2>.jpg (front three-quarter, side, back) with a 5-stud figure for scale. tools/film_sets_swap.py uploads a
 pack and builds ReplicatedStorage.Assets.FilmSets.<Model>; src/client/Cine/Sets.luau clones them.
 
@@ -28,346 +28,6 @@ def model(pack, views=(1.0,)):
         REG[fn.__name__] = dict(pack=pack, build=fn, zoom=views[0])
         return fn
     return deco
-
-
-STONE = {"Stone": (176, 178, 196), "StoneD": (128, 130, 156), "StoneL": (206, 208, 220), "Dark": (74, 74, 102), "Gold": (246, 190, 58),
-         "GoldD": (204, 140, 40)}
-BASALT = {"Rock": (88, 74, 98), "RockD": (62, 52, 76), "RockL": (118, 100, 122), "Ash": (150, 134, 148), "Red": (142, 66, 52)}
-
-
-# ---------------------------------------------------------------------------------------------------------------- Forge
-
-@model("Forge")
-def ForgeColossus():
-    """a winged stone giant, 180 studs to the crest: feet at y 0 on a plinth, both fists before the chest round a chain.
-    Origin: the ground under the middle of the plinth. The chain hangs from (0, 106, -52)."""
-    m = K.Model("ForgeColossus", STONE, ao=False, stud=(4, 4))
-    g = m.grid(4, (-128, 0, -68), (128, 208, 60))
-    X, Y, Z = g.X, g.Y, g.Z
-    # wings first, so the body stands in front of them: flat layers (long feathers behind, coverts before), each feather
-    # one cell behind the next, so every edge throws a line
-    sh, wr = np.array((14.0, 130.0)), np.array((60.0, 180.0))
-
-    def fan(root, deg, L, w, z, key):
-        t = math.radians(deg)
-        g.put(key, g.feather((root[0], root[1], z), (root[0] + L * math.cos(t), root[1] + L * math.sin(t), z), w, 7.6))
-    long = [(0.0, 16, 58), (0.02, 0, 66), (0.05, -17, 76), (0.1, -33, 88), (0.16, -48, 98), (0.24, -61, 104), (0.36, -72, 102), (0.5, -80, 94), (0.66, -86, 82), (0.84, -90, 68)]
-    for i, (u, deg, L) in enumerate(long):
-        fan(wr + (sh - wr) * u, deg, L, 20, 34 if i % 2 else 30, "StoneD" if i % 2 else "Stone")
-    for i, (u, deg, L) in enumerate(long):
-        fan(wr + (sh - wr) * u, deg + 3, L * 0.56, 19, 22 if i % 2 else 26, "Stone" if i % 2 else "StoneL")
-    g.put("StoneL", g.cap((sh[0], sh[1], 20), (wr[0], wr[1], 21), 9, 7))
-    g.put("Gold", g.cap((wr[0], wr[1], 20), (wr[0] + 3, wr[1] + 5, 18), 8.5))
-    g.put("Gold", g.cap((36, 154, 18), (39, 157.5, 18), 9.5))
-    # plinth
-    g.put("StoneD", g.box((0, 0, -36), (45, 9, 36)))
-    g.put("Stone", g.box((0, 9, -30), (39, 15, 30)))
-    g.put("Gold", g.box((0, 15, -30), (39, 18, 30)) & ~g.box((-1, 15, -27), (36, 18, 27)))
-    g.put("StoneD", g.box((0, 15, -27), (36, 18, 27)))
-    # legs: feet, greaves, knees, thighs
-    g.put("StoneD", g.rbox((16, 23, -5), (9, 6, 16), (0, -8, 0), rnd=3))
-    g.put("Stone", g.cap((16, 26, 2), (14, 56, 0), 10, 9))
-    g.put("Gold", g.rbox((16, 42, -7), (7.5, 15, 5), (0, -6, 0), taper=(1.1, 1), rnd=2))
-    g.put("GoldD", g.ell((15, 60, -5), (8, 7, 8)))
-    g.put("Stone", g.cap((14, 62, 1), (12, 88, 2), 10.5, 13))
-    # skirt of straps
-    skirt = g.cyl((0, 84, 2), 33, 14, r2=23, sides=0) & (abs(X) <= 40)
-    g.put("StoneD", skirt)
-    straps = skirt & (np.floor((np.arctan2(X, -(Z - 2)) + 10) / 0.30).astype(int) % 2 == 0)
-    g.put("Stone", straps)
-    g.put("Gold", straps & (Y < 75))
-    g.put("Gold", g.cyl((0, 99, 2), 24, 4))
-    g.put("GoldD", g.ell((0, 99, -22), (8, 8, 5)))
-    # torso: waist, chest plate with its middle line
-    g.put("Stone", g.rbox((0, 122, 2), (20, 22, 14), taper=(1.55, 1.2), rnd=5))
-    g.put("StoneD", g.rbox((0, 118, -12), (1.6, 18, 5)))
-    for y, w in ((112, 13), (120, 15)):
-        g.put("StoneD", (abs(Y - y) < 1.6) & (X < w) & (Z < -10) & g.solid, ["Stone"])
-    g.put("StoneL", g.ell((13, 133, -13), (13, 9, 7)))
-    g.put("Glow", g.ell((0, 134, -19), (6, 9, 4)))
-    g.put("Gold", g.ell((0, 134, -18), (9, 12, 3)) & ~g.has("Glow"))
-    # shoulders and arms: elbows out, forearms in to the chain
-    g.put("Stone", g.cap((35, 138, 3), (46, 112, -6), 10, 9))
-    g.put("Stone", g.cap((46, 111, -7), (15, 106, -44), 9, 7.5))
-    g.put("Gold", g.cap((38, 109.5, -17), (25, 107.5, -32), 10.5, 9.5))
-    g.put("GoldD", g.cap((33, 109, -23), (30, 108.5, -26), 11.5))
-    g.put("StoneD", g.rbox((8, 106, -51), (8, 11, 9), rnd=3))  # the fists, one over the other
-    for y in (99, 105, 111):
-        g.put("Stone", g.rbox((7.5, y + 1, -58), (8, 2.2, 3.4)))
-    for r, y, k in ((17, 143, "StoneL"), (15, 137, "Gold"), (14, 133, "Stone")):  # shoulder plates
-        g.put(k, g.ell((37, y, 3), (r, 9, r)) & (Y > y - 4) & ~g.cap((0, 120, 0), (0, 150, 0), 20))
-    # neck, head, helmet, crest
-    g.put("StoneD", g.cap((0, 142, 1), (0, 154, 0), 9))
-    g.put("StoneL", g.rbox((0, 164, -2), (11, 13, 11), rnd=5))
-    g.put("Gold", g.rbox((0, 168, 0), (14, 13, 14), rnd=6) & ~(g.box((-9, 148, -20), (9, 170, -8))))
-    g.put("StoneL", g.rbox((0, 162, -5), (8.5, 12, 9)) & ~g.has("Gold"))
-    g.put("Dark", g.box((-9, 163, -17), (9, 170, -9)) & g.solid & ~g.has("Gold"))
-    g.put("Glow", g.box((3, 164, -14), (9, 168, -9)))
-    g.put("Gold", g.box((-1.6, 156, -18), (1.6, 176, -10)))
-    g.put("StoneD", g.rbox((0, 152, -11), (6, 2, 4)))
-    crest = g.poly([(-20, 172), (-17, 190), (-4, 200), (12, 198), (22, 184), (24, 160), (17, 158), (12, 176), (0, 182), (-12, 180)], -4.5, 4.5, axis=0)
-    g.put("GoldD", crest)
-    g.put("Gold", crest & (np.floor((Y + Z) / 6).astype(int) % 2 == 0))
-    g.mirror()
-    g.put("Gold", g.box((-4.5, 150, -20), (4.5, 153, -16)) & g.solid)
-    return m
-
-
-@model("Forge")
-def ForgeAltar():
-    """the hanging platform, 116 studs across, its top at y 0. Eight channels run from the anvil's foot (0, 0, -14) to the rim.
-    Origin: the middle of the top. Chain rings at 58 studs toward (-0.846, 0, -0.533), (0.846, 0, -0.533) and (0, 0, 1)."""
-    m = K.Model("ForgeAltar", {**STONE, "Slab": (112, 106, 134), "SlabD": (90, 84, 114), "SlabL": (140, 134, 160)}, ao=False, skip=((1, -1),), stud=(4, 4))
-    g = m.grid(2, (-68, -52, -68), (68, 10, 68))
-    X, Y, Z = g.X, g.Y, g.Z
-
-    def octa(r):
-        return (np.maximum(abs(X), abs(Z)) <= r) & (abs(X) + abs(Z) <= r * 1.42)
-    for y0, y1, r, k in ((-8, 0, 58, "Slab"), (-14, -8, 52, "SlabD"), (-22, -14, 42, "Slab"), (-32, -22, 30, "SlabD"), (-42, -32, 18, "Slab"), (-52, -42, 8, "Gold")):
-        g.put(k, octa(r) & (Y > y0) & (Y < y1))
-    g.put("Gold", octa(58) & ~octa(54) & (Y > -4) & (Y < 2))
-    g.put("GoldD", octa(52.1) & ~octa(49) & (Y > -14) & (Y < -10))
-    top = (Y > -2) & (Y < 0)
-    rr = np.maximum(np.maximum(abs(X), abs(Z)), (abs(X) + abs(Z)) / 1.42)
-    ang = np.arctan2(Z + 14, X)
-    tile = (np.floor(rr / 11).astype(int) + np.floor((np.arctan2(Z, X) + math.pi) / (math.pi / 8)).astype(int)) % 2 == 0
-    g.put("SlabL", octa(54) & top & tile & g.solid)
-    g.put("SlabD", octa(54) & top & (np.abs(rr % 11) < 1.0) & g.solid)
-    # the channels: straight grooves with fire in them
-    for i in range(8):
-        a = math.radians(22.5 + 45 * i)
-        d = X * math.cos(a) + (Z + 14) * math.sin(a)
-        w = abs(-X * math.sin(a) + (Z + 14) * math.cos(a))
-        line = (d > 20) & octa(56) & top
-        g.put("Dark", line & (w < 4.0) & g.solid)
-        g.put("Glow%d" % (1 + i % 2), line & (w < 2.0) & g.solid)
-        g.heat(line & (w < 2.0), 1.05 - 0.75 * (d - 20) / 38 + 0.3 * (K.noise(X / 9, 0.5, Z / 9, 31) - 0.5), 4)
-    del ang
-    # the three chain rings on stone brackets
-    for dx, dz in ((-0.846, -0.533), (0.846, -0.533), (0.0, 1.0)):
-        c = np.array((dx * 58, 0, dz * 58))
-        yaw = math.degrees(math.atan2(-dx, -dz))
-        g.put("StoneD", g.rbox(c + (0, -5, 0), (9, 7, 7), (0, yaw, 0)))
-        g.put("Gold", g.rbox(c + (0, 1, 0), (10, 1.5, 8), (0, yaw, 0)))
-        lx, ly, lz = g.loc(c + (0, 4, 0), (0, yaw, 0))
-        q = np.hypot(lz, ly)
-        g.put("Dark", (q < 7) & (q > 3.6) & (abs(lx) < 2.6) & (Y < 12))
-    return m
-
-
-@model("Forge")
-def ForgeAnvil():
-    """the great anvil: its face, 72 x 32 studs, at y 24, standing on y 0. Origin: the middle of its foot."""
-    m = K.Model("ForgeAnvil", {"Iron": (84, 88, 112), "IronD": (58, 60, 84), "IronL": (120, 126, 152), "Gold": (246, 190, 58), "GoldD": (204, 140, 40)}, ao=False, stud=(2, 2))
-    g = m.grid(2, (-66, 0, -20), (44, 26, 20))
-    X, Y, Z = g.X, g.Y, g.Z
-    for y0, y1, hx, hz, k in ((0, 4, 34, 18, "IronD"), (4, 6, 30, 16, "Gold"), (6, 8, 24, 12, "Iron"), (8, 14, 17, 8, "IronD"), (14, 16, 23, 11, "Iron")):
-        g.put(k, g.box((-hx, y0, -hz), (hx, y1, hz)))
-    g.put("Iron", g.box((-34, 16, -16), (38, 24, 16)))
-    g.put("IronL", g.box((-34, 22, -16), (38, 24, 16)))
-    g.put("Gold", g.box((-34, 18, -16), (38, 20, 16)) & g.surface(True))
-    horn = (X < -34) & (X > -64) & (Y > 14) & (Y < 24)
-    k = np.clip((X + 64) / 30, 0, 1)
-    g.put("Iron", horn & (abs(Z) < 13 * np.sqrt(k)) & (Y > 24 - 9 * np.clip(k * 1.3, 0.3, 1)))
-    g.put("IronL", horn & g.solid & (Y > 22))
-    # a pair of wings in relief on each long side, and the fire in the waist
-    for i, (y, x1) in enumerate(((21, 26), (17, 20))):
-        g.put("GoldD" if i else "Gold", (abs(X - 2) > 4) & (abs(X - 2) < x1) & (abs(Y - y) < 1.1) & (abs(Z) > 15.9) & (abs(Z) < 18))
-    g.put("Gold", (abs(X - 2) < 3.1) & (Y > 16) & (Y < 24) & (abs(Z) > 15.9) & (abs(Z) < 18))
-    g.put("Glow", (abs(X) < 13) & (abs(Y - 11) < 1.1) & (abs(Z) < 8) & (abs(Z) > 6))
-    return m
-
-
-@model("Forge")
-def ForgeHand():
-    """the colossal hand and forearm. Origin: the elbow; the forearm runs along -Z to the fist, whose grip is a line along Y
-    through (0, 0, -128). Seams glow."""
-    m = K.Model("ForgeHand", {**STONE, **BASALT}, ao=False, stud=(3, 3))
-    g = m.grid(3, (-33, -33, -156), (33, 33, 48))
-    X, Y, Z = g.X, g.Y, g.Z
-    ell = np.hypot(X * 0.94, Y)
-    fore = np.interp(Z, [-126, -100, -60, -20, 48], [14, 14.5, 20, 25, 26])
-    g.put("Stone", (ell < fore) & (Z > -122) & (Z < 45))
-    g.put("StoneD", g.solid & (noise_seams(g, 15, 5)))
-    # the bracer: three gold bands and a plate with a wing on its back
-    a = np.arctan2(Y, X) + 7
-    g.put("Gold", (ell < fore + 5) & (abs(Z + 84) < 4.6))
-    g.put("Gold", (ell < fore + 5) & (abs(Z + 30) < 4.6))
-    g.put("GoldD", (ell < fore + 2.6) & (Z > -80) & (Z < -34))
-    g.put("StoneD", (ell < fore + 2.6) & (Z > -78) & (Z < -36) & (np.floor(a / 0.52).astype(int) % 2 == 0))
-    g.put("Glow", (ell < fore + 2.6) & (ell > fore - 1) & (np.floor(a / 0.52) % 4 == 0) & (abs(Z + 57) < 14))
-    # palm, fingers round the grip, thumb
-    g.put("Stone", g.rbox((2, 0, -119), (18, 23, 15), rnd=6))
-    for i, y in enumerate((-16.5, -5.5, 5.5, 16.5)):
-        L = (0, 2, 2, 0)[i]
-        g.put("StoneL" if i % 2 else "Stone", g.rbox((4, y, -139), (15, 4.8, 9), rnd=3))
-        g.put("StoneD", g.rbox((-13, y, -134 - L), (7, 4.8, 13), rnd=3))
-        g.put("StoneD", g.rbox((-13, y, -118), (8, 4.8, 6), rnd=2))
-        g.put("Dark", (abs(Y - y - 5.5) < 1.6) & (Z < -126) & g.surface() & (i < 3))
-    g.put("StoneL", g.cap((14, 20, -118), (4, 27, -140), 7.5, 6.5))
-    g.put("Gold", g.cyl((4, -5.5, -139), 9, 3.4, axis=0))
-    # broken upper end: the arm goes on into the smoke
-    g.cut((Z > 24) & (K.noise(X / 12, Y / 12, Z / 12, 4) > 0.9 - (Z - 24) / 40))
-    # cracks of fire
-    c = K.noise(X / 17, Y / 17, Z / 24, 11)
-    g.put("Glow", (abs(c - 0.5) < 0.028) & g.surface(), ["Stone", "StoneD"])
-    g.patches("StoneL", "Stone", 6, 0.66, 2)
-    return m
-
-
-def noise_seams(g, scale, seed):
-    s = g.s * scale / 3
-    return K.noise(g.X / s, g.Y / s, g.Z / s, seed) > 0.62
-
-
-@model("Forge")
-def ForgeHammer():
-    """the hammer. Origin: the grip; the handle runs along Y from -24 to 84, the head lies along Z round (0, 84, 0): its
-    striking face is at z -31."""
-    m = K.Model("ForgeHammer", {"Iron": (96, 100, 126), "IronD": (64, 66, 92), "IronL": (134, 140, 166), "Wood": (128, 76, 52), "WoodD": (98, 56, 42),
-                                "Gold": (246, 190, 58), "GoldD": (204, 140, 40)}, ao=False)
-    g = m.grid(3, (-33, -30, -33), (33, 111, 33))
-    X, Y, Z = g.X, g.Y, g.Z
-    shaft = (abs(X) < 6) & (abs(Z) < 6) & (Y > -24) & (Y < 90)
-    g.put("Wood", shaft)
-    g.put("WoodD", shaft & (np.floor((Y + X + Z) / 9).astype(int) % 2 == 0))
-    g.put("Gold", (abs(X) < 9) & (abs(Z) < 9) & (Y > -30) & (Y < -21))
-    g.put("Gold", (abs(X) < 7.6) & (abs(Z) < 7.6) & (abs(Y - 57) < 5))
-    head = g.rbox((0, 84, 0), (18, 18, 31))
-    g.put("Iron", head)
-    g.put("IronD", g.rbox((0, 84, 0), (15, 21, 15)) & ~head)
-    g.put("IronD", g.rbox((0, 84, 0), (21, 15, 15)) & ~head)
-    bev = (abs(X) + abs(Y - 84) > 31)
-    g.cut(head & bev)
-    g.put("Gold", head & ~bev & (abs(abs(Z) - 22.5) < 3.1))
-    g.put("IronL", head & ~bev & (abs(Z) > 27))
-    # a wing on each side of the head
-    for i, (dy, dz) in enumerate(((9, 17), (3, 20), (-4, 18), (-10, 13))):
-        g.put("Gold" if i % 2 == 0 else "GoldD", (abs(X) > 18) & (abs(X) < 24) & (abs(Y - 84 - dy) < 3.2) & (Z > -dz) & (Z < dz * 0.7))
-    g.put("Glow", (abs(X) < 12) & (abs(Y - 84) > 17) & (abs(Y - 84) < 22) & (abs(Z) < 12) & ((abs(abs(X) - abs(Z)) < 3) | (np.hypot(X, Z) < 4)))
-    g.put("Gold", (abs(X) < 6) & (Y > 102) & (Y < 109) & (abs(Z) < 6))
-    return m
-
-
-@model("Forge")
-def ForgeChain():
-    """four links hanging down from the origin to y -72."""
-    m = K.Model("ForgeChain", {"Iron": (104, 106, 134), "IronD": (72, 74, 102), "Gold": (246, 190, 58)}, ao=False)
-    g = m.grid(2, (-10, -78, -10), (10, 2, 10))
-    for i in range(4):
-        cy = -11 - 18 * i
-        u = g.X if i % 2 == 0 else g.Z
-        w = g.Z if i % 2 == 0 else g.X
-        dy = np.maximum(abs(g.Y - cy) - 5, 0)
-        q = np.hypot(u, dy)
-        g.put("Gold" if i == 3 else "Iron" if i % 2 == 0 else "IronD", (q < 8) & (q > 4) & (abs(w) < 2.2))
-    return m
-
-
-@model("Forge")
-def ForgeMountain():
-    """the floating mountain the forge stands on: a ring of peaks, 640 studs across, round a crater open from 150 studs out,
-    the lake of fire at y -86, its foot at y -330. Ledges at y -12 carry the colossi at (-190, -120), (190, -120), (0, 226).
-    Origin: the middle of the crater, y 0 = the altar's top."""
-    m = K.Model("ForgeMountain", {**BASALT, "Gold": (246, 190, 58)}, ao=False, stud=(7, 7))
-    g = m.grid(14, (-336, -336, -336), (336, 112, 336))
-    X, Y, Z = g.X, g.Y, g.Z
-    r, a = np.hypot(X, Z), np.arctan2(Z, X)
-    n1 = K.noise(np.cos(a) * 2.6 + 9, np.sin(a) * 2.6 + 9, Y / 90 + 5, 3)
-    n2 = K.noise(X / 46, Y / 46, Z / 46, 8)
-    # outside: widest at y -30, stepping in toward the foot and a little toward the rim
-    out = np.interp(Y, [-336, -300, -220, -140, -70, -20, 40, 108], [10, 40, 130, 215, 268, 292, 268, 214]) * (0.86 + 0.26 * n1) + (n2 - 0.5) * 34
-    rim = -8 + 104 * K.noise(np.cos(a) * 2.2 + 3, np.sin(a) * 2.2 + 3, 0.5, 21) ** 1.6 + 26 * (n2 - 0.5)
-    inner = np.interp(Y, [-120, -86, -20, 40, 108], [120, 146, 158, 176, 196]) + (n2 - 0.5) * 22
-    ring = (r < out) & (Y < rim)
-    bowl = (r < inner) & (Y > -96)
-    g.put("Rock", ring & ~bowl)
-    ledges = np.zeros(g.n, bool)
-    for cx, cz in ((-190, -120), (190, -120), (0, 226)):
-        d = np.maximum(abs(X - cx), abs(Z - cz))
-        g.put("RockL", (d < 58) & (Y < -12) & (Y > -70))
-        g.cut((d < 66) & (Y > -12))
-        ledges |= (d < 58) & (Y < -12) & (Y > -36)
-    # strata, light tops, red where the heat is
-    g.put("RockD", (np.floor((Y + 10 * n2) / 26).astype(int) % 3 == 0) & g.solid, ["Rock"])
-    g.put("RockL", (np.floor((Y + 10 * n2) / 26).astype(int) % 3 == 1) & (n2 > 0.55), ["Rock"])
-    g.put("Red", (r < inner + 26) & (Y < -40) & (Y > -110) & g.surface(True), ["Rock", "RockD", "RockL"])
-    g.put("Ash", g.top() & (Y > -20) & ~ledges, ["Rock", "RockD", "RockL"])
-    # the channels: down the inner wall into the lake and over the outer wall into the clouds, in three groups
-    for i, deg in enumerate((-62, -118, -90, 28, 152, 62, 118, -20, 200)):
-        t = math.radians(deg)
-        w = abs(((a - t + math.pi) % (2 * math.pi)) - math.pi) * r + 9 * (n2 - 0.5)
-        g.put("Glow%d" % (1 + i % 3), (w < 11) & (r < inner + 16) & (Y < 200) & g.surface(True) & (Y > -100))
-        g.put("Glow%d" % (1 + i % 3), (w < 11) & (r < inner + 70) & (r > inner - 10) & g.top() & (Y > -70) & ~ledges)
-    for i, deg in enumerate((38, 142, 90, -45, 225, 0, 180)):
-        t = math.radians(deg)
-        w = abs(((a - t + math.pi) % (2 * math.pi)) - math.pi) * r
-        g.put("Glow%d" % (1 + i % 3), (w < 14) & (r > inner + 40) & g.surface(True) & (Y < 40) & (Y > -190 - 40 * (i % 3)))
-    # inside they are hottest at the lake, outside at the rim, and patchy all the way: a crust that breaks up
-    flow = 0.55 * (K.noise(X / 30, Y / 44, Z / 30, 33) - 0.5)
-    g.heat(r < inner + 24, 0.95 - 0.55 * np.clip((Y + 90) / 150, 0, 1) + flow, 4)
-    g.heat(r >= inner + 24, 0.8 - 0.6 * np.clip((40 - Y) / 230, 0, 1) + flow, 4)
-    return m
-
-
-@model("Forge")
-def ForgeLake():
-    """the lake of fire: 300 studs across, its face at y 0, with plates of dark crust. Origin: its middle."""
-    m = K.Model("ForgeLake", BASALT, ao=False)
-    g = m.grid(12, (-168, -12, -168), (168, 12, 168))
-    r = np.hypot(g.X, g.Z)
-    g.put("Glow", (r < 164) & (g.Y < 0))
-    n = K.noise(g.X / 30, 0.5, g.Z / 30, 6)
-    g.put("RockD", (r < 160) & (n > 0.7) & (abs(g.Y - 6) < 6))
-    g.put("Red", (r < 160) & (n > 0.62) & (n <= 0.7) & (abs(g.Y - 6) < 6))
-    veins = np.clip(1 - 5.5 * abs(K.noise(g.X / 44, 0.5, g.Z / 44, 35) - 0.5), 0, 1)  # bright cracks between darker skins
-    g.heat(g.Y < 0, 0.12 + 0.88 * veins * np.clip((0.7 - n) / 0.3, 0.2, 1), 5)
-    return m
-
-
-@model("Forge")
-def ForgePeak():
-    """the furnace mountain behind the forge, 620 studs wide, 560 tall, with a gate of fire 190 studs tall in its front
-    (-Z). Origin: the middle of the gate's sill."""
-    m = K.Model("ForgePeak", {**BASALT, **STONE}, ao=False, stud=(7, 7))
-    g = m.grid(14, (-322, -238, -14), (322, 378, 322))
-    X, Y, Z = g.X, g.Y, g.Z
-    r, a = np.hypot(X, Z - 130), np.arctan2(Z - 130, X)
-    n1 = K.noise(np.cos(a) * 2.4 + 4, np.sin(a) * 2.4 + 4, Y / 110 + 2, 5)
-    n2 = K.noise(X / 52, Y / 52, Z / 52, 18)
-    R = np.interp(Y, [-238, -160, -60, 40, 160, 270, 340, 378], [70, 190, 280, 240, 158, 96, 66, 54]) * (0.84 + 0.3 * n1) + (n2 - 0.5) * 40
-    g.put("Rock", (r < R) & ~((r < 40) & (Y > 320)))
-    g.put("RockD", (np.floor((Y + 14 * n2) / 36).astype(int) % 3 == 0), ["Rock"])
-    g.put("RockL", (np.floor((Y + 14 * n2) / 36).astype(int) % 3 == 1) & (n2 > 0.5), ["Rock"])
-    g.put("Ash", g.top() & (Y > 20), ["Rock", "RockD", "RockL"])
-    g.put("Glow", (r < 44) & (Y > 300) & (Y < 324))
-    for i, deg in enumerate((-90, -58, -128, -20, 205)):  # fire down the flanks from the crater
-        t = math.radians(deg)
-        w = abs(((a - t + math.pi) % (2 * math.pi)) - math.pi) * r + 16 * (n2 - 0.5)
-        g.put("Glow%d" % (1 + i % 3), (w < 12) & g.surface(True) & (Y > (206 if i == 0 else 40)))
-    g.heat(Y > 40, 0.15 + 0.8 * np.clip((Y - 40) / 260, 0, 1) + 0.5 * (n2 - 0.5), 4)  # brightest at the crater
-    # the gate: a stone front with stepped jambs, a round arch, a winged keystone
-    front = Z < 28
-    g.put("StoneD", (abs(X) < 126) & (Y > -14) & (Y < 236) & (Z > -14) & (Z < 98) & (np.hypot(X, np.maximum(Y - 126, 0)) < 128))
-    g.put("Stone", (abs(X) < 112) & (Y > -14) & front & (np.hypot(X, np.maximum(Y - 126, 0)) < 112))
-    g.put("Gold", (abs(X) < 98) & (Y > -14) & front & (np.hypot(X, np.maximum(Y - 126, 0)) < 98))
-    hole = (abs(X) < 84) & (Y > 0) & (Z < 84) & (np.hypot(X, np.maximum(Y - 118, 0)) < 84)
-    g.cut(hole)
-    g.put("Glow", hole & (Z > 56))
-    # the fire stands in the gate: white-hot at the sill, tongues that break up toward the arch
-    tongue = K.noise(X / 26, Y / 70, 0.5, 37)
-    g.heat(hole & (Z > 56), 1.15 - (Y / 150) * (0.55 + 0.9 * tongue), 6)
-    for s in (1, -1):  # the teeth of the gate
-        for k in (28, 56):
-            g.put("Dark", (abs(X - s * k) < 7) & hole & (Z > 14) & (Z < 28))
-    g.put("Dark", hole & (Z > 14) & (Z < 28) & (abs(Y - 78) < 7))
-    for s in (1, -1):
-        for i in range(4):
-            g.put("Gold" if i % 2 == 0 else "Stone", (X * s > 14) & (X * s < 126 - 22 * i) & (abs(Y - (268 - 14 * i)) < 7.1) & (Z > -14) & (Z < 14))
-    g.put("Gold", (abs(X) < 22) & (Y > 206) & (Y < 280) & (Z > -14) & (Z < 28))
-    g.put("Glow", (abs(X) < 8) & (Y > 226) & (Y < 262) & (Z < 0))
-    g.put("StoneD", (abs(X) < 140) & (Y < 0) & (Y > -42) & (Z < 60) & (Z > -14 + (Y + 42) * 0))
-    return m
 
 
 # ---------------------------------------------------------------------------------------------------------------- Fusion
@@ -403,7 +63,7 @@ def dais(name, pal):
         gx, gy, gz = g.loc(at)
         gem = g.ell(at, (3.1, 4.2, 3.1))
         g.put("Glow%d" % (i + 1), gem)
-        g.heat(gem, 0.95 - 0.7 * ((gx / 3.1) ** 2 + (gy / 4.2) ** 2 + (gz / 3.1) ** 2) + 0.3 * gy / 4.2, 5)  # a stone lit from inside, not a disc
+        g.heat(gem, np.maximum(0.6, 0.95 - 0.7 * ((gx / 3.1) ** 2 + (gy / 4.2) ** 2 + (gz / 3.1) ** 2) + 0.3 * gy / 4.2), 5)  # a stone lit from inside, not a disc; nowhere black
     return m
 
 
@@ -774,6 +434,12 @@ def GiftChute():
     return m
 
 
+# the first section's own greens and honey stone (section_walls.ValleyCliff stands round this meadow)
+VALLEY = {"Grass": (94, 178, 64), "GrassL": (142, 202, 98), "GrassD": (54, 156, 74), "Rock": (244, 192, 116), "RockL": (252, 216, 148), "RockD": (220, 156, 104), "Dirt": (220, 156, 104),
+          "Water": (58, 164, 250), "Foam": (232, 246, 255), "Leaf": (66, 186, 78), "LeafL": (134, 222, 78), "LeafD": (46, 150, 78), "Wood": (190, 122, 80), "WoodD": (158, 98, 68),
+          "Pine": (52, 158, 84), "PineD": (38, 126, 76), "Pink": (255, 124, 172), "PinkL": (255, 166, 200), "PinkD": (226, 96, 150)}
+
+
 def tree(g, x, z, y, h, leaf, r, seed):
     """a tree in blocks half as big as the isle's own (some stand close to a lens): roots, bark in two browns, and a crown of
     steps in three shades, dark below and light on top, with tufts that stick out. leaf = the first letters of its three keys"""
@@ -806,7 +472,7 @@ def GiftIsle():
     """a floating meadow, 290 studs across, flat (top at y 0) out to 78 studs. Behind it (-Z, where he looks) from left to right: a cliff
     whose spring falls into a pond, a wide gap for the horizon, a ruined colonnade. Before it (+Z) only a low rim: behind his face stand
     the sky and what flies there. Rock below. Origin: the middle of the meadow."""
-    m = K.Model("GiftIsle", dict(LAND, Leaf=(84, 186, 84), LeafL=(140, 220, 96), LeafD=(54, 150, 88), Wood=(150, 100, 68), WoodD=(122, 80, 60)), stud=(4, 2), skip=((1, -1),))
+    m = K.Model("GiftIsle", dict(LAND, **VALLEY), stud=(4, 2), skip=((1, -1),))
     g = m.grid(8, (-160, -72, -152), (160, 72, 136))
     X, Y, Z = g.X, g.Y, g.Z
     rng = np.random.default_rng(31)
@@ -825,7 +491,7 @@ def GiftIsle():
     # the cliff: great blocks on each other, open to the meadow
     for c, R, y1, n, sd in (((-116, -64), 46, 56, 3, 4), ((-130, -22), 34, 32, 2, 9), ((-100, -100), 30, 40, 2, 7)):
         crag(g, c, R, 0, y1, n, sd, slim=0.5)
-    g.put("GrassL", (np.floor((X + 200) / 24).astype(int) + np.floor((Z + 200) / 24).astype(int)) % 2 == 0, ["Grass"])
+    g.put("GrassL", (np.floor((X + 200) / 16).astype(int) + np.floor((Z + 200) / 16).astype(int)) % 2 == 0, ["Grass"])
     # its spring: a chute over the ledges, a pond at the foot with a brim of stones
     pond = g.poly(ring(-70, -56, 16, rng, 7, 0.12), -8, 0, axis=1)
     g.put("RockL", g.poly(ring(-70, -56, 23, rng, 7, 0.12), -8, 0, axis=1) & ~pond)
@@ -1124,43 +790,6 @@ def FarWings():
         g.put("Gold", g.cap(root + (sg * 84, 96, -20), root + (sg * 132, 186, -20), 12, 8))
     g.put("Gold", g.rbox((0, 268, -14), (22, 30, 22), rnd=8))
     g.put("GlowTips", g.rbox((0, 272, -34), (10, 14, 8)))
-    return m
-
-
-@model("Far")
-def FarForge():
-    """a smithy as big as a mountain, 380 across and 560 tall: a furnace mouth under an arch of gold, two chimneys, metal running out of
-    its sides into the clouds. GlowFire = everything that burns. Origin: its middle at the waterline. Its front is -Z."""
-    m = K.Model("FarForge", dict(BASALT, Stone=STONE["Stone"], StoneD=STONE["StoneD"], Gold=(246, 190, 58), GoldD=(204, 140, 40)), ao=False)
-    s = 12
-    g = m.grid(s, (-216, -60, -168), (216, 588, 168))
-    X, Y, Z = g.X, g.Y, g.Z
-    crag(g, (0, 30), 172, -60, 396, 5, 6, grass=None, slim=0.7)
-    crag(g, (-128, 10), 84, -60, 228, 4, 2, grass=None, slim=0.6)
-    crag(g, (132, 20), 80, -60, 276, 4, 7, grass=None, slim=0.6)
-    crag(g, (96, -96), 56, -60, 60, 2, 3, grass=None, slim=0.5)
-    crag(g, (-98, -92), 60, -60, 96, 2, 5, grass=None, slim=0.5)
-
-    def arch(R, y0=36, yc=132):
-        return ((abs(X) < R) & (Y > y0) & (Y < yc)) | ((np.hypot(X, Y - yc) < R) & (Y >= yc))
-    fz = -96
-    g.put("StoneD", arch(96, -60) & (Z > fz) & (Z < 40))
-    g.put("Gold", arch(84, -60) & (Z > fz - s) & (Z < 0))
-    g.put("StoneD", arch(72, -60) & (Z > fz - s) & (Z < 0))
-    g.cut(arch(60) & (Z < fz + 48))
-    g.put("GlowFire", arch(60) & (Z > fz + 36) & (Z < fz + 60))
-    g.heat(arch(60) & (Z > fz + 36) & (Z < fz + 60), 1 - (Y - 36) / 190)
-    g.put("Gold", (abs(X) < 14) & (Y > 204) & (Y < 240) & (Z > fz - 2 * s) & (Z < 0))
-    for cx, cz, y1, R in ((-66, 30, 480, 24), (60, 42, 552, 30)):  # the chimneys
-        q = np.maximum(abs(X - cx), abs(Z - cz))
-        g.put("Stone", (q < R) & (Y > 160) & (Y < y1))
-        g.put("StoneD", (q < R + s) & (Y > 160) & (Y < y1 - 60) & (np.mod(Y, 96) < 24))
-        g.put("Gold", (q < R + s) & (Y > y1 - 36) & (Y < y1 - 12))
-        g.put("GlowFire", (q < R - s) & (Y > y1 - 12) & (Y < y1 + s))
-    for fx, y1, w in ((-138, 170, 7), (138, 216, 13), (0, 36, 19)):  # metal runs down the rock
-        run = (abs(X - fx) < w) & (Z < 10) & (Y < y1) & g.surface()
-        g.put("GlowFire", run)
-        g.heat(run, 0.35 + 0.65 * np.clip(Y / y1, 0, 1))
     return m
 
 

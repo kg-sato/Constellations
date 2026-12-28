@@ -53,7 +53,7 @@ local SITS = { Root = V(30), RootDrop = V(1), Waist = V(-4), Neck = V(2), LArm =
 local LEAPS = { Root = V(-22), Waist = V(10), Neck = V(24), LArm = V(84, 0, -74), RArm = V(84, 0, 74), LElbow = V(14), RElbow = V(14), LLeg = V(-34, 0, -10), RLeg = V(30, 0, 10), LKnee = V(-30), RKnee = V(-62) }
 local HUGS = { Waist = V(-6), Neck = V(4, -56, -8), LArm = V(86, 0, -44), RArm = V(56, 0, 44), LElbow = V(6), RElbow = V(6), LLeg = V(-6, 0, -8), RLeg = V(8, 0, 8), LKnee = V(-4), RKnee = V(-14) }
 local HANGS = { Root = V(-6), Waist = V(-2), Neck = V(8, -56, -8), LArm = V(96, 0, -44), RArm = V(60, 0, 44), LElbow = V(6), RElbow = V(6), LLeg = V(-12, 0, -12), RLeg = V(26, 0, 10), LKnee = V(-26), RKnee = V(-58) }
-local GALE = { Sky = 3, Turn = 0, Haze = STORM, Cloud = Color3.fromRGB(198, 190, 236), Light = { ClockTime = 15.6, Brightness = 1.7, ExposureCompensation = 0, FogEnd = 9000, Ambient = Color3.fromRGB(92, 86, 140), OutdoorAmbient = Color3.fromRGB(104, 100, 156),
+local GALE = { Sky = 3, Turn = 0, Haze = STORM, Cloud = Color3.fromRGB(198, 190, 236), Light = { ClockTime = 15.6, Brightness = 1.7, ExposureCompensation = 0, FogEnd = 9000, Ambient = Color3.fromRGB(122, 112, 166), OutdoorAmbient = Color3.fromRGB(134, 126, 182),
 	AtmosphereDensity = 0.26, AtmosphereColor = Color3.fromRGB(150, 140, 205), AtmosphereDecay = Color3.fromRGB(60, 50, 110) } }
 local JOINTS = { "Root", "Waist", "Neck", "LArm", "RArm", "LElbow", "RElbow", "LLeg", "RLeg", "LKnee", "RKnee" }
 
@@ -624,7 +624,7 @@ local function sky(w, T, dt)
 	end
 	for i, g in S.gems do
 		for _, p in g do
-			p.Color, p.Transparency = Color3.fromRGB(122, 106, 214):Lerp(w.hot, w.lit[i]):Lerp(WHITE, w.flash * 0.6), if T < K.burst then 0 else 1
+			p.Color, p.Transparency = Color3.fromRGB(172, 160, 248):Lerp(w.hot, w.lit[i]):Lerp(WHITE, w.flash * 0.6), if T < K.burst then 0 else 1
 		end
 	end
 	Sets.Paint(S.ring, Color3.fromRGB(70, 60, 110):Lerp(w.hot, (w.lit[1] + w.lit[2] + w.lit[3]) / 3):Lerp(GOLD, gold))

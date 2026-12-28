@@ -4,111 +4,134 @@
   "HeavenFloor": {
    "parts": {
     "HeavenFloor": {
-     "tris": 9642,
-     "centre": [
-      -1.2747,
-      -4.8136,
-      -0.3423
-     ],
-     "size": [
-      115.3497,
-      11.7695,
-      111.9819
-     ],
-     "glow": false
-    }
-   },
-   "tris": 9642
-  },
-  "HeavenArches": {
-   "parts": {
-    "HeavenArches": {
-     "tris": 14400,
+     "tris": 7614,
      "centre": [
       0.0,
-      21.95,
+      -6.075,
       0.0
      ],
      "size": [
-      85.1124,
-      43.9,
-      87.4
+      105.0,
+      12.75,
+      105.0
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 14400
+   "tris": 7614
+  },
+  "HeavenPillar": {
+   "parts": {
+    "HeavenPillar": {
+     "tris": 280,
+     "centre": [
+      0.0,
+      14.0,
+      0.0
+     ],
+     "size": [
+      10.0,
+      28.0,
+      10.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 280
+  },
+  "HeavenArch": {
+   "parts": {
+    "HeavenArch": {
+     "tris": 948,
+     "centre": [
+      0.0,
+      37.0,
+      0.0
+     ],
+     "size": [
+      26.0,
+      18.0,
+      8.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 948
   },
   "HeavenDome": {
    "parts": {
     "HeavenDome": {
-     "tris": 5475,
+     "tris": 8938,
      "centre": [
-      0.0651,
-      60.5872,
-      -0.118
+      0.0,
+      61.0,
+      0.0
      ],
      "size": [
-      92.8405,
-      37.5261,
-      92.2572
+      96.0,
+      34.0,
+      96.0
      ],
      "glow": false
     }
    },
-   "tris": 5475
+   "tris": 8938
   },
   "HeavenHalo": {
    "parts": {
     "HeavenHalo": {
-     "tris": 1680,
+     "tris": 1104,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      11.24,
-      11.24,
-      1.24
+      11.2,
+      11.2,
+      1.6
      ],
      "glow": false
     },
     "HeavenHalo_GlowRim": {
-     "tris": 480,
+     "tris": 288,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      9.16,
-      9.16,
-      0.2772
+      8.8,
+      8.8,
+      0.8
      ],
      "glow": true
     }
    },
-   "tris": 2160
+   "tris": 1392
   },
   "HeavenPerch": {
    "parts": {
     "HeavenPerch": {
-     "tris": 1476,
+     "tris": 678,
      "centre": [
       0.0,
-      0.6,
+      0.8,
       0.0
      ],
      "size": [
-      21.6,
-      2.0,
-      21.6
+      22.4,
+      1.6,
+      22.4
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 1476
+   "tris": 678
   }
  }
 }

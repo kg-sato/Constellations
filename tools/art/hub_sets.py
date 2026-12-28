@@ -1,7 +1,9 @@
-"""hub_sets (2026-12-27): the models that the films in the hub got with the owner's notes of that day, in two packs of setkit (the place of CALL THEM BACK! is tools/art/home_set.py).
-  Heaven  the golden hall of the bundles (Cine/SetsBundle): ten arches of white blocks, a dome of cloud with a round window, a halo
-  Ribbon  the pet gift's ribbon and bow (Cine/SetsGift): one wide band of cloth over the lid and down the walls, a closed bow
-    "<blender.exe>" -b --factory-startup -t 3 -P tools/art/hub_sets.py -- <pack> [only=...] [views]
+"""hub_sets (2026-12-27, in cubes since 2026-12-28): the models that the films of the gift and of the bundles have beside film_sets.py's, in the look of the
+hub (docs/FILM_KIT.md): cubes, steps, white marble, gold and green. Two packs of setkit:
+  Heaven  the golden hall of the bundles (Cine/SetsBundle): a round floor, a pillar and an arch that stand ten times round it, a dome with a round window, a
+          halo, the stone in the middle. Outside stands the cliff of the first section (ValleyCliff), which the film clones
+  Ribbon  the pet gift's ribbon and bow (Cine/SetsGift), and a balloon of its third short film (Cine/GiftWays)
+    python tools/art/turn.py tools/art/hub_sets.py <pack> [only=...] [views]
 Game axes and studs: +X right, +Y up, -Z front."""
 import math
 import os
@@ -10,25 +12,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
-import blockkit as B  # noqa: E402
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-S = T.S
+K = T.K
 PACK = sys.argv[sys.argv.index("--") + 1]
-T.paint("pearl", (226, 222, 246), (255, 252, 246))
-CLOTH = ((206, 206, 206), (255, 255, 255))  # the ribbon's own colour comes from the film: here only how light it is
-HEM, FOLD = ((150, 150, 150), (196, 196, 196)), ((112, 112, 112), (150, 150, 150))
-
-
-def block(size, r=.24, taper=(1, 1)):
-    return S.rbox(size, r * min(size), 1, taper)
-
-
-def brick(size, bevel=.24, taper=(1, 1)):
-    """the same for 44 triangles, for what there are many of"""
-    w, h, d = size
-    v, _, f = B._box((w, d, h), bevel * min(size), taper)
-    return S.Solid(np.c_[v[:, 0], v[:, 2], -v[:, 1]], f, 50)
+F.section(1)  # the hub's greens and honey stone; its marble and gold are these
+for name, c in {"Marble": (222, 214, 224), "MarbleL": (252, 248, 242), "MarbleD": (196, 188, 208), "Gold": (250, 196, 62), "GoldL": (255, 220, 112), "GoldD": (216, 152, 44),
+                "Tile": (172, 164, 188), "TileL": (204, 196, 206), "GoldS": (214, 166, 62)}.items():  # tiles lie flat in the full sun: nothing near white
+    F.tone(name, c)
 
 
 def model(pack):
@@ -38,157 +30,182 @@ def model(pack):
 # ---------------------------------------------------------------------------------------------------------------- Heaven
 
 BAYS, R = 10, 40
+HALF = R * math.sin(math.pi / BAYS)  # half the way from one pillar to the next
 
 
 @model("Heaven")
 def HeavenFloor():
-    """the round floor of the hall, 92 across, its top at y 0 in the middle; gold rays run out from a round stone in the middle"""
-    m = T.Set("HeavenFloor", grow=1.7, reach=30)
-    m.add(S.lathe([(0, -5), (45, -5), (46, -4.2), (46, -.8), (45.2, 0), (0, 0)], n=50), "pearl")
-    for r, h, k in ((37.4, .12, "gold"), (36.2, .24, "pearl"), (13.4, .36, "gold"), (12.2, .48, "ivory")):
-        m.add(S.lathe([(0, -1), (r, -1), (r, h - .05), (r - .1, h), (0, h)], n=50), k)
-    for i in range(20):
-        a = 18 * i + 9
-        long = 33.6 if i % 2 else 27
-        o = [(-.5, 15.4), (.5, 15.4), (1.5, long - 3), (0, long), (-1.5, long - 3)]
-        s = S.plate(S.rounded(o, .3, 1), .5, .12, 1).at((0, 0, 0), (-90, 0, 0)).at((0, 0, 0), (0, a, 0))
-        m.add(s, "gold2" if i % 2 else "gold", at=(0, .1, 0))
-    rnd = np.random.default_rng(12)
-    for i in range(44):  # it lies on a bank of cloud
-        a, w = math.tau * i / 44, rnd.uniform(7, 12)
-        m.add(block((w, w * .75, w), .27), "cloud", at=((48 + rnd.uniform(-1, 5)) * math.sin(a), -4.6 + rnd.uniform(-1.5, 1), (48 + rnd.uniform(-1, 5)) * math.cos(a)), rot=(rnd.uniform(-7, 7), rnd.uniform(0, 90), rnd.uniform(-7, 7)))
+    """the round floor of the hall, 100 across, its top at y 0.3 (his feet): pale marble in squares like the hub's lawn, ten gold rays that run out from
+    the stone in the middle, a gold ring before the pillars; outside of them a step down to grass, and honey rock under it"""
+    m = F.Set("HeavenFloor", studs=2, reach=24, grow=1.4)
+    e = m.cubes(2.5, (-55, -20, -55), (55, -1.25, 55), at=(0, .05, 0))  # the isle it lies on: its top is a step lower, at -1.2
+    r = np.hypot(e.X, e.Z)
+    F.blocks(e, (r > 38) & (r < 50 + e.Y * .9), ("Rock", "RockL", "RockD"), 7.5, 4)
+    e.put("Grass", (r > 38) & (r < 51.5) & (e.Y > -5))
+    e.put("GrassL", (r > 38) & (r < 51.5) & (e.Y > -2.5) & ((np.floor(e.X / 5) + np.floor(e.Z / 5)) % 2 == 0))
+    e.put("GrassD", (r > 48) & (r < 51.5) & (e.Y < -5) & (e.Y > -5 - 2.5 * np.floor(3 * K.hash3(np.floor(e.X / 5).astype(int), 1, np.floor(e.Z / 5).astype(int), 6))))
+    g = m.cubes(2, (-46, -4, -46), (46, 0, 46), at=(0, .3, 0))
+    X, Y, Z = g.X, g.Y, g.Z
+    r, a = np.hypot(X, Z), np.degrees(np.arctan2(X, Z)) % 360
+    on = (r < 45) & ((Y > -2) | (r > 41))
+    g.put("Tile", on)
+    g.put("TileL", on & ((np.floor(X / 4) + np.floor(Z / 4)) % 2 == 0))
+    way = np.abs((a - 18) % 36 - 18)  # degrees from the nearest of ten rays
+    g.put("GoldS", on & (r > 16) & (r < 31) & (np.radians(way) * r < 1.3))
+    g.put("GoldS", on & (((r > 34.5) & (r < 36.6)) | (r > 43)))
     return m
 
 
 @model("Heaven")
-def HeavenArches():
-    """ten arches of white blocks round the floor, 46 tall, each pillar with a gold foot and head, a wing over every second one"""
-    m = T.Set("HeavenArches", grow=1.3, reach=18)
-    half = R * math.sin(math.pi / BAYS)
-    for i in range(BAYS):
-        a = 360 / BAYS * i
-        spot = lambda x, y, z, a=a: (x * math.cos(math.radians(a)) + z * math.sin(math.radians(a)), y, -x * math.sin(math.radians(a)) + z * math.cos(math.radians(a)))  # noqa: E731
-        m.add(brick((7.4, 2.4, 7.4), .2), "gold", at=spot(0, 1.2, R), rot=(0, a, 0))
-        for k in range(3):
-            m.add(brick((5.4, 7.8, 5.4), .2), "ivory", at=spot(0, 6 + 7.5 * k, R), rot=(0, a, 0))
-        m.add(brick((7, 2.4, 7), .24), "gold2", at=spot(0, 26, R), rot=(0, a, 0))
-        b, far = a + 180 / BAYS, R * math.cos(math.pi / BAYS)
-        turn = lambda x, y, z, b=b: (x * math.cos(math.radians(b)) + z * math.sin(math.radians(b)), y, -x * math.sin(math.radians(b)) + z * math.cos(math.radians(b)))  # noqa: E731
-        for k in range(7):  # the arch out of seven stones
-            t = math.radians(-90 + 180 * (k + .5) / 7)
-            r = half - 1.6
-            m.add(brick((5.6, 4.6, 5 if k % 2 else 5.5), .2), "gold2" if k == 3 else "ivory" if k % 2 == 0 else "cloud", at=turn(r * math.sin(t), 27.2 + r * math.cos(t), far), rot=S.turn(0, b, 0) @ S.turn(0, 0, -math.degrees(t)))
-        m.add(brick((2 * half * 1.04, 3, 4.4), .24), "gold", at=turn(0, 42.4, far), rot=(0, b, 0))
-        if i % 2 == 0:
-            for s in (1, -1):
-                for q, p in S.wing(6.4, great=("cloud", "ivory"), mid="gold", arm="gold2", n=(4, 0), steps=1, fine=3, deep=.14):
-                    q = q.mirror() if s < 0 else q
-                    m.add(q, p, at=turn(0, 36.6, far - 3.4), rot=(0, b, 0))
+def HeavenPillar():
+    """one of the ten pillars, 28 tall: a plinth in steps, gold bands and a gold head. Origin: the middle of its foot"""
+    m = F.Set("HeavenPillar", studs=2, reach=14)
+    g = m.cubes(1, (-6, 0, -6), (6, 29, 6))
+    F.blocks(g, (np.maximum(abs(g.X), abs(g.Z)) < 3) & (abs(g.X) + abs(g.Z) < 5) & (g.Y < 28), ("Marble", "MarbleL"), 5, 2)
+    q = np.maximum(abs(g.X), abs(g.Z))
+    for y0, y1, w, k in ((0, 1, 5, "Marble"), (1, 3, 4, "Gold"), (10, 11, 4, "MarbleD"), (18, 19, 4, "MarbleD"), (24, 25, 4, "Gold"), (25, 27, 5, "GoldD"), (27, 28, 4, "Gold")):
+        g.put(k, (q < w) & (g.Y > y0) & (g.Y < y1))
+    return m
+
+
+@model("Heaven")
+def HeavenArch():
+    """what stands on two pillars: a round-headed arch out of steps, a gold keystone with a small pair of wings, a cornice on which the hub's grass grows and
+    hangs down. 25 wide, y 28 to 46. Origin: the middle between the pillars' feet"""
+    m = F.Set("HeavenArch", studs=2, reach=16)
+    g = m.cubes(1, (-14, 26, -5), (14, 49, 5))
+    X, Y, Z = g.X, g.Y, g.Z
+    r = np.hypot(X, Y - 28)
+    wall = (abs(X) < HALF + .6) & (Y > 28) & (Y < 43) & (abs(Z) < 2)
+    F.blocks(g, wall & (r > 9.5), ("Marble", "MarbleL"), 5, 1)
+    g.put("MarbleL", (Y > 28) & (r > 9) & (r < 12) & (abs(Z) < 3))
+    g.put("Gold", (Y > 28) & (r > 9) & (r < 10.2) & (abs(Z) < 3) & (abs(Z) > 2))
+    g.put("Gold", (abs(X) < 2) & (Y > 36) & (Y < 42) & (abs(Z) < 4))
+    for i, (dy, w) in enumerate(((2.5, 9), (1.5, 8), (.5, 6), (-.5, 4))):  # the wings, on both sides of the wall
+        g.put("GoldL" if i % 2 == 0 else "Gold", (abs(Y - 39 - dy) < .6) & (abs(X) < w) & (abs(X) > 1.6) & (abs(Z) < 3))
+    top = (abs(X) < HALF + 1) & (abs(Z) < 4)
+    g.put("Gold", top & (Y > 43) & (Y < 44))
+    g.put("Grass", top & (Y > 44) & (Y < 46))
+    hang = np.floor(3.4 * K.hash3(np.floor(X / 2).astype(int), 5, 0, 7))
+    g.put("GrassD", top & (abs(Z) > 3) & (Y > 44 - hang) & (Y < 44))
+    g.put("GrassL", (abs(X) < HALF + 1) & (abs(Z) < 3) & (Y > 45) & (Y < 46))
     return m
 
 
 @model("Heaven")
 def HeavenDome():
-    """the dome of cloud blocks over the arches, open in the middle: a round window with a gold rim, 25 across, at y 75"""
-    m = T.Set("HeavenDome", grow=1.3, reach=26)
-    rnd = np.random.default_rng(31)
-    for k in range(6):
-        e = math.radians(6 + 11.4 * k)
-        r, y = 42 * math.cos(e), 45 + 32 * math.sin(e)
-        n = max(9, round(math.tau * r / 10.4))
-        for i in range(n):
-            a = math.tau * (i + .5 * (k % 2)) / n
-            w = math.tau * r / n * rnd.uniform(1.12, 1.3)
-            m.add(brick((w, 10.5 * rnd.uniform(.95, 1.15), 8), .27), "cloud", at=(r * math.sin(a), y + rnd.uniform(-.6, .6), r * math.cos(a)),
-                  rot=S.turn(0, math.degrees(a), 0) @ S.turn(-math.degrees(e) * .8 + rnd.uniform(-5, 5), 0, rnd.uniform(-5, 5)))
-    loop = [(12.8, -1.6), (15, -1.6), (15.8, 0), (15, 1.6), (12.8, 1.6), (12.2, 0)]
-    m.add(S.hoop(loop, n=36), "gold", at=(0, 75.4, 0), rot=(90, 0, 0))
+    """the dome over the arches in rings of blocks, each a step further in, open in the middle: a round window with a gold rim, 25 across, at y 75"""
+    m = F.Set("HeavenDome", reach=7)
+    g = m.cubes(2, (-50, 44, -50), (50, 80, 50))
+    r = np.hypot(g.X, g.Z)
+    step = np.floor((g.Y - 44) / 4)  # rings four studs high
+    inner = 42.5 * np.sqrt(np.maximum(1 - (step * 4 / 34) ** 2, .06))
+    inner = np.maximum(inner, 13)
+    shell = (r > inner) & (r < inner + 6.5) & (g.Y < 76)
+    F.blocks(g, shell, ("MarbleL", "Marble", "MarbleL"), 8, 5)
+    g.put("Marble", shell & (r < inner + 2.2) & ((g.Y - 44) % 4 < 2) & (step % 2 == 1))
+    g.put("Gold", (r > 12.4) & (r < 17) & (g.Y > 72) & (g.Y < 78))
+    g.put("GoldD", (r > 17) & (r < 19) & (g.Y > 74) & (g.Y < 76))
     return m
 
 
 @model("Heaven")
 def HeavenHalo():
-    """a ring of gold, 11 across, upright (its hole looks along z); GlowRim = a line of light on its inner side"""
-    m = T.Set("HeavenHalo", loose=True, grow=1.5, reach=6)
-    circle = lambda r, t, n: [(r + t * math.cos(math.tau * i / n), t * math.sin(math.tau * i / n)) for i in range(n)]  # noqa: E731
-    m.add(S.hoop(circle(5, .62, 8), n=40), "gold2")
-    m.add(S.hoop(circle(4.42, .16, 6), n=40), "glow", part="GlowRim")
+    """a ring of gold out of steps, 11 across, upright (its hole looks along z), its edges cut in a step; GlowRim = a line of light on its inner side"""
+    m = F.Set("HeavenHalo", loose=True, reach=6)
+    g = m.cubes(.4, (-6, -6, -1.2), (6, 6, 1.2))
+    F.ring(g, (0, 0, 0), 5.05, 1.15, .8, ("Gold", "GoldL"), part=16)
+    F.ring(g, (0, 0, 0), 5.05, .7, 1.6, ("Gold", "GoldL"), part=16)
+    rim = m.cubes(.4, (-6, -6, -1.2), (6, 6, 1.2))
+    F.ring(rim, (0, 0, 0), 4.3, .4, .7, ("GlowRim",))
     return m
 
 
 @model("Heaven")
 def HeavenPerch():
-    """the round stone in the middle that the pet comes down on: 20 across, its top at y 1.6"""
-    m = T.Set("HeavenPerch", grow=1.8, reach=10)
-    m.add(S.lathe([(0, -.4), (10.4, -.4), (10.8, 0), (10.8, .6), (10.4, .9), (0, .9)], n=36), "gold")
-    m.add(S.lathe([(0, .4), (9.6, .4), (9.7, 1.4), (9.3, 1.6), (0, 1.6)], n=36), "cloud")
+    """the round stone in the middle that the pet comes down on: 22 across, two steps, its top at y 1.6"""
+    m = F.Set("HeavenPerch", studs=1.6, reach=10)
+    g = m.cubes(.8, (-12, 0, -12), (12, 1.6, 12))
+    r = np.hypot(g.X, g.Z)
+    g.put("Gold", (r < 10.9) & (g.Y < .8))
+    g.put("Tile", r < 9.7)
+    g.put("TileL", (r < 9.7) & (g.Y > .8) & ((np.floor(g.X / 3.2) + np.floor(g.Z / 3.2)) % 2 == 0))
+    g.put("Gold", (r < 9.7) & (r > 8.7) & (g.Y > .8))
     return m
 
 
 # ---------------------------------------------------------------------------------------------------------------- Ribbon
 
-HALF = 5.5  # half its width
+HEM, FLAT, MID = .5, .88, 1  # how light the hems, the band and the stripe down its middle are; the film gives the colour
 
 
-def band(m, path, thick=.8, up=(1, 0, 0), wide=HALF):
-    """a band of cloth along a path: the cloth, a hem sewn along each edge, a light stripe down its middle"""
-    path = np.array(path, float)
-    side = np.array(up, float)
-    strip = lambda x, r, w, tone, part: m.add(S.tube(path + side * x, r, 16, w / r, 40, up=up, power=7), "tint", part=part, tone=tone, up=(0, 1, 0), keep=True)  # noqa: E731
-    strip(0, thick, wide, CLOTH, "TintRib")  # parts of their own: what lies on a mesh leaves dark spots in its light
-    for s in (1, -1):
-        strip(s * (wide - .95), thick + .1, .42, HEM, "TintRibHem")
-    strip(0, thick + .12, 1.7, ((232, 232, 232), (255, 255, 255)), "TintRibMid")
+def band(g, on, a, out):
+    """a ribbon of blocks: 12 wide, a cube thick, its hems a step higher, a lighter stripe down its middle. on = where it may lie, a = across it, out = up from what it lies on"""
+    a, s = abs(a), g.s
+    for m, v in ((on & (a < 6) & (out < 2 * s), FLAT), (on & (a < 6) & (a > 5) & (out < 3 * s), HEM), (on & (a < 2) & (out < 2 * s), MID)):
+        g.put("TintRib", m)
+        g.heat(m, v)
 
 
 @model("Ribbon")
 def GiftBandWall():
     """the ribbon down one wall of the gift (film_sets.GiftWall: 44 wide, 36 tall, its outside at z -2); origin as the wall's"""
-    m = T.Set("GiftBandWall", loose=True, grow=1.6, reach=6)
-    band(m, [(0, .1, -2.3), (0, 12, -2.3), (0, 24, -2.3), (0, 35.9, -2.3)])
+    m = F.Set("GiftBandWall", reach=1.5)
+    g = m.cubes(.5, (-7, 0, -4), (7, 36, -2))
+    band(g, True, g.X, -2 - g.Z)
     return m
 
 
 @model("Ribbon")
 def GiftBandLid():
     """the ribbon crossed over the lid (film_sets.GiftLid) and down over its rim; origin as the lid's"""
-    m = T.Set("GiftBandLid", loose=True, grow=1.6, reach=6)
-    for i in range(4):
-        d = np.array((round(math.sin(i * math.pi / 2)), 0, round(math.cos(i * math.pi / 2))), float)
-        lift = .03 * (i % 2)  # they cross under the bow
-        band(m, [d * r + (0, y + lift, 0) for r, y in ((1, 6.6), (13, 6.6), (24.4, 6.6), (26, 6.25), (26.75, 5.2), (26.8, 3.6), (26.8, -4.4))], up=(d[2], 0, -d[0]))
+    m = F.Set("GiftBandLid", reach=1.5)
+    g = m.cubes(.5, (-28, -4.5, -28), (28, 8, 28))
+    for a, b in ((g.X, g.Z), (g.Z, g.X)):
+        band(g, (abs(b) < 27) & (g.Y > 6), a, g.Y - 6)
+        band(g, (abs(b) > 26) & (g.Y < 7), a, abs(b) - 26)
     return m
 
 
 @model("Ribbon")
 def GiftBow():
-    """the bow, 50 wide, 20 tall: two plump loops that are closed (the back of the cloth fills them), a knot, two tails that lie on the lid in
-    front and two behind; origin: the bottom of its knot, 5 over the lid's own"""
-    m = T.Set("GiftBow", grow=1.7, reach=12)
-    for s in (1, -1):
-        outer, inner = [], []
-        for k in range(22):
-            t = math.tau * k / 22
-            u = .5 - .5 * math.cos(t)
-            fat = 8.4 * math.sin(t) * (.34 + .66 * u ** .8)
-            for out, L, more in ((outer, 23.5, 0), (inner, 21.6, 1.5)):
-                x, y = 1.2 + L * u, fat - math.copysign(min(more, abs(fat) * .7), fat)
-                c, d = math.cos(math.radians(17)), math.sin(math.radians(17))
-                out.append((x * c - y * d, 5.6 + x * d + y * c))
-        flip = lambda q: q if s > 0 else q.mirror()  # noqa: E731
-        ring = np.array([(x, y, 0) for x, y in outer])
-        root = np.array([.72 + .28 * min(1, x / 9) for x, _ in outer])
-        m.add(flip(S.tube(ring, 1.15 * root, 12, 6 / 1.15, 50, up=(0, 0, 1), closed=True, power=6)), "tint", part="TintRib", tone=CLOTH)
-        for z in (5.1, -5.1):
-            m.add(flip(S.tube(ring + (0, 0, z), 1.27 * root, 8, .36, 50, up=(0, 0, 1), closed=True, power=5)), "tint", part="TintRib", tone=HEM)
-        m.add(flip(S.plate(inner, 7.4, .8, 2)), "tint", part="TintRib", tone=FOLD)
-        for z in (1, -1):  # the tails, cut like a swallow's
-            o = [(-2.9, 0), (2.9, 0), (3.5, 15), (0, 12), (-3.5, 15)]
-            q = S.plate(S.rounded(o, .3, 1), 1.0, .3, 1).at((0, 0, 0), (95, 0, 0)).at((0, 0, 0), (0, 0 if z > 0 else 180, 0)).at((0, 0, 0), (0, s * z * 36, 0))
-            m.add(q, "tint", at=(s * 5.6, 3.1, z * 4), part="TintRib", tone=CLOTH)
-    m.add(S.rbox((9.6, 9.4, 13.4), 2.9, 3), "tint", at=(0, 5.6, 0), part="TintKnot", tone=((190, 190, 190), (255, 255, 255)))
-    for z in (4.2, -4.2):
-        m.add(S.rbox((10, 9.8, .9), .4), "tint", at=(0, 5.6, z), part="TintKnot", tone=HEM)
+    """the bow, 50 wide, 20 tall, in steps: two plump loops whose backs are closed, a knot, two tails that lie on the lid in front and two behind;
+    origin: the bottom of its knot, 5 over the lid's own"""
+    m = F.Set("GiftBow", reach=12)
+    g = m.cubes(1, (-27, 0, -21), (27, 21, 21))
+    X, Y, Z = abs(g.X), g.Y, g.Z
+    c, d = math.cos(math.radians(17)), math.sin(math.radians(17))
+    x, y = (X - 0) * c + (Y - 5.6) * d - 1.2, (Y - 5.6) * c - X * d  # along a loop and across it
+    u = np.clip(x / 23.5, 0, 1)
+    fat = lambda k: 8.6 * k * 2 * np.sqrt(np.maximum(u * (1 - u), 0)) * (.34 + .66 * u ** .8)  # noqa: E731
+    whole = (x > 0) & (x < 23.5) & (abs(y) < fat(1)) & (abs(Z) < 6)
+    hole = (x > 2) & (x < 21) & (abs(y) < fat(1) - 2.2)
+    for z0 in (1, -1):  # the tails, cut like a swallow's
+        for sx in (1, -1):
+            e = np.array((sx * math.sin(math.radians(36)), z0 * math.cos(math.radians(36))))
+            far, off = (g.X - sx * 5.6) * e[0] + (Z - z0 * 4) * e[1], (g.X - sx * 5.6) * e[1] - (Z - z0 * 4) * e[0]
+            tail = (far > 0) & (far < 15 - 3 * np.clip(1 - abs(off) / 3.2, 0, 1)) & (abs(off) < 3.4) & (Y > 1) & (Y < 3 - (far > 9))
+            g.put("TintRib", tail)
+            g.heat(tail, np.where(abs(off) > 2.4, HEM, FLAT))
+    g.put("TintRib", whole)
+    g.heat(whole, np.where(abs(Z) > 5, .6, np.where(y > 0, 1, .8)))
+    deep = whole & hole
+    g.cut(deep & (abs(Z) > 3))
+    g.heat(deep & (abs(Z) < 3), np.where((np.floor(X) % 4 < 2), .12, .24))
+    knot = (X < 5) & (Y < 11) & (abs(Z) < 7) & ((X < 4) | (abs(Z) < 6) & (Y > 1) & (Y < 10))
+    g.put("TintKnot", knot)
+    g.heat(knot, np.where((abs(Z) > 3) & (abs(Z) < 5), HEM, np.where(Y > 9, 1, .85)))
+    return m
+
+
+@model("Ribbon")
+def GiftBalloon():
+    """a balloon out of steps, 9 across and 11 tall, its colour the film's; origin: its middle"""
+    m = F.Set("GiftBalloon", reach=5)
+    g = m.cubes(1, (-5, -6, -5), (5, 6, 5))
+    q = (g.X ** 2 + g.Z ** 2) / 4.7 ** 2 + (g.Y / np.where(g.Y > 0, 5.2, 5.9)) ** 2
+    g.put("TintBall", q < 1)
+    g.heat(q < 1, .62 + .38 * np.clip((g.Y + 5) / 9, 0, 1))
     return m
 
 

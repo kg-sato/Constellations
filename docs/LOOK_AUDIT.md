@@ -15,7 +15,7 @@ Pictures side by side: `qa/progress/look_game.jpg` (hub and sections 2 to 16), `
 | Film | Fits | What is different |
 |---|---|---|
 | On the island (tree, growth, storm, solar, eclipse, frost), rescues in the sections, first flight, section arrivals | yes | plays in the real map |
-| Merge (whole and short), Index page | yes | studs and cubes; check the light only |
+| Merge (whole and short), Index page | yes | studs and cubes; since 28 December without black corners |
 | Wings 2 Rainbow | no | arch of rounded bricks, smooth hills, lollipop trees; section 2 has stepped rainbows of cubes |
 | Wings 3 Thunderbolt | no | pillow cliffs, smooth poles; section 3 has stepped violet towers with lit seams |
 | Wings 4 Aero Jet | no | pillow clouds as rocks, smooth robot arms, flat floor |
@@ -32,8 +32,8 @@ Pictures side by side: `qa/progress/look_game.jpg` (hub and sections 2 to 16), `
 | Wings 15 Starsea | no | pillow reef |
 | Wings 16 First Light | no | pillow ground, plain |
 | CALL THEM BACK | no | smooth trees, hay, roofs, pillow stones |
-| Gift pet, gift shorts | no | pillow clouds and rocks |
-| Bundle | no | smooth ring and floor |
+| Gift (whole and shorts) | yes, since 28 December | had a pink sky, pillow clouds as rocks, smooth ribbon and balloons; stands between the valley's own cliffs in the hub's light now |
+| Bundle | yes, since 28 December | had a smooth ring, arches and floor; cubes, steps and studs now, the golden light is its own |
 | Winter Egg | no | pillow ground; the egg itself is fine |
 
 ## What is done about it
