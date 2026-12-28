@@ -4,11 +4,13 @@
 -- the night and the white of ice, the green of the northern lights as its accent; one big thing at its end, the two wings of ice; quiet pictures.
 --   1 He comes up, small, towards the egg in its nest of ice. 2 He lays his hand on it, and it answers three times: a knock, a crack, more light.
 --   3 The light runs out of the nest through the cracks in the ground and up the wings of ice, and the sky wakes. 4 It opens, and the
---   creature stands there before the sky with its name, its rarity and its chance.
--- The Aurora Wyrm is white and mint as the ice is: for it alone the ice goes dark behind it, and violet light stands in its back (owner's
--- coordinator, 2026-12-27: "so that its outline is clear at once on a phone").
+--   creature stands there with its name, its rarity and its chance.
+-- As the rarest egg bursts, the mountain becomes the world of that rarity (28 December; the owner: "Have the area transform to how the actual reveals
+-- for mingame pets look"): WORLDS below says which seconds of that world's own reveal play here (Pets/RevealPlace). The new ground runs out from the
+-- creature's feet, the wings of ice sink before the new horizon, and ice shoots up at both edges, where it stays. Until that world is built the ice stays.
 -- Three: the two others stand beside it and open first. Ten: nine in a half circle open one after the other, the rarest last, in a picture
--- of its own. A click goes to the last picture. Reduced Motion: the same pictures, still. data.Pets = what the server has rolled and saved.
+-- of its own; all of them stand in the new world with it, the wolves and owls at the back as their far twins (2,500 triangles in place of 10,000).
+-- A click goes to the last picture. Reduced Motion: the same pictures, still; the world changes with a cut. data.Pets = what the server has rolled and saved.
 -- Since 28 December in the look of the icy section, 8 (docs/FILM_KIT.md): studded plates and steps, its own walls round it, its light.
 -- Models: tools/art/film_sets_egg.py. Studio: tools/film_lab.py <worker> egg1 egg1_AuroraWyrm egg3 egg10 pack=Egg
 local Players = game:GetService("Players")
@@ -24,6 +26,7 @@ local Client = script.Parent.Parent
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local PetCard = require(Client:WaitForChild("UI"):WaitForChild("PetCard"))
+local RevealPlace = require(Client:WaitForChild("Pets"):WaitForChild("RevealPlace"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local measure = require(script.Parent:WaitForChild("SetsGift")).Kit.measure
 
@@ -33,7 +36,7 @@ local V, CF, ANG, RGB, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, Color3.
 local smooth, span = Sets.Smooth, Sets.Span
 local U, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local ICE, MINT, VIOLET, ASLEEP, GOLD = RGB(150, 240, 255), RGB(70, 255, 150), RGB(168, 120, 255), RGB(44, 78, 164), RGB(252, 228, 84)
-local DULL, NIGHT = RGB(150, 160, 208), RGB(38, 40, 104)
+local DULL = RGB(150, 160, 208)
 local GONE = CF(0, -900, 0)
 local AIR = Sets.Section(8, { ClockTime = 15.6, Brightness = 1.25 }) -- the light of section 8, with the sun up: its own low one stood behind every wall
 -- the section's own walls: degrees from -Z toward +X, distance, height of the middle, size. Its road lies in the ground; the far one has two peaks
@@ -54,6 +57,21 @@ local TIMES = {
 	[3] = { Near = 1.5, Taps = { 2.05, 2.5, 2.95 }, Answer = 3.25, Open = 4.45, First = 4.65, Each = 0.55, Star = 5.8, Word = 6.35, End = 8.6 },
 	[10] = { Near = 1.5, Taps = { 2.0, 2.45, 2.9 }, Answer = 3.1, Open = 4.3, First = 4.5, Each = 0.2, Last = 6.75, Star = 7.0, Word = 7.6, End = 10.2 },
 }
+
+-- what the burst makes of the place, by the rarest one's rarity. Way = the seconds of that world's own film: from this second after the burst on it is
+-- there { second, shot, second in it, times as fast } (Reduced Motion: its last shot, "two", from the change on); Stand = when the creature stands up in it; More = how
+-- much longer the film is; Cue = its music, where the world does not begin it by itself; Air = the colour its light leaves on the ice that stays; Grade =
+-- the colours of the picture, for those of the night on the mountain; Tone = other colours for pieces of that world
+local WORLDS = {
+	Epic = { Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Cue = "CueEpic", Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
+	Legendary = { Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Cue = "CueLegendary", Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
+	Mythic = { Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 } },
+	Divine = { Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Cue = "CueEpic", Air = RGB(255, 226, 196) },
+	Celestial = { Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Cue = "CueCalm", Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
+	Secret = { Way = { { -0.9, "crack", 0.2, 1.9 }, { 0, "fall", 0, 2.4 }, { 0.75, "bow", 0.7, 2.1 }, { 1.5, "pour", 0.1, 2.6 }, { 2.4, "two", 0, 1 } }, Stand = 2, More = 1.5, Air = RGB(120, 230, 220) },
+}
+-- the ice that shoots up at the edges of the new world: x, z, turn, size, seconds after the burst
+local EDGES = { { -33, -21, 20, 3.2, 0.3 }, { 36, -25, 130, 3.4, 0.38 }, { -47, -2, 250, 2.6, 0.45 }, { 49, 0, 70, 2.7, 0.5 }, { -24, -40, 80, 2.2, 0.4 }, { 27, -44, 200, 2.3, 0.47 } }
 
 do -- his poses, in degrees
 	local function D(x, y, z)
@@ -93,9 +111,27 @@ local function build(src, scale, into)
 end
 
 function Egg.Build(w)
-	local S = { near = {}, veins = {} }
+	local S = { near = {}, veins = {}, sink = {}, edges = {}, stay = {} } -- sink = what goes down behind the change, edges = the ice that comes up at its edges, stay = the walls beside it
 	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF()), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
 	S.ice = {}
+	-- parts that go `deep` studs down between two seconds after the burst, and are taken out then
+	local function sinks(from, to, deep, models)
+		local g = { From = from, To = to, Deep = deep }
+		for _, m in models do
+			for _, p in if m:IsA("BasePart") then { m } else m:GetChildren() do
+				if p:IsA("BasePart") then
+					table.insert(g, p)
+				end
+			end
+		end
+		g.Home = {}
+		for i, p in ipairs(g) do
+			g.Home[i] = p.CFrame
+		end
+		table.insert(S.sink, g)
+	end
+	sinks(0.1, 0.62, 64, { crown })
+	sinks(0.32, 0.75, 15, { summit, veins }) -- the round stone under their feet stays until the new ground has come up to it
 	for _, p in crown:GetChildren() do
 		if p:IsA("BasePart") and not string.find(p.Name, "Glow") then
 			table.insert(S.ice, p)
@@ -106,32 +142,53 @@ function Egg.Build(w)
 	end
 	S.heart = Sets.Parts(veins, "GlowV0") -- the first ones, round the nest: in the colour of what is in the egg
 	table.insert(S.near, w.Prop("EggLedge", CF(-12.5, 0, 29) * ANG(0, rad(12), 0))) -- close to the lens in the first picture, in the way of the others
-	S.ground = {} -- the paving and the rocks
-	for _, p in summit:GetChildren() do
-		if p:IsA("BasePart") and not string.find(p.Name, "Glow") then
-			table.insert(S.ground, p)
-		end
-	end
 	S.cores = {}
+	local flowers = {}
 	local function small(name, x, z, turn, scale)
-		for _, p in w.Prop(name, CF(x, -0.1, z) * ANG(0, rad(turn), 0), scale):GetChildren() do
+		local m = w.Prop(name, CF(x, -0.1, z) * ANG(0, rad(turn), 0), scale)
+		for _, p in m:GetChildren() do
 			if p:IsA("BasePart") then
 				table.insert(if string.find(p.Name, "Glow") then S.cores else S.ice, p)
 			end
 		end
+		return m
 	end
 	for _, c in { { -27, 21, 30, 1.1 }, { 25, 24, -50, 1.3 }, { 36, 9, 80, 1.5 }, { -37, 6, 140, 1.4 }, { -22, -24, 200, 1.1 }, { 24, -23, 20, 1 }, { 13, 36, 110, 0.8 } } do
 		small("EggCluster", c[1], c[2], c[3], c[4])
 	end
 	for _, c in { { 6, 30, 0, 1 }, { 8.4, 28, 50, 0.8 }, { -5.5, 20, 20, 1.1 }, { -7.6, 21.6, 80, 0.8 }, { 10, 15.5, 130, 1 }, { 19, 15, 200, 1.15 }, { -16, 14, 70, 1 }, { -18, 12.4, 0, 0.8 }, { 21, 17, 30, 0.8 }, { 3.8, 21, 100, 0.8 } } do
-		small("EggFlower", c[1], c[2], c[3], c[4])
+		table.insert(flowers, small("EggFlower", c[1], c[2], c[3], c[4]))
 	end
-	for _, m in WALLS do
+	sinks(0, 0.3, 4, flowers)
+	for i, c in EDGES do
+		local parts = {}
+		for _, p in small("EggCluster", c[1], c[2], c[3], c[4]):GetChildren() do
+			if p:IsA("BasePart") then
+				table.insert(parts, p)
+			end
+		end
+		S.edges[i] = { Parts = parts, At = c[5], High = 9.2 * c[4], Home = {} }
+		for n, p in ipairs(parts) do
+			S.edges[i].Home[n] = p.CFrame
+		end
+		w.Show(parts, false)
+	end
+	for i, m in WALLS do
 		local a = rad(m[1])
 		local at = V(m[2] * math.sin(a), m[3], -m[2] * math.cos(a))
-		w.Prop("GlacierRing", CFrame.lookAt(at, V(0, m[3], 0)), m[4])
+		local wall = w.Prop("GlacierRing", CFrame.lookAt(at, V(0, m[3], 0)), m[4])
+		if i == 3 then
+			sinks(0.05, 0.6, 170, { wall })
+		else
+			for _, p in wall:GetChildren() do
+				if p:IsA("BasePart") and not string.find(p.Name, "Glow") then
+					table.insert(S.stay, p)
+				end
+			end
+		end
 	end
-	w.Drift(w.Sea(-78, 4, AIR.Haze, 2), 0.25)
+	S.sea = w.Sea(-78, 4, AIR.Haze, 2)
+	w.Drift(S.sea, 0.25)
 	-- the northern lights: two curtains, one behind the other
 	S.lights = {
 		{ w.Band({ At = V(0, 190, 0), R = 640, H = 430, Tex = Sets.CURTAIN, Speed = 16, Glow = 1 }), MINT, 0.16, 0.95 },
@@ -139,18 +196,35 @@ function Egg.Build(w)
 	}
 	S.light = w.Light(46)
 	S.high = w.Light(60)
-	S.back = {} -- violet light behind the Aurora Wyrm: a column of it, and two lamps on its edges
-	S.column = w.Flow({ From = V(1.4, TOP, -1.5), To = V(1.4, 34, -1.5), W0 = 15, W1 = 26, Tex = TX.beamSoft, Tile = 60, Speed = 0.05, Alpha = 0.45, Fade = 1 })
-	S.column.Color = ColorSequence.new(VIOLET, RGB(92, 60, 220))
-	S.column.Enabled = false
-	for i, x in { -6, 9 } do
-		local l = w.Light(20)
-		l.Parent.Position, l.Color = w.P(x, TOP + 8, -2.5), RGB(196, 130, 255)
-		S.back[i] = l
-	end
 	S.high.Parent.Position = w.P(0, 26, -20)
 	S.high.Color = MINT:Lerp(WHITE, 0.5)
 	return S
+end
+
+-- a creature at the back: its far twin, one mesh and one for what glows, its wings closed if it stands
+local function twin(e, into)
+	local dir = ReplicatedStorage.Assets:FindFirstChild("PetsFar")
+	local src = dir and dir:FindFirstChild(e.Id)
+	if not src then
+		return nil
+	end
+	local m = src:Clone()
+	m:ScaleTo(m:GetScale() * e.Scale)
+	local folds = false
+	for _, p in m:GetChildren() do
+		folds = folds or string.find(p.Name, "Shut") ~= nil
+	end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			if folds and p ~= m.PrimaryPart and (string.find(p.Name, "Shut") ~= nil) == (e.Flying == true) then
+				p.Transparency = 1
+			end
+		end
+	end
+	m:PivotTo(GONE)
+	m.Parent = into
+	return m
 end
 
 -- how high the ground is: the paving, and the three steps of the round stone
@@ -172,20 +246,25 @@ function Egg.Film(w)
 	end)
 	local n = #eggs
 	local size = if n > 3 then 10 elseif n > 1 then 3 else 1
-	local K, row, star = TIMES[size], ROW[size], eggs[n]
+	local K, row, star = table.clone(TIMES[size]), ROW[size], eggs[n]
+	local W = WORLDS[star.Rarity] or WORLDS.Epic
+	local late = if w.Calm then 0 else W.Stand
+	K.Word, K.End = K.Word + late, K.End + W.More
+	K.Change = if w.Calm then K.Last or (if n == 1 then K.Open else K.Star) else K.Star -- Reduced Motion: with the cut
 	w.K, w.eggs, w.star, w.cards = K, eggs, star, {}
-	w.dark = star.Rarity == "Secret"
 	for i, e in eggs do
 		local rare = e == star
 		e.S = if rare then 1 else row.Side
 		e.At = if rare then NEST else SIDES[size][i]
 		e.Turn = if rare or size == 3 then 0 else math.atan2(-e.At.X, 24 - e.At.Z) -- its open side: to the lens
 		e.Pop = if rare then K.Star else K.First + K.Each * (i - 1)
+		e.Stand = e.Pop + (if rare then late else 0) -- it comes out of the egg
 		e.Src = model(if n > 1 then "WinterEggSmall" else "WinterEgg") or model("WinterEgg")
 		e.Parts = build(e.Src, e.S, w.Folder)
 		e.Nest = w.Prop("EggNest", CF(e.At) * ANG(0, e.Turn, 0), if rare then 1 else 0.98 * e.S)
 		e.Scale = math.min(1, (if rare then row.Star else row.Pet) / (PetsConfig.Footprint[e.Id] or 10))
 		e.Rp = { SpeciesId = e.Id, Rarity = "Common", Scale = e.Scale, MutMod = "None" } -- (Common: no reveal effect of the landing's)
+		e.Far = size == 10 and not rare and e.Tier <= 5
 	end
 	-- the last picture: the rarest before its nest, he left of it
 	local b = measure(st, star.Rp)
@@ -197,8 +276,13 @@ function Egg.Film(w)
 		if e ~= star then
 			local d = CFrame.Angles(0, e.Turn, 0).LookVector * -1
 			e.To = e.At + d * 1.7 * e.S + V(0, 0.42 * e.S + (if e.Flying then 0.7 * e.Scale else 0), 0)
+			e.Up = TOP - 0.42 * e.S -- the new ground lies as high as the round stone: it lifts them
 		end
 	end
+	local feet = V(star.To.X, TOP + 0.03, star.To.Z)
+	w.place = RevealPlace.New({ Space = w.Space * CF(feet), Rarity = star.Rarity, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
+		Way = if w.Calm then { { K.Change - K.Star, "two", 0, 1 } } else W.Way, Pvc = st.pvc, Calm = w.Calm, Phone = FXKit.DeviceScale < 1, Many = n > 1, Sfx = w.Sfx, Shake = w.Shake })
+	w.W = W
 
 	local cues, shots = {}, {}
 	local function cue(t, o)
@@ -237,7 +321,10 @@ function Egg.Film(w)
 		local rare = e == star
 		local loud = if rare then 0.6 else 0.3
 		cue(0.12 + 0.07 * i, { Keep = true, Do = function() -- one after the other: built all at once they held the picture
-			if not e.Pet then
+			if e.Far then
+				e.Doll = e.Doll or twin(e, w.Folder)
+			end
+			if not e.Pet and not e.Doll then
 				e.Pet = st.pvc.SpawnAerialPet(e.Rp, w.Space * GONE, 0, { Walk = true, GroundY = (w.Space * GONE).Y })
 			end
 		end })
@@ -249,23 +336,22 @@ function Egg.Film(w)
 				w.Flash(e.Color:Lerp(WHITE, 0.5), 0.14)
 			end
 		end })
-		cue(e.Pop + 0.5, { Do = function() -- it sets its feet down
+		cue(e.Stand + 0.5, { Do = function() -- it sets its feet down
 			FX.Dust({ At = w.Space * (e.To * V(1, 0, 1) + V(0, ground(e.To.X, e.To.Z) + 0.3, 0)), N = if rare then 12 else 5, R = 1, Out = 13 * e.S, S0 = 0.8, S1 = 3 * e.S, Life = 0.8, Color = WHITE, Alpha = 0.5 })
 		end })
 		if rare or n <= 3 then -- its own move; of ten the rarest one's
-			cue(e.Pop + 0.62, { Keep = true, Do = function()
+			cue(e.Stand + 0.62, { Keep = true, Do = function()
 				if e.Pet then
 					st.pvc.PlayPetTrick(e.Pet)
 				end
 			end })
 		end
 	end
-	if w.dark then
-		cue(K.Star - 0.25, { Keep = true, Do = function()
-			Sets.Look({ Light = { Brightness = 0.6, Ambient = RGB(82, 78, 136), OutdoorAmbient = RGB(92, 88, 150) } }, 0.45)
-		end })
+	if W.Cue then
+		sound(K.Star, W.Cue)
 	end
-	sound(K.Star + 0.5, if star.Tier >= 6 then "ChoirHit" else "SparkleRise", { Volume = 0.4 })
+	sound(K.Star + 0.35, "CrystalGrow", { Volume = 0.35 }) -- the ice at the edges
+	sound(star.Stand + 0.5, if star.Tier >= 6 then "ChoirHit" else "SparkleRise", { Volume = 0.4 })
 
 	------------------------------------------------------------------------------------------------ the words: name, rarity, chance
 
@@ -349,6 +435,9 @@ function Egg.Film(w)
 		-- 4: all three, each in its nest; the words under them
 		local near = math.max(27, 24 * 21 / 12 / (0.92 * across))
 		shot(K.Open, { Cam = { V(2, 8, 5 + near), V(0, 7, 2 + near) }, Look = { V(0, 3.4, 0), V(0, 3.2, 0) }, Mm = { 21, 21.5 }, Hand = 0.1, Ease = "InOut" })
+		if w.Calm then -- the cut that the world changes with
+			shot(K.Change, { Cam = V(0, 7, 2 + near), Look = V(0, 3.2, 0), Mm = 21.5 })
+		end
 	else
 		-- 4: over the half circle while one after the other opens
 		shot(K.Open, { Cam = { V(-6, 14.5, 32), V(5, 13, 31) }, Look = { V(-2, 1.4, -4), V(1.6, 1.4, -4) }, Mm = { 21, 21.5 }, Hand = 0.1, Ease = "InOut" })
@@ -356,6 +445,12 @@ function Egg.Film(w)
 		local near, aim = Sets.Frame({ Eye = 2.4, Mm = 22, Top = 1.1 * tall, Front = b.ahead, Near = 3.4, FeetAt = if touch then 0.6 else 0.68, TopAt = 0.12, From = 16 })
 		shot(K.Last, { Cam = { V(3, TOP + 2.2, star.To.Z + near + 2.5), V(1.4, TOP + 2.4, star.To.Z + near) }, Look = follow(V(2.4, TOP + aim, star.To.Z)), Mm = 22, Hand = 0.1, Ease = "Out" })
 	end
+
+	cue(K.Change, { Keep = true, Do = function()
+		local g = table.clone(W.Grade or {})
+		g.In = 0.5
+		shots[#shots].Grade = g
+	end })
 
 	return {
 		Length = K.End, Settle = K.Word + 0.5, Shots = shots, Cues = cues,
@@ -420,17 +515,59 @@ local function pose(w, e, T)
 	end
 end
 
+-- the mountain makes room: `x` seconds after the burst (below 0: it is as it was)
+local function turn(w, x)
+	local S, calm = w.Set, w.Calm
+	for _, g in S.sink do
+		local u = if x < 0 then 0 elseif calm then 1 else span(x, g.From, g.To)
+		if g.U ~= u then
+			g.U = u
+			w.Show(g, u < 1)
+			for i, p in ipairs(g) do
+				p.CFrame = g.Home[i] - V(0, g.Deep * u * u, 0)
+			end
+		end
+	end
+	for _, g in S.edges do
+		local u = if x < 0 then 0 elseif calm then 1 else span(x, g.At, g.At + 0.42)
+		if g.U ~= u then
+			g.U = u
+			w.Show(g.Parts, u > 0)
+			local q = u - 1
+			for i, p in ipairs(g.Parts) do -- a little too far, and back
+				p.CFrame = g.Home[i] - V(0, g.High * -(2.4 * q * q * q + 1.4 * q * q), 0)
+			end
+		end
+	end
+	w.Show(S.sea, x < (if calm then 0 else 1.5)) -- until the new ground has come as far as one can see
+end
+
 function Egg.Step(w, film, dt)
-	local K, me, T, S, st, star = w.K, w.Me, film.T, w.Set, w.St, w.star
+	local K, me, T, S, st, star, place = w.K, w.Me, film.T, w.Set, w.St, w.star, w.place
 	w.Show(S.near, T < K.Near)
+	-- the world of the rarest one
+	local first = if w.Calm then K.Change - K.Star else w.W.Way[1][1]
+	local on = T - K.Star >= first - RevealPlace.AHEAD and place.Step(T - K.Star, dt, film) and T >= K.Change
+	local x = if on then T - K.Change else -1
+	local rise = if not on then 0 elseif w.Calm then 1 else RevealPlace.Rise(x)
+	turn(w, x)
 	for _, e in w.eggs do
 		pose(w, e, T)
-		local x = T - e.Pop
-		if e.Pet and x >= 0 and not e.Down then -- out of the light, over the rim of its nest, down before it
-			local u = if w.Calm then 1 else math.min(x / 0.5, 1)
-			local p = (e.At + V(0, 2 * e.S, 0)):Lerp(e.To, smooth(u)) + U * (3.4 * e.S * math.sin(PI * u))
-			st.pvc.MoveRevealPet(e.Pet, w.Space * CF(p) * ANG(0, PI + e.Turn + (if e == star then -0.22 else 0), 0) * ANG(rad(9) * math.sin(2 * PI * u), 0, 0), true)
-			e.Down = u >= 1
+		local t = T - e.Stand
+		local up = if e.Up then rise else 0
+		if (e.Pet or e.Doll) and t >= 0 and not (e.Down and e.Rose == up) then -- out of the light, over the rim of its nest, down before it
+			local u = if w.Calm then 1 else math.min(t / 0.5, 1)
+			local p = (e.At + V(0, 2 * e.S, 0)):Lerp(e.To, smooth(u)) + U * (3.4 * e.S * math.sin(PI * u) + (if e.Up then e.Up * up + 1.6 * math.sin(PI * up) else 0))
+			local cf = w.Space * CF(p) * ANG(0, PI + e.Turn + (if e == star then -0.22 else 0), 0) * ANG(rad(9) * math.sin(2 * PI * u), 0, 0)
+			if e.Doll then
+				e.Doll:PivotTo(cf)
+			else
+				st.pvc.MoveRevealPet(e.Pet, cf, true)
+			end
+			e.Down, e.Rose = u >= 1, up
+		end
+		if e ~= star and rise == 1 and e.Nest.Parent then -- it lies under the new ground
+			e.Nest.Parent = nil
 		end
 	end
 
@@ -445,34 +582,34 @@ function Egg.Step(w, film, dt)
 	for i, parts in S.veins do
 		local on = math.max(if i == 1 then 0.4 * crack else 0, smooth((T - K.Answer - 0.12 * (i - 1)) / 0.4))
 		on *= if w.Calm then 1 else 0.92 + 0.08 * math.sin(2.6 * T - 0.9 * i)
-		local c = ASLEEP:Lerp(if i <= 2 then MINT:Lerp(WHITE, 0.2) else MINT, on)
+		-- just before the burst the colour of what comes runs through them, up from the nest
+		local c = ASLEEP:Lerp((if i <= 2 then MINT:Lerp(WHITE, 0.2) else MINT):Lerp(star.Color, smooth((T - K.Star + 0.75 - 0.06 * i) / 0.3)), on)
 		for _, p in parts do
 			p.Color = c
 		end
 	end
 	local sky = smooth((T - K.Answer - 0.35) / 1.1)
-	local dark = if w.dark then smooth((T - K.Star + 0.25) / 0.45) else 0
+	local new = if x < 0 then 0 elseif w.Calm then 1 else smooth(x / 0.5) -- how much of the change has come
 	for _, p in S.cores do
-		p.Color = ASLEEP:Lerp(MINT, sky)
+		p.Color = ASLEEP:Lerp(MINT, sky):Lerp(star.Color, new)
 	end
 	for _, l in S.lights do
-		l[1].Set(l[2], (l[3] + (l[4] - l[3]) * sky) * (1 - 0.65 * dark))
+		l[1].Set(l[2], (l[3] + (l[4] - l[3]) * sky) * (1 - new))
 	end
 	for _, p in S.ice do -- the light goes through the ice: it was dull before
-		p.Color = DULL:Lerp(WHITE, sky):Lerp(NIGHT, dark)
+		p.Color = DULL:Lerp(WHITE, sky):Lerp(w.W.Air, new) -- (what stays of it stands in the new light, and so do the walls)
 	end
-	for _, p in S.ground do
-		p.Color = WHITE:Lerp(DULL, 0.8 * dark)
+	if S.new ~= new then
+		S.new = new
+		for _, p in S.stay do
+			p.Color = WHITE:Lerp(w.W.Air, new)
+		end
 	end
-	S.column.Enabled = dark > 0
-	for _, l in S.back do
-		l.Brightness = 2.6 * dark
-	end
-	S.high.Brightness = 0.22 * sky * (1 - dark)
+	S.high.Brightness = 0.22 * sky * (1 - new)
 	local lit = smooth((T - K.Star) / 0.3)
 	S.light.Parent.Position = w.Space * (if lit > 0 then star.To + V(-2, 7, 9) else star.At + V(-1.5, 4.4, 4.6))
-	S.light.Color = ICE:Lerp(star.Color:Lerp(WHITE, 0.45), crack):Lerp(WHITE, 0.8 * lit):Lerp(RGB(255, 214, 178), dark)
-	S.light.Brightness = 0.2 + 0.2 * crack * (1 - lit) + 0.65 * dark
+	S.light.Color = ICE:Lerp(star.Color:Lerp(WHITE, 0.45), crack):Lerp(WHITE, 0.8 * lit)
+	S.light.Brightness = 0.2 + 0.2 * crack * (1 - lit)
 
 	-- him: up the path, to the egg, a step back from the light, and beside what has hatched
 	local x = {}
@@ -511,6 +648,11 @@ end
 
 function Egg.Clean(w)
 	w.Me:Bend(nil, nil)
+	if w.place then
+		w.place.Destroy()
+		w.place = nil
+	end
+	turn(w, -1) -- the mountain stands again
 	for _, c in w.cards or {} do
 		c.Destroy()
 	end
@@ -518,6 +660,9 @@ function Egg.Clean(w)
 		if e.Pet then
 			w.St.pvc.RemoveRevealPet(e.Pet)
 			e.Pet = nil
+		end
+		if e.Doll then
+			e.Doll:Destroy()
 		end
 		for _, q in e.Parts do
 			q.P:Destroy()
