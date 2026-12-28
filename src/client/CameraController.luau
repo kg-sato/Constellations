@@ -355,6 +355,11 @@ function M.GetMode(): string
 	return mode
 end
 
+-- the shot it shows in "Cutscene" (nil = none yet): a scene sees by it whether the camera is still its own
+function M.GetShot(): Shot?
+	return shot
+end
+
 -- Freeze the camera for `seconds` (launch hit-stop).
 function M.HitStop(seconds: number)
 	freezeUntil = os.clock() + math.clamp(seconds, 0, 0.2)

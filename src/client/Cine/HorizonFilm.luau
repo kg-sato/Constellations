@@ -26,6 +26,7 @@ local HorizonFilm = {}
 local FRONT, BACK, BEHIND, LENGTH = 0.44, 1.52, 2.14, 2.36 -- scene seconds: the lens is before him, starts back, is behind him again; the end
 local SLOW = { At = 0.02, Speed = 0.3, For = 0.16, In = 0.04, Out = 0.14 } -- the slow beat in the gate: 0.2 real seconds more
 local MOST = 3 -- real seconds the owner gave it
+local SHORTEST = 1.7 -- seconds he is in a section at least, for its film to play
 local OPEN = { 62, 34 } -- how far from the middle of a gate the lens may pass it: the opening is 144 x 84
 local DIR, UP, RIGHT = CorridorMath.DIR, CorridorMath.UP, CorridorMath.RIGHT
 local AWAY = CFrame.new(0, 5000, 0)
@@ -144,7 +145,8 @@ function HorizonFilm.Play(o)
 	local zone, land = ZonesConfig.Get(z), LANDS[z]
 	-- the tests film every section in one flight
 	local again = r.Arrived and not (RunService:IsStudio() and workspace:GetAttribute("QAHorizons"))
-	if not (o.First and not again and zone and land and FlightFilm.Root()) then
+	local through = zone and (zone.EndS - zone.StartS) / r.MaxSpeed < SHORTEST -- so fast that he would be out of it before he has read its name
+	if not (o.First and not again and zone and land and not through and FlightFilm.Root()) then
 		State.PlaySfx("WhooshFast")
 		State.PlaySfx("SparkleRise", { Volume = 0.5 })
 		return nil

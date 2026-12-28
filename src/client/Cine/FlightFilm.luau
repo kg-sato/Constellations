@@ -453,7 +453,7 @@ local function finish(why)
 		State.CineBusy = nil
 	end
 	local cam = ctx.Get("CameraController")
-	if cam and cam.GetMode() == "Cutscene" and r.frames - r.driven <= 3 then
+	if cam and cam.GetMode() == "Cutscene" and cam.GetShot() == SHOT then -- (it was asked how long ago the lens had moved: a hit-stop of five frames counted as another scene, and the camera stayed behind for the whole flight)
 		cam.SetMode(r.def.Mode or "Flight")
 		if r.def.Mode ~= "Default" then
 			cam.SetCutsceneShot(SHOT) -- a driven shot ends SetMode's blend, and the flight view ignores it: the film's last view already is this one
@@ -492,7 +492,7 @@ local function advance(r, dt)
 	end
 	local cam = ctx.Get("CameraController")
 	r.frames += 1
-	if cam.GetMode() ~= "Cutscene" or r.frames - r.driven > 3 then
+	if cam.GetMode() ~= "Cutscene" or cam.GetShot() ~= SHOT then
 		if not def.Hold then
 			finish("Camera") -- another scene took it
 			return
