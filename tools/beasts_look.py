@@ -12,6 +12,8 @@ sections every installed creature of a section in the pen next to his (the serve
 reel     every creature of a section: four moments of its signature move and two of it walking past the camera -> section_<n>_reel.jpg, a clip of each: reel_<Id>.mp4
 gait     <Id ...>, close, once from the side and once from the front quarter: it stands, sets out, walks, turns, stops; one that flies then takes off,
          flies a bend and lands -> gait_<as>_<Id>_side.mp4 and _front.mp4 (as=<word>, else now), gait_<as>.jpg = twelve pictures of each view
+behind   <Id ...>: he runs through the hub, turns and jumps with each of them behind him (mut=<a rare colour>) -> behind_<Id>.mp4 and .jpg
+fly      <Id ...>: a real flight with each of them behind him, from his own camera -> fly_<Id>.mp4 and .jpg
 gate     the same for <Id ...>, not on the stage but on the lawn before the gate of his pen, seen from a player's eyes -> gate_reel.jpg, gate_<Id>.mp4
 roam     up to ten <Id ...> in the pen next to his for 25 s, on a PC and on a phone, he walks up to it: who goes where, do two touch, a real click on one that
          walks; then the same under Reduced Motion and in Performance Mode -> roam_<how many>_<screen>.mp4 and .jpg, tap_walking.jpg (up to five: only the film on the PC)
@@ -548,6 +550,45 @@ def gait(pets, name, pool):
         print("PICTURE", OUT / f"gait_{name}_{n // 12 + 1}.jpg", flush=True)
 
 
+BEHIND = LP + """p.CameraMode = Enum.CameraMode.Classic local c, RS = workspace.CurrentCamera, game:GetService('RunService')
+local r, hum = p.Character.HumanoidRootPart, p.Character.Humanoid
+local W = require(game.ReplicatedStorage.Config.WorldConfig) local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex'))
+p.Character:PivotTo(f * CFrame.new(-6, 4, -60) * CFrame.Angles(0, math.pi, 0)) task.wait(3)
+local eye = nil
+RS:BindToRenderStep('QABehind', 3000, function() local m = workspace.PetVisuals.Followers:FindFirstChildOfClass('Model') if not m then return end
+	local at = r.Position:Lerp(m:GetPivot().Position, 0.5) + Vector3.new(0, 4, 0) eye = if eye then eye:Lerp(at, 0.12) else at
+	local far = 13 + 0.9 * m:GetExtentsSize().Magnitude c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 55 c.CFrame = CFrame.lookAt(eye + (f.Rotation * Vector3.new(0.75, 0.36, -0.7)).Unit * far, eye) end)
+local t = 0 while t < 14 do local dt = RS.RenderStepped:Wait() t += dt
+	local go = if t < 1.5 or t > 11.5 then Vector3.zero elseif t < 5 then Vector3.new(1, 0, 0) elseif t < 8 then Vector3.new(0.2, 0, -1) else Vector3.new(-1, 0, 0.1)
+	hum:Move(f:VectorToWorldSpace(go)) if t > 6 and t < 6.05 then hum.Jump = true end end
+RS:UnbindFromRenderStep('QABehind') c.CameraType = Enum.CameraType.Custom return 'WALKED'"""
+
+
+def follow(pets, kind):
+    """behind = he runs through the hub, turns and jumps, the pet with him; fly = a whole real flight from his own camera, the pet behind him"""
+    mut = next((a[4:] for a in sys.argv if a.startswith("mut=")), "None")
+    start = (ROOT / "tools/gates/m1_start.luau").read_text(encoding="utf-8")
+    for pet in pets:
+        studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('EquippedPetScale', 1) p:SetAttribute('EquippedPetMut', '{mut}') p:SetAttribute('EquippedPetSpecies', '{pet}') return 1", "Server")
+        time.sleep(3)
+        studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+        if kind == "behind":
+            said = cli(BEHIND)
+        else:
+            print(studio.run(start, "Server")[-60:].strip(), flush=True)
+            said = cli(LP + "local t = os.clock() while p:GetAttribute('ActiveState') ~= 'Flying' and os.clock() - t < 40 do task.wait(0.05) end local w = os.clock() - t task.wait(13) return 'FLEW ' .. w")
+        v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+        print(kind, pet, said.strip()[-120:], flush=True)
+        if v:
+            out = OUT / f"{kind}_{pet}.mp4"
+            src = v[1].replace("\\\\", "\\")
+            subprocess.run(["ffmpeg", "-y", "-v", "error", *(["-sseof", "-17"] if kind == "fly" else []), "-i", src, "-an", "-vf", "scale=1280:-2", "-c:v", "libx264", "-crf", "22", str(out)])
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-vf", "fps=1,scale=640:-2,tile=4x4", "-frames:v", "1", str(out.with_suffix(".jpg"))])
+            print("PICTURE", out.with_suffix(".jpg"), flush=True)
+        if kind == "fly":                       # down, the reveal and home again before the next one
+            cli(LP + "local t = os.clock() while not tostring(p:GetAttribute('AutoTestState')):match('^Done') and not tostring(p:GetAttribute('AutoTestState')):match('^Failed') and os.clock() - t < 110 do task.wait(0.25) end return tostring(p:GetAttribute('AutoTestState'))")
+
+
 def cut(pet, src, back, length, kind):
     """the six pictures of a creature out of its film, whose end is `back` seconds after its move began, and the clip"""
     long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True).stdout or 0)
@@ -606,8 +647,8 @@ for i = 1, 160 do task.wait(0.5) local m = workspace.PetVisuals.Pedestals:FindFi
 
 
 def main():
-    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "roam", "bird", "swap", "signs")]
-    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "roam", "bird", "swap", "signs", "clip") and not a.startswith("as=")]
+    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap", "signs")]
+    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap", "signs", "clip") and not a.startswith(("as=", "mut="))]
     if "signs" in kinds:
         pets = ["NebulaDragon", "MagmaHound", "MarbleCerberus", "ZenithGiraffe"]
     if "bird" in kinds:
@@ -652,6 +693,9 @@ def main():
             done = [("gate", reel(pets, pool, "gate"))]
         if "gait" in kinds:
             gait(pets, next((a[3:] for a in sys.argv if a.startswith("as=")), "now"), pool)
+        for k in ("behind", "fly"):
+            if k in kinds:
+                follow(pets, k)
         if "roam" in kinds:
             try:
                 roam(pets)
@@ -659,7 +703,7 @@ def main():
                 cli('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1')
         if "bird" in kinds:
             bird()
-        if {"sections", "reel", "gate", "gait", "roam", "bird", "swap"} & set(kinds):
+        if {"sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap"} & set(kinds):
             pets = []
         if "pen" in kinds:
             pen(pets)

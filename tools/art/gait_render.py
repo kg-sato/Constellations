@@ -17,6 +17,27 @@ FFMPEG = "ffmpeg"
 W, H = 480, 400
 
 
+def joints(pid, mine):
+    """part -> its corners in the world, which bones hold each and how far, the bones' names"""
+    f = os.path.join(F.OUT, "boned", pid + ".glb")
+    if not os.path.exists(f):
+        return {}
+    import relight as R
+    j, blob = R.read(f)
+    out = {}
+    for n in j["nodes"]:
+        if "skin" in n and n["name"] in mine:
+            o, a = mine[n["name"]], j["meshes"][n["mesh"]]["primitives"][0]["attributes"]
+            on, much = R.get(j, blob, a["JOINTS_0"]).astype(int), R.get(j, blob, a["WEIGHTS_0"])
+            v = np.empty(len(o.data.vertices) * 3, np.float32)
+            o.data.vertices.foreach_get("co", v)
+            assert len(o.data.vertices) == len(on), (pid, n["name"])
+            M = np.array(o.matrix_world)
+            v = np.c_[v.reshape(-1, 3), np.ones(len(on))] @ M.T
+            out[n["name"]] = (v, on, much, [j["nodes"][q]["name"] for q in j["skins"][n["skin"]]["joints"]])
+    return out
+
+
 def main():
     pid, data, out, name, views, *flags = sys.argv[sys.argv.index("--") + 1:]
     opt = dict(a.split("=", 1) for a in flags if "=" in a)
@@ -36,6 +57,7 @@ def main():
     k = d["game_height"] / d["height"]
     B = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_4x4()
     mine = {o.name.split(".")[0]: o for o in obs}
+    inner = joints(pid, mine)
     rest = {}
     for n, o in mine.items():
         rest[n] = o.matrix_world.copy()
@@ -84,6 +106,20 @@ def main():
                 m = [float(x) for x in text.split(",")]
                 D = Matrix(((m[3], m[4], m[5], m[0] / k), (m[6], m[7], m[8], m[1] / k), (m[9], m[10], m[11], m[2] / k), (0, 0, 0, 1)))
                 o.matrix_world = B @ D @ B.inverted() @ rest[q]
+            moved = {}
+            for text in row[3 + len(names):]:                   # the joints inside its wings and tail
+                *m, q = text.split(",")
+                m = [float(x) for x in m]
+                D = Matrix(((m[3], m[4], m[5], m[0] / k), (m[6], m[7], m[8], m[1] / k), (m[9], m[10], m[11], m[2] / k), (0, 0, 0, 1)))
+                moved[q.split("/")[1]] = np.array(B @ D @ B.inverted())
+            for q, (v, on, much, order) in inner.items():
+                if order[1] in moved:
+                    own = np.array(mine[q].matrix_world @ rest[q].inverted())
+                    all_ = np.stack([own, *(moved[b] for b in order[1:])])
+                    p = np.einsum("nj,njab,nb->na", much, all_[on], v)[:, :3]
+                    mine[q].matrix_world = Matrix()
+                    mine[q].data.vertices.foreach_set("co", p.astype(np.float32).ravel())
+                    mine[q].data.update()
             eye = at if eye is None or "still" in flags else eye.lerp(at, .35)
             far = wide * 60 / 36 * 1.12
             d_ = Vector((-1, 0, .16)) if view == "side" else Vector((-.62, -1, .3))

@@ -1,6 +1,7 @@
 """The far twin of every creature: all its parts in one mesh of 1,500 triangles at most in the same colours, the same in greys for the rare
 colours, and its glowing parts as a second small mesh. PetVisualController shows it where the parts can no longer be told apart.
     python tools/art/turn.py tools/art/beast_far.py <Id ...|all> [again] [look=<png>]
+One that folds its wings on the ground gets a second set with closed wings (FarShut, Grey_FarShut, FarShutGlow).
 Reads assets/models/Beasts/<Id>.glb, writes assets/models/Beasts/far/<Id>.glb (meshes Far, Grey_Far, FarGlow) and .json (their places and
 sizes as in the JSON of the creature, the glow's colour, the hash of the model it was made from). Skips what is up to date.
 look = a picture: every creature, its far twin and that twin's greys side by side."""
@@ -11,11 +12,13 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.dirname(sys.path[0]))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
+import creature_bones as B  # noqa: E402
 import relight as R  # noqa: E402
 
 DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "models", "Beasts")
@@ -23,8 +26,8 @@ OUT = os.path.join(DIR, "far")
 MOST, GLOW = 1500, 220                      # triangles
 
 
-def surfaces(path, kinds):
-    """-> {body: [(corners of each triangle, colours, greys)], glow: ...}, in the file's own space"""
+def surfaces(path, kinds, move=None):
+    """move = what closes its wings -> {body: [(corners of each triangle, colours, greys)], glow: ...}, in the file's own space"""
     j, blob = R.read(path)
     place = {j["meshes"][n["mesh"]]["name"]: np.array(n.get("translation", (0, 0, 0))) for n in j["nodes"] if "mesh" in n}
     meshes = {m["name"]: m["primitives"] for m in j["meshes"]}
@@ -36,6 +39,8 @@ def surfaces(path, kinds):
         for i, q in enumerate(prims):
             at, f = q["attributes"], R.get(j, blob, q["indices"]).astype(int).reshape(-1, 3)
             v = R.get(j, blob, at["POSITION"]) + place[name]
+            if move:
+                v = move(name, v * (-1, 1, -1)) * (-1, 1, -1)
             c = R.get(j, blob, at["COLOR_0"])[:, :3] if "COLOR_0" in at else np.ones((len(v), 3))
             if "Grey_" + name in meshes:
                 g = R.get(j, blob, meshes["Grey_" + name][i]["attributes"]["COLOR_0"])[:, :3]
@@ -107,13 +112,19 @@ def small(tris, cols, greys, most, high):
     return out
 
 
+def folds(pid):
+    """how its wings close, as WingFolds has it today: another fold needs another twin"""
+    row = [x for x in open(os.path.join(DIR, "..", "..", "..", "src", "client", "Pets", "WingFolds.luau"), encoding="utf-8") if x.startswith("\t%s = " % pid)]
+    return hashlib.sha256(row[0].encode()).hexdigest()[:16] if row else None
+
+
 def make(pid):
     path = os.path.join(DIR, pid + ".glb")
     d = json.load(open(os.path.join(DIR, pid + ".json"), encoding="utf-8"))
-    s = surfaces(path, {p["name"]: p["kind"] for p in d["parts"]})
+    kinds = {p["name"]: p["kind"] for p in d["parts"]}
     j = {"asset": {"version": "2.0", "generator": "beast_far"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [],
          "materials": [{"name": "vc", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .5}}]}
-    blob, info = bytearray(), {"made_from": hashlib.sha256(open(path, "rb").read()).hexdigest()[:16], "meshes": {}}
+    blob, info = bytearray(), {"made_from": hashlib.sha256(open(path, "rb").read()).hexdigest()[:16], "folds": folds(pid), "meshes": {}}
 
     def add(name, p, c):
         n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
@@ -128,12 +139,17 @@ def make(pid):
         j["nodes"].append({"mesh": len(j["meshes"]) - 1, "name": name, "translation": mid.tolist()})
         j["scenes"][0]["nodes"].append(len(j["nodes"]) - 1)
         info["meshes"][name] = {"center": [round(float(x), 4) for x in (-mid[0], mid[1], -mid[2])], "size": [round(float(x), 4) for x in hi - lo], "tris": len(p)}
-    p, c, g = small(*(np.concatenate(x) for x in zip(*s["body"])), MOST, d["height"])
-    add("Far", p, c)
-    add("Grey_Far", p, g)
+    for name, move in (("Far", None), ("FarShut", B.closed(pid))):
+        if name == "FarShut" and not move:
+            continue
+        s = surfaces(path, kinds, move)
+        p, c, g = small(*(np.concatenate(x) for x in zip(*s["body"])), MOST, d["height"])
+        add(name, p, c)
+        add("Grey_" + name, p, g)
+        if s["glow"]:
+            p, _, _ = small(*(np.concatenate(x) for x in zip(*s["glow"])), GLOW, d["height"])
+            add(name + "Glow", p, np.ones_like(p))
     if s["glow"]:
-        p, _, _ = small(*(np.concatenate(x) for x in zip(*s["glow"])), GLOW, d["height"])
-        add("FarGlow", p, np.ones_like(p))
         size = {}
         for q in d["parts"]:
             if q["kind"] == "glow":
@@ -148,7 +164,10 @@ def make(pid):
 
 def fresh(pid):
     f = os.path.join(OUT, pid + ".json")
-    return os.path.exists(f) and json.load(open(f))["made_from"] == hashlib.sha256(open(os.path.join(DIR, pid + ".glb"), "rb").read()).hexdigest()[:16]
+    if not os.path.exists(f):
+        return False
+    d = json.load(open(f))
+    return d["made_from"] == hashlib.sha256(open(os.path.join(DIR, pid + ".glb"), "rb").read()).hexdigest()[:16] and d.get("folds") == folds(pid)
 
 
 def look(ids, png):
@@ -163,7 +182,7 @@ def look(ids, png):
             bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, pid + ".glb"))
             for o in [o for o in bpy.data.objects if o not in was]:
                 name = o.name.split(".")[0]
-                if name == ("Far" if grey else "Grey_Far"):
+                if "Shut" in name or name == ("Far" if grey else "Grey_Far"):
                     bpy.data.objects.remove(o)
                     continue
                 o.location += Vector((13 * (i + 1), r * 14, 0))

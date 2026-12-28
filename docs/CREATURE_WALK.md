@@ -8,9 +8,23 @@ The owner: "Make sure they all have well made similar to our new wings, walking 
 | `src/client/Pets/Bodies.luau` | All data: the gaits, one block per body plan, one line per creature (weight, tempo, pride, sneaking, spring, swagger, limp ...). |
 | `src/client/Pets/PetGait.luau` | The body and the legs: the feet that are down carry the body, each footfall pushes it into a spring, a planted foot does not slide. |
 | `src/client/Pets/PetBody.luau` | Everything else: neck, head, jaw, ears, tail, wings, fins, arms, tentacles, what hangs and what trails. It looks at part names and their Motion only, so a new skin with the same parts works. |
-| `src/client/Pets/WingFolds.luau` | How each pair of wings lies when it is closed. Written by `python tools/wing_folds.py` from the models; run that again after a new skin. |
-| `tools/gait_film.py` | Films a creature on this PC without Studio, with the game's own pose code. `check` looks at all of them in six seconds: does a foot slide, is a number broken. |
+| `src/client/Pets/WingFolds.luau` | How each pair of wings lies when it is closed. Written by `tools/wing_folds.py` from the models. |
+| `tools/creature_bones.py` | Joints inside the meshes: elbow, wrist and fingers of a dragon's wing, two joints in every other wing, in tails, tentacles, large fins and in the body of a fish. It writes `assets/models/Beasts/boned/<Id>.glb`; the installer takes that file when it is there. |
+| `tools/creature_shapes.py` | **The one command after a new model or skin.** It renews the joints, the closed wings and the far twins (open and closed) and checks the walk. Then upload, install, sync WingFolds. |
+| `tools/gait_film.py` | Films a creature on this PC without Studio, with the game's own pose code. `check` looks at all of them in six seconds: does a foot slide, is a number broken, does a joint snap. |
 | `tools/beasts_look.py gait <Id ...> as=<name>` | The same film in the game. |
+
+## After a new skin
+```bash
+python tools/creature_shapes.py <Id ...>                                                   # no Ids = all, about four minutes
+python tools/beasts_install.py <Id ...|all> upload                                         # no Studio needed
+python tools/studio_lock.py <name> -- python tools/beasts_install.py <Id ...|all>
+python tools/studio_lock.py <name> -- python tools/studio.py sync WingFolds
+```
+- Part names and hinges have to stay as they are.
+- The six dragon and bat wings (NebulaDragon, StormDragon, RadarBat, HeraldRooster, ParadoxPtero, FrostMammoth) are described in `BATS` in `tools/creature_bones.py` with the points of their builders: shoulder, elbow, wrist, finger ends. A builder that moves them has to move them there, too.
+- EmberWyrm keeps its wings round itself like a cloak. That is its design; its wings do not fold up.
+- HerculesBeetle is drawn with its wing cases shut, so they stay.
 
 ## What the films of before showed (qa/beasts/game/gait_before_1.jpg to _4.jpg)
 | Plan | Stiff, cheap or wrong |
@@ -35,3 +49,6 @@ The owner: "Make sure they all have well made similar to our new wings, walking 
 - A snake and a shark send a wave from head to tail that grows on its way. A whale does it up and down.
 - A wing beats fast down and slowly up. A big flyer glides now and then.
 - Every turn begins with the head: then neck, chest, hips, and the tail last.
+
+## Cost
+Measured from the gate with 70 pets, old and new code in turns on a busy PC (`tools/pets_perf.py 80`, the mean of the quietest second): new 1.64, 1.67, 1.83 ms, old 1.57, 1.53, 1.59 ms, 60 pictures a second for the new code. To keep it there, six pets instead of eight have the full life layer (three instead of four on phones), the pets beyond the second nearest move head, tail and wings in every other picture, and from 45 studs on the small parts and the joints inside tails and fins rest.

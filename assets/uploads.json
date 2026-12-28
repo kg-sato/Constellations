@@ -21063,5 +21063,19 @@
   "assetId": "125166323309222",
   "name": "Constellation_FilmSet_Forge",
   "time": "2026-12-28 03:07"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetFusion.glb",
+  "type": "Model",
+  "assetId": "104070685400102",
+  "name": "Constellation SetFusion",
+  "time": "2026-12-28 03:14"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetFusion.glb",
+  "type": "Model",
+  "assetId": "110442036135863",
+  "name": "Constellation_FilmSet_Fusion",
+  "time": "2026-12-28 03:14"
  }
 ]

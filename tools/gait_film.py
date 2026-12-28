@@ -3,7 +3,7 @@ PetVisualController) moves the models of assets/models/Beasts, Blender draws the
     python tools/gait_film.py <Id ...|all> [as=<name>] [rev=<git revision>] [side|front] [still] [secs=<from>,<to>] [frames=<n>]
 rev = the code as it was then (to see before beside after). Each creature stands, sets out, walks, turns, stops; one that flies takes off, flies a bend
 and lands. Writes qa/gait/<name>_<Id>_<view>.mp4 and <name>_<Id>.jpg (twelve moments of each view); still = no films, only the pictures.
-Without Ids but with check: every creature, no pictures: does a foot slide or go into the ground, is a number broken, how long does a step of the code take."""
+Without Ids but with check: every creature, no pictures: does a foot slide or go into the ground, is a number broken, does a joint snap."""
 import json
 import pathlib
 import re
@@ -30,7 +30,7 @@ def code(path, rev):
 
 
 def plain(text):
-    return re.sub(r"(?m)^export type ", "type ", text.replace("--!strict", "").replace("\r\n", "\n"))
+    return re.sub(r"(?m)^export type ", "type ", re.sub(r"--!(strict|optimize 2)", "", text).replace("\r\n", "\n"))
 
 
 def engine(rev):
@@ -69,9 +69,22 @@ local function rigOf(id, high, list)
 		depth[j] = n j.lag = 0.35 * math.max(0, n - 1)
 		j.flat = j.motion == "slither" and (not j.parent or jointOf[j.parent].motion ~= "slither")
 	end
+	local bones = {}
+	for i, p in list do
+		if p[8] then
+			local index = {} bones[i] = {}
+			for n, b in p[8] do
+				bones[i][n] = { b = { Name = b[1] }, key = string.sub(b[1], #p[1] + 2), up = index[b[2]], p = Vector3.new(table.unpack(b[3])), r = CFrame.new(), inv = CFrame.new(), q = CFrame.new() }
+				index[b[1]] = n
+			end
+		end
+	end
+	for i, p in list do
+		for n, b in p[9] and bones[jointOf[i].parent] or {} do if b.b.Name == p[9] then jointOf[i].on = n end end
+	end
 	table.sort(joints, function(a, b) return if depth[a] ~= depth[b] then depth[a] < depth[b] else a.i < b.i end)
 	local gait = PetGait.New(id, high, jointOf, parts, offsets)
-	local rig = { model = at, parts = parts, offsets = offsets, moving = {}, phase = 3, joints = joints, deltas = {}, h = high, gait = gait, root = 0 }
+	local rig = { model = at, parts = parts, offsets = offsets, moving = {}, phase = 3, joints = joints, deltas = {}, h = high, gait = gait, root = 0, bones = bones }
 	if gait.legs == 0 and gait.home == "ground" then rig.sizes = {} for i, p in parts do rig.sizes[i] = p.Size end end
 	if PetBody then rig.body, rig.bodyAt = PetBody.New(id, rig, 7), 0 end
 	return rig
@@ -115,22 +128,43 @@ for _, c in LIST do
 			local s = if rig.sizes then p.Size.Y / rig.sizes[i].Y else 1
 			table.insert(row, table.concat({ n(d.p.X), n(d.p.Y), n(d.p.Z), n(d.r[1]), n(d.r[2]), n(d.r[3]), n(d.r[4]), n(d.r[5]), n(d.r[6]), n(d.r[7]), n(d.r[8]), n(d.r[9]), n(s) }, ","))
 		end
+		for i, list in rig.bones do
+			if PetBody and PetBody.Carry then
+				for k in list do
+					local d = moveCFs[i] * rig.offsets[i]:Inverse() * PetBody.Carry(list, k)
+					table.insert(row, table.concat({ n(d.p.X), n(d.p.Y), n(d.p.Z), n(d.r[1]), n(d.r[2]), n(d.r[3]), n(d.r[4]), n(d.r[5]), n(d.r[6]), n(d.r[7]), n(d.r[8]), n(d.r[9]), rig.parts[i].Name .. "/" .. list[k].b.Name }, ","))
+				end
+			end
+		end
 		print(table.concat(row, " "))
 	end)
 end"""
 
 
 CHECK = RUN + r"""
-local real = REALCLOCK
 for _, c in LIST do
 	local last, slip, low, high, bad, most, steps = {}, 0, 0, 0, false, 0, 0
-	local spent = real()
+	local was, snap, which = {}, 0, "-"
+	local function turned(key, cf, t) -- how far a joint turns from one picture to the next
+		if was[key] and t > 0.1 then
+			local r = (was[key]:Inverse() * cf).r
+			local d = math.deg(math.acos(math.clamp((r[1] + r[5] + r[9] - 1) / 2, -1, 1)))
+			if d > snap then snap, which = d, key end
+		end
+		was[key] = cf.Rotation
+	end
 	film(c[1], c[2], c[3], function(f, t, rig, cf, v)
 		local a = rig.gait
 		for i in rig.parts do
 			local p = moveCFs[i].p
 			if p.X ~= p.X or p.Magnitude > 1e4 then bad = true end
 			most = math.max(most, (moveCFs[i].p - (cf * rig.offsets[i]).p).Magnitude / c[2])
+		end
+		for i, p in rig.parts do
+			if p.Kind == "part" then turned(p.Name, moveCFs[i], t) end
+		end
+		for i, list in rig.bones do
+			for k, b in list do turned(b.b.Name, moveCFs[i] * PetBody.Carry(list, k), t) end
 		end
 		for _, l in a.limbs do
 			local i = l.lo or l.up
@@ -144,7 +178,7 @@ for _, c in LIST do
 			last[l] = if down then p else nil
 		end
 	end)
-	print(string.format("R %s %.3f %.3f %.3f %s %.2f %.1f", c[1], slip / math.max(steps, 1), low, high, tostring(bad), most, (real() - spent) * 1e6 / (if c.long then 1 else 1)))
+	print(string.format("R %s %.3f %.3f %.3f %s %.2f %.0f %s", c[1], slip / math.max(steps, 1), low, high, tostring(bad), most, snap, which))
 end"""
 
 
@@ -152,7 +186,11 @@ def creature(pid):
     d = json.loads((ROOT / "assets/models/Beasts" / f"{pid}.json").read_text(encoding="utf-8"))
     k = d["game_height"] / d["height"]
     row = lambda v: "{" + ",".join("%.4f" % (x * k) for x in v) + "}"                    # noqa: E731
-    parts = ",".join('{"%s","%s","%s",%s,%s,"%s",%s}' % (p["name"], p["motion"], p["kind"], row(p["bbox_size_roblox"]), row(p["bbox_center_roblox"]), p["parent"] or "", row(p["pivot_roblox"])) for p in d["parts"])
+    f = ROOT / "assets/models/Beasts/boned" / f"{pid}.json"
+    more = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"parts": {}, "hang": {}}
+    inner = lambda n: "{" + ",".join('{"%s","%s",%s}' % (b["name"], b["up"] or "", row(b["at"])) for b in more["parts"][n]) + "}" if n in more["parts"] else "nil"                                                                # noqa: E731
+    parts = ",".join('{"%s","%s","%s",%s,%s,"%s",%s,%s,%s}' % (p["name"], p["motion"], p["kind"], row(p["bbox_size_roblox"]), row(p["bbox_center_roblox"]), p["parent"] or "", row(p["pivot_roblox"]), inner(p["name"]),
+                                                              '"%s"' % more["hang"][p["name"]] if p["name"] in more["hang"] else "nil") for p in d["parts"])
     return '{"%s",%g,{%s}}' % (pid, d["game_height"], parts), [p["name"] for p in d["parts"]]
 
 
@@ -191,14 +229,14 @@ def main():
         sys.exit(__doc__)
     if "check" in word:
         def one(p):
-            return luau("REALCLOCK = os.clock\n" + engine(opt.get("rev")) + "local LIST = {" + creature(p)[0] + "}\n" + CHECK).split()[1:]
+            return luau(engine(opt.get("rev")) + "local LIST = {" + creature(p)[0] + "}\n" + CHECK).split()[1:]
         with ThreadPoolExecutor(8) as pool:
             rows = list(pool.map(one, pets))
-        print("creature, slide of a planted foot (share of its speed), lowest and highest it stands (heights), broken, farthest a part goes from its place (heights)")
+        print("creature, slide of a planted foot (share of its speed), lowest and highest it stands (heights), broken, farthest a part goes from its place (heights), most degrees a joint turns in one picture, which")
         for r in sorted(rows, key=lambda r: -float(r[1])):
-            wrong = float(r[1]) > .12 or float(r[2]) < -.02 or r[4] == "true" or float(r[5]) > 1.2
+            wrong = float(r[1]) > .12 or float(r[2]) < -.02 or r[4] == "true" or float(r[5]) > 1.2 or float(r[6]) > 45
             if wrong or sys.argv[-1] == "all":
-                print("LOOK AT" if wrong else "ok", *r[:6])
+                print("LOOK AT" if wrong else "ok", *r)
         print(sum(1 for r in rows if float(r[1]) <= .12), "of", len(rows), "stand firm")
         return
     OUT.mkdir(parents=True, exist_ok=True)

@@ -16,8 +16,8 @@
 --                                      carried on the way (+ = up), how quickly it looks about
 --   Tail = { stand, walk, sway, idle, hz, lag }     carried how high at rest and on the way, its swing as it walks and as it stands, how often, how late
 --   Arm = { swing, bend, down }        arms: against the legs, the elbow, how far they come down from the drawn pose on the way (0..1)
---   Wing = { fold, hz, up, down, twist, glide }     closed how far when it stands (0..1), beats against its size, the beat, its glides (0..1)
---   Swim = { body, tail, hz, tall }    swimmers and hoverers: the wave through the body and in the tail; tall = up and down as a whale does
+--   Wing = { fold, hz, up, down, twist, glide, raise }     (raise = held that much higher in the air than drawn) closed how far when it stands (0..1), beats against its size, the beat, its glides (0..1)
+--   Swim = { body, tail, fin, hz, tall }    swimmers and hoverers: the wave through the body, in the tail, out along the fins; tall = up and down as a whale does
 export type Gait = { duty: number, reach: number, lift: number, peak: number, over: number, legs: { [string]: number }, cad: number, bob: number?, pitch: number?, hop: boolean? }
 
 local M = {}
@@ -54,7 +54,7 @@ local BASE = {
 	Walk = "pad", Run = "trot", Low = 0, Acc = 0.35, Bob = 0.012, Pitch = 1.5, Roll = 1.2, Sway = 0.008, Yaw = 2, Settle = 0.05, Rock = 4, Quick = 13, Damp = 0.42,
 	Shift = 0.12, Rise = 0.008, Level = 0.85, Nod = 1.5, Hold = 0, Carry = 0, LookW = 8, Look = 26,
 	Tail = { stand = 0, walk = 4, sway = 9, idle = 7, hz = 0.35, lag = 0.16 }, Arm = { swing = 22, bend = 12, down = 0.55 },
-	Wing = { fold = 1, hz = 1, up = 30, down = 44, twist = 14, glide = 0.4 }, Swim = { body = 5, tail = 15, hz = 0.65, tall = 0 },
+	Wing = { fold = 1, hz = 1, up = 30, down = 44, twist = 14, glide = 0.4 }, Swim = { body = 5, tail = 15, fin = 13, hz = 0.65, tall = 0 },
 }
 local PLANS: { [string]: any } = {
 	cat = { Walk = "prowl", Run = "bound", Low = 0.018, Acc = 0.3, Bob = 0.012, Pitch = 1.2, Roll = 1.6, Sway = 0.012, Yaw = 3.5, Settle = 0.03, Rock = 3, Quick = 11, Damp = 0.6, Shift = 0.2, Rise = 0.022, Level = 1, Nod = 0.6, Carry = -4, LookW = 7, Tail = { stand = 2, walk = -5, sway = 8, idle = 11, hz = 0.28, lag = 0.24 } },
@@ -72,7 +72,7 @@ local PLANS: { [string]: any } = {
 	insect = { Walk = "scuttle", Run = "scuttle", Bob = 0.006, Pitch = 0.8, Roll = 1.6, Sway = 0.008, Yaw = 2.2, Settle = 0.02, Rock = 3, Quick = 20, Damp = 0.5, Shift = 0.05, Rise = 0, Level = 0.6, Nod = 1, LookW = 16, Look = 24, Tail = { stand = 0, walk = 0, sway = 5, idle = 5, hz = 0.6, lag = 0.1 }, Arm = { swing = 7, bend = 6, down = 0 }, Wing = { fold = 1, hz = 3.4, up = 18, down = 26, twist = 9, glide = 0 } },
 	spider = { Walk = "scuttle", Run = "scuttle", Low = 0.02, Bob = 0.012, Pitch = 1.4, Roll = 2.2, Sway = 0.012, Yaw = 2.6, Settle = 0.03, Rock = 4, Quick = 17, Damp = 0.4, Shift = 0.04, Level = 0.5, Nod = 1.4, LookW = 20, Look = 18, Tail = { stand = 0, walk = 2, sway = 6, idle = 6, hz = 0.5, lag = 0.14 }, Arm = { swing = 9, bend = 7, down = 0 } },
 	crab = { Walk = "scuttle", Run = "scuttle", Bob = 0.012, Pitch = 1, Roll = 2.8, Sway = 0.014, Yaw = 2, Settle = 0.05, Rock = 6, Quick = 15, Damp = 0.4, Shift = 0.04, Level = 0.6, Nod = 1, LookW = 14, Look = 16, Tail = { stand = 0, walk = 0, sway = 6, idle = 5, hz = 0.6, lag = 0.12 }, Arm = { swing = 7, bend = 8, down = 0 } },
-	brute = { Walk = "stomp", Run = "stomp", Low = 0.015, Acc = 0.3, Bob = 0.018, Pitch = 2, Roll = 4.5, Sway = 0.026, Yaw = -6.5, Settle = 0.13, Rock = 11, Quick = 10.5, Damp = 0.38, Shift = 0.14, Rise = 0, Level = 0.7, Nod = 3, Carry = -2, LookW = 6, Look = 28, Tail = { stand = 0, walk = 4, sway = 12, idle = 8, hz = 0.5, lag = 0.15 }, Arm = { swing = 26, bend = 16, down = 0.75 } },
+	brute = { Walk = "stomp", Run = "stomp", Low = 0.015, Acc = 0.3, Bob = 0.02, Pitch = 2, Roll = 7.5, Sway = 0.048, Yaw = -8, Settle = 0.13, Rock = 11, Quick = 10.5, Damp = 0.38, Shift = 0.14, Rise = 0, Level = 0.7, Nod = 3, Carry = -2, LookW = 6, Look = 28, Tail = { stand = 0, walk = 4, sway = 12, idle = 8, hz = 0.5, lag = 0.15 }, Arm = { swing = 40, bend = 22, down = 0.85 } },
 	mech = { Walk = "pad", Run = "trot", Bob = 0.01, Pitch = 1.2, Roll = 1.2, Sway = 0.006, Yaw = 1.6, Settle = 0.09, Rock = 6, Quick = 22, Damp = 0.3, Shift = 0.1, Rise = 0.008, Level = 1, Nod = 0.5, LookW = 22, Look = 34, Tail = { stand = 0, walk = 4, sway = 7, idle = 5, hz = 0.5, lag = 0.1 }, Swim = { body = 3, tail = 8, hz = 0.5, tall = 0 } },
 	shell = { Walk = "drag", Run = "amble", Bob = 0.008, Pitch = 2.4, Roll = 3, Sway = 0.016, Yaw = 2.6, Settle = 0.09, Rock = 8, Quick = 9, Damp = 0.4, Shift = 0.1, Rise = 0.006, Level = 0.8, Nod = 3.4, Carry = 2, LookW = 4.5, Look = 30, Tail = { stand = 0, walk = 0, sway = 9, idle = 6, hz = 0.4, lag = 0.12 } },
 	lizard = { Walk = "crawl", Run = "crawl", Low = 0.012, Bob = 0.006, Pitch = 1, Roll = 1.8, Sway = 0.012, Yaw = 6.5, Settle = 0.03, Rock = 3, Quick = 13, Damp = 0.5, Shift = 0.1, Rise = 0.004, Level = 0.7, Nod = 0.8, LookW = 13, Look = 26, Tail = { stand = 0, walk = 0, sway = 17, idle = 8, hz = 0.35, lag = 0.2 } },
@@ -110,7 +110,7 @@ local C: { [string]: any } = {
 	ThunderOwl = { "bird", "air", "fly", W = 0.55, T = 0.85, Look = 70, LookW = 22 }, -- turns its head where the body does not go
 	LightningGriffin = { "drake", "both", "fly", W = 0.4, Proud = 6 }, -- an eagle in front, a lion behind
 	TempestRhino = { "heavy", "ground", "float", W = 0.85, T = 0.95, Carry = -8 }, -- horn down, a ram that walks
-	StormDragon = { "drake", "both", "fly", W = 0.6, Swag = 1.1 }, -- thunder in every step
+	StormDragon = { "drake", "both", "fly", W = 0.6, Swag = 1.1, Wing = { raise = 30 } }, -- thunder in every step
 	TeslaEel = { "serpent", "hover", "swim", W = 0.2, Swim = { hz = 0.8 } }, -- quick short waves
 	StarHamster = { "brute", "air", "float", W = 0.15, T = 1.2, Spring = 0.5 }, -- floats along on tiptoe
 	RadarBat = { "wyvern", "air", "fly", W = 0.25, T = 1.15, Look = 46, Wing = { hz = 1.4 } }, -- nervous, ears first
@@ -128,11 +128,11 @@ local C: { [string]: any } = {
 	CraterGolem = { "brute", "ground", "gallop", W = 1, T = 0.75, Limp = "LegL", Swag = 1.1 }, -- a limping golem: the left leg drags
 	LunarWolf = { "dog", "ground", "gallop", W = 0.35, Sneak = 0.6, T = 0.95 }, -- stalks, never hurries
 	SeleneSwan = { "bird", "air", "fly", W = 0.45, T = 0.85, Proud = 6, Swag = 1.4 }, -- dignity that waddles
-	GalaxyShark = { "fish", "hover", "swim", W = 0.65, Swim = { hz = 0.6, body = 7 } }, -- a hunter's slow sweep
-	TwinkleSeahorse = { "serpent", "hover", "float", W = 0.2, Proud = 4, Swim = { hz = 0.6 } }, -- upright, sways on the spot
+	GalaxyShark = { "fish", "hover", "swim", W = 0.65, Swim = { fin = 8, hz = 0.6, body = 7 } }, -- a hunter's slow sweep
+	TwinkleSeahorse = { "serpent", "hover", "float", W = 0.2, Proud = 4, Swim = { fin = 22, hz = 0.6 } }, -- upright, sways on the spot
 	DipperPelican = { "bird", "air", "fly", W = 0.6, T = 0.9, Swag = 1.5 }, -- the bag swings, the feet follow
 	NovaCaterpillar = { "insect", "ground", "float", W = 0.6, T = 0.8 }, -- a ripple from ring to ring
-	MeteorManta = { "fish", "hover", "swim", W = 0.6, Swim = { hz = 0.4, tail = 14 } }, -- flies through water
+	MeteorManta = { "fish", "hover", "swim", W = 0.6, Swim = { fin = 24, hz = 0.4, tail = 14 } }, -- flies through water
 	CosmicLion = { "cat", "ground", "gallop", W = 0.6, T = 0.85, Proud = 4 }, -- a king: slow, shoulders rolling
 	StarlightPhoenix = { "bird", "air", "fly", W = 0.35, Proud = 5, Wing = { hz = 0.85, glide = 0.6 } }, -- burns quietly, long beats
 	NebulaDragon = { "drake", "both", "fly", W = 0.6, T = 0.85, Carry = 5 }, -- old and sure of itself
@@ -150,7 +150,7 @@ local C: { [string]: any } = {
 	GlacierOx = { "hoof", "ground", "gallop", W = 0.95, T = 0.8, Nod = 7, Carry = -6 }, -- pulls an unseen plough
 	IcefallKoi = { "serpent", "hover", "swim", W = 0.45, Swim = { hz = 0.5 } }, -- water that swims
 	FrostYeti = { "brute", "ground", "gallop", W = 0.95, T = 0.8, Swag = 1.3, Carry = -5 }, -- knuckles low, an avalanche on two legs
-	CrystalWhale = { "whale", "hover", "swim", W = 1 }, -- slow as ice
+	CrystalWhale = { "whale", "hover", "swim", W = 1, Swim = { fin = 17 } }, -- slow as ice
 	AuroraStag = { "hoof", "ground", "gallop", W = 0.3, Proud = 7, Spring = 0.35 }, -- lifts every hoof, the crown stays level
 	HoverBot = { "mech", "hover", "float", W = 0.35 }, -- bobs like a cork
 	NeonAxolotl = { "lizard", "ground", "float", W = 0.25, T = 1.15, Swag = 1.2 }, -- wriggles
@@ -174,7 +174,7 @@ local C: { [string]: any } = {
 	HerculesBeetle = { "insect", "ground", "float", W = 1, T = 0.7 }, -- carries its horn like a cannon
 	HopliteBoar = { "heavy", "ground", "gallop", W = 0.7, T = 1.1, Carry = -6 }, -- a shield wall on the march
 	ZeusEagle = { "bird", "air", "fly", W = 0.7, Proud = 6, Wing = { hz = 0.75 } }, -- a throne in the air
-	OracleDolphin = { "whale", "hover", "swim", W = 0.3, Swim = { hz = 0.6 } }, -- a playful arc
+	OracleDolphin = { "whale", "hover", "swim", W = 0.3, Swim = { hz = 0.6, tail = 5, body = 6 } }, -- a playful arc
 	MarbleCerberus = { "dog", "ground", "gallop", W = 0.8, T = 0.85, Look = 34 }, -- three heads, three minds, one heavy step
 	PiscesTwins = { "fish", "hover", "swim", W = 0.4, Swim = { hz = 0.6 } }, -- two that circle
 	StarclawCrab = { "crab", "ground", "float", W = 0.9, T = 0.75 }, -- a castle that walks
@@ -192,7 +192,7 @@ local C: { [string]: any } = {
 	MillenniumCrane = { "raptor", "ground", "gallop", W = 0.15, T = 0.6, Lift = 1.7, Hold = 0.03, Proud = 4 }, -- lifts each foot as if out of water
 	ParadoxPtero = { "wyvern", "air", "fly", W = 0.4, Wing = { glide = 0.7 } }, -- stilts on the ground, a kite in the air
 	EpochMammoth = { "heavy", "ground", "float", W = 1, T = 0.7 }, -- time itself, step by step
-	RelicPlesio = { "whale", "hover", "swim", W = 0.75, Look = 30, Swim = { tall = 0, hz = 0.4 } }, -- rows with four slow oars
+	RelicPlesio = { "whale", "hover", "swim", W = 0.75, Look = 30, Swim = { fin = 24, tall = 0, hz = 0.4 } }, -- rows with four slow oars
 	SapdropGecko = { "lizard", "ground", "float", W = 0.35, T = 1.05, Swag = 1.2 }, -- sticks and lets go
 	DewdropCapybara = { "heavy", "ground", "float", W = 0.6, T = 0.9, Nod = 2 }, -- nothing hurries it
 	FruitbeakToucan = { "bird", "air", "fly", W = 0.3, T = 1.1, Swag = 1.3 }, -- the beak leads
@@ -209,9 +209,9 @@ local C: { [string]: any } = {
 	CoralFlamingo = { "raptor", "ground", "gallop", W = 0.15, T = 0.65, Lift = 1.6, Hold = 0.03 }, -- on stilts, picks its way
 	WishingStarfish = { "crab", "ground", "float", W = 0.4, T = 0.9, Arm = { swing = 12 } }, -- cartwheels in its mind
 	HarlequinShrimp = { "crab", "ground", "float", W = 0.3, T = 1.1 }, -- a dancer with clubs
-	SunrayLionfish = { "fish", "hover", "swim", W = 0.35, Swim = { hz = 0.45, body = 4 } }, -- a banner in the current
-	SirenManatee = { "whale", "hover", "float", W = 0.8, Proud = 4, Swim = { hz = 0.32 } }, -- a slow hymn
-	DaybreakSunfish = { "fish", "hover", "swim", W = 0.6, Swim = { hz = 0.4, tail = 12 } }, -- sculls with two great fins
+	SunrayLionfish = { "fish", "hover", "swim", W = 0.35, Swim = { fin = 18, hz = 0.45, body = 4 } }, -- a banner in the current
+	SirenManatee = { "whale", "hover", "float", W = 0.8, Proud = 4, Swim = { fin = 16, hz = 0.32 } }, -- a slow hymn
+	DaybreakSunfish = { "fish", "hover", "swim", W = 0.6, Swim = { fin = 20, hz = 0.4, tail = 12 } }, -- sculls with two great fins
 	EarthdiverBeaver = { "heavy", "ground", "float", W = 0.75, T = 0.95, Swag = 1.2, Tail = { sway = 6 } }, -- carries the world, slaps its tail
 	LoomSpider = { "spider", "ground", "float", W = 0.35, T = 0.8 }, -- plucks the ground like strings
 	NectarHummingbird = { "bird", "hover", "float", W = 0.05, Wing = { hz = 4.5, up = 26, down = 30, glide = 0 } }, -- stands in the air

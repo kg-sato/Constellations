@@ -50,6 +50,10 @@ Shapes: star twinkle spark streak feather shard block flame ember smoke dust neb
 - First `python tools/moves_check.py <Id ...>`: one second, no Studio. It names parts and spots the creature does not have, wrong times, unknown effects and too many pieces.
 - Then look at it: `python tools/studio_lock.py <name> -- python tools/beasts_look.py moves <Id ...>` puts the files into Studio, plays each move twice and writes `qa/beasts/game/move_<Id>.jpg` (12 pictures over its time) and `.mp4`. Read the console lines it prints: a part or spot that the creature does not have is named there.
 
+## The shows of the two rarest rarities
+
+`src/client/Pets/Moves/Top.luau` holds one entry for `Ascended` and one for `Primordial`: a show of 5 to 6 seconds that every creature of the rarity makes in the pen, every 24 seconds and once when its player comes near. It is written like a move, with two more fields: `Any = true` (it fits any creature, what one does not have is left out; its only spot is `"Feet"`) and `Answers = { seconds }` (when the mark under it swells). `tools/moves_check.py` tries it on every creature of the rarity.
+
 ## Two examples
 
 A simple one, a Common on two legs:

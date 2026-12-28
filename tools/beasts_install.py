@@ -3,7 +3,7 @@
 all = every finished creature but those in HOLD. A creature whose files have not changed since the last time is skipped (a hash on its template in the
 place, and in assets/models/Beasts/ids.json for the upload); again = also those. upload = only sends the files to Roblox, four at
 a time; that needs no Studio, so do it before you queue for the lock. Prints INSTALLED, same or FAILED for each and ends with
-exit 1 when one failed. A creature with another shape also needs `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=assets/models/BeastsHybrid (tools/art/beast_hybrid.py);
+exit 1 when one failed. A creature with another shape first needs `python tools/creature_shapes.py <Id>` (joints inside, closed wings, far twins) and `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=assets/models/BeastsHybrid (tools/art/beast_hybrid.py);
 both looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and PetsConfig synced.
 
 ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and one MeshPart per JSON part. The template already has its
@@ -55,6 +55,18 @@ root.Name, root.Size, root.Transparency, root.CFrame = "Root", Vector3.one * 0.2
 plain(root)
 root.CastShadow, root.Parent = false, out
 out.PrimaryPart = root
+-- the joints inside a wing, a tail, a tentacle (tools/creature_bones.py): the first bone stays with its part and carries the others
+local chains = {}
+for _, p in info.parts do
+	if p.bones then
+		local part, b = m:FindFirstChild(p.name, true), m:FindFirstChild(p.name .. "_0", true)
+		assert(part and b and b:IsA("Bone"), "no bones in " .. p.name)
+		chains[p.name] = { b, part.CFrame:ToObjectSpace(b.WorldCFrame) }
+	end
+end
+for name, c in chains do
+	c[1].Parent = nil
+end
 for _, p in info.parts do
 	local part = m:FindFirstChild(p.name, true)
 	assert(part and part:IsA("MeshPart"), "no MeshPart " .. p.name)
@@ -75,6 +87,30 @@ for _, p in info.parts do
 	local a = Instance.new("Attachment")
 	a.Name, a.Parent = "Joint", part
 	a.WorldPosition = v(p.pivot_roblox)
+	part:SetAttribute("JointBone", p.on)
+	local chain = chains[p.name]
+	if chain then
+		local b = chain[1]
+		for _, c in b:GetDescendants() do
+			c.CFrame = c.CFrame.Rotation + c.CFrame.Position * k
+		end
+		b.Parent, b.CFrame = part, chain[2].Rotation + chain[2].Position * k
+		for _, q in p.bones do
+			local own = b:FindFirstChild(q.name, true)
+			assert(own, "no bone " .. q.name)
+			local off = (own.WorldPosition - v(q.at)).Magnitude
+			assert(off < 0.05, string.format("bone %s is %.2f studs from its place", q.name, off))
+		end
+	end
+end
+for _, p in info.parts do -- what lights up on it bends with it: standing loose, a mesh finds only bones of its own
+	local on = p.kind ~= "part" and p.parent and out:FindFirstChild(p.parent)
+	local first = on and on:FindFirstChild(p.parent .. "_0")
+	if first then
+		local part = out:FindFirstChild(p.name)
+		local copy = first:Clone()
+		copy.Parent, copy.CFrame = part, part.CFrame:ToObjectSpace(first.WorldCFrame)
+	end
 end
 for name, at in info.emit do
 	local part = out:FindFirstChild(info.emit_on[name])
@@ -131,12 +167,13 @@ for name, q in info.meshes do
 	part.Size *= info.k
 	part.CFrame = CFrame.new(Vector3.new(table.unpack(q.center)) * info.k)
 	part.Material, part.Color, part.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), ""
-	if name == "FarGlow" then
+	local glows, grey_ = string.find(name, "Glow$") ~= nil, string.find(name, "^Grey_") ~= nil
+	if glows then
 		part.Material, part.Color = Enum.Material.Neon, Color3.fromRGB(table.unpack(info.glow_color))
 	end
-	part:SetAttribute("Kind", if name == "FarGlow" then "glow" else "part")
-	part.Name = if name == "Grey_Far" then "Far" else name
-	part.Parent = if name == "Grey_Far" then grey else out
+	part:SetAttribute("Kind", if glows then "glow" else "part")
+	part.Name = string.gsub(name, "^Grey_", "")
+	part.Parent = if grey_ then grey else out
 end
 out:SetAttribute("Hash", info.hash)
 for _, q in { { "PetsFar", out }, { "PetsGrey", grey } } do
@@ -176,7 +213,7 @@ def mark(ids):
     sys.path.insert(0, str(ROOT / "tools" / "art"))
     import jsonlock
     now = set()
-    for folder in (IDS.parent, ROOT / "assets" / "models" / "BeastsHybrid", FAR):      # the carved look, the one of small cubes, the far twins
+    for folder in (IDS.parent, IDS.parent / "boned", ROOT / "assets" / "models" / "BeastsHybrid", FAR):      # the carved look, the same with joints inside, the one of small cubes, the far twins
         for f in folder.glob("*.glb"):
             if f.stem not in HOLD:
                 now.add(ids.get(f.stem + (".far" if folder == FAR else ""), {}).get(hashlib.sha256(f.read_bytes()).hexdigest()[:16]))
@@ -201,6 +238,14 @@ def read(pet):
     lost = [p["name"] for p in d["parts"] if p["parent"] and p["parent"] not in names] + [s for s, on in d["emit_on"].items() if on not in names]
     if lost:
         raise RuntimeError("these hang on a part that is not there, build it again: " + " ".join(lost))
+    boned = DIR / "boned" / (pet + ".glb")          # the same with joints inside its wings and tail (tools/creature_bones.py)
+    if boned.exists():
+        more = json.loads(boned.with_suffix(".json").read_text(encoding="utf-8"))
+        if more["made_from"] != hashlib.sha256(glb.read_bytes()).hexdigest()[:16]:
+            raise RuntimeError("its joints are out of date: python tools/creature_shapes.py " + pet)
+        glb = boned
+        for p in d["parts"]:
+            p["bones"], p["on"] = more["parts"].get(p["name"]), more["hang"].get(p["name"])
     return glb, hashlib.sha256(glb.read_bytes()).hexdigest()[:16], d
 
 
@@ -241,7 +286,7 @@ def install(pet, ids, there, again):
     asset = upload(pet, glb, sha, ids)
     k = d["game_height"] / d["height"]
     info = {"id": pet, "asset": asset, "hash": mark, "k": k, "high": d["game_height"], "seat": round(d["seat_y"] * k, 3), "ahead": round(d["seat_ahead"] * k, 3) if "seat_ahead" in d else None, "emit": d["emit"], "emit_on": d["emit_on"], "spots": list(d["emit"]),
-            "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox")},
+            "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox", "bones", "on")},
                        "parent": "Body" if re.fullmatch("Leg[MN][LR]", p["name"]) else p.get("parent")} for p in d["parts"]]}     # the middle legs step by themselves (PetGait)
     said = insert("Beast_" + pet, asset, STAGE.replace("__STUD__", STUD).replace("__INFO__", studio.lstr(json.dumps(info))))
     return "INSTALLED " + said[said.index("OK ") + 3:].strip().strip('"')

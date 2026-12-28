@@ -5,7 +5,7 @@ gate of a full pen. The player's own pen stays as his save has it (empty), so 80
                                                                                               constant effects and the marks of rarity; Ids: only these species, else all with
                                                                                               a new model
 Prints and writes qa/pets_v5/perf.json: frames a second (Studio stops at 60), the CPU's and the GPU's ms a frame, the game's own script ms a frame (mean,
-95 %), triangles, draw calls, memory. A picture of each view: qa/pets_v5/perf_<count>_<view>.jpg"""
+95 %, and the mean of its quietest second: least, to compare two versions while the PC is busy), triangles, draw calls, memory. A picture of each view: qa/pets_v5/perf_<count>_<view>.jpg"""
 import json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio
@@ -36,11 +36,11 @@ p.Character:PivotTo(f * CFrame.new(-14, 5, -30))
 game:GetService('RunService'):BindToRenderStep('QAPerf', 3000, function() local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Scriptable c.FieldOfView = 70 c.CFrame = at end) return 1"""
 READ = LP + """local Stats, RunService = game:GetService('Stats'), game:GetService('RunService')
 local function g(k) local ok, v = pcall(function() return Stats[k] end) return if ok then v else -1 end
-local n, t0, cpu, gpu, avg, p95, s = 0, os.clock(), 0, 0, 0, 0, 0
+local n, t0, cpu, gpu, avg, p95, s, least = 0, os.clock(), 0, 0, 0, 0, 0, 1e9
 while os.clock() - t0 < 8 do RunService.RenderStepped:Wait() n += 1 cpu += g('RenderCPUFrameTime') gpu += g('RenderGPUFrameTime')
-	if n % 60 == 0 then avg += p:GetAttribute('PerfClientAvgMs') or 0 p95 = math.max(p95, p:GetAttribute('PerfClientP95Ms') or 0) s += 1 end end
+	if n % 60 == 0 then avg += p:GetAttribute('PerfClientAvgMs') or 0 least = math.min(least, p:GetAttribute('PerfClientAvgMs') or 1e9) p95 = math.max(p95, p:GetAttribute('PerfClientP95Ms') or 0) s += 1 end end
 local models = 0 for _, m in workspace.PetVisuals.Pedestals:GetChildren() do models += 1 end
-return game:GetService('HttpService'):JSONEncode({ pets = models, fps = n // 8, cpu_ms = 1000 * cpu / n, gpu_ms = 1000 * gpu / n, script_ms = avg / math.max(1, s), script_p95 = p95,
+return game:GetService('HttpService'):JSONEncode({ pets = models, fps = n // 8, cpu_ms = 1000 * cpu / n, gpu_ms = 1000 * gpu / n, script_ms = avg / math.max(1, s), script_least = least, script_p95 = p95,
 	tris = g('SceneTriangleCount'), draws = g('SceneDrawcallCount'), mem_mb = math.floor(Stats:GetTotalMemoryUsageMb()) })"""
 
 

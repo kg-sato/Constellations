@@ -73,3 +73,6 @@ qa/**/*.html
 # where old review files went in Google Drive (tools/to_drive.py): the owner's own file ids
 tools/to_drive.csv
 qa/lab/
+
+# made from the models beside them by tools/creature_bones.py (206 MB); python tools/creature_shapes.py makes them again
+assets/models/Beasts/boned/

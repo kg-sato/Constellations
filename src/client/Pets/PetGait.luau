@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- PetGait (Day 10; 2026-12-27 rebuilt: "well made ... walking / movement animations"): how a pet carries itself. One Actor per rig: the caller says
 -- what the pet does this frame (studs walked, degrees turned, sitting, flying, a pose), Step answers with the body's offset and sets every leg, and
 -- poseRig in PetVisualController asks Solve for the hip and knee turns. How each body plan and each creature does it is data: Pets/Bodies. Head,
@@ -51,6 +52,9 @@ export type Limb = {
 	shift: number,
 	tilt: number,
 	roll: number,
+	ua: number, -- its two turns as they are, and how much of the way to the wanted ones it takes this frame
+	ub: number,
+	quick: number,
 	ty: number,
 	tz: number,
 	free: number,
@@ -114,16 +118,11 @@ end
 local function toward(x: number, want: number, step: number): number
 	return if x < want then math.min(want, x + step) else math.max(want, x - step)
 end
--- a damped spring, a step of dt (short: at most 1/20 s at once)
+-- a damped spring, a step of dt (a long one counts as 1/20 s: what is seldom posed is far away)
 local function spring(x: number, v: number, goal: number, w: number, z: number, dt: number): (number, number)
-	for _ = 1, if dt > 0.05 then 3 else 1 do
-		local t = math.min(0.05, if dt > 0.05 then dt / 3 else dt)
-		v += (w * w * (goal - x) - 2 * z * w * v) * t
-		x += v * t
-	end
-	return x, v
+	v += (w * w * (goal - x) - 2 * z * w * v) * dt
+	return x + v * dt, v
 end
-M.Spring = spring
 
 -- a hopping body at phase p: up (heights), pitch (radians), ahead of the even pace (strides), how deep it crouches (0..1)
 local function hopAt(g: Gait, p: number): (number, number, number, number)
@@ -143,7 +142,7 @@ local function footAt(g: Gait, q: number): (number, number)
 		return (0.5 - q / g.duty) * g.reach, 0
 	end
 	local u = (q - g.duty) / (1 - g.duty)
-	return (smooth(u) - 0.5 + g.over * sin(PI * clamp((u - 0.45) / 0.55, 0, 1))) * g.reach, g.lift * sin(PI * u ^ g.peak)
+	return (smooth(u) - 0.5 + g.over * sin(PI * clamp((u - 0.45) / 0.55, 0, 1))) * g.reach, g.lift * sin(PI * (u + 1.2 * (1 - g.peak) * u * (1 - u)))
 end
 
 function M.New(species: string, h: number, joints: { [number]: any }, parts: { BasePart }, offsets: { CFrame }): Actor
@@ -172,7 +171,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 				heel = hip.Y - f.Y < 0.14 * h and not sj,
 				out = 0, hip = hip, knee = hip, fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, toe = 0,
 				L1 = 1, L2 = 0, up0 = 0, lo0 = 0, bend = 1,
-				q = 0, m = 0, rise = 0, shift = 0, tilt = 0, roll = 0, ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turn = IDENT, turnLo = 0,
+				q = 0, m = 0, rise = 0, shift = 0, tilt = 0, roll = 0, ua = 0, ub = 0, quick = 1, ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turn = IDENT, turnLo = 0,
 			}
 			if sj then
 				two = true
@@ -206,7 +205,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	for _, l in limbs do
 		for _, o in limbs do
 			if o ~= l and o.front == l.front and o.side ~= l.side then
-				l.wz = (l.fz + o.fz) / 2
+				l.wz = if o.fy < l.fy - 0.05 * h then o.fz elseif l.fy < o.fy - 0.05 * h then l.fz else (l.fz + o.fz) / 2 -- one is drawn lifted: where the other stands
 			end
 		end
 	end
@@ -257,11 +256,11 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	local sink: { [Gait]: number }, fit: { [Gait]: number } = {}, {}
 	for _, g in { walk, run } do
 		local part, most = 1.1, 1e9
-		while most > 0.13 * L and part > 0.45 do
+		while most > (if n == 2 then 0.07 else 0.13) * L and part > 0.45 do
 			part -= 0.1
 			most = 0
 			for _, l in limbs do
-				if l.L2 > 0 and not g.hop and l.out == 0 then
+				if l.L2 > 0 and not g.hop and l.out == 0 and l.fy < l.wy + 0.05 * h then -- (one drawn lifted is shorter: its hip gives the rest)
 					for _, e in { -0.5, 0.5 } do
 						local dz = l.hip.Z - (l.wz - e * g.reach * part * L)
 						local full = 0.985 * (l.L1 + l.L2)
@@ -280,7 +279,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 		ds = 0, dyaw = 0, fast = false, stride = nil, air = 0, flown = 0, sit = 0, loose = false, calm = false, look = false, lookY = 0, lookP = 0,
 		g = walk, old = walk, mix = 1, ph = 0, seed = math.random() * 10, w = 0, k = 0, turn = 0, v = 0, sitW = 0, lieW = 0, looseW = 0,
 		acc = 0, was = 0, bx = 0, by = 0, bz = 0, jolt = 0, flap = 0, flapV = 0, power = 0, stroke = math.random() * PI2, squash = 1, lastY = 0,
-		sy = 0, vy = 0, sr = 0, vr = 0, sp = 0, vp = 0, lx = 0, vx = 0, rest = 1, restAt = 0, phWas = 0, beat = math.random(), glide = 0, beats = 0,
+		sy = 0, vy = 0, sr = 0, vr = 0, sp = 0, vp = 0, lx = 0, vx = 0, live = 0.35, gallop = math.random(), rest = 1, restAt = 0, phWas = 0, beat = math.random(), glide = 0, beats = 0,
 		lean = 0, perk = 0, nuz = 0, wantLean = 0, wantPerk = 0, wantNuz = 0, poseSec = 0.4, leanDeg = 28, hopT = -1,
 	} :: any
 end
@@ -320,16 +319,15 @@ local function airTurn(a: Actor, l: Limb, now: number): (number, number)
 	if a.fly == "fly" then
 		local s = rad(4) * sin(PI2 * (0.5 * t + at))
 		if l.L2 == 0 then
-			return -rad(46) + s, 0
+			return -rad(46 + 14 * a.v) + s, 0
 		end
-		if l.front then -- drawn up under the chest
+		if l.front and #a.limbs > 2 then -- drawn up under the chest
 			return (if l.bend > 0 then rad(34) else -rad(30)) + s, -l.bend * rad(66)
 		end
-		return -rad(38) + s, -l.bend * rad(40)
+		return -rad(38 + 22 * a.v) + s, -l.bend * rad(40 - 24 * a.v) -- the faster, the longer they lie behind it
 	elseif a.fly == "gallop" then
-		local r = 1.1 + 0.8 * a.v
 		local amp = if a.home == "air" then 18 else 24
-		return rad(amp) * sin(PI2 * (r * t + at)), if l.L2 == 0 then 0 else -l.bend * rad(16) * (1 + sin(PI2 * (r * t + at) + 1.9))
+		return rad(amp) * sin(PI2 * (a.gallop + at)), if l.L2 == 0 then 0 else -l.bend * rad(16) * (1 + sin(PI2 * (a.gallop + at) + 1.9))
 	end
 	return rad(12) * sin(PI2 * (0.8 * t + at)), if l.L2 == 0 then 0 else -l.bend * rad(14)
 end
@@ -350,6 +348,7 @@ local HOP = 0.5 -- seconds of one hop on the spot
 
 function M.Step(a: Actor, dt: number, now: number): CFrame
 	dt = math.max(dt, 1e-3)
+	local sdt = math.min(dt, 0.05)
 	local P = a.plan
 	local H, L, t = a.h, a.L, now + a.seed
 	local air = smooth(clamp(a.air, 0, 1))
@@ -386,7 +385,8 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	a.ph = (a.ph + (if moving then ds / stride else math.abs(a.turn) * dt)) % 1
 	local walks = smooth(a.w)
 	local w = walks * (1 - air)
-	local lively = if moving then 1 else 0.35
+	a.live += ((if moving then 1 else 0.35) - a.live) * math.min(1, dt * 9)
+	local lively = a.live
 	local x, y, z, pitch, roll, yaw = 0, 0, 0, 0, 0, 0
 	g = a.g
 
@@ -433,7 +433,7 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 			end
 			ahead += l.side * fwd / g.reach * (if #a.limbs == 2 or l.front then 1 else 0.4)
 			fwd *= a.fit[g]
-			l.tz, l.ty = fwd * L * reach * w, lift * P.Lift * L * w * lively * (if l.front and l.bend < 0 then 0.75 else 1) -- an elbow that bends back lifts the toes
+			l.tz, l.ty = fwd * L * reach * w, math.min(lift * P.Lift * L, 1.2 * l.L1 + 0.1 * L) * w * lively * (if l.front and l.bend < 0 then 0.75 else 1) -- an elbow that bends back lifts the toes
 			l.shift, l.rise = P.Shift * fwd * L * reach * w, P.Rise * H * (m - 0.35) * w
 		end
 		if #a.limbs == 2 then
@@ -457,14 +457,14 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	-- what springs in it: the footfalls, setting off and stopping, the weight that goes from foot to foot while it stands
 	local still = (1 - w) * (1 - air) * (1 - smooth(a.sitW))
 	if not a.calm then
-		a.sy, a.vy = spring(a.sy, a.vy, 0, P.Quick, P.Damp, dt)
-		a.sr, a.vr = spring(a.sr, a.vr, 0, P.Quick * 0.8, P.Damp, dt)
-		a.sp, a.vp = spring(a.sp, a.vp, rad(12 * P.Acc) * a.acc * (1 - air) + rad(P.Chest) * (1 - 0.5 * w), P.Quick * 0.7, 0.5, dt)
+		a.sy, a.vy = spring(a.sy, a.vy, 0, P.Quick, P.Damp, sdt)
+		a.sr, a.vr = spring(a.sr, a.vr, 0, P.Quick * 0.8, P.Damp, sdt)
+		a.sp, a.vp = spring(a.sp, a.vp, rad(12 * P.Acc) * a.acc * (1 - air) + rad(P.Chest) * (1 - 0.5 * w), P.Quick * 0.7, 0.5, sdt)
 		a.restAt -= dt
 		if a.restAt <= 0 then
 			a.rest, a.restAt = -math.sign(a.rest) * (0.5 + 0.5 * math.random()), 2.6 + 4.5 * math.random()
 		end
-		a.lx, a.vx = spring(a.lx, a.vx, a.rest, 3.2, 0.7, dt)
+		a.lx, a.vx = spring(a.lx, a.vx, a.rest, 3.2, 0.7, sdt)
 		local breath = sin(t * 1.9 / sqrt(math.max(0.6, H / 6)))
 		y += a.sy + 0.009 * H * breath * still
 		roll += a.sr
@@ -517,6 +517,7 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 		end
 		b %= 1
 		a.beat = b
+		a.gallop += (1.1 + 0.8 * a.v) * dt
 		local f, v = 0, 0
 		if b < 0.38 then
 			f, v = cos(PI * b / 0.38), -sin(PI * b / 0.38) * 1.3
@@ -582,7 +583,7 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 
 	-- a pet without legs squashes and stretches instead
 	if a.legs == 0 and a.home == "ground" then
-		local q = if g.hop and w > 0 then 0.16 * math.max(up, 0) - 0.16 * math.max(crouch, 0) else 0
+		local q = if g.hop and w > 0 then 0.16 * math.max(up, 0) - 0.16 * math.max(crouch, 0) else 0.055 * sin(PI2 * a.ph) -- a snail draws itself together and stretches
 		a.squash = (1 + (if a.calm then 0 else q * w + clamp(2 * a.sy / H, -0.12, 0.12))) * (1 - 0.22 * sit)
 	end
 
@@ -598,16 +599,15 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 			l.tz += (if l.front then 0.6 else 0.15) * L * lie
 		end
 		-- over its heel as it comes down, over its toes as it leaves
-		l.roll = math.abs(sin(clamp(l.tilt, -0.7, 0.7))) * l.toe * w
+		l.roll += (math.abs(sin(clamp(l.tilt, -0.7, 0.7))) * l.toe * w - l.roll) * math.min(1, dt * 14)
 		l.ty += l.fy + (l.wy - l.fy) * w + l.roll
 		l.tz = l.fz + (l.wz - l.fz) * w - l.tz
-		l.free, l.a, l.b = free, 0, 0
+		l.free, l.a, l.b, l.quick = free, 0, 0, 1 - math.exp(-26 * dt)
 		if g.hop and w > 0 then
-			l.free = math.max(free, if a.ph < g.duty and moving then 0 else w) -- on the ground its feet stay where they came down
+			local planted = if a.ph < g.duty then smooth(clamp((lively - 0.4) / 0.5, 0, 1)) else 0 -- its feet stay where they came down, the body is held over them
+			l.free = math.max(free, w * (1 - planted))
 			l.a = own_
-			if a.ph < g.duty and moving then
-				l.tz = l.fz + z -- the body is held over them
-			end
+			l.tz += (l.fz + z - l.tz) * planted
 		elseif l.heel and (sit > 0 or lean > 0) then
 			l.free = math.max(free, sit, lean) -- goes with the body
 		elseif #a.limbs == 2 and sit > 0 then
@@ -637,7 +637,9 @@ end
 -- the hip and knee turns that put the foot where it is wanted; body = the parent part's frame, so the foot stays where it is while the body moves
 function M.Solve(l: Limb, body: CFrame)
 	if l.free >= 1 then
-		l.turn, l.turnLo = if l.out > 0 then CFrame.Angles(0, 0, -0.25 * l.side) * CFrame.Angles(0.5 * l.a, 0, 0) else CFrame.Angles(l.a, 0, 0), if l.out > 0 then 0 else l.b
+		l.ua += (l.a - l.ua) * l.quick
+		l.ub += (l.b - l.ub) * l.quick
+		l.turn, l.turnLo = if l.out > 0 then CFrame.Angles(0, 0, -0.25 * l.side) * CFrame.Angles(0.5 * l.ua, 0, 0) else CFrame.Angles(l.ua, 0, 0), if l.out > 0 then 0 else l.ub
 		return
 	end
 	local p = body:PointToObjectSpace(Vector3.new(l.fx, l.ty, l.tz))
@@ -658,7 +660,7 @@ function M.Solve(l: Limb, body: CFrame)
 		return
 	end
 	-- aside first: the leg stays over its foot while the body rocks and sways
-	local dy, dz = hip.Y - p.Y, hip.Z - p.Z
+	local dy, dz = math.max(hip.Y - p.Y, 0.3 * (l.L1 + l.L2)), hip.Z - p.Z -- a foot lifted as high as the hip would throw the leg over
 	local aside = clamp(atan2(p.X - hip.X, dy) - atan2(l.fx - l.hip.X, l.hip.Y - l.fy), -0.5, 0.5)
 	local base = atan2(dz, dy)
 	local ua, ub, off = 0, 0, 0
@@ -674,37 +676,42 @@ function M.Solve(l: Limb, body: CFrame)
 		-- a foot is one piece with its shin: a shin that leans much would stand on its heel or its toes. So it leans no more than a foot rolls,
 		-- and the hip slides for it inside the body, as a shoulder blade does
 		local lean = lo - l.lo0
-		local up_ = clamp((l.ty - l.wy - l.roll) / l.L1, 0, 0.25)
+		local up_ = 0.32 * clamp((l.ty - l.wy - l.roll) / l.L1, 0, 0.8)
 		local want = clamp(lean, -rad(16) - 3 * up_, rad(11))
-		if want ~= lean then
-			local kx, ky = p.Z + L2 * sin(l.lo0 + want), p.Y + L2 * cos(l.lo0 + want) -- the knee over such a shin
-			local gx, gy = hip.Z - kx, hip.Y - ky
-			local g = sqrt(gx * gx + gy * gy)
-			local most = (0.36 + 0.6 * up_) * L1
-			local slide = math.abs(g - L1)
-			local part = if slide > most then most / slide else 1
-			lo = l.lo0 + lean + (want - lean) * part
-			kx, ky = p.Z + L2 * sin(lo), p.Y + L2 * cos(lo)
-			gx, gy = hip.Z - kx, hip.Y - ky
-			up, base, off = atan2(gx, gy), atan2(gx, gy), sqrt(gx * gx + gy * gy) - L1
-		else
-			off = math.max(far - d, 0) -- stretched to its end, the hip gives the rest
-		end
+		-- the knee over such a shin; it stays below the hip, or a high step would throw the thigh over (a spider's is above it anyway)
+		local least = math.min(0.4, cos(l.up0) - 0.1) * L1
+		local kx, ky = p.Z + L2 * sin(l.lo0 + want), p.Y + L2 * cos(l.lo0 + want)
+		local slide = math.abs(sqrt((hip.Z - kx) ^ 2 + (hip.Y - ky) ^ 2) - L1)
+		local most = (0.36 + 0.6 * up_) * L1
+		lo = l.lo0 + lean + (want - lean) * (if slide > most then most / slide else 1)
+		kx, ky = p.Z + L2 * sin(lo), p.Y + L2 * cos(lo)
+		local gx, gy = hip.Z - kx, math.max(hip.Y - ky, least)
+		up = atan2(gx, gy)
+		base, off = up, sqrt(gx * gx + gy * gy) - L1
+		up = l.up0 + (up - l.up0 + PI) % PI2 - PI
 		ua, ub = up - l.up0, (lo - up) - (l.lo0 - l.up0)
 	end
-	l.tilt = ua + ub
+	-- no joint snaps: where the knee would jump from one side to the other it takes a few frames, the foot keeps its place all the same
 	local f = l.free
-	local turn = CFrame.Angles(0, 0, aside * k) * CFrame.Angles(ua + (l.a - ua) * f, 0, 0)
+	l.tilt = ua + ub
+	l.ua += (ua + (l.a - ua) * f - l.ua) * l.quick
+	l.ub += (ub + (l.b - ub) * f - l.ub) * l.quick
+	local turn = CFrame.Angles(l.ua, 0, 0)
+	if math.abs(aside * k) > 0.01 then
+		turn = CFrame.Angles(0, 0, aside * k) * turn
+	end
 	local move = Vector3.new(0, l.rise - off * cos(base), -l.shift - off * sin(base)) * k
-	l.turnLo = ub + (l.b - ub) * f
+	l.turnLo = l.ub
 	if f <= 0 then -- and exactly there: a foot on the ground does not slide
-		local at = Vector3.new(l.fx, l.fy, l.fz)
-		if l.L2 > 0 then
-			at = CFrame.Angles(l.turnLo, 0, 0) * (at - l.knee) + l.knee
+		local gx, gy, gz = l.fx - l.hip.X, l.fy - l.hip.Y, l.fz - l.hip.Z
+		if l.L2 > 0 then -- the shin about the knee
+			local c, s, kn = cos(l.ub), sin(l.ub), l.knee
+			local y, z = l.fy - kn.Y, l.fz - kn.Z
+			gy, gz = y * c - z * s + kn.Y - l.hip.Y, y * s + z * c + kn.Z - l.hip.Z
 		end
-		local miss = p - (turn * (at - l.hip) + l.hip + move)
+		local miss = p - (turn * Vector3.new(gx, gy, gz) + l.hip + move)
 		local much = miss.Magnitude
-		move += if much > 0.3 * l.L1 then miss * (0.3 * l.L1 / much) else miss
+		move += if much > 0.8 * l.L1 then miss * (0.8 * l.L1 / much) else miss
 	end
 	l.turn = turn + move
 end

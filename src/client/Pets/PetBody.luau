@@ -1,21 +1,26 @@
 --!strict
+--!optimize 2
 -- PetBody (2026-12-27, owner: "well made ... walking / movement animations", as the new wings): everything of a creature that is not its legs. It
 -- finds out by a part's name and Motion what it is (head, neck, jaw, ear, tail, wing, fin, arm, tentacle, what hangs, what trails) and moves it about
 -- its own hinge with what the body does (Pets/PetGait) and what its plan and character say (Pets/Bodies). Nothing here needs a certain model.
 --   New(species, rig, seed) -> Body           rig = PetVisualController's (joints, parts, offsets, gait, h)
 --   Step(B, dt, now, how) -> { [joint]: CFrame }    how: open = its wings are wanted (a move, a show), tame = somebody else moves its head and
---                                             tail (PetPenLife's acts): only what the walk does to them; far = its small parts rest
+--                                             tail (PetPenLife's acts): only what the walk does to them; far = its small parts and the joints inside its tail and fins rest
 -- As the wings do it (Flight/WingRig): a posture, each piece takes it up a little after the one before it, and what is loose hangs on a spring that
 -- the motion of its host pulls at.
 local Bodies = require(script.Parent:WaitForChild("Bodies"))
-local PetGait = require(script.Parent:WaitForChild("PetGait"))
 local WingFolds = require(script.Parent:WaitForChild("WingFolds"))
-local spring = PetGait.Spring
+
+-- a damped spring, a step of dt (as in Pets/PetGait; a copy, so that it is worked into its place)
+local function spring(x: number, v: number, goal: number, w: number, z: number, dt: number): (number, number)
+	v += (w * w * (goal - x) - 2 * z * w * v) * dt
+	return x + v * dt, v
+end
 
 local M = {}
 local PI2 = math.pi * 2
 local rad, sin, cos, clamp, sqrt = math.rad, math.sin, math.cos, math.clamp, math.sqrt
-local IDENT = CFrame.new()
+local IDENT, NONE = CFrame.new(), {}
 local XYZ = CFrame.Angles
 
 type Row = { [string]: any }
@@ -25,6 +30,57 @@ local HANGS = { Chain = true, Lantern = true, Lanterns = true, Lamp = true, Bell
 	Glass = true, Bag = true, Weights = true, Pendulum = true, Helm = true, Dewlap = true, Balloons = true, Flag = true, Whisker = true }
 local SMALL = { ear = true, jaw = true, hang = true, trail = true, fin = true } -- what nobody sees move from afar
 local TRAILS = { stream = true, ruffle = true, sway = true, wave = true, flop = true, swish = true }
+
+-- the joints inside a wing, a tail, a tentacle (tools/creature_bones.py). A part's list: { b = Bone, key = "E" (elbow), "F1" .. (fingers), "In" (the skin
+-- that hangs from the elbow) or "1", "2" (along a limp part), up = the one it hangs on, p = its place, r and inv = how it lies, q = its turn now, also = the same bones
+-- in what lights up on it }; lit = those parts
+function M.Bones(part: any, at: CFrame, lit: { any }): any
+	local first = part:FindFirstChild(part.Name .. "_0")
+	if not first then
+		return nil
+	end
+	local list, index = {}, {}
+	for _, b in first:GetDescendants() do
+		if b:IsA("Bone") then
+			local cf = at:ToObjectSpace(b.WorldCFrame)
+			table.insert(list, { b = b, key = string.sub(b.Name, #part.Name + 2), up = index[b.Parent], p = cf.Position, r = cf.Rotation, inv = cf.Rotation:Inverse(), q = IDENT })
+			index[b] = #list
+			for _, g in lit do
+				local first_ = g:FindFirstChild(first.Name)
+				local own = first_ and first_:FindFirstChild(b.Name, true)
+				if own then
+					local all = list[#list].also or {}
+					list[#list].also = all
+					table.insert(all, own)
+				end
+			end
+		end
+	end
+	return list
+end
+local function bend(k: any, q: CFrame)
+	k.q = q
+	local t = k.inv * q * k.r
+	k.b.Transform = t
+	for _, b in k.also or NONE do
+		b.Transform = t
+	end
+end
+-- what a bone does to a thing that hangs on it, over the turn of its part
+function M.Carry(list: any, i: number): CFrame
+	local d, k = IDENT, list[i]
+	while k do
+		d = CFrame.new(k.p) * k.q * CFrame.new(-k.p) * d
+		k = if k.up then list[k.up] else nil
+	end
+	return d
+end
+
+-- the wing's height at a moment of its beat (0..1): 1 up .. -1 down, down faster than up
+local function height(b: number): number
+	b %= 1
+	return if b < 0.38 then cos(math.pi * b / 0.38) else -cos(math.pi * (b - 0.38) / 0.62)
+end
 
 local function smooth(x: number): number
 	x = clamp(x, 0, 1)
@@ -37,8 +93,9 @@ function M.New(species: string, rig: any, seed: number): any
 	local parts, offs, h = rig.parts, rig.offsets, rig.h
 	local rows: { Row } = {}
 	local by: { [number]: Row } = {}
-	local neck, B = 0, nil :: any
 	local folds = (WingFolds :: any)[species]
+	local neck, B = 0, nil :: any
+	local lower = #gait.limbs > 0 and folds ~= nil and folds.FinL ~= nil -- a second pair of wings under the first
 	for _, j in rig.joints do
 		local nm: string, motion: string = parts[j.i].Name, j.motion
 		local stem = string.match(nm, "^(%a-)%d*[LR]?%d*$") or nm
@@ -61,7 +118,7 @@ function M.New(species: string, rig: any, seed: number): any
 			kind = "trunk"
 		elseif string.find(nm, "Tentacle") then
 			kind = "arm8"
-		elseif string.find(nm, "^Wing") or string.find(nm, "^Under") or string.find(nm, "^Echo") or string.find(nm, "^Case") and motion == "flap" then
+		elseif lower and string.find(nm, "^Fin[LR]$") or string.find(nm, "^Wing") or string.find(nm, "^Under") or string.find(nm, "^Echo") or string.find(nm, "^Case") and motion == "flap" then
 			kind = "wing"
 		elseif string.find(nm, "Fin%d?[LR]$") or string.find(nm, "^Hood") then
 			kind = "fin"
@@ -79,18 +136,25 @@ function M.New(species: string, rig: any, seed: number): any
 			kind = "trail"
 		end
 		if kind then
-			local r: Row = { i = j.i, kind = kind, small = SMALL[kind], mane = onHead and nm == "Mane", other = (kind == "head" or kind == "neck") and string.find(nm, "[LR]$") ~= nil, side = j.side, parent = up, onHead = onHead, n = 1, x = 0, vx = 0, y = 0, vy = 0, z = 0, vz = 0, k = #rows, motion = motion, long = parts[j.i].Size.Magnitude }
+			local r: Row = { i = j.i, kind = kind, small = SMALL[kind], mane = onHead and nm == "Mane", other = (kind == "head" or kind == "neck") and string.find(nm, "[LR]$") ~= nil, side = j.side, parent = up, onHead = onHead, n = 1, x = 0, vx = 0, y = 0, vy = 0, z = 0, vz = 0, k = #rows, motion = motion, long = parts[j.i].Size.Magnitude, bones = rig.bones[j.i] }
 			if up and up.kind == kind and (kind == "tail" or kind == "coil" or kind == "trunk" or kind == "neck" or kind == "trail" or kind == "hang") then
 				r.n = up.n + 1
 			end
 			if kind == "neck" then
 				neck = math.max(neck, r.n)
 			elseif kind == "wing" then
-				r.late = if string.find(nm, "2") or string.find(nm, "^Under") then 0.12 elseif string.find(nm, "^Echo2") then 0.34 elseif string.find(nm, "^Echo") then 0.2 else 0
+				r.late = if string.find(nm, "2") or string.find(nm, "^Under") or string.find(nm, "^Fin") then 0.12 elseif string.find(nm, "^Echo2") then 0.34 elseif string.find(nm, "^Echo") then 0.2 else 0
 				r.case = string.find(nm, "^Case") ~= nil
 				local f = folds and folds[nm]
 				if f then
 					r.axis, r.angle = Vector3.new(f[1], f[2], f[3]), f[4]
+				end
+				for _, k in r.bones or {} do
+					local g = folds and folds[nm .. "_" .. k.key]
+					if g then
+						k.axis, k.angle = Vector3.new(g[1], g[2], g[3]), g[4]
+						r.fingers = true
+					end
 				end
 			elseif kind == "arm" then
 				-- how far it has to come down from the drawn pose to hang at its side
@@ -107,6 +171,8 @@ function M.New(species: string, rig: any, seed: number): any
 						r.axis, r.angle = ax.Unit, math.atan2(ax.Magnitude, c.Unit:Dot(to))
 					end
 				end
+			elseif kind == "fin" then
+				r.pair = tonumber(string.match(nm, "%d")) or 1
 			elseif kind == "arm8" then
 				local flat = (offs[j.i].Position - j.p) * Vector3.new(1, 0, 1)
 				local o = if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(j.side, 0, 0)
@@ -126,19 +192,32 @@ function M.New(species: string, rig: any, seed: number): any
 			r.top = top
 		end
 	end
-	B = { P = P, rows = rows, gait = gait, h = h, neck = neck, turn = {} :: { [number]: CFrame }, R = Random.new(seed), t = seed % 7,
+	B = { P = P, rows = rows, gait = gait, h = h, neck = neck, turn = {} :: { [number]: CFrame }, R = Random.new(seed), t = seed % 7, tick = 0,
 		lookY = 0, lookP = 0, goY = 0, goP = 0, lookAt = 0, headY = 0, vHeadY = 0, headX = 0, vHeadX = 0, neckY = 0, vNeckY = 0, wasBx = 0, wasBz = 0, wasBy = 0, wx = 0, wy = 0, wz = 0,
 		fold = if gait.home == "ground" or gait.home == "both" or gait.home == "air" then P.Wing.fold else 0, vFold = 0, ruffle = -1, ruffleAt = 3 + seed % 5, flick = -1, flickAt = 1 + seed % 3, ear = 1, snap = -1, snapAt = 4 + seed % 6, held = 0 }
 	return B
+end
+
+-- a limp part with joints inside: what its root does runs down it, later and wider towards its end
+local function limp(r: Row, dt: number, far: number, x: number, y: number)
+	local e = 1 - math.exp(-dt * 11 * far)
+	for m, k in r.bones do
+		k.x, k.y = (k.x or 0) + (x - (k.x or 0)) * e, (k.y or 0) + (y - (k.y or 0)) * e
+		x, y = k.x, k.y
+		bend(k, CFrame.fromEulerAnglesYXZ(clamp((0.45 + 0.15 * m) * x, -0.6, 0.6), clamp((0.45 + 0.2 * m) * y, -0.75, 0.75), 0))
+	end
 end
 
 function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 	local a, P, H, out = B.gait, B.P, B.h, B.turn
 	dt = clamp(dt, 1e-3, 0.15)
 	B.t += dt
+	local whole, brisk = math.min(dt, 0.05), dt < 1 / 45
+	dt = whole
+	B.tick = 1 - B.tick
 	local t, R = B.t, B.R
 	local w, v, air = a.w * (1 - a.air), a.v, a.air
-	local calm = a.calm
+	local calm, near = a.calm, not how.far -- from afar nobody sees a tail bend
 	-- how the body turns now
 	local e = math.min(1, dt * 20)
 	B.wx += ((a.bx - B.wasBx) / dt - B.wx) * e
@@ -207,9 +286,10 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 	local far = 1 / sqrt(math.max(0.5, H / 8)) -- what is large swings slower
 
 	for _, r in B.rows do
-		if r.small and how.far then
-			continue -- it stays as it was
+		if r.small and (how.far or brisk and (r.k + B.tick) % 2 == 0) then
+			continue -- it stays as it was; from near a small part moves in every other picture
 		end
+		dt = if r.small and brisk then 2 * whole else whole
 		local kind, side = r.kind, r.side
 		if kind == "head" or kind == "neck" then
 			local s, y = 0, 0
@@ -243,6 +323,10 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			if #a.limbs == 0 and r.k > 0 then -- the second body of a long one
 				c = if P.Swim.tall > 0 then XYZ(rad(P.Swim.body) * sin(a.stroke - 1.1), 0, 0) else XYZ(0, 1.3 * rad(P.Swim.body) * sin(a.stroke - 0.9), 0)
 			end
+			for m, k in near and r.bones or NONE do -- the wave runs back through it and grows; a turn bends it
+				local x = rad(P.Swim.body) * (0.45 + 0.55 * v) * (0.9 + 0.35 * m) * sin(a.stroke - 0.55 * m - (if r.k > 0 then 2 else 0))
+				bend(k, if P.Swim.tall > 0 then XYZ(-x, clamp(-0.07 * wy, -0.16, 0.16), 0) else XYZ(0, x + clamp(-0.09 * wy, -0.2, 0.2), 0))
+			end
 			out[r.i] = c
 		elseif kind == "jaw" then
 			-- the mouths are drawn open: it breathes through it, and now and then the teeth meet
@@ -257,7 +341,7 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			local y, x
 			if #a.limbs == 0 and a.home ~= "ground" then
 				local much = rad(P.Swim.tail) * (0.45 + 0.55 * v) * (0.7 + 0.6 * n / many) / sqrt(many)
-				local wave = much * sin(a.stroke - 1.1 * n)
+				local wave = much * sin(a.stroke - 1.1 * n - 0.6)
 				if P.Swim.tall > 0 then
 					y, x = 0, -wave
 				else
@@ -277,7 +361,14 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			r.y, r.vy = spring(r.y, r.vy, y - late * wy, ws, 0.45, dt)
 			r.x, r.vx = spring(r.x, r.vx, x + clamp(0.5 * late * jolt, -0.35, 0.35) - 0.6 * late * wx - 0.12 * acc, ws, 0.45, dt)
 			r.z, r.vz = spring(r.z, r.vz, -late * wz - 0.5 * a.bz, ws, 0.5, dt)
-			out[r.i] = CFrame.fromEulerAnglesYXZ(clamp(r.x, -0.7, 0.7), clamp(r.y, -0.9, 0.9), clamp(r.z, -0.4, 0.4))
+			local own = 1
+			if r.bones then -- it bends all along: each joint inside comes a little after the one before
+				own = 0.55
+				if near then
+					limp(r, dt, far, r.x, r.y)
+				end
+			end
+			out[r.i] = CFrame.fromEulerAnglesYXZ(own * clamp(r.x, -0.7, 0.7), own * clamp(r.y, -0.9, 0.9), clamp(r.z, -0.4, 0.4))
 		elseif kind == "coil" then
 			local go = rad(6 + 7 * math.max(w, 0.2 * math.abs(a.turn)))
 			r.y, r.vy = spring(r.y, r.vy, go * sin((if w > 0.02 then PI2 * a.ph * 1 else 0) + 1.7 * far * t - 1.05 * r.n) - 0.05 * wy, 9, 0.6, dt)
@@ -291,31 +382,59 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			local f = clamp(B.fold, -0.12, 1.05)
 			local late = r.late
 			local flap, vel = a.flap, a.flapV
+			local b = (a.beat - late) % 1
 			if late > 0 and air > 0 then
-				local b = (a.beat - late) % 1
-				flap = if b < 0.38 then cos(math.pi * b / 0.38) else -cos(math.pi * (b - 0.38) / 0.62)
+				flap = height(b)
 				vel = if b < 0.38 then -1.3 * sin(math.pi * b / 0.38) else 0.8 * sin(math.pi * (b - 0.38) / 0.62)
 			end
 			local beat, twist = 0, 0
+			local up = math.min(1, 4 * air) -- the beat grows and dies away as it rises and lands
 			local open = 1 - clamp(f, 0, 1)
 			if air > 0 then
-				beat = (if flap > 0 then W.up * flap else W.down * flap) * a.power + (if a.power < 0.6 then 6 * (1 - a.power) else 0)
-				twist = W.twist * vel * a.power
+				beat = (if flap > 0 then W.up * flap else W.down * flap) * a.power * up + 6 * (1 - a.power) * up
+				beat += clamp(-9 * side * a.turn, -14, 14) * (1 - 0.5 * a.power) * up -- into a turn: the inner wing low, the outer one high
+				twist = W.twist * vel * a.power * up
 			end
-			beat += 38 * windup * (if a.home == "hover" then 0 else 1)
+			beat += (W.raise or 0) * air + 38 * windup * (if a.home == "hover" then 0 else 1)
 			-- on the ground the closed wing gives with every step, and is shaken into place now and then
 			local shake = if B.ruffle >= 0 and air < 0.1 then sin(math.pi * B.ruffle) * sin(PI2 * 4.5 * B.ruffle) else 0
 			r.z, r.vz = spring(r.z, r.vz, clamp(-0.05 * jolt, -0.12, 0.12) - 0.05 * side * wz + 0.012 * breath * (1 - air), 12 * far, 0.35, dt)
 			local lift = rad(beat) * open + r.z + rad(7) * shake * (if side > 0 then 1 else -1) ^ 2
 			local cf = XYZ(rad(twist) * open, 0, side * lift)
 			if r.angle then
-				cf = CFrame.fromAxisAngle(r.axis, r.angle * f) * cf
+				cf = CFrame.fromAxisAngle(r.axis, r.angle * (if r.fingers then clamp(1.4 * f - 0.4, -0.1, 1.05) else f)) * cf
 			end
 			out[r.i] = cf
+			-- (closed and quiet, its joints stay as they are)
+			local quiet = air <= 0 and shut > 0 and math.abs(B.fold - shut) < 0.01 and math.abs(B.vFold) < 0.03
+			if r.bones and not (quiet and r.quiet) then
+				r.quiet = quiet
+				-- the beat runs out along the wing: each joint does what the one before it did a moment ago, so the tip comes last and bends most.
+				-- A wing with fingers draws in on its way up; to close, the fingers go first, then elbow and wrist, the shoulder last
+				local rise = if air > 0 and b > 0.38 then sin(math.pi * (b - 0.38) / 0.62) ^ 2 * a.power * up * open else 0
+				local inner = clamp(0.5 * side * a.turn, 0, 0.25) * open * air -- the inner wing of a turn is drawn in a little
+				local glide = (1 - a.power) * air
+				local h0, h1, h2 = flap, height(b - 0.075), height(b - 0.15)
+				local a0, a1, a2 = (if h0 > 0 then W.up else W.down) * h0, (if h1 > 0 then W.up else W.down) * h1, (if h2 > 0 then W.up else W.down) * h2
+				local much = 1.1 * a.power * air
+				local mid = rad(much * (a1 - a0) + 5 * glide) * open + 0.7 * r.z
+				local tip = rad(much * (a2 - a1) - 9 * glide + 1.6 * glide * sin(2.1 * t * far)) * open + 1.3 * r.z
+				for _, k in r.bones do
+					local q = if k.key == "In" then IDENT else XYZ(0, 0, side * (if k.up then tip else mid))
+					if k.angle then
+						local g = if k.up then clamp(1.4 * f, -0.08, 1.02) + 0.2 * rise else clamp(1.4 * f - 0.16, -0.08, 1.02) + 0.3 * rise
+						q = CFrame.fromAxisAngle(k.axis, k.angle * math.min(g + inner, 1.02)) * q
+					end
+					bend(k, q)
+				end
+			end
 		elseif kind == "fin" then
-			local s = a.stroke * 1 + (if side > 0 then 0 else 0.5) + 0.7 * r.k
-			local much = rad(if #a.limbs == 0 then 13 else 6) * (0.6 + 0.4 * v)
+			local s = a.stroke + (if side > 0 then 0 else 0.25) + 1.4 * r.pair -- both sides nearly together, a second pair after the first
+			local much = rad(if #a.limbs == 0 then P.Swim.fin else 6) * (0.6 + 0.4 * v)
 			r.z, r.vz = spring(r.z, r.vz, much * sin(s) - 0.12 * side * wz - 0.06 * jolt, 9 * far, 0.5, dt)
+			for m, k in near and r.bones or NONE do
+				bend(k, XYZ(0, 0, side * (0.8 + 0.35 * m) * much * sin(s - 0.75 * m)))
+			end
 			out[r.i] = XYZ(0.6 * much * cos(s) - 0.1 * wx, -0.12 * side * math.abs(clamp(wy, -1.5, 1.5)) * (if side * wy > 0 then 1 else -0.4), side * r.z)
 		elseif kind == "arm" or kind == "fore" then
 			local A = P.Arm
@@ -347,6 +466,9 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			local s = 1.5 * a.stroke / 1 + 0.8 * r.k
 			r.x, r.vx = spring(r.x, r.vx, rad(P.Swim.tail) * 0.8 * sin(a.stroke + 0.8 * r.k) + 0.1 * jolt, 7 * far, 0.5, dt)
 			r.y, r.vy = spring(r.y, r.vy, rad(7) * sin(0.6 * s) - 0.14 * wy, 6 * far, 0.45, dt)
+			for m, k in near and r.bones or NONE do -- the curl runs out to its end
+				bend(k, CFrame.fromAxisAngle(r.about, rad(P.Swim.tail) * (0.75 + 0.3 * m) * sin(a.stroke + 0.8 * r.k - 1.05 * m)) * XYZ(-0.12 * v, 0.6 * r.y, 0))
+			end
 			out[r.i] = CFrame.fromAxisAngle(r.about, r.x) * XYZ(-0.25 * v + 0.12 * acc, r.y, 0)
 		elseif kind == "ear" then
 			-- laid back with speed, behind the head's turns, and one flicks
@@ -370,6 +492,9 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			local wind = 0.35 + 0.9 * math.max(v * w, v * air)
 			r.y, r.vy = spring(r.y, r.vy, rad(5) * free * wind * sin(2.6 * t * far - 0.9 * r.n + r.k) - 0.13 * free * clamp(host, -4, 4), 8 * far, 0.32, dt)
 			r.x, r.vx = spring(r.x, r.vx, rad(4) * free * wind * sin(3.3 * t * far - 0.9 * r.n + 2 * r.k) - (if r.motion == "stream" then rad(16) * v * math.max(w, air) else 0) - 0.1 * free * clamp(hostX, -4, 4) + 0.07 * free * jolt + 0.1 * free * acc, 8 * far, 0.32, dt)
+			if r.bones then
+				limp(r, dt, far, 1.2 * r.x, 1.4 * r.y)
+			end
 			if r.mane then -- it grows on the neck as well: it goes only half the head's way, or one looks into it from behind
 				out[r.i] = CFrame.fromEulerAnglesYXZ(clamp(r.x, -0.3, 0.3) - 0.55 * (B.headX + carry), clamp(r.y, -0.3, 0.3) - 0.45 * B.headY, 0)
 			else

@@ -46,7 +46,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/beasts_install.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number, lag: number, flat: boolean? } -- flat = the first piece of a body on the ground; q = back from p; lag = seconds behind its parent (the pieces of a neck or a tail sway one after the other)
+type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number, lag: number, flat: boolean?, on: number? } -- on = which bone of its parent carries it; flat = the first piece of a body on the ground; q = back from p; lag = seconds behind its parent (the pieces of a neck or a tail sway one after the other)
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -57,7 +57,8 @@ type Rig = {
 	deltas: { [number]: CFrame },
 	h: number,
 	gait: PetGait.Actor,
-	body: any, bodyAt: number, open: boolean?, -- its Pets/PetBody and when that was last asked; open = shown with its wings spread
+	bones: { [number]: any }, -- the joints inside its wings and tail, part by part (PetBody.Bones)
+	body: any, bodyAt: number, open: boolean?, every: number?, -- its Pets/PetBody and when that was last asked; open = shown with its wings spread; every = seconds between two askings
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	move: any, -- its signature move (a CreatureMoves handle), nil for a pet without one
@@ -70,7 +71,7 @@ type Rig = {
 type Follower = {
 	player: Player,
 	rig: Rig?,
-	flying: boolean,
+	flying: boolean, still: number?, was: Vector3?, head: number?, -- how long its player has been standing; where he was a frame ago in the air, and his way there
 	scale: number,
 	hx: number, -- half width / half length of the built model, so Giant and Colossal pets stand clear of the player
 	hz: number,
@@ -92,7 +93,7 @@ type Follower = {
 }
 -- 2026-12-27: a creature is 20 to 60 parts, and each is a draw call. Where they can no longer be told apart its far twin stands in: one
 -- mesh of 1,500 triangles and one for what glows (Assets.PetsFar, tools/art/beast_far.py)
-type Twin = { model: Model, parts: { BasePart }, offs: { CFrame } }
+type Twin = { model: Model, parts: { BasePart }, offs: { CFrame }, shut: Twin? } -- shut = its other set of parts: wings closed, or open
 type Display = {
 	rig: Rig, plot: number, walk: PenWalk.Walk,
 	frame: CFrame, -- plot-local to world, on the slab
@@ -132,7 +133,7 @@ local TOUCH = game:GetService("UserInputService").TouchEnabled
 local KEEN = { Secret = true, Ascended = true, Primordial = true } -- aware of the player: posed out to PEN_MID
 local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets go first (PEN_LIFE)
 local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
-local PEN_LIFE = if TOUCH then 4 else 8 -- Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
+local PEN_LIFE = if TOUCH then 3 else 6 -- (4 and 8 until the walk of 2026-12-27, which costs a little more a pet) Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
 local THIN, FIRST = 100, 4 -- Performance Mode: farther than THIN studs only the FIRST pets of another player's pen are drawn
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local RAINBOW_STEP = 1 / 15
@@ -467,6 +468,7 @@ local function makeRig(model: Model): Rig
 		end
 	end
 	-- parent-first order: depth along the JointParent chain
+	local bones: { [number]: any } = {}
 	local joints: { Joint } = {}
 	local depth: { [Joint]: number } = {}
 	for i, j in jointOf do
@@ -485,6 +487,22 @@ local function makeRig(model: Model): Rig
 		depth[j] = n
 		j.lag = 0.35 * math.max(0, n - 1)
 		j.flat = j.motion == "slither" and (not j.parent or jointOf[j.parent].motion ~= "slither")
+		if parts[j.i]:GetAttribute("Kind") == "part" then
+			local lit = {}
+			for _, p in parts do
+				if p:GetAttribute("JointParent") == parts[j.i].Name and p:GetAttribute("Kind") ~= "part" then
+					table.insert(lit, p)
+				end
+			end
+			bones[j.i] = PetBody.Bones(parts[j.i], pivot, lit)
+		end
+	end
+	for _, j in joints do
+		for k, q in j.parent and bones[j.parent] or {} do
+			if q.b.Name == parts[j.i]:GetAttribute("JointBone") then
+				j.on = k
+			end
+		end
 	end
 	table.sort(joints, function(a, b)
 		return depth[a] < depth[b]
@@ -500,7 +518,7 @@ local function makeRig(model: Model): Rig
 		end
 	end
 	local rig = { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
-		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes, body = nil :: any, bodyAt = 0 }
+		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes, body = nil :: any, bodyAt = 0, bones = bones }
 	rig.body = PetBody.New(gait.species, rig, math.random(1, 1e6))
 	return rig
 end
@@ -573,6 +591,9 @@ end
 local how = { open = false, tame = false, far = false }
 local function bodyTurns(rig: Rig, open: boolean, tame: boolean, far: boolean): { [number]: CFrame }
 	local now = os.clock()
+	if now - rig.bodyAt < (if far then 1 / 18 else rig.every or 0) then
+		return rig.body.turn -- its legs and body go on, the rest keeps the turns it had
+	end
 	how.open, how.tame, how.far = open or rig.open == true, tame, far
 	local turns = PetBody.Step(rig.body, now - rig.bodyAt, now, how)
 	rig.bodyAt = now
@@ -618,6 +639,9 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		local turns = bodyTurns(rig, sig ~= nil or (st ~= nil and st.trickT ~= nil), sig ~= nil, plain == true)
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
+			if j.on then
+				base *= PetBody.Carry(rig.bones[j.parent :: number], j.on)
+			end
 			local r = turns[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			if st and st.trickT and (j.motion == "trunk" or j.motion == st.style.aims) then -- a trick aims these parts: their idle swing fades out and back in
 				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
@@ -700,6 +724,9 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 	for _, j in rig.joints do
 		local e = life[j.i]
 		local base = if j.parent then deltas[j.parent] or IDENT else IDENT
+		if j.on and turns then
+			base *= PetBody.Carry(rig.bones[j.parent :: number], j.on)
+		end
 		local kind = if e then e.kind else ""
 		local add = sig and sig.turn[j.i]
 		if kind == "body" then
@@ -1697,6 +1724,11 @@ local function hideFollower(f: Follower)
 	f.snap = true
 end
 
+-- a flyer with legs comes down beside its player when he stands, and takes off again as he goes
+local function aloft(f: Follower, rig: Rig): boolean
+	return f.flying and (rig.gait.home == "hover" or #rig.gait.limbs == 0 or (f.still or 0) < 1)
+end
+
 local function stepFollower(f: Follower, dt: number, now: number, inFlight: boolean, camPos: Vector3?)
 	local rig = f.rig
 	if not rig then
@@ -1735,7 +1767,17 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		f.rel += f.relVel * dt
 		f.pos = hrp.Position + f.rel
 		f.vel = Vector3.zero
-		f.rot = f.rot:Lerp(hcf.Rotation, 1 - math.exp(-10 * dt))
+		-- he lies forward in the air (his own front looks at the ground), a creature does not: its nose follows the way they really go
+		local way = hrp.Position - (f.was or hrp.Position)
+		local flat = math.sqrt(way.X * way.X + way.Z * way.Z)
+		f.was = hrp.Position
+		if flat > 4 * dt then
+			local yaw = yawOf(way)
+			local head = f.head or yaw -- the way of the last seconds: from it the nose turns 20 degrees at most, or a long one would fly athwart when he darts aside
+			local off = (yaw - head + math.pi) % (2 * math.pi) - math.pi
+			f.head = head + off * math.min(1, 0.8 * dt)
+			f.rot = f.rot:Lerp(CFrame.fromEulerAnglesYXZ(0.8 * math.clamp(math.atan2(way.Y, flat), -0.6, 0.6), head + math.clamp(off, -0.35, 0.35), 0), 1 - math.exp(-7 * dt))
+		end
 	else
 		-- big pets walk level with the player so the follow camera still sees them; the launch pad's camera is low and close, so
 		-- there a tall one stands ten studs ahead
@@ -1755,14 +1797,16 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		end
 		local p = (hcf * CFrame.new(f.hand * f.side, 0, back)).Position
 		local gy = feetY(hrp, hum)
-		local target = Vector3.new(p.X, if f.flying then gy + 1.6 + 0.5 * s else gy, p.Z)
+		local run = hrp.AssemblyLinearVelocity
+		f.still = if run.X * run.X + run.Z * run.Z < 4 then (f.still or 0) + dt else 0
+		local target = Vector3.new(p.X, if aloft(f, rig) then gy + 1.6 + 0.5 * s else gy, p.Z)
 		if f.snap or (f.pos - target).Magnitude > 60 then
 			f.pos = target
 			f.vel = Vector3.zero
 			f.rot = CFrame.Angles(0, yawOf(hcf.LookVector), 0)
 			f.snap = false
 		end
-		f.wasFlight = false
+		f.wasFlight, f.was, f.head = false, nil, nil
 		-- it takes nearly all of the player's own speed along: else a run left it six studs behind its place, right before the camera
 		local own = hrp.AssemblyLinearVelocity
 		local accel = (target - f.pos) * 60 - (f.vel - Vector3.new(own.X, 0, own.Z) * 0.85) * 13
@@ -1779,7 +1823,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	a.ds = if speed > 0.8 then speed * dt else 0
 	a.dyaw = (yawNow - f.yaw + math.pi) % (2 * math.pi) - math.pi
 	f.yaw = yawNow
-	a.air = if inFlight or f.flying then math.min(1, a.air + dt * 2.5) else math.max(0, a.air - dt * 2)
+	a.air = if inFlight or aloft(f, rig) then math.min(1, a.air + dt * 2.5) else math.max(0, a.air - dt * 2)
 	a.flown = if inFlight then 1 else 0
 	a.fast = speed > (if a.fast then 1.1 else 1.35) * PetGait.Speed(a, false)
 	a.calm = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
@@ -2356,6 +2400,16 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	local cf = d.frame * CFrame.new(d.x, y, d.z) * CFrame.Angles(0, d.yaw, 0)
 	d.place = cf
 	local twin = d.twin
+	if twin and twin.shut and d.far > 0 and (air > 0.5) == (string.find(twin.parts[1].Name, "Shut") ~= nil) then -- it rises, or it has landed: the one with the other wings
+		local new = twin.shut
+		for _, p in twin.parts do
+			p.Parent = nil
+		end
+		for _, p in new.parts do
+			p.LocalTransparencyModifier, p.Parent = twin.parts[1].LocalTransparencyModifier, new.model
+		end
+		d.twin, twin = new, new
+	end
 	if twin and d.far > 0 then -- all it does out there: it bobs as it walks, and sways as it hovers
 		local h, t = rig.h, now + w.seed
 		local stepped = math.pi * w.walked / PetGait.Stride(a, false)
@@ -2450,7 +2504,8 @@ local function makeTwin(d: Display): boolean
 	m.Name = d.species .. "Far" -- its greys go by this name
 	scaleModel(m, d.scale)
 	applyMutation(m, d.mut, true, d.scale, false)
-	local at, twin = m:GetPivot(), { model = m, parts = {}, offs = {} } :: Twin
+	local at, twin = m:GetPivot(), { model = m, parts = {}, offs = {}, shut = nil } :: Twin
+	local closed: Twin = { model = m, parts = {}, offs = {}, shut = twin } -- the same with its wings folded, for the ground
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") and p ~= m.PrimaryPart then
 			if p:GetAttribute("Kind") == "glow" then -- as its own lamps shine in the hub (TierAura dims them)
@@ -2461,8 +2516,15 @@ local function makeTwin(d: Display): boolean
 					end
 				end
 			end
-			table.insert(twin.parts, p)
-			table.insert(twin.offs, at:ToObjectSpace(p.CFrame))
+			local q = if string.find(p.Name, "Shut") then closed else twin
+			table.insert(q.parts, p)
+			table.insert(q.offs, at:ToObjectSpace(p.CFrame))
+		end
+	end
+	if #closed.parts > 0 then
+		twin.shut = closed
+		for _, p in closed.parts do
+			p.Parent = nil
 		end
 	end
 	if d.place then
@@ -2581,11 +2643,12 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		if i > lives and i % 2 == penTick and dt < 1 / 45 then
 			continue -- the cheap layer runs at 30 Hz: every other frame, every frame on a slow device
 		end
+		d.rig.every = if i <= 2 then 0 elseif i <= lives then 1 / 45 else 1 / 25
 		posePen(d, now, server, 0, reduced, if i <= lives then 1 else 2)
 		ghostPen(d)
 	end
 	-- the rest takes turns, each ring of distance with its own share of the part writes
-	local budget = share * math.min(PEN_PARTS * 0.7, mid * math.min(1, dt * 30)) -- 30 Hz at most, 15 in Performance Mode
+	local budget = share * math.min(PEN_PARTS * 0.62, mid * math.min(1, dt * 30)) -- 30 Hz at most, 15 in Performance Mode
 	for _ = 1, n do
 		if budget <= 0 then
 			break
