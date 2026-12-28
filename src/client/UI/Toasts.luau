@@ -78,7 +78,7 @@ local function describe(kind, data)
 end
 
 local flip = false -- Day 20: while a window is open the stack sits over it at the bottom centre and grows upward
-local alone, most = false, MAX -- a phone that has no room for a stack shows one notice at a time (SetFrame); how many may stand
+local alone, most = false, 2 -- a phone that has no room for a stack shows one notice at a time (SetFrame); how many may stand
 local LATER = { ClosestUpgrade = true, RareDrop = true } -- then news that answers nothing he did waits until there is room
 
 local function waits(kind)
@@ -245,7 +245,7 @@ local function place(mt)
 	stack.Size = UDim2.fromScale(w, (MAX * TH + (MAX - 1) * GAP) * k)
 	stack.AnchorPoint = Vector2.new(0.5, if flip then 1 else 0)
 	stack.Position = UDim2.fromScale(UITheme.laneX(frameLane, w * mt.H / mt.W), if flip then 0.985 else frameTop)
-	most = if alone then 1 elseif mt.Touch then math.clamp(math.floor((0.985 - frameTop + GAP * k) / ((TH + GAP) * k)), 1, MAX) else MAX -- none under the screen's edge
+	most = if alone then 1 elseif mt.Touch then math.clamp(math.floor((0.985 - frameTop + GAP * k) / ((TH + GAP) * k)), 1, 2) else 2 -- never more than two (owner, 2026-12-27: "so that the ui doesnt look cluttered"), none under the screen's edge
 	hitH = math.max(HIT_H, 46 / (k * mt.H))
 	wide = TW * k / w
 	local total = MAX * TH + (MAX - 1) * GAP

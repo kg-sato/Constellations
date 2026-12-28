@@ -394,6 +394,7 @@ function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 			run:Play()
 		end })
 	end
+	Players.LocalPlayer:SetAttribute("CallBackDocked", nil)
 	Players.LocalPlayer:SetAttribute("CallBack", true) -- on a phone the HUD's right column makes room for it (HUDController)
 	local clock = 0
 	backConn = RunService.RenderStepped:Connect(function(dt: number)
@@ -410,6 +411,7 @@ function M.DockCallBack()
 	if not btn or not btn.Parent then
 		return
 	end
+	Players.LocalPlayer:SetAttribute("CallBackDocked", true) -- small now: other cards may show again (HUDController)
 	local lbl = btn:FindFirstChild("Label") :: TextLabel?
 	if lbl then
 		lbl.Text = "CALL BACK"

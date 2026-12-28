@@ -89,7 +89,11 @@ local stageFrom, STAGE_TO, ASIDE = 0, 0.985, { 1.15, 3 } -- the stage's edges, s
 
 -- on a phone these come first; the offers and the banners after them
 local function phoneBusy()
-	return lastMt ~= nil and lastMt.Touch and (welcome.Past ~= true or welcome.On == true or (right.Grown ~= nil and right.Grown.Visible) or Players.LocalPlayer:GetAttribute("CallBack") == true)
+	local lp = Players.LocalPlayer
+	if lastMt == nil or not lastMt.Touch then
+		return lp:GetAttribute("CallBack") == true and lp:GetAttribute("CallBackDocked") ~= true -- a wide screen has room for the rest
+	end
+	return welcome.Past ~= true or welcome.On == true or (right.Grown ~= nil and right.Grown.Visible) or lp:GetAttribute("CallBack") == true
 end
 
 local function loadUI(name)
@@ -214,7 +218,7 @@ local function placeRight(mt, away)
 	if to == right.To then
 		return
 	end
-	if mt.Touch and right.To and not (UITheme.Motion and UITheme.Motion.reduced) then
+	if right.To and not (UITheme.Motion and UITheme.Motion.reduced) then
 		TweenService:Create(right.Group, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
 	else
 		right.Group.Position = to
@@ -231,7 +235,7 @@ local function layoutWelcome(mt)
 	local wg = welcome.Group
 	if wg and right.Inner then
 		local rightX, besideX, midY, restH = table.unpack(right.Inner)
-		local on = welcome.On == true and right.Rested.Visible and hudMode == "Hub" and not (t and events.Tip.Visible)
+		local on = welcome.On == true and not welcome.Wait and right.Rested.Visible and hudMode == "Hub" and not (t and events.Tip.Visible)
 		welcome.Bottom = 0
 		if not on then
 			wg.Visible = false
@@ -1138,26 +1142,31 @@ function layout(mt) -- assigns the forward-declared local
 	coach.Lane = if tip then ASIDE elseif mt.Touch then { stageFrom, STAGE_TO } else nil
 	coach.OfferW = if mt.Touch then room * mt.W / mt.H else nil
 	layoutCoach(mt)
+	-- one popup at a time (owner, 2026-12-27: "make sure that there isn't any overlap when there are popups in the hud so that the ui
+	-- doesnt look cluttered"): while an offer, a banner, a tip or the large CALL THEM BACK! is up, the side cards step aside and the notices wait
+	local popup = coach.Offer or (M.LuckBanner ~= nil and M.LuckBanner.Bottom() > 0) or tip or lp:GetAttribute("TunnelCard") == true
+		or (callBack and (mt.Touch or lp:GetAttribute("CallBackDocked") ~= true))
+	welcome.Wait = popup
 	layoutWelcome(mt)
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
 		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.075 else capBottom), if mt.Touch then math.min(0.62, room - 0.06) else 0.92,
-			if tip then ASIDE elseif mt.Touch then { stageFrom + 0.03, STAGE_TO - 0.015 } else nil) -- the clover and the tag stand out of it
+			if tip then ASIDE elseif mt.Touch then { stageFrom + 0.05, STAGE_TO - 0.015 } else nil) -- the clover, the sun and the tag stand out of it
 	end
 	local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
-	local away = mt.Touch and (coach.Offer or banner > 0 or tip or callBack or lp:GetAttribute("TunnelCard") == true)
+	local away = popup
 	placeRight(mt, away)
 	if M.Toasts then
 		M.Toasts.SetHeld(lp:GetAttribute("TunnelCard") == true, "TunnelCard") -- it stands where they do
 		local topY = math.max(banner, capBottom, if mt.Touch then (if flight then 0.165 else 0.2) else math.max(0.115, 0.04 + pushTop)) -- in flight between the section pill and the ring pays
-		local lane, alone = nil, window == true -- with a window open one notice at a time: a stack would reach up over the window's buttons
+		local lane, alone = nil, window or popup -- with a window open one notice at a time: a stack would reach up over the window's buttons
 		if mt.Touch then
 			local r = right.Rect
 			local column = r and not away and hudMode == "Hub" and (right.Rested.Visible or (right.Grown and right.Grown.Visible))
 			local foot = math.max(banner, if coach.H > 0 then coach.Top + coach.H else 0, if tip then events.Tip.Position.Y.Scale + events.Tip.Size.Y.Scale else 0, if column then r[4] else 0)
 			topY = math.max(topY, foot + 0.034) -- a notice's tap box is taller than the notice
-			alone = hudMode ~= "Hub" or training or window or callBack
+			alone = alone or hudMode ~= "Hub" or training or callBack
 			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, if callBack then 0.73 else 1 - 100 / mt.W } -- they reach down beside the jump button, 95 px from the edge
 			local free = if hudMode == "Launch" and M.LaunchUI then M.LaunchUI.Free() else nil
 			if window then
@@ -1430,7 +1439,7 @@ function HUDController.Init(ctx)
 			layout(lastMt) -- coach line off / back, toasts under the training counter
 		end
 	end)
-	for _, mark in { "CallBack", "TunnelCard" } do
+	for _, mark in { "CallBack", "CallBackDocked", "TunnelCard" } do
 		lp:GetAttributeChangedSignal(mark):Connect(function()
 			if lastMt then
 				layout(lastMt)
