@@ -7,7 +7,7 @@ import sys
 import time
 
 BLENDER = r"C:\Users\kgsat\Documents\Scheduler\build\tools\blender-4.3.2-windows-x64\blender.exe"
-SLOTS = 5
+SLOTS = 8
 DIR = pathlib.Path(__file__).resolve().parents[2] / "qa" / ".blender_slots"
 
 
@@ -30,7 +30,7 @@ def main():
         else:
             time.sleep(1)
     try:
-        p = subprocess.Popen([BLENDER, "-b", "--factory-startup", "-t", "3", "-P", sys.argv[1], "--", *sys.argv[2:]])
+        p = subprocess.Popen([BLENDER, "-b", "--factory-startup", "-t", "3", "-P", sys.argv[1], "--", *sys.argv[2:]], creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)  # films in Studio go first
         while p.poll() is None:
             mine.touch()
             time.sleep(1)
