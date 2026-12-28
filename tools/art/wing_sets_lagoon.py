@@ -1,8 +1,9 @@
-"""The models of the Starsea Wings' film, "The catch" (docs/SET_FILMS.md section 6, src/client/Cine/SetsLagoon.luau): a lagoon whose ground is the
-night sky, its reefs, an island with one palm, a round boat with a rod that bends, a straw hat, a huge round old fish whose veil fins wave and fold, a
-pearl, small fish, what water does (crown, ring of bubbles, wake, ripples, the edge the lens stands behind) and a rainbow. How to build it: setkit.py.
+"""The models of the Starsea Wings' film, "The sleeper in the reef" (docs/SET_FILMS.md "15 Starsea", src/client/Cine/SetsLagoon.luau): a blue bowl under
+water whose ground is the night sky, its reefs, an arch of rock, the giant that sleeps there and lifts its fins like wings, small fish, a ring of
+bubbles and the water over it all. How to build it: setkit.py. The boat, the island and the old fish, which the film left on 2026-12-28, are in git
+(ac225fbd).
 
-The water lies at y = 0. The boat's rod points toward +X; all fish look toward -Z."""
+The water lies at y = 0; all fish look toward -Z."""
 import math
 import os
 import sys
@@ -21,24 +22,17 @@ P("coral", (226, 74, 116), (255, 164, 150), W)
 P("coral2", (244, 126, 52), (255, 214, 116), W)
 P("coral3", (126, 78, 214), (214, 164, 255), C)
 P("kelp", (22, 132, 116), (132, 236, 150), SEA)
-P("sandy", (236, 190, 128), (255, 240, 198), W)
-P("trunk", (140, 84, 58), (226, 164, 104), W)
-P("palm", (28, 138, 96), (150, 232, 104), SEA)
-P("wood", (150, 74, 48), (244, 172, 100), W)
-P("wood2", (214, 86, 70), (255, 150, 110), W)
-P("rope", (236, 206, 150), (255, 244, 212), W)
-P("straw", (236, 178, 76), (255, 232, 146), W)
 P("band", (214, 62, 82), (246, 104, 104), W)
-P("koi", (255, 232, 196), (255, 138, 92), W)
-P("scale", (255, 122, 86), (255, 178, 122), W)
-P("veil", (22, 132, 190), (150, 246, 232), SEA)
-P("lip", (222, 84, 104), (255, 138, 138), W)
 P("white", (222, 238, 250), (255, 255, 255), C)
-P("iris", (255, 176, 60), (255, 222, 112), W)
 P("pupil", (16, 20, 58), (26, 32, 82), C)
 P("foamy", (206, 246, 248), (255, 255, 255), SEA)
-P("ripple", (150, 238, 240), (206, 252, 250), SEA)
 P("fish", (255, 142, 64), (255, 214, 96), W)
+P("hide", (18, 38, 110), (58, 112, 214), SEA)                           # the giant
+P("hide2", (30, 66, 156), (104, 166, 236), SEA)
+P("belly", (108, 156, 206), (226, 246, 250), SEA)
+P("pearl", (150, 178, 222), (255, 250, 240), C)
+P("fin", (28, 62, 168), (74, 214, 226), SEA)
+P("fin2", (42, 40, 150), (130, 120, 246), C)
 
 
 def brick(size, bevel=.2, taper=(1, 1)):
@@ -64,25 +58,13 @@ def out(s):
     return s if S._volume(s) > 0 else S.Solid(s.v, [q[::-1] for q in s.f], s.soft)
 
 
-def fin(rows, n=10, power=2.0):
-    """a wing-like body along x: rows = (x, y, z of its middle, its depth along z, its thickness)"""
-    rings = []
-    for x, y, z, c, t in rows:
-        ring = []
-        for i in range(n):
-            a = math.tau * i / n
-            u, v = math.cos(a), math.sin(a)
-            ring.append((x, y + t / 2 * math.copysign(abs(v) ** (2 / power), v), z + c / 2 * math.copysign(abs(u) ** (2 / power), u)))
-        rings.append(ring)
-    return out(S.loft(rings, 60))
-
-
 def star(r):
     """a small block of light on its corner, 8 triangles"""
     return S.Solid([(r, 0, 0), (-r, 0, 0), (0, r, 0), (0, -r, 0), (0, 0, r), (0, 0, -r)], [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)], 10)
 
 
 # ------------------------------------------------------------------------------------------------ the place
+
 
 @T.model
 def LagoonDeep():
@@ -134,191 +116,10 @@ def LagoonReef():
 
 
 @T.model
-def LagoonIsle():
-    m = T.Set("LagoonIsle", grow=1.7)
-    m.add(S.ball((30, 9, 25), n=14, m=8, power=2.5), "sandy", at=(0, -1.4, 0))
-    m.add(brick((22, 30, 18), .2, (1.2, 1.2)), "rockw", at=(0, -17, 0))
-    for x, z, w, a in ((10.4, 5, 6, 20), (13, -1, 4.4, 50), (-10, 6.4, 5, -20), (-11, -6, 6.6, 10)):
-        m.add(brick((w, w * .8, w * .9), .28), "white", at=(x, .6, z), rot=(0, a, 6), tone=((150, 176, 204), (236, 246, 250)))
-    p = [S.bezier(((-3, 1.8, 0), (-5, 12, 0), (2, 21, 1), (10, 24.6, 1.4)), i / 8) for i in range(9)]   # the palm leans far over
-    for i in range(8):
-        m.add(along(p[i], p[i + 1], (2.7 - .13 * i, 2.7 - .13 * i), (1.16, 1.16), more=.5, bevel=.26), "trunk")
-    top = np.array(p[-1])
-    for k, (a, L) in enumerate(((0, 12), (52, 13), (105, 12), (160, 13.4), (212, 12), (262, 13), (312, 12.4))):
-        d = np.array((math.sin(math.radians(a)), 0, math.cos(math.radians(a))))
-        q = [S.bezier((top, top + d * L * .4 + (0, 4, 0), top + d * L * .8 + (0, 1.6, 0), top + d * L + (0, -5, 0)), i / 4) for i in range(5)]
-        for i in range(4):
-            m.add(along(q[i], q[i + 1], ((4.4, 4.8, 4, 2.6)[i], .8), ((1.1, .84, .66, .3)[i], 1), z=(0, 1, 0), more=.5, bevel=.3), "palm")
-    for x, z in ((1, .8), (-.8, 1), (.2, -1)):
-        m.add(S.ball((2, 2.1, 2), n=8, m=5), "trunk", at=(top[0] + x, top[1] - 1.4, top[2] + z), tone=((96, 54, 48), (170, 104, 74)))
-    return m
-
-
-@T.model
-def LagoonRim():
-    """soft blocks of cloud where the water ends"""
-    r = np.random.default_rng(6)
-    m = T.Set("LagoonRim", grow=1)
-    for i in range(84):
-        a = math.radians(i * 360 / 84)
-        d = 158 + r.uniform(-5, 11)
-        w = r.uniform(13, 27)
-        m.add(brick((w, w * r.uniform(.5, .9), w * .85), .26, (.9, .9)), "cloud", at=(d * math.sin(a), r.uniform(-2, 4), d * math.cos(a)), rot=(r.uniform(-5, 5), math.degrees(a) + r.uniform(-20, 20), r.uniform(-5, 5)))
-    return m
-
-
-@T.model
-def LagoonTower():
-    """a tower of cloud out of soft blocks, 110 high; it stands on 0"""
-    r = np.random.default_rng(21)
-    m = T.Set("LagoonTower", grow=1.2, reach=30)
-    for i in range(34):
-        u = (i + .5) / 34
-        a, d = i * 2.4, (44 * (1 - u) ** .8 + 3) * r.uniform(.45, 1)
-        w = 34 * (1 - .52 * u) * r.uniform(.75, 1.15)
-        m.add(brick((w, w * r.uniform(.78, .96), w), .24, (.92, .92)), "cloud", at=(d * math.sin(a), 100 * u ** .92, .7 * d * math.cos(a)), rot=(r.uniform(-6, 6), r.uniform(-24, 24), r.uniform(-6, 6)))
-    return m
-
-
-@T.model
 def LagoonWater():
     """the water itself: the film makes it see-through"""
     m = T.Set("LagoonWater", grow=1, least=0)
     m.add(S.lathe([(0, -.4), (156, -.4), (156, 0), (0, 0)], n=36), "tint", part="TintWater")
-    return m
-
-
-@T.model
-def LagoonRipples():
-    """pale strokes on the water, longer the farther out"""
-    r = np.random.default_rng(9)
-    m = T.Set("LagoonRipples", grow=1, least=0)
-    for i in range(80):
-        d, a = 24 + 116 * (i / 80) ** .8, i * 137.5 + r.uniform(-14, 14)
-        w = r.uniform(3, 7) * (.7 + d / 70)
-        if d * math.cos(math.radians(a)) > 12:                          # here the low lenses stand
-            continue
-        m.add(brick((w, .16, w * r.uniform(.1, .16)), .45), "ripple", at=(d * math.sin(math.radians(a)), .12, d * math.cos(math.radians(a))), rot=(0, r.uniform(-24, 24), 0))
-    return m
-
-
-# ------------------------------------------------------------------------------------------------ the boat and what is in it
-
-@T.model
-def LagoonBoat():
-    m = T.Set("LagoonBoat", grow=1.8)
-    outer, inner = [(2.2, -1.5), (3.7, -.9), (4.5, .3), (4.75, 1.7)], [(4.2, 1.7), (3.9, .5), (0, .45)]
-    m.add(S.lathe(outer + inner, n=18), "wood", tone=((132, 60, 48), (240, 166, 98)))
-    for y, r, p in ((.55, 4.62, "wood2"), (-.35, 4.2, "wood")):
-        m.add(S.hoop([(r - .2, -.3), (r + .22, -.2), (r + .22, .2), (r - .2, .3)], n=18), p, at=(0, y, 0), rot=(90, 0, 0))
-    m.add(S.tube([(4.5 * math.sin(math.tau * i / 18), 1.75, 4.5 * math.cos(math.tau * i / 18)) for i in range(18)], .42, n=6, closed=True), "rope")
-    m.add(brick((2.5, .5, 8.2), .3), "wood2", at=(-1.5, 2.05, 0))       # the seat
-    for a in (45, 135, 225, 315):
-        t = math.radians(a)
-        m.add(S.ball((1, 1.5, 1), n=8, m=5, power=2.4), "band", at=(4.85 * math.sin(t), .85, 4.85 * math.cos(t)))
-    m.add(along((3.5, .4, 1.9), (3.7, 2.7, 1.9), (.6, .6), (.9, .9)), "wood2")        # the rest of the rod
-    m.add(along((-3.7, .4, -1.9), (-4, 5.4, -1.9), (.7, .7), (.8, .8)), "wood")     # the post for his hat
-    m.add(S.ball((1, 1, 1), n=8, m=5), "band", at=(-4, 5.5, -1.9))
-    return m
-
-
-ROD = [2.4, 1.9, 1.7, 1.5, 1.3]
-
-
-@T.model
-def LagoonRod():
-    """five pieces, each from 0 along +x: the film sets them one behind the other"""
-    m = T.Set("LagoonRod", loose=True, grow=1, least=0)
-    w = .34
-    for i, L in enumerate(ROD):
-        m.add(along((-.05, 0, 0), (L + .05, 0, 0), (w, w), (.8, .8), bevel=.3), "straw" if i % 2 else "wood", part=f"Seg{i + 1}")
-        w *= .8
-    m.add(along((-.9, 0, 0), (.7, 0, 0), (.52, .52), bevel=.3), "band", part="Seg1")
-    m.add(S.lathe([(.3, -.22), (.36, -.14), (.36, .14), (.3, .22)], n=10), "band", at=(1, -.4, 0), rot=(90, 0, 0), part="Seg1")
-    return m
-
-
-@T.model
-def LagoonHat():
-    m = T.Set("LagoonHat", grow=1.4, least=0)
-    m.add(S.lathe([(1.0, .1), (1.95, -.12), (2.05, .02), (1.1, .3), (.98, 1.1), (.7, 1.42), (0, 1.5)], n=12), "straw")
-    m.add(S.lathe([(1.1, .22), (1.16, .3), (1.1, .62), (1.02, .66)], n=12), "band")
-    return m
-
-
-@T.model
-def LagoonFloat():
-    m = T.Set("LagoonFloat", grow=1.4, least=0)
-    m.add(S.lathe([(0, -.7), (.5, -.35), (.62, 0)], n=10), "white")
-    m.add(S.lathe([(.62, 0), (.5, .35), (.12, .66), (.1, 1.2), (0, 1.2)], n=10), "band")
-    return m
-
-
-@T.model
-def LagoonPearl():
-    m = T.Set("LagoonPearl", grow=1, least=0)
-    m.add(S.ball((1.5, 1.5, 1.5), n=12, m=8), "white", tone=((196, 206, 255), (255, 252, 246)))
-    m.add(S.ball((.36, .3, .2), n=6, m=4), "glow", at=(-.36, .4, -.52), part="GlowSpark")
-    return m
-
-
-# ------------------------------------------------------------------------------------------------ who lives here
-
-def ray(pts, widths, t, wide):
-    """one lobe of a veil fin through pts; wide = the way its width lies, t = its thickness in the middle"""
-    p, rings = [np.array(q, float) for q in pts], []
-    for i, q in enumerate(p):
-        d = p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]
-        n = np.cross(d, np.array(wide, float))
-        n /= np.linalg.norm(n)
-        w = np.cross(n, d)
-        w /= np.linalg.norm(w)
-        rings.append([tuple(q + w * widths[i] / 2 * math.cos(a) + n * t / 2 * math.sin(a)) for a in (math.tau * k / 8 for k in range(8))])
-    return out(S.loft(rings, 60))
-
-
-PALE = ((96, 226, 226), (255, 240, 176))
-
-
-@T.model
-def LagoonElder():
-    """a round old fish, 17 wide. Body; LookL LookR LidL LidR about (4.7, 2.6, -7.9), a lid is open as built and shut at -90 about x; BrowL BrowR; Whisk1 about
-    (2, -2.9, -10), Whisk2 about (8.4, -4, -12.6); the veils: InL InR about (7, -1, -3), OutL OutR about (22, -2, -3); Tail1 about z = 9, Tail2 about z = 21"""
-    m = T.Set("LagoonElder", loose=True, grow=1.5, least=0)
-    m.add(S.ball((17, 17.4, 21), n=18, m=11, power=2.25), "koi", part="Body")
-    for k in range(4):                                                  # rows of blunt scales over his back
-        for i in range(-2, 3):
-            a, z = math.radians(24 * i + (12 if k % 2 else 0)), -1.6 + 3 * k
-            r = 8.35 * math.sqrt(max(.1, 1 - (z / 10.6) ** 2))
-            m.add(brick((3, 1, 3.2), .34), "scale", at=(r * math.sin(a), r * math.cos(a) * 1.02, z), rot=(math.degrees(math.asin(min(z / 11.5, .9))), 0, -math.degrees(a)), part="Body")
-    m.add(S.hoop([(.75, -.5), (1.5, -.4), (1.5, .4), (.75, .5)], n=12), "lip", at=(0, -2.7, -10.5), rot=(0, 0, 0), part="Body")     # a tiny round mouth
-    m.add(S.ball((1.7, 1.7, .6), n=10, m=5), "pupil", at=(0, -2.7, -10.3), part="Body")
-    for s in (-1, 1):
-        side = "R" if s > 0 else "L"
-        m.add(S.ball((3, 2.2, 1.6), n=8, m=5), "lip", at=(s * 5.4, -2, -8), rot=(0, -s * 32, 0), part="Body", tone=((255, 132, 122), (255, 168, 146)))
-        e = np.array((s * 4.7, 2.6, -7.9))
-        m.add(S.ball((5.4, 5.4, 5.4), n=14, m=9), "white", at=tuple(e), part="Body")
-        f = np.array((s * .16, -.02, -1.0))
-        m.add(S.ball((3.8, 3.8, 1.5), n=14, m=6), "iris", at=tuple(e + f * 2.3), rot=(0, -s * 9, 0), part="Look" + side)
-        m.add(S.ball((2.4, 2.4, 1.1), n=12, m=6), "pupil", at=tuple(e + f * 2.85), rot=(0, -s * 9, 0), part="Look" + side)
-        m.add(S.ball((.9, .9, .5), n=8, m=4), "white", at=tuple(e + f * 3.2 + (-.6, .7, 0)), part="Look" + side, tone=((255, 255, 255), (255, 255, 255)))
-        dome = [(2.95 * math.cos(t), 2.95 * math.sin(t)) for t in (math.radians(d) for d in (0, 25, 50, 72, 90))]
-        m.add(S.lathe([(2.6, 0)] + dome, n=14), "scale", at=tuple(e), part="Lid" + side)
-        m.add(S.ball((4.6, 1.5, 1.9), n=10, m=6, power=2.6), "white", at=(s * 4.8, 7.2, -8), rot=(-18, 0, -s * 12), part="Brow" + side)
-        m.add(S.tube([(s * 1.5, -3, -9.8), (s * 4, -2.7, -11.6), (s * 6.6, -3.2, -12.4), (s * 8.7, -4, -12.6)], [.55, .5, .42, .36], n=6), "scale", part="Whisk1" + side)
-        m.add(S.tube([(s * 8.3, -3.9, -12.6), (s * 10.4, -5.2, -13), (s * 12, -5.6, -13.8), (s * 13, -4.8, -14.6)], [.36, .32, .26, .14], n=6), "scale", part="Whisk2" + side)
-        for k in range(5):                                              # the veil at his side, five lobes, each before or behind the next
-            q, z = 2 - k, -3 + (.4 if k % 2 else -.4)
-            m.add(ray([(s * 6.4, q * .9 - 1, z), (s * 13, q * 2 - 1.6, z), (s * 22.4, q * 3.7 - 2, z)], (2.4, 3.6, 5.6), 1, (0, 1, 0)), "veil", part="In" + side, up=(s, 0, 0), tone=((22, 132, 190), (96, 226, 226)))
-            m.add(ray([(s * 21.4, q * 3.55 - 2, z), (s * 27, q * 4.7 - 2.3, z), (s * 32, q * 5.8 - 3, z), (s * (36 - abs(q)), q * 6.7 - 4, z)], (5.5, 7, 7, 2.6), .95, (0, 1, 0)), "veil", part="Out" + side, up=(s, 0, 0), tone=PALE)
-        m.add(ray([(s * 2, -7, 0), (s * 3, -11, 2.4), (s * 3.4, -15, 6)], (3, 4, 1.6), .9, (0, 0, 1)), "veil", part="Body", up=(0, -1, 0), tone=PALE)
-    for k in range(4):                                                  # the crest
-        m.add(ray([(0, 7.4, -2 + 2.4 * k), (.2, 11.6, 1.4 + 3 * k), (0, 15.6 - k, 6 + 3.6 * k)], (3, 4.6, 1.8), 1, (0, 0, 1)), "veil", part="Body", tone=PALE)
-    m.add(along((0, 0, 8), (0, .4, 13), (4.4, 7.4), (.6, .9), z=(0, 1, 0), bevel=.3), "koi", part="Tail1")
-    for k in range(5):
-        q, x = 2 - k, .35 if k % 2 else -.35
-        m.add(ray([(x, q * .9 + .3, 11), (x, q * 2.2 + .3, 15.6), (x, q * 3.8, 21.6)], (2.2, 4, 5.8), 1, (0, 1, 0)), "veil", part="Tail1", up=(0, 0, 1), tone=((22, 132, 190), (96, 226, 226)))
-        m.add(ray([(x, q * 3.7, 20.6), (x, q * 5.2 - .6, 27), (x, q * 6.4 - 1.6, 32), (x, q * 7.4 - 3, 36.6 - abs(q))], (5.7, 7.4, 6.8, 2.4), .95, (0, 1, 0)), "veil", part="Tail2", up=(0, 0, 1), tone=PALE)
     return m
 
 
@@ -332,27 +133,6 @@ def LagoonFry():
     for s in (-1, 1):
         m.add(S.ball((.4, .8, .8), n=8, m=4), "white", at=(s * .62, .3, -.86), rot=(0, s * -20, 0))
         m.add(S.ball((.3, .46, .46), n=6, m=4), "pupil", at=(s * .78, .3, -.98), rot=(0, s * -20, 0))
-    return m
-
-
-# ------------------------------------------------------------------------------------------------ what water does
-
-@T.model
-def LagoonCrown():
-    """water thrown up in a ring: 8 across, 7 high"""
-    r = np.random.default_rng(8)
-    m = T.Set("LagoonCrown", grow=1.3, least=0)
-    for i in range(17):
-        a = math.tau * (i + r.uniform(-.2, .2)) / 17
-        d = np.array((math.sin(a), 0, math.cos(a)))
-        h, o = r.uniform(2.6, 6.2), r.uniform(1.4, 3)
-        q = [S.bezier((d * 2.6 + (0, -1, 0), d * 2.9 + (0, h * .6, 0), d * (2.8 + o * .5) + (0, h, 0), d * (2.8 + o) + (0, h * .92, 0)), k / 3) for k in range(4)]
-        w = r.uniform(.8, 1.25)
-        for k in range(3):
-            m.add(along(q[k], q[k + 1], (w * (1.15 - .3 * k), w * (.8 - .2 * k)), (.78, .8), z=d, more=.35, bevel=.34), "foamy")
-        for k in range(2):
-            t = r.uniform(.35, .8)
-            m.add(S.ball((t, t * 1.15, t), n=6, m=4), "foamy", at=tuple(q[3] + d * r.uniform(.3, 1.6) + (r.uniform(-.6, .6), r.uniform(-.8, 1.9), r.uniform(-.6, .6))))
     return m
 
 
@@ -370,39 +150,105 @@ def LagoonRing():
 
 
 @T.model
-def LagoonWake():
-    """behind something that goes toward -Z: two arms of foam, 26 long"""
-    m = T.Set("LagoonWake", grow=1, least=0)
-    r = np.random.default_rng(5)
+def LagoonArch():
+    """an arch of rock, 92 wide inside; its 0 is the middle of the circle, it stands in the x y plane"""
+    r = np.random.default_rng(9)
+    m = T.Set("LagoonArch", grow=1.3)
+    for k in range(-2, 15):
+        a = math.radians(15 * k)
+        x, y = 53 * math.cos(a), 53 * math.sin(a)
+        m.add(brick((15.5, r.uniform(14, 19), r.uniform(15, 20)), .24, (1.1, 1)), "rockw", at=(x, y, r.uniform(-1.5, 1.5)), rot=(0, r.uniform(-8, 8), 15 * k - 90))
+        if k % 2:
+            m.add(brick((9, 8, 9), .3), "rockw", at=(x * 1.02, y * 1.02, 8 * (1 if k % 4 == 1 else -1)), rot=(r.uniform(-20, 20), 30, 15 * k))
+        if 1 <= k <= 11 and k % 2 == 0:                                 # what grows on it hangs down into the opening
+            for i in range(3):
+                x2, y2 = 45.6 * math.cos(a + .05 * (i - 1)), 45.6 * math.sin(a + .05 * (i - 1))
+                m.add(along((x2, y2 + 2, 5 * (i - 1)), (x2 + r.uniform(-1, 1), y2 - r.uniform(5, 11), 5 * (i - 1) + 1), (2, .8), (.4, .6)), "kelp")
+    for a, z, w, p in ((30, 7, 9, "coral"), (52, 8, 6.4, "coral3"), (100, 8, 8, "coral2"), (133, 8, 9.4, "coral"), (158, 9, 7, "coral3"), (12, 8, 6.6, "coral2")):
+        t = math.radians(a)
+        m.add(S.ball((w, w * .8, w), n=10, m=6, power=2.3), p, at=(50 * math.cos(t), 50 * math.sin(t), z))
+    return m
+
+
+# ------------------------------------------------------------------------------------------------ the giant
+
+BACK = [(-36, 9, 5, 0), (-33, 15, 8.5, .5), (-26, 20, 12, 1.5), (-12, 23, 15, 2.5), (6, 21, 15, 2.5), (26, 15, 11, 1.5), (44, 8, 6.5, .5), (56, 4.5, 4, 0)]     # z, half its width, half its height, middle
+JAW = [(-35, 8, 4, -4.4), (-31, 14.4, 7.4, -5), (-22, 19, 10, -6), (-8, 20.6, 12, -6.5), (10, 18.4, 12, -6), (30, 11, 8, -4), (46, 5.6, 4.6, -2)]
+EYE = (17, 2.6, -25)                                                # the film turns the lids about it; it looks 42 degrees out
+
+
+def hull(rows, n=16, power=2.7):
+    return out(S.loft([[(w * math.copysign(abs(math.cos(a)) ** (2 / power), math.cos(a)), y + h * math.copysign(abs(math.sin(a)) ** (2 / power), math.sin(a)), z)
+                        for a in (math.tau * i / n for i in range(n))] for z, w, h, y in rows], 46))
+
+
+def on(z, deg, more=0.0, power=2.7):
+    """a point on its back: deg = 90 on top, 0 at its side"""
+    w, h, y = (np.interp(z, [r[0] for r in BACK], [r[i] for r in BACK]) for i in (1, 2, 3))
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return ((w + more) * math.copysign(abs(c) ** (2 / power), c), y + (h + more) * abs(s) ** (2 / power), z)
+
+
+@T.model
+def LagoonGiant():
+    """a sleeper as large as a house, 46 wide and 92 long; its nose is at z -36. Its fins stand like wings in the x y plane: In turns about (19, 2, 0),
+    Out about the end of In. The lids are domes over the eyes, open as they are here"""
+    r = np.random.default_rng(15)
+    m = T.Set("LagoonGiant", loose=True, grow=1.5, least=900)
+    m.add(hull(BACK), "hide", part="Body")
+    m.add(hull(JAW), "belly", part="Body")
+    for x in (-10.5, -6.3, -2.1, 2.1, 6.3, 10.5):                        # the folds of its throat
+        m.add(along((x * .8, -9.4 + .05 * abs(x), -31.6), (x, -16.6 + .1 * abs(x), -14), (2.5, 2.4), more=3, bevel=.34), "belly", part="Body")
+    m.add(brick((13, 4.6, 8), .28, (.8, .8)), "pearl", at=(0, 5.4, -33.4), rot=(14, 0, 0), part="Body")
+    for i, z in enumerate((-26, -18.6, -11, -3, 5.4, 14, 23, 32)):       # plates from its brow to its tail
+        p = on(z, 90)
+        m.add(brick((10.6 - i, 4.4, 7.6), .28, (.72, .8)), "pearl" if i % 2 == 0 else "hide2", at=(0, p[1] + .5, z), rot=(-9 + 3.4 * i, 0, 0), part="Body")
     for s in (-1, 1):
-        for k in range(11):
-            z = 1.4 + 2.2 * k
-            w = (1.5 - .09 * k) * r.uniform(.8, 1.2)
-            m.add(brick((w, w * .5, w * r.uniform(1.2, 1.9)), .36), "foamy", at=(s * (2 + .34 * z) + r.uniform(-.3, .3), .06, z), rot=(0, s * 20 + r.uniform(-16, 16), 0))
-    for k in range(9):
-        w = r.uniform(.8, 1.5)
-        m.add(brick((w, w * .4, w * 1.6), .36), "foamy", at=(r.uniform(-1.4, 1.4), .03, 1.5 + 1.9 * k), rot=(0, r.uniform(-30, 30), 0))
-    return m
-
-
-@T.model
-def LagoonLip():
-    """the edge of the water right before the lens, 60 wide"""
-    r = np.random.default_rng(12)
-    m = T.Set("LagoonLip", grow=1, least=0)
-    for i in range(30):
-        x = -29 + 2 * i
-        m.add(brick((2.3, .3 + .12 * math.sin(i * .9), .7), .4), "foamy", at=(x, .02 + .1 * math.sin(i * .9), r.uniform(-.06, .06)), rot=(0, 0, 5 * math.cos(i * .9)))
-    return m
-
-
-@T.model
-def LagoonBow():
-    """a rainbow, 100 across"""
-    m = T.Set("LagoonBow", grow=1, least=0)
-    for k, (a, b) in enumerate((((250, 92, 110), (255, 128, 136)), ((255, 166, 72), (255, 198, 110)), ((255, 232, 106), (255, 244, 156)), ((108, 226, 150), (160, 246, 184)), ((92, 172, 255), (146, 206, 255)), ((168, 122, 250), (202, 164, 255)))):
-        R = 50 - 2.5 * k
-        m.add(out(S.hoop([(R - 2.5, -.6), (R, -.6), (R, .6), (R - 2.5, .6)], n=30, spin=-92, span=184)), "white", tone=(a, b), part="Band", up=(1, 0, 0))
+        for i, z in enumerate((-15, -6, 3, 12, 21)):
+            for k, deg in enumerate((66, 40)):
+                p = on(z + 3 * k, deg)
+                m.add(brick((8.4 - .6 * i, 3, 8.6), .3, (.8, .8)), "hide2", at=(s * p[0], p[1], p[2]), rot=(2.4 * i, 0, s * (deg - 90)), part="Body")
+        # the eye: a ring of pearl, a dark ball, a disc that shines, a tall pupil; a heavy brow drawn down to the nose
+        yaw = -42 * s
+        look = S.turn(0, yaw, 0)
+        m.add(S.hoop([(6.9, -1.6), (9, -1.2), (9, 1.2), (7, 1.8)], n=16), "pearl", at=tuple(np.array(EYE) * (s, 1, 1) + look @ np.array((0, 0, -1.6))), rot=(0, yaw, 0), part="Body")
+        m.add(S.ball((13.6, 13.6, 13.6), n=14, m=9), "pupil", at=(s * EYE[0], EYE[1], EYE[2]), part="Body")
+        for size, far, paint, part in (((10.4, 10.8, 3), 5.7, "glow", "GlowEyeR" if s > 0 else "GlowEyeL"), ((3.6, 8.6, 2), 6.8, "pupil", "Body"), ((2.1, 2.3, 1.2), 7.6, "white", "Body")):
+            at = np.array(EYE) * (s, 1, 1) + look @ np.array(((2.4 * s if paint == "white" else 0), 2.6 if paint == "white" else 0, -far))
+            m.add(S.ball(size, n=12, m=6), paint, at=tuple(at), rot=(0, yaw, 0), part=part)
+        dome = [(8.3 * math.cos(a), 8.3 * math.sin(a)) for a in (math.radians(b) for b in (-6, 18, 42, 66, 90))]
+        m.add(out(S.lathe([(0, -.9)] + dome[:-1] + [(0, 8.3)], n=14)), "hide2", at=(s * EYE[0], EYE[1], EYE[2]), rot=(0, yaw, 0), part="LidR" if s > 0 else "LidL")
+        m.add(brick((19, 5.4, 9), .28, (.86, .8)), "hide2", at=(s * 15.6, 12.2, -26.6), rot=(8, yaw * .8, s * 15), part="Body")
+        m.add(brick((13, 3.4, 7), .3, (.86, .8)), "pearl", at=(s * 14.6, 15.2, -27), rot=(8, yaw * .8, s * 15), part="Body")
+        # two lobes before its mouth, as a manta has them
+        m.add(along((s * 13.4, -1.6, -31), (s * 14.6, -4.4, -39.4), (5, 3.4), (.8, .9), z=(0, 1, 0), more=2, bevel=.3), "hide2", part="Body")
+        m.add(along((s * 14.6, -4.4, -39.4), (s * 11.6, -6.8, -45), (4.2, 3), (.6, .8), z=(0, 1, 0), more=1.4, bevel=.3), "pearl", part="Body")
+        # the fins: four broad fingers each side, a knee in each, light on the end of every one
+        side = "R" if s > 0 else "L"
+        for k, (deg, far) in enumerate(((32, 46), (18, 44), (4, 38), (-10, 32), (-25, 24))):
+            a, b = math.radians(deg), math.radians(deg + (8 if k == 0 else 3))
+            p0 = np.array((s * 17, 7 - 3.6 * k, 1.1 * k))
+            p1 = p0 + 30 * np.array((s * math.cos(a), math.sin(a), 0))
+            p2 = p1 + far * np.array((s * math.cos(b), math.sin(b), 0))
+            m.add(along(p0, p1, (12 if k else 10, 3.6), (1.16, .8), more=3, bevel=.26), "fin2" if k % 2 else "fin", up=(s * math.cos(a), math.sin(a), 0), tone=((22, 44, 134), (44, 118, 208)) if k % 2 == 0 else ((36, 40, 146), (72, 84, 216)), part="In" + side)
+            m.add(along(p1, p2, (16 if k else 11, 3), (.56 if k else .4, .6), more=4, bevel=.26), "fin", up=(s * math.cos(b), math.sin(b), 0), tone=((44, 118, 208), (150, 250, 236)) if k % 2 == 0 else ((72, 84, 216), (190, 190, 255)), part="Out" + side)
+            for part, p, q in (("GlowIn", p0 + (p1 - p0) * .66, 1.9), ("GlowOut", p1 + (p2 - p1) * .3, 1.7), ("GlowOut", p1 + (p2 - p1) * .66, 1.3)):
+                m.add(star(q), "glow", at=(p[0], p[1], p[2] - 2), part=part + side)
+        m.add(along((s * 15, 10, -1.6), (s * 43.4, 28.2, -1.6), (5, 5.4), (.8, .8), more=3, bevel=.3), "pearl", part="In" + side)       # the bone at the front of the fin
+        m.add(along((s * 43.4, 28.2, -1.6), (s * 74, 55, -1.6), (4.2, 4.6), (.3, .4), more=2, bevel=.3), "pearl", part="Out" + side)
+        for k in range(9):                                              # stars on its skin
+            z, deg = r.uniform(-28, 8), r.uniform(14, 78)
+            p = on(z, deg, .5)
+            m.add(star(r.choice([.5, .7, 1])), "glow", at=(s * p[0], p[1], p[2]), part="GlowSkin")
+    for p, w, paint in (((8.4, 17.4, -4), 5, "coral"), ((-9, 17, 5), 6, "coral2"), ((5, 17.6, 9), 4, "coral3")):            # so long has it slept
+        m.add(S.ball((w, w * .8, w), n=10, m=6, power=2.3), paint, at=p, part="Body")
+    for k in range(5):
+        a = math.radians(72 * k)
+        m.add(along((-6, 16, -7), (-6 + 2.4 * math.sin(a), 22 + (k % 2), -7 + 2.4 * math.cos(a)), (1.7, 1.7), (.6, .6), z=(.3, 0, 1)), "coral3", part="Body")
+    for a in (60, 90, 120):                                             # its tail
+        t = math.radians(a)
+        m.add(along((0, 0, 52), (26 * math.cos(t), 24 * math.sin(t), 74), (11, 3), (.5, .6), z=(1, 0, 0), more=2, bevel=.26), "fin", part="Body")
+        m.add(along((0, 0, 52), (20 * math.cos(t), -18 * math.sin(t), 72), (10, 3), (.5, .6), z=(1, 0, 0), more=2, bevel=.26), "fin", part="Body")
     return m
 
 

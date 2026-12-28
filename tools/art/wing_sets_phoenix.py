@@ -1,6 +1,7 @@
-"""The models of the Frost Phoenix Wings' film, "The hatching" (docs/SET_FILMS.md section 6, src/client/Cine/SetsPhoenix.luau): a cathedral of ice
-with a hole in its roof, a nest, an egg of ice blocks that comes apart along its own seams, the eye that all three of them share, the chick, the grown
-bird in pieces that follow each other, the glacier above, the flowers that carry the stats, the feather. How to build it: setkit.py.
+"""The models of the Frost Phoenix Wings' film, "The hatching" (docs/SET_FILMS.md "8 Frost Phoenix", src/client/Cine/SetsPhoenix.luau): a cathedral of ice
+with a hole in its roof, a nest, an egg of ice blocks that comes apart along its own seams, the eye that the egg and the bird share and the grown bird
+in pieces that follow each other, with wings of its own. How to build it: setkit.py. The chick, the glacier, the flowers, the cap and the feather,
+which the film left on 2026-12-28, are in git (ac225fbd).
 
 Animals look toward -Z. The egg's window looks toward +Z, where the tunnel comes in."""
 import math
@@ -27,7 +28,6 @@ P("down", (158, 202, 248), (252, 254, 255))
 P("downblue", (104, 174, 242), (204, 238, 255))
 P("lilac", (140, 112, 234), (214, 192, 255))
 P("teal", (20, 122, 210), (96, 232, 247))
-P("root", (62, 60, 176), (120, 126, 236))
 P("beak", (238, 134, 38), (255, 210, 96))
 P("mouth", (190, 60, 90), (240, 120, 130))
 P("eyeball", (34, 60, 150), (12, 16, 56))
@@ -332,77 +332,6 @@ def PhoenixEye():
 
 # ------------------------------------------------------------------------------------------------ the chick
 
-def down(m, part, c, rad, size, r, tone, skip=None, lift=15, close=(.86, .56)):
-    """a ball of down: an egg-shaped body under rows of tufts that hang from its crown; tone(way out) -> (root, tip)"""
-    c, rad = np.array(c, float), np.array(rad, float)
-    m.add(S.ball(tuple(2 * rad), 18, 12), "down", at=tuple(c), part=part, tone=((150, 198, 247), (228, 244, 255)))
-    rows = int(math.pi * rad.mean() / (size[1] * close[1]))
-    for j in range(1, rows):
-        th = math.pi * j / rows
-        k = max(int(round(2 * math.pi * math.sin(th) * (rad[0] + rad[2]) / 2 / (size[0] * close[0]))), 3)
-        for i in range(k):
-            ph = 2 * math.pi * (i + .5 * (j % 2) + r.uniform(-.12, .12)) / k
-            u = np.array((math.sin(th) * math.sin(ph), math.cos(th), math.sin(th) * math.cos(ph)))
-            p, n = c + u * rad, u / rad
-            if skip is None or not skip(p):
-                plume(m, part, p, n, (math.cos(th) * math.sin(ph), -math.sin(th), math.cos(th) * math.cos(ph)), size, r, tone(n / np.linalg.norm(n)), lift)
-
-
-EYE = np.array((2.45, 10.35, -3.75))                                    # the chick's left and right eye, 1.62 across from the middle
-
-
-@T.model
-def PhoenixChick():
-    """13 studs high; its pieces are moved about: the head about 0, 7.4, -.4; a wing about +-4.6, 7.6, .4. Its eyes are PhoenixEye at EYE, 1.62 big"""
-    r = np.random.default_rng(21)
-    m = T.Set("PhoenixChick", loose=True, grow=1.1, least=300)
-
-    def coat(n):
-        if n[2] < -.35 and n[1] < .75:                                 # a white face and belly
-            return (184, 216, 250), (252, 254, 255)
-        return (120, 186, 246), (226, 244, 255)
-    down(m, "Body", (0, 5.35, .5), (5.2, 4.55, 5.4), (2.2, 2.7, .6), r, coat)
-    for x, L, y in ((0, 5.4, 1.9), (-1.5, 4.3, .9), (1.5, 4.3, .9)):
-        feather(m, "teal", (x * .6, 6, 4.6), (x * 1.5, 6.6 + y, 4.8 + L), 2.1, .7, .05, "Body", face=(0, 1, -.3))
-    near = lambda p: min(np.linalg.norm(p - EYE * (s, 1, 1)) for s in (-1, 1))  # noqa: E731
-    down(m, "Head", (0, 9.95, -.6), (4.75, 4.2, 4.4), (1.9, 2.2, .5), r, coat, lambda p: near(p + np.array((0, -.55, 0))) < 1.95 or abs(p[0]) < 1.3 and p[2] < -3.4 and 8.2 < p[1] < 10.6)
-    for i in range(11):                                                # the crown: tufts that stand up a little
-        a = math.tau * (i + .5 * (i > 6)) / (7 if i < 7 else 4)
-        u = np.array((math.sin(a), 0, math.cos(a))) * (1.25 if i < 7 else .4)
-        plume(m, "Head", (u[0], 13.95 - (.18 if i < 7 else 0), -.6 + u[2]), (u[0] * .3, 1, u[2] * .3), u, (1.8, 2, .5), r, coat(np.array((0, .8, 0))), 34 if i < 7 else 52)
-    for s in (-1, 1):                                                  # rosy in its own way: a lilac cheek
-        m.add(S.ball((2, 1.35, .9), 12, 6), "lilac", at=(s * 3.5, 8.15, -4), rot=(8, -s * 40, s * 8), part="Head")
-    for x, z, L, w, lean in ((0, -1.2, 4.4, 1.5, .5), (-1.1, -.4, 3.3, 1.3, -1.7), (1.1, -.4, 3.3, 1.3, 1.7), (0, 1.1, 3.1, 1.3, 0)):
-        feather(m, "teal", (x, 13.2, z), (x + lean, 13.4 + L, z + 1.7), w, .6, .05, "Head", face=(0, .4, -1))
-    m.add(brick((2.2, 1.2, 2.3), .34, (.5, .74)), "beak", at=(0, 9.2, -5.35), rot=(12, 0, 0), part="Beak")
-    m.add(brick((1.8, .7, 1.7), .34), "beak", at=(0, 8.35, -5.1), rot=(-4, 0, 0), part="Jaw", tone=((226, 116, 34), (250, 176, 70)))
-    for s, side in ((-1, "Left"), (1, "Right")):
-        for i, (y, L, w) in enumerate(((7.5, 5.4, 2.3), (6.5, 4.9, 2.2), (5.7, 4, 2))):
-            feather(m, "teal", (s * 4.7, y, -.5 + i * .5), (s * (5.9 + .25 * i), y - 2.6 + .5 * i, L - .7), w, .8, .1, side, face=(s, .2, 0))
-        for i in range(9):
-            q = np.array((s * (5 + .12 * (i // 3)), 8.2 - 1.05 * (i // 3), -1.4 + 1.35 * (i % 3) + .5 * (i // 3)))
-            plume(m, side, q, (s, .25, -.1), (0, -.75, 1), (1.9, 2.3, .55), r, ((108, 178, 244), (214, 240, 255)), 10)
-        m.add(S.ball((1.6, 3.4, 4.2), 10, 7), "downblue", at=(s * 4.7, 7.2, .3), part=side)
-        m.add(S.tube([(s * 1.9, 1.9, .2), (s * 1.95, .6, 0)], [.45, .4], 8), "beak", part="Feet")
-        for a in (-28, 0, 28):
-            m.add(S.tube([(s * 1.95, .34, .1), (s * 1.95 + math.sin(math.radians(a)) * 1.2, .34, -math.cos(math.radians(a)) * 1.2), (s * 1.95 + math.sin(math.radians(a)) * 2.1, .16, -math.cos(math.radians(a)) * 2.1)], [.42, .4, .14], 7, up=(0, 1, 0)), "beak", part="Feet")
-        m.add(S.tube([(s * 1.95, .32, 0), (s * 1.95, .2, 1.3)], [.36, .12], 7, up=(0, 1, 0)), "beak", part="Feet")
-    return m
-
-
-@T.model
-def PhoenixCap():
-    """the snow that lies on him after the sneeze: on his head and shoulders; its 0, 0, 0 is the middle of his head"""
-    r = np.random.default_rng(4)
-    m = T.Set("PhoenixCap", loose=True, grow=1.6, least=500)
-    for x, y, z, s in ((0, 1.05, 0, 1.5), (-.5, .95, .25, 1.0), (.5, .92, -.1, 1.05), (.05, 1.5, .1, .85), (0, .85, .55, 1.0), (.35, .82, .5, .8)):
-        m.add(brick((s, s * .62, s), .32), "snow", at=(x, y, z), rot=(r.uniform(-8, 8), r.uniform(0, 90), r.uniform(-8, 8)), part="Top")
-    for x in (-1.45, 1.45):
-        for q in range(3):
-            m.add(brick((.8, .45, .85), .34), "snow", at=(x + r.uniform(-.25, .25), -.5 + .12 * q, (q - 1) * .32), rot=(r.uniform(-9, 9), r.uniform(0, 90), r.uniform(-9, 9)), part="Side")
-    return m
-
-
 # ------------------------------------------------------------------------------------------------ the grown bird, 1 = its size over the glacier
 
 def skin(rings, n=14, power=2.4):
@@ -499,97 +428,39 @@ def PhoenixBird():
     return m
 
 
-# ------------------------------------------------------------------------------------------------ outside
-
-@T.model
-def PhoenixGlacier():
-    """the ice above: 900 studs of broken floes, ridges on both sides of a long valley (it runs along z), the hole at 0, 0, 0, a level place round 96, 0, 40"""
-    r = np.random.default_rng(9)
-    m = T.Set("PhoenixGlacier", grow=1.45, reach=60)
-    at = []
-    for _ in range(26000):
-        c = np.array((r.uniform(-450, 450), r.uniform(-450, 450)))
-        far = np.linalg.norm(c)
-        gap = 25 + far * .05
-        if far < 52 or np.linalg.norm(c - (96, 40)) < 46 or far > 470:
-            continue
-        if all(abs(c[0] - o[0]) > gap or np.linalg.norm(c - o) > gap for o in at):
-            at.append(c)
-    for x, z in at:
-        far = math.hypot(x, z)
-        valley = 70 * math.sin(z / 150) * min(far / 200, 1)
-        side = max(abs(x - valley) - 105, 0)
-        high = side ** 1.12 * .34 * (.8 + .4 * math.sin(z / 61 + x / 90)) + r.uniform(-3, 5) + (r.uniform(6, 30) if r.random() < .13 and far > 130 else 0)
-        s = (25 + far * .05) * 1.34
-        deep = 34 + high * .5
-        blue = r.random() < .26
-        tilt = 5 + side * .05
-        m.add(brick((s * r.uniform(.9, 1.15), deep, s * r.uniform(.9, 1.15)), .15, (.86, .86)), "ice", at=(x, high - deep / 2, z), rot=(r.uniform(-tilt, tilt), r.uniform(0, 90), r.uniform(-tilt, tilt)), part="Near" if far < 230 else "Far",
-              tone=((26, 84, 200), (110, 188, 250)) if blue else ((74, 142, 232), (246, 252, 255)))
-    m.add(S.lathe([(470, -34), (470, -22), (44, -22)], 26), "deepice", part="Far", tone=((16, 60, 170), (34, 110, 226)))
-    # the hole and its lip
-    for k in range(3):
-        for i in range(12):
-            d = way(i * 30 + 15 * (k % 2) + r.uniform(-3, 3))
-            y = -8 - k * 24
-            m.add(brick((22, 28, 14), .2), "deepice", at=tuple(d * (38 + 2 * k) + (0, y, 0)), rot=(0, i * 30 + 15 * (k % 2), r.uniform(-4, 4)), part="Near", tone=((14 - 3 * k, 44 - 10 * k, 130 - 26 * k), (120 - 40 * k, 196 - 50 * k, 252 - 40 * k)))
-    for i in range(13):
-        d = way(i * 27.7 + r.uniform(-4, 4))
-        s = r.uniform(13, 21)
-        m.add(brick((s, r.uniform(10, 17), s * .9), .28, (.8, .8)), "snow", at=tuple(d * 47 + (0, 2, 0)), rot=(r.uniform(-12, 12), r.uniform(0, 90), r.uniform(-12, 12)), part="Near")
-    # the level place: new snow
-    for i in range(19):
-        a, R = (0, 0) if i == 0 else (i * 60, 19.5) if i < 7 else (i * 30, 37)
-        c = way(a) * R
-        m.add(brick((23, 14, 23), .16), "snow", at=(96 + c[0], -7 + (0 if i < 7 else r.uniform(-.6, 1.4)), 40 + c[2]), rot=(0, r.uniform(0, 90), 0), part="Near", tone=((120, 178, 244), (250, 253, 255)))
-    return m
+WRIST = (19, 11)                                                       # from the shoulder; the film knows it too
 
 
 @T.model
-def PhoenixPeak():
-    """a mountain for the horizon, 300 wide, 260 high: columns of ice that rise to three summits"""
-    r = np.random.default_rng(14)
-    m = T.Set("PhoenixPeak", grow=1.5, reach=60)
-    tops, at = ((-14, 8, 250, 150), (62, -22, 176, 112), (-88, 26, 138, 96)), []
-    for _ in range(6000):
-        x, z = r.uniform(-160, 160), r.uniform(-120, 120)
-        if all(math.hypot(x - a, z - b) > 33 for a, b in at):
-            at.append((x, z))
-    for x, z in at:
-        h, (cx, cz) = max((H * max(1 - math.hypot(x - a, (z - b) * 1.15) / R, 0) ** 1.15, (a, b)) for a, b, H, R in tops)
-        if h < 14:
-            continue
-        h += r.uniform(-9, 9)
-        s = r.uniform(43, 56)
-        lean = np.array((z - cz, 0, cx - x)) / 150 * 11
-        m.add(brick((s, h + 30, s * r.uniform(.8, 1)), .13, (.56, .6)), "ice", at=(x, h / 2 - 15, z), rot=(lean[0] + r.uniform(-4, 4), r.uniform(0, 90), lean[2] + r.uniform(-4, 4)),
-              tone=((28, 84, 196), (104, 180, 248)) if r.random() < .24 else ((44, 104, 212), (246, 252, 255)))
-    return m
+def PhoenixWings():
+    """its wings, raised like a fan, in the x y plane, their front toward -Z; 0 is the middle between the shoulders. In turns about (3, 0, 0), Out
+    about (3 + 19, 11, 0): at rest they are wide open"""
+    m = T.Set("PhoenixWings", loose=True, grow=1.3, least=600)
+    for s in (-1, 1):
+        a, b = "In" + "LR"[s > 0], "Out" + "LR"[s > 0]
 
+        def at(x, y, z=0.0):
+            return (s * (3 + x), y, z)
 
-@T.model
-def PhoenixFlower():
-    """a flower of ice, 9 studs: its petals turn about 0, 6, 0 (they stand upright here, their inner side toward -Z)"""
-    m = T.Set("PhoenixFlower", loose=True, grow=1.4, least=300)
-    r = np.random.default_rng(2)
-    m.add(brick((1.5, 6.6, 1.5), .3, (.62, .62)), "ice", at=(0, 3.1, 0), rot=(0, 20, 0), part="Stem")
-    for i in range(6):
-        d, h = way(i * 60 + 11), r.uniform(1.8, 3.4)
-        m.add(brick((1.25, h, 1.25), .28, (.35, .35)), "deepice" if i % 2 else "ice", at=tuple(d * 1.35 + (0, h * .42, 0)), rot=tuple(np.array((d[2], 0, -d[0])) * 24), part="Stem")
-    feather(m, "teal", (0, 6, .35), (0, 11.4, .95), 2.9, .5, 0, "Petal", face=(0, 0, 1), tone=((58, 130, 232), (206, 250, 255)), point=.5)
-    feather(m, "lilac", (0, 6, .2), (0, 9.2, .3), 2, .5, 0, "Inner", face=(0, 0, 1), point=.5)
-    m.add(S.ball((1.7, 1.7, 1.7), 10, 7), "glow", at=(0, 6.5, 0), part="GlowHeart")
-    return m
-
-
-@T.model
-def PhoenixFeather():
-    """one long feather of the wings, 4.6 studs, its quill at 0, 0, 0, its flat side toward -Z"""
-    m = T.Set("PhoenixFeather", loose=True, grow=1, least=700)
-    feather(m, "teal", (0, .7, 0), (.35, 4.6, 0), 1.05, .16, .1, "Vane", tone=((66, 90, 214), (130, 240, 250)), point=.55)
-    feather(m, "frost", (0, .75, 0), (.24, 3.9, 0), .3, .26, .1, "Vane")
-    m.add(S.tube([(0, 0, 0), (.02, .9, 0)], [.05, .08], 6), "frost", part="Vane")
-    m.add(S.ball((.5, .95, .3), 10, 6), "glow", at=(.27, 3.85, 0), rot=(0, 0, -7), part="GlowDrop")
+        def fan(part, x, y, deg, L, w, z, paint, tone, tip=False):
+            c = np.array((math.cos(math.radians(deg)), math.sin(math.radians(deg))))
+            end = np.array((x, y)) + c * L
+            feather(m, paint, at(x, y, z), at(*end, z), w, 1.1, .05 * s, part, tone=tone, point=.4)
+            if tip:                                                     # a warm light on the end of every long feather, as on its crest
+                p = np.array((x, y)) + c * (L - w * .75)
+                m.add(S.ball((w * .34, w * .72, 1.7), 8, 6), "glow", at=at(*p, z), rot=(0, 0, s * (deg - 90)), part="Glow" + b)
+        far, near, light = ((44, 70, 196), (96, 214, 248)), ((50, 104, 220), (150, 232, 252)), ((120, 176, 246), (244, 252, 255))
+        for k, (deg, L) in enumerate(((54, 27), (41, 34), (28, 39), (15, 40), (2, 36), (-12, 30))):          # the hand: six long feathers
+            fan(b, *WRIST, deg, L, 8.4, .9 * k + 1.4, "teal", far, True)
+        for k, (deg, L) in enumerate(((46, 14), (31, 17), (16, 18), (1, 17), (-16, 14))):
+            fan(b, *WRIST, deg, L, 6.6, .5 * k - 1.2, "teal", near)
+        for k, (u, deg, L) in enumerate(((.86, -22, 25), (.66, -34, 23), (.46, -46, 20), (.26, -58, 17), (.08, -70, 14))):   # the arm: they hang down from it
+            fan(a, WRIST[0] * u, WRIST[1] * u, deg, L, 7.6, .8 * k + 1.8, "teal", far)
+            fan(a, WRIST[0] * u, WRIST[1] * u, deg + 3, L * .52, 6.4, .5 * k - 1, "teal", near)
+        m.add(along(at(-1, -1), at(10.4, 7.4, 0), (5.4, 5), (.86, .9), more=1.6, bevel=.32), "down", part=a, tone=light)
+        m.add(along(at(10, 7), at(*WRIST), (4.8, 4.6), (.84, .9), more=1.6, bevel=.32), "down", part=a, tone=light)
+        m.add(S.ball((6.4, 6.4, 5.6), 10, 7), "down", at=at(*WRIST), part=b, tone=light)
+        m.add(along(at(*WRIST), at(WRIST[0] + 6.4, WRIST[1] + 10.4), (4, 4), (.5, .6), more=1, bevel=.32), "down", part=b, tone=light)
     return m
 
 

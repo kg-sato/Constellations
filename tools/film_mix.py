@@ -43,11 +43,10 @@ MOMENTS = {
     "glass": (11, [3.5], [(0, "BedStorm"), (0, "HitThunder1"), (0.95, "HitThunder2"), (1.5, "TimeStop", {"Volume": 1.4}), (3, "BedVoid"), (3.5, "HitGlass", {"Volume": 0.6, "Pitch": 0.6}),
                           (4.05, "HitGlass", {"Pitch": 0.8}), (4.5, "HitGlass", {"Volume": 1.2, "Pitch": 0.65}), (4.95, "HitGlass", {"Volume": 1.3, "Pitch": 0.5}), (5.6, "HitBraam"),
                           (6.1, "WhooshBig", {"Pitch": 0.6}), (6.6, "HitCrater"), (7.1, "HitGlass", {"Volume": 1.4, "Pitch": 0.45}), (8.2, "SpiritCall")]),
-    # SetsForge: the three blows, the wings on his back
-    "forge": (10, [3.0, 4.8], [(0, "BedForge"), (0, "CueForge", {"Land": 3}), (0.6, "ChainRattle"), (2.45, "WhooshLow", {"Land": 0.55}), (3, "HitMetal"), (3, "HitSub"), (3.04, "RockDebris", {"Volume": 0.5}),
-                               (3.35, "WhooshLow", {"Land": 0.55}), (3.9, "HitMetal", {"Pitch": 0.94}), (3.9, "HitSub"), (3.94, "RockDebris", {"Volume": 0.5}), (4.25, "WhooshLow", {"Land": 0.55}),
-                               (4.8, "HitMetal", {"Pitch": 0.88}), (4.8, "HitSub"), (4.8, "HitBoom"), (4.84, "RockDebris", {"Volume": 0.5}), (7.2, "WingSlam"), (7.2, "HitBoom", {"Volume": 0.6}),
-                               (7.65, "WingUnfurl"), (7.65, "ChoirSwell")]),
+    # SetsForge: the one blow, the first beat of the new wings
+    "forge": (12, [5.77, 7.95], [(0, "BedForge"), (0, "CueForge", {"Land": 7.95}), (0.02, "ChainRattle", {"Volume": 0.35}), (1.05, "BodyThud", {"Volume": 0.5}), (4.05, "SparkleRise"), (4.75, "StoneRise"),
+                                 (5.13, "BodyThud", {"Volume": 0.5}), (5.47, "WhooshLow", {"Land": 0.3, "Volume": 0.7}), (5.77, "HitMetal", {"Volume": 0.8}), (6.12, "MoltenPour", {"Volume": 0.45}), (6.2, "HarpGliss", {"Pitch": 0.9}),
+                                 (7.81, "HitMagic"), (7.95, "WingFlapBig"), (7.97, "WhooshBig"), (8.4, "WingUnfurl"), (8.5, "Fanfare")]),
     # SetsFusion: three comets into one
     "fusion": (10, [6.0], [(0, "BedStorm"), (0, "CueFusion", {"Land": 6}), (1, "RiserLong", {"Land": 4}), (1.5, "TornadoLoop", {"FadeIn": 0.4, "For": 3.2}), (3.5, "RiserShort", {"Volume": 0.6, "Land": 1.5}),
                            (5, "Hush", {"For": 1, "To": 0.04}), (5.15, "Heartbeat", {"Volume": 0.6}), (6, "HitBoom"), (6, "HitMagic"), (6, "ChoirHit"), (6.03, "HitThunder1", {"Volume": 0.7}),
@@ -545,7 +544,7 @@ WHEN = {  # the keys from before the films; PICKS.md says it of the others
     "StormGust": "a gust: the long way into the training", "WindHiss": "wind of a storm, in films", "CloudCrackle": "lightning in a storm cloud", "WorkshopForge": "an upgrade is forged", "ForgeWhoomph": "with every WorkshopForge",
     "WingGrow": "a Workshop upgrade: bigger wings", "SpeedRush": "a Workshop upgrade: speed", "GlideShimmer": "a Workshop upgrade: glide; the glide-out begins", "GlideWind": "the glide-out",
     "FxFeatherTrail": "Workshop effect", "FxFlapBurst": "Workshop effect", "FxWingAura": "Workshop effect", "FxHaloWake": "Workshop effect", "FxMythicPlumage": "Workshop effect",
-    "MusicHub": "hub and training", "MusicHub2": "hub and training", "MusicHub3": "hub and training", "MusicHub4": "hub and training", "MusicWinter": "hub and training, in Frostfall's two weeks",
+    "MusicHub": "hub and training", "MusicHub2": "hub and training", "MusicHub3": "hub and training", "MusicHub4": "hub and training", "MusicWinter": "hub and training, while Frostfall runs",
     "MusicFlight": "flight, sections 1 to 3", "MusicFlight2": "flight, sections 1 to 3", "MusicStars1": "flight, sections 4 to 6", "MusicStars2": "flight, sections 4 to 6", "MusicSpace1": "flight, sections 7 to 10",
     "MusicSpace2": "flight, sections 7 to 10", "MusicMyth1": "flight, sections 11 to 13", "MusicMyth2": "flight, sections 11 to 13", "MusicDawn1": "flight, sections 14 to 16", "MusicDawn2": "flight, sections 14 to 16",
     "MusicFrost1": "while Boreas is there", "MusicFrost2": "while Boreas is there", "MusicFrost3": "while Boreas is there", "MusicFrost4": "while Boreas is there", "AmbienceHub": "the hub's birds",

@@ -455,142 +455,6 @@
    },
    "tris": 1128
   },
-  "PhoenixChick": {
-   "parts": {
-    "PhoenixChick_Body": {
-     "tris": 4513,
-     "centre": [
-      -0.0718,
-      4.8925,
-      2.0979
-     ],
-     "size": [
-      12.5229,
-      10.3781,
-      16.3184
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Head": {
-     "tris": 4819,
-     "centre": [
-      -0.0212,
-      11.3567,
-      -0.5775
-     ],
-     "size": [
-      11.1633,
-      12.9697,
-      10.344
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Beak": {
-     "tris": 292,
-     "centre": [
-      0.0,
-      9.1799,
-      -5.3899
-     ],
-     "size": [
-      1.826,
-      1.4422,
-      2.0509
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Jaw": {
-     "tris": 296,
-     "centre": [
-      0.0,
-      8.35,
-      -5.1
-     ],
-     "size": [
-      1.8,
-      0.7836,
-      1.7114
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Left": {
-     "tris": 661,
-     "centre": [
-      -5.3175,
-      6.2761,
-      1.2371
-     ],
-     "size": [
-      2.7186,
-      5.5118,
-      6.9574
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Feet": {
-     "tris": 310,
-     "centre": [
-      -0.0033,
-      0.9494,
-      -0.408
-     ],
-     "size": [
-      6.1124,
-      2.0378,
-      3.4376
-     ],
-     "glow": false
-    },
-    "PhoenixChick_Right": {
-     "tris": 635,
-     "centre": [
-      5.2922,
-      6.396,
-      1.3933
-     ],
-     "size": [
-      2.668,
-      5.3087,
-      6.9487
-     ],
-     "glow": false
-    }
-   },
-   "tris": 11526
-  },
-  "PhoenixCap": {
-   "parts": {
-    "PhoenixCap_Top": {
-     "tris": 499,
-     "centre": [
-      0.0059,
-      1.1274,
-      0.1279
-     ],
-     "size": [
-      2.1878,
-      1.2823,
-      1.9874
-     ],
-     "glow": false
-    },
-    "PhoenixCap_Side": {
-     "tris": 326,
-     "centre": [
-      -0.0861,
-      -0.3669,
-      0.0081
-     ],
-     "size": [
-      4.041,
-      0.7932,
-      1.6169
-     ],
-     "glow": false
-    }
-   },
-   "tris": 825
-  },
   "PhoenixBird": {
    "parts": {
     "PhoenixBird_Body": {
@@ -792,151 +656,94 @@
    },
    "tris": 17888
   },
-  "PhoenixGlacier": {
+  "PhoenixWings": {
    "parts": {
-    "PhoenixGlacier_Far": {
-     "tris": 13443,
+    "PhoenixWings_OutL": {
+     "tris": 1374,
      "centre": [
-      3.1156,
-      155.4537,
-      -0.1262
+      -39.8349,
+      17.8575,
+      1.8601
      ],
      "size": [
-      984.1634,
-      385.1691,
-      967.1232
+      41.6041,
+      31.0085,
+      9.1798
      ],
      "glow": false
     },
-    "PhoenixGlacier_Near": {
-     "tris": 5571,
+    "PhoenixWings_InL": {
+     "tris": 1235,
      "centre": [
-      -0.2922,
-      10.044,
-      -0.6343
+      -21.6115,
+      0.1293,
+      1.5377
      ],
      "size": [
-      497.3966,
-      161.1205,
-      486.0504
-     ],
-     "glow": false
-    }
-   },
-   "tris": 19014
-  },
-  "PhoenixPeak": {
-   "parts": {
-    "PhoenixPeak": {
-     "tris": 2082,
-     "centre": [
-      -5.666,
-      94.5973,
-      5.8823
-     ],
-     "size": [
-      357.0108,
-      256.9558,
-      275.1248
-     ],
-     "glow": false
-    }
-   },
-   "tris": 2082
-  },
-  "PhoenixFlower": {
-   "parts": {
-    "PhoenixFlower_Stem": {
-     "tris": 330,
-     "centre": [
-      -0.0434,
-      3.014,
-      0.0251
-     ],
-     "size": [
-      3.8567,
-      6.772,
-      3.8069
+      41.8162,
+      24.9701,
+      8.0246
      ],
      "glow": false
     },
-    "PhoenixFlower_Petal": {
-     "tris": 268,
+    "PhoenixWings_OutR": {
+     "tris": 1367,
      "centre": [
-      0.0,
-      8.7,
-      0.6495
+      39.8349,
+      17.8575,
+      1.8601
      ],
      "size": [
-      2.9,
-      5.422,
-      1.0628
+      41.6041,
+      31.0085,
+      9.1798
      ],
      "glow": false
     },
-    "PhoenixFlower_Inner": {
-     "tris": 272,
+    "PhoenixWings_InR": {
+     "tris": 1242,
      "centre": [
-      0.0,
-      7.6,
-      0.2499
+      21.6115,
+      0.1293,
+      1.5377
      ],
      "size": [
-      2.0,
-      3.2062,
-      0.5902
+      41.8162,
+      24.9701,
+      8.0246
      ],
      "glow": false
     },
-    "PhoenixFlower_GlowHeart": {
-     "tris": 120,
+    "PhoenixWings_GlowOutL": {
+     "tris": 480,
      "centre": [
-      0.0,
-      6.5,
-      0.0
+      -44.7614,
+      17.9891,
+      3.65
      ],
      "size": [
-      1.5762,
-      1.7,
-      1.6574
+      25.4225,
+      26.8813,
+      6.2
+     ],
+     "glow": true
+    },
+    "PhoenixWings_GlowOutR": {
+     "tris": 480,
+     "centre": [
+      44.7614,
+      17.9891,
+      3.65
+     ],
+     "size": [
+      25.4225,
+      26.8813,
+      6.2
      ],
      "glow": true
     }
    },
-   "tris": 990
-  },
-  "PhoenixFeather": {
-   "parts": {
-    "PhoenixFeather_Vane": {
-     "tris": 674,
-     "centre": [
-      0.2985,
-      2.2994,
-      0.0
-     ],
-     "size": [
-      1.2215,
-      4.6011,
-      0.26
-     ],
-     "glow": false
-    },
-    "PhoenixFeather_GlowDrop": {
-     "tris": 100,
-     "centre": [
-      0.27,
-      3.85,
-      0.0
-     ],
-     "size": [
-      0.472,
-      0.943,
-      0.3
-     ],
-     "glow": true
-    }
-   },
-   "tris": 774
+   "tris": 6178
   }
  }
 }
