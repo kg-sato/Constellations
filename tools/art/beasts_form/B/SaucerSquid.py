@@ -36,6 +36,12 @@ def prepare(b, clay):
             empty(p, True)
         elif not n.startswith("Lid"):
             p.uvs = [False] * len(p.uvs)
+    x = A((1.0, 0, 0))
+    for tag in "LR":                                        # one eye, so both lids are the whole lid, one in the place of the other: two halves gape while they are not quite shut
+        p = b.pet.parts["Lid" + tag]
+        empty(p)
+        b.put("Lid" + tag, X.rings([X.ring_of(16, mix.EYE_AT + mix.LOOK * z, x, np.cross(x, mix.LOOK), r) for r, z in ((.90, .36), (.92, .63), (.80, .69))], [HIDE(-.2)[2], HIDE()[1], HIDE(.1)[1]]), studs=False)
+        p.offs = [tuple(mix.LOOK)] * len(p.verts)
 
 
 def sculpt(b, clay):

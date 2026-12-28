@@ -66,8 +66,8 @@ def head(b, clay, i):
         U.ear_point(h, ears, *ear, w=.215)
     # a crack with fire in it: through the brow of the middle head, over the forehead of the others
     line, w = ([(-.44, -.22, .715), (-.33, -.52, .672), (-.31, -.70, .590), (-.27, -.90, .50)], .036) if main else ([(-.16, .22, .675), (-.10, -.06, .690), (-.11, -.26, .670), (-.05, -.52, .580)], .032)
-    for k, part_, up, tone in ((2.1, part, 0, DEEP), (1, part + "Glow", .016, SHINE)):
-        h.tube([A(q) + (0, 0, up) for q in line], [(w * k * q, .03) for q in (.4, 1, .9, .3)], (0, -.3, 1), tone, part=part_, n=4)
+    U.stroke(h, line, w * 2.1, (0, -.3, 1), DEEP, ends=(.45, .35), thick=.030)
+    U.stroke(h, line, w, (0, -.3, 1), SHINE, part=part + "Glow", ends=(.45, .35), thick=.030, lift=.030)
     # ---- the fire on its neck: tongues in two rows, one in three is all light
     mane = "Mane" + mark
     h.tube([(0, .14, .10), (0, .52, .10), (0, .98, .02), (0, 1.24, -.02)], [(.50, .50), (.60, .58), (.52, .48), (.30, .28)], (0, 0, 1), [FIRE[3], FIRE[2], FIRE[2]], part=mane)
@@ -90,21 +90,24 @@ def body(clay):
     U.tail(clay, "Body", NECKS[0], (.96, .90, .82, .74), COAT)
     for s in (1, -1):
         U.tail(clay, "Body", [A(q) * (s, 1, 1) for q in NECKS[1]], (.86, .80, .72, .64), COAT)
-    # ---- the fire: one great wound in the breast, small ones on the flank, a crack between them
-    for i, (p, r) in enumerate((((0, -1, 2.98), .40), ((.76, -1, 3.36), .17), ((-.70, -1, 2.72), .15))):
-        q = min((clay.hit("Body", A(p) + (x * r, 0, z * r), (0, -1, 0)) for x in (-1, 0, 1) for z in (-1, 0, 1)), key=lambda v: v[1])
-        U.wound(clay, "Body", (p[0], q[1], p[2]), (0, -1, .02), r, i + 3, GOLDEN, SHINE)
-    for s in (1, -1):
-        for i, (y, z, r) in enumerate(((.12, 3.40, .20), (1.22, 3.42, .15))):
-            U.wound(clay, "Body", clay.hit("Body", (0, y, z), (s, 0, 0)), (s, 0, .12), r, i + 7, GOLDEN, SHINE)
-        line = [clay.hit("Body", (0, y, z), (s, 0, 0)) + (.01 * s, 0, 0) for y, z in ((.36, 3.36), (.62, 3.27), (.84, 3.34), (1.08, 3.40))]
-        clay.tube("Body", line, [(.05, .04), (.085, .045), (.075, .045), (.05, .04)], (s, 0, .1), DEEP, n=4)
-        clay.tube("BodyGlow", [q + (.018 * s, 0, 0) for q in line], [(.02, .04), (.042, .045), (.036, .045), (.02, .04)], (s, 0, .1), SHINE, n=4)
     # ---- fire along the spine
     for i, y in enumerate((-.35, .50, 1.30, 2.10)):
         z, long = (4.02, 3.92, 3.84, 3.86)[i], (1.35, 1.20, 1.30, 1.05)[i]
         for x, k, glow in ((0, 1, i % 2 == 0), (.26, .78, False), (-.26, .78, i % 2 == 1)):
-            U.flame(lambda q, u, w, t, tones, slim: clay.lock("FireGlow" if glow else "Fire", q, u, w, t, (SHINE,) if glow else tones, slim=slim), (x, y, z), (x * .9, 1, .30), (0, 0, .5), long * k, .32 * k, FIRE[i % 2:], (1.0, 0, 0), thick=.10)       # noqa: B023
+            U.flame(lambda q, u, w, t, tones, slim: clay.lock("FireGlow" if glow else "Fire", q, u, w, t, (SHINE,) if glow else tones, slim=slim), (x, y, z - .30 * abs(x)), (x * .9, 1, .30 - .2 * abs(x)), (0, 0, .5), long * k, .32 * k, FIRE[i % 2:], (1.0, 0, 0), thick=.10)       # noqa: B023
+
+
+def wounds(clay):
+    """where the stone has burst: one great wound in the breast, small ones beside it, on flank, shoulder and haunch. Each lies whole on the stone; laid last"""
+    for i, (x, z, r) in enumerate(((0, 2.98, .40), (.72, 3.10, .17), (-.68, 2.72, .15))):
+        U.wound(clay, "Body", clay.hit("Body", (x, 0, z), (0, -1, 0)), (0, -1, .02), r, i + 3, GOLDEN, SHINE)
+    for s in (1, -1):
+        for i, (y, z, r) in enumerate(((.02, 3.36, .19), (.50, 3.22, .13))):
+            U.wound(clay, "Body", clay.hit("Body", (0, y, z), (s, 0, 0)), (s, 0, .12), r, i + 7, GOLDEN, SHINE)
+    for tag, (h, k, *_) in LEGS.items():
+        s, h, k = 1 if tag[1] == "L" else -1, A(h), A(k)
+        m = h * .62 + k * .38 if tag[0] == "F" else h * .74 + k * .26
+        U.wound(clay, "Leg" + tag, clay.hit("Leg" + tag, m * (0, 1, 1), (s, 0, 0)), (s, 0, .04), .25, len(tag) + 9 + s, GOLDEN, SHINE)
 
 
 def tail(clay):
@@ -132,10 +135,7 @@ def sculpt(b, clay):
     body(clay)
     tail(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, LOW, (LOW, LIGHT)), LEG, GOLDEN, None, toes=(-.45, -.15, .15, .45), w=.138, wide=.56, long=1.18, high=1.25, hook=2.0)
-    for tag, (h, k, *_) in LEGS.items():
-        s, h, k = 1 if tag[1] == "L" else -1, A(h), A(k)
-        m = h * .62 + k * .38 if tag[0] == "F" else h * .74 + k * .26
-        U.wound(clay, "Leg" + tag, clay.hit("Leg" + tag, m * (0, 1, 1), (s, 0, 0)), (s, 0, .04), .25, len(tag) + 9 + s, GOLDEN, SHINE)
+    wounds(clay)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

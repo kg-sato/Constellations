@@ -33,8 +33,11 @@ def prepare(b, clay):
     for n, p in b.pet.parts.items():                        # the cast shells go, what is bolted and turned stays
         if p.kind == "part":
             K.empty(p, True)
-    for s in "LR":                                          # one eye with a shutter in two halves: X.eyes must not make two eyes of it
-        b.pet.parts["Lid" + s].kind = "shutter"
+    for s in "LR":                                          # one eye, so both lids are the whole lid, one in the place of the other: two halves gape while they are not quite shut
+        p = b.pet.parts["Lid" + s]
+        K.empty(p)
+        b.put("Lid" + s, X.rings([X.ring_of(16, E + LOOK * z, R_, U, r) for r, z in ((.58, .36), (.60, .52), (.50, .56))], [(40, 54, 92), (62, 80, 128), (50, 66, 108)]), studs=False)
+        p.offs, p.kind = [tuple(LOOK)] * len(p.verts), "shutter"        # X.eyes must not make two eyes of it
     X.drop(b, "BodyGlow", lambda mid, col: np.linalg.norm(mid - E) < .62 and abs(mid[0]) < .1 and mid[1] < -1.3)
     X.drop(b, "BodyFace", lambda mid, col: True)
 

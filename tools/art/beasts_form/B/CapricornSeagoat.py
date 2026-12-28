@@ -101,7 +101,7 @@ def head(b, clay):
         t, r = X.unit(c[i + 1] - c[i - 1]), .40 * (1 - .92 * (i / 48) ** 1.25)
         S.pod(clay, "HornGlow", [c[i] - t * .055, c[i] + t * .055], [(r * 1.07, r * .87)] * 2, (1, 0, 0), SHINE, twin=True, cut=.30)
     for x, long, w in ((0, .95, .30), (.17, .75, .22), (-.17, .75, .22)):      # the beard: three closed locks that go from foam to sea
-        S.pod(clay, "Jaw", [j.at(p) for p in ((x * .6, -1.02, -.36), (x, -1.14, -.62), (x * 1.1, -1.20, -.36 - long * .55), (x * .9, -1.12, -.36 - long * .85))], [(w * .8, .16), (w, .20), (w * .7, .15), (.02, .03)], (0, -1, 0), [WHITE, AQUA, TEAL], "trap")
+        S.pod(clay, "Jaw", [j.at(p) for p in ((x * .6, -1.02, -.36), (x, -1.14, -.62), (x * 1.1, -1.20, -.36 - long * .55), (x * .9, -1.12, -.36 - long * .85))], [(w * .8, .16 - .2 * abs(x)), (w, .20 - .2 * abs(x)), (w * .7, .15 - .2 * abs(x)), (.02, .03)], (0, -1, 0), [WHITE, AQUA, TEAL], "trap")
     S.teeth(f, "HeadFace", [(.08, -1.40, -.12, .14, .046), (.20, -1.10, -.15, .14, .046), (.27, -.86, -.18, .14, .046)], BONE, -1)
     S.teeth(j, "JawFace", [(.07, -1.26, -.24, .16, .046), (.16, -1.06, -.24, .14, .044)], BONE, 1)
 

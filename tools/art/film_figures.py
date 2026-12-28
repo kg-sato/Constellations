@@ -178,8 +178,18 @@ def figure(fn):
     return fn
 
 
+def smooth():
+    """the smooth figures (docs/FORM_LOOK.md) take the place of the cube ones: film_smooth_birds, _men and _sea.py hold def register(FF), which puts them into
+    FF.FIGURES by their old names"""
+    me = sys.modules[__name__]
+    for m in ("birds", "men", "sea"):
+        if os.path.exists(os.path.join(HERE, f"film_smooth_{m}.py")):
+            __import__(f"film_smooth_{m}").register(me)
+
+
 def into(models, *names):
     """puts figures into a pack of setkit"""
+    smooth()
     for n in names:
         models[n] = FIGURES[n]
 
@@ -1555,6 +1565,7 @@ def pose(name):
 
 
 if __name__ == "__main__":
+    smooth()
     for name_ in sys.argv[sys.argv.index("--") + 1:]:
         got = pose(name_)
         print("FIGURE", name_, {m[0]: len(m[2]) for m in got[0]}, "sum", sum(len(m[2]) for m in got[0]), flush=True)

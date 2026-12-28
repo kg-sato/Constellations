@@ -36,7 +36,7 @@ def prepare(b, clay):
     for n, p in b.pet.parts.items():
         if not n.startswith("Lid"):
             empty(p)
-    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.62, 3.62), 1.38, (0, -.34, -.24), 19, (.485, -.70, .22), (.42, -.88, .12), MASK[1][1], (8, 0, 0), wide=.27, high=.15)
+    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.50, 3.62), 1.38, (0, -.34, -.24), 19, (.485, -.70, .22), (.42, -.88, .12), MASK[1][1], (8, 0, 0), wide=.27, high=.15)
 
 
 # a mastiff's head: a skull as broad as a block, a snout that is short, deep and square

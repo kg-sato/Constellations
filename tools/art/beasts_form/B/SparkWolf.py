@@ -39,7 +39,7 @@ def prepare(b, clay):
     for n, p in b.pet.parts.items():
         if not n.startswith(("Lid", "Runes")):              # the star stones are fine work already
             empty(p)
-    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.85, 3.0), 1.36, (0, -.32, -.2), 26, (.385, -.76, .235), (.54, -.83, .12), NAVY[1], (9, 0, 0))
+    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.73, 3.0), 1.36, (0, -.32, -.2), 26, (.385, -.76, .235), (.54, -.83, .12), NAVY[1], (9, 0, 0))
 
 
 def head(b):
@@ -47,10 +47,10 @@ def head(b):
     U.face(h, j, T, "snout", w=.92, high=.94, long=1.0, snout=[NAVY, NAVY, ICE, ICE, ICE, ICE])
     U.eyes(h, ICE, NAVY, NIGHT, PIT, s=.70, slant=-19)
     U.brow(h, NAVY, ((.02, -1.04, .285), (.18, -.84, .385), (.44, -.52, .52), (.66, -.10, .60)), .125, .085)
-    h.tube([(0, -.70, .425), (0, -1.10, .318), (0, -1.52, .240)], [(.09, .025), (.065, .025), (.05, .025)], (0, -.2, 1), NAVY, n=4)          # a dark line down the nose
+    U.stroke(h, [(0, -.70, .425), (0, -1.10, .318), (0, -1.52, .240)], .070, (0, -.25, 1), NAVY, ends=(1.2, .7), thick=.028)          # a dark line down the nose
     U.gleam(h, SPARK, .28)
-    for x, z in ((.36, .66), (.49, .60)):                   # the scar: two raised strokes over its left eye
-        h.tube([(x, -.50, z), (x + .02, -.72, z - .10), (x + .05, -.84, z - .24)], [(.018, .03), (.035, .04), (.018, .03)], (.3, -1, .5), SCAR, n=4)
+    for x in (.32, .46):                   # the scar: two raised strokes over its left eye
+        U.stroke(h, [(x - .02, -.34, .62), (x, -.54, .62), (x + .03, -.76, .60)], .030, (.10, -.45, 1), SCAR, ends=(.5, .5))
     # a ruff of ice that lies back from the cheeks, its longest lock in the middle
     for i, (z, long) in enumerate(((.20, .86), (-.02, 1.10), (-.24, .92))):
         a = A((.46 - .03 * i, -.30 + .06 * i, z))
@@ -66,10 +66,10 @@ def mane(clay):
     clay.tube("Mane", [(0, -2.95, 3.08), (0, -2.45, 3.16), (0, -1.80, 3.24), (0, -1.15, 3.26), (0, -.50, 3.20), (0, -.05, 3.14)], [(.50, .50), (.84, .92), (.96, 1.06), (.96, .98), (.78, .66), (.50, .36)], (0, 0, 1), STORM)
     stiff, flat = ((.80, -.14, .40), (.34, .0, .34), (.04, .14, .26)), ((.46, .06, .40), (.16, .16, .34), (-.02, .24, .26))
     dark, mid = ((NAVY, STORM, STORM), (NAVY, NAVY, STORM)), ((NAVY, STORM, BLUE), (STORM, STORM, BLUE))
-    for (y, z), rx, rz, n, long, tones in (((-.62, 3.20), .80, .72, 7, 1.35, dark), ((-1.20, 3.24), .92, .94, 8, 1.60, dark), ((-1.80, 3.22), .94, 1.02, 9, 1.72, mid), ((-2.36, 3.14), .84, .92, 9, 1.55, mid)):
+    for (y, z), rx, rz, n, long, tones in (((-.62, 3.20), .74, .72, 7, 1.35, dark), ((-1.20, 3.24), .78, .94, 8, 1.60, dark), ((-1.80, 3.22), .78, 1.02, 9, 1.72, mid), ((-2.36, 3.14), .72, .92, 9, 1.55, mid)):
         a = len(clay.forms)
         clay.strands("Mane", (0, y, z), rx, rz, np.linspace(-84, 84, n), long, .27, tones, curl=stiff, thick=.08, slim=(1, .80, .40))
-        U.charge(clay, "ManeGlow", a + 1, SPARK)
+        U.charge(clay, "ManeGlow", a, SPARK)
         clay.strands("Mane", (0, y, z), rx, rz, (-132, -108, 108, 132), long * .85, .26, tones, curl=flat, thick=.075)
 
 

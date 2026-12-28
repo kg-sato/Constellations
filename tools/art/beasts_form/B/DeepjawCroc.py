@@ -51,6 +51,7 @@ JAW = [(.08, -.72, -.30, .70, .80, .15), (-.42, -.64, -.28, .66, .82, .13), (-1.
 
 
 def prepare(b, clay):
+    S.measure(b)
     for n, p in b.pet.parts.items():
         if not n.startswith(("Lid", *KEPT)):
             empty(p)

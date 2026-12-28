@@ -36,10 +36,16 @@ HEADS = {
 }
 
 
+def measure(b):
+    """keeps the box of the carved twin for reach(); before its parts are emptied"""
+    v = np.vstack([A([tuple(q) for q in p.verts]) for p in b.pet.parts.values() if p.kind != "lid" and p.verts])
+    b.box = v.min(0), v.max(0)
+
+
 def start(b, clay, P, k, tilt, gape, hinge, eyes, look, s, size, colour, kept=(), take={}):
     """empties the carved parts but for the lids and the parts in `kept`; take = {part: which(middle, colour)}: of these parts the finely cut pieces stay for which it holds. It sets the frames of head and jaw (their place P, size k, how far the nose points down, how far the jaw is open) and the eyes"""
-    v = np.vstack([A([tuple(q) for q in p.verts]) for p in b.pet.parts.values() if p.kind != "lid" and p.verts])
-    b.box, b.kept = (v.min(0), v.max(0)), {}
+    measure(b)
+    b.kept = {}
     for n, p in b.pet.parts.items():
         if n in take:
             for k_ in ("cols", "faces", "uvs"):

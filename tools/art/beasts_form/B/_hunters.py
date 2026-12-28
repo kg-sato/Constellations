@@ -2,10 +2,10 @@
 Head         a Frame for a head that may be turned to a side, or be one of several on one body: twin=True gives the other half of this head, a part may be a pair ("EarL", "EarR")
 heads        sets a Head and its jaw in place, and the places of its two eyes. tags = the names of its eyes, ("L2", "R2") for a second head
 face         the four calls of the kit (skull, cheeks, lips, jaw) with nose, gums, teeth and tongue that belong to them, for the kinds in MOUTH
-eyes, brow, gleam       the closed frame of both eyes, a brow that runs out thin, light that runs out of their corners. ear_point, ear_round: closed ears with a hollow
+eyes, brow, stroke, follow, gleam       the closed frame of both eyes, a brow that runs out thin, a painted stroke or a scar that follows the skin, light that runs out of their corners. ear_point, ear_round: closed ears with a hollow
 trunk, muscle, legs, tail    hoops, a muscle that grows out of the body, four legs with paws, a limb along a line
-flame, crystal, bolt, cloud, wound, badge, slab    a tongue of fire, a prism, a forked lightning, heaps of cloud, a burst place with light in it, a sign of light in a rim, a plate of stone on a bed of light. charge: the tips of some locks shine
-plain_eyes   takes away what nobody sees of the fine eyes. spark: a light in each eye. star: a small star on the skin. band: a ring of metal round a shin, buckle: what closes it"""
+flame, crystal, shard, bolt, cloud, wound, badge, slab    a tongue of fire, a prism, a splinter of ice, a forked lightning, heaps of cloud, a burst place with light in it, a sign of light in a rim, a plate of stone on a bed of light. charge: the tips of some locks shine
+plain_eyes   takes away what nobody sees of the fine eyes. lay: where a plate or a sign lies whole and free. spark: a light in each eye. star: a small star on the skin. band: a ring of metal round a shin, buckle: what closes it"""
 import numpy as np
 
 import _blocks as K
@@ -123,6 +123,45 @@ def brow(h, tone, path, wide=.12, thick=.085, ends=(.38, 1, .95, .42)):
     h.tube(path, [(wide * q, thick * q) for q in n], (.1, -.45, 1.0), tone, twin=True)
 
 
+def reach(clay, part, pts, out):
+    """how far along `out` from each place the skin of a part lies (nan = there is none)"""
+    o, t = X.unit(out), np.arange(2.5, -2.5, -.01)
+    q = (A(pts, float)[:, None] + o * t[None, :, None]).reshape(-1, 3)
+    got = clay.covered(q, part)
+    for m in clay.forms:                                    # the frame of an eye is hollow for the kit; a stroke has to go over its rim
+        if m["part"] == part and not m["solid"]:
+            for N, D in clay.sides(dict(m, solid=True, rings=m["rings"][:5], tones=m["tones"][:4]))[1]:
+                got |= (q @ N.T < D - .001).all(1)
+    for m in clay.all:
+        if m["part"] == part and not m["ghost"]:
+            got |= (np.abs((q - m["c"]) @ m["R"]) < m["h"]).all(1)
+    got = got.reshape(len(pts), -1)
+    return np.where(got.any(1), t[got.argmax(1)], np.nan)
+
+
+def follow(clay, skin, line, out, w, tone, part=None, ends=(.40, .40), thick=.04, lift=.012, n=6, free=False):
+    """a painted stroke, a stripe or a scar that follows the skin from end to end, so that no piece of it sinks in. line = world places, out = where the skin looks there,
+    skin = the part it lies on, part = the one it belongs to. free = leave it away where something else covers a piece of it -> False"""
+    line, o = A(line, float), X.unit(out)
+    t = np.linspace(0, len(line) - 1, n)
+    line = np.stack([np.interp(t, np.arange(len(line)), line[:, i]) for i in range(3)], 1)
+    r = reach(clay, skin, line, o)
+    if free and np.isnan(r).any():
+        return False
+    line = line + o * (np.where(np.isnan(r), 0, r) + lift)[:, None]
+    if free and any(clay.covered(np.vstack([line + o * d for d in (.05, .15, .35, .70, 1.2)]), q).any() for q in {m["part"] for m in clay.forms}):
+        return False
+    k = np.interp(np.linspace(0, 1, n), (0, .45, 1), (ends[0], 1, ends[1]))
+    clay.tube(part or skin, line, [(w * e, thick) for e in k], o, tone, n=4)
+    return True
+
+
+def stroke(h, line, w, out, tone, twin=False, part=None, ends=(.40, .40), thick=.034, lift=.012, n=6):
+    """follow() in the places of a head"""
+    for f in (h, h.half)[:2 if twin else 1]:
+        follow(h.clay, h.part, [f.at(p) for p in line], f.R @ A(out, float), w * f.k, tone, part, ends, thick * f.k, lift, n)
+
+
 def gleam(h, tone, long=.34, w=.030):
     """a short line of light that runs from the outer corner of each eye to the temple"""
     x = X.unit(np.cross((0, 0, 1.0), h.look))
@@ -155,7 +194,8 @@ def face(h, j, T, kind="snout", w=1.0, high=1.0, long=1.0, rows=None, snout=None
     fit = lambda p: A((p[0] * w, p[1] * (long if p[1] < 0 else 1), p[2] * high), float)                         # noqa: E731
     size = dict(wide=w, high=high, long=long)
     K.skull(h, snout or T["coat"], kind, rows=own.get("skull"), **size)
-    K.cheeks(h, T.get("cheek", T["coat"]), kind, rows=own.get("cheek"), **size)
+    inner = [(y, (x0 + .02, x1), *q) for y, (x0, x1), *q in own.get("cheek") or K.HEADS[kind]["cheek"]]          # their inner side not in the plane of the lip
+    K.cheeks(h, T.get("cheek", T["coat"]), kind, rows=inner, **size)
     K.lips(h, T["light"], kind, gum=T["gum"], rows=own.get("lip"), **size)
     K.jaw(j, T.get("jaw", T["coat"]), kind, rows=own.get("jaw"), **size)
     for q, (y, z, x, l) in ((h, m["palate"]), (j, m["floor"])):
@@ -167,7 +207,9 @@ def face(h, j, T, kind="snout", w=1.0, high=1.0, long=1.0, rows=None, snout=None
     (y, z, x, t), (y2, z2, x2, l) = m["nose"], m["ledge"]
     h.add(fit((0, y, z)), (x * w, .07, t), tone=T["nose"], bev=.05)
     h.add(fit((0, y2, z2)), (x2 * w, l, .035), (10, 0, 0), T["nose"])
-    h.add(fit(m["hole"]), (.036 * w ** .5, .02, .036), (0, -20, 12), T["pit"], twin=True, bev=0)
+    a = fit(m["hole"])
+    a[1] = fit((0, y, z))[1] - .070 - .028                  # its front stands .04 before the pad: closer it tears in the game
+    h.add(a, (.036 * w ** .5, .02, .036), (0, -20, 12), T["pit"], twin=True, bev=0)
     y, z, t = m["split"]
     h.add(fit((0, y, z)), (.020, .03, t), tone=T["nose"], bev=0)
     # teeth: four fangs in one piece each, front teeth between them, a row of small ones a side; the tongue
@@ -221,12 +263,13 @@ def muscle(clay, part, line, w, t, out, tone, twin=True, ends=(.30, .35)):
     clay.tube(part, line, [(w * q, t * q) for q in k], out, tone, twin=twin)
 
 
-def legs(clay, places, tones, s, claw, gum, toes=(-.345, -.115, .115, .345), w=.104, plain=True, hind=None, **paw):
-    """four legs of the kit with their paws; hind = how thick the hind legs are, if not as the front ones; plain = no broken edges on the toes"""
+def legs(clay, places, tones, s, claw, gum, toes=(-.345, -.115, .115, .345), w=.104, plain=True, hind=None, back=None, **paw):
+    """four legs of the kit with their paws; hind = how thick the hind legs are, if not as the front ones; plain = no broken edges on the toes; back = what is different in the hind paws"""
     for tag, (h, k, r, (x, y)) in places.items():
         clay.leg(tag, h, k, r, (x, y), tones, s=s if tag[0] == "F" or hind is None else hind, tuft=False)
         n = len(clay.all)
-        clay.paw("Shin" + tag, x, y, toes, w, tones[4][1], claw, gum, **paw)
+        q = dict(dict(xs=toes, w=w, **paw), **(back if back and tag[0] == "H" else {}))
+        clay.paw("Shin" + tag, x, y, sole=tones[4][1], claw=claw, web=gum, **q)
         for q in clay.all[n + 3:] if plain else ():
             q["bev"] = 0
 
@@ -254,6 +297,13 @@ def crystal(clay, part, root, way, long, r, tones):
     clay.tube(part, [p - d * long * .12, p + d * long * .30, p + d * long * .72, p + d * long + y * r * .3], [(r * .78, r * .78), (r * .92, r * .92), (r, r), (r * .22, r * .22)], y, list(tones), cut=.55)
 
 
+def shard(clay, part, root, way, long, r, tones, foot=.80):
+    """a splinter of ice, one closed piece: thickest in its lower third, then drawn to a point; foot = how thick it is at its root"""
+    p, d = A(root, float), X.unit(way)
+    x = X.unit(np.cross(d, (0, 0, 1.0) if abs(d[2]) < .9 else (0, 1.0, 0)))
+    clay.tube(part, [p - d * long * .06, p + d * long * .26, p + d * long * .64, p + d * long], [(r * k, r * k) for k in (foot, 1, .60, .06)], np.cross(x, d), list(tones), cut=.50)
+
+
 def bolt(clay, part, a, z, look, w, tone, arms=2, spread=42, seed=1):
     """lightning that forks like a root (the plan of beasts/_bolt.py, never an S), broad side to `look`"""
     from beasts._bolt import root
@@ -269,54 +319,96 @@ def cloud(clay, part, places, tones, twin=True):
         clay.add(part, c, s, rot, tones, twin=twin and abs(c[0]) > .3, bev=.42 * min(s))
 
 
-def wound(clay, part, p, out, r, seed, rim, light, sides=6, long=1.0):
-    """a place where the skin has burst: a cut plate with a rim (metal, dark stone) and a plate of light in it"""
+def lay(clay, part, p, out, rim, step=.32):
+    """a plate or a sign must lie whole and free on the skin: half of a rim reads as a hook or a letter. rim = its outline in the plane through p -> (how far it is lifted, how thick it
+    must be to rest on the skin everywhere), or None where the skin falls away under it by more than `step` or something else covers a piece of it"""
+    o, rim = X.unit(out), A(rim, float)
+    t = np.arange(2.5, -2.5, -.01)
+    inside = clay.covered((rim[:, None] + o * t[None, :, None]).reshape(-1, 3), part).reshape(len(rim), -1)
+    if not inside.any(1).all():
+        return None
+    high = t[inside.argmax(1)]
+    lift, deep = high.max(), np.ptp(high)
+    if deep > step:
+        return None
+    over = np.vstack([rim + o * (lift + d) for d in (.03, .12, .25, .45, .80, 1.3)])
+    if any(clay.covered(over, q).any() for q in {m["part"] for m in clay.forms}):
+        return None
+    return lift, deep + .06
+
+
+def plate(clay, part, glow, p, out, x, u, line, steps, light, metal, glow_steps, skin=None, step=.32, heart=None):
+    """lays a plate and its light: line = (across, up) places, steps = (size, height) of its rings, a height below 0 is its foot, heart = steps of a second plate on the light.
+    All of it stays flat: a high middle would hide half of the rim from the side. -> False if it had to be left away"""
+    o, line = X.unit(out), A(line, float)
+    big = max(k for k, _ in (*steps, *glow_steps))
+    rim = np.vstack([line * big, (line + np.roll(line, -1, 0)) / 2 * big, line * big * .5])
+    got = lay(clay, skin or part, p, o, A(p, float) + rim[:, :1] * x + rim[:, 1:] * u, step)
+    if got is None:
+        print("LEFT AWAY: a sign on", skin or part, np.round(A(p, float), 2))
+        return False
+    lift, deep = got
+    ring = lambda k, z: A(p, float) + line[:, :1] * k * x + line[:, 1:] * k * u + o * (lift + (z if z >= 0 else -deep))               # noqa: E731
+    clay.form(part, [ring(*s) for s in steps], metal)
+    clay.form(glow, [ring(*s) for s in glow_steps], light)
+    if heart:
+        clay.form(part, [ring(*s) for s in heart], metal)
+    return True
+
+
+def across(out, up=(0, 0, 1)):
+    """-> (to the side, upwards) in the plane that looks along `out`"""
     o = X.unit(out)
-    x = X.unit(np.cross((0, 0, 1.0), o))
-    u = np.cross(o, x)
+    x = X.unit(np.cross(up, o)) if abs(X.unit(up) @ o) < .95 else A((1.0, 0, 0))
+    return x, np.cross(o, x)
+
+
+def ragged(sides, r, seed, long=1.0, turn=.20, size=(.88, 1.12)):
+    """the outline of a broken plate"""
     dice = np.random.default_rng(seed)
-    a = 2 * np.pi * (np.arange(sides) + dice.uniform(-.20, .20, sides) + seed * .37) / sides
-    k = dice.uniform(.88, 1.12, sides) * r
-    ring = lambda q, z: A(p, float) + np.outer(np.cos(a) * k * q, x) + np.outer(np.sin(a) * k * q * long, u) + o * z                    # noqa: E731
-    clay.form(part, [ring(1.24, -.10), ring(1.24, .035), ring(1.10, .075)], rim)
-    clay.form(part + "Glow", [ring(.86, .0), ring(.86, .085), ring(.72, .105)], light)
+    a = 2 * np.pi * (np.arange(sides) + dice.uniform(-turn, turn, sides) + seed * .37) / sides
+    k = dice.uniform(*size, sides) * r
+    return np.c_[np.cos(a) * k, np.sin(a) * k * long]
 
 
-def badge(clay, part, glow, p, out, up, line, size, rim, light):
+def wound(clay, part, p, out, r, seed, rim, light, sides=6, long=1.0, heart="Glow", high=1.0, step=.32):
+    """a place where the skin has burst: a cut plate with a rim (metal, dark stone) and a plate of light in it. heart="" : the inner plate stays in the same part, a spot in the coat"""
+    return plate(clay, part, part + heart, p, out, *across(out), ragged(sides, r, seed, long), [(1.24, -1), (1.24, .035 * high), (1.10, .075 * high)], light, rim,
+                 [(.86, .0), (.86, .085 * high), (.72, .105 * high)], step=step)
+
+
+def badge(clay, part, glow, p, out, up, line, size, rim, light, step=.32):
     """a sign of light in a rim of metal on a flank: line = its outline as (across, up) places round its middle"""
-    o = X.unit(out)
-    u = X.unit(A(up, float) - o * (A(up, float) @ o))
-    x = np.cross(u, o)
-    ring = lambda q, z: [A(p, float) + (x * a + u * c) * size * q + o * z for a, c in line]                     # noqa: E731
-    clay.form(part, [ring(1.18, -.10), ring(1.18, .030), ring(1.06, .065)], rim)
-    clay.form(glow, [ring(.86, .0), ring(.86, .075), ring(.70, .095)], light)
+    return plate(clay, part, glow, p, out, *across(out, up), A(line, float) * size, [(1.18, -1), (1.18, .030), (1.06, .065)], light, rim, [(.86, .0), (.86, .075), (.70, .095)], step=step)
 
 
-def star(b, part, p, out, r, colour):
-    """a small star with four points that lies on the skin"""
-    o = X.unit(out)
-    b.solid(part, [F.gem(A(p, float) + o * .02, o, 4, r, r * .28, .05)], colour)
+def slab(clay, part, glow, p, out, r, seed, rock, light, sides=5, long=1.0, line=None, up=(0, 0, 1), step=.32):
+    """a plate of stone with a whole seam of light in it. line = its outline as (across, up) places, up = its upper side; else it is broken by chance"""
+    line = ragged(sides, r, seed, long, .26, (.84, 1.20)) if line is None else A(line, float) * r
+    return plate(clay, part, glow, p, out, *across(out, up), line, [(1.28, -1), (1.28, .015), (1.20, .030)], light, rock, [(1.17, .0), (1.17, .046), (1.08, .054)], step=step,
+                 heart=[(.99, .0), (.99, .052), (.90, .062)])
 
 
-def slab(clay, part, glow, p, out, r, seed, rock, light, sides=5, long=1.0):
-    """a broad plate of stone with cut edges that lies on a bed of light: the bed looks out all round it"""
-    o = X.unit(out)
-    x = X.unit(np.cross((0, 0, 1.0), o)) if abs(o[2]) < .95 else A((1.0, 0, 0))
-    u = np.cross(o, x)
-    dice = np.random.default_rng(seed)
-    a = 2 * np.pi * (np.arange(sides) + dice.uniform(-.26, .26, sides) + seed * .37) / sides
-    k = dice.uniform(.84, 1.20, sides) * r
-    ring = lambda q, z: A(p, float) + np.outer(np.cos(a) * k * q, x) + np.outer(np.sin(a) * k * q * long, u) + o * z                    # noqa: E731
-    clay.form(glow, [ring(1.22, -.13), ring(1.22, .020), ring(1.10, .040)], light)
-    clay.form(part, [ring(1.02, -.10), ring(1.0, .110), ring(.74, .175)], rock)
+def star(b, clay, part, p, out, r, colour, skin=None):
+    """a small star with four points that lies whole on the skin, or is left away; part = where it belongs, skin = on which part it lies"""
+    x, u = across(out)
+    q = np.arange(8) * np.pi / 4
+    k = np.where(np.arange(8) % 2, r * .28, r)
+    got = lay(clay, skin or part.replace("Glow", ""), p, out, A(p, float) + (np.sin(q) * k)[:, None] * x + (np.cos(q) * k)[:, None] * u, .22)
+    if got:
+        b.solid(part, [F.gem(A(p, float) + X.unit(out) * (got[0] + .015), out, 4, r, r * .28, .05)], colour)
 
 
-def charge(clay, part, n, tone, every=3):
-    """the end of every third lock that was laid since form n shines: a small piece in the part `part` over its last stretch"""
-    for m in clay.forms[n::every]:
+def charge(clay, part, n, tone, every=2):
+    """the end of a lock shines: a small piece in the part `part` over its last stretch, for every second lock since form n whose end lies free"""
+    for m in clay.forms[n:len(clay.forms)][::every]:
         a, z = m["rings"][-2], m["rings"][-1]
         ca, cz = a.mean(0), z.mean(0)
-        clay.form(part, [ca + (cz - ca) * .35 + (a * .65 + z * .35 - ca * .65 - cz * .35) * 1.12, cz + (cz - ca) * .05 + (z - cz) * 1.12], tone)
+        rings = [ca + (cz - ca) * .35 + (a * .65 + z * .35 - ca * .65 - cz * .35) * 1.24, cz + (cz - ca) * .09 + (z - cz) * 1.30]
+        pts = np.vstack([rings[0] * (1 - t) + rings[1] * t for t in (0, .5, 1)])
+        out = np.vstack([pts, pts + (pts - (ca + cz) / 2) * .4])
+        if not clay.covered(out, m["part"], m).any():
+            clay.form(part, rings, tone)
 
 
 def spark(b, h, r=.036):
