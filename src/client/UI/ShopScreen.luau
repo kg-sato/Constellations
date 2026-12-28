@@ -3,22 +3,20 @@
 -- AND look, in our own art (wings, flight, mythology; nothing copied). Measured on References/H_Lobby_UI_Lock TSR-02 /
 -- TSR-03. A full-screen window (Window.Layout = "Full": the cards sit on the blurred world; Look = "TSR": ScreenManager's
 -- gradient title and turned X), the section tabs in the top bar, one long list:
---   RELEASE      2026-12-23: the limited Release Bundle as the big card on top (TSR-02's LIMITED card): its pet, alive, what
---                else it holds and how many of the 1,000 are left (ReplicatedStorage attribute Left_ReleaseBundle)
---   FEATURED     a hero over the left two thirds (turns every 5 s; arrows, dots, a drag swipes) and two promo cards
---                stacked in the right third
---   BOOSTS       the one-time Developer Products as tall cards: cash packs, 2x Training, 2x Luck, 2x Money, a Save
---                All 3 token, a Party Boost, a Sky Event
---   GAMEPASSES   the 2x Bundle as a card two wide (TSR-03's Hatch Bundle), then the passes as bigger tall cards under a
---                collection bar, each a winged emblem
+--   FEATURED     2026-12-27 (owner: "See the shop / widget layout for TSR? do something similar, not everything has to take up the whole width"):
+--                the limited Release Bundle on two thirds with two small cards beside it; the Winter Egg (UI/EggCard), the one card as wide as
+--                the page; then what is left as a deal card, tall cards and small ones side by side (line, in Build). No row is like the one
+--                before it, every row is full, and a phone has the same rows
+--   BOOSTS       the one-time Developer Products: the Giant Cash Pack wide, the other packs, a Save All 3 token and a Sky Event small beside it;
+--                then the 15-minute boosts tall and the Party Boost wide
+--   GAMEPASSES   the 2x Bundle wide (TSR-03's Hatch Bundle) beside tall passes, then four small ones, under a collection bar
+-- Kinds of cards: releaseCard, dealCard (wide: words and price left, what it holds right), wideCard (the 2x Bundle), tallCard, smallCard.
 -- The card (face): Kit.slab, the shared TSR tile, with its edge in a deep tone of the card's own colour (TSR-02
 -- measured: the fill at 55 %), never black. Behind the content, clipped to the rounded face: on the passes and bundles a
 -- drifting feather pattern, a turning sunburst and loose feathers, their pictures in a halo ring, the passes' with beating
 -- feather wings. Cash, boosts, Save All and events (2026-12-26, owner: "like Tap Simulator REBORN") have only rows of their own
 -- sign (Sign), drifting along the diagonal, and their picture straight on it.
--- Day 22 fixes (owner): "black borders on each edge" of the hero = the black outer stroke of every page, cut unevenly
--- by the carousel's square ClipsDescendants. The carousel no longer clips (pages swap with a pop instead of sliding
--- through a clip) and no edge is black. "Why bubbles?" = the round cloud puffs: gone with the orbit rings and the
+-- Day 22 fixes (owner): no edge is black. "Why bubbles?" = the round cloud puffs: gone with the orbit rings and the
 -- constellation (the theme is wings, flying and mythology). "The pets being shown arent the high quality ones": they
 -- were the game's own models, but a turning preview in a small dark cell, often seen from behind: now whole, big,
 -- from the front (petShow). The Upgrades section is gone (owner: "Why is that even in there???").
@@ -51,8 +49,8 @@ ShopScreen.Window = { Layout = "Full", Look = "TSR" } -- ScreenManager's TSR bar
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local ROBUX = utf8.char(0xE002)
-local AUTO_TURN = 5 -- seconds between the hero's pages
-local SHOW_X = 0.72 -- the middle of the hero's showcase, as a share of the page's width
+local SHOW_X = 0.73 -- the middle of a deal card's showcase, as a share of its width
+local GAP = 0.015 -- round and between the cards, as a share of the list's width
 local BUY = if UITheme.Gradients.LimeTSR then "LimeTSR" else "Lime" -- a price button's colour (TSR-02 / TSR-03 measured)
 
 -- face colours (top to bottom), icon, the sign in rows behind it (tools/art/figure_bits.py; the passes' cards wear wings) or a
@@ -88,12 +86,11 @@ local SECTIONS = {
 }
 local BOOSTS = { "CashPack", "CashPackBig", "CashPackHuge", "TrainBoost15", "LuckPotion15", "MoneyBoost15", "SaveAllThree", "PartyBoost", "ServerSkyEvent" }
 local PASSES = { "DoubleBundle", "MultiPet", "LuckyWings", "VIP", "DoubleStardust", "DoubleWingPower", "SkyMagnet", "AutoLaunch" }
-local WIDE = { DoubleBundle = 2 } -- cards that are more than one column wide
--- the hero's pages, in order (a bundle only while it can be bought; a pass once owned drops out)
-local HEROES = { "StarterBundle", "ExplorerBundle", "MultiPet", "VIP", "ServerSkyEvent" }
-local HERO_FLAG = { StarterBundle = "STARTER DEAL", ExplorerBundle = "ONE PER PLAYER" }
--- the promo cards beside the hero: the first two of these that are not owned
-local PROMO = { "CashPackHuge", "TrainBoost15", "DoubleStardust", "AutoLaunch" }
+-- FEATURED beside the Release Bundle and the Winter Egg: the deals (a bundle only while it can be bought, a pass until he owns it), then the
+-- small cards, in this order; the last three only stand in for what he owns
+local DEALS = { "StarterBundle", "ExplorerBundle", "VIP" }
+local SMALL = { "MultiPet", "CashPackHuge", "TrainBoost15", "ServerSkyEvent", "DoubleStardust", "AutoLaunch", "PartyBoost", "LuckPotion15" }
+local DEAL_FLAG = { StarterBundle = "STARTER DEAL", ExplorerBundle = "ONE PER PLAYER" }
 -- a boost whose pill counts down while it runs: the profile key of its end time
 local TIMED = { LuckPotion15 = "PotionLuckExpiresUnix", TrainBoost15 = "TrainBoostExpiresUnix", MoneyBoost15 = "MoneyBoostExpiresUnix" }
 -- a boost a pass already gives (the server refuses the sale too)
@@ -246,6 +243,11 @@ local function tag(parent, rect, z, text, pair)
 	return p, l
 end
 
+-- how wide a tag must be for its words, as a share of a card w px wide; px = the tag's height in px, most = the room there is
+local function snug(text, px, w, most)
+	return math.min(most, (UITheme.wide(text, 0.8 * px) + 0.9 * px) / w)
+end
+
 -- TSR's tilted tag that hangs over a card's corner ("SALE!", "BEST VALUE"); ours only says true things. right = over
 -- the top right corner. wpx, hpx = the card in px.
 local function flag(card, text, pair, z, wpx, hpx, right)
@@ -286,8 +288,8 @@ local function cashText(key)
 end
 
 -- What a bundle holds, line by line on a dark see-through panel (TSR-03's Hatch Bundle). items = { { icon, name, amount? } };
--- w, h = the card in px. Returns the amounts' labels.
-local function contents(f, rect, items, w, h, z)
+-- w, h = the card in px; two = a name may take two lines. Returns the amounts' labels.
+local function contents(f, rect, items, w, h, z, two)
 	local p = UITheme.frame(f, { Name = "Contents", Color = C.Black, Transparency = 0.72, ZIndex = z })
 	Kit.place(p, rect[1], rect[2], rect[3], rect[4])
 	UITheme.corner(p, 0.14)
@@ -296,18 +298,18 @@ local function contents(f, rect, items, w, h, z)
 	local side = math.min(lh * 0.86, 0.25 / k) -- an icon, as a share of the panel's height
 	local x = 0.04 + side * k
 	local tw = 0.96 - x
-	local high = lh * (if items[1][3] then 0.28 else 0.56) -- a name's line: one size for all, and the longest one fits on it
-	for _, it in items do
+	local high = lh * (if items[1][3] then (if two then 0.44 else 0.28) else if two then 0.8 else 0.56) -- a name's line: one size for all, and the longest one fits on it
+	for _, it in if two then {} else items do
 		high = math.min(high, tw * rect[3] * w / UITheme.wide(it[2], rect[4] * h))
 	end
 	local out = {}
 	for i, it in items do
 		local y = 0.04 + (i - 0.5) * lh
 		UITheme.icon(p, it[1], { Name = "Icon" .. i, Size = UDim2.fromScale(side * k, side), Position = UDim2.fromScale(0.02 + side * k / 2, y), ZIndex = z + 1 })
-		local name = Kit.text(p, { Name = "Name" .. i, Text = it[2], Rect = { x + tw / 2, if it[3] then y - 0.19 * lh else y, tw, high }, ZIndex = z + 2, Stroke = 0.12 })
+		local name = Kit.text(p, { Name = "Name" .. i, Text = it[2], Rect = { x + tw / 2, if it[3] then y - (if two then 0.2 else 0.19) * lh else y, tw, high }, ZIndex = z + 2, Stroke = 0.12 })
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		if it[3] then
-			out[i] = Kit.text(p, { Name = "Amount" .. i, Text = it[3], Rect = { x + tw / 2, y + 0.21 * lh, tw, lh * 0.36 }, ZIndex = z + 2, Stroke = 0.12 })
+			out[i] = Kit.text(p, { Name = "Amount" .. i, Text = it[3], Rect = { x + tw / 2, y + (if two then 0.24 else 0.21) * lh, tw, lh * 0.36 }, ZIndex = z + 2, Stroke = 0.12 })
 			out[i].TextXAlignment = Enum.TextXAlignment.Left
 			twoTone(out[i], GOLD_TEXT)
 		end
@@ -350,15 +352,6 @@ local function tapCard(card, onTap)
 	return hit
 end
 
--- a card pops in from a little smaller (its hover spring carries it)
-local function bounce(card, from, kick)
-	local sc = card:FindFirstChild("HoverScale")
-	if sc and UITheme.spring and not reduced() then
-		sc.Scale = from
-		UITheme.spring.set(sc, 1, kick or 2)
-	end
-end
-
 ------------------------------------------------------------------------------------------------------------ build
 function ShopScreen.Build(body, args, api)
 	local d = api.Dims
@@ -366,14 +359,15 @@ function ShopScreen.Build(body, args, api)
 	local tapPx = if d.Touch then 46 else 34
 	local W, H = d.W - 8, d.H -- list width and window height in px
 	local TILE = math.max(52, 0.105 * H) -- px of the signs' pattern, the same on every card
-	local narrow = W < 900 -- a phone: the promos go under the hero and rows hold fewer cards
+	local narrow = W < 900 -- a phone: the same rows, but the words may take two lines and the touch floor sets the heights
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
 	Kit.list(scroll)
 	local heads = {} -- section key -> heading row
 	local entries = {} -- { Kind, Def, Card, Button, Desc, Base, Narrow, Check, Mark, MarkKey, Best, Save, Stock }
-	local reveal = {} -- section key -> { cards } that pop in the first time their section comes into view
+	local reveal = {} -- section key -> { cards } that come in the first time their section is seen
 	local shown = {} -- section key -> when they began to
 	local rest = {} -- what is built after the opening, one a frame
+	local enter -- (section, which of its cards): set below
 	local order, promptLock = 0, 0
 
 	local function row(name, px)
@@ -409,8 +403,7 @@ function ShopScreen.Build(body, args, api)
 
 	-- TSR-03: a section opens with its icon, its name big and a line of what it is; the right end carries `right`
 	local function heading(s, right)
-		if s.NoHead then -- the hero needs no title: only room for the tags that hang over its top edge
-			-- Day 25: and for the hero pet's head, which breaks the card's top edge (TSR-02); the list would cut it
+		if s.NoHead then -- it needs no title: only room for the tags that hang over its top edge, and for the pet's head, which breaks it (TSR-02)
 			heads[s.Key] = row("Head_" .. s.Key, math.max(0.06 * H, 12))
 			return
 		end
@@ -431,20 +424,68 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ featured
-	heading(SECTIONS[1])
-	local heroPx = if narrow then math.max(0.62 * H, tapPx * 3.4) else 0.46 * H
+	-- The rows (owner, 2026-12-27: "See the shop / widget layout for TSR? do something similar, not everything has to take up the whole width"):
+	-- cards of different widths side by side, no row like the one before it, every row full; the same on a phone, only smaller. Only the Winter
+	-- Egg, which has a creature, five more and three prices to show, takes a whole row.
+	local function tall(share, taps) -- a row's height in px: a share of the window, never less than so many buttons
+		return math.max(share * H, taps * tapPx)
+	end
+	-- cols = { { weight, make, ... } } from left to right. A column with two makes holds two cards, one above the other.
+	-- make(row, rect, w, h): w, h = the card in px. Built later, one a frame (first = at once); section = whose cards come in with it.
+	local function line(name, px, cols, section, first)
+		local r = row(name, px)
+		local sum, x = 0, GAP
+		for _, c in cols do
+			sum += c[1]
+		end
+		for i, c in cols do
+			local w = (1 - GAP * (#cols + 1)) * c[1] / sum
+			for k = 2, #c do
+				local h = if #c > 2 then 0.455 else 0.94
+				local rect = { x + w / 2, if #c == 2 then 0.5 elseif k == 2 then 0.03 + h / 2 else 0.97 - h / 2, w, h }
+				local function make()
+					local f = c[k](r, rect, w * W, h * px)
+					if section and not first then
+						table.insert(reveal[section], f)
+						f.Visible = reduced() == true
+						if shown[section] then
+							enter(section, #reveal[section])
+						end
+					end
+				end
+				if first and i == 1 then
+					make()
+				else
+					table.insert(rest, make)
+				end
+			end
+			x += w + GAP
+		end
+	end
+	-- a card comes in from below, one after another from when its section was first seen
+	function enter(section, i)
+		local f = reveal[section][i]
+		if f.Visible then
+			return
+		end
+		local to = f.Position
+		task.delay(math.max(0, shown[section] + 0.05 * i - os.clock()), function()
+			if f.Parent then
+				f.Visible, f.Position = true, to + UDim2.fromScale(0, 0.3)
+				TweenService:Create(f, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = to }):Play()
+			end
+		end)
+	end
 
-	-- 2026-12-23 (owner: "make a exclusive bundle on release that only has a limited amount of a certain pet"): the big card on
-	-- top. The pet lives (Kit.petPreview) on a bank of the block clouds, its head through the card's top edge.
+	-- 2026-12-23 (owner: "make a exclusive bundle on release that only has a limited amount of a certain pet"): the first card. The pet lives
+	-- (Kit.petPreview) on a bank of the block clouds, its head through the card's top edge.
 	local RELEASE = "ReleaseBundle"
-	local inside = ShopConfig.Bundles[RELEASE]
-	if defOf(RELEASE) and PetsConfig.Get(inside.Pet) then
+	local function releaseCard(r, rect, w, h)
+		local inside = ShopConfig.Bundles[RELEASE]
 		local art, def = ART[RELEASE], PetsConfig.Get(inside.Pet)
-		local r = row("Release", heroPx)
-		local w, h = 0.97 * W, 0.94 * heroPx
 		local k = h / w
-		local px = if narrow then 0.575 else 0.56 -- the middle of the pet, as a share of the card's width (a phone's longer stock bar needs the room)
-		local f, layer = face(r, { 0.5, 0.5, 0.97, 0.94 }, art.Face, w, h, { px, 0.45, 2.1 }, { { 0.42, 0.2, 0.16, 20 }, { 0.7, 0.78, 0.13, 250 }, { 0.985, 0.16, 0.12, 140 } })
+		local px = 0.565 -- the middle of the pet, as a share of the card's width
+		local f, layer = face(r, rect, art.Face, w, h, { px, 0.45, 2.1 }, { { 0.42, 0.2, 0.16, 20 }, { 0.7, 0.78, 0.13, 250 }, { 0.985, 0.16, 0.12, 140 } })
 		f.Name = "Page_" .. RELEASE
 		UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 })
 		local z = f.ZIndex + 2
@@ -456,7 +497,7 @@ function ShopScreen.Build(body, args, api)
 		end
 		local m = square(f, "Pet", px, 0.42, 1, k, z)
 		Kit.halo(m, Kit.HALO[def.Rarity], { Position = UDim2.fromScale(0.5, 0.42), Size = 1.35, ZIndex = 2 })
-		tag(f, { px, 0.9, (if narrow then 1 else 1.15) * k, 0.15 }, z + 6, string.upper(def.Name))
+		tag(f, { px, 0.9, 0.92 * k, 0.15 }, z + 6, string.upper(def.Name))
 		task.spawn(function() -- a frame later: the model is the heaviest part of the opening
 			task.wait()
 			if api.IsCurrent() then
@@ -466,43 +507,97 @@ function ShopScreen.Build(body, args, api)
 			end
 		end)
 		flag(f, "LIMITED", FLAG.Hot, z + 6, w, h)
-		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.2, 0.3, 0.35, 0.27 }, ZIndex = z + 2, Stroke = 0.15 })
+		-- at the left, one under the other: its name, what it is, how many are left, the price
+		local cw = 0.4
+		local bh = math.max(0.22, tapPx / h)
+		local top = 0.95 - bh
+		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.025 + cw / 2, if narrow then 0.2 else 0.23, cw, if narrow then 0.19 else 0.22 }, ZIndex = z + 2, Stroke = 0.15 })
 		title:SetAttribute("SculptGlow", true)
 		title.TextXAlignment = Enum.TextXAlignment.Left
-		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.195, 0.51, 0.34, 0.13 }, ZIndex = z + 2, Stroke = 0.12 })
+		local stockY = top - 0.03 - 0.065
+		local from, till = if narrow then 0.3 else 0.35, stockY - 0.075
+		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.025 + cw / 2, (from + till) / 2, cw, math.min(till - from, 0.2) }, ZIndex = z + 2, Stroke = 0.12 })
 		desc.TextXAlignment = Enum.TextXAlignment.Left
-		local amounts = contents(f, { 0.86, 0.5, 0.24, 0.78 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z)
-		local bh = math.max(0.22, tapPx / h)
-		local sw = if narrow then 0.24 else 0.19 -- a phone's words need the longer bar
-		local bar = UITheme.progressBar(f, { Name = "Stock", Kind = "Gold", TrackColor = deep(art.Face[2]), Size = UDim2.fromScale(sw, 0.15), Position = UDim2.fromScale(0.205 + sw / 2, 0.93 - bh / 2), ZIndex = z + 2 })
+		local amounts = contents(f, { 0.8625, 0.5, 0.25, 0.82 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z, narrow)
+		local bar = UITheme.progressBar(f, { Name = "Stock", Kind = "Gold", TrackColor = deep(art.Face[2]), Size = UDim2.fromScale(0.34, 0.13), Position = UDim2.fromScale(0.025 + 0.17, stockY), ZIndex = z + 2 })
 		bar.Frame:FindFirstChildOfClass("UIStroke").Color = deep(art.Face[2]) -- as every edge on a card, never black
 		local left = Kit.text(bar.Frame, { Name = "Left", Text = "", Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = z + 6, Stroke = 0.13 })
 		local e = { Kind = "Product", Def = defOf(RELEASE), Desc = desc, Base = art.Line, Mark = amounts[1], MarkKey = inside.Cash, Stock = { Bar = bar, Text = left } }
-		priceButton(f, e, { 0.11, 0.93 - bh / 2, 0.17, bh }, z + 2)
+		priceButton(f, e, { 0.025 + 0.14, 0.95 - bh / 2, 0.28, bh }, z + 2)
 		tapCard(f, function()
 			buy(e)
 		end)
-		row("ReleaseFoot", 0.05 * H) -- room for the hero pet's head under it
+		return f
 	end
-	if EggCard.Shown() then -- right under the limited pet (owner, 2026-12-27: "make it so that the limited capybara is on the top"; docs/WINTER_EGG.md)
-		local px = if narrow then math.max(0.82 * H, tapPx * 4.2) else 0.64 * H
-		EggCard.Mount(row("WinterEgg", px), { 0.5, 0.5, 0.97, 0.94 }, 0.97 * W, 0.94 * px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx })
-	end
-	local heroRow = row("Featured", heroPx)
-	local HERO_W = if narrow then 0.97 else 0.645
-	local SIDE_W = 1 - HERO_W - 0.045
-	-- no ClipsDescendants here: a square clip cut every page's edge unevenly (the owner's "black borders on each edge")
-	local holder = Kit.box(heroRow, "Carousel", { 0.015 + HERO_W / 2, 0.5, HERO_W, 0.94 }, heroRow.ZIndex + 1)
-	local hw, hh = HERO_W * W, 0.94 * heroPx -- a page in px
-	local hk = hh / hw
-	local pages, dots, page = {}, {}, 1
-	local show, refresh -- (page index, direction), (from which entry): set below
-	local downX, swipedAt = nil, 0
 
-	-- a medal: one thing the offer holds, in a halo ring. it = { Pet | Wing | Icon, Text }; lean = its caption's step to
-	-- the side (a side medal's caption leans away from the big one in front of it)
-	local function medal(f, cx, cy, size, z, it, tone, lean, hero)
-		local m = square(f, "Medal", cx, cy, size, hk, z)
+	-- A small card, wider than high: the emblem at the left; the title, its stat pill (mark), its line when there is room, and the price at the right
+	local function smallCard(key, mark)
+		return function(r, rect, w, h)
+			local art = ART[key]
+			local def, kind = defOf(key)
+			local f = face(r, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
+			f.Name = key
+			local z = f.ZIndex + 2
+			local k = h / w
+			local size = math.min(0.72, 0.34 / k) -- the emblem, as a share of the card's height
+			badge(square(f, "Emblem", 0.035 + size * k / 2, 0.5, size, k, z), art, false, true)
+			local x0 = 0.055 + size * k
+			local tw = 0.965 - x0
+			local roomy = h >= (if mark then 160 else 130)
+			local bh = math.max(0.3, tapPx / h)
+			local pass = kind == "Pass" and not mark
+			local top, y = 0.95 - bh - 0.035, if not roomy and (pass or ShopConfig.CashPacks[key]) then 0.1 else 0.06
+			local parts = { { "Title", art.Title, 1.4, 0.14 } }
+			if mark then
+				table.insert(parts, { "Mark", art.Mark, if roomy then 1 else 1.3 })
+			end
+			if roomy then
+				table.insert(parts, { "Line", art.Line, if w * tw < 330 then 1.5 else 1.1, 0.1 })
+			end
+			local sum = 0
+			for _, q in parts do
+				sum += q[3]
+			end
+			local e = { Kind = kind, Def = def, Base = art.Line, Narrow = tw * w < 110 }
+			for _, q in parts do
+				local high = (top - y) * q[3] / sum
+				sum -= q[3]
+				if q[1] == "Mark" then
+					local tall_ = high * 0.86
+					local tagW = snug(if ShopConfig.CashPacks[key] then cashText(key) else q[2], tall_ * h, w, tw)
+					local _, l = tag(f, { x0 + tagW / 2, y + high / 2, tagW, tall_ }, z, q[2])
+					e.Mark = l
+				else
+					local l = Kit.text(f, { Name = q[1], Text = q[2], Rect = { x0 + tw / 2, y + high / 2, tw, high * 0.92 }, ZIndex = z, Stroke = q[4] })
+					l.TextXAlignment = Enum.TextXAlignment.Left
+					if q[1] == "Line" then
+						e.Desc = l
+					end
+				end
+				y += high
+			end
+			local bw = math.min(tw, math.max(3 * bh * h, 112) / w)
+			priceButton(f, e, { x0 + bw / 2, 0.95 - bh / 2, bw, bh }, z)
+			if ShopConfig.CashPacks[key] then
+				e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
+			elseif pass then -- beside boosts that end: this one does not
+				flag(f, "FOREVER", FLAG.Sky, z + 6, w, h)
+			elseif kind == "Pass" then
+				e.Check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.2 * k, 0.2), Position = UDim2.fromScale(0.03 + 0.88 * size * k, 0.8), ZIndex = z + 4 })
+				e.Check.Visible = false
+			end
+			tapCard(f, function()
+				buy(e)
+			end)
+			return f
+		end
+	end
+
+	-- A deal card: its name, what it is and the price at the left, what it holds at the right
+	-- a medal: one thing the offer holds. it = { Pet | Wing | Icon, Text }; lean = its caption's step to the side (a side medal's caption leans
+	-- away from the big one in front of it); k = the card's height / width, tallPx = its height in px
+	local function medal(f, cx, cy, size, z, it, tone, lean, hero, k, tallPx)
+		local m = square(f, "Medal", cx, cy, size, k, z)
 		if it.Pet then
 			-- Day 25 (owner, 2026-12-19: "see how theyre shop pets pop out and become 3D to add emphasis", TSR-02): a pet
 			-- stands on the card itself with no ring behind it, bigger than its medal, in an ink outline with a soft
@@ -530,329 +625,194 @@ function ShopScreen.Build(body, args, api)
 		end
 		local def = it.Pet and PetsConfig.Get(it.Pet)
 		local col = if def then Kit.rarityColor(def.Rarity) else nil
-		tag(m, { 0.5 + (lean or 0), 0.98, if lean then 0.96 else 1.06, 0.2 }, 4, it.Text or (if def then string.upper(def.Rarity) else ""), if col then { UITheme.shade(col, 0.55), UITheme.shade(col, 0.15) } else nil)
+		local text = it.Text or (if def then string.upper(def.Rarity) else "")
+		local mpx = size * tallPx -- the medal in px: a small one's caption keeps its letters
+		local ch = math.max(0.2, 16.5 / mpx)
+		tag(m, { 0.5 + (lean or 0), 0.88 + ch / 2, math.max(if lean then 0.96 else 1.06, snug(text, ch * mpx, mpx, 9)), ch }, 4, text, if col then { UITheme.shade(col, 0.55), UITheme.shade(col, 0.15) } else nil)
 		Kit.loop(m, 1.4 + size, { Position = UDim2.fromScale(cx, cy - 0.025) }, size)
 		return m
 	end
-	-- three medals, the middle one big and in front (TSR-02's overlapping badges); wide = the others stand under its spread wings
-	local function trio(f, items, z, tone, wide)
-		local dx, y, side = 0.52 * hk, 0.37, 0.48
-		if wide then
-			dx, y, side = 0.54 * hk, 0.6, 0.42
-		end
-		medal(f, SHOW_X - dx, y, side, z, items[1], tone, -0.08)
-		medal(f, SHOW_X + dx, y, side, z, items[3], tone, 0.08)
-		medal(f, SHOW_X, if narrow then 0.45 else 0.42, if wide then 0.62 else 0.68, z + 1, items[2], tone, nil, true) -- the phone's list cut the ears
-	end
-	-- one big emblem, winged unless signs stand behind it, over two stat pills
-	local function winged(f, art, pills, z)
-		local m = square(f, "Emblem", SHOW_X, 0.37, 0.6, hk, z)
-		badge(m, art, not art.Sign, art.Sign)
-		for i, text in pills do
-			tag(f, { SHOW_X + (i - 1.5) * 0.25, 0.77, 0.23, 0.12 }, z + 1, text)
-		end
-	end
-
-	local function heroPage(key, i)
-		local art = ART[key]
-		local def, kind = defOf(key)
-		local f, layer = face(holder, { 0.5, 0.5, 1, 1 }, art.Face, hw, hh, if art.Sign then nil else { SHOW_X, 0.4, 1.9 }, if art.Figure or art.Sign then nil else { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } }, nil, if art.Sign then TILE else nil, art.Sign)
-		if art.Figure then
-			Figures.Mount(layer, art.Figure, { W = hw, H = hh, X = SHOW_X, Y = 0.5, Size = 0.5, Left = 0.45, Tone = art.Face[2] })
-		end
-		f.Name = "Page_" .. key
-		f.Visible = i == 1
-		UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 }) -- a light band crosses the hero now and then, as over glass
-		local z = f.ZIndex + 2
-		local b = ShopConfig.Bundles[key]
-		local wing = Kit.Num("WingTier", 1) + 1 -- a bundle's wings: the next pair
-		local wingText = "TIER " .. wing .. (if narrow then "" else " WINGS")
-		if key == "StarterBundle" then
-			trio(f, { { Wing = wing, Text = wingText }, { Pet = b.Pet, Text = string.upper(PetsConfig.Get(b.Pet).Rarity) .. " PET" }, { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) } }, z, art.Face[2], true)
-		elseif key == "ExplorerBundle" then
-			trio(f, { { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) }, { Wing = wing, Text = wingText }, { Icon = "icon_wingpower", Text = "2x, 1 HOUR" } }, z, art.Face[2])
-		elseif key == "MultiPet" then
-			-- three pets one landing in Thunder Spire can offer together
-			trio(f, { { Pet = "ThunderOwl" }, { Pet = "StormDragon", Bare = true }, { Pet = "LightningGriffin", Bare = true } }, z, art.Face[2])
-		elseif key == "VIP" then
-			winged(f, art, { art.Mark, "+1 PEN SPACE" }, z)
-		else
-			winged(f, art, { "15 MINUTES", "WHOLE SERVER" }, z)
-		end
-		if kind == "Pass" or HERO_FLAG[key] then
-			flag(f, HERO_FLAG[key] or "FOREVER", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
-		end
-		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.245, 0.32, 0.43, 0.26 }, ZIndex = z + 2, Stroke = 0.15 })
-		title:SetAttribute("SculptGlow", true)
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.235, 0.535, 0.41, 0.15 }, ZIndex = z + 2, Stroke = 0.12 })
-		desc.TextXAlignment = Enum.TextXAlignment.Left
-		local e = { Kind = kind, Def = def, Desc = desc, Base = art.Line }
-		if def then
-			local bh = math.max(0.22, tapPx / hh)
-			priceButton(f, e, { 0.17, 0.93 - bh / 2, 0.28, bh }, z + 2)
-			local hit = tapCard(f, function(input)
-				-- a drag across the hero turns it; only a tap buys
-				local dragged = downX and input and typeof(input.Position) == "Vector3" and math.abs(input.Position.X - downX) > 0.12 * holder.AbsoluteSize.X
-				if not dragged and os.clock() - swipedAt > 0.3 then
-					buy(e)
+	local function dealCard(key)
+		return function(r, rect, w, h)
+			local art = ART[key]
+			local def, kind = defOf(key)
+			local k = h / w
+			local f, layer = face(r, rect, art.Face, w, h, if art.Sign then nil else { SHOW_X, 0.4, 1.9 }, if art.Figure or art.Sign then nil else { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } }, nil, if art.Sign then TILE else nil, art.Sign)
+			if art.Figure then
+				Figures.Mount(layer, art.Figure, { W = w, H = h, X = SHOW_X, Y = 0.5, Size = 0.5, Left = 0.45, Tone = art.Face[2] })
+			end
+			f.Name = key
+			UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 }) -- a light band crosses it now and then, as over glass
+			local z = f.ZIndex + 2
+			local mark = nil
+			-- three medals, the middle one big and in front (TSR-02's overlapping badges); wide = the others stand under its spread wings
+			local function trio(items, wide)
+				local s = math.min(1, 0.36 / k) -- they stay in the right half of a short card
+				local dx, y, side = 0.52 * k * s, 0.37, 0.48 * s
+				if wide then
+					dx, y, side = 0.54 * k * s, 0.6, 0.42 * s
 				end
+				medal(f, SHOW_X - dx, y, side, z, items[1], art.Face[2], -0.08, nil, k, h)
+				medal(f, SHOW_X + dx, y, side, z, items[3], art.Face[2], 0.08, nil, k, h)
+				medal(f, SHOW_X, 0.45, (if wide then 0.62 else 0.68) * s, z + 1, items[2], art.Face[2], nil, true, k, h)
+			end
+			local b = ShopConfig.Bundles[key]
+			local wing = Kit.Num("WingTier", 1) + 1 -- a bundle's wings: the next pair
+			local wingText = "TIER " .. wing .. (if narrow then "" else " WINGS")
+			if key == "StarterBundle" then
+				trio({ { Wing = wing, Text = wingText }, { Pet = b.Pet, Text = string.upper(PetsConfig.Get(b.Pet).Rarity) .. " PET" }, { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) } }, true)
+			elseif key == "ExplorerBundle" then
+				trio({ { Icon = ART[b.Cash].Icon, Text = cashText(b.Cash) }, { Wing = wing, Text = wingText }, { Icon = "icon_wingpower", Text = "2x, 1 HOUR" } })
+			elseif key == "MultiPet" then
+				-- three pets one landing in Thunder Spire can offer together
+				trio({ { Pet = "ThunderOwl" }, { Pet = "StormDragon", Bare = true }, { Pet = "LightningGriffin", Bare = true } })
+			else -- one big emblem, winged unless signs stand behind it, over its stat pills
+				local pills = if key == "VIP" then { art.Mark, "+1 PEN SPACE" } elseif key == "ServerSkyEvent" then { "15 MINUTES", "WHOLE SERVER" } elseif ShopConfig.CashPacks[key] then { cashText(key) } else { art.Mark }
+				local under = #pills > 1 and 0.23 * w < 90 -- too narrow for two side by side
+				badge(square(f, "Emblem", SHOW_X, if under then 0.31 else 0.37, math.min(if under then 0.5 else 0.6, (if art.Sign then 0.4 else 0.215) / k), k, z), art, not art.Sign, art.Sign)
+				for i, text in pills do
+					local _, l = tag(f, if under then { SHOW_X, 0.67 + 0.17 * (i - 1), 0.4, 0.14 } else { SHOW_X + (i - (#pills + 1) / 2) * 0.25, 0.79, if #pills > 1 then 0.23 else 0.3, 0.13 }, z + 1, text)
+					mark = if ShopConfig.CashPacks[key] then l else nil
+				end
+			end
+			if kind == "Pass" or DEAL_FLAG[key] then
+				flag(f, DEAL_FLAG[key] or "FOREVER", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, w, h)
+			end
+			local bh = math.max(0.22, tapPx / h)
+			local top = 0.95 - bh
+			local small = k > 0.5
+			local tw = if small then (if key == "VIP" or ShopConfig.CashPacks[key] or art.Sign then 0.46 else 0.41) else 0.43 -- three medals need more room
+			local big = tw * w / UITheme.wide(art.Title, 1) -- its letters in px when the name fills one line; what it is stands smaller under it
+			local less = math.max(0.7 * math.min(big, (if small then 0.19 else 0.24) * h), 12.5)
+			local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.03 + tw / 2, if small then 0.21 else 0.25, tw, math.min(if small then 0.19 else 0.24, 1.15 * big / h) }, ZIndex = z + 2, Stroke = 0.15 })
+			title:SetAttribute("SculptGlow", true)
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			local from = if small then 0.32 else 0.38
+			local room = top - 0.03 - from
+			local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.03 + tw / 2, from + room / 2, tw, math.min(room, 1.08 * less * math.ceil(1.12 * UITheme.wide(art.Line, less) / (tw * w)) / h) }, ZIndex = z + 2, Stroke = 0.12 })
+			desc.TextXAlignment = Enum.TextXAlignment.Left
+			local e = { Kind = kind, Def = def, Desc = desc, Base = art.Line, Mark = mark }
+			local bw = math.clamp(112 / w, 0.28, 0.43)
+			priceButton(f, e, { 0.03 + bw / 2, 0.95 - bh / 2, bw, bh }, z + 2)
+			if ShopConfig.CashPacks[key] then
+				e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
+			end
+			tapCard(f, function()
+				buy(e)
 			end)
-			bag.add(hit.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-					downX = input.Position.X
-				end
-			end))
-			bag.add(hit.InputEnded:Connect(function(input)
-				if downX and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-					local dx = input.Position.X - downX
-					downX = nil
-					if math.abs(dx) > 0.12 * holder.AbsoluteSize.X then
-						swipedAt = os.clock()
-						show(page + (if dx < 0 then 1 else -1), if dx < 0 then 1 else -1)
-					end
-				end
-			end))
-		end
-		return f
-	end
-	local function heroKeys()
-		local out = {}
-		for _, key in HEROES do
-			local def = defOf(key)
-			if def and not owned(key) and barOf(key) == nil then
-				table.insert(out, key)
-			end
-		end
-		if #out == 0 then
-			table.insert(out, "ServerSkyEvent")
-		end
-		return out
-	end
-	local keys = heroKeys()
-	pages[1] = heroPage(keys[1], 1)
-	-- arrows and dots, TSR's "< o o o >" at the bottom right of the hero. A phone swipes: no arrows there.
-	local arrows = not d.Touch
-	local nav = Kit.box(holder, "Nav", { if arrows then 0.86 else 0.9, 0.915, if arrows then 0.25 else 0.16, 0.11 }, holder.ZIndex + 60)
-	function show(i, dir)
-		if #keys < 2 then
-			return
-		end
-		local old = pages[page]
-		page = (i - 1) % #keys + 1
-		if not pages[page] then
-			pages[page] = heroPage(keys[page], page)
-			refresh()
-		end
-		local new = pages[page]
-		for k, dot in dots do
-			dot.BackgroundTransparency = if k == page then 0 else 0.55
-			dot.Size = UDim2.fromScale(if k == page then 0.16 else 0.08, 0.5)
-		end
-		old.Visible = false
-		new.Visible = true
-		if reduced() then
-			return
-		end
-		-- the new page steps in from the side it comes from and pops (no slide through a clip)
-		new.Position = UDim2.fromScale(0.5 + 0.04 * dir, 0.5)
-		TweenService:Create(new, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
-		bounce(new, 0.94, 1.5)
-	end
-	if #keys > 1 then
-		local back = UITheme.frame(nav, { Name = "Back", Color = C.Black, Transparency = 0.5, ZIndex = nav.ZIndex })
-		UITheme.corner(back, 0.5)
-		for k = 1, #keys do
-			local dot = UITheme.frame(nav, { Name = "Dot" .. k, Color = C.White, Transparency = if k == 1 then 0 else 0.55, ZIndex = nav.ZIndex + 1 })
-			Kit.place(dot, 0.5 + (k - (#keys + 1) / 2) * 0.13, 0.5, if k == 1 then 0.16 else 0.08, 0.5)
-			UITheme.corner(dot, 0.5)
-			dots[k] = dot
-		end
-		if arrows then
-			for _, side in { -1, 1 } do
-				local b = Kit.button(nav, { Name = if side < 0 then "Prev" else "Next", Text = if side < 0 then "<" else ">", Kind = "Ghost", TSR = true, Corner = 0.5, Rect = { 0.5 + side * 0.4, 0.5, 0.16, 0.86 }, ZIndex = nav.ZIndex + 2, OnActivated = function()
-					show(page + side, side)
-				end })
-				UITheme.aspect(b, 1)
-			end
-		end
-		local hovering = false
-		bag.add(holder.MouseEnter:Connect(function()
-			hovering = true
-		end))
-		bag.add(holder.MouseLeave:Connect(function()
-			hovering = false
-		end))
-		task.spawn(function()
-			while api.IsCurrent() do
-				task.wait(AUTO_TURN)
-				if api.IsCurrent() and not hovering then
-					show(page + 1, 1)
-				end
-			end
-		end)
-	end
-
-	-- the promo cards: emblem at the left, title, line and price at the right
-	local function promo(parent, key, rect, w, h)
-		local art = ART[key]
-		local def, kind = defOf(key)
-		local f = face(parent, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
-		f.Name = "Promo_" .. key
-		local z = f.ZIndex + 2
-		local k = h / w
-		badge(square(f, "Emblem", 0.035 + 0.37 * k, 0.5, 0.7, k, z), art, false, true)
-		local x0 = 0.07 + 0.74 * k
-		local tw = 0.965 - x0
-		local roomy = h >= 120
-		local bh = math.max(0.3, tapPx / h)
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, if roomy then 0.2 else (0.93 - bh) / 2 + 0.02, tw, if roomy then 0.27 else 0.9 - bh - 0.1 }, ZIndex = z, Stroke = 0.14 })
-		local line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { x0 + tw / 2, 0.45, tw, 0.2 }, ZIndex = z, Stroke = 0.1 })
-		line.Visible = roomy
-		local e = { Kind = kind, Def = def, Desc = line, Base = art.Line, Narrow = tw * w < 130 }
-		priceButton(f, e, { x0 + tw / 2, 0.95 - bh / 2, tw, bh }, z)
-		if ShopConfig.CashPacks[key] then
-			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h, true)
-		end
-		tapCard(f, function()
-			buy(e)
-		end)
-	end
-	local sides = {}
-	for _, key in PROMO do
-		if #sides < 2 and not owned(key) and defOf(key) and not table.find(keys, key) then
-			table.insert(sides, key)
-		end
-	end
-	if narrow then
-		local px = math.max(0.3 * H, tapPx * 2)
-		local pr = row("Promos", px)
-		for i, key in sides do
-			table.insert(rest, function()
-				promo(pr, key, { 0.015 + (i - 0.5) * 0.485, 0.5, 0.47, 0.9 }, 0.47 * W, 0.9 * px)
-			end)
-		end
-	else
-		for i, key in sides do
-			table.insert(rest, function()
-				promo(heroRow, key, { 1 - 0.015 - SIDE_W / 2, if i == 1 then 0.03 + 0.455 / 2 else 0.97 - 0.455 / 2, SIDE_W, 0.455 }, SIDE_W * W, 0.455 * heroPx)
-			end)
-		end
-	end
-
-	------------------------------------------------------------------------------------------------ cards
-	local function popCard(key, i) -- one after another, from when their section came into view
-		local sc = reveal[key][i]:FindFirstChild("HoverScale")
-		if sc and not reduced() and UITheme.spring then
-			sc.Scale = 0.82
-			task.delay(math.max(0, shown[key] + 0.05 * i - os.clock()), function()
-				if sc.Parent then
-					UITheme.spring.set(sc, 1, 2)
-				end
-			end)
-		end
-	end
-	-- cards in rows: n columns (a card may take more than one: WIDE), a short last row centred. build(row, key, rect, w, h, bh):
-	-- w, h = the card in px, bh = the price button's share of its height.
-	local function cards(name, list, cols, aspect, build)
-		local cw = 0.97 / cols
-		local cardPx = math.max(tapPx * 3.4, math.min(cw * 0.94 * W / aspect, 0.62 * H)) -- a short phone window: the tap floor wins
-		local bh = math.max(0.16, tapPx / cardPx)
-		reveal[name] = {}
-		local i = 1
-		while i <= #list do
-			local r = row(name .. i, cardPx / 0.92)
-			local first, used = i, 0
-			while list[i] and used + (WIDE[list[i]] or 1) <= cols do
-				used += WIDE[list[i]] or 1
-				i += 1
-			end
-			local x = 0.5 - used * cw / 2
-			for j = first, i - 1 do
-				local key = list[j]
-				local width = (WIDE[key] or 1) * cw
-				local cx = x + width / 2
-				x += width
-				table.insert(rest, function()
-					table.insert(reveal[name], build(r, key, { cx, 0.5, width - cw * 0.06, 0.92 }, (width - cw * 0.06) * W, cardPx, bh))
-					if shown[name] then
-						popCard(name, #reveal[name])
-					end
-				end)
-			end
+			return f
 		end
 	end
 
 	-- A tall card (TSR-03's pass card): the emblem, the title, the stat pill and, when there is room, the line, over the
 	-- price button. winged = the emblem wears wings (the passes); the others have their sign in rows.
-	local function tallCard(r, key, rect, w, h, bh, winged)
-		local art = ART[key]
-		local def, kind = defOf(key)
-		local top = 0.955 - bh -- the price button's top edge
-		local a = 0.04
-		local span = top - 0.03 - a
-		local roomy = top * h >= 200 -- px above the button: under this the line goes
-		local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } else { 0.54, 0.22, 0.24 }
-		local eh = S[1] * span
-		local f = if winged then face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
-			else face(r, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
-		f.Name = key
-		local z = f.ZIndex + 2
-		badge(square(f, "Emblem", 0.5, a + eh / 2, eh * 0.9, h / w, z), art, winged, not winged)
-		local y = a + eh
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.5, y + S[2] * span / 2, 0.92, S[2] * span * 0.92 }, ZIndex = z + 1, Stroke = 0.14 })
-		y += S[2] * span
-		local _, mark = tag(f, { 0.5, y + S[3] * span / 2, 0.82, S[3] * span * 0.86 }, z + 1, art.Mark)
-		y += S[3] * span
-		local line = nil
-		if roomy then
-			line = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { 0.5, y + S[4] * span / 2, 0.9, S[4] * span * 0.9 }, ZIndex = z + 1, Stroke = 0.1 })
+	local function tallCard(key, winged)
+		return function(r, rect, w, h)
+			local art = ART[key]
+			local def, kind = defOf(key)
+			local bh = math.max(0.16, tapPx / h)
+			local top = 0.955 - bh -- the price button's top edge
+			local a = 0.04
+			local span = top - 0.03 - a
+			local roomy = top * h >= 200 -- px above the button: under this the line goes
+			local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } else { 0.5, 0.24, 0.26 }
+			local eh = S[1] * span
+			local f = if winged then face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
+				else face(r, rect, art.Face, w, h, nil, nil, nil, TILE, art.Sign)
+			f.Name = key
+			local z = f.ZIndex + 2
+			badge(square(f, "Emblem", 0.5, a + eh / 2, eh * 0.9, h / w, z), art, winged, not winged)
+			local y = a + eh
+			Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.5, y + S[2] * span / 2, 0.92, S[2] * span * 0.92 }, ZIndex = z + 1, Stroke = 0.14 })
+			y += S[2] * span
+			local _, mark = tag(f, { 0.5, y + S[3] * span / 2, snug("ON 00:00", S[3] * span * 0.86 * h, w, 0.86), S[3] * span * 0.86 }, z + 1, art.Mark)
+			y += S[3] * span
+			local words = nil
+			if roomy then
+				words = Kit.text(f, { Name = "Line", Text = art.Line, Rect = { 0.5, y + S[4] * span / 2, 0.9, S[4] * span * 0.9 }, ZIndex = z + 1, Stroke = 0.1 })
+			end
+			local check = nil
+			if kind == "Pass" then
+				check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * h / w, 0.16), Position = UDim2.fromScale(0.88, 0.1), ZIndex = z + 4 })
+				check.Visible = false
+			end
+			local e = { Kind = kind, Def = def, Desc = words, Base = art.Line, Check = check, Mark = mark }
+			priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 1)
+			tapCard(f, function()
+				buy(e)
+			end)
+			return f
 		end
-		local check = nil
-		if kind == "Pass" then
-			check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * h / w, 0.16), Position = UDim2.fromScale(0.88, 0.1), ZIndex = z + 4 })
-			check.Visible = false
-		end
-		local e = { Kind = kind, Def = def, Desc = line, Base = art.Line, Check = check, Mark = mark }
-		priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 1)
-		if ShopConfig.CashPacks[key] then
-			e.Best = flag(f, "BEST VALUE", FLAG.Hot, z + 6, w, h)
-		end
-		tapCard(f, function()
-			buy(e)
-		end)
-		return f
 	end
 	-- a bundle of passes (TSR-03's Hatch Bundle): its passes listed at the left, their emblems and the title at the right
-	local function wideCard(r, key, rect, w, h, bh)
-		local art = ART[key]
-		local def, kind = defOf(key)
-		local passes = ShopConfig.Bundles[key].Passes
-		local top = 0.955 - bh
-		local k = h / w
-		local f = face(r, rect, art.Face, w, h, { 0.75, 0.36, 1.15 }, { { 0.55, 0.12, 0.13, 30 }, { 0.95, 0.62, 0.11, 200 } })
-		f.Name = key
-		local z = f.ZIndex + 2
-		local items = {}
-		for i, pass in passes do
-			items[i] = { ART[pass].Icon, ART[pass].Title }
+	local function wideCard(key)
+		return function(r, rect, w, h)
+			local art = ART[key]
+			local def, kind = defOf(key)
+			local passes = ShopConfig.Bundles[key].Passes
+			local bh = math.max(0.16, tapPx / h)
+			local top = 0.955 - bh
+			local k = h / w
+			local f = face(r, rect, art.Face, w, h, { 0.75, 0.36, 1.15 }, { { 0.55, 0.12, 0.13, 30 }, { 0.95, 0.62, 0.11, 200 } })
+			f.Name = key
+			local z = f.ZIndex + 2
+			local items = {}
+			for i, pass in passes do
+				items[i] = { ART[pass].Icon, ART[pass].Title }
+			end
+			contents(f, { 0.28, (0.06 + top) / 2 - 0.01, 0.5, top - 0.1 }, items, w, h, z, narrow)
+			local s = math.min(0.5 * top, 0.25 / k)
+			for i, pass in passes do
+				badge(square(f, "Emblem" .. i, 0.77 + (i - (#passes + 1) / 2) * 0.82 * s * k, 0.09 + s / 2, s, k, z + i), ART[pass], false)
+			end
+			Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.765, 0.09 + s + (top - 0.09 - s) / 2, 0.42, math.min(0.26 * top, top - 0.11 - s) }, ZIndex = z + 5, Stroke = 0.14 })
+			local check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * k, 0.16), Position = UDim2.fromScale(0.94, 0.1), ZIndex = z + 8 })
+			check.Visible = false
+			local e = { Kind = kind, Def = def, Base = art.Line, Check = check }
+			priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.93, bh }, z + 1)
+			e.Save = flag(f, "SAVE 00%", FLAG.Hot, z + 6, w, h, true)
+			tapCard(f, function()
+				buy(e)
+			end)
+			return f
 		end
-		contents(f, { 0.27, (0.06 + top) / 2 - 0.01, 0.48, top - 0.1 }, items, w, h, z)
-		local s = 0.5 * top
-		for i, pass in passes do
-			badge(square(f, "Emblem" .. i, 0.75 + (i - (#passes + 1) / 2) * 0.82 * s * k, 0.07 + s / 2, s, k, z + i), ART[pass], false)
-		end
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.75, 0.07 + s + (top - 0.07 - s) / 2, 0.44, 0.24 * top }, ZIndex = z + 5, Stroke = 0.14 })
-		local check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * k, 0.16), Position = UDim2.fromScale(0.94, 0.1), ZIndex = z + 8 })
-		check.Visible = false
-		local e = { Kind = kind, Def = def, Base = art.Line, Check = check }
-		priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.93, bh }, z + 1)
-		e.Save = flag(f, "SAVE 00%", FLAG.Hot, z + 6, w, h, true)
-		tapCard(f, function()
-			buy(e)
-		end)
-		return f
 	end
+
+	heading(SECTIONS[1])
+	do
+		local function free(list)
+			local out = {}
+			for _, key in list do
+				if defOf(key) and not owned(key) and barOf(key) == nil then
+					table.insert(out, key)
+				end
+			end
+			return out
+		end
+		local deals, small = free(DEALS), free(SMALL)
+		if #deals == 0 then -- he owns them all
+			table.insert(deals, table.remove(small, table.find(small, "ServerSkyEvent") or 1))
+		end
+		local release = defOf(RELEASE) and PetsConfig.Get(ShopConfig.Bundles[RELEASE].Pet)
+		line("Release", tall(0.44, 3.7), { { 0.645, if release then releaseCard else dealCard(table.remove(deals, 1)) }, { 0.31, smallCard(small[1]), smallCard(small[2]) } }, nil, true)
+		row("ReleaseFoot", 0.03 * H)
+		if EggCard.Shown() then -- right under the limited pet (owner, 2026-12-27: "make it so that the limited capybara is on the top"; docs/WINTER_EGG.md)
+			local px = tall(0.46, 3.75)
+			EggCard.Mount(row("WinterEgg", px), { 0.5, 0.5, 1 - 2 * GAP, 0.94 }, (1 - 2 * GAP) * W, 0.94 * px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx })
+		end
+		local px = tall(0.4, 3.7)
+		if #deals == 3 then
+			line("Deals", px, { { 0.53, dealCard(deals[1]) }, { 0.44, dealCard(deals[2]) } })
+			table.remove(deals, 1)
+			table.remove(deals, 1)
+		end
+		if #deals == 2 then
+			line("Featured", px, { { 0.49, dealCard(deals[1]) }, { 0.2, tallCard(deals[2], true) }, { 0.265, smallCard(small[3]), smallCard(small[4]) } })
+		elseif #deals == 1 then
+			line("Featured", px, { { 0.31, smallCard(small[3]), smallCard(small[4]) }, { 0.645, dealCard(deals[1]) } })
+		end
+	end
+
 	local function have(list, wantKind)
 		local out = {}
 		for _, key in list do
@@ -866,15 +826,33 @@ function ShopScreen.Build(body, args, api)
 
 	------------------------------------------------------------------------------------------------ boosts
 	heading(SECTIONS[2])
-	local boostList = have(BOOSTS)
-	cards("Boosts", boostList, if narrow then 3 else 5, 0.92, function(r, key, rect, w, h, bh)
-		return tallCard(r, key, rect, w, h, bh, false)
-	end)
+	reveal.Boosts = {}
+	-- one column for each key that is on sale: { { weight, maker, key or two keys, ... } } -> line's cols. A key that is not on sale leaves its place
+	-- to its neighbours
+	local function cols(list)
+		local out = {}
+		for _, c in list do
+			local col = { c[1] }
+			for i = 3, #c do
+				if defOf(c[i]) then
+					table.insert(col, c[2](c[i], c[2] == smallCard))
+				end
+			end
+			if #col > 1 then
+				table.insert(out, col)
+			end
+		end
+		return out
+	end
+	local flat, high = tall(0.27, 2.2), tall(0.42, 3.7)
+	line("Cash", tall(0.44, 4.5), cols({ { 1.5, dealCard, "CashPackHuge" }, { 1.05, smallCard, "CashPack", "CashPackBig" }, { 1.1, smallCard, "SaveAllThree", "ServerSkyEvent" } }), "Boosts")
+	line("Boosts", high, cols({ { 1, tallCard, "TrainBoost15" }, { 1, tallCard, "LuckPotion15" }, { 1, tallCard, "MoneyBoost15" }, { 1.75, dealCard, "PartyBoost" } }), "Boosts")
+	local early = #rest
 
 	------------------------------------------------------------------------------------------------ passes
 	local collection = {} -- the collection bar's fill and count, set in refresh
 	heading(SECTIONS[3], function(r)
-		local cnt = Kit.text(r, { Name = "Count", Text = "", Rect = { 0.78, 0.5, 0.12, 0.5 }, ZIndex = r.ZIndex + 1, Stroke = 0.1 })
+		local cnt = Kit.text(r, { Name = "Count", Text = "", Rect = { 0.75, 0.5, 0.17, 0.5 }, ZIndex = r.ZIndex + 1, Stroke = 0.1 })
 		cnt.TextXAlignment = Enum.TextXAlignment.Right
 		local track = UITheme.frame(r, { Name = "Collection", Color = if Kit.TSR then Kit.TSR.Well[2] else C.CharcoalDeep, ZIndex = r.ZIndex + 1 })
 		Kit.place(track, 0.92, 0.5, 0.15, 0.36)
@@ -889,25 +867,30 @@ function ShopScreen.Build(body, args, api)
 	if barOf("DoubleBundle") == "HasPart" then -- never sell a pass twice
 		table.remove(passCards, table.find(passCards, "DoubleBundle"))
 	end
-	cards("Passes", passCards, if narrow then 3 else 5, 0.9, function(r, key, rect, w, h, bh)
-		return if WIDE[key] then wideCard(r, key, rect, w, h, bh) else tallCard(r, key, rect, w, h, bh, true)
-	end)
-	row("Foot", 0.05 * H)
-	for i = 2, #keys do
-		table.insert(rest, function()
-			pages[i] = pages[i] or heroPage(keys[i], i)
-		end)
+	reveal.Passes = {}
+	local both = passCards[1] == "DoubleBundle"
+	local first = {}
+	for i = 1, #passCards - 4 do -- the first row: the best deal and tall cards; the other four side by side under it
+		local key = passCards[i]
+		first[i] = { if i == 1 then 1.75 else 1, if i > 1 then tallCard(key, true) elseif both then wideCard(key) else dealCard(key) }
 	end
+	line("Passes", high, first, "Passes")
+	local second = {}
+	for i = math.max(#passCards - 3, 1), #passCards do
+		table.insert(second, { 1, smallCard(passCards[i], true) })
+	end
+	line("Passes2", flat, second, "Passes")
+	row("Foot", 0.05 * H)
 
-	------------------------------------------------------------------------------------------------ cards pop in
-	-- the first time a section's top passes 80 % of the window, its cards pop in one after another
+	------------------------------------------------------------------------------------------------ cards come in
+	-- the first time a section's top passes 80 % of the window, its cards come in one after another
 	local function popSection(key)
 		if shown[key] or not reveal[key] then
 			return
 		end
 		shown[key] = os.clock()
 		for i in reveal[key] do
-			popCard(key, i)
+			enter(key, i)
 		end
 	end
 	local function revealCheck()
@@ -1101,11 +1084,11 @@ function ShopScreen.Build(body, args, api)
 
 	Kit.watch(bag, { "PotionLuckExpiresUnix", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "SaveAllCredits", "Bundles" }, { "PassesOwned", "RandomItemsRestricted", "WingTier", "BestZone" }, later)
 	refresh()
-	-- the Release Bundle and the hero stand at once, then one card a frame; the passes and the hero's other pages wait until the window stands.
+	-- the Release Bundle stands at once, then one card a frame; the passes wait until the window stands.
 	-- All of it at once held the picture for 0.2 s on every opening (2026-12-23)
 	task.spawn(function()
 		for i, make in rest do
-			task.wait(if i == #sides + #boostList + 1 and not (type(args) == "table" and args.Section) then 0.4 else 0)
+			task.wait(if i == early + 1 and not (type(args) == "table" and args.Section) then 0.4 else 0)
 			if not api.IsCurrent() then
 				return
 			end
