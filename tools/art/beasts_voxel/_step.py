@@ -319,7 +319,7 @@ SOFT = ("lock", "strands", "vane", "spike", "skin", "horn", "web", "hair", "coat
 STEP = [.2]                 # the step of the body
 HOW = {}
 FINE_FACE = dict(tidy=0, slab=2)                            # a narrow snout, a brow that carries something: the calm of the heads would eat it
-OWN = dict(AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
+OWN = dict(WishingStarfish=dict(great=1), BubblePuffer=dict(lean=2, patch=60), CraterGolem=dict(patch=70), AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .42), ("Jaw", .42), ("Snout", .42), ("Shin", .74), ("Leg", .80), ("Arm", .80), ("Fore", .74), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 # helpers of the kits that make beaks, horns, thorns, hair, fire: what comes out of them is never cut into steps
@@ -831,6 +831,9 @@ FIERCE = ("..........KKKK", "......KKKKKIIK", "..KKKKIIIIIIKK", "KKIWWPIIIIIIK."
 MILD = (".KKKKKKK.", "KKIIIIIKK", "KIPPPWWIK", "KIPPPWWIK", "KIPPPPPIK", "KIPPPPPIK", "KDDPPPDDK", ".KKKKKKK.")
 
 
+GREAT = ("...KKKKKK...", ".KKIIIIIIKK.", "KKIIIPPIIIKK", "KIIWWPPIIIIK", "KIIWWPPIIIIK", "KIIIIPPIIIIK", "KDIIIPPIIIDK", "KKDDIPPIDDKK", ".KKDDPPDDKK.", "...KKKKKK...")      # one great eye in the middle
+
+
 def eyes_of(part=None):
     """the places of all eyes: middle, frame (x to the temple, y into the head, z up), size"""
     out = []
@@ -894,7 +897,8 @@ def draw_eyes(b):
             eye = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]
             glow = e["part"] + "Glow" if e["part"] + "Glow" in parts else eye
         rows = FIERCE if e["slant"] < -8 else MILD
-        px, look = (.60 / 14 if rows is FIERCE else .40 / 9), -e["R"][:, 1]
+        rows = GREAT if HOW.get("great") else rows
+        px, look = (.60 / 14 if rows is FIERCE else .46 / 12 if rows is GREAT else .40 / 9), -e["R"][:, 1]
         z0 = .20 if rows is FIERCE else .18
         light = A(parts[glow].glow if glow in parts and getattr(parts[glow], "glow", None) is not None else (120, 220, 255), float)
         dark = A((20, 14, 24), float)
@@ -1482,7 +1486,7 @@ def pieces_of(p):
     return out
 
 
-def unflicker(parts, near=.004, off=.012, rounds=4):
+def unflicker(parts, near=.005, off=.013, rounds=7):
     """faces of two parts that lie in one plane, look the same way and cover each other would flicker in the game: those of the light, or else of the smaller part, come out by a hair"""
     sys.path.append(os.path.join(F.ROOT, "tools"))
     from hybrid_check import shared
@@ -1530,7 +1534,7 @@ def unflicker(parts, near=.004, off=.012, rounds=4):
             for k in p.faces[j]:
                 if (i, k) not in done:
                     done.add((i, k))
-                    p.verts[k] = Vector(p.verts[k]) + Vector(way * off)
+                    p.verts[k] = Vector(p.verts[k]) + Vector(way * off * (1 + .37 * turn_))
 
 
 def run(own, mode, out):
