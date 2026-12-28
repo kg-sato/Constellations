@@ -136,6 +136,9 @@ REST = [
         C("CALL THEM BACK!, the button", ("PC", "file:overlap/*/pc_16x9_back_first_0.png"), ("Phone", "file:overlap/*/phone_20x9_back_first_0.png")),
         C("CALL THEM BACK!, the three pets", ("PC", "file:overlap/*/pc_16x9_back_first_4.png"), ("Phone", "file:overlap/*/phone_20x9_back_first_4.png"), ("Rare ones", "file:overlap/*/pc_16x9_back_rare_4.png"), ("Rare ones, phone", "file:overlap/*/phone_20x9_back_rare_4.png"))], "Signs while playing"),
 ]
+# what he is asked to look at first stands on the first page (one page may hold 256 MiB)
+FIRST = {"windows", "buy"}
+NEW, REST = [s for s in REST if s[0] == "windows"] + NEW + [s for s in REST if s[0] == "buy"], [s for s in REST if s[0] not in FIRST]
 
 
 def slug(text):

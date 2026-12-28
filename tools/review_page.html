@@ -23,6 +23,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 header{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;margin-bottom:12px}
 h1{font-size:clamp(24px,3vw,34px)}
 #far{margin:0;font-weight:700;flex:1 1 auto}
+#safe{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#ffd23e;color:#14224d;font-weight:700}#safe.good{background:none;color:#fff;padding:0}
 header a{color:#fff;font-weight:700;padding:10px 0}
 #parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin-bottom:14px}
 #parts button{text-align:left;border-radius:12px;background:#ffffff26;color:#fff;padding:7px 12px 9px;font-weight:700;line-height:1.25}
@@ -82,6 +83,7 @@ header{gap:0 10px;margin-bottom:6px}h1{font-size:22px}#far,header a{font-size:15
 <body>
 <div class="stage" id="top"><div class="in">
 <header><h1><!--TITLE--></h1><p id="far"></p><!--OTHER--></header>
+<p id="safe" role="status" hidden></p>
 <nav id="parts" aria-label="Parts"></nav>
 <div class="room">
 <div><div class="screen" id="screen"></div><div class="kinds" id="kinds"></div><p id="older" hidden>This one was filmed before the new creatures and wings came in, so you still see old ones in it.</p></div>
@@ -107,7 +109,7 @@ const data = /*DATA*/[], OLD = /*OLD*/{};
 const cards = data.flatMap(s => s.c.map(c => ({ ...c, s })));
 const $ = id => document.getElementById(id), KEY = 'fsp-review'; // the cards of both pages have ids of their own
 const HERE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '../' : ''; // on this computer the clips lie beside the two pages
-let notes = {}, store = null, now = 0, kind = 0, filter = 'all', timer = 0;
+let notes = {}, now = 0, kind = 0, filter = 'all', timer = 0;
 try { notes = JSON.parse(localStorage.getItem(KEY)) || {} } catch {}
 for (const id in OLD) if (!notes[id] || (OLD[id].at || 0) > (notes[id].at || 0)) notes[id] = OLD[id];
 const of = c => notes[c.id] || {};
@@ -216,14 +218,44 @@ function onward() { // to the next one he has not looked at
   for (let k = 1; k <= cards.length; k++) if (!said(cards[(now + k) % cards.length])) return show(now + k, true);
   paint();
 }
-async function save(c, change) {
-  const was = of(c), o = notes[c.id] = { ...(fresh(c) ? was : { was: was.n || was.was || '' }), ...change, h: c.h, name: c.w || c.s.n + ': ' + c.n, at: Date.now() };
-  let ok = true;
-  try { localStorage.setItem(KEY, JSON.stringify(notes)) } catch { ok = false }
-  paint();
-  let line = store ? 'Saved' : ok ? 'Saved on this device only. Claude cannot read it yet.' : 'Not saved. Copy your note before you close the page.';
-  if (store) try { await store.doc('notes/' + c.id).set(o) } catch { line = 'Saved on this device only. Claude cannot read it yet.' }
-  $('kept').textContent = line;
+function keep(id, o) {
+  notes[id] = o;
+  try { localStorage.setItem(KEY, JSON.stringify(notes)); return true } catch { return false }
+}
+function save(c, change) {
+  const was = of(c), { up, ...known } = was;
+  const ok = keep(c.id, { ...(fresh(c) ? known : { was: was.n || was.was || '' }), ...change, h: c.h, name: c.w || c.s.n + ': ' + c.n, at: Date.now() });
+  $('kept').textContent = ok ? 'Saved' : 'Not saved. Copy your note before you close the page.';
+  paint(); tell(); send();
+}
+// To the page's database. On 27 December not one answer arrived: they waited for the database to be there at once and for a first complete
+// answer of it, and with either of the two missing (it was not said which) nothing was ever sent. Now each is marked `up` when it has arrived, one goes after the other, one that fails is tried
+// again (also at the next visit), and the line at the top says how it stands.
+let db = null, asked_ = false, sending = false;
+const rest = ms => new Promise(r => setTimeout(r, ms));
+const due = () => Object.keys(notes).filter(id => notes[id].h && !notes[id].up);
+function tell() {
+  const n = due().length, any = Object.values(notes).some(o => o.h);
+  $('safe').hidden = !any || !asked_ && !db;
+  $('safe').className = db && !n ? 'good' : '';
+  $('safe').textContent = !db ? 'Claude cannot read your answers from here. When you are done, press Copy all my notes and paste them into the chat.'
+    : n ? `Sending ${n} of your answers to Claude. Please keep the page open for a moment.` : 'Claude has all your answers.';
+}
+async function send() {
+  if (!db || sending) return;
+  sending = true;
+  for (let wait = 1000, id; id = due()[0]; tell()) {
+    const o = notes[id];
+    try {
+      await db.doc('notes/' + id).set(o);
+      wait = 1000;
+      if (notes[id] === o) keep(id, { ...o, up: 1 });
+    } catch (e) {
+      console.warn('notes', e && e.code);
+      await rest(wait); wait = Math.min(2 * wait, 60000);
+    }
+  }
+  sending = false; tell();
 }
 function flush() { // a note alone means: change this
   if (!timer) return;
@@ -253,19 +285,17 @@ $('copy').onclick = () => {
 };
 show(Math.max(0, cards.findIndex(c => !said(c))), false);
 (async () => {
-  const db = window.claude && await window.claude.use('db');
+  for (let i = 0; i < 60 && !window.claude?.use; i++) await rest(500); // it may come after this script
+  db = window.claude?.use ? await window.claude.use('db').catch(() => null) : null;
+  asked_ = true; tell();
   if (!db) return;
-  db.collection('notes').onSnapshot(snap => {
-    for (const d of snap.docs) { const o = d.data(); if (!notes[d.id] || (o.at || 0) >= (notes[d.id].at || 0)) notes[d.id] = { ...o } }
-    if (!store && !snap.metadata.fromCache) {
-      store = db; // what was written before the database answered goes up now
-      const there = Object.fromEntries(snap.docs.map(d => [d.id, d.data().at || 0]));
-      for (const id in notes) if ((notes[id].at || 0) > (there[id] ?? -1)) store.doc('notes/' + id).set(notes[id]).catch(() => {}); // the other page's too
-    }
+  send();
+  db.collection('notes').onSnapshot(snap => { // what another device has written
+    for (const d of snap.docs) { const { up, ...o } = d.data(), mine = notes[d.id]; if (!mine || (o.at || 0) > (mine.at || 0)) keep(d.id, { ...o, up: 1 }) }
     if (document.activeElement !== $('note')) fill();
-    paint();
-  });
-})().catch(() => {});
+    paint(); tell();
+  }, e => console.warn('notes', e && e.code));
+})();
 }
 </script>
 </body>
