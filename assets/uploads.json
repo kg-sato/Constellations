@@ -21724,7 +21724,8 @@
   "type": "Model",
   "assetId": "85829612595598",
   "name": "Constellation_Beast_BubblePuffer",
-  "time": "2026-12-28 10:57"
+  "time": "2026-12-28 10:57",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\BygoneDodo.glb",
@@ -21752,7 +21753,8 @@
   "type": "Model",
   "assetId": "107438784262827",
   "name": "Constellation_BeastFar_BubblePuffer",
-  "time": "2026-12-28 10:57"
+  "time": "2026-12-28 10:57",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BygoneDodo.glb",
@@ -21894,7 +21896,8 @@
   "type": "Model",
   "assetId": "89220083780132",
   "name": "Constellation_Beast_CraterGolem",
-  "time": "2026-12-28 10:58"
+  "time": "2026-12-28 10:58",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CosmicLion.glb",
@@ -21915,7 +21918,8 @@
   "type": "Model",
   "assetId": "114898515987313",
   "name": "Constellation_BeastFar_CraterGolem",
-  "time": "2026-12-28 10:58"
+  "time": "2026-12-28 10:58",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CrownQuetzal.glb",
@@ -21985,7 +21989,8 @@
   "type": "Model",
   "assetId": "97758878324861",
   "name": "Constellation_Beast_DaybreakSunfish",
-  "time": "2026-12-28 10:58"
+  "time": "2026-12-28 10:58",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
@@ -22020,7 +22025,8 @@
   "type": "Model",
   "assetId": "86315754683731",
   "name": "Constellation_BeastFar_DaybreakSunfish",
-  "time": "2026-12-28 10:58"
+  "time": "2026-12-28 10:58",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\DialTriceratops.glb",
@@ -22666,7 +22672,8 @@
   "type": "Model",
   "assetId": "136814708492728",
   "name": "Constellation_Beast_MechaDog",
-  "time": "2026-12-28 11:01"
+  "time": "2026-12-28 11:01",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MeteorManta.glb",
@@ -22694,7 +22701,8 @@
   "type": "Model",
   "assetId": "85686966831008",
   "name": "Constellation_BeastFar_MechaDog",
-  "time": "2026-12-28 11:01"
+  "time": "2026-12-28 11:01",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MeteorManta.glb",
@@ -23590,7 +23598,8 @@
   "type": "Model",
   "assetId": "119800433408694",
   "name": "Constellation_Beast_WishingStarfish",
-  "time": "2026-12-28 11:05"
+  "time": "2026-12-28 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\ZenithGiraffe.glb",
@@ -23604,7 +23613,8 @@
   "type": "Model",
   "assetId": "134393352263129",
   "name": "Constellation_BeastFar_WishingStarfish",
-  "time": "2026-12-28 11:05"
+  "time": "2026-12-28 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ZephyrDragonfly.glb",
@@ -23682,5 +23692,75 @@
   "assetId": "121061397155087",
   "name": "Constellation_BeastFar_AngelCapybara",
   "time": "2026-12-28 11:26"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\DaybreakSunfish.glb",
+  "type": "Model",
+  "assetId": "139380006267181",
+  "name": "Constellation_Beast_DaybreakSunfish",
+  "time": "2026-12-28 11:30"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MechaDog.glb",
+  "type": "Model",
+  "assetId": "98371593655427",
+  "name": "Constellation_Beast_MechaDog",
+  "time": "2026-12-28 11:30"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DaybreakSunfish.glb",
+  "type": "Model",
+  "assetId": "71377274419160",
+  "name": "Constellation_BeastFar_DaybreakSunfish",
+  "time": "2026-12-28 11:30"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MechaDog.glb",
+  "type": "Model",
+  "assetId": "129571994843941",
+  "name": "Constellation_BeastFar_MechaDog",
+  "time": "2026-12-28 11:30"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\WishingStarfish.glb",
+  "type": "Model",
+  "assetId": "85511227019491",
+  "name": "Constellation_Beast_WishingStarfish",
+  "time": "2026-12-28 11:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "128077265747691",
+  "name": "Constellation_Beast_CraterGolem",
+  "time": "2026-12-28 11:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BubblePuffer.glb",
+  "type": "Model",
+  "assetId": "131260824558836",
+  "name": "Constellation_Beast_BubblePuffer",
+  "time": "2026-12-28 11:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "124444364369746",
+  "name": "Constellation_BeastFar_CraterGolem",
+  "time": "2026-12-28 11:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\WishingStarfish.glb",
+  "type": "Model",
+  "assetId": "91376254359458",
+  "name": "Constellation_BeastFar_WishingStarfish",
+  "time": "2026-12-28 11:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BubblePuffer.glb",
+  "type": "Model",
+  "assetId": "105679348513661",
+  "name": "Constellation_BeastFar_BubblePuffer",
+  "time": "2026-12-28 11:32"
  }
 ]

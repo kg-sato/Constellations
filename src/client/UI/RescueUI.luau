@@ -401,6 +401,8 @@ function M.ShowCallBack(seconds: number, offer: any, at: Vector2?)
 	local clock = 0
 	backConn = RunService.RenderStepped:Connect(function(dt: number)
 		clock += if backCard then 0 else dt
+		local me = Players.LocalPlayer
+		btn.Visible = (me:GetAttribute("CineState") or "") == "" and me:GetAttribute("FilmShot") == nil -- never over a film of the hub
 		if clock >= seconds or os.clock() >= offer.Until or Players.LocalPlayer:GetAttribute("ActiveState") ~= "Hub" then
 			M.HideCallBack()
 		end

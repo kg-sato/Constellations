@@ -432,7 +432,7 @@ local SEATS = {}
 for id, on, x, y, z, apart in string.gmatch([[
 	AlienJelly=Body,0,6.73,-0.16,14 AmbrosiaBee=Body,0,5.69,0.5,14 AngelCapybara=Body,0,5.81,0.92,4 AriesRam=Head,0,9.49,-2.67,4 AshVulture=Head,0,6.43,-1.64,14
 	AstroCat=Body,0,5.27,-1.53,14 AuroraStag=Body,0,4.62,2.35,4 AuroraWyrm=Neck,-0.56,5.36,2.11,4 BalloonPiglet=Head,0,3.92,-2.82,14 BeamCow=Head,0,7.15,-3.64,14
-	BlazePanda=Body,0,5.94,-0.77,4 BlizzardTitan=Body,0,6.45,0.71,14 BlossomSloth=Head,1.8,8.15,-1.73,4 BubblePuffer=Body,0,6.9,-1,4 BygoneDodo=Body,0,5.64,2.76,14
+	BlazePanda=Body,0,5.94,-0.77,4 BlizzardTitan=Body,0,6.45,0.71,14 BlossomSloth=Head,1.8,8.15,-1.73,4 BubblePuffer=Body,0,6.91,-1,4 BygoneDodo=Body,0,5.64,2.76,14
 	CapricornSeagoat=Head,0,9.29,-1.05,14 CinderSalamander=Body,0,2.47,1.51,14 CircuitCobra=Head,0,6.77,-2.88,4 ClockworkCuckoo=Head,0,6.06,-1.13,4 CloudPuppy=Head,0,4.64,-2.41,4
 	CloudSlime=Crown,0,5.08,-0.79,14 CloverLadybug=Body,0,2.79,-0.18,14 CoilSnail=Head,0,4.21,-2.11,4 CometTadpole=Head,0,3.75,-3.41,4 CoralFlamingo=Body,0,7.04,0.52,14
 	CosmicLion=Body,0,6.4,0.34,14 CraterGolem=Head,0,6.79,-0.64,4 CrownQuetzal=Body,0,5.9,2.37,4 CrystalWhale=Body,0,3.86,1.17,4 CyberAlien=Head,-0.34,7.66,0.3,4
