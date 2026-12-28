@@ -9,11 +9,11 @@ His own words. They go before every older document. 38 things are "good" (all pe
 | 3 | Winter Egg: the list of the chances | "Odds are already being shown on the shop, no need for a second one" | open |
 | 4 | Winter Egg: the card in the shop | "Like TSR, highlight the rarest pet to make it standout with good UI practices. Also make it so that the limited capybara is on the top. Also add time / when it goes away on the top too (3 Weeks)" | open; the event and the egg together end after 3 weeks (his answer: "Event and egg together") |
 | 5 | Look A or B | "Mix": "I like the structural look of B better but some of A's accesories / fine details just dont look the best. is there a way to basically merge the fine details with Bs cube design? Then we have basically vfx or really fine tuned details such as eyes be animated using A?" | six test creatures sent to him (qa/beasts/mix); he decides before all 141 |
-| 6 | Olympian Wings | "Make the jewels on the top higher quality and dont make them clip into eachother." | open |
-| 7 | Galaxy Starlight Wings | "minor clipping / bugs when you walk because some parts of the wings are hitting eachother. Make the wings flap a little more" | open |
-| 8 | Lunar Crystal Wings | "It looks too circlishand too far apart. Modify it a little but the color scheme and overall idea is good" | open |
-| 9 | First Light Wings | "Make the corners / blades of the thing look better, its currently just a generic cone but add more details on it." | open |
-| 10 | Paper Wings | "The flying of the wings looks a little too twitchy" | open |
+| 6 | Olympian Wings | "Make the jewels on the top higher quality and dont make them clip into eachother." | done, seen in the game (qa/progress/wings_notes2.jpg) |
+| 7 | Galaxy Starlight Wings | "minor clipping / bugs when you walk because some parts of the wings are hitting eachother. Make the wings flap a little more" | done, seen in the game (qa/progress/wings_notes2.jpg) |
+| 8 | Lunar Crystal Wings | "It looks too circlishand too far apart. Modify it a little but the color scheme and overall idea is good" | done, seen in the game (qa/progress/wings_notes2.jpg) |
+| 9 | First Light Wings | "Make the corners / blades of the thing look better, its currently just a generic cone but add more details on it." | done, seen in the game (qa/progress/wings_notes2.jpg) |
+| 10 | Paper Wings | "The flying of the wings looks a little too twitchy" | done, seen in the game (qa/progress/wings_notes2.jpg) |
 | 11 | Boreas | "Make sure that the events are shone on the left side of the dynamic island if not done already" | open |
 | 12 | Sky Tree film | "Much finer details for the wings. specific high quality accessories or fine tuned details." | open |
 | 13 | CALL THEM BACK! film | "The map / setting looks really weak and undetailed. have a higher level agents generate the map." | open: the strongest model builds it |
