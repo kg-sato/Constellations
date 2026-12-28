@@ -19,6 +19,7 @@ The owner moved the work here to save usage. Read this page first; read the othe
 - On the first Cosmic Lion: "your not using enough detail / triangles. and the mane doesnt look similar at all". Now allowed: 30,000 triangles for a near model, a part under 20,000. What differs: `qa/tmp/c6/mane.jpg` (theirs above). Mane = 120 to 180 long narrow wedges with hard facets and real points, flowing back and hanging straight at the chest; head and all edges in many finer steps.
 - Hand-over notes: `qa/tmp/c6/handover_lion.md` (the lion and the kit; the lion was stopped half way), `qa/tmp/c6/handover_step.md` (automatic step for all 141).
 - Roblox's bright light eats the steps on pale coats: the paint must carry them (`tools/art/beasts_voxel/_game_light.py`, `qa/tmp/c6/sculpt_tech.md`).
+- START HERE: make the Cosmic Lion once more (`tools/art/beasts_voxel/CosmicLion.py`). Done means: the mane above, many finer steps, up to 30,000 triangles, one picture with their lion and ours on black at the same angle and size, sent to him with SendUserFile, and one short question whether all 141 shall be made like this. Nothing for the other 140 before his yes.
 - Then: his yes to the lion, a second trial in the game, all 141 by the step with heads from the kit, install (`tools/creature_shapes.py`), loading screen, tips, reveal head seats, far models.
 - Backup: 141 smooth block creatures, built (`tools/art/beasts_form/B`, `assets/models/BeastsForm`), not installed. In the game are still the carved ones.
 
