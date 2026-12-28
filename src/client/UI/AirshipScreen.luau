@@ -466,6 +466,8 @@ function AirshipScreen.Build(body, _args, api)
 	local crateRest = at(sw, H, sw - 2 * m - bw / 2 - cs / 2, H - 2.4 * m - bh - cs, cs, cs)
 	local crateBox = Kit.box(scene, "Crates", crateRest, scene.ZIndex + 5)
 	local crateIcon = icon(crateBox, "icon_crate", { 0.5, 0.5, 1, 1 }, crateBox.ZIndex)
+	local noCrate = well(crateBox) -- an empty hold is an empty place: the crate's black shape looked broken
+	noCrate.BackgroundTransparency = 0.7
 	Kit.loop(crateBox, 1.4, { Position = UDim2.fromScale(crateRest[1], crateRest[2] - 0.012) })
 	local holdText = words(crateBox, "Hold", { 0.5, 0.88, 1.5, 0.36 })
 	local trackW, trackH = sw - bw - 6 * m, math.clamp(0.052 * H, 16, 34)
@@ -1030,7 +1032,7 @@ function AirshipScreen.Build(body, _args, api)
 		shown.Way = way
 		timeText.Text = if full then "Hold full!" elseif #crew == 0 then "Add a crew!" else UITheme.fmtClock(math.ceil(left))
 		holdText.Text = string.format("%d / %d", a.Crates, hold)
-		dim(crateIcon, a.Crates == 0)
+		crateIcon.Visible, noCrate.Visible = a.Crates > 0, a.Crates == 0
 		paint(openB, if a.Crates > 1 then "OPEN ALL" else "OPEN", if a.Crates > 0 then openCrates else nil)
 	end
 

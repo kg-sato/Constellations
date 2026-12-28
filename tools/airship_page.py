@@ -96,6 +96,10 @@ def compare():
     w, h, font = im.width / 4, im.height / 4, R.ImageFont.truetype("arialbd.ttf", 54)
     for name, row, col in (("size1", 0, 0), ("size2", 1, 0), ("size3", 2, 0), ("crate", 3, 0), ("pier", 3, 2)):
         part = im.crop((round(col * w) + 8, round(row * h) + 44, round((col + 2) * w) - 8, round((row + 1) * h) - 6))
+        if name == "pier":                                       # from the wide picture: on the sheet an offer lay over it
+            half = part.width // 2
+            now = R.Image.open(R.QA / "airship" / "game_pc_1_wide.png").convert("RGB").crop((620, 190, 1420, 190 + round(800 * part.height / half)))
+            part.paste(now.resize((half, part.height), R.Image.LANCZOS), (part.width - half, 0))
         d = R.ImageDraw.Draw(part)
         for k, word in enumerate(("Before", "Now")):
             d.text((k * part.width // 2 + 22, 14), word, font=font, fill="white", stroke_width=6, stroke_fill="#14224d")
@@ -103,7 +107,9 @@ def compare():
 
 
 def shots(name, *more):
-    kind = lambda tag: f"file:airship_page/{tag}_{name}.mp4|airship_page/{tag}_{name}.png"
+    def kind(tag):                                               # the clip where there is one: its last picture is always newer
+        clip = f"airship_page/{tag}_{name}.mp4"
+        return "file:" + (clip if (R.QA / clip).exists() else f"airship_page/{tag}_{name}.png")
     return [("PC", kind("pc")), ("Phone", kind("phone")), *more]
 
 
@@ -115,8 +121,8 @@ def main():
     steps = [("section_card", "Reach section 10", "file:airship_card/land_card.png|airship_card/card_pc_16x9.png"), ("trip", "Choose a trip", "file:airship_page/pc_trips.png"), ("crew", "Put pets on board", "file:airship_page/pc_crew.png"),
              ("sail", "It sails for five minutes", "file:airship/game_pc*_1_out.png"), ("open", "Open the crates", "file:airship_page/pc_open_many.png"), ("up", "Make it better", "file:airship_page/pc_upgrade.png"), ("tre", "Find treasures", "file:airship_page/pc_treasures.png")]
     parts = [
-        ("ship", "The ship", "Built again in the block style of the rest of the game. The animal heads and the wings are getting the smooth look of the new pets right now, so judge the shapes and the colors.", [
-            C("The three ships, before and now", *[(f"Size {n}", f"file:airship_page/new_size{n}.jpg") for n in (1, 2, 3)]), C("The crate and the pier, before and now", ("Crate", "file:airship_page/new_crate.jpg"), ("Pier", "file:airship_page/new_pier.jpg")), C("The new ship at its pier", *[(f"Size {n}", f"file:airship/game_pc*_{n}_walk.png") for n in (1, 2, 3)], ("From the air", "file:airship/game_pc*_3_out.png"), ("Phone", "file:airship/game_phone*_1_walk.png")),
+        ("ship", "The ship", "Built again in the block style of the rest of the game. The animal heads and the wings have the smooth look of the new pets.", [
+            C("The three ships, before and now", *[(f"Size {n}", f"file:airship_page/new_size{n}.jpg") for n in (1, 2, 3)]), C("The crate and the pier, before and now", ("Crate", "file:airship_page/new_crate.jpg"), ("Pier", "file:airship_page/new_pier.jpg")), C("The new ship at its pier", *[(f"Size {n}", f"file:airship/game_pc*_{n}_wide.png") for n in (1, 2, 3)], ("From the air", "file:airship/game_pc*_3_out.png"), ("Phone", "file:airship/game_phone*_1_walk.png")),
             C("It leaves and comes home with crates", *[(f"Size {n}", f"file:airship/sail_{n}.mp4") for n in (1, 2, 3)]), C("On deck, with your pets", ("Size 1", "file:airship/game_pc*_1_deck.png"), ("Size 3", "file:airship/game_pc*_3_deck.png"))]),
         ("question", "A question for you", "", [T("question", "Does the ship earn too much?")]),
         ("banner", "The banner", "It comes once, the first time you are back at the hub with section 10 reached.", [
@@ -139,7 +145,7 @@ def main():
         if not p or p.parent.name == "airship" and p.stat().st_mtime < NO_SHIP:
             return None, None
         dst = TO / f"{name}{'.mp4' if p.suffix == '.mp4' else '.jpg'}"
-        jobs.append((p, dst, None))
+        jobs.append((p, dst, (.9, 60) if p.parent.name == "airship_page" else None))  # (while the window opens, its icons are still loading)
         used.update({dst.name, dst.with_suffix(".jpg").name})
         return p, dst
 
