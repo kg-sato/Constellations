@@ -271,11 +271,11 @@ PetsConfig.Footprint = {
 	ScorpioScorpion = 12.93, TaurusBull = 11.77, PolarisBear = 8.57, CapricornSeagoat = 7.33, AriesRam = 10.34, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
 	ClockworkCuckoo = 9.52, BygoneDodo = 10.36, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.69, MillenniumCrane = 13.23,
-	ParadoxPtero = 14.53, EpochMammoth = 12.95, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.79,
+	ParadoxPtero = 14.53, EpochMammoth = 12.95, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.80,
 	BlossomSloth = 12.61, SunfurMonkey = 10.12, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.19, RunetailSquirrel = 10.80,
 	BubblePuffer = 8.51, TidepoolPlatypus = 12.85, DeepjawCroc = 17.61, LanceSwordfish = 18.39, CoralFlamingo = 8.81, WishingStarfish = 9.80,
 	HarlequinShrimp = 13.67, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.43, EarthdiverBeaver = 12.12, LoomSpider = 12.35,
-	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.34, SunScarab = 21.23,
+	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.34, SunScarab = 21.24,
 	-- the Release Bundle's pet (Exclusives): its spread wings
 	AngelCapybara = 16.00,
 	-- the pets of Frostfall (Exclusives), their spread wings too

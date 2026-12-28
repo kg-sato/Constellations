@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-GAME = ROOT / "assets/models/Beasts"             # the look that stands in the game, change it when all of another look are in: every tool that reads the meshes of the creatures asks look()
+GAME = ROOT / "assets/models/BeastsVoxel"             # the look that stands in the game, change it when all of another look are in: every tool that reads the meshes of the creatures asks look()
 KIND = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 A = np.array

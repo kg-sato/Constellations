@@ -76,4 +76,8 @@ qa/lab/
 
 # made from the models beside them, hundreds of MB; python tools/creature_shapes.py makes them again
 assets/models/Beasts*/boned/
+assets/models/BeastsForm/B/boned/
 assets/models/BeastsMix/far/
+
+# the layered pets: tools/art/beasts_voxel/_all.py builds them again in four minutes
+assets/models/BeastsVoxel/
