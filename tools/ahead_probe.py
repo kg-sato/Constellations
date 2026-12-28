@@ -42,7 +42,7 @@ try:
     studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Edit")
     studio.call("start_stop_play", {"is_start": True})
     t0 = time.time()
-    for _ in range(14):
+    for _ in range(4):
         try:
             print(f"{time.time() - t0:5.1f} s", run(PIECES))
         except Exception as e:  # noqa: BLE001  the client is not there yet
@@ -52,21 +52,23 @@ try:
     print(run(WATCH))
     for _ in range(5):
         W.idle()
-    for power in (1, 0.45):
-        run(LP + "p:SetAttribute('QAAhead', nil) return 1")
-        run(LP + f"p:SetAttribute('AutoTest', '{power}:Perfect') return 1")
-        for _ in range(40):
-            time.sleep(1)
-            a = run(LP + "return tostring(p:GetAttribute('QAAhead')) .. ' | ' .. tostring(p:GetAttribute('ActiveState'))")
-            if not a.startswith("nil"):
+    F.OUT = S.OUT = studio.ROOT / "qa" / "ahead"
+    F.OUT.mkdir(parents=True, exist_ok=True)
+    for name, launch in (("best", None), ("low", "RS.Remotes.LaunchRequest:FireServer(0.45, 'Perfect') return 1")):  # a real click; then less power, asked for directly
+        F.client("p:SetAttribute('QAAhead', nil) p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0))) return 1")
+        time.sleep(2.2)
+        print(name, F.client(launch) if launch else F.press(".launch ")[:60])
+        F.wait("p:GetAttribute('ActiveState') == 'Flying'", 8)
+        t1 = time.time()
+        for k in range(22):
+            F.shot(f"{name}_{k:02d}_{time.time() - t1:.1f}")
+            if time.time() - t1 > 11:
                 break
-        print("power", power, a)
-        for _ in range(60):
-            if "Hub" in run(LP + "return tostring(p:GetAttribute('ActiveState'))"):
-                break
-            time.sleep(1)
-        run(LP + "p:SetAttribute('AutoTest', nil) return 1")
-        time.sleep(4)
+        print(name, run(LP + "return tostring(p:GetAttribute('QAAhead'))"))
+        F.wait("p:GetAttribute('ActiveState') ~= 'Flying'", 60)
+        F.client("p:SetAttribute('AutoTest', '1:Perfect') return 1")  # picks the pet and goes home
+        F.client("local t = os.clock() while os.clock() - t < 70 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end p:SetAttribute('AutoTest', nil) return 1")
+        any(W.idle() for _ in range(4))
     print("errors", json.dumps(W.errors())[:600])
 finally:
     studio.call("start_stop_play", {"is_start": False})
