@@ -72,8 +72,9 @@ SPOTS = np.array([(1, 1, 1), (4, 1, 1), (1, 4, 1), (1, 1, 4), (2, 2, 1), (1, 2, 
 SPOTS /= SPOTS.sum(1, keepdims=True)
 
 
-def small(tris, cols, greys, own, most, high):
-    """one welded mesh, its smallest pieces gone, brought down to `most` triangles -> corners, colours, greys and bones of each triangle"""
+def small(tris, cols, greys, own, most, high, skin_deep=0):
+    """one welded mesh, its smallest pieces gone, brought down to `most` triangles -> corners, colours, greys and bones of each triangle. skin_deep = first drawn anew as
+    one closed skin of so fine a grain: the layers of the blocky look meet without sharing corners, and brought down as they are they tear"""
     skin, tint = BVHTree.FromPolygons([Vector(p) for p in tris.reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(tris))]), (cols.mean(1), greys.mean(1))
     key, f = np.unique(np.round(tris.reshape(-1, 3) / (high * 4e-4)).astype(int), axis=0, return_inverse=True)
     v, f = key * high * 4e-4, f.reshape(-1, 3)
@@ -92,12 +93,25 @@ def small(tris, cols, greys, own, most, high):
     keep &= big[:, 2] > high * .03
     if not keep.any():
         keep[np.argmax(worth)] = True
-    on = keep[piece]
+    on = keep[piece] | (skin_deep > 0)      # (each layer is a piece of its own there)
     f = f[on]
     me = bpy.data.meshes.new("far")
     me.from_pydata(v.tolist(), [], f.tolist())
     ob = bpy.data.objects.new("far", me)
     bpy.context.scene.collection.objects.link(ob)
+    if skin_deep:
+        m = ob.modifiers.new("r", "REMESH")
+        m.mode, m.voxel_size = "VOXEL", skin_deep
+        new = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        new.calc_loop_triangles()
+        nv, nf = np.array([x.co for x in new.vertices]), np.array([t.vertices for t in new.loop_triangles])
+        ob.to_mesh_clear()
+        ob.modifiers.clear()
+        near = BVHTree.FromPolygons(nv.tolist(), nf.tolist())
+        lost = f[[near.find_nearest(Vector(q))[3] > 1.5 * skin_deep for q in v[f].mean(1)]]     # what is open somewhere, like a tube without ends, does not come through: it stays as it was
+        f, v = np.r_[nf, lost + len(nv)], np.r_[nv, v]
+        ob.data = me = bpy.data.meshes.new("far")
+        me.from_pydata(v.tolist(), [], f.tolist())
     if len(f) > most:
         m = ob.modifiers.new("d", "DECIMATE")
         m.ratio, m.use_collapse_triangulate = most / len(f), True
@@ -109,6 +123,10 @@ def small(tris, cols, greys, own, most, high):
     eye = np.einsum("sk,tkc->tsc", SPOTS, p) + n[:, None] * high * .02      # from just outside: what one sees there of the creature, not what lies under it
     hit = np.array([skin.find_nearest(Vector(q))[2] for q in eye.reshape(-1, 3)]).reshape(len(p), -1)
     out = [p] + [np.repeat(c[hit].mean(1)[:, None], 3, 1) for c in tint]     # one colour a facet, as the creature has it
+    if skin_deep:                           # large facets over small layers: one of the colours there, a mixture of them looks dirty
+        got = [c[hit] for c in tint]
+        best = np.linalg.norm(got[0] - np.median(got[0], 1, keepdims=True), axis=2).argmin(1)
+        out = [p] + [np.repeat(c[np.arange(len(p)), best][:, None], 3, 1) for c in got]
     out.append(own[[skin.find_nearest(Vector(q))[2] for q in p.reshape(-1, 3)]])
     ob.to_mesh_clear()
     bpy.data.objects.remove(ob)
@@ -134,6 +152,8 @@ def make(pid):
     for q in d["parts"]:                    # the twin has one light: what shines in another colour (dark eyes beside a halo) is painted on
         if q["kind"] == "glow" and tuple(q["glow_color"]) != lamp:
             kinds[q["name"]] = "face"
+    if d.get("uv", "").startswith("mottle"):    # the black frames of drawn eyes grow to patches on so few triangles: only the light of the eyes goes along
+        kinds = {n: k for n, k in kinds.items() if not (k == "face" and re.match("Eye[LR]", n) and n + "Glow" in kinds)}
     bones = ["Body"] + [p["name"] for p in d["parts"] if MOVES.match(p["name"])]
     bone = {}
     for n in parts:
@@ -145,6 +165,8 @@ def make(pid):
          "materials": [{"name": "vc", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .5}}]}
     blob, info = bytearray(), {"made_from": hashlib.sha256(open(path, "rb").read()).hexdigest()[:16], "folds": folds(pid), "meshes": {}, "bones": {b: parts[b]["pivot_roblox"] for b in bones}}
 
+    mottled = d.get("uv", "").startswith("mottle")      # the shared picture lies on it as on the creature (beasts_voxel/_finish.py save): without it the twin is lighter
+
     def add(name, p, c, own):
         n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
         long = np.linalg.norm(n, axis=1)
@@ -155,6 +177,11 @@ def make(pid):
         at = {"POSITION": R.put(j, blob, v - mid, 5126, "VEC3", 34962), "NORMAL": R.put(j, blob, np.repeat(n, 3, 0), 5126, "VEC3", 34962),
               "COLOR_0": R.put(j, blob, np.clip(c.reshape(-1, 3), 0, 1), 5126, "VEC3", 34962),
               "JOINTS_0": R.put(j, blob, np.c_[own.reshape(-1, 1), np.zeros((len(v), 3))], 5121, "VEC4", 34962), "WEIGHTS_0": R.put(j, blob, np.tile((1., 0, 0, 0), (len(v), 1)), 5126, "VEC4", 34962)}
+        if mottled and not name.endswith("Glow"):
+            uv, ax = np.zeros((len(p), 3, 2)), np.abs(n).argmax(1)              # the file's x, y, z are the creature's x, up, back to front
+            for i, (u, w, turn) in enumerate(((2, 1, (-1, -1)), (0, 2, (1, 1)), (0, 1, (1, -1)))):
+                uv[ax == i] = p[ax == i][:, :, [u, w]] * turn / (.9 * d["height"]) + ((0, 0), (.74, .42), (.37, .21))[i]
+            at["TEXCOORD_0"] = R.put(j, blob, uv.reshape(-1, 2), 5126, "VEC2", 34962)
         inv = np.tile(np.eye(4), (len(bones), 1, 1))
         inv[:, :3, 3] = mid - pivot
         j["skins"].append({"name": "A_" + name, "joints": joints, "inverseBindMatrices": B.put(j, blob, inv.transpose(0, 2, 1).ravel(), 5126, "MAT4")})
@@ -169,7 +196,7 @@ def make(pid):
         joints, arm = list(range(len(j["nodes"]), len(j["nodes"]) + len(bones))), [len(j["nodes"])]
         j["nodes"] += [{"name": f"{name}_{b if i else 0}", "translation": (pivot[i] - pivot[0] * (i > 0)).tolist(), **({"children": joints[1:]} if not i and joints[1:] else {})} for i, b in enumerate(bones)]
         s = surfaces(path, kinds, bone, move)
-        p, c, g, own = small(*(np.concatenate(x) for x in zip(*s["body"])), MOST, d["height"])
+        p, c, g, own = small(*(np.concatenate(x) for x in zip(*s["body"])), MOST, d["height"], d["height"] / 90 if mottled else 0)
         add(name, p, c, own)
         add("Grey_" + name, p, g, own)
         if s["glow"]:

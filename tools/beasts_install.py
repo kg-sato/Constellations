@@ -12,7 +12,8 @@ ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and
 size in the game (JSON game_height), so scale 1 is the size Normal. Attributes of the model: Rig "Creature", GameHeight, SeatY (where a
 rider stands), SeatAhead (how far before its middle, if not there), AssetId, Hash. Of a part: Kind (part / face / glow / lid), Motion, JointParent (PetVisualController.motionCF), and an
 Attachment "Joint" at its hinge. Of an eye: LookRight, LookUp (how far it can slide, Pets/PetEyes). An Attachment "Fx_<name>" marks each place an effect comes from (JSON emit), its front the creature's.
-Parts and lids carry the stud tile, a glow is Neon in its colour, a lid is invisible until the blink.
+Parts and lids carry the stud tile or, if the JSON says uv "mottle ...", the mottled picture (docs/VOXEL_LOOK.md); a glow is Neon in its colour, a lid is
+invisible until the blink. Assets.PetsSkin: the mottling as a SurfaceAppearance, for the rare colours, whose tint a TextureID would hide.
 Assets.PetsGrey.<Id>: the same shapes in greys, for the rare colours (PetVisualController.applyMutation).
 Assets.PetsFar.<Id> and PetsGrey.<Id>Far: its far twin, one mesh and one for what glows (made by tools/art/beast_far.py, run that first)."""
 import hashlib
@@ -37,6 +38,13 @@ CONFIG = ROOT / "src" / "shared" / "Config" / "PetsConfig.luau"
 HOLD = set("".split())   # Ids here are neither uploaded nor installed: models whose look is not cleared yet (docs/CREATURE_BRIEF.md, last section)
 ONE = threading.Lock()
 STUD = "rbxassetid://85038186601744"            # assets/textures/StudRelief.png
+MOTTLE = "rbxassetid://124936630027888"         # tools/art/beasts_voxel/mottle.png
+SKIN = "rbxassetid://133057424518298"           # the same mottling as black with alpha
+
+
+def picture(d, plain=STUD):
+    return MOTTLE if d.get("uv", "").startswith("mottle") else plain
+
 
 STAGE = r"""
 local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")
@@ -188,8 +196,8 @@ for name, q in info.meshes do
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	part.Size *= info.k
 	part.CFrame = CFrame.new(Vector3.new(table.unpack(q.center)) * info.k)
-	part.Material, part.Color, part.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), ""
 	local glows, grey_ = string.find(name, "Glow$") ~= nil, string.find(name, "^Grey_") ~= nil
+	part.Material, part.Color, part.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), if glows then "" else info.picture
 	if glows then
 		part.Material, part.Color = Enum.Material.Neon, Color3.fromRGB(table.unpack(info.glow_color))
 	end
@@ -314,7 +322,7 @@ def far(pet, ids, there, again):
     if d["made_from"] != hashlib.sha256((DIR / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
         raise RuntimeError("its far twin is out of date: tools/creature_shapes.py " + pet)
     sha = hashlib.sha256(glb.read_bytes()).hexdigest()[:16]
-    info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "bones": d.get("bones"), "glow_color": d.get("glow_color")}
+    info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "bones": d.get("bones"), "glow_color": d.get("glow_color"), "picture": picture(own, "")}
     info["hash"] = hashlib.sha256((sha + json.dumps(info, sort_keys=True) + STAGE_FAR).encode()).hexdigest()[:16]
     if there.get(pet + ".far") == info["hash"] and not again:
         return "same"
@@ -324,7 +332,7 @@ def far(pet, ids, there, again):
 
 def install(pet, ids, there, again):
     glb, sha, d = read(pet)
-    mark = hashlib.sha256((sha + json.dumps(d, sort_keys=True) + STAGE).encode()).hexdigest()[:16]
+    mark = hashlib.sha256((sha + json.dumps(d, sort_keys=True) + STAGE + picture(d, "")).encode()).hexdigest()[:16]
     if there.get(pet) == mark and not again:
         return "same"
     asset = upload(pet, glb, sha, ids)
@@ -332,7 +340,7 @@ def install(pet, ids, there, again):
     info = {"id": pet, "asset": asset, "hash": mark, "k": k, "high": d["game_height"], "seat": round(d["seat_y"] * k, 3), "ahead": round(d["seat_ahead"] * k, 3) if "seat_ahead" in d else None, "emit": d["emit"], "emit_on": d["emit_on"], "spots": list(d["emit"]),
             "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox", "bones", "on", "look")},
                        "parent": "Body" if re.fullmatch("Leg[MN][LR]", p["name"]) else p.get("parent")} for p in d["parts"]]}     # the middle legs step by themselves (PetGait)
-    said = insert("Beast_" + pet, asset, STAGE.replace("__STUD__", STUD).replace("__INFO__", studio.lstr(json.dumps(info))))
+    said = insert("Beast_" + pet, asset, STAGE.replace("__STUD__", picture(d)).replace("__INFO__", studio.lstr(json.dumps(info))))
     return "INSTALLED " + said[said.index("OK ") + 3:].strip().strip('"')
 
 
@@ -383,10 +391,13 @@ def main():
     if studio.playing():
         sys.exit("Studio is in Play: stop it first")
     out = studio.run("""local SS = game:GetService("ServerStorage")
+local skin = game.ReplicatedStorage.Assets:FindFirstChild("PetsSkin") or Instance.new("SurfaceAppearance")
+skin.Name, skin.ColorMap, skin.AlphaMode, skin.Parent = "PetsSkin", "__SKIN__", Enum.AlphaMode.Overlay, game.ReplicatedStorage.Assets
+skin:SetAttribute("For", "__MOTTLE__")
 local f = SS:FindFirstChild("AssetInbox") or Instance.new("Folder") f.Name = "AssetInbox" f.Parent = SS
 local t = {} for _, m in game.ReplicatedStorage.Assets.Pets:GetChildren() do if m:GetAttribute("Hash") then table.insert(t, m.Name .. "=" .. m:GetAttribute("Hash")) end end
 local twins = game.ReplicatedStorage.Assets:FindFirstChild("PetsFar") for _, m in if twins then twins:GetChildren() else {} do table.insert(t, m.Name .. ".far=" .. m:GetAttribute("Hash")) end
-return "HAVE " .. table.concat(t, " ")""")
+return "HAVE " .. table.concat(t, " ")""".replace("__SKIN__", SKIN).replace("__MOTTLE__", MOTTLE))
     if "HAVE" not in out:
         sys.exit("Studio does not answer: " + out[-300:])
     there = dict(re.findall(r"([\w.]+)=(\w{16})", out))

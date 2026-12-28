@@ -350,12 +350,18 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 	local tint, on = st.tint or WHITE:Lerp(def.Color, st.mul), aura and #glows < glowCap()
 	local tinted: { BasePart } = {}
 	local grey = if st.own then nil else asset("PetsGrey", model.Name)
+	-- the mottling of a blocky pet is its TextureID, which has to go as well: it comes back as a skin that lets Color through. A skin hides a material, so not on glass and snow
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local skin = if st.material == Enum.Material.Glass or st.material == Enum.Material.Snow then nil else assets and assets:FindFirstChild("PetsSkin")
 	for _, d in model:GetDescendants() do
 		local kind = d:GetAttribute("Kind")
 		if d:IsA("BasePart") and d.Name ~= "Root" and kind ~= "face" and kind ~= "glow" then -- eyes and Neon trims stay legible
 			if isAsset and d:IsA("MeshPart") then
 				-- Day 4: the stud tile is a TextureID, and a TextureID hides Part.Color: a mutated pet drops the tile so the
 				-- tint multiplies its vertex colours as before (it reads as the polished variant)
+				if skin and d.TextureID == skin:GetAttribute("For") then
+					skin:Clone().Parent = d
+				end
 				local shape = grey and grey:FindFirstChild(d.Name)
 				if shape then
 					d:ApplyMesh(shape :: MeshPart)
