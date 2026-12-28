@@ -54,7 +54,9 @@ for i, rarity in PetsConfig.RarityOrder do
 		end
 	end
 	table.insert(acts, { m = m, walk = walk, parts = parts, spot = spot, at = spot.Position, yaw = i * 2.4, t = i * 1.7, rarity = rarity, i = i })
-	TierAura.Add(m, rarity, { Floor = O.Y }).pen = rarity -- as in a pen, each alone in its own
+	local mark = TierAura.Add(m, rarity, { Floor = O.Y }) or {} -- none below Epic
+	mark.pen = rarity -- as in a pen, each alone in its own
+	acts[#acts].mark = mark
 end
 local SPEED = 6
 local cfs = {}
@@ -98,10 +100,10 @@ conn = RunService.Heartbeat:Connect(function(dt)
 		local g, k, cnt = groupOf(a.i)
 		if fly and g == tonumber(n) then
 			want = O * CFrame.new((k - (cnt + 1) / 2) * 11 + 3 * math.sin(flyT * 1.3 + k), 46 + 2 * math.sin(flyT * 1.7 + k * 2), -200 - flyT * 62) * CFrame.Angles(0.1 * math.sin(flyT * 1.7), 0, -0.2 * math.cos(flyT * 1.3 + k))
-			TierAura.Get(a.m).floor, TierAura.Get(a.m).pen = nil, nil
+			a.mark.floor, a.mark.pen = nil, nil
 		else
 			want = CFrame.new(a.at) * CFrame.Angles(0, a.yaw, 0)
-			TierAura.Get(a.m).floor, TierAura.Get(a.m).pen = O.Y, a.rarity
+			a.mark.floor, a.mark.pen = O.Y, a.rarity
 		end
 		local T = want * now:Inverse()
 		local lift = T + Vector3.new(0, hop, 0)

@@ -87,8 +87,8 @@ NEW = [
           *([("The film when you buy them", t)] if n == "Sandglass Wings" else []), text=FLIES.get(STYLE.get(int(t)), ""), cut={"Flying": (1, 14)}) for t, n in WINGS], "The 16 wings"),
     *[(f"pets{s}", f"Creatures of {SECTION[str(s)]}", "", [creature(i, n, r) for i, n, r, z, more in PETS if int(z) == s and "Exclusive = true" not in more], f"The {len(PETS)} creatures") for s in range(1, 17)],
     ("petsx", "Creatures you cannot find in the sky", "", [creature(i, n, r, "Hatches from the Winter Egg." if i in EGG else "From the shop or from Frostfall.") for i, n, r, _, more in PETS if "Exclusive = true" in more], f"The {len(PETS)} creatures"),
-    ("look", "Which look for the creatures?", "", [C("A or B", *[(f"Part {i}", f"file:review/ab/{i}.jpg") for i in range(1, 5)], ("All in one", "file:beasts/hybrid/choice.jpg"), ask=["A", "B", "Mix"], look=False,
-        text="A (top): smooth, cut like stone, as in the game now. B (below): the bodies are built of small cubes; hair, wings and horns stay smooth. Tap a picture to make it large. If you like a mix, write which creatures should have which look.")], "A or B"),
+    ("look", "The new look of the creatures", "", [C("All 141 creatures", ("The lion beside your video", "file:progress/show/lion_v3_beside.jpg"), *[(f"Creatures {i}", f"file:progress/show/pets_layered_{i}.jpg") for i in range(1, 4)],
+        text="Built after your second TikTok: real animals cut out of fine layers, with painted skin; manes, feathers and claws are smooth. Is this the look? Write which creatures you want changed. Tap a picture to make it large.")], "The new look"),
     ("egg", "The Winter Egg", "For sale with Robux while Frostfall runs. Six creatures hatch only from it.", [
         C("The card in the shop", ("PC", "file:egg/pc_egg.png"), ("Phone", "file:egg/phone_egg.png"), ("In the Frostfall window", "file:egg/pc_frost.png"), ("Frostfall window, phone", "file:egg/phone_frost.png")),
         C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm"), ("Phone", "egg1_BlizzardTitan", "phone_20x9")),
