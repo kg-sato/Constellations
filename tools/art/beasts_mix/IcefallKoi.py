@@ -75,7 +75,7 @@ def dress(b, M):
             y = g["y0"] + long * e
             z = B.into(B.face(B.back((c, y - .1, g["z0"])), B.R[:, 2]))[2]
             b.put("Head", X.seat(X.scale((c, y + .16, z + .02), (0, -.22, 1), (0, -1, 0), .44, .21 - .02 * i, GOLD, .06), B), studs=False)
-    for names, by in ((("Tail",), (0, 0, .014)), (("Tail2",), (0, .012, .028))):      # no two parts keep a face in one plane
+    for names, by in ((("Tail",), (0, 0, .024)), (("Tail2",), (0, .012, .028))):      # no two parts keep a face in one plane
         for n in names:
             for v in b.pet.parts[n].verts:
                 v += Vector(by)

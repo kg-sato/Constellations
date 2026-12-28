@@ -39,7 +39,7 @@ def before(b):
     parts = b.pet.parts
     left, right = parts["LidL"], parts["LidR"]              # both halves become one lid, so that the step makes one eye; the R half comes back in dress()
     v = A([tuple(q) for q in left.verts])
-    left.pivot, n = Vector((*(v.min(0) + v.max(0))[:2] / 2, v[:, 2].max())), len(left.verts)
+    left.pivot, n = None, len(left.verts)                   # None = the hinge of the blink is the middle of the new lid's own upper edge
     left.verts += [Vector(q) for q in right.verts]
     left.faces += [tuple(i + n for i in f) for f in right.faces]
     left.cols += list(right.cols)
@@ -79,3 +79,5 @@ def dress(b, M):
     for i, r in ((2, .24), (4, .28), (8, .28), (10, .24)):             # the wishes
         p = line[i] + (0, -.10, -.10 - r)
         b.put("Body", F.bare([F.gem(p, (0, -1, .05), 5, r, r * .48, .10)]).paint(lambda c, n: F.mix((255, 206, 92), (255, 250, 214), np.clip(.4 + n[:, 2], 0, 1))), studs=False)
+    for v in parts["ArmR"].verts:                           # no face of the raised arm shares a plane with the fifth one
+        v.x, v.y, v.z = v.x - .003, v.y + .026, v.z + .010

@@ -6,6 +6,7 @@ import beast_facets as F
 
 PUPIL, FIERCE, EYE = "slit", 1.0, 1.15
 TILT = {"Head": 4, "Jaw": 28}
+BARE, SIZE = ("Head",), {"Head": .72}                         # with small cubes its flat round head was a pile of thin slabs, and they hid the pale brow
 A = np.array
 WHIP = F.curve([(0, 2.1, 2.54), (.05, 3.0, 2.30), (.16, 3.95, 2.42), (.30, 4.75, 3.15), (.34, 5.05, 4.25), (.25, 4.75, 5.20)], 12)
 
@@ -14,6 +15,13 @@ C = WHIP[-1] + (0, -.22, .42)                               # the middle of the 
 LAVA, ROCK = (255, 112, 74), ((36, 28, 54), (84, 76, 108), (146, 132, 170))
 G = (1 + 5 ** .5) / 2
 SIDES = [X.unit(q) for s in (1, -1) for t in (1, -1) for x, y in ((s, t * G), (s * G, t / G)) for q in ((0, x, y), (x, y, 0), (y, 0, x))] + [X.unit((s, t, u)) for s in (1, -1) for t in (1, -1) for u in (1, -1)]
+
+
+def PAINT(part, at, way, colour):
+    """teal down to the lip, pale below it"""
+    if part != "Head" or at[1] > -1.9 or colour[0] > 150 and colour[2] < 150:
+        return colour
+    return (62, 214, 178) if at[2] > 3.02 else (214, 222, 240) if min(colour) > 120 else colour
 
 
 def before(b):

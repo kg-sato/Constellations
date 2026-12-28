@@ -57,7 +57,7 @@ def dress(b, M):
             parts[q].verts = [type(v)(c + (A(tuple(v)) - c) * (1.35, 1, 1.35)) for v in parts[q].verts]
         B, n = M["Arm" + tag], "Arm" + tag
         c = A((1.92 * s, -3.4 - .38 * (s < 0), 4.95))
-        p = B.face(c, -Y)
+        p = min((B.face(c + A((x, 0, z)), -Y) for x in (-.4, 0, .4) for z in (-.4, 0, .4)), key=lambda q: q[1])      # the foremost of its cubes: one ray can pass beside them
         lo, hi = B.box(c[2] - .9, c[2] + .9, lambda q: q[:, 1] < p[1] + 1.0)
         mid = A(((lo[0] + hi[0]) / 2, p[1], (lo[2] + hi[2]) / 2))
         w, h = (hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2

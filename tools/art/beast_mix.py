@@ -70,6 +70,7 @@ def lid(self, side, eye, colour):
         self.pet.parts["Lid" + side].way = X.unit(eye.way[0] * m), eye.way[1] * m
 
 
+HINGES = {}             # part -> the middle of the carved one, for the parts whose builder gives no hinge
 LOOKS = []              # (place, look) of every patch that the builder has marked: a lid that was made from a closed plate does not say where its eye looks
 _window = F.window
 
@@ -757,6 +758,10 @@ def main():
     was = load(os.path.join(HERE, "beasts", pid + ".py"), pid).build()
     v = np.vstack([A([tuple(q) for q in p.verts]) for p in was.pet.parts.values() if p.kind != "lid" and p.verts])
     box = v.min(0), v.max(0)
+    for n, p in was.pet.parts.items():                      # a hinge that comes from the middle of a part stays where the carved twin has it
+        if p.kind == "part" and p.pivot is None and p.verts:
+            w = A([tuple(q) for q in p.verts])
+            HINGES[n] = (w.min(0) + w.max(0)) / 2
     for n, m in list(sys.modules.items()):                  # the files beside the builders took the old tools by name
         if n.split(".")[0] == "beasts" or os.path.dirname(getattr(m, "__file__", None) or "") == os.path.join(HERE, "beasts"):
             del sys.modules[n]
@@ -796,10 +801,9 @@ def make(pid, own, how, get, heads, box):
     parts = b.pet.parts
     low, top = box
     v = A(box)
-    for p in parts.values():                                # a hinge that comes from the middle of a part stays where it is
-        if p.kind == "part" and p.pivot is None and p.verts:
-            w = A([tuple(q) for q in p.verts])
-            p.pivot = Vector((w.min(0) + w.max(0)) / 2)
+    for n, p in parts.items():
+        if p.pivot is None and n in HINGES:
+            p.pivot = Vector(HINGES[n])
     tilt = {"Head": heads[0][0], "Jaw": sum(heads[0])} if heads else {}
     tilt.update(get("TILT", {}))
     if hasattr(own, "before"):

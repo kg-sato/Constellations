@@ -47,3 +47,5 @@ def dress(b, M):
         p = B.back(((g["x0"] + g["x1"]) / 2 + e * (g["x1"] - g["x0"]), g["y0"], g["z1"] - .36 * (g["z1"] - g["z0"])))
         X.drop(b, "Head", lambda mid, col: np.linalg.norm(mid - p) < .12)                                       # noqa: B023
     X.nose(b, B, "Head", (74, 46, 50), .96, .60)
+    for v in b.pet.parts["BodyGlow"].verts:                 # no face of it shares a plane with its neighbour
+        v[:] = v[0], v[1] + .012, v[2]

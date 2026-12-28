@@ -55,3 +55,5 @@ def dress(b, M):
     b.put("Body", X.plate((0, y, z), (0, -1, .12), (0, 0, -1), .50, .86, (WINE[0], (206, 28, 126), (255, 206, 90)), .09, .30, ridge=False), studs=False)
     old = np.mean(X.points(b, "BodyGlow", lambda m, c: True), 0)
     X.shift(b, "BodyGlow", lambda m, c: True, A((0, y - .16, z - .48)) - old)
+    for v in b.pet.parts["Neck"].verts:                     # not in one plane with the body
+        v.x, v.y, v.z = v.x + .013, v.y + .015, v.z + .011

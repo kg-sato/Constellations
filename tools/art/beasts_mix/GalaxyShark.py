@@ -31,7 +31,6 @@ def before(b):
     X.drop(b, "BodyGlow", lambda m, c: m[1] < -.45 and abs(m[0]) > .6)               # the gills come back as bars
     X.drop(b, "Tail", lambda m, c: abs(m[1] - 3.32) < .25 and abs(m[2] - 2.93) < .5 and c[2] < c[0] + 90)     # the old ring
     X.drop(b, "Chain", lambda m, c: True)
-    b.pet.parts["Spear"].pivot += Vector((.0032, .0172, .0333))
 
 
 def dress(b, M):

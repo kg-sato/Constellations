@@ -16,6 +16,7 @@ It runs the finished builder of `tools/art/beasts/<Id>.py` with finer tools: the
 - `PUPIL` = "slit", "round" or "wide"; `FIERCE` 0 to 1 = how low the upper lid hangs at the nose; `EYE` = size, about 1.0 to 1.25.
 - `TILT` = {"Head": degrees, "Jaw": degrees}: how far the head nods and the jaw is open. Only when the builder does not use `_head.Face`; read it off its `rot=`.
 - `SIZE` = {part: its cubes against the body's}, `BARE` = heads that keep their own snout (beaks, visors, masks), `COUNT`, `LEAN`, `HAIR`, `SLIM` = {"flame": .6} for slimmer locks.
+- `PAINT(part, place, way, colour)` -> the colour of one square of the cubes (`PAINT.h` = the size of a cube): stripes one cube wide (`SabreCub`), one clear colour instead of a shade that changes from step to step (`BubblePuffer`).
 - `before(b)`: old gear off, before the cubes: `X.drop(b, part, lambda mid, col: ...)`. Also `X.shift` (moves loose pieces) and `X.thin`.
 - `dress(b, M)`: new gear on, after the cubes. `M[part].box(z0, z1)` = the corners of the limb between two heights, `M[part].face(place, direction)` = the cube face there. A piece on a head is built in the head's own grid and put on with `X.seat(piece, M["Head"])`.
 Good examples: `CloudPuppy` (cuffs, bell), `MarbleCerberus` (windows, chains, three heads), `NebulaDragon` (plates), `StarhopKangaroo` (nose, belt, head guard), `GoldenRobin` (feather breastplate, locks).
@@ -35,12 +36,14 @@ Figures that are no creatures (`tools/art/film_figures.py`) are drawn from the s
 ## Usual faults
 - Gear is only a rim: it sank into the cubes. Take its place from `face()` or `box()`, not from the old builder's numbers.
 - Stairs on a head: `TILT` is wrong or missing. Ribs on a slanted piece: turn a small block of its own instead of a slanted box in the grid.
+- A round head is a pile of thin slabs, or a small snout a staircase: larger cubes (`SIZE = {"Head": .7}`), one colour with `PAINT`, `BARE`, and the brow or the snout as one cut piece over the cubes (`CometTadpole`: brow, `AriesRam`: snout). A piece in front of the creature's box is pressed flat: the box of the carved twin is the limit.
 - Empty eye sockets: build again, the step finds the look of every eye by itself since 28 December. If an eye looks the wrong way, set `b.pet.parts["LidL"].way = (direction out of the face, place)` in `before(b)`, the same for LidR; it goes before everything else.
+- A blink scales the lid from its hinge, so the hinge is the middle of the lid's own upper edge: leave `pivot` of a lid at `None`, the step does the rest and the check measures it.
 - Only `LidL`, `LidR` and the lids of further heads (`LidL2` ...) become eyes; the check fails when one of them has no `Eye` part.
 - An eye is half covered: `EYE` smaller, or a crest or plate dropped in `before`.
 - A thin or curved skin (neck, tail, trunk, hand, cape) comes out as crumbs: take it off in `before` and build it in `dress` from blocks along its line (`FrozenHydra`, `TeslaEel`, `BlizzardTitan`).
-- A bird's wing as thin quills with sky between them: every wing is one closed surface of broad stepped feathers, each lying a good third over the next, two or three rows, with the bands and tips of the carved colours. First try `SLIM = {"feather": 1.6}` in the creature's file (above 1 it makes them wider); `SnowOwlKnight` shows the long way, with feathers of its own cut (`blade`). Look at it from the front and from behind against the sky.
-- A speckled patch where two parts overlap (knee, neck, tail): their faces share a plane. The step moves limbs apart by itself; for blocks of your own keep 0.02 away from the plane of the part they touch. The check names the pair and the square studs.
+- A bird's wing as thin quills with sky between them: every wing is one closed surface of broad stepped feathers with the bands and tips of the carved colours. Since 28 December `tuft` does this by itself (shapes `feather` and `covert`: broad to the tip, a colour for each length). If gaps stay, `SLIM = {"feather": 1.3}` makes them wider; `SnowOwlKnight` has feathers of its own cut (`blade`). Look at it against the sky.
+- A speckled patch where two parts overlap (knee, neck, tail): their faces share a plane. The step moves limbs apart by itself; for blocks of your own keep 0.02 away from the plane of the part they touch. The check names the pair and the square studs; if one is left, move the smaller part by about .012 at the end of `dress`.
 - Locks look like bricks: too wide (the width of `tuft` is half the lock) or the lower row lies over the upper one.
 - White goes blind in the game's light: keep the lightest large faces at about (215, 238, 255), pure white only for edges and light points.
 - Too many triangles: `COUNT = 30`, fewer windows and rivets, one row of small feathers less. Light adds about 3 percent.

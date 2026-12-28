@@ -68,3 +68,5 @@ def dress(b, M):
     b.put("BodyGlow", stone, studs=False)
     for s in (1, -1):
         b.put("Body", X.chain([c + (.20 * s, 0, .16), on(.52 * s, 3.36), on(.84 * s, 3.74), on(1.08 * s, 4.16)], .40, .24, .05, "gold"), studs=False)
+    for v in b.pet.parts["LegR"].verts:                     # no face of it shares a plane with its neighbour
+        v[:] = v[0], v[1] + .012, v[2]

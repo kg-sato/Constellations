@@ -60,3 +60,5 @@ def dress(b, M):
     for s in (1, -1):
         x = B.into(B.face(B.back((0, y, z - .5)), B.R[:, 0] * s))[0]
         b.put("Head", X.seat(X.plate((x + .02 * s, y, z - .02), (s, 0, 0), (0, 0, -1), .30, .95, VIOLET, .09, .10), B), studs=False)
+    for v in b.pet.parts["Tail"].verts:                     # no face of it shares a plane with its neighbour
+        v[:] = v[0], v[1] + .012, v[2]

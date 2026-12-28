@@ -93,8 +93,7 @@ def before(b):
         fresh(p)
         b.put("Lid" + tag, F.Skin([A(ring)], [A(COAT, float)]), studs=False)
         p.offs, p.way = [tuple(n)] * len(p.verts), (n, mid)
-        old = A((.745 * s, -3.178, 4.564))                  # a blink scales the lid from its hinge; the check lets that move by no more than this
-        p.pivot = Vector(old + np.clip(mid + (0, 0, .28) - old, -.145, .145))
+        p.pivot = None                                      # a blink scales the lid from its hinge: None = the middle of its own upper edge
         fresh(parts["Ear" + tag])
     # ---- body, legs, tail
     p = parts["Body"]

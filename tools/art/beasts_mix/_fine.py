@@ -240,7 +240,9 @@ def tuft(path, out, wide, high, shape, colours, tone=1.0, ridge=0.0, slant=0.0, 
     cut[0] = max(cut[0], part[0]) if part[0] > 0 else 0
     cut.append(part[1])
     plume = shape in ("feather", "covert") or LEAN[0] > 0   # there are many of them: four corners instead of six
-    if LEAN[0] > 1 and len(cut) > 3:                        # fewer steps
+    if shape == "feather" and len(cut) > 3:                 # two broad blocks, or one when there is little room
+        cut = [cut[0], cut[0] + (cut[-1] - cut[0]) * .52, cut[-1]] if LEAN[0] < 2 else [cut[0], cut[-1]]
+    elif LEAN[0] > 1 and len(cut) > 3:                      # fewer steps
         cut = [cut[0], cut[0] + (cut[-1] - cut[0]) * .52, cut[-1]] if LEAN[0] < 3 else [cut[0], cut[-1]]
     wide, high = wide * SLIM.get(shape, 1), high * SLIM.get(shape, 1) ** .5
     stiff = shape not in ("feather", "covert")              # a lock is one straight wedge in steps: bent blocks look like splinters
@@ -255,6 +257,8 @@ def tuft(path, out, wide, high, shape, colours, tone=1.0, ridge=0.0, slant=0.0, 
     blade = shape in ("feather", "covert")                  # broad to the end, so that neighbours close: a thin tip leaves sky between the feathers of a wing
     around_ = ((1, -.40), (.84, .85), (-.84, .85), (-1, -.40)) if plume else ((1, -.45), (1, .62), (.78, .92), (-.78, .92), (-1, .62), (-1, -.45))
     shade = (.12, .06, .12, -.22) if plume else (-.10, .16, .06, .16, -.10, -.22)
+    if shape == "feather":                                  # a rib below: its corners lie in the neighbours and are dark, so without the rib the whole underside of a wing is
+        around_, shade = (*around_, (0, -.75)), (.12, .06, .12, -.04, -.04)
     m = len(around_)
     for i, (a, z) in enumerate(zip(cut, cut[1:])):
         last, mid = i == len(cut) - 2 and part[1] > .97, (a + z) / 2
@@ -263,15 +267,16 @@ def tuft(path, out, wide, high, shape, colours, tone=1.0, ridge=0.0, slant=0.0, 
         rows = []
         for t, k, e in ((a - .03 * (i > 0), 1, 1), (z, 1, 1)) if not last else ((a - .03, 1, 1), (a + (z - a) * .45, .90, .9), (z - (z - a) * .04, .30 if not stiff else .16, .34)) if not blade else (
                 (a - .03, 1, 1), (a + (z - a) * .55, 1, .95), (z, .52, .5)) if len(cut) > 2 else (
-                (a, .70, 1), (a + (z - a) * .42, 1.06, 1), (a + (z - a) * .80, 1.10, .9), (z, .52, .5)) if shape == "feather" else ((a, .70, 1), (a + (z - a) * .55, 1.10, 1), (z, .50, .5)):
+                (a, .74, 1), (a + (z - a) * .74, 1.10, .9), (z, .52, .5)) if shape == "feather" else ((a, .70, 1), (a + (z - a) * .55, 1.10, 1), (z, .50, .5)):
             p, d = line(t, path), unit(line(t, way))
             up = unit(line(t, out) - d * (line(t, out) @ d))
             side = np.cross(d, up)
             rows.append([p + side * x * w * k + up * y * h * e for x, y in around_])
         col = np.clip(F.ramp(colours, float(mid)) * tone, 0, 255)
         for j, (r0, r1) in enumerate(zip(rows, rows[1:])):
-            if blade and len(cut) == 2:                     # one block for the whole feather: each of its lengths has the colour that the carved one has there
-                col = np.clip(F.ramp(colours, ((.2, .61, .92) if shape == "feather" else (.3, .8))[j]) * tone, 0, 255)
+            if blade and last:                              # each length of the last block has the colour that the carved feather has there: its bands and its tip
+                at_ = (.81 if a > .6 else a + (z - a) * .25, .88)[j] if len(cut) > 2 else ((.54, .88) if shape == "feather" else (.3, .85))[j]
+                col = np.clip(F.ramp(colours, float(at_)) * tone, 0, 255)
             for k in range(m):
                 q.append(A([r0[k], r0[(k + 1) % m], r1[(k + 1) % m], r1[k]]))
                 c.append(lighter(col, shade[k] + .10 * (last and j == 1)))
@@ -529,6 +534,11 @@ def teeth(b, M, sockets):
         full = lambda q: (lambda c: (c >= 0).all() and (c < B.solid.shape).all() and B.solid[tuple(c)])(np.floor((q - B.lo) / B.h).astype(int))      # noqa: E731, B023
         gone, head = set(), parts[p.parent]
         near = BVHTree.FromPolygons([tuple(q) for q in head.verts], head.faces).find_nearest
+
+        def rooted(q):
+            """in or on a hard piece of the head, a beak for example"""
+            at, n, _, d = near(Vector(q))
+            return d < .6 * B.h or (Vector(q) - at).dot(n) < 0                                                  # noqa: B023
         for g in groups_of(p.faces):
             ids = sorted({j for i in g for j in p.faces[i]})
             w = B.into(v[ids])
@@ -551,14 +561,14 @@ def teeth(b, M, sockets):
                     if full(root + q + (0, 0, up * .15 * B.h)):
                         step, found = q, True
                         break
+            if not found and rooted(B.back(root)):
+                continue                                    # it stays where it is
             for d in np.arange(0, 3.1, .2) * B.h:           # its point has to look out
                 if found and not full(tip + step - (0, 0, up * d)):
                     step = step - A((0, 0, up * d))
                     break
             else:
                 found = False
-            if not found and near(Vector(B.back(root)))[3] < .6 * B.h:
-                continue                                    # it is rooted in a beak or another hard piece: it stays where it is
             if not found:
                 print("LOST", name, "a piece of", np.round(np.ptp(w, 0), 2).tolist(), "at", np.round(mid, 2).tolist())
                 gone |= set(g)

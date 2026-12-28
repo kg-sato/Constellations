@@ -21,6 +21,7 @@ def of(name):
 _tuft, SHAPES = X.tuft, dict(Hair.SHAPES)
 WAVE, IGUANA, SCARAB = of("SirenManatee").wave, of("SunbaskIguana"), of("SunScarab")
 PUPIL, FIERCE, EYE = "slit", .95, 1.15
+SIZE = {"Head": .58, "Jaw": .58}
 TILT = {"Head": 13, "Jaw": 30}
 A = np.array
 LIGHT, MAGENTA = (255, 150, 214), (214, 50, 150)

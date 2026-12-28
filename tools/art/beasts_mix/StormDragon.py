@@ -56,7 +56,7 @@ def before(b):
 
 
 def dress(b, M):
-    for n, by in (("LegFL", (.012, .015, .010)), ("LegFR", (-.012, .015, .010))):      # a hair aside: some of its faces lay in one plane with those of its neighbour
+    for n, by in (("LegFL", (.012, .015, .010)),):      # a hair aside: some of its faces lay in one plane with those of its neighbour
         for v in b.pet.parts[n].verts:
             v.x, v.y, v.z = v.x + by[0], v.y + by[1], v.z + by[2]
     B, N = M["Body"], M["Neck"]

@@ -104,3 +104,5 @@ def dress(b, M):
         for n in names:
             for v in b.pet.parts[n].verts:
                 v += Vector(by)
+    for v in b.pet.parts["LowL"].verts:                     # no face of it shares a plane with its neighbour
+        v[:] = v[0] + .011, v[1] + .012, v[2]

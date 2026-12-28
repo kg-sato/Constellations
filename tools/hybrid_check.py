@@ -160,8 +160,11 @@ def compare(pid):
         bad.append("parts " + " ".join(sorted(set(pa) ^ set(pb))))
     for n in set(pa) & set(pb):
         bad += [f"{n}.{k}" for k in ("parent", "kind", "motion") if pa[n].get(k) != pb[n].get(k)]
+        lid, (x, y, z), high = n[:4] in ("LidL", "LidR") and pa[n]["kind"] == "lid", pb[n]["bbox_center_roblox"], pb[n]["bbox_size_roblox"][1] / 2
         d = far(pa[n]["pivot_roblox"], pb[n]["pivot_roblox"])
-        if d > ((.35 if MIX else .15) if pa[n]["kind"] == "lid" else 2e-3):
+        if lid and MIX:                                     # a blink scales the lid from its hinge: that is the middle of its own upper edge (of the lower half of a lid: its lower edge)
+            d = min(far([x, y + e * high, z], pb[n]["pivot_roblox"]) for e in ((1, -1) if touch(pb[n], pb[n[:3] + ("R" if n[3] == "L" else "L") + n[4:]]) else (1,)))
+        if d > ((.08 if MIX else .15) if lid else 2e-3):
             bad.append("%s hinge %.3f" % (n, d))
     bad += ["place " + n for n in set(a["emit"]) | set(b["emit"]) if far(a["emit"].get(n), b["emit"].get(n)) > 2e-3]
     if {n for n in meshes(A / f"{pid}.glb") ^ meshes(B / f"{pid}.glb") if not (MIX and new(n.replace("Grey_", "")))}:

@@ -28,3 +28,5 @@ def dress(b, M):
             b.put("Shin" + tag, X.plate(f + (0, -.03, .20), (0, -1, 0), (0, 0, -1), .20, .42, "iron", .10, .0, ridge=False), X.stud(f + (0, -.13, -.02), (0, -1, 0), .07, ((10, 8, 14), (24, 18, 28), (40, 30, 44))), studs=False)
             p = A((hi[0] + .16 if s > 0 else lo[0] - .16, (lo[1] + hi[1]) / 2, .90))
             b.put("Shin" + tag, X.chain([p, p + (.16 * s, .04, -.30), p + (.22 * s, .22, -.62), p + (.28 * s, .66, -.80)][:4 if s > 0 else 3], .36, .24, .055, "iron", (1, 0, 0)), studs=False)
+    for v in b.pet.parts["BodyGlow"].verts:                 # no face of it shares a plane with its neighbour
+        v[2] -= .010

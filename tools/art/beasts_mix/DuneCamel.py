@@ -71,3 +71,5 @@ def dress(b, M):
     q = p + y * (hy + .13)
     set_, stone = X.jewel(q, y, .30, LAVA, "bronze", 8, up=t, long=1.2)
     b.put("Neck", set_, stone, studs=False)
+    for v in b.pet.parts["BodyGlow"].verts:                 # no face of it shares a plane with its neighbour
+        v[2] -= .010

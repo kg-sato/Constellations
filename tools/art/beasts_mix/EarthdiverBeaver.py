@@ -24,7 +24,7 @@ def before(b):
 
 def dress(b, M):
     for q in b.pet.parts["LegFR"].verts:                    # else a face of it lies in one plane with its shin
-        q.x, q.y, q.z = q.x - .017, q.y + .013, q.z + .015
+        q.x, q.y, q.z = q.x - .017, q.y + .013, q.z + .025
     for tag, z in (("FL", 1.02), ("FR", 1.02), ("HL", 1.0), ("HR", 1.0)):
         lo, hi = M["Shin" + tag].box(z - .12, z + .16)
         b.put("Shin" + tag, X.cuff((lo[0], lo[1], z - .20), (hi[0], hi[1], z + .22), HIDE, "gold", .09, .06, buckle=False, rivets=False), studs=False)

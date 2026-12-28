@@ -46,7 +46,7 @@ def before(b):
 def dress(b, M):
     for n, s in (("LegML", 1), ("LegMR", -1)):              # else faces of them lie in one plane with the body
         for q in b.pet.parts[n].verts:
-            q.x, q.y, q.z = q.x + .021 * s, q.y + .017, q.z + .019
+            q.x, q.y, q.z = q.x + .021 * s, q.y + .029, q.z + .029
     for y, w in ((1.95, .26), (3.15, .26)):
         lo, hi = hoop(b, M, "Belly", y, w, "gold")
         for s in (1, -1):

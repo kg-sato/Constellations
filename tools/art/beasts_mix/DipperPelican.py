@@ -15,7 +15,6 @@ BLUE = ((34, 18, 84), (74, 40, 158), (255, 206, 96))
 
 
 def before(b):
-    b.pet.parts["Bag"].pivot += Vector((0, .0134, .0063))   # the hinge of the carved bag
     X.drop(b, "Body", lambda m, c: True)
     X.drop(b, "Bag", lambda m, c: True)
     X.drop(b, "Neck", lambda m, c: True)
