@@ -953,7 +953,7 @@ local function stepTiming(now: number)
 	local half = math.floor((now - timingStart + HALF_CYCLE) / (2 * HALF_CYCLE))
 	if half ~= lastHalf then
 		lastHalf = half
-		State.PlaySfx("TimingTick") -- marker at the top of the bar (the Perfect point)
+		State.PlaySfx("TimingTick", { Volume = 0.7 }) -- marker at the top of the bar (the Perfect point)
 	end
 	local h = if reduced() then 0 else math.floor(math.clamp((t - 0.35) / 0.65, 0, 1) ^ 2 * 16 + 0.5) / 16 -- in steps: the pad has many parts
 	if h ~= heat then

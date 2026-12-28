@@ -170,7 +170,7 @@ return {
 			{ 1.05, "burst", "Wing", { Shape = "wisp", Color = { LIME, FERN }, N = 10, Speed = 0.8, Size = 0.18, Life = 0.7 } },
 			{ 1.31, "burst", "Wing", { Shape = "wisp", Color = { LIME, FERN }, N = 8, Speed = 0.6, Size = 0.14, Life = 0.6 } },
 		},
-		Sound = { { 0.36, "TimeStop", 0.43 }, { 0.76, "WingFlapBig", 0.47 }, { 1.05, "TimeResume", 0.13 } },
+		Sound = { { 0.36, "TimeStop", 0.64 }, { 0.76, "WingFlapBig", 0.47 }, { 1.05, "TimeResume", 0.19 } },
 	},
 	EpochMammoth = { -- trumpets, tramples left and right, and sweeps its four tusks across; the sand of the great glass shoots up instead of down
 		Time = 2.7,

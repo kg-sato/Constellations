@@ -616,7 +616,7 @@ function Run.Film(w, kit)
 	sound(K.burst, "HitMagic", { Volume = 0.7 })
 	sound(K.trip, "WhooshFast")
 	cue(K.stumble, { Sfx = "HeelSkid", Shake = { 0.8, 0.4 } })
-	cue(K.stumble + 0.16, { Sfx = "HitSub", Shake = { 0.9, 0.3 }, Do = function() -- the edge digs in
+	cue(K.stumble + 0.16, { Sfx = "HitSub", Opts = { Volume = 0.63 }, Shake = { 0.9, 0.3 }, Do = function() -- the edge digs in
 		local at = w.Space * V(X0, 0, 20)
 		FX.Chunks({ At = at, N = 26, R = 22, Dir = V(-0.2, 1, -0.9), Spread = 0.6, Speed = 74, Size = { 0.8, 2.4 }, Near = 12, Life = 1.4, G = 80, Colors = kit.TURF })
 		FX.Dust({ At = at, N = 16, R = 24, Out = 30, S0 = 4, S1 = 14, Life = 1.1, Color = kit.DUST, Alpha = 0.45, Clear = V(0, 0, -1) })
@@ -632,7 +632,7 @@ function Run.Film(w, kit)
 			FX.Burst("GiftCoins", coins(kit.COIN), at + V(0, 16, 0), nil, 0.4 + k)
 		end
 	end })
-	sound(K.down, "HitBoom")
+	sound(K.down, "HitBoom", { Volume = 0.5 }) -- (the crater is the blow: two whole ones cover the music)
 	sound(K.down, "ChoirHit", { Volume = 0.8 })
 	for i, p in w.pets do
 		sound(p.t0 + 0.1, "PetYelp", { Volume = 0.45, Pitch = 1 + 0.1 * i })
@@ -1183,7 +1183,7 @@ function Float.Film(w, kit)
 			FX.Burst("GiftCoins", coins(kit.COIN), p + V(0, 40, 0), nil, 0.4 + k)
 		end
 	end })
-	sound(K.burst, "HitBoom")
+	sound(K.burst, "HitBoom", { Volume = 0.5 })
 	sound(K.burst, "HitMagic", { Volume = 0.7 })
 	sound(K.burst + 0.1, "MoonBoing")
 	cue(K.sits, { Sfx = "BodyThud", Shake = { 0.6, 0.25 }, Do = function()

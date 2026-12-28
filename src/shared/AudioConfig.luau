@@ -227,9 +227,9 @@ AudioConfig.Sounds = {
 	MusicFlight2 = { Id = id("1842036004"), Group = "Music", Volume = 0.97, From = 6, Till = 122.5, Chapter = 1, Looped = false, MaxSeconds = 180 },
 	MusicStars1 = { Id = id("9043541619"), Group = "Music", Volume = 1.28, Till = 164, Chapter = 2, Looped = false, MaxSeconds = 180 },
 	MusicStars2 = { Id = id("1842186397"), Group = "Music", Volume = 1.3, Till = 148, Chapter = 2, Looped = false, MaxSeconds = 180 },
-	MusicSpace1 = { Id = id("9042799548"), Group = "Music", Volume = 0.75, Till = 135, Chapter = 3, Looped = false, MaxSeconds = 180 },
+	MusicSpace1 = { Id = id("9042799548"), Group = "Music", Volume = 0.75, From = 54, Till = 135, Chapter = 3, Looped = false, MaxSeconds = 180 },
 	MusicSpace2 = { Id = id("9043467624"), Group = "Music", Volume = 0.76, Till = 139.5, Chapter = 3, Looped = false, MaxSeconds = 180 },
-	MusicMyth1 = { Id = id("9042798478"), Group = "Music", Volume = 0.63, From = 1.5, Till = 107, Chapter = 4, Looped = false, MaxSeconds = 180 },
+	MusicMyth1 = { Id = id("9042798478"), Group = "Music", Volume = 0.63, From = 1.5, Till = 60, Chapter = 4, Looped = false, MaxSeconds = 180 },
 	MusicMyth2 = { Id = id("9043657042"), Group = "Music", Volume = 0.78, Till = 135, Chapter = 4, Looped = false, MaxSeconds = 180 },
 	MusicDawn1 = { Id = id("9042798921"), Group = "Music", Volume = 0.67, From = 27.5, Till = 113.5, Chapter = 5, Looped = false, MaxSeconds = 180 },
 	MusicDawn2 = { Id = id("9045286084"), Group = "Music", Volume = 1.1, From = 45.5, Till = 141, Chapter = 5, Looped = false, MaxSeconds = 180 },
@@ -262,9 +262,10 @@ AudioConfig.Films = {
 		{ Id = id("100032818568787"), Volume = 0.48, From = 0.222, For = 2, FadeOut = 1 },
 		{ Id = id("9125965053"), Volume = 1.4, Wait = 0.02, From = 0.095, For = 0.4, FadeOut = 0.15 }, -- a dull stomp: a phone's speaker plays nothing of the two above
 	} },
-	HitBoom = { Id = id("9126102402"), Group = "SFX", Volume = 0.62, Break = true, MaxSeconds = 5.8, Layers = {
-		{ Id = id("1843023298"), Volume = 0.38 },
-		{ Id = id("1837829309"), Volume = 0.35 },
+	-- (it dies away over 2.6 s: whole, it rolled on for almost 6, and in most films it was what covered the music; docs/SOUND_MIX.md)
+	HitBoom = { Id = id("9126102402"), Group = "SFX", Volume = 0.62, Gain = 0.8, For = 2.6, FadeOut = 2, Break = true, MaxSeconds = 2.6, Layers = {
+		{ Id = id("1843023298"), Volume = 0.38, For = 2.6, FadeOut = 2 },
+		{ Id = id("1837829309"), Volume = 0.35, For = 2.6, FadeOut = 2 },
 	} },
 	HitBraam = { Id = id("96452453858384"), Group = "SFX", Volume = 0.6, From = 0.016, For = 5, FadeOut = 3.5, Break = true, MaxSeconds = 5, Layers = {
 		{ Id = id("132341177310178"), Volume = 0.22, From = 0.055, For = 4, FadeOut = 2.7 },
@@ -445,10 +446,10 @@ AudioConfig.Films = {
 	CrystalRing = { Id = id("118248425837230"), Group = "SFX", Volume = 0.45, MaxSeconds = 3.5, Layers = {
 		{ Id = id("9114619221"), Volume = 3, Pitch = 1.35, From = 0.1 },
 	} },
-	TimeStop = { Id = id("113507793432579"), Group = "SFX", Volume = 0.6, Over = true, MaxSeconds = 2.8, Layers = {
+	TimeStop = { Id = id("113507793432579"), Group = "SFX", Volume = 0.6, Gain = 0.67, Over = true, MaxSeconds = 2.8, Layers = {
 		{ Id = id("9120059060"), Volume = 0.75 },
 	} },
-	TimeResume = { Id = id("108077175099712"), Group = "SFX", Volume = 0.85, Hit = 0.3, Break = true, MaxSeconds = 4.5, Layers = {
+	TimeResume = { Id = id("108077175099712"), Group = "SFX", Volume = 0.85, Gain = 0.7, Hit = 0.3, Break = true, MaxSeconds = 4.5, Layers = {
 		{ Id = id("9126102402"), Volume = 0.3, Wait = 0.3, For = 4, FadeOut = 2 },
 		{ Id = id("9120716440"), Volume = 0.6, Wait = 0.15, From = 0.13 },
 	} },
@@ -664,8 +665,8 @@ AudioConfig.Films = {
 	SighOut = { Id = id("9113702955"), Group = "SFX", Volume = 3.2, Pitch = 0.8, Over = true, MaxSeconds = 1.2 },
 	SlideWhistleDown = { Id = id("75191891383225"), Group = "SFX", Volume = 0.37, Over = true, Hit = 0.33, MaxSeconds = 0.4 },
 	SwellRush = { Id = id("108061024380708"), Group = "SFX", Volume = 0.9, Hit = 1.5, MaxSeconds = 1.7 },
-	BalloonPop = { Id = id("83465973990825"), Group = "SFX", Volume = 0.8, MaxSeconds = 0.3 },
-	PawStep = { Id = id("76668779546179"), Group = "SFX", Volume = 1, MaxSeconds = 0.5 },
+	BalloonPop = { Id = id("83465973990825"), Group = "SFX", Volume = 0.5, MaxSeconds = 0.3 },
+	PawStep = { Id = id("76668779546179"), Group = "SFX", Volume = 0.45, MaxSeconds = 0.5 },
 	BoxSlam = { Id = id("132452955091143"), Group = "SFX", Volume = 1.3, MaxSeconds = 0.8 },
 	-- Frostfall's, and the last ones the sky events and the scenes after a reveal wished for
 	GiantInhale = { Id = id("123393412225548"), Group = "SFX", Volume = 0.75, Hit = 2.1, MaxSeconds = 2.3 },

@@ -108,7 +108,7 @@ return {
 			{ 1.1, "quake", "Feet", { Strong = 0.4 } },
 			{ 1.72, "breath", "Nose", { Shape = "smoke", Color = WHITE, For = 0.22, N = 34, Size = 0.09, Grow = 2.4, Long = 0.5, Cone = 14 } },
 		},
-		Sound = { { 0.16, "PawStep", 0.20 }, { 0.98, "VoiceBull", 0.50, 0.9 }, { 1.08, "HitCrater", 0.19 } },
+		Sound = { { 0.16, "PawStep", 0.44 }, { 0.98, "VoiceBull", 0.50, 0.9 }, { 1.08, "HitCrater", 0.19 } },
 	},
 	PolarisBear = { -- crouches, rises to its full height and roars with both arms wide: its star flares and the small stars wheel round it
 		Time = 2.6,

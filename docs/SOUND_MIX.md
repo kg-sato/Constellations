@@ -16,13 +16,10 @@ Loudness targets (LUFS, closer to 0 is louder):
 | Tim Reichert | "Err on the quiet side": a player turns a quiet game up more easily than a loud one down | [blog](https://tim-reichert.com/your-game-is-too-loud/), opinion |
 
 - **Roblox** gives no loudness target that I found. Its pages say to put sounds in groups and set each group's volume ([sound groups](https://create.roblox.com/docs/sound/groups.md)); a Sound's Volume goes from 0 to 10 and starts at 0.5 ([Sound](https://create.roblox.com/docs/reference/engine/classes/Sound.md)).
-- **Limiter**: `AudioLimiter` ([page](https://create.roblox.com/docs/reference/engine/classes/AudioLimiter.md)) works only with the newer wired audio objects, not with the Sounds and SoundGroups this game uses. For those there is `CompressorSoundEffect` ([page](https://create.roblox.com/docs/reference/engine/classes/CompressorSoundEffect.md)).
-- **Sounds at once**: no official number from Roblox. Forum players name 50 to 300 ([one thread](https://devforum.roblox.com/t/new-audio-api-features-directional-audio-audiolimiter-and-more/3282100)).
+- **Limiter**: `AudioLimiter` ([page](https://create.roblox.com/docs/reference/engine/classes/AudioLimiter.md)) works only with the newer wired audio objects, not with the Sounds and SoundGroups this game uses. For those there is `CompressorSoundEffect` ([page](https://create.roblox.com/docs/reference/engine/classes/CompressorSoundEffect.md)). **Sounds at once**: no official number from Roblox. Forum players name 50 to 300 ([one thread](https://devforum.roblox.com/t/new-audio-api-features-directional-audio-audiolimiter-and-more/3282100)).
 - **Too many sounds**: Unreal has a most-at-once number, a rule for which sound gives way (one is "Prevent New") and a shortest time between two plays ([Unreal](https://dev.epicgames.com/documentation/unreal-engine/sound-concurrency-reference-guide)). We do the same.
 - **Casual games**: routine sounds light and short, big rewards get the room, not every small thing needs a sound ([Flutu](https://flutumusic.com/2023/12/19/casual-puzzle-game-sfx/), a studio's advice). Change the pitch of repeats ([Game Developer](https://www.gamedeveloper.com/audio/how-to-make-a-casual-mobile-game---designing-sounds-and-music), one developer).
-- **Settings**: separate sliders for music, effects and ambience ([Xbox guideline 105](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/105)). We have all three.
-- **Pet Simulator X and Steal a Brainrot** have a music switch and an effects switch, says a search summary of their fan wikis; the pages did not open. For Pet Simulator 99, Tap Simulator and Throw Food for Animals I found nothing about sound.
-- **Grow a Garden**: a search summary says its rain drowns the music. So other games have that fault too.
+- **Settings**: separate sliders for music, effects and ambience ([Xbox guideline 105](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/105)). We have all three. **Pet Simulator X and Steal a Brainrot** have a music switch and an effects switch, says a search summary of their fan wikis; the pages did not open. For Pet Simulator 99, Tap Simulator and Throw Food for Animals I found nothing about sound. **Grow a Garden**: a search summary says its rain drowns the music. So other games have that fault too.
 - **The owner's own recordings** of six Roblox games: in five (Snipe for Baddies, Grow Wings, a tower defence, a mining game, a clicker) the loudest moment is 4 to 9 dB over the usual loudness, in a fishing game 16. How loud Roblox was set there is not known, so only the distance counts.
 
 ## What was wrong (measured before the change)
@@ -67,11 +64,33 @@ Recorded in the game with `sound_trace.py`, loudness in LUFS. "Over the music" =
 | A short reveal | -18.9 to -26.4 | -16.3 to -23.2 | 51 to 28 % | 3.3 / 8 to 1.9 / 6 |
 | The way home (2 s, new player) | -19.2 to -25.5 | -17.4 to -23.8 | 62 to 62 % | 2.3 / 5 to 1.8 / 5 |
 
-- The way home and the purchase popup were changed once more after that: one hit for each landing. Worked out from the same recordings: 0 to 22 % on the way home, 16 % in the popup. Not recorded yet.
+### The last run, 28 December: every part of the game
 
-- Traces in `qa/sound`: before `before_join`, `mix0_hub`, `mix0_flight`; after `mix1_join`, `mix1_hub`, `mix2_flight`. The short reveal's "after" is from `mix1_flight`, before the knock got fewer sounds, because the later sessions showed whole reveals (45 and 49 s: 12 and 21 % over the music).
-- Recordings running at once in the flight session: most 99, now 34; 95 % of the time under 47, now under 25.
-- Worked out offline (`film_mix.py worlds` and `moments`), loudest moment: the ten reveals whose files nobody changed meanwhile -15.1 to -17.0, now -22.5 to -23.9; forge film -16.6, now -23.4; fusion -15.4, now -22.9; gift -16.5, now -23.0; sky events about -18, now about -25.
+"Over the music" as above. "Before" = the first recording of that day, where something was mended after it. With a dash: from the lowest to the highest of several.
+
+| Section | Loudest moment | Over the music | Before | At once, most |
+|---|---|---|---|---|
+| Hub, windows, training | -25.8 | 0 to 1 % | | 3 |
+| Popup of a purchase or an hourly chest | -25.8 | 0 to 13 % | | 4 |
+| Launch, the full film (8 s) | -25.4 | 23 % | 42 % | 3 |
+| Launch, the short films (2 to 4 s) | -25.8 | 20 to 38 % | 38 to 61 % | 4 |
+| Flight | -25.6 | 0 to 36 %, most of it under 10 % | | 4 |
+| A new horizon (3 s) | -25.4 | 42 to 53 % | 84 % | 4 |
+| The fall and the landing | -23.8 | 8 to 22 % | | 4 |
+| Short reveals | -23.0 | 26 to 31 % | 25 to 36 % | 7 |
+| The way home, all three ways | -24.8 | 0 to 16 % | 0 to 44 % | 4 |
+| Sandglass wing film | -22.9 | 9 to 10 % | | 5 |
+| Winter Egg film, three eggs | -22.5 | 26 % | | 4 |
+| The airship leaves and comes home; it has no sound of its own | -27.2 | 0 % | | 1 |
+| Airship Unlocked banner | -23.8 | 12 % | | 4 |
+| Daily window | -26.3 | 0 % | | 2 |
+| Films of the Daily reward and the chests | -23.0 | 12 to 25 % | 30 to 49 % | 6 |
+
+- Mended: `HitBoom` dies away over 2.6 s instead of 5.8 and is 2 dB softer; `PawStep`, `BalloonPop`, `TimeStop` and `TimeResume` are softer; fewer or softer hits at the landings of the takeoffs, the gift films and the ways home; the tick of the perfect launch is louder (it was buried); the hammer blow of the Magma Core film stands out again.
+- Music: two tracks had soft places of their own, up to 8 dB, which a player hears as dimming. `MusicSpace1` starts after them now, `MusicMyth1` hands over before its one, and `film_mix.py holes` finds dips of 5 dB.
+- Traces in `qa/sound`: `before_join`, `mix0_` (before), `mix1_`, `mix2_` (after), `last_` to `last4_` (28 December).
+- Recordings running at once in a flight session: most 99 before, 39 now; 95 % of the time under 47, now under 27.
+- Offline, loudest moment: ten reveals from -15.1 to -17.0 down to -22.5 to -23.9; the films of the forge, the fusion and the gift from about -16 to about -23; sky events from about -18 to about -25.
 - The highest peak in the 17 moments recorded in the game is -7.3 dBFS: far from clipping, so the whole mix needs no limiter of its own.
 
 ## What is gone or weaker
@@ -90,23 +109,12 @@ All of this follows from the note on top: too loud, the rain, the clutter.
 - Real voices in place of a giant's breath, a brass trumpet and wind: 14 new keys (`VoiceHowl`, `VoiceElephant`, `VoiceLion`, `VoiceDragon` ...; sources in assets/audio/PICKS.md).
 - `CreatureMoves`: at most two creatures are heard at once, a tapped one or the one of a reveal first, then his own, then the nearest. One that plays by itself is half as loud, another player's a third, and only within 35 studs.
 
-## Wing beats: a proposal for each way to fly
+## Wing beats
 
-Measured offline, not in the game and not heard. Volume is for a film key of the kind Beat, 15 dB under the music's middle, the owl 20.
-
-| Way | Recording | From, for | Pitch | Volume | Why |
-|---|---|---|---|---|---|
-| dragon | 9120772681 | 0.1, 0.34 s | 0.85 | 0.11 | deep: 62 % under 250 Hz |
-| falcon | 9120778936 | 0.03 s | 1.15 | 0.9 | short and dry, 0.3 s |
-| hummingbird | 9114876115 | 0.1, 0.5 s | 1 | 1.85 | a whirr, once for a burst: 6.5 beats a second would be clutter |
-| glider | 9113716768 | 0.38, 0.5 s | 0.8 | 0.25 | cloth in slow wind |
-| moth | 9114461411 | 0, 0.7 s | 0.8 | 2.8 | papery |
-| owl | 9120776674 | 0.15, 0.4 s | 0.8 | 0.17 | dull: 78 % under 250 Hz |
-| jet | 9113069681 | whole | 1 | 0.44 | today's thruster |
+In the game since 27 December, one for each way to fly: `WingLeather` (dragon), `WingDry` (falcon), `WingSoft` (moth), `WingCloth` (glider), `WingPaper`, `WingGlass`, `WingMetal`. They are heard at about -50 LUFS, 21 dB under the music. No pair flies the hummingbird's way since the evening of 27 December: Paper Wings have the moth's sound, a little higher.
 
 ## Not checked
 
-- By ear: nothing. Whether it now is quiet enough, or too quiet on a phone in a loud room, only a person can say. The one number to turn is `AudioConfig.Loudness`.
-- A real phone.
-- The buy films in the running game: my recording before the change broke off, so for them there are only the offline numbers and the moments recorded after it.
-- Frostfall's visit, the airship and the double-speed films were not recorded.
+- By ear: nothing. Whether it now is quiet enough, or too quiet on a phone in a loud room, only a person can say. The one number to turn is `AudioConfig.Loudness`. Nor was a real phone tried.
+- Frostfall's visit, the double-speed films, the opening of an airship crate and the other wing films were not recorded in the game; the films of the forge, the fusion, the gift and the sky events only as single moments.
+- The creatures' moves with many players in one hub: the rule was tested with made-up pets only.

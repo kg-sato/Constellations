@@ -27,7 +27,7 @@ return {
 			{ 1.02, "burst", "Quill", { Shape = "bolt", Color = { PALE, YELLOW }, N = 8, Speed = 0.5, Size = 0.28, Grow = 1.1, Life = 0.3 } },
 			{ 1.16, "burst", "QuillBack", { Shape = "spark", Color = { PALE, YELLOW }, N = 16, Speed = 1.2, Size = 0.08, Fall = 1.1, Life = 0.7 } },
 		},
-		Sound = { { 0.2, "PawStep", 0.32 }, { 0.74, "ZapDash", 0.49 }, { 0.8, "TeethChatter", 0.38 } },
+		Sound = { { 0.2, "PawStep", 0.71 }, { 0.74, "ZapDash", 0.49 }, { 0.8, "TeethChatter", 0.38 } },
 	},
 	CoilSnail = { -- draws in its head while the coil winds up like a spring; it lets go, sparks race up the tower, and the head shoots out
 		Time = 2.2,

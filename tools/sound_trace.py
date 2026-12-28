@@ -1,7 +1,9 @@
 """Records what every sound of the running game really does, frame by frame, and lists the faults a player would hear.
     python tools/studio_lock.py sound -- python tools/sound_trace.py run <part ...> [tag=now] [clip]     plays a session in Play and
                        records it; parts: join (a new save: the opening film, the first flight, the fall, the pick, the reveal, home) or any of
-                       hub flight films fast frost (one Play on a save past the first flight; frost: Boreas comes, a flight, he goes). clip also records the real output, to compare.
+                       hub flight films fast frost (one Play on a save past the first flight; frost: Boreas comes, a flight, he goes), or any of
+                       wing egg ship gifts (one Play on a save of section 12: the Sandglass film, three Winter Eggs, the airship goes and comes home
+                       and its banner, Daily and a chest). clip also records the real output, to compare.
                        AudioController and AudioConfig go from the disk into the place first
     python tools/sound_trace.py report <tag_part> ... [--all]                                            offline: the faults of recorded
                        sessions; --all lists every one instead of the worst of each kind
@@ -250,6 +252,11 @@ def pet(species, rarity):
     return {"Uid": "", "SpeciesId": species, "Rarity": rarity, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True}
 
 
+LATE = {**SAVE, "WingPower": 4e9, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 2e13, "TotalFlights": 60, "Landings": 60, "BestZone": 12, "SeenZone": 12,
+        "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "BagCapacity": 60}
+LATER = ("wing", "egg", "ship", "gifts")
+
+
 FILMS = {  # as tools/cine_clip.py plays them
     "Unbox": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": [{"Icon": "icon_cash", "Text": "+$1.2K"}], "Short": False},
     "Merge": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None", "Short": False},
@@ -296,10 +303,11 @@ class Drive:
 
     CALM = "(p:GetAttribute('CineState') or '') == '' and p:GetAttribute('FilmName') == nil and p:GetAttribute('FilmShot') == nil"
 
-    def film(self, kind, name=None):
+    def film(self, kind, name=None, case=None):
+        """case = a row of cine_clip.py's CASES instead of one of FILMS"""
         self.mark(name or f"film {kind}")
         self.set("QACineFresh", True)
-        self.cli(f"p:SetAttribute('QACine', '') task.wait(0.1) p:SetAttribute('QACine', {self.s.lstr(json.dumps({'Kind': kind, 'Data': FILMS[kind]}))}) return 1")
+        self.cli(f"p:SetAttribute('QACine', '') task.wait(0.1) p:SetAttribute('QACine', {self.s.lstr(json.dumps(case or {'Kind': kind, 'Data': FILMS[kind]}))}) return 1")
         self.until("(p:GetAttribute('CineState') or '') ~= ''", 6)
 
     def over(self, seconds=110):  # a gift with a pet in it goes on into his reveal
@@ -412,6 +420,58 @@ class Drive:
         time.sleep(4)
         self.cli("p:SetAttribute('QAOpenScreen', 'SkyTree') p:SetAttribute('QAOpenScreen', '') return 1")  # its window is open now
 
+    def cases(self):
+        was, sys.argv = sys.argv, [sys.argv[0], "sound"]  # it reads them, too
+        import cine_clip
+        sys.argv = was
+        return cine_clip.CASES
+
+    def wing(self):
+        self.plaza()
+        time.sleep(3)
+        self.film("Wings", "film Sandglass Wings", {"Kind": "Wings", "Data": {"Tier": 13, "Short": False}})
+        self.over()
+        time.sleep(4)
+
+    def egg(self):
+        self.film("Eggs", "film Winter Eggs, three", self.cases()["egg3"])
+        self.over(150)
+        time.sleep(4)
+
+    def ship(self):
+        self.srv("local b = workspace:FindFirstChild('AirshipBerth', true) p.Character:PivotTo(CFrame.new(b.Position) * CFrame.new(0, 6, 0) * CFrame.new(-b.CFrame.LookVector * 34)) return 1")
+        self.cli("p:SetAttribute('ShipCrew', 'SkyChick:None,WindBunny:None') p:SetAttribute('ShipLook', math.max(p:GetAttribute('ShipLook') or 0, 1)) p:SetAttribute('ShipCrates', 0) p:SetAttribute('ShipSailing', false) return 1")
+        time.sleep(5)
+        self.mark("the airship leaves")
+        self.set("ShipSailing", True)
+        time.sleep(7)
+        self.mark("the airship comes home with crates")
+        self.set("ShipCrates", 2)
+        self.set("ShipSailing", False)
+        time.sleep(9)
+        self.mark("Airship Unlocked banner")
+        self.set("QAShipCard", "Show")
+        time.sleep(8)
+        self.set("QAShipCard", "Wait")
+        self.click(0.04, 0.5)
+        time.sleep(3)
+
+    def gifts(self):
+        self.plaza()
+        self.mark("Daily window")
+        self.set("QAOpenScreen", "Daily")
+        time.sleep(3)
+        self.set("QAOpenScreen", "")
+        for name, case in (("Daily reward, day 2", "daily2"), ("Daily chest", "chest24")):
+            self.film("Unbox", name, self.cases()[case])
+            self.over()
+            time.sleep(4)
+        self.mark("an hourly chest, really claimed")
+        self.game("require(game.ReplicatedStorage.Shared.Remotes).Get('HubAction'):FireServer('ClaimChest', { Chest = '1h' })")
+        time.sleep(3)
+        self.over()
+        time.sleep(3)
+
     def event(self, name):
         self.s.run("local now = os.time() for _, d in game:GetService('ReplicatedStorage'):GetDescendants() do if d.Name == 'WorldEventUpdate' and d:IsA('RemoteEvent') then "
                    f"d:FireAllClients({{ activeEvent = {json.dumps(name) if name else 'nil'}, endsAtUnix = now + 180, surgeEndsAtUnix = 0 }}) end end return 1", "Server")
@@ -477,7 +537,7 @@ def play(parts, tag, clip):
     if studio.playing():
         raise SystemExit("Studio is in Play: someone is playtesting")
     subprocess.run([sys.executable, str(TOOLS / "ship.py"), "AudioController", "AudioConfig", "--no-smoke"])  # what is on disk is what gets measured
-    save = None if new else studio.lstr(json.dumps(SAVE))
+    save = None if new else studio.lstr(json.dumps(LATE if set(parts) & set(LATER) else SAVE))
     studio.run(f"local S = game:GetService('ServerStorage') S:SetAttribute('TestOldSave', {save or 'nil'}) S:SetAttribute('TestSessionSeconds', {'nil' if new else 990}) return 1", "Edit")
     studio_win.run("show")
     name = f"{tag}_{'_'.join(parts)}"
@@ -1133,7 +1193,7 @@ def main(a):
         sys.exit(1 if report([x for x in a[1:] if x != "--all"], "--all" in a) else 0)
     if a[:1] == ["table"] and len(a) > 1:
         return tabled(a[1:])
-    parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast", "frost")]
+    parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast", "frost", *LATER)]
     if a[:1] != ["run"] or not parts:
         raise SystemExit(__doc__)
     report([play(parts, next((x[4:] for x in a if x.startswith("tag=")), "now"), "clip" in a)])

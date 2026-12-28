@@ -496,8 +496,8 @@ function TakeoffFilm.Play(o)
 		{ At = 0.2 * q, Sfx = "RockDebris", Opts = { Volume = 0.45 } },
 		-- the crack
 		{ At = K, Keep = true, Do = crack },
-		{ At = K, Sfx = "HitSub" },
-		{ At = K, Sfx = "HitBoom", Opts = { Volume = 0.8 } },
+		{ At = K, Sfx = "HitSub", Opts = { Volume = 0.63 } },
+		{ At = K, Sfx = "HitBoom", Opts = { Volume = 0.6 } },
 		{ At = K, Sfx = "WingSlam" },
 		{ At = K + 0.03, Sfx = "RockDebris" },
 		{ At = K, Shake = { 2.6, 0.55 } },
@@ -516,7 +516,7 @@ function TakeoffFilm.Play(o)
 			FlightFilm.Emit("TakeoffMist", mist, nil, 1)
 			FXKit.pulse(mid, Color3.fromRGB(96, 62, 22), 60, 0.9) -- warm light on the torn rim; a full gold burnt the cloud white
 		end },
-		{ At = K + OPENS, Sfx = "CloudShatter" },
+		{ At = K + OPENS, Sfx = "CloudShatter", Opts = { Volume = 0.5 } },
 		{ At = K + OPENS, Sfx = "WhooshBig" },
 		{ At = K + OPENS, Shake = { 1.3, 0.45 } },
 		{ At = K + 1.2, Sfx = "WhooshBy" },

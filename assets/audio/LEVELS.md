@@ -8,36 +8,35 @@ A call can ask for less or more than the key's own volume. The music's middle is
 
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
-| GlassCrash | SetsGlass, S08, S13 | he flies through the window: safety glass, a smash, a long fall of splinters | -25.6 |  | 3.8 s | 6 |
-| HitSub | FrostIntro, GiftWays, HomeWays and 23 more | the low floor under every big hit | -25.6 |  | 2.6 s | 6 |
-| HitBraam | HorizonFilm, SetsDawn, SetsRavens and 9 more | the horn of doom, a reveal | -25.7 |  | 5.0 s | 6 |
-| HitCrater | FusionWays, GiftWays, HomecomingFilm and 29 more | a body or a gift the size of a house hitting the ground | -25.8 |  | 4.9 s | 6 |
-| TimeResume | SetsArcade, SetsGlass, TakeoffFilm and 4 more | time slamming forward again | -26.0 |  | 4.3 s | 6 |
-| HitThunder1 | FusionWays, HorizonFilm, MomentsFilm and 11 more | near thunder, the strike itself | -26.0 |  | 6.0 s | 6 |
+| GlassCrash | S08, S13 | he flies through the window: safety glass, a smash, a long fall of splinters | -25.6 |  | 3.8 s | 6 |
+| HitSub | FrostIntro, GiftWays, HomeWays and 15 more | the low floor under every big hit | -25.6 |  | 2.6 s | 6 |
+| HitBraam | HorizonFilm, EventArrival, RevealRamp and 7 more | the horn of doom, a reveal | -25.7 |  | 5.0 s | 6 |
+| HitCrater | FusionWays, GiftWays, HomecomingFilm and 27 more | a body or a gift the size of a house hitting the ground | -25.8 |  | 4.9 s | 6 |
+| HitThunder1 | FusionWays, HorizonFilm, MomentsFilm and 10 more | near thunder, the strike itself | -26.0 |  | 6.0 s | 6 |
 | BoltStrike | EventStorm, EventWays, SetsThunder and 5 more | a bolt beside him | -26.0 |  | 1.6 s | 6 |
-| HitMagic | FrostIntro, FusionWays, GiftWays and 40 more | a burst of light | -26.3 |  | 4.5 s | 6 |
-| SonicBoom | SetsJets | he breaks the sound barrier: the recorded sonic booms hold nothing a phone can play, so a tonal blast and a rocket rush lie over it | -26.5 |  | 3.8 s | 6 |
-| HitBoom | Film, FrostIntro, FusionWays and 30 more | the everyday big hit | -26.8 |  | 5.7 s | 6 |
+| HitMagic | FrostIntro, FusionWays, GiftWays and 33 more | a burst of light | -26.3 |  | 4.5 s | 6 |
 | RevealLegendary | GiftWays, SetsGift, CutsceneClient and 3 more | a legendary pet | -27.0 |  | 4.9 s | 6 |
 | RevealSecret | GiftWays, SetsGift, CutsceneClient and 2 more | a secret pet | -27.1 |  | 7.7 s | 6 |
 | EventStart | EventSky, RevealBeats | a sky event is there | -27.1 |  | 2.6 s | 6 |
-| ChoirHit | EggFilm, FusionWays, GiftWays and 26 more | the choir's shout on a payoff | -27.2 |  | 5.5 s | 6 |
-| HitGlass | HorizonFilm, SetsArcade, SetsGlass and 11 more | the sky cracking like glass | -27.5 |  | 3.6 s | 6 |
-| IceBurst | EggFilm, SetsPhoenix, S08 and 2 more | the egg bursts: a block of ice shatters, a big crack, cubes rain down | -27.6 |  | 3.5 s | 6 |
-| Fanfare | FusionWays, GiftWays, HomecomingFilm and 16 more | new wings, a finished page, a jackpot | -27.9 |  | 2.6 s | 6 |
-| HitThunder2 | FusionWays, SetsFusion, SetsThunder and 5 more | a second strike that does not sound like the first | -28.3 |  | 5.0 s | 6 |
-| HitMetal | EventStorm, SetsArcade, SetsForge and 11 more | the colossal hand's hammer | -28.5 |  | 6.9 s | 6 |
+| ChoirHit | FusionWays, GiftWays, HorizonFilm and 20 more | the choir's shout on a payoff | -27.2 |  | 5.5 s | 6 |
+| HitGlass | HorizonFilm, SetsHall, Epic and 6 more | the sky cracking like glass | -27.5 |  | 3.6 s | 6 |
+| IceBurst | SetsEgg, SetsPhoenix, S08 and 2 more | the egg bursts: a block of ice shatters, a big crack, cubes rain down | -27.6 |  | 3.5 s | 6 |
+| Fanfare | FusionWays, GiftWays, HomecomingFilm and 12 more | new wings, a finished page, a jackpot | -27.9 |  | 2.6 s | 6 |
+| HitThunder2 | FusionWays, SetsFusion, EventArrival and 4 more | a second strike that does not sound like the first | -28.3 |  | 5.0 s | 6 |
+| HitMetal | EventStorm, SetsForge, SetsJets and 8 more | the colossal hand's hammer | -28.5 |  | 6.9 s | 6 |
 | RevealMythic | GiftWays, SetsGift, CutsceneClient and 1 more | a mythic pet | -28.6 |  | 4.8 s | 6 |
+| HitBoom | Film, FrostIntro, FusionWays and 26 more | the everyday big hit | -28.8 |  | 2.6 s | 6 |
+| TimeResume | TakeoffFilm, S13, Eternal and 2 more | time slamming forward again | -29.1 |  | 4.3 s | 6 |
 | PetYelp | FusionWays, GiftWays, FallFilm and 4 more | a pet startled or carried off | -29.4 |  | 0.8 s | 6 |
 | GateShatter | CorridorVFXClient, CutsceneClient, RevealBeats | through a section's gate | -29.5 |  | 1.2 s | 6 |
-| ChoirSwell | EventWays, OpeningFilm, PotionFilm and 27 more | a choir swelling as something holy opens | -29.6 |  | 7.4 s | 6 |
+| ChoirSwell | EventWays, OpeningFilm, PotionFilm and 21 more | a choir swelling as something holy opens | -29.6 |  | 7.4 s | 6 |
 | LaunchThump | EventFilm, OpeningFilm, TakeoffFilm and 8 more | the launch, a jackpot | -30.3 |  | 1.6 s | 6 |
 | SpiritCall | FusionWays, SetsCallBack, SetsFusion and 7 more | the giant spirit in the Secret world calling | -31.1 |  | 6.1 s | 6 |
 | MonsterBreath | Epic, Mythic | its breathing in the dark | -31.3 |  | 6.5 s | 6 |
 | Whack | FallEndingsStar, FallOpenings, S01 and 4 more | a body blow, on top of HitBoom | -31.7 |  | 0.7 s | 6 |
 | PetJoy | EventWays, FusionWays, GiftWays and 28 more | the pet's happy greeting after a rescue | -32.8 |  | 1.9 s | 6 |
 | CrowdPets | EventWays, GiftWays, HomecomingFilm and 4 more | the pets in the pen running to meet the new one | -33.1 |  | 3.0 s | 6 |
-| LandingBoom | EventFilm, FusionWays, HomecomingFilm and 18 more | a landing | -33.3 |  | 1.1 s | 6 |
+| LandingBoom | EventFilm, FusionWays, HomecomingFilm and 15 more | a landing | -33.3 |  | 1.1 s | 6 |
 | TimingPerfect | AudioController, CutsceneClient, QteUI | a perfect launch | -36.9 |  | 1.1 s | 6 |
 
 ## Any other effect: at most -26.5 LUFS
@@ -45,52 +44,47 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
 | ClampLock | SetsJets, S01, S04 and 4 more | a wing part locks: heavy metal, a latch, one bang | -26.9 |  | 1.2 s | 6 |
-| Afterburner | SetsJets | the burners light: a burst of fire, a thruster, a deep rush that lasts | -27.0 |  | 4.0 s | 6 |
 | GiantBlow | EventArrival, S14 | Boreas blows: the gale is on us at once | -27.1 |  | 3.6 s | 6 |
 | FireBowl | SetsDawn, SetsOlympus, Primordial | a bowl of fire lights: a burst, a whoosh, flames for three seconds | -27.3 |  | 3.6 s | 6 |
-| ArcadeWin | SetsArcade | the level is won | -27.5 |  | 1.9 s | 6 |
 | PhoenixCry | SetsPhoenix, S01, S03 and 4 more | the grown phoenix calls: a large bird with a long echo, a hawk's edge over it | -27.6 |  | 4.0 s | 6 |
-| TimeStop | SetsArcade, SetsGlass, SetsPhoenix and 12 more | time grinding to a halt | -27.7 |  | 2.7 s | 6 |
 | GiantSneeze | FrostIntro | falling star, second opening: "hah... haaah...", a held moment, "TCHOO" | -28.0 |  | 2.0 s | 6 |
 | GlassGather | SetsGlass | the panes fly back together | -28.0 |  | 3.6 s | 6 |
-| TrumpetCall | FrostIntro, SetsDawn, SetsOlympus and 1 more | the trumpets of the gate, at pitch 1, 1.26 and 1.5 a chord | -28.0 |  | 2.6 s | 6 |
-| IceCrack | EggFilm, SetsDawn, SetsPhoenix and 3 more | the egg cracks: a short dry crackle with a snap in front | -28.5 |  | 0.9 s | 6 |
+| TrumpetCall | FrostIntro, SetsOlympus, S11 | the trumpets of the gate, at pitch 1, 1.26 and 1.5 a chord | -28.0 |  | 2.6 s | 6 |
+| IceCrack | SetsEgg, SetsPhoenix, S04 and 2 more | the egg cracks: a short dry crackle with a snap in front | -28.5 |  | 0.9 s | 6 |
 | RavenFlock | SetsRavens | the flock round him: a burst of many wings, four calls, small wings close by | -28.5 |  | 4.2 s | 6 |
-| MarbleCrack | SetsOlympus | marble cracks: a boulder splits, rock under it, chips of china | -28.6 |  | 2.4 s | 6 |
 | WaterSplash | SetsLagoon, SetsRainbow, S02 and 7 more | a toe or a wing strikes the water: a big splash and the hiss of its fan | -28.7 |  | 2.4 s | 6 |
-| ZapDash | SetsDawn, SetsThunder, WorkshopFilm and 4 more | a dash too fast to see: electric whoosh with a zap in front | -28.8 |  | 1.2 s | 6 |
+| ZapDash | WorkshopFilm, S03, S09 and 2 more | a dash too fast to see: electric whoosh with a zap in front | -28.8 |  | 1.2 s | 6 |
 | VoiceElephant | S13, S17 |  | -28.8 |  | 2.0 s | 6 |
 | VoiceGrowl | S06, S09, S10 and 3 more |  | -28.8 |  | 1.4 s | 6 |
 | VoiceDragon | S03, S06, S07 and 1 more |  | -28.9 |  | 2.2 s | 6 |
 | VoiceRam | S12 |  | -28.9 |  | 1.6 s | 6 |
 | VoiceTiger | S13, S17 |  | -28.9 |  | 1.2 s | 6 |
 | ArcadePower | SetsArcade | a part of the wings picked up | -29.0 |  | 0.8 s | 6 |
-| RiserReverse | GiftWays, SetsGift, SetsGlass and 10 more | everything sucked back into one point, 2 s | -29.0 |  | 2.5 s | 6 |
+| RiserReverse | GiftWays, SetsGift, WorkshopFilm and 8 more | everything sucked back into one point, 2 s | -29.0 |  | 2.5 s | 6 |
 | VoiceHiss | S09 |  | -29.0 |  | 1.4 s | 6 |
 | VoiceHowl | S01, S03, S04 and 3 more |  | -29.0 |  | 2.0 s | 6 |
 | VoiceBull | S07, S09, S12 |  | -29.0 |  | 0.7 s | 6 |
 | VoiceSeal | S08 |  | -29.0 |  | 1.2 s | 6 |
-| CrystalPing | EventFrost, FrostIntro, SetsDawn and 5 more | the crystals answer, up a scale | -29.0 |  | 3.2 s | 6 |
+| CrystalPing | EventFrost, FrostIntro, SetsEgg and 4 more | the crystals answer, up a scale | -29.0 |  | 3.2 s | 6 |
 | VoiceCroak | S02 |  | -29.0 |  | 0.7 s | 6 |
 | BellToll | HorizonFilm, MomentsFilm, SetsCallBack and 14 more | a cathedral bell, one stroke | -29.0 |  | 7.0 s | 6 |
-| TurbineSpool | SetsDawn, SetsJets, S03 | the turbines run up: the whine climbs for 3.2 s (Hit), a deep turbine under it | -29.0 |  | 4.0 s | 6 |
+| TurbineSpool | SetsJets, S03 | the turbines run up: the whine climbs for 3.2 s (Hit), a deep turbine under it | -29.0 |  | 4.0 s | 6 |
 | VoiceBear | S07, S08, S12 |  | -29.0 |  | 1.4 s | 6 |
 | VoiceMonkey | S14 |  | -29.0 |  | 1.4 s | 6 |
-| HarpNote | EventEclipse, SetsDawn, SetsGrove and 4 more | one note a bead of colour, up the scale | -29.0 |  | 2.8 s | 6 |
-| VoiceLion | S06 |  | -29.1 |  | 1.3 s | 6 |
+| HarpNote | EventEclipse, SetsRainbow, S16 and 2 more | one note a bead of colour, up the scale | -29.0 |  | 2.8 s | 6 |
+| VoiceLion | S06, Top |  | -29.1 |  | 1.3 s | 6 |
 | VoiceScreech | S04 |  | -29.2 |  | 1.3 s | 6 |
 | EyeOpen | SetsRavens, S05, S11 | two eyes light up in the dark: a slowed piano string and a ringing flash | -29.5 |  | 3.0 s | 6 |
 | BoxSlam | FrostIntro, GiftWays, PenStations | the gift on balloons: the empty box comes down over him | -29.5 |  | 0.8 s | 6 |
-| StarPing | PotionFilm, SetsDawn, SetsStars and 1 more | one star touched | -29.5 |  | 2.4 s | 6 |
-| CrystalGrow | SetsMoon, S08 | crystals grow out of the ground: ice that freezes and crackles, glass tinkling low | -29.6 |  | 5.0 s | 6 |
-| RiserShort | FusionWays, OpeningFilm, SetsForge and 17 more | the 1.5 s climb into a hit | -29.6 |  | 1.6 s | 6 |
-| SnowBurst | EggFilm, EventFrost, FrostIntro and 3 more | a heap of snow flies apart, or he drops into one | -29.9 |  | 0.9 s | 6 |
-| PawStep | GiftWays, SetsCallBack, AllOfThem and 3 more | the gift that runs away on giant paws: every step | -30.0 |  | 0.5 s | 6 |
+| StarPing | PotionFilm, SetsStars, PopWays | one star touched | -29.5 |  | 2.4 s | 6 |
+| CrystalGrow | SetsEgg, SetsMoon, S08 | crystals grow out of the ground: ice that freezes and crackles, glass tinkling low | -29.6 |  | 5.0 s | 6 |
+| RiserShort | FusionWays, OpeningFilm, SetsFusion and 13 more | the 1.5 s climb into a hit | -29.6 |  | 1.6 s | 6 |
+| SnowBurst | EventFrost, FrostIntro, EventArrival and 2 more | a heap of snow flies apart, or he drops into one | -29.9 |  | 0.9 s | 6 |
 | MushroomDrum | SetsGrove, S14 | the mushrooms as drums: our own ceremony drum tuned to A in two octaves and, soft, our own star note on the same A for phones. No jitter: it plays a tune | -30.1 |  | 0.7 s | 6 |
-| RiserLong | SetsFusion, SetsStars, TakeoffFilm and 5 more | the 4 s climb into a payoff | -30.1 |  | 4.1 s | 6 |
-| CrystalRing | FrostIntro, FusionWays, SetsArcade and 27 more | one clear glass note | -30.1 |  | 3.4 s | 6 |
+| RiserLong | SetsFusion, TakeoffFilm, EventArrival and 4 more | the 4 s climb into a payoff | -30.1 |  | 4.1 s | 6 |
+| CrystalRing | FrostIntro, FusionWays, SetsBundle and 23 more | one clear glass note | -30.1 |  | 3.4 s | 6 |
 | FlameCatch | EventWays, S06, S07 and 3 more | the Solar film: the tree catches fire | -30.1 |  | 1.3 s | 6 |
-| StoneRise | FusionWays, GiftWays, SetsForge and 15 more | a stone hand or a stair rising out of the ground | -30.2 |  | 7.1 s | 6 |
+| StoneRise | FusionWays, GiftWays, SetsForge and 13 more | a stone hand or a stair rising out of the ground | -30.2 |  | 7.1 s | 6 |
 | PowerUp | S11, RevealBeats | a pet's power | -30.3 |  | 1.9 s | 6 |
 | BubbleRise | SetsLagoon, S05, S06 and 3 more | bubbles that rise, small ones and a big gurgle | -30.3 |  | 1.9 s | 6 |
 | MoonBoing | FusionWays, GiftWays, PotionFilm | land 5: the moon's ground springs him up: a deep rubber string, "boi-oi-oing" | -30.4 |  | 0.8 s | 6 |
@@ -99,76 +93,75 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | SwordTouch | SetsOlympus, S01, S08 and 7 more | the flat of a sword on his shoulder: one touch of steel that rings on | -30.5 |  | 2.3 s | 6 |
 | HairFizz | EventWays | land 3: his hair stands on end after the lightning: small crackles that thin out | -30.5 |  | 0.9 s | 6 |
 | SurfRide | SetsRainbow | he surfs the rainbow, up to 7.3 s: water spray, the wash at a sailing boat's bow and a sliding board under it | -30.5 |  | 7.3 s | 6 |
-| ArcadeCoin | SetsArcade, SetsDawn | a coin, up a scale | -30.5 |  | 0.5 s | 6 |
-| PhoenixChirp | SetsPhoenix, S01 | the chick: our own voice, "chee-ip" | -30.5 |  | 1.1 s | 6 |
-| RavenCaw | SetsDawn, SetsRavens, S07 and 1 more | one raven, close | -30.6 |  | 0.9 s | 6 |
+| ArcadeCoin | SetsArcade | a coin, up a scale | -30.5 |  | 0.5 s | 6 |
+| PhoenixChirp | S01 | the chick: our own voice, "chee-ip" | -30.5 |  | 1.1 s | 6 |
+| RavenCaw | SetsRavens, S07, S10 | one raven, close | -30.6 |  | 0.9 s | 6 |
 | CountBeep | SetsJets | the starting lights | -30.6 |  | 0.5 s | 6 |
 | StoneTurn | SetsOlympus, S03, S05 and 5 more | heads of stone turn: rock that moves and a heavy scrape under it | -30.6 |  | 3.0 s | 6 |
-| IceBreath | SetsPhoenix, EventArrival | the chick sneezes frost, his breath in the cold: a breath with a voice in it and a spray | -30.6 |  | 1.9 s | 6 |
+| IceBreath | EventArrival | the chick sneezes frost, his breath in the cold: a breath with a voice in it and a spray | -30.6 |  | 1.9 s | 6 |
 | GiantInhale | SetsCallBack, EventArrival, S12 | Boreas draws the air in before he blows | -30.7 |  | 2.3 s | 6 |
 | TeethClack | S03, S06, S07 and 3 more | falling star, the hunt: the monster's jaws shut | -30.8 |  | 0.4 s | 6 |
 | FishCall | SetsLagoon, S08, S11 and 1 more | the old fish speaks: a contrabass clarinet that plays a whale, a low flutter under it | -30.9 |  | 2.8 s | 6 |
 | RobotArm | SetsJets, S04 | an arm of the workshop travels and stops with a click after 0.55 s (Hit), so that Land puts the stop on the lock | -30.9 |  | 0.8 s | 6 |
-| SparkleRise | EggFilm, EventEclipse, FusionWays and 45 more | light and stars climbing | -31.0 |  | 4.3 s | 6 |
+| SparkleRise | EventEclipse, FusionWays, HorizonFilm and 39 more | light and stars climbing | -31.0 |  | 4.3 s | 6 |
 | Hiccup | PotionFilm | the Olympus Potion's film: his hiccups | -31.1 |  | 0.3 s | 6 |
-| HarpGliss | EventEclipse, OpeningFilm, SetsDawn and 24 more | a harp swept from low to high | -31.4 |  | 3.2 s | 6 |
-| BoltHold | SetsThunder, RevealWayRope | he holds the bolt in his fist: a Tesla coil and an arc under it, without a gap for 4 s | -31.4 |  | 4.0 s | 6 |
+| TimeStop | TakeoffFilm, S04, S13 and 8 more | time grinding to a halt | -31.2 |  | 2.7 s | 6 |
+| HarpGliss | EventEclipse, OpeningFilm, SetsTomb and 21 more | a harp swept from low to high | -31.4 |  | 3.2 s | 6 |
+| BoltHold | RevealWayRope | he holds the bolt in his fist: a Tesla coil and an arc under it, without a gap for 4 s | -31.4 |  | 4.0 s | 6 |
 | MoltenPour | SetsForge, TierMoments | molten metal running into the mould | -31.4 |  | 4.5 s | 6 |
-| LineRun | SetsLagoon | the line runs out: a fishing reel | -31.4 |  | 1.7 s | 6 |
 | ArcadeJump | SetsArcade | he hops, as in an old game | -31.4 |  | 0.2 s | 6 |
 | StarWhistle | FallEndingsStar, S12, S15 | the same: a star falls out of the sky | -31.4 |  | 2.2 s | 6 |
 | MetalNod | SetsHall, S03 | the hall film: the golden giant nods, a groan down and a higher one up, 0.4 s each like his head | -31.5 |  | 1.1 s | 6 |
 | HeelSkid | EventFrost, EventStorm, EventWays and 4 more | the workshop's speed film: he brakes on his heels in the grass | -31.7 |  | 0.6 s | 6 |
 | LightChirp | SetsGrove, S04, S14 | the small lights answer: our own chick call, higher and softer, with a tiny bell | -31.7 |  | 0.8 s | 6 |
-| ChainRattle | SetsArcade, SetsForge, S05 and 3 more | the forge's great chains | -31.8 |  | 3.9 s | 6 |
+| ChainRattle | SetsForge, S05, S10 and 2 more | the forge's great chains | -31.8 |  | 3.9 s | 6 |
 | StoneSkip | FallEndings | falling star, second ending: he skips over the grass like a flat stone | -31.8 |  | 0.4 s | 6 |
-| CeremonyDrum | SetsOlympus, S14 | the Olympus film: every second one of his steps | -31.9 |  | 0.6 s | 6 |
-| RopePull | SetsDawn | he pulls the rope of the sun: a rope that stretches, a creak on it | -32.0 |  | 1.9 s | 6 |
+| CeremonyDrum | S14 | the Olympus film: every second one of his steps | -31.9 |  | 0.6 s | 6 |
+| RopePull | nobody | he pulls the rope of the sun: a rope that stretches, a creak on it | -32.0 |  | 1.9 s | 6 |
 | SlideWhistleDown | EventStorm, FusionWays, WorkshopFilm | the Storm: he drops out of the still air | -32.0 |  | 0.4 s | 6 |
 | BoyGiggle | EventFrost, FrostIntro, PotionFilm and 2 more | after a reveal and in the event: he giggles | -32.1 |  | 0.8 s | 6 |
-| CogTurn | SetsTomb, S13 | the floor turns on its great cog: a ship's wheel ratchet, a large gear, one deep clunk | -32.1 |  | 2.2 s | 6 |
-| BalloonPop | GiftWays | the gift on balloons: one balloon goes at each pull, each a little higher | -32.3 |  | 0.3 s | 6 |
+| CogTurn | SetsArcade, SetsTomb, S13 | the floor turns on its great cog: a ship's wheel ratchet, a large gear, one deep clunk | -32.1 |  | 2.2 s | 6 |
 | SmallCough | FallEndingsStar | falling star, last ending: he coughs up soot, twice | -32.3 |  | 0.3 s | 6 |
 | WetDogShake | EventFrost, HomeWays, S14 | the same: the cloud shakes itself like a wet dog, a floppy "fwup" at every turn, 14 a second like its picture, from ear to ear | -32.4 |  | 0.6 s | 6 |
-| RodCreak | SetsLagoon | the rod bends: a bow that is drawn, a rope that creaks | -32.5 |  | 2.3 s | 6 |
-| SwellRush | EventEclipse, FrostIntro, S05 and 8 more | the Eclipse: the edge of the shadow runs over the valley at us | -32.6 |  | 1.7 s | 6 |
+| SwellRush | EventEclipse, FrostIntro, S05 and 7 more | the Eclipse: the edge of the shadow runs over the valley at us | -32.6 |  | 1.7 s | 6 |
 | FingerFlick | FrostIntro, GiftWays | land 11: the giant finger flicks him off | -32.8 |  | 0.2 s | 6 |
 | CorkPop | PotionFilm | the potion film: the cork flies off | -32.8 |  | 0.3 s | 6 |
 | CandleOut | EventWays, RevealBeats, Primordial | the Eclipse film: the candle is blown out | -32.9 |  | 0.5 s | 6 |
-| SandPour | SetsDawn, SetsTomb, S13 | sand runs into the hall: a slide down a dune, falling grains over it | -33.1 |  | 2.4 s | 6 |
+| SandPour | SetsTomb, S13 | sand runs into the hall: a slide down a dune, falling grains over it | -33.1 |  | 2.4 s | 6 |
 | IceSkate | EventFrost, FrostIntro | land 8: three strokes of a blade, then one long glide that runs out by itself | -33.2 |  | 2.4 s | 6 |
-| MoonStep | PotionFilm, SetsMoon, WorkshopFilm | he lands in moon dust: a dull stomp in deep snow and a trickle of grains | -33.3 |  | 1.1 s | 6 |
+| MoonStep | PotionFilm, SetsDawn, SetsMoon and 1 more | he lands in moon dust: a dull stomp in deep snow and a trickle of grains | -33.3 |  | 1.1 s | 6 |
 | SighOut | EventFrost, HomeWays, WorkshopFilm and 2 more | coming home at full speed: he breathes out once he stands | -33.5 |  | 0.8 s | 6 |
 | Purr | EventWays | the Eclipse film: the big eyes were friendly | -33.5 |  | 1.8 s | 6 |
 | DizzyStars | GiftWays, FallEndings | the same: stars go round his head, a music box from ear to ear, D major | -33.6 |  | 1.8 s | 6 |
 | RibbonUnwrap | GiftWays, SetsGift | the giant gift's ribbon pulled off | -33.9 |  | 2.7 s | 6 |
-| Heartbeat | EventWays, FusionWays, MomentsFilm and 19 more | tired in flight, held breaths | -34.3 |  | 0.7 s | 6 |
-| Charge | FusionWays, SetsRavens, S03 and 11 more | the wing cocoon | -34.3 |  | 1.6 s | 6 |
+| Heartbeat | EventWays, FusionWays, MomentsFilm and 14 more | tired in flight, held breaths | -34.3 |  | 0.7 s | 6 |
+| Charge | FusionWays, S03, S06 and 10 more | the wing cocoon | -34.3 |  | 1.6 s | 6 |
 | BreathPuff | EventFrost, PotionFilm, SetsCallBack and 7 more | the fire wings' tree film: he blows on the ember | -34.4 |  | 0.6 s | 6 |
-| SnowStep | EventFrost, S17 | a boot in the event's snow | -34.4 |  | 0.3 s | 6 |
+| SnowStep | EventFrost, SetsEgg, S17 | a boot in the event's snow | -34.4 |  | 0.3 s | 6 |
 | Pfff | EventFrost, FrostIntro, S01 | the pet tree, third film: he blows a leaf away | -34.5 |  | 0.5 s | 6 |
 | GlassStep | SetsGlass, Ascended | he steps on a pane: one small clink with a little body | -34.5 |  | 0.7 s | 6 |
 | HueSplat | EventFrost, EventWays | land 2: a stain of colour hits the lens, twice: a wet smack, a soft plop, three small bubbles | -34.6 |  | 0.3 s | 6 |
 | CloudTrot | HomeWays | coming home on a cloud: it trots in on four woolly feet, thirteen soft pats at the beats its body bounces at in the film, quick and far at first, slower and nearer | -34.6 |  | 0.9 s | 6 |
 | StaminaSputter | CorridorVFXClient, FlightClient | the wings tire | -34.9 |  | 2.0 s | 6 |
 | WoodCreak | FrostIntro, FusionWays, GiftWays | the pet tree, second film: a bough bends | -35.4 |  | 0.5 s | 6 |
-| GlassTap | EggFilm, FrostIntro, PotionFilm and 1 more | the workshop's speed film: he knocks on the lens. One tap | -35.4 |  | 1.0 s | 6 |
+| GlassTap | FrostIntro, PotionFilm, SetsEgg and 1 more | the workshop's speed film: he knocks on the lens. One tap | -35.4 |  | 1.0 s | 6 |
 | PillowPat | FrostIntro, GiftWays | falling star, second opening: he pats the giant's nose like a pillow | -35.4 |  | 0.3 s | 6 |
 | TeethChatter | GiftWays, S03 | the ice wings' tree film: his teeth chatter, three shivers of small dry clicks | -35.6 |  | 1.4 s | 6 |
 | CorkSqueak | PotionFilm | the potion film: the cork works itself loose | -35.7 |  | 0.4 s | 6 |
 | FeatherPat | Ascended | land 7: he pats out his burning feather | -35.9 |  | 0.2 s | 6 |
-| EggCrack | EggFilm, CutsceneClient | an egg cracks | -36.3 |  | 0.9 s | 6 |
-| LaunchWhoosh | OpeningFilm, SetsForge, SetsJets and 11 more | the launch, a gust, a warp | -36.3 |  | 1.1 s | 6 |
-| ArcadeCount | SetsArcade | one tick of the counter | -36.6 |  | 0.1 s | 6 |
+| EggCrack | SetsEgg, CutsceneClient | an egg cracks | -36.3 |  | 0.9 s | 6 |
+| LaunchWhoosh | OpeningFilm, TakeoffFilm, WarpLaunch and 6 more | the launch, a gust, a warp | -36.3 |  | 1.1 s | 6 |
+| BalloonPop | GiftWays | the gift on balloons: one balloon goes at each pull, each a little higher | -36.4 |  | 0.3 s | 6 |
 | CloudHit | OpeningFilm, SetsGift, CorridorVFXClient and 9 more | into a storm cloud; block clouds close | -36.8 |  | 1.0 s | 6 |
-| BodyThud | EggFilm, EventEclipse, EventFrost and 56 more | a body or a card lands | -37.7 |  | 0.8 s | 6 |
+| PawStep | GiftWays, SetsCallBack, AllOfThem and 3 more | the gift that runs away on giant paws: every step | -36.9 |  | 0.5 s | 6 |
+| BodyThud | EventEclipse, EventFrost, EventStorm and 46 more | a body or a card lands | -37.7 |  | 0.8 s | 6 |
 | ForgeWhoomph | EventWays, S04, S07 and 5 more | with every WorkshopForge | -38.9 |  | 2.8 s | 6 |
 | WakeChime | PetMenuLife, PetPenLife, RevealBeats | he wakes up | -41.3 |  | 2.5 s | 6 |
 | WingGrow | WorkshopFilm, WindTunnel | a Workshop upgrade: bigger wings | -41.5 |  | 1.7 s | 6 |
-| LandingChime | EventEclipse, SetsLagoon, CutsceneClient and 4 more | with every LandingBoom; back in the hub | -41.9 |  | 2.5 s | 6 |
-| BreathIn | EventFrost, EventWays, MomentsFilm and 24 more | tired in flight, before a jump | -42.2 |  | 0.8 s | 6 |
-| GlideShimmer | EventEclipse, EventStorm, EventWays and 15 more | a Workshop upgrade: glide; the glide-out begins | -43.0 |  | 2.2 s | 6 |
-| CloudCrackle | EventWays, OpeningFilm, SetsGlass and 11 more | lightning in a storm cloud | -43.5 |  | 0.6 s | 6 |
+| LandingChime | EventEclipse, CutsceneClient, RevealBeats and 3 more | with every LandingBoom; back in the hub | -41.9 |  | 2.5 s | 6 |
+| BreathIn | EventFrost, EventWays, MomentsFilm and 17 more | tired in flight, before a jump | -42.2 |  | 0.8 s | 6 |
+| GlideShimmer | EventEclipse, EventStorm, EventWays and 9 more | a Workshop upgrade: glide; the glide-out begins | -43.0 |  | 2.2 s | 6 |
+| CloudCrackle | EventWays, OpeningFilm, SetsThunder and 10 more | lightning in a storm cloud | -43.5 |  | 0.6 s | 6 |
 | TimingMiss | FlightClient | a missed launch | -44.4 |  | 0.4 s | 6 |
 | TimingGood | CutsceneClient, TrainingClient | a good launch; a step up in the training | -47.0 |  | 1.0 s | 6 |
 
@@ -176,27 +169,29 @@ A call can ask for less or more than the key's own volume. The music's middle is
 
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
-| CloudShatter | SetsCallBack, SetsForge, TakeoffFilm and 5 more | a cloud bursts harmlessly | -29.7 |  | 1.0 s | 4 |
-| RevealPop | HomeWays, Scenes, SetsGift and 17 more | a thing pops up | -34.7 |  | 0.7 s | 4 |
+| CloudShatter | SetsCallBack, TakeoffFilm, TakeoffWays and 4 more | a cloud bursts harmlessly | -29.7 |  | 1.0 s | 4 |
+| RevealPop | HomeWays, Scenes, SetsEgg and 18 more | a thing pops up | -34.7 |  | 0.7 s | 4 |
 | PetGreet | EventWays, FusionWays, GiftWays and 10 more | a pet says hello | -35.1 |  | 1.1 s | 4 |
-| RingChime | SetsBundle, SetsForge, SetsGlass and 15 more | a ring, a Mega Gust | -38.9 |  | 1.4 s | 5 |
-| PickupChime | SetsLagoon, WindTunnel, FlightClient and 7 more | a star or coin caught, a prize landing | -39.0 |  | 1.1 s | 4 |
-| WingJet | SetsArcade | every beat of jet wings | -41.0 |  | 0.8 s | 4 |
-| WingFlapBig | EventFilm, FusionWays, GiftWays and 34 more | every beat of big wings | -41.8 |  | 0.3 s | 4 |
+| RingChime | SetsBundle, SetsRainbow, SetsTomb and 10 more | a ring, a Mega Gust | -38.9 |  | 1.4 s | 5 |
+| PickupChime | WindTunnel, FlightClient, PetMenuLife and 6 more | a star or coin caught, a prize landing | -39.0 |  | 1.1 s | 4 |
+| WingJet | nobody | every beat of jet wings | -41.0 |  | 0.8 s | 4 |
+| WingFlapBig | EventFilm, FusionWays, GiftWays and 28 more | every beat of big wings | -41.8 |  | 0.3 s | 4 |
 | RingBody | OpeningFilm, S08, S12 | with every RingChime | -43.8 |  | 0.5 s | 3 |
 | TimingTick | HomeWays, SetsGift, CutsceneClient and 11 more | ticks: the launch bar, count-ups, sections in a warp | -44.6 |  | 0.2 s | 3 |
-| WingFlap | EventWays, GiftWays, SetsArcade and 10 more | every wing beat | -45.5 |  | 0.3 s | 4 |
-| WingCrystal | SetsGlass, SetsMoon, SetsStars and 1 more | every beat of crystal wings | -46.1 |  | 1.1 s | 4 |
+| WingFlap | EventWays, GiftWays, WindTunnel and 4 more | every wing beat | -45.5 |  | 0.3 s | 4 |
+| WingCrystal | SetsGlass, RevealBeats | every beat of crystal wings | -46.1 |  | 1.1 s | 4 |
 | PickupBody | GroundReveal | with every PickupChime | -48.5 |  | 0.5 s | 3 |
-| WingLeather | WingMotion |  | -50.4 |  | 0.7 s | 4 |
-| WingSoft | WingMotion |  | -50.5 |  | 0.3 s | 4 |
-| WingPaper | WingMotion |  | -50.6 |  | 0.6 s | 4 |
+| WingDry | WingMotion |  | -50.1 |  | 0.3 s | 4 |
+| WingLeather | WingMotion |  | -50.3 |  | 0.3 s | 4 |
+| WingCloth | WingMotion |  | -50.5 |  | 0.5 s | 4 |
+| WingSoft | WingMotion |  | -50.5 |  | 0.7 s | 4 |
 | WingGlass | WingMotion |  | -50.6 |  | 0.9 s | 4 |
 | FxMythicPlumage | WingMotion | Workshop effect | -50.9 |  | 1.2 s | 6 |
 | FxHaloWake | WingMotion | Workshop effect | -51.4 |  | 2.1 s | 6 |
 | WingMetal | WingMotion |  | -51.4 |  | 1.1 s | 4 |
 | FxFlapBurst | WindTunnel | Workshop effect | -52.3 |  | 0.5 s | 3 |
 | FxWingAura | WingMotion | Workshop effect | -52.8 |  | 2.7 s | 6 |
+| WingPaper | WingMotion |  | -53.3 |  | 0.5 s | 4 |
 | FxFeatherTrail | WingMotion | Workshop effect | -53.5 |  | 1.7 s | 6 |
 
 ## The wind of a movement: at most -31 LUFS
@@ -204,23 +199,23 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
 | GiftFall | GiftWays, SetsBundle, SetsGift | a gift falling like a meteor | -32.5 |  | 3.4 s | 6 |
-| FireWings | OpeningFilm, SetsDawn, SetsPhoenix and 8 more | two wings of fire opening | -33.7 |  | 3.8 s | 6 |
-| WhooshBig | EventFilm, EventStorm, EventWays and 47 more | a whole wing or the camera sweeping past | -34.0 |  | 3.9 s | 6 |
+| FireWings | OpeningFilm, SetsDawn, SetsRavens and 8 more | two wings of fire opening | -33.7 |  | 3.8 s | 6 |
+| WhooshBig | EventFilm, EventStorm, EventWays and 39 more | a whole wing or the camera sweeping past | -34.0 |  | 3.9 s | 6 |
 | ShadowStep | SetsRavens, S10 | he is gone and somewhere else: a breath of air and a soft low boom | -34.3 |  | 1.6 s | 6 |
-| LeafRush | SetsDawn, SetsGrove, S13 and 1 more | he brushes through leaves: palm fronds that swish by and a crunchy rustle | -34.5 |  | 1.9 s | 6 |
-| WingUnfurl | EventFilm, EventFrost, EventWays and 36 more | a pair of wings opening | -34.6 |  | 2.1 s | 6 |
-| WhooshBy | EventFilm, EventStorm, FrostIntro and 32 more | something crossing from one side to the other | -35.3 |  | 2.0 s | 6 |
-| WhooshLow | EventEclipse, EventWays, FusionWays and 37 more | weight moving, more felt than heard | -35.4 |  | 3.5 s | 6 |
-| WhooshFast | EventFrost, EventStorm, EventWays and 42 more | a fast move past the lens | -35.6 |  | 1.8 s | 6 |
-| WingSlam | SetsForge, SetsStars, SetsThunder and 6 more | one enormous wing beat | -35.9 |  | 1.2 s | 6 |
-| StormGust | EventStorm, FrostIntro, MomentsFilm and 12 more | a gust: the long way into the training | -36.0 |  | 2.0 s | 6 |
+| LeafRush | SetsGrove, S13, S14 | he brushes through leaves: palm fronds that swish by and a crunchy rustle | -34.5 |  | 1.9 s | 6 |
+| WingUnfurl | EventFilm, EventFrost, EventWays and 27 more | a pair of wings opening | -34.6 |  | 2.1 s | 6 |
+| WhooshBy | EventFilm, EventStorm, FrostIntro and 24 more | something crossing from one side to the other | -35.3 |  | 2.0 s | 6 |
+| WhooshLow | EventEclipse, EventWays, FusionWays and 35 more | weight moving, more felt than heard | -35.4 |  | 3.5 s | 6 |
+| WhooshFast | EventFrost, EventStorm, EventWays and 32 more | a fast move past the lens | -35.6 |  | 1.8 s | 6 |
+| WingSlam | TakeoffFilm, TakeoffWays, FallEndings and 3 more | one enormous wing beat | -35.9 |  | 1.2 s | 6 |
+| StormGust | EventStorm, FrostIntro, MomentsFilm and 10 more | a gust: the long way into the training | -36.0 |  | 2.0 s | 6 |
 | DiveWhoosh | EventFilm, HomeWays, OpeningFilm and 9 more | a tumble, the end of a warp | -38.2 |  | 1.7 s | 6 |
 | WhipPan | FallEndingsStar, S01, S07 and 1 more | the camera whipping round, under half a second | -39.0 |  | 0.4 s | 6 |
-| RockDebris | EventStorm, EventWays, HomecomingFilm and 27 more | rubble raining down after a hit | -39.2 |  | 4.0 s | 6 |
-| Whirl | HomeWays, SetsArcade, SetsBundle and 8 more | a pull or a spin | -41.2 |  | 1.3 s | 6 |
-| FeatherFlutter | EventEclipse, EventStorm, EventWays and 33 more | feathers and small wings close to the lens | -41.2 |  | 2.0 s | 6 |
-| SpeedRush | SetsArcade, SetsForge, SetsJets and 2 more | a Workshop upgrade: speed | -41.4 |  | 1.0 s | 6 |
-| ClothRush | EventEclipse, EventFilm, EventStorm and 34 more | clothes and wings tearing in the wind | -41.7 |  | 3.0 s | 6 |
+| RockDebris | EventStorm, EventWays, HomecomingFilm and 23 more | rubble raining down after a hit | -39.2 |  | 4.0 s | 6 |
+| Whirl | HomeWays, SetsBundle, S01 and 6 more | a pull or a spin | -41.2 |  | 1.3 s | 6 |
+| FeatherFlutter | EventEclipse, EventStorm, EventWays and 28 more | feathers and small wings close to the lens | -41.2 |  | 2.0 s | 6 |
+| SpeedRush | WorkshopFilm, WindTunnel | a Workshop upgrade: speed | -41.4 |  | 1.0 s | 6 |
+| ClothRush | EventEclipse, EventFilm, EventStorm and 27 more | clothes and wings tearing in the wind | -41.7 |  | 3.0 s | 6 |
 
 ## Buttons and money: at most -28 LUFS
 
@@ -234,13 +229,13 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | UIOpen | ScreenManager | a window opens | -40.3 |  | 0.4 s | 6 |
 | UIClose | ScreenManager | a window closes | -40.5 |  | 0.5 s | 6 |
 | UIError | AudioController, FlightClient, TrainingClient and 3 more | a refused buy or claim | -48.4 |  | 0.4 s | 6 |
-| UIClick | AudioController, HUDController, PetMenuLife and 13 more | every button | -51.5 |  | 0.1 s | 3 |
+| UIClick | AudioController, HUDController, PetMenuLife and 12 more | every button | -51.5 |  | 0.1 s | 3 |
 
 ## A loop or a bed: at most -33 LUFS
 
 | Key | Who plays it | When | Loudest | Middle | Length | At once |
 |---|---|---|---|---|---|---|
-| BedIce | SetsPhoenix | the ice cave: tonal wind, single drops that echo | -33.1 | -41.7 | 43 s | 1, crossing |
+| BedIce | SetsEgg, SetsPhoenix | the ice cave: tonal wind, single drops that echo | -33.1 | -41.7 | 43 s | 1, crossing |
 | BedRavens | SetsRavens | the dark wood: steady wind and a whispering, almost sung wind | -34.0 | -41.4 | 36 s | 1, crossing |
 | BedStars | SetsStars, Ascended | the sky between the stars: a high glow an octave down, wind chimes far away | -34.1 | -41.9 | 40 s | 1, crossing |
 | BedHangar | SetsJets | the hangar: machines and air of an aircraft carrier | -34.1 | -40.3 | 45 s | 1, crossing |
@@ -248,7 +243,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | TornadoLoop | EventStorm, SetsFusion, Epic and 1 more | a turning column of wind or light | -38.4 | -43.9 | 25 s | 1 |
 | BedMoon | SetsMoon | the empty moon: a deep hum and, very soft, a crystal glow two octaves down so that a phone has something to play | -38.7 | -41.3 | 47 s | 1, crossing |
 | BedGlass | SetsGlass | the frozen moment: one singing glass | -38.8 | -42.9 | 84 s | 1, crossing |
-| WindHiss | EventStorm, EventWays, SetsCallBack and 6 more | wind of a storm, in films | -38.9 | -39.4 | 4 s | 1 |
+| WindHiss | EventStorm, EventWays, SetsCallBack and 3 more | wind of a storm, in films | -38.9 | -39.4 | 4 s | 1 |
 | BedOlympus | SetsOlympus | high above the world: birds of the mountain, far away | -39.0 | -42.8 | 40 s | 1, crossing |
 | BedLagoon | SetsLagoon | the lagoon: water that laps at a jetty, surf and gulls far away | -39.2 | -45.5 | 58 s | 1, crossing |
 | BedDawn | SetsDawn | the dark before the first morning: a soft, slow wind | -39.3 | -42.9 | 22 s | 1, crossing |
@@ -264,7 +259,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | BedTemple | SetsBundle, SetsHall, Sacred | Olympus, holy places | -42.4 | -43.9 | 52 s | 1, crossing |
 | FallWind | GiftWays, OpeningFilm, WindTunnel and 5 more | the fall, the wind tunnel | -44.5 | -47.4 | 18 s | 1 |
 | WindLoop | AudioController, FlightClient, WakeReveal | the whole flight, louder with speed | -44.6 | -46.8 | 18 s | 1 |
-| RainLoop | SetsRainbow, EventArrival, FallEndingsStar | heavy rain round the camera | -44.8 | -45.4 | 67 s | 1 |
+| RainLoop | EventArrival, FallEndingsStar | heavy rain round the camera | -44.8 | -45.4 | 67 s | 1 |
 | EmbersLoop | EventWays, RevealWayFire, Mythic and 1 more | a fire close by, embers in the air | -46.0 | -48.6 | 140 s | 1 |
 
 ## Music of a film: at most -21.5 LUFS
@@ -296,10 +291,10 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | CueChase | FallOpenings | the dive, the hand, the fall | -25.9 | -28.1 | 80 s | 1, crossing |
 | CueAftermath | FallEndings, FallEndingsStar, FallFilm | after the fall: hurt, but not alone | -25.9 | -29.2 | 30 s | 1, crossing |
 | CueForge | SetsForge, RevealWayRope | the wing upgrade in the colossal forge | -26.0 | -28.6 | 169 s | 1, crossing |
-| CueLegendary | Cosmic, Legendary | Olympus, the star that bursts | -26.1 | -28.2 | 47 s | 1, crossing |
-| CueEpic | EventFilm, EventWays, OpeningFilm and 3 more | the sun opens, the world tree, the first big flight | -26.1 | -28.6 | 145 s | 1, crossing |
-| CueWonder | EventEclipse, EventFrost, EventWays and 5 more | a new pet's world, the Hall of Souls, a new horizon | -26.3 | -28.5 | 34 s | 1, crossing |
-| CueCalm | WorkshopFilm, FallOpenings, Celestial and 1 more | calm skies, the flight before the storm, the mothership's light | -27.5 | -29.3 | 124 s | 1, crossing |
+| CueLegendary | SetsEgg, Cosmic, Legendary | Olympus, the star that bursts | -26.1 | -28.2 | 47 s | 1, crossing |
+| CueEpic | EventFilm, EventWays, OpeningFilm and 4 more | the sun opens, the world tree, the first big flight | -26.1 | -28.6 | 145 s | 1, crossing |
+| CueWonder | EventEclipse, EventFrost, EventWays and 6 more | a new pet's world, the Hall of Souls, a new horizon | -26.3 | -28.5 | 34 s | 1, crossing |
+| CueCalm | SetsEgg, WorkshopFilm, FallOpenings and 2 more | calm skies, the flight before the storm, the mothership's light | -27.5 | -29.3 | 124 s | 1, crossing |
 
 ## The playlist: at most -23 LUFS
 
@@ -307,7 +302,7 @@ A call can ask for less or more than the key's own volume. The music's middle is
 |---|---|---|---|---|---|---|
 | MusicHub3 | AudioController | hub and training | -23.4 | -29.1 | 165 s | 1, crossing |
 | MusicFrost3 | AudioController | while Boreas is there | -24.1 | -30.9 | 119 s | 1, crossing |
-| MusicWinter | AudioController | hub and training, in Frostfall's two weeks | -24.1 | -28.7 | 83 s | 1, crossing |
+| MusicWinter | AudioController | hub and training, while Frostfall runs | -24.1 | -28.7 | 83 s | 1, crossing |
 | MusicHub2 | AudioController | hub and training | -24.2 | -29.3 | 112 s | 1, crossing |
 | MusicHub4 | AudioController | hub and training | -24.5 | -29.0 | 99 s | 1, crossing |
 | MusicMyth2 | AudioController | flight, sections 11 to 13 | -25.2 | -28.3 | 141 s | 1, crossing |
@@ -319,10 +314,10 @@ A call can ask for less or more than the key's own volume. The music's middle is
 | MusicFrost1 | AudioController | while Boreas is there | -25.9 | -29.2 | 82 s | 1, crossing |
 | MusicDawn2 | AudioController | flight, sections 14 to 16 | -26.2 | -28.6 | 156 s | 1, crossing |
 | MusicSpace2 | AudioController | flight, sections 7 to 10 | -26.3 | -29.0 | 144 s | 1, crossing |
-| MusicMyth1 | AudioController | flight, sections 11 to 13 | -26.4 | -29.0 | 116 s | 1, crossing |
 | MusicFlight | AudioController | flight, sections 1 to 3 | -26.5 | -29.1 | 120 s | 1, crossing |
 | MusicHub | AudioController | hub and training | -26.5 | -28.8 | 104 s | 1, crossing |
-| MusicSpace1 | AudioController | flight, sections 7 to 10 | -26.9 | -28.9 | 144 s | 1, crossing |
+| MusicMyth1 | AudioController | flight, sections 11 to 13 | -26.6 | -29.0 | 116 s | 1, crossing |
+| MusicSpace1 | AudioController | flight, sections 7 to 10 | -26.9 | -28.6 | 144 s | 1, crossing |
 | MusicDawn1 | AudioController | flight, sections 14 to 16 | -27.0 | -28.9 | 122 s | 1, crossing |
 
 ## The files themselves
@@ -356,12 +351,13 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113080773 | 1.9 s | -23.3 | -8.4 | DiveWhoosh, Whirl |
 | 9125965053 | 0.8 s | -25.8 | -5.9 | LandingBoom, HitSub, Whack |
 | 9116418035 | 3.3 s | -28.2 | -15.5 | LandingChime, WakeChime, FxHaloWake |
-| 9120778936 | 0.4 s | - | -11.9 | WingFlap, WingSoft |
+| 9120778936 | 0.4 s | - | -11.9 | WingFlap, WingDry |
 | 9120779671 | 0.4 s | -31.3 | -4.7 | WingFlapBig |
 | 9113069681 | 0.8 s | -28.9 | -15.8 | WingJet, WingMetal |
-| 9113716768 | 2.2 s | -27.4 | -6.1 | WingLeather, WingUnfurl |
+| 9120772681 | 2.4 s | -17.9 | 0.0 | WingLeather |
+| 9114461411 | 0.9 s | -45.0 | -23.4 | WingSoft, WingPaper |
+| 9113716768 | 2.2 s | -27.4 | -6.1 | WingCloth, WingUnfurl |
 | 9114619221 | 2.7 s | -36.4 | -15.3 | WingGlass, CrystalRing |
-| 9120080336 | 0.7 s | -29.6 | -3.8 | WingPaper, RibbonUnwrap |
 | 9119462099 | 18.0 s | -30.8 | -16.7 | FallWind, BedSky |
 | 138232461248150 | 0.6 s | -21.7 | -0.9 | Heartbeat |
 | 9114554949 | 0.9 s | -43.4 | -29.1 | BreathIn |
@@ -511,6 +507,7 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 119189558851212 | 127.5 s | -18.5 | -1.2 | CueGift |
 | 111665810991747 | 137.8 s | -18.7 | -5.0 | CueHome |
 | 9120081373 | 2.8 s | -33.0 | -13.8 | RibbonUnwrap |
+| 9120080336 | 0.7 s | -29.6 | -3.8 | RibbonUnwrap |
 | 9125445731 | 4.6 s | -18.2 | -3.6 | GiftFall |
 | 9120704341 | 3.4 s | -20.1 | -1.8 | GiftFall |
 | 9114428748 | 5.4 s | -19.1 | -2.2 | GiftFall, FireWings |
@@ -561,12 +558,6 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9119612428 | 8.9 s | -16.7 | -4.1 | TurbineSpool |
 | 9125772427 | 9.4 s | -18.6 | -5.1 | TurbineSpool |
 | 90961854725682 | 0.5 s | -7.2 | -1.5 | CountBeep |
-| 9114429740 | 8.8 s | -19.1 | -2.4 | Afterburner |
-| 9120007971 | 2.0 s | -16.4 | -6.3 | Afterburner |
-| 9125975411 | 8.3 s | -30.7 | -13.7 | Afterburner |
-| 86235382347768 | 6.0 s | -17.4 | -0.5 | SonicBoom |
-| 9045206973 | 7.7 s | -15.1 | -1.6 | SonicBoom |
-| 9125975400 | 13.1 s | -30.4 | -12.4 | SonicBoom |
 | 9112777512 | 46.8 s | -25.1 | -8.3 | BedMoon |
 | 9125602541 | 36.0 s | -22.3 | -9.4 | BedMoon |
 | 9044924006 | 110.5 s | -22.0 | -5.7 | CueMoon |
@@ -604,8 +595,6 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 81164860564229 | 0.2 s | - | -1.0 | ArcadeJump |
 | 79396549862108 | 0.5 s | -7.7 | -1.0 | ArcadeCoin |
 | 80767869446522 | 0.8 s | -13.5 | -1.0 | ArcadePower |
-| 121493807525299 | 0.1 s | - | -1.0 | ArcadeCount |
-| 127160824222407 | 1.9 s | -15.8 | -1.0 | ArcadeWin |
 | 9114228774 | 36.0 s | -33.0 | -9.3 | BedRavens |
 | 9125440168 | 34.5 s | -41.4 | -23.0 | BedRavens |
 | 1837116989 | 140.0 s | -17.1 | -0.7 | CueRavens |
@@ -625,9 +614,6 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9125883658 | 3.4 s | -26.2 | -7.0 | StoneTurn |
 | 9119747138 | 1.3 s | -18.5 | 0.3 | SwordTouch |
 | 9116224192 | 2.3 s | -25.7 | -3.8 | SwordTouch |
-| 9118585250 | 3.2 s | -32.6 | -0.8 | MarbleCrack |
-| 9118582588 | 3.7 s | -27.6 | -8.4 | MarbleCrack |
-| 9117653543 | 2.8 s | -24.7 | -7.0 | MarbleCrack |
 | 9117984812 | 3.0 s | -20.4 | -1.7 | FireBowl |
 | 9114447022 | 1.3 s | -25.3 | -8.9 | FireBowl |
 | 9114432358 | 5.9 s | -20.3 | -2.3 | FireBowl |
@@ -656,9 +642,6 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9120571364 | 57.8 s | -35.2 | -6.0 | BedLagoon |
 | 9113592145 | 36.0 s | -23.9 | -5.9 | BedLagoon |
 | 9039987814 | 128.0 s | -17.3 | -1.0 | CueLagoon |
-| 9125405388 | 2.4 s | -23.9 | -3.9 | RodCreak |
-| 9118709336 | 2.5 s | -29.2 | -7.8 | RodCreak |
-| 9114451373 | 3.3 s | -17.6 | -5.7 | LineRun |
 | 9125409816 | 4.3 s | -27.1 | -8.2 | BubbleRise |
 | 9125408740 | 2.7 s | -18.2 | -1.7 | BubbleRise |
 | 9125456190 | 2.3 s | -20.0 | -8.9 | FishCall |
@@ -719,4 +702,4 @@ By ffmpeg (EBU R128), before any volume of ours. Studio hands out one channel: a
 | 9113718194 | 2.0 s | -33.0 | -11.9 | VoiceMonkey |
 
 Not measured, because their samples are not here (`sound_measure.py fetch` in Studio, then this again): none.
-Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675032796, 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 121493807525299, 80945482981816, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502.
+Too short or too soft for ffmpeg's loudness (it needs 0.4 s), so only their peak and the loudness as heard are known: 15675032796, 15675059323, 9119717950, 9119717523, 9120778936, 9120704522, 81164860564229, 80945482981816, 73343361921732, 84398010678616, 83465973990825, 93537390790441, 121584428782019, 115471814968217, 106986702609502.

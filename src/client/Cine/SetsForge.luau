@@ -153,7 +153,7 @@ return WingStage.New({
 			end, at, LAVA, 1)
 		end })
 		sound(w.hit - 0.3, "WhooshLow", { Land = 0.3, Volume = 0.7 })
-		cue(w.hit, { Sfx = "HitMetal", Opts = { Volume = 0.8 }, Shake = { 1.3, 0.5 }, Do = function()
+		cue(w.hit, { Sfx = "HitMetal", Opts = { Volume = 1.4 }, Shake = { 1.3, 0.5 }, Do = function()
 			FX.Chunks({ At = at, N = 44, R = 4, Dir = V(0, 1, 0.25), Spread = 0.9, Speed = 74, Size = { 0.5, 1.8 }, Life = 1.3, G = 80, Near = 12, Colors = { EMBER, BRIGHT, COAL }, Glow = true, Cool = COAL })
 			FX.Ring({ At = w.P(ORE.X, 0.3, ORE.Z), R0 = 6, R1 = 44, Sec = 0.6, H = 7, Color = LAVA })
 			w.Flash(LAVA, 0.12)

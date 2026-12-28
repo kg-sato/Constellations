@@ -71,7 +71,7 @@ return {
 			{ 0.92, "burst", "Antler", { Shape = "spark", Color = { WHITE, PINK }, N = 14, Speed = 0.9, Size = 0.07, Fall = 0.8, Life = 0.7 } },
 			{ 1.22, "ring", "Feet", { Color = { WHITE, MINT }, Reach = 1.25, N = 24 } },
 		},
-		Sound = { { 0.44, "StormGust", 0.67 }, { 0.9, "Whack", 0.24 }, { 1.22, "PawStep", 0.32 } },
+		Sound = { { 0.44, "StormGust", 0.67 }, { 0.9, "Whack", 0.24 }, { 1.22, "PawStep", 0.71 } },
 	},
 	CloudPuppy = { -- lifts a paw with its head low, slams it down and howls: small thunderclouds roll out of its mane
 		Time = 2.5,

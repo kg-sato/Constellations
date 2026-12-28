@@ -169,7 +169,7 @@ return {
 			{ 1.86, "ring", "Feet", { Color = { WHITE, CYAN, VIOLET }, Reach = 1.3, N = 28 } },
 			{ 1.86, "quake", "Feet", { Strong = 0.25 } },
 		},
-		Sound = { { 0.48, "WhooshFast", 0.38 }, { 0.76, "TimeStop", 0.43 }, { 1.84, "BodyThud", 0.54 } },
+		Sound = { { 0.48, "WhooshFast", 0.38 }, { 0.76, "TimeStop", 0.64 }, { 1.84, "BodyThud", 0.54 } },
 	},
 	VoyagerAlbatross = { -- folds all four wings, opens the great pair, then the small one, and the sun behind its head comes up over panels of gold
 		Time = 2.7,

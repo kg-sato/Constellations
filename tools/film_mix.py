@@ -44,8 +44,8 @@ MOMENTS = {
                           (4.05, "HitGlass", {"Pitch": 0.8}), (4.5, "HitGlass", {"Volume": 1.2, "Pitch": 0.65}), (4.95, "HitGlass", {"Volume": 1.3, "Pitch": 0.5}), (5.6, "HitBraam"),
                           (6.1, "WhooshBig", {"Pitch": 0.6}), (6.6, "HitCrater"), (7.1, "HitGlass", {"Volume": 1.4, "Pitch": 0.45}), (8.2, "SpiritCall")]),
     # SetsForge: the one blow, the first beat of the new wings
-    "forge": (12, [5.77, 7.95], [(0, "BedForge"), (0, "CueForge", {"Land": 7.95}), (0.02, "ChainRattle", {"Volume": 0.35}), (1.05, "BodyThud", {"Volume": 0.5}), (4.05, "SparkleRise"), (4.75, "StoneRise"),
-                                 (5.13, "BodyThud", {"Volume": 0.5}), (5.47, "WhooshLow", {"Land": 0.3, "Volume": 0.7}), (5.77, "HitMetal", {"Volume": 0.8}), (6.12, "MoltenPour", {"Volume": 0.45}), (6.2, "HarpGliss", {"Pitch": 0.9}),
+    "forge": (12, [5.77, 7.81], [(0, "BedForge"), (0, "CueForge", {"Land": 7.95}), (0.02, "ChainRattle", {"Volume": 0.35}), (1.05, "BodyThud", {"Volume": 0.5}), (4.05, "SparkleRise"), (4.75, "StoneRise"),
+                                 (5.13, "BodyThud", {"Volume": 0.5}), (5.47, "WhooshLow", {"Land": 0.3, "Volume": 0.7}), (5.77, "HitMetal", {"Volume": 1.4}), (6.12, "MoltenPour", {"Volume": 0.45}), (6.2, "HarpGliss", {"Pitch": 0.9}),
                                  (7.81, "HitMagic"), (7.95, "WingFlapBig"), (7.97, "WhooshBig"), (8.4, "WingUnfurl"), (8.5, "Fanfare")]),
     # SetsFusion: three comets into one
     "fusion": (10, [6.0], [(0, "BedStorm"), (0, "CueFusion", {"Land": 6}), (1, "RiserLong", {"Land": 4}), (1.5, "TornadoLoop", {"FadeIn": 0.4, "For": 3.2}), (3.5, "RiserShort", {"Volume": 0.6, "Land": 1.5}),
@@ -428,7 +428,7 @@ def cuts():
 
 def holes():
     """Where the sound drops by itself, however steady the player keeps its volumes: a track, or a cue from the start of its build-up
-    (Lead) until the next piece comes in, that is over 6 dB under the music round it for 0.6 s after the leveller; a loop that dips by
+    (Lead) until the next piece comes in, that is over 6 dB (a track: 5) under the music round it for 0.6 s after the leveller; a loop that dips by
     9 dB as it starts over; and a hit whose recording begins with silence, so that it always comes late"""
     keys, groups, found = every(), config()[1], []
     keys = {k: d for k, d in keys.items() if all((sm.CACHE / f"{p['Id']}.npz").exists() for p in parts(d)) or print(f"{k}: its samples are not here, not checked")}
@@ -440,7 +440,7 @@ def holes():
             loud = sm.loudness(levelled(heard({**d, "From": begin, "FadeIn": 0}, groups, 600)), SR, 1.0)
             loud = loud[: int(((d.get("Till") or sm.load(d["Id"])[2]) - begin) / rate / 0.05) - 25]  # (there it is on its way out)
             under = (np.array([np.median(loud[max(0, i - 160):i + 160]) for i in range(len(loud))]) if track else hub) - loud
-            edge = np.flatnonzero(np.diff(np.concatenate([[0], under > 6, [0]])))
+            edge = np.flatnonzero(np.diff(np.concatenate([[0], under > (5 if track else 6), [0]])))
             found += [f"{k} is up to {under[a:b].max():.0f} dB under the music round it for {(b - a) * 0.05:.1f} s, {a * 0.05 * rate + begin:.1f} s into the recording" for a, b in zip(edge[::2], edge[1::2]) if b - a >= 12]
         elif not d.get("Looped") and not d.get("Hit"):
             t, e = sm.envelope(heard(d, groups, 4), SR, 10, 2)
