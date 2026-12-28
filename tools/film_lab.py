@@ -11,10 +11,10 @@ landing (_e<n>: its ending); _l = the short film of a lucky landing; with _z<sec
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
 pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
-Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by number. Homecoming alone (Cine/HomecomingFilm): home1 to home4; home4_b = with the largest pets.
+Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by number; up4_t14 = with the wings of tier 14 on his back (any film of a flight takes _t<tier> at its end). Homecoming alone (Cine/HomecomingFilm): home1 to home4; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level, ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
-the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/EggFilm), as after a receipt: egg1 (egg1<Species> = that one), egg3, egg10. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
+the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
@@ -180,8 +180,8 @@ def greet_of(name):
 
 def flight_of(name):
     """(kind, which, the letters after it)"""
-    name = re.sub(r"_v\d", "", name)
-    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(ws)_(set|grow[2-5])((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro)()((?:_[rk])*)|(egg)(1[A-Za-z]*|3|10)((?:_[rk])*)", name)
+    name = re.sub(r"_v\d|_t\d+$", "", name)
+    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(ws)_(set|grow[2-5])((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro)()((?:_[rk])*)", name)
     return [x for x in m.groups() if x is not None] if m else None
 
 
@@ -546,12 +546,16 @@ def fly_event(name, which):
 
 def play_flight(name, st):
     """a film of the stage Cine/FlightFilm: it tells its name (FilmName) and its shots (FilmLog) itself"""
+    if m := re.search(r"_t(\d+)$", name):
+        import flight_feel_lib as fl
+        fl.POWER.setdefault(int(m[1]), 900000)
+        fl.wing(int(m[1]))
     kind, which, more = flight_of(name)
     if kind == "event" and "_f" in more:
         return fly_event(name, which)
     where = {"home": "", "up": "", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)", "ws": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) * CFrame.new(0, 5, -8)) task.wait(1)",
              "potion": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('FrostStall') * CFrame.new(0, 4, -9) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
-             "event": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.ReturnPoint * CFrame.new(0, 3, 0)) task.wait(1)"}["event" if kind in ("frostintro", "egg") else kind]
+             "event": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.ReturnPoint * CFrame.new(0, 3, 0)) task.wait(1)"}["event" if kind == "frostintro" else kind]
     if where:
         studio.run(where + " return 1", "Server")
     studio.run(LP + f"p:SetAttribute('QACalm', {'true' if '_r' in more else 'nil'}) p:SetAttribute('FilmLog', nil) p:SetAttribute('FilmName', nil) "
@@ -569,9 +573,6 @@ def play_flight(name, st):
     elif kind == "visit":  # walking up to the Sky Tree, by the hut's own prompt: 0 the first of a session, 1 the short one
         studio.run(LP + f"p:SetAttribute('QACineFresh', true) p:SetAttribute('QATreeVisit', {which if which != '0' else 'nil'}) for _, d in workspace.HubIsland:GetDescendants() do "
                    "if d:IsA('ProximityPrompt') and d:GetAttribute('Station') == 'SkyTree' then d:InputHoldBegin() task.wait(0.1) d:InputHoldEnd() end end return 1", "Client")
-    elif kind == "egg":  # what MonetizationServer tells the player's game when the eggs are saved
-        ids = {"3": ["RimeWolf", "KrampusRam", "SnowOwlKnight"], "10": ["RimeWolf"] * 4 + ["AuroraWyrm", "SnowOwlKnight", "KrampusRam", "SnowOwlKnight", "FrozenHydra", "BlizzardTitan"]}.get(which, [which[1:] or "RimeWolf"])
-        studio.run(LP + f"p:SetAttribute('QACine', '') p:SetAttribute('QACine', '{json.dumps({'Toast': {'Text': 'Winter Egg!', 'Key': 'WinterEgg1', 'Hatched': ids}})}') return 1", "Client")
     else:
         level, look, grow = WS.get(which, (0, 0, 0))
         key, value = ("QAWorkshopFilm", {"Levels": {"WingSize": level, "TopSpeed": level, "Glide": level}, "Look": look, "Grow": grow}) if kind == "ws" else ("QAFlightFilm", {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}})
@@ -773,12 +774,12 @@ def file_of(mod):
 
 
 def mods():
-    own = [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
+    own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
-    own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
+    own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
-    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeFilm", "ws": "WorkshopFilm", "event": "EventWays EventStorm EventEclipse EventFrost EventFilm", "potion": "PotionFilm", "frostintro": "EventWays EventFilm FrostIntro", "egg": "EventWays EventFilm EggFilm"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeFilm", "ws": "WorkshopFilm", "event": "EventWays EventStorm EventEclipse EventFrost EventFilm", "potion": "PotionFilm", "frostintro": "EventWays EventFilm FrostIntro"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
 
 
@@ -837,7 +838,7 @@ def mark(clip, line, sheet=None):
         C.shot_sheet(clip, line, sheet, t0)
 
 
-ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|potion|frostintro|egg|visit|greet)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
+ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|potion|frostintro|visit|greet)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
 
 
 def cuts(clip):

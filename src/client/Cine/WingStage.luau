@@ -91,6 +91,13 @@ function WingStage.Beat(w, from, to)
 	end
 end
 
+-- the look of the last picture, from him on the floor to him up there: it goes up as fast as he does, a list of points would leave him out of the picture
+function WingStage.Up(w, K, from, to)
+	return function()
+		return w.Space * from:Lerp(to, smooth(span(w.Film.T, K.up, K.hero + 0.1)))
+	end
+end
+
 --[[ d = what is this film's own:
 	Slot, Tier, Once                 as in every film of Cine/Sets
 	Build(w) -> S                    the set (w.Set)
