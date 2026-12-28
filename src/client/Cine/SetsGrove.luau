@@ -4,6 +4,7 @@
 -- from a root onto a mushroom and bounces, and hops over the pond from cap to cap; each lights up under him. He touches a bud as small as his hand.
 -- Gold runs up the veins of the tree, the great blossom opens, and lights rise out of the moss. Twigs and leaves grow on his back; one beat, and he
 -- hangs before the open blossom.
+local Lighting = game:GetService("Lighting")
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
@@ -36,56 +37,59 @@ for i = 1, 4 do
 	TOPS[i] = CAPS[i][1] + V(0, 6.4 * CAPS[i][2], 0)
 end
 local BUD, BLOSSOM = V(1.2, 3.3, -19.7), V(0, 27.5, -37) -- the small one on its stalk; the great one on the trunk
-local TRUNK = { { -46, -50, 12 }, { -24, -62, 14 }, { 28, -61, 13 }, { 49, -49, 12 } } -- the stems of the trunk beside the blossom: x, z, thick (GroveRoots)
-local RISE = 13 -- in so many steps the gold runs up them
+-- the walls of section 14 round the clearing: which way (0 = -Z), how far, size. The first carries the blossom and the veins, the last two only stand behind him
+local WALLS = { { 0, 68, 0.62 }, { 64, 78, 0.62 }, { -64, 78, 0.62 }, { 138, 84, 0.6 }, { -138, 84, 0.6 } }
+local FOOT = -5 -- how deep they stand in the moss
 
-local NIGHT = { ClockTime = 12.5, Brightness = 1.1, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(150, 162, 164), OutdoorAmbient = rgb(156, 170, 170), AtmosphereDensity = 0, AtmosphereColor = rgb(50, 90, 80), AtmosphereDecay = rgb(24, 52, 48) }
-local GLOW = { Brightness = 1.3, Ambient = rgb(172, 160, 138), OutdoorAmbient = rgb(180, 168, 144) }
+local AIR = Sets.Section(14, { ClockTime = 16, Brightness = 1.4, Ambient = rgb(108, 124, 122), OutdoorAmbient = rgb(118, 138, 134) }) -- the light of section 14, less green in its shade: his face; the sun low from the left
+local GLOW = { Brightness = 1.75, Ambient = rgb(118, 124, 104), OutdoorAmbient = rgb(132, 140, 114), AtmosphereColor = rgb(200, 224, 130) }
 
 -- something struck at 0 swings and comes to rest
 local function swing(t)
 	return if t < 0 or t > 1.4 then 0 else math.cos(t * 17) * math.exp(-5 * t)
 end
 
--- a flower: six petals round a heart, made of a mushroom's cap; `long` = a petal's length, side = which way
--- its round side looks, 1 out, -1 in. Set(at, open, lit): at = its foot, +Y the way it looks;
--- open = 0, a bud whose tips meet, to 1, a star
-local function flower(w, long, side)
-	local m = w.Prop("GroveShroom", CF())
-	local cap = Sets.Parts(m, "TintCap")[1]
-	local turn, out = w.Space:ToObjectSpace(cap.CFrame).Rotation, {}
-	local function leaf(size)
-		local p = cap:Clone()
-		p.Size, p.Parent = size * long, w.Folder
-		return p
-	end
+-- a flower: six petals round a heart (GroveFlower, whose petal is 14 long); `long` = a petal's length. Set(at, open, lit): at = its foot, +Y the way it
+-- looks; open = 0, a bud whose tips meet, to 1, a star
+local function flower(w, long)
+	local k, first, out = long / 14, WingStage.Kit(w, "GroveFlower"), {}
 	for i = 1, 6 do
-		out[i] = leaf(V(0.7, 0.17, 1))
-	end
-	local foot, heart = leaf(V(0.72, 0.3, 0.72)), leaf(V(0.5, 0.2, 0.5))
-	out.leaf = leaf
-	m:Destroy()
-	function out.Set(at, open, lit)
-		for i = 1, 6 do
-			out[i].CFrame = at * ANG(0, i * math.pi / 3, 0) * CF(0, 0, 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0) * CF(0, 0.48 * long, 0) * ANG(side * math.pi / 2, 0, 0) * turn
-			out[i].Color = rgb(176, 220, 150):Lerp(if i % 2 == 0 then rgb(255, 204, 132) else rgb(255, 186, 112), lit)
+		out[i] = if i == 1 then first else WingStage.Kit(w, "GroveFlower")
+		if i > 1 then
+			out[i].TintFoot.p:Destroy()
+			out[i].TintHeart.p:Destroy()
 		end
-		foot.CFrame, foot.Color = at * CF(0, -0.08 * long, 0) * ANG(math.pi, 0, 0) * turn, LEAF
-		heart.CFrame, heart.Color = at * CF(0, 0.14 * long, 0) * turn, rgb(120, 130, 60):Lerp(rgb(255, 236, 150), lit)
+	end
+	function out.Set(at, open, lit)
+		for i, petal in ipairs(out) do
+			WingStage.Put(petal.TintPetal, at * ANG(0, i * math.pi / 3, 0) * CF(0, 0.03 * long * (i % 2), 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
+			petal.TintPetal.p.Color = rgb(186, 226, 150):Lerp(if i % 2 == 0 then rgb(255, 204, 132) else rgb(255, 186, 112), lit)
+		end
+		WingStage.Put(first.TintFoot, at, k)
+		WingStage.Put(first.TintHeart, at, k)
+		first.TintFoot.p.Color, first.TintHeart.p.Color = LEAF, rgb(120, 130, 60):Lerp(rgb(255, 236, 150), lit)
 	end
 	return out
 end
 
 local function Build(w)
 	local S = { caps = {}, veins = {} }
-	for name, tint in { GroveGround = rgb(224, 222, 168), GroveRoots = rgb(255, 232, 136), GroveCrown = rgb(214, 232, 168), GroveBough = rgb(255, 232, 136), GroveSky = rgb(170, 236, 206), GroveDeep = rgb(150, 220, 190), GroveWater = rgb(46, 130, 120) } do
-		for _, p in Sets.Parts(w.Prop(name, if name == "GroveBough" then CF(0, 25, 34) else CF())) do
-			p.Color = tint
-			if p.Name:find("Glow") or p.Name:find("Water") then -- a large face takes a quiet skin: neon would bloom
-				p.Material = Enum.Material.SmoothPlastic
-			end
-			if p.Name:find("Water") then
-				p.Transparency = 0.55
+	w.Prop("GroveGround", CF())
+	w.Prop("GroveBough", CF(0, 25, 34))
+	local water = Sets.Parts(w.Prop("GroveWater", CF()), "TintWater")[1]
+	water.Material, water.Color, water.Transparency = Enum.Material.SmoothPlastic, rgb(120, 216, 206), 0.35
+	S.behind, S.walls = {}, {}
+	for i, q in WALLS do
+		local at = CF(0, FOOT + 150 * q[3], 0) * ANG(0, -rad(q[1]), 0) * CF(0, 0, -q[2]) * ANG(0, math.pi, 0)
+		local m = w.Prop("TrunkWall", at, q[3])
+		S.walls[i] = m:FindFirstChild("TrunkWallGlow", true) -- its lanterns and what glows under its mushrooms
+		if i > 3 then
+			table.insert(S.behind, m)
+		end
+		if i == 1 then
+			local v = w.Prop("GroveVeins", at, q[3])
+			for n = 1, 12 do
+				S.veins[n] = Sets.Parts(v, "GlowV" .. n)[1]
 			end
 		end
 	end
@@ -94,30 +98,16 @@ local function Build(w)
 		local cap = Sets.Parts(m, "TintCap")[1]
 		S.caps[i] = { cap = cap, glow = Sets.Parts(m, "Glow"), size = cap.Size, at = cap.CFrame }
 	end
-	for _, t in TRUNK do -- the veins: lines of small blocks on the bark
-		local last
-		for j = 1, RISE do
-			local s = j / 15
-			local p = V(t[1] * (1.05 - 0.45 * s) + t[3] * 0.2 * math.sin(1.1 * j + t[1]), 92 * s - 4, t[2] + 6 * math.abs(2 * s - 0.6) + t[3] * 1.14)
-			if last then
-				local v = Instance.new("Part")
-				v.Anchored, v.CanCollide, v.CanTouch, v.CanQuery, v.CastShadow = true, false, false, false, false
-				v.Material, v.Size, v.CFrame, v.Parent = Enum.Material.Neon, V(0.75, 0.9, (p - last).Magnitude + 0.3), w.Space * CFrame.lookAt((p + last) / 2, p), w.Folder
-				table.insert(S.veins, { v, j - 1 })
-			end
-			last = p
-		end
+	S.bud, S.great = flower(w, 1.5), flower(w, 21)
+	local function block(size, at, color)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		p.Material, p.Color, p.Size, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, size, w.Space * CF(at), w.Folder
 	end
-	S.bud, S.great = flower(w, 1.5, 1), flower(w, 21, -1)
-	local neck = S.great.leaf(V(0.4, 0.4, 1.1)) -- holds the great one to the trunk
-	neck.CFrame, neck.Color = w.Space * CF(BLOSSOM - V(0, 1, 11)), LEAF
-	local stem = w.Prop("GroveBlossom", CF(), 0.85) -- of a hanging bell only the stalk, upside down
-	for _, p in Sets.Parts(stem) do
-		if p.Name:find("_Stalk") then
-			p.Parent, p.CFrame = w.Folder, w.Space * CF(BUD.X, BUD.Y, BUD.Z) * ANG(math.pi, 0, 0) * CF(0, p.Size.Y / 2, 0) * w.Space:ToObjectSpace(p.CFrame).Rotation
-		end
-	end
-	stem:Destroy()
+	block(V(7, 7, 26), BLOSSOM - V(0, 2, 13), rgb(120, 150, 84)) -- holds the great one to the trunk
+	block(V(0.32, BUD.Y, 0.32), BUD * V(1, 0.5, 1), rgb(120, 160, 84)) -- and the stalk of the bud, with two leaves
+	block(V(0.9, 0.2, 0.5), BUD * V(1, 0.4, 1) + V(0.6, 0, 0), LEAF)
+	block(V(0.9, 0.2, 0.5), BUD * V(1, 0.6, 1) - V(0.6, 0, 0), LEAF)
 	for i, q in { { V(-22, 66, -28), V(-7, 0, -9), 7 }, { V(30, 60, -10), V(17, 0, -4), 6 } } do -- moonlight through the leaves
 		w.Flow({ From = q[1], To = q[2], W0 = q[3], W1 = q[3] * 2.4, Tex = TX.godray or TX.beamSoft, Tile = 90, Speed = 0.02 * i, Alpha = 0.78, Fade = 0.95 }).Color = ColorSequence.new(rgb(170, 230, 200))
 	end
@@ -131,7 +121,7 @@ end
 
 return WingStage.New({
 	Slot = "Grove", Tier = 14, Build = Build,
-	Light = NIGHT, Haze = rgb(60, 110, 96), Cloud = rgb(140, 196, 170), Grade = { Tint = rgb(255, 252, 240), Contrast = 0.08, Saturation = 0.12, In = 0.05 },
+	Light = AIR.Light, Haze = AIR.Haze, Cloud = rgb(140, 196, 170), Grade = AIR.Grade,
 	Bed = "BedGrove", Cue = "CueGrove", Dust = MOSS,
 	Arrive = function(u)
 		return CF(TOPS[1] + UP * (15 * (1 - u * u)))
@@ -175,6 +165,10 @@ return WingStage.New({
 	end,
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
+		if not w.lat then -- the sun of the section behind the lens that looks at the trunk
+			w.lat, Lighting.GeographicLatitude = Lighting.GeographicLatitude, 36
+		end
+		w.Show(S.behind, T < K.cross or T >= K.touch and T < K.answer) -- only two shots look that way
 		local hits = { K.land, K.cross + 0.48, K.cross + 1.08, K.cross + 1.68 }
 		if T >= K.land and T < K.cross then -- he bounces once
 			local u = span(T, K.land + 0.06, K.cross - 0.06)
@@ -189,20 +183,27 @@ return WingStage.New({
 		for i, c in S.caps do
 			local t = if i <= 4 then T - hits[i] else wake - 0.05 * i
 			local lit, s = smooth(t / 0.14), if i <= 4 then swing(t) else 0
-			c.cap.Color = rgb(150, 190, 130):Lerp(rgb(255, 208, 116), lit)
-			Sets.Paint(c.glow, rgb(60, 96, 60):Lerp(rgb(255, 236, 150), lit))
+			c.cap.Color = rgb(176, 214, 226):Lerp(rgb(255, 212, 128), lit)
+			Sets.Paint(c.glow, rgb(110, 150, 160):Lerp(rgb(255, 236, 150), lit))
 			c.cap.Size = c.size * V(1 + 0.1 * s, 1 - 0.22 * s, 1 + 0.1 * s)
 			c.cap.CFrame = c.at - UP * (0.11 * s * c.size.Y)
 		end
-		for _, v in S.veins do
-			v[1].Color = rgb(74, 58, 40):Lerp(GOLD, smooth((wake - 0.12 * v[2] + 0.12) / 0.2))
+		for n, v in S.veins do
+			v.Color = rgb(112, 84, 52):Lerp(GOLD, smooth((wake - 0.09 * n + 0.1) / 0.2))
+		end
+		for _, v in S.walls do
+			v.Color = rgb(126, 150, 96):Lerp(rgb(236, 236, 130), smooth(wake / 0.8))
 		end
 		-- the bud nods under his finger and opens; then the great one does the same
 		local tip = smooth(span(T, K.grab, K.grab + 0.35))
 		S.bud.Set(w.Space * CF(BUD) * ANG(0.14 * swing(T - K.grab), 0, 0), 0.7 * tip, tip)
 		local open = smooth(span(wake, 0.2, 1.4)) -- it looked up; now it turns to him
 		S.great.Set(w.Space * CF(BLOSSOM) * ANG(rad(28 + 58 * open), 0, 0), open + 0.05 * swing(wake - 1.4), smooth(span(wake, 0.1, 1.1)))
-		S.key.Parent.Position, S.key.Brightness = w.P(BUD.X - 1.6, BUD.Y + 2.4, BUD.Z - 3), 0.9 + 0.6 * tip
-		S.sun.Brightness = 0.6 * open
+		S.key.Parent.Position, S.key.Brightness = w.P(BUD.X - 1.6, BUD.Y + 2.4, BUD.Z - 3), 0.5 + 0.2 * tip
+		S.sun.Brightness = 0.2 * open
+		WingStage.Settle()
+	end,
+	Clean = function(w)
+		Lighting.GeographicLatitude = w.lat or Lighting.GeographicLatitude
 	end,
 })

@@ -9,10 +9,11 @@ local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
 local R = FXKit.recipe
+local Lighting = game:GetService("Lighting")
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
-local UP = Vector3.yAxis
-local MINT, PINK, CYAN, GOLD, LILAC, INK, DARK = rgb(36, 220, 110), rgb(240, 72, 180), rgb(50, 180, 240), rgb(255, 180, 60), rgb(214, 198, 255), rgb(40, 32, 92), rgb(24, 18, 52)
+local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
+local MINT, PINK, CYAN, GOLD, LILAC, INK, DARK = rgb(36, 220, 110), rgb(222, 96, 200), rgb(50, 180, 240), rgb(255, 180, 60), rgb(214, 198, 255), rgb(40, 32, 92), rgb(48, 40, 96)
 
 WingStage.Poses({
 	cybOut = { Waist = { -4, 10 }, Neck = { 10 }, LArm = { -40, 0, -30 }, RArm = { 168, 0, 16 }, LElbow = { 60 }, RElbow = { 10 }, LLeg = { 84, 0, -6 }, RLeg = { -16, 0, 6 }, LKnee = { -96 }, RKnee = { -40 } },
@@ -32,33 +33,36 @@ local PRIZE = UNDER + V(0, 11.6, 0)
 local GATE = V(0, 35, -68)
 local HOP = 0.8 -- the share of a hop that he is in the air
 
--- the town: kind, x, z, foot, turn, tone. A tone: its wall and ledge by the light of its windows, and the two colours of those
-local TONE = {
-	near = { rgb(110, 86, 212), rgb(166, 146, 250), MINT, PINK },
-	blue = { rgb(80, 100, 216), rgb(144, 168, 252), CYAN, GOLD },
-	rose = { rgb(158, 80, 198), rgb(222, 162, 246), GOLD, MINT },
-	far = { rgb(150, 112, 226), rgb(200, 172, 255), rgb(255, 160, 226), GOLD },
-}
+-- the town: kind, x, z, foot, turn, the two colours of its windows
 local TOWN = {
-	{ "TowerC", -36, 38, -58, 0, "blue" }, { "TowerA", 46, 34, -56, 0, "near" }, { "TowerB", -54, 0, -30, 0, "rose" }, { "TowerC", 40, -4, -60, 0, "rose" }, { "TowerA", -48, -40, -46, 0, "near" }, { "TowerB", 56, -42, -26, 0, "blue" },
-	{ "TowerC", -44, -78, -44, 0, "blue" }, { "TowerA", 52, -86, -40, 0, "near" }, { "TowerA", -94, -20, -34, 0, "far" }, { "TowerC", 92, -24, -40, 0, "far" }, { "TowerC", -86, -76, -40, 0, "rose" }, { "TowerB", 98, -84, -24, 0, "far" },
-	{ "TowerB", -24, 96, -40, 0, "near" }, { "TowerA", 22, 104, -40, 0, "blue" }, { "TowerC", -62, 88, -50, 0, "far" }, { "TowerC", 62, 90, -50, 0, "rose" },
-	{ "Skyline", -150, -180, -46, 0, "far" }, { "Skyline", 0, -190, -40, 0, "far" }, { "Skyline", 150, -180, -46, 180, "far" }, { "Skyline", -200, -40, -46, 90, "far" }, { "Skyline", 200, -40, -46, 90, "far" }, { "Skyline", 0, 190, -46, 0, "far" },
+	{ "TowerC", -34, 36, -58, 0, CYAN, GOLD }, { "TowerA", 44, 32, -50, 0, MINT, PINK }, { "TowerB", -46, -2, -34, 90, GOLD, MINT }, { "TowerC", 38, -6, -60, 0, MINT, CYAN },
+	{ "TowerA", -46, -42, -46, 0, MINT, PINK }, { "TowerB", 50, -46, -26, 0, CYAN, GOLD }, { "TowerC", -44, -86, -44, 0, PINK, CYAN }, { "TowerA", 50, -92, -40, 0, GOLD, MINT },
+	{ "TowerB", -26, 84, -40, 0, MINT, PINK }, { "TowerA", 26, 92, -40, 0, CYAN, GOLD },
 }
+-- and round it the walls of section 9: x, z, height of the middle, size
+local WALLS = { { -92, -10, 40, 0.62 }, { 92, -10, 40, 0.62 }, { -74, -168, 34, 0.62 }, { 74, -168, 34, 0.62 }, { 0, 150, 30, 0.62 } }
 
-local NIGHT = { ClockTime = 10.3, Brightness = 1.3, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(150, 140, 196), OutdoorAmbient = rgb(156, 146, 206), AtmosphereDensity = 0.2, AtmosphereColor = rgb(120, 92, 200), AtmosphereDecay = rgb(76, 46, 150) }
-local LIT = { Brightness = 2.5, Ambient = rgb(110, 96, 180), OutdoorAmbient = rgb(126, 112, 204), AtmosphereColor = rgb(190, 150, 250), AtmosphereDecay = rgb(124, 84, 214) }
+local AIR = Sets.Section(9, { ClockTime = 16, Brightness = 2.2 }) -- the light of section 9, the sun low from the left
+local NIGHT = table.clone(AIR.Light)
+NIGHT.Brightness, NIGHT.AtmosphereColor = 1.5, rgb(70, 130, 180)
+local ASLEEP = rgb(150, 142, 196) -- what the plates of a dark house keep of their colours
 
 local function Build(w)
 	local S = { town = {}, plates = {} }
 	w.Sea(-42, 3, rgb(132, 104, 214), 1, V(0, 0, -40), 1)
 	for _, h in TOWN do
-		local m, tone = w.Prop("Arcade" .. h[1], CF(h[2], h[4], h[3]) * ANG(0, rad(h[5]), 0)), TONE[h[6]]
+		local m = w.Prop("Arcade" .. h[1], CF(h[2], h[4], h[3]) * ANG(0, rad(h[5]), 0))
 		local house = { far = (V(h[2], 0, h[3]) - PRIZE * V(1, 0, 1)).Magnitude, step = -1 }
-		for i, key in { "TintWall", "TintLedge", "GlowWinA", "GlowWinB" } do
-			house[i] = { Sets.Parts(m, key), if i < 3 then tone[i]:Lerp(INK, 0.74) else DARK, tone[i] }
-		end
+		house[1] = { { m:FindFirstChild(m.Name, true) }, ASLEEP, WHITE }
+		house[2], house[3] = { Sets.Parts(m, "GlowWinA"), DARK, h[6] }, { Sets.Parts(m, "GlowWinB"), DARK, h[7] }
 		table.insert(S.town, house)
+	end
+	for _, q in WALLS do
+		local at = V(q[1], q[3], q[2])
+		local m = w.Prop("MothershipHull", CFrame.lookAt(at, V(0, q[3], if math.abs(q[2]) < 40 then q[2] else -30)), q[4])
+		local wall = { far = (at * V(1, 0, 1) - PRIZE * V(1, 0, 1)).Magnitude + 20, step = -1 }
+		wall[1], wall[2] = { { m:FindFirstChild("MothershipHull", true) }, ASLEEP, WHITE }, { { m:FindFirstChild("MothershipHullGlow", true) }, DARK, MINT }
+		table.insert(S.town, wall)
 	end
 	-- the level: a block with the pipe, a block, two that float, the deck before the gate
 	for _, z in { PIPE.Z, 36.2 } do
@@ -102,7 +106,7 @@ end
 return WingStage.New({
 	Slot = "Arcade", Tier = 9, Build = Build,
 	SkyTurn = 90, -- its great ship stands beside the town, not behind the gate
-	Light = NIGHT, Haze = rgb(150, 110, 220), Cloud = rgb(206, 176, 255), Grade = { Tint = rgb(250, 244, 255), Contrast = 0.1, Saturation = 0.1, In = 0.05 },
+	Light = NIGHT, Haze = AIR.Haze, Cloud = rgb(206, 176, 255), Grade = AIR.Grade,
 	Bed = "BedArcade", Cue = "CueArcade", Dust = LILAC,
 	Arrive = function(u) -- he waits in the pipe until the clouds of the door are open, then up and out
 		local v = span(u, 0.42, 1)
@@ -143,7 +147,7 @@ return WingStage.New({
 			end, CF(w.P(PRIZE.X, PRIZE.Y, PRIZE.Z)), MINT, 1)
 		end })
 		cue(K.answer, { Do = function()
-			Sets.Look({ Light = LIT }, 1.1)
+			Sets.Look({ Light = AIR.Light }, 1.1)
 		end })
 		sound(K.answer + 0.05, "ArcadePower", { Pitch = 0.75, Volume = 0.5 })
 		for i = 0, 3 do
@@ -152,6 +156,9 @@ return WingStage.New({
 	end,
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
+		if not w.lat then -- the sun behind the lens that looks at the gate
+			w.lat, Lighting.GeographicLatitude = Lighting.GeographicLatitude, 36
+		end
 		if T >= K.cross and T < K.touch then -- three hops
 			local q = 3 * span(T, K.cross, K.touch)
 			local i = math.min(math.floor(q), 2)
@@ -169,7 +176,7 @@ return WingStage.New({
 			if step ~= h.step then
 				h.step = step
 				for i, q in ipairs(h) do
-					Sets.Paint(q[1], q[2]:Lerp(q[3], math.clamp(step / 4 - (if i == 4 then 1 else 0), 0, 1)))
+					Sets.Paint(q[1], q[2]:Lerp(q[3], math.clamp(step / 4 - (if i == 3 then 1 else 0), 0, 1)))
 				end
 			end
 		end
@@ -178,7 +185,7 @@ return WingStage.New({
 		local turn = 34 * (go - 0.5 * (1 - math.exp(-go / 0.5)))
 		for i, r in S.rings do
 			WingStage.PutAll(r.kit, w.Space * CF(GATE) * ANG(0, 0, rad(if i == 1 then turn else -1.6 * turn)), r.size)
-			r.kit.GlowRing.p.Color = DARK:Lerp(r.color, on)
+			r.kit.GlowRing.p.Color, r.kit[""].p.Color = DARK:Lerp(r.color, on), ASLEEP:Lerp(LILAC, on)
 		end
 		local pane = S.rings[1].kit.TintPane.p
 		pane.Color, pane.Transparency = INK:Lerp(rgb(255, 190, 244), on), 0.05 + 0.5 * on
@@ -188,7 +195,7 @@ return WingStage.New({
 		local home = smooth(span(T, K.grow - 0.3, K.grow + 0.15))
 		w.Show(S.prize.box, home < 1)
 		WingStage.PutAll(S.prize, w.Space * CF(at:Lerp(V(0, 4.4, -17.5), home)) * ANG(0, if hit > 0 then 2 * math.pi * smooth(hit / 0.5) else 0, 0), 0.6)
-		S.key.Brightness = 1.6 * (1 - home)
+		S.key.Brightness = 0.7 * (1 - home)
 		-- the plates: two a row, out of the gate onto the place where the row begins
 		for i, p in S.plates do
 			local row, side = (i - 1) // 2, if i % 2 == 0 then 1 else -1
@@ -200,5 +207,8 @@ return WingStage.New({
 			end
 		end
 		WingStage.Settle()
+	end,
+	Clean = function(w)
+		Lighting.GeographicLatitude = w.lat or Lighting.GeographicLatitude
 	end,
 })

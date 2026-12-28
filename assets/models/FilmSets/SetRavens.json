@@ -1,288 +1,101 @@
 {
  "pack": "Ravens",
  "models": {
-  "RavensRaven": {
-   "parts": {
-    "RavensRaven": {
-     "tris": 128,
-     "centre": [
-      0.0,
-      0.0508,
-      -0.03
-     ],
-     "size": [
-      1.0,
-      0.8984,
-      4.1
-     ],
-     "glow": false
-    },
-    "RavensRaven_WingL": {
-     "tris": 52,
-     "centre": [
-      -1.705,
-      0.2124,
-      0.13
-     ],
-     "size": [
-      3.05,
-      0.2671,
-      1.92
-     ],
-     "glow": false
-    },
-    "RavensRaven_WingR": {
-     "tris": 52,
-     "centre": [
-      1.705,
-      0.2124,
-      0.13
-     ],
-     "size": [
-      3.05,
-      0.2671,
-      1.92
-     ],
-     "glow": false
-    },
-    "RavensRaven_GlowEye": {
-     "tris": 48,
-     "centre": [
-      0.0,
-      0.23,
-      -1.19
-     ],
-     "size": [
-      0.6984,
-      0.19,
-      0.1344
-     ],
-     "glow": true
-    }
-   },
-   "tris": 280
-  },
-  "RavensThief": {
-   "parts": {
-    "RavensThief": {
-     "tris": 460,
-     "centre": [
-      0.0,
-      -0.1084,
-      0.62
-     ],
-     "size": [
-      0.9794,
-      1.0767,
-      2.7201
-     ],
-     "glow": false
-    },
-    "RavensThief_Head": {
-     "tris": 574,
-     "centre": [
-      0.0,
-      0.5381,
-      -1.373
-     ],
-     "size": [
-      1.0932,
-      1.4562,
-      1.7341
-     ],
-     "glow": false
-    },
-    "RavensThief_WingL": {
-     "tris": 216,
-     "centre": [
-      -1.8505,
-      0.3055,
-      0.1302
-     ],
-     "size": [
-      3.233,
-      0.3936,
-      2.0564
-     ],
-     "glow": false
-    },
-    "RavensThief_Legs": {
-     "tris": 226,
-     "centre": [
-      0.0,
-      -0.6368,
-      -0.0653
-     ],
-     "size": [
-      0.7572,
-      0.5263,
-      0.4744
-     ],
-     "glow": false
-    },
-    "RavensThief_WingR": {
-     "tris": 218,
-     "centre": [
-      1.8505,
-      0.3055,
-      0.1302
-     ],
-     "size": [
-      3.233,
-      0.3936,
-      2.0564
-     ],
-     "glow": false
-    },
-    "RavensThief_GlowEye": {
-     "tris": 144,
-     "centre": [
-      0.0,
-      0.36,
-      -1.2014
-     ],
-     "size": [
-      1.0566,
-      0.36,
-      0.2933
-     ],
-     "glow": true
-    }
-   },
-   "tris": 1838
-  },
-  "RavensEyes": {
-   "parts": {
-    "RavensEyes_GlowEyes": {
-     "tris": 144,
-     "centre": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "size": [
-      3.08,
-      0.8246,
-      0.1
-     ],
-     "glow": true
-    }
-   },
-   "tris": 144
-  },
   "RavensArcade": {
    "parts": {
     "RavensArcade": {
-     "tris": 11074,
+     "tris": 1970,
      "centre": [
       0.0,
-      14.1912,
-      -0.5232
+      14.1,
+      -0.5
      ],
      "size": [
-      69.4,
-      28.6176,
-      11.5607
+      72.0,
+      29.0,
+      13.0
      ],
      "glow": false
     }
    },
-   "tris": 11074
+   "tris": 1970
   },
   "RavensPillar": {
    "parts": {
     "RavensPillar": {
-     "tris": 1076,
+     "tris": 312,
      "centre": [
       0.0,
-      7.45,
+      7.5,
       0.0
      ],
      "size": [
-      5.0,
-      14.9,
-      5.0
+      7.5,
+      15.0,
+      7.5
      ],
      "glow": false
     }
    },
-   "tris": 1076
+   "tris": 312
   },
   "RavensTreeA": {
    "parts": {
     "RavensTreeA_Tint": {
-     "tris": 1023,
+     "tris": 2626,
      "centre": [
-      4.5029,
-      19.5223,
-      -2.6042
+      4.5,
+      19.5,
+      -3.0
      ],
      "size": [
-      25.7738,
-      41.1536,
-      24.4513
+      27.0,
+      43.0,
+      26.0
      ],
      "glow": false
     }
    },
-   "tris": 1023
+   "tris": 2626
   },
   "RavensTreeB": {
    "parts": {
     "RavensTreeB_Tint": {
-     "tris": 1053,
+     "tris": 2656,
      "centre": [
-      1.2801,
-      13.1927,
-      -3.4978
+      1.5,
+      13.0,
+      -3.5
      ],
      "size": [
-      27.8195,
-      27.8137,
-      21.6895
+      29.0,
+      30.0,
+      23.0
      ],
      "glow": false
     }
    },
-   "tris": 1053
-  },
-  "RavensBough": {
-   "parts": {
-    "RavensBough": {
-     "tris": 422,
-     "centre": [
-      2.2113,
-      -0.1027,
-      0.2882
-     ],
-     "size": [
-      14.842,
-      6.2188,
-      2.2349
-     ],
-     "glow": false
-    }
-   },
-   "tris": 422
+   "tris": 2656
   },
   "RavensGround": {
    "parts": {
     "RavensGround": {
-     "tris": 7806,
+     "tris": 7584,
      "centre": [
       0.0,
-      -2.7877,
+      -1.5,
       0.0
      ],
      "size": [
-      236.0,
-      8.4246,
-      236.0
+      168.0,
+      11.0,
+      224.0
      ],
-     "glow": false
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 7806
+   "tris": 7584
   },
   "RavensSky": {
    "parts": {
@@ -305,36 +118,205 @@
   },
   "RavensSun": {
    "parts": {
-    "RavensSun_Disc": {
-     "tris": 192,
+    "RavensSun_TintDisc": {
+     "tris": 164,
      "centre": [
       0.0,
       0.0,
       0.0
      ],
      "size": [
-      19.8,
-      19.8,
-      0.5
+      19.375,
+      19.375,
+      0.625
      ],
      "glow": false
     },
     "RavensSun_GlowRing": {
-     "tris": 576,
+     "tris": 1162,
      "centre": [
-      -0.0964,
-      0.0976,
+      0.0,
+      0.0,
       0.0
      ],
      "size": [
-      20.9305,
-      20.9409,
-      0.64
+      21.875,
+      21.875,
+      1.25
      ],
      "glow": true
     }
    },
-   "tris": 768
+   "tris": 1326
+  },
+  "RavensRaven": {
+   "parts": {
+    "RavensRaven": {
+     "tris": 426,
+     "centre": [
+      -0.0,
+      0.0,
+      -0.0343
+     ],
+     "size": [
+      0.8963,
+      0.84,
+      4.0813
+     ],
+     "glow": false
+    },
+    "RavensRaven_GlowEye": {
+     "tris": 64,
+     "centre": [
+      0.0,
+      0.23,
+      -1.2
+     ],
+     "size": [
+      0.53,
+      0.17,
+      0.162
+     ],
+     "glow": true
+    },
+    "RavensRaven_WingL": {
+     "tris": 192,
+     "centre": [
+      -1.5709,
+      0.2011,
+      0.1251
+     ],
+     "size": [
+      2.7033,
+      0.3379,
+      1.3801
+     ],
+     "glow": false
+    },
+    "RavensRaven_WingR": {
+     "tris": 192,
+     "centre": [
+      1.5709,
+      0.2011,
+      0.1251
+     ],
+     "size": [
+      2.7033,
+      0.3379,
+      1.3801
+     ],
+     "glow": false
+    }
+   },
+   "tris": 874
+  },
+  "RavensThief": {
+   "parts": {
+    "RavensThief": {
+     "tris": 2026,
+     "centre": [
+      -0.0106,
+      -0.1024,
+      0.4531
+     ],
+     "size": [
+      1.1328,
+      1.2662,
+      3.1062
+     ],
+     "glow": false
+    },
+    "RavensThief_Head": {
+     "tris": 3186,
+     "centre": [
+      0.0,
+      0.4756,
+      -1.2818
+     ],
+     "size": [
+      0.8209,
+      1.5585,
+      1.8965
+     ],
+     "glow": false
+    },
+    "RavensThief_GlowEye": {
+     "tris": 360,
+     "centre": [
+      0.0,
+      0.3497,
+      -1.2067
+     ],
+     "size": [
+      0.566,
+      0.2558,
+      0.2366
+     ],
+     "glow": true
+    },
+    "RavensThief_WingL": {
+     "tris": 738,
+     "centre": [
+      -1.6864,
+      0.2806,
+      0.1346
+     ],
+     "size": [
+      3.1432,
+      0.4504,
+      1.4732
+     ],
+     "glow": false
+    },
+    "RavensThief_Legs": {
+     "tris": 656,
+     "centre": [
+      -0.0002,
+      -0.6375,
+      0.08
+     ],
+     "size": [
+      0.7405,
+      0.475,
+      0.64
+     ],
+     "glow": false
+    },
+    "RavensThief_WingR": {
+     "tris": 738,
+     "centre": [
+      1.6864,
+      0.2806,
+      0.1346
+     ],
+     "size": [
+      3.1432,
+      0.4504,
+      1.4732
+     ],
+     "glow": false
+    }
+   },
+   "tris": 7704
+  },
+  "RavensEyes": {
+   "parts": {
+    "RavensEyes_GlowEyes": {
+     "tris": 560,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.08,
+      0.8262,
+      0.1
+     ],
+     "glow": true
+    }
+   },
+   "tris": 560
   }
  }
 }

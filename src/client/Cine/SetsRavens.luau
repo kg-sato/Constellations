@@ -15,7 +15,7 @@ local V, CF, ANG, rad, sin, cos = Vector3.new, CFrame.new, CFrame.Angles, math.r
 local smooth, span = Sets.Smooth, Sets.Span
 local rgb = Color3.fromRGB
 local WHITE, UP, ZERO = Color3.new(1, 1, 1), Vector3.yAxis, Vector3.zero
-local MIST, DUSK, INK, BLACK, MAGENTA, RING = rgb(228, 217, 230), rgb(196, 170, 214), rgb(30, 24, 46), rgb(6, 4, 12), rgb(240, 96, 255), rgb(255, 104, 226)
+local MIST, DUSK, INK, BLACK, MAGENTA, RING = rgb(206, 168, 244), rgb(214, 172, 226), rgb(30, 24, 46), rgb(6, 4, 12), rgb(240, 96, 255), rgb(255, 104, 226)
 
 WingStage.Poses({
 	ravStepA = { Waist = { -6, 6 }, Neck = { 6, -14 }, LArm = { 8, 0, -30 }, RArm = { 22, 0, 26 }, LElbow = { 44 }, RElbow = { 50 }, LLeg = { 30, 0, -4 }, RLeg = { -20, 0, 4 }, LKnee = { -20 }, RKnee = { -24 } },
@@ -118,27 +118,39 @@ end
 local STAND = V(0, 0, -14) -- here he takes the feather, and here it finds him
 local STUMP = V(3.4, 0, -18.4) -- the raven with the tuft sits on it
 local ARCH, SUN, BIG = V(-16.5, 0, -40), V(0, 38, -98), 3.2 -- its half arch hangs over the road; the sun, and how many times its model's 10 studs
-local TREES = { -- x, z, kind, size, turned. The first four stand by the road, and ravens sit in them
-	{ -20, 26, "A", 1, 40 }, { 25, 8, "A", 1, 200 }, { -25, -8, "A", 1.1, 100 }, { 30, -28, "A", 1.1, 250 }, { 22, 38, "B", 1.1, 120 }, { -25, 6, "B", 1.2, 0 }, { 34, -4, "B", 1.3, 200 }, { -38, -24, "A", 1.2, 300 }, { 44, -46, "A", 1.3, 80 },
-	{ -58, -58, "B", 1.4, 90 }, { 62, -70, "B", 1.4, 330 }, { -22, 62, "A", 1.2, 160 }, { 24, 66, "B", 1.3, 10 }, { 4, 88, "A", 1.4, 250 }, { -48, 40, "B", 1.3, 200 }, { 50, 34, "A", 1.2, 30 },
+local TREES = { -- x, z, kind, size, turned. The first four stand by the road, and ravens sit in them; the last two only stand behind him
+	{ -20, 26, "A", 1, 40 }, { 25, 8, "A", 1, 200 }, { -25, -8, "A", 1.1, 100 }, { 30, -28, "A", 1.1, 250 }, { 22, 38, "B", 1.1, 120 }, { -40, 12, "B", 1.2, 0 }, { 46, -6, "B", 1.3, 200 }, { -44, -34, "A", 1.2, 300 },
+	{ -22, 62, "A", 1.2, 160 }, { 24, 66, "B", 1.3, 10 },
 }
+local WALLS = { { -95, -18, 0.62 }, { 95, -18, 0.62 }, { 0, 138, 0.6 } } -- the walls of section 10 on both sides of the road and behind him: x, z, size
 local CROWNS = { { 11.8, 17.8, 0.3 }, { -4.8, 21.1, 6.2 }, { 8.2, 26.9, 5.2 }, { -3.8, 29.5, -1.4 }, { 7, 32.9, -0.9 }, { -0.4, 35.2, 3.7 } } -- the boughs of the tall tree, in its own space
 local WALL = { { 12.2, 17.6 }, { -1.5, 17.6 }, { 5.5, 28.4 }, { -7.4, 17.6 }, { 1.9, 25.2 }, { 9.1, 25.2 }, { -13.4, 17.6 }, { 0.75, 22.6 }, { -19.4, 17.6 }, { 10.25, 22.6 }, { -25.4, 17.6 }, { -31, 17.6 } } -- and those on the wall, in the wall's
 
-local PALE = { ClockTime = 12.6, Brightness = 1.5, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(126, 117, 146), OutdoorAmbient = rgb(172, 164, 194), AtmosphereDensity = 0.22, AtmosphereColor = rgb(226, 214, 231), AtmosphereDecay = rgb(158, 142, 178) }
-local BURN = { Brightness = 1.3, AtmosphereDensity = 0.16, Ambient = rgb(126, 100, 148), OutdoorAmbient = rgb(166, 138, 192) }
+local AIR = Sets.Section(10, { ClockTime = 16, Brightness = 1.8, Ambient = rgb(104, 88, 140), OutdoorAmbient = rgb(118, 100, 162), AtmosphereColor = rgb(206, 150, 246) }) -- the light of section 10, its haze violet instead of orange
+local BURN = { Brightness = 1.6, AtmosphereColor = rgb(226, 120, 236) }
 
 local function Build(w)
-	local S = { birds = {}, perch = {}, r = {}, q = {} }
+	local S = { birds = {}, perch = {}, r = {}, q = {}, behind = {} }
 	local rng = Random.new(10)
 	S.sky = piece(w.Prop("RavensSky", CF()), "GlowSky").p
-	S.sky.Material, S.sky.Color = Enum.Material.SmoothPlastic, MIST
+	S.sky.Material, S.sky.Color = Enum.Material.SmoothPlastic, WHITE
 	w.Prop("RavensGround", CF())
 	for i, t in TREES do
 		local at = CF(t[1], if i > 4 then -1 else 0, t[2]) * ANG(0, rad(t[5]), 0)
-		Sets.Paint(Sets.Parts(w.Prop("RavensTree" .. t[3], at, t[4]), "Tint"), rgb(50, 42, 68):Lerp(MIST, 1 - math.exp(-(V(t[1], 0, t[2]).Magnitude / 78) ^ 1.4))) -- the farther away, the paler
+		local m = w.Prop("RavensTree" .. t[3], at, t[4])
+		Sets.Paint(Sets.Parts(m, "Tint"), rgb(112, 88, 158):Lerp(MIST, 0.8 * (1 - math.exp(-(V(t[1], 0, t[2]).Magnitude / 78) ^ 1.4)))) -- the farther away, the paler
+		if i > 8 then
+			table.insert(S.behind, m)
+		end
 		for _, p in if i <= 4 then CROWNS else {} do
 			table.insert(S.perch, at * (V(p[1], p[2], p[3]) * t[4]))
+		end
+	end
+	for i, q in WALLS do
+		local at = V(q[1], 76, q[2])
+		local m = w.Prop("AccretionWall", CFrame.lookAt(at, at * V(0, 1, 1) + (if i == 3 then V(0, 0, -138) else ZERO)), q[3])
+		if i == 3 then
+			table.insert(S.behind, m)
 		end
 	end
 	w.Prop("RavensArcade", CF(ARCH))
@@ -164,11 +176,7 @@ local function Build(w)
 	S.thief = raven(w.Prop("RavensThief", CF(0, -400, 0)), V(0.34, 0.2, -0.05), V(0, 0.1, -0.62))
 
 	local sun = w.Prop("RavensSun", CF(SUN), BIG)
-	Sets.Parts(sun, "Disc")[1]:Destroy() -- quite black: a black suit was lost before it
-	local disc = Instance.new("Part")
-	disc.Anchored, disc.CanCollide, disc.CanTouch, disc.CanQuery, disc.CastShadow = true, false, false, false, false
-	disc.Shape, disc.Material, disc.Color = Enum.PartType.Cylinder, Enum.Material.Neon, rgb(46, 28, 76)
-	disc.Size, disc.CFrame, disc.Parent = V(1.6, 19.8 * BIG, 19.8 * BIG), w.Space * CF(SUN) * ANG(0, rad(90), 0), w.Folder
+	Sets.Paint(Sets.Parts(sun, "TintDisc"), rgb(104, 70, 146)) -- not quite black: a black suit was lost before it
 	S.ring = Sets.Parts(sun, "GlowRing")[1]
 	S.ringAt = S.ring.CFrame
 	S.halo = w.Flow({ From = SUN - V(64, 0, 2), To = SUN + V(64, 0, -2), Side = UP, W0 = 128, Speed = 0, Tile = 128, Alpha = 1, Tex = TX.glow })
@@ -223,8 +231,7 @@ end
 
 return WingStage.New({
 	Slot = "Ravens", Tier = 10, Build = Build,
-	Sky = 1, -- never seen, the mist hides it; it gives far things their tint, and the violet one of this section made the mist purple
-	Light = PALE, Haze = MIST, Cloud = MIST:Lerp(WHITE, 0.3), Grade = { Tint = rgb(250, 246, 255), Contrast = 0.1, Saturation = -0.05, In = 0 },
+	Light = AIR.Light, Haze = MIST, Cloud = MIST:Lerp(WHITE, 0.3), Grade = AIR.Grade,
 	Bed = "BedRavens", Cue = "CueRavens", Dust = MIST,
 	Arrive = function(u)
 		return CF(0, 0, 54 - 26 * (1 - (1 - u) ^ 1.6))
@@ -253,10 +260,6 @@ return WingStage.New({
 		for i = 0, 3 do
 			pose(0.1 + 0.25 * i, if i % 2 == 0 then "ravStepB" else "ravStepA", 0.22)
 		end
-		cue(0, { Do = function() -- without the light a sky throws on things: black stays black
-			w.env = { Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale }
-			Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0, 0
-		end })
 		sound(K.cross + 0.35, "RavenCaw", { Volume = 0.6, Pitch = 0.9 })
 		sound(K.touch + 0.2, "RavenCaw", { Volume = 0.5, Pitch = 1.2 })
 		cue(K.answer, { Do = function()
@@ -269,6 +272,10 @@ return WingStage.New({
 	end,
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
+		if not w.lat then -- the sun of the section behind the lens that looks down the road
+			w.lat, Lighting.GeographicLatitude = Lighting.GeographicLatitude, 36
+		end
+		w.Show(S.behind, T < K.cross or T >= K.touch and T < K.answer) -- only two shots look that way
 		local he = w.Space:PointToObjectSpace(me.Feet.Position)
 		me.Look = if T >= K.cross and T < K.touch then w.P(24 * sin((T - K.cross) * 5), 22, -20) else nil
 		-- those on the boughs: one after another turns after him
@@ -297,7 +304,7 @@ return WingStage.New({
 		S.ring.Color = INK:Lerp(RING, on)
 		S.ring.CFrame = S.ringAt * ANG(0, 0, 0.12 * T)
 		S.halo.Transparency = NumberSequence.new(1 - 0.6 * on)
-		S.sky.Color = MIST:Lerp(DUSK, on)
+		S.sky.Color = WHITE:Lerp(DUSK, on)
 	end,
 	Late = function(w, T, K) -- the feather: in the beak; in his hand; it goes into his wings
 		local S, me = w.Set, w.Me
@@ -313,8 +320,6 @@ return WingStage.New({
 		S.key.Parent.CFrame, S.key.Brightness = cf * CF(0, 1.5, -1), if T >= K.touch and T < K.grow + 0.3 then 0.8 else 0
 	end,
 	Clean = function(w)
-		if w.env then
-			Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = w.env[1], w.env[2]
-		end
+		Lighting.GeographicLatitude = w.lat or Lighting.GeographicLatitude
 	end,
 })

@@ -23,12 +23,12 @@ Pictures side by side: `qa/progress/look_game.jpg` (hub and sections 2 to 16), `
 | Wings 6 Galaxy | no | pillow ground |
 | Wings 7 Magma Core | no | smooth pillars, pillow giant, black shadows |
 | Wings 8 Frost Phoenix | no | pillow ice, smooth nest |
-| Wings 9 Cyber Mecha | nearly | plain boxes; section 9 has layered walls |
-| Wings 10 Void Raven | no | smooth trees and arches |
+| Wings 9 Cyber Mecha | yes, since 28 December | was plain boxes; stands between section 9's own walls now |
+| Wings 10 Void Raven | yes, since 28 December | was smooth trees and arches; stands between section 10's own walls now |
 | Wings 11 Olympian | nearly | rounded columns without studs and ledges |
 | Wings 12 Astral Glass | nearly | rounded columns; the glass is fine |
 | Wings 13 Sandglass (approved as a film) | no | pillow stones; keep places, shots and times exactly |
-| Wings 14 World Tree | no | smooth roots, flower and mushrooms, black shadows |
+| Wings 14 World Tree | yes, since 28 December | was smooth roots, flower and mushrooms; stands between section 14's own trunks now |
 | Wings 15 Starsea | no | pillow reef |
 | Wings 16 First Light | no | pillow ground, plain |
 | CALL THEM BACK | no | smooth trees, hay, roofs, pillow stones |

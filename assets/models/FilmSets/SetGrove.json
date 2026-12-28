@@ -4,328 +4,341 @@
   "GroveGround": {
    "parts": {
     "GroveGround": {
-     "tris": 5320,
-     "centre": [
-      0.2115,
-      -0.0885,
-      0.3119
-     ],
-     "size": [
-      127.8037,
-      2.6297,
-      129.252
-     ],
-     "glow": false
-    }
-   },
-   "tris": 5320
-  },
-  "GroveRoots": {
-   "parts": {
-    "GroveRoots_B": {
-     "tris": 3069,
-     "centre": [
-      1.8544,
-      41.3033,
-      -37.5516
-     ],
-     "size": [
-      126.2467,
-      106.8572,
-      91.5328
-     ],
-     "glow": false
-    },
-    "GroveRoots_F": {
-     "tris": 1663,
-     "centre": [
-      -0.3575,
-      29.6144,
-      24.0754
-     ],
-     "size": [
-      118.6719,
-      77.0036,
-      76.5349
-     ],
-     "glow": false
-    }
-   },
-   "tris": 4732
-  },
-  "GroveCrown": {
-   "parts": {
-    "GroveCrown_F": {
-     "tris": 3238,
-     "centre": [
-      0.4764,
-      35.8706,
-      31.7302
-     ],
-     "size": [
-      147.9714,
-      91.4011,
-      79.462
-     ],
-     "glow": false
-    },
-    "GroveCrown_B": {
-     "tris": 3079,
-     "centre": [
-      0.9971,
-      36.6419,
-      -33.2765
-     ],
-     "size": [
-      146.3288,
-      90.4764,
-      80.7942
-     ],
-     "glow": false
-    }
-   },
-   "tris": 6317
-  },
-  "GroveSky": {
-   "parts": {
-    "GroveSky_GlowSky": {
-     "tris": 216,
+     "tris": 9774,
      "centre": [
       0.0,
-      47.8328,
+      1.0,
       0.0
      ],
      "size": [
-      234.7072,
-      132.3344,
-      234.7072
+      132.0,
+      14.0,
+      132.0
      ],
-     "glow": true
+     "glow": false,
+     "stud": "painted"
     }
    },
-   "tris": 216
-  },
-  "GroveDeep": {
-   "parts": {
-    "GroveDeep_GlowDeep": {
-     "tris": 168,
-     "centre": [
-      0.0,
-      -23.675,
-      0.0
-     ],
-     "size": [
-      122.0,
-      44.65,
-      122.0
-     ],
-     "glow": true
-    }
-   },
-   "tris": 168
+   "tris": 9774
   },
   "GroveWater": {
    "parts": {
     "GroveWater_TintWater": {
-     "tris": 252,
+     "tris": 108,
      "centre": [
       0.0,
-      -0.68,
+      -1.8,
       14.5
      ],
      "size": [
-      36.4,
-      0.1,
-      23.4
+      34.0,
+      1.0,
+      21.0
      ],
      "glow": false
     }
    },
-   "tris": 252
+   "tris": 108
   },
   "GroveShroom": {
    "parts": {
     "GroveShroom": {
-     "tris": 418,
+     "tris": 212,
      "centre": [
       0.0,
-      2.2,
+      1.4,
       0.0
      ],
      "size": [
-      4.2,
-      5.6,
-      4.2
+      5.0,
+      5.0,
+      5.0
      ],
      "glow": false
     },
     "GroveShroom_TintCap": {
-     "tris": 456,
+     "tris": 366,
      "centre": [
       0.0,
-      5.335,
+      5.4,
       0.0
      ],
      "size": [
-      9.1,
-      2.17,
-      9.1
+      9.0,
+      2.0,
+      9.0
      ],
      "glow": false
+    },
+    "GroveShroom_GlowSpots": {
+     "tris": 122,
+     "centre": [
+      0.0,
+      2.9,
+      0.0
+     ],
+     "size": [
+      9.0,
+      7.0,
+      9.0
+     ],
+     "glow": true
     },
     "GroveShroom_GlowGills": {
-     "tris": 92,
+     "tris": 34,
      "centre": [
       0.0,
-      4.34,
+      4.15,
       0.0
      ],
      "size": [
-      7.8,
-      0.32,
-      7.8
-     ],
-     "glow": true
-    },
-    "GroveShroom_GlowSpots": {
-     "tris": 396,
-     "centre": [
-      0.4018,
-      5.8049,
-      -0.0936
-     ],
-     "size": [
-      8.1139,
-      1.5415,
-      8.1981
+      7.0,
+      0.5,
+      7.0
      ],
      "glow": true
     }
    },
-   "tris": 1362
+   "tris": 734
   },
-  "GroveBlossom": {
+  "GroveFlower": {
    "parts": {
-    "GroveBlossom_Stalk": {
-     "tris": 416,
+    "GroveFlower_TintPetal": {
+     "tris": 192,
      "centre": [
       0.0,
-      -1.6925,
-      0.0
+      7.0,
+      0.5
      ],
      "size": [
-      1.3054,
-      4.215,
-      1.3054
+      12.0,
+      14.0,
+      3.0
      ],
      "glow": false
     },
-    "GroveBlossom_TintBell": {
-     "tris": 720,
+    "GroveFlower_TintFoot": {
+     "tris": 126,
      "centre": [
       0.0,
-      -5.1412,
+      -2.0,
       0.0
      ],
      "size": [
-      4.6372,
-      3.4056,
-      4.808
+      10.0,
+      6.0,
+      10.0
      ],
      "glow": false
     },
-    "GroveBlossom_GlowHeart": {
-     "tris": 36,
+    "GroveFlower_TintHeart": {
+     "tris": 90,
      "centre": [
       0.0,
-      -5.1,
+      1.5,
       0.0
      ],
      "size": [
-      0.9094,
-      1.7,
-      1.05
+      8.0,
+      3.0,
+      8.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 408
+  },
+  "GroveVeins": {
+   "parts": {
+    "GroveVeins_GlowV3": {
+     "tris": 252,
+     "centre": [
+      -1.25,
+      -106.25,
+      -11.25
+     ],
+     "size": [
+      212.5,
+      17.5,
+      62.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV5": {
+     "tris": 190,
+     "centre": [
+      -1.25,
+      -71.25,
+      -7.5
+     ],
+     "size": [
+      212.5,
+      17.5,
+      55.0
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV6": {
+     "tris": 176,
+     "centre": [
+      2.5,
+      -53.75,
+      1.25
+     ],
+     "size": [
+      220.0,
+      17.5,
+      37.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV2": {
+     "tris": 206,
+     "centre": [
+      1.25,
+      -123.75,
+      -10.0
+     ],
+     "size": [
+      212.5,
+      17.5,
+      60.0
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV4": {
+     "tris": 174,
+     "centre": [
+      1.25,
+      -88.75,
+      -11.25
+     ],
+     "size": [
+      212.5,
+      17.5,
+      62.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV12": {
+     "tris": 84,
+     "centre": [
+      0.0,
+      46.25,
+      0.0
+     ],
+     "size": [
+      210.0,
+      7.5,
+      40.0
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV7": {
+     "tris": 216,
+     "centre": [
+      6.25,
+      -36.25,
+      -5.0
+     ],
+     "size": [
+      217.5,
+      17.5,
+      50.0
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV11": {
+     "tris": 244,
+     "centre": [
+      3.75,
+      33.75,
+      -8.75
+     ],
+     "size": [
+      212.5,
+      17.5,
+      57.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV9": {
+     "tris": 196,
+     "centre": [
+      6.25,
+      -1.25,
+      -5.0
+     ],
+     "size": [
+      212.5,
+      17.5,
+      50.0
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV10": {
+     "tris": 194,
+     "centre": [
+      5.0,
+      16.25,
+      -6.25
+     ],
+     "size": [
+      210.0,
+      17.5,
+      52.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV1": {
+     "tris": 234,
+     "centre": [
+      8.75,
+      -138.75,
+      -18.75
+     ],
+     "size": [
+      207.5,
+      12.5,
+      37.5
+     ],
+     "glow": true
+    },
+    "GroveVeins_GlowV8": {
+     "tris": 258,
+     "centre": [
+      10.0,
+      -18.75,
+      -5.0
+     ],
+     "size": [
+      210.0,
+      17.5,
+      50.0
      ],
      "glow": true
     }
    },
-   "tris": 1172
-  },
-  "GroveLift": {
-   "parts": {
-    "GroveLift": {
-     "tris": 1064,
-     "centre": [
-      0.1956,
-      1.4716,
-      -0.0161
-     ],
-     "size": [
-      6.9915,
-      18.6431,
-      4.531
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1064
-  },
-  "GroveVine": {
-   "parts": {
-    "GroveVine": {
-     "tris": 1292,
-     "centre": [
-      0.1167,
-      12.952,
-      -0.031
-     ],
-     "size": [
-      2.5649,
-      26.1241,
-      2.2718
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1292
-  },
-  "GroveSpray": {
-   "parts": {
-    "GroveSpray": {
-     "tris": 1052,
-     "centre": [
-      0.0122,
-      -0.5035,
-      0.0787
-     ],
-     "size": [
-      18.0299,
-      6.4099,
-      1.3666
-     ],
-     "glow": false
-    }
-   },
-   "tris": 1052
+   "tris": 2424
   },
   "GroveBough": {
    "parts": {
     "GroveBough": {
-     "tris": 2271,
+     "tris": 994,
      "centre": [
-      -0.47,
-      1.1589,
-      -1.0896
+      0.0,
+      1.0,
+      0.0
      ],
      "size": [
-      49.1419,
-      9.8599,
-      5.4523
+      48.0,
+      12.0,
+      6.0
      ],
      "glow": false
     }
    },
-   "tris": 2271
+   "tris": 994
   }
  }
 }
