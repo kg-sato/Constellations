@@ -15,7 +15,7 @@ local smooth, span = Sets.Smooth, Sets.Span
 local rgb = Color3.fromRGB
 local PI = math.pi
 local Kit, put = WingStage.Kit, WingStage.PutAll
-local AIR = Sets.Section(11, { ClockTime = 13.4, Brightness = 2 }) -- the light of section 11, from high in front of the kings
+local AIR = Sets.Section(11, { ClockTime = 13.4, Brightness = 1.5, Ambient = rgb(126, 122, 142), OutdoorAmbient = rgb(166, 160, 182) }) -- the light of section 11 from high in front of the kings, in a hall: cooler, so that white marble does not glare
 local GOLD, WARM, MARBLE = rgb(255, 206, 96), rgb(255, 236, 200), rgb(206, 192, 178)
 local GLOW = rgb(200, 116, 46) -- neon shows much brighter: this is warm gold on the screen
 
@@ -223,7 +223,7 @@ return WingStage.New({
 		local sword = blade(-8 + 14 * bow)
 		if bow ~= S.bow then
 			S.bow = bow
-			pose(w, S.king, 8 * bow, 3 + 9 * bow, 2 + 16 * bow, sword)
+			pose(w, S.king, 12 * bow, 3 + 9 * bow, 2 + 16 * bow, sword)
 			for _, g in S.kings do
 				head(w, g, g.at * CF(0, ROW.waist, 0), 20 * bow)
 			end

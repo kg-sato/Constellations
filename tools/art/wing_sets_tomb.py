@@ -18,7 +18,7 @@ S, P = T.S, T.paint
 W = S.WARM
 F.section(13)
 # the tones of section 13, drawn to the amber of this film's own light, which the owner has approved; nothing in the hall is black
-WARM = dict(Sand=(232, 162, 104), SandL=(248, 198, 130), SandM=(208, 134, 86), Ochre=(186, 108, 70), Rust=(146, 74, 58), RustD=(116, 58, 60), Plum=(98, 48, 74), Copper=(172, 92, 54), Brass=(242, 182, 88), Verd=(34, 184, 174))
+WARM = dict(Sand=(232, 162, 104), SandL=(248, 198, 130), SandM=(208, 134, 86), Umber=(204, 134, 84), Ochre=(186, 108, 70), Rust=(146, 74, 58), RustD=(116, 58, 60), Plum=(98, 48, 74), Copper=(172, 92, 54), Brass=(242, 182, 88), Verd=(34, 184, 174))
 for n, c in WARM.items():
     F.tone(n, c)
 for old, foot, head in (("stone", "Ochre", "Sand"), ("stone2", "SandM", "SandL"), ("dark", "RustD", "Rust"), ("floor", "Ochre", "Sand"), ("bronze", "Rust", "Copper"), ("bronze2", "Copper", "Brass"), ("turq", "Verd", "Verd"), ("socket", "Plum", "Plum")):
@@ -88,7 +88,7 @@ def TombHall():
     side = (g.Z > -90) & (y < 84)
     layers(g, side & (x > 44), side & (x > 42))
     niche = side & (np.abs(np.abs(u) - 14) < 5) & (y > 16) & (y < 36 + np.sqrt(np.maximum(25 - (np.abs(u) - 14) ** 2, 0)))
-    g.put("Plum", niche & (x > 44))                                     # a tall blind window between two piers
+    g.put("Umber", niche & (x > 44))                                    # a tall blind window between two piers
     g.cut(niche & (x < 46))
     for lo, hi, half, key in ((0, 6, 6, "Copper"), (6, 60, 4, "Sand"), (60, 63, 5, "Verd"), (63, 70, 6, "Copper"), (70, 84, 4, "Ochre")):    # the piers
         g.put(key, side & (np.abs(u) < half) & (y > lo) & (y < hi) & (x > 40 - half + 2))
@@ -104,7 +104,7 @@ def TombHall():
     g.put("Verd", (x < 5) & (y > 70) & (y < 76) & (g.Z < -80) & (g.Z > -86))
 
     n = m.cubes(2, (-50, 0, 70), (50, 86, 90), part="Front")            # where he comes in: a wall in layers with blind windows
-    F.wall(n, (0, 0, 80), (98, 84, 14), ("Ochre", "SandM", "Ochre"), "Sand", "RustD", bay=20, floor=28)
+    F.wall(n, (0, 0, 80), (98, 84, 14), ("Ochre", "SandM", "Ochre"), "Sand", "Umber", bay=20, floor=28)      # the windows lie deep in the shade: this comes out as a dark brown
 
     c = m.cubes(2, (-52, 74, -110), (52, 130, 84), part="Roof")
     box = lambda key, x, y, z, w, h, d: c.put(key, c.box((x - w / 2, y - h / 2, z - d / 2), (x + w / 2, y + h / 2, z + d / 2)))      # noqa: E731

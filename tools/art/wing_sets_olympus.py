@@ -387,27 +387,26 @@ def OlympusKingHead():
 
 
 @T.model
-@F.cubed(1.25)
 def OlympusKingUpper():
-    """the elbow lies at 0, -18, 0"""
-    m = T.Set("OlympusKingUpper", grow=1.1, least=300, reach=8)
-    m.add(S.rbox((9.2, 21, 9.8), 3, 2), "stone", at=(0, -8.6, 0))
-    m.add(S.rbox((10.2, 2.6, 10.8), 1), "gold", at=(0, -11.6, 0))
+    """the elbow lies at 0, -18, 0. Few large blocks, as on the statues of section 11"""
+    m = F.Set("OlympusKingUpper", grow=1.3)
+    g = m.cubes(1, (-7, -20, -7), (7, 4, 7))
+    g.put("Marble", g.box((-5, -19, -5), (5, 2, 5)))
+    g.put("Gold", g.box((-6, -13, -6), (6, -10, 6)))
     return m
 
 
 @T.model
-@F.cubed(1)
 def OlympusKingFore():
-    """the middle of the fist lies at 0, -18, 0"""
-    m = T.Set("OlympusKingFore", grow=1.1, least=300, reach=8)
-    m.add(S.rbox((8.6, 18, 9), 2.4, 2, (1.12, 1.12)), "stone", at=(0, -6.6, 0))
-    m.add(S.rbox((9.2, 8, 9.6), 1.6, 1, (1.08, 1.08)), "gold", at=(0, -8.4, 0))
-    m.add(S.rbox((9.8, 1.8, 10.2), .8), "gold2", at=(0, -4.6, 0))
-    m.add(S.rbox((9.2, 1.6, 9.6), .7), "gold2", at=(0, -12.2, 0))
-    m.add(S.rbox((7.6, 7, 8.2), 2.2), "stone", at=(0, -17.6, 0))
-    for i in range(4):
-        m.add(S.rbox((1.9, 5.6, 2.6), .8), "stone", at=(-2.9 + 1.94 * i, -18.2, -3.8))
+    """the middle of the fist lies at 0, -18, 0: an arm, a broad gold cuff, a square fist with four fingers"""
+    m = F.Set("OlympusKingFore", grow=1.3)
+    g = m.cubes(1, (-7, -24, -7), (7, 4, 7))
+    g.put("Marble", g.box((-4, -14, -4), (4, 2, 4)))
+    g.put("Gold", g.box((-6, -13, -6), (6, -4, 6)))
+    g.put("GoldD", g.box((-6, -10, -6), (6, -7, 6)))
+    g.put("Statue", g.box((-4, -22, -4), (4, -13, 4)))
+    for k in range(4):
+        g.put("Statue" if k % 2 else "Marble", g.box((-4 + 2 * k, -22, -5), (-2 + 2 * k, -15, -3)))
     return m
 
 
