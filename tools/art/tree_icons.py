@@ -293,26 +293,36 @@ def airship():
     block((2.5, -5.6, -1.5), (2.4, 1.7, 2.6), ((206, 222, 255), WHITE), (0, 30, 0), .7, part="wing")
 
 
-def crate(wood=((186, 104, 40), (244, 168, 90)), dark=((110, 54, 24), (160, 90, 46)), gold=((255, 146, 0), (255, 214, 50)), blue=((0, 110, 236), (74, 186, 255)), boards=None):
-    """the crate the airship brings: boards, gold corners, blue straps over its lid and a pair of wings on its front (2026-12-25); the better crates: ship_icons.py"""
-    root = Matrix.Rotation(math.radians(-24), 4, "Z")
-    block((0, 0, -.6), (8.0, 8.0, 6.6), dark, bevel=.2, root=root)
-    for i in range(3):
-        block((0, 0, -2.75 + 2.15 * i), (8.6, 8.6, 1.95), boards[i] if boards else wood, bevel=.3, root=root)
-    for x in (-1, 1):
-        for y in (-1, 1):
-            block((x * 3.9, y * 3.9, -.6), (1.7, 1.7, 6.9), dark, bevel=.35, root=root)
-            block((x * 3.9, y * 3.9, -3.6), (2.3, 2.3, 1.7), gold, bevel=.4, root=root)
-    block((0, 0, 3.4), (10.0, 10.0, 1.7), wood, bevel=.45, part="lid", root=root)
-    for s in (-1, 1):
-        block((s * 2.9, 0, 3.5), (1.7, 10.5, 2.1), blue, bevel=.4, part="lid", root=root)
-    block((0, -5.1, 2.6), (2.1, .9, 2.6), gold, bevel=.35, part="lid", root=root)
-    for s in (-1, 1):                                                                                   # the wings
-        for i, (a, long) in enumerate(((38, 3.7), (8, 3.4), (-24, 2.6))):
-            half = ((0, .34), (.3, .47), (.62, .5), (.84, .42), (1, .16))
-            pts = [(u * long, -v * 1.35) for u, v in half] + [(u * long, v * 1.35) for u, v in reversed(half)]
-            plate((s * .25, -4.9 + .2 * i, -1.1), rounded(pts if s > 0 else [(-x, z) for x, z in pts[::-1]], 2), .7, ((214, 230, 255), WHITE), s * a, .25, part="wing", root=root)
-    block((0, -5.0, -1.3), (1.1, 1.1, 1.7), gold, bevel=.35, part="wing", root=root)
+def crate(boards=(((186, 104, 40), (244, 168, 90)), ((166, 88, 32), (226, 146, 72)), ((202, 120, 52), (252, 184, 108))), dark=((84, 40, 24), (130, 72, 44)),
+          iron=((24, 34, 92), (84, 104, 176)), gold=((255, 146, 0), (255, 214, 50)), lock=((255, 170, 0), (255, 220, 40), (255, 250, 150)), lid=None):
+    """the crate the airship brings (2026-12-28, after airship.py's AirshipCrate, in its measures): walls of three planks, dark blue corner irons on gold feet, two gold
+    straps over the lid and down the front, and the lock between them. lid: the colours of a lid without straps, from left to right; the better crates: ship_icons.py"""
+    root, k = Matrix.Rotation(math.radians(-24), 4, "Z"), 3.1
+    put = lambda at, size, col, turn=0, part="", bevel=.3: block((at[0] * k, at[2] * k, (at[1] - 1.6) * k), (size[0] * k, size[2] * k, size[1] * k), col, bevel=bevel, part=part,
+                                                                 root=root @ Matrix.Rotation(math.radians(turn), 4, "Z"))
+    put((0, 1.25, 0), (2.5, 2.1, 2.5), dark)
+    put((0, .2, 0), (2.8, .4, 2.8), dark)
+    for a in (0, 90, 180, 270):
+        for i in range(3):
+            put((0, .75 + .7 * i, -1.28), (2.36, .66, .22), boards[i], a)
+        put((1.22, 1.3, -1.22), (.56, 2.3, .56), iron, a, bevel=.35)
+        put((1.22, .3, -1.22), (.78, .56, .78), gold, a, bevel=.4)
+        put((1.26, 2.62, -1.26), (.66, .68, .66), iron, a, "lid", .35)
+    put((0, 2.6, 0), (3.0, .5, 3.0), dark, 0, "lid")
+    if lid:
+        for i, c in enumerate(lid):
+            w = 2.9 / len(lid)
+            put((w * (i + .5) - 1.45, 2.86, 0), (w + .02, .5, 3.16), c, 0, "lid", .35)
+    else:
+        for i in range(4):
+            put((0, 2.95, .73 * (i - 1.5)), (2.9, .26, .71), boards[i % 3], 0, "lid")
+        for x in (-.72, .72):
+            put((x, 3.08, 0), (.46, .26, 3.1), gold, 0, "lid")
+            put((x, 2.66, -1.56), (.46, .72, .22), gold, 0, "lid")
+    for x in (-.72, .72):
+        put((x, 1.25, -1.44), (.42, 1.9, .2), gold)
+    put((0, 1.5, -1.54), (1.02, 1.02, .34), lock, 0, "lock", .35)
+    put((0, 1.44, -1.74), (.32, .42, .1), dark, 0, "lock", .1)
 
 
 def heart():

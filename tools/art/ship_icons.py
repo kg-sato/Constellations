@@ -270,19 +270,18 @@ def feather():
 
 # ---------------------------------------------------------------- the better crates
 def crate_gold():
-    T.crate(((240, 124, 0), (255, 204, 36)), ((200, 84, 0), (246, 150, 10)), ((255, 190, 30), (255, 250, 170)), ((206, 222, 255), WHITE))
-    named(pillow((6.0, -7.5, 7.6), points(4, 2.4, .9, 7, 1), 1.0, (WHITE, WHITE)), "light")          # the light on its corner
+    T.crate((((240, 128, 0), (255, 206, 36)), ((226, 108, 0), (255, 186, 20)), ((248, 146, 6), (255, 222, 70))), ((176, 70, 0), (222, 120, 4)), ((222, 98, 0), (255, 162, 10)), ((255, 200, 60), (255, 252, 190)),
+            ((206, 222, 255), WHITE))
+    for part, r in (("lid", 2.3), ("light", 2.4)):               # the light on its corner; twice, as the star of the rainbow crate
+        named(pillow((6.0, -7.5, 8.0), points(4, r, r * .375, 7, 1), 1.0, (WHITE, WHITE)), part)
 
 
 def crate_rainbow():
     rows = ((255, 60, 84), (255, 146, 20), (255, 218, 30), (60, 206, 70), (40, 150, 255), (150, 84, 255))
     tone = lambda c: (mix(c, (0, 0, 40), .16), mix(c, WHITE, .22))
-    T.crate(tone(rows[0]), ((96, 40, 190), (150, 96, 246)), ((206, 222, 255), WHITE), ((206, 222, 255), WHITE), [tone(rows[k]) for k in (4, 3, 2)])
-    root = Matrix.Rotation(math.radians(-24), 4, "Z")
-    for k, c in enumerate(rows):                                 # the boards of its lid, over the straps
-        block((-4.25 + 1.7 * k, 0, 3.5), (1.75, 10.7, 2.2), tone(c), bevel=.35, part="lid", root=root)
+    T.crate([tone(rows[k]) for k in (4, 3, 2)], ((74, 28, 160), (112, 60, 210)), ((96, 40, 190), (150, 96, 246)), ((206, 222, 255), WHITE), lid=[tone(c) for c in rows])
     for part, r in (("lid", 2.9), ("star", 3.0)):                # it stands before the lid's edge too, so that one is not drawn across it
-        named(pillow((0, -1.0, 7.4), points(5, r, r * .58), 2.2, ((255, 170, 0), (255, 216, 30), (255, 252, 160))), part)
+        named(pillow((0, -1.0, 8.0), points(5, r, r * .58), 2.2, ((255, 170, 0), (255, 216, 30), (255, 252, 160))), part)
 
 
 # ---------------------------------------------------------------- the ship's upgrades
