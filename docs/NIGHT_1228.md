@@ -8,7 +8,7 @@
 - **Film characters in the same look**: smith, phoenix, ravens, guide star, sea giant, king, falcon, birds of the bell, Boreas and his merchant. Films 6, 7, 8, 10, 11, 13, 15 and Boreas filmed again: no errors, 60 frames a second.
 - **Reveals, merges, gifts, eggs, call back, day 7** filmed with the new pets: no errors.
 - **Loading screen**: the new capybara, also in the tip pictures. Its fur is a little lighter than before.
-- **Sound**: ten moments nearer to other games (click, coins, buying, training note, perfect launch, wing beat, egg pick, legendary reveal, claims, hub music). Quiet mix kept: every sound on its step, nothing cut, no holes. Page to hear old and new: `qa/rp/sound/index.html`.
+- **Sound**: ten moments nearer to other games (click, coins, buying, training note, perfect launch, wing beat, egg pick, legendary reveal, claims, hub music). Quiet mix kept: every sound on its step, nothing cut, no holes. Page to hear old and new (private): https://claude.ai/artifact/8o6m7BNCiPDKCxvRnjJqMg.
 - **The whole game played on a phone shape** with Reduced Motion: new save to the last wings in 92 minutes, 79 flights, no errors. One fault found and mended: the "Call Back" button stayed on the screen at the start of the wing films.
 - **About 90 films recorded again** on PC and phone with the new pets: no errors, all looked at.
 - **Your notes from last night (04:23 to 04:29)**: all done, the answers stand first on the review page. The Aero Jet fault was real and is mended.
