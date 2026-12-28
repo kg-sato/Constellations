@@ -1,4 +1,4 @@
-"""Blender side of tools/gait_film.py: <Id> <frames.txt> <out folder> <name> <views> [still] [secs=a,b] [frames=n]. The first line of the file names the
+"""Blender side of tools/gait_film.py: <Id> <frames.txt> <out folder> <name> <views> [still] [secs=a,b] [frames=n] [from=<folder>]. The first line of the file names the
 parts, each other one is a frame: where the creature stands, and for every part its turn and place against the rest pose (game studs)."""
 import os
 import subprocess
@@ -41,6 +41,7 @@ def joints(pid, mine):
 def main():
     pid, data, out, name, views, *flags = sys.argv[sys.argv.index("--") + 1:]
     opt = dict(a.split("=", 1) for a in flags if "=" in a)
+    F.OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), opt.get("from", F.OUT))
     lines = open(data, encoding="utf-8").read().splitlines()
     names = lines[0].split()
     rows = [x.split(" ")[2:] for x in lines[1:] if x.startswith("F ")]

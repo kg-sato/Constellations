@@ -1,7 +1,7 @@
-"""How each creature's wings lie when they are closed: looks at the models (assets/models/Beasts), tries thousands of turns of every wing about its
+"""How each creature's wings lie when they are closed: looks at the models, tries thousands of turns of every wing about its
 hinge and keeps the one that lies closest along the flank without going through the body or into the ground, leading edge up, tip to the back.
 A bat's or a dragon's wing (creature_bones.BATS) folds up instead: the arm back, the forearm forward again, the fingers together along the back.
-    python tools/wing_folds.py [Id ...] [from=<folder>]        writes src/client/Pets/WingFolds.luau (all) or only prints (some)
+    python tools/wing_folds.py [Id ...] [write] [from=<folder>]        writes src/client/Pets/WingFolds.luau; with Ids it only prints theirs, with Ids and write it renews their rows
 Run it again after the models got a new skin. Pets/PetBody reads the turns; a creature that is not in the list folds by PetBody's own guess."""
 import json
 import pathlib
@@ -15,7 +15,8 @@ import numpy as np
 import creature_bones as B
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BEASTS = LOOK = ROOT / "assets/models/Beasts"
+BEASTS = B.GAME
+LOOK = B.look()                                                                         # who has no model there keeps the wings of the game
 WING = re.compile(r"^(Wing|Under|Echo)\d?[LR]$|^(Wing|Echo)\d[LR]$")
 SOLID = re.compile(r"^(Body|Neck\d?|Chest|Head|Leg|Shin|Mane|Shell|Coil|Tail|Belly|Cloak|Ruff)")
 CLOSED = {"HerculesBeetle"}                                                             # drawn with its wing cases shut
@@ -255,20 +256,22 @@ def fold(pid):
 
 
 def main():
-    global LOOK
-    LOOK = next((ROOT / a[5:] for a in sys.argv if a.startswith("from=")), BEASTS)              # who has no model there keeps the wings of assets/models/Beasts
-    names = [a for a in sys.argv[1:] if not a.startswith("from=")]
+    names = [a for a in sys.argv[1:] if not a.startswith("from=") and a != "write"]
     pets = names or sorted(p.stem for p in BEASTS.glob("*.json") if "parts" in json.loads(p.read_text(encoding="utf-8")) and (BEASTS / f"{p.stem}.glb").exists())
     with ThreadPoolExecutor(8) as pool:
         got = {p: w for p, w in pool.map(fold, pets) if w}
+    file = ROOT / "src/client/Pets/WingFolds.luau"
     rows = "".join("\t%s = { %s },\n" % (p, ", ".join("%s = { %s }" % (n, ", ".join("%g" % x for x in w[n])) for n in sorted(w))) for p, w in got.items())
     if names:
         print(rows)
-        return
-    (ROOT / "src/client/Pets/WingFolds.luau").write_text(
+        if "write" not in sys.argv:
+            return
+        old = re.findall(r"(?m)^\t\w+ = .*\n", file.read_text(encoding="utf-8"))
+        rows = "".join(sorted([r for r in old if r.split()[0] not in names] + rows.splitlines(True)))
+    file.write_text(
         "--!strict\n-- Written by tools/wing_folds.py from the models, do not edit: how each creature's wings lie when they are closed. Wing = its turn about its\n"
         "-- hinge: the axis (x, y, z) and the angle in radians. Pets/PetBody closes them with it.\nreturn {\n" + rows + "} :: { [string]: { [string]: { number } } }\n", encoding="utf-8", newline="\n")
-    print(len(got), "creatures with wings")
+    print(rows.count("\n"), "creatures with wings")
 
 
 if __name__ == "__main__":

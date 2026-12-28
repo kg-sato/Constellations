@@ -2,7 +2,7 @@
 seconds and paints it at the moments asked for; and says how long the first tip stood and when the clouds were shut.
     python tools/loading_preview.py <out folder> [phone] [calm] [load=6] [tap=1.5] [at=0.6,2.5,5] [art=<folder>]
 at = s since the screen came up; art = where load_<name>.png lie that have no id in the script yet (rbxassetid://0).
-The mascot is drawn here from its own model (assets/models/Beasts), flat lit; tools/loading_shot.py shows the real one, in Play."""
+The mascot is drawn here from its own model, flat lit; tools/loading_shot.py shows the real one, in Play."""
 import json
 import math
 import pathlib
@@ -10,6 +10,7 @@ import re
 import struct
 import sys
 
+import creature_bones
 import numpy as np
 import ui_paint
 from PIL import Image, ImageDraw, ImageFilter
@@ -18,7 +19,7 @@ ROOT = ui_paint.ROOT
 SRC = (ROOT / "src/first/LoadingScreen.client.luau").read_text(encoding="utf-8")
 
 
-PET = ROOT / "assets/models/Beasts/AngelCapybara"
+PET = creature_bones.GAME / "AngelCapybara"
 K = (lambda j: j["game_height"] / j["height"])(json.loads(PET.with_suffix(".json").read_text(encoding="utf-8")))  # as large as it stands in the game
 # real places for the mascot, for ui_engine's only survive being asked: r = the three axes, row by row
 REAL = """

@@ -1,15 +1,17 @@
-"""Puts the creatures of tools/art/beasts (assets/models/Beasts/<Id>.glb and .json) into the open place, Edit mode only.
+"""Puts the creatures of tools/art/beasts (<folder>/<Id>.glb and .json) into the open place, Edit mode only. tools/creature_shapes.py does this and all that
+comes before it in one go.
     python tools/studio_lock.py <name> -- python tools/beasts_install.py <Id ...|all> [again] [from=<folder>] [upload]
 all = every finished creature but those in HOLD. A creature whose files have not changed since the last time is skipped (a hash on its template in the
 place, and in assets/models/Beasts/ids.json for the upload); again = also those. upload = only sends the files to Roblox, four at
 a time; that needs no Studio, so do it before you queue for the lock. Prints INSTALLED, same or FAILED for each and ends with
-exit 1 when one failed. A creature with another shape first needs `python tools/creature_shapes.py <Id>` (joints inside, closed wings, far twins) and `python tools/art/raise_seats.py` (where he stands on it in a merge's film). from = the models of another look with the same parts, e.g. from=assets/models/BeastsHybrid (tools/art/beast_hybrid.py);
-both looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and PetsConfig synced.
+exit 1 when one failed. from = the models of another look with the same parts, e.g. from=assets/models/BeastsMix (docs/MIX_LOOK.md); without it the look in
+the game (GAME in tools/creature_bones.py). All looks keep their uploads, so going back costs nothing. Its Footprint in PetsConfig is written too, and
+PetsConfig, WingFolds and FusionWays (where he stands on it in a merge) are synced.
 
 ReplicatedStorage.Assets.Pets.<Id>: an invisible Root at the feet (front -Z) and one MeshPart per JSON part. The template already has its
 size in the game (JSON game_height), so scale 1 is the size Normal. Attributes of the model: Rig "Creature", GameHeight, SeatY (where a
 rider stands), SeatAhead (how far before its middle, if not there), AssetId, Hash. Of a part: Kind (part / face / glow / lid), Motion, JointParent (PetVisualController.motionCF), and an
-Attachment "Joint" at its hinge. An Attachment "Fx_<name>" marks each place an effect comes from (JSON emit), its front the creature's.
+Attachment "Joint" at its hinge. Of an eye: LookRight, LookUp (how far it can slide, Pets/PetEyes). An Attachment "Fx_<name>" marks each place an effect comes from (JSON emit), its front the creature's.
 Parts and lids carry the stud tile, a glow is Neon in its colour, a lid is invisible until the blink.
 Assets.PetsGrey.<Id>: the same shapes in greys, for the rare colours (PetVisualController.applyMutation).
 Assets.PetsFar.<Id> and PetsGrey.<Id>Far: its far twin, one mesh and one for what glows (made by tools/art/beast_far.py, run that first)."""
@@ -24,12 +26,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import creature_bones  # noqa: E402
 import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DIR = ROOT / "assets" / "models" / "Beasts"
+DIR = creature_bones.look()
 FAR = DIR / "far"
-IDS = DIR / "ids.json"                          # Id -> { hash of an uploaded file: its asset id }
+IDS = ROOT / "assets/models/Beasts/ids.json"    # Id -> { hash of an uploaded file: its asset id }, of all looks
 CONFIG = ROOT / "src" / "shared" / "Config" / "PetsConfig.luau"
 HOLD = set("".split())   # Ids here are neither uploaded nor installed: models whose look is not cleared yet (docs/CREATURE_BRIEF.md, last section)
 ONE = threading.Lock()
@@ -83,6 +86,10 @@ for _, p in info.parts do
 	part:SetAttribute("Kind", p.kind)
 	part:SetAttribute("Motion", p.motion)
 	part:SetAttribute("JointParent", p.parent)
+	if p.look then
+		part:SetAttribute("LookRight", v(p.look[1]))
+		part:SetAttribute("LookUp", v(p.look[2]))
+	end
 	part.Parent = out
 	local a = Instance.new("Attachment")
 	a.Name, a.Parent = "Joint", part
@@ -157,6 +164,21 @@ out.Name, grey.Name = info.id, info.id .. "Far"
 root.Name, root.Size, root.Transparency, root.CFrame = "Root", Vector3.one * 0.2, 1, CFrame.identity
 root.Anchored, root.CanCollide, root.CanQuery, root.CanTouch, root.CastShadow, root.Parent = true, false, false, false, false, out
 out.PrimaryPart = root
+local bones = {} -- of the open and of the closed one: its legs, its wings, its tail
+for _, set in { "Far", "FarShut" } do
+	local own, b = m:FindFirstChild(set, true), m:FindFirstChild(set .. "_0", true)
+	if info.meshes[set] and info.bones then -- (the far twins made before 28 December have none)
+		assert(own and b and b:IsA("Bone"), "no bones in " .. set)
+		local at = own.CFrame:ToObjectSpace(b.WorldCFrame)
+		for _, c in b:GetDescendants() do
+			c.CFrame = c.CFrame.Rotation + c.CFrame.Position * info.k
+		end
+		bones[set] = { b, CFrame.new(Vector3.new(table.unpack(info.meshes[set].center)) * info.k) * (at.Rotation + at.Position * info.k) }
+	end
+end
+for _, q in bones do
+	q[1].Parent = nil
+end
 for name, q in info.meshes do
 	local part = m:FindFirstChild(name, true)
 	assert(part and part:IsA("MeshPart"), "no MeshPart " .. name)
@@ -174,6 +196,16 @@ for name, q in info.meshes do
 	part:SetAttribute("Kind", if glows then "glow" else "part")
 	part.Name = string.gsub(name, "^Grey_", "")
 	part.Parent = if grey_ then grey else out
+	if info.bones and not grey_ then -- (the grey one is only a shape for this one: ApplyMesh)
+		local set = if string.find(name, "Shut") then "FarShut" else "Far"
+		local copy = bones[set][1]:Clone()
+		copy.Parent, copy.CFrame = part, part.CFrame:ToObjectSpace(bones[set][2])
+		for key, at in info.bones do
+			local b = if key == "Body" then copy else copy:FindFirstChild(set .. "_" .. key)
+			local off = if b then (b.WorldPosition - Vector3.new(table.unpack(at)) * info.k).Magnitude else 0 -- (one that moves no corner does not come through the upload)
+			assert(off < 0.05, string.format("bone %s is %.2f studs from its place", key, off))
+		end
+	end
 end
 out:SetAttribute("Hash", info.hash)
 for _, q in { { "PetsFar", out }, { "PetsGrey", grey } } do
@@ -213,10 +245,9 @@ def mark(ids):
     sys.path.insert(0, str(ROOT / "tools" / "art"))
     import jsonlock
     now = set()
-    for folder in (IDS.parent, IDS.parent / "boned", ROOT / "assets" / "models" / "BeastsHybrid", FAR):      # the carved look, the same with joints inside, the one of small cubes, the far twins
-        for f in folder.glob("*.glb"):
-            if f.stem not in HOLD:
-                now.add(ids.get(f.stem + (".far" if folder == FAR else ""), {}).get(hashlib.sha256(f.read_bytes()).hexdigest()[:16]))
+    for f in (ROOT / "assets/models").glob("Beasts*/**/*.glb"):      # every look, the same with joints inside, the far twins
+        if f.stem not in HOLD:
+            now.add(ids.get(f.stem + (".far" if f.parent.name == "far" else ""), {}).get(hashlib.sha256(f.read_bytes()).hexdigest()[:16]))
     said = []
 
     def write(rows):
@@ -246,6 +277,10 @@ def read(pet):
         glb = boned
         for p in d["parts"]:
             p["bones"], p["on"] = more["parts"].get(p["name"]), more["hang"].get(p["name"])
+    eyes = creature_bones.gaze(pet, d["parts"])
+    for p in d["parts"]:
+        if p["name"] in eyes:
+            p["look"] = eyes[p["name"]]
     return glb, hashlib.sha256(glb.read_bytes()).hexdigest()[:16], d
 
 
@@ -267,10 +302,10 @@ def far(pet, ids, there, again):
     """its far twin, made from the model of today"""
     glb = FAR / (pet + ".glb")
     d, own = json.loads((FAR / (pet + ".json")).read_text(encoding="utf-8")), json.loads((DIR / (pet + ".json")).read_text(encoding="utf-8"))
-    if d["made_from"] != hashlib.sha256((IDS.parent / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
-        raise RuntimeError("its far twin is out of date: tools/art/beast_far.py " + pet)
+    if d["made_from"] != hashlib.sha256((DIR / (pet + ".glb")).read_bytes()).hexdigest()[:16]:
+        raise RuntimeError("its far twin is out of date: tools/creature_shapes.py " + pet)
     sha = hashlib.sha256(glb.read_bytes()).hexdigest()[:16]
-    info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "glow_color": d.get("glow_color")}
+    info = {"id": pet, "k": own["game_height"] / own["height"], "meshes": d["meshes"], "bones": d.get("bones"), "glow_color": d.get("glow_color")}
     info["hash"] = hashlib.sha256((sha + json.dumps(info, sort_keys=True) + STAGE_FAR).encode()).hexdigest()[:16]
     if there.get(pet + ".far") == info["hash"] and not again:
         return "same"
@@ -286,14 +321,14 @@ def install(pet, ids, there, again):
     asset = upload(pet, glb, sha, ids)
     k = d["game_height"] / d["height"]
     info = {"id": pet, "asset": asset, "hash": mark, "k": k, "high": d["game_height"], "seat": round(d["seat_y"] * k, 3), "ahead": round(d["seat_ahead"] * k, 3) if "seat_ahead" in d else None, "emit": d["emit"], "emit_on": d["emit_on"], "spots": list(d["emit"]),
-            "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox", "bones", "on")},
+            "parts": [{**{n: p.get(n) for n in ("name", "kind", "motion", "glow_color", "pivot_roblox", "bbox_center_roblox", "bones", "on", "look")},
                        "parent": "Body" if re.fullmatch("Leg[MN][LR]", p["name"]) else p.get("parent")} for p in d["parts"]]}     # the middle legs step by themselves (PetGait)
     said = insert("Beast_" + pet, asset, STAGE.replace("__STUD__", STUD).replace("__INFO__", studio.lstr(json.dumps(info))))
     return "INSTALLED " + said[said.index("OK ") + 3:].strip().strip('"')
 
 
 def footprints(pets):
-    """how long or wide each stands at the size Normal, into PetsConfig.Footprint; True when that changed something"""
+    """how long or wide each stands at the size Normal, into PetsConfig.Footprint"""
     text = old = CONFIG.read_bytes().decode("utf-8")
     a = text.index("PetsConfig.Footprint = {")
     z = text.index("} :: { [string]: number }", a)
@@ -307,13 +342,10 @@ def footprints(pets):
     text = text[:a] + table + text[z:]
     if text != old:
         CONFIG.write_bytes(text.encode("utf-8"))
-    return text != old
 
 
 def main():
-    global DIR
     again = "again" in sys.argv
-    DIR = next((ROOT / a[5:] for a in sys.argv[1:] if a.startswith("from=")), DIR)
     every = sorted(p.stem for p in DIR.glob("*.glb") if p.with_suffix(".json").exists())
     want = [a for a in sys.argv[1:] if a not in ("again", "upload") and not a.startswith("from=")]
     if not want:                                # an empty list never means everything: a slip sent unfinished models to Roblox (2026-12-27)
@@ -353,15 +385,15 @@ return "HAVE " .. table.concat(t, " ")""")
     for pet in want:
         try:
             if pet not in every:
-                raise RuntimeError("no finished model in assets/models/Beasts")
+                raise RuntimeError(f"no finished model in {DIR}")
             print(pet, install(pet, ids, there, again), "| far twin", far(pet, ids, there, again), flush=True)
             done.append(pet)
         except Exception as e:
             print(pet, "FAILED", str(e).strip()[-400:], flush=True)
             failed.append(pet)
     mark(ids)
-    if footprints(done):
-        print("PetsConfig.Footprint written;", studio.sync(["PetsConfig"])[-120:])
+    footprints(done)
+    print(studio.sync(["PetsConfig", "WingFolds", "FusionWays"])[-200:])
     print(f"{len(done)} creatures in place, {len(failed)} failed", *failed)
     sys.exit(1 if failed else 0)
 

@@ -8,19 +8,22 @@ The owner: "Make sure they all have well made similar to our new wings, walking 
 | `src/client/Pets/Bodies.luau` | All data: the gaits, one block per body plan, one line per creature (weight, tempo, pride, sneaking, spring, swagger, limp ...). |
 | `src/client/Pets/PetGait.luau` | The body and the legs: the feet that are down carry the body, each footfall pushes it into a spring, a planted foot does not slide. |
 | `src/client/Pets/PetBody.luau` | Everything else: neck, head, jaw, ears, tail, wings, fins, arms, tentacles, what hangs and what trails. It looks at part names and their Motion only, so a new skin with the same parts works. |
+| `src/client/Pets/PetEyes.luau` | The eyes of the cube look and the lids of all: they look where the head is about to turn, blink, grow in the own move and the show, sink halfway at rest. |
 | `src/client/Pets/WingFolds.luau` | How each pair of wings lies when it is closed. Written by `tools/wing_folds.py` from the models. |
-| `tools/creature_bones.py` | Joints inside the meshes: elbow, wrist and fingers of a dragon's wing, two joints in every other wing, in tails, tentacles, large fins and in the body of a fish. It writes `assets/models/Beasts/boned/<Id>.glb`; the installer takes that file when it is there. |
-| `tools/creature_shapes.py` | **The one command after a new model or skin.** It renews the joints, the closed wings and the far twins (open and closed) and checks the walk. Then upload, install, sync WingFolds. |
+| `tools/creature_bones.py` | Joints inside the meshes: elbow, wrist and fingers of a dragon's wing, two joints in every other wing, in tails, tentacles, large fins and in the body of a fish. It writes `<folder>/boned/<Id>.glb`; the installer takes that file when it is there. |
+| `tools/creature_shapes.py` | **The one command after a new model or skin.** It renews the joints, the closed wings, the far twins (open and closed) and where a rider stands, and checks the walk; with `game` it also uploads, installs and syncs. |
+| `tools/art/beast_far.py` | The far twin: one mesh of 2,500 triangles with bones for legs, wings and tail, so that it walks and flies, too (`swing` in PetVisualController). |
 | `tools/gait_film.py` | Films a creature on this PC without Studio, with the game's own pose code. `check` looks at all of them in six seconds: does a foot slide, is a number broken, does a joint snap. |
 | `tools/beasts_look.py gait <Id ...> as=<name>` | The same film in the game. |
 
 ## After a new skin
 ```bash
-python tools/creature_shapes.py <Id ...>                                                   # no Ids = all, about four minutes
-python tools/beasts_install.py <Id ...|all> upload                                         # no Studio needed
-python tools/studio_lock.py <name> -- python tools/beasts_install.py <Id ...|all>
-python tools/studio_lock.py <name> -- python tools/studio.py sync WingFolds
+python tools/creature_shapes.py <Id ...|all> [from=assets/models/BeastsMix] game           # waits for the Studio lock by itself; what is up to date is skipped
+python tools/beasts_look.py eyes <Id ...>                                                  # under the lock: the eyes from near
 ```
+- `from=` names the folder of a look. When all creatures of a look are in the game, change `GAME` in `tools/creature_bones.py`: every tool then reads that folder.
+- It does not save the place. Look at `qa/beasts/raise_1.jpg` (where a rider stands).
+- These hold copies or pictures and have to be made again: the loading screen's mascot (`tools/loading_mascot.luau`, only for the Angel Capybara) and its tips (`tools/art/loading_pets.py`, then `tools/ui_upload.py load_tips`).
 - Part names and hinges have to stay as they are.
 - The six dragon and bat wings (NebulaDragon, StormDragon, RadarBat, HeraldRooster, ParadoxPtero, FrostMammoth) are described in `BATS` in `tools/creature_bones.py` with the points of their builders: shoulder, elbow, wrist, finger ends. A builder that moves them has to move them there, too.
 - EmberWyrm keeps its wings round itself like a cloak. That is its design; its wings do not fold up.
@@ -52,3 +55,5 @@ python tools/studio_lock.py <name> -- python tools/studio.py sync WingFolds
 
 ## Cost
 Measured from the gate with 70 pets, old and new code in turns on a busy PC (`tools/pets_perf.py 80`, the mean of the quietest second): new 1.64, 1.67, 1.83 ms, old 1.57, 1.53, 1.59 ms, 60 pictures a second for the new code. To keep it there, six pets instead of eight have the full life layer (three instead of four on phones), the pets beyond the second nearest move head, tail and wings in every other picture, and from 45 studs on the small parts and the joints inside tails and fins rest.
+
+The cube look (tried on three creatures on 28 December, not in the game yet) has up to 15,900 triangles a creature instead of about 12,000. For that its far twins walk and come nearer: one with bones stands in from 50 studs instead of 70, from 38 instead of 45 on a phone and in Performance Mode, in the pens of others at three quarters of that. The carved ones in the game have none yet and keep the old distances. Measured with 70 pets of three heavy kinds (Nebula Dragon, Lunar Wolf, Marble Cerberus) from the gate, carved look and old distance against cube look and new distance: 384,709 and 378,455 triangles, 273 and 189 draw calls, 1.78 and 1.19 ms of script; from above all pens 746,431 and 816,529 triangles, 60 pictures a second in all of them.

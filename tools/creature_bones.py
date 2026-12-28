@@ -1,7 +1,7 @@
 """Gives the creatures' wings, tails and arms joints inside: a wing gets an elbow, a wrist and (bats and dragons) a joint for every finger, so that it
 folds up along the back; a tail, a tentacle, a fin bends in a wave instead of swinging like a board. Same meshes, same parts, same hinges.
     python tools/creature_bones.py [Id ...] [from=<folder>]
-Reads the models as their builders leave them (assets/models/Beasts/<Id>.glb, .json), writes assets/models/Beasts/boned/<Id>.glb and .json (which bones a
+Reads the models as their builders leave them (<folder>/<Id>.glb, .json), writes <folder>/boned/<Id>.glb and .json (which bones a
 part has and where; the installer takes these files when they are there and of today) and tests itself: every corner is held by its bones in full, and at
 rest nothing moves. After a new skin `python tools/creature_shapes.py` runs this and all else that depends on the shapes."""
 import hashlib
@@ -15,8 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BEASTS = ROOT / "assets/models/Beasts"
-OUT = BEASTS / "boned"
+GAME = ROOT / "assets/models/Beasts"             # the look that stands in the game, change it when all of another look are in: every tool that reads the meshes of the creatures asks look()
 KIND = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 A = np.array
@@ -33,6 +32,11 @@ BATS = {
 }
 WING = re.compile(r"^(Wing|Under|Echo)\d?[LR]$")
 LIMP = re.compile(r"^(Tail\w*|TwinTail|Tentacle\d|Plumes|Fluke|Streamers|Ribbon[LR]?|Hair|Fin\d?[LR]|TwinFin[LR])$")
+
+
+def look(args=None):
+    """the folder named with from= (another look with the same parts, e.g. from=assets/models/BeastsMix), else the look in the game"""
+    return next((ROOT / a[5:] for a in args or sys.argv if a.startswith("from=")), GAME)
 
 
 def read(path):
@@ -129,8 +133,9 @@ def chain(P, pivot, shares, way=None):
 
 
 def make(pid):
-    src = BEASTS / f"{pid}.glb"
-    d = json.loads((BEASTS / f"{pid}.json").read_text(encoding="utf-8"))
+    folder = look()
+    src, out = folder / f"{pid}.glb", folder / "boned"
+    d = json.loads((folder / f"{pid}.json").read_text(encoding="utf-8"))
     j, blob = read(src)
     h, parts = d["height"], {p["name"]: p for p in d["parts"]}
     node = {n["name"]: i for i, n in enumerate(j["nodes"]) if "mesh" in n}
@@ -204,13 +209,13 @@ def make(pid):
                 info["hang"][n] = f"{name}_{order[k]}"
         info["parts"][name] = [{"name": f"{name}_{b[0]}", "up": f"{name}_{b[1]}" if b[1] else None, "at": [round(float(x), 4) for x in b[2]]} for b in bones]
     if info["parts"]:
-        OUT.mkdir(exist_ok=True)
-        write(OUT / f"{pid}.glb", j, blob)
-        (OUT / f"{pid}.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+        out.mkdir(exist_ok=True)
+        write(out / f"{pid}.glb", j, blob)
+        (out / f"{pid}.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     return pid, {n: len(b) for n, b in info["parts"].items()}
 
 
-def closed(pid, folder=BEASTS):
+def closed(pid, folder):
     """for the far twins (tools/art/beast_far.py): what closes the wings of one that stands or walks -> f(part, points in the game's axes) -> points, or None"""
     text = (ROOT / "src/client/Pets/WingFolds.luau").read_text(encoding="utf-8")
     row = re.search(r"(?m)^\t%s = \{(.*)\},$" % pid, text)
@@ -248,12 +253,43 @@ def closed(pid, folder=BEASTS):
     return move
 
 
+def gaze(pid, parts):
+    """eyes that can look (the parts Eye<L|R><n> of the cube look) -> {part: (its slide when it looks right, its slide when it looks up)}, in studs of the file: as
+    far as the hole it lies in has room, a little even where it fills it. The hole is as large as its closed lid; an eye alone in the middle has two half lids"""
+    out = {}
+    if not any(re.fullmatch(r"Eye[LR]\d?", p["name"]) and p["kind"] == "face" for p in parts):
+        return out
+    j, blob = read(look() / f"{pid}.glb")
+    node = {n["name"]: n for n in j["nodes"] if "mesh" in n}
+
+    def corners(name, what="POSITION"):
+        n = node[name]
+        v = [get(j, blob, q["attributes"][what]) for q in j["meshes"][n["mesh"]]["primitives"]]
+        return np.concatenate(v).astype(float) * (-1, 1, -1) + A(n.get("translation", (0, 0, 0)), float) * (-1, 1, -1) if what == "POSITION" else np.concatenate(v)[:, :3]
+    for p in parts:
+        name = p["name"]
+        if not re.fullmatch(r"Eye[LR]\d?", name) or p["kind"] != "face":
+            continue
+        E, other = corners(name), ("R" if name[3] == "L" else "L") + name[4:]
+        mid = (E.min(0) + E.max(0)) / 2
+        n = np.linalg.svd(E - E.mean(0), full_matrices=False)[2][2]                      # the eye is flat: out of its face
+        light = corners(name, "COLOR_0").sum(1)
+        shine = E[light > .97 * light.max()]                                                             # its points of light lie on top
+        n *= np.sign((shine.mean(0) - E.mean(0)) @ n)
+        lids = [q for q in ("Lid" + name[3:], *(["Lid" + other] if "Eye" + other not in node else [])) if q in node]
+        L = np.concatenate([corners(q) for q in lids])
+        ways = []
+        for t in (A((-n[2], 0, n[0])), A((0, 1, 0)) - n * n[1]):                                        # as it turns to its right, as it turns up
+            t /= np.linalg.norm(t)
+            e, l = (E - mid) @ t, (L - mid) @ t
+            ways.append([round(float(x), 4) for x in t * np.clip(min(l.max() - e.max(), e.min() - l.min()) / np.ptp(e), .06, .2) * np.ptp(e)])
+        out[name] = tuple(ways)
+    return out
+
+
 def main():
-    global BEASTS, OUT
-    BEASTS = next((ROOT / a[5:] for a in sys.argv if a.startswith("from=")), BEASTS)
-    OUT = BEASTS / "boned"
     names = [a for a in sys.argv[1:] if not a.startswith("from=")]
-    pets = names or sorted(p.stem for p in BEASTS.glob("*.glb") if not p.stem.startswith("WinterEgg"))
+    pets = names or sorted(p.stem for p in look().glob("*.glb") if not p.stem.startswith("WinterEgg"))
     with ThreadPoolExecutor(8) as pool:
         got = list(pool.map(make, pets))
     for pid, n in got if names else ():

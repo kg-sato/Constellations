@@ -86,6 +86,7 @@ type Data = {
 	feet: Attachment?,
 	glow: any, -- its CreatureAura; `aura` = the older layers of a species without one
 	busy: boolean, -- its signature move plays (PetVisualController)
+	shut: number?, -- a trick with shut eyes: how far (PetVisualController draws the lids)
 	aura: { ParticleEmitter },
 	auraBase: { number },
 	auraM: number,
@@ -1203,8 +1204,8 @@ S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the sa
 
 -- 2026-12-23: the limited pet of the Release Bundle -------------------------------------------------------------------
 
--- a pet's hidden parts (the capybara's bird inside the head, PetLife.BirdAt; the eyelids): how much of them shows
-local BIRD, LIDS = { "Bird", "BirdWingL", "BirdWingR" }, { "LidL", "LidR" }
+-- a pet's hidden parts (the capybara's bird inside the head, PetLife.BirdAt): how much of them shows
+local BIRD = { "Bird", "BirdWingL", "BirdWingR" }
 local hiddenSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local function showHidden(m: Model, names: { string }, seen: number)
 	if (hiddenSeen[m] or 0) ~= seen then
@@ -1262,9 +1263,7 @@ S.FrostMammoth = { -- heavy and a bit clumsy: it tips from side to side, slow ea
 	dur = 3.8,
 	burstAt = 1.05 / 3.8, -- the trunk is up; the sneeze comes 1.72 s later
 	idle = function(h: Data, t: number, a: number): CFrame
-		if not h.trickT then
-			showHidden(h.model, LIDS, 0)
-		end
+		h.shut = nil
 		h.headP += 0.05 * math.sin(t * 0.8) * a
 		h.headR += 0.05 * math.sin(t * 0.6 + 1) * a
 		h.earR += 0.45 * pulse(t, 4.6, 0.7) * a
@@ -1278,7 +1277,7 @@ S.FrostMammoth = { -- heavy and a bit clumsy: it tips from side to side, slow ea
 		local ah = 0.5 * bell(seg(v, 1.85, 2.3)) + smooth(seg(v, 2.25, 2.65)) * (1 - smooth(seg(v, 2.72, 2.82)))
 		local choo = smooth(seg(v, 2.72, 2.82)) * (1 - smooth(seg(v, 3.02, 3.4)))
 		local shake = bell(seg(v, 3.15, 3.8)) * math.sin(v * 24)
-		showHidden(h.model, LIDS, if v > 2.55 and v < 3.15 then 1 else 0)
+		h.shut = if v > 2.55 and v < 3.15 then 1 else 0
 		-- up: the tip stands straight up before the forehead, so the snow rises over the head; curled further it blows into the wool
 		h.trunkP += -0.25 * dip + 1 * up + 0.5 * ah + 0.8 * choo
 		h.trunkC += 0.35 * dip + 0.2 * up + 0.35 * ah - 0.25 * choo
@@ -1304,9 +1303,7 @@ S.SnowLeopard = { -- its long heavy tail curls and uncurls, an ear flicks; trick
 	burstAt = 0.6 / 4.5, -- it lands; it springs up again 2.75 s later
 	aims = "swish",
 	idle = function(h: Data, t: number, a: number): CFrame
-		if not h.trickT then
-			showHidden(h.model, LIDS, 0)
-		end
+		h.shut = nil
 		h.tailC += (0.08 + 0.12 * math.sin(t * 0.9)) * a -- never curled further than it is built: the tip stays clear of the wing
 		h.headY += 0.12 * math.sin(t * 0.5 + 1) * a
 		h.earR += 0.5 * pulse(t, 3.7, 0.22) * a
@@ -1319,7 +1316,7 @@ S.SnowLeopard = { -- its long heavy tail curls and uncurls, an ear flicks; trick
 		local wrap = smooth(seg(v, 0.3, 1)) * (1 - smooth(seg(v, 3.25, 3.6)))
 		local rest = smooth(seg(v, 0.6, 1.1)) * (1 - smooth(seg(v, 3.15, 3.4)))
 		local shake = bell(seg(v, 3.8, 4.5)) * math.sin(v * 24)
-		showHidden(h.model, LIDS, if v > 1.15 and v < 3.15 then 1 else 0)
+		h.shut = if v > 1.15 and v < 3.15 then 1 else 0
 		h.tailR += 1.25 * wrap
 		h.tailY -= 0.86 * wrap
 		h.tailC += 0.2 * wrap + 0.05 * rest * math.sin(v * 3)

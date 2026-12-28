@@ -193,7 +193,7 @@ function M.New(species: string, rig: any, seed: number): any
 		end
 	end
 	B = { P = P, rows = rows, gait = gait, h = h, neck = neck, turn = {} :: { [number]: CFrame }, R = Random.new(seed), t = seed % 7, tick = 0,
-		lookY = 0, lookP = 0, goY = 0, goP = 0, lookAt = 0, headY = 0, vHeadY = 0, headX = 0, vHeadX = 0, neckY = 0, vNeckY = 0, wasBx = 0, wasBz = 0, wasBy = 0, wx = 0, wy = 0, wz = 0,
+		lookY = 0, lookP = 0, toY = 0, toP = 0, goY = 0, goP = 0, lookAt = 0, headY = 0, vHeadY = 0, headX = 0, vHeadX = 0, neckY = 0, vNeckY = 0, wasBx = 0, wasBz = 0, wasBy = 0, wx = 0, wy = 0, wz = 0,
 		fold = if gait.home == "ground" or gait.home == "both" or gait.home == "air" then P.Wing.fold else 0, vFold = 0, ruffle = -1, ruffleAt = 3 + seed % 5, flick = -1, flickAt = 1 + seed % 3, ear = 1, snap = -1, snapAt = 4 + seed % 6, held = 0 }
 	return B
 end
@@ -244,6 +244,7 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 		toY, toP = 0, 0
 	end
 	toY += clamp(0.34 * a.turn, -0.62, 0.62) * (1 - 0.3 * air)
+	B.toY, B.toP = toY, toP -- its eyes are there first (Pets/PetEyes)
 	B.headY, B.vHeadY = spring(B.headY, B.vHeadY, toY, P.LookW, 0.72, dt)
 	B.headX, B.vHeadX = spring(B.headX, B.vHeadX, toP, P.LookW, 0.8, dt)
 	B.neckY, B.vNeckY = spring(B.neckY, B.vNeckY, toY, 0.62 * P.LookW, 0.8, dt)

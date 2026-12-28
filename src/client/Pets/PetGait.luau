@@ -289,6 +289,16 @@ function M.Stride(a: Actor, fast: boolean): number
 	return if g.hop then 1.1 * math.max(a.L, 0.3 * a.h) / g.duty * g.reach else g.reach * a.fit[g] * a.L / g.duty
 end
 
+-- a leg of the far twin, which is one piece without a knee, after so many studs of its way
+function M.Afar(a: Actor, l: Limb, walked: number): CFrame
+	local f, up = footAt(a.walk, (walked / M.Stride(a, false) - (a.walk.legs[l.key] or 0)) % 1)
+	f *= a.fit[a.walk]
+	if l.out > 0 then
+		return CFrame.Angles(0, l.side * math.atan(f * a.L / l.out), 0.5 * l.side * up)
+	end
+	return CFrame.new(0, 0.6 * up * a.L, 0) * CFrame.Angles(math.atan(f), 0, 0)
+end
+
 -- how fast the pet walks (or flies) by itself; longer legs step slower
 function M.Speed(a: Actor, fast: boolean): number
 	if a.air > 0.5 or a.home == "hover" then

@@ -74,5 +74,6 @@ qa/**/*.html
 tools/to_drive.csv
 qa/lab/
 
-# made from the models beside them by tools/creature_bones.py (206 MB); python tools/creature_shapes.py makes them again
-assets/models/Beasts/boned/
+# made from the models beside them, hundreds of MB; python tools/creature_shapes.py makes them again
+assets/models/Beasts*/boned/
+assets/models/BeastsMix/far/

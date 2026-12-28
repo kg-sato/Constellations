@@ -1,11 +1,12 @@
 """Where he stands on each creature in "The raising", the third short film of a merge (src/client/Cine/FusionWays.luau). Needs no Blender and no Studio:
-    python tools/art/raise_seats.py [sheet] [Id ...]
-Reads assets/models/Beasts/<Id>.glb and .json as large as the film shows them, tries every spot of the creature from above and writes the best one of
+    python tools/art/raise_seats.py [sheet] [Id ...] [write] [from=<folder>]
+Reads <folder>/<Id>.glb and .json (the look in the game, or the one after from=) as large as the film shows them, tries every spot of the creature from above and writes the best one of
 each into the table SEATS of the film: the part he stands on, how far to its right, how high and how far back (its front is -Z, at the size Normal),
 and how many degrees his legs are apart: a narrow back wants his feet together, one with a ridge has it between them.
 Run it again when a creature is new or has another shape. A good spot carries both feet, has nothing standing up through him (horns, hair, fins, a
 halo), is on the back or the shoulders rather than on the head, is not down at its feet, and is not hidden from the last lens, which looks at the two half from the side.
-sheet = also draws them, he a man of blocks, into qa/beasts/raise_<n>.jpg. With names only those are measured and drawn, and nothing is written."""
+sheet = also draws them, he a man of blocks, into qa/beasts/raise_<n>.jpg. With names only those are measured and drawn, and nothing is written; with
+names and write only their places in the table are renewed."""
 import json
 import pathlib
 import re
@@ -15,7 +16,10 @@ import sys
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DIR, FILM = ROOT / "assets/models/Beasts", ROOT / "src/client/Cine/FusionWays.luau"
+sys.path.insert(0, str(ROOT / "tools"))
+import creature_bones  # noqa: E402
+
+DIR, FILM = creature_bones.look(), ROOT / "src/client/Cine/FusionWays.luau"
 CELL = 0.1                                          # studs, in the film
 VOID = -99.0                                       # nothing there
 STANDS_ON = re.compile(r"(Body|Chest|Shell|Roof|Neck|Head|Crown|Arm|Fore|Case)\d?[LR]?$")
@@ -169,7 +173,7 @@ def sheet(all_, n):
 
 
 def main():
-    named = [a for a in sys.argv[1:] if a != "sheet"]
+    named = [a for a in sys.argv[1:] if a not in ("sheet", "write") and not a.startswith("from=")]
     config = (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
     ids = named or sorted(f.stem for f in DIR.glob("*.json") if f'Id = "{f.stem}"' in config)      # not the eggs
     from concurrent.futures import ProcessPoolExecutor
@@ -178,10 +182,13 @@ def main():
     for m in found:
         if named or m["gap"] > 0.5 or m["through"] > 0.1 or m["hidden"] > 0.3:
             print("%-18s on %-6s at %5.2f %5.2f %5.2f  gap %.2f through %.2f hidden %.2f legs %d" % (m["id"], m["part"], *m["at"], m["gap"], m["through"], m["hidden"], m["apart"]))
-    if not named:                                   # a beetle's wing cases lie shut on its back: he goes with that, not with their flutter
+    if not named or "write" in sys.argv:            # a beetle's wing cases lie shut on its back: he goes with that, not with their flutter
         cells = ["%s=%s,%g,%g,%g,%d" % (m["id"], re.sub("^(Case|Wing).", "Body", m["part"]), *(round(float(v), 2) + 0.0 for v in m["at"]), m["apart"]) for m in found]
-        rows = ["\t" + " ".join(cells[i:i + 5]) for i in range(0, len(cells), 5)]
         text = FILM.read_bytes().decode("utf-8")
+        if named:
+            old = re.search(r"-- SEATS, written by tools/art/raise_seats\.py\r?\n.*?\[\[(.*?)\]\]", text, re.S)[1].split()
+            cells = sorted([c for c in old if c.split("=")[0] not in named] + cells, key=lambda c: c.split("=")[0])
+        rows = ["\t" + " ".join(cells[i:i + 5]) for i in range(0, len(cells), 5)]
         new, n = re.subn(r"(-- SEATS, written by tools/art/raise_seats\.py\r?\n.*?\[\[\r?\n).*?(\]\])", lambda q: q[1] + "\n".join(rows) + "\n" + q[2], text, flags=re.S)
         assert n == 1, "no table SEATS in " + str(FILM)
         FILM.write_bytes(new.encode("utf-8"))

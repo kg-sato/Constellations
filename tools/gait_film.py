@@ -1,6 +1,6 @@
 """Films how the creatures walk, turn, stand and fly, on this PC, without Studio: the game's own pose code (src/client/Pets, the poseRig of
-PetVisualController) moves the models of assets/models/Beasts, Blender draws them.
-    python tools/gait_film.py <Id ...|all> [as=<name>] [rev=<git revision>] [side|front] [still] [secs=<from>,<to>] [frames=<n>]
+PetVisualController) moves the models of the look in the game (or the one after from=), Blender draws them.
+    python tools/gait_film.py <Id ...|all> [as=<name>] [rev=<git revision>] [side|front] [still] [secs=<from>,<to>] [frames=<n>] [from=<folder>]
 rev = the code as it was then (to see before beside after). Each creature stands, sets out, walks, turns, stops; one that flies takes off, flies a bend
 and lands. Writes qa/gait/<name>_<Id>_<view>.mp4 and <name>_<Id>.jpg (twelve moments of each view); still = no films, only the pictures.
 Without Ids but with check: every creature, no pictures: does a foot slide or go into the ground, is a number broken, does a joint snap."""
@@ -13,6 +13,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import creature_bones  # noqa: E402
 import econ_local as E  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -183,10 +184,10 @@ end"""
 
 
 def creature(pid):
-    d = json.loads((ROOT / "assets/models/Beasts" / f"{pid}.json").read_text(encoding="utf-8"))
+    d = json.loads((creature_bones.look() / f"{pid}.json").read_text(encoding="utf-8"))
     k = d["game_height"] / d["height"]
     row = lambda v: "{" + ",".join("%.4f" % (x * k) for x in v) + "}"                    # noqa: E731
-    f = ROOT / "assets/models/Beasts/boned" / f"{pid}.json"
+    f = creature_bones.look() / "boned" / f"{pid}.json"
     more = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"parts": {}, "hang": {}}
     inner = lambda n: "{" + ",".join('{"%s","%s",%s}' % (b["name"], b["up"] or "", row(b["at"])) for b in more["parts"][n]) + "}" if n in more["parts"] else "nil"                                                                # noqa: E731
     parts = ",".join('{"%s","%s","%s",%s,%s,"%s",%s,%s,%s}' % (p["name"], p["motion"], p["kind"], row(p["bbox_size_roblox"]), row(p["bbox_center_roblox"]), p["parent"] or "", row(p["pivot_roblox"]), inner(p["name"]),
@@ -224,7 +225,7 @@ def main():
     word = {a for a in args if a in ("side", "front", "still", "check", "all")}
     pets = [a for a in args if "=" not in a and a not in word]
     if "all" in word or "check" in word and not pets:
-        pets = sorted(p.stem for p in (ROOT / "assets/models/Beasts").glob("*.json") if "parts" in json.loads(p.read_text(encoding="utf-8")) and not p.stem.startswith("WinterEgg"))
+        pets = sorted(p.stem for p in creature_bones.look().glob("*.json") if "parts" in json.loads(p.read_text(encoding="utf-8")) and not p.stem.startswith("WinterEgg"))
     if not pets:
         sys.exit(__doc__)
     if "check" in word:
@@ -241,7 +242,7 @@ def main():
         return
     OUT.mkdir(parents=True, exist_ok=True)
     views = [v for v in ("side", "front") if v in word] or ["side", "front"]
-    flags = (["still"] if "still" in word else []) + [f"{k}={v}" for k, v in opt.items() if k in ("secs", "frames")]
+    flags = (["still"] if "still" in word else []) + [f"{k}={v}" for k, v in opt.items() if k in ("secs", "frames")] + ["from=" + creature_bones.look().relative_to(ROOT).as_posix()]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda p: shoot(p, opt.get("as", "now"), opt.get("rev"), views, flags), pets))
 

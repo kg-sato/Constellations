@@ -1,8 +1,10 @@
-"""Renews everything that depends on the shapes of the creatures. Run it after a creature got a new model or a new skin, then upload and install it.
-    python tools/creature_shapes.py [Id ...] [from=<folder>]                          no Ids = all
-1. tools/creature_bones.py: the joints inside wings, tails, fins and arms     2. tools/wing_folds.py: how the wings lie when they are closed (always
-all of them, it is one file)     3. tools/art/beast_far.py: the far twins, open and closed     4. tools/gait_film.py check: does everyone still stand firm
-from = the models of another look, e.g. from=assets/models/BeastsMix; the far twins are always made from assets/models/Beasts."""
+"""The one way from a creature's model to the game. Run it after a creature got a new model or a new skin; what is up to date is skipped, so it can be repeated.
+    python tools/creature_shapes.py <Id ...|all> [from=<folder>] [game]
+1. tools/creature_bones.py: the joints inside wings, tails, fins and arms     2. tools/wing_folds.py: how the wings lie when they are closed
+3. tools/art/beast_far.py: the far twins, open and closed     4. tools/art/raise_seats.py: where he stands on it in a merge's film (look at qa/beasts/raise_1.jpg)
+5. tools/gait_film.py check: does everyone still stand firm
+game = then also: 6. upload (needs no Studio), 7. wait for the Studio lock, install, sync WingFolds, FusionWays and PetsConfig. It does not save the place.
+from = the models of another look, e.g. from=assets/models/BeastsMix; without it the look in the game (GAME in tools/creature_bones.py)."""
 import pathlib
 import subprocess
 import sys
@@ -17,14 +19,19 @@ def run(*args):
 
 
 def main():
-    pets = [a for a in sys.argv[1:] if not a.startswith("from=")]
     look = [a for a in sys.argv[1:] if a.startswith("from=")]
-    run("tools/creature_bones.py", *pets, *look)
-    run("tools/wing_folds.py", *look)
-    if not look:
-        run("tools/art/turn.py", "tools/art/beast_far.py", *(pets or ["all"]))
-    run("tools/gait_film.py", "check", *pets)
-    print("Now: python tools/beasts_install.py", *(pets or ["all"]), *look, "upload, then the same without upload under the Studio lock, and sync WingFolds.")
+    pets = [a for a in sys.argv[1:] if a not in ("game", *look)]
+    if not pets:                                    # an empty list never means everything
+        sys.exit(__doc__)
+    some = [] if pets == ["all"] else pets
+    run("tools/creature_bones.py", *some, *look)
+    run("tools/wing_folds.py", *some, "write", *look)
+    run("tools/art/turn.py", "tools/art/beast_far.py", *pets, *look)
+    run("tools/art/raise_seats.py", *some, "write", "sheet", *look)
+    run("tools/gait_film.py", "check", *some, *look)
+    if "game" in sys.argv:
+        run("tools/beasts_install.py", *pets, *look, "upload")
+        run("tools/studio_lock.py", "creatures", "--", sys.executable, "tools/beasts_install.py", *pets, *look)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ sections every installed creature of a section in the pen next to his (the serve
 reel     every creature of a section: four moments of its signature move and two of it walking past the camera -> section_<n>_reel.jpg, a clip of each: reel_<Id>.mp4
 gait     <Id ...>, close, once from the side and once from the front quarter: it stands, sets out, walks, turns, stops; one that flies then takes off,
          flies a bend and lands -> gait_<as>_<Id>_side.mp4 and _front.mp4 (as=<word>, else now), gait_<as>.jpg = twelve pictures of each view
+eyes     <Id ...>, its head from near: it stands and looks about, makes its own move, then rests till its lids sink -> eyes_<as>_<Id>_head.mp4, eyes_<as>_1.jpg =
+         24 pictures of each
 behind   <Id ...>: he runs through the hub, turns and jumps with each of them behind him (mut=<a rare colour>) -> behind_<Id>.mp4 and .jpg
 fly      <Id ...>: a real flight with each of them behind him, from his own camera -> fly_<Id>.mp4 and .jpg
 gate     the same for <Id ...>, not on the stage but on the lawn before the gate of his pen, seen from a player's eyes -> gate_reel.jpg, gate_<Id>.mp4
@@ -147,6 +149,23 @@ task.spawn(function()
 end)
 task.wait(1)
 return string.format('LONG %%.1f', long)"""
+EYES = STAGE + """
+local id = '%s' --%s
+local m, rig, walk = make(id, base)
+local mv = Moves.New(rig, m, id) rig.move = mv
+local _, s = m:GetBoundingBox() beside(base * CFrame.new(-80, 0, 0))
+local head = m:FindFirstChild('EyeL', true) or m:FindFirstChild('LidL', true) or m:FindFirstChild('Head', true)
+local other = m:FindFirstChild('EyeR', true) or m:FindFirstChild('LidR', true) or head
+local at = (head.Position + other.Position) / 2 local far = math.max(3.2 * (head.Position - other.Position).Magnitude, 6 * head.Size.Y, 0.3 * rig.h)
+look(at + Vector3.new(0.45, 0.1, -1).Unit * far, at)
+workspace:SetAttribute('QABeast', 0)
+task.spawn(function() local t, done = 0, false
+	while m.Parent do local dt = RS.RenderStepped:Wait()
+		if workspace:GetAttribute('QABeast') == 1 then t += dt end
+		if t > 6 and not done and mv then done = true mv:Play(true) end
+		walk(0, dt, false) end end)
+task.wait(1)
+return string.format('LONG %%.1f', 6 + (if mv then mv.move.Time else 0) + 13)"""
 WALK = STAGE + """
 local id, big, list = '%s', 1, {}
 for i, how in { 'stand', 'walk 0', 'walk 0.25', 'walk 0.5', 'run 0', 'run 0.5' } do
@@ -513,21 +532,22 @@ def ids(n):
 local m = game.ReplicatedStorage.Assets.Pets:FindFirstChild(d.Id) if ({n} == 17 or d.Section == {n}) and m and m:GetAttribute('GameHeight') then table.insert(r, d.Id) end end return table.concat(r, ' ')""", "Server"))[1])
 
 
-def gait(pets, name, pool):
-    """both views of each -> a strip of twelve pictures a view"""
+def gait(pets, name, pool, eyes=False):
+    """both views of each -> a strip of twelve pictures a view; eyes = one view, its head, 24 pictures"""
+    film, name, many = (EYES, "eyes_" + name, 24) if eyes else (GAIT, "gait_" + name, 12)
     def strip(pet, src, long, view):
-        out = OUT / f"gait_{name}_{pet}_{view}.mp4"
+        out = OUT / f"{name}_{pet}_{view}.mp4"
         had = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True).stdout or 0)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, had - long):.2f}", "-i", src, "-an", "-vf", "crop=ih*1.35:ih,scale=720:-2", "-c:v", "libx264", "-crf", "22", str(out)])
         png = OUT / f"_{pet}_{view}.png"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-vf", f"fps={12 / long:.4f},scale=300:-2,tile=12x1", "-frames:v", "1", str(png)])
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-vf", f"fps={many / long:.4f},scale=300:-2,tile=12x{many // 12}", "-frames:v", "1", str(png)])
         im = Image.open(png).convert("RGB").copy() if png.exists() else None
         png.unlink(missing_ok=True)
         return im
     jobs = []
     for pet in pets:
-        for view in ("side", "front"):
-            m = re.search(r"LONG ([\d.]+)", cli(GAIT % (pet, "true" if view == "front" else "false")))
+        for view in ("head",) if eyes else ("side", "front"):
+            m = re.search(r"LONG ([\d.]+)", cli(film % (pet, "true" if view == "front" else "false")))
             if not m:
                 print(pet, "FAILED", flush=True)
                 break
@@ -544,10 +564,10 @@ def gait(pets, name, pool):
         part = rows[n:n + 12]
         sheet = Image.new("RGB", (W, (H + 18) * len(part)), (20, 20, 30))
         for i, (p, v, im) in enumerate(part):
-            ImageDraw.Draw(sheet).text((4, i * (H + 18) + 3), f"{p}, {v}: stands, sets out, walks, turns, stops", fill=(255, 255, 255))
+            ImageDraw.Draw(sheet).text((4, i * (H + 18) + 3), f"{p}, {v}: " + ("looks about, its own move, rests" if eyes else "stands, sets out, walks, turns, stops"), fill=(255, 255, 255))
             sheet.paste(im.crop((0, 0, W, H)), (0, i * (H + 18) + 18))
-        sheet.save(OUT / f"gait_{name}_{n // 12 + 1}.jpg", quality=86)
-        print("PICTURE", OUT / f"gait_{name}_{n // 12 + 1}.jpg", flush=True)
+        sheet.save(OUT / f"{name}_{n // 12 + 1}.jpg", quality=86)
+        print("PICTURE", OUT / f"{name}_{n // 12 + 1}.jpg", flush=True)
 
 
 BEHIND = LP + """p.CameraMode = Enum.CameraMode.Classic local c, RS = workspace.CurrentCamera, game:GetService('RunService')
@@ -647,8 +667,8 @@ for i = 1, 160 do task.wait(0.5) local m = workspace.PetVisuals.Pedestals:FindFi
 
 
 def main():
-    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap", "signs")]
-    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap", "signs", "clip") and not a.startswith(("as=", "mut="))]
+    kinds = [a for a in sys.argv[1:] if a in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "eyes", "behind", "fly", "roam", "bird", "swap", "signs")]
+    pets = [a for a in sys.argv[1:] if a not in ("moves", "walk", "colours", "pen", "sections", "reel", "gate", "gait", "eyes", "behind", "fly", "roam", "bird", "swap", "signs", "clip") and not a.startswith(("as=", "mut="))]
     if "signs" in kinds:
         pets = ["NebulaDragon", "MagmaHound", "MarbleCerberus", "ZenithGiraffe"]
     if "bird" in kinds:
@@ -693,6 +713,8 @@ def main():
             done = [("gate", reel(pets, pool, "gate"))]
         if "gait" in kinds:
             gait(pets, next((a[3:] for a in sys.argv if a.startswith("as=")), "now"), pool)
+        if "eyes" in kinds:
+            gait(pets, next((a[3:] for a in sys.argv if a.startswith("as=")), "now"), pool, True)
         for k in ("behind", "fly"):
             if k in kinds:
                 follow(pets, k)
@@ -703,7 +725,7 @@ def main():
                 cli('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1')
         if "bird" in kinds:
             bird()
-        if {"sections", "reel", "gate", "gait", "behind", "fly", "roam", "bird", "swap"} & set(kinds):
+        if {"sections", "reel", "gate", "gait", "eyes", "behind", "fly", "roam", "bird", "swap"} & set(kinds):
             pets = []
         if "pen" in kinds:
             pen(pets)

@@ -39,6 +39,7 @@ local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
 local PetLife = require(PetsDir:WaitForChild("PetLife", 10) :: ModuleScript)
 local PetMenuLife = require(PetsDir:WaitForChild("PetMenuLife", 10) :: ModuleScript)
 local PetPenLife = require(PetsDir:WaitForChild("PetPenLife", 10) :: ModuleScript)
+local PetEyes = require(PetsDir:WaitForChild("PetEyes", 10) :: ModuleScript)
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript)
 
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
@@ -59,6 +60,7 @@ type Rig = {
 	gait: PetGait.Actor,
 	bones: { [number]: any }, -- the joints inside its wings and tail, part by part (PetBody.Bones)
 	body: any, bodyAt: number, open: boolean?, every: number?, -- its Pets/PetBody and when that was last asked; open = shown with its wings spread; every = seconds between two askings
+	eyes: any, blind: boolean?, -- its Pets/PetEyes; blind = they rest: another player's in Performance Mode
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	move: any, -- its signature move (a CreatureMoves handle), nil for a pet without one
@@ -92,8 +94,8 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 -- 2026-12-27: a creature is 20 to 60 parts, and each is a draw call. Where they can no longer be told apart its far twin stands in: one
--- mesh of 1,500 triangles and one for what glows (Assets.PetsFar, tools/art/beast_far.py)
-type Twin = { model: Model, parts: { BasePart }, offs: { CFrame }, shut: Twin? } -- shut = its other set of parts: wings closed, or open
+-- mesh of 2,500 triangles and one for what glows (Assets.PetsFar, tools/art/beast_far.py)
+type Twin = { model: Model, parts: { BasePart }, offs: { CFrame }, bones: { any }, shut: Twin? } -- bones = its legs, wings and tail; shut = its other set of parts: wings closed, or open
 type Display = {
 	rig: Rig, plot: number, walk: PenWalk.Walk,
 	frame: CFrame, -- plot-local to world, on the slab
@@ -112,7 +114,7 @@ type Display = {
 	species: string, rarity: string, life: any, pl: any, place: CFrame?, seen: boolean?, lifeOn: boolean?, faded: boolean?,
 	thin: number, -- 0..1: how far it is faded out, in a crowded far pen in Performance Mode (low)
 	scale: number, mut: string,
-	twin: Twin?, far: number, -- 0..1: how far its far twin has taken its place
+	legs: boolean, twin: Twin?, far: number, -- 0..1: how far its far twin has taken its place
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
@@ -518,8 +520,9 @@ local function makeRig(model: Model): Rig
 		end
 	end
 	local rig = { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
-		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes, body = nil :: any, bodyAt = 0, bones = bones }
+		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes, body = nil :: any, bodyAt = 0, bones = bones, eyes = nil :: any, lidV = {}, lidOn = {} }
 	rig.body = PetBody.New(gait.species, rig, math.random(1, 1e6))
+	rig.eyes = PetEyes.New(rig, math.random(1, 1e6))
 	return rig
 end
 
@@ -600,6 +603,23 @@ local function bodyTurns(rig: Rig, open: boolean, tame: boolean, far: boolean): 
 	return turns
 end
 
+-- one lid, v = how far it is shut (0..1): it comes down from its upper edge, and is as wide there as a round eye. A size and a transparency are costly writes:
+-- only what changed. o = where it lies when it is shut, sv = the size of its creature (a squash)
+local NONE, ONE = {}, Vector3.one
+local function drawLid(rig: Rig, i: number, v: number, o: CFrame, s0: Vector3, sv: Vector3, resize: boolean): CFrame
+	local on, vy = v >= 0.03, math.max(v, 0.03)
+	if on ~= rig.lidOn[i] then
+		rig.lidOn[i], rig.lidV[i] = on, nil -- its size may be from an earlier squash
+		rig.parts[i].Transparency = if on then 0 else 1
+	end
+	if on and (resize or not rig.lidV[i] or math.abs(vy - rig.lidV[i]) > 0.01) then
+		rig.lidV[i] = vy
+		local wide = math.sqrt(vy * (2 - vy))
+		rig.parts[i].Size = Vector3.new(s0.X * (if s0.X >= s0.Z then wide else 1), s0.Y * vy, s0.Z * (if s0.X >= s0.Z then 1 else wide)) * sv
+	end
+	return o * CFrame.new(0, s0.Y / 2 * (1 - vy), 0)
+end
+
 -- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints; plain =
 -- without its Day 8 style (the pens' middle pets: breath and walk)
 local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plain: boolean?)
@@ -624,6 +644,16 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 	local gait = rig.gait
 	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true and not sig
 	local t = os.clock() + rig.phase
+	local eyes = rig.eyes
+	if eyes then
+		if plain or still or rig.blind then
+			PetEyes.Rest(eyes)
+		else
+			local b = rig.body
+			PetEyes.Step(eyes, os.clock(), b.toY - b.headY, b.toP - b.headX, sig ~= nil, not rig.open and gait.w < 0.02 and gait.v < 0.05 and gait.flown ~= 1, false)
+		end
+	end
+	local look = if eyes then eyes.turn else NONE
 	-- wings: a short flutter burst every 4 s over a slight idle lift; tail: a slow sway
 	local cyc = t % 4
 	local env = 0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)
@@ -642,7 +672,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 			if j.on then
 				base *= PetBody.Carry(rig.bones[j.parent :: number], j.on)
 			end
-			local r = turns[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
+			local r = turns[j.i] or look[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			if st and st.trickT and (j.motion == "trunk" or j.motion == st.style.aims) then -- a trick aims these parts: their idle swing fades out and back in
 				r = r:Lerp(IDENT, math.clamp(math.min(st.trickT, st.style.dur - st.trickT) * 3, 0, 1))
 			end
@@ -674,7 +704,12 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		end
 	end
 	local sizes, q = rig.sizes, gait.squash
+	local lids, shut = if eyes then eyes.lids else NONE, if eyes then math.max(eyes.lid, if st then st.shut or 0 else 0) else 0
 	for i = 1, #parts do
+		local lid = lids[i]
+		if lid and rig.lidOn[i] == false and shut < 0.03 then
+			continue -- a hidden lid waits for the next blink
+		end
 		local n = #moveParts + 1
 		moveParts[n] = parts[i]
 		local m = mv[i]
@@ -688,11 +723,16 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 			if sizes then -- keeps its volume: lower is wider
 				local k = 1 / math.sqrt(q)
 				o = o.Rotation + o.Position * Vector3.new(k, q, k)
-				parts[i].Size = sizes[i] * Vector3.new(k, q, k)
+				if not lid then
+					parts[i].Size = sizes[i] * Vector3.new(k, q, k) * (if eyes then eyes.big[i] or 1 else 1)
+				end
+			end
+			if lid then
+				o = drawLid(rig, i, shut, o, lid, ONE, false)
 			end
 			moveCFs[n] = at * o
 		else
-			moveCFs[n] = at * offs[i]
+			moveCFs[n] = at * (if lid then drawLid(rig, i, 0, offs[i], lid, ONE, false) else offs[i])
 		end
 	end
 end
@@ -721,6 +761,20 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 		local d = a.d
 		turns = bodyTurns(rig, sig ~= nil or math.abs(d.wing) + math.abs(d.wl) + math.abs(d.wr) + d.flap > 14, true, false)
 	end
+	local eyes = rig.eyes
+	if eyes then
+		if rig.blind then
+			PetEyes.Rest(eyes)
+		else
+			local sp, b = a.sp, rig.body
+			local toY, toP = sp.hy.t - sp.hy.x, sp.hp.t - sp.hp.x
+			if not direct then
+				toY, toP = toY + b.toY - b.headY, toP + b.toP - b.headX
+			end
+			PetEyes.Step(eyes, os.clock(), toY, toP, sig ~= nil, not direct and gait.w < 0.02 and gait.v < 0.05, not direct and a.d.sit + a.d.lie > 0.5)
+		end
+	end
+	local look = if eyes then eyes.turn else NONE
 	for _, j in rig.joints do
 		local e = life[j.i]
 		local base = if j.parent then deltas[j.parent] or IDENT else IDENT
@@ -751,7 +805,7 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 			elseif lo then
 				r = CFrame.Angles(lo.turnLo * grounded(sig, j.i), 0, 0)
 			elseif kind ~= "lid" then
-				r = turns and turns[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
+				r = turns and turns[j.i] or look[j.i] or motionCF(j.motion, t - j.lag, j.side, j.k, rig.h)
 			end
 			if add then
 				r *= add
@@ -774,16 +828,20 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 	end
 	local resize = sv ~= (rig.sv or Vector3.one)
 	rig.scaled, rig.sv = scaled, sv
-	local size0 = rig.size0
-	local lidV, lidOn = rig.lidV or {}, rig.lidOn or {}
-	rig.lidV, rig.lidOn = lidV, lidOn
+	local size0, lidOn = rig.size0, rig.lidOn
+	local lidL, lidR, sunk = a.lidL, a.lidR, if eyes and not direct then eyes.low else 0 -- the life layer has its own blinks
+	if rig.blind then
+		lidL, lidR = 0, 0
+	else
+		lidL, lidR = math.max(lidL, sunk), math.max(lidR, sunk)
+	end
 	local cyc = t % 4
 	local flap = math.rad(30) * (0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)) * (0.5 + 0.5 * math.sin(t * 14))
 	local sway = math.rad(14) * math.sin(t * 2.2)
 	for i = 1, #parts do
 		local part = parts[i]
 		local out: CFrame
-		if lidOn[i] == false and not direct and not a.eyesLit and (if life[i].side < 0 then a.lidL else a.lidR) < 0.03 then
+		if lidOn[i] == false and not direct and not a.eyesLit and (if life[i].side < 0 then lidL else lidR) < 0.03 then
 			continue -- a hidden lid waits for the next blink
 		end
 		if i == rig.root then
@@ -794,20 +852,9 @@ local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: bool
 			local e = life[i]
 			local s0 = size0[i]
 			if e and e.kind == "lid" then
-				local v = if e.side < 0 then a.lidL else a.lidR
-				local vy = math.max(v, 0.03)
-				o = o * CFrame.new(0, s0.Y / 2 * (1 - vy), 0)
-				local on = v >= 0.03
-				if on ~= lidOn[i] then
-					lidOn[i], lidV[i] = on, nil -- its size may be from an earlier squash
-					part.Transparency = if on then 0 else 1
-				end
-				if on and (resize or not lidV[i] or math.abs(vy - lidV[i]) > 0.01) then
-					lidV[i] = vy
-					part.Size = Vector3.new(s0.X, s0.Y * vy, s0.Z) * sv
-				end
+				o = drawLid(rig, i, if e.side < 0 then lidL else lidR, o, s0, sv, resize)
 			elseif resize then
-				part.Size = s0 * sv
+				part.Size = s0 * sv * (if eyes then eyes.big[i] or 1 else 1)
 			end
 			if scaled then
 				o = o.Rotation + o.Position * sv
@@ -826,7 +873,10 @@ end
 
 -- the rest pose: every part where it was built, lids hidden, sizes back (a life rig handed back to poseRig or left)
 local function restLife(rig: Rig, cf: CFrame, direct: boolean)
-	local size0, lidOn = rig.size0, rig.lidOn or {}
+	local size0, lidOn = rig.size0, rig.lidOn
+	if rig.eyes then
+		PetEyes.Rest(rig.eyes)
+	end
 	for i, part in rig.parts do
 		local e = rig.life and rig.life[i]
 		if e and e.kind == "lid" and lidOn[i] ~= false then
@@ -1747,6 +1797,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		return
 	end
 	f.every = if gap > FAR and low() then FAR_STEP else OTHER_STEP
+	rig.blind = low() and f.player ~= LocalPlayer
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local hcf = hrp.CFrame
 	local s = f.scale
@@ -1943,7 +1994,7 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, gx = 0, gz = 0, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
 		key = key, up = 0, top = top - pos.Y + 1.4 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
-		scale = scale, mut = if type(mut) == "string" then mut else "None", twin = nil, far = 0,
+		scale = scale, mut = if type(mut) == "string" then mut else "None", legs = (asset("PetsFar", species) or model):FindFirstChildWhichIsA("Bone", true) ~= nil, twin = nil, far = 0,
 	}
 	if was and was.species == species then -- its pen has less or more room now: it walks to its new place from where it stood
 		d.x, d.z, d.yaw, d.up = was.x, was.z, was.yaw, was.up
@@ -2290,6 +2341,29 @@ local function handBack(d: Display)
 	d.faded = false
 end
 
+-- the far twin's legs walk, its wings beat, its tail sways: one turn each, about the bones inside its one mesh
+local TWIN_BONES = 80 -- studs (d.dist): farther away nobody sees it
+local function swing(d: Display, twin: Twin, air: number, moving: boolean, t: number)
+	local a = d.rig.gait
+	local W = a.plan.Wing
+	local beat = math.rad(0.4 * (W.up + W.down)) * math.sin(math.pi * 2 * W.hz * t / math.sqrt(math.max(0.5, a.h / 8)))
+	for _, k in twin.bones do
+		local q = IDENT
+		if k.limb then
+			q = if moving and air < 0.5 then PetGait.Afar(a, k.limb, d.walk.walked) else IDENT
+		elseif k.side then
+			q = if air > 0.5 then CFrame.Angles(0, 0, k.side * beat) else IDENT
+		else
+			q = CFrame.Angles(0, 0.16 * math.sin(1.9 * t), 0)
+		end
+		if q ~= k.q then
+			q = k.q:Lerp(q, 0.6)
+			k.q = q
+			k.b.Transform = k.inv * q * k.r
+		end
+	end
+end
+
 -- one pen pet this frame; lod 0 near (legs, personality), 1 middle (legs, half the personality), 2 far (one piece)
 -- Day 21 (PERF board v1-06): life 1 = the full life layer (PetPenLife), 2 = its cheap layer, nil = none (as before)
 local function posePen(d: Display, now: number, server: number, lod: number, reduced: boolean, life: number?)
@@ -2419,6 +2493,9 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 			local n = #moveParts + 1
 			moveParts[n], moveCFs[n] = p, cf * bob * twin.offs[i]
 		end
+		if d.dist < TWIN_BONES and not reduced then
+			swing(d, twin, air, ds > 0, t)
+		end
 		if d.far >= 1 then
 			if rig.root > 0 then -- its rarity's mark lies where the root is
 				local n = #moveParts + 1
@@ -2504,8 +2581,8 @@ local function makeTwin(d: Display): boolean
 	m.Name = d.species .. "Far" -- its greys go by this name
 	scaleModel(m, d.scale)
 	applyMutation(m, d.mut, true, d.scale, false)
-	local at, twin = m:GetPivot(), { model = m, parts = {}, offs = {}, shut = nil } :: Twin
-	local closed: Twin = { model = m, parts = {}, offs = {}, shut = twin } -- the same with its wings folded, for the ground
+	local at, twin = m:GetPivot(), { model = m, parts = {}, offs = {}, bones = {}, shut = nil } :: Twin
+	local closed: Twin = { model = m, parts = {}, offs = {}, bones = {}, shut = twin } -- the same with its wings folded, for the ground
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") and p ~= m.PrimaryPart then
 			if p:GetAttribute("Kind") == "glow" then -- as its own lamps shine in the hub (TierAura dims them)
@@ -2519,6 +2596,16 @@ local function makeTwin(d: Display): boolean
 			local q = if string.find(p.Name, "Shut") then closed else twin
 			table.insert(q.parts, p)
 			table.insert(q.offs, at:ToObjectSpace(p.CFrame))
+			for _, b in p:GetDescendants() do
+				local key = string.match(b.Name, "_(%a+)$") -- (the first one, _0, stays)
+				if key and b:IsA("Bone") then
+					local r, limb = at:ToObjectSpace(b.WorldCFrame).Rotation, nil
+					for _, l in d.rig.gait.limbs do
+						limb = if d.rig.parts[l.up].Name == key then l else limb
+					end
+					table.insert(q.bones, { b = b, r = r, inv = r:Inverse(), q = IDENT, limb = limb, side = if key == "WingL" or key == "WingR" then (if b.WorldPosition.X >= at.X then 1 else -1) else nil })
+				end
+			end
 		end
 	end
 	if #closed.parts > 0 then
@@ -2535,7 +2622,9 @@ local function makeTwin(d: Display): boolean
 	d.twin = twin
 	return true
 end
-local FAR_TWIN, FAR_LOW = 70, 45 -- from how many studs on (d.dist), on a phone and in Performance Mode; in the other players' pens at three quarters of that
+-- from how many studs on (d.dist), and on a phone and in Performance Mode; in the other players' pens at three quarters of that. One with bones walks (swing):
+-- it may stand in sooner
+local FAR_TWIN: { [boolean]: { number } } = { [true] = { 50, 38 }, [false] = { 70, 45 } }
 
 -- how many parts it takes to pose it now
 local function cost(d: Display): number
@@ -2599,7 +2688,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 			made = true
 		end
 		local out = if light and #list > FIRST and d.plot ~= home and d.dist > (if d.thin > 0 then THIN else THIN + 10) then 1 else 0
-		local from = (if light or TOUCH then FAR_LOW else FAR_TWIN) * (if d.plot == home then 1 else 0.75)
+		local from = FAR_TWIN[d.legs][if light or TOUCH then 2 else 1] * (if d.plot == home then 1 else 0.75)
 		local far = if d.dist > (if d.far > 0 then from - 6 else from) then 1 else 0
 		if far == 1 and not d.twin and (made or not d.seen or not makeTwin(d)) then
 			far = 0
@@ -2643,6 +2732,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		if i > lives and i % 2 == penTick and dt < 1 / 45 then
 			continue -- the cheap layer runs at 30 Hz: every other frame, every frame on a slow device
 		end
+		d.rig.blind = light and d.plot ~= home
 		d.rig.every = if i <= 2 then 0 elseif i <= lives then 1 / 45 else 1 / 25
 		posePen(d, now, server, 0, reduced, if i <= lives then 1 else 2)
 		ghostPen(d)

@@ -11,7 +11,10 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PETS = os.path.join(ROOT, "assets", "models", "Beasts")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import creature_bones  # noqa: E402
+
+PETS = str(creature_bones.GAME)
 PET = "AngelCapybara"
 BIG = 512  # as it is rendered
 
