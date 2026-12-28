@@ -21561,7 +21561,8 @@
   "type": "Model",
   "assetId": "78162728564342",
   "name": "Constellation_Beast_AngelCapybara",
-  "time": "2026-12-28 10:56"
+  "time": "2026-12-28 10:56",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\AmbrosiaBee.glb",
@@ -21589,7 +21590,8 @@
   "type": "Model",
   "assetId": "135351212558152",
   "name": "Constellation_BeastFar_AngelCapybara",
-  "time": "2026-12-28 10:56"
+  "time": "2026-12-28 10:56",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AmbrosiaBee.glb",
@@ -23666,5 +23668,19 @@
   "assetId": "122603479945272",
   "name": "Constellation_BeastFar_CometTadpole",
   "time": "2026-12-28 11:15"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "127884194004239",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-28 11:26"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "121061397155087",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-28 11:26"
  }
 ]

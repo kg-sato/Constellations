@@ -319,7 +319,7 @@ SOFT = ("lock", "strands", "vane", "spike", "skin", "horn", "web", "hair", "coat
 STEP = [.2]                 # the step of the body
 HOW = {}
 FINE_FACE = dict(tidy=0, slab=2)                            # a narrow snout, a brow that carries something: the calm of the heads would eat it
-OWN = dict(CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
+OWN = dict(AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .42), ("Jaw", .42), ("Snout", .42), ("Shin", .74), ("Leg", .80), ("Arm", .80), ("Fore", .74), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 # helpers of the kits that make beaks, horns, thorns, hair, fire: what comes out of them is never cut into steps
@@ -1073,6 +1073,8 @@ def on_stroke(s, q, n, g):
 def full(c):
     """the painted skin is not pale: a middling colour gets fuller, white, grey and full ones stay"""
     c = A(c, float)
+    if c.ndim == 1 and c.max() < 185 and c[0] > c[1] > c[2]:                # a brown coat that shall be a light one
+        c = c * HOW.get("light", 1)
     v, lo = c.max(), c.min()
     k = (v - lo) / max(v, 1)
     if k < 1e-6:
