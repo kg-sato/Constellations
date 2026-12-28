@@ -24,7 +24,7 @@ game:GetService('RunService').Heartbeat:Connect(function()
 	local s, a, m, h = g:FindFirstChild('SectionVeil'), g:FindFirstChild('AirshipVeil'), g:FindFirstChild('Screens'), g:FindFirstChild('HUD')
 	on('section', s and s.Milestone.Visible or false) on('airship', a and a.Enabled or false) on('window', m and m:FindFirstChild('Dim') ~= nil or false)
 	on('offer', h and h:FindFirstChild('OfferCard') and h.OfferCard.Visible and h.Enabled or false) on('film', p:GetAttribute('FilmName') ~= nil or p:GetAttribute('FilmShot') ~= nil)
-	on('hub', p:GetAttribute('ActiveState') == 'Hub')
+	on('hub', p:GetAttribute('ActiveState') == 'Hub') on('callback', p:GetAttribute('CallBack') == true)
 end)
 RS.Remotes.ProfileSnapshot.OnClientEvent:Connect(function(s) if type(s) == 'table' and s.Airship then p:SetAttribute('QANew', tostring(s.Airship.New)) end end)
 RS.Remotes.HubAction:FireServer('RequestSnapshot', nil)
@@ -154,7 +154,8 @@ def land():
         shot("land_card")
         said = attr("QACovers")
         order = [re.sub(r"^[\d.]+ ", "", s) for s in said.split(" | ")]
-        check("... after the section's card has gone", "section off" in order and order.index("section off") < order.index("airship on"), said)
+        after = [s for s in order[order.index("section off") + 1:] if not s.startswith("callback")] if "section off" in order else []  # CALL THEM BACK! runs out after ten seconds: it comes first
+        check("... right after the section's card, before any offer", after[:1] == ["airship on"], said)
     finally:
         end()
 

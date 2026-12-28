@@ -1512,7 +1512,7 @@ function HUDController.Init(ctx)
 	if M.OfferCard then
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
-			return hudMode ~= "Hub" or luckDue or ctx.State.DailyDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
+			return hudMode ~= "Hub" or luckDue or ctx.State.DailyDue or (M.AirshipCard ~= nil and M.AirshipCard.Due()) or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 				or Players.LocalPlayer:GetAttribute("Training") == true or Players.LocalPlayer:GetAttribute("TunnelCard") == true -- its card stands at the same place
 				or phoneBusy()
 		end, OnChange = function()

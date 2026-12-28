@@ -3,7 +3,7 @@
 -- section unlocked cards"): the card that shows him his pet airship, once in a save. AirshipServer says when it is due (New in the
 -- snapshot key Airship) and is told as soon as it stands (action AirshipSeen); HUDController says when nothing else is on the screen.
 --   AirshipCard.Mount(playerGui, { State, Open, HubAction, Ready, OnChange })   AirshipCard.Run()   AirshipCard.Show()   AirshipCard.Hide()
---   AirshipCard.Shown()   AirshipCard.Warm()
+--   AirshipCard.Shown()   AirshipCard.Due()   AirshipCard.Warm()
 -- As UI/SectionCard it is on its own veil, stands in units (100 wide, H high), comes from below and leaves above. The ship is the real one
 -- (AirshipScreen.ShipView) with his best pets on deck: it sails in from the left, brakes with its bow over the card's edge and then rocks in
 -- the sky of its section, in a sea of clouds (WindowScene: Ship behind it, ShipSea before its keel and under the words).
@@ -41,11 +41,12 @@ local GOLD, LIGHT = hex("#FFC93A"), hex("#FFE9A6")
 local BELOW, ABOVE = UDim2.fromScale(0.5, 1.9), UDim2.fromScale(0.5, -0.9)
 local SAIL, BRAKE = 0.3, 1.18 -- seconds after the card's start: the ship sets sail, and it brakes
 local CLOSES = 1.2 -- from when on a tap beside the button puts it away
-local QUIET = 3 -- so many seconds nothing else may have been on the screen
+local QUIET = 1.5 -- so many seconds nothing else may have been on the screen
 
 local el = {}
 local o = nil
 local token = 0
+local done = false -- it has stood before him in this visit
 local bag = nil -- the ship and the frame loop of the card that stands
 
 local function reduced()
@@ -135,6 +136,9 @@ function AirshipCard.Mount(playerGui, opts)
 	el.Art = art
 	local sky = UITheme.frame(art, { Name = "Sky", Transparency = 1, ZIndex = 1 })
 	put(sky, 50, SKY_H / 2, 100, SKY_H)
+	local still = picture(sky, "Painting", string.format("zone_sky_%02d", AirshipConfig.UnlockZone), 0) -- the scene draws itself only once it is on the screen: until then its painting
+	still.SizeConstraint, still.Size, still.Position = Enum.SizeConstraint.RelativeXY, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5)
+	still.ImageRectOffset, still.ImageRectSize = Vector2.new(0, 10), Vector2.new(1024, 430)
 	WindowScene.Section(sky, AirshipConfig.UnlockZone, 0)
 	WindowScene.Veil(art, { hex("#1E5CFF"), hex("#5A2BE0") }, 0, 90, { 0, 0.72, 0.4, 0.5, 0.66, 0, 1, 0 }).ZIndex = 2 -- its violet turns to deep blue, and into the sea
 	local glow = UITheme.glow(art, UDim2.fromScale(SHIP.X / 100, (SHIP.Y + 2) / H), UDim2.fromScale(0.95, 0.95), GOLD, 0.45, 3)
@@ -417,19 +421,23 @@ function AirshipCard.Hide()
 	task.delay(0.36, gone)
 end
 
+-- it is still to come: the small offers wait for it (HUDController)
+function AirshipCard.Due()
+	return not done and mine().New == true
+		and not (RunService:IsStudio() and workspace:GetAttribute("FrostShift") ~= nil and Players.LocalPlayer:GetAttribute("QAShipCard") == nil) -- the tools' own Plays (tools/studio.py) ask for it
+end
+
 -- its moment: due, and nothing else on the screen for QUIET seconds
 function AirshipCard.Run()
-	local lp = Players.LocalPlayer
 	local calm = 0
 	while true do
 		task.wait(0.5)
-		calm = if mine().New == true and o.Ready() and not SectionCard.Shown()
-				and not (RunService:IsStudio() and workspace:GetAttribute("FrostShift") ~= nil and lp:GetAttribute("QAShipCard") == nil) -- the tools' own Plays (tools/studio.py) ask for it
-			then calm + 0.5 else 0
+		calm = if AirshipCard.Due() and o.Ready() and not SectionCard.Shown() then calm + 0.5 else 0
 		if calm == 0.5 then
 			task.spawn(AirshipCard.Warm)
 		elseif calm >= QUIET then
 			AirshipCard.Show()
+			done = true
 			o.HubAction("AirshipSeen", nil) -- as soon as it stands: he may leave before he has put it away
 			return
 		end
