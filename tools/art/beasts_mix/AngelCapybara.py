@@ -4,6 +4,7 @@ come from the builder. Broad feathers that close the wings in three rows, white,
 import math
 
 import numpy as np
+from mathutils import Vector
 
 import _fine as X
 import beast_facets as F
@@ -84,24 +85,21 @@ def before(b):
     fresh(p)
     fresh(parts["HeadFace"])
     b.part("HeadGlow", "Head", "glow", None, None, IRIS)
-    for s, tag in ((1, "L"), (-1, "R")):                    # the eyes: small, high, far back; the hinge of the lid moves by less than the check allows
+    for s, tag in ((1, "L"), (-1, "R")):                    # the eyes: on the front corners of the skull beside and above the muzzle, turned 36 degrees forward
         p = parts["Lid" + tag]
-        n, mid = X.unit((.84 * s, -.54, .06)), A((.89 * s, -3.05, 4.52))
+        n, mid = X.unit((.80 * s, -.59, .06)), A((1.07 * s, -3.06, 4.71))
         r = X.unit(np.cross((0, 0, 1.0), n))
-        ring = [mid + r * math.cos(t) * .20 + np.cross(n, r) * math.sin(t) * .145 for t in np.arange(10) * math.pi / 5]
+        ring = [mid + r * math.cos(t) * .30 + np.cross(n, r) * math.sin(t) * .215 for t in np.arange(10) * math.pi / 5]
         fresh(p)
         b.put("Lid" + tag, F.Skin([A(ring)], [A(COAT, float)]), studs=False)
         p.offs, p.way = [tuple(n)] * len(p.verts), (n, mid)
+        old = A((.745 * s, -3.178, 4.564))                  # a blink scales the lid from its hinge; the check lets that move by no more than this
+        p.pivot = Vector(old + np.clip(mid + (0, 0, .28) - old, -.145, .145))
         fresh(parts["Ear" + tag])
     # ---- body, legs, tail
     p = parts["Body"]
     fresh(p, True)
     X.drop(b, "Body", lambda mid, col: not (mid[1] > 1.2 and abs(mid[0]) > 1.4 or abs(mid[0]) > 1.3 and abs(mid[1] - .18) < .2 and mid[2] < 2.6))       # satchel and tassels stay
-    ham = lambda s, x0, x1, y1, z1: F.hull([(s * x, y, z) for x in (x0, x1) for y in (1.50, y1) for z in (1.50, z1)])      # noqa: E731
-    barrel = [box(1.75, -1.75, 2.00, 1.75, 3.50), box(1.50, -1.75, 2.25, 1.50, 3.75), box(1.25, -1.75, 2.25, 1.50, 4.00), box(1.00, -1.75, 2.00, 1.25, 4.25), box(1.25, -2.25, 2.50, 1.75, 3.50), box(1.00, 1.50, 2.75, 2.00, 3.25),
-              *[ham(s, .25, 1.50, 2.50, 3.00) for s in (1, -1)], *[ham(s, .25, 1.25, 2.75, 2.75) for s in (1, -1)], *[ham(s, .25, 1.00, 3.00, 2.50) for s in (1, -1)],
-              box(1.00, -2.50, -1.25, 3.00, 4.00), box(.75, -2.25, -1.25, 3.00, 4.50)]
-    b.put("Body", F.bare(barrel).paint(coat))
     for s, tag in ((1, "L"), (-1, "R")):                    # the bones turn gold, the plates come out before the feathers
         p = parts["Wing" + tag]
         bone = {i for g in X.groups_of(p.faces) if np.mean([p.cols[k] for k in g], 0)[0] < 225 for k in g for i in p.faces[k]}
@@ -120,6 +118,21 @@ def before(b):
     fresh(parts["Tail"])
     tail = F.bare([F.hull([(x * .19, y, h) for x in (-1, 1) for y, h in ((2.60, 2.70), (2.60, 3.12), (3.06, 2.52), (3.00, 2.94))] + [(0, 3.25, 2.50)])]).paint(lambda c, n: np.tile(A(COAT, float) * .92, (len(c), 1)))
     b.put("Tail", F.Skin([np.asarray(q).view(X.Kept) for q in tail.q], tail.c), studs=False)
+
+
+HAMS = [F.hull([(s * x, y, z) for x in (.22, 1.12) for y in (1.50, 2.96) for z in (1.47, 2.68)]) for s in (1, -1)]
+TRUNK = [box(1.72, -1.72, 2.03, 1.78, 3.48), box(1.44, -1.60, 2.02, 1.46, 3.70), box(1.28, -1.48, 2.21, 1.72, 3.98), box(.90, -1.36, 1.78, 1.72, 4.22),       # barrel: large planes, few steps
+         box(1.29, -2.22, -1.40, 1.80, 3.40), box(1.00, -2.92, -1.20, 3.06, 4.40), box(1.42, 1.50, 2.52, 1.60, 3.40), box(.80, 1.50, 2.74, 1.97, 3.12), *HAMS]      # chest, neck, rump
+
+
+def grid(shapes, h=.25):
+    """the trunk as cells, for all that asks where its surface is"""
+    lo, dims = A((-2.5, -3.5, 0.0)), (20, 28, 20)
+    p = lo + (np.argwhere(np.ones(dims, bool)) + .5) * h
+    full = np.zeros(len(p), bool)
+    for v, _ in shapes:
+        full |= ((p > v.min(0)) & (p < v.max(0))).all(1)
+    return lo, h, full.reshape(dims)
 
 
 def drape(B, y0, y1, low, peak, thick, inner, border=None, rim=.13):
@@ -169,27 +182,27 @@ def dress(b, M):
     fresh(parts["HeadGlow"])
     lay = lambda *boxes: put("Head", kept(F.bare(boxes).paint(coat)))                                          # noqa: E731
     pale = lambda *boxes: put("Head", kept(F.bare(boxes).paint(lambda c, n: np.where((n[:, 2] < -.55)[:, None], A(CREAM, float) * .86, A(CREAM, float)))))      # noqa: E731
-    lay(box(.96, -2.78, -1.71, 4.00, 4.82), box(.82, -3.31, -1.55, 3.55, 4.83), box(.81, -3.15, -1.70, 3.38, 4.98), box(.95, -3.12, -1.72, 3.53, 4.17))             # skull
-    lay(box(1.09, -2.92, -1.60, 3.62, 4.05))                                                                # cheeks
-    lay(box(.79, BLUNT + .16, -3.0, 4.38, 4.81), box(.63, BLUNT, -3.0, 4.38, 4.80), box(.64, BLUNT + .16, -3.0, 4.38, 4.97), box(.795, -3.95, -3.0, 3.56, 4.39))      # muzzle
-    pale(box(.80, BLUNT + .16, -3.95, 3.70, 4.38), box(.64, BLUNT + .005, -3.95, 3.70, 4.38), box(.65, BLUNT + .16, -3.80, 3.54, 3.75), box(.52, BLUNT + .32, -3.70, 3.40, 3.60))
+    lay(box(1.19, -2.62, -1.71, 4.00, 4.90), box(.86, -3.31, -1.55, 3.55, 4.91), box(.85, -3.15, -1.70, 3.38, 5.06), box(1.02, -2.68, -1.63, 4.01, 5.05), box(1.10, -3.12, -1.72, 3.53, 4.27), box(.74, -3.56, -2.9, 4.20, 4.92))             # skull
+    lay(box(1.26, -2.88, -1.60, 3.64, 4.10))                                                                # cheeks
+    lay(box(.73, BLUNT + .16, -3.0, 4.30, 4.56), box(.59, BLUNT, -3.0, 4.30, 4.62), box(.60, BLUNT + .16, -3.0, 4.30, 4.77), box(.735, -3.95, -3.0, 3.56, 4.31))      # muzzle
+    pale(box(.74, BLUNT + .16, -3.95, 3.66, 4.30), box(.60, BLUNT + .005, -3.95, 3.66, 4.30), box(.61, BLUNT + .16, -3.80, 3.52, 3.70), box(.49, BLUNT + .32, -3.70, 3.40, 3.58))
     # ---- the laurel: cast leaves in two rows that meet over the brow, a stone between them
-    ring = lambda a, k=1.0: A((math.sin(a) * .93 * k, -2.36 - math.cos(a) * .80 * k, 0))                       # noqa: E731
-    put("Head", X.rings([[ring(2 * math.pi * i / 20, k) + (0, 0, h) for k, h in ((.90, 4.95), (1.0, 4.95), (1.0, 5.08), (.90, 5.08))] for i in range(20)], [METAL[1]], loop=True))
+    ring = lambda a, k=1.0: A((math.sin(a) * 1.00 * k, -2.34 - math.cos(a) * .82 * k, 0))                       # noqa: E731
+    put("Head", X.rings([[ring(2 * math.pi * i / 20, k) + (0, 0, h) for k, h in ((.90, 5.02), (1.0, 5.02), (1.0, 5.15), (.90, 5.15))] for i in range(20)], [METAL[1]], loop=True))
     for s in (1, -1):
         for i in range(9):
             a = math.radians(166 - 18.2 * i)
             o, q = ring(a * s), ring((a - .22) * s)
-            way, out = X.unit(q - o), X.unit(A((o[0], o[1] + 2.36, 0)))
+            way, out = X.unit(q - o), X.unit(A((o[0], o[1] + 2.34, 0)))
             for up, lift, long in ((.95, .11, .56), (-.02, .03, .46)):
-                put("Head", X.scale(o + out * (.015 + .03 * (up < 0)) + (0, 0, 5.0 + lift), out + (0, 0, .25), way + (0, 0, up), long, .125, METAL, .05))
-    put("Head", *X.jewel(ring(0) + (0, -.05, 5.07), (0, -1, .15), .13, LIGHT, METAL, 8, long=1.15))
+                put("Head", X.scale(o + out * (.015 + .03 * (up < 0)) + (0, 0, 5.07 + lift), out + (0, 0, .25), way + (0, 0, up), long, .125, METAL, .05))
+    put("Head", *X.jewel(ring(0) + (0, -.05, 5.14), (0, -1, .15), .13, LIGHT, METAL, 8, long=1.15))
     # ---- nose: one broad pad over the upper edge of the muzzle, the nostrils far apart
-    y, top = BLUNT, 4.98
-    pad = [(e * a, y + o, top + h) for e in (-1, 1) for a, o, h in ((.46, -.05, -.17), (.58, -.05, -.30), (.52, -.06, -.46), (.22, -.06, -.60), (.60, .10, -.22), (.62, .22, -.10), (.52, .20, .04), (.34, .52, .04), (.44, -.02, -.12), (.60, .08, -.40), (.20, .03, -.62))]
+    y, top = BLUNT, 4.78
+    pad = [(e * a * .93, y + o, top + h) for e in (-1, 1) for a, o, h in ((.46, -.05, -.17), (.58, -.05, -.30), (.52, -.06, -.46), (.22, -.06, -.60), (.60, .10, -.22), (.62, .22, -.10), (.52, .20, .04), (.34, .52, .04), (.44, -.02, -.12), (.60, .08, -.40), (.20, .03, -.62))]
     put("Head", shape(pad, A(NOSE) * .74, (158, 108, 84)))
     for e in (1, -1):                                       # large nostrils, a comma each: a soft rim and the dark in it
-        o, out = A((e * .37, y - .0605, top - .335)), A((0, -1.0, 0))
+        o, out = A((e * .345, y - .0605, top - .335)), A((0, -1.0, 0))
         x = X.unit(np.cross((0, 0, 1.0), out))
         z = np.cross(out, x)
         t = math.radians(32 * e)
@@ -198,13 +211,13 @@ def dress(b, M):
         put("HeadFace", X.rings([ro(1.0, -.03), ro(1.0, .006), ro(.88, .012)], [(48, 26, 24), (34, 16, 18)]))      # what lies on HeadFace keeps its colour: the light of the step would turn it grey
     # ---- the smile: one line, one end a little higher than the other
     a = np.linspace(-1, 1, 15)
-    pts = np.c_[a * .46, 3.90 + .15 * np.abs(a) ** 2.6 + .035 * np.cos(np.clip(a * 4.2, -math.pi, math.pi)) + .025 * a * np.abs(a)]
+    pts = np.c_[a * .44, 3.86 + .15 * np.abs(a) ** 2.6 + .035 * np.cos(np.clip(a * 4.2, -math.pi, math.pi)) + .025 * a * np.abs(a)]
     t = np.gradient(pts, axis=0)
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     k = .030 * (1 - .75 * np.abs(a) ** 5)
     put("HeadFace", X.rings([[(q[0] - d[1] * c * r, y + o, q[1] + d[0] * c * r) for c, o in ((-1, .04), (-1, -.012), (1, -.012), (1, .04))] for q, d, r in zip(pts, t, k)], [LINE]))
     for e in (1, -1):
-        for x, z in ((.27, 4.13), (.38, 4.20), (.29, 4.27)):
+        for x, z in ((.26, 4.07), (.37, 4.13), (.28, 4.20)):
             put("HeadFace", X.rings([[(e * x + a * r, y + o, z + c * r) for a, c in ((-1, 0), (0, -1), (1, 0), (0, 1))] for o, r in ((.03, .024), (-.008, .024))], [(150, 104, 78)]))
     # ---- eyes: a level upper lid, a clear point of light; ears
     for s, tag in ((1, "L"), (-1, "R")):
@@ -217,22 +230,24 @@ def dress(b, M):
         w, q = np.ptp((ring - mid) @ r) / 2.88, np.ptp((ring - mid) @ u) / 3.12
         o = mid - n * ((mid - ring.mean(0)) @ n)
         at = lambda a, c, d: o + r * a * w + u * c * q + n * d * w                                               # noqa: E731, B023
-        # a facet of its own for the eye on the corner of the skull; a level upper lid, a lower one
-        put("Head", kept(F.bare([F.hull([at(a, c, d) for a, c, d in ((-2.3, -1.9, -.06), (-2.3, 1.9, -.06), (-1.9, -2.5, -.06), (-1.9, 2.5, -.06), (2.0, -2.5, -.06), (2.0, 2.5, -.06), (2.4, -1.9, -.06), (2.4, 1.9, -.06),
-                                                                     (-1.6, -2.3, -2.2), (-1.6, 2.3, -2.2), (1.9, -2.3, -2.2), (1.9, 2.3, -2.2))])]).paint(coat)))
+        # a facet of its own for the eye on the corner of the skull; a level upper lid (its outer end a hair higher, so that
+        # it looks level from the front too), a lower one
+        put("Head", kept(F.bare([F.hull([at(a, c, d) for a, c, d in ((-1.95, -1.6, -.06), (-1.95, 1.6, -.06), (-1.7, -2.0, -.06), (-1.7, 1.95, -.06), (1.8, -2.0, -.06), (1.8, 1.95, -.06), (2.0, -1.6, -.06), (2.0, 1.6, -.06),
+                                                                     (-1.4, -1.9, -1.8), (-1.4, 1.9, -1.8), (1.4, -1.9, -1.8), (1.4, 1.9, -1.8))])]).paint(coat)))
         put("Head", kept(F.bare([F.hull([at(a, c, -.40 + .13 * e) for e in (0, 1) for a, c in ((1.66 * math.cos(g), 1.72 * math.sin(g)) for g in np.arange(12) * math.pi / 6)])]).paint(lambda c, m: np.tile(A((46, 26, 24), float), (len(c), 1)))))
-        edge, over = [(a, .74) for a in (-1.86, 0, 1.86)], [(1.92 * math.cos(g), 2.05 * math.sin(g)) for g in np.radians((20, 50, 130, 160))]
-        put("Head", shape([at(a, c, d) for a, c in edge + over for d in (-.2, .34)] + [at(a * .92, 1.02, .50) for a, _ in edge], (150, 100, 62), (214, 158, 104)))
+        edge, over = [(a, .70 + .075 * a) for a in (-1.80, 0, 1.80)], [(1.84 * math.cos(g), 1.92 * math.sin(g)) for g in np.radians((20, 50, 130, 160))]
+        put("Head", shape([at(a, c, d) for a, c in edge + over for d in (-.2, .34)] + [at(a * .92, .96 + .075 * a, .46) for a, _ in edge], (150, 100, 62), (214, 158, 104)))
         edge, over = [(a, -1.26 - .22 * (a == 0)) for a in (-1.62, 0, 1.62)], [(1.80 * math.cos(g), -1.86 * math.sin(g)) for g in np.radians((24, 60, 120, 156))]
         put("Head", shape([at(a, c, d) for a, c in edge + over for d in (-.2, .20)], (150, 100, 62), (204, 148, 96)))
         put("Eye" + tag, X.rings([X.ring_of(6, at(-.20, .12, d), r, u, .33 * q) for d in (.24, .33)], [WHITE]))
-        c, out = A((.90 * s, -1.98, 5.06)), X.unit((.62 * s, -.78, .10))      # a small round ear that listens forward
+        c, out = A((1.07 * s, -1.90, 5.12)), X.unit((.62 * s, -.78, .10))      # a small round ear that listens forward
         a, z = X.unit(np.cross((0, 0, 1.0), out)), None
         z = np.cross(out, a)
         ro = lambda k, d: X.ring_of(8, c + out * d, a, z, .25 * k, .27 * k)                                      # noqa: E731, B023
         put("Ear" + tag, X.rings([ro(.80, -.12), ro(1, -.05), ro(1, .04), ro(.84, .10)], [SHADE, TOP, TOP]), X.rings([ro(.62, .05), ro(.56, .125)], [(116, 72, 58)]))
     # ---- the white cloth with its gold border and the star, the strap of the satchel
-    B = M["Body"]
+    b.put("Body", kept(F.bare(TRUNK).paint(coat)), studs=False)
+    B = type(M["LegFL"])(np.eye(3), np.zeros(3), *grid(TRUNK))
     cloth, side = drape(B, -1.0, 1.35, 2.86, 2.34, .07, WHITE, GOLD)
     strap, _ = drape(B, 1.60, 1.86, 1.75, 1.75, .05, (112, 66, 52))
     put("Body", cloth, strap)
@@ -243,9 +258,9 @@ def dress(b, M):
         X.shift(b, "Body", own, (np.sign(q[0, 0]) * (x - np.abs(q[:, 0]).min()), 0, 0))
     # ---- the shield with the star
     p = B.face((0, 0, 2.7), (0, -1, 0))
-    put("Body", X.plate((0, p[1] - .10, 3.28), (0, -1, .02), (0, 0, -1), .66, 1.36, METAL, .11, .22, False))
+    put("Body", X.plate((0, p[1] - .10, 3.18), (0, -1, .02), (0, 0, -1), .66, 1.36, METAL, .11, .22, False))
     own = lambda mid, col: mid[1] < -2.0                                                                        # noqa: E731
-    X.shift(b, "BodyGlow", own, (0, p[1] - .17 - max(q[1] for q in X.points(b, "BodyGlow", own)), 0))
+    X.shift(b, "BodyGlow", own, (0, p[1] - .17 - max(q[1] for q in X.points(b, "BodyGlow", own)), -.13))
     # ---- gold on shoulders and shins, a small white wing on each cuff
     for tag in ("FL", "FR", "HL", "HR"):
         s = 1 if tag[1] == "L" else -1
