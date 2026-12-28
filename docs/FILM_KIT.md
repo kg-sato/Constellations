@@ -1,0 +1,39 @@
+# Turning a film's set into the look of the game (28 December 2026)
+
+Owner: "audit the cutscenes / backgrounds and setting to match the look of the rest of our main game". Sample: film 5, `tools/art/wing_sets_moon.py`, `src/client/Cine/SetsMoon.luau`; pictures `qa/progress/look_pilot.jpg`.
+Shots, times, poses, places, names of models and parts stay. Only surfaces, tones and light change. Work in your own scratch folder; others use the same names.
+
+## 1. Which section is it?
+The film's tier n = section n (for call back, gift, bundle and egg take the one whose place is nearest; my guess: 1, 2, 11, 8). Look at `qa/progress/look_game.jpg` and `qa/day4_walls/<Wall>_views.png`.
+
+## 2. Backgrounds: clone the section's own models (no upload, textures shared)
+`w.Prop(name, cf, scale)` also finds everything of `Assets.CorridorProps`: the walls ValleyCliff CumulusWall StormWall OrbitHull CraterRim NebulaCrag MagmaCliff GlacierRing MothershipHull AccretionWall OlympusCliff PantheonColonnade DuneCanyon TrunkWall ReefWall RadiantWall (sections 1 to 16, in this order), `ArchGate_n`, and the props in `WakeSets.luau` DRESS.
+- A wall is 260 wide, about 270 high, 75 deep, about 8,000 triangles; its pivot is its middle, its front looks to -Z. Round a place: `CFrame.lookAt(at, middle)` at scale 0.6 to 0.9, its foot sunk into the ground, 62 degrees apart (see WALLS in SetsMoon). Three to four in a picture, not more.
+- What only one shot sees goes into a list for `w.Show(list, on)`.
+- Throw out what it replaces: your own rims, rocks, hills, far clouds as stone.
+
+## 3. Your models: cubes over the old builder
+In `wing_sets_<x>.py`: `import film_kit as F`, then one line for the tones and one over each model:
+
+    F.section(11, marble="Marble", shade=("MarbleD", "Marble"))   # old paint = tone of the section, or foot and head
+    @T.model
+    @F.cubed(1.25, fine={"Face": .6}, keep=("glass",))
+    def OlympusColumn(): ...                                       # untouched
+
+- Cube size: 0.5 to 0.75 for what he touches or what is under 12 studs, 1.25 for things of 20 to 50 studs, 2 to 2.5 for rocks and buildings, 5 and more far off. Nearest to the lens decides.
+- Tones: open `tools/art/section_walls.py`, find `@wall(n,`; the names in its `Wall({...})` are the tones. `F.tone("Red", (220, 40, 60))` adds one.
+- `keep` = paints or parts that stay smooth: glass, crystal, gems, water, cloth that waves. Glow parts stay by themselves. Do not cube block clouds or the figures of docs/MIX_LOOK.md.
+- Parts keep their names and origins, so the film moves them as before. What is thinner than a cube gets one cube thick.
+- Floors: `F.Set(name, studs=2 * cube)` with `F.land` (plates, steps, `F.crater`); studs come by themselves on level tops. A plain old floor can also go through `F.cubed(2, studs=4)`.
+- New pieces: `F.cliff wall pillar arch ring ball stairs tree isle blocks` on `m.cubes(cell, lo, hi)`; every mask of filmkit works there too.
+- Build and look: `python tools/art/turn.py tools/art/wing_sets_<x>.py only=A,B views` -> `qa/lab/models/<Pack>_<Model>.jpg`. A mesh may have 20,000 triangles; cubed models mostly need fewer than before.
+
+## 4. Light
+`local AIR = Sets.Section(n, { ClockTime = 16 })`, then `Light = AIR.Light, Haze = AIR.Haze, Grade = AIR.Grade`. Values in the table go before the section's: the sun's hour, or Ambient if the place is a hall. Nothing black: a corner keeps the colour of the section.
+
+## 5. Look without Studio (half a minute)
+`python tools/film_preview.py SetsOlympus 11` plays the film's own code and photographs it in the section's light: `qa/lab/preview_SetsOlympus.jpg` and the triangles of every picture (at most 120,000). Repeat until it is right; particles, beams, sky and poses are missing there. All fifteen wing films run in it; call back, gift, bundle and egg do not yet (they ask for more of Roblox): look at their models with `views`.
+
+## 6. Into the game, once
+`python tools/studio_lock.py <you> -- bash -c "python tools/studio.py sync Sets<X> && python tools/film_sets_swap.py <Pack>"`, then `python tools/film_lab.py <you> <tier> <tier>_s <tier>_r fresh` and the tier with `dev=phone_20x9`. 0 errors, 60 fps, "built in" under 10 ms, `python tools/flash_check.py`.
+Put the sheet beside `look_game.jpg`: same edges, same tones, same haze? Then the old models that nothing names any more go out of the script.

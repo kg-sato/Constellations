@@ -129,8 +129,10 @@ def glb(path, meshes):
     j = {"asset": {"version": "2.0", "generator": "setkit"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}], "nodes": [], "meshes": [],
          "materials": [{"name": "Col", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": .6}}], "accessors": [], "bufferViews": []}
     blob = bytearray()
-    for i, (name, v, f, c, n) in enumerate(meshes):
+    for i, (name, v, f, c, n, *uv) in enumerate(meshes):
         at = {"POSITION": L.put(j, blob, v * turned, 5126, "VEC3", 34962), "NORMAL": L.put(j, blob, n * turned, 5126, "VEC3", 34962), "COLOR_0": L.put(j, blob, c, 5126, "VEC3", 34962)}
+        if uv:                                                           # film_kit's studs
+            at["TEXCOORD_0"] = L.put(j, blob, uv[0], 5126, "VEC2", 34962)
         j["nodes"].append({"name": name, "mesh": i})
         j["meshes"].append({"name": name, "primitives": [{"attributes": at, "indices": L.put(j, blob, f.reshape(-1, 1), 5125, "SCALAR", 34963), "material": 0}]})
     j["buffers"] = [{"byteLength": len(blob)}]
@@ -139,10 +141,10 @@ def glb(path, meshes):
 
 def about(meshes):
     parts = {}
-    for name, v, f, _, _ in meshes:
+    for name, v, f, _, _, *uv in meshes:
         v = v[np.unique(f)]
         lo, hi = v.min(0), v.max(0)
-        parts[name] = {"tris": len(f), "centre": [round(float(x), 4) for x in (lo + hi) / 2], "size": [round(float(x), 4) for x in hi - lo], "glow": "_Glow" in name}
+        parts[name] = {"tris": len(f), "centre": [round(float(x), 4) for x in (lo + hi) / 2], "size": [round(float(x), 4) for x in hi - lo], "glow": "_Glow" in name, **({"stud": "painted"} if uv else {})}
     return {"parts": parts, "tris": sum(p["tris"] for p in parts.values())}
 
 
@@ -151,7 +153,7 @@ def show(pack, name, meshes, zoom=1.0):
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     K._mats.clear()
-    for part, v, f, c, n in meshes:
+    for part, v, f, c, n, *_ in meshes:
         me = bpy.data.meshes.new(part)
         me.from_pydata([(-x, z, y) for x, y, z in v], [], f.tolist())
         me.polygons.foreach_set("use_smooth", [True] * len(f))

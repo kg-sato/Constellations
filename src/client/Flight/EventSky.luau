@@ -92,6 +92,7 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 	{ Name = "FirstLight", Clock = 8.5, Look = { TintColor = Color3.fromRGB(255, 250, 244), Brightness = 0, Contrast = 0.1, Saturation = 0.08 },
 		Sky = { "120439198623932", "93232976416876", "116148785296599", "134586212348053", "133439132261740", "131135485142949" } },
 }
+EventSky.SECTIONS = SECTIONS :: any -- the set films light their worlds with it (Cine/Sets.Section)
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 local FLASH = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)

@@ -14,6 +14,8 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
 local PALE, ICE, VEIN, DUST, ASLEEP = rgb(226, 246, 255), rgb(150, 206, 255), rgb(96, 190, 255), rgb(196, 198, 240), rgb(126, 130, 206)
 
+local AIR = Sets.Section(5, { ClockTime = 16, Brightness = 1.9 }) -- the light of section 5, the sun low from the left, so weaker: it stands square on the walls
+
 WingStage.Poses({
 	moonFloat = { Waist = { 8 }, Neck = { 2 }, LArm = { 18, 0, -78 }, RArm = { 6, 0, 70 }, LElbow = { 26 }, RElbow = { 32 }, LLeg = { 26, 0, -12 }, RLeg = { -8, 0, 11 }, LKnee = { -52 }, RKnee = { -24 } },
 	moonLand = { RootDrop = 0.36, Waist = { -22 }, Neck = { 16 }, LArm = { -34, 0, -58 }, RArm = { -34, 0, 58 }, LElbow = { 20 }, RElbow = { 20 }, LLeg = { 66, 0, -10 }, RLeg = { 42, 0, 10 }, LKnee = { -96 }, RKnee = { -80 } },
@@ -42,10 +44,15 @@ end
 -- crystals in the crater's floor: which, degrees from -Z toward +X, distance, size, turn; true = it stands there from the beginning
 local FIELD = { { "A", -66, 50, 1.35, 30, true }, { "A", 64, 52, 1.3, 330, true }, { "B", -78, 34, 1.1, 80 }, { "B", 80, 36, 1.15, 220 }, { "C", -66, 21, 1.1, 0 }, { "C", 72, 23, 1.2, 40 }, { "C", -106, 26, 1.1, 10 }, { "C", 100, 24, 1.2, 60 },
 	{ "A", -28, 84, 1.5, 120 }, { "A", 30, 86, 1.6, 260 }, { "B", -118, 46, 1.3, 170 }, { "B", 112, 46, 1.2, 100 } }
+-- the crater's wall is section 5's own: degrees, distance, size, height of its middle (its foot is deep in the ground)
+local WALLS = { { 0, 132, 0.7, -34 }, { 62, 130, 0.72, -6 }, { -62, 130, 0.72, -10 }, { 122, 128, 0.7, -4 }, { -122, 128, 0.7, -8 }, { 180, 130, 0.72, -12 } }
 local TALL = { A = 21, B = 13.5, C = 6.6 }
 local AWAY = CF(0, -200, 0)
 local PIECES, NOTES = { "Arm", "P1_1", "P4_1", "P7_1" }, { 1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2 } -- the bones of a wing at which its four crystals arrive, and their notes
 
+local function polar(a, r, y) -- a = degrees from -Z toward +X
+	return V(r * math.sin(rad(a)), y, -r * math.cos(rad(a)))
+end
 local function over(u) -- there fast, a little too far, and back
 	u = math.clamp(u, 0, 1) - 1
 	return 1 + 2.2 * u * u * u + 1.2 * u * u
@@ -60,9 +67,14 @@ end
 local function build(w)
 	local S = { scales = {}, field = {}, veins = {}, fly = {} }
 	w.Prop("MoonFloor", CF())
-	w.Prop("MoonRim", CF())
-	S.behind = { w.Prop("MoonRim", ANG(0, math.pi, 0)) } -- the other half of the crater's wall: only the close picture looks that way
-	w.Prop("MoonPlanet", CF(0, 92, -340), 0.52)
+	S.behind = {} -- the walls behind him: only the close picture looks that way
+	for i, q in WALLS do
+		local wall = w.Prop("CraterRim", CFrame.lookAt(polar(q[1], q[2], q[4]), V(0, q[4], 0)), q[3])
+		if i > 5 then
+			table.insert(S.behind, wall)
+		end
+	end
+	w.Prop("MoonPlanet", CF(0, 92, -340))
 	w.Flow({ From = V(-200, 92, -352), To = V(200, 92, -352), W0 = 400, Speed = 0, Tile = 400, Alpha = 0.35, Tex = TX.glow }).Color = ColorSequence.new(rgb(110, 170, 255))
 	local veins = w.Prop("MoonVeins", CF())
 	for i = 1, 9 do
@@ -90,8 +102,7 @@ end
 
 return WingStage.New({
 	Slot = "Moon", Tier = 5, Build = build,
-	Haze = rgb(20, 18, 60), Cloud = DUST, Dust = DUST,
-	Light = { ClockTime = 16, Brightness = 3.2, ExposureCompensation = 0, FogEnd = 9000, Ambient = rgb(64, 64, 116), OutdoorAmbient = rgb(74, 76, 136), AtmosphereDensity = 0, AtmosphereColor = rgb(120, 130, 210), AtmosphereDecay = rgb(40, 40, 100) },
+	Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = DUST, Dust = DUST,
 	Bed = "BedMoon", Cue = "CueMoon", Sound = { land = "MoonStep", grab = "CrystalRing", answer = false },
 	Pose = { arrive = "moonFloat", land = "moonLand", walkA = "moonBound", walkB = "moonBoundB", reach = "moonReach", mine = "moonWonder", leap = "moonFloat", hang = "moonHang" },
 	WalkStep = 0.9,
@@ -180,7 +191,7 @@ return WingStage.New({
 			for i, q in FIELD do
 				local t = K.answer + 0.1 + q[3] / 100
 				local g = if q[6] then 1 else over(span(T, t, t + 0.45))
-				S.field[i]:PivotTo(w.Space * CF(q[3] * math.sin(rad(q[2])), -(1 - g) * (TALL[q[1]] * q[4] + 5), -q[3] * math.cos(rad(q[2]))) * ANG(0, rad(q[5]) + (1 - g) * 1.6, 0))
+				S.field[i]:PivotTo(w.Space * CF(polar(q[2], q[3], -(1 - g) * (TALL[q[1]] * q[4] + 5))) * ANG(0, rad(q[5]) + (1 - g) * 1.6, 0))
 			end
 		end
 		local open = smooth(span(T, K.answer + 0.35, K.answer + 1))

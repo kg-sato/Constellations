@@ -1434,6 +1434,19 @@ local function setSky(n, turn)
 	filmSky.SkyboxOrientation = Vector3.new(0, skyTurn, 0)
 end
 
+-- the air of section n as the game has it, for a film that plays in its world: Light (Look.Light; `with` = values to put in place of the section's),
+-- Haze (the clouds on its horizon), Grade (for the first shot)
+function Sets.Section(n, with)
+	local zone = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig")).List[n]
+	local sky = require(Flight:WaitForChild("EventSky")).SECTIONS[n]
+	local light = table.clone(zone.Lighting)
+	light.ClockTime, light.ExposureCompensation = sky.Clock, 0
+	for k, v in with or {} do
+		light[k] = v
+	end
+	return { Light = light, Haze = zone.Colors.Fog, Grade = { Tint = sky.Look.TintColor, Brightness = sky.Look.Brightness, Contrast = sky.Look.Contrast, Saturation = sky.Look.Saturation, In = 0.05 } }
+end
+
 -- the set's sky, light and horizon clouds; again during a film for a change on a beat
 function Sets.Look(o, seconds)
 	if not look then
@@ -1657,7 +1670,7 @@ local function world(st, F, short)
 		return space * Vector3.new(x, y, z)
 	end
 	function w.Prop(name, cf, scale, parent)
-		local m = assets():FindFirstChild(name):Clone()
+		local m = (assets():FindFirstChild(name) or ReplicatedStorage.Assets.CorridorProps:FindFirstChild(name)):Clone() -- the sections' own walls, arches and rocks too
 		if scale and scale ~= 1 then
 			m:ScaleTo(scale)
 		end
