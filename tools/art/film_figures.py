@@ -99,9 +99,9 @@ class Figure:
         v = A([tuple(x) for x in q.verts], float)
         return flat(F.Skin([v[list(f)] for f in q.faces], [A(c[:3], float) for c in q.cols]))
 
-    def eye(self, part, glow, mid, look, wide, high, lid, light, pupil="round", fierce=.6, size=1.0, both=True, slant=0.0, moving=None):
+    def eye(self, part, glow, mid, look, wide, high, lid, light, pupil="round", fierce=.6, size=1.0, both=True, slant=0.0, moving=None, burn=False):
         """the creatures' real eye (rim, ball, iris, pupil, points of light, two lids) at `mid`, looking along `look`, on both sides. glow = the part its iris goes
-        to (None: painted in `light` into part); moving = the part for iris and pupil, when the film moves them"""
+        to (None: painted in `light` into part); moving = the part for iris and pupil, when the film moves them; burn = the whole ball glows round the pupil, for eyes that have to be seen from far away"""
         b = F.Beast(self.name, "", 7, 7)
         b.part("Head", None)
         out = X.unit(look)
@@ -117,7 +117,10 @@ class Figure:
             p.way = out * (m, 1, 1), A(mid, float) * (m, 1, 1)
         g = b.part("HeadGlow", "Head", "glow", glow=light)
         g.glow = light
-        X.eyes(b, size, pupil, fierce)
+        got = X.eyes(b, size, pupil, fierce)
+        for _, ring_, at, n in got if burn else ():
+            row = lambda q, z, ring_=ring_, at=at, n=n: at + (ring_ - at) * q + n * z * wide                    # noqa: E731
+            self.put(glow or part, X.rings([row(.76, -.10), row(.76, .11), row(.60, .16)], [light]))
         for n in b.pet.order:
             q = b.pet.parts[n]
             if q.kind == "lid" or not q.faces:
@@ -189,7 +192,7 @@ def mirrored(s):
 
 LEATHER, HOT = ((74, 26, 30), (138, 62, 44), (206, 118, 72)), (255, 150, 60)
 IRON = ((38, 30, 48), (92, 80, 108), (176, 160, 184))
-FORGE = dict(skin=(150, 106, 108), skin2=(122, 84, 94), skin3=(174, 128, 124), iron=(74, 62, 88), dark=(40, 28, 44), apron=(126, 56, 42), glove=(100, 46, 40))
+FORGE = dict(skin=(100, 134, 140), skin2=(74, 103, 112), skin3=(128, 166, 172), iron=(74, 62, 88), dark=(40, 28, 44), apron=(126, 56, 42), glove=(100, 46, 40))
 SMITH = 12.0                                                            # studs to a unit; his cubes are 3 studs
 
 
@@ -305,13 +308,13 @@ def ForgeSmith():
             h.box((.62, -.90, 3.86), (.20, .16, .16), "skin3")                              # cheekbones
             h.box((.42, -1.00, 4.52), (.42, .22, .13), "skin2")                             # the brow
             h.box((.13, -1.06, 4.40), (.10, .18, .10), "skin2")
-            h.cut(V.s_box((.44, -1.02, 4.19), (.31, .20, .20)))
+            h.cut(V.s_box((.44, -1.02, 4.19), (.31, .20, .25)))
             h.box((.22, -1.12, 3.86), (.12, .20, .13), "skin3")                             # the wings of his nose
         h.box((0, -1.10, 4.14), (.13, .24, .32), "skin3")
         h.box((0, -1.26, 3.88), (.18, .24, .16), "skin3")
         h.box((0, 0, 3.25), (.62, .55, .3), "skin2")
     f.add("", f.cubes(head, .125))
-    f.eye("", "GlowEye", (.44, -.94, 4.19), (.16, -1, -.05), .28, .185, FORGE["skin2"], HOT, "round", 1.0)
+    f.eye("", "GlowEye", (.44, -.96, 4.19), (.16, -1, -.05), .28, .235, FORGE["skin2"], HOT, "round", .75, burn=True)      # the film lights them: the moment he wakes
     # the helm: iron with bands and rivets, a comb on top, plates over his ears
     f.put("", X.cuff((-.88, -.86, 4.62), (.88, .66, 4.86), IRON, "gold", .09, .06, stitches=False, buckle=False, rivets=False))
     zed = lambda z, q, g=0: X.square(A((0, -.10, z)), *np.eye(3)[:2], .90 * q, .80 * q, .26)                   # noqa: E731
@@ -325,7 +328,7 @@ def ForgeSmith():
     f.put("", X.rings([[(x * w, y, z) for y, z in A(comb) * (g, 1) + (0, d)] for x, w, g, d in ((-1, .13, 1, 0), (-1, .06, 1.02, .05), (1, .06, 1.02, .05), (1, .13, 1, 0))], [X.tones("gold")[1], X.tones("gold")[2], X.tones("gold")[1]]))
     f.put("", *X.jewel((0, -1.06, 4.92), (0, -1, .1), .15, HOT, "gold", 8, long=1.3))
     # moustache and beard: stepped locks in four rows, gold rings round the two long ones
-    grey = [(0, (120, 78, 84)), (.4, (196, 158, 152)), (1, (252, 236, 224))]
+    grey = [(0, (80, 108, 116)), (.4, (146, 180, 186)), (1, (216, 244, 244))]       # greener than it should look: the light of the film is violet
 
     def lock(a, b, w, high, tone=1.0, shape="flame"):
         path = F.curve([a, (A(a, float) + b) / 2 + (0, -.10, 0), b], 8)
@@ -337,7 +340,7 @@ def ForgeSmith():
     for s in (1, -1):
         lock((s * .06, -1.44, 3.70), (s * .98, -1.24, 3.12), .23, .28, 1.08)                # the moustache
         lock((s * .80, -.66, 4.02), (s * .82, -.94, 2.86), .24, .28, .92)                   # sideburns
-        lock((s * .14, -1.24, 4.42), (s * .98, -.98, 4.70), .16, .22, 1.0)                 # and brows
+        lock((s * .14, -1.24, 4.52), (s * .98, -.98, 4.78), .15, .22, 1.0)                 # and brows
         f.put("", X.plate((s * .52, 1.00, 3.0), (0, 1, .06), (0, 0, -1), .17, 2.9, LEATHER, .07, 0, ridge=False))                  # the straps of the apron
         f.put("", X.rings(*X.turned((s * .18, -1.06, 2.14), (0, .1, 1), [(-.08, .10), (-.08, .16), (0, .19), (.08, .16), (.08, .10)], [X.tones("gold")[i] for i in (1, 2, 2, 1, 0)], 8), loop=True))
     return f

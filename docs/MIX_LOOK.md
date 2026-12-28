@@ -7,7 +7,7 @@ Pictures of the bar: `qa/beasts/mix/choice2.jpg` (six creatures, four sides), `q
     python tools/art/turn.py tools/art/beast_mix.py <Id>            # 10 to 60 s -> assets/models/BeastsMix/<Id>.glb, .json and qa/beasts/mix/<Id>.jpg (four sides)
     python tools/hybrid_check.py mix <Id>                            # parts, hinges, effect places as in the carved twin; 15,950 triangles; nothing hangs in the air
 Options: `count=32` (cubes along the longest side, 28 to 36), `hair=tuft|lock`, `lean=0..3` (how much is saved; it climbs by itself until the creature fits), `noviews`.
-At most three Blenders a helper; `turn.py` holds five places for all. Never install, commit or change a file in `tools/art/beasts/`.
+At most three Blenders a helper; `turn.py` holds the places for all. Never install, commit or change a file in `tools/art/beasts/`.
 
 ## What the step does by itself
 It runs the finished builder of `tools/art/beasts/<Id>.py` with finer tools: the body becomes calm cubes, head and jaw cubes of half the size that lie as the head does, paws half cubes only at the paw. The snout is built anew in clean steps with a bridge, a lip, broken edges and nostrils, the brow follows the upper lid, teeth are set on their gums. Hair and feathers become stepped tufts with one smooth tip. Hard pieces get lit bevels, horns and claws a cuff and a worn tip. The slits of light become real eyes with lids. The box, the parts, the hinges and the effect places of the carved twin stay.
@@ -35,10 +35,16 @@ Figures that are no creatures (`tools/art/film_figures.py`) are drawn from the s
 ## Usual faults
 - Gear is only a rim: it sank into the cubes. Take its place from `face()` or `box()`, not from the old builder's numbers.
 - Stairs on a head: `TILT` is wrong or missing. Ribs on a slanted piece: turn a small block of its own instead of a slanted box in the grid.
+- Empty eye sockets: build again, the step finds the look of every eye by itself since 28 December. If an eye looks the wrong way, set `b.pet.parts["LidL"].way = (direction out of the face, place)` in `before(b)`, the same for LidR; it goes before everything else.
+- Only `LidL`, `LidR` and the lids of further heads (`LidL2` ...) become eyes; the check fails when one of them has no `Eye` part.
 - An eye is half covered: `EYE` smaller, or a crest or plate dropped in `before`.
+- A thin or curved skin (neck, tail, trunk, hand, cape) comes out as crumbs: take it off in `before` and build it in `dress` from blocks along its line (`FrozenHydra`, `TeslaEel`, `BlizzardTitan`).
+- A bird's wing as thin quills with sky between them: every wing is one closed surface of broad stepped feathers, each lying a good third over the next, two or three rows, with the bands and tips of the carved colours. First try `SLIM = {"feather": 1.6}` in the creature's file (above 1 it makes them wider); `SnowOwlKnight` shows the long way, with feathers of its own cut (`blade`). Look at it from the front and from behind against the sky.
+- A speckled patch where two parts overlap (knee, neck, tail): their faces share a plane. The step moves limbs apart by itself; for blocks of your own keep 0.02 away from the plane of the part they touch. The check names the pair and the square studs.
 - Locks look like bricks: too wide (the width of `tuft` is half the lock) or the lower row lies over the upper one.
 - White goes blind in the game's light: keep the lightest large faces at about (215, 238, 255), pure white only for edges and light points.
 - Too many triangles: `COUNT = 30`, fewer windows and rivets, one row of small feathers less. Light adds about 3 percent.
 
 ## Limits
 15,950 triangles a creature (a mesh of Roblox: 20,000). No letters or runes, no crosses with bent arms, no zigzag bolts, no crescent with a star, no sign of a religion (`docs/CREATURE_BRIEF.md`, last section). The colours and the owner's names stay. Not covered by the check: walks, moves and effects in the game.
+All of them at once, with the check and one picture for each section: `python tools/mix_all.py` (its head is the manual).

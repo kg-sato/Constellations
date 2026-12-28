@@ -166,12 +166,21 @@ def refine(skin, unit_=1.0, most=90):
                 raise ValueError
             w = min(.20 * max(box[0], .35 * box[1]), .055 * unit_)
             new = set(bmesh.ops.bevel(bm, geom=edges, offset=w, offset_type="OFFSET", segments=1, profile=.5, affect="EDGES", clamp_overlap=True)["faces"])
+            q, c, size, was = [], [], {}, {}
             for g in bm.faces:
                 p = A([tuple(x.co) for x in g.verts]).view(Kept)
                 if len(p) > 2 and g.calc_area() > 1e-8:
-                    out.q.append(p)
-                    c = A(skin.c[g.material_index], float)
-                    out.c.append(lighter(c, EDGE) if g in new else c)
+                    q.append(p)
+                    k = A(skin.c[g.material_index], float)
+                    c.append(lighter(k, EDGE) if g in new else k)
+                    size[tuple(k)] = size.get(tuple(k), 0) + g.calc_area()
+            for i in ids:
+                p = A(skin.q[i], float)
+                was[tuple(A(skin.c[i], float))] = was.get(tuple(A(skin.c[i], float)), 0) + np.linalg.norm(sum(np.cross(p[j] - p[0], p[j + 1] - p[0]) for j in range(1, len(p) - 1))) / 2
+            if not q or (np.sort(np.ptp(np.vstack(q), 0)) < .9 * box)[1:].any() or any(size.get(k, 0) < .4 * s for k, s in was.items() if s > .03 * sum(was.values())):
+                raise ValueError                            # a thin star would shrink to a crumb, a thin post would take the colour beside it: it stays as it was
+            out.q += q
+            out.c += c
         except ValueError:
             out.q += keep
             out.c += [skin.c[i] for i in ids]
@@ -242,6 +251,7 @@ def tuft(path, out, wide, high, shape, colours, tone=1.0, ridge=0.0, slant=0.0, 
     line = lambda t, x: A([np.interp(t, s, x[:, i]) for i in range(3)])                                         # noqa: E731
     way = np.gradient(path, axis=0)
     q, c = [], []
+    blade = shape in ("feather", "covert")                  # broad to the end, so that neighbours close: a thin tip leaves sky between the feathers of a wing
     around_ = ((1, -.40), (.84, .85), (-.84, .85), (-1, -.40)) if plume else ((1, -.45), (1, .62), (.78, .92), (-.78, .92), (-1, .62), (-1, -.45))
     shade = (.12, .06, .12, -.22) if plume else (-.10, .16, .06, .16, -.10, -.22)
     m = len(around_)
@@ -250,13 +260,17 @@ def tuft(path, out, wide, high, shape, colours, tone=1.0, ridge=0.0, slant=0.0, 
         w = float(np.interp(a + (z - a) * (.35 if last else .5), prof[:, 0], prof[:, 1])) * wide
         h = float(np.interp(a + (z - a) * (.35 if last else .5), prof[:, 0], prof[:, 2])) * high * (1.12 - .10 * i)
         rows = []
-        for t, k, e in ((a - .03 * (i > 0), 1, 1), (z, 1, 1)) if not last else ((a - .03, 1, 1), (a + (z - a) * .45, .90, .9), (z - (z - a) * .04, .30 if not stiff else .16, .34)):
+        for t, k, e in ((a - .03 * (i > 0), 1, 1), (z, 1, 1)) if not last else ((a - .03, 1, 1), (a + (z - a) * .45, .90, .9), (z - (z - a) * .04, .30 if not stiff else .16, .34)) if not blade else (
+                (a - .03, 1, 1), (a + (z - a) * .55, 1, .95), (z, .52, .5)) if len(cut) > 2 else (
+                (a, .70, 1), (a + (z - a) * .42, 1.06, 1), (a + (z - a) * .80, 1.10, .9), (z, .52, .5)) if shape == "feather" else ((a, .70, 1), (a + (z - a) * .55, 1.10, 1), (z, .50, .5)):
             p, d = line(t, path), unit(line(t, way))
             up = unit(line(t, out) - d * (line(t, out) @ d))
             side = np.cross(d, up)
             rows.append([p + side * x * w * k + up * y * h * e for x, y in around_])
         col = np.clip(F.ramp(colours, float(mid)) * tone, 0, 255)
         for j, (r0, r1) in enumerate(zip(rows, rows[1:])):
+            if blade and len(cut) == 2:                     # one block for the whole feather: each of its lengths has the colour that the carved one has there
+                col = np.clip(F.ramp(colours, ((.2, .61, .92) if shape == "feather" else (.3, .8))[j]) * tone, 0, 255)
             for k in range(m):
                 q.append(A([r0[k], r0[(k + 1) % m], r1[(k + 1) % m], r1[k]]))
                 c.append(lighter(col, shade[k] + .10 * (last and j == 1)))
@@ -506,14 +520,10 @@ def teeth(b, M, sockets):
     parts = b.pet.parts
     for name in list(b.pet.order):
         p = parts[name]
-        if p.parent not in M or not p.faces or p.kind == "glow" or p.kind == "lid" or name.startswith("Eye"):
-            if name not in M or not name.startswith(("Head", "Jaw")):
-                continue
-        B = M[name] if name in M and name.startswith(("Head", "Jaw")) else M[p.parent]
-        up = -1 if (name if name in M else p.parent).startswith("Jaw") else 1
-        own = p.kind == "face"
-        if not own:
-            continue
+        if p.kind != "face" or not p.faces or p.parent not in M or name not in (p.parent + "Face", p.parent + "Teeth") or not p.parent.startswith(("Head", "Jaw", "TwinHead", "TwinJaw")):
+            continue                                        # a mane, a whisker, a tusk of its own part, a veil: not teeth
+        B = M[p.parent]
+        up = -1 if p.parent.startswith("Jaw") else 1
         v = A([tuple(q) for q in p.verts])
         full = lambda q: (lambda c: (c >= 0).all() and (c < B.solid.shape).all() and B.solid[tuple(c)])(np.floor((q - B.lo) / B.h).astype(int))      # noqa: E731, B023
         gone = set()
@@ -546,6 +556,7 @@ def teeth(b, M, sockets):
             else:
                 found = False
             if not found:
+                print("LOST", name, "a piece of", np.round(np.ptp(w, 0), 2).tolist(), "at", np.round(mid, 2).tolist())
                 gone |= set(g)
                 continue
             for i, q in zip(ids, w):
@@ -705,17 +716,30 @@ def eyes(b, size=1.12, pupil="slit", fierce=1.0):
     """gives every head real eyes in the place of its slits of light. New parts: Eye<L|R> (rim of the iris, pupil, points of light; it slides to look) and
     Eye<L|R>Glow (the iris). Lid<L|R> stays the closed lid. -> [(name of the head, outline of the socket, middle, direction), ...] for the cubes"""
     parts, got = b.pet.parts, []
-    lids = [n for n in list(b.pet.order) if parts[n].kind == "lid"]
+    lids = [n for n in list(b.pet.order) if parts[n].kind == "lid" and n[:4] in ("LidL", "LidR") and parts[n].faces]      # not every part that hides is an eyelid
     mids = {n: np.mean([tuple(q) for q in parts[n].verts], 0) for n in lids}
     for name in lids:
         p = parts[name]
         tag = name[3:]
         twin = "Lid" + ("R" if tag[0] == "L" else "L") + tag[1:]
         v = A([tuple(q) for q in p.verts])
-        n = unit(sum(np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]) for f in p.faces))       # the patch has no back: what is left over looks out of the face
         mid = (v.min(0) + v.max(0)) / 2
-        if getattr(p, "way", None) is not None:             # the builder said how one looks into this eye; the patch itself may run round a corner
-            n, at = p.way
+        way = getattr(p, "way", None)
+        if way is None:
+            m = A([np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]) for f in p.faces])
+            n, area = m.sum(0), np.linalg.norm(m, axis=1)
+            if np.linalg.norm(n) > .3 * area.sum():
+                n = unit(n)                                 # the patch has no back: what is left over looks out of the face
+            else:                                           # a closed plate: its broadest side that does not look up or down, away from the middle of the head
+                side = m / np.maximum(area, 1e-12)[:, None]
+                n = side[int(np.argmax((area * (np.abs(side @ side.T) > .97)).sum(1) * (np.abs(side[:, 2]) < .6)))]
+                q = parts[p.parent] if p.parent in parts and parts[p.parent].verts else None
+                back = mid - np.mean([tuple(x) for x in q.verts], 0) if q else A((0, -1.0, 0))
+                way = (n if n @ back > 0 else -n), mid
+        elif len(way) == 3:                                 # only a direction
+            way = unit(way), mid
+        if way is not None:                                 # the builder or the creature's own file said how one looks into this eye; the patch itself may run round a corner
+            n, at = way
             g = [(np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]), v[list(f)].mean(0)) for f in p.faces]
             flat = [(np.linalg.norm(m), c @ n) for m, c in g if m @ n > .6 * np.linalg.norm(m)]
             deep_ = sum(a * d for a, d in flat) / sum(a for a, _ in flat) if flat else mid @ n
@@ -770,7 +794,7 @@ def eyes(b, size=1.12, pupil="slit", fierce=1.0):
             b.part(face, head, "face")
         put(face, rings([ro(1.40, 1.50, -.22), ro(1.32, 1.40, -.02), ro(1.02, 1.06, .09), ro(.55, .55, .13)], [dark, F.mix(light, dark, .72), deep, deep]))
         if glow:                                            # a thin line of light between rim and ball; when it has to be lean only where the glow part would be empty without it
-            line_ = [ro(1.47, 1.59, -.16), ro(1.47, 1.59, -.03), ro(1.40, 1.50, -.03), ro(1.40, 1.50, -.16)]
+            line_ = [ro(1.47, 1.59, -.16), ro(1.47, 1.59, .01), ro(1.40, 1.50, .01), ro(1.40, 1.50, -.16)]       # well above the floor of the socket, below its rim
             if LEAN[0] > 2:
                 line_ = [line_[0], line_[1], line_[2]]
             if LEAN[0] < 3 or len(parts[glow].faces) in (0, N * 6):
@@ -782,7 +806,7 @@ def eyes(b, size=1.12, pupil="slit", fierce=1.0):
         b.part(eye, head, "face", None, tuple(c + n * W * .12))
         b.part(eye + "Glow", eye, "glow", None, tuple(c + n * W * .12), light)
         disc = lambda k, z, m=(12, 12, 10, 8)[LEAN[0]], ky=None, at=c: ring_of(m, at + n * z * W, r, u, R * k, R * (ky or k))           # noqa: E731, B023
-        put(eye + "Glow", rings([disc(1.0, .0), disc(1.0, .16), disc(.90, .20)], [light]))
+        put(eye + "Glow", rings([disc(1.0, -.02), disc(1.0, .16), disc(.90, .20)], [light]))
         put(eye, rings([disc(1.18, .0), disc(1.18, .13), disc(1.08, .21), disc(.95, .19), disc(.95, .0)], [dark], loop=True))
         star = A([c + n * z * W + (r * math.cos(a) + u * math.sin(a)) * R * k for z in (.17, .215) for a, k in ((math.pi * i / 7, .80 if i % 2 else .54) for i in range(14))])
         put(eye, rings([star[:14], star[14:]], [F.mix(light, dark, .42)]))

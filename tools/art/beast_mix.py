@@ -70,17 +70,43 @@ def lid(self, side, eye, colour):
         self.pet.parts["Lid" + side].way = X.unit(eye.way[0] * m), eye.way[1] * m
 
 
+LOOKS = []              # (place, look) of every patch that the builder has marked: a lid that was made from a closed plate does not say where its eye looks
+_window = F.window
+
+
+def window(at, look, *a, **k):
+    LOOKS.append((A(at, float), X.unit(look)))
+    return _window(at, look, *a, **k)
+
+
+def looks(b):
+    """gives such lids the look of the patch that lies nearest to them; a .way that is there stays"""
+    for n, p in b.pet.parts.items():
+        if p.kind != "lid" or n[:4] not in ("LidL", "LidR") or not p.faces or getattr(p, "way", None) is not None:
+            continue
+        v = A([tuple(q) for q in p.verts])
+        m = A([np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]) for f in p.faces])
+        if np.linalg.norm(m.sum(0)) > .3 * np.linalg.norm(m, axis=1).sum():
+            continue
+        mid = (v.min(0) + v.max(0)) / 2
+        near = [(np.linalg.norm(at * s - mid), i, k) for i, (at, _) in enumerate(LOOKS) for k, s in enumerate((A((1, 1, 1)), A((-1, 1, 1))))]
+        far, i, k = min(near, default=(9e9, 0, 0))
+        if far < np.ptp(v, 0).max():
+            p.way = -LOOKS[i][1] * ((-1, 1, 1) if k else (1, 1, 1)), mid
+
+
 _born = F.Beast.__init__
 
 
 def born(self, pid, rarity, size, game):
     _born(self, pid, rarity, size, game)
     UNIT[0] = size / 7
+    LOOKS.clear()
 
 
 def patch(hair):
     F.horn, F.flip, F.Beast.solid, F.Beast.put, F.Beast.__init__ = X.horn, X.flip, solid, put, born
-    F.Skin.inlay, F.Beast.lid = inlay, lid
+    F.Skin.inlay, F.Beast.lid, F.window = inlay, lid, window
     sys.modules["beast_facets"] = F
     if hair == "tuft":
         import _hair
@@ -230,7 +256,11 @@ class Block:
             c = np.floor((p - self.lo) / self.h).astype(int)
             if (c >= 0).all() and (c < self.solid.shape).all() and self.solid[tuple(c)]:
                 return self.back(p + w * self.h * .1)
-        return A(at, float)
+        q = self.lo + (np.argwhere(self.solid) + .5) * self.h  # it goes past: the cube that lies nearest to the ray, or the piece would hang in the air
+        o = q - self.into(at)
+        i = int(np.argmin(np.linalg.norm(o - (o @ w)[:, None] * w, axis=1)))
+        print("MISS: no cube at", np.round(A(at, float), 2).tolist(), "in the direction", np.round(A(way, float), 2).tolist(), "-> the nearest one is taken")
+        return self.back(q[i] + w * self.h * .5)
 
 
 def muzzle(B, eyes, nosed, bed, tint):
@@ -361,7 +391,7 @@ def frame(name, parts, tilt):
     if head:
         mid = {}
         for n, q in parts.items():
-            if q.kind == "lid" and q.parent == head and q.verts:
+            if q.kind == "lid" and n[:4] in ("LidL", "LidR") and q.parent == head and q.verts:
                 mid[n[3]] = np.mean([tuple(v) for v in q.verts], 0)
         if len(mid) == 2:
             a = X.unit(mid["L"] - mid["R"])
@@ -372,13 +402,35 @@ def frame(name, parts, tilt):
     return np.stack([a, y, z], 1)
 
 
-def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore", "Hand", "Fist", "Paw")):
-    """size = {part: its cubes against those of the body}, bare = heads that get no muzzle()"""
+def apart(cubes, low, h):
+    """Limbs that overlap (leg and shin, neck and body, two pieces of a tail) lie on lattices with common planes, and there their faces flicker in the game: each part is
+    moved by so little that none of its planes comes near one of a part that it meets. cubes = {part: corners of its cubes} -> {part: how far}. What stands on the
+    ground stays there"""
+    box = {n: (v.min(0), v.max(0)) for n, v in cubes.items()}
+    planes = {n: [np.unique(np.round(v[:, a], 4)) for a in range(3)] for n, v in cubes.items()}
+    ground = [n for n in cubes if box[n][0][2] < low + h]
+    out = {}
+    for n in ground + [n for n in cubes if n not in ground]:
+        lo, hi = box[n]
+        met = [m for m in out if (box[m][0] < hi + h).all() and (box[m][1] > lo - h).all()]
+        side = -1 if lo[0] + hi[0] < -h else 1
+        out[n] = np.zeros(3)
+        for a in range(2 if n in ground else 3):
+            near = np.concatenate([planes[m][a] + out[m][a] for m in met]) if met else np.zeros(0)
+            free = lambda d: np.abs((planes[n][a] + d)[:, None] - near[None]).min() if len(near) else 9e9     # noqa: E731, B023
+            tries = [(side if a == 0 else 1) * s * k * .015 * h for k in range(17) for s in (1, -1)]
+            out[n][a] = next((d for d in tries if free(d) > .04 * h), max(tries, key=free))
+    return out
+
+
+def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore", "Hand", "Fist", "Paw"), paint=None):
+    """size = {part: its cubes against those of the body}, bare = heads that get no muzzle(), paint(part, place, where its square looks, colour) -> colour of one square"""
     parts, M = b.pet.parts, {}
     arr = {n: A([tuple(q) for q in p.verts]).reshape(-1, 3) for n, p in parts.items()}
     v = np.vstack([arr[n] for n in b.pet.order if parts[n].kind != "lid" and len(arr[n])])
     h0 = max(np.ptp(v[:, 1]), np.ptp(v[:, 2])) / count
     low = v.min(0)
+    cubes = {}                                              # part -> where its cubes begin among its corners
     for n, p in parts.items():
         own = [i for i, u in enumerate(p.uvs) if u]
         if p.kind != "part" or len(own) < 12:
@@ -393,7 +445,7 @@ def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore"
         c = A((0, 0, low[2]))
         if head:                                            # the front and the underside of the head lie on a border of its grid
             q = used0 @ R
-            pair = [np.mean([tuple(x) for x in l.verts], 0) for l in parts.values() if l.kind == "lid" and l.parent == (n if n.startswith("Head") else p.parent)]
+            pair = [np.mean([tuple(x) for x in l.verts], 0) for k, l in parts.items() if l.kind == "lid" and k[:4] in ("LidL", "LidR") and l.verts and l.parent == (n if n.startswith("Head") else p.parent)]
             mid = np.mean(pair, 0) @ R if pair else q.mean(0)
             c = R @ A((mid[0], q[:, 1].min(), q[:, 2].max()))
         V = (V0 - c) @ R
@@ -606,6 +658,12 @@ def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore"
                                     if by:
                                         for x in g:
                                             col[x] = max(set(by), key=by.count)
+                    if paint:
+                        paint.h = h                         # the size of a cube of this part
+                    for i, j in col if paint else ():
+                        q, m = np.zeros(3), np.zeros(3)
+                        q[u], q[w], q[ax], m[ax] = lo[u] + (i + .5) * h, lo[w] + (j + .5) * h, lo[ax] + (k + .5 + .5 * way) * h, way
+                        col[i, j] = tuple(float(x) for x in paint(n, B.back(q), R @ m, col[i, j]))
                     while col:
                         i, j = min(col)
                         a_, a, e = col[i, j], 1, 1
@@ -624,6 +682,7 @@ def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore"
                         m = np.cross(r[1] - r[0], r[2] - r[0])[ax] * way
                         quads.append((r if m > 0 else r[::-1], a_))
         rest = [i for i in range(len(faces)) if i not in mine]
+        cubes[n] = len(p.verts)
         p.faces, p.cols, p.uvs = [faces[i] for i in rest], [p.cols[i] for i in rest], [False] * len(rest)
         p.sign = [False] * len(rest)
         seen = {}
@@ -641,6 +700,11 @@ def blocks(b, count, tilt, sockets, size={}, bare=(), fine_parts=("Shin", "Fore"
                 p.uvs.append(False)
                 p.sign.append(False)
         p.seen = {}
+    limbs = {n: A([tuple(q) for q in parts[n].verts[k:]]) for n, k in cubes.items() if not n.startswith(("Head", "Jaw")) and len(parts[n].verts) > k}
+    for n, d in apart(limbs, low[2], h0).items():
+        M[n].c = M[n].c + d
+        for q in parts[n].verts[cubes[n]:]:
+            q += Vector(d)
     for p in parts.values():
         p.uvs = [False] * len(p.faces)
     return M
@@ -717,8 +781,9 @@ def main():
         b, n = make(pid, own, how, get, heads, box)
         if sum(n.values()) * GROW < MOST:
             break
-    d = b.finish(grow=GROW)
     path, twin = os.path.join(F.OUT, pid + ".json"), json.load(open(os.path.join(CARVED, pid + ".json")))
+    b.game = twin["game_height"]                            # some builders work it out from the corners, which are others here
+    d = b.finish(grow=GROW)
     d.update({k: twin[k] for k in ("seat_y", "seat_ahead") if k in twin})
     json.dump(d, open(path, "w"), indent=1)
     if "noviews" not in args:
@@ -739,8 +804,9 @@ def make(pid, own, how, get, heads, box):
     tilt.update(get("TILT", {}))
     if hasattr(own, "before"):
         own.before(b)
+    looks(b)
     sockets = X.eyes(b, get("EYE", 1.12), get("PUPIL", "slit"), get("FIERCE", 1.0))
-    M = blocks(b, float(how.get("count", get("COUNT", 32))), tilt, sockets, get("SIZE", {}), get("BARE", ()))
+    M = blocks(b, float(how.get("count", get("COUNT", 32))), tilt, sockets, get("SIZE", {}), get("BARE", ()), paint=get("PAINT", None))
     X.teeth(b, M, sockets)
     X.snouts(b, M)
     if hasattr(own, "dress"):
