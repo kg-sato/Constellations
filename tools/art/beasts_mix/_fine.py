@@ -9,6 +9,7 @@ import math
 import bmesh
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 import beast_facets as F
 
@@ -177,7 +178,7 @@ def refine(skin, unit_=1.0, most=90):
             for i in ids:
                 p = A(skin.q[i], float)
                 was[tuple(A(skin.c[i], float))] = was.get(tuple(A(skin.c[i], float)), 0) + np.linalg.norm(sum(np.cross(p[j] - p[0], p[j + 1] - p[0]) for j in range(1, len(p) - 1))) / 2
-            if not q or (np.sort(np.ptp(np.vstack(q), 0)) < .9 * box)[1:].any() or any(size.get(k, 0) < .4 * s for k, s in was.items() if s > .03 * sum(was.values())):
+            if not q or (np.sort(np.ptp(np.vstack(q), 0)) < .72 * box)[1:].any() or any(size.get(k, 0) < .25 * s for k, s in was.items() if s > .05 * sum(was.values())):
                 raise ValueError                            # a thin star would shrink to a crumb, a thin post would take the colour beside it: it stays as it was
             out.q += q
             out.c += c
@@ -526,7 +527,8 @@ def teeth(b, M, sockets):
         up = -1 if p.parent.startswith("Jaw") else 1
         v = A([tuple(q) for q in p.verts])
         full = lambda q: (lambda c: (c >= 0).all() and (c < B.solid.shape).all() and B.solid[tuple(c)])(np.floor((q - B.lo) / B.h).astype(int))      # noqa: E731, B023
-        gone = set()
+        gone, head = set(), parts[p.parent]
+        near = BVHTree.FromPolygons([tuple(q) for q in head.verts], head.faces).find_nearest
         for g in groups_of(p.faces):
             ids = sorted({j for i in g for j in p.faces[i]})
             w = B.into(v[ids])
@@ -555,6 +557,8 @@ def teeth(b, M, sockets):
                     break
             else:
                 found = False
+            if not found and near(Vector(B.back(root)))[3] < .6 * B.h:
+                continue                                    # it is rooted in a beak or another hard piece: it stays where it is
             if not found:
                 print("LOST", name, "a piece of", np.round(np.ptp(w, 0), 2).tolist(), "at", np.round(mid, 2).tolist())
                 gone |= set(g)

@@ -15,34 +15,9 @@ STEEL = ((22, 32, 104), (44, 78, 190), (255, 214, 104))
 gold = lambda mid, col: col[0] > 150 and col[0] - col[2] > 80                                                   # noqa: E731
 
 
-def tips(b, part, blue, far, end):
-    """the outer half of every feather in a lighter tone, its tip in the lightest"""
-    p = b.pet.parts[part]
-    v = A([tuple(q) for q in p.verts])
-    for g in X.groups_of(p.faces):
-        if p.uvs[g[0]]:
-            continue
-        ids = sorted({j for i in g for j in p.faces[i]})
-        w = v[ids]
-        if np.ptp(w, 0).max() < .45 or len(ids) > 16 or not blue(np.mean([p.cols[i] for i in g], 0)):
-            continue
-        c = w.mean(0)
-        ax = np.linalg.svd(w - c)[2][0]
-        s = (w - c) @ ax
-        lo, hi = s.min(), s.max()
-        wide = [np.ptp(w[near], 0).max() for near in (s < lo + .12 * (hi - lo), s > hi - .12 * (hi - lo))]
-        for i in g:
-            u = ((v[list(p.faces[i])].mean(0) - c) @ ax - lo) / (hi - lo)
-            u = 1 - u if wide[0] < wide[1] else u
-            if u > .5:
-                p.cols[i] = tuple(end if u > .86 else F.mix(A(p.cols[i], float), far, .62))
-
-
 def before(b):
     p = b.pet.parts["Cloud"]                                # its round puffs become blocks like the clouds of the game
     p.verts, p.faces, p.cols, p.uvs = [], [], [], []
-    for n in ("WingL", "WingR", "Tail"):
-        tips(b, n, lambda c: c[2] > 90 and c[2] > c[0] * 1.35, A((120, 168, 255.0)), A((236, 244, 255.0)))
     for q in b.pet.parts.values():                          # pure white would lose its edges in the light of the game
         if q.kind == "part":
             q.cols = [tuple(A(c) * (.90, .92, .97)) if min(c) > 222 else c for c in q.cols]

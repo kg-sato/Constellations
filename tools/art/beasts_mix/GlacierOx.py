@@ -38,26 +38,22 @@ def before(b):
     X.drop(b, "Head", lambda mid, col: col[2] > col[0] * 1.5 and np.linalg.norm(A((abs(mid[0]), *mid[1:])) - at(2.0, -.05, .45)) < .55 and mid[2] < at(2.0, -.05, .45)[2])
 
 
-def block(lo, hi, cut, cols):
-    """a block with broken edges; cols = its underside, its sides, its top"""
-    lo, hi = A(lo, float), A(hi, float)
-    mid, (hx, hy, hz) = (lo + hi) / 2, (hi - lo) / 2
-    x, y, z = np.eye(3)
-    row = lambda e, g: X.square(mid + z * e, x, y, hx - g, hy - g, cut * 1.4)                                    # noqa: E731
-    return X.rings([row(-hz, cut), row(-hz + cut, 0), row(hz - cut, 0), row(hz, cut)], cols)
-
-
 def dress(b, M):
     B = M["Head"]
     q = lambda *p: B.into(at(*p))                                                                                # noqa: E731
-    lo, hi = q(-.53, -1.47, -.26), q(.53, -.96, .30)
-    c = A(CREAM, float)
-    b.put("Head", X.seat(block(lo, hi, .10, [c * .74, c, X.lighter(c, .3)]), B), studs=False)
-    lo2, hi2 = q(-.40, -1.60, -.16), q(.40, -1.40, .24)     # the nose: dark, a step before the muzzle
-    n = A(HORN, float)
-    b.put("Head", X.seat(block(lo2, hi2, .09, [n * .8, n, X.lighter(n, .22)]), B), studs=False)
+    c, n = A(CREAM, float) * (.95, .92, .88), A(HORN, float)
+
+    def ring(y, wide, low, high, cut):
+        """a cross-section of the snout, narrower above than below"""
+        x, t = q(wide, y, low), q(wide * .74, y, high)
+        d = cut * K
+        return [A(p) for p in ((x[0] - d, x[1], x[2]), (x[0], x[1], x[2] + d), (t[0], x[1], t[2] - d), (t[0] - d, x[1], t[2]), (d - t[0], x[1], t[2]), (-t[0], x[1], t[2] - d), (-x[0], x[1], x[2] + d), (d - x[0], x[1], x[2]))]
+    rows = [ring(-.92, .52, -.24, .30, .08), ring(-1.26, .53, -.27, .22, .09), ring(-1.44, .48, -.27, .12, .09), ring(-1.52, .38, -.20, .05, .07)]
+    b.put("Head", X.seat(X.rings(rows, [c * .90, c, X.lighter(c, .12)]), B), studs=False)      # the muzzle slopes and rounds off: a plain block looked like a brick
+    pad = [ring(-1.30, .33, -.10, .24, .06), ring(-1.52, .36, -.12, .17, .07), ring(-1.60, .30, -.08, .12, .06)]
+    b.put("Head", X.seat(X.rings(pad, [n * 1.1, X.lighter(n, .16)]), B), studs=False)      # the dark nose over its upper edge
     for s in (1, -1):
-        b.put("Head", X.seat(X.hole(q(.22 * s, -1.61, .07), (.2 * s, -1, 0), .115, (120, 78, 74), 28 * s), B), studs=False)
+        b.put("Head", X.seat(X.hole(q(.17 * s, -1.60, .03), (.25 * s, -1, .15), .10, (120, 78, 74), 28 * s), B), studs=False)
     b.put("Head", X.seat(X.link(q(0, -1.68, -.20), (0, 0, 1), (0, -1, .15), .56, .52, .062, "gold"), B), studs=False)
     mid, top = b.bell
     cup, clap = X.bell((mid[0], mid[1], top - .06), .46)

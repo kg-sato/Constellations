@@ -21,6 +21,25 @@ LIGHT, AMBER, BONE = (64, 224, 200), (255, 160, 40), (250, 236, 206)
 at = lambda *p: F.turn((6, 0, 0)) @ A(p) * 1.86 + A((0, -2.95, 4.95))                                            # noqa: E731  the carved head's own space
 
 
+UMBER = (112, 60, 40)
+
+
+def PAINT(part, at, way, colour):
+    """its stripes, one cube wide with one between: down the flanks, round the outside of the legs, two on each cheek"""
+    x, y, z = at - A(way) * .02
+    h = PAINT.h
+    k, r = int(np.floor(y / h)), int(np.floor(z / h))
+    if part == "Body":
+        dark = k % 2 == 0 and -.4 < y < 2.75 and z > (3.05, 3.7, 3.35)[k // 2 % 3]
+    elif part[:3] == "Leg":
+        dark = r % 2 == 0 and abs(x) > (.75, .95)[r // 2 % 2]
+    elif part[:4] == "Shin":
+        dark = 1.75 < z < 2.9 and int(np.floor(z / .342)) % 2 == 0 and abs(x) > .85
+    else:
+        dark = False
+    return UMBER if dark and max(colour) < 250 else colour
+
+
 def before(b):
     for t, e in (("L", 1), ("R", -1)):                      # its eyes a little apart and higher, clear of the broad snout
         p, d = b.pet.parts["Lid" + t], A((.20 * e, 0, .10))
@@ -29,7 +48,7 @@ def before(b):
         if getattr(p, "way", None) is not None:
             p.way = p.way[0], p.way[1] + d
     X.drop(b, "BodyGlow", lambda m, c: True)                # the carved signs: scars take their place
-    for p in b.pet.parts.values():                          # the stripes are painted on the cubes; as plates of their own they looked like splinters
+    for p in b.pet.parts.values():                          # the stripes are painted on the cubes (PAINT); as plates of their own they looked like splinters
         p.sign = [False] * len(p.faces)
     p = b.pet.parts["Head"]
     p.cols = [FUR[1] if u and max(c) < 60 else c for c, u in zip(p.cols, p.uvs)]        # the old dark sockets

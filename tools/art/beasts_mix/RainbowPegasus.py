@@ -1,4 +1,7 @@
 """RainbowPegasus in the MIX look: blue enamel cuffs with gold rims and a pink stone on all four legs, a girth, the bridle seated on the cubes"""
+import importlib.util
+import os
+
 import numpy as np
 
 import _fine as X
@@ -8,6 +11,9 @@ PUPIL, FIERCE, EYE = "round", .45, 1.25
 LEAN = 1
 TILT = {"Head": 44, "Jaw": 50}
 A = np.array
+_fox = importlib.util.spec_from_file_location("fox_brow", os.path.join(os.path.dirname(os.path.abspath(__file__)), "PrismFox.py"))
+FOX = importlib.util.module_from_spec(_fox)                 # brow() and crown() are written there
+_fox.loader.exec_module(FOX)
 ROYAL, LIGHT = ((26, 40, 130), (48, 90, 214), (120, 172, 255)), (255, 130, 208)
 VIOLET = (164, 98, 250)
 
@@ -29,6 +35,8 @@ def nostrils(b, B, colour):
 
 
 def before(b):
+    FOX.brow(back=0)
+    FOX.crown(b, A((0, -2.85, 6.52)), 1.4, 44, .46, .50)
     X.LEAN[0] = 0                                           # only the feathers of the builder are lean
     for tag in ("FL", "FR", "HL", "HR"):
         X.drop(b, "Shin" + tag, lambda mid, col: mid[2] > .62)

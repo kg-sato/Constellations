@@ -9,11 +9,19 @@ PUPIL, FIERCE, EYE = "round", 1.0, 1.0
 TILT = {"Head": 0, "Jaw": 25}
 BARE = ("Head", "Jaw")
 LEAN, COUNT = 3, 34
+SIZE = {"Head": .92, "Jaw": .8}                             # large cubes: with small ones its round head was a pile of thin slabs
 A = np.array
 AQUA, NIGHT = (44, 184, 184), (42, 30, 104)
 IRON = ((52, 44, 98), (104, 96, 168), (190, 186, 236))
 SHELL = (((20, 104, 140), (56, 212, 204), (190, 255, 240)), ((24, 84, 134), (38, 170, 186), (150, 240, 226)))
 MID = A((0, 0, 3.3))
+
+
+def PAINT(part, at, way, colour):
+    """two clear colours, white at the lip and aqua above it"""
+    if part != "Head" or max(colour) < 120:
+        return colour
+    return (238, 242, 248) if at[2] < 3.32 else (56, 208, 202)
 
 
 def before(b):
@@ -53,4 +61,11 @@ def dress(b, M):
         for i, x in enumerate(xs):
             p = B.face(MID + (x, y, 0), (0, 0, 1))
             b.put("Body", X.stud(p, (0, 0, 1), .44 - .06 * (i > 0), SHELL[i % 2], 6, .40), studs=False)
+    brow = X.F.hull([(.10, -2.42, .62), (.16, -2.62, .84), (1.15, -2.42, 1.14), (2.02, -1.60, 1.66), (2.62, -.60, 2.02), (2.10, -1.45, 1.16), (1.05, -2.25, .84), (.20, -2.30, .55), (.40, -1.80, 1.20), (1.50, -1.25, 1.60)])
+    skin = X.F.bare([(MID + A(v), f) for v, f in X.F.both(brow)])      # the carved brow lies over the cubes as one cut plate: without it the face looks at nobody
+    b.put("Head", skin.paint(lambda c, n: np.where((n[:, 2] > .2)[:, None], A((150, 250, 232.0)), np.where((n[:, 2] < -.3)[:, None], A((18, 104, 142.0)), A((40, 178, 184.0))))), studs=False)
+    for x, y, z, r in ((.50, -1.25, 5.2, .27), (1.18, -1.15, 5.0, .22), (0, -.75, 5.5, .24)):      # dark six-sided bosses on its brow, as the carved one has them
+        for s in (1, -1) if x else (1,):
+            o = X.unit((.25 * x * s, -.75, 1))
+            b.put("Head", X.stud(M["Head"].face((x * s, y, 4.4), o), o, r, IRON, 6, .40), studs=False)
     b.put("Chain", X.chain([(0, .70, 1.16), (.05, .74, .60), (.22, .86, .05), (.52, 1.10, -.45)], .52, .34, .07, IRON), studs=False)

@@ -6,6 +6,7 @@ import beast_facets as F
 
 PUPIL, FIERCE, EYE = "wide", .8, 1.1
 TILT = {"Head": 4, "Jaw": 21}
+SIZE = {"LegFL": .93, "LegFR": .93, "LegHL": .91, "LegHR": .93}      # so close to body, shins and jaw no shift alone keeps their planes apart
 A = np.array
 SUGAR = (255, 112, 190)
 

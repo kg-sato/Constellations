@@ -23,6 +23,13 @@ jat = lambda *p: at(*(F.turn((12, 0, 0)) @ (A(p, float) - hinge) + hinge))      
 fin = [(1.25, -1.0, 2.75), (2.55, -.95, 2.25), (3.95, -.20, 2.35), (5.10, 1.15, 3.05), (5.75, 2.85, 4.25)]
 
 
+def PAINT(part, place, way, colour):
+    """level borders between the blues of the head"""
+    if part != "Head" or np.abs(A(colour, float) - MOUTH).max() < 40:
+        return colour
+    return TOP if place[2] > 4.25 else SIDE if place[2] > 3.2 else LOW
+
+
 def wipe(b, *names):
     for n in names:
         p = b.pet.parts[n]
@@ -55,6 +62,8 @@ def before(b):
     parts = b.pet.parts
     wipe(b, "Body", "BodyGlow", "Head", "HeadCore", "HeadGlow", "FinL", "FinR", "FinLGlow", "FinRGlow", "LidL", "LidR")
     X.drop(b, "HeadFace", lambda mid, col: max(col) < 60)
+    small = F.curve([jat(*p) for p in ((1.24, -1.25, -.55), (1.74, -1.60, -.25), (1.86, -1.82, .32), (1.66, -1.88, .86))], 12)
+    X.drop(b, "Jaw", lambda mid, col: np.linalg.norm(small.mean(0) - A(mid) * (np.sign(mid[0]), 1, 1)) < .8)      # the small tusk stood before its eye
     spine = [(0, -2.4, 3.40), (0, -1.4, 3.35), (0, -.2, 3.25), (0, 1.0, 3.25), (0, 2.0, 3.50), (0, 2.9, 3.95)]
     body = F.skin([F.loft(spine, [(1.62, 1.50, 1.42), (2.02, 1.70, 1.74), (2.06, 1.66, 1.74), (1.72, 1.42, 1.42), (1.24, 1.10, 1.04), (.78, .74, .68)], 9, square=.84)], 420, .06, 2, True)
     b.put("Body", body.paint(lambda c, n: bands([(4.30, TOP), (3.05, SIDE), (2.35, LOW), (0, BELLY)])(c - (0, 0, 1) * np.maximum(c[:, 1:2] - 1.2, 0) * .32, n)))
@@ -78,10 +87,19 @@ def before(b):
         b.put("Lid" + tag, F.Skin([q], [A((30, 92, 206), float)]))
         p.offs, p.way = [tuple(n) for _ in p.verts], (n, o)
         c = A(F.curve([A(v, float) * (s, 1, 1) for v in fin], 6))
-        web = F.skin([F.loft(c, [(w, .30 + .10 * (i < 2)) for i, w in enumerate((.80, 1.26, 1.50, 1.40, 1.06, .64, .14))], 8, (0, 0, 1), square=.9)], 260, .05, 1)
-        out = lambda v: np.abs(v[:, 0])                                                                          # noqa: E731
-        b.put("Fin" + tag, web.paint(lambda v, k: A([SIDE, LOW, (150, 212, 252), BELLY], float)[np.digitize(out(v), (2.5, 4.0, 5.0))]))
-
+        w, t = (.72, 1.20, 1.46, 1.36, .98, .46), (.36, .34, .28, .22, .16, .08)
+        rows = []
+        for i in range(6):                                  # one calm blade with a cut edge, in four long planes
+            d = X.unit(c[min(i + 1, 6)] - c[max(i - 1, 0)])
+            y_ = X.unit(np.cross((0, 0, 1.0), d)) * s
+            z_ = X.unit(np.cross(d, y_)) * s
+            z_ = z_ if z_[2] > 0 else -z_
+            o_ = c[i] + (0, .06 * i, 0)
+            rows.append([o_ + y_ * x * w[i] + z_ * z * t[i] for x, z in ((-1, 0), (-.80, 1), (.72, 1), (1, .1), (.72, -1), (-.80, -1))])
+        rows = rows if s > 0 else [r[::-1] for r in rows]
+        b.put("Fin" + tag, X.rings(rows, [SIDE, SIDE, LOW, (150, 212, 252), (226, 242, 254)]), studs=False)
+        lie = lambda u, k: [(A(p) * (1 - u) + A(q) * u - (c[3] + (0, .18, 0))) * k + c[3] + (0, .18, 0) for p, q in zip(rows[2], rows[3])]      # noqa: E731, B023
+        b.put("Fin" + tag + "Glow", X.rings([lie(.86, 1.0), lie(.88, 1.12), lie(.98, 1.12), lie(1.0, 1.0)], [LIGHT]), studs=False)      # one band of light round it
 
 def dress(b, M):
     B, H = M["Body"], M["Head"]
@@ -90,9 +108,9 @@ def dress(b, M):
         b.put(part, frame, studs=False)
         b.put(glow, light, studs=False)
     q = lambda *p: H.into(at(*p))                                                                                # noqa: E731
-    for s in (1, -1):                                       # a ledge of ice in two steps over each eye
-        b.put("Head", X.seat(block(q(.92 * s, -2.20, .60), q(1.76 * s, -.52, .80), .07, SIDE), H), X.seat(block(q(.80 * s, -1.90, .78), q(1.58 * s, -.62, .98), .07, TOP), H), studs=False)
-        for y, z, r, i in ((-.62, 3.62, .46, 3), (.42, 3.40, .36, 4), (1.22, 3.62, .28, 5), (.02, 2.72, .20, 6), (1.96, 3.86, .20, 7)):
+    for s in (1, -1):                                       # one ledge of ice over each eye
+        b.put("Head", X.seat(block(q(.92 * s, -2.20, .60), q(1.76 * s, -.52, .84), .07, TOP), H), studs=False)
+        for y, z, r, i in ((-.62, 3.62, .48, 3), (.50, 3.50, .38, 4), (1.42, 3.62, .28, 5)):
             window("Body", "BodyGlow", B, (0, y, z), (s, 0, 0), r, i, .9)
         for i in range(3):                                  # gills of light in the cheek behind the eye
             a, z = at(1.4 * s, -.18 + .30 * i, .34 - .04 * i), at(1.4 * s, -.10 + .30 * i, -.22 + .05 * i)
@@ -101,35 +119,22 @@ def dress(b, M):
             b.put("HeadGlow", X.beam(a, z, (s, 0, 0), (0, 1, 0), .06, .10, LIGHT), studs=False)
             for e in (-.10, .10):
                 b.put("Head", X.beam(a + (0, e, .05), z + (0, e, -.05), (s, 0, 0), (0, 1, 0), .10, .07, FROST[1]), studs=False)
-    window("Head", "HeadGlow", H, at(0, -2.6, .62), F.turn((-6, 0, 0)) @ A((0, -1, .02)), .34, 9, 1.25)
+    ys = np.linspace(-2.30, -.30, 5)                        # a seam of light along the middle of its head, as on the carved one
+    for y0, y1 in zip(ys, ys[1:]):
+        z = max(H.face(at(0, y_, 1.0), (0, 0, 1))[2] for y_ in (y0, (y0 + y1) / 2, y1))
+        a, e = at(0, y0 + .04, 1.0), at(0, y1 - .04, 1.0)
+        b.put("HeadGlow", X.beam((.03 * s, a[1], z), (-.03 * s, e[1], z), (0, 0, 1), (1, 0, 0), .05, .13, LIGHT), studs=False)
     for y, w in ((2.62, .40), (2.04, .54), (1.42, .66), (.78, .74)):     # plates of ice down the back, the front one on top
         z = max(B.face((x, y + e, 3.5), (0, 0, 1))[2] for x in (0, w * .7) for e in (-.3, 0, .3))
         b.put("Body", X.plate((0, y - .36, z + .03), (0, .10, 1), (0, 1, 0), w, .84, FROST if w in (.40, .66) else BLUE, .11, .20, rivets=False), studs=False)
-    for y, w in ((-2.55, .62), (-1.95, .74), (-1.35, .80)):  # and over the crown of the head
-        q = at(0, y * .62 - .10, 1.2)
-        z = max(H.face((x, q[1] + e, q[2]), (0, 0, 1))[2] for x in (0, w * .7) for e in (-.3, 0, .3))
-        b.put("Head", X.plate((0, q[1] - .30, z + .03), (0, -.10, 1), (0, 1, 0), w, .74, FROST if w == .74 else BLUE, .11, .20, rivets=w == .74), studs=False)
     d, m, l = X.tones("gold")
-    for path, r in ((((1.06, -2.20, -.55), (1.56, -2.75, -.25), (1.62, -3.05, .60), (1.26, -3.05, 1.50)), .31), (((1.24, -1.25, -.55), (1.74, -1.60, -.25), (1.86, -1.82, .32), (1.66, -1.88, .86)), .21)):
+    for path, r in ((((1.06, -2.20, -.55), (1.56, -2.75, -.25), (1.62, -3.05, .60), (1.26, -3.05, 1.50)), .31),):
         for s in (1, -1):
             c = F.curve([jat(x * s, y, z) for x, y, z in path], 20)
             for i in (9, 12):
                 k = r * K * (1 - (i / 20) ** 2.2)
                 rows, cols = X.turned(c[i], c[i + 1] - c[i - 1], [(-.09, k * .9), (-.09, k * 1.18), (-.05, k * 1.30), (.05, k * 1.30), (.09, k * 1.18), (.09, k * .9)], [d, m, l, m, d, d], 8)
                 b.put("Jaw", X.rings(rows, cols, loop=True), studs=False)
-    for s, tag in ((1, "L"), (-1, "R")):                    # the fin: a cut edge of ice in front, three windows that get smaller towards the tip
-        c = A(F.curve([A(v, float) * (s, 1, 1) for v in fin], 6))
-        W = M["Fin" + tag]
-        for i, r in ((1, .34), (2, .30), (3, .24)):
-            out = X.unit((-s * .25, 0, 1) if i < 3 else (-s * .5, -.2, .8))
-            window("Fin" + tag, "Fin" + tag + "Glow", W, c[i] + (0, .10, 0), out, r, 11 + i, 1.3)
-        w = (.80, 1.26, 1.50, 1.40, 1.06, .64)
-        for i in range(1, 5):
-            t = X.unit(c[i + 1] - c[i])
-            ahead = X.unit(np.cross(t, (0, 0, 1.0))) * s
-            ahead = ahead if ahead[1] < 0 or ahead[0] * s > 0 else -ahead
-            p = W.face((c[i] + c[i + 1]) / 2, ahead)
-            b.put("Fin" + tag, X.plate(p - t * .42 + ahead * .02, ahead, t, .24, .86, FROST, .10, .12, rivets=i < 3), studs=False)
     for names, by in ((("FinL", "FinR"), (.016, .012, .012)), (("Head",), (.010, 0, 0))):      # no two parts keep a face in one plane
         for n in names:
             for v in b.pet.parts[n].verts:

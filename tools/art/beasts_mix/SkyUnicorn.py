@@ -1,4 +1,7 @@
 """SkyUnicorn in the MIX look: plates of gold on its shoulders, a girth that holds the banner, the breastplate in front of the cubes"""
+import importlib.util
+import os
+
 import numpy as np
 
 import _fine as X
@@ -8,6 +11,9 @@ PUPIL, FIERCE, EYE = "round", .85, 1.2
 COUNT = 36
 TILT = {"Head": 36, "Jaw": 40}
 A = np.array
+_fox = importlib.util.spec_from_file_location("fox_brow", os.path.join(os.path.dirname(os.path.abspath(__file__)), "PrismFox.py"))
+FOX = importlib.util.module_from_spec(_fox)                 # brow() and crown() are written there
+_fox.loader.exec_module(FOX)
 WINE, LIGHT = ((84, 10, 76), (160, 26, 124), (226, 84, 178)), (255, 150, 226)
 
 
@@ -28,6 +34,14 @@ def nostrils(b, B, colour):
 
 
 def before(b):
+    FOX.brow(back=0)
+    FOX.crown(b, A((0, -3.25, 4.26)), 1.42, 36, .46, .50, (-.85, .20, .22))
+    p, R = b.pet.parts["Head"], F.turn((36, 0, 0))          # a snout of warm white that blushes to its end: pure white turned grey in the shade
+    for i, f in enumerate(p.faces):
+        if p.uvs[i]:
+            y = float(np.mean([((A(tuple(p.verts[j])) - (0, -3.25, 4.26)) @ R / 1.42)[1] for j in f]))
+            if y < -.55:
+                p.cols[i] = tuple(F.mix((255, 224, 240), (255, 178, 214), float(np.clip((-y - 1.25) / .35, 0, 1))))
     X.drop(b, "Body", lambda mid, col: mid[1] > .5)
     for tag in "LR":
         X.drop(b, "LegF" + tag, lambda mid, col: True)

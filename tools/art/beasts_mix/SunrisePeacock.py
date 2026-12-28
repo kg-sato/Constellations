@@ -5,6 +5,7 @@ import _fine as X
 import beast_facets as F
 
 PUPIL, FIERCE, EYE = "slit", 1.0, .92
+SIZE = {"LegL": .90, "LegR": .93}                           # their planes may not meet those of the body
 A = np.array
 LIGHT = (112, 246, 255)
 

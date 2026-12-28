@@ -8,37 +8,11 @@ A = np.array
 LIGHT = (150, 242, 255)
 LEAN, COUNT = 3, 36
 FEATHER = ((14, 60, 140), (28, 150, 214), (140, 226, 250))
-FOAM = A((236, 248, 255.0))
 COPPER = ((150, 58, 30), (240, 124, 52), (255, 196, 122))
 gold = lambda mid, col: col[0] > 150 and col[1] > 110 and col[0] - col[2] > 80                                  # noqa: E731
 
 
-def tips(b, part, blue, far, end):
-    """the outer half of every feather in a lighter tone, its tip in the lightest"""
-    p = b.pet.parts[part]
-    v = A([tuple(q) for q in p.verts])
-    for g in X.groups_of(p.faces):
-        if p.uvs[g[0]]:
-            continue
-        ids = sorted({j for i in g for j in p.faces[i]})
-        w = v[ids]
-        if np.ptp(w, 0).max() < .45 or len(ids) > 16 or not blue(np.mean([p.cols[i] for i in g], 0)):
-            continue
-        c = w.mean(0)
-        ax = np.linalg.svd(w - c)[2][0]
-        s = (w - c) @ ax
-        lo, hi = s.min(), s.max()
-        wide = [np.ptp(w[near], 0).max() for near in (s < lo + .12 * (hi - lo), s > hi - .12 * (hi - lo))]
-        for i in g:
-            u = ((v[list(p.faces[i])].mean(0) - c) @ ax - lo) / (hi - lo)
-            u = 1 - u if wide[0] < wide[1] else u
-            if u > .5:
-                p.cols[i] = tuple(end if u > .86 else X.F.mix(A(p.cols[i], float), far, .74))
-
-
 def before(b):
-    for n in ("WingL", "WingR", "Tail", "Head"):
-        tips(b, n, lambda c: c[2] > 120 and c[2] > c[0] * 1.5, A((178, 238, 252.0)), FOAM)
     X.drop(b, "Body", lambda mid, col: col[0] > 170 and col[2] < 130)      # the small copper mail: larger scales take its place
     f = b.heads[0]
     p = f.at((0, -.78, .46))
