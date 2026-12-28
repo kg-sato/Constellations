@@ -1,7 +1,7 @@
 # The FORM look, version B: blocky animals from few closed pieces
 
 Owner, 28 December: "Is there a way to make it look more smooth? like there are alot of cracks / divots in especially the facial structure of the pets". So: the block look and the proportions stay, but every large form is ONE closed piece with wide cut edges. Small blocks stand only for what sticks out. Finely cut are only the things (crown, cloth, armour, cuffs, chains, gems) and the eyeballs.
-The bar: `qa/beasts/form/B_LunarWolf.jpg` (fur, open jaw), `B_AngelCapybara.jpg` (kind heavy face), before and after in `smooth1_*.jpg`, the six kinds of head bare in `smooth1_heads.jpg`. GoldenRobin (feathers) and NebulaDragon (skin wings, long neck) show wings and tails; their heads are still the old way.
+The bar: `qa/beasts/form/B_LunarWolf.jpg` (fur, open jaw), `B_AngelCapybara.jpg` (kind heavy face), before and after in `smooth1_*.jpg`, the six kinds of head bare in `smooth1_heads.jpg`. Feathered wings: `B_AngelCapybara.jpg`. GoldenRobin and NebulaDragon (skin wings, long neck) are being brought to the same state.
 
 ## One creature
     python tools/art/turn.py tools/art/beasts_form/B/<Id>.py out=<your scratch folder> [grey]     # one and a half minutes; grey = only the grey one
@@ -28,7 +28,8 @@ Take every place from the carved builder `tools/art/beasts/<Id>.py`: hips, knees
 - Few, long, broad locks. All of one round grow the same way and lie over the roots of the next. Under them lies a `clay.tube` in nearly their own colour, so that no root is dark. Tones of one lock lie close together.
 - Mane: four rounds of about twelve `clay.strands` with `wide` .3 or more, and a ruff laid back along the neck. Keep it short where it would hide the gear. Short fur: one row of three or four broad `clay.coat`, only where a form ends.
 - **Calm rule: breast, back, belly and thighs stay smooth or get few, broad rows (`clay.shingle`). Lively edges belong only to crest, wing tips, ruff and tail.**
-- Feathers: `clay.feather`; `K.laid` tells where the carved wing or tail has them. Skin wings: `clay.web`; keep the joints of BATS in `tools/creature_bones.py`.
+- Feathers: `clay.vane` = one broad feather in one closed piece. A wing = four calls of `K.plumage` with the SAME long feathers of the carved wing (`K.laid` gives them, the ones marked "feather"), see `wings` in `AngelCapybara.py`: 10 long ones with a coloured end; over them 8 of `long=.60, lift=.12` and 7 of `long=.33, lift=.23`; 8 of `long=.50, lift=.12` on the side that looks forward. The short rows have one tone each, no coloured ends (those look like scales). The arm = one `clay.tube`. Do not use the carved short feathers: their ends sink into the long row.
+- Skin wings: `clay.web`; keep the joints of BATS in `tools/creature_bones.py`.
 - Angles in `strands` and `shingle` start at the top; on hair that hangs down they start at the back.
 
 ## Colour and light

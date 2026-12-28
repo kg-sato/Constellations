@@ -163,6 +163,20 @@ class Clay:
         if shaft:
             self.bar(part, p, q, up, max(.022, wide * .11), thick * 1.35, shaft, cut=(.25, .82), lift=lift, **k)
 
+    def vane(self, part, p, q, up, wide, thick, tones, lift=0.0, roll=0.0, twin=False):
+        """one broad feather in one closed piece from its root p to its tip q: narrow at the root, a soft ridge along its middle, thin edges, a blunt point. up = the side it
+        shows, tones = (most of it, its end) or one more between them, roll = degrees it is turned about its own length, so that it lies with one edge under its neighbour"""
+        p, q = A(p, float), A(q, float)
+        d = X.unit(q - p)
+        x = X.unit(np.cross(d, up))
+        n, a = np.cross(x, d), math.radians(roll)
+        x, n = x * math.cos(a) - n * math.sin(a), n * math.cos(a) + x * math.sin(a)
+        rings = []
+        for t, w in ((0, .50), (.22, .86), (.55, 1.0), (.80, .94), (1.0, .38)):
+            c = p + (q - p) * t + n * lift
+            rings.append([c - x * wide * w, c + n * thick * (1 - .45 * t), c + x * wide * w, c - n * thick * .6 * (1 - .45 * t)])
+        self.form(part, rings, [tones[0]] * (5 - len(tones)) + list(tones[1:]), twin=twin, k=len(self.all) + len(self.forms))
+
     def talon(self, part, x, y, skin, claw, long=1.0, w=.15, high=.30, toes=((-30, .92), (0, 1), (30, .92), (180, .58)), **k):
         """a bird's foot: every toe has two members with a scale over the joint and a claw of three pieces that hooks into the ground"""
         self.add(part, (x, y, high * .95), (w * 1.6, w * 1.8, high * .62), tone=skin, bev=.05, **k)
@@ -649,6 +663,25 @@ def laid(make):
         return make(H), got
     finally:
         H.feather = old
+
+
+def plumage(clay, part, quills, n, tones, wide=.66, long=1.0, lift=0.0, roll=7, thick=.05, clear=None, twin=True):
+    """one clear row of a wing or a tail: the LONG feathers that the carved one has (root, tip, the side it shows), in order from the wing tip to the body, laid anew as n broad ones,
+    each a closed piece, each with one edge under the next. A whole wing is four calls with the same quills: the long row, over it two shorter ones (long = .58, .34) that lie a
+    clear step higher (lift = .13, .25), and one of .5 on the side that looks forward (up turned round). wide = half a feather against the way to its neighbour (.5 = they just
+    touch), clear(p, q) -> a tip that keeps free of a cloth"""
+    m, got = len(quills) - 1, []
+    for i in range(n):
+        j = min(int(m * i / (n - 1)), m - 1)
+        t = m * i / (n - 1) - j
+        p, q, o = (A(quills[j][c], float) * (1 - t) + A(quills[j + 1][c], float) * t for c in range(3))
+        q = p + (q - p) * long
+        got.append((p, clear(p, q) if clear else q, X.unit(o)))
+    mid = [p + (q - p) * .6 for p, q, _ in got]
+    for i, (p, q, o) in enumerate(got):
+        x = X.unit(np.cross(X.unit(q - p), o))
+        way = [(mid[j] - mid[i]) @ x * (j - i) for j in (i - 1, i + 1) if 0 <= j < n]
+        clay.vane(part, p, q, o, wide * max(abs(w) for w in way), thick, tones, lift, roll * (1 if sum(way) > 0 else -1), twin)
 
 
 def drape(pts, y0, y1, low, peak, thick, inner, border=None, rim=.13):

@@ -74,7 +74,7 @@ def head(b, clay):
     K.cheeks(h, COAT, "heavy")
     K.lips(h, CREAM, "heavy", long=1.10)
     K.jaw(h, LIP, "heavy", long=1.09)
-    one((0, -1.20, -.455), (.49, .86, .030), (0, 0, 0), LINE, bev=0)        # the dark between the lips: the thin line of a smile, and the cleft
+    h.form([(-.20, -.325, -.285, .42, .42, .005), (-1.24, -.325, -.280, .43, .43, .005), (-1.47, -.320, -.255, .29, .29, .005)], LINE)        # the dark between the lips: the thin line of a smile, and the cleft
     one((0, -2.17, -.22), (.05, .10, .17), (0, 0, 0), LINE, bev=0)
     one((0, -1.62, .500), (.40, .46, .055), (7, 0, 0), SADDLE, bev=.045)
     # the nose: one broad flat pad of leather that wraps over the edge of the muzzle, two small notches in it, far apart, each under the ledge
@@ -117,10 +117,9 @@ def body(b, clay):
                                             (-.50, 3.00, 1.52, 1.19, .42, 0, round_), (.30, 2.98, 1.52, 1.18, .48, 0, round_), (1.12, 2.96, 1.54, 1.19, .40, 0, round_), (1.78, 2.88, 1.42, 1.11, .34, -6, round_),
                                             (2.24, 2.76, 1.18, .97, .26, -12, round_), (2.52, 2.68, .92, .80, .18, -18, round_)):
         clay.ring("Body", (0, y, z), rx, rz, long, tones, tilt)
-    # what stands out of it: a breast in two full halves with the bone between them that carries the shield, two round hind quarters
+    # what stands out of it: a breast in two full halves with the bone between them that carries the shield
     clay.tube("Body", [(0, -1.96, 3.36), (0, -2.24, 2.90), (0, -2.24, 2.36), (0, -1.86, 1.96)], [(.30, .14), (.42, .20), (.42, .20), (.36, .14)], (0, -1, 0), BACK)
     clay.tube("Body", [(.46, -2.08, 3.86), (.60, -2.06, 3.36), (.70, -2.04, 2.84), (.70, -1.98, 2.34), (.62, -1.62, 1.98)], [(.26, .10), (.42, .20), (.48, .25), (.46, .24), (.32, .14)], (.25, -1, 0), COAT, twin=True)
-    clay.tube("Body", [(.66, 1.86, 3.40), (.78, 2.16, 2.94), (.78, 2.14, 2.40), (.68, 1.80, 1.94)], [(.30, .10), (.52, .20), (.54, .20), (.38, .10)], (.55, 1, 0), COAT, twin=True)
     # hair only where it is long: a round of broad locks down the nape, a fringe under the belly, a few behind
     clay.strands("Body", (0, -1.62, 3.34), 1.16, 1.02, range(-42, 43, 28), 1.0, .38, ((BACK, BACK),), back=(0, 1, -.42), curl=((.20, .0, .52), (.02, .02, .48)), slim=(1, .66))
     clay.strands("Body", (0, 1.50, 2.94), 1.38, 1.12, range(-45, 46, 30), .90, .44, ((BACK, BACK),), back=(0, 1, -.30), curl=((.10, .0, .52), (-.06, .02, .48)), slim=(1, .66))
@@ -139,57 +138,24 @@ def legs(b, clay):
 
 
 def wings(b, clay):
+    """three clear rows of broad feathers behind, two in front, the arm one piece"""
     rows, elbow, wrist, tip = b.wing
     root = A((1.0, -.35, 3.95))
 
-    def quill(row, u, k=1.0):
-        """the feather at place u (0 = the outermost) of a row, between the seventeen of the carved wing"""
-        i = min(int(u), 15)
-        t = u - i
-        a, z = rows[row][i], rows[row][i + 1]
-        p, q, o = (a[j] * (1 - t) + z[j] * t for j in range(3))
-        return p, q, X.unit(o), (a[3] * (1 - t) + z[3] * t) * k
-
-    def bar(p, q, o, a, z, wide, thick, tone, lift=0.0):
-        """a piece of a feather; one that would go through the cloth when the wing is raised is shorter"""
+    def clear(p, q):
+        """a feather that would go through the cloth when the wing is raised is shorter"""
         for _ in range(20):
             up = K.turn((0, -34, 0)) @ (q - root) + root
             if up[0] > 1.90 or up[2] > 4.15:
                 break
             q = p + (q - p) * .95
-        clay.bar("WingL", p, q, o, wide, thick, tone, twin=True, cut=(a, z), lift=lift)
-    # three rows of flat bars, each with stepped ends; a shaft on the long ones
-    n = 11
-    for i in range(n):
-        p, q, o, w = quill(0, 16 * i / (n - 1), 1.40)
-        e = .012 * (i % 2)
-        bar(p, q, o, .0, .74, w, .045, SNOW, e)
-        bar(p, q, o, .70, .89, w * .86, .040, TIP, e)
-        bar(p, q, o, .86, 1.0, w * .52, .034, TIP, e)
-        bar(p, q, o, .30, .80, .030, .060, DOWN, e)
-    for row, n, k, thick in ((1, 10, 1.42, .042), (2, 9, 1.55, .042), (3, 8, 1.55, .05)):
-        for i in range(n):
-            p, q, o, w = quill(row, 16 * (i + .25) / (n - .5), k)
-            tone = DOWN if (i + row) % 2 else SNOW
-            bar(p, q, o, .0, .80, w, thick, tone, .010 * (i % 2))
-            bar(p, q, o, .76, 1.0, w * .66, thick * .86, tone, .010 * (i % 2))
-    # small coverts on the front of the arm: they hide where the long feathers meet
-    n = 12
-    for i in range(n):
-        t = i / (n - 1) * 2.55
-        a, z = ((root, elbow), (elbow, wrist), (wrist, tip))[min(int(t), 2)]
-        p = a + (z - a) * (t - min(int(t), 2))
-        q0, q1, o, _ = quill(0, 16 * (1 - i / (n - 1)))
-        d = X.unit(q1 - q0)
-        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, 0, .72, .20 - .005 * i, .035, SNOW if i % 2 else DOWN, .12 + .012 * (i % 2))
-        bar(p + o * -.02, p + d * (1.10 - .03 * i), o * -1, .68, 1.0, .13 - .004 * i, .030, SNOW if i % 2 else DOWN, .12 + .012 * (i % 2))
-    # the arm: a beam for each bone, a block over each joint
-    for a, z, r in ((root - (.18, .02, .10), elbow, .24), (elbow, wrist, .19), (wrist, wrist * .55 + tip * .45, .13)):
-        d = X.unit(z - a)
-        s = X.unit(np.cross(d, (0, 1.0, 0)))
-        clay.add("WingL", (a + z) / 2, (r, np.linalg.norm(z - a) / 2, r * .85), tone=DOWN, twin=True, R=np.stack([s, d, np.cross(s, d)], 1))
-    for p, r in ((root, .33), (elbow, .25), (wrist, .21)):
-        clay.add("WingL", p, (r, r * .9, r), (20, 45, 10), SNOW, twin=True)
+        return q
+    long_ = rows[0]
+    K.plumage(clay, "WingL", long_, 10, (SNOW, TIP), clear=clear)
+    K.plumage(clay, "WingL", long_, 8, (DOWN,), long=.60, lift=.12, thick=.03, clear=clear)
+    K.plumage(clay, "WingL", long_, 7, (SNOW,), long=.33, lift=.23, thick=.03, clear=clear)
+    K.plumage(clay, "WingL", [(p, q, -o) for p, q, o, _ in long_], 8, (DOWN,), long=.50, lift=.12, thick=.03, clear=clear)
+    clay.tube("WingL", [root - (.18, .02, .10), elbow, wrist, wrist * .55 + tip * .45], [(.27, .24), (.23, .20), (.18, .16), (.09, .08)], long_[8][2], DOWN, twin=True)
 
 
 def sculpt(b, clay):
