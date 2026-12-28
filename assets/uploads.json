@@ -20845,8 +20845,7 @@
   "type": "Model",
   "assetId": "70525804494881",
   "name": "Constellation_BeastFar_SeleneSwan",
-  "time": "2026-12-28 00:58",
-  "superseded": true
+  "time": "2026-12-28 00:58"
  },
  {
   "file": "assets\\models\\FilmSets\\SetOlympus.glb",
@@ -20875,5 +20874,47 @@
   "assetId": "115284980527867",
   "name": "Constellation_FilmSet_Dawn",
   "time": "2026-12-28 01:25"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetArcade.glb",
+  "type": "Model",
+  "assetId": "136022815583580",
+  "name": "Constellation_FilmSet_Arcade",
+  "time": "2026-12-28 01:29"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetRavens.glb",
+  "type": "Model",
+  "assetId": "97359417726604",
+  "name": "Constellation_FilmSet_Ravens",
+  "time": "2026-12-28 01:29"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGrove.glb",
+  "type": "Model",
+  "assetId": "95216823719024",
+  "name": "Constellation_FilmSet_Grove",
+  "time": "2026-12-28 01:29"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "132940577729095",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-28 01:30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetStars.glb",
+  "type": "Model",
+  "assetId": "91013933481298",
+  "name": "Constellation_FilmSet_Stars",
+  "time": "2026-12-28 01:48"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetDawn.glb",
+  "type": "Model",
+  "assetId": "74507667713844",
+  "name": "Constellation_FilmSet_Dawn",
+  "time": "2026-12-28 01:48"
  }
 ]

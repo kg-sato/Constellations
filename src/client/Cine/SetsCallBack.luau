@@ -6,13 +6,13 @@
 -- tree come on, and the call goes out as rings of cloud. On the far pasture, by the gate out, they stop, hear it and turn round. They
 -- come home over the bridges from isle to isle, the lens beside them, and each lantern of the row lights as they pass it. He throws his
 -- arms wide and they bowl him over. Last picture: he sits laughing between all three under the bell, "CALLED BACK!" and their names.
--- The sky is the golden hour of the Solar event, its sun behind the Bell Tree and to its side; round the place stand three side isles set twelve times,
--- plain hazy isles far off and banks of cloud. Life: white birds leave the bell's beam as it rings, leaves fall from the crown, the
+-- The place is built of the cubes, steps and studs of section 1, the hub's own valley, and stands in its light a little later in the
+-- afternoon (docs/FILM_KIT.md): a blue sky that goes rose at the horizon, white and violet cloud, a low sun of gold blocks beside the Bell
+-- Tree as the only strong gold. Round it stand three side isles set twelve times, plain hazy isles far off and banks of cloud. Life: white birds leave the bell's beam as it rings, leaves fall from the crown, the
 -- falls and the pond run, one chimney smokes, the washing sways on its line.
 -- Five pictures, three in the short one, and a run at the speed such a body runs (PACE): the owner, 2026-12-27, of the first version with its
 -- seven: "The map should be better and the speed is too fast".
 -- data: Pets = those that come back, With = those he has already; three in all, of any kind and size.
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,11 +27,12 @@ local CallBack = { Slot = "CallBack" }
 local TX = FXKit.T
 local V, CF, ANG, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local smooth, span = Sets.Smooth, Sets.Span
-local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(255, 220, 182), Color3.fromRGB(250, 190, 160)
+local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(248, 244, 255), Color3.fromRGB(206, 190, 246)
 local UNLIT, LIT = Color3.fromRGB(122, 84, 58), Color3.fromRGB(255, 206, 96) -- a lantern asleep and alight
-local GLOW, HAZY = Color3.fromRGB(255, 204, 140), Color3.fromRGB(226, 170, 132) -- a bank of cloud the sun lights from below, an isle far off
--- the golden hour of the Solar event (Flight/EventSky has the same six pictures: Bk Dn Ft Lf Rt Up)
-local SKY = { Bk = "135113879015412", Dn = "85104697241132", Ft = "85929242430449", Lf = "90495922269016", Rt = "103584616939325", Up = "119579025973269" }
+local GLOW, HAZY = Color3.fromRGB(255, 226, 236), Color3.fromRGB(176, 192, 238) -- a bank of cloud the sun lights from below, an isle far off
+local SUN = V(300, 95, 300) -- the low sun of gold blocks, beside the Bell Tree
+-- the light of section 1, later in the afternoon; the horizon goes rose
+local AIR = Sets.Section(1, { ClockTime = 15.6, AtmosphereColor = Color3.fromRGB(255, 214, 224), AtmosphereDecay = Color3.fromRGB(255, 176, 196) })
 -- the side isles: model, where, turned by degrees, scale; and the plain ones far off (tools/art/home_set.py shows the same rows)
 local SIDES = { { "HomeSideA", 64, -10, -132, -60, 1.3 }, { "HomeSideC", 94, 8, -92, -80, 1.7 }, { "HomeSideB", 60, -16, -56, 200, 1.1 }, { "HomeSideA", 102, 0, -24, -90, 1.8 }, { "HomeSideC", 70, 6, 16, -120, 1.2 },
 	{ "HomeSideB", -62, 14, 88, 150, 1.5 }, { "HomeSideC", 66, 10, 98, 190, 1.4 }, { "HomeSideA", -50, 2, -216, 20, 1.5 }, { "HomeSideB", 46, -10, -224, 0, 1.3 }, { "HomeSideC", 86, -6, -186, -30, 1.2 },
@@ -63,7 +64,7 @@ local PACE = 46 -- studs a second they run, four of their own lengths: at three 
 
 -- the isles they come over, the farthest first: where, how high, how far to both sides of its middle a walker's feet are on it, and
 -- how high the bridge to it humps (17 where nothing is said); the bridges of tools/art/home_set.py are built from the same numbers
-local BANKS = { { -150, -3, 17 }, { -111, -1, 9 }, { -83, 2, 9 }, { -55, -1, 9 }, { -27, 1.5, 9 }, { 22, 0, 24, 7 } }
+local BANKS = { { -150, -3, 17 }, { -111, -1, 9 }, { -83, 2, 9 }, { -55, -1, 9 }, { -27, 2, 9 }, { 22, 0, 24, 7 } }
 local LAMPS = { -136.5, -108.5, -84.5, -52.5, -28.5 } -- how far along the way each lantern of the row stands (HomeLamps Glow1 ..)
 local FAR = BANKS[1][1]
 local SEA = -74
@@ -116,13 +117,7 @@ function CallBack.Build(w)
 		end
 		S.birds[i] = b
 	end
-	task.spawn(function()
-		local list = {}
-		for _, id in SKY do
-			table.insert(list, "rbxassetid://" .. id)
-		end
-		ContentProvider:PreloadAsync(list)
-	end)
+	Sets.Paint(Sets.Parts(w.Prop("HomeSun", CFrame.lookAt(SUN, V(0, 20, 0))), "Glow"), Color3.fromRGB(255, 214, 96))
 	S.treeLamps = Sets.Parts(w.Prop("HomeTree", CF()), "GlowLamps")
 	local row = w.Prop("HomeLamps", CF())
 	for i, z in LAMPS do
@@ -145,18 +140,18 @@ function CallBack.Build(w)
 	-- the sky round it: clouds that tower between the isles, a temple far off and the hub's wings on the horizon
 	w.Prop("FarTemple", CF(250, 70, 430) * ANG(0, 2.6, 0), 0.8)
 	w.Prop("FarWings", CF(150, SEA + 64, 900) * ANG(0, PI, 0))
-	for _, c in { { "Tower1", -400, 20, 520, 1 }, { "Tower2", 380, 10, 560, 1.1 }, { "Tower2", 430, 0, -160, 1.1 } } do -- 8,500 triangles each; the sky's own clouds stand behind the others
+	for _, c in { { "Tower2", 430, 0, -160, 1.1 } } do -- 8,500 triangles each; the sky's own clouds stand behind the others
 		cloud(c[1], V(c[2], c[3] + 60, c[4]), 0, c[5])
 	end
 	local banks = {}
-	for i, c in { { 120, -34, -150 }, { -76, -50, -92 }, { 150, -30, -10 }, { -70, -46, 20 }, { 110, -30, 130 }, { -40, -48, 120 }, { 10, -58, -70 } } do -- banks of cloud, lit from below (4,400 triangles each: no more of them)
+	for i, c in { { 120, -34, -150 }, { -76, -50, -92 }, { 150, -30, -10 }, { 110, -30, 130 } } do -- banks of cloud, lit from below (4,400 triangles each: no more of them)
 		banks[i] = w.Cloud("Bank", CF(c[1], c[2], c[3]) * ANG(0, rad(34 * i), 0), if i % 2 == 1 then V(1.4, 1.2, 1.4) else V(0.8, 1, 1), GLOW)
 	end
 	w.Drift(banks, 0.8)
-	w.Sea(SEA, 4, CLOUD, 3, V(0, 0, -60))
+	w.Sea(SEA, 6, CLOUD, 2, V(0, 0, -60)) -- four wide tiles: nine cost 40,000 triangles
 	w.Band({ At = V(0, 330, 0), R = 1500, H = 460, Lean = ANG(0.03, 0, 0.02), Tex = Sets.CLOUDS, Speed = 40, Glow = 0.2 }).Set(CLOUD:Lerp(WHITE, 0.3), 0.5)
-	for i, c in { { -70, 26 }, { 60, 40 } } do -- the sun comes in low from behind the Bell Tree
-		w.Flow({ From = V(c[1], 150, 620), To = V(2.2 * c[1], -30, -60 * i), W0 = c[2], W1 = 4 * c[2], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.8, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
+	for i, c in { { -70, 26 }, { 60, 40 } } do -- the sun comes in low from beside the Bell Tree
+		w.Flow({ From = SUN, To = V(2.2 * c[1], -30, -60 * i), W0 = c[2], W1 = 4 * c[2], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.8, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
 	end
 	for i = 1, HOOPS do
 		local h = { on = false }
@@ -377,8 +372,7 @@ function CallBack.Film(w)
 	return {
 		Length = K.Length, Settle = K.sit + 0.35, Shots = shots, Cues = cues,
 		Track = track,
-		Look = { Sky = 16, Turn = 225, Haze = CLOUD, Cloud = CLOUD, Light = { ClockTime = 15, Brightness = 1.9, ExposureCompensation = -0.08, FogEnd = 9000, Ambient = Color3.fromRGB(124, 96, 112), OutdoorAmbient = Color3.fromRGB(160, 124, 132), ColorShift_Top = Color3.fromRGB(255, 196, 140),
-			AtmosphereDensity = 0.22, AtmosphereColor = Color3.fromRGB(255, 198, 132), AtmosphereDecay = Color3.fromRGB(232, 130, 84) } },
+		Look = { Sky = 1, Turn = 90, Haze = AIR.Haze, Cloud = CLOUD, Light = AIR.Light, Grade = AIR.Grade }, -- the sky's own white sun stands to his left, in no picture
 		Start = function()
 			me:Mode("idle")
 			w.lat = Lighting.GeographicLatitude
@@ -427,13 +421,6 @@ function CallBack.Step(w, film, dt)
 	local rung = T - K.call - 0.1
 	S.bell:PivotTo(w.Space * CF(BELL) * ANG(if rung > 0 then 0.34 * math.sin(3.4 * rung) * math.exp(-0.28 * rung) * math.min(1, 4 * rung) else 0, 0, 0))
 	Sets.Paint(S.treeLamps, UNLIT:Lerp(LIT, smooth(span(rung, 0.1, 0.8))))
-	-- the sky's own pictures give way to the golden hour (Sets.Look knows the section skies only); the first frames lie behind the cloud that opens the film
-	local sky = Lighting:FindFirstChild("FilmSky")
-	if sky and sky.SkyboxUp ~= "rbxassetid://" .. SKY.Up then
-		for face, id in SKY do
-			sky["Skybox" .. face] = "rbxassetid://" .. id
-		end
-	end
 	-- the washing sways, and the birds leave the beam as the bell rings: down and out to both sides, towards us
 	S.wash.p.CFrame = S.wash.hinge * ANG(0, 0, 0.16 * math.sin(2.1 * film.Real) + 0.05 * math.sin(5.3 * film.Real)) * S.wash.rel
 	for i, b in S.birds do

@@ -1,5 +1,6 @@
 """home_set (2026-12-28): the place of CALL THEM BACK! (Cine/SetsCallBack), one pack of setkit. The owner: "The map / setting looks really
-weak and undetailed." Homecoming Hill: a shepherd's isle at sundown. Dusk green and apricot stone, lantern gold as the one accent.
+weak and undetailed." Homecoming Hill: a shepherd's isle one flight from the hub, late in the afternoon. Since 28 December ("i dont want the looks to be
+different") every model goes through film_kit: sharp cubes, steps and studs in the tones of section 1, the hub's own valley.
   HomeCourt  the round paved court he stands on, with its parapet, the pets' baskets, a bench
   HomeTree   the Bell Tree, the one big thing: two trunks grown into an arch that holds the bell, a door in its foot, lanterns in its crown
   HomeBell   the great bell; its origin is the point it hangs from
@@ -22,25 +23,41 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import blockkit as B  # noqa: E402
+import film_figures as FF  # noqa: E402
+import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
 S, K = T.S, T.K
-T.paint("turf", (40, 128, 104), (140, 206, 112), S.LEAF)
-T.paint("turf2", (76, 164, 96), (190, 224, 110), S.LEAF)
-T.paint("earth", (150, 96, 92), (214, 150, 116), S.EARTH)
-T.paint("crag", (96, 88, 146), (176, 150, 170), S.EARTH)
-T.paint("sand", (226, 170, 128), (255, 228, 186), S.WARM)
-T.paint("sand2", (196, 132, 108), (236, 184, 146), S.WARM)
-T.paint("cream", (250, 232, 208), (255, 250, 238), S.WARM)
-T.paint("timber", (120, 74, 62), (178, 118, 84), S.EARTH)
-T.paint("bole", (98, 66, 78), (168, 112, 88), S.EARTH)
-T.paint("crown", (20, 104, 110), (64, 176, 146), S.LEAF)
-T.paint("crown2", (48, 140, 116), (134, 208, 132), S.LEAF)
-T.paint("crown3", (150, 190, 90), (226, 226, 120), S.LEAF)
-T.paint("hay", (222, 170, 90), (250, 214, 130), S.WARM)
-T.paint("coral", (232, 104, 90), (255, 160, 124), S.ROSE)
+# the tones of section 1, whose valley is the hub's own land (docs/FILM_KIT.md): every model below comes out in cubes of them
+F.section(1, turf=("GrassD", "Grass"), turf2=("Grass", "GrassL"), earth=("RockD", "Rock"), crag=("RockD", "Rock"), sand=("Rock", "RockL"), sand2=("RockD", "Rock"), cream=("Cream", "White"),
+          water=("Water", "WaterL"), foam=("WaterL", "Foam"), crown=("GrassD", "Leaf"), crown2=("Leaf", "LeafL"), crown3=("LeafL", "LeafL"), coral="Coral")
+for name, c in (("Bark", (150, 92, 66)), ("Wood", (176, 108, 72)), ("Hay", (240, 196, 110))):
+    F.tone(name, c)
+T.paint("timber", F.C["Bark"][1], F.C["Wood"][2])
+T.paint("bole", F.C["Bark"][1], F.C["Trunk"][2])
+T.paint("hay", F.C["Hay"][1], F.C["Yellow"][2])
+STEPS = 3  # in how many tones cubed() takes a paint from its foot to its head
 
-BANKS = ((-150, -3, 17), (-111, -1, 9), (-83, 2, 9), (-55, -1, 9), (-27, 1.5, 9), (22, 0, 24, 7))  # as in the film: middle z, height, half length, the hump of the bridge to it
+
+def lawn(fn):
+    """over a cubed model: the top of its turf in the hub's two greens, in squares of 4 studs"""
+    def build():
+        m = fn()
+        foot, head = S.PAINT["turf"]["foot"], S.PAINT["turf"]["head"]
+        turf = {"c%d_%d_%d" % tuple(int(a + (b - a) * (q + .5) / STEPS) for a, b in zip(foot, head)) for q in range(STEPS)}
+        for c, _ in m.grids:
+            g = c.g
+            on = np.isin(g.a, [i for i, k in enumerate(g.keys) if k in turf])
+            on[:, :-1] &= g.a[:, 1:] == 0
+            check = (np.floor(g.X / 4) + np.floor(g.Z / 4)) % 2 == 0
+            g.put("Grass", on & check)
+            g.put("GrassL", on & ~check)
+        return m
+    build.__name__ = fn.__name__
+    return build
+
+
+BANKS = ((-150, -3, 17), (-111, -1, 9), (-83, 2, 9), (-55, -1, 9), (-27, 2, 9), (22, 0, 24, 7))  # as in the film: middle z, height, half length, the hump of the bridge to it
 HUMP = 17  # a bridge rises by a quarter of its hump, as their leap did
 
 
@@ -239,7 +256,7 @@ def bridge(m, gap, kind, wide=13.0):
                 m.add(brick((1.3, .4, 1.3), .3), "gold", at=(s * (wide / 2 + .36), way(z) + 1.9, z))
         return
     m.add(side(top + low[::-1], wide - 1.2), "sand" if kind == "stone" else "sand2")
-    for s in (-1, 1):  # a kerb each side, and the stones of the arch that stand out of its face
+    for s in (-1, 1) if kind == "stone" else ():  # a kerb each side, and the stones of the arch that stand out of its face; none on the stair: in cubes they stood before the pets in the last picture
         m.add(side([(z, y + .55) for z, y in top] + [(z, y - 1.0) for z, y in top[::-1]], 1.0), "sand2" if kind == "stone" else "sand", at=(s * (wide / 2 - .5), 0, 0))
         for i in range(1, 12, 2):
             z, y = low[i]
@@ -266,6 +283,7 @@ def ring(t, r):
 
 
 @T.model
+@F.cubed(1, keep=("Sway",), studs=4, grow=1.0)
 def HomeCourt():
     m = T.Set("HomeCourt", grow=1.06, reach=22)
     rnd = np.random.default_rng(11)
@@ -291,10 +309,10 @@ def HomeCourt():
                 continue
             pts = [ring(a0 + gap, r0), ring(a1 - gap, r0), ring(a1 - gap * r0 / r1, r1), ring(am, r1), ring(a0 + gap * r0 / r1, r1)]
             m.add(slab(pts, .5, .12, 1, .3), ("sand", "sand", "cream", "sand2", "sand")[(i * 3 + k) % 5], at=(0, -.25 - rnd.uniform(0, .13), 0))
-    m.add(S.lathe([(0, -.5), (5.3, -.5), (5.3, -.05), (5.15, .04), (0, .04)], n=28), "cream", at=c)
-    m.add(S.lathe([(0, -.6), (4.2, -.6), (4.2, .05), (4.05, .1), (0, .1)], n=28), "gold", at=c)
-    m.add(S.lathe([(0, -.7), (3.6, -.7), (3.6, .1), (3.5, .15), (0, .15)], n=28), "sand", at=c)
-    m.add(S.lathe([(0, -.8), (1.3, -.8), (1.3, .16), (1.15, .22), (0, .22)], n=14), "gold2", at=c)
+    m.add(S.lathe([(0, -.5), (5.3, -.5), (5.3, -.3), (5.15, -.2), (0, -.2)], n=28), "cream", at=c)
+    m.add(S.lathe([(0, -.6), (4.2, -.6), (4.2, -.2), (4.05, -.14), (0, -.14)], n=28), "gold", at=c)
+    m.add(S.lathe([(0, -.7), (3.6, -.7), (3.6, -.14), (3.5, -.08), (0, -.08)], n=28), "sand", at=c)
+    m.add(S.lathe([(0, -.8), (1.3, -.8), (1.3, -.08), (1.15, -.02), (0, -.02)], n=14), "gold2", at=c)
     for i in range(24):  # the parapet behind him, a post every third stone
         t = -103.5 + 9 * i
         x, z = ring(t, 24.1)
@@ -346,6 +364,7 @@ TZ = 30.0  # where the tree stands and the bell hangs
 
 
 @T.model
+@F.cubed(1.5, grow=1.0)
 def HomeTree():
     m = T.Set("HomeTree", grow=1.1, reach=30)
     rnd = np.random.default_rng(23)
@@ -410,6 +429,7 @@ def HomeTree():
 
 
 @T.model
+@F.cubed(.75, grow=1.0)
 def HomeBell():
     """the great bell; origin: the point it hangs from, so that it swings about it"""
     m = T.Set("HomeBell", grow=1.5, reach=10)
@@ -432,6 +452,8 @@ def HomeBell():
 # ---------------------------------------------------------------------------------------------------------------- the way
 
 @T.model
+@lawn
+@F.cubed(1, studs=4, grow=1.0)
 def HomeFar():
     """the pasture they ran away to: its middle at 0, -3, -150. The gate out, a fence, a great tree, a pond that runs over the near edge"""
     m = T.Set("HomeFar", grow=1.06, reach=24)
@@ -493,6 +515,8 @@ def small(m, n, seed):
 
 
 @T.model
+@lawn
+@F.cubed(1, studs=4, grow=1.0)
 def HomeWayA():
     m = T.Set("HomeWayA", grow=1.06, reach=18)
     y, z = small(m, 1, 31)
@@ -509,6 +533,8 @@ def HomeWayA():
 
 
 @T.model
+@lawn
+@F.cubed(1, studs=4, grow=1.0)
 def HomeWayB():
     m = T.Set("HomeWayB", grow=1.06, reach=18)
     y, z = small(m, 3, 33)
@@ -535,6 +561,7 @@ LAMPS = [(11.5, -3, -136.5)] + [(17.2, BANKS[i][1], BANKS[i][0] + (2.5 if i % 2 
 
 
 @T.model
+@F.cubed(.5, grow=1.0)
 def HomeLamps():
     """the lantern row: five crook posts, all on the far side of the way from the lens"""
     m = T.Set("HomeLamps", loose=True, grow=1.3, reach=8)
@@ -560,6 +587,8 @@ def side_isle(name, seed):
 
 
 @T.model
+@lawn
+@F.cubed(2, studs=4, grow=1.0)
 def HomeSideA():
     """a side isle: a great tree, a hut with a lit window and a smoking chimney (its top: 10.96, 9.8, -5.4), a fall"""
     m = side_isle("HomeSideA", 61)
@@ -572,6 +601,8 @@ def HomeSideA():
 
 
 @T.model
+@lawn
+@F.cubed(2, studs=4, grow=1.0)
 def HomeSideB():
     """a side isle: a ruin, two trees, hay"""
     m = side_isle("HomeSideB", 62)
@@ -584,6 +615,8 @@ def HomeSideB():
 
 
 @T.model
+@lawn
+@F.cubed(2, studs=4, grow=1.0)
 def HomeSideC():
     """a side isle: a larger hut, a tree, a fence, a fall"""
     m = side_isle("HomeSideC", 63)
@@ -597,6 +630,7 @@ def HomeSideC():
 
 
 @T.model
+@F.cubed(2.5, grow=1.0)
 def HomeHaze():
     """an isle of the far distance, a plain shape whose colour the film sets"""
     m = T.Set("HomeHaze", grow=1.0, least=200, reach=12)
@@ -610,18 +644,15 @@ def HomeHaze():
 
 
 @T.model
-def HomeBird():
-    """a white bird, 5 across: its wings are parts of their own (L, R) and turn about its middle"""
-    m = T.Set("HomeBird", loose=True, grow=1.0, least=40, reach=4)
-    m.add(brick((1.0, .9, 2.0), .3, (.8, .8)), "cream", keep=True)
-    m.add(brick((.8, .75, .8), .3), "cream", at=(0, .45, -1.1), keep=True)
-    m.add(brick((.3, .25, .5), .3), "gold", at=(0, .4, -1.65), keep=True)
-    m.add(brick((.8, .2, 1.1), .3, (.6, .6)), "cream", at=(0, .1, 1.4), keep=True)
-    for s, part in ((1, "L"), (-1, "R")):
-        m.add(brick((2.2, .22, 1.3), .3), "cream", at=(1.4 * s, .2, 0), part=part, keep=True)
+def HomeSun():
+    """the low sun beside the tree: a disc of blocks, 60 across, that only shines (GlowSun)"""
+    m = T.Set("HomeSun", grow=1.0, least=40, reach=4)
+    for i, (w, h) in enumerate(((60, 26), (48, 46), (26, 60))):
+        m.add(brick((w, h, 6 - .6 * i), .02), "glow", part="GlowSun", keep=True)
     return m
 
 
+SUN = (300, 95, 300)  # where the film hangs the sun
 SIDES = [  # the side isles as the film sets them (the same rows are in Cine/SetsCallBack): model, x, y, z, turned by degrees, scale
     ("HomeSideA", 64, -10, -132, -60, 1.3), ("HomeSideC", 94, 8, -92, -80, 1.7), ("HomeSideB", 60, -16, -56, 200, 1.1), ("HomeSideA", 102, 0, -24, -90, 1.8), ("HomeSideC", 70, 6, 16, -120, 1.2),
     ("HomeSideB", -62, 14, 88, 150, 1.5), ("HomeSideC", 66, 10, 98, 190, 1.4), ("HomeSideA", -50, 2, -216, 20, 1.5), ("HomeSideB", 46, -10, -224, 0, 1.3), ("HomeSideC", 86, -6, -186, -30, 1.2),
@@ -652,12 +683,13 @@ def scene():
     dolls = T.Set("Dolls")
     for at, size, paint in (((0, 2.6, 0), (2, 5.2, 1.2), "navy"), ((-5, 3.5, 10), (5, 7, 6), "sky"), ((4, 3.7, -64), (5, 7.4, 7), "red"), ((-4, 1.5, -76), (5, 7.4, 7), "violet"), ((4, 0.7, -146), (5, 7.4, 7), "red")):
         dolls.add(S.rbox(size, .6), paint, at=at)
-    put = [(n, np.eye(3), 1, np.array((0, 30.6, TZ)) if n == "HomeBell" else np.zeros(3)) for n in done if n[:8] not in ("HomeSide", "HomeHaze", "HomeBird")]
+    put = [(n, np.eye(3), 1, np.array((0, 30.6, TZ)) if n == "HomeBell" else np.zeros(3)) for n in done if n[:8] not in ("HomeSide", "HomeHaze", "HomeBird") and n != "HomeSun"]
+    put.append(("HomeSun", S.turn(0, 25, 0), 1, np.array(SUN)))
     put += [(n, S.turn(0, a, 0), k, np.array((x, y, z))) for n, x, y, z, a, k in SIDES] + [("HomeHaze", S.turn(0, a, 0), k, np.array((x, y, z))) for x, y, z, a, k in HAZE]
     put += [("HomeBird", np.eye(3), 1, np.array((x, 34.5, TZ))) for x in (-16, -12, -9, 9.5, 13, 17)]
     done["Dolls"] = dolls.built()
     for name, R, k, hang in put + [("Dolls", np.eye(3), 1, np.zeros(3))]:
-        for part, v, f, c, n in done[name]:
+        for part, v, f, c, n, *_ in done[name]:
             v, n = v * k @ R.T + hang, n @ R.T
             me = bpy.data.meshes.new(part)
             me.from_pydata([(-x, z, y) for x, y, z in v], [], f.tolist())
@@ -674,10 +706,14 @@ def scene():
                 b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (1, .56, .1, 1), 2.0
             me.materials.append(mat)
             bpy.context.scene.collection.objects.link(bpy.data.objects.new(part, me))
-    K.stage(sky=(1.0, .70, .46), sun=(62, 140), power=2.6)
+    K.stage(sky=(.50, .70, .98), sun=(62, 140), power=2.6)
     for i, (eye, look, mm) in enumerate(CAMS):
         K.shoot(os.path.join(T.VIEWS, f"Home_scene_{i + 1}.jpg"), eye, look, mm)
         print("VIEW", i + 1, flush=True)
+
+
+# the birds on the bell's beam: film_figures.py
+FF.into(T.MODELS, "HomeBird")
 
 
 if __name__ == "__main__":
