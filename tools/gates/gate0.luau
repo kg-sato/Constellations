@@ -297,8 +297,20 @@ local okAll, err = pcall(function()
 	local function earns(id, best)
 		return LuckMath.PedestalIncome({ SpeciesId = id }, 0, 0, 1, best)
 	end
-	check("it earns as if from its owner's best section, every other pet as from its own", earns("AngelCapybara") == 260 and earns("AngelCapybara", 0) == 260
-		and earns("AngelCapybara", 12) == 260 * PetsConfig.SectionIncome[12] and earns("ZeusEagle", 1) == earns("ZeusEagle", 12))
+	-- 2026-12-29: the pets that are only sold earn a share of their owner's best other pet
+	local bag = { a = { SpeciesId = "ZeusEagle", SizeTier = "Big", MutMod = "Golden" }, b = { SpeciesId = "SkyChick" }, c = { SpeciesId = "AuroraWyrm", SizeTier = "Normal" } }
+	local best = LuckMath.BestIncome(bag, 3)
+	check("the best other pet is the best one he found, its size and modifier in", best == LuckMath.PedestalIncome(bag.a), best)
+	check("a bag without another pet counts as a Common of the best section", LuckMath.BestIncome({ c = bag.c }, 4) == PetsConfig.SectionIncome[4])
+	check("the best pet of an event earns 300 percent of it, the capybara 250, every other pet what it always does", earns("AuroraWyrm", best) == 3 * best
+		and earns("AngelCapybara", best) == 2.5 * best and earns("ZeusEagle", 1) == earns("ZeusEagle", best))
+	local bare = {}
+	for _, p in PetsConfig.Exclusives do
+		if not p.Earn or #PetsConfig.Perks(p) < 2 or p.Id ~= "AngelCapybara" and not p.Party then
+			table.insert(bare, p.Id)
+		end
+	end
+	check("every pet that is only sold has its share and a perk", #bare == 0, table.concat(bare, ", "))
 	check("settings refuse wrong values", SettingsConfig.Clean("MusicVolume", 0 / 0) == nil and SettingsConfig.Clean("MusicVolume", 9) == 1
 		and SettingsConfig.Clean("DropAlerts", "x") == nil and SettingsConfig.Clean("ShowMyPet", 1) == nil and SettingsConfig.Clean("Nope", true) == nil)
 	for k, v in SettingsConfig.Defaults do

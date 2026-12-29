@@ -19,7 +19,7 @@ def main():
     ids = skies = 0
     for f in sorted(ROOT.glob("src/**/*.luau")):
         code, where = f.read_text(encoding="utf-8", errors="replace"), f.relative_to(ROOT).as_posix()
-        found = set(re.findall(r"(?<![\w.])\d{9,15}(?![\w.])", re.sub(r"StartUnix = \d+", "", code))) - NOT_ASSETS  # a date, not an asset
+        found = set(re.findall(r"(?<![\w.])\d{9,15}(?![\w.])", re.sub(r"StartUnix = \d+|\{ Key = \"\w+\", Id = \d+", "", code))) - NOT_ASSETS  # a date, and what the shop sells (tools/shop_site.py list checks those)
         ids += len(found)
         for i in sorted(found - logged):
             bad += 1

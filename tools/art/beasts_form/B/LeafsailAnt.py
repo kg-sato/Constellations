@@ -20,6 +20,7 @@ CLOSE = [("JawL", 6.0, 14, 40), ("Tail", 6.4, 14, 130), ("ShinFL", 5.6, 10, 60),
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-8, 0, 0), "LegFR": (0, 0, 12), "LegML": (0, 0, -10), "LegHL": (0, 0, -12), "ShinHL": (8, 0, 0), "LegHR": (0, 0, -12), "Head": (-10, 0, 10), "JawL": (0, 0, 16), "JawR": (0, 0, -16),
         "Tail": (8, 0, 8)}
 SHADE = .75
+MASK = K.fur((255, 248, 206), (255, 226, 146), (228, 160, 80), (160, 88, 48))                 # a pale face: red on red nobody found it
 SKIN = K.fur((255, 132, 84), (232, 54, 46), (140, 20, 42), (70, 14, 34))
 TOP, HIDE, LOW, WINE, INK = SKIN(.40), SKIN(), SKIN(-.42), SKIN(-.80), SKIN(-1.08)
 CHITIN = (((108, 26, 48), (80, 18, 38), (48, 12, 26)), ((168, 34, 52), (128, 22, 42), (80, 14, 30)), ((244, 82, 56), (214, 52, 44), (140, 24, 36)), ((255, 214, 150), (250, 176, 104), (190, 110, 60)))
@@ -65,9 +66,9 @@ HEAD = dict(                                                # broad, flat, a wed
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=1.36)
+    K.skull(f, MASK(), rows=HEAD["skull"])
+    K.cheeks(f, MASK(-.2), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), LOW, MASK(-.3), PIT, fall=-17, slant=-16, s=1.36)
     K.brow(f, WINE, ((.10, -1.04, .20), (.28, -.92, .36), (.60, -.66, .50), (.96, -.22, .54)), .125, .085)
     f.add((0, -1.02, -.24), (.26, .14, .07), (6, 0, 0), WINE, bev=.05)                                             # the upper lip between the jaws
     for path, w in (([(.44, .06, .34), (.92, .22, .84), (1.26, .02, 1.34), (1.16, -.40, 1.78)], .19), ([(.60, -.02, .16), (1.16, .10, .32), (1.44, -.10, .64)], .13)):                       # four ribbed horns

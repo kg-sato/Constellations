@@ -257,20 +257,33 @@ local function newUid(data: any): string
 end
 
 -- LuckMath.PedestalIncome inputs shared by every slot: equipped pet StardustPct, unique pets in the index, and the
--- Income ladder x the DoubleStardust pass.
-local function incomeContext(player: Player, data: any): (number, number, number)
+-- Income ladder x the DoubleStardust pass; and for the pets that are only sold: what the best other pet earns, how much more all
+-- others earn beside a friend of everyone, and whether an event is on.
+local function incomeContext(player: Player, data: any): (number, number, number, { Best: number, Friend: number, Event: boolean })
 	local eq = equippedPet(data)
 	local pct = if eq then PetsConfig.EquipStatsFor(eq.SpeciesId, eq.SizeTier, eq.MutMod).StardustPct else 0
 	local indexCount = 0
 	for _ in data.UnlockedIndexIds do
 		indexCount += 1
 	end
-	return pct, indexCount, stardustMult(player) * (ShopConfig.LadderValue("Income", data.Levels))
+	local friend = 0
+	for k = 1, maxPed(player) do
+		local pet = slotPet(data, k)
+		friend = math.max(friend, pet and PetsConfig.ById[pet.SpeciesId].Friend or 0)
+	end
+	local more = { Best = LuckMath.BestIncome(data.OwnedPets, data.BestZone), Friend = friend, Event = ctx.Get("EventServer").ActiveMajor() ~= nil }
+	return pct, indexCount, stardustMult(player) * (ShopConfig.LadderValue("Income", data.Levels)), more
 end
 
-local function slotRate(data: any, k: number, pct: number, indexCount: number, mult: number): number
+local function slotRate(data: any, k: number, pct: number, indexCount: number, mult: number, more: { Best: number, Friend: number, Event: boolean }): number
 	local pet = slotPet(data, k)
-	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount, mult, data.BestZone) else 0
+	if not pet then
+		return 0
+	end
+	local def = PetsConfig.ById[pet.SpeciesId]
+	return LuckMath.PedestalIncome(pet, pct, indexCount, mult, more.Best)
+		* (if def.Friend then 1 else 1 + more.Friend)
+		* (if more.Event then def.Party or 1 else 1)
 end
 
 -- Moves the whole Stardust out of a slot (the fraction stays banked) and returns it.
@@ -300,7 +313,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 	if not plot then
 		return
 	end
-	local pct, indexCount, mult = incomeContext(player, data)
+	local pct, indexCount, mult, more = incomeContext(player, data)
 	local unlocked = maxPed(player)
 	setIf(plot, "PenLevel", select(2, ShopConfig.LadderValue("Income", data.Levels))) -- the fence's look (Flight/PenStations)
 	for k = 1, PEDESTALS do
@@ -314,7 +327,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 			setIf(ped, "PetMut", if pet then pet.MutMod or "None" else "None")
 			setIf(ped, "PetRarity", if pet then pet.Rarity or "" else "")
 			setIf(ped, "PetOneIn", if pet then tonumber(pet.OneIn) or 0 else 0)
-			setIf(ped, "IncomePerSec", math.floor((if pet then slotRate(data, k, pct, indexCount, mult) else 0) * 100 + 0.5) / 100)
+			setIf(ped, "IncomePerSec", math.floor((if pet then slotRate(data, k, pct, indexCount, mult, more) else 0) * 100 + 0.5) / 100)
 			setIf(ped, "Pending", math.floor(data.PlotSlots[k].PendingStardust))
 		end
 	end
@@ -817,9 +830,10 @@ actions.PlaceBest = function(player: Player, _p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local n = maxPed(player)
 	local list: { { uid: string, income: number } } = {}
+	local most = LuckMath.BestIncome(data.OwnedPets, data.BestZone)
 	for uid, pet in data.OwnedPets do
 		if ownedPet(data, uid) and not aboard(data, uid) then
-			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0, 1, data.BestZone) })
+			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0, 1, most) })
 		end
 	end
 	if #list == 0 then
@@ -1031,9 +1045,9 @@ end
 local function gift(player: Player, data: any, def: any, last: number): number
 	local pen = 0
 	if last > 0 then
-		local pct, indexCount, mult = incomeContext(player, data)
+		local pct, indexCount, mult, more = incomeContext(player, data)
 		for k = 1, maxPed(player) do
-			pen += slotRate(data, k, pct, indexCount, mult)
+			pen += slotRate(data, k, pct, indexCount, mult, more)
 		end
 	end
 	return EventsConfig.Gift(def, data.BestZone, pen / stardustMult(player))
@@ -1647,11 +1661,11 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		return
 	end
 	-- plot income: accrues all the time, banked every AUTO_COLLECT_SECONDS in the hub (so a run pays out on return)
-	local pct, indexCount, mult = incomeContext(player, data)
+	local pct, indexCount, mult, more = incomeContext(player, data)
 	local penPerSec = 0
 	for k = 1, maxPed(player) do
 		local rec = data.PlotSlots[k]
-		local rate = slotRate(data, k, pct, indexCount, mult)
+		local rate = slotRate(data, k, pct, indexCount, mult, more)
 		penPerSec += rate
 		if rate > 0 then
 			rec.PendingStardust += rate * dt
@@ -1738,13 +1752,14 @@ end
 -- timed boosts (OfflineServer pays a share of both for time away; the training looks at a view of the save in which none runs).
 function HubServer.Rates(player: Player): (number, number)
 	local data = pm.GetData(player)
-	local pct, indexCount, mult = incomeContext(player, data)
+	local pct, indexCount, mult, more = incomeContext(player, data)
 	if hasPass(player, "DoubleStardust") and not ctx.Get("MonetizationServer").OwnsPass(player, "DoubleStardust") then
 		mult /= ShopConfig.PassPerks.DoubleStardust.StardustMult -- lent by 15 minutes of 2x Money
 	end
+	more.Event = false -- time away has no events
 	local pen = 0
 	for k = 1, maxPed(player) do
-		pen += slotRate(data, k, pct, indexCount, mult)
+		pen += slotRate(data, k, pct, indexCount, mult, more)
 	end
 	return pen, trainRate(player, setmetatable({ TrainBoostExpiresUnix = 0 }, { __index = data }))
 end

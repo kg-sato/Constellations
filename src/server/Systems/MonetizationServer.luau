@@ -209,7 +209,8 @@ local function onJoin(player: Player)
 		local unknown = false
 		for _, def in ShopConfig.Passes do
 			if def.Id ~= 0 and cache[def.Key] == nil then
-				local res = queryPass(player, def.Id)
+				-- whoever made the passes owns them all: in Studio he plays without, so a test shows the game as a new player has it
+				local res = if IS_STUDIO and typeof(MarketplaceService) == "Instance" then false else queryPass(player, def.Id) -- the receipts test puts a table in its place and is asked
 				if owned[player] ~= cache then
 					return -- left while querying
 				end
@@ -653,6 +654,9 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	end
 	lastPrompt[player] = os.clock()
 	local okPrompt, err = pcall(function()
+		if IS_STUDIO and ServerStorage:GetAttribute("QANoPrompt") then
+			return -- tools/shop_test.py clicks every card: Roblox's window of one would lie over the next
+		end
 		if kind == "Pass" then
 			MarketplaceService:PromptGamePassPurchase(player, def.Id)
 		else

@@ -24,13 +24,14 @@ SKIN = K.fur((178, 160, 255), (108, 84, 234), (60, 46, 150), (30, 22, 78))
 TOP, HIDE, LOW, NIGHT = SKIN(.42), SKIN(), SKIN(-.45), SKIN(-.92)
 PALE = ((250, 240, 255), (222, 206, 255), (164, 142, 224))
 GOLD, BRONZE = ((255, 234, 150), (246, 192, 84), (190, 118, 44)), ((232, 170, 84), (190, 122, 54), (126, 72, 34))
+MASK = K.fur((255, 252, 255), (236, 226, 255), (182, 162, 232), (118, 94, 182))                  # a pale mask with red eyes: violet on violet nobody found the face
 PIT, RED = ((34, 18, 50), (24, 12, 40), (14, 8, 28)), (255, 62, 60)
 SHINE = (RED,) * 3
 LEGS = {"F": A(((.98, -.80, 1.35), (2.05, -1.05, 2.30), (2.85, -1.55, 0))), "H": A(((.88, 1.35, 1.45), (1.80, 2.15, 2.30), (2.45, 3.05, 0))), "M": A(((1.08, -.10, 1.35), (2.35, .05, 2.42), (3.25, .10, 0))),
         "N": A(((1.02, .65, 1.40), (2.20, 1.10, 2.38), (3.05, 1.55, 0)))}
 ROWS = ((-1.62, 1.20, .96), (-.92, 1.36, 1.10), (-.20, 1.42, 1.18), (.52, 1.36, 1.16), (1.22, 1.16, 1.04), (1.86, .88, .86))     # the plates of its back: y, half width, height
 LINE, RINGS = F.curve([(.40, 2.05, 1.75), (.95, 3.05, 2.55), (1.45, 3.30, 4.05), (1.62, 2.70, 5.55), (1.50, 1.35, 6.62), (1.28, -.15, 6.80), (1.12, -1.15, 6.10)], 8), np.linspace(.56, .36, 9)
-P, HEAD_K, EYES, LOOK = A((0, -1.55, 1.72)), 1.36, A((.345, -.68, .14)), X.unit((.46, -.88, .10))
+P, HEAD_K, EYES, LOOK = A((0, -1.62, 1.92)), 1.52, A((.345, -.68, .14)), X.unit((.46, -.88, .10))
 DOWN = X.unit(X.unit(LINE[-1] - LINE[-2]) + (0, -.25, -.55))
 IN = X.unit((-.30, -1, .02))                                # where the hands point
 OUT = X.unit(np.cross(IN, (0, 0, 1.0)))
@@ -71,9 +72,9 @@ HEAD = dict(                                                # a low wedge
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=1.02)
+    K.skull(f, MASK(), rows=HEAD["skull"])
+    K.cheeks(f, MASK(-.15), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), LOOK, MASK()), MASK(), NIGHT, MASK(-.3), PIT, fall=-17, slant=-16, s=1.20)
     K.brow(f, TOP, ((.04, -1.00, .19), (.18, -.90, .33), (.44, -.66, .47), (.74, -.26, .56)), .115, .085)
     f.add((0, -.74, -.375), (.15, .12, .02), tone=SHINE, part="HeadFace", bev=0)
     at = lambda *q: P + A(q)                                                                                     # noqa: E731

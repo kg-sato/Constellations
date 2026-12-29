@@ -1,4 +1,5 @@
-"""CloverLadybug, version B: a war beetle in red. Three curved plates a side lie over each other like lamellar armour, half raised over glowing green wings, with the ladybird's black spots;
+"""CloverLadybug, version B: a ladybird, broad and round, that means it: one red dome with seven black spots, a black head with white cheeks, six legs, the clover on its horn.
+Before 29 December: a war beetle in red. Three curved plates a side lie over each other like lamellar armour, half raised over glowing green wings, with the ladybird's black spots;
 a demon's visor over a black shield of a face, sickle arms raised like a guard. Finely cut are only its things: the clover and its golden ring, the ivory pegs, the red plates on its legs.
     python tools/art/turn.py tools/art/beasts_form/B/CloverLadybug.py out=<scratch folder> [grey]"""
 import math
@@ -33,16 +34,16 @@ TILT, O = -24, A((0, .1, 2.15))                             # it rears up: level
 REAR = K.turn((TILT, 0, 0))
 tp = lambda *p: REAR @ A(p, float) + O                                                                          # noqa: E731
 YS = [-1.0, -.5, .3, 1.1, 1.9, 2.5]
-WIDE = lambda y: float(np.interp(y, YS, [1.10, 1.52, 1.78, 1.62, 1.08, .34]))                                       # noqa: E731
-HIGH = lambda y: float(np.interp(y, YS, [.92, 1.18, 1.34, 1.20, .78, .16]))                                         # noqa: E731
-HINGE, OPEN = A((.20, -.85, 1.0)), F.turn((4, -13, -13))
+WIDE = lambda y: float(np.interp(y, YS, [1.36, 1.86, 2.14, 1.96, 1.40, .52]))                                       # noqa: E731
+HIGH = lambda y: float(np.interp(y, YS, [1.20, 1.62, 1.86, 1.66, 1.12, .30]))                                         # noqa: E731
+HINGE, OPEN = A((.20, -.85, 1.0)), F.turn((2, -5, -5))
 R_LEG, EYES, LOOK = .40, A((.43, -.62, .13)), X.unit((.48, -.87, .06))
 LEGS, ARMS = {}, {}
 for s_, t_ in ((1, "L"), (-1, "R")):
     LEGS["F" + t_] = A(((1.05 * s_, -.35, 1.62), (2.20 * s_, -.55 - .22 * s_, 2.25), (2.75 * s_, -.85 - .22 * s_, 0)))
     LEGS["H" + t_] = A(((1.02 * s_, .85, 1.30), (2.10 * s_, 1.35 + .22 * s_, 1.95), (2.70 * s_, 2.0 + .22 * s_, 0)))
     dy_, dz_ = ((-.25, .10), (.12, .34))[s_ < 0]
-    ARMS[t_] = A(((1.0 * s_, -1.15, 2.05), (1.98 * s_, -1.25, 2.30 + dz_ * .5), (2.12 * s_, -2.15 + dy_, 2.95 + dz_)))
+    ARMS[t_] = A(((.92 * s_, -1.25, 1.75), (1.72 * s_, -1.95 + dy_ * .5, 1.95), (1.95 * s_, -2.75 + dy_, .34)))
 
 
 def case(a, y, up=0.0):
@@ -70,18 +71,18 @@ HEAD = dict(
 def head(b, clay):
     f = b.head
     K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=1.0)
+    K.cheeks(f, IVORY, rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, IVORY, TOP, PIT, fall=-17, slant=-16, s=1.28)
     K.brow(f, RED(.3), ((.045, -.90, .20), (.20, -.80, .38), (.50, -.56, .54), (.86, -.14, .70)), .165, .100)            # the visor: two red blades over the eyes
     f.add((0, -.62, -.475), (.20, .13, .03), tone=SHINE, part="HeadGlow", bev=0)                                   # light in the mouth
     for x, y, long in ((.09, -.79, .22), (.235, -.73, .17)):
         M.thorn(clay, "HeadFace", [f.at(p) for p in ((x, y, -.40), (x * 1.05, y - .05, -.40 - long * .5), (x, y - .02, -.42 - long))], f.R @ A((0, -1.0, 0)), .085, (IVORY,), slim=(1, .6), twin=True)
-    M.prong(clay, "JawL", [f.at(p) for p in ((.44, -.30, -.26), (.88, -.88, -.36), (.84, -1.44, -.33), (.32, -1.86, -.20))], (0, 0, 1), .24, .27, JAW, 6, (.9, 1, .94, .74, .46, .12), teeth=((.56, .36),), twin=True)
+    M.prong(clay, "JawL", [f.at(p) for p in ((.40, -.30, -.28), (.66, -.72, -.38), (.60, -1.06, -.36), (.24, -1.26, -.26))], (0, 0, 1), .15, .18, JAW, 6, (.9, 1, .94, .74, .46, .12), teeth=((.56, .36),), twin=True)
     # the horn that carries the clover: two red rings, three thorns on its back
-    at = M.prong(clay, "Head", [f.at(p) for p in ((0, .04, .24), (0, -.34, .84), (0, -.72, 1.26), (0, -.92, 1.74))], (1, 0, 0), .34, .36, (HIDE, HIDE, LOW, LOW), 5, (1.15, .92, .72, .58, .48), teeth=((.30, -.50), (.52, -.44), (.74, -.36)))
+    at = M.prong(clay, "Head", [f.at(p) for p in ((0, .04, .24), (0, -.34, .84), (0, -.72, 1.26), (0, -.92, 1.74))], (1, 0, 0), .20, .22, (HIDE, HIDE, LOW, LOW), 5, (1.15, .92, .78, .70, .66))
     for t, w in ((.16, .11), (.50, .10)):
         p, d, q = at(t)
-        clay.bar("Head", p - d * w, p + d * w, (1, 0, 0), .36 * q * 1.22, .34 * q * 1.24, RED(.1), bev=.07)
+        clay.bar("Head", p - d * w, p + d * w, (1, 0, 0), .22 * q * 1.22, .20 * q * 1.24, RED(.1), bev=.05)
 
 
 def body(b, clay):
@@ -92,21 +93,19 @@ def body(b, clay):
         w, z = .62 * WIDE(y) * .9, .10 + min(HIGH(y) * .84, 1.10)
         clay.tube("BodyGlow", [tp(-w, y, z - .22), tp(-w * .5, y, z), tp(w * .5, y, z), tp(w, y, z - .22)], [(.06, .10), (.10, .13), (.10, .13), (.06, .10)], REAR @ A((0, 0, 1.0)), SHINE)
     # a ridge in red on the neck shield, a cheek plate of ivory and a spur on each side
-    clay.tube("Body", [tp(0, -1.72, .78), tp(0, -1.30, 1.02), tp(0, -.80, 1.14)], [(.14, .10), (.30, .20), (.26, .14)], REAR @ A((0, 0, 1.0)), RED(.1))
+    clay.tube("Body", [tp(0, -1.72, .78), tp(0, -1.30, 1.02), tp(0, -.80, 1.14)], [(.14, .10), (.30, .20), (.26, .14)], REAR @ A((0, 0, 1.0)), HIDE)
     clay.tube("Body", [tp(.62, -1.68, .62), tp(.86, -1.42, .82), tp(1.08, -1.05, .84)], [(.12, .08), (.27, .16), (.16, .08)], REAR @ A((.6, -.2, 1.0)), IVORY, twin=True)
     M.thorn(clay, "Body", [tp(1.12, -1.00, .42), tp(1.62, -1.12, .50), tp(2.0, -1.44, .66)], (0, 0, 1), .27, (HIDE, TOP), slim=(1, .6), twin=True)
 
 
 def wings(clay):
     # three plates a side, each lies with its hind edge on the next one
-    for i, (y0, y1) in enumerate(((1.28, 2.46), (.20, 1.46), (-1.0, .40))):
-        up = lambda a, y, q=(y0, y1, i): case(a, y, .02 + .06 * q[2] + .13 * (y - q[0]) / (q[1] - q[0]))         # noqa: E731
-        M.sheet(clay, "WingL", up, (4, 24, 46, 68, 88, 106), [y0, *np.linspace(y0, y1, 4)[1:-1], y1], RED(.12 * (i - 1)), LOW, thick=.16, cut=.12, twin=True)
-        for a, y, r in (((26, 1.98, .24),), ((52, .86, .33),), ((28, -.26, .30), (78, -.20, .32)))[i]:
-            M.patch(clay, "WingL", up, a, y, r, NIGHT, twin=True)
-    for y, q in ((-.62, 1.0), (.16, .8), (.92, .6), (1.52, .42)):                                                   # blades along the rim
-        p = [case(100, y, .02), case(102, y + .22 * q, .34 * q), case(104, y + .62 * q, .56 * q)]
-        M.thorn(clay, "WingL", p, REAR @ A((0, 0, 1.0)), .20 * q + .04, (HIDE, TOP), slim=(1, .6), twin=True)
+    # one round red dome in two halves with a black seam and seven large black spots: in three plates with thorns nobody saw a ladybird in it
+    up = lambda a, y: case(a, y, .06)                                                                            # noqa: E731
+    M.sheet(clay, "WingL", up, (1, 18, 36, 54, 72, 90, 106), [-1.0, -.5, .1, .7, 1.3, 1.9, 2.3, 2.5], RED(.05), LOW, thick=.18, cut=.10, twin=True)
+    M.rail(clay, "WingL", up, [(3, y) for y in (-.96, -.5, .1, .7, 1.3, 1.9, 2.42)], .10, .07, NIGHT, twin=True)
+    for a, y, r in ((30, -.42, .40), (74, .02, .42), (30, .74, .48), (72, 1.28, .38), (34, 1.82, .32)):
+        M.patch(clay, "WingL", up, a, y, r, NIGHT, high=.07, twin=True)
     g, _ = _insect.pane((.30, -.55, 1.00), (.92, 3.45, .80), .62, (0, .2, 1), .05, 4, (.5, .9, 1.0, .74, .10))       # the glass wing under it
     under = M.net([[tp(*p) for p in row] for row in g])
     M.sheet(clay, "UnderL", under, (0, 10, 20, 30), (0, 10, 20, 30, 40), lambda i, j: GLASS[2 - min(i, 2)], GLASS[1], thick=.07, cut=.05, twin=True)
@@ -118,12 +117,12 @@ def limbs(clay):
     for tag, (h, k, f) in LEGS.items():
         M.thigh(clay, "Leg" + tag, h, k, R_LEG * 1.06, (TOP, HIDE, LOW, NIGHT), ridge=False)
         M.shin(clay, "Shin" + tag, h, k, f - X.unit((k - h) * (1, 1, 0)) * .30, R_LEG, (TOP, HIDE, LOW, NIGHT), (IVORY,), spikes=((.62, 1.0), (.86, .7)), reach=.72)
-    for t, (s, e, w) in ARMS.items():                       # sickles, raised like a guard
+    for t, (s, e, w) in ARMS.items():                       # the third pair of legs, set forward
         x = 1 if t == "L" else -1
         M.arm(clay, "Arm" + t, s, e, w, (.30, .25, .20), (HIDE, LOW, HIDE))
-        clay.tube("Arm" + t, [e + (w - e) * q + (.17 * x, 0, .10) for q in (.02, .30, .70, .92)], [(.08, .05), (.22, .13), (.18, .11), (.06, .04)], (x, 0, .6), RED(.1))
-        path = F.curve([w - (0, -.12, .12), w + (.10 * x, -.42, .42), w + (-.18 * x, -.95, .42), w + (-.62 * x, -1.28, -.10)], 5)
-        clay.tube("Arm" + t, path, [(q, q * .62) for q in (.22, .27, .25, .19, .11, .02)], (1, 0, .1), [BLADE[0], BLADE[1], BLADE[2], BLADE[3], BLADE[3]])
+        clay.tube("Arm" + t, [w + (0, .14, -.02), w + (0, -.06, -.06), w + (0, -.34, -.20)], [(.24, .20), (.27, .20), (.18, .12)], (0, 0, 1), LOW)
+        for g in (-.13, .13):
+            M.thorn(clay, "Arm" + t, [w + (g, -.26, -.10), w + (g * 1.3, -.46, -.14), w + (g * 1.4, -.60, -.31)], (0, 0, 1), .085, (IVORY,), slim=(1, .7))
 
 
 def sculpt(b, clay):
@@ -141,15 +140,9 @@ def gear(b, clay):
     d, m, l = X.tones("gold")
     o, way = f.at((0, -.86, 1.52)), f.at((0, -1.05, 1.95)) - f.at((0, -.80, 1.42))
     b.put("Head", X.rings(*X.turned(o, way, [(-.10, .12), (-.10, .26), (-.05, .31), (.05, .31), (.10, .26), (.10, .12)], [d, l, m, l, d, d]), loop=True), studs=False)
-    for y, up in ((.06, .30), (1.12, .24)):                 # pegs of ivory where the plates are tied
-        for a in (24, 52, 82):
-            p, R = M.around(lambda a, y: case(a, y, up), a, y)                                                  # noqa: B023
-            M.both(b, "WingL", X.stud(p - R[:, 2] * .05, R[:, 2], .10, (IVORY[2], IVORY[1], IVORY[0]), 6))
-    for tag, (h, k, e) in LEGS.items():                     # three red plates with golden rims down every leg
+    for tag, (h, k, e) in LEGS.items():                     # a golden stud on every knee
         q = X.unit(X.unit(k - h) - X.unit(e - k))
-        out = X.unit((k - h) * (1, 1, 0))
-        down = X.unit(e - k)
-        b.put("Shin" + tag, X.lames(k + q * R_LEG * .78 + out * R_LEG * .62, out + (0, 0, .25), down, .38, .56, 3, LACQUER, .08), X.stud(k + q * R_LEG * 1.06, q, .13, "gold", 6), studs=False)
+        b.put("Shin" + tag, X.stud(k + q * R_LEG * 1.06, q, .13, "gold", 6), studs=False)
 
 
 if __name__ == "__main__":

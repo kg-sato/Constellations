@@ -18,42 +18,42 @@ local ShopConfig = {}
 ShopConfig.Passes = {
 	-- Fly & Save Pets: the pass saves all 3 pets of every landing's rescue offer (PassPerks.MultiPet.MaxPicks). While
 	-- PetsConfig.RescueOffer is false it still adds its old 2 rolls a landing (PassPerks.MultiPet.ExtraPets).
-	{ Key = "MultiPet", Id = 0, On = true, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
-	{ Key = "VIP", Id = 0, On = true, Name = "VIP", PriceRobux = 299, Desc = "1.5x Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
-	{ Key = "DoubleStardust", Id = 0, On = true, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
-	{ Key = "DoubleWingPower", Id = 0, On = true, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
-	{ Key = "AutoLaunch", Id = 0, On = true, Name = "Auto-Launch", PriceRobux = 149, Desc = "Flies for you: launches, steers, picks a pet and starts again. The switch is on the launch screen.", RandomLuck = false },
+	{ Key = "MultiPet", Id = 2134436201, On = true, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
+	{ Key = "VIP", Id = 2134414082, On = true, Name = "VIP", PriceRobux = 299, Desc = "1.5x Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
+	{ Key = "DoubleStardust", Id = 2134851153, On = true, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
+	{ Key = "DoubleWingPower", Id = 2134679534, On = true, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
+	{ Key = "AutoLaunch", Id = 2134809311, On = true, Name = "Auto-Launch", PriceRobux = 149, Desc = "Flies for you: launches, steers, picks a pet and starts again. The switch is on the launch screen.", RandomLuck = false },
 	-- 2026-12-23 (owner: "Upgrade / add more gamepasses, purchases, or bundles that you think will be successful in the game")
-	{ Key = "LuckyWings", Id = 0, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "2x Luck on every flight, forever.", RandomLuck = true },
-	{ Key = "SkyMagnet", Id = 0, On = true, Name = "Sky Magnet", PriceRobux = 199, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
+	{ Key = "LuckyWings", Id = 2134727344, On = true, Name = "Lucky Wings", PriceRobux = 349, Desc = "2x Luck on every flight, forever.", RandomLuck = true },
+	{ Key = "SkyMagnet", Id = 2134535717, On = true, Name = "Sky Magnet", PriceRobux = 199, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
 } :: { PassDef }
 
 ShopConfig.Products = {
-	{ Key = "LuckPotion15", Id = 0, On = true, Name = "15-Min 2x Luck", PriceRobux = 49, Desc = "2x Luck for 15 minutes.", RandomLuck = true },
-	{ Key = "StarterBundle", Id = 0, On = true, Name = "Starter Bundle", PriceRobux = 79, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },
-	{ Key = "ServerSkyEvent", Id = 0, On = true, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
+	{ Key = "LuckPotion15", Id = 3755204195, On = true, Name = "15-Min 2x Luck", PriceRobux = 49, Desc = "2x Luck for 15 minutes.", RandomLuck = true },
+	{ Key = "StarterBundle", Id = 3755204227, On = true, Name = "Starter Bundle", PriceRobux = 79, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },
+	{ Key = "ServerSkyEvent", Id = 3755204262, On = true, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
 	-- Fly & Save Pets: bought on the landing's choice bar (or just after, to call back the pets that ran away). A
 	-- receipt that finds no rescue to apply to is kept as a credit (profile SaveAllCredits) for the next landing.
-	{ Key = "SaveAllThree", Id = 0, On = true, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
+	{ Key = "SaveAllThree", Id = 3755204285, On = true, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
 	-- Day 22 (owner: "more gamepasses that are one time things such as 20k cash, 2x training, 2x Luck"): one-time boosts,
 	-- bought again any time. 2x Luck is LuckPotion15 above. What each pays: CashPacks, TrainBoost and MoneyBoost below.
-	{ Key = "CashPack", Id = 0, On = true, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the farther you have flown.", RandomLuck = false },
-	{ Key = "CashPackBig", Id = 0, On = true, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
-	{ Key = "CashPackHuge", Id = 0, On = true, Name = "Giant Cash Pack", PriceRobux = 249, Desc = "Fifteen Cash Packs in one.", RandomLuck = false },
-	{ Key = "TrainBoost15", Id = 0, On = true, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from training for 15 minutes.", RandomLuck = false },
-	{ Key = "MoneyBoost15", Id = 0, On = true, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
+	{ Key = "CashPack", Id = 3755204094, On = true, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the farther you have flown.", RandomLuck = false },
+	{ Key = "CashPackBig", Id = 3755204331, On = true, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
+	{ Key = "CashPackHuge", Id = 3755204359, On = true, Name = "Giant Cash Pack", PriceRobux = 249, Desc = "Fifteen Cash Packs in one.", RandomLuck = false },
+	{ Key = "TrainBoost15", Id = 3755204392, On = true, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from training for 15 minutes.", RandomLuck = false },
+	{ Key = "MoneyBoost15", Id = 3755204424, On = true, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
 	-- 2026-12-23: what each bundle holds and who may buy it: ShopConfig.Bundles below. One of each per player
-	{ Key = "ReleaseBundle", Id = 0, On = true, Name = "Release Bundle", PriceRobux = 499, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. The pet earns more with every section you reach. One per player.", RandomLuck = false },
-	{ Key = "ExplorerBundle", Id = 0, On = true, Name = "Explorer Bundle", PriceRobux = 199, Desc = "Your next wings, a Big Cash Pack and 1 hour of 2x Training. One per player.", RandomLuck = false },
-	{ Key = "DoubleBundle", Id = 0, On = true, Name = "2x Bundle", PriceRobux = 349, Desc = "2x Money and 2x Wing Power, forever.", RandomLuck = false },
+	{ Key = "ReleaseBundle", Id = 3755204451, On = true, Name = "Release Bundle", PriceRobux = 499, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. It earns 250% of your best other pet, and your other pets earn 25% more. One per player.", RandomLuck = false },
+	{ Key = "ExplorerBundle", Id = 3755204481, On = true, Name = "Explorer Bundle", PriceRobux = 199, Desc = "Your next wings, a Big Cash Pack and 1 hour of 2x Training. One per player.", RandomLuck = false },
+	{ Key = "DoubleBundle", Id = 3755204504, On = true, Name = "2x Bundle", PriceRobux = 349, Desc = "2x Money and 2x Wing Power, forever.", RandomLuck = false },
 	-- both timed boosts for everybody in the server, the buyer too
-	{ Key = "PartyBoost", Id = 0, On = true, Name = "Party Boost", PriceRobux = 149, Desc = "2x Money and 2x Training for everyone in this server for 15 minutes.", RandomLuck = false },
+	{ Key = "PartyBoost", Id = 3755204536, On = true, Name = "Party Boost", PriceRobux = 149, Desc = "2x Money and 2x Training for everyone in this server for 15 minutes.", RandomLuck = false },
 	-- The Winter Egg (EventsConfig.WinterEgg, docs/WINTER_EGG.md): for sale only while Frostfall runs, on its own card (UI/EggCard)
-	{ Key = "WinterEgg1", Id = 0, On = true, Name = "Winter Egg", PriceRobux = 79, Desc = "One Winter Egg: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
-	{ Key = "WinterEgg3", Id = 0, On = true, Name = "3 Winter Eggs", PriceRobux = 199, Desc = "Three Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
-	{ Key = "WinterEgg10", Id = 0, On = true, Name = "10 Winter Eggs", PriceRobux = 599, Desc = "Ten Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	{ Key = "WinterEgg1", Id = 3755204568, On = true, Name = "Winter Egg", PriceRobux = 79, Desc = "One Winter Egg: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	{ Key = "WinterEgg3", Id = 3755204598, On = true, Name = "3 Winter Eggs", PriceRobux = 199, Desc = "Three Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	{ Key = "WinterEgg10", Id = 3755204620, On = true, Name = "10 Winter Eggs", PriceRobux = 599, Desc = "Ten Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
 	-- sold only in the window for time away (OfflineServer.Double), not on the Shop's page
-	{ Key = "DoubleOffline", Id = 0, On = true, Name = "2x Time-Away Bonus", PriceRobux = 49, Desc = "Doubles what you earned while you were away.", RandomLuck = false },
+	{ Key = "DoubleOffline", Id = 3755204659, On = true, Name = "2x Time-Away Bonus", PriceRobux = 49, Desc = "Doubles what you earned while you were away.", RandomLuck = false },
 } :: { ProductDef }
 
 -- Pass perks (read by LuckMath / HubServer / PetGachaServer)

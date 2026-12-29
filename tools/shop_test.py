@@ -32,7 +32,7 @@ end
 local y = b.AbsolutePosition.Y + b.AbsoluteSize.Y / 2 - list.AbsolutePosition.Y - list.AbsoluteWindowSize.Y / 2
 list.CanvasPosition = Vector2.new(0, math.clamp(list.CanvasPosition.Y + y, 0, list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y))
 task.wait(0.35)
-local m = b.AbsolutePosition + b.AbsoluteSize / 2
+local m = b.AbsolutePosition + b.AbsoluteSize * Vector2.new(if b.Parent.Name == 'Page_ReleaseBundle' then 0.2 else 0.5, 0.5) -- in its middle stands the capybara: a tap there shows its stats
 return string.format('AT %%d %%d', m.X, m.Y)"""
 
 
@@ -115,7 +115,7 @@ def main():
             time.sleep(1.5)
         time.sleep(3)
         server("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(60, 6, -60)) return 1")
-        server("local s = game:GetService('ServerStorage') game:GetService('ReplicatedStorage'):FindFirstChild('HubAction', true).OnServerEvent:Connect(function(_, a, b) if a == 'PromptPurchase' then s:SetAttribute('QASell', tostring(b.Kind) .. ' ' .. tostring(b.Key)) end end) return 1")
+        server("local s = game:GetService('ServerStorage') s:SetAttribute('QANoPrompt', true) game:GetService('ReplicatedStorage'):FindFirstChild('HubAction', true).OnServerEvent:Connect(function(_, a, b) if a == 'PromptPurchase' then s:SetAttribute('QASell', tostring(b.Kind) .. ' ' .. tostring(b.Key)) end end) return 1")
         kinds = {k: ("Pass" if part == "Passes" else "Product") for part, body in re.findall(r"ShopConfig\.(Passes|Products) = \{(.*?)\n\}", (ROOT / "src/shared/Config/ShopConfig.luau").read_text(encoding="utf-8"), re.S) for k in re.findall(r'\{ Key = "(\w+)"', body)}
         for label, dev, w, h in ui_sweep.DEVICES:
             if label not in want:

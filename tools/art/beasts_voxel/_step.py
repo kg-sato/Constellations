@@ -326,6 +326,27 @@ OWN = dict(WishingStarfish=dict(great=1), BubblePuffer=dict(lean=2, patch=60), C
 for _n in ("CloudPuppy PolarisBear SlumberKoala StarHamster PlanetOtter EarthdiverBeaver DewdropCapybara AngelCapybara GumdropFrog SabreCub SnowLeopard AstroCat BlazePanda NeonAxolotl "
            "SirenManatee GravitonHippo MoonRabbit").split():      # round heads by nature: drawn in more than the others
     OWN[_n] = dict(OWN.get(_n, {}), slim=1.25)
+# the owner, 29 December: "Make some of the pets, such as the capybara which are considered not household but friendly / cute ones have a less menacing structure". gently() says what that changes
+GENTLE = ("AngelCapybara DewdropCapybara PlanetOtter SlumberKoala BlazePanda BlossomSloth SirenManatee OracleDolphin SnowPenguin EarthdiverBeaver TidepoolPlatypus StarhopKangaroo RunetailSquirrel "
+          "StaticHedgehog RadiantLlama NeonAxolotl RingletSeal ZenithGiraffe").split()
+for _n in GENTLE:
+    OWN[_n] = {**dict(gentle=1, eye=1.15, slim=.6, blunt=.86), **{k: v for k, v in OWN.get(_n, {}).items() if k != "slim"}}
+for _n in ("AngelCapybara", "DewdropCapybara"):             # "the capybaras core / body is too wide compared to its head"
+    OWN[_n].update(slim=.35, wide=.96, blunt=.80)
+# the second look at all of them, 29 December (qa/store_pictures/pet_check): what the steps broke into strips and crumbs keeps the clear cut forms of version B; heads stay in steps where they read
+BUT_HEAD = "(?!Head|Jaw|Snout)"
+for _n, _k in dict(SunScarab=dict(smooth="Head|Jaw"), WishingStarfish=dict(smooth=".", wide=1), HarlequinShrimp=dict(smooth=".|Ear", wide=1), DawnFalcon=dict(smooth="Head|Wing|Body"), SpiralNautilus=dict(smooth=".", wide=1),
+                   LanceSwordfish=dict(smooth=".", wide=1), DaybreakSunfish=dict(smooth=".", wide=1), CrystalWhale=dict(smooth=".", wide=1), BubblePuffer=dict(smooth=".", wide=1), AriesRam=dict(slim=0),
+                   SpectrumGlider=dict(smooth=BUT_HEAD), CraterGolem=dict(smooth=".", wide=1), HoverBot=dict(smooth=".", wide=1), MeteorManta=dict(smooth=".", wide=1), OracleDolphin=dict(smooth=".", wide=1), DustArmadillo=dict(smooth="Body|Tail"),
+                   CometTadpole=dict(smooth=".", wide=1), CloverLadybug=dict(smooth=".", wide=1)).items():
+    OWN[_n] = {**OWN.get(_n, {}), "crisp": 1, **_k}
+for _n in ("CloudSlime CoilSnail OrbitDrone MechaDog AlienJelly GalaxyShark CyberAlien IcefallKoi SaucerSquid LureAngler VortexOctopus PiscesTwins NovaCaterpillar BlizzardTitan SunrayLionfish PendulumAnkylo "
+           "TwinkleSeahorse RelicPlesio LavaTortoise SeleneSwan LanternFirefly LeafsailAnt SingularitySerpent GravitonHippo TeslaEel StarclawCrab CapricornSeagoat WindBunny QuasarPangolin").split():
+    OWN[_n] = {**OWN.get(_n, {}), "smooth": ".", "wide": 1}
+OWN["BalloonPiglet"] = dict(OWN.get("BalloonPiglet", {}), smooth="Balloon")
+OWN["BlizzardTitan"]["eye"] = 1.25
+for _n, _k in dict(SirenManatee=".", SnowPenguin=".", RingletSeal=".", EarthdiverBeaver="Body", StaticHedgehog="Body", TidepoolPlatypus="Body", PlanetOtter="Body", AngelCapybara="Body", DewdropCapybara="Body").items():
+    OWN[_n] = {"wide": 1, **OWN.get(_n, {}), "smooth": _k}
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .42), ("Jaw", .42), ("Snout", .42), ("Shin", .74), ("Leg", .80), ("Arm", .80), ("Fore", .74), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 # helpers of the kits that make beaks, horns, thorns, hair, fire: what comes out of them is never cut into steps
@@ -429,6 +450,14 @@ def kind(m):
     if "kind" in m:
         return m["kind"]
     part, rings = m["part"], m["rings"]
+    smooth = HOW.get("smooth")
+    if smooth and (m.get("fin") or re.match(smooth, part)) and (not part.startswith("Ear") or "Ear" in smooth):      # shells, balls, fins, machines: the steps broke their shape
+        HOW["smooth"] = None
+        was = kind(m)                                       # what stays as it is anyway keeps its soft light
+        HOW["smooth"] = smooth
+        if was == "block" or HOW.get("crisp") and not m.get("soft"):
+            m["kind"], m["facet"], was = "thin", True, "thin"
+        return was
     if part.startswith(("Tusk", "Horn", "Antler", "Spear", "Spike", "Crest", "Crown", "Halo", "Claw", "Beak", "Mandible", "Star", "Whisker")):
         return "thin"
     if part.startswith("Shin") and HOW.get("needles"):      # legs that end in a point as thin as a needle: the grid would eat it and the animal would hover
@@ -666,7 +695,7 @@ def grids(self, part):
                 q.solid[tuple(i[wide & (v[:, 1] >= EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] < .30)].T)] = True
             if HOW.get("pit", 1) and any(run["m"].get("eye") for g_ in groups for run in g_["runs"]):       # every layer of this head opens there
                 socket(q, e, i, v, any(run["m"].get("eye") for run in g["runs"]))
-        if head and any(run["m"].get("eye") for run in g["runs"]):
+        if head and any(run["m"].get("eye") for run in g["runs"]) and not re.match(HOW.get("smooth", "-"), "Head"):
             for e in eyes_of(part):
                 features(q, e)
         if part.startswith("Ear") and q.solid.any():
@@ -807,6 +836,9 @@ def paw(self, part, x, y, xs, w, sole, claw, web=None, wide=.41, long=1.0, high=
         tip = front + h * 1.1 * q * q
         box(x + t - w * .95, x + t + w * .95, tip, knuckle + h, 0, z * .94)
         box(x + t - w * .95 + h * .35, x + t + w * .95 - h * .35, tip + h * .8, knuckle + h * .8, z * .9, z * .94 + h * .75)
+        if HOW.get("gentle"):                               # a short blunt nail
+            _add(self, part, (x + t, tip - .02, z * .27), (w * .55, .07, z * .25), tone=claw, bev=0, **k)
+            continue
         for flip in (False, True) if k.get("twin") else (False,):
             root, end = A((x + t, tip + w * .15, z * .66)), A((x + t, tip - (.07 + .06 * hook), .02))
             q_ = V_.drop(root, end, w * .70, w * .60, (0, -1, .35), A(claw[2], float) * .72, bend=.34, m=5, n=8, light=1.35)
@@ -819,12 +851,15 @@ def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     s *= HOW.get("eye", 1)                                  # how much larger than the kit had them
     if HOW.get("fierce"):
         slant, fall = min(slant, -14), min(fall, -16)
+    if HOW.get("gentle"):                                   # a round eye, a thin brow that falls to the outside
+        slant, fall = 0, 9
     EYES.append(dict(e=e, coat=coat, brow=brow, lid=lid, dark=dark, fall=fall, slant=slant, s=s))
-    ring = lambda y, x0, x1, z0, z1, c: [e.at(A((x, y, z)) * s) for x, z in ((x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c), (x0 + c, z0), (x1 - c, z0))]      # noqa: E731
+    w_ = .72 if HOW.get("gentle") and re.match(HOW.get("smooth", "-"), "Head") else 1                              # a round eye on a smooth head needs no such broad frame: it looked like goggles
+    ring = lambda y, x0, x1, z0, z1, c: [e.at(A((x * w_, y, z * w_)) * s) for x, z in ((x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c), (x0 + c, z0), (x1 - c, z0))]      # noqa: E731
     n = len(EYES_OF(e.clay).forms)
     if brow:
         for x, z, w in ((.03, .275, .38), (.06, .345, .32)):
-            e.add(A((x, -.03 + .5 * (z - .275), z)) * s, A((w, .11, .040)) * s, (0, fall, 0), brow, bev=0)
+            e.add(A((x * w_, -.03 + .5 * (z - .275), z * w_ ** .5)) * s, A((w * w_, .11, .040 * w_)) * s, (0, fall, 0), brow, bev=0)
     e.clay.form(e.part, [ring(.72, -.58, .34, -.52, .46, .12), ring(.16, -.52, .48, -.47, .42, .11), ring(.0, -.46, .46, -.41, .37, .10), ring(EYE_Y, -.40, .40, -.32, .30, .08)], coat, twin=True)
     for m in EYES_OF(e.clay).forms[n:]:
         m["kind"], m["thick"], m["eye"] = "block", .5 * s, True
@@ -838,13 +873,14 @@ FIERCE = ("..........KKKK", "......KKKKKIIK", "..KKKKIIIIIIKK", "KKIWWPIIIIIIK."
 MILD = (".KKKKKKK.", "KKIIIIIKK", "KIPPPWWIK", "KIPPPWWIK", "KIPPPPPIK", "KIPPPPPIK", "KDDPPPDDK", ".KKKKKKK.")
 
 
-GREAT = ("...KKKKKK...", ".KKIIIIIIKK.", "KKIIIPPIIIKK", "KIIWWPPIIIIK", "KIIWWPPIIIIK", "KIIIIPPIIIIK", "KDIIIPPIIIDK", "KKDDIPPIDDKK", ".KKDDPPDDKK.", "...KKKKKK...")      # one great eye in the middle
+GREAT = ("....KKKKKK....", "..KKDDDDDDKK..", ".KDDDIPPIDDDK.", ".KDIIIPPIIIDK.", "KDIWWIPPIIIIDK", "KIIWWPPPPIIIIK", "KIIIIPPPPIIIIK", "KIIIIPPPPIWIIK", "KIIIIIPPIIIIIK", ".KIIIIPPIIIIK.", ".KKIIIPPIIIKK.",
+         "..KKIIIIIIKK..", "....KKKKKK....")      # one great eye in the middle
 
 
 def drawing(e):
     """-> the drawn eye that this one gets, how large its pixels are, how high its upper edge lies (in eyes)"""
     rows = GREAT if HOW.get("great") else FIERCE if e["slant"] < -8 else MILD
-    return rows, (.60 / 14 if rows is FIERCE else .46 / 12 if rows is GREAT else .40 / 9), (.20 if rows is FIERCE else .18)
+    return rows, (.60 / 14 if rows is FIERCE else .62 / 14 if rows is GREAT else .40 / 9), (.20 if rows is FIERCE else .28 if rows is GREAT else .18)
 
 
 def socket(q, e, i, v, own=True):
@@ -1066,6 +1102,37 @@ def K_dark(tone):
     return min((A(c, float) for c in tone[:4] if np.ndim(c) == 1), key=lambda c: c.sum(), default=A((40, 30, 60.0)))
 
 
+def gently():
+    """a friendly animal: round eyes (eye_blocks), no fangs, no rows of teeth, the mouth almost closed, short nails (paw), a shorter snout and a fuller head (slim). What a creature has of its own
+    (tusks, the chisels of a beaver) its own file asks HOW for"""
+    mods = {n: importlib.import_module(n) for n in ("_heavy", "_hoofs", "_hunters", "_scaled", "_swimmers", "_brutes")}
+    for m in mods.values():
+        for fn in ("teeth", "fang"):
+            if hasattr(m, fn):
+                setattr(m, fn, lambda *a, **k: None)
+    for name, fn, at in (("_heavy", "frames", 6), ("_hoofs", "heads", 6), ("_hunters", "heads", 6), ("_scaled", "start", 5), ("_swimmers", "start", 6), ("_brutes", "face", 6)):
+        was = getattr(mods[name], fn)
+        setattr(mods[name], fn, lambda *a, _was=was, _at=at, **k: _was(*a[:_at], a[_at] * HOW.get("gape", .25), *a[_at + 1:], **k))
+    horn, tube_, lock_ = mods["_heavy"].horn, K.Clay.tube, K.Clay.lock
+
+    def white(t):
+        while isinstance(t, (list, tuple, np.ndarray)) and isinstance(t[0], (list, tuple, np.ndarray)):
+            t = t[0]
+        return min(t[:3]) > 190
+    mods["_heavy"].horn = lambda q, pts, up, r, tones, part=None, *a, **k: None if (part or q.part).startswith(("Jaw", "HeadFace")) else horn(q, pts, up, r, tones, part, *a, **k)
+
+    def tube(self, part, line, sizes, up, tones, *a, **k):  # chisels above stay as two short front teeth
+        if part in ("HeadFace", "JawFace") and white(tones):
+            if part == "JawFace":
+                return None
+            line = [A(line[0]) + (A(p) - A(line[0])) * .42 for p in line]
+        return tube_(self, part, line, sizes, up, tones, *a, **k)
+    K.Clay.tube = tube
+    K.Clay.lock = lambda self, part, pts, up, wide, thick, tones, *a, **k: None if part in ("HeadFace", "JawFace", "Jaw") and white(tones) else lock_(self, part, pts, up, wide, thick, tones, *a, **k)
+    face = mods["_hunters"].face
+    mods["_hunters"].face = lambda *a, **k: face(*a, **{**k, "teeth": 0, "fangs": False})
+
+
 def listen():
     for n in SOFT:
         setattr(K.Clay, n, soft(n))
@@ -1098,6 +1165,8 @@ def listen():
     for m in (K, hunters):                                  # no visor over the eyes, only the short slanting brow of eye_blocks (the owner, 28 December: "Some of the eyebrow ridges are too extreme now, just make them look agressive thats it")
         m.brow = lambda *a, **k: None
     importlib.import_module("_birds").owl = lambda f, y=-.62, **tones: FACES.append(dict(h=f, y=y, tones=tones))
+    if HOW.get("gentle"):
+        gently()
     if HOW.get("cat", ARGS[0] in LIONS):
         old_heads, old_face = hunters.heads, hunters.face
 
@@ -1127,6 +1196,8 @@ def listen():
         x1, z0 = [r[1][1] for r in q], [r[2] for r in q]
         way = [(0, q[0][0] - .02, z0[0] + .02), (x1[0] * .62, q[0][0] - .015, z0[0])] + [(x + .012, r[0], z) for x, r, z in zip(x1, q, z0)]
         way.append((x1[-1] + .02, q[-1][0] + .10, z0[-1] + .10))
+        if HOW.get("gentle"):                               # a smile
+            way[-1] = (x1[-1] + .03, q[-1][0] + .13, z0[-1] + .24)
         r_ = [.030, .036] + [.042] * len(q) + [.014]
         clay = f.clay
         while hasattr(clay, "clay"):
@@ -1431,7 +1502,7 @@ def rest(self, b, grey):
             if hid.all():
                 continue
             c = self.colour(tone, k, n, edge, p[:, 2].mean(), K.calm(part)) if grey is None else A(grey, float)
-            (out if who >= 0 else round_).append((p, c, int(np.argmax(np.abs(n)))))
+            (out if who >= 0 or self.forms[-1 - who].get("facet") else round_).append((p, c, int(np.argmax(np.abs(n)))))
         write(b, part, out)
         write(b, part, round_, True)
         out += round_
@@ -1808,7 +1879,7 @@ def slim(b, clay):
     """the owner on the first round (28 December): the faces were fat, those of the reference are athletic. Every finished head is drawn in along the axes of its own grid: narrower, most
     of all at the nose and at the jaw, its lower face less deep. What stands off the skull (ears, horns) only moves in with it. Width falls evenly along the head, so each step stays flat"""
     k, parts = HOW.get("slim", 1.0), b.pet.parts
-    if not k or FACES:
+    if not k or FACES or re.match(HOW.get("smooth", "-"), "Head"):             # a head without steps has its measures from version B
         return
 
     def under(n, root):
@@ -1828,6 +1899,7 @@ def slim(b, clay):
         mid, half = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2
         eye = [(e["o"] - g.o) @ R for e in eyes_of(root)]
         level = np.mean([q[2] for q in eye]) if eye else lo[2] * .4 + hi[2] * .6
+        eyes_y = np.mean([q[1] for q in eye]) - .10 if eye else lo[1] * .5 + hi[1] * .5
 
         def narrow(q):
             q = (q - g.o) @ R
@@ -1836,7 +1908,8 @@ def slim(b, clay):
             x = q[:, 0] - mid
             x = np.where(np.abs(x) < half, x * s, x - np.sign(x) * half * (1 - s))
             z = np.where(q[:, 2] < level, level + (q[:, 2] - level) * (1 - k * HOW.get("deep", .15)), q[:, 2])
-            return np.c_[x + mid, q[:, 1], z] @ R.T + g.o
+            y = np.where(q[:, 1] < eyes_y, eyes_y + (q[:, 1] - eyes_y) * HOW.get("blunt", 1), q[:, 1])           # a shorter snout
+            return np.c_[x + mid, y, z] @ R.T + g.o
         for n, p in parts.items():
             if p.verts and under(n, root) and not n.startswith("Bird"):
                 for q, v in zip(p.verts, narrow(A([tuple(q) for q in p.verts]))):
@@ -1859,7 +1932,7 @@ def run(own, mode, out):
     w = np.vstack([A([tuple(q) for q in p.verts]) for n, p in parts.items() if p.kind == "part" and p.verts and re.match(r"(Body|Belly|Chest|Neck|Head|Jaw|Leg|Shin|Coil)", n)])
     STEP[0] = max(np.ptp(w[:, 1]), np.ptp(w[:, 2])) / HOW.get("count", 46 if b.pet.rarity in ("Common", "Uncommon") else 58) * (1 + .15 * HOW.get("lean", 0))
     clay = K.Clay(own.MIDDLE, getattr(own, "RISE", .24))
-    STOUT[0] = 1 if re.search(r"\bpelt\(", open(os.path.join(FORM, pid + ".py"), encoding="utf-8").read()) else WIDER
+    STOUT[0] = 1 if re.search(r"\bpelt\(", open(os.path.join(FORM, pid + ".py"), encoding="utf-8").read()) else HOW.get("wide", WIDER)
     own.prepare(b, clay)
     if grey:
         for p in parts.values():
@@ -1900,12 +1973,20 @@ def run(own, mode, out):
                 if q[2] < .035:
                     q[2] = low[2]
         slim(b, clay)
-        K.draw_in(b, low, top)
-        free = any("tones" in q for q in FACES)             # an owl's beak is short, that of its carved twin was a lance
-        BM.boxed(b, (low[0], min(q[1] for p in parts.values() if p.kind != "lid" for q in p.verts), low[2]) if free else low, top)
+        moved = getattr(own, "MOVED", 0)                    # a creature that stands otherwise than its carved twin: its own joints, effect places and box; the number = how much larger it gets
+        if not moved:
+            K.draw_in(b, low, top)
+        free = HOW.get("gentle") or any("tones" in q for q in FACES)             # an owl's beak is short, that of its carved twin was a lance
+        if not moved:
+            BM.boxed(b, (low[0], min(q[1] for p in parts.values() if p.kind != "lid" for q in p.verts), low[2]) if free else low, top)
+    for n, p in parts.items() if HOW.get("gentle") and not grey else ():
+        if n.endswith("Face") and carved[n][1] and not p.faces and parts[n[:-4]].verts:             # a mouth without teeth: every part needs a surface, so a crumb lies inside the jaw
+            c = np.mean([tuple(q) for q in parts[n[:-4]].verts], 0)
+            q = [c + A(k) * .03 for k in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+            write(b, n, [([q[i] for i in f], (190, 90, 100), 0) for f in ((0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2))])
     bare = {n for n, p in parts.items() if not p.faces}
     for n, (v, f, c) in carved.items() if not grey else ():
-        if f and not parts[n].faces:                        # what the new body has swallowed whole comes back as it was carved
+        if f and not parts[n].faces and not (HOW.get("gentle") and re.match(r"(Head|Jaw)(Face)?$", n)):            # what the new body has swallowed whole comes back as it was carved
             print("STAYS CARVED:", n)
             parts[n].verts, parts[n].faces, parts[n].cols, parts[n].uvs = v, f, c, [[(0.0, 0.0)] * 3 for _ in f]
     for name, p in parts.items():
@@ -1914,12 +1995,17 @@ def run(own, mode, out):
     if not grey:
         unflicker(parts)
     off = A([(low[0] + top[0]) / 2, (low[1] + top[1]) / 2, low[2]])
+    places = None
+    if not grey and moved:
+        w = A([tuple(q) for p in parts.values() if p.kind != "lid" for f in p.faces for q in (p.verts[i] for i in f)])
+        off = A([0, (w[:, 1].min() + w[:, 1].max()) / 2, w[:, 2].min()])
+        places = {n: A(tuple(p.pivot)) for n, p in parts.items() if p.pivot is not None}, {n: A(tuple(q)) for n, q in b.emit.items()}, moved
     done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
     if FACES and not grey:
         faces = lion_faces(own, b, parts, bare, clay)      # it also moves what sits on the head
         done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
         done.update(faces)
-    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=any("tones" in q for q in FACES))
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places)
 
 
 def deeper(c):
@@ -2017,7 +2103,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if __name__ == "__main__":
     os.makedirs(os.path.join(QA, "tmp"), exist_ok=True)
     HOW.update(OWN.get(ARGS[0], {}))
-    HOW.update({a.split("=")[0]: float(a.split("=")[1]) for a in ARGS if "=" in a})
+    HOW.update({k: float(v) if re.fullmatch(r"-?[\d.]*\d", v) else v for k, v in (a.split("=", 1) for a in ARGS if "=" in a)})
     listen()
     K.main = main_
     runpy.run_path(os.path.join(FORM, ARGS[0] + ".py"), run_name="__main__")

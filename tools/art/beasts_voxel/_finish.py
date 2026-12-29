@@ -62,7 +62,7 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False):
+def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False, places=None):
     """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks; new = {part: its parent, kind, motion and
     pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was; free = it may be shorter than its twin, whose beak was longer"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
@@ -71,6 +71,11 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False)
         info[name] = dict(name=name, **{n: v for n, v in p.items() if n != "pivot"})
         if "pivot" in p:
             info[name]["pivot_roblox"] = rbx((np.asarray(p["pivot"], float) - off) * k)
+    if places:                                              # (joints, effect places, how much larger): a creature that stands otherwise than its carved twin
+        for name, at in places[0].items():
+            if "pivot_roblox" in info.get(name, {}):
+                info[name]["pivot_roblox"] = rbx((at - off) * k)
+        twin["emit"] = {n: rbx((places[1][n] - off) * k) for n in twin["emit"]}
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
         if name not in info:
             glow = name.endswith("Glow")
@@ -87,7 +92,7 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False)
     print("%s: from %s to %s, before it is fitted to its carved twin" % (pid, lo.round(2), hi.round(2)))
     high = float(hi[2]) if new else twin["height"]
     want = np.array([(lo[0], lo[1] if free else -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, high)])
-    if whole:
+    if whole and not places:
         for g in geo.values():
             fitted(g[0], (lo, hi), want)
         lo, hi = want
@@ -147,6 +152,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False)
          "uv": "mottle, one tile = 0.9 of the height", "parts": out}
     if free:
         d["own"] = ["length"]
+    if places:
+        d.update(game_height=round(twin["game_height"] * size[2] / twin["height"] * places[2], 2), seat_y=round(float(size[2]) * .8, 3), own=["height", "length", "width", "game_height", "emit", "seat_y", *places[0]])
     if new:
         d.update(game_height=round(twin["game_height"] * high / twin["height"], 2), own=["height", "game_height", *new, *missing])
     os.makedirs(folder, exist_ok=True)

@@ -72,7 +72,7 @@ local seen = nil -- uids already shown in an earlier open this session (nil unti
 -- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
 -- pass are the player's, not the pet's)
 local function petIncome(pet, idx)
-	return LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx, 1, Kit.Num("BestZone", 1))
+	return Kit.PetIncome(pet, idx)
 end
 local function moneyText(v)
 	return "$" .. UITheme.fmtShort(v) .. "/s"

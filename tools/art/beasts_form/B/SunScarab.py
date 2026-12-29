@@ -28,6 +28,8 @@ DARK, ROSE, WHITE = ((96, 74, 208), (62, 44, 150), (38, 26, 98)), ((255, 146, 17
 VIOLET, HONEY, PLUM = ((140, 112, 246), (92, 64, 206), (56, 38, 136)), ((255, 226, 160), (250, 200, 112), (196, 140, 70)), ((160, 74, 150), (116, 44, 110), (74, 26, 74))
 PIT, LIGHT, INK = ((30, 20, 58), (22, 14, 46), (14, 8, 32)), (255, 234, 138), (20, 14, 52)
 SHINE = (LIGHT,) * 3
+MASK = K.fur((255, 250, 206), (255, 232, 142), (232, 176, 74), (170, 106, 44))                     # its face is gold under a crown of night: in midnight on midnight nobody found it
+FANG = (LOW, HIDE, WHITE)
 PLATE, PINK, CUFF = ((150, 84, 30), (92, 62, 206), (255, 216, 108)), ((150, 84, 30), (244, 92, 132), (255, 216, 108)), ((22, 18, 58), (52, 40, 126), (110, 90, 210))
 LEGS = (("F", (1.30, -.10, 3.45), (3.05, -.75, 4.15), (3.75, -1.95, 0)), ("H", (1.20, 1.90, 2.75), (2.95, 2.90, 3.65), (3.75, 4.35, 0)))
 ARM = A((1.42, -1.55, 4.55)), A((2.62, -2.30, 6.25)), A((1.42, -1.85, 7.95))
@@ -78,15 +80,15 @@ HEAD = dict(
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=1.26)
+    K.skull(f, MASK(), rows=HEAD["skull"])
+    K.cheeks(f, MASK(-.12), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), NIGHT, MASK(-.3), PIT, fall=-17, slant=-16, s=1.42)
     K.brow(f, TOP, ((.05, -1.00, .20), (.24, -.88, .38), (.56, -.62, .52), (.90, -.22, .60)), .130, .090)
     f.add((0, -.70, -.475), (.22, .16, .03), tone=SHINE, part="HeadFace", bev=0)                                   # light in the mouth
     # two pairs of golden jaws, teeth inside
     big = [f.at(p) for p in ((.40, -.52, -.22), (.86, -.98, -.30), (.72, -1.46, -.42), (.16, -1.66, -.56))]
-    M.prong(clay, "Jaw", big, (0, 0, 1), .27, .33, CLAW, 7, (.9, 1, .96, .80, .58, .34, .10), teeth=((.36, .34), (.54, .42), (.72, .30)), twin=True)
-    M.prong(clay, "Jaw", [f.at(p) for p in ((.24, -.56, -.36), (.36, -.92, -.58), (.14, -1.08, -.88))], (.5, 0, 1), .16, .18, CLAW, 4, (1, .9, .6, .12), twin=True)
+    M.prong(clay, "Jaw", big, (0, 0, 1), .24, .30, FANG, 7, (.9, 1, .96, .80, .58, .34, .10), teeth=((.36, .34), (.54, .42), (.72, .30)), twin=True)
+    M.prong(clay, "Jaw", [f.at(p) for p in ((.24, -.56, -.36), (.36, -.92, -.58), (.14, -1.08, -.88))], (.5, 0, 1), .15, .17, FANG, 4, (1, .9, .6, .12), twin=True)
     # feelers that end in two golden leaves
     r = [f.at(p) for p in ((.56, -.26, .24), (1.12, -.62, .62), (1.62, -.80, .52))]
     clay.tube("EarL", r, [(.15, .15), (.12, .12), (.13, .13)], (0, 0, 1), HIDE, twin=True)
@@ -175,7 +177,7 @@ def gear(b, clay):
     crown = H.join([G.plaque(fan + [(.52, -.52), (-.52, -.52)], D.GOLD, (46, 32, 116), .11, .13, .20, .05, .12, (0, .10)),
                     G.place(D.rays((0, 0, 0), (0, -1, 0), .34, 5, .66, [(0, (255, 104, 140)), (.6, (255, 160, 120)), (1, D.HONEY)], .19, (1, .80), -80, 160, thick=.5, shape="scale"), (0, -.24, .02)),
                     G.place(G.jewel(.30, None, D.GOLD, LIGHT, 5), (0, -.36, .02))])
-    a, g = G.split(G.place(crown, f.at((0, -.52, .66)), (0, -.80, .60), (0, .6, .8), 1.05), LIGHT)
+    a, g = G.split(G.place(crown, f.at((0, -.40, .78)), (0, -.80, .60), (0, .6, .8), .92), LIGHT)
     b.put("Head", a, studs=False)
     b.put("HeadGlow", g)
     for x, z in ((.72, .30), (.80, .17)):                   # two small eyes more on each side

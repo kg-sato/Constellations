@@ -44,6 +44,17 @@ local function move(player: Player, data: any, n: number, sku: string)
 	end
 end
 
+-- the most that a pet in his pen adds to the Snowflakes of a flight (PetDef.Snow)
+local function snowPerk(data: any): number
+	local most = 0
+	for _, rec in data.PlotSlots do
+		local pet = data.OwnedPets[rec.PetUid]
+		local def = pet and PetsConfig.ById[pet.SpeciesId]
+		most = math.max(most, def and def.Snow or 0)
+	end
+	return most
+end
+
 -- FlightServer at a paid landing. frost = the flight began while Boreas was here. Returns the Snowflakes it paid.
 function FrostServer.Land(player: Player, frost: boolean, claims: number): number
 	local data, now = pm.GetData(player), EventsConfig.FrostState(os.time())
@@ -53,8 +64,8 @@ function FrostServer.Land(player: Player, frost: boolean, claims: number): numbe
 	if data.FrostCycle ~= now.Cycle then
 		data.FrostCycle, data.FrostEarned = now.Cycle, 0
 	end
-	local S = F.Snow
-	local n = math.min(S.PerRun + S.PerClaim * math.clamp(claims, 0, S.MaxClaims), S.MaxPerVisit - data.FrostEarned)
+	local S, more = F.Snow, 1 + snowPerk(data)
+	local n = math.min(math.floor(more * (S.PerRun + S.PerClaim * math.clamp(claims, 0, S.MaxClaims))), math.floor(more * S.MaxPerVisit) - data.FrostEarned)
 	if n <= 0 then
 		return 0
 	end

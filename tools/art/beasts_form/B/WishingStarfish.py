@@ -25,7 +25,7 @@ GOLD = K.fur((255, 244, 172), (250, 208, 102), (206, 142, 60), (138, 84, 38))
 CREAM, HORN = ((255, 255, 248), (252, 246, 234), (204, 198, 214)), ((255, 238, 170), (246, 204, 98), (196, 132, 52))
 LILAC, PIT, GLOW = ((240, 232, 255), (222, 208, 250), (164, 150, 210)), ((22, 26, 66), (16, 18, 50), (8, 10, 32)), (60, 224, 255)
 SHINE = (GLOW,) * 3
-C, SEE, BIG = A((0, 0, 4.35)), A((0, -1.22, 4.34)), 3.05   # the middle of the star, the middle of its eye, how large that is
+C, SEE, BIG = A((0, 0, 4.35)), A((0, -1.26, 4.74)), 3.05   # the middle of the star, the middle of its eye, how large that is
 SHELL = [(0, (200, 110, 120)), (.45, (255, 196, 170)), (.8, (255, 255, 245)), (1, (255, 255, 245))]
 
 
@@ -79,13 +79,18 @@ def prepare(b, clay):
 
 def eye(clay):
     e = Frame(clay, "Body", SEE, R=np.eye(3), twin=False)
-    K.eye_blocks(e, HIDE, HIDE, GOLD(.1), PIT, fall=0, slant=0, s=BIG)
+    K.eye_blocks(e, HIDE, GOLD(.2), GOLD(.1), PIT, fall=0, slant=0, s=BIG)
     clay.forms.pop()                                        # the kit always makes two eyes; this one stands in the middle
     clay.all.pop()                                          # and one straight brow, that is two here
     e.add(A((0, .085, -.150)) * BIG, A((.20, .012, .014)) * BIG, (0, 0, 0), SHINE, part="BodyGlow", bev=0)
     f = Frame(clay, "Body", (0, 0, 0), R=np.eye(3))
-    K.brow(f, GOLD(.3), ((.06, -1.74, 5.02), (.44, -1.70, 5.20), (.98, -1.48, 5.50), (1.52, -.95, 5.86)), .28, .20)
-    clay.tube("Body", [(.05, -1.56, 3.34), (.58, -1.54, 3.42), (1.18, -1.30, 3.70), (1.50, -.80, 4.08)], [(.12, .10), (.24, .17), (.22, .16), (.08, .06)], (0, -1, -.3), GOLD(-.1), twin=True)
+    K.brow(f, GOLD(.3), ((.06, -1.74, 5.42), (.44, -1.70, 5.60), (.98, -1.48, 5.90), (1.52, -.95, 6.20)), .28, .20)
+    # a mouth below the eye: without it the breast was a machine with a lens, now it is a face
+    clay.tube("Body", [(-1.16, -1.12, 3.72), (-.62, -1.44, 3.46), (0, -1.54, 3.38), (.62, -1.44, 3.46), (1.16, -1.12, 3.72)], [(.12, .10), (.32, .16), (.36, .18), (.32, .16), (.12, .10)], (0, -1, 0), PIT)
+    for x, y, z, q in ((.17, -1.68, 3.38, 1.0), (.50, -1.62, 3.42, 1.25), (.84, -1.42, 3.54, .85)):
+        M.thorn(clay, "Body", [(x, y, z + .34), (x, y - .03, z + .12), (x * .98, y, z + .34 - .46 * q)], (0, -1, 0), .15, (CREAM,), slim=(1, .72), twin=True)
+        M.thorn(clay, "Body", [(x - .15, y + .02, z - .36), (x - .15, y - .01, z - .16), (x - .15, y + .02, z - .34 + .34 * q)], (0, -1, 0), .12, (CREAM,), slim=(1, .72), twin=True)
+    clay.tube("Body", [(.02, -1.56, 2.98), (.58, -1.52, 3.05), (1.18, -1.22, 3.34), (1.52, -.78, 3.80)], [(.16, .12), (.22, .17), (.20, .16), (.08, .06)], (0, -1, -.3), GOLD(-.1), twin=True)
 
 
 def star(clay):
@@ -167,7 +172,7 @@ def gear(b, clay):
     put("Head", G.barnacles(F.bare([F.loft([(0, .05, 5.15), (0, .02, 6.1), (0, -.22, 7.1)], [1.05, .86, .62], 10)]), [(-.8, .45, 6.0), (.6, .4, 6.8)], .17, crust, night))
     put("LegR", Y.seastar((-1.62, .42, 2.75), (-.8, .5, .2), .48, [(0, (170, 50, 90)), (1, (255, 140, 140))], dots=white))
     skirt = G.plaque([(-.62, .30), (.62, .30), (.50, -.45), (0, -1.15), (-.50, -.45)], amber, [(0, night), (1, (42, 56, 138))], .10, .14, .16, bend=.2)
-    put("Body", G.place(skirt, (0, -1.02, 3.10), (0, -1, .10)), Y.pearl((0, -1.36, 3.00), .20, n=7))
+    put("Body", G.place(skirt, (0, -.92, 2.62), (0, -1, .10)), Y.pearl((0, -1.26, 2.52), .20, n=7))
     for s, t, dy in ((1, "L", -.35), (-1, "R", .35)):
         b.solid("Shin" + t, [Me.hoop((1.88 * s, -.13 + dy, .66), (0, .08, 1), .60, .09, .10, 10, bevel=1)], (250, 244, 232))
     # the chain with the wishes that people have hung on it

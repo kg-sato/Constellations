@@ -60,9 +60,9 @@ HEAD = dict(                                                # a helm: high, blun
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, STEEL(-.35), rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, NIGHT, PIT, fall=-17, slant=-16, s=1.20)
+    K.skull(f, STEEL(.25), rows=HEAD["skull"])
+    K.cheeks(f, STEEL(0), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, STEEL(.25)), STEEL(.25), NIGHT, STEEL(-.3), PIT, fall=-17, slant=-16, s=1.32)
     K.brow(f, STEEL(.2), ((.045, -.90, .20), (.22, -.80, .38), (.56, -.54, .54), (1.00, -.10, .74)), .150, .100)           # the visor
     M.prong(clay, "JawL", [f.at(q) for q in ((.30, -.46, -.34), (.68, -.98, -.42), (.60, -1.42, -.40), (.16, -1.68, -.32))], (0, 0, 1), .16, .20, BONE, 6, (.9, 1, .94, .76, .46, .08), teeth=((.60, .34),), twin=True)
     stem = [f.at(q) for q in ((0, .0, .40), (0, -.72, 1.06), (0, -1.22, 1.72), (0, -1.36, 2.35))]                          # the forked horn, its rings, two horns beside it

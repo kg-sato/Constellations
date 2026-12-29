@@ -56,7 +56,7 @@ def head(b, clay):
     W.eye(f, sys.modules[__name__], GOLD, NIGHT, PIT, -14, 1.44)
     K.brow(f, HONEY, ((.05, -.74, .44), (.28, -.64, .50), (.60, -.32, .57), (.80, .14, .66)), .16, .10)
     # the hood: a high cap in one piece, seven strips of striped cloth that fall behind the head
-    clay.tube("Head", [f.at(q) for q in ((0, .14, .28), (0, .14, .52), (0, .20, .78), (0, .26, .97))], [(1.04, 1.18), (1.08, 1.24), (.88, 1.04), (.42, .54)], (0, 1, 0), [NIGHT, NIGHT, VIOLET], cut=.55)
+    clay.tube("Head", [f.at(q) for q in ((0, .14, .28), (0, .14, .48), (0, .20, .66), (0, .26, .80))], [(1.02, 1.16), (1.05, 1.20), (.86, 1.02), (.42, .54)], (0, 1, 0), [NIGHT, GOLD, NIGHT], cut=.55)
     for i in (0, 6, 1, 5, 2, 4, 3):
         a = math.radians(-96 + 32 * i)
         d = A((math.sin(a), math.cos(a), 0))
@@ -105,23 +105,30 @@ def legs(b, clay):
         W.foot(clay, L, foot, GOLD, HORN, long=1.34, w=.215, high=.42, hook=1.15)
 
 
+def feather(t):
+    """how the board at the place t of the beam hangs: the way it points, how long it is. As boards of one length they looked like a fence, now they fan out like the feathers of a wing"""
+    a = math.radians(4 + 50 * t ** 1.5)
+    return A((math.sin(a), -.06, -math.cos(a))), 3.3 + 2.0 * math.sin(math.pi * min(1, t * .74 + .04))
+
+
 def wings(clay):
-    """the L leaf of the gate and its twin: boards that hang from the beam, their feet on one line that rises to the outside"""
+    """the L wing and its twin: boards of enamel under a beam of gold"""
     fore = A((.05, -1.0, 0))
     for i in range(6):
         t = (i + .5) / 6
         p = at(t) + (0, .085 * (i % 2), -.05)
-        q = A((p[0] + .30 + .62 * t, p[1] - .30, 1.05 + 1.35 * t ** 2))
+        d, long = feather(t)
+        q = p + d * long
         bands = ((.34, PEACH), (.40, GOLD), (.62, NIGHT), (.68, GOLD), (.90, PEACH), (1, PALE)) if i % 2 == 0 else ((.40, VIOLET), (.46, GOLD), (.72, PEACH), (.78, GOLD), (.90, VIOLET), (1, PALE))
-        W.board(clay, "WingL", p, q, fore, (.46, .60), bands, .085, GOLD, .20, twin=True)
+        W.board(clay, "WingL", p, q, fore, (.46, .60), bands, .085 + .006 * i, GOLD, .20, twin=True)
         clay.add("WingLGlow", p * .44 + q * .56, (.115, .125, .115), (0, 45, 0), GLOW, twin=True, bev=0)          # a stone of light in it, seen from both sides
     for i in range(6):
         t = (i + .5) / 6
         p = at(t)
         for side in (1, -1):
             o, g, h = fore * side, .13 + .014 * (i % 2), .24 + .014 * (i % 2)
-            W.board(clay, "WingL", p + o * g, p + o * g + A((.16 + .30 * t, -.05, -1.75)), o, (.44, .50), ((.55, PALE), (.64, GOLD), (1, FLAME)), .055, point=.55, twin=True)
-            W.board(clay, "WingL", p + o * h, p + o * h + A((.08 + .16 * t, -.04, -.92)), o, (.44, .47), ((1, NIGHT if i % 2 else VIOLET),), .055, point=.55, twin=True)
+            W.board(clay, "WingL", p + o * g, p + o * g + feather(t)[0] * 1.80, o, (.44, .50), ((.55, PALE), (.64, GOLD), (1, FLAME)), .055, point=.55, twin=True)
+            W.board(clay, "WingL", p + o * h, p + o * h + feather(t)[0] * .95, o, (.44, .47), ((1, NIGHT if i % 2 else VIOLET),), .055, point=.55, twin=True)
     clay.tube("WingL", [at(0) - (.10, 0, .02), at(.25), at(.5), at(.75), at(1) + (.06, 0, 0)], [(.42, .42), (.40, .40), (.48, .46), (.36, .36), (.26, .26)], (0, 0, 1), GOLD, twin=True)
     for q, long in enumerate((1.22, 1.02, .80)):            # the beam ends in a winged horn
         p = at(1) + (-.30 * q, .02, .05)
@@ -156,7 +163,7 @@ def gear(b, clay):
     b.solid("Head", [F.gem(f.at((0, -.68, .58)), f.R @ A((0, -.75, .66)), 4, .52, .17, .22)], l)
     for u in (-.62, 0, .62):
         v = math.sqrt(1 - u * u)
-        pts = [f.at((0, y0, z0)) + A((u * rx, k * v * ry, .05)) for y0, z0, rx, ry, k in ((.14, .50, 1.12, 1.28, -1), (.20, .78, .92, 1.08, -1), (.26, .98, .44, .56, -1), (.26, .98, .44, .56, 1), (.20, .78, .92, 1.08, 1), (.14, .50, 1.12, 1.28, 1))]
+        pts = [f.at((0, y0, z0)) + A((u * rx, k * v * ry, .05)) for y0, z0, rx, ry, k in ((.14, .46, 1.09, 1.24, -1), (.20, .66, .90, 1.06, -1), (.26, .81, .44, .56, -1), (.26, .81, .44, .56, 1), (.20, .66, .90, 1.06, 1), (.14, .46, 1.09, 1.28, 1))]
         b.solid("Head", [F.loft(pts, [(.09, .07)] * 6, 4, (0, .02, 1), 0)], m)
     # a sun of gold on the breast, the belt
     y = min(clay.hit("Body", (x, -.4, z), (0, -1, 0))[1] for x in (-.3, 0, .3) for z in (4.8, 5.1, 5.4)) - .18        # it hangs before the collar, near the place where its light starts

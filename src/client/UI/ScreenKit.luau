@@ -26,6 +26,7 @@ local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local TierArt = require(script.Parent:WaitForChild("TierArt"))
 local CloudCover = require(script.Parent:WaitForChild("CloudCover"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
@@ -1136,6 +1137,14 @@ end
 -- "★★★" rank for a rarity tier (1..7)
 function Kit.stars(rarity)
 	return string.rep("★", math.clamp(Kit.rarityTier(rarity), 1, 7)) -- Day 17: 13 rarities; the row still fits 7 stars
+end
+
+-- What a pet of his earns a second in the pen, found = how many pets his index holds (its bonus). One that is only sold earns by his
+-- best other pet; every other pet leaves the bag alone, so a list of 300 stays cheap
+function Kit.PetIncome(pet, found)
+	local def = PetsConfig.ById[pet.SpeciesId]
+	local best = if def and def.Exclusive then LuckMath.BestIncome(Kit.Profile().OwnedPets or {}, Kit.Num("BestZone", 1)) else nil
+	return LuckMath.PedestalIncome(pet, 0, found, 1, best)
 end
 
 -- owned pet records sorted best-first: { Uid, Pet, Def, Equipped, Slot }

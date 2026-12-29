@@ -20,6 +20,10 @@ export type PetDef = {
 	Colors: { Primary: Color3, Secondary: Color3, Accent: Color3 },
 	Flying: boolean, -- hovers instead of walking (visual follower hint)
 	Exclusive: boolean?, -- only sold, never rolled: in PetsConfig.Exclusives, not in List
+	Earn: number?, -- an Exclusive's money: so many times what its owner's best other pet earns (LuckMath.PedestalIncome)
+	Friend: number?, -- in the pen: all other pets there earn so much more (0.25 = 25 percent)
+	Party: number?, -- while a Sky Event or Boreas is on: it earns so many times as much
+	Snow: number?, -- in the pen: so many more Snowflakes from a flight with Boreas (the best one of the pen counts)
 }
 
 local PetsConfig = {}
@@ -259,23 +263,23 @@ PetsConfig.Footprint = {
 	CrystalWhale = 16.90, AuroraStag = 8.79, HoverBot = 7.88, CyberAlien = 9.41, LaserPanther = 11.00, SaucerSquid = 9.48,
 	-- Day 17 wave 1
 	CloverLadybug = 5.76, BalloonPiglet = 9.12, ZephyrDragonfly = 11.44, SunrisePeacock = 7.36, GumdropFrog = 6.04, SherbetMacaw = 11.65,
-	KaleidoChameleon = 11.67, SpectrumGlider = 11.86, StaticHedgehog = 8.77, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
+	KaleidoChameleon = 11.67, SpectrumGlider = 11.86, StaticHedgehog = 8.61, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
 	RadarBat = 8.81, CometTadpole = 11.01, PlanetOtter = 9.98, VoyagerAlbatross = 14.74, DustArmadillo = 9.98, SlumberKoala = 5.83,
 	LunaMoth = 8.26, SeleneSwan = 10.30, TwinkleSeahorse = 6.23, DipperPelican = 8.74, NovaCaterpillar = 7.65, MeteorManta = 12.76,
-	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 11.32, DuneCamel = 11.49, RingletSeal = 8.99, HollyCardinal = 8.42,
-	GlacierOx = 11.01, IcefallKoi = 13.62, NeonAxolotl = 12.82, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
+	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 11.15, DuneCamel = 11.49, RingletSeal = 8.99, HollyCardinal = 8.42,
+	GlacierOx = 11.01, IcefallKoi = 13.62, NeonAxolotl = 12.76, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
 	-- Day 17 wave 2
 	LureAngler = 12.65, GravitonHippo = 11.69, VortexOctopus = 8.21, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.44,
 	SpiralNautilus = 13.67, VoidKitsune = 13.32, AmbrosiaBee = 8.62, HeraldRooster = 11.08, HalcyonKingfisher = 12.45, HerculesBeetle = 11.72,
-	HopliteBoar = 12.73, ZeusEagle = 17.41, OracleDolphin = 8.78, MarbleCerberus = 15.10, PiscesTwins = 14.50, StarclawCrab = 10.23,
+	HopliteBoar = 12.73, ZeusEagle = 17.41, OracleDolphin = 12.68, MarbleCerberus = 15.10, PiscesTwins = 14.50, StarclawCrab = 10.23,
 	ScorpioScorpion = 12.93, TaurusBull = 11.77, PolarisBear = 8.57, CapricornSeagoat = 7.33, AriesRam = 10.34, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
 	ClockworkCuckoo = 9.52, BygoneDodo = 10.36, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.69, MillenniumCrane = 13.23,
-	ParadoxPtero = 14.53, EpochMammoth = 12.95, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 10.78, FruitbeakToucan = 13.80,
-	BlossomSloth = 12.61, SunfurMonkey = 10.12, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.19, RunetailSquirrel = 10.80,
-	BubblePuffer = 8.51, TidepoolPlatypus = 12.85, DeepjawCroc = 17.61, LanceSwordfish = 18.39, CoralFlamingo = 8.81, WishingStarfish = 9.80,
-	HarlequinShrimp = 13.67, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.43, EarthdiverBeaver = 12.12, LoomSpider = 12.35,
-	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.34, SunScarab = 21.24,
+	ParadoxPtero = 14.53, EpochMammoth = 12.95, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 9.74, FruitbeakToucan = 13.80,
+	BlossomSloth = 12.61, SunfurMonkey = 10.12, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.19, RunetailSquirrel = 10.61,
+	BubblePuffer = 8.51, TidepoolPlatypus = 12.47, DeepjawCroc = 17.61, LanceSwordfish = 18.39, CoralFlamingo = 8.81, WishingStarfish = 9.80,
+	HarlequinShrimp = 13.67, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.43, EarthdiverBeaver = 11.53, LoomSpider = 12.35,
+	NectarHummingbird = 10.74, DawnFalcon = 11.34, StarhopKangaroo = 13.18, SunbaskIguana = 17.16, RadiantLlama = 11.28, SunScarab = 21.24,
 	-- the Release Bundle's pet (Exclusives): its spread wings
 	AngelCapybara = 16.00,
 	-- the pets of Frostfall (Exclusives), their spread wings too
@@ -596,19 +600,22 @@ PetsConfig.List = {
 
 -- Pets that are only sold (owner, 2026-12-23: "make a exclusive bundle on release that only has a limited amount of a certain
 -- pet"). They stay out of List, so no roll, gift, daily reward, Index page or section count can ever reach them; ById and Get
--- know them, for the saves, the pens, their pay and the cards. Section only sets that pay.
+-- know them, for the saves, the pens, their pay and the cards.
+-- 2026-12-29 (owner: "do % scaling based off of your other pets instead of flat numbers as to not make them powercrepted. Add a special
+-- trait to the capybara", "Highest level pets from ltms should give like 300% of your normal highest pets money aswell as something
+-- related to events too as a perk"): Earn, Friend, Party and Snow, see PetDef. PetsConfig.Perks says them in words.
 PetsConfig.Exclusives = {
-	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Divine", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true },
+	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Divine", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true, Earn = 2.5, Friend = 0.25 },
 	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, each once a season
-	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true },
-	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Sacred", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true },
+	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true, Earn = 2, Party = 2, Snow = 0.25 },
+	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Sacred", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true, Earn = 1.5, Party = 2 },
 	-- the Winter Egg's six (docs/WINTER_EGG.md, 2026-12-27): they hatch from it and nowhere else. Their chances: EventsConfig.WinterEgg
-	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Epic", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true },
-	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Legendary", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true },
-	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Mythic", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true },
-	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true },
-	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Celestial", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true },
-	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Secret", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true },
+	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Epic", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true, Earn = 1, Party = 2 },
+	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Legendary", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true, Earn = 1.25, Party = 2 },
+	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Mythic", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true, Earn = 1.5, Party = 2 },
+	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Divine", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true, Earn = 2, Party = 2 },
+	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Celestial", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true, Earn = 2.5, Party = 2, Snow = 0.25 },
+	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Secret", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true, Earn = 3, Party = 3, Snow = 0.5 },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }
@@ -616,6 +623,27 @@ for _, list in { PetsConfig.List, PetsConfig.Exclusives } do
 	for _, p in list do
 		PetsConfig.ById[p.Id] = p
 	end
+end
+
+-- What an Exclusive can do, in the words of its card: { Icon, Title, Text }, its money first. Nothing for any other pet
+function PetsConfig.Perks(def: PetDef): { { Icon: string, Title: string, Text: string } }
+	local list = {}
+	local function add(icon: string, title: string, text: string)
+		table.insert(list, { Icon = icon, Title = title, Text = text })
+	end
+	if def.Earn then
+		add("icon_cash_bag", string.format("%d%% MONEY", math.round(def.Earn * 100)), "Of what your best other pet earns. It grows with you!")
+	end
+	if def.Friend then
+		add("icon_friends", "EVERYONE'S FRIEND", string.format("All other pets in your pen earn %d%% more!", math.round(def.Friend * 100)))
+	end
+	if def.Party then
+		add("icon_star", string.format("%dx IN EVENTS", def.Party), string.format("Earns %d times as much while an event is on!", def.Party))
+	end
+	if def.Snow then
+		add("icon_snowflake", string.format("+%d%% SNOWFLAKES", math.round(def.Snow * 100)), "More Snowflakes from every flight with Boreas!")
+	end
+	return list
 end
 
 function PetsConfig.Get(id: string): PetDef?

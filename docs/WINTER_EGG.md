@@ -12,7 +12,7 @@ The first thing in the game that is paid with Robux and rolled by chance, so it 
 | BlizzardTitan | Blizzard Titan | Celestial | 2.7 % | brute | giant of glacier blocks floating round a storm heart | lifts both arms, a storm turns round it / blizzard |
 | AuroraWyrm | Aurora Wyrm | Secret | 0.3 % | serpent | long dragon of clear ice with the northern lights burning inside, antlers, wing veils | spirals up / the aurora fills the sky |
 
-They come in size Normal and without a modifier, so the six numbers are the whole truth. They can be merged and used like any other. Earnings: like a pet of their rarity from the player's best section, as the other exclusives (Frost Mammoth, Snow Leopard) do it.
+They come in size Normal and without a modifier, so the six numbers are the whole truth. They can be merged and used like any other. Earnings (29 December, the owner: "% scaling based off of your other pets"): so many percent of the player's best other pet: Rime Wolf 100, Frost Owl 125, Krampus Ram 150, Frozen Hydra 200, Blizzard Titan 250, Aurora Wyrm 300; twice that while an event is on (Aurora Wyrm three times). Blizzard Titan brings 25 percent more Snowflakes, Aurora Wyrm 50. A tap on one shows it.
 
 ## Where and how
 - Shop, first page, right under the Release Bundle (the owner, 27 December: "make it so that the limited capybara is on the top"), and the first card in Frostfall's own window. No stand of its own in the hub.

@@ -22,7 +22,6 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
-local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
@@ -388,7 +387,7 @@ function AirshipScreen.Build(body, _args, api)
 			if e.Def then
 				e.Home = e.Def.Section == home
 				e.Carry = AirshipConfig.CarryOf(PetsConfig.Rarities[e.Def.Rarity].Tier, e.Home)
-				e.Earns = LuckMath.PedestalIncome({ SpeciesId = e.Def.Id, SizeTier = e.Pet.SizeTier, MutMod = e.Pet.MutMod }, 0, 0, 1, zone())
+				e.Earns = Kit.PetIncome(e.Pet, 0)
 				by[e.Uid] = e
 				if not e.Slot and not e.Equipped then
 					table.insert(list, e)

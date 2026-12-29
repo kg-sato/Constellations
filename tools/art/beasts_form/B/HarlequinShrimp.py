@@ -28,12 +28,13 @@ WHITE, INK, NAVY = ((255, 255, 255), (238, 246, 242), (176, 196, 206)), ((40, 56
 PEACH, GOLD = ((255, 224, 160), (255, 188, 104), (206, 122, 60)), ((255, 238, 150), (246, 196, 74), (190, 122, 40))
 PIT, GLOW = ((18, 28, 52), (12, 20, 40), (6, 12, 26)), (214, 255, 246)
 SHINE = (GLOW,) * 3
-P, HEAD_K, TILT = A((0, -1.28, 5.62)), 1.12, 6
+P, HEAD_K, TILT = A((0, -1.42, 5.90)), 1.34, 6
+FIST = .74                                                  # its fists hung before its face like two shields
 EYES, LOOK = A((.95, -.92, 1.10)), X.unit((.06, -1.0, .16))
 LINE = F.curve([(0, -1.05, 5.25), (0, -.72, 4.40), (0, -.10, 3.40), (0, .85, 2.55), (0, 1.95, 2.12), (0, 3.05, 2.08), (0, 3.95, 2.45)], 12)
 WIDE = np.interp(np.arange(13), (0, 3, 6, 9, 12), (.84, 1.16, 1.12, 1.02, .66))
 LEGS = (("F", A(((.62, .55, 2.45), (1.95, .15, 2.75), (2.55, -.35, 0)))), ("M", A(((.66, 1.55, 2.05), (2.10, 1.55, 2.55), (2.78, 1.55, 0)))), ("H", A(((.60, 2.60, 1.95), (1.90, 3.0, 2.40), (2.45, 3.55, 0)))))
-ARMS = {t: A(((1.02 * s, -1.0, 4.70), (2.22 * s, -1.35, 3.72), (2.02 * s, -2.30 + dy, 4.72))) for t, s, dy in (("L", 1, 0), ("R", -1, -.38))}
+ARMS = {t: A(((1.02 * s, -1.0, 4.70), (2.62 * s, -1.10, 3.45), (2.95 * s, -2.05 + dy, 3.92))) for t, s, dy in (("L", 1, 0), ("R", -1, -.38))}
 END, OUT, FACE_ = LINE[12], X.unit((0, .42, .92)), X.unit((0, -.92, .42))       # the fan: its root, the way it points, the side that is painted
 BLADES = ((80, 2.9, .74, 0), (48, 3.6, .90, 1), (20, 3.4, .72, 0))
 
@@ -61,7 +62,7 @@ def fist(t):
     side = X.unit(np.cross(d, (0, 0, 1.0))) * -x
     side = side if side[0] * x > 0 else -side
     up = np.cross(side, d)
-    return w + d * .55 + A((0, 0, .10)), d, side, up if up[2] > 0 else -up
+    return w + d * .40 + A((0, 0, .06)), d, side, up if up[2] > 0 else -up
 
 
 def prepare(b, clay):
@@ -99,9 +100,9 @@ def head(b, clay):
     # the eyes: a stalk, a dark ball in one piece with its frame, a heavy green brow
     mid = f.at(EYES)
     clay.tube("EarL", [f.at((.36, -.30, .30)), f.at((.60, -.56, .66)), mid - LOOK * .55 - (0, 0, .10)], [(.26, .26), (.20, .20), (.28, .28)], (0, 1, 0), FIRE(0), twin=True)
-    clay.tube("EarL", [mid - LOOK * q for q in (.34, .70, 1.05, 1.28)], [(.60, .55), (.62, .56), (.50, .46), (.28, .26)], (0, 0, 1), NAVY(), twin=True)
-    e = K.eye_frame(clay, "EarL", mid, LOOK, NAVY())
-    K.eye_blocks(e, NAVY(), GREEN(-.3), GREEN(-.1), PIT, fall=-15, slant=-14, s=1.30)
+    clay.tube("EarL", [mid - LOOK * q for q in (.34, .70, 1.05, 1.28)], [(.60, .55), (.62, .56), (.50, .46), (.28, .26)], (0, 0, 1), GREEN(-.1), twin=True)
+    e = K.eye_frame(clay, "EarL", mid, LOOK, GREEN(-.1))
+    K.eye_blocks(e, GREEN(-.1), FIRE(0), GREEN(-.4), PIT, fall=-15, slant=-14, s=1.42)
     e.add((0, .085, -.185), (.24, .02, .030), (0, 0, 0), SHINE, part="EarLGlow", bev=0)
     clay.tube("EarL", [mid + A(q) for q in ((-.62, -.18, .26), (-.22, -.26, .44), (.32, -.12, .62), (1.02, .30, .88))], [(.10, .07), (.20, .13), (.20, .13), (.04, .04)], (-.2, -.4, 1), GREEN(.4), twin=True)
     # mandibles, two feelers below the mouth
@@ -151,10 +152,10 @@ def limbs(clay):
             clay.tube(n, [a + d * long * q + u * h for q, h in ((.12, .36), (.32, .50), (.78, .52), (.96, .42))], [(.30, .10), (.56, .20), (.54, .20), (.30, .08)], u, [GREEN(.2), GREEN(), FIRE()])
             M.thorn(clay, n, [a + d * long * .5 + u * .60, a + d * long * .62 + u * .90, a + d * long * .86 + u * 1.12], np.cross(d, u), .22, (FIRE(-.2), PEACH), slim=(1, .66))
         c, d, side, up = fist(t)                            # the hammer in one piece, knuckles on it
-        clay.tube(n, [c + d * q for q in (-.66, -.28, .20, .66, .92, 1.02)], [(.50, .54), (.86, .92), (1.02, 1.08), (1.00, 1.05), (.88, .92), (.74, .78)], up, [FIRE(-.2), FIRE(), FIRE(), FIRE(.1), FIRE(.2)], cut=.26)
+        clay.tube(n, [c + d * q * FIST for q in (-.66, -.28, .20, .66, .92, 1.02)], [(p * FIST, q * FIST) for p, q in ((.50, .54), (.86, .92), (1.02, 1.08), (1.00, 1.05), (.88, .92), (.74, .78))], up, [FIRE(-.2), FIRE(), FIRE(), FIRE(.1), FIRE(.2)], cut=.20)
         for g in (-46, 0, 46):
             o = up * math.cos(math.radians(g)) + side * math.sin(math.radians(g))
-            M.thorn(clay, n, [c + d * .30 + o * .98, c + d * .40 + o * 1.26, c + d * .60 + o * 1.48], np.cross(d, o), .22, (FIRE(-.2), PEACH, WHITE), slim=(1, .7))
+            M.thorn(clay, n, [c + (d * .30 + o * .98) * FIST, c + (d * .40 + o * 1.26) * FIST, c + (d * .60 + o * 1.48) * FIST], np.cross(d, o), .22 * FIST, (FIRE(-.2), PEACH, WHITE), slim=(1, .7))
 
 
 def fan(clay):
@@ -212,17 +213,17 @@ def gear(b, clay):
     for t in "LR":
         c, d, side, up = fist(t)
         n = "Arm" + t
-        put(n, K.sleeve(c - d * .52, c - d * .36, up, .74, .78, ring, slope), K.sleeve(c - d * .10, c + d * .10, up, 1.02, 1.08, ring, slope))
-        sq = lambda q, h: X.square(c + d * h, side, up, .74 * q, .78 * q, .22 * q)                               # noqa: E731, B023
+        put(n, K.sleeve(c - d * .52 * FIST, c - d * .36 * FIST, up, .74 * FIST, .78 * FIST, ring, slope), K.sleeve(c - d * .10 * FIST, c + d * .10 * FIST, up, 1.02 * FIST, 1.08 * FIST, ring, slope))
+        sq = lambda q, h: X.square(c + d * h * FIST, side, up, .74 * q * FIST, .78 * q * FIST, .22 * q * FIST)                               # noqa: E731, B023
         face = X.rings([sq(1.06, .96), sq(1.10, 1.10), sq(1.0, 1.18), sq(.84, 1.18), sq(.80, 1.12)], [(196, 210, 220), (255, 255, 255), (240, 246, 246), (150, 30, 36), (222, 66, 48)])
         if np.dot(X.F.normal(face.q[-1]), d) < 0:
             face = F.Skin([q[::-1] for q in face.q], face.c)
         put(n, face)
-        b.solid(n + "Glow", [F.gem(c + d * 1.15, d, 5, .54, .23, .12)], GLOW)
+        b.solid(n + "Glow", [F.gem(c + d * 1.15 * FIST, d, 5, .54 * FIST, .23 * FIST, .12)], GLOW)
         for q, h, r in ((.34, .34, .19), (.52, -.34, .15)):
             for k, col, z in ((1.0, (12, 24, 52), .03), (.62, (255, 255, 255), .06)):
-                p = c + d * q + side * 1.02 + up * h
-                b.solid(n, [F.hull([p + (d * math.cos(g) + up * math.sin(g)) * r * k + side * e for g in np.arange(6) * math.pi / 3 for e in (-.03 - z, z)])], col)
+                p = c + (d * q + side * 1.02 + up * h) * FIST
+                b.solid(n, [F.hull([p + (d * math.cos(g) + up * math.sin(g)) * r * k * FIST + side * e for g in np.arange(6) * math.pi / 3 for e in (-.03 - z, z)])], col)
     # an eye of light on every blade of the fan
     for i, (a, long, w, _) in enumerate(BLADES):
         for s in (1, -1):

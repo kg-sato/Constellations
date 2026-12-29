@@ -1,5 +1,7 @@
 # What the Shop sells: your choice
 
+**29 December 2026: all 24 are on the Roblox site, for sale, with their numbers in the game** (made by `tools/shop_site.py`). The game is private, so nobody can buy yet. To stop selling one: `On = false` on its line and take it off sale on the site.
+
 Tick what you want to keep. Everything below already works in the game, but nothing can be bought until you make it on the Roblox site and its number is in the game (see "How to make one", further down). To take something out of the shop, set `On = false` on its line in `src/shared/Config/ShopConfig.luau`, or just say which.
 
 "Pass" = bought once, kept for ever. "Product" = can be bought again, except the bundles, which are one per player.
@@ -42,10 +44,6 @@ Three products, for sale only while Frostfall runs, on their own card. They are 
 - [ ] **15-Min 2x Luck, 49 Robux, product.** Twice the luck for 15 minutes. Why: for a last good try before leaving. Click: Monetization > Developer Products > Create.
 - [ ] **Server Sky Event, 99 Robux, product.** Event pets and luck for the whole server for 15 minutes. Why: the buyer is the hero of the server. Click: Monetization > Developer Products > Create.
 
-## Do not make these yet
-
-- **Everything with luck in it:** Lucky Wings, VIP, Always Save All 3, Save All 3, the luck potion and the Sky Event. Roblox says that whoever sells luck must show the true chances of every pet before the purchase. Our page with the chances was taken out on Day 18, so it has to come back first. The Release, Starter, Explorer and 2x bundles, the cash packs, Party Boost, Sky Magnet and the boosts without luck do not need it.
-
 ## How to make one on the site
 
 1. Go to create.roblox.com, open Creations and then the game.
@@ -60,7 +58,7 @@ The game shows the price from the site, so a price can be changed there at any t
 
 The count is real and kept by the server. Every sale takes the next number, all servers see the same count, and the shop shows how many are left. At zero the button says SOLD OUT and no purchase window opens. If two people pay for the last one at the same moment, both get their pet, so a No. 1,001 is possible; nobody pays for nothing. If the count cannot be read, the bundle is not for sale until it can. Please never add more later: "only 1,000" has to stay true. Once it is sold out, also switch the product off on the Roblox site: cheat tools can open a purchase window past the game.
 
-In the pen it earns like a Divine pet from the best section its owner has reached, so it never falls behind what they find themselves. It cannot be deleted, not even by its owner.
+In the pen it earns 250 percent of its owner's best other pet, so it never falls behind what they find themselves, and all other pets there earn 25 percent more beside it ("Everyone's Friend"). The STATS button on its card shows this before the purchase. It cannot be deleted, not even by its owner.
 
 ## Left out, and why
 

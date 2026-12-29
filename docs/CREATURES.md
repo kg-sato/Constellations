@@ -6,11 +6,13 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 - **Height** in studs beside a 5-stud player, by rarity: Common 5, Uncommon 5.5, Rare 6, Epic 6.5, Legendary 7, Mythic 7.5, Sacred 8, Divine 8.5, Celestial 9.5, Eternal 10.5, Cosmic 11, Supreme 12, Secret 13, Ascended 14, Primordial 15. Long ones (serpents, whales) are measured by length x 0.6.
 - **Move / effect** = its own signature, about 1.5 to 2.5 s, now and then in the pen and at its reveal.
 
+**Friendly by nature (the owner, 29 December):** both capybaras, otter, koala, red panda, sloth, manatee, dolphin, penguin, beaver, platypus, kangaroo, squirrel, hedgehog, llama, axolotl, seal and giraffe have kind faces: round eyes, no fangs, no tusks, a small smile. They stay large and strong. Where a row below gives one of them tusks or fangs, this line wins.
+
 ## 1 Breeze Valley
 | Id | Rarity | Plan | Creature | Move / effect |
 |---|---|---|---|---|
 | SkyChick | Common | raptor | terror-bird hatchling: hooked beak, crest of three sky feathers, long clawed legs, stub wings held out | stamps and screeches / ring of wind and gold down |
-| CloverLadybug | Common | insect | war beetle: red shield halves with black plates like a samurai's armour, clover-shaped horn, mandibles | opens its shields and hovers / green clover sparks |
+| CloverLadybug | Common | insect | a ladybird, broad and round: one red dome with seven black spots, black head with white cheeks, six legs, the clover on its horn (29 December; before: war beetle in armour) | opens its shields and hovers / green clover sparks |
 | WindBunny | Uncommon | brute | jackalope of the storm: long antlers, ears swept back like blades, huge hind legs, crouched to leap | leaps on the spot / whirl of wind under its paws |
 | CloudPuppy | Rare | dog | cloud mastiff: heavy neck, mane and tail of block clouds, brow over blue eyes, one paw forward | howls / small thunder clouds roll out of its mane |
 | GoldenRobin | Epic | bird | golden war-hawk: breastplate of molten feathers, long tail blades, wings half open | spins upright with wings shut / burst of gold blades |
@@ -132,10 +134,10 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | AmbrosiaBee | Sacred | insect | hive empress: crown, honeycomb armour, lance sting | salutes with her lance / golden honeycombs |
 | HeraldRooster | Sacred | raptor | cockatrice: rooster head with a flame comb, dragon tail and wings | crows / sunrise rays |
 | HalcyonKingfisher | Divine | bird | halcyon spear-bird: beak like a spear, wings like waves | dives beak first / a splash that turns to calm rings |
-| HerculesBeetle | Divine | insect | Hercules beetle: giant double horn, gold and black plates | lifts its horn / a pillar of dust and light |
+| HerculesBeetle | Divine | insect | Hercules beetle: giant double horn, gold and black plates; the lion skin on it has shut eyes, the beetle below is its only face | lifts its horn / a pillar of dust and light |
 | HopliteBoar | Celestial | heavy | Calydonian boar: hoplite armour, crest, bronze tusks | lowers its tusks behind a shield plate / spears of light |
 | ZeusEagle | Eternal | bird | eagle of Zeus: storm wings, laurel, a bolt in its talons | hurls the bolt / thunder |
-| OracleDolphin | Cosmic | whale | oracle sea-dragon: long crested, ribbon fins, third eye | circles an orb / visions in rings |
+| OracleDolphin | Cosmic | whale | oracle dolphin: leaps in a bow over its glowing orb, high round forehead, smile, golden bands, third eye (29 December; before: a horned sea-dragon) | circles an orb / visions in rings |
 | MarbleCerberus | Supreme | dog | marble cerberus: three heads, cracks of blue fire, gold collars | the heads roar one after another / blue fire |
 
 ## 12 Astral Pantheon
@@ -143,7 +145,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 |---|---|---|---|---|
 | PiscesTwins | Divine | fish | two dragon fish bound by a cord of light, circling each other | change places / a ring of water and stars |
 | StarclawCrab | Divine | crab | fortress crab: one giant star-shaped claw, castle shell | clacks / a star shoots out |
-| ScorpioScorpion | Celestial | spider | scorpion king: two tails, red heart star, plates with star signs | strikes with both tails / red star venom light |
+| ScorpioScorpion | Celestial | spider | scorpion king: two tails, red heart star, pale mask with red eyes | strikes with both tails / red star venom light |
 | TaurusBull | Celestial | hoof | astral bull: gold horns, constellation lines on dark flanks, muscles | tosses its head / the ground lights up |
 | PolarisBear | Eternal | heavy | polar star bear: midnight fur, a star on its brow, ice armour | stands up under its star / the sky turns round it |
 | CapricornSeagoat | Eternal | serpent | sea goat: horned goat front, dragon fish tail, waves for a mane | surges up / a wave carries it |
@@ -184,7 +186,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | DeepjawCroc | Eternal | lizard | abyss crocodile: endless jaw, ridge of glowing scutes | death roll / whirlpool |
 | LanceSwordfish | Eternal | fish | lance fish knight: sword longer than itself, sail like a banner | thrusts / a line of light |
 | CoralFlamingo | Cosmic | raptor | coral phoenix-crane: coral antlers, long legs, fan wings | one-legged turn / coral grows and fades |
-| WishingStarfish | Cosmic | crab | star colossus: five armoured arms standing like a giant, one eye of light | spins like a wheel / a wish star rises |
+| WishingStarfish | Cosmic | crab | star colossus: five armoured arms standing like a giant, one great eye and a mouth in its breast | spins like a wheel / a wish star rises |
 | HarlequinShrimp | Supreme | crab | mantis-shrimp champion: hammer fists, plated in bright colours | punches / a bubble flash |
 | SunrayLionfish | Secret | fish | sun lionfish: a crown of long rays, veil fins, striped face | spreads its rays / a sun behind it |
 | SirenManatee | Ascended | whale | siren leviathan: a sea queen with flowing fins, crown of shells, wings of water | sings / waves of light in rings |
@@ -196,11 +198,11 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | EarthdiverBeaver | Eternal | heavy | earth shaper: giant beaver with stone tail and tusks, an island on its back | slams its tail / land rises |
 | LoomSpider | Cosmic | spider | fate weaver: tall spider with eight blade legs, gold threads, crown of eyes | plucks its threads / a constellation is woven |
 | NectarHummingbird | Cosmic | bird | jewel duelist: rapier beak, blade wings, tiny head and a huge light tail | fences in the air / flower-shaped cuts |
-| DawnFalcon | Supreme | bird | dawn falcon falcon: gold mask, sun disc, wings like temple doors | folds and opens its wings / sunrise beam |
+| DawnFalcon | Supreme | bird | dawn falcon: gold mask, striped hood, sun disc, enamel feathers that fan out from a golden beam | folds and opens its wings / sunrise beam |
 | StarhopKangaroo | Supreme | brute | star boxer: titan kangaroo with comet gloves, armoured tail | three punches / stars burst |
 | SunbaskIguana | Secret | lizard | sun iguana dragon: sail of solar spines, crown, heavy tail | its spines charge one after another / solar flare |
 | RadiantLlama | Ascended | hoof | radiant qilin: mane of light, jewelled armour, cloud hooves | steps onto the air / paths of light |
-| SunScarab | Primordial | insect | giant scarab with spread wings lifting a sun, gold and midnight armour | lifts the sun over its head / the first dawn |
+| SunScarab | Primordial | insect | giant scarab with spread wings lifting a sun, midnight armour, golden face | lifts the sun over its head / the first dawn |
 
 ## Sold and event creatures
 | Id | Rarity | Plan | Creature | Move / effect |

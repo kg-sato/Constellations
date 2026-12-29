@@ -26,6 +26,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local PetInfo = require(script.Parent:WaitForChild("PetInfo"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local EggCard = {}
@@ -137,9 +138,8 @@ end
 -- three parts of the card from left to right: the egg over the row of the five; the star; the offers
 local LEFT, STAR, BUY = { 0.018, 0.47 }, { 0.484, 0.728 }, { 0.748, 0.985 }
 
--- one of the six on its rarity's moving card with its percent; w, h = the tile in px. star: the rarest, larger than life. tell(name): where a
--- tap on a small one that has no room for its name says it
-local function tile(parent, stage, one, rect, w, h, o, star, tell)
+-- one of the six on its rarity's moving card with its percent; w, h = the tile in px. star: the rarest, larger than life. A tap shows what it can do
+local function tile(parent, stage, one, rect, w, h, o, star)
 	local def = PetsConfig.ById[one.Id]
 	local corner = if star then 0.07 else 0.1
 	local t = UITheme.frame(parent, { Name = one.Id, Color = C.White, ZIndex = parent.ZIndex + 2 })
@@ -191,17 +191,15 @@ local function tile(parent, stage, one, rect, w, h, o, star, tell)
 		if names then
 			words("PetName", def.Name, 0.5, 0.715, 0.94, 0.13)
 		end
-		if not names then
-			local hit = Instance.new("TextButton")
-			hit.Name, hit.AnchorPoint, hit.Position, hit.Size = "Hit", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-			hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.Parent = "", 1, 6, top
-			hit.Activated:Connect(function()
-				Kit.Sfx("UIClick")
-				tell(def.Name)
-			end)
-		end
 		words("Chance", percent, 0.5, if names then 0.88 else 0.865, 0.92, if names then 0.19 else 0.25, GOLD)
 	end
+	local hit = Instance.new("TextButton") -- a tap shows what it can do
+	hit.Name, hit.AnchorPoint, hit.Position, hit.Size = "Hit", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.Parent = "", 1, 6, top
+	hit.Activated:Connect(function()
+		Kit.Sfx("UIClick")
+		PetInfo.Open(one.Id)
+	end)
 end
 
 function EggCard.Mount(parent, rect, w, h, o)
@@ -239,19 +237,7 @@ function EggCard.Mount(parent, rect, w, h, o)
 			task.wait(1)
 		end
 	end)
-	local LINE, said = "Luck does not change\nthese chances", 0
-	local line = Kit.text(f, { Name = "Line", Text = LINE, Rect = { textX, 0.49, textW, 0.17 }, ZIndex = z + 8, Stroke = 0.12 })
-
-	local function tell(name)
-		said += 1
-		local mine = said
-		line.Text = name
-		task.delay(2, function()
-			if said == mine and line.Parent then
-				line.Text = LINE
-			end
-		end)
-	end
+	Kit.text(f, { Name = "Line", Text = "Luck does not change\nthese chances", Rect = { textX, 0.49, textW, 0.17 }, ZIndex = z + 8, Stroke = 0.12 })
 
 	local bh = math.max(0.27, o.TapPx / h) -- an offer
 	local gap = (0.94 - 3 * bh) / 2
@@ -351,7 +337,7 @@ function EggCard.Mount(parent, rect, w, h, o)
 			if not o.IsCurrent() then
 				return
 			end
-			tile(f, stage, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false, tell)
+			tile(f, stage, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false)
 		end
 	end)
 	return f

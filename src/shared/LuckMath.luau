@@ -537,9 +537,10 @@ function LuckMath.LandingPay(base: number, penPerSec: number, finalS: number, be
 end
 
 -- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }: rarity x section x size x
--- modifier, then the percent bonuses and incomeMult (the "Income" ladder). bestZone = its owner's best section: a pet that is
--- only sold (PetsConfig.Exclusives) earns as if it came from there, so it is never worth less than what he finds himself.
-function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, incomeMult: number?, bestZone: number?): number
+-- modifier, then the percent bonuses and incomeMult (the "Income" ladder). A pet that is only sold (PetsConfig.Exclusives) earns
+-- Earn times `best` (LuckMath.BestIncome: its owner's best other pet), so it is never left behind; its size and its modifier add
+-- to that by their small StatMult, for both are in `best` already.
+function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, incomeMult: number?, best: number?): number
 	local def = PetsConfig.ById[pet.SpeciesId]
 	if not def then
 		return 0
@@ -547,9 +548,23 @@ function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, Mu
 	local size = PetsConfig.Sizes[pet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
 	local mut = PetsConfig.Mutations[pet.MutMod or "None"] or PetsConfig.Mutations.None
 	local pct = (stardustPct or 0) + (indexCount or 0) * PetsConfig.IndexStardustPctPerPet
-	local section = if def.Exclusive then math.clamp(bestZone or 1, def.Section, #PetsConfig.SectionIncome) else def.Section
-	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * PetsConfig.SectionIncome[section]
-		* size.IncomeMult * mut.IncomeMult * (1 + pct / 100) * (incomeMult or 1)
+	local own = if def.Exclusive
+		then (def.Earn or 1) * math.max(best or 0, PetsConfig.BaseIncomePerSec) * size.StatMult * mut.StatMult
+		else PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * PetsConfig.SectionIncome[def.Section] * size.IncomeMult * mut.IncomeMult
+	return own * (1 + pct / 100) * (incomeMult or 1)
+end
+
+-- What the best pet of a bag (OwnedPets) earns by itself, without the ones that are only sold; for a bag without another pet what a
+-- Common of the best section would
+function LuckMath.BestIncome(owned: { [string]: any }, bestZone: number?): number
+	local best = PetsConfig.BaseIncomePerSec * PetsConfig.SectionIncome[math.clamp(bestZone or 1, 1, #PetsConfig.SectionIncome)]
+	for _, pet in owned do
+		local def = PetsConfig.ById[pet.SpeciesId]
+		if def and not def.Exclusive then
+			best = math.max(best, LuckMath.PedestalIncome(pet))
+		end
+	end
+	return best
 end
 
 return LuckMath

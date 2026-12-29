@@ -11,6 +11,12 @@ landings, reveals, sections, hub films, windows, signs). "Same as the one egg co
 | Boreas | "dont see it on the top bar?" | in the game he stood there; the clip only pretended his snow, so the bar did not know. A film's event now stands in the bar like a real one |
 | Winter Egg, card in the shop | "make them the same framerate as the game? still looks like 4 fps" | true: 5 pictures a second each. His Studio runs at graphics level 2, where Roblox draws one ViewportFrame a frame. The egg and its creatures now share a picture (`PetVisualController.CardPet`, stage), moving parts live in a WorldModel, and clips are filmed at level 10 (`tools/studio.py`): 88 to 94 % of the clip's pictures are new, before 17 % |
 
+| Shop items | "make sure you have the gamepasses created" | all 24 stand on the Roblox site, for sale (`tools/shop_site.py`) |
+| Friendly animals | "Make some of the pets, such as ghe capybara which are considered not household but friendly / cute ones have a less menacing strucutre" | 18 of them: round eyes, soft brows, closed smiling mouths, no fangs or tusks, blunt nails, shorter snouts (`GENTLE` in `tools/art/beasts_voxel/_step.py`) |
+| Capybara | "the capybaras core / body is too wide compared to its head" | head larger, body slimmer: from the front they are about as wide as each other; the Dewdrop Capybara too |
+| Stats | "do % scaling based off of your other pets instead of flat numbers ... Add a special trait to the capybara ... Highest level pets from ltms should give like 300% ... something related to events too as a perk" | the nine pets that are only sold earn 100 to 300 percent of the owner's best other pet; the capybara lets all others in the pen earn 25 percent more; event pets earn double (Aurora Wyrm triple) while an event is on, the top ones bring more Snowflakes (`PetsConfig.Exclusives`, test `tools/sold_pets_test.py`) |
+| Stats before buying | "let the players view the capybaras stats before purchase" | a STATS button on the Release Bundle's card; a tap on the Winter Egg's creatures and on Boreas' two pets shows theirs (`UI/PetInfo.luau`) |
+
 ## For the review page (tools/review_page.py shows these first)
 
 | # | Card | His words | What was done |

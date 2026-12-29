@@ -37,7 +37,7 @@ def prepare(b, clay):
     X.drop(b, "Body", lambda mid, col: not (mid[2] > 4.95 and mid[1] < .1 and col[0] > col[2]))                    # only the rings round its neck stay
     for tag in "LR":
         X.drop(b, "Arm" + tag, lambda mid, col: mid[1] < -.95)      # the old hands
-    X.drop(b, "HeadFace", lambda mid, col: abs(mid[0]) < .72 and min(col) > 235)                                    # the old teeth, not the whiskers and the sabres
+    X.drop(b, "HeadFace", lambda mid, col: abs(mid[0]) < .72)                                                         # teeth and sabres go, the whiskers stay
     B.face(b, clay, (0, -1.16, 6.04), 1.26, 17, (0, -.32, -.2), 27, (.46, -.72, .20), (.42, -.90, .10), NOSE[1], .31, .195)
 
 
@@ -127,10 +127,6 @@ def gear(b, clay):
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     f = b.head
     K.spark(b, b.eye, b.look, .038)
-    # ---- a light between two bronze bands on each sabre (the sabres are kept from the carved head)
-    for q in (1, -1):
-        t = G.tusk([f.at(p) for p in ((.30 * q, -.98, -.08), (.35 * q, -1.12, -.42), (.33 * q, -1.08, -.80), (.28 * q, -.92, -1.08))], .165, [(0, (214, 190, 150)), (.4, (255, 248, 228)), (1, (255, 255, 255))], BRONZE, (.30,), up=(0, -1, 0), light=GLOW)
-        put("HeadGlow", G.split(t, GLOW)[1])
     # ---- plates down the thighs, a bronze ring above each foot
     for tag, s, dy in (("L", 1, -.14), ("R", -1, .14)):
         p = clay.hit("Leg" + tag, (0, .86, 1.74), (s, 0, 0))

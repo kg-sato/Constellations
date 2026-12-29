@@ -38,7 +38,7 @@ TRUNK = W.Hull([(0, -1.75, 2.62), (0, -.95, 2.70), (0, .05, 2.78), (0, 1.1, 2.70
 UPPER = [(.96, -.50, -.26), (.80, -.86, -.20), (.56, -1.18, -.14), (.30, -1.36, -.11), (0, -1.42, -.10)]
 LOWER = [(.84, -.56, -.21), (.70, -.94, -.20), (.44, -1.28, -.19), (0, -1.40, -.19)]
 SPAN = [(.85, .10, 2.74), (1.95, .05, 2.80), (3.10, .30, 3.16), (4.20, .95, 3.92), (4.95, 1.95, 5.10)]
-HORN = F.curve([(.66, -.20, .50), (1.14, .14, 1.12), (1.32, .80, 1.42), (1.02, 1.42, 2.08)], 6)
+HORN = F.curve([(.74, .02, .50), (1.20, .42, .96), (1.36, 1.02, 1.20), (1.12, 1.58, 1.74)], 6)          # further back and slimmer: the face stood between horns and rocks like in a thicket
 WHIP = F.curve([(0, 2.1, 2.54), (.05, 3.0, 2.30), (.16, 3.95, 2.42), (.30, 4.75, 3.15), (.34, 5.05, 4.25), (.25, 4.75, 5.20)], 12)
 METEOR = WHIP[-1] + (0, -.22, .42)
 
@@ -60,19 +60,19 @@ def head(b, clay):
     K.cheeks(f, HIDE, rows=[(-.98, (.30, .80), -.26, .04, .08), (-.56, (.30, 1.04), -.36, .10, .11), (.0, (.30, 1.16), -.46, .15, .13), (.44, (.30, 1.02), -.40, .10, .11)])
     W.lips(f, PALE, CORAL, [(-1.46, (.0, .34), -.15, .01, .04), (-1.24, (.0, .62), -.18, .02, .05), (-.82, (.20, .92), -.25, -.04, .06), (-.40, (.30, 1.10), -.32, -.10, .06), (-.10, (.30, 1.17), -.36, -.17, .05)])
     K.jaw(j, W.jawed(PALE, MAW, CORAL, UNDER, 4, UNDER), rows=[(-.02, -.64, -.20, .84, .92, .13), (-.52, -.62, -.21, .80, .90, .13), (-.98, -.56, -.20, .64, .75, .11), (-1.30, -.48, -.19, .44, .53, .08), (-1.43, -.40, -.22, .32, .38, .05)])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, TEAL, TEAL, PIT, fall=-17, slant=-16, s=1.26)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, TEAL, TEAL, PIT, fall=-17, slant=-16, s=1.30)
     path = ((.10, -1.34, .33), (.46, -1.14, .50), (.94, -.70, .72), (1.26, -.22, .84))
     K.brow(f, PALE, path, .145, .10)
     W.tube(f, [A(p) + (0, -.02, .085) for p in ((.52, -1.08, .53), (.74, -.92, .59), (.86, -.74, .69), (1.06, -.54, .76))], [(.012, .04), (.045, .05), (.035, .05), (.012, .04)], (.1, -.45, 1), SHINE, part="HeadGlow", n=4)      # a crack of fire in it
     # the great horns, a small pair below, three thorns down the middle of the skull
-    W.spike(clay, "Head", [f.at(p) for p in HORN], f.R @ A((0, -.6, .8)), .31 * HEAD_K, [DEEP, DEEP, ROCK, ROCK, CORAL, EMBER], twin=True, tip=.10, full=1.5)
-    W.spike(clay, "Head", [f.at(p) for p in ((.90, .02, .14), (1.42, .34, .34), (1.62, .84, .74))], (0, 0, 1), .20 * HEAD_K, [ROCK, CORAL], twin=True, tip=.12)
-    for y, z, q in ((-1.02, .42, .60), (-.62, .58, 1.0), (-.16, .66, .80)):
+    W.spike(clay, "Head", [f.at(p) for p in HORN], f.R @ A((0, -.6, .8)), .22 * HEAD_K, [DEEP, DEEP, ROCK, ROCK, CORAL, EMBER], twin=True, tip=.10, full=1.5)
+    W.spike(clay, "Head", [f.at(p) for p in ((.90, .02, .14), (1.42, .34, .34), (1.62, .84, .74))], (0, 0, 1), .14 * HEAD_K, [ROCK, CORAL], twin=True, tip=.12)
+    for y, z, q in ((-.40, .64, .70), (.06, .70, .90)):
         W.spike(clay, "Head", [f.at(p) for p in ((0, y - .10 * q, z - .05), (0, y + .12 * q, z + .26 * q), (0, y + .44 * q, z + .52 * q))], (1, 0, 0), .15 * q * HEAD_K, [ROCK, CORAL], tip=.14, flat=1.5)
     # the pincers: skin at the root, then bone, two bands of light
-    pin = F.curve([(.86, -.45, -.12), (1.36, -1.05, -.32), (1.42, -1.75, -.36), (1.06, -2.38, -.24), (.60, -2.72, .02)], 8)
-    W.tube(f, pin, [(q, q * .90) for q in (.24, .29, .29, .26, .23, .195, .15, .10, .03)], (0, 0, 1), [HIDE, HIDE, HIDE, BONE, BONE, BONE, BONE, BONE])
-    for i, q in ((3, .30), (4, .27)):
+    pin = F.curve([(.92, -.35, -.22), (1.62, -.90, -.44), (1.88, -1.62, -.50), (1.66, -2.28, -.38), (1.22, -2.70, -.12)], 8)
+    W.tube(f, pin, [(q, q * .90) for q in (.20, .24, .24, .22, .20, .17, .13, .09, .03)], (0, 0, 1), [HIDE, HIDE, HIDE, BONE, BONE, BONE, BONE, BONE])
+    for i, q in ((3, .255), (4, .235)):
         d = X.unit(pin[i + 1] - pin[i - 1])
         W.tube(f, [pin[i] - d * .055, pin[i] + d * .055], [(q, q * .90)] * 2, (0, 0, 1), SHINE, part="HeadGlow")
     W.tube(j, [(0, -.30, -.20), (0, -.72, -.15), (0, -1.10, -.18)], [(.44, .05), (.38, .07), (.16, .04)], (0, 0, 1), SHINE, part="JawGlow", twin=False)
@@ -147,7 +147,7 @@ def gear(b, clay):
     K.spark(b, f.at(EYES), f.R @ LOOK, .046)
     for i in (1, 2, 3):                                     # white rings on the great horns, gold round the tusks
         a, z = f.at(HORN[i]), f.at(HORN[i] + (HORN[i + 1] - HORN[i]) * .20)
-        r = .31 * HEAD_K * max(.10, 1 - ((i + .1) / 6) ** 1.5 * .90)
+        r = .22 * HEAD_K * max(.10, 1 - ((i + .1) / 6) ** 1.5 * .90)
         both("Head", K.sleeve(a, z, f.R @ A((0, -.6, .8)), r, r, [(214, 196, 190), (255, 255, 255), (255, 250, 240)], steps=((0, -.03), (0, .045), (1, .045), (1, -.03))))
     a, z = j.at((.64, -1.18, -.18)), j.at((.68, -1.24, -.08))
     both("JawFace", K.sleeve(a, z, (0, -1, 0), .19, .19, X.tones("gold"), steps=((0, -.03), (0, .04), (1, .04), (1, -.03))))

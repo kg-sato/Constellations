@@ -18,7 +18,8 @@ CLOSE = [("ForeR", 5.0, 10, 30), ("Body", 6.4, 2, 0), ("Body", 7.0, 14, 145), ("
 POSE = {"LegL": (22, 0, 0), "ShinL": (-14, 0, 0), "LegR": (-20, 0, 0), "ArmL": (-30, 0, 0), "ForeL": (-20, 0, 0), "ArmR": (22, 0, 0), "Head": (8, 0, 20), "Jaw": (10, 0, 0)}
 SHADE = .75
 ROCK = K.fur((214, 216, 232), (168, 170, 192), (116, 120, 154), (76, 80, 116))
-PALE, STONE, SHADY = ROCK(.45), ROCK(.05), ROCK(-.45)
+PALE, STONE, SHADY = ROCK(.45), ROCK(-.22), ROCK(-.55)
+BONE = ROCK(.55)                                            # the face is the lightest stone of all: grey on grey one had to look for it
 BASALT = ((142, 150, 188), (104, 110, 152), (66, 70, 112))
 DARK = ((92, 98, 136), (66, 72, 110), (42, 46, 80))
 PIT = ((36, 42, 84), (26, 30, 62), (18, 20, 44))
@@ -27,6 +28,9 @@ ARMS = {"L": ((2.52, .10, 5.10), (2.92, -.10, 3.42), (3.02, -.62, 1.92), (.02, -
 
 
 def prepare(b, clay):
+    for n in ("Crown", "CrownGlow"):                        # the stones that circle over it hung before its face
+        for v in b.pet.parts[n].verts:
+            v[2] += .62
     B.shed(b, ("Core", "Crown", "Flag", "Stones", "BodyGlow", "LegLGlow", "LegRGlow", "ArmLGlow", "ArmRGlow", "ForeLGlow", "ForeRGlow"), ("Body", "Arm", "Fore", "Shin"))
     b.pet.parts["Stones"].uvs = [False] * len(b.pet.parts["Stones"].uvs)
     X.drop(b, "BodyGlow", lambda mid, col: mid[1] < -.3)    # the old crack over its breast
@@ -55,18 +59,18 @@ def crater(f, at, r, top, c, lean):
 
 def head(b, clay):
     f, j = b.head, b.jaw
-    K.skull(f, STONE, rows=B.APE["skull"], wide=.98)
-    K.cheeks(f, STONE, rows=B.APE["cheek"], wide=.98, high=1.07)
-    K.jaw(j, STONE, rows=B.APE["jaw"], wide=1.02, high=1.04)
+    K.skull(f, BONE, rows=B.APE["skull"], wide=.98)
+    K.cheeks(f, BONE, rows=B.APE["cheek"], wide=.98, high=1.07)
+    K.jaw(j, BONE, rows=B.APE["jaw"], wide=1.02, high=1.04)
     # two heavy ridges, each a stone of its own: they fall to the nose, a notch between them, and end at the temples inside the width of the skull
-    B.tube(f, [(.045, -.93, .23), (.18, -.93, .35), (.46, -.76, .50), (.58, -.40, .55)], [(.07, .05), (.17, .145), (.18, .155), (.10, .09)], (0, -.5, 1), PALE, twin=True)
+    B.tube(f, [(.045, -.90, .37), (.18, -.90, .47), (.46, -.74, .60), (.58, -.40, .64)], [(.07, .05), (.13, .12), (.14, .13), (.09, .08)], (0, -.5, 1), PALE, twin=True)
     # the skull behind them is broken rock of four heights, no block wider than the head
     rock(f, (-.22, -.02), (.36, .31), .92, (.12, .78), -8, STONE)
     rock(f, (.31, .04), (.28, .36), .80, (-.18, .12), 10, ROCK(.20), .06)
     rock(f, (.02, .29), (.46, .21), .88, (.10, -.60), 5, ROCK(-.12), .14)
     rock(f, (.09, -.46), (.25, .20), .66, (.10, .24), 5, ROCK(.12), .18)
     crater(f, (-.22, -.03), .205, .92, (-.22, -.02), (.12, .78))
-    B.eyes(b, clay, STONE, STONE, DARK, PIT, GLOW, -14, -13, .70)
+    B.eyes(b, clay, BONE, DARK, DARK, PIT, GLOW, -14, -13, .92)
     B.tube(f, [(0, -.84, .26), (0, -.98, .06), (0, -.98, -.10)], [(.09, .06), (.16, .11), (.15, .07)], (0, -1, .1), BASALT)
     for x, h, w in ((.14, .20, .09), (.40, .34, .10)):      # stone teeth of the under jaw
         j.add((x, -1.0 + .6 * x * x, -.34 + h / 2), (w, .07, h / 2), (0, 0, 30 * x), ((236, 238, 248), (208, 210, 226), (164, 166, 190)), twin=True, part="JawFace", bev=.02)

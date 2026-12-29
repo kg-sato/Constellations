@@ -18,7 +18,7 @@ FACE, FACE_AT = 4.6, (0, -.6, -1.0)
 CLOSE = [("ShinFL", 3.6, 10, 45), ("Body", 6.4, 10, 100), ("Head", 7.0, 8, 60), ("Body", 6.4, 16, 160)]
 POSE = {"LegFL": (26, 0, 0), "ShinFL": (-22, 0, 0), "LegFR": (-22, 0, 0), "LegHL": (-22, 0, 0), "ShinHL": (20, 0, 0), "LegHR": (22, 0, 0), "Head": (8, 0, 10), "Jaw": (-6, 0, 0), "Tail": (0, 0, 20)}
 SHADE = .75
-HIDE = K.fur((255, 249, 238), (244, 230, 214), (208, 176, 158), (150, 112, 108))
+HIDE = K.fur((255, 246, 222), (252, 230, 190), (216, 174, 132), (152, 108, 90))
 CREAM, SAND = HIDE(.45), HIDE(.05)
 WOOL = [((255, 230, 122), c, (230, 146, 44)) for c in ((255, 204, 70), (252, 196, 60), (255, 212, 88), (248, 188, 54))]       # tones that lie close together
 UNDER = K.fur((250, 200, 70), (236, 168, 46), (196, 118, 34), (150, 78, 28))(0)
@@ -26,7 +26,7 @@ DARK, PIT = ((112, 62, 62), (78, 40, 46), (50, 26, 32)), ((48, 22, 30), (36, 16,
 HOOF = ((255, 214, 96), (232, 162, 44), (166, 96, 30))
 SPIRAL = [(0, (150, 64, 36)), (.10, (232, 142, 32)), (.34, (255, 198, 52)), (.66, (255, 232, 134)), (.86, (255, 178, 158)), (1, (255, 226, 214))]
 LIGHT, ROSE, METAL = (255, 72, 92), ((110, 24, 44), (206, 48, 70), (255, 130, 140)), ((226, 150, 36), (255, 200, 62), (255, 232, 138))
-P, HEAD_K = A((0, -2.03, 5.45)), 1.36
+P, HEAD_K = A((0, -2.12, 5.50)), 1.62
 LOOK, EYES = X.unit((.56, -.83, .02)), A((.44, -.64, .26))
 SPINE = [(0, -1.75, 3.55), (0, -1.25, 3.45), (0, -.4, 3.40), (0, .5, 3.36), (0, 1.3, 3.34), (0, 1.95, 3.22)]
 WIDE = [(.90, .95, 1.10), (1.26, 1.18, 1.24), (1.32, 1.18, 1.18), (1.26, 1.10, 1.06), (1.18, 1.04, 1.0), (.74, .70, .70)]
@@ -39,9 +39,9 @@ def spiral():
     """the line of the L horn as the carved one has it, in the space of the head -> (its places, the way the wheel looks, the middle of the wheel)"""
     turn_ = math.radians(40)
     out, back = A((math.cos(turn_), -math.sin(turn_), 0)), A((math.sin(turn_), math.cos(turn_), 0))
-    mid, up, t = A((1.62, .30, .20)), A((0, 0, 1.0)), np.linspace(0, 1, 26)
-    a, rad = math.radians(98) + 2 * math.pi * 2.15 * t, 1.46 * (1 - t) ** .86 + .14
-    wheel = mid + back * (-np.cos(a) * rad)[:, None] + up * (np.sin(a) * rad)[:, None] + out * (.62 * t ** 1.3)[:, None]
+    mid, up, t = A((1.50, .62, .34)), A((0, 0, 1.0)), np.linspace(0, 1, 26)
+    a, rad = math.radians(98) + 2 * math.pi * 2.15 * t, 1.00 * (1 - t) ** .86 + .10
+    wheel = mid + back * (-np.cos(a) * rad)[:, None] + up * (np.sin(a) * rad)[:, None] + out * (.46 * t ** 1.3)[:, None]
     return np.vstack([[(.20, -.16, .56), (.52, -.02, 1.02)], wheel]), out, mid
 
 
@@ -61,7 +61,7 @@ def head(b, clay):
     f.form([(-1.06, .24, .475, .17, .13, .04), (-1.24, .02, .335, .27, .19, .07), (-1.385, -.02, .20, .22, .16, .05)], DARK)       # the dark end of the nose
     f.add((.13, -1.412, .085), (.050, .03, .040), (0, 30, 12), PIT, twin=True, bev=0)
     e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, SAND)
-    K.eye_blocks(e, SAND, CREAM, DARK, PIT, fall=-17, slant=-16, s=.98)
+    K.eye_blocks(e, SAND, DARK, DARK, PIT, fall=-17, slant=-16, s=1.06)
     K.brow(f, CREAM, ((.10, -1.00, .52), (.24, -.82, .60), (.48, -.56, .66), (.72, -.16, .66)), .125, .090)
     H.leaf_ear(f, (.44, .18, .04), (1.12, .46, -.40), (.10, -1, .15), .125, (SAND, SAND, CREAM, CREAM), DARK)
     H.teeth(clay, j, ((.07, -1.15, -.13), (.19, -1.06, -.12)), -.27, .085, "JawFace", CREAM)
@@ -78,7 +78,7 @@ def head(b, clay):
     for i in range(n):
         for t, k in ((i / n, 1.0), ((i + .90) / n, .86)):
             line.append(f.at([np.interp(t, s, path[:, c]) for c in range(3)]))
-            size.append(((.47 * (1 - t) ** .74 * k + .015) * HEAD_K,) * 2)
+            size.append(((.34 * (1 - t) ** .74 * k + .015) * HEAD_K,) * 2)
             tones.append(H.fade(SPIRAL, (i + .5) / n))
     clay.tube("Head", line, size, f.R @ out, tones[:-1], twin=True)
     b.thread = path, s, out
@@ -133,15 +133,15 @@ def gear(b, clay):
     b.solid("HeadGlow", H.seat(f, F.gem((0, -.66, .72), (0, -.60, .80), 4, .28, .12, .12), lift=.06), LIGHT)
     # ---- the light of the galaxies: a thread along each horn, a burning star in its middle, small ones on its arms
     path, s, out = b.thread
-    _, thread = Z.ribbed(path, .47, 26, .10, 6, out, .95, .15, .74, .10, side=out, out=.98)
+    _, thread = Z.ribbed(path, .34, 26, .10, 6, out, .95, .15, .74, .10, side=out, out=.98)
     mid = spiral()[2]
     for q in (1, -1):
         m = A((q, 1, 1))
         b.solid("HornGlow", H.seat(f, thread if q > 0 else F.flip(thread)), LIGHT)
-        w, hub = X.unit(f.R @ (out * m)), f.at((mid + out * .62) * m)
-        b.solid("HornGlow", [F.gem(hub + w * .20, w, 8, .50 * HEAD_K, .21 * HEAD_K, .22), F.gem(hub + w * .12, w, 4, .80 * HEAD_K, .13 * HEAD_K, .10, 22)], LIGHT)
+        w, hub = X.unit(f.R @ (out * m)), f.at((mid + out * .46) * m)
+        b.solid("HornGlow", [F.gem(hub + w * .20, w, 8, .34 * HEAD_K, .15 * HEAD_K, .18), F.gem(hub + w * .12, w, 4, .54 * HEAD_K, .09 * HEAD_K, .08, 22)], LIGHT)
         for i in (4, 8, 12, 16, 20):
-            b.solid("HornGlow", [F.gem(f.at(path[i] * m) + w * (.47 * (1 - s[i]) ** .74 * HEAD_K + .03), w, 4, .27 - .008 * i, .085, .08)], LIGHT)
+            b.solid("HornGlow", [F.gem(f.at(path[i] * m) + w * (.34 * (1 - s[i]) ** .74 * HEAD_K + .03), w, 4, .27 - .008 * i, .085, .08)], LIGHT)
     # ---- Aries on both flanks: a bent line of four stars on the fleece
     lines, stars, _ = Z.sky(H.Ground(clay, "Body"), (0, .55, 3.62), (-1, 0, .0), [(-1.10, -.28, 1.3), (-.70, .16, 1.6), (.45, .42, 1.3), (1.30, -.10, 1.1)], [(0, 1), (1, 2), (2, 3)], 1.0, .09, .25, step=.18, lift=.07)
     b.solid("BodyGlow", lines + stars, LIGHT)

@@ -59,11 +59,9 @@ def head(b, clay):
     K.brow(f, TOP, ((.14, -.86, .32), (.31, -.78, .39), (.58, -.55, .52), (.84, -.16, .57)), .125, .085)
     for x, long in ((0, .40), (.155, .32)):                 # marks of white clay that run over the forehead
         clay.tube("Head", [f.at((x, y, z)) for y, z in ((-.68, .405), (-.50, .455), (-.68 + long * 1.6, .490))], [(.030 * HEAD_K, .02 * HEAD_K), (.046 * HEAD_K, .022 * HEAD_K), (.030 * HEAD_K, .02 * HEAD_K)], f.R @ A((0, 0, 1.0)), CREAM, twin=x > 0)
-    # two chisels above, two below, tusks beside them
-    clay.tube("HeadFace", [f.at((.135, y, z)) for y, z in ((-.98, -.12), (-1.07, -.34), (-1.08, -.62), (-1.02, -.86))], [(.112 * HEAD_K, .07 * HEAD_K), (.116 * HEAD_K, .075 * HEAD_K), (.112 * HEAD_K, .06 * HEAD_K), (.10 * HEAD_K, .02 * HEAD_K)],
+    # two short chisels
+    clay.tube("HeadFace", [f.at((.135, y, z)) for y, z in ((-.98, -.12), (-1.04, -.24), (-1.05, -.38), (-1.03, -.48))], [(.112 * HEAD_K, .07 * HEAD_K), (.116 * HEAD_K, .075 * HEAD_K), (.112 * HEAD_K, .06 * HEAD_K), (.10 * HEAD_K, .02 * HEAD_K)],
               f.R @ A((0, -1, 0)), [CHISEL[0], CHISEL[1], CHISEL[2]], twin=True)
-    clay.tube("JawFace", [j.at((.105, y, z)) for y, z in ((-.84, -.36), (-.89, -.14), (-.86, .10))], [(.088 * HEAD_K, .05 * HEAD_K), (.09 * HEAD_K, .05 * HEAD_K), (.08 * HEAD_K, .02 * HEAD_K)], j.R @ A((0, -1, 0)), [CHISEL[1], CHISEL[2]], twin=True)
-    H.horn(j, F.curve([(.36, -.48, -.38), (.78, -.86, -.40), (.92, -1.10, -.02), (.80, -1.20, .46)], 5), (0, 1, .3), .128, (IVORY[0], IVORY[1], IVORY[1], IVORY[2], IVORY[2]), "Jaw", slim=(1, .98, .86, .66, .38, .05))
     # the ruff of the cheeks, ears like shells
     for p, long in (((.70, .08, -.28), 1.15), ((.74, .06, -.02), 1.25), ((.68, .10, .24), 1.10)):
         o = X.unit((1, .1, p[2] * .8))
@@ -124,10 +122,6 @@ def gear(b, clay):
         put("Shin" + tag, X.cuff(c - (r, r * .94, .19), c + (r, r * .94, .19), HIDE, "gold", .09, .06, buckle=False, rivets=False))
         if tag[0] == "F":
             put("Shin" + tag, *X.jewel(c + (0, -r * .94 - .12, 0), (0, -1, 0), .19, GREEN, "gold", 8))
-    c = [b.jaw.at(p) for p in F.curve([(.36, -.48, -.38), (.78, -.86, -.40), (.92, -1.10, -.02), (.80, -1.20, .46)], 5)]
-    for i, k in ((1, .250), (2, .215)):
-        q = K.sleeve(c[i] * .92 + c[i + 1] * .08, c[i] * .40 + c[i + 1] * .60, b.jaw.R @ A((0, 1, .3)), k, k, (gold[0], gold[2], gold[1], gold[0]), ((0, -.04), (.14, .07), (.86, .07), (1, -.04)))
-        put("Jaw", q, X.mirror(q))
     put("EarL", G.place(G.earring(.34, G.GOLD, (70, 190, 120)), f.at((.88, .06, .56)), (0, -1, 0)))
     put("Tail", K.sleeve((0, 3.92, 3.18), (0, 4.10, 3.42), (0, -.6, .5), .82, .46, (gold[0], gold[2], gold[1], gold[0]), ((0, -.10), (.14, .12), (.86, .12), (1, -.10))))
     X.LEAN[0] = 0

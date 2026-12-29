@@ -40,6 +40,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local EggCard = require(script.Parent:WaitForChild("EggCard"))
+local PetInfo = require(script.Parent:WaitForChild("PetInfo"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local ShopScreen = {}
@@ -491,6 +492,19 @@ function ShopScreen.Build(body, args, api)
 		tapCard(f, function()
 			buy(e)
 		end)
+		-- the pet, and the button at its shoulder: what it can do (owner, 2026-12-29: "let the players view the capybaras stats before purchase")
+		local function stats()
+			Kit.Sfx("UIClick")
+			PetInfo.Open(inside.Pet, { Text = `{ROBUX} {Kit.Prices["Product:" .. e.Def.Id] or e.Def.PriceRobux}`, Buy = function()
+				buy(e)
+			end })
+		end
+		local hit = Instance.new("TextButton")
+		hit.Name, hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.AnchorPoint = "PetHit", "", 1, f.ZIndex + 41, Vector2.new(0.5, 0.5)
+		hit.Position, hit.Size, hit.Parent = UDim2.fromScale(px, 0.5), UDim2.fromScale(math.min(0.95 * k, 0.28), 1), f
+		hit.Activated:Connect(stats)
+		local sh = math.max(0.17, 0.8 * tapPx / h)
+		Kit.button(f, { Name = "Stats", Text = "STATS", Kind = "Sky", TSR = true, Corner = 0.3, Rect = { 0.7375 - 1.15 * sh * k, 0.06 + sh / 2, 2.1 * sh * k, sh }, ZIndex = f.ZIndex + 42, OnActivated = stats }) -- over the card's own tap area (Kit.tapCard, + 40): below it a tap here bought the bundle
 		return f
 	end
 

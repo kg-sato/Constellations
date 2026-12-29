@@ -39,7 +39,7 @@ SIZE = [(.44, .37), (.82, .64), (1.26, 1.01), (1.52, 1.36), (1.50, 1.38), (1.24,
 def prepare(b, clay):
     ice = lambda m, c: c[2] > c[0]                                                                             # noqa: E731
     S.start(b, clay, P, HEAD_K, TILT, GAPE, HINGE, EYES, LOOK, EYE_S, EYE, (146, 84, 54), ("RingGlow",),
-            {"Body": lambda m, c: abs(m[0]) > .3 or m[1] > 0, "Tail": ice, "Head": lambda m, c: True, "LegFL": ice, "LegFR": ice, "HeadFace": lambda m, c: abs(m[0]) > .85, "BodyGlow": lambda m, c: True})
+            {"Body": lambda m, c: abs(m[0]) > .3 or m[1] > 0, "Tail": ice, "Head": lambda m, c: m[2] > 4.9, "LegFL": ice, "LegFR": ice, "HeadFace": lambda m, c: abs(m[0]) > .85, "BodyGlow": lambda m, c: True})
 
 
 # ------------------------------------------------------------------------------------------------ the animal

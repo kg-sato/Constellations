@@ -87,5 +87,12 @@ Every finished head is drawn in along its own axes (`slim` in `_step.py`, for th
 - **The fierce cats, dogs and foxes have the lion's face too** (the owner, 28 December: "just do it without right now and see how it works. recorrect afterwards if its off"): `LIONS` in `_step.py` names them, with how long the muzzle is, how wide at its nose, how large the tusks. Shaped after his pictures by eye on the lion's measures, not measured for each kind. It hangs at the hinge of the creature's own jaw; `reseat()` moves marks, horns, ears and jewels from the old skin to the new one. A forehead without a mane rises in calm steps (`crown`).
 For another kind of animal: mark its places in its picture of `qa/refs_voxel/large`, solve them the same way, write its own measures.
 
+## 8d. Round things stay round, a face stands out (a look at all 141, 29 December)
+- **Steps are for fur, feathers and scales, not for what is round, thin or made.** Shells, balls, fins, wings of skin, fish, octopuses, insects, golems and machines broke into strips and crumbs. They keep the clear cut forms of version B: `smooth` in `OWN` of `_step.py` names the parts (a pattern, "." = all). Cats, dogs, bears, hoofed animals, most birds and dragons stay in steps.
+- **The face has another tone than the body**: gold under a crown of night (SunScarab), a pale mask (ScorpioScorpion, LeafsailAnt, LanternFirefly), a dark skull in light ice (CometTadpole), the lightest stone (CraterGolem).
+- **Nothing hangs before it**: horns, fists, stones and tusks that hid a face went out, back or got smaller (AriesRam, HarlequinShrimp, MeteorManta). One creature, one face: the lion skin on HerculesBeetle has shut eyes.
+- **It is the animal of its name**: CloverLadybug is a ladybird, OracleDolphin a dolphin. `MOVED` in a recipe lets a creature stand otherwise than its carved twin, with its own joints, effect places and size.
+- `python tools/art/beasts_voxel/_beside.py <name> <Id>[:pattern] ...` shows old beside new.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

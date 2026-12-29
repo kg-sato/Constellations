@@ -50,6 +50,19 @@ def prepare(b, clay):
     from beasts import _s15_sea as Y
     Y.lean(b, 21, (0, 0, 3))
     W.start(b, clay, P, HEAD_K, TILT, HINGE, GAPE, EYES, LOOK, DEEP[1], .42, .23, keep=("Lance", "Wake", "Pennon"))
+    p = b.pet.parts["Lance"]                                # the sword is what it is named for: twice as thick, white with golden grooves instead of sky on sky
+    v = A([tuple(q) for q in p.verts])
+    way = np.linalg.svd(v - v.mean(0), full_matrices=False)[2][0]
+    way = way if way @ (v[np.argmax(np.linalg.norm(v - A(tuple(p.pivot)), axis=1))] - A(tuple(p.pivot))) > 0 else -way
+    at = (v - A(tuple(p.pivot))) @ way
+    for q, w, t in zip(p.verts, v, at):
+        c = A(tuple(p.pivot)) + way * t
+        q[:] = c + (w - c) * float(np.interp(t, (1.0, 1.8), (1.15, 2.1)))
+    for i, f in enumerate(p.faces):
+        c, t = A(p.cols[i], float), at[list(f)].mean()
+        if t > 1.0:
+            light = c.reshape(-1, 3).mean() / 255
+            p.cols[i] = (255, 206, 84) if light < .52 else (255, 252, 240)
 
 
 # ------------------------------------------------------------------------------------------------ the animal

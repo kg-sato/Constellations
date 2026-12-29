@@ -65,8 +65,6 @@ def head(b, clay):
     K.brow(f, TOP, ((.24, -.92, .36), (.40, -.84, .44), (.66, -.64, .54), (.88, -.24, .54)), .125, .085)
     for s in (1, -1):                                       # the great front teeth
         clay.tube("HeadFace", [f.at((.135 * s, y, z)) for y, z in ((-1.34, -.20), (-1.42, -.36), (-1.43, -.56))], [(.11 * HEAD_K, .07 * HEAD_K), (.115 * HEAD_K, .07 * HEAD_K), (.10 * HEAD_K, .04 * HEAD_K)], f.R @ A((0, -1, 0)), IVORY[2])
-    H.horn(j, F.curve([(.42, -.86, -.42), (.86, -1.22, -.56), (1.14, -1.62, -.30), (1.10, -1.92, .34)], 5), (0, .4, -1), .160, (IVORY[0], IVORY[1], IVORY[1], IVORY[2], IVORY[2]), "Jaw", slim=(1, .98, .88, .68, .40, .05))
-    H.horn(j, ((.46, -.58, -.42), (.84, -.80, -.50), (1.04, -1.02, -.28), (1.04, -1.12, .08)), (0, .4, -1), .095, IVORY, "Jaw", slim=(1, .90, .60, .08))
     # a beard of moss
     for i in range(4):
         H.fringe(clay, "Jaw", j.at((.42 - .07 * i, -.42 - .24 * i, -.56 - .02 * i)), j.R @ A((1, -.25 * i, -.3)), (.95, 1.15, 1.30, 1.40)[i], .25, LEAF[i % 2], flow=(-.10, .18, -1), lift=.12)
@@ -106,12 +104,6 @@ def gear(b, clay):
         t = (1.20 - .15) / (k[2] - .15)
         c = A((x * (1 - t) + k[0] * t, y * (1 - t) + k[1] * t, 1.20))
         put("Shin" + tag, X.cuff(c - (r * .88, r * .94, .22), c + (r * .88, r * .94, .22), OLD, BRONZE, .09, .06, stitches=False, buckle=tag[0] == "F"))
-    c = [b.jaw.at(p) for p in F.curve([(.42, -.86, -.42), (.86, -1.22, -.56), (1.14, -1.62, -.30), (1.10, -1.92, .34)], 5)]
-    for t, w in ((.9, .262), (1.7, .245)):                  # rings of bronze on the tusks
-        i = int(t)
-        a, z = c[i] + (c[i + 1] - c[i]) * (t - i), c[i] + (c[i + 1] - c[i]) * min(1, t - i + .42) if t - i < .6 else c[i + 1] + (c[i + 2] - c[i + 1]) * .32
-        q = K.sleeve(a, z, b.jaw.R @ A((0, .4, -1)), w, w, (BRONZE[0], BRONZE[2], BRONZE[1], BRONZE[0]), ((0, -.04), (.14, .06), (.86, .06), (1, -.04)))
-        put("Jaw", q, X.mirror(q))
     X.LEAN[0] = 0
 
 

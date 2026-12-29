@@ -21,6 +21,8 @@ POSE = {"LegFL": (0, 0, 16), "ShinFL": (-14, 0, 0), "LegFR": (0, 0, 14), "LegHL"
         "JawR": (0, 0, -14), "WingL": (0, -20, 8), "WingR": (0, 20, -8)}
 SHADE = .75
 SHELL = K.fur((150, 134, 170), (78, 66, 92), (42, 34, 54), (22, 18, 32))
+MASK = SHELL(.85)                                           # its own face, lighter than the armour
+MASK = SHELL(.85)                                           # its own face, lighter than the armour
 TOP, HIDE, LOW, NIGHT = SHELL(.40), SHELL(), SHELL(-.42), SHELL(-.90)
 GOLD = ((255, 232, 126), (240, 182, 52), (176, 108, 30))
 OLD = ((246, 206, 92), (206, 146, 40), (142, 84, 28))
@@ -45,7 +47,7 @@ for s_, t_ in ((1, "L"), (-1, "R")):
     LEGS["F" + t_] = A(((1.35 * s_, -.85, 1.75), (2.75 * s_, -1.65 - .3 * s_, 2.55), (3.35 * s_, -2.35 - .3 * s_, 0)))
     LEGS["H" + t_] = A(((1.45 * s_, 1.55, 1.45), (2.85 * s_, 2.35 + .3 * s_, 2.15), (3.35 * s_, 3.35 + .3 * s_, 0)))
 R_LEG = .46
-HEAD_K, LOOK, EYES = 1.20, X.unit((.50, -.86, .04)), A((.54, -.62, .15))
+HEAD_K, LOOK, EYES = 1.36, X.unit((.50, -.86, .04)), A((.54, -.62, .15))
 GREAT = [tp(0, -1.45, 3.45), tp(0, -2.20, 4.70), tp(0, -3.70, 5.58), tp(0, -5.10, 5.40), tp(0, -6.05, 4.45)]
 # a wing case: a = degrees from the top, y along the body, up = above it; a little open, then tilted with the body
 Y = (-.25, .35, 1.2, 2.2, 3.1, 3.75)
@@ -66,7 +68,7 @@ def prepare(b, clay):
     b.level = Frame(clay, "Body", tp(0, 0, 0), R=LEAN)
     R = K.turn((TILT + 6, 0, 0))
     b.head = Frame(clay, "Head", tp(0, -1.75, 1.70), R=R, k=HEAD_K)
-    b.lion = Frame(clay, "Horn", tp(0, -1.62, 2.98), R=LEAN @ K.turn((12, 0, 0)), k=1.22)
+    b.lion = Frame(clay, "Horn", tp(0, -1.40, 3.22), R=LEAN @ K.turn((2, 0, 0)), k=1.12)
     K.eye_place(b, b.head.at(EYES), R @ LOOK, .34, .19, LOW[1])
 
 
@@ -79,9 +81,9 @@ HEAD = dict(                                                # a broad low shield
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=.92)
+    K.skull(f, MASK, rows=HEAD["skull"])
+    K.cheeks(f, SHELL(.55), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK), MASK, NIGHT, HIDE, PIT, fall=-17, slant=-16, s=1.20)
     K.brow(f, GOLDEN(.2), ((.05, -.98, .22), (.24, -.86, .40), (.56, -.60, .56), (.92, -.22, .66)), .150, .100)
     # the mouth: a lip below the shield, light behind it, two feelers that hang down
     f.add((0, -.62, -.47), (.30, .28, .06), tone=LOW, bev=.04)
@@ -99,9 +101,8 @@ def lion(b, clay):
     K.cheeks(f, GOLDEN(), "cat")
     K.lips(f, GOLDEN(.3), "cat")
     at, way = A((.44, -.60, .19)), X.unit((.50, -.86, .06))
-    e = K.eye_frame(clay, "Horn", f.at(at), f.R @ way, GOLDEN())
-    K.eye_blocks(e, GOLDEN(), GOLDEN(-.3), GOLDEN(-.5), PIT, fall=-17, slant=-16, s=1.0)
-    e.add((0, .075, -.015), (.27, .02, .13), (0, 0, 0), SHINE, part="HornGlow", bev=0)
+    e = K.eye_frame(clay, "Horn", f.at(at), f.R @ way, GOLDEN())                      # a skin that is worn: its eyes are shut, the only face is that of the beetle below it
+    clay.tube("Horn", [e.at(p) for p in ((-.30, -.10, -.10), (-.05, -.13, -.13), (.24, -.10, -.02), (.40, -.02, .08))], [(.03, .03), (.055, .05), (.05, .05), (.02, .02)], e.R @ A((0, -1.0, 0)), NOSE, twin=True)
     K.brow(f, GOLDEN(.5), ((.04, -.92, .27), (.22, -.80, .42), (.52, -.50, .58), (.80, -.12, .66)), .150, .105)
     f.add((0, -1.065, .125), (.150, .095, .070), tone=NOSE, bev=.045)
     f.add((.070, -1.172, .12), (.034, .025, .030), (0, -18, 10), PIT, twin=True, bev=0)
@@ -170,6 +171,9 @@ def gear(b, clay):
     K.spark(b, b.head.at(EYES), b.head.R @ LOOK, .034)
     gold = X.tones("gold")
     ring, slope = (gold[2], gold[1], gold[2], gold[0]), ((0, -.05), (.2, .10), (.8, .10), (1, -.05))
+    b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
+    b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
+    b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
 
     def cuff(at, t, w, h, long, part, side=(1.0, 0, 0)):    # round a horn: half sizes w along side, h in its plane
         p, d, q = at(t)

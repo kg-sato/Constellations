@@ -13,7 +13,6 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
-local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local UI = script.Parent
 local Kit = require(UI:WaitForChild("ScreenKit"))
@@ -70,8 +69,8 @@ local function column(tile, pet, cw, ch, mine)
 	local stopPet = nil
 
 	-- the words, one under the other in the lower part
-	local rows = { { "Name", 1.35 }, { "Tier", 0.95 }, { "Odds", 1.45 }, { "Stats", 1.05 } }
-	local sum, y = 0, 0.62
+	local rows = if w.OneIn then { { "Name", 1.35 }, { "Tier", 0.95 }, { "Odds", 1.45 }, { "Stats", 1.05 } } else { { "Name", 1.5 }, { "Tier", 1.05 }, { "Stats", 1.25 } } -- one that is only sold has no odds
+	local sum, y = 0, if w.OneIn then 0.62 else 0.68
 	for _, r in rows do
 		sum += r[2]
 	end
@@ -120,9 +119,10 @@ local function column(tile, pet, cw, ch, mine)
 		found += 1
 	end
 	local own = { SpeciesId = pet.SpeciesId, SizeTier = pet.SizeTier, MutMod = pet.MutMod }
-	local earns = LuckMath.PedestalIncome(own, 0, found, 1, Kit.Num("BestZone", 1))
-	local money = chip(0.245, 0.41, "icon_cash", "$" .. UITheme.fmtShort(earns) .. "/s", MONEY)
-	local gives = def and GIVES[def.Role]
+	local earns = Kit.PetIncome(own, found)
+	local sold = def and def.Exclusive
+	local money = chip(if sold then 0.5 else 0.245, if sold then 0.62 else 0.41, "icon_cash", "$" .. UITheme.fmtShort(earns) .. "/s", MONEY)
+	local gives = def and not sold and GIVES[def.Role]
 	if gives then
 		local v = PetsConfig.EquipStatsFor(def.Id, pet.SizeTier, pet.MutMod)[gives[2]]
 		chip(0.72, 0.48, gives[1], if gives[2] == "Luck" then string.format("+%s Luck", tostring(math.round(v * 100) / 100)) else string.format("+%d%% %s", math.round(v), gives[3]), C.White)
@@ -140,10 +140,13 @@ local function column(tile, pet, cw, ch, mine)
 		if w.Id then
 			stopPet = Kit.petPreview(vf, w.Id, pet.SizeTier, pet.MutMod)
 		end
-		if not line or calm() then
+		if calm() then
 			return
 		end
 		UITheme.countTo(money, 0, earns, 0.8, { Prefix = "$", Suffix = "/s" })
+		if not line then
+			return
+		end
 		line.Alpha(0)
 		local heard = 0
 		line.Count(w.OneIn, climb(w.OneIn), function(i, all)
@@ -177,6 +180,8 @@ local function column(tile, pet, cw, ch, mine)
 	col.OneIn = w.OneIn or 0
 	return col
 end
+
+CallBackCard.Column = column -- UI/PetInfo stands a pet in one too
 
 function CallBackCard.Open(o)
 	local lp = Players.LocalPlayer

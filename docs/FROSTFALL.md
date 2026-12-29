@@ -9,8 +9,8 @@ For three weeks **Boreas, the mighty north wind** (a broad, bearded wind spirit 
 | Reward | Snowflakes | What it does |
 |---|---|---|
 | **Olympus Potion** | 300 | He drinks it at once. One of the three clouds of the next rescue holds a pet rolled with x1,000 luck: a Mythic for sure and 1 in 10 a Secret in sections 1 to 4, 2 in 9 in sections 5 to 8, always a Secret from section 9. Until then he glows gold. |
-| **Frost Mammoth** | 1,500 | The event's own pet, once a season. It earns like a Divine of the player's best section. |
-| **Snow Leopard** | 750 | The second pet that exists nowhere else, once a season. It earns like a Sacred of the player's best section. |
+| **Frost Mammoth** | 1,500 | The event's own pet, once a season. It earns 200 percent of the player's best other pet, twice that while an event is on, and brings 25 percent more Snowflakes. |
+| **Snow Leopard** | 750 | The second pet that exists nowhere else, once a season. It earns 150 percent of the player's best other pet, twice that while an event is on. |
 | **Frozen Pet** | 100 | A pet of the best section, always with one of the three modifiers. |
 | **Freeze a Pet** | 250 | He picks one of his own pets without a modifier, and it gets one of the three for good: Flurry 70 %, Blizzard 25 %, Borealis 5 %. |
 | **Snow Trail** | 200 | Snow falls from his wings in the hub and in flight, for everybody to see. Bought once, his for good; the card then switches it on and off, and so does Settings, Wing Effects, also after the event. |
