@@ -72,7 +72,7 @@ local function facts(ship)
 	local minutes = math.ceil(AirshipConfig.At(ship, "Speed", "Seconds") / 60)
 	return {
 		{ "icon_pets", "Crew", AirshipConfig.At(ship, "Cabin", "Slots") .. " pets you do not use", 2 },
-		{ "icon_crate", "Flight Boosts", `one every {minutes} minutes, even offline`, 2 },
+		{ "icon_crate", "Flight Perks", `money, luck, big pets and more, every {minutes} minutes`, 2 },
 		{ "icon_tre_crown", "Treasures", #AirshipConfig.Treasures .. " to find", 1 },
 	}
 end

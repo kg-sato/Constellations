@@ -124,7 +124,7 @@ REST = [
         C("Solar", ("PC", "event_Solar")), C("Storm", ("PC", "event_Storm"), ("Phone", "event_Storm|event_Storm_v1", "phone_20x9")), C("Eclipse", ("PC", "event_Eclipse")), C("Boreas", ("PC", "event_Frost")),
         C("Frostfall begins", ("PC", "frostintro")), C("Olympus Potion", ("The film", "potion"), ("The sign opens", "file:overlap/*/pc_16x9_potion_drinks.png"), ("In the pill", "file:overlap/*/pc_16x9_potion_in_pill.png"))], "Sky events"),
     ("covers", "Clouds that cover the screen", "", [C(f"Cover {i}", ("PC", f"cover_v{i}"), look=False) for i in range(1, 5)], "Cloud covers"),
-    ("windows", "Windows", "", [C(n, ("Crates opened", "file:warp_ship/5_crates_open.png"), ("What waits, in the pill", "file:warp_ship/6_pill.png"), ("Trips", "file:warp_ship/2_window.png"), ("Upgrades", "file:warp_ship/6_upgraded.png"), ("Phone", "file:warp_ship/10_phone_window.png"))
+    ("windows", "Windows", "", [C(n, ("Crates opened", "file:airship_page/pc_open_many.mp4"), ("Crates opened, phone", "file:airship_page/phone_open_many.mp4"), ("What waits, in the pill", "file:warp_ship/6_pill.png"), ("Trips", "file:warp_ship/2_window.png"), ("Upgrades", "file:warp_ship/6_upgraded.png"), ("Phone", "file:warp_ship/10_phone_window.png"))
         if w == "Airship" else C(n, ("The clock at the bottom, PC", "file:review/ui/pc_hud.png"), ("The clock, phone", "file:review/ui/phone_hud.png"), *window(w, n)["v"]) if w == "Frost"
         else window(w, n, **({"look": False} if w in ("Settings", "AutoDelete", "SkyTree") else {"fresh": 1})) for w, n in WINDOWS.items()], "Windows"),
     ("signs", "On the screen while playing", "", [
@@ -232,7 +232,7 @@ def pages():
     new, rest = [section(*s) for s in NEW], [section(*s) for s in REST]
     titles = {s[1]: s[0] for s in NEW + REST} | {"Wings": "wings"}
     notes = []
-    rows = re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES_4.md"), re.M)  # only the last round: he has judged the ones before it
+    rows = re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \| (.+?) \|$", read("docs/REVIEW_NOTES_5.md"), re.M)  # only the last round: he has judged the ones before it
     for n, what, words, state in rows:
         if what in {q["w"] for q in notes}:
             continue

@@ -2940,11 +2940,21 @@ end
 -- creatures on a card that all live at once (UI/EggCard): moved as in the world, breath, wings, mane and eyes, before the camera and in the place
 -- the card gave them. every = seconds between two poses; paint: now and then it makes its own move, whose effects the card paints
 -- (CreatureMoves, Handle.paint). While a card is out of sight they rest.
+-- stage = one ViewportFrame for several of them. Measured 2026-12-29: at the lowest graphics levels (1 to 3, many a phone) Roblox draws one of the
+-- ViewportFrames in sight a frame, still ones too, at 4 two, from 7 on all of them; the egg card's 13 got 5 pictures a second each. So the
+-- creature is fitted into its own vf first, and moves over to the stage at the same place and size once it has its outline. turn = radians a second: not a creature but
+-- a thing that turns (the egg).
 local cards: { [ViewportFrame]: any } = {}
-function M.CardPet(vf: ViewportFrame, every: number, paint: any?): () -> ()
-	local model = tileModel(vf)
+function M.CardPet(vf: ViewportFrame, every: number, paint: any?, stage: ViewportFrame?, turn: number?): () -> ()
+	local model = if turn then vf:FindFirstChildOfClass("Model") else tileModel(vf)
 	if not model then
 		return function() end
+	end
+	if turn then
+		cards[vf] = { turn = turn, stage = stage, at = model:GetPivot(), every = every, owed = every, ink = { vf = vf, model = model, rig = {}, cam = vf.CurrentCamera, size0 = {}, v = { rim = 0 } } }
+		return function()
+			cards[vf] = nil
+		end
 	end
 	local rig = makeRig(model)
 	rig.open, rig.every = true, every -- its wings spread
@@ -2954,7 +2964,7 @@ function M.CardPet(vf: ViewportFrame, every: number, paint: any?): () -> ()
 			rig.move.paint = paint
 		end
 	end
-	cards[vf] = { rig = rig, at = model:GetPivot(), every = every, owed = math.random() * every, next = os.clock() + 2.5, fly = rig.gait.home == "hover" or rig.gait.home == "air",
+	cards[vf] = { rig = rig, stage = stage, at = model:GetPivot(), every = every, owed = math.random() * every, next = os.clock() + 2.5, fly = rig.gait.home == "hover" or rig.gait.home == "air",
 		ink = { vf = vf, model = model, rig = rig, cam = vf.CurrentCamera, size0 = {}, v = { rim = 0 } } } -- what PetMenuLife.Outline asks of a menu
 	return function()
 		stopMove(rig)
@@ -2962,7 +2972,35 @@ function M.CardPet(vf: ViewportFrame, every: number, paint: any?): () -> ()
 	end
 end
 
+-- from its own vf to the stage: as far away as gives it the same size there, turned to the camera as it was
+local function joinStage(vf: ViewportFrame, c: any)
+	local stage: ViewportFrame, ink = c.stage, c.ink
+	c.stage = nil
+	local own, cam = vf.CurrentCamera :: Camera, stage.CurrentCamera :: Camera
+	local function focal(f: ViewportFrame, camera: Camera): number
+		return f.AbsoluteSize.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)))
+	end
+	local far = focal(stage, cam)
+	local mid = vf.AbsolutePosition + vf.AbsoluteSize / 2 - stage.AbsolutePosition - stage.AbsoluteSize / 2
+	local dir = Vector3.new(mid.X, -mid.Y, -far)
+	local away = -own.CFrame:PointToObjectSpace(ink.model:GetBoundingBox().Position).Z
+	local back = away * far / focal(vf, own) * dir.Magnitude / far - away
+	c.at = cam.CFrame * CFrame.lookAt(Vector3.zero, dir) * CFrame.new(0, 0, -back) * own.CFrame:Inverse() * c.at
+	local world = PetMenuLife.World(stage)
+	ink.model.Parent, ink.mirror.model.Parent = world, world
+	ink.vf, ink.cam = stage, cam
+	vf.Visible = false -- an empty one takes its turn all the same
+end
+
 local function stepCard(vf: ViewportFrame, c: any, now: number)
+	if c.stage and c.ink.mirror and c.stage.AbsoluteSize.Y > 0 then
+		joinStage(vf, c)
+	end
+	if c.turn then
+		c.ink.model:PivotTo(c.at * CFrame.Angles(0, c.turn * now, 0))
+		PetMenuLife.Outline(c.ink, vf.Parent)
+		return
+	end
 	local rig: Rig, a, move = c.rig, c.rig.gait, c.rig.move
 	if move and not move.on and now >= c.next then
 		c.next = now + 10 + math.random() * 4
@@ -2992,7 +3030,7 @@ end
 local function stepCards(dt: number, now: number)
 	for vf, c in cards do
 		c.owed += dt
-		if c.owed >= c.every and tileSeen(vf) then
+		if c.owed >= c.every and tileSeen(c.ink.vf) then
 			local ok, err = pcall(stepCard, vf, c, now)
 			c.owed = 0
 			if not ok then -- it stands still from now on; the others live on

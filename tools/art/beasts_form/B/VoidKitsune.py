@@ -56,7 +56,7 @@ def head(b):
     # paint on the porcelain: three strokes a cheek, the middle one of gold; two down the nose
     for i, z in enumerate((.055, -.075, -.205)):
         U.stroke(h, [(.375, -.70 + .02 * i, z - .05), (.500, -.44, z), (.575, -.16 - .03 * i, z + .035)], .034, (1, -.45, .10), CLAW if i == 1 else VIOLET, True)
-    U.stroke(h, [(.085, -.92, .385), (.105, -1.18, .310), (.070, -1.42, .262)], .028, (.2, -.2, 1), VIOLET, True)
+    U.stroke(h, [(.085, -.92, .385), (.100, -1.06, .345), (.088, -1.20, .305)], .028, (.2, -.2, 1), VIOLET, True)
     # locks that stand out behind the mask
     for p, d, long, w in (((.44, .10, .02), (.62, 1, .06), 1.15, .22), ((.40, .12, -.24), (.50, 1, -.34), 1.10, .20), ((.30, .24, .40), (.36, 1, .22), 1.15, .22)):
         p, d = A(p), X.unit(d)

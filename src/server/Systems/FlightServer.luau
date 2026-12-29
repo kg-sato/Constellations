@@ -32,6 +32,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScri
 local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
+local AirshipConfig = require(Config:WaitForChild("AirshipConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local SectionAhead = require(script.Parent:WaitForChild("SectionAhead", 10) :: ModuleScript) :: any
@@ -421,6 +422,11 @@ local function land(player: Player, run: Run, claimedS: number)
 	local boosts = {}
 	if sail then
 		table.insert(boosts, { Text = "x" .. num(sail.M, 1) .. " Airship", Kind = "Gold", Icon = "icon_ship_sails" })
+		for _, perk in AirshipConfig.PerksIn(sail) do
+			if perk.Kind ~= "Perfect" then -- that one stands there as any perfect start
+				table.insert(boosts, { Text = perk.Name, Kind = "Sky", Icon = perk.Icon })
+			end
+		end
 	end
 	if stardustMult > 1 then
 		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
@@ -443,6 +449,11 @@ local function land(player: Player, run: Run, claimedS: number)
 			if skipped > 0 then
 				pm.AddStardust(player, skipped, "Gameplay", "WarpRings")
 				run.RingStardust += skipped
+			end
+			local more = if sail and sail.Rings then math.floor(run.RingStardust * (num(sail.Rings, 1) - 1)) else 0 -- the airship's perk
+			if more > 0 then
+				pm.AddStardust(player, more, "Gameplay", "AirshipRings")
+				run.RingStardust += more
 			end
 			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")
 			pm.AddWingPower(player, wingPower, "FlightLanding")
@@ -496,7 +507,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		local first = (run.Intro or paid) and type(data) == "table" and data.IntroDone == false
 		if first or paid then
 			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, landingLuck, run.RunId,
-				if first then STARTER_PET else nil, forced, run.Frost)
+				if first then STARTER_PET else nil, forced, run.Frost, sail)
 			offer = if okO and type(masked) == "table" then masked else nil
 		end
 	else
@@ -657,11 +668,16 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		return
 	end
 	lastLaunch[player] = now
+	local okN, waiting = call("AirshipServer", "NextBoost", player)
+	local sure = okN and type(waiting) == "table" and waiting.Perfect == true -- the airship's perk: a perfect start wherever he stops the bar
+	if sure then
+		timingName = "Perfect"
+	end
 
 	-- timing trust: shadow-score > 80 % Perfect over the last 20 launches (no gameplay change)
 	local hist = timingHist[player] or {}
 	timingHist[player] = hist
-	table.insert(hist, timingName == "Perfect")
+	table.insert(hist, timingName == "Perfect" and not sure)
 	if #hist > TIMING_WINDOW then
 		table.remove(hist, 1)
 	end

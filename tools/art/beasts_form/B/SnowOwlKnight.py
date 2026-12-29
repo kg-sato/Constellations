@@ -41,12 +41,9 @@ def head(b, clay):
     f = b.head
     # a round white head; before it the two halves of the face, each one closed shallow dish with a clean rim, a dark one behind it as an outline
     K.skull(f, MIST, rows=[(.60, -.28, .40, .46, .38, .15), (.32, -.44, .54, .66, .52, .20), (-.08, -.46, .58, .72, .56, .20), (-.38, -.42, .52, .64, .48, .16), (-.52, -.34, .44, .52, .38, .13)])
-    W.dish(f, (.35, .0), ((.70, -.16), (.845, -.26), (.86, -.34), (.76, -.41)), (BAR, BAR, BAR), top=.46, inner=-.045)
-    W.dish(f, (.35, .0), ((.60, -.27), (.735, -.37), (.76, -.44), (.67, -.49), (.30, -.545)), (SILVER, SILVER, SILVER, WHITE), top=.40)
-    W.eye(f, sys.modules[__name__], WHITE, BAR, PIT, -15.5, 1.60)
-    # the beak: a lance of silver in one piece, the short lower half under it
-    W.bill(f, ((-.46, .16, .21, .23), (-.80, .13, .185, .195), (-1.16, .01, .120, .125), (-1.46, -.13, .060, .062), (-1.67, -.27, .010, .010)), (SILVER,) * 4, cut=.62)
-    clay.tube("Head", [f.at(q) for q in ((0, -.44, -.18), (0, -.72, -.19), (0, -1.02, -.24))], [(.11 * HEAD_K, .13 * HEAD_K), (.075 * HEAD_K, .09 * HEAD_K), (.02 * HEAD_K, .02 * HEAD_K)], (1, 0, 0), STEEL)
+    W.owl(f, rim=BAR, disc=SILVER, heart=WHITE, brow=STEEL)   # the face is built by tools/art/beasts_voxel/_step.py: owl_face()
+    # the beak: short and hooked, of dark steel
+    W.bill(f, ((-.62, -.02, .10, .12), (-.90, -.03, .12, .125), (-1.01, -.10, .09, .09), (-1.03, -.21, .055, .05), (-.97, -.30, .015, .015)), (BAR,) * 4)
     # the helmet: a cap of steel in one piece that covers brow and nape, a comb along its middle, a brow guard like spread wings
     K.skull(f, STEEL, rows=[(.74, -.20, .30, .50, .40, .15), (.46, -.02, .64, .72, .54, .20), (.02, .20, .79, .82, .58, .20), (-.38, .32, .74, .76, .52, .16), (-.60, .40, .62, .62, .42, .10)])
     clay.tube("Head", [f.at((0, y, z)) for y, z in ((-.62, .56), (-.36, .78), (.02, .84), (.44, .72), (.74, .36))], [(.05 * HEAD_K, .035 * HEAD_K), (.085 * HEAD_K, .045 * HEAD_K), (.09 * HEAD_K, .045 * HEAD_K), (.08 * HEAD_K, .045 * HEAD_K), (.04 * HEAD_K, .035 * HEAD_K)], (1, 0, 0), SILVER)

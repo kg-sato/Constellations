@@ -786,6 +786,9 @@ end
 
 local function resolveTiming(now: number)
 	local offset = (now - timingStart) % (2 * HALF_CYCLE) - HALF_CYCLE
+	if Players.LocalPlayer:GetAttribute("ShipPerfect") == true then -- the airship's perk: the bar stops at its best wherever he presses
+		offset = 0
+	end
 	local t = 1 - math.abs(offset) / HALF_CYCLE
 	local timing = bandTiming(t)
 	autoPress = nil

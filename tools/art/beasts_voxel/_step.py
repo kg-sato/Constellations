@@ -321,7 +321,8 @@ SOFT = ("lock", "strands", "vane", "spike", "skin", "horn", "web", "hair", "coat
 STEP = [.2]                 # the step of the body
 HOW = {}
 FINE_FACE = dict(tidy=0, slab=2)                            # a narrow snout, a brow that carries something: the calm of the heads would eat it
-OWN = dict(WishingStarfish=dict(great=1), BubblePuffer=dict(lean=2, patch=60), CraterGolem=dict(patch=70), AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
+OWN = dict(WishingStarfish=dict(great=1), BubblePuffer=dict(lean=2, patch=60), CraterGolem=dict(patch=70), AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), HoverBot=dict(fierce=1, visor=1, eye=1.15), VortexOctopus=dict(fierce=1, eye=1.7), SpiralNautilus=dict(fierce=1, eye=1.7), GoldenRobin=dict(fierce=1, eye=1.15), SapdropGecko=dict(fierce=1, eye=1.15),
+           RainbowPegasus=dict(fierce=1, eye=1.15), KaleidoChameleon=dict(fierce=1, eye=1.25), UmbraRaven=dict(eye=1.4), HalcyonKingfisher=dict(eye=1.35), NectarHummingbird=dict(eye=1.4), AriesRam=dict(eye=1.25), AlienJelly=dict(eye=1.25), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
 for _n in ("CloudPuppy PolarisBear SlumberKoala StarHamster PlanetOtter EarthdiverBeaver DewdropCapybara AngelCapybara GumdropFrog SabreCub SnowLeopard AstroCat BlazePanda NeonAxolotl "
            "SirenManatee GravitonHippo MoonRabbit").split():      # round heads by nature: drawn in more than the others
     OWN[_n] = dict(OWN.get(_n, {}), slim=1.25)
@@ -815,6 +816,9 @@ def paw(self, part, x, y, xs, w, sole, claw, web=None, wide=.41, long=1.0, high=
 
 def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     """the kit cuts an almond window into a closed frame; here only the bulk of that frame stays, and the eye is drawn on its front"""
+    s *= HOW.get("eye", 1)                                  # how much larger than the kit had them
+    if HOW.get("fierce"):
+        slant, fall = min(slant, -14), min(fall, -16)
     EYES.append(dict(e=e, coat=coat, brow=brow, lid=lid, dark=dark, fall=fall, slant=slant, s=s))
     ring = lambda y, x0, x1, z0, z1, c: [e.at(A((x, y, z)) * s) for x, z in ((x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c), (x0 + c, z0), (x1 - c, z0))]      # noqa: E731
     n = len(EYES_OF(e.clay).forms)
@@ -899,14 +903,14 @@ def other_eyes(b, lids):
         p = parts[name]
         v, look = A([tuple(q) for q in p.verts]), unit(p.offs[0])
         x = unit(np.cross((0, 0, 1.0), look))
-        x = x if x[1] > 0 else -x
+        x = x if (x[1] if abs(x[1]) > .3 else x[0] * mid[0]) > 0 else -x            # to the temple
         z = np.cross(x, -look)
         wide = np.ptp(v @ x)
-        near = np.vstack([A([tuple(q.verts[i]) for f in q.faces for i in f]) for n, q in parts.items() if q.kind != "lid" and q.faces and (n == p.parent or n.startswith((p.parent, "Eye" + name[3:])))])
+        near = np.vstack([A([tuple(q.verts[i]) for f in q.faces for i in f]) for n, q in parts.items() if q.kind != "lid" and q.faces and (n == p.parent or n.startswith((p.parent,) if HOW.get("visor") else (p.parent, "Eye" + name[3:])))])
         d = near - mid
         flat_ = d - np.outer(d @ look, look)
         front = max([0.0, *(d @ look)[(np.linalg.norm(flat_, axis=1) < .42 * wide) & (d @ look < .8 * wide)]])
-        out.append(dict(o=mid + look * (front + .02), R=np.stack([x, -look, z if z[2] > 0 else -z], 1), k=.52 * wide / .40, part=p.parent, slant=0, lid=[A(p.cols[0], float)] * 3, plane=0.0, name=name))
+        out.append(dict(o=mid + look * (front + .02), R=np.stack([x, -look, z if z[2] > 0 else -z], 1), k=.52 * wide / .40 * HOW.get("eye", 1), part=p.parent, slant=-14 if HOW.get("fierce") else 0, lid=[A(p.cols[0], float)] * 3, plane=0.0, name=name))
     return out
 
 
@@ -941,6 +945,9 @@ def draw_eyes(b):
         if still:
             eye = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]
             glow = e["part"] + "Glow" if e["part"] + "Glow" in parts else eye
+            old = min((n for n, p in parts.items() if re.fullmatch(r"Eye[LR]\d*", n) and p.verts), key=lambda n: np.linalg.norm(np.mean([tuple(v) for v in parts[n].verts], 0) - e["o"]), default=None)
+            if old and np.linalg.norm(np.mean([tuple(v) for v in parts[old].verts], 0) - e["o"]) < .8 * e["k"]:    # it has the parts of an eye, only no lid: the old ball goes
+                eye, glow = old, old + "Glow"
         rows, px, z0 = drawing(e)
         look = -e["R"][:, 1]
         light = A(parts[glow].glow if glow in parts and getattr(parts[glow], "glow", None) is not None else (120, 220, 255), float)
@@ -976,7 +983,7 @@ def draw_eyes(b):
                 if sides:
                     polys += [([q[(i + 1) % 4], q[i], q[i] - look * ((d + .03) * e["k"] + out), q[(i + 1) % 4] - look * ((d + .03) * e["k"] + out)], colour, 0) for i in range(4)]
             write(b, part, polys)
-        for n in () if still else (eye, glow, name):
+        for n in (eye, glow) if still and eye.startswith("Eye") else () if still else (eye, glow, name):
             if n in parts:
                 K.empty(parts[n])
                 parts[n].uvs = []
@@ -991,6 +998,7 @@ def draw_eyes(b):
         tiles("I", glow, .020, light, False, .0)
         tiles("P", eye, .030, dark, False, .0)
         tiles("W", eye, .034, (255, 255, 255), False, .12)
+        uncover(parts, [at(x + .5, z + .5, .05) for z, row in enumerate(rows) for x, c in enumerate(row) if c in "DIPW"], look, (e["pit"][0] if "pit" in e else .02) * e["k"], (eye, glow))
         if still:
             continue
         tone = e["lid"]
@@ -999,6 +1007,29 @@ def draw_eyes(b):
         parts[name].way, parts[name].pivot = (look, e["o"]), None
 
 
+
+
+def uncover(parts, places, look, deep, eye):
+    """what still runs through the hollow before an eye goes: the edge of a plate, a point of light of the older eye"""
+    for _ in range(6):
+        ids, v, f = [], [], []
+        for n, p in parts.items():
+            if n not in eye and p.kind != "lid":
+                for i, q in enumerate(p.faces):
+                    ids.append((n, i))
+                    f.append(tuple(range(len(v), len(v) + len(q))))
+                    v += [tuple(p.verts[j]) for j in q]
+        tree, gone = BVHTree.FromPolygons(v, f), {}
+        for q in places:
+            hit = tree.ray_cast(Vector(q), Vector(look), deep)
+            if hit[0] is not None:
+                n, i = ids[hit[2]]
+                gone.setdefault(n, set()).add(i)
+        if not gone:
+            return
+        for n, w in gone.items():
+            for k in ("faces", "cols", "uvs"):
+                setattr(parts[n], k, [q for i, q in enumerate(getattr(parts[n], k)) if i not in w])
 
 
 def carried(was, ends):
@@ -1066,6 +1097,7 @@ def listen():
                 setattr(m, fn, smooth_(getattr(m, fn)))
     for m in (K, hunters):                                  # no visor over the eyes, only the short slanting brow of eye_blocks (the owner, 28 December: "Some of the eyebrow ridges are too extreme now, just make them look agressive thats it")
         m.brow = lambda *a, **k: None
+    importlib.import_module("_birds").owl = lambda f, y=-.62, **tones: FACES.append(dict(h=f, y=y, tones=tones))
     if HOW.get("cat", ARGS[0] in LIONS):
         old_heads, old_face = hunters.heads, hunters.face
 
@@ -1621,7 +1653,7 @@ def unflicker(parts, near=.005, off=.013, rounds=7):
 
 
 DOG, FOX = dict(long=1.24, nose=.80), dict(long=1.20, nose=.62)
-LIONS = dict(SnowLeopard={}, SabreCub={}, AstroCat={}, LaserPanther={}, RimeWolf=DOG, SparkWolf=DOG, MagmaHound={**DOG, "tusk": (1.35, 1.2)}, CloudPuppy=dict(nose=.95, tusk=(1, 2.4)), MarbleCerberus=DOG, PrismFox=FOX, VoidKitsune=FOX)
+LIONS = dict(SnowLeopard={}, SabreCub={}, AstroCat={}, LaserPanther={}, RimeWolf=DOG, SparkWolf={**DOG, "size": .83}, MagmaHound={**DOG, "tusk": (1.35, 1.2)}, CloudPuppy=dict(nose=.95, tusk=(1, 2.4)), MarbleCerberus=DOG, PrismFox=FOX, VoidKitsune=FOX)
 FACES = []                  # which creatures get the measured face of the lion (_face.py), and where; asked for with cat=1, or in LIONS
 
 
@@ -1674,10 +1706,14 @@ def reseat(parts, root, old, new, k, back, steps, pits):
             if not near.any():
                 continue
             whole = np.median(move[near], 0)
+            if flat_ and np.ptp(V[ids], 0).max() < .9 * k and np.linalg.norm(move - whole, axis=1).max() > .08 * k:     # a short stripe stays straight where the new skin has steps
+                out_ = V[ids].mean(0) - V[used].mean(0) * (1, 0, 0) - (0, *V[ids].mean(0)[1:])
+                flat_, whole = False, move[near][np.argsort(move[near] @ unit(out_ + 1e-6))[int(.8 * near.sum())]]
             for i, m, d in zip(ids, move, far):
                 v = Vector(V[i] + (m if flat_ else whole))
                 q, _, _, e = new.find_nearest(v) if flat_ else (v, 0, 0, 0)
-                p.verts[i] = q + (v - q) * (d + .02 * k) / e if e > d + .06 * k else v                          # no end of a stripe sticks out past the nose
+                d = min(d, .05 * k)
+                p.verts[i] = q + (v - q) * (d + .01 * k) / e if e > d + .03 * k else v                          # no end of a stripe sticks out past the nose
         V = A([tuple(v) for v in p.verts])
         keep = np.ones(len(p.faces), bool)
         for pit_ in pits:
@@ -1695,6 +1731,9 @@ def lion_faces(own, b, parts, bare, clay):
     kit, face = load("_kit"), load("_face")
     got, seats = {}, []
     for q in FACES:
+        if "tones" in q:
+            got.update(owl_face(own, q, parts))
+            continue
         h, j, T, o = q["h"], q["j"], q["T"], {**dict(size=.82, long=1.0, nose=1.0, down=16, gape=1.0), **LIONS.get(own.PID, {})}
         c = {n: tuple(full(flat(T[t]))) for n, t in dict(coat="coat", pale="light", nose="nose", mouth="gum", throat="pit", tongue="tongue", tooth="tooth").items()}
         c["lip"] = tuple(F.mix(A(K_dark(T["light"]), float), (22, 14, 38), .80))
@@ -1728,6 +1767,34 @@ def lion_faces(own, b, parts, bare, clay):
     for s in seats:
         reseat(parts, *s)
     return {n: (pieces_of(parts[n]) if n in parts and parts[n].faces and n not in bare and not n.startswith(("Eye", "Lid")) else []) + q for n, q in got.items()}
+
+
+def owl_face(own, q, parts):
+    """an owl: two round discs in steps, turned a little to the sides so that they meet in a ridge, one large round eye deep in the middle of each, a slanting brow (the owner, 29 December: "the owl is
+    wrong": smooth plates had cut its eyes in half). q = the frame of the head, the tones, brow = None where horns grow over the eyes"""
+    kit, f = sys.modules.get("voxel_kit") or _load("voxel_kit", os.path.join(HERE, "_kit.py")), q["h"]
+    a = kit.Animal(own.PID, {n: tuple(flat(t) if min(flat(t)) > 190 else full(flat(t))) for n, t in q["tones"].items() if t is not None})        # white stays white
+    k, wide, light = f.k, .54, parts["EyeLGlow"].glow
+    for s, tag in ((1, "L"), (-1, "R")):
+        g = math.radians(11)
+        n, t = f.R @ A((s * math.sin(g), -math.cos(g), 0)), f.R @ A((math.cos(g), s * math.sin(g), 0))
+        R = np.stack([n, t, f.R[:, 2]], 1)                  # x to the front, y to the creature's left, z up
+        b = a.block(f.part, f.at((0, q["y"], .02)), R, .32, False, k)
+        for r, front, tone in ((.52, .06, "rim"), (.45, .13, "disc"), (.345, .19, "heart")):
+            ring = [(max(-.012, .375 + r * math.cos(w)) * s, r * .97 * math.sin(w)) for w in 2 * np.pi * (np.arange(20) + .5) / 20]
+            b.outline((-.34, front), ring if s > 0 else ring[::-1], tone)
+        if q["tones"].get("brow") is not None:
+            for i in range(6):                              # low at the beak, high at the temple
+                b.outline((0, .30 - .008 * i), [((x + .02) * s, z) for x, z in ((.105 * i, .15 + .045 * i), (.105 * i + .112, .15 + .045 * i), (.105 * i + .112, .29 + .045 * i), (.105 * i, .29 + .045 * i))], "brow")
+        cells, o, _ = b.cells()
+        at = b.at((0, .385 * s, .0))
+        c = np.argwhere(cells > 0)
+        near = (np.abs((c[:, 1] + .5) * b.h + o[1] - .385 * s) < .1) & (np.abs((c[:, 2] + .5) * b.h + o[2]) < .1)
+        at = at + n * ((c[near, 0].max() + 1) * b.h + o[0]) * k
+        pit = kit.Socket(at, n, s, wide * k, V_.OWL, f.R[:, 2], .15 * wide * k, tag, room=.008, open_=(1.07, 1.09), sink=.004)
+        a.pits.append((f.part, pit))
+        a.see(f.part, tag, V_.eye(pit.floor + n * .004, n, s, light, a.tones["heart"], wide * k, V_.OWL, f.R[:, 2]))
+    return a.all()
 
 
 def _load(name, path):
@@ -1834,7 +1901,8 @@ def run(own, mode, out):
                     q[2] = low[2]
         slim(b, clay)
         K.draw_in(b, low, top)
-        BM.boxed(b, low, top)
+        free = any("tones" in q for q in FACES)             # an owl's beak is short, that of its carved twin was a lance
+        BM.boxed(b, (low[0], min(q[1] for p in parts.values() if p.kind != "lid" for q in p.verts), low[2]) if free else low, top)
     bare = {n for n, p in parts.items() if not p.faces}
     for n, (v, f, c) in carved.items() if not grey else ():
         if f and not parts[n].faces:                        # what the new body has swallowed whole comes back as it was carved
@@ -1851,7 +1919,7 @@ def run(own, mode, out):
         faces = lion_faces(own, b, parts, bare, clay)      # it also moves what sits on the head
         done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
         done.update(faces)
-    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()})
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=any("tones" in q for q in FACES))
 
 
 def deeper(c):

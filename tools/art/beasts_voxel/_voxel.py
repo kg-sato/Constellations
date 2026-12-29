@@ -276,6 +276,10 @@ CALM = ("..KKKKKKK..", ".KKIIIIIIK.", "KIIPPPWWIIK", "KIPPPPWWIIK", "KIPPPPPPIIK
 INK = (26, 18, 46)
 
 
+# an owl's: large and round, the upper lid falls to the beak
+OWL = ("..........KKKK", "........KKIIIK", "......KKIIIIIK", "...KKKIIIIIIIK", "KKKIIIPPPIIIIK", "KIIIIPPPPPIIIK", "KIIIIPWWPPIIIK", "KDIIIPWWPPIIDK", "KKDIIIPPPIIDKK", ".KKDDIIIIDDKK.", "..KKKDDDDKKK..", "....KKKKKK....")
+
+
 def eye(at, look, side, light, lid, wide=.60, rows=FIERCE, up=(0, 0, 1)):
     """a drawn eye that can look about and shut: at = its middle on the skin, look = where its face points, light = the colour of its iris, lid = the colour of the shut lid.
     -> {"Head": the outline and the dark floor, "Eye<L|R>": pupil, light, shaded iris, "Eye<L|R>Glow": the iris that shines, "Lid<L|R>"}"""

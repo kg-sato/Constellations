@@ -1250,6 +1250,17 @@ local function rimCopy(im: Model, col: Color3): any
 	return { model = model, parts = parts }
 end
 
+-- where the parts of a picture move: measured 2026-12-29, 420 of them cost 39 ms a frame right under a ViewportFrame and next to nothing in a
+-- WorldModel
+function PetMenuLife.World(vf: ViewportFrame): WorldModel
+	local world = vf:FindFirstChildOfClass("WorldModel")
+	if not world then
+		world = Instance.new("WorldModel")
+		world.Parent = vf
+	end
+	return world :: WorldModel
+end
+
 -- the outline copy (Kit.popOut): same parts, same poses, grown by its pad. A tile keeps popOut's second viewport. A card's pet
 -- moves fast, and there two viewports drawn a frame apart left a black ghost beside it, so its copy moves into the pet's
 -- own viewport, INK times as far from the camera and as large: the same pixels, from behind the pet (Neon: flat black).
@@ -1292,7 +1303,8 @@ function Menu.Outline(self: any, parent: Instance)
 				end
 			end
 			im.Name = "PetInk"
-			im.Parent = vf;
+			local world = PetMenuLife.World(vf)
+			im.Parent, self.model.Parent = world, world;
 			(ink :: Instance):Destroy()
 		end
 	end

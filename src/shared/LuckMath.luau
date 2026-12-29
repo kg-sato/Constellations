@@ -231,6 +231,18 @@ end
 local function variantShare(section: number?): number
 	return 1 + PetsConfig.VariantPerSection * (math.clamp(section or 1, 1, #ZonesConfig.List) - 1) / variantSum
 end
+-- a PetsConfig.Variants recolour for sure, each as often against the others as ever
+function LuckMath.RollVariant(rng: Random): string
+	local x = rng:NextNumber() * variantSum
+	for _, v in PetsConfig.Variants do
+		x -= v.Chance
+		if x < 0 then
+			return v.Id
+		end
+	end
+	return PetsConfig.Variants[1].Id
+end
+
 function LuckMath.RollMutation(rng: Random, activeEvent: string?, section: number?): string
 	if activeEvent and EVENT_MODS[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
 		return LuckMath.EventMod(rng, activeEvent)

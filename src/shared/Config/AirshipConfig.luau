@@ -49,13 +49,30 @@ AirshipConfig.Crates = {
 AirshipConfig.Carry = { 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
 AirshipConfig.Home = 0.25
 
--- what else may be in a crate of a trip without a Prize (weights; the rest of 100 = only the money boost). Luck = times the luck of that
--- flight's rescue, WingPower = seconds of his own training rate; Pet = one roll in a section he knows
+-- the perks of one flight that a crate can bring beside its money (2026-12-29, owner: "Rework the ship to give other perks too"). They
+-- wait with the money boost in the same line and are used by the same flight. A better crate has a better perk:
+--   Perfect = that launch is a perfect start, wherever he stops the bar          Rings = its rings pay Times the money
+--   Size = every pet of its rescue is at least that big                          Shiny = every pet of its rescue wears a rare colour
+AirshipConfig.Perks = {
+	Perfect = { Name = "PERFECT START", Icon = "icon_bolt", Row = { "Perfect", "start, next launch" } },
+	Rings = { Name = "x%s RINGS", Icon = "icon_magnet", Row = { "x%s", "ring money, next flight" }, Times = { 3, 4, 6 } },
+	Size = { Name = "%s PETS", Icon = "icon_train_size", Row = { "%s", "pets, next rescue" }, Sizes = { "Big", "Large", "Huge" } },
+	Shiny = { Name = "SHINY PETS", Icon = "icon_star", Row = { "Shiny", "pets, next rescue" } },
+} :: { [string]: any }
+AirshipConfig.PerkOrder = { "Perfect", "Rings", "Size", "Shiny" }
+
+-- what else is in a crate of a trip without a Prize (weights; the rest of 100 = only the money boost). Luck = times the luck of that
+-- flight's rescue, WingPower = seconds of his own training rate; Pet = one roll in a section he knows; the others = Perks
 AirshipConfig.Extras = {
-	{ Kind = "Luck", Weight = 15, Times = 2 },
-	{ Kind = "WingPower", Weight = 15, Seconds = 120 },
-	{ Kind = "Pet", Weight = 10 },
+	{ Kind = "Perfect", Weight = 18 },
+	{ Kind = "Rings", Weight = 18 },
+	{ Kind = "Luck", Weight = 14, Times = 2 },
+	{ Kind = "Size", Weight = 12 },
+	{ Kind = "WingPower", Weight = 10, Seconds = 120 },
+	{ Kind = "Pet", Weight = 8 },
+	{ Kind = "Shiny", Weight = 6 },
 }
+AirshipConfig.PrizeExtra = 35 -- percent: so often a crate of a trip with a Prize brings one of the Perks as well
 
 -- the treasures: two of every trip, each found once and kept for good; each makes every boost TreasureBonus bigger
 AirshipConfig.TreasureChance = 12 -- percent a crate
@@ -118,6 +135,32 @@ function AirshipConfig.CrateAt(trip: any, x: number): any
 		end
 	end
 	return AirshipConfig.Crates[1]
+end
+
+-- the perk `kind` as a crate of this place in Crates (1 = Wood) has it: true, a number or a size; nil = no perk of a flight
+function AirshipConfig.PerkOf(kind: string, crate: number): any
+	local perk = AirshipConfig.Perks[kind]
+	if not perk then
+		return nil
+	end
+	local list = perk.Times or perk.Sizes
+	return if list then list[math.clamp(crate, 1, #list)] else true
+end
+
+-- a boost's perks in words, for the pill and the crate: { { Kind, Name, Icon, Row = { value, words } } }
+function AirshipConfig.PerksIn(boost: any): { any }
+	local out = {}
+	for _, kind in AirshipConfig.PerkOrder do
+		local v = if type(boost) == "table" then boost[kind] else nil
+		if v then
+			local perk = AirshipConfig.Perks[kind]
+			local say = function(s: string): string
+				return if string.find(s, "%%s") then string.format(s, tostring(v)) else s
+			end
+			table.insert(out, { Kind = kind, Name = string.gsub(perk.Name, "%%s", string.upper(tostring(v))), Icon = perk.Icon, Row = { say(perk.Row[1]), perk.Row[2] } })
+		end
+	end
+	return out
 end
 
 -- what a crate's boost multiplies a landing's money by. carry = what its crew carried, found = how many treasures he has, flightSeconds =

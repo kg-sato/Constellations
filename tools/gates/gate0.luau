@@ -766,6 +766,17 @@ local okAll, err = pcall(function()
 	local chunk = assert(loadstring(SSS.Systems.PetGachaServer.Source, "=PetGachaServer"))
 	setfenv(chunk, setmetatable({ game = stage }, { __index = getfenv() }))
 	local Gacha = chunk()
+	-- the airship's perks: no pet smaller than the boost says, a bigger one stays, none without a colour, the odds those of such a pet
+	local baseT, blessed = LuckMath.GetZoneTable(1, 1), true
+	for i, size in PetsConfig.SizeOrder do
+		local c = { SpeciesId = baseT[1].speciesId, SizeTier = size, MutMod = if i == 2 then "Solar" else "None" }
+		Gacha.Bless(c, { Size = "Large", Shiny = true }, 1, baseT, nil)
+		local plain = { SpeciesId = baseT[1].speciesId, SizeTier = size, MutMod = "None" }
+		Gacha.Bless(plain, { M = 5 }, 1, baseT, nil)
+		blessed = blessed and c.SizeTier == (if i < 3 then "Large" else size) and c.MutMod ~= "None" and (i ~= 2 or c.MutMod == "Solar") and c.OneIn > 1
+			and plain.SizeTier == size and plain.MutMod == "None"
+	end
+	check("airship: big and shiny pets", blessed)
 	-- every species three at a time, with every size and variant: what MaskOffer sends for it
 	local function keysOf(t)
 		local ks = {}
@@ -1150,6 +1161,13 @@ local okAll, err = pcall(function()
 		local one, trip = {}, A.Trips[1]
 		local small, big, rich, rare = A.Boost(one, 0, trip, 1, 0, 60), A.Boost(one, 1, trip, 1, 0, 60), A.Boost({ Cargo = 6 }, 1, trip, 1, 14, 60), A.Boost(one, 1, trip, 5, 0, 60)
 		check("airship: a crate's boost", small == 2 and big == 9 and rich > big and rare == 41, string.format("%d %d %d %d", small, big, rich, rare))
+		local perks, weights = A.PerksIn({ M = 9, Rings = A.PerkOf("Rings", 3), Size = A.PerkOf("Size", 2), Perfect = A.PerkOf("Perfect", 1), Shiny = A.PerkOf("Shiny", 1) }), 0
+		for _, e in A.Extras do
+			weights += e.Weight
+		end
+		check("airship: the perks of a boost in words, a better crate has a better one, the weights leave crates with only money",
+			#perks == 4 and perks[1].Name == "PERFECT START" and perks[2].Name == "x6 RINGS" and perks[2].Row[1] == "x6" and perks[3].Name == "LARGE PETS" and perks[4].Name == "SHINY PETS"
+				and #A.PerksIn({ M = 5, L = 2 }) == 0 and A.PerkOf("Luck", 1) == nil and weights < 100, weights .. " " .. (perks[2] and perks[2].Name or ""))
 		check("airship: levels, trips, treasures and crate odds fit together", good and #A.Treasures == 14 and A.Look({}) == 1 and A.Look({ Speed = 6, Cargo = 6, Cabin = 5 }) == 3)
 	end
 	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and

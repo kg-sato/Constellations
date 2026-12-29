@@ -98,6 +98,10 @@ def sculpt(b, clay):
         arm(clay, s, tag)
         cloud(clay, "Puff" + tag, [((x * s, y, z), r, g * s) for x, y, z, r, g in ((1.66, -.38, 3.94, .52, 12), (2.28, .0, 3.78, .50, -14), (1.64, .54, 3.98, .48, -8), (1.92, .06, 4.34, .42, 24), (2.42, -.46, 3.52, .30, 30))])
     head(b, clay)
+    q = b.pet.parts["JawFace"].verts                        # its teeth of candy end below its eyes
+    low = min(v[2] for v in q)
+    for v in q:
+        v[2] = low + (v[2] - low) * .60
 
 
 def gear(b, clay):

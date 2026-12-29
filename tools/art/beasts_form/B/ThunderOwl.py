@@ -50,11 +50,9 @@ def head(b, clay):
     f = b.head
     # a head that is wider than high, in one piece; before it the two halves of the face, each one closed shallow dish with a clean rim, a dark one behind it as an outline
     K.skull(f, DOWN, rows=[(.60, -.26, .40, .44, .36, .14), (.32, -.42, .56, .64, .50, .20), (-.08, -.44, .60, .70, .54, .20), (-.38, -.40, .60, .64, .50, .17), (-.54, -.34, .52, .54, .40, .14)])
-    W.dish(f, (.35, .0), ((.72, -.14), (.90, -.24), (.915, -.33), (.80, -.40)), (NIGHT, NIGHT, NIGHT), top=.60, inner=-.045)
-    W.dish(f, (.35, .0), ((.62, -.26), (.765, -.36), (.79, -.43), (.70, -.485), (.30, -.545)), (SAND, SAND, SAND, VEIL), top=.49)
-    W.eye(f, sys.modules[__name__], VEIL, IRON, PIT, -14, 1.60)
+    W.owl(f, rim=NIGHT, disc=SAND, heart=VEIL)             # the face is built by tools/art/beasts_voxel/_step.py: owl_face()
     # a short hooked beak where the two halves meet
-    W.bill(f, ((-.44, .20, .15, .15), (-.70, .17, .175, .155), (-.88, .03, .145, .125), (-.95, -.18, .095, .085), (-.89, -.42, .030, .030)), (AMBER, AMBER, AMBER, IRON), hole=(A((.150, -.68, .19)), PIT))
+    W.bill(f, ((-.60, .04, .12, .13), (-.90, .03, .14, .135), (-1.04, -.06, .105, .10), (-1.09, -.19, .065, .06), (-1.03, -.31, .016, .016)), (AMBER, AMBER, AMBER, IRON), hole=(A((.130, -.92, .05)), PIT))
     antlers(f)
     # the hood: two rows of broad feathers down the nape and round to the sides
     for c, rx, rz, way, count, step, long in (((0, .26, .02), .73, .40, (0, .12, -1), 7, 36, .90), ((0, .16, .30), .68, .40, (0, .66, -1), 5, 38, 1.15)):
@@ -70,7 +68,7 @@ def antlers(f):
     for i, (line, _) in enumerate(_bolt.root(3, 46, 1)):
         pts = [a + d * x + side * y for x, y in line]
         w = [.175, .135, .095, .040] if i == 0 else [.105, .080, .032]
-        whole = [A((.02, -.80, .20)), A((.26, -.73, .34)), A((.46, -.54, .46))] + pts[1:] if i == 0 else [pts[0] - (pts[1] - pts[0]) * .12, *pts[1:]]
+        whole = [A((.02, -1.00, .13)), A((.26, -.95, .29)), A((.48, -.80, .45))] + pts[1:] if i == 0 else [pts[0] - (pts[1] - pts[0]) * .12, *pts[1:]]
         size = [(.085, .10), (.150, .13), (.180, .155), (.135, .125), (.095, .09), (.040, .04)] if i == 0 else [(q, q * .9) for q in w]
         f.clay.tube("Head", [f.at(p) for p in whole], [(x * f.k, y * f.k) for x, y in size], f.R @ look, GILT, twin=True)
         for p, q, u, v in zip(pts, pts[1:], w, w[1:]):       # the thread lies on the front of the horn, which gets thinner to its end

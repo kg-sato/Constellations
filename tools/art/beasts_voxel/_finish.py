@@ -62,9 +62,9 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None):
+def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False):
     """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks; new = {part: its parent, kind, motion and
-    pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was"""
+    pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was; free = it may be shorter than its twin, whose beak was longer"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
     for name, p in (new or {}).items():
@@ -86,7 +86,7 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None):
     lo, hi = body.min(0), body.max(0)
     print("%s: from %s to %s, before it is fitted to its carved twin" % (pid, lo.round(2), hi.round(2)))
     high = float(hi[2]) if new else twin["height"]
-    want = np.array([(lo[0], -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, high)])
+    want = np.array([(lo[0], lo[1] if free else -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, high)])
     if whole:
         for g in geo.values():
             fitted(g[0], (lo, hi), want)
@@ -145,6 +145,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None):
     size = hi - lo
     d = {**twin, "height": round(float(size[2]), 3), "length": round(float(size[1]), 3), "width": round(float(size[0]), 3), "tris": sum(p["tris"] for p in out),
          "uv": "mottle, one tile = 0.9 of the height", "parts": out}
+    if free:
+        d["own"] = ["length"]
     if new:
         d.update(game_height=round(twin["game_height"] * high / twin["height"], 2), own=["height", "game_height", *new, *missing])
     os.makedirs(folder, exist_ok=True)

@@ -79,11 +79,11 @@ end
 
 -- what paints a creature's own move on its card (CreatureMoves, Handle.paint): no particles are drawn in a menu's picture. Its lights rise from
 -- where they do in the world, as tall soft glows behind it and small stars before it, in the move's own colours
-local function painter(tile, vf, z)
+local function painter(tile, front, vf, z)
 	local rng = Random.new()
 	local layers = {}
-	for i, at in { z - 3, z + 2 } do
-		local l = UITheme.frame(tile, { Name = "MoveLight" .. i, Transparency = 1, Size = UDim2.fromScale(0.94, 0.94), ZIndex = at })
+	for i, at in { z - 3, 1 } do
+		local l = UITheme.frame(if i == 1 then tile else front, { Name = "MoveLight" .. i, Transparency = 1, Size = UDim2.fromScale(0.94, 0.94), ZIndex = at })
 		l.ClipsDescendants = true
 		layers[i] = l
 	end
@@ -134,15 +134,20 @@ local function painter(tile, vf, z)
 	end
 end
 
+-- three parts of the card from left to right: the egg over the row of the five; the star; the offers
+local LEFT, STAR, BUY = { 0.018, 0.47 }, { 0.484, 0.728 }, { 0.748, 0.985 }
+
 -- one of the six on its rarity's moving card with its percent; w, h = the tile in px. star: the rarest, larger than life. tell(name): where a
 -- tap on a small one that has no room for its name says it
-local function tile(parent, one, rect, w, h, o, star, tell)
+local function tile(parent, stage, one, rect, w, h, o, star, tell)
 	local def = PetsConfig.ById[one.Id]
 	local corner = if star then 0.07 else 0.1
 	local t = UITheme.frame(parent, { Name = one.Id, Color = C.White, ZIndex = parent.ZIndex + 2 })
 	Kit.place(t, table.unpack(rect))
 	local z = t.ZIndex
 	local face = Kit.tsrTile(t, def.Rarity, { Corner = corner, Bezel = if star then 0.022 else 0.03, EdgeShare = 0.0034, Bare = true })
+	local top = UITheme.frame(parent, { Name = one.Id .. "Words", Transparency = 1, ZIndex = stage.ZIndex + 1 }) -- over the creatures in the stage
+	Kit.place(top, table.unpack(rect))
 	o.Bag.add(TierScene.Mount(face.Face, def.Rarity, { Species = one.Id, Edge = face.Rim, Corner = corner, Focus = Vector2.new(0.5, if star then 0.44 else 0.38), ZIndex = z + 2 }).Destroy)
 	if star then -- the light behind it
 		local back = UITheme.frame(face.Face, { Name = "Light", Transparency = 1, ZIndex = z + 12 })
@@ -163,16 +168,17 @@ local function tile(parent, one, rect, w, h, o, star, tell)
 	local high = if star then 0.74 elseif names then 0.64 else 0.8
 	local k = if star then 1.4 else 1 -- a living one keeps room round it for its moves: that room lies outside its frame
 	local vf = Kit.viewport(t, "Pet", { 0.5, 0.03 + high / 2, 0.97 * k, high * k }, z + 20)
+	local own = star and stage.Size.X.Scale < STAR[2] - LEFT[1] and vf
 	if Kit.petPicture(vf, one.Id) then
 		portrait(vf, 0.97 * w / (high * h), if star then 1.02 / k else nil)
 		Kit.popOut(vf, if star then { Grow = 0.02, Shadow = 0.4 } else { Shadow = 0.4 })
 		local pv, s = Kit.PV(), Kit.State()
 		if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (s and s.Settings.LowEffects == true) then -- all of them at every frame (owner, 2026-12-28: "the frame rate of the animations are too low")
-			o.Bag.add(pv.CardPet(vf, 0, if star then painter(t, vf, z + 20) else nil))
+			o.Bag.add(pv.CardPet(vf, 0, if star then painter(t, top, own or stage, z + 20) else nil, not own and stage or nil))
 		end
 	end
 	local function words(name, text, x, y, wide, tall, color)
-		local l = UITheme.label(t, { Name = name, Text = text, Color = color or C.White, ZIndex = z + 24, Stroke = 0.13 })
+		local l = UITheme.label(top, { Name = name, Text = text, Color = color or C.White, ZIndex = 4, Stroke = 0.13 })
 		Kit.place(l, x, y, wide, tall)
 		return l
 	end
@@ -188,7 +194,7 @@ local function tile(parent, one, rect, w, h, o, star, tell)
 		if not names then
 			local hit = Instance.new("TextButton")
 			hit.Name, hit.AnchorPoint, hit.Position, hit.Size = "Hit", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-			hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.Parent = "", 1, z + 30, t
+			hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.Parent = "", 1, 6, top
 			hit.Activated:Connect(function()
 				Kit.Sfx("UIClick")
 				tell(def.Name)
@@ -207,8 +213,14 @@ function EggCard.Mount(parent, rect, w, h, o)
 	end
 	local z = f.ZIndex + 2
 	local hatch = EventsConfig.WinterEgg.Hatch
-	-- three parts from left to right: the egg over the row of the five; the star; the offers
-	local LEFT, STAR, BUY = { 0.018, 0.47 }, { 0.484, 0.728 }, { 0.748, 0.985 }
+	-- the one picture in which the egg and the creatures live (PetVisualController.CardPet), over the tiles' art and under their words. Roblox
+	-- draws it at 1024 pixels at most: on a very wide screen the star keeps a picture of its own, or all of them would be blurred
+	local reach = (if (STAR[2] - LEFT[1]) * w > 1250 then LEFT[2] else STAR[2]) - LEFT[1]
+	local stage = Kit.viewport(f, "Stage", { LEFT[1] + reach / 2, 0.5, reach, 1 }, z + 6)
+	local cam = Instance.new("Camera")
+	cam.CFrame = VIEW
+	cam.FieldOfView = math.deg(2 * math.atan(math.tan(math.rad(12)) * h / (reach * w))) -- 24 degrees wide: nobody is seen from the side
+	cam.Parent, stage.CurrentCamera = stage, cam
 	local wide = LEFT[2] - LEFT[1]
 	local eggW, rowY = 0.4 * wide, 0.62 -- how wide the egg's place is; where the row of the five begins
 
@@ -319,7 +331,7 @@ function EggCard.Mount(parent, rect, w, h, o)
 			return
 		end
 		local sw = STAR[2] - STAR[1]
-		tile(f, hatch[#hatch], { (STAR[1] + STAR[2]) / 2, 0.5, sw, 0.94 }, sw * w, 0.94 * h, o, true)
+		tile(f, stage, hatch[#hatch], { (STAR[1] + STAR[2]) / 2, 0.5, sw, 0.94 }, sw * w, 0.94 * h, o, true)
 		task.wait()
 		if not o.IsCurrent() then
 			return
@@ -327,15 +339,9 @@ function EggCard.Mount(parent, rect, w, h, o)
 		local vf = Kit.viewport(f, "Egg", { LEFT[1] + eggW / 2, 0.31, 0.66 * h / w, 0.66 }, z + 6)
 		if Kit.assetPicture(vf, "Pets", "WinterEgg") then
 			Kit.popOut(vf, { Grow = 0.022 })
-			local cam = vf.CurrentCamera
-			local from, light = cam.CFrame, vf.LightDirection
-			local st = Kit.State()
-			if not (UITheme.Motion and UITheme.Motion.reduced) and not (st and st.Settings.LowEffects == true) then
-				o.Bag.add(RunService.RenderStepped:Connect(function() -- the camera goes round it with its light: the picture is an egg that turns
-					local turn = CFrame.Angles(0, -0.6 * os.clock(), 0)
-					cam.CFrame = turn * from
-					vf.LightDirection = turn * light
-				end))
+			local st, pv = Kit.State(), Kit.PV()
+			if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (st and st.Settings.LowEffects == true) then
+				o.Bag.add(pv.CardPet(vf, 0, nil, stage, 0.6))
 			end
 		end
 		local n = #hatch - 1
@@ -345,7 +351,7 @@ function EggCard.Mount(parent, rect, w, h, o)
 			if not o.IsCurrent() then
 				return
 			end
-			tile(f, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false, tell)
+			tile(f, stage, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false, tell)
 		end
 	end)
 	return f

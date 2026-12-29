@@ -1,13 +1,13 @@
 --!strict
 -- AirshipServer (owner, 2026-12-25: "Something similar to pet trips"; 2026-12-26: "Remake the ship to have a better UI and features"): the
 -- pet airship of section 10 (AirshipConfig). data.Airship = { Trip, Crew = { uid }, Since, Hold = { { T, C } }, Speed, Cargo, Cabin,
--- Treasures = { [Id] = true }, Boosts = { { M = times the money, L = times the luck? } }, Seen }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
+-- Treasures = { [Id] = true }, Boosts = { { M = times the money, L = times the luck?, Perfect?, Rings?, Size?, Shiny? } }, Seen }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
 -- Seconds, also while its owner is offline: Settle() works out from the clock what came in since the last look, so nothing runs for it.
 -- A crate in the hold remembers its trip (T) and what its crew carried (C, 0 .. 1.25), so taking the crew off or sailing elsewhere never
 -- changes it. What is in it is rolled when it is opened: a boost for one of his next flights, which FlightServer takes with TakeBoost at
 -- a landing that counts, the oldest first. A pet aboard is off limits for the pen, the
 -- merge and the bin (HubServer asks Aboard).
--- The client reads the snapshot key Airship (Offer) and the attributes ShipLook (0 = not there yet), ShipCrates, ShipSailing, ShipCrew
+-- The client reads the snapshot key Airship (Offer) and the attributes ShipLook (0 = not there yet), ShipCrates, ShipPerfect, ShipSailing, ShipCrew
 -- (the species aboard and their mutations, for the deck in the hub).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -125,6 +125,7 @@ local function show(player: Player, data: any)
 	player:SetAttribute("ShipCrew", table.concat(crew, ","))
 	player:SetAttribute("ShipLook", if unlocked(data) then AirshipConfig.Look(ship) else 0)
 	player:SetAttribute("ShipCrates", #ship.Hold)
+	player:SetAttribute("ShipPerfect", ship.Boosts[1] ~= nil and ship.Boosts[1].Perfect == true) -- the launch bar stops at its best (FlightClient)
 	player:SetAttribute("ShipSailing", sailing(data))
 	pm.PushSnapshot(player, { "Airship" })
 end
@@ -207,7 +208,25 @@ local function findTreasure(data: any, trip: any): string?
 	return if #missing > 0 then missing[rng:NextInteger(1, #missing)] else nil
 end
 
--- takes the oldest crate out of the hold and gives what is in it: { Tier, Boost = { M, L? }, Extra?, Treasure? }
+-- one of AirshipConfig.Extras by weight, nil = nothing more; perks = only what a flight uses
+local function another(perks: boolean): any
+	local all = 0
+	for _, e in AirshipConfig.Extras do
+		all += if perks and not AirshipConfig.Perks[e.Kind] then 0 else e.Weight
+	end
+	local x = rng:NextNumber(0, if perks then all else 100)
+	for _, e in AirshipConfig.Extras do
+		if not perks or AirshipConfig.Perks[e.Kind] then
+			x -= e.Weight
+			if x < 0 then
+				return e
+			end
+		end
+	end
+	return nil
+end
+
+-- takes the oldest crate out of the hold and gives what is in it: { Tier, Boost = { M, L?, a perk? }, Extra?, Treasure? }
 local function openOne(player: Player, data: any): Info
 	local ship = data.Airship
 	if #ship.Hold >= At(ship, "Cabin", "Hold") then
@@ -224,16 +243,11 @@ local function openOne(player: Player, data: any): Info
 	local boost: Info = { M = AirshipConfig.Boost(ship, own.C, trip, tier.Mult, found, ZonesConfig.LANDING_PEN_SECONDS) }
 	table.insert(ship.Boosts, boost)
 
-	local give = trip.Prize
-	if not give then
-		local x = rng:NextNumber(0, 100)
-		for _, e in AirshipConfig.Extras do
-			x -= e.Weight
-			if x < 0 then
-				give = e
-				break
-			end
-		end
+	local give = trip.Prize or another(false)
+	local perk = if give and AirshipConfig.Perks[give.Kind] then give
+		elseif trip.Prize and rng:NextNumber(0, 100) < AirshipConfig.PrizeExtra then another(true) else nil
+	if perk then
+		boost[perk.Kind] = AirshipConfig.PerkOf(perk.Kind, table.find(AirshipConfig.Crates, tier) or 1)
 	end
 	local extra: Info? = nil
 	if give and give.Kind == "Luck" then
@@ -242,7 +256,7 @@ local function openOne(player: Player, data: any): Info
 		local power = math.floor(train * give.Seconds * tier.Mult)
 		pm.AddWingPower(player, power, "AirshipCrate")
 		extra = { Kind = "WingPower", Amount = power }
-	elseif give then
+	elseif give and give.Kind == "Pet" then
 		local pet = gacha.GrantFound(player, if trip.Prize then data.BestZone else rng:NextInteger(1, data.BestZone))
 		extra = if pet then { Kind = "Pet", Pet = pet } else nil
 	end
@@ -253,7 +267,13 @@ local function openOne(player: Player, data: any): Info
 	return { Tier = tier.Key, Boost = boost, Extra = extra, Treasure = treasure }
 end
 
--- a landing that counts uses the oldest boost: { M, L? }, nil when none waits
+-- the boost that the next flight that counts will use; FlightServer looks at it when he launches
+function AirshipServer.NextBoost(player: Player): Info?
+	local data = pm and pm.GetData(player)
+	return if data then data.Airship.Boosts[1] else nil
+end
+
+-- a landing that counts uses the oldest boost: { M, L?, a perk? }, nil when none waits
 function AirshipServer.TakeBoost(player: Player): Info?
 	local data = pm and pm.GetData(player)
 	if not data or #data.Airship.Boosts == 0 then

@@ -40,7 +40,7 @@ return string.format('AT %%d %%d', m.X, m.Y)"""
 ALIVE = FIND + """
 local parts, n, all = {}, 0, 0
 for _, v in list:FindFirstChild('WinterEgg', true):GetDescendants() do
-	if v:IsA('ViewportFrame') and v.Name == 'Pet' then
+	if v:IsA('Model') and v:GetAttribute('SpeciesId') and v.Name ~= 'PetInk' and v.Parent.Name ~= 'PetInk' then
 		local set = {}
 		for _, d in v:GetDescendants() do if d:IsA('BasePart') then set[d] = d.CFrame end end
 		table.insert(parts, set)

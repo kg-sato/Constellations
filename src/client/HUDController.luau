@@ -38,6 +38,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local AirshipConfig = require(Config:WaitForChild("AirshipConfig"))
 local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
 local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
 local TierArt = require(script.Parent:WaitForChild("UI"):WaitForChild("TierArt"))
@@ -776,8 +777,10 @@ local function updateEvents(inLayout)
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
 	updateNext(now, frost)
-	if frost.Live and (frost.Active or (frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds)) then
-		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt else frost.NextAt, Soon = not frost.Active, Title = "BOREAS", Wide = 0.5,
+	local shown = type(st) == "table" and st.activeEvent == "Frost" and (tonumber(st.endsAtUnix) or 0) or 0 -- as long as his snow lies
+	local here = frost.Active or shown > now
+	if here or (frost.Live and frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds) then
+		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt elseif here then shown else frost.NextAt, Soon = not here, Title = "BOREAS", Wide = 0.5,
 			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
 	end
 	local profile = if ctxRef and ctxRef.State then ctxRef.State.Profile else {}
@@ -802,6 +805,9 @@ local function updateEvents(inLayout)
 		want[13] = { Sign = "pat_money", Color = C.Gold, Title = "Airship Boost", Text = x, Rows = { { x, "money, next flight" } } }
 		if luck then
 			table.insert(want[13].Rows, { "x" .. luck, "luck, next rescue" })
+		end
+		for _, perk in AirshipConfig.PerksIn(waiting[1]) do
+			table.insert(want[13].Rows, perk.Row)
 		end
 		if #waiting > 1 then
 			table.insert(want[13].Rows, { tostring(#waiting - 1), if #waiting == 2 then "more boost" else "more boosts" })
@@ -1647,6 +1653,13 @@ function HUDController.Init(ctx)
 		updateEvents()
 	end
 	S.WorldEvent:Connect(onWorldEvent)
+	if game:GetService("RunService"):IsStudio() then -- a film's pretended event (Flight/EventSky) stands in the pill as a real one
+		lp:GetAttributeChangedSignal("QASkyEvent"):Connect(function()
+			local ev = majorById(lp:GetAttribute("QASkyEvent"))
+			worldEvent = if ev then { activeEvent = ev.Id, endsAtUnix = workspace:GetServerTimeNow() + (if ev.Id == "Frost" then EventsConfig.Frost.ActiveSeconds else EventsConfig.MajorDurationSeconds) } else ctx.State.WorldEvent
+			updateEvents()
+		end)
+	end
 	if ctx.State.WorldEvent then
 		onWorldEvent(ctx.State.WorldEvent)
 	end

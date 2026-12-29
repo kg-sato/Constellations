@@ -4,7 +4,7 @@
   python tools/studio.py sync [filter ...]                         push src/ into the open place (Edit), see MAP below
   python tools/studio.py call <tool> '<json>'                      any Studio MCP tool (save_place, screen_capture, ...)
 src mapping (Rojo-like): *.server.luau -> Script, *.client.luau -> LocalScript, other *.luau -> ModuleScript, folders -> Folder."""
-import base64, hashlib, json, os, re, subprocess, sys, tempfile, pathlib, threading, time
+import atexit, base64, hashlib, json, os, re, subprocess, sys, tempfile, pathlib, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]           # Games/Constellation (this repo)
 LIVE = pathlib.Path(r"C:\Users\kgsat\Documents\Roblox\tools\studio_live.py")
@@ -100,7 +100,27 @@ def playing():
     return "client up" in run("return 'client up'", "Client")
 
 
+GRAPHICS = "local r = settings().Rendering local was = r.QualityLevel.Name r.QualityLevel = Enum.QualityLevel.%s return '<' .. was .. '>'"
+_level = None  # the owner's own graphics level while a clip is filmed
+
+
+def _graphics(film):
+    """2026-12-29: his Studio runs at graphics level 2, where Roblox draws one ViewportFrame a frame: every creature in a menu jerked in the
+    clips ("still looks like 4 fps"). A clip is filmed at level 10, a common PC's, where it draws them all; then he gets his level back."""
+    global _level
+    if film and _level is None:
+        was = re.search(r"<(\w+)>", run(GRAPHICS % "Level10", "Client"))
+        _level = was and was[1]
+        atexit.register(_graphics, False)
+        time.sleep(0.4)
+    elif not film and _level:
+        back, _level = _level, None
+        run(GRAPHICS % back, "Client" if playing() else "Edit")
+
+
 def call(tool, args):
+    if tool == "video_capture" and args.get("datamodel_type") == "Client" and args.get("is_start"):
+        _graphics(True)
     if tool == "start_stop_play" and args.get("is_start") and not os.environ.get("STUDIO_ALLOW_BUSY"):
         # Day 18: the owner may be playtesting in Studio. A tool that "starts" Play on top of a running session takes
         # over the camera and the profile and then stops the owner's session, so refuse instead.
@@ -119,6 +139,8 @@ def call(tool, args):
     if out is None:
         r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
         out = ((r.stdout or "") + (r.stderr or "")).strip()
+    if tool == "video_capture" and not args.get("is_start"):
+        _graphics(False)
     if tool == "start_stop_play":
         # Day 5: Studio runs Play at about 15 fps while another window has focus, which doubled every probe's run time
         # and skewed timings. studio_win lifts the cap with a window message (no focus change) and gives it back after.

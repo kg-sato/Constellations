@@ -558,13 +558,27 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 	sendResult(player, data, offer, saved, newIds, how)
 end
 
+-- What the airship's perk makes of a rolled pet. Its odds stay those of an ordinary roll of such a pet, as the Olympus Potion's do
+function PetGachaServer.Bless(c: any, perk: any, zone: number, base: { any }, event: string?)
+	local least = PetsConfig.Sizes[perk.Size]
+	if least and PetsConfig.Sizes[c.SizeTier].Rank < least.Rank then
+		c.SizeTier = perk.Size
+	end
+	if perk.Shiny and c.MutMod == "None" then
+		c.MutMod = LuckMath.RollVariant(rng)
+	end
+	c.Chance = LuckMath.RollChance(base, c.SpeciesId, c.SizeTier, c.MutMod, event, zone)
+	c.OneIn = 1 / math.max(c.Chance, 1e-15)
+end
+
 -- FlightServer at a paid landing when PetsConfig.RescueOffer is on, in place of RollLanding: rolls the three candidates
 -- with a landing's odds (luck, event, the profile's guaranteed tier and pity: read, not changed), keeps them for this
 -- run and returns the masked offer for the client, or nil when there is no profile to roll for. starterId: the first
 -- landing's tutorial offer (one pick, no Save All). forced: FlightServer's Studio-only TestRoll list, which takes the
 -- first slots as it is. frost: a flight that began while Boreas was here rolls his modifiers after he has left too. A drunk
--- Olympus Potion (GodLuck) rolls one of the three.
-function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: number, runId: string, starterId: string?, forced: { any }?, frost: boolean?): Info?
+-- Olympus Potion (GodLuck) rolls one of the three. perk: the airship's boost of this flight: Size = no candidate is smaller, Shiny = none
+-- without a colour.
+function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: number, runId: string, starterId: string?, forced: { any }?, frost: boolean?, perk: any?): Info?
 	if not pm or type(zoneId) ~= "number" or zoneId ~= zoneId or type(runId) ~= "string" then
 		return nil
 	end
@@ -594,6 +608,11 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 	end
 	if data.GodLuck > 0 and not tutorial and not (forced and forced[SLOTS]) then
 		list[SLOTS] = rollGod(zone, base, event)
+	end
+	if perk and not tutorial and not forced then
+		for _, c in list do
+			PetGachaServer.Bless(c, perk, zone, base, event)
+		end
 	end
 	if not forced then
 		rng:Shuffle(list) -- or the guaranteed, the pity or the starter pet would always be the first silhouette

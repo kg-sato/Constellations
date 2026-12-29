@@ -8,7 +8,7 @@
 --              comes from the section of this trip and carries more (AirshipConfig.CarryOf)
 --   UPGRADE    three things to make better, each with its own price
 --   TREASURES  what the crates brought, and which trip the missing ones are on
--- 2026-12-28: a crate holds a boost for one of the next flights (own.Boost = { M, L? }), no money; what waits stands in the pill (HUDController).
+-- 2026-12-28: a crate holds a boost for one of the next flights (own.Boost = { M, L?, a perk? }), no money; what waits stands in the pill (HUDController).
 -- OPEN opens every crate there is: they burst one after another, a golden or rainbow one after a moment; a tap hurries, DONE ends it.
 -- Before section AirshipConfig.UnlockZone the ship stands dark. The server decides, this only shows it (snapshot key Airship).
 -- Studio: the LocalPlayer's QAAirship = '{"Zone":13,"Trip":"Luck","Speed":3,"Cargo":2,"Cabin":2,"Crew":2,"Crates":4,"NextIn":95,
@@ -118,7 +118,7 @@ local function madeUp()
 			local got = {}
 			for i = 1, f.Crates do
 				local extra = ({ false, { Kind = "Pet", Pet = f.Pets[i + 7].Pet }, { Kind = "WingPower", Amount = 48200 }, false })[(i - 1) % 4 + 1]
-				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Boost = { M = 9 + 4 * i, L = if i % 4 == 1 then 2 else nil }, Extra = extra or nil, Treasure = if i % 5 == 4 then "crown" else nil }
+				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Boost = { M = 9 + 4 * i, L = if i % 8 == 1 then 2 else nil, Rings = if i % 8 == 4 then 3 else nil, Perfect = i % 8 == 5 or nil, Size = if i % 8 == 0 then "Large" else nil, Shiny = i % 8 == 6 or nil }, Extra = extra or nil, Treasure = if i % 5 == 4 or i % 8 == 5 then "crown" else nil }
 			end
 			f.Crates = 0
 			f.Treasures.crown = f.Treasures.crown or #got >= 4 or nil
@@ -879,6 +879,9 @@ function AirshipScreen.Build(body, _args, api)
 			if tonumber(boost.L) then
 				table.insert(items, { Kind = "Luck", Times = boost.L })
 			end
+			for _, perk in AirshipConfig.PerksIn(boost) do
+				table.insert(items, perk)
+			end
 			if type(extra) == "table" then
 				table.insert(items, extra)
 			end
@@ -889,8 +892,8 @@ function AirshipScreen.Build(body, _args, api)
 				icon(f, "icon_cash_fan", { 0.5, 0.42, 0.72, 0.72 })
 			end
 			for i, it in items do
-				local s = if #items == 1 then 0.7 else 0.48
-				local holder = Kit.box(f, it.Kind, { 0.5 + (i - (#items + 1) / 2) * 0.49, 0.4, s, s }, f.ZIndex + 3)
+				local s = if #items == 1 then 0.7 elseif #items == 2 then 0.48 else 0.32
+				local holder = Kit.box(f, it.Kind, { 0.5 + (i - (#items + 1) / 2) * (s + 0.01), 0.4, s, s }, f.ZIndex + 3)
 				local pet = if type(it.Pet) == "table" then it.Pet else nil
 				local def = pet and PetsConfig.Get(tostring(pet.SpeciesId))
 				if def then
@@ -902,8 +905,10 @@ function AirshipScreen.Build(body, _args, api)
 					end
 				else
 					local t = treasureOf(it.Id)
-					icon(holder, if t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_luck" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
-					words(holder, "Text", { 0.5, 0.9, 1.3, 0.24 }).Text = if t then t.Name elseif it.Kind == "Luck" then string.format("x%d LUCK", tonumber(it.Times) or 1) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
+					icon(holder, if it.Icon then it.Icon elseif t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_luck" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
+					local name = if it.Name then it.Name elseif t then t.Name elseif it.Kind == "Luck" then string.format("x%d LUCK", tonumber(it.Times) or 1) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
+					-- beside another thing its name has two lines: "PERFECT START" ran into "Black Pearl"
+					words(holder, "Text", if #items == 1 then { 0.5, 0.9, 1.3, 0.24 } else { 0.5, 1.02, 0.98, 0.44 }).Text = if #items == 1 then name else (string.gsub(name, " ", "\n"))
 					sfx(if t then "SparkleRise" else "PickupChime", { Volume = 0.6 })
 				end
 			end
