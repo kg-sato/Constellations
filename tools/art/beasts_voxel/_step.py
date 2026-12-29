@@ -147,7 +147,8 @@ class Grid:
     def __init__(self, runs, R, o, h, least=4, way=1, slab=1, calm_=.5):
         self.R, self.o, self.h, self.runs = R, A(o, float), h, runs
         V = np.vstack([(r["pts"] - self.o) @ R for r in runs])
-        i0, i1 = np.floor(V.min(0) / h).astype(int) - 2, np.ceil(V.max(0) / h).astype(int) + 2
+        pad = 9 if any(r["m"]["part"].startswith("Head") for r in runs) else 2                                  # room for a brow of bone before a face without a snout
+        i0, i1 = np.floor(V.min(0) / h).astype(int) - pad, np.ceil(V.max(0) / h).astype(int) + pad
         self.lo, dims = i0 * h, tuple(i1 - i0)
         self.solid = np.zeros(dims, bool)
         P = (self.lo + (np.stack(np.meshgrid(*[np.arange(n) for n in dims], indexing="ij"), -1).reshape(-1, 3) + .5) * h) @ R.T + self.o
@@ -701,6 +702,30 @@ def emboss(q, mid, half, way, layers, tone=None, flat_=False):
         own[z if tone is None else slice(max(0, k - 1), z.stop), i, j] = own[k, i, j] if tone is None else tone
 
 
+def ridge(q, e, out, front, up, n):
+    """the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough. do the same for alot more of the menacing pets too". One solid mass of bone over a fierce eye:
+    a heavy slab and a thin one that steps back behind it, so that the forehead stays flat above, in few calm blocks: low at the nose, higher outside, and round the temple; under the outer corner the cheekbone. It is filled
+    from the skull to its face, so no slab hangs in the air. n = how far it stands out"""
+    look = -e["R"][:, 1]
+    lf, lo = max(float(look @ front), .35), max(float(look @ out), 0.0)
+    i = np.argwhere(np.ones(q.solid.shape, bool))
+    v = ((q.lo + (i + .5) * q.h) @ q.R.T + q.o - e["o"]) / e["k"]
+    x, y, z = v @ out, -(v @ front), v @ up                 # out to the temple, into the head, up
+    w = np.ptp((i[q.solid[tuple(i.T)]] * q.h) @ np.abs(q.R.T @ out)) / e["k"]                                    # how wide the skull is, in eyes
+    D, t = n * max(.46, .15 * w), min(max(1, .15 * w / .46), 1.5)
+    bone = np.zeros(len(i), bool)
+    # (from x, to x, how far before the eye, lower edge): two broad blocks in front, one at the corner, one round the temple
+    blocks = [(-.36 * lf - .12, -.03 * lf, .25 * lo + D * lf, .10), (-.03 * lf, .32 * lf + .06, .06 * lo + .94 * D * lf, .19),
+              (.0, .32 * lf + .06 + .34 * D, .40 * D * lf - .08 * lo, .23), (.0, .32 * lf + .06 + D * (.42 + .30 * lo), -.14 * lo - .02, .23)]
+    for x0, x1, far, low in blocks:
+        for z0, z1, share, less in ((0, .18, 1.0, 0), (.18, .28, .50, .07)):
+            bone |= (x >= x0) & (x <= x1 - less) & (y >= (-far * share if far > 0 else -far + less)) & (y <= .60) & (z >= low + z0 * t) & (z < low + z1 * t)
+    side = .32 * lf + .06 + D * (.26 + .25 * lo)
+    bone |= (x >= .05) & (x <= side) & (y >= -.04) & (y <= .62) & (z >= -.50) & (z < -.33)                       # the cheekbone, clear under the eye
+    bone |= (x >= .05) & (x <= side + .06) & (y >= .14) & (y <= .68) & (z >= -.42) & (z < -.22)
+    q.solid[tuple(i[bone].T)] = True
+
+
 def features(q, e):
     """what makes a skull out of a box (docs/VOXEL_LOOK.md, 17): two brow plates that overhang the eye and rise to the temple, a stair of small plates from the back of the eye down to
     the jaw, two short bars on the cheek"""
@@ -708,8 +733,11 @@ def features(q, e):
     out, front, up = q.R[:, 0] * np.sign(q.R[0, 0] * side), q.R[:, 1] * -np.sign(q.R[1, 1]), q.R[:, 2] * np.sign(q.R[2, 2])
     at = lambda x, y, z: e["o"] + (out * x - front * y + up * z) * k                                           # noqa: E731
     size = lambda x, y, z: np.abs(q.R) @ A((x, y, z)) * k                                                      # noqa: E731
-    rise = .10 if e["slant"] < -8 else 0
-    for i in range(3):                                      # the brow, low at the nose
+    grim = e["slant"] < -8
+    rise = .10 if grim else 0
+    if grim and HOW.get("ridge", 1):
+        ridge(q, e, out, front, up, HOW.get("ridge", 1))
+    for i in range(0 if grim and HOW.get("ridge", 1) else 3):                                                   # a calm one: the brow, low at the nose
         x = -.20 + .20 * i
         emboss(q, at(x, 0, .27 + rise * i), size(.105, .5, .055), front, 3, flat_=True)
         emboss(q, at(x, 0, .38 + rise * i), size(.105, .5, .050), front, 2, flat_=True)

@@ -97,6 +97,8 @@ def main():
             studio.run(LENS % "game", "Client")
             studio.run("game:GetService('Players'):GetPlayers()[1]:LoadCharacter() return 1", "Server")
             time.sleep(4)
+        if PAIRS:                                               # no popup before the wings
+            studio.run(LP + "game:GetService('RunService'):BindToRenderStep('FoldBare', 3001, function() for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') then g.Enabled = false end end end) return 1", "Client")
         for n in PAIRS:
             studio.run(f"{SS}:SetAttribute('TestWing', '{n}:900000') return 1", "Server")
             time.sleep(1.5)
@@ -105,7 +107,7 @@ def main():
             studio.run(LENS % "behind", "Client")
             time.sleep(1)
             clip(f"T{n:02d} ground", lambda: studio.run(PLAN % "{2.2, 'stand'}, {2.4, 'walk', 0.5, 0}, {0.8, 'stand'}, {1.5, 'run', -1, 0}, {1.4, 'run', 1, 0}, {1.6, 'stand'}", "Client"))
-            flight("air" if n % 2 else "game", f"T{n:02d} flight")
+            flight("game", f"T{n:02d} flight")
         if "ground" in PARTS:
             ground("behind", 10, "Ground from behind")
             ground("side", 10, "Ground from the side")

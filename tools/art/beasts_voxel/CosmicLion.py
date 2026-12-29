@@ -115,11 +115,19 @@ def head(a):
     h.ops[0] = h.ops.pop()                                  # in place of the kit's skull: a calm forehead, its corners in five rings
     h.box((-1.2, 1.2), (-2, -.50), (-.9, -.34), 0, cut=True)                                                    # the mouth opens as far as the cheek
     h.box((.36, .76), (-.50, .10), (-.98, -.2), .12, both=True)
-    for x, y, z0, z1 in ((14, 22, 10, 12), (12, 20, 13, 15), (10, 19, 16, 18)):                                   # the brow: three plates with cut corners, grooves between them
-        h.box((s, x * s), ((1 - y) * s, -.5), (z0 * s, z1 * s), 0, both=True)
-        h.box((2 * s, (x - 1) * s), (-y * s, -.5), (z0 * s, z1 * s), 0, both=True)
-    h.box((s, 5 * s), (-21 * s, -.5), (9 * s, 11 * s), 0, both=True)                                            # low at the nose: it looks grim
+    # the brow (the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough"): two heavy slabs of bone that stand far out over the eye, a third behind them;
+    # each has cut corners. It comes low at the nose, and its end hangs down before the temple
+    for x, y, z0, z1 in ((16, 27, 10, 13.6), (14, 25, 14, 17), (10, 20.5, 17.4, 19.8)):
+        h.box((.5 * s, x * s), ((1.6 - y) * s, -.5), (z0 * s, z1 * s), 0, both=True)
+        h.box((.5 * s, (x - 1.6) * s), (-y * s, -.5), (z0 * s, z1 * s), 0, both=True)
+        h.box((.5 * s, (x - 3) * s), (-(y + 1) * s, -.5), ((z0 + .8) * s, (z1 - .8) * s), 0, both=True)
+    h.box((.5 * s, 5 * s), (-25.5 * s, -.5), (8 * s, 10.4 * s), 0, both=True)                                    # low at the nose: it looks grim
+    h.box((16 * s, 19.4 * s), (-18 * s, -.2), (10 * s, 14.6 * s), 0, both=True)                                  # it runs on round the temple
+    h.box((16 * s, 18.4 * s), (-15 * s, -.2), (14.6 * s, 17 * s), 0, both=True)
+    h.box((12 * s, 19.4 * s), (-17.5 * s, -.4), (-3.4 * s, -.6 * s), 0, both=True)                               # the cheekbone, clear under the eye
+    h.box((13 * s, 20.4 * s), (-15.5 * s, -.3), (-2.6 * s, 1.6 * s), 0, both=True)
     h.box((-.10, .10), (-1.0, -.5), (.44, .74), 0)
+    h.box((-.6 * s, .6 * s), (-23.5 * s, -.5), (10.4 * s, 17 * s), 0)                                           # a shallow groove between the two halves
     for i in range(5):                                      # the cheek: small upright bars that step down to the jaw
         y, z = (-16 + 3 * i) * s, (4 - 3 * i) * s
         h.box((.5, (19, 19, 18, 18, 17)[i] * s), (y, y + 2 * s), (z - 5 * s, z), 0, both=True)

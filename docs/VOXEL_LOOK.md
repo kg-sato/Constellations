@@ -73,5 +73,8 @@ Studs. Facets or slanted cuts on the stepped body. Rounded pillow blocks. The sa
 ## 8b. Lean heads (the owner, 28 December: "the pets' faces look really fat and not as athletic as the example ones")
 Every finished head is drawn in along its own axes (`slim` in `_step.py`, for the ones built by hand in `_kit.py`): 16 % at the sides, 17 % more at the nose, 15 % more at the jaw, the lower face 15 % less deep. Round heads take a quarter more (the list under `OWN`). Ears and horns only move in with it. A new creature gets it by itself.
 
+## 8c. A brow of bone (the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough. do the same for alot more of the menacing pets too")
+Every creature with fierce eyes has one heavy slab of bone that stands about half an eye's width out over the eye, low at the nose, higher outside and round the temple, a thin slab stepped back behind it, a flat forehead above, and a cheekbone clear under the eye (`ridge` in `_step.py`; the lion and the lunar wolf in their own files). Solid, never planks in the air. Calm ones (capybara, gecko, chameleon, robin, pegasus) keep their light brows. `ridge=0` in `OWN` switches it off for one creature.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

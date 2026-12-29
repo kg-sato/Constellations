@@ -5,6 +5,7 @@ He graded the first review page (35 cards good, 3 to change) and answered the op
 | Point | His words | State |
 |---|---|---|
 | Look of the creatures | "the lions face is too fat"; "alot of the pets' faces look really fat and not as athletic as the example ones" | every head is drawn in along its own axes, most at nose and jaw (`slim` in `tools/art/beasts_voxel/_step.py`, `_kit.py`); 17 round-headed ones more than the rest |
+| Look of the creatures, 20:00 | "the lions eyebrow ridge / bone structure isnt protruded enough. do the same for alot more of the menacing pets too" | a heavy brow of bone far out over the eye and a cheekbone under it, on the lion and on every pet with fierce eyes (`ridge` in `_step.py`) |
 | Pens | "you're not doing it correctly, just look at other games and how they do it" | no rows and no homes any more: every pet wanders over the whole pen (`Pets/PenWalk`), pets a little smaller so that there is grass to walk on (`PenRoom.Roam`) |
 | Winter Egg, card in the shop | "the frame rate of the animations are too low" | all six creatures move at every frame, on phones too (was 31 and 16 a second) |
 | Airship | "Rework the airship to boost the minigame and how it makes money instead of making a seperate money source. So maybe add somethjng there similar to the olympus potion and add boosts." | a crate holds no money any more but a boost for one of the next flights: its landing pays x9 and more, some also bring 2x luck and more for its rescue. They wait in the pill, one flight that counts uses one. The time to the last wings stays the same (87 minutes in `tools/pace.py`) |
@@ -17,7 +18,7 @@ He graded the first review page (35 cards good, 3 to change) and answered the op
 
 | # | Card | His words | What was done |
 |---|---|---|---|
-| 32 | The new look of the creatures: All 141 creatures | the lions face is too fat | Every head is slimmer, most at the nose and the jaw. The lion stands beside your video again. |
+| 32 | The new look of the creatures: All 141 creatures | the lions face is too fat; his eyebrow ridge isnt protruded enough | Every head is slimmer, most at the nose and the jaw. The lion and all fierce pets have a heavy brow of bone over the eyes now. |
 | 33 | The pens: Pens full of the new creatures | you're not doing it correctly, just look at other games and how they do it | No more rows. Every pet walks around the whole pen by itself, stops for a moment and walks on. |
 | 34 | The Winter Egg: The card in the shop | the frame rate of the animations are too low | All six creatures move at the full frame rate now, on phones too. |
 | 35 | Windows: Airship | Rework the airship to boost the minigame and how it makes money instead of making a seperate money source. | Crates hold no money any more. Each one makes your next flight pay much more, and some make its rescue luckier. |

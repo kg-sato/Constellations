@@ -87,8 +87,8 @@ NEW = [
           *([("The film when you buy them", t)] if n == "Sandglass Wings" else []), text=FLIES.get(STYLE.get(int(t)), ""), cut={"Flying": (1, 14)}) for t, n in WINGS], "The 16 wings"),
     *[(f"pets{s}", f"Creatures of {SECTION[str(s)]}", "", [creature(i, n, r) for i, n, r, z, more in PETS if int(z) == s and "Exclusive = true" not in more], f"The {len(PETS)} creatures") for s in range(1, 17)],
     ("petsx", "Creatures you cannot find in the sky", "", [creature(i, n, r, "Hatches from the Winter Egg." if i in EGG else "From the shop or from Frostfall.") for i, n, r, _, more in PETS if "Exclusive = true" in more], f"The {len(PETS)} creatures"),
-    ("look", "The new look of the creatures", "", [C("All 141 creatures", ("The lion beside your video", "file:progress/show/lion_v4_beside.jpg"), *[(f"Creatures {i}", f"file:progress/show/pets_lean_{i}.jpg") for i in range(1, 4)],
-        text="All heads are slimmer now. Write which creatures you still want changed. Tap a picture to make it large.")], "The new look"),
+    ("look", "The new look of the creatures", "", [C("All 141 creatures", ("The lion beside your video", "file:progress/show/lion_v5_brow.jpg"), *[(f"Creatures {i}", f"file:progress/show/pets_lean_{i}.jpg") for i in range(1, 4)],
+        text="All heads are slimmer now, and the fierce ones have a heavy brow of bone over the eyes. Write which creatures you still want changed. Tap a picture to make it large.")], "The new look"),
     ("egg", "The Winter Egg", "For sale with Robux while Frostfall runs. Six creatures hatch only from it.", [
         C("The card in the shop", ("PC", "file:egg_card/egg_pc_16x9.mp4"), ("Phone", "file:egg_card/egg_phone_20x9.mp4"), ("In the Frostfall window", "file:review/ui/pc_Frost.png"), ("Frostfall window, phone", "file:review/ui/phone_Frost.png")),
         C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm"), ("Phone", "egg1_BlizzardTitan", "phone_20x9")),
