@@ -7,17 +7,18 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import A, Animal, ball, drop, sheet, star, tube, turn, unit  # noqa: E402
-from _voxel import blade  # noqa: E402
+from _face import cat_face  # noqa: E402
+from _voxel import Block, blade  # noqa: E402
 
-COAT, UNDER, SOCK = (212, 189, 210), (168, 142, 178), (98, 72, 152)
+COAT, UNDER, SOCK = (204, 180, 208), (168, 142, 178), (98, 72, 152)
 GOLD, BRASS, SHINE = (246, 180, 52), (196, 122, 34), (255, 226, 130)
 NIGHT, CLOTH, STAR = (44, 28, 104), (58, 42, 146), (120, 236, 255)
-TONES = dict(coat=COAT, pale=(220, 206, 216), under=UNDER, sock=SOCK, ear=(214, 150, 196), root=(52, 32, 130))
+TONES = dict(coat=COAT, pale=(238, 230, 234), under=UNDER, sock=SOCK, ear=(214, 150, 196), root=(52, 32, 130))
 LEGS = {"FL": ((.88, -1.35, 2.42), (1.12, -1.20, 1.46), (1.10, -1.98, .70), (1.12, -2.52)), "FR": ((-.88, -1.35, 2.42), (-1.12, -.66, 1.42), (-1.08, -.92, .70), (-1.10, -1.36)),
         "HL": ((.74, 1.55, 2.72), (.96, 1.12, 1.62), (.94, 2.12, .96), (.98, 1.84)), "HR": ((-.74, 1.55, 2.72), (-.96, .92, 1.62), (-.94, 1.72, .92), (-.98, 1.38))}
 HAIR = (122, 58, 198)
 # the body of the mane: (y, height of its middle, half width, up, down)
-MASS = A([(-3.70, 3.10, .62, .80, .74), (-3.45, 3.14, .86, 1.18, .96), (-3.15, 3.18, 1.24, 1.52, 1.32), (-2.70, 3.18, 1.56, 1.70, 1.56), (-2.15, 3.14, 1.66, 1.68, 1.52), (-1.60, 3.08, 1.72, 1.46, 1.34),
+MASS = A([(-3.75, 3.10, .60, 1.14, .74), (-3.45, 3.14, .92, 1.42, .96), (-3.15, 3.18, 1.26, 1.86, 1.32), (-2.70, 3.18, 1.58, 2.00, 1.56), (-2.15, 3.14, 1.68, 1.92, 1.52), (-1.60, 3.08, 1.72, 1.62, 1.34),
           (-1.05, 3.02, 1.64, 1.16, 1.12), (-.40, 2.98, 1.26, .92, .92), (.80, 2.98, 1.0, .80, .85)])
 
 
@@ -65,14 +66,14 @@ def mane(a):
             if j == 7 and abs(g) < .9:                      # there the ears stand and the crown
                 continue
             big = r.choice((.76, 1.0, 1.0, 1.26))
-            p, u = lock(y + r.normal() * .05, g, long * big * r.uniform(.88, 1.10), lift * r.uniform(.5, 1.6), np.radians(r.normal() * 5))
+            p, u = lock(y + r.normal() * .05 + max(0, .36 * (.5 - .5 * np.cos(g)) ** .6 * (j - 3) / 4), g, long * big * r.uniform(.88, 1.10), lift * r.uniform(.5, 1.6), np.radians(r.normal() * 5))
             roll = np.radians(r.normal() * 8)
             u = unit(u * np.cos(roll) + np.cross(unit(np.gradient(p, axis=0)), u) * np.sin(roll))
             add(p, u, wide * (.72 + .28 * big) * r.uniform(.88, 1.12))
     for g, long, wide in ((-52, 1.7, .20), (52, 1.7, .20), (-34, 2.0, .23), (34, 2.0, .23), (-12, 1.9, .23), (12, 2.15, .24)):       # the sweep over the forehead
-        p, u = lock(-3.56, np.radians(g), long, .20, np.radians(r.normal() * 3))
+        p, u = lock(-3.66, np.radians(g), long, .20, np.radians(r.normal() * 3))
         add(p, u, wide, 1.04, .15)
-    for y, n, half, z, long, wide in ((-2.34, 7, 1.15, 2.20, 1.00, .22), (-2.72, 7, 1.10, 2.34, 1.12, .22), (-3.06, 6, .92, 2.44, 1.08, .21), (-3.30, 5, .62, 2.52, .90, .18)):         # throat and chest
+    for y, n, half, z, long, wide in ((-2.10, 7, 1.15, 2.20, 1.00, .22), (-2.40, 7, 1.10, 2.34, 1.12, .22), (-2.68, 6, .92, 2.44, 1.08, .21), (-2.88, 5, .66, 2.52, .90, .18)):         # throat and chest
         for i in range(n):
             x = half * (-1 + 2 * (i + .5) / n) + r.normal() * .04
             out, t = unit(A(x * .55, -1, 0)), np.linspace(0, 1, 5)[:, None]
@@ -94,59 +95,11 @@ def tail(a):
     a.add("TailGlow", star(axis(1.50), (.3, -1, 0), (0, 0, 1), .34, .10, STAR, 4, .26))
 
 
-def flat(a, part, faces, tone):
-    """smooth planes in the paint of the coat: faces = lists of four corners"""
-    V = A([p for f in faces for p in f])
-    mid, F, N = V.mean(0), [], []
-    for i in range(len(faces)):
-        q = V[4 * i:4 * i + 4]
-        n = unit(np.cross(q[1] - q[0], q[2] - q[0]))
-        w = 1 if n @ (q.mean(0) - mid) > 0 else -1
-        F.append(tuple(range(4 * i, 4 * i + 4))[::w])
-        N += [n * w] * 4
-    a.add(part, dict(V=V, F=F, C=a.paint(tone, V, A(N)), U=np.zeros((len(V), 2)), smooth=False, shared=True))
-
-
 def head(a):
-    h = a.head("cat", (0, -3.16, 3.16), k=.86, light=(28, 148, 240), gape=27, fine=.66, round=.27, brow=0, stair=False, bridge=.01, soft=1.35, see=.41, teeth=.86, nape=-.10, eye=(.47, -.93, .36, .42),
-               corner=((.62, -1.04, -.36), (.78, -.92, -.34), (.86, -.84, -.28), (.90, -.77, -.18)))
-    s = a.step * .541 * .66 / h.k                           # one step of the head in its own units
-    h.slab([(-.90, .80, -.36, .80), (-.80, .80, -.36, .80), (-.79, .86, -.44, .91), (.55, .86, -.42, .91)], .24)
-    h.ops[0] = h.ops.pop()                                  # in place of the kit's skull: a calm forehead, its corners in five rings
-    h.box((-1.2, 1.2), (-2, -.50), (-.9, -.34), 0, cut=True)                                                    # the mouth opens as far as the cheek
-    h.box((.36, .76), (-.50, .10), (-.98, -.2), .12, both=True)
-    # the brow (the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough"): two heavy slabs of bone that stand far out over the eye, a third behind them;
-    # each has cut corners. It comes low at the nose, and its end hangs down before the temple
-    for x, y, z0, z1 in ((16, 27, 10, 13.6), (14, 25, 14, 17), (10, 20.5, 17.4, 19.8)):
-        h.box((.5 * s, x * s), ((1.6 - y) * s, -.5), (z0 * s, z1 * s), 0, both=True)
-        h.box((.5 * s, (x - 1.6) * s), (-y * s, -.5), (z0 * s, z1 * s), 0, both=True)
-        h.box((.5 * s, (x - 3) * s), (-(y + 1) * s, -.5), ((z0 + .8) * s, (z1 - .8) * s), 0, both=True)
-    h.box((.5 * s, 5 * s), (-25.5 * s, -.5), (8 * s, 10.4 * s), 0, both=True)                                    # low at the nose: it looks grim
-    h.box((16 * s, 19.4 * s), (-18 * s, -.2), (10 * s, 14.6 * s), 0, both=True)                                  # it runs on round the temple
-    h.box((16 * s, 18.4 * s), (-15 * s, -.2), (14.6 * s, 17 * s), 0, both=True)
-    h.box((12 * s, 19.4 * s), (-17.5 * s, -.4), (-3.4 * s, -.6 * s), 0, both=True)                               # the cheekbone, clear under the eye
-    h.box((13 * s, 20.4 * s), (-15.5 * s, -.3), (-2.6 * s, 1.6 * s), 0, both=True)
-    h.box((-.10, .10), (-1.0, -.5), (.44, .74), 0)
-    h.box((-.6 * s, .6 * s), (-23.5 * s, -.5), (10.4 * s, 17 * s), 0)                                           # a shallow groove between the two halves
-    for i in range(5):                                      # the cheek: small upright bars that step down to the jaw
-        y, z = (-16 + 3 * i) * s, (4 - 3 * i) * s
-        h.box((.5, (19, 19, 18, 18, 17)[i] * s), (y, y + 2 * s), (z - 5 * s, z), 0, both=True)
-    q = h.snout
-    # the white muzzle: two full lips of one calm form that step back evenly, in place of the kit's four small boxes
-    at = min(i for i, o in enumerate(q.ops) if o[0] == "box" and o[4] == "pale")
-    q.ops[:] = [o for o in q.ops if o[0] != "box" or o[4] != "pale"]
-    n = len(q.ops)
-    q.slab([(-1.04, .36, -.36, -.02), (-.98, .44, -.42, .02), (-.90, .51, -.46, .06), (-.72, .57, -.47, .08), (-.40, .58, -.44, .04), (-.16, .56, -.38, -.06)], .13, "pale")
-    q.box((-.5 * q.h, .5 * q.h), (-1.2, -.98), (-.5, -.10), 0, cut=True)
-    q.ops[at:at] = [q.ops.pop(n) for _ in range(len(q.ops) - n)]
-    # the bridge of the nose is one slanted plane
-    ring = lambda y, w0, z1, w1, z0: [q.at((x, y, z)) for x, z in ((-w1, z0), (-w0, z1), (w0, z1), (w1, z0))]    # noqa: E731
-    f, b = ring(-.78, .27, .205, .29, -.10), ring(-.10, .22, .42, .25, -.10)      # its sides stand steep, so that they do not cut the steps beside them into splinters
-    flat(a, "Head", [[f[i], f[i + 1], b[i + 1], b[i]] for i in range(3)] + [f], "coat")
-    q.box((-.20, .20), (-1.03 - q.h, -.80), (.05, .15), 0, "nose")                                               # a second layer on the nose
-    for x in (-.085, 0, .085):                              # grooves along the tongue
-        a.add("JawFace", tube([h.jaw.at((x * w, y, z)) for w, y, z in ((1, -.25, .135), (1, -.55, .105), (.9, -.80, .115), (.6, -.95, .16))], [.016, .016, .014, .008], A(a.tones["tongue"]) * .52, h.jaw.R @ A(0, 0, 1), 4, 5))
-    a.ear(h, "L", (.90, -.36, .80), k=.94), a.ear(h, "R", (.90, -.36, .80), k=.94)
+    """the face by its measured proportions (_face.py); -> the head's frame"""
+    h = cat_face(a, a.hinge["Jaw"] + (0, .02, .06), B=1.12)
+    for tag in "LR":
+        a.ear(h, tag, (.655, 1.46, .37), k=.70, rot=(-20, 38, 22))
     return h
 
 
@@ -196,6 +149,8 @@ def paw(a, part, x, y, k, yaw):
 
 
 def crown(a, h):
+    top, R, k = h.at((0, 1.66, .45)), turn(x=15), .92        # it lies on the mane, right behind the hairline
+    h = Block(top - R @ A(0, -.22, .90) * k, R, 1, False, k)
     at = lambda g, k, z: h.at((np.sin(g) * .62 * k, -.22 - np.cos(g) * .56 * k, 1.00 + z - .10 * np.cos(g)))      # noqa: E731
     up = h.R @ A(0, 0, 1)
     prof = ((.93, .0), (1.03, -.02), (1.08, .04), (1.03, .09), (1.03, .19), (1.08, .23), (1.03, .28), (.93, .26))
@@ -252,8 +207,7 @@ def build():
     a.trunk([(-2.40, .72, 2.20, 3.28), (-2.05, .98, 1.98, 3.52), (-1.30, 1.06, 1.92, 3.64), (-.40, 1.06, 1.96, 3.62), (.25, .96, 2.10, 3.54), (.90, .92, 2.20, 3.56), (1.50, .99, 2.20, 3.64), (1.95, .96, 2.24, 3.58),
              (2.25, .88, 2.32, 3.44), (2.46, .74, 2.46, 3.22)], (), (), (-.70, 1.86, .33, 3.78), (.9, .9, 2.18), 4.2)
     legs(a)
-    h = head(a)
-    a.lean = (h, 1.0, .11, .13, .15, .22)
+    h = a.face = head(a)
     mane(a), tail(a), crown(a, h), cuffs(a), cloth(a)
     for s, tag in ((1, "HL"), (-1, "HR")):                  # a star of gold on each haunch
         c = A(LEGS[tag][0]) * .62 + A(LEGS[tag][1]) * .38 + (0, .06, .30)

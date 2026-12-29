@@ -735,9 +735,9 @@ def features(q, e):
     size = lambda x, y, z: np.abs(q.R) @ A((x, y, z)) * k                                                      # noqa: E731
     grim = e["slant"] < -8
     rise = .10 if grim else 0
-    if grim and HOW.get("ridge", 1):
-        ridge(q, e, out, front, up, HOW.get("ridge", 1))
-    for i in range(0 if grim and HOW.get("ridge", 1) else 3):                                                   # a calm one: the brow, low at the nose
+    if grim and HOW.get("ridge", 0):                        # off since the owner saw it on the lion ("now looks even worse"): a face comes from measured proportions now (_face.py)
+        ridge(q, e, out, front, up, HOW.get("ridge", 0))
+    for i in range(0 if grim and HOW.get("ridge", 0) else 3):                                                   # a calm one: the brow, low at the nose
         x = -.20 + .20 * i
         emboss(q, at(x, 0, .27 + rise * i), size(.105, .5, .055), front, 3, flat_=True)
         emboss(q, at(x, 0, .38 + rise * i), size(.105, .5, .050), front, 2, flat_=True)

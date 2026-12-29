@@ -73,8 +73,14 @@ Studs. Facets or slanted cuts on the stepped body. Rounded pillow blocks. The sa
 ## 8b. Lean heads (the owner, 28 December: "the pets' faces look really fat and not as athletic as the example ones")
 Every finished head is drawn in along its own axes (`slim` in `_step.py`, for the ones built by hand in `_kit.py`): 16 % at the sides, 17 % more at the nose, 15 % more at the jaw, the lower face 15 % less deep. Round heads take a quarter more (the list under `OWN`). Ears and horns only move in with it. A new creature gets it by itself.
 
-## 8c. A brow of bone (the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough. do the same for alot more of the menacing pets too")
-Every creature with fierce eyes has one heavy slab of bone that stands about half an eye's width out over the eye, low at the nose, higher outside and round the temple, a thin slab stepped back behind it, a flat forehead above, and a cheekbone clear under the eye (`ridge` in `_step.py`; the lion and the lunar wolf in their own files). Solid, never planks in the air. Calm ones (capybara, gecko, chameleon, robin, pegasus) keep their light brows. `ridge=0` in `OWN` switches it off for one creature.
+## 8c. A face comes from measured proportions, never by eye (the owner, 28 December, on a brow made by guessing: "now looks even worse. Analyze how the facial structure is supposed to look like instead of just guessing. have a actual formula or solution instead of winging it")
+`tools/art/beasts_voxel/_face.py` holds the method and the cat's measures; `check()` lays the model over the picture through the picture's own camera. The unit is B, the width of the brow. A lion's face:
+- **Brow = the front of the forehead**, no shelf: it stands up steeply behind a low nose bridge, .21 B high: two pads with a shallow hollow between them, one band over both, then a smooth slope to the hairline (.39 B over the bridge, 1.19 B behind the nose).
+- **Nose right under it**: the bridge is only .76 B long, straight and broad, and falls 22 degrees. Nose block .72 B wide, .18 B high.
+- **Muzzle nearly as wide as the brow** (.88 B), .5 B deep, two lobes a side.
+- **Sides are one smooth plane each** from nose, lip and eye to the ear; they widen to 1.33 B at the cheeks. No steps there but three small bars from the eye down to the jaw.
+- **Eye in that side plane**, right under the outer end of the brow, .45 B long. **Lip** parallel to the bridge to a corner under the eye's outer end. **Jaw** 1.3 B long, .3 B deep, open 31 degrees.
+For another kind of animal: mark its places in its picture of `qa/refs_voxel/large`, solve them the same way, write its own measures.
 
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.
