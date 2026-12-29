@@ -4,7 +4,7 @@
   python tools/studio.py sync [filter ...]                         push src/ into the open place (Edit), see MAP below
   python tools/studio.py call <tool> '<json>'                      any Studio MCP tool (save_place, screen_capture, ...)
 src mapping (Rojo-like): *.server.luau -> Script, *.client.luau -> LocalScript, other *.luau -> ModuleScript, folders -> Folder."""
-import atexit, base64, hashlib, json, os, re, subprocess, sys, tempfile, pathlib, threading, time
+import base64, hashlib, json, os, re, subprocess, sys, tempfile, pathlib, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]           # Games/Constellation (this repo)
 LIVE = pathlib.Path(r"C:\Users\kgsat\Documents\Roblox\tools\studio_live.py")
@@ -101,21 +101,20 @@ def playing():
 
 
 GRAPHICS = "local r = settings().Rendering local was = r.QualityLevel.Name r.QualityLevel = Enum.QualityLevel.%s return '<' .. was .. '>'"
-_level = None  # the owner's own graphics level while a clip is filmed
+HIS = pathlib.Path(__file__).resolve().parents[1] / "qa" / ".graphics"  # the owner's own graphics level while a clip is filmed
 
 
 def _graphics(film):
     """2026-12-29: his Studio runs at graphics level 2, where Roblox draws one ViewportFrame a frame: every creature in a menu jerked in the
-    clips ("still looks like 4 fps"). A clip is filmed at level 10, a common PC's, where it draws them all; then he gets his level back."""
-    global _level
-    if film and _level is None:
+    clips ("still looks like 4 fps"). A clip is filmed at level 10, a common PC's, where it draws them all; then he gets his level back,
+    at the latest when Play stops, also after a tool that broke off (the level waits in a file)."""
+    if film:
         was = re.search(r"<(\w+)>", run(GRAPHICS % "Level10", "Client"))
-        _level = was and was[1]
-        atexit.register(_graphics, False)
+        if was and not HIS.exists():
+            HIS.write_text(was[1])
         time.sleep(0.4)
-    elif not film and _level:
-        back, _level = _level, None
-        run(GRAPHICS % back, "Client" if playing() else "Edit")
+    elif HIS.exists():
+        run(GRAPHICS % HIS.read_text(), "Client" if playing() else "Edit")
 
 
 def call(tool, args):
@@ -141,6 +140,9 @@ def call(tool, args):
         out = ((r.stdout or "") + (r.stderr or "")).strip()
     if tool == "video_capture" and not args.get("is_start"):
         _graphics(False)
+    if tool == "start_stop_play" and not args.get("is_start") and HIS.exists():
+        run(GRAPHICS % HIS.read_text(), "Edit")
+        HIS.unlink()
     if tool == "start_stop_play":
         # Day 5: Studio runs Play at about 15 fps while another window has focus, which doubled every probe's run time
         # and skewed timings. studio_win lifts the cap with a window message (no focus change) and gives it back after.
