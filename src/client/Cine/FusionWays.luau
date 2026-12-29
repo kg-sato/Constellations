@@ -435,7 +435,7 @@ for id, on, x, y, z, apart in string.gmatch([[
 	BlazePanda=Body,0,5.93,-0.91,4 BlizzardTitan=Body,0,6.47,0.55,14 BlossomSloth=Head,1.8,8.08,-2.09,4 BubblePuffer=Body,0,6.91,-1,4 BygoneDodo=Body,0,5.64,2.76,14
 	CapricornSeagoat=Head,0,9.57,-0.87,14 CinderSalamander=Body,0,2.49,0.9,14 CircuitCobra=Head,0,7.44,-0.4,14 ClockworkCuckoo=Head,0,5.97,-0.99,4 CloudPuppy=Head,0,4.61,-2.52,4
 	CloudSlime=Crown,0,5.07,-0.69,14 CloverLadybug=Body,0,2.79,-0.18,14 CoilSnail=Head,0,4.24,-2.43,4 CometTadpole=Head,0,3.75,-3.41,4 CoralFlamingo=Body,0,7.04,0.52,14
-	CosmicLion=Body,0,6.4,0.34,14 CraterGolem=Body,-1.44,5.62,-0.5,4 CrownQuetzal=Body,0,5.9,2.37,4 CrystalWhale=Body,0,3.86,1.17,4 CyberAlien=Head,-0.34,6.55,-1.62,4
+	CosmicLion=Body,0,6.42,1.22,4 CraterGolem=Body,-1.44,5.62,-0.5,4 CrownQuetzal=Body,0,5.9,2.37,4 CrystalWhale=Body,0,3.86,1.17,4 CyberAlien=Head,-0.34,6.55,-1.62,4
 	DawnFalcon=Body,-0.51,5.16,2.08,4 DaybreakSunfish=Body,0,7.14,-1.1,4 DeepjawCroc=Head,0,5.1,-2.63,4 DewdropCapybara=Body,0,4.89,-0.75,14 DialTriceratops=Body,0,5.93,1.78,14
 	DipperPelican=Head,0,6.56,-0.08,4 DuneCamel=Body,0,6.84,1.18,4 DustArmadillo=Body,0,4.65,-1.25,14 EarthdiverBeaver=Head,0.45,5.23,-3.81,4 EmberWyrm=Head,-0.51,8.69,-1.71,4
 	EpochMammoth=Head,0,6.87,-0.61,4 FrostMammoth=Body,0,6.15,1.27,14 FrostYeti=Head,0,6.98,-0.54,14 FrozenHydra=Body,0,2.67,1.28,14 FruitbeakToucan=Body,0,5.29,1.72,14

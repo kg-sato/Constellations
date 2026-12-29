@@ -80,6 +80,8 @@ Every finished head is drawn in along its own axes (`slim` in `_step.py`, for th
 - **Muzzle nearly as wide as the brow** (.88 B), .5 B deep, two lobes a side.
 - **Sides are one smooth plane each** from nose, lip and eye to the ear; they widen to 1.33 B at the cheeks. No steps there but three small bars from the eye down to the jaw.
 - **Eye in that side plane**, right under the outer end of the brow, .45 B long. **Lip** parallel to the bridge to a corner under the eye's outer end. **Jaw** 1.3 B long, .3 B deep, open 31 degrees.
+- **Mane** (the owner, 28 December: "There needs to be more mane on the forehead ... the crown makes the back hair flat"): the hair over the forehead stands almost straight up from the hairline, .9 B high, in broad calm strips from ear to ear, then rolls back into a dome (`FRONT` in `CosmicLion.py`, read off the picture's outline through the same camera). Nothing lies on it: his crown is a part of its own that hovers over it (motion "reign": it rises, sinks, tips and turns a little) and flies up in his roar.
+- **A thing the carved twin has not** goes into `a.new` (`crown()` shows how): the creature may then be taller than its twin, its body keeps its size in the game.
 For another kind of animal: mark its places in its picture of `qa/refs_voxel/large`, solve them the same way, write its own measures.
 
 ## 9. What stays ours

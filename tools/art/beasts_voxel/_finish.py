@@ -62,16 +62,22 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True, on=None):
-    """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks"""
+def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None):
+    """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks; new = {part: its parent, kind, motion and
+    pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
+    for name, p in (new or {}).items():
+        info[name] = dict(name=name, **{n: v for n, v in p.items() if n != "pivot"})
+        if "pivot" in p:
+            info[name]["pivot_roblox"] = rbx((np.asarray(p["pivot"], float) - off) * k)
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
         if name not in info:
             glow = name.endswith("Glow")
             info[name] = dict(name=name, parent=(on or {}).get(name, name[:-4] if glow else "Head"), kind="glow" if glow else "lid" if name.startswith("Lid") else "face", motion="glow" if glow else "follow")
     missing = [n for n in info if not parts.get(n)]
-    assert not whole or not missing, "parts of the carved twin without a surface: %s" % missing
+    missing_ = [n for n in missing if not (new and info[n]["kind"] == "glow")]                                  # a light may go over to a new part
+    assert not whole or not missing_, "parts of the carved twin without a surface: %s" % missing_
     info = {n: p for n, p in info.items() if n not in missing}
     geo = {n: [np.concatenate(c) for c in zip(*(corners(q) for q in parts[n]))] for n in info}
     for g in geo.values():
@@ -79,7 +85,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None):
     body = np.concatenate([g[0].reshape(-1, 3) for n, g in geo.items() if info[n]["kind"] != "lid"])
     lo, hi = body.min(0), body.max(0)
     print("%s: from %s to %s, before it is fitted to its carved twin" % (pid, lo.round(2), hi.round(2)))
-    want = np.array([(lo[0], -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, twin["height"])])
+    high = float(hi[2]) if new else twin["height"]
+    want = np.array([(lo[0], -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, high)])
     if whole:
         for g in geo.values():
             fitted(g[0], (lo, hi), want)
@@ -138,6 +145,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None):
     size = hi - lo
     d = {**twin, "height": round(float(size[2]), 3), "length": round(float(size[1]), 3), "width": round(float(size[0]), 3), "tris": sum(p["tris"] for p in out),
          "uv": "mottle, one tile = 0.9 of the height", "parts": out}
+    if new:
+        d.update(game_height=round(twin["game_height"] * high / twin["height"], 2), own=["height", "game_height", *new, *missing])
     os.makedirs(folder, exist_ok=True)
     B.write(pathlib.Path(folder, pid + ".glb"), j, blob)
     json.dump(d, open(os.path.join(folder, pid + ".json"), "w"), indent=1)

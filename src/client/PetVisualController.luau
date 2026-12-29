@@ -560,6 +560,8 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 		return CFrame.new(0, h * 0.012 * math.sin(t * 2.4), 0)
 	elseif motion == "bob" or motion == "float" or motion == "hover" then
 		return CFrame.new(0, h * 0.025 * math.sin(t * 1.8 + k), 0)
+	elseif motion == "reign" then -- a crown that hovers over its head: it rises and sinks slowly, tips a little and turns to both sides
+		return CFrame.new(0, h * (0.012 + 0.016 * math.sin(t * 1.5)), 0) * CFrame.Angles(math.rad(3) * math.sin(t * 1.1), math.rad(16) * math.sin(t * 0.75), math.rad(3) * math.sin(t * 0.9 + 1))
 	elseif motion == "swish" or motion == "sway" or motion == "stream" or motion == "swim" or motion == "flop" then
 		return CFrame.Angles(0, math.rad(14) * math.sin(t * 2.2 + k * 0.3), 0)
 	elseif motion == "slither" then -- a body in pieces on the ground: each piece turns a third of a wave after the one before it (j.lag)

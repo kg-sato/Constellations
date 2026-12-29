@@ -139,8 +139,8 @@ def compare(pid):
     if not (B / f"{pid}.json").exists():
         return ["not built yet"], None
     a, b = (json.loads((d / f"{pid}.json").read_text()) for d in (A, B))
-    bad = [k for k in ("rarity", "emit_on", "seat_y", "seat_ahead", "game_height", "front", "origin") if a.get(k) != b.get(k)]
-    bad += [k for k in ("height", "length", "scale_from_design") if abs(a[k] - b[k]) > 2e-3]
+    bad = [k for k in ("rarity", "emit_on", "seat_y", "seat_ahead", "game_height", "front", "origin") if a.get(k) != b.get(k) and k not in b.get("own", ())]
+    bad += [k for k in ("height", "length", "scale_from_design") if k not in b.get("own", ()) and abs(a[k] - b[k]) > 2e-3]
     pa, pb = ({p["name"]: p for p in d["parts"]} for d in (a, b))
     if MIX:
         real = lambda n: all(pb.get(q, {}).get("tris") for q in ("Eye" + n[3:], "Eye" + n[3:] + "Glow"))           # noqa: E731
@@ -156,6 +156,7 @@ def compare(pid):
         k = b["game_height"] / b["height"]
         one = {p: s for p, s in flicker(B / f"{pid}.glb", {p["name"] for p in b["parts"] if p["kind"] == "lid"}, k).items() if s > FLICKER * (3 if p[1] == p[0] + "Glow" else 1)}          # a light in its setting: the walls between them are not to be seen
         bad += ["%s and %s in one plane, %.2f square studs" % (*p, s) for p, s in sorted(one.items(), key=lambda q: -q[1])[:4]]
+    pa, pb = ({n: p for n, p in d.items() if n not in b.get("own", ())} for d in (pa, pb))      # what only this look has, and the lights that went over to it
     if list(pa) != list(pb):
         bad.append("parts " + " ".join(sorted(set(pa) ^ set(pb))))
     for n in set(pa) & set(pb):
@@ -167,7 +168,7 @@ def compare(pid):
         if d > ((.08 if MIX else .15) if lid else 2e-3):
             bad.append("%s hinge %.3f" % (n, d))
     bad += ["place " + n for n in set(a["emit"]) | set(b["emit"]) if far(a["emit"].get(n), b["emit"].get(n)) > 2e-3]
-    if {n for n in meshes(A / f"{pid}.glb") ^ meshes(B / f"{pid}.glb") if not (MIX and new(n.replace("Grey_", "")))}:
+    if {n for n in meshes(A / f"{pid}.glb") ^ meshes(B / f"{pid}.glb") if not (MIX and new(n.replace("Grey_", ""))) and n.replace("Grey_", "") not in b.get("own", ())}:
         bad.append("meshes")
     if b["tris"] > (15950 if MIX else MOST.get(b["rarity"], 20000)):
         bad.append("%d triangles" % b["tris"])

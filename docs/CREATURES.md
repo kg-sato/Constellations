@@ -74,7 +74,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | NovaCaterpillar | Mythic | insect | nova worm: armoured segments each with a burning heart, horned head, reared up | its hearts light one after another / a small nova |
 | MeteorManta | Mythic | fish | meteor ray: rock-crusted wings, glowing cracks, whip tail with a stone | dives and pulls up / burning stones rain |
 | GalaxyShark | Sacred | fish | galaxy megalodon: scarred, rows of teeth, neon fins, star skin | bites the air / a vortex in its jaws |
-| CosmicLion | Sacred | cat | celestial lion: star mane, gold markings and crown, prowling and roaring | roars / the mane flares, constellations fly |
+| CosmicLion | Sacred | cat | celestial lion: star mane that stands high over the forehead, gold markings, a crown that hovers over it, prowling and roaring | roars / the mane flares, constellations fly |
 | StarlightPhoenix | Divine | bird | phoenix: spread wings of layered flame blades, long tail plumes, crest | folds up and bursts open / rebirth fire in pink and gold |
 | NebulaDragon | Celestial | drake | nebula dragon: crown of horns, wings with a nebula in the skin, long neck and tail | rears with open wings / nebula breath |
 

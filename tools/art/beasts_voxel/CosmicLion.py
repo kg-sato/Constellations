@@ -18,8 +18,10 @@ LEGS = {"FL": ((.88, -1.35, 2.42), (1.12, -1.20, 1.46), (1.10, -1.98, .70), (1.1
         "HL": ((.74, 1.55, 2.72), (.96, 1.12, 1.62), (.94, 2.12, .96), (.98, 1.84)), "HR": ((-.74, 1.55, 2.72), (-.96, .92, 1.62), (-.94, 1.72, .92), (-.98, 1.38))}
 HAIR = (122, 58, 198)
 # the body of the mane: (y, height of its middle, half width, up, down)
-MASS = A([(-3.75, 3.10, .60, 1.14, .74), (-3.45, 3.14, .92, 1.42, .96), (-3.15, 3.18, 1.26, 1.86, 1.32), (-2.70, 3.18, 1.58, 2.00, 1.56), (-2.15, 3.14, 1.68, 1.92, 1.52), (-1.60, 3.08, 1.72, 1.62, 1.34),
-          (-1.05, 3.02, 1.64, 1.16, 1.12), (-.40, 2.98, 1.26, .92, .92), (.80, 2.98, 1.0, .80, .85)])
+MASS = A([(-3.75, 3.10, .60, 1.08, .74), (-3.45, 3.14, .94, 1.50, .96), (-3.15, 3.18, 1.28, 1.94, 1.32), (-2.70, 3.18, 1.60, 2.12, 1.56), (-2.15, 3.14, 1.70, 2.08, 1.52), (-1.60, 3.08, 1.74, 1.92, 1.34),
+          (-1.05, 3.02, 1.66, 1.60, 1.12), (-.40, 2.98, 1.28, 1.14, .92), (.80, 2.98, 1.0, .82, .85)])
+# the hair over the forehead, measured in the picture of the reference through its camera (_face.py): it stands almost straight up from the hairline, about a brow's width high, then rolls back into a dome
+FRONT = A([(-3.62, 4.02), (-3.79, 4.42), (-3.82, 4.82), (-3.66, 5.16), (-3.28, 5.40), (-2.74, 5.52), (-2.14, 5.50), (-1.60, 5.34)])
 
 
 def skin(y, g, out=0.0):
@@ -54,10 +56,10 @@ def mane(a):
     rings = [[skin(y, q, -.17) for q in 2 * np.pi * np.arange(16) / 16] for y in (-3.38, -3.2, -2.9, -2.3, -1.7, -1.25)]
     a.add("Mane", sheet(rings, np.tile(A(HAIR) * .34, (len(rings), 16, 1))))
 
-    def add(p, u, wide, light=1.0, thick=.13):
+    def add(p, u, wide, light=1.0, thick=.13, calm=False):
         n = u[len(u) // 2]
         light *= r.uniform(.92, 1.08) * (.86 + .14 * n[2])
-        a.add("Mane", blade(p, wide, u, A(HAIR) * light, thick, .28 if r.random() < .7 else .72, .20, r.uniform(.35, 1) * (1 if r.random() < .75 else -1), (1.0, .70, .34), (.40, 1.02, 1.10)))
+        a.add("Mane", blade(p, wide, u, A(HAIR) * light, thick, .28 if r.random() < .7 else .72, .12 if calm else .20, (.45 if calm else r.uniform(.35, 1)) * (1 if r.random() < .75 else -1), (1.0, .70, .34), (.62 if calm else .40, 1.02, 1.10)))
     # from where, how many, how far round, length, half width, how far the points stand off
     for j, (y, n, half, long, wide, lift) in enumerate(((-1.78, 14, 132, 1.45, .185, .18), (-2.05, 16, 146, 1.75, .195, .22), (-2.34, 17, 152, 1.95, .200, .25), (-2.62, 17, 152, 2.00, .200, .25),
                                                        (-2.88, 17, 150, 1.90, .190, .25), (-3.10, 16, 146, 1.70, .180, .24), (-3.30, 16, 146, 1.45, .165, .21), (-3.50, 12, 138, 1.20, .165, .16))):
@@ -66,14 +68,23 @@ def mane(a):
             if j == 7 and abs(g) < .9:                      # there the ears stand and the crown
                 continue
             big = r.choice((.76, 1.0, 1.0, 1.26))
-            p, u = lock(y + r.normal() * .05 + max(0, .36 * (.5 - .5 * np.cos(g)) ** .6 * (j - 3) / 4), g, long * big * r.uniform(.88, 1.10), lift * r.uniform(.5, 1.6), np.radians(r.normal() * 5))
+            p, u = lock(y + r.normal() * .05 + max(0, .10 * (.5 - .5 * np.cos(g)) ** .6 * (j - 3) / 4), g, long * big * r.uniform(.88, 1.10), lift * r.uniform(.5, 1.6), np.radians(r.normal() * 5))
             roll = np.radians(r.normal() * 8)
             u = unit(u * np.cos(roll) + np.cross(unit(np.gradient(p, axis=0)), u) * np.sin(roll))
             add(p, u, wide * (.72 + .28 * big) * r.uniform(.88, 1.12))
-    for g, long, wide in ((-52, 1.7, .20), (52, 1.7, .20), (-34, 2.0, .23), (34, 2.0, .23), (-12, 1.9, .23), (12, 2.15, .24)):       # the sweep over the forehead
-        p, u = lock(-3.66, np.radians(g), long, .20, np.radians(r.normal() * 3))
-        add(p, u, wide, 1.04, .15)
-    for y, n, half, z, long, wide in ((-2.10, 7, 1.15, 2.20, 1.00, .22), (-2.40, 7, 1.10, 2.34, 1.12, .22), (-2.68, 6, .92, 2.44, 1.08, .21), (-2.88, 5, .66, 2.52, .90, .18)):         # throat and chest
+    # five broad strips from ear to ear, six behind them in the gaps, then four more behind the ears that close the way to the sides; each with its own length
+    side = np.gradient(FRONT, axis=0)
+    out = np.stack([side[:, 1] * -1, side[:, 0]], 1)        # away from the head, in the plane of the profile (y, z)
+    for back, row in ((0, (0, -.23, .23, -.45, .45)), (1, (-.12, .12, -.34, .34, -.54, .54)), (2, (-.62, .62, -.84, .84))):
+        for x0 in row:
+            k, m = abs(x0) / (.5, .5, .95)[back], 6 + int(r.integers(0, 3))
+            q = FRONT[:m] - A(FRONT[0])
+            q = q * (1, 1 - .02 * back - .34 * k ** 2.5) + A(FRONT[0]) + (.40 * back + .10 * k ** 2, -.10 * back - .05 * k ** 2)
+            fan = 1 + (.34 - .30 * k ** 2 + .12 * (back > 1)) * np.linspace(0, 1, m) ** 1.2
+            pts = np.c_[x0 * 1.12 * fan + r.normal() * .02, q]
+            up = np.c_[np.full(m, x0 * .9), out[:m]]
+            add(pts, up / np.linalg.norm(up, axis=1, keepdims=True), (.225, .22, .27)[back] * r.uniform(.96, 1.06), 1.06 - .10 * back, .13, calm=True)
+    for y, n, half, z, long, wide in ((-2.10, 7, 1.15, 2.20, 1.42, .23), (-2.40, 7, 1.10, 2.34, 1.62, .23), (-2.68, 6, .92, 2.44, 1.58, .22), (-2.88, 5, .66, 2.52, 1.30, .19)):         # throat and chest
         for i in range(n):
             x = half * (-1 + 2 * (i + .5) / n) + r.normal() * .04
             out, t = unit(A(x * .55, -1, 0)), np.linspace(0, 1, 5)[:, None]
@@ -149,21 +160,23 @@ def paw(a, part, x, y, k, yaw):
 
 
 def crown(a, h):
-    top, R, k = h.at((0, 1.66, .45)), turn(x=15), .92        # it lies on the mane, right behind the hairline
-    h = Block(top - R @ A(0, -.22, .90) * k, R, 1, False, k)
+    """it hovers over the mane (the owner, 28 December: "we can have the crown float / hover over instead if need be with animations there too"), a part of its own that floats"""
+    c, k = A(0, -2.84, 5.92), 1.0
+    h = Block(c - turn(x=-4) @ A(0, -.22, 1.10) * k, turn(x=-4), 1, False, k)
+    a.new = {"Crown": dict(parent="Head", kind="part", motion="reign", pivot=c), "CrownGlow": dict(parent="Crown", kind="glow", motion="glow")}
     at = lambda g, k, z: h.at((np.sin(g) * .62 * k, -.22 - np.cos(g) * .56 * k, 1.00 + z - .10 * np.cos(g)))      # noqa: E731
     up = h.R @ A(0, 0, 1)
     prof = ((.93, .0), (1.03, -.02), (1.08, .04), (1.03, .09), (1.03, .19), (1.08, .23), (1.03, .28), (.93, .26))
-    a.add("Head", sheet([[at(2 * np.pi * i / 16, k, z) for k, z in prof] for i in range(17)], [[BRASS, GOLD, SHINE, GOLD, GOLD, SHINE, GOLD, BRASS]] * 17, True, True, (False, False)))
+    a.add("Crown", sheet([[at(2 * np.pi * i / 16, k, z) for k, z in prof] for i in range(17)], [[BRASS, GOLD, SHINE, GOLD, GOLD, SHINE, GOLD, BRASS]] * 17, True, True, (False, False)))
     for i, g in enumerate(np.radians((0, 38, -38, 76, -76))):
         long, w = (.60, .46, .46, .40, .40)[i], .17 if i else .21
         o, out = at(g, 1.02, .20), unit(at(g, 2, .2) - at(g, 1, .2))
         x = unit(np.cross(up, out))                         # a point like a spearhead, straight to its tip
         ring = lambda t, k: [o + up * t * long + out * (.05 * t) + x * u * w * k + out * v * .06 for u, v in ((-1, 0), (0, 1), (1, 0), (0, -1))]     # noqa: E731, B023
-        a.add("Head", sheet([ring(-.12, .55), ring(.12, .62), ring(.40, 1.0), ring(1.0, .03)], np.clip([[A(c) * q for q in (.92, 1.1, .92, .8)] for c in (BRASS, BRASS, GOLD, SHINE)], 0, 255), False, True, (False, True)))
+        a.add("Crown", sheet([ring(-.12, .55), ring(.12, .62), ring(.40, 1.0), ring(1.0, .03)], np.clip([[A(c) * q for q in (.92, 1.1, .92, .8)] for c in (BRASS, BRASS, GOLD, SHINE)], 0, 255), False, True, (False, True)))
         if i:
-            a.add("Head", ball(at(g, 1.09, .135), A(.07, .07, .085), STAR if i > 2 else (196, 84, 232), 6, 4))
-    a.add("HeadGlow", star(at(0, 1.22, .36), h.R @ A(0, -1, .10), up, .34, .13, STAR, 4, .30))
+            a.add("Crown", ball(at(g, 1.09, .135), A(.07, .07, .085), STAR if i > 2 else (196, 84, 232), 6, 4))
+    a.add("CrownGlow", star(at(0, 1.22, .36), h.R @ A(0, -1, .10), up, .34, .13, STAR, 4, .30))
 
 
 def cuffs(a):

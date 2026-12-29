@@ -572,7 +572,7 @@ class Animal:
         if getattr(self, "lean", None):
             slim(parts, *self.lean)
         off = A((self.low[0] + self.top[0]) / 2, (self.low[1] + self.top[1]) / 2, self.low[2])
-        return _finish.save(self.pid, parts, off, _finish.OUT if whole else os.path.join(_finish.ROOT, "qa", "beasts", "voxel", "tmp"), whole, self.on)
+        return _finish.save(self.pid, parts, off, _finish.OUT if whole else os.path.join(_finish.ROOT, "qa", "beasts", "voxel", "tmp"), whole, self.on, getattr(self, "new", None))
 
 
 def slim(parts, h, k=1.0, side=.16, nose=.17, chin=.15, deep=.15, level=.30, near=.2, far=-1.0, low=-.9, wide=.88):
