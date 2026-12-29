@@ -835,18 +835,15 @@ end
 -- Day 25 (owner, 2026-12-19: "see how theyre shop pets pop out and become 3D to add emphasis"): TSR-02 / TSR-05 draw
 -- every pet with a thick dark outline and stand it on the card art with a soft shadow under it; a featured one breaks
 -- out over the card's edge (the caller makes the viewport larger than its slot, on a layer that does not clip). The
--- outline is a second viewport just behind this one: a copy of the model in flat black, every part grown a little,
--- seen through the same camera, so a turning preview or a swinging camera keeps it in place. It follows the viewport's
--- model, camera, rect and visibility when they change. The shadow is the glow sprite in black, squashed flat under the
+-- outline is a copy of the model in flat black, every part grown a little, that stands INK times as far from the camera and
+-- as large in the same viewport: the same pixels, from behind the pet. (Until 2026-12-29 it had a viewport of its own. At low
+-- graphics levels Roblox draws one viewport a frame, so every menu took twice as long.) It follows the model and the camera
+-- until PetMenuLife takes it over. The shadow is the glow sprite in black, squashed flat under the
 -- model's feet (found through the camera). o: Grow (outline width as a share of the model's size, 0.025), Shadow
--- (opacity, 0.45; false = none). Returns the outline viewport.
+-- (opacity, 0.45; false = none).
+local INK = 3
 function Kit.popOut(vf, o)
 	o = o or {}
-	local ink = Instance.new("ViewportFrame")
-	ink.Name = vf.Name .. "Ink"
-	ink.BackgroundTransparency, ink.BorderSizePixel = 1, 0
-	ink.Ambient, ink.LightColor = Color3.new(0, 0, 0), Color3.new(0, 0, 0)
-	ink.ZIndex = math.max(vf.ZIndex - 1, 0) -- just under the pet: callers keep the card art lower
 	local shadow = if o.Shadow ~= false then UITheme.glow(vf.Parent, UDim2.new(), UDim2.new(), Color3.new(0, 0, 0), o.Shadow or 0.45, math.max(vf.ZIndex - 2, 0)) else nil
 	if shadow then
 		shadow.Name = vf.Name .. "Shadow"
@@ -854,7 +851,6 @@ function Kit.popOut(vf, o)
 	end
 	local feet = { 0.5, 0.86, 0.6 } -- x, y and width as shares of the viewport, until the model is measured
 	local function fit()
-		ink.AnchorPoint, ink.Position, ink.Size, ink.Visible = vf.AnchorPoint, vf.Position, vf.Size, vf.Visible
 		if shadow then
 			local P, S, A = vf.Position, vf.Size, vf.AnchorPoint
 			shadow.Position = UDim2.fromScale(P.X.Scale + (feet[1] - A.X) * S.X.Scale, P.Y.Scale + (feet[2] - A.Y) * S.Y.Scale)
@@ -863,51 +859,85 @@ function Kit.popOut(vf, o)
 		end
 	end
 	fit()
-	ink.Parent = vf.Parent
 	local grow, queued = o.Grow or 0.025, false
+	local ink, pairs_, seen = nil, {}, nil -- the copies, their parts beside the pet's, the camera's signal
+	local function place() -- seen from the camera the copy lies right behind the pet
+		local cam = vf.CurrentCamera
+		if cam and ink and ink.Parent == vf and not ink:GetAttribute("Led") then
+			local eye = cam.CFrame.Position
+			for _, e in pairs_ do
+				local cf = e[1].CFrame
+				e[2].CFrame = cf + (cf.Position - eye) * (INK - 1)
+			end
+		end
+	end
 	local function sync()
 		queued = false
-		if not ink.Parent then
+		if not vf.Parent then
 			return
 		end
-		ink:ClearAllChildren()
 		local cam = vf.CurrentCamera
-		ink.CurrentCamera = cam
+		if seen then
+			seen:Disconnect()
+			seen = nil
+		end
+		if ink and ink.Parent == vf then
+			ink:Destroy()
+		end
+		ink = nil
 		for _, m in vf:GetChildren() do
-			local c = if m:IsA("Model") or m:IsA("BasePart") then m:Clone() else nil
-			if c then
-				local cf, size
-				if m:IsA("Model") then
-					cf, size = m:GetBoundingBox()
-				else
-					cf, size = m.CFrame, m.Size
-				end
-				local pad = math.max(size.X, size.Y, size.Z) * grow
-				local all = c:GetDescendants()
-				table.insert(all, c)
-				for _, d in all do
-					if d:IsA("BasePart") then
-						if d.Transparency < 0.99 then
-							d.Size += Vector3.one * (2 * pad)
-						end
-						d.Material, d.Color = Enum.Material.SmoothPlastic, Color3.new(0, 0, 0)
-					elseif d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Attachment") then
-						d:Destroy()
-					end
-				end
-				c.Parent = ink
-				if cam then -- where the feet fall in the picture: the box's bottom centre through the camera
-					local abs = vf.AbsoluteSize
-					local t = math.tan(math.rad(cam.FieldOfView / 2))
-					local aspect = if abs.X > 0 and abs.Y > 0 then abs.X / abs.Y else 1
-					local q = cam.CFrame:PointToObjectSpace(cf.Position - Vector3.new(0, size.Y / 2, 0))
-					if q.Z < -0.05 then
-						local depth = -q.Z * t
-						-- a close portrait crops the feet: the shadow then lies on the picture's foot, never under it
-						feet = { math.clamp(0.5 + q.X / (depth * aspect) / 2, 0.1, 0.9), math.clamp(0.5 - q.Y / depth / 2, 0.1, 0.94), math.min(math.max(size.X, size.Z) / (depth * aspect) * 0.5, 1.2) }
-					end
+			if not (m:IsA("Model") or m:IsA("BasePart")) or m:IsA("WorldModel") or string.match(m.Name, "^Pet[IR]") then -- PetInk, PetRim: PetMenuLife's
+				continue
+			end
+			local cf, size
+			if m:IsA("Model") then
+				cf, size = m:GetBoundingBox()
+			else
+				cf, size = m.CFrame, m.Size
+			end
+			local c, src = m:Clone(), {}
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(src, d)
 				end
 			end
+			if not c:IsA("Model") then
+				local one = Instance.new("Model")
+				c.Parent, c, src = one, one, { m }
+			end
+			local pad = math.max(size.X, size.Y, size.Z) * grow
+			table.clear(pairs_)
+			for _, d in c:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(pairs_, { src[#pairs_ + 1], d })
+					d.Size = (if d.Transparency < 0.99 then d.Size + Vector3.one * (2 * pad) else d.Size) * INK
+					d.Material, d.Color = Enum.Material.Neon, Color3.new(0, 0, 0)
+					if d:IsA("MeshPart") then
+						d.TextureID = ""
+					end
+				elseif d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Attachment") then
+					d:Destroy()
+				end
+			end
+			c.Name = "PetInk"
+			c:SetAttribute("SpeciesId", nil)
+			c:SetAttribute("Far", INK)
+			ink = c
+			c.Parent = vf
+			if cam then -- where the feet fall in the picture: the box's bottom centre through the camera
+				place()
+				seen = cam:GetPropertyChangedSignal("CFrame"):Connect(place)
+				local abs = vf.AbsoluteSize
+				local t = math.tan(math.rad(cam.FieldOfView / 2))
+				local aspect = if abs.X > 0 and abs.Y > 0 then abs.X / abs.Y else 1
+				local q = cam.CFrame:PointToObjectSpace(cf.Position - Vector3.new(0, size.Y / 2, 0))
+				if q.Z < -0.05 then
+					local depth = -q.Z * t
+					-- a close portrait crops the feet: the shadow then lies on the picture's foot, never under it
+					feet = { math.clamp(0.5 + q.X / (depth * aspect) / 2, 0.1, 0.9), math.clamp(0.5 - q.Y / depth / 2, 0.1, 0.94), math.min(math.max(size.X, size.Z) / (depth * aspect) * 0.5, 1.2) }
+				end
+			end
+			break -- one pet a picture
 		end
 		fit()
 	end
@@ -917,24 +947,26 @@ function Kit.popOut(vf, o)
 			task.defer(sync)
 		end
 	end
-	vf:GetPropertyChangedSignal("CurrentCamera"):Connect(later)
-	vf.ChildAdded:Connect(function(c)
-		if c:IsA("Model") or c:IsA("BasePart") then
+	local function changed(c)
+		if (c:IsA("Model") or c:IsA("BasePart")) and not c:IsA("WorldModel") and not string.match(c.Name, "^Pet[IR]") then
 			later()
 		end
-	end)
-	vf.ChildRemoved:Connect(later)
+	end
+	vf:GetPropertyChangedSignal("CurrentCamera"):Connect(later)
+	vf.ChildAdded:Connect(changed)
+	vf.ChildRemoved:Connect(changed)
 	for _, prop in { "Position", "Size", "Visible", "AnchorPoint" } do
 		vf:GetPropertyChangedSignal(prop):Connect(fit)
 	end
 	vf.Destroying:Connect(function()
-		ink:Destroy()
+		if seen then
+			seen:Disconnect()
+		end
 		if shadow then
 			shadow:Destroy()
 		end
 	end)
 	later()
-	return ink
 end
 
 function Kit.wingPreview(vf, tier)

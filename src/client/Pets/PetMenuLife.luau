@@ -3,7 +3,7 @@
 -- in a menu ViewportFrame. Fixed 3/4 camera (yaw 28, pitch 9, no turntable), the life layer (PetLife) under a tier
 -- director (scenes/menu.js), the reactions of scenes/react.js (drop in, hello, pat, place, lock, cower) and the UI layer
 -- the boards draw round the viewport: sparkles, dust, rings, motes, feathers, ripples, a hairline crack, the light shaft,
--- the vignette, hearts, the flying paw; the outline copy (Kit.popOut's "<vf>Ink") is posed with the pet, the rim
+-- the vignette, hearts, the flying paw; the outline copy (Kit.popOut's PetInk) is posed with the pet, the rim
 -- behind it; the shadow ("<vf>Shadow") is re-measured from the feet every frame. Board pixels are read against the board's
 -- viewport (228 px tall); board studs against a 3-stud pet (actor.k).
 -- "The frame" below is the rect the screen gave the viewport; the viewport itself is GROW times as large with a wider
@@ -1261,15 +1261,15 @@ function PetMenuLife.World(vf: ViewportFrame): WorldModel
 	return world :: WorldModel
 end
 
--- the outline copy (Kit.popOut): same parts, same poses, grown by its pad. A tile keeps popOut's second viewport. A card's pet
--- moves fast, and there two viewports drawn a frame apart left a black ghost beside it, so its copy moves into the pet's
--- own viewport, INK times as far from the camera and as large: the same pixels, from behind the pet (Neon: flat black).
+-- the outline copy (Kit.popOut's PetInk): same parts, same poses, grown by its pad, INK times as far from the camera as the pet and as
+-- large: the same pixels, from behind the pet. A tile's stays right under its viewport, where popOut looks after it again later.
 function Menu.Outline(self: any, parent: Instance)
 	local vf: ViewportFrame, mi = self.vf, self.mirror
-	local ink = parent:FindFirstChild(vf.Name .. "Ink")
-	local im = if ink and ink:IsA("ViewportFrame") then ink:FindFirstChildOfClass("Model") else nil
+	local im = vf:FindFirstChild("PetInk") :: Model?
 	if im and not (mi and mi.model == im) then
 		local src, dst, pad = {}, {}, {}
+		local k = im:GetAttribute("Far") or INK
+		im:SetAttribute("Led", true) -- from now on it is moved here, not by Kit.popOut
 		for _, d in self.model:GetDescendants() do
 			if d:IsA("BasePart") then
 				table.insert(src, d)
@@ -1285,10 +1285,10 @@ function Menu.Outline(self: any, parent: Instance)
 		end
 		local most = Vector3.zero
 		for i, p in src do
-			pad[i] = dst[i].Size - (self.size0[p] or p.Size)
+			pad[i] = dst[i].Size / k - (self.size0[p] or p.Size)
 			most = most:Max(pad[i])
 		end
-		mi = { model = im, src = src, dst = dst, pad = pad, k = if self.tile then 1 else INK, rim = nil :: any, birds = {} :: { [number]: boolean } }
+		mi = { model = im, src = src, dst = dst, pad = pad, k = k, rim = nil :: any, birds = {} :: { [number]: boolean } }
 		self.mirror = mi
 		for i, p in src do
 			if self.rig.birds and self.rig.birds[p.Name] then -- hidden while the copy was made, so popOut did not grow it
@@ -1296,16 +1296,8 @@ function Menu.Outline(self: any, parent: Instance)
 			end
 		end
 		if not self.tile then
-			for _, q in dst do
-				q.Material, q.Color = Enum.Material.Neon, BLACK
-				if q:IsA("MeshPart") then
-					q.TextureID = ""
-				end
-			end
-			im.Name = "PetInk"
 			local world = PetMenuLife.World(vf)
-			im.Parent, self.model.Parent = world, world;
-			(ink :: Instance):Destroy()
+			im.Parent, self.model.Parent = world, world
 		end
 	end
 	if not mi then
@@ -1643,6 +1635,8 @@ function Menu.Destroy(self: any)
 		if self.mirror.rim then
 			self.mirror.rim.model:Destroy()
 		end
+	elseif self.mirror then
+		self.mirror.model:SetAttribute("Led", nil)
 	end
 	if self.vf.Parent and self.shaking then
 		self.vf.Position = self.basePos
