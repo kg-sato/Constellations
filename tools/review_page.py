@@ -93,7 +93,7 @@ NEW = [
         C("The card in the shop", ("PC", "file:egg_card/egg_pc_16x9.mp4"), ("Phone", "file:egg_card/egg_phone_20x9.mp4"), ("In the Frostfall window", "file:review/ui/pc_Frost.png"), ("Frostfall window, phone", "file:review/ui/phone_Frost.png")),
         C("One egg", ("Rime Wolf", "egg1"), ("Aurora Wyrm", "egg1_AuroraWyrm"), ("Phone", "egg1_BlizzardTitan", "phone_20x9")),
         C("Three eggs", ("PC", "egg3"), ("Phone", "egg3", "phone_20x9")), C("Ten eggs", ("PC", "egg10"), ("Phone", "egg10", "phone_20x9"))], "Winter Egg"),
-    ("pens", "The pens", "", [C("Pens full of the new creatures", ("Ten pets, PC", "file:beasts/game/roam_10_pc_16x9.mp4"), ("Ten pets, phone", "file:beasts/game/roam_10_phone_20x9.mp4"), *[(f"Section {s}", f"file:beasts/*/section_{s}_pen.jpg") for s in range(1, 17)], ("Your own pen", "file:beasts/game/pen.jpg"),
+    ("pens", "The pens", "", [C("Pens full of the new creatures", ("Ten pets, PC", "file:beasts/game/roam_10_pc_16x9.mp4"), ("Ten pets, phone", "file:beasts/game/roam_10_phone_20x9.mp4"),
         text="They wander over the whole pen.")], "Pens"),
     ("start", "Loading screen", "", [C("Loading screen", ("PC", "file:loading27b/*pc*.mp4|loading27/loading_pc.mp4"), ("Phone", "file:loading27b/*phone*.mp4|review/load/loading_phone.mp4"), text="Only the capybara is left. It flies round the name and jumps at you.")], "Loading screen"),
 ]
@@ -124,7 +124,9 @@ REST = [
         C("Solar", ("PC", "event_Solar")), C("Storm", ("PC", "event_Storm"), ("Phone", "event_Storm|event_Storm_v1", "phone_20x9")), C("Eclipse", ("PC", "event_Eclipse")), C("Boreas", ("PC", "event_Frost")),
         C("Frostfall begins", ("PC", "frostintro")), C("Olympus Potion", ("The film", "potion"), ("The sign opens", "file:overlap/*/pc_16x9_potion_drinks.png"), ("In the pill", "file:overlap/*/pc_16x9_potion_in_pill.png"))], "Sky events"),
     ("covers", "Clouds that cover the screen", "", [C(f"Cover {i}", ("PC", f"cover_v{i}"), look=False) for i in range(1, 5)], "Cloud covers"),
-    ("windows", "Windows", "", [window(w, n, **({"look": False} if w in ("Settings", "AutoDelete", "SkyTree") else {"fresh": 1})) for w, n in WINDOWS.items()], "Windows"),
+    ("windows", "Windows", "", [C(n, ("Crates opened", "file:warp_ship/5_crates_open.png"), ("What waits, in the pill", "file:warp_ship/6_pill.png"), ("Trips", "file:warp_ship/2_window.png"), ("Upgrades", "file:warp_ship/6_upgraded.png"), ("Phone", "file:warp_ship/10_phone_window.png"))
+        if w == "Airship" else C(n, ("The clock at the bottom, PC", "file:review/ui/pc_hud.png"), ("The clock, phone", "file:review/ui/phone_hud.png"), *window(w, n)["v"]) if w == "Frost"
+        else window(w, n, **({"look": False} if w in ("Settings", "AutoDelete", "SkyTree") else {"fresh": 1})) for w, n in WINDOWS.items()], "Windows"),
     ("signs", "On the screen while playing", "", [
         C("Hub", *screen("hud", "hub"), fresh=1), C("Launch screen", *screen("launch", "launch")), C("Training", *screen("train", "train")), C("Offer: new wings", *screen("offer_Wing", "offer_Wing"), fresh=1),
         C("Offer: train", *screen("offer_Train", "offer_Train"), fresh=1), C("Offer: an upgrade", *screen("offer_Level", "offer_Level"), fresh=1),

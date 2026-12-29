@@ -1,15 +1,17 @@
 """Clips of a folding pair of wings in the game (60 frames a second): on the ground from behind and from the side, a whole flight from the player's camera
 and one from beside him, and the ground with Reduced Motion. Then what the wings cost. Starts and stops Play.
-    python tools/studio_lock.py <name> -- python tools/fold_clips.py [tier = 7] [folder = qa/progress/fold] [parts: ground,flight,calm,cost]"""
+    python tools/studio_lock.py <name> -- python tools/fold_clips.py [tier = 7] [folder = qa/progress/fold] [parts: ground,flight,calm,cost]
+    python tools/studio_lock.py <name> -- python tools/fold_clips.py all qa/progress/fold8 [1,5,6]      two clips of every pair (or of these) for the review page: "T05 ground", "T05 flight"."""
 import json, pathlib, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, clip_recorder as C, flight_feel_lib as fl  # noqa: E401,E402
 
 a = sys.argv[1:]
-TIER = int(a[0]) if a else 7
+TIER = int(a[0]) if a and a[0] != "all" else 7
+PAIRS = [int(x) for x in (a[2].split(",") if len(a) > 2 else range(1, 17))] if a and a[0] == "all" else []
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = pathlib.Path(a[1]) if len(a) > 1 else ROOT / "qa" / "progress" / "fold"
-PARTS = (a[2] if len(a) > 2 else "ground,flight,calm,cost").split(",")
+PARTS = [] if PAIRS else (a[2] if len(a) > 2 else "ground,flight,calm,cost").split(",")
 SS, LP = "game:GetService('ServerStorage')", fl.LP
 SAVE = {"WingPower": 900000, "WingTier": 12, "EquippedWingTier": TIER, "Stardust": 100, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "BestZone": 6}
 # where the lens is: behind him as the game's own camera, or beside him
@@ -95,6 +97,15 @@ def main():
             studio.run(LENS % "game", "Client")
             studio.run("game:GetService('Players'):GetPlayers()[1]:LoadCharacter() return 1", "Server")
             time.sleep(4)
+        for n in PAIRS:
+            studio.run(f"{SS}:SetAttribute('TestWing', '{n}:900000') return 1", "Server")
+            time.sleep(1.5)
+            studio.run(HERE % (-21, 6), "Server")
+            time.sleep(1.5)
+            studio.run(LENS % "behind", "Client")
+            time.sleep(1)
+            clip(f"T{n:02d} ground", lambda: studio.run(PLAN % "{2.2, 'stand'}, {2.4, 'walk', 0.5, 0}, {0.8, 'stand'}, {1.5, 'run', -1, 0}, {1.4, 'run', 1, 0}, {1.6, 'stand'}", "Client"))
+            flight("air" if n % 2 else "game", f"T{n:02d} flight")
         if "ground" in PARTS:
             ground("behind", 10, "Ground from behind")
             ground("side", 10, "Ground from the side")

@@ -15,6 +15,15 @@
 - **Review pages** renewed, private to you: https://claude.ai/artifact/8DgpfAop61Us9iGLvCVYta (new for you) and https://claude.ai/artifact/UejTfAeepzK7UJLWghcVZs (the rest).
 - Checks at the end: `gate0`, compile, play run, every window on PC and phone: passed. Place saved as version 1793.
 
+## Evening of 28 December: the owner's fourth round (docs/REVIEW_NOTES_4.md)
+- **Slimmer, more athletic heads** on all 141 pets, the lion too; in the game with far models, folded wings, seats and the capybara of the loading screen.
+- **Pens**: the pets wander over the whole pen, no rows any more (`Pets/PenWalk`).
+- **Winter Egg card**: all six creatures move at every frame.
+- **Airship**: crates are boosts for the next flights (money times 9 and more, some with luck), no money of their own; sound when it leaves and comes home. The time to the last wings is the same.
+- **Frostfall** starts on 30 December, 0:00 in Toronto; a clock at the bottom of the hub says when it begins again.
+- **Wings**: Paper, Lunar Crystal, Galaxy, First Light and Olympian were changed on the 27th, but the review page still showed the clips from before; all 16 pairs filmed again.
+- Tests: gate0, compile, play run, every window on PC and phone, airship with real clicks (42 checks), egg card, Frostfall visit on a phone (one red check was the test's own: it counted the pen's income as a gain; repaired, runs clean).
+
 ## Not finished
 - Nothing of the order is open. Not tested because only the real site can show it: saving in the real store, a real purchase, a real phone.
 - The airship grading page still shows the ships as they were at 07:33.
@@ -28,7 +37,5 @@
 - The models of the pets (450 MB) are not on GitHub; `python tools/art/beasts_voxel/_all.py` builds them again in four minutes.
 
 ## Yours to decide
-- Pets: is this the look?
 - Sound: listen to the ten pairs on the page and say which old ones you want back. Nobody has listened to them yet, they were only measured.
-- Airship: it brings about 80 % of the money from section 14 on. Keep it?
-- Airship: it makes no sound when it leaves or comes home. Shall it?
+
