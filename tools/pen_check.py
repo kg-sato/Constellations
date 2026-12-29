@@ -1,9 +1,9 @@
-"""Do the pets of a pen go about without touching each other? The game's own PetsConfig.PenScales and Pets/PenWalk on this PC, without Studio.
+"""Do the pets of a pen wander about as in other games? The game's own PetsConfig.PenScales and Pets/PenWalk on this PC, without Studio.
     python tools/pen_check.py [plan=<png>]
-Packs pens of real creatures (every section, the ten largest, mixed ones, pens of a few), lets them roam for twenty minutes and looks four times a
-second: does a box (PenWalk.TIGHT of it) touch another one or the fence, also when a resting one turns as far as it may, do more than three move at
-once, do two fly through each other. Prints one line a pen: the drawing factor, how many pets have a way, how far it is, how much of the time somebody
-moves, how often each goes. Exit code 1 when something touches. plan = the places as a picture.
+Packs pens of real creatures (every section, the ten largest, mixed ones, pens of a few), lets them wander for twenty minutes and looks four times a
+second. Prints one line a pen: the drawing factor, how much of the pen they cover, how many walk at once on average, how often each sets out, how far it
+goes, how much of the pen it has seen (of 16 fields), how long the longest stood still, how often two boxes lie in each other. Exit code 1 when one stands
+for more than a minute, sees less than a quarter of the pen, or leaves it. plan = the places as a picture.
 Then the same pens for ten minutes with what the game does to the plan (posePen's turns and crowd of PetVisualController, cut out of the script): everybody
 turns to the player at the gate, who walks through the pen once a minute. Two boxes may brush for a moment; exit code 1 when they stay in each other."""
 import json
@@ -84,52 +84,40 @@ for _, pen in pens do
 	for i, p in ipairs(pets) do
 		ws[i] = W.New(1, i, p.Species, math.max(places[i].W, places[i].L) / 2, p.Speed, 14, 0)
 		ws[i].top = if p.Top then 0 else nil
-		W.Seat(ws[i], places[i], places, if p.Ground then 0 else sky, "x")
+		W.Seat(ws[i], places[i], if p.Ground then 0 else sky, "x")
 	end
 	local all = W.Pen(1, ws)
-	local t0, longest = os.clock(), 0
-	while true do local t = os.clock() local done = W.Ready(all) longest = math.max(longest, os.clock() - t) if done then break end end
-	local touch, most, some, trips, fast, glory, glories, who = 0, 0, 0, 0, 0, 0, 0, ""
-	local was, far, first = {}, 0, 5e8
+	local walking, trips, far, touch, out_, still, seen, was, area, slow, glory = 0, 0, 0, 0, 0, 0, {}, {}, 0, 0, 0
+	for i, w in ws do seen[i], was[i], area = {}, { w.x, w.z, false, 0 }, area + 4 * w.hw * w.hl end
 	for tick = 0, 4800 do
-		local t = first + tick * 0.25
-		local moving, own, boxes = 0, 0, {}
+		local t, own = 5e8 + tick * 0.25, 0
 		for i, w in ws do
+			local c = os.clock()
 			W.At(w, t)
-			local go = w.moving and w.walked > 0.01 and w.walked < w.dist - 0.01
-			moving += if go then 1 else 0
+			slow = math.max(slow, os.clock() - c)
 			own += if W.Glory(w) then 1 else 0
-			if was[i] then
-				local d = math.sqrt((w.x - was[i][1]) ^ 2 + (w.z - was[i][2]) ^ 2)
-				fast = math.max(fast, d * 4)
-				if go and not was[i][3] then trips += 1 end
-			end
-			was[i] = { w.x, w.z, go }
-			far = math.max(far, math.sqrt((w.x - w.homeX) ^ 2 + (w.z - w.homeZ) ^ 2))
-			for _, e in if go or w.turn < 0.01 or w.moving then { 0 } else { 0, w.turn, -w.turn } do
-				local y = w.base + e
-				if w.lift > 0 then y = w.face or 0 end
-				table.insert(boxes, { i = i, x = w.x, z = w.z, y = y, w = w.hw, l = w.hl, up = w.lift > 0.5 * sky, turned = e ~= 0, still = w.lift > 0 and w.lift <= 0.5 * sky })
-			end
-		end
-		most, some = math.max(most, moving), some + if moving > 0 then 1 else 0
-		glory, glories = math.max(glory, own), glories + own
-		for x, a in boxes do
-			for y = x + 1, #boxes do
-				local b = boxes[y]
-				if a.i ~= b.i and a.up == b.up and hit(a, b) then
-					touch += 1
-					if #who < 200 then who ..= string.format(" %s-%s@%.1f", pets[a.i].Species, pets[b.i].Species, t - first) end
-				end
+			local go, q = w.moving, was[i]
+			walking += if go then 1 else 0
+			if go and not q[3] then trips += 1 far += w.dist end
+			q[3], q[4] = go, if go then 0 else q[4] + 0.25
+			still = math.max(still, q[4])
+			seen[i][math.clamp(math.floor((w.x + 16) / 8), 0, 3) * 4 + math.clamp(math.floor((w.z + 16) / 8), 0, 3)] = true
+			if math.abs(w.x) > 16.6 or math.abs(w.z) > 16.6 then out_ += 1 end
+			for j = i + 1, #ws do
+				local o = ws[j]
+				if (w.lift > 0.5 * sky) == (o.lift > 0.5 * sky) and hit({ x = w.x, z = w.z, y = w.yaw, w = w.hw, l = w.hl }, { x = o.x, z = o.z, y = o.yaw, w = o.hw, l = o.hl }) then touch += 1 end
 			end
 		end
+		glory = math.max(glory, own)
 	end
-	local can, sum = 0, 0
-	for _, w in ws do can += if #w.trips > 0 then 1 else 0 if w.trips[1] and not w.trips[1].fly then sum = math.max(sum, w.trips[1].far) end end
+	local least = 16
+	for _, f in seen do local n = 0 for _ in f do n += 1 end least = math.min(least, n) end
 	local row = {}
-	for i, p in ipairs(pets) do local q = places[i] table.insert(row, string.format("%s;%.2f;%.2f;%.2f;%.2f;%.1f", p.Species, q.X, q.Z, q.W, q.L, if ws[i].trips[1] then ws[i].trips[1].far else 0)) end
-	table.insert(out, string.format("%s: factor %.2f, %d of %d have a way, farthest walk %.1f, somebody moves %.0f%%, at most %d at once, each one every %.0f s, top speed %.1f, own shows %d at once every %.0f s, slowest search %.1f ms, touching %d%s|%s",
-		pen.name, drawn[1], can, #pets, sum, 100 * some / 4801, most, 1200 * #pets / math.max(1, trips), fast, glory, 1200 / math.max(0.001, glories / 24), longest * 1000, touch, who, table.concat(row, ",")))
+	for i, p in ipairs(pets) do local q = places[i] table.insert(row, string.format("%s;%.2f;%.2f;%.2f;%.2f;%.1f", p.Species, q.X, q.Z, q.W, q.L, 0)) end
+	local pairs_ = math.max(1, #ws * (#ws - 1) / 2)
+	table.insert(out, string.format("%s: factor %.2f, covers %.0f%%, %.1f of %d walk at once, each every %.0f s and %.0f studs far, sees at least %d of 16 fields, stands %.0f s at most, in each other %.1f%% of the time, own shows %d at once, slowest plan %.1f ms, outside %d%s|%s",
+		pen.name, drawn[1], 100 * area / 1156, walking / 4801, #pets, 1200 * #pets / math.max(1, trips), far / math.max(1, trips), least, still, 100 * touch / 4801 / pairs_, glory, slow * 1000, out_,
+		if (still > 60 or least < 4 or out_ > 0) and #ws > 1 then " FAULT" else "", table.concat(row, ",")))
 end
 return "SIM\n" .. table.concat(out, "\n")"""
 
@@ -170,7 +158,7 @@ for _, pen in pens do
 	for i, p in pets do sky = math.max(sky, p.H * drawn[i] + 1) end
 	for i, p in ipairs(pets) do
 		local w, at = W.New(1, i, p.Species, math.max(places[i].W, places[i].L) / 2, p.Speed, 14, 0), places[i]
-		W.Seat(w, at, places, if p.Ground then 0 else sky, "x")
+		W.Seat(w, at, if p.Ground then 0 else sky, "x")
 		ws[i] = w
 		ds[i] = { rig = { h = p.H * drawn[i], gait = { home = p.Home, air = if p.Home == "air" or p.Home == "hover" then 1 else 0 } }, plot = 1, walk = w, species = p.Species, life = { d = { y = 0 }, k = 1 }, place = true, frame = FRAME,
 			alt = (2.2 + 2.3 * W.Rnd(w.seed, 0, 8)) * math.sqrt(drawn[i]), n = -1, walked = 0, x = at.X, z = at.Z, gx = 0, gz = 0, px = 0, pz = 0, over = 0, yaw = 0, up = 0, sp = 0, away = 0, near = true, lifeOn = true,
@@ -178,7 +166,6 @@ for _, pen in pens do
 		ground(ds[i])
 	end
 	local all = W.Pen(1, ws)
-	while not W.Ready(all) do end
 	plotPets[1] = ds
 	local since, worst, longest, who = {}, 0, 0, ""
 	for f = 1, 30 * 600 do
@@ -190,7 +177,7 @@ for _, pen in pens do
 			for j = i + 1, #ds do
 				local b, key = ds[j], i * 100 + j
 				local q = if v > 20 and a.up < b.up + 0.9 * b.rig.h and b.up < a.up + 0.9 * a.rig.h then deep(a, b) else 0
-				since[key] = if q > 0.15 then since[key] or t else nil
+				since[key] = if q > 0.6 then since[key] or t else nil
 				worst = math.max(worst, q)
 				if since[key] and t - since[key] > longest then
 					longest, who = t - since[key], a.species .. "-" .. b.species
@@ -198,7 +185,7 @@ for _, pen in pens do
 			end
 		end
 	end
-	table.insert(out, string.format("%s: in the game two stay in each other for %.1f s at most, up to %.1f studs %s", pen.name, longest, worst, who))
+	table.insert(out, string.format("%s: in the game two stay in each other (deeper than 0.6 studs) for %.1f s at most, up to %.1f studs %s", pen.name, longest, worst, who))
 end
 return "SIM\n" .. table.concat(out, "\n")"""
 
@@ -224,7 +211,7 @@ def main():
     rows = [x.split("|") for x in said.strip().splitlines() if "|" in x]
     for head, _ in rows:
         print(head)
-    stay = re.findall(r"(?m)^(.*?: in the game .* for ([\d.]+) s .*)$", lived)
+    stay = re.findall(r"(?m)^(.*?: in the game .* (?:\(.*?\) )?for ([\d.]+) s .*)$", lived)
     for row, _ in stay:
         print(row)
     plan = [a[5:] for a in sys.argv[1:] if a.startswith("plan=")]
@@ -243,7 +230,7 @@ def main():
                 dr.rectangle([x - w * 4, y - q * 4, x + w * 4, y + q * 4], fill=(240, 230, 200), outline=(0, 0, 0))
                 dr.text((x - w * 4 + 2, y - 6), "%s %.0f" % (i[:9], far), fill=(0, 0, 0))
         im.save(plan[0])
-    sys.exit(1 if any(not h.split(", touching ")[1].startswith("0") for h, _ in rows) or not stay or any(float(s) > 1 for _, s in stay) else 0)
+    sys.exit(1 if any(h.endswith("FAULT") for h, _ in rows) or not stay or any(float(s) > 1 for _, s in stay) else 0)
 
 
 if __name__ == "__main__":

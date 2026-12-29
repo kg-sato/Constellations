@@ -230,7 +230,7 @@ local okAll, err = pcall(function()
 			nine[i] = { Species = def.Id, Scale = scale }
 		end
 		local drawn = PetsConfig.PenScales(nine)
-		local ok = foot ~= nil and alone <= 7 and alone * foot <= penRoom.Side + 0.01 and (alone == 7 or alone * foot > penRoom.Side - 0.01) and drawn[1] >= 0.3 and drawn[1] <= 1 -- since every pet has a place of its own, nine of the widest creature in nine sizes begin at 0.32
+		local ok = foot ~= nil and alone <= 7 and alone * foot <= penRoom.Side + 0.01 and (alone == 7 or alone * foot > penRoom.Side - 0.01) and drawn[1] >= 0.2 and drawn[1] <= 1 -- since they have room to wander, nine of the widest creature in nine sizes begin at about 0.24
 		for i = 2, #drawn do
 			ok = ok and drawn[i] > drawn[i - 1] * 1.04 and drawn[i] <= wantScale[i]
 		end
@@ -1146,6 +1146,10 @@ local okAll, err = pcall(function()
 			end
 			good = good and math.abs(sum * trip.Money - A.Worth(trip)) < 0.01
 		end
+		-- 2026-12-28: a crate is a boost for one flight: never under x2, more with every level, treasure and better crate, and the flights take them oldest first
+		local one, trip = {}, A.Trips[1]
+		local small, big, rich, rare = A.Boost(one, 0, trip, 1, 0, 60), A.Boost(one, 1, trip, 1, 0, 60), A.Boost({ Cargo = 6 }, 1, trip, 1, 14, 60), A.Boost(one, 1, trip, 5, 0, 60)
+		check("airship: a crate's boost", small == 2 and big == 9 and rich > big and rare == 41, string.format("%d %d %d %d", small, big, rich, rare))
 		check("airship: levels, trips, treasures and crate odds fit together", good and #A.Treasures == 14 and A.Look({}) == 1 and A.Look({ Speed = 6, Cargo = 6, Cabin = 5 }) == 3)
 	end
 	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and

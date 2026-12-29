@@ -2004,8 +2004,9 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 		key = key, up = 0, top = top - pos.Y + 1.4 + 2.06 * signK, sp = 0, away = 0, clear = 1, thin = 0,
 		scale = scale, mut = if type(mut) == "string" then mut else "None", legs = (asset("PetsFar", species) or model):FindFirstChildWhichIsA("Bone", true) ~= nil, twin = nil, far = 0,
 	}
-	if was and was.species == species then -- its pen has less or more room now: it walks to its new place from where it stood
+	if was and was.species == species then -- its pen has less or more room now: it goes on from where it stood
 		d.x, d.z, d.yaw, d.up = was.x, was.z, was.yaw, was.up
+		walk.x, walk.z, walk.yaw, walk.begun = was.x, was.z, was.yaw, true
 		a.air = was.rig.gait.air
 		seat(d)
 	else
@@ -2107,7 +2108,7 @@ local function queuePen(ped: BasePart)
 		local function seat(d: Display)
 			local w, place = d.walk, places[d.ped]
 			if place then
-				PenWalk.Seat(w, place, places, if d.rig.gait.home == "ground" then 0 else sky, packed, rock)
+				PenWalk.Seat(w, place, if d.rig.gait.home == "ground" then 0 else sky, packed, rock)
 				PenWalk.At(w, workspace:GetServerTimeNow())
 				d.n, d.walked, d.px, d.pz, d.over = w.n, w.walked, d.x - w.x, d.z - w.z, os.clock() + 4
 			end
@@ -2683,9 +2684,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 	local made = false
 	for plot, pen in pens do
 		pen.still = light and plot ~= home -- Performance Mode: only his own go about
-		if pen.calm ~= reduced then
-			pen.calm, pen.n = reduced, -1
-		end
+		pen.calm = reduced
 	end
 	for _, d in displayList do
 		local list = plotPets[d.plot]
@@ -2698,11 +2697,6 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		d.dist = (at - camPos).Magnitude / math.clamp(d.rig.h / 8, 1, 3) -- a giant is seen, and posed, from farther away
 		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
 		d.near = false
-		local pen = d.walk.pen
-		if pen and not pen.ready and not made and d.seen and d.dist <= PEN_MID then
-			PenWalk.Ready(pen) -- the ways of one pet a frame; a pen nobody comes near stands
-			made = true
-		end
 		local out = if light and #list > FIRST and d.plot ~= home and d.dist > (if d.thin > 0 then THIN else THIN + 10) then 1 else 0
 		local from = FAR_TWIN[d.legs][if light or TOUCH then 2 else 1] * (if d.plot == home then 1 else 0.75)
 		local far = if d.dist > (if d.far > 0 then from - 6 else from) then 1 else 0
