@@ -36,9 +36,9 @@ MARKS = {                                                   # name: (place in th
 }
 
 
-def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, part="Head", jaw="Jaw", rows=FIERCE, deep=.085):
-    """hinge = where the jaw turns in the creature. -> the frame of the head (a Block; its unit is B)"""
-    R = turn(x=tilt)
+def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, part="Head", jaw="Jaw", rows=FIERCE, deep=.085, R=None, tags="LR", crown=False, tusk=(1, 1)):
+    """hinge = where the jaw turns in the creature; R = the frame of a head that is turned, tags = of its eyes; crown = no mane hides the forehead: it rises in calm steps, as the leopard's of the reference; tusk = how large its upper and lower fangs are. -> the frame of the head (a Block; its unit is B)"""
+    R = turn(x=tilt) if R is None else R
     H = A(0, 1.20, -.66)                                    # the jaw's hinge in the head
     o = A(hinge) - R @ H * B
     b = a.block(part, o, R, fine, True, B)
@@ -46,7 +46,7 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
 
     # ---- the sockets: the eyes lie in the sides of the face, sunk into a hollow under the brow
     p0, p1, pits = A(.345, .735, -.012), A(.645, 1.085, -.012), []
-    for s, tag in ((1, "L"), (-1, "R")):
+    for s, tag in zip((1, -1), tags):
         e = A(s, 1, 1)
         along = unit(R @ ((p1 - p0) * e))
         n = unit(np.cross(along, R @ (A(-.16, 0, .34) * e))) * s
@@ -91,7 +91,7 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
     core = [(.10, [(0, .02), (.20, .02), (.37, -.22), (.39, -.50), (0, -.50)]), (.32, [(0, .015), (.23, .015), (.40, -.21), (.43, -.55), (0, -.55)]), (.56, [(0, .01), (.27, .01), (.43, -.20), (.465, -.60), (0, -.60)]),
             (.76, [(0, 0), (.30, 0), (.455, -.20), (.50, -.63), (0, -.63)]), (.90, [(0, .245), (.41, .235), (.535, -.13), (.555, -.64), (0, -.64)]), (1.03, [(0, .325), (.47, .315), (.61, -.10), (.59, -.64), (0, -.64)]),
             (1.20, [(0, .39), (.51, .38), (.655, -.10), (.62, -.65), (0, -.65)]), (1.42, [(0, .41), (.53, .40), (.675, -.10), (.64, -.66), (0, -.66)]), (1.95, [(0, .42), (.52, .41), (.66, -.10), (.60, -.60), (0, -.60)])]
-    loft(part, b, core, lambda i, j: "pale" if i == 0 or i == 1 and j >= 1 or i == 2 and j == 3 else "mouth" if j == 3 else None)
+    loft(part, b, core, lambda i, j: "pale" if i == 0 or i == 1 and j >= 1 or i == 2 and j == 3 else "mouth" if j == 3 else "mask" if i < 3 and "mask" in T else None)
     # ---- the brow: the front of the forehead in blocks
     b.box((.16, .36), (.785, 1.0), (-.02, .225), .05, both=True)                                                # the two pads: their outer half is cut higher, there the eye lies under them
     b.box((.30, .495), (.80, 1.0), (.080, .225), .05, both=True)
@@ -99,6 +99,11 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
     b.box((-.20, .20), (.805, 1.0), (.02, .21), 0)                                                              # the hollow between them
     b.box((-.475, .475), (.880, 1.10), (.225, .285), .03)                                                       # one band over both, and a flat one behind it
     b.box((-.43, .43), (1.00, 1.15), (.295, .340), .02)
+    if crown:
+        b.box((-.46, .46), (1.27, 1.99), (.30, .475), .05)
+        b.box((.12, .33), (1.18, 1.40), (.30, .475), 0, both=True)                                              # its front edge is broken, not one straight ring
+        b.box((.44, .70), (1.30, 1.86), (.02, .33), .06, both=True)                                             # the temple behind the eye
+        b.box((.50, .725), (1.44, 1.80), (-.42, -.06), .05, both=True)                                          # and the cheek under it
     # ---- nose and lips
     b.slab([(-.07, .35, -.17, -.01), (-.03, .36, -.17, .015), (.05, .30, -.17, .045), (.135, .21, -.17, .08)], .03, "nose")
     b.box((-.12, .12), (-.055, .10), (-.235, -.10), .03, "nose")
@@ -117,12 +122,13 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
         a.see(part, pit.tag, eye(pit.floor + pit.n * .004, pit.n, pit.side, light, T["coat"], .45 * B, rows, up=pit.up))
     # ---- the mouth: palate, a dark lip that runs back under the eye and round the corner into the jaw
     lip, tooth = T["lip"], T["tooth"]
+    grow = lambda p, f, out=0: [A(p[0]) + (A(q) - A(p[0])) * f + (out * i * (f - 1) * .05, 0, 0) for i, q in enumerate(p)]     # noqa: E731
     j = a.block(jaw, A(hinge), R @ turn(x=gape), fine, True, B)
     for s in (1, -1):
         at = lambda *u, f=b: [f.at(A(p) * (s, 1, 1)) for p in u]                                               # noqa: E731, B023
         a.add(part, tube(at((0, -.035, -.485), (.10, -.045, -.55), (.24, -.04, -.565), (.40, -.02, -.575), (.445, .16, -.60), (.475, .34, -.645), (.505, .58, -.645), (.535, .78, -.635), (.56, .90, -.60)),
                          A([.022, .028, .030, .032, .032, .034, .034, .036, .014]) * B, lip, n=6, m=20))
-        a.add(part + "Face", tube(at((.285, .10, -.53), (.283, .085, -.66), (.27, .085, -.80), (.262, .10, -.90)), A([.088, .075, .040, .006]) * B, tooth, R @ A(0, -1, 0), 6, 7))
+        a.add(part + "Face", tube(at(*grow(((.285, .10, -.53), (.283, .085, -.66), (.27, .085, -.80), (.262, .10, -.90)), tusk[0])), A([.088, .075, .040, .006]) * B * tusk[0] ** .5, tooth, R @ A(0, -1, 0), 6, 7))
         for x in (.17, .06):
             a.add(part + "Face", drop(*at((x, .05, -.53), (x, .03, -.64)), .048 * B, .04 * B, R @ A(0, -1, 0), tooth, .04, 4, 5, 1.0))
         for i in range(3):
@@ -140,7 +146,7 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
         at = lambda *u: [j.at(A(p) * (s, 1, 1)) for p in u]                                                     # noqa: E731, B023
         a.add(jaw, tube(at((0, -1.345, -.03), (.18, -1.345, -.025), (.30, -1.30, -.02), (.36, -1.04, -.015), (.41, -.64, -.01), (.44, -.42, .02), (.47, -.355, .16), (.495, -.31, .30)),
                         A([.024, .028, .032, .034, .036, .040, .040, .016]) * B, lip, n=6, m=16))
-        a.add(jaw + "Face", tube(at((.245, -1.17, -.06), (.246, -1.20, .06), (.240, -1.215, .17), (.232, -1.21, .27)), A([.080, .068, .036, .006]) * B, tooth, j.R @ A(0, -1, 0), 6, 7))
+        a.add(jaw + "Face", tube(at(*grow(((.245, -1.17, -.06), (.246, -1.20, .06), (.240, -1.215, .17), (.232, -1.21, .27)), tusk[1], 1)), A([.080, .068, .036, .006]) * B * tusk[1] ** .7, tooth, j.R @ A(0, -1, 0), 6, 7))
         for x in (.135, .045):
             a.add(jaw + "Face", drop(*at((x, -1.245, -.05), (x, -1.26, .055)), .043 * B, .036 * B, j.R @ A(0, -1, 0), tooth, .03, 4, 5, 1.0))
         for i in range(2):
@@ -154,7 +160,7 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
     # ---- behind the teeth: palate and throat, or one looks through the head
     b.box((-.33, .33), (.10, 1.25), (-.62, -.52), 0, "mouth")
     b.box((-.40, .40), (.98, 1.5), (-1.02, -.40), .06, "throat")
-    b.jaw = j
+    b.jaw, b.pits = j, pits
     return b
 
 

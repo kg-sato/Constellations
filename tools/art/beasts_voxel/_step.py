@@ -6,6 +6,7 @@ run off in small steps. Paws become clear boxes with four toes and round claws; 
 stay smooth. Parts, hinges, effect places and the box are those of the carved twin.
 body = only the animal in grey, without hair -> qa/beasts/voxel/<Id>_body.jpg; grey = with its hair -> <Id>_grey.jpg; colour -> assets/models/BeastsVoxel/<Id>.glb, .json, <Id>.jpg"""
 import importlib
+import importlib.util
 import json
 import math
 import os
@@ -927,6 +928,8 @@ def buried(parts, places, look, most):
 
 
 def draw_eyes(b):
+    if FACES:                                               # they come with the face
+        return
     """fills the parts of the eyes: a dark outline that stays, iris, pupil and light that slide with a look, a lid over them"""
     parts = b.pet.parts
     lids = {n: np.mean([tuple(v) for v in p.verts], 0) for n, p in parts.items() if p.kind == "lid" and re.match(r"Lid[LR]\d*$", n) and p.verts}
@@ -1063,6 +1066,25 @@ def listen():
                 setattr(m, fn, smooth_(getattr(m, fn)))
     for m in (K, hunters):                                  # no visor over the eyes, only the short slanting brow of eye_blocks (the owner, 28 December: "Some of the eyebrow ridges are too extreme now, just make them look agressive thats it")
         m.brow = lambda *a, **k: None
+    if HOW.get("cat", ARGS[0] in LIONS):
+        old_heads, old_face = hunters.heads, hunters.face
+
+        def heads(b, clay, part, o, k, hinge, *a, **kw):
+            h, j = old_heads(b, clay, part, o, k, hinge, *a, **kw)
+            h.hinge_ = hinge
+            return h, j
+
+        def face(h, j, T, kind="snout", w=1.0, *a, **kw):
+            clay = h.clay
+            while hasattr(clay, "clay"):
+                clay = clay.clay
+            n, m = len(clay.forms), len(clay.all)
+            old_face(h, j, T, kind, w, *a, **kw)
+            for q in clay.forms[n:]:                        # what grows out of the head still finds its skin, nobody sees it
+                q["kind"], q["lion"] = "gone", True
+            del clay.all[m:]
+            FACES.append(dict(h=h, j=j, T=T, w=w, hinge=h.hinge_, snout=kw.get("snout")))
+        hunters.heads, hunters.face, hunters.eyes = heads, face, lambda *a, **k: None
     lips = K.lips
 
     def lined(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=None):
@@ -1215,7 +1237,7 @@ def put(self, b, grey=None):
         mine = [m for m in self.forms if m["part"] == part]
         if not any(kind(m) in ("block", "thin") for m in mine):
             for m in mine:
-                m["kind"] = "thin"
+                m["kind"] = "gone" if m.get("lion") else "thin"
     count, tones = {}, [None]
     ids = {}
 
@@ -1263,8 +1285,10 @@ def put(self, b, grey=None):
             if getattr(g, "inner", None):
                 g.light = number(ear_light(self, part, g))
             faces = g.faces(tone, [o for j, o in enumerate(mine) if j != gi], over)
+            self.__dict__.setdefault("steps_", {}).setdefault(part, []).append(len(b.pet.parts[part].faces))    # from here on: steps
             write(b, part, [(q, flat(tones[c]) if grey is None else grey, ax, f) for q, n, c, ax, f in faces])
             count[part] = count.get(part, 0) + 2 * len(faces)
+            self.steps_[part].append(len(b.pet.parts[part].faces))
     old = self.forms
     self.forms = [m for m in old if kind(m) == "thin"]
     for q in self.all:
@@ -1596,11 +1620,128 @@ def unflicker(parts, near=.005, off=.013, rounds=7):
                     p.verts[k] = Vector(p.verts[k]) + Vector(way * off * (1 + .37 * turn_))
 
 
+DOG, FOX = dict(long=1.24, nose=.80), dict(long=1.20, nose=.62)
+LIONS = dict(SnowLeopard={}, SabreCub={}, AstroCat={}, LaserPanther={}, RimeWolf=DOG, SparkWolf=DOG, MagmaHound={**DOG, "tusk": (1.35, 1.2)}, CloudPuppy=dict(nose=.95, tusk=(1, 2.4)), MarbleCerberus=DOG, PrismFox=FOX, VoidKitsune=FOX)
+FACES = []                  # which creatures get the measured face of the lion (_face.py), and where; asked for with cat=1, or in LIONS
+
+
+def reseat(parts, root, old, new, k, back, steps, pits):
+    """what sat on the old skin of a head (or jaw) moves to the new one: a flat mark bends with it, a horn or a jewel moves in one piece. back(places) = how
+    far back they lie: at the back of the head nothing moves; steps = {part: [from, to, ...]} the faces that were cut in steps: what is left of them on the head belongs to the old skull and goes. Nothing lies over the eyes (pits)"""
+    def under(n):
+        while n in parts and n != root:
+            n = parts[n].parent
+            if n is None or re.match(r"(Head|Jaw)[LR]?\d?$", n) and n != root:
+                return False
+        return n == root
+    for n, p in parts.items():
+        if not p.faces or not under(n) or n.startswith(("Eye", "Lid", "Bird")):
+            continue
+        s = steps.get(n, []) if n == root else []
+        cut = {i for x, y in zip(s[::2], s[1::2]) for i in range(x, y)}
+        for w in ("faces", "cols", "uvs"):
+            setattr(p, w, [q for i, q in enumerate(getattr(p, w)) if i not in cut])
+        if not p.faces:
+            continue
+        V = A([tuple(v) for v in p.verts])
+        _, same = np.unique(np.round(V, 3), axis=0, return_inverse=True)
+        same = same.ravel()
+        up = np.arange(same.max() + 1)
+
+        def top(i):
+            while up[i] != i:
+                up[i] = up[up[i]]
+                i = up[i]
+            return i
+        for f in p.faces:
+            for i in f[1:]:
+                up[top(same[i])] = top(same[f[0]])
+        used = sorted({i for f in p.faces for i in f})
+        who = {}
+        for i in used:
+            who.setdefault(0 if n.startswith("Ear") else top(same[i]), []).append(i)
+        for ids in who.values():
+            far, move = [], []
+            for i in ids:
+                q, nn, _, d = old.find_nearest(Vector(V[i]))
+                far.append(d)
+                hit = new.ray_cast(q + nn * .7 * k, -nn, 1.4 * k)[0]
+                move.append(tuple((hit if hit is not None and (hit - q).length < .4 * k else new.find_nearest(q)[0]) - q))
+            far, move = A(far), A(move)
+            flat_ = far.max() < .16 * k
+            ok = (np.linalg.norm(move, axis=1) < .5 * k) & (back(V[ids]) < (1.9 if flat_ else 1.55))
+            near = ok & (far <= max(np.quantile(far, .3), .06 * k))
+            if not near.any():
+                continue
+            whole = np.median(move[near], 0)
+            for i, m, d in zip(ids, move, far):
+                v = Vector(V[i] + (m if flat_ else whole))
+                q, _, _, e = new.find_nearest(v) if flat_ else (v, 0, 0, 0)
+                p.verts[i] = q + (v - q) * (d + .02 * k) / e if e > d + .06 * k else v                          # no end of a stripe sticks out past the nose
+        V = A([tuple(v) for v in p.verts])
+        keep = np.ones(len(p.faces), bool)
+        for pit_ in pits:
+            q = pit_.flat(A([V[list(f)].mean(0) for f in p.faces]))
+            d = np.roll(pit_.rim, -1, 0) - pit_.rim
+            keep &= ~((np.max([(d_[1] * (q[:, 0] - a[0]) - d_[0] * (q[:, 1] - a[1])) / np.hypot(*d_) for a, d_ in zip(pit_.rim, d)], 0) < .03 * k) & (np.abs(q[:, 2]) < .3 * k))
+        for w in ("faces", "cols", "uvs"):
+            setattr(p, w, [q for q, g in zip(getattr(p, w), keep) if g])
+
+
+def lion_faces(own, b, parts, bare, clay):
+    """the measured face of the lion in place of the kit's: broad blunt muzzle, smooth sides, calm brow, sockets. It hangs at the hinge of the creature's own jaw and is turned as its head is.
+    size = against the old head, long = the muzzle, nose = how wide it is at its tip, down = how far the bridge falls against the axis of the head"""
+    load = lambda n: sys.modules.get("voxel" + n) or _load("voxel" + n, os.path.join(HERE, n + ".py"))             # noqa: E731
+    kit, face = load("_kit"), load("_face")
+    got, seats = {}, []
+    for q in FACES:
+        h, j, T, o = q["h"], q["j"], q["T"], {**dict(size=.82, long=1.0, nose=1.0, down=16, gape=1.0), **LIONS.get(own.PID, {})}
+        c = {n: tuple(full(flat(T[t]))) for n, t in dict(coat="coat", pale="light", nose="nose", mouth="gum", throat="pit", tongue="tongue", tooth="tooth").items()}
+        c["lip"] = tuple(F.mix(A(K_dark(T["light"]), float), (22, 14, 38), .80))
+        if q["snout"]:
+            c["mask"] = tuple(full(flat(q["snout"][-1])))
+        a = kit.Animal(own.PID, c)
+        k, tags = h.k * o["size"] * q["w"] ** .5, h.tags
+        eye = parts.get("Eye" + tags[0] + "Glow")
+        light = eye.glow if eye is not None and getattr(eye, "glow", None) is not None else (120, 220, 255)
+        gape = math.degrees(math.acos(np.clip((np.trace(h.R.T @ j.R) - 1) / 2, -1, 1)))
+        f = face.cat_face(a, h.at(own.HINGE if hasattr(own, "HINGE") else q["hinge"]), B=k, R=h.R @ K.turn((o["down"], 0, 0)), gape=gape * o["gape"], light=light, part=h.part, jaw=j.part, tags=tags, crown=True, tusk=o.get("tusk", (1, 1)))
+        made = a.all()
+        for n, ps in made.items():
+            fr, y0 = (f.jaw, -.33) if n.startswith(j.part) else (f, .755)
+            for g in ps if o["long"] != 1 or o["nose"] != 1 else ():
+                v = (A(g["V"]) - fr.o) @ fr.R / fr.k
+                t = np.clip((y0 - v[:, 1]) / .8, 0, 1.1)
+                v[:, 0] *= 1 - (1 - o["nose"]) * t
+                v[:, 1] = np.where(v[:, 1] < y0, y0 - (y0 - v[:, 1]) * o["long"], v[:, 1])
+                g["V"] = v @ fr.R.T * fr.k + fr.o
+            got.setdefault(n, []).extend(ps)
+        for root in (h.part, j.part):
+            shells = []
+            for polys in ([p for m in clay.forms if m.get("lion") and m["part"] == root for p, _, _ in clay.sides(dict(m, solid=True))[0]], [A(g["V"])[list(f_)] for g in made[root] for f_ in g["F"]]):
+                v, ix = [], []
+                for p in polys:
+                    ix.append(tuple(range(len(v), len(v) + len(p))))
+                    v += [tuple(x) for x in p]
+                shells.append(BVHTree.FromPolygons(v, ix))
+            seats.append((root, *shells, h.k, lambda v, f=f, r=root: ((v - f.o) @ f.R / f.k)[:, 1] if r[0] == "H" else np.zeros(len(v)), clay.__dict__.get("steps_", {}), f.pits))
+    for s in seats:
+        reseat(parts, *s)
+    return {n: (pieces_of(parts[n]) if n in parts and parts[n].faces and n not in bare and not n.startswith(("Eye", "Lid")) else []) + q for n, q in got.items()}
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    sys.modules[name] = m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
 def slim(b, clay):
     """the owner on the first round (28 December): the faces were fat, those of the reference are athletic. Every finished head is drawn in along the axes of its own grid: narrower, most
     of all at the nose and at the jaw, its lower face less deep. What stands off the skull (ears, horns) only moves in with it. Width falls evenly along the head, so each step stays flat"""
     k, parts = HOW.get("slim", 1.0), b.pet.parts
-    if not k:
+    if not k or FACES:
         return
 
     def under(n, root):
@@ -1681,7 +1822,7 @@ def run(own, mode, out):
                 K.empty(p)
                 p.uvs = []
     else:
-        for n, (a, z) in floor.items() if EYES else ():     # the dark floors of the fine eyes: drawn ones have none
+        for n, (a, z) in floor.items() if EYES or FACES else ():     # the dark floors of the fine eyes: drawn ones have none
             for w in ("faces", "cols", "uvs"):
                 q = getattr(parts[n], w)
                 setattr(parts[n], w, q[:a] + q[z:])
@@ -1694,6 +1835,7 @@ def run(own, mode, out):
         slim(b, clay)
         K.draw_in(b, low, top)
         BM.boxed(b, low, top)
+    bare = {n for n, p in parts.items() if not p.faces}
     for n, (v, f, c) in carved.items() if not grey else ():
         if f and not parts[n].faces:                        # what the new body has swallowed whole comes back as it was carved
             print("STAYS CARVED:", n)
@@ -1704,7 +1846,12 @@ def run(own, mode, out):
     if not grey:
         unflicker(parts)
     off = A([(low[0] + top[0]) / 2, (low[1] + top[1]) / 2, low[2]])
-    return FI.save(pid, {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}, off, out, not grey, {n: p.parent for n, p in parts.items()})
+    done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
+    if FACES and not grey:
+        faces = lion_faces(own, b, parts, bare, clay)      # it also moves what sits on the head
+        done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
+        done.update(faces)
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()})
 
 
 def deeper(c):
