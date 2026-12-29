@@ -386,12 +386,14 @@ function FrostScreen.Build(body, _args, api)
 			end
 			shown = flakes
 		end
-		clock.Text = if st.Live then lasts(st.SeasonEnds - now) else "OVER"
+		local soon = now < st.SeasonStarts -- its first day is still to come
+		clock.Text = if st.Live then lasts(st.SeasonEnds - now) elseif soon then lasts(st.SeasonStarts - now) else "OVER"
 
 		local again = st.Live and st.NextAt < st.SeasonEnds -- he comes once more
 		title.Text = if st.Active then "BOREAS IS HERE! " .. UITheme.fmtClock(st.EndsAt - now)
 			elseif again then "BOREAS COMES IN " .. UITheme.fmtClock(st.NextAt - now)
 			elseif st.Live then "FROSTFALL ENDS IN " .. UITheme.fmtClock(st.SeasonEnds - now)
+			elseif soon then "FROSTFALL IS COMING SOON"
 			else "FROSTFALL IS OVER"
 		if line.Visible ~= st.Active then
 			line.Visible = st.Active

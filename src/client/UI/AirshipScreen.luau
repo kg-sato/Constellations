@@ -8,6 +8,7 @@
 --              comes from the section of this trip and carries more (AirshipConfig.CarryOf)
 --   UPGRADE    three things to make better, each with its own price
 --   TREASURES  what the crates brought, and which trip the missing ones are on
+-- 2026-12-28: a crate holds a boost for one of the next flights (own.Boost = { M, L? }), no money; what waits stands in the pill (HUDController).
 -- OPEN opens every crate there is: they burst one after another, a golden or rainbow one after a moment; a tap hurries, DONE ends it.
 -- Before section AirshipConfig.UnlockZone the ship stands dark. The server decides, this only shows it (snapshot key Airship).
 -- Studio: the LocalPlayer's QAAirship = '{"Zone":13,"Trip":"Luck","Speed":3,"Cargo":2,"Cabin":2,"Crew":2,"Crates":4,"NextIn":95,
@@ -116,8 +117,8 @@ local function madeUp()
 		if action == "AirshipOpen" then
 			local got = {}
 			for i = 1, f.Crates do
-				local extra = ({ { Kind = "Luck", Minutes = 2 }, { Kind = "Pet", Pet = f.Pets[i + 7].Pet }, { Kind = "WingPower", Amount = 48200 }, false })[(i - 1) % 4 + 1]
-				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Money = 1.27e12 * i, Extra = extra or nil, Treasure = if i % 5 == 4 then "crown" else nil }
+				local extra = ({ false, { Kind = "Pet", Pet = f.Pets[i + 7].Pet }, { Kind = "WingPower", Amount = 48200 }, false })[(i - 1) % 4 + 1]
+				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Boost = { M = 9 + 4 * i, L = if i % 4 == 1 then 2 else nil }, Extra = extra or nil, Treasure = if i % 5 == 4 then "crown" else nil }
 			end
 			f.Crates = 0
 			f.Treasures.crown = f.Treasures.crown or #got >= 4 or nil
@@ -767,7 +768,7 @@ function AirshipScreen.Build(body, _args, api)
 				end
 			end
 			bar2.Set(found / #TREASURES)
-			headText.Text = string.format("%d / %d   +%d%% money", found, #TREASURES, math.floor(found * AirshipConfig.TreasureBonus * 100 + 0.5))
+			headText.Text = string.format("%d / %d   +%d%% boost", found, #TREASURES, math.floor(found * AirshipConfig.TreasureBonus * 100 + 0.5))
 		end
 	end
 
@@ -874,7 +875,10 @@ function AirshipScreen.Build(body, _args, api)
 			sfx("RevealPop", { Volume = 0.6, Pitch = 0.94 + 0.12 * math.random() })
 			spray({ X = b.X, Y = b.Y, Size = (if tier.Key == "Wood" then 1.1 else 1.7) * side, Bits = { "rew_bill", "rew_coin", "vfx_star4" }, Color = LIGHT[tier.Key], N = if tier.Key == "Wood" then 10 else 22 })
 			local f = Kit.face(b.Box, { 0.5, 0.5, 0.93, 0.93 }, FACE[tier.Key], 0.93 * side, 0.93 * side, { 0.5, 0.42, 1 }, nil, 0.12)
-			local items, extra = {}, own.Extra
+			local items, extra, boost = {}, own.Extra, if type(own.Boost) == "table" then own.Boost else {}
+			if tonumber(boost.L) then
+				table.insert(items, { Kind = "Luck", Times = boost.L })
+			end
 			if type(extra) == "table" then
 				table.insert(items, extra)
 			end
@@ -898,13 +902,13 @@ function AirshipScreen.Build(body, _args, api)
 					end
 				else
 					local t = treasureOf(it.Id)
-					icon(holder, if t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_potion" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
-					words(holder, "Text", { 0.5, 0.9, 1.3, 0.24 }).Text = if t then t.Name elseif it.Kind == "Luck" then string.format(if side < 120 then "%d MIN" else "2x LUCK %d MIN", tonumber(it.Minutes) or 0) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
+					icon(holder, if t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_luck" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
+					words(holder, "Text", { 0.5, 0.9, 1.3, 0.24 }).Text = if t then t.Name elseif it.Kind == "Luck" then string.format("x%d LUCK", tonumber(it.Times) or 1) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
 					sfx(if t then "SparkleRise" else "PickupChime", { Volume = 0.6 })
 				end
 			end
 			Kit.textStyle(words(f, "Money", { 0.5, 0.87, 0.92, 0.2 }), "Cash")
-			f.Money.Text = "+$" .. UITheme.fmtShort(tonumber(own.Money) or 0)
+			f.Money.Text = "x" .. (tonumber(boost.M) or 1) .. " MONEY"
 			if not Fx.reduced() then
 				f.Position = UDim2.fromScale(0.5, 0.62)
 				TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
@@ -943,12 +947,11 @@ function AirshipScreen.Build(body, _args, api)
 			end
 			local total = words(front, "Total", { 0.5, headY, 0.8, headH }, true)
 			UITheme.gradText(total, "Gold")
-			local sum, new = 0, {}
+			local new = {}
 			for i, own in got do
 				reveal(boxes[i], own)
-				local before = sum
-				sum += tonumber(own.Money) or 0
-				UITheme.countTo(total, before, sum, if st.Tapped then 0 else 0.3, { Prefix = "+$" })
+				total.Text = if i == 1 then "1 BOOSTED FLIGHT" else i .. " BOOSTED FLIGHTS"
+				UITheme.pop(total, 0.9, 0.25)
 				if own.Treasure then
 					table.insert(new, own.Treasure)
 				end

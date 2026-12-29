@@ -1,10 +1,11 @@
 --!strict
 -- AirshipServer (owner, 2026-12-25: "Something similar to pet trips"; 2026-12-26: "Remake the ship to have a better UI and features"): the
 -- pet airship of section 10 (AirshipConfig). data.Airship = { Trip, Crew = { uid }, Since, Hold = { { T, C } }, Speed, Cargo, Cabin,
--- Treasures = { [Id] = true }, Seen }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
+-- Treasures = { [Id] = true }, Boosts = { { M = times the money, L = times the luck? } }, Seen }: with a pet aboard and room in the hold a trip started at Since (unix) and brings a crate every
 -- Seconds, also while its owner is offline: Settle() works out from the clock what came in since the last look, so nothing runs for it.
 -- A crate in the hold remembers its trip (T) and what its crew carried (C, 0 .. 1.25), so taking the crew off or sailing elsewhere never
--- changes it. What is in it is rolled when it is opened, by the pen's income of that moment. A pet aboard is off limits for the pen, the
+-- changes it. What is in it is rolled when it is opened: a boost for one of his next flights, which FlightServer takes with TakeBoost at
+-- a landing that counts, the oldest first. A pet aboard is off limits for the pen, the
 -- merge and the bin (HubServer asks Aboard).
 -- The client reads the snapshot key Airship (Offer) and the attributes ShipLook (0 = not there yet), ShipCrates, ShipSailing, ShipCrew
 -- (the species aboard and their mutations, for the deck in the hub).
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
 
 local At = AirshipConfig.At
 
@@ -106,6 +108,7 @@ function AirshipServer.Offer(player: Player): Info?
 		Cargo = ship.Cargo,
 		Cabin = ship.Cabin,
 		Treasures = table.clone(ship.Treasures),
+		Boosts = table.clone(ship.Boosts),
 		New = if unlocked(data) and ship.Seen ~= true then true else nil, -- its card is still to come (UI/AirshipCard)
 	}
 end
@@ -204,7 +207,7 @@ local function findTreasure(data: any, trip: any): string?
 	return if #missing > 0 then missing[rng:NextInteger(1, #missing)] else nil
 end
 
--- takes the oldest crate out of the hold and gives what is in it: { Tier, Money, Extra?, Treasure? }
+-- takes the oldest crate out of the hold and gives what is in it: { Tier, Boost = { M, L? }, Extra?, Treasure? }
 local function openOne(player: Player, data: any): Info
 	local ship = data.Airship
 	if #ship.Hold >= At(ship, "Cabin", "Hold") then
@@ -217,11 +220,9 @@ local function openOne(player: Player, data: any): Info
 	for _ in ship.Treasures do
 		found += 1
 	end
-	local pen, train = hub.Rates(player)
-	local least = PetsConfig.BaseIncomePerSec * PetsConfig.SectionIncome[math.clamp(data.BestZone, 1, #PetsConfig.SectionIncome)]
-	local money = math.floor(AirshipConfig.CrateSeconds * math.max(pen, least) * At(ship, "Cargo", "Share") * math.max(0, own.C)
-		* trip.Money * tier.Mult * (1 + AirshipConfig.TreasureBonus * found))
-	pm.AddStardust(player, money, "TimedReward", "AirshipCrate")
+	local _, train = hub.Rates(player)
+	local boost: Info = { M = AirshipConfig.Boost(ship, own.C, trip, tier.Mult, found, ZonesConfig.LANDING_PEN_SECONDS) }
+	table.insert(ship.Boosts, boost)
 
 	local give = trip.Prize
 	if not give then
@@ -236,9 +237,7 @@ local function openOne(player: Player, data: any): Info
 	end
 	local extra: Info? = nil
 	if give and give.Kind == "Luck" then
-		local minutes = give.Minutes * tier.Mult
-		data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + minutes * 60
-		extra = { Kind = "Luck", Minutes = minutes }
+		boost.L = give.Times + tier.Luck
 	elseif give and give.Kind == "WingPower" then
 		local power = math.floor(train * give.Seconds * tier.Mult)
 		pm.AddWingPower(player, power, "AirshipCrate")
@@ -251,7 +250,18 @@ local function openOne(player: Player, data: any): Info
 	if treasure then
 		ship.Treasures[treasure] = true
 	end
-	return { Tier = tier.Key, Money = money, Extra = extra, Treasure = treasure }
+	return { Tier = tier.Key, Boost = boost, Extra = extra, Treasure = treasure }
+end
+
+-- a landing that counts uses the oldest boost: { M, L? }, nil when none waits
+function AirshipServer.TakeBoost(player: Player): Info?
+	local data = pm and pm.GetData(player)
+	if not data or #data.Airship.Boosts == 0 then
+		return nil
+	end
+	local boost = table.remove(data.Airship.Boosts, 1)
+	show(player, data)
+	return boost
 end
 
 -- { All = true? }: one crate, or every crate in the hold -> { Got = { what was in each }, Crates = how many are left }
@@ -264,15 +274,18 @@ local function open(player: Player, p: any): (boolean, Info)
 	if #hold < 1 then
 		return fail("No crates yet")
 	end
-	if shop and (shop.PassUnknown(player, "DoubleStardust") or shop.PassUnknown(player, "DoubleWingPower")) then -- as OfflineServer.Claim: never half for good
+	local room = AirshipConfig.BoostsMost - #data.Airship.Boosts
+	if room < 1 then
+		return fail("Fly first! Your boosts are full")
+	end
+	if shop and shop.PassUnknown(player, "DoubleWingPower") then -- as OfflineServer.Claim: never half for good
 		return fail("Try again in a moment")
 	end
 	local got = {}
-	for i = 1, if type(p) == "table" and p.All == true then #hold else 1 do
+	for i = 1, if type(p) == "table" and p.All == true then math.min(#hold, room) else 1 do
 		got[i] = openOne(player, data)
 	end
 	pm.SyncAttributes(player)
-	pm.PushSnapshot(player, { "PotionLuckExpiresUnix" })
 	show(player, data)
 	return true, { Got = got, Crates = #hold }
 end

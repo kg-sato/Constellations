@@ -375,12 +375,12 @@ end
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX, ROW = 0.03, 12, 4 -- ISLAND_TOP: under the top bar row; ROW = how many stand in one row at most
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
-local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse
+local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona", "icon_ship_sails" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse, the airship's boost
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local EVENT_SLOT = { Storm = 1, Frost = 9, Solar = 11, Eclipse = 12 } -- each running event has its own picture, the one its banner shows (UI/LuckBanner)
 -- left to right (owner, 2026-12-27: "Make sure that the events are shone on the left side of the dynamic island"): the running event, the next one, then the boosts
-local SLOT_ORDER = { 9, 11, 1, 12, 2, 3, 4, 5, 6, 7, 8, 10 }
+local SLOT_ORDER = { 9, 11, 1, 12, 2, 3, 4, 5, 6, 7, 8, 10, 13 }
 local SAVED_BOOSTS = {
 	{ Slot = 5, Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
 	{ Slot = 6, Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
@@ -697,6 +697,53 @@ local function hookTip(frame)
 	end)
 end
 
+-- 2026-12-28 (owner: "also add on the bottom somewhere when it begins again, look at how other games do it"): the event's clock, one
+-- quiet line at the lower edge of the hub, always there while the season runs and before its first day: when Frostfall begins, or how
+-- long it still goes on
+local nextUp = {}
+local function buildNext(parent)
+	local g = UITheme.cluster(parent, "NextEvent", Vector2.new(0.5, 1), "stands on the lower edge (when Frostfall begins again)", 3, "fade")
+	g.Visible, g.Interactable = false, false
+	nextUp.Group = g
+	nextUp.Icon = UITheme.icon(g, "icon_frost", { Name = "Icon", ZIndex = 5 })
+	nextUp.Label = UITheme.label(g, { Name = "Text", Text = "", ZIndex = 5, Color = Color3.fromRGB(190, 236, 255), XAlign = Enum.TextXAlignment.Left, Glow = true })
+end
+local function layoutNext(mt)
+	local g, text = nextUp.Group, nextUp.Text
+	if not g then
+		return
+	end
+	local lp = Players.LocalPlayer
+	g.Visible = text ~= nil and hudMode == "Hub" and lp:GetAttribute("Training") ~= true and lp:GetAttribute("UIModalOpen") ~= true
+	if not g.Visible then
+		return
+	end
+	local h = if mt.Touch then 0.044 * mt.Soft else 0.04
+	local tw = UITheme.wide(string.gsub(text, "%d", "0"), h) + 0.3 * h -- the same width for every second
+	local w = 1.35 * h + tw
+	g.Size, g.Position = UDim2.fromScale(w, 1.4 * h), UDim2.fromScale(0.5, 0.985)
+	UITheme.placeU(nextUp.Icon, w, 1.4 * h, 0.65 * h, 0.7 * h, 1.3 * h, 1.3 * h)
+	UITheme.placeU(nextUp.Label, w, 1.4 * h, 1.35 * h + tw / 2, 0.7 * h, tw, h)
+end
+local function updateNext(now, frost)
+	if not nextUp.Group then
+		return
+	end
+	local text = nil
+	if frost.Active then
+		text = "FROSTFALL IS HERE! " .. UITheme.fmtClock(frost.EndsAt - now)
+	elseif now < frost.SeasonStarts or frost.Live and frost.NextAt < frost.SeasonEnds then
+		local left = (if now < frost.SeasonStarts then frost.SeasonStarts else frost.NextAt) - now
+		text = "FROSTFALL IN " .. (if left >= 86400 then string.format("%dd %dh", left // 86400, left % 86400 // 3600) else UITheme.fmtClock(left))
+	end
+	if text ~= nextUp.Text then
+		nextUp.Text, nextUp.Label.Text = text, text or ""
+	end
+	if lastMt then
+		layoutNext(lastMt)
+	end
+end
+
 -- inLayout: called from the layout pass (no second pass when the disc set changed)
 local function updateEvents(inLayout)
 	if not events.Group then
@@ -728,6 +775,7 @@ local function updateEvents(inLayout)
 		end
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
+	updateNext(now, frost)
 	if frost.Live and (frost.Active or (frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds)) then
 		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt else frost.NextAt, Soon = not frost.Active, Title = "BOREAS", Wide = 0.5,
 			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
@@ -746,6 +794,18 @@ local function updateEvents(inLayout)
 	elseif (tonumber(profile.GodLuck) or 0) > 0 then -- no clock: it waits for the next rescue
 		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
 		want[10] = { Sign = "pat_luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
+	end
+	local ship = profile.Airship
+	local waiting = if type(ship) == "table" and type(ship.Boosts) == "table" then ship.Boosts else {}
+	if waiting[1] then -- no clock either: the next flight that counts uses the first of them
+		local x, luck = "x" .. (tonumber(waiting[1].M) or 1), tonumber(waiting[1].L)
+		want[13] = { Sign = "pat_money", Color = C.Gold, Title = "Airship Boost", Text = x, Rows = { { x, "money, next flight" } } }
+		if luck then
+			table.insert(want[13].Rows, { "x" .. luck, "luck, next rescue" })
+		end
+		if #waiting > 1 then
+			table.insert(want[13].Rows, { tostring(#waiting - 1), if #waiting == 2 then "more boost" else "more boosts" })
+		end
 	end
 	local shown, key = {}, ""
 	for _, i in SLOT_ORDER do
@@ -1173,6 +1233,7 @@ function layout(mt) -- assigns the forward-declared local
 		or (callBack and (mt.Touch or lp:GetAttribute("CallBackDocked") ~= true))
 	welcome.Wait = popup
 	layoutWelcome(mt)
+	layoutNext(mt)
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
@@ -1507,6 +1568,7 @@ function HUDController.Init(ctx)
 	end)
 	buildEvents(hud)
 	buildCoach(hud)
+	buildNext(hud)
 	buildWelcome(hud)
 	local luckDue = false -- a sky event has come and its luck card is on its way: the offer card waits for it
 	if M.OfferCard then

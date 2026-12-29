@@ -94,6 +94,7 @@ local function play(seed, skill)
 	-- the airship: its three levels, when its crate comes, the crates in the hold, what its crew carries, the treasures found.
 	-- It sails where the money is best, or on OPT.trip as soon as that is open
 	local ship, shipAt, crates, carry, treasures = { Speed = 1, Cargo = 1, Cabin = 1 }, math.huge, 0, 0, {}
+	local boosts = {} -- the flights to come that pay more
 	local function shipTrip()
 		local pick = Ship.TripOf(OPT.trip, best)
 		for _, trip in Ship.Trips do
@@ -449,16 +450,19 @@ local function play(seed, skill)
 		end
 		if crates > 0 then
 			pass(4 + 2 * crates)
-			local trip, found, power, money = shipTrip(), 0, 0, 0
+			local trip, found, power = shipTrip(), 0, 0
 			for _ in treasures do
 				found += 1
 			end
 			for _ = 1, crates do
 				local mult = Ship.CrateAt(trip, rng:NextNumber(0, 100)).Mult
-				money += math.floor(Ship.CrateSeconds * income * Ship.At(ship, "Cargo", "Share") * carry * trip.Money * mult * (1 + Ship.TreasureBonus * found))
+				local boost = { M = Ship.Boost(ship, carry, trip, mult, found, Zones.LANDING_PEN_SECONDS), L = nil }
+				if #boosts < Ship.BoostsMost then
+					table.insert(boosts, boost)
+				end
 				local prize = trip.Prize
 				if prize and prize.Kind == "Luck" then
-					potion(prize.Minutes * mult)
+					boost.L = prize.Times
 				elseif prize and prize.Kind == "WingPower" then
 					power += trainRate() * prize.Seconds * mult
 				end
@@ -473,8 +477,7 @@ local function play(seed, skill)
 				end
 			end
 			wp += power
-			dust += money
-			note("free", "airship crates", { money = money, n = crates })
+			note("free", "airship crates", { n = crates })
 			crates = 0
 		end
 		doing = "shop"
@@ -534,7 +537,11 @@ local function play(seed, skill)
 			note("event", "landed in a Surge")
 		end
 		local m = (if surge then Events.Surge.StardustMult else 1) * (if t < moneyEnd then 2 else 1)
-		dust += math.floor(gain) + math.floor((1 + streak) * Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
+		local sail = table.remove(boosts, 1) -- the airship's boost: one flight uses one
+		if sail and sail.L then
+			runLuck += (sail.L - 1) * (luckNow() + runLuck)
+		end
+		dust += math.floor(gain) + math.floor((if sail then sail.M else 1) * (1 + streak) * Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
 		local record = bestS > 0 and reach > bestS
 		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0

@@ -34,7 +34,7 @@ EventsConfig.Major = {
 -- and the two that freeze are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
-	StartUnix = 0, -- 0 = on release day, by itself (owner, 2026-12-24; FrostServer); or a date as Unix time in UTC seconds
+	StartUnix = 1798606800, -- 30 December 2026, 0:00 in Toronto (owner, 2026-12-28: "Make the frostfall event start on 30th"); Unix time in UTC seconds. 0 = on release day, by itself (FrostServer)
 	Days = 21,
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
@@ -89,13 +89,14 @@ end
 
 -- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
 -- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). The workspace attribute FrostStart
--- is the second of the release (FrostServer), nil before it. In Studio the event always runs,
--- and the workspace attribute FrostShift (seconds) moves its clock.
-function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonEnds: number }
+-- is the second of the release (FrostServer), nil before it. In Studio the event always runs, also before its first
+-- day (a FrostStart set there goes before StartUnix), and the workspace attribute FrostShift (seconds) moves its clock.
+function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonStarts: number, SeasonEnds: number }
 	local F = EventsConfig.Frost
-	local from, shift = start or (if F.StartUnix > 0 then F.StartUnix else tonumber(workspace:GetAttribute("FrostStart")) or 0), 0
+	local set = tonumber(workspace:GetAttribute("FrostStart"))
+	local from, shift = start or (if F.StartUnix > 0 and not (IS_STUDIO and set) then F.StartUnix else set or 0), 0
 	if IS_STUDIO and not start then
-		from = if from > 0 then from else now - now % 86400
+		from = if set or from > 0 and now >= from then from else now - now % 86400
 		shift = tonumber(workspace:GetAttribute("FrostShift")) or 0
 	end
 	local cycle = math.floor((now + shift) / F.CycleSeconds)
@@ -103,7 +104,7 @@ function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, 
 	local live = from > 0 and now >= from and now < seasonEnds
 	return {
 		Live = live, Cycle = cycle, Active = live and now < starts + F.ActiveSeconds,
-		StartsAt = starts, EndsAt = starts + F.ActiveSeconds, NextAt = starts + F.CycleSeconds, SeasonEnds = seasonEnds,
+		StartsAt = starts, EndsAt = starts + F.ActiveSeconds, NextAt = starts + F.CycleSeconds, SeasonStarts = from, SeasonEnds = seasonEnds,
 	}
 end
 

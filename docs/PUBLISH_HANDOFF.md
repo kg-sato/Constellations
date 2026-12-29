@@ -31,12 +31,12 @@ In this order. "Owner" = only the user may do or decide it.
 7. **Icon and thumbnails: only together with the user** ("lets plan that later"). Needed: a square icon of 512 or more and at least one 1920 x 1080 picture. The four in `qa/thumbs` show the old game with six sections; do not use them.
 8. **Passes and products.** 7 passes and 14 products, all still with `Id = 0`, so nothing can be bought. The user ticks what to sell in `docs/SHOP_CHOICES.md`. Put pictures, names, texts (`Desc`) and prices from `src/shared/Config/ShopConfig.luau`, leave everything Unlisted on the Shop page, and write each number behind `Id =`. For whatever is not sold at the start, set `On = false`.
 9. **Badges, optional.** One for each of the 16 sections, `BadgeId = 0` in `src/shared/Config/ZonesConfig.luau`. The game works without them. Each may cost Robux: check first.
-10. **Release day.** Frostfall (three weeks) starts with the first player who is not the owner's friend, a tester too. Ask for the day and put it into `EventsConfig.Frost.StartUnix` (Unix time, UTC).
+10. **Frostfall's day is set** (the owner, 28 December): it runs from 30 December 2026, 0:00 in Toronto, for three weeks (`EventsConfig.Frost.StartUnix`), also while the game is not public yet. If the release comes later than he thinks, ask him whether the day moves too.
 
 ## Decided by the user (27 December)
 - **Nothing is published until the test chat ("chat 6") is done** with its full run-through and its changes, and has written here that the final save is done. A finished part of it is not enough.
 - **Start at 16+, children later.** Opening to 16+ and to Trusted Friends costs nothing. The 1,000 Robux or the two months of Plus/Premium in step 1 are only needed for the step to children. Roblox shows the count of the 100 plays under Publish Settings, Manage Audience.
-- **Frostfall waits for the children**, or its three weeks may be over before they get in. `StartUnix` stays 0 for now: a date in the future also switches Frostfall off in Studio (`EventsConfig.FrostState`), and the test chat needs it there. **It must be set before the first public release**, because with 0 the event starts with the first stranger who plays.
+- **Frostfall waits for the children**, or its three weeks may be over before they get in. Since 28 December the owner's day is set (30 December); in Studio the event goes on running before it, for tests.
 - **Luck for Robux: a small ODDS button**, as in Throw Food For Animals (`References/H_Lobby_UI_Lock/TFA-07`, `TFA-15`). The test chat builds it (see the notes below). Until it works, no luck item gets a number, so none can be bought.
 
 ## Texts and answers for the site (name, genre and description are entered, the rating questions are not)
@@ -127,6 +127,6 @@ Write here what the other side has to know (newest first).
   - **Before the release:** `ServerStorage.QA_Keep` in the place holds the old models as a safety copy. It costs players nothing, but it can be deleted by the user once the new ones are accepted.
 - 28 December, test chat: **the big test is through and the save is in the cloud: version 1793.** New save to the last wings on PC (109 minutes) and on a phone shape with Reduced Motion (92 minutes), no errors; all films, windows and checks passed. States: `docs/RELEASE_AUDIT.md`. **This is not yet the go for publishing**, three things come first:
   - The user has not judged the new look of the 141 pets yet (review page, "The new look"). If he wants changes, there will be another save and another note here.
-  - `EventsConfig.Frost.StartUnix` is still 0. Ask him for the day, tell the test chat, and it is saved again.
+  - `EventsConfig.Frost.StartUnix` is set since 28 December (30 December 2026, 0:00 in Toronto).
   - His answers on luck and the Winter Egg for Robux (see the open risk above). All products still have no Id.
   - Pictures for the store page: the pets have a new look since today (layered blocks with painted skin). Everything older shows other pets.

@@ -213,6 +213,30 @@ local function throwTime(): number
 	return if calm() then 0 else HOP + (thrown - 1) * NEXT_HOP
 end
 
+-- 2026-12-28 (owner: "see how adding a sound looks"): it leaves with strong wing beats and the wind under it, comes home the same way, lower at the end, and each crate lands
+-- on the pier with a soft knock. Heard from the ship itself, so it is quiet from afar
+local SOUND: { [string]: { { any } } } = { -- after so many seconds: key, volume, pitch
+	Out = { { 0, "WingFlapBig", 0.38, 0.8 }, { 0.15, "WhooshLow", 0.45, 1 }, { 0.75, "WingFlapBig", 0.34, 0.84 }, { 1.5, "WingFlapBig", 0.28, 0.88 }, { 2.25, "WingFlapBig", 0.2, 0.92 } },
+	In = { { 0.7, "WingFlapBig", 0.2, 0.92 }, { 1.4, "WingFlapBig", 0.28, 0.86 }, { 1.7, "WhooshLow", 0.4, 0.9 }, { 2.2, "WingFlapBig", 0.34, 0.8 }, { 2.95, "WingFlapBig", 0.3, 0.74 } },
+}
+local function sound(new: Act)
+	local hull = ship and ship.Hull
+	local cues = if new == "Drop" then {} else SOUND[new] or {}
+	if new == "Drop" and not calm() then
+		cues = {}
+		for k = 1, thrown do
+			table.insert(cues, { (k - 1) * NEXT_HOP + HOP, "BodyThud", 0.3, 1 + 0.08 * k })
+		end
+	end
+	for _, c in cues do
+		task.delay(c[1], function()
+			if hull and hull.Parent and hull:IsDescendantOf(workspace) and act == new then
+				ctx.State.PlaySfx(c[2], { At = hull, Volume = c[3], Pitch = c[4] })
+			end
+		end)
+	end
+end
+
 local function begin(new: Act)
 	if act == "Drop" then
 		heap(wanted)
@@ -225,6 +249,7 @@ local function begin(new: Act)
 	if ship then
 		ship.Model.Parent = if new == "Away" then nil else folder
 	end
+	sound(new)
 end
 
 -- the crates in the air: each from the ship's deck in a bow to its place; the last of them land on top

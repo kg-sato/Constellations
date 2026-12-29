@@ -92,7 +92,7 @@ State of a line: `open`, `ok` (with the proof), `fixed` (what was wrong), `fault
 | 6 | Kick messages said "Constellation" | fixed |
 | 7 | A cheater could open purchase windows without end and use up the statistics of the server | fixed: one in 2 seconds |
 | 8 | Real chances are shown nowhere, but luck items (2 passes, potion, Sky Event, Save All 3) need them | owner: page with the chances, or do not sell these |
-| 9 | Frostfall starts with the first player who is no friend of the owner, a tester too | owner: tell the release day, then it goes into EventsConfig.Frost.StartUnix |
+| 9 | Frostfall starts with the first player who is no friend of the owner, a tester too | done: the owner chose 30 December 2026 (EventsConfig.Frost.StartUnix) |
 | 10 | Airship: a cheater can swap in the best crew for the last second of a trip | accepted: speeds up only himself |
 | 11 | A controller could not pick a pet after a landing (50 seconds of waiting each time) | fixed: left, right and A; also hits the cloud with A |
 | 12 | A phone that was in the background during a landing got a dead choice for up to 50 seconds | fixed |

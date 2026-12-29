@@ -184,13 +184,11 @@ def play():
     check("the Pets window says who is aboard", said == "yes", a)
     shot("3_pets")
     screen("Airship")
-    cash = float(attr("Stardust"))
     a = tap(".open ")
-    got = re.findall(r'"Money":([0-9.e+]+)', a)
+    got = re.findall(r'"M":([0-9]+)', a)
     check("all three crates by one real click", "AirshipOpen true" in a and len(got) == 3 and ship()["Crates"] == 0, a)
-    wait("(p:GetAttribute('Stardust') or 0) > " + repr(cash), 3)
-    gain = float(attr("Stardust")) - cash
-    check("... pay the money they say", gain >= 0.99 * sum(map(float, got)), f"{gain:.4g} for {sum(map(float, got)):.4g}")
+    boosts = ship()["Boosts"]
+    check("... are three boosts for the next flights", [str(b["M"]) for b in boosts] == got and all(b["M"] >= 2 for b in boosts), json.dumps(boosts))
     shot("4_crates")
     time.sleep(3.2)
     shot("5_crates_open")
@@ -211,11 +209,16 @@ def play():
     shot("6_treasures")
     screen("")
     W.idle()
+    time.sleep(1)
+    shot("6_pill")
     if "--dock" in sys.argv:
         return
     # --- flights
     conf, log = fly("7_new_section", (0.7, 1.7, 3.4, 7))
     flight_checks("to a section he has not seen", conf, log, 31, 3.5)  # with the takeoff's first, longer film and that section's
+    left = ship()["Boosts"]
+    paid, pen = float(attr("LastRunStardust")), float(attr("PenPerSec") or 0)
+    check("... and uses one of the airship's boosts, which multiplies its pay", len(left) == len(boosts) - 1 and paid >= 0.9 * boosts[0]["M"] * 60 * pen, f"{len(left)} left, paid {paid:.4g}, a flight's pen {60 * pen:.4g}, x{boosts[0]['M']}")
     time.sleep(8)  # the window of the new section
     any(W.idle() for _ in range(4))
     check("... it starts before that section's gate", 10300 < (conf.get("Intro") or {}).get("StartS", 0) < 11850, str(conf.get("Intro")))

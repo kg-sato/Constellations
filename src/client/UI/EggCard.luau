@@ -18,7 +18,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
@@ -168,9 +167,8 @@ local function tile(parent, one, rect, w, h, o, star, tell)
 		portrait(vf, 0.97 * w / (high * h), if star then 1.02 / k else nil)
 		Kit.popOut(vf, if star then { Grow = 0.02, Shadow = 0.4 } else { Shadow = 0.4 })
 		local pv, s = Kit.PV(), Kit.State()
-		if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (s and s.Settings.LowEffects == true) then -- the star at every frame, the small ones a little less often: on a phone twice so
-			local touch = UserInputService.TouchEnabled
-			o.Bag.add(pv.CardPet(vf, if star then (if touch then 1 / 32 else 0) else if touch then 1 / 16 else 1 / 32, if star then painter(t, vf, z + 20) else nil))
+		if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (s and s.Settings.LowEffects == true) then -- all of them at every frame (owner, 2026-12-28: "the frame rate of the animations are too low")
+			o.Bag.add(pv.CardPet(vf, 0, if star then painter(t, vf, z + 20) else nil))
 		end
 	end
 	local function words(name, text, x, y, wide, tall, color)

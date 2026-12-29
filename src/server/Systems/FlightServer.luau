@@ -407,10 +407,21 @@ local function land(player: Player, run: Run, claimedS: number)
 	local skipped = if paid and not run.Intro then SpawnPlan.WarpPay(run.StartS) * (if hasPass(player, "DoubleStardust") then 2 else 1) else 0
 	-- the same for the landing itself: one that does not count is paid only for what he flew, not for the way the warp took
 	local payS = if paid then finalS else math.max(0, finalS - run.StartS)
-	local landingStardust = math.floor((1 + bonus) * LuckMath.LandingPay(payS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, payS, prevBest))
+	local sail: any = nil -- the airship's boost (AirshipServer): a flight that counts uses one
+	if paid and not run.Intro then
+		local okS, got = call("AirshipServer", "TakeBoost", player)
+		sail = if okS and type(got) == "table" then got else nil
+	end
+	local landingStardust = math.floor((if sail then num(sail.M, 1) else 1) * (1 + bonus) * LuckMath.LandingPay(payS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, payS, prevBest))
 	local landingLuck = run.RunLuck + surgeLuck + bonus
+	if sail and sail.L then
+		landingLuck += (num(sail.L, 1) - 1) * (num(player:GetAttribute("EffectiveLuck"), 1) + landingLuck)
+	end
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
+	if sail then
+		table.insert(boosts, { Text = "x" .. num(sail.M, 1) .. " Airship", Kind = "Gold", Icon = "icon_ship_sails" })
+	end
 	if stardustMult > 1 then
 		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
 	end
