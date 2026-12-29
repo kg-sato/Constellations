@@ -299,7 +299,9 @@ PetsConfig.Footprint = {
 -- rows at the back, the largest of a row at its sides. pets: any key -> { Species, Scale, Slot?, W?, L?, H? } (studs at
 -- size Normal; without them a square of its Footprint). Returns the drawn scales and the places: X, Z = plot-local studs,
 -- JX, JZ = how far it may step from there, Turn = how far it may turn then (radians), W, L = its own studs across and along.
-PetsConfig.PenRoom = { Side = 30, Wide = 32, Deep = 32, Gap = 1.2, Least = 0.21 }
+-- 2026-12-28 (owner: "look at other games and how they do it"): they wander over the whole pen now (Pets/PenWalk), so two or more are packed as if the pen
+-- were smaller by Roam each way: that much grass stays free to walk on. The places are only where they begin.
+PetsConfig.PenRoom = { Side = 30, Wide = 32, Deep = 32, Gap = 1.2, Least = 0.21, Roam = 0.7 }
 export type PenPlace = { X: number, Z: number, JX: number, JZ: number, Turn: number, W: number, L: number }
 local function penRows(list: { any }, room: any): { any }?
 	local rows, deep = {}, 0
@@ -330,6 +332,8 @@ function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number, S
 	local room, most = PetsConfig.PenRoom, PetsConfig.Sizes.Colossal.Scale
 	local side, base, drawn = room.Side, 1, {}
 	local rows: { any }? = nil
+	local first = next(pets)
+	local pack = if first ~= nil and next(pets, first) ~= nil then { Wide = room.Wide * room.Roam, Deep = room.Deep * room.Roam } else room
 	repeat
 		local list = {}
 		for key, p in pets do
@@ -345,7 +349,7 @@ function PetsConfig.PenScales(pets: { [any]: { Species: string, Scale: number, S
 			end
 			return x.slot < y.slot
 		end)
-		rows = penRows(list, room)
+		rows = penRows(list, pack)
 		if side > 3 then
 			side *= 0.93
 		else

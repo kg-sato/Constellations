@@ -120,6 +120,8 @@ def main():
         for label, dev, w, h in ui_sweep.DEVICES:
             if label not in want:
                 continue
+            if "egg" in sys.argv and label == "pc_16x9":
+                dev, w, h = None, 1280, 720                     # the recorder writes 20 pictures a second of a full HD screen: every movement looked jerky in the clip
             ui_sweep.set_device(dev, w, h, "Client")
             time.sleep(2)
             C.aim()

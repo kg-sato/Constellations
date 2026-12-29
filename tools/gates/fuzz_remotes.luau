@@ -37,11 +37,11 @@ local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\
 	{ Id = "Money" }, { Id = "Training" }, { Id = "Luck" }, { Id = "SaveAll" } }
 
 -- take the legitimate free rewards first so the before/after diff only shows exploit gains
-for _, act in { "ClaimPlaytime", "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift" } do
+for _, act in { "ClaimPlaytime", "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift", "PlaceBest" } do
 	R.HubAction:FireServer(act, {})
 end
 task.wait(2)
-local before = snap()
+local before, t0 = snap(), os.clock()
 local fired, errors = 0, {}
 local function fire(remote, ...)
 	local args = table.pack(...)
@@ -109,7 +109,9 @@ local after = snap()
 local gained = {}
 for _, k in KEYS do
 	local a, b = before[k], after[k]
-	if type(a) == "number" and type(b) == "number" and b > a then
+	-- his pen goes on earning meanwhile (PlaceBest is his own right): that is no gain
+	local own = if k == "Stardust" then 2.2 * (p:GetAttribute("PenPerSec") or 0) * (os.clock() - t0 + 2) else 0
+	if type(a) == "number" and type(b) == "number" and b > a + own then
 		gained[k] = b - a
 	end
 end

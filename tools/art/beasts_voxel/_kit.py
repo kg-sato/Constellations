@@ -5,6 +5,7 @@ and its kind of head; this kit cuts them as a few turned boxes with calm faces, 
 Places are those of the carved builder (tools/art/beasts/<Id>.py); a.hinge[part] gives its hinges."""
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -568,8 +569,22 @@ class Animal:
     def save(self, whole=True):
         """-> assets/models/BeastsVoxel/<Id>.glb, .json; whole = False writes what is there yet to qa/beasts/voxel/tmp, so that no finished model is lost"""
         parts = self.all()
+        if getattr(self, "lean", None):
+            slim(parts, *self.lean)
         off = A((self.low[0] + self.top[0]) / 2, (self.low[1] + self.top[1]) / 2, self.low[2])
         return _finish.save(self.pid, parts, off, _finish.OUT if whole else os.path.join(_finish.ROOT, "qa", "beasts", "voxel", "tmp"), whole, self.on)
+
+
+def slim(parts, h, k=1.0, side=.16, nose=.17, chin=.15, deep=.15, level=.30, near=.2, far=-1.0, low=-.9, wide=.88):
+    """a leaner face, as slim() of _step.py: the finished head is drawn in along its own axes, most at nose and jaw; what stands off the skull only moves in with it. Measures of the head's own frame"""
+    for n, q in parts.items():
+        for p in q if re.match(r"(Head|Jaw|Eye|Lid|Ear)", n) else ():
+            v = (A(p["V"]) - h.o) @ h.R / h.k
+            front, down = np.clip((near - v[:, 1]) / (near - far), 0, 1.1), np.clip((level - v[:, 2]) / (level - low), 0, 1.4)
+            s = 1 - k * (side + nose * front + chin * down)
+            x = np.where(np.abs(v[:, 0]) < wide, v[:, 0] * s, v[:, 0] - np.sign(v[:, 0]) * wide * (1 - s))
+            z = np.where(v[:, 2] < level, level + (v[:, 2] - level) * (1 - k * deep), v[:, 2])
+            p["V"] = np.c_[x, v[:, 1], z] @ h.R.T * h.k + h.o
 
 
 def path(pts):

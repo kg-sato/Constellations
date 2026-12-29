@@ -320,6 +320,9 @@ STEP = [.2]                 # the step of the body
 HOW = {}
 FINE_FACE = dict(tidy=0, slab=2)                            # a narrow snout, a brow that carries something: the calm of the heads would eat it
 OWN = dict(WishingStarfish=dict(great=1), BubblePuffer=dict(lean=2, patch=60), CraterGolem=dict(patch=70), AngelCapybara=dict(light=1.22), CometTadpole=dict(lean=2), LoomSpider=dict(needles=1), SlumberKoala=dict(bowls=1), ParadoxPtero=FINE_FACE)        # what single creatures need otherwise
+for _n in ("CloudPuppy PolarisBear SlumberKoala StarHamster PlanetOtter EarthdiverBeaver DewdropCapybara AngelCapybara GumdropFrog SabreCub SnowLeopard AstroCat BlazePanda NeonAxolotl "
+           "SirenManatee GravitonHippo MoonRabbit").split():      # round heads by nature: drawn in more than the others
+    OWN[_n] = dict(OWN.get(_n, {}), slim=1.25)
 EYES = []                   # the places of the eyes, as eye_blocks was asked for them
 FINE = (("Head", .42), ("Jaw", .42), ("Snout", .42), ("Shin", .74), ("Leg", .80), ("Arm", .80), ("Fore", .74), ("Hand", .6), ("Neck", .85), ("Ear", .46), ("Tail", .7), ("Wing", .6), ("Talon", .5), ("Foot", .6), ("Fist", .5), ("Palm", .5), ("Finger", .4), ("Claw", .5))
 # helpers of the kits that make beaks, horns, thorns, hair, fire: what comes out of them is never cut into steps
@@ -1537,6 +1540,45 @@ def unflicker(parts, near=.005, off=.013, rounds=7):
                     p.verts[k] = Vector(p.verts[k]) + Vector(way * off * (1 + .37 * turn_))
 
 
+def slim(b, clay):
+    """the owner on the first round (28 December): the faces were fat, those of the reference are athletic. Every finished head is drawn in along the axes of its own grid: narrower, most
+    of all at the nose and at the jaw, its lower face less deep. What stands off the skull (ears, horns) only moves in with it. Width falls evenly along the head, so each step stays flat"""
+    k, parts = HOW.get("slim", 1.0), b.pet.parts
+    if not k:
+        return
+
+    def under(n, root):
+        while n in parts and n != root:
+            n = parts[n].parent
+            if n is None or re.match(r"Head[LR]?$", n) and n != root:
+                return False
+        return n == root
+    for root in [n for n in parts if re.match(r"Head[LR]?$", n)]:
+        mine = [q for q in clay.__dict__.get("grids_", {}).get((root, sum(m["part"] == root and kind(m) == "block" for m in clay.forms)), []) if hasattr(q, "own")]
+        if not mine:
+            continue
+        g = max(mine, key=lambda q: q.solid.sum())
+        R = g.R * np.sign(g.R[(0, 1, 2), (0, 1, 2)])        # x to its left, y to the back, z up
+        inside = (g.lo + (np.argwhere(g.solid) + .5) * g.h) * np.sign(g.R[(0, 1, 2), (0, 1, 2)])
+        lo, hi = np.quantile(inside, .01, axis=0), np.quantile(inside, .99, axis=0)
+        mid, half = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2
+        eye = [(e["o"] - g.o) @ R for e in eyes_of(root)]
+        level = np.mean([q[2] for q in eye]) if eye else lo[2] * .4 + hi[2] * .6
+
+        def narrow(q):
+            q = (q - g.o) @ R
+            front, low = np.clip((hi[1] - q[:, 1]) / (hi[1] - lo[1]), 0, 1.1), np.clip((level - q[:, 2]) / max(level - lo[2], .1), 0, 1.4)
+            s = 1 - k * (HOW.get("side", .16) + HOW.get("nose", .17) * front + HOW.get("chin", .15) * low)
+            x = q[:, 0] - mid
+            x = np.where(np.abs(x) < half, x * s, x - np.sign(x) * half * (1 - s))
+            z = np.where(q[:, 2] < level, level + (q[:, 2] - level) * (1 - k * HOW.get("deep", .15)), q[:, 2])
+            return np.c_[x + mid, q[:, 1], z] @ R.T + g.o
+        for n, p in parts.items():
+            if p.verts and under(n, root) and not n.startswith("Bird"):
+                for q, v in zip(p.verts, narrow(A([tuple(q) for q in p.verts]))):
+                    q[:] = v
+
+
 def run(own, mode, out):
     """as run() of the kit: parts, hinges, effect places and the box come from the carved builder, the creature's own file fills them"""
     pid, grey = own.PID, mode != "colour"
@@ -1593,6 +1635,7 @@ def run(own, mode, out):
             for q in p.verts if n.startswith(("Shin", "Leg", "Foot", "Talon")) else ():
                 if q[2] < .035:
                     q[2] = low[2]
+        slim(b, clay)
         K.draw_in(b, low, top)
         BM.boxed(b, low, top)
     for n, (v, f, c) in carved.items() if not grey else ():

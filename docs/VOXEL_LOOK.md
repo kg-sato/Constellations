@@ -70,5 +70,8 @@ Accuracy: steps, calm share, paint and colours were measured by script; proporti
 ## 8. Never in this look
 Studs. Facets or slanted cuts on the stepped body. Rounded pillow blocks. The same step everywhere. Steps on mane, feathers, horns, teeth or claws. Limbs cut in the trunk's grid. Ball eyes or eyes in relief. Black shadows in corners, flat plastic without mottling, dirt or scratches. Spots or stripes as raised blocks. A black outline round the whole animal (that is E's icon style).
 
+## 8b. Lean heads (the owner, 28 December: "the pets' faces look really fat and not as athletic as the example ones")
+Every finished head is drawn in along its own axes (`slim` in `_step.py`, for the ones built by hand in `_kit.py`): 16 % at the sides, 17 % more at the nose, 15 % more at the jaw, the lower face 15 % less deep. Round heads take a quarter more (the list under `OWN`). Ears and horns only move in with it. A new creature gets it by itself.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

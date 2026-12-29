@@ -245,6 +245,7 @@ def build():
              (2.25, .88, 2.32, 3.44), (2.46, .74, 2.46, 3.22)], (), (), (-.70, 1.86, .33, 3.78), (.9, .9, 2.18), 4.2)
     legs(a)
     h = head(a)
+    a.lean = (h, 1.0, .11, .13, .15, .22)
     mane(a), tail(a), crown(a, h), cuffs(a), cloth(a)
     for s, tag in ((1, "HL"), (-1, "HR")):                  # a star of gold on each haunch
         c = A(LEGS[tag][0]) * .62 + A(LEGS[tag][1]) * .38 + (0, .06, .30)
