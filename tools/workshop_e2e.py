@@ -473,8 +473,8 @@ def fly_checks(tag, f, glide_level):
           ok and not f.get("reject") and f.get("shadow") == 0 and f["claim"] > f.get("s0", 1e9),
           f"stamina ran out at s={f.get('s0')}, glided {f.get('glideSeconds', 0):.2f} s to {f.get('claim')}, server paid "
           f"{f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}")
-    check(f"{tag}: glide sounds (GlideShimmer + GlideWind loop during the glide, over with the fall's film)",
-          has(f, "GlideShimmer") and has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterLanding"),
+    check(f"{tag}: glide sound (GlideWind during the glide, over with the fall's film; the soft GlideShimmer gives way when louder ones play, docs/SOUND_MIX.md)",
+          has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterLanding"),
           f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, any after the landing {f.get('windAfterLanding')}; "
           + "; ".join(x for x in f.get("sfx", []) if "Glide" in x))
 
@@ -528,7 +528,7 @@ def solo():
               f"Workshop {s1.get('Workshop')} -> {s2.get('Workshop')}, {spent} paid, luck {s1.get('Luck')} -> {s2.get('Luck')}")
         check("the first two are popups in the tunnel", [x.get("ws") for x in st[:2]] == ["1,0,0", "1,1,0"] and all(x.get("popup") and x.get("phase") == "fly" and not x.get("film") for x in st[:2]), json.dumps(st))
         check(f"the third brings the film of all three to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
-              re.match(r"WorkshopSet\d \| End \| total [56]\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
+              re.match(r"WorkshopSet \| End \| total 3\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
               f"{c.get('film')}, then {c.get('after')}, left {c.get('left')}; " + "; ".join(c.get("sfx", [])))
 
         # --- the rest to the tier 3 cap through the remote, then one past it

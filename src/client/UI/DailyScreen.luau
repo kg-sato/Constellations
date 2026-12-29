@@ -704,12 +704,15 @@ function DailyScreen.Build(body, _args, api)
 			end
 			inside:ClearAllChildren()
 			local share, tall = 1 / #boosts, 0.44 * ph / (0.49 * pw)
-			local s = if phone and #boosts > 1 then 0.78 else 1.15 -- the icon: at full size two of them left a phone no room for "10m"
+			local s = if phone and #boosts > 1 then 0.66 else 1.15 -- the icon: at full size two of them left a phone no room for "10m"
 			for j, b in boosts do
 				local x0 = if #boosts == 1 then 0.17 else (j - 1) * share -- one alone stands in the middle
 				local wide = if #boosts == 1 then 0.66 else share
 				UITheme.icon(inside, b[1], { Name = "Icon", Size = UDim2.fromScale(tall * s, s), Position = UDim2.fromScale(x0 + tall * 0.48 * s, 0.5), ZIndex = z + 2 })
-				UITheme.gradText(Kit.text(inside, { Name = "Minutes", Text = b[2], Rect = { x0 + (tall * s + wide) / 2, 0.5, wide - tall * s - 0.02, 1 }, ZIndex = z + 2, Stroke = 0.13 }), "Gold")
+				local l = Kit.text(inside, { Name = "Minutes", Text = b[2], Rect = { x0 + (tall * s + wide) / 2, 0.5, wide - tall * s - 0.01, 1 }, ZIndex = z + 2, Stroke = 0.13 })
+				l.TextWrapped = false -- "20m" lost its m to a second line on a phone
+				l.TextScaled = true -- TextWrapped off turns it off
+				UITheme.gradText(l, "Gold")
 			end
 		end
 		local function look(open)
