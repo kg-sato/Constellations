@@ -659,6 +659,7 @@ def grids(self, part):
             v = ((q.lo + (i + .5) * q.h) @ R.T + o - e["o"]) @ e["R"] / e["k"]
             wide = (np.abs(v[:, 0]) < .33) & (v[:, 2] > -.21) & (v[:, 2] < .21)
             q.solid[tuple(i[wide & (v[:, 1] < EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] > -.6)].T)] = False
+            q.solid[tuple(i[(np.abs(v[:, 0]) < .36) & (v[:, 2] >= .21) & (v[:, 2] < .42) & (v[:, 1] < EYE_Y + .5 * (v[:, 2] - .21)) & (v[:, 1] > -.6)].T)] = False        # no forehead before the brow
             if any(run["m"].get("eye") for run in g["runs"]):
                 q.solid[tuple(i[wide & (v[:, 1] >= EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] < .30)].T)] = True
             if HOW.get("pit", 1) and any(run["m"].get("eye") for g_ in groups for run in g_["runs"]):       # every layer of this head opens there
@@ -704,45 +705,13 @@ def emboss(q, mid, half, way, layers, tone=None, flat_=False):
         own[z if tone is None else slice(max(0, k - 1), z.stop), i, j] = own[k, i, j] if tone is None else tone
 
 
-def ridge(q, e, out, front, up, n):
-    """the owner, 28 December: "the lions eyebrow ridge / bone structure isnt protruded enough. do the same for alot more of the menacing pets too". One solid mass of bone over a fierce eye:
-    a heavy slab and a thin one that steps back behind it, so that the forehead stays flat above, in few calm blocks: low at the nose, higher outside, and round the temple; under the outer corner the cheekbone. It is filled
-    from the skull to its face, so no slab hangs in the air. n = how far it stands out"""
-    look = -e["R"][:, 1]
-    lf, lo = max(float(look @ front), .35), max(float(look @ out), 0.0)
-    i = np.argwhere(np.ones(q.solid.shape, bool))
-    v = ((q.lo + (i + .5) * q.h) @ q.R.T + q.o - e["o"]) / e["k"]
-    x, y, z = v @ out, -(v @ front), v @ up                 # out to the temple, into the head, up
-    w = np.ptp((i[q.solid[tuple(i.T)]] * q.h) @ np.abs(q.R.T @ out)) / e["k"]                                    # how wide the skull is, in eyes
-    D, t = n * max(.46, .15 * w), min(max(1, .15 * w / .46), 1.5)
-    bone = np.zeros(len(i), bool)
-    # (from x, to x, how far before the eye, lower edge): two broad blocks in front, one at the corner, one round the temple
-    blocks = [(-.36 * lf - .12, -.03 * lf, .25 * lo + D * lf, .10), (-.03 * lf, .32 * lf + .06, .06 * lo + .94 * D * lf, .19),
-              (.0, .32 * lf + .06 + .34 * D, .40 * D * lf - .08 * lo, .23), (.0, .32 * lf + .06 + D * (.42 + .30 * lo), -.14 * lo - .02, .23)]
-    for x0, x1, far, low in blocks:
-        for z0, z1, share, less in ((0, .18, 1.0, 0), (.18, .28, .50, .07)):
-            bone |= (x >= x0) & (x <= x1 - less) & (y >= (-far * share if far > 0 else -far + less)) & (y <= .60) & (z >= low + z0 * t) & (z < low + z1 * t)
-    side = .32 * lf + .06 + D * (.26 + .25 * lo)
-    bone |= (x >= .05) & (x <= side) & (y >= -.04) & (y <= .62) & (z >= -.50) & (z < -.33)                       # the cheekbone, clear under the eye
-    bone |= (x >= .05) & (x <= side + .06) & (y >= .14) & (y <= .68) & (z >= -.42) & (z < -.22)
-    q.solid[tuple(i[bone].T)] = True
-
-
 def features(q, e):
-    """what makes a skull out of a box (docs/VOXEL_LOOK.md, 17): two brow plates that overhang the eye and rise to the temple, a stair of small plates from the back of the eye down to
+    """what makes a skull out of a box (docs/VOXEL_LOOK.md, 17): a stair of small plates from the back of the eye down to
     the jaw, two short bars on the cheek"""
     k, side = e["k"], np.sign(e["o"][0]) or 1
     out, front, up = q.R[:, 0] * np.sign(q.R[0, 0] * side), q.R[:, 1] * -np.sign(q.R[1, 1]), q.R[:, 2] * np.sign(q.R[2, 2])
     at = lambda x, y, z: e["o"] + (out * x - front * y + up * z) * k                                           # noqa: E731
     size = lambda x, y, z: np.abs(q.R) @ A((x, y, z)) * k                                                      # noqa: E731
-    grim = e["slant"] < -8
-    rise = .10 if grim else 0
-    if grim and HOW.get("ridge", 0):                        # off since the owner saw it on the lion ("now looks even worse"): a face comes from measured proportions now (_face.py)
-        ridge(q, e, out, front, up, HOW.get("ridge", 0))
-    for i in range(0 if grim and HOW.get("ridge", 0) else 3):                                                   # a calm one: the brow, low at the nose
-        x = -.20 + .20 * i
-        emboss(q, at(x, 0, .27 + rise * i), size(.105, .5, .055), front, 3, flat_=True)
-        emboss(q, at(x, 0, .38 + rise * i), size(.105, .5, .050), front, 2, flat_=True)
     for i in range(4):                                      # the stair from the eye to the jaw
         emboss(q, at(0, .38 + .085 * i, -.02 - .19 * i), size(.6, .055, .115), out, 2 if i % 2 else 1, flat_=True)
     for i in range(3):                                      # upright bars before it
@@ -850,7 +819,7 @@ def eye_blocks(e, coat, brow, lid, dark, fall=5, slant=0, s=1.0, almond=True):
     n = len(EYES_OF(e.clay).forms)
     if brow:
         for x, z, w in ((.03, .275, .38), (.06, .345, .32)):
-            e.add(A((x, -.05 + .5 * (z - .275), z)) * s, A((w, .14, .040)) * s, (0, fall, 0), brow, bev=0)
+            e.add(A((x, -.03 + .5 * (z - .275), z)) * s, A((w, .11, .040)) * s, (0, fall, 0), brow, bev=0)
     e.clay.form(e.part, [ring(.72, -.58, .34, -.52, .46, .12), ring(.16, -.52, .48, -.47, .42, .11), ring(.0, -.46, .46, -.41, .37, .10), ring(EYE_Y, -.40, .40, -.32, .30, .08)], coat, twin=True)
     for m in EYES_OF(e.clay).forms[n:]:
         m["kind"], m["thick"], m["eye"] = "block", .5 * s, True
@@ -1092,6 +1061,8 @@ def listen():
         for fn in fns.split():
             if hasattr(m, fn):
                 setattr(m, fn, smooth_(getattr(m, fn)))
+    for m in (K, hunters):                                  # no visor over the eyes, only the short slanting brow of eye_blocks (the owner, 28 December: "Some of the eyebrow ridges are too extreme now, just make them look agressive thats it")
+        m.brow = lambda *a, **k: None
     lips = K.lips
 
     def lined(f, tone, kind="snout", gum=None, wide=1.0, high=1.0, long=1.0, rows=None):
