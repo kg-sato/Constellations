@@ -13,7 +13,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import _finish  # noqa: E402
-from _voxel import A, BUG, CALM, FIERCE, Block, along, ball, count, curve, drop, eye, leaf, pieces, sheet, side_tone, tube, turn, unit  # noqa: E402, F401
+from _voxel import A, BUG, CALM, FIERCE, Block, Socket, along, ball, count, curve, drop, eye, leaf, pieces, sheet, side_tone, tube, turn, unit  # noqa: E402, F401
 
 PLACES = json.load(open(os.path.join(HERE, "places.json")))
 MOUTH = dict(lip=(34, 22, 58), mouth=(150, 34, 64), throat=(70, 14, 40), tongue=(232, 74, 100), tooth=(255, 251, 238), nose=(62, 40, 104))
@@ -27,7 +27,7 @@ class Animal:
         self.low, self.top, self.hinge, self.box = A(p["low"]), A(p["top"]), {n: A(q) for n, q in p["hinges"].items()}, {n: A(q) for n, q in p["box"].items()}
         body = np.array([self.box[n] for n in ("Body", "Head") if n in self.box])                               # without tail, wings and antlers
         self.step = step or max(np.ptp(body[:, :, 1]), np.ptp(self.box["Body"][:, 2])) / 41
-        self.cells, self.parts, self.on, self.sides, self.reach = {}, {}, {}, [], []
+        self.cells, self.parts, self.on, self.sides, self.reach, self.pits = {}, {}, {}, [], [], []
 
     def paint(self, tone, V, N):
         """bright and a little warm on top, deeper and cooler at the sides and most below: the game's light does not tell the sides of a creature apart, so the paint does. The coat runs into its
@@ -241,8 +241,13 @@ class Animal:
                 c = seat(b, c, n, .42 * m["see"] * k, .12 * k)
             x = unit(np.cross(R @ A(0, 0, 1.0), n))
             w = m["see"] * k
-            self.block(part, c, np.stack([x, -n, np.cross(x, -n)], 1), .353 * k).box((-.483 * w, .483 * w), (-.05 * k, .24 * k), (-.30 * w, .40 * w), 0)
-            self.see(part, tag, eye(c + n * .064 * k + (0, 0, .03 * k), n, s, light, self.tones["coat"], w, rows))
+            # it lies in a hollow of that plate, as on every other creature (_voxel.Socket)
+            plate = self.block(part, c, np.stack([x, -n, np.cross(x, -n)], 1), .353 * k).box((-.66 * w, .66 * w), (-.05 * k, .24 * k), (-.56 * w, .46 * w), 0)
+            full, o, _ = plate.cells()
+            front = -(np.argwhere(full > 0)[:, 1].min() * plate.h + o[1]) * plate.k                              # its cells do not end where it was asked to
+            pit = Socket(c + n * front + (0, 0, .03 * k), n, s, w, rows, (0, 0, 1.0), .20 * w, tag)
+            self.pits.append((part, pit))
+            self.see(part, tag, eye(pit.floor + n * .004, n, s, light, self.tones["coat"], w, rows))
         # ---- lips, teeth
         T, lip = self.tones["tooth"], self.tones["lip"]
         pads = m["snout"] == "pads"
@@ -562,6 +567,8 @@ class Animal:
             b.plate((0, x), (m[1] - r[1], m[1] + r[1]), (m[2] - r[2], m[2] + r[2]), .6 * min(r[1], r[2]), both=True)
         self.sides = []
         out = {n: pieces(bs, self.paint) for n, bs in self.cells.items()}
+        for n, pit in self.pits:
+            out[n] = [pit.carve(g) for g in out[n]]
         for n, q in self.parts.items():
             out[n] = out.get(n, []) + q
         return out

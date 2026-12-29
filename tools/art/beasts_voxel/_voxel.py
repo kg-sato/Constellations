@@ -311,6 +311,133 @@ def eye(at, look, side, light, lid, wide=.60, rows=FIERCE, up=(0, 0, 1)):
     return {k: [q for q in v if len(q["F"])] for k, v in got.items()}                                           # not every drawing has all kinds of pixels
 
 
+class Socket:
+    """a hollow in the skin for a drawn eye (the owner, 28 December: "they have eye socket / divots that the eyes are actually palced in while ours is just placed flately"). Its outline is the
+    drawing's own, a little wider; the walls lean, the lower one most, so that it catches the light as the rim of a lower lid does; the floor is dark."""
+    def __init__(self, at, look, side, wide, rows, up, deep, tag, room=.010, open_=(1.12, 1.30), sink=.030):
+        self.n, self.side, self.up, self.tag = unit(look), side, up, tag
+        self.x = unit(np.cross(up, self.n)) * side
+        self.z = np.cross(self.n, self.x) * side
+        self.at, self.floor = A(at), A(at) - self.n * deep
+        px, g = wide / len(rows[0]), np.array([[c != "." for c in r] for r in rows])
+        p = [((c + i - len(rows[0]) / 2) * px + room * np.cos(t), (len(rows) / 2 - r - j) * px + room * np.sin(t)) for r, c in np.argwhere(g) for i in (0, 1) for j in (0, 1) for t in np.arange(8) * np.pi / 4]
+        self.low = self.hull(p)
+        self.open, self.sink = A(open_), A((0, -sink))
+        self.rim = self.low * self.open + self.sink
+
+    @staticmethod
+    def hull(p):
+        p, half = sorted(set(map(tuple, np.round(p, 6)))), []
+        for q in (p, p[::-1]):
+            h = []
+            for c in q:
+                while len(h) > 1 and (h[-1][0] - h[-2][0]) * (c[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (c[0] - h[-2][0]) <= 1e-9:
+                    h.pop()
+                h.append(c)
+            half += h[:-1]
+        return A(half)
+
+    def flat(self, q):
+        d = A(q) - self.at
+        return np.stack([d @ self.x, d @ self.z, d @ self.n], 1)
+
+    def near(self, q, n):
+        """does this plane of the skin reach over the hollow?"""
+        f = self.flat(q)
+        return n @ self.n > .2 and abs(f[:, 2]).max() < 1.2 and (f[:, :2].min(0) < self.rim.max(0)).all() and (f[:, :2].max(0) > self.rim.min(0)).all()
+
+    def carve(self, g):
+        """cuts the hollow into the faces of a block; the plate that it lies in gets the walls and the floor, what lies behind the plate only gives way"""
+        deep, V, C, U, F = (self.at - self.floor) @ self.n, [], [], [], []
+
+        def put(p, c, u):
+            F.append(tuple(range(len(V), len(V) + len(p))))
+            V.extend(p), C.extend(c), U.extend(u)
+        for face in g["F"]:
+            q, c, u = (A(g[w])[list(face)] for w in "VCU")
+            f = self.flat(q)
+            if f[:, 2].max() < -deep - .01 or f[:, 2].min() > .02 or (f[:, :2].min(0) >= self.rim.max(0)).any() or (f[:, :2].max(0) <= self.rim.min(0)).any():
+                put(q, c, u)
+                continue
+            for p, _, light in self.cut(q, unit(np.cross(q[1] - q[0], q[2] - q[0])), True):
+                if light == 1.0 or np.abs(f[:, 2]).max() < .02:
+                    put(p, [np.clip(c.mean(0) * light, 0, 255)] * len(p), [(0, 0)] * len(p))
+        return dict(g, V=A(V), F=F, C=A(C), U=A(U))
+
+    def cut(self, q, n, all_=False):
+        """-> [(corners, the way they look, how light)]: what is left of this plane around the hollow, and the walls that go down from its edge"""
+        if not all_ and not self.near(q, n):
+            return []
+        out, left, k = [], [A(p) for p in q], len(self.rim)
+
+        def part(poly, a, b, keep):
+            """the corners on one side of the line a-b: keep = 1 inside, -1 outside"""
+            f = self.flat(poly)
+            d = ((b[0] - a[0]) * (f[:, 1] - a[1]) - (b[1] - a[1]) * (f[:, 0] - a[0])) * keep
+            got = []
+            for i in range(len(poly)):
+                j = (i + 1) % len(poly)
+                if d[i] >= 0:
+                    got.append(poly[i])
+                if d[i] * d[j] < 0:
+                    got.append(poly[i] + (poly[j] - poly[i]) * d[i] / (d[i] - d[j]))
+            return got if len(got) > 2 else []
+        for i in range(k):
+            a, b = self.rim[i], self.rim[(i + 1) % k]
+            o = part(left, a, b, -1)
+            if o:
+                out.append((o, n, 1.0))
+            left = part(left, a, b, 1)
+            if not left:
+                return out
+        f = self.flat(left)                                 # what lies over the hollow: its edge on the rim is where a wall begins
+        for i in range(len(left)):
+            j = (i + 1) % len(left)
+            for m in range(k):
+                a, b = self.rim[m], self.rim[(m + 1) % k]
+                off = [abs((b[0] - a[0]) * (g[1] - a[1]) - (b[1] - a[1]) * (g[0] - a[0])) / np.hypot(*(b - a)) for g in (f[i], f[j])]
+                if max(off) < 1e-5 and np.hypot(*(f[j] - f[i])[:2]) > 1e-5:
+                    c, d = (self.floor + self.x * u + self.z * v for u, v in ((g[:2] - self.sink) / self.open for g in (f[i], f[j])))
+                    w = [left[i], left[j], d, c]
+                    m = unit(np.cross(w[1] - w[0], w[3] - w[0]))
+                    mid = self.floor - np.mean(w, 0)
+                    w, m = (w, m) if m @ mid > 0 else (w[::-1], -m)
+                    out.append((w, m, 1.04 if m @ self.z > .35 else .55 if m @ self.z < -.35 else .74))
+                    break
+        out.append(([self.floor + self.x * u + self.z * v for u, v in ((g[:2] - self.sink) / self.open for g in f)], self.n, .42))
+        return out
+
+
+def pit(rows):
+    """the hollow of an eye in the pixels of its drawing (across, down): its floor, and its edge in the skin: wider, most of all below, where it catches the light as a lower lid does"""
+    p = [(c + a + .35 * np.cos(t), r + b + .35 * np.sin(t)) for r, row in enumerate(rows) for c, w in enumerate(row) if w != "." for a in (0, 1) for b in (0, 1) for t in np.arange(8) * np.pi / 4]
+    low = Socket.hull(p)
+    c = (low.min(0) + low.max(0)) / 2
+    return low, (low - c) * (1.12, 1.24) + c + (0, .10 * np.ptp(low[:, 1]))
+
+
+def funnel(rows, at, look, deep, wide, back, top, skin):
+    """lines the hollow of an eye: its walls, a ring of skin round it and what closes it behind the ring -> [(corners, colour, 0)]. at(across, down, before) = a place in the pixels of the drawing;
+    wide = of the ring, in pixels; back, top = how far before the skin the ring begins and ends; skin(place) = the colour of the coat there"""
+    low, rim = pit(rows)
+    n = np.roll(rim, -1, 0) - rim
+    n = np.stack([n[:, 1], -n[:, 0]], 1) / np.hypot(*n.T)[:, None]
+    n = n + np.roll(n, 1, 0)
+    ring = rim + n / (n ** 2).sum(1, keepdims=True) * 2 * wide
+    out = []
+    for j in range(len(rim)):
+        i = (j + 1) % len(rim)
+        c = skin(at(*(1.4 * (ring[j] + ring[i]) / 2 - .4 * rim.mean(0)), top))
+        way = (low[j] + low[i]) / 2 - (rim[j] + rim[i]) / 2                                                     # into the hollow; down is plus
+        up = -way[1] / np.hypot(*way)
+        out += [([at(*rim[j], top), at(*rim[i], top), at(*low[i], -deep), at(*low[j], -deep)], c * (1.04 if up > .35 else .55 if up < -.35 else .74), 0),
+                ([at(*ring[j], top), at(*ring[i], top), at(*rim[i], top), at(*rim[j], top)], c, 0),
+                ([at(*ring[j], back), at(*ring[i], back), at(*ring[i], top), at(*ring[j], top)], c * .8, 0)]
+    out.append(([at(*p, -deep - .004) for p in low], skin(at(*low.mean(0), 0)) * .5, 0))
+    q = A(out[-1][0])
+    return [(p[::-1], *k) for p, *k in out] if np.cross(q[1] - q[0], q[2] - q[1]) @ look < 0 else out
+
+
 # ------------------------------------------------------------------------------------------------ the smooth things
 
 def curve(pts, n):

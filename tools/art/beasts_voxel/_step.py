@@ -661,6 +661,8 @@ def grids(self, part):
             q.solid[tuple(i[wide & (v[:, 1] < EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] > -.6)].T)] = False
             if any(run["m"].get("eye") for run in g["runs"]):
                 q.solid[tuple(i[wide & (v[:, 1] >= EYE_Y + .8 * q.h / e["k"]) & (v[:, 1] < .30)].T)] = True
+            if HOW.get("pit", 1) and any(run["m"].get("eye") for g_ in groups for run in g_["runs"]):       # every layer of this head opens there
+                socket(q, e, i, v, any(run["m"].get("eye") for run in g["runs"]))
         if head and any(run["m"].get("eye") for run in g["runs"]):
             for e in eyes_of(part):
                 features(q, e)
@@ -865,6 +867,46 @@ MILD = (".KKKKKKK.", "KKIIIIIKK", "KIPPPWWIK", "KIPPPWWIK", "KIPPPPPIK", "KIPPPP
 GREAT = ("...KKKKKK...", ".KKIIIIIIKK.", "KKIIIPPIIIKK", "KIIWWPPIIIIK", "KIIWWPPIIIIK", "KIIIIPPIIIIK", "KDIIIPPIIIDK", "KKDDIPPIDDKK", ".KKDDPPDDKK.", "...KKKKKK...")      # one great eye in the middle
 
 
+def drawing(e):
+    """-> the drawn eye that this one gets, how large its pixels are, how high its upper edge lies (in eyes)"""
+    rows = GREAT if HOW.get("great") else FIERCE if e["slant"] < -8 else MILD
+    return rows, (.60 / 14 if rows is FIERCE else .46 / 12 if rows is GREAT else .40 / 9), (.20 if rows is FIERCE else .18)
+
+
+def socket(q, e, i, v, own=True):
+    """the owner, 28 December: "they have eye socket / divots that the eyes are actually palced in while ours is just placed flately". The skull opens where the eye lies, a fifth of its width deep (as
+    measured on the lion of the reference), at least two cells; draw_eyes() lines it. i, v = the cells of the grid, and where they lie before the eye; own = the skull itself, not a plate on it"""
+    rows, px, z0 = drawing(e)
+    rim, cell = V_.pit(rows)[1], q.h / e["k"]
+    deep = max(HOW.get("pit", 1) * .20 * len(rows[0]) * px, 2 * cell)
+    x, z = (v[:, 0] - .05) / px + len(rows[0]) / 2, (z0 - v[:, 2]) / px
+    d = np.roll(rim, -1, 0) - rim
+    far = np.max([(d_[1] * (x - a[0]) - d_[0] * (z - a[1])) / np.hypot(*d_) for a, d_ in zip(rim, d)], 0) * px             # how far outside the edge
+    q.solid[tuple(i[(far < .6 * cell) & (v[:, 1] > -.6) & (v[:, 1] < EYE_Y + deep + (.7 * cell if own else .2))].T)] = False
+    if own:
+        e["src"]["pit"] = deep, cell
+
+
+def clear(parts, e, rim, at, look, deep):
+    """nothing smooth hangs in a hollow or lies over it: rings of light round the older, round eyes"""
+    o, x, z = at(0, 0, 0), at(1, 0, 0) - at(0, 0, 0), at(0, 1, 0) - at(0, 0, 0)
+    d = np.roll(rim, -1, 0) - rim
+    for n, p in parts.items():
+        if not p.faces or not n.startswith(e["part"]) or p.kind == "lid":
+            continue
+        w = A([np.mean([tuple(p.verts[i]) for i in f], 0) for f in p.faces]) - o
+        q = np.stack([w @ x / (x @ x), w @ z / (z @ z)], 1)
+        far = np.max([(d_[1] * (q[:, 0] - a[0]) - d_[0] * (q[:, 1] - a[1])) / np.hypot(*d_) for a, d_ in zip(rim, d)], 0)
+        h = w @ look / e["k"]
+        gone = (far < (1.2 if p.kind != "part" else 0)) & (h > -deep - .02) & (h < (.16 if p.kind != "part" else -.01))
+        if gone.all():                                      # it was nothing else: a part must keep a surface, so it goes behind the floor
+            for i in {i for f in p.faces for i in f}:
+                p.verts[i] = Vector(p.verts[i]) - Vector(look * (deep + .20) * e["k"])
+            continue
+        for k in ("faces", "cols", "uvs"):
+            setattr(p, k, [f for f, g in zip(getattr(p, k), gone) if not g])
+
+
 def eyes_of(part=None):
     """the places of all eyes: middle, frame (x to the temple, y into the head, z up), size"""
     out = []
@@ -874,7 +916,7 @@ def eyes_of(part=None):
             M = K.FLIP if flip else np.eye(3)
             name = K.other(e.part) if flip else e.part
             if part is None or name == part:
-                out.append(dict(q, o=M @ e.o, R=M @ e.R, k=e.k * q["s"], part=name))
+                out.append(dict(q, src=q, o=M @ e.o, R=M @ e.R, k=e.k * q["s"], part=name))
     return out
 
 
@@ -927,16 +969,30 @@ def draw_eyes(b):
         if still:
             eye = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]
             glow = e["part"] + "Glow" if e["part"] + "Glow" in parts else eye
-        rows = FIERCE if e["slant"] < -8 else MILD
-        rows = GREAT if HOW.get("great") else rows
-        px, look = (.60 / 14 if rows is FIERCE else .46 / 12 if rows is GREAT else .40 / 9), -e["R"][:, 1]
-        z0 = .20 if rows is FIERCE else .18
+        rows, px, z0 = drawing(e)
+        look = -e["R"][:, 1]
         light = A(parts[glow].glow if glow in parts and getattr(parts[glow], "glow", None) is not None else (120, 220, 255), float)
         dark = A((20, 14, 24), float)
         at = lambda x, z, d, e=e: e["o"] + e["R"] @ A(((x - len(rows[0]) / 2) * px + (.05 if "name" not in e else 0), e.get("plane", EYE_Y) - d, (z0 if "name" not in e else len(rows) * px / 2) - z * px)) * e["k"]          # noqa: E731, B023
 
         out = buried(parts, [at(x + .5, z + .5, .015) for z, row in enumerate(rows) for x, c in enumerate(row) if c != "."], look, .55 * e["k"])
         e["o"] = e["o"] + look * out
+        hollow_ = []                                        # its walls, the ring of skin round it, and what closes it behind the ring
+        if "pit" in e:
+            deep, cell = e["pit"]
+            clear(parts, e, V_.pit(rows)[1], at, look, deep)
+            skin_ = parts[e["part"]]                        # it has the colour of the coat that it lies in
+            v_ = A([tuple(q) for q in skin_.verts])
+            tri = [(v_[list(f)], np.reshape(c, (-1, 3)).mean(0)) for f, c in zip(skin_.faces, skin_.cols)]
+            tri = [(q.mean(0), c) for q, c in tri if F.normal(q) @ look > .5 and abs((q.mean(0) - e["o"]) @ look) < .35 * e["k"]]
+            tree = BVHTree.FromPolygons([tuple(q) for q in v_], [tuple(f) for f in skin_.faces])
+            tri = [(q, c) for q, c in tri if tree.ray_cast(Vector(q + look * .01), Vector(look), .8 * e["k"])[0] is None]     # only what one sees: no palate
+
+            def skin(p):
+                by = sorted(tri, key=lambda t: np.linalg.norm(t[0] - p))[:7]
+                return np.median([c for _, c in by], 0) if by else A(e["lid"][1], float)
+            hollow_ = V_.funnel(rows, at, look, deep, 1.35 * cell / px, -(deep + .10) - out / e["k"], -.2 * cell, skin)
+            e["plane"] = e.get("plane", EYE_Y) + deep
 
         def tiles(which, part, d, colour, sides=True, grow=0.0):
             t = A([[c in which for c in row] for row in rows], int)
@@ -956,6 +1012,7 @@ def draw_eyes(b):
             b.part(eye, e["part"], "face", None, tuple(e["o"]))
             b.part(glow, eye, "glow", None, tuple(e["o"]), tuple(light))
         face = e["part"] + "Face" if e["part"] + "Face" in parts else e["part"]              # what no rare colour may tint
+        write(b, e["part"], hollow_)
         tiles("KDIPW", face, .0, dark)
         tiles("K", face, .045, dark)
         tiles("D", eye, .020, F.mix(light, dark, .30), False, .0)

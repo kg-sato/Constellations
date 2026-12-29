@@ -21,7 +21,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import Animal  # noqa: E402, F401
-from _voxel import A, FIERCE, curve, drop, eye, sheet, tube, turn, unit  # noqa: E402, F401
+from _voxel import A, FIERCE, Socket, curve, drop, eye, sheet, tube, turn, unit  # noqa: E402, F401
 
 # the picture = ORIGIN + CAMERA @ (x, y, z) * B_PX; right and down
 CAMERA = np.array([[.76, .55, -.35], [.04, -.57, -.82]])
@@ -36,13 +36,23 @@ MARKS = {                                                   # name: (place in th
 }
 
 
-def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, part="Head", jaw="Jaw", rows=FIERCE):
+def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, part="Head", jaw="Jaw", rows=FIERCE, deep=.085):
     """hinge = where the jaw turns in the creature. -> the frame of the head (a Block; its unit is B)"""
     R = turn(x=tilt)
     H = A(0, 1.20, -.66)                                    # the jaw's hinge in the head
     o = A(hinge) - R @ H * B
     b = a.block(part, o, R, fine, True, B)
     T = a.tones
+
+    # ---- the sockets: the eyes lie in the sides of the face, sunk into a hollow under the brow
+    p0, p1, pits = A(.345, .735, -.012), A(.645, 1.085, -.012), []
+    for s, tag in ((1, "L"), (-1, "R")):
+        e = A(s, 1, 1)
+        along = unit(R @ ((p1 - p0) * e))
+        n = unit(np.cross(along, R @ (A(-.16, 0, .34) * e))) * s
+        n = n if (R.T @ n)[0] * s > 0 else -n
+        up = unit(np.cross(n, along))
+        pits.append(Socket(b.at((p0 + p1) / 2 * e), n, s, .45 * B, rows, up if up[2] > 0 else -up, deep * B, tag))
 
     def loft(where, frame, st, tones, name="coat"):
         """a smooth skin over stations: (y, [(x, z), ...] from the middle of the top round to the middle below), the same on both sides; flat planes in the paint of the coat"""
@@ -62,9 +72,10 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
             n = unit(n)
             q = q if n @ (np.mean(q, 0) - mid) > 0 else q[::-1]
             n = n if n @ (np.mean(q, 0) - mid) > 0 else -n
-            F.append(tuple(range(len(V), len(V) + len(q))))
-            V.extend(q)
-            C.append(a.paint(tone, A(q), np.tile(n, (len(q), 1))))
+            for w, m, light in [f for pit in pits for f in pit.cut(q, n)] if where == part and any(pit.near(q, n) for pit in pits) else [(q, n, 1.0)]:
+                F.append(tuple(range(len(V), len(V) + len(w))))
+                V.extend(w)
+                C.append(a.paint(tone, A(w), np.tile(m, (len(w), 1))) * light)
         for side in (P, Q):
             for i in range(len(side) - 1):
                 for j in range(len(side[0]) - 1):
@@ -83,8 +94,8 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
     loft(part, b, core, lambda i, j: "pale" if i == 0 or i == 1 and j >= 1 or i == 2 and j == 3 else "mouth" if j == 3 else None)
     # ---- the brow: the front of the forehead in blocks
     b.box((.16, .36), (.785, 1.0), (-.02, .225), .05, both=True)                                                # the two pads: their outer half is cut higher, there the eye lies under them
-    b.box((.30, .495), (.80, 1.0), (.040, .225), .05, both=True)
-    b.box((.20, .46), (.755, 1.0), (.050, .190), .035, both=True)
+    b.box((.30, .495), (.80, 1.0), (.080, .225), .05, both=True)
+    b.box((.20, .46), (.755, 1.0), (.080, .190), .035, both=True)
     b.box((-.20, .20), (.805, 1.0), (.02, .21), 0)                                                              # the hollow between them
     b.box((-.475, .475), (.880, 1.10), (.225, .285), .03)                                                       # one band over both, and a flat one behind it
     b.box((-.43, .43), (1.00, 1.15), (.295, .340), .02)
@@ -102,16 +113,8 @@ def cat_face(a, hinge, B=1.1, tilt=22, gape=31, light=(28, 148, 240), fine=.32, 
         for u in (0, .105):
             b.box((.30, side(y + u, z) + .036), (y + u, y + u + .070), (z - .16, z), 0, both=True)
     # ---- the eye lies in the side of the face
-    p0, p1 = A(.345, .735, .0), A(.645, 1.085, .0)
-    for s, tag in ((1, "L"), (-1, "R")):
-        e = A(s, 1, 1)
-        along = unit(R @ ((p1 - p0) * e))
-        n = unit(np.cross(along, R @ (A(-.16, 0, .34) * e))) * s
-        n = n if (R.T @ n)[0] * s > 0 else -n
-        up = unit(np.cross(n, along))
-        up = up if up[2] > 0 else -up
-        c = b.at((p0 + p1) / 2 * e)
-        a.see(part, tag, eye(c + n * .030 * B, n, s, light, T["coat"], .45 * B, rows, up=up))
+    for pit in pits:
+        a.see(part, pit.tag, eye(pit.floor + pit.n * .004, pit.n, pit.side, light, T["coat"], .45 * B, rows, up=pit.up))
     # ---- the mouth: palate, a dark lip that runs back under the eye and round the corner into the jaw
     lip, tooth = T["lip"], T["tooth"]
     j = a.block(jaw, A(hinge), R @ turn(x=gape), fine, True, B)
